@@ -357,18 +357,15 @@ theorem body_vpP (P : EP) (pre : BitVec 32) (L : Nat) (g : OHash) {f : Fns}
     VP (Sy (fun σ s => S P σ s ∧ XP P pre L σ)) (decBody f (privNameP c) (privCodeP c w) privArgsP)
       (Sy (Fin h.G g.G P)) := by
   show VP _ (.seq (.block (decStart ++ privArgsP)) (.seq (.call (privNameP c) (privCodeP c w))
-    (.seq (.block (lenLoad 23)) (byLen (fun d => decTail (ofLen d) f) lens)))) _
+    (.seq (.block (dLoad .edx 23)) (.seq (.block decChk) (.ite .b decFail (decMain f)))))) _
   rw [decStart_append]
   refine VP.cont3 (VP.syms ((((pa_vp P).keep (XP P pre L)).block_append extras_vp).seq
-      (((call_vpP c w).mono (fun _ _ x => x) fun _ _ x => x.1).seq (len_vp h P hTL)))) (byLen_vp (D := h.H.D)
-    (by have := h.D_le; omega_using [this]) (fun _ _ hs => hs.1.2)
-    (fun σ s t ⟨⟨⟨hc, hi, he, hr0, hk⟩, dx⟩, sy⟩ fu sy' =>
-      ⟨⟨⟨hc.fupd fu, hi, by rw [fu.mem]; exact he, by rw [fu.gpr]; exact hr0, hk⟩, by rw [fu.gpr]; exact dx⟩,
-        sy'.trans sy⟩) ?_ h.lens cmpLens_taint)
-  show VP _ (decTail (ofLen h.H.D) f) _
-  rw [decTail_D (G := ofLen h.H.D) (G' := h.H) rfl f]
-  show VP _ (.seq (.block (decChk h.H)) (.ite .b decFail (decMain h.H f))) _
-  exact VP.seq ((VP.syms (chk_vp h P)).mono (fun _ _ ⟨⟨r2, _⟩, sy⟩ => ⟨r2, sy⟩) fun _ _ x => x) (VP.ite
+      (((call_vpP c w).mono (fun _ _ x => x) fun _ _ x => x.1).seq
+        (dLoad_vp h P hTL (by decide) (by decide) lenArg23_taint lenWord_taint (F := R2 P)
+          (fun _ _ hs => ⟨hs.1, hs.2.1⟩)
+          (fun _ _ _ _ ⟨hc, hi, he, hr0, hk⟩ u => ⟨hc.upd u (by decide) (by decide), hi, by rw [u.mem]; exact he,
+            by rw [u.other _ (by decide)]; exact hr0, hk⟩))))) ?_
+  exact VP.seq (VP.syms (chk_vp h P)) (VP.ite
     (fun σ s hs => ⟨decide (P.K < 2 * h.H.D + 2), by simp only [eval, hs.1.2.2.2.2.2]⟩)
     (fun _ _ _ _ h₁ h₂ => by simp only [eval, h₁.1.2.2.2.2.2, h₂.1.2.2.2.2.2])
     ((VP.syms (fail_vp h g P)).mono (fun _ _ ⟨⟨a, b⟩, c⟩ => ⟨⟨a, c⟩, b⟩) fun _ _ x => x)
@@ -378,7 +375,7 @@ theorem body_noSpP {f : Fns} (hi : ∀ q ∈ f.init, NoSp q.2) (hu : ∀ q ∈ f
     (hf : ∀ q ∈ f.fin, NoSp q.2) (c : CrtImpl) (w : CrtPImpl) :
     NoSp (decBody f (privNameP c) (privCodeP c w) privArgsP) := by
   have hc := Proof.Rsa.X86.PrivChecked.privateCodeP_noSp c w
-  have hb := byLen_noSp (b := fun d => decTail (ofLen d) f) (ds := lens) fun d hd => tail_noSp _ (lens_certs hd) hi hu hf
+  have hb := tail_noSp _ (certsAll (dShape 20)) hi hu hf
   simp only [decBody, Impl.RsaPss.X86.seqs]
   repeat' (first
     | with_reducible apply noSp_seq | with_reducible apply noSp_call

@@ -65,7 +65,7 @@ theorem passSet_taint : TaintOk [.esp, .ebp] (.block passSet) := ⟨_, by taint_
 theorem okMask_taint : TaintOk [.esp, .ebp] (.block okMask) := ⟨_, by taint_decide⟩
 theorem outSet_taint : TaintOk [.esp, .ebp] (.block outSet) := ⟨_, by taint_decide⟩
 theorem outBody_taint : TaintOk [.esi, .edi, .ecx] (.block outBody) := ⟨_, by taint_decide⟩
-theorem mlRest_taint : TaintOk [.esp, .esi] (.block ((mlSet (dShape 20)).drop 5)) := ⟨_, by taint_decide⟩
+theorem mlRest_taint : TaintOk [.esp, .esi] (.block (mlSet.drop 7)) := ⟨_, by taint_decide⟩
 theorem decRet_taint : TaintOk [.esp, .ebp] (.block decRet) := ⟨_, by taint_decide⟩
 
 /-! ## MGF1 with its table -/
@@ -87,12 +87,10 @@ theorem lenArg16_taint : TaintOk [.esp] (.block [ld .edx (arg 16)]) := ⟨_, by 
 theorem lenArg23_taint : TaintOk [.esp] (.block [ld .edx (arg 23)]) := ⟨_, by taint_decide⟩
 theorem lenWord_taint : TaintOk [.esp, .edx] (.block [.mov .edx (.mem (Impl.RsaPkcs1Sig.X86.at_ .edx 24))]) :=
   ⟨_, by taint_decide⟩
-theorem cmpLens_taint : ∀ x ∈ lens, x < 2 ^ 32 ∧
-    TaintOk [] (.block [.alu .cmp .edx (.imm (BitVec.ofNat 32 x))]) := by
-  intro x hx
-  simp only [lens, List.mem_cons, List.not_mem_nil, or_false] at hx
-  rcases hx with rfl | rfl | rfl | rfl | rfl | rfl <;> exact ⟨by decide, _, by taint_decide⟩
-
+theorem ecxArg16_taint : TaintOk [.esp] (.block [ld .ecx (arg 16)]) := ⟨_, by taint_decide⟩
+theorem ecxArg23_taint : TaintOk [.esp] (.block [ld .ecx (arg 23)]) := ⟨_, by taint_decide⟩
+theorem ecxWord_taint : TaintOk [.esp, .ecx] (.block [.mov .ecx (.mem (Impl.RsaPkcs1Sig.X86.at_ .ecx 24))]) :=
+  ⟨_, by taint_decide⟩
 theorem tabHead_taint : TaintOk [.esp, .ebp, .eax]
     (.block (([.mov .eax (.mem (Impl.RsaPkcs1Sig.X86.at_ .eax 24)), Impl.RsaPss.X86.st .eax sHl] : List Instr) ++
       Impl.RsaPss.X86.mgfInit)) := ⟨_, by taint_decide⟩

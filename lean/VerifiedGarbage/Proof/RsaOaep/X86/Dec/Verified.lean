@@ -111,9 +111,11 @@ theorem idx_lt {P : EP} {σ : State} (ht : 0 < tN h P) : idx h g P σ < tN h P :
 abbrev BF (P : EP) (σ s : State) : Prop :=
   Ctx P.lay P.scr σ s ∧ Zk h g P σ s.mem ∧ ∀ j < 2048, s.mem (sa P.scr (oBuf + j)) = Bp h g P σ j
 
-theorem buf_vp (P : EP) {c : Prog isa} {Q : State → State → Prop} (k : VP (BF h g P) c Q) :
+theorem buf_vp (P : EP) {fl : Fns} (hTL : ∀ σ, P.TL σ → TabFacts h.H fl P.tabL P.aiL P.auL P.afL σ)
+    {c : Prog isa} {Q : State → State → Prop} (k : VP (BF h g P) c Q) :
     VP (A2 h g P)
-      (.seq (.block (clrArgs oBuf 2048)) (.seq zeroLoop (.seq (.block (tSet h.H)) (.seq Impl.Bignum.X86.copyBytes c))))
+      (.seq (.block (clrArgs oBuf 2048)) (.seq zeroLoop (.seq (.block (dLoad .edx 23)) (.seq (.block tSet)
+        (.seq Impl.Bignum.X86.copyBytes c)))))
       Q := by
   by_cases hP : ∃ σ, In P σ ∧ 2 * h.H.D + 2 ≤ P.K
   swap
@@ -147,25 +149,35 @@ theorem buf_vp (P : EP) {c : Prog isa} {Q : State → State → Prop} (k : VP (B
         he.keep hf hK fun r hr => by
           simp only [List.mem_singleton] at hr; subst hr; exact Geo.sep (by oomega) (by oomega) (by oomega)⟩).mono
     (fun σ s ⟨⟨hc, hm⟩, si, cx, ax⟩ => ⟨hc, hm, si, cx, ax⟩) fun _ _ h => h) ?_
-  -- `T` to the buffer.
+  -- `hLen`, and `T` to the buffer.
+  refine VP.seq (dLoad_vp h P hTL (by decide) (by decide) lenArg23_taint lenWord_taint
+    (fun _ _ hs => ⟨hs.1, hs.2.1.1.1.1.1⟩)
+    (fun _ _ _ _ ⟨hc, a, b⟩ u => ⟨hc.upd u (by decide) (by decide), by rw [u.mem]; exact a,
+      by rw [u.mem]; exact b⟩)) ?_
   refine VP.seq (G := fun σ s => (Ctx P.lay P.scr σ s ∧ (Zk h g P σ s.mem ∧
       ∀ j < 2048, tN h P ≤ j → s.mem (sa P.scr (oBuf + j)) = 0)) ∧ s.gpr .ebx = P.scr + BitVec.ofNat 32 oBuf ∧
       s.gpr .esi = P.scr + BitVec.ofNat 32 (oEm + 1 + 2 * h.H.D) ∧ s.gpr .ecx = BitVec.ofNat 32 (tN h P) ∧
       ∀ i < tN h P, s.mem (byteAt (P.scr + BitVec.ofNat 32 (oEm + 1 + 2 * h.H.D)) i) = T h g P σ i)
-    (VP.taint [.esp, .ebp] h.certs.tSet (sp_bp fun _ _ h => h.1) fun σ s ⟨hc, ⟨hz, he⟩, hb⟩ => ?_) ?_
+    (VP.taint [.esp, .ebp] h.certs.tSet (sp_bp fun _ _ h => h.1.1) fun σ s ⟨⟨hc, ⟨hz, he⟩, hb⟩, hdx⟩ => ?_) ?_
   · simp only [tSet, atS, addi, ld, List.cons_append, List.nil_append]
-    refine wp_mov fun t1 u1 => wp_addi fun t2 u2 => wp_mov fun t3 u3 => wp_addi fun t4 u4 => ?_
-    obtain c4 := (((hc.upd u1 (by decide) (by decide)).upd u2 (by decide) (by decide)).upd u3 (by decide)
-      (by decide)).upd u4 (by decide) (by decide)
+    refine wp_mov fun t1 u1 => wp_addi fun t2 u2 => wp_add fun t2a u2a _ => wp_add fun t2b u2b _ =>
+      wp_mov fun t3 u3 => wp_addi fun t4 u4 => ?_
+    obtain c4 := (((((hc.upd u1 (by decide) (by decide)).upd u2 (by decide) (by decide)).upd u2a (by decide)
+      (by decide)).upd u2b (by decide) (by decide)).upd u3 (by decide) (by decide)).upd u4 (by decide) (by decide)
     refine c4.wp_arg hg (dec_arg (j := 4) (by decide)) (by decide) (by decide) fun t5 c5 u5 =>
-      wp_subi fun t6 u6 _ _ => WP.block_nil ?_
-    obtain m6 : t6.mem = s.mem := by rw [u6.mem, u5.mem, u4.mem, u3.mem, u2.mem, u1.mem]
-    refine ⟨⟨c5.upd u6 (by decide) (by decide), ?_, fun j hj _ => ?_⟩, ?_, ?_, ?_, fun i hi => ?_⟩
+      wp_add fun t5a u5a _ => wp_addi fun t5b u5b => wp_sub fun t6 u6 _ => WP.block_nil ?_
+    obtain m6 : t6.mem = s.mem := by
+      rw [u6.mem, u5b.mem, u5a.mem, u5.mem, u4.mem, u3.mem, u2b.mem, u2a.mem, u2.mem, u1.mem]
+    refine ⟨⟨((c5.upd u5a (by decide) (by decide)).upd u5b (by decide) (by decide)).upd u6 (by decide) (by decide),
+      ?_, fun j hj _ => ?_⟩, ?_, ?_, ?_, fun i hi => ?_⟩
     · rw [m6]; exact hz
     · rw [m6, ← hg.byteAt_scr (by oomega)]; exact hb j hj
-    · simp (disch := decide) only [u6.other, u5.other, u4.gpr, u3.gpr, u2.other, u1.other, hc.ebp]
-    · simp (disch := decide) only [u6.other, u5.other, u4.other, u3.other, u2.gpr, u1.gpr, hc.ebp]
-    · rw [u6.gpr, u5.gpr]
+    · simp (disch := decide) only [u6.other, u5b.other, u5a.other, u5.other, u4.gpr, u3.gpr, u2b.other, u2a.other,
+        u2.other, u1.other, hc.ebp]
+    · simp (disch := decide) only [u6.other, u5b.other, u5a.other, u5.other, u4.other, u3.other, u2b.gpr, u2a.gpr,
+        u2a.other, u2.gpr, u2.other, u1.gpr, u1.other, hc.ebp, hdx, add2D]
+    · simp (disch := decide) only [u6.gpr, u5b.gpr, u5b.other, u5a.gpr, u5a.other, u5.gpr, u5.other, u4.other,
+        u3.other, u2b.other, u2a.other, u2.other, u1.other, hdx, twoD1]
       show BitVec.ofNat 32 P.K - BitVec.ofNat 32 (2 * h.H.D + 1) = _
       rw [sub_ofNat (by omega_arith)]
     · rw [m6, hg.byteAt_scr (by oomega), show oEm + 1 + 2 * h.H.D + i = oEm + (1 + 2 * h.H.D + i) by omega_arith]
@@ -870,10 +882,11 @@ abbrev O5 (P : EP) (σ s : State) : Prop :=
     (∀ i < P.K, s.mem (byteAt P.out i) = if okP h g P σ then Bp h g P σ (i + aV h g P σ) else 0) ∧
     s.mem.readW (P.ml.setWidth 64) 64 = BitVec.ofNat 64 (mlV h g P σ)
 
-theorem mlHead_vp (P : EP) : VP (O3 h g P) (.block ((mlSet h.H).take 5)) (O4 h g P) := by
+theorem mlHead_vp (P : EP) :
+    VP (fun σ s => O3 h g P σ s ∧ s.gpr .edx = BitVec.ofNat 32 h.H.D) (.block (mlSet.take 7)) (O4 h g P) := by
   refine VP.taint [.esp] h.certs.mlHead (fun _ _ _ _ h₁ h₂ r hr => by
-      simp only [List.mem_singleton] at hr; subst hr; rw [h₁.1.st.sp, h₂.1.st.sp])
-    fun σ s ⟨hc, hk, hb⟩ => ?_
+      simp only [List.mem_singleton] at hr; subst hr; rw [h₁.1.1.st.sp, h₂.1.1.st.sp])
+    fun σ s ⟨⟨hc, hk, hb⟩, hdx⟩ => ?_
   have hi := hk.1.1
   have hg := hi.geo
   obtain ⟨σ', ok⟩ := hg.ok
@@ -882,8 +895,8 @@ theorem mlHead_vp (P : EP) : VP (O3 h g P) (.block ((mlSet h.H).take 5)) (O4 h g
   have hfit := hk.1.2.1
   simp only [mlSet, ld, Impl.RsaPkcs1Sig.X86.stk, List.take_succ_cons, List.take_zero]
   refine hc.wp_arg hg (dec_arg (j := 4) (by decide)) (by decide) (by decide) fun t1 c1 u1 =>
-    wp_subi fun t2 u2 _ _ => ?_
-  obtain c2 := c1.upd u2 (by decide) (by decide)
+    wp_add fun t1a u1a _ => wp_addi fun t1b u1b => wp_sub fun t2 u2 _ => ?_
+  obtain c2 := ((c1.upd u1a (by decide) (by decide)).upd u1b (by decide) (by decide)).upd u2 (by decide) (by decide)
   refine wp_subm (B := P.lay.B) (by rw [c2.st.sp]) (by rw [hg.aFr ok sPos (by decide)]; exact c2.rFr hg sPos (by decide))
     fun t3 u3 => ?_
   obtain c3 := c2.upd u3 (by decide) (by decide)
@@ -891,14 +904,15 @@ theorem mlHead_vp (P : EP) : VP (O3 h g P) (.block ((mlSet h.H).take 5)) (O4 h g
     fun t4 u4 => ?_
   obtain c4 := c3.upd u4 (by decide) (by decide)
   refine c4.wp_arg hg (dec_arg (j := 2) (by decide)) (by decide) (by decide) fun t5 c5 u5 => WP.block_nil ?_
-  obtain m5 : t5.mem = s.mem := by rw [u5.mem, u4.mem, u3.mem, u2.mem, u1.mem]
+  obtain m5 : t5.mem = s.mem := by rw [u5.mem, u4.mem, u3.mem, u2.mem, u1b.mem, u1a.mem, u1.mem]
   refine ⟨⟨c5, m5 ▸ hk, m5 ▸ hb⟩, by rw [u5.gpr]; rfl, ?_⟩
-  rw [u5.other _ (by decide), u4.gpr, u3.gpr, u2.gpr, u1.gpr, u3.mem, u2.mem, u1.mem,
+  rw [u5.other _ (by decide), u4.gpr, u3.gpr, u2.gpr, u1b.gpr, u1b.other _ (by decide), u1a.gpr,
+    u1a.other _ (by decide), u1.gpr, u1.other _ (by decide), hdx, twoD2, u3.mem, u2.mem, u1b.mem, u1a.mem, u1.mem,
     hg.aFr ok sPos (by decide), hg.aFr ok sOk (by decide), hk.2.1, hk.2.2]
   show BitVec.ofNat 32 P.K - _ - _ &&& _ = _
   exact mlV_eq h g (show 0 < tN h P by show 0 < P.K - (2 * h.H.D + 1); omega_using [hfit])
 
-theorem mlRest_vp (P : EP) : VP (O4 h g P) (.block ((mlSet h.H).drop 5)) (O5 h g P) := by
+theorem mlRest_vp (P : EP) : VP (O4 h g P) (.block (mlSet.drop 7)) (O5 h g P) := by
   refine VP.taint [.esp, .esi] mlRest_taint (fun _ _ _ _ h₁ h₂ r hr => by
       simp only [List.mem_cons, List.not_mem_nil, or_false] at hr
       rcases hr with rfl | rfl
@@ -938,9 +952,14 @@ theorem mlRest_vp (P : EP) : VP (O4 h g P) (.block ((mlSet h.H).drop 5)) (O5 h g
   · rw [mm, BitVec.add_zero]
     exact readW_pair s.mem (P.ml.setWidth 64) (mlV_lt h g P σ hK)
 
-theorem end_vp (P : EP) : VP (O3 h g P) (.seq (.block (mlSet h.H)) (.block decRet)) (Fin h.G g.G P) := by
-  obtain e : (mlSet h.H) = (mlSet h.H).take 5 ++ (mlSet h.H).drop 5 := (List.take_append_drop _ _).symm
+theorem end_vp (P : EP) {fl : Fns} (hTL : ∀ σ, P.TL σ → TabFacts h.H fl P.tabL P.aiL P.auL P.afL σ) :
+    VP (O3 h g P) (.seq (.block (dLoad .edx 23)) (.seq (.block mlSet) (.block decRet))) (Fin h.G g.G P) := by
+  obtain e : mlSet = mlSet.take 7 ++ mlSet.drop 7 := (List.take_append_drop _ _).symm
   rw [e]
+  refine VP.seq (dLoad_vp h P hTL (by decide) (by decide) lenArg23_taint lenWord_taint
+    (fun _ _ hs => ⟨hs.1, hs.2.1.1.1⟩)
+    (fun _ _ _ _ ⟨hc, a, b⟩ u => ⟨hc.upd u (by decide) (by decide), by rw [u.mem]; exact a,
+      by rw [u.mem]; exact b⟩)) ?_
   refine VP.seq ((mlHead_vp h g P).block_append (mlRest_vp h g P)) ?_
   refine VP.taint [.esp, .ebp] decRet_taint (sp_bp fun _ _ h => h.1) fun σ s ⟨hc, hk, hb, hml⟩ => ?_
   have hi := hk.1.1
@@ -1055,6 +1074,14 @@ theorem VP.cont4 (h : VP F (.seq a (.seq b (.seq c d))) G) (h₂ : VP G r H) :
     VP F (.seq a (.seq b (.seq c (.seq d r)))) H :=
   vpAssoc (VP.cont3 (vpAssoc' h) h₂)
 
+theorem VP.cont5 {e : Prog isa} (h : VP F (.seq a (.seq b (.seq c (.seq d e)))) G) (h₂ : VP G r H) :
+    VP F (.seq a (.seq b (.seq c (.seq d (.seq e r))))) H :=
+  vpAssoc (VP.cont4 (vpAssoc' h) h₂)
+
+theorem VP.cont6 {e x : Prog isa} (h : VP F (.seq a (.seq b (.seq c (.seq d (.seq e x))))) G) (h₂ : VP G r H) :
+    VP F (.seq a (.seq b (.seq c (.seq d (.seq e (.seq x r)))))) H :=
+  vpAssoc (VP.cont5 (vpAssoc' h) h₂)
+
 end
 
 variable (h : OHash)
@@ -1067,70 +1094,41 @@ and MGF1's `g`. -/
 theorem main_vp (P : EP) (g : OHash) {f : Fns} (hT : ∀ σ, P.T σ → TabFacts g.H f P.tab P.ai P.au P.af σ)
     (hTL : ∀ σ, P.TL σ → TabFacts h.H f P.tabL P.aiL P.auL P.afL σ)
     (fne : f.init ≠ [] ∧ f.upd ≠ [] ∧ f.fin ≠ []) :
-    VP (fun σ s => Sy (C2 h.H.D P) σ s ∧ isa.eval .b s = some false) (decMain h.H f) (Sy (Fin h.G g.G P)) := by
-  show VP _ (.seq (.block (tabSlot 23)) (.seq (hashLabelT f 17 oLh) (.seq (.block (seedArgs h.H 4))
-    (.seq (mgfXor f 24) (.seq (.block (dbArgs h.H 4)) (.seq (mgfXor f 24) (.seq (.block (cmpSet h.H))
-    (.seq (countLoop Impl.RsaPss.X86.cmpBody) (.seq (.block accPut) (.seq (.block (scanSet h.H))
+    VP (fun σ s => Sy (C2 h.H.D P) σ s ∧ isa.eval .b s = some false) (decMain f) (Sy (Fin h.G g.G P)) := by
+  show VP _ (.seq (.block (tabSlot 23)) (.seq (hashLabelT f 17 oLh) (.seq (.block (dLoad .edx 23))
+    (.seq (.block (seedArgs 4)) (.seq (mgfXor f 24) (.seq (.block (dLoad .edx 23)) (.seq (.block (dbArgs 4))
+    (.seq (mgfXor f 24) (.seq (.block (dLoad .ecx 23)) (.seq (.block cmpSet)
+    (.seq (countLoop Impl.RsaPss.X86.cmpBody) (.seq (.block accPut) (.seq (.block (dLoad .edx 23)) (.seq (.block scanSet)
     (.seq (countLoop Impl.RsaPss.X86.scanBody) (.seq (.block scanEnd) (.seq (.block (clrArgs oBuf 2048))
-    (.seq zeroLoop (.seq (.block (tSet h.H)) (.seq Impl.Bignum.X86.copyBytes (.seq shift (.seq (.block okMask)
-    (.seq (.block outSet) (.seq (countLoop outBody) (.seq (.block (mlSet h.H)) (.block decRet))))))))))))))))))))))
+    (.seq zeroLoop (.seq (.block (dLoad .edx 23)) (.seq (.block tSet) (.seq Impl.Bignum.X86.copyBytes (.seq shift
+    (.seq (.block okMask) (.seq (.block outSet) (.seq (countLoop outBody) (.seq (.block (dLoad .edx 23))
+    (.seq (.block mlSet) (.block decRet))))))))))))))))))))))))))))
     _
   exact VP.cont2 ((labT_vp h P hTL fne).mono (fun _ _ ⟨⟨a, b⟩, c⟩ => ⟨⟨a, c⟩, b⟩) fun _ _ x => x)
-    (VP.cont4 (unmask_vp h g P hT fne) (VP.syms (VP.cont3 (acc_vp h g P) (VP.cont3 (tscan_vp h g P)
-      (buf_vp h g P ((shift_vp h g P).seq ((okMask_vp h g P).seq (VP.cont2 (out_vp h g P) (end_vp h g P)))))))))
-
-/-- The digest length of the label's hash function's table to `edx`. -/
-theorem len_vp (P : EP) {f : Fns} (hTL : ∀ σ, P.TL σ → TabFacts h.H f P.tabL P.aiL P.auL P.afL σ) :
-    VP (R2 P) (.block (lenLoad 23)) (fun σ s => R2 P σ s ∧ s.gpr .edx = BitVec.ofNat 32 h.H.D) := by
-  by_cases hP : ∃ σ, In P σ
-  swap
-  · exact VP.empty fun σ s hs => hP ⟨σ, hs.2.1⟩
-  obtain ⟨σ₀, hi₀⟩ := hP
-  have hg := hi₀.geo
-  obtain ⟨tR, tRo, tC⟩ := tblL_of hi₀
-  show VP _ (.block ([Impl.RsaPss.X86.ld .edx (Impl.RsaPss.X86.arg 23)] ++
-    [.mov .edx (.mem (Impl.RsaPkcs1Sig.X86.at_ .edx 24))])) _
-  refine VP.block_append (G := fun σ s => R2 P σ s ∧ s.gpr .edx = P.tabL)
-    (VP.taint [.esp] lenArg23_taint (fun _ _ _ _ h₁ h₂ r hr => ?_) fun σ s hs => ?_)
-    (VP.taint [.esp, .edx] lenWord_taint (fun _ _ _ _ h₁ h₂ r hr => ?_) fun σ s hs => ?_)
-  · simp only [List.mem_singleton] at hr; subst hr; rw [h₁.1.st.sp, h₂.1.st.sp]
-  · obtain ⟨hc, hi, he, hr0, hk⟩ := hs
-    simp only [Impl.RsaPss.X86.ld]
-    refine hc.wp_arg hg (j := 23) (by simp) (by decide) (by decide) fun t1 c1 u1 => WP.block_nil
-      ⟨⟨c1, hi, by rw [u1.mem]; exact he, by rw [u1.other _ (by decide)]; exact hr0, hk⟩, by rw [u1.gpr]; rfl⟩
-  · simp only [List.mem_cons, List.not_mem_nil, or_false] at hr
-    rcases hr with rfl | rfl
-    · rw [h₁.1.1.st.sp, h₂.1.1.st.sp]
-    · rw [h₁.2, h₂.2]
-  · obtain ⟨⟨hc, hi, he, hr0, hk⟩, hdx⟩ := hs
-    obtain T := hTL σ hi.tabTL
-    obtain hin : InRegions (s.rd ++ s.wr) (VG.X86.addr P.tabL 24) 4 := ⟨tR, hc.st.inRo tRo, tC 24 (by decide)⟩
-    refine wp_ldm (B := P.tabL) hdx hin fun t2 u2 => WP.block_nil
-      ⟨⟨hc.upd u2 (by decide) (by decide), hi, by rw [u2.mem]; exact he, by rw [u2.other _ (by decide)]; exact hr0,
-        hk⟩, ?_⟩
-    rw [u2.gpr, St_roW hc.st tRo (tC 24 (by decide)), T.d]
-
-/-- The tail for a digest length, which is all it uses of the hash
-function's shape. -/
-theorem decTail_D {G G' : Impl.Pbkdf2.Stream.X86.Hash} (hD : G.D = G'.D) (f : Fns) :
-    decTail G f = decTail G' f := by
-  simp only [decTail, decMain, decChk, seedArgs, dbArgs, cmpSet, scanSet, tSet, mlSet, hD]
+    (VP.cont6 (unmask_vp h g P hT hTL fne) (VP.syms (VP.cont4
+      ((dLoad_vp h P hTL (by decide) (by decide) ecxArg23_taint ecxWord_taint (F := U5 h g P)
+        (fun _ _ hs => ⟨hs.1, hs.2.1.1.1⟩)
+        (fun _ _ _ _ ⟨hc, a, b⟩ u => ⟨hc.upd u (by decide) (by decide), by rw [u.mem]; exact a,
+          by rw [u.mem]; exact b⟩)).seq (acc_vp h g P))
+      (VP.cont4 ((dLoad_vp h P hTL (by decide) (by decide) lenArg23_taint lenWord_taint (F := A1 h g P)
+        (fun _ _ hs => ⟨hs.1, hs.2.1.1.1.1⟩)
+        (fun _ _ _ _ ⟨hc, a, b⟩ u => ⟨hc.upd u (by decide) (by decide), by rw [u.mem]; exact a,
+          by rw [u.mem]; exact b⟩)).seq (tscan_vp h g P))
+      (buf_vp h g P hTL ((shift_vp h g P).seq ((okMask_vp h g P).seq (VP.cont2 (out_vp h g P)
+        (end_vp h g P hTL)))))))))
 
 theorem body_vp (P : EP) (g : OHash) {f : Fns} (hT : ∀ σ, P.T σ → TabFacts g.H f P.tab P.ai P.au P.af σ)
     (hTL : ∀ σ, P.TL σ → TabFacts h.H f P.tabL P.aiL P.auL P.afL σ)
     (fne : f.init ≠ [] ∧ f.upd ≠ [] ∧ f.fin ≠ []) (v : Proof.Rsa.X86.PrivChecked.CrtImpl) :
     VP (Sy (S P)) (decBody f (privName v) (Proof.Rsa.X86.PrivChecked.privCode v)) (Sy (Fin h.G g.G P)) := by
   show VP _ (.seq (.block (decStart ++ privArgs)) (.seq (.call (privName v) (Proof.Rsa.X86.PrivChecked.privCode v))
-    (.seq (.block (lenLoad 23)) (byLen (fun d => decTail (ofLen d) f) lens)))) _
-  refine VP.cont3 (VP.syms ((pa_vp P).seq ((call_vp P v).seq (len_vp h P hTL)))) (byLen_vp (D := h.H.D)
-    (by have := h.D_le; omega_using [this]) (fun _ _ hs => hs.1.2)
-    (fun σ s t ⟨⟨⟨hc, hi, he, hr0, hk⟩, dx⟩, sy⟩ fu sy' =>
-      ⟨⟨⟨hc.fupd fu, hi, by rw [fu.mem]; exact he, by rw [fu.gpr]; exact hr0, hk⟩, by rw [fu.gpr]; exact dx⟩,
-        sy'.trans sy⟩) ?_ h.lens cmpLens_taint)
-  show VP _ (decTail (ofLen h.H.D) f) _
-  rw [decTail_D (G := ofLen h.H.D) (G' := h.H) rfl f]
-  show VP _ (.seq (.block (decChk h.H)) (.ite .b decFail (decMain h.H f))) _
-  exact VP.seq ((VP.syms (chk_vp h P)).mono (fun _ _ ⟨⟨r2, _⟩, sy⟩ => ⟨r2, sy⟩) fun _ _ x => x) (VP.ite
+    (.seq (.block (dLoad .edx 23)) (.seq (.block decChk) (.ite .b decFail (decMain f)))))) _
+  refine VP.cont3 (VP.syms ((pa_vp P).seq ((call_vp P v).seq
+    (dLoad_vp h P hTL (by decide) (by decide) lenArg23_taint lenWord_taint (F := R2 P)
+      (fun _ _ hs => ⟨hs.1, hs.2.1⟩)
+      (fun _ _ _ _ ⟨hc, hi, he, hr0, hk⟩ u => ⟨hc.upd u (by decide) (by decide), hi, by rw [u.mem]; exact he,
+        by rw [u.other _ (by decide)]; exact hr0, hk⟩))))) ?_
+  exact VP.seq (VP.syms (chk_vp h P)) (VP.ite
     (fun σ s hs => ⟨decide (P.K < 2 * h.H.D + 2), by simp only [eval, hs.1.2.2.2.2.2]⟩)
     (fun _ _ _ _ h₁ h₂ => by simp only [eval, h₁.1.2.2.2.2.2, h₂.1.2.2.2.2.2])
     ((VP.syms (fail_vp h g P)).mono (fun _ _ ⟨⟨a, b⟩, c⟩ => ⟨⟨a, c⟩, b⟩) fun _ _ x => x)
@@ -1139,7 +1137,7 @@ theorem body_vp (P : EP) (g : OHash) {f : Fns} (hT : ∀ σ, P.T σ → TabFacts
 /-! ## The stack -/
 
 theorem tail_noSp (G : Impl.Pbkdf2.Stream.X86.Hash) (c : OCerts G) {f : Fns} (hi : ∀ q ∈ f.init, NoSp q.2)
-    (hu : ∀ q ∈ f.upd, NoSp q.2) (hf : ∀ q ∈ f.fin, NoSp q.2) : NoSp (decTail G f) := by
+    (hu : ∀ q ∈ f.upd, NoSp q.2) (hf : ∀ q ∈ f.fin, NoSp q.2) : NoSp (decTail f) := by
   obtain ⟨-, p2, -, p4, -, -, -, p8, p9, p10, p11, p12⟩ := c.parts
   obtain hm := mgfX_noSp hi hu hf (j := 24) (NoSp.of_all (by decide +kernel))
   obtain hl := hashLabelT_noSp hi hu hf (j := 17) (o := oLh) (NoSp.of_all (by decide +kernel))
@@ -1154,7 +1152,7 @@ theorem body_noSp {f : Fns} (hi : ∀ q ∈ f.init, NoSp q.2) (hu : ∀ q ∈ f.
     (v : Proof.Rsa.X86.PrivChecked.CrtImpl) :
     NoSp (decBody f (privName v) (Proof.Rsa.X86.PrivChecked.privCode v)) := by
   obtain hc := Proof.Rsa.X86.PrivChecked.privateCode_noSp v
-  obtain hb := byLen_noSp (b := fun d => decTail (ofLen d) f) (ds := lens) fun d hd => tail_noSp _ (lens_certs hd) hi hu hf
+  obtain hb := tail_noSp _ (certsAll (dShape 20)) hi hu hf
   simp only [decBody, seqs]
   repeat' (first
     | with_reducible apply noSp_seq | with_reducible apply noSp_call

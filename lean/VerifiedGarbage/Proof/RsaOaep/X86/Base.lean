@@ -12,10 +12,9 @@ import VerifiedGarbage.Proof.Mgf1.Bytes
 
 `OHash`: a hash function as RSAES-OAEP on x86 uses it, its streaming
 functions verified (`Pbkdf2.Stream.X86.HashOK`), the hash function as RSA's
-padding takes it, and the taint checks of the blocks whose immediates
-depend on its digest's length (`OCerts`), evaluated once for each length
-(at `dShape`, `OCerts.of_shape`); from the RSASSA-PSS one
-(`OHash.ofPss`).
+padding takes it, and the taint checks of the blocks that read
+its digest's length from a register (`OCerts`), the same for every hash
+function; from the RSASSA-PSS one (`OHash.ofPss`).
 -/
 
 @[expose] public section
@@ -31,29 +30,29 @@ open VG.Proof.RsaPss.X86 (TaintOk PssHash)
 what the blocks `OCerts` checks read of one. -/
 def dShape (D : Nat) : Hash := ⟨0, 0, D, 0, 0, "", .block [], "", .block [], "", .block []⟩
 
-/-- The blocks whose immediates depend on the hash function: none writes
-`esp` (`OCerts.sp`). -/
-def spBlocks (H : Hash) : Prog isa :=
-  seqs [.block (dbArgs H 3), .block (dbArgs H 4), .block (seedArgs H 3),
-    .block (seedArgs H 4), .block (encChk H), .block (seedSet H), .block (lhSet H), .block (decChk H),
-    .block (cmpSet H), .block (scanSet H), .block (tSet H), .block (mlSet H)]
+/-- The blocks that use the digest length: none writes `esp` (`OCerts.sp`). -/
+def spBlocks : Prog isa :=
+  seqs [.block (dbArgs 3), .block (dbArgs 4), .block (seedArgs 3),
+    .block (seedArgs 4), .block encChk, .block seedSet, .block lhSet, .block decChk,
+    .block cmpSet, .block scanSet, .block tSet, .block mlSet]
 
-/-- The taint checks of the blocks whose immediates depend on the hash
-function's digest length. -/
-structure OCerts (H : Hash) : Prop where
-  dbArgs3 : TaintOk [.esp, .ebp] (.block (dbArgs H 3))
-  dbArgs4 : TaintOk [.esp, .ebp] (.block (dbArgs H 4))
-  seedArgs3 : TaintOk [.esp, .ebp] (.block (seedArgs H 3))
-  seedArgs4 : TaintOk [.esp, .ebp] (.block (seedArgs H 4))
-  encChk : TaintOk [.esp] (.block (encChk H))
-  seedSet : TaintOk [.esp, .ebp] (.block (seedSet H))
-  lhSet : TaintOk [.esp, .ebp] (.block (lhSet H))
-  decChk : TaintOk [.esp] (.block (decChk H))
-  cmpSet : TaintOk [.esp, .ebp] (.block (cmpSet H))
-  scanSet : TaintOk [.esp, .ebp] (.block (scanSet H))
-  tSet : TaintOk [.esp, .ebp] (.block (tSet H))
-  mlHead : TaintOk [.esp] (.block ((mlSet H).take 5))
-  sp : NoSp (spBlocks H)
+/-- The taint checks of the blocks that use the digest length, which they
+read from a register (`dLoad`): the same for every hash function, whose
+parameter it keeps for the proofs that take a hash function's. -/
+structure OCerts (_H : Hash) : Prop where
+  dbArgs3 : TaintOk [.esp, .ebp] (.block (dbArgs 3))
+  dbArgs4 : TaintOk [.esp, .ebp] (.block (dbArgs 4))
+  seedArgs3 : TaintOk [.esp, .ebp] (.block (seedArgs 3))
+  seedArgs4 : TaintOk [.esp, .ebp] (.block (seedArgs 4))
+  encChk : TaintOk [.esp, .ecx] (.block encChk)
+  seedSet : TaintOk [.esp, .ebp] (.block seedSet)
+  lhSet : TaintOk [.esp, .ebp] (.block lhSet)
+  decChk : TaintOk [.esp, .edx] (.block decChk)
+  cmpSet : TaintOk [.esp, .ebp] (.block cmpSet)
+  scanSet : TaintOk [.esp, .ebp] (.block scanSet)
+  tSet : TaintOk [.esp, .ebp] (.block tSet)
+  mlHead : TaintOk [.esp] (.block (mlSet.take 7))
+  sp : NoSp spBlocks
 
 theorem OCerts.of_shape {H : Hash} (h : OCerts (dShape H.D)) : OCerts H :=
   ⟨h.dbArgs3, h.dbArgs4, h.seedArgs3, h.seedArgs4, h.encChk, h.seedSet, h.lhSet, h.decChk,
@@ -64,12 +63,12 @@ theorem noSp_seq_inv' {a b : Prog isa} (h : NoSp (.seq a b)) : NoSp a ∧ NoSp b
 
 /-- The blocks `OCerts.sp` checks, one by one. -/
 theorem OCerts.parts {H : Hash} (c : OCerts H) :
-    NoSp (.block (VG.Impl.RsaOaep.X86.dbArgs H 3) : Prog isa) ∧ NoSp (.block (VG.Impl.RsaOaep.X86.dbArgs H 4) : Prog isa) ∧
-    NoSp (.block (VG.Impl.RsaOaep.X86.seedArgs H 3) : Prog isa) ∧ NoSp (.block (VG.Impl.RsaOaep.X86.seedArgs H 4) : Prog isa) ∧
-    NoSp (.block (VG.Impl.RsaOaep.X86.encChk H) : Prog isa) ∧ NoSp (.block (VG.Impl.RsaOaep.X86.seedSet H) : Prog isa) ∧
-    NoSp (.block (VG.Impl.RsaOaep.X86.lhSet H) : Prog isa) ∧ NoSp (.block (VG.Impl.RsaOaep.X86.decChk H) : Prog isa) ∧
-    NoSp (.block (VG.Impl.RsaOaep.X86.cmpSet H) : Prog isa) ∧ NoSp (.block (VG.Impl.RsaOaep.X86.scanSet H) : Prog isa) ∧
-    NoSp (.block (VG.Impl.RsaOaep.X86.tSet H) : Prog isa) ∧ NoSp (.block (VG.Impl.RsaOaep.X86.mlSet H) : Prog isa) := by
+    NoSp (.block (VG.Impl.RsaOaep.X86.dbArgs 3) : Prog isa) ∧ NoSp (.block (VG.Impl.RsaOaep.X86.dbArgs 4) : Prog isa) ∧
+    NoSp (.block (VG.Impl.RsaOaep.X86.seedArgs 3) : Prog isa) ∧ NoSp (.block (VG.Impl.RsaOaep.X86.seedArgs 4) : Prog isa) ∧
+    NoSp (.block VG.Impl.RsaOaep.X86.encChk : Prog isa) ∧ NoSp (.block VG.Impl.RsaOaep.X86.seedSet : Prog isa) ∧
+    NoSp (.block VG.Impl.RsaOaep.X86.lhSet : Prog isa) ∧ NoSp (.block VG.Impl.RsaOaep.X86.decChk : Prog isa) ∧
+    NoSp (.block VG.Impl.RsaOaep.X86.cmpSet : Prog isa) ∧ NoSp (.block VG.Impl.RsaOaep.X86.scanSet : Prog isa) ∧
+    NoSp (.block VG.Impl.RsaOaep.X86.tSet : Prog isa) ∧ NoSp (.block VG.Impl.RsaOaep.X86.mlSet : Prog isa) := by
   have s := c.sp
   simp only [spBlocks, seqs] at s
   obtain ⟨a1, s⟩ := noSp_seq_inv' s
@@ -130,6 +129,38 @@ theorem offsO : Impl.RsaPss.X86.oCW = 0 ∧ Impl.RsaPss.X86.oSt = 512 ∧ oCtr =
     Impl.RsaPss.X86.sPc = 128 ∧ Impl.RsaPss.X86.sVal = 140 :=
   ⟨rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl,
     rfl⟩
+
+/-- `hLen + 1`, `2 hLen + 1` and `2 hLen + 2`, as the blocks compute them from
+`hLen` in a register. -/
+theorem oneD (D : Nat) : BitVec.ofNat 32 D + 1 = BitVec.ofNat 32 (D + 1) := by
+  apply BitVec.eq_of_toNat_eq; simp only [BitVec.toNat_add, BitVec.toNat_ofNat]; simp
+
+theorem twoD1 (D : Nat) : BitVec.ofNat 32 D + BitVec.ofNat 32 D + 1 = BitVec.ofNat 32 (2 * D + 1) := by
+  apply BitVec.eq_of_toNat_eq; simp only [BitVec.toNat_add, BitVec.toNat_ofNat]; simp; omega
+
+theorem twoD2 (D : Nat) : BitVec.ofNat 32 D + BitVec.ofNat 32 D + 2 = BitVec.ofNat 32 (2 * D + 2) := by
+  apply BitVec.eq_of_toNat_eq; simp only [BitVec.toNat_add, BitVec.toNat_ofNat]; simp; omega
+
+/-- `x - D - 1`, as two subtractions. -/
+theorem subD1 (x : BitVec 32) (D : Nat) : x - BitVec.ofNat 32 D - 1 = x - BitVec.ofNat 32 (D + 1) := by
+  rw [BitVec.sub_sub, oneD]
+
+/-- An address `D` and `2 D` past `a`. -/
+theorem add1D {w : Nat} (p : BitVec w) (a D : Nat) :
+    p + BitVec.ofNat w a + BitVec.ofNat w D = p + BitVec.ofNat w (a + D) := by
+  rw [BitVec.add_assoc, BitVec.ofNat_add_ofNat]
+
+theorem add2D {w : Nat} (p : BitVec w) (a D : Nat) :
+    p + BitVec.ofNat w a + BitVec.ofNat w D + BitVec.ofNat w D = p + BitVec.ofNat w (a + 2 * D) := by
+  rw [BitVec.add_assoc, BitVec.add_assoc, BitVec.ofNat_add_ofNat, BitVec.ofNat_add_ofNat,
+    show a + (D + D) = a + 2 * D by omega]
+
+/-- `sub d, r`, and the borrow. -/
+theorem wp_sub_cf {is : List Instr} {s : State} {Q : State → Prop} {d r : Reg}
+    (k : ∀ s', VG.X86.Wp.Upd s s' d (s.gpr d - s.gpr r) →
+      s'.cf = some (decide ((s.gpr d).toNat < (s.gpr r).toNat)) → WP isa (.block is) s' Q) :
+    WP isa (.block (.alu .sub d (.reg r) :: is)) s Q :=
+  VG.X86.Wp.cons rfl (k _ (VG.X86.Wp.Upd.flags _ _ _ _ _ _) rfl)
 
 /-- `omega`, with the offsets of our part of `scratch` and of the frame as
 numbers. -/

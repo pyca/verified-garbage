@@ -178,8 +178,4 @@ theorem byLen_noSp {b : Nat → Prog isa} : ∀ {ds : List Nat}, (∀ d ∈ ds, 
       subst hx; rfl) (RsaPss.X86.noSp_ite (h d (List.mem_cons_self ..))
         (byLen_noSp fun d' hd' => h d' (List.mem_cons_of_mem _ hd')))
 
-/-- The certificates of a digest length `byLen` branches on. -/
-theorem lens_certs {d : Nat} (hd : d ∈ lens) : OCerts (ofLen d) :=
-  certsOf (by simpa only [lens, List.mem_cons, List.not_mem_nil, or_false] using hd)
-
 end VG.Proof.RsaOaep.X86

@@ -10,9 +10,9 @@ public import VerifiedGarbage.Impl.ICall
 `encryptPrecomputed` and `decrypt`, with the label's hash function and
 MGF1's those of two tables of the interface `MdHash` (`Spec/MdHashTable.lean`),
 the last two arguments, each a streaming hash function's `init`, `update`
-and `finalize` (`Impl.Pbkdf2.Stream.X86.Hash`), and, for the code that
-depends on it, branching on the label's hash function's digest length
-(`byLen`, among `lens`), with
+and `finalize` (`Impl.Pbkdf2.Stream.X86.Hash`), and, where it
+uses the label's hash function's digest length, reading it from that table
+(`dLoad`), with
 the steps of ARMv7 (`Impl/RsaOaep/Arm.lean`) and the frame, slots, byte loops
 and RSA calls of the x86 RSASSA-PSS functions (`Impl/RsaPss/X86.lean`),
 whose definitions this file reuses: the public-key operation with the
@@ -217,8 +217,6 @@ def mgfXor (j : Nat) : Prog isa := .seq (.block (tabArgs j ++ Impl.RsaPss.X86.mg
 
 section Common
 
-variable (H : Hash)
-
 /-- `update(state, 0, label, label_len)`, with the label argument `j` and its
 length `j + 1`. -/
 def updLabArgs (j : Nat) : List Instr := atS .ebx oSt ++ [mi .edi 0, mi .eax 0, ld .edx (arg j), ld .ecx (arg (j + 1))]
@@ -235,13 +233,15 @@ def hashLabelT (f : Fns) (j o : Nat) : Prog isa :=
 /-- MGF1's slots for masking `DB` (`k - hLen - 1` bytes at `EM + 1 + hLen`)
 with the seed (`hLen` bytes at `EM + 1`), `k` being argument `j`. -/
 def dbArgs (j : Nat) : List Instr :=
-  atS .eax (oEm + 1 + H.D) ++ [st .eax sDst, ld .eax (arg j), .alu .sub .eax (.imm (BitVec.ofNat 32 (H.D + 1))),
-    st .eax sDstLen] ++ atS .eax (oEm + 1) ++ [st .eax sSrc, mi .eax H.D, st .eax sSrcLen]
+  atS .eax (oEm + 1) ++ [.alu .add .eax (.reg .edx), st .eax sDst, ld .eax (arg j), .alu .sub .eax (.reg .edx),
+    .alu .sub .eax (.imm 1), st .eax sDstLen] ++ atS .eax (oEm + 1) ++ [st .eax sSrc, .mov .eax (.reg .edx),
+    st .eax sSrcLen]
 
 /-- MGF1's slots for masking the seed with `DB`. -/
 def seedArgs (j : Nat) : List Instr :=
-  atS .eax (oEm + 1) ++ [st .eax sDst, mi .eax H.D, st .eax sDstLen] ++ atS .eax (oEm + 1 + H.D) ++
-    [st .eax sSrc, ld .eax (arg j), .alu .sub .eax (.imm (BitVec.ofNat 32 (H.D + 1))), st .eax sSrcLen]
+  atS .eax (oEm + 1) ++ [st .eax sDst, .mov .eax (.reg .edx), st .eax sDstLen] ++ atS .eax (oEm + 1) ++
+    [.alu .add .eax (.reg .edx), st .eax sSrc, ld .eax (arg j), .alu .sub .eax (.reg .edx), .alu .sub .eax (.imm 1),
+      st .eax sSrcLen]
 
 end Common
 
@@ -250,9 +250,9 @@ end Common
 /-- The table that is our argument `j` to `sTab` (through `edx`). -/
 def tabSlot (j : Nat) : List Instr := [ld .edx (arg j), st .edx sTab]
 
-/-- The digest length of the table that is our argument `j` (its word 6),
-to `edx`. -/
-def lenLoad (j : Nat) : List Instr := [ld .edx (arg j), .mov .edx (.mem (at_ .edx 24))]
+/-- The digest length `hLen` of the table that is our argument `j` (its
+word 6), to `r`, for the block after it. -/
+def dLoad (r : Reg) (j : Nat) : List Instr := [ld r (arg j), .mov r (.mem (at_ r 24))]
 
 /-- The digest lengths of the hash functions whose tables the functions take
 (SHA-1, SHA-224 and SHA-512/224, SHA-256 and SHA-512/256, SHA-384,
@@ -274,13 +274,13 @@ def byLen (b : Nat → Prog isa) : List Nat → Prog isa
 
 section Enc
 
-variable (H : Hash) (f : Fns)
+variable (f : Fns)
 
 /-- `scratch` into `ebp`; `ebx` nonzero if `k < 2 hLen + 2` (the borrow of
 `k - 2 hLen - 2`) or `msg_len > k - 2 hLen - 2` (the borrow of their
 comparison), with the flags of `ebx = 0`. -/
 def encChk : List Instr :=
-  [ld .ebp (arg 12), ld .eax (arg 3), .alu .sub .eax (.imm (BitVec.ofNat 32 (2 * H.D + 2))),
+  [ld .ebp (arg 12), ld .eax (arg 3), .alu .add .ecx (.reg .ecx), .alu .add .ecx (.imm 2), .alu .sub .eax (.reg .ecx),
     .alu .sbb .ebx (.reg .ebx), .alu .cmp .eax (.mem (stk (arg 9))), .alu .sbb .edx (.reg .edx),
     .alu .or .ebx (.reg .edx), .alu .test .ebx (.reg .ebx)]
 
@@ -291,11 +291,11 @@ def encFail : Prog isa := seqs [.block [ld .esi (arg 0), ld .ecx (arg 3), mi .ea
 def clrEm : List Instr := atS .esi oEm ++ [ld .ecx (arg 3), mi .eax 0]
 
 /-- The seed to `EM + 1`, for `copyBytes`. -/
-def seedSet : List Instr := [ld .esi (arg 10)] ++ atS .ebx (oEm + 1) ++ [mi .ecx H.D]
+def seedSet : List Instr := [ld .esi (arg 10)] ++ atS .ebx (oEm + 1)
 
 /-- `lHash` (the digest at `scratch + oDig`) to `EM + 1 + hLen`, for
 `copyBytes`. -/
-def lhSet : List Instr := atS .esi oDig ++ atS .ebx (oEm + 1 + H.D) ++ [mi .ecx H.D]
+def lhSet : List Instr := atS .esi oDig ++ atS .ebx (oEm + 1) ++ [.alu .add .ebx (.reg .ecx)]
 
 /-- `EM + k - mLen - 1` (`ebx`). -/
 def msgPos : List Instr :=
@@ -310,8 +310,9 @@ def put1 : List Instr :=
 of the table `hash`, our argument 16, whose address it stores to `sTab`
 first), `0x01` and the message. -/
 def encEm : Prog isa :=
-  seqs [.block clrEm, zeroLoop, .block (seedSet H), Impl.Bignum.X86.copyBytes, .block (tabSlot 16),
-    hashLabelT f 6 oDig, .block (lhSet H), Impl.Bignum.X86.copyBytes, .block msgPos, .block put1,
+  seqs [.block clrEm, zeroLoop, .block (dLoad .ecx 16), .block seedSet, Impl.Bignum.X86.copyBytes,
+    .block (tabSlot 16), hashLabelT f 6 oDig, .block (dLoad .ecx 16), .block lhSet, Impl.Bignum.X86.copyBytes,
+    .block msgPos, .block put1,
     .ite .e (.block []) Impl.Bignum.X86.copyBytes]
 
 /-- The arguments of the precomputed public operation: `out` (`k` bytes),
@@ -325,16 +326,14 @@ variable (pubN : String) (pubC : Prog isa)
 
 /-- After the checks. -/
 def encMain : Prog isa :=
-  seqs [encEm H f, .block (dbArgs H 3), mgfXor f 17, .block (seedArgs H 3), mgfXor f 17, .block pubArgs,
-    .call pubN pubC]
+  seqs [encEm f, .block (dLoad .edx 16), .block (dbArgs 3), mgfXor f 17, .block (dLoad .edx 16),
+    .block (seedArgs 3), mgfXor f 17, .block pubArgs, .call pubN pubC]
 
-/-- The checks for the label's hash function's digest length `H.D`, then
-`encMain`. -/
-def encTail : Prog isa := seqs [.block (encChk H), .ite .ne encFail (encMain H f pubN pubC)]
-
-/-- The inner frame's body: the digest length `d` of the table `hash` (our
-argument 16) to `edx`, then the tail for `d`. -/
-def encBody : Prog isa := seqs [.block (lenLoad 16), byLen (fun d => encTail (ofLen d) f pubN pubC) lens]
+/-- The inner frame's body: the checks, with the digest length of the table
+`hash` (our argument 16, `dLoad`), then `encMain`. The code is the same for
+every hash function: it reads the digest length where it uses it. -/
+def encBody : Prog isa :=
+  seqs [.block (dLoad .ecx 16), .block encChk, .ite .ne encFail (encMain f pubN pubC)]
 
 /-- `vg_rsa_oaep_encrypt_precomputed`, calling a precomputed public operation
 by its name, with the label's hash function the table that is its argument
@@ -347,7 +346,7 @@ end Enc
 
 section Dec
 
-variable (H : Hash) (f : Fns)
+variable (f : Fns)
 
 /-- `scratch` into `ebp`. -/
 def decStart : List Instr := [ld .ebp (arg 21)]
@@ -368,7 +367,7 @@ def privArgsP : List Instr := privArgs ++ copyArg 25 20 ++ copyArg 26 21
 
 /-- The result to its slot; the flags of `k < 2 hLen + 2`. -/
 def decChk : List Instr :=
-  [st .eax sRes, ld .eax (arg 4), .alu .cmp .eax (.imm (BitVec.ofNat 32 (2 * H.D + 2)))]
+  [st .eax sRes, ld .eax (arg 4), .alu .add .edx (.reg .edx), .alu .add .edx (.imm 2), .alu .cmp .eax (.reg .edx)]
 
 /-- `eax := (r = 2) ? 2 : 0`, for `r` (in its slot) 0, 1 or 2: the borrow of
 `(r ⊕ 2) - 1`, as a mask, and 2. -/
@@ -387,7 +386,7 @@ def decFail : Prog isa := seqs [.block outClr, zeroLoop, .block (mlZero ++ fault
 
 /-- `lHash'` (`EM + 1 + hLen`, `esi`) and `lHash` (`edi`), the differences
 (`edx`) and the bytes (`ecx`), for `cmpBody`. -/
-def cmpSet : List Instr := atS .esi (oEm + 1 + H.D) ++ atS .edi oLh ++ [mi .edx 0, mi .ecx H.D]
+def cmpSet : List Instr := atS .esi (oEm + 1) ++ [.alu .add .esi (.reg .ecx)] ++ atS .edi oLh ++ [mi .edx 0]
 
 /-- `acc := EM[0] ∨ edx`, to its slot. -/
 def accPut : List Instr := atS .esi oEm ++ [.movzx8 .eax (at_ .esi 0), .alu .or .edx (.reg .eax), st .edx sAcc]
@@ -396,8 +395,8 @@ def accPut : List Instr := atS .esi oEm ++ [.movzx8 .eax (at_ .esi 0), .alu .or 
 (`ecx = t`), all ones while no nonzero byte is found (`ebx`), and the first
 nonzero byte's index and value, zero in their slots. -/
 def scanSet : List Instr :=
-  atS .esi (oEm + 1 + 2 * H.D) ++ [ld .ecx (arg 4), .alu .sub .ecx (.imm (BitVec.ofNat 32 (2 * H.D + 1))),
-    mi .edi 0, mi .eax 0, st .eax sPos, st .eax sVal, mi .ebx 0, .alu .sub .ebx (.imm 1)]
+  atS .esi (oEm + 1) ++ [.alu .add .esi (.reg .edx), .alu .add .esi (.reg .edx), ld .ecx (arg 4),
+    .alu .add .edx (.reg .edx), .alu .add .edx (.imm 1), .alu .sub .ecx (.reg .edx), mi .edi 0, mi .eax 0, st .eax sPos, st .eax sVal, mi .ebx 0, .alu .sub .ebx (.imm 1)]
 
 /-- `scratch` into `ebp` again; `acc |= (val ⊕ 1) | notFound`. -/
 def scanEnd : List Instr :=
@@ -406,8 +405,8 @@ def scanEnd : List Instr :=
 
 /-- `T` to the buffer, for `copyBytes`. -/
 def tSet : List Instr :=
-  atS .esi (oEm + 1 + 2 * H.D) ++ atS .ebx oBuf ++ [ld .ecx (arg 4),
-    .alu .sub .ecx (.imm (BitVec.ofNat 32 (2 * H.D + 1)))]
+  atS .esi (oEm + 1) ++ [.alu .add .esi (.reg .edx), .alu .add .esi (.reg .edx)] ++ atS .ebx oBuf ++
+    [ld .ecx (arg 4), .alu .add .edx (.reg .edx), .alu .add .edx (.imm 1), .alu .sub .ecx (.reg .edx)]
 
 /-- A pass's registers: the buffer (`esi`), the byte `d` after it (`edi`),
 its first 1024 bytes (`ecx`) and the mask of bit 0 of the distance left
@@ -438,7 +437,8 @@ def outBody : List Instr :=
 
 /-- `*msg_len := (t - idx - 1) ∧ ok`, as two words. -/
 def mlSet : List Instr :=
-  [ld .eax (arg 4), .alu .sub .eax (.imm (BitVec.ofNat 32 (2 * H.D + 2))), .alu .sub .eax (.mem (stk sPos)),
+  [ld .eax (arg 4), .alu .add .edx (.reg .edx), .alu .add .edx (.imm 2), .alu .sub .eax (.reg .edx),
+    .alu .sub .eax (.mem (stk sPos)),
     .alu .and .eax (.mem (stk sOk)), ld .esi (arg 2), .store (at_ .esi 0) .eax, mi .eax 0,
     .store (at_ .esi 4) .eax]
 
@@ -447,25 +447,26 @@ def decRet : List Instr := faultBit ++ [ld .edx sOk, .alu .and .edx (.imm 1), .a
 
 /-- After the private operation and the check of `k`: the decoding. -/
 def decMain : Prog isa :=
-  seqs [.block (tabSlot 23), hashLabelT f 17 oLh, .block (seedArgs H 4), mgfXor f 24, .block (dbArgs H 4), mgfXor f 24,
-    .block (cmpSet H),
-    countLoop Impl.RsaPss.X86.cmpBody, .block accPut, .block (scanSet H), countLoop Impl.RsaPss.X86.scanBody,
-    .block scanEnd, .block (clrArgs oBuf 2048), zeroLoop, .block (tSet H), Impl.Bignum.X86.copyBytes, shift,
-    .block okMask, .block outSet, countLoop outBody, .block (mlSet H), .block decRet]
+  seqs [.block (tabSlot 23), hashLabelT f 17 oLh, .block (dLoad .edx 23), .block (seedArgs 4), mgfXor f 24,
+    .block (dLoad .edx 23), .block (dbArgs 4), mgfXor f 24, .block (dLoad .ecx 23), .block cmpSet,
+    countLoop Impl.RsaPss.X86.cmpBody, .block accPut, .block (dLoad .edx 23), .block scanSet,
+    countLoop Impl.RsaPss.X86.scanBody, .block scanEnd, .block (clrArgs oBuf 2048), zeroLoop, .block (dLoad .edx 23),
+    .block tSet, Impl.Bignum.X86.copyBytes, shift, .block okMask, .block outSet, countLoop outBody,
+    .block (dLoad .edx 23), .block mlSet, .block decRet]
 
 variable (privN : String) (privC : Prog isa)
 
-/-- After the private operation, for the label's hash function's digest
-length `H.D`: the result to its slot, the check of `k`, and the decoding. -/
-def decTail : Prog isa := seqs [.block (decChk H), .ite .b decFail (decMain H f)]
+/-- After the private operation: the digest length of the table `hash` (our
+argument 23, `dLoad`), the result to its slot, the check of `k`, and the
+decoding. The code is the same for every hash function: it reads the digest
+length where it uses it. -/
+def decTail : Prog isa := seqs [.block (dLoad .edx 23), .block decChk, .ite .b decFail (decMain f)]
 
 /-- The inner frame's body: the private operation, with the call's
 arguments `pa` (`privArgs`, or `privArgsP` for
-`vg_rsa_private_checked_precomputed`), the digest length `d` of the table
-`hash` (our argument 23) to `edx`, then the tail for `d`. -/
+`vg_rsa_private_checked_precomputed`), then the tail. -/
 def decBody (pa : List Instr := privArgs) : Prog isa :=
-  seqs [.block (decStart ++ pa), .call privN privC, .block (lenLoad 23),
-    byLen (fun d => decTail (ofLen d) f) lens]
+  seqs [.block (decStart ++ pa), .call privN privC, decTail f]
 
 /-- `vg_rsa_oaep_decrypt`, calling a checked private operation by its name
 with the arguments `pa`, with the label's hash function the table that is its
