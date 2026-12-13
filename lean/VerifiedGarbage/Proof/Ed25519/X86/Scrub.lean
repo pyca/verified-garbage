@@ -21,6 +21,7 @@ import VerifiedGarbage.Proof.Framework.X86.Exec
 import VerifiedGarbage.Proof.Framework.X86.Lit
 import VerifiedGarbage.Proof.Framework.X86.RegUpd
 import VerifiedGarbage.Proof.Framework.X86.RelCT
+import VerifiedGarbage.Proof.Framework.X86.StackScratchWipe
 import VerifiedGarbage.Proof.Framework.X86.Syms
 import VerifiedGarbage.Proof.Framework.X86.Taint
 import VerifiedGarbage.Proof.Framework.X86.Wp
@@ -38,6 +39,7 @@ meta import VerifiedGarbage.Proof.Framework.Sig
 meta import VerifiedGarbage.Proof.Framework.X86.CallWith
 meta import VerifiedGarbage.Proof.Framework.X86.Exec
 meta import VerifiedGarbage.Proof.Framework.X86.Lit
+meta import VerifiedGarbage.Proof.Framework.X86.StackScratchWipe
 meta import VerifiedGarbage.Proof.Framework.X86.RegUpd
 meta import VerifiedGarbage.Proof.Framework.X86.RelCT
 meta import VerifiedGarbage.Proof.Framework.X86.ScrubProved
@@ -321,7 +323,7 @@ theorem dg_nosp : NoSp dgCode := by
 theorem dg_stack : stackUse dgCode ≤ 612 := by
   obtain hm := Proof.MdStream.X86.Digest.digestMain_stack Proof.Pbkdf2.Stream.X86.sha512OK
   simp only [dgCode, Impl.MdStream.X86.Digest.digest, Impl.StackScratch.X86.withStackScratchWiped,
-    Impl.StackScratch.X86.withStackScratch, stackUse]
+    Impl.StackScratch.X86.withStackScratch, stackUse, VG.X86.Scrub.wipeL_stackUse]
   have hf : frameBytes (Instr.alloc (Impl.MdStream.X86.Digest.dframe Proof.Pbkdf2.Stream.X86.sha512H')) = 564 :=
     rfl
   rw [hf]
