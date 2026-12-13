@@ -3067,6 +3067,10 @@ bnez t2, 2319b
 }
 
 #[rustfmt::skip]
+#[path = "internal/vg_bignum_mont_tail.rs"]
+pub(crate) mod vg_bignum_mont_tail;
+
+#[rustfmt::skip]
 #[path = "internal/vg_bignum_pow_win.rs"]
 pub(crate) mod vg_bignum_pow_win;
 
