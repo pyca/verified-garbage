@@ -6,6 +6,7 @@ public import VerifiedGarbage.Proof.Bignum.RISCV64.PubLoad
 public import VerifiedGarbage.Proof.Bignum.RISCV64.ModExpWin
 import VerifiedGarbage.Proof.Bignum.RISCV64.ModArith
 import VerifiedGarbage.Proof.Bignum.RISCV64.PreR2
+import VerifiedGarbage.Proof.Bignum.RISCV64.PreR2C
 import VerifiedGarbage.Proof.Bignum.RISCV64.PreR2Words
 import VerifiedGarbage.Proof.Bignum.RISCV64.PreR2Lazy
 public meta import VerifiedGarbage.Proof.Bignum.RISCV64.Run
@@ -683,6 +684,110 @@ theorem rr_ok {s : State} {B : Addr} {Z w : Nat} (h : Env s B Z w)
   exact WP.seq (WP.mono (rrIte_ok E hB hN hodd (by rw [k1.gpr (by decide)]; exact hinv) a0) fun s₂ ⟨⟨x2, o2⟩, k2⟩ =>
     WP.mono (rrCopy_ok (E.keep k2) o2) fun t ⟨⟨c1, c24, o⟩, k⟩ =>
       ⟨⟨by rw [c1, x2], by rw [c24, x2], o⟩, ((k1.trans k2).trans k).mono (by decide)⟩)
+
+/-! ## `R² mod m` with the squares by calls (`rrC`) -/
+
+/-- The registers `rrSqrC` writes. -/
+def rrSqrCRegs : List Reg := .ra :: rrSqrRegs
+
+/-- `rrSqr`: `R² mod m` into array 1, for an odd `m` above `2^(64 (w - 1))` in
+array 0 and `-m⁻¹ mod 2⁶⁴` in `t1`, changing only arrays 1–3. -/
+theorem rrSqrC_ok {s : State} {B : Addr} {Z w : Nat} (h : Env s B Z w) (hb : Bases s B w)
+    (hodd : wordsVal s.mem B (slot w 0) w % 2 = 1) (hN : 2 ^ (64 * (w - 1)) < wordsVal s.mem B (slot w 0) w)
+    (hinv : ((word s.mem B (slot w 0)).toNat * (s.gpr .t1).toNat + 1) % 2 ^ 64 = 0) :
+    WP isa rrSqrC s fun t =>
+      (wordsVal t.mem B (slot w 1) w = 2 ^ (128 * w) % wordsVal s.mem B (slot w 0) w ∧
+        Outside B (slot w 1) (24 * (w + 2)) s.mem t.mem) ∧ Keep rrSqrCRegs s t := by
+  have hw2 := h.w2
+  have hw48 := h.w48
+  have hZ := h.hZ
+  have hnw := h.hs.nowrap
+  obtain e : ∀ j, slot w j = 256 + j * (8 * (w + 2)) := fun _ => rfl
+  obtain e0 := e 0; have e1 := e 1; have e4 := e 4; have e8 := e 8; have e28 := e 28
+  generalize hNd : wordsVal s.mem B (slot w 0) w = N at hodd hN ⊢
+  unfold rrSqrC
+  refine WP.seq (WP.mono (r2HiDbl_ok (N := N) h.hs hb.a5 hb.a6 h.a7 hb.a2 h.t0 hw2 (by omega_using [hw48])
+    (by omega_using [hZ, e4, e28]) hNd hN) fun s₁ ⟨x1, o1, k1⟩ => ?_)
+  refine WP.seq (WP.mono (WP.keep [.s7] (Q := fun u => u.gpr .s7 = BitVec.ofNat 64 6 ∧ u.mem = s₁.mem)
+    (by brun [exec_li_lit (show 6 < 2048 by decide)]) (by rfl) (by rfl)) fun s₂ ⟨⟨a7, m2⟩, k2⟩ => ?_)
+  obtain k12 := k1.trans k2
+  rw [← m2] at x1 o1
+  obtain hw0 : word s₂.mem B (slot w 0) = word s.mem B (slot w 0) := Outside.word o1 (by omega_using [e0, e1]) (by omega_using [hZ, hnw, e0, e28])
+  obtain n2 : wordsVal s₂.mem B (slot w 0) w = N := by rw [Outside.wordsVal o1 (by omega_using [e0, e1]) (by omega_using [hZ, hnw, e0, e28]), hNd]
+  let Inv : Nat → State → Prop := fun j t =>
+    SqFrame [.ra] t B Z w N (w * 2 ^ j) t ∧ Outside B (slot w 1) (24 * (w + 2)) s.mem t.mem ∧ Keep rrSqrCRegs s t
+  obtain I0 : Inv 0 s₂ := by
+    obtain E := h.keep k12 (by decide)
+    obtain hB := hb.keep k12 (by decide)
+    refine ⟨⟨E.hs, hB.a2, hB.a5, hB.a6, E.a7, E.t0, by rw [hw0, k12.gpr (by decide)]; exact hinv, n2, ?_, ?_,
+      Outside.refl _ _ _ _, Keep.refl _ _⟩, o1, k12.mono (by decide)⟩
+    · rw [x1]; exact Nat.mod_lt _ (by omega_using [hN])
+    · rw [x1, Nat.mod_mod, Nat.pow_zero, Nat.mul_one, Nat.pow_add]
+  refine WP.mono (wp_countdown (cnt := .s7) (N := 6) (by decide) (by decide) Inv (fun j _ t ⟨I, to, tk⟩ _ => ?_)
+    I0 a7) fun t ⟨I, to, tk⟩ => ⟨⟨?_, to⟩, tk⟩
+  · refine WP.seq (WP.mono (sqCR_step hw2 (by omega_using [hw48]) (by omega_using [hZ, e8, e28]) hodd I) fun u ⟨I', _⟩ => ?_)
+    refine WP.mono (dec_ok u .s7) fun u' e' => ?_
+    subst e'
+    refine ⟨⟨⟨I'.scr.congr rfl, by gsimp; exact I'.a2, by gsimp; exact I'.a5, by gsimp; exact I'.a6, by gsimp; exact I'.a7,
+      by gsimp; exact I'.t0, by gsimp; exact I'.inv, by gsimp; exact I'.n, by gsimp; exact I'.lt, ?_,
+      Outside.refl _ _ _ _, Keep.refl _ _⟩, to.trans (by gsimp; exact I'.out),
+      Keep.trans' tk ((I'.keep.trans (Keep.write _ _ _)).mono (by decide))⟩, ?_⟩
+    · gsimp
+      rw [I'.x, show 2 * (w * 2 ^ j) = w * 2 ^ (j + 1) by rw [Nat.pow_succ]; grind]
+    · gsimp; rw [I'.keep.gpr (by decide)]
+  · rw [← Nat.mod_eq_of_lt I.lt, I.x, ← Nat.pow_add]
+    congr 2; omega_using []
+
+/-- The registers `rrHiC` writes. -/
+def rrHiCRegs : List Reg := rrSqrCRegs
+
+/-- `rrHi`: `R² mod m` into array 1, for an odd `m` above `2^(64 (w - 1))` in
+array 0 and `-m⁻¹ mod 2⁶⁴` in `t1`, changing only arrays 1–3. -/
+theorem rrHiC_ok {s : State} {B : Addr} {Z w : Nat} (h : Env s B Z w) (hb : Bases s B w)
+    (hodd : wordsVal s.mem B (slot w 0) w % 2 = 1) (hN : 2 ^ (64 * (w - 1)) < wordsVal s.mem B (slot w 0) w)
+    (hinv : ((word s.mem B (slot w 0)).toNat * (s.gpr .t1).toNat + 1) % 2 ^ 64 = 0) :
+    WP isa rrHiC s fun t =>
+      (wordsVal t.mem B (slot w 1) w = 2 ^ (128 * w) % wordsVal s.mem B (slot w 0) w ∧
+        Outside B (slot w 1) (24 * (w + 2)) s.mem t.mem) ∧ Keep rrHiCRegs s t := by
+  have hw2 := h.w2
+  have hw48 := h.w48
+  have hZ := h.hZ
+  obtain e : ∀ j, slot w j = 256 + j * (8 * (w + 2)) := fun _ => rfl
+  obtain e0 := e 0; have e4 := e 4; have e28 := e 28
+  unfold rrHiC
+  refine WP.seq (WP.mono (WP.keep [.t3] (Q := fun u => u.gpr .t3 = BitVec.ofNat 64 4 ∧ u.mem = s.mem)
+    (by brun [exec_li_lit (show 4 < 2048 by decide)]) (by rfl) (by rfl)) fun s₁ ⟨⟨a3, m1⟩, k1⟩ => ?_)
+  obtain E := h.keep k1
+  obtain hB := hb.keep k1
+  rw [← m1] at hodd hN ⊢
+  refine WP.ite (decide (w < 4)) (by show some (decide (s₁.gpr .t0 < s₁.gpr .t3)) = _; rw [E.t0, a3, ltu_four hw48]) (fun _ => ?_) (fun hc => ?_)
+  · refine WP.mono (rrSqrC_ok E hB hodd hN (by rw [m1, k1.gpr (by decide)]; exact hinv)) fun t ⟨q, k⟩ =>
+      ⟨q, (k1.trans k).mono (by decide)⟩
+  · obtain hw4 : 4 ≤ w := by have := of_decide_eq_false hc; omega_using [this]
+    obtain hT := topW_pos (m := s₁.mem) (B := B) (w := w) (by omega_using [hw2]) (Nat.le_of_lt hN)
+    refine WP.seq (WP.mono (lz_ok E.hs E.a7 E.t0 (by omega_using [hw2]) (slot_al w 0) (by omega_using [hZ, e0, e28]) hT)
+      fun s₂ ⟨⟨a1, _, _, m2⟩, k2⟩ => ?_)
+    obtain E2 := E.keep k2
+    obtain hB2 := hB.keep k2
+    rw [← m2] at hodd hN a1 ⊢
+    exact WP.mono (r2Words_ok E2.hs hB2.a2 hB2.a6 E2.a7 E2.t0 a1 hw4 (by omega_using [hw48])
+      (by omega_using [hZ, e4, e28]) (Nat.le_of_lt hN) hodd) fun t ⟨q, k⟩ =>
+        ⟨q, ((k1.trans k2).trans k).mono (by decide)⟩
+
+/-- `rr`'s branch: `R² mod m` into array 1, for an odd `m ≥ 2` in array 0,
+`-m⁻¹ mod 2⁶⁴` in `t1` and the top word in `s0`, changing only arrays 1–3. -/
+theorem rrIteC_ok {s₁ : State} {B : Addr} {Z w : Nat} (E : Env s₁ B Z w) (hB : Bases s₁ B w)
+    (hN : 2 ≤ wordsVal s₁.mem B (slot w 0) w) (hodd : wordsVal s₁.mem B (slot w 0) w % 2 = 1)
+    (hinv : ((word s₁.mem B (slot w 0)).toNat * (s₁.gpr .t1).toNat + 1) % 2 ^ 64 = 0)
+    (a0 : s₁.gpr .s0 = word s₁.mem B (slot w 0 + 8 * (w - 1))) :
+    WP isa (.ite (.zero .s0) rrDbl rrHiC) s₁ fun t =>
+      (wordsVal t.mem B (slot w 1) w = 2 ^ (128 * w) % wordsVal s₁.mem B (slot w 0) w ∧
+        Outside B (slot w 1) (24 * (w + 2)) s₁.mem t.mem) ∧ Keep rrHiCRegs s₁ t := by
+  refine WP.ite (s₁.gpr .s0 == 0) (by rw [Steps.eval_zero]) (fun _ => ?_) (fun hc => ?_)
+  · exact WP.mono (rrDbl_ok E hB hN) fun t ⟨q, k⟩ => ⟨q, k.mono (by decide)⟩
+  · refine rrHiC_ok E hB hodd (top_lt E.w2 hodd fun ht => ?_) hinv
+    rw [beq_eq_false_iff_ne, a0] at hc
+    exact hc (BitVec.eq_of_toNat_eq ht)
 
 /-! ## Numbers out of a working space -/
 

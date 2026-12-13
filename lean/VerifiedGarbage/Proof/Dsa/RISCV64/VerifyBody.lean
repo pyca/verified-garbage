@@ -304,7 +304,8 @@ theorem bodyQ_ok {s : State} {L : Lay} {key sig dig : Addr} {q qb d : Nat} {Q : 
   have pw₂ : ∀ j < 28, arrP s₂.mem L j = arrP s.mem L j := fun j hj =>
     (mask_arrP hL o₂ j hj).trans ((qa₁.qbuf hL).arrP hL j hj)
   -- `R² mod q`.
-  refine WP.seq (WP.mono (rrQ_ok hL Q₂ (by rw [q0₂]; exact hq2) (by rw [q0₂]; exact hqo))
+  refine WP.seq (WP.mono (rrQ_ok hL Q₂ (by rw [q0₂]; exact hq2) (by rw [q0₂]; exact hqo)
+      (by rw [K₂.word (by decide) (by decide)]; exact hsw))
     fun s₃ ⟨⟨Q₃, I₃, _, h24₃, qa₃⟩, k₃⟩ => ?_)
   rw [q0₂] at h24₃
   have q0₃ : arrQ s₃.mem L 0 = q := (qa₃.arr0 hL).trans q0₂

@@ -82,8 +82,10 @@ def ranges : Prog isa :=
 /-- The mask into the header's word `hMask` (secret: it stays in memory). -/
 def keepMask : List Instr := [.store .d .a4 .s6 hMask]
 
-/-- `-q⁻¹ mod 2⁶⁴` into `t1`, `R² mod q` into arrays 1 and 24. -/
-def rrQ : Prog isa := .seq (.block Precompute.minv) rr
+/-- `-q⁻¹ mod 2⁶⁴` into `t1`, `R² mod q` into arrays 1 and 24 (`rrC`, whose
+squares are calls, and which loads the signature's address back into `ra`
+from `hSig`). -/
+def rrQ : Prog isa := .seq (.block Precompute.minv) rrC
 
 /-- Array 6 := q − 2, word by word from array 0, the borrow in `s4`. -/
 def minus2 : Prog isa :=
