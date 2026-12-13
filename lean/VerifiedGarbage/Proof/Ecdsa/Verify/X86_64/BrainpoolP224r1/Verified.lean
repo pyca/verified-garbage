@@ -318,7 +318,7 @@ inline, the code the proofs run. -/
 private theorem verify_inlineAll : verifyBrainpoolP224r1.joinCalls.inlineAll =
     (Impl.Ecdsa.Verify.X86_64.Cfg.verifyGW brainpoolp224r1S
       (.seq (brainpoolp224r1S.hPrepT brainpoolp224r1Comb 2 4 (brainpoolp224r1S.sl U))
-        (brainpoolp224r1S.gMulGT brainpoolp224r1Comb 2 4 brainpoolp224r1Top.1))).inline := by kernel_rfl
+        (brainpoolp224r1S.gMulGTL brainpoolp224r1Comb 2 4 brainpoolp224r1Top.1))).inline := by kernel_rfl
 
 theorem verify_x86 (hL : Weierstrass.Law Spec.BrainpoolP224r1.curve) (hI : Weierstrass.X86_64.InvSounds) (s : State) (hs : verifyX86_64.pre s) :
     ∃ t s', Exec isa verifyBrainpoolP224r1.inlineAll s t s' ∧ abiPreserved s s' ∧ verifyX86_64.post s s' := by
