@@ -644,7 +644,7 @@ theorem mulR_ok {s : State} {base : Addr} {size : Nat} (hs : Scr s base size) {M
   simp only [mulR, hW, hD]
   refine WP.seq (zeros_ok hs (k := 2 * (2 * W) + 2) (by omega_using [hacc, h_acc_le]) fun s₁ O₁ Z₁ K₁ => ?_)
   refine wp_movw fun s₂ u₂ => ?_
-  refine wp_mov (op2_reg _ _) fun s₃ u₃ => ?_
+  refine wp_mov (op2_reg _ _) fun s₃ u₃ => VG.Proof.X25519.Arm.WP.cons rfl ?_
   refine wp_mov (op2_reg _ _) fun s₄ u₄ => ?_
   refine wp_mov (op2_imm himm) fun s₅ u₅ => WP.block_nil ?_
   obtain K₅ : Rest rowClob s s₅ := (K₁.mono (by simp [rowClob])).trans ((u₂.rest (by simp [rowClob])).trans

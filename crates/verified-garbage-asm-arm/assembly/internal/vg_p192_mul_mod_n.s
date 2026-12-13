@@ -63,6 +63,7 @@ vg_p192_mul_mod_n:
 	str r7, [r12, #4004]
 	movw r6, #65535
 	mov r0, r12
+	.p2align 6
 	mov r1, r1
 	mov r9, #6
 20:
