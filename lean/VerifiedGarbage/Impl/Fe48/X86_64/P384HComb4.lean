@@ -199,6 +199,14 @@ def step4 : Prog isa :=
 /-- `ρ⁻¹`'s limbs, for the sum (`hsum`). -/
 def RI4 : Nat := 7680
 
+/-- `n` blocks of 64 bytes from `a` to `o`, through `zmm0`. -/
+def copyZ : Nat → Nat → Nat → List Instr
+  | 0, _, _ => []
+  | n + 1, o, a => [.e5Load (.lo .xmm0) (at_ .rdi a), .e5Store (at_ .rdi o) (.lo .xmm0)] ++ copyZ n (o + 64) (a + 64)
+
+/-- The bits that a pass reads, to `TB4`: those of `⌊B / 2^sh⌋`, then those of `⌊B / 2^(sh + 1)⌋`, from `TB2`. -/
+def retab (sh : Nat) : List Instr := copyZ 6 TB4 (TB2 + sh) ++ copyZ 6 (TB4 + 384) (TB2 + sh + 1)
+
 /-- The words of `K`'s rows, as one number. -/
 def kRowsNum : Nat := krows.foldr (fun w a => w + 2 ^ 64 * a) 0
 
@@ -207,7 +215,7 @@ def kRowsNum : Nat := krows.foldr (fun w a => w + 2 ^ 64 * a) 0
 rows, the signs and the element one; the pass in `rbp`. -/
 def init4 : Prog isa :=
   .seq (.block (WinCfg.addConst 6 P384.Comb.KS P384.Comb.KD P384.HComb.c0)) <| .seq (bits P384.Comb.KD TB2 56) <|
-  .block (copy 48 TB4 (TB2 + 2) ++ copy 48 (TB4 + 384) (TB2 + 3) ++ setConst 8 RI4 (limbWords P384.rInv) ++ setConst 30 P384.Comb.KC P384.knum ++
+  .block (retab 2 ++ setConst 8 RI4 (limbWords P384.rInv) ++ setConst 30 P384.Comb.KC P384.knum ++
     ([.mov .r10 (.reg .rdi), .alu .add .r10 (.imm (BitVec.ofNat 32 P384.Comb.KC))] : List Instr) ++ setConst 12 (P384.Comb.KC + KR) kRowsNum ++
     setConst 8 SG4 0 ++ setConst 8 ONE 1 ++ ([.alu32 .xor .rbx (.reg .rbx), .alu32 .xor .rbp (.reg .rbp)] : List Instr))
 
@@ -222,7 +230,7 @@ def set4 : Prog isa :=
 and 1), the first points (digits 0 and 16), and the accumulators quadrupled,
 with `R` and `P` of those points. -/
 def quadPhase : Prog isa :=
-  .seq (.block (copy 48 TB4 TB2 ++ copy 48 (TB4 + 384) (TB2 + 1) ++ ([.mov32 .rbx (.imm 0)] : List Instr))) <| .seq (selPair SE 16) <|
+  .seq (.block (retab 0 ++ ([.mov32 .rbx (.imm 0)] : List Instr))) <| .seq (selPair SE 16) <|
   .seq (.block [.mov .r15 (.reg .r13), .mov .r14 (.reg .r12)]) <| .seq quadA <| .seq mid quadB
 
 /-- The two passes. -/

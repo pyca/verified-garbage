@@ -10,6 +10,8 @@ import VerifiedGarbage.Proof.Framework.Offset
 import VerifiedGarbage.Proof.Framework.AddrArith
 import VerifiedGarbage.Proof.Framework.Omega
 import VerifiedGarbage.Proof.Framework.Mem
+import VerifiedGarbage.Proof.Framework.X86_64.Avx512
+import VerifiedGarbage.Proof.Framework.X86_64.Reduce
 import VerifiedGarbage.Proof.Framework.PowLit
 import VerifiedGarbage.Proof.Weierstrass.X86_64.Copy
 import VerifiedGarbage.Proof.Weierstrass.X86_64.AddConst
@@ -977,32 +979,93 @@ theorem ubt {m m' : Mem} {W : List (Nat × Nat)} (h : Unch base W m m') {x : Nat
     m' (off base x) = m (off base x) :=
   h _ (by rw [Wide.ofs_off' base (by omega)]; exact hW)
 
+/-- The four lanes of a 64-byte value, back together. -/
+theorem cat4 (x : BitVec 512) : x.extractLsb' 384 128 ++ x.extractLsb' 256 128 ++ x.extractLsb' 128 128 ++ x.extractLsb' 0 128 = x := by
+  apply BitVec.eq_of_getLsbD_eq; intro i hi
+  simp only [BitVec.getLsbD_append, BitVec.getLsbD_extractLsb']
+  rcases (by omega : i < 128 ∨ (128 ≤ i ∧ i < 256) ∨ (256 ≤ i ∧ i < 384) ∨ 384 ≤ i) with h | h | h | h
+  · simp [h]
+  · simp [show ¬ i < 128 by omega, show i - 128 < 128 by omega, show 128 + (i - 128) = i by omega]
+  · simp [show ¬ i < 128 by omega, show ¬ i - 128 < 128 by omega, show i - 128 - 128 < 128 by omega, show 256 + (i - 128 - 128) = i by omega]
+  · simp [show ¬ i < 128 by omega, show ¬ i - 128 < 128 by omega, show ¬ i - 128 - 128 < 128 by omega, show i - 128 - 128 - 128 < 128 by omega,
+      show 384 + (i - 128 - 128 - 128) = i by omega]
+
+theorem byte64 (m : Mem) (A B : Addr) {i : Nat} (hi : i < 64) :
+    (m.writeW A (m.readW B 512)) (A + BitVec.ofNat 64 i) = m (B + BitVec.ofNat 64 i) := by
+  simp only [Mem.writeW, Mem.write, Offset.add_sub_cancel_left]
+  rw [BitVec.toNat_ofNat, Nat.mod_eq_of_lt (by omega)]
+  simp only [show (512 : Nat) / 8 = 64 from rfl, hi, ite_true, BitVec.setWidth_eq, Mem.readW]
+  exact Mem.extractLsb'_read m B hi
+
+theorem copyZ1_ok {s : State} (hs : Scr s base 8192) {o a : Nat} (ho : o + 64 ≤ 8192) (ha : a + 64 ≤ 8192) :
+    WP isa (.block [.e5Load (.lo .xmm0) (at_ .rdi a), .e5Store (at_ .rdi o) (.lo .xmm0)]) s fun t =>
+      t.mem = s.mem.writeW (base + BitVec.ofNat 64 o) (s.mem.readW (base + BitVec.ofNat 64 a) 512) ∧ KeepRegs [] s t := by
+  have h1 : InRegions (s.rd ++ s.wr) (base + BitVec.ofNat 64 a) 64 := in_rd hs ha (by decide)
+  have h2 : InRegions s.wr (base + BitVec.ofNat 64 o) 64 := in_wr hs ho (by decide)
+  have ea (d : Nat) (t : State) (ht : t.gpr .rdi = base) : t.ea (at_ .rdi d) = base + BitVec.ofNat 64 d := by
+    rw [show at_ .rdi d = VG.Impl.Mont.X86_64.sc d from rfl, ea_sc, ht]
+  let v := s.mem.readW (base + BitVec.ofNat 64 a) 512
+  let s1 := s.setVz (.lo .xmm0) (v.extractLsb' 0 128) (v.extractLsb' 128 128) (v.extractLsb' 256 128) (v.extractLsb' 384 128)
+  have e0 : exec (.e5Load (.lo .xmm0) (at_ .rdi a)) s = some s1 := by
+    simp only [reduceExec, State.load512, ea a s hs.rdi, h1, ite_true, Option.map_some]; rfl
+  have hz (i : Nat) (hi : i < 4) : s1.vz (.lo .xmm0) i = v.extractLsb' (128 * i) 128 :=
+    (vz_setVz s (.lo .xmm0) (.lo .xmm0) (fun i => v.extractLsb' (128 * i) 128) hi).trans (ite_eq_left rfl)
+  have e1 : exec (.e5Store (at_ .rdi o) (.lo .xmm0)) s1 = some { s1 with mem := s.mem.writeW (base + BitVec.ofNat 64 o) v } := by
+    have r1 : s1.gpr .rdi = base := hs.rdi
+    have w1 : InRegions s1.wr (base + BitVec.ofNat 64 o) 64 := h2
+    simp only [reduceExec, hz 0 (by decide), hz 1 (by decide), hz 2 (by decide), hz 3 (by decide), State.store512, ea o s1 r1, w1, ite_true]
+    rw [show 128 * 3 = 384 from rfl, show 128 * 2 = 256 from rfl, show 128 * 1 = 128 from rfl, show 128 * 0 = 0 from rfl, cat4]; rfl
+  exact WP.block_cons_iff.2 ⟨_, e0, WP.block_cons_iff.2 ⟨_, e1, WP.block_nil ⟨rfl, ⟨fun _ _ => rfl, rfl, rfl⟩⟩⟩⟩
+
+theorem writeW512_outside (m : Mem) (base : Addr) {d : Nat} (v : BitVec 512) (h : d + 64 ≤ 2 ^ 64) :
+    Outside base d 64 m (m.writeW (off base d) v) := by
+  intro x hx
+  simp only [Mem.writeW]
+  apply Mem.write_apply
+  rw [Offset.lt_iff x base (by omega_arith)]
+  simp only [ofs] at hx
+  omega_arith
+
+theorem copyZ_ok : ∀ (n : Nat) {s : State} {o a : Nat}, Scr s base 8192 → o + 64 * n ≤ 8192 → a + 64 * n ≤ 8192 → (a + 64 * n ≤ o ∨ o + 64 * n ≤ a) →
+    WP isa (.block (copyZ n o a)) s fun t =>
+      (∀ i < 64 * n, t.mem (off base (o + i)) = s.mem (off base (a + i))) ∧ KeepRegs [] s t ∧ Outside base o (64 * n) s.mem t.mem
+  | 0, _, _, _, _, _, _, _ => WP.block_nil ⟨fun _ h => absurd h (by omega), ⟨fun _ _ => rfl, rfl, rfl⟩, Outside.refl _ _ _ _⟩
+  | n + 1, s, o, a, hs, ho, ha, hsep => by
+    have hn := hs.nowrap
+    rw [copyZ, WP.block_append_iff]
+    refine WP.mono (copyZ1_ok hs (o := o) (a := a) (by omega) (by omega)) fun s₁ ⟨m₁, k₁⟩ => ?_
+    have hs₁ := hs.of_keepRegs k₁ (by decide)
+    have O₁ : Outside base o 64 s.mem s₁.mem := by rw [m₁]; exact writeW512_outside _ _ _ (by omega)
+    refine WP.mono (copyZ_ok n hs₁ (o := o + 64) (a := a + 64) (by omega) (by omega) (by omega)) fun t ⟨tb, kt, Ot⟩ => ?_
+    refine ⟨fun i hi => ?_, k₁.trans kt, fun x hx => by rw [Ot x (by omega), O₁ x (by omega)]⟩
+    by_cases h64 : i < 64
+    · rw [Ot _ (by rw [ofs_off0 base (by omega)]; omega), m₁]
+      have := byte64 s.mem (base + BitVec.ofNat 64 o) (base + BitVec.ofNat 64 a) h64
+      rw [Offset.add_add, Offset.add_add] at this
+      exact this
+    · have := tb (i - 64) (by omega)
+      rw [show o + 64 + (i - 64) = o + i by omega, show a + 64 + (i - 64) = a + i by omega] at this
+      rw [this, O₁ _ (by rw [ofs_off0 base (by omega)]; omega)]
+
 /-- The bits a pass reads, copied from those of `B`. -/
 theorem retable_ok {s : State} (hs : Scr s base 8192) {B sh : Nat} (hsh : sh ≤ 3) (h2 : Bits2 B base s.mem) :
-    WP isa (.block (Impl.Weierstrass.X86_64.copy 48 TB4 (TB2 + sh) ++ Impl.Weierstrass.X86_64.copy 48 (TB4 + 384) (TB2 + sh + 1))) s fun t =>
-      KeepRegs [.rax] s t ∧ Unch base [(2240, 768)] s.mem t.mem ∧ Bits4 (XB B sh) base t.mem := by
+    WP isa (.block (retab sh)) s fun t => KeepRegs [] s t ∧ Unch base [(2240, 768)] s.mem t.mem ∧ Bits4 (XB B sh) base t.mem := by
   have hn := hs.nowrap
+  unfold retab
   rw [WP.block_append_iff]
-  refine WP.mono (copy_ok 48 hs (o := 2240) (a := 7168 + sh) (by decide) (by omega) (Or.inl (by omega))) fun c ⟨cv, kc, Oc⟩ => ?_
+  refine WP.mono (copyZ_ok 6 hs (o := 2240) (a := 7168 + sh) (by decide) (by omega) (Or.inr (by omega))) fun c ⟨cv, kc, Oc⟩ => ?_
   have hc := hs.of_keepRegs kc (by decide)
-  refine WP.mono (copy_ok 48 hc (o := 2624) (a := 7168 + sh + 1) (by decide) (by omega) (Or.inl (by omega))) fun d ⟨dv, kd, Od⟩ => ?_
-  refine ⟨kc.trans kd, (Oc.unch.trans Od.unch).cover fun w hw => ?_, fun q hq => ?_⟩
-  · simp only [List.cons_append, List.nil_append, List.mem_cons, List.not_mem_nil, or_false] at hw
-    rcases hw with rfl | rfl
-    · exact ⟨(2240, 768), List.mem_singleton_self _, Nat.le_refl _, by decide⟩
-    · exact ⟨(2240, 768), List.mem_singleton_self _, by decide, by decide⟩
-  · rw [XB_bit _ _ hq]
-    by_cases h1 : q < 384
-    · rw [ite_eq_left h1, ubt Od.unch (by omega) fun w hw => by simp only [List.mem_singleton] at hw; subst hw; dsimp only; omega]
-      have := copy_b (base := base) cv (i := q) (by omega)
-      rw [this, show 7168 + sh + q = 7168 + (q + sh) by omega]
-      exact h2 _ (by omega)
-    · rw [ite_eq_right h1]
-      have := copy_b (base := base) dv (i := q - 384) (by omega)
-      rw [show 2624 + (q - 384) = 2240 + q by omega] at this
-      rw [this, ubt Oc.unch (by omega) fun w hw => by simp only [List.mem_singleton] at hw; subst hw; dsimp only; omega,
-        show 7168 + sh + 1 + (q - 384) = 7168 + (q - 384 + (sh + 1)) by omega]
-      exact h2 _ (by omega)
+  refine WP.mono (copyZ_ok 6 hc (o := 2624) (a := 7168 + sh + 1) (by decide) (by omega) (Or.inr (by omega))) fun d ⟨dv, kd, Od⟩ => ?_
+  refine ⟨kc.trans kd, (Oc.unch.trans Od.unch).cover (by decide), fun q hq => ?_⟩
+  rw [XB_bit _ _ hq]
+  by_cases h1 : q < 384
+  · rw [ite_eq_left h1, Od _ (by rw [ofs_off0 base (by omega)]; omega), cv q (by omega), show 7168 + sh + q = 7168 + (q + sh) by omega]
+    exact h2 _ (by omega)
+  · rw [ite_eq_right h1]
+    have := dv (q - 384) (by omega)
+    rw [show 2624 + (q - 384) = 2240 + q by omega] at this
+    rw [this, Oc _ (by rw [ofs_off0 base (by omega)]; omega), show 7168 + sh + 1 + (q - 384) = 7168 + (q - 384 + (sh + 1)) by omega]
+    exact h2 _ (by omega)
 
 end
 
@@ -1026,7 +1089,7 @@ theorem quadPhase_ok {X B : Nat} {s : State} (I : SInv base T X s) (h2 : Bits2 B
       ∀ h < 2, Holdsu U8 0 8 (view geo4 base h t) mK0 (vals (A h).dbl.dbl (tent s.mem T (XB B 0) (16 * h)) (tent s.mem T (XB B 0) (1 + 16 * h))) := by
   have hs := I.rd.scr
   have nw := hs.nowrap
-  have e0 : quadPhase.inline = .seq (.block (Impl.Weierstrass.X86_64.copy 48 TB4 TB2 ++ Impl.Weierstrass.X86_64.copy 48 (TB4 + 384) (TB2 + 1) ++
+  have e0 : quadPhase.inline = .seq (.block (retab 0 ++
       ([.mov32 .rbx (.imm 0)] : List Instr))) (.seq (selPair SE 16).inline (.seq (.block [.mov .r15 (.reg .r13), .mov .r14 (.reg .r12)])
       (.seq quadA.inline (.seq mid.inline quadB.inline)))) := rfl
   rw [e0]
@@ -1394,7 +1457,7 @@ theorem init4_ok {s : State} (hs : Scr s base 8192) :
   rw [av] at bv
   have hb := ha.of_keepRegs kb (by decide)
   simp only [List.append_assoc]
-  rw [← List.append_assoc, WP.block_append_iff]
+  rw [WP.block_append_iff]
   refine WP.mono (retable_ok hb (sh := 2) (B := wordsVal s.mem base 1552 6 + P384.HComb.c0) (by decide) fun q hq => bv q (by omega)) fun c ⟨kc, Uc, Bc⟩ => ?_
   have hc := hb.of_keepRegs kc (by decide)
   rw [WP.block_append_iff]
