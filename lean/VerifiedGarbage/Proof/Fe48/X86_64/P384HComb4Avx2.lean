@@ -235,10 +235,18 @@ open VG.Proof.Mont.X86_64 (KeepRegs)
 /-- The products' constants past `P384CombAvx2.lean`'s: four zero words and `nb`'s. -/
 def NbOk (base : Addr) (m : Mem) : Prop := ∀ i < 16, word m base (3520 + 8 * i) = BitVec.ofNat 64 (cstN.getD (28 + i) 0)
 
+/-- `1` in lane 0 of the slot at `ONE`. -/
+def OneOk (base : Addr) (m : Mem) : Prop := ∀ i < 8, word m base (5120 + 32 * i) = BitVec.ofNat 64 (if i = 0 then 1 else 0)
+
+theorem OneOk.unch {m m' : Mem} (h : OneOk base m) {W : List (Nat × Nat)} (hU : Unch base W m m') (hW : ∀ w ∈ W, 5376 ≤ w.1 ∨ w.1 + w.2 ≤ 5120) :
+    OneOk base m' := fun i hi => by
+  rw [hU.word (fun w hw => by have := hW w hw; omega) (by omega), h i hi]
+
 /-- What the blocks need. -/
 structure CRN (base : Addr) (s : State) : Prop where
   cr : CR base s
   nb : NbOk base s.mem
+  one : OneOk base s.mem
 
 theorem NbOk.unch {m m' : Mem} (h : NbOk base m) {W : List (Nat × Nat)} (hU : Unch base W m m') (hW : ∀ w ∈ W, 3648 ≤ w.1 ∨ w.1 + w.2 ≤ 3520) :
     NbOk base m' := fun i hi => by
@@ -265,7 +273,8 @@ theorem CKN.vs {rs : List Reg} {s t : State} (hdi : s.gpr .rdi = base) (v : Vs p
   ⟨⟨fun r _ => by rw [v.gpr], v.rd, v.wr⟩, by have := v.mem; rw [hdi] at this; exact this.cover (by decide)⟩
 
 theorem CRN.ck {rs : List Reg} {s t : State} (h : CRN base s) (k : CKN base rs s t) (hr : .rdi ∉ rs ∧ .r10 ∉ rs) : CRN base t :=
-  ⟨⟨h.cr.scr.of_keepRegs k.keep hr.1, h.cr.kok.unch k.unch (by decide), (k.keep.gpr _ hr.2).trans h.cr.r10⟩, h.nb.unch k.unch (by decide)⟩
+  ⟨⟨h.cr.scr.of_keepRegs k.keep hr.1, h.cr.kok.unch k.unch (by decide), (k.keep.gpr _ hr.2).trans h.cr.r10⟩, h.nb.unch k.unch (by decide),
+    h.one.unch k.unch (by decide)⟩
 
 theorem CRN.ctx {s : State} (h : CRN base s) : Ctx parG s := by
   have hc := h.cr
@@ -758,6 +767,52 @@ theorem step_ok {xy : Nat → Nat → Fin p × Fin p} {X : Nat} {s : State} (hc 
     tb, xa, ya, xb, yb, exa, eya, ?_, ?_, Ht⟩
   · rw [show 79 - r = 63 - (r - 16) by omega]; exact exb
   · rw [show 79 - r = 63 - (r - 16) by omega]; exact eyb
+
+/-- The element `1` in lane 0 of the slot at `ONE`. -/
+theorem one_hold {s : State} (hc : CRN base s) : HdA U 0 8 s ⟨192, 0, 1, 0⟩ (1 : Fin p) := by
+  have hv : ∀ j < 8, pl 0 s (192 + j) 0 = ((1 : Nat) / 2 ^ (48 * j) % 2 ^ 48 : Nat) := fun j hj => by
+    rw [pl_slot hc.cr.scr.rdi (by omega), show 32 * (192 + j - 32) + 8 * 0 = 5120 + 32 * j by omega, hc.one j hj]
+    rcases (by omega : j = 0 ∨ 0 < j) with rfl | h
+    · decide
+    · rw [ite_eq_right (by omega), Nat.div_eq_of_lt (Nat.one_lt_two_pow (by omega))]; decide
+  refine ⟨fun j hj => ?_, ?_⟩
+  · show -(0 * U : Nat) ≤ pl 0 s (192 + j) 0 ∧ pl 0 s (192 + j) 0 ≤ (1 * U : Nat)
+    rw [hv j hj]; have := Nat.mod_lt (1 / 2 ^ (48 * j)) (show 0 < 2 ^ 48 by decide)
+    have : 1 / 2 ^ (48 * j) ≤ 1 := Nat.div_le_self _ _
+    unfold U; omega
+  · show ofI p (numL (fun j => pl 0 s (192 + j) 0) 8) = 1
+    rw [sum_limbs (by decide) _ hv, ofI_natCast]; rfl
+
+theorem holdsA_dK {s : State} (hc : CRN base s) {A B : J3 p} (h : HoldsA U 0 8 s accK (accV A B)) : HoldsA U 0 8 s dK (dV A B) := by
+  intro i hi
+  have hi : i < 9 := hi
+  by_cases h8 : i < 8
+  · have := h i h8
+    unfold dV; rw [ite_eq_left h8]
+    rw [show dK.getD i .zero = accK.getD i .zero by
+      rw [List.getD_eq_getElem?_getD, List.getD_eq_getElem?_getD, dK, List.getElem?_append_left (by simp only [accK, List.length_cons, List.length_nil]; omega)]]
+    exact this
+  · obtain rfl : i = 8 := by omega
+    exact one_hold hc
+
+theorem dbl2_eq : Impl.Fe48.X86_64.P384.Avx2.HComb4.dbl2.inlineAll = seqC Avx2N.sqN Avx2N.mlN dblB := rfl
+theorem dbl3_eq : Impl.Fe48.X86_64.P384.Avx2.HComb4.dbl3.inlineAll = seqC Avx2N.sqN Avx2N.mlN dbl3B := rfl
+
+/-- Both accumulators doubled. -/
+theorem dbl2_ok {s : State} (hc : CRN base s) {A B : J3 p} (hH : HoldsA U 0 8 s accK (accV A B)) :
+    WP isa Impl.Fe48.X86_64.P384.Avx2.HComb4.dbl2.inlineAll s fun t => CKN base [] s t ∧ CRN base t ∧ HoldsA U 0 8 t accK (accV A.dbl B.dbl) := by
+  rw [dbl2_eq]
+  refine WP.mono (run_okA prodsG hX40 (by decide) dbl_run hc.ctx (holdsA_dK hc hH) (dblX A B)) fun t ⟨vt, _, Ht⟩ => ?_
+  have k : CKN base [] s t := .vs hc.cr.scr.rdi vt
+  exact ⟨k, hc.ck k (by decide), Ht⟩
+
+/-- The second accumulator doubled. -/
+theorem dbl3_ok {s : State} (hc : CRN base s) {A B : J3 p} (hH : HoldsA U 0 8 s accK (accV A B)) :
+    WP isa Impl.Fe48.X86_64.P384.Avx2.HComb4.dbl3.inlineAll s fun t => CKN base [] s t ∧ CRN base t ∧ HoldsA U 0 8 t accK (accV A B.dbl) := by
+  rw [dbl3_eq]
+  refine WP.mono (run_okA prodsG hX40 (by decide) dbl3_run hc.ctx hH (dbl3X A B)) fun t ⟨vt, _, Ht⟩ => ?_
+  have k : CKN base [] s t := .vs hc.cr.scr.rdi vt
+  exact ⟨k, hc.ck k (by decide), Ht⟩
 end
 
 end VG.Proof.Fe48.X86_64.P384.Avx2.HComb4
