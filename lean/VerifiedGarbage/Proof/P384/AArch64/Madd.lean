@@ -49,8 +49,8 @@ def maddBlock : List Instr := .addImm .x .x27 .x0 480 :: Comb.maddCode
 
 materialize_value maddInline := stepsI Comb.maddIP
 materialize_value maddLit := maddBlock
-materialize_value maddCodeLit := Comb.maddCode
-materialize_value selLit := Comb.sel .x30 60
+materialize_value maddCodeXLit := Comb.maddCode.flatMap VG.AArch64.Interleave.expand
+materialize_value selLit := Comb.selM.flatMap VG.AArch64.Interleave.expand
 
 forward_state maddCert := ((VG.Proof.Fe58.AArch64.Sym.build 84 (stepsI Comb.maddIP) maddBlock).getD ⟨.empty, [], []⟩ : VG.Proof.Fe58.AArch64.Sym.Built)
 
@@ -61,18 +61,18 @@ theorem madd_check : VG.Proof.Fe58.AArch64.Sym.checkK maddCert.nodes 84 (stepsI 
   rw [show stepsI Comb.maddIP = maddInline.lit from maddInline.lit_eq, show maddBlock = maddLit.lit from maddLit.lit_eq]
   lit_decide
 
-kernel_fn VG.Proof.Fe58.AArch64.Comb.scal
-kernel_fn VG.AArch64.Interleave.vecOk
+kernel_fn VG.Proof.Fe58.AArch64.Comb.scalM
+kernel_fn VG.Proof.Fe58.AArch64.Comb.vecM
 
-/-- The operations store only into the area, at `x0` or `x27`, and write no vector register, so that they can be woven
-with the selection (`CombTable.weave_ok`). -/
-theorem maddCode_scal : Comb.maddCode.all (VG.Proof.Fe58.AArch64.Comb.scal .x27) = true := by
-  rw [show Comb.maddCode = maddCodeLit.lit from maddCodeLit.lit_eq]
+/-- The operations, their pairs split, store only into the area, at `x0` or `x27`, write no vector register and neither
+read nor write `x30`, so that they can be woven with the selection (`CombTable.weave_okM`). -/
+theorem maddCode_scal : (Comb.maddCode.flatMap VG.AArch64.Interleave.expand).all (VG.Proof.Fe58.AArch64.Comb.scalM .x27) = true := by
+  rw [show Comb.maddCode.flatMap VG.AArch64.Interleave.expand = maddCodeXLit.lit from maddCodeXLit.lit_eq]
   lit_decide
 
-/-- The selection's 60 entries read the 5760 bytes at `x30`. -/
-theorem sel60_vec : (Comb.sel .x30 60).all (VG.AArch64.Interleave.vecOk .x30 5760) = true := by
-  rw [show Comb.sel .x30 60 = selLit.lit from selLit.lit_eq]
+/-- The selection's 60 entries, its pairs split, read the table's 6144 bytes from its fourth entry on, `x30` moving. -/
+theorem selM_vec : VG.Proof.Fe58.AArch64.Comb.vecM 6144 384 (Comb.selM.flatMap VG.AArch64.Interleave.expand) = true := by
+  rw [show Comb.selM.flatMap VG.AArch64.Interleave.expand = selLit.lit from selLit.lit_eq]
   lit_decide
 
 /-- The slots whose elements the mixed addition gives: the accumulator's. -/

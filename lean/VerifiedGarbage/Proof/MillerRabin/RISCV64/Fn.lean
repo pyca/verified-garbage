@@ -112,11 +112,11 @@ theorem mut_le {w Z : Nat} (hZ : slot w 28 ≤ Z) : ∀ j ∈ mutArrs, slot w j 
 
 /-! ## The core -/
 
-/-- The registers the round's core may write: all but `ctxRegs`, `ra`, `sp`,
-`gp` and `tp`. -/
+/-- The registers the round's core may write: all but `ctxRegs`, `sp`, `gp`
+and `tp` (its calls write `ra`). -/
 def coreRegs : List Reg :=
   [.a0, .a1, .a2, .a3, .a4, .a5, .a6, .t2, .t3, .t4, .t5, .t6, .s0, .s1, .s2, .s3, .s4, .s6, .s7, .s8, .s9,
-    .s10, .s11]
+    .s10, .s11, .ra]
 
 /-- What the core does (`Core.lean`'s `core_ok`). -/
 def CoreOk : Prop :=
@@ -141,6 +141,31 @@ theorem ret_val (x : Bool) : ((BitVec.ofNat 64 1 &&& mask x).setWidth 32).toNat 
 
 theorem numAt_A (m : Mem) (B : Addr) (w j : Nat) : numAt m B w j = A m B w j :=
   (VG.Proof.Bignum.wordsVal_read m B (slot w j) w).symm
+
+/-- `MCtx` through a write of a header word, below the arrays. -/
+theorem MCtx.hdr {s t : State} {B : Addr} {Z w N d : Nat} {rs : List Reg} (h : MCtx s B Z w N) (k : Keep rs s t)
+    (o : Outside B d 8 s.mem t.mem) (hd : d + 8 ≤ 256) (hr : ∀ r ∈ ctxRegs, r ∉ rs := by decide) :
+    MCtx t B Z w N := by
+  have hn := h.nw
+  have s0 := slot_lt (w := w) (show 0 < 28 by decide)
+  have e0 : slot w 0 = 256 := by simp [slot, Impl.Bignum.hdrBytes]
+  refine ⟨h.scr.congr k.2.2, h.w4, h.w128, h.hZ, (k.gpr (hr _ (by decide))).trans h.a7,
+    (k.gpr (hr _ (by decide))).trans h.s5, (k.gpr (hr _ (by decide))).trans h.t0, ?_, ?_⟩
+  · rw [k.gpr (hr _ (by decide)), o.word (.inr (by omega_arith)) (by omega_arith)]
+    exact h.inv
+  · rw [← h.n]
+    exact o.wordsVal (.inr (by omega_arith)) (by omega_arith)
+
+/-- `Consts` through a write of a header word, below the arrays. -/
+theorem Consts.hdr {m m' : Mem} {B : Addr} {w c d : Nat} (h : Consts m B w c) (o : Outside B d 8 m m')
+    (hd : d + 8 ≤ 256) (hn : B.toNat + slot w 28 ≤ 2 ^ 64) : Consts m' B w c := by
+  have e : ∀ j, slot w j = 256 + j * (8 * (w + 2)) := fun j => by simp [slot, Impl.Bignum.hdrBytes]
+  have h27 := slot_lt (w := w) (show 27 < 28 by decide)
+  refine ⟨?_, ?_, ?_, ?_⟩
+  · rw [← h.one]; exact o.wordsVal (.inr (by rw [e]; omega_arith)) (by have := slot_lt (w := w) (show aOne < 28 by decide); omega_arith)
+  · rw [← h.minus]; exact o.wordsVal (.inr (by rw [e]; omega_arith)) (by have := slot_lt (w := w) (show aMinus < 28 by decide); omega_arith)
+  · rw [← h.e]; exact o.wordsVal (.inr (by rw [e]; omega_arith)) (by simp only [aE] at h27 ⊢; omega_arith)
+  · rw [← h.l]; exact o.word (.inr (by simp only [aE]; rw [e]; omega_arith)) (by simp only [aE] at h27 ⊢; omega_arith)
 
 theorem fn_correct (hcore : CoreOk) (s : State) (hpre : (roundContract RISCV64.abi compact frameBytes).pre s) :
     ∃ tr t, Exec isa Impl.MillerRabin.RISCV64.round s tr t ∧ abiPreserved s t ∧ fnPost s t := by
@@ -234,21 +259,73 @@ theorem fn_correct (hcore : CoreOk) (s : State) (hpre : (roundContract RISCV64.a
       exact (wd1 (d := slot w 27 + 8 * w) (by omega_arith)).trans hl
   have h52 : A s₂.mem B w 5 = b % c * 2 ^ (64 * w) % c := by
     rw [m2, v1 (by decide), ← numAt_A]; exact hb
+  -- the return address to the header's word `hRa`
+  have a02 : s₂.gpr .a0 = B := by rw [k2.gpr (by decide), g1, g0 _ (by decide), hBd]
+  have hs2 : Scr s₂ B Z := hm2.scr
+  have hra8 : hRa + 8 ≤ Z := by simp only [hRa]; omega_using [h0, h0', hZ]
+  have hst : InRegions s₂.wr (off B hRa) 8 := hs2.st hra8
+  have hal : (off B hRa).toNat % 8 = 0 := hs2.al8 hra8 (by decide)
+  have a72 : s₂.gpr .a7 - 256#64 = B := by
+    rw [hm2.a7, h0']; simp only [off]; rw [BitVec.add_sub_cancel]
+  refine WP.seq (WP.mono (WP.rdwr (WP.keep [.t2] (Q := fun u => u.mem = s₂.mem.writeW (off B hRa) (s₂.gpr .ra))
+      (by
+        have hst' : InRegions s₂.wr (off B 184) 8 := hst
+        have hal' : (off B 184).toNat % 8 = 0 := hal
+        brun [hRa, Impl.Bignum.hdrBytes, a72, hst', hal']) (by rfl) (by rfl)))
+    fun s₃ ⟨⟨m3', k3'⟩, _, w3', sp3'⟩ => ?_)
+  have o3 : Outside B hRa 8 s₂.mem s₃.mem := by
+    rw [m3']; exact writeW_outside _ _ _ (by simp only [hRa]; omega_using [hnw, hra8])
+  have hm3 := hm2.hdr k3' o3 (by decide)
+  have hc3 := hc2.hdr o3 (by decide) hm2.nw
+  have h53 : A s₃.mem B w 5 = b % c * 2 ^ (64 * w) % c := by
+    rw [← h52]
+    have := slot_lt (w := w) (show 5 < 28 by decide)
+    exact o3.wordsVal (.inr (by simp only [hRa, slot, Impl.Bignum.hdrBytes]; omega_arith)) (by omega_using [this, hm2.nw])
+  have wra3 : Mont.word s₃.mem B hRa = s.gpr .ra := by
+    rw [m3', show Mont.word (s₂.mem.writeW (off B hRa) (s₂.gpr .ra)) B hRa = s₂.gpr .ra from
+      word_writeW_self _ _ _ _, k2.gpr (by decide), g1, g0 _ (by decide)]
   -- the core
-  refine WP.seq (WP.mono (WP.rdwr (hcore hm2 hc2 h3 hodd h52)) fun t ⟨⟨_, t6, tmut, kt⟩, _, twr, tsp⟩ => ?_)
+  refine WP.seq (WP.mono (WP.rdwr (hcore hm3 hc3 h3 hodd h53)) fun t ⟨⟨tc, t6, tmut, kt⟩, _, twr, tsp⟩ => ?_)
+  -- the return address back from the header
+  have wrat : Mont.word t.mem B hRa = s.gpr .ra := by
+    rw [← wra3]
+    refine tmut.word_eq (fun j hj => ?_) (by simp only [hRa]; omega_using [hnw, hra8])
+    have hj28 : j < 28 := by simp only [mutArrs, List.mem_cons, List.not_mem_nil, or_false] at hj; omega_arith
+    simp only [hRa, slot, Impl.Bignum.hdrBytes]; omega_arith
+  have hld : InRegions (t.rd ++ t.wr) (off B hRa) 8 := tc.scr.ld hra8
+  have halt : (off B hRa).toNat % 8 = 0 := tc.scr.al8 hra8 (by decide)
+  have a7t : t.gpr .a7 - BitVec.ofInt 64 (hdrBytes : Int) = B := by
+    rw [tc.a7, h0']
+    simp only [off, Impl.Bignum.hdrBytes]
+    rw [show BitVec.ofInt 64 ((256 : Nat) : Int) = BitVec.ofNat 64 256 from by decide, BitVec.add_sub_cancel]
+  refine WP.seq (WP.mono (WP.rdwr (WP.keep [.t2, .ra] (Q := fun u => u.gpr .ra = s.gpr .ra ∧ u.mem = t.mem)
+      (by
+        have hld' : InRegions (t.rd ++ t.wr) (off B 184) 8 := hld
+        have halt' : (off B 184).toNat % 8 = 0 := halt
+        have a7t' : t.gpr .a7 - 256#64 = B := by
+          rw [← a7t]; simp only [Impl.Bignum.hdrBytes]; rfl
+        have wrat' : Mont.word t.mem B 184 = s.gpr .ra := wrat
+        brun [hRa, Impl.Bignum.hdrBytes, a7t', hld', halt', wrat']) (by rfl) (by rfl)))
+    fun t₄ ⟨⟨⟨ra4, m4⟩, k4⟩, _, w4, sp4⟩ => ?_)
   -- the result
   rw [WP.block_append_iff]
-  have hret : WP isa (.block [.li .a0 1, .logic .and .a0 .a0 .s6]) t fun t' =>
-      (t'.gpr .a0 = BitVec.ofNat 64 1 &&& mask (Proof.MillerRabin.Round.round c b) ∧ t'.mem = t.mem) ∧
-        Keep [.a0] t t' := by
+  have t64 : t₄.gpr .s6 = mask (Proof.MillerRabin.Round.round c b) := by rw [k4.gpr (by decide), t6]
+  have hret : WP isa (.block [.li .a0 1, .logic .and .a0 .a0 .s6]) t₄ fun t' =>
+      (t'.gpr .a0 = BitVec.ofNat 64 1 &&& mask (Proof.MillerRabin.Round.round c b) ∧ t'.mem = t₄.mem) ∧
+        Keep [.a0] t₄ t' := by
     refine WP.keep _ ?_ (by rfl) (by rfl)
-    brun [exec_li (show imm12 1 by decide), t6]
+    brun [exec_li (show imm12 1 by decide), t64]
   refine WP.mono (WP.rdwr hret) fun t₃ ⟨⟨⟨r0, m3⟩, k3⟩, _, w3, sp3⟩ => ?_
   -- the restores
-  have spt : t₃.sp = fb s := by rw [sp3, tsp, sp2, ← hs1]; exact sp0
-  have wrt : t₃.wr = kR s :: [wsR s] := by rw [w3, twr, w2, w1, w0]
+  have spt : t₃.sp = fb s := by rw [sp3, sp4, tsp, sp3', sp2, ← hs1]; exact sp0
+  have wrt : t₃.wr = kR s :: [wsR s] := by rw [w3, w4, twr, w3', w2, w1, w0]
   have mt : Frame [⟨B, Z⟩] s₁.mem t₃.mem := by
-    rw [m3, ← m2]; exact Arrays.frame tmut (mut_le hZ)
+    intro x hx
+    rw [m3, m4, Arrays.frame tmut (mut_le hZ) x hx, o3 x (.inr ?_), m2]
+    have := hx _ (List.mem_singleton_self _)
+    simp only [Region.Contains] at this
+    show hRa + 8 ≤ (x - B).toNat
+    omega_using [this, hra8]
   have hsv : Spill.Saved (fb s) s₀.gpr savedL t₃.mem :=
     Spill.Saved.frame_in (lo := 0) (n := frameBytes) sv1 (fun p hp => ⟨Nat.zero_le _, savedL_le p hp⟩) mt
       (fun r hr => by
@@ -278,8 +355,7 @@ theorem fn_correct (hcore : CoreOk) (s : State) (hpre : (roundContract RISCV64.a
   · show u.sp + BitVec.ofNat 64 frameBytes = s.sp
     rw [usp]; exact BitVec.sub_add_cancel _ _
   · show u.gpr .ra = s.gpr .ra
-    rw [uother .ra (by decide) (by decide), k3.gpr (by decide), kt.gpr (by decide), k2.gpr (by decide), g1,
-      g0 _ (by decide)]
+    rw [uother .ra (by decide) (by decide), k3.gpr (by decide), ra4]
   · intro b' hb'
     show ((u.gpr .a0).setWidth 32).toNat = _
     rw [uother .a0 (by decide) (by decide), r0, ret_val]
@@ -300,7 +376,7 @@ theorem fn_correct (hcore : CoreOk) (s : State) (hpre : (roundContract RISCV64.a
         simp only [Region.Contains, hBd, hZd]
         rw [Mem.sub_ofNat_toNat _ (by omega_arith)]
         omega_arith)
-    rw [um, m3, tmut _ fun j hj => ?_, m2]
+    rw [um, m3, m4, tmut _ fun j hj => ?_, o3 _ ?_, m2]
     · refine f1 _ fun r hr hc => ?_
       simp only [List.mem_singleton] at hr
       subst hr
@@ -308,6 +384,12 @@ theorem fn_correct (hcore : CoreOk) (s : State) (hpre : (roundContract RISCV64.a
         simp only [Region.Contains, hBd, hZd]
         rw [Mem.sub_ofNat_toNat _ (by omega_arith)]
         omega_arith)
+    · show (B + BitVec.ofNat 64 i - B).toNat < hRa ∨ hRa + 8 ≤ (B + BitVec.ofNat 64 i - B).toNat
+      rw [Mem.sub_ofNat_toNat _ (by omega_arith)]
+      dsimp only [compact] at hh
+      have := hh 23 (by simp)
+      unfold hRa
+      omega_arith
     · rw [hofs]
       simp only [mutArrs, List.mem_cons, List.not_mem_nil, or_false] at hj
       dsimp only [compact] at ha ht

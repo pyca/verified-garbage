@@ -178,6 +178,10 @@ pub(crate) mod vg_ed25519_verify_double_xyz;
 pub(crate) mod vg_ed25519_verify_equation;
 
 #[rustfmt::skip]
+#[path = "internal/vg_ed25519_verify_store_cached.rs"]
+pub(crate) mod vg_ed25519_verify_store_cached;
+
+#[rustfmt::skip]
 #[path = "internal/vg_gf25519_r32_mul.rs"]
 pub(crate) mod vg_gf25519_r32_mul;
 

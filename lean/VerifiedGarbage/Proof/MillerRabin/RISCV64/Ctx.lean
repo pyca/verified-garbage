@@ -37,8 +37,8 @@ open VG VG.RISCV64 VG.RISCV64.RegUpd VG.Proof.Mont VG.Impl.Bignum VG.Impl.Bignum
   VG.Impl.MillerRabin.RISCV64
 open VG.Proof.Bignum.RISCV64
 open VG.Proof.Bignum (slot slot_sep Arrays)
-open VG.Impl.Bignum.RISCV64.PublicChecked (base montOp)
-open VG.Impl.Bignum.RISCV64.ModExp (sqrOp copy ones)
+open VG.Impl.Bignum.RISCV64.PublicChecked (base montOpC)
+open VG.Impl.Bignum.RISCV64.ModExp (sqrOpC copy ones)
 
 /-- Array `j`'s number: its `w` words. -/
 abbrev A (m : Mem) (B : Addr) (w j : Nat) : Nat := wordsVal m B (slot w j) w
@@ -160,15 +160,15 @@ theorem Consts.of_mut {m m' : Mem} {B : Addr} {w c : Nat} (h : Consts m B w c) (
 
 /-! ## Montgomery multiplications and squares -/
 
-/-- `montOp o a b`. -/
+/-- `montOpC o a b`: a call of `vg_bignum_mont_tail`, which also writes `ra`. -/
 theorem mont_ok {s : State} {B : Addr} {Z w N : Nat} (h : MCtx s B Z w N) {o a b : Nat} (ho : o < 28)
     (ha : a < 28) (hb : b < 28) (ho0 : o ≠ 0) (ho2 : o ≠ 2) (ho3 : o ≠ 3) (ha2 : a ≠ 2) (hb2 : b ≠ 2)
     (hB : A s.mem B w b < N) :
-    WP isa (montOp o a b) s fun t =>
+    WP isa (montOpC o a b) s fun t =>
       (MCtx t B Z w N ∧ A t.mem B w o < N ∧
         A t.mem B w o * 2 ^ (64 * w) % N = A s.mem B w a * A s.mem B w b % N ∧
-        Arrays B w [2, 3, o] s.mem t.mem) ∧ Keep Pub.montRegs s t := by
-  refine WP.mono (Pub.montOpN_ok h.scr (n := 28) (by decide) ho ha hb ho2 ho3 ha2 hb2 h.w2 h.w31 h.hZ h.a7 h.s5
+        Arrays B w [2, 3, o] s.mem t.mem) ∧ Keep (.ra :: Pub.montRegs) s t := by
+  refine WP.mono (Pub.montOpCN_ok h.scr (n := 28) (by decide) ho ha hb ho2 ho3 ha2 hb2 h.w2 h.w31 h.hZ h.a7 h.s5
     h.t0 h.inv (by rw [show wordsVal s.mem B (slot w 0) w = N from h.n]; exact hB))
     fun t ⟨⟨hlt, he, out⟩, k⟩ => ?_
   rw [show wordsVal s.mem B (slot w 0) w = N from h.n] at hlt he
@@ -178,15 +178,16 @@ theorem mont_ok {s : State} {B : Addr} {Z w N : Nat} (h : MCtx s B Z w N) {o a b
 /-- The registers a square writes. -/
 def sqRegs : List Reg := [.a2, .a3, .a5, .a6] ++ sqrRegs
 
-/-- `sqrOp o a p`, the temporary `p`. -/
+/-- `sqrOpC o a p`, the temporary `p`: a call of `vg_bignum_mont_sqr`, which
+also writes `ra`. -/
 theorem sqr_ok {s : State} {B : Addr} {Z w N : Nat} (h : MCtx s B Z w N) {o a p : Nat} (ho : o < 28)
     (ha : a < 28) (hp : p < 28) (ho0 : o ≠ 0) (ho2 : o ≠ 2) (ho3 : o ≠ 3) (ha2 : a ≠ 2) (ha3 : a ≠ 3)
     (hp0 : p ≠ 0) (hp2 : p ≠ 2) (hp3 : p ≠ 3) (hpo : p ≠ o) (hA : A s.mem B w a < N) :
-    WP isa (sqrOp o a p) s fun t =>
+    WP isa (sqrOpC o a p) s fun t =>
       (MCtx t B Z w N ∧ A t.mem B w o < N ∧
         A t.mem B w o * 2 ^ (64 * w) % N = A s.mem B w a * A s.mem B w a % N ∧
-        Arrays B w [2, 3, p, o] s.mem t.mem) ∧ Keep sqRegs s t := by
-  unfold sqrOp
+        Arrays B w [2, 3, p, o] s.mem t.mem) ∧ Keep (.ra :: sqRegs) s t := by
+  unfold sqrOpC
   refine WP.seq ?_
   simp only [List.append_assoc]
   rw [WP.block_append_iff]
@@ -208,7 +209,7 @@ theorem sqr_ok {s : State} {B : Addr} {Z w N : Nat} (h : MCtx s B Z w N) {o a p 
   have g3 : t₄.gpr .a3 = off B (slot w a) := by rw [k4.gpr (by decide), k3.gpr (by decide), a3]
   have g5 : t₄.gpr .a5 = off B (slot w 2) := by rw [k4.gpr (by decide), a5]
   rw [← hm] at hA ⊢
-  refine WP.mono (sqrTailN_ok c4.scr (n := 28) (by decide) ho ha hp ho2 ho3 ha2 ha3 hp0 hp2 hp3 hpo c4.w2 c4.w31
+  refine WP.mono (Win.sqrCallN_ok c4.scr (n := 28) (by decide) ho ha hp ho2 ho3 ha2 ha3 hp0 hp2 hp3 hpo c4.w2 c4.w31
     c4.hZ g2 g3 g5 a6 c4.a7 c4.t0 c4.inv (by rw [show wordsVal t₄.mem B (slot w 0) w = N from c4.n]; exact hA))
     fun t ⟨⟨hlt, he, out⟩, k⟩ => ?_
   rw [show wordsVal t₄.mem B (slot w 0) w = N from c4.n] at hlt he

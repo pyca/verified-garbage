@@ -4,6 +4,10 @@ module
 
 public import VerifiedGarbage.Impl.P521.HComb5Table
 public import VerifiedGarbage.Proof.P521.HComb
+import VerifiedGarbage.Proof.Framework.Lit
+meta import VerifiedGarbage.Impl.P521.HComb5Table
+meta import VerifiedGarbage.Proof.P521.HComb
+meta import VerifiedGarbage.Proof.Framework.Lit
 
 /-! # p521: kernel-checked certificate of the signed comb's tables in 5 rounds
 
@@ -168,5 +172,12 @@ theorem hcomb5Checks : hambChecks Spec.P521.curve 15 7 5 521 hcombP hcomb5Pw hco
 theorem hcomb5Ok (hL : Law Spec.P521.curve) :
     HambOk Spec.P521.curve (ptN Spec.P521.curve hcombP) 15 7 5 Impl.P521.hcomb5 :=
   hambOk_of_check hL hcomb5Checks
+
+materialize_value hcomb5Lit := Impl.P521.hcomb5
+
+/-- The table's coordinates are below `2^522`, as its 58-bit limbs need (`Impl.Ecdsa.AArch64.p521LimbWords`). -/
+theorem hcomb5_lt : Impl.P521.hcomb5.all (·.all fun xy => decide (xy.1 < 2 ^ 522) && decide (xy.2 < 2 ^ 522)) = true := by
+  rw [show Impl.P521.hcomb5 = hcomb5Lit.lit from hcomb5Lit.lit_eq]
+  lit_decide
 
 end VG.Proof.P521

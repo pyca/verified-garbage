@@ -40,8 +40,8 @@ open VG VG.RISCV64 VG.RISCV64.RegUpd VG.Proof.Mont VG.Impl.Bignum VG.Impl.Bignum
   VG.Impl.MillerRabin.RISCV64
 open VG.Proof.Bignum.RISCV64
 open VG.Proof.Bignum (slot slot_sep Arrays)
-open VG.Impl.Bignum.RISCV64.PublicChecked (base montOp)
-open VG.Impl.Bignum.RISCV64.ModExp (sqrOp copy)
+open VG.Impl.Bignum.RISCV64.PublicChecked (base montOpC)
+open VG.Impl.Bignum.RISCV64.ModExp (sqrOpC copy)
 open VG.Proof.RsaKeyGen (mont_val mont_eq_m1 mont_eq_one wSq wWin wRun wEnd mrE mrSig mrA sigOf win_digit
   shl4_succ)
 
@@ -227,7 +227,7 @@ def winArrs : List Nat := [2, 3, 5, 6]
 
 /-- The registers a window's pieces write, but `s7`. -/
 def wRegs : List Reg :=
-  [.a0, .a1, .a2, .a3, .a4, .a5, .a6, .t2, .t3, .t4, .t5, .t6, .s0, .s1, .s2, .s3, .s4, .s6, .s11]
+  [.a0, .a1, .a2, .a3, .a4, .a5, .a6, .t2, .t3, .t4, .t5, .t6, .s0, .s1, .s2, .s3, .s4, .s6, .s11, .ra]
 
 /-- What the windows keep, from `s₀`: the context, the constants, the table,
 only arrays 2, 3, 5 and 6 written, only the core's registers. -/

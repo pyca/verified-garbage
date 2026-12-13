@@ -6,6 +6,8 @@ import VerifiedGarbage.Proof.Framework.CallLay
 import VerifiedGarbage.Proof.Framework.AddrArith
 import VerifiedGarbage.Proof.P521.HComb5
 import VerifiedGarbage.Proof.Weierstrass.JacIP
+import VerifiedGarbage.Proof.Weierstrass.TCombWords
+import VerifiedGarbage.Proof.Weierstrass.HambCheck
 public import VerifiedGarbage.Proof.Ecdsa.AArch64.Main
 public import VerifiedGarbage.Proof.Ecdsa.AArch64.P521.Contract
 import VerifiedGarbage.Proof.Framework.AArch64.Exec
@@ -106,22 +108,61 @@ theorem pre_of {s : State} (h : signAArch64.pre s) : Pre p521 s := by
 section Comb
 
 open VG.Impl.Fe58.AArch64.Area (at_ near)
-open VG.Proof.Fe58.AArch64 (Crv Two M T wnum wnum_congr sumN Kv tR R55 look env Env)
-open VG.Proof.Fe58.AArch64.Comb (Tbs Tn tau tw Mu mult_ok bdV Hy)
+open VG.Proof.Fe58.AArch64 (Crv Two M T num num_congr sumN Kv tR look env Env)
+open VG.Proof.Fe58.AArch64.Comb (Tbs Lt Tn tau tw Mu mult_ok bdV Hy)
+
 open VG.Proof.Ecdh.AArch64.Area (Part near_st sl9 look_keep)
 open VG.Proof.Ecdh.AArch64.P521.Window (cp_ok two_ok r576 sl_w)
 
 /-- The table's entries. -/
 def xy (c : Cfg) (j e : Nat) : Fe c.C × Fe c.C := (Fin.ofNat c.C.p (combAt c.tbl j e).1, Fin.ofNat c.C.p (combAt c.tbl j e).2)
 
-theorem words_num (m : Mem) (T : Addr) (a : Nat) : (wnum fun i => (m.readW (T + BitVec.ofNat 64 (a + 8 * i)) 64).toNat) = wordsVal m T a 9 := by
-  simp only [wnum, sumN, wordsVal, Mont.word, off, Nat.add_assoc, Nat.reduceMul, Nat.reduceAdd, Nat.add_zero]
-  omega
+/-- Word `i < 18` of entry `e` of table `j` of the limbs: limb `i` of its `x`, then of its `y`. -/
+theorem limbWords_getD {j e i : Nat} (hj : j < 15) (he : e < 64) (hi : i < 18) :
+    Impl.Ecdsa.AArch64.p521LimbWords.getD (j * (64 * 18) + e * 18 + i) 0 =
+      if i < 9 then BitVec.ofNat 64 (((combAt Impl.P521.hcomb5 j e).1 >>> (58 * i)) % 2 ^ 58)
+      else BitVec.ofNat 64 (((combAt Impl.P521.hcomb5 j e).2 >>> (58 * (i - 9))) % 2 ^ 58) := by
+  have hrow : ∀ t ∈ Impl.P521.hcomb5, (t.flatMap fun (x, y) => limbs58 x ++ limbs58 y).length = 64 * 18 := fun t ht => by
+    obtain ⟨j', hj', rfl⟩ := List.getElem_of_mem ht
+    have := p521_tbl_lenH j' (by rw [p521_tbl_len] at hj'; exact hj')
+    rw [List.getD_eq_getElem?_getD, List.getElem?_eq_getElem hj', Option.getD_some] at this
+    rw [Proof.Weierstrass.length_flatMap_uniform _ 18 _ fun xy _ => by
+      rw [List.length_append, limbs58_length, limbs58_length], this]
+  unfold Impl.Ecdsa.AArch64.p521LimbWords
+  rw [Nat.add_assoc, Proof.Weierstrass.getD_flatMap_uniform _ (64 * 18) 0 _ [] hrow j (by rw [p521_tbl_len]; exact hj) _ (by omega),
+    Proof.Weierstrass.getD_flatMap_uniform _ 18 0 _ (0, 0) (fun xy _ => by rw [List.length_append, limbs58_length, limbs58_length]) e
+      (by rw [p521_tbl_lenH j hj]; exact he) i hi]
+  rw [List.getD_eq_getElem?_getD]
+  by_cases h : i < 9
+  · rw [List.getElem?_append_left (by rw [limbs58_length]; exact h)]
+    simp [h, combAt, limbs58]
+  · rw [List.getElem?_append_right (by rw [limbs58_length]; omega), limbs58_length]
+    simp [h, combAt, limbs58, show i - 9 < 9 by omega]
 
-theorem tbs_of {c : Cfg} (h9 : c.n = 9) (H : Crv c.C) (hs : c.tsym = "VG_P521_COMB") (hJ : c.tbl.length = 15) (hH : ∀ j < 15, (c.tbl.getD j []).length = 64) {base τ : Addr} {s : State}
+/-- A number below `2^(58 k)` from its first `k` limbs. -/
+theorem limbs_sum (x : Nat) : ∀ k, sumN (fun i => (x >>> (58 * i)) % 2 ^ 58 * (2 ^ 58) ^ i) k = x % 2 ^ (58 * k)
+  | 0 => by simp [sumN, Nat.mod_one]
+  | k + 1 => by
+    rw [sumN, limbs_sum x k, Nat.shiftRight_eq_div_pow, show 58 * (k + 1) = 58 * k + 58 by omega, Nat.pow_add, Nat.mod_mul,
+      ← Nat.pow_mul, Nat.mul_comm (x / 2 ^ (58 * k) % 2 ^ 58)]
+
+theorem num_limbs {x : Nat} (hx : x < 2 ^ 522) : num (fun i => (x >>> (58 * i)) % 2 ^ 58) = x := by
+  rw [num, limbs_sum x 9, show 58 * 9 = 522 from rfl]
+  exact Nat.mod_eq_of_lt hx
+
+theorem combAt_lt {j e : Nat} (hj : j < 15) (he : e < 64) :
+    (combAt Impl.P521.hcomb5 j e).1 < 2 ^ 522 ∧ (combAt Impl.P521.hcomb5 j e).2 < 2 ^ 522 := by
+  have h1 := List.all_eq_true.mp Proof.P521.hcomb5_lt _ (getD_mem' (d := []) (by rw [p521_tbl_len]; exact hj))
+  have h2 := List.all_eq_true.mp h1 _ (getD_mem' (d := (0, 0)) (by rw [p521_tbl_lenH j hj]; exact he))
+  simp only [Bool.and_eq_true, decide_eq_true_eq] at h2
+  exact h2
+
+theorem tbs_of {c : Cfg} (hs : c.tsym = "VG_P521_COMB") (ht : c.tbl = Impl.P521.hcomb5)
+    (hw : c.words = some Impl.Ecdsa.AArch64.p521LimbWords) {base τ : Addr} {s : State}
     (hy : s.syms c.tsym = τ) (hT : TblMem s τ c.combWords) (ho : ∀ i < c.combWords.length, ∀ b < 8, size ≤ ofs base (τ + BitVec.ofNat 64 (8 * i) + BitVec.ofNat 64 b)) :
     Tbs (base + 4096#64) c.C (xy c) (env (base + 4096#64) s) := by
-  have hl : c.combWords.length = 17280 := by rw [Cfg.combWords, tcombWords_length hJ hH, h9]
+  rw [Cfg.combWords, hw, Option.getD_some] at hT ho
+  have hl := p521LimbWords_length
   rw [hl] at ho
   have hr := hT.rd
   rw [hl] at hr
@@ -136,35 +177,34 @@ theorem tbs_of {c : Cfg} (h9 : c.n = 9) (H : Crv c.C) (hs : c.tsym = "VG_P521_CO
     rw [VG.Proof.Ecdh.AArch64.Area.sub_sub]
     generalize x - base = y at *
     bv_omega
-  have rd {j u : Nat} (hj : j < 15) (hu : u + 72 ≤ 9216) : (wnum fun i => ((env (base + 4096#64) s).o.readW (tau (env (base + 4096#64) s) j + BitVec.ofNat 64 (u + 8 * i)) 64).toNat) = wordsVal s.mem τ (9216 * j + u) 9 := by
-    rw [← words_num]
-    refine wnum_congr fun i hi => congrArg BitVec.toNat ?_
-    rw [hb, ← Nat.add_assoc]
-    refine Mem.readW_congr fun b hb => ?_
+  have wd {j e i : Nat} (hj : j < 15) (he : e < 64) (hi : i < 18) :
+      (env (base + 4096#64) s).o.readW (tau (env (base + 4096#64) s) j + BitVec.ofNat 64 (144 * e + 8 * i)) 64 =
+        Impl.Ecdsa.AArch64.p521LimbWords.getD (j * (64 * 18) + e * 18 + i) 0 := by
+    rw [hb, ← hT.val _ (by rw [hl]; omega)]
+    refine (Mem.readW_congr fun b hb => ?_).trans (congrArg (fun z => s.mem.readW (τ + BitVec.ofNat 64 z) 64) (by omega))
     show (if _ then _ else _) = _
-    rw [Offset.add_add, Nat.add_assoc, Nat.add_assoc]
+    rw [Offset.add_add, Nat.add_assoc]
     exact ite_eq_right (Nat.not_lt.2 (out hj (by omega)))
-  have ent {j e : Nat} (hj : j < 15) (he : e < 64) : wordsVal s.mem τ (9216 * j + 144 * e) 9 = (combAt c.tbl j e).1 * c.R % c.C.p ∧ wordsVal s.mem τ (9216 * j + (144 * e + 72)) 9 = (combAt c.tbl j e).2 * c.R % c.C.p := by
-    have hp := H.p
-    have hx (x : Nat) : x * c.R % c.C.p < 2 ^ (64 * c.n) := Nat.lt_trans (Nat.mod_lt _ (by omega)) (by rw [h9]; omega)
-    have := tbl_entry hT hJ hH hj he (hx _) (hx _)
-    rw [h9] at this
-    have t (a b : Nat) : wordsVal s.mem (τ + BitVec.ofNat 64 a) b 9 = wordsVal s.mem τ (a + b) 9 := by
-      rw [← words_num, ← words_num]
-      exact wnum_congr fun i hi => by rw [Offset.add_add, Nat.add_assoc]
-    rw [t, t] at this
-    exact ⟨(congrArg (wordsVal s.mem τ · 9) (by omega)).trans this.1, (congrArg (wordsVal s.mem τ · 9) (by omega)).trans this.2⟩
-  have val (a : Nat) : Fin.ofNat c.C.p (a * c.R % c.C.p) = Fin.ofNat c.C.p a * R55 c.C := by
-    rw [← r576 H, Cfg.R, h9, VG.Proof.Weierstrass.ofNat_mod, VG.Proof.Fe58.AArch64.fm]
-  refine ⟨fun j hj => ⟨fun o ho => ?_, fun o ho => ?_⟩, fun j hj e he => ?_, fun j hj e he => ?_⟩
+  have limb {v k : Nat} : (BitVec.ofNat 64 ((v >>> (58 * k)) % 2 ^ 58)).toNat = (v >>> (58 * k)) % 2 ^ 58 := by
+    rw [BitVec.toNat_ofNat]; exact Nat.mod_eq_of_lt (Nat.lt_trans (Nat.mod_lt _ (by decide)) (by decide))
+  refine ⟨fun j hj => ⟨fun o ho => ?_, fun o ho => ?_⟩, fun j hj e he => ?_, fun j hj e he => ?_, fun j hj e he i hi => ?_⟩
   · rw [hb]; exact VG.CallLay.inRegions_sub hr (by omega) (by decide)
   · rw [hb]; exact out hj ho
-  · exact (congrArg (Fin.ofNat c.C.p) ((rd hj (by omega)).trans (ent hj he).1)).trans (val _)
-  · exact (congrArg (Fin.ofNat c.C.p) ((rd hj (by omega)).trans (ent hj he).2)).trans (val _)
+  · show Fin.ofNat c.C.p _ = Fin.ofNat c.C.p _
+    rw [ht]
+    refine congrArg (Fin.ofNat c.C.p) ((num_congr fun i hi => ?_).trans (num_limbs (combAt_lt hj he).1))
+    rw [wd hj he (by omega), limbWords_getD hj he (by omega), ite_eq_left hi, limb]
+  · show Fin.ofNat c.C.p _ = Fin.ofNat c.C.p _
+    rw [ht]
+    refine congrArg (Fin.ofNat c.C.p) ((num_congr fun i hi => ?_).trans (num_limbs (combAt_lt hj he).2))
+    rw [show 144 * e + 72 + 8 * i = 144 * e + 8 * (9 + i) by omega, wd hj he (by omega), limbWords_getD hj he (by omega),
+      ite_eq_right (by omega : ¬ 9 + i < 9), Nat.add_sub_cancel_left, limb]
+  · rw [wd hj he hi, limbWords_getD hj he hi]
+    split <;> (rw [limb]; exact Nat.mod_lt _ (by decide))
 
 /-- The comb computes `[k]G`. -/
-theorem comb58_ok {c : Cfg} (hc : BaseCfgOk c) (h9 : c.n = 9) (hp : Impl.Mont.AArch64.P521.prime = c.C.p) (H : Crv c.C) (hy : c.tsym = "VG_P521_COMB") (hJ : c.tbl.length = 15)
-    (hH : ∀ j < 15, (c.tbl.getD j []).length = 64) {P : Point c.C} (hh : Hy c.C P (xy c)) : CombCorrect c c.comb58 := by
+theorem comb58_ok {c : Cfg} (hc : BaseCfgOk c) (h9 : c.n = 9) (hp : Impl.Mont.AArch64.P521.prime = c.C.p) (H : Crv c.C) (hy : c.tsym = "VG_P521_COMB")
+    (ht : c.tbl = Impl.P521.hcomb5) (hw : c.words = some Impl.Ecdsa.AArch64.p521LimbWords) {P : Point c.C} (hh : Hy c.C P (xy c)) : CombCorrect c c.comb58 := by
   intro base k τ s hs hm hf ⟨hk, _⟩
   have h7 := hc.n10
   have hW : (4096, 4096) ∈ combPW c := List.mem_append_right _ (by simp)
@@ -180,7 +220,7 @@ theorem comb58_ok {c : Cfg} (hc : BaseCfgOk c) (h9 : c.n = 9) (hp : Impl.Mont.AA
     WP.mono_syms (cp_ok h9 (k1.scr hs) (n := 19) (i := MN) (by decide) (by decide) (by decide) (List.mem_singleton_self _)) fun s2 ⟨_, k2, w2⟩ y2 => ?_))
   have v1 := ((sl_w (n := 18) (o := 18) fun i hi => w2 _ (by omega) (by omega)).trans v1).trans hk
   have q2 := k1.trans k2
-  have t2 := tbs_of h9 H hy hJ hH (s := s2) (by rw [y2, y1]; exact hf.tsym) (TblMem.of_unch hf.tbl (by rw [q2.rd, q2.wr]) q2.mem (by decide) hf.out) hf.out
+  have t2 := tbs_of hy ht hw (s := s2) (by rw [y2, y1]; exact hf.tsym) (TblMem.of_unch hf.tbl (by rw [q2.rd, q2.wr]) q2.mem (by decide) hf.out) hf.out
   have q2 := q2.mono fun w hw => List.mem_singleton.mp hw ▸ hW
   -- The multiplication.
   refine WP.seq (WP.mono (near_st (W := combPW c) (V := bdV) (Q := fun m => ∃ X Y Z, Two c.C m 22 X ∧ Two c.C m 24 Y ∧ Two c.C m 26 Z ∧ (1 ≤ k → k < c.C.n → Rep c.C X Y Z (mul k (G c.C)))) (q2.scr hs) (fun m hx hm he => ?_) hW)
@@ -237,8 +277,8 @@ theorem combP521_correct (hL : Law Spec.P521.curve) (hO : PrimeOrder Spec.P521.c
     CombCorrect p521 combP521 := by
   have hc := p521_ok hI
   show CombCorrect p521 p521.comb58
-  exact comb58_ok hc.toBaseCfgOk rfl (by decide +kernel) (VG.Proof.Ecdh.AArch64.P521.crv hL hO hc.am3) rfl
-    p521_tbl_len p521_tbl_lenH (hy_of hL).choose_spec
+  exact comb58_ok hc.toBaseCfgOk rfl (by decide +kernel) (VG.Proof.Ecdh.AArch64.P521.crv hL hO hc.am3) rfl rfl rfl
+    (hy_of hL).choose_spec
 
 end Comb
 

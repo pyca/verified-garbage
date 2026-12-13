@@ -195,7 +195,9 @@ theorem relCT_alloc {bytes : Nat} {body : Prog isa} {P R : State → State → P
 
 theorem body_rel : RelCT isa (Two Φ1)
     (.seq (.block [.addSp .t2 0]) (.seq (.block (save ++ setup))
-      (.seq core (.block (([.li .a0 1, .logic .and .a0 .a0 .s6] : List Instr) ++ restore))))) fun _ _ => True := by
+      (.seq (.block [.addi .t2 .a7 (-(hdrBytes : Int)), .store .d .ra .t2 hRa]) (.seq core
+        (.seq (.block [.addi .t2 .a7 (-(hdrBytes : Int)), .load .d .ra .t2 hRa])
+          (.block (([.li .a0 1, .logic .and .a0 .a0 .s6] : List Instr) ++ restore))))))) fun _ _ => True := by
   refine RelCT.seq (two_post (Ψ := Φ2) (two_taint [] (fun _ _ _ _ _ r hr => absurd hr List.not_mem_nil)
     (by taint_decide)) fun _ _ h => addSp_ok h) ?_
   refine RelCT.seq (two_post (Ψ := Φ3) (two_taint _ pins_Φ2 (by taint_decide)) fun _ _ h => front_ok h) ?_

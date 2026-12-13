@@ -75,9 +75,10 @@ def leave : List Instr := [.addImm .x .x30 .x30 1296, .vop (.ins .d2 .v29 1 .x30
 /-- A product, and the selection's next nine entries. -/
 def mulS : Prog isa := .call "vg_p521_mul58_select" (.block (enter ++ Impl.Weave.weave (mulC false) sel9 ++ leave))
 
-/-- The entry selected, as limbs in slots 13 and 14, negated for a negative digit. -/
+/-- The entry selected, whose coordinates the table holds as limbs, into slots 13 and 14, negated for a negative digit.
+-/
 def finish : List Instr :=
-  [.addImm .x T0 .x0 936] ++ (List.range 9).map (fun i => .strq (Q i) T0 (16 * i)) ++ limbs 13 13 ++ limbs 14 14 ++
+  [.addImm .x T0 .x0 936] ++ (List.range 9).map (fun i => .strq (Q i) T0 (16 * i)) ++
   [.ldr .x T0 .x0 DG, .lsr .x T0 T0 7, .movz .x T1 1 0, .sub .x T0 T1 T0, .lsl .x (B 0) T0 3] ++ neg
 
 /-- The next digit's point into slots 13 and 14. -/

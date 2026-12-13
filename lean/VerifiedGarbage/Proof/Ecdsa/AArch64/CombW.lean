@@ -160,7 +160,7 @@ theorem combW_ok (hc : BaseCfgOk c) (hC : Law c.C) {nf t : Nat} {P : Point c.C} 
   obtain hlenF := tcombWords_length (n := c.n) (R := c.R) (p := c.C.p) h.hamb.len h.hamb.lenH
   obtain hsplit : c.combWords = tcombWords c.n c.R c.C.p (c.tbl.take nf) ++
       tcombWords c.n c.R c.C.p [c.tbl.getD nf []] := by
-    rw [Cfg.combWords, ← tcombWords_append, ← take_append_getD h.len]
+    rw [Cfg.combWords, h.words, Option.getD_none, ← tcombWords_append, ← take_append_getD h.len]
   obtain hrT : (CombZ.cfgZ c nf).topRow 2 t * ((CombZ.cfgZ c nf).topCfg 2 t).tblBytes =
       8 * (tcombWords c.n c.R c.C.p (c.tbl.take nf)).length := by
     rw [hlenF]

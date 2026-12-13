@@ -13,7 +13,7 @@ open VG VG.AArch64 VG.Impl.Weierstrass VG.Impl.Weierstrass.AArch64
 
 /-- Four-word arithmetic without a precomputed comb table. -/
 def p192 : Cfg := ⟨4, Spec.P192.curve, [], (0, 0), "", true,
-  some Impl.Weierstrass.Inverse.p192, none⟩
+  some Impl.Weierstrass.Inverse.p192, none, none⟩
 
 namespace P192
 

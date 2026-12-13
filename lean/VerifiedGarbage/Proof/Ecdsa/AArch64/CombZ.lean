@@ -73,9 +73,9 @@ theorem take_append_getD {α : Type} {l : List α} {n : Nat} (hl : l.length = n 
 
 /-- The words of a table of `nf` rows of `H` entries and a last row of `H'`. -/
 theorem combWords_length_of {nf H H' : Nat} (hl : c.tbl.length = nf + 1)
-    (hH : ∀ j < nf, (c.tbl.getD j []).length = H) (hH' : (c.tbl.getD nf []).length = H') :
+    (hH : ∀ j < nf, (c.tbl.getD j []).length = H) (hH' : (c.tbl.getD nf []).length = H') (hw : c.words = none := by rfl) :
     c.combWords.length = (nf * H + H') * (2 * c.n) := by
-  rw [Cfg.combWords, take_append_getD hl [], tcombWords_append, List.length_append,
+  rw [Cfg.combWords, hw, Option.getD_none, take_append_getD hl [], tcombWords_append, List.length_append,
     tcombWords_length (J := nf) (H := H) (by rw [List.length_take, hl]; omega_using [])
       (fun j hj => by
         simp only [List.getD_eq_getElem?_getD, List.getElem?_take, hj, ↓reduceIte]
@@ -202,6 +202,8 @@ structure CombZOk (c : Cfg) (nf t : Nat) (P : Point c.C) : Prop where
   npr : IsPrime c.C.n
   /-- The last addition, of comb `0`'s digit `d` in round `0`, is of distinct points: `n ∤ k - d`. -/
   safe : ∀ k < c.C.n, ¬ (c.C.n : Int) ∣ ((k : Int) - hDig (k + CombZ.c0 c nf t) 6 2 0 0)
+  /-- The table in memory is `tcombWords`'s. -/
+  words : c.words = none := by rfl
 
 /-- What `CombZ.comb` writes is among what a comb for the signature may write. -/
 private theorem combZW_cover {nf : Nat} (hnc : 12 * nf ≤ 64 * c.n + 64) {base : Addr} {m m' : Mem}
@@ -312,7 +314,7 @@ theorem combZ_ok (hc : BaseCfgOk c) (hC : Law c.C) {nf t : Nat} {P : Point c.C} 
   obtain hlenF := tcombWords_length (n := c.n) (R := c.R) (p := c.C.p) h.hamb.len h.hamb.lenH
   obtain hsplit : c.combWords = tcombWords c.n c.R c.C.p (c.tbl.take nf) ++
       tcombWords c.n c.R c.C.p [c.tbl.getD nf []] := by
-    rw [Cfg.combWords, ← tcombWords_append, ← take_append_getD h.len]
+    rw [Cfg.combWords, h.words, Option.getD_none, ← tcombWords_append, ← take_append_getD h.len]
   obtain hrT : (CombZ.cfgZ c nf).topRow 2 t * ((CombZ.cfgZ c nf).topCfg 2 t).tblBytes =
       8 * (tcombWords c.n c.R c.C.p (c.tbl.take nf)).length := by
     rw [hlenF]

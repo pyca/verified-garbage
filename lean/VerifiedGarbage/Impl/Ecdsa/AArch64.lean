@@ -148,6 +148,8 @@ structure Cfg where
   (`Proof/Weierstrass/PointOpsContract.lean`) the complete additions call (`padd`);
   else they run inline. -/
   pointOps : Option Impl.Weierstrass.PointOps.Curve := none
+  /-- The comb's table's words, when they are not `tcombWords` (`combWords`): P-521's, in 58-bit limbs. -/
+  words : Option (List (BitVec 64)) := none
 
 namespace Cfg
 
@@ -237,7 +239,7 @@ def combP : Prog isa :=
   | some f => .seq (.block (copy c.n f.bAt (c.sl BM))) (TCombCfg.comb c.combCfg false (some f))
 
 /-- The comb's tables, in memory (`Artifact.consts`). -/
-def combWords : List (BitVec 64) := tcombWords c.n c.R c.C.p c.tbl
+def combWords : List (BitVec 64) := c.words.getD (tcombWords c.n c.R c.C.p c.tbl)
 
 /-- The tables of constants of the functions that run the comb (`Artifact.consts`). -/
 def combConsts : List (String × List (BitVec 64)) := [(c.tsym, c.combWords)]

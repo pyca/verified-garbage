@@ -123,10 +123,11 @@ def xy (c : Cfg) (j e : Nat) : Fe c.C × Fe c.C := (Fin.ofNat c.C.p ((combAt c.t
 theorem words_num (m : Mem) (T : Addr) (a : Nat) : wv (fun i => m.readW (T + BitVec.ofNat 64 (a + 8 * i)) 64) 0 6 = wordsVal m T a 6 := by
   simp only [wv, wordsVal, Mont.word, off, Nat.add_assoc, Nat.reduceMul, Nat.reduceAdd, Nat.add_zero, Nat.zero_add]
 
-theorem tbs_of {c : Cfg} (h6 : c.n = 6) (H : Crv c.C) (hs : c.tsym = "VG_P384_COMB") (hJ : c.tbl.length = 7) (hH : ∀ j < 7, (c.tbl.getD j []).length = 64) {base τ : Addr} {s : State}
+theorem tbs_of {c : Cfg} (h6 : c.n = 6) (H : Crv c.C) (hs : c.tsym = "VG_P384_COMB") (hw : c.words = none) (hJ : c.tbl.length = 7) (hH : ∀ j < 7, (c.tbl.getD j []).length = 64) {base τ : Addr} {s : State}
     (hy : s.syms c.tsym = τ) (hT : TblMem s τ c.combWords) (ho : ∀ i < c.combWords.length, ∀ b < 8, size ≤ ofs base (τ + BitVec.ofNat 64 (8 * i) + BitVec.ofNat 64 b)) :
     Tbs (base + 4096#64) c.C (xy c) (env (base + 4096#64) s) := by
-  have hl : c.combWords.length = 5376 := by rw [Cfg.combWords, tcombWords_length hJ hH, h6]
+  rw [Cfg.combWords, hw, Option.getD_none] at hT ho
+  have hl : (tcombWords c.n c.R c.C.p c.tbl).length = 5376 := by rw [tcombWords_length hJ hH, h6]
   rw [hl] at ho
   have hr := hT.rd
   rw [hl] at hr
@@ -172,7 +173,7 @@ theorem tbs_of {c : Cfg} (h6 : c.n = 6) (H : Crv c.C) (hs : c.tsym = "VG_P384_CO
 theorem clob6 : ∀ r ∈ tcombClob 9, r ∈ tcombClob 6 := by decide +kernel
 
 /-- The comb computes `[k]G`. -/
-theorem combPlain_ok {c : Cfg} (hc : BaseCfgOk c) (h6 : c.n = 6) (H : Crv c.C) (hy : c.tsym = "VG_P384_COMB") (hJ : c.tbl.length = 7)
+theorem combPlain_ok {c : Cfg} (hc : BaseCfgOk c) (h6 : c.n = 6) (H : Crv c.C) (hy : c.tsym = "VG_P384_COMB") (hw : c.words = none) (hJ : c.tbl.length = 7)
     (hH : ∀ j < 7, (c.tbl.getD j []).length = 64) {P : Point c.C} (hh : Hy c.C P (xy c)) : CombCorrect c c.combPlain := by
   intro base k τ s hs hm hf ⟨hk, _⟩
   have h7 := hc.n10
@@ -190,7 +191,7 @@ theorem combPlain_ok {c : Cfg} (hc : BaseCfgOk c) (h6 : c.n = 6) (H : Crv c.C) (
     WP.mono_syms (cp_ok (W := [(4096, 4096)]) h6 (k1.scr hs) (n := 11) (i := MN) (by decide) (by decide) (by decide) (by decide) (List.mem_singleton_self _)) fun s2 ⟨_, k2, w2⟩ y2 => ?_))
   have v1 := ((sl_w (n := 10) (by decide) fun i h1 h2 => w2 _ (by omega) (by omega)).trans v1).trans hk
   have q2 := k1.trans k2
-  have t2 := tbs_of h6 H hy hJ hH (s := s2) (by rw [y2, y1]; exact hf.tsym) (TblMem.of_unch hf.tbl (by rw [q2.rd, q2.wr]) q2.mem (by decide) hf.out) hf.out
+  have t2 := tbs_of h6 H hy hw hJ hH (s := s2) (by rw [y2, y1]; exact hf.tsym) (TblMem.of_unch hf.tbl (by rw [q2.rd, q2.wr]) q2.mem (by decide) hf.out) hf.out
   have q2 := q2.mono fun w hw => List.mem_singleton.mp hw ▸ hW
   -- The multiplication.
   refine WP.seq (WP.mono (near_st (W := combPW c) (V := bdV) (Q := fun m => (∀ n < 3, sl m n < p) ∧ (1 ≤ k → k < c.C.n → Rep c.C (Proof.P384.AArch64.ev c.C.p m 0) (Proof.P384.AArch64.ev c.C.p m 1) (Proof.P384.AArch64.ev c.C.p m 2) (mul k (G c.C)))) (q2.scr hs) (fun m hx hm he => ?_) hW)
@@ -256,7 +257,7 @@ theorem combP384_correct (hL : Law Spec.P384.curve) (hO : PrimeOrder Spec.P384.c
   have hc := p384_ok hI
   have H := VG.Proof.Ecdh.AArch64.P384.Window.crv hL hO hc.am3
   show CombCorrect p384 p384.combPlain
-  exact combPlain_ok hc.toBaseCfgOk rfl H rfl p384_tbl_len p384_tbl_lenH (hy_of hL).choose_spec
+  exact combPlain_ok hc.toBaseCfgOk rfl H rfl rfl p384_tbl_len p384_tbl_lenH (hy_of hL).choose_spec
 
 end Comb
 
