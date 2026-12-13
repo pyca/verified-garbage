@@ -15,6 +15,7 @@ public import VerifiedGarbage.Proof.Weierstrass.Hamburg
 import VerifiedGarbage.Proof.Weierstrass.X86_64.TCombHJ
 import VerifiedGarbage.Proof.Weierstrass.X86_64.HEntry
 import VerifiedGarbage.Proof.Weierstrass.TCombWords
+import VerifiedGarbage.Proof.Weierstrass.X86_64.TCombSelect
 public import VerifiedGarbage.Proof.Weierstrass.X86_64.TCombLay
 
 /-!
@@ -36,7 +37,7 @@ namespace VG.Proof.P384.X86_64.Pairs
 open VG VG.X86_64 VG.Impl.Mont.X86_64 VG.Impl.P384.X86_64.Pairs VG.Proof.Mont.X86_64 VG.Proof.Mont
 open VG.Proof.Weierstrass.X86_64 (imm32_eq dword_movq selSetupG_ok hdigit_ok)
 open VG.Impl.Weierstrass.X86_64 (TCombCfg)
-open VG.Proof.Weierstrass.X86_64 (TblMem)
+open VG.Proof.Weierstrass.X86_64 (TblMem wordsVal_wordOf)
 open VG.Proof.Weierstrass (hIdx hIdx_lt Region.contains_off)
 open VG.Proof.X25519.X86_64 (Keeps Keeps.trans)
 open VG.X86_64.StraightY (qword_or qword_and qword_app)
@@ -582,5 +583,49 @@ theorem nextSel_ok {s : State} {base : Addr} {size : Nat} (hs : Scr s base size)
     rw [y₃, sy₂, y₁]
 
 end
+
+theorem sum_const {α : Type} : ∀ (l : List α) (k : Nat), (l.map fun _ => k).sum = l.length * k
+  | [], _ => by simp
+  | _ :: l, k => by rw [List.map_cons, List.sum_cons, sum_const l k, List.length_cons, Nat.succ_mul, Nat.add_comm]
+
+/-- `fold`: the entry `i - 1` of table `c` of the tables by columns at `T` (in `m₀`), from the accumulators
+after its 16 units, to `E.x` and `E.y`. -/
+theorem fold_ok (K : TCombCfg) {s : State} {base : Addr} {size : Nat} (hs : Scr s base size) (hex : K.E.x + 96 ≤ size)
+    (hex63 : K.E.x + 96 < 2 ^ 63) {m₀ : Mem} {T : Addr} {tbl : List (List (Nat × Nat))}
+    (hTM : ∀ k < (Impl.Weierstrass.tcombWordsCols 6 tbl).length,
+      m₀.readW (T + BitVec.ofNat 64 (8 * k)) 64 = (Impl.Weierstrass.tcombWordsCols 6 tbl).getD k 0)
+    (hl : ∀ t ∈ tbl, t.length = 32) {c i : Nat} (hc : c < tbl.length) (hi1 : 1 ≤ i) (hi : i ≤ 32)
+    (hacc : ∀ q < 12, ∀ l < 2, qword (s.xmm (selX q)) l = accW m₀ (T + BitVec.ofNat 64 (c * 3072)) i (fun _ _ => 0) 16 q l)
+    (hx : (VG.Proof.Weierstrass.combAt tbl c (i - 1)).1 < 2 ^ (64 * 6))
+    (hy : (VG.Proof.Weierstrass.combAt tbl c (i - 1)).2 < 2 ^ (64 * 6)) :
+    WP isa (.block (fold K)) s fun t =>
+      wordsVal t.mem base K.E.x 6 = (VG.Proof.Weierstrass.combAt tbl c (i - 1)).1 ∧
+      wordsVal t.mem base (K.E.x + 48) 6 = (VG.Proof.Weierstrass.combAt tbl c (i - 1)).2 ∧
+      (∀ e, e + 8 ≤ K.E.x ∨ K.E.x + 96 ≤ e → e + 8 < 2 ^ 63 → word t.mem base e = word s.mem base e) ∧ GK s t := by
+  rw [fold, WP.block_append_iff]
+  refine WP.mono (foldAll_ok 12 s (Nat.le_refl _)) fun t₁ ⟨a₁, _, c₁⟩ => ?_
+  have hs₁ : Scr t₁ base size := hs.of_keeps c₁ (by decide)
+  refine WP.mono (stores_ok hex hex63 6 t₁ (Nat.le_refl _) hs₁) fun t ⟨a, b, _, _, g⟩ => ?_
+  have hlen : (Impl.Weierstrass.tcombWordsCols 6 tbl).length = 384 * tbl.length := by
+    unfold Impl.Weierstrass.tcombWordsCols
+    rw [List.length_flatMap]
+    rw [show (tbl.map fun t => ((List.range (2 * 6)).flatMap fun c => t.map fun e =>
+        Impl.Weierstrass.wordOf (if c < 6 then e.1 else e.2) (c % 6)).length) = tbl.map fun _ => 384 from
+      List.map_congr_left fun t ht => by
+        simp only [List.length_flatMap, List.length_map, hl t ht, List.map_const', List.length_range]; decide]
+    rw [sum_const tbl 384, Nat.mul_comm]
+  have hw : ∀ q < 12, word t.mem base (K.E.x + 8 * q) =
+      Impl.Weierstrass.wordOf (if q < 6 then (VG.Proof.Weierstrass.combAt tbl c (i - 1)).1
+        else (VG.Proof.Weierstrass.combAt tbl c (i - 1)).2) (q % 6) := fun q hq => by
+    rw [a q (by omega), a₁ q hq, hacc q hq 0 (by decide), hacc q hq 1 (by decide), fold_word hi1 hi, bv_add_ofNat,
+      show c * 3072 + (8 * (i - 1) + 256 * q) = 8 * (c * 384 + (q * 32 + (i - 1))) by omega,
+      hTM _ (by rw [hlen]; have := Nat.mul_le_mul_left 384 (show c + 1 ≤ tbl.length by omega); omega),
+      cols_word hl hc hq (by omega)]
+  refine ⟨wordsVal_wordOf hx fun j hj => ?_, wordsVal_wordOf hy fun j hj => ?_, fun e he he63 => ?_, ?_⟩
+  · rw [hw j (by omega)]; simp [show j < 6 by omega, Nat.mod_eq_of_lt hj]
+  · rw [show K.E.x + 48 + 8 * j = K.E.x + 8 * (6 + j) by omega, hw (6 + j) (by omega)]
+    simp only [show (6 + j) % 6 = j by omega, show ¬ (6 + j < 6) by omega, ↓reduceIte]
+  · rw [b e (by omega) he63]; exact congrArg (word · base e) c₁.2.1
+  · exact ⟨fun r => (g.1 r).trans (c₁.1 r (by simp)), g.2.1.trans c₁.2.2.1, g.2.2.trans c₁.2.2.2⟩
 
 end VG.Proof.P384.X86_64.Pairs
