@@ -13,6 +13,8 @@ public import VerifiedGarbage.Spec.Ed25519.Contract
 import VerifiedGarbage.Proof.Ed25519.CombDigits
 import VerifiedGarbage.Proof.Ed25519.RISCV64.PointMul
 import VerifiedGarbage.Proof.Framework.RISCV64.Syms
+import VerifiedGarbage.Proof.Framework.RISCV64.Call
+import VerifiedGarbage.Proof.Ed25519.RISCV64.CombLit
 import VerifiedGarbage.Proof.Framework.RISCV64.Exec
 import VerifiedGarbage.Proof.Framework.RISCV64.RegUpd
 import VerifiedGarbage.Proof.Framework.Offset
@@ -914,7 +916,7 @@ abbrev combW (b : Addr) : List Region := scalR b :: stepW b
 
 /-- The comb after the scalar's copy: the accumulator's start, the counter, the tables' address
 and the 64 steps, for the scalar's copy at `scalAt b`. -/
-theorem combRun_ok {u : State} {b T : Addr} (cuu : Ctx8 b u) (wsu : WS b u) (hT : TblAt u T)
+theorem combRunBody_ok {u : State} {b T : Addr} (cuu : Ctx8 b u) (wsu : WS b u) (hT : TblAt u T)
     (hsym : u.syms combSym = T) (apart : (TBL T).Disjoint ⟨b, 8192⟩) :
     WP isa (.seq combInit (.loop combStep (.nonzero .a4))) u fun t => Rest stepR u t ∧
       Frame (stepW b) u.mem t.mem ∧
@@ -960,6 +962,31 @@ theorem combRun_ok {u : State} {b T : Addr} (cuu : Ctx8 b u) (wsu : WS b u) (hT 
     rw [Proof.Ed25519.comb64_total (by simpa using hS), natCast_zsmul] at this
     exact this
 
+/-- `combRunBody_ok` called (`vg_ed25519_comb_run`): the call's entry changes only `ra` and
+`t0`–`t6`, among `stepR`, and the body writes no `ra`, so it returns. -/
+theorem combRun_ok {u : State} {b T : Addr} (cuu : Ctx8 b u) (wsu : WS b u) (hT : TblAt u T)
+    (hsym : u.syms combSym = T) (apart : (TBL T).Disjoint ⟨b, 8192⟩) :
+    WP isa combRun u fun t => Rest stepR u t ∧
+      Frame (stepW b) u.mem t.mem ∧
+      Rep (point (env t.mem b) 0 1 2 3)
+        (Spec.Ed25519.decodeLE (Spec.Ed25519.bytesAt u.mem (scalAt b) 32) • baseAff) := by
+  obtain ce : Ctx8 b u.callEntry := ⟨by rw [State.callEntry_gpr _ (by decide)]; exact cuu.a3, cuu.al, cuu.wr⟩
+  have we : WS b u.callEntry := wsu
+  have hTe : TblAt u.callEntry T :=
+    ⟨hT.al, hT.fit, by rw [State.callEntry_rd, State.callEntry_wr]; exact hT.rd,
+      by rw [State.callEntry_mem]; exact hT.words⟩
+  obtain ⟨trace, t, he, rt, ft, pt⟩ := combRunBody_ok ce we hTe hsym apart
+  have keepRa : t.gpr .ra = u.callEntry.gpr .ra := Exec.gpr (fun i hi => by
+    have h := List.all_eq_true.mp (by rw [← Code.allInstrs_eq]; exact combRunBody_ra) i hi
+    simpa using h) he (.inl combRunBody_noCalls)
+  have retok : isa.ret u.callEntry t = some t := by
+    simp only [isa, ret, keepRa, ite_true]
+  refine ⟨_, t, Exec.call (call_callEntry u) he retok, ⟨fun r hr => ?_, rt.rd, rt.wr, rt.sp⟩, ft, pt⟩
+  rw [rt.gpr r hr, State.callEntry_gpr]
+  exact fun hl => hr (by
+    simp only [linkRegs, List.mem_cons, List.not_mem_nil, or_false] at hl
+    rcases hl with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl <;> decide)
+
 theorem combMultiply_ok {s : State} {b P T : Addr} (hc : Ctx8 b s) (hws : WS b s) (hp : s.gpr .s0 = P)
     (hr : ∀ k < 32, InRegions (s.rd ++ s.wr) (P + BitVec.ofNat 64 k) 1)
     (hsep : (⟨P, 32⟩ : Region).Disjoint ⟨b, 8192⟩)
@@ -968,8 +995,8 @@ theorem combMultiply_ok {s : State} {b P T : Addr} (hc : Ctx8 b s) (hws : WS b s
       Rep (point (env t.mem b) 0 1 2 3)
         (Spec.Ed25519.decodeLE (Spec.Ed25519.bytesAt s.mem P 32) • baseAff) := by
   obtain sub : (scalR b).Sub ⟨b, 8192⟩ := Offset.sub_base _ (by decide)
-  rw [combMultiply, combPrepare]
-  refine WP.seq (WP.seq (WP.mono_syms (combCopy_ok hc hp hr (hsep.sub_right sub)) fun u ⟨ru, fu, cu⟩ syu => ?_))
+  rw [combMultiply]
+  refine WP.seq (WP.mono_syms (combCopy_ok hc hp hr (hsep.sub_right sub)) fun u ⟨ru, fu, cu⟩ syu => ?_)
   obtain hTu : TblAt u T := hT.of_frame (by rw [ru.rd, ru.wr]) fu fun r hr => by
     rw [List.mem_singleton.mp hr]; exact apart.sub_right sub
   obtain scal : Spec.Ed25519.bytesAt u.mem (scalAt b) 32 = Spec.Ed25519.bytesAt s.mem P 32 := by
@@ -977,7 +1004,7 @@ theorem combMultiply_ok {s : State} {b P T : Addr} (hc : Ctx8 b s) (hws : WS b s
     refine List.map_congr_left fun n hn => ?_
     rw [scalAt, Offset.add_add]
     exact cu n (List.mem_range.mp hn)
-  refine WP.seq_iff.mp (WP.mono (combRun_ok (hc.of_rest ru (by decide)) (hws.of_rest ru) hTu
+  refine (WP.mono (combRun_ok (hc.of_rest ru (by decide)) (hws.of_rest ru) hTu
     (by rw [syu, hsym]) apart) fun t ⟨rt, ft, pt⟩ => ⟨?_, ?_, ?_⟩)
   · exact (ru.mono (by decide)).trans rt
   · exact (fu.mono (by simp)).trans (ft.mono (by simp))

@@ -149,10 +149,16 @@ def combStart : Spec.Ed25519.Point :=
 def combInit : Prog isa :=
   .seq (fieldCode ([.const 21 0] ++ constPointOps combStart)) (.block [.li .s1 0, .lla .s2 combSym])
 
-/-- The scalar's copy, then the accumulator at `[17 G]B`, the counter and the tables. -/
-def combPrepare : Prog isa := .seq (.block combCopy) combInit
+/-- The accumulator's start, the counter, the tables' address and the 64 steps, for the scalar's
+copy. -/
+def combRunBody : Prog isa := .seq combInit (.loop combStep (.nonzero .a4))
+
+/-- `combRunBody` as the function `vg_ed25519_comb_run`, which X25519's base-point
+multiplication (`Impl/X25519/RISCV64/Base.lean`) also calls. It writes no `ra`, so it needs no
+frame. -/
+def combRun : Prog isa := .call "vg_ed25519_comb_run" combRunBody
 
 /-- `[s]B` into slots 0–3, for the scalar at `s0`. -/
-def combMultiply : Prog isa := .seq combPrepare (.loop combStep (.nonzero .a4))
+def combMultiply : Prog isa := .seq (.block combCopy) combRun
 
 end VG.Impl.Ed25519.RISCV64
