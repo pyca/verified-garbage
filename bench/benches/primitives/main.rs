@@ -803,3 +803,26 @@ fn all(c: &mut Criterion) {
 
 criterion_group!(benches, all);
 criterion_main!(benches);
+
+/// `VG_BENCH_PAD` bytes, read when the benchmark is compiled (none without
+/// it): ci/bench_compare.py's `--layouts` builds each side with several,
+/// to move every function of the library by that much. Not code: a static
+/// in a section of code, which the linker places with the benchmark's code,
+/// ahead of the library's.
+const BENCH_PAD: usize = {
+    let s = match option_env!("VG_BENCH_PAD") {
+        Some(s) => s.as_bytes(),
+        None => b"0",
+    };
+    let mut n = 0;
+    let mut i = 0;
+    while i < s.len() {
+        assert!(s[i].is_ascii_digit(), "VG_BENCH_PAD is a number of bytes");
+        n = n * 10 + (s[i] - b'0') as usize;
+        i += 1;
+    }
+    n
+};
+#[used]
+#[unsafe(link_section = ".text.vg_bench_pad")]
+static VG_BENCH_PAD: [u8; BENCH_PAD] = [0; BENCH_PAD];
