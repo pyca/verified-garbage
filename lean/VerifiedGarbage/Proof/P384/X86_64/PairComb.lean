@@ -552,6 +552,130 @@ theorem maddStep_ok (hk : PK K oneS) (hF : CFix K tsym C P base size B T tbl s�
   · rw [Sv.at_.acc q hq]; exact SV.acc q hq l hl
   · rw [Fv.word (fun i hi h => by have := nW h; unfold RBXW at this; omega) (by decide)]; exact wu
 
+/-- A doubling (after comb `0` of a round): `ZZ`, `ZZZ` unscaled by the product with the integer 1
+(in `E.y`), its units reading the table under the mask of index zero, which keeps the accumulators. -/
+theorem dblStep_ok (hk : PK K oneS) (hF : CFix K tsym C P base size B T tbl s₀) [NeZero C.p] {g : Prop} {z : Int}
+    {j : Nat} {s : State} (hI : CInv K C P base size B T s₀ s g z j) :
+    WP isa (.seq (.block (oneZero K tsym)) (pprog K.M (dblP (sd K oneS))).inline) s fun t =>
+      CInv K C P base size B T s₀ t g (2 * z) j ∧ word t.mem base RBXW = word s.mem base RBXW := by
+  have hn := hI.scr.nowrap
+  have hsz4 := hF.ctx.sz
+  have hp := hF.hp
+  have hlen : (tcombWordsCols 6 tbl).length = 6144 := by
+    unfold tcombWordsCols
+    rw [List.length_flatMap, show (tbl.map fun t => ((List.range (2 * 6)).flatMap fun c => t.map fun e =>
+        wordOf (if c < 6 then e.1 else e.2) (c % 6)).length) = tbl.map fun _ => 384 from
+      List.map_congr_left fun t ht => by
+        simp only [List.length_flatMap, List.length_map, tbl_len hF.hamb t ht, List.map_const', List.length_range]
+        decide, sum_const, hF.hamb.len]
+  rw [oneZero, hk.E]
+  dsimp only
+  refine WP.seq ?_
+  rw [WP.block_append_iff]
+  refine WP.mono_syms (WP.vecKeep (by decide) (setConst_ok hI.scr (n := 6) (o := 1072) (x := 1) (by omega) (by decide)))
+    fun t₁ ⟨⟨e₁, k₁, O₁⟩, x₁, _⟩ sy₁ => ?_
+  have hs₁ : Scr t₁ base size := ⟨(k₁.gpr _ (by decide)).trans hI.scr.rdi, k₁.wr ▸ hI.scr.wr, hn⟩
+  refine WP.mono_syms (zeroSel_ok tsym hs₁ (by unfold CTR; omega) (T := T)
+    (by rw [sy₁, hI.syms]; exact hF.hT)) fun u ⟨au, fu, _, syu⟩ syu' => ?_
+  have hm1 : ∀ x, ¬ (1072 ≤ ofs base x ∧ ofs base x < 1120) → t₁.mem x = s.mem x := fun x hx => O₁ x (by omega)
+  have Fu : Fr pClob base (fun y => (1072 ≤ y ∧ y < 1120) ∨ selW y) s u :=
+    (⟨fun r hr => k₁.gpr r fun h => hr (by rw [List.mem_singleton.mp h]; decide), fun x hx => hm1 x fun h => hx (.inl h),
+      k₁.rd, k₁.wr⟩ : Fr pClob base (fun y => (1072 ≤ y ∧ y < 1120) ∨ selW y) s t₁).trans
+      (fu.mono (fun r hr => by revert r; decide) fun y h => .inr h)
+  have WuCW : ∀ y, ((1072 ≤ y ∧ y < 1120) ∨ selW y) → CW y := fun y h => by
+    rcases h with h | h
+    · exact .inl (.inr ⟨1072, by simp [cWr], h⟩)
+    · exact .inl (.inl (tmp_selW h))
+  have hMu : ∀ x, ¬ CW (ofs base x) → u.mem x = s₀.mem x := fun x hx =>
+    (Fu.mem x fun h => hx (WuCW _ h)).trans (hI.mem x hx)
+  have hAu : ∀ x ∈ [736, 784, 832, 1408], wordsVal u.mem base x 6 = wordsVal s.mem base x 6 := by
+    intro x hx
+    simp only [List.mem_cons, List.not_mem_nil, or_false] at hx
+    rcases hx with rfl | rfl | rfl | rfl <;>
+      exact wordsVal_fr Fu (fun y h1 h2 h => by unfold selW COLP CTR at h; omega) (by omega)
+  have h1u : wordsVal u.mem base 1072 6 = 1 := by
+    rw [wordsVal_fr fu (fun y h1 h2 h => by unfold selW COLP CTR at h; omega) (by omega)]; exact e₁
+  have hzu : wordsVal u.mem base 208 6 = 0 := by
+    rw [wv_s0 hMu (fun y h1 h2 h => by have := CW_iv h; omega) (by decide)]; exact hF.zero
+  have Iu : Inv K.M base size C.p cSl [736, 784, 832, 1408, 1072, 208] (tmv C 6 base u) u := by
+    refine ⟨Fu.scr hI.scr rdi_pClob, hF.modAt hk hMu, fun x hx => ?_, fun x hx => ?_, fun x hx => by rw [hk.n6]⟩
+    · simp only [List.mem_cons, List.not_mem_nil, or_false] at hx
+      unfold cSl; rcases hx with rfl | rfl | rfl | rfl | rfl | rfl <;> simp
+    · rw [hk.n6]
+      simp only [List.mem_cons, List.not_mem_nil, or_false] at hx
+      rcases hx with rfl | rfl | rfl | rfl | rfl | rfl
+      · rw [hAu _ (by simp)]; exact hI.lt _ (by simp)
+      · rw [hAu _ (by simp)]; exact hI.lt _ (by simp)
+      · rw [hAu _ (by simp)]; exact hI.lt _ (by simp)
+      · rw [hAu _ (by simp)]; exact hI.lt _ (by simp)
+      · rw [h1u, hp]; decide
+      · rw [hzu, hp]; decide
+  have hσ := selOk_tbl (hF.tblAt hMu (Fu.rd.trans hI.rd) (Fu.wr.trans hI.wr)) hF.out (o := 0) (n := 0 + 19)
+    (by rw [hlen]; decide) (hF.far hMu) au (by simp [sel0])
+  rw [sd_eq hk]
+  refine WP.mono_syms (dblP_ok hF.ctx hp hF.unit (S := sdC) (show (pAll sdC).Nodup by decide)
+    (fun x hx => by unfold cSl; simp only [pAll, sdC, List.mem_cons, List.not_mem_nil, or_false] at hx ⊢; omega)
+    Iu (by simp [sdC]) hσ) fun v ⟨Fv, Iv, _, Sv, _⟩ syv => ?_
+  have SV := SelV.steps (m₀ := s₀.mem) (B := T) (i := 0) (ini := fun q l => qword (t₁.xmm (selX q)) l)
+    (by decide) 19 (u := 0) (σ := sel0 false (fun q => t₁.xmm (selX q)) T)
+    ⟨rfl, by simp [sel0], fun q _ l _ => by rw [accW_0]; simp [sel0]⟩ (by decide)
+  have hMv : ∀ x, ¬ CW (ofs base x) → v.mem x = s₀.mem x := fun x hx =>
+    (Fv.mem x fun h => hx (PW_CW dblW h)).trans (hMu x hx)
+  have Fsv : Fr pClob base CW s v := (Fu.mono (fun r h => h) WuCW).trans
+    (Fv.mono (fun r h => h) fun _ h => PW_CW dblW h)
+  have nW : ∀ {y}, PW (dblI.map (pσ sdC)) y → ¬ (2024 ≤ y ∧ y < 2032) ∧ ¬ (2608 ≤ y ∧ y < 2616) := by
+    intro y h
+    rcases h with h | ⟨o, ho, h⟩
+    · unfold Tmp P1L P2L O1W CTR P2H at h; omega
+    · simp only [dblI, pσ, pAll, sdC, List.map_cons, List.map_nil, List.getD_cons_succ, List.getD_cons_zero,
+        List.mem_cons, List.not_mem_nil, or_false] at ho
+      omega
+  have nWu : ∀ {y}, ((1072 ≤ y ∧ y < 1120) ∨ selW y) → ¬ (2024 ≤ y ∧ y < 2032) ∧ ¬ (2608 ≤ y ∧ y < 2616) := by
+    intro y h; rcases h with h | h
+    · omega
+    · unfold selW COLP CTR at h; omega
+  have hρ : ρP C * Fin.ofNat C.p (2 ^ (64 * 6)) = 1 := by
+    rw [Lean.Grind.CommSemiring.mul_comm]; exact mul_rinv hF.unit
+  refine ⟨⟨Iv.scr, fun r hr => (Fsv.gpr r hr).trans (hI.gpr r hr), ?_, hMv, Fsv.rd.trans hI.rd, Fsv.wr.trans hI.wr,
+    by rw [syv, syu', sy₁, hI.syms], fun x hx => ?_, fun hg => ?_, fun q hq l hl => ?_⟩, ?_⟩
+  · rw [Fv.word (fun i hi h => by have := nW h; unfold RSIW at this; omega) (by decide),
+      Fu.word (fun i hi h => by have := nWu h; unfold RSIW at this; omega) (by decide)]
+    exact hI.rsi
+  · have := Iv.lt x (by simp only [List.mem_cons, List.not_mem_nil, or_false] at hx ⊢; omega)
+    rwa [hk.n6] at this
+  · have hv : ∀ x ∈ [736, 784, 832, 1408, 1072, 208], tmv C 6 base v x =
+        runOps ((dblP sdC).flatMap PStep.ops) (tmv C 6 base u) x := fun x hx => by
+      have := Iv.val x hx; rwa [hk.n6] at this
+    have hrun : (runOps ((dblP sdC).flatMap PStep.ops) (tmv C 6 base u) 736,
+        runOps ((dblP sdC).flatMap PStep.ops) (tmv C 6 base u) 784,
+        runOps ((dblP sdC).flatMap PStep.ops) (tmv C 6 base u) 832,
+        runOps ((dblP sdC).flatMap PStep.ops) (tmv C 6 base u) 1408) =
+        dblPF (tmv C 6 base u 736) (tmv C 6 base u 784) (tmv C 6 base u 832) (tmv C 6 base u 1408)
+          (tmv C 6 base u 1072) :=
+      dblP_run (S := sdC) (show (pAll sdC).Nodup by decide) (tmv C 6 base u)
+    have hu : ∀ x ∈ [736, 784, 832, 1408], tmv C 6 base u x = tmv C 6 base s x := fun x hx => by
+      show toM _ _ _ = toM _ _ _; rw [hAu x hx]
+    have hrep : InvZ C (tmv C 6 base u 736) (tmv C 6 base u 784) (tmv C 6 base u 832 * ρP C)
+        (tmv C 6 base u 1408 * ρP C) (zmul z P) := by
+      rw [hu _ (by simp), hu _ (by simp), hu _ (by simp), hu _ (by simp)]; exact hI.rep hg
+    have e1 : tmv C 6 base u 1072 = ρP C := by
+      show toM _ _ _ = _; rw [h1u]; show Fin.ofNat C.p 1 * _ = _
+      rw [show Fin.ofNat C.p 1 = 1 from rfl, Lean.Grind.Semiring.one_mul]
+    have h := invZ_dbl hF.law hF.am3 hρ (hF.law.onCurve_zmul hF.hamb.onP z) hrep
+    rw [hF.law.add_zmul hF.hamb.onP, ← Int.two_mul] at h
+    rw [e1] at hrun
+    rw [hv 736 (by simp), hv 784 (by simp), hv 832 (by simp), hv 1408 (by simp)]
+    have k1 := congrArg Prod.fst hrun
+    have k2 := congrArg (fun q => q.2.1) hrun
+    have k3 := congrArg (fun q => q.2.2.1) hrun
+    have k4 := congrArg (fun q => q.2.2.2) hrun
+    dsimp only at k1 k2 k3 k4
+    rw [k1, k2, k3, k4]
+    exact h
+  · rw [Sv.at_.acc q hq, SV.acc q hq l hl, accW_0, x₁]; exact hI.acc q hq l hl
+  · rw [Fv.word (fun i hi h => by have := nW h; unfold RBXW at this; omega) (by decide),
+      Fu.word (fun i hi h => by have := nWu h; unfold RBXW at this; omega) (by decide)]
+
 end
 
 end VG.Proof.P384.X86_64.Pairs
