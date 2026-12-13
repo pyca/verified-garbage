@@ -126,27 +126,34 @@ def round7 (d0 d1 d2 d3 d4 d5 d6 : Reg) : List Instr :=
 def roundW (i : Nat) : List Instr :=
   round7 (win7 i) (win7 (i + 1)) (win7 (i + 2)) (win7 (i + 3)) (win7 (i + 4)) (win7 (i + 5)) (win7 (i + 6))
 
+/-- The window of round 0, and after six rounds. -/
+def lowRegs : List Reg := [.rbx, .rbp, .rsi, .r10, .r11, .r12]
+def hiRegs : List Reg := [.r13, .rbx, .rbp, .rsi, .r10, .r11]
+
 /-- The low half at `t` into the window of round 0. -/
-def loadLow (t : Nat) : List Instr := (List.range 6).map fun j => .mov (win7 j) (.mem (sc (t + 8 * j)))
+def loadLow (t : Nat) : List Instr := loads lowRegs t
 
 /-- The high half at `t` added to the window after six rounds, its carry into
-`r12` (`win7 5`, free then). -/
+`r12` (free then). -/
 def addHigh (t : Nat) : List Instr :=
-  [.alu32 .xor .r12 (.reg .r12), .alu .add (win7 6) (.mem (sc t))] ++
-    (List.range 5).map (fun j => .alu .adc (win7 (7 + j)) (.mem (sc (t + 8 * (j + 1))))) ++
-    [.alu .adc .r12 (.imm 0)]
+  [.alu32 .xor .r12 (.reg .r12)] ++ chain .add .adc hiRegs t ++ [.alu .adc .r12 (.imm 0)]
+
+/-- `[rax + d] = ts`, through the offset in `rax`. -/
+def storesX : List Reg → Nat → List Instr
+  | [], _ => []
+  | t :: ts, d => .store (ix .rax d) t :: storesX ts (d + 8)
+
+/-- `ts = [rax + d]` where CF is set. -/
+def cmovsX : List Reg → Nat → List Instr
+  | [], _ => []
+  | t :: ts, d => .cmov .b t (.mem (ix .rax d)) :: cmovsX ts (d + 8)
 
 /-- The sum after `addHigh` (below `2p`) reduced modulo `p` into `[o]`, `o`
 at `ow`: stored there, `p` subtracted, and, if that borrowed, the sum taken
 back from there. -/
 def csubO (ow : Nat) : List Instr :=
-  [.mov .rax (.mem (sc ow))] ++
-    (List.range 6).map (fun j => .store (ix .rax (8 * j)) (win7 (6 + j))) ++
-    [.alu .sub (win7 6) (.mem (sc modOff))] ++
-    (List.range 5).map (fun j => .alu .sbb (win7 (7 + j)) (.mem (sc (modOff + 8 * (j + 1))))) ++
-    [.alu .sbb .r12 (.imm 0)] ++
-    (List.range 6).map (fun j => .cmov .b (win7 (6 + j)) (.mem (ix .rax (8 * j)))) ++
-    (List.range 6).map (fun j => .store (ix .rax (8 * j)) (win7 (6 + j)))
+  [.mov .rax (.mem (sc ow))] ++ storesX hiRegs 0 ++ chain .sub .sbb hiRegs modOff ++
+    [.alu .sbb .r12 (.imm 0)] ++ cmovsX hiRegs 0 ++ storesX hiRegs 0
 
 /-! ## A unit of the selection -/
 
