@@ -235,9 +235,9 @@ structure Cfg where
   complete addition its comb and windows call, and its callers run it inline
   (`mulRun`) rather than calling it, so that it calls only that function. -/
   mulAdd : Bool := false
-  /-- For a curve with `vg_<curve>_mul` (`mul`) and `a = 0`, whether it
-  multiplies by windows (`mulFnW`: `WinCfg.window0`) rather than by the
-  ladder, its products calls of `vg_<curve>_mul_p`. -/
+  /-- For a curve with `vg_<curve>_mul` (`mul`) and `a` zero or `-3`, whether it
+  multiplies by windows (`mulFnW`: `WinCfg.window0` or `WinCfg.window3`, `mulWindow`)
+  rather than by the ladder, its products calls of `mulPFn`. -/
   mulWin : Bool := false
   /-- Whether ECDH's odd window method builds its table of odd multiples by a
   call of `vg_<curve>_ecdh_table` (with `fnSuffix`, `Ecdh.X86_64.Cfg.tableFn`),
@@ -852,13 +852,28 @@ def mulWinCfg : WinCfg := c.winCfg ACC EM B3P
 def mulCurve : String := match c.mul with
   | some C => C.curve
   | none => ""
-def mulPFn : String := s!"vg_{c.mulCurve}_mul_p"
+def mulPFn : String := match c.decFn with
+  | some f => f
+  | none => s!"vg_{c.mulCurve}_mul_p"
 
-/-- The name of `mulFnW`'s additions' function, `vg_<curve>_add0`. -/
-def mulAddFn : String := s!"vg_{c.mulCurve}_add0"
+/-- The name of `mulFnW`'s additions' function, `vg_<curve>_add0` (`a = 0`) or
+`vg_<curve>_add3`. -/
+def mulAddFn : String := if c.C.a == 0 then s!"vg_{c.mulCurve}_add0" else s!"vg_{c.mulCurve}_add3"
 
 /-- The name of `mulFnW`'s doublings' function, `vg_<curve>_dbl0`. -/
 def mulDblFn : String := s!"vg_{c.mulCurve}_dbl0"
+
+/-- The window method of `mulBodyW`: `window0` with `3 b R mod p` for `a = 0`,
+else `window3` with `b R mod p` (for `a = -3`). -/
+def mulWindow : Prog isa :=
+  if c.C.a == 0 then WinCfg.window0 c.mulWinCfg (c.mont (3 * c.C.b)) (some c.mulPFn)
+  else WinCfg.window3 c.mulWinCfg (c.mont c.C.b) (some c.mulPFn)
+
+/-- `mulWindow` with its additions and doublings calls: of `vg_<curve>_add0`
+and `vg_<curve>_dbl0` (`window0F`), else of `vg_<curve>_add3` (`window3F`). -/
+def mulWindowF : Prog isa :=
+  if c.C.a == 0 then WinCfg.window0F c.mulWinCfg (c.mont (3 * c.C.b)) (some c.mulPFn) c.mulAddFn c.mulDblFn
+  else WinCfg.window3F c.mulWinCfg (c.mont c.C.b) (some c.mulPFn) c.mulAddFn
 
 /-- `vg_<curve>_mul`'s body with windows: `Q` (in `R`'s first two slots)
 copied to `ACC` and `EM`, `k + offset J` and its bits (`winPrep`), then
@@ -867,7 +882,7 @@ addition and each iteration's doublings. -/
 def mulBodyW : Prog isa :=
   .seq (.block (copy c.n (c.sl ACC) (c.sl RX) ++ copy c.n (c.sl EM) (c.sl RY))) <|
   .seq (c.winPrep (c.sl K)) <|
-  WinCfg.window0 c.mulWinCfg (c.mont (3 * c.C.b)) (some c.mulPFn)
+  c.mulWindow
 
 /-- `mulBodyW` with its additions calls of `vg_<curve>_add0` and its
 doublings calls of `vg_<curve>_dbl0` (`window0F`): the code `vg_<curve>_mul`
@@ -875,7 +890,7 @@ runs. -/
 def mulBodyWF : Prog isa :=
   .seq (.block (copy c.n (c.sl ACC) (c.sl RX) ++ copy c.n (c.sl EM) (c.sl RY))) <|
   .seq (c.winPrep (c.sl K)) <|
-  WinCfg.window0F c.mulWinCfg (c.mont (3 * c.C.b)) (some c.mulPFn) c.mulAddFn c.mulDblFn
+  c.mulWindowF
 
 /-- Where `mulFnW` keeps the callee-saved registers: the table of `k`'s bits,
 which the window method does not use (its selection writes `xmm0`–`xmm5`,
