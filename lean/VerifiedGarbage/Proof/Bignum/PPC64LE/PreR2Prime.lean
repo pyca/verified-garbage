@@ -1,6 +1,7 @@
 module
 
 public import VerifiedGarbage.Impl.Bignum.PPC64LE.Precompute
+public import VerifiedGarbage.Impl.Bignum.PPC64LE.PublicChecked
 public import VerifiedGarbage.Proof.Bignum.PPC64LE.Run
 public import VerifiedGarbage.Proof.Bignum.Layout
 public import VerifiedGarbage.Proof.Mont.Words32
@@ -225,5 +226,81 @@ theorem r2HiLoop_ok {s : State} {B : Addr} {Z w N : Nat} (hs : Scr s B Z)
       by rw [x1]; exact Nat.mod_lt _ hN0, by rw [x1, Nat.mod_mod, Nat.pow_add], o1,
       k1.mono⟩
   exact r2SquaresLoop_ok hw hw' hZ hodd I0
+
+/-- A square of `x` by a call of the kernel (`montOp 1 1 1`), with the
+arrays' size in `r29`: as `sqP_step`. -/
+theorem sqC_step {s t : State} {B : Addr} {Z w N e : Nat} (hw2 : 2 ≤ w) (hw' : w < 2 ^ 31) (hZ : slot w 8 ≤ Z)
+    (hodd : N % 2 = 1) (h : SqP s B Z w N e t) (h29 : t.gpr .r29 = BitVec.ofNat 64 (8 * (w + 2))) :
+    WP isa (PublicChecked.montOp 1 1 1) t fun u => SqP s B Z w N (2 * e) u ∧ u.gpr .r24 = t.gpr .r24 := by
+  have hnw := h.scr.nowrap
+  have e : ∀ j, slot w j = hdrBytes + j * (8 * (w + 2)) := fun _ => rfl
+  have e0 := e 0; have e1 := e 1; have e2 := e 2; have e3 := e 3; have e4 := e 4; have e8 := e 8
+  have hh : hdrBytes = 256 := rfl
+  have hR := VG.Proof.Bignum.coprime_pow2 hodd (64 * w)
+  refine WP.mono (Pub.montOp_ok h.scr (o := 1) (a := 1) (b := 1) (by decide) (by decide) (by decide) (by decide)
+    (by decide) (by decide) (by decide) hw2 hw' hZ h.r10 h29 h.r11 h.r12 h.inv (by rw [h.n]; exact h.lt))
+    fun u ⟨⟨ul, ue, uo⟩, k⟩ => ?_
+  rw [h.n] at ul ue
+  have uo' : Mont.Outside B (slot w 1) (24 * (w + 2)) t.mem u.mem := fun x hx => uo x fun r hr => by
+    simp only [List.mem_cons, List.not_mem_nil, or_false] at hr
+    simp only [Mont.ofs] at hx
+    rcases hr with rfl | rfl | rfl <;> simp only [Mont.ofs] <;> omega_arith
+  have n0 : val32 u.mem B (slot w 0) (2 * w) = N := by
+    rw [uo'.val32 (by omega_using [e0, e1]) (by omega_using [hw', e0, hh]), h.n]
+  have w0 : w32 u.mem B (slot w 0) = w32 t.mem B (slot w 0) := by
+    have := uo'.val32 (d := slot w 0) (k := 1) (by omega_using [e0, e1]) (by omega_using [e0, hh])
+    simpa [val32] using this
+  have g : ∀ r ∈ [Reg.r10, .r11, .r12], u.gpr r = t.gpr r := fun r hr => k.gpr r (by revert r hr; decide)
+  exact ⟨⟨h.scr.congr k.wr, (g .r10 (by decide)).trans h.r10, (g .r11 (by decide)).trans h.r11,
+    by rw [g .r12 (by decide)]; exact h.r12, by rw [g .r12 (by decide), w0]; exact h.inv, n0, ul,
+    Pub.sq_step hR h.x ue, h.out.trans uo', (h.keep.trans k).mono⟩, k.gpr .r24 (by decide)⟩
+
+/-- `PublicChecked.r2HiCall`: `r2HiDbl`, then six squares by calls of the
+kernel, counted in `r24`, as `r2HiLoop_ok`, with the arrays' size in `r29`. -/
+theorem r2HiCall_ok {s : State} {B : Addr} {Z w N : Nat} (hs : Scr s B Z)
+    (h8 : s.gpr .r8 = off B (slot w 2)) (h9 : s.gpr .r9 = off B (slot w 3))
+    (h10 : s.gpr .r10 = off B (slot w 0)) (h5 : s.gpr .r5 = off B (slot w 1))
+    (h11 : s.gpr .r11 = BitVec.ofNat 64 (2 * w)) (h29 : s.gpr .r29 = BitVec.ofNat 64 (8 * (w + 2)))
+    (hw : 2 ≤ w) (hw' : w < 2 ^ 31) (hZ : slot w 8 ≤ Z)
+    (h12 : (s.gpr .r12).toNat < 2 ^ 32)
+    (hinv : (w32 s.mem B (slot w 0) * (s.gpr .r12).toNat + 1) % 2 ^ 32 = 0)
+    (hN : val32 s.mem B (slot w 0) (2 * w) = N) (hNt : 2 ^ (64 * (w - 1)) < N) (hodd : N % 2 = 1) :
+    WP isa PublicChecked.r2HiCall s fun t =>
+      val32 t.mem B (slot w 1) (2 * w) = 2 ^ (128 * w) % N ∧
+      Mont.Outside B (slot w 1) (24 * (w + 2)) s.mem t.mem ∧ Keep r2PrimeRegs s t := by
+  have hnw := hs.nowrap
+  obtain e : ∀ j, slot w j = hdrBytes + j * (8 * (w + 2)) := fun _ => rfl
+  obtain e0 := e 0; have e1 := e 1; have e4 := e 4; have e8 := e 8
+  have hh : hdrBytes = 256 := rfl
+  obtain hN0 : 0 < N := by omega_using [hodd]
+  unfold PublicChecked.r2HiCall
+  refine WP.seq (WP.mono (r2HiDbl_ok hs h8 h9 h10 h5 h11 hw hw' (by omega_using [hZ, e4, e8]) hN hNt) fun s₁ ⟨x1, o1, k1⟩ => ?_)
+  obtain w1 : w32 s₁.mem B (slot w 0) = w32 s.mem B (slot w 0) := by
+    have := o1.val32 (d := slot w 0) (k := 1) (by omega_using [e0, e1]) (by omega_using [e0, hh])
+    simpa [val32] using this
+  have I0 : SqP s B Z w N w s₁ := by
+    refine ⟨hs.congr k1.wr, (k1.gpr _ (by decide)).trans h10, (k1.gpr _ (by decide)).trans h11,
+      by rw [k1.gpr .r12 (by decide)]; exact h12, by rw [k1.gpr .r12 (by decide), w1]; exact hinv,
+      by rw [o1.val32 (by omega_using [e0, e1]) (by omega_using [hw', e0, hh]), hN],
+      by rw [x1]; exact Nat.mod_lt _ hN0, by rw [x1, Nat.mod_mod, Nat.pow_add], o1,
+      k1.mono⟩
+  refine WP.seq (WP.mono (WP.keep [.r24] (Q := fun u => u.gpr .r24 = BitVec.ofNat 64 6 ∧ u.mem = s₁.mem)
+    (by prun) (by decide)) fun s₂ ⟨⟨a24, m2⟩, k2⟩ => ?_)
+  let Inv : Nat → State → Prop := fun j u => SqP s B Z w N (w * 2 ^ j) u
+  refine WP.mono (wp_countdown (cnt := .r24) (N := 6) (by decide) (by decide) Inv
+    (fun j _ u I _ => ?_) (by simp only [Inv, Nat.pow_zero, Nat.mul_one]; exact I0.of_keep k2 m2) a24)
+    fun t I6 => ?_
+  · refine WP.seq (WP.mono (sqC_step hw hw' hZ hodd I ((I.keep.gpr .r29 (by decide)).trans h29))
+      fun u₁ ⟨I1, g24⟩ => ?_)
+    refine WP.mono (subi_ok u₁ .r24 (by decide)) fun u₂ e2 => ?_
+    subst e2
+    have he : w * 2 ^ (j + 1) = 2 * (w * 2 ^ j) := by rw [Nat.pow_succ, ← Nat.mul_assoc, Nat.mul_comm _ 2]
+    refine ⟨?_, by simp only [gpr_write, ↓reduceIte, g24]⟩
+    show SqP s B Z w N (w * 2 ^ (j + 1)) _
+    rw [he]
+    exact I1.of_keep (Keep.write _ _ _) (mem_write _ _ _)
+  refine ⟨?_, I6.out, I6.keep⟩
+  have h6 : w * 2 ^ 6 = 64 * w := by rw [show (2 : Nat) ^ 6 = 64 from rfl, Nat.mul_comm]
+  rw [← Nat.mod_eq_of_lt I6.lt, I6.x, h6, ← Nat.pow_add, show 64 * w + 64 * w = 128 * w by omega_using []]
 
 end VG.Proof.Bignum.PPC64LE.Pre

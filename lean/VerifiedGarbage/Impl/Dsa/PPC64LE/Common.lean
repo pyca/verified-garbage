@@ -219,7 +219,7 @@ p is public, so the code branches on its top word: when it is not zero,
 Montgomery squares, counted in `r24`); else `Precompute.r2Prime` (`65 w` doublings, for any odd
 p). -/
 def setupP : Prog isa :=
-  .seq setupPre (.ite (.zero .d .r3) (.seq Precompute.r2Prime (copy 24 1)) (.seq Precompute.r2HiLoop (copy 24 1)))
+  .seq setupPre (.ite (.zero .d .r3) (.seq Precompute.r2Prime (copy 24 1)) (.seq PublicChecked.r2HiCall (copy 24 1)))
 
 /-- `setupP`, as the function `vg_dsa_setup_p`: the return address waits in
 `r25`, which `setupP` does not write, and the call's `r0`, `r11` and `r12`

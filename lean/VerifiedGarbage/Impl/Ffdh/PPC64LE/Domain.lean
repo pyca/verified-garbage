@@ -105,7 +105,7 @@ def leadScan : Prog isa := .loop (.block leadBody) (.nonzero .d .r17)
 /-- `-p⁻¹`, `R² mod p` (`Precompute.r2HiLoop`, its squares counted in `r24`),
 and q's octets (at `domain + 2 p_len`, `p_len` of them) into `r30` and `r31`. -/
 def subFront : Prog isa :=
-  .seq (.block (base .r5 1 ++ base .r8 2 ++ base .r9 3 ++ PublicChecked.minv)) (.seq Precompute.r2HiLoop
+  .seq (.block (base .r5 1 ++ base .r8 2 ++ base .r9 3 ++ PublicChecked.minv)) (.seq PublicChecked.r2HiCall
     (.block [.lsl .r30 .r28 1, .add .r30 .r30 .r21, .addi .r31 .r28 0]))
 
 /-- The power by the octets at `r30` (`r31` of them, `ModExp.powWinFn`, the

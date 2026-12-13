@@ -25,7 +25,7 @@ import VerifiedGarbage.Proof.Framework.Omega
 way of array 6), `N − R mod N` in array 10, and Miller–Rabin's exponent in
 array 27 (`expSetup_ok`), `R = 2^(64 w)`, given a computation of `R² mod
 N` (`R2Ok`); `montPrep_ok` with `Precompute.r2` (`128 w` doublings), and
-`montPrepHi_ok` with `Precompute.r2HiLoop`, for `N` above `2^(64 (w − 1))`, whose
+`montPrepHi_ok` with `PublicChecked.r2HiCall`, for `N` above `2^(64 (w − 1))`, whose
 count `r24` is loaded again from header word `hK`.
 -/
 
@@ -307,13 +307,13 @@ theorem r2_r2Ok : R2Ok r2Regs Precompute.r2 fun _ _ => True := by
   refine WP.mono (r2_ok h.hs h8 h9 h.h10 h5 h.h11 (by have := h.hw; omega_arith) (by have := h.hw'; omega_arith)
     (by simp only [es] at hZ ⊢; omega_arith) (by omega_arith)) fun t ⟨r, o, k⟩ => ⟨by rw [r, hN], o, k.mono (by decide)⟩
 
-/-- `Precompute.r2HiLoop`: `64 + w` doublings and six Montgomery squares,
-counted in `r24`, for `N` above `2^(64 (w − 1))`. -/
-theorem r2HiLoop_r2Ok : R2Ok (Reg.r24 :: r2Regs) Precompute.r2HiLoop fun w N => 2 ^ (64 * (w - 1)) < N := by
+/-- `PublicChecked.r2HiCall`: `64 + w` doublings and six Montgomery squares by
+calls of the kernel, counted in `r24`, for `N` above `2^(64 (w − 1))`. -/
+theorem r2HiCall_r2Ok : R2Ok (Reg.r24 :: r2Regs) PublicChecked.r2HiCall fun w N => 2 ^ (64 * (w - 1)) < N := by
   intro s B Z w N h h5 h8 h9 i12 iinv hN hodd _ hNt
   obtain es : ∀ j, slot w j = 256 + j * (8 * (w + 2)) := fun _ => rfl
   have hZ := h.hZ
-  exact WP.mono (Pre.r2HiLoop_ok h.hs h8 h9 h.h10 h5 h.h11 (by have := h.hw; omega_arith) (by have := h.hw'; omega_arith)
+  exact WP.mono (Pre.r2HiCall_ok h.hs h8 h9 h.h10 h5 h.h11 h.h29 (by have := h.hw; omega_arith) (by have := h.hw'; omega_arith)
     (by simp only [es] at hZ ⊢; omega_arith) i12 iinv hN hNt hodd) fun t ⟨r, o, k⟩ => ⟨r, o, k.mono (by decide)⟩
 
 theorem montPrep_ok {s : State} {B : Addr} {Z w N : Nat} (h : Env s B Z w) (hn : arr s.mem B w 0 = N)
@@ -344,7 +344,7 @@ theorem montPrepHi_ok {s : State} {B : Addr} {Z w N : Nat} (h : Env s B Z w) (hn
   have hnw := h.hs.nowrap
   have hZ := h.hZ
   unfold montPrepHi
-  refine WP.seq (WP.mono (montPrepWith_ok (fun _ hr => hr) r2HiLoop_r2Ok h hn hodd hN3 hNt) fun t ⟨⟨e, n, inv, i12, iinv, r1, r9,
+  refine WP.seq (WP.mono (montPrepWith_ok (fun _ hr => hr) r2HiCall_r2Ok h hn hodd hN3 hNt) fun t ⟨⟨e, n, inv, i12, iinv, r1, r9,
     r10, ee, l, o⟩, k⟩ => ?_)
   obtain hkt : word t.mem B (8 * hK) = word s.mem B (8 * hK) :=
     o.word (fun x hx => by

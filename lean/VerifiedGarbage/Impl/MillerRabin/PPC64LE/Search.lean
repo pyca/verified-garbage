@@ -116,7 +116,7 @@ def montPrep : Prog isa := montPrepWith Precompute.r2
 /-- `montPrepWith`, `R² mod N` by `Precompute.r2HiLoop`, for `N` above
 `2^(64 (w − 1))`; then `r24`, the loop's count, back from `hK`, which holds
 the caller's `r24`. -/
-def montPrepHi : Prog isa := .seq (montPrepWith Precompute.r2HiLoop) (.block [ldh .r24 hK])
+def montPrepHi : Prog isa := .seq (montPrepWith PublicChecked.r2HiCall) (.block [ldh .r24 hK])
 
 /-- An accepted witness (array 4) in Montgomery form into array 5 (with
 `−N⁻¹`'s low half from the header in `r12`), and the round called; its
