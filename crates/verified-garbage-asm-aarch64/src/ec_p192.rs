@@ -91,6 +91,26 @@ bl {vg_p192_mul4_mod_p}
 }
 
 #[rustfmt::skip]
+#[path = "internal/vg_ecw_dbl.rs"]
+pub(crate) mod vg_ecw_dbl;
+
+#[rustfmt::skip]
+#[path = "internal/vg_ecw_init.rs"]
+pub(crate) mod vg_ecw_init;
+
+#[rustfmt::skip]
+#[path = "internal/vg_ecw_select.rs"]
+pub(crate) mod vg_ecw_select;
+
+#[rustfmt::skip]
+#[path = "internal/vg_ecw_set_o.rs"]
+pub(crate) mod vg_ecw_set_o;
+
+#[rustfmt::skip]
+#[path = "internal/vg_ecw_store.rs"]
+pub(crate) mod vg_ecw_store;
+
+#[rustfmt::skip]
 #[path = "internal/vg_p192_mul.rs"]
 pub(crate) mod vg_p192_mul;
 
