@@ -25,11 +25,11 @@ In the working space of `vg_rsa_mont_mul` (`n` in array 0, `x` in array 1,
 arrays 2–3 for `tail`), for any caller:
 
 * `r2Dbl_ok`: `M` modular doublings of `x = 2^a mod n` (counted by `r4`).
-* `r2Squares_ok`: six Montgomery squares (`r2Sq_ok`), each doubling the
-  exponent of `x ≡ 2^e R`, from `2^w R mod n` to `R² mod n`, for an odd `n`
-  with `-n⁻¹ mod 2³²` in `r12`.
-* `r2HiDbl_ok`, `r2Hi_ok`: for `n` above `2^(64 (w - 1))`, `x := 2^(64 (w - 1))`
-  (`r2Top_ok`), `64 + w` doublings, then the squares: `R² mod n`.
+* `r2Sq_ok`: a Montgomery square of `x`, for an odd `n` with `-n⁻¹ mod 2³²`
+  in `r12`.
+* `r2HiDbl_ok`: for `n` above `2^(64 (w - 1))`, `x := 2^(64 (w - 1))`
+  (`r2Top_ok`), then `64 + w` doublings: `2^w R mod n`, which six squares
+  take to `R² mod n` (`PreR2Prime.lean`).
 
 `r2Fast_ok`: `vg_rsa_public_precompute`'s `R² mod n`, for any odd `n` of
 `w ≥ 3` words whose top word is not zero, by word steps of long division
@@ -223,64 +223,6 @@ theorem r2Dbl_ok {s : State} {B : Addr} {Z w N a M : Nat} (hs : Scr s B Z)
   · rw [mem_write, d1, tx, n0, pow_mod_double, Nat.add_assoc]
   · gsimp; rw [kd.gpr .r4 (by decide)]
 
-/-- What holds between the squares, with `x ≡ 2^e R (mod N)`. -/
-structure SqI (s : State) (B : Addr) (Z w N e : Nat) (t : State) : Prop where
-  scr : Scr t B Z
-  r10 : t.gpr .r10 = off B (slot w 0)
-  r11 : t.gpr .r11 = BitVec.ofNat 64 (2 * w)
-  r12 : (t.gpr .r12).toNat < 2 ^ 32
-  inv : (w32 t.mem B (slot w 0) * (t.gpr .r12).toNat + 1) % 2 ^ 32 = 0
-  n : val32 t.mem B (slot w 0) (2 * w) = N
-  lt : val32 t.mem B (slot w 1) (2 * w) < N
-  x : val32 t.mem B (slot w 1) (2 * w) % N = 2 ^ e * 2 ^ (64 * w) % N
-  out : Mont.Outside B (slot w 1) (24 * (w + 2)) s.mem t.mem
-  keep : Keep sqRegs s t
-
-theorem sqI_step {s t : State} {B : Addr} {Z w N e : Nat} (hw2 : 2 ≤ w) (hw' : w < 2 ^ 31) (hZ : slot w 8 ≤ Z)
-    (hodd : N % 2 = 1) (h : SqI s B Z w N e t) : WP isa r2Sq t (SqI s B Z w N (2 * e)) := by
-  have hnw := h.scr.nowrap
-  obtain e : ∀ j, slot w j = hdrBytes + j * (8 * (w + 2)) := fun _ => rfl
-  obtain e0 := e 0; have e1 := e 1; have e2 := e 2; have e3 := e 3; have e4 := e 4; have e8 := e 8
-  have hh : hdrBytes = 256 := rfl
-  obtain hR := VG.Proof.Bignum.coprime_pow2 hodd (64 * w)
-  refine WP.mono (r2Sq_ok h.scr hw2 hw' hZ h.r10 h.r11 h.r12 h.inv (by rw [h.n]; exact h.lt))
-    fun u ⟨⟨ul, ue, uo⟩, k⟩ => ?_
-  rw [h.n] at ul ue
-  obtain uo' : Mont.Outside B (slot w 1) (24 * (w + 2)) t.mem u.mem := fun x hx => uo x fun r hr => by
-    simp only [List.mem_cons, List.not_mem_nil, or_false] at hr
-    simp only [Mont.ofs] at hx
-    rcases hr with rfl | rfl | rfl <;> simp only [Mont.ofs] <;> omega_arith
-  obtain n0 : val32 u.mem B (slot w 0) (2 * w) = N := by rw [uo'.val32 (by omega_using [e0, e1]) (by omega_using [hw', e0, hh]), h.n]
-  obtain w0 : w32 u.mem B (slot w 0) = w32 t.mem B (slot w 0) := by
-    have := uo'.val32 (d := slot w 0) (k := 1) (by omega_using [e0, e1]) (by omega_using [e0, hh])
-    simpa [val32] using this
-  obtain g : ∀ r ∈ [Reg.r10, .r11, .r12], u.gpr r = t.gpr r := fun r hr => k.gpr r (by revert r hr; decide)
-  exact ⟨h.scr.congr k.wr, (g .r10 (by decide)).trans h.r10, (g .r11 (by decide)).trans h.r11,
-    by rw [g .r12 (by decide)]; exact h.r12, by rw [g .r12 (by decide), w0]; exact h.inv, n0, ul,
-    Pub.sq_step hR h.x ue, h.out.trans uo', (h.keep.trans k).mono (by decide)⟩
-
-/-- `r2Squares`, with an odd `N` in array 0, `-N⁻¹ mod 2³²` in `r12` and
-`x ≡ 2^w R (mod N)` below `N` in array 1: `x := 2^(128 w) mod N`, changing
-only arrays 1–3. -/
-theorem r2Squares_ok {s : State} {B : Addr} {Z w N : Nat} (hs : Scr s B Z) (hw2 : 2 ≤ w) (hw' : w < 2 ^ 31)
-    (hZ : slot w 8 ≤ Z) (h10 : s.gpr .r10 = off B (slot w 0)) (h11 : s.gpr .r11 = BitVec.ofNat 64 (2 * w))
-    (h12 : (s.gpr .r12).toNat < 2 ^ 32)
-    (hinv : (w32 s.mem B (slot w 0) * (s.gpr .r12).toNat + 1) % 2 ^ 32 = 0)
-    (hN : val32 s.mem B (slot w 0) (2 * w) = N) (hodd : N % 2 = 1)
-    (hlt : val32 s.mem B (slot w 1) (2 * w) < N)
-    (hx : val32 s.mem B (slot w 1) (2 * w) % N = 2 ^ w * 2 ^ (64 * w) % N) :
-    WP isa r2Squares s fun t =>
-      val32 t.mem B (slot w 1) (2 * w) = 2 ^ (128 * w) % N ∧
-      Mont.Outside B (slot w 1) (24 * (w + 2)) s.mem t.mem ∧ Keep sqRegs s t := by
-  obtain I0 : SqI s B Z w N w s := ⟨hs, h10, h11, h12, hinv, hN, hlt, hx, Mont.Outside.refl _ _ _ _, Keep.refl _ _⟩
-  obtain st := fun {e : Nat} {t : State} (h : SqI s B Z w N e t) => sqI_step hw2 hw' hZ hodd h
-  refine WP.seq (WP.mono (st I0) fun u₁ I1 => WP.seq (WP.mono (st I1) fun u₂ I2 => WP.seq (WP.mono (st I2)
-    fun u₃ I3 => WP.seq (WP.mono (st I3) fun u₄ I4 => WP.seq (WP.mono (st I4) fun u₅ I5 =>
-      WP.mono (st I5) fun t I6 => ?_)))))
-  refine ⟨?_, I6.out, I6.keep⟩
-  rw [← Nat.mod_eq_of_lt I6.lt, I6.x, show 2 * (2 * (2 * (2 * (2 * (2 * w))))) = 64 * w by omega_using [],
-    ← Nat.pow_add, show 64 * w + 64 * w = 128 * w by omega_using []]
-
 /-- The registers `r2HiDbl` writes. -/
 def hiDblRegs : List Reg := [.r0, .r3, .r4, .r14, .r15, .r16, .r17, .r20]
 
@@ -316,38 +258,6 @@ theorem r2HiDbl_ok {s : State} {B : Addr} {Z w N : Nat} (hs : Scr s B Z)
   · rw [m2, ← VG.Proof.Bignum.read_eq_val32, show 4 * (2 * w) = 8 * w by omega_using [], VG.Proof.Bignum.read_eq_wv, x1]
     exact (Nat.mod_eq_of_lt hNt).symm
   · rw [tx, show 64 * (w - 1) + (64 + w) = w + 64 * w by omega_using [hw]]
-
-/-- The registers `r2Hi` writes. -/
-def hiRegs : List Reg := hiDblRegs ++ sqRegs
-
-/-- `r2Hi`, for an odd `N` above `2^(64 (w - 1))` in array 0, `-N⁻¹ mod 2³²` in
-`r12` and the bases of arrays 1–3 in `r5`, `r8`, `r9`: `x := R² mod N =
-2^(128 w) mod N` in array 1, changing only arrays 1–3. -/
-theorem r2Hi_ok {s : State} {B : Addr} {Z w N : Nat} (hs : Scr s B Z)
-    (h8 : s.gpr .r8 = off B (slot w 2)) (h9 : s.gpr .r9 = off B (slot w 3))
-    (h10 : s.gpr .r10 = off B (slot w 0)) (h5 : s.gpr .r5 = off B (slot w 1))
-    (h11 : s.gpr .r11 = BitVec.ofNat 64 (2 * w)) (hw : 2 ≤ w) (hw' : w < 2 ^ 31) (hZ : slot w 8 ≤ Z)
-    (h12 : (s.gpr .r12).toNat < 2 ^ 32)
-    (hinv : (w32 s.mem B (slot w 0) * (s.gpr .r12).toNat + 1) % 2 ^ 32 = 0)
-    (hN : val32 s.mem B (slot w 0) (2 * w) = N) (hNt : 2 ^ (64 * (w - 1)) < N) (hodd : N % 2 = 1) :
-    WP isa r2Hi s fun t =>
-      val32 t.mem B (slot w 1) (2 * w) = 2 ^ (128 * w) % N ∧
-      Mont.Outside B (slot w 1) (24 * (w + 2)) s.mem t.mem ∧ Keep hiRegs s t := by
-  have hnw := hs.nowrap
-  obtain e : ∀ j, slot w j = hdrBytes + j * (8 * (w + 2)) := fun _ => rfl
-  obtain e0 := e 0; have e1 := e 1; have e4 := e 4; have e8 := e 8
-  have hh : hdrBytes = 256 := rfl
-  obtain hN0 : 0 < N := by omega_using [hodd]
-  unfold r2Hi
-  refine WP.seq (WP.mono (r2HiDbl_ok hs h8 h9 h10 h5 h11 hw hw' (by omega_using [hZ, e4, e8]) hN hNt) fun s₁ ⟨x1, o1, k1⟩ => ?_)
-  obtain w1 : w32 s₁.mem B (slot w 0) = w32 s.mem B (slot w 0) := by
-    have := o1.val32 (d := slot w 0) (k := 1) (by omega_using [e0, e1]) (by omega_using [e0, hh])
-    simpa [val32] using this
-  refine WP.mono (r2Squares_ok (N := N) (hs.congr k1.wr) hw hw' hZ ((k1.gpr _ (by decide)).trans h10)
-    ((k1.gpr _ (by decide)).trans h11) (by rw [k1.gpr .r12 (by decide)]; exact h12)
-    (by rw [k1.gpr .r12 (by decide), w1]; exact hinv) (by rw [o1.val32 (by omega_using [e0, e1]) (by omega_using [hw', e0, hh]), hN]) hodd
-    (by rw [x1]; exact Nat.mod_lt _ hN0) (by rw [x1, Nat.mod_mod, Nat.pow_add]))
-    fun t ⟨tx, to, tk⟩ => ⟨tx, o1.trans to, k1.trans tk⟩
 
 /-- The registers `r2Fast` changes. -/
 def r2ChgRegs : List Reg := [.r0, .r3, .r4, .r6, .r7, .r12, .r14, .r15, .r16, .r17, .r18, .r20, .r22]

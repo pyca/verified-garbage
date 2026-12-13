@@ -215,11 +215,11 @@ def setupPre : Prog isa :=
 
 /-- In the P space: p into array 0, `R² mod p` into array 24 (and array 1).
 p is public, so the code branches on its top word: when it is not zero,
-`Precompute.r2Hi` (`64 + w` doublings from `2^(64 (w − 1))`, then six
-Montgomery squares); else `Precompute.r2Prime` (`65 w` doublings, for any odd
+`PublicChecked.r2HiCall` (`64 + w` doublings from `2^(64 (w − 1))`, then six
+Montgomery squares by calls of the kernel, counted in `r24`); else `Precompute.r2Prime` (`65 w` doublings, for any odd
 p). -/
 def setupP : Prog isa :=
-  .seq setupPre (.ite (.zero .d .r3) (.seq Precompute.r2Prime (copy 24 1)) (.seq Precompute.r2Hi (copy 24 1)))
+  .seq setupPre (.ite (.zero .d .r3) (.seq Precompute.r2Prime (copy 24 1)) (.seq PublicChecked.r2HiCall (copy 24 1)))
 
 /-- `setupP`, as the function `vg_dsa_setup_p`: the return address waits in
 `r25`, which `setupP` does not write, and the call's `r0`, `r11` and `r12`

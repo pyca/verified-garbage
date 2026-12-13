@@ -22,7 +22,7 @@ header's words 14–31.
   `y < p` is `subMod`'s, and those of `y = 0`, `y = 1` and `y = p − 1` are
   `eqMask`'s (as in the Miller–Rabin round);
 * with q: `-p⁻¹ mod 2³²` into `r12` (`PublicChecked.minv`), `R² mod p` into
-  array 1 (`Precompute.r2Hi`), `y^q mod p` into array 4 by
+  array 1 (`PublicChecked.r2HiCall`), `y^q mod p` into array 4 by
   `ModExp.powWin` over q's octets from its first nonzero one (`leadScan`),
   and `eqMask` with 1, again in array 7.
 
@@ -102,10 +102,11 @@ leading zero octets but the last: q is public, and so is the number of
 iterations. -/
 def leadScan : Prog isa := .loop (.block leadBody) (.nonzero .d .r17)
 
-/-- `-p⁻¹`, `R² mod p` (`Precompute.r2Hi`), and q's octets (at
-`domain + 2 p_len`, `p_len` of them) into `r30` and `r31`. -/
+/-- `-p⁻¹`, `R² mod p` (`PublicChecked.r2HiCall`, its squares by calls of the
+kernel, counted in `r24`), and q's octets (at `domain + 2 p_len`, `p_len` of
+them) into `r30` and `r31`. -/
 def subFront : Prog isa :=
-  .seq (.block (base .r5 1 ++ base .r8 2 ++ base .r9 3 ++ PublicChecked.minv)) (.seq Precompute.r2Hi
+  .seq (.block (base .r5 1 ++ base .r8 2 ++ base .r9 3 ++ PublicChecked.minv)) (.seq PublicChecked.r2HiCall
     (.block [.lsl .r30 .r28 1, .add .r30 .r30 .r21, .addi .r31 .r28 0]))
 
 /-- The power by the octets at `r30` (`r31` of them, `ModExp.powWinFn`, the

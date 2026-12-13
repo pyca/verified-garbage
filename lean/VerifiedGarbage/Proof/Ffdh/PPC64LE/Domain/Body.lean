@@ -13,6 +13,7 @@ import VerifiedGarbage.Proof.Bignum.PPC64LE.PubPower
 import VerifiedGarbage.Proof.Bignum.PPC64LE.MontFinish
 import VerifiedGarbage.Proof.Bignum.PPC64LE.PreCore
 import VerifiedGarbage.Proof.Bignum.PPC64LE.PreR2Fast
+import VerifiedGarbage.Proof.Bignum.PPC64LE.PreR2Prime
 import VerifiedGarbage.Proof.Bignum.PPC64LE.PubMinv
 import VerifiedGarbage.Proof.Bignum.PPC64LE.MontCore
 import VerifiedGarbage.Proof.Bignum.Octets
@@ -494,9 +495,9 @@ theorem subFront_ok {s : State} {B D : Addr} {Z w k : Nat} (h : Env s B Z w) (h2
   refine WP.mono (Pub.minv_ok e3'.hs e3'.h10 (by omega_arith) hlow) fun s₄ ⟨⟨r12lt, r12inv, m4⟩, k4⟩ => ?_
   obtain e4' := e3'.keep k4 (by decide)
   obtain p4' : val32 s₄.mem B (slot w 0) (2 * w) = p := by rw [m4]; exact p3
-  refine WP.seq (WP.mono (Pre.r2Hi_ok (N := p) e4'.hs ((k4.gpr .r8 (by decide)).trans ((k3.gpr .r8 (by decide)).trans a8))
+  refine WP.seq (WP.mono (Pre.r2HiCall_ok (N := p) e4'.hs ((k4.gpr .r8 (by decide)).trans ((k3.gpr .r8 (by decide)).trans a8))
     ((k4.gpr .r9 (by decide)).trans a9) e4'.h10
-    ((k4.gpr .r5 (by decide)).trans ((k3.gpr .r5 (by decide)).trans ((k2.gpr .r5 (by decide)).trans a5))) e4'.h11
+    ((k4.gpr .r5 (by decide)).trans ((k3.gpr .r5 (by decide)).trans ((k2.gpr .r5 (by decide)).trans a5))) e4'.h11 e4'.h29
     (by omega_arith) (by omega_arith) (by omega_arith) r12lt (by rw [m4]; exact r12inv) p4' hpt hodd)
     fun s₅ ⟨hr2, o5, k5'⟩ => ?_)
   obtain k5 := k4.trans k5'

@@ -7,6 +7,7 @@ import VerifiedGarbage.Proof.MillerRabin.PPC64LE.Search.Minv
 import VerifiedGarbage.Proof.MillerRabin.PPC64LE.Search.Copy
 import VerifiedGarbage.Proof.Bignum.PPC64LE.PreR2
 import VerifiedGarbage.Proof.Bignum.PPC64LE.PreR2Fast
+import VerifiedGarbage.Proof.Bignum.PPC64LE.PreR2Prime
 import VerifiedGarbage.Proof.Bignum.PPC64LE.PubPower
 import VerifiedGarbage.Proof.Bignum.PPC64LE.PubMont
 import VerifiedGarbage.Proof.Bignum.PPC64LE.MontFinish
@@ -24,7 +25,8 @@ import VerifiedGarbage.Proof.Framework.Omega
 way of array 6), `N − R mod N` in array 10, and Miller–Rabin's exponent in
 array 27 (`expSetup_ok`), `R = 2^(64 w)`, given a computation of `R² mod
 N` (`R2Ok`); `montPrep_ok` with `Precompute.r2` (`128 w` doublings), and
-`montPrepHi_ok` with `Precompute.r2Hi`, for `N` above `2^(64 (w − 1))`.
+`montPrepHi_ok` with `PublicChecked.r2HiCall`, for `N` above `2^(64 (w − 1))`, whose
+count `r24` is loaded again from header word `hK`.
 -/
 
 @[expose] public section
@@ -61,17 +63,19 @@ def r2Regs : List Reg :=
 
 /-- A computation of `R² mod N` into array 1 for `montPrepWith`, for an odd
 `N ≥ 3` in array 0 with `P w N`: from the bases of arrays 1–3 in `r5`, `r8`
-and `r9` and `−N⁻¹ mod 2³²` in `r12`, writing only arrays 1–3 and `r2Regs`. -/
-def R2Ok (r2c : Prog isa) (P : Nat → Nat → Prop) : Prop :=
+and `r9` and `−N⁻¹ mod 2³²` in `r12`, writing only arrays 1–3 and `rs`
+(among `r2Regs` and `r24`). -/
+def R2Ok (rs : List Reg) (r2c : Prog isa) (P : Nat → Nat → Prop) : Prop :=
   ∀ {s : State} {B : Addr} {Z w N : Nat}, Env s B Z w → s.gpr .r5 = off B (slot w 1) →
     s.gpr .r8 = off B (slot w 2) → s.gpr .r9 = off B (slot w 3) → (s.gpr .r12).toNat < 2 ^ 32 →
     (w32 s.mem B (slot w 0) * (s.gpr .r12).toNat + 1) % 2 ^ 32 = 0 →
     val32 s.mem B (slot w 0) (2 * w) = N → N % 2 = 1 → 3 ≤ N → P w N →
     WP isa r2c s fun t => val32 t.mem B (slot w 1) (2 * w) = 2 ^ (128 * w) % N ∧
-      Outside B (slot w 1) (24 * (w + 2)) s.mem t.mem ∧ Keep r2Regs s t
+      Outside B (slot w 1) (24 * (w + 2)) s.mem t.mem ∧ Keep rs s t
 
 /-- `montPrepWith r2c`, for `r2c` computing `R² mod N` under `P w N`. -/
-theorem montPrepWith_ok {r2c : Prog isa} {P : Nat → Nat → Prop} (hr2 : R2Ok r2c P) {s : State} {B : Addr}
+theorem montPrepWith_ok {rs : List Reg} {r2c : Prog isa} {P : Nat → Nat → Prop}
+    (hrs : ∀ r ∈ rs, r ∈ Reg.r24 :: r2Regs) (hr2 : R2Ok rs r2c P) {s : State} {B : Addr}
     {Z w N : Nat} (h : Env s B Z w) (hn : arr s.mem B w 0 = N) (hodd : N % 2 = 1) (hN3 : 3 ≤ N)
     (hP : P w N) :
     WP isa (montPrepWith r2c) s fun t =>
@@ -81,7 +85,7 @@ theorem montPrepWith_ok {r2c : Prog isa} {P : Nat → Nat → Prop} (hr2 : R2Ok 
         arr t.mem B w 1 = 2 ^ (64 * w) * 2 ^ (64 * w) % N ∧ arr t.mem B w 9 = 2 ^ (64 * w) % N ∧
         arr t.mem B w 10 = N - 2 ^ (64 * w) % N ∧ arr t.mem B w aE = mrE N ∧
         t.mem.readW (off B (slot w aE + 8 * w)) 64 = BitVec.twoPow 64 (mrA N % 64) ∧
-        Outs B (mpRanges w) s.mem t.mem) ∧ Keep mpRegs s t := by
+        Outs B (mpRanges w) s.mem t.mem) ∧ Keep (mpRegs ++ rs) s t := by
   have hnw := h.hs.nowrap
   have hZ := h.hZ
   have hw4 := h.hw
@@ -129,7 +133,8 @@ theorem montPrepWith_ok {r2c : Prog isa} {P : Nat → Nat → Prop} (hr2 : R2Ok 
     obtain h2 : w32 m B (slot w 0) < 2 ^ 32 := (m.readW (off B (slot w 0)) 32).isLt
     rw [word_eq_w32, Nat.add_mul_mod_self_left, Nat.mod_eq_of_lt h2]
   refine WP.seq (WP.mono (hr2 e₄ (((k₃.trans k₄).gpr .r5 (by decide)).trans a5) ((k₄.gpr .r8 (by decide)).trans a8)
-    a9 (by rw [h12₄]; exact i12) (by rw [h12₄, hw32, wd₄]; exact iinv) hN4v hodd hN3 hP) fun s₅ ⟨r₅, o₅, k₅⟩ => ?_)
+    a9 (by rw [h12₄]; exact i12) (by rw [h12₄, hw32, wd₄]; exact iinv) hN4v hodd hN3 hP) fun s₅ ⟨r₅, o₅, k₅'⟩ => ?_)
+  obtain k₅ : Keep (Reg.r24 :: r2Regs) s₄ s₅ := k₅'.mono hrs
   obtain e₅ : Env s₅ B Z w := e₄.keep k₅ (by decide)
   -- 1 in array 7.
   refine WP.seq (WP.mono (Pub.oneP_ok e₅.hs (by omega_arith) (by omega_arith) (by simp only [es]; omega_arith) e₅.h10 e₅.h29 e₅.h11)
@@ -286,24 +291,29 @@ theorem montPrepWith_ok {r2c : Prog isa} {P : Nat → Nat → Prop} (hr2 : R2Ok 
     rw [← m1114]
     exact (hsq o₁₅ ⟨(slot w 9, 16 * (w + 2)), by simp [mpRanges], by omega_arith, by simp only [es]; omega_arith⟩).trans
       (hsq oE ⟨(slot w aE, 8 * (w + 2)), by simp [mpRanges], by omega_arith, by omega_arith⟩)
-  · exact ((((((((((k₁.trans k₂).trans k₃).trans k₄).trans k₅).trans k₆).trans k₇).trans k810).trans k₁₁).trans
-      ((k₁₂.trans k₁₃).trans k₁₄)).trans (k₁₅.trans kE)).mono (by decide)
+  · obtain kA : Keep mpRegs s s₄ := (((k₁.trans k₂).trans k₃).trans k₄).mono (by decide)
+    obtain kC : Keep mpRegs s₅ t :=
+      (((((k₆.trans k₇).trans k810).trans k₁₁).trans ((k₁₂.trans k₁₃).trans k₁₄)).trans (k₁₅.trans kE)).mono (by decide)
+    refine ((kA.trans k₅').trans kC).mono fun r hr => ?_
+    simp only [List.mem_append] at hr ⊢
+    rcases hr with (hr | hr) | hr
+    exacts [Or.inl hr, Or.inr hr, Or.inl hr]
 
 /-- `Precompute.r2`: `128 w` doublings, for any `N ≥ 2`. -/
-theorem r2_r2Ok : R2Ok Precompute.r2 fun _ _ => True := by
+theorem r2_r2Ok : R2Ok r2Regs Precompute.r2 fun _ _ => True := by
   intro s B Z w N h h5 h8 h9 _ _ hN _ hN3 _
   obtain es : ∀ j, slot w j = 256 + j * (8 * (w + 2)) := fun _ => rfl
   have hZ := h.hZ
   refine WP.mono (r2_ok h.hs h8 h9 h.h10 h5 h.h11 (by have := h.hw; omega_arith) (by have := h.hw'; omega_arith)
     (by simp only [es] at hZ ⊢; omega_arith) (by omega_arith)) fun t ⟨r, o, k⟩ => ⟨by rw [r, hN], o, k.mono (by decide)⟩
 
-/-- `Precompute.r2Hi`: `64 + w` doublings and six Montgomery squares, for `N`
-above `2^(64 (w − 1))`. -/
-theorem r2Hi_r2Ok : R2Ok Precompute.r2Hi fun w N => 2 ^ (64 * (w - 1)) < N := by
+/-- `PublicChecked.r2HiCall`: `64 + w` doublings and six Montgomery squares by
+calls of the kernel, counted in `r24`, for `N` above `2^(64 (w − 1))`. -/
+theorem r2HiCall_r2Ok : R2Ok (Reg.r24 :: r2Regs) PublicChecked.r2HiCall fun w N => 2 ^ (64 * (w - 1)) < N := by
   intro s B Z w N h h5 h8 h9 i12 iinv hN hodd _ hNt
   obtain es : ∀ j, slot w j = 256 + j * (8 * (w + 2)) := fun _ => rfl
   have hZ := h.hZ
-  exact WP.mono (Pre.r2Hi_ok h.hs h8 h9 h.h10 h5 h.h11 (by have := h.hw; omega_arith) (by have := h.hw'; omega_arith)
+  exact WP.mono (Pre.r2HiCall_ok h.hs h8 h9 h.h10 h5 h.h11 h.h29 (by have := h.hw; omega_arith) (by have := h.hw'; omega_arith)
     (by simp only [es] at hZ ⊢; omega_arith) i12 iinv hN hNt hodd) fun t ⟨r, o, k⟩ => ⟨r, o, k.mono (by decide)⟩
 
 theorem montPrep_ok {s : State} {B : Addr} {Z w N : Nat} (h : Env s B Z w) (hn : arr s.mem B w 0 = N)
@@ -316,11 +326,12 @@ theorem montPrep_ok {s : State} {B : Addr} {Z w N : Nat} (h : Env s B Z w) (hn :
         arr t.mem B w 10 = N - 2 ^ (64 * w) % N ∧ arr t.mem B w aE = mrE N ∧
         t.mem.readW (off B (slot w aE + 8 * w)) 64 = BitVec.twoPow 64 (mrA N % 64) ∧
         Outs B (mpRanges w) s.mem t.mem) ∧ Keep mpRegs s t :=
-  montPrepWith_ok r2_r2Ok h hn hodd hN3 trivial
+  WP.mono (montPrepWith_ok (by decide) r2_r2Ok h hn hodd hN3 trivial) fun _ ⟨p, k⟩ => ⟨p, k.mono (by decide)⟩
 
-/-- `montPrep_ok` for `montPrepHi`, for `N` above `2^(64 (w − 1))`. -/
+/-- `montPrep_ok` for `montPrepHi`, for `N` above `2^(64 (w − 1))`, with `r24`
+in header word `hK`. -/
 theorem montPrepHi_ok {s : State} {B : Addr} {Z w N : Nat} (h : Env s B Z w) (hn : arr s.mem B w 0 = N)
-    (hodd : N % 2 = 1) (hN3 : 3 ≤ N) (hNt : 2 ^ (64 * (w - 1)) < N) :
+    (hodd : N % 2 = 1) (hN3 : 3 ≤ N) (hNt : 2 ^ (64 * (w - 1)) < N) (hk : word s.mem B (8 * hK) = s.gpr .r24) :
     WP isa montPrepHi s fun t =>
       (Env t B Z w ∧ arr t.mem B w 0 = N ∧
         ((word t.mem B (slot w 0)).toNat * (word t.mem B 56).toNat + 1) % 2 ^ 64 = 0 ∧
@@ -328,7 +339,33 @@ theorem montPrepHi_ok {s : State} {B : Addr} {Z w N : Nat} (h : Env s B Z w) (hn
         arr t.mem B w 1 = 2 ^ (64 * w) * 2 ^ (64 * w) % N ∧ arr t.mem B w 9 = 2 ^ (64 * w) % N ∧
         arr t.mem B w 10 = N - 2 ^ (64 * w) % N ∧ arr t.mem B w aE = mrE N ∧
         t.mem.readW (off B (slot w aE + 8 * w)) 64 = BitVec.twoPow 64 (mrA N % 64) ∧
-        Outs B (mpRanges w) s.mem t.mem) ∧ Keep mpRegs s t :=
-  montPrepWith_ok r2Hi_r2Ok h hn hodd hN3 hNt
+        Outs B (mpRanges w) s.mem t.mem) ∧ Keep mpRegs s t := by
+  obtain es : ∀ j, slot w j = 256 + j * (8 * (w + 2)) := fun _ => rfl
+  have hnw := h.hs.nowrap
+  have hZ := h.hZ
+  unfold montPrepHi
+  refine WP.seq (WP.mono (montPrepWith_ok (fun _ hr => hr) r2HiCall_r2Ok h hn hodd hN3 hNt) fun t ⟨⟨e, n, inv, i12, iinv, r1, r9,
+    r10, ee, l, o⟩, k⟩ => ?_)
+  obtain hkt : word t.mem B (8 * hK) = word s.mem B (8 * hK) :=
+    o.word (fun x hx => by
+      simp only [mpRanges, aE, List.mem_cons, List.not_mem_nil, or_false] at hx
+      rcases hx with rfl | rfl | rfl | rfl | rfl <;> simp only [es, hK] <;> omega_arith) (by simp only [hK]; omega_arith)
+  have hs := e.hs
+  refine WP.mono (WP.keep [.r24] (Q := fun u => u.gpr .r24 = word t.mem B (8 * hK) ∧ u.mem = t.mem) (by
+    simp only [ldh, hK]
+    prun [e.h31, hs.ld (d := 216) (n := 8) (by simp only [es] at hZ; omega_arith)]) (by decide)) fun u ⟨⟨a24, mu⟩, ku⟩ => ?_
+  obtain sub : ∀ r ∈ Reg.r24 :: r2Regs, r = .r24 ∨ r ∈ mpRegs := by decide
+  refine ⟨⟨e.keep ku (by decide), by rw [mu]; exact n, by rw [mu]; exact inv, by rw [ku.gpr _ (by decide)]; exact i12,
+    by rw [ku.gpr _ (by decide), mu]; exact iinv, by rw [mu]; exact r1, by rw [mu]; exact r9, by rw [mu]; exact r10,
+    by rw [mu]; exact ee, by rw [mu]; exact l, by rw [mu]; exact o⟩,
+    ⟨fun r hr => ?_, ku.rd.trans k.rd, ku.wr.trans k.wr, ku.sp.trans k.sp, ku.lr.trans k.lr⟩⟩
+  by_cases h24 : r = .r24
+  · subst h24; rw [a24, hkt, hk]
+  · rw [ku.gpr _ (by simp only [List.mem_singleton]; exact h24), k.gpr _ fun hm => ?_]
+    simp only [List.mem_append] at hm
+    rcases hm with hm | hm
+    · exact hr hm
+    · rcases sub r hm with h' | h'
+      exacts [h24 h', hr h']
 
 end VG.Proof.MillerRabin.PPC64LE.Search

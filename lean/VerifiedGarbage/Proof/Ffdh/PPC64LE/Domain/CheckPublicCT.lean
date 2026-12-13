@@ -929,7 +929,7 @@ theorem subgroup_rel {Φ : CD → State → Prop} (hΦ : ∀ d s, Φ d s → Sub
     RelCT isa (Two Φ) subgroup fun _ _ => True := by
   unfold subgroup
   refine RelCT.seq (R := Two fun d s => ScanJ d 0 s)
-    (two_post (two_taint _ (pins_base (Φ := Φ) fun d s h => (hΦ d s h).base) (by taint_decide))
+    (two_post (two_taintR _ (pins_base (Φ := Φ) fun d s h => (hΦ d s h).base) (by taint_decide_rel))
       fun d s h => SF (hΦ d s h))
     (RelCT.seq (R := Two fun (a : CD × Nat) s => ScanJ a.1 (lead a.1.qb) s)
       (RelCT.mono (P := Two fun (a : CD × Nat) s => ScanJ a.1 a.2 s)

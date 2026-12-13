@@ -17,11 +17,12 @@ in array 0, the accumulator in array 2, the temporary in array 3 and `x` in
 array 1; the nonvolatile registers are saved in its header's words 16–24.
 `R² mod n = 2^(128 w) mod n` (`r2Fast`) is computed from `x = 2^(64 (w - 1))`,
 which is below a valid `n`, by `w + 1` word steps of long division, each
-`x := x 2^64 mod n`, for any top word of `n`. `r2Hi` instead makes `64 + w`
-modular doublings of it to `2^w R mod n` (the double into the accumulator,
-`n + 1` digits of 32 bits, as `vg_rsa_mont_mul` reads numbers, then
-`MontMul.lean`'s `subMod` and `selectAcc` into `x`), then six Montgomery
-squares (`MontMul.tail`) (other callers). For moduli whose top word may be
+`x := x 2^64 mod n`, for any top word of `n`. `r2HiLoop` instead makes `64 + w`
+modular doublings of it to `2^w R mod n` (`r2HiDbl`: the double into the
+accumulator, `n + 1` digits of 32 bits, as `vg_rsa_mont_mul` reads numbers,
+then `MontMul.lean`'s `subMod` and `selectAcc` into `x`), then six Montgomery
+squares (`MontMul.tail`) (other callers; `PublicChecked.r2HiCall` makes the
+squares by calls of the kernel). For moduli whose top word may be
 zero, `r2Prime` starts from 1, with `64 w + w` doublings (the private key's
 primes), and `r2`, `128 w` doublings from 1, needs no `-n⁻¹ mod 2³²` (other
 callers).
@@ -154,12 +155,9 @@ def r2Sq : Prog isa :=
   .seq (.block (r2Stride ++ r2Base .r5 1 ++ r2Base .r6 1 ++ r2Base .r7 1 ++ r2Base .r8 2 ++ r2Base .r9 3 ++ [.addi .r4 .r11 0]))
     tail
 
-/-- Six Montgomery squares of `x` in array 1 (`r2Sq`), each doubling the
-power of 2 of `x = 2^e R mod n` (`(2^e R)² R⁻¹ = 2^(2 e) R`): from `2^w R mod n`
-to `2^(64 w) R mod n = R² mod n`. -/
-def r2Squares : Prog isa := .seq r2Sq (.seq r2Sq (.seq r2Sq (.seq r2Sq (.seq r2Sq r2Sq))))
-
-/-- The same six squares, counted in `r24`. -/
+/-- Six Montgomery squares of `x` in array 1 (`r2Sq`), counted in `r24`, each
+doubling the power of 2 of `x = 2^e R mod n` (`(2^e R)² R⁻¹ = 2^(2 e) R`): from
+`2^w R mod n` to `2^(64 w) R mod n = R² mod n`. -/
 def r2SquaresLoop : Prog isa :=
   .seq (.block [.li .r24 6]) (.loop (.seq r2Sq (.block [.subi .r24 .r24 1])) (.nonzero .d .r24))
 
@@ -171,10 +169,7 @@ def r2HiDbl : Prog isa :=
 
 /-- `x := R² mod n = 2^(128 w) mod n` in array 1, for `n` of `w` words with its
 top word not zero, `-n⁻¹ mod 2³²` in `r12` and the bases of arrays 1–3 in
-`r5`, `r8` and `r9`: `r2HiDbl`, then `r2Squares`. -/
-def r2Hi : Prog isa := .seq r2HiDbl r2Squares
-
-/-- Montgomery setup for callers that can use `r24` as a loop counter. -/
+`r5`, `r8` and `r9`: `r2HiDbl`, then `r2SquaresLoop`. -/
 def r2HiLoop : Prog isa := .seq r2HiDbl r2SquaresLoop
 
 /-- `w` words from `r15` to `r14`, both advanced past them. -/
@@ -357,7 +352,7 @@ def r2Fast : Prog isa := .seq norm (.seq recip (.seq r2Top wordSteps))
 /-- `x := R² mod n = 2^(128 w) mod n` in array 1, for any odd `n` of `w`
 words, with `-n⁻¹ mod 2³²` in `r12` and the bases of arrays 1–3 in `r5`, `r8`
 and `r9`: `x := 1`; `64 w + w` doublings to `2^w R mod n` (`doubleMod64`);
-then six Montgomery squares to `2^(64 w) R mod n`, as in `r2Hi`, counted by
+then six Montgomery squares to `2^(64 w) R mod n`, as in `r2HiLoop`, counted by
 `r24`. -/
 def r2Prime : Prog isa :=
   .seq one (.seq (.block [.lsl .r4 .r11 5, .lsr .d .r3 .r11 1, .add .r4 .r4 .r3])

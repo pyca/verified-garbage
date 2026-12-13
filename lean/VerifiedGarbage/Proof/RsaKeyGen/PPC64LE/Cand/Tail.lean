@@ -1557,12 +1557,13 @@ open VG.Proof.MillerRabin.PPC64LE (Env arr)
 open VG.Proof.Bignum (slot)
 
 theorem prep_ok {s : State} {B : Addr} {L w c : Nat} (h : Env s B (8 * L) w) (hl : Lay s.mem B L w)
-    (hn : arr s.mem B w 0 = c) (hodd : c % 2 = 1) (h3 : 3 ≤ c) (hct : 2 ^ (64 * (w - 1)) < c) :
+    (hn : arr s.mem B w 0 = c) (hodd : c % 2 = 1) (h3 : 3 ≤ c) (hct : 2 ^ (64 * (w - 1)) < c)
+    (hk : word s.mem B (8 * VG.Impl.MillerRabin.PPC64LE.Search.hK) = s.gpr .r24) :
     WP isa montPrepHi s fun t => (Prep t B L w c ∧ Outs B (mpRanges w) s.mem t.mem) ∧ Keep mpRegs s t := by
   have hnw := h.hs.nowrap
   have hZ := h.hZ
   rw [slot_lin] at hZ
-  refine WP.mono (montPrepHi_ok h hn hodd h3 hct) fun t ⟨⟨e, n, inv, _, _, r1, r9, r10, ee, l, o⟩, k⟩ => ⟨⟨?_, o⟩, k⟩
+  refine WP.mono (montPrepHi_ok h hn hodd h3 hct hk) fun t ⟨⟨e, n, inv, _, _, r1, r9, r10, ee, l, o⟩, k⟩ => ⟨⟨?_, o⟩, k⟩
   obtain ow : ∀ d, d + 8 ≤ 56 ∨ (64 ≤ d ∧ d + 8 ≤ 256) → word t.mem B d = word s.mem B d := fun d hd =>
     o.word (fun x hx => by
       simp only [mpRanges, VG.Impl.MillerRabin.PPC64LE.aE, List.mem_cons, List.not_mem_nil, or_false] at hx
@@ -1907,7 +1908,7 @@ theorem prepS {s0 s : State} {w c : Nat} (h : T2 s0 w c s)
   refine WP.mono (prep_ok e h.lay h.arr0 h.tc.shape.1 (by have := h.tc.c8 hw4; omega_using [this]) (by
     have := h.tc.shape.2.1
     have : 2 ^ (64 * (w - 1)) < 2 ^ (64 * w - 2) := Nat.pow_lt_pow_right (by decide) (by omega_using [hw4])
-    omega_arith)) fun t₃ ⟨⟨p₃, o₃⟩, k₃⟩ => ?_
+    omega_arith) (h.hdr.kk.trans (by rw [h.ctx.r24, ← h.tc.hw]; exact ofNat_toNat64 _))) fun t₃ ⟨⟨p₃, o₃⟩, k₃⟩ => ?_
   obtain c₃ := h.ctx.step k₃.sp k₃.rd k₃.wr (frame_outs o₃ (fun x hx => by
     simp only [VG.Proof.MillerRabin.PPC64LE.Search.mpRanges, VG.Impl.MillerRabin.PPC64LE.aE, List.mem_cons,
       List.not_mem_nil, or_false] at hx
