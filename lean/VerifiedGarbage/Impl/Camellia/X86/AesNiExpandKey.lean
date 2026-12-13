@@ -58,7 +58,7 @@ def kaKb : List Instr :=
 def mid : List Instr := .mov tbr (.reg .edx) :: .mov kr (.reg sb) :: (keysIn ++ kaKb)
 
 /-- `vg_camellia_expand_key`, with its scratch buffer as the fourth argument. -/
-def expandKey : Prog isa := X86.expandKey tableName mid
+def expandKey : Prog isa := X86.expandKey tableName (.block mid)
 
 namespace Fn
 

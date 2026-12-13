@@ -96,16 +96,16 @@ def storeSubkeys (ks : List (Nat × Nat × Bool)) : List Instr :=
   ks.zipIdx.flatMap fun ((v, r, hi), i) => subkey i v r hi
 
 /-- The whole function, after the table's address is in `edx`. -/
-def expandKeyMain (mid : List Instr) : Prog isa :=
+def expandKeyMain (mid : Prog isa) : Prog isa :=
   .seq (.block (saveRegsAt savedSlot 3))
     (.seq loadKey
-      (.seq (.block mid)
+      (.seq mid
         (.seq (.block (revValues ++ [.mov .edx (.mem (argOp 2)), .mov .eax (.mem (argOp 1)),
             .alu .cmp .eax (.imm 16)]))
           (.seq (.ite .e (.block (storeSubkeys subkeys128)) (.block (storeSubkeys subkeys256)))
             (.block (restoreRegsAt savedSlot))))))
 
-def expandKey (table : String) (mid : List Instr) : Prog isa :=
+def expandKey (table : String) (mid : Prog isa) : Prog isa :=
   .seq (.frame (.symPush .eax table) (.block []) (.pop .ecx 1))
     (.seq (.block [.mov .edx (.reg .eax)]) (expandKeyMain mid))
 
