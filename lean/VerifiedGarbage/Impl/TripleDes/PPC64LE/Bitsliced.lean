@@ -27,7 +27,7 @@ holds the 64 state words (`stOff`), the transposition's masks
   every block (`BitsliceLayout`); IP only renames words. The words of the
   other lanes hold whatever they held: their results are not stored.
 * A round loads its key into `r9`, complements it and steps the key pointer
-  `r3`. S-box `j`'s input `i` is key bit `inBit j i` as a mask (the
+  `r3` by `r30`. S-box `j`'s input `i` is key bit `inBit j i` as a mask (the
   complemented bit, shifted to the bottom, minus one), XORed with the state
   word of `E`. Each S-box's circuit then runs in registers,
   and its four outputs are XORed into the state words of `L` that P sends
@@ -36,8 +36,9 @@ holds the 64 state words (`stOff`), the transposition's masks
   (counted in `r5`), ends by exchanging the halves, as DES's swap and the
   next pass's IP do.
 * Each of the three passes sets the key pointer to its schedule component
-  and calls the pass of its key direction (`vg_triple_des_pass_encrypt` or
-  `_decrypt`), and both transpositions call `vg_triple_des_transpose`: a
+  and the step to 8 or -8 (`r30`, by its key direction) and calls
+  `vg_triple_des_pass`, and both transpositions call
+  `vg_triple_des_transpose`: a
   call does not keep `r11`, so these set it to all ones again, and the
   link register waits in the scratch buffer (`lrOff`) from the setup to the
   end.
@@ -73,6 +74,8 @@ def keyPtr : Reg := .r3
 def pairs : Reg := .r5
 def key : Reg := .r9
 def tmp : Reg := .r0
+/-- The key pointer's step, 8 or -8, which the pass's caller sets. -/
+def stepR : Reg := .r30
 
 /-- State word `j`. -/
 def stOff (j : Nat) : Nat := 8 * j
@@ -300,15 +303,14 @@ def sboxStep (ρ : Role) (j : Nat) : List Instr := inputCode ρ j ++ sboxCode j 
 /-! ## Rounds and passes -/
 
 /-- Load the round key, complement it and step the key pointer. -/
-def keyLoad (d : Direction) : List Instr :=
-  [.load .d key keyPtr 0, .logic .xor key key ones,
-   if d = .encrypt then .addi keyPtr keyPtr 8 else .subi keyPtr keyPtr 8]
+def keyLoad : List Instr :=
+  [.load .d key keyPtr 0, .logic .xor key key ones, .add keyPtr keyPtr stepR]
 
-def round (d : Direction) (ρ : Role) : List Instr := keyLoad d ++ (List.range 8).flatMap (sboxStep ρ)
+def round (ρ : Role) : List Instr := keyLoad ++ (List.range 8).flatMap (sboxStep ρ)
 
 /-- Two rounds, and the count of pairs left. -/
-def roundPair (d : Direction) : List Instr :=
-  round d .ba ++ round d .ab ++ ([.subi pairs pairs 1] : List Instr)
+def roundPair : List Instr :=
+  round .ba ++ round .ab ++ ([.subi pairs pairs 1] : List Instr)
 
 /-- Exchange the halves. -/
 def swapHalves : List Instr :=
@@ -319,19 +321,22 @@ def swapHalves : List Instr :=
 /-- All ones into `r11`, which a call does not keep. -/
 def onesCode : List Instr := [.lis ones 0xFFFF, .ori ones ones 0xFFFF]
 
-/-- A DES pass in direction `d`, from the round key at `r3`: all ones into
-`r11`, then eight pairs of rounds and the exchange of the halves. -/
-def passBody (d : Direction) : Prog isa :=
-  .seq (.block (onesCode ++ [.li pairs 8])) (.seq (.loop (.block (roundPair d)) (.nonzero .d pairs)) (.block swapHalves))
+/-- A DES pass, from the round key at `r3`, stepping by `r30`: all ones
+into `r11`, then eight pairs of rounds and the exchange of the halves. -/
+def passBody : Prog isa :=
+  .seq (.block (onesCode ++ [.li pairs 8])) (.seq (.loop (.block roundPair) (.nonzero .d pairs)) (.block swapHalves))
 
-/-- The call of the pass of direction `d`. -/
-def passCall : Direction → Prog isa
-  | .encrypt => .call "vg_triple_des_pass_encrypt" (passBody .encrypt)
-  | .decrypt => .call "vg_triple_des_pass_decrypt" (passBody .decrypt)
+/-- The call of the pass. -/
+def passCall : Prog isa := .call "vg_triple_des_pass" passBody
+
+/-- The key pointer's step in the direction `d`: 8, or -8 (`lis` and `ori`). -/
+def stepSet : Direction → List Instr
+  | .encrypt => [.li stepR 8]
+  | .decrypt => [.lis stepR 0xFFFF, .ori stepR stepR 0xFFF8]
 
 /-- A DES pass with schedule component `c`, in direction `d`. -/
 def pass (c : Nat) (d : Direction) : Prog isa :=
-  .seq (.block [.addi keyPtr sched (128 * c + if d = .encrypt then 0 else 120)]) (passCall d)
+  .seq (.block (.addi keyPtr sched (128 * c + if d = .encrypt then 0 else 120) :: stepSet d)) passCall
 
 /-- The three passes of the operation. -/
 def passes : Direction → Prog isa

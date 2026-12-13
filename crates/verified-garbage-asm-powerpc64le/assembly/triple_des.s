@@ -1621,11 +1621,15 @@ vg_triple_des_ecb_encrypt:
 	bne %cr0, 24b
 	bl {vg_triple_des_transpose}
 	addi %r3, %r7, 0
-	bl {vg_triple_des_pass_encrypt}
+	li %r30, 8
+	bl {vg_triple_des_pass}
 	addi %r3, %r7, 248
-	bl {vg_triple_des_pass_decrypt}
+	lis %r30, -1
+	ori %r30, %r30, 65528
+	bl {vg_triple_des_pass}
 	addi %r3, %r7, 256
-	bl {vg_triple_des_pass_encrypt}
+	li %r30, 8
+	bl {vg_triple_des_pass}
 	bl {vg_triple_des_transpose}
 	rldicl %r12, %r8, 58, 6
 	cmpldi %cr0, %r12, 0
@@ -1823,11 +1827,16 @@ vg_triple_des_ecb_decrypt:
 	bne %cr0, 24b
 	bl {vg_triple_des_transpose}
 	addi %r3, %r7, 376
-	bl {vg_triple_des_pass_decrypt}
+	lis %r30, -1
+	ori %r30, %r30, 65528
+	bl {vg_triple_des_pass}
 	addi %r3, %r7, 128
-	bl {vg_triple_des_pass_encrypt}
+	li %r30, 8
+	bl {vg_triple_des_pass}
 	addi %r3, %r7, 120
-	bl {vg_triple_des_pass_decrypt}
+	lis %r30, -1
+	ori %r30, %r30, 65528
+	bl {vg_triple_des_pass}
 	bl {vg_triple_des_transpose}
 	rldicl %r12, %r8, 58, 6
 	cmpldi %cr0, %r12, 0
