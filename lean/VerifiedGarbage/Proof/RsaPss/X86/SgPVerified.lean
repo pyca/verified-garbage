@@ -275,11 +275,13 @@ theorem entered_stateP (hok : OK vs gs) {s s' : State} (hs : (sspecP vs gs).pre 
   have sy : (entered frameBytes s).syms = s.syms := pushRegs_syms s _
   obtain ⟨m0, m3, m4, m5⟩ := Proof.MdHashTable.X86.held_entered (argv := e0.argv (arg s 17).toNat)
     (ro := e0.ro (arg s 17).toNat) (rw := e0.rw) (C := 3448) hsp ok (p := arg s 22) (by simp [e0, ep]) hfitH hhH
+  obtain m6 := Proof.MdHashTable.X86.held_entered_len (argv := e0.argv (arg s 17).toNat)
+    (ro := e0.ro (arg s 17).toNat) (rw := e0.rw) (C := 3448) hsp ok (p := arg s 22) (by simp [e0, ep]) hfitH hhH
   have hf := Proof.MdHashTable.X86.hfacts_of hok.1 (σ := entered frameBytes s) (by rw [sy]; exact hpwH) hw m0 m3 m4
   rw [sy, hsyH _ hn.1, hsyH _ hn.2.2.2.1, hsyH _ hn.2.2.2.2] at hf
   have hi := in_of_preP (hai := s'.syms w.h.H.st.initN) (hac := s'.syms w.h.H.compN)
     (had := s'.syms (Proof.MdHashTable.X86.digName w)) (TH := THw vs w (arg s 22) s')
-    (ai := s'.syms wg.g.H.initN) (au := s'.syms wg.g.H.updN) (af := s'.syms wg.g.H.finN) hs ⟨hf, m5⟩ tf
+    (ai := s'.syms wg.g.H.initN) (au := s'.syms wg.g.H.updN) (af := s'.syms wg.g.H.finN) hs ⟨hf, m5, m6⟩ tf
   rw [hD] at hi
   exact ⟨⟨⟨hi.1, ⟨hi.1.ok, hi.1.ok.sp, rfl, rfl, Frame.refl _ _⟩⟩, rfl⟩, hi.2⟩
 
