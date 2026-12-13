@@ -150,13 +150,9 @@ theorem num_limbs {x : Nat} (hx : x < 2 ^ 522) : num (fun i => (x >>> (58 * i)) 
   rw [num, limbs_sum x 9, show 58 * 9 = 522 from rfl]
   exact Nat.mod_eq_of_lt hx
 
-/-- The table's coordinates are below `2^522`. -/
-theorem hcomb5_lt : Impl.P521.hcomb5.all (·.all fun xy => decide (xy.1 < 2 ^ 522) && decide (xy.2 < 2 ^ 522)) = true := by
-  decide +kernel
-
 theorem combAt_lt {j e : Nat} (hj : j < 15) (he : e < 64) :
     (combAt Impl.P521.hcomb5 j e).1 < 2 ^ 522 ∧ (combAt Impl.P521.hcomb5 j e).2 < 2 ^ 522 := by
-  have h1 := List.all_eq_true.mp hcomb5_lt _ (getD_mem' (d := []) (by rw [p521_tbl_len]; exact hj))
+  have h1 := List.all_eq_true.mp Proof.P521.hcomb5_lt _ (getD_mem' (d := []) (by rw [p521_tbl_len]; exact hj))
   have h2 := List.all_eq_true.mp h1 _ (getD_mem' (d := (0, 0)) (by rw [p521_tbl_lenH j hj]; exact he))
   simp only [Bool.and_eq_true, decide_eq_true_eq] at h2
   exact h2
