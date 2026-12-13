@@ -892,7 +892,7 @@ theorem wp_seq_nil {a b : Prog isa} {s : State} {Q : State → Prop} (h : WP isa
       obtain ⟨-, rfl⟩ := exec_nil_iff.mp z
       exact ⟨_, _, .seq x y, q⟩
 
-/-- `minv` and `rr`, in the Q space. -/
+/-- `minv` and `rrC`, in the Q space. -/
 theorem relTl69 {Φ : VD → State → Prop} (hsem : ∀ v u, Φ v u → TS v u) :
     RelCT isa (Two (At Φ FTl 69)) (seg FTl 69 77) fun _ _ => True :=
   rrQ_at (B := fun v => v.L.Q) (Z := fun _ => 1600) (w := fun v => v.L.wq) (N := fun v => v.q) (S := fun v => v.L.S) rfl

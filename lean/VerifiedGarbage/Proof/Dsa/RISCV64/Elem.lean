@@ -199,14 +199,24 @@ theorem setupPBody_ok {s : State} {L : Lay} {key sig : Addr} (hL : L.Ok) (hs : S
       ((k2.trans k3).gpr (by decide)).trans p1.env.t0, p1.env.w2, p1.env.w48, p1.env.hZ⟩
   obtain hodd : (word s₃.mem L.S (slot L.wp 0)).toNat % 2 = 1 := by
     rw [wordsVal_mod_two _ _ _ (w := L.wp) (by omega_using [hw]), v0']; exact hpo
-  refine WP.seq (WP.mono (minv_ok e3.hs e3.a7 (slot_al _ _) (by omega_using [hq0, e0]) hodd) fun s₄ ⟨⟨i4, m4⟩, k4⟩ => ?_)
-  obtain e4 := e3.keep k4
-  refine WP.mono (rr_ok e4 (by rw [m4, v0']; exact hp) (by rw [m4, v0']; exact hpo) (by rw [m4]; exact i4)) fun t ⟨⟨r1, r24, o5⟩, k5⟩ => ?_
+  refine WP.seq ?_
+  rw [WP.block_append_iff]
+  refine WP.mono (WP.keep [.s8] (Q := fun u => u.gpr .s8 = s₃.gpr .ra ∧ u.mem = s₃.mem)
+    (by brun [BitVec.add_zero]) (by rfl) (by rfl)) fun s₃' ⟨⟨a8', m3'⟩, k3'⟩ => ?_
+  obtain e3' := e3.keep k3'
+  refine WP.mono (minv_ok e3'.hs e3'.a7 (slot_al _ _) (by omega_using [hq0, e0]) (by rw [m3']; exact hodd))
+    fun s₄ ⟨⟨i4, m4⟩, k4⟩ => ?_
+  rw [m3'] at i4 m4
+  obtain e4 := e3'.keep k4
+  refine WP.mono (rrS_ok e4 (by rw [m4, v0']; exact hp) (by rw [m4, v0']; exact hpo) (by rw [m4]; exact i4))
+    fun t ⟨⟨r1, r24, o5, ra5⟩, k5⟩ => ?_
   rw [m4, v0'] at r1 r24
   rw [m4] at o5
   obtain e5 := e4.keep k5
-  refine ⟨⟨⟨e5, ((k2.trans k3 |>.trans k4 |>.trans k5).gpr (by decide)).trans p1.s6⟩, ?_, ?_, ?_, r1, r24, ?_⟩,
-    ((k13.trans k4).trans k5).mono (by decide)⟩
+  obtain k35 := (k3'.trans k4).trans k5
+  refine ⟨⟨⟨e5, ((k2.trans k3 |>.trans k35).gpr (by decide)).trans p1.s6⟩, ?_, ?_, ?_, r1, r24, ?_⟩,
+    keep_dropRa ((k13.trans k35).mono (by decide))
+      (by rw [ra5, k4.gpr (by decide), a8', k13.gpr (by decide)])⟩
   · rw [arrP, o5.wordsVal (by omega_using [e0, e1]) (by omega_arith)]; exact v0'
   · rw [o5.word (by omega_using [e0, e1]) (by omega_arith)]; exact top0
   · rw [o5.word (by omega_using [e0, e1]) (by omega_arith), k5.gpr (by decide)]; exact i4
