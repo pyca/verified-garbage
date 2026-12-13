@@ -16,7 +16,7 @@
 /// * `scratch` must be valid for reads and writes of 8192 bytes.
 /// * The contents of `scratch` on return are unspecified and may contain secrets; the caller must destroy them after use.
 /// * `out` and `scratch` must not overlap each other or `d` (distinct Rust objects never do).
-/// * None of `out`, `d` and `scratch` may wrap around the end of the address space (no Rust object does).
+/// * None of `out`, `d` and `scratch` may overlap the 32 bytes of stack below the stack pointer, or wrap around the end of the address space (no Rust object does).
 #[unsafe(naked)]
 pub(crate) unsafe extern "C" fn vg_ec_secp256k1_public_key(out: *mut [u8; 65], d: *const [u8; 32], scratch: *mut [u64; 1024]) -> u32 {
     core::arch::naked_asm!(
@@ -96,3 +96,7 @@ pub(crate) mod vg_secp256k1_mul;
 #[rustfmt::skip]
 #[path = "internal/vg_secp256k1_mul4_mod_p.rs"]
 pub(crate) mod vg_secp256k1_mul4_mod_p;
+
+#[rustfmt::skip]
+#[path = "internal/vg_secp256k1_verify_add.rs"]
+pub(crate) mod vg_secp256k1_verify_add;

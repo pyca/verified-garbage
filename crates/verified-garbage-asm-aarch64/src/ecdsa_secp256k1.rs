@@ -254,7 +254,7 @@ bl {vg_secp256k1_mul4_mod_p}
         vg_secp256k1_check_point = sym super::ec_secp256k1_compressed::vg_secp256k1_check_point::vg_secp256k1_check_point,
         vg_secp256k1_mul4_mod_n = sym super::ecdsa_secp256k1::vg_secp256k1_mul4_mod_n::vg_secp256k1_mul4_mod_n,
         vg_inv4 = sym super::ec_brainpoolp224r1::vg_inv4::vg_inv4,
-        vg_secp256k1_verify_add = sym super::ecdsa_secp256k1::vg_secp256k1_verify_add::vg_secp256k1_verify_add,
+        vg_secp256k1_verify_add = sym super::ec_secp256k1::vg_secp256k1_verify_add::vg_secp256k1_verify_add,
         vg_secp256k1_mul4_mod_p = sym super::ec_secp256k1::vg_secp256k1_mul4_mod_p::vg_secp256k1_mul4_mod_p,
     )
 }
@@ -276,7 +276,7 @@ bl {vg_secp256k1_mul4_mod_p}
 /// * The contents of `scratch` on return are unspecified and may contain secrets; the caller must destroy them after use.
 /// * `hmac` is a table of HMAC over the hash function of the digest, which RFC 6979 uses: the one of `VG.Spec.Mgf1.hashes` at the index in its first word of data (the HMAC tables of this crate, `fn_tables`, say which they name).
 /// * `out` and `scratch` must not overlap each other, `d`, `digest` or `hmac` (distinct Rust objects never do).
-/// * None of `out`, `d`, `digest`, `scratch` and `hmac` may overlap the 640 bytes of stack below the stack pointer, or wrap around the end of the address space (no Rust object does).
+/// * None of `out`, `d`, `digest`, `scratch` and `hmac` may overlap the 672 bytes of stack below the stack pointer, or wrap around the end of the address space (no Rust object does).
 /// * `hmac` must be the `as_ptr()` of one of the `Hmac` tables of functions of this crate (`fn_tables`), and the CPU must support the features its constant `<TABLE>_FEATURES` gives, if it has one.
 #[unsafe(naked)]
 pub(crate) unsafe extern "C" fn vg_ecdsa_secp256k1_sign(out: *mut [u8; 64], d: *const [u8; 32], digest: *const u8, digest_len: usize, scratch: *mut [u64; 1024], hmac: *const [usize; 6]) -> u32 {
@@ -400,7 +400,3 @@ pub(crate) mod vg_ecdsa_secp256k1_sign_k;
 #[rustfmt::skip]
 #[path = "internal/vg_secp256k1_mul4_mod_n.rs"]
 pub(crate) mod vg_secp256k1_mul4_mod_n;
-
-#[rustfmt::skip]
-#[path = "internal/vg_secp256k1_verify_add.rs"]
-pub(crate) mod vg_secp256k1_verify_add;
