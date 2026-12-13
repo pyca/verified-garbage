@@ -2,6 +2,7 @@ module
 
 public import VerifiedGarbage.Proof.Framework.Semantics
 import VerifiedGarbage.Proof.Rsa.X86.KeyRt.Scalar
+import VerifiedGarbage.Proof.Bignum.X86.ArgumentFrame
 import VerifiedGarbage.Proof.Rsa.X86.InvParts
 import VerifiedGarbage.Proof.Framework.Block
 public import VerifiedGarbage.Proof.Rsa.X86.WordRt.Guard
@@ -91,18 +92,28 @@ abbrev bodySlots : List Nat := [sB, sC, sT, sF, sMask, VG.Impl.Rsa.X86.KeyRt.sCy
   VG.Impl.Rsa.X86.WordModRt.oU2, VG.Impl.Rsa.X86.WordModRt.oD1, VG.Impl.Rsa.X86.WordModRt.oDig,
   VG.Impl.Rsa.X86.WordModRt.oJ, VG.Impl.Rsa.X86.KeyCheckRt.sG]
 
+theorem bodySlots_hdr : ∀ d ∈ bodySlots, d + 4 ≤ hdr := by decide
+
 /-- The workspace base and stack pointer are preserved. -/
 abbrev bodyRegs : List Reg := [.eax, .ecx, .edx, .ebp, .ebx, .esi]
 
 /-- Between the steps. -/
 structure Stg (g : Geo) (s0 : State) (A : Nat → Nat) (live : List Nat) (c : Bool) (s : State) : Prop where
   ws : VG.Proof.Rsa.X86.KeyRt.RtWs g.L s g.B g.Z g.len nArr
-  keep : Keep g.B g.w (List.range nArr) bodySlots s0.mem s.mem
+  keep : KeepR g.B g.w (List.range nArr) bodySlots (s0.gpr .esp) s0.mem s.mem
   rest : Keeps bodyRegs s0 s
   arrs : Arrs s.mem g.B g.w A live
   live_lt : ∀ j ∈ live, j < nArr
   vdTop : w32 s.mem g.B (arr g.w aVD + 4 * g.w) = 0
   mask : slot s.mem g.B sMask = if c then 1 else 0
+  tp : VG.Proof.Rsa.X86.KeyRt.RtTop g.L s0
+
+theorem Stg.esp {g : Geo} {s0 s : State} {A : Nat → Nat} {live : List Nat} {c : Bool}
+    (h : Stg g s0 A live c s) : s.gpr .esp = s0.gpr .esp := h.rest.1 _ (by decide)
+
+/-- The stack arguments above a call's return address. -/
+theorem Stg.top {g : Geo} {s0 s : State} {A : Nat → Nat} {live : List Nat} {c : Bool}
+    (h : Stg g s0 A live c s) : VG.Proof.Rsa.X86.KeyRt.RtTop g.L s := h.tp.of_esp h.esp
 
 /-- A step from `Stg`. -/
 theorem Stg.next {g : Geo} {s0 s t : State} {A : Nat → Nat} {live : List Nat} {c : Bool}
@@ -113,14 +124,52 @@ theorem Stg.next {g : Geo} {s0 s t : State} {A : Nat → Nat} {live : List Nat} 
     (ha : Arrs t.mem g.B g.w A' live') (hl : ∀ j ∈ live', j < nArr)
     (vd : w32 t.mem g.B (arr g.w aVD + 4 * g.w) = 0)
     (mk : slot t.mem g.B sMask = if c' then 1 else 0) : Stg g s0 A' live' c' t := by
-  exact ⟨hw, h.keep.trans (k.mono (fun j hj => List.mem_range.2 (hjs j hj)) hds),
-    h.rest.trans (r.mono hrs), ha, hl, vd, mk⟩
+  exact ⟨hw, h.keep.trans (k.mono (fun j hj => List.mem_range.2 (hjs j hj)) hds).keepR,
+    h.rest.trans (r.mono hrs), ha, hl, vd, mk, h.tp⟩
+
+/-- A step from `Stg` that may also write a call's return address. -/
+theorem Stg.nextR {g : Geo} {s0 s t : State} {A : Nat → Nat} {live : List Nat} {c : Bool}
+    (h : Stg g s0 A live c s) {js ds : List Nat} {rs : List Reg}
+    (hw : VG.Proof.Rsa.X86.KeyRt.RtWs g.L t g.B g.Z g.len nArr)
+    (k : KeepR g.B g.w js ds (s.gpr .esp) s.mem t.mem) (hjs : ∀ j ∈ js, j < nArr) (hds : ∀ d ∈ ds, d ∈ bodySlots)
+    (r : Keeps rs s t) (hrs : ∀ x ∈ rs, x ∈ bodyRegs) {A' : Nat → Nat} {live' : List Nat} {c' : Bool}
+    (ha : Arrs t.mem g.B g.w A' live') (hl : ∀ j ∈ live', j < nArr)
+    (vd : w32 t.mem g.B (arr g.w aVD + 4 * g.w) = 0)
+    (mk : slot t.mem g.B sMask = if c' then 1 else 0) : Stg g s0 A' live' c' t :=
+  ⟨hw, h.keep.trans ((k.sp h.esp).mono (fun j hj => List.mem_range.2 (hjs j hj)) hds),
+    h.rest.trans (r.mono hrs), ha, hl, vd, mk, h.tp⟩
 
 /-- The mask through a step that leaves its slot. -/
 theorem Stg.mask_keep {g : Geo} {s0 s : State} {A : Nat → Nat} {live : List Nat} {c : Bool}
     (h : Stg g s0 A live c s) {js ds : List Nat} {m' : Mem} (k : Keep g.B g.w js ds s.mem m')
     (hd : ∀ d ∈ ds, sMask + 4 ≤ d ∨ d + 4 ≤ sMask) : slot m' g.B sMask = if c then 1 else 0 := by
   rw [k.slot (by decide) hd, h.mask]
+
+/-- `Stg.mask_keep`, through a call's return address. -/
+theorem Stg.mask_keepR {g : Geo} {s0 s : State} {A : Nat → Nat} {live : List Nat} {c : Bool}
+    (h : Stg g s0 A live c s) {js ds : List Nat} {m' : Mem} (k : KeepR g.B g.w js ds (s.gpr .esp) s.mem m')
+    (hd : ∀ d ∈ ds, sMask + 4 ≤ d ∨ d + 4 ≤ sMask) : slot m' g.B sMask = if c then 1 else 0 := by
+  rw [k.slotW h.ws (by decide) hd, h.mask]
+
+/-- `Stg.vd_keep`, through a call's return address. -/
+theorem Stg.vd_keepR {g : Geo} {s0 s : State} {A : Nat → Nat} {live : List Nat} {c : Bool}
+    (h : Stg g s0 A live c s) {js ds : List Nat} {m' : Mem} (k : KeepR g.B g.w js ds (s.gpr .esp) s.mem m')
+    (hj : ∀ j ∈ js, j ≠ aVD) (hd : ∀ d ∈ ds, d + 4 ≤ hdr) :
+    w32 m' g.B (arr g.w aVD + 4 * g.w) = 0 := by
+  rw [k.wordW h.ws (i := g.w) (by show 4 * g.w + 4 ≤ S g.w; simp only [S]; omega_using []) hj hd (by decide), h.vdTop]
+
+/-- `Stg.arrs_keep`, through a call's return address. -/
+theorem Stg.arrs_keepR {g : Geo} {s0 s : State} {A : Nat → Nat} {live : List Nat} {c : Bool}
+    (h : Stg g s0 A live c s) {js ds : List Nat} {m' : Mem} (k : KeepR g.B g.w js ds (s.gpr .esp) s.mem m')
+    (hj : ∀ j ∈ live, j ∉ js) (hd : ∀ d ∈ ds, d + 4 ≤ hdr) : Arrs m' g.B g.w A live :=
+  h.arrs.keepR k h.ws.retFar h.ws.ws (fun j hj' => ⟨h.live_lt j hj', hj j hj'⟩) hd
+
+/-- `Stg.arrs_write`, through a call's return address. -/
+theorem Stg.arrs_writeR {g : Geo} {s0 s : State} {A : Nat → Nat} {live : List Nat} {c : Bool}
+    (h : Stg g s0 A live c s) {js ds : List Nat} {m' : Mem} (k : KeepR g.B g.w js ds (s.gpr .esp) s.mem m')
+    {o v : Nat} (e : num m' g.B g.w o = v) (hj : ∀ j ∈ live, j = o ∨ j ∉ js) (hd : ∀ d ∈ ds, d + 4 ≤ hdr) :
+    Arrs m' g.B g.w (upd A o v) live :=
+  h.arrs.writeR k h.ws.retFar h.ws.ws e (fun j hj' => (hj j hj').imp_right fun n => ⟨h.live_lt j hj', n⟩) hd
 
 /-- The top word of `aVD` through a step that leaves `aVD`. -/
 theorem Stg.vd_keep {g : Geo} {s0 s : State} {A : Nat → Nat} {live : List Nat} {c : Bool}
@@ -247,12 +296,12 @@ theorem Stg.ltA_ok {g : Geo} {s0 s : State} {A : Nat → Nat} {live : List Nat} 
   have hWa : aW ≠ a := fun e => hW (e ▸ ha)
   have hWb : aW ≠ b := fun e => hW (e ▸ hb)
   rw [ltA, wp_seqs_cons (List.cons_ne_nil _ _)]
-  refine WP.mono (VG.Proof.Rsa.X86.KeyRt.sub3_ok h.ws (o := aW) (a := a) (b := b) (by decide) na nb)
+  refine WP.mono (VG.Proof.Rsa.X86.KeyRt.sub3_ok h.ws (o := aW) (a := a) (b := b) (by decide) na nb h.top)
     fun t1 ⟨h1, k1, v1, b1, r1⟩ => ?_
   have g1 : Stg g s0 A live c t1 :=
-    h.next h1 k1 (by decide) (by simp) r1 subRegs_body
-      (h.arrs_keep k1 (fun j hj e => hW (by simp at e; exact e ▸ hj)) (by simp)) h.live_lt
-      (h.vd_keep k1 (by decide) (by simp)) (h.mask_keep k1 (by simp))
+    h.nextR h1 k1 (by decide) (by simp) r1 subRegs_body
+      (h.arrs_keepR k1 (fun j hj e => hW (by simp at e; exact e ▸ hj)) (by simp)) h.live_lt
+      (h.vd_keepR k1 (by decide) (by simp)) (h.mask_keepR k1 (by simp))
   rw [wp_seqs_cons (List.cons_ne_nil _ _)]
   refine WP.mono (VG.Proof.Rsa.X86.KeyRt.storeSlot_ok h1 (d := sF) (by decide) .ebx) fun t2 ⟨h2, k2, e2, r2⟩ => ?_
   have g2 : Stg g s0 A live c t2 :=
@@ -278,11 +327,11 @@ theorem Stg.eqA_ok {g : Geo} {s0 s : State} {A : Nat → Nat} {live : List Nat} 
   have hWb : aW ≠ b := fun e => hW (e ▸ hb)
   rw [eqA, wp_seqs_cons (List.cons_ne_nil _ _)]
   refine WP.mono (VG.Proof.Rsa.X86.KeyRt.eqS_ok h.ws (d := sF) (a := a) (b := b) (t := aW) (by decide) na nb hWa hWb
-    (by decide)) fun t1 ⟨h1, k1, e1, r1⟩ => ?_
+    (by decide) h.top) fun t1 ⟨h1, k1, e1, r1⟩ => ?_
   have g1 : Stg g s0 A live c t1 :=
-    h.next h1 k1 (by decide) (by decide) r1 opRegs_body
-      (h.arrs_keep k1 (fun j hj e => hW (by simp at e; exact e ▸ hj)) (by decide)) h.live_lt
-      (h.vd_keep k1 (by decide) (by decide)) (h.mask_keep k1 (by decide))
+    h.nextR h1 k1 (by decide) (by decide) r1 opRegs_body
+      (h.arrs_keepR k1 (fun j hj e => hW (by simp at e; exact e ▸ hj)) (by decide)) h.live_lt
+      (h.vd_keepR k1 (by decide) (by decide)) (h.mask_keepR k1 (by decide))
   refine g1.acc_ok ?_
   rw [e1, h.arrs.get ha, h.arrs.get hb]
   by_cases he : A a = A b <;> simp [he]
@@ -311,12 +360,24 @@ open VG.Proof.Rsa.X86.WordRt (MLen wq mw Bal Top val32_low top_iff sub0_beq)
 
 theorem wordRegs_body : ∀ x ∈ [.eax, .ebx, .ecx, .edx, .esi, .ebp], x ∈ bodyRegs := by decide
 
+theorem pLen_le_ws (full : Bool) : pLenArg full ≤ (lay full).ws := by cases full <;> decide
+
+theorem qLen_le_ws (full : Bool) : qLenArg full ≤ (lay full).ws := by cases full <;> decide
+
 /-- An argument from where the checks started. -/
 theorem Stg.arg {g : Geo} {s0 s : State} {A : Nat → Nat} {live : List Nat} {c : Bool}
     (h : Stg g s0 A live c s) {i : Nat} {x : BitVec 32}
-    (a : VG.Proof.Bignum.X86.CallArgument s0 g.B g.Z i x) : VG.Proof.Bignum.X86.CallArgument s g.B g.Z i x :=
-  a.keep h.rest (by decide)
-    (VG.Proof.Rsa.X86.KeyRt.keep_outside h.ws.ws h.keep (fun j hj => List.mem_range.mp hj) (by decide))
+    (a : VG.Proof.Bignum.X86.CallArgument s0 g.B g.Z i x) (hi : i ≤ g.L.ws) :
+    VG.Proof.Bignum.X86.CallArgument s g.B g.Z i x := by
+  have far : RetFar g.B (s0.gpr .esp) g.Z := by rw [← h.esp]; exact h.ws.retFar
+  have hdZ := h.ws.ws.hdr_le
+  have sp4 : 4 ≤ (s0.gpr .esp).toNat := by have := h.ws.ws.workspace.stk.1; rw [h.esp] at this; omega_using [this]
+  refine a.frame h.rest (by decide) (h.keep.frame far (fun j hj => h.ws.ws.arr_fit (List.mem_range.mp hj))
+    (fun d hd => Nat.le_trans (bodySlots_hdr d hd) hdZ)) fun r hr => ?_
+  simp only [List.mem_cons, List.not_mem_nil, or_false] at hr
+  rcases hr with rfl | rfl
+  · exact a.stack.apart
+  · exact VG.Proof.Rsa.X86.KeyRt.stackArg_ret sp4 (by have := h.tp.2; omega_using [this, hi])
 
 /-- `mulWide o a b`: `[a] [b]`, `2 w` words from array `o` on. -/
 theorem Stg.mulWide_ok {g : Geo} {s0 s : State} {A : Nat → Nat} {live : List Nat} {c : Bool}
@@ -440,7 +501,7 @@ theorem Stg.wordMod_ok {g : Geo} {s0 s : State} {A : Nat → Nat} {live : List N
       Stg g s0 (upd (upd A m M) r R) (r :: live) c t := by
   have hmN := h.live_lt m hmL
   have fm := h.ws.ws.fit64 hmN
-  refine WP.mono (VG.Proof.Rsa.X86.WordRt.wordMod_ok h.ws ⟨h.arg hm.arg, hm.le⟩ hx hr hmN (by decide) hrT hmT hrm hxr hxt hxm
+  refine WP.mono (VG.Proof.Rsa.X86.WordRt.wordMod_ok h.ws ⟨h.arg hm.arg (pLen_le_ws g.full), hm.le⟩ hx hr hmN (by decide) hrT hmT hrm hxr hxt hxm
     h4 hw htop) fun t ⟨ht, k, wk, wtop, wr, K⟩ => ⟨num t.mem g.B g.w m, num t.mem g.B g.w r, ?_, ?_⟩
   · intro ⟨lo, hi⟩
     have gm := h.arrs.get hmL
@@ -502,6 +563,8 @@ structure BodyIn (g : Geo) (v : Vals) (s : State) : Prop where
   /-- `p`'s. -/
   pLen : ∃ a, 1 ≤ a ∧ a ≤ 1024 ∧ v.p < 2 ^ (8 * a) ∧
     VG.Proof.Bignum.X86.CallArgument s g.B g.Z (pLenArg g.full) (BitVec.ofNat 32 a)
+  /-- The stack arguments above a call's return address. -/
+  tp : VG.Proof.Rsa.X86.KeyRt.RtTop g.L s
 
 abbrev live0 : List Nat := [aZ, aOne, aN, aE, aP, aQ, aDP, aDQ, aQI, aD]
 
@@ -516,9 +579,9 @@ theorem first_ok {g : Geo} {v : Vals} {s : State} (h : BodyIn g v s) :
     refine a3.write k4 h.ws.ws ?_ (by decide) (by simp)
     rw [e4, a3.get (by decide), show vals v aOne = 0 by rfl]
   have p4 : num s4.mem g.B g.w aP = v.p := by rw [a4.get (by decide)]; rfl
-  refine ⟨ht, (k4.mono (by decide) (by simp)).trans (k5.mono (by simp) (by decide)),
+  refine ⟨ht, ((k4.mono (by decide) (by simp)).trans (k5.mono (by simp) (by decide))).keepR,
     (r4.mono (by decide)).trans (r5.mono (by decide)), a4.keep k5 ht.ws (by decide) (by decide),
-    by decide, ?_, ?_⟩
+    by decide, ?_, ?_, h.tp⟩
   · rw [k5.word (by unfold S Geo.w; omega_using []) (by simp) (by decide) (h.ws.ws.fit64 (by decide)),
       k4.word (by unfold S Geo.w; omega_using []) (by decide) (by simp) (h.ws.ws.fit64 (by decide)), h.vdTop]
   · rw [e5, p4]
@@ -541,7 +604,7 @@ theorem start_ok {g : Geo} {v : Vals} {s : State} (h : BodyIn g v s) :
   -- The guard, then the product: over the primes' `w / 2` words where it holds.
   obtain ⟨ap, -, hap, plt, parg⟩ := h.pLen
   obtain ⟨aq, -, haq, qlt, qarg⟩ := h.qLen
-  refine WP.mono (ht.balanced_ok (ht.arg parg) (ht.arg qarg) hap haq (by decide))
+  refine WP.mono (ht.balanced_ok (ht.arg parg (pLen_le_ws g.full)) (ht.arg qarg (qLen_le_ws g.full)) hap haq (by decide))
     fun t7 ⟨h7, an, _, _, hkw, hg⟩ => ?_
   rw [wp_seqs_cons (List.cons_ne_nil _ _)]
   refine WP.mono (h7.ifBalanced_ok hg (Q := fun t1 => Stg g s (aStart v) live0 (decide (v.p % 2 = 1)) t1 ∧

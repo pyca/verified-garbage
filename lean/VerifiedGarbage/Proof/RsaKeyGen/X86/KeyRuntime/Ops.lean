@@ -18,7 +18,7 @@ theorem sub_ok {s : State} {B : Addr} {Z n N o a b : Nat}
       num t.mem B n o + num s.mem B n b =
         num s.mem B n a + 2 ^ (32 * n) * (t.gpr .ebx).toNat ∧
       (t.gpr .ebx).toNat ≤ 1 ∧ Keeps [.eax, .ecx, .edx, .ebp, .ebx] s t := by
-  have core := VG.Proof.Rsa.X86.KeyRt.sub3_ok h.full ho ha hb
+  have core := VG.Proof.Rsa.X86.KeyRt.sub3Loop_ok h.full ho ha hb
   rw [kw_full h.width] at core
   exact WP.mono core fun _ ⟨_, O, V, bit, K⟩ =>
     ⟨h.afterKeep K O (by simpa using ho) (by simp), O, V, bit, K.mono (by decide)⟩
@@ -53,7 +53,7 @@ theorem eq_ok {s : State} {B : Addr} {Z n N d a b tmp : Nat}
       Keep B n [tmp] [VG.Impl.Rsa.X86.Keys.sT, d] s.mem t.mem ∧
       slot t.mem B d = (if num s.mem B n a = num s.mem B n b then 1 else 0) ∧
       Keeps [.eax, .ecx, .edx, .ebp, .ebx] s t := by
-  have core := VG.Proof.Rsa.X86.KeyRt.eqS_ok h.full ht ha hb hta htb hd
+  have core := VG.Proof.Rsa.X86.KeyRt.eqSLoop_ok h.full ht ha hb hta htb hd
   rw [kw_full h.width] at core
   refine WP.mono core fun _ ⟨_, O, V, K⟩ => ⟨h.afterKeep K O (by simpa using ht) ?_, O, V, K⟩
   intro x hx

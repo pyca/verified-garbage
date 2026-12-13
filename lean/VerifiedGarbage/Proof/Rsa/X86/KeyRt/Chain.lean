@@ -221,6 +221,18 @@ theorem w32_withRet {s : State} {B : Addr} {Z : Nat} (h : Scr s B Z) (v : BitVec
   have := val32_withRet h v (d := d) (k := 1) (by omega)
   simpa only [val32, Nat.mul_zero, Nat.add_zero] using this
 
+/-- A stack argument lies apart from the 4 bytes below `esp`. -/
+theorem stackArg_ret {s : State} {i : Nat} (sp4 : 4 ≤ (s.gpr .esp).toNat)
+    (top : (s.gpr .esp).toNat + 4 + 4 * i + 4 ≤ 2 ^ 32) :
+    Region.Disjoint ⟨VG.Proof.Dsa.X86.stackAddress s i, 4⟩ ⟨(s.gpr .esp - 4).setWidth 64, 4⟩ := by
+  have ea : ((s.gpr .esp - 4).setWidth 64).toNat = (s.gpr .esp).toNat - 4 := by bv_omega
+  have eb : (VG.Proof.Dsa.X86.stackAddress s i).toNat = (s.gpr .esp).toNat + (4 + 4 * i) := by
+    simp only [VG.Proof.Dsa.X86.stackAddress, VG.X86.addr]
+    bv_omega
+  exact Region.disjoint_of_le (r₁ := ⟨(s.gpr .esp - 4).setWidth 64, 4⟩)
+    (r₂ := ⟨VG.Proof.Dsa.X86.stackAddress s i, 4⟩) (.inl (by dsimp only; rw [ea, eb]; omega))
+    (by dsimp only; rw [ea]; omega) (by dsimp only; rw [eb]; omega) |>.symm
+
 /-- A call argument, through a write below `esp`. -/
 theorem CallArgument.withRet {s : State} {B : Addr} {Z i : Nat} {v : BitVec 32} (h : CallArgument s B Z i v)
     (sp4 : 4 ≤ (s.gpr .esp).toNat) (top : (s.gpr .esp).toNat + 4 + 4 * i + 4 ≤ 2 ^ 32) (x : BitVec 32) :
@@ -283,6 +295,57 @@ theorem _root_.VG.Proof.Rsa.X86.Keys.KeepR.slotW {s : State} (h : RtWs L s B Z l
     (hd : ∀ d ∈ ds, e + 4 ≤ d ∨ d + 4 ≤ e) :
     VG.Proof.Rsa.X86.Keys.slot m' B e = VG.Proof.Rsa.X86.Keys.slot s.mem B e :=
   k.slot h.retFar he h.ws.hdr_le hd
+
+/-- `KeepR`'s frame as regions: the working space and the 4 bytes below `sp`. -/
+theorem _root_.VG.Proof.Rsa.X86.Keys.KeepR.frame {w : Nat} {js ds : List Nat} {sp : BitVec 32} {m m' : Mem}
+    (k : KeepR B w js ds sp m m') (far : RetFar B sp Z)
+    (hj : ∀ j ∈ js, arr w j + S w ≤ Z) (hd : ∀ d ∈ ds, d + 4 ≤ Z) :
+    Frame [⟨B, Z⟩, ⟨(sp - 4).setWidth 64, 4⟩] m m' := by
+  intro x hx
+  have h1 := hx _ List.mem_cons_self
+  have h2 := hx _ (List.mem_cons_of_mem _ List.mem_cons_self)
+  simp only [Region.Contains] at h1 h2
+  refine k x fun r hr => ?_
+  rcases List.mem_append.mp hr with hr | hr
+  · simp only [VG.Proof.Rsa.X86.Keys.ranges, List.mem_append, List.mem_map] at hr
+    rcases hr with ⟨j, hj', rfl⟩ | ⟨d, hd', rfl⟩
+    · have := hj j hj'; dsimp only; simp only [ofs]; omega
+    · have := hd d hd'; dsimp only; simp only [ofs]; omega
+  · rw [List.mem_singleton.mp hr]
+    obtain ⟨f1, f2⟩ := far
+    simp only [ofs, BitVec.toNat_sub] at f1 f2 h1 h2 ⊢
+    have hx' := x.isLt
+    have hB := B.isLt
+    have ha := ((sp - 4).setWidth 64).isLt
+    omega
+
+/-- `KeepR` as the frame from a state with some word below `esp`: the word `t` holds there. -/
+theorem _root_.VG.Proof.Rsa.X86.Keys.KeepR.toRet {w : Nat} {js ds : List Nat} {s : State} {m' : Mem}
+    (k : KeepR B w js ds (s.gpr .esp) s.mem m') (far : RetFar B (s.gpr .esp) Z) :
+    ∃ v, Keep B w js ds (withRet s v).mem m' := by
+  refine ⟨m'.readW ((s.gpr .esp - 4).setWidth 64) 32, fun x hx => ?_⟩
+  show m' x = (s.mem.writeW ((s.gpr .esp - 4).setWidth 64) (m'.readW ((s.gpr .esp - 4).setWidth 64) 32)) x
+  unfold Mem.writeW Mem.write
+  split
+  · rename_i hlt
+    rw [show 32 / 8 = 4 from rfl] at hlt
+    rw [Mem.readW, BitVec.setWidth_setWidth_of_le _ (by decide), BitVec.setWidth_eq]
+    rw [Mem.extractLsb'_read m' _ hlt]
+    congr 1
+    rw [BitVec.ofNat_toNat, BitVec.setWidth_eq]
+    bv_omega
+  · rename_i hge
+    rw [show 32 / 8 = 4 from rfl] at hge
+    refine (k x fun r hr => ?_)
+    rcases List.mem_append.mp hr with hr | hr
+    · exact hx r hr
+    · rw [List.mem_singleton.mp hr]
+      obtain ⟨f1, f2⟩ := far
+      simp only [ofs, BitVec.toNat_sub] at f1 f2 hge ⊢
+      have hx' := x.isLt
+      have hB := B.isLt
+      have ha := ((s.gpr .esp - 4).setWidth 64).isLt
+      omega
 
 theorem _root_.VG.Proof.Rsa.X86.Keys.KeepR.sp {w : Nat} {js ds : List Nat} {sp sp' : BitVec 32} {m m' : Mem}
     (k : KeepR B w js ds sp m m') (e : sp = sp') : KeepR B w js ds sp' m m' := e ▸ k

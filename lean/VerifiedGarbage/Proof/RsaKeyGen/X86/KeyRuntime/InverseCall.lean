@@ -437,7 +437,7 @@ theorem code_noSp : NoSp VG.Impl.RsaKeyGen.X86.Inverse.code := by
   · exact VG.Proof.RsaKeyGen.X86.Inverse.inner_noSp i hi
   · rfl
 
-theorem code_stack : stackUse VG.Impl.RsaKeyGen.X86.Inverse.code = 16 := rfl
+theorem code_stack : stackUse VG.Impl.RsaKeyGen.X86.Inverse.code = 20 := rfl
 
 /-- The bytes the callee may write lie in the ranges an inversion's frame names. -/
 theorem writes_ranges {a W i : Nat} (hka : kw a = W) (hw : Proof.RsaKeyGen.inverseWrites a i) :
@@ -596,7 +596,7 @@ theorem call_ok {B : Addr} {Z n N : Nat} {w : Width} {p : BitVec 32} {a : Nat} {
     rwa [kw_words h.width] at this
   have A := C.args
   refine WP.callWith VG.Proof.RsaKeyGen.X86.Inverse.verified.1 code_noSp (by decide : invArgs ≠ [])
-    (by decide : Reg.esp ∉ invArgs) (by rw [code_stack]; change 32 ≤ _; omega_using [lowSp]) C.callPre ?_
+    (by decide : Reg.esp ∉ invArgs) (by rw [code_stack]; change 36 ≤ _; omega_using [lowSp]) C.callPre ?_
   intro t rdT wrT saved frame post
   obtain ⟨e₂, mem₂, post⟩ := post
   rw [C.entry_eq] at post

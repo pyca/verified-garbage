@@ -102,7 +102,7 @@ theorem Stg.crtChecks_ok {g : Geo} {s0 s : State} {v : Vals} {c : Bool}
   refine WP.mono (h5.clrLow_ok (j := aM2) (by decide)) fun t6 h6 => ?_
   have h6' : Stg g s0 (aFin v) liveFin c t6 := h6.congr rfl
   rw [wp_seqs_cons (by simp)]
-  refine WP.mono (h6'.balanced_ok (h6'.arg parg) (h6'.arg qarg) hap haq (by decide))
+  refine WP.mono (h6'.balanced_ok (h6'.arg parg (pLen_le_ws g.full)) (h6'.arg qarg (qLen_le_ws g.full)) hap haq (by decide))
     fun t7 ⟨h7, an, _, _, hkw, hg⟩ => ?_
   have nv : num t6.mem g.B g.w aN = v.n := h6'.arrs.get (by decide)
   have htop : 2 ^ 31 ≤ mw t6.mem g.B g.w aN (g.w - 1) ↔ 2 ^ (32 * g.w - 1) ≤ v.n := by
@@ -313,7 +313,7 @@ open VG.Proof.Rsa.X86.KeyRt (MulIdx)
 /-! ## `mulMod` counting in `esi`'s high half -/
 
 section MulHi
-open VG.Proof.Rsa.X86.KeyRt (RtWs kw MulIdx mulArrs nm1 nm4 mulHead_ok addMod_ok half_ok)
+open VG.Proof.Rsa.X86.KeyRt (RtWs RtTop kw MulIdx mulArrs nm1 nm4 mulHead_ok addMod_ok half_ok)
 open VG.Impl.Rsa.X86.Keys (sB sC)
 open VG.Impl.Rsa.X86.KeyCheckRt (lay stepUnit mulTailHi mulModStepHi mulModHi)
 
@@ -344,9 +344,10 @@ theorem mulTailHi_ok {full : Bool} {s : State} (h : RtWs (lay full) s B Z len N)
 
 /-- One step. -/
 theorem mulModStepHi_ok {full : Bool} {s : State} (h : RtWs (lay full) s B Z len N) {z y x a m t : Nat}
-    (hi : MulIdx N z y x a m t) :
+    (hi : MulIdx N z y x a m t) (tp : RtTop (lay full) s) :
     WP isa (mulModStepHi full z y x a m t) s fun u => RtWs (lay full) u B Z len N ∧
-      Keep B (kw len) (mulArrs y x a t) [sB, sC] s.mem u.mem ∧ Keeps [.eax, .ecx, .edx, .ebp, .ebx, .esi] s u ∧
+      KeepR B (kw len) (mulArrs y x a t) [sB, sC] (s.gpr .esp) s.mem u.mem ∧
+      Keeps [.eax, .ecx, .edx, .ebp, .ebx, .esi] s u ∧
       u.gpr .esi = s.gpr .esi - BitVec.ofNat 32 stepUnit ∧
       u.cf = some (decide ((s.gpr .esi - BitVec.ofNat 32 stepUnit).toNat < stepUnit)) ∧
       num u.mem B (kw len) y = num s.mem B (kw len) y / 2 ∧
@@ -392,18 +393,20 @@ theorem mulModStepHi_ok {full : Bool} {s : State} (h : RtWs (lay full) s B Z len
   rw [mulModStepHi, wp_seqs_cons (List.cons_ne_nil _ _)]
   refine WP.mono (mulHead_ok h tN zN yN xN zt0.symm) fun t2 ⟨h2, k2, r2, e2⟩ => ?_
   rw [wp_seqs_cons (List.cons_ne_nil _ _)]
+  obtain sp2 : t2.gpr .esp = s.gpr .esp := r2.1 _ (by decide)
   refine WP.mono (addMod_ok h2 (o := a) (a := a) (b := t) (m := m) (z := z) (t := t + 1) aN aN tN mN zN t1N
-    at1 mt1 mt2 at3) fun t3 ⟨h3, k3, r3, e3⟩ => ?_
+    at1 mt1 mt2 at3 (tp.of_esp sp2)) fun t3 ⟨h3, k3, r3, e3⟩ => ?_
+  obtain sp3 : t3.gpr .esp = s.gpr .esp := (r3.1 _ (by decide)).trans sp2
   rw [wp_seqs_cons (List.cons_ne_nil _ _)]
   refine WP.mono (addMod_ok h3 (o := x) (a := x) (b := x) (m := m) (z := z) (t := t + 1) xN xN xN mN zN t1N
-    xt1 mt1 mt2 xt3) fun t4 ⟨h4, k4, r4, e4⟩ => ?_
+    xt1 mt1 mt2 xt3 (tp.of_esp sp3)) fun t4 ⟨h4, k4, r4, e4⟩ => ?_
   refine WP.mono (mulTailHi_ok h4 yN) fun u ⟨hu, k6, esi, c6, z6, e6⟩ => ?_
   obtain esieq : t4.gpr .esi = s.gpr .esi := by
     rw [r4.1 _ (by decide), r3.1 _ (by decide), r2.1 _ (by decide)]
-  refine ⟨hu, ((k2.mono.trans k3.mono).trans k4.mono).trans k6.mono,
+  refine ⟨hu, ((k2.keepR.mono.trans (k3.sp sp2).mono).trans (k4.sp sp3).mono).trans k6.keepR.mono,
     (r2.mono (by simp)).trans ((r3.mono (by simp)).trans ((r4.mono (by simp)).trans esi)),
     by rw [c6, esieq], by rw [z6, esieq], ?_, fun hZ hA hX hM => ?_⟩
-  · rw [e6, k4.num (nm4 yt1 yt2 yt3 hyx) (by decide) fy, k3.num (nm4 yt1 yt2 yt3 hya) (by decide) fy,
+  · rw [e6, k4.numW h3 (nm4 yt1 yt2 yt3 hyx) (by decide) yN, k3.numW h2 (nm4 yt1 yt2 yt3 hya) (by decide) yN,
       k2.num (nm1 yt0) (by decide) fy]
   · -- The values each step reads.
     obtain z2 : num t2.mem B (kw len) z = 0 := by rw [k2.num (nm1 zt0) (by decide) fz, hZ]
@@ -417,22 +420,23 @@ theorem mulModStepHi_ok {full : Bool} {s : State} (h : RtWs (lay full) s B Z len
       rw [d2]; rcases Nat.mod_two_eq_zero_or_one (num s.mem B (kw len) y) with e | e <;> simp [e] <;> omega_arith
     obtain A3 := e3 z2 (by rw [a2, mm2]; exact hA) (by rw [mm2]; exact dlt) (by rw [mm2]; exact hM)
     rw [a2, mm2, d2] at A3
-    obtain z3 : num t3.mem B (kw len) z = 0 := by rw [k3.num (nm4 zt1 zt2 zt3 hza) (by decide) fz, z2]
+    obtain z3 : num t3.mem B (kw len) z = 0 := by rw [k3.numW h2 (nm4 zt1 zt2 zt3 hza) (by decide) zN, z2]
     obtain mm3 : num t3.mem B (kw len) m = num s.mem B (kw len) m := by
-      rw [k3.num (nm4 mt1 mt2 mt3 ham.symm) (by decide) fm, mm2]
+      rw [k3.numW h2 (nm4 mt1 mt2 mt3 ham.symm) (by decide) mN, mm2]
     obtain x3 : num t3.mem B (kw len) x = num s.mem B (kw len) x := by
-      rw [k3.num (nm4 xt1 xt2 xt3 hxa) (by decide) fx, x2]
+      rw [k3.numW h2 (nm4 xt1 xt2 xt3 hxa) (by decide) xN, x2]
     obtain X4 := e4 z3 (by rw [x3, mm3]; exact hX) (by rw [x3, mm3]; exact hX) (by rw [mm3]; exact hM)
     rw [x3, mm3] at X4
     refine ⟨?_, ?_⟩
-    · rw [k6.num (nm1 hya.symm) (by decide) fa, k4.num (nm4 at1 at2 at3 hxa.symm) (by decide) fa, A3]
+    · rw [k6.num (nm1 hya.symm) (by decide) fa, k4.numW h3 (nm4 at1 at2 at3 hxa.symm) (by decide) aN, A3]
     · rw [k6.num (nm1 hyx.symm) (by decide) fx, X4]
 
 /-- The state after `i` of the `k` steps, with `o` in `esi`'s low half. -/
 structure MulHiI (full : Bool) (s0 : State) (B : Addr) (Z len N z y x a m t k o i : Nat) (u : State) : Prop where
   ws : RtWs (lay full) u B Z len N
-  keep : Keep B (kw len) (mulArrs y x a t) [sB, sC] s0.mem u.mem
+  keep : KeepR B (kw len) (mulArrs y x a t) [sB, sC] (s0.gpr .esp) s0.mem u.mem
   rest : Keeps [.eax, .ecx, .edx, .ebp, .ebx, .esi] s0 u
+  tp : RtTop (lay full) s0
   count : u.gpr .esi = BitVec.ofNat 32 ((k - i) * stepUnit + o)
   yv : num u.mem B (kw len) y = num s0.mem B (kw len) y / 2 ^ i
   value : num s0.mem B (kw len) z = 0 → num s0.mem B (kw len) a < num s0.mem B (kw len) m →
@@ -449,11 +453,13 @@ theorem mulModHiBody_ok {full : Bool} {s0 u : State} {z y x a m t k o i : Nat}
   have h := inv.ws
   have hi' := hi
   obtain ⟨ht, hz, hy, hx, ha, hm, hzy, hzx, hza, hzm, hyx, hya, hym, hxa, hxm, ham⟩ := hi'
-  obtain fz := h.ws.fit64 (j := z) (by omega_arith)
-  obtain fm := h.ws.fit64 (j := m) (by omega_arith)
-  obtain zk : num u.mem B (kw len) z = num s0.mem B (kw len) z := inv.keep.num (by simp; omega_arith) (by decide) fz
-  obtain mk : num u.mem B (kw len) m = num s0.mem B (kw len) m := inv.keep.num (by simp; omega_arith) (by decide) fm
-  refine WP.mono (mulModStepHi_ok h hi) fun u' ⟨h', k', r', c', f', y', v'⟩ => ?_
+  obtain spU : u.gpr .esp = s0.gpr .esp := inv.rest.1 _ (by decide)
+  obtain far0 : RetFar B (s0.gpr .esp) Z := by rw [← spU]; exact h.retFar
+  obtain zk : num u.mem B (kw len) z = num s0.mem B (kw len) z :=
+    inv.keep.num far0 (by simp; omega_arith) (by decide) (h.ws.arr_fit (j := z) (by omega_arith))
+  obtain mk : num u.mem B (kw len) m = num s0.mem B (kw len) m :=
+    inv.keep.num far0 (by simp; omega_arith) (by decide) (h.ws.arr_fit (j := m) (by omega_arith))
+  refine WP.mono (mulModStepHi_ok h hi (inv.tp.of_esp spU)) fun u' ⟨h', k', r', c', f', y', v'⟩ => ?_
   obtain le : (k - (i + 1)) * stepUnit + o + stepUnit = (k - i) * stepUnit + o := by
     have : k - i = k - (i + 1) + 1 := by omega_using [hik]
     rw [this, Nat.succ_mul]; omega_using []
@@ -462,7 +468,7 @@ theorem mulModHiBody_ok {full : Bool} {s0 u : State} {z y x a m t k o i : Nat}
   obtain cnt : u.gpr .esi - BitVec.ofNat 32 stepUnit = BitVec.ofNat 32 ((k - (i + 1)) * stepUnit + o) := by
     rw [inv.count, ← le, BitVec.ofNat_sub_ofNat_of_le _ _ (by unfold stepUnit; omega_using []) (by omega_using []),
       Nat.add_sub_cancel]
-  refine ⟨⟨h', inv.keep.trans k', inv.rest.trans r', by rw [c', cnt], ?_, fun hZ hA hX hM => ?_⟩, ?_⟩
+  refine ⟨⟨h', inv.keep.trans (k'.sp spU), inv.rest.trans r', inv.tp, by rw [c', cnt], ?_, fun hZ hA hX hM => ?_⟩, ?_⟩
   · rw [y', inv.yv, Nat.div_div_eq_div_mul, Nat.pow_succ]
   · obtain ⟨va, vx⟩ := inv.value hZ hA hX hM
     obtain M0 : 0 < num s0.mem B (kw len) m := by omega_arith
@@ -487,9 +493,10 @@ theorem mulModHiBody_ok {full : Bool} {s0 u : State} {z y x a m t k o i : Nat}
 `esi = o`. -/
 theorem mulModHi_ok {full : Bool} {s : State} (h : RtWs (lay full) s B Z len N) {z y x a m t k o : Nat}
     (hi : MulIdx N z y x a m t) (hk : 0 < k) (hk' : k * stepUnit + o < 2 ^ 32) (ho : o < stepUnit)
-    (c : s.gpr .esi = BitVec.ofNat 32 (k * stepUnit + o)) :
+    (c : s.gpr .esi = BitVec.ofNat 32 (k * stepUnit + o)) (tp : RtTop (lay full) s) :
     WP isa (mulModHi full z y x a m t) s fun u => RtWs (lay full) u B Z len N ∧
-      Keep B (kw len) (mulArrs y x a t) [sB, sC] s.mem u.mem ∧ Keeps [.eax, .ecx, .edx, .ebp, .ebx, .esi] s u ∧
+      KeepR B (kw len) (mulArrs y x a t) [sB, sC] (s.gpr .esp) s.mem u.mem ∧
+      Keeps [.eax, .ecx, .edx, .ebp, .ebx, .esi] s u ∧
       u.gpr .esi = BitVec.ofNat 32 o ∧
       (num s.mem B (kw len) z = 0 → num s.mem B (kw len) a < num s.mem B (kw len) m →
         num s.mem B (kw len) x < num s.mem B (kw len) m → 2 * num s.mem B (kw len) m ≤ 2 ^ (32 * kw len) →
@@ -497,7 +504,7 @@ theorem mulModHi_ok {full : Bool} {s : State} (h : RtWs (lay full) s B Z len N) 
           (num s.mem B (kw len) a + num s.mem B (kw len) y % 2 ^ k * num s.mem B (kw len) x) %
             num s.mem B (kw len) m) := by
   obtain start : MulHiI full s B Z len N z y x a m t k o 0 s :=
-    ⟨h, Keep.refl _ _ _ _ _, Keeps.refl _ _, by rw [c, Nat.sub_zero], by rw [Nat.pow_zero, Nat.div_one],
+    ⟨h, KeepR.refl _, Keeps.refl _ _, tp, by rw [c, Nat.sub_zero], by rw [Nat.pow_zero, Nat.div_one],
       fun _ hA hX _ => ⟨by rw [Nat.pow_zero, Nat.mod_one, Nat.zero_mul, Nat.add_zero, Nat.mod_eq_of_lt hA],
         by rw [Nat.pow_zero, Nat.one_mul, Nat.mod_eq_of_lt hX]⟩⟩
   refine WP.loop (M := isa) (fun j u => ∃ i, i + j = k ∧ 0 < j ∧ MulHiI full s B Z len N z y x a m t k o i u) ?_ k s
@@ -555,8 +562,7 @@ theorem Stg.operands_ok {g : Geo} {s0 s : State} {A : Nat → Nat} {live : List 
     (h : Stg g s0 A live c s) {y x m k : Nat} {cnt : List Instr}
     (hy : y ∈ live) (hx : x ∈ live) (hm : m ∈ live)
     (hyY : y ≠ aY) (hxY : x ≠ aY) (hxX : x ≠ aX) (hmY : m ≠ aY) (hmX : m ≠ aX) (hmV : m ≠ aVD)
-    (hcnt : ∀ u : State, RtWs g.L u g.B g.Z g.len nArr → Keeps bodyRegs s0 u → Outside g.B 0 g.Z s0.mem u.mem →
-      WP isa (.block cnt) u (Stepped k u)) :
+    (hcnt : ∀ u : State, (∃ A' live' c', Stg g s0 A' live' c' u) → WP isa (.block cnt) u (Stepped k u)) :
     WP isa (operands g.full y x m cnt) s fun u =>
       Stg g s0 (upd (upd (upd A aY (A y)) aX (A x)) aVD (A m)) (aVD :: aX :: aY :: live) c u ∧
       u.gpr .esi = s.gpr .esi + BitVec.ofNat 32 (k * stepUnit) := by
@@ -577,8 +583,7 @@ theorem Stg.operands_ok {g : Geo} {s0 s : State} {A : Nat → Nat} {live : List 
     (VG.Proof.Rsa.X86.KeyRt.copy_ok h2.ws (o := aVD) (a := m) (by decide) (h2.live_lt m hm2) hmV.symm))
     fun t3 ⟨h3, _, _, _, r3, _⟩ => ?_
   rw [upd_ne _ _ hmX, upd_ne _ _ hmY] at h3
-  refine WP.mono (hcnt t3 h3.ws h3.rest (VG.Proof.Rsa.X86.KeyRt.keep_outside h3.ws.ws h3.keep
-    (fun j hj => List.mem_range.mp hj) (by decide))) fun u ⟨K, mem, e⟩ => ⟨h3.regs K mem (by decide), ?_⟩
+  refine WP.mono (hcnt t3 ⟨_, _, _, h3⟩) fun u ⟨K, mem, e⟩ => ⟨h3.regs K mem (by decide), ?_⟩
   rw [e, r3.1 _ (by decide), r2.1 _ (by decide), r1.1 _ (by decide)]
 
 /-- `mulModHi` from `Stg`, with `esi = 2^16 k + o`: `[aA] := ([aY] mod 2^k) [aX] mod [m]`. -/
@@ -592,21 +597,21 @@ theorem Stg.mulHi_ok {g : Geo} {s0 s : State} {A : Nat → Nat} {live : List Nat
       (num s.mem g.B g.w aX < A m → 2 * A m ≤ 2 ^ (32 * g.w) →
         R = num s.mem g.B g.w aY % 2 ^ k * num s.mem g.B g.w aX % A m) ∧
       Stg g s0 (upd A aA R) live c t ∧ t.gpr .esi = BitVec.ofNat 32 o := by
-  refine WP.mono (mulModHi_ok h.ws hmi hk hk' ho e) fun t ⟨ht, k5, r5, e5, v5⟩ => ?_
+  refine WP.mono (mulModHi_ok h.ws hmi hk hk' ho e h.top) fun t ⟨ht, k5, r5, e5, v5⟩ => ?_
   obtain gZ : num s.mem g.B g.w aZ = 0 := by rw [h.arrs.get hz, hA0]
   obtain gA : num s.mem g.B g.w aA = 0 := by rw [h.arrs.get ha, hAA]
   obtain gM : num s.mem g.B g.w m = A m := h.arrs.get hm
   refine ⟨num t.mem g.B g.w aA, fun hlt hM => ?_, ?_, e5⟩
   · rw [gZ, gA, gM] at v5
     rw [v5 rfl (by omega_using [hlt]) hlt hM, Nat.zero_add]
-  · refine h.next ht k5 (by decide) (by decide) r5 allRegs_body ?_ h.live_lt
-      (h.vd_keep k5 (by decide) (by decide)) (h.mask_keep k5 (by decide))
+  · refine h.nextR ht k5 (by decide) (by decide) r5 allRegs_body ?_ h.live_lt
+      (h.vd_keepR k5 (by decide) (by decide)) (h.mask_keepR k5 (by decide))
     intro j hj
     by_cases ej : j = aA
     · subst ej; rw [upd_self]
     · have n := (hfree j hj).resolve_left ej
-      rw [upd_ne _ _ ej, k5.num (fun i hi ei => n (by subst ei; exact hi)) (by decide)
-        (h.ws.ws.fit64 (h.live_lt j hj)), h.arrs.get hj]
+      rw [upd_ne _ _ ej, k5.numW h.ws (fun i hi ei => n (by subst ei; exact hi)) (by decide)
+        (h.live_lt j hj), h.arrs.get hj]
 
 theorem noEsi_ltA (full : Bool) :
     ∀ i ∈ instrs (seqs (ltA full aX aVD)), VG.X86.Taint.clobbers i .esi = false := by
@@ -735,8 +740,7 @@ theorem Stg.choose_ok {g : Geo} {s0 s : State} {A : Nat → Nat} {live : List Na
       fun e => b.free j (hlive j hj) (by simp [e])⟩
   obtain ops : ∀ {u : State} {y x m k : Nat} {cnt : List Instr}, Stg g s0 A live c u →
       u.gpr .esi = BitVec.ofNat 32 i → y ∈ inputsLive → x ∈ inputsLive → m ∈ inputsLive →
-      (∀ u : State, RtWs g.L u g.B g.Z g.len nArr → Keeps bodyRegs s0 u → Outside g.B 0 g.Z s0.mem u.mem →
-        WP isa (.block cnt) u (Stepped k u)) →
+      (∀ u : State, (∃ A' live' c', Stg g s0 A' live' c' u) → WP isa (.block cnt) u (Stepped k u)) →
       WP isa (operands g.full y x m cnt) u fun u' =>
         Stg g s0 (upd (upd (upd A aY (A y)) aX (A x)) aVD (A m)) (aVD :: aX :: aY :: live) c u' ∧
         u'.gpr .esi = BitVec.ofNat 32 (k * stepUnit + i) := by
@@ -746,10 +750,11 @@ theorem Stg.choose_ok {g : Geo} {s0 s : State} {A : Nat → Nat} {live : List Na
     obtain ⟨lm, mY, mX, mV⟩ := nf m hm
     refine WP.mono (hu.operands_ok ly lx lm yY xY xX mY mX mV hcnt) fun u' ⟨h', e'⟩ => ⟨h', ?_⟩
     rw [e', eu, BitVec.ofNat_add_ofNat, Nat.add_comm]
-  obtain c33 : ∀ u : State, RtWs g.L u g.B g.Z g.len nArr → Keeps bodyRegs s0 u → Outside g.B 0 g.Z s0.mem u.mem →
-      WP isa (.block cnt33Hi) u (Stepped 33 u) := fun u _ _ _ => cnt33Hi_ok u
-  obtain cq : ∀ u : State, RtWs g.L u g.B g.Z g.len nArr → Keeps bodyRegs s0 u → Outside g.B 0 g.Z s0.mem u.mem →
-      WP isa (.block (qBitsHi g.full)) u (Stepped (8 * qa) u) := fun _ _ K O => qBitsHi_ok (qarg.keep K (by decide) O) qa2
+  obtain c33 : ∀ u : State, (∃ A' live' c', Stg g s0 A' live' c' u) →
+      WP isa (.block cnt33Hi) u (Stepped 33 u) := fun u _ => cnt33Hi_ok u
+  obtain cq : ∀ u : State, (∃ A' live' c', Stg g s0 A' live' c' u) →
+      WP isa (.block (qBitsHi g.full)) u (Stepped (8 * qa) u) := fun _ ⟨_, _, _, hu⟩ =>
+    qBitsHi_ok (hu.arg qarg (qLen_le_ws g.full)) qa2
   unfold choose
   refine WP.seq (wp_cmpi fun u U _ z => WP.block_nil ?_)
   obtain hu := h.regs (U.keeps []) U.mem (by decide)
@@ -856,11 +861,10 @@ theorem Stg.div_ok {g : Geo} {s0 s : State} {A : Nat → Nat} {live : List Nat} 
       Stg g s0 (upd (upd A aVQ Xq) aVR Xr) (aVR :: aVQ :: live) c t := by
   refine WP.mono (VG.Proof.Rsa.X86.KeyRt.div_ok h.ws (q := aVQ) (r := aVR) (d := aVD) (t := aVT) (by decide)
     (by decide) (by decide) (by decide) (by decide) (by decide) (by decide) (by decide) (by decide) (by decide)
-    h.vdTop) fun t ⟨ht, k, r, v⟩ =>
+    h.vdTop h.top) fun t ⟨ht, k, r, v⟩ =>
       ⟨num t.mem g.B g.w aVQ, num t.mem g.B g.w aVR, fun pos => ⟨(v pos).2, (v pos).1⟩, ?_⟩
-  have hw := h.ws.ws
-  refine h.next ht k (by decide) (by decide) r (by decide) ?_ ?_
-    (h.vd_keep k (by decide) (by decide)) (h.mask_keep k (by decide))
+  refine h.nextR ht k (by decide) (by decide) r (by decide) ?_ ?_
+    (h.vd_keepR k (by decide) (by decide)) (h.mask_keepR k (by decide))
   · intro j hj
     rcases List.mem_cons.mp hj with rfl | hj
     · rw [upd_self]
@@ -868,7 +872,7 @@ theorem Stg.div_ok {g : Geo} {s0 s : State} {A : Nat → Nat} {live : List Nat} 
     · rw [upd_ne _ _ (by decide), upd_self]
     obtain hn := hfree j hj
     simp only [List.mem_cons, List.not_mem_nil, or_false, not_or] at hn
-    rw [upd_ne _ _ hn.2.1, upd_ne _ _ hn.1, k.num (by simp; omega_using [hn]) (by decide) (hw.fit64 (h.live_lt j hj)),
+    rw [upd_ne _ _ hn.2.1, upd_ne _ _ hn.1, k.numW h.ws (by simp; omega_using [hn]) (by decide) (h.live_lt j hj),
       h.arrs.get hj]
   · intro j hj
     rcases List.mem_cons.mp hj with rfl | hj

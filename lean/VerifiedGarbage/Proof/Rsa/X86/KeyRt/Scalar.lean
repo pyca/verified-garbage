@@ -205,6 +205,27 @@ theorem sub3_ok {s : State} (h : RtWs L s B Z len N) {o a b : Nat} (ho : o < N) 
   · rw [num, num, num, mem, bit]; exact value
   · rw [bit]; cases c <;> decide
 
+/-- `sub3_ok` with the chain's loop in line. -/
+theorem sub3Loop_ok {s : State} (h : RtWs L s B Z len N) {o a b : Nat} (ho : o < N) (ha : a < N) (hb : b < N) :
+    WP isa (VG.Impl.Rsa.X86.KeyRt.sub3 L o a b (VG.Impl.Rsa.X86.Chain.loop .sbb)) s fun t =>
+      RtWs L t B Z len N ∧ Keep B (kw len) [o] [] s.mem t.mem ∧
+      num t.mem B (kw len) o + num s.mem B (kw len) b =
+        num s.mem B (kw len) a + 2 ^ (32 * kw len) * (t.gpr .ebx).toNat ∧
+      (t.gpr .ebx).toNat ≤ 1 ∧ Keeps [.eax, .ebx, .ecx, .edx, .ebp] s t := by
+  unfold VG.Impl.Rsa.X86.KeyRt.sub3
+  refine WP.seq (WP.mono (chainSubLoop_ok h ho ha hb false) fun u ⟨F, Kp, ⟨c, carry, value⟩, Ku⟩ => ?_)
+  refine wp_movS rfl fun v V _ => ?_
+  refine wp_logicS (.inl rfl) rfl fun t T => WP.block_nil ?_
+  obtain r : Keeps [.ebx] u t := V.keeps.trans T.keeps
+  obtain mem : t.mem = u.mem := T.mem.trans V.mem
+  obtain bit : (t.gpr .ebx).toNat = c.toNat := by
+    rw [T.gpr, V.gpr, carry, ite_eq_left rfl]
+    cases c <;> rfl
+  refine ⟨F.keep r (by decide) (by decide) (by rw [mem]; exact Outside.refl _ _ _ _), by rw [mem]; exact Kp, ?_, ?_,
+    Ku.trans (r.mono (by decide))⟩
+  · rw [num, num, num, mem, bit]; exact value
+  · rw [bit]; cases c <;> decide
+
 /-- `sub3_ok` by a call of the chain's loop (`chainSubCall_ok`): the memory is the inline
 difference's from `s` with a word `v` stored below `esp`. -/
 theorem sub3Call_ok {s : State} (h : RtWs L s B Z len N) {o a b : Nat} (ho : o < N) (ha : a < N) (hb : b < N)
@@ -526,6 +547,53 @@ theorem eqS_ok {s : State} (h : RtWs L s B Z len N) {d a b t : Nat}
     rw [k3.slot far hT h.ws.hdr_le (by simp), s2]
   refine ⟨h7, (k1.join k2.keepR (js := [t]) (ds := [VG.Impl.Rsa.X86.Keys.sT, d])).join
     (k3.join k7.keepR (js := [t]) (ds := [VG.Impl.Rsa.X86.Keys.sT, d])) (js := [t]) (ds := [VG.Impl.Rsa.X86.Keys.sT, d]),
+    ?_, ?_⟩
+  · rw [e7, u6.gpr, ite_eq_right (by decide), u5.gpr]
+    have e : (u3.mem.readW (off B VG.Impl.Rsa.X86.Keys.sT) 32).toNat = (u1.gpr .ebx).toNat := sT3
+    rw [bv_nor_bits b3 (by rw [e]; exact b1), e]
+    have p1 := VG.Proof.Rsa.borrow_iff v1 (val32_lt _ _ _ _) b1
+    have p3 := VG.Proof.Rsa.borrow_iff v3 (val32_lt _ _ _ _) b3
+    by_cases eq : num s.mem B (kw len) a = num s.mem B (kw len) b
+    · have c1 := p1.mpr (by omega_using [eq])
+      have c3 := p3.mpr (by omega_using [eq])
+      simp [c1, c3, eq]
+    · have c : ¬((u3.gpr .ebx).toNat = 0 ∧ (u1.gpr .ebx).toNat = 0) :=
+        fun hh => eq (by have := p1.mp hh.2; have := p3.mp hh.1; omega_arith)
+      simp only [c, eq, ↓reduceIte]
+  · exact (r1.mono (by decide)).trans ((r2.mono (by decide)).trans ((r3.mono (by decide)).trans
+      ((u5.keeps.mono (by decide)).trans ((u6.keeps.mono (by decide)).trans (r7.mono (by decide))))))
+
+/-- `eqS_ok` with the chain's loop in line. -/
+theorem eqSLoop_ok {s : State} (h : RtWs L s B Z len N) {d a b t : Nat}
+    (ht : t < N) (ha : a < N) (hb : b < N) (hta : t ≠ a) (htb : t ≠ b) (hd : d + 4 ≤ VG.Impl.Rsa.X86.Keys.hdr) :
+    WP isa (VG.Impl.Rsa.X86.KeyRt.eqS L d a b t (VG.Impl.Rsa.X86.Chain.loop .sbb)) s fun u => RtWs L u B Z len N ∧
+      Keep B (kw len) [t] [VG.Impl.Rsa.X86.Keys.sT, d] s.mem u.mem ∧
+      slot u.mem B d = (if num s.mem B (kw len) a = num s.mem B (kw len) b then 1 else 0) ∧
+      Keeps [.eax, .ecx, .edx, .ebp, .ebx] s u := by
+  have hT : VG.Impl.Rsa.X86.Keys.sT + 4 ≤ VG.Impl.Rsa.X86.Keys.hdr := by decide
+  unfold VG.Impl.Rsa.X86.KeyRt.eqS
+  refine WP.seq (WP.mono (sub3Loop_ok h ht ha hb) fun u1 ⟨h1, k1, v1, b1, r1⟩ => ?_)
+  refine WP.seq (WP.mono (storeSlot_ok h1 hT .ebx) fun u2 ⟨h2, k2, s2, r2⟩ => ?_)
+  refine WP.seq (WP.mono (sub3Loop_ok h2 ht hb ha) fun u3 ⟨h3, k3, v3, b3, r3⟩ => ?_)
+  have head := h3.ws.hdr_le
+  refine wp_orS (readSrc_sc h3.ws.workspace (by unfold VG.Impl.Rsa.X86.Keys.sT VG.Impl.Rsa.X86.Keys.hdr at *; omega_using [head]))
+    fun s5 u5 => ?_
+  refine wp_logicS (.inr rfl) rfl fun s6 u6 => ?_
+  have h6 := h3.keep (u5.keeps.trans u6.keeps) (by decide) (by decide)
+    (by rw [u6.mem, u5.mem]; exact Outside.refl _ _ _ _)
+  refine WP.mono (storeSlot_ok h6 hd .ebx) fun u ⟨h7, k7, e7, r7⟩ => ?_
+  have mem : s6.mem = u3.mem := u6.mem.trans u5.mem
+  rw [mem] at k7
+  have fa := h.ws.fit64 ha
+  have fb := h.ws.fit64 hb
+  have na2 : num u2.mem B (kw len) a = num s.mem B (kw len) a := by
+    rw [k2.num (by simp) (by simp; decide) fa, k1.num (by simpa using hta) (by simp) fa]
+  have nb2 : num u2.mem B (kw len) b = num s.mem B (kw len) b := by
+    rw [k2.num (by simp) (by simp; decide) fb, k1.num (by simpa using htb) (by simp) fb]
+  rw [na2, nb2] at v3
+  have sT3 : slot u3.mem B VG.Impl.Rsa.X86.Keys.sT = (u1.gpr .ebx).toNat := by rw [k3.slot hT (by simp), s2]
+  refine ⟨h7, (k1.join k2 (js := [t]) (ds := [VG.Impl.Rsa.X86.Keys.sT, d])).join
+    (k3.join k7 (js := [t]) (ds := [VG.Impl.Rsa.X86.Keys.sT, d])) (js := [t]) (ds := [VG.Impl.Rsa.X86.Keys.sT, d]),
     ?_, ?_⟩
   · rw [e7, u6.gpr, ite_eq_right (by decide), u5.gpr]
     have e : (u3.mem.readW (off B VG.Impl.Rsa.X86.Keys.sT) 32).toNat = (u1.gpr .ebx).toNat := sT3

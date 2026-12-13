@@ -251,21 +251,24 @@ theorem KS.div_w {q r d t : Nat} (h : KS g s0 A live AW liveW V ls s)
       KS g s0 (upd (upd A q Q) r R) (r :: live) AW liveW V ls u ∧
       (0 < A d → Q = A q / A d ∧ R = A q % A d) := by
   refine WP.mono (VG.Proof.Rsa.X86.KeyRt.div_ok h.rt (q := q) (r := r) (d := d) (t := t) (h.live_lt q hq) hr
-    (h.live_lt d hd) ht hqr hqd hqt hrd hrt hdt (by rw [kw_nar]; exact top)) fun u ⟨_, k, rr, res⟩ => ?_
-  rw [kw_nar] at k res
+    (h.live_lt d hd) ht hqr hqd hqt hrd hrt hdt (by rw [kw_nar]; exact top) (h.retTop _))
+    fun u ⟨_, k, rr, res⟩ => ?_
+  obtain ⟨v, k'⟩ := k.toRet h.rt.retFar
+  have h' := h.stackWrite v
+  rw [kw_nar] at k' res
   refine ⟨num u.mem g.B g.w q, num u.mem g.B g.w r, ?_, fun pos => ?_⟩
-  · refine h.core k (fun j hj => h.ws.arr_fit (by
+  · refine h'.core k' (fun j hj => h.ws.arr_fit (by
         simp only [List.mem_cons, List.not_mem_nil, or_false] at hj
         rcases hj with rfl | rfl | rfl
         · exact h.live_lt _ hq
         · exact hr
         · exact ht)) divSlots_ok (rr.mono (by decide)) ?_
       (fun j hj => (List.mem_cons.mp hj).elim (fun e => e ▸ hr) (h.live_lt j))
-      (h.arrsW_w k (fun j hj i hi => by
+      (h'.arrsW_w k' (fun j hj i hi => by
         simp only [List.mem_cons, List.not_mem_nil, or_false] at hi
         obtain ⟨a1, a2, a3⟩ := hlW j hj
         rcases hi with rfl | rfl | rfl <;> with_reducible assumption) divSlots_ok) h.liveW_lt
-      (h.sl_keep k hls) h.ls_ok
+      (h'.sl_keep k' hls) h.ls_ok
     intro j hj
     by_cases jr : j = r
     · subst jr; simp [upd]
@@ -273,14 +276,16 @@ theorem KS.div_w {q r d t : Nat} (h : KS g s0 A live AW liveW V ls s)
     · subst jq; simp [upd, jr]
     have jl : j ∈ live := (List.mem_cons.mp hj).resolve_left jr
     simp only [upd, jr, jq, ↓reduceIte]
-    rw [k.num (by
+    have e := KeepR.numW h.rt k (j := j) (by
         intro c hc
         simp only [List.mem_cons, List.not_mem_nil, or_false] at hc
         rcases hc with rfl | rfl | rfl
         · exact Ne.symm jq
         · exact Ne.symm jr
         · exact Ne.symm (hl j jl))
-      (fun e he => (divSlots_ok e he).2.1) (h.ws.fit64 (h.live_lt j jl)), h.arrs j jl]
+      (fun e he => (divSlots_ok e he).2.1) (h.live_lt j jl)
+    rw [kw_nar] at e
+    rw [e, h.arrs j jl]
   · have p : 0 < num s.mem g.B g.w d := by rw [h.arrs d hd]; exact pos
     obtain ⟨e1, e2⟩ := res p
     rw [h.arrs q hq, h.arrs d hd] at e1 e2
@@ -297,21 +302,24 @@ theorem KS.div_W {q r d t : Nat} (h : KS g s0 A live AW liveW V ls s)
       KS g s0 A live (upd (upd AW q Q) r R) (r :: liveW) V ls u ∧
       (0 < AW d → Q = AW q / AW d ∧ R = AW q % AW d) := by
   refine WP.mono (VG.Proof.Rsa.X86.KeyRt.div_ok h.rtW (q := q) (r := r) (d := d) (t := t) (h.liveW_lt q hq) hr
-    (h.liveW_lt d hd) ht hqr hqd hqt hrd hrt hdt (by rw [kw_wid]; exact top)) fun u ⟨_, k, rr, res⟩ => ?_
-  rw [kw_wid] at k res
+    (h.liveW_lt d hd) ht hqr hqd hqt hrd hrt hdt (by rw [kw_wid]; exact top) (h.retTop _))
+    fun u ⟨_, k, rr, res⟩ => ?_
+  obtain ⟨v, k'⟩ := k.toRet h.rtW.retFar
+  have h' := h.stackWrite v
+  rw [kw_wid] at k' res
   refine ⟨num u.mem g.B g.W q, num u.mem g.B g.W r, ?_, fun pos => ?_⟩
-  · refine h.core k (fun j hj => h.wsW.arr_fit (by
+  · refine h'.core k' (fun j hj => h.wsW.arr_fit (by
         simp only [List.mem_cons, List.not_mem_nil, or_false] at hj
         rcases hj with rfl | rfl | rfl
         · exact h.liveW_lt _ hq
         · exact hr
         · exact ht)) divSlots_ok (rr.mono (by decide))
-      (h.arrs_W k (fun j hj i hi => by
+      (h'.arrs_W k' (fun j hj i hi => by
         simp only [List.mem_cons, List.not_mem_nil, or_false] at hi
         obtain ⟨a1, a2, a3⟩ := hl j hj
         rcases hi with rfl | rfl | rfl <;> with_reducible assumption) divSlots_ok) h.live_lt ?_
       (fun j hj => (List.mem_cons.mp hj).elim (fun e => e ▸ hr) (h.liveW_lt j))
-      (h.sl_keep k hls) h.ls_ok
+      (h'.sl_keep k' hls) h.ls_ok
     intro j hj
     by_cases jr : j = r
     · subst jr; simp [upd]
@@ -319,14 +327,16 @@ theorem KS.div_W {q r d t : Nat} (h : KS g s0 A live AW liveW V ls s)
     · subst jq; simp [upd, jr]
     have jl : j ∈ liveW := (List.mem_cons.mp hj).resolve_left jr
     simp only [upd, jr, jq, ↓reduceIte]
-    rw [k.num (by
+    have e := KeepR.numW h.rtW k (j := j) (by
         intro c hc
         simp only [List.mem_cons, List.not_mem_nil, or_false] at hc
         rcases hc with rfl | rfl | rfl
         · exact Ne.symm jq
         · exact Ne.symm jr
         · exact Ne.symm (hlW j jl))
-      (fun e he => (divSlots_ok e he).2.1) (h.wsW.fit64 (h.liveW_lt j jl)), h.arrsW j jl]
+      (fun e he => (divSlots_ok e he).2.1) (h.liveW_lt j jl)
+    rw [kw_wid] at e
+    rw [e, h.arrsW j jl]
   · have p : 0 < num s.mem g.B g.W d := by rw [h.arrsW d hd]; exact pos
     obtain ⟨e1, e2⟩ := res p
     rw [h.arrsW q hq, h.arrsW d hd] at e1 e2

@@ -307,9 +307,11 @@ theorem product_core_ok {g : Geo} {s0 s : State} {A : Nat → Nat} {e d eLen dLe
     WP isa (VG.Impl.Rsa.X86.KeyRt.mulMod VG.Impl.Rsa.X86.RecoverRt.wid wZ wE wD wM wMod wT) s fun t =>
       KS g s0 A [aN] (AWp g e d) [wM, wMod, wZ] (fun _ => 0) [] t := by
   have upper := h.upper
-  refine WP.mono (VG.Proof.Rsa.X86.KeyRt.mulMod_ok h.rtW (by decide) (by omega_using [ePos]) (by omega_using [eBound, upper]) count)
-    fun t ⟨_, k, r, value⟩ => ?_
-  rw [kw_wid] at k value
+  refine WP.mono (VG.Proof.Rsa.X86.KeyRt.mulMod_ok h.rtW (by decide) (by omega_using [ePos]) (by omega_using [eBound, upper]) count
+    (h.retTop _)) fun t ⟨_, k, r, value⟩ => ?_
+  obtain ⟨v, k'⟩ := k.toRet h.rtW.retFar
+  have h' := h.stackWrite v
+  rw [kw_wid] at k' value
   obtain gZ : num s.mem g.B g.W wZ = 0 := by
     rw [h.arrsW wZ (by simp)]; simp [AW1, upd, wZ, wMod, wD, wE]
   obtain gE : num s.mem g.B g.W wE = e := by
@@ -333,18 +335,20 @@ theorem product_core_ok {g : Geo} {s0 s : State} {A : Nat → Nat} {e d eLen dLe
   obtain hd : ∀ d ∈ [sB, sC], SlotOk d := by
     simp only [List.mem_cons, List.not_mem_nil, or_false]
     rintro d (rfl | rfl) <;> decide
-  refine h.core k (fun j hj => h.wsW.arr_fit (by
+  refine h'.core k' (fun j hj => h.wsW.arr_fit (by
       simp only [VG.Proof.Rsa.X86.KeyRt.mulArrs, List.mem_cons, List.not_mem_nil, or_false] at hj
       rcases hj with rfl | rfl | rfl | rfl | rfl | rfl | rfl <;> decide)) hd (r.mono (by decide))
-    (h.arrs_W k (by simp only [List.mem_singleton]; rintro j rfl; decide) hd) h.live_lt ?_ ?_
+    (h'.arrs_W k' (by simp only [List.mem_singleton]; rintro j rfl; decide) hd) h.live_lt ?_ ?_
     (by simp) (by simp)
   · intro j hj
     simp only [List.mem_cons, List.not_mem_nil, or_false] at hj
     rcases hj with rfl | rfl | rfl
     · rw [result]; simp [AWp, upd]
-    · rw [k.num (by decide) (by decide) (h.wsW.fit64 (by decide)), gM]
+    · rw [show num t.mem g.B g.W wMod = num s.mem g.B g.W wMod by
+        simpa only [kw_wid] using KeepR.numW h.rtW k (j := wMod) (by decide) (by decide) (by decide), gM]
       simp [AWp, upd, wM, wMod]
-    · rw [k.num (by decide) (by decide) (h.wsW.fit64 (by decide)), gZ]
+    · rw [show num t.mem g.B g.W wZ = num s.mem g.B g.W wZ by
+        simpa only [kw_wid] using KeepR.numW h.rtW k (j := wZ) (by decide) (by decide) (by decide), gZ]
       simp [AWp, AW1, upd, wM, wMod, wZ, wE, wD]
   · simp only [List.mem_cons, List.not_mem_nil, or_false]
     rintro j (rfl | rfl | rfl) <;> decide

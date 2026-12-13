@@ -172,8 +172,8 @@ def clrLow (j : Nat) : List Instr :=
     [.mov .ecx (.mem (at_ .eax 0)), .alu .or .ecx (.imm 1), .alu .xor .ecx (.imm 1), .store (at_ .eax 0) .ecx]
 
 /-- The header word `d` one if `[a] = [b]`, else zero, through `[t]`. -/
-def eqS (d a b t : Nat) : Prog isa :=
-  .seq (sub3 L t a b) (.seq (.block [.store (sc sT) .ebx]) (.seq (sub3 L t b a)
+def eqS (d a b t : Nat) (run : Prog isa := VG.Impl.Rsa.X86.Chain.call .sbb) : Prog isa :=
+  .seq (sub3 L t a b run) (.seq (.block [.store (sc sT) .ebx]) (.seq (sub3 L t b a run)
     (.block [.alu .or .ebx (.mem (sc sT)), .alu .xor .ebx (.imm 1), .store (sc d) .ebx])))
 
 /-- OR the words' XORs into `ecx`, with public pointers and a byte count in `edx`. -/

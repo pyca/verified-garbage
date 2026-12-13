@@ -62,6 +62,33 @@ theorem Arrs.keep {m m' : Mem} {B : Addr} {w : Nat} {A : Nat → Nat} {live : Li
   rw [k.num (fun k' hk e => (hl j hj).2 (by subst e; exact hk)) hd (hw.fit64 (hl j hj).1)]
   exact h j hj
 
+/-- A step that writes none of the arrays `live`, nor more than the return address of a call
+below them. -/
+theorem Arrs.keepR {m m' : Mem} {B : Addr} {w : Nat} {A : Nat → Nat} {live : List Nat}
+    (h : Arrs m B w A live) {js ds : List Nat} {sp : BitVec 32} (k : KeepR B w js ds sp m m') {s : State}
+    {Z N : Nat} (far : RetFar B sp Z) (hw : Ws s B Z w N) (hl : ∀ j ∈ live, j < N ∧ j ∉ js)
+    (hd : ∀ d ∈ ds, d + 4 ≤ hdr) : Arrs m' B w A live := by
+  intro j hj
+  change num m' B w j = A j
+  rw [k.num far (fun k' hk e => (hl j hj).2 (by subst e; exact hk)) hd (hw.arr_fit (hl j hj).1)]
+  exact h j hj
+
+/-- `Arrs.write`, for a frame with the return address of a call. -/
+theorem Arrs.writeR {m m' : Mem} {B : Addr} {w : Nat} {A : Nat → Nat} {live : List Nat}
+    (h : Arrs m B w A live) {js ds : List Nat} {sp : BitVec 32} (k : KeepR B w js ds sp m m') {s : State}
+    {Z N : Nat} (far : RetFar B sp Z) (hw : Ws s B Z w N) {o v : Nat} (e : num m' B w o = v)
+    (hl : ∀ j ∈ live, j = o ∨ (j < N ∧ j ∉ js)) (hd : ∀ d ∈ ds, d + 4 ≤ hdr) :
+    Arrs m' B w (upd A o v) live := by
+  intro j hj
+  change num m' B w j = upd A o v j
+  simp only [upd]
+  split
+  · subst j; exact e
+  · rcases hl j hj with e' | ⟨hN, hn⟩
+    · contradiction
+    · rw [k.num far (fun k' hk e => hn (by subst e; exact hk)) hd (hw.arr_fit hN)]
+      exact h j hj
+
 /-- A step that writes `o := v`, and of the arrays `live` no other. -/
 theorem Arrs.write {m m' : Mem} {B : Addr} {w : Nat} {A : Nat → Nat} {live : List Nat}
     (h : Arrs m B w A live) {js ds : List Nat} (k : Keep B w js ds m m') {s : State} {Z N : Nat}

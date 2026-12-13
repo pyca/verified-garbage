@@ -248,7 +248,7 @@ theorem gcdIsOne_ok {s : State} {B : Addr} {Z n N : Nat} {w : Width}
       omega_using [this]
     exact (VG.Proof.RsaKeyGen.WordBounds32.low_eq (by omega_using [] : w.words n ≤ w.words n + 2)
       (by rw [V]; exact bound)).trans V
-  have core := VG.Proof.Rsa.X86.KeyRt.eqS_ok (d := kFlag) (a := 1) (b := aT2) (t := aT1) (hu.runtime hw)
+  have core := VG.Proof.Rsa.X86.KeyRt.eqSLoop_ok (d := kFlag) (a := 1) (b := aT2) (t := aT1) (hu.runtime hw)
     (by unfold aT1; omega_using [space]) (by omega_using [space]) (by unfold aT2; omega_using [space])
     (by decide) (by decide) (by decide)
   rw [kw_words h.width] at core
@@ -845,7 +845,7 @@ theorem dProduct_ok {s : State} {B : Addr} {Z n : Nat} (h : Ws s B Z n 32) (widt
     rcases hr with rfl | rfl
     all_goals simp only [arr, S, aV, VG.Impl.Rsa.X86.Keys.hdr]
     all_goals omega_arith
-  obtain addition := VG.Proof.Rsa.X86.KeyRt.chainAdd_ok (o := aD) (a := 0) (b := aV)
+  obtain addition := VG.Proof.Rsa.X86.KeyRt.chainAddLoop_ok (o := aD) (a := 0) (b := aV)
     hu.full (by decide) (by decide) (by decide) false
   simp only [kw_full h.width, VG.Proof.Rsa.X86.KeyRt.kk, Bool.toNat_false, Nat.add_zero] at addition
   refine WP.mono addition fun t ⟨_, Ot, ⟨carry, _, sum⟩, Kt⟩ => ?_
