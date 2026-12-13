@@ -214,9 +214,9 @@ structure RcMid (s : State) (B : Addr) (L w c a : Nat) (t : State) : Prop where
   a0 : t.gpr .a0 = B
   a1 : t.gpr .a1 = BitVec.ofNat 64 L
   arrs : Arrays B w [2, 3, 5] s.mem t.mem
-  keep : Keep (Pub.montRegs ++ ([.a0, .a1] : List Reg)) s t
+  keep : Keep (.ra :: Pub.montRegs ++ ([.a0, .a1] : List Reg)) s t
 
-/-- The arrays `montOp` changes are not kept by the round. -/
+/-- The arrays `montOpC` changes are not kept by the round. -/
 theorem kept_sep {w : Nat} : ∀ d k, 0 < k → (∀ i, d ≤ i → i < d + k → Kept w i) → ∀ j ∈ [2, 3, 5],
     d + k ≤ slot w j ∨ slot w j + 8 * (w + 2) ≤ d := by
   intro d k hk0 hk j hj
@@ -231,7 +231,7 @@ theorem kept_sep {w : Nat} : ∀ d k, 0 < k → (∀ i, d ≤ i → i < d + k �
 
 theorem rcHead_ok {s : State} {B : Addr} {L w c a : Nat} (h : Prep s B L w c)
     (ha : A s.mem B w 4 = a) (hac : a < c) :
-    WP isa (.seq (PublicChecked.montOp 5 4 1) (.block [.addi .a0 .s6 0, ldh .a1 hWsLen])) s
+    WP isa (.seq (PublicChecked.montOpC 5 4 1) (.block [.addi .a0 .s6 0, ldh .a1 hWsLen])) s
       (RcMid s B L w c a) := by
   have e := h.env
   have hnw := e.hs.nowrap
@@ -242,7 +242,7 @@ theorem rcHead_ok {s : State} {B : Addr} {L w c a : Nat} (h : Prep s B L w c)
   obtain hZ' : 256 + 28 * (8 * (w + 2)) ≤ 8 * L := by rw [← es]; exact hZ
   obtain hR : Nat.Coprime (2 ^ (64 * w)) c := VG.Proof.Bignum.coprime_pow2 h.odd _
   -- The witness in Montgomery form.
-  refine WP.seq (WP.mono (Pub.montOp_ok e.hs (o := 5) (a := 4) (b := 1) (by decide) (by decide) (by decide)
+  refine WP.seq (WP.mono (Pub.montOpC_ok e.hs (o := 5) (a := 4) (b := 1) (by decide) (by decide) (by decide)
     (by decide) (by decide) (by decide) (by decide) (by omega_arith) (by omega_arith)
     (by simp only [es]; omega_arith) e.a7 e.s5 e.t0 h.t1
     (by show A s.mem B w 1 < A s.mem B w 0; rw [h.r1, h.n]; exact Nat.mod_lt _ (by have := h.c3; omega_arith)))
@@ -255,7 +255,7 @@ theorem rcHead_ok {s : State} {B : Addr} {L w c a : Nat} (h : Prep s B L w c)
     rw [← Nat.mod_eq_of_lt lt₁, Nat.mod_eq_of_lt hac]
     refine VG.Proof.Bignum.mont_cancel hR ?_
     rw [eq₁, Nat.mul_mod, Nat.mod_mod, ← Nat.mul_mod, Nat.mul_assoc]
-  -- What `montOp` keeps.
+  -- What `montOpC` keeps.
   obtain sep₁ := @kept_sep w
   obtain w₁ : ∀ d, d + 8 ≤ 8 * L → (∀ i, d ≤ i → i < d + 8 → Kept w i) → word s₁.mem B d = word s.mem B d :=
     fun d hd hk => o₁.word_eq (sep₁ d 8 (by decide) hk) (by omega_arith)
@@ -412,7 +412,7 @@ theorem roundCall_ok (R : RoundImpl) {s : State} {B : Addr} {L w c a : Nat} (h :
       · rw [List.mem_singleton] at hr; subst hr
         exact fun hc => hx2 (below_sub (by have := R.stack; omega_arith) (by decide) _ (by rw [← sp₂]; exact hc))
   · have p1 : ∀ r ∈ preserved, r ∉ ([.a0, .a7, .t0, .t1] : List Reg) := by decide
-    obtain p2 : ∀ r ∈ preserved, r ∉ Pub.montRegs → r ∉ Pub.montRegs ++ ([.a0, .a1] : List Reg) := by decide
+    obtain p2 : ∀ r ∈ preserved, r ∉ Pub.montRegs → r ∉ .ra :: Pub.montRegs ++ ([.a0, .a1] : List Reg) := by decide
     rw [kt.gpr (p1 r hr), hcs r hr, k12.gpr (p2 r hr hm)]
 
 end VG.Proof.MillerRabin.RISCV64.Search
