@@ -378,21 +378,18 @@ section
 variable {G : GP} {c : Cfg} {X : State → Prop}
 
 /-- The key working space's registers. -/
-theorem ksEnter_vp : VP (St G c X) (.block (ksRegs G.pLen)) (KSt G c X) := by
+theorem ksEnter_vp : VP (St G c X) (.block ksRegs) (KSt G c X) := by
   refine VP.pub (SS.pub (c := fun _ => c) fun σ s h => h.1) [] ⟨VG.Taint.hintOfSize VG.PPC64LE.taint 64
-    (Taint.ofRegs [.r28]) (.block (ksRegs G.pLen)), by kernel_rfl⟩ (fun _ _ _ _ _ _ _ h => absurd h (by simp))
+    (Taint.ofRegs [.r28]) (.block ksRegs), by kernel_rfl⟩ (fun _ _ _ _ _ _ _ h => absurd h (by simp))
     fun σ s ⟨h, x⟩ => ?_
-  have l := h.lens
-  have kb15 : kB G.pLen < 2 ^ 15 := by rcases l with e | e | e <;> rw [e] <;> decide
-  have w15 : G.pLen / 4 < 2 ^ 15 := by rcases l with e | e | e <;> rw [e] <;> decide
-  have hb : WP isa (.block (ksRegs G.pLen)) s fun u =>
-      (u.gpr .r31 = G.KB ∧ u.gpr .r29 = BitVec.ofNat 64 G.w ∧ u.gpr .r30 = BitVec.ofNat 64 (S G.w) ∧
-        u.mem = s.mem) ∧ VG.Proof.Bignum.PPC64LE.Keep [.r29, .r30, .r31] s u := by
-    refine VG.Proof.Bignum.PPC64LE.WP.keep _ ?_ (by rfl)
-    simp only [ksRegs, stride, scr, List.cons_append, List.nil_append]
-    prun [h.gi.r28, exec_addi (show Reg.r28 ≠ .r0 by decide) kb15, exec_li w15,
-      exec_addi (show Reg.r29 ≠ .r0 by decide) (show 2 < 2 ^ 15 by decide), ofNat_stride']
-  refine WP.mono hb fun u ⟨⟨a31, a29, a30, m⟩, k⟩ => ⟨⟨h.of_keep ⟨k.gpr, k.rd, k.wr⟩ m k.sp, x⟩, a29, a30, a31⟩
+  simp only [ksRegs, stride, List.cons_append, List.nil_append]
+  refine h.ldF (mem_fKB G) (t := .r31) (by decide) fun s₁ h₁ u₁ => ?_
+  refine h₁.ldF (mem_fPL4 G) (t := .r29) (by decide) fun s₂ h₂ u₂ => ?_
+  refine h₂.wrK (exec_addi (by decide) (by decide)) (d := .r30) (by decide) fun s₃ h₃ u₃ => ?_
+  refine h₃.wrK (exec_lsl (by decide)) (d := .r30) (by decide) fun t ht u₄ => WP.block_nil ⟨⟨ht, x⟩, ?_, ?_, ?_⟩
+  · rw [u₄.other _ (by decide), u₃.other _ (by decide), u₂.gpr]
+  · rw [u₄.gpr, u₃.gpr, u₂.gpr, ofNat_stride']
+  · rw [u₄.other _ (by decide), u₃.other _ (by decide), u₂.other _ (by decide), u₁.gpr]
 
 /-- Every array zeroed, then `[aOne] = 1`. -/
 theorem ksSetup_vp :
@@ -603,25 +600,25 @@ theorem loadZ_vp {j n : Nat} {P : Addr} {bs : List Byte} (cert : CertL j)
     exact ⟨⟨h.of_op R' R.sp fK hj k vw, x⟩, kr.of_keep R'⟩
 
 /-- Array `j`, zero, := the bytes `bs` that a claim puts at byte `o` of `scratch`. -/
-theorem loadS_vp {j o n : Nat} {bs : List Byte} (cert : CertL j)
+theorem loadS_vp {j o n : Nat} {len : List Instr} {bs : List Byte} (cert : CertL j)
+    (hlen : Sets G 176 .r8 len (BitVec.ofNat 64 n))
+    (cert0 : ∃ hc, (VG.Taint.check VG.PPC64LE.taint (Taint.ofRegs [.r28]) (.block ([scr .r6 o] ++ len)) hc).isSome = true)
     (hj : j < nArrs) (hjl : j ∈ c.live) (hj0 : c.A j = 0) (hbs : (o, bs) ∈ c.cl) (hn : bs.length = n)
-    (hn0 : 0 < n) (hnw : n ≤ 4 * G.w) (ho : o < 2 ^ 15) (hn15 : n < 2 ^ 15) :
-    VP (fun σ s => KSt G c X σ s ∧ TopAll G s.mem) (loadS j o n)
+    (hn0 : 0 < n) (hnw : n ≤ 4 * G.w) (ho : o < 2 ^ 15) :
+    VP (fun σ s => KSt G c X σ s ∧ TopAll G s.mem) (loadS j o len)
       (fun σ t => KSt G { c with A := KU c.A j (Spec.Dsa.decodeBE bs), live := j :: c.live } X σ t ∧
         TopAll G t.mem) := by
   refine VP.seq (G := fun σ s => (KSt G c X σ s ∧ TopAll G s.mem) ∧ s.gpr .r6 = G.sa o ∧
       s.gpr .r8 = BitVec.ofNat 64 n)
     (VP.pub (G := G) (fun σ s hs => ⟨hs.1.1.1.gi.r28, by rw [hs.1.1.1.gi.sp, ← hs.1.1.1.gi.hG]; rfl⟩) []
-      ⟨VG.Taint.hintOfSize VG.PPC64LE.taint 64 (Taint.ofRegs [.r28]) (.block [scr .r6 o, .li .r8 n]), rfl⟩
-      (fun _ _ _ _ _ _ _ h => absurd h (by simp)) fun σ s ⟨⟨⟨h, x⟩, kr⟩, top⟩ => ?_)
+      cert0 (fun _ _ _ _ _ _ _ h => absurd h (by simp)) fun σ s ⟨⟨⟨h, x⟩, kr⟩, top⟩ => ?_)
     (loadAt_vp cert hj hjl hj0 hn0 hnw fun σ s ⟨h, x⟩ => ?_)
   · refine WP.sp_eq ?_
+    rw [List.singleton_append, show len = len ++ [] from (List.append_nil len).symm]
     refine WP.wr (exec_addi (by decide) ho) fun s₁ u₁ sp₁ _ => ?_
-    refine WP.wr (exec_li hn15) fun t u sp _ => WP.block_nil fun _ => ⟨⟨⟨⟨(h.of_upd u₁ sp₁ (by decide)).of_upd u sp
-      (by decide), x⟩, (kr.of_keep (ws := [.r6]) ⟨fun r hr => u₁.other r (by simpa using hr), u₁.rd, u₁.wr⟩).of_keep
-      (ws := [.r8]) ⟨fun r hr => u.other r (by simpa using hr), u.rd, u.wr⟩⟩, by rw [u.mem, u₁.mem]; exact top⟩, ?_, ?_⟩
-    · rw [u.other _ (by decide), u₁.gpr, h.gi.r28]
-    · rw [u.gpr]
+    refine hlen (h.of_upd u₁ sp₁ (by decide)) fun t ht K m v => WP.block_nil fun _ =>
+      ⟨⟨⟨⟨ht, x⟩, (kr.of_keep (keep1 u₁)).of_keep K⟩, by rw [m, u₁.mem]; exact top⟩, ?_, v⟩
+    rw [K.gpr (by decide), u₁.gpr, h.gi.r28]
   · have gi := h.gi
     have big := gi.wBig
     have kb := gi.kBig
@@ -691,30 +688,33 @@ abbrev CertS (j : Nat) : Prop := ∃ hc, (VG.Taint.check VG.PPC64LE.taint
   (Taint.ofRegs [.r28, .r29, .r30, .r31, .r5, .r8, .r9]) (VG.Impl.Rsa.PPC64LE.CrtValues.storeBytes j) hc).isSome = true
 
 /-- The claim at byte `o` of `scratch` := `[j]`'s low `n` bytes, big-endian. -/
-theorem storeS_vp {j o n : Nat} (cert : CertS j) (hj : j ∈ c.live) (hn0 : 0 < n) (hnw : n ≤ 4 * G.w)
+theorem storeS_vp {j o n : Nat} {len : List Instr} (cert : CertS j)
+    (hlen : Sets G 176 .r8 len (BitVec.ofNat 64 n))
+    (cert0 : ∃ hc, (VG.Taint.check VG.PPC64LE.taint (Taint.ofRegs [.r28])
+      (.block (([scr .r5 o] : List Instr) ++ len ++ ([.li .r9 0, .subi .r9 .r9 1] : List Instr))) hc).isSome = true)
+    (hj : j ∈ c.live) (hn0 : 0 < n) (hnw : n ≤ 4 * G.w)
     (ho15 : o < 2 ^ 15) (hn15 : n < 2 ^ 15) (hoc : ∀ σ s, St G c X σ s → ClOk G (o, List.replicate n 0))
     {cl' : Claims} (hcl : ∀ x ∈ cl', x ∈ c.cl ∧ Apart o n x) :
-    VP (KSt G c X) (storeS j o n)
+    VP (KSt G c X) (storeS j o len)
       (KSt G { c with cl := (o, Spec.Rsa.i2osp (c.A j % 2 ^ (8 * n)) n) :: cl' } X) := by
   refine VP.seq (G := fun σ s => KSt G c X σ s ∧ s.gpr .r5 = G.sa o ∧ s.gpr .r8 = BitVec.ofNat 64 n ∧
       s.gpr .r9 = BitVec.ofNat 64 0 - BitVec.ofNat 64 (if true then 1 else 0))
     (VP.pub (G := G) (fun σ s hs => ⟨hs.1.1.gi.r28, by rw [hs.1.1.gi.sp, ← hs.1.1.gi.hG]; rfl⟩) []
-      ⟨VG.Taint.hintOfSize VG.PPC64LE.taint 64 (Taint.ofRegs [.r28])
-        (.block [scr .r5 o, .li .r8 n, .li .r9 0, .subi .r9 .r9 1]), rfl⟩
-      (fun _ _ _ _ _ _ _ h => absurd h (by simp)) fun σ s ⟨⟨h, x⟩, kr⟩ => ?_) ?_
+      cert0 (fun _ _ _ _ _ _ _ h => absurd h (by simp)) fun σ s ⟨⟨h, x⟩, kr⟩ => ?_) ?_
   · refine WP.sp_eq ?_
+    rw [List.append_assoc, List.singleton_append]
     refine WP.wr (exec_addi (by decide) ho15) fun s₁ u₁ sp₁ _ => ?_
-    refine WP.wr (exec_li hn15) fun s₂ u₂ sp₂ _ => ?_
+    refine hlen (h.of_upd u₁ sp₁ (by decide)) fun s₂ h₂ u₂ m₂ v₂ => ?_
     refine WP.wr (exec_li (by decide)) fun s₃ u₃ sp₃ _ => ?_
     refine WP.wr (exec_subi (by decide) (by decide)) fun t u sp _ => WP.block_nil fun _ => ?_
     have K : Keep [.r5, .r8, .r9] s t := ⟨fun r hr => by
         simp only [List.mem_cons, List.not_mem_nil, or_false, not_or] at hr
-        rw [u.other _ hr.2.2, u₃.other _ hr.2.2, u₂.other _ hr.2.1, u₁.other _ hr.1],
-      by rw [u.rd, u₃.rd, u₂.rd, u₁.rd], by rw [u.wr, u₃.wr, u₂.wr, u₁.wr]⟩
-    refine ⟨⟨⟨h.of_keep K (by rw [u.mem, u₃.mem, u₂.mem, u₁.mem]) (by rw [sp, sp₃, sp₂, sp₁]), x⟩,
+        rw [u.other _ hr.2.2, u₃.other _ hr.2.2, u₂.gpr (by simpa using hr.2.1), u₁.other _ hr.1],
+      by rw [u.rd, u₃.rd, u₂.2.1, u₁.rd], by rw [u.wr, u₃.wr, u₂.2.2, u₁.wr]⟩
+    refine ⟨⟨⟨h.of_keep K (by rw [u.mem, u₃.mem, m₂, u₁.mem]) (by rw [sp, sp₃, h₂.gi.sp, h.gi.sp]), x⟩,
       kr.of_keep K⟩, ?_, ?_, ?_⟩
-    · rw [u.other _ (by decide), u₃.other _ (by decide), u₂.other _ (by decide), u₁.gpr, h.gi.r28]
-    · rw [u.other _ (by decide), u₃.other _ (by decide), u₂.gpr]
+    · rw [u.other _ (by decide), u₃.other _ (by decide), u₂.gpr (by decide), u₁.gpr, h.gi.r28]
+    · rw [u.other _ (by decide), u₃.other _ (by decide), v₂]
     · rw [u.gpr, u₃.gpr]; rfl
   refine VP.pub (G := G) (fun σ s hs => ⟨hs.1.1.1.gi.r28, by rw [hs.1.1.1.gi.sp, ← hs.1.1.1.gi.hG]; rfl⟩)
     [.r29, .r30, .r31, .r5, .r8, .r9] cert (fun σ₁ σ₂ s₁ s₂ ⟨⟨_, a⟩, a5, a8, a9⟩ ⟨⟨_, b⟩, b5, b8, b9⟩ r hr => by

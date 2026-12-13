@@ -120,10 +120,12 @@ def sha1Ok : HashOk sha1 where
   digest := Proof.Sha1.digest_eq
   H := Spec.Sha1.hash
   hash msg h := (Proof.Sha1.hash_eq msg).trans (hash_blk _ _ h)
-  cert1 L := ⟨VG.Taint.hintOfSize VG.PPC64LE.taint 64 (Taint.ofRegs [.r28])
-    (.block (ivStore sha1.iv ++ [scr .r26 sState, scr .r27 (wB L), scr .r4 sMsg])), by kernel_rfl⟩
+  cert1 := ⟨VG.Taint.hintOfSize VG.PPC64LE.taint 64 (Taint.ofRegs [.r28])
+    (.block (ivStore sha1.iv ++ [scr .r26 sState, ld .r27 fWB, scr .r4 sMsg])), by kernel_rfl⟩
   cert3 dst := ⟨VG.Taint.hintOfSize VG.PPC64LE.taint 64 (Taint.ofRegs [.r28, .r26])
     (.block ([.addi .r28 .r28 dst] ++ VG.Impl.MdStream.PPC64LE.out32 5 true ++ [.subi .r28 .r28 dst])), by kernel_rfl⟩
+  cert3r := ⟨VG.Taint.hintOfSize VG.PPC64LE.taint 64 (Taint.ofRegs [.r28, .r26, .r24])
+    (.block ([.add .r28 .r28 .r24] ++ VG.Impl.MdStream.PPC64LE.out32 5 true ++ [.sub .r28 .r28 .r24])), by kernel_rfl⟩
 
 def sha256Ok : HashOk sha256 where
   P := sha256Params
@@ -148,10 +150,12 @@ def sha256Ok : HashOk sha256 where
   digest := Proof.Sha256.digest_eq
   H := Spec.Sha256.hash
   hash msg h := (Proof.Sha256.hash_eq msg).trans (hash_blk _ _ h)
-  cert1 L := ⟨VG.Taint.hintOfSize VG.PPC64LE.taint 64 (Taint.ofRegs [.r28])
-    (.block (ivStore sha256.iv ++ [scr .r26 sState, scr .r27 (wB L), scr .r4 sMsg])), by kernel_rfl⟩
+  cert1 := ⟨VG.Taint.hintOfSize VG.PPC64LE.taint 64 (Taint.ofRegs [.r28])
+    (.block (ivStore sha256.iv ++ [scr .r26 sState, ld .r27 fWB, scr .r4 sMsg])), by kernel_rfl⟩
   cert3 dst := ⟨VG.Taint.hintOfSize VG.PPC64LE.taint 64 (Taint.ofRegs [.r28, .r26])
     (.block ([.addi .r28 .r28 dst] ++ VG.Impl.MdStream.PPC64LE.out32 8 true ++ [.subi .r28 .r28 dst])), by kernel_rfl⟩
+  cert3r := ⟨VG.Taint.hintOfSize VG.PPC64LE.taint 64 (Taint.ofRegs [.r28, .r26, .r24])
+    (.block ([.add .r28 .r28 .r24] ++ VG.Impl.MdStream.PPC64LE.out32 8 true ++ [.sub .r28 .r28 .r24])), by kernel_rfl⟩
 
 theorem sha1_length (bs : List Byte) : (Spec.Sha1.hash bs).length = 20 := by
   rw [Proof.Sha1.hash_eq]; exact Proof.Sha1.md.digest_length _
@@ -382,15 +386,15 @@ end
 
 end
 
-/-! # DSA parameter generation on PPC64LE: the three geometries
+/-! # DSA parameter generation on PPC64LE: the two geometries
 
-`geo pLen qLen G v ck`: the geometry of `(pLen, qLen)`, hashing with `G`,
-testing with the probable-prime functions over the Miller–Rabin round `v`,
-whose candidates are at the start of their working space, and checking the
-domain with `ck`; `geoOk`: its proofs, for every call with those lengths;
-`params_verified`: the three of them meet the contract of
-`vg_dsa_parameter_search`, and `search_params` with `vg_dsa_check_parameters`
-as the check.
+`geo qLen G v ck pCall`: the geometry of a `qLen`-octet subgroup, hashing
+with `G`, testing q with the probable-prime function over the Miller–Rabin
+round `v`, p by `pCall`, and checking the domain with `ck`; `geo1` serves
+(1024, 160), `geo2` (2048, 256) and (3072, 256), testing p by the function
+of its width. `geoOk1`, `geoOk2`: their proofs, for every call they serve;
+`params_verified`: the two meet the contract of `vg_dsa_parameter_search`,
+and `search_params` with `vg_dsa_check_parameters` as the check.
 -/
 
 @[expose] public section
@@ -400,18 +404,21 @@ open VG VG.PPC64LE
 open VG.Impl.Dsa.PPC64LE.Generation
 open VG.Proof.MillerRabin.PPC64LE (RoundImpl)
 
-/-- The geometry of `(pLen, qLen)`, hashing with `G`, testing with the round
-`v`, checking with `ck`. -/
-def geo (pLen qLen : Nat) (G : Hash) (v : RoundImpl) (ck : Prog isa) : Geo where
-  pLen := pLen
+/-- The probable-prime test of `pL`-octet numbers over the round `v`: its name. -/
+def pName (pL : Nat) (v : RoundImpl) : String :=
+  s!"vg_dsa_probable_prime_{(Impl.Dsa.PPC64LE.ProbablePrime.layout (8 * pL)).bits}" ++ v.suffix
+
+/-- Its code. -/
+def pCode (pL : Nat) (v : RoundImpl) : Prog isa := Impl.Dsa.PPC64LE.ProbablePrime.code (8 * pL) v.name v.code
+
+/-- The geometry of a `qLen`-octet subgroup, hashing with `G`, testing q
+with the round `v`, p by `pCall`, checking with `ck`. -/
+def geo (qLen : Nat) (G : Hash) (v : RoundImpl) (ck pCall : Prog isa) : Geo where
   qLen := qLen
   G := G
-  qCand := 0
-  qName := s!"vg_dsa_probable_prime_{(Impl.Dsa.PPC64LE.ProbablePrime.layout (8 * qLen)).bits}" ++ v.suffix
-  qCode := Impl.Dsa.PPC64LE.ProbablePrime.code (8 * qLen) v.name v.code
-  pCand := 0
-  pName := s!"vg_dsa_probable_prime_{(Impl.Dsa.PPC64LE.ProbablePrime.layout (8 * pLen)).bits}" ++ v.suffix
-  pCode := Impl.Dsa.PPC64LE.ProbablePrime.code (8 * pLen) v.name v.code
+  qName := pName qLen v
+  qCode := pCode qLen v
+  pCall := pCall
   checkName := "vg_dsa_check_parameters"
   checkCode := ck
 
@@ -434,92 +441,103 @@ theorem primeOk (v : RoundImpl) (bits : Nat) (hb : VG.Proof.Dsa.PPC64LE.Prime.Bi
 /-- A test's layout in the working space of the tests of a `pLen`-byte search. -/
 theorem lay_ok (pL bits : Nat) (h : Impl.Dsa.PPC64LE.ProbablePrime.keyOff +
       8 * Impl.Dsa.PPC64LE.ProbablePrime.keyWords bits ≤ 8 * wWords pL)
-    (hc : bits / 8 ≤ 8 * wWords pL) (h15 : wB pL < 2 ^ 15) :
+    (hc : bits / 8 ≤ 8 * wWords pL) :
     (Impl.Dsa.PPC64LE.ProbablePrime.layout bits).size ≤ 8 * wWords pL ∧
       (∀ r ∈ (Impl.Dsa.PPC64LE.ProbablePrime.layout bits).scratch, r.1 + r.2 ≤ 8 * wWords pL) ∧
-      (Impl.Dsa.PPC64LE.ProbablePrime.layout bits).candidate +
-        (Impl.Dsa.PPC64LE.ProbablePrime.layout bits).bits / 8 ≤ 8 * wWords pL ∧
-      wB pL + (Impl.Dsa.PPC64LE.ProbablePrime.layout bits).candidate < 2 ^ 15 := by
-  simp only [Impl.Dsa.PPC64LE.ProbablePrime.layout, List.mem_singleton, forall_eq,
-    Impl.Dsa.PPC64LE.ProbablePrime.saveOff, Impl.Dsa.PPC64LE.ProbablePrime.keyOff] at h ⊢
-  omega_using [h, hc, h15]
+      (Impl.Dsa.PPC64LE.ProbablePrime.layout bits).candidate = 0 ∧
+      (Impl.Dsa.PPC64LE.ProbablePrime.layout bits).bits / 8 ≤ 8 * wWords pL := by
+  refine ⟨?_, ?_, rfl, hc⟩ <;>
+    simp only [Impl.Dsa.PPC64LE.ProbablePrime.layout, List.mem_singleton, forall_eq,
+      Impl.Dsa.PPC64LE.ProbablePrime.saveOff, Impl.Dsa.PPC64LE.ProbablePrime.keyOff] at h ⊢ <;>
+    omega_using [h]
+
+/-- The call of the probable-prime test of `pL`-octet numbers, for a search of that width. -/
+theorem callOk (v : RoundImpl) {G : GP} {pL : Nat} (hp : G.pLen = pL)
+    (hb : VG.Proof.Dsa.PPC64LE.Prime.Bits (8 * pL))
+    (lp : Impl.Dsa.PPC64LE.ProbablePrime.keyOff + 8 * Impl.Dsa.PPC64LE.ProbablePrime.keyWords (8 * pL) ≤
+      8 * wWords pL) (hc : 8 * pL / 8 ≤ 8 * wWords pL) :
+    PrimeCallOk G (Impl.Dsa.PPC64LE.ProbablePrime.layout (8 * pL)) (.call (pName pL v) (pCode pL v)) := by
+  obtain ⟨hs, hr, -, -⟩ := lay_ok pL (8 * pL) lp hc
+  exact primeCall_vp (primeOk v (8 * pL) hb) (by rw [hp]; exact hs) (by rw [hp]; exact hr)
 
 /-- A geometry's proofs, from its facts that do not depend on the call. -/
 theorem genOk {g : Geo} {HO : HashOk g.G} {pL qL : Nat} {G : GP} (hex : ∃ σ, CIn 176 σ ∧ mkG σ = G)
-    (hp : G.pLen = pL) (hq : G.qLen = qL) (gp : g.pLen = pL) (gq : g.qLen = qL)
+    (hp : G.pLen = pL) (hq : G.qLen = qL) (gq : g.qLen = qL)
     (okq : PrimeOk (Impl.Dsa.PPC64LE.ProbablePrime.layout (8 * qL)) g.qCode)
-    (okp : PrimeOk (Impl.Dsa.PPC64LE.ProbablePrime.layout (8 * pL)) g.pCode)
-    (hqc : g.qCand = 0) (hpc : g.pCand = 0)
+    (okp : PrimeCallOk G (Impl.Dsa.PPC64LE.ProbablePrime.layout (8 * pL)) g.pCall)
     (lq : Impl.Dsa.PPC64LE.ProbablePrime.keyOff + 8 * Impl.Dsa.PPC64LE.ProbablePrime.keyWords (8 * qL) ≤
       8 * wWords pL)
-    (lp : Impl.Dsa.PPC64LE.ProbablePrime.keyOff + 8 * Impl.Dsa.PPC64LE.ProbablePrime.keyWords (8 * pL) ≤
-      8 * wWords pL)
-    (hcq : 8 * qL / 8 ≤ 8 * wWords pL) (hcp : 8 * pL / 8 ≤ 8 * wWords pL) (h15 : wB pL < 2 ^ 15)
-    (gcert : CertC pL qL) (hck : CheckOk g.checkCode) (hk4 : 4 * g.G.k = qL)
+    (hcq : 8 * qL / 8 ≤ 8 * wWords pL) (hcp : 8 * pL / 8 ≤ 8 * wWords pL)
+    (gcert : CertC qL) (hck : CheckOk g.checkCode) (hk4 : 4 * g.G.k = qL)
     (hH : ∀ m, HO.H m = Spec.Dsa.seedHash (8 * qL) m)
     (hlen : ∀ bs, 8 * (Spec.Dsa.seedHash (8 * qL) bs).length = 8 * qL) :
     GenOk G g HO (Impl.Dsa.PPC64LE.ProbablePrime.layout (8 * qL))
       (Impl.Dsa.PPC64LE.ProbablePrime.layout (8 * pL)) := by
   obtain ⟨σ, pre, rfl⟩ := hex
   subst hp hq
-  obtain ⟨qs, qr, qf, q15⟩ := lay_ok _ _ lq hcq h15
-  obtain ⟨ps, pr, pf, p15⟩ := lay_ok _ _ lp hcp h15
+  obtain ⟨qs, qr, qc, qf⟩ := lay_ok _ _ lq hcq
   exact {
     okq, okp, gcert, hck, hk4, hH, hlen
-    qlay := ⟨rfl, hqc.symm, qs, qr, qf, q15⟩
-    lay := ⟨rfl, hpc.symm, ps, pr, pf, p15⟩
+    qlay := ⟨rfl, qc, qs, qr, qf⟩
+    lay := ⟨rfl, rfl, hcp⟩
     hlq := pre.lens
-    hp := gp
     hq := gq
     hwl := by simp [mkG, Spec.Rsa.bytesAt]
     h64 := BitVec.isLt _
     hqL := rfl
     k0 := pre.seeds }
 
-def geo1 (v : RoundImpl) (ck : Prog isa) : Geo := geo 128 20 sha1 v ck
-def geo2 (v : RoundImpl) (ck : Prog isa) : Geo := geo 256 32 sha256 v ck
-def geo3 (v : RoundImpl) (ck : Prog isa) : Geo := geo 384 32 sha256 v ck
+/-- The test of p for (1024, 160) parameters. -/
+def pCall1 (v : RoundImpl) : Prog isa := .call (pName 128 v) (pCode 128 v)
 
-theorem cert1 : CertC 128 20 := ⟨_, by taint_decide_rel, by rfl⟩
-theorem cert2 : CertC 256 32 := ⟨_, by taint_decide_rel, by rfl⟩
-theorem cert3 : CertC 384 32 := ⟨_, by taint_decide_rel, by rfl⟩
+/-- The test of p for (2048, 256) and (3072, 256) parameters: that of its width. -/
+def pCall23 (v : RoundImpl) : Prog isa := pCall2 256 (pName 256 v) (pCode 256 v) (pName 384 v) (pCode 384 v)
 
-def geoOk1 (v : RoundImpl) {ck : Prog isa} (hck : CheckOk ck) : GeoOk (geo1 v ck) 128 20 where
+def geo1 (v : RoundImpl) (ck : Prog isa) : Geo := geo 20 sha1 v ck (pCall1 v)
+def geo2 (v : RoundImpl) (ck : Prog isa) : Geo := geo 32 sha256 v ck (pCall23 v)
+
+theorem cert1 : CertC 20 := ⟨_, by taint_decide_rel, by rfl⟩
+theorem cert2 : CertC 32 := ⟨_, by taint_decide_rel, by rfl⟩
+
+def geoOk1 (v : RoundImpl) {ck : Prog isa} (hck : CheckOk ck) : GeoOk (geo1 v ck) (· = 128) 20 where
   HO := sha1Ok
   Lq := Impl.Dsa.PPC64LE.ProbablePrime.layout 160
-  Lp := Impl.Dsa.PPC64LE.ProbablePrime.layout 1024
-  ok _ hex hp hq := genOk hex hp hq rfl rfl (primeOk v 160) (primeOk v 1024) rfl rfl (by decide) (by decide)
-    (by decide) (by decide) (by decide) cert1 hck rfl (fun _ => rfl) (fun bs => by
-      show 8 * (Spec.Sha1.hash bs).length = _; rw [sha1_length])
+  Lp p := Impl.Dsa.PPC64LE.ProbablePrime.layout (8 * p)
+  ok G hex hp hq := by
+    obtain hp : G.pLen = 128 := hp
+    rw [hp]
+    exact genOk hex hp hq rfl (primeOk v 160) (callOk v hp (by decide) (by decide) (by decide)) (by decide)
+      (by decide) (by decide) cert1 hck rfl (fun _ => rfl) (fun bs => by
+        show 8 * (Spec.Sha1.hash bs).length = _; rw [sha1_length])
   hlb := by exact (by decide : Proof.Sha1.md.lenBytes 20 =
     [0, 0, 0, 0, 0, 0, BitVec.ofNat 8 (8 * 20 / 256), BitVec.ofNat 8 (8 * 20 % 256)])
 
-def geoOk2 (v : RoundImpl) {ck : Prog isa} (hck : CheckOk ck) : GeoOk (geo2 v ck) 256 32 where
+def geoOk2 (v : RoundImpl) {ck : Prog isa} (hck : CheckOk ck) :
+    GeoOk (geo2 v ck) (fun p => p = 256 ∨ p = 384) 32 where
   HO := sha256Ok
   Lq := Impl.Dsa.PPC64LE.ProbablePrime.layout 256
-  Lp := Impl.Dsa.PPC64LE.ProbablePrime.layout 2048
-  ok _ hex hp hq := genOk hex hp hq rfl rfl (primeOk v 256) (primeOk v 2048) rfl rfl (by decide) (by decide)
-    (by decide) (by decide) (by decide) cert2 hck rfl (fun _ => rfl) (fun bs => by
-      show 8 * (Spec.Sha256.hash bs).length = _; rw [sha256_length])
-  hlb := by exact (by decide : Proof.Sha256.md.lenBytes 32 =
-    [0, 0, 0, 0, 0, 0, BitVec.ofNat 8 (8 * 32 / 256), BitVec.ofNat 8 (8 * 32 % 256)])
-
-def geoOk3 (v : RoundImpl) {ck : Prog isa} (hck : CheckOk ck) : GeoOk (geo3 v ck) 384 32 where
-  HO := sha256Ok
-  Lq := Impl.Dsa.PPC64LE.ProbablePrime.layout 256
-  Lp := Impl.Dsa.PPC64LE.ProbablePrime.layout 3072
-  ok _ hex hp hq := genOk hex hp hq rfl rfl (primeOk v 256) (primeOk v 3072) rfl rfl (by decide) (by decide)
-    (by decide) (by decide) (by decide) cert3 hck rfl (fun _ => rfl) (fun bs => by
-      show 8 * (Spec.Sha256.hash bs).length = _; rw [sha256_length])
+  Lp p := Impl.Dsa.PPC64LE.ProbablePrime.layout (8 * p)
+  ok G hex hp hq := by
+    rcases hp with hp | hp
+    · rw [hp]
+      exact genOk hex hp hq rfl (primeOk v 256)
+        (primeCall2_vp (by decide) (.inl ⟨hp, callOk v hp (by decide) (by decide) (by decide)⟩)) (by decide)
+        (by decide) (by decide) cert2 hck rfl (fun _ => rfl) (fun bs => by
+          show 8 * (Spec.Sha256.hash bs).length = _; rw [sha256_length])
+    · rw [hp]
+      exact genOk hex hp hq rfl (primeOk v 256)
+        (primeCall2_vp (by decide) (.inr ⟨by rw [hp]; decide, callOk v hp (by decide) (by decide) (by decide)⟩))
+        (by decide) (by decide) (by decide) cert2 hck rfl (fun _ => rfl) (fun bs => by
+          show 8 * (Spec.Sha256.hash bs).length = _; rw [sha256_length])
   hlb := by exact (by decide : Proof.Sha256.md.lenBytes 32 =
     [0, 0, 0, 0, 0, 0, BitVec.ofNat 8 (8 * 32 / 256), BitVec.ofNat 8 (8 * 32 % 256)])
 
 /-- `vg_dsa_parameter_search` over the round `v` and the check `ck` meets
 its contract. -/
 theorem params_verified (v : RoundImpl) {ck : Prog isa} (hck : CheckOk ck) :
-    Verified target (code (geo1 v ck) (geo2 v ck) (geo3 v ck))
+    Verified target (code (geo1 v ck) (geo2 v ck))
       (Proof.Dsa.parameterSearchAskedContract (abi.withConsts Impl.RsaKeyGen.TrialTable32.consts) 176) :=
-  search_verified (geoOk1 v hck) (geoOk2 v hck) (geoOk3 v hck)
+  search_verified (geoOk1 v hck) (geoOk2 v hck)
 
 /-- `vg_dsa_check_parameters`, which uses no stack. -/
 theorem checkOk : CheckOk Impl.Dsa.PPC64LE.Params.checkParameters :=
@@ -528,11 +546,10 @@ theorem checkOk : CheckOk Impl.Dsa.PPC64LE.Params.checkParameters :=
 /-- The geometries with `vg_dsa_check_parameters` as the check. -/
 def gen1 (v : RoundImpl) : Geo := geo1 v Impl.Dsa.PPC64LE.Params.checkParameters
 def gen2 (v : RoundImpl) : Geo := geo2 v Impl.Dsa.PPC64LE.Params.checkParameters
-def gen3 (v : RoundImpl) : Geo := geo3 v Impl.Dsa.PPC64LE.Params.checkParameters
 
 /-- `vg_dsa_parameter_search` over the round `v` meets its contract. -/
 theorem search_params (v : RoundImpl) :
-    Verified target (code (gen1 v) (gen2 v) (gen3 v))
+    Verified target (code (gen1 v) (gen2 v))
       (Proof.Dsa.parameterSearchAskedContract (abi.withConsts Impl.RsaKeyGen.TrialTable32.consts) 176) :=
   params_verified v checkOk
 

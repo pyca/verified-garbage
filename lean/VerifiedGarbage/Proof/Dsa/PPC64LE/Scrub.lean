@@ -779,10 +779,10 @@ theorem verifyPrevalidated_scrubbed :
 round: evaluated here. -/
 theorem parameterSearchSide (v : Proof.MillerRabin.PPC64LE.RoundImpl)
     (hv : v ∈ Proof.Variants.MillerRabin.PPC64LE.variants) :
-    scrubSide (Impl.Dsa.PPC64LE.Generation.code (Gen.gen1 v) (Gen.gen2 v) (Gen.gen3 v)) 176
+    scrubSide (Impl.Dsa.PPC64LE.Generation.code (Gen.gen1 v) (Gen.gen2 v)) 176
       (Spec.Dsa.parameterSearchSig.retBits 64) Impl.Scrub.PPC64LE.Clear.all = true := by
   have h : (Proof.Variants.MillerRabin.PPC64LE.variants.all fun v =>
-      scrubSide (Impl.Dsa.PPC64LE.Generation.code (Gen.gen1 v) (Gen.gen2 v) (Gen.gen3 v)) 176
+      scrubSide (Impl.Dsa.PPC64LE.Generation.code (Gen.gen1 v) (Gen.gen2 v)) 176
         (Spec.Dsa.parameterSearchSig.retBits 64) Impl.Scrub.PPC64LE.Clear.all) = true := by lit_decide
   exact List.all_eq_true.mp h v hv
 
@@ -794,7 +794,7 @@ theorem parameterSearch_asked (v : Proof.MillerRabin.PPC64LE.RoundImpl)
     VerifiedScrubbed PPC64LE.target (Impl.Dsa.PPC64LE.Fn.parameterSearch v.suffix v.code)
       (Proof.Dsa.parameterSearchAskedContract (PPC64LE.abi.withConsts Impl.RsaKeyGen.TrialTable32.consts) 176) 32 :=
   verifiedScrubbedAll (api := Proof.Dsa.parameterSearchAskedApi) {
-      code := Impl.Dsa.PPC64LE.Generation.code (Gen.gen1 v) (Gen.gen2 v) (Gen.gen3 v)
+      code := Impl.Dsa.PPC64LE.Generation.code (Gen.gen1 v) (Gen.gen2 v)
       verified := Gen.search_params v }
     176 Impl.Scrub.PPC64LE.Clear.all
     (parameterSearchOut Impl.RsaKeyGen.TrialTable32.consts 176)

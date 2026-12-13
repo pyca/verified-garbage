@@ -56,9 +56,10 @@ abbrev pZ (pLen : Nat) : Nat := kB pLen - pB
 /-- The P space's digits. -/
 abbrev pw (pLen : Nat) : Nat := pLen / 8
 
-/-- The code before the power: p into array 0, and `R² mod p` into array 1. -/
-abbrev powA (pLen : Nat) : Prog isa :=
-  .seq (.seq (.seq (.block (enterP pLen ++ [scr .r12 sPBE, .li .r6 pLen])) (VG.Impl.Dsa.PPC64LE.loadArr 0))
+/-- The code before the power, after the P space's registers: p into array 0,
+and `R² mod p` into array 1. -/
+abbrev powA : Prog isa :=
+  .seq (.seq (VG.Impl.Dsa.PPC64LE.loadArr 0)
     (.block (PublicChecked.base .r5 1 ++ PublicChecked.base .r8 2 ++ PublicChecked.base .r9 3))) Precompute.r2
 
 theorem pZ_eq {pLen : Nat} (h : pLen = 128 ∨ pLen = 256 ∨ pLen = 384) : slot (pw pLen) 28 = pZ pLen := by
@@ -68,14 +69,18 @@ theorem pZ_eq {pLen : Nat} (h : pLen = 128 ∨ pLen = 256 ∨ pLen = 384) : slot
 def powARegs : List Reg :=
   [.r0, .r3, .r4, .r5, .r6, .r8, .r9, .r10, .r11, .r12, .r14, .r15, .r16, .r17, .r20, .r21, .r23, .r29, .r31]
 
-/-- `powA`: into the P space at `B = S + pB`, p from the `pLen` bytes at
+/-- `powA`: in the P space at `B = S + pB`, p from the `pLen` bytes at
 `S + sPBE` into array 0 (word `w` zero), and `R² mod p` into array 1. -/
 theorem powA_ok {s : State} {S : Addr} {pLen : Nat} (hl : pLen = 128 ∨ pLen = 256 ∨ pLen = 384)
-    (h28 : s.gpr .r28 = S) (hs : Scr s (off S pB) (pZ pLen))
+    (hs : Scr s (off S pB) (pZ pLen))
+    (a21 : s.gpr .r21 = off S pB) (a23 : s.gpr .r23 = off S pB) (a31 : s.gpr .r31 = off S pB)
+    (a10 : s.gpr .r10 = off (off S pB) (slot (pw pLen) 0)) (a11 : s.gpr .r11 = BitVec.ofNat 64 (2 * pw pLen))
+    (a29 : s.gpr .r29 = BitVec.ofNat 64 (8 * (pw pLen + 2))) (a12 : s.gpr .r12 = off S sPBE)
+    (a6 : s.gpr .r6 = BitVec.ofNat 64 pLen)
     (hrd : ∀ i < pLen, InRegions (s.rd ++ s.wr) (off (off S sPBE) i) 1)
     (hsep : ∀ i < pLen, ∀ x, ofs (off S pB) x < pZ pLen → off (off S sPBE) i ≠ x)
     (hp : 2 ≤ Spec.Rsa.os2ip (Spec.Rsa.bytesAt s.mem (off S sPBE) pLen)) :
-    WP isa (powA pLen) s fun t =>
+    WP isa powA s fun t =>
       (Env t (off S pB) (pZ pLen) (pw pLen) ∧ t.gpr .r21 = off S pB ∧ t.gpr .r23 = off S pB ∧
         arr t.mem (off S pB) (pw pLen) 0 = Spec.Rsa.os2ip (Spec.Rsa.bytesAt s.mem (off S sPBE) pLen) ∧
         word t.mem (off S pB) (slot (pw pLen) 0 + 8 * pw pLen) = 0 ∧
@@ -85,37 +90,17 @@ theorem powA_ok {s : State} {S : Addr} {pLen : Nat} (hl : pLen = 128 ∨ pLen = 
       BKeep powARegs s t := by
   obtain hZ := pZ_eq hl
   have hnw := hs.nowrap
-  obtain pb15 : pB + 256 < 2 ^ 15 := by decide
-  obtain pl15 : pLen < 2 ^ 15 := by omega_using [hl]
-  obtain w15 : pLen / 4 < 2 ^ 15 := by omega_using [hl]
-  obtain p15 : pLen + 16 < 2 ^ 15 := by omega_using [hl]
   obtain wd : 2 * pw pLen = pLen / 4 := by rcases hl with rfl | rfl | rfl <;> decide
-  obtain wd2 : 8 * (pw pLen + 2) = pLen + 16 := by rcases hl with rfl | rfl | rfl <;> decide
   obtain e : ∀ j, slot (pw pLen) j = hdrBytes + j * (8 * (pw pLen + 2)) := fun _ => rfl
   have hh : hdrBytes = 256 := rfl
   obtain e0 := e 0; have e1 := e 1; have e4 := e 4
-  -- Into the P space.
-  obtain hb : WP isa (.block (enterP pLen ++ [scr .r12 sPBE, .li .r6 pLen])) s fun u =>
-      (u.gpr .r21 = off S pB ∧ u.gpr .r23 = off S pB ∧ u.gpr .r31 = off S pB ∧
-        u.gpr .r10 = off (off S pB) (slot (pw pLen) 0) ∧ u.gpr .r11 = BitVec.ofNat 64 (2 * pw pLen) ∧
-        u.gpr .r29 = BitVec.ofNat 64 (8 * (pw pLen + 2)) ∧ u.gpr .r12 = off S sPBE ∧
-        u.gpr .r6 = BitVec.ofNat 64 pLen ∧ u.mem = s.mem) ∧
-        BKeep [.r21, .r23, .r31, .r10, .r11, .r29, .r12, .r6] s u := by
-    refine VG.Proof.Bignum.PPC64LE.WP.keep _ ?_ (by rfl)
-    simp only [enterP, scr, List.cons_append, List.nil_append]
-    prun [h28, exec_addi (show Reg.r28 ≠ .r0 by decide) (show pB < 2 ^ 15 by decide),
-      exec_addi (show Reg.r21 ≠ .r0 by decide) (show hdrBytes < 2 ^ 15 by decide),
-      exec_addi (show Reg.r28 ≠ .r0 by decide) (show sPBE < 2 ^ 15 by decide), exec_li w15, exec_li p15,
-      exec_li pl15, wd, wd2, BitVec.add_zero]
-    rw [e0, Nat.zero_mul, Nat.add_zero]
   unfold powA
-  refine WP.seq (WP.seq (WP.seq (WP.mono hb fun s₁ ⟨⟨a21, a23, a31, a10, a11, a29, a12, a6, m1⟩, k1⟩ => ?_)))
-  obtain en1 : Env s₁ (off S pB) (pZ pLen) (pw pLen) :=
-    ⟨hs.congr k1.wr, a10, a29, a11, a31, by omega_using [hl, wd], by omega_using [hl, wd], by rw [hZ]⟩
+  refine WP.seq (WP.seq ?_)
+  obtain en1 : Env s (off S pB) (pZ pLen) (pw pLen) :=
+    ⟨hs, a10, a29, a11, a31, by omega_using [hl, wd], by omega_using [hl, wd], by rw [hZ]⟩
   refine WP.mono (VG.Proof.Dsa.PPC64LE.loadArr_ok en1 (j := 0) (by decide) a12 a6 (by omega_using [hl]) (by omega_using [hl, wd])
-    (fun i hi => by rw [k1.rd, k1.wr]; exact hrd i hi) (fun i hi x hx => hsep i hi x hx))
+    (fun i hi => hrd i hi) (fun i hi x hx => hsep i hi x hx))
     fun s₂ ⟨⟨v0, top0, o2, b10⟩, k2⟩ => ?_
-  rw [m1] at v0 o2
   obtain en2 := VG.Proof.Dsa.PPC64LE.env_keep10 en1 k2 (by decide) b10
   rw [WP.block_append_iff, WP.block_append_iff]
   refine WP.mono (en2.base (rd := .r5) (by decide) (by decide) 1) fun s₃ ⟨⟨a5, m3⟩, k3⟩ => ?_
@@ -131,7 +116,7 @@ theorem powA_ok {s : State} {S : Addr} {pLen : Nat} (hl : pLen = 128 ∨ pLen = 
     ((k5.gpr .r5 (by decide)).trans ((k4.gpr .r5 (by decide)).trans a5)) en5.h11 (by omega_using [hl, wd]) (by omega_using [hl, wd])
     (by rw [e, hZ.symm.trans (e 28)]; omega_using []) (by rw [v0']; exact hp)) fun t ⟨hr2, o7, k7⟩ => ?_
   rw [v0'] at hr2
-  obtain k1t := (((k1.trans k2).trans k3).trans ((k4.trans k5).trans k7))
+  obtain k1t := (k2.trans k3).trans ((k4.trans k5).trans k7)
   obtain k2t := (k2.trans k3).trans ((k4.trans k5).trans k7)
   refine ⟨⟨en5.keep k7 (by decide), (k2t.gpr .r21 (by decide)).trans a21, (k2t.gpr .r23 (by decide)).trans a23,
     ?_, ?_, hr2, ?_⟩, k1t.mono (by decide)⟩
@@ -146,8 +131,8 @@ theorem outs_within' {B : Addr} {rs : List (Nat × Nat)} {m m' : Mem} (h : Outs 
   fun x hx => h x fun r hr => by have := hw r hr; omega_using [hx, this]
 
 /-- The code after h's pointer: h into array 4, its power, and the range check. -/
-abbrev powC (pLen qLen : Nat) : Prog isa :=
-  .seq (VG.Impl.Dsa.PPC64LE.loadArr 4) (.seq (.block (PublicChecked.minv ++ [scr .r30 sE, .li .r31 (eBytes pLen qLen)]))
+abbrev powC (qLen : Nat) : Prog isa :=
+  .seq (VG.Impl.Dsa.PPC64LE.loadArr 4) (.seq (.block (PublicChecked.minv ++ [scr .r30 sE, .subi .r31 .r29 (qLen + 15)]))
     (.seq ModExp.powSecret (.seq (.block ([.addi .r31 .r23 0] ++ zeroTop4)) VG.Impl.Dsa.PPC64LE.elemRange)))
 
 /-- The registers `powC` writes. -/
@@ -163,12 +148,13 @@ theorem powC_ok {s : State} {S H : Addr} {pLen qLen p : Nat} (hl : pLen = 128 �
     (h12 : s.gpr .r12 = H) (h6 : s.gpr .r6 = BitVec.ofNat 64 pLen)
     (hHrd : ∀ i < pLen, InRegions (s.rd ++ s.wr) (off H i) 1)
     (hHsep : ∀ i < pLen, ∀ x, ofs (off S pB) x < pZ pLen → off H i ≠ x)
+    (hq : 1 ≤ qLen ∧ qLen + 15 ≤ 2 ^ 15 ∧ qLen ≤ pLen)
     (heB : 1 ≤ eBytes pLen qLen) (heB' : eBytes pLen qLen < 2 ^ 15)
     (hErd : ∀ i < eBytes pLen qLen, InRegions (s.rd ++ s.wr) (off (off S sE) i) 1)
     (hEsep : ∀ i < eBytes pLen qLen, ∀ x, ofs (off S pB) x < pZ pLen → off (off S sE) i ≠ x)
     (hp0 : arr s.mem (off S pB) (pw pLen) 0 = p) (hz0 : word s.mem (off S pB) (slot (pw pLen) 0 + 8 * pw pLen) = 0)
     (hp : 2 ≤ p) (hpo : p % 2 = 1) (hrr : arr s.mem (off S pB) (pw pLen) 1 = 2 ^ (128 * pw pLen) % p) :
-    WP isa (powC pLen qLen) s fun t =>
+    WP isa (powC qLen) s fun t =>
       (arr t.mem (off S pB) (pw pLen) 4 = Spec.Rsa.os2ip (Spec.Rsa.bytesAt s.mem H pLen) ^
           Spec.Rsa.os2ip (Spec.Rsa.bytesAt s.mem (off S sE) (eBytes pLen qLen)) % p ∧
         (t.gpr .r0 = 0 ↔ 1 < arr t.mem (off S pB) (pw pLen) 4 ∧ arr t.mem (off S pB) (pw pLen) 4 < p) ∧
@@ -202,10 +188,18 @@ theorem powC_ok {s : State} {S H : Addr} {pLen qLen p : Nat} (hl : pLen = 128 �
     rw [Nat.sub_add_cancel (by omega_using [hw4] : 1 ≤ 2 * pw pLen), p2] at h2
     omega
   refine WP.mono (Pub.minv_ok en2.hs en2.h10 (by omega) hlow) fun s₃ ⟨⟨r12lt, r12inv, m3⟩, k3⟩ => ?_
+  obtain r28₃ : s₃.gpr .r28 = S := (k3.gpr .r28 (by decide)).trans ((k2.gpr .r28 (by decide)).trans h28)
   refine WP.mono (VG.Proof.Bignum.PPC64LE.WP.keep [.r30, .r31] (Q := fun t => t.gpr .r30 = off S sE ∧
       t.gpr .r31 = BitVec.ofNat 64 (eBytes pLen qLen) ∧ t.mem = s₃.mem) (by
-      prun [scr, (k3.gpr .r28 (by decide)).trans ((k2.gpr .r28 (by decide)).trans h28), exec_li heB',
-        exec_addi (show Reg.r28 ≠ .r0 by decide) sE15]) (by rfl)) fun s₄ ⟨⟨a30, a31, m4⟩, k4⟩ => ?_
+      obtain r29₃ : s₃.gpr .r29 = BitVec.ofNat 64 (8 * (pw pLen + 2)) := (k3.gpr .r29 (by decide)).trans en2.h29
+      simp only [scr]
+      refine WP.wr (exec_addi (show Reg.r28 ≠ .r0 by decide) sE15) fun t₁ v₁ _ _ => ?_
+      refine WP.wr (exec_subi (show Reg.r29 ≠ .r0 by decide) hq.2.1) fun t₃ v₃ _ _ => WP.block_nil ⟨?_, ?_, ?_⟩
+      · rw [v₃.other _ (by decide), v₁.gpr, r28₃]
+      · rw [v₃.gpr, v₁.other _ (by decide), r29₃, BitVec.ofNat_sub_ofNat_of_le _ _ (by omega_using [hq])
+          (by omega_using [hq, wl])]
+        simp only [eBytes]; congr 1; omega_using [hq, wl]
+      · rw [v₃.mem, v₁.mem]) (by rfl)) fun s₄ ⟨⟨a30, a31, m4⟩, k4⟩ => ?_
   obtain k34 := k3.trans k4
   obtain p4 : val32 s₄.mem (off S pB) (slot (pw pLen) 0) (2 * pw pLen) = p := by rw [m4, m3]; exact p2
   obtain r1 : val32 s₄.mem (off S pB) (slot (pw pLen) 1) (2 * pw pLen) = 2 ^ (128 * pw pLen) % p := by
@@ -323,9 +317,9 @@ theorem le_ofs_off {S x : Addr} {a Z : Nat} (ha0 : a < 2 ^ 64) (ha : a + Z ≤ 2
 abbrev GP.pS (G : GP) : Addr := off G.scr pB
 
 /-- The certificate of `powC`. -/
-abbrev CertC (pLen qLen : Nat) : Prop := ∃ hc, (VG.Taint.checkR VG.PPC64LE.taint VG.Proof.Bignum.PPC64LE.montSums
-  (Taint.ofRegs [.r28, .r12, .r6, .r10, .r11, .r21, .r23, .r29, .r31]) (powC pLen qLen) hc).isSome = true ∧
-  VG.Taint.fillR VG.Proof.Bignum.PPC64LE.montSums (powC pLen qLen) hc = powC pLen qLen
+abbrev CertC (qLen : Nat) : Prop := ∃ hc, (VG.Taint.checkR VG.PPC64LE.taint VG.Proof.Bignum.PPC64LE.montSums
+  (Taint.ofRegs [.r28, .r12, .r6, .r10, .r11, .r21, .r23, .r29, .r31]) (powC qLen) hc).isSome = true ∧
+  VG.Taint.fillR VG.Proof.Bignum.PPC64LE.montSums (powC qLen) hc = powC qLen
 
 section
 variable {G : GP} {STK : Nat} {σ : State} {V : Nat → BitVec 64} {LS : List Nat} {s : State}
@@ -399,12 +393,58 @@ abbrev PA (G : GP) (c : Cfg) (X : State → Prop) (pv : Nat) (σ s : State) : Pr
     arr s.mem G.pS (pw G.pLen) 0 = pv ∧ word s.mem G.pS (slot (pw G.pLen) 0 + 8 * pw G.pLen) = 0 ∧
     arr s.mem G.pS (pw G.pLen) 1 = 2 ^ (128 * pw G.pLen) % pv
 
+/-- In the P space: its registers, p's pointer and length. -/
+abbrev PX (G : GP) (c : Cfg) (X : State → Prop) (σ s : State) : Prop :=
+  St G c X σ s ∧ s.gpr .r21 = G.pS ∧ s.gpr .r23 = G.pS ∧ s.gpr .r31 = G.pS ∧
+    s.gpr .r10 = off G.pS (slot (pw G.pLen) 0) ∧ s.gpr .r11 = BitVec.ofNat 64 (2 * pw G.pLen) ∧
+    s.gpr .r29 = BitVec.ofNat 64 (8 * (pw G.pLen + 2)) ∧ s.gpr .r12 = off G.scr sPBE ∧
+    s.gpr .r6 = BitVec.ofNat 64 G.pLen
+
+/-- Into the P space, with the width's words from the header. -/
+theorem enterP_vp : VP (St G c X) (.block (enterP ++ [scr .r12 sPBE, ld .r6 fPL])) (PX G c X) := by
+  refine VP.pub (SS.pub fun σ s h => h.1) [] ⟨VG.Taint.hintOfSize VG.PPC64LE.taint 64 (Taint.ofRegs [.r28])
+    (.block (enterP ++ [scr .r12 sPBE, ld .r6 fPL])), by kernel_rfl⟩ (fun _ _ _ _ _ _ _ h => absurd h (by simp))
+    fun σ s ⟨h, x⟩ => ?_
+  have gi := h.gi
+  have l := gi.lens3
+  obtain wd : 2 * pw G.pLen = G.pLen / 4 := by rcases l with e | e | e <;> rw [e] <;> decide
+  obtain wd2 : 8 * (pw G.pLen + 2) = G.pLen + 16 := by rcases l with e | e | e <;> rw [e] <;> decide
+  simp only [enterP, scr, List.cons_append, List.nil_append]
+  refine h.wrK (exec_addi (by decide) (show pB < 2 ^ 15 by decide)) (d := .r21) (by decide) fun s₁ h₁ u₁ => ?_
+  refine h₁.wrK (exec_addi (by decide) (show 0 < 2 ^ 15 by decide)) (d := .r23) (by decide) fun s₂ h₂ u₂ => ?_
+  refine h₂.wrK (exec_addi (by decide) (show 0 < 2 ^ 15 by decide)) (d := .r31) (by decide) fun s₃ h₃ u₃ => ?_
+  refine h₃.wrK (exec_addi (by decide) (show hdrBytes < 2 ^ 15 by decide)) (d := .r10) (by decide)
+    fun s₄ h₄ u₄ => ?_
+  refine h₄.ldF (mem_fPL4 G) (t := .r11) (by decide) fun s₅ h₅ u₅ => ?_
+  refine h₅.ldF (mem_fPL G) (t := .r29) (by decide) fun s₆ h₆ u₆ => ?_
+  refine h₆.wrK (exec_addi (by decide) (show 16 < 2 ^ 15 by decide)) (d := .r29) (by decide) fun s₇ h₇ u₇ => ?_
+  refine h₇.wrK (exec_addi (by decide) (show sPBE < 2 ^ 15 by decide)) (d := .r12) (by decide)
+    fun s₈ h₈ u₈ => ?_
+  refine h₈.ldF (mem_fPL G) (t := .r6) (by decide) fun t ht u₉ => WP.block_nil ⟨⟨ht, x⟩, ?_⟩
+  simp (disch := decide) only [u₁.gpr, u₁.other, u₂.gpr, u₂.other, u₃.gpr, u₃.other, u₄.gpr, u₄.other,
+    u₅.gpr, u₅.other, u₆.gpr, u₆.other, u₇.gpr, u₇.other, u₈.gpr, u₈.other, u₉.gpr, u₉.other, gi.r28,
+    BitVec.add_zero]
+  refine ⟨trivial, trivial, trivial, ?_, by rw [wd], by rw [wd2, BitVec.ofNat_add], trivial, trivial⟩
+  simp only [GP.pS, off, slot, hdrBytes, Nat.zero_mul, Nat.add_zero]
+
 /-- p from `sPBE` into the P space. -/
 theorem powA_vp {pv : Nat} (hPc : (sPBE, Spec.Rsa.i2osp pv G.pLen) ∈ c.cl) (hpv : pv < 256 ^ G.pLen)
     (hp2 : 2 ≤ pv) (hcl : ∀ x ∈ c.cl, Apart pB (pZ G.pLen) x) :
-    VP (St G c X) (powA G.pLen) (PA G c X pv) := by
-  refine VP.pub (SS.pub fun σ s h => h.1) [] ⟨VG.Taint.hintOfSize VG.PPC64LE.taint 64 (Taint.ofRegs [.r28])
-    (powA G.pLen), by kernel_rfl⟩ (fun _ _ _ _ _ _ _ h => absurd h (by simp)) fun σ s ⟨h, x⟩ => ?_
+    VP (PX G c X) powA (PA G c X pv) := by
+  refine VP.pub (G := G) (fun σ s h => ⟨h.1.1.gi.r28, by rw [h.1.1.gi.sp, ← h.1.1.gi.hG]; rfl⟩)
+    [.r21, .r23, .r31, .r10, .r11, .r29, .r12, .r6] ⟨VG.Taint.hintOfSize VG.PPC64LE.taint 64
+      (Taint.ofRegs [.r28, .r21, .r23, .r31, .r10, .r11, .r29, .r12, .r6]) powA, by kernel_rfl⟩
+    (fun σ₁ σ₂ s₁ s₂ ⟨_, a21, a23, a31, a10, a11, a29, a12, a6⟩ ⟨_, b21, b23, b31, b10, b11, b29, b12, b6⟩ r hr => by
+      simp only [List.mem_cons, List.not_mem_nil, or_false] at hr
+      rcases hr with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl
+      · rw [a21, b21]
+      · rw [a23, b23]
+      · rw [a31, b31]
+      · rw [a10, b10]
+      · rw [a11, b11]
+      · rw [a29, b29]
+      · rw [a12, b12]
+      · rw [a6, b6]) fun σ s ⟨⟨h, x⟩, a21, a23, a31, a10, a11, a29, a12, a6⟩ => ?_
   have gi := h.gi
   have ⟨pb, _⟩ := gi.pBig
   have l := gi.lens3
@@ -415,7 +455,8 @@ theorem powA_vp {pv : Nat} (hPc : (sPBE, Spec.Rsa.i2osp pv G.pLen) ∈ c.cl) (hp
   obtain ev : Spec.Rsa.os2ip (Spec.Rsa.bytesAt s.mem (off G.scr sPBE) G.pLen) = pv := by
     rw [hb', VG.Proof.Rsa.os2ip_i2osp, Nat.mod_eq_of_lt hpv]
   obtain hsrc := gi.srcBelow (a := sPBE) (n := G.pLen) (by rcases l with e | e | e <;> rw [e] <;> decide)
-  refine WP.mono (powA_ok l gi.r28 (gi.scrAt pb (by simp only [pZ]; rcases l with e | e | e <;> rw [e] <;> decide)) hsrc.1 hsrc.2 (by rw [ev]; exact hp2))
+  refine WP.mono (powA_ok l (gi.scrAt pb (by simp only [pZ]; rcases l with e | e | e <;> rw [e] <;> decide))
+    a21 a23 a31 a10 a11 a29 a12 a6 hsrc.1 hsrc.2 (by rw [ev]; exact hp2))
     fun t ⟨⟨en, a21, a23, v0, z0, v1, o⟩, k⟩ => ?_
   rw [ev] at v0 v1
   refine ⟨⟨h.of_pspace k o ?_ hcl, x⟩, en, a21, a23, v0, z0, v1⟩
@@ -429,15 +470,14 @@ abbrev PE (G : GP) (c : Cfg) (X : State → Prop) (pv : Nat) (H : Addr) (σ s : 
 
 /-- `h`'s pointer, from the header word `fH`, and its length. -/
 theorem hPtr_vp {pv : Nat} {H : Addr} (hH : fH ∈ c.LS) (hHv : c.V fH = H) :
-    VP (PA G c X pv) (.block [ld .r12 fH, .li .r6 G.pLen]) (PE G c X pv H) := by
+    VP (PA G c X pv) (.block [ld .r12 fH, ld .r6 fPL]) (PE G c X pv H) := by
   refine VP.pub (SS.pub fun σ s h => h.1.1) [] ⟨VG.Taint.hintOfSize VG.PPC64LE.taint 64 (Taint.ofRegs [.r28])
-    (.block [ld .r12 fH, .li .r6 G.pLen]), by kernel_rfl⟩ (fun _ _ _ _ _ _ _ h => absurd h (by simp))
+    (.block [ld .r12 fH, ld .r6 fPL]), by kernel_rfl⟩ (fun _ _ _ _ _ _ _ h => absurd h (by simp))
     fun σ s ⟨⟨h, x⟩, en, a21, a23, v0, z0, v1⟩ => ?_
-  have l := h.lens
   have hE := h.gi.hEnd_le
-  obtain p15 : G.pLen < 2 ^ 15 := by rcases l with e | e | e <;> rw [e] <;> decide
   refine WP.cons (s' := s.write .r12 H) ?_ (WP.cons (s' := (s.write .r12 H).write .r6 (BitVec.ofNat 64 G.pLen))
-    (exec_li p15) (WP.block_nil ?_))
+    (h.gi.exec_ldF (s' := s.write .r12 H) (by simp [State.write, h.gi.r28]) rfl rfl (Frame.refl [] _) (fun _ _ _ h => by simp at h)
+      (mem_fPL G) .r6) (WP.block_nil ?_))
   · rw [show ld .r12 fH = .load .d .r12 .r28 fH from rfl, exec_load_d (by decide) ⟨by decide, by decide⟩
       (by rw [h.gi.r28]; exact h.gi.inRdWr (by simp only [hEnd, fSave, fH] at hE ⊢; omega_using [hE])), h.gi.r28,
       show s.mem.readW (G.scr + BitVec.ofNat 64 fH) 64 = H from (h.gi.slotV hH).trans hHv]
@@ -448,12 +488,12 @@ theorem hPtr_vp {pv : Nat} {H : Addr} (hH : fH ∈ c.LS) (hHv : c.V fH = H) :
   rw [(Upd.write _ .r6 _).other .r12 (by decide), (Upd.write _ _ _).gpr]
 
 /-- h into array 4, its power, and the range check. -/
-theorem powC_vp {pv ev : Nat} {H : Addr} {hb : List Byte} (cert : CertC G.pLen G.qLen)
+theorem powC_vp {pv ev : Nat} {H : Addr} {hb : List Byte} (cert : CertC G.qLen)
     (hEc : (sE, Spec.Rsa.i2osp ev (eBytes G.pLen G.qLen)) ∈ c.cl) (hev : ev < 256 ^ eBytes G.pLen G.qLen)
     (hp2 : 2 ≤ pv) (hpo : pv % 2 = 1) (hcl : ∀ x ∈ c.cl, Apart pB (pZ G.pLen) x)
     (hsrc : ∀ σ s, St G c X σ s → (∀ i < G.pLen, InRegions (s.rd ++ s.wr) (off H i) 1) ∧
       Region.Disjoint ⟨H, G.pLen⟩ G.rScr ∧ H.toNat + G.pLen ≤ 2 ^ 64 ∧ Spec.Rsa.bytesAt s.mem H G.pLen = hb) :
-    VP (PE G c X pv H) (powC G.pLen G.qLen) (fun σ t => St G c X σ t ∧ Env t G.pS (pZ G.pLen) (pw G.pLen) ∧
+    VP (PE G c X pv H) (powC G.qLen) (fun σ t => St G c X σ t ∧ Env t G.pS (pZ G.pLen) (pw G.pLen) ∧
       arr t.mem G.pS (pw G.pLen) 4 = Spec.Rsa.os2ip hb ^ ev % pv ∧
       (t.gpr .r0 = 0 ↔ 1 < arr t.mem G.pS (pw G.pLen) 4 ∧ arr t.mem G.pS (pw G.pLen) 4 < pv)) := by
   refine VP.taintR _ cert (fun σ₁ σ₂ s₁ s₂ h₁ h₂ => by
@@ -486,7 +526,9 @@ theorem powC_vp {pv ev : Nat} {H : Addr} {hb : List Byte} (cert : CertC G.pLen G
     rw [hEb, VG.Proof.Rsa.os2ip_i2osp, Nat.mod_eq_of_lt hev]
   obtain ⟨hrd, hdj, hfit, hbs⟩ := hsrc σ s ⟨h, x⟩
   obtain hE := gi.srcBelow (a := sE) (n := eBytes G.pLen G.qLen) heB.2.2
-  refine WP.mono (powC_ok l3 en a23 gi.r28 a12 a6 hrd (src_apart hdj hfit pb) heB.1 heB.2.1 hE.1 hE.2 v0 z0 hp2
+  obtain hq : 1 ≤ G.qLen ∧ G.qLen + 15 ≤ 2 ^ 15 ∧ G.qLen ≤ G.pLen := by
+    rcases l with ⟨e1, e2⟩ | ⟨e1, e2⟩ | ⟨e1, e2⟩ <;> rw [e1, e2] <;> decide
+  refine WP.mono (powC_ok l3 en a23 gi.r28 a12 a6 hrd (src_apart hdj hfit pb) hq heB.1 heB.2.1 hE.1 hE.2 v0 z0 hp2
     hpo v1) fun t ⟨⟨v4, r0, en', o⟩, k⟩ => ?_
   rw [ev', hbs] at v4
   refine ⟨⟨h.of_pspace k o ?_ hcl, x⟩, en', v4, r0⟩
@@ -497,25 +539,25 @@ theorem powC_vp {pv ev : Nat} {H : Addr} {hb : List Byte} (cert : CertC G.pLen G
 /-- `power`: `h^e mod p` into array 4 of the P space, for p at `sPBE`, `e`
 at `sE` and `h` at the header word `fH`, and `r0 = 0` exactly when it is
 above 1 and below p. -/
-theorem power_vp {pv ev : Nat} {H : Addr} {hb : List Byte} (cert : CertC G.pLen G.qLen)
+theorem power_vp {pv ev : Nat} {H : Addr} {hb : List Byte} (cert : CertC G.qLen)
     (hPc : (sPBE, Spec.Rsa.i2osp pv G.pLen) ∈ c.cl) (hpv : pv < 256 ^ G.pLen) (hp2 : 2 ≤ pv) (hpo : pv % 2 = 1)
     (hEc : (sE, Spec.Rsa.i2osp ev (eBytes G.pLen G.qLen)) ∈ c.cl) (hev : ev < 256 ^ eBytes G.pLen G.qLen)
     (hH : fH ∈ c.LS) (hHv : c.V fH = H) (hcl : ∀ x ∈ c.cl, Apart pB (pZ G.pLen) x)
     (hsrc : ∀ σ s, St G c X σ s → (∀ i < G.pLen, InRegions (s.rd ++ s.wr) (off H i) 1) ∧
       Region.Disjoint ⟨H, G.pLen⟩ G.rScr ∧ H.toNat + G.pLen ≤ 2 ^ 64 ∧ Spec.Rsa.bytesAt s.mem H G.pLen = hb) :
-    VP (St G c X) (power G.pLen G.qLen) (fun σ t => St G c X σ t ∧ Env t G.pS (pZ G.pLen) (pw G.pLen) ∧
+    VP (St G c X) (power G.qLen) (fun σ t => St G c X σ t ∧ Env t G.pS (pZ G.pLen) (pw G.pLen) ∧
       arr t.mem G.pS (pw G.pLen) 4 = Spec.Rsa.os2ip hb ^ ev % pv ∧
       (t.gpr .r0 = 0 ↔ 1 < arr t.mem G.pS (pw G.pLen) 4 ∧ arr t.mem G.pS (pw G.pLen) 4 < pv)) :=
-  VP.assoc (VP.assoc (VP.assoc (VP.seq (powA_vp hPc hpv hp2 hcl)
+  VP.seq enterP_vp (VP.assoc (VP.assoc (VP.seq (powA_vp hPc hpv hp2 hcl)
     (VP.seq (hPtr_vp hH hHv) (powC_vp cert hEc hev hp2 hpo hcl hsrc)))))
 
 /-- `g`, array 4 of the P space, big-endian at `sG`. -/
 theorem gStore_vp {g : Nat} (hg : g < 2 ^ (8 * G.pLen)) (hcl : ∀ x ∈ c.cl, Apart sG G.pLen x) :
     VP (fun σ s => St G c X σ s ∧ Env s G.pS (pZ G.pLen) (pw G.pLen) ∧ arr s.mem G.pS (pw G.pLen) 4 = g)
-      (.seq (.block [scr .r12 sG, .li .r6 G.pLen]) (VG.Impl.Dsa.PPC64LE.storeBE 4))
+      (.seq (.block [scr .r12 sG, .subi .r6 .r29 16]) (VG.Impl.Dsa.PPC64LE.storeBE 4))
       (St G { c with cl := (sG, Spec.Rsa.i2osp g G.pLen) :: c.cl } X) := by
   refine VP.pub (SS.pub fun σ s h => h.1.1) [.r10, .r29] ⟨VG.Taint.hintOfSize VG.PPC64LE.taint 64
-    (Taint.ofRegs [.r28, .r10, .r29]) (.seq (.block [scr .r12 sG, .li .r6 G.pLen]) (VG.Impl.Dsa.PPC64LE.storeBE 4)),
+    (Taint.ofRegs [.r28, .r10, .r29]) (.seq (.block [scr .r12 sG, .subi .r6 .r29 16]) (VG.Impl.Dsa.PPC64LE.storeBE 4)),
     by kernel_rfl⟩ (fun σ₁ σ₂ s₁ s₂ ⟨_, e₁, _⟩ ⟨_, e₂, _⟩ r hr => by
       simp only [List.mem_cons, List.not_mem_nil, or_false] at hr
       rcases hr with rfl | rfl
@@ -528,7 +570,12 @@ theorem gStore_vp {g : Nat} (hg : g < 2 ^ (8 * G.pLen)) (hcl : ∀ x ∈ c.cl, A
   obtain hl : G.pLen < 2 ^ 15 ∧ 1 ≤ G.pLen ∧ G.pLen ≤ 8 * pw G.pLen ∧ sG + G.pLen ≤ pB := by
     rcases l with e | e | e <;> rw [e] <;> decide
   refine WP.seq (WP.cons (s' := s.write .r12 (off G.scr sG)) ?_ (WP.cons
-    (s' := (s.write .r12 (off G.scr sG)).write .r6 (BitVec.ofNat 64 G.pLen)) (exec_li hl.1) (WP.block_nil ?_)))
+    (s' := (s.write .r12 (off G.scr sG)).write .r6 (BitVec.ofNat 64 G.pLen))
+    (by
+      obtain wd2 : 8 * (pw G.pLen + 2) = G.pLen + 16 := by rcases l with e | e | e <;> rw [e] <;> decide
+      rw [exec_subi (by decide) (by decide), (Upd.write s .r12 (off G.scr sG)).other .r29 (by decide), en.h29,
+        BitVec.ofNat_sub_ofNat_of_le _ _ (by decide) (by omega_using [wd2]), show 8 * (pw G.pLen + 2) - 16 = G.pLen by
+          omega_using [wd2]]) (WP.block_nil ?_)))
   · rw [show scr .r12 sG = .addi .r12 .r28 sG from rfl, exec_addi (by decide) (by decide), gi.r28]
   obtain k : BKeep [.r12, .r6] s ((s.write .r12 (off G.scr sG)).write .r6 (BitVec.ofNat 64 G.pLen)) :=
     (VG.Proof.Bignum.PPC64LE.Keep.write s .r12 _).trans (VG.Proof.Bignum.PPC64LE.Keep.write _ .r6 _)
@@ -573,7 +620,7 @@ theorem gStore_vp {g : Nat} (hg : g < 2 ^ (8 * G.pLen)) (hcl : ∀ x ∈ c.cl, A
 /-- `g` stored, and `fG` := 1. -/
 theorem gOut_vp {g : Nat} (hg : g < 2 ^ (8 * G.pLen)) (hcl : ∀ x ∈ c.cl, Apart sG G.pLen x) :
     VP (fun σ s => St G c X σ s ∧ Env s G.pS (pZ G.pLen) (pw G.pLen) ∧ arr s.mem G.pS (pw G.pLen) 4 = g)
-      (VG.Impl.Rsa.PPC64LE.Keys.seqs [.block [scr .r12 sG, .li .r6 G.pLen], VG.Impl.Dsa.PPC64LE.storeBE 4, .block (stImm fG 1)])
+      (VG.Impl.Rsa.PPC64LE.Keys.seqs [.block [scr .r12 sG, .subi .r6 .r29 16], VG.Impl.Dsa.PPC64LE.storeBE 4, .block (stImm fG 1)])
       (St G ({ c with cl := (sG, Spec.Rsa.i2osp g G.pLen) :: c.cl }.setV fG 1) X) :=
   VP.assoc (VP.seq (gStore_vp hg hcl) (stImm_vp (o := fG) (v := 1) (fun σ s h => h.1) (by decide) (varOk_of (by decide))
     fun σ s t h h' _ => ⟨h', h.2⟩))

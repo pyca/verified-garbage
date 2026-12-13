@@ -262,15 +262,20 @@ namespace VG.Proof.Dsa.PPC64LE.Gen
 open VG VG.PPC64LE
 open VG.Impl.Dsa.PPC64LE.Generation
 
-/-- The header's end: the state, then the saved registers. -/
-def hEnd : Nat := fSave + 8 * 19
+/-- The header's end: the state, the saved registers, then the words of the
+modulus's width (`fPL` to `fWW`). -/
+def hEnd : Nat := fSave + 8 * 19 + 40
 
 /-- The header word at `o`. -/
 abbrev fw (m : Mem) (G : GP) (o : Nat) : BitVec 64 := m.readW (G.scr + BitVec.ofNat 64 o) 64
 
-/-- The fixed header words: `out`, `rand`, `used` and `state`. -/
+/-- The fixed header words: `out`, `rand`, `used` and `state`, and the words
+of the modulus's width. -/
 def fixedWords (G : GP) : List (Nat × BitVec 64) :=
-  [(fOut, G.out), (fWit, G.wit), (fWitLen, BitVec.ofNat 64 G.witLen), (fUsedP, G.usedP), (fStP, G.stP)]
+  [(fOut, G.out), (fWit, G.wit), (fWitLen, BitVec.ofNat 64 G.witLen), (fUsedP, G.usedP), (fStP, G.stP),
+    (fPL, BitVec.ofNat 64 G.pLen), (fPL4, BitVec.ofNat 64 (G.pLen / 4)),
+    (fKB, G.scr + BitVec.ofNat 64 (kB G.pLen)), (fWB, G.scr + BitVec.ofNat 64 (wB G.pLen)),
+    (fWW, BitVec.ofNat 64 (wWords G.pLen))]
 
 /-- A variable header word: before the saved registers, apart from the return
 address and the fixed words. -/
@@ -391,10 +396,16 @@ theorem fw_frame {G : GP} {m m' : Mem} {rs : List Region} (f : Frame rs m m') {o
     (hd : ∀ r ∈ rs, (G.rs o 8).Disjoint r) : fw m' G o = fw m G o :=
   f.readW (r := G.rs o 8) (Region.contains_self _ _) hd (by decide)
 
-theorem fixed_ok (G : GP) : ∀ p ∈ fixedWords G, p.1 + 8 ≤ fSave ∧ p.1 % 8 = 0 := by
+theorem mem_fPL (G : GP) : (fPL, BitVec.ofNat 64 G.pLen) ∈ fixedWords G := by simp [fixedWords]
+theorem mem_fPL4 (G : GP) : (fPL4, BitVec.ofNat 64 (G.pLen / 4)) ∈ fixedWords G := by simp [fixedWords]
+theorem mem_fKB (G : GP) : (fKB, G.scr + BitVec.ofNat 64 (kB G.pLen)) ∈ fixedWords G := by simp [fixedWords]
+theorem mem_fWB (G : GP) : (fWB, G.scr + BitVec.ofNat 64 (wB G.pLen)) ∈ fixedWords G := by simp [fixedWords]
+theorem mem_fWW (G : GP) : (fWW, BitVec.ofNat 64 (wWords G.pLen)) ∈ fixedWords G := by simp [fixedWords]
+
+theorem fixed_ok (G : GP) : ∀ p ∈ fixedWords G, p.1 + 8 ≤ hEnd ∧ p.1 % 8 = 0 := by
   intro p hp
   simp only [fixedWords, List.mem_cons, List.not_mem_nil, or_false] at hp
-  rcases hp with rfl | rfl | rfl | rfl | rfl <;> (dsimp only; decide)
+  rcases hp with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl <;> (dsimp only; decide)
 
 /-- A state of the search through a step that writes `scratch` past the
 header and the stack below the stack pointer. -/
@@ -411,12 +422,27 @@ theorem GI.of_scr {t : State} {ws : List Reg} (h : GI G STK σ V LS s) (r : Keep
     fun i hi => ?_, ?_, fun p hp => ?_, fun p hp => ?_, h.ls, h.frame.trans (f.sub fun x hx => ?_)⟩
   · rw [fw_frame f (hd _ (by simp only [hEnd]; omega_using [hi]))]; exact h.saved i hi
   · rw [fw_frame f (hd _ (by decide))]; exact h.lr
-  · rw [fw_frame f (hd _ (by have := (fixed_ok G p hp).1; simp only [hEnd]; omega_using [this]))]; exact h.fixed p hp
+  · rw [fw_frame f (hd _ (fixed_ok G p hp).1)]; exact h.fixed p hp
   · rw [fw_frame f (hd _ (by have := (h.ls p hp).1; simp only [hEnd]; omega_using [this]))]; exact h.slots p hp
   · simp only [List.mem_cons, List.not_mem_nil, or_false] at hx
     rcases hx with rfl | rfl
     · exact ⟨G.rScr, List.mem_cons_self, sw G hon⟩
     · exact ⟨rBelow σ STK, by simp, fun _ h => h⟩
+
+/-- `ld t, o(r28)` of a fixed header word, from a state with the registers
+and regions of a state of the search, whose memory differs from it only
+apart from the header. -/
+theorem GI.exec_ldF (h : GI G STK σ V LS s) {s' : State} (h28 : s'.gpr .r28 = G.scr) (hrd : s'.rd = s.rd)
+    (hwr : s'.wr = s.wr) {rs : List Region} (f : Frame rs s.mem s'.mem)
+    (hd : ∀ o', o' + 8 ≤ hEnd → ∀ r ∈ rs, (G.rs o' 8).Disjoint r) {o : Nat} {v : BitVec 64}
+    (hp : (o, v) ∈ fixedWords G) (t : Reg) : exec (ld t o) s' = some (s'.write t v) := by
+  obtain ⟨b1, b8⟩ := fixed_ok G _ hp
+  have hE := h.hEnd_le
+  rw [show ld t o = .load .d t .r28 o from rfl, exec_load_d (by decide)
+    ⟨by simp only [hEnd, fSave] at b1; omega_using [b1], by omega_using [b8]⟩
+    (by rw [h28, hrd, hwr]; exact h.inRdWr (by omega_using [b1, hE])), h28]
+  have e : fw s'.mem G o = v := (fw_frame f (hd o b1)).trans (h.fixedV hp)
+  exact congrArg (fun x => some (s'.write t x)) e
 
 /-- `std r, o(r28)` of a variable header word. -/
 theorem GI.stF (h : GI G STK σ V LS s) {o : Nat} (hv : VarOk G o) {r : Reg}
@@ -441,7 +467,7 @@ theorem GI.stF (h : GI G STK σ V LS s) {o : Nat} (hv : VarOk G o) {r : Reg}
     exact h.saved i hi
   · rw [sep (by decide) (Ne.symm oLR) (by decide)]; exact h.lr
   · obtain ⟨b1, b2⟩ := fixed_ok G p hp
-    exact (sep b2 (fun e => ofix p hp e.symm) (by simp only [hEnd]; omega_using [b1])).trans (h.fixed p hp)
+    exact (sep b2 (fun e => ofix p hp e.symm) b1).trans (h.fixed p hp)
   · by_cases he : o' = o
     · subst he; show t.mem.readW _ 64 = _; rw [mt, Mem.readW_writeW_self64, upd_self]
     · have ho'' := (List.mem_cons.mp ho').resolve_left he
@@ -684,7 +710,7 @@ theorem SS.of_scrs {ws : List Reg} (h : SS G STK σ c s) (r : Keep ws s t) (sp :
       fun i hi => ?_, ?_, fun p hp => ?_, fun p hp => ?_, gi.ls, gi.frame.trans (f.sub fun x hx => ?_)⟩
     · rw [fw_frame f (hd _ (by simp only [hEnd]; omega_using [hi]))]; exact gi.saved i hi
     · rw [fw_frame f (hd _ (by decide))]; exact gi.lr
-    · rw [fw_frame f (hd _ (by have := (fixed_ok G p hp).1; simp only [hEnd]; omega_using [this]))]; exact gi.fixed p hp
+    · rw [fw_frame f (hd _ (fixed_ok G p hp).1)]; exact gi.fixed p hp
     · rw [fw_frame f (hd _ (by have := (gi.ls p hp).1; simp only [hEnd]; omega_using [this]))]; exact gi.slots p hp
     · rcases mem x hx with ⟨p, hp, rfl⟩ | rfl
       · exact ⟨G.rScr, List.mem_cons_self, sw G (hon' p hp).2.2⟩
@@ -764,7 +790,7 @@ theorem SS.of_hdrScrs {ws : List Reg} (h : SS G STK σ c s) (r : Keep ws s t) (s
     · rw [fw_frame f (hd _ (by decide) fun o ho => by
         obtain ⟨_, a8, aL, _⟩ := (hhw o ho).1; simp only [fLR] at aL ⊢; omega_using [a8, aL])]
       exact gi.lr
-    · rw [fw_frame f (hd _ (by have := (fixed_ok G p hp).1; simp only [hEnd]; omega_using [this]) (fixedFar p hp))]
+    · rw [fw_frame f (hd _ (fixed_ok G p hp).1 (fixedFar p hp))]
       exact gi.fixed p hp
     · rw [fw_frame f (hd _ (by have := (gi.ls p hp).1; simp only [hEnd]; omega_using [this]) fun o ho => (hhw o ho).2 p hp)]
       exact gi.slots p hp
@@ -1148,39 +1174,129 @@ theorem SS.wrK {σ s : State} {c : Cfg} (h : SS G STK σ c s) {i : Instr} {d : R
     (k : ∀ s', SS G STK σ c s' → Upd s s' d v → WP isa (.block rest) s' Q) : WP isa (.block (i :: rest)) s Q :=
   WP.wr he fun s' u sp _ => k s' (h.of_upd u sp hd) u
 
-/-- `shl`: `r := v · 2^sh`. -/
-theorem shl_ok {σ s : State} {c : Cfg} (h : SS G STK σ c s) {r : Reg} (hr : r ≠ .r28) {v sh : Nat}
-    (hv : v < 2 ^ 15) (hsh : sh < 64) {rest : List Instr} {Q : State → Prop}
-    (k : ∀ s', SS G STK σ c s' → Keep [r] s s' → s'.gpr r = BitVec.ofNat 64 (v * 2 ^ sh) → s'.mem = s.mem →
-      WP isa (.block rest) s' Q) : WP isa (.block (shl r v sh ++ rest)) s Q := by
-  refine h.wrK (exec_li hv) hr fun s₁ h₁ u₁ => h₁.wrK (exec_lsl hsh) hr fun s₂ h₂ u₂ => k s₂ h₂
+/-- The modulus's width is a small number. -/
+theorem SS.pLen_lt {σ s : State} {c : Cfg} (h : SS G STK σ c s) : G.pLen < 2 ^ 15 := by
+  rcases h.lens with e | e | e <;> rw [e] <;> decide
+
+/-- `ld t, o(r28)` of a fixed header word. -/
+theorem SS.ldF {σ s : State} {c : Cfg} (h : SS G STK σ c s) {o : Nat} {v : BitVec 64} (hp : (o, v) ∈ fixedWords G) {t : Reg}
+    (ht : t ≠ .r28) {rest : List Instr} {Q : State → Prop}
+    (k : ∀ s', SS G STK σ c s' → Upd s s' t v → WP isa (.block rest) s' Q) :
+    WP isa (.block (ld t o :: rest)) s Q :=
+  h.ldK (fixed_ok G _ hp).1 (fixed_ok G _ hp).2 (h.gi.fixedV hp) ht k
+
+/-- `shl`: `r := p_len · 2^sh`. -/
+theorem shl_ok {σ s : State} {c : Cfg} (h : SS G STK σ c s) {r : Reg} (hr : r ≠ .r28) {sh : Nat}
+    (hsh : sh < 64) {rest : List Instr} {Q : State → Prop}
+    (k : ∀ s', SS G STK σ c s' → Keep [r] s s' → s'.gpr r = BitVec.ofNat 64 (G.pLen * 2 ^ sh) → s'.mem = s.mem →
+      WP isa (.block rest) s' Q) : WP isa (.block (shl r sh ++ rest)) s Q := by
+  have hv := h.pLen_lt
+  refine h.ldF (mem_fPL G) hr fun s₁ h₁ u₁ => h₁.wrK (exec_lsl hsh) hr fun s₂ h₂ u₂ => k s₂ h₂
     ⟨fun r' hr' => by rw [u₂.other _ (by simpa using hr'), u₁.other _ (by simpa using hr')],
       by rw [u₂.rd, u₁.rd], by rw [u₂.wr, u₁.wr]⟩ ?_ (by rw [u₂.mem, u₁.mem])
   rw [u₂.gpr, u₁.gpr]
   apply BitVec.eq_of_toNat_eq
   simp only [BitVec.toNat_shiftLeft, BitVec.toNat_ofNat, Nat.shiftLeft_eq]
-  rw [Nat.mod_eq_of_lt (show v < 2 ^ 64 by omega_using [hv])]
+  rw [Nat.mod_eq_of_lt (show G.pLen < 2 ^ 64 by omega_using [hv])]
 
-/-- `ld r3, o(r28); shl r4 v sh; ltR`: `r0 = 0` iff the header word `o` is
-below `v · 2^sh`. -/
+/-- `ld r3, o(r28); shl r4 sh; ltR`: `r0 = 0` iff the header word `o` is
+below `p_len · 2^sh`. -/
 theorem ltShl_vp {P Q : State → State → Prop} {c : State → Cfg} (hF : ∀ σ s, P σ s → SS G STK σ (c σ) s)
-    {o v sh : Nat} (ho : o + 8 ≤ hEnd) (h8 : o % 8 = 0) (hv : v < 2 ^ 15) (hsh : sh < 64)
-    (hb : v * 2 ^ sh < 2 ^ 64) {x : BitVec 64} (hx : ∀ σ s, P σ s → fw s.mem G o = x)
+    {o sh : Nat} (ho : o + 8 ≤ hEnd) (h8 : o % 8 = 0) (hsh : sh < 64)
+    (hb : G.pLen * 2 ^ sh < 2 ^ 64) {x : BitVec 64} (hx : ∀ σ s, P σ s → fw s.mem G o = x)
     (k : ∀ σ s t, P σ s → SS G STK σ (c σ) t → Keep [.r0, .r3, .r4] s t →
-      isa.eval (.zero .d .r0) t = some (decide (x.toNat < v * 2 ^ sh)) → Q σ t) :
-    VP P (.block ([ld .r3 o] ++ shl .r4 v sh ++ ltR)) Q := by
+      isa.eval (.zero .d .r0) t = some (decide (x.toNat < G.pLen * 2 ^ sh)) → Q σ t) :
+    VP P (.block ([ld .r3 o] ++ shl .r4 sh ++ ltR)) Q := by
   refine VP.pub (SS.pub hF) [] ⟨VG.Taint.hintOfSize VG.PPC64LE.taint 64 (Taint.ofRegs [.r28])
-    (.block ([ld .r3 o] ++ shl .r4 v sh ++ ltR)), by kernel_rfl⟩ (fun _ _ _ _ _ _ _ h => absurd h (by simp))
+    (.block ([ld .r3 o] ++ shl .r4 sh ++ ltR)), by kernel_rfl⟩ (fun _ _ _ _ _ _ _ h => absurd h (by simp))
     fun σ s hs => ?_
   have h := hF σ s hs
   rw [List.append_assoc]
   refine h.ldK ho h8 (hx σ s hs) (by decide) fun s₁ h₁ u₁ => ?_
-  refine shl_ok h₁ (r := .r4) (by decide) hv hsh fun s₂ h₂ K₂ e₂ m₂ => ?_
+  refine shl_ok h₁ (r := .r4) (by decide) hsh fun s₂ h₂ K₂ e₂ m₂ => ?_
   refine ltR_ok (by rw [K₂.gpr (by decide), u₁.gpr]) e₂ fun t K m sp _ e => WP.block_nil ?_
   refine k σ s t hs (h₂.of_keep K m sp) ⟨fun r hr => ?_, by rw [K.2.1, K₂.2.1, u₁.rd], by rw [K.2.2, K₂.2.2, u₁.wr]⟩ ?_
   · simp only [List.mem_cons, List.not_mem_nil, or_false, not_or] at hr
     rw [K.gpr (by simpa using hr.1), K₂.gpr (by simpa using hr.2.2), u₁.other _ hr.2.1]
   · rw [e, BitVec.toNat_ofNat, Nat.mod_eq_of_lt hb]
+
+/-- `ld r3, o(r28); ld r4, fPL(r28); ltR`: `r0 = 0` iff the header word `o`,
+which both runs know, is below `p_len`. -/
+theorem ltPL_vp {P Q : State → State → Prop} {c : State → Cfg} (hF : ∀ σ s, P σ s → SS G STK σ (c σ) s)
+    {o : Nat} (ho : o + 8 ≤ hEnd) (h8 : o % 8 = 0) {x : BitVec 64}
+    (hx : ∀ σ s, P σ s → fw s.mem G o = x)
+    (k : ∀ σ s t, P σ s → SS G STK σ (c σ) t → Keep [.r0, .r3, .r4] s t →
+      isa.eval (.zero .d .r0) t = some (decide (x.toNat < G.pLen)) → Q σ t) :
+    VP P (.block ([ld .r3 o, ld .r4 fPL] ++ ltR)) Q := by
+  refine VP.pub (SS.pub hF) [] ⟨VG.Taint.hintOfSize VG.PPC64LE.taint 64 (Taint.ofRegs [.r28])
+    (.block ([ld .r3 o, ld .r4 fPL] ++ ltR)), by kernel_rfl⟩ (fun _ _ _ _ _ _ _ h => absurd h (by simp))
+    fun σ s hs => ?_
+  have h := hF σ s hs
+  have hv := h.pLen_lt
+  refine h.ldK ho h8 (hx σ s hs) (by decide) fun s₁ h₁ u₁ => ?_
+  refine h₁.ldF (mem_fPL G) (t := .r4) (by decide) fun s₂ h₂ u₂ => ?_
+  refine ltR_ok (by rw [u₂.other _ (by decide), u₁.gpr]) u₂.gpr fun t K m sp _ e => WP.block_nil ?_
+  refine k σ s t hs (h₂.of_keep K m sp) ⟨fun r hr => ?_, by rw [K.2.1, u₂.rd, u₁.rd], by rw [K.2.2, u₂.wr, u₁.wr]⟩ ?_
+  · simp only [List.mem_cons, List.not_mem_nil, or_false, not_or] at hr
+    rw [K.gpr (by simpa using hr.1), u₂.other _ hr.2.2, u₁.other _ hr.2.1]
+  · rw [e, BitVec.toNat_ofNat, Nat.mod_eq_of_lt (by omega_using [hv])]
+
+/-! ## Registers set by short blocks -/
+
+/-- `is` sets `r` to `v`, changing no other register, nor memory, and keeping
+every stage. -/
+def Sets (G : GP) (STK : Nat) (r : Reg) (is : List Instr) (v : BitVec 64) : Prop :=
+  ∀ {σ s : State} {c : Cfg} {rest : List Instr} {Q : State → Prop}, SS G STK σ c s →
+    (∀ t, SS G STK σ c t → Keep [r] s t → t.mem = s.mem → t.gpr r = v → WP isa (.block rest) t Q) →
+    WP isa (.block (is ++ rest)) s Q
+
+theorem keep1 {s t : State} {r : Reg} {v : BitVec 64} (u : Upd s t r v) : Keep [r] s t :=
+  ⟨fun r' hr' => u.other _ (by simpa using hr'), u.rd, u.wr⟩
+
+theorem Sets.li {r : Reg} (hr : r ≠ .r28) {v : Nat} (hv : v < 2 ^ 15) :
+    Sets G STK r [.li r v] (BitVec.ofNat 64 v) :=
+  fun h k => h.wrK (exec_li hv) hr fun t ht u => k t ht (keep1 u) u.mem u.gpr
+
+theorem Sets.scr {r : Reg} (hr : r ≠ .r28) {o : Nat} (ho : o < 2 ^ 15) : Sets G STK r [scr r o] (G.sa o) :=
+  fun h k => h.wrK (exec_addi (by decide) ho) hr fun t ht u => k t ht (keep1 u) u.mem (by rw [u.gpr, h.gi.r28])
+
+theorem Sets.ldF {r : Reg} (hr : r ≠ .r28) {o : Nat} {v : BitVec 64} (hp : (o, v) ∈ fixedWords G) :
+    Sets G STK r [ld r o] v :=
+  fun h k => h.ldF hp hr fun t ht u => k t ht (keep1 u) u.mem u.gpr
+
+theorem Sets.pk {r : Reg} (hr : r ≠ .r28) (hr0 : r ≠ .r0) {o : Nat} (ho : o < 2 ^ 15) :
+    Sets G STK r [ld r fPL, .add r r .r28, .addi r r o] (G.sa (G.pLen + o)) :=
+  fun h k => h.ldF (mem_fPL G) hr fun s₁ h₁ u₁ => h₁.wrK exec_add hr fun s₂ h₂ u₂ =>
+    h₂.wrK (exec_addi hr0 ho) hr fun t ht u₃ => k t ht
+      ⟨fun r' hr' => by
+        have hn : r' ≠ r := by simpa using hr'
+        rw [u₃.other _ hn, u₂.other _ hn, u₁.other _ hn], by rw [u₃.rd, u₂.rd, u₁.rd], by rw [u₃.wr, u₂.wr, u₁.wr]⟩
+      (by rw [u₃.mem, u₂.mem, u₁.mem]) (by
+        rw [u₃.gpr, u₂.gpr, u₁.gpr, u₁.other _ (Ne.symm hr), h.gi.r28, BitVec.add_comm (BitVec.ofNat 64 G.pLen),
+          BitVec.add_assoc, ← BitVec.ofNat_add])
+
+theorem Sets.eLen {r : Reg} (hr : r ≠ .r28) (hr0 : r ≠ .r0) {qLen : Nat} (hq : 1 ≤ qLen ∧ qLen ≤ 2 ^ 15)
+    (hqp : qLen ≤ G.pLen) : Sets G STK r (eLen r qLen) (BitVec.ofNat 64 (eBytes G.pLen qLen)) :=
+  fun h k => h.ldF (mem_fPL G) hr fun s₁ h₁ u₁ => h₁.wrK (exec_subi hr0 (show qLen - 1 ≤ 2 ^ 15 by omega_using [hq])) hr
+    fun t ht u₂ => k t ht
+      ⟨fun r' hr' => by
+        have hn : r' ≠ r := by simpa using hr'
+        rw [u₂.other _ hn, u₁.other _ hn], by rw [u₂.rd, u₁.rd], by rw [u₂.wr, u₁.wr]⟩
+      (by rw [u₂.mem, u₁.mem]) (by
+        rw [u₂.gpr, u₁.gpr, BitVec.ofNat_sub_ofNat_of_le _ _ (by omega_using [hq]) (by omega_using [hq, hqp])]
+        simp only [eBytes]; congr 1; omega_using [hq, hqp])
+
+/-- The three registers of a copy, set one after the other. -/
+theorem Sets.three {a b l : List Instr} {A B N : BitVec 64} (ha : Sets G STK .r3 a A) (hb : Sets G STK .r4 b B)
+    (hl : Sets G STK .r5 l N) {σ s : State} {c : Cfg} (h : SS G STK σ c s) :
+    WP isa (.block (a ++ b ++ l)) s fun t => SS G STK σ c t ∧ Keep [.r3, .r4, .r5] s t ∧ t.mem = s.mem ∧
+      t.gpr .r3 = A ∧ t.gpr .r4 = B ∧ t.gpr .r5 = N := by
+  rw [← List.append_nil (a ++ b ++ l), List.append_assoc, List.append_assoc]
+  refine ha h fun t₁ h₁ K₁ m₁ v₁ => hb h₁ fun t₂ h₂ K₂ m₂ v₂ => hl h₂ fun t₃ h₃ K₃ m₃ v₃ => WP.block_nil
+    ⟨h₃, ⟨fun r hr => ?_, by rw [K₃.2.1, K₂.2.1, K₁.2.1], by rw [K₃.2.2, K₂.2.2, K₁.2.2]⟩, by rw [m₃, m₂, m₁],
+      by rw [K₃.gpr (by decide), K₂.gpr (by decide), v₁], by rw [K₃.gpr (by decide), v₂], v₃⟩
+  simp only [List.mem_cons, List.not_mem_nil, or_false, not_or] at hr
+  rw [K₃.gpr (by simpa using hr.2.2), K₂.gpr (by simpa using hr.2.1), K₁.gpr (by simpa using hr.1)]
 
 end
 
@@ -1329,51 +1445,55 @@ section
 variable {G : GP} {STK : Nat}
 
 /-- A copy between two ranges of `scratch` past the header, apart from the key
-working space and from each other: the claims `cl'` apart from the
-destination kept, the destination's bytes those of the source. -/
-theorem copyS_vp {F Q : State → State → Prop} {c : State → Cfg} {dst src n : Nat}
-    (hF : ∀ σ s, F σ s → SS G STK σ (c σ) s) (hn : 0 < n) (hn15 : n < 2 ^ 15) (hd15 : dst < 2 ^ 15)
-    (hs15 : src < 2 ^ 15) (hdo : ∀ σ s, F σ s → ClOk G (dst, List.replicate n 0))
+working space and from each other, whose registers `sa`, `da` and `la` set:
+the claims `cl'` apart from the destination kept, the destination's bytes
+those of the source. -/
+theorem copyL_vp {F Q : State → State → Prop} {c : State → Cfg} {sa da la : List Instr} {dst src n : Nat}
+    (hF : ∀ σ s, F σ s → SS G STK σ (c σ) s) (hn : 0 < n) (hn64 : n < 2 ^ 64)
+    (ha : Sets G STK .r3 sa (G.sa src)) (hb : Sets G STK .r4 da (G.sa dst))
+    (hl : Sets G STK .r5 la (BitVec.ofNat 64 n))
+    (cert : ∃ hc, (VG.Taint.check VG.PPC64LE.taint (Taint.ofRegs [.r28]) (.block (sa ++ da ++ la)) hc).isSome = true)
+    (hdo : ∀ σ s, F σ s → ClOk G (dst, List.replicate n 0))
     (hso : ∀ σ s, F σ s → src + n ≤ G.scrLen * 8)
     (hsep : dst + n ≤ src ∨ src + n ≤ dst)
     (k : ∀ σ s t, F σ s → SS G STK σ { c σ with cl := (c σ).cl.filter fun x => decide (Apart dst n x) } t →
       Keep [.r3, .r4, .r5, .r6] s t →
       Spec.Rsa.bytesAt t.mem (G.sa dst) n = Spec.Rsa.bytesAt s.mem (G.sa src) n → Q σ t) :
-    VP F (copyS dst src n) Q := by
-  refine VP.pub (SS.pub hF) [] ⟨VG.Taint.hintOfSize VG.PPC64LE.taint 64 (Taint.ofRegs [.r28])
-    (copyS 512 576 8), by kernel_rfl⟩ (fun _ _ _ _ _ _ _ h => absurd h (by simp)) fun σ s hs => ?_
-  have h := hF σ s hs
-  have gi := h.gi
+    VP F (copyL sa da la) Q := by
+  let M : State → State → Prop := fun σ t => ∃ s, F σ s ∧ SS G STK σ (c σ) t ∧ Keep [.r3, .r4, .r5] s t ∧
+    t.sp = s.sp ∧ t.mem = s.mem ∧ t.gpr .r3 = G.sa src ∧ t.gpr .r4 = G.sa dst ∧ t.gpr .r5 = BitVec.ofNat 64 n
+  refine VP.seq (G := M) (VP.pub (SS.pub hF) [] cert (fun _ _ _ _ _ _ _ h => absurd h (by simp))
+    fun σ s hs => ?_) (VP.pub (G := G) (fun σ t ⟨_, _, h, _⟩ => ⟨h.gi.r28, by
+      rw [h.gi.sp, ← h.gi.hG]; rfl⟩) [.r3, .r4, .r5] ⟨VG.Taint.hintOfSize VG.PPC64LE.taint 64
+      (Taint.ofRegs [.r28, .r3, .r4, .r5]) (.loop (.block VG.Impl.MlKem.PPC64LE.copyBody) (.nonzero .d .r5)), by kernel_rfl⟩
+    (fun σ₁ σ₂ s₁ s₂ ⟨_, _, _, _, _, _, a3, a4, a5⟩ ⟨_, _, _, _, _, _, b3, b4, b5⟩ r hr => by
+      simp only [List.mem_cons, List.not_mem_nil, or_false] at hr
+      rcases hr with rfl | rfl | rfl
+      · rw [a3, b3]
+      · rw [a4, b4]
+      · rw [a5, b5]) fun σ t ⟨s, hs, h, K₁, sp₁, m₁, t3, t4, t5⟩ => ?_)
+  · have h := hF σ s hs
+    exact WP.mono (Sets.three ha hb hl h) fun t ⟨ht, K, m, a3, a4, a5⟩ =>
+      ⟨s, hs, ht, K, ht.gi.sp.trans h.gi.sp.symm, m, a3, a4, a5⟩
+  have h₀ := hF σ s hs
+  have gi := h₀.gi
   have fit := gi.scrFit
   obtain ⟨dE, dK, dS⟩ := hdo σ s hs
   simp only [List.length_replicate] at dK dS
   have sS := hso σ s hs
-  refine WP.sp_eq ?_
-  simp only [copyS, copyN, List.cons_append, List.nil_append]
-  refine WP.seq ?_
-  refine WP.wr (exec_addi (by decide) hs15) fun s₁ u₁ _ _ => ?_
-  refine WP.wr (exec_addi (by decide) hd15) fun s₂ u₂ _ _ => ?_
-  refine WP.wr (exec_li hn15) fun s₃ u₃ _ _ => WP.block_nil ?_
-  have r28 : s.gpr .r28 = G.scr := gi.r28
-  have rd₃ : s₃.rd = s.rd := by rw [u₃.rd, u₂.rd, u₁.rd]
-  have wr₃ : s₃.wr = s.wr := by rw [u₃.wr, u₂.wr, u₁.wr]
-  have m₃ : s₃.mem = s.mem := by rw [u₃.mem, u₂.mem, u₁.mem]
-  refine WP.mono (copyLoop_ok (S := G.sa src) (D := G.sa dst) (by omega_using [hn15]) hn
+  refine WP.sp_eq (WP.mono (copyLoop_ok (S := G.sa src) (D := G.sa dst) hn64 hn
     (gi.sdisj hsep.symm (by omega_using [sS]) (by omega_using [dS]))
-    (fun i hi => by rw [rd₃, wr₃, sa_add]; exact gi.inRdWr (o := src + i) (n := 1) (by omega_using [sS, hi]))
-    (fun i hi => by rw [wr₃, sa_add]; exact gi.inScr (o := dst + i) (n := 1) (by omega_using [dS, hi]))
-    (by rw [u₃.other _ (by decide), u₂.other _ (by decide), u₁.gpr, r28])
-    (by rw [u₃.other _ (by decide), u₂.gpr, u₁.other _ (by decide), r28]) (by rw [u₃.gpr]))
-    fun t ⟨kp, sp', f, b⟩ sp => ?_
-  have K : Keep [.r3, .r4, .r5, .r6] s t := by
-    refine ⟨fun r hr => ?_, by rw [kp.2.1, rd₃], by rw [kp.2.2, wr₃]⟩
+    (fun i hi => by rw [K₁.2.1, K₁.2.2, sa_add]; exact gi.inRdWr (o := src + i) (n := 1) (by omega_using [sS, hi]))
+    (fun i hi => by rw [K₁.2.2, sa_add]; exact gi.inScr (o := dst + i) (n := 1) (by omega_using [dS, hi]))
+    t3 t4 t5) fun u ⟨kp, sp', f, b⟩ sp => ?_)
+  have K : Keep [.r3, .r4, .r5, .r6] s u := by
+    refine ⟨fun r hr => ?_, by rw [kp.2.1, K₁.2.1], by rw [kp.2.2, K₁.2.2]⟩
     simp only [List.mem_cons, List.not_mem_nil, or_false, not_or] at hr
-    rw [kp.1 r (by simp [hr.1, hr.2.1, hr.2.2.1, hr.2.2.2]), u₃.other _ hr.2.2.1, u₂.other _ hr.2.1,
-      u₁.other _ hr.1]
-  refine k σ s t hs ?_ K (by rw [b, m₃])
-  refine h.of_scrs (os := [(dst, n)]) K sp (fun p hp => by
+    rw [kp.1 r (by simp [hr.1, hr.2.1, hr.2.2.1, hr.2.2.2]), K₁.1 r (by simp [hr.1, hr.2.1, hr.2.2.1])]
+  refine k σ s u hs ?_ K (by rw [b, m₁])
+  refine h₀.of_scrs (os := [(dst, n)]) K (sp.trans sp₁) (fun p hp => by
       simp only [List.mem_singleton] at hp; subst hp; exact ⟨dE, by simpa using dK, by simpa using dS⟩)
-    (by rw [← m₃]; exact f.mono fun r hr => by simp at hr ⊢; exact .inl hr) fun x hx => .inl ?_
+    (by rw [← m₁]; exact f.mono fun r hr => by simp at hr ⊢; exact .inl hr) fun x hx => .inl ?_
   obtain ⟨hm, ha⟩ := List.mem_filter.mp hx
   exact ⟨hm, fun p hp => by simp only [List.mem_singleton] at hp; subst hp; simpa using ha⟩
 
@@ -1697,7 +1817,7 @@ theorem SS.tEntry_pin (h : SS G 176 σ c s) {L : Impl.Dsa.ProbablePrime.Layout} 
   · rw [g _ (by simp), g _ (by simp), g _ (by simp), g _ (by simp), r3, r4, r5, r6, e4, e6]
     exact hwW.sub_right hRand
   · rw [g _ (by simp), g _ (by simp), g _ (by simp), r3, r4, r7, e4]
-    exact gi.sdisj (.inr (by simp only [fUsedOut, wB, kB, pB]; omega_using [])) W8 hfU
+    exact gi.sdisj (.inr (by simp only [fUsedOut, wB]; omega_using [])) W8 hfU
   · rw [g _ (by simp), g _ (by simp), g _ (by simp), r5, r6, r7, e6]
     have := gi.pre.wC; rw [gi.hG] at this
     exact (this.sub_left hRand).sub_right (sw G hfU)
@@ -1945,9 +2065,11 @@ variable {G : GP} {c : Cfg} {X : State → Prop}
 
 theorem varOk_of {o : Nat} (h : o + 8 ≤ fSave ∧ o % 8 = 0 ∧ o ≠ fLR ∧ o ∉ [fOut, fWit, fWitLen, fUsedP, fStP]) :
     VarOk G o := by
-  refine ⟨h.1, h.2.1, h.2.2.1, fun p hp e => h.2.2.2 ?_⟩
+  refine ⟨h.1, h.2.1, h.2.2.1, fun p hp e => ?_⟩
+  obtain ⟨h1, -, -, h4⟩ := h
   simp only [fixedWords, List.mem_cons, List.not_mem_nil, or_false] at hp
-  rcases hp with rfl | rfl | rfl | rfl | rfl <;> simp [e]
+  rcases hp with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl <;> dsimp only at e <;> subst e <;>
+    simp_all [fSave, fPL, fPL4, fKB, fWB, fWW]
 
 theorem varOk_fRes : VarOk G fRes := varOk_of (by decide)
 theorem varOk_fUsed : VarOk G fUsed := varOk_of (by decide)
@@ -1957,7 +2079,7 @@ theorem varOk_fUsedOut : VarOk G fUsedOut := varOk_of (by decide)
 
 /-- `r3`–`r7`, the test's arguments, from the header. -/
 theorem targs_vp {u : Nat} (hu : u ≤ G.witLen) (hU : fUsed ∈ c.LS) (hUv : c.V fUsed = BitVec.ofNat 64 u) :
-    VP (St G c X) (.seq (.block [scr .r3 (wB G.pLen), .li .r4 (wWords G.pLen), ld .r9 fUsed, ld .r5 fWit,
+    VP (St G c X) (.seq (.block [ld .r3 fWB, ld .r4 fWW, ld .r9 fUsed, ld .r5 fWit,
         ld .r6 fWitLen, .add .r5 .r5 .r9, .sub .r6 .r6 .r9, scr .r7 fUsedOut])
         (.ite (.zero .d .r6) (.block [ld .r5 fWit]) (.block [])))
       (fun σ s => St G c X σ s ∧ TArgs G u s) := by
@@ -1965,18 +2087,15 @@ theorem targs_vp {u : Nat} (hu : u ≤ G.witLen) (hU : fUsed ∈ c.LS) (hUv : c.
     s.gpr .r4 = BitVec.ofNat 64 (wWords G.pLen) ∧ s.gpr .r5 = G.wit + BitVec.ofNat 64 u ∧
     s.gpr .r6 = BitVec.ofNat 64 (G.witLen - u) ∧ s.gpr .r7 = G.sa fUsedOut
   refine VP.seq (G := M) (VP.pub (SS.pub (c := fun _ => c) fun σ s h => h.1) []
-    ⟨VG.Taint.hintOfSize VG.PPC64LE.taint 64 (Taint.ofRegs [.r28]) (.block [scr .r3 (wB 128), .li .r4 (wWords 128),
+    ⟨VG.Taint.hintOfSize VG.PPC64LE.taint 64 (Taint.ofRegs [.r28]) (.block [ld .r3 fWB, ld .r4 fWW,
       ld .r9 fUsed, ld .r5 fWit, ld .r6 fWitLen, .add .r5 .r5 .r9, .sub .r6 .r6 .r9, scr .r7 fUsedOut]), rfl⟩
     (fun _ _ _ _ _ _ _ h => absurd h (by simp)) fun σ s ⟨h, x⟩ => ?_) ?_
   · have gi := h.gi
     have lens := gi.lens3
     have wl := gi.witLt
-    obtain wBl : wB G.pLen < 2 ^ 15 := by rcases lens with e | e | e <;> rw [e] <;> decide
     refine WP.sp_eq ?_
-    refine WP.wr (exec_addi (by decide) wBl) fun s₁ u₁ sp₁ _ => ?_
-    obtain h₁ := h.of_upd u₁ sp₁ (by decide)
-    refine WP.wr (exec_li (wWords_lt lens)) fun s₂ u₂ sp₂ _ => ?_
-    obtain h₂ := h₁.of_upd u₂ sp₂ (by decide)
+    refine h.ldF (mem_fWB G) (t := .r3) (by decide) fun s₁ h₁ u₁ => ?_
+    refine h₁.ldF (mem_fWW G) (t := .r4) (by decide) fun s₂ h₂ u₂ => ?_
     refine h₂.ldK (o := fUsed) (by decide) (by decide) ((h₂.gi.slotV hU).trans hUv) (by decide) fun s₃ h₃ u₃ => ?_
     refine h₃.ldK (o := fWit) (by decide) (by decide) (h₃.gi.fixedV (v := G.wit) (by simp [fixedWords])) (by decide)
       fun s₄ h₄ u₄ => ?_
@@ -1991,7 +2110,7 @@ theorem targs_vp {u : Nat} (hu : u ≤ G.witLen) (hU : fUsed ∈ c.LS) (hUv : c.
     obtain h₈ := h₇.of_upd u₈ sp₈ (by decide)
     refine ⟨⟨h₈, x⟩, ?_, ?_, ?_, ?_, ?_⟩
     · rw [u₈.other _ (by decide), u₇.other _ (by decide), u₆.other _ (by decide), u₅.other _ (by decide),
-        u₄.other _ (by decide), u₃.other _ (by decide), u₂.other _ (by decide), u₁.gpr, gi.r28]
+        u₄.other _ (by decide), u₃.other _ (by decide), u₂.other _ (by decide), u₁.gpr]
     · rw [u₈.other _ (by decide), u₇.other _ (by decide), u₆.other _ (by decide), u₅.other _ (by decide),
         u₄.other _ (by decide), u₃.other _ (by decide), u₂.gpr]
     · rw [u₈.other .r5 (by decide), u₇.other .r5 (by decide), u₆.gpr, u₅.other .r5 (by decide),
@@ -2039,18 +2158,29 @@ theorem GI.addSlot {STK : Nat} {σ t : State} {V : Nat → BitVec 64} {LS : List
     · exact ho
     · exact h.ls o' ho'
 
-/-- The call of the test on the candidate `cb` at byte `L.candidate` of the
-working space, with the witnesses from `u` on. -/
-theorem primeCall_vp {L : Impl.Dsa.ProbablePrime.Layout} {code : Prog isa} {name : String} {u : Nat}
-    {cb : List Byte} {cl' : Claims} (ok : PrimeOk L code) (hu : u ≤ G.witLen)
-    (hsize : L.size ≤ 8 * wWords G.pLen) (hL : ∀ r ∈ L.scratch, r.1 + r.2 ≤ 8 * wWords G.pLen)
-    (hcb : (wB G.pLen + L.candidate, cb) ∈ c.cl) (hcbl : cb.length = L.bits / 8)
-    (hodd : Spec.Dsa.decodeBE cb % 2 = 1) (hbl : Spec.Dsa.bitLength (Spec.Dsa.decodeBE cb) = L.bits)
-    (hU : ∀ o ∈ c.LS, fUsedOut + 8 ≤ o ∨ o + 8 ≤ fUsedOut)
-    (hcl : ∀ x ∈ cl', x ∈ c.cl ∧ ∀ r ∈ L.scratch, Apart (wB G.pLen + r.1) r.2 x) :
-    VP (fun σ s => St G c X σ s ∧ TArgs G u s) (.call name code)
+end
+
+/-- `call` runs a probable-prime test of the layout `L` on the test's
+arguments, the candidate `cb` at byte `L.candidate` of the working space and
+the witnesses from `u` on. -/
+def PrimeCallOk (G : GP) (L : Impl.Dsa.ProbablePrime.Layout) (call : Prog isa) : Prop :=
+  ∀ {c : Cfg} {X : State → Prop} {u : Nat} {cb : List Byte} {cl' : Claims}, u ≤ G.witLen →
+    (wB G.pLen + L.candidate, cb) ∈ c.cl → cb.length = L.bits / 8 →
+    Spec.Dsa.decodeBE cb % 2 = 1 → Spec.Dsa.bitLength (Spec.Dsa.decodeBE cb) = L.bits →
+    (∀ o ∈ c.LS, fUsedOut + 8 ≤ o ∨ o + 8 ≤ fUsedOut) →
+    (∀ x ∈ cl', x ∈ c.cl ∧ ∀ r ∈ L.scratch, Apart (wB G.pLen + r.1) r.2 x) →
+    VP (fun σ s => St G c X σ s ∧ TArgs G u s) call
       (fun σ t => St G (callCfg c cl' G.witLen u (tRes G cb u)) X σ t ∧
-        ((t.gpr .r3).setWidth 32).toNat = Proof.Dsa.ProbablePrime.status (tRes G cb u)) := by
+        ((t.gpr .r3).setWidth 32).toNat = Proof.Dsa.ProbablePrime.status (tRes G cb u))
+
+section
+variable {G : GP}
+
+/-- The call of the test. -/
+theorem primeCall_vp {L : Impl.Dsa.ProbablePrime.Layout} {code : Prog isa} {name : String}
+    (ok : PrimeOk L code) (hsize : L.size ≤ 8 * wWords G.pLen)
+    (hL : ∀ r ∈ L.scratch, r.1 + r.2 ≤ 8 * wWords G.pLen) : PrimeCallOk G L (.call name code) := by
+  intro c X u cb cl' hu hcb hcbl hodd hbl hU hcl
   obtain bytes : ∀ σ s, SS G 176 σ c s →
       Spec.Rsa.bytesAt s.mem (G.sa (wB G.pLen) + BitVec.ofNat 64 L.candidate) (L.bits / 8) = cb := fun σ s h => by
     have := h.sb _ hcb; rw [hcbl, ← GP.sa_add] at this; exact this
@@ -2108,7 +2238,7 @@ theorem primeCall_vp {L : Impl.Dsa.ProbablePrime.Layout} {code : Prog isa} {name
           · exact ⟨rBelow σ 176, List.mem_append_right _ (by simp), fun _ h => h⟩) fun y hy => ⟨(hcl y hy).1, fun p hp => ?_⟩
     · obtain ⟨q, hq, rfl⟩ := List.mem_map.mp hp
       have := hL q hq
-      refine ⟨by simp only [hEnd, wB, kB, pB, fSave] at hE ⊢; omega_using [], .inr (by omega_using []), by simp; omega_using [big, this]⟩
+      refine ⟨by simp only [hEnd, wB, fSave]; omega_using [], .inr (by omega_using []), by simp; omega_using [big, this]⟩
     · simp only [List.mem_singleton] at ho; subst ho; exact ⟨varOk_fUsedOut, hU'⟩
     · obtain ⟨q, hq, rfl⟩ := List.mem_map.mp hp
       exact (hcl y hy).2 q hq
@@ -2121,6 +2251,47 @@ theorem primeCall_vp {L : Impl.Dsa.ProbablePrime.Layout} {code : Prog isa} {name
     simp only [Spec.Rsa.wordsAt, List.range_one, List.map_cons, List.map_nil, Nat.mul_zero, BitVec.add_zero,
       List.cons.injEq, and_true] at this
     exact this
+
+/-- The call of the test of the modulus width in `fPL`, `p1` or another. -/
+theorem primeCall2_vp {p1 : Nat} {n1 n2 : String} {c1 c2 : Prog isa} {L : Impl.Dsa.ProbablePrime.Layout}
+    (hp1 : p1 ≤ 2 ^ 15)
+    (h : (G.pLen = p1 ∧ PrimeCallOk G L (.call n1 c1)) ∨ (G.pLen ≠ p1 ∧ PrimeCallOk G L (.call n2 c2))) :
+    PrimeCallOk G L (pCall2 p1 n1 c1 n2 c2) := by
+  intro c X u cb cl' hu hcb hcbl hodd hbl hU hcl
+  let M : State → State → Prop := fun σ s =>
+    (St G c X σ s ∧ TArgs G u s) ∧ isa.eval (.zero .d .r0) s = some (decide (G.pLen = p1))
+  refine VP.seq (G := M) (VP.pub (SS.pub (c := fun _ => c) fun σ s h => h.1.1) []
+    ⟨VG.Taint.hintOfSize VG.PPC64LE.taint 64 (Taint.ofRegs [.r28]) (.block [ld .r11 fPL, .subi .r0 .r11 p1]),
+      by kernel_rfl⟩ (fun _ _ _ _ _ _ _ h => absurd h (by simp)) fun σ s ⟨⟨h, x⟩, ta⟩ => ?_) ?_
+  · have hv := h.pLen_lt
+    refine h.ldF (mem_fPL G) (t := .r11) (by decide) fun s₁ h₁ u₁ => ?_
+    refine WP.wr (exec_subi (by decide) hp1) fun t u₂ sp₂ _ => WP.block_nil ⟨⟨⟨h₁.of_upd u₂ sp₂ (by decide), x⟩, ?_⟩, ?_⟩
+    · obtain ⟨a3, a4, a5, a6, a7⟩ := ta
+      exact ⟨by rw [u₂.other _ (by decide), u₁.other _ (by decide), a3],
+        by rw [u₂.other _ (by decide), u₁.other _ (by decide), a4],
+        by rw [u₂.other _ (by decide), u₁.other _ (by decide), a5],
+        by rw [u₂.other _ (by decide), u₁.other _ (by decide), a6],
+        by rw [u₂.other _ (by decide), u₁.other _ (by decide), a7]⟩
+    · rw [eval_zero, u₂.gpr, u₁.gpr, sub_beq_zero]
+      by_cases e : G.pLen = p1
+      · simp [e]
+      · have ne : BitVec.ofNat 64 G.pLen ≠ BitVec.ofNat 64 p1 := fun h' => e (by
+          have := congrArg BitVec.toNat h'
+          simp only [BitVec.toNat_ofNat] at this
+          rwa [Nat.mod_eq_of_lt (by omega_using [hv]), Nat.mod_eq_of_lt (by omega_using [hp1])] at this)
+        simp [e, ne]
+  refine VP.ite (fun σ₁ σ₂ s₁ s₂ h₁ h₂ => by rw [h₁.2, h₂.2]) ?_ ?_
+  · rcases h with ⟨_, ok⟩ | ⟨e, _⟩
+    · exact (ok hu hcb hcbl hodd hbl hU hcl).mono (fun σ s h => h.1.1) fun _ _ h => h
+    · exact VP.of_false fun σ s ⟨⟨_, z⟩, w⟩ => by rw [z] at w; simp [e] at w
+  · rcases h with ⟨e, _⟩ | ⟨_, ok⟩
+    · exact VP.of_false fun σ s ⟨⟨_, z⟩, w⟩ => by rw [z] at w; simp [e] at w
+    · exact (ok hu hcb hcbl hodd hbl hU hcl).mono (fun σ s h => h.1.1) fun _ _ h => h
+
+end
+
+section
+variable {G : GP} {c : Cfg} {X : State → Prop}
 
 /-! ## The result -/
 
@@ -2205,45 +2376,48 @@ theorem testTail_vp {cl' : Claims} {u cand : Nat} (hU : fUsed ∈ c.LS) (hUv : c
 
 /-! ## The test -/
 
-/-- The stage after copying the candidate `cb` from `src` to byte `cand` of
-the working space of the functions we call. -/
-abbrev candCfg (G : GP) (c : Cfg) (cand : Nat) (cb : List Byte) : Cfg :=
-  { c with cl := (wB G.pLen + cand, cb) :: c.cl.filter fun x => decide (Apart (wB G.pLen + cand) cb.length x) }
+/-- The stage after copying the candidate `cb` from `src` to the start of the
+working space of the functions we call. -/
+abbrev candCfg (G : GP) (c : Cfg) (cb : List Byte) : Cfg :=
+  { c with cl := (wB G.pLen, cb) :: c.cl.filter fun x => decide (Apart (wB G.pLen) cb.length x) }
 
-/-- The test of the candidate at `src` (`cb`), copied to the test's working
-space, with the tape from `fUsed`: its result in `fRes` and the witnesses it
-read in `fUsed`. -/
-theorem test_vp {L : Impl.Dsa.ProbablePrime.Layout} {code : Prog isa} {name : String} {u src : Nat}
-    {cb : List Byte} {cl' : Claims} (ok : PrimeOk L code) (hu : u ≤ G.witLen) (hU : fUsed ∈ c.LS)
+/-- The test, by `call`, of the candidate at `src` (`cb`, whose length `len`
+sets), copied to the start of the test's working space, with the tape from
+`fUsed`: its result in `fRes` and the witnesses it read in `fUsed`. -/
+theorem test_vp {L : Impl.Dsa.ProbablePrime.Layout} {call : Prog isa} {len : List Instr} {u src : Nat}
+    {cb : List Byte} {cl' : Claims} (ok : PrimeCallOk G L call) (hc0 : L.candidate = 0)
+    (hlen : Sets G 176 .r5 len (BitVec.ofNat 64 cb.length))
+    (cert : ∃ hc, (VG.Taint.check VG.PPC64LE.taint (Taint.ofRegs [.r28])
+      (.block ([scr .r3 src] ++ [ld .r4 fWB] ++ len)) hc).isSome = true)
+    (hu : u ≤ G.witLen) (hU : fUsed ∈ c.LS)
     (hUv : c.V fUsed = BitVec.ofNat 64 u) (hwl : G.witB.length = G.witLen)
-    (hsize : L.size ≤ 8 * wWords G.pLen) (hL : ∀ r ∈ L.scratch, r.1 + r.2 ≤ 8 * wWords G.pLen)
-    (hcand : L.candidate + L.bits / 8 ≤ 8 * wWords G.pLen) (hcand15 : wB G.pLen + L.candidate < 2 ^ 15)
-    (hsrc : (src, cb) ∈ c.cl) (hsrcK : src + cb.length ≤ kB G.pLen) (hcbl : cb.length = L.bits / 8) (hn0 : 0 < cb.length) (hn15 : cb.length < 2 ^ 15)
-    (hs15 : src < 2 ^ 15) (hodd : Spec.Dsa.decodeBE cb % 2 = 1)
+    (hcand : L.bits / 8 ≤ 8 * wWords G.pLen)
+    (hsrc : (src, cb) ∈ c.cl) (hsrcK : src + cb.length ≤ kB G.pLen) (hcbl : cb.length = L.bits / 8)
+    (hn0 : 0 < cb.length) (hn15 : cb.length < 2 ^ 15) (hs15 : src < 2 ^ 15) (hodd : Spec.Dsa.decodeBE cb % 2 = 1)
     (hbl : Spec.Dsa.bitLength (Spec.Dsa.decodeBE cb) = L.bits)
     (hU' : ∀ o ∈ c.LS, fUsedOut + 8 ≤ o ∨ o + 8 ≤ fUsedOut) (hU88 : fUsedOut ∉ c.LS)
-    (hcl : ∀ x ∈ cl', x ∈ (candCfg G c L.candidate cb).cl ∧ ∀ r ∈ L.scratch, Apart (wB G.pLen + r.1) r.2 x) :
-    VP (St G c X) (test G.pLen L.candidate src cb.length name code)
-      (St G (testCfg c cl' G.witLen (tRes G cb u)) X) := by
-  obtain hc0 : ∀ σ s, St G c X σ s → wB G.pLen + L.candidate + cb.length ≤ G.scrLen * 8 := fun σ s ⟨h, _⟩ => by
+    (hcl : ∀ x ∈ cl', x ∈ (candCfg G c cb).cl ∧ ∀ r ∈ L.scratch, Apart (wB G.pLen + r.1) r.2 x) :
+    VP (St G c X) (test src len call) (St G (testCfg c cl' G.witLen (tRes G cb u)) X) := by
+  obtain hc0' : ∀ σ s, St G c X σ s → wB G.pLen + cb.length ≤ G.scrLen * 8 := fun σ s ⟨h, _⟩ => by
     have := h.gi.wBig; omega_using [hcand, hcbl, this]
-  refine VP.seq (G := St G (candCfg G c L.candidate cb) X)
-    (copyS_vp (c := fun _ => c) (fun σ s h => h.1) hn0 hn15 hcand15 hs15
+  refine VP.seq (G := St G (candCfg G c cb) X)
+    (copyL_vp (c := fun _ => c) (fun σ s h => h.1) hn0 (by omega_using [hn15]) (Sets.scr (by decide) hs15)
+      (Sets.ldF (by decide) (mem_fWB G)) hlen cert
       (fun σ s h => ⟨by have := h.1.gi.kBig; simp only [hEnd, wB, kB, pB, fSave] at this ⊢; omega_using [], by
-        simp only [List.length_replicate]; exact .inr (by omega_using []), by simp only [List.length_replicate]; exact hc0 σ s h⟩)
+        simp only [List.length_replicate]; exact .inr (by omega_using []), by simp only [List.length_replicate]; exact hc0' σ s h⟩)
       (fun σ s h => by have := (h.1.clOk _ hsrc).2.2; exact this)
-      (.inr (by have := (show kB G.pLen ≤ wB G.pLen by simp only [wB]; omega_using []); omega_using [hsrcK, this]))
+      (.inr (by have := (show kB G.pLen ≤ wB G.pLen by simp only [wB, kB, pB]; omega_using []); omega_using [hsrcK, this]))
       fun σ s t ⟨h, x⟩ h' _ b => ⟨?_, x⟩) ?_
   · refine ⟨h'.gi, h'.sb.cons (by rw [b]; have := h.sb _ hsrc; rw [this]), fun y hy => ?_, h'.arrs, h'.liveOk,
       h'.ksl, h'.kslOk⟩
     rcases List.mem_cons.mp hy with rfl | hy
     · exact ⟨by have := h.gi.kBig; simp only [hEnd, wB, kB, pB, fSave] at this ⊢; omega_using [], .inr (by omega_using []),
-        hc0 σ s ⟨h, x⟩⟩
+        hc0' σ s ⟨h, x⟩⟩
     · exact h'.clOk y hy
-  refine VP.assoc (VP.seq (targs_vp (c := candCfg G c L.candidate cb) hu hU hUv)
-    (VP.seq (primeCall_vp (c := candCfg G c L.candidate cb) (cl' := cl') (name := name) ok hu hsize hL
-      List.mem_cons_self hcbl hodd hbl hU' hcl)
-      (VP.seq testRes_vp (testTail_vp (c := candCfg G c L.candidate cb) hU hUv hU88 hwl hu))))
+  refine VP.assoc (VP.seq (targs_vp (c := candCfg G c cb) hu hU hUv)
+    (VP.seq (ok (c := candCfg G c cb) (cl' := cl') hu (by rw [hc0, Nat.add_zero]; exact List.mem_cons_self) hcbl
+      hodd hbl hU' hcl)
+      (VP.seq testRes_vp (testTail_vp (c := candCfg G c cb) hU hUv hU88 hwl hu))))
 
 end
 
