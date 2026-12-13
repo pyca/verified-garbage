@@ -44,7 +44,7 @@ def p521aN (hL : Weierstrass.Law Spec.P521.curve)
   coreN := "vg_ecdsa_p521_sign_k" ++ "_avx2_noadx"
   coreC := Impl.Ecdsa.X86_64.signP521Avx2NoAdx
   coreX := by rw [coreK_p521s]; exact coreX_of2 (Proof.Ecdsa.X86_64.P521.NoAdx.sign_call_x86_avx2 hL hO hI)
-  coreCT := by rw [coreK_p521s]; exact Proof.Ecdsa.X86_64.P521.NoAdx.sign_ct_avx2
+  coreCT := by rw [coreK_p521s]; exact coreCT_of Proof.Ecdsa.X86_64.P521.NoAdx.sign_ct_avx2
   coreNs := Code.noRsp_of_bits rfl p521aN_bits
   coreSp := Code.sp_of_bits rfl p521aN_bits
   coreMx := Code.noMx_of_bits rfl p521aN_bits

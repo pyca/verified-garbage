@@ -13,8 +13,6 @@ import VerifiedGarbage.Proof.Mont.X86_64.Row
 public import VerifiedGarbage.Proof.Mont.X86_64.Csub
 import VerifiedGarbage.Proof.Framework.X86_64.VecKeep
 
--- separate module: the products' columns and reductions, which build alongside the selection's proofs (`PairSel`)
-
 /-!
 # P-384's products two at a time on x86-64: the parts
 
@@ -1085,14 +1083,15 @@ theorem cmovsX_ok {size : Nat} {o : Nat} {c : Bool} : ∀ (ts : List Reg) {s : S
       show o + d + 8 = o + (d + 8) by omega_arith]
     cases c <;> rfl
 
-/-- `movq r, x`. -/
-theorem movqR_ok (s : State) (r : Reg) (x : XReg) :
-    WP isa (.block [.movqR r x]) s fun s' => s'.gpr r = (s.xmm x).extractLsb' 0 64 ∧ s'.cf = s.cf ∧
-      Keeps [r] s s' ∧ s'.xmm = s.xmm := by
+/-- `mov r, [d]`. -/
+theorem movW_ok {s : State} {base : Addr} {size : Nat} (hs : Scr s base size) (r : Reg) {d : Nat}
+    (hd : d + 8 ≤ size) :
+    WP isa (.block [.mov r (.mem (sc d))]) s fun s' => s'.gpr r = word s.mem base d ∧ s'.cf = s.cf ∧
+      Keeps [r] s s' := by
   apply WP.of_runBlock
-  simp only [runBlock_cons, runStep_some, runBlock_nil, exec, RegUpd.gpr_setReg_self, RegUpd.cf_setReg,
-    Option.some.injEq, exists_eq_left']
-  refine ⟨trivial, trivial, ⟨fun q hq => ?_, rfl, rfl, rfl⟩, rfl⟩
+  simp only [runBlock_cons, runStep_some, runBlock_nil, exec, readSrc_sc hs hd, Option.map_some,
+    RegUpd.gpr_setReg_self, RegUpd.cf_setReg, Option.some.injEq, exists_eq_left']
+  refine ⟨trivial, trivial, fun q hq => ?_, rfl, rfl, rfl⟩
   simp only [List.mem_cons, List.not_mem_nil, or_false] at hq
   simp only [RegUpd.gpr_setReg_of_ne _ _ hq]
 
@@ -1107,17 +1106,17 @@ theorem sbbZero_ok (s : State) (r : Reg) {c : Bool} (hc : s.cf = some c) :
   simp only [List.mem_cons, List.not_mem_nil, or_false] at hq
   simp only [RegUpd.gpr_setReg_of_ne _ _ hq, RegUpd.gpr_arithFlags]
 
-/-- The sum `T + 2³⁸⁴ r12 < 2p` reduced modulo `p` into `[o]`, `o` the low quadword of `x`. -/
-theorem csubO_ok {s : State} {base : Addr} {size : Nat} (hs : Scr s base size) {x : XReg} {o : Nat}
-    (hw : (s.xmm x).extractLsb' 0 64 = BitVec.ofNat 64 o) (ho : o + 48 ≤ size)
+/-- The sum `T + 2³⁸⁴ r12 < 2p` reduced modulo `p` into `[o]`, `o` the word at `ow`. -/
+theorem csubO_ok {s : State} {base : Addr} {size : Nat} (hs : Scr s base size) {ow o : Nat}
+    (hw : word s.mem base ow = BitVec.ofNat 64 o) (hwo : ow + 8 ≤ size) (ho : o + 48 ≤ size)
     (hmod : wordsVal s.mem base modOff 6 = p384) (hms : modOff + 48 ≤ size) (hmo : modOff + 48 ≤ o ∨ o + 48 ≤ modOff)
     (hV : regsVal s hiRegs + 2 ^ (64 * 6) * (s.gpr .r12).toNat < 2 * p384) :
-    WP isa (.block (csubO x)) s fun s' =>
+    WP isa (.block (csubO ow)) s fun s' =>
       wordsVal s'.mem base o 6 = (regsVal s hiRegs + 2 ^ (64 * 6) * (s.gpr .r12).toNat) % p384 ∧
       Fr (.rax :: .r12 :: hiRegs) base (fun y => o ≤ y ∧ y < o + 48) s s' := by
   have hn := hs.nowrap
   rw [csubO, List.append_assoc, List.append_assoc, List.append_assoc, List.append_assoc, WP.block_append_iff]
-  refine WP.mono (movqR_ok s .rax x) fun s₁ ⟨e₁, _, k₁, _⟩ => ?_
+  refine WP.mono (movW_ok hs .rax hwo) fun s₁ ⟨e₁, _, k₁⟩ => ?_
   have hs₁ := hs.of_keeps k₁ (by decide)
   have hr₁ : s₁.gpr .rax = BitVec.ofNat 64 o := by rw [e₁, hw]
   rw [WP.block_append_iff]
@@ -1200,16 +1199,16 @@ theorem selX_ne : ∀ q : Nat, q < 12 → selX q ≠ .xmm12 ∧ selX q ≠ .xmm1
 theorem selX_inj : ∀ q : Nat, q < 12 → ∀ q' : Nat, q' < 12 → selX q = selX q' → q = q' := by decide
 
 /-- The 16 bytes of column `q` (at `P + 256 q`) masked by `xmm13` and or-ed into `xmm_q`. -/
-theorem unitCol_ok (s : State) {q : Nat} (hq : q < 12) {P : Addr} (hp : s.gpr .rdx = P)
+theorem unitCol_ok (s : State) {q : Nat} (hq : q < 12) {P : Addr} (hp : s.gpr .rax = P)
     (hrd : InRegions (s.rd ++ s.wr) (P + BitVec.ofNat 64 (256 * q)) 16) :
-    WP isa (.block [.movdquLoad .xmm12 { base := .rdx, disp := 256 * q }, .xop (.bin .pand .xmm12 .xmm13),
+    WP isa (.block [.movdquLoad .xmm12 { base := .rax, disp := 256 * q }, .xop (.bin .pand .xmm12 .xmm13),
       .xop (.bin .por (selX q) .xmm12)]) s fun s' =>
       s'.xmm (selX q) = XBinOp.eval .por (s.xmm (selX q))
         (XBinOp.eval .pand (s.mem.readW (P + BitVec.ofNat 64 (256 * q)) 128) (s.xmm .xmm13)) ∧
       (∀ x, x ≠ selX q → x ≠ .xmm12 → s'.xmm x = s.xmm x) ∧ s'.gpr = s.gpr ∧ s'.mem = s.mem ∧
       s'.rd = s.rd ∧ s'.wr = s.wr := by
   obtain ⟨n12, n13, -, -⟩ := selX_ne q hq
-  have hea : s.ea { base := .rdx, disp := 256 * (q : Int) } = P + BitVec.ofNat 64 (256 * q) := by
+  have hea : s.ea { base := .rax, disp := 256 * (q : Int) } = P + BitVec.ofNat 64 (256 * q) := by
     simp only [State.ea, hp]
     rw [show (256 : Int) * (q : Int) = ((256 * q : Nat) : Int) by omega_using [], BitVec.ofInt_natCast]
   apply WP.of_runBlock
@@ -1221,11 +1220,11 @@ theorem unitCol_ok (s : State) {q : Nat} (hq : q < 12) {P : Addr} (hp : s.gpr .r
 
 /-- Columns `0 … n - 1` of a unit. -/
 theorem unitCols_ok {P : Addr} {mk : BitVec 128} {acc : Nat → BitVec 128} {m : Mem} {R : List Region} :
-    ∀ n ≤ 12, ∀ s : State, s.gpr .rdx = P → s.xmm .xmm13 = mk → s.mem = m → s.rd ++ s.wr = R →
+    ∀ n ≤ 12, ∀ s : State, s.gpr .rax = P → s.xmm .xmm13 = mk → s.mem = m → s.rd ++ s.wr = R →
       (∀ q : Nat, q < 12 → InRegions R (P + BitVec.ofNat 64 (256 * q)) 16) →
       (∀ q : Nat, q < 12 → s.xmm (selX q) = acc q) →
       WP isa (.block ((List.range n).flatMap fun (q : Nat) =>
-        [.movdquLoad .xmm12 { base := .rdx, disp := 256 * q }, .xop (.bin .pand .xmm12 .xmm13),
+        [.movdquLoad .xmm12 { base := .rax, disp := 256 * q }, .xop (.bin .pand .xmm12 .xmm13),
           .xop (.bin .por (selX q) .xmm12)])) s fun s' =>
         (∀ q : Nat, q < 12 → s'.xmm (selX q) = if q < n then XBinOp.eval .por (acc q)
           (XBinOp.eval .pand (m.readW (P + BitVec.ofNat 64 (256 * q)) 128) mk) else acc q) ∧
@@ -1265,7 +1264,7 @@ structure Sel where
 structure SelAt (base : Addr) (idx inc : BitVec 128) (σ : Sel) (s : State) : Prop where
   acc : ∀ q : Nat, q < 12 → s.xmm (selX q) = σ.acc q
   ctr : s.mem.readW (off base CTR) 128 = σ.ctr
-  colp : s.gpr .rdx = σ.colp
+  colp : word s.mem base COLP = σ.colp
   idx : s.xmm .xmm15 = idx
   inc : s.xmm .xmm14 = inc
 
@@ -1283,8 +1282,8 @@ def UnitRd (base : Addr) (size : Nat) (m₀ : Mem) (s : State) (P : Addr) : Prop
     s.mem.readW (P + BitVec.ofNat 64 (256 * q)) 128 = m₀.readW (P + BitVec.ofNat 64 (256 * q)) 128 ∧
     ∀ i < 16, size ≤ ofs base (P + BitVec.ofNat 64 (256 * q) + BitVec.ofNat 64 i)
 
-/-- The selection's word in the working space: the counter. -/
-def selW (y : Nat) : Prop := CTR ≤ y ∧ y < CTR + 16
+/-- The selection's words in the working space: the column pointer and the counter. -/
+def selW (y : Nat) : Prop := COLP ≤ y ∧ y < CTR + 16
 
 theorem selW_sz : CTR + 16 = 2024 := rfl
 
@@ -1292,7 +1291,7 @@ theorem selW_sz : CTR + 16 = 2024 := rfl
 theorem selUnit_ok {s : State} {base : Addr} {size : Nat} (hs : Scr s base size) (hsz : CTR + 16 ≤ size)
     {m₀ : Mem} {idx inc : BitVec 128} {σ : Sel} (hσ : SelAt base idx inc σ s) (hrd : UnitRd base size m₀ s σ.colp) :
     WP isa (.block selUnit) s fun s' =>
-      SelAt base idx inc (unitStep m₀ idx inc σ) s' ∧ Fr [.rdx] base selW s s' ∧
+      SelAt base idx inc (unitStep m₀ idx inc σ) s' ∧ Fr [.rax] base selW s s' ∧
       (∀ x, (∀ q : Nat, q < 12 → x ≠ selX q) → x ≠ .xmm12 → x ≠ .xmm13 → s'.xmm x = s.xmm x) := by
   have hn := hs.nowrap
   rw [selW_sz] at hsz
@@ -1301,55 +1300,66 @@ theorem selUnit_ok {s : State} {base : Addr} {size : Nat} (hs : Scr s base size)
     ⟨_, List.mem_append_right _ hs.wr, hs.contains (d := CTR) (by unfold CTR; omega_using [hsz]) (by decide)⟩
   have hctrw : InRegions s.wr (off base CTR) 16 :=
     ⟨_, hs.wr, hs.contains (d := CTR) (by unfold CTR; omega_using [hsz]) (by decide)⟩
-  refine WP.mono (show WP isa (.block [.movdquLoad .xmm12 (sc CTR),
+  refine WP.mono (show WP isa (.block [.mov .rax (.mem (sc COLP)), .movdquLoad .xmm12 (sc CTR),
       .xop (.bin .movdqa .xmm13 .xmm12), .xop (.bin .pcmpeqd .xmm13 .xmm15), .xop (.bin .paddd .xmm12 .xmm14),
       .movdquStore (sc CTR) .xmm12]) s fun s₁ =>
-      s₁.xmm .xmm13 = XBinOp.eval .pcmpeqd σ.ctr idx ∧
+      s₁.gpr .rax = σ.colp ∧ s₁.xmm .xmm13 = XBinOp.eval .pcmpeqd σ.ctr idx ∧
       s₁.mem = s.mem.writeW (off base CTR) (XBinOp.eval .paddd σ.ctr inc) ∧
-      (∀ x, x ≠ .xmm12 → x ≠ .xmm13 → s₁.xmm x = s.xmm x) ∧ s₁.gpr = s.gpr ∧
+      (∀ x, x ≠ .xmm12 → x ≠ .xmm13 → s₁.xmm x = s.xmm x) ∧ (∀ r, r ≠ .rax → s₁.gpr r = s.gpr r) ∧
       s₁.rd = s.rd ∧ s₁.wr = s.wr by
     apply WP.of_runBlock
-    simp only [runBlock_cons, runStep_some, runBlock_nil, exec,
-      Option.map_some, ea_sc, RegUpd.gpr_setXmm, reduceCtorEq, ↓reduceIte, hs.rdi, State.load128,
-      RegUpd.rd_setXmm, RegUpd.wr_setXmm, RegUpd.mem_setXmm,
+    simp only [runBlock_cons, runStep_some, runBlock_nil, exec, readSrc_sc hs (d := COLP) (by unfold COLP; omega_using [hsz]),
+      Option.map_some, ea_sc, RegUpd.gpr_setReg, RegUpd.gpr_setXmm, reduceCtorEq, ↓reduceIte, hs.rdi, State.load128,
+      RegUpd.rd_setReg, RegUpd.wr_setReg, RegUpd.mem_setReg, RegUpd.rd_setXmm, RegUpd.wr_setXmm, RegUpd.mem_setXmm,
       hctr, hctrw, XOp.exec, State.store128, Option.some.injEq, exists_eq_left', xmm_setXmm',
-      movdqa_eval, hσ.ctr, hσ.idx, hσ.inc]
-    refine ⟨trivial, trivial, fun x h1 h2 => ?_, trivial, trivial, trivial⟩
+      RegUpd.xmm_setReg, movdqa_eval, hσ.ctr, hσ.idx, hσ.inc]
+    refine ⟨hσ.colp, trivial, trivial, fun x h1 h2 => ?_, fun r hr => ?_, trivial, trivial⟩
     · simp only [h1, h2, ↓reduceIte]
-  ) fun s₁ ⟨m13, m₁, x₁, g₁, rd₁, wr₁⟩ => ?_
+    · simp only [hr, ↓reduceIte]
+  ) fun s₁ ⟨p₁, m13, m₁, x₁, g₁, rd₁, wr₁⟩ => ?_
   rw [WP.block_append_iff]
-  refine WP.mono (unitCols_ok (P := σ.colp) (acc := σ.acc) (m := s₁.mem) (R := s₁.rd ++ s₁.wr) 12 (Nat.le_refl _) s₁
-    (by rw [g₁]; exact hσ.colp) m13 rfl rfl
+  refine WP.mono (unitCols_ok (acc := σ.acc) (m := s₁.mem) (R := s₁.rd ++ s₁.wr) 12 (Nat.le_refl _) s₁ p₁ m13 rfl rfl
     (fun q hq => by rw [rd₁, wr₁]; exact (hrd q hq).1) (fun q hq => by
       obtain ⟨n12, n13, -, -⟩ := selX_ne q hq
       rw [x₁ _ n12 n13]; exact hσ.acc q hq)) fun s₂ ⟨a₂, x13, x14, x15, xo, g₂, m₂, rd₂, wr₂⟩ => ?_
+  have hs₂ : Scr s₂ base size := ⟨by rw [g₂, g₁ _ (by decide)]; exact hs.rdi, by rw [wr₂, wr₁]; exact hs.wr, hn⟩
+  have hea : s₂.ea (sc COLP) = off base COLP := by rw [ea_sc, hs₂.rdi]
+  have hwr : InRegions s₂.wr (off base COLP) 8 := ⟨_, hs₂.wr, hs₂.contains (d := COLP) (by unfold COLP; omega_using [hsz]) (by decide)⟩
   apply WP.of_runBlock
-  simp only [runBlock_cons, runStep_some, runBlock_nil, exec, execAlu, readSrc, Option.bind_some,
-    Option.some.injEq, exists_eq_left']
+  simp only [runBlock_cons, runStep_some, runBlock_nil, exec, execAlu, readSrc, Option.bind_some, ea_sc,
+    RegUpd.gpr_setReg, RegUpd.gpr_arithFlags, reduceCtorEq, ↓reduceIte, hs₂.rdi, State.store64, RegUpd.wr_setReg,
+    RegUpd.wr_arithFlags, hwr, Option.some.injEq, exists_eq_left']
   have O₁ : Outside base CTR 16 s.mem s₁.mem := by rw [m₁]; exact writeW128_outside _ _ _ (by unfold CTR; omega_using [hsz, hn])
-  have hrdx : s₂.gpr .rdx + BitVec.signExtend 64 (16 : BitVec 32) = σ.colp + 16 := by rw [g₂, g₁, hσ.colp]; rfl
+  have O₃ : Outside base COLP 8 s₂.mem (s₂.mem.writeW (off base COLP) (s₂.gpr .rax + BitVec.signExtend 64 (16 : BitVec 32))) :=
+    writeW_outside _ _ _ (by unfold COLP; omega_using [hsz, hn])
+  have hrax : s₂.gpr .rax + BitVec.signExtend 64 (16 : BitVec 32) = σ.colp + 16 := by rw [g₂, p₁]; rfl
   refine ⟨⟨fun q hq => ?_, ?_, ?_, ?_, ?_⟩, ⟨fun r hr => ?_, fun x hx => ?_, ?_, ?_⟩, fun x hx h12 h13 => ?_⟩
   · simp only [RegUpd.xmm_setReg, RegUpd.xmm_arithFlags]
     rw [a₂ q hq]
     simp only [unitStep, hq, ↓reduceIte]
     rw [outside_readW O₁ (fun i hi => by
       have := (hrd q hq).2.2 i (by omega_using [hi]); unfold CTR; omega_using [this, hsz]), (hrd q hq).2.1]
-  · simp only [RegUpd.mem_setReg, RegUpd.mem_arithFlags]
-    rw [m₂, m₁, Mem.readW_writeW_self _ _ 16 _ (by decide)]
+  · dsimp only
+    simp only [RegUpd.mem_setReg, RegUpd.mem_arithFlags]
+    rw [outside_readW O₃ (fun i hi => by unfold COLP CTR; rw [ofs_off base (by omega_using [hsz, hn, hi])]; omega_using [hi]),
+      m₂, m₁, Mem.readW_writeW_self _ _ 16 _ (by decide)]
     rfl
-  · simp only [RegUpd.gpr_setReg_self]
-    rw [hrdx]; rfl
+  · dsimp only
+    simp only [RegUpd.mem_setReg, RegUpd.mem_arithFlags]
+    rw [word_writeW_self, hrax]; rfl
   · simp only [RegUpd.xmm_setReg, RegUpd.xmm_arithFlags, x15]
     rw [x₁ _ (by decide) (by decide)]; exact hσ.idx
   · simp only [RegUpd.xmm_setReg, RegUpd.xmm_arithFlags, x14]
     rw [x₁ _ (by decide) (by decide)]; exact hσ.inc
   · simp only [List.mem_singleton] at hr
-    simp only [RegUpd.gpr_setReg, RegUpd.gpr_arithFlags, hr, ↓reduceIte, g₂, g₁]
+    simp only [RegUpd.gpr_setReg, RegUpd.gpr_arithFlags, hr, ↓reduceIte, g₂, g₁ r hr]
   · unfold selW at hx
+    dsimp only
     simp only [RegUpd.mem_setReg, RegUpd.mem_arithFlags]
-    rw [m₂, O₁ x (by unfold CTR at hx ⊢; omega_using [hx])]
+    simp only [COLP, CTR] at hx
+    rw [O₃ x (by unfold COLP; omega_using [hx]), m₂, O₁ x (by unfold CTR; omega_using [hx])]
   · simp only [RegUpd.rd_setReg, RegUpd.rd_arithFlags, rd₂, rd₁]
-  · simp only [RegUpd.wr_setReg, RegUpd.wr_arithFlags, wr₂, wr₁]
+  · simp only [wr₂, wr₁]
   · simp only [RegUpd.xmm_setReg, RegUpd.xmm_arithFlags]
     rw [xo x hx h12, x₁ x h12 h13]
 
@@ -1372,7 +1382,6 @@ theorem UnitRd.of_fr {rs : List Reg} {base : Addr} {size : Nat} {W : Nat → Pro
 theorem SelOk.of_fr {rs : List Reg} {base : Addr} {size : Nat} {W : Nat → Prop} {m₀ : Mem} {idx inc : BitVec 128}
     {σ : Sel} {n : Nat} {s s' : State} (h : SelOk base size m₀ idx inc σ n s) (hf : Fr rs base W s s')
     (hW : ∀ y, W y → y < size ∧ ¬ selW y) (hn : base.toNat + size ≤ 2 ^ 64) (hsz : CTR + 16 ≤ size)
-    (hr : Reg.rdx ∉ rs)
     (hx : ∀ x, (∃ q, q < 12 ∧ x = selX q) ∨ x = .xmm14 ∨ x = .xmm15 → s'.xmm x = s.xmm x) :
     SelOk base size m₀ idx inc σ n s' := by
   rw [selW_sz] at hsz
@@ -1381,15 +1390,17 @@ theorem SelOk.of_fr {rs : List Reg} {base : Addr} {size : Nat} {W : Nat → Prop
     fun j hj => (h.rd j hj).of_fr hf fun y hy => (hW y hy).1⟩
   · rw [← h.at_.ctr]
     exact Mem.readW_congr fun i hi => hf.mem _ fun hw => (hW _ hw).2 (by
-      unfold selW CTR; rw [ofs_off base (by omega_using [hsz, hn, hi])]
+      unfold selW COLP CTR; rw [ofs_off base (by omega_using [hsz, hn, hi])]
       omega_using [hi])
-  · rw [hf.gpr _ hr]; exact h.at_.colp
+  · rw [← h.at_.colp]
+    exact hf.word (fun i hi hw => (hW _ hw).2 (by unfold selW COLP CTR; omega_using [hi]))
+      (by unfold COLP; omega_using [hsz, hn])
 
 /-- A unit, with the selection's invariant. -/
 theorem selUnitOk_ok {s : State} {base : Addr} {size : Nat} (hs : Scr s base size) (hsz : CTR + 16 ≤ size)
     {m₀ : Mem} {idx inc : BitVec 128} {σ : Sel} {n : Nat} (hσ : SelOk base size m₀ idx inc σ (n + 1) s) :
     WP isa (.block selUnit) s fun s' =>
-      SelOk base size m₀ idx inc (unitStep m₀ idx inc σ) n s' ∧ Fr [.rdx] base selW s s' ∧
+      SelOk base size m₀ idx inc (unitStep m₀ idx inc σ) n s' ∧ Fr [.rax] base selW s s' ∧
       (∀ x, (∀ q : Nat, q < 12 → x ≠ selX q) → x ≠ .xmm12 → x ≠ .xmm13 → s'.xmm x = s.xmm x) := by
   have hrd0 := hσ.rd 0 (by omega_using [])
   rw [Nat.mul_zero, BitVec.add_zero] at hrd0

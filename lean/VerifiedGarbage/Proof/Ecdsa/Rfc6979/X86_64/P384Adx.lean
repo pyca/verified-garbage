@@ -96,7 +96,7 @@ def p384 (hL : Weierstrass.Law Spec.P384.curve) (hO : Weierstrass.PrimeOrder Spe
   coreN := "vg_ecdsa_p384_sign_k"
   coreC := Impl.Ecdsa.X86_64.signP384
   coreX := by rw [coreK_p384s]; exact coreX_of2 (Proof.Ecdsa.X86_64.P384.sign_call_x86 hL hO hI)
-  coreCT := by rw [coreK_p384s]; exact Proof.Ecdsa.X86_64.P384.sign_ct
+  coreCT := by rw [coreK_p384s]; exact coreCT_of2 (Proof.Ecdsa.X86_64.P384.sign_ct hL hO hI)
   coreNs := Code.noRsp_of_bits rfl p384_bits
   coreSp := Code.sp_of_bits rfl p384_bits
   coreMx := Code.noMx_of_bits rfl p384_bits
@@ -152,7 +152,7 @@ def p384x (hL : Weierstrass.Law Spec.P384.curve)
   coreN := "vg_ecdsa_p384_sign_k" ++ "_adx"
   coreC := Impl.Ecdsa.X86_64.signP384Adx
   coreX := by rw [coreK_p384x]; exact coreX_of2 (Proof.Ecdsa.X86_64.P384.sign_call_x86_adx hL hT hI)
-  coreCT := by rw [coreK_p384x]; exact Proof.Ecdsa.X86_64.P384.sign_ct_adx
+  coreCT := by rw [coreK_p384x]; exact coreCT_of Proof.Ecdsa.X86_64.P384.sign_ct_adx
   coreNs := Code.noRsp_of_bits rfl p384x_bits
   coreSp := Code.sp_of_bits rfl p384x_bits
   coreMx := Code.noMx_of_bits rfl p384x_bits

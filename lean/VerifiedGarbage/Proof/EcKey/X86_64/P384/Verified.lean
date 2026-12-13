@@ -2,6 +2,8 @@ module
 
 import VerifiedGarbage.Proof.Weierstrass.X86_64.FieldErase
 import VerifiedGarbage.Proof.Framework.KernelRfl
+import VerifiedGarbage.Proof.Framework.X86_64.TaintBound
+meta import VerifiedGarbage.Proof.Framework.X86_64.TaintBound
 public import VerifiedGarbage.TCB.Registration
 import VerifiedGarbage.Proof.EcKey.X86_64.Scrub.Out
 import VerifiedGarbage.Proof.Framework.X86_64.ScrubProved
@@ -375,17 +377,74 @@ theorem pk_x86 (hL : Weierstrass.Law Spec.P384.curve)
       · exact hro
       · exact hrs) (by decide)
 
-theorem pk_ct : ConstantTime isa pkX86_64S.pre pkX86_64S.pub publicKeyP384 :=
-  VG.Taint.constantTime_mapBlocks (c' := publicKeyP384Erased) (taintSym_eraseInv ["VG_P384_HCOMB64"])
-    (Taint.ofRegs [.rdi, .rsi, .rdx, .rsp]) rfl
-    (fun _ _ _ _ ⟨h0, h1, h2, h3, hsy⟩ => ⟨Taint.agree_ofRegs fun r hr => by
+/-- The base taint of the check: the arguments public, `out` and `scratch` the writable regions at `rdi` and
+`rdx`. -/
+def pkTB : VG.X86_64.Taint.T :=
+  { regs := .ofList [.rdi, .rsi, .rdx, .rsp], flags := false, lens := [97, 8192],
+    bases := [(.rdi, 0, 0), (.rdx, 1, 0)] }
+
+theorem pkTB_agree {s₁ s₂ : State} (h₁ : pkX86_64S.pre s₁) (h₂ : pkX86_64S.pre s₂)
+    (hp : pkX86_64S.pub s₁ s₂) : VG.X86_64.Taint.Agree pkTB s₁ s₂ := by
+  obtain ⟨h0, h1, h2, h3, -⟩ := hp
+  have wf : ∀ {s : State}, pkX86_64S.pre s → Taint.Wf pkTB s := fun hs => by
+    obtain ⟨-, hw, hd, -, -, -, -, ho, hsc, -⟩ := hs
+    refine ⟨fun _ => ⟨?_, ?_, ?_⟩, fun p hp => ?_⟩
+    · rw [hw]; exact .cons (Nat.le_refl _) (.cons (Nat.le_refl _) .nil)
+    · rw [hw]; exact List.pairwise_pair.mpr hd
+    · rw [hw]; intro r hr
       simp only [List.mem_cons, List.not_mem_nil, or_false] at hr
-      rcases hr with rfl | rfl | rfl | rfl
-      · exact h1
-      · exact h2
-      · exact h3
-      · exact h0, fun n hn => by simp only [List.mem_singleton] at hn; subst hn; exact hsy⟩)
-    rfl (by taint_decide)
+      rcases hr with rfl | rfl
+      · show 97 ≤ 2 ^ 64; decide
+      · show 8192 ≤ 2 ^ 64; decide
+    · simp only [pkTB, List.mem_cons, List.not_mem_nil, or_false] at hp
+      rcases hp with rfl | rfl <;> simp only [Taint.region, hw, List.getD_cons_succ, List.getD_cons_zero, BitVec.add_zero]
+  refine ⟨⟨fun r hr => ?_, fun hf => (by cases hf)⟩, fun _ => ?_, wf h₁, wf h₂, fun _ h => (by cases h),
+    fun _ h => (by cases h), Taint.noLo, Taint.noXr⟩
+  · have hr' := RegSet.mem_ofList.mp hr
+    simp only [List.mem_cons, List.not_mem_nil, or_false] at hr'
+    rcases hr' with rfl | rfl | rfl | rfl
+    · exact h1
+    · exact h2
+    · exact h3
+    · exact h0
+  · rw [h₁.2.1, h₂.2.1, h1, h3]
+
+/-- Constant time of the public key, inlined (no calls), by `rbound`: the offsets the products keep in slots
+bound their stores. -/
+theorem pk_ct_inline : ConstantTime isa pkX86_64S.pre pkX86_64S.pub publicKeyP384.inlineAll := by
+  refine ConstantTime.of_sharedUnknowns (Code.noCalls_inlineAll pk_inlineOk)
+    (fun s u h => by simp only [State.patch, overlay_self]; exact h)
+    (fun s₁ s₂ u h => by simp only [State.patch, overlay_self]; exact h) ?_
+  refine VG.Taint.constantTime (A := rbound ["VG_P384_HCOMB64"]) (RTaint.startB pkTB 2, [])
+    (fun s₁ s₂ h₁ h₂ ⟨hp, hu⟩ => RTaint.startB_agree (pkTB_agree h₁ h₂ hp) (fun n hn => ?_) hp.1 hu
+      (by rw [h₁.2.1, h₂.2.1, hp.2.1, hp.2.2.2.1]) (fun h => by cases h)) (by taint_decide)
+  simp only [List.mem_singleton] at hn
+  subst hn
+  exact hp.2.2.2.2
+
+/-- Constant time of the public key, with its calls (`ct_of_inlineAll`), where the 16 bytes below `rsp` are
+apart from its buffers. -/
+theorem pk_ct (hL : Weierstrass.Law Spec.P384.curve) (hO : Weierstrass.PrimeOrder Spec.P384.curve)
+    (hI : Weierstrass.X86_64.InvSounds) :
+    ConstantTime isa (pkX86_64S.clearN 2).pre pkX86_64S.pub publicKeyP384 :=
+  ct_of_inlineAll pk_inlineOk (by decide) (fun s hs => (pk_x86 hL hO hI s hs).imp fun _ ⟨s', h, _⟩ => ⟨s', h⟩)
+    (fun _ _ h => h.1) pk_ct_inline
+
+/-- `Verified.of_inlineAll_ct`, from constant time where the `8 d` bytes below `rsp` are apart from the
+buffers, which `k` gives. -/
+private theorem verified_of_ctN {c : Prog isa} {d : Nat} (hc : c.InlineOkN d = true) (hD : 8 * d < 2 ^ 64)
+    {k₀ k : Contract isa}
+    (hcor : ∀ s, k₀.pre s → ∃ t s', Exec isa c.inlineAll s t s' ∧ abiPreserved s s' ∧ k₀.post s s')
+    (hct : ConstantTime isa (k₀.clearN d).pre k₀.pub c) (himp : k₀.Implies k)
+    (hclear : ∀ s, k.pre s → Clear (holeN (s.gpr .rsp) d) s)
+    (hpost : ∀ s b hv u, k.pre s → k₀.post s b → k₀.post s (b.patch (holeN (s.gpr .rsp) d) hv u)) :
+    Verified target c k := by
+  refine ⟨fun s hs => ?_, fun s₁ s₂ t₁ t₂ s₁' s₂' h₁ h₂ hp e₁ e₂ =>
+    hct s₁ s₂ t₁ t₂ s₁' s₂' ⟨himp.pre _ h₁, hclear _ h₁⟩ ⟨himp.pre _ h₂, hclear _ h₂⟩
+      (himp.pub _ _ h₁ h₂ hp) e₁ e₂, himp.sat⟩
+  obtain ⟨t, b, he, ha, hp⟩ := hcor s (himp.pre s hs)
+  obtain ⟨hv, u, ta, ha', _, _⟩ := Exec.of_inlineAll hc hD he (hclear s hs)
+  exact ⟨ta, _, ha', abiPreserved_patchN hD hv u ha, himp.post s _ hs (hpost s b hv u hs hp)⟩
 
 theorem sat_spec16 :
     (Spec.EcKey.P384.inst.publicKeyContract (X86_64.abi.withConsts p384.combConsts) 16).pre satState := by
@@ -442,7 +501,7 @@ theorem pk_verified (hL : Weierstrass.Law Spec.P384.curve)
     (hI : Weierstrass.X86_64.InvSounds) :
     Verified X86_64.target publicKeyP384
       (Spec.EcKey.P384.inst.publicKeyContract (X86_64.abi.withConsts p384s.combConsts) 16) :=
-  Verified.of_inlineAll_ct pk_inlineOk (by decide) (pk_x86 hL hO hI) pk_ct implies16S
+  verified_of_ctN pk_inlineOk (by decide) (pk_x86 hL hO hI) (pk_ct hL hO hI) implies16S
     (fun _ h => Sig.clearN_of_pre_consts (d := 1) h) pk_patchS
 
 

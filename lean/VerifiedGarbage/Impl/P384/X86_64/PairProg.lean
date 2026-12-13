@@ -32,13 +32,13 @@ inductive PStep
 
 /-- The offsets of `vg_p384_mul2`'s operands into its registers. -/
 def mul2Args (o1 a1 b1 o2 a2 b2 : Nat) : List Instr :=
-  [.mov32 .r10 (.imm (BitVec.ofNat 32 a1)), .mov32 .r11 (.imm (BitVec.ofNat 32 b1)),
-    .mov32 .r12 (.imm (BitVec.ofNat 32 o1)), .mov32 .r14 (.imm (BitVec.ofNat 32 a2)),
+  [.mov32 .rsi (.imm (BitVec.ofNat 32 a1)), .mov32 .rbp (.imm (BitVec.ofNat 32 b1)),
+    .mov32 .rbx (.imm (BitVec.ofNat 32 o1)), .mov32 .r14 (.imm (BitVec.ofNat 32 a2)),
     .mov32 .r15 (.imm (BitVec.ofNat 32 b2)), .mov32 .r13 (.imm (BitVec.ofNat 32 o2))]
 
 /-- The offsets of `vg_p384_sqr2`'s operands into its registers. -/
 def sqr2Args (o1 a1 o2 a2 : Nat) : List Instr :=
-  [.mov32 .r10 (.imm (BitVec.ofNat 32 a1)), .mov32 .r12 (.imm (BitVec.ofNat 32 o1)),
+  [.mov32 .rsi (.imm (BitVec.ofNat 32 a1)), .mov32 .rbx (.imm (BitVec.ofNat 32 o1)),
     .mov32 .r14 (.imm (BitVec.ofNat 32 a2)), .mov32 .r13 (.imm (BitVec.ofNat 32 o2))]
 
 /-- A step's code: the operation inline, or a call. -/
@@ -52,6 +52,12 @@ def PStep.ops : PStep → List FOp
   | .op o => [o]
   | .mul2 o1 a1 b1 o2 a2 b2 => [.mul o1 a1 b1, .mul o2 a2 b2]
   | .sqr2 o1 a1 o2 a2 => [.mul o1 a1 a1, .mul o2 a2 a2]
+
+/-- The units of the selection a step runs. -/
+def PStep.units : PStep → Nat
+  | .op _ => 0
+  | .mul2 .. => 3
+  | .sqr2 .. => 4
 
 /-- A call's first output apart from what its second product reads and writes. -/
 def PStep.ok : PStep → Bool

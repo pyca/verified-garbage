@@ -69,7 +69,7 @@ def brainpoolp256r1 (hL : Weierstrass.Law Spec.BrainpoolP256r1.curve)
   coreN := "vg_ecdsa_brainpoolp256r1_sign_k"
   coreC := Impl.Ecdsa.X86_64.signBrainpoolP256r1
   coreX := by rw [coreK_brainpoolp256r1]; exact coreX_of2 (fun s h hc => Proof.Ecdsa.X86_64.BrainpoolP256r1.sign_call_x86 hL hI s h hc)
-  coreCT := by rw [coreK_brainpoolp256r1]; exact Proof.Ecdsa.X86_64.BrainpoolP256r1.sign_ct
+  coreCT := by rw [coreK_brainpoolp256r1]; exact coreCT_of Proof.Ecdsa.X86_64.BrainpoolP256r1.sign_ct
   coreNs := Code.noRsp_of_bits rfl brainpoolp256r1_bits
   coreSp := Code.sp_of_bits rfl brainpoolp256r1_bits
   coreMx := Code.noMx_of_bits rfl brainpoolp256r1_bits

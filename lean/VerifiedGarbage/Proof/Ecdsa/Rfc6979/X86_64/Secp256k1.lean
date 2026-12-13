@@ -68,7 +68,7 @@ def secp256k1 (hL : Weierstrass.Law Spec.Secp256k1.curve)
   coreN := "vg_ecdsa_secp256k1_sign_k"
   coreC := Impl.Ecdsa.X86_64.signSecp256k1
   coreX := by rw [coreK_secp256k1]; exact fun s h hc => Proof.Ecdsa.X86_64.Secp256k1.sign_call_x86 hL hI s h hc
-  coreCT := by rw [coreK_secp256k1]; exact Proof.Ecdsa.X86_64.Secp256k1.sign_ct
+  coreCT := by rw [coreK_secp256k1]; exact coreCT_of Proof.Ecdsa.X86_64.Secp256k1.sign_ct
   coreNs := Code.noRsp_of_bits rfl secp256k1_bits
   coreSp := Code.sp_of_bits rfl secp256k1_bits
   coreMx := Code.noMx_of_bits rfl secp256k1_bits

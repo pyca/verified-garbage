@@ -19,22 +19,23 @@ on. The squares compute each product of two different words once and add
 it twice.
 
 The operands are offsets in the working space (at `rdi`), the caller's in
-registers: for `vg_p384_mul2` `[o₁] = [a₁] [b₁] R⁻¹` and `[o₂] = [a₂]
-[b₂] R⁻¹ mod p` (`R = 2³⁸⁴`) with `a₁` in `r10`, `b₁` in `r11`, `o₁` in
-`r12`, `a₂` in `r14`, `b₂` in `r15` and `o₂` in `r13`; for `vg_p384_sqr2`
-`[o₁] = [a₁]²R⁻¹`, `[o₂] = [a₂]²R⁻¹` with `a₁` in `r10`, `o₁` in `r12`, `a₂`
-in `r14` and `o₂` in `r13`. `[o₁]` is written before `[a₂]` and `[b₂]` are
+32-bit registers: for `vg_p384_mul2` `[o₁] = [a₁] [b₁] R⁻¹` and `[o₂] = [a₂]
+[b₂] R⁻¹ mod p` (`R = 2³⁸⁴`) with `a₁` in `esi`, `b₁` in `ebp`, `o₁` in
+`ebx`, `a₂` in `r14d`, `b₂` in `r15d` and `o₂` in `r13d`; for `vg_p384_sqr2`
+`[o₁] = [a₁]²R⁻¹`, `[o₂] = [a₂]²R⁻¹` with `a₁` in `esi`, `o₁` in `ebx`, `a₂`
+in `r14d` and `o₂` in `r13d`. `[o₁]` is written before `[a₂]` and `[b₂]` are
 read. Each product is read through `[rdi + r + 8 i]`, the offset in `r`.
 P-384's `p` is read from the working space (`modOff`); the temporary areas
-are `P1L`, `P1H`, `P2L` and `P2H`. `o₁`, `o₂` and the caller's `rbx` and `rsi`
-are kept in `xmm0` to `xmm3` (`keepIn`, `keepOut`), so that the functions keep
-in memory nothing that their caller's constant-time analysis must trust.
+are `P1L`, `P1H`, `P2L` and `P2H`, and `o₁` and `o₂` are kept at `O1W` and
+`O2W`.
 
-The comb's selection of an entry by columns runs in units (`selUnit`): unit `k`
-keeps qword `q` of the comb's entries `2k` and `2k + 1` (the column `q` of the
-comb's table, 16 bytes at `[rdx + 256 q]`) in `xmm_q` under the mask of the
-entry's index (`pcmpeqd` of the counter at `CTR` with `xmm15`), then advances
-the counter (by `xmm14`) and the column pointer in `rdx`.
+Each call also runs a few units of the comb's selection of its next entry
+(`selUnit`), between the parts of the arithmetic, which use no vector
+register: unit `k` keeps qword `q` of the comb's entries `2k` and `2k + 1`
+(the column `q` of the comb's table, 16 bytes at `[colp + 256 q]`) in
+`xmm_q` under the mask of the entry's index (`pcmpeqd` of the counter at
+`CTR` with `xmm15`), then advances the counter (by `xmm14`) and the column
+pointer at `COLP`.
 -/
 
 @[expose] public section
@@ -53,8 +54,10 @@ def P1L : Nat := 880
 def P1H : Nat := 928
 def P2L : Nat := 976
 def P2H : Nat := 4048
-/-- Slot 40, the selection's scratch, from `O1W`, and its counter at `CTR`. -/
+/-- `o₁`, `o₂`, the selection's column pointer and counter (in slot 40). -/
 def O1W : Nat := 1984
+def O2W : Nat := 1992
+def COLP : Nat := 2000
 def CTR : Nat := 2008
 
 /-- `[rdi + r + d]`. -/
@@ -145,11 +148,11 @@ def cmovsX : List Reg → Nat → List Instr
   | [], _ => []
   | t :: ts, d => .cmov .b t (.mem (ix .rax d)) :: cmovsX ts (d + 8)
 
-/-- The sum after `addHigh` (below `2p`) reduced modulo `p` into `[o]`, the offset `o`
-kept in `x`: stored there, `p` subtracted, and, if that borrowed, the sum taken
+/-- The sum after `addHigh` (below `2p`) reduced modulo `p` into `[o]`, `o`
+at `ow`: stored there, `p` subtracted, and, if that borrowed, the sum taken
 back from there. -/
-def csubO (x : XReg) : List Instr :=
-  [.movqR .rax x] ++ storesX hiRegs 0 ++ chain .sub .sbb hiRegs modOff ++
+def csubO (ow : Nat) : List Instr :=
+  [.mov .rax (.mem (sc ow))] ++ storesX hiRegs 0 ++ chain .sub .sbb hiRegs modOff ++
     [.alu .sbb .r12 (.imm 0)] ++ cmovsX hiRegs 0 ++ storesX hiRegs 0
 
 /-! ## A unit of the selection -/
@@ -159,55 +162,53 @@ def selX (q : Nat) : XReg :=
   [XReg.xmm0, .xmm1, .xmm2, .xmm3, .xmm4, .xmm5, .xmm6, .xmm7, .xmm8, .xmm9, .xmm10, .xmm11].getD q .xmm0
 
 /-- One unit: the mask of the counter (`xmm13`), the counter advanced, and
-for each column `q` the 16 bytes at `[rdx + 256 q]` masked and or-ed into
-`xmm_q`; then `rdx += 16`. Through `xmm12` and `xmm13`. -/
+for each column `q` the 16 bytes at `[colp + 256 q]` masked and or-ed into
+`xmm_q`; then `colp += 16`. Through `rax`, `xmm12`, `xmm13`. -/
 def selUnit : List Instr :=
-  [.movdquLoad .xmm12 (sc CTR), .xop (.bin .movdqa .xmm13 .xmm12),
+  [.mov .rax (.mem (sc COLP)), .movdquLoad .xmm12 (sc CTR), .xop (.bin .movdqa .xmm13 .xmm12),
     .xop (.bin .pcmpeqd .xmm13 .xmm15), .xop (.bin .paddd .xmm12 .xmm14), .movdquStore (sc CTR) .xmm12] ++
   (List.range 12).flatMap (fun q =>
-    [.movdquLoad .xmm12 { base := .rdx, disp := 256 * q }, .xop (.bin .pand .xmm12 .xmm13),
+    [.movdquLoad .xmm12 { base := .rax, disp := 256 * q }, .xop (.bin .pand .xmm12 .xmm13),
       .xop (.bin .por (selX q) .xmm12)]) ++
-  [.alu .add .rdx (.imm 16)]
+  [.alu .add .rax (.imm 16), .store (sc COLP) .rax]
+
+/-- `selUnit` if `b`. -/
+def unitIf (b : Bool) : List Instr := if b then selUnit else []
 
 /-! ## The functions -/
 
-/-- What the functions keep in vector registers, which they write no other way: `o₁` (`r12`) in
-`xmm0`, `o₂` (`r13`) in `xmm1`, and the caller's `rbx` and `rsi` in `xmm2` and `xmm3`. -/
-def keepIn : List Instr :=
-  [.xop (.movq .xmm0 .r12), .xop (.movq .xmm1 .r13), .xop (.movq .xmm2 .rbx), .xop (.movq .xmm3 .rsi)]
-
-/-- The caller's `rbx` and `rsi` back. -/
-def keepOut : List Instr := [.movqR .rbx .xmm2, .movqR .rsi .xmm3]
-
-/-- Phase 1: `o₁`, `o₂`, `rbx` and `rsi` kept (`keepIn`), then product 1's columns into `P1L`,
-`P1H`. -/
-def phase1 (ra rb : Reg) (ts : Nat → List (Nat × Nat × Bool)) : List Instr :=
-  keepIn ++ clearAcc ++ (List.range 12).flatMap fun c => col ra rb ts p1At c
+/-- Phase 1: `o₁` and `o₂` kept, then product 1's columns into `P1L`, `P1H`,
+a unit after column `u`. -/
+def phase1 (ra rb : Reg) (ts : Nat → List (Nat × Nat × Bool)) (u : Nat) : List Instr :=
+  [.store (sc O1W) .rbx, .store (sc O2W) .r13] ++ clearAcc ++
+    (List.range 12).flatMap fun c => col ra rb ts p1At c ++ unitIf (c == u)
 
 /-- What runs with product 2's column `c`: product 1's rounds, its high half
 added and its result reduced into `[o₁]`. -/
 def p1Piece (c : Nat) : List Instr :=
-  if c < 6 then roundW c else if c = 6 then addHigh P1H else if c = 7 then csubO .xmm0 else []
+  if c < 6 then roundW c else if c = 6 then addHigh P1H else if c = 7 then csubO O1W else []
 
 /-- Phase 2: product 1's low half into the window, then product 2's columns
-(into `P2L`, `P2H`) with product 1's reduction. -/
-def phase2 (ra rb : Reg) (ts : Nat → List (Nat × Nat × Bool)) : List Instr :=
-  loadLow P1L ++ clearAcc ++ (List.range 12).flatMap fun c => col ra rb ts p2At c ++ p1Piece c
+(into `P2L`, `P2H`) with product 1's reduction, a unit after step `c` for each
+`c` of `us`. -/
+def phase2 (ra rb : Reg) (ts : Nat → List (Nat × Nat × Bool)) (us : List Nat) : List Instr :=
+  loadLow P1L ++ clearAcc ++
+    (List.range 12).flatMap fun c => col ra rb ts p2At c ++ p1Piece c ++ unitIf (us.contains c)
 
-/-- Phase 3: product 2's reduction into `[o₂]`, then `rbx` and `rsi` back. -/
-def phase3 : List Instr :=
-  loadLow P2L ++ (List.range 6).flatMap roundW ++ addHigh P2H ++ csubO .xmm1 ++ keepOut
+/-- Phase 3: product 2's reduction into `[o₂]`, a unit after round `u`. -/
+def phase3 (u : Nat) : List Instr :=
+  loadLow P2L ++ (List.range 6).flatMap (fun i => roundW i ++ unitIf (i == u)) ++ addHigh P2H ++ csubO O2W
 
 /-- `vg_p384_mul2`'s body. -/
 def mul2Body : Prog isa :=
-  .seq (.block (phase1 .r10 .r11 mulTerms)) <|
-  .seq (.block (phase2 .r14 .r15 mulTerms)) <|
-  .block phase3
+  .seq (.block (phase1 .rsi .rbp mulTerms 5)) <|
+  .seq (.block (phase2 .r14 .r15 mulTerms [5])) <|
+  .block (phase3 2)
 
 /-- `vg_p384_sqr2`'s body. -/
 def sqr2Body : Prog isa :=
-  .seq (.block (phase1 .r10 .r10 sqrTerms)) <|
-  .seq (.block (phase2 .r14 .r14 sqrTerms)) <|
-  .block phase3
+  .seq (.block (phase1 .rsi .rsi sqrTerms 5)) <|
+  .seq (.block (phase2 .r14 .r14 sqrTerms [3, 8])) <|
+  .block (phase3 2)
 
 end VG.Impl.P384.X86_64.Pairs
