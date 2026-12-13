@@ -538,6 +538,35 @@ theorem St.call {p : PP} {s t : State} {w : Nat} (h : St p s)
     simp only [Kept, saveBytes, List.mem_cons, List.not_mem_nil, or_false, forall_eq_or_imp, forall_eq] at h1 ⊢
     and_intros <;> omega_arith
 
+/-- The save area's last word, which the round keeps. -/
+theorem St.lwKeeps {p : PP} {s : State} {m m' : Mem} {w : Nat} (h : St p s)
+    (hk : Proof.MillerRabin.Round.Keeps Proof.MillerRabin.Round.compact p.B p.n w m m')
+    (hw : slot w 28 + saveBytes ≤ p.Z) : word m' p.B (8 * p.n - 8) = word m p.B (8 * p.n - 8) := by
+  have hn := h.dims.n
+  have es : ∀ j, slot w j = 256 + j * (8 * (w + 2)) := fun _ => rfl
+  have := es 2; have := es 3; have := es 5; have := es 6; have := es 8; have := es 11; have := es 27
+  have := es 28
+  simp only [PP.Z, saveBytes] at hw
+  refine keeps_word hk (by omega_arith) fun j h1 h2 => ?_
+  simp only [Kept, List.mem_cons, List.not_mem_nil, or_false, forall_eq_or_imp, forall_eq]
+  and_intros <;> omega_arith
+
+/-- A range of `mutR` ends before the save area's last word. -/
+theorem InMut.lw {n : Nat} {r : Nat × Nat} (h : InMut n r) (hn : 256 + saveBytes ≤ 8 * n) :
+    r.1 + r.2 ≤ 8 * n - 8 := by
+  obtain ⟨r', hr', h1, h2⟩ := h
+  simp only [mutR, List.mem_cons, List.not_mem_nil, or_false] at hr'
+  rcases hr' with rfl | rfl | rfl | rfl <;> dsimp only at h1 h2 <;> simp only [saveBytes] at hn h2 ⊢ <;> omega_arith
+
+/-- The save area's last word, kept by a change of `mutR` ranges. -/
+theorem St.lwFrm {p : PP} {s : State} {m m' : Mem} (h : St p s) (hf : Frm p.B (mutR p.n) m m') :
+    word m' p.B (8 * p.n - 8) = word m p.B (8 * p.n - 8) := by
+  have hn := h.dims.n
+  have hn' := h.dims.n'
+  have hb := h.dims.b1
+  exact hf.word_eq (fun r hr => .inr (InMut.lw ⟨r, hr, Nat.le_refl _, Nat.le_refl _⟩ (by
+    simp only [PP.L, saveBytes] at hn ⊢; omega_arith))) (by omega_arith)
+
 end VG.Proof.Ffdh.PPC64LE.ParameterCandidate
 
 end
@@ -561,12 +590,18 @@ open VG VG.PPC64LE VG.Impl.Bignum VG.Impl.Bignum.PPC64LE VG.Impl.Ffdh.PPC64LE.Pa
 open VG.Proof.Bignum VG.Proof.Bignum.PPC64LE
 open VG.Impl.MillerRabin.PPC64LE.Search VG.Proof.MillerRabin.PPC64LE.Search
 
-structure MSt (p : PP) (mb N C : Nat) (s : State) : Prop where
+structure MStL (p : PP) (L : Option (BitVec 64)) (mb N C : Nat) (s : State) : Prop where
   st : St p s
   ph : Ph p mb C s
   prep : Prep s p.B p.n (wOf mb) N
   mb1 : 511 ≤ mb
   mb2 : mb ≤ p.bits
+  /-- The save area's last word, which `phaseCall` holds the link register
+  in, when `L` says so. -/
+  lw : ∀ v, L = some v → word s.mem p.B (8 * p.n - 8) = v
+
+/-- `MStL` with no word to keep. -/
+abbrev MSt (p : PP) (mb N C : Nat) (s : State) : Prop := MStL p none mb N C s
 
 /-- The words `Ph` and `Prep` read. -/
 def Read (w d : Nat) : Prop :=
@@ -613,7 +648,7 @@ theorem Free.arr {w j : Nat} {r : Nat × Nat} (h : Free w r) (hj : j = 0 ∨ j =
     have b := Nat.mul_le_mul_right (8 * (w + 2)) hk1
     rcases hj with rfl | rfl | rfl | rfl | rfl <;> simp only [es] <;> omega_arith
 
-theorem MSt.w {C : Nat} {p : PP} {mb N : Nat} {s : State} (h : MSt p mb N C s) :
+theorem MStL.w {C : Nat} {p : PP} {L : Option (BitVec 64)} {mb N : Nat} {s : State} (h : MStL p L mb N C s) :
     2 ≤ wOf mb ∧ wOf mb ≤ 128 ∧ slot (wOf mb) 28 + saveBytes ≤ p.Z := by
   have hn := h.st.dims.n
   have hb := h.st.dims.b2
@@ -621,7 +656,7 @@ theorem MSt.w {C : Nat} {p : PP} {mb N : Nat} {s : State} (h : MSt p mb N C s) :
   simp only [wOf, slot, hdrBytes, saveBytes, PP.Z, PP.L] at hn ⊢
   omega_arith
 
-theorem Free.mut {C : Nat} {p : PP} {mb N : Nat} {s : State} (h : MSt p mb N C s) {r : Nat × Nat} (hr : Free (wOf mb) r) :
+theorem Free.mut {C : Nat} {p : PP} {L : Option (BitVec 64)} {mb N : Nat} {s : State} (h : MStL p L mb N C s) {r : Nat × Nat} (hr : Free (wOf mb) r) :
     InMut p.n r := by
   obtain ⟨hw2, -, hZ⟩ := h.w
   have es : ∀ j, slot (wOf mb) j = 256 + j * (8 * (wOf mb + 2)) := fun _ => rfl
@@ -640,18 +675,19 @@ theorem Read.le {w d : Nat} (hd : Read w d) : d + 8 ≤ slot w 28 := by
   unfold Read at hd
   rcases hd with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | ⟨k, hk, rfl⟩ | rfl | rfl <;> omega_arith
 
-theorem MSt.frm {C : Nat} {p : PP} {mb N : Nat} {s t : State} (h : MSt p mb N C s) {rs : List (Nat × Nat)}
+theorem MStL.frm {C : Nat} {p : PP} {L : Option (BitVec 64)} {mb N : Nat} {s t : State} (h : MStL p L mb N C s) {rs : List (Nat × Nat)}
     (hf : Frm p.B rs s.mem t.mem) (hr : ∀ r ∈ rs, Free (wOf mb) r) {regs : List Reg} (k : Keep regs s t)
     (h31 : Reg.r31 ∉ regs) (r10 : t.gpr .r10 = s.gpr .r10) (r11 : t.gpr .r11 = s.gpr .r11)
-    (r29 : t.gpr .r29 = s.gpr .r29) (h2 : Reg.r2 ∉ regs := by decide) : MSt p mb N C t := by
+    (r29 : t.gpr .r29 = s.gpr .r29) (h2 : Reg.r2 ∉ regs := by decide) : MStL p L mb N C t := by
   obtain ⟨hw2, hw128, hZ⟩ := h.w
   have hnw := h.st.scr.nowrap
   have es : ∀ j, slot (wOf mb) j = 256 + j * (8 * (wOf mb + 2)) := fun _ => rfl
   have hZ' : 256 + 28 * (8 * (wOf mb + 2)) + saveBytes ≤ p.Z := by rw [← es]; exact hZ
   have hw : ∀ d, Read (wOf mb) d → word t.mem p.B d = word s.mem p.B d := fun d hd =>
     hf.word_eq (fun r hr' => (hr r hr').word hd) (by have := hd.le; omega_arith)
-  refine ⟨h.st.step (Frm.toMut hf fun r hr' => Free.mut h (hr r hr')) k h31 h2,
-    h.ph.keep r10 r11 r29 hw, ?_, h.mb1, h.mb2⟩
+  obtain hm : Frm p.B (mutR p.n) s.mem t.mem := Frm.toMut hf fun r hr' => Free.mut h (hr r hr')
+  refine ⟨h.st.step hm k h31 h2, h.ph.keep r10 r11 r29 hw, ?_, h.mb1, h.mb2,
+    fun v hv => (h.st.lwFrm hm).trans (h.lw v hv)⟩
   refine h.prep.keep ⟨h.prep.env.hs.congr k.wr, r10.trans h.prep.env.h10,
     r29.trans h.prep.env.h29, r11.trans h.prep.env.h11,
     (k.gpr _ h31).trans h.prep.env.h31, h.prep.env.hw, h.prep.env.hw', h.prep.env.hZ⟩
@@ -685,8 +721,8 @@ theorem Read.kept {w d : Nat} (hd : Read w d) : ∀ i, d ≤ i → i < d + 8 →
   · rcases hd with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | ⟨k, hk, rfl⟩ | rfl | rfl <;> omega_arith
 
 /-- `MSt` survives a witness's round. -/
-theorem MSt.round {C : Nat} {p : PP} {mb N a i K : Nat} {s t : State} (h : MSt p mb N C s)
-    (hR : RdPost s p.B p.n (wOf mb) N a i K t) : MSt p mb N C t := by
+theorem MStL.round {C : Nat} {p : PP} {L : Option (BitVec 64)} {mb N a i K : Nat} {s t : State} (h : MStL p L mb N C s)
+    (hR : RdPost s p.B p.n (wOf mb) N a i K t) : MStL p L mb N C t := by
   obtain ⟨u, hu, tm, kt⟩ := hR
   obtain ⟨hw2, -, hZ⟩ := h.w
   have stu : St p u := h.st.call hu.keeps (by have := hu.frame; rw [h.st.sp] at this; exact this) hu.rd hu.wr
@@ -694,7 +730,8 @@ theorem MSt.round {C : Nat} {p : PP} {mb N a i K : Nat} {s t : State} (h : MSt p
   have phu : Ph p mb C u := h.ph.keep (hu.prep.env.h10.trans h.ph.r10.symm) (hu.prep.env.h11.trans h.ph.r11.symm)
     (hu.prep.env.h29.trans h.ph.r29.symm) fun d hd => keeps_word hu.keeps (by
       have := hd.le; simp only [PP.Z, saveBytes] at hZ; omega_arith) hd.kept
-  have mu : MSt p mb N C u := ⟨stu, phu, hu.prep, h.mb1, h.mb2⟩
+  have mu : MStL p L mb N C u := ⟨stu, phu, hu.prep, h.mb1, h.mb2,
+    fun v hv => (h.st.lwKeeps hu.keeps hZ).trans (h.lw v hv)⟩
   have hf : Frm p.B [(176, 8), (160, 8)] u.mem t.mem := by
     rw [tm]
     split
@@ -935,8 +972,8 @@ theorem draw_eq (name : String) (roundCode : Prog isa) :
 /-- Before the draw's branches: the witness `wA mb p.r u` in array 4, `r24`
 zero exactly when it is below 2, `r20` exactly when it is not below
 `N − 1`. -/
-structure DMid (p : PP) (mb N u i C : Nat) (t : State) : Prop where
-  m : MSt p mb N C t
+structure DMidL (p : PP) (L : Option (BitVec 64)) (mb N u i C : Nat) (t : State) : Prop where
+  m : MStL p L mb N C t
   used : word t.mem p.B 152 = BitVec.ofNat 64 (u + (mb + 7) / 8)
   stat : word t.mem p.B 160 = BitVec.ofNat 64 4
   idx : word t.mem p.B 176 = BitVec.ofNat 64 i
@@ -944,11 +981,13 @@ structure DMid (p : PP) (mb N u i C : Nat) (t : State) : Prop where
   z20 : t.gpr .r20 = 0#64 ↔ ¬ wA mb p.r u < N - 1
   a4 : arr t.mem p.B (wOf mb) 4 = wA mb p.r u
 
-theorem drawRest_ok {C : Nat} {p : PP} {mb N u i : Nat} {s t : State} (h : MSt p mb N C s)
+abbrev DMid (p : PP) (mb N u i C : Nat) (t : State) : Prop := DMidL p none mb N u i C t
+
+theorem drawRest_ok {C : Nat} {p : PP} {L : Option (BitVec 64)} {mb N u i : Nat} {s t : State} (h : MStL p L mb N C s)
     (hu : word s.mem p.B 152 = BitVec.ofNat 64 u) (hroom : u + (mb + 7) / 8 ≤ p.r.length)
     (hI : word s.mem p.B 176 = BitVec.ofNat 64 i) (hS : word s.mem p.B 160 = BitVec.ofNat 64 4)
     (ht : DHead p mb u s t) :
-    WP isa (Prog.chain drawMid (.block [])) t (DMid p mb N u i C) := by
+    WP isa (Prog.chain drawMid (.block [])) t (DMidL p L mb N u i C) := by
   obtain ⟨hw2, hw128, hZ⟩ := h.w
   have hnw := h.st.scr.nowrap
   obtain es : ∀ j, slot (wOf mb) j = 256 + j * (8 * (wOf mb + 2)) := fun _ => rfl
@@ -1018,7 +1057,7 @@ theorem drawRest_ok {C : Nat} {p : PP} {mb N u i : Nat} {s t : State} (h : MSt p
     ((f₁.mono sub1).trans (f₂.mono sub2)).trans (f₄.mono sub4)
   obtain k14 := k13.trans k₄
   obtain r10₄ : t₄.gpr .r10 = s.gpr .r10 := ((k₄.gpr .r10 (by decide)).trans r10₃).trans h.ph.r10.symm
-  obtain M₄ : MSt p mb N C t₄ := h.frm F fr k14 (by decide) r10₄ (k14.gpr .r11 (by decide))
+  obtain M₄ : MStL p L mb N C t₄ := h.frm F fr k14 (by decide) r10₄ (k14.gpr .r11 (by decide))
     (k14.gpr .r29 (by decide))
   -- The header words the draw and the round read and write.
   obtain hdr : ∀ {d}, (d = 160 ∨ d = 176) → word t₄.mem p.B d = word s.mem p.B d := fun hd =>
@@ -1049,9 +1088,9 @@ theorem drawRest_ok {C : Nat} {p : PP} {mb N u i : Nat} {s t : State} (h : MSt p
       have := es 3; have := es 4; have := es 6
       rcases hr with rfl | rfl <;> dsimp only <;> omega_arith) (by have := es 4; omega_arith)
 
-theorem drawTail_ok {C : Nat} (R : RoundImpl) {p : PP} {mb N u i : Nat} {t₄ : State} (h : DMid p mb N u i C t₄)
+theorem drawTail_ok {C : Nat} (R : RoundImpl) {p : PP} {L : Option (BitVec 64)} {mb N u i : Nat} {t₄ : State} (h : DMidL p L mb N u i C t₄)
     (hi : i < 2 ^ 62) :
-    WP isa (drawBranch R.name R.code) t₄ fun t => MSt p mb N C t ∧
+    WP isa (drawBranch R.name R.code) t₄ fun t => MStL p L mb N C t ∧
       word t.mem p.B 152 = BitVec.ofNat 64 (u + (mb + 7) / 8) ∧
       word t.mem p.B 160 = BitVec.ofNat 64 (dStat N C i (wA mb p.r u)) ∧
       word t.mem p.B 176 = BitVec.ofNat 64 (dIdx N i (wA mb p.r u)) := by
@@ -1061,7 +1100,7 @@ theorem drawTail_ok {C : Nat} (R : RoundImpl) {p : PP} {mb N u i : Nat} {t₄ : 
   have hnw := M₄.st.scr.nowrap
   obtain hZ' : 256 + 28 * (8 * (wOf mb + 2)) + saveBytes ≤ p.Z := by rw [← es]; exact hZ
   simp only [saveBytes] at hZ'
-  obtain out : ¬ (2 ≤ wA mb p.r u ∧ wA mb p.r u < N - 1) → MSt p mb N C t₄ ∧
+  obtain out : ¬ (2 ≤ wA mb p.r u ∧ wA mb p.r u < N - 1) → MStL p L mb N C t₄ ∧
       word t₄.mem p.B 152 = BitVec.ofNat 64 (u + (mb + 7) / 8) ∧
       word t₄.mem p.B 160 = BitVec.ofNat 64 (dStat N C i (wA mb p.r u)) ∧
       word t₄.mem p.B 176 = BitVec.ofNat 64 (dIdx N i (wA mb p.r u)) := fun hn =>
@@ -1106,11 +1145,11 @@ theorem drawTail_ok {C : Nat} (R : RoundImpl) {p : PP} {mb N u i : Nat} {t₄ : 
   · rw [rw_off _ _ _ (by omega_arith) (by omega_arith) (by omega_arith), rw_self, dIdx, ite_eq_left ⟨ha2, haN, hr⟩]
 
 
-theorem draw_ok {C : Nat} (R : RoundImpl) {p : PP} {mb N u i : Nat} {s : State} (h : MSt p mb N C s)
+theorem draw_ok {C : Nat} (R : RoundImpl) {p : PP} {L : Option (BitVec 64)} {mb N u i : Nat} {s : State} (h : MStL p L mb N C s)
     (hu : word s.mem p.B 152 = BitVec.ofNat 64 u) (hroom : u + (mb + 7) / 8 ≤ p.r.length)
     (hI : word s.mem p.B 176 = BitVec.ofNat 64 i) (hS : word s.mem p.B 160 = BitVec.ofNat 64 4)
     (hi : i < 2 ^ 62) :
-    WP isa (draw R.name R.code) s fun t => MSt p mb N C t ∧
+    WP isa (draw R.name R.code) s fun t => MStL p L mb N C t ∧
       word t.mem p.B 152 = BitVec.ofNat 64 (u + (mb + 7) / 8) ∧
       word t.mem p.B 160 = BitVec.ofNat 64 (dStat N C i (wA mb p.r u)) ∧
       word t.mem p.B 176 = BitVec.ofNat 64 (dIdx N i (wA mb p.r u)) := by
@@ -1145,8 +1184,8 @@ open VG.Proof.Ffdh.ParameterCandidate (checkWitnesses)
 
 /-- At the head of the loop: `i` witnesses passed, `u` octets read, and
 `res` what the rest of the tape gives. -/
-structure MrSt (p : PP) (mb N C : Nat) (res : Option (Bool × List Byte)) (i u : Nat) (s : State) : Prop where
-  m : MSt p mb N C s
+structure MrStL (p : PP) (L : Option (BitVec 64)) (mb N C : Nat) (res : Option (Bool × List Byte)) (i u : Nat) (s : State) : Prop where
+  m : MStL p L mb N C s
   used : word s.mem p.B 152 = BitVec.ofNat 64 u
   idx : word s.mem p.B 176 = BitVec.ofNat 64 i
   stat : word s.mem p.B 160 = BitVec.ofNat 64 4
@@ -1154,11 +1193,17 @@ structure MrSt (p : PP) (mb N C : Nat) (res : Option (Bool × List Byte)) (i u :
   ik : i < C
   rest : checkWitnesses N (C - i) (p.r.drop u) = res
 
+abbrev MrSt (p : PP) (mb N C : Nat) (res : Option (Bool × List Byte)) (i u : Nat) (s : State) : Prop :=
+  MrStL p none mb N C res i u s
+
 /-- After the loop. -/
-def MrEnd (p : PP) (mb N C : Nat) (res : Option (Bool × List Byte)) (t : State) : Prop :=
-  MSt p mb N C t ∧ (res = none → word t.mem p.B 160 = BitVec.ofNat 64 0) ∧
+def MrEndL (p : PP) (L : Option (BitVec 64)) (mb N C : Nat) (res : Option (Bool × List Byte)) (t : State) : Prop :=
+  MStL p L mb N C t ∧ (res = none → word t.mem p.B 160 = BitVec.ofNat 64 0) ∧
     ∀ b rest, res = some (b, rest) → word t.mem p.B 160 = BitVec.ofNat 64 (if b then 1 else 2) ∧
       ∃ u, u ≤ p.r.length ∧ rest = p.r.drop u ∧ word t.mem p.B 152 = BitVec.ofNat 64 u
+
+abbrev MrEnd (p : PP) (mb N C : Nat) (res : Option (Bool × List Byte)) (t : State) : Prop :=
+  MrEndL p none mb N C res t
 
 theorem stat_zero {n : Nat} (hn : n < 2 ^ 60) :
     (BitVec.ofNat 64 n - BitVec.ofNat 64 4 == 0) = decide (n = 4) := by
@@ -1174,15 +1219,15 @@ theorem stat_zero {n : Nat} (hn : n < 2 ^ 60) :
     omega_arith
 
 /-- Between the draw and the test of `hStat`. -/
-def MrMid (p : PP) (mb N i u C : Nat) (t : State) : Prop :=
-  MSt p mb N C t ∧ ((p.r.length < u + (mb + 7) / 8 ∧ word t.mem p.B 160 = BitVec.ofNat 64 0) ∨
+def MrMid (p : PP) (L : Option (BitVec 64)) (mb N i u C : Nat) (t : State) : Prop :=
+  MStL p L mb N C t ∧ ((p.r.length < u + (mb + 7) / 8 ∧ word t.mem p.B 160 = BitVec.ofNat 64 0) ∨
     (u + (mb + 7) / 8 ≤ p.r.length ∧ word t.mem p.B 152 = BitVec.ofNat 64 (u + (mb + 7) / 8) ∧
       word t.mem p.B 160 = BitVec.ofNat 64 (dStat N C i (wA mb p.r u)) ∧
       word t.mem p.B 176 = BitVec.ofNat 64 (dIdx N i (wA mb p.r u))))
 
 /-- The head's block: `r5 = 1` exactly when there is room for a witness. -/
-theorem mrHeadBlk_ok {C : Nat} {p : PP} {mb N : Nat} {res : Option (Bool × List Byte)} {i u : Nat} {s : State}
-    (h : MrSt p mb N C res i u s) :
+theorem mrHeadBlk_ok {C : Nat} {p : PP} {L : Option (BitVec 64)} {mb N : Nat} {res : Option (Bool × List Byte)} {i u : Nat} {s : State}
+    (h : MrStL p L mb N C res i u s) :
     WP isa (.block (([ldh .r3 hRandLen, ldh .r4 hUsed, .sub .r3 .r3 .r4, ldh .r4 hK] : List Instr) ++
         geFlag .r5 .r3 .r4)) s fun t =>
       (t.gpr .r5 = BitVec.ofNat 64 (if (mb + 7) / 8 ≤ p.r.length - u then 1 else 0) ∧ t.mem = s.mem) ∧
@@ -1207,11 +1252,11 @@ theorem mrHeadBlk_ok {C : Nat} {p : PP} {mb N : Nat} {res : Option (Bool × List
   exact WP.mono (geFlag_ok a3 a4 (by omega_arith) (by omega_arith)) fun s₂ ⟨⟨a5, m₂⟩, k₂⟩ => ⟨⟨a5, m₂.trans m₁⟩, k₁.trans k₂⟩
 
 /-- The head: room for a witness, and the draw if there is. -/
-theorem mrHead_ok {C : Nat} (R : RoundImpl) {p : PP} {mb N : Nat} {res : Option (Bool × List Byte)} {i u : Nat} {s : State}
-    (h : MrSt p mb N C res i u s) :
+theorem mrHead_ok {C : Nat} (R : RoundImpl) {p : PP} {L : Option (BitVec 64)} {mb N : Nat} {res : Option (Bool × List Byte)} {i u : Nat} {s : State}
+    (h : MrStL p L mb N C res i u s) :
     WP isa (.seq (.block (([ldh .r3 hRandLen, ldh .r4 hUsed, .sub .r3 .r3 .r4, ldh .r4 hK] : List Instr) ++
         geFlag .r5 .r3 .r4))
-      (.ite (.zero .d .r5) (.block [.li .r3 0, sth .r3 hStat]) (draw R.name R.code))) s (MrMid p mb N i u C) := by
+      (.ite (.zero .d .r5) (.block [.li .r3 0, sth .r3 hStat]) (draw R.name R.code))) s (MrMid p L mb N i u C) := by
   have hrl := h.m.st.dims.rl
   have hm2 := h.m.mb2
   have hb2 := h.m.st.dims.b2
@@ -1238,7 +1283,7 @@ theorem mrHead_ok {C : Nat} (R : RoundImpl) {p : PP} {mb N : Nat} {res : Option 
   · -- A draw.
     obtain hr : u + (mb + 7) / 8 ≤ p.r.length := by
       by_contra hc; simp only [decide_eq_false_iff_not] at hb; exact hb (by rw [ite_eq_right (by omega_arith)])
-    obtain M₂ : MSt p mb N C s₂ := h.m.frm (rs := []) (by rw [m12]; exact Frm.refl _ _ _) (by simp) k12 (by decide)
+    obtain M₂ : MStL p L mb N C s₂ := h.m.frm (rs := []) (by rw [m12]; exact Frm.refl _ _ _) (by simp) k12 (by decide)
       (k12.gpr _ (by decide)) (k12.gpr _ (by decide)) (k12.gpr _ (by decide))
     refine WP.mono (draw_ok R M₂ (by rw [m12]; exact h.used) hr (by rw [m12]; exact h.idx)
       (by rw [m12]; exact h.stat) (by have := h.ik; have := h.m.ph.k2; omega_arith))
@@ -1256,14 +1301,14 @@ def mrGo (r : List Byte) (mb N i u C : Nat) : Bool :=
       (Proof.MillerRabin.Round.round N (wA mb r u) && decide (i + 1 < C)))
 
 /-- An iteration: `hStat` tested after the head. -/
-theorem mrIter_ok {C : Nat} (R : RoundImpl) {p : PP} {mb N : Nat} {res : Option (Bool × List Byte)} {i u : Nat} {s : State}
-    (hbl : Spec.RsaKeyGen.bitLength (N - 1) = mb) (h : MrSt p mb N C res i u s) :
+theorem mrIter_ok {C : Nat} (R : RoundImpl) {p : PP} {L : Option (BitVec 64)} {mb N : Nat} {res : Option (Bool × List Byte)} {i u : Nat} {s : State}
+    (hbl : Spec.RsaKeyGen.bitLength (N - 1) = mb) (h : MrStL p L mb N C res i u s) :
     WP isa (.seq (.block (([ldh .r3 hRandLen, ldh .r4 hUsed, .sub .r3 .r3 .r4, ldh .r4 hK] : List Instr) ++
         geFlag .r5 .r3 .r4))
       (.seq (.ite (.zero .d .r5) (.block [.li .r3 0, sth .r3 hStat]) (draw R.name R.code))
         (.block [ldh .r3 hStat, .subi .r3 .r3 4]))) s fun t =>
-      isa.eval (.zero .d .r3) t = some (mrGo p.r mb N i u C) ∧ (mrGo p.r mb N i u C = false → MrEnd p mb N C res t) ∧
-      (mrGo p.r mb N i u C = true → MrSt p mb N C res (dIdx N i (wA mb p.r u)) (u + (mb + 7) / 8) t) := by
+      isa.eval (.zero .d .r3) t = some (mrGo p.r mb N i u C) ∧ (mrGo p.r mb N i u C = false → MrEndL p L mb N C res t) ∧
+      (mrGo p.r mb N i u C = true → MrStL p L mb N C res (dIdx N i (wA mb p.r u)) (u + (mb + 7) / 8) t) := by
   have hm1 := h.m.mb1
   have hik := h.ik
   have hN3 := h.m.prep.c3
@@ -1275,7 +1320,7 @@ theorem mrIter_ok {C : Nat} (R : RoundImpl) {p : PP} {mb N : Nat} {res : Option 
   obtain l160 : InRegions (t.rd ++ t.wr) (p.B + BitVec.ofNat 64 160) 8 := M.st.ld (d := 160) (by decide)
   refine WP.mono (WP.keep [.r3] (Q := fun v => v.gpr .r3 = word t.mem p.B 160 - BitVec.ofNat 64 4 ∧
       v.mem = t.mem) (by simp only [ldh, hStat]; prun [M.st.r31, l160]) (by decide)) fun v ⟨⟨v3, vm⟩, vk⟩ => ?_
-  obtain M' : MSt p mb N C v := M.frm (rs := []) (by rw [vm]; exact Frm.refl _ _ _) (by simp) vk (by decide)
+  obtain M' : MStL p L mb N C v := M.frm (rs := []) (by rw [vm]; exact Frm.refl _ _ _) (by simp) vk (by decide)
     (vk.gpr _ (by decide)) (vk.gpr _ (by decide)) (vk.gpr _ (by decide))
   obtain hw : ∀ d, word v.mem p.B d = word t.mem p.B d := fun d => by rw [vm]
   obtain ev : ∀ k, k < 2 ^ 60 → word t.mem p.B 160 = BitVec.ofNat 64 k →
@@ -1325,10 +1370,10 @@ theorem mrIter_ok {C : Nat} (R : RoundImpl) {p : PP} {mb N : Nat} {res : Option 
     rw [show C - i = C - i - 1 + 1 by omega_arith]; exact hres
 
 /-- The witness loop's start: `hIdx := 0`, `hStat := 4`. -/
-theorem mrInit_ok {C : Nat} {p : PP} {mb N u : Nat} {s : State} (h : MSt p mb N C s)
+theorem mrInit_ok {C : Nat} {p : PP} {L : Option (BitVec 64)} {mb N u : Nat} {s : State} (h : MStL p L mb N C s)
     (hu : word s.mem p.B 152 = BitVec.ofNat 64 u) (hul : u ≤ p.r.length) :
     WP isa (.block [.li .r3 0, sth .r3 hIdx, .li .r3 4, sth .r3 hStat]) s
-      (MrSt p mb N C (checkWitnesses N C (p.r.drop u)) 0 u) := by
+      (MrStL p L mb N C (checkWitnesses N C (p.r.drop u)) 0 u) := by
   have hm1 := h.mb1
   obtain l160 : InRegions s.wr (p.B + BitVec.ofNat 64 160) 8 := h.st.st (d := 160) (by decide)
   obtain l176 : InRegions s.wr (p.B + BitVec.ofNat 64 176) 8 := h.st.st (d := 176) (by decide)
@@ -1355,16 +1400,16 @@ theorem mrInit_ok {C : Nat} {p : PP} {mb N u : Nat} {s : State} (h : MSt p mb N 
   exact ⟨M, t152, t176, t160, hul, hK, by rw [Nat.sub_zero]⟩
 
 /-- The witnesses of `N`, drawn from octet `u` of the tape. -/
-theorem millerRabin_ok {C : Nat} (R : RoundImpl) {p : PP} {mb N u : Nat} {s : State}
-    (hbl : Spec.RsaKeyGen.bitLength (N - 1) = mb) (h : MSt p mb N C s)
+theorem millerRabin_ok {C : Nat} (R : RoundImpl) {p : PP} {L : Option (BitVec 64)} {mb N u : Nat} {s : State}
+    (hbl : Spec.RsaKeyGen.bitLength (N - 1) = mb) (h : MStL p L mb N C s)
     (hu : word s.mem p.B 152 = BitVec.ofNat 64 u) (hul : u ≤ p.r.length) :
     WP isa (millerRabin R.name R.code) s
-      (MrEnd p mb N C (checkWitnesses N C (p.r.drop u))) := by
+      (MrEndL p L mb N C (checkWitnesses N C (p.r.drop u))) := by
   have hm1 := h.mb1
   refine WP.seq (WP.mono (mrInit_ok h hu hul) fun t ht => ?_)
   show WP isa (.loop _ _) t _
   refine WP.loop (fun m v => ∃ i u', m = p.r.length + 1 - u' ∧
-      MrSt p mb N C (checkWitnesses N C (p.r.drop u)) i u' v) ?_ (p.r.length + 1 - u) t ?_
+      MrStL p L mb N C (checkWitnesses N C (p.r.drop u)) i u' v) ?_ (p.r.length + 1 - u) t ?_
   · rintro m v ⟨i, u', rfl, hv⟩
     obtain hit := mrIter_ok R hbl hv
     refine WP.mono hit fun w ⟨he, hend, hgo⟩ => ?_

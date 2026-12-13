@@ -196,10 +196,26 @@ def halveQ : Prog isa :=
       (.block [.load .d .r3 .r5 0, .lsr .d .r3 .r3 1, .store .d .r3 .r5 0, ldh .r5 hBad, .load .d .r3 .r10 0,
         .li .r4 1, .logic .and .r3 .r3 .r4, .logic .xor .r3 .r3 .r4, .logic .or .r5 .r5 .r3, sth .r5 hBad]))
 
+/-- The internal function of a modulus's Montgomery constants and its
+witnesses, named for the round `name` calls. -/
+def phaseName (name : String) : String := "vg_ffdh_phase_run" ++ name.drop "vg_miller_rabin_round".length
+
+/-- `r12 :=` the save area's address, as `exit` finds it. -/
+def lrSlot : List Instr := [ldh .r12 hWsLen, .lsl .r12 .r12 3, .add .r12 .r31 .r12, .subi .r12 .r12 saveBytes]
+
+/-- A modulus's Montgomery constants and its witnesses, one function that
+every test calls: `r11 := 2 w` again (the call changes it), and the link
+register in the save area's last word, which `entry` leaves free and
+neither the working space nor the round changes. -/
+def phaseCall (name : String) (roundCode : Prog isa) : Prog isa :=
+  .call (phaseName name)
+    (.seq (.block ([.mflr .r0, ldh .r11 hW, .lsl .r11 .r11 1] ++ lrSlot ++ [.store .d .r0 .r12 152]))
+      (.seq montPrep (.seq (millerRabin name roundCode) (.block (lrSlot ++ [.load .d .r0 .r12 152, .mtlr .r0])))))
+
 /-- The test of q (in array 0) or of p (loaded again), its witness count
 `hChecks` changed by `adjust` once the working space is set. -/
 def test (q : Bool) (adjust : Prog isa) (name : String) (roundCode : Prog isa) : Prog isa :=
-  .seq (phase q) (.seq (if q then .block [] else shapeP) (.seq adjust (.seq montPrep (millerRabin name roundCode))))
+  .seq (phase q) (.seq (if q then .block [] else shapeP) (.seq adjust (phaseCall name roundCode)))
 
 /-- p's first witness alone: `hChecks := 1`. -/
 def firstCheck : Prog isa := .block [.li .r3 1, sth .r3 hChecks]
