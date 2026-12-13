@@ -15,6 +15,7 @@ public import VerifiedGarbage.Proof.Framework.Arm.ViaSlot
 public import VerifiedGarbage.Proof.Framework.Contract
 public import VerifiedGarbage.Proof.Framework.TaintSum
 public import VerifiedGarbage.TCB.Registration
+import VerifiedGarbage.Proof.Framework.Arm.StackScratchConsts
 import VerifiedGarbage.Proof.Ed25519.Arm.Whole.BlocksCT
 import VerifiedGarbage.Proof.Ed25519.Arm.Whole.EntryCT
 import VerifiedGarbage.Proof.Ed25519.Arm.Whole.Wipe
@@ -491,23 +492,22 @@ theorem reduceR_step (hc : Ctx L g m₀ t) (hL : L.Ok) (ha : Arguments L m₀) :
 def BaseArgs (L : Lay) (t : State) : Prop :=
   t.gpr .r0 = L.out ∧ t.gpr .r1 = L.out + BitVec.ofNat 32 57 ∧ t.gpr .r2 = L.scr
 
-theorem base_pre (hL : L.Ok) (ha : BaseArgs L t) :
-    scalarBaseLocal.pre (t.callEntry.withRegions [L.ob 57 57] [L.R0, L.SCR]) := by
+theorem base_pre (hL : L.Ok) (ha : BaseArgs L t) (hsy : t.syms VG.Impl.Ed448.Arm.combSym = L.T) (hw : Tbl L t.mem) :
+    scalarBaseLocal.pre (t.callEntry.withRegions [L.ob 57 57, L.TB] [L.R0, L.SCR]) := by
   obtain ⟨h0, h1, h2⟩ := ha
+  have sy : (t.callEntry.withRegions [L.ob 57 57, L.TB] [L.R0, L.SCR]).syms VG.Impl.Ed448.Arm.combSym = L.T := hsy
   simp only [scalarBaseLocal]
   rw [gpr_entry (by decide : Reg.r0 ∉ linkRegs), gpr_entry (by decide : Reg.r1 ∉ linkRegs),
-    gpr_entry (by decide : Reg.r2 ∉ linkRegs), h0, h1, h2, State.withRegions_rd, State.withRegions_wr,
-    hL.ob_addr (by decide)]
+    gpr_entry (by decide : Reg.r2 ∉ linkRegs), h0, h1, h2, sy, State.withRegions_rd, State.withRegions_wr,
+    State.withRegions_mem, State.callEntry_mem, hL.ob_addr (by decide)]
   exact ⟨rfl, rfl, hL.oc.sub_left (r0_sub L), hL.ob_scr (by decide), by have := hL.no; omega_using [this],
-    hL.ob_fit (by decide) (by decide), hL.nc⟩
+    hL.ob_fit (by decide) (by decide), hL.nc, hL.tfit, hw, hL.tscr⟩
 
-theorem base_covers (L : Lay) : Covers ([L.ob 57 57] ++ [L.R0, L.SCR]) (L.inputs ++ Whole.FR L.E :: L.outputs) := by
-  refine Shake.covers_of fun r hr => ?_
-  simp only [List.cons_append, List.nil_append, List.mem_cons, List.not_mem_nil, or_false] at hr
-  rcases hr with rfl | rfl | rfl
-  · exact .inr ⟨L.OUT, List.mem_append_right _ (out_in L), Lay.Ok.ob_within (by decide)⟩
-  · exact .inr ⟨L.OUT, List.mem_append_right _ (out_in L), r0_within L⟩
-  · exact .inr ⟨L.SCR, List.mem_append_right _ (scr_in L), scr_within L⟩
+/-- The table in a memory the body leaves it in. -/
+theorem Ctx.tbl (hc : Ctx L g m₀ t) (hL : L.Ok) (hw : Tbl L m₀) : Tbl L t.mem := fun j hj => by
+  rw [← hw j hj]
+  exact hc.frame.readW (r := L.TB) (Offset.contains_base _ (by omega_using [hj]) (by omega_using [hj]))
+    (hL.inputs_out (tb_input L)) (by decide)
 
 theorem base_writes (L : Lay) : ∀ r ∈ [L.R0, L.SCR],
     Whole.Within r (Whole.FR L.E) ∨ ∃ R ∈ L.outputs, Whole.Within r R := by
@@ -525,12 +525,12 @@ theorem slot_addrSC (hL : L.Ok) :
 /-- The precondition of the call, its slot holding the multiplication's address. -/
 theorem baseS_pre (hL : L.Ok) (hc : Ctx L g m₀ t) (ha : BaseArgs L t)
     (hm : t.mem.readW (State.addr L.E + BitVec.ofNat 64 Impl.Ed448.Arm.BASESLOT) 32 =
-      t.syms (Impl.X448.Arm.mulName fv)) :
-    (baseSlotLocal fv).pre (t.callEntry.withRegions ([L.ob 57 57] ++ [baseSlotR L.E]) [L.R0, L.SCR]) := by
+      t.syms (Impl.X448.Arm.mulName fv)) (hsy : t.syms VG.Impl.Ed448.Arm.combSym = L.T) (hw : Tbl L t.mem) :
+    (baseSlotLocal fv).pre (t.callEntry.withRegions ([L.ob 57 57, L.TB] ++ [baseSlotR L.E]) [L.R0, L.SCR]) := by
   have hs : slotReg Impl.Ed448.Arm.BASESLOT t.callEntry = baseSlotR L.E := by
     simp only [slotReg, slotAddr, baseSlotR, State.callEntry_sp, hc.sp, slot_addrSC hL]
   rw [← hs]
-  refine Contract.slot_pre (base_pre hL ha) ?_ ?_
+  refine Contract.slot_pre (base_pre hL ha hsy hw) ?_ ?_
   · rw [show slotAddr Impl.Ed448.Arm.BASESLOT t.callEntry = (baseSlotR L.E).base from congrArg Region.base hs,
       State.callEntry_mem]
     exact hm
@@ -543,26 +543,28 @@ theorem baseS_pre (hL : L.Ok) (hc : Ctx L g m₀ t) (ha : BaseArgs L t)
     · exact hL.kc.sub_left (Offset.sub_base _ (by decide : Impl.Ed448.Arm.BASESLOT + 4 ≤ 280))
 
 theorem baseS_covers (L : Lay) :
-    Covers (([L.ob 57 57] ++ [baseSlotR L.E]) ++ [L.R0, L.SCR]) (L.inputs ++ Whole.FR L.E :: L.outputs) := by
+    Covers (([L.ob 57 57, L.TB] ++ [baseSlotR L.E]) ++ [L.R0, L.SCR]) (L.inputs ++ Whole.FR L.E :: L.outputs) := by
   refine Shake.covers_of fun r hr => ?_
   simp only [List.cons_append, List.nil_append, List.mem_cons, List.not_mem_nil, or_false] at hr
-  rcases hr with rfl | rfl | rfl | rfl
+  rcases hr with rfl | rfl | rfl | rfl | rfl
   · exact .inr ⟨L.OUT, List.mem_append_right _ (out_in L), Lay.Ok.ob_within (by decide)⟩
+  · exact .inr ⟨L.TB, List.mem_append_left _ (tb_input L), 0, by simp⟩
   · exact .inl ⟨Impl.Ed448.Arm.BASESLOT, rfl, by change Impl.Ed448.Arm.BASESLOT + 4 ≤ 248; decide⟩
   · exact .inr ⟨L.OUT, List.mem_append_right _ (out_in L), r0_within L⟩
   · exact .inr ⟨L.SCR, List.mem_append_right _ (scr_in L), scr_within L⟩
 
-theorem base_step (hl : BaseCombOk) (hc : Ctx L g m₀ t) (hL : L.Ok) (ha : Arguments L m₀) :
+theorem base_step (hl : BaseCombOk) (hc : Ctx L g m₀ t) (hL : L.Ok) (ha : Arguments L m₀) (hw : Tbl L m₀)
+    (hsy : t.syms VG.Impl.Ed448.Arm.combSym = L.T) :
     WP isa (baseCall fv) t fun u =>
       Ctx L g m₀ u ∧ Frame (W L [baseSlotR L.E, L.R0, L.SCR]) t.mem u.mem ∧
       Spec.Ed448.bytesAt u.mem (State.addr L.out) 57 =
         Spec.Ed448.scalarBase (Spec.Ed448.bytesAt t.mem (State.addr L.out + BitVec.ofNat 64 57) 57) := by
-  refine WP.seq (WP.mono (hL.kit.setup_ok hc ha
+  refine WP.seq (WP.mono_syms (hL.kit.setup_ok hc ha
     (args := [(.r0, .caller 0 0), (.r1, .caller 0 57), (.r2, .caller SC 0)]) (stk := [])
     (by decide) (by simp only [List.forall_mem_cons]
                     exact ⟨⟨by decide, by decide⟩, ⟨by decide, by decide⟩, ⟨by decide, by decide⟩, fun _ h => nomatch h⟩)
     (by simp [preserved]) (by decide) (by simp))
-    fun u ⟨hu, hm, hs, _⟩ => ?_)
+    fun u ⟨hu, hm, hs, _⟩ syu => ?_)
   have h0 := hs (.r0, .caller 0 0) (by simp)
   have h1 := hs (.r1, .caller 0 57) (by simp)
   have h2 := hs (.r2, .caller SC 0) (by simp)
@@ -571,8 +573,8 @@ theorem base_step (hl : BaseCombOk) (hc : Ctx L g m₀ t) (hL : L.Ok) (ha : Argu
     rw [List.mem_singleton.mp hr]; exact (hL.ko.sub_left (Region.sub_prefix (by decide))).symm.sub_left
       (Lay.Ok.ob_sub (by decide))) (by change 57 ≤ 2 ^ 64; decide)
   simp only at he
-  refine WP.seq (WP.mono (baseSlot_ok (fv := fv) hu (by have := hL.top; omega_using [this]))
-    fun w ⟨hw, hf, hsl, hg⟩ => ?_)
+  refine WP.seq (WP.mono_syms (baseSlot_ok (fv := fv) hu (by have := hL.top; omega_using [this]))
+    fun w ⟨hw', hf, hsl, hg⟩ syw => ?_)
   have e0 : w.gpr .r0 = L.out := (hg .r0 (by decide) (by decide)).trans h0
   have e1 : w.gpr .r1 = L.out + BitVec.ofNat 32 57 := (hg .r1 (by decide) (by decide)).trans h1
   have e2 : w.gpr .r2 = L.scr := (hg .r2 (by decide) (by decide)).trans h2
@@ -580,7 +582,8 @@ theorem base_step (hl : BaseCombOk) (hc : Ctx L g m₀ t) (hL : L.Ok) (ha : Argu
     rw [List.mem_singleton.mp hr]
     exact hL.ob_stk (d := Impl.Ed448.Arm.BASESLOT) (k := 4) (by decide) (by decide)) (by change 57 ≤ 2 ^ 64; decide)
   simp only at he'
-  refine Whole.call_ok hw (scalarBaseS_ok hl) scalarBaseS_noFrames (baseS_pre hL hw ⟨e0, e1, e2⟩ hsl)
+  refine Whole.call_ok hw' (scalarBaseS_ok hl) scalarBaseS_noFrames (baseS_pre hL hw' ⟨e0, e1, e2⟩ hsl
+      (by rw [syw, syu]; exact hsy) (Ctx.tbl hw' hL hw))
     (baseS_covers L) (base_writes L) fun v hv hf' hp => ⟨hv, W.call (by simp) hm ?_, ?_⟩
   · exact (hf.mono fun r hr => List.mem_cons.mpr (.inl (List.mem_singleton.mp hr))).trans
       (hf'.mono fun r hr => List.mem_cons_of_mem _ hr)
@@ -961,9 +964,11 @@ theorem baseSlot_step (hL : L.Ok) {g : Reg → BitVec 32} {m : Mem} {T : BitVec 
 
 /-- The call of `vg_ed448_scalar_base`, the multiplication's address `T`
 stored in the frame first. -/
-theorem base_ct (hl : BaseCombOk) (hL : L.Ok) (ha : Arguments L m₁) (hb : Arguments L m₂) (T : BitVec 32) :
-    RelCT isa (fun a b => T2 L g₁ g₂ m₁ m₂ (fun _ => True) a b ∧
-        a.syms (Impl.X448.Arm.mulName fv) = T ∧ b.syms (Impl.X448.Arm.mulName fv) = T)
+theorem base_ct (hl : BaseCombOk) (hL : L.Ok) (ha : Arguments L m₁) (hb : Arguments L m₂) (T : BitVec 32)
+    (hw₁ : Tbl L m₁) (hw₂ : Tbl L m₂) :
+    RelCT isa (fun a b => (T2 L g₁ g₂ m₁ m₂ (fun _ => True) a b ∧
+        a.syms (Impl.X448.Arm.mulName fv) = T ∧ b.syms (Impl.X448.Arm.mulName fv) = T) ∧
+        a.syms VG.Impl.Ed448.Arm.combSym = L.T ∧ b.syms VG.Impl.Ed448.Arm.combSym = L.T)
       (baseCall fv) (T2 L g₁ g₂ m₁ m₂ fun _ => True) := by
   have hk := hL.kit
   let n := Impl.X448.Arm.mulName fv
@@ -975,10 +980,11 @@ theorem base_ct (hl : BaseCombOk) (hL : L.Ok) (ha : Arguments L m₁) (hb : Argu
     obtain h2 := slot_reg hs (r := .r2) (v := .caller SC 0) (by simp [args])
     simp only [argVal, Lay.value, SC, BitVec.add_zero] at h0 h1 h2
     exact ⟨h0, h1, h2⟩
-  have hs := VG.Proof.Ed25519.Arm.Whole.keepSym n T (hk.setup_ct (g₁ := g₁) (g₂ := g₂) ha hb args [] (by decide)
+  have hs := VG.Proof.Ed25519.Arm.Whole.keepSym VG.Impl.Ed448.Arm.combSym L.T (VG.Proof.Ed25519.Arm.Whole.keepSym n T
+    (hk.setup_ct (g₁ := g₁) (g₂ := g₂) ha hb args [] (by decide)
     (by simp only [args, List.forall_mem_cons]
         exact ⟨⟨by decide, by decide⟩, ⟨by decide, by decide⟩, ⟨by decide, by decide⟩, fun _ h => nomatch h⟩)
-    (by simp [args, preserved]) (by decide) (by simp))
+    (by simp [args, preserved]) (by decide) (by simp)))
   have hb' : RelCT isa (fun a b => a.sp = b.sp) (.block (Impl.Ed448.Arm.baseSlot fv)) (fun a b => a.sp = b.sp) :=
     VG.Proof.Ed25519.Arm.Whole.block_append_ct (xs := [.adrSym .r3 (Impl.X448.Arm.mulName fv)])
       (VG.Proof.Ed25519.Arm.Whole.quiet_block_ct _ (fun i hi s => by rw [List.mem_singleton.mp hi]; rfl))
@@ -990,26 +996,30 @@ theorem base_ct (hl : BaseCombOk) (hL : L.Ok) (ha : Arguments L m₁) (hb : Argu
         (Ctx L g₂ m₂ b ∧ BaseArgs L b ∧ SlotHeld L fv T b)) :=
     Whole.rel_wp (hb'.mono (fun _ _ h => h.1.1.1.sp.trans h.2.1.1.sp.symm) (fun _ _ _ => trivial))
       (fun _ h => baseSlot_step hL h) (fun _ h => baseSlot_step hL h)
-  have hc : RelCT isa (fun a b => (Ctx L g₁ m₁ a ∧ BaseArgs L a ∧ SlotHeld L fv T a) ∧
-        (Ctx L g₂ m₂ b ∧ BaseArgs L b ∧ SlotHeld L fv T b))
+  have hc : RelCT isa (fun a b => ((Ctx L g₁ m₁ a ∧ BaseArgs L a ∧ SlotHeld L fv T a) ∧ a.syms VG.Impl.Ed448.Arm.combSym = L.T) ∧
+        ((Ctx L g₂ m₂ b ∧ BaseArgs L b ∧ SlotHeld L fv T b) ∧ b.syms VG.Impl.Ed448.Arm.combSym = L.T))
       (.call "vg_ed448_scalar_base" (Impl.Ed448.Arm.scalarBaseSlot fv)) (T2 L g₁ g₂ m₁ m₂ fun _ => True) := by
     refine Whole.rel_wp ?_
-      (fun t h => Whole.call_ok h.1 (scalarBaseS_ok hl) scalarBaseS_noFrames (baseS_pre hL h.1 h.2.1 h.2.2.1)
+      (fun t h => Whole.call_ok h.1.1 (scalarBaseS_ok hl) scalarBaseS_noFrames
+        (baseS_pre hL h.1.1 h.1.2.1 h.1.2.2.1 h.2 (Ctx.tbl h.1.1 hL hw₁))
         (baseS_covers L) (base_writes L) fun v hv _ _ => ⟨hv, trivial⟩)
-      (fun t h => Whole.call_ok h.1 (scalarBaseS_ok hl) scalarBaseS_noFrames (baseS_pre hL h.1 h.2.1 h.2.2.1)
+      (fun t h => Whole.call_ok h.1.1 (scalarBaseS_ok hl) scalarBaseS_noFrames
+        (baseS_pre hL h.1.1 h.1.2.1 h.1.2.2.1 h.2 (Ctx.tbl h.1.1 hL hw₂))
         (baseS_covers L) (base_writes L) fun v hv _ _ => ⟨hv, trivial⟩)
     refine VG.Proof.Ed25519.Arm.Whole.callEx (scalarBaseS_ok hl) (scalarBaseS_ct hl) fun a b h => ?_
-    obtain ⟨⟨ca, ea, sla⟩, ⟨cb, eb, slb⟩⟩ := h
+    obtain ⟨⟨⟨ca, ea, sla⟩, ya⟩, ⟨⟨cb, eb, slb⟩, yb⟩⟩ := h
+    have pa := baseS_pre hL ca ea sla.1 ya (Ctx.tbl ca hL hw₁)
+    have pb := baseS_pre hL cb eb slb.1 yb (Ctx.tbl cb hL hw₂)
     obtain ⟨cva, wa⟩ := Whole.CallReady.covers_state ca
-      (⟨[L.ob 57 57] ++ [baseSlotR L.E], [L.R0, L.SCR], baseS_pre hL ca ea sla.1, baseS_covers L, base_writes L⟩ :
+      (⟨[L.ob 57 57, L.TB] ++ [baseSlotR L.E], [L.R0, L.SCR], pa, baseS_covers L, base_writes L⟩ :
         Whole.CallReady (baseSlotLocal fv) L.E L.inputs L.outputs a)
     obtain ⟨cvb, wb⟩ := Whole.CallReady.covers_state cb
-      (⟨[L.ob 57 57] ++ [baseSlotR L.E], [L.R0, L.SCR], baseS_pre hL cb eb slb.1, baseS_covers L, base_writes L⟩ :
+      (⟨[L.ob 57 57, L.TB] ++ [baseSlotR L.E], [L.R0, L.SCR], pb, baseS_covers L, base_writes L⟩ :
         Whole.CallReady (baseSlotLocal fv) L.E L.inputs L.outputs b)
-    refine ⟨_, _, _, _, baseS_pre hL ca ea sla.1, baseS_pre hL cb eb slb.1,
-      Contract.slot_pub (k := scalarBaseLocal) (rd := [L.ob 57 57]) (wr := [L.R0, L.SCR])
-        (rd' := [L.ob 57 57]) (wr' := [L.R0, L.SCR]) (r := baseSlotR L.E) (r' := baseSlotR L.E)
-        ⟨?_, ?_, ?_, ?_⟩ ?_, cva, wa, cvb, wb⟩
+    refine ⟨_, _, _, _, pa, pb,
+      Contract.slot_pub (k := scalarBaseLocal) (rd := [L.ob 57 57, L.TB]) (wr := [L.R0, L.SCR])
+        (rd' := [L.ob 57 57, L.TB]) (wr' := [L.R0, L.SCR]) (r := baseSlotR L.E) (r' := baseSlotR L.E)
+        ⟨?_, ?_, ?_, ?_, ?_⟩ ?_, cva, wa, cvb, wb⟩
     · show a.callEntry.gpr .r0 = b.callEntry.gpr .r0
       rw [State.callEntry_gpr _ (by decide), State.callEntry_gpr _ (by decide), ea.1, eb.1]
     · show a.callEntry.gpr .r1 = b.callEntry.gpr .r1
@@ -1019,9 +1029,12 @@ theorem base_ct (hl : BaseCombOk) (hL : L.Ok) (ha : Arguments L m₁) (hb : Argu
     · show a.callEntry.sp = b.callEntry.sp
       rw [State.callEntry_sp, State.callEntry_sp, ca.sp, cb.sp]
     · show a.callEntry.syms _ = b.callEntry.syms _
+      rw [VG.Proof.Arm.call_syms (call_callEntry a), VG.Proof.Arm.call_syms (call_callEntry b), ya, yb]
+    · show a.callEntry.syms _ = b.callEntry.syms _
       rw [VG.Proof.Arm.call_syms (call_callEntry a), VG.Proof.Arm.call_syms (call_callEntry b), sla.2, slb.2]
-  exact hs.seq ((hm.mono (fun _ _ h => ⟨⟨⟨h.1.1.1, get _ h.1.1.2⟩, h.2.1⟩, ⟨⟨h.1.2.1, get _ h.1.2.2⟩, h.2.2⟩⟩)
-    (fun _ _ h => h)).seq hc)
+  exact hs.seq (((VG.Proof.Ed25519.Arm.Whole.keepSym VG.Impl.Ed448.Arm.combSym L.T hm).mono
+    (fun _ _ h => ⟨⟨⟨⟨h.1.1.1.1, get _ h.1.1.1.2⟩, h.1.2.1⟩, ⟨⟨h.1.1.2.1, get _ h.1.1.2.2⟩, h.1.2.2⟩⟩, h.2⟩)
+    (fun _ _ h => ⟨⟨h.1.1, h.2.1⟩, ⟨h.1.2, h.2.2⟩⟩)).seq hc)
 
 theorem mulAdd_ct (hL : L.Ok) (ha : Arguments L m₁) (hb : Arguments L m₂) :
     RelCT isa (T2 L g₁ g₂ m₁ m₂ fun _ => True)
@@ -1063,18 +1076,22 @@ theorem wipe_ct (hL : L.Ok) : RelCT isa (T2 L g₁ g₂ m₁ m₂ fun _ => True)
 
 /-! ## The body -/
 
-theorem body_ct (hl : BaseCombOk) (hL : L.Ok) (ha : Arguments L m₁) (hb : Arguments L m₂) (T : BitVec 32) :
-    RelCT isa (fun a b => T2 L g₁ g₂ m₁ m₂ (fun _ => True) a b ∧
-        a.syms (Impl.X448.Arm.mulName fv) = T ∧ b.syms (Impl.X448.Arm.mulName fv) = T)
+theorem body_ct (hl : BaseCombOk) (hL : L.Ok) (ha : Arguments L m₁) (hb : Arguments L m₂) (T : BitVec 32)
+    (hw₁ : Tbl L m₁) (hw₂ : Tbl L m₂) :
+    RelCT isa (fun a b => (T2 L g₁ g₂ m₁ m₂ (fun _ => True) a b ∧
+        a.syms (Impl.X448.Arm.mulName fv) = T ∧ b.syms (Impl.X448.Arm.mulName fv) = T) ∧
+        a.syms VG.Impl.Ed448.Arm.combSym = L.T ∧ b.syms VG.Impl.Ed448.Arm.combSym = L.T)
       (body fv) (T2 L g₁ g₂ m₁ m₂ fun _ => True) := by
   obtain h : RelCT isa (T2 L g₁ g₂ m₁ m₂ fun _ => True) (.block (hdrAt 4 HDR)) (T2 L g₁ g₂ m₁ m₂ fun _ => True) :=
     (hL.kit.hdr_ct (g₁ := g₁) (g₂ := g₂) ha hb (j := 4) (off := HDR) (by decide) hL.cl (by decide)).mono
       (fun _ _ h => h) (fun _ _ h => ⟨⟨h.1.1, trivial⟩, ⟨h.2.1, trivial⟩⟩)
   let n := Impl.X448.Arm.mulName fv
-  exact (Whole.keepSym n T h).seq ((Whole.keepSym n T (seed_ct hL ha hb)).seq
-    ((Whole.keepSym n T (prune_ct hL)).seq ((Whole.keepSym n T (nonce_ct hL ha hb)).seq
-    ((Whole.keepSym n T (reduceR_ct hL ha hb)).seq
-    ((base_ct hl hL ha hb T).seq ((chal_ct hL ha hb).seq ((reduceK_ct hL ha hb).seq
+  let c := VG.Impl.Ed448.Arm.combSym
+  exact (Whole.keepSym c L.T (Whole.keepSym n T h)).seq ((Whole.keepSym c L.T (Whole.keepSym n T (seed_ct hL ha hb))).seq
+    ((Whole.keepSym c L.T (Whole.keepSym n T (prune_ct hL))).seq
+    ((Whole.keepSym c L.T (Whole.keepSym n T (nonce_ct hL ha hb))).seq
+    ((Whole.keepSym c L.T (Whole.keepSym n T (reduceR_ct hL ha hb))).seq
+    ((base_ct hl hL ha hb T hw₁ hw₂).seq ((chal_ct hL ha hb).seq ((reduceK_ct hL ha hb).seq
       ((mulAdd_ct hL ha hb).seq (wipe_ct hL)))))))))
 
 end VG.Proof.Ed448.Arm.SignCached
@@ -1143,7 +1160,8 @@ theorem keep {D : Region} (h : Away L D) {ex : List Region} (hx : ∀ r ∈ ex, 
 
 theorem body_ok (hl : BaseCombOk) (hc : Ctx L g m₀ t) (hL : L.Ok) (ha : Arguments L m₀)
     (hpk : Spec.Ed448.bytesAt m₀ (State.addr L.pk) 57 =
-      Spec.Ed448.publicKey (Spec.Ed448.bytesAt m₀ (State.addr L.seed) 57)) :
+      Spec.Ed448.publicKey (Spec.Ed448.bytesAt m₀ (State.addr L.seed) 57)) (hw : Tbl L m₀)
+    (hsy : t.syms VG.Impl.Ed448.Arm.combSym = L.T) :
     WP isa (body fv) t fun u => Ctx L g m₀ u ∧
       Spec.Ed448.bytesAt u.mem (State.addr L.out) 114 =
         Spec.Ed448.sign (Spec.Ed448.bytesAt m₀ (State.addr L.seed) 57)
@@ -1182,12 +1200,12 @@ theorem body_ok (hl : BaseCombOk) (hc : Ctx L g m₀ t) (hL : L.Ok) (ha : Argume
   obtain ar := hL.away_ob (o := 57) (l := 57) (by decide)
   have aR := hL.away_r0
   -- The header.
-  refine WP.seq (WP.mono (hdr_step hc hL ha) fun t1 ⟨hc1, hh1⟩ => ?_)
+  refine WP.seq (WP.mono_syms (hdr_step hc hL ha) fun t1 ⟨hc1, hh1⟩ sy1 => ?_)
   -- `SHAKE256(seed)`, pruned.
-  refine WP.seq (WP.mono (seed_step hc1 hL ha) fun t2 ⟨hc2, hf2, hb2⟩ => ?_)
+  refine WP.seq (WP.mono_syms (seed_step hc1 hL ha) fun t2 ⟨hc2, hf2, hb2⟩ sy2 => ?_)
   obtain hh2 := keep aH (disj1 dHS) hf2 n10
   simp only at hh2
-  refine WP.seq (WP.mono (prune_step hc2 hL) fun t3 ⟨hc3, hf3, hs3⟩ => ?_)
+  refine WP.seq (WP.mono_syms (prune_step hc2 hL) fun t3 ⟨hc3, hf3, hs3⟩ sy3 => ?_)
   obtain hh3 := frame_bytes hf3 (D := L.fr HDR 10) (disj1 dHS') n10
   obtain hp3 := frame_bytes hf3 (D := L.fr K 57) (disj1 dKS) n57
   simp only at hh3 hp3
@@ -1196,18 +1214,19 @@ theorem body_ok (hl : BaseCombOk) (hc : Ctx L g m₀ t) (hL : L.Ok) (ha : Argume
     rw [hp3, ← hb2, drop57, Offset.add_add]; rfl
   rw [hb2] at hs3
   -- The nonce's hash, and `r`.
-  refine WP.seq (WP.mono (nonce_step hc3 hL ha (by rw [hh3, hh2, hh1])) fun t4 ⟨hc4, hf4, hb4⟩ => ?_)
+  refine WP.seq (WP.mono_syms (nonce_step hc3 hL ha (by rw [hh3, hh2, hh1])) fun t4 ⟨hc4, hf4, hb4⟩ sy4 => ?_)
   obtain hh4 := keep aH (disj1 dHH) hf4 n10
   obtain hs4 := keep aS (disj1 dSH) hf4 n57
   simp only at hh4 hs4
   rw [hpfx] at hb4
-  refine WP.seq (WP.mono (reduceR_step hc4 hL ha) fun t5 ⟨hc5, hf5, hr5⟩ => ?_)
+  refine WP.seq (WP.mono_syms (reduceR_step hc4 hL ha) fun t5 ⟨hc5, hf5, hr5⟩ sy5 => ?_)
   obtain hh5 := keep aH (disj2 dHr dHc) hf5 n10
   obtain hs5 := keep aS (disj2 dSr dSc) hf5 n57
   simp only at hh5 hs5
   rw [hb4] at hr5
   -- `R`.
-  refine WP.seq (WP.mono (base_step hl hc5 hL ha) fun t6 ⟨hc6, hf6, hR6⟩ => ?_)
+  refine WP.seq (WP.mono (base_step hl hc5 hL ha hw (by rw [sy5, sy4, sy3, sy2, sy1]; exact hsy))
+    fun t6 ⟨hc6, hf6, hR6⟩ => ?_)
   obtain hh6 := keep aH (disj3 (fr_fr (by decide) (by decide) (by decide)) dHR dHc) hf6 n10
   obtain hs6 := keep aS (disj3 (fr_fr (by decide) (by decide) (by decide)) dSR dSc) hf6 n57
   obtain hr6 := keep ar (disj3 (hL.ob_stk (by decide) (by decide)) drR drc) hf6 n57
@@ -1268,7 +1287,7 @@ variable {fv : Bool}
 /-- `vg_ed448_sign_cached(out = r0, seed = r1, pk = r2, context = r3,
 ctxlen = [sp], message = [sp, #4], len = [sp, #8], scratch = [sp, #12])`, with
 280 bytes of stack. -/
-def signLocal : Contract isa where
+def signLocal0 : Contract isa where
   pre s :=
     let out : Region := ⟨State.addr (s.gpr .r0), 114⟩
     let seed : Region := ⟨State.addr (s.gpr .r1), 57⟩
@@ -1298,9 +1317,44 @@ def signLocal : Contract isa where
     s.gpr .r3 = t.gpr .r3 ∧ stackArg s 0 = stackArg t 0 ∧ stackArg s 1 = stackArg t 1 ∧
     stackArg s 2 = stackArg t 2 ∧ stackArg s 3 = stackArg t 3
 
+def signLocal : Contract isa where
+  pre s :=
+    let out : Region := ⟨State.addr (s.gpr .r0), 114⟩
+    let seed : Region := ⟨State.addr (s.gpr .r1), 57⟩
+    let pk : Region := ⟨State.addr (s.gpr .r2), 57⟩
+    let ctx : Region := ⟨State.addr (s.gpr .r3), (stackArg s 0).toNat⟩
+    let msg : Region := ⟨State.addr (stackArg s 1), (stackArg s 2).toNat⟩
+    let scr : Region := ⟨State.addr (stackArg s 3), 8192⟩
+    let args : Region := ⟨State.addr s.sp, 16⟩
+    let stk : Region := ⟨State.addr s.sp - 280, 280⟩
+    let tb : Region := TBL (s.syms VG.Impl.Ed448.Arm.combSym)
+    s.rd = [seed, pk, ctx, msg, args, tb] ∧ s.wr = [out, scr] ∧
+      out.Disjoint scr ∧ seed.Disjoint out ∧ seed.Disjoint scr ∧ pk.Disjoint out ∧ pk.Disjoint scr ∧
+      ctx.Disjoint out ∧ ctx.Disjoint scr ∧ msg.Disjoint out ∧ msg.Disjoint scr ∧
+      args.Disjoint out ∧ args.Disjoint scr ∧
+      stk.Disjoint out ∧ stk.Disjoint seed ∧ stk.Disjoint pk ∧ stk.Disjoint ctx ∧ stk.Disjoint msg ∧
+      stk.Disjoint scr ∧
+      (s.gpr .r0).toNat + 114 ≤ 2 ^ 32 ∧ (s.gpr .r1).toNat + 57 ≤ 2 ^ 32 ∧ (s.gpr .r2).toNat + 57 ≤ 2 ^ 32 ∧
+      (s.gpr .r3).toNat + (stackArg s 0).toNat ≤ 2 ^ 32 ∧ (stackArg s 1).toNat + (stackArg s 2).toNat ≤ 2 ^ 32 ∧
+      (stackArg s 3).toNat + 8192 ≤ 2 ^ 32 ∧ 280 ≤ s.sp.toNat ∧ s.sp.toNat + 16 ≤ 2 ^ 32 ∧
+      (stackArg s 0).toNat ≤ 255 ∧
+      Spec.Ed448.bytesAt s.mem (State.addr (s.gpr .r2)) 57 =
+        Spec.Ed448.publicKey (Spec.Ed448.bytesAt s.mem (State.addr (s.gpr .r1)) 57) ∧
+      (s.syms VG.Impl.Ed448.Arm.combSym).toNat + 1792 ≤ 2 ^ 32 ∧
+      (∀ j < 224, s.mem.readW (State.addr (s.syms VG.Impl.Ed448.Arm.combSym) + BitVec.ofNat 64 (8 * j)) 64 =
+        VG.Impl.Ed448.Arm.combWord j) ∧
+      tb.Disjoint out ∧ tb.Disjoint scr ∧ tb.Disjoint stk
+  post s t := Spec.Ed448.bytesAt t.mem (State.addr (s.gpr .r0)) 114 = Spec.Ed448.sign
+    (Spec.Ed448.bytesAt s.mem (State.addr (s.gpr .r1)) 57)
+    (Spec.Ed448.bytesAt s.mem (State.addr (s.gpr .r3)) (stackArg s 0).toNat)
+    (Spec.Ed448.bytesAt s.mem (State.addr (stackArg s 1)) (stackArg s 2).toNat)
+  pub s t := s.sp = t.sp ∧ s.gpr .r0 = t.gpr .r0 ∧ s.gpr .r1 = t.gpr .r1 ∧ s.gpr .r2 = t.gpr .r2 ∧
+    s.gpr .r3 = t.gpr .r3 ∧ stackArg s 0 = stackArg t 0 ∧ stackArg s 1 = stackArg t 1 ∧
+    stackArg s 2 = stackArg t 2 ∧ stackArg s 3 = stackArg t 3 ∧ s.syms VG.Impl.Ed448.Arm.combSym = t.syms VG.Impl.Ed448.Arm.combSym
+
 def lay (s : State) : Lay :=
   ⟨s.gpr .r0, s.gpr .r1, s.gpr .r2, s.gpr .r3, stackArg s 0, stackArg s 1, stackArg s 2, stackArg s 3,
-    Whole.base s⟩
+    Whole.base s, s.syms VG.Impl.Ed448.Arm.combSym⟩
 
 section
 variable {s : State} (h : signLocal.pre s)
@@ -1309,6 +1363,15 @@ include h
 theorem entry_below : 280 ≤ s.sp.toNat := by
   obtain ⟨_, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, hb, _⟩ := h
   exact hb
+
+/-- The table's facts, at the end of the precondition. -/
+theorem entry_tblF : (s.syms VG.Impl.Ed448.Arm.combSym).toNat + 1792 ≤ 2 ^ 32 ∧
+    (∀ j < 224, s.mem.readW (State.addr (s.syms VG.Impl.Ed448.Arm.combSym) + BitVec.ofNat 64 (8 * j)) 64 =
+      VG.Impl.Ed448.Arm.combWord j) ∧
+    (TBL (s.syms VG.Impl.Ed448.Arm.combSym)).Disjoint ⟨State.addr (s.gpr .r0), 114⟩ ∧
+    (TBL (s.syms VG.Impl.Ed448.Arm.combSym)).Disjoint ⟨State.addr (stackArg s 3), 8192⟩ ∧
+    (TBL (s.syms VG.Impl.Ed448.Arm.combSym)).Disjoint ⟨State.addr s.sp - 280, 280⟩ :=
+  h.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2
 
 theorem entry_top : s.sp.toNat + 16 ≤ 2 ^ 32 := by
   obtain ⟨_, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, ht, _⟩ := h
@@ -1341,12 +1404,13 @@ theorem lay_ok : (lay s).Ok := by
   obtain ho := original_args h
   obtain hs : (lay s).STK = ⟨State.addr s.sp - 280, 280⟩ := by
     unfold Lay.STK; rw [show State.addr (lay s).E = State.addr (Whole.base s) from rfl, Whole.base_addr hb]
+  obtain ⟨tf, _, tout, tscr, tstk⟩ := entry_tblF h
   obtain ⟨_, _, oc, eo, ec, po, pc, xo, xc, mo, mc, ao, ac, ko, ke, kp, kx, km, kc, no, ne, np, nx, nm, nc,
     _, _, cl, _⟩ := h
   refine ⟨?_, by change (stackArg s 0).toNat < 256; omega_arith, oc, eo, ec, po, pc, xo, xc, mo, mc,
     by rw [ho]; exact ao, by rw [ho]; exact ac, by rw [hs]; exact ko, by rw [hs]; exact ke,
     by rw [hs]; exact kp, by rw [hs]; exact kx, by rw [hs]; exact km, by rw [hs]; exact kc,
-    no, ne, np, nx, nm, nc⟩
+    no, ne, np, nx, nm, nc, tf, tout, tscr, by rw [hs]; exact tstk⟩
   have := Whole.base_top hb
   change (Whole.base s).toNat + 296 ≤ 2 ^ 32
   omega_arith
@@ -1354,7 +1418,7 @@ theorem lay_ok : (lay s).Ok := by
 theorem entry_regions : (lay s).inputs = Whole.bodyRd s ∧ (lay s).outputs = s.wr := by
   simp only [Lay.inputs, original_args h]
   simp only [Whole.bodyRd, h.1, Lay.outputs, h.2.1, Lay.SEED, Lay.PK, Lay.CTX, Lay.MSG, Lay.OUT, Lay.SCR,
-    Lay.ARGS, lay, List.cons_append, List.nil_append]
+    Lay.ARGS, Lay.TB, lay, List.cons_append, List.nil_append]
   exact ⟨trivial, trivial⟩
 
 theorem entry_ctx {p : State} (hp : Whole.Saved (Whole.entered s) 6 p) :
@@ -1363,6 +1427,17 @@ theorem entry_ctx {p : State} (hp : Whole.Saved (Whole.entered s) 6 p) :
   change Whole.Ctx (Whole.base s) s.gpr p.mem (lay s).inputs (lay s).outputs _
   rw [(entry_regions h).1, (entry_regions h).2]
   exact hc
+
+/-- The table at the body's entry. -/
+theorem entry_tbl {p : State} (hp : Whole.Saved (Whole.entered s) 6 p) : Tbl (lay s) p.mem := fun j hj => by
+  obtain hf := Whole.saved_frame (entry_below h) hp
+  obtain ⟨_, hw, _, _, tstk⟩ := entry_tblF h
+  rw [← hw j hj]
+  refine hf.readW (r := TBL (s.syms VG.Impl.Ed448.Arm.combSym))
+    (Offset.contains_base _ (by omega_using [hj]) (by omega_using [hj])) ?_ (by decide)
+  intro r hr
+  rw [List.mem_singleton.mp hr, stack_eq h]
+  exact tstk
 
 /-- The caller's stack argument `j - 6`, at `E + 248 + 4 j`, where the caller put it. -/
 theorem caller_word {p : State} (hp : Whole.Saved (Whole.entered s) 6 p) {j : Nat} (hj : 10 ≤ j) (hj' : j < 12) :
@@ -1413,22 +1488,24 @@ theorem entry_input {m : Mem} (hf : Frame [Whole.stack s] s.mem m) {r : Region} 
   refine List.map_congr_left fun i hi => hf.bytes ?_ hn (List.mem_range.mp hi)
   rintro R hR
   rw [List.mem_singleton.mp hR, stack_eq h]
+  have tk := (entry_tblF h).2.2.2.2
   obtain ⟨hrd, _, _, _, _, _, _, _, _, _, _, _, _, _, ke, kp, kx, km, _⟩ := h
   rw [hrd] at hr
   simp only [List.mem_cons, List.not_mem_nil, or_false] at hr
-  rcases hr with rfl | rfl | rfl | rfl | rfl
+  rcases hr with rfl | rfl | rfl | rfl | rfl | rfl
   · exact ke.symm
   · exact kp.symm
   · exact kx.symm
   · exact km.symm
   · exact Offset.base_disjoint_below _ (n := 280) (k := 16) (by decide)
+  · exact tk
 
 theorem entry_key {p : State} (hp : Whole.Saved (Whole.entered s) 6 p) :
     Spec.Ed448.bytesAt p.mem (State.addr (lay s).pk) 57 =
       Spec.Ed448.publicKey (Spec.Ed448.bytesAt p.mem (State.addr (lay s).seed) 57) := by
   obtain hk : Spec.Ed448.bytesAt s.mem (State.addr (s.gpr .r2)) 57 =
       Spec.Ed448.publicKey (Spec.Ed448.bytesAt s.mem (State.addr (s.gpr .r1)) 57) := by
-    obtain ⟨_, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, hk⟩ := h
+    obtain ⟨_, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, hk, _⟩ := h
     exact hk
   obtain hf := Whole.saved_frame (entry_below h) hp
   obtain hp' := entry_input h hf (r := ⟨State.addr (s.gpr .r2), 57⟩) (by rw [h.1]; simp) (by change 57 ≤ 2 ^ 64; decide)
@@ -1457,7 +1534,8 @@ theorem signCached_ok (hl : BaseCombOk) {s : State} (h : signLocal.pre s) :
       (Spec.Ed448.bytesAt m (State.addr (s.gpr .r1)) 57)
       (Spec.Ed448.bytesAt m (State.addr (s.gpr .r3)) (stackArg s 0).toNat)
       (Spec.Ed448.bytesAt m (State.addr (stackArg s 1)) (stackArg s 2).toNat))
-    (fun p hp => WP.mono (body_ok hl (entry_ctx h hp) (lay_ok h) (entry_args h hp) (entry_key h hp))
+    (fun p hp => WP.mono (body_ok hl (entry_ctx h hp) (lay_ok h) (entry_args h hp) (entry_key h hp)
+        (entry_tbl h hp) (congrFun hp.step.syms _))
       fun u ⟨hu, ho⟩ => ⟨by
         change Whole.Ctx (Whole.base s) s.gpr p.mem (lay s).inputs (lay s).outputs u at hu
         rw [(entry_regions h).1, (entry_regions h).2] at hu
@@ -1483,8 +1561,8 @@ theorem signCached_ok (hl : BaseCombOk) {s : State} (h : signLocal.pre s) :
   rw [hp, e1, e3, e5]
 
 theorem lay_eq {s t : State} (hp : signLocal.pub s t) : lay s = lay t := by
-  obtain ⟨sp, h0, h1, h2, h3, a0, a1, a2, a3⟩ := hp
-  simp only [lay, Whole.base, sp, h0, h1, h2, h3, a0, a1, a2, a3]
+  obtain ⟨sp, h0, h1, h2, h3, a0, a1, a2, a3, hy⟩ := hp
+  simp only [lay, Whole.base, sp, h0, h1, h2, h3, a0, a1, a2, a3, hy]
 
 /-- `signLocal`'s public relation, and the same field multiplication's
 address, which `vg_ed448_scalar_base` calls by it. -/
@@ -1498,16 +1576,20 @@ theorem signCached_ct (hl : BaseCombOk) : ConstantTime isa signLocal.pre (signPu
   refine Whole.wrap_ct (by decide : 6 ≤ 6) (fun _ _ hp => hp.1.1) (fun _ hs => entry_below hs)
     (fun _ hs => by have := entry_top hs; omega_arith) (fun _ hs => entry_read hs) ?_ ?_
   · intro s hs p hp
-    exact WP.mono (body_ok hl (entry_ctx hs hp) (lay_ok hs) (entry_args hs hp) (entry_key hs hp)) fun _ _ => trivial
+    exact WP.mono (body_ok hl (entry_ctx hs hp) (lay_ok hs) (entry_args hs hp) (entry_key hs hp)
+      (entry_tbl hs hp) (congrFun hp.step.syms _)) fun _ _ => trivial
   · intro s t hs ht ⟨hp, hy⟩
     rintro a b ta tb a' b' ⟨p, q, hpa, hqb, rfl, rfl⟩ ea eb
     obtain he := lay_eq hp
     obtain hq : Ctx (lay s) t.gpr q.mem (q.withRegions (Whole.bodyRd t) (Whole.bodyWr t)) :=
       he ▸ entry_ctx ht hqb
     obtain hqa : Arguments (lay s) q.mem := he ▸ entry_args ht hqb
-    exact ⟨(body_ct hl (lay_ok hs) (entry_args hs hpa) hqa (s.syms (Impl.X448.Arm.mulName fv)) _ _ _ _ _ _
-      ⟨⟨⟨entry_ctx hs hpa, trivial⟩, ⟨hq, trivial⟩⟩, by show p.syms _ = _; rw [hpa.step.syms]; rfl,
-        by show q.syms _ = _; rw [hqb.step.syms, hy]; rfl⟩ ea eb).1, trivial⟩
+    obtain hqw : Tbl (lay s) q.mem := he ▸ entry_tbl ht hqb
+    exact ⟨(body_ct hl (lay_ok hs) (entry_args hs hpa) hqa (s.syms (Impl.X448.Arm.mulName fv))
+      (entry_tbl hs hpa) hqw _ _ _ _ _ _
+      ⟨⟨⟨⟨entry_ctx hs hpa, trivial⟩, ⟨hq, trivial⟩⟩, by show p.syms _ = _; rw [hpa.step.syms]; rfl,
+        by show q.syms _ = _; rw [hqb.step.syms, hy]; rfl⟩, congrFun hpa.step.syms _,
+        (congrFun hqb.step.syms _).trans hp.2.2.2.2.2.2.2.2.2.symm⟩ ea eb).1, trivial⟩
 
 /-! ## The contract -/
 
@@ -1575,14 +1657,14 @@ theorem sat : ∃ s, (Spec.Ed448.signCachedContract Arm.abi 280).pre s := by
     all_goals try exact sat_pk
     all_goals decide +kernel
 
-theorem sign_implies : signLocal.Implies (Spec.Ed448.signCachedContract Arm.abi 280) where
+theorem sign_implies : signLocal0.Implies (Spec.Ed448.signCachedContract Arm.abi 280) where
   pre := by
     intro s h
     sig_pre [Spec.Ed448.signCachedContract, Spec.Ed448.signCachedSig,
-      Spec.Ed448.scratchWords, signLocal, Arm.abi, Arm.argRegs, Arm.reduceClassify, Arm.Loc.val,
+      Spec.Ed448.scratchWords, signLocal0, Arm.abi, Arm.argRegs, Arm.reduceClassify, Arm.Loc.val,
       Arm.State.addr, Arm.stackArg, Arm.stackArgAddr] at h
     sig_split h
-    sig_reduce [signLocal, Arm.State.addr, Arm.stackArg, Arm.stackArgAddr]
+    sig_reduce [signLocal0, Arm.State.addr, Arm.stackArg, Arm.stackArgAddr]
     sig_simp [] []
     simp only [BitVec.add_zero, show (280#64) = (280 : Addr) from rfl] at *
     sig_and_intros
@@ -1590,20 +1672,144 @@ theorem sign_implies : signLocal.Implies (Spec.Ed448.signCachedContract Arm.abi 
     all_goals with_reducible assumption
   post := by
     sig_implies_post [Spec.Ed448.signCachedContract, Spec.Ed448.signCachedSig,
-      Spec.Ed448.scratchWords, signLocal, Arm.abi, Arm.argRegs, Arm.reduceClassify, Arm.Loc.val,
+      Spec.Ed448.scratchWords, signLocal0, Arm.abi, Arm.argRegs, Arm.reduceClassify, Arm.Loc.val,
       Arm.State.addr, Arm.stackArg, Arm.stackArgAddr]
   pub := by
     sig_implies_pub [Spec.Ed448.signCachedContract, Spec.Ed448.signCachedSig,
-      Spec.Ed448.scratchWords, signLocal, Arm.abi, Arm.argRegs, Arm.reduceClassify, Arm.Loc.val,
+      Spec.Ed448.scratchWords, signLocal0, Arm.abi, Arm.argRegs, Arm.reduceClassify, Arm.Loc.val,
       Arm.State.addr, Arm.stackArg, Arm.stackArgAddr]
   sat := sat
 
+/-- The contract, the comb's table at its static's address. -/
+abbrev signSpecC : Contract isa :=
+  Spec.Ed448.signCachedContract (Arm.abi.withConsts VG.Impl.Ed448.Arm.combConsts) 280
+
+theorem sign_pre {s : State} (h : signSpecC.pre s) : signLocal.pre s := by
+  have hp : (Spec.Ed448.signCachedContract Arm.abi 280).pre (stripConsts VG.Impl.Ed448.Arm.combConsts s) ∧
+      ConstsOk VG.Impl.Ed448.Arm.combConsts 280 s := pre_consts.mp h
+  obtain ⟨rd, wr, c3, c4, c5, c6, c7, c8, c9, c10, c11, c12, c13, c14, c15, c16, c17, c18, c19, c20, c21,
+    c22, c23, c24, c25, c26, c27, c28, c29⟩ := sign_implies.pre _ hp.1
+  have hk := hp.2
+  have mem : (VG.Impl.Ed448.Arm.combSym, VG.Impl.Ed448.Arm.combWords) ∈ VG.Impl.Ed448.Arm.combConsts :=
+    List.mem_singleton_self _
+  have fit := hk.fit mem
+  rw [combWords_length] at fit
+  have ht := hk.2.2.1 _ (by rw [combConsts_regs]; exact List.mem_singleton_self _)
+  refine ⟨?_, wr, c3, c4, c5, c6, c7, c8, c9, c10, c11, c12, c13, c14, c15, c16, c17, c18, c19, c20, c21,
+    c22, c23, c24, c25, c26, c27, c28, c29, fit, fun j hj => ?_,
+    ht.2.1 _ (by rw [show s.wr = _ from wr]; exact List.mem_cons_self),
+    ht.2.1 _ (by rw [show s.wr = _ from wr]; exact List.mem_cons_of_mem _ List.mem_cons_self),
+    ht.2.2 _ (by simp [Arm.abi, stackBelow])⟩
+  · have e1 := hk.1
+    rw [combConsts_regs] at e1
+    have hl : VG.Impl.Ed448.Arm.combConsts.length = 1 := rfl
+    rw [hl] at e1
+    change List.take (s.rd.length - VG.Impl.Ed448.Arm.combConsts.length) s.rd = _ at rd
+    rw [hl] at rd
+    rw [← List.take_append_drop (s.rd.length - 1) s.rd, e1, rd]
+    rfl
+  · have hw := hk.2.1 _ mem j (by rw [combWords_length]; exact hj)
+    dsimp only at hw
+    rw [combWords_getD hj] at hw
+    exact hw
+
+/-- `satMem` below the table, the table from `0x100000`. -/
+def satMemT : Mem := fun a => if a.toNat < 0x100000 then satMem a else combSatMem a
+
+theorem satMemT_frame : Frame [⟨0, 0x100000⟩] combSatMem satMemT := by
+  intro x hx
+  have hn := hx _ (List.mem_singleton_self _)
+  simp only [Region.Contains] at hn
+  rw [show (x - 0 : Addr) = x from by simp] at hn
+  simp only [satMemT, show ¬ x.toNat < 0x100000 by omega_using [hn], ↓reduceIte]
+
+theorem satMemT_held : ∀ i < 224,
+    satMemT.readW (0x100000 + BitVec.ofNat 64 (8 * i)) 64 = VG.Impl.Ed448.Arm.combWords.getD i 0 := by
+  intro i hi
+  rw [← combSatMem_held i (by rw [combWords_length]; exact hi)]
+  refine satMemT_frame.readW (r := ⟨0x100000 + BitVec.ofNat 64 (8 * i), 8⟩) (Region.contains_self _ _)
+    ?_ (by decide)
+  intro r hr
+  rw [List.mem_singleton.mp hr]
+  have e : (0x100000 + BitVec.ofNat 64 (8 * i) : Addr).toNat = 0x100000 + 8 * i := by
+    rw [BitVec.toNat_add, BitVec.toNat_ofNat]
+    change (0x100000 + 8 * i % 2 ^ 64) % 2 ^ 64 = _
+    omega_using [hi]
+  refine (Offset.disjoint_of_le (r₁ := ⟨0, 0x100000⟩) ?_ ?_).symm
+  · change 0 + 0x100000 ≤ (0x100000 + BitVec.ofNat 64 (8 * i) : Addr).toNat
+    omega_using [e]
+  · change (0x100000 + BitVec.ofNat 64 (8 * i) : Addr).toNat + 8 ≤ 2 ^ 64
+    omega_using [e]
+
+theorem satMemT_low {p : Addr} {n : Nat} (hp : p.toNat + n ≤ 0x100000) :
+    Spec.Ed448.bytesAt satMemT p n = Spec.Ed448.bytesAt satMem p n := by
+  unfold Spec.Ed448.bytesAt
+  refine List.map_congr_left fun i hi => ?_
+  have hi := List.mem_range.mp hi
+  have e : (p + BitVec.ofNat 64 i).toNat = p.toNat + i := by
+    rw [BitVec.toNat_add, BitVec.toNat_ofNat]
+    have := p.isLt
+    omega_using [hp, hi, this]
+  simp only [satMemT, e, show p.toNat + i < 0x100000 by omega_using [hp, hi], ↓reduceIte]
+
+theorem satT_pk : Spec.Ed448.bytesAt satMemT 0x3000 57 =
+    Spec.Ed448.publicKey (Spec.Ed448.bytesAt satMemT 0x2000 57) := by
+  rw [satMemT_low (by decide), satMemT_low (by decide)]
+  exact sat_pk
+
+def satStateT : State where
+  gpr := satState.gpr
+  sp := satState.sp
+  n := false
+  z := false
+  c := false
+  v := false
+  mem := satMemT
+  rd := satState.rd ++ [⟨0x100000, 1792⟩]
+  wr := satState.wr
+  syms _ := 0x100000
+
+theorem sign_sat : signSpecC.pre satStateT := by
+  have held := satMemT_held
+  have pk := satT_pk
+  generalize eqs : satStateT = s
+  sig_pre [Spec.Ed448.signCachedContract, Spec.Ed448.signCachedSig, Spec.Ed448.scratchWords, Arm.abi,
+    Arm.argRegs, Arm.reduceClassify, Arm.Loc.val, Arm.State.addr, Arm.stackArg, Arm.stackArgAddr, combConsts_eq,
+    Abi.withConsts, Abi.constRegions, Abi.constsHeld, stackBelow]
+  subst s
+  rw [combWords_length]
+  refine ⟨by decide, by decide, by decide, held, by decide, ?_, Region.disjoint_of_sep (by decide), by decide, ?_⟩
+  · intro r hr
+    change r ∈ [⟨0x1000, 114⟩, ⟨0x10000, 8192⟩] at hr
+    simp only [List.mem_cons, List.not_mem_nil, or_false] at hr
+    rcases hr with rfl | rfl <;> exact Region.disjoint_of_sep (by decide)
+  · sig_reduce [satStateT, satState]
+    sig_and_intros
+    rotate_right 2
+    · exact pk
+    all_goals first | exact Region.disjoint_of_sep (by decide +kernel) | decide +kernel
+
+theorem sign_implies' : signLocal.Implies signSpecC where
+  pre _ h := sign_pre h
+  post := by
+    sig_implies_post [Spec.Ed448.signCachedContract, Spec.Ed448.signCachedSig,
+      Spec.Ed448.scratchWords, signLocal, Arm.abi, Arm.argRegs, Arm.reduceClassify, Arm.Loc.val,
+      Arm.State.addr, Arm.stackArg, Arm.stackArgAddr, combConsts_eq, Abi.withConsts]
+  pub s₁ s₂ _ _ h := by
+    sig_pub [Spec.Ed448.signCachedContract, Spec.Ed448.signCachedSig, Spec.Ed448.scratchWords, Arm.abi,
+      Arm.argRegs, Arm.reduceClassify, Arm.Loc.val, Arm.State.addr, Arm.stackArg, Arm.stackArgAddr,
+      combConsts_eq, Abi.withConsts] at h
+    obtain ⟨hsp, hsy, h0, h1, h2, h3, a0, a1, a2, a3⟩ := h
+    exact ⟨hsp, h0, h1, h2, h3, a0, a1, a2, a3, hsy⟩
+  sat := ⟨satStateT, sign_sat⟩
+
 theorem sign_implies_fns :
-    (signLocalF fv).Implies (Spec.Ed448.signCachedContract (Arm.abi.withFns [Impl.X448.Arm.mulName fv]) 280) where
-  pre := sign_implies.pre
-  post := sign_implies.post
+    (signLocalF fv).Implies (Spec.Ed448.signCachedContract
+      ((Arm.abi.withConsts VG.Impl.Ed448.Arm.combConsts).withFns [Impl.X448.Arm.mulName fv]) 280) where
+  pre := sign_implies'.pre
+  post := sign_implies'.post
   pub s t hs ht h := by
-    have h' : (Spec.Ed448.signCachedContract Arm.abi 280).pub s t ∧
+    have h' : signSpecC.pub s t ∧
         s.syms (Impl.X448.Arm.mulName fv) = t.syms (Impl.X448.Arm.mulName fv) := by
       simp only [Spec.Ed448.signCachedContract, Sig.contract, Abi.withFns] at h ⊢
       refine ⟨⟨h.1.1, h.2⟩, BitVec.eq_of_toNat_eq ?_⟩
@@ -1612,14 +1818,15 @@ theorem sign_implies_fns :
       have b := (t.syms (Impl.X448.Arm.mulName fv)).isLt
       simp only [BitVec.toNat_setWidth] at e
       omega
-    exact ⟨sign_implies.pub s t hs ht h'.1, h'.2⟩
-  sat := sign_implies.sat
+    exact ⟨sign_implies'.pub s t hs ht h'.1, h'.2⟩
+  sat := sign_implies'.sat
 
 /-- `vg_ed448_sign_cached` on ARMv7, given the reference comb's agreement
 with the specification, whose multiplication's address is public. -/
 theorem signCached_verified (hl : BaseCombOk) :
     Verified Arm.target (code fv)
-      (Spec.Ed448.signCachedContract (Arm.abi.withFns [Impl.X448.Arm.mulName fv]) 280) := by
+      (Spec.Ed448.signCachedContract
+        ((Arm.abi.withConsts VG.Impl.Ed448.Arm.combConsts).withFns [Impl.X448.Arm.mulName fv]) 280) := by
   have hk := sign_implies_fns (fv := fv)
   refine Verified.of_correct ?_ ?_ hk
   · intro s h; exact signCached_ok hl h

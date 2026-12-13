@@ -15,7 +15,7 @@ meta import VerifiedGarbage.Proof.Framework.Lit
 public import VerifiedGarbage.Proof.X448.Contract
 public import VerifiedGarbage.Proof.Xdh.Arm
 public import VerifiedGarbage.Spec.X448.Contract
-import VerifiedGarbage.Proof.Framework.Contract
+public import VerifiedGarbage.Proof.Framework.Contract
 import VerifiedGarbage.Proof.Framework.Arm.Contract
 import VerifiedGarbage.Proof.Framework.Sig
 import VerifiedGarbage.Proof.Framework.PowLit
@@ -29,6 +29,9 @@ meta import VerifiedGarbage.Proof.X448.Contract
 public import VerifiedGarbage.Proof.X448.Arm.Main
 import VerifiedGarbage.Proof.Framework.Arm.Taint
 import VerifiedGarbage.Proof.Framework.Arm.TaintUmaal
+import VerifiedGarbage.Proof.Framework.Arm.TaintSym
+import VerifiedGarbage.Proof.Framework.Arm.Syms
+import VerifiedGarbage.Proof.Framework.Arm.StackScratchConsts
 import VerifiedGarbage.Proof.Framework.Arm.Exec
 import VerifiedGarbage.Proof.Framework.NativeTaintCore
 import VerifiedGarbage.Proof.Framework.Offset
@@ -45,7 +48,7 @@ public import VerifiedGarbage.Impl.X448.Arm.Base
 public import VerifiedGarbage.Proof.Ed448.CombRef
 public import VerifiedGarbage.Proof.X448.Arm.Ops
 import VerifiedGarbage.Proof.X448.Arm.Iter
-import VerifiedGarbage.Proof.Ed448.Arm.BaseStep
+public import VerifiedGarbage.Proof.Ed448.Arm.BaseStep
 import VerifiedGarbage.Proof.Ed448.Arm.BaseMain
 import VerifiedGarbage.Proof.X448.Arm.Bits
 import VerifiedGarbage.Proof.X448.Arm.BitWrite
@@ -152,12 +155,17 @@ theorem correctBase (hu : BaseCombUOk) {s₀ : State} (hp : BasePre s₀) :
   unfold x448Base
   rw [baseEntry_eq, List.append_assoc, List.append_assoc, List.singleton_append]
   -- The entry.
-  refine WP.seq (wp_mov (op2_reg _ _) fun u hu' => ?_)
-  refine VG.Proof.X25519.Arm.WP.append (setupHead_ok (s := u) (base := base) (by rw [hu'.gpr, hbase])
-    (by rw [hu'.wr]; exact hw₀) (by rw [hu'.gpr]; exact hp.sc_fit)) fun v ⟨hsv, rv, rl, svv, ov, kv⟩ => ?_
-  refine VG.Proof.X25519.Arm.WP.append (initSlots_ok hsv) fun w ⟨lw, ow, kw⟩ => ?_
+  refine WP.seq (VG.Proof.X25519.Arm.WP.cons (s' := s₀.setReg .r3 (s₀.gpr .r2)) rfl ?_)
+  obtain hu' := VG.Proof.X25519.Arm.Upd.setReg s₀ .r3 (s₀.gpr .r2)
+  obtain su : (s₀.setReg .r3 (s₀.gpr .r2)).syms = s₀.syms := rfl
+  generalize s₀.setReg .r3 (s₀.gpr .r2) = u at hu' su ⊢
+  refine VG.Proof.X25519.Arm.WP.append (WP.mono_syms (setupHead_ok (s := u) (base := base) (by rw [hu'.gpr, hbase])
+    (by rw [hu'.wr]; exact hw₀) (by rw [hu'.gpr]; exact hp.sc_fit)) fun v hv sv => And.intro hv sv)
+    fun v ⟨⟨hsv, rv, rl, svv, ov, kv⟩, sv⟩ => ?_
+  refine VG.Proof.X25519.Arm.WP.append (WP.mono_syms (initSlots_ok hsv) fun w hw sw => And.intro hw sw)
+    fun w ⟨⟨lw, ow, kw⟩, sw⟩ => ?_
   obtain hsw : Scr w base := hsv.of_keeps kw (by decide)
-  refine WP.mono (zeroTop_ok hsw) fun x ⟨zx, ox, kx⟩ => ?_
+  refine WP.mono_syms (zeroTop_ok hsw) fun x ⟨zx, ox, kx⟩ sx => ?_
   obtain hsx : Scr x base := hsw.of_keeps kx (by decide)
   obtain ksx : Keeps [.r3, .r8, .r10, .r0, .r6, .r4] s₀ x :=
     (rest_keeps (hu'.rest (by decide))).trans ((kv.mono (by decide)).trans ((kw.mono (by decide)).trans
@@ -179,9 +187,21 @@ theorem correctBase (hu : BaseCombUOk) {s₀ : State} (hp : BasePre s₀) :
       exact hu'.other _ (sn i hi)
     exact svw.outside ox (by omega_using [hB])
   -- The scalar's bits.
-  refine WP.seq (WP.mono (bits_ok (k := State.addr (s₀.gpr .r1)) hsx (by rw [r1x])
+  refine WP.seq (WP.mono_syms (bits_ok (k := State.addr (s₀.gpr .r1)) hsx (by rw [r1x])
     (by rw [r1x]; exact hp.scalar_fit) (by rw [ksx.2.1, ksx.2.2]; exact kr) kd)
-    fun y ⟨gy, rdy, wry, oy, bitsy⟩ => ?_)
+    fun y ⟨gy, rdy, wry, oy, bitsy⟩ syy => ?_)
+  have syy' : y.syms = s₀.syms := by rw [syy, sx, sw, sv, su]
+  have apart : (VG.Proof.Ed448.Arm.TBL (y.syms VG.Impl.Ed448.Arm.combSym)).Disjoint ⟨base, 8192⟩ := by
+    rw [syy', ← hbase]; exact hp.tbl_ws
+  have ty : VG.Proof.Ed448.Arm.TblAt y (y.syms VG.Impl.Ed448.Arm.combSym) := by
+    have t0 : VG.Proof.Ed448.Arm.TblAt s₀ (s₀.syms VG.Impl.Ed448.Arm.combSym) :=
+      ⟨hp.tfit, ⟨_, by rw [hp.rd]; simp, Region.contains_self _ _⟩, hp.words⟩
+    rw [syy']
+    refine t0.of_out (x := 0) (nx := 8192) (y := 0) (ny := 8192) ?_ (fun p hp' _ => ?_) (by decide) (by decide)
+      (by rw [← syy']; exact apart)
+    · rw [rdy, wry, ksx.2.1, ksx.2.2]
+    · have hp'' : 8192 ≤ ofs base p := by omega_using [hp']
+      rw [oy p (.inr (by omega_using [hp'', hB])), mx p (.inr (by omega_using [hp'']))]
   rw [bytesAt_outside mx kd, hK] at bitsy
   obtain ky : Keeps bitRegs x y := ⟨gy, rdy, wry⟩
   obtain hsy : Scr y base := hsx.of_keeps ky (by decide)
@@ -204,11 +224,11 @@ theorem correctBase (hu : BaseCombUOk) {s₀ : State} (hp : BasePre s₀) :
   obtain by' : BoundedEnv y.mem base := fun i j hj => by
     rw [slotOut i j hj]; exact initSlots_bounded lw i j hj
   -- The comb.
-  refine WP.seq (WP.mono (combLoop_ok (s₀ := y) (s := y) bits (fun s' h1 h2 h3 h4 h5 => ?_))
+  refine WP.seq (WP.mono (combLoop_ok (s₀ := y) (s := y) bits ty rfl apart (fun s' h1 h2 h3 h4 h5 h6 => ?_))
     fun z hz' => ?_)
   · have k' : Keeps (.r11 :: workRegs) y s' :=
       ⟨fun r hr => h2 r (fun e => hr (by subst r; exact List.mem_cons_self)), h4, h5⟩
-    refine ⟨hsy.of_keeps k' (by decide), h3 ▸ by', k', h1, h3 ▸ Outside2.refl _ _ _ _ _ _, ?_, ?_, ?_⟩
+    refine ⟨hsy.of_keeps k' (by decide), h3 ▸ by', k', h1, h3 ▸ Outside2.refl _ _ _ _ _ _, ?_, ?_, ?_, h6⟩
     · rw [h3]; simp only [pt, ey]
       rw [show ((0 : Index) : Nat) = 0 from rfl, show ((1 : Index) : Nat) = 1 from rfl,
         show ((2 : Index) : Nat) = 2 from rfl,
@@ -281,23 +301,91 @@ theorem x448Base_ok (hu : BaseCombUOk) (s : State) (hs : Proof.X448.x448BaseArm.
 theorem x448Base_ct : ConstantTime isa Proof.X448.x448BaseArm.pre Proof.X448.x448BaseArm.pub
     (Impl.X448.Arm.x448Base fv) := by
   obtain ha : ∀ s₁ s₂, Proof.X448.x448BaseArm.pre s₁ → Proof.X448.x448BaseArm.pre s₂ →
-      Proof.X448.x448BaseArm.pub s₁ s₂ → VG.Arm.Taint.Agree (Taint.ofRegs [.r0, .r1, .r2]) s₁ s₂ := by
-    intro s₁ s₂ _ _ ⟨h1, h2, h3, _⟩
-    apply Taint.agree_ofRegs
-    intro r hr
+      Proof.X448.x448BaseArm.pub s₁ s₂ →
+      VG.Arm.Taint.AgreeS [VG.Impl.Ed448.Arm.combSym] (Taint.ofRegs [.r0, .r1, .r2]) s₁ s₂ := by
+    intro s₁ s₂ _ _ ⟨h1, h2, h3, _, h5⟩
+    refine ⟨Taint.agree_ofRegs fun r hr => ?_, fun n hn => by rw [List.mem_singleton.mp hn]; exact h5⟩
     simp only [List.mem_cons, List.not_mem_nil, or_false] at hr
     rcases hr with rfl | rfl | rfl <;> with_reducible assumption
   cases fv
-  · exact Taint.constantTime_eraseOff_of_eq (Taint.ofRegs [.r0, .r1, .r2]) (Taint.noBase_ofRegs _) ha
-      (c' := x448BaseErased) rfl (by native_taint_decide)
-  · exact VG.Taint.constantTime (A := taintU) (Taint.ofRegs [.r0, .r1, .r2]) ha (by taint_decide)
+  · exact VG.Taint.constantTime (A := taintSym [VG.Impl.Ed448.Arm.combSym]) (Taint.ofRegs [.r0, .r1, .r2]) ha (by native_taint_decide)
+  · exact VG.Taint.constantTime (A := taintSymU [VG.Impl.Ed448.Arm.combSym]) (Taint.ofRegs [.r0, .r1, .r2]) ha (by native_taint_decide)
+
+/-- The contract, the comb's table at its static's address. -/
+abbrev baseSpecC : Contract isa := Spec.X448.x448BaseContract (Arm.abi.withConsts VG.Impl.Ed448.Arm.combConsts)
+
+theorem base_preC {s : State} (h : baseSpecC.pre s) : Proof.X448.x448BaseArm.pre s := by
+  have hp : (Spec.X448.x448BaseContract Arm.abi).pre (stripConsts VG.Impl.Ed448.Arm.combConsts s) ∧
+      ConstsOk VG.Impl.Ed448.Arm.combConsts 0 s := pre_consts.mp h
+  have h1 := hp.1
+  sig_pre [Spec.X448.x448BaseContract, Spec.X448.x448BaseSig, Arm.abi, Arm.argRegs,
+    Arm.reduceClassify, Arm.Loc.val, Arm.State.addr, stackBelow] at h1
+  obtain ⟨_, rd, wr, _, os, ss, f0, f1, f2⟩ := h1
+  have hk := hp.2
+  have mem : (VG.Impl.Ed448.Arm.combSym, VG.Impl.Ed448.Arm.combWords) ∈ VG.Impl.Ed448.Arm.combConsts :=
+    List.mem_singleton_self _
+  have fit := hk.fit mem
+  rw [VG.Proof.Ed448.Arm.combWords_length] at fit
+  have ht := hk.2.2.1 _ (by rw [VG.Proof.Ed448.Arm.combConsts_regs]; exact List.mem_singleton_self _)
+  refine ⟨?_, wr, os, ss, f2, f0, f1, fit, fun j hj => ?_,
+    ht.2.1 _ (by rw [wr]; exact List.mem_cons_of_mem _ List.mem_cons_self)⟩
+  · have e1 := hk.1
+    rw [VG.Proof.Ed448.Arm.combConsts_regs] at e1
+    have hl : VG.Impl.Ed448.Arm.combConsts.length = 1 := rfl
+    rw [hl] at e1
+    rw [← List.take_append_drop (s.rd.length - 1) s.rd, e1, rd, List.singleton_append]
+    rfl
+  · have hw := hk.2.1 _ mem j (by rw [VG.Proof.Ed448.Arm.combWords_length]; exact hj)
+    dsimp only at hw
+    rw [VG.Proof.Ed448.Arm.combWords_getD hj] at hw
+    exact hw
+
+def satBaseStateT : State where
+  gpr := satBaseState.gpr
+  sp := satBaseState.sp
+  n := false
+  z := false
+  c := false
+  v := false
+  mem := VG.Proof.Ed448.Arm.combSatMem
+  rd := satBaseState.rd ++ [⟨0x100000, 1792⟩]
+  wr := satBaseState.wr
+  syms _ := 0x100000
+
+theorem base_satC : baseSpecC.pre satBaseStateT := by
+  have held := VG.Proof.Ed448.Arm.combSatMem_held
+  generalize eqs : satBaseStateT = s
+  sig_pre [Spec.X448.x448BaseContract, Spec.X448.x448BaseSig, Arm.abi, Arm.argRegs,
+    Arm.reduceClassify, Arm.Loc.val, Arm.State.addr, VG.Proof.Ed448.Arm.combConsts_eq, Abi.withConsts,
+    Abi.constRegions, Abi.constsHeld, stackBelow]
+  subst s
+  rw [VG.Proof.Ed448.Arm.combWords_length] at held ⊢
+  refine ⟨by decide, by decide, held, by decide, ?_, by decide, by decide, by decide,
+    Region.disjoint_of_sep (by decide), Region.disjoint_of_sep (by decide), Region.disjoint_of_sep (by decide),
+    by decide, by decide, by decide⟩
+  intro r hr
+  change r ∈ [⟨0x1000, 56⟩, ⟨0x4000, 8192⟩] at hr
+  simp only [List.mem_cons, List.not_mem_nil, or_false] at hr
+  rcases hr with rfl | rfl <;> exact Region.disjoint_of_sep (by decide)
+
+theorem base_impliesC : Proof.X448.x448BaseArm.Implies baseSpecC where
+  pre _ h := base_preC h
+  post := by
+    intro s s' _ h
+    sig_post [Spec.X448.x448BaseContract, Spec.X448.x448BaseSig, Arm.abi, Arm.argRegs, Arm.reduceClassify,
+      Arm.Loc.val, Arm.State.addr, VG.Proof.Ed448.Arm.combConsts_eq, Abi.withConsts]
+    exact h
+  pub s₁ s₂ _ _ h := by
+    sig_pub [Spec.X448.x448BaseContract, Spec.X448.x448BaseSig, Arm.abi, Arm.argRegs, Arm.reduceClassify,
+      Arm.Loc.val, Arm.State.addr, VG.Proof.Ed448.Arm.combConsts_eq, Abi.withConsts] at h
+    obtain ⟨sp, sy, h0, h1, h2⟩ := h
+    exact ⟨h0, h1, h2, sp, sy⟩
+  sat := ⟨satBaseStateT, base_satC⟩
 
 theorem x448Base_verified (hu : BaseCombUOk) :
-    Verified Arm.target (Impl.X448.Arm.x448Base fv) (Spec.X448.x448BaseContract Arm.abi) :=
-  Verified.of_correct (x448Base_ok hu) x448Base_ct (by
-    sig_implies [Spec.X448.x448BaseContract, Spec.X448.x448BaseSig, Arm.abi, Arm.argRegs,
-      Arm.reduceClassify, Arm.Loc.val, Arm.State.addr, Proof.X448.x448BaseArm]
-      [satBaseState, Arm.stackArg, Arm.stackArgAddr, Mem.readW, Mem.read] using satBaseState)
+    Verified Arm.target (Impl.X448.Arm.x448Base fv) baseSpecC :=
+  Verified.of_implies (Verified.of_correct (x448Base_ok hu) x448Base_ct (.refl base_impliesC.sat_left))
+    base_impliesC
 
 end VG.Proof.X448.Arm
 
@@ -528,6 +616,7 @@ theorem x448Base_noFrames (u : Bool) : (Impl.X448.Arm.x448Base u).noFrames = tru
     Impl.Ed448.Arm.combStep, Impl.Ed448.Arm.combSelectCall, Impl.Ed448.Arm.combLoop, Impl.X448.Arm.callFn, Impl.X448.Arm.Op.code,
     Impl.X448.Arm.ops, Impl.X448.Arm.sqn, Impl.X448.Arm.invert, Impl.X448.Arm.bits,
     Impl.X448.Arm.finish, Impl.X448.Arm.finishT, Impl.X448.Arm.x448Base, Code.noFrames,
+    Impl.Ed448.Arm.combSelect,
     (Proof.X448.Arm.Scrub.ops_shape _ _).1, (Proof.X448.Arm.Scrub.mulFn_shape _).1, Bool.and_self]
 
 theorem x448Entry_stack (u : Bool) : armStack (Impl.X448.Arm.Fn.x448Entry u) = 8 := by
@@ -579,9 +668,11 @@ theorem exchange (u : Bool) :
 
 /-- `vg_x448_base`, with either multiplication of the field. -/
 theorem x448Base (u : Bool) :
-    VerifiedScrubbed target (Impl.X448.Arm.Fn.x448Base u) (Spec.X448.x448BaseContract abi) 0 :=
+    VerifiedScrubbed target (Impl.X448.Arm.Fn.x448Base u)
+      (Spec.X448.x448BaseContract (abi.withConsts Impl.Ed448.Arm.combConsts)) 0 :=
   verifiedScrubbed (api := Spec.X448.x448BaseApi)
-    { code := Impl.X448.Arm.x448Base u, verified := Proof.X448.Arm.x448Base_verified Proof.Ed448.baseCombU_ok }
+    { code := Impl.X448.Arm.x448Base u, consts := Impl.Ed448.Arm.combConsts,
+      verified := Proof.X448.Arm.x448Base_verified Proof.Ed448.baseCombU_ok }
     (Scrub.x448Base_noFrames u)
 
 end VG.Proof.X448.Arm.Fn

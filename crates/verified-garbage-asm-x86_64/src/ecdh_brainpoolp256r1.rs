@@ -17,7 +17,7 @@
 /// * `scratch` must be valid for reads and writes of 8192 bytes.
 /// * The contents of `scratch` on return are unspecified and may contain secrets; the caller must destroy them after use.
 /// * `out` and `scratch` must not overlap each other, `d` or `peer` (distinct Rust objects never do).
-/// * None of `out`, `d`, `peer` and `scratch` may overlap the return address on the stack or the 16 bytes of stack below it, or wrap around the end of the address space (no Rust object does).
+/// * None of `out`, `d`, `peer` and `scratch` may overlap the return address on the stack or the 24 bytes of stack below it, or wrap around the end of the address space (no Rust object does).
 #[unsafe(naked)]
 pub(crate) unsafe extern "sysv64" fn vg_ecdh_brainpoolp256r1(out: *mut [u8; 32], d: *const [u8; 32], peer: *const [u8; 65], scratch: *mut [u64; 1024]) -> u32 {
     core::arch::naked_asm!(
@@ -29,27 +29,19 @@ call {vg_brainpoolp256r1_setup}
 jne 20b
 call {vg_brainpoolp256r1_peer}
 call {vg_brainpoolp256r1_check_point}
-.base64 "SIuHAAUAAEiJhwACAABIi4cIBQAASImHCAIAAEiLhxAFAABIiYcQAgAASIuHGAUAAEiJhxgCAABIi4egBQAASImHIAIAAEiLh6gFAABIiYcoAgAASIuHsAUAAEiJhzACAABIi4e4BQAASImHOAIAAGZID27DZkgPbs1mSQ9u1GZJD27dZkkPbuZmSQ9u7zHb"
+.base64 "SLiIiIiIiIiIiEiJhyAJAABIiYcoCQAASImHMAkAAEiJhzgJAAC4CAAAAEiJh0AJAABMi4cgCQAATAOHIAQAAEyJhyAJAABMi4coCQAATBOHKAQAAEyJhygJAABMi4cwCQAATBOHMAQAAEyJhzAJAABMi4c4CQAATBOHOAQAAEyJhzgJAABMi4dACQAASYPQAEyJh0AJAAAx2w=="
 21:
-.base64 "D7aEHyAEAABIicJIg+IBiJTf4AUAAEiJwkjR6kiD4gGIlN/hBQAASInCSMHqAkiD4gGIlN/iBQAASInCSMHqA0iD4gGIlN/jBQAASInCSMHqBEiD4gGIlN/kBQAASInCSMHqBUiD4gGIlN/lBQAASInCSMHqBkiD4gGIlN/mBQAASInCSMHqB0iD4gGIlN/nBQAASIPDAUiD+yA="
+.base64 "D7aEHyAJAABIicJIg+IBiJTfYAkAAEiJwkjR6kiD4gGIlN9hCQAASInCSMHqAkiD4gGIlN9iCQAASInCSMHqA0iD4gGIlN9jCQAASInCSMHqBEiD4gGIlN9kCQAASInCSMHqBUiD4gGIlN9lCQAASInCSMHqBkiD4gGIlN9mCQAASInCSMHqB0iD4gGIlN9nCQAASIPDAUiD+yg="
 jne 21b
-.base64 "SIuHAAIAAEiJh+ADAABIi4cIAgAASImH6AMAAEiLhxACAABIiYfwAwAASIuHGAIAAEiJh/gDAABIi4cgAgAASImHQAUAAEiLhygCAABIiYdIBQAASIuHMAIAAEiJh1AFAABIi4c4AgAASImHWAUAAEiLh6AAAABIiYcAAgAASIuHqAAAAEiJhwgCAABIi4ewAAAASImHEAIAAEiLh7gAAABIiYcYAgAASIuH4AAAAEiJhyACAABIi4foAAAASImHKAIAAEiLh/AAAABIiYcwAgAASIuH+AAAAEiJhzgCAABIi4egAAAASImHQAIAAEiLh6gAAABIiYdIAgAASIuHsAAAAEiJh1ACAABIi4e4AAAASImHWAIAAEi4TdpCQljodhFIiYcABAAASLgLPvVk3d5JIEiJhwgEAABIuIu92Ae6yV8uSImHEAQAAEi4u1vr02LgnkJIiYcYBAAAuwABAAA="
-22:
-.base64 "SIPrAUiLhwACAABIiYfAAgAASIuHCAIAAEiJh8gCAABIi4cQAgAASImH0AIAAEiLhxgCAABIiYfYAgAASIuHIAIAAEiJh+ACAABIi4coAgAASImH6AIAAEiLhzACAABIiYfwAgAASIuHOAIAAEiJh/gCAABIi4dAAgAASImHAAMAAEiLh0gCAABIiYcIAwAASIuHUAIAAEiJhxADAABIi4dYAgAASImHGAMAAA=="
-call {vg_brainpoolp256r1_add_complete}
-.base64 "SIuHYAIAAEiJhwACAABIi4doAgAASImHCAIAAEiLh3ACAABIiYcQAgAASIuHeAIAAEiJhxgCAABIi4eAAgAASImHIAIAAEiLh4gCAABIiYcoAgAASIuHkAIAAEiJhzACAABIi4eYAgAASImHOAIAAEiLh6ACAABIiYdAAgAASIuHqAIAAEiJh0gCAABIi4ewAgAASImHUAIAAEiLh7gCAABIiYdYAgAASIuH4AMAAEiJh8ACAABIi4foAwAASImHyAIAAEiLh/ADAABIiYfQAgAASIuH+AMAAEiJh9gCAABIi4dABQAASImH4AIAAEiLh0gFAABIiYfoAgAASIuHUAUAAEiJh/ACAABIi4dYBQAASImH+AIAAEiLh+AAAABIiYcAAwAASIuH6AAAAEiJhwgDAABIi4fwAAAASImHEAMAAEiLh/gAAABIiYcYAwAA"
-call {vg_brainpoolp256r1_add_complete}
-.base64 "D7aEH+AFAAAxyUgpwUiLhwACAABIi5dgAgAASDHCSCHKSDHQSImHAAIAAEiLhwgCAABIi5doAgAASDHCSCHKSDHQSImHCAIAAEiLhxACAABIi5dwAgAASDHCSCHKSDHQSImHEAIAAEiLhxgCAABIi5d4AgAASDHCSCHKSDHQSImHGAIAAEiLhyACAABIi5eAAgAASDHCSCHKSDHQSImHIAIAAEiLhygCAABIi5eIAgAASDHCSCHKSDHQSImHKAIAAEiLhzACAABIi5eQAgAASDHCSCHKSDHQSImHMAIAAEiLhzgCAABIi5eYAgAASDHCSCHKSDHQSImHOAIAAEiLh0ACAABIi5egAgAASDHCSCHKSDHQSImHQAIAAEiLh0gCAABIi5eoAgAASDHCSCHKSDHQSImHSAIAAEiLh1ACAABIi5ewAgAASDHCSCHKSDHQSImHUAIAAEiLh1gCAABIi5e4AgAASDHCSCHKSDHQSImHWAIAAEiF2w=="
-jne 22b
-.base64 "ZkgPfsNmSA9+zWZJD37UZkkPft1mSQ9+5mZJD37v"
+call {vg_brainpoolp256r1_window}
 call {vg_brainpoolp256r1_inv_mod_p}
 call {vg_brainpoolp256r1_affine_x}
-.base64 "SIuXQAQAAEgrV2BIi5dIBAAASBtXaEiLl1AEAABIG1dwSIuXWAQAAEgbV3hIGcBIicVIi5dABAAASAuXSAQAAEgLl1AEAABIC5dYBAAAMclIKdFIGdJIIepIi4fABQAASCHQSImHwAUAAEiLl0ACAABIC5dIAgAASAuXUAIAAEgLl1gCAAAxyUgp0UgZ0kiLh8AFAABIIdBIiYfABQAASIuPwAUAAEiLh6AEAABIIchID8hIiUYYSIuHqAQAAEghyEgPyEiJRhBIi4ewBAAASCHISA/ISIlGCEiLh7gEAABIIchID8hIiQZIichIg+ABSIsfSItvCEyLZxBMi28YTIt3IEyLfyhmD+/AZg/vyWYP79JmD+/bZg/v5GYP7+1mD+/2Zg/v/2ZFD+/AZkUP78lmRQ/v0mZFD+/bZkUP7+RmRQ/v7WZFD+/2ZkUP7/9FMdtIg+wITIkcJEiD7AhMiRwkSIPECEiDxAiJwDHJMdIx9jH/RTHARTHJRTHSww=="
+.base64 "SIuXQAQAAEgrV2BIi5dIBAAASBtXaEiLl1AEAABIG1dwSIuXWAQAAEgbV3hIGcBIicVIi5dABAAASAuXSAQAAEgLl1AEAABIC5dYBAAAMclIKdFIGdJIIepIi4fABQAASCHQSImHwAUAAEiLl0ACAABIC5dIAgAASAuXUAIAAEgLl1gCAAAxyUgp0UgZ0kiLh8AFAABIIdBIiYfABQAASIuPwAUAAEiLh6AEAABIIchID8hIiUYYSIuHqAQAAEghyEgPyEiJRhBIi4ewBAAASCHISA/ISIlGCEiLh7gEAABIIchID8hIiQZIichIg+ABSIsfSItvCEyLZxBMi28YTIt3IEyLfyhmD+/AZg/vyWYP79JmD+/bZg/v5GYP7+1mD+/2Zg/v/2ZFD+/AZkUP78lmRQ/v0mZFD+/bZkUP7+RmRQ/v7WZFD+/2ZkUP7/9FMdtIg+wITIkcJEiD7BDzD38EJEiDxBBIg8QIicAxyTHSMfYx/0UxwEUxyUUx0sM="
 .p2align 6"#,
         vg_brainpoolp256r1_setup = sym super::ec_brainpoolp256r1::vg_brainpoolp256r1_setup::vg_brainpoolp256r1_setup,
         vg_brainpoolp256r1_peer = sym super::ec_brainpoolp256r1_compressed::vg_brainpoolp256r1_peer::vg_brainpoolp256r1_peer,
         vg_brainpoolp256r1_check_point = sym super::ec_brainpoolp256r1_compressed::vg_brainpoolp256r1_check_point::vg_brainpoolp256r1_check_point,
-        vg_brainpoolp256r1_add_complete = sym super::ecdh_brainpoolp256r1::vg_brainpoolp256r1_add_complete::vg_brainpoolp256r1_add_complete,
+        vg_brainpoolp256r1_window = sym super::ecdh_brainpoolp256r1::vg_brainpoolp256r1_window::vg_brainpoolp256r1_window,
         vg_brainpoolp256r1_inv_mod_p = sym super::ec_brainpoolp256r1::vg_brainpoolp256r1_inv_mod_p::vg_brainpoolp256r1_inv_mod_p,
         vg_brainpoolp256r1_affine_x = sym super::ec_brainpoolp256r1::vg_brainpoolp256r1_affine_x::vg_brainpoolp256r1_affine_x,
     )
@@ -58,3 +50,7 @@ call {vg_brainpoolp256r1_affine_x}
 #[rustfmt::skip]
 #[path = "internal/vg_brainpoolp256r1_add_complete.rs"]
 pub(crate) mod vg_brainpoolp256r1_add_complete;
+
+#[rustfmt::skip]
+#[path = "internal/vg_brainpoolp256r1_window.rs"]
+pub(crate) mod vg_brainpoolp256r1_window;

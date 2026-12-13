@@ -38,6 +38,8 @@ structure Lay where
   seed : BitVec 32
   scr : BitVec 32
   E : BitVec 32
+  /-- The address of the comb's table (`combSym`). -/
+  T : BitVec 32
 
 namespace Lay
 variable (L : Lay)
@@ -47,7 +49,8 @@ abbrev SCR : Region := ⟨State.addr L.scr, 8192⟩
 abbrev ARGS : Region := Whole.ARGS L.E
 abbrev FR : Region := Whole.FR L.E
 abbrev STK : Region := ⟨State.addr L.E, 280⟩
-def inputs : List Region := [L.SEED, L.ARGS]
+abbrev TB : Region := ⟨State.addr L.T, 1792⟩
+def inputs : List Region := [L.SEED, L.TB, L.ARGS]
 def outputs : List Region := [L.OUT, L.SCR]
 def value (j : Nat) : BitVec 32 := match j with | 0 => L.out | 1 => L.seed | _ => L.scr
 structure Ok : Prop where
@@ -61,7 +64,15 @@ structure Ok : Prop where
   no : L.out.toNat + 57 ≤ 2 ^ 32
   ns : L.seed.toNat + 57 ≤ 2 ^ 32
   nc : L.scr.toNat + 8192 ≤ 2 ^ 32
+  tfit : L.T.toNat + 1792 ≤ 2 ^ 32
+  tout : L.TB.Disjoint L.OUT
+  tscr : L.TB.Disjoint L.SCR
+  tstk : L.TB.Disjoint L.STK
 end Lay
+
+/-- The comb's table at `L.T` in `m`. -/
+def Tbl (L : Lay) (m : Mem) : Prop :=
+  ∀ j < 224, m.readW (State.addr L.T + BitVec.ofNat 64 (8 * j)) 64 = VG.Impl.Ed448.Arm.combWord j
 
 abbrev Ctx (L : Lay) (g : Reg → BitVec 32) (m₀ : Mem) (t : State) :=
   Whole.Ctx L.E g m₀ L.inputs L.outputs t

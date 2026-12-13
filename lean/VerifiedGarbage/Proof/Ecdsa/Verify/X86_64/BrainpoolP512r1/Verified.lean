@@ -309,9 +309,9 @@ def verifyBrainpoolP512r1Erased : Prog isa := Code.erase verifyBrainpoolP512r1
 
 materialize_shared verifyBrainpoolP512r1Erased
 
-/-- `InlineOkN`, calls nested two deep (`vg_brainpoolp512r1_add_complete` calls
-`vg_brainpoolp512r1_mul_p`). -/
-theorem verify_inlineOk : verifyBrainpoolP512r1.InlineOkN 2 = true := by lit_decide
+/-- `InlineOkN`, calls nested three deep (`vg_brainpoolp512r1_window` calls
+`vg_brainpoolp512r1_add_complete`, which calls `vg_brainpoolp512r1_mul_p`). -/
+theorem verify_inlineOk : verifyBrainpoolP512r1.InlineOkN 3 = true := by lit_decide
 
 /-- The verification inlined at every depth is `verifyGW` with the comb
 inline, the code the proofs run, but for its calls. -/
@@ -368,10 +368,10 @@ theorem verify_ct : ConstantTime isa verifyX86_64.pre verifyX86_64.pub verifyBra
         · exact hsyT⟩)
     rfl (by taint_decide)
 
-/-- `satState` satisfies the precondition with 16 bytes of stack. -/
-theorem sat_spec16 :
+/-- `satState` satisfies the precondition with 24 bytes of stack. -/
+theorem sat_spec24 :
     (Proof.Ecdsa.verifyContract Spec.Ecdsa.BrainpoolP512r1.inst
-      (X86_64.abi.withConsts brainpoolp512r1S.combConsts) 16).pre satState := by
+      (X86_64.abi.withConsts brainpoolp512r1S.combConsts) 24).pre satState := by
   have held : ∀ i < bpW.length, satState.mem.readW (satState.syms "VG_BRAINPOOLP512R1_COMB" +
       BitVec.ofNat 64 (8 * i)) 64 = bpW.getD i 0 := satMem_held
   have heldT : ∀ i < bpTW.length, satState.mem.readW (satState.syms "VG_BRAINPOOLP512R1_COMB_TOP" +
@@ -388,27 +388,28 @@ theorem sat_spec16 :
     | rfl
     | decide
 
-/-- The contract with 16 bytes of stack, for the calls' return addresses
-(`vg_brainpoolp512r1_add_complete` calls `vg_brainpoolp512r1_mul_p`). -/
-theorem implies16 : verifyX86_64.Implies
-    (Proof.Ecdsa.verifyContract Spec.Ecdsa.BrainpoolP512r1.inst (X86_64.abi.withConsts brainpoolp512r1S.combConsts) 16) :=
-  implies.stack16 ⟨satState, sat_spec16⟩
+/-- The contract with 24 bytes of stack, for the calls' return addresses
+(`vg_brainpoolp512r1_window` calls `vg_brainpoolp512r1_add_complete`, which calls `vg_brainpoolp512r1_mul_p`). -/
+theorem implies24 : verifyX86_64.Implies
+    (Proof.Ecdsa.verifyContract Spec.Ecdsa.BrainpoolP512r1.inst (X86_64.abi.withConsts brainpoolp512r1S.combConsts) 24) :=
+  ⟨fun s hs => implies.pre s (Sig.pre_stack0_le hs), fun s s' hs hp => implies.post s s' (Sig.pre_stack0_le hs) hp,
+    fun s₁ s₂ h₁ h₂ hp => implies.pub s₁ s₂ (Sig.pre_stack0_le h₁) (Sig.pre_stack0_le h₂) hp, ⟨satState, sat_spec24⟩⟩
 
 theorem verify_verified (hL : Weierstrass.Law Spec.BrainpoolP512r1.curve) (hI : Weierstrass.X86_64.InvSounds) :
     Verified X86_64.target verifyBrainpoolP512r1
-      (Proof.Ecdsa.verifyContract Spec.Ecdsa.BrainpoolP512r1.inst (X86_64.abi.withConsts brainpoolp512r1S.combConsts) 16) :=
-  Verified.of_inlineAll_ct verify_inlineOk (by decide) (verify_x86 hL hI) verify_ct implies16
-    (fun _ h => Sig.clearN_of_pre_consts (d := 1) h) fun _ _ _ _ _ hp => hp
+      (Proof.Ecdsa.verifyContract Spec.Ecdsa.BrainpoolP512r1.inst (X86_64.abi.withConsts brainpoolp512r1S.combConsts) 24) :=
+  Verified.of_inlineAll_ct verify_inlineOk (by decide) (verify_x86 hL hI) verify_ct implies24
+    (fun _ h => Sig.clearN_of_pre_consts (d := 2) h) fun _ _ _ _ _ hp => hp
 
 /-- `vg_ecdsa_brainpoolp512r1_verify`, taking the hash function's output: the
 verification above, run on the `len` bytes of the hash (`verifyHash_verified_cons`). -/
 theorem verifyHash_verified (hL : Weierstrass.Law Spec.BrainpoolP512r1.curve) (hI : Weierstrass.X86_64.InvSounds) :
     Verified X86_64.target
       (Impl.Ecdsa.X86_64.VerifyHash.verifyHash Spec.Ecdsa.BrainpoolP512r1.inst.curve.len false verifyBrainpoolP512r1)
-      (Spec.Ecdsa.BrainpoolP512r1.inst.verifyHashContract (X86_64.abi.withConsts brainpoolp512r1S.combConsts) 104) :=
+      (Spec.Ecdsa.BrainpoolP512r1.inst.verifyHashContract (X86_64.abi.withConsts brainpoolp512r1S.combConsts) 112) :=
   Proof.Ecdsa.Verify.X86_64.Hash.verifyHash_verified_cons Proof.Ecdsa.Verify.brainpoolP512r1_len (by decide)
     (verify_verified hL hI) (Code.all_of_spTest (by lit_decide)) (by lit_decide) (by taint_decide)
-    (Proof.Ecdsa.Verify.X86_64.Hash.hashSat_cons (by decide) sat_spec16 (by decide) fun r hr => by
+    (Proof.Ecdsa.Verify.X86_64.Hash.hashSat_cons (by decide) sat_spec24 (by decide) fun r hr => by
       simp only [satState, List.cons_append, List.nil_append, List.mem_cons, List.not_mem_nil, or_false] at hr
       rcases hr with rfl | rfl | rfl | rfl | rfl | rfl <;> exact Region.disjoint_of_sep (by decide))
 
@@ -418,15 +419,15 @@ theorem verifyHash_codeSp : (Impl.Ecdsa.X86_64.VerifyHash.verifyHash Spec.Ecdsa.
 /-- `vg_ecdsa_brainpoolp512r1_verify` as emitted (`Impl.Ecdsa.X86_64.VerifyHash.Fn.verifyHash`), its cleanup included,
 meets its contract in constant time and returns without secret residue. -/
 theorem verifyHash_scrubbed (hL : Weierstrass.Law Spec.BrainpoolP512r1.curve) (hI : Weierstrass.X86_64.InvSounds) :
-    VerifiedScrubbed X86_64.target (Impl.Ecdsa.X86_64.VerifyHash.Fn.verifyHash Spec.Ecdsa.BrainpoolP512r1.inst.curve.len false Impl.Ecdsa.Verify.X86_64.verifyBrainpoolP512r1 104)
-      (Spec.Ecdsa.BrainpoolP512r1.verifyHashApi.contract (X86_64.abi.withConsts Impl.Ecdsa.X86_64.brainpoolp512r1S.combConsts) 104) 32 :=
+    VerifiedScrubbed X86_64.target (Impl.Ecdsa.X86_64.VerifyHash.Fn.verifyHash Spec.Ecdsa.BrainpoolP512r1.inst.curve.len false Impl.Ecdsa.Verify.X86_64.verifyBrainpoolP512r1 112)
+      (Spec.Ecdsa.BrainpoolP512r1.verifyHashApi.contract (X86_64.abi.withConsts Impl.Ecdsa.X86_64.brainpoolp512r1S.combConsts) 112) 32 :=
   X86_64.Scrub.verifiedScrubbedAll (api := Spec.Ecdsa.BrainpoolP512r1.verifyHashApi)
     { code := Impl.Ecdsa.X86_64.VerifyHash.verifyHash Spec.Ecdsa.BrainpoolP512r1.inst.curve.len false Impl.Ecdsa.Verify.X86_64.verifyBrainpoolP512r1
-      stack := 104
+      stack := 112
       verified := verifyHash_verified hL hI
-      spSafe := verifyHash_codeSp } .sse (VG.Proof.EcKey.X86_64.Scrub.verifyHashOut_consts 104 Spec.Ecdsa.BrainpoolP512r1.inst Impl.Ecdsa.X86_64.brainpoolp512r1S.combConsts)
+      spSafe := verifyHash_codeSp } .sse (VG.Proof.EcKey.X86_64.Scrub.verifyHashOut_consts 112 Spec.Ecdsa.BrainpoolP512r1.inst Impl.Ecdsa.X86_64.brainpoolp512r1S.combConsts)
 
-theorem verifyHash_spSafe : (Impl.Ecdsa.X86_64.VerifyHash.Fn.verifyHash Spec.Ecdsa.BrainpoolP512r1.inst.curve.len false Impl.Ecdsa.Verify.X86_64.verifyBrainpoolP512r1 104).all (fun i => !VG.X86_64.isa.writesSp i) = true :=
+theorem verifyHash_spSafe : (Impl.Ecdsa.X86_64.VerifyHash.Fn.verifyHash Spec.Ecdsa.BrainpoolP512r1.inst.curve.len false Impl.Ecdsa.Verify.X86_64.verifyBrainpoolP512r1 112).all (fun i => !VG.X86_64.isa.writesSp i) = true :=
   X86_64.Scrub.scrubKs_spSafe verifyHash_codeSp
 
 end VG.Proof.Ecdsa.Verify.X86_64.BrainpoolP512r1
