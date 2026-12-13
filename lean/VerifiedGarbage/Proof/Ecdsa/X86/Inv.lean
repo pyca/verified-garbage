@@ -144,10 +144,11 @@ theorem powW_pwW {P : PowCfg} (h : powWx P c.wk = slW c [ACC, PT, TMP] ++ wkW c)
   · exact ⟨w, List.mem_append_right _ (List.mem_cons_of_mem _ hw), Nat.le_refl _, Nat.le_refl _⟩
 
 /-- The original inversion body uses only the final multiplication's call frame. -/
-theorem inv_stackUse (P : InvCfg) : stackUse P.inv = 20 + Mont.mulDepth P.F := by
+theorem inv_stackUse {P : InvCfg} (hF : Mont.FnOk P.F) : stackUse P.inv = 20 + Mont.mulDepth P.F := by
   simp only [InvCfg.inv, InvCfg.batch, Inv.wordSteps, InvCfg.finish, Mont.mulCall,
-    Mont.callOp, stackUse, Mont.mulFn_stackUse, Mont.mulDepth]
-  split <;> rfl
+    Mont.callOp, stackUse, Mont.stackUse_mulFn hF]
+  rw [show frameBytes (Instr.push [Reg.eax, Reg.ecx, Reg.edx, Reg.edi]) = 16 from rfl]
+  omega_arith
 
 /-- Share an inversion without changing its arithmetic contract or the caller's stack budget. -/
 theorem invCall_ok {p : Nat} [NeZero p] (sound : InvSound p) {P : InvCfg} {name : String}
@@ -173,7 +174,7 @@ theorem invCall_ok {p : Nat} [NeZero p] (sound : InvSound p) {P : InvCfg} {name 
       rw [List.mem_singleton.mp hw]; exact Or.inl (by have := L.base_bound; omega_using [this]))
       (by have := L.base_bound; omega_using [this, hn])
   rw [← e] at hB
-  refine WP.callWs hs hst hsp24 ⟨hsp, by rw [inv_stackUse]; omega_arith⟩
+  refine WP.callWs hs hst hsp24 ⟨hsp, by rw [inv_stackUse ok.fn]; omega_arith⟩
     (WP.mono (sound L hp hR (hs'.mono hd) hM' hB ok) fun u ⟨K, U, lt, v⟩ => ?_)
   refine ⟨K.mono (by decide), ?_, lt, ?_⟩
   · rw [RegUpd.mem_setReg]

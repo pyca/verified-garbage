@@ -92,6 +92,6 @@ theorem nafAdd_checks {q : Pt} (zeroQ : ScratchCT (.block (Jacobian.zeroTest naf
     (tail : ScratchCT (fprog p256Comb.SP (jacTail nafK.S nafK.R q nafK.D))) :
     JacAddChecks nafK p256Comb.SP nafK.R q nafK.D :=
   ⟨nafAddZeroP_ct, zeroQ, nafAddZeroH_ct, nafAddZeroR_ct, nafAddCopyP_ct, copyQ, head, tail,
-    nafAddDouble_ct, nafAddInfinity_ct⟩
+    nafAddDouble_ct, nafAddInfinity_ct, by decide⟩
 
 end VG.Proof.Ecdsa.Verify.X86

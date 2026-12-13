@@ -17,7 +17,7 @@ def pointTransferEnv {F : Type _} (E : Nat → F) (o q : Pt) (x : Nat) : F :=
 theorem Inv.transferPointFields {FM : Impl.Weierstrass.Mont.Modulus} {wk : Nat} {M : Mod} {base : Addr} {size m : Nat} [NeZero m]
     {Sl : Nat → Prop} (hL : Lay M size Sl) (hW : WkOk FM M m size wk Sl)
     {o q : Pt} (hy : o.y=o.x+8*M.n) (hz : o.z=o.x+16*M.n)
-    {V : List Nat} {E : Nat → Fin m} {s t : State}
+    {V : List Nat} {E : Nat → Fin m} {s t : State} {d : Nat}
     (hI : Inv M base size m Sl V E s d)
     (hD : ∀ x∈jacCoords o, Sl x) (hQ : ∀ x∈jacCoords q, x∈V)
     (vx : wordsVal t.mem base o.x M.n=wordsVal s.mem base q.x M.n)

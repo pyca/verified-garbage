@@ -513,8 +513,8 @@ theorem wsel_rel {F : Impl.Weierstrass.Mont.Modulus} {M : Mod} {base : Addr} {si
     (hT₂ : (s₂.mem.readW (off base tslot) 32).setWidth 64 = Tb + BitVec.ofNat 64 R)
     {a₁ a₂ : Nat} (h8₁ : s₁.gpr .ebx = BitVec.ofNat 32 a₁) (h8₂ : s₂.gpr .ebx = BitVec.ofNat 32 a₂)
     (ha₁ : a₁ < 2 ^ 31) (ha₂ : a₂ < 2 ^ 31)
-    (hAg : ∀ k u v, SelS K base M wk Wall Tb wsb R a₁ ops.length s₁ k u → Scr u base size →
-      SelS K base M wk Wall Tb wsb R a₂ ops.length s₂ k v → Scr v base size → A u v)
+    (hAg : ∀ k u v, SelS K base M wk Wall Tb wsb R a₁ ops.length s₁ k u → Scr u base size (Mont.mulDepth F) →
+      SelS K base M wk Wall Tb wsb R a₂ ops.length s₂ k v → Scr v base size (Mont.mulDepth F) → A u v)
     (hch : ∀ k (hk : k < (K.selChunks tslot ops.length).length),
       RelCT isa A (.block ((K.selChunks tslot ops.length)[k]'hk)) (fun _ _ => True))
     (hfin : RelCT isa A (.block K.selStores) (fun _ _ => True)) :
@@ -531,7 +531,7 @@ theorem wsel_rel {F : Impl.Weierstrass.Mont.Modulus} {M : Mod} {base : Addr} {si
       rcases hS with rfl | rfl
       · exact fun _ hk _ => selS_chunk hn hH ht htW tb₁ hRow hT₁ h8₁ ha₁ hk
       · exact fun _ hk _ => selS_chunk hn hH ht htW tb₂ hRow hT₂ h8₂ ha₂ hk)
-    A (fun k _ _ _ u v Iu Su Iv Sv => hAg k u v Su (Iu.scr.mono (Nat.zero_le _)) Sv (Iv.scr.mono (Nat.zero_le _))) hch hfin ops 0
+    A (fun k _ _ _ u v Iu Su Iv Sv => hAg k u v Su Iu.scr Sv Iv.scr) hch hfin ops 0
     (by rw [selChunks_length, Nat.zero_add]) hI₁ ⟨fun _ _ => rfl, rfl, rfl, Outs.refl _ _ _, tb₁, fun h => absurd rfl h⟩
     hI₂ ⟨fun _ _ => rfl, rfl, rfl, Outs.refl _ _ _, tb₂, fun h => absurd rfl h⟩ hSl hout hR hops hlo₁ hlo₂
   rw [List.drop_zero] at e
@@ -708,8 +708,8 @@ theorem wmadd_rel (hL : TCombLay K size) (hunit : UnitMod C.p (2 ^ (64 * K.M.n))
     (hT₂ : (s₂.mem.readW (off base tslot) 32).setWidth 64 = Tb + BitVec.ofNat 64 R)
     {a₁ a₂ : Nat} (h8₁ : s₁.gpr .ebx = BitVec.ofNat 32 a₁) (h8₂ : s₂.gpr .ebx = BitVec.ofNat 32 a₂)
     (ha₁ : a₁ < 2 ^ 31) (ha₂ : a₂ < 2 ^ 31) (A : State → State → Prop)
-    (hAg : ∀ k u v, SelS K base K.M K.wk (zW K.S K.A K.D.x) Tb wsb R a₁ 17 s₁ k u → Scr u base size →
-      SelS K base K.M K.wk (zW K.S K.A K.D.x) Tb wsb R a₂ 17 s₂ k v → Scr v base size → A u v)
+    (hAg : ∀ k u v, SelS K base K.M K.wk (zW K.S K.A K.D.x) Tb wsb R a₁ 17 s₁ k u → Scr u base size (Mont.mulDepth K.F) →
+      SelS K base K.M K.wk (zW K.S K.A K.D.x) Tb wsb R a₂ 17 s₂ k v → Scr v base size (Mont.mulDepth K.F) → A u v)
     (hrel : ∀ op ∈ maddZIP K.S K.A K.E K.D.x, RelCT isa A (opCode K.F op) (fun _ _ => True))
     (hch : ∀ k (hk : k < (K.selChunks tslot 17).length),
       RelCT isa A (.block ((K.selChunks tslot 17)[k]'hk)) (fun _ _ => True))
@@ -1358,8 +1358,8 @@ theorem wstep_rel (hH : HLay K size 2 J) (hC : Law C) (hV : HVals K C P 2 J (tbl
       HPreT K base size tslot s₀₂ (TCombCfg.hctr (j - 1) i) v₃ →
       (u₃.mem.readW (off base tslot) 32).setWidth 64 = T + BitVec.ofNat 64 ((j - 1) * K.tblBytes) →
       (v₃.mem.readW (off base tslot) 32).setWidth 64 = T + BitVec.ofNat 64 ((j - 1) * K.tblBytes) →
-      SelS K base K.M K.wk (zW K.S K.A K.D.x) T ws ((j - 1) * K.tblBytes) a₁ 17 u₃ k u → Scr u base size →
-      SelS K base K.M K.wk (zW K.S K.A K.D.x) T ws ((j - 1) * K.tblBytes) a₂ 17 v₃ k v → Scr v base size →
+      SelS K base K.M K.wk (zW K.S K.A K.D.x) T ws ((j - 1) * K.tblBytes) a₁ 17 u₃ k u → Scr u base size (Mont.mulDepth K.F) →
+      SelS K base K.M K.wk (zW K.S K.A K.D.x) T ws ((j - 1) * K.tblBytes) a₂ 17 v₃ k v → Scr v base size (Mont.mulDepth K.F) →
       A₁ u v)
     (chead : RelCT isa A₀ (.block (([decCounter] : List Instr) ++ K.hdigit 2 ++ K.selSetupR ++ ([.store (sc tslot) .edx] : List Instr)))
       (fun _ _ => True))

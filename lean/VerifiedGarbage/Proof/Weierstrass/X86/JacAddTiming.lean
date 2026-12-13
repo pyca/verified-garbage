@@ -17,16 +17,16 @@ theorem doubleFieldPlain_relCT {counter : BitVec 32} {F : Impl.Weierstrass.Mont.
     {Sl : Nat → Prop} (hL : Lay M size Sl) (hW : WkOk F M m size wk Sl) (hm : UnitMod m (2^(64*M.n)))
     {S : RcbSlots} {p o : Pt} (hSl : ∀ x∈rcbW S o++rcbR S p p,Sl x)
     {V : List Nat} {E : Nat → Fin m} (hV : ∀ x∈rcbR S p p,x∈V)
-    (hc : ScratchCT (fprog F (dblJMul S p o))) :
+    (hc : ScratchCT (fprog F (dblJMul S p o))) (h0 : Mont.mulDepth F = 0) :
     RelCT isa (FieldPair M base size m Sl V E counter) (fprog F (dblJMul S p o))
       (FieldPair M base size m Sl ([o.x,o.y,o.z]++V) (runOps (dblJMul S p o) E) counter) := by
   have he : dblJMul S p o=ofN (dblJChoiceN true) S p p o := dblJChoice_eq true S p o
   rw [he] at hc ⊢
   apply fieldProgram_relCT hc
   intro s hi
-  refine WP.mono (fprog_ok hL hW hm _ hi
+  refine WP.mono (fprog_ok hL hW hm _ (hi.depth h0.symm)
     (fun op hop x hx => hSl x (ofN_slots op hop x hx))
-    (readsOk_mono (ofN_readsOk (dblJChoiceN_ok true) S p p o) hV)) fun _ ht => ⟨⟨ht.1.gpr,ht.1.rd,ht.1.wr⟩,ht.2.sub ?_⟩
+    (readsOk_mono (ofN_readsOk (dblJChoiceN_ok true) S p p o) hV)) fun _ ht => ⟨⟨ht.1.gpr,ht.1.rd,ht.1.wr⟩,(ht.2.depth h0).sub ?_⟩
   intro x hx
   rw [mem_validAfter]
   rcases List.mem_append.mp hx with hx|hx
@@ -44,6 +44,8 @@ structure JacAddChecks (K : WinCfg) (F : Impl.Weierstrass.Mont.Modulus) (p q o :
   tail : ScratchCT (fprog F (jacTail K.S p q o))
   double : ScratchCT (fprog F (dblJMul K.S p o))
   infinity : ScratchCT (.block (Jacobian.infinity K o))
+  /-- The multiplication's calls use no stack beyond their 20 bytes. -/
+  dep0 : Mont.mulDepth F = 0
 
 theorem jacAdd_relCT {counter : BitVec 32} {F : Impl.Weierstrass.Mont.Modulus} {wk : Nat} {K : WinCfg} {base : Addr} {size m : Nat} [NeZero m]
     {Sl : Nat → Prop} (hL : Lay K.M size Sl) (hW : WkOk F K.M m size wk Sl)
@@ -81,8 +83,8 @@ theorem jacAdd_relCT {counter : BitVec 32} {F : Impl.Weierstrass.Mont.Modulus} {
       exact (copyPoint_relCT hL hW os pv hc.copyP).mono (fun _ _ h => h) (fun _ _ h => ⟨_,h⟩)
     · intro _
       apply RelCT.seq (fieldProgram_relCT hc.head (fun s hi =>
-        WP.mono (jacHead_ok hL hW hm hA hSl hi hV)
-          (fun _ ht => ⟨⟨ht.1.gpr,ht.1.rd,ht.1.wr⟩,ht.2.1⟩)))
+        WP.mono (jacHead_ok hL hW hm hA hSl (hi.depth hc.dep0.symm) hV)
+          (fun _ ht => ⟨⟨ht.1.gpr,ht.1.rd,ht.1.wr⟩,ht.2.1.depth hc.dep0⟩)))
       have oldV : ∀ x∈V,x∈validAfter (jacHead K.S p q) V :=
         fun x hx => (mem_validAfter _ _).mpr (Or.inl (by simp [hx]))
       have subV : ∀ x∈[o.x,o.y,o.z]++V,x∈[o.x,o.y,o.z]++validAfter (jacHead K.S p q) V := by
@@ -103,14 +105,14 @@ theorem jacAdd_relCT {counter : BitVec 32} {F : Impl.Weierstrass.Mont.Modulus} {
             · exact hs x (List.mem_append_right _ (rcbR_self_mem _ _ _ hx))
           have hdV : ∀ x∈rcbR K.S p p,x∈validAfter (jacHead K.S p q) V :=
             fun x hx => oldV x (hv x (rcbR_self_mem _ _ _ hx))
-          exact (doubleFieldPlain_relCT hL hW hm hdSl hdV hc.double).mono
+          exact (doubleFieldPlain_relCT hL hW hm hdSl hdV hc.double hc.dep0).mono
             (fun _ _ h => h) (fun _ _ h => ⟨_,h.sub subV⟩)
         · intro _
           exact (infinity_relCT hL hW os hOne hc.infinity).mono
             (fun _ _ h => h) (fun _ _ h => ⟨_,h.sub subV⟩)
       · intro _
         exact (fieldProgram_relCT hc.tail (fun s hi =>
-          WP.mono (jacTail_ok hL hW hm hA hSl hi hV) (fun _ ht => ⟨⟨ht.1.gpr,ht.1.rd,ht.1.wr⟩,ht.2.1⟩))).mono
+          WP.mono (jacTail_ok hL hW hm hA hSl (hi.depth hc.dep0.symm) hV) (fun _ ht => ⟨⟨ht.1.gpr,ht.1.rd,ht.1.wr⟩,ht.2.1.depth hc.dep0⟩))).mono
           (fun _ _ h => h) (fun _ _ h => ⟨_,h⟩)
 
 end VG.Proof.Weierstrass.X86

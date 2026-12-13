@@ -613,7 +613,7 @@ theorem lround_relL (hc : CfgOk c) (hC : Law c.C) (hSF : SFacts c d J w') {P : P
     ⟨ladvL_ok (P := P) (Q := False) (z := 0) hJ hi h.2.1.1 h.2.1.2.1 h.2.1.2.2.1 False.elim,
       ladvL_ok (P := P) (Q := False) (z := 0) hJ hi h.2.2.1 h.2.2.2.1 h.2.2.2.2.1 False.elim⟩) ?_
   -- The full combs.
-  have hspS : SpOk (c.scombCfg d J w').stepS 20 := TCombB.spOk_ofLoop hspR.right.right.left
+  have hspS : SpOk (c.scombCfg d J w').stepS (20 + c.dep) := TCombB.spOk_ofLoop hspR.right.right.left
   refine RelCT.seq ((relCountLoop (n := J)
     (fun j u => ∃ z, LInv (c.scombCfg d J w') c.C P base size (c.sPtr + 4) T (c.combWords d) s₂ i False z j u)
     (fun j v => ∃ z, LInv (c.scombCfg d J w') c.C P base size (c.sPtr + 4) T (c.combWords d) t₂ i False z j v)
@@ -812,7 +812,7 @@ states that agree wherever both runs are before a comb (`HPre`). -/
 theorem combSF_rel {K : TCombCfg} {C : Curve} {P : Point C} {base : Addr} {J B₁ B₂ : Nat} {T : Addr}
     {tbl : List (List (Nat × Nat))} {A : State → State → Prop}
     (hH : HLay K size 2 (J + 1)) (hC : Law C) (hV : HVals K C P 2 (J + 1) tbl)
-    (hpn : C.p < 2 ^ (64 * K.M.n)) {s₀ t₀ : State} {dd : Nat} (hs₁ : Scr s₀ base size dd) (hs₂ : Scr t₀ base size dd)
+    (hpn : C.p < 2 ^ (64 * K.M.n)) {s₀ t₀ : State} (hs₁ : Scr s₀ base size (Mont.mulDepth K.F)) (hs₂ : Scr t₀ base size (Mont.mulDepth K.F))
     (hM₁ : ModOkW K.M size C.p s₀.mem base) (hM₂ : ModOkW K.M size C.p t₀.mem base)
     (hF₁ : TCombFixed K C base size s₀ (B₁ % 2 ^ K.kbytes) T
       (VG.Impl.Weierstrass.tcombWords K.M.n (2 ^ (64 * K.M.n)) C.p tbl))
@@ -870,9 +870,9 @@ theorem combSF_rel {K : TCombCfg} {C : Curve} {P : Point C} {base : Addr} {J B�
         simp only [I, show k ≠ 0 by omega_using [h1], ↓reduceIte] at h
         exact h) (fun _ _ h => h)) ?_
     exact rtail.mono (fun _ _ h => ag h.1.pre h.2.pre) (fun _ _ h => h)
-  have pre₀ : ∀ {s : State}, Scr s base size c.dep → s.gpr .esi = 0 → HPre K base size s 0 s := fun hs e =>
+  have pre₀ : ∀ {s : State}, Scr s base size (Mont.mulDepth K.F) → s.gpr .esi = 0 → HPre K base size s 0 s := fun hs e =>
     ⟨hs, e, Keeps.refl _ _, Unch.refl _ _ _⟩
-  have initW : ∀ {s : State} {B : Nat}, Scr s base size c.dep → s.gpr .esi = 0 →
+  have initW : ∀ {s : State} {B : Nat}, Scr s base size (Mont.mulDepth K.F) → s.gpr .esi = 0 →
       TCombFixed K C base size s (B % 2 ^ K.kbytes) T
         (VG.Impl.Weierstrass.tcombWords K.M.n (2 ^ (64 * K.M.n)) C.p tbl) →
       WP isa (.block [.mov .esi (.imm (BitVec.ofNat 32 (TCombCfg.hctr (J + 1) 1)))]) s fun u => I s B 2 u :=

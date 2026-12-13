@@ -54,7 +54,7 @@ theorem contextStart_ok {n size m : Nat} {base : Addr} {s : State}
   refine WP.seq (WP.mono (setupInverse_ok hs
     (by unfold stride at b0; omega_using [hz, b0]) (by unfold stride at b0; omega_using [hz, b0]) lowodd) fun u ⟨inv, O, K⟩ => ?_)
   have cu : Context n m base size u := by
-    refine ⟨hs.of_keeps K (by decide), hz, ⟨hn, ?_, ?_, ?_, ?_⟩, hm1, ?_⟩
+    refine ⟨(hs.mono (Nat.zero_le _)).of_keeps K (by decide), hz, ⟨hn, ?_, ?_, ?_, ?_⟩, hm1, ?_⟩
     · change slot n 0 + 8 * n ≤ size; unfold stride at b0; omega_using [hz, b0]
     · change slot n 1 + 8 * n ≤ size; unfold stride at b1; omega_using [hz, b1]
     · change slot n 0 + 8 * n ≤ slot n 1 ∨ slot n 1 + 8 * n ≤ slot n 0

@@ -499,11 +499,11 @@ open VG.Proof.Mont.X86 VG.Proof.Mont Spec.Weierstrass
 memory. Bounds on changed slots and the frame preserve every initialized slot. -/
 theorem Inv.of_progKeep {F : Impl.Weierstrass.Mont.Modulus} {M : Mod} {base : Addr} {size m wk : Nat} [NeZero m]
     {Sl : Nat → Prop} (hL : Lay M size Sl) (hAcc : WkOk F M m size wk Sl) {V W : List Nat}
-    {E : Nat → Fin m} {s t : State} (hI : Inv M base size m Sl V E s (Mont.mulDepth F))
+    {E : Nat → Fin m} {s t : State} {d : Nat} (hI : Inv M base size m Sl V E s d)
     (hk : ProgKeep M base wk W s t) (hW : ∀ x ∈ W, Sl x)
     (hlt : ∀ x ∈ W, wordsVal t.mem base x M.n < m) :
     Inv M base size m Sl (W++V)
-      (fun x => toM m (2^(64*M.n)) (wordsVal t.mem base x M.n)) t (Mont.mulDepth F) := by
+      (fun x => toM m (2^(64*M.n)) (wordsVal t.mem base x M.n)) t d := by
   have hM := hI.mod
   refine ⟨hk.scr hI.scr,⟨hM.n0,hM.mo,hM.tmp,hM.sep,?_,hM.inv,hM.red⟩,?_,?_,fun _ _ => rfl⟩
   · rw [hk.wordsVal hI.scr.nowrap hM.mo (fun w hw => (hL.mo w (hW w hw)).symm)
@@ -554,11 +554,11 @@ theorem copyPointFields_ok {F : Impl.Weierstrass.Mont.Modulus} {M : Mod} {base :
     {q o : Pt} (hN : (jacCoords o).Nodup)
     (hqa : ∀ x∈jacCoords q, ∀ y∈jacCoords o, x≠y)
     (hO : ∀ x∈jacCoords o, Sl x)
-    {V : List Nat} {E : Nat → Fin m} {s : State}
-    (hI : Inv M base size m Sl V E s (Mont.mulDepth F)) (hV : ∀ x∈jacCoords q, x∈V) :
+    {V : List Nat} {E : Nat → Fin m} {s : State} {d : Nat}
+    (hI : Inv M base size m Sl V E s d) (hV : ∀ x∈jacCoords q, x∈V) :
     WP isa (.block (copyPt M.n o q)) s fun t =>
       ∃ E', ProgKeep M base wk (jacCoords o) s t ∧
-      Inv M base size m Sl (jacCoords o ++ V) E' t (Mont.mulDepth F) ∧
+      Inv M base size m Sl (jacCoords o ++ V) E' t d ∧
       (E' o.x,E' o.y,E' o.z)=(E q.x,E q.y,E q.z) := by
   have hn := hN
   simp only [jacCoords,List.nodup_cons,List.mem_cons,List.not_mem_nil,

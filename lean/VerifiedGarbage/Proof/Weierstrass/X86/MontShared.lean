@@ -1319,24 +1319,29 @@ theorem callOp_ok {f : String} {body : Prog isa} (hsp : NoSp body) {k : Nat}
       · rw [a1]; exact hx _ (List.mem_cons_self ..)
       · exact hx _ (List.mem_cons_of_mem _ (List.mem_cons_self ..))
 
+/-- The bytes of stack below `esp` that a call of `vg_<curve>_mul_mod_<p|n>`
+uses beyond the 20 of its arguments and return address: its own call's
+return address, for a curve that shares its product (`sharedModuli`,
+`mulFnW`). It is read off the curve's name, which the elaborator compares
+without evaluating the modulus; `FnOk.dep` checks it is the code's
+(`stackUse`). -/
+abbrev mulDepth (S : Impl.Weierstrass.Mont.Modulus) : Nat :=
+  if sharedModuli.any (·.curve == S.curve) then 4 else 0
+
 /-- What the calls need of a modulus: the product's facts (`MulOk`), at
-most nine 64-bit words, and code that never writes `esp`. -/
+most nine 64-bit words, code that never writes `esp`, and the stack the
+product's call uses (`mulDepth`). -/
 structure FnOk (S : Impl.Weierstrass.Mont.Modulus) : Prop where
   mul : MulOk S.k S.m
   k9 : S.k ≤ 9
   nsMul : NoSp (mulFn S.k S.m)
   nsAdd : NoSp (addFn S.k S.m)
   nsSub : NoSp (subFn S.k S.m)
-
-/-- The bytes of stack below `esp` that a call of `vg_<curve>_mul_mod_<p|n>`
-uses beyond the 20 of its arguments and return address: its own call's
-return address, where its curve shares its product (`mulFnW`; `stackUse_mulFn`). -/
-abbrev mulDepth (S : Impl.Weierstrass.Mont.Modulus) : Nat :=
-  if (sharedCurve S.k S.m).isSome then 4 else 0
+  dep : stackUse (mulFn S.k S.m) = mulDepth S := by rw [mulFn_stackUse]; decide
 
 /-- `mulDepth` is the stack the function's own call uses. -/
-theorem stackUse_mulFn (S : Impl.Weierstrass.Mont.Modulus) : stackUse (mulFn S.k S.m) = mulDepth S :=
-  mulFn_stackUse _ _
+theorem stackUse_mulFn {S : Impl.Weierstrass.Mont.Modulus} (hF : FnOk S) : stackUse (mulFn S.k S.m) = mulDepth S :=
+  hF.dep
 
 theorem mulDepth_ge (S : Impl.Weierstrass.Mont.Modulus) : 0 ≤ mulDepth S := Nat.zero_le _
 
@@ -1350,7 +1355,7 @@ theorem mulCall_ok {S : Impl.Weierstrass.Mont.Modulus} (hF : FnOk S) (hs : Scr s
         wordsVal s.mem base a S.k * wordsVal s.mem base b S.k % S.m := by
   obtain hown := (saveAt_le hF.mul.k0 hF.k9).2
   have hs₂₀ := hs.mono (mulDepth_ge S)
-  refine WP.mono (callOp_ok hF.nsMul hF.mul.k0 hF.k9 ((stackUse_mulFn S).symm ▸ hs) ho ha hb
+  refine WP.mono (callOp_ok hF.nsMul hF.mul.k0 hF.k9 ((stackUse_mulFn hF).symm ▸ hs) ho ha hb
     (V := fun m m' => val32 m' base o (2 * S.k) < S.m ∧
       val32 m' base o (2 * S.k) * 2 ^ (64 * S.k) % S.m =
         val32 m base a (2 * S.k) * val32 m base b (2 * S.k) % S.m)

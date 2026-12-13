@@ -961,9 +961,9 @@ theorem points_ok (hc : CfgOk c) (hu0 : stackUse (Impl.Weierstrass.X86.Mont.mulF
   have hsp' := hsp
   rw [points_eq] at hsp'
   obtain hspG : SpOk (c.gen Impl.Ecdsa.Verify.X86.Args.verify.ao) 28 :=
-    ⟨hsp'.right.left.1, Nat.le_trans hsp'.right.left.2 (by have := Cfg.stk_le c; rw [Cfg.dep_zero hu0] at this; exact this)⟩
+    ⟨hsp'.right.left.1, Nat.le_trans hsp'.right.left.2 (by have := Cfg.stk_le c; rw [Cfg.dep_zero hc hu0] at this; exact this)⟩
   obtain hspQ : SpOk (c.qMul PX PY Impl.Ecdsa.Verify.X86.Args.verify.ao) 28 :=
-    ⟨hsp'.right.right.right.right.left.1, Nat.le_trans hsp'.right.right.right.right.left.2 (by have := Cfg.stk_le c; rw [Cfg.dep_zero hu0] at this; exact this)⟩
+    ⟨hsp'.right.right.right.right.left.1, Nat.le_trans hsp'.right.right.right.right.left.2 (by have := Cfg.stk_le c; rw [Cfg.dep_zero hc hu0] at this; exact this)⟩
   obtain tO : ∀ {t : State}, Fixed c base s₀.gpr t.mem →
       tmv c.C c.n base t (c.sl ZERO) = 0 ∧ tmv c.C c.n base t (c.sl ONEP) = 1 := fun {t} F' => by
     refine ⟨?_, ?_⟩

@@ -60,7 +60,7 @@ theorem workspaceCall_ok {s : State} {base : Addr} {size bytes : Nat}
         rw [argA]; exact List.mem_cons_self ..
       · simpa only [BitVec.add_zero] using Offset.contains_base (argAddr t 0)
           (d := 0) (n := 4) (k := 8) (by decide) (by decide)
-    · simp only [StkOk, StkOkD]; rw [tsp]; constructor <;> omega
+    · unfold StkOk; rw [tsp]; constructor <;> omega
   have tEsp : t.gpr .esp = s.gpr .esp - BitVec.ofNat 32 12 := by
     show ((pushed _ u).callEntry.gpr .esp) = _
     apply BitVec.eq_of_toNat_eq

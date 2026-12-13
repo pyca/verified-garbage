@@ -46,9 +46,9 @@ macro "jwin_layout" h:term : tactic => `(tactic|
                      Mont.own,Impl.Weierstrass.Mont.ownAt,Impl.Weierstrass.Mont.ownBytes,VG.Impl.Mont.X86.words,
                      List.forall_mem_cons,List.forall_mem_nil,List.forall_mem_append] <;> decide))
 
-theorem jwinLay (h4 : c.n=4) :
+theorem jwinLay (h4 : c.n=4) (h0 : c.dep = 0) :
     JWin.Layout (Impl.Ecdh.X86.Cfg.jwinCfg c) size (Mont.own c.n) := by
-  refine ⟨?_,by decide,?_,?_,?_,?_,?_,?_,?_,?_,?_,?_,?_,?_⟩
+  refine ⟨?_,by decide,?_,?_,?_,?_,?_,?_,?_,?_,?_,?_,?_,?_,h0⟩
   · jwin_layout h4
   · apply listLay
     all_goals jwin_layout h4

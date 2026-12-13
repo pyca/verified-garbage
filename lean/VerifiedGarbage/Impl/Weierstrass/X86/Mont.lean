@@ -542,16 +542,20 @@ def modStores (k m : Nat) : List Instr :=
 def mulFnW (c : String) (k m : Nat) : Prog isa :=
   .seq (.block (modStores k m)) (.call s!"vg_{c}_mul_mod" (mulCoreFn k m))
 
-/-- The curve whose `p` and `n` share one product, if `m` of `k` words is
-one of them: brainpool's (their words are all nonzero, but brainpoolP224r1's
-top word, of both). -/
-def sharedCurve (k m : Nat) : Option String :=
-  ([Impl.Weierstrass.Mont.brainpoolp224r1p, Impl.Weierstrass.Mont.brainpoolp224r1n,
+/-- The moduli of the curves whose `p` and `n` share one product:
+brainpool's (their words are all nonzero, but brainpoolP224r1's top word, of
+both). -/
+def sharedModuli : List Impl.Weierstrass.Mont.Modulus :=
+  [Impl.Weierstrass.Mont.brainpoolp224r1p, Impl.Weierstrass.Mont.brainpoolp224r1n,
     Impl.Weierstrass.Mont.brainpoolp256r1p, Impl.Weierstrass.Mont.brainpoolp256r1n,
     Impl.Weierstrass.Mont.brainpoolp320r1p, Impl.Weierstrass.Mont.brainpoolp320r1n,
     Impl.Weierstrass.Mont.brainpoolp384r1p, Impl.Weierstrass.Mont.brainpoolp384r1n,
-    Impl.Weierstrass.Mont.brainpoolp512r1p, Impl.Weierstrass.Mont.brainpoolp512r1n].find?
-      fun S => S.k == k && S.m == m).map (·.curve)
+    Impl.Weierstrass.Mont.brainpoolp512r1p, Impl.Weierstrass.Mont.brainpoolp512r1n]
+
+/-- The curve whose `p` and `n` share one product, if `m` of `k` words is
+one of `sharedModuli`. -/
+def sharedCurve (k m : Nat) : Option String :=
+  (sharedModuli.find? fun S => S.k == k && S.m == m).map (·.curve)
 
 /-- `vg_<curve>_mul_mod_<p|n>`. -/
 def mulFn (k m : Nat) : Prog isa :=

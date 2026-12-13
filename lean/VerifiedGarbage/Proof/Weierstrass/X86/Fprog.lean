@@ -50,6 +50,11 @@ structure Inv (M : Mod) (base : Addr) (size m : Nat) [NeZero m] (Sl : Nat → Pr
   lt : ∀ x ∈ V, wordsVal s.mem base x M.n < m
   val : ∀ x ∈ V, toM m (2 ^ (64 * M.n)) (wordsVal s.mem base x M.n) = E x
 
+/-- `Inv` at an equal depth. -/
+theorem Inv.depth {M : Mod} {base : Addr} {size m : Nat} [NeZero m] {Sl : Nat → Prop} {V : List Nat}
+    {E : Nat → Fin m} {s : State} {d d' : Nat} (h : Inv M base size m Sl V E s d) (e : d = d') :
+    Inv M base size m Sl V E s d' := e ▸ h
+
 theorem Inv.sub {M : Mod} {base : Addr} {size m : Nat} [NeZero m] {Sl : Nat → Prop} {V V' : List Nat}
     {E : Nat → Fin m} {s : State} {d : Nat} (h : Inv M base size m Sl V E s d) (hV : ∀ x ∈ V', x ∈ V) :
     Inv M base size m Sl V' E s d :=

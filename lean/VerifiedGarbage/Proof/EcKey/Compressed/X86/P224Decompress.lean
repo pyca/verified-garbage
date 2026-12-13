@@ -698,7 +698,7 @@ theorem descentUpdate_ok {c : Cfg} (hc : CfgOk c) {base : Addr} {s : State}
     obtain H : ∀ i ∈ descentFields, i < 45 := by decide
     exact sl_below_wk c (H i hi)
   obtain I : Inv c.MP' base size c.C.p (· ∈ descentFields.map c.sl) (descentFields.map c.sl)
-      (fun o => toM c.C.p (2 ^ (64 * c.n)) (wordsVal s.mem base o c.n)) s d := by
+      (fun o => toM c.C.p (2 ^ (64 * c.n)) (wordsVal s.mem base o c.n)) s c.dep := by
     refine ⟨hs, hM, fun _ h => h, ?_, fun _ _ => rfl⟩
     intro x hx
     obtain ⟨i, hi, rfl⟩ := List.mem_map.mp hx
@@ -1022,7 +1022,7 @@ open VG.X86.Wp
 
 def rootT (c : Cfg) : VG.X86.Taint.T :=
   { regs := .ofList [.esp, .edi], flags := false,
-    lens := [2 * c.C.len + 1, 8192], bases := [(.edi, 1, 0)], room := 28 }
+    lens := [2 * c.C.len + 1, 8192], bases := [(.edi, 1, 0)], room := 28 + c.dep }
 
 def RootPublic (c : Cfg) (s t : State) : Prop :=
   VG.X86.Taint.Wf (rootT c) s ∧ VG.X86.Taint.Wf (rootT c) t ∧
@@ -1255,12 +1255,12 @@ section
 namespace VG.Proof.EcKey.Compressed.X86
 open VG VG.X86 VG.Impl.Ecdsa.X86 VG.Proof.Ecdsa.X86
 
- theorem codec_args_frame {il ol : Nat} {s t : State} (hp : codecPre il ol false (28 + c.dep) s)
-    (he : t.gpr .esp = s.gpr .esp) (W : Frame (s.wr ++ [below (s.gpr .esp) 28]) s.mem t.mem) :
+ theorem codec_args_frame {il ol stk : Nat} {s t : State} (hp : codecPre il ol false stk s)
+    (he : t.gpr .esp = s.gpr .esp) (W : Frame (s.wr ++ [below (s.gpr .esp) stk]) s.mem t.mem) :
     ∀ i, i < 3 → arg t i = arg s i := by
   obtain ⟨_, hwr, _, _, _, hao, haw, _, _, _, _, _, hsf, hlo, _, _⟩ := hp
   intro i hi
-  have hd : ∀ r ∈ s.wr ++ [below (s.gpr .esp) 28], Region.Disjoint ⟨argAddr s i, 4⟩ r := by
+  have hd : ∀ r ∈ s.wr ++ [below (s.gpr .esp) stk], Region.Disjoint ⟨argAddr s i, 4⟩ r := by
     intro r hr
     rw [hwr] at hr
     simp only [Bool.false_eq_true, ite_false, List.cons_append, List.nil_append,
@@ -1274,9 +1274,9 @@ open VG VG.X86 VG.Impl.Ecdsa.X86 VG.Proof.Ecdsa.X86
   rw [show argAddr t i = argAddr s i by simp only [argAddr, he]]
   exact W.readW (Region.contains_self _ _) hd (by decide)
 
- theorem codec_pre_frame {il ol : Nat} {s t : State} (hp : codecPre il ol false (28 + c.dep) s)
+ theorem codec_pre_frame {il ol stk : Nat} {s t : State} (hp : codecPre il ol false stk s)
     (he : t.gpr .esp = s.gpr .esp) (hr : t.rd = s.rd) (hw : t.wr = s.wr)
-    (W : Frame (s.wr ++ [below (s.gpr .esp) 28]) s.mem t.mem) : codecPre il ol false t := by
+    (W : Frame (s.wr ++ [below (s.gpr .esp) stk]) s.mem t.mem) : codecPre il ol false stk t := by
   have ha := codec_args_frame hp he W
   simpa only [codecPre, ptr, argAddr, he, ha 0 (by decide), ha 1 (by decide), ha 2 (by decide), hr, hw]
     using hp
@@ -1339,7 +1339,7 @@ open VG.Proof.Mont VG.Proof.Mont.X86 VG.Proof.Weierstrass VG.Proof.Weierstrass.X
       Nat.add_zero, List.drop_zero, VG.X86.Taint.argByte, BitVec.add_zero, he, hw] using (codec_wf hp).room h
 
  def finishT (c : Cfg) : VG.X86.Taint.T :=
-  { codecT (2 * c.C.len + 1) with regs := .ofList [.esp, .edi], bases := [(.edi, 1, 0)] }
+  { codecT (2 * c.C.len + 1) (28 + c.dep) with regs := .ofList [.esp, .edi], bases := [(.edi, 1, 0)] }
 
  theorem finish_agree {c : Cfg} {s t : State}
     (hs : codecPre (c.C.len + 1) (2 * c.C.len + 1) false (28 + c.dep) s)
@@ -1420,10 +1420,10 @@ theorem rel_assoc_left {a b c : Prog isa} {P Q : State → State → Prop}
   have Hbody : RelCT isa P (decompressBody c) (fun _ _ => True) :=
     RelCT.assoc (RelCT.assoc (RelCT.seq Hfront
       (RelCT.seq (rootCandidate_rel hc hp hprepare hprefix hsquare hrest) (rel_of_ct hmiddle))))
-  have hbody : SpOk (decompressBody c) 28 :=
+  have hbody : SpOk (decompressBody c) (28 + c.dep) :=
     hsp.left.seq (hsp.right.left.seq (hsp.right.right.left.seq hsp.right.right.right.left))
   have Hbody' := Hbody.wpDep (F := fun (s t : State) => DecompressChecked c root s t ∧
-      Frame (s.wr ++ [below (s.gpr .esp) 28]) s.mem t.mem) (by
+      Frame (s.wr ++ [below (s.gpr .esp) (28 + c.dep)]) s.mem t.mem) (by
     rintro s t ⟨hs, ht, _⟩
     exact ⟨WP.spFrame hbody hs.2.2.2.2.2.2.2.2.2.2.2.2.2.1 (decompressBody_ok hc hroot
         (by simpa only [Nat.add_comm] using codec_input (c := c) hs)),

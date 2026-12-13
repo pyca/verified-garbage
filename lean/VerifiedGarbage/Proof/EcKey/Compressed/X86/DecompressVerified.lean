@@ -311,7 +311,7 @@ structure CandidatePost (c : Cfg) (root : Spec.Weierstrass.Fe c.C → Spec.Weier
 
 /-- This is discharged by the assembly proofs for each root method. -/
 def CandidateCorrect (c : Cfg) (root : Spec.Weierstrass.Fe c.C → Spec.Weierstrass.Fe c.C) : Prop :=
-  ∀ (base : Addr) (s : State), Scr s base size →
+  ∀ (base : Addr) (s : State), Scr s base size c.dep →
     ModOkW c.MP' size c.C.p s.mem base → sv c base s W2 < c.C.p →
     sv c base s ONEP = 2 ^ (64 * c.n) % c.C.p →
     WP isa (Impl.EcKey.Compressed.X86.rootCandidate c) s (CandidatePost c root base s)
@@ -584,7 +584,7 @@ theorem rhs_ok {c : Cfg} (hc : CfgOk c) {base : Addr} {s : State}
     obtain H : ∀ i ∈ rhsSlots, i < 45 := by decide
     exact sl_below_wk c (H i hi)
   obtain I : Inv c.MP' base size c.C.p (· ∈ rhsSlots.map c.sl) ([QXM, AP, BP].map c.sl)
-      (fun o => toM c.C.p (2 ^ (64 * c.n)) (wordsVal s₁.mem base o c.n)) s₁ d := by
+      (fun o => toM c.C.p (2 ^ (64 * c.n)) (wordsVal s₁.mem base o c.n)) s₁ c.dep := by
     refine ⟨hs₁, hM₁, ?_, ?_, fun _ _ => rfl⟩
     · intro x hx
       obtain ⟨i, hi, rfl⟩ := List.mem_map.mp hx
@@ -1015,7 +1015,7 @@ theorem checkPoly_ok {c : Cfg} (hc : CfgOk c) {base : Addr} {s : State}
     obtain H : ∀ i ∈ checkSlots, i < 45 := by decide
     exact sl_below_wk c (H i hi)
   obtain I : Inv c.MP' base size c.C.p (· ∈ checkSlots.map c.sl) ([QY, R2P, W2].map c.sl)
-      (fun o => toM c.C.p (2 ^ (64 * c.n)) (wordsVal s.mem base o c.n)) s d := by
+      (fun o => toM c.C.p (2 ^ (64 * c.n)) (wordsVal s.mem base o c.n)) s c.dep := by
     refine ⟨hs, hM, ?_, ?_, fun _ _ => rfl⟩
     · intro x hx
       obtain ⟨i, hi, rfl⟩ := List.mem_map.mp hx
@@ -1444,7 +1444,7 @@ theorem decompress_correct (c : Cfg) (hc : CfgOk c)
   have hp := codec_input (c := c) hs
   obtain ⟨hrd, hwr, how, hpo, hpw, hao, haw, hro, hrw, hfit, hpk, hws, hsf, hlo, hso, hsw⟩ := hs
   simp only [Bool.false_eq_true, ite_false] at hrd hwr
-  have hbody : SpOk (decompressBody c) 28 :=
+  have hbody : SpOk (decompressBody c) (28 + c.dep) :=
     hsp.left.seq (hsp.right.left.seq (hsp.right.right.left.seq hsp.right.right.right.left))
   have hrun : WP isa (Impl.EcKey.Compressed.X86.decompress c) s fun u =>
       (decompressContract c.C root false (28 + c.dep)).post s u ∧
@@ -1459,7 +1459,7 @@ theorem decompress_correct (c : Cfg) (hc : CfgOk c)
       (by simpa only [Nat.add_comm] using hp))) fun t ⟨F, W⟩ => ?_)
     have hin : InRegions (s.rd ++ s.wr) (argAddr s 0) 4 :=
       ⟨_, by rw [hrd, hwr]; simp, arg_containsN (k := 3) (by omega_using [hsf]) (by decide)⟩
-    have hdarg : ∀ r ∈ s.wr ++ [below (s.gpr .esp) 28], Region.Disjoint ⟨argAddr s 0, 4⟩ r := by
+    have hdarg : ∀ r ∈ s.wr ++ [below (s.gpr .esp) (28 + c.dep)], Region.Disjoint ⟨argAddr s 0, 4⟩ r := by
       intro r hr
       rw [hwr] at hr
       simp only [List.cons_append, List.nil_append, List.mem_cons, List.not_mem_nil, or_false] at hr
