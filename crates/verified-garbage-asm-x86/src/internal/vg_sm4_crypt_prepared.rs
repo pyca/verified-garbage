@@ -11,11 +11,2084 @@
 #[unsafe(naked)]
 pub(crate) unsafe extern "C" fn vg_sm4_crypt_prepared() {
     core::arch::naked_asm!(
-        r#".base64 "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"
+        r#"	mov eax, DWORD PTR [esp+4]
+	mov DWORD PTR [eax+1408], ebx
+	mov DWORD PTR [eax+1412], esi
+	mov DWORD PTR [eax+1416], edi
+	mov DWORD PTR [eax+1420], ebp
+	mov edi, eax
+	mov eax, DWORD PTR [edi+256]
+	mov DWORD PTR [edi], eax
+	mov eax, DWORD PTR [edi+272]
+	mov DWORD PTR [edi+4], eax
+	mov eax, DWORD PTR [edi+288]
+	mov DWORD PTR [edi+8], eax
+	mov eax, DWORD PTR [edi+304]
+	mov DWORD PTR [edi+12], eax
+	mov eax, DWORD PTR [edi+320]
+	mov DWORD PTR [edi+16], eax
+	mov eax, DWORD PTR [edi+336]
+	mov DWORD PTR [edi+20], eax
+	mov eax, DWORD PTR [edi+352]
+	mov DWORD PTR [edi+24], eax
+	mov eax, DWORD PTR [edi+368]
+	mov DWORD PTR [edi+28], eax
+	mov eax, DWORD PTR [edi]
+	mov ebx, DWORD PTR [edi+4]
+	mov ecx, DWORD PTR [edi+8]
+	mov edx, DWORD PTR [edi+12]
+	mov ebp, eax
+	shr ebp, 1
+	xor ebp, ebx
+	and ebp, 1431655765
+	xor ebx, ebp
+	ror ebp, 31
+	xor eax, ebp
+	mov ebp, ecx
+	shr ebp, 1
+	xor ebp, edx
+	and ebp, 1431655765
+	xor edx, ebp
+	ror ebp, 31
+	xor ecx, ebp
+	mov ebp, eax
+	shr ebp, 2
+	xor ebp, ecx
+	and ebp, 858993459
+	xor ecx, ebp
+	ror ebp, 30
+	xor eax, ebp
+	mov ebp, ebx
+	shr ebp, 2
+	xor ebp, edx
+	and ebp, 858993459
+	xor edx, ebp
+	ror ebp, 30
+	xor ebx, ebp
+	mov DWORD PTR [edi], eax
+	mov DWORD PTR [edi+4], ebx
+	mov DWORD PTR [edi+8], ecx
+	mov DWORD PTR [edi+12], edx
+	mov eax, DWORD PTR [edi+16]
+	mov ebx, DWORD PTR [edi+20]
+	mov ecx, DWORD PTR [edi+24]
+	mov edx, DWORD PTR [edi+28]
+	mov ebp, eax
+	shr ebp, 1
+	xor ebp, ebx
+	and ebp, 1431655765
+	xor ebx, ebp
+	ror ebp, 31
+	xor eax, ebp
+	mov ebp, ecx
+	shr ebp, 1
+	xor ebp, edx
+	and ebp, 1431655765
+	xor edx, ebp
+	ror ebp, 31
+	xor ecx, ebp
+	mov ebp, eax
+	shr ebp, 2
+	xor ebp, ecx
+	and ebp, 858993459
+	xor ecx, ebp
+	ror ebp, 30
+	xor eax, ebp
+	mov ebp, ebx
+	shr ebp, 2
+	xor ebp, edx
+	and ebp, 858993459
+	xor edx, ebp
+	ror ebp, 30
+	xor ebx, ebp
+	mov DWORD PTR [edi+16], eax
+	mov DWORD PTR [edi+20], ebx
+	mov DWORD PTR [edi+24], ecx
+	mov DWORD PTR [edi+28], edx
+	mov eax, DWORD PTR [edi]
+	mov ebx, DWORD PTR [edi+16]
+	mov ebp, eax
+	shr ebp, 4
+	xor ebp, ebx
+	and ebp, 252645135
+	xor ebx, ebp
+	ror ebp, 28
+	xor eax, ebp
+	mov DWORD PTR [edi], eax
+	mov DWORD PTR [edi+16], ebx
+	mov eax, DWORD PTR [edi+4]
+	mov ebx, DWORD PTR [edi+20]
+	mov ebp, eax
+	shr ebp, 4
+	xor ebp, ebx
+	and ebp, 252645135
+	xor ebx, ebp
+	ror ebp, 28
+	xor eax, ebp
+	mov DWORD PTR [edi+4], eax
+	mov DWORD PTR [edi+20], ebx
+	mov eax, DWORD PTR [edi+8]
+	mov ebx, DWORD PTR [edi+24]
+	mov ebp, eax
+	shr ebp, 4
+	xor ebp, ebx
+	and ebp, 252645135
+	xor ebx, ebp
+	ror ebp, 28
+	xor eax, ebp
+	mov DWORD PTR [edi+8], eax
+	mov DWORD PTR [edi+24], ebx
+	mov eax, DWORD PTR [edi+12]
+	mov ebx, DWORD PTR [edi+28]
+	mov ebp, eax
+	shr ebp, 4
+	xor ebp, ebx
+	and ebp, 252645135
+	xor ebx, ebp
+	ror ebp, 28
+	xor eax, ebp
+	mov DWORD PTR [edi+12], eax
+	mov DWORD PTR [edi+28], ebx
+	mov eax, DWORD PTR [edi]
+	mov DWORD PTR [edi+128], eax
+	mov eax, DWORD PTR [edi+4]
+	mov DWORD PTR [edi+132], eax
+	mov eax, DWORD PTR [edi+8]
+	mov DWORD PTR [edi+136], eax
+	mov eax, DWORD PTR [edi+12]
+	mov DWORD PTR [edi+140], eax
+	mov eax, DWORD PTR [edi+16]
+	mov DWORD PTR [edi+144], eax
+	mov eax, DWORD PTR [edi+20]
+	mov DWORD PTR [edi+148], eax
+	mov eax, DWORD PTR [edi+24]
+	mov DWORD PTR [edi+152], eax
+	mov eax, DWORD PTR [edi+28]
+	mov DWORD PTR [edi+156], eax
+	mov eax, DWORD PTR [edi+260]
+	mov DWORD PTR [edi], eax
+	mov eax, DWORD PTR [edi+276]
+	mov DWORD PTR [edi+4], eax
+	mov eax, DWORD PTR [edi+292]
+	mov DWORD PTR [edi+8], eax
+	mov eax, DWORD PTR [edi+308]
+	mov DWORD PTR [edi+12], eax
+	mov eax, DWORD PTR [edi+324]
+	mov DWORD PTR [edi+16], eax
+	mov eax, DWORD PTR [edi+340]
+	mov DWORD PTR [edi+20], eax
+	mov eax, DWORD PTR [edi+356]
+	mov DWORD PTR [edi+24], eax
+	mov eax, DWORD PTR [edi+372]
+	mov DWORD PTR [edi+28], eax
+	mov eax, DWORD PTR [edi]
+	mov ebx, DWORD PTR [edi+4]
+	mov ecx, DWORD PTR [edi+8]
+	mov edx, DWORD PTR [edi+12]
+	mov ebp, eax
+	shr ebp, 1
+	xor ebp, ebx
+	and ebp, 1431655765
+	xor ebx, ebp
+	ror ebp, 31
+	xor eax, ebp
+	mov ebp, ecx
+	shr ebp, 1
+	xor ebp, edx
+	and ebp, 1431655765
+	xor edx, ebp
+	ror ebp, 31
+	xor ecx, ebp
+	mov ebp, eax
+	shr ebp, 2
+	xor ebp, ecx
+	and ebp, 858993459
+	xor ecx, ebp
+	ror ebp, 30
+	xor eax, ebp
+	mov ebp, ebx
+	shr ebp, 2
+	xor ebp, edx
+	and ebp, 858993459
+	xor edx, ebp
+	ror ebp, 30
+	xor ebx, ebp
+	mov DWORD PTR [edi], eax
+	mov DWORD PTR [edi+4], ebx
+	mov DWORD PTR [edi+8], ecx
+	mov DWORD PTR [edi+12], edx
+	mov eax, DWORD PTR [edi+16]
+	mov ebx, DWORD PTR [edi+20]
+	mov ecx, DWORD PTR [edi+24]
+	mov edx, DWORD PTR [edi+28]
+	mov ebp, eax
+	shr ebp, 1
+	xor ebp, ebx
+	and ebp, 1431655765
+	xor ebx, ebp
+	ror ebp, 31
+	xor eax, ebp
+	mov ebp, ecx
+	shr ebp, 1
+	xor ebp, edx
+	and ebp, 1431655765
+	xor edx, ebp
+	ror ebp, 31
+	xor ecx, ebp
+	mov ebp, eax
+	shr ebp, 2
+	xor ebp, ecx
+	and ebp, 858993459
+	xor ecx, ebp
+	ror ebp, 30
+	xor eax, ebp
+	mov ebp, ebx
+	shr ebp, 2
+	xor ebp, edx
+	and ebp, 858993459
+	xor edx, ebp
+	ror ebp, 30
+	xor ebx, ebp
+	mov DWORD PTR [edi+16], eax
+	mov DWORD PTR [edi+20], ebx
+	mov DWORD PTR [edi+24], ecx
+	mov DWORD PTR [edi+28], edx
+	mov eax, DWORD PTR [edi]
+	mov ebx, DWORD PTR [edi+16]
+	mov ebp, eax
+	shr ebp, 4
+	xor ebp, ebx
+	and ebp, 252645135
+	xor ebx, ebp
+	ror ebp, 28
+	xor eax, ebp
+	mov DWORD PTR [edi], eax
+	mov DWORD PTR [edi+16], ebx
+	mov eax, DWORD PTR [edi+4]
+	mov ebx, DWORD PTR [edi+20]
+	mov ebp, eax
+	shr ebp, 4
+	xor ebp, ebx
+	and ebp, 252645135
+	xor ebx, ebp
+	ror ebp, 28
+	xor eax, ebp
+	mov DWORD PTR [edi+4], eax
+	mov DWORD PTR [edi+20], ebx
+	mov eax, DWORD PTR [edi+8]
+	mov ebx, DWORD PTR [edi+24]
+	mov ebp, eax
+	shr ebp, 4
+	xor ebp, ebx
+	and ebp, 252645135
+	xor ebx, ebp
+	ror ebp, 28
+	xor eax, ebp
+	mov DWORD PTR [edi+8], eax
+	mov DWORD PTR [edi+24], ebx
+	mov eax, DWORD PTR [edi+12]
+	mov ebx, DWORD PTR [edi+28]
+	mov ebp, eax
+	shr ebp, 4
+	xor ebp, ebx
+	and ebp, 252645135
+	xor ebx, ebp
+	ror ebp, 28
+	xor eax, ebp
+	mov DWORD PTR [edi+12], eax
+	mov DWORD PTR [edi+28], ebx
+	mov eax, DWORD PTR [edi]
+	mov DWORD PTR [edi+160], eax
+	mov eax, DWORD PTR [edi+4]
+	mov DWORD PTR [edi+164], eax
+	mov eax, DWORD PTR [edi+8]
+	mov DWORD PTR [edi+168], eax
+	mov eax, DWORD PTR [edi+12]
+	mov DWORD PTR [edi+172], eax
+	mov eax, DWORD PTR [edi+16]
+	mov DWORD PTR [edi+176], eax
+	mov eax, DWORD PTR [edi+20]
+	mov DWORD PTR [edi+180], eax
+	mov eax, DWORD PTR [edi+24]
+	mov DWORD PTR [edi+184], eax
+	mov eax, DWORD PTR [edi+28]
+	mov DWORD PTR [edi+188], eax
+	mov eax, DWORD PTR [edi+264]
+	mov DWORD PTR [edi], eax
+	mov eax, DWORD PTR [edi+280]
+	mov DWORD PTR [edi+4], eax
+	mov eax, DWORD PTR [edi+296]
+	mov DWORD PTR [edi+8], eax
+	mov eax, DWORD PTR [edi+312]
+	mov DWORD PTR [edi+12], eax
+	mov eax, DWORD PTR [edi+328]
+	mov DWORD PTR [edi+16], eax
+	mov eax, DWORD PTR [edi+344]
+	mov DWORD PTR [edi+20], eax
+	mov eax, DWORD PTR [edi+360]
+	mov DWORD PTR [edi+24], eax
+	mov eax, DWORD PTR [edi+376]
+	mov DWORD PTR [edi+28], eax
+	mov eax, DWORD PTR [edi]
+	mov ebx, DWORD PTR [edi+4]
+	mov ecx, DWORD PTR [edi+8]
+	mov edx, DWORD PTR [edi+12]
+	mov ebp, eax
+	shr ebp, 1
+	xor ebp, ebx
+	and ebp, 1431655765
+	xor ebx, ebp
+	ror ebp, 31
+	xor eax, ebp
+	mov ebp, ecx
+	shr ebp, 1
+	xor ebp, edx
+	and ebp, 1431655765
+	xor edx, ebp
+	ror ebp, 31
+	xor ecx, ebp
+	mov ebp, eax
+	shr ebp, 2
+	xor ebp, ecx
+	and ebp, 858993459
+	xor ecx, ebp
+	ror ebp, 30
+	xor eax, ebp
+	mov ebp, ebx
+	shr ebp, 2
+	xor ebp, edx
+	and ebp, 858993459
+	xor edx, ebp
+	ror ebp, 30
+	xor ebx, ebp
+	mov DWORD PTR [edi], eax
+	mov DWORD PTR [edi+4], ebx
+	mov DWORD PTR [edi+8], ecx
+	mov DWORD PTR [edi+12], edx
+	mov eax, DWORD PTR [edi+16]
+	mov ebx, DWORD PTR [edi+20]
+	mov ecx, DWORD PTR [edi+24]
+	mov edx, DWORD PTR [edi+28]
+	mov ebp, eax
+	shr ebp, 1
+	xor ebp, ebx
+	and ebp, 1431655765
+	xor ebx, ebp
+	ror ebp, 31
+	xor eax, ebp
+	mov ebp, ecx
+	shr ebp, 1
+	xor ebp, edx
+	and ebp, 1431655765
+	xor edx, ebp
+	ror ebp, 31
+	xor ecx, ebp
+	mov ebp, eax
+	shr ebp, 2
+	xor ebp, ecx
+	and ebp, 858993459
+	xor ecx, ebp
+	ror ebp, 30
+	xor eax, ebp
+	mov ebp, ebx
+	shr ebp, 2
+	xor ebp, edx
+	and ebp, 858993459
+	xor edx, ebp
+	ror ebp, 30
+	xor ebx, ebp
+	mov DWORD PTR [edi+16], eax
+	mov DWORD PTR [edi+20], ebx
+	mov DWORD PTR [edi+24], ecx
+	mov DWORD PTR [edi+28], edx
+	mov eax, DWORD PTR [edi]
+	mov ebx, DWORD PTR [edi+16]
+	mov ebp, eax
+	shr ebp, 4
+	xor ebp, ebx
+	and ebp, 252645135
+	xor ebx, ebp
+	ror ebp, 28
+	xor eax, ebp
+	mov DWORD PTR [edi], eax
+	mov DWORD PTR [edi+16], ebx
+	mov eax, DWORD PTR [edi+4]
+	mov ebx, DWORD PTR [edi+20]
+	mov ebp, eax
+	shr ebp, 4
+	xor ebp, ebx
+	and ebp, 252645135
+	xor ebx, ebp
+	ror ebp, 28
+	xor eax, ebp
+	mov DWORD PTR [edi+4], eax
+	mov DWORD PTR [edi+20], ebx
+	mov eax, DWORD PTR [edi+8]
+	mov ebx, DWORD PTR [edi+24]
+	mov ebp, eax
+	shr ebp, 4
+	xor ebp, ebx
+	and ebp, 252645135
+	xor ebx, ebp
+	ror ebp, 28
+	xor eax, ebp
+	mov DWORD PTR [edi+8], eax
+	mov DWORD PTR [edi+24], ebx
+	mov eax, DWORD PTR [edi+12]
+	mov ebx, DWORD PTR [edi+28]
+	mov ebp, eax
+	shr ebp, 4
+	xor ebp, ebx
+	and ebp, 252645135
+	xor ebx, ebp
+	ror ebp, 28
+	xor eax, ebp
+	mov DWORD PTR [edi+12], eax
+	mov DWORD PTR [edi+28], ebx
+	mov eax, DWORD PTR [edi]
+	mov DWORD PTR [edi+192], eax
+	mov eax, DWORD PTR [edi+4]
+	mov DWORD PTR [edi+196], eax
+	mov eax, DWORD PTR [edi+8]
+	mov DWORD PTR [edi+200], eax
+	mov eax, DWORD PTR [edi+12]
+	mov DWORD PTR [edi+204], eax
+	mov eax, DWORD PTR [edi+16]
+	mov DWORD PTR [edi+208], eax
+	mov eax, DWORD PTR [edi+20]
+	mov DWORD PTR [edi+212], eax
+	mov eax, DWORD PTR [edi+24]
+	mov DWORD PTR [edi+216], eax
+	mov eax, DWORD PTR [edi+28]
+	mov DWORD PTR [edi+220], eax
+	mov eax, DWORD PTR [edi+268]
+	mov DWORD PTR [edi], eax
+	mov eax, DWORD PTR [edi+284]
+	mov DWORD PTR [edi+4], eax
+	mov eax, DWORD PTR [edi+300]
+	mov DWORD PTR [edi+8], eax
+	mov eax, DWORD PTR [edi+316]
+	mov DWORD PTR [edi+12], eax
+	mov eax, DWORD PTR [edi+332]
+	mov DWORD PTR [edi+16], eax
+	mov eax, DWORD PTR [edi+348]
+	mov DWORD PTR [edi+20], eax
+	mov eax, DWORD PTR [edi+364]
+	mov DWORD PTR [edi+24], eax
+	mov eax, DWORD PTR [edi+380]
+	mov DWORD PTR [edi+28], eax
+	mov eax, DWORD PTR [edi]
+	mov ebx, DWORD PTR [edi+4]
+	mov ecx, DWORD PTR [edi+8]
+	mov edx, DWORD PTR [edi+12]
+	mov ebp, eax
+	shr ebp, 1
+	xor ebp, ebx
+	and ebp, 1431655765
+	xor ebx, ebp
+	ror ebp, 31
+	xor eax, ebp
+	mov ebp, ecx
+	shr ebp, 1
+	xor ebp, edx
+	and ebp, 1431655765
+	xor edx, ebp
+	ror ebp, 31
+	xor ecx, ebp
+	mov ebp, eax
+	shr ebp, 2
+	xor ebp, ecx
+	and ebp, 858993459
+	xor ecx, ebp
+	ror ebp, 30
+	xor eax, ebp
+	mov ebp, ebx
+	shr ebp, 2
+	xor ebp, edx
+	and ebp, 858993459
+	xor edx, ebp
+	ror ebp, 30
+	xor ebx, ebp
+	mov DWORD PTR [edi], eax
+	mov DWORD PTR [edi+4], ebx
+	mov DWORD PTR [edi+8], ecx
+	mov DWORD PTR [edi+12], edx
+	mov eax, DWORD PTR [edi+16]
+	mov ebx, DWORD PTR [edi+20]
+	mov ecx, DWORD PTR [edi+24]
+	mov edx, DWORD PTR [edi+28]
+	mov ebp, eax
+	shr ebp, 1
+	xor ebp, ebx
+	and ebp, 1431655765
+	xor ebx, ebp
+	ror ebp, 31
+	xor eax, ebp
+	mov ebp, ecx
+	shr ebp, 1
+	xor ebp, edx
+	and ebp, 1431655765
+	xor edx, ebp
+	ror ebp, 31
+	xor ecx, ebp
+	mov ebp, eax
+	shr ebp, 2
+	xor ebp, ecx
+	and ebp, 858993459
+	xor ecx, ebp
+	ror ebp, 30
+	xor eax, ebp
+	mov ebp, ebx
+	shr ebp, 2
+	xor ebp, edx
+	and ebp, 858993459
+	xor edx, ebp
+	ror ebp, 30
+	xor ebx, ebp
+	mov DWORD PTR [edi+16], eax
+	mov DWORD PTR [edi+20], ebx
+	mov DWORD PTR [edi+24], ecx
+	mov DWORD PTR [edi+28], edx
+	mov eax, DWORD PTR [edi]
+	mov ebx, DWORD PTR [edi+16]
+	mov ebp, eax
+	shr ebp, 4
+	xor ebp, ebx
+	and ebp, 252645135
+	xor ebx, ebp
+	ror ebp, 28
+	xor eax, ebp
+	mov DWORD PTR [edi], eax
+	mov DWORD PTR [edi+16], ebx
+	mov eax, DWORD PTR [edi+4]
+	mov ebx, DWORD PTR [edi+20]
+	mov ebp, eax
+	shr ebp, 4
+	xor ebp, ebx
+	and ebp, 252645135
+	xor ebx, ebp
+	ror ebp, 28
+	xor eax, ebp
+	mov DWORD PTR [edi+4], eax
+	mov DWORD PTR [edi+20], ebx
+	mov eax, DWORD PTR [edi+8]
+	mov ebx, DWORD PTR [edi+24]
+	mov ebp, eax
+	shr ebp, 4
+	xor ebp, ebx
+	and ebp, 252645135
+	xor ebx, ebp
+	ror ebp, 28
+	xor eax, ebp
+	mov DWORD PTR [edi+8], eax
+	mov DWORD PTR [edi+24], ebx
+	mov eax, DWORD PTR [edi+12]
+	mov ebx, DWORD PTR [edi+28]
+	mov ebp, eax
+	shr ebp, 4
+	xor ebp, ebx
+	and ebp, 252645135
+	xor ebx, ebp
+	ror ebp, 28
+	xor eax, ebp
+	mov DWORD PTR [edi+12], eax
+	mov DWORD PTR [edi+28], ebx
+	mov eax, DWORD PTR [edi]
+	mov DWORD PTR [edi+224], eax
+	mov eax, DWORD PTR [edi+4]
+	mov DWORD PTR [edi+228], eax
+	mov eax, DWORD PTR [edi+8]
+	mov DWORD PTR [edi+232], eax
+	mov eax, DWORD PTR [edi+12]
+	mov DWORD PTR [edi+236], eax
+	mov eax, DWORD PTR [edi+16]
+	mov DWORD PTR [edi+240], eax
+	mov eax, DWORD PTR [edi+20]
+	mov DWORD PTR [edi+244], eax
+	mov eax, DWORD PTR [edi+24]
+	mov DWORD PTR [edi+248], eax
+	mov eax, DWORD PTR [edi+28]
+	mov DWORD PTR [edi+252], eax
+	mov esi, edi
+	add esi, 384
 20:
-.base64 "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"
-jne 20b
-.base64 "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"
-.p2align 6"#,
+	mov eax, DWORD PTR [edi+160]
+	xor eax, DWORD PTR [edi+192]
+	xor eax, DWORD PTR [edi+224]
+	xor eax, DWORD PTR [esi]
+	mov DWORD PTR [edi], eax
+	mov eax, DWORD PTR [edi+164]
+	xor eax, DWORD PTR [edi+196]
+	xor eax, DWORD PTR [edi+228]
+	xor eax, DWORD PTR [esi+4]
+	mov DWORD PTR [edi+4], eax
+	mov eax, DWORD PTR [edi+168]
+	xor eax, DWORD PTR [edi+200]
+	xor eax, DWORD PTR [edi+232]
+	xor eax, DWORD PTR [esi+8]
+	mov DWORD PTR [edi+8], eax
+	mov eax, DWORD PTR [edi+172]
+	xor eax, DWORD PTR [edi+204]
+	xor eax, DWORD PTR [edi+236]
+	xor eax, DWORD PTR [esi+12]
+	mov DWORD PTR [edi+12], eax
+	mov eax, DWORD PTR [edi+176]
+	xor eax, DWORD PTR [edi+208]
+	xor eax, DWORD PTR [edi+240]
+	xor eax, DWORD PTR [esi+16]
+	mov DWORD PTR [edi+16], eax
+	mov eax, DWORD PTR [edi+180]
+	xor eax, DWORD PTR [edi+212]
+	xor eax, DWORD PTR [edi+244]
+	xor eax, DWORD PTR [esi+20]
+	mov DWORD PTR [edi+20], eax
+	mov eax, DWORD PTR [edi+184]
+	xor eax, DWORD PTR [edi+216]
+	xor eax, DWORD PTR [edi+248]
+	xor eax, DWORD PTR [esi+24]
+	mov DWORD PTR [edi+24], eax
+	mov eax, DWORD PTR [edi+188]
+	xor eax, DWORD PTR [edi+220]
+	xor eax, DWORD PTR [edi+252]
+	xor eax, DWORD PTR [esi+28]
+	mov DWORD PTR [edi+28], eax
+	call 77f
+	mov eax, DWORD PTR [edi+24]
+	ror eax, 8
+	mov ebx, eax
+	ror ebx, 8
+	xor ebx, eax
+	mov ecx, eax
+	ror ecx, 16
+	xor ebx, ecx
+	mov eax, DWORD PTR [edi]
+	xor ebx, eax
+	ror eax, 24
+	xor ebx, eax
+	xor ebx, DWORD PTR [edi+128]
+	mov DWORD PTR [edi+128], ebx
+	mov eax, DWORD PTR [edi+28]
+	ror eax, 8
+	mov ebx, eax
+	ror ebx, 8
+	xor ebx, eax
+	mov ecx, eax
+	ror ecx, 16
+	xor ebx, ecx
+	mov eax, DWORD PTR [edi+4]
+	xor ebx, eax
+	ror eax, 24
+	xor ebx, eax
+	xor ebx, DWORD PTR [edi+132]
+	mov DWORD PTR [edi+132], ebx
+	mov eax, DWORD PTR [edi]
+	mov ebx, eax
+	ror ebx, 8
+	xor ebx, eax
+	mov ecx, eax
+	ror ecx, 16
+	xor ebx, ecx
+	mov eax, DWORD PTR [edi+8]
+	xor ebx, eax
+	ror eax, 24
+	xor ebx, eax
+	xor ebx, DWORD PTR [edi+136]
+	mov DWORD PTR [edi+136], ebx
+	mov eax, DWORD PTR [edi+4]
+	mov ebx, eax
+	ror ebx, 8
+	xor ebx, eax
+	mov ecx, eax
+	ror ecx, 16
+	xor ebx, ecx
+	mov eax, DWORD PTR [edi+12]
+	xor ebx, eax
+	ror eax, 24
+	xor ebx, eax
+	xor ebx, DWORD PTR [edi+140]
+	mov DWORD PTR [edi+140], ebx
+	mov eax, DWORD PTR [edi+8]
+	mov ebx, eax
+	ror ebx, 8
+	xor ebx, eax
+	mov ecx, eax
+	ror ecx, 16
+	xor ebx, ecx
+	mov eax, DWORD PTR [edi+16]
+	xor ebx, eax
+	ror eax, 24
+	xor ebx, eax
+	xor ebx, DWORD PTR [edi+144]
+	mov DWORD PTR [edi+144], ebx
+	mov eax, DWORD PTR [edi+12]
+	mov ebx, eax
+	ror ebx, 8
+	xor ebx, eax
+	mov ecx, eax
+	ror ecx, 16
+	xor ebx, ecx
+	mov eax, DWORD PTR [edi+20]
+	xor ebx, eax
+	ror eax, 24
+	xor ebx, eax
+	xor ebx, DWORD PTR [edi+148]
+	mov DWORD PTR [edi+148], ebx
+	mov eax, DWORD PTR [edi+16]
+	mov ebx, eax
+	ror ebx, 8
+	xor ebx, eax
+	mov ecx, eax
+	ror ecx, 16
+	xor ebx, ecx
+	mov eax, DWORD PTR [edi+24]
+	xor ebx, eax
+	ror eax, 24
+	xor ebx, eax
+	xor ebx, DWORD PTR [edi+152]
+	mov DWORD PTR [edi+152], ebx
+	mov eax, DWORD PTR [edi+20]
+	mov ebx, eax
+	ror ebx, 8
+	xor ebx, eax
+	mov ecx, eax
+	ror ecx, 16
+	xor ebx, ecx
+	mov eax, DWORD PTR [edi+28]
+	xor ebx, eax
+	ror eax, 24
+	xor ebx, eax
+	xor ebx, DWORD PTR [edi+156]
+	mov DWORD PTR [edi+156], ebx
+	mov eax, DWORD PTR [edi+192]
+	xor eax, DWORD PTR [edi+224]
+	xor eax, DWORD PTR [edi+128]
+	xor eax, DWORD PTR [esi+32]
+	mov DWORD PTR [edi], eax
+	mov eax, DWORD PTR [edi+196]
+	xor eax, DWORD PTR [edi+228]
+	xor eax, DWORD PTR [edi+132]
+	xor eax, DWORD PTR [esi+36]
+	mov DWORD PTR [edi+4], eax
+	mov eax, DWORD PTR [edi+200]
+	xor eax, DWORD PTR [edi+232]
+	xor eax, DWORD PTR [edi+136]
+	xor eax, DWORD PTR [esi+40]
+	mov DWORD PTR [edi+8], eax
+	mov eax, DWORD PTR [edi+204]
+	xor eax, DWORD PTR [edi+236]
+	xor eax, DWORD PTR [edi+140]
+	xor eax, DWORD PTR [esi+44]
+	mov DWORD PTR [edi+12], eax
+	mov eax, DWORD PTR [edi+208]
+	xor eax, DWORD PTR [edi+240]
+	xor eax, DWORD PTR [edi+144]
+	xor eax, DWORD PTR [esi+48]
+	mov DWORD PTR [edi+16], eax
+	mov eax, DWORD PTR [edi+212]
+	xor eax, DWORD PTR [edi+244]
+	xor eax, DWORD PTR [edi+148]
+	xor eax, DWORD PTR [esi+52]
+	mov DWORD PTR [edi+20], eax
+	mov eax, DWORD PTR [edi+216]
+	xor eax, DWORD PTR [edi+248]
+	xor eax, DWORD PTR [edi+152]
+	xor eax, DWORD PTR [esi+56]
+	mov DWORD PTR [edi+24], eax
+	mov eax, DWORD PTR [edi+220]
+	xor eax, DWORD PTR [edi+252]
+	xor eax, DWORD PTR [edi+156]
+	xor eax, DWORD PTR [esi+60]
+	mov DWORD PTR [edi+28], eax
+	call 77f
+	mov eax, DWORD PTR [edi+24]
+	ror eax, 8
+	mov ebx, eax
+	ror ebx, 8
+	xor ebx, eax
+	mov ecx, eax
+	ror ecx, 16
+	xor ebx, ecx
+	mov eax, DWORD PTR [edi]
+	xor ebx, eax
+	ror eax, 24
+	xor ebx, eax
+	xor ebx, DWORD PTR [edi+160]
+	mov DWORD PTR [edi+160], ebx
+	mov eax, DWORD PTR [edi+28]
+	ror eax, 8
+	mov ebx, eax
+	ror ebx, 8
+	xor ebx, eax
+	mov ecx, eax
+	ror ecx, 16
+	xor ebx, ecx
+	mov eax, DWORD PTR [edi+4]
+	xor ebx, eax
+	ror eax, 24
+	xor ebx, eax
+	xor ebx, DWORD PTR [edi+164]
+	mov DWORD PTR [edi+164], ebx
+	mov eax, DWORD PTR [edi]
+	mov ebx, eax
+	ror ebx, 8
+	xor ebx, eax
+	mov ecx, eax
+	ror ecx, 16
+	xor ebx, ecx
+	mov eax, DWORD PTR [edi+8]
+	xor ebx, eax
+	ror eax, 24
+	xor ebx, eax
+	xor ebx, DWORD PTR [edi+168]
+	mov DWORD PTR [edi+168], ebx
+	mov eax, DWORD PTR [edi+4]
+	mov ebx, eax
+	ror ebx, 8
+	xor ebx, eax
+	mov ecx, eax
+	ror ecx, 16
+	xor ebx, ecx
+	mov eax, DWORD PTR [edi+12]
+	xor ebx, eax
+	ror eax, 24
+	xor ebx, eax
+	xor ebx, DWORD PTR [edi+172]
+	mov DWORD PTR [edi+172], ebx
+	mov eax, DWORD PTR [edi+8]
+	mov ebx, eax
+	ror ebx, 8
+	xor ebx, eax
+	mov ecx, eax
+	ror ecx, 16
+	xor ebx, ecx
+	mov eax, DWORD PTR [edi+16]
+	xor ebx, eax
+	ror eax, 24
+	xor ebx, eax
+	xor ebx, DWORD PTR [edi+176]
+	mov DWORD PTR [edi+176], ebx
+	mov eax, DWORD PTR [edi+12]
+	mov ebx, eax
+	ror ebx, 8
+	xor ebx, eax
+	mov ecx, eax
+	ror ecx, 16
+	xor ebx, ecx
+	mov eax, DWORD PTR [edi+20]
+	xor ebx, eax
+	ror eax, 24
+	xor ebx, eax
+	xor ebx, DWORD PTR [edi+180]
+	mov DWORD PTR [edi+180], ebx
+	mov eax, DWORD PTR [edi+16]
+	mov ebx, eax
+	ror ebx, 8
+	xor ebx, eax
+	mov ecx, eax
+	ror ecx, 16
+	xor ebx, ecx
+	mov eax, DWORD PTR [edi+24]
+	xor ebx, eax
+	ror eax, 24
+	xor ebx, eax
+	xor ebx, DWORD PTR [edi+184]
+	mov DWORD PTR [edi+184], ebx
+	mov eax, DWORD PTR [edi+20]
+	mov ebx, eax
+	ror ebx, 8
+	xor ebx, eax
+	mov ecx, eax
+	ror ecx, 16
+	xor ebx, ecx
+	mov eax, DWORD PTR [edi+28]
+	xor ebx, eax
+	ror eax, 24
+	xor ebx, eax
+	xor ebx, DWORD PTR [edi+188]
+	mov DWORD PTR [edi+188], ebx
+	mov eax, DWORD PTR [edi+224]
+	xor eax, DWORD PTR [edi+128]
+	xor eax, DWORD PTR [edi+160]
+	xor eax, DWORD PTR [esi+64]
+	mov DWORD PTR [edi], eax
+	mov eax, DWORD PTR [edi+228]
+	xor eax, DWORD PTR [edi+132]
+	xor eax, DWORD PTR [edi+164]
+	xor eax, DWORD PTR [esi+68]
+	mov DWORD PTR [edi+4], eax
+	mov eax, DWORD PTR [edi+232]
+	xor eax, DWORD PTR [edi+136]
+	xor eax, DWORD PTR [edi+168]
+	xor eax, DWORD PTR [esi+72]
+	mov DWORD PTR [edi+8], eax
+	mov eax, DWORD PTR [edi+236]
+	xor eax, DWORD PTR [edi+140]
+	xor eax, DWORD PTR [edi+172]
+	xor eax, DWORD PTR [esi+76]
+	mov DWORD PTR [edi+12], eax
+	mov eax, DWORD PTR [edi+240]
+	xor eax, DWORD PTR [edi+144]
+	xor eax, DWORD PTR [edi+176]
+	xor eax, DWORD PTR [esi+80]
+	mov DWORD PTR [edi+16], eax
+	mov eax, DWORD PTR [edi+244]
+	xor eax, DWORD PTR [edi+148]
+	xor eax, DWORD PTR [edi+180]
+	xor eax, DWORD PTR [esi+84]
+	mov DWORD PTR [edi+20], eax
+	mov eax, DWORD PTR [edi+248]
+	xor eax, DWORD PTR [edi+152]
+	xor eax, DWORD PTR [edi+184]
+	xor eax, DWORD PTR [esi+88]
+	mov DWORD PTR [edi+24], eax
+	mov eax, DWORD PTR [edi+252]
+	xor eax, DWORD PTR [edi+156]
+	xor eax, DWORD PTR [edi+188]
+	xor eax, DWORD PTR [esi+92]
+	mov DWORD PTR [edi+28], eax
+	call 77f
+	mov eax, DWORD PTR [edi+24]
+	ror eax, 8
+	mov ebx, eax
+	ror ebx, 8
+	xor ebx, eax
+	mov ecx, eax
+	ror ecx, 16
+	xor ebx, ecx
+	mov eax, DWORD PTR [edi]
+	xor ebx, eax
+	ror eax, 24
+	xor ebx, eax
+	xor ebx, DWORD PTR [edi+192]
+	mov DWORD PTR [edi+192], ebx
+	mov eax, DWORD PTR [edi+28]
+	ror eax, 8
+	mov ebx, eax
+	ror ebx, 8
+	xor ebx, eax
+	mov ecx, eax
+	ror ecx, 16
+	xor ebx, ecx
+	mov eax, DWORD PTR [edi+4]
+	xor ebx, eax
+	ror eax, 24
+	xor ebx, eax
+	xor ebx, DWORD PTR [edi+196]
+	mov DWORD PTR [edi+196], ebx
+	mov eax, DWORD PTR [edi]
+	mov ebx, eax
+	ror ebx, 8
+	xor ebx, eax
+	mov ecx, eax
+	ror ecx, 16
+	xor ebx, ecx
+	mov eax, DWORD PTR [edi+8]
+	xor ebx, eax
+	ror eax, 24
+	xor ebx, eax
+	xor ebx, DWORD PTR [edi+200]
+	mov DWORD PTR [edi+200], ebx
+	mov eax, DWORD PTR [edi+4]
+	mov ebx, eax
+	ror ebx, 8
+	xor ebx, eax
+	mov ecx, eax
+	ror ecx, 16
+	xor ebx, ecx
+	mov eax, DWORD PTR [edi+12]
+	xor ebx, eax
+	ror eax, 24
+	xor ebx, eax
+	xor ebx, DWORD PTR [edi+204]
+	mov DWORD PTR [edi+204], ebx
+	mov eax, DWORD PTR [edi+8]
+	mov ebx, eax
+	ror ebx, 8
+	xor ebx, eax
+	mov ecx, eax
+	ror ecx, 16
+	xor ebx, ecx
+	mov eax, DWORD PTR [edi+16]
+	xor ebx, eax
+	ror eax, 24
+	xor ebx, eax
+	xor ebx, DWORD PTR [edi+208]
+	mov DWORD PTR [edi+208], ebx
+	mov eax, DWORD PTR [edi+12]
+	mov ebx, eax
+	ror ebx, 8
+	xor ebx, eax
+	mov ecx, eax
+	ror ecx, 16
+	xor ebx, ecx
+	mov eax, DWORD PTR [edi+20]
+	xor ebx, eax
+	ror eax, 24
+	xor ebx, eax
+	xor ebx, DWORD PTR [edi+212]
+	mov DWORD PTR [edi+212], ebx
+	mov eax, DWORD PTR [edi+16]
+	mov ebx, eax
+	ror ebx, 8
+	xor ebx, eax
+	mov ecx, eax
+	ror ecx, 16
+	xor ebx, ecx
+	mov eax, DWORD PTR [edi+24]
+	xor ebx, eax
+	ror eax, 24
+	xor ebx, eax
+	xor ebx, DWORD PTR [edi+216]
+	mov DWORD PTR [edi+216], ebx
+	mov eax, DWORD PTR [edi+20]
+	mov ebx, eax
+	ror ebx, 8
+	xor ebx, eax
+	mov ecx, eax
+	ror ecx, 16
+	xor ebx, ecx
+	mov eax, DWORD PTR [edi+28]
+	xor ebx, eax
+	ror eax, 24
+	xor ebx, eax
+	xor ebx, DWORD PTR [edi+220]
+	mov DWORD PTR [edi+220], ebx
+	mov eax, DWORD PTR [edi+128]
+	xor eax, DWORD PTR [edi+160]
+	xor eax, DWORD PTR [edi+192]
+	xor eax, DWORD PTR [esi+96]
+	mov DWORD PTR [edi], eax
+	mov eax, DWORD PTR [edi+132]
+	xor eax, DWORD PTR [edi+164]
+	xor eax, DWORD PTR [edi+196]
+	xor eax, DWORD PTR [esi+100]
+	mov DWORD PTR [edi+4], eax
+	mov eax, DWORD PTR [edi+136]
+	xor eax, DWORD PTR [edi+168]
+	xor eax, DWORD PTR [edi+200]
+	xor eax, DWORD PTR [esi+104]
+	mov DWORD PTR [edi+8], eax
+	mov eax, DWORD PTR [edi+140]
+	xor eax, DWORD PTR [edi+172]
+	xor eax, DWORD PTR [edi+204]
+	xor eax, DWORD PTR [esi+108]
+	mov DWORD PTR [edi+12], eax
+	mov eax, DWORD PTR [edi+144]
+	xor eax, DWORD PTR [edi+176]
+	xor eax, DWORD PTR [edi+208]
+	xor eax, DWORD PTR [esi+112]
+	mov DWORD PTR [edi+16], eax
+	mov eax, DWORD PTR [edi+148]
+	xor eax, DWORD PTR [edi+180]
+	xor eax, DWORD PTR [edi+212]
+	xor eax, DWORD PTR [esi+116]
+	mov DWORD PTR [edi+20], eax
+	mov eax, DWORD PTR [edi+152]
+	xor eax, DWORD PTR [edi+184]
+	xor eax, DWORD PTR [edi+216]
+	xor eax, DWORD PTR [esi+120]
+	mov DWORD PTR [edi+24], eax
+	mov eax, DWORD PTR [edi+156]
+	xor eax, DWORD PTR [edi+188]
+	xor eax, DWORD PTR [edi+220]
+	xor eax, DWORD PTR [esi+124]
+	mov DWORD PTR [edi+28], eax
+	call 77f
+	mov eax, DWORD PTR [edi+24]
+	ror eax, 8
+	mov ebx, eax
+	ror ebx, 8
+	xor ebx, eax
+	mov ecx, eax
+	ror ecx, 16
+	xor ebx, ecx
+	mov eax, DWORD PTR [edi]
+	xor ebx, eax
+	ror eax, 24
+	xor ebx, eax
+	xor ebx, DWORD PTR [edi+224]
+	mov DWORD PTR [edi+224], ebx
+	mov eax, DWORD PTR [edi+28]
+	ror eax, 8
+	mov ebx, eax
+	ror ebx, 8
+	xor ebx, eax
+	mov ecx, eax
+	ror ecx, 16
+	xor ebx, ecx
+	mov eax, DWORD PTR [edi+4]
+	xor ebx, eax
+	ror eax, 24
+	xor ebx, eax
+	xor ebx, DWORD PTR [edi+228]
+	mov DWORD PTR [edi+228], ebx
+	mov eax, DWORD PTR [edi]
+	mov ebx, eax
+	ror ebx, 8
+	xor ebx, eax
+	mov ecx, eax
+	ror ecx, 16
+	xor ebx, ecx
+	mov eax, DWORD PTR [edi+8]
+	xor ebx, eax
+	ror eax, 24
+	xor ebx, eax
+	xor ebx, DWORD PTR [edi+232]
+	mov DWORD PTR [edi+232], ebx
+	mov eax, DWORD PTR [edi+4]
+	mov ebx, eax
+	ror ebx, 8
+	xor ebx, eax
+	mov ecx, eax
+	ror ecx, 16
+	xor ebx, ecx
+	mov eax, DWORD PTR [edi+12]
+	xor ebx, eax
+	ror eax, 24
+	xor ebx, eax
+	xor ebx, DWORD PTR [edi+236]
+	mov DWORD PTR [edi+236], ebx
+	mov eax, DWORD PTR [edi+8]
+	mov ebx, eax
+	ror ebx, 8
+	xor ebx, eax
+	mov ecx, eax
+	ror ecx, 16
+	xor ebx, ecx
+	mov eax, DWORD PTR [edi+16]
+	xor ebx, eax
+	ror eax, 24
+	xor ebx, eax
+	xor ebx, DWORD PTR [edi+240]
+	mov DWORD PTR [edi+240], ebx
+	mov eax, DWORD PTR [edi+12]
+	mov ebx, eax
+	ror ebx, 8
+	xor ebx, eax
+	mov ecx, eax
+	ror ecx, 16
+	xor ebx, ecx
+	mov eax, DWORD PTR [edi+20]
+	xor ebx, eax
+	ror eax, 24
+	xor ebx, eax
+	xor ebx, DWORD PTR [edi+244]
+	mov DWORD PTR [edi+244], ebx
+	mov eax, DWORD PTR [edi+16]
+	mov ebx, eax
+	ror ebx, 8
+	xor ebx, eax
+	mov ecx, eax
+	ror ecx, 16
+	xor ebx, ecx
+	mov eax, DWORD PTR [edi+24]
+	xor ebx, eax
+	ror eax, 24
+	xor ebx, eax
+	xor ebx, DWORD PTR [edi+248]
+	mov DWORD PTR [edi+248], ebx
+	mov eax, DWORD PTR [edi+20]
+	mov ebx, eax
+	ror ebx, 8
+	xor ebx, eax
+	mov ecx, eax
+	ror ecx, 16
+	xor ebx, ecx
+	mov eax, DWORD PTR [edi+28]
+	xor ebx, eax
+	ror eax, 24
+	xor ebx, eax
+	xor ebx, DWORD PTR [edi+252]
+	mov DWORD PTR [edi+252], ebx
+	add esi, 128
+	mov eax, esi
+	sub eax, edi
+	cmp eax, 1408
+	jne 20b
+	mov eax, DWORD PTR [edi+224]
+	mov DWORD PTR [edi], eax
+	mov eax, DWORD PTR [edi+228]
+	mov DWORD PTR [edi+4], eax
+	mov eax, DWORD PTR [edi+232]
+	mov DWORD PTR [edi+8], eax
+	mov eax, DWORD PTR [edi+236]
+	mov DWORD PTR [edi+12], eax
+	mov eax, DWORD PTR [edi+240]
+	mov DWORD PTR [edi+16], eax
+	mov eax, DWORD PTR [edi+244]
+	mov DWORD PTR [edi+20], eax
+	mov eax, DWORD PTR [edi+248]
+	mov DWORD PTR [edi+24], eax
+	mov eax, DWORD PTR [edi+252]
+	mov DWORD PTR [edi+28], eax
+	mov eax, DWORD PTR [edi]
+	mov ebx, DWORD PTR [edi+4]
+	mov ecx, DWORD PTR [edi+8]
+	mov edx, DWORD PTR [edi+12]
+	mov ebp, eax
+	shr ebp, 1
+	xor ebp, ebx
+	and ebp, 1431655765
+	xor ebx, ebp
+	ror ebp, 31
+	xor eax, ebp
+	mov ebp, ecx
+	shr ebp, 1
+	xor ebp, edx
+	and ebp, 1431655765
+	xor edx, ebp
+	ror ebp, 31
+	xor ecx, ebp
+	mov ebp, eax
+	shr ebp, 2
+	xor ebp, ecx
+	and ebp, 858993459
+	xor ecx, ebp
+	ror ebp, 30
+	xor eax, ebp
+	mov ebp, ebx
+	shr ebp, 2
+	xor ebp, edx
+	and ebp, 858993459
+	xor edx, ebp
+	ror ebp, 30
+	xor ebx, ebp
+	mov DWORD PTR [edi], eax
+	mov DWORD PTR [edi+4], ebx
+	mov DWORD PTR [edi+8], ecx
+	mov DWORD PTR [edi+12], edx
+	mov eax, DWORD PTR [edi+16]
+	mov ebx, DWORD PTR [edi+20]
+	mov ecx, DWORD PTR [edi+24]
+	mov edx, DWORD PTR [edi+28]
+	mov ebp, eax
+	shr ebp, 1
+	xor ebp, ebx
+	and ebp, 1431655765
+	xor ebx, ebp
+	ror ebp, 31
+	xor eax, ebp
+	mov ebp, ecx
+	shr ebp, 1
+	xor ebp, edx
+	and ebp, 1431655765
+	xor edx, ebp
+	ror ebp, 31
+	xor ecx, ebp
+	mov ebp, eax
+	shr ebp, 2
+	xor ebp, ecx
+	and ebp, 858993459
+	xor ecx, ebp
+	ror ebp, 30
+	xor eax, ebp
+	mov ebp, ebx
+	shr ebp, 2
+	xor ebp, edx
+	and ebp, 858993459
+	xor edx, ebp
+	ror ebp, 30
+	xor ebx, ebp
+	mov DWORD PTR [edi+16], eax
+	mov DWORD PTR [edi+20], ebx
+	mov DWORD PTR [edi+24], ecx
+	mov DWORD PTR [edi+28], edx
+	mov eax, DWORD PTR [edi]
+	mov ebx, DWORD PTR [edi+16]
+	mov ebp, eax
+	shr ebp, 4
+	xor ebp, ebx
+	and ebp, 252645135
+	xor ebx, ebp
+	ror ebp, 28
+	xor eax, ebp
+	mov DWORD PTR [edi], eax
+	mov DWORD PTR [edi+16], ebx
+	mov eax, DWORD PTR [edi+4]
+	mov ebx, DWORD PTR [edi+20]
+	mov ebp, eax
+	shr ebp, 4
+	xor ebp, ebx
+	and ebp, 252645135
+	xor ebx, ebp
+	ror ebp, 28
+	xor eax, ebp
+	mov DWORD PTR [edi+4], eax
+	mov DWORD PTR [edi+20], ebx
+	mov eax, DWORD PTR [edi+8]
+	mov ebx, DWORD PTR [edi+24]
+	mov ebp, eax
+	shr ebp, 4
+	xor ebp, ebx
+	and ebp, 252645135
+	xor ebx, ebp
+	ror ebp, 28
+	xor eax, ebp
+	mov DWORD PTR [edi+8], eax
+	mov DWORD PTR [edi+24], ebx
+	mov eax, DWORD PTR [edi+12]
+	mov ebx, DWORD PTR [edi+28]
+	mov ebp, eax
+	shr ebp, 4
+	xor ebp, ebx
+	and ebp, 252645135
+	xor ebx, ebp
+	ror ebp, 28
+	xor eax, ebp
+	mov DWORD PTR [edi+12], eax
+	mov DWORD PTR [edi+28], ebx
+	mov eax, DWORD PTR [edi]
+	mov DWORD PTR [edi+256], eax
+	mov eax, DWORD PTR [edi+4]
+	mov DWORD PTR [edi+272], eax
+	mov eax, DWORD PTR [edi+8]
+	mov DWORD PTR [edi+288], eax
+	mov eax, DWORD PTR [edi+12]
+	mov DWORD PTR [edi+304], eax
+	mov eax, DWORD PTR [edi+16]
+	mov DWORD PTR [edi+320], eax
+	mov eax, DWORD PTR [edi+20]
+	mov DWORD PTR [edi+336], eax
+	mov eax, DWORD PTR [edi+24]
+	mov DWORD PTR [edi+352], eax
+	mov eax, DWORD PTR [edi+28]
+	mov DWORD PTR [edi+368], eax
+	mov eax, DWORD PTR [edi+192]
+	mov DWORD PTR [edi], eax
+	mov eax, DWORD PTR [edi+196]
+	mov DWORD PTR [edi+4], eax
+	mov eax, DWORD PTR [edi+200]
+	mov DWORD PTR [edi+8], eax
+	mov eax, DWORD PTR [edi+204]
+	mov DWORD PTR [edi+12], eax
+	mov eax, DWORD PTR [edi+208]
+	mov DWORD PTR [edi+16], eax
+	mov eax, DWORD PTR [edi+212]
+	mov DWORD PTR [edi+20], eax
+	mov eax, DWORD PTR [edi+216]
+	mov DWORD PTR [edi+24], eax
+	mov eax, DWORD PTR [edi+220]
+	mov DWORD PTR [edi+28], eax
+	mov eax, DWORD PTR [edi]
+	mov ebx, DWORD PTR [edi+4]
+	mov ecx, DWORD PTR [edi+8]
+	mov edx, DWORD PTR [edi+12]
+	mov ebp, eax
+	shr ebp, 1
+	xor ebp, ebx
+	and ebp, 1431655765
+	xor ebx, ebp
+	ror ebp, 31
+	xor eax, ebp
+	mov ebp, ecx
+	shr ebp, 1
+	xor ebp, edx
+	and ebp, 1431655765
+	xor edx, ebp
+	ror ebp, 31
+	xor ecx, ebp
+	mov ebp, eax
+	shr ebp, 2
+	xor ebp, ecx
+	and ebp, 858993459
+	xor ecx, ebp
+	ror ebp, 30
+	xor eax, ebp
+	mov ebp, ebx
+	shr ebp, 2
+	xor ebp, edx
+	and ebp, 858993459
+	xor edx, ebp
+	ror ebp, 30
+	xor ebx, ebp
+	mov DWORD PTR [edi], eax
+	mov DWORD PTR [edi+4], ebx
+	mov DWORD PTR [edi+8], ecx
+	mov DWORD PTR [edi+12], edx
+	mov eax, DWORD PTR [edi+16]
+	mov ebx, DWORD PTR [edi+20]
+	mov ecx, DWORD PTR [edi+24]
+	mov edx, DWORD PTR [edi+28]
+	mov ebp, eax
+	shr ebp, 1
+	xor ebp, ebx
+	and ebp, 1431655765
+	xor ebx, ebp
+	ror ebp, 31
+	xor eax, ebp
+	mov ebp, ecx
+	shr ebp, 1
+	xor ebp, edx
+	and ebp, 1431655765
+	xor edx, ebp
+	ror ebp, 31
+	xor ecx, ebp
+	mov ebp, eax
+	shr ebp, 2
+	xor ebp, ecx
+	and ebp, 858993459
+	xor ecx, ebp
+	ror ebp, 30
+	xor eax, ebp
+	mov ebp, ebx
+	shr ebp, 2
+	xor ebp, edx
+	and ebp, 858993459
+	xor edx, ebp
+	ror ebp, 30
+	xor ebx, ebp
+	mov DWORD PTR [edi+16], eax
+	mov DWORD PTR [edi+20], ebx
+	mov DWORD PTR [edi+24], ecx
+	mov DWORD PTR [edi+28], edx
+	mov eax, DWORD PTR [edi]
+	mov ebx, DWORD PTR [edi+16]
+	mov ebp, eax
+	shr ebp, 4
+	xor ebp, ebx
+	and ebp, 252645135
+	xor ebx, ebp
+	ror ebp, 28
+	xor eax, ebp
+	mov DWORD PTR [edi], eax
+	mov DWORD PTR [edi+16], ebx
+	mov eax, DWORD PTR [edi+4]
+	mov ebx, DWORD PTR [edi+20]
+	mov ebp, eax
+	shr ebp, 4
+	xor ebp, ebx
+	and ebp, 252645135
+	xor ebx, ebp
+	ror ebp, 28
+	xor eax, ebp
+	mov DWORD PTR [edi+4], eax
+	mov DWORD PTR [edi+20], ebx
+	mov eax, DWORD PTR [edi+8]
+	mov ebx, DWORD PTR [edi+24]
+	mov ebp, eax
+	shr ebp, 4
+	xor ebp, ebx
+	and ebp, 252645135
+	xor ebx, ebp
+	ror ebp, 28
+	xor eax, ebp
+	mov DWORD PTR [edi+8], eax
+	mov DWORD PTR [edi+24], ebx
+	mov eax, DWORD PTR [edi+12]
+	mov ebx, DWORD PTR [edi+28]
+	mov ebp, eax
+	shr ebp, 4
+	xor ebp, ebx
+	and ebp, 252645135
+	xor ebx, ebp
+	ror ebp, 28
+	xor eax, ebp
+	mov DWORD PTR [edi+12], eax
+	mov DWORD PTR [edi+28], ebx
+	mov eax, DWORD PTR [edi]
+	mov DWORD PTR [edi+260], eax
+	mov eax, DWORD PTR [edi+4]
+	mov DWORD PTR [edi+276], eax
+	mov eax, DWORD PTR [edi+8]
+	mov DWORD PTR [edi+292], eax
+	mov eax, DWORD PTR [edi+12]
+	mov DWORD PTR [edi+308], eax
+	mov eax, DWORD PTR [edi+16]
+	mov DWORD PTR [edi+324], eax
+	mov eax, DWORD PTR [edi+20]
+	mov DWORD PTR [edi+340], eax
+	mov eax, DWORD PTR [edi+24]
+	mov DWORD PTR [edi+356], eax
+	mov eax, DWORD PTR [edi+28]
+	mov DWORD PTR [edi+372], eax
+	mov eax, DWORD PTR [edi+160]
+	mov DWORD PTR [edi], eax
+	mov eax, DWORD PTR [edi+164]
+	mov DWORD PTR [edi+4], eax
+	mov eax, DWORD PTR [edi+168]
+	mov DWORD PTR [edi+8], eax
+	mov eax, DWORD PTR [edi+172]
+	mov DWORD PTR [edi+12], eax
+	mov eax, DWORD PTR [edi+176]
+	mov DWORD PTR [edi+16], eax
+	mov eax, DWORD PTR [edi+180]
+	mov DWORD PTR [edi+20], eax
+	mov eax, DWORD PTR [edi+184]
+	mov DWORD PTR [edi+24], eax
+	mov eax, DWORD PTR [edi+188]
+	mov DWORD PTR [edi+28], eax
+	mov eax, DWORD PTR [edi]
+	mov ebx, DWORD PTR [edi+4]
+	mov ecx, DWORD PTR [edi+8]
+	mov edx, DWORD PTR [edi+12]
+	mov ebp, eax
+	shr ebp, 1
+	xor ebp, ebx
+	and ebp, 1431655765
+	xor ebx, ebp
+	ror ebp, 31
+	xor eax, ebp
+	mov ebp, ecx
+	shr ebp, 1
+	xor ebp, edx
+	and ebp, 1431655765
+	xor edx, ebp
+	ror ebp, 31
+	xor ecx, ebp
+	mov ebp, eax
+	shr ebp, 2
+	xor ebp, ecx
+	and ebp, 858993459
+	xor ecx, ebp
+	ror ebp, 30
+	xor eax, ebp
+	mov ebp, ebx
+	shr ebp, 2
+	xor ebp, edx
+	and ebp, 858993459
+	xor edx, ebp
+	ror ebp, 30
+	xor ebx, ebp
+	mov DWORD PTR [edi], eax
+	mov DWORD PTR [edi+4], ebx
+	mov DWORD PTR [edi+8], ecx
+	mov DWORD PTR [edi+12], edx
+	mov eax, DWORD PTR [edi+16]
+	mov ebx, DWORD PTR [edi+20]
+	mov ecx, DWORD PTR [edi+24]
+	mov edx, DWORD PTR [edi+28]
+	mov ebp, eax
+	shr ebp, 1
+	xor ebp, ebx
+	and ebp, 1431655765
+	xor ebx, ebp
+	ror ebp, 31
+	xor eax, ebp
+	mov ebp, ecx
+	shr ebp, 1
+	xor ebp, edx
+	and ebp, 1431655765
+	xor edx, ebp
+	ror ebp, 31
+	xor ecx, ebp
+	mov ebp, eax
+	shr ebp, 2
+	xor ebp, ecx
+	and ebp, 858993459
+	xor ecx, ebp
+	ror ebp, 30
+	xor eax, ebp
+	mov ebp, ebx
+	shr ebp, 2
+	xor ebp, edx
+	and ebp, 858993459
+	xor edx, ebp
+	ror ebp, 30
+	xor ebx, ebp
+	mov DWORD PTR [edi+16], eax
+	mov DWORD PTR [edi+20], ebx
+	mov DWORD PTR [edi+24], ecx
+	mov DWORD PTR [edi+28], edx
+	mov eax, DWORD PTR [edi]
+	mov ebx, DWORD PTR [edi+16]
+	mov ebp, eax
+	shr ebp, 4
+	xor ebp, ebx
+	and ebp, 252645135
+	xor ebx, ebp
+	ror ebp, 28
+	xor eax, ebp
+	mov DWORD PTR [edi], eax
+	mov DWORD PTR [edi+16], ebx
+	mov eax, DWORD PTR [edi+4]
+	mov ebx, DWORD PTR [edi+20]
+	mov ebp, eax
+	shr ebp, 4
+	xor ebp, ebx
+	and ebp, 252645135
+	xor ebx, ebp
+	ror ebp, 28
+	xor eax, ebp
+	mov DWORD PTR [edi+4], eax
+	mov DWORD PTR [edi+20], ebx
+	mov eax, DWORD PTR [edi+8]
+	mov ebx, DWORD PTR [edi+24]
+	mov ebp, eax
+	shr ebp, 4
+	xor ebp, ebx
+	and ebp, 252645135
+	xor ebx, ebp
+	ror ebp, 28
+	xor eax, ebp
+	mov DWORD PTR [edi+8], eax
+	mov DWORD PTR [edi+24], ebx
+	mov eax, DWORD PTR [edi+12]
+	mov ebx, DWORD PTR [edi+28]
+	mov ebp, eax
+	shr ebp, 4
+	xor ebp, ebx
+	and ebp, 252645135
+	xor ebx, ebp
+	ror ebp, 28
+	xor eax, ebp
+	mov DWORD PTR [edi+12], eax
+	mov DWORD PTR [edi+28], ebx
+	mov eax, DWORD PTR [edi]
+	mov DWORD PTR [edi+264], eax
+	mov eax, DWORD PTR [edi+4]
+	mov DWORD PTR [edi+280], eax
+	mov eax, DWORD PTR [edi+8]
+	mov DWORD PTR [edi+296], eax
+	mov eax, DWORD PTR [edi+12]
+	mov DWORD PTR [edi+312], eax
+	mov eax, DWORD PTR [edi+16]
+	mov DWORD PTR [edi+328], eax
+	mov eax, DWORD PTR [edi+20]
+	mov DWORD PTR [edi+344], eax
+	mov eax, DWORD PTR [edi+24]
+	mov DWORD PTR [edi+360], eax
+	mov eax, DWORD PTR [edi+28]
+	mov DWORD PTR [edi+376], eax
+	mov eax, DWORD PTR [edi+128]
+	mov DWORD PTR [edi], eax
+	mov eax, DWORD PTR [edi+132]
+	mov DWORD PTR [edi+4], eax
+	mov eax, DWORD PTR [edi+136]
+	mov DWORD PTR [edi+8], eax
+	mov eax, DWORD PTR [edi+140]
+	mov DWORD PTR [edi+12], eax
+	mov eax, DWORD PTR [edi+144]
+	mov DWORD PTR [edi+16], eax
+	mov eax, DWORD PTR [edi+148]
+	mov DWORD PTR [edi+20], eax
+	mov eax, DWORD PTR [edi+152]
+	mov DWORD PTR [edi+24], eax
+	mov eax, DWORD PTR [edi+156]
+	mov DWORD PTR [edi+28], eax
+	mov eax, DWORD PTR [edi]
+	mov ebx, DWORD PTR [edi+4]
+	mov ecx, DWORD PTR [edi+8]
+	mov edx, DWORD PTR [edi+12]
+	mov ebp, eax
+	shr ebp, 1
+	xor ebp, ebx
+	and ebp, 1431655765
+	xor ebx, ebp
+	ror ebp, 31
+	xor eax, ebp
+	mov ebp, ecx
+	shr ebp, 1
+	xor ebp, edx
+	and ebp, 1431655765
+	xor edx, ebp
+	ror ebp, 31
+	xor ecx, ebp
+	mov ebp, eax
+	shr ebp, 2
+	xor ebp, ecx
+	and ebp, 858993459
+	xor ecx, ebp
+	ror ebp, 30
+	xor eax, ebp
+	mov ebp, ebx
+	shr ebp, 2
+	xor ebp, edx
+	and ebp, 858993459
+	xor edx, ebp
+	ror ebp, 30
+	xor ebx, ebp
+	mov DWORD PTR [edi], eax
+	mov DWORD PTR [edi+4], ebx
+	mov DWORD PTR [edi+8], ecx
+	mov DWORD PTR [edi+12], edx
+	mov eax, DWORD PTR [edi+16]
+	mov ebx, DWORD PTR [edi+20]
+	mov ecx, DWORD PTR [edi+24]
+	mov edx, DWORD PTR [edi+28]
+	mov ebp, eax
+	shr ebp, 1
+	xor ebp, ebx
+	and ebp, 1431655765
+	xor ebx, ebp
+	ror ebp, 31
+	xor eax, ebp
+	mov ebp, ecx
+	shr ebp, 1
+	xor ebp, edx
+	and ebp, 1431655765
+	xor edx, ebp
+	ror ebp, 31
+	xor ecx, ebp
+	mov ebp, eax
+	shr ebp, 2
+	xor ebp, ecx
+	and ebp, 858993459
+	xor ecx, ebp
+	ror ebp, 30
+	xor eax, ebp
+	mov ebp, ebx
+	shr ebp, 2
+	xor ebp, edx
+	and ebp, 858993459
+	xor edx, ebp
+	ror ebp, 30
+	xor ebx, ebp
+	mov DWORD PTR [edi+16], eax
+	mov DWORD PTR [edi+20], ebx
+	mov DWORD PTR [edi+24], ecx
+	mov DWORD PTR [edi+28], edx
+	mov eax, DWORD PTR [edi]
+	mov ebx, DWORD PTR [edi+16]
+	mov ebp, eax
+	shr ebp, 4
+	xor ebp, ebx
+	and ebp, 252645135
+	xor ebx, ebp
+	ror ebp, 28
+	xor eax, ebp
+	mov DWORD PTR [edi], eax
+	mov DWORD PTR [edi+16], ebx
+	mov eax, DWORD PTR [edi+4]
+	mov ebx, DWORD PTR [edi+20]
+	mov ebp, eax
+	shr ebp, 4
+	xor ebp, ebx
+	and ebp, 252645135
+	xor ebx, ebp
+	ror ebp, 28
+	xor eax, ebp
+	mov DWORD PTR [edi+4], eax
+	mov DWORD PTR [edi+20], ebx
+	mov eax, DWORD PTR [edi+8]
+	mov ebx, DWORD PTR [edi+24]
+	mov ebp, eax
+	shr ebp, 4
+	xor ebp, ebx
+	and ebp, 252645135
+	xor ebx, ebp
+	ror ebp, 28
+	xor eax, ebp
+	mov DWORD PTR [edi+8], eax
+	mov DWORD PTR [edi+24], ebx
+	mov eax, DWORD PTR [edi+12]
+	mov ebx, DWORD PTR [edi+28]
+	mov ebp, eax
+	shr ebp, 4
+	xor ebp, ebx
+	and ebp, 252645135
+	xor ebx, ebp
+	ror ebp, 28
+	xor eax, ebp
+	mov DWORD PTR [edi+12], eax
+	mov DWORD PTR [edi+28], ebx
+	mov eax, DWORD PTR [edi]
+	mov DWORD PTR [edi+268], eax
+	mov eax, DWORD PTR [edi+4]
+	mov DWORD PTR [edi+284], eax
+	mov eax, DWORD PTR [edi+8]
+	mov DWORD PTR [edi+300], eax
+	mov eax, DWORD PTR [edi+12]
+	mov DWORD PTR [edi+316], eax
+	mov eax, DWORD PTR [edi+16]
+	mov DWORD PTR [edi+332], eax
+	mov eax, DWORD PTR [edi+20]
+	mov DWORD PTR [edi+348], eax
+	mov eax, DWORD PTR [edi+24]
+	mov DWORD PTR [edi+364], eax
+	mov eax, DWORD PTR [edi+28]
+	mov DWORD PTR [edi+380], eax
+	mov ebx, DWORD PTR [edi+1408]
+	mov esi, DWORD PTR [edi+1412]
+	mov ebp, DWORD PTR [edi+1420]
+	mov edi, DWORD PTR [edi+1416]
+	ret
+	.p2align 6
+77:
+	mov eax, DWORD PTR [edi+16]
+	xor eax, DWORD PTR [edi+8]
+	mov ebx, DWORD PTR [edi+12]
+	xor ebx, DWORD PTR [edi]
+	mov ecx, DWORD PTR [edi+4]
+	xor ecx, ebx
+	mov edx, DWORD PTR [edi+28]
+	xor edx, eax
+	mov ebp, DWORD PTR [edi+20]
+	xor ebp, ecx
+	mov DWORD PTR [edi+32], ecx
+	mov ecx, DWORD PTR [edi+24]
+	xor ecx, DWORD PTR [edi+8]
+	mov DWORD PTR [edi+36], ecx
+	mov ecx, DWORD PTR [edi+28]
+	xor ecx, DWORD PTR [edi+16]
+	mov DWORD PTR [edi+40], ebp
+	mov ebp, DWORD PTR [edi+20]
+	xor ebp, edx
+	mov DWORD PTR [edi+44], edx
+	mov edx, DWORD PTR [edi+24]
+	xor edx, ebp
+	mov DWORD PTR [edi+48], edx
+	mov edx, DWORD PTR [edi+28]
+	xor edx, DWORD PTR [edi+12]
+	mov DWORD PTR [edi+52], edx
+	mov edx, DWORD PTR [edi+24]
+	xor edx, ecx
+	mov DWORD PTR [edi+56], ecx
+	mov ecx, DWORD PTR [edi+20]
+	xor ecx, eax
+	xor ebp, DWORD PTR [edi+4]
+	xor ebp, -1
+	mov DWORD PTR [edi+60], ebp
+	mov ebp, ebx
+	xor ebp, DWORD PTR [edi+44]
+	mov DWORD PTR [edi+64], ebx
+	mov ebx, DWORD PTR [edi]
+	xor ebx, edx
+	xor edx, DWORD PTR [edi+40]
+	mov DWORD PTR [edi+68], edx
+	mov edx, DWORD PTR [edi+4]
+	xor edx, DWORD PTR [edi+36]
+	xor ebp, DWORD PTR [edi+24]
+	mov DWORD PTR [edi+72], edx
+	mov edx, DWORD PTR [edi]
+	xor edx, DWORD PTR [edi+44]
+	xor edx, -1
+	mov DWORD PTR [edi+76], edx
+	mov edx, DWORD PTR [edi+4]
+	xor edx, DWORD PTR [edi+52]
+	mov DWORD PTR [edi+80], edx
+	mov edx, DWORD PTR [edi+12]
+	xor edx, ecx
+	xor edx, -1
+	mov DWORD PTR [edi+84], ebp
+	mov ebp, DWORD PTR [edi+32]
+	xor ebp, DWORD PTR [edi+56]
+	mov DWORD PTR [edi+56], ebp
+	mov ebp, eax
+	xor ebp, DWORD PTR [edi+40]
+	mov DWORD PTR [edi+88], ebp
+	mov ebp, DWORD PTR [edi+40]
+	xor ebp, DWORD PTR [edi+36]
+	mov DWORD PTR [edi+92], ebp
+	mov ebp, DWORD PTR [edi+28]
+	xor ebp, DWORD PTR [edi+8]
+	xor ebp, -1
+	xor ebx, DWORD PTR [edi+4]
+	xor ebx, -1
+	xor ecx, DWORD PTR [edi+64]
+	mov DWORD PTR [edi+64], ebx
+	mov ebx, DWORD PTR [edi+20]
+	xor ebx, DWORD PTR [edi+52]
+	xor ebx, -1
+	mov DWORD PTR [edi+52], ebp
+	mov ebp, DWORD PTR [edi+4]
+	xor ebp, DWORD PTR [edi+48]
+	xor eax, DWORD PTR [edi+32]
+	xor eax, -1
+	mov DWORD PTR [edi+96], eax
+	mov eax, DWORD PTR [edi+28]
+	xor eax, DWORD PTR [edi+32]
+	xor eax, -1
+	mov DWORD PTR [edi+32], eax
+	mov eax, ebp
+	and eax, DWORD PTR [edi+60]
+	mov DWORD PTR [edi+100], ebp
+	mov ebp, DWORD PTR [edi+40]
+	and ebp, edx
+	xor ebp, eax
+	mov DWORD PTR [edi+104], edx
+	mov edx, DWORD PTR [edi+84]
+	and edx, DWORD PTR [edi+80]
+	xor edx, eax
+	mov eax, DWORD PTR [edi+4]
+	and eax, ecx
+	mov DWORD PTR [edi+108], ecx
+	mov ecx, DWORD PTR [edi+36]
+	and ecx, ebx
+	xor ecx, eax
+	mov DWORD PTR [edi+112], ebx
+	mov ebx, DWORD PTR [edi+72]
+	and ebx, DWORD PTR [edi+76]
+	xor ebx, eax
+	mov eax, DWORD PTR [edi+56]
+	and eax, DWORD PTR [edi+96]
+	mov DWORD PTR [edi+116], ebx
+	mov ebx, DWORD PTR [edi+48]
+	and ebx, DWORD PTR [edi+32]
+	xor ebx, eax
+	mov DWORD PTR [edi+120], ecx
+	mov ecx, DWORD PTR [edi+92]
+	and ecx, DWORD PTR [edi+44]
+	xor ecx, eax
+	xor ebp, ebx
+	xor edx, ecx
+	xor ebx, DWORD PTR [edi+120]
+	xor ecx, DWORD PTR [edi+116]
+	xor ebp, DWORD PTR [edi+52]
+	xor edx, DWORD PTR [edi+68]
+	xor ebx, DWORD PTR [edi+88]
+	xor ecx, DWORD PTR [edi+64]
+	mov eax, ebp
+	xor eax, edx
+	and ebp, ebx
+	mov DWORD PTR [edi+64], ebx
+	mov ebx, ecx
+	xor ebx, ebp
+	mov DWORD PTR [edi+88], ebp
+	mov ebp, eax
+	and ebp, ebx
+	xor ebp, edx
+	mov DWORD PTR [edi+68], eax
+	mov eax, DWORD PTR [edi+64]
+	xor eax, ecx
+	xor edx, DWORD PTR [edi+88]
+	and edx, eax
+	xor edx, ecx
+	mov eax, DWORD PTR [edi+64]
+	xor eax, edx
+	mov DWORD PTR [edi+64], ebp
+	mov ebp, ebx
+	xor ebp, edx
+	and ecx, ebp
+	xor eax, ecx
+	xor ebx, ecx
+	and ebx, DWORD PTR [edi+64]
+	xor ebx, DWORD PTR [edi+68]
+	mov ecx, ebx
+	xor ecx, eax
+	mov ebp, DWORD PTR [edi+64]
+	xor ebp, edx
+	mov DWORD PTR [edi+68], ebp
+	mov ebp, DWORD PTR [edi+64]
+	xor ebp, ebx
+	mov DWORD PTR [edi+88], ebx
+	mov ebx, edx
+	xor ebx, eax
+	mov DWORD PTR [edi+52], ebp
+	mov ebp, DWORD PTR [edi+68]
+	xor ebp, ecx
+	mov DWORD PTR [edi+116], ecx
+	mov ecx, ebx
+	and ecx, DWORD PTR [edi+60]
+	mov DWORD PTR [edi+60], ecx
+	mov ecx, eax
+	and ecx, DWORD PTR [edi+104]
+	mov DWORD PTR [edi+104], ecx
+	mov ecx, edx
+	and ecx, DWORD PTR [edi+80]
+	mov DWORD PTR [edi+80], ecx
+	mov ecx, DWORD PTR [edi+52]
+	and ecx, DWORD PTR [edi+108]
+	mov DWORD PTR [edi+108], ecx
+	mov ecx, DWORD PTR [edi+88]
+	and ecx, DWORD PTR [edi+112]
+	mov DWORD PTR [edi+112], ecx
+	mov ecx, DWORD PTR [edi+64]
+	and ecx, DWORD PTR [edi+76]
+	mov DWORD PTR [edi+76], ecx
+	mov ecx, DWORD PTR [edi+68]
+	and ecx, DWORD PTR [edi+96]
+	mov DWORD PTR [edi+96], ecx
+	mov ecx, ebp
+	and ecx, DWORD PTR [edi+32]
+	mov DWORD PTR [edi+32], ecx
+	mov ecx, DWORD PTR [edi+116]
+	and ecx, DWORD PTR [edi+44]
+	and ebx, DWORD PTR [edi+100]
+	and eax, DWORD PTR [edi+40]
+	and edx, DWORD PTR [edi+84]
+	mov DWORD PTR [edi+84], edx
+	mov edx, DWORD PTR [edi+52]
+	and edx, DWORD PTR [edi+4]
+	mov DWORD PTR [edi+52], edx
+	mov edx, DWORD PTR [edi+88]
+	and edx, DWORD PTR [edi+36]
+	mov DWORD PTR [edi+36], ecx
+	mov ecx, DWORD PTR [edi+64]
+	and ecx, DWORD PTR [edi+72]
+	mov DWORD PTR [edi+72], ecx
+	mov ecx, DWORD PTR [edi+68]
+	and ecx, DWORD PTR [edi+56]
+	and ebp, DWORD PTR [edi+48]
+	mov DWORD PTR [edi+48], ebp
+	mov ebp, DWORD PTR [edi+116]
+	and ebp, DWORD PTR [edi+92]
+	xor ebx, ecx
+	mov DWORD PTR [edi+92], ecx
+	mov ecx, DWORD PTR [edi+96]
+	xor ecx, eax
+	mov DWORD PTR [edi+96], eax
+	mov eax, DWORD PTR [edi+60]
+	xor eax, DWORD PTR [edi+76]
+	mov DWORD PTR [edi+76], eax
+	mov eax, edx
+	xor eax, ecx
+	xor eax, DWORD PTR [edi+72]
+	mov DWORD PTR [edi+72], ecx
+	mov ecx, DWORD PTR [edi+104]
+	xor ecx, DWORD PTR [edi+36]
+	mov DWORD PTR [edi+36], edx
+	mov edx, DWORD PTR [edi+32]
+	xor edx, eax
+	xor ebp, ebx
+	mov DWORD PTR [edi+116], eax
+	mov eax, DWORD PTR [edi+112]
+	xor eax, DWORD PTR [edi+76]
+	mov DWORD PTR [edi+56], ebx
+	mov ebx, edx
+	xor ebx, ebp
+	mov DWORD PTR [edi+68], ebx
+	mov ebx, DWORD PTR [edi+84]
+	xor ebx, eax
+	mov DWORD PTR [edi+64], edx
+	mov edx, DWORD PTR [edi+48]
+	xor edx, ecx
+	xor edx, DWORD PTR [edi+56]
+	mov DWORD PTR [edi+56], ebx
+	mov ebx, DWORD PTR [edi+108]
+	xor ebx, DWORD PTR [edi+76]
+	xor ebx, edx
+	xor ebp, DWORD PTR [edi+84]
+	mov DWORD PTR [edi+84], ebp
+	mov ebp, DWORD PTR [edi+36]
+	xor ebp, DWORD PTR [edi+48]
+	mov DWORD PTR [edi+48], edx
+	mov edx, DWORD PTR [edi+52]
+	xor edx, DWORD PTR [edi+92]
+	xor eax, DWORD PTR [edi+72]
+	xor ecx, DWORD PTR [edi+56]
+	xor ecx, DWORD PTR [edi+116]
+	xor ecx, -1
+	xor ebx, DWORD PTR [edi+96]
+	mov DWORD PTR [edi+96], ecx
+	mov ecx, DWORD PTR [edi+80]
+	xor ecx, DWORD PTR [edi+64]
+	xor ebx, DWORD PTR [edi+32]
+	xor ebx, -1
+	xor ebp, edx
+	xor ebp, -1
+	mov edx, DWORD PTR [edi+60]
+	xor edx, DWORD PTR [edi+104]
+	mov DWORD PTR [edi+104], ebp
+	mov ebp, DWORD PTR [edi+108]
+	xor ebp, DWORD PTR [edi+68]
+	xor edx, DWORD PTR [edi+68]
+	xor ecx, DWORD PTR [edi+56]
+	xor ecx, -1
+	xor ebp, DWORD PTR [edi+112]
+	xor eax, DWORD PTR [edi+48]
+	xor eax, -1
+	mov DWORD PTR [edi+24], ecx
+	mov DWORD PTR [edi+20], edx
+	mov DWORD PTR [edi+16], eax
+	mov DWORD PTR [edi+8], ebp
+	mov DWORD PTR [edi], ebx
+	mov eax, DWORD PTR [edi+104]
+	mov DWORD PTR [edi+28], eax
+	mov eax, DWORD PTR [edi+84]
+	mov DWORD PTR [edi+12], eax
+	mov eax, DWORD PTR [edi+96]
+	mov DWORD PTR [edi+4], eax
+	ret
+"#,
     )
 }
