@@ -484,7 +484,7 @@ jobs:
       # every function has one implementation, natively.
       - name: Test
         working-directory: go
-        timeout-minutes: 15
+        timeout-minutes: 30
         run: |
           cov=$RUNNER_TEMP/cov
           mkdir -p "$cov/native"
@@ -494,7 +494,9 @@ jobs:
             mkdir -p "$cov/icx"
             # -test.v: if the binary hangs, its output (which go test shows
             # only for a failed package) names the last test it started.
-            go test -cover -coverpkg=./... -short -exec "$GITHUB_WORKSPACE/ci/sde_exec.sh" ./... \
+            # -timeout 20m: under SDE, go/tests takes up to about 8 minutes on
+            # some hosts; ci/sde_exec.sh's watchdog (1000 s) reports a hang first.
+            go test -timeout 20m -cover -coverpkg=./... -short -exec "$GITHUB_WORKSPACE/ci/sde_exec.sh" ./... \
               -args -test.v -test.gocoverdir="$cov/icx"
             dirs=$dirs,$cov/icx
           fi

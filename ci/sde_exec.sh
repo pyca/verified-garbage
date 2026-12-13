@@ -17,8 +17,10 @@
 #
 # The binary still hangs, rarely, before it writes that code (3 of 156 CI
 # runs, all on AMD hosts). A watchdog does not fix that: it makes the hang
-# report itself and fail sooner. If the binary has not ended after
-# VG_SDE_TIMEOUT seconds (300; a run takes 2-100), it prints to stderr whether
+# report itself. If the binary has not ended after VG_SDE_TIMEOUT seconds
+# (1000: go/tests took 8-484 s in 100 green CI runs, the slowest on AMD EPYC
+# 7763 and 9V74 hosts; the Go job gives the SDE pass `go test -timeout 20m`
+# and the step 30 minutes, so that this fires first), it prints to stderr whether
 # the exit code was written and what each of the process's threads is doing
 # (its state, kernel wait channel, system call and, where readable, kernel
 # stack), sends the binary SIGQUIT, which makes Go print every goroutine's
@@ -27,7 +29,7 @@
 # nothing about it.
 set -u
 status=$(mktemp)
-limit=${VG_SDE_TIMEOUT:-300}
+limit=${VG_SDE_TIMEOUT:-1000}
 # In the background, and waited for with its stderr discarded, so that bash
 # does not print "Killed" for the SIGKILL.
 VG_TEST_EXIT_CODE=$status "$SDE" -icx -- "$@" <&0 &
