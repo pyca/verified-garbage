@@ -1,4 +1,4 @@
-//! bench branch: mul4 with lazy input splits and normalised outputs (hand-written prototype)
+//! bench branch: mul4 with lazy input splits and normalised outputs, trimmed (hand-written prototype)
 #![allow(dead_code)]
 #[unsafe(naked)]
 pub(crate) unsafe extern "sysv64" fn vg_p384_mul4n_avx2() {
@@ -759,16 +759,13 @@ vpaddq ymm7, ymm7, ymm11
 vmovdqa ymm11, ymm13
 vpsrlq ymm12, ymm12, 16
 vpsubq ymm10, ymm10, ymm12
-vpaddq ymm13, ymm10, YMMWORD PTR [r10+160]
-vpsllq ymm9, ymm13, 32
+vpsllq ymm9, ymm10, 32
 vpand ymm9, ymm9, ymm15
 vpaddq ymm0, ymm0, ymm10
 vpsubq ymm0, ymm0, ymm9
 vpaddq ymm2, ymm2, ymm10
 vpaddq ymm2, ymm2, ymm9
-vpsrlq ymm13, ymm13, 16
-vmovdqu ymm8, YMMWORD PTR [r10+192]
-vpsubq ymm13, ymm13, ymm8
+vpsrlq ymm13, ymm10, 16
 vpsllq ymm9, ymm11, 32
 vpand ymm9, ymm9, ymm15
 vpaddq ymm9, ymm9, ymm13
@@ -787,15 +784,6 @@ vpaddq ymm4, ymm4, ymm9
 vpsrlq ymm13, ymm12, 16
 vpsubq ymm3, ymm3, ymm13
 vpaddq ymm5, ymm5, ymm13
-.p2align 6
-vpaddq ymm0, ymm0, YMMWORD PTR [r10+256]
-vpaddq ymm1, ymm1, YMMWORD PTR [r10+288]
-vpaddq ymm2, ymm2, YMMWORD PTR [r10+320]
-vpaddq ymm3, ymm3, YMMWORD PTR [r10+288]
-vpaddq ymm4, ymm4, YMMWORD PTR [r10+288]
-vpaddq ymm5, ymm5, YMMWORD PTR [r10+288]
-vpaddq ymm6, ymm6, YMMWORD PTR [r10+288]
-vpaddq ymm7, ymm7, YMMWORD PTR [r10+288]
 vpsrlq ymm8, ymm7, 48
 vpsllq ymm9, ymm8, 32
 vpaddq ymm0, ymm0, ymm8
