@@ -7151,9 +7151,9 @@ pub(crate) unsafe extern "C" fn vg_dsa_parameter_search_sha1_shani_sha256_shani(
     core::arch::naked_asm!(
         r#".base64 "U1VWV4t8JCiLRCQUiYcAHAAAi0QkHImHDBwAAItEJCCJhxQcAACLRCQkiYcYHAAAi0QkMImHEBwAALgAAAAAiYdMHAAAuAAAAACJh0QcAACLXCQwiwOJhwgcAACLQwg9gAAAAA=="
 je 20f
-.base64 "a+gcgcXAPAAAicaBxkAfAACJwoHCACEAAGnIAAEAAGnYAYAAAFVWUlFTa+gQa/ACg8YgadCAAAAAa8ggicPB6wVVVlJRU2vICInDg8MEUVNQ"
+.base64 "a+gcgcXAPAAAicaBxkAfAACJwoHCACEAAGnIAAEAAGnYAYAAAFVWUlFTa+gQa/ACg8YgadCAAAAAa8ggicPB6wVVVlJRU2vICIn7AcODwwSJ+gHCUVNSUA=="
 call {vg_dsa_parameter_search_q256_sha256_shani}
-.base64 "WVlZWVlZWVlZWVlZWQ=="
+.base64 "WVlZWVlZWVlZWVlZWVk="
 jmp 21f
 20:
 22:
@@ -7521,9 +7521,9 @@ pub(crate) unsafe extern "C" fn vg_dsa_parameter_search(out: *mut u8, out_len: u
     core::arch::naked_asm!(
         r#".base64 "U1VWV4t8JCiLRCQUiYcAHAAAi0QkHImHDBwAAItEJCCJhxQcAACLRCQkiYcYHAAAi0QkMImHEBwAALgAAAAAiYdMHAAAuAAAAACJh0QcAACLXCQwiwOJhwgcAACLQwg9gAAAAA=="
 je 20f
-.base64 "a+gcgcXAPAAAicaBxkAfAACJwoHCACEAAGnIAAEAAGnYAYAAAFVWUlFTa+gQa/ACg8YgadCAAAAAa8ggicPB6wVVVlJRU2vICInDg8MEUVNQ"
+.base64 "a+gcgcXAPAAAicaBxkAfAACJwoHCACEAAGnIAAEAAGnYAYAAAFVWUlFTa+gQa/ACg8YgadCAAAAAa8ggicPB6wVVVlJRU2vICIn7AcODwwSJ+gHCUVNSUA=="
 call {vg_dsa_parameter_search_q256}
-.base64 "WVlZWVlZWVlZWVlZWQ=="
+.base64 "WVlZWVlZWVlZWVlZWVk="
 jmp 21f
 20:
 22:

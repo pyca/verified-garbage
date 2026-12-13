@@ -25939,12 +25939,17 @@ vg_dsa_parameter_search_sha1_shani_sha256_shani:
 	push ecx
 	push ebx
 	imul ecx, eax, 8
-	mov ebx, eax
+	mov ebx, edi
+	add ebx, eax
 	add ebx, 4
+	mov edx, edi
+	add edx, eax
 	push ecx
 	push ebx
+	push edx
 	push eax
 	call {vg_dsa_parameter_search_q256_sha256_shani}
+	pop ecx
 	pop ecx
 	pop ecx
 	pop ecx
@@ -27055,12 +27060,17 @@ vg_dsa_parameter_search:
 	push ecx
 	push ebx
 	imul ecx, eax, 8
-	mov ebx, eax
+	mov ebx, edi
+	add ebx, eax
 	add ebx, 4
+	mov edx, edi
+	add edx, eax
 	push ecx
 	push ebx
+	push edx
 	push eax
 	call {vg_dsa_parameter_search_q256}
+	pop ecx
 	pop ecx
 	pop ecx
 	pop ecx
