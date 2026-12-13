@@ -37,7 +37,6 @@ open VG VG.X86_64 VG.Impl.Mont.X86_64 VG.Impl.Mont VG.Impl.Weierstrass.X86_64 VG
 open VG.Proof.Mont.X86_64 VG.Proof.Mont VG.Proof.Weierstrass.X86_64 VG.Proof.Weierstrass Spec.Weierstrass
 open VG.Proof.Ecdsa.X86_64
 open VG.Proof.P384.X86_64.Pairs (PK CFix CPost combP_ok CW cWr PCtx cSl)
-open VG.Impl.P384.X86_64.Pairs (RSIW RBXW)
 open VG.Proof.X25519.X86_64 (Keeps Keeps.trans Keeps.mono)
 
 /-- The pairs comb's slots in `p384b`'s working space. -/
@@ -207,7 +206,7 @@ theorem mulBaseHP_ok (hc : BaseCfgOk c) (hC : Law c.C) {h : HCombData} {P : Poin
     refine ⟨hq.ctx, hq.hp, modP_of hc hmp₂, by rw [eZ, hn6] at hz₂; exact hz₂, fun q hq' => ?_,
       by rw [sy₂, sy₁], by rw [hn6] at hTM₂; exact hTM₂, by rw [hn6] at houtc; exact houtc,
       by have := hf.hamb; rwa [hq.nc, hq.w6, hq.s4] at this, hU, hC, hf.am3 hq.dblA,
-      zDvd_of_hVals hC hf.ord (hValsHJ hc hf), hq.tb, by decide, (hValsHJ hc hf).one_lt, ?_⟩
+      zDvd_of_hVals hC hf.ord (hValsHJ hc hf), hq.tb, (hValsHJ hc hf).one_lt, ?_⟩
     · have hqN : q < c.hcombN h.d h.s := by rw [eN]; exact hq'
       have e := b₂ q hqN
       rw [eBits] at e
@@ -261,14 +260,12 @@ theorem mulBaseHP_ok (hc : BaseCfgOk c) (hC : Law c.C) {h : HCombData} {P : Poin
     obtain ⟨a1, a2, a3, a4, a5, a6, a7, a8, a9, a10, a11, a12, a13, a14, a15, a16, a17, a18, a19⟩ := hx
     have hnc : ¬ CW (ofs base x) := by
       intro hcw
-      rcases hcw with ((⟨b1, b2⟩ | ⟨b1, b2⟩ | ⟨b1, b2⟩) | ⟨o, ho, b1, b2⟩) | ⟨b1, b2⟩ | ⟨b1, b2⟩
+      rcases hcw with (⟨b1, b2⟩ | ⟨b1, b2⟩ | ⟨b1, b2⟩) | ⟨o, ho, b1, b2⟩
       · simp only [VG.Impl.P384.X86_64.Pairs.P1L, VG.Impl.P384.X86_64.Pairs.P2L] at b1 b2; omega
       · simp only [VG.Impl.P384.X86_64.Pairs.O1W, VG.Impl.P384.X86_64.Pairs.CTR] at b1 b2; omega
       · simp only [VG.Impl.P384.X86_64.Pairs.P2H] at b1 b2; omega
       · simp only [cWr, List.mem_cons, List.not_mem_nil, or_false] at ho
         rcases ho with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl <;> omega
-      · simp only [RSIW] at b1 b2; omega
-      · simp only [RBXW] at b1 b2; omega
     rw [hm₃ x hnc]
     refine U₂ x fun w hw => ?_
     simp only [slW, List.map_cons, List.map_nil, List.cons_append, List.nil_append, List.mem_cons,
