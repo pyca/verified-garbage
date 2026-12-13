@@ -23,6 +23,7 @@ pub const USES: &[&str] = &["rsa_pkcs1_sig", "rsa"];
     target_arch = "riscv64"
 ))]
 pub fn bench(c: &mut Criterion) {
+    use std::cell::{OnceCell, RefCell};
     use std::hint::black_box;
 
     use aws_lc_rs::digest::{Digest, SHA256};
@@ -42,10 +43,15 @@ pub fn bench(c: &mut Criterion) {
     use crate::{AWS_LC, BenchDyn, OPENSSL, VG};
 
     let digest = [0x42; 32];
-    let keys: Vec<_> = [2048, 3072, 4096]
-        .into_iter()
-        .map(|bits| {
-            let key = Rsa::generate(bits).unwrap();
+    // Each size's key, and each benchmark's state, are set up when the first
+    // benchmark using them runs, outside the measurement (before `iter`), and
+    // only if one does (as in `rsa.rs`).
+    let sizes = [2048u32, 3072, 4096];
+    let keys = sizes.map(|bits| (bits, OnceCell::new()));
+    let key = |i: usize| {
+        let (bits, cell) = &keys[i];
+        cell.get_or_init(|| {
+            let key = Rsa::generate(*bits).unwrap();
             let vg_private = PrivateKey::from_crt(
                 BigUint::from_be_bytes(&key.n().to_vec()),
                 BigUint::from_be_bytes(&key.e().to_vec()),
@@ -77,6 +83,7 @@ pub fn bench(c: &mut Criterion) {
             let aws_public = RsaPublicKeyComponents { n: &n, e: &e }
                 .to_parsed_public_key(&RSA_PKCS1_2048_8192_SHA256)
                 .unwrap();
+            assert_eq!(sig.len(), *bits as usize / 8);
             (
                 PKey::from_rsa(key).unwrap(),
                 vg_private,
@@ -86,7 +93,7 @@ pub fn bench(c: &mut Criterion) {
                 aws_public,
             )
         })
-        .collect();
+    };
     let ctx = |pkey: &PKey<openssl::pkey::Private>, init: fn(&mut PkeyCtx<_>)| {
         let mut ctx = PkeyCtx::new(pkey).unwrap();
         init(&mut ctx);
@@ -96,29 +103,38 @@ pub fn bench(c: &mut Criterion) {
     };
 
     let mut g = c.benchmark_group("rsa_pkcs1_sign");
-    for (pkey, vg_private, _, sig, aws_private, _) in &keys {
-        let k = sig.len();
+    for (i, bits) in sizes.into_iter().enumerate() {
+        let k = bits as usize / 8;
         g.bench(BenchmarkId::new(VG, k), |b| {
+            let (_, vg_private, ..) = key(i);
             b.iter(|| {
                 black_box(vg_private)
                     .sign_pkcs1v15(black_box(&digest), Hash::Sha256)
                     .unwrap()
             })
         });
-        let mut c = ctx(pkey, |c| c.sign_init().unwrap());
-        let mut out = vec![0; k];
+        let out = RefCell::new(vec![0; k]);
+        let openssl = OnceCell::new();
         g.bench(BenchmarkId::new(OPENSSL, k), |b| {
+            let c =
+                openssl.get_or_init(|| RefCell::new(ctx(&key(i).0, |c| c.sign_init().unwrap())));
+            let (mut c, mut out) = (c.borrow_mut(), out.borrow_mut());
             b.iter(|| c.sign(black_box(&digest), Some(&mut out)).unwrap())
         });
-        let aws_sign = |digest: &[u8], out: &mut [u8]| {
-            let digest = Digest::import_less_safe(digest, &SHA256).unwrap();
-            aws_private
-                .sign_digest(&RSA_PKCS1_SHA256, &digest, out)
-                .unwrap()
-        };
-        aws_sign(&digest, &mut out);
-        assert_eq!(out, *sig);
+        let checked = OnceCell::new();
         g.bench(BenchmarkId::new(AWS_LC, k), |b| {
+            let (_, _, _, sig, aws_private, _) = key(i);
+            let aws_sign = |digest: &[u8], out: &mut [u8]| {
+                let digest = Digest::import_less_safe(digest, &SHA256).unwrap();
+                aws_private
+                    .sign_digest(&RSA_PKCS1_SHA256, &digest, out)
+                    .unwrap()
+            };
+            let mut out = out.borrow_mut();
+            checked.get_or_init(|| {
+                aws_sign(&digest, &mut out);
+                assert_eq!(*out, *sig);
+            });
             b.iter(|| aws_sign(black_box(&digest), &mut out))
         });
     }
@@ -128,25 +144,31 @@ pub fn bench(c: &mut Criterion) {
     // The same signatures, each made with a key loaded from its components
     // in the measurement, as a key used once is: the key's check and setup
     // are counted.
-    for (pkey, _, _, sig, _, _) in &keys {
-        let k = sig.len();
-        let rsa = pkey.rsa().unwrap();
-        let v: Vec<Vec<u8>> = [
-            rsa.n(),
-            rsa.e(),
-            rsa.d(),
-            rsa.p().unwrap(),
-            rsa.q().unwrap(),
-            rsa.dmp1().unwrap(),
-            rsa.dmq1().unwrap(),
-            rsa.iqmp().unwrap(),
-        ]
-        .iter()
-        .map(|x| x.to_vec())
-        .collect();
+    for (i, bits) in sizes.into_iter().enumerate() {
+        let k = bits as usize / 8;
+        let components = OnceCell::new();
+        let components = || {
+            components.get_or_init(|| {
+                let rsa = key(i).0.rsa().unwrap();
+                [
+                    rsa.n(),
+                    rsa.e(),
+                    rsa.d(),
+                    rsa.p().unwrap(),
+                    rsa.q().unwrap(),
+                    rsa.dmp1().unwrap(),
+                    rsa.dmq1().unwrap(),
+                    rsa.iqmp().unwrap(),
+                ]
+                .iter()
+                .map(|x| x.to_vec())
+                .collect::<Vec<Vec<u8>>>()
+            })
+        };
         g.bench(BenchmarkId::new(VG, k), |b| {
+            let v = components();
             b.iter(|| {
-                let v = black_box(&v);
+                let v = black_box(v);
                 let key = PrivateKey::from_crt(
                     BigUint::from_be_bytes(&v[0]),
                     BigUint::from_be_bytes(&v[1]),
@@ -163,8 +185,9 @@ pub fn bench(c: &mut Criterion) {
         });
         let mut out = vec![0; k];
         g.bench(BenchmarkId::new(OPENSSL, k), |b| {
+            let v = components();
             b.iter(|| {
-                let v = black_box(&v);
+                let v = black_box(v);
                 let bn = |i: usize| BigNum::from_slice(&v[i]).unwrap();
                 let key = Rsa::from_private_components(
                     bn(0),
@@ -183,8 +206,9 @@ pub fn bench(c: &mut Criterion) {
             })
         });
         g.bench(BenchmarkId::new(AWS_LC, k), |b| {
+            let v = components();
             b.iter(|| {
-                let v = black_box(&v);
+                let v = black_box(v);
                 let key = RsaKeyPair::from_components(&KeyPairComponents {
                     public_key: RsaPublicKeyComponents { n: &v[0], e: &v[1] },
                     d: &v[2][..],
@@ -204,20 +228,25 @@ pub fn bench(c: &mut Criterion) {
     g.finish();
 
     let mut g = c.benchmark_group("rsa_pkcs1_verify");
-    for (pkey, _, vg_public, sig, _, aws_public) in &keys {
-        let k = sig.len();
+    for (i, bits) in sizes.into_iter().enumerate() {
+        let k = bits as usize / 8;
         g.bench(BenchmarkId::new(VG, k), |b| {
+            let (_, _, vg_public, sig, ..) = key(i);
             b.iter(|| {
                 black_box(vg_public)
                     .verify_pkcs1v15(black_box(sig), &digest, Hash::Sha256)
                     .unwrap()
             })
         });
-        let mut c = ctx(pkey, |c| c.verify_init().unwrap());
+        let openssl = OnceCell::new();
         g.bench(BenchmarkId::new(OPENSSL, k), |b| {
+            let (pkey, _, _, sig, ..) = key(i);
+            let c = openssl.get_or_init(|| RefCell::new(ctx(pkey, |c| c.verify_init().unwrap())));
+            let mut c = c.borrow_mut();
             b.iter(|| assert!(c.verify(black_box(&digest), black_box(sig)).unwrap()))
         });
         g.bench(BenchmarkId::new(AWS_LC, k), |b| {
+            let (_, _, _, sig, _, aws_public) = key(i);
             b.iter(|| {
                 let digest = Digest::import_less_safe(black_box(&digest), &SHA256).unwrap();
                 black_box(aws_public)
@@ -232,15 +261,21 @@ pub fn bench(c: &mut Criterion) {
     // The same signatures, each verified with a key loaded from `(n, e)` in
     // the measurement, as a TLS client verifies a certificate's signature
     // with the key it has just parsed: the key's setup is counted.
-    for (pkey, _, _, sig, _, _) in &keys {
-        let k = sig.len();
-        let rsa = pkey.rsa().unwrap();
-        let (n, e) = (rsa.n().to_vec(), rsa.e().to_vec());
+    for (i, bits) in sizes.into_iter().enumerate() {
+        let k = bits as usize / 8;
+        let public = OnceCell::new();
+        let public = || {
+            public.get_or_init(|| {
+                let rsa = key(i).0.rsa().unwrap();
+                (rsa.n().to_vec(), rsa.e().to_vec())
+            })
+        };
         g.bench(BenchmarkId::new(VG, k), |b| {
+            let ((n, e), sig) = (public(), &key(i).3);
             b.iter(|| {
                 let key = PublicKey::new(
-                    BigUint::from_be_bytes(black_box(&n)),
-                    BigUint::from_be_bytes(black_box(&e)),
+                    BigUint::from_be_bytes(black_box(n)),
+                    BigUint::from_be_bytes(black_box(e)),
                 )
                 .unwrap();
                 key.verify_pkcs1v15(black_box(sig), &digest, Hash::Sha256)
@@ -248,10 +283,11 @@ pub fn bench(c: &mut Criterion) {
             })
         });
         g.bench(BenchmarkId::new(OPENSSL, k), |b| {
+            let ((n, e), sig) = (public(), &key(i).3);
             b.iter(|| {
                 let key = Rsa::from_public_components(
-                    BigNum::from_slice(black_box(&n)).unwrap(),
-                    BigNum::from_slice(black_box(&e)).unwrap(),
+                    BigNum::from_slice(black_box(n)).unwrap(),
+                    BigNum::from_slice(black_box(e)).unwrap(),
                 )
                 .unwrap();
                 let pkey = PKey::from_rsa(key).unwrap();
@@ -263,10 +299,11 @@ pub fn bench(c: &mut Criterion) {
             })
         });
         g.bench(BenchmarkId::new(AWS_LC, k), |b| {
+            let ((n, e), sig) = (public(), &key(i).3);
             b.iter(|| {
                 let key = RsaPublicKeyComponents {
-                    n: black_box(&n),
-                    e: black_box(&e),
+                    n: black_box(n),
+                    e: black_box(e),
                 }
                 .to_parsed_public_key(&RSA_PKCS1_2048_8192_SHA256)
                 .unwrap();
@@ -278,18 +315,23 @@ pub fn bench(c: &mut Criterion) {
     g.finish();
 
     let mut g = c.benchmark_group("rsa_pkcs1_recover");
-    for (pkey, _, vg_public, sig, _, _) in &keys {
-        let k = sig.len();
+    for (i, bits) in sizes.into_iter().enumerate() {
+        let k = bits as usize / 8;
         g.bench(BenchmarkId::new(VG, k), |b| {
+            let (_, _, vg_public, sig, ..) = key(i);
             b.iter(|| {
                 black_box(vg_public)
                     .recover_pkcs1v15(black_box(sig), Hash::Sha256)
                     .unwrap()
             })
         });
-        let mut c = ctx(pkey, |c| c.verify_recover_init().unwrap());
+        let openssl = OnceCell::new();
         let mut out = vec![0; k];
         g.bench(BenchmarkId::new(OPENSSL, k), |b| {
+            let (pkey, _, _, sig, ..) = key(i);
+            let c = openssl
+                .get_or_init(|| RefCell::new(ctx(pkey, |c| c.verify_recover_init().unwrap())));
+            let mut c = c.borrow_mut();
             b.iter(|| c.verify_recover(black_box(sig), Some(&mut out)).unwrap())
         });
     }
@@ -304,21 +346,26 @@ pub fn bench(c: &mut Criterion) {
     ] {
         let mut g = c.benchmark_group(format!("rsa_pkcs1_recover_fallback_e{exponent}"));
         for &bits in sizes {
-            let key = Rsa::generate_with_e(bits, &BigNum::from_u32(exponent).unwrap()).unwrap();
-            let public = PublicKey::new(
-                BigUint::from_be_bytes(&key.n().to_vec()),
-                BigUint::from_be_bytes(&key.e().to_vec()),
-            )
-            .unwrap();
-            let pkey = PKey::from_rsa(key).unwrap();
-            let mut signer = ctx(&pkey, |c| c.sign_init().unwrap());
-            let mut sig = vec![0; (bits / 8) as usize];
-            signer.sign(&digest, Some(&mut sig)).unwrap();
-            assert_eq!(public.recover_pkcs1v15(&sig, Hash::Sha256).unwrap(), digest);
-            g.bench(BenchmarkId::new(VG, sig.len()), |b| {
+            let state = OnceCell::new();
+            g.bench(BenchmarkId::new(VG, (bits / 8) as usize), |b| {
+                let (public, sig) = state.get_or_init(|| {
+                    let key =
+                        Rsa::generate_with_e(bits, &BigNum::from_u32(exponent).unwrap()).unwrap();
+                    let public = PublicKey::new(
+                        BigUint::from_be_bytes(&key.n().to_vec()),
+                        BigUint::from_be_bytes(&key.e().to_vec()),
+                    )
+                    .unwrap();
+                    let pkey = PKey::from_rsa(key).unwrap();
+                    let mut signer = ctx(&pkey, |c| c.sign_init().unwrap());
+                    let mut sig = vec![0; (bits / 8) as usize];
+                    signer.sign(&digest, Some(&mut sig)).unwrap();
+                    assert_eq!(public.recover_pkcs1v15(&sig, Hash::Sha256).unwrap(), digest);
+                    (public, sig)
+                });
                 b.iter(|| {
-                    black_box(&public)
-                        .recover_pkcs1v15(black_box(&sig), Hash::Sha256)
+                    black_box(public)
+                        .recover_pkcs1v15(black_box(sig), Hash::Sha256)
                         .unwrap()
                 })
             });
