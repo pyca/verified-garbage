@@ -210,6 +210,21 @@ pub mod vg_bench_micro {
     mulloop!(sqr_chain_adx, super::vg_p384_mul_mod_p_adx::vg_p384_mul_mod_p_adx, 0, 0, 0, 0, 0, 0);
     mulloop!(sqr_indep_adx, super::vg_p384_mul_mod_p_adx::vg_p384_mul_mod_p_adx, 96, 0, 0, 144, 48, 48);
 
+    /// 1000 dependent `add`s, `n` times: 1000 cycles each.
+    ///
+    /// # Safety
+    /// None.
+    #[unsafe(naked)]
+    pub unsafe extern "sysv64" fn cal_add(_state: *mut u64, n: u64) {
+        core::arch::naked_asm!(
+            "xor eax, eax",
+            "2:",
+            ".rept 1000", "add rax, rsi", ".endr",
+            "sub rsi, 1", "jne 2b",
+            "ret",
+        )
+    }
+
     /// Main's selection of one entry of 32 from one comb (3072 bytes), `n` times.
     ///
     /// # Safety

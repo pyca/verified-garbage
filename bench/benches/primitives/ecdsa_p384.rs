@@ -98,11 +98,11 @@ pub fn bench(c: &mut Criterion) {
     {
         for w in [
             "mul_chain", "mul_indep", "sqr_chain", "sqr_indep",
-            "mul_chain_adx", "mul_indep_adx", "sqr_chain_adx", "sqr_indep_adx", "select",
+            "mul_chain_adx", "mul_indep_adx", "sqr_chain_adx", "sqr_indep_adx", "select", "cal_add",
         ] {
             let mut g = c.benchmark_group(format!("p384_micro_{w}"));
             g.bench(BenchmarkId::new(VG, 1000), |b| {
-                b.iter(|| verified_garbage::bench_micro::run(black_box(w), if w == "select" { 1000 } else { 500 }))
+                b.iter(|| verified_garbage::bench_micro::run(black_box(w), if w == "select" || w == "cal_add" { 1000 } else { 500 }))
             });
             g.finish();
         }
