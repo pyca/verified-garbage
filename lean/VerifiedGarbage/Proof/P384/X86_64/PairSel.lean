@@ -16,6 +16,8 @@ import VerifiedGarbage.Proof.Weierstrass.X86_64.TCombHJ
 import VerifiedGarbage.Proof.Weierstrass.X86_64.HEntry
 import VerifiedGarbage.Proof.Weierstrass.TCombWords
 import VerifiedGarbage.Proof.Weierstrass.X86_64.TCombSelect
+import VerifiedGarbage.Proof.Weierstrass.X86_64.Loop
+import VerifiedGarbage.Proof.Framework.X86_64.VecKeep
 public import VerifiedGarbage.Proof.Weierstrass.X86_64.TCombLay
 
 /-!
@@ -35,7 +37,7 @@ accumulators are kept.
 namespace VG.Proof.P384.X86_64.Pairs
 
 open VG VG.X86_64 VG.Impl.Mont.X86_64 VG.Impl.P384.X86_64.Pairs VG.Proof.Mont.X86_64 VG.Proof.Mont
-open VG.Proof.Weierstrass.X86_64 (imm32_eq dword_movq selSetupG_ok hdigit_ok)
+open VG.Proof.Weierstrass.X86_64 (imm32_eq dword_movq selSetupG_ok hdigit_ok countLoop_ok)
 open VG.Impl.Weierstrass.X86_64 (TCombCfg)
 open VG.Proof.Weierstrass.X86_64 (TblMem wordsVal_wordOf)
 open VG.Proof.Weierstrass (hIdx hIdx_lt Region.contains_off)
@@ -633,5 +635,81 @@ theorem fold_ok (K : TCombCfg) {s : State} {base : Addr} {size : Nat} (hs : Scr 
     simp only [show (6 + j) % 6 = j by omega, show ¬ (6 + j < 6) by omega, ↓reduceIte]
   · rw [← c₁.2.1]; exact b
   · exact ⟨fun r => (g.1 r).trans (c₁.1 r (by simp)), g.2.1.trans c₁.2.2.1, g.2.2.trans c₁.2.2.2⟩
+
+/-! ## The selection's loop -/
+
+/-- `rcx = rcx - 1`, `ZF` for zero. -/
+theorem decRcx_ok (s : State) {k : Nat} (hk : 1 ≤ k) (hk' : k < 2 ^ 63) (hc : s.gpr .rcx = BitVec.ofNat 64 k) :
+    WP isa (.block [.alu .sub .rcx (.imm 1)]) s fun t =>
+      t.gpr .rcx = BitVec.ofNat 64 (k - 1) ∧ t.zf = some (decide (k - 1 = 0)) ∧ Keeps [.rcx] s t := by
+  apply WP.of_runBlock
+  simp only [runBlock_cons, runStep_some, runBlock_nil, exec, execAlu, readSrc, Option.bind_some,
+    RegUpd.gpr_setReg, ite_true, Option.some.injEq, exists_eq_left', hc, RegUpd.zf_setReg, RegUpd.zf_arithFlags]
+  have e1 : (1 : BitVec 32).signExtend 64 = BitVec.ofNat 64 1 := by decide
+  have hv : BitVec.ofNat 64 k - BitVec.ofNat 64 1 = BitVec.ofNat 64 (k - 1) := by
+    apply BitVec.eq_of_toNat_eq
+    rw [BitVec.toNat_sub, BitVec.toNat_ofNat, BitVec.toNat_ofNat, BitVec.toNat_ofNat]
+    rw [Nat.mod_eq_of_lt (by omega : k < 2 ^ 64), Nat.mod_eq_of_lt (by omega : k - 1 < 2 ^ 64)]
+    omega
+  rw [e1, hv]
+  refine ⟨rfl, ?_, fun r hr => ?_, rfl, rfl, rfl⟩
+  · congr 1
+    by_cases h : k - 1 = 0
+    · rw [h]; simp
+    · simp only [h, decide_false]
+      apply beq_false_of_ne
+      intro he
+      have := congrArg BitVec.toNat he
+      rw [BitVec.toNat_ofNat, Nat.mod_eq_of_lt (by omega)] at this
+      exact h this
+  · simp only [List.mem_singleton] at hr
+    simp only [RegUpd.gpr_setReg, RegUpd.gpr_arithFlags, hr, ite_false]
+
+theorem movRcx_ok (s : State) {v : Nat} (hv : v < 2 ^ 31) :
+    WP isa (.block [.mov32 .rcx (.imm (BitVec.ofNat 32 v))]) s fun t =>
+      t.gpr .rcx = BitVec.ofNat 64 v ∧ Keeps [.rcx] s t := by
+  apply WP.of_runBlock
+  simp only [runBlock_cons, runStep_some, runBlock_nil, exec, readSrc32, Option.map_some, State.setReg32,
+    RegUpd.gpr_setReg, ite_true, Option.some.injEq, exists_eq_left']
+  refine ⟨imm32_eq hv, fun q hq => ?_, rfl, rfl, rfl⟩
+  simp only [List.mem_singleton] at hq
+  simp only [RegUpd.gpr_setReg, hq, ite_false]
+
+/-- `selLoop`: the 16 units of a selection. -/
+theorem selLoop_ok {s : State} {base : Addr} {size : Nat} (hs : Scr s base size) (hsz : CTR + 16 ≤ size)
+    {m₀ : Mem} {idx inc : BitVec 128} {σ : Sel} (hσ : SelOk base size m₀ idx inc σ 16 s) :
+    WP isa selLoop s fun t => SelOk base size m₀ idx inc (stepN m₀ idx inc 16 σ) 0 t ∧
+      Fr [.rax, .rcx] base selW s t ∧ (∀ x, (∀ q : Nat, q < 12 → x ≠ selX q) → x ≠ .xmm12 → x ≠ .xmm13 →
+        t.xmm x = s.xmm x) ∧ t.syms = s.syms := by
+  unfold selLoop
+  refine WP.seq (WP.mono_syms (WP.vecKeep (by decide) (movRcx_ok s (v := 16) (by decide)))
+    fun t₀ ⟨⟨c₀, k₀⟩, x₀, _⟩ sy₀ => ?_)
+  have hs₀ := hs.of_keeps k₀ (by decide)
+  have F₀ : Fr [.rax, .rcx] base selW s t₀ := (Fr.of_keeps k₀).mono (fun r hr => by
+    rw [List.mem_singleton.mp hr]; decide) fun _ h => h
+  refine countLoop_ok (Inv := fun k t => t.gpr .rcx = BitVec.ofNat 64 k ∧
+      SelOk base size m₀ idx inc (stepN m₀ idx inc (16 - k) σ) k t ∧ Fr [.rax, .rcx] base selW s t ∧
+      (∀ x, (∀ q : Nat, q < 12 → x ≠ selX q) → x ≠ .xmm12 → x ≠ .xmm13 → t.xmm x = s.xmm x) ∧ t.syms = s.syms)
+    (n := 16) (fun k t h1 h2 ⟨c, S, F, X, Y⟩ => ?_) (fun t ⟨_, S, F, X, Y⟩ => ⟨S, F, X, Y⟩) (by decide)
+    ⟨c₀, ?_, F₀, fun x _ _ _ => by rw [x₀], sy₀⟩
+  · have ht := F.scr hs (by decide)
+    rw [show 16 - k = (16 - k) by rfl] at S
+    obtain ⟨n, rfl⟩ : ∃ n, k = n + 1 := ⟨k - 1, by omega⟩
+    rw [WP.block_append_iff]
+    refine WP.mono_syms (selUnitOk_ok ht hsz S) fun u ⟨Su, Fu, Xu⟩ syu => ?_
+    have hu := Fu.scr ht (by decide)
+    refine WP.mono_syms (WP.vecKeep (by decide) (decRcx_ok u (k := n + 1) (by omega) (by omega)
+      (by rw [Fu.gpr _ (by decide), c]))) fun v ⟨⟨cv, zv, kv⟩, xv, _⟩ syv => ⟨⟨cv, ?_, ?_, ?_, ?_⟩, zv⟩
+    · have SV := SelOk.of_fr Su (Fr.of_keeps (W := fun _ => False) (base := base) kv) (fun _ h => h.elim)
+        hs.nowrap hsz fun x _ => by rw [xv]
+      rw [show 16 - (n + 1 - 1) = 16 - (n + 1) + 1 by omega, stepN_succ']
+      simpa using SV
+    · exact (F.trans (Fu.mono (fun r hr => by rw [List.mem_singleton.mp hr]; decide) fun _ h => h)).trans
+        ((Fr.of_keeps (W := fun _ => False) (base := base) kv).mono (fun r hr => by
+          rw [List.mem_singleton.mp hr]; decide) fun _ h => h.elim)
+    · intro x hx h12 h13; rw [xv, Xu x hx h12 h13, X x hx h12 h13]
+    · rw [syv, syu, Y]
+  · exact SelOk.of_fr hσ (Fr.of_keeps (W := fun _ => False) (base := base) k₀) (fun _ h => h.elim) hs.nowrap hsz
+      fun x _ => by rw [x₀]
 
 end VG.Proof.P384.X86_64.Pairs

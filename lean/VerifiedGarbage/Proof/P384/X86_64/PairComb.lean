@@ -772,6 +772,16 @@ theorem stepP_ok (hk : PK K oneS) (hF : CFix K tsym C P base size B T tbl s₀) 
         [.mov .rbx (.mem (sc RBXW))] ++ [.alu .test .rbx (.reg .rbx)] from rfl, WP.block_append_iff]
       exact WP.mono (ldb I₆ (w₆.trans w₄)) fun v₇ ⟨I₇, b₇, _⟩ => fin I₇ b₇
 
+/-- The loop over the combs, from `rbx = 63`. -/
+theorem loopP_ok (hk : PK K oneS) (hF : CFix K tsym C P base size B T tbl s₀) [NeZero C.p] {g : Prop}
+    (hsafe : HSafeZ C B 6 4 16 g) {s : State} (hI : CInv K C P base size B T s₀ s g (zAtT B 6 4 16 63) 63)
+    (hb : s.gpr .rbx = BitVec.ofNat 64 63) :
+    WP isa (.loop (stepP K tsym oneS).inline .ne) s fun s' =>
+      CInv K C P base size B T s₀ s' g (zAtT B 6 4 16 0) 0 :=
+  countLoop_ok (Inv := fun j s => CInv K C P base size B T s₀ s g (zAtT B 6 4 16 j) j ∧
+      s.gpr .rbx = BitVec.ofNat 64 j) (n := 63)
+    (fun j s h1 h2 ⟨I, b⟩ => stepP_ok hk hF h1 (by omega) hsafe I b) (fun _ h => h.1) (by decide) ⟨hI, hb⟩
+
 end
 
 end VG.Proof.P384.X86_64.Pairs
