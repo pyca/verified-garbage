@@ -23,6 +23,15 @@ def tcombWords (n R p : Nat) (tbl : List (List (Nat × Nat))) : List (BitVec 64)
   tbl.flatMap fun t => t.flatMap fun (x, y) =>
     (List.range n).map (wordOf (x * R % p)) ++ (List.range n).map (wordOf (y * R % p))
 
+/-- The words of the tables `tbl` (affine points, below `p`), plain (not in
+Montgomery form), `n` words a coordinate, little-endian, by columns: table
+after table, and in each table word `w` of every entry's `x` for `w < n`, then
+of every entry's `y`, entry after entry; so that one load reads the same word
+of consecutive entries. -/
+def tcombWordsCols (n : Nat) (tbl : List (List (Nat × Nat))) : List (BitVec 64) :=
+  tbl.flatMap fun t => (List.range (2 * n)).flatMap fun c =>
+    t.map fun e => wordOf (if c < n then e.1 else e.2) (c % n)
+
 /-- Elements `0, 2, 4, …` of `l`: of a row of `[m]G` for `m = 1, 2, …`, the odd
 multiples. -/
 def evens {α : Type} : List α → List α
