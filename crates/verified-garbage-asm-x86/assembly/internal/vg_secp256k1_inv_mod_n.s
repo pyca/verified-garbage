@@ -1,10 +1,10 @@
-// The functions of `src/internal/vg_inv256_mod_n.rs` of `verified-garbage-asm-x86`, as text: generated from
+// The functions of `src/internal/vg_secp256k1_inv_mod_n.rs` of `verified-garbage-asm-x86`, as text: generated from
 // Lean (`lean/VerifiedGarbage/TCB/Rust.lean`) with them, and not compiled.
 // Each instruction the printer encodes is here as its text, and in
 // `src/` as its machine code, which `lean/VerifiedGarbage/TCB/<ISA>/Encode.lean`
 // gives.
 
-vg_inv256_mod_n:
+vg_secp256k1_inv_mod_n:
 	mov eax, DWORD PTR [edi+96]
 	mov DWORD PTR [edi+1504], eax
 	mov eax, DWORD PTR [edi+100]

@@ -864,7 +864,7 @@ vg_ecdh_secp256k1:
 	mov DWORD PTR [edi+1884], eax
 	mov eax, -1
 	mov DWORD PTR [edi+1888], eax
-	call {vg_inv256_mod_p}
+	call {vg_secp256k1_inv_mod_p}
 	mov eax, 1640
 	mov ecx, 1576
 	mov edx, 992

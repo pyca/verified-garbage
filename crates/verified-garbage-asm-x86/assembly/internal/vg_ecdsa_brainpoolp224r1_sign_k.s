@@ -516,7 +516,7 @@ vg_ecdsa_brainpoolp224r1_sign_k:
 	mov DWORD PTR [edi+1884], eax
 	mov eax, 0
 	mov DWORD PTR [edi+1888], eax
-	call {vg_inv256_mod_p}
+	call {vg_brainpoolp224r1_inv_mod_p}
 	mov eax, 1640
 	mov ecx, 1576
 	mov edx, 992
@@ -691,7 +691,7 @@ vg_ecdsa_brainpoolp224r1_sign_k:
 	mov DWORD PTR [edi+1884], eax
 	mov eax, 0
 	mov DWORD PTR [edi+1888], eax
-	call {vg_inv256_mod_n}
+	call {vg_brainpoolp224r1_inv_mod_n}
 	mov eax, 1640
 	mov ecx, 1576
 	mov edx, 992

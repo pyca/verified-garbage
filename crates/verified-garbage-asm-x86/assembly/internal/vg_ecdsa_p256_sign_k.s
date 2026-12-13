@@ -519,7 +519,7 @@ vg_ecdsa_p256_sign_k:
 	mov DWORD PTR [edi+1884], eax
 	mov eax, -6401
 	mov DWORD PTR [edi+1888], eax
-	call {vg_inv256_mod_p}
+	call {vg_p256_inv_mod_p}
 	mov eax, 1640
 	mov ecx, 1576
 	mov edx, 992
@@ -694,7 +694,7 @@ vg_ecdsa_p256_sign_k:
 	mov DWORD PTR [edi+1884], eax
 	mov eax, -1108561035
 	mov DWORD PTR [edi+1888], eax
-	call {vg_inv256_mod_n}
+	call {vg_p256_inv_mod_n}
 	mov eax, 1640
 	mov ecx, 1576
 	mov edx, 992
