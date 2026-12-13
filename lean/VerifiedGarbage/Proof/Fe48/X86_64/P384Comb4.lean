@@ -86,7 +86,7 @@ theorem rhoM_next {d : Nat} {L : Nat → Nat} {m m' : Mem} (h : Wide.RhoM 8 d L 
 
 /-- What the comb leaves before `toR`. -/
 def SumPost (base T : Addr) (s t : State) : Prop :=
-  P384.Comb.CR base t ∧ KeepRegs (.r10 :: stepR) s t ∧ Unch base combW s.mem t.mem ∧ t.syms = s.syms ∧
+  P384.Comb.CR base t ∧ KeepRegs (.rbp :: .r10 :: stepR) s t ∧ Unch base combW s.mem t.mem ∧ t.syms = s.syms ∧
     Holds 0 8 t one4 (sXk P384.Comb.rho ((accF s.mem T (Bk s.mem base) 0).add (accF s.mem T (Bk s.mem base) 1).dbl))
 
 theorem comb4_sum {s : State} (hs : Scr s base 8192) (hT : HTab4 base T s) {c : Prog isa} {Q : State → Prop} (hc : ∀ t, SumPost base T s t → WP isa c t Q) :
@@ -105,8 +105,7 @@ theorem comb4_sum {s : State} (hs : Scr s base 8192) (hT : HTab4 base T s) {c : 
   have Usc : Unch base (initW ++ setW ++ midW) s.mem c.mem := Usb.trans Uc
   have Uac : Unch base (setW ++ midW) a.mem c.mem := Ub.trans Uc
   have B2c : Bits2 (Bk s.mem base) base c.mem := bits2_next B2a Uac (by decide)
-  have pc : Mont.word c.mem base 7936 = BitVec.ofNat 64 0 := by
-    rw [Uac.word (fun w hw => by revert w hw; decide) (by omega)]; exact pa
+  have pc : c.gpr .rbp = BitVec.ofNat 64 0 := by rw [kc.gpr _ (by decide), kb.gpr _ (by decide)]; exact pa
   have Hc' : ∀ h < 2, Holdsu U8 0 8 (view geo4 base h c) mK0 (vals (st0 s.mem T (XB (Bk s.mem base) 2) h).1 (st0 s.mem T (XB (Bk s.mem base) 2) h).2.1
       (st0 s.mem T (XB (Bk s.mem base) 2) h).2.2) := fun h hh => by
     have Uc' : Unch base ((6144, 512) :: [(3008, 120), (3136, 120), (3776, 192), (3696, 64)]) b.mem c.mem :=

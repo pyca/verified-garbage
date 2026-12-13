@@ -27,8 +27,8 @@ after it.
 The slots of the accumulators' elements are from `W4` (`SE`, `SA`, `SB`, `ST`
 as in `Pts.lean`, then `SN` and the quadrupling's `TQ`); the bits of `B` at
 `TB4`; the two entries selected at `EN4` and `EN24`, and their signs at `SG4`;
-`K`'s rows at `r10 + KR` (`P384Mul8n.lean`); the pass at `PASS`; and the
-element one at `ONE`.
+`K`'s rows at `r10 + KR` (`P384Mul8n.lean`); and the element one at `ONE`.
+The pass is in `rbp`, which no step writes.
 -/
 
 @[expose] public section
@@ -47,7 +47,6 @@ def TB4 : Nat := 2240
 def EN24 : Nat := 3008
 def EN4 : Nat := 3136
 def SG4 : Nat := 3696
-def PASS : Nat := 7936
 def ONE : Nat := 8112
 
 /-- A call of `mul8n`. -/
@@ -205,12 +204,12 @@ def kRowsNum : Nat := krows.foldr (fun w a => w + 2 ^ 64 * a) 0
 
 /-- `B`, the bits of `B` at `TB2` and those of `⌊B / 4⌋` and `⌊B / 8⌋` at
 `TB4` (rounds 2 and 3, the first pass's), and the constants: `ρ⁻¹`, `K`'s
-rows, the pass, the signs and the element one. -/
+rows, the signs and the element one; the pass in `rbp`. -/
 def init4 : Prog isa :=
   .seq (.block (WinCfg.addConst 6 P384.Comb.KS P384.Comb.KD P384.HComb.c0)) <| .seq (bits P384.Comb.KD TB2 56) <|
   .block (copy 48 TB4 (TB2 + 2) ++ copy 48 (TB4 + 384) (TB2 + 3) ++ setConst 8 RI4 (limbWords P384.rInv) ++ setConst 30 P384.Comb.KC P384.knum ++
     ([.mov .r10 (.reg .rdi), .alu .add .r10 (.imm (BitVec.ofNat 32 P384.Comb.KC))] : List Instr) ++ setConst 12 (P384.Comb.KC + KR) kRowsNum ++
-    setConst 1 PASS 0 ++ setConst 8 SG4 0 ++ setConst 8 ONE 1 ++ ([.alu32 .xor .rbx (.reg .rbx)] : List Instr))
+    setConst 8 SG4 0 ++ setConst 8 ONE 1 ++ ([.alu32 .xor .rbx (.reg .rbx), .alu32 .xor .rbp (.reg .rbp)] : List Instr))
 
 /-- The first points (digits 0 and 16) to slot `ST`, the next (1 and 17) to
 `SE`, and the accumulators from them: `(1, 1, y, x)` of the first and `R`
@@ -229,8 +228,8 @@ def quadPhase : Prog isa :=
 /-- The two passes. -/
 def passes : Prog isa :=
   .loop (.seq (.loop step4 .ne) <|
-    .seq (.block [.mov .rax (.mem (at_ .rdi PASS)), .alu .add .rax (.imm 1), .store (at_ .rdi PASS) .rax, .alu .cmp .rax (.imm 1)]) <|
-    .seq (.ite .ne (.block []) quadPhase) (.block [.mov .rax (.mem (at_ .rdi PASS)), .alu .cmp .rax (.imm 2)])) .ne
+    .seq (.block [.alu .add .rbp (.imm 1), .alu .cmp .rbp (.imm 1)]) <|
+    .seq (.ite .ne (.block []) quadPhase) (.block [.alu .cmp .rbp (.imm 2)])) .ne
 
 /-! ## The sum
 
