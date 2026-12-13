@@ -19,8 +19,8 @@ first starts by doubling `A` (`dblZ`: 7 products and 2 squares). In
 formula reads a coordinate before it writes it. `combHJ` is one loop over all its combs,
 `rbx = c + nc r + 1` counting down from `s nc`: each comb's digit from the planes of the bits
 (`bitsPl`, so that every round reads them with one stride from `w (rbx - 1)`), its table
-`c = (rbx - 1) mod nc` (`selSetupG`, `modNc`), and `A` doubled before each round's first comb
-but the first round's (`rbx mod nc = 0`). In the comb with a top comb
+`c = (rbx - 1) mod nc` (`selSetupG`, `modNc`), and `A` doubled after comb `0` of every round but
+round `0` (`rbx mod nc = 0`, `rbx ≠ 0`, after the decrement). In the comb with a top comb
 (`combHJT`), and for the doubling for any `a`, which does not, they write `D`
 and their `ZZZ` to `neg`, the negation's temporary, which are copied to `A`
 and `S.t5`. The mixed addition fails for `A = O` and for equal points:
@@ -123,8 +123,12 @@ def roundsHJ (s : Nat) : Nat → Prog isa
 def modStepI (nc : Nat) : List Instr :=
   [.mov .rcx (.reg .rax), .alu .sub .rax (.imm (BitVec.ofNat 32 nc)), .cmov .b .rax (.reg .rcx)]
 
-/-- `rax = rbx mod nc` for `rbx < s nc`: `s - 1` steps of `modStepI` from `rbx`, through `rcx`. -/
-def modNc (s nc : Nat) : List Instr := .mov .rax (.reg .rbx) :: (List.replicate (s - 1) (modStepI nc)).flatten
+/-- `rax = rbx mod nc` for `rbx < s nc`: `rax = rbx`, then `s - 1` steps of `rax = rax - nc` unless
+that borrows, the first restoring `rbx` and the others `rcx` (`modStepI`). -/
+def modNc (s nc : Nat) : List Instr :=
+  .mov .rax (.reg .rbx) :: (if s ≤ 1 then [] else
+    [.alu .sub .rax (.imm (BitVec.ofNat 32 nc)), .cmov .b .rax (.reg .rbx)] ++
+      (List.replicate (s - 2) (modStepI nc)).flatten)
 
 /-- `rdx` = table `rbx mod nc`'s address, for `rbx < s nc` (`modNc`), from the static `tsym`'s,
 through `rax` and `rcx`. -/
@@ -151,27 +155,28 @@ def selHJ (s nc : Nat) : Prog isa := if K.dblA then K.selectLG s nc else K.selec
 `A` before they write it; those for any `a` do not, and write `D` (`dblHJ`). -/
 def dblHJI : Prog isa := if K.dblA then K.dblHJ else fprogB K.M (dblZ K.S K.A K.AZ K.A)
 
-/-- Comb `rbx - 1 = c + nc r` (comb `c` of round `r < s`, with `rbx` counting down), in place:
-`A` doubled first where it is the first comb of a round after the first (`rbx mod nc = 0`),
-then its entry (from the planes of bits, `hdigit 1 0`, and table `c`, `selHJ`), negated if its
-top tooth is clear, added to `A` (and `ZZZ` in `S.t5`) by the mixed addition, which reads each
-coordinate of `A` before it writes it; then `ZF` for `rbx = 0`. -/
+/-- Comb `rbx - 1 = c + nc r` (comb `c` of round `r < s`, with `rbx` counting down), in place: its
+entry (from the planes of bits, `hdigit 1 0`, and table `c`, `selHJ`), negated if its top tooth is
+clear, added to `A` (and `ZZZ` in `S.t5`) by the mixed addition, which reads each coordinate of
+`A` before it writes it; then `A` doubled where that was comb `0` of a round but round `0`
+(`rbx mod nc = 0`, `rbx ≠ 0`), and `ZF` for `rbx = 0`. -/
 def stepHJI (s nc : Nat) : Prog isa :=
-  .seq (.block (modNc s nc ++ [.alu .test .rax (.reg .rax)])) <|
-  .seq (.ite .ne (.block []) K.dblHJI) <|
   .seq (.block ([.alu .sub .rbx (.imm 1)] ++ K.hdigit 1 0)) <|
   .seq (K.selHJ s nc) <|
   .seq (.block (K.hnegY 1 0)) <|
   .seq (fprogB K.M (maddZ K.S K.A K.EZ K.A)) <|
-  .block [.alu .test .rbx (.reg .rbx)]
+  .seq (.block (modNc s nc ++ [.alu .test .rax (.reg .rax)])) <|
+  .ite .ne (.block [.alu .test .rbx (.reg .rbx)])
+    (.seq (.block [.alu .test .rbx (.reg .rbx)])
+      (.ite .e (.block []) (.seq K.dblHJI (.block [.alu .test .rbx (.reg .rbx)]))))
 
 /-- `A = (X·ZZZ : Y·ZZ : ZZ·ZZZ)`, through `t0`. -/
 def outOpsZ : List FOp := [.mul K.A.x K.A.x K.S.t5, .mul K.A.y K.A.y K.A.z, .mul K.A.z K.A.z K.S.t5]
 
 /-- The signed comb from the planes of bits (`bitsPl`), all its combs in one loop: `A` the entry
 of comb `nc - 1` of round `s - 1` (affine, so `ZZ = ZZZ = 1`), the others added from the last
-down (`stepHJI`, `rbx = c + nc r` from `s nc - 1`, each round's sum doubled before the next's
-first comb); then `A` in projective coordinates (`outOpsZ`), with `Y = 1` where `Z = 0`
+down (`stepHJI`, `rbx = c + nc r` from `s nc - 1`, every round's sum but round `0`'s doubled after
+its comb `0`); then `A` in projective coordinates (`outOpsZ`), with `Y = 1` where `Z = 0`
 (`outFix`). -/
 def combHJ (s : Nat) : Prog isa :=
   .seq (.block ([.mov32 .rbx (.imm (BitVec.ofNat 32 (K.J - 1)))] ++ K.hdigit 1 0)) <|
