@@ -35,6 +35,7 @@ vg_camellia_crypt1_aesni:
 	punpcklqdq xmm1, xmm2
 	movdqa xmm0, xmm3
 	punpcklqdq xmm0, xmm2
+	.p2align 6
 24:
 	pshufd xmm2, xmm0, 78
 	pxor xmm2, xmm0
