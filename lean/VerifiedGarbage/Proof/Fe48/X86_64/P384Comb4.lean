@@ -1,6 +1,8 @@
 module
 
 public import VerifiedGarbage.Proof.Fe48.X86_64.P384Step4
+public import VerifiedGarbage.Proof.Weierstrass.HambTwo
+public import VerifiedGarbage.Proof.Weierstrass.HambSafe
 import VerifiedGarbage.Proof.Framework.X86_64.Exec
 import VerifiedGarbage.Proof.Framework.Offset
 import VerifiedGarbage.Proof.Framework.Omega
@@ -158,6 +160,128 @@ theorem comb4_out {M : Impl.Mont.Mod} (h : P384.Comb.MP M) {s : State} (hs : Scr
   have Ud' : Unch base fW4 s.mem d.mem := Ud.cover (by decide)
   refine WP.mono (P384.Comb.toR_ok h Rd (hM.unch Ud' (by rw [h.n, h.mo]; decide) nw) Hd) fun t ⟨Ft, Mt, lt, ex, ey, ez⟩ => ?_
   refine ⟨(kd.mono (by decide)).trans (Ft.keep.mono (by decide)), (Ud'.trans Ft.unch).cover (by decide), Mt, lt, fun hC Q hJ hQ => out_sXk hC hJ hQ ex ey ez⟩
+
+end
+
+/-! ## The points -/
+
+section
+open VG.Spec.Weierstrass (onCurve)
+variable {base T : Addr} {P : Spec.Weierstrass.Point Cv}
+
+theorem xb_bits {B sh c h : Nat} (hc : c < 16) (hh : h < 2) :
+    hLow (XB B sh) 6 4 (c + 16 * h) 0 = hLow B 6 4 c (sh + h) ∧ hTop (XB B sh) 6 4 (c + 16 * h) 0 = hTop B 6 4 c (sh + h) := by
+  rcases (by omega : h = 0 ∨ h = 1) with rfl | rfl
+  · refine ⟨hornerS_congr fun j hj => ?_, ?_⟩
+    · have hj : j < 5 := hj
+      unfold hBitN; rw [XB_bit _ _ (by omega), ite_eq_left (by omega)]
+      exact congrArg (fun q => (B.testBit q).toNat) (by omega)
+    · unfold hTop; rw [XB_bit _ _ (by omega), ite_eq_left (by omega)]
+      exact congrArg B.testBit (by omega)
+  · refine ⟨hornerS_congr fun j hj => ?_, ?_⟩
+    · have hj : j < 5 := hj
+      unfold hBitN; rw [XB_bit _ _ (by omega), ite_eq_right (by omega)]
+      exact congrArg (fun q => (B.testBit q).toNat) (by omega)
+    · unfold hTop; rw [XB_bit _ _ (by omega), ite_eq_right (by omega)]
+      exact congrArg B.testBit (by omega)
+
+/-- What the table holds: entry `e` of comb `c` is `[hVal 6 4 c e]P`. -/
+def TabRep (m : Mem) (T : Addr) (P : Spec.Weierstrass.Point Cv) : Prop :=
+  ∀ c < 16, ∀ e < 32, Rep Cv (Fin.ofNat p (wordsVal m T (3072 * c + 96 * e) 6)) (Fin.ofNat p (wordsVal m T (3072 * c + 96 * e + 48) 6)) 1 (zmul (hVal 6 4 c e) P)
+
+/-- A half's entry of comb `c`: the digit of round `sh + h`. -/
+theorem tent_rep {m : Mem} (hent : TabRep m T P) {B sh c h : Nat} (hc : c < 16) (hh : h < 2) :
+    Rep Cv (tent m T (XB B sh) (c + 16 * h)).1 (tent m T (XB B sh) (c + 16 * h)).2 1 (zmul (hDig B 6 4 c (sh + h)) P) := by
+  obtain ⟨l, t⟩ := xb_bits (B := B) (sh := sh) hc hh
+  have hI : hIdx (XB B sh) 6 4 (c + 16 * h) 0 = hIdx B 6 4 c (sh + h) := by unfold hIdx; rw [l, t]
+  have hm : (c + 16 * h) % 16 = c := by omega
+  have r := hent c hc _ (hIdx_lt B 6 4 c (sh + h))
+  unfold tent
+  rw [hI, t, hm, hDig_eq (by decide)]
+  cases hTop B 6 4 c (sh + h)
+  · simp only [sgn, Bool.not_false, Bool.false_eq_true, ↓reduceIte, Int.neg_one_mul]
+    rw [zmul_neg]
+    exact r.negY
+  · simp only [sgn, Bool.not_true, Bool.false_eq_true, ↓reduceIte, Int.one_mul]
+    exact r
+
+/-- A step's mixed addition. -/
+theorem nxt_inv (hC : Law Cv) (ha : AM3 Cv) (hO : PrimeOrder Cv) (hP : onCurve Cv P = true) (hP0 : P ≠ .infinity) {S d : Int}
+    (u0 : ¬ (Cv.n : Int) ∣ S) (u1 : ¬ (Cv.n : Int) ∣ S - d) {A : J3 p} (hA : InvJ Cv A.X A.Y A.Z (zmul S P)) {e : Fin p × Fin p}
+    (he : Rep Cv e.1 e.2 1 (zmul d P)) : InvJ Cv (nxt A e).X (nxt A e).Y (nxt A e).Z (zmul (S + d) P) := by
+  have r := rep1 hC he
+  have ne : zmul S P ≠ .affine e.1 e.2 := fun h => by
+    rw [← r] at h
+    exact u1 (Window5.zmul_dvd hC hO hP hP0 h)
+  have on : onCurve Cv (Spec.Weierstrass.Point.affine e.1 e.2) = true := by rw [← r]; exact hC.onCurve_zmul hP _
+  have := InvJ.madd hC ha (hC.onCurve_zmul hP _) on hA (hz_ne hC hO hP hP0 u0 hA) ne
+  have e' := J3.next_eq (m := Cv.p) A e.1 e.2
+  rw [← e', ← r, hC.add_zmul hP] at this
+  exact this
+
+/-- Steps `i` on of a half, each adding the entry its index names. -/
+theorem iter_inv (hC : Law Cv) (ha : AM3 Cv) (hO : PrimeOrder Cv) (hP : onCurve Cv P = true) (hP0 : P ≠ .infinity) {m : Mem} {X h i0 : Nat}
+    {S dg : Nat → Int} (hS : ∀ j, S (j + 1) = S j + dg j) (hE : ∀ j ≤ 15, Rep Cv (tent m T X (j + 16 * h)).1 (tent m T X (j + 16 * h)).2 1 (zmul (dg j) P))
+    (hsafe : ∀ j, i0 ≤ j → j ≤ 15 → ¬ (Cv.n : Int) ∣ S j ∧ ¬ (Cv.n : Int) ∣ S j - dg j) :
+    ∀ k i (st : J3 p × (Fin p × Fin p) × (Fin p × Fin p)), i0 ≤ i → i + k ≤ 16 → InvJ Cv st.1.X st.1.Y st.1.Z (zmul (S i) P) →
+      (i ≤ 15 → st.2.1 = tent m T X (i + 16 * h)) → (i + 1 ≤ 15 → st.2.2 = tent m T X (i + 1 + 16 * h)) →
+      InvJ Cv (iter m T X h k i st).1.X (iter m T X h k i st).1.Y (iter m T X h k i st).1.Z (zmul (S (i + k)) P)
+  | 0, i, st, _, _, hA, _, _ => hA
+  | k + 1, i, st, hi, hk, hA, h1, h2 => by
+    have hn := nxt_inv hC ha hO hP hP0 (hsafe i hi (by omega)).1 (hsafe i hi (by omega)).2 hA (e := st.2.1) (by rw [h1 (by omega)]; exact hE i (by omega))
+    rw [← hS] at hn
+    have := iter_inv hC ha hO hP hP0 hS hE hsafe k (i + 1) (stp m T X h i st) (by omega) (by omega) hn (fun _ => h2 (by omega))
+      (fun hi2 => by show (if i + 1 < 15 then tent m T X (i + 2 + 16 * h) else st.2.2) = _; rw [ite_eq_left (by omega)])
+    rw [show i + 1 + k = i + (k + 1) by omega] at this
+    exact this
+
+/-- `[a]P` doubled twice. -/
+theorem dbl2_inv (hC : Law Cv) (ha : AM3 Cv) (hP : onCurve Cv P = true) {a : Int} {A : J3 p} (hA : InvJ Cv A.X A.Y A.Z (zmul a P)) :
+    InvJ Cv A.dbl.dbl.X A.dbl.dbl.Y A.dbl.dbl.Z (zmul (4 * a) P) := by
+  have h1 := InvJ.dbl hC ha (hC.onCurve_zmul hP a) hA
+  rw [hC.add_zmul hP] at h1
+  have h2 := InvJ.dbl hC ha (hC.onCurve_zmul hP _) h1
+  rw [hC.add_zmul hP, show a + a + (a + a) = 4 * a by omega] at h2
+  exact h2
+
+/-- Half `h`'s sum, `4 R_{2+h} + R_h`. -/
+def hH4 (B h : Nat) : Int := 4 * hRound B 6 4 16 (2 + h) + hRound B 6 4 16 h
+
+/-- What the mixed additions of half `h` need: before comb `j` of a round, the sum so far is no multiple of `n`, nor is it less comb `j`'s digit. -/
+structure Safe4 (B h : Nat) : Prop where
+  up1 : ∀ j, 1 ≤ j → j ≤ 15 → ¬ (Cv.n : Int) ∣ hPre B 6 4 (2 + h) j ∧ ¬ (Cv.n : Int) ∣ hPre B 6 4 (2 + h) j - hDig B 6 4 j (2 + h)
+  up2 : ∀ j ≤ 15, ¬ (Cv.n : Int) ∣ 4 * hRound B 6 4 16 (2 + h) + hPre B 6 4 h j ∧
+    ¬ (Cv.n : Int) ∣ 4 * hRound B 6 4 16 (2 + h) + hPre B 6 4 h j - hDig B 6 4 j h
+
+/-- A half's accumulator after the passes is `[4 R_{2+h} + R_h]P`. -/
+theorem accF_inv (hC : Law Cv) (ha : AM3 Cv) (hO : PrimeOrder Cv) (hP : onCurve Cv P = true) (hP0 : P ≠ .infinity) {m : Mem} (hent : TabRep m T P)
+    {B h : Nat} (hh : h < 2) (hs : Safe4 B h) :
+    InvJ Cv (accF m T B h).X (accF m T B h).Y (accF m T B h).Z (zmul (hH4 B h) P) := by
+  -- the first pass, from comb `0`'s entry
+  have h0 : InvJ Cv (st0 m T (XB B 2) h).1.X (st0 m T (XB B 2) h).1.Y (st0 m T (XB B 2) h).1.Z (zmul (hPre B 6 4 (2 + h) 1) P) := by
+    have r := tent_rep (B := B) (sh := 2) hent (c := 0) (by decide) hh
+    rw [Nat.zero_add] at r
+    have e : hPre B 6 4 (2 + h) 1 = hDig B 6 4 0 (2 + h) := by rw [hPre_succ]; exact Int.zero_add _
+    rw [e, rep1 hC r]
+    exact InvJ.affine hC _ _
+  have p1 : InvJ Cv (iter m T (XB B 2) h 15 1 (st0 m T (XB B 2) h)).1.X (iter m T (XB B 2) h 15 1 (st0 m T (XB B 2) h)).1.Y
+      (iter m T (XB B 2) h 15 1 (st0 m T (XB B 2) h)).1.Z (zmul (hPre B 6 4 (2 + h) (1 + 15)) P) :=
+    iter_inv (h := h) (i0 := 1) hC ha hO hP hP0 (S := hPre B 6 4 (2 + h)) (dg := fun j => hDig B 6 4 j (2 + h)) (fun j => hPre_succ _ _ _ _ _)
+      (fun j hj => tent_rep hent (by omega) hh) (fun j hj hj' => hs.up1 j hj hj') 15 1 _ (Nat.le_refl _) (by decide) h0 (fun _ => rfl) (fun _ => rfl)
+  rw [show (1 : Nat) + 15 = 16 from rfl, show hPre B 6 4 (2 + h) 16 = hRound B 6 4 16 (2 + h) from rfl] at p1
+  have q := dbl2_inv hC ha hP p1
+  -- the second pass, from four times the first
+  have p2 : InvJ Cv (iter m T (XB B 0) h 16 0 (st2 m T B h (st0 m T (XB B 2) h))).1.X (iter m T (XB B 0) h 16 0 (st2 m T B h (st0 m T (XB B 2) h))).1.Y
+      (iter m T (XB B 0) h 16 0 (st2 m T B h (st0 m T (XB B 2) h))).1.Z (zmul (4 * hRound B 6 4 16 (2 + h) + hPre B 6 4 h (0 + 16)) P) :=
+    iter_inv (h := h) (i0 := 0) hC ha hO hP hP0 (S := fun j => 4 * hRound B 6 4 16 (2 + h) + hPre B 6 4 h j) (dg := fun j => hDig B 6 4 j h)
+      (fun j => by show _ + hPre B 6 4 h (j + 1) = _; rw [hPre_succ, Int.add_assoc])
+      (fun j hj => by have := tent_rep (B := B) (sh := 0) hent (c := j) (by omega) hh; rw [Nat.zero_add] at this; exact this)
+      (fun j _ hj' => hs.up2 j hj') 16 0 (st2 m T B h (st0 m T (XB B 2) h)) (Nat.le_refl _) (by decide)
+      (by show InvJ Cv _ _ _ (zmul (4 * hRound B 6 4 16 (2 + h) + hPre B 6 4 h 0) P); rw [show hPre B 6 4 h 0 = 0 from rfl, Int.add_zero]; exact q)
+      (fun _ => by show tent m T (XB B 0) (16 * h) = _; rw [Nat.zero_add])
+      (fun _ => by show tent m T (XB B 0) (1 + 16 * h) = _; rw [Nat.zero_add])
+  rw [show (0 : Nat) + 16 = 16 from rfl, show hPre B 6 4 h 16 = hRound B 6 4 16 h from rfl] at p2
+  exact p2
 
 end
 
