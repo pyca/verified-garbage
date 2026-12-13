@@ -11,7 +11,8 @@
 #[unsafe(naked)]
 pub(crate) unsafe extern "sysv64" fn vg_aes_gcm_siv_polyval_pclmul() {
     core::arch::naked_asm!(
-        r#".base64 "SYuH4AAAAEjB6ARJi5fwAAAASMHqBEgB0EiD+D4="
+        r#".base64 "Zg8fhAAAAAAADx9EAAA="
+.base64 "SYuH4AAAAEjB6ARJi5fwAAAASMHqBEgB0EiD+D4="
 jae 20f
 .base64 "TIn/SIHH6AEAAE2Lp9gAAABJi6/gAAAASInrSMHrBEiD5Q9MieZIhds="
 je 22f
