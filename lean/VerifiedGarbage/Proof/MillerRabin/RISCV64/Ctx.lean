@@ -209,7 +209,7 @@ theorem sqr_ok {s : State} {B : Addr} {Z w N : Nat} (h : MCtx s B Z w N) {o a p 
   have g3 : t₄.gpr .a3 = off B (slot w a) := by rw [k4.gpr (by decide), k3.gpr (by decide), a3]
   have g5 : t₄.gpr .a5 = off B (slot w 2) := by rw [k4.gpr (by decide), a5]
   rw [← hm] at hA ⊢
-  refine WP.mono (Win.sqrCallN_ok c4.scr (n := 28) (by decide) ho ha hp ho2 ho3 ha2 ha3 hp0 hp2 hp3 hpo c4.w2 c4.w31
+  refine WP.mono (Pub.sqrCallN_ok c4.scr (n := 28) (by decide) ho ha hp ho2 ho3 ha2 ha3 hp0 hp2 hp3 hpo c4.w2 c4.w31
     c4.hZ g2 g3 g5 a6 c4.a7 c4.t0 c4.inv (by rw [show wordsVal t₄.mem B (slot w 0) w = N from c4.n]; exact hA))
     fun t ⟨⟨hlt, he, out⟩, k⟩ => ?_
   rw [show wordsVal t₄.mem B (slot w 0) w = N from c4.n] at hlt he

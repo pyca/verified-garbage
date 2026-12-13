@@ -3,9 +3,10 @@ module
 public import VerifiedGarbage.Proof.Bignum.RISCV64.PubLoad
 public import VerifiedGarbage.Proof.Bignum.RISCV64.MontCore
 public meta import VerifiedGarbage.Proof.Bignum.RISCV64.Run
-import VerifiedGarbage.Proof.Bignum.RISCV64.MontSqr
+public import VerifiedGarbage.Proof.Bignum.RISCV64.MontSqr
 import VerifiedGarbage.Proof.Framework.Offset
 import VerifiedGarbage.Proof.Framework.RISCV64.Call
+import VerifiedGarbage.Proof.Framework.RISCV64.AlignNop
 import VerifiedGarbage.Proof.Framework.Omega
 
 /-!
@@ -152,6 +153,58 @@ theorem tailCallN_ok {s : State} {B : Addr} {Z w : Nat} (hs : Scr s B Z)
     · rw [k.gpr (by decide)]; exact t1e
     · rw [k.gpr h1]; exact g r h2 h3 h4
 
+/-- `sqrCall`: `sqrTailN_ok`, with `ra` also written: the callee's two moves
+and padding, then `sqrTail`, run from the call's entry state. -/
+theorem sqrCallN_ok {s : State} {B : Addr} {Z w : Nat} (hs : Scr s B Z)
+    {n o a p : Nat} (hn : 4 ≤ n) (ho : o < n) (ha : a < n) (hp : p < n) (ho2 : o ≠ 2) (ho3 : o ≠ 3)
+    (ha2 : a ≠ 2) (ha3 : a ≠ 3) (hp0 : p ≠ 0) (hp2 : p ≠ 2) (hp3 : p ≠ 3) (hpo : p ≠ o)
+    (hw2 : 2 ≤ w) (hw' : w < 2 ^ 31) (hZ : slot w n ≤ Z)
+    (i2 : s.gpr .a2 = off B (slot w o)) (i3 : s.gpr .a3 = off B (slot w a))
+    (i5 : s.gpr .a5 = off B (slot w 2)) (i6 : s.gpr .a6 = off B (slot w p))
+    (i7 : s.gpr .a7 = off B (slot w 0)) (it0 : s.gpr .t0 = BitVec.ofNat 64 w)
+    (hinv : ((Mont.word s.mem B (slot w 0)).toNat * (s.gpr .t1).toNat + 1) % 2 ^ 64 = 0)
+    (hB : wordsVal s.mem B (slot w a) w < wordsVal s.mem B (slot w 0) w) :
+    WP isa sqrCall s fun t =>
+      (wordsVal t.mem B (slot w o) w < wordsVal s.mem B (slot w 0) w ∧
+        wordsVal t.mem B (slot w o) w * 2 ^ (64 * w) % wordsVal s.mem B (slot w 0) w =
+          wordsVal s.mem B (slot w a) w * wordsVal s.mem B (slot w a) w %
+            wordsVal s.mem B (slot w 0) w ∧
+        Arrays B w [2, 3, p, o] s.mem t.mem) ∧
+      Keep (.ra :: sqrRegs) s t := by
+  unfold sqrCall
+  refine WP.seq (WP.mono (WP.keep [.a0, .a1]
+    (Q := fun t => t.gpr .a0 = s.gpr .t0 ∧ t.gpr .a1 = s.gpr .t1 ∧ t.mem = s.mem) (by brun [BitVec.add_zero]) (by rfl))
+    fun s₁ ⟨⟨a0₁, a1₁, m₁⟩, k₁⟩ => ?_)
+  refine wp_callBody ?_
+  obtain ce : ∀ r, r ∉ linkRegs → s₁.callEntry.gpr r = s₁.gpr r := fun r hr => State.callEntry_gpr s₁ hr
+  unfold sqrFn
+  rw [wp_align]
+  refine WP.seq (WP.mono (WP.keep [.t0, .t1, .t2]
+    (Q := fun t => t.gpr .t0 = s.gpr .t0 ∧ t.gpr .t1 = s.gpr .t1 ∧ t.mem = s.mem)
+      (by brun [ce .a0 (by decide), ce .a1 (by decide), a0₁, a1₁, m₁, State.callEntry_mem, BitVec.add_zero]) (by rfl))
+    fun e ⟨⟨t0e, t1e, me⟩, ke⟩ => ?_)
+  obtain g : ∀ r, r ∉ [Reg.t0, .t1, .t2] → r ∉ linkRegs → r ∉ [Reg.a0, .a1] → e.gpr r = s.gpr r :=
+    fun r h1 h2 h3 => by rw [ke.gpr h1, ce r h2, k₁.gpr h3]
+  obtain hse : Scr e B Z := hs.congr (by rw [ke.2.2, State.callEntry_wr, k₁.2.2])
+  rw [← me] at hinv hB ⊢
+  refine WP.mono (sqrTailN_ok hse hn ho ha hp ho2 ho3 ha2 ha3 hp0 hp2 hp3 hpo hw2 hw' hZ
+    (by rw [g _ (by decide) (by decide) (by decide)]; exact i2)
+    (by rw [g _ (by decide) (by decide) (by decide)]; exact i3)
+    (by rw [g _ (by decide) (by decide) (by decide)]; exact i5)
+    (by rw [g _ (by decide) (by decide) (by decide)]; exact i6)
+    (by rw [g _ (by decide) (by decide) (by decide)]; exact i7)
+    (t0e.trans it0) (by rw [t1e]; exact hinv) hB) fun t ⟨h, k⟩ => ⟨?_, h, ?_⟩
+  · rw [k.gpr (by decide), ke.gpr (by decide)]
+  · refine ⟨fun r hr => ?_, k.2.1.trans (ke.2.1.trans ((State.callEntry_rd s₁).trans k₁.2.1)),
+      k.2.2.trans (ke.2.2.trans ((State.callEntry_wr s₁).trans k₁.2.2))⟩
+    obtain key : r = .t0 ∨ r = .t1 ∨
+        (r ∉ sqrRegs ∧ r ∉ [Reg.t0, .t1, .t2] ∧ r ∉ linkRegs ∧ r ∉ [Reg.a0, .a1]) := by
+      cases r <;> simp [sqrRegs, linkRegs] at hr ⊢
+    rcases key with rfl | rfl | ⟨h1, h2, h3, h4⟩
+    · rw [k.gpr (by decide)]; exact t0e
+    · rw [k.gpr (by decide)]; exact t1e
+    · rw [k.gpr h1]; exact g r h2 h3 h4
+
 /-- `montOpC o a b`: `montOpN_ok`, with `ra` also written. -/
 theorem montOpCN_ok {s : State} {B : Addr} {Z w : Nat} (hs : Scr s B Z)
     {n o a b : Nat} (hn : 4 ≤ n) (ho : o < n) (ha : a < n) (hb : b < n) (ho2 : o ≠ 2) (ho3 : o ≠ 3) (ha2 : a ≠ 2)
@@ -269,7 +322,7 @@ theorem square_ok {s : State} {B : Addr} {Z w : Nat} (hs : Scr s B Z)
       (wordsVal t.mem B (slot w 5) w < wordsVal s.mem B (slot w 0) w ∧
         wordsVal t.mem B (slot w 5) w * 2 ^ (64 * w) % wordsVal s.mem B (slot w 0) w =
           wordsVal s.mem B (slot w 5) w * wordsVal s.mem B (slot w 5) w % wordsVal s.mem B (slot w 0) w ∧
-        Arrays B w [2, 3, 1, 5] s.mem t.mem) ∧ Keep montRegs s t := by
+        Arrays B w [2, 3, 1, 5] s.mem t.mem) ∧ Keep (.ra :: montRegs) s t := by
   unfold square
   refine WP.seq ?_
   simp only [List.append_assoc]
@@ -293,7 +346,7 @@ theorem square_ok {s : State} {B : Addr} {Z w : Nat} (hs : Scr s B Z)
   have g3 : t₄.gpr .a3 = off B (slot w 5) := by rw [k4.gpr (by decide), k3.gpr (by decide), a3]
   have g5 : t₄.gpr .a5 = off B (slot w 2) := by rw [k4.gpr (by decide), a5]
   rw [← hm] at hinv hA ⊢
-  refine WP.mono (sqrTail_ok (hs.congr k14.2.2) (o := 5) (a := 5) (p := 1)
+  refine WP.mono (sqrCallN_ok (hs.congr k14.2.2) (n := 8) (by decide) (o := 5) (a := 5) (p := 1)
     (by decide) (by decide) (by decide) (by decide) (by decide) (by decide) (by decide)
     (by decide) (by decide) (by decide) (by decide) hw2 hw' hZ g2 g3 g5 a6
     ((g _ (by decide)).trans h7) ((g _ (by decide)).trans ht0)
