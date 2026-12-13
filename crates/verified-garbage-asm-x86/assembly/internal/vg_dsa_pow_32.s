@@ -673,6 +673,8 @@ vg_dsa_pow_32:
 	lea esp, [esp+36]
 	mov ecx, 0
 	mov ebp, edi
+	mov edx, edi
+	add edx, DWORD PTR [esp+8]
 225:
 	mov eax, DWORD PTR [ebp+4224]
 	mov ebx, eax
@@ -682,12 +684,12 @@ vg_dsa_pow_32:
 	mov DWORD PTR [ebp+4224], eax
 	mov ecx, ebx
 	add ebp, 4
-	mov edx, edi
-	add edx, DWORD PTR [esp+8]
 	cmp ebp, edx
 	jne 225b
 	mov ecx, 0
 	mov ebp, edi
+	mov edx, edi
+	add edx, DWORD PTR [esp+8]
 226:
 	mov eax, DWORD PTR [ebp+4224]
 	mov ebx, eax
@@ -697,8 +699,6 @@ vg_dsa_pow_32:
 	mov DWORD PTR [ebp+4224], eax
 	mov ecx, ebx
 	add ebp, 4
-	mov edx, edi
-	add edx, DWORD PTR [esp+8]
 	cmp ebp, edx
 	jne 226b
 	sub esi, 1
