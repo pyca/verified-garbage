@@ -411,7 +411,7 @@ theorem loopW_run (E : BitVec 32) (off b L : Nat) (hb : b ≤ off) (hq : E.toNat
 
 /-- The trace of `wipeL off words` from a state whose `esp` is `E`. -/
 def wipeTraceL (E : BitVec 32) (off words : Nat) : List Leak :=
-  if loopMin ≤ words / 4 then
+  if loopMin ≤ words / 4 ∧ words < 2 ^ 20 then
     (wipeTrace16 E (off + 64 * (words / 16)) (words / 4 % 4) ++ wipeTrace4 E (off + 16 * (words / 4)) (words % 4)) ++
       (loopTrW E off (words / 16 - 1) ++ [])
   else wipeTrace E off words
@@ -429,7 +429,7 @@ theorem wipeL_zero (E : BitVec 32) (off words b L : Nat) (hb : b ≤ off) (hL : 
   unfold wipeL wipeTraceL
   split
   · rename_i hl
-    have hl' : 8 ≤ words / 4 := hl
+    have hl' : 64 ≤ words / 4 := hl.1
     obtain ⟨k, hk⟩ : ∃ k, words / 16 = k + 1 := ⟨words / 16 - 1, by omega_using [hl']⟩
     have hsp : (wipeRegs u).gpr .esp = E := (wipeRegs_gpr (by decide)).trans h1
     -- the stores above the loop's bytes

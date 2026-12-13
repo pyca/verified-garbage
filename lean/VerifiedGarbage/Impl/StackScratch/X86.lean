@@ -55,8 +55,10 @@ def wipe (off words : Nat) : List Instr :=
   .xop (.bin .pxor .xmm0 .xmm0) :: .mov .ecx (.imm 0) ::
     (wipeStores16 off (words / 4) ++ wipeStores (off + 16 * (words / 4)) (words % 4))
 
-/-- The fewest 16-byte granules (128 bytes) that `wipeL` zeroes with a loop. -/
-def loopMin : Nat := 8
+/-- The fewest 16-byte granules (1024 bytes) that `wipeL` zeroes with a loop:
+a loop costs a few nanoseconds a call, which in smaller buffers (the
+digests' and HMACs') is a percent of a short message's time. -/
+def loopMin : Nat := 64
 
 /-- One pass of `wipeL`'s loop: `ecx` 64 bytes lower, the 64 bytes at
 `ecx + off` zeroed, and ZF set if `ecx` has reached `esp`. -/
@@ -74,13 +76,39 @@ def wipeHead (off words : Nat) : List Instr :=
       [.mov .ecx (.reg .esp), .alu .add .ecx (.imm (BitVec.ofNat 32 (64 * (words / 16))))])
 
 /-- Zeroes the `words` doublewords at `esp + off`, as `wipe` does, but those
-of at least `loopMin` granules by a loop of 64 bytes a pass, from the top
-down (`loopBody`), all but the top `words / 4 % 4` granules and the
-doublewords left over, which it zeroes first; it leaves `ecx` zero. -/
+of at least `loopMin` granules (and fewer than `2 ^ 20` doublewords, so that
+`ecx` never wraps) by a loop of 64 bytes a pass, from the top down
+(`loopBody`), all but the top `words / 4 % 4` granules and the doublewords
+left over, which it zeroes first; it leaves `ecx` zero. -/
 def wipeL (off words : Nat) : Prog isa :=
-  if loopMin ≤ words / 4 then
+  if loopMin ≤ words / 4 ∧ words < 2 ^ 20 then
     .seq (.block (wipeHead off words)) (.seq (.loop (.block (loopBody off)) .ne) (.block [.mov .ecx (.imm 0)]))
   else .block (wipe off words)
+
+/-- The stores of `wipeL`'s loop from `ecx = esp + 64 q`, unrolled in its
+order: for `j` from `q - 1` down to `0`, the 64 bytes at `esp + off + 64 j`. -/
+def passesR (off : Nat) : Nat → List Instr
+  | 0 => []
+  | j + 1 => [.movdquStore ⟨.esp, off + 64 * j⟩ .xmm0, .movdquStore ⟨.esp, off + 64 * j + 16⟩ .xmm0,
+      .movdquStore ⟨.esp, off + 64 * j + 32⟩ .xmm0, .movdquStore ⟨.esp, off + 64 * j + 48⟩ .xmm0] ++ passesR off j
+
+/-- What the residue analysis sees in place of `wipeL off words`, which it
+cannot follow through `ecx`: the same stores, in the same order, from `esp`,
+then `ecx` and the flags as the loop leaves them (`cmp ecx, esp` of equal
+values, then `ecx` zero). It is never emitted:
+`Proof/Framework/X86/ScrubSelWiped.lean` shows that a run of `wipeL` ends
+where a run of it does. -/
+def wipeR (off words : Nat) : List Instr :=
+  if loopMin ≤ words / 4 ∧ words < 2 ^ 20 then
+    .xop (.bin .pxor .xmm0 .xmm0) :: .mov .ecx (.imm 0) ::
+      (wipeStores16 (off + 64 * (words / 16)) (words / 4 % 4) ++ wipeStores (off + 16 * (words / 4)) (words % 4) ++
+        (passesR off (words / 16) ++ [.mov .ecx (.reg .esp), .alu .cmp .ecx (.reg .esp), .mov .ecx (.imm 0)]))
+  else wipe off words
+
+/-- `withStackScratchWiped`, its wipe as the residue analysis sees it
+(`wipeR`). -/
+def withStackScratchWipedR (bytes n words : Nat) (c : Prog isa) : Prog isa :=
+  withStackScratch bytes n (.seq c (.block (wipeR (8 + 4 * n) words)))
 
 /-- `withStackScratch`, zeroing the first `words` doublewords of the buffer
 (at `esp + 8 + 4n`) after the code (`wipeL`). -/
