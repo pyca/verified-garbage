@@ -217,9 +217,5 @@ pub(crate) mod vg_p384_mul_mod_p_adx;
 pub(crate) mod vg_p384_setup;
 
 #[rustfmt::skip]
-#[path = "internal/vg_p384_sqr2.rs"]
-pub(crate) mod vg_p384_sqr2;
-
-#[rustfmt::skip]
 #[path = "internal/vg_p384_sqr4n_avx2.rs"]
 pub(crate) mod vg_p384_sqr4n_avx2;

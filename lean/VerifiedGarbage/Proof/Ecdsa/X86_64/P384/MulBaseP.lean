@@ -95,6 +95,10 @@ private theorem pctx_p384s : PCtx (p384s.combCfgHJ p384h4).M size cSl where
     rcases hx' with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl <;> omega
   sz := by show 4096 ≤ 8192; decide
   sz' := by show 8192 ≤ 2 ^ 31; decide
+  ne0 x hx := by
+    have hx' := cSl_list hx
+    simp only [List.mem_cons, List.not_mem_nil, or_false] at hx'
+    omega
   scal := scal_p384s
 
 /-- What the comb of products in pairs needs of a configuration and its signed comb: P-384's, on the table by

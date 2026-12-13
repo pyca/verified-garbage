@@ -267,10 +267,11 @@ vg_p384_mul_base:
 	mov QWORD PTR [rdi+1200], r12
 	mov QWORD PTR [rdi+1208], r13
 	mov esi, 1120
+	mov ebp, 0
 	mov ebx, 1216
 	mov r14d, 1168
 	mov r13d, 1264
-	call {vg_p384_sqr2}
+	call {vg_p384_mul2}
 	mov esi, 1120
 	mov ebp, 1216
 	mov ebx, 1312
@@ -672,10 +673,11 @@ vg_p384_mul_base:
 	mov r13d, 1312
 	call {vg_p384_mul2}
 	mov esi, 1264
+	mov ebp, 0
 	mov ebx, 1024
 	mov r14d, 208
 	mov r13d, 1120
-	call {vg_p384_sqr2}
+	call {vg_p384_mul2}
 	mov r8, QWORD PTR [rdi+1024]
 	mov r9, QWORD PTR [rdi+1032]
 	mov r10, QWORD PTR [rdi+1040]

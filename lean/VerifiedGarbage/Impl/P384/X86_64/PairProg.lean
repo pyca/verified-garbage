@@ -38,14 +38,15 @@ def mul2Args (o1 a1 b1 o2 a2 b2 : Nat) : List Instr :=
 
 /-- The offsets of `vg_p384_sqr2`'s operands into its registers. -/
 def sqr2Args (o1 a1 o2 a2 : Nat) : List Instr :=
-  [.mov32 .rsi (.imm (BitVec.ofNat 32 a1)), .mov32 .rbx (.imm (BitVec.ofNat 32 o1)),
+  [.mov32 .rsi (.imm (BitVec.ofNat 32 a1)), .mov32 .rbp (.imm (BitVec.ofNat 32 0)),
+    .mov32 .rbx (.imm (BitVec.ofNat 32 o1)),
     .mov32 .r14 (.imm (BitVec.ofNat 32 a2)), .mov32 .r13 (.imm (BitVec.ofNat 32 o2))]
 
 /-- A step's code: the operation inline, or a call. -/
 def PStep.code (M : Mod) : PStep → Prog isa
   | .op o => .block (opCode M o)
   | .mul2 o1 a1 b1 o2 a2 b2 => .seq (.block (mul2Args o1 a1 b1 o2 a2 b2)) (.call "vg_p384_mul2" mul2Body)
-  | .sqr2 o1 a1 o2 a2 => .seq (.block (sqr2Args o1 a1 o2 a2)) (.call "vg_p384_sqr2" sqr2Body)
+  | .sqr2 o1 a1 o2 a2 => .seq (.block (sqr2Args o1 a1 o2 a2)) (.call "vg_p384_mul2" mul2Body)
 
 /-- A step as field operations. -/
 def PStep.ops : PStep → List FOp
