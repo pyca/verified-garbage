@@ -2,10 +2,12 @@ module
 
 public import VerifiedGarbage.Proof.Fe48.X86_64.Joint
 public import VerifiedGarbage.Proof.Fe48.X86_64.P384Joint
+public import VerifiedGarbage.Proof.Fe48.X86_64.P384Quad
 public import VerifiedGarbage.Impl.Fe48.X86_64.P384HComb4
 import VerifiedGarbage.Proof.Framework.Offset
 import VerifiedGarbage.Proof.Framework.AddrArith
 import VerifiedGarbage.Proof.Framework.Omega
+import VerifiedGarbage.Proof.Framework.PowLit
 import VerifiedGarbage.Proof.Framework.Mem
 import VerifiedGarbage.Proof.Framework.X86_64.Avx
 import VerifiedGarbage.Proof.Framework.X86_64.Avx512
@@ -464,6 +466,106 @@ theorem pairC_ok (hs : Scr s₀ base 8192) (h10 : s₀.gpr .r10 = base + BitVec.
     rw [show 3296 + (128 + 8 * maskAt 2 + 8 * (k % 4)) = 3296 + 136 + 8 * (k % 4) by show 3296 + (128 + 8 * 1 + _) = _; omega, this]
     rcases (by omega : k = 0 ∨ k = 1 ∨ k = 2 ∨ k = 3 ∨ k = 4 ∨ k = 5 ∨ k = 6 ∨ k = 7) with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl <;> rfl
   · rw [q2.old 30 (by decide) (by decide) k hk, q1.new k hk, ea_at, hs.rdi, BitVec.add_assoc, ← BitVec.ofNat_add, hsg k hk]
+
+end
+
+/-! ## The entries, as each half has them -/
+
+section
+variable {base : Addr} {s₀ : State} {bA bB : Bool}
+open VG.Proof.Fe48.X86_64.Wide VG.Proof.Fe48.X86_64.P384.Quad
+open VG.Proof.Weierstrass.OddComb (sgn)
+open VG.Spec.P384 (p)
+
+attribute [local irreducible] VG.Spec.P384.p
+
+theorem nmem_word4 {m : Mem} {h j k : Nat} (hj : 32 * j + 32 ≤ 1536) (hk : k < 4) :
+    (nmem geo4 base h m).readW (base + BitVec.ofNat 64 (4096 + 32 * j + 8 * k)) 64 = m.readW (base + BitVec.ofNat 64 (4096 + 64 * j + 32 * h + 8 * k)) 64 :=
+  readW_congr2 fun i hi => by
+    rw [Offset.add_add, Offset.add_add]
+    refine (nmem_off (g := geo4) (by have := hi; omega)).trans ?_
+    have e := geo4.src_slot (h := h) (j := j) hj (i := 8 * k + i) (by have := hi; omega)
+    rw [show geo4.n + 32 * j + (8 * k + i) = 4096 + 32 * j + 8 * k + i by show 4096 + _ + _ = _; omega] at e
+    rw [e]; show m (base + BitVec.ofNat 64 (4096 + 64 * j + 32 * h + (8 * k + i))) = _; rw [Nat.add_assoc (4096 + 64 * j + 32 * h)]
+
+/-- The entry of half `h`. -/
+def ent (m : Mem) (base : Addr) (bA bB : Bool) (h : Nat) : Fin p × Fin p :=
+  let A := base + BitVec.ofNat 64 (if h = 0 then EN4 else EN24)
+  (Fin.ofNat p (wordsVal m A 0 6), sgn (if h = 0 then bA else bB) (Fin.ofNat p (wordsVal m A 48 6)))
+
+/-- The entry's limbs, as `limbs_hold` has them. -/
+theorem key_hold {t : State} {h : Nat} (A : Addr) (b : Bool) (hA : ∀ j < 8, ∀ k < 2, pl 0 (view geo4 base h t) (192 + j) k = (limL s₀.mem A b j k).toInt) :
+    Holdsu U8 0 8 (view geo4 base h t) [⟨192, 0, 1⟩, ⟨192, 1, 1⟩]
+      (fun i => if i = 0 then Fin.ofNat p (wordsVal s₀.mem A 0 6) else sgn b (Fin.ofNat p (wordsVal s₀.mem A 48 6))) := by
+  have lt (o j : Nat) : (rawL s₀.mem A o j &&& BitVec.ofNat 64 (2 ^ 48 - 1)).toNat < 2 ^ 48 := by rw [and48]; exact Nat.mod_lt _ (by decide)
+  have e0 (j : Nat) : (limL s₀.mem A b j 0).toInt = ((rawL s₀.mem A 0 j &&& BitVec.ofNat 64 (2 ^ 48 - 1)).toNat : Int) := toInt48 (lt 0 j)
+  have e1 (j : Nat) : (limL s₀.mem A b j 1).toInt = if b then -((rawL s₀.mem A 48 j &&& BitVec.ofNat 64 (2 ^ 48 - 1)).toNat : Int) else
+      ((rawL s₀.mem A 48 j &&& BitVec.ofNat 64 (2 ^ 48 - 1)).toNat : Int) := sg_int (lt 48 j) b
+  intro i hi
+  rcases (by simp at hi; omega : i = 0 ∨ i = 1) with rfl | rfl
+  · show Hdu U8 0 8 _ ⟨192, 0, 1⟩ _
+    refine ⟨fun j hj => ?_, ?_⟩
+    · show _ ≤ pl 0 _ (192 + j) 0 ∧ pl 0 _ (192 + j) 0 ≤ _
+      rw [hA j hj 0 (by decide), e0]; have := lt 0 j; simp only [U8]; omega
+    · show ofI p (numL (fun j => pl 0 _ (192 + j) 0) 8) = _
+      have hs : numL (fun j => pl 0 (view geo4 base h t) (192 + j) 0) 8 = (wordsVal s₀.mem A 0 6 : Nat) :=
+        sum_limbs (wordsVal_lt s₀.mem A 0 6) _ fun j hj => by rw [hA j hj 0 (by decide), e0, rawL_val s₀.mem A 0 hj]
+      rw [hs, ofI_natCast]; rfl
+  · show Hdu U8 0 8 _ ⟨192, 1, 1⟩ _
+    refine ⟨fun j hj => ?_, ?_⟩
+    · show _ ≤ pl 0 _ (192 + j) 1 ∧ pl 0 _ (192 + j) 1 ≤ _
+      rw [hA j hj 1 (by decide), e1]; have := lt 48 j; simp only [U8]; split <;> omega
+    · show ofI p (numL (fun j => pl 0 _ (192 + j) 1) 8) = _
+      have hs := sum_limbs (wordsVal_lt s₀.mem A 48 6) (fun i => ((rawL s₀.mem A 48 i &&& BitVec.ofNat 64 (2 ^ 48 - 1)).toNat : Int)) fun i hi => by
+        rw [rawL_val s₀.mem A 48 hi]
+      cases b with
+      | false =>
+        have h1 : numL (fun j => pl 0 (view geo4 base h t) (192 + j) 1) 8 = (wordsVal s₀.mem A 48 6 : Nat) := by
+          rw [← hs]; exact sumL_congr fun j hj => by rw [hA j (List.mem_range.1 hj) 1 (by decide), e1]; rfl
+        rw [h1, ofI_natCast]; rfl
+      | true =>
+        have h1 : numL (fun j => pl 0 (view geo4 base h t) (192 + j) 1) 8 = 0 + (-1) * (wordsVal s₀.mem A 48 6 : Nat) := by
+          rw [← hs]
+          have := sumL_lin (fun _ => 0) (fun i => ((rawL s₀.mem A 48 i &&& BitVec.ofNat 64 (2 ^ 48 - 1)).toNat : Int)) (-1) (wds 8) (List.range 8)
+          refine Eq.trans ?_ this
+          exact sumL_congr fun j hj => by rw [hA j (List.mem_range.1 hj) 1 (by decide), e1]; simp only [ite_true]; omega
+        rw [h1, show (0 : Int) + (-1) * (wordsVal s₀.mem A 48 6 : Nat) = 0 - (wordsVal s₀.mem A 48 6 : Nat) by omega, ofI_sub, ofI_natCast]
+        show ofI p 0 - _ = -_
+        rw [ofI_zero]
+        grind
+
+theorem ent_zero (m : Mem) (base : Addr) (bA bB : Bool) :
+    ent m base bA bB 0 = (Fin.ofNat p (wordsVal m (base + BitVec.ofNat 64 EN4) 0 6), sgn bA (Fin.ofNat p (wordsVal m (base + BitVec.ofNat 64 EN4) 48 6))) := by
+  simp only [ent, ↓reduceIte]
+
+theorem ent_one (m : Mem) (base : Addr) (bA bB : Bool) :
+    ent m base bA bB 1 = (Fin.ofNat p (wordsVal m (base + BitVec.ofNat 64 EN24) 0 6), sgn bB (Fin.ofNat p (wordsVal m (base + BitVec.ofNat 64 EN24) 48 6))) := by
+  simp only [ent, Nat.one_ne_zero, ↓reduceIte]
+
+set_option linter.unusedSimpArgs false in
+theorem pair_hold {t : State} (hP : PI base s₀ bA bB 8 t) (hrdi : t.gpr .rdi = base) {h : Nat} (hh : h < 2) :
+    Holdsu U8 0 8 (view geo4 base h t) [⟨192, 0, 1⟩, ⟨192, 1, 1⟩]
+      (fun i => if i = 0 then (ent s₀.mem base bA bB h).1 else (ent s₀.mem base bA bB h).2) := by
+  have pl_eq (j k : Nat) (hj : j < 8) (hk : k < 2) : pl 0 (view geo4 base h t) (192 + j) k = (pv s₀.mem base bA bB j (4 * h + k)).toInt := by
+    unfold pl leafP
+    rw [show Nat.blt (192 + j) 32 = false from Bool.eq_false_iff.mpr fun hb => by have := Nat.blt_eq.mp hb; omega]
+    show ((nmem geo4 base h t.mem).readW (t.gpr .rdi + BitVec.ofNat 64 (Nat.add 0 (Nat.mul 32 (Nat.sub (192 + j) 32)) + 8 * k)) 64).toInt = _
+    rw [hrdi, show Nat.add 0 (Nat.mul 32 (Nat.sub (192 + j) 32)) + 8 * k = 4096 + 32 * (32 + j) + 8 * k by
+      show 0 + 32 * (192 + j - 32) + 8 * k = _; omega, nmem_word4 (by omega) (by omega),
+      show 4096 + 64 * (32 + j) + 32 * h + 8 * k = 6144 + 64 * j + 8 * (4 * h + k) by omega, hP.out j (by omega) (4 * h + k) (by omega)]
+  rcases (by omega : h = 0 ∨ h = 1) with rfl | rfl
+  · rw [ent_zero]
+    refine key_hold (base + BitVec.ofNat 64 EN4) bA fun j hj k hk => ?_
+    rw [pl_eq j k hj hk]
+    rcases (by omega : k = 0 ∨ k = 1) with rfl | rfl
+    · simp only [pv, Nat.reduceMul, Nat.reduceAdd, Nat.reduceLT, Nat.reduceEqDiff, ↓reduceIte]
+    · simp only [pv, Nat.reduceMul, Nat.reduceAdd, Nat.reduceLT, Nat.reduceEqDiff, ↓reduceIte]
+  · rw [ent_one]
+    refine key_hold (base + BitVec.ofNat 64 EN24) bB fun j hj k hk => ?_
+    rw [pl_eq j k hj hk]
+    rcases (by omega : k = 0 ∨ k = 1) with rfl | rfl
+    · simp only [pv, Nat.reduceMul, Nat.reduceAdd, Nat.reduceLT, Nat.reduceEqDiff, ↓reduceIte]
+    · simp only [pv, Nat.reduceMul, Nat.reduceAdd, Nat.reduceLT, Nat.reduceEqDiff, ↓reduceIte]
 
 end
 
