@@ -226,17 +226,17 @@ vg_sm4_ctr:
 	xor r11d, r11d
 	sub rsp, 8
 	mov QWORD PTR [rsp], r11
-	sub rsp, 3208
+	sub rsp, 3216
 	mov ecx, 3200
 25:
-	movdqu XMMWORD PTR [rsp+rcx*1-8], xmm0
-	movdqu XMMWORD PTR [rsp+rcx*1-24], xmm0
-	movdqu XMMWORD PTR [rsp+rcx*1-40], xmm0
-	movdqu XMMWORD PTR [rsp+rcx*1-56], xmm0
+	movdqu XMMWORD PTR [rsp+rcx*1], xmm0
+	movdqu XMMWORD PTR [rsp+rcx*1-16], xmm0
+	movdqu XMMWORD PTR [rsp+rcx*1-32], xmm0
+	movdqu XMMWORD PTR [rsp+rcx*1-48], xmm0
 	sub ecx, 64
 	jne 25b
-	mov QWORD PTR [rsp], r11
-	add rsp, 3208
+	movdqu XMMWORD PTR [rsp], xmm0
+	add rsp, 3216
 	add rsp, 8
 	xor eax, eax
 	xor ecx, ecx
@@ -321,18 +321,18 @@ vg_sm4_ctr_final:
 	xor r11d, r11d
 	sub rsp, 8
 	mov QWORD PTR [rsp], r11
-	sub rsp, 3288
+	sub rsp, 3296
 	mov ecx, 3264
 22:
-	movdqu XMMWORD PTR [rsp+rcx*1+8], xmm0
-	movdqu XMMWORD PTR [rsp+rcx*1-8], xmm0
-	movdqu XMMWORD PTR [rsp+rcx*1-24], xmm0
-	movdqu XMMWORD PTR [rsp+rcx*1-40], xmm0
+	movdqu XMMWORD PTR [rsp+rcx*1+16], xmm0
+	movdqu XMMWORD PTR [rsp+rcx*1], xmm0
+	movdqu XMMWORD PTR [rsp+rcx*1-16], xmm0
+	movdqu XMMWORD PTR [rsp+rcx*1-32], xmm0
 	sub ecx, 64
 	jne 22b
-	movdqu XMMWORD PTR [rsp+8], xmm0
-	mov QWORD PTR [rsp], r11
-	add rsp, 3288
+	movdqu XMMWORD PTR [rsp+16], xmm0
+	movdqu XMMWORD PTR [rsp], xmm0
+	add rsp, 3296
 	add rsp, 8
 	xor eax, eax
 	xor ecx, ecx
