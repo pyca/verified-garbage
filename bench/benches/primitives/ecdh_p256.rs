@@ -53,11 +53,11 @@ pub fn bench(c: &mut Criterion) {
             Unspecified,
             |s| Ok(s.to_vec()),
         )
-        .unwrap()
+        .ok()
     };
     let _ = (
         aws_lc_agree(&aws_lc_private, &peer),
-        vg_private.exchange(&PublicKey::from_bytes(&peer)).unwrap()
+        vg_private.exchange(&PublicKey::from_bytes(&peer)).ok()
     );
     let mut g = c.benchmark_group("ecdh_p256");
     // The ids' size is the bytes of the shared secret.
