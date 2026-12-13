@@ -11,8 +11,7 @@
 #[unsafe(naked)]
 pub(crate) unsafe extern "sysv64" fn vg_p384_hcomb4_step_avx2() {
     core::arch::naked_asm!(
-        r#"vpxor ymm15,ymm15,ymm15
-vmovdqu ymm9,YMMWORD PTR [rdi+0x9c0]
+        r#"vmovdqu ymm9,YMMWORD PTR [rdi+0x9c0]
 vpermq ymm10,ymm0,0xff
 vpsubq ymm10,ymm10,ymm0
 vpblendd ymm9,ymm9,ymm10,0x30
@@ -84,7 +83,6 @@ vpermq ymm11,ymm7,0x40
 vpermq ymm12,ymm9,0xbf
 vpsubq ymm11,ymm11,ymm12
 vmovdqu YMMWORD PTR [rdi+0xca0],ymm11
-vpxor ymm15,ymm15,ymm15
 vmovdqu ymm0,YMMWORD PTR [rdi+0xac0]
 vmovdqu ymm9,YMMWORD PTR [rdi+0xbc0]
 vpblendd ymm0,ymm0,ymm9,0xf0
@@ -134,7 +132,6 @@ vmovdqu ymm8,YMMWORD PTR [rdi+0x13e0]
 vpblendd ymm8,ymm8,ymm9,0xf0
 vmovdqu YMMWORD PTR [rdi+0x4c0],ymm8
 call {vg_p384_mul4n_avx2}
-vpxor ymm15,ymm15,ymm15
 vmovdqu YMMWORD PTR [rdi+0x1100],ymm0
 vmovdqu ymm9,YMMWORD PTR [rdi+0xac0]
 vpermq ymm10,ymm9,0xbb
@@ -240,7 +237,6 @@ vpblendd ymm8,ymm8,ymm10,0xf
 vmovdqa ymm7,ymm11
 vmovdqu YMMWORD PTR [rdi+0x4c0],ymm8
 call {vg_p384_mul4n_avx2}
-vpxor ymm15,ymm15,ymm15
 vmovdqu YMMWORD PTR [rdi+0x1200],ymm0
 vmovdqu ymm10,YMMWORD PTR [rdi+0xac0]
 vpermq ymm10,ymm10,0xc
@@ -338,7 +334,6 @@ vpblendd ymm8,ymm8,ymm13,0xc0
 vmovdqa ymm7,ymm10
 vmovdqu YMMWORD PTR [rdi+0x4c0],ymm8
 call {vg_p384_mul4n_avx2}
-vpxor ymm15,ymm15,ymm15
 vpbroadcastq ymm9,QWORD PTR [rdi+0x1208]
 vpermq ymm10,ymm0,0xaa
 vpermq ymm11,ymm0,0x55
@@ -502,28 +497,689 @@ vmovdqu YMMWORD PTR [rdi+0x4c0],ymm8
 sub rbx,0x1
 cmp rbx,0x2f
 je 20f
-sub rbx,0x10
-call {vg_p384_hcomb_point_avx2}
-add rbx,0x10
-vmovdqu ymm9,YMMWORD PTR [rdi+0x8c0]
-vmovdqu YMMWORD PTR [rdi+0x1300],ymm9
-vmovdqu ymm9,YMMWORD PTR [rdi+0x8e0]
-vmovdqu YMMWORD PTR [rdi+0x1320],ymm9
-vmovdqu ymm9,YMMWORD PTR [rdi+0x900]
-vmovdqu YMMWORD PTR [rdi+0x1340],ymm9
-vmovdqu ymm9,YMMWORD PTR [rdi+0x920]
-vmovdqu YMMWORD PTR [rdi+0x1360],ymm9
-vmovdqu ymm9,YMMWORD PTR [rdi+0x940]
-vmovdqu YMMWORD PTR [rdi+0x1380],ymm9
-vmovdqu ymm9,YMMWORD PTR [rdi+0x960]
-vmovdqu YMMWORD PTR [rdi+0x13a0],ymm9
-vmovdqu ymm9,YMMWORD PTR [rdi+0x980]
-vmovdqu YMMWORD PTR [rdi+0x13c0],ymm9
-vmovdqu ymm9,YMMWORD PTR [rdi+0x9a0]
-vmovdqu YMMWORD PTR [rdi+0x13e0],ymm9
-call {vg_p384_hcomb_point_avx2}
+mov ecx,0x4
+vmovq xmm12,rcx
+vpbroadcastd ymm12,xmm12
+vmovdqu YMMWORD PTR [rdi+0x1740],ymm12
+lea r12,[rbx-0x10]
+xor r12,0x3f
+mov rax,r12
+mov ecx,0x18
+mul rcx
+mov rcx,rax
+movzx eax,BYTE PTR [rdi+rcx*1+0x1894]
+sub rax,0x1
+mov rbp,rax
+xor eax,eax
+add rax,rax
+movzx edx,BYTE PTR [rdi+rcx*1+0x1890]
+add rax,rdx
+add rax,rax
+movzx edx,BYTE PTR [rdi+rcx*1+0x188c]
+add rax,rdx
+add rax,rax
+movzx edx,BYTE PTR [rdi+rcx*1+0x1888]
+add rax,rdx
+add rax,rax
+movzx edx,BYTE PTR [rdi+rcx*1+0x1884]
+add rax,rdx
+add rax,rax
+movzx edx,BYTE PTR [rdi+rcx*1+0x1880]
+add rax,rdx
+movzx edx,BYTE PTR [rdi+rcx*1+0x1894]
+sub rdx,0x1
+and rdx,0x1f
+xor rax,rdx
+add rax,0x1
+mov r8,rax
+mov rax,r12
+and rax,0xf
+mov ecx,0xc00
+mul rcx
+lea rdx, [rip + {VG_P384_HCOMB4}]
+add rdx,rax
+mov r9,rdx
+vmovq xmm13,r8
+vpbroadcastd ymm13,xmm13
+mov ecx,0x1
+vmovq xmm12,rcx
+vpbroadcastd ymm12,xmm12
+vpslldq ymm11,ymm12,4
+vpaddd ymm12,ymm12,ymm11
+vpslldq ymm11,ymm11,4
+vpaddd ymm12,ymm12,ymm11
+vpslldq ymm11,ymm11,4
+vpaddd ymm12,ymm12,ymm11
+vpxor ymm8,ymm8,ymm8
+vpxor ymm9,ymm9,ymm9
+vpxor ymm14,ymm14,ymm14
+vpcmpeqd ymm10,ymm12,ymm13
+vpaddd ymm12,ymm12,YMMWORD PTR [rdi+0x1740]
+vpshufd ymm15,ymm10,0
+vpand ymm11,ymm15,YMMWORD PTR [r9+0]
+vpor ymm8,ymm8,ymm11
+vpand ymm11,ymm15,YMMWORD PTR [r9+32]
+vpor ymm9,ymm9,ymm11
+vpand ymm11,ymm15,YMMWORD PTR [r9+64]
+vpor ymm14,ymm14,ymm11
+vpshufd ymm15,ymm10,85
+vpand ymm11,ymm15,YMMWORD PTR [r9+96]
+vpor ymm8,ymm8,ymm11
+vpand ymm11,ymm15,YMMWORD PTR [r9+128]
+vpor ymm9,ymm9,ymm11
+vpand ymm11,ymm15,YMMWORD PTR [r9+160]
+vpor ymm14,ymm14,ymm11
+vpshufd ymm15,ymm10,170
+vpand ymm11,ymm15,YMMWORD PTR [r9+192]
+vpor ymm8,ymm8,ymm11
+vpand ymm11,ymm15,YMMWORD PTR [r9+224]
+vpor ymm9,ymm9,ymm11
+vpand ymm11,ymm15,YMMWORD PTR [r9+256]
+vpor ymm14,ymm14,ymm11
+vpshufd ymm15,ymm10,255
+vpand ymm11,ymm15,YMMWORD PTR [r9+288]
+vpor ymm8,ymm8,ymm11
+vpand ymm11,ymm15,YMMWORD PTR [r9+320]
+vpor ymm9,ymm9,ymm11
+vpand ymm11,ymm15,YMMWORD PTR [r9+352]
+vpor ymm14,ymm14,ymm11
+vpcmpeqd ymm10,ymm12,ymm13
+vpaddd ymm12,ymm12,YMMWORD PTR [rdi+0x1740]
+vpshufd ymm15,ymm10,0
+vpand ymm11,ymm15,YMMWORD PTR [r9+384]
+vpor ymm8,ymm8,ymm11
+vpand ymm11,ymm15,YMMWORD PTR [r9+416]
+vpor ymm9,ymm9,ymm11
+vpand ymm11,ymm15,YMMWORD PTR [r9+448]
+vpor ymm14,ymm14,ymm11
+vpshufd ymm15,ymm10,85
+vpand ymm11,ymm15,YMMWORD PTR [r9+480]
+vpor ymm8,ymm8,ymm11
+vpand ymm11,ymm15,YMMWORD PTR [r9+512]
+vpor ymm9,ymm9,ymm11
+vpand ymm11,ymm15,YMMWORD PTR [r9+544]
+vpor ymm14,ymm14,ymm11
+vpshufd ymm15,ymm10,170
+vpand ymm11,ymm15,YMMWORD PTR [r9+576]
+vpor ymm8,ymm8,ymm11
+vpand ymm11,ymm15,YMMWORD PTR [r9+608]
+vpor ymm9,ymm9,ymm11
+vpand ymm11,ymm15,YMMWORD PTR [r9+640]
+vpor ymm14,ymm14,ymm11
+vpshufd ymm15,ymm10,255
+vpand ymm11,ymm15,YMMWORD PTR [r9+672]
+vpor ymm8,ymm8,ymm11
+vpand ymm11,ymm15,YMMWORD PTR [r9+704]
+vpor ymm9,ymm9,ymm11
+vpand ymm11,ymm15,YMMWORD PTR [r9+736]
+vpor ymm14,ymm14,ymm11
+vpcmpeqd ymm10,ymm12,ymm13
+vpaddd ymm12,ymm12,YMMWORD PTR [rdi+0x1740]
+vpshufd ymm15,ymm10,0
+vpand ymm11,ymm15,YMMWORD PTR [r9+768]
+vpor ymm8,ymm8,ymm11
+vpand ymm11,ymm15,YMMWORD PTR [r9+800]
+vpor ymm9,ymm9,ymm11
+vpand ymm11,ymm15,YMMWORD PTR [r9+832]
+vpor ymm14,ymm14,ymm11
+vpshufd ymm15,ymm10,85
+vpand ymm11,ymm15,YMMWORD PTR [r9+864]
+vpor ymm8,ymm8,ymm11
+vpand ymm11,ymm15,YMMWORD PTR [r9+896]
+vpor ymm9,ymm9,ymm11
+vpand ymm11,ymm15,YMMWORD PTR [r9+928]
+vpor ymm14,ymm14,ymm11
+vpshufd ymm15,ymm10,170
+vpand ymm11,ymm15,YMMWORD PTR [r9+960]
+vpor ymm8,ymm8,ymm11
+vpand ymm11,ymm15,YMMWORD PTR [r9+992]
+vpor ymm9,ymm9,ymm11
+vpand ymm11,ymm15,YMMWORD PTR [r9+1024]
+vpor ymm14,ymm14,ymm11
+vpshufd ymm15,ymm10,255
+vpand ymm11,ymm15,YMMWORD PTR [r9+1056]
+vpor ymm8,ymm8,ymm11
+vpand ymm11,ymm15,YMMWORD PTR [r9+1088]
+vpor ymm9,ymm9,ymm11
+vpand ymm11,ymm15,YMMWORD PTR [r9+1120]
+vpor ymm14,ymm14,ymm11
+vpcmpeqd ymm10,ymm12,ymm13
+vpaddd ymm12,ymm12,YMMWORD PTR [rdi+0x1740]
+vpshufd ymm15,ymm10,0
+vpand ymm11,ymm15,YMMWORD PTR [r9+1152]
+vpor ymm8,ymm8,ymm11
+vpand ymm11,ymm15,YMMWORD PTR [r9+1184]
+vpor ymm9,ymm9,ymm11
+vpand ymm11,ymm15,YMMWORD PTR [r9+1216]
+vpor ymm14,ymm14,ymm11
+vpshufd ymm15,ymm10,85
+vpand ymm11,ymm15,YMMWORD PTR [r9+1248]
+vpor ymm8,ymm8,ymm11
+vpand ymm11,ymm15,YMMWORD PTR [r9+1280]
+vpor ymm9,ymm9,ymm11
+vpand ymm11,ymm15,YMMWORD PTR [r9+1312]
+vpor ymm14,ymm14,ymm11
+vpshufd ymm15,ymm10,170
+vpand ymm11,ymm15,YMMWORD PTR [r9+1344]
+vpor ymm8,ymm8,ymm11
+vpand ymm11,ymm15,YMMWORD PTR [r9+1376]
+vpor ymm9,ymm9,ymm11
+vpand ymm11,ymm15,YMMWORD PTR [r9+1408]
+vpor ymm14,ymm14,ymm11
+vpshufd ymm15,ymm10,255
+vpand ymm11,ymm15,YMMWORD PTR [r9+1440]
+vpor ymm8,ymm8,ymm11
+vpand ymm11,ymm15,YMMWORD PTR [r9+1472]
+vpor ymm9,ymm9,ymm11
+vpand ymm11,ymm15,YMMWORD PTR [r9+1504]
+vpor ymm14,ymm14,ymm11
+vpcmpeqd ymm10,ymm12,ymm13
+vpaddd ymm12,ymm12,YMMWORD PTR [rdi+0x1740]
+vpshufd ymm15,ymm10,0
+vpand ymm11,ymm15,YMMWORD PTR [r9+1536]
+vpor ymm8,ymm8,ymm11
+vpand ymm11,ymm15,YMMWORD PTR [r9+1568]
+vpor ymm9,ymm9,ymm11
+vpand ymm11,ymm15,YMMWORD PTR [r9+1600]
+vpor ymm14,ymm14,ymm11
+vpshufd ymm15,ymm10,85
+vpand ymm11,ymm15,YMMWORD PTR [r9+1632]
+vpor ymm8,ymm8,ymm11
+vpand ymm11,ymm15,YMMWORD PTR [r9+1664]
+vpor ymm9,ymm9,ymm11
+vpand ymm11,ymm15,YMMWORD PTR [r9+1696]
+vpor ymm14,ymm14,ymm11
+vpshufd ymm15,ymm10,170
+vpand ymm11,ymm15,YMMWORD PTR [r9+1728]
+vpor ymm8,ymm8,ymm11
+vpand ymm11,ymm15,YMMWORD PTR [r9+1760]
+vpor ymm9,ymm9,ymm11
+vpand ymm11,ymm15,YMMWORD PTR [r9+1792]
+vpor ymm14,ymm14,ymm11
+vpshufd ymm15,ymm10,255
+vpand ymm11,ymm15,YMMWORD PTR [r9+1824]
+vpor ymm8,ymm8,ymm11
+vpand ymm11,ymm15,YMMWORD PTR [r9+1856]
+vpor ymm9,ymm9,ymm11
+vpand ymm11,ymm15,YMMWORD PTR [r9+1888]
+vpor ymm14,ymm14,ymm11
+vpcmpeqd ymm10,ymm12,ymm13
+vpaddd ymm12,ymm12,YMMWORD PTR [rdi+0x1740]
+vpshufd ymm15,ymm10,0
+vpand ymm11,ymm15,YMMWORD PTR [r9+1920]
+vpor ymm8,ymm8,ymm11
+vpand ymm11,ymm15,YMMWORD PTR [r9+1952]
+vpor ymm9,ymm9,ymm11
+vpand ymm11,ymm15,YMMWORD PTR [r9+1984]
+vpor ymm14,ymm14,ymm11
+vpshufd ymm15,ymm10,85
+vpand ymm11,ymm15,YMMWORD PTR [r9+2016]
+vpor ymm8,ymm8,ymm11
+vpand ymm11,ymm15,YMMWORD PTR [r9+2048]
+vpor ymm9,ymm9,ymm11
+vpand ymm11,ymm15,YMMWORD PTR [r9+2080]
+vpor ymm14,ymm14,ymm11
+vpshufd ymm15,ymm10,170
+vpand ymm11,ymm15,YMMWORD PTR [r9+2112]
+vpor ymm8,ymm8,ymm11
+vpand ymm11,ymm15,YMMWORD PTR [r9+2144]
+vpor ymm9,ymm9,ymm11
+vpand ymm11,ymm15,YMMWORD PTR [r9+2176]
+vpor ymm14,ymm14,ymm11
+vpshufd ymm15,ymm10,255
+vpand ymm11,ymm15,YMMWORD PTR [r9+2208]
+vpor ymm8,ymm8,ymm11
+vpand ymm11,ymm15,YMMWORD PTR [r9+2240]
+vpor ymm9,ymm9,ymm11
+vpand ymm11,ymm15,YMMWORD PTR [r9+2272]
+vpor ymm14,ymm14,ymm11
+vpcmpeqd ymm10,ymm12,ymm13
+vpaddd ymm12,ymm12,YMMWORD PTR [rdi+0x1740]
+vpshufd ymm15,ymm10,0
+vpand ymm11,ymm15,YMMWORD PTR [r9+2304]
+vpor ymm8,ymm8,ymm11
+vpand ymm11,ymm15,YMMWORD PTR [r9+2336]
+vpor ymm9,ymm9,ymm11
+vpand ymm11,ymm15,YMMWORD PTR [r9+2368]
+vpor ymm14,ymm14,ymm11
+vpshufd ymm15,ymm10,85
+vpand ymm11,ymm15,YMMWORD PTR [r9+2400]
+vpor ymm8,ymm8,ymm11
+vpand ymm11,ymm15,YMMWORD PTR [r9+2432]
+vpor ymm9,ymm9,ymm11
+vpand ymm11,ymm15,YMMWORD PTR [r9+2464]
+vpor ymm14,ymm14,ymm11
+vpshufd ymm15,ymm10,170
+vpand ymm11,ymm15,YMMWORD PTR [r9+2496]
+vpor ymm8,ymm8,ymm11
+vpand ymm11,ymm15,YMMWORD PTR [r9+2528]
+vpor ymm9,ymm9,ymm11
+vpand ymm11,ymm15,YMMWORD PTR [r9+2560]
+vpor ymm14,ymm14,ymm11
+vpshufd ymm15,ymm10,255
+vpand ymm11,ymm15,YMMWORD PTR [r9+2592]
+vpor ymm8,ymm8,ymm11
+vpand ymm11,ymm15,YMMWORD PTR [r9+2624]
+vpor ymm9,ymm9,ymm11
+vpand ymm11,ymm15,YMMWORD PTR [r9+2656]
+vpor ymm14,ymm14,ymm11
+vpcmpeqd ymm10,ymm12,ymm13
+vpaddd ymm12,ymm12,YMMWORD PTR [rdi+0x1740]
+vpshufd ymm15,ymm10,0
+vpand ymm11,ymm15,YMMWORD PTR [r9+2688]
+vpor ymm8,ymm8,ymm11
+vpand ymm11,ymm15,YMMWORD PTR [r9+2720]
+vpor ymm9,ymm9,ymm11
+vpand ymm11,ymm15,YMMWORD PTR [r9+2752]
+vpor ymm14,ymm14,ymm11
+vpshufd ymm15,ymm10,85
+vpand ymm11,ymm15,YMMWORD PTR [r9+2784]
+vpor ymm8,ymm8,ymm11
+vpand ymm11,ymm15,YMMWORD PTR [r9+2816]
+vpor ymm9,ymm9,ymm11
+vpand ymm11,ymm15,YMMWORD PTR [r9+2848]
+vpor ymm14,ymm14,ymm11
+vpshufd ymm15,ymm10,170
+vpand ymm11,ymm15,YMMWORD PTR [r9+2880]
+vpor ymm8,ymm8,ymm11
+vpand ymm11,ymm15,YMMWORD PTR [r9+2912]
+vpor ymm9,ymm9,ymm11
+vpand ymm11,ymm15,YMMWORD PTR [r9+2944]
+vpor ymm14,ymm14,ymm11
+vpshufd ymm15,ymm10,255
+vpand ymm11,ymm15,YMMWORD PTR [r9+2976]
+vpor ymm8,ymm8,ymm11
+vpand ymm11,ymm15,YMMWORD PTR [r9+3008]
+vpor ymm9,ymm9,ymm11
+vpand ymm11,ymm15,YMMWORD PTR [r9+3040]
+vpor ymm14,ymm14,ymm11
+vperm2i128 ymm11,ymm8,ymm9,0x30
+vperm2i128 ymm13,ymm8,ymm14,0x21
+vperm2i128 ymm12,ymm9,ymm14,0x30
+vmovq xmm10,rbp
+vpermq ymm10,ymm10,0x51
+vpshufb ymm8,ymm11,YMMWORD PTR [rdi+5120]
+vpermq ymm8,ymm8,0xd8
+vpxor ymm8,ymm8,ymm10
+vpsubq ymm8,ymm8,ymm10
+vmovdqu YMMWORD PTR [rdi+4864],ymm8
+vpshufb ymm9,ymm11,YMMWORD PTR [rdi+5216]
+vpermq ymm9,ymm9,0xd8
+vpxor ymm9,ymm9,ymm10
+vpsubq ymm9,ymm9,ymm10
+vmovdqu YMMWORD PTR [rdi+4896],ymm9
+vpalignr ymm8,ymm13,ymm11,12
+vpshufb ymm8,ymm8,YMMWORD PTR [rdi+5120]
+vpermq ymm8,ymm8,0xd8
+vpxor ymm8,ymm8,ymm10
+vpsubq ymm8,ymm8,ymm10
+vmovdqu YMMWORD PTR [rdi+4928],ymm8
+vpshufb ymm9,ymm13,YMMWORD PTR [rdi+5152]
+vpermq ymm9,ymm9,0xd8
+vpxor ymm9,ymm9,ymm10
+vpsubq ymm9,ymm9,ymm10
+vmovdqu YMMWORD PTR [rdi+4960],ymm9
+vpshufb ymm8,ymm13,YMMWORD PTR [rdi+5248]
+vpermq ymm8,ymm8,0xd8
+vpxor ymm8,ymm8,ymm10
+vpsubq ymm8,ymm8,ymm10
+vmovdqu YMMWORD PTR [rdi+4992],ymm8
+vpalignr ymm9,ymm12,ymm13,14
+vpshufb ymm9,ymm9,YMMWORD PTR [rdi+5120]
+vpermq ymm9,ymm9,0xd8
+vpxor ymm9,ymm9,ymm10
+vpsubq ymm9,ymm9,ymm10
+vmovdqu YMMWORD PTR [rdi+5024],ymm9
+vpshufb ymm8,ymm12,YMMWORD PTR [rdi+5184]
+vpermq ymm8,ymm8,0xd8
+vpxor ymm8,ymm8,ymm10
+vpsubq ymm8,ymm8,ymm10
+vmovdqu YMMWORD PTR [rdi+5056],ymm8
+vpshufb ymm9,ymm12,YMMWORD PTR [rdi+5280]
+vpermq ymm9,ymm9,0xd8
+vpxor ymm9,ymm9,ymm10
+vpsubq ymm9,ymm9,ymm10
+vmovdqu YMMWORD PTR [rdi+5088],ymm9
+mov r12,rbx
+xor r12,0x3f
+mov rax,r12
+mov ecx,0x18
+mul rcx
+mov rcx,rax
+movzx eax,BYTE PTR [rdi+rcx*1+0x1894]
+sub rax,0x1
+mov r15,rax
+xor eax,eax
+add rax,rax
+movzx edx,BYTE PTR [rdi+rcx*1+0x1890]
+add rax,rdx
+add rax,rax
+movzx edx,BYTE PTR [rdi+rcx*1+0x188c]
+add rax,rdx
+add rax,rax
+movzx edx,BYTE PTR [rdi+rcx*1+0x1888]
+add rax,rdx
+add rax,rax
+movzx edx,BYTE PTR [rdi+rcx*1+0x1884]
+add rax,rdx
+add rax,rax
+movzx edx,BYTE PTR [rdi+rcx*1+0x1880]
+add rax,rdx
+movzx edx,BYTE PTR [rdi+rcx*1+0x1894]
+sub rdx,0x1
+and rdx,0x1f
+xor rax,rdx
+add rax,0x1
+mov r13,rax
+mov rax,r12
+and rax,0xf
+mov ecx,0xc00
+mul rcx
+lea rdx, [rip + {VG_P384_HCOMB4}]
+add rdx,rax
+mov r14,rdx
+vmovq xmm13,r13
+vpbroadcastd ymm13,xmm13
+mov ecx,0x1
+vmovq xmm12,rcx
+vpbroadcastd ymm12,xmm12
+vpslldq ymm11,ymm12,4
+vpaddd ymm12,ymm12,ymm11
+vpslldq ymm11,ymm11,4
+vpaddd ymm12,ymm12,ymm11
+vpslldq ymm11,ymm11,4
+vpaddd ymm12,ymm12,ymm11
+vpxor ymm8,ymm8,ymm8
+vpxor ymm9,ymm9,ymm9
+vpxor ymm14,ymm14,ymm14
+vpcmpeqd ymm10,ymm12,ymm13
+vpaddd ymm12,ymm12,YMMWORD PTR [rdi+0x1740]
+vpshufd ymm15,ymm10,0
+vpand ymm11,ymm15,YMMWORD PTR [r14+0]
+vpor ymm8,ymm8,ymm11
+vpand ymm11,ymm15,YMMWORD PTR [r14+32]
+vpor ymm9,ymm9,ymm11
+vpand ymm11,ymm15,YMMWORD PTR [r14+64]
+vpor ymm14,ymm14,ymm11
+vpshufd ymm15,ymm10,85
+vpand ymm11,ymm15,YMMWORD PTR [r14+96]
+vpor ymm8,ymm8,ymm11
+vpand ymm11,ymm15,YMMWORD PTR [r14+128]
+vpor ymm9,ymm9,ymm11
+vpand ymm11,ymm15,YMMWORD PTR [r14+160]
+vpor ymm14,ymm14,ymm11
+vpshufd ymm15,ymm10,170
+vpand ymm11,ymm15,YMMWORD PTR [r14+192]
+vpor ymm8,ymm8,ymm11
+vpand ymm11,ymm15,YMMWORD PTR [r14+224]
+vpor ymm9,ymm9,ymm11
+vpand ymm11,ymm15,YMMWORD PTR [r14+256]
+vpor ymm14,ymm14,ymm11
+vpshufd ymm15,ymm10,255
+vpand ymm11,ymm15,YMMWORD PTR [r14+288]
+vpor ymm8,ymm8,ymm11
+vpand ymm11,ymm15,YMMWORD PTR [r14+320]
+vpor ymm9,ymm9,ymm11
+vpand ymm11,ymm15,YMMWORD PTR [r14+352]
+vpor ymm14,ymm14,ymm11
+vpcmpeqd ymm10,ymm12,ymm13
+vpaddd ymm12,ymm12,YMMWORD PTR [rdi+0x1740]
+vpshufd ymm15,ymm10,0
+vpand ymm11,ymm15,YMMWORD PTR [r14+384]
+vpor ymm8,ymm8,ymm11
+vpand ymm11,ymm15,YMMWORD PTR [r14+416]
+vpor ymm9,ymm9,ymm11
+vpand ymm11,ymm15,YMMWORD PTR [r14+448]
+vpor ymm14,ymm14,ymm11
+vpshufd ymm15,ymm10,85
+vpand ymm11,ymm15,YMMWORD PTR [r14+480]
+vpor ymm8,ymm8,ymm11
+vpand ymm11,ymm15,YMMWORD PTR [r14+512]
+vpor ymm9,ymm9,ymm11
+vpand ymm11,ymm15,YMMWORD PTR [r14+544]
+vpor ymm14,ymm14,ymm11
+vpshufd ymm15,ymm10,170
+vpand ymm11,ymm15,YMMWORD PTR [r14+576]
+vpor ymm8,ymm8,ymm11
+vpand ymm11,ymm15,YMMWORD PTR [r14+608]
+vpor ymm9,ymm9,ymm11
+vpand ymm11,ymm15,YMMWORD PTR [r14+640]
+vpor ymm14,ymm14,ymm11
+vpshufd ymm15,ymm10,255
+vpand ymm11,ymm15,YMMWORD PTR [r14+672]
+vpor ymm8,ymm8,ymm11
+vpand ymm11,ymm15,YMMWORD PTR [r14+704]
+vpor ymm9,ymm9,ymm11
+vpand ymm11,ymm15,YMMWORD PTR [r14+736]
+vpor ymm14,ymm14,ymm11
+vpcmpeqd ymm10,ymm12,ymm13
+vpaddd ymm12,ymm12,YMMWORD PTR [rdi+0x1740]
+vpshufd ymm15,ymm10,0
+vpand ymm11,ymm15,YMMWORD PTR [r14+768]
+vpor ymm8,ymm8,ymm11
+vpand ymm11,ymm15,YMMWORD PTR [r14+800]
+vpor ymm9,ymm9,ymm11
+vpand ymm11,ymm15,YMMWORD PTR [r14+832]
+vpor ymm14,ymm14,ymm11
+vpshufd ymm15,ymm10,85
+vpand ymm11,ymm15,YMMWORD PTR [r14+864]
+vpor ymm8,ymm8,ymm11
+vpand ymm11,ymm15,YMMWORD PTR [r14+896]
+vpor ymm9,ymm9,ymm11
+vpand ymm11,ymm15,YMMWORD PTR [r14+928]
+vpor ymm14,ymm14,ymm11
+vpshufd ymm15,ymm10,170
+vpand ymm11,ymm15,YMMWORD PTR [r14+960]
+vpor ymm8,ymm8,ymm11
+vpand ymm11,ymm15,YMMWORD PTR [r14+992]
+vpor ymm9,ymm9,ymm11
+vpand ymm11,ymm15,YMMWORD PTR [r14+1024]
+vpor ymm14,ymm14,ymm11
+vpshufd ymm15,ymm10,255
+vpand ymm11,ymm15,YMMWORD PTR [r14+1056]
+vpor ymm8,ymm8,ymm11
+vpand ymm11,ymm15,YMMWORD PTR [r14+1088]
+vpor ymm9,ymm9,ymm11
+vpand ymm11,ymm15,YMMWORD PTR [r14+1120]
+vpor ymm14,ymm14,ymm11
+vpcmpeqd ymm10,ymm12,ymm13
+vpaddd ymm12,ymm12,YMMWORD PTR [rdi+0x1740]
+vpshufd ymm15,ymm10,0
+vpand ymm11,ymm15,YMMWORD PTR [r14+1152]
+vpor ymm8,ymm8,ymm11
+vpand ymm11,ymm15,YMMWORD PTR [r14+1184]
+vpor ymm9,ymm9,ymm11
+vpand ymm11,ymm15,YMMWORD PTR [r14+1216]
+vpor ymm14,ymm14,ymm11
+vpshufd ymm15,ymm10,85
+vpand ymm11,ymm15,YMMWORD PTR [r14+1248]
+vpor ymm8,ymm8,ymm11
+vpand ymm11,ymm15,YMMWORD PTR [r14+1280]
+vpor ymm9,ymm9,ymm11
+vpand ymm11,ymm15,YMMWORD PTR [r14+1312]
+vpor ymm14,ymm14,ymm11
+vpshufd ymm15,ymm10,170
+vpand ymm11,ymm15,YMMWORD PTR [r14+1344]
+vpor ymm8,ymm8,ymm11
+vpand ymm11,ymm15,YMMWORD PTR [r14+1376]
+vpor ymm9,ymm9,ymm11
+vpand ymm11,ymm15,YMMWORD PTR [r14+1408]
+vpor ymm14,ymm14,ymm11
+vpshufd ymm15,ymm10,255
+vpand ymm11,ymm15,YMMWORD PTR [r14+1440]
+vpor ymm8,ymm8,ymm11
+vpand ymm11,ymm15,YMMWORD PTR [r14+1472]
+vpor ymm9,ymm9,ymm11
+vpand ymm11,ymm15,YMMWORD PTR [r14+1504]
+vpor ymm14,ymm14,ymm11
+vpcmpeqd ymm10,ymm12,ymm13
+vpaddd ymm12,ymm12,YMMWORD PTR [rdi+0x1740]
+vpshufd ymm15,ymm10,0
+vpand ymm11,ymm15,YMMWORD PTR [r14+1536]
+vpor ymm8,ymm8,ymm11
+vpand ymm11,ymm15,YMMWORD PTR [r14+1568]
+vpor ymm9,ymm9,ymm11
+vpand ymm11,ymm15,YMMWORD PTR [r14+1600]
+vpor ymm14,ymm14,ymm11
+vpshufd ymm15,ymm10,85
+vpand ymm11,ymm15,YMMWORD PTR [r14+1632]
+vpor ymm8,ymm8,ymm11
+vpand ymm11,ymm15,YMMWORD PTR [r14+1664]
+vpor ymm9,ymm9,ymm11
+vpand ymm11,ymm15,YMMWORD PTR [r14+1696]
+vpor ymm14,ymm14,ymm11
+vpshufd ymm15,ymm10,170
+vpand ymm11,ymm15,YMMWORD PTR [r14+1728]
+vpor ymm8,ymm8,ymm11
+vpand ymm11,ymm15,YMMWORD PTR [r14+1760]
+vpor ymm9,ymm9,ymm11
+vpand ymm11,ymm15,YMMWORD PTR [r14+1792]
+vpor ymm14,ymm14,ymm11
+vpshufd ymm15,ymm10,255
+vpand ymm11,ymm15,YMMWORD PTR [r14+1824]
+vpor ymm8,ymm8,ymm11
+vpand ymm11,ymm15,YMMWORD PTR [r14+1856]
+vpor ymm9,ymm9,ymm11
+vpand ymm11,ymm15,YMMWORD PTR [r14+1888]
+vpor ymm14,ymm14,ymm11
+vpcmpeqd ymm10,ymm12,ymm13
+vpaddd ymm12,ymm12,YMMWORD PTR [rdi+0x1740]
+vpshufd ymm15,ymm10,0
+vpand ymm11,ymm15,YMMWORD PTR [r14+1920]
+vpor ymm8,ymm8,ymm11
+vpand ymm11,ymm15,YMMWORD PTR [r14+1952]
+vpor ymm9,ymm9,ymm11
+vpand ymm11,ymm15,YMMWORD PTR [r14+1984]
+vpor ymm14,ymm14,ymm11
+vpshufd ymm15,ymm10,85
+vpand ymm11,ymm15,YMMWORD PTR [r14+2016]
+vpor ymm8,ymm8,ymm11
+vpand ymm11,ymm15,YMMWORD PTR [r14+2048]
+vpor ymm9,ymm9,ymm11
+vpand ymm11,ymm15,YMMWORD PTR [r14+2080]
+vpor ymm14,ymm14,ymm11
+vpshufd ymm15,ymm10,170
+vpand ymm11,ymm15,YMMWORD PTR [r14+2112]
+vpor ymm8,ymm8,ymm11
+vpand ymm11,ymm15,YMMWORD PTR [r14+2144]
+vpor ymm9,ymm9,ymm11
+vpand ymm11,ymm15,YMMWORD PTR [r14+2176]
+vpor ymm14,ymm14,ymm11
+vpshufd ymm15,ymm10,255
+vpand ymm11,ymm15,YMMWORD PTR [r14+2208]
+vpor ymm8,ymm8,ymm11
+vpand ymm11,ymm15,YMMWORD PTR [r14+2240]
+vpor ymm9,ymm9,ymm11
+vpand ymm11,ymm15,YMMWORD PTR [r14+2272]
+vpor ymm14,ymm14,ymm11
+vpcmpeqd ymm10,ymm12,ymm13
+vpaddd ymm12,ymm12,YMMWORD PTR [rdi+0x1740]
+vpshufd ymm15,ymm10,0
+vpand ymm11,ymm15,YMMWORD PTR [r14+2304]
+vpor ymm8,ymm8,ymm11
+vpand ymm11,ymm15,YMMWORD PTR [r14+2336]
+vpor ymm9,ymm9,ymm11
+vpand ymm11,ymm15,YMMWORD PTR [r14+2368]
+vpor ymm14,ymm14,ymm11
+vpshufd ymm15,ymm10,85
+vpand ymm11,ymm15,YMMWORD PTR [r14+2400]
+vpor ymm8,ymm8,ymm11
+vpand ymm11,ymm15,YMMWORD PTR [r14+2432]
+vpor ymm9,ymm9,ymm11
+vpand ymm11,ymm15,YMMWORD PTR [r14+2464]
+vpor ymm14,ymm14,ymm11
+vpshufd ymm15,ymm10,170
+vpand ymm11,ymm15,YMMWORD PTR [r14+2496]
+vpor ymm8,ymm8,ymm11
+vpand ymm11,ymm15,YMMWORD PTR [r14+2528]
+vpor ymm9,ymm9,ymm11
+vpand ymm11,ymm15,YMMWORD PTR [r14+2560]
+vpor ymm14,ymm14,ymm11
+vpshufd ymm15,ymm10,255
+vpand ymm11,ymm15,YMMWORD PTR [r14+2592]
+vpor ymm8,ymm8,ymm11
+vpand ymm11,ymm15,YMMWORD PTR [r14+2624]
+vpor ymm9,ymm9,ymm11
+vpand ymm11,ymm15,YMMWORD PTR [r14+2656]
+vpor ymm14,ymm14,ymm11
+vpcmpeqd ymm10,ymm12,ymm13
+vpaddd ymm12,ymm12,YMMWORD PTR [rdi+0x1740]
+vpshufd ymm15,ymm10,0
+vpand ymm11,ymm15,YMMWORD PTR [r14+2688]
+vpor ymm8,ymm8,ymm11
+vpand ymm11,ymm15,YMMWORD PTR [r14+2720]
+vpor ymm9,ymm9,ymm11
+vpand ymm11,ymm15,YMMWORD PTR [r14+2752]
+vpor ymm14,ymm14,ymm11
+vpshufd ymm15,ymm10,85
+vpand ymm11,ymm15,YMMWORD PTR [r14+2784]
+vpor ymm8,ymm8,ymm11
+vpand ymm11,ymm15,YMMWORD PTR [r14+2816]
+vpor ymm9,ymm9,ymm11
+vpand ymm11,ymm15,YMMWORD PTR [r14+2848]
+vpor ymm14,ymm14,ymm11
+vpshufd ymm15,ymm10,170
+vpand ymm11,ymm15,YMMWORD PTR [r14+2880]
+vpor ymm8,ymm8,ymm11
+vpand ymm11,ymm15,YMMWORD PTR [r14+2912]
+vpor ymm9,ymm9,ymm11
+vpand ymm11,ymm15,YMMWORD PTR [r14+2944]
+vpor ymm14,ymm14,ymm11
+vpshufd ymm15,ymm10,255
+vpand ymm11,ymm15,YMMWORD PTR [r14+2976]
+vpor ymm8,ymm8,ymm11
+vpand ymm11,ymm15,YMMWORD PTR [r14+3008]
+vpor ymm9,ymm9,ymm11
+vpand ymm11,ymm15,YMMWORD PTR [r14+3040]
+vpor ymm14,ymm14,ymm11
+vperm2i128 ymm11,ymm8,ymm9,0x30
+vperm2i128 ymm13,ymm8,ymm14,0x21
+vperm2i128 ymm12,ymm9,ymm14,0x30
+vmovq xmm10,r15
+vpermq ymm10,ymm10,0x51
+vpshufb ymm8,ymm11,YMMWORD PTR [rdi+5120]
+vpermq ymm8,ymm8,0xd8
+vpxor ymm8,ymm8,ymm10
+vpsubq ymm8,ymm8,ymm10
+vmovdqu YMMWORD PTR [rdi+2240],ymm8
+vpshufb ymm9,ymm11,YMMWORD PTR [rdi+5216]
+vpermq ymm9,ymm9,0xd8
+vpxor ymm9,ymm9,ymm10
+vpsubq ymm9,ymm9,ymm10
+vmovdqu YMMWORD PTR [rdi+2272],ymm9
+vpalignr ymm8,ymm13,ymm11,12
+vpshufb ymm8,ymm8,YMMWORD PTR [rdi+5120]
+vpermq ymm8,ymm8,0xd8
+vpxor ymm8,ymm8,ymm10
+vpsubq ymm8,ymm8,ymm10
+vmovdqu YMMWORD PTR [rdi+2304],ymm8
+vpshufb ymm9,ymm13,YMMWORD PTR [rdi+5152]
+vpermq ymm9,ymm9,0xd8
+vpxor ymm9,ymm9,ymm10
+vpsubq ymm9,ymm9,ymm10
+vmovdqu YMMWORD PTR [rdi+2336],ymm9
+vpshufb ymm8,ymm13,YMMWORD PTR [rdi+5248]
+vpermq ymm8,ymm8,0xd8
+vpxor ymm8,ymm8,ymm10
+vpsubq ymm8,ymm8,ymm10
+vmovdqu YMMWORD PTR [rdi+2368],ymm8
+vpalignr ymm9,ymm12,ymm13,14
+vpshufb ymm9,ymm9,YMMWORD PTR [rdi+5120]
+vpermq ymm9,ymm9,0xd8
+vpxor ymm9,ymm9,ymm10
+vpsubq ymm9,ymm9,ymm10
+vmovdqu YMMWORD PTR [rdi+2400],ymm9
+vpshufb ymm8,ymm12,YMMWORD PTR [rdi+5184]
+vpermq ymm8,ymm8,0xd8
+vpxor ymm8,ymm8,ymm10
+vpsubq ymm8,ymm8,ymm10
+vmovdqu YMMWORD PTR [rdi+2432],ymm8
+vpshufb ymm9,ymm12,YMMWORD PTR [rdi+5280]
+vpermq ymm9,ymm9,0xd8
+vpxor ymm9,ymm9,ymm10
+vpsubq ymm9,ymm9,ymm10
+vmovdqu YMMWORD PTR [rdi+2464],ymm9
 20:
-vpxor ymm15,ymm15,ymm15
 vmovdqu ymm0,YMMWORD PTR [rdi+0xac0]
 vpbroadcastq ymm9,QWORD PTR [rdi+0x1008]
 vpblendd ymm0,ymm0,ymm9,0x3
@@ -565,7 +1221,6 @@ vpblendd ymm7,ymm7,ymm9,0x3
 vpbroadcastq ymm10,QWORD PTR [rdi+0xaa8]
 vpblendd ymm7,ymm7,ymm10,0xc0
 call {vg_p384_mul4n_avx2}
-vpxor ymm15,ymm15,ymm15
 vpermq ymm9,ymm0,0x0
 vpsubq ymm9,ymm9,ymm0
 vmovdqu ymm10,YMMWORD PTR [rdi+0xac0]
@@ -779,6 +1434,6 @@ cmp rbx,0x2f
 ret
 .p2align 6"#,
         vg_p384_mul4n_avx2 = sym crate::ec_p384::vg_p384_mul4n_avx2::vg_p384_mul4n_avx2,
-        vg_p384_hcomb_point_avx2 = sym crate::ec_p384::vg_p384_hcomb_point_avx2::vg_p384_hcomb_point_avx2,
+        VG_P384_HCOMB4 = sym crate::consts::VG_P384_HCOMB4,
     )
 }

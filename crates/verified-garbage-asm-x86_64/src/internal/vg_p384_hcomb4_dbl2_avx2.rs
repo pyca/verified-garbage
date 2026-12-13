@@ -101,7 +101,6 @@ vpbroadcastq ymm8,QWORD PTR [rdi+0x17b8]
 vpblendd ymm8,ymm8,ymm10,0xcc
 vmovdqu YMMWORD PTR [rdi+0x4c0],ymm8
 call {vg_p384_mul4n_avx2}
-vpxor ymm15,ymm15,ymm15
 vmovdqu YMMWORD PTR [rdi+0x1000],ymm0
 vmovdqu ymm9,YMMWORD PTR [rdi+0x9c0]
 vpermq ymm10,ymm0,0x0
@@ -223,7 +222,6 @@ vpblendd ymm8,ymm8,ymm10,0x3
 vpblendd ymm8,ymm8,ymm13,0xc0
 vmovdqu YMMWORD PTR [rdi+0x4c0],ymm8
 call {vg_p384_mul4n_avx2}
-vpxor ymm15,ymm15,ymm15
 vmovdqu YMMWORD PTR [rdi+0x1100],ymm0
 vmovdqu ymm14,YMMWORD PTR [rdi+0x1000]
 vpermq ymm14,ymm14,0xee
@@ -361,7 +359,6 @@ vpblendd ymm8,ymm8,ymm10,0x3
 vpblendd ymm8,ymm8,ymm13,0xc0
 vmovdqu YMMWORD PTR [rdi+0x4c0],ymm8
 call {vg_p384_mul4n_avx2}
-vpxor ymm15,ymm15,ymm15
 vmovdqu YMMWORD PTR [rdi+0x1200],ymm0
 vmovdqu ymm9,YMMWORD PTR [rdi+0x1100]
 vpaddq ymm10,ymm9,ymm9
@@ -547,7 +544,6 @@ vmovdqa ymm8,ymm10
 vpblendd ymm8,ymm8,ymm12,0xf0
 vmovdqu YMMWORD PTR [rdi+0x4c0],ymm8
 call {vg_p384_mul4n_avx2}
-vpxor ymm15,ymm15,ymm15
 vmovdqu ymm9,YMMWORD PTR [rdi+0x1100]
 vmovdqu ymm10,YMMWORD PTR [rdi+0x1200]
 vpermq ymm11,ymm9,0x55
@@ -837,7 +833,6 @@ vpblendd ymm13,ymm13,ymm14,0xf0
 vmovdqa ymm7,ymm13
 vmovdqu YMMWORD PTR [rdi+0x4c0],ymm8
 call {vg_p384_mul4n_avx2}
-vpxor ymm15,ymm15,ymm15
 vpermq ymm9,ymm0,0xee
 vpsubq ymm9,ymm9,ymm0
 vmovdqu ymm10,YMMWORD PTR [rdi+0x9c0]
