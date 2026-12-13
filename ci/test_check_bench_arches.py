@@ -755,18 +755,29 @@ class Selection(unittest.TestCase):
 
     def test_manual_runs_select_architectures_and_configurations(self):
         rows = planner.manual()
-        # Every configuration, split into shards of BENCHMARKS_PER_JOB.
-        self.assertEqual(len({(r['arch'], r['cpu-features']) for r in rows}), self.full_matrix())
-        shards = -(-planner.bench_count(planner.ALL) // planner.BENCHMARKS_PER_JOB)
-        self.assertEqual(len(rows), self.full_matrix() * shards)
-        self.assertTrue(all(r['modules'] == '' for r in rows))
-        self.assertEqual(self.configurations(planner.manual('aarch64'), 'aarch64'),
-                         ['', *planner.CPU_FEATURES['aarch64']])
+        # Every architecture's configuration without a restriction runs every
+        # benchmark, in as many shards as its estimate needs; the others only
+        # the modules they choose other code of; all of them in one workflow.
+        table = json.loads(planner.read(planner.ESTIMATES))
+        estimate = planner.estimated_seconds(planner.ALL, planner.bench_catalog(), table)
+        shards = -(-int(estimate) // planner.SHARD_SECONDS)
+        self.assertGreater(shards, 4)
+        for arch in planner.PLATFORMS:
+            self.assertEqual([(r['modules'], r['shard']) for r in rows if r['arch'] == arch and not r['cpu-features']],
+                             [('', f'{i}/{shards}') for i in range(1, shards + 1)])
+        self.assertTrue(all(r['modules'] for r in rows if r['cpu-features']))
+        self.assertLessEqual(len(rows), planner.MAX_JOBS)
+        configurations = self.configurations(planner.manual('aarch64'), 'aarch64')
+        self.assertEqual(configurations[0], '')
+        self.assertEqual(configurations[1:], [c for c in planner.CPU_FEATURES['aarch64'] if c in configurations])
         # `-` is the configuration without a restriction, and others need
-        # not be in `CPU_FEATURES`; the platforms keep their order.
+        # not be in `CPU_FEATURES`; named, each runs every benchmark, and the
+        # platforms keep their order.
         rows = [r for r in planner.manual('arm x86_64', '- avx2,avx') if r['shard'] in ('', f'1/{shards}')]
-        self.assertEqual([(r['arch'], r['cpu-features']) for r in rows],
-                         [('x86_64', ''), ('x86_64', 'avx2,avx'), ('arm', ''), ('arm', 'avx2,avx')])
+        self.assertEqual([(r['arch'], r['cpu-features'], r['modules']) for r in rows],
+                         [('x86_64', '', ''), ('x86_64', 'avx2,avx', ''), ('arm', '', ''), ('arm', 'avx2,avx', '')])
+        with mock.patch.object(planner, 'MAX_JOBS', 3), self.assertRaisesRegex(ValueError, 'more than'):
+            planner.manual('arm')
         with self.assertRaisesRegex(ValueError, 'unknown architecture'):
             planner.manual('s390x')
 
@@ -816,6 +827,63 @@ class Selection(unittest.TestCase):
             rows = self.rows(['src/hmac/mod.rs'])
         self.assertEqual([(r['cpu-features'], r['shard']) for r in rows if r['arch'] == 'aarch64'],
                          [('', '1/2'), ('', '2/2')])
+
+    def full_rows(self, arch, table):
+        with mock.patch.object(planner, 'bench_catalog', return_value=self.catalog), \
+                mock.patch.object(planner, 'read', lambda path, revision=None, root='.': (
+                    json.dumps(table) if path == planner.ESTIMATES else self.read(path, revision, root))), \
+                mock.patch.object(planner, 'rust_files', lambda root='.': sorted(
+                    p for p in self.files if p.startswith('src/'))):
+            return planner.manual(arch)
+
+    def test_full_runs_leave_out_what_the_default_runs(self):
+        rows = self.full_rows('x86_64', {})
+        # The default runs every benchmark; `x448` has variants needing BMI2
+        # and BMI2 with ADX, so the configuration allowing only the first
+        # and `none` run it (and only it); one allowing both runs the same
+        # code as the default, and those allowing neither the same as `none`.
+        self.assertEqual([(r['cpu-features'], r['modules']) for r in rows],
+                         [('', ''), ('avx,avx2,bmi1,bmi2', 'x448'), ('none', 'x448')])
+        # On AArch64, `chacha` chooses by NEON, which the default and `neon`
+        # allow alike, and `keccak` FEAT_SHA3 only when it is named, so that
+        # the default and `none` run the same code of it.
+        rows = self.full_rows('aarch64', {})
+        self.assertEqual([(r['cpu-features'], r['modules']) for r in rows],
+                         [('', ''), ('sha3', 'keccak'), ('none', 'chacha')])
+        # Without a variant anywhere, only the default runs.
+        self.assertEqual([r['cpu-features'] for r in self.full_rows('arm', {})], [''])
+
+    def test_full_runs_keep_configurations_where_the_default_depends_on_the_runner(self):
+        # Were ADX on only some runners, the default would run `x448`'s ADX
+        # variant on only some: the configuration allowing it runs it too.
+        with mock.patch.dict(planner.UNEVEN, {'x86_64': {'adx'}}):
+            rows = self.full_rows('x86_64', {})
+        self.assertEqual([(r['cpu-features'], r['modules']) for r in rows],
+                         [('', ''), ('avx,avx2,bmi1,bmi2,adx', 'x448'), ('avx,avx2,bmi1,bmi2', 'x448'),
+                          ('none', 'x448')])
+
+    def test_full_runs_are_sharded_by_their_estimate(self):
+        second = planner.SHARD_SECONDS
+        # Each benchmark's seconds; `poly`, which it lacks, takes their mean.
+        table = {'old': 3 * second, 'triple_des_ecb': second, 'x448': 2 * second, 'keccak': 0,
+                 'chacha': 0, 'hmac_sha256': 0, 'argon2': second // 2}
+        mean = sum(table.values()) / len(table)
+        self.assertEqual(planner.estimated_seconds({'x448'}, self.catalog, table), 2 * second)
+        self.assertEqual(planner.estimated_seconds(planner.ALL, self.catalog, table),
+                         sum(table.values()) + mean)
+        rows = self.full_rows('x86_64', table)
+        total = -(-int(sum(table.values()) + mean) // second)
+        self.assertEqual([(r['cpu-features'], r['shard']) for r in rows],
+                         [('', f'{i}/{total}') for i in range(1, total + 1)]
+                         + [('avx,avx2,bmi1,bmi2', '1/2'), ('avx,avx2,bmi1,bmi2', '2/2'),
+                            ('none', '1/2'), ('none', '2/2')])
+
+    def test_shards_deal_out_groups_by_their_seconds(self):
+        groups = {'a': 3, 'b': 3, 'c': 2, 'd': 1, 'e': 1}
+        # `d` takes as long as all the others together.
+        weight = lambda g: 9 if g == 'd' else groups[g]
+        parts = [bench_compare.shard_groups(groups, i, 2, weight) for i in (1, 2)]
+        self.assertEqual(parts, [['d'], ['a', 'b', 'c', 'e']])
 
     def test_shards_deal_out_groups_by_size(self):
         groups = {'a': 3, 'b': 3, 'c': 2, 'd': 1, 'e': 1}

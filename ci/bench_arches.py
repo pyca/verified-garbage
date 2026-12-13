@@ -113,15 +113,18 @@ consisting only of module/benchmark registrations select their dependencies.
 
 With a `BENCHMARKS_PER_JOB`, each configuration is split into jobs of at most
 that many of the benchmarks it runs (`shard` is `i/n`, empty for one):
-`bench_compare.py --shard` runs that share of them.
+`bench_compare.py --shard` runs that share of them. A run of every benchmark
+is split by their estimated time instead (`ESTIMATES`, `SHARD_SECONDS`).
 
 A run of every benchmark of an architecture takes dozens of jobs: `--base`
 leaves out the architectures a change needs every benchmark on (`modules`
 empty), and names them on stderr, to run only if the change must be measured
 there.
 
-`--all` (the workflow's manual runs) runs every benchmark in every
-configuration of every architecture, or, for a targeted run, only those of
+`--all` (the workflow's manual runs) runs every benchmark of every
+architecture: every one in its configuration without a restriction, and in
+each other configuration those whose code it can choose differently from
+that one (`full_configurations`); or, for a targeted run, only those of
 `--arches` (space-separated names of `PLATFORMS`); only the benchmarks that
 use `--modules` (space-separated, as in `--base`'s `modules`), in only the
 configurations that choose among their implementations; and only the
@@ -140,7 +143,10 @@ chooses by the features of each of its `USES` modules' generated variants
 its architecture detects that their Rust code, but its tests, names in quotes
 (e.g. `chacha20`'s `"neon"`), at base and at head. A module whose Rust code reads `VG_CPU_FEATURES` itself (on
 AArch64, SHA-3 uses FEAT_SHA3 only when it is named) depends on which of its
-features each configuration names. All benchmarks run every configuration.
+features each configuration names. A run of every benchmark runs those of
+every module in the configuration without a restriction, and in each other
+configuration those of the modules a run targeted at each alone would run
+there but for the ones whose code it chooses as that one does.
 """
 
 import difflib
@@ -279,21 +285,33 @@ CPU_FEATURES = {
 }
 
 # The benchmarks (`BENCHES` entries of bench/benches/primitives/main.rs) one
-# job runs at most, or None for one job per configuration. A pass took about
-# 1 s per benchmark id (Criterion's analysis included) with a 0.2 s warm-up
-# and 0.5 s of measurement; with one round of 0.1 s and 0.3 s
-# (bench_compare.py), every benchmark took 21-28 minutes on the x86-64
-# runners, and some passed the 30-minute timeout once P-521's groups also
-# ran from fresh copies (bench_compare.py's FRESH_COPIES), so a run of all
-# of them was split in two. With AES-GCM's groups from copies too, those
-# took about 7.7 minutes of each half (14 runs of about 75 benchmark ids),
-# and the slower runners passed the timeout again, so it is split in three.
-# A targeted run, of fewer, stays one job. Entries are counted because the
-# planner cannot list benchmarks without building, but one entry can hold
-# many (AES-GCM's held 183): bench_compare.py fails a job whose benchmarks
-# would take longer than its budget, before measuring, and `--groups`
-# narrows such a run.
+# job of a targeted run (`--modules`) runs at most, or None for one job per
+# configuration. Entries are counted because the planner cannot list
+# benchmarks without building, but one entry can hold many (AES-GCM's held
+# 183): bench_compare.py fails a job whose benchmarks would take longer than
+# its budget, before measuring, and `--groups` narrows such a run.
 BENCHMARKS_PER_JOB = 40
+
+# A run of every benchmark is sized by `ESTIMATES` instead: each benchmark's
+# seconds by bench_compare.py's estimate (`SECONDS_PER_RUN` for each run of
+# each benchmark id, its copies included), as `bench_compare.py --estimates
+# ci/bench_estimates.json <base> .` writes it on x86-64, which has the most
+# ids; a benchmark it lacks counts as their mean. Rewrite it when
+# `FRESH_COPIES` or the benchmarks change much. With every block cipher's
+# groups (and RSA's and DSA's signing) from fresh copies, every benchmark
+# took about 190 minutes of one configuration's estimate, where 4 shards of
+# 21-24 minutes each had already passed the budget of 20. Each job of such a
+# run gets as many shards as keep its estimate within `SHARD_SECONDS`, which
+# bench_compare.py deals out by their estimated seconds, so that a shard is
+# at most the mean plus its largest group (about 3.5 minutes, an AES-GCM
+# TLS group): within the budget, and within the 30-minute timeout on the
+# runners that measured 0.50 s a run (the C910) after up to 8 minutes of
+# building.
+ESTIMATES = "ci/bench_estimates.json"
+SHARD_SECONDS = 14 * 60
+
+# The jobs a workflow's matrix may have (GitHub's limit).
+MAX_JOBS = 256
 
 # Changes to this script choose benchmarks but are not measured by any:
 # `ci/test_check_bench_arches.py` tests it.
@@ -1023,13 +1041,14 @@ def helper_uses(name, catalog):
     return uses or None
 
 
-def sources(module):
+def sources(module, files=None):
     """The Rust files that can choose among `module`'s implementations: its
     own, its family's shared code (`…/<family>/mod.rs` for
     `<family>_<hash>`) and the hashes' (`src/hashes/mod.rs`), with its
-    private submodules (those its file declares now)."""
+    private submodules (those its file declares now); of `files`, if given
+    (by default, `rust_files()`)."""
     paths = [HASHES]
-    for path in rust_files():
+    for path in rust_files() if files is None else files:
         if path.startswith("src/asm/") or path in paths:
             continue
         m, nested = FAMILY.match(path), NESTED.match(path)
@@ -1058,12 +1077,12 @@ def detectable(arch, cpu):
     return found
 
 
-def requirements(arch, modules, revisions):
+def requirements(arch, modules, revisions, sources=sources):
     """The sets of CPU features that choose among `modules`' implementations
     on `arch`, at any of `revisions`: each variant's, and each feature named
-    in their Rust code alone; with `<name>!` for a feature that chooses only
-    when `VG_CPU_FEATURES` names it. None if the features `arch` can detect
-    cannot be read."""
+    in their Rust code alone (in `sources(module)`); with `<name>!` for a
+    feature that chooses only when `VG_CPU_FEATURES` names it. None if the
+    features `arch` can detect cannot be read."""
     reqs = set()
     for revision in revisions:
         arch_features = detectable(arch, read_cpu(revision) or "")
@@ -1352,16 +1371,18 @@ UNEVEN = {
 }
 
 
-def platforms(arch, modules=ALL, reqs=None, benchmarks=None, configurations=None):
+def platforms(arch, modules=ALL, reqs=None, benchmarks=None, configurations=None, shards=None):
     """The matrix entries of `arch`: one per CPU feature configuration (by
     default, `CPU_FEATURES`'s and the one without a restriction), but with
     `reqs`, only the first of those allowing the same of them, but for the one
     without a restriction where some of them need features not every runner
-    has (`UNEVEN`), which stands for no other; each in as many shards as
-    `benchmarks` (by default, every registered one) needs."""
-    if benchmarks is None:
-        benchmarks = bench_count(ALL)
-    shards = max(1, -(-benchmarks // BENCHMARKS_PER_JOB)) if BENCHMARKS_PER_JOB else 1
+    has (`UNEVEN`), which stands for no other; each in `shards` shards, by
+    default as many as `benchmarks` (by default, every registered one)
+    needs."""
+    if shards is None:
+        if benchmarks is None:
+            benchmarks = bench_count(ALL)
+        shards = max(1, -(-benchmarks // BENCHMARKS_PER_JOB)) if BENCHMARKS_PER_JOB else 1
     if configurations is None:
         configurations = ["", *CPU_FEATURES.get(arch, [])]
     if reqs is not None:
@@ -1391,6 +1412,66 @@ def platforms(arch, modules=ALL, reqs=None, benchmarks=None, configurations=None
     ]
 
 
+def estimated_seconds(modules, catalog, table):
+    """How long a job measuring the benchmarks of `catalog` that use
+    `modules` (ALL: every one) takes, by `table` (`ESTIMATES`): a benchmark
+    it lacks takes the mean of those it has."""
+    mean = sum(table.values()) / len(table) if table else 0
+    return sum(table.get(name, mean) for name, uses in catalog.items() if modules is ALL or uses & modules)
+
+
+def full_configurations(arch, catalog, sources_of=sources):
+    """What a run of every benchmark measures on `arch`: each configuration
+    with the modules whose benchmarks it runs (ALL: every one). The one
+    without a restriction runs every one; another runs the modules a run
+    targeted at each alone would run in it (`platforms` with their
+    `run_requirements`), but not those for which it allows the same of the
+    feature sets they choose by (`requirements`, of what their code
+    dispatches to) as the one without a restriction, which then runs the same
+    code, unless what that one chooses depends on the runner (`UNEVEN`); and
+    of those allowing the same as each other, only the first, or `none`."""
+    configurations = CPU_FEATURES.get(arch, [])
+    known = sorted(set().union(*catalog.values()))
+    per_module = {}
+
+    def module_requirements(module):
+        if module not in per_module:
+            per_module[module] = requirements(arch, {module}, [None], sources_of)
+        return per_module[module]
+
+    uneven = UNEVEN.get(arch, set())
+    chosen = {features: set() for features in configurations}
+    for module in known:
+        found = [module_requirements(m) for uses in catalog.values() if module in uses for m in uses]
+        if any(r is None for r in found):
+            return [("", ALL), *((features, ALL) for features in configurations)]
+        reqs = set().union(*found)
+        default = allows("", reqs)
+        claimed = {} if any(req & uneven for req in default) else {default: ""}
+        for features in configurations:
+            allowed = allows(features, reqs)
+            # One allowing none of them is the one that names none.
+            if allowed not in claimed or (features == "none" and claimed[allowed]):
+                claimed[allowed] = features
+        for features in claimed.values():
+            if features:
+                chosen[features].add(module)
+    return [("", ALL), *((features, ALL if chosen[features] == set(known) else chosen[features])
+                         for features in configurations if chosen[features])]
+
+
+def full_platforms(arch, catalog, table, configurations=None, sources_of=sources):
+    """The matrix entries of a run of every benchmark on `arch`: those of
+    `full_configurations`, or every benchmark in each of `configurations`,
+    each in as many shards as keep its estimate (`estimated_seconds`) within
+    `SHARD_SECONDS`."""
+    runs = ([(features, ALL) for features in configurations] if configurations is not None
+            else full_configurations(arch, catalog, sources_of))
+    return [p for features, modules in runs
+            for p in platforms(arch, modules, configurations=[features], shards=max(
+                1, -(-int(estimated_seconds(modules, catalog, table)) // SHARD_SECONDS)))]
+
+
 def manual(arch_names="", cpu_features="", modules=""):
     """The matrix of `--all`: every platform's, or only those of the
     space-separated `arch_names`, in only the space-separated configurations
@@ -1406,18 +1487,27 @@ def manual(arch_names="", cpu_features="", modules=""):
     if selected is not ALL and (unknown := sorted(selected - set().union(*(catalog or {}).values()))):
         raise ValueError(f"no benchmark uses module(s) {', '.join(unknown)} (see --choices)")
     configurations = [("" if c == "-" else c) for c in cpu_features.split()] or None
-    runs = [p for a in PLATFORMS if a in chosen
-            for p in platforms(a, selected,
-                               None if configurations else run_requirements(a, selected, [catalog], [None]),
-                               bench_count(selected), configurations)]
+    if selected is ALL and catalog:
+        table = json.loads(read(ESTIMATES) or "{}")
+        files = rust_files()
+        sources_of = functools.cache(lambda module: sources(module, files))
+
+        def of(arch):
+            return full_platforms(arch, catalog, table, configurations, sources_of)
+    else:
+        def of(arch):
+            return platforms(arch, selected,
+                             None if configurations else run_requirements(arch, selected, [catalog], [None]),
+                             bench_count(selected), configurations)
+    runs = [p for a in PLATFORMS if a in chosen for p in of(a)]
     for name, platform in MANUAL_PLATFORMS.items():
         if name not in chosen:
             continue
-        of = platform["of"]
         runs += [{**p, "arch": name, **{k: v for k, v in platform.items() if k != "of"}}
-                 for p in platforms(of, selected,
-                                    None if configurations else run_requirements(of, selected, [catalog], [None]),
-                                    bench_count(selected), configurations)]
+                 for p in of(platform["of"])]
+    if len(runs) > MAX_JOBS:
+        raise ValueError(f"this run would take {len(runs)} jobs, more than a workflow's {MAX_JOBS}:"
+                         " name fewer --arches, --cpu-features or --modules")
     return runs
 
 

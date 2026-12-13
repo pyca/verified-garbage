@@ -135,7 +135,7 @@ ciphers' code being judged.
 `aes-128-gcm-tls-seal`) that one of its space-separated regular expressions
 matches in full, and `--shard i/n` only the i-th of n shares of them,
 whose groups are dealt out by HEAD's list of them, balanced by their
-number of benchmarks.
+estimated time (below).
 
 A job that would measure for longer than `--budget-minutes` fails before
 measuring anything, naming its groups, rather than run into the workflow's
@@ -403,14 +403,17 @@ def interleaved(runs, binaries, start=0):
                 yield side, bench, groups
 
 
-def shard_groups(groups, shard, shards):
+def shard_groups(groups, shard, shards, weight=None):
     """The groups of the `shard`-th (from 1) of `shards` shares: each, largest
-    first, goes to the share with the fewest benchmarks so far."""
+    first, goes to the share with the least so far, by `weight` (a group's
+    estimated seconds, `planned_seconds`; by default its number of
+    benchmarks)."""
+    weight = weight or (lambda g: groups[g])
     load = [0] * shards
     mine = []
-    for group in sorted(groups, key=lambda g: (-groups[g], g)):
+    for group in sorted(groups, key=lambda g: (-weight(g), g)):
         i = load.index(min(load))
-        load[i] += groups[group]
+        load[i] += weight(group)
         if i == shard - 1:
             mine.append(group)
     return sorted(mine)
@@ -438,6 +441,21 @@ def planned_seconds(groups, sides, rounds, copies, references, reference_copies=
             runs += (sides + (references if reference_copies else 0)) * (copies - 1)
         total += n * runs * SECONDS_PER_RUN
     return total
+
+
+def write_estimates(path, binary, modules, rounds, copies):
+    """Writes the seconds that measuring each benchmark (`BENCHES` entry) of
+    `binary` takes in a comparison of two sides without references, by
+    `planned_seconds`: what `bench_arches.py` sizes a run of all of them
+    by."""
+    listed, owner = list_groups(binary, modules)
+    if owner is None:
+        sys.exit("the binary does not name each group's benchmark")
+    per = {}
+    for group, n in listed.items():
+        per.setdefault(owner[group], {})[group] = n
+    seconds = {bench: round(planned_seconds(groups, 2, rounds, copies, 0)) for bench, groups in per.items()}
+    path.write_text(json.dumps(dict(sorted(seconds.items())), indent=1) + "\n")
 
 
 def over_budget(groups, seconds, budget_minutes):
@@ -570,6 +588,8 @@ def main():
     p.add_argument("--shard", default="", help="i/n: only the i-th of n shares of the benchmarks")
     p.add_argument("--arch", choices=EXECUTABLES, help="fail unless the binaries are this architecture's")
     p.add_argument("--json", type=pathlib.Path, help="write a results file (ci/bench_report.py's format) here")
+    p.add_argument("--estimates", type=pathlib.Path,
+                   help="only build head and write each benchmark's estimated seconds here (ci/bench_estimates.json)")
     p.add_argument("--meta", action="append", metavar="KEY=VALUE",
                    help="a field of the run in the results file (repeatable)")
     args = p.parse_args()
@@ -583,6 +603,9 @@ def main():
     if modules["head"] is None or (args.modules and set(modules["head"].split()) != set(args.modules.split())):
         p.error("head's benchmark registry does not use the selected modules")
     binaries = {"head": build(head), "base": None}
+    if args.estimates:
+        write_estimates(args.estimates, binaries["head"], modules["head"], args.rounds, args.copies)
+        return 0
     note = "Base has no selected benchmarks; head's and the references' results are new."
     if not base.is_dir():
         note = "No base to compare with, so head ran alone."
@@ -606,10 +629,16 @@ def main():
         if not listed:
             p.error(f"--groups {args.groups!r} matches none of the selected benchmarks' groups")
         groups = sorted(listed)
-    if shards > 1:
-        groups = shard_groups(listed, shard, shards)
     cpu_features = os.environ.get("VG_CPU_FEATURES", "")
     with_references = (args.openssl or binaries["base"] is None) and (not cpu_features or args.openssl_with_features)
+    if shards > 1:
+        # Dealt out by how long each group takes: one run from copies (every
+        # block cipher's, every curve's) takes `--copies` times as long as
+        # one with as many benchmarks that does not.
+        sides = sum(b is not None for b in binaries.values())
+        groups = shard_groups(listed, shard, shards, lambda g: planned_seconds(
+            {g: listed[g]}, sides, args.rounds, args.copies,
+            len(REFERENCES) if with_references else 0, args.reference_copies))
     measured = {g: listed[g] for g in (groups if groups is not None else listed)}
     seconds = planned_seconds(measured, sum(b is not None for b in binaries.values()), args.rounds, args.copies,
                               len(REFERENCES) if with_references else 0, args.reference_copies)
