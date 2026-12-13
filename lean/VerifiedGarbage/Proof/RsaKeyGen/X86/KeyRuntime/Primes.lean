@@ -472,7 +472,7 @@ theorem decTo_ok {s : State} {B : Addr} {Z n out a : Nat}
     (_oPersistent : 16 ≤ out) (aPersistent : 16 ≤ a) (_oa : out ≠ a)
     (zero : num s.mem B n aZero = 0) (one : num s.mem B n aOne = 1) :
     WP isa (decTo out a) s fun t =>
-      Ws t B Z n 32 ∧ Keep B n [aT1, aT2, out] [sT, kFlag] s.mem t.mem ∧
+      Ws t B Z n 32 ∧ KeepR B n [aT1, aT2, out] [sT, kFlag] (s.gpr .esp) s.mem t.mem ∧
       num t.mem B n out = num s.mem B n a - 1 ∧
       Keeps [.eax, .ecx, .edx, .ebp, .ebx] s t := by
   obtain hFlag : kFlag + 4 ≤ hdr := by decide
@@ -482,15 +482,15 @@ theorem decTo_ok {s : State} {B : Addr} {Z n out a : Nat}
   refine WP.seq (WP.mono (eq_ok h (by decide) ha (by decide)
     (by unfold aT1; omega_using [aPersistent]) (by decide) hFlag) fun u ⟨hu, Ou, flag, Ku⟩ => ?_)
   obtain A : num u.mem B n a = num s.mem B n a :=
-    Ou.num (by simp only [List.mem_singleton]; intro k e; subst k; unfold aT1; omega_using [aPersistent])
+    Ou.numK h (by simp only [List.mem_singleton]; intro k e; subst k; unfold aT1; omega_using [aPersistent])
       (by simp only [List.mem_cons, List.not_mem_nil, or_false]; intro d hd; rcases hd with rfl | rfl <;> with_reducible assumption)
-      fa
+      ha
   obtain Zero : num u.mem B n aZero = 0 := by
-    rw [Ou.num (by decide) (by simp only [List.mem_cons, List.not_mem_nil, or_false]; intro d hd; rcases hd with rfl | rfl <;> with_reducible assumption)
-      (h.fit64 (by decide)), zero]
+    rw [Ou.numK h (by decide) (by simp only [List.mem_cons, List.not_mem_nil, or_false]; intro d hd; rcases hd with rfl | rfl <;> with_reducible assumption)
+      (by decide), zero]
   obtain One : num u.mem B n aOne = 1 := by
-    rw [Ou.num (by decide) (by simp only [List.mem_cons, List.not_mem_nil, or_false]; intro d hd; rcases hd with rfl | rfl <;> with_reducible assumption)
-      (h.fit64 (by decide)), one]
+    rw [Ou.numK h (by decide) (by simp only [List.mem_cons, List.not_mem_nil, or_false]; intro d hd; rcases hd with rfl | rfl <;> with_reducible assumption)
+      (by decide), one]
   rw [zero] at flag
   obtain bit : slot u.mem B kFlag ≤ 1 := by rw [flag]; split <;> omega_using []
   refine WP.seq (WP.mono (sel_ok hu (by decide) (by decide) (by decide) hFlag bit (by decide))
@@ -500,6 +500,7 @@ theorem decTo_ok {s : State} {B : Addr} {Z n out a : Nat}
   obtain amount : num v.mem B n aT2 = if num s.mem B n a = 0 then 0 else 1 := by
     rw [selected, flag, One, Zero]
     by_cases p : num s.mem B n a = 0 <;> simp only [p, ite_true, ite_false, Nat.one_ne_zero]
+  have spv : v.gpr .esp = s.gpr .esp := (Kv.1 .esp (by decide)).trans (Ku.1 .esp (by decide))
   refine WP.mono (sub_ok hv ho ha (by decide))
     fun t ⟨ht, Ot, value, borrow, Kt⟩ => ?_
   rw [Av, amount] at value
@@ -507,7 +508,7 @@ theorem decTo_ok {s : State} {B : Addr} {Z n out a : Nat}
     split <;> omega_arith
   obtain noBorrow := (VG.Proof.Rsa.borrow_iff value (val32_lt t.mem B (arr n out) n) borrow).mpr fits
   rw [noBorrow, Nat.mul_zero, Nat.add_zero] at value
-  refine ⟨ht, (Ou.join Ov (js := [aT1, aT2, out]) (ds := [sT, kFlag])).join Ot
+  refine ⟨ht, (Ou.join Ov.keepR (js := [aT1, aT2, out]) (ds := [sT, kFlag])).join (Ot.sp spv)
     (js := [aT1, aT2, out]) (ds := [sT, kFlag]), ?_, ?_⟩
   · by_cases p : num s.mem B n a = 0
     · simp only [p, ite_true] at value ⊢
@@ -538,7 +539,7 @@ open VG.Impl.RsaKeyGen.X86.KeyRuntime
 
 theorem order_ok {s : State} {B : Addr} {Z n : Nat} (h : Ws s B Z n 32) :
     WP isa (order) s fun t =>
-      Ws t B Z n 32 ∧ Keep B n [aT1, aT2, aPa, aQa] [kFlag] s.mem t.mem ∧
+      Ws t B Z n 32 ∧ KeepR B n [aT1, aT2, aPa, aQa] [kFlag] (s.gpr .esp) s.mem t.mem ∧
       num t.mem B n aPa = max (num s.mem B n aPa) (num s.mem B n aQa) ∧
       num t.mem B n aQa = min (num s.mem B n aPa) (num s.mem B n aQa) ∧
       Keeps [.eax, .ecx, .edx, .ebp, .ebx] s t := by
@@ -550,8 +551,8 @@ theorem order_ok {s : State} {B : Addr} {Z n : Nat} (h : Ws s B Z n 32) :
   refine WP.seq (WP.mono (sub_ok h (by decide) (by decide) (by decide))
     fun u ⟨hu, Ou, subtract, bit, Ku⟩ => ?_)
   obtain borrow := VG.Proof.Rsa.borrow_iff subtract (val32_lt _ _ _ _) bit
-  obtain pu : num u.mem B n aPa = num s.mem B n aPa := Ou.num (by decide) (by simp) fp
-  obtain qu : num u.mem B n aQa = num s.mem B n aQa := Ou.num (by decide) (by simp) fq
+  obtain pu : num u.mem B n aPa = num s.mem B n aPa := Ou.numK h (by decide) (by simp) (by decide)
+  obtain qu : num u.mem B n aQa = num s.mem B n aQa := Ou.numK h (by decide) (by simp) (by decide)
   refine WP.seq (WP.mono (store_slot hu hf .ebx) fun v ⟨hv, Ov, flag, Kv⟩ => ?_)
   obtain pv : num v.mem B n aPa = num s.mem B n aPa := by
     rw [Ov.num (by simp) (by simp only [List.mem_singleton]; intro d e; subst d; exact hf) fp, pu]
@@ -577,9 +578,9 @@ theorem order_ok {s : State} {B : Addr} {Z n : Nat} (h : Ws s B Z n 32) :
   obtain finalQ : num t.mem B n aQa =
       if (u.gpr .ebx).toNat = 0 then num s.mem B n aQa else num s.mem B n aPa := by
     rw [selectedQ, fx, qx, tx]
-  refine ⟨ht, (((Ou.join Ov (js := [aT1, aT2, aPa, aQa]) (ds := [kFlag])).join Ow
-    (js := [aT1, aT2, aPa, aQa]) (ds := [kFlag])).join Ox
-    (js := [aT1, aT2, aPa, aQa]) (ds := [kFlag])).join Ot
+  refine ⟨ht, (((Ou.join Ov.keepR (js := [aT1, aT2, aPa, aQa]) (ds := [kFlag])).join Ow.keepR
+    (js := [aT1, aT2, aPa, aQa]) (ds := [kFlag])).join Ox.keepR
+    (js := [aT1, aT2, aPa, aQa]) (ds := [kFlag])).join Ot.keepR
     (js := [aT1, aT2, aPa, aQa]) (ds := [kFlag]), ?_, ?_,
     Ku.trans ((Kv.mono (by decide)).trans ((Kw.mono (by decide)).trans
       ((Kx.mono (by decide)).trans (Kt.mono (by decide)))))⟩
@@ -618,7 +619,7 @@ theorem primes_ok {s : State} {B : Addr} {Z n k : Nat}
     (boundP : num s.mem B n aPa < 2 ^ (32 * k)) (boundQ : num s.mem B n aQa < 2 ^ (32 * k))
     (zero : num s.mem B n aZero = 0) (one : num s.mem B n aOne = 1) :
     WP isa primes s fun t =>
-      Ws t B Z n 32 ∧ Keep B n primesArrays primesScalars s.mem t.mem ∧
+      Ws t B Z n 32 ∧ KeepR B n primesArrays primesScalars (s.gpr .esp) s.mem t.mem ∧
       num t.mem B n aPa = max (num s.mem B n aPa) (num s.mem B n aQa) ∧
       num t.mem B n aQa = min (num s.mem B n aPa) (num s.mem B n aQa) ∧
       num t.mem B n aPm = max (num s.mem B n aPa) (num s.mem B n aQa) - 1 ∧
@@ -632,29 +633,31 @@ theorem primes_ok {s : State} {B : Addr} {Z n k : Nat}
   unfold primes seqs
   refine WP.seq (WP.mono (order_ok h) fun u ⟨hu, Ou, Pu, Qu, Ku⟩ => ?_)
   obtain Zu : num u.mem B n aZero = 0 :=
-    (Ou.num (by decide) (by decide) (h.fit64 (by decide))).trans zero
+    (Ou.numK h (by decide) (by decide) (by decide)).trans zero
   obtain oneU : num u.mem B n aOne = 1 :=
-    (Ou.num (by decide) (by decide) (h.fit64 (by decide))).trans one
+    (Ou.numK h (by decide) (by decide) (by decide)).trans one
+  have spu : u.gpr .esp = s.gpr .esp := Ku.1 .esp (by decide)
   refine WP.seq (WP.mono (decTo_ok hu (by decide) (by decide) (by decide) (by decide) (by decide) Zu oneU)
     fun v ⟨hv, Ov, Pm, Kv⟩ => ?_)
+  have spv : v.gpr .esp = s.gpr .esp := (Kv.1 .esp (by decide)).trans spu
   rw [Pu] at Pm
   obtain Pv : num v.mem B n aPa = P :=
-    (Ov.num (by decide) (by decide) (h.fit64 (by decide))).trans Pu
+    (Ov.numK hu (by decide) (by decide) (by decide)).trans Pu
   obtain Qv : num v.mem B n aQa = Q :=
-    (Ov.num (by decide) (by decide) (h.fit64 (by decide))).trans Qu
+    (Ov.numK hu (by decide) (by decide) (by decide)).trans Qu
   obtain Zv : num v.mem B n aZero = 0 :=
-    (Ov.num (by decide) (by decide) (h.fit64 (by decide))).trans Zu
+    (Ov.numK hu (by decide) (by decide) (by decide)).trans Zu
   obtain oneV : num v.mem B n aOne = 1 :=
-    (Ov.num (by decide) (by decide) (h.fit64 (by decide))).trans oneU
+    (Ov.numK hu (by decide) (by decide) (by decide)).trans oneU
   refine WP.seq (WP.mono (decTo_ok hv (by decide) (by decide) (by decide) (by decide) (by decide) Zv oneV)
     fun w ⟨hw, Ow, Qm, Kw⟩ => ?_)
   rw [Qv] at Qm
   obtain Pw : num w.mem B n aPa = P :=
-    (Ow.num (by decide) (by decide) (h.fit64 (by decide))).trans Pv
+    (Ow.numK hv (by decide) (by decide) (by decide)).trans Pv
   obtain Qw : num w.mem B n aQa = Q :=
-    (Ow.num (by decide) (by decide) (h.fit64 (by decide))).trans Qv
+    (Ow.numK hv (by decide) (by decide) (by decide)).trans Qv
   obtain Pmw : num w.mem B n aPm = P - 1 :=
-    (Ow.num (by decide) (by decide) (h.fit64 (by decide))).trans Pm
+    (Ow.numK hv (by decide) (by decide) (by decide)).trans Pm
   refine WP.mono (primeProduct_ok hw width positive even (by decide) (by decide) (by decide)
     (by decide) (by decide) (by rw [Pmw]; exact Nat.lt_of_le_of_lt (Nat.sub_le _ _) pBound)
     (by rw [Qm]; exact Nat.lt_of_le_of_lt (Nat.sub_le _ _) qBound))
@@ -666,10 +669,10 @@ theorem primes_ok {s : State} {B : Addr} {Z n k : Nat}
   obtain Pmt : num t.mem B n aPm = num w.mem B n aPm := Ot.num (by decide) (by decide) (h.fit64 (by decide))
   obtain Qmt : num t.mem B n aQm = num w.mem B n aQm := Ot.num (by decide) (by decide) (h.fit64 (by decide))
   refine ⟨ht, ?_, Pt, Qt, Pmt.trans Pmw, Qmt.trans Qm, ?_, (Ku.mono (by decide)).trans ((Kv.mono (by decide)).trans ((Kw.mono (by decide)).trans (Kt.mono (by decide))))⟩
-  · have first : Keep B n primesArrays primesScalars s.mem u.mem := Ou.mono (by decide) (by decide)
-    obtain second : Keep B n primesArrays primesScalars u.mem v.mem := Ov.mono (by decide) (by decide)
-    obtain third : Keep B n primesArrays primesScalars v.mem w.mem := Ow.mono (by decide) (by decide)
-    obtain last : Keep B n primesArrays primesScalars w.mem t.mem := Ot.mono (by decide) (by decide)
+  · have first : KeepR B n primesArrays primesScalars (s.gpr .esp) s.mem u.mem := Ou.mono (by decide) (by decide)
+    obtain second : KeepR B n primesArrays primesScalars (s.gpr .esp) u.mem v.mem := (Ov.sp spu).mono (by decide) (by decide)
+    obtain third : KeepR B n primesArrays primesScalars (s.gpr .esp) v.mem w.mem := (Ow.sp spv).mono (by decide) (by decide)
+    obtain last : KeepR B n primesArrays primesScalars (s.gpr .esp) w.mem t.mem := Ot.keepR.mono (by decide) (by decide)
     exact ((first.trans second).trans third).trans last
   · rw [Pmt, Qmt]
     exact product

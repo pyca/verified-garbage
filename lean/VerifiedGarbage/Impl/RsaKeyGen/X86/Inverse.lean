@@ -19,6 +19,6 @@ def lay : VG.Impl.Rsa.X86.KeyRt.Lay := { len := 6, ws := 4 }
 
 def code : Prog isa := .frame (.push [.ebx, .ebp, .esi, .edi])
   (.seq (.block (VG.Impl.Rsa.X86.KeyRt.restoreEdi lay))
-    (.seq (VG.Impl.Rsa.X86.KeyRt.inverse lay VG.Impl.Rsa.X86.Chain.loop) (.block Compact.restoreRegs))) (.pop .ebx 4)
+    (.seq (VG.Impl.Rsa.X86.KeyRt.inverse lay) (.block Compact.restoreRegs))) (.pop .ebx 4)
 
 end VG.Impl.RsaKeyGen.X86.Inverse

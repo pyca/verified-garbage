@@ -1,6 +1,5 @@
 module
 
-import VerifiedGarbage.Proof.Rsa.X86.KeyRt.Loop
 public import VerifiedGarbage.Proof.Rsa.X86.KeyWs
 public import VerifiedGarbage.Proof.Framework.Semantics
 public import VerifiedGarbage.Proof.RsaKeyGen.X86.KeyRuntime.Workspace
@@ -445,6 +444,13 @@ theorem callEntry_outsS {s : State} {B : Addr} (low : 52 ≤ (s.gpr .esp).toNat)
   intro c
   exact hz (below_sub (by decide : 4 ≤ 52) low x c)
 
+/-- Two return addresses, of a call and of a call from its callee. -/
+private theorem ret_ret_disjoint {sp : BitVec 32} (low : 8 ≤ sp.toNat) :
+    Region.Disjoint ⟨(sp - 4).setWidth 64, 4⟩ ⟨((sp - 4) - 4).setWidth 64, 4⟩ := by
+  intro x h₁ h₂
+  simp only [Region.Contains] at h₁ h₂
+  bv_omega
+
 /-- Within the workspace, the call's return address changes nothing. -/
 theorem callEntry_outs {s : State} {B : Addr} {Z : Nat}
     (D : VG.Proof.RsaKeyGen.X86.KeyArgs.DeepStk (s.gpr .esp) B Z) (nowrap : B.toNat + Z ≤ 2 ^ 32) :
@@ -526,10 +532,28 @@ theorem divCall_ok {s : State} {B : Addr} {Z n N : Nat} (h : Ws s B Z n N) (boun
       (by simp only [VG.Proof.Rsa.X86.Keys.arr, VG.Proof.Rsa.X86.Keys.S]; omega_using [fit, nowrap])
     simpa only [val32, w32, Nat.mul_zero, Nat.add_zero] using e
   unfold divCall
-  refine WP.callBody (WP.mono (VG.Proof.Rsa.X86.KeyRt.Loop.div_ok H
+  refine WP.callBody (WP.mono (VG.Proof.Rsa.X86.KeyRt.div_ok H
     (by decide : 0 < 4) (by decide : 1 < 4) (by decide : 2 < 4) (by decide : 3 < 4)
-    (by decide) (by decide) (by decide) (by decide) (by decide) (by decide) top') fun u ⟨hu, O, K, V⟩ => ?_)
-  rw [hk] at O V
+    (by decide) (by decide) (by decide) (by decide) (by decide) (by decide) top' (by
+      unfold VG.Proof.Rsa.X86.KeyRt.RtTop
+      rw [State.callEntry_esp, show (s.gpr .esp - 4).toNat = (s.gpr .esp).toNat - 4 from
+        VG.X86.sub_toNat (k := 4) (by omega_using [low])]
+      have := D.2.1
+      change _ + 4 + 4 * 8 + 4 ≤ _ ∧ _ + 4 + 4 * 21 + 4 ≤ _
+      omega_using [this, low])) fun u ⟨hu, O, K, V⟩ => ?_)
+  have F : Frame [⟨B, Z⟩, ⟨(s.callEntry.gpr .esp - 4).setWidth 64, 4⟩] s.callEntry.mem u.mem :=
+    O.frame H.retFar (fun j hj => H.ws.arr_fit (by
+        simp only [List.mem_cons, List.not_mem_nil, or_false] at hj
+        omega_using [hj]))
+      (fun d hd => by
+        have := H.ws.hdr_le
+        simp only [List.mem_cons, List.not_mem_nil, or_false] at hd
+        simp only [VG.Impl.Rsa.X86.Keys.hdr] at this
+        rcases hd with rfl | rfl <;> simp only [sCy, sQb] <;> omega_using [this])
+  have Ot : OutsS B (s.gpr .esp) (VG.Proof.Rsa.X86.Keys.ranges (VG.Proof.Rsa.X86.KeyRt.kw (Width.modulus.len n))
+      [0, 1, 3] [sCy, sQb]) s.mem u.mem :=
+    (callEntry_outsS low _).trans (OutsS.of_keepR O (k := 4) (by rw [State.callEntry_esp]; rfl) (by decide) low)
+  rw [hk] at O V Ot
   have espU : u.gpr .esp = s.gpr .esp - 4 := by rw [K.1 .esp (by decide), State.callEntry_esp]
   let t := u.setReg .esp (s.gpr .esp)
   have Kt : Keeps [.eax, .ebx, .ecx, .edx, .ebp, .esi] s t := by
@@ -539,16 +563,17 @@ theorem divCall_ok {s : State} {B : Addr} {Z n N : Nat} (h : Ws s B Z n N) (boun
     · simp only [t, State.setReg, e, ↓reduceIte]
       rw [K.1 r hr, State.callEntry_gpr _ e]
   have Ot : OutsS B (s.gpr .esp) (VG.Proof.Rsa.X86.Keys.ranges (Width.modulus.words n) [0, 1, 3] [sCy, sQb])
-      s.mem t.mem := (callEntry_outsS low _).trans (OutsS.of_outs O)
+      s.mem t.mem := Ot
   refine ⟨espU, ?_, Ws.keepBelow h Kt (Ot.toFrame fun _ _ O' => VG.Proof.Mont.Outs.frame O' fitW), Ot, Kt, fun pos => ?_⟩
   · -- The return address is where the call stored it.
-    have F : Frame [⟨B, Z⟩] s.callEntry.mem u.mem := VG.Proof.Mont.Outs.frame O fitW
     rw [F.readW (r := ⟨(s.gpr .esp - 4).setWidth 64, 4⟩) (Region.contains_self _ 4) ?_ (by decide),
       State.callEntry_mem, Mem.readW_writeW_self32]
     intro r' hr'
-    simp only [List.mem_singleton] at hr'
-    subst hr'
-    exact ((deep_disjoint D nowrap).sub_right (below_sub (by decide : 4 ≤ 52) low)).symm
+    simp only [List.mem_cons, List.not_mem_nil, or_false] at hr'
+    rcases hr' with rfl | rfl
+    · exact ((deep_disjoint D nowrap).sub_right (below_sub (by decide : 4 ≤ 52) low)).symm
+    · rw [State.callEntry_esp]
+      exact ret_ret_disjoint (by omega_using [low])
   · rw [← numC 2 (.inr rfl)] at pos
     obtain ⟨q, r⟩ := V pos
     rw [numC 0 (.inl rfl), numC 2 (.inr rfl)] at q r
@@ -569,17 +594,22 @@ theorem divide_ok {s : State} {B : Addr} {Z n N : Nat} {w : Width}
   | modulus => exact divCall_ok h bound top
   | prime | exponent =>
     all_goals
-      change WP isa (VG.Impl.Rsa.X86.KeyRt.div _ 0 1 2 3 VG.Impl.Rsa.X86.Chain.loop) s _
+      change WP isa (VG.Impl.Rsa.X86.KeyRt.div _ 0 1 2 3) s _
       have H := shrinkRt (h.runtime hw) bound
-      have core := VG.Proof.Rsa.X86.KeyRt.Loop.div_ok H
+      have core := VG.Proof.Rsa.X86.KeyRt.div_ok H
         (by decide : 0 < 4) (by decide : 1 < 4) (by decide : 2 < 4) (by decide : 3 < 4)
         (by decide) (by decide) (by decide) (by decide) (by decide) (by decide)
-        (by simpa only [kw_words h.width] using top)
+        (by simpa only [kw_words h.width] using top) (by
+          unfold VG.Proof.Rsa.X86.KeyRt.RtTop
+          have := h.deep.2.1
+          simp only [Width.lay]
+          omega_using [this])
       rw [kw_words h.width] at core
-      refine WP.mono core fun t ⟨_, O, K, V⟩ => ⟨h.afterBank hw K O ?_ (by decide), OutsS.of_outs O, K, V⟩
-      intro j hj
-      have small := (by decide : ∀ j ∈ ([0, 1, 3] : List Nat), j < 4) j hj
-      omega
+      have low := h.deep.1
+      refine WP.mono core fun t ⟨_, O, K, V⟩ => ?_
+      have Ot := OutsS.of_keepR O (k := 0) (by simp) (by decide) low
+      exact ⟨Ws.keepBelow h K (Ot.toFrame fun _ _ O' => VG.Proof.Mont.Outs.frame O'
+        (division_ranges_fit (by simpa only [kw_words h.width] using H.ws) (Nat.le_refl 4))), Ot, K, V⟩
 
 end VG.Proof.RsaKeyGen.X86.KeyRuntime
 end

@@ -286,10 +286,11 @@ namespace VG.Proof.RsaKeyGen.X86.Inverse
 open VG VG.X86 VG.Proof.Mont VG.Proof.Mont.X86
 
 /-- Inside the frame: the stack pointer and the three arguments above it are public. -/
-def frameTaint : VG.X86.Taint.T := { regs := .ofList [.esp], flags := false, argLen := 16, stk := [some 16] }
+def frameTaint : VG.X86.Taint.T :=
+  { regs := .ofList [.esp], flags := false, argLen := 16, stk := [some 16], room := 20 }
 
 def inner : Prog isa := .seq (.block (VG.Impl.Rsa.X86.KeyRt.restoreEdi VG.Impl.RsaKeyGen.X86.Inverse.lay))
-  (.seq (VG.Impl.Rsa.X86.KeyRt.inverse VG.Impl.RsaKeyGen.X86.Inverse.lay VG.Impl.Rsa.X86.Chain.loop) (.block VG.Impl.Mont.X86.Compact.restoreRegs))
+  (.seq (VG.Impl.Rsa.X86.KeyRt.inverse VG.Impl.RsaKeyGen.X86.Inverse.lay) (.block VG.Impl.Mont.X86.Compact.restoreRegs))
 
 theorem inner_checked : (VG.Taint.check sseTaint frameTaint inner (VG.Taint.hintOf sseTaint frameTaint inner)).isSome = true := by
   taint_decide
@@ -325,7 +326,7 @@ theorem Entry.frame_wf {s : State} (A : Entry s) : VG.X86.Taint.Wf frameTaint (C
     rfl
   refine ⟨fun h => absurd rfl h, fun _ h => (List.not_mem_nil h).elim,
     fun _ h => (List.not_mem_nil h).elim, ?_, fun _ h => (List.not_mem_nil h).elim,
-    ?_, ?_, fun h => absurd h (Nat.lt_irrefl 0)⟩
+    ?_, ?_, fun _ => ⟨?_, fun r member => ?_⟩⟩
   · intro _
     refine ⟨by change ((Compact.entered s).gpr .esp).toNat + 16 + 16 ≤ 2 ^ 32; omega_using [top, position], ?_⟩
     intro r member
@@ -349,6 +350,15 @@ theorem Entry.frame_wf {s : State} (A : Entry s) : VG.X86.Taint.Wf frameTaint (C
     change some (below (s.gpr .esp) 16) = some ⟨addr ((Compact.entered s).gpr .esp) 0, 16⟩
     rw [frameBase]
     simp only [addr, BitVec.add_zero]
+  · change 20 ≤ ((Compact.entered s).gpr .esp).toNat + 16
+    have := A.low; omega_using [position, this]
+  · change (⟨VG.X86.Taint.argByte (Compact.entered s) 16 - BitVec.ofNat 64 20, 20⟩ : Region).Disjoint r
+    rw [addrBase]
+    change r ∈ ((Compact.entered s).wr).drop 1 at member
+    rw [Compact.entered, pushed_wr, A.wr] at member
+    simp only [List.drop_succ_cons, List.drop_zero, List.mem_singleton] at member
+    subst member
+    exact A.stackWs.sub_left (Offset.sub_below _ (by decide) (by decide))
 
 theorem entered_agree {s t : State} (A : Entry s) (B : Entry t)
     (sp : s.gpr .esp = t.gpr .esp) (args : ∀ i < 3, arg s i = arg t i) :

@@ -87,9 +87,9 @@ def small (w : Width) (j : Nat) (x : BitVec 32) : Prog isa :=
       [.mov .eax (.imm x), .store (at_ .ebp 0) .eax]))
 
 def full : VG.Impl.Rsa.X86.KeyRt.Lay := Width.modulus.lay
-def sub (o a b : Nat) : Prog isa := VG.Impl.Rsa.X86.KeyRt.sub3 full o a b (VG.Impl.Rsa.X86.Chain.loop .sbb)
+def sub (o a b : Nat) : Prog isa := VG.Impl.Rsa.X86.KeyRt.sub3 full o a b
 def sel (o a b flag : Nat) : Prog isa := VG.Impl.Rsa.X86.KeyRt.sel full o a b flag
-def eq (flag a b tmp : Nat) : Prog isa := VG.Impl.Rsa.X86.KeyRt.eqS full flag a b tmp (VG.Impl.Rsa.X86.Chain.loop .sbb)
+def eq (flag a b tmp : Nat) : Prog isa := VG.Impl.Rsa.X86.KeyRt.eqS full flag a b tmp
 def cp (o a : Nat) : Prog isa := VG.Impl.Rsa.X86.KeyRt.copy full o a
 def cn (j : Nat) (x : BitVec 32) : Prog isa := small .modulus j x
 
@@ -99,14 +99,14 @@ def calleeLay : VG.Impl.Rsa.X86.KeyRt.Lay := { len := 8, ws := 21 }
 
 /-- The division of the modulus's width, as the internal function `vg_rsa_keygen_div`. -/
 def divCall : Prog isa :=
-  .call "vg_rsa_keygen_div" (VG.Impl.Rsa.X86.KeyRt.div calleeLay 0 1 2 3 VG.Impl.Rsa.X86.Chain.loop)
+  .call "vg_rsa_keygen_div" (VG.Impl.Rsa.X86.KeyRt.div calleeLay 0 1 2 3)
 
 /-- The correction bank has a constant four-word width. -/
 def divide (w : Width) : Prog isa :=
   match w with
   | .correction => VG.Impl.RsaKeyGen.X86.Key.divisionCompute 4
   | .modulus => divCall
-  | _ => VG.Impl.Rsa.X86.KeyRt.div w.lay 0 1 2 3 VG.Impl.Rsa.X86.Chain.loop
+  | _ => VG.Impl.Rsa.X86.KeyRt.div w.lay 0 1 2 3
 
 def clearTop (w : Width) (j : Nat) : Prog isa :=
   .block (ptr (.array w j) .ebp .edx ++ bytes w .edx ++
@@ -123,7 +123,7 @@ def divisionFrom (w : Width) (src divisor quotient remainder : Loc) : Prog isa :
 
 def inverseBank (w : Width) : Prog isa := seqs [
   VG.Impl.Rsa.X86.KeyRt.copy w.lay 1 aM, .block (VG.Impl.Rsa.X86.KeyRt.setOne w.lay 2),
-  VG.Impl.Rsa.X86.KeyRt.sub3 w.lay aNM aZero aM (VG.Impl.Rsa.X86.Chain.loop .sbb)]
+  VG.Impl.Rsa.X86.KeyRt.sub3 w.lay aNM aZero aM]
 
 def inverseLoad (w : Width) (src modulus : Loc) : Prog isa := seqs [
   clear w 15, copy w (.array w 0) src, copy w (.array w aM) modulus]
@@ -151,7 +151,7 @@ def inverseFrom (w : Width) (src modulus : Loc) : Prog isa :=
   .seq (inverseSetup w src modulus) (callInverse w)
 
 def gcdIsOne (w : Width) : Prog isa :=
-  .seq (small w aT2 1) (VG.Impl.Rsa.X86.KeyRt.eqS w.lay kFlag 1 aT2 aT1 (VG.Impl.Rsa.X86.Chain.loop .sbb))
+  .seq (small w aT2 1) (VG.Impl.Rsa.X86.KeyRt.eqS w.lay kFlag 1 aT2 aT1)
 
 /-- Combine the comparison borrow and the runtime array's parity. -/
 def oddFlag (input : Nat) : List Instr :=
@@ -260,7 +260,7 @@ def correction : Prog isa := seqs [correctionNumerator,
 
 def dProduct : Prog isa :=
   .seq (product .modulus .exponent (arr 0) (arr aU) (arr aDen))
-    (VG.Impl.Rsa.X86.KeyRt.chain full .adc aD 0 aV false (VG.Impl.Rsa.X86.Chain.loop .adc))
+    (VG.Impl.Rsa.X86.KeyRt.chain full .adc aD 0 aV false)
 
 def dOddPrepare : Prog isa := seqs [divFull aL aE aU aV,
   inverseFrom .exponent (arr aV) (.fixed kEv), gcdIsOne .exponent, lAtLeastTwo]

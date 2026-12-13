@@ -416,7 +416,7 @@ theorem call_ok {a : Nat} {u : State} (C : CallAt B Z len a u) :
   have size := C.size
   have A := C.args
   refine WP.callWith VG.Proof.RsaKeyGen.X86.Inverse.verified.1 code_noSp (by decide : invArgs ≠ [])
-    (by decide : Reg.esp ∉ invArgs) (by rw [code_stack]; change 32 ≤ _; omega_using [lowSp]) C.callPre ?_
+    (by decide : Reg.esp ∉ invArgs) (by rw [code_stack]; change 36 ≤ _; omega_using [lowSp]) C.callPre ?_
   intro t rdT wrT saved frame post
   obtain ⟨e₂, mem₂, post⟩ := post
   rw [CallAt.entry_eq B a u] at post
