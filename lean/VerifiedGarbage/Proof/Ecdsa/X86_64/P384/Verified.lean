@@ -37,7 +37,7 @@ public import VerifiedGarbage.Proof.Framework.ConstMem
 public import VerifiedGarbage.TCB.Sig
 import VerifiedGarbage.Proof.Weierstrass.TCombWords
 import VerifiedGarbage.Proof.P384.Comb7Shape
-public import VerifiedGarbage.Proof.P384.HComb6
+public import VerifiedGarbage.Proof.P384.HComb64
 import VerifiedGarbage.Proof.Weierstrass.HambSafeTwo
 import VerifiedGarbage.Proof.Framework.Omega
 meta import VerifiedGarbage.Impl.Ecdsa.P384.X86_64
@@ -45,7 +45,7 @@ meta import VerifiedGarbage.Proof.Framework.ConstMem
 meta import VerifiedGarbage.TCB.Sig
 meta import VerifiedGarbage.Proof.Weierstrass.TCombWords
 meta import VerifiedGarbage.Proof.P384.Comb7Shape
-meta import VerifiedGarbage.Proof.P384.HComb6
+meta import VerifiedGarbage.Proof.P384.HComb64
 meta import VerifiedGarbage.Proof.Framework.Omega
 
 /-! ### `Ecdsa.X86_64.P384.Tables`, which this module and modules that import it used -/
@@ -116,31 +116,31 @@ theorem satMem_held : ∀ i < p384W.length,
   unfold satMem
   exact constMem_held _ _ (by rw [p384W_length]; omega_using [])
 
-/-! The signed comb's table (`p384s`, `Impl.P384.hcomb6`), as the comb's. -/
+/-! The signed comb's table (`p384s`, `Impl.P384.hcomb64`), as the comb's. -/
 
-open VG.Impl.Ecdsa.X86_64 (p384s p384h)
+open VG.Impl.Ecdsa.X86_64 (p384s p384h4)
 
 /-- The words of the signed comb's table. -/
-abbrev p384sW : List (BitVec 64) := p384s.combWords p384h.d
+abbrev p384sW : List (BitVec 64) := p384s.combWords p384h4.d
 
-theorem p384s_combConsts : p384s.combConsts = [("VG_P384_HCOMB6", p384sW)] := rfl
+theorem p384s_combConsts : p384s.combConsts = [("VG_P384_HCOMB64", p384sW)] := rfl
 
-/-- The signed comb's table at the static `VG_P384_HCOMB6`, held, not
+/-- The signed comb's table at the static `VG_P384_HCOMB64`, held, not
 wrapping around, and apart from the regions `wr`. -/
 def TblHeldS (s : State) (wr : List Region) : Prop :=
-  (∀ i < p384sW.length, s.mem.readW (s.syms "VG_P384_HCOMB6" + BitVec.ofNat 64 (8 * i)) 64 = p384sW.getD i 0) ∧
-  (s.syms "VG_P384_HCOMB6").toNat + 8 * p384sW.length ≤ 2 ^ 64 ∧
-  ∀ r ∈ wr, Region.Disjoint ⟨s.syms "VG_P384_HCOMB6", 8 * p384sW.length⟩ r
+  (∀ i < p384sW.length, s.mem.readW (s.syms "VG_P384_HCOMB64" + BitVec.ofNat 64 (8 * i)) 64 = p384sW.getD i 0) ∧
+  (s.syms "VG_P384_HCOMB64").toNat + 8 * p384sW.length ≤ 2 ^ 64 ∧
+  ∀ r ∈ wr, Region.Disjoint ⟨s.syms "VG_P384_HCOMB64", 8 * p384sW.length⟩ r
 
 /-- `p384sW` has `32 · 32 · 12` words. -/
-theorem p384sW_length : p384sW.length = 12288 :=
+theorem p384sW_length : p384sW.length = 6144 :=
   (Proof.Weierstrass.tcombWords_length (n := p384s.n) (R := p384s.R) (p := p384s.C.p) (H := 32)
-    (tbl := Impl.P384.hcomb6) (Proof.Weierstrass.hamb_shape_of_check Proof.P384.hcomb6Checks).1
-    (Proof.Weierstrass.hamb_shape_of_check Proof.P384.hcomb6Checks).2).trans rfl
+    (tbl := Impl.P384.hcomb64) (Proof.Weierstrass.hamb_shape_of_check Proof.P384.hcomb64Checks).1
+    (Proof.Weierstrass.hamb_shape_of_check Proof.P384.hcomb64Checks).2).trans rfl
 
-/-- The table's region, `8 · 12288` bytes at the static's address. -/
+/-- The table's region, `8 · 6144` bytes at the static's address. -/
 theorem p384s_constRegions (f : String → BitVec 64) :
-    Abi.constRegions f [("VG_P384_HCOMB6", p384sW)] = [⟨f "VG_P384_HCOMB6", 98304⟩] := by
+    Abi.constRegions f [("VG_P384_HCOMB64", p384sW)] = [⟨f "VG_P384_HCOMB64", 49152⟩] := by
   rw [constRegions_single, p384sW_length]
 
 /-- The memory of the contracts' witnesses: the table at `0x100000`. -/
@@ -205,7 +205,7 @@ def signX86_64 : Contract X86_64.isa where
     s₁.syms "VG_P384_COMB" = s₂.syms "VG_P384_COMB"
 
 /-- `signX86_64` with the signed comb's table at the static
-`VG_P384_HCOMB6`: the contract of `vg_ecdsa_p384_sign` (`p384s`). -/
+`VG_P384_HCOMB64`: the contract of `vg_ecdsa_p384_sign` (`p384s`). -/
 def signX86_64S : Contract X86_64.isa where
   pre s :=
     let out : Region := ⟨s.gpr .rdi, 96⟩
@@ -214,7 +214,7 @@ def signX86_64S : Contract X86_64.isa where
     let k : Region := ⟨s.gpr .rcx, 48⟩
     let scratch : Region := ⟨s.gpr .r8, 8192⟩
     let ret : Region := ⟨s.gpr .rsp, 8⟩
-    s.rd = [d, digest, k, ⟨s.syms "VG_P384_HCOMB6", 8 * p384sW.length⟩] ∧ s.wr = [out, scratch] ∧
+    s.rd = [d, digest, k, ⟨s.syms "VG_P384_HCOMB64", 8 * p384sW.length⟩] ∧ s.wr = [out, scratch] ∧
       out.Disjoint scratch ∧ out.Disjoint d ∧ out.Disjoint digest ∧ out.Disjoint k ∧
       d.Disjoint scratch ∧ digest.Disjoint scratch ∧ k.Disjoint scratch ∧
       ret.Disjoint out ∧ ret.Disjoint scratch ∧
@@ -222,7 +222,7 @@ def signX86_64S : Contract X86_64.isa where
   post := signX86_64.post
   pub s₁ s₂ := s₁.gpr .rsp = s₂.gpr .rsp ∧ s₁.gpr .rdi = s₂.gpr .rdi ∧ s₁.gpr .rsi = s₂.gpr .rsi ∧
     s₁.gpr .rdx = s₂.gpr .rdx ∧ s₁.gpr .rcx = s₂.gpr .rcx ∧ s₁.gpr .r8 = s₂.gpr .r8 ∧
-    s₁.syms "VG_P384_HCOMB6" = s₂.syms "VG_P384_HCOMB6"
+    s₁.syms "VG_P384_HCOMB64" = s₂.syms "VG_P384_HCOMB64"
 
 end VG.Proof.Ecdsa.X86_64.P384
 
@@ -235,7 +235,7 @@ end
 
 P-384 is a curve the proof supports (`p384_ok`; `p384s_ok` for
 `vg_ecdsa_p384_sign`, whose `[k]G` is by the signed comb of
-`Impl.P384.hcomb6`, `p384s_hfacts`), given `Law` for its group law,
+`Impl.P384.hcomb64`, `p384s_hfacts`), given `Law` for its group law,
 `PrimeOrder` and `InvSounds` for its inversions, which the registration file
 supplies, so `sign_ok` gives the contract (`signX86_64S`)'s
 postcondition; the callee-saved registers are restored, `rsp` is never
@@ -366,54 +366,24 @@ theorem p384s_ok (hI : InvSounds) : CfgOk p384s where
   even _ := by decide
 
 /-- `|d| ≤ 1365` for the signed comb's first digit. -/
-theorem hDig62_bound (B : Nat) : -1365 ≤ hDig B 6 2 0 0 ∧ hDig B 6 2 0 0 ≤ 1365 := by
-  have e0 := hEps_pm B ((0 * 6 + 0) * 2 + 0)
-  have e1 := hEps_pm B ((0 * 6 + 1) * 2 + 0)
-  have e2 := hEps_pm B ((0 * 6 + 2) * 2 + 0)
-  have e3 := hEps_pm B ((0 * 6 + 3) * 2 + 0)
-  have e4 := hEps_pm B ((0 * 6 + 4) * 2 + 0)
-  have e5 := hEps_pm B ((0 * 6 + 5) * 2 + 0)
-  simp only [hDig, isum]
-  omega
-
-theorem p384s_c0 : p384s.hcombC0 p384h.d p384h.s = 694062309031186191973521007654973366310363626097168182086 := by
+theorem p384s_c0 : p384s.hcombC0 p384h4.d p384h4.s = 694062309031186191973521007654973366310363626097168182086 := by
   decide +kernel
 
-theorem p384s_nc : p384s.hcombNc p384h.d p384h.s = 32 := by decide +kernel
+theorem p384s_nc : p384s.hcombNc p384h4.d p384h4.s = 16 := by decide +kernel
 
-/-- The first digit is `k` only for `k = 717`, ... -/
-theorem p384h_lo : ∀ k < 1366, k ≠ 717 → hDig (k + 694062309031186191973521007654973366310363626097168182086) 6 2 0 0 ≠ (k : Int) :=
-  Proof.P384.hcomb6Lo
-
-/-- ... and `k - n` only for `k = n - 717`. -/
-theorem p384h_hi : ∀ j < 1366, j ≠ 716 →
-    hDig (39402006196394479212279040100143613805079739270465446667946905279627659399113263569398956308152294913554433653942642 - j + 694062309031186191973521007654973366310363626097168182086) 6 2 0 0 ≠
-      ((39402006196394479212279040100143613805079739270465446667946905279627659399113263569398956308152294913554433653942642 - j : Nat) : Int) - 39402006196394479212279040100143613805079739270465446667946905279627659399113263569398956308152294913554433653942643 :=
-  Proof.P384.hcomb6Hi
-
-/-- The signed comb's last addition is of distinct points but for the
-scalars it sets after it (`HCombJFacts.safe`): the first digit `d`, at most
-`1365`, is `k mod n` only for `k = 717` and `n - 717`. -/
-theorem p384h_safe : ∀ k < p384s.C.n, (∀ f ∈ p384h.fix, f.1 ≠ k) →
-    ¬ (p384s.C.n : Int) ∣ ((k : Int) - hDig (k + p384s.hcombC0 p384h.d p384h.s) p384h.d.w p384h.s 0 0) := by
-  intro k hk hf ⟨m, hm⟩
-  rw [p384s_c0] at hm
-  have hk' : k < 39402006196394479212279040100143613805079739270465446667946905279627659399113263569398956308152294913554433653942643 := hk
-  have hm' : (k : Int) - hDig (k + 694062309031186191973521007654973366310363626097168182086) 6 2 0 0 = (39402006196394479212279040100143613805079739270465446667946905279627659399113263569398956308152294913554433653942643 : Nat) * m := hm
-  have h1 : 717 ≠ k := hf _ List.mem_cons_self
-  have h2 : 39402006196394479212279040100143613805079739270465446667946905279627659399113263569398956308152294913554433653942643 - 717 ≠ k := hf _ (List.mem_cons_of_mem _ List.mem_cons_self)
-  obtain ⟨b1, b2⟩ := hDig62_bound (k + 694062309031186191973521007654973366310363626097168182086)
-  have hm01 : m = 0 ∨ m = 1 := by omega
-  rcases hm01 with rfl | rfl
-  · exact p384h_lo k (by omega) (Ne.symm h1) (by omega)
-  · have := p384h_hi (39402006196394479212279040100143613805079739270465446667946905279627659399113263569398956308152294913554433653942642 - k) (by omega) (by omega)
-    rw [show 39402006196394479212279040100143613805079739270465446667946905279627659399113263569398956308152294913554433653942642 - (39402006196394479212279040100143613805079739270465446667946905279627659399113263569398956308152294913554433653942642 - k) = k by omega] at this
-    exact this (by omega)
+/-- The signed comb's last addition is of distinct points for every `k < n`
+(`HCombJFacts.safe`): its first digit `d` is never `k mod n`
+(`Proof.P384.hcomb64Safe`). -/
+theorem p384h_safe : ∀ k < p384s.C.n, (∀ f ∈ p384h4.fix, f.1 ≠ k) →
+    ¬ (p384s.C.n : Int) ∣ ((k : Int) - hDig (k + p384s.hcombC0 p384h4.d p384h4.s) p384h4.d.w p384h4.s 0 0) := by
+  intro k hk _
+  rw [p384s_c0]
+  exact Proof.P384.hcomb64Safe k hk
 
 /-- What the proof of `vg_p384_mul_base` needs of the signed comb. -/
 theorem p384s_hfacts (hL : Law Spec.P384.curve) (hO : PrimeOrder Spec.P384.curve) :
-    HCombJFacts p384s p384h (ptN Spec.P384.curve Proof.P384.hcomb6P) where
-  hamb := by rw [p384s_nc]; exact Proof.P384.hcomb6Ok hL
+    HCombJFacts p384s p384h4 (ptN Spec.P384.curve Proof.P384.hcombP) where
+  hamb := by rw [p384s_nc]; exact Proof.P384.hcomb64Ok hL
   gtab := rfl
   s2 := by decide
   sa := by decide
@@ -424,11 +394,7 @@ theorem p384s_hfacts (hL : Law Spec.P384.curve) (hO : PrimeOrder Spec.P384.curve
   nlt := by decide +kernel
   am3 := fun _ => by unfold AM3; decide +kernel
   ord := hO
-  fix f hf := by
-    simp only [p384h, List.mem_cons, List.not_mem_nil, or_false] at hf
-    rcases hf with rfl | rfl
-    · exact ⟨by decide +kernel, by decide +kernel, by decide +kernel, Proof.P384.mul717 hL⟩
-    · exact ⟨by decide +kernel, by decide +kernel, by decide +kernel, Proof.P384.mulN717 hL⟩
+  fix _ hf := by cases hf
   hsafe := hsafe_of_bound (by decide +kernel) (by decide) (by decide) (by rw [p384s_nc]; decide) (by decide +kernel)
     (by decide +kernel) p384h_safe
 
@@ -493,7 +459,7 @@ theorem sign_x86 (hL : Law Spec.P384.curve)
 /-- Constant time by taint tracking, which follows the calls: `rsp` is
 public, as the return addresses they store are. -/
 theorem sign_ct : ConstantTime isa signX86_64S.pre signX86_64S.pub signP384 :=
-  VG.Taint.constantTime_mapBlocks (c' := signErased) (taintSym_eraseInv ["VG_P384_HCOMB6"])
+  VG.Taint.constantTime_mapBlocks (c' := signErased) (taintSym_eraseInv ["VG_P384_HCOMB64"])
     (Taint.ofRegs [.rdi, .rsi, .rdx, .rcx, .r8, .rsp]) rfl
     (fun _ _ _ _ ⟨h0, h1, h2, h3, h4, h5, hsy⟩ => ⟨Taint.agree_ofRegs fun r hr => by
       simp only [List.mem_cons, List.not_mem_nil, or_false] at hr

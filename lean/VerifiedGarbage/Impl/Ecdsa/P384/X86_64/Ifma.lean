@@ -11,9 +11,9 @@ namespace VG.Impl.Ecdsa.X86_64
 
 open VG.X86_64
 
-/-- P-384 with AVX512_IFMA: `p384s`, whose table is the signed comb's
+/-- P-384 with AVX512_IFMA: `p384` with the signed comb of `p384h`
 (`VG_P384_HCOMB6`), multiplying with BMI2 and ADX. -/
-def p384xs : Cfg := { p384s with adx := true, avx2 := true }
+def p384xs : Cfg := { p384 with comb := none, gtab := some p384h.d, hcomb := some p384h, adx := true, avx2 := true }
 
 /-- `vg_p384_mul_base_ifma`: the signed comb in vectors, then the results
 for the scalars its last addition fails for (`hfixOne`), between saving
