@@ -520,7 +520,7 @@ theorem tail_vp (P : EP) {dn : String} {f : MdFns}
   by_cases hP : ∃ σ, In h.D P σ
   swap
   · exact VP.empty fun σ s hs => hP ⟨σ, hs.1.1⟩
-  show VP _ (.seq (.block (signChk ++ params h.H)) (.ite .ne signFail (.seq (signEncT f h.H fG)
+  show VP _ (.seq (.block (signChk ++ params)) (.ite .ne signFail (.seq (signEncT f h.H fG)
     (.seq (.block privArgs) (.call (privName v) (privCode v)))))) _
   exact (VP.syms (chk_vp h P)).seq (VP.ite
     (fun σ s hs => ⟨!decide (fits h P), by simp only [eval, hs.1.2.2.2.2.2, Option.map_some]⟩)

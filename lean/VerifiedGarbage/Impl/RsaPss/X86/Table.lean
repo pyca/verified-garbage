@@ -20,10 +20,13 @@ frames and slots, with these differences:
 * `DB ⊕= MGF1(H, dbLen)` is RSAES-OAEP's MGF1 with the table `mgf1`
   (`Impl.RsaOaep.X86.mgfXor`), with `H` (`hLen` bytes at `DB + dbLen`) as
   its source and `DB` as its destination, in its slots (`mgfArgsT`);
-* the code that depends on `H`'s sizes (its block, hash value, length field
-  and digest) is chosen by the index of `H` in `Mgf1.hashes`, the table's
-  word 5 (`idxLoad`), by comparisons with each of `idxs` (`byLen`): `ofIdx i`
-  has the sizes of the hash function of index `i`, all the code reads of it.
+* `hLen` is the table's word 6, which `idxLoad` copies to the slot `sDl`, and
+  the code that depends on `H`'s other sizes (its block, hash value and length
+  field) is chosen by the index of `H` in `Mgf1.hashes`, the table's word 5
+  (`idxLoad`): the index of the first hash function of its family
+  (`famKey`), by comparisons with each of `keys` (`byLen`). `ofIdx i` has the
+  sizes of the hash function of index `i`, all the code reads of it, so that
+  the hash functions of a family share their code.
 
 Only the table's address and its index decide a branch or an address beyond
 what `Impl/RsaPss/X86.lean` lets decide one; which tables are passed is
@@ -83,7 +86,7 @@ def ctHashT (j : Nat) : Prog isa :=
 /-- MGF1's slots: `H` (`hLen` bytes at `DB + dbLen`) its source, `DB`
 (`dbLen` bytes) its destination. -/
 def mgfArgsT : List Instr :=
-  atDb .eax ++ [st .eax sDst, ld .ecx sDb, st .ecx sDstLen, .alu .add .eax (.reg .ecx), st .eax sSrc, mi .eax H.D,
+  atDb .eax ++ [st .eax sDst, ld .ecx sDb, st .ecx sDstLen, .alu .add .eax (.reg .ecx), st .eax sSrc, ld .eax sDl,
     st .eax sSrcLen]
 
 /-! ## The hash function of the table -/
@@ -93,33 +96,43 @@ def mgfArgsT : List Instr :=
 SHA-512, SHA-512/224 and SHA-512/256. -/
 def idxs : List Nat := [0, 1, 2, 3, 4, 5, 6, 7]
 
-/-- The block size, the sizes of the hash value, of the length field and of
-the digest, and the byte order of the hash function of index `i`. -/
-def sizesOf : Nat → Nat × Nat × Nat × Nat × Bool
-  | 0 => (64, 16, 8, 16, false)
-  | 1 => (64, 20, 8, 20, true)
-  | 2 => (64, 32, 8, 28, true)
-  | 3 => (64, 32, 8, 32, true)
-  | 4 => (128, 64, 16, 48, true)
-  | 5 => (128, 64, 16, 64, true)
-  | 6 => (128, 64, 16, 28, true)
-  | _ => (128, 64, 16, 32, true)
+/-- The block size, the sizes of the hash value and of the length field, and
+the byte order of the hash function of index `i`: the same for the hash
+functions of a family. -/
+def sizesOf : Nat → Nat × Nat × Nat × Bool
+  | 0 => (64, 16, 8, false)
+  | 1 => (64, 20, 8, true)
+  | 2 | 3 => (64, 32, 8, true)
+  | _ => (128, 64, 16, true)
 
 /-- A hash function's sizes, in the order of `sizesOf`. -/
-def sizes (H : Hash) : Nat × Nat × Nat × Nat × Bool := (H.B, H.N, H.L, H.D, H.be)
+def sizes (H : Hash) : Nat × Nat × Nat × Bool := (H.B, H.N, H.L, H.be)
 
-/-- A hash function with the sizes `z` and no code: all that the pieces of
-code chosen by the index read of it. -/
-def ofSizes (z : Nat × Nat × Nat × Nat × Bool) : Hash :=
-  ⟨⟨z.1, 0, z.2.2.2.1, 0, 0, "", .block [], "", .block [], "", .block []⟩, z.2.1, z.2.2.1, z.2.2.2.2, 0, "",
+/-- A hash function with the sizes `z`, no digest length and no code: all
+that the pieces of code chosen by the index read of it. -/
+def ofSizes (z : Nat × Nat × Nat × Bool) : Hash :=
+  ⟨⟨z.1, 0, 0, 0, 0, "", .block [], "", .block [], "", .block []⟩, z.2.1, z.2.2.1, z.2.2.2, 0, "",
     .block [], []⟩
 
 /-- The hash function of index `i`, as the code sees it. -/
 def ofIdx (i : Nat) : Hash := ofSizes (sizesOf i)
 
-/-- The index of the hash function of the table that is our argument `j`
-(its word 5), to `edx`. -/
-def idxLoad (j : Nat) : List Instr := [ld .edx (arg j), .mov .edx (.mem (at_ .edx 20))]
+/-- The index of the first hash function of the family of index `i`: the
+keys `byLen` compares with. -/
+def famKey (i : Nat) : Nat := if i = 3 then 2 else if 4 ≤ i then 4 else i
+
+/-- The keys of the families: MD5, SHA-1, SHA-256's and SHA-512's. -/
+def keys : List Nat := [0, 1, 2, 4]
+
+/-- The digest length of the hash function of the table that is our argument
+`j` (its word 6) to `sDl`, and its index (word 5) to `edx`. -/
+def idxLoad (j : Nat) : List Instr :=
+  [ld .edx (arg j), .mov .eax (.mem (at_ .edx 24)), st .eax sDl, .mov .edx (.mem (at_ .edx 20))]
+
+/-- The index in `edx` made its family's key (`famKey`). -/
+def famLoad : Prog isa :=
+  .seq (.block [.alu .cmp .edx (.imm 3)]) <| .seq (.ite .e (.block [mi .edx 2]) (.block [])) <|
+  .seq (.block [.alu .cmp .edx (.imm 4)]) (.ite .b (.block []) (.block [mi .edx 4]))
 
 variable (g : Fns)
 
@@ -127,9 +140,9 @@ variable (g : Fns)
 
 /-- After the checks: `EM` at `scratch + oEm`. -/
 def signEncT : Prog isa :=
-  seqs [yDig H 16, .block (cpSalt H), .ite .e (.block []) Impl.Bignum.X86.copyBytes, .block (lenArgs H 19),
+  seqs [yDig 16, .block (cpSalt), .ite .e (.block []) Impl.Bignum.X86.copyBytes, .block (lenArgs H 19),
     ctHashT f H 22, .block clrEm, zeroLoop, .block oneSet, .block put1, .ite .e (.block []) Impl.Bignum.X86.copyBytes,
-    .block (putH H), Impl.Bignum.X86.copyBytes, .block bcSet, .block putBc, .block (mgfArgsT H), Impl.RsaOaep.X86.mgfXor g 23,
+    .block (putH), Impl.Bignum.X86.copyBytes, .block bcSet, .block putBc, .block (mgfArgsT), Impl.RsaOaep.X86.mgfXor g 23,
     .block topSet, .block topAnd]
 
 variable (privN : String) (privC : Prog isa)
@@ -138,12 +151,12 @@ variable (privN : String) (privC : Prog isa)
 function `H`, with the call's arguments `pa` (`privArgs`, or `privArgsP` for
 `vg_rsa_private_checked_precomputed`). -/
 def signTail (pa : List Instr := privArgs) : Prog isa :=
-  seqs [.block (signChk ++ params H),
+  seqs [.block (signChk ++ params),
     .ite .ne signFail (seqs [signEncT f H g, .block pa, .call privN privC])]
 
 /-- The inner frame's body: the tail for the table's hash function. -/
 def signBodyT (pa : List Instr := privArgs) : Prog isa :=
-  .seq (.block (idxLoad 22)) (byLen (fun i => signTail f (ofIdx i) g privN privC pa) idxs)
+  .seq (.block (idxLoad 22)) (.seq famLoad (byLen (fun i => signTail f (ofIdx i) g privN privC pa) keys))
 
 /-- `vg_rsa_pss_sign`, calling a checked private operation by its name with
 the arguments `pa`. -/
@@ -153,29 +166,29 @@ def sign (pa : List Instr := privArgs) : Prog isa := wrap frameBytes (signBodyT 
 
 /-- A salt of the expected length: copied from the end of `DB`. -/
 def fixedPathT : Prog isa :=
-  seqs [yDig H 4, .block (fxSalt H), .ite .e (.block []) Impl.Bignum.X86.copyBytes, .block (lenArgs H 8),
-    ctHashT f H 14, cmpH H]
+  seqs [yDig 4, .block (fxSalt), .ite .e (.block []) Impl.Bignum.X86.copyBytes, .block (lenArgs H 8),
+    ctHashT f H 14, cmpH]
 
 /-- A salt of any length: `DB` shifted into place, hashed over the blocks of
 the longest salt. -/
 def anyPathT : Prog isa :=
-  seqs [yDig H 4, .block (cpDb H), Impl.Bignum.X86.copyBytes, shift H, .block (anyLen H), ctHashT f H 14, cmpH H]
+  seqs [yDig 4, .block (cpDb), Impl.Bignum.X86.copyBytes, shift, .block (anyLen H), ctHashT f H 14, cmpH]
 
 variable (pubN : String) (pubC : Prog isa)
 
 /-- After the public checks. -/
 def verifyMainT : Prog isa :=
-  seqs [.block pubArgs, .call pubN pubC, .block accSet, .block acc0, .block (mgfArgsT H), Impl.RsaOaep.X86.mgfXor g 15,
+  seqs [.block pubArgs, .call pubN pubC, .block accSet, .block acc0, .block (mgfArgsT), Impl.RsaOaep.X86.mgfXor g 15,
     .block topSet, .block topAnd, .block scanSet, countLoop scanBody, .block posChk,
     .ite .e (fixedPathT f H) (anyPathT f H)]
 
 /-- The checks and the verification, for the hash function `H`. -/
 def verifyTail : Prog isa :=
-  seqs [.block (verifyChk ++ params H), .ite .ne (.block [mi .eax 0]) (verifyMainT f H g pubN pubC)]
+  seqs [.block (verifyChk ++ params), .ite .ne (.block [mi .eax 0]) (verifyMainT f H g pubN pubC)]
 
 /-- The inner frame's body: the tail for the table's hash function. -/
 def verifyBodyT : Prog isa :=
-  .seq (.block (idxLoad 14)) (byLen (fun i => verifyTail f (ofIdx i) g pubN pubC) idxs)
+  .seq (.block (idxLoad 14)) (.seq famLoad (byLen (fun i => verifyTail f (ofIdx i) g pubN pubC) keys))
 
 /-- `vg_rsa_pss_verify_precomputed`, calling a precomputed public operation
 by its name. -/

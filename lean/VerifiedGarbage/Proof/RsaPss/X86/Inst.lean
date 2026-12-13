@@ -137,7 +137,7 @@ theorem tail_vp (P : EP) (hP : ∃ σ, In h.D P σ) {dn : String} {f : MdFns}
     {msg : State → List Byte} (hfit : ∀ τ, (msg τ).length + 1 + h.L ≤ nbm * h.B) :
     VP (fun τ s => (Ctx (P.lay h.D) P.scr τ s ∧ Kt h P msg nbm τ s.mem ∧
         ∀ i < nbm * h.B, s.mem (sa P.scr (oY + i)) = (msg τ).getD i 0) ∧ s.syms = τ.syms)
-      (.seq (ctHashT f h.H 14) (cmpH h.H))
+      (.seq (ctHashT f h.H 14) (cmpH))
       (fun τ s => (Ctx (P.lay h.D) P.scr τ s ∧ K2 h P τ s.mem ∧
         s.gpr .eax = if acc2 h P τ = 0 ∧ HOk h P τ (msg τ) then 1 else 0) ∧ s.syms = τ.syms) := by
   obtain ⟨σ₀, hi₀⟩ := hP
@@ -160,7 +160,7 @@ theorem tail_vp (P : EP) (hP : ∃ σ, In h.D P σ) {dn : String} {f : MdFns}
       slot_keep hf' (dT sL (.inl rfl)) hk.2.1, slot_keep hf' (dT sNb (.inr rfl)) hk.2.2⟩)
     (fun τ m hk => hk.2.1) (fun τ m hk => hk.2.2) ⟨h.certs.digSp, h.certs.digCt⟩ (vf_arg h (j := 14) (by decide))
     hTab14_taint (fun τ m hk => hTH τ hk.1.1.tabTH) hi₀.tblH fne).seq (Proof.RsaOaep.X86.VP.syms ?_)
-  show VP _ (.seq (.block (cmpArgs h.H)) (.seq (countLoop cmpBody) (.block result))) _
+  show VP _ (.seq (.block (cmpArgs)) (.seq (countLoop cmpBody) (.block result))) _
   let X : State → Mem → Prop := fun τ m => Kt h P msg nbm τ m ∧
     ∀ i < h.D, m (sa P.scr (oDig + i)) = (h.ok.hH.SH.H.hash (msg τ)).getD i 0
   refine VP.seq (G := fun τ s => (Ctx (P.lay h.D) P.scr τ s ∧ X τ s.mem) ∧
@@ -248,7 +248,7 @@ abbrev Y1 (P : EP) (τ : State) (m : Mem) : Prop :=
 
 /-- `Y` cleared and `mHash` after its 8 zero bytes. -/
 theorem yDig_vf (P : EP) (hP : ∃ σ, In h.D P σ) (Q : Prop) :
-    VP (fun τ s => Ctx (P.lay h.D) P.scr τ s ∧ K2 h P τ s.mem ∧ Q) (yDig h.H 4)
+    VP (fun τ s => Ctx (P.lay h.D) P.scr τ s ∧ K2 h P τ s.mem ∧ Q) (yDig 4)
       (fun τ s => Ctx (P.lay h.D) P.scr τ s ∧ (K2 h P τ s.mem ∧ Q) ∧ Y1 h P τ s.mem) := by
   obtain ⟨σ₀, hi₀⟩ := hP
   have hg := hi₀.geo
@@ -285,7 +285,7 @@ abbrev F0 (P : EP) (τ s : State) : Prop := Ctx (P.lay h.D) P.scr τ s ∧ (K2 h
 
 /-- The last `sLen` bytes of `DB` after `mHash`. -/
 theorem fxSalt_vp (P : EP) (hP : ∃ σ, In h.D P σ) :
-    VP (F0 h P) (.seq (.block (fxSalt h.H)) (.ite .e (.block []) Impl.Bignum.X86.copyBytes))
+    VP (F0 h P) (.seq (.block (fxSalt)) (.ite .e (.block []) Impl.Bignum.X86.copyBytes))
       (fun τ s => Ctx (P.lay h.D) P.scr τ s ∧ (K2 h P τ s.mem ∧ P.any = 0) ∧ Yf h P τ s.mem) := by
   obtain ⟨σ₀, hi₀⟩ := hP
   have hg := hi₀.geo
@@ -448,8 +448,8 @@ theorem fixed_vp (P : EP) (hP : ∃ σ, In h.D P σ) {dn : String} {f : MdFns}
   have hT : nbF h P * h.B ≤ 2048 := by
     show ((P.slt + (8 + h.D) + h.L) / h.B + 1) * h.B ≤ 2048
     rw [Nat.succ_mul, Nat.mul_comm]; omega_using [hD, hL, hB, hB0, hlo, hdb, hsum, hK, hD', hD0, hK0, es, q1, q2]
-  show VP _ (.seq (yDig h.H 4) (.seq (.block (fxSalt h.H)) (.seq (.ite .e (.block []) Impl.Bignum.X86.copyBytes)
-    (.seq (.block (lenArgs h.H 8)) (.seq (ctHashT f h.H 14) (cmpH h.H)))))) _
+  show VP _ (.seq (yDig 4) (.seq (.block (fxSalt)) (.seq (.ite .e (.block []) Impl.Bignum.X86.copyBytes)
+    (.seq (.block (lenArgs h.H 8)) (.seq (ctHashT f h.H 14) (cmpH)))))) _
   refine (Proof.RsaOaep.X86.VP.syms (yDig_vf h P ⟨σ₀, hi₀⟩ (P.any = 0))).seq ?_
   refine Sg.vpAssoc ((Proof.RsaOaep.X86.VP.syms (fxSalt_vp h P ⟨σ₀, hi₀⟩)).seq
     ((Proof.RsaOaep.X86.VP.syms (lenF_vp h P)).seq ?_))
@@ -540,7 +540,7 @@ theorem shB {P : EP} {σ : State} (hi : In h.D P σ) (hf : fits h P) :
 
 /-- A pass's registers. -/
 theorem passSet_vp (P : EP) (hP : ∃ σ, In h.D P σ) {p : Nat} (hp : p < 10) :
-    VP (fun τ s => Ctx (P.lay h.D) P.scr τ s ∧ Kq h P τ s.mem ∧ SH h P τ p s.mem) (.block (passSet h.H))
+    VP (fun τ s => Ctx (P.lay h.D) P.scr τ s ∧ Kq h P τ s.mem ∧ SH h P τ p s.mem) (.block (passSet))
       (fun τ s => (Ctx (P.lay h.D) P.scr τ s ∧ Kq h P τ s.mem ∧ SH h P τ p s.mem) ∧
         s.gpr .esi = P.scr + BitVec.ofNat 32 (oY + 8 + h.D) ∧
         s.gpr .edi = P.scr + BitVec.ofNat 32 (oY + 8 + h.D + 2 ^ p) ∧ s.gpr .ecx = BitVec.ofNat 32 (dbN h P) ∧
@@ -726,7 +726,7 @@ theorem passNext_vp (P : EP) (hP : ∃ σ, In h.D P σ) {p : Nat} (hp : p < 10) 
 
 /-- A pass. -/
 theorem onePass_vp (P : EP) (hP : ∃ σ, In h.D P σ) {p : Nat} (hp : p < 10) :
-    VP (fun τ s => Ctx (P.lay h.D) P.scr τ s ∧ Kq h P τ s.mem ∧ SH h P τ p s.mem) (passOne h.H)
+    VP (fun τ s => Ctx (P.lay h.D) P.scr τ s ∧ Kq h P τ s.mem ∧ SH h P τ p s.mem) (passOne)
       (fun τ s => (Ctx (P.lay h.D) P.scr τ s ∧ Kq h P τ s.mem ∧ SH h P τ (p + 1) s.mem) ∧
         s.zf = some (decide (10 - (p + 1) = 0))) :=
   (passSet_vp h P hP hp).seq ((passMid_vp h P hP hp).seq (passNext_vp h P hP hp))
@@ -763,7 +763,7 @@ theorem shInit_vp (P : EP) (hP : ∃ σ, In h.D P σ) :
 /-- `DB` shifted left by `pos + 1` bytes. -/
 theorem shift_vp (P : EP) (hP : ∃ σ, In h.D P σ) :
     VP (fun τ s => Ctx (P.lay h.D) P.scr τ s ∧ Kq h P τ s.mem ∧
-        ∀ j < 2040 - h.D, s.mem (sa P.scr (oY + 8 + h.D + j)) = Dp h P τ j) (shift h.H)
+        ∀ j < 2040 - h.D, s.mem (sa P.scr (oY + 8 + h.D + j)) = Dp h P τ j) (shift)
       (fun τ s => Ctx (P.lay h.D) P.scr τ s ∧ Kq h P τ s.mem ∧
         ∀ j < 2040 - h.D, s.mem (sa P.scr (oY + 8 + h.D + j)) = Dp h P τ (j + aV h P τ)) := by
   refine (shInit_vp h P hP).seq ?_
@@ -839,7 +839,7 @@ theorem Ma_getD {P : EP} {τ : State} {j : Nat} :
 /-- `DB` after `mHash`. -/
 theorem cpDb_vp (P : EP) (hP : ∃ σ, In h.D P σ) :
     VP (fun τ s => Ctx (P.lay h.D) P.scr τ s ∧ (K2 h P τ s.mem ∧ True) ∧ Y1 h P τ s.mem)
-      (.seq (.block (cpDb h.H)) Impl.Bignum.X86.copyBytes)
+      (.seq (.block (cpDb)) Impl.Bignum.X86.copyBytes)
       (fun τ s => Ctx (P.lay h.D) P.scr τ s ∧ Kq h P τ s.mem ∧
         ∀ j < 2040 - h.D, s.mem (sa P.scr (oY + 8 + h.D + j)) = Dp h P τ j) := by
   obtain ⟨σ₀, hi₀⟩ := hP
@@ -986,8 +986,8 @@ theorem any_vp (P : EP) (hP : ∃ σ, In h.D P σ) {dn : String} {f : MdFns}
   obtain hT : nbA h P * h.B ≤ 2048 := by
     show ((dbN h P + (7 + h.D + h.L)) / h.B + 1) * h.B ≤ 2048
     rw [Nat.succ_mul, Nat.mul_comm]; omega_using [hL, hB, hdD, q2]
-  show VP _ (.seq (yDig h.H 4) (.seq (.block (cpDb h.H)) (.seq Impl.Bignum.X86.copyBytes (.seq (shift h.H)
-    (.seq (.block (anyLen h.H)) (.seq (ctHashT f h.H 14) (cmpH h.H))))))) _
+  show VP _ (.seq (yDig 4) (.seq (.block (cpDb)) (.seq Impl.Bignum.X86.copyBytes (.seq (shift)
+    (.seq (.block (anyLen h.H)) (.seq (ctHashT f h.H 14) (cmpH))))))) _
   refine (Proof.RsaOaep.X86.VP.syms (yDig_vf h P ⟨σ₀, hi₀⟩ True)).seq (Sg.vpAssoc
     ((Proof.RsaOaep.X86.VP.syms (cpDb_vp h P ⟨σ₀, hi₀⟩)).seq ((Proof.RsaOaep.X86.VP.syms (shift_vp h P ⟨σ₀, hi₀⟩)).seq
     ((Proof.RsaOaep.X86.VP.syms (anyLen_vp h P ⟨σ₀, hi₀⟩)).seq ?_))))
@@ -1245,7 +1245,7 @@ theorem rest_vp (P : EP) (hP : ∃ σ, In h.D P σ) {dn : String} {f : MdFns}
     (hT : ∀ σ, P.T σ → Proof.RsaOaep.X86.TabFacts P.g.H fG P.tab P.ai P.au P.af σ)
     (fne : fG.init ≠ [] ∧ fG.upd ≠ [] ∧ fG.fin ≠ []) :
     VP (fun τ s => W0 h P τ s ∧ s.syms = τ.syms)
-      (seqs [.block accSet, .block acc0, .block (mgfArgsT h.H), Impl.RsaOaep.X86.mgfXor fG 15,
+      (seqs [.block accSet, .block acc0, .block (mgfArgsT), Impl.RsaOaep.X86.mgfXor fG 15,
         .block topSet, .block topAnd, .block scanSet, countLoop scanBody, .block posChk,
         .ite .e (fixedPathT f h.H) (anyPathT f h.H)]) (fun τ s => GE h P τ s ∧ s.syms = τ.syms) :=
   vpAssoc ((Proof.RsaOaep.X86.VP.syms (acc_vp h P hP)).seq (unmask_vp h P hP hT fne
@@ -1314,7 +1314,7 @@ theorem body_vq (P : EP) (c : Ver.PublicImpl) {dn : String} {f : MdFns}
   by_cases hP : ∃ σ, In h.D P σ
   swap
   · exact VQ.of_vp (VP.empty fun σ s hs => hP ⟨σ, hs.1.1⟩)
-  show VQ _ (.seq (.block (verifyChk ++ params h.H)) (.ite .ne (.block [mi .eax 0])
+  show VQ _ (.seq (.block (verifyChk ++ params)) (.ite .ne (.block [mi .eax 0])
     (.seq (.block pubArgs) (.seq (.call c.name c.code) _)))) _
   refine VQ.seq (Proof.RsaOaep.X86.VP.syms (chk_vp h P)) (VQ.ite (fun σ s hs => ⟨!decide (fits h P), by
       simp only [eval, hs.1.2.2.2.2.2.2, Option.map_some]⟩)

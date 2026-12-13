@@ -398,7 +398,7 @@ theorem tail_vpP (P : EP) (pre : BitVec 32) (L : Nat)
   by_cases hP : ∃ σ, In h.D P σ
   swap
   · exact VP.empty fun σ s hs => hP ⟨σ, hs.1.1.1⟩
-  show VP _ (.seq (.block (signChk ++ params h.H)) (.ite .ne signFail (.seq (signEncT f h.H fG)
+  show VP _ (.seq (.block (signChk ++ params)) (.ite .ne signFail (.seq (signEncT f h.H fG)
     (.seq (.block (privArgs ++ (copyArg 24 20 ++ copyArg 25 21))) (.call (privNameP c) (privCodeP c w)))))) _
   exact ((VP.syms (chk_vp h P)).keep (XP h.D P pre L)).seq (VP.ite
     (fun σ s hs => ⟨!decide (fits h P), by simp only [eval, hs.1.1.2.2.2.2.2, Option.map_some]⟩)

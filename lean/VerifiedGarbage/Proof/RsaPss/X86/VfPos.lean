@@ -489,7 +489,7 @@ theorem and_mask (x : BitVec 32) (c : Bool) :
 theorem mask_and1 (c : Bool) : (if c then BitVec.allOnes 32 else 0) &&& 1 = if c then 1 else 0 := by
   cases c <;> rfl
 
-theorem chk_vp (P : EP) : VP (S h P) (.block (verifyChk ++ params h.H)) (C1 h P) := by
+theorem chk_vp (P : EP) : VP (S h P) (.block (verifyChk ++ params)) (C1 h P) := by
   refine VP.block_append (G := C0 h P) (VP.taint [.esp] verifyChk_taint (fun _ _ _ _ h₁ h₂ r hr => by
       simp only [List.mem_singleton] at hr; subst hr; rw [h₁.2.sp, h₂.2.sp]) fun σ s ⟨hi, hs⟩ => ?_)
     (VP.taint _ h.certs.params (fun _ _ _ _ h₁ h₂ r hr => ?_) fun σ s ⟨hc, hi, si, cx, dx, sa⟩ => ?_)
@@ -1226,7 +1226,7 @@ abbrev Ms (P : EP) (m : Mem) : Prop :=
 /-- The slots of MGF1, other than its own, that the unmasking keeps. -/
 theorem margs_vp (P : EP) (hP : ∃ σ, In h.D P σ) :
     VP (fun τ s => Ctx (P.lay h.D) P.scr τ s ∧ Ka h P τ s.mem ∧ ∀ i < P.K, s.mem (sa P.scr (oEm + i)) = emv P τ i)
-      (.block (mgfArgsT h.H))
+      (.block (mgfArgsT))
       (fun τ s => Ctx (P.lay h.D) P.scr τ s ∧ (Ka h P τ s.mem ∧ Ms h P s.mem) ∧
         (∀ i < dbN h P, s.mem (sa P.scr (oEm + lo P + i)) = emv P τ (lo P + i)) ∧
         ∀ i < h.D, s.mem (sa P.scr (oEm + lo P + dbN h P + i)) = (seedV h P τ).getD i 0) := by
@@ -1371,7 +1371,7 @@ theorem unmask_vp (P : EP) (hP : ∃ σ, In h.D P σ) {fG : Impl.RsaOaep.X86.Fns
     (hR : VP (fun τ s => U0 h P τ s ∧ s.syms = τ.syms) R G) :
     VP (fun τ s => (Ctx (P.lay h.D) P.scr τ s ∧ Ka h P τ s.mem ∧ ∀ i < P.K, s.mem (sa P.scr (oEm + i)) = emv P τ i) ∧
         s.syms = τ.syms)
-      (.seq (.block (mgfArgsT h.H)) (.seq (Impl.RsaOaep.X86.mgfXor fG 15) (.seq (.block topSet) (.seq (.block topAnd) R))))
+      (.seq (.block (mgfArgsT)) (.seq (Impl.RsaOaep.X86.mgfXor fG 15) (.seq (.block topSet) (.seq (.block topAnd) R))))
       G := by
   obtain ⟨σ₀, hi₀⟩ := hP
   have hg := hi₀.geo

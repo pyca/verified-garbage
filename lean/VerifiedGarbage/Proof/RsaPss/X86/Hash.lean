@@ -39,10 +39,10 @@ code: none writes `esp` (`Certs.sp`). -/
 def spBlocks (H : Hash) : Prog isa :=
   seqs [.block (lenSet H), .block (clrArgs oLen H.B), .block (clrArgs oY H.B), .block (padArgs H),
     .block (padBody H), .block (blkSet H), .block (cmpSet H), .block (selSet H), outPart H, .block (mgfSeed H),
-    .block (ctrSet H), .block (xorSet H), .block (mgfNext H), .block (params H), .block (cpDig H 16),
-    .block (cpDig H 4), .block (lenArgs H 19), .block (lenArgs H 8), .block (cpSalt H), .block (putH H),
-    .block (fxSalt H), .block (cpDb H), .block (passSet H), .block (anyLen H), .block (cmpArgs H),
-    .block (mgfArgsT H)]
+    .block (ctrSet H), .block (xorSet H), .block (mgfNext H), .block (params), .block (cpDig 16),
+    .block (cpDig 4), .block (lenArgs H 19), .block (lenArgs H 8), .block (cpSalt), .block (putH),
+    .block (fxSalt), .block (cpDb), .block (passSet), .block (anyLen H), .block (cmpArgs),
+    .block (mgfArgsT)]
 
 /-- The taint checks of the pieces whose immediates depend on the hash
 function: the blocks from states where only `esp` and `ebp` are known to
@@ -61,19 +61,19 @@ structure Certs (H : Hash) : Prop where
   ctrSet : TaintOk [.esp, .ebp] (.block (ctrSet H))
   xorSet : TaintOk [.esp, .ebp] (.block (xorSet H))
   mgfNext : TaintOk [.esp, .ebp] (.block (mgfNext H))
-  params : TaintOk [.esp, .ebp, .esi, .ecx, .edx] (.block (params H))
-  cpDig16 : TaintOk [.esp, .ebp] (.block (cpDig H 16))
-  cpDig4 : TaintOk [.esp, .ebp] (.block (cpDig H 4))
+  params : TaintOk [.esp, .ebp, .esi, .ecx, .edx] (.block (params))
+  cpDig16 : TaintOk [.esp, .ebp] (.block (cpDig 16))
+  cpDig4 : TaintOk [.esp, .ebp] (.block (cpDig 4))
   lenArgs19 : TaintOk [.esp, .ebp] (.block (lenArgs H 19))
   lenArgs8 : TaintOk [.esp, .ebp] (.block (lenArgs H 8))
-  cpSalt : TaintOk [.esp, .ebp] (.block (cpSalt H))
-  putH : TaintOk [.esp, .ebp] (.block (putH H))
-  fxSalt : TaintOk [.esp, .ebp] (.block (fxSalt H))
-  cpDb : TaintOk [.esp, .ebp] (.block (cpDb H))
-  passSet : TaintOk [.esp, .ebp] (.block (passSet H))
+  cpSalt : TaintOk [.esp, .ebp] (.block (cpSalt))
+  putH : TaintOk [.esp, .ebp] (.block (putH))
+  fxSalt : TaintOk [.esp, .ebp] (.block (fxSalt))
+  cpDb : TaintOk [.esp, .ebp] (.block (cpDb))
+  passSet : TaintOk [.esp, .ebp] (.block (passSet))
   anyLen : TaintOk [.esp, .ebp] (.block (anyLen H))
-  cmpArgs : TaintOk [.esp, .ebp] (.block (cmpArgs H))
-  mgfArgs : TaintOk [.esp, .ebp] (.block (mgfArgsT H))
+  cmpArgs : TaintOk [.esp, .ebp] (.block (cmpArgs))
+  mgfArgs : TaintOk [.esp, .ebp] (.block (mgfArgsT))
   digCt : TaintOk [.esp, .ebx, .eax] (Impl.MdHashTable.X86.digest H.out)
   digSp : NoSp (Impl.MdHashTable.X86.digest H.out)
   sp : NoSp (spBlocks H)
