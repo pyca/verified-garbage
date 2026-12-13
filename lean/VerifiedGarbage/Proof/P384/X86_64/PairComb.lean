@@ -871,6 +871,279 @@ theorem preA_ok (hk : PK K oneS) (hF : CFix K tsym C P base size B T tbl s₀) (
     rw [Nat.zero_add] at SV
     exact SV.acc q hq l hl
 
+theorem zAt63 (B : Nat) : zAtT B 6 4 16 63 = hDig B 6 4 15 3 := by
+  unfold zAtT zAtG
+  rw [ite_eq_right_of_eq_false _ _ (eq_false (by decide)), show 63 / 16 + 1 = 4 from rfl, show 63 / 16 = 3 from rfl,
+    show 63 % 16 = 15 from rfl, hHi_top, show (15 : Nat) = 16 - 1 from rfl,
+    hPartT_step (j := 16) (by decide) (Nat.le_refl _), hPartT_top]
+  simp
+
+theorem sq_rho {p : Nat} [NeZero p] (Q : Nat) (ρ : Fin p) (h : Fin.ofNat p Q * ρ = 1) :
+    Fin.ofNat p (Q * Q % p) * ρ * ρ = 1 := by
+  rw [ofNat_mod, ofNat_mul']
+  generalize Fin.ofNat p Q = r at h ⊢
+  grind
+
+/-- What the start's block writes. -/
+def Wst (y : Nat) : Prop := (1024 ≤ y ∧ y < 1120) ∨ (1504 ≤ y ∧ y < 1552) ∨ (4048 ≤ y ∧ y < 4096) ∨
+  (832 ≤ y ∧ y < 880) ∨ (1408 ≤ y ∧ y < 1456) ∨ selW y
+
+theorem Wst_CW {y : Nat} (h : Wst y) : CW y := by
+  rcases h with h | h | h | h | h | h
+  · exact Wh_CW (.inl h)
+  · exact Wh_CW (.inr (.inl h))
+  · exact .inl (.inl (.inr (.inr (by unfold P2H; omega))))
+  · exact .inl (.inr ⟨832, by simp [cWr], h⟩)
+  · exact .inl (.inr ⟨1408, by simp [cWr], h⟩)
+  · exact .inl (.inl (tmp_selW h))
+
+theorem cancel_rho {p : Nat} [NeZero p] (w r ρ : Fin p) (h : r * ρ * ρ = 1) : w * ρ * (r * ρ) = w := by grind
+
+/-- `R² ρ² = 1`. -/
+theorem rr_rho {C : Curve} [NeZero C.p] (hp : C.p = p384) (hu : UnitMod C.p (2 ^ (64 * 6))) :
+    Fin.ofNat C.p rrP * ρP C * ρP C = 1 := by
+  have h := mul_rinv (m := C.p) hu
+  have e : rrP = 2 ^ (64 * 6) * 2 ^ (64 * 6) % C.p := by rw [hp]; exact rrP_eq
+  rw [e]
+  show Fin.ofNat C.p (2 ^ (64 * 6) * 2 ^ (64 * 6) % C.p) * rinv C.p (2 ^ (64 * 6)) * rinv C.p (2 ^ (64 * 6)) = 1
+  revert h
+  generalize 2 ^ (64 * 6) = Q
+  intro h
+  exact sq_rho Q _ h
+
+/-- The start: `A` comb 63's entry (`X`, `Y` times `R²` into Montgomery's form, `ZZ = ZZZ = R²`, the
+sum's `ZZ`, `ZZZ` scaled by `R`), then the selection of comb 62. -/
+theorem preB_ok (hk : PK K oneS) (hF : CFix K tsym C P base size B T tbl s₀) [NeZero C.p] {g : Prop} {a : State}
+    (hs : Scr a base size) (hb : a.gpr .rbx = BitVec.ofNat 64 63) (hrsi : word a.mem base RSIW = s₀.gpr .rsi)
+    (hF₀ : Fr pClob base CW s₀ a) (hsy : a.syms = s₀.syms)
+    (hacc : ∀ q < 12, ∀ l < 2, qword (a.xmm (selX q)) l =
+        accW s₀.mem (T + BitVec.ofNat 64 (63 % 16 * 3072)) (idxP B 63) (fun _ _ => 0) 16 q l) :
+    WP isa (.seq (.block (fold K ++ K.hnegY 1 0 ++ setConst 6 K.A.z rrP ++ copy 6 K.S.t5 K.A.z ++ zeroSel tsym))
+      (.seq (pprog K.M [.mul2 K.A.x K.E.x K.A.z K.A.y K.E.y K.A.z]).inline
+      (.seq (.block (.mov32 .rbx (.imm 63) :: nextSel K tsym)) selLoop))) a fun t =>
+      CInv K C P base size B T s₀ t g (zAtT B 6 4 16 63) 63 ∧ t.gpr .rbx = BitVec.ofNat 64 63 := by
+  have hn := hs.nowrap
+  have hsz4 := hF.ctx.sz
+  have hp := hF.hp
+  have hl := tbl_len hF.hamb
+  have hidx := hIdx_lt (planes B 4 (6 * 16)) 6 1 63 0
+  rw [show 2 ^ (6 - 1) = 32 from rfl] at hidx
+  have hlt := hF.hamb.lt 15 (by decide) (idxP B 63 - 1) (by unfold idxP; omega)
+  have hp384 : C.p < 2 ^ (64 * 6) := hp ▸ p384_lt
+  have hMa : ∀ x, ¬ CW (ofs base x) → a.mem x = s₀.mem x := hF₀.mem
+  rw [hk.A, hk.E, hk.t5]
+  dsimp only
+  refine WP.seq ?_
+  simp only [List.append_assoc]
+  rw [WP.block_append_iff]
+  refine WP.mono_syms (fold_ok K hs (by rw [hk.E]; dsimp only; omega) (by rw [hk.E]; decide) (m₀ := s₀.mem) (T := T)
+    (tbl := tbl) (fun k hk' => hF.hTM.val k hk') hl (c := 15) (by rw [hF.hamb.len]; decide) (by unfold idxP; omega)
+    (by unfold idxP; omega) hacc (by omega) (by omega)) fun t₁ ⟨x₁, y₁, w₁, g₁⟩ sy₁ => ?_
+  rw [hk.E] at x₁ y₁ w₁
+  dsimp only at x₁ y₁ w₁
+  have hs₁ : Scr t₁ base size := ⟨(g₁.1 _).trans hs.rdi, g₁.2.2 ▸ hs.wr, hn⟩
+  have hM₁ : ∀ x, ¬ CW (ofs base x) → t₁.mem x = s₀.mem x := fun x hx =>
+    (w₁ x (by
+      rcases Nat.lt_or_ge (ofs base x) 1024 with h | h
+      · exact .inl h
+      · right; by_contra hc; exact hx (Wh_CW (.inl ⟨h, by omega⟩)))).trans (hMa x hx)
+  rw [WP.block_append_iff]
+  have hz₁ : wordsVal t₁.mem base 208 6 = 0 := by
+    rw [wv_s0 hM₁ (fun y h1 h2 h => by have := CW_iv h; omega) (by decide)]; exact hF.zero
+  have hbits₁ : ∀ q < 384, t₁.mem (off base (2224 + q)) = if (planes B 4 (6 * 16)).testBit q then 1 else 0 :=
+    fun q hq => by
+      rw [hM₁ _ (by rw [ofs_off0 base (by omega)]; intro h; have := CW_iv h; omega)]; exact hF.bits q hq
+  refine WP.mono_syms (negY_ok hk hs₁ (by omega) (hF.modAt hk hM₁) hz₁ (by rw [y₁]; exact hlt.2)
+    (x := 63) (by rw [g₁.1]; exact hb) (by decide) hbits₁) fun t₂ ⟨v₂, f₂⟩ sy₂ => ?_
+  have hs₂ := f₂.scr hs₁ (by decide)
+  rw [WP.block_append_iff]
+  refine WP.mono_syms (setConst_ok hs₂ (n := 6) (o := 832) (x := rrP) (by omega) (by unfold rrP; omega_using []))
+    fun t₃ ⟨e₃, k₃, O₃⟩ sy₃ => ?_
+  have hs₃ : Scr t₃ base size := ⟨(k₃.gpr _ (by decide)).trans hs₂.rdi, k₃.wr ▸ hs₂.wr, hn⟩
+  rw [WP.block_append_iff]
+  refine WP.mono_syms (copy_ok 6 hs₃ (o := 1408) (a := 832) (by omega) (by omega) (by omega))
+    fun t₄ ⟨e₄, k₄, O₄⟩ sy₄ => ?_
+  have hs₄ : Scr t₄ base size := ⟨(k₄.gpr _ (by decide)).trans hs₃.rdi, k₄.wr ▸ hs₃.wr, hn⟩
+  refine WP.mono_syms (zeroSel_ok tsym hs₄ (by unfold CTR; omega) (T := T)
+    (by rw [sy₄, sy₃, sy₂, sy₁, hsy]; exact hF.hT)) fun t₅ ⟨a₅, f₅, _, y₅⟩ sy₅ => ?_
+  -- What the block wrote.
+  have Fa1 : Fr pClob base Wst a t₁ := ⟨fun r _ => g₁.1 r, fun x hx => w₁ x (by
+    rcases Nat.lt_or_ge (ofs base x) 1024 with h | h
+    · exact .inl h
+    · right; by_contra hc; exact hx (.inl ⟨h, by omega⟩)), g₁.2.1, g₁.2.2⟩
+  have F12 : Fr pClob base Wst t₁ t₂ := f₂.mono pClob_head fun y h => by
+    rcases h with h | h | h
+    · exact .inr (.inl h)
+    · exact .inl (by omega)
+    · exact .inr (.inr (.inl h))
+  have F23 : Fr pClob base Wst t₂ t₃ := ⟨fun r hr => k₃.gpr r (notIn (by decide) hr), fun x hx => O₃ x (by
+    rcases Nat.lt_or_ge (ofs base x) 832 with h | h
+    · exact .inl h
+    · right; by_contra hc; exact hx (.inr (.inr (.inr (.inl ⟨h, by omega⟩))))), k₃.rd, k₃.wr⟩
+  have F34 : Fr pClob base Wst t₃ t₄ := ⟨fun r hr => k₄.gpr r (notIn (by decide) hr), fun x hx => O₄ x (by
+    rcases Nat.lt_or_ge (ofs base x) 1408 with h | h
+    · exact .inl h
+    · right; by_contra hc; exact hx (.inr (.inr (.inr (.inr (.inl ⟨h, by omega⟩)))))), k₄.rd, k₄.wr⟩
+  have F45 : Fr pClob base Wst t₄ t₅ :=
+    f₅.mono (fun r hr => by revert r; decide) fun y h => .inr (.inr (.inr (.inr (.inr h))))
+  have F₅ : Fr pClob base Wst a t₅ := (((Fa1.trans F12).trans F23).trans F34).trans F45
+  have hM₅ : ∀ x, ¬ CW (ofs base x) → t₅.mem x = s₀.mem x := fun x hx =>
+    (F₅.mem x fun h => hx (Wst_CW h)).trans (hMa x hx)
+  have hx₅ : wordsVal t₅.mem base 1024 6 = (combAt tbl 15 (idxP B 63 - 1)).1 := by
+    rw [wordsVal_fr f₅ (fun y h1 h2 h => by unfold selW COLP CTR at h; omega) (by omega),
+      O₄.wordsVal (by omega) (by omega), O₃.wordsVal (by omega) (by omega),
+      wordsVal_fr f₂ (fun y h1 h2 h => by omega) (by omega)]
+    exact x₁
+  have hy₅ : wordsVal t₅.mem base 1072 6 = wordsVal t₂.mem base 1072 6 := by
+    rw [wordsVal_fr f₅ (fun y h1 h2 h => by unfold selW COLP CTR at h; omega) (by omega),
+      O₄.wordsVal (by omega) (by omega), O₃.wordsVal (by omega) (by omega)]
+  have hz₅ : wordsVal t₅.mem base 832 6 = rrP := by
+    rw [wordsVal_fr f₅ (fun y h1 h2 h => by unfold selW COLP CTR at h; omega) (by omega),
+      O₄.wordsVal (by omega) (by omega)]; exact e₃
+  have hzz₅ : wordsVal t₅.mem base 1408 6 = rrP := by
+    rw [wordsVal_fr f₅ (fun y h1 h2 h => by unfold selW COLP CTR at h; omega) (by omega), e₄]; exact e₃
+  have hrr : rrP < C.p := by rw [hp]; unfold rrP p384; omega_using []
+  have hys : wordsVal t₅.mem base 1072 6 < C.p := by
+    rw [hy₅, v₂]; split
+    · rw [y₁]; exact hlt.2
+    · exact Nat.mod_lt _ (by omega)
+  have hs₅ := F₅.scr hs rdi_pClob
+  have I₅ : Inv K.M base size C.p cSl [1024, 1072, 832] (tmv C 6 base t₅) t₅ := by
+    refine ⟨hs₅, hF.modAt hk hM₅, fun x hx => ?_, fun x hx => ?_, fun x hx => by rw [hk.n6]⟩
+    · simp only [List.mem_cons, List.not_mem_nil, or_false] at hx
+      unfold cSl; rcases hx with rfl | rfl | rfl <;> simp
+    · rw [hk.n6]
+      simp only [List.mem_cons, List.not_mem_nil, or_false] at hx
+      rcases hx with rfl | rfl | rfl
+      · rw [hx₅]; exact hlt.1
+      · exact hys
+      · rw [hz₅]; exact hrr
+  have hσ₅ := selOk_tbl (hF.tblAt hM₅ (F₅.rd.trans hF₀.rd) (F₅.wr.trans hF₀.wr)) hF.out (o := 0) (n := 0 + 3)
+    (by simp only [hlen_cols hF.hamb]; decide) (hF.far hM₅) a₅ (by simp [sel0])
+  refine WP.seq (WP.mono_syms (psteps_ok hF.ctx hp hF.unit [.mul2 736 1024 832 784 1072 832] (by decide)
+    (fun st hst op hop x hx => by
+      simp only [List.mem_singleton] at hst; subst hst
+      simp only [PStep.ops, List.mem_cons, List.not_mem_nil, or_false] at hop
+      unfold cSl
+      rcases hop with rfl | rfl <;> simp only [FOp.out, FOp.ins, List.mem_cons, List.not_mem_nil, or_false] at hx <;>
+        rcases hx with rfl | rfl | rfl <;> simp) (by decide) I₅ hσ₅) fun t₆ ⟨F₆, I₆, _, _⟩ sy₆ => ?_)
+  have nW6 : ∀ {y}, PW ((List.flatMap PStep.ops [PStep.mul2 736 1024 832 784 1072 832]).map FOp.out) y →
+      ¬ (832 ≤ y ∧ y < 880) ∧ ¬ (1408 ≤ y ∧ y < 1456) ∧ ¬ (2024 ≤ y ∧ y < 2032) ∧ ¬ (2608 ≤ y ∧ y < 2616) ∧
+        ¬ (2224 ≤ y ∧ y < 2608) := by
+    intro y h
+    rcases h with h | ⟨o, ho, h⟩
+    · unfold Tmp P1L P2L O1W CTR P2H at h; omega
+    · simp only [List.flatMap_cons, List.flatMap_nil, PStep.ops, List.append_nil, List.map_cons, List.map_nil,
+        FOp.out, List.mem_cons, List.not_mem_nil, or_false] at ho
+      omega
+  have W6 : ∀ {y}, PW ((List.flatMap PStep.ops [PStep.mul2 736 1024 832 784 1072 832]).map FOp.out) y → CW y :=
+    fun h => PW_CW (by decide) h
+  have hM₆ : ∀ x, ¬ CW (ofs base x) → t₆.mem x = s₀.mem x := fun x hx =>
+    (F₆.mem x fun h => hx (W6 h)).trans (hM₅ x hx)
+  have hs₆ := I₆.scr
+  have h736 : tmv C 6 base t₆ 736 = tmv C 6 base t₅ 1024 * tmv C 6 base t₅ 832 := by
+    have := I₆.val 736 (by decide); rw [hk.n6] at this; exact this
+  have h784 : tmv C 6 base t₆ 784 = tmv C 6 base t₅ 1072 * tmv C 6 base t₅ 832 := by
+    have := I₆.val 784 (by decide); rw [hk.n6] at this; exact this
+  have hz₆ : wordsVal t₆.mem base 832 6 = rrP := by
+    rw [wordsVal_fr F₆ (fun y h1 h2 h => (nW6 h).1 ⟨h1, h2⟩) (by omega)]; exact hz₅
+  have hzz₆ : wordsVal t₆.mem base 1408 6 = rrP := by
+    rw [wordsVal_fr F₆ (fun y h1 h2 h => (nW6 h).2.1 ⟨h1, h2⟩) (by omega)]; exact hzz₅
+  refine WP.seq ?_
+  rw [show ∀ l : List Instr, (Instr.mov32 .rbx (.imm 63) :: l) = [.mov32 .rbx (.imm (BitVec.ofNat 32 63))] ++ l from
+    fun _ => rfl, WP.block_append_iff]
+  refine WP.mono_syms (WP.vecKeep (by decide) (movRbx_ok t₆ (v := 63) (by decide))) fun t₇ ⟨⟨b₇, k₇⟩, _, _⟩ sy₇ => ?_
+  have hs₇ := hs₆.of_keeps k₇ (by decide)
+  have hbits₇ : ∀ q < 384, t₇.mem (off base (K.bits + q)) = if (planes B 4 (6 * 16)).testBit q then 1 else 0 :=
+    fun q hq => by
+      rw [hk.bits, k₇.2.1, hM₆ _ (by rw [ofs_off0 base (by omega)]; intro h; have := CW_iv h; omega)]
+      exact hF.bits q hq
+  refine WP.mono_syms (nextSel_ok K tsym (T := T) hs₇ (by unfold RBXW; omega) hF.tb hk.w (by rw [hk.bits]; omega) b₇
+    (by decide) hbits₇ (by rw [hk.bits]; decide) (by rw [hk.bits]; decide)
+    (by rw [sy₇, sy₆, sy₅, sy₄, sy₃, sy₂, sy₁, hsy]; exact hF.hT)) fun t₈ ⟨a₈, b₈, _, f₈, _⟩ sy₈ => ?_
+  rw [hk.w] at a₈
+  have hs₈ := f₈.scr hs₇ (by decide)
+  have hM₈ : ∀ x, ¬ CW (ofs base x) → t₈.mem x = s₀.mem x := fun x hx => by
+    rw [f₈.mem x fun h => hx (by rcases h with h | h
+                                 · exact .inl (.inl (tmp_selW h))
+                                 · exact .inr (.inr h)), k₇.2.1]
+    exact hM₆ x hx
+  have hidx' := hIdx_lt (planes B 4 (6 * 16)) 6 1 (63 - 1) 0
+  rw [show 2 ^ (6 - 1) = 32 from rfl] at hidx'
+  have hσ₈ := selOk_tbl (hF.tblAt hM₈ (by rw [f₈.rd, k₇.2.2.1, F₆.rd, F₅.rd, hF₀.rd])
+    (by rw [f₈.wr, k₇.2.2.2, F₆.wr, F₅.wr, hF₀.wr])) hF.out (o := (63 - 1) % 16 * 3072) (n := 16)
+    (by simp only [hlen_cols hF.hamb]; decide) (hF.far hM₈) a₈ rfl
+  refine WP.mono_syms (selLoop_ok hs₈ (by unfold CTR; omega) hσ₈) fun t ⟨St, Ft, _, yt⟩ syt => ?_
+  have SV := SelV.steps (m₀ := s₀.mem) (B := T + BitVec.ofNat 64 ((63 - 1) % 16 * 3072))
+    (i := hIdx (planes B 4 (6 * 16)) 6 1 (63 - 1) 0 + 1) (ini := fun _ _ => 0) (by omega) 16 (selV0 _ _ _ (fun _ => 0))
+    (by decide)
+  rw [Nat.zero_add] at SV
+  have F₈ : Fr pClob base CW t₆ t₈ := ((Fr.of_keeps k₇).mono (fun r hr => by rw [List.mem_singleton.mp hr]; decide)
+    (fun _ h => h)).trans (f₈.mono (fun r hr => by revert r; decide) fun y h => by
+      rcases h with h | h
+      · exact .inl (.inl (tmp_selW h))
+      · exact .inr (.inr h))
+  have Fall : Fr pClob base CW s₀ t := (((hF₀.trans (F₅.mono (fun r h => h) fun _ h => Wst_CW h)).trans
+    (F₆.mono (fun r h => h) fun _ h => W6 h)).trans F₈).trans
+    (Ft.mono (fun r hr => by revert r; decide) fun y h => .inl (.inl (tmp_selW h)))
+  -- `t₆` to `t` keeps `A`, `ZZZ` and `RSIW`.
+  have F6t : Fr pClob base (fun y => selW y ∨ (RBXW ≤ y ∧ y < RBXW + 8)) t₆ t :=
+    (((Fr.of_keeps (W := fun _ => False) (base := base) k₇).mono (fun r hr => by rw [List.mem_singleton.mp hr]; decide)
+      (fun _ h => h.elim)).trans
+      (f₈.mono (fun r hr => by revert r; decide) fun _ h => h)).trans
+    (Ft.mono (fun r hr => by revert r; decide) fun _ h => .inl h)
+  have k6t : ∀ x ∈ [736, 784, 832, 1408], wordsVal t.mem base x 6 = wordsVal t₆.mem base x 6 := by
+    intro x hx
+    simp only [List.mem_cons, List.not_mem_nil, or_false] at hx
+    rcases hx with rfl | rfl | rfl | rfl <;>
+      exact wordsVal_fr F6t (fun y h1 h2 h => by unfold selW COLP CTR RBXW at h; omega) (by omega)
+  have ht6 : ∀ x ∈ [736, 784, 832, 1408], tmv C 6 base t x = tmv C 6 base t₆ x := fun x hx => by
+    show toM _ _ _ = toM _ _ _; rw [k6t x hx]
+  have hρ := rr_rho hp hF.unit (C := C)
+  refine ⟨⟨Ft.scr hs₈ (by decide), Fall.gpr, ?_, Fall.mem, Fall.rd, Fall.wr,
+    by rw [syt, sy₈, sy₇, sy₆, sy₅, sy₄, sy₃, sy₂, sy₁, hsy], fun x hx => ?_, fun _ => ?_, fun q hq l hl => ?_⟩,
+    by rw [Ft.gpr _ (by decide), b₈]⟩
+  · rw [Ft.word (fun i hi h => by unfold selW COLP CTR RSIW at h; omega) (by decide),
+      f₈.word (fun i hi h => by rcases h with h | h <;> (try unfold selW COLP CTR at h) <;> unfold RSIW RBXW at * <;> omega)
+        (by decide),
+      show word t₇.mem base RSIW = word t₆.mem base RSIW by rw [k₇.2.1],
+      F₆.word (fun i hi h => (nW6 h).2.2.2.1 (by unfold RSIW; omega)) (by decide),
+      F₅.word (fun i hi h => by unfold Wst selW COLP CTR RSIW at h; omega) (by decide)]
+    exact hrsi
+  · rw [k6t x hx]
+    simp only [List.mem_cons, List.not_mem_nil, or_false] at hx
+    rcases hx with rfl | rfl | rfl | rfl
+    · have := I₆.lt 736 (by decide); rwa [hk.n6] at this
+    · have := I₆.lt 784 (by decide); rwa [hk.n6] at this
+    · rw [hz₆]; exact hrr
+    · rw [hzz₆]; exact hrr
+  · rw [ht6 _ (by simp), ht6 _ (by simp), ht6 _ (by simp), ht6 _ (by simp), h736, h784, zAt63]
+    have e832 : tmv C 6 base t₆ 832 * ρP C = 1 := by
+      show toM _ _ _ * _ = _; rw [hz₆]; exact hρ
+    have e1408 : tmv C 6 base t₆ 1408 * ρP C = 1 := by
+      show toM _ _ _ * _ = _; rw [hzz₆]; exact hρ
+    have e5 : ∀ v : Nat, toM C.p (2 ^ (64 * 6)) v * tmv C 6 base t₅ 832 = Fin.ofNat C.p v := fun v => by
+      show Fin.ofNat C.p v * ρP C * toM _ _ _ = _
+      rw [hz₅]
+      show Fin.ofNat C.p v * rinv C.p (2 ^ (64 * 6)) * (Fin.ofNat C.p rrP * rinv C.p (2 ^ (64 * 6))) = _
+      have hρ' : Fin.ofNat C.p rrP * rinv C.p (2 ^ (64 * 6)) * rinv C.p (2 ^ (64 * 6)) = 1 := hρ
+      revert hρ'
+      generalize rinv C.p (2 ^ (64 * 6)) = ρ
+      generalize Fin.ofNat C.p rrP = r
+      generalize Fin.ofNat C.p v = w
+      intro hρ'
+      exact cancel_rho w r ρ hρ'
+    rw [e832, e1408, show tmv C 6 base t₅ 1024 = toM C.p (2 ^ (64 * 6)) (wordsVal t₅.mem base 1024 6) from rfl,
+      show tmv C 6 base t₅ 1072 = toM C.p (2 ^ (64 * 6)) (wordsVal t₅.mem base 1072 6) from rfl, e5, e5, hx₅, hy₅, v₂,
+      y₁]
+    have hR := entry_rep hF.law (hRows_of_hamb hF.hamb) (fun c hc m hm => (hF.hamb.lt c hc m hm).2) (B := B)
+      (j := 63) (by decide)
+    exact InvZ.of_rep1 hR
+  · rw [St.at_.acc q hq]
+    show _ = accW s₀.mem (T + BitVec.ofNat 64 ((63 - 1) % 16 * 3072)) (hIdx (planes B 4 (6 * 16)) 6 1 (63 - 1) 0 + 1)
+      (fun _ _ => 0) 16 q l
+    exact SV.acc q hq l hl
+
 end
 
 end VG.Proof.P384.X86_64.Pairs
