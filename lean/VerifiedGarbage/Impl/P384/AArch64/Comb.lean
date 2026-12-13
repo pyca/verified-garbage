@@ -61,10 +61,15 @@ def hdig : List Instr :=
    .andImm .x1 .x3 1 0 5, .andImm .x3 .x3 1 0 7, .str .x .x3 .x0 DG] ++ dmod (ND + 1) ++
   [.movz .x .x2 6144 0, .mul .x .x16 .x16 .x2, .adrSym .x2 "VG_P384_COMB", .add .x .x16 .x16 .x2]
 
-/-- `n` entries of the selection, from where `p` is. -/
+/-- `n` entries of the selection, from where `p` is, by pairs of vectors: at most ten, in reach of `ldpq`. -/
 def sel (p : Reg) (n : Nat) : List Instr :=
   (List.range n).flatMap fun e => ([.vop (.cmeq .d2 .v18 .v19 .v24), .vop (.add .d2 .v19 .v19 .v20)] : List Instr) ++
-    (List.range 6).flatMap fun i => [.ldrq .v17 p (96 * e + 16 * i), .vop (.bsel .bit (Q i) .v17 .v18)]
+    (List.range 3).flatMap fun j => [.ldpq .v17 .v16 p (96 * e + 32 * j), .vop (.bsel .bit (Q (2 * j)) .v17 .v18),
+      .vop (.bsel .bit (Q (2 * j + 1)) .v16 .v18)]
+
+/-- The mixed addition's 60 entries from `x30`, ten at a time, `x30` moved on between them. -/
+def selM : List Instr :=
+  (List.range 5).flatMap (fun _ => sel .x30 10 ++ ([.addImm .x .x30 .x30 960] : List Instr)) ++ sel .x30 10
 
 /-- The selection's start, with the first four entries: the next one is at `x16`, and where that is also in lane 1 of `v29`. -/
 def start : List Instr :=
@@ -103,9 +108,9 @@ def maddIP : List Step := [
 /-- The mixed addition's operations inline. -/
 def maddCode : List Instr := maddIP.flatMap stepAt
 
-/-- The mixed addition, a function, woven with the selection's last 60 entries from `x30`, `x27` at slot 10. -/
+/-- The mixed addition, a function, woven with the selection's last 60 entries from `x30` (`selM`), `x27` at slot 10. -/
 def madd : Prog isa :=
-  .call "vg_p384_comb_madd" (.block (enter ++ [.addImm .x .x27 .x0 480] ++ Impl.Weave.weave maddCode (sel .x30 60) ++
+  .call "vg_p384_comb_madd" (.block (enter ++ [.addImm .x .x27 .x0 480] ++ Impl.Weave.weave maddCode selM ++
     [.umov .x .x30 .v29 0]))
 
 /-- The entry selected in slots 10 and 11, negated for a negative digit. -/

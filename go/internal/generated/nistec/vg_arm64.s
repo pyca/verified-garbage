@@ -37038,60 +37038,48 @@ L23:
 	WORD $0x6f00e405	// movi v5.2d, #0
 	WORD $0x6ef88e72	// cmeq v18.2d, v19.2d, v24.2d
 	WORD $0x4ef48673	// add v19.2d, v19.2d, v20.2d
-	WORD $0x3dc00211	// ldr q17, [x16, #0]
+	WORD $0xad404211	// ldp q17, q16, [x16, #0]
 	WORD $0x6eb21e20	// bit v0.16b, v17.16b, v18.16b
-	WORD $0x3dc00611	// ldr q17, [x16, #16]
-	WORD $0x6eb21e21	// bit v1.16b, v17.16b, v18.16b
-	WORD $0x3dc00a11	// ldr q17, [x16, #32]
+	WORD $0x6eb21e01	// bit v1.16b, v16.16b, v18.16b
+	WORD $0xad414211	// ldp q17, q16, [x16, #32]
 	WORD $0x6eb21e22	// bit v2.16b, v17.16b, v18.16b
-	WORD $0x3dc00e11	// ldr q17, [x16, #48]
-	WORD $0x6eb21e23	// bit v3.16b, v17.16b, v18.16b
-	WORD $0x3dc01211	// ldr q17, [x16, #64]
+	WORD $0x6eb21e03	// bit v3.16b, v16.16b, v18.16b
+	WORD $0xad424211	// ldp q17, q16, [x16, #64]
 	WORD $0x6eb21e24	// bit v4.16b, v17.16b, v18.16b
-	WORD $0x3dc01611	// ldr q17, [x16, #80]
-	WORD $0x6eb21e25	// bit v5.16b, v17.16b, v18.16b
+	WORD $0x6eb21e05	// bit v5.16b, v16.16b, v18.16b
 	WORD $0x6ef88e72	// cmeq v18.2d, v19.2d, v24.2d
 	WORD $0x4ef48673	// add v19.2d, v19.2d, v20.2d
-	WORD $0x3dc01a11	// ldr q17, [x16, #96]
+	WORD $0xad434211	// ldp q17, q16, [x16, #96]
 	WORD $0x6eb21e20	// bit v0.16b, v17.16b, v18.16b
-	WORD $0x3dc01e11	// ldr q17, [x16, #112]
-	WORD $0x6eb21e21	// bit v1.16b, v17.16b, v18.16b
-	WORD $0x3dc02211	// ldr q17, [x16, #128]
+	WORD $0x6eb21e01	// bit v1.16b, v16.16b, v18.16b
+	WORD $0xad444211	// ldp q17, q16, [x16, #128]
 	WORD $0x6eb21e22	// bit v2.16b, v17.16b, v18.16b
-	WORD $0x3dc02611	// ldr q17, [x16, #144]
-	WORD $0x6eb21e23	// bit v3.16b, v17.16b, v18.16b
-	WORD $0x3dc02a11	// ldr q17, [x16, #160]
+	WORD $0x6eb21e03	// bit v3.16b, v16.16b, v18.16b
+	WORD $0xad454211	// ldp q17, q16, [x16, #160]
 	WORD $0x6eb21e24	// bit v4.16b, v17.16b, v18.16b
-	WORD $0x3dc02e11	// ldr q17, [x16, #176]
-	WORD $0x6eb21e25	// bit v5.16b, v17.16b, v18.16b
+	WORD $0x6eb21e05	// bit v5.16b, v16.16b, v18.16b
 	WORD $0x6ef88e72	// cmeq v18.2d, v19.2d, v24.2d
 	WORD $0x4ef48673	// add v19.2d, v19.2d, v20.2d
-	WORD $0x3dc03211	// ldr q17, [x16, #192]
+	WORD $0xad464211	// ldp q17, q16, [x16, #192]
 	WORD $0x6eb21e20	// bit v0.16b, v17.16b, v18.16b
-	WORD $0x3dc03611	// ldr q17, [x16, #208]
-	WORD $0x6eb21e21	// bit v1.16b, v17.16b, v18.16b
-	WORD $0x3dc03a11	// ldr q17, [x16, #224]
+	WORD $0x6eb21e01	// bit v1.16b, v16.16b, v18.16b
+	WORD $0xad474211	// ldp q17, q16, [x16, #224]
 	WORD $0x6eb21e22	// bit v2.16b, v17.16b, v18.16b
-	WORD $0x3dc03e11	// ldr q17, [x16, #240]
-	WORD $0x6eb21e23	// bit v3.16b, v17.16b, v18.16b
-	WORD $0x3dc04211	// ldr q17, [x16, #256]
+	WORD $0x6eb21e03	// bit v3.16b, v16.16b, v18.16b
+	WORD $0xad484211	// ldp q17, q16, [x16, #256]
 	WORD $0x6eb21e24	// bit v4.16b, v17.16b, v18.16b
-	WORD $0x3dc04611	// ldr q17, [x16, #272]
-	WORD $0x6eb21e25	// bit v5.16b, v17.16b, v18.16b
+	WORD $0x6eb21e05	// bit v5.16b, v16.16b, v18.16b
 	WORD $0x6ef88e72	// cmeq v18.2d, v19.2d, v24.2d
 	WORD $0x4ef48673	// add v19.2d, v19.2d, v20.2d
-	WORD $0x3dc04a11	// ldr q17, [x16, #288]
+	WORD $0xad494211	// ldp q17, q16, [x16, #288]
 	WORD $0x6eb21e20	// bit v0.16b, v17.16b, v18.16b
-	WORD $0x3dc04e11	// ldr q17, [x16, #304]
-	WORD $0x6eb21e21	// bit v1.16b, v17.16b, v18.16b
-	WORD $0x3dc05211	// ldr q17, [x16, #320]
+	WORD $0x6eb21e01	// bit v1.16b, v16.16b, v18.16b
+	WORD $0xad4a4211	// ldp q17, q16, [x16, #320]
 	WORD $0x6eb21e22	// bit v2.16b, v17.16b, v18.16b
-	WORD $0x3dc05611	// ldr q17, [x16, #336]
-	WORD $0x6eb21e23	// bit v3.16b, v17.16b, v18.16b
-	WORD $0x3dc05a11	// ldr q17, [x16, #352]
+	WORD $0x6eb21e03	// bit v3.16b, v16.16b, v18.16b
+	WORD $0xad4b4211	// ldp q17, q16, [x16, #352]
 	WORD $0x6eb21e24	// bit v4.16b, v17.16b, v18.16b
-	WORD $0x3dc05e11	// ldr q17, [x16, #368]
-	WORD $0x6eb21e25	// bit v5.16b, v17.16b, v18.16b
+	WORD $0x6eb21e05	// bit v5.16b, v16.16b, v18.16b
 	WORD $0x91060210	// add x16, x16, #384
 	WORD $0x4e181e1d	// mov v29.d[1], x16
 	BL vg_p384_comb_madd<>(SB)
@@ -37227,204 +37215,162 @@ TEXT vg_p384_comb_point<>(SB), NOSPLIT|NOFRAME|TOPFRAME, $0-0
 	WORD $0x6f00e405	// movi v5.2d, #0
 	WORD $0x6ef88e72	// cmeq v18.2d, v19.2d, v24.2d
 	WORD $0x4ef48673	// add v19.2d, v19.2d, v20.2d
-	WORD $0x3dc00211	// ldr q17, [x16, #0]
+	WORD $0xad404211	// ldp q17, q16, [x16, #0]
 	WORD $0x6eb21e20	// bit v0.16b, v17.16b, v18.16b
-	WORD $0x3dc00611	// ldr q17, [x16, #16]
-	WORD $0x6eb21e21	// bit v1.16b, v17.16b, v18.16b
-	WORD $0x3dc00a11	// ldr q17, [x16, #32]
+	WORD $0x6eb21e01	// bit v1.16b, v16.16b, v18.16b
+	WORD $0xad414211	// ldp q17, q16, [x16, #32]
 	WORD $0x6eb21e22	// bit v2.16b, v17.16b, v18.16b
-	WORD $0x3dc00e11	// ldr q17, [x16, #48]
-	WORD $0x6eb21e23	// bit v3.16b, v17.16b, v18.16b
-	WORD $0x3dc01211	// ldr q17, [x16, #64]
+	WORD $0x6eb21e03	// bit v3.16b, v16.16b, v18.16b
+	WORD $0xad424211	// ldp q17, q16, [x16, #64]
 	WORD $0x6eb21e24	// bit v4.16b, v17.16b, v18.16b
-	WORD $0x3dc01611	// ldr q17, [x16, #80]
-	WORD $0x6eb21e25	// bit v5.16b, v17.16b, v18.16b
+	WORD $0x6eb21e05	// bit v5.16b, v16.16b, v18.16b
 	WORD $0x6ef88e72	// cmeq v18.2d, v19.2d, v24.2d
 	WORD $0x4ef48673	// add v19.2d, v19.2d, v20.2d
-	WORD $0x3dc01a11	// ldr q17, [x16, #96]
+	WORD $0xad434211	// ldp q17, q16, [x16, #96]
 	WORD $0x6eb21e20	// bit v0.16b, v17.16b, v18.16b
-	WORD $0x3dc01e11	// ldr q17, [x16, #112]
-	WORD $0x6eb21e21	// bit v1.16b, v17.16b, v18.16b
-	WORD $0x3dc02211	// ldr q17, [x16, #128]
+	WORD $0x6eb21e01	// bit v1.16b, v16.16b, v18.16b
+	WORD $0xad444211	// ldp q17, q16, [x16, #128]
 	WORD $0x6eb21e22	// bit v2.16b, v17.16b, v18.16b
-	WORD $0x3dc02611	// ldr q17, [x16, #144]
-	WORD $0x6eb21e23	// bit v3.16b, v17.16b, v18.16b
-	WORD $0x3dc02a11	// ldr q17, [x16, #160]
+	WORD $0x6eb21e03	// bit v3.16b, v16.16b, v18.16b
+	WORD $0xad454211	// ldp q17, q16, [x16, #160]
 	WORD $0x6eb21e24	// bit v4.16b, v17.16b, v18.16b
-	WORD $0x3dc02e11	// ldr q17, [x16, #176]
-	WORD $0x6eb21e25	// bit v5.16b, v17.16b, v18.16b
+	WORD $0x6eb21e05	// bit v5.16b, v16.16b, v18.16b
 	WORD $0x6ef88e72	// cmeq v18.2d, v19.2d, v24.2d
 	WORD $0x4ef48673	// add v19.2d, v19.2d, v20.2d
-	WORD $0x3dc03211	// ldr q17, [x16, #192]
+	WORD $0xad464211	// ldp q17, q16, [x16, #192]
 	WORD $0x6eb21e20	// bit v0.16b, v17.16b, v18.16b
-	WORD $0x3dc03611	// ldr q17, [x16, #208]
-	WORD $0x6eb21e21	// bit v1.16b, v17.16b, v18.16b
-	WORD $0x3dc03a11	// ldr q17, [x16, #224]
+	WORD $0x6eb21e01	// bit v1.16b, v16.16b, v18.16b
+	WORD $0xad474211	// ldp q17, q16, [x16, #224]
 	WORD $0x6eb21e22	// bit v2.16b, v17.16b, v18.16b
-	WORD $0x3dc03e11	// ldr q17, [x16, #240]
-	WORD $0x6eb21e23	// bit v3.16b, v17.16b, v18.16b
-	WORD $0x3dc04211	// ldr q17, [x16, #256]
+	WORD $0x6eb21e03	// bit v3.16b, v16.16b, v18.16b
+	WORD $0xad484211	// ldp q17, q16, [x16, #256]
 	WORD $0x6eb21e24	// bit v4.16b, v17.16b, v18.16b
-	WORD $0x3dc04611	// ldr q17, [x16, #272]
-	WORD $0x6eb21e25	// bit v5.16b, v17.16b, v18.16b
+	WORD $0x6eb21e05	// bit v5.16b, v16.16b, v18.16b
 	WORD $0x6ef88e72	// cmeq v18.2d, v19.2d, v24.2d
 	WORD $0x4ef48673	// add v19.2d, v19.2d, v20.2d
-	WORD $0x3dc04a11	// ldr q17, [x16, #288]
+	WORD $0xad494211	// ldp q17, q16, [x16, #288]
 	WORD $0x6eb21e20	// bit v0.16b, v17.16b, v18.16b
-	WORD $0x3dc04e11	// ldr q17, [x16, #304]
-	WORD $0x6eb21e21	// bit v1.16b, v17.16b, v18.16b
-	WORD $0x3dc05211	// ldr q17, [x16, #320]
+	WORD $0x6eb21e01	// bit v1.16b, v16.16b, v18.16b
+	WORD $0xad4a4211	// ldp q17, q16, [x16, #320]
 	WORD $0x6eb21e22	// bit v2.16b, v17.16b, v18.16b
-	WORD $0x3dc05611	// ldr q17, [x16, #336]
-	WORD $0x6eb21e23	// bit v3.16b, v17.16b, v18.16b
-	WORD $0x3dc05a11	// ldr q17, [x16, #352]
+	WORD $0x6eb21e03	// bit v3.16b, v16.16b, v18.16b
+	WORD $0xad4b4211	// ldp q17, q16, [x16, #352]
 	WORD $0x6eb21e24	// bit v4.16b, v17.16b, v18.16b
-	WORD $0x3dc05e11	// ldr q17, [x16, #368]
-	WORD $0x6eb21e25	// bit v5.16b, v17.16b, v18.16b
+	WORD $0x6eb21e05	// bit v5.16b, v16.16b, v18.16b
 	WORD $0x91060210	// add x16, x16, #384
 	WORD $0x4e181e1d	// mov v29.d[1], x16
 	WORD $0xd28000c2	// movz x2, #6, lsl #0
 L20:
 	WORD $0x6ef88e72	// cmeq v18.2d, v19.2d, v24.2d
 	WORD $0x4ef48673	// add v19.2d, v19.2d, v20.2d
-	WORD $0x3dc00211	// ldr q17, [x16, #0]
+	WORD $0xad404211	// ldp q17, q16, [x16, #0]
 	WORD $0x6eb21e20	// bit v0.16b, v17.16b, v18.16b
-	WORD $0x3dc00611	// ldr q17, [x16, #16]
-	WORD $0x6eb21e21	// bit v1.16b, v17.16b, v18.16b
-	WORD $0x3dc00a11	// ldr q17, [x16, #32]
+	WORD $0x6eb21e01	// bit v1.16b, v16.16b, v18.16b
+	WORD $0xad414211	// ldp q17, q16, [x16, #32]
 	WORD $0x6eb21e22	// bit v2.16b, v17.16b, v18.16b
-	WORD $0x3dc00e11	// ldr q17, [x16, #48]
-	WORD $0x6eb21e23	// bit v3.16b, v17.16b, v18.16b
-	WORD $0x3dc01211	// ldr q17, [x16, #64]
+	WORD $0x6eb21e03	// bit v3.16b, v16.16b, v18.16b
+	WORD $0xad424211	// ldp q17, q16, [x16, #64]
 	WORD $0x6eb21e24	// bit v4.16b, v17.16b, v18.16b
-	WORD $0x3dc01611	// ldr q17, [x16, #80]
-	WORD $0x6eb21e25	// bit v5.16b, v17.16b, v18.16b
+	WORD $0x6eb21e05	// bit v5.16b, v16.16b, v18.16b
 	WORD $0x6ef88e72	// cmeq v18.2d, v19.2d, v24.2d
 	WORD $0x4ef48673	// add v19.2d, v19.2d, v20.2d
-	WORD $0x3dc01a11	// ldr q17, [x16, #96]
+	WORD $0xad434211	// ldp q17, q16, [x16, #96]
 	WORD $0x6eb21e20	// bit v0.16b, v17.16b, v18.16b
-	WORD $0x3dc01e11	// ldr q17, [x16, #112]
-	WORD $0x6eb21e21	// bit v1.16b, v17.16b, v18.16b
-	WORD $0x3dc02211	// ldr q17, [x16, #128]
+	WORD $0x6eb21e01	// bit v1.16b, v16.16b, v18.16b
+	WORD $0xad444211	// ldp q17, q16, [x16, #128]
 	WORD $0x6eb21e22	// bit v2.16b, v17.16b, v18.16b
-	WORD $0x3dc02611	// ldr q17, [x16, #144]
-	WORD $0x6eb21e23	// bit v3.16b, v17.16b, v18.16b
-	WORD $0x3dc02a11	// ldr q17, [x16, #160]
+	WORD $0x6eb21e03	// bit v3.16b, v16.16b, v18.16b
+	WORD $0xad454211	// ldp q17, q16, [x16, #160]
 	WORD $0x6eb21e24	// bit v4.16b, v17.16b, v18.16b
-	WORD $0x3dc02e11	// ldr q17, [x16, #176]
-	WORD $0x6eb21e25	// bit v5.16b, v17.16b, v18.16b
+	WORD $0x6eb21e05	// bit v5.16b, v16.16b, v18.16b
 	WORD $0x6ef88e72	// cmeq v18.2d, v19.2d, v24.2d
 	WORD $0x4ef48673	// add v19.2d, v19.2d, v20.2d
-	WORD $0x3dc03211	// ldr q17, [x16, #192]
+	WORD $0xad464211	// ldp q17, q16, [x16, #192]
 	WORD $0x6eb21e20	// bit v0.16b, v17.16b, v18.16b
-	WORD $0x3dc03611	// ldr q17, [x16, #208]
-	WORD $0x6eb21e21	// bit v1.16b, v17.16b, v18.16b
-	WORD $0x3dc03a11	// ldr q17, [x16, #224]
+	WORD $0x6eb21e01	// bit v1.16b, v16.16b, v18.16b
+	WORD $0xad474211	// ldp q17, q16, [x16, #224]
 	WORD $0x6eb21e22	// bit v2.16b, v17.16b, v18.16b
-	WORD $0x3dc03e11	// ldr q17, [x16, #240]
-	WORD $0x6eb21e23	// bit v3.16b, v17.16b, v18.16b
-	WORD $0x3dc04211	// ldr q17, [x16, #256]
+	WORD $0x6eb21e03	// bit v3.16b, v16.16b, v18.16b
+	WORD $0xad484211	// ldp q17, q16, [x16, #256]
 	WORD $0x6eb21e24	// bit v4.16b, v17.16b, v18.16b
-	WORD $0x3dc04611	// ldr q17, [x16, #272]
-	WORD $0x6eb21e25	// bit v5.16b, v17.16b, v18.16b
+	WORD $0x6eb21e05	// bit v5.16b, v16.16b, v18.16b
 	WORD $0x6ef88e72	// cmeq v18.2d, v19.2d, v24.2d
 	WORD $0x4ef48673	// add v19.2d, v19.2d, v20.2d
-	WORD $0x3dc04a11	// ldr q17, [x16, #288]
+	WORD $0xad494211	// ldp q17, q16, [x16, #288]
 	WORD $0x6eb21e20	// bit v0.16b, v17.16b, v18.16b
-	WORD $0x3dc04e11	// ldr q17, [x16, #304]
-	WORD $0x6eb21e21	// bit v1.16b, v17.16b, v18.16b
-	WORD $0x3dc05211	// ldr q17, [x16, #320]
+	WORD $0x6eb21e01	// bit v1.16b, v16.16b, v18.16b
+	WORD $0xad4a4211	// ldp q17, q16, [x16, #320]
 	WORD $0x6eb21e22	// bit v2.16b, v17.16b, v18.16b
-	WORD $0x3dc05611	// ldr q17, [x16, #336]
-	WORD $0x6eb21e23	// bit v3.16b, v17.16b, v18.16b
-	WORD $0x3dc05a11	// ldr q17, [x16, #352]
+	WORD $0x6eb21e03	// bit v3.16b, v16.16b, v18.16b
+	WORD $0xad4b4211	// ldp q17, q16, [x16, #352]
 	WORD $0x6eb21e24	// bit v4.16b, v17.16b, v18.16b
-	WORD $0x3dc05e11	// ldr q17, [x16, #368]
-	WORD $0x6eb21e25	// bit v5.16b, v17.16b, v18.16b
+	WORD $0x6eb21e05	// bit v5.16b, v16.16b, v18.16b
 	WORD $0x6ef88e72	// cmeq v18.2d, v19.2d, v24.2d
 	WORD $0x4ef48673	// add v19.2d, v19.2d, v20.2d
-	WORD $0x3dc06211	// ldr q17, [x16, #384]
+	WORD $0xad4c4211	// ldp q17, q16, [x16, #384]
 	WORD $0x6eb21e20	// bit v0.16b, v17.16b, v18.16b
-	WORD $0x3dc06611	// ldr q17, [x16, #400]
-	WORD $0x6eb21e21	// bit v1.16b, v17.16b, v18.16b
-	WORD $0x3dc06a11	// ldr q17, [x16, #416]
+	WORD $0x6eb21e01	// bit v1.16b, v16.16b, v18.16b
+	WORD $0xad4d4211	// ldp q17, q16, [x16, #416]
 	WORD $0x6eb21e22	// bit v2.16b, v17.16b, v18.16b
-	WORD $0x3dc06e11	// ldr q17, [x16, #432]
-	WORD $0x6eb21e23	// bit v3.16b, v17.16b, v18.16b
-	WORD $0x3dc07211	// ldr q17, [x16, #448]
+	WORD $0x6eb21e03	// bit v3.16b, v16.16b, v18.16b
+	WORD $0xad4e4211	// ldp q17, q16, [x16, #448]
 	WORD $0x6eb21e24	// bit v4.16b, v17.16b, v18.16b
-	WORD $0x3dc07611	// ldr q17, [x16, #464]
-	WORD $0x6eb21e25	// bit v5.16b, v17.16b, v18.16b
+	WORD $0x6eb21e05	// bit v5.16b, v16.16b, v18.16b
 	WORD $0x6ef88e72	// cmeq v18.2d, v19.2d, v24.2d
 	WORD $0x4ef48673	// add v19.2d, v19.2d, v20.2d
-	WORD $0x3dc07a11	// ldr q17, [x16, #480]
+	WORD $0xad4f4211	// ldp q17, q16, [x16, #480]
 	WORD $0x6eb21e20	// bit v0.16b, v17.16b, v18.16b
-	WORD $0x3dc07e11	// ldr q17, [x16, #496]
-	WORD $0x6eb21e21	// bit v1.16b, v17.16b, v18.16b
-	WORD $0x3dc08211	// ldr q17, [x16, #512]
+	WORD $0x6eb21e01	// bit v1.16b, v16.16b, v18.16b
+	WORD $0xad504211	// ldp q17, q16, [x16, #512]
 	WORD $0x6eb21e22	// bit v2.16b, v17.16b, v18.16b
-	WORD $0x3dc08611	// ldr q17, [x16, #528]
-	WORD $0x6eb21e23	// bit v3.16b, v17.16b, v18.16b
-	WORD $0x3dc08a11	// ldr q17, [x16, #544]
+	WORD $0x6eb21e03	// bit v3.16b, v16.16b, v18.16b
+	WORD $0xad514211	// ldp q17, q16, [x16, #544]
 	WORD $0x6eb21e24	// bit v4.16b, v17.16b, v18.16b
-	WORD $0x3dc08e11	// ldr q17, [x16, #560]
-	WORD $0x6eb21e25	// bit v5.16b, v17.16b, v18.16b
+	WORD $0x6eb21e05	// bit v5.16b, v16.16b, v18.16b
 	WORD $0x6ef88e72	// cmeq v18.2d, v19.2d, v24.2d
 	WORD $0x4ef48673	// add v19.2d, v19.2d, v20.2d
-	WORD $0x3dc09211	// ldr q17, [x16, #576]
+	WORD $0xad524211	// ldp q17, q16, [x16, #576]
 	WORD $0x6eb21e20	// bit v0.16b, v17.16b, v18.16b
-	WORD $0x3dc09611	// ldr q17, [x16, #592]
-	WORD $0x6eb21e21	// bit v1.16b, v17.16b, v18.16b
-	WORD $0x3dc09a11	// ldr q17, [x16, #608]
+	WORD $0x6eb21e01	// bit v1.16b, v16.16b, v18.16b
+	WORD $0xad534211	// ldp q17, q16, [x16, #608]
 	WORD $0x6eb21e22	// bit v2.16b, v17.16b, v18.16b
-	WORD $0x3dc09e11	// ldr q17, [x16, #624]
-	WORD $0x6eb21e23	// bit v3.16b, v17.16b, v18.16b
-	WORD $0x3dc0a211	// ldr q17, [x16, #640]
+	WORD $0x6eb21e03	// bit v3.16b, v16.16b, v18.16b
+	WORD $0xad544211	// ldp q17, q16, [x16, #640]
 	WORD $0x6eb21e24	// bit v4.16b, v17.16b, v18.16b
-	WORD $0x3dc0a611	// ldr q17, [x16, #656]
-	WORD $0x6eb21e25	// bit v5.16b, v17.16b, v18.16b
+	WORD $0x6eb21e05	// bit v5.16b, v16.16b, v18.16b
 	WORD $0x6ef88e72	// cmeq v18.2d, v19.2d, v24.2d
 	WORD $0x4ef48673	// add v19.2d, v19.2d, v20.2d
-	WORD $0x3dc0aa11	// ldr q17, [x16, #672]
+	WORD $0xad554211	// ldp q17, q16, [x16, #672]
 	WORD $0x6eb21e20	// bit v0.16b, v17.16b, v18.16b
-	WORD $0x3dc0ae11	// ldr q17, [x16, #688]
-	WORD $0x6eb21e21	// bit v1.16b, v17.16b, v18.16b
-	WORD $0x3dc0b211	// ldr q17, [x16, #704]
+	WORD $0x6eb21e01	// bit v1.16b, v16.16b, v18.16b
+	WORD $0xad564211	// ldp q17, q16, [x16, #704]
 	WORD $0x6eb21e22	// bit v2.16b, v17.16b, v18.16b
-	WORD $0x3dc0b611	// ldr q17, [x16, #720]
-	WORD $0x6eb21e23	// bit v3.16b, v17.16b, v18.16b
-	WORD $0x3dc0ba11	// ldr q17, [x16, #736]
+	WORD $0x6eb21e03	// bit v3.16b, v16.16b, v18.16b
+	WORD $0xad574211	// ldp q17, q16, [x16, #736]
 	WORD $0x6eb21e24	// bit v4.16b, v17.16b, v18.16b
-	WORD $0x3dc0be11	// ldr q17, [x16, #752]
-	WORD $0x6eb21e25	// bit v5.16b, v17.16b, v18.16b
+	WORD $0x6eb21e05	// bit v5.16b, v16.16b, v18.16b
 	WORD $0x6ef88e72	// cmeq v18.2d, v19.2d, v24.2d
 	WORD $0x4ef48673	// add v19.2d, v19.2d, v20.2d
-	WORD $0x3dc0c211	// ldr q17, [x16, #768]
+	WORD $0xad584211	// ldp q17, q16, [x16, #768]
 	WORD $0x6eb21e20	// bit v0.16b, v17.16b, v18.16b
-	WORD $0x3dc0c611	// ldr q17, [x16, #784]
-	WORD $0x6eb21e21	// bit v1.16b, v17.16b, v18.16b
-	WORD $0x3dc0ca11	// ldr q17, [x16, #800]
+	WORD $0x6eb21e01	// bit v1.16b, v16.16b, v18.16b
+	WORD $0xad594211	// ldp q17, q16, [x16, #800]
 	WORD $0x6eb21e22	// bit v2.16b, v17.16b, v18.16b
-	WORD $0x3dc0ce11	// ldr q17, [x16, #816]
-	WORD $0x6eb21e23	// bit v3.16b, v17.16b, v18.16b
-	WORD $0x3dc0d211	// ldr q17, [x16, #832]
+	WORD $0x6eb21e03	// bit v3.16b, v16.16b, v18.16b
+	WORD $0xad5a4211	// ldp q17, q16, [x16, #832]
 	WORD $0x6eb21e24	// bit v4.16b, v17.16b, v18.16b
-	WORD $0x3dc0d611	// ldr q17, [x16, #848]
-	WORD $0x6eb21e25	// bit v5.16b, v17.16b, v18.16b
+	WORD $0x6eb21e05	// bit v5.16b, v16.16b, v18.16b
 	WORD $0x6ef88e72	// cmeq v18.2d, v19.2d, v24.2d
 	WORD $0x4ef48673	// add v19.2d, v19.2d, v20.2d
-	WORD $0x3dc0da11	// ldr q17, [x16, #864]
+	WORD $0xad5b4211	// ldp q17, q16, [x16, #864]
 	WORD $0x6eb21e20	// bit v0.16b, v17.16b, v18.16b
-	WORD $0x3dc0de11	// ldr q17, [x16, #880]
-	WORD $0x6eb21e21	// bit v1.16b, v17.16b, v18.16b
-	WORD $0x3dc0e211	// ldr q17, [x16, #896]
+	WORD $0x6eb21e01	// bit v1.16b, v16.16b, v18.16b
+	WORD $0xad5c4211	// ldp q17, q16, [x16, #896]
 	WORD $0x6eb21e22	// bit v2.16b, v17.16b, v18.16b
-	WORD $0x3dc0e611	// ldr q17, [x16, #912]
-	WORD $0x6eb21e23	// bit v3.16b, v17.16b, v18.16b
-	WORD $0x3dc0ea11	// ldr q17, [x16, #928]
+	WORD $0x6eb21e03	// bit v3.16b, v16.16b, v18.16b
+	WORD $0xad5d4211	// ldp q17, q16, [x16, #928]
 	WORD $0x6eb21e24	// bit v4.16b, v17.16b, v18.16b
-	WORD $0x3dc0ee11	// ldr q17, [x16, #944]
-	WORD $0x6eb21e25	// bit v5.16b, v17.16b, v18.16b
+	WORD $0x6eb21e05	// bit v5.16b, v16.16b, v18.16b
 	WORD $0x910f0210	// add x16, x16, #960
 	WORD $0xd1000442	// sub x2, x2, #1
 	CBNZ R2, L20
@@ -39088,145 +39034,137 @@ TEXT vg_p384_comb_madd<>(SB), NOSPLIT|NOFRAME|TOPFRAME, $0-0
 	WORD $0x6ef88e72	// cmeq v18.2d, v19.2d, v24.2d
 	WORD $0xa9462408	// ldp x8, x9, [x0, #96]
 	WORD $0xa947400a	// ldp x10, x16, [x0, #112]
-	WORD $0x4ef48673	// add v19.2d, v19.2d, v20.2d
 	WORD $0xa9486418	// ldp x24, x25, [x0, #128]
+	WORD $0x4ef48673	// add v19.2d, v19.2d, v20.2d
 	WORD $0xf9400361	// ldr x1, [x27, #0]
 	WORD $0x9b087c31	// mul x17, x1, x8
-	WORD $0x3dc003d1	// ldr q17, [x30, #0]
 	WORD $0x9b097c36	// mul x22, x1, x9
+	WORD $0xad4043d1	// ldp q17, q16, [x30, #0]
 	WORD $0x9b0a7c37	// mul x23, x1, x10
 	WORD $0x9b107c2b	// mul x11, x1, x16
-	WORD $0x6eb21e20	// bit v0.16b, v17.16b, v18.16b
 	WORD $0x9b187c2c	// mul x12, x1, x24
 	WORD $0x9b197c2d	// mul x13, x1, x25
-	WORD $0x3dc007d1	// ldr q17, [x30, #16]
+	WORD $0x6eb21e20	// bit v0.16b, v17.16b, v18.16b
 	WORD $0x9bc87c22	// umulh x2, x1, x8
 	WORD $0xab0202d6	// adds x22, x22, x2
 	WORD $0x9bc97c22	// umulh x2, x1, x9
-	WORD $0x6eb21e21	// bit v1.16b, v17.16b, v18.16b
+	WORD $0x6eb21e01	// bit v1.16b, v16.16b, v18.16b
 	WORD $0xba0202f7	// adcs x23, x23, x2
 	WORD $0x9bca7c22	// umulh x2, x1, x10
 	WORD $0xba02016b	// adcs x11, x11, x2
-	WORD $0x3dc00bd1	// ldr q17, [x30, #32]
 	WORD $0x9bd07c22	// umulh x2, x1, x16
+	WORD $0xad4143d1	// ldp q17, q16, [x30, #32]
 	WORD $0xba02018c	// adcs x12, x12, x2
 	WORD $0x9bd87c22	// umulh x2, x1, x24
-	WORD $0x6eb21e22	// bit v2.16b, v17.16b, v18.16b
 	WORD $0xba0201ad	// adcs x13, x13, x2
+	WORD $0x6eb21e22	// bit v2.16b, v17.16b, v18.16b
 	WORD $0x9bd97c22	// umulh x2, x1, x25
-	WORD $0x3dc00fd1	// ldr q17, [x30, #48]
 	WORD $0x9a07004e	// adc x14, x2, x7
 	WORD $0xf9400761	// ldr x1, [x27, #8]
 	WORD $0x9b087c22	// mul x2, x1, x8
-	WORD $0x6eb21e23	// bit v3.16b, v17.16b, v18.16b
+	WORD $0x6eb21e03	// bit v3.16b, v16.16b, v18.16b
 	WORD $0xab0202d6	// adds x22, x22, x2
 	WORD $0x9b097c22	// mul x2, x1, x9
 	WORD $0xba0202f7	// adcs x23, x23, x2
-	WORD $0x3dc013d1	// ldr q17, [x30, #64]
+	WORD $0xad4243d1	// ldp q17, q16, [x30, #64]
 	WORD $0x9b0a7c22	// mul x2, x1, x10
 	WORD $0xba02016b	// adcs x11, x11, x2
 	WORD $0x9b107c22	// mul x2, x1, x16
-	WORD $0x6eb21e24	// bit v4.16b, v17.16b, v18.16b
 	WORD $0xba02018c	// adcs x12, x12, x2
+	WORD $0x6eb21e24	// bit v4.16b, v17.16b, v18.16b
 	WORD $0x9b187c22	// mul x2, x1, x24
-	WORD $0x3dc017d1	// ldr q17, [x30, #80]
 	WORD $0xba0201ad	// adcs x13, x13, x2
 	WORD $0x9b197c22	// mul x2, x1, x25
+	WORD $0x6eb21e05	// bit v5.16b, v16.16b, v18.16b
 	WORD $0xba0201ce	// adcs x14, x14, x2
-	WORD $0x6eb21e25	// bit v5.16b, v17.16b, v18.16b
 	WORD $0x9a0700ef	// adc x15, x7, x7
 	WORD $0x9bc87c22	// umulh x2, x1, x8
-	WORD $0xab0202f7	// adds x23, x23, x2
 	WORD $0x6ef88e72	// cmeq v18.2d, v19.2d, v24.2d
+	WORD $0xab0202f7	// adds x23, x23, x2
 	WORD $0x9bc97c22	// umulh x2, x1, x9
 	WORD $0xba02016b	// adcs x11, x11, x2
-	WORD $0x4ef48673	// add v19.2d, v19.2d, v20.2d
 	WORD $0x9bca7c22	// umulh x2, x1, x10
+	WORD $0x4ef48673	// add v19.2d, v19.2d, v20.2d
 	WORD $0xba02018c	// adcs x12, x12, x2
 	WORD $0x9bd07c22	// umulh x2, x1, x16
-	WORD $0x3dc01bd1	// ldr q17, [x30, #96]
 	WORD $0xba0201ad	// adcs x13, x13, x2
+	WORD $0xad4343d1	// ldp q17, q16, [x30, #96]
 	WORD $0x9bd87c22	// umulh x2, x1, x24
 	WORD $0xba0201ce	// adcs x14, x14, x2
-	WORD $0x6eb21e20	// bit v0.16b, v17.16b, v18.16b
 	WORD $0x9bd97c22	// umulh x2, x1, x25
 	WORD $0x9a0201ef	// adc x15, x15, x2
+	WORD $0x6eb21e20	// bit v0.16b, v17.16b, v18.16b
 	WORD $0xf9400b61	// ldr x1, [x27, #16]
-	WORD $0x3dc01fd1	// ldr q17, [x30, #112]
 	WORD $0x9b087c22	// mul x2, x1, x8
 	WORD $0xab0202f7	// adds x23, x23, x2
-	WORD $0x6eb21e21	// bit v1.16b, v17.16b, v18.16b
+	WORD $0x6eb21e01	// bit v1.16b, v16.16b, v18.16b
 	WORD $0x9b097c22	// mul x2, x1, x9
 	WORD $0xba02016b	// adcs x11, x11, x2
 	WORD $0x9b0a7c22	// mul x2, x1, x10
-	WORD $0x3dc023d1	// ldr q17, [x30, #128]
 	WORD $0xba02018c	// adcs x12, x12, x2
+	WORD $0xad4443d1	// ldp q17, q16, [x30, #128]
 	WORD $0x9b107c22	// mul x2, x1, x16
 	WORD $0xba0201ad	// adcs x13, x13, x2
-	WORD $0x6eb21e22	// bit v2.16b, v17.16b, v18.16b
 	WORD $0x9b187c22	// mul x2, x1, x24
+	WORD $0x6eb21e22	// bit v2.16b, v17.16b, v18.16b
 	WORD $0xba0201ce	// adcs x14, x14, x2
 	WORD $0x9b197c22	// mul x2, x1, x25
-	WORD $0x3dc027d1	// ldr q17, [x30, #144]
 	WORD $0xba0201ef	// adcs x15, x15, x2
 	WORD $0x9a0700f5	// adc x21, x7, x7
-	WORD $0x6eb21e23	// bit v3.16b, v17.16b, v18.16b
+	WORD $0x6eb21e03	// bit v3.16b, v16.16b, v18.16b
 	WORD $0x9bc87c22	// umulh x2, x1, x8
 	WORD $0xab02016b	// adds x11, x11, x2
 	WORD $0x9bc97c22	// umulh x2, x1, x9
-	WORD $0x3dc02bd1	// ldr q17, [x30, #160]
+	WORD $0xad4543d1	// ldp q17, q16, [x30, #160]
 	WORD $0xba02018c	// adcs x12, x12, x2
 	WORD $0x9bca7c22	// umulh x2, x1, x10
 	WORD $0xba0201ad	// adcs x13, x13, x2
 	WORD $0x6eb21e24	// bit v4.16b, v17.16b, v18.16b
 	WORD $0x9bd07c22	// umulh x2, x1, x16
 	WORD $0xba0201ce	// adcs x14, x14, x2
-	WORD $0x3dc02fd1	// ldr q17, [x30, #176]
 	WORD $0x9bd87c22	// umulh x2, x1, x24
 	WORD $0xba0201ef	// adcs x15, x15, x2
+	WORD $0x6eb21e05	// bit v5.16b, v16.16b, v18.16b
 	WORD $0x9bd97c22	// umulh x2, x1, x25
-	WORD $0x6eb21e25	// bit v5.16b, v17.16b, v18.16b
 	WORD $0x9a0202b5	// adc x21, x21, x2
 	WORD $0xf9400f61	// ldr x1, [x27, #24]
-	WORD $0x9b087c22	// mul x2, x1, x8
 	WORD $0x6ef88e72	// cmeq v18.2d, v19.2d, v24.2d
+	WORD $0x9b087c22	// mul x2, x1, x8
 	WORD $0xab02016b	// adds x11, x11, x2
 	WORD $0x9b097c22	// mul x2, x1, x9
 	WORD $0xba02018c	// adcs x12, x12, x2
 	WORD $0x4ef48673	// add v19.2d, v19.2d, v20.2d
 	WORD $0x9b0a7c22	// mul x2, x1, x10
 	WORD $0xba0201ad	// adcs x13, x13, x2
-	WORD $0x3dc033d1	// ldr q17, [x30, #192]
 	WORD $0x9b107c22	// mul x2, x1, x16
+	WORD $0xad4643d1	// ldp q17, q16, [x30, #192]
 	WORD $0xba0201ce	// adcs x14, x14, x2
 	WORD $0x9b187c22	// mul x2, x1, x24
-	WORD $0x6eb21e20	// bit v0.16b, v17.16b, v18.16b
 	WORD $0xba0201ef	// adcs x15, x15, x2
 	WORD $0x9b197c22	// mul x2, x1, x25
+	WORD $0x6eb21e20	// bit v0.16b, v17.16b, v18.16b
 	WORD $0xba0202b5	// adcs x21, x21, x2
-	WORD $0x3dc037d1	// ldr q17, [x30, #208]
 	WORD $0x9a0700e4	// adc x4, x7, x7
 	WORD $0x9bc87c22	// umulh x2, x1, x8
+	WORD $0x6eb21e01	// bit v1.16b, v16.16b, v18.16b
 	WORD $0xab02018c	// adds x12, x12, x2
-	WORD $0x6eb21e21	// bit v1.16b, v17.16b, v18.16b
 	WORD $0x9bc97c22	// umulh x2, x1, x9
 	WORD $0xba0201ad	// adcs x13, x13, x2
-	WORD $0x3dc03bd1	// ldr q17, [x30, #224]
 	WORD $0x9bca7c22	// umulh x2, x1, x10
+	WORD $0xad4743d1	// ldp q17, q16, [x30, #224]
 	WORD $0xba0201ce	// adcs x14, x14, x2
 	WORD $0x9bd07c22	// umulh x2, x1, x16
-	WORD $0x6eb21e22	// bit v2.16b, v17.16b, v18.16b
 	WORD $0xba0201ef	// adcs x15, x15, x2
+	WORD $0x6eb21e22	// bit v2.16b, v17.16b, v18.16b
 	WORD $0x9bd87c22	// umulh x2, x1, x24
 	WORD $0xba0202b5	// adcs x21, x21, x2
-	WORD $0x3dc03fd1	// ldr q17, [x30, #240]
 	WORD $0x9bd97c22	// umulh x2, x1, x25
+	WORD $0x6eb21e03	// bit v3.16b, v16.16b, v18.16b
 	WORD $0x9a020084	// adc x4, x4, x2
-	WORD $0x6eb21e23	// bit v3.16b, v17.16b, v18.16b
 	WORD $0xf9401361	// ldr x1, [x27, #32]
 	WORD $0x9b087c22	// mul x2, x1, x8
 	WORD $0xab02018c	// adds x12, x12, x2
-	WORD $0x3dc043d1	// ldr q17, [x30, #256]
+	WORD $0xad4843d1	// ldp q17, q16, [x30, #256]
 	WORD $0x9b097c22	// mul x2, x1, x9
 	WORD $0xba0201ad	// adcs x13, x13, x2
 	WORD $0x9b0a7c22	// mul x2, x1, x10
@@ -39234,14 +39172,13 @@ TEXT vg_p384_comb_madd<>(SB), NOSPLIT|NOFRAME|TOPFRAME, $0-0
 	WORD $0xba0201ce	// adcs x14, x14, x2
 	WORD $0x9b107c22	// mul x2, x1, x16
 	WORD $0xba0201ef	// adcs x15, x15, x2
-	WORD $0x3dc047d1	// ldr q17, [x30, #272]
 	WORD $0x9b187c22	// mul x2, x1, x24
+	WORD $0x6eb21e05	// bit v5.16b, v16.16b, v18.16b
 	WORD $0xba0202b5	// adcs x21, x21, x2
-	WORD $0x6eb21e25	// bit v5.16b, v17.16b, v18.16b
 	WORD $0x9b197c22	// mul x2, x1, x25
 	WORD $0xba020084	// adcs x4, x4, x2
-	WORD $0x9a0700e5	// adc x5, x7, x7
 	WORD $0x6ef88e72	// cmeq v18.2d, v19.2d, v24.2d
+	WORD $0x9a0700e5	// adc x5, x7, x7
 	WORD $0x9bc87c22	// umulh x2, x1, x8
 	WORD $0xab0201ad	// adds x13, x13, x2
 	WORD $0x9bc97c22	// umulh x2, x1, x9
@@ -39249,36 +39186,34 @@ TEXT vg_p384_comb_madd<>(SB), NOSPLIT|NOFRAME|TOPFRAME, $0-0
 	WORD $0xba0201ce	// adcs x14, x14, x2
 	WORD $0x9bca7c22	// umulh x2, x1, x10
 	WORD $0xba0201ef	// adcs x15, x15, x2
-	WORD $0x3dc04bd1	// ldr q17, [x30, #288]
+	WORD $0xad4943d1	// ldp q17, q16, [x30, #288]
 	WORD $0x9bd07c22	// umulh x2, x1, x16
 	WORD $0xba0202b5	// adcs x21, x21, x2
-	WORD $0x6eb21e20	// bit v0.16b, v17.16b, v18.16b
 	WORD $0x9bd87c22	// umulh x2, x1, x24
 	WORD $0xba020084	// adcs x4, x4, x2
+	WORD $0x6eb21e20	// bit v0.16b, v17.16b, v18.16b
 	WORD $0x9bd97c22	// umulh x2, x1, x25
-	WORD $0x3dc04fd1	// ldr q17, [x30, #304]
 	WORD $0x9a0200a5	// adc x5, x5, x2
 	WORD $0xf9401761	// ldr x1, [x27, #40]
+	WORD $0x6eb21e01	// bit v1.16b, v16.16b, v18.16b
 	WORD $0x9b087c22	// mul x2, x1, x8
-	WORD $0x6eb21e21	// bit v1.16b, v17.16b, v18.16b
 	WORD $0xab0201ad	// adds x13, x13, x2
 	WORD $0x9b097c22	// mul x2, x1, x9
-	WORD $0x3dc053d1	// ldr q17, [x30, #320]
+	WORD $0xad4a43d1	// ldp q17, q16, [x30, #320]
 	WORD $0xba0201ce	// adcs x14, x14, x2
 	WORD $0x9b0a7c22	// mul x2, x1, x10
 	WORD $0xba0201ef	// adcs x15, x15, x2
-	WORD $0x6eb21e22	// bit v2.16b, v17.16b, v18.16b
 	WORD $0x9b107c22	// mul x2, x1, x16
+	WORD $0x6eb21e22	// bit v2.16b, v17.16b, v18.16b
 	WORD $0xba0202b5	// adcs x21, x21, x2
 	WORD $0x9b187c22	// mul x2, x1, x24
-	WORD $0x3dc057d1	// ldr q17, [x30, #336]
 	WORD $0xba020084	// adcs x4, x4, x2
+	WORD $0x6eb21e03	// bit v3.16b, v16.16b, v18.16b
 	WORD $0x9b197c22	// mul x2, x1, x25
 	WORD $0xba0200a5	// adcs x5, x5, x2
-	WORD $0x6eb21e23	// bit v3.16b, v17.16b, v18.16b
 	WORD $0x9a0700e6	// adc x6, x7, x7
 	WORD $0x9bc87c22	// umulh x2, x1, x8
-	WORD $0x3dc05bd1	// ldr q17, [x30, #352]
+	WORD $0xad4b43d1	// ldp q17, q16, [x30, #352]
 	WORD $0xab0201ce	// adds x14, x14, x2
 	WORD $0x9bc97c22	// umulh x2, x1, x9
 	WORD $0xba0201ef	// adcs x15, x15, x2
@@ -39286,14 +39221,13 @@ TEXT vg_p384_comb_madd<>(SB), NOSPLIT|NOFRAME|TOPFRAME, $0-0
 	WORD $0x9bca7c22	// umulh x2, x1, x10
 	WORD $0xba0202b5	// adcs x21, x21, x2
 	WORD $0x9bd07c22	// umulh x2, x1, x16
-	WORD $0x3dc05fd1	// ldr q17, [x30, #368]
 	WORD $0xba020084	// adcs x4, x4, x2
+	WORD $0x6eb21e05	// bit v5.16b, v16.16b, v18.16b
 	WORD $0x9bd87c22	// umulh x2, x1, x24
 	WORD $0xba0200a5	// adcs x5, x5, x2
-	WORD $0x6eb21e25	// bit v5.16b, v17.16b, v18.16b
 	WORD $0x9bd97c22	// umulh x2, x1, x25
-	WORD $0x9a0200c6	// adc x6, x6, x2
 	WORD $0x6ef88e72	// cmeq v18.2d, v19.2d, v24.2d
+	WORD $0x9a0200c6	// adc x6, x6, x2
 	WORD $0x93c680f8	// extr x24, x7, x6, #32
 	WORD $0x93c580d0	// extr x16, x6, x5, #32
 	WORD $0x93c480aa	// extr x10, x5, x4, #32
@@ -39301,111 +39235,105 @@ TEXT vg_p384_comb_madd<>(SB), NOSPLIT|NOFRAME|TOPFRAME, $0-0
 	WORD $0x93d58089	// extr x9, x4, x21, #32
 	WORD $0x93cf82a8	// extr x8, x21, x15, #32
 	WORD $0x93ce81e2	// extr x2, x15, x14, #32
-	WORD $0x3dc063d1	// ldr q17, [x30, #384]
+	WORD $0xad4c43d1	// ldp q17, q16, [x30, #384]
 	WORD $0xd3607dc1	// lsl x1, x14, #32
 	WORD $0xab0e0231	// adds x17, x17, x14
-	WORD $0x6eb21e20	// bit v0.16b, v17.16b, v18.16b
 	WORD $0xba0f02d6	// adcs x22, x22, x15
+	WORD $0x6eb21e20	// bit v0.16b, v17.16b, v18.16b
 	WORD $0xba1502f7	// adcs x23, x23, x21
 	WORD $0xba04016b	// adcs x11, x11, x4
-	WORD $0x3dc067d1	// ldr q17, [x30, #400]
 	WORD $0xba05018c	// adcs x12, x12, x5
 	WORD $0xba0601ad	// adcs x13, x13, x6
+	WORD $0x6eb21e01	// bit v1.16b, v16.16b, v18.16b
 	WORD $0x9a0700f9	// adc x25, x7, x7
-	WORD $0x6eb21e21	// bit v1.16b, v17.16b, v18.16b
 	WORD $0xab0e004e	// adds x14, x2, x14
 	WORD $0xba0f010f	// adcs x15, x8, x15
+	WORD $0xad4d43d1	// ldp q17, q16, [x30, #416]
 	WORD $0xba150135	// adcs x21, x9, x21
-	WORD $0x3dc06bd1	// ldr q17, [x30, #416]
 	WORD $0xba040144	// adcs x4, x10, x4
 	WORD $0xba050205	// adcs x5, x16, x5
-	WORD $0x6eb21e22	// bit v2.16b, v17.16b, v18.16b
 	WORD $0xba060306	// adcs x6, x24, x6
+	WORD $0x6eb21e22	// bit v2.16b, v17.16b, v18.16b
 	WORD $0x9a0700e3	// adc x3, x7, x7
 	WORD $0xab0102d6	// adds x22, x22, x1
-	WORD $0x3dc06fd1	// ldr q17, [x30, #432]
 	WORD $0xba0e02f7	// adcs x23, x23, x14
+	WORD $0x6eb21e03	// bit v3.16b, v16.16b, v18.16b
 	WORD $0xba0f016b	// adcs x11, x11, x15
 	WORD $0xba15018c	// adcs x12, x12, x21
-	WORD $0x6eb21e23	// bit v3.16b, v17.16b, v18.16b
 	WORD $0xba0401ad	// adcs x13, x13, x4
 	WORD $0xba050339	// adcs x25, x25, x5
+	WORD $0xad4e43d1	// ldp q17, q16, [x30, #448]
 	WORD $0xba0700c6	// adcs x6, x6, x7
-	WORD $0x3dc073d1	// ldr q17, [x30, #448]
 	WORD $0xba070063	// adcs x3, x3, x7
 	WORD $0xeb010231	// subs x17, x17, x1
 	WORD $0x6eb21e24	// bit v4.16b, v17.16b, v18.16b
 	WORD $0xfa0202d6	// sbcs x22, x22, x2
 	WORD $0xfa0802f7	// sbcs x23, x23, x8
 	WORD $0xfa09016b	// sbcs x11, x11, x9
-	WORD $0x3dc077d1	// ldr q17, [x30, #464]
 	WORD $0xfa0a018c	// sbcs x12, x12, x10
+	WORD $0x6eb21e05	// bit v5.16b, v16.16b, v18.16b
 	WORD $0xfa1001ad	// sbcs x13, x13, x16
 	WORD $0xfa180339	// sbcs x25, x25, x24
-	WORD $0x6eb21e25	// bit v5.16b, v17.16b, v18.16b
 	WORD $0xfa0700c6	// sbcs x6, x6, x7
-	WORD $0xfa070063	// sbcs x3, x3, x7
 	WORD $0x6ef88e72	// cmeq v18.2d, v19.2d, v24.2d
+	WORD $0xfa070063	// sbcs x3, x3, x7
 	WORD $0x93c68068	// extr x8, x3, x6, #32
 	WORD $0x93d980c2	// extr x2, x6, x25, #32
-	WORD $0xd3607f21	// lsl x1, x25, #32
 	WORD $0x4ef48673	// add v19.2d, v19.2d, v20.2d
+	WORD $0xd3607f21	// lsl x1, x25, #32
 	WORD $0xab0100c9	// adds x9, x6, x1
 	WORD $0xba02032a	// adcs x10, x25, x2
 	WORD $0xba0800d0	// adcs x16, x6, x8
-	WORD $0x3dc07bd1	// ldr q17, [x30, #480]
+	WORD $0xad4f43d1	// ldp q17, q16, [x30, #480]
 	WORD $0xba070078	// adcs x24, x3, x7
 	WORD $0xcb030108	// sub x8, x8, x3
 	WORD $0xeb010339	// subs x25, x25, x1
 	WORD $0x6eb21e20	// bit v0.16b, v17.16b, v18.16b
 	WORD $0xfa020129	// sbcs x9, x9, x2
 	WORD $0xfa08014a	// sbcs x10, x10, x8
-	WORD $0x3dc07fd1	// ldr q17, [x30, #496]
 	WORD $0xfa070210	// sbcs x16, x16, x7
 	WORD $0xfa070318	// sbcs x24, x24, x7
+	WORD $0x6eb21e01	// bit v1.16b, v16.16b, v18.16b
 	WORD $0xab190231	// adds x17, x17, x25
-	WORD $0x6eb21e21	// bit v1.16b, v17.16b, v18.16b
 	WORD $0xba0902d6	// adcs x22, x22, x9
 	WORD $0xba0a02f7	// adcs x23, x23, x10
+	WORD $0xad5043d1	// ldp q17, q16, [x30, #512]
 	WORD $0xba10016b	// adcs x11, x11, x16
-	WORD $0x3dc083d1	// ldr q17, [x30, #512]
 	WORD $0xba18018c	// adcs x12, x12, x24
 	WORD $0xba0701ad	// adcs x13, x13, x7
 	WORD $0x9a0700e6	// adc x6, x7, x7
 	WORD $0x6eb21e22	// bit v2.16b, v17.16b, v18.16b
 	WORD $0x92800018	// movn x24, #0, lsl #0
 	WORD $0xd360ff0e	// lsr x14, x24, #32
-	WORD $0x3dc087d1	// ldr q17, [x30, #528]
 	WORD $0xd3607f0f	// lsl x15, x24, #32
+	WORD $0x6eb21e03	// bit v3.16b, v16.16b, v18.16b
 	WORD $0x8b180315	// add x21, x24, x24
 	WORD $0xeb0e0221	// subs x1, x17, x14
-	WORD $0x6eb21e23	// bit v3.16b, v17.16b, v18.16b
 	WORD $0xfa0f02c2	// sbcs x2, x22, x15
 	WORD $0xfa1502e8	// sbcs x8, x23, x21
+	WORD $0xad5143d1	// ldp q17, q16, [x30, #544]
 	WORD $0xfa180169	// sbcs x9, x11, x24
-	WORD $0x3dc08bd1	// ldr q17, [x30, #544]
 	WORD $0xfa18018a	// sbcs x10, x12, x24
 	WORD $0xfa1801b0	// sbcs x16, x13, x24
 	WORD $0x6eb21e24	// bit v4.16b, v17.16b, v18.16b
 	WORD $0xfa0700c6	// sbcs x6, x6, x7
 	WORD $0x9a912031	// csel x17, x1, x17, hs
 	WORD $0x9a962056	// csel x22, x2, x22, hs
-	WORD $0x3dc08fd1	// ldr q17, [x30, #560]
+	WORD $0x6eb21e05	// bit v5.16b, v16.16b, v18.16b
 	WORD $0x9a972117	// csel x23, x8, x23, hs
 	WORD $0x9a8b212b	// csel x11, x9, x11, hs
 	WORD $0x9a8c214c	// csel x12, x10, x12, hs
-	WORD $0x6eb21e25	// bit v5.16b, v17.16b, v18.16b
 	WORD $0x9a8d220d	// csel x13, x16, x13, hs
+	WORD $0x6ef88e72	// cmeq v18.2d, v19.2d, v24.2d
 	WORD $0xa9065b71	// stp x17, x22, [x27, #96]
 	WORD $0xa9072f77	// stp x23, x11, [x27, #112]
-	WORD $0x6ef88e72	// cmeq v18.2d, v19.2d, v24.2d
 	WORD $0xa908376c	// stp x12, x13, [x27, #128]
-	WORD $0xd2800007	// movz x7, #0, lsl #0
 	WORD $0x4ef48673	// add v19.2d, v19.2d, v20.2d
+	WORD $0xd2800007	// movz x7, #0, lsl #0
 	WORD $0xa9492408	// ldp x8, x9, [x0, #144]
 	WORD $0xa94a400a	// ldp x10, x16, [x0, #160]
 	WORD $0xa94b6418	// ldp x24, x25, [x0, #176]
-	WORD $0x3dc093d1	// ldr q17, [x30, #576]
+	WORD $0xad5243d1	// ldp q17, q16, [x30, #576]
 	WORD $0xf9401b61	// ldr x1, [x27, #48]
 	WORD $0x9b087c31	// mul x17, x1, x8
 	WORD $0x9b097c36	// mul x22, x1, x9
@@ -39413,51 +39341,48 @@ TEXT vg_p384_comb_madd<>(SB), NOSPLIT|NOFRAME|TOPFRAME, $0-0
 	WORD $0x9b0a7c37	// mul x23, x1, x10
 	WORD $0x9b107c2b	// mul x11, x1, x16
 	WORD $0x9b187c2c	// mul x12, x1, x24
-	WORD $0x3dc097d1	// ldr q17, [x30, #592]
 	WORD $0x9b197c2d	// mul x13, x1, x25
+	WORD $0x6eb21e01	// bit v1.16b, v16.16b, v18.16b
 	WORD $0x9bc87c22	// umulh x2, x1, x8
-	WORD $0x6eb21e21	// bit v1.16b, v17.16b, v18.16b
 	WORD $0xab0202d6	// adds x22, x22, x2
 	WORD $0x9bc97c22	// umulh x2, x1, x9
+	WORD $0xad5343d1	// ldp q17, q16, [x30, #608]
 	WORD $0xba0202f7	// adcs x23, x23, x2
-	WORD $0x3dc09bd1	// ldr q17, [x30, #608]
 	WORD $0x9bca7c22	// umulh x2, x1, x10
 	WORD $0xba02016b	// adcs x11, x11, x2
 	WORD $0x9bd07c22	// umulh x2, x1, x16
 	WORD $0x6eb21e22	// bit v2.16b, v17.16b, v18.16b
 	WORD $0xba02018c	// adcs x12, x12, x2
 	WORD $0x9bd87c22	// umulh x2, x1, x24
-	WORD $0x3dc09fd1	// ldr q17, [x30, #624]
 	WORD $0xba0201ad	// adcs x13, x13, x2
+	WORD $0x6eb21e03	// bit v3.16b, v16.16b, v18.16b
 	WORD $0x9bd97c22	// umulh x2, x1, x25
 	WORD $0x9a07004e	// adc x14, x2, x7
-	WORD $0x6eb21e23	// bit v3.16b, v17.16b, v18.16b
 	WORD $0xf9401f61	// ldr x1, [x27, #56]
+	WORD $0xad5443d1	// ldp q17, q16, [x30, #640]
 	WORD $0x9b087c22	// mul x2, x1, x8
 	WORD $0xab0202d6	// adds x22, x22, x2
-	WORD $0x3dc0a3d1	// ldr q17, [x30, #640]
 	WORD $0x9b097c22	// mul x2, x1, x9
 	WORD $0xba0202f7	// adcs x23, x23, x2
-	WORD $0x9b0a7c22	// mul x2, x1, x10
 	WORD $0x6eb21e24	// bit v4.16b, v17.16b, v18.16b
+	WORD $0x9b0a7c22	// mul x2, x1, x10
 	WORD $0xba02016b	// adcs x11, x11, x2
 	WORD $0x9b107c22	// mul x2, x1, x16
-	WORD $0x3dc0a7d1	// ldr q17, [x30, #656]
+	WORD $0x6eb21e05	// bit v5.16b, v16.16b, v18.16b
 	WORD $0xba02018c	// adcs x12, x12, x2
 	WORD $0x9b187c22	// mul x2, x1, x24
 	WORD $0xba0201ad	// adcs x13, x13, x2
-	WORD $0x6eb21e25	// bit v5.16b, v17.16b, v18.16b
 	WORD $0x9b197c22	// mul x2, x1, x25
+	WORD $0x6ef88e72	// cmeq v18.2d, v19.2d, v24.2d
 	WORD $0xba0201ce	// adcs x14, x14, x2
 	WORD $0x9a0700ef	// adc x15, x7, x7
-	WORD $0x6ef88e72	// cmeq v18.2d, v19.2d, v24.2d
 	WORD $0x9bc87c22	// umulh x2, x1, x8
+	WORD $0x4ef48673	// add v19.2d, v19.2d, v20.2d
 	WORD $0xab0202f7	// adds x23, x23, x2
 	WORD $0x9bc97c22	// umulh x2, x1, x9
-	WORD $0x4ef48673	// add v19.2d, v19.2d, v20.2d
 	WORD $0xba02016b	// adcs x11, x11, x2
 	WORD $0x9bca7c22	// umulh x2, x1, x10
-	WORD $0x3dc0abd1	// ldr q17, [x30, #672]
+	WORD $0xad5543d1	// ldp q17, q16, [x30, #672]
 	WORD $0xba02018c	// adcs x12, x12, x2
 	WORD $0x9bd07c22	// umulh x2, x1, x16
 	WORD $0xba0201ad	// adcs x13, x13, x2
@@ -39465,51 +39390,48 @@ TEXT vg_p384_comb_madd<>(SB), NOSPLIT|NOFRAME|TOPFRAME, $0-0
 	WORD $0x9bd87c22	// umulh x2, x1, x24
 	WORD $0xba0201ce	// adcs x14, x14, x2
 	WORD $0x9bd97c22	// umulh x2, x1, x25
-	WORD $0x3dc0afd1	// ldr q17, [x30, #688]
 	WORD $0x9a0201ef	// adc x15, x15, x2
+	WORD $0x6eb21e01	// bit v1.16b, v16.16b, v18.16b
 	WORD $0xf9402361	// ldr x1, [x27, #64]
-	WORD $0x6eb21e21	// bit v1.16b, v17.16b, v18.16b
 	WORD $0x9b087c22	// mul x2, x1, x8
 	WORD $0xab0202f7	// adds x23, x23, x2
+	WORD $0xad5643d1	// ldp q17, q16, [x30, #704]
 	WORD $0x9b097c22	// mul x2, x1, x9
-	WORD $0x3dc0b3d1	// ldr q17, [x30, #704]
 	WORD $0xba02016b	// adcs x11, x11, x2
 	WORD $0x9b0a7c22	// mul x2, x1, x10
-	WORD $0xba02018c	// adcs x12, x12, x2
 	WORD $0x6eb21e22	// bit v2.16b, v17.16b, v18.16b
+	WORD $0xba02018c	// adcs x12, x12, x2
 	WORD $0x9b107c22	// mul x2, x1, x16
 	WORD $0xba0201ad	// adcs x13, x13, x2
 	WORD $0x9b187c22	// mul x2, x1, x24
-	WORD $0x3dc0b7d1	// ldr q17, [x30, #720]
+	WORD $0x6eb21e03	// bit v3.16b, v16.16b, v18.16b
 	WORD $0xba0201ce	// adcs x14, x14, x2
 	WORD $0x9b197c22	// mul x2, x1, x25
-	WORD $0x6eb21e23	// bit v3.16b, v17.16b, v18.16b
 	WORD $0xba0201ef	// adcs x15, x15, x2
+	WORD $0xad5743d1	// ldp q17, q16, [x30, #736]
 	WORD $0x9a0700f5	// adc x21, x7, x7
 	WORD $0x9bc87c22	// umulh x2, x1, x8
-	WORD $0x3dc0bbd1	// ldr q17, [x30, #736]
 	WORD $0xab02016b	// adds x11, x11, x2
 	WORD $0x9bc97c22	// umulh x2, x1, x9
-	WORD $0xba02018c	// adcs x12, x12, x2
 	WORD $0x6eb21e24	// bit v4.16b, v17.16b, v18.16b
+	WORD $0xba02018c	// adcs x12, x12, x2
 	WORD $0x9bca7c22	// umulh x2, x1, x10
 	WORD $0xba0201ad	// adcs x13, x13, x2
+	WORD $0x6eb21e05	// bit v5.16b, v16.16b, v18.16b
 	WORD $0x9bd07c22	// umulh x2, x1, x16
-	WORD $0x3dc0bfd1	// ldr q17, [x30, #752]
 	WORD $0xba0201ce	// adcs x14, x14, x2
 	WORD $0x9bd87c22	// umulh x2, x1, x24
-	WORD $0x6eb21e25	// bit v5.16b, v17.16b, v18.16b
 	WORD $0xba0201ef	// adcs x15, x15, x2
+	WORD $0x6ef88e72	// cmeq v18.2d, v19.2d, v24.2d
 	WORD $0x9bd97c22	// umulh x2, x1, x25
 	WORD $0x9a0202b5	// adc x21, x21, x2
-	WORD $0x6ef88e72	// cmeq v18.2d, v19.2d, v24.2d
 	WORD $0xf9402761	// ldr x1, [x27, #72]
+	WORD $0x4ef48673	// add v19.2d, v19.2d, v20.2d
 	WORD $0x9b087c22	// mul x2, x1, x8
 	WORD $0xab02016b	// adds x11, x11, x2
-	WORD $0x4ef48673	// add v19.2d, v19.2d, v20.2d
 	WORD $0x9b097c22	// mul x2, x1, x9
 	WORD $0xba02018c	// adcs x12, x12, x2
-	WORD $0x3dc0c3d1	// ldr q17, [x30, #768]
+	WORD $0xad5843d1	// ldp q17, q16, [x30, #768]
 	WORD $0x9b0a7c22	// mul x2, x1, x10
 	WORD $0xba0201ad	// adcs x13, x13, x2
 	WORD $0x9b107c22	// mul x2, x1, x16
@@ -39517,249 +39439,235 @@ TEXT vg_p384_comb_madd<>(SB), NOSPLIT|NOFRAME|TOPFRAME, $0-0
 	WORD $0xba0201ce	// adcs x14, x14, x2
 	WORD $0x9b187c22	// mul x2, x1, x24
 	WORD $0xba0201ef	// adcs x15, x15, x2
-	WORD $0x3dc0c7d1	// ldr q17, [x30, #784]
+	WORD $0x6eb21e01	// bit v1.16b, v16.16b, v18.16b
 	WORD $0x9b197c22	// mul x2, x1, x25
 	WORD $0xba0202b5	// adcs x21, x21, x2
 	WORD $0x9a0700e4	// adc x4, x7, x7
-	WORD $0x6eb21e21	// bit v1.16b, v17.16b, v18.16b
 	WORD $0x9bc87c22	// umulh x2, x1, x8
+	WORD $0xad5943d1	// ldp q17, q16, [x30, #800]
 	WORD $0xab02018c	// adds x12, x12, x2
-	WORD $0x3dc0cbd1	// ldr q17, [x30, #800]
 	WORD $0x9bc97c22	// umulh x2, x1, x9
 	WORD $0xba0201ad	// adcs x13, x13, x2
-	WORD $0x9bca7c22	// umulh x2, x1, x10
 	WORD $0x6eb21e22	// bit v2.16b, v17.16b, v18.16b
+	WORD $0x9bca7c22	// umulh x2, x1, x10
 	WORD $0xba0201ce	// adcs x14, x14, x2
 	WORD $0x9bd07c22	// umulh x2, x1, x16
 	WORD $0xba0201ef	// adcs x15, x15, x2
-	WORD $0x3dc0cfd1	// ldr q17, [x30, #816]
+	WORD $0x6eb21e03	// bit v3.16b, v16.16b, v18.16b
 	WORD $0x9bd87c22	// umulh x2, x1, x24
 	WORD $0xba0202b5	// adcs x21, x21, x2
 	WORD $0x9bd97c22	// umulh x2, x1, x25
-	WORD $0x6eb21e23	// bit v3.16b, v17.16b, v18.16b
+	WORD $0xad5a43d1	// ldp q17, q16, [x30, #832]
 	WORD $0x9a020084	// adc x4, x4, x2
 	WORD $0xf9402b61	// ldr x1, [x27, #80]
-	WORD $0x3dc0d3d1	// ldr q17, [x30, #832]
 	WORD $0x9b087c22	// mul x2, x1, x8
 	WORD $0xab02018c	// adds x12, x12, x2
-	WORD $0x9b097c22	// mul x2, x1, x9
 	WORD $0x6eb21e24	// bit v4.16b, v17.16b, v18.16b
+	WORD $0x9b097c22	// mul x2, x1, x9
 	WORD $0xba0201ad	// adcs x13, x13, x2
 	WORD $0x9b0a7c22	// mul x2, x1, x10
+	WORD $0x6eb21e05	// bit v5.16b, v16.16b, v18.16b
 	WORD $0xba0201ce	// adcs x14, x14, x2
-	WORD $0x3dc0d7d1	// ldr q17, [x30, #848]
 	WORD $0x9b107c22	// mul x2, x1, x16
 	WORD $0xba0201ef	// adcs x15, x15, x2
-	WORD $0x6eb21e25	// bit v5.16b, v17.16b, v18.16b
 	WORD $0x9b187c22	// mul x2, x1, x24
+	WORD $0x6ef88e72	// cmeq v18.2d, v19.2d, v24.2d
 	WORD $0xba0202b5	// adcs x21, x21, x2
 	WORD $0x9b197c22	// mul x2, x1, x25
-	WORD $0x6ef88e72	// cmeq v18.2d, v19.2d, v24.2d
 	WORD $0xba020084	// adcs x4, x4, x2
+	WORD $0x4ef48673	// add v19.2d, v19.2d, v20.2d
 	WORD $0x9a0700e5	// adc x5, x7, x7
 	WORD $0x9bc87c22	// umulh x2, x1, x8
-	WORD $0x4ef48673	// add v19.2d, v19.2d, v20.2d
 	WORD $0xab0201ad	// adds x13, x13, x2
+	WORD $0xad5b43d1	// ldp q17, q16, [x30, #864]
 	WORD $0x9bc97c22	// umulh x2, x1, x9
 	WORD $0xba0201ce	// adcs x14, x14, x2
-	WORD $0x3dc0dbd1	// ldr q17, [x30, #864]
 	WORD $0x9bca7c22	// umulh x2, x1, x10
 	WORD $0xba0201ef	// adcs x15, x15, x2
 	WORD $0x6eb21e20	// bit v0.16b, v17.16b, v18.16b
 	WORD $0x9bd07c22	// umulh x2, x1, x16
 	WORD $0xba0202b5	// adcs x21, x21, x2
 	WORD $0x9bd87c22	// umulh x2, x1, x24
-	WORD $0x3dc0dfd1	// ldr q17, [x30, #880]
+	WORD $0x6eb21e01	// bit v1.16b, v16.16b, v18.16b
 	WORD $0xba020084	// adcs x4, x4, x2
 	WORD $0x9bd97c22	// umulh x2, x1, x25
 	WORD $0x9a0200a5	// adc x5, x5, x2
-	WORD $0x6eb21e21	// bit v1.16b, v17.16b, v18.16b
 	WORD $0xf9402f61	// ldr x1, [x27, #88]
+	WORD $0xad5c43d1	// ldp q17, q16, [x30, #896]
 	WORD $0x9b087c22	// mul x2, x1, x8
 	WORD $0xab0201ad	// adds x13, x13, x2
-	WORD $0x3dc0e3d1	// ldr q17, [x30, #896]
 	WORD $0x9b097c22	// mul x2, x1, x9
-	WORD $0xba0201ce	// adcs x14, x14, x2
 	WORD $0x6eb21e22	// bit v2.16b, v17.16b, v18.16b
+	WORD $0xba0201ce	// adcs x14, x14, x2
 	WORD $0x9b0a7c22	// mul x2, x1, x10
 	WORD $0xba0201ef	// adcs x15, x15, x2
 	WORD $0x9b107c22	// mul x2, x1, x16
-	WORD $0x3dc0e7d1	// ldr q17, [x30, #912]
+	WORD $0x6eb21e03	// bit v3.16b, v16.16b, v18.16b
 	WORD $0xba0202b5	// adcs x21, x21, x2
 	WORD $0x9b187c22	// mul x2, x1, x24
 	WORD $0xba020084	// adcs x4, x4, x2
-	WORD $0x6eb21e23	// bit v3.16b, v17.16b, v18.16b
+	WORD $0xad5d43d1	// ldp q17, q16, [x30, #928]
 	WORD $0x9b197c22	// mul x2, x1, x25
 	WORD $0xba0200a5	// adcs x5, x5, x2
-	WORD $0x3dc0ebd1	// ldr q17, [x30, #928]
 	WORD $0x9a0700e6	// adc x6, x7, x7
 	WORD $0x9bc87c22	// umulh x2, x1, x8
-	WORD $0xab0201ce	// adds x14, x14, x2
 	WORD $0x6eb21e24	// bit v4.16b, v17.16b, v18.16b
+	WORD $0xab0201ce	// adds x14, x14, x2
 	WORD $0x9bc97c22	// umulh x2, x1, x9
 	WORD $0xba0201ef	// adcs x15, x15, x2
+	WORD $0x6eb21e05	// bit v5.16b, v16.16b, v18.16b
 	WORD $0x9bca7c22	// umulh x2, x1, x10
-	WORD $0x3dc0efd1	// ldr q17, [x30, #944]
 	WORD $0xba0202b5	// adcs x21, x21, x2
 	WORD $0x9bd07c22	// umulh x2, x1, x16
+	WORD $0x910f03de	// add x30, x30, #960
 	WORD $0xba020084	// adcs x4, x4, x2
-	WORD $0x6eb21e25	// bit v5.16b, v17.16b, v18.16b
 	WORD $0x9bd87c22	// umulh x2, x1, x24
 	WORD $0xba0200a5	// adcs x5, x5, x2
-	WORD $0x6ef88e72	// cmeq v18.2d, v19.2d, v24.2d
 	WORD $0x9bd97c22	// umulh x2, x1, x25
+	WORD $0x6ef88e72	// cmeq v18.2d, v19.2d, v24.2d
 	WORD $0x9a0200c6	// adc x6, x6, x2
 	WORD $0x93c680f8	// extr x24, x7, x6, #32
-	WORD $0x4ef48673	// add v19.2d, v19.2d, v20.2d
 	WORD $0x93c580d0	// extr x16, x6, x5, #32
+	WORD $0x4ef48673	// add v19.2d, v19.2d, v20.2d
 	WORD $0x93c480aa	// extr x10, x5, x4, #32
 	WORD $0x93d58089	// extr x9, x4, x21, #32
-	WORD $0x3dc0f3d1	// ldr q17, [x30, #960]
 	WORD $0x93cf82a8	// extr x8, x21, x15, #32
 	WORD $0x93ce81e2	// extr x2, x15, x14, #32
+	WORD $0xad4043d1	// ldp q17, q16, [x30, #0]
 	WORD $0xd3607dc1	// lsl x1, x14, #32
-	WORD $0x6eb21e20	// bit v0.16b, v17.16b, v18.16b
 	WORD $0xab0e0231	// adds x17, x17, x14
 	WORD $0xba0f02d6	// adcs x22, x22, x15
-	WORD $0x3dc0f7d1	// ldr q17, [x30, #976]
+	WORD $0x6eb21e20	// bit v0.16b, v17.16b, v18.16b
 	WORD $0xba1502f7	// adcs x23, x23, x21
 	WORD $0xba04016b	// adcs x11, x11, x4
 	WORD $0xba05018c	// adcs x12, x12, x5
-	WORD $0x6eb21e21	// bit v1.16b, v17.16b, v18.16b
 	WORD $0xba0601ad	// adcs x13, x13, x6
+	WORD $0x6eb21e01	// bit v1.16b, v16.16b, v18.16b
 	WORD $0x9a0700f9	// adc x25, x7, x7
 	WORD $0xab0e004e	// adds x14, x2, x14
-	WORD $0x3dc0fbd1	// ldr q17, [x30, #992]
 	WORD $0xba0f010f	// adcs x15, x8, x15
+	WORD $0xad4143d1	// ldp q17, q16, [x30, #32]
 	WORD $0xba150135	// adcs x21, x9, x21
-	WORD $0x6eb21e22	// bit v2.16b, v17.16b, v18.16b
 	WORD $0xba040144	// adcs x4, x10, x4
 	WORD $0xba050205	// adcs x5, x16, x5
 	WORD $0xba060306	// adcs x6, x24, x6
-	WORD $0x3dc0ffd1	// ldr q17, [x30, #1008]
+	WORD $0x6eb21e22	// bit v2.16b, v17.16b, v18.16b
 	WORD $0x9a0700e3	// adc x3, x7, x7
 	WORD $0xab0102d6	// adds x22, x22, x1
 	WORD $0xba0e02f7	// adcs x23, x23, x14
-	WORD $0x6eb21e23	// bit v3.16b, v17.16b, v18.16b
+	WORD $0x6eb21e03	// bit v3.16b, v16.16b, v18.16b
 	WORD $0xba0f016b	// adcs x11, x11, x15
 	WORD $0xba15018c	// adcs x12, x12, x21
 	WORD $0xba0401ad	// adcs x13, x13, x4
-	WORD $0x3dc103d1	// ldr q17, [x30, #1024]
+	WORD $0xad4243d1	// ldp q17, q16, [x30, #64]
 	WORD $0xba050339	// adcs x25, x25, x5
 	WORD $0xba0700c6	// adcs x6, x6, x7
-	WORD $0x6eb21e24	// bit v4.16b, v17.16b, v18.16b
 	WORD $0xba070063	// adcs x3, x3, x7
 	WORD $0xeb010231	// subs x17, x17, x1
+	WORD $0x6eb21e24	// bit v4.16b, v17.16b, v18.16b
 	WORD $0xfa0202d6	// sbcs x22, x22, x2
-	WORD $0x3dc107d1	// ldr q17, [x30, #1040]
 	WORD $0xfa0802f7	// sbcs x23, x23, x8
 	WORD $0xfa09016b	// sbcs x11, x11, x9
+	WORD $0x6eb21e05	// bit v5.16b, v16.16b, v18.16b
 	WORD $0xfa0a018c	// sbcs x12, x12, x10
-	WORD $0x6eb21e25	// bit v5.16b, v17.16b, v18.16b
 	WORD $0xfa1001ad	// sbcs x13, x13, x16
 	WORD $0xfa180339	// sbcs x25, x25, x24
 	WORD $0xfa0700c6	// sbcs x6, x6, x7
 	WORD $0x6ef88e72	// cmeq v18.2d, v19.2d, v24.2d
 	WORD $0xfa070063	// sbcs x3, x3, x7
 	WORD $0x93c68068	// extr x8, x3, x6, #32
-	WORD $0x4ef48673	// add v19.2d, v19.2d, v20.2d
 	WORD $0x93d980c2	// extr x2, x6, x25, #32
+	WORD $0x4ef48673	// add v19.2d, v19.2d, v20.2d
 	WORD $0xd3607f21	// lsl x1, x25, #32
 	WORD $0xab0100c9	// adds x9, x6, x1
-	WORD $0x3dc10bd1	// ldr q17, [x30, #1056]
 	WORD $0xba02032a	// adcs x10, x25, x2
 	WORD $0xba0800d0	// adcs x16, x6, x8
+	WORD $0xad4343d1	// ldp q17, q16, [x30, #96]
 	WORD $0xba070078	// adcs x24, x3, x7
-	WORD $0x6eb21e20	// bit v0.16b, v17.16b, v18.16b
 	WORD $0xcb030108	// sub x8, x8, x3
 	WORD $0xeb010339	// subs x25, x25, x1
-	WORD $0x3dc10fd1	// ldr q17, [x30, #1072]
+	WORD $0x6eb21e20	// bit v0.16b, v17.16b, v18.16b
 	WORD $0xfa020129	// sbcs x9, x9, x2
 	WORD $0xfa08014a	// sbcs x10, x10, x8
 	WORD $0xfa070210	// sbcs x16, x16, x7
-	WORD $0x6eb21e21	// bit v1.16b, v17.16b, v18.16b
 	WORD $0xfa070318	// sbcs x24, x24, x7
+	WORD $0x6eb21e01	// bit v1.16b, v16.16b, v18.16b
 	WORD $0xab190231	// adds x17, x17, x25
 	WORD $0xba0902d6	// adcs x22, x22, x9
-	WORD $0x3dc113d1	// ldr q17, [x30, #1088]
 	WORD $0xba0a02f7	// adcs x23, x23, x10
+	WORD $0xad4443d1	// ldp q17, q16, [x30, #128]
 	WORD $0xba10016b	// adcs x11, x11, x16
 	WORD $0xba18018c	// adcs x12, x12, x24
-	WORD $0x6eb21e22	// bit v2.16b, v17.16b, v18.16b
 	WORD $0xba0701ad	// adcs x13, x13, x7
+	WORD $0x6eb21e22	// bit v2.16b, v17.16b, v18.16b
 	WORD $0x9a0700e6	// adc x6, x7, x7
-	WORD $0x3dc117d1	// ldr q17, [x30, #1104]
 	WORD $0x92800018	// movn x24, #0, lsl #0
 	WORD $0xd360ff0e	// lsr x14, x24, #32
 	WORD $0xd3607f0f	// lsl x15, x24, #32
-	WORD $0x6eb21e23	// bit v3.16b, v17.16b, v18.16b
+	WORD $0x6eb21e03	// bit v3.16b, v16.16b, v18.16b
 	WORD $0x8b180315	// add x21, x24, x24
 	WORD $0xeb0e0221	// subs x1, x17, x14
 	WORD $0xfa0f02c2	// sbcs x2, x22, x15
-	WORD $0x3dc11bd1	// ldr q17, [x30, #1120]
+	WORD $0xad4543d1	// ldp q17, q16, [x30, #160]
 	WORD $0xfa1502e8	// sbcs x8, x23, x21
 	WORD $0xfa180169	// sbcs x9, x11, x24
 	WORD $0xfa18018a	// sbcs x10, x12, x24
-	WORD $0x6eb21e24	// bit v4.16b, v17.16b, v18.16b
 	WORD $0xfa1801b0	// sbcs x16, x13, x24
+	WORD $0x6eb21e24	// bit v4.16b, v17.16b, v18.16b
 	WORD $0xfa0700c6	// sbcs x6, x6, x7
-	WORD $0x3dc11fd1	// ldr q17, [x30, #1136]
 	WORD $0x9a912031	// csel x17, x1, x17, hs
 	WORD $0x9a962056	// csel x22, x2, x22, hs
+	WORD $0x6eb21e05	// bit v5.16b, v16.16b, v18.16b
 	WORD $0x9a972117	// csel x23, x8, x23, hs
-	WORD $0x6eb21e25	// bit v5.16b, v17.16b, v18.16b
 	WORD $0x9a8b212b	// csel x11, x9, x11, hs
 	WORD $0x9a8c214c	// csel x12, x10, x12, hs
 	WORD $0x9a8d220d	// csel x13, x16, x13, hs
 	WORD $0x6ef88e72	// cmeq v18.2d, v19.2d, v24.2d
 	WORD $0xa9095b71	// stp x17, x22, [x27, #144]
 	WORD $0xa90a2f77	// stp x23, x11, [x27, #160]
-	WORD $0x4ef48673	// add v19.2d, v19.2d, v20.2d
 	WORD $0xa90b376c	// stp x12, x13, [x27, #176]
+	WORD $0x4ef48673	// add v19.2d, v19.2d, v20.2d
 	WORD $0xd2800007	// movz x7, #0, lsl #0
 	WORD $0xa9465b71	// ldp x17, x22, [x27, #96]
-	WORD $0x3dc123d1	// ldr q17, [x30, #1152]
 	WORD $0xa9472f77	// ldp x23, x11, [x27, #112]
 	WORD $0xa948376c	// ldp x12, x13, [x27, #128]
+	WORD $0xad4643d1	// ldp q17, q16, [x30, #192]
 	WORD $0xa9400801	// ldp x1, x2, [x0, #0]
-	WORD $0x6eb21e20	// bit v0.16b, v17.16b, v18.16b
 	WORD $0xa9412408	// ldp x8, x9, [x0, #16]
 	WORD $0xa942400a	// ldp x10, x16, [x0, #32]
+	WORD $0x6eb21e20	// bit v0.16b, v17.16b, v18.16b
 	WORD $0xeb010231	// subs x17, x17, x1
-	WORD $0x3dc127d1	// ldr q17, [x30, #1168]
 	WORD $0xfa0202d6	// sbcs x22, x22, x2
 	WORD $0xfa0802f7	// sbcs x23, x23, x8
-	WORD $0x6eb21e21	// bit v1.16b, v17.16b, v18.16b
+	WORD $0x6eb21e01	// bit v1.16b, v16.16b, v18.16b
 	WORD $0xfa09016b	// sbcs x11, x11, x9
 	WORD $0xfa0a018c	// sbcs x12, x12, x10
 	WORD $0xfa1001ad	// sbcs x13, x13, x16
-	WORD $0x3dc12bd1	// ldr q17, [x30, #1184]
 	WORD $0xda0700f8	// sbc x24, x7, x7
+	WORD $0xad4743d1	// ldp q17, q16, [x30, #224]
 	WORD $0xd360ff0e	// lsr x14, x24, #32
 	WORD $0xd3607f0f	// lsl x15, x24, #32
-	WORD $0x6eb21e22	// bit v2.16b, v17.16b, v18.16b
 	WORD $0x8b180315	// add x21, x24, x24
+	WORD $0x6eb21e22	// bit v2.16b, v17.16b, v18.16b
 	WORD $0xab0e0231	// adds x17, x17, x14
 	WORD $0xba0f02d6	// adcs x22, x22, x15
-	WORD $0x3dc12fd1	// ldr q17, [x30, #1200]
 	WORD $0xba1502f7	// adcs x23, x23, x21
 	WORD $0xba18016b	// adcs x11, x11, x24
-	WORD $0x6eb21e23	// bit v3.16b, v17.16b, v18.16b
+	WORD $0x6eb21e03	// bit v3.16b, v16.16b, v18.16b
 	WORD $0xba18018c	// adcs x12, x12, x24
 	WORD $0xba1801ad	// adcs x13, x13, x24
 	WORD $0xa9065b71	// stp x17, x22, [x27, #96]
-	WORD $0x3dc133d1	// ldr q17, [x30, #1216]
+	WORD $0xad4843d1	// ldp q17, q16, [x30, #256]
 	WORD $0xa9072f77	// stp x23, x11, [x27, #112]
 	WORD $0xa908376c	// stp x12, x13, [x27, #128]
 	WORD $0xd2800007	// movz x7, #0, lsl #0
-	WORD $0x6eb21e24	// bit v4.16b, v17.16b, v18.16b
 	WORD $0xa9435811	// ldp x17, x22, [x0, #48]
+	WORD $0x6eb21e24	// bit v4.16b, v17.16b, v18.16b
 	WORD $0xa9442c17	// ldp x23, x11, [x0, #64]
-	WORD $0x3dc137d1	// ldr q17, [x30, #1232]
 	WORD $0xa945340c	// ldp x12, x13, [x0, #80]
 	WORD $0xa9490b61	// ldp x1, x2, [x27, #144]
+	WORD $0x6eb21e05	// bit v5.16b, v16.16b, v18.16b
 	WORD $0xa94a2768	// ldp x8, x9, [x27, #160]
-	WORD $0x6eb21e25	// bit v5.16b, v17.16b, v18.16b
 	WORD $0xa94b436a	// ldp x10, x16, [x27, #176]
 	WORD $0xeb010231	// subs x17, x17, x1
 	WORD $0xfa0202d6	// sbcs x22, x22, x2
@@ -39770,52 +39678,49 @@ TEXT vg_p384_comb_madd<>(SB), NOSPLIT|NOFRAME|TOPFRAME, $0-0
 	WORD $0x4ef48673	// add v19.2d, v19.2d, v20.2d
 	WORD $0xfa1001ad	// sbcs x13, x13, x16
 	WORD $0xda0700f8	// sbc x24, x7, x7
-	WORD $0x3dc13bd1	// ldr q17, [x30, #1248]
 	WORD $0xd360ff0e	// lsr x14, x24, #32
+	WORD $0xad4943d1	// ldp q17, q16, [x30, #288]
 	WORD $0xd3607f0f	// lsl x15, x24, #32
 	WORD $0x8b180315	// add x21, x24, x24
-	WORD $0x6eb21e20	// bit v0.16b, v17.16b, v18.16b
 	WORD $0xab0e0231	// adds x17, x17, x14
 	WORD $0xba0f02d6	// adcs x22, x22, x15
+	WORD $0x6eb21e20	// bit v0.16b, v17.16b, v18.16b
 	WORD $0xba1502f7	// adcs x23, x23, x21
-	WORD $0x3dc13fd1	// ldr q17, [x30, #1264]
 	WORD $0xba18016b	// adcs x11, x11, x24
 	WORD $0xba18018c	// adcs x12, x12, x24
+	WORD $0x6eb21e01	// bit v1.16b, v16.16b, v18.16b
 	WORD $0xba1801ad	// adcs x13, x13, x24
-	WORD $0x6eb21e21	// bit v1.16b, v17.16b, v18.16b
 	WORD $0xa9095b71	// stp x17, x22, [x27, #144]
 	WORD $0xa90a2f77	// stp x23, x11, [x27, #160]
-	WORD $0x3dc143d1	// ldr q17, [x30, #1280]
 	WORD $0xa90b376c	// stp x12, x13, [x27, #176]
+	WORD $0xad4a43d1	// ldp q17, q16, [x30, #320]
 	WORD $0xd2800007	// movz x7, #0, lsl #0
 	WORD $0xa9462768	// ldp x8, x9, [x27, #96]
-	WORD $0x6eb21e22	// bit v2.16b, v17.16b, v18.16b
 	WORD $0xa947436a	// ldp x10, x16, [x27, #112]
+	WORD $0x6eb21e22	// bit v2.16b, v17.16b, v18.16b
 	WORD $0xa9486778	// ldp x24, x25, [x27, #128]
 	WORD $0x9b097d16	// mul x22, x8, x9
-	WORD $0x3dc147d1	// ldr q17, [x30, #1296]
 	WORD $0x9b0a7d17	// mul x23, x8, x10
 	WORD $0x9b107d0b	// mul x11, x8, x16
-	WORD $0x6eb21e23	// bit v3.16b, v17.16b, v18.16b
+	WORD $0x6eb21e03	// bit v3.16b, v16.16b, v18.16b
 	WORD $0x9b187d0c	// mul x12, x8, x24
 	WORD $0x9b197d0d	// mul x13, x8, x25
 	WORD $0x9bc97d02	// umulh x2, x8, x9
-	WORD $0x3dc14bd1	// ldr q17, [x30, #1312]
+	WORD $0xad4b43d1	// ldp q17, q16, [x30, #352]
 	WORD $0xab0202f7	// adds x23, x23, x2
 	WORD $0x9bca7d02	// umulh x2, x8, x10
 	WORD $0xba02016b	// adcs x11, x11, x2
-	WORD $0x6eb21e24	// bit v4.16b, v17.16b, v18.16b
 	WORD $0x9bd07d02	// umulh x2, x8, x16
+	WORD $0x6eb21e24	// bit v4.16b, v17.16b, v18.16b
 	WORD $0xba02018c	// adcs x12, x12, x2
 	WORD $0x9bd87d02	// umulh x2, x8, x24
-	WORD $0x3dc14fd1	// ldr q17, [x30, #1328]
 	WORD $0xba0201ad	// adcs x13, x13, x2
+	WORD $0x6eb21e05	// bit v5.16b, v16.16b, v18.16b
 	WORD $0x9bd97d02	// umulh x2, x8, x25
-	WORD $0x6eb21e25	// bit v5.16b, v17.16b, v18.16b
 	WORD $0x9a07004e	// adc x14, x2, x7
 	WORD $0x9b0a7d22	// mul x2, x9, x10
-	WORD $0xab02016b	// adds x11, x11, x2
 	WORD $0x6ef88e72	// cmeq v18.2d, v19.2d, v24.2d
+	WORD $0xab02016b	// adds x11, x11, x2
 	WORD $0x9b107d22	// mul x2, x9, x16
 	WORD $0xba02018c	// adcs x12, x12, x2
 	WORD $0x9b187d22	// mul x2, x9, x24
@@ -39823,36 +39728,34 @@ TEXT vg_p384_comb_madd<>(SB), NOSPLIT|NOFRAME|TOPFRAME, $0-0
 	WORD $0xba0201ad	// adcs x13, x13, x2
 	WORD $0x9b197d22	// mul x2, x9, x25
 	WORD $0xba0201ce	// adcs x14, x14, x2
-	WORD $0x3dc153d1	// ldr q17, [x30, #1344]
+	WORD $0xad4c43d1	// ldp q17, q16, [x30, #384]
 	WORD $0x9a0700ef	// adc x15, x7, x7
 	WORD $0x9bca7d22	// umulh x2, x9, x10
-	WORD $0x6eb21e20	// bit v0.16b, v17.16b, v18.16b
 	WORD $0xab02018c	// adds x12, x12, x2
 	WORD $0x9bd07d22	// umulh x2, x9, x16
+	WORD $0x6eb21e20	// bit v0.16b, v17.16b, v18.16b
 	WORD $0xba0201ad	// adcs x13, x13, x2
-	WORD $0x3dc157d1	// ldr q17, [x30, #1360]
 	WORD $0x9bd87d22	// umulh x2, x9, x24
 	WORD $0xba0201ce	// adcs x14, x14, x2
+	WORD $0x6eb21e01	// bit v1.16b, v16.16b, v18.16b
 	WORD $0x9bd97d22	// umulh x2, x9, x25
-	WORD $0x6eb21e21	// bit v1.16b, v17.16b, v18.16b
 	WORD $0x9a0201ef	// adc x15, x15, x2
 	WORD $0x9b107d42	// mul x2, x10, x16
-	WORD $0x3dc15bd1	// ldr q17, [x30, #1376]
 	WORD $0xab0201ad	// adds x13, x13, x2
+	WORD $0xad4d43d1	// ldp q17, q16, [x30, #416]
 	WORD $0x9b187d42	// mul x2, x10, x24
 	WORD $0xba0201ce	// adcs x14, x14, x2
-	WORD $0x6eb21e22	// bit v2.16b, v17.16b, v18.16b
 	WORD $0x9b197d42	// mul x2, x10, x25
+	WORD $0x6eb21e22	// bit v2.16b, v17.16b, v18.16b
 	WORD $0xba0201ef	// adcs x15, x15, x2
 	WORD $0x9a0700f5	// adc x21, x7, x7
-	WORD $0x3dc15fd1	// ldr q17, [x30, #1392]
 	WORD $0x9bd07d42	// umulh x2, x10, x16
 	WORD $0xab0201ce	// adds x14, x14, x2
+	WORD $0x6eb21e03	// bit v3.16b, v16.16b, v18.16b
 	WORD $0x9bd87d42	// umulh x2, x10, x24
-	WORD $0x6eb21e23	// bit v3.16b, v17.16b, v18.16b
 	WORD $0xba0201ef	// adcs x15, x15, x2
 	WORD $0x9bd97d42	// umulh x2, x10, x25
-	WORD $0x3dc163d1	// ldr q17, [x30, #1408]
+	WORD $0xad4e43d1	// ldp q17, q16, [x30, #448]
 	WORD $0x9a0202b5	// adc x21, x21, x2
 	WORD $0x9b187e02	// mul x2, x16, x24
 	WORD $0xab0201ef	// adds x15, x15, x2
@@ -39860,14 +39763,13 @@ TEXT vg_p384_comb_madd<>(SB), NOSPLIT|NOFRAME|TOPFRAME, $0-0
 	WORD $0x9b197e02	// mul x2, x16, x25
 	WORD $0xba0202b5	// adcs x21, x21, x2
 	WORD $0x9a0700e4	// adc x4, x7, x7
-	WORD $0x3dc167d1	// ldr q17, [x30, #1424]
 	WORD $0x9bd87e02	// umulh x2, x16, x24
+	WORD $0x6eb21e05	// bit v5.16b, v16.16b, v18.16b
 	WORD $0xab0202b5	// adds x21, x21, x2
 	WORD $0x9bd97e02	// umulh x2, x16, x25
-	WORD $0x6eb21e25	// bit v5.16b, v17.16b, v18.16b
 	WORD $0x9a020084	// adc x4, x4, x2
-	WORD $0x9b197f02	// mul x2, x24, x25
 	WORD $0x6ef88e72	// cmeq v18.2d, v19.2d, v24.2d
+	WORD $0x9b197f02	// mul x2, x24, x25
 	WORD $0xab020084	// adds x4, x4, x2
 	WORD $0x9bd97f02	// umulh x2, x24, x25
 	WORD $0x9a070045	// adc x5, x2, x7
@@ -39875,51 +39777,48 @@ TEXT vg_p384_comb_madd<>(SB), NOSPLIT|NOFRAME|TOPFRAME, $0-0
 	WORD $0xab1602d6	// adds x22, x22, x22
 	WORD $0xba1702f7	// adcs x23, x23, x23
 	WORD $0xba0b016b	// adcs x11, x11, x11
-	WORD $0x3dc16bd1	// ldr q17, [x30, #1440]
+	WORD $0xad4f43d1	// ldp q17, q16, [x30, #480]
 	WORD $0xba0c018c	// adcs x12, x12, x12
 	WORD $0xba0d01ad	// adcs x13, x13, x13
-	WORD $0x6eb21e20	// bit v0.16b, v17.16b, v18.16b
 	WORD $0xba0e01ce	// adcs x14, x14, x14
 	WORD $0xba0f01ef	// adcs x15, x15, x15
+	WORD $0x6eb21e20	// bit v0.16b, v17.16b, v18.16b
 	WORD $0xba1502b5	// adcs x21, x21, x21
-	WORD $0x3dc16fd1	// ldr q17, [x30, #1456]
 	WORD $0xba040084	// adcs x4, x4, x4
 	WORD $0xba0500a5	// adcs x5, x5, x5
+	WORD $0x6eb21e01	// bit v1.16b, v16.16b, v18.16b
 	WORD $0x9a0700e6	// adc x6, x7, x7
-	WORD $0x6eb21e21	// bit v1.16b, v17.16b, v18.16b
 	WORD $0x9b087d11	// mul x17, x8, x8
 	WORD $0x9bc87d02	// umulh x2, x8, x8
 	WORD $0xab0202d6	// adds x22, x22, x2
-	WORD $0x3dc173d1	// ldr q17, [x30, #1472]
+	WORD $0xad5043d1	// ldp q17, q16, [x30, #512]
 	WORD $0x9b097d22	// mul x2, x9, x9
 	WORD $0xba0202f7	// adcs x23, x23, x2
-	WORD $0x6eb21e22	// bit v2.16b, v17.16b, v18.16b
 	WORD $0x9bc97d22	// umulh x2, x9, x9
+	WORD $0x6eb21e22	// bit v2.16b, v17.16b, v18.16b
 	WORD $0xba02016b	// adcs x11, x11, x2
 	WORD $0x9b0a7d42	// mul x2, x10, x10
-	WORD $0x3dc177d1	// ldr q17, [x30, #1488]
 	WORD $0xba02018c	// adcs x12, x12, x2
 	WORD $0x9bca7d42	// umulh x2, x10, x10
+	WORD $0x6eb21e03	// bit v3.16b, v16.16b, v18.16b
 	WORD $0xba0201ad	// adcs x13, x13, x2
-	WORD $0x6eb21e23	// bit v3.16b, v17.16b, v18.16b
 	WORD $0x9b107e02	// mul x2, x16, x16
 	WORD $0xba0201ce	// adcs x14, x14, x2
+	WORD $0xad5143d1	// ldp q17, q16, [x30, #544]
 	WORD $0x9bd07e02	// umulh x2, x16, x16
-	WORD $0x3dc17bd1	// ldr q17, [x30, #1504]
 	WORD $0xba0201ef	// adcs x15, x15, x2
 	WORD $0x9b187f02	// mul x2, x24, x24
 	WORD $0x6eb21e24	// bit v4.16b, v17.16b, v18.16b
 	WORD $0xba0202b5	// adcs x21, x21, x2
 	WORD $0x9bd87f02	// umulh x2, x24, x24
 	WORD $0xba020084	// adcs x4, x4, x2
-	WORD $0x3dc17fd1	// ldr q17, [x30, #1520]
 	WORD $0x9b197f22	// mul x2, x25, x25
+	WORD $0x6eb21e05	// bit v5.16b, v16.16b, v18.16b
 	WORD $0xba0200a5	// adcs x5, x5, x2
 	WORD $0x9bd97f22	// umulh x2, x25, x25
-	WORD $0x6eb21e25	// bit v5.16b, v17.16b, v18.16b
 	WORD $0x9a0200c6	// adc x6, x6, x2
-	WORD $0x93c680f8	// extr x24, x7, x6, #32
 	WORD $0x6ef88e72	// cmeq v18.2d, v19.2d, v24.2d
+	WORD $0x93c680f8	// extr x24, x7, x6, #32
 	WORD $0x93c580d0	// extr x16, x6, x5, #32
 	WORD $0x93c480aa	// extr x10, x5, x4, #32
 	WORD $0x93d58089	// extr x9, x4, x21, #32
@@ -39927,111 +39826,105 @@ TEXT vg_p384_comb_madd<>(SB), NOSPLIT|NOFRAME|TOPFRAME, $0-0
 	WORD $0x93cf82a8	// extr x8, x21, x15, #32
 	WORD $0x93ce81e2	// extr x2, x15, x14, #32
 	WORD $0xd3607dc1	// lsl x1, x14, #32
-	WORD $0x3dc183d1	// ldr q17, [x30, #1536]
+	WORD $0xad5243d1	// ldp q17, q16, [x30, #576]
 	WORD $0xab0e0231	// adds x17, x17, x14
 	WORD $0xba0f02d6	// adcs x22, x22, x15
 	WORD $0xba1502f7	// adcs x23, x23, x21
-	WORD $0x6eb21e20	// bit v0.16b, v17.16b, v18.16b
 	WORD $0xba04016b	// adcs x11, x11, x4
+	WORD $0x6eb21e20	// bit v0.16b, v17.16b, v18.16b
 	WORD $0xba05018c	// adcs x12, x12, x5
-	WORD $0x3dc187d1	// ldr q17, [x30, #1552]
 	WORD $0xba0601ad	// adcs x13, x13, x6
 	WORD $0x9a0700f9	// adc x25, x7, x7
+	WORD $0x6eb21e01	// bit v1.16b, v16.16b, v18.16b
 	WORD $0xab0e004e	// adds x14, x2, x14
-	WORD $0x6eb21e21	// bit v1.16b, v17.16b, v18.16b
 	WORD $0xba0f010f	// adcs x15, x8, x15
 	WORD $0xba150135	// adcs x21, x9, x21
 	WORD $0xba040144	// adcs x4, x10, x4
-	WORD $0x3dc18bd1	// ldr q17, [x30, #1568]
+	WORD $0xad5343d1	// ldp q17, q16, [x30, #608]
 	WORD $0xba050205	// adcs x5, x16, x5
 	WORD $0xba060306	// adcs x6, x24, x6
 	WORD $0x9a0700e3	// adc x3, x7, x7
 	WORD $0x6eb21e22	// bit v2.16b, v17.16b, v18.16b
 	WORD $0xab0102d6	// adds x22, x22, x1
 	WORD $0xba0e02f7	// adcs x23, x23, x14
-	WORD $0x3dc18fd1	// ldr q17, [x30, #1584]
 	WORD $0xba0f016b	// adcs x11, x11, x15
+	WORD $0x6eb21e03	// bit v3.16b, v16.16b, v18.16b
 	WORD $0xba15018c	// adcs x12, x12, x21
 	WORD $0xba0401ad	// adcs x13, x13, x4
-	WORD $0x6eb21e23	// bit v3.16b, v17.16b, v18.16b
 	WORD $0xba050339	// adcs x25, x25, x5
 	WORD $0xba0700c6	// adcs x6, x6, x7
+	WORD $0xad5443d1	// ldp q17, q16, [x30, #640]
 	WORD $0xba070063	// adcs x3, x3, x7
-	WORD $0x3dc193d1	// ldr q17, [x30, #1600]
 	WORD $0xeb010231	// subs x17, x17, x1
 	WORD $0xfa0202d6	// sbcs x22, x22, x2
 	WORD $0x6eb21e24	// bit v4.16b, v17.16b, v18.16b
 	WORD $0xfa0802f7	// sbcs x23, x23, x8
 	WORD $0xfa09016b	// sbcs x11, x11, x9
 	WORD $0xfa0a018c	// sbcs x12, x12, x10
-	WORD $0x3dc197d1	// ldr q17, [x30, #1616]
 	WORD $0xfa1001ad	// sbcs x13, x13, x16
+	WORD $0x6eb21e05	// bit v5.16b, v16.16b, v18.16b
 	WORD $0xfa180339	// sbcs x25, x25, x24
 	WORD $0xfa0700c6	// sbcs x6, x6, x7
-	WORD $0x6eb21e25	// bit v5.16b, v17.16b, v18.16b
 	WORD $0xfa070063	// sbcs x3, x3, x7
+	WORD $0x6ef88e72	// cmeq v18.2d, v19.2d, v24.2d
 	WORD $0x93c68068	// extr x8, x3, x6, #32
 	WORD $0x93d980c2	// extr x2, x6, x25, #32
-	WORD $0x6ef88e72	// cmeq v18.2d, v19.2d, v24.2d
 	WORD $0xd3607f21	// lsl x1, x25, #32
 	WORD $0xab0100c9	// adds x9, x6, x1
 	WORD $0x4ef48673	// add v19.2d, v19.2d, v20.2d
 	WORD $0xba02032a	// adcs x10, x25, x2
 	WORD $0xba0800d0	// adcs x16, x6, x8
 	WORD $0xba070078	// adcs x24, x3, x7
-	WORD $0x3dc19bd1	// ldr q17, [x30, #1632]
+	WORD $0xad5543d1	// ldp q17, q16, [x30, #672]
 	WORD $0xcb030108	// sub x8, x8, x3
 	WORD $0xeb010339	// subs x25, x25, x1
 	WORD $0xfa020129	// sbcs x9, x9, x2
-	WORD $0x6eb21e20	// bit v0.16b, v17.16b, v18.16b
 	WORD $0xfa08014a	// sbcs x10, x10, x8
+	WORD $0x6eb21e20	// bit v0.16b, v17.16b, v18.16b
 	WORD $0xfa070210	// sbcs x16, x16, x7
 	WORD $0xfa070318	// sbcs x24, x24, x7
-	WORD $0x3dc19fd1	// ldr q17, [x30, #1648]
 	WORD $0xab190231	// adds x17, x17, x25
+	WORD $0x6eb21e01	// bit v1.16b, v16.16b, v18.16b
 	WORD $0xba0902d6	// adcs x22, x22, x9
-	WORD $0x6eb21e21	// bit v1.16b, v17.16b, v18.16b
 	WORD $0xba0a02f7	// adcs x23, x23, x10
 	WORD $0xba10016b	// adcs x11, x11, x16
+	WORD $0xad5643d1	// ldp q17, q16, [x30, #704]
 	WORD $0xba18018c	// adcs x12, x12, x24
-	WORD $0x3dc1a3d1	// ldr q17, [x30, #1664]
 	WORD $0xba0701ad	// adcs x13, x13, x7
 	WORD $0x9a0700e6	// adc x6, x7, x7
 	WORD $0x92800018	// movn x24, #0, lsl #0
 	WORD $0x6eb21e22	// bit v2.16b, v17.16b, v18.16b
 	WORD $0xd360ff0e	// lsr x14, x24, #32
 	WORD $0xd3607f0f	// lsl x15, x24, #32
-	WORD $0x3dc1a7d1	// ldr q17, [x30, #1680]
 	WORD $0x8b180315	// add x21, x24, x24
+	WORD $0x6eb21e03	// bit v3.16b, v16.16b, v18.16b
 	WORD $0xeb0e0221	// subs x1, x17, x14
 	WORD $0xfa0f02c2	// sbcs x2, x22, x15
-	WORD $0x6eb21e23	// bit v3.16b, v17.16b, v18.16b
 	WORD $0xfa1502e8	// sbcs x8, x23, x21
 	WORD $0xfa180169	// sbcs x9, x11, x24
+	WORD $0xad5743d1	// ldp q17, q16, [x30, #736]
 	WORD $0xfa18018a	// sbcs x10, x12, x24
-	WORD $0x3dc1abd1	// ldr q17, [x30, #1696]
 	WORD $0xfa1801b0	// sbcs x16, x13, x24
 	WORD $0xfa0700c6	// sbcs x6, x6, x7
-	WORD $0x9a912031	// csel x17, x1, x17, hs
 	WORD $0x6eb21e24	// bit v4.16b, v17.16b, v18.16b
+	WORD $0x9a912031	// csel x17, x1, x17, hs
 	WORD $0x9a962056	// csel x22, x2, x22, hs
 	WORD $0x9a972117	// csel x23, x8, x23, hs
-	WORD $0x3dc1afd1	// ldr q17, [x30, #1712]
 	WORD $0x9a8b212b	// csel x11, x9, x11, hs
+	WORD $0x6eb21e05	// bit v5.16b, v16.16b, v18.16b
 	WORD $0x9a8c214c	// csel x12, x10, x12, hs
 	WORD $0x9a8d220d	// csel x13, x16, x13, hs
-	WORD $0x6eb21e25	// bit v5.16b, v17.16b, v18.16b
 	WORD $0xa9125811	// stp x17, x22, [x0, #288]
+	WORD $0x6ef88e72	// cmeq v18.2d, v19.2d, v24.2d
 	WORD $0xa9132c17	// stp x23, x11, [x0, #304]
 	WORD $0xa914340c	// stp x12, x13, [x0, #320]
-	WORD $0x6ef88e72	// cmeq v18.2d, v19.2d, v24.2d
 	WORD $0xd2800007	// movz x7, #0, lsl #0
 	WORD $0xa9522408	// ldp x8, x9, [x0, #288]
-	WORD $0xa953400a	// ldp x10, x16, [x0, #304]
 	WORD $0x4ef48673	// add v19.2d, v19.2d, v20.2d
+	WORD $0xa953400a	// ldp x10, x16, [x0, #304]
 	WORD $0xa9546418	// ldp x24, x25, [x0, #320]
 	WORD $0xf9403361	// ldr x1, [x27, #96]
-	WORD $0x3dc1b3d1	// ldr q17, [x30, #1728]
+	WORD $0xad5843d1	// ldp q17, q16, [x30, #768]
 	WORD $0x9b087c31	// mul x17, x1, x8
 	WORD $0x9b097c36	// mul x22, x1, x9
 	WORD $0x9b0a7c37	// mul x23, x1, x10
@@ -40039,14 +39932,13 @@ TEXT vg_p384_comb_madd<>(SB), NOSPLIT|NOFRAME|TOPFRAME, $0-0
 	WORD $0x9b107c2b	// mul x11, x1, x16
 	WORD $0x9b187c2c	// mul x12, x1, x24
 	WORD $0x9b197c2d	// mul x13, x1, x25
-	WORD $0x3dc1b7d1	// ldr q17, [x30, #1744]
 	WORD $0x9bc87c22	// umulh x2, x1, x8
+	WORD $0x6eb21e01	// bit v1.16b, v16.16b, v18.16b
 	WORD $0xab0202d6	// adds x22, x22, x2
-	WORD $0x6eb21e21	// bit v1.16b, v17.16b, v18.16b
 	WORD $0x9bc97c22	// umulh x2, x1, x9
 	WORD $0xba0202f7	// adcs x23, x23, x2
+	WORD $0xad5943d1	// ldp q17, q16, [x30, #800]
 	WORD $0x9bca7c22	// umulh x2, x1, x10
-	WORD $0x3dc1bbd1	// ldr q17, [x30, #1760]
 	WORD $0xba02016b	// adcs x11, x11, x2
 	WORD $0x9bd07c22	// umulh x2, x1, x16
 	WORD $0xba02018c	// adcs x12, x12, x2
@@ -40054,36 +39946,34 @@ TEXT vg_p384_comb_madd<>(SB), NOSPLIT|NOFRAME|TOPFRAME, $0-0
 	WORD $0x9bd87c22	// umulh x2, x1, x24
 	WORD $0xba0201ad	// adcs x13, x13, x2
 	WORD $0x9bd97c22	// umulh x2, x1, x25
-	WORD $0x3dc1bfd1	// ldr q17, [x30, #1776]
+	WORD $0x6eb21e03	// bit v3.16b, v16.16b, v18.16b
 	WORD $0x9a07004e	// adc x14, x2, x7
 	WORD $0xf9403761	// ldr x1, [x27, #104]
-	WORD $0x6eb21e23	// bit v3.16b, v17.16b, v18.16b
 	WORD $0x9b087c22	// mul x2, x1, x8
 	WORD $0xab0202d6	// adds x22, x22, x2
+	WORD $0xad5a43d1	// ldp q17, q16, [x30, #832]
 	WORD $0x9b097c22	// mul x2, x1, x9
-	WORD $0x3dc1c3d1	// ldr q17, [x30, #1792]
 	WORD $0xba0202f7	// adcs x23, x23, x2
 	WORD $0x9b0a7c22	// mul x2, x1, x10
-	WORD $0xba02016b	// adcs x11, x11, x2
 	WORD $0x6eb21e24	// bit v4.16b, v17.16b, v18.16b
+	WORD $0xba02016b	// adcs x11, x11, x2
 	WORD $0x9b107c22	// mul x2, x1, x16
 	WORD $0xba02018c	// adcs x12, x12, x2
 	WORD $0x9b187c22	// mul x2, x1, x24
-	WORD $0x3dc1c7d1	// ldr q17, [x30, #1808]
+	WORD $0x6eb21e05	// bit v5.16b, v16.16b, v18.16b
 	WORD $0xba0201ad	// adcs x13, x13, x2
 	WORD $0x9b197c22	// mul x2, x1, x25
-	WORD $0x6eb21e25	// bit v5.16b, v17.16b, v18.16b
 	WORD $0xba0201ce	// adcs x14, x14, x2
+	WORD $0x6ef88e72	// cmeq v18.2d, v19.2d, v24.2d
 	WORD $0x9a0700ef	// adc x15, x7, x7
 	WORD $0x9bc87c22	// umulh x2, x1, x8
-	WORD $0x6ef88e72	// cmeq v18.2d, v19.2d, v24.2d
 	WORD $0xab0202f7	// adds x23, x23, x2
+	WORD $0x4ef48673	// add v19.2d, v19.2d, v20.2d
 	WORD $0x9bc97c22	// umulh x2, x1, x9
 	WORD $0xba02016b	// adcs x11, x11, x2
-	WORD $0x4ef48673	// add v19.2d, v19.2d, v20.2d
 	WORD $0x9bca7c22	// umulh x2, x1, x10
 	WORD $0xba02018c	// adcs x12, x12, x2
-	WORD $0x3dc1cbd1	// ldr q17, [x30, #1824]
+	WORD $0xad5b43d1	// ldp q17, q16, [x30, #864]
 	WORD $0x9bd07c22	// umulh x2, x1, x16
 	WORD $0xba0201ad	// adcs x13, x13, x2
 	WORD $0x9bd87c22	// umulh x2, x1, x24
@@ -40091,14 +39981,13 @@ TEXT vg_p384_comb_madd<>(SB), NOSPLIT|NOFRAME|TOPFRAME, $0-0
 	WORD $0xba0201ce	// adcs x14, x14, x2
 	WORD $0x9bd97c22	// umulh x2, x1, x25
 	WORD $0x9a0201ef	// adc x15, x15, x2
-	WORD $0x3dc1cfd1	// ldr q17, [x30, #1840]
 	WORD $0xf9403b61	// ldr x1, [x27, #112]
+	WORD $0x6eb21e01	// bit v1.16b, v16.16b, v18.16b
 	WORD $0x9b087c22	// mul x2, x1, x8
 	WORD $0xab0202f7	// adds x23, x23, x2
-	WORD $0x6eb21e21	// bit v1.16b, v17.16b, v18.16b
 	WORD $0x9b097c22	// mul x2, x1, x9
+	WORD $0xad5c43d1	// ldp q17, q16, [x30, #896]
 	WORD $0xba02016b	// adcs x11, x11, x2
-	WORD $0x3dc1d3d1	// ldr q17, [x30, #1856]
 	WORD $0x9b0a7c22	// mul x2, x1, x10
 	WORD $0xba02018c	// adcs x12, x12, x2
 	WORD $0x9b107c22	// mul x2, x1, x16
@@ -40106,234 +39995,221 @@ TEXT vg_p384_comb_madd<>(SB), NOSPLIT|NOFRAME|TOPFRAME, $0-0
 	WORD $0xba0201ad	// adcs x13, x13, x2
 	WORD $0x9b187c22	// mul x2, x1, x24
 	WORD $0xba0201ce	// adcs x14, x14, x2
-	WORD $0x3dc1d7d1	// ldr q17, [x30, #1872]
+	WORD $0x6eb21e03	// bit v3.16b, v16.16b, v18.16b
 	WORD $0x9b197c22	// mul x2, x1, x25
 	WORD $0xba0201ef	// adcs x15, x15, x2
 	WORD $0x9a0700f5	// adc x21, x7, x7
-	WORD $0x6eb21e23	// bit v3.16b, v17.16b, v18.16b
 	WORD $0x9bc87c22	// umulh x2, x1, x8
+	WORD $0xad5d43d1	// ldp q17, q16, [x30, #928]
 	WORD $0xab02016b	// adds x11, x11, x2
-	WORD $0x3dc1dbd1	// ldr q17, [x30, #1888]
 	WORD $0x9bc97c22	// umulh x2, x1, x9
 	WORD $0xba02018c	// adcs x12, x12, x2
-	WORD $0x9bca7c22	// umulh x2, x1, x10
 	WORD $0x6eb21e24	// bit v4.16b, v17.16b, v18.16b
+	WORD $0x9bca7c22	// umulh x2, x1, x10
 	WORD $0xba0201ad	// adcs x13, x13, x2
 	WORD $0x9bd07c22	// umulh x2, x1, x16
+	WORD $0x6eb21e05	// bit v5.16b, v16.16b, v18.16b
 	WORD $0xba0201ce	// adcs x14, x14, x2
-	WORD $0x3dc1dfd1	// ldr q17, [x30, #1904]
 	WORD $0x9bd87c22	// umulh x2, x1, x24
 	WORD $0xba0201ef	// adcs x15, x15, x2
-	WORD $0x6eb21e25	// bit v5.16b, v17.16b, v18.16b
 	WORD $0x9bd97c22	// umulh x2, x1, x25
+	WORD $0x910f03de	// add x30, x30, #960
 	WORD $0x9a0202b5	// adc x21, x21, x2
 	WORD $0xf9403f61	// ldr x1, [x27, #120]
-	WORD $0x6ef88e72	// cmeq v18.2d, v19.2d, v24.2d
 	WORD $0x9b087c22	// mul x2, x1, x8
+	WORD $0x6ef88e72	// cmeq v18.2d, v19.2d, v24.2d
 	WORD $0xab02016b	// adds x11, x11, x2
 	WORD $0x9b097c22	// mul x2, x1, x9
-	WORD $0x4ef48673	// add v19.2d, v19.2d, v20.2d
 	WORD $0xba02018c	// adcs x12, x12, x2
 	WORD $0x9b0a7c22	// mul x2, x1, x10
+	WORD $0x4ef48673	// add v19.2d, v19.2d, v20.2d
 	WORD $0xba0201ad	// adcs x13, x13, x2
-	WORD $0x3dc1e3d1	// ldr q17, [x30, #1920]
 	WORD $0x9b107c22	// mul x2, x1, x16
 	WORD $0xba0201ce	// adcs x14, x14, x2
-	WORD $0x6eb21e20	// bit v0.16b, v17.16b, v18.16b
+	WORD $0xad4043d1	// ldp q17, q16, [x30, #0]
 	WORD $0x9b187c22	// mul x2, x1, x24
 	WORD $0xba0201ef	// adcs x15, x15, x2
 	WORD $0x9b197c22	// mul x2, x1, x25
-	WORD $0x3dc1e7d1	// ldr q17, [x30, #1936]
 	WORD $0xba0202b5	// adcs x21, x21, x2
+	WORD $0x6eb21e20	// bit v0.16b, v17.16b, v18.16b
 	WORD $0x9a0700e4	// adc x4, x7, x7
 	WORD $0x9bc87c22	// umulh x2, x1, x8
-	WORD $0x6eb21e21	// bit v1.16b, v17.16b, v18.16b
 	WORD $0xab02018c	// adds x12, x12, x2
+	WORD $0x6eb21e01	// bit v1.16b, v16.16b, v18.16b
 	WORD $0x9bc97c22	// umulh x2, x1, x9
 	WORD $0xba0201ad	// adcs x13, x13, x2
-	WORD $0x3dc1ebd1	// ldr q17, [x30, #1952]
 	WORD $0x9bca7c22	// umulh x2, x1, x10
 	WORD $0xba0201ce	// adcs x14, x14, x2
-	WORD $0x6eb21e22	// bit v2.16b, v17.16b, v18.16b
+	WORD $0xad4143d1	// ldp q17, q16, [x30, #32]
 	WORD $0x9bd07c22	// umulh x2, x1, x16
 	WORD $0xba0201ef	// adcs x15, x15, x2
 	WORD $0x9bd87c22	// umulh x2, x1, x24
-	WORD $0x3dc1efd1	// ldr q17, [x30, #1968]
+	WORD $0x6eb21e22	// bit v2.16b, v17.16b, v18.16b
 	WORD $0xba0202b5	// adcs x21, x21, x2
 	WORD $0x9bd97c22	// umulh x2, x1, x25
 	WORD $0x9a020084	// adc x4, x4, x2
-	WORD $0x6eb21e23	// bit v3.16b, v17.16b, v18.16b
+	WORD $0x6eb21e03	// bit v3.16b, v16.16b, v18.16b
 	WORD $0xf9404361	// ldr x1, [x27, #128]
 	WORD $0x9b087c22	// mul x2, x1, x8
-	WORD $0x3dc1f3d1	// ldr q17, [x30, #1984]
 	WORD $0xab02018c	// adds x12, x12, x2
 	WORD $0x9b097c22	// mul x2, x1, x9
+	WORD $0xad4243d1	// ldp q17, q16, [x30, #64]
 	WORD $0xba0201ad	// adcs x13, x13, x2
-	WORD $0x6eb21e24	// bit v4.16b, v17.16b, v18.16b
 	WORD $0x9b0a7c22	// mul x2, x1, x10
 	WORD $0xba0201ce	// adcs x14, x14, x2
+	WORD $0x6eb21e24	// bit v4.16b, v17.16b, v18.16b
 	WORD $0x9b107c22	// mul x2, x1, x16
-	WORD $0x3dc1f7d1	// ldr q17, [x30, #2000]
 	WORD $0xba0201ef	// adcs x15, x15, x2
 	WORD $0x9b187c22	// mul x2, x1, x24
 	WORD $0xba0202b5	// adcs x21, x21, x2
-	WORD $0x6eb21e25	// bit v5.16b, v17.16b, v18.16b
+	WORD $0x6eb21e05	// bit v5.16b, v16.16b, v18.16b
 	WORD $0x9b197c22	// mul x2, x1, x25
 	WORD $0xba020084	// adcs x4, x4, x2
-	WORD $0x6ef88e72	// cmeq v18.2d, v19.2d, v24.2d
 	WORD $0x9a0700e5	// adc x5, x7, x7
+	WORD $0x6ef88e72	// cmeq v18.2d, v19.2d, v24.2d
 	WORD $0x9bc87c22	// umulh x2, x1, x8
 	WORD $0xab0201ad	// adds x13, x13, x2
-	WORD $0x4ef48673	// add v19.2d, v19.2d, v20.2d
 	WORD $0x9bc97c22	// umulh x2, x1, x9
 	WORD $0xba0201ce	// adcs x14, x14, x2
+	WORD $0x4ef48673	// add v19.2d, v19.2d, v20.2d
 	WORD $0x9bca7c22	// umulh x2, x1, x10
-	WORD $0x3dc1fbd1	// ldr q17, [x30, #2016]
 	WORD $0xba0201ef	// adcs x15, x15, x2
 	WORD $0x9bd07c22	// umulh x2, x1, x16
+	WORD $0xad4343d1	// ldp q17, q16, [x30, #96]
 	WORD $0xba0202b5	// adcs x21, x21, x2
-	WORD $0x6eb21e20	// bit v0.16b, v17.16b, v18.16b
 	WORD $0x9bd87c22	// umulh x2, x1, x24
 	WORD $0xba020084	// adcs x4, x4, x2
-	WORD $0x3dc1ffd1	// ldr q17, [x30, #2032]
 	WORD $0x9bd97c22	// umulh x2, x1, x25
+	WORD $0x6eb21e20	// bit v0.16b, v17.16b, v18.16b
 	WORD $0x9a0200a5	// adc x5, x5, x2
 	WORD $0xf9404761	// ldr x1, [x27, #136]
-	WORD $0x6eb21e21	// bit v1.16b, v17.16b, v18.16b
 	WORD $0x9b087c22	// mul x2, x1, x8
+	WORD $0x6eb21e01	// bit v1.16b, v16.16b, v18.16b
 	WORD $0xab0201ad	// adds x13, x13, x2
 	WORD $0x9b097c22	// mul x2, x1, x9
-	WORD $0x3dc203d1	// ldr q17, [x30, #2048]
 	WORD $0xba0201ce	// adcs x14, x14, x2
+	WORD $0xad4443d1	// ldp q17, q16, [x30, #128]
 	WORD $0x9b0a7c22	// mul x2, x1, x10
-	WORD $0x6eb21e22	// bit v2.16b, v17.16b, v18.16b
 	WORD $0xba0201ef	// adcs x15, x15, x2
 	WORD $0x9b107c22	// mul x2, x1, x16
 	WORD $0xba0202b5	// adcs x21, x21, x2
-	WORD $0x3dc207d1	// ldr q17, [x30, #2064]
+	WORD $0x6eb21e22	// bit v2.16b, v17.16b, v18.16b
 	WORD $0x9b187c22	// mul x2, x1, x24
 	WORD $0xba020084	// adcs x4, x4, x2
 	WORD $0x9b197c22	// mul x2, x1, x25
-	WORD $0x6eb21e23	// bit v3.16b, v17.16b, v18.16b
+	WORD $0x6eb21e03	// bit v3.16b, v16.16b, v18.16b
 	WORD $0xba0200a5	// adcs x5, x5, x2
 	WORD $0x9a0700e6	// adc x6, x7, x7
 	WORD $0x9bc87c22	// umulh x2, x1, x8
-	WORD $0x3dc20bd1	// ldr q17, [x30, #2080]
 	WORD $0xab0201ce	// adds x14, x14, x2
+	WORD $0xad4543d1	// ldp q17, q16, [x30, #160]
 	WORD $0x9bc97c22	// umulh x2, x1, x9
-	WORD $0x6eb21e24	// bit v4.16b, v17.16b, v18.16b
 	WORD $0xba0201ef	// adcs x15, x15, x2
 	WORD $0x9bca7c22	// umulh x2, x1, x10
+	WORD $0x6eb21e24	// bit v4.16b, v17.16b, v18.16b
 	WORD $0xba0202b5	// adcs x21, x21, x2
-	WORD $0x3dc20fd1	// ldr q17, [x30, #2096]
 	WORD $0x9bd07c22	// umulh x2, x1, x16
 	WORD $0xba020084	// adcs x4, x4, x2
 	WORD $0x9bd87c22	// umulh x2, x1, x24
-	WORD $0x6eb21e25	// bit v5.16b, v17.16b, v18.16b
+	WORD $0x6eb21e05	// bit v5.16b, v16.16b, v18.16b
 	WORD $0xba0200a5	// adcs x5, x5, x2
 	WORD $0x9bd97c22	// umulh x2, x1, x25
 	WORD $0x9a0200c6	// adc x6, x6, x2
 	WORD $0x6ef88e72	// cmeq v18.2d, v19.2d, v24.2d
 	WORD $0x93c680f8	// extr x24, x7, x6, #32
 	WORD $0x93c580d0	// extr x16, x6, x5, #32
-	WORD $0x4ef48673	// add v19.2d, v19.2d, v20.2d
 	WORD $0x93c480aa	// extr x10, x5, x4, #32
 	WORD $0x93d58089	// extr x9, x4, x21, #32
+	WORD $0x4ef48673	// add v19.2d, v19.2d, v20.2d
 	WORD $0x93cf82a8	// extr x8, x21, x15, #32
-	WORD $0x3dc213d1	// ldr q17, [x30, #2112]
 	WORD $0x93ce81e2	// extr x2, x15, x14, #32
 	WORD $0xd3607dc1	// lsl x1, x14, #32
+	WORD $0xad4643d1	// ldp q17, q16, [x30, #192]
 	WORD $0xab0e0231	// adds x17, x17, x14
-	WORD $0x6eb21e20	// bit v0.16b, v17.16b, v18.16b
 	WORD $0xba0f02d6	// adcs x22, x22, x15
 	WORD $0xba1502f7	// adcs x23, x23, x21
-	WORD $0x3dc217d1	// ldr q17, [x30, #2128]
+	WORD $0x6eb21e20	// bit v0.16b, v17.16b, v18.16b
 	WORD $0xba04016b	// adcs x11, x11, x4
 	WORD $0xba05018c	// adcs x12, x12, x5
 	WORD $0xba0601ad	// adcs x13, x13, x6
-	WORD $0x6eb21e21	// bit v1.16b, v17.16b, v18.16b
 	WORD $0x9a0700f9	// adc x25, x7, x7
+	WORD $0x6eb21e01	// bit v1.16b, v16.16b, v18.16b
 	WORD $0xab0e004e	// adds x14, x2, x14
 	WORD $0xba0f010f	// adcs x15, x8, x15
-	WORD $0x3dc21bd1	// ldr q17, [x30, #2144]
 	WORD $0xba150135	// adcs x21, x9, x21
+	WORD $0xad4743d1	// ldp q17, q16, [x30, #224]
 	WORD $0xba040144	// adcs x4, x10, x4
 	WORD $0xba050205	// adcs x5, x16, x5
-	WORD $0x6eb21e22	// bit v2.16b, v17.16b, v18.16b
 	WORD $0xba060306	// adcs x6, x24, x6
 	WORD $0x9a0700e3	// adc x3, x7, x7
-	WORD $0x3dc21fd1	// ldr q17, [x30, #2160]
+	WORD $0x6eb21e22	// bit v2.16b, v17.16b, v18.16b
 	WORD $0xab0102d6	// adds x22, x22, x1
 	WORD $0xba0e02f7	// adcs x23, x23, x14
 	WORD $0xba0f016b	// adcs x11, x11, x15
-	WORD $0x6eb21e23	// bit v3.16b, v17.16b, v18.16b
+	WORD $0x6eb21e03	// bit v3.16b, v16.16b, v18.16b
 	WORD $0xba15018c	// adcs x12, x12, x21
 	WORD $0xba0401ad	// adcs x13, x13, x4
 	WORD $0xba050339	// adcs x25, x25, x5
-	WORD $0x3dc223d1	// ldr q17, [x30, #2176]
 	WORD $0xba0700c6	// adcs x6, x6, x7
+	WORD $0xad4843d1	// ldp q17, q16, [x30, #256]
 	WORD $0xba070063	// adcs x3, x3, x7
 	WORD $0xeb010231	// subs x17, x17, x1
-	WORD $0x6eb21e24	// bit v4.16b, v17.16b, v18.16b
 	WORD $0xfa0202d6	// sbcs x22, x22, x2
+	WORD $0x6eb21e24	// bit v4.16b, v17.16b, v18.16b
 	WORD $0xfa0802f7	// sbcs x23, x23, x8
-	WORD $0x3dc227d1	// ldr q17, [x30, #2192]
 	WORD $0xfa09016b	// sbcs x11, x11, x9
 	WORD $0xfa0a018c	// sbcs x12, x12, x10
 	WORD $0xfa1001ad	// sbcs x13, x13, x16
-	WORD $0x6eb21e25	// bit v5.16b, v17.16b, v18.16b
+	WORD $0x6eb21e05	// bit v5.16b, v16.16b, v18.16b
 	WORD $0xfa180339	// sbcs x25, x25, x24
 	WORD $0xfa0700c6	// sbcs x6, x6, x7
 	WORD $0xfa070063	// sbcs x3, x3, x7
 	WORD $0x6ef88e72	// cmeq v18.2d, v19.2d, v24.2d
 	WORD $0x93c68068	// extr x8, x3, x6, #32
 	WORD $0x93d980c2	// extr x2, x6, x25, #32
-	WORD $0x4ef48673	// add v19.2d, v19.2d, v20.2d
 	WORD $0xd3607f21	// lsl x1, x25, #32
+	WORD $0x4ef48673	// add v19.2d, v19.2d, v20.2d
 	WORD $0xab0100c9	// adds x9, x6, x1
 	WORD $0xba02032a	// adcs x10, x25, x2
-	WORD $0x3dc22bd1	// ldr q17, [x30, #2208]
 	WORD $0xba0800d0	// adcs x16, x6, x8
 	WORD $0xba070078	// adcs x24, x3, x7
+	WORD $0xad4943d1	// ldp q17, q16, [x30, #288]
 	WORD $0xcb030108	// sub x8, x8, x3
-	WORD $0x6eb21e20	// bit v0.16b, v17.16b, v18.16b
 	WORD $0xeb010339	// subs x25, x25, x1
 	WORD $0xfa020129	// sbcs x9, x9, x2
+	WORD $0x6eb21e20	// bit v0.16b, v17.16b, v18.16b
 	WORD $0xfa08014a	// sbcs x10, x10, x8
-	WORD $0x3dc22fd1	// ldr q17, [x30, #2224]
 	WORD $0xfa070210	// sbcs x16, x16, x7
 	WORD $0xfa070318	// sbcs x24, x24, x7
-	WORD $0x6eb21e21	// bit v1.16b, v17.16b, v18.16b
 	WORD $0xab190231	// adds x17, x17, x25
+	WORD $0x6eb21e01	// bit v1.16b, v16.16b, v18.16b
 	WORD $0xba0902d6	// adcs x22, x22, x9
 	WORD $0xba0a02f7	// adcs x23, x23, x10
-	WORD $0x3dc233d1	// ldr q17, [x30, #2240]
 	WORD $0xba10016b	// adcs x11, x11, x16
+	WORD $0xad4a43d1	// ldp q17, q16, [x30, #320]
 	WORD $0xba18018c	// adcs x12, x12, x24
 	WORD $0xba0701ad	// adcs x13, x13, x7
-	WORD $0x6eb21e22	// bit v2.16b, v17.16b, v18.16b
 	WORD $0x9a0700e6	// adc x6, x7, x7
 	WORD $0x92800018	// movn x24, #0, lsl #0
+	WORD $0x6eb21e22	// bit v2.16b, v17.16b, v18.16b
 	WORD $0xd360ff0e	// lsr x14, x24, #32
-	WORD $0x3dc237d1	// ldr q17, [x30, #2256]
 	WORD $0xd3607f0f	// lsl x15, x24, #32
 	WORD $0x8b180315	// add x21, x24, x24
-	WORD $0x6eb21e23	// bit v3.16b, v17.16b, v18.16b
+	WORD $0x6eb21e03	// bit v3.16b, v16.16b, v18.16b
 	WORD $0xeb1101d1	// subs x17, x14, x17
 	WORD $0xfa1601f6	// sbcs x22, x15, x22
 	WORD $0xfa1702b7	// sbcs x23, x21, x23
-	WORD $0x3dc23bd1	// ldr q17, [x30, #2272]
 	WORD $0xfa0b030b	// sbcs x11, x24, x11
+	WORD $0xad4b43d1	// ldp q17, q16, [x30, #352]
 	WORD $0xfa0c030c	// sbcs x12, x24, x12
 	WORD $0xfa0d030d	// sbcs x13, x24, x13
-	WORD $0x6eb21e24	// bit v4.16b, v17.16b, v18.16b
 	WORD $0xda0600f8	// sbc x24, x7, x6
+	WORD $0x6eb21e24	// bit v4.16b, v17.16b, v18.16b
 	WORD $0xd360ff0e	// lsr x14, x24, #32
-	WORD $0x3dc23fd1	// ldr q17, [x30, #2288]
 	WORD $0xd3607f0f	// lsl x15, x24, #32
 	WORD $0x8b180315	// add x21, x24, x24
+	WORD $0x6eb21e05	// bit v5.16b, v16.16b, v18.16b
 	WORD $0xab0e0231	// adds x17, x17, x14
-	WORD $0x6eb21e25	// bit v5.16b, v17.16b, v18.16b
 	WORD $0xba0f02d6	// adcs x22, x22, x15
 	WORD $0xba1502f7	// adcs x23, x23, x21
 	WORD $0xba18016b	// adcs x11, x11, x24
@@ -40344,48 +40220,45 @@ TEXT vg_p384_comb_madd<>(SB), NOSPLIT|NOFRAME|TOPFRAME, $0-0
 	WORD $0x4ef48673	// add v19.2d, v19.2d, v20.2d
 	WORD $0xa9072f77	// stp x23, x11, [x27, #112]
 	WORD $0xa908376c	// stp x12, x13, [x27, #128]
-	WORD $0x3dc243d1	// ldr q17, [x30, #2304]
 	WORD $0xd2800007	// movz x7, #0, lsl #0
 	WORD $0xa9522408	// ldp x8, x9, [x0, #288]
+	WORD $0xad4c43d1	// ldp q17, q16, [x30, #384]
 	WORD $0xa953400a	// ldp x10, x16, [x0, #304]
-	WORD $0x6eb21e20	// bit v0.16b, v17.16b, v18.16b
 	WORD $0xa9546418	// ldp x24, x25, [x0, #320]
 	WORD $0xf9400001	// ldr x1, [x0, #0]
+	WORD $0x6eb21e20	// bit v0.16b, v17.16b, v18.16b
 	WORD $0x9b087c31	// mul x17, x1, x8
-	WORD $0x3dc247d1	// ldr q17, [x30, #2320]
 	WORD $0x9b097c36	// mul x22, x1, x9
 	WORD $0x9b0a7c37	// mul x23, x1, x10
 	WORD $0x9b107c2b	// mul x11, x1, x16
-	WORD $0x6eb21e21	// bit v1.16b, v17.16b, v18.16b
+	WORD $0x6eb21e01	// bit v1.16b, v16.16b, v18.16b
 	WORD $0x9b187c2c	// mul x12, x1, x24
 	WORD $0x9b197c2d	// mul x13, x1, x25
-	WORD $0x3dc24bd1	// ldr q17, [x30, #2336]
 	WORD $0x9bc87c22	// umulh x2, x1, x8
+	WORD $0xad4d43d1	// ldp q17, q16, [x30, #416]
 	WORD $0xab0202d6	// adds x22, x22, x2
 	WORD $0x9bc97c22	// umulh x2, x1, x9
-	WORD $0x6eb21e22	// bit v2.16b, v17.16b, v18.16b
 	WORD $0xba0202f7	// adcs x23, x23, x2
 	WORD $0x9bca7c22	// umulh x2, x1, x10
+	WORD $0x6eb21e22	// bit v2.16b, v17.16b, v18.16b
 	WORD $0xba02016b	// adcs x11, x11, x2
-	WORD $0x3dc24fd1	// ldr q17, [x30, #2352]
 	WORD $0x9bd07c22	// umulh x2, x1, x16
 	WORD $0xba02018c	// adcs x12, x12, x2
-	WORD $0x6eb21e23	// bit v3.16b, v17.16b, v18.16b
+	WORD $0x6eb21e03	// bit v3.16b, v16.16b, v18.16b
 	WORD $0x9bd87c22	// umulh x2, x1, x24
 	WORD $0xba0201ad	// adcs x13, x13, x2
 	WORD $0x9bd97c22	// umulh x2, x1, x25
-	WORD $0x3dc253d1	// ldr q17, [x30, #2368]
+	WORD $0xad4e43d1	// ldp q17, q16, [x30, #448]
 	WORD $0x9a07004e	// adc x14, x2, x7
 	WORD $0xf9400401	// ldr x1, [x0, #8]
 	WORD $0x9b087c22	// mul x2, x1, x8
-	WORD $0x6eb21e24	// bit v4.16b, v17.16b, v18.16b
 	WORD $0xab0202d6	// adds x22, x22, x2
+	WORD $0x6eb21e24	// bit v4.16b, v17.16b, v18.16b
 	WORD $0x9b097c22	// mul x2, x1, x9
 	WORD $0xba0202f7	// adcs x23, x23, x2
-	WORD $0x3dc257d1	// ldr q17, [x30, #2384]
 	WORD $0x9b0a7c22	// mul x2, x1, x10
+	WORD $0x6eb21e05	// bit v5.16b, v16.16b, v18.16b
 	WORD $0xba02016b	// adcs x11, x11, x2
-	WORD $0x6eb21e25	// bit v5.16b, v17.16b, v18.16b
 	WORD $0x9b107c22	// mul x2, x1, x16
 	WORD $0xba02018c	// adcs x12, x12, x2
 	WORD $0x9b187c22	// mul x2, x1, x24
@@ -40397,48 +40270,45 @@ TEXT vg_p384_comb_madd<>(SB), NOSPLIT|NOFRAME|TOPFRAME, $0-0
 	WORD $0x9a0700ef	// adc x15, x7, x7
 	WORD $0x9bc87c22	// umulh x2, x1, x8
 	WORD $0xab0202f7	// adds x23, x23, x2
-	WORD $0x3dc25bd1	// ldr q17, [x30, #2400]
 	WORD $0x9bc97c22	// umulh x2, x1, x9
+	WORD $0xad4f43d1	// ldp q17, q16, [x30, #480]
 	WORD $0xba02016b	// adcs x11, x11, x2
-	WORD $0x6eb21e20	// bit v0.16b, v17.16b, v18.16b
 	WORD $0x9bca7c22	// umulh x2, x1, x10
 	WORD $0xba02018c	// adcs x12, x12, x2
+	WORD $0x6eb21e20	// bit v0.16b, v17.16b, v18.16b
 	WORD $0x9bd07c22	// umulh x2, x1, x16
-	WORD $0x3dc25fd1	// ldr q17, [x30, #2416]
 	WORD $0xba0201ad	// adcs x13, x13, x2
 	WORD $0x9bd87c22	// umulh x2, x1, x24
 	WORD $0xba0201ce	// adcs x14, x14, x2
-	WORD $0x6eb21e21	// bit v1.16b, v17.16b, v18.16b
+	WORD $0x6eb21e01	// bit v1.16b, v16.16b, v18.16b
 	WORD $0x9bd97c22	// umulh x2, x1, x25
 	WORD $0x9a0201ef	// adc x15, x15, x2
-	WORD $0x3dc263d1	// ldr q17, [x30, #2432]
 	WORD $0xf9400801	// ldr x1, [x0, #16]
+	WORD $0xad5043d1	// ldp q17, q16, [x30, #512]
 	WORD $0x9b087c22	// mul x2, x1, x8
 	WORD $0xab0202f7	// adds x23, x23, x2
-	WORD $0x6eb21e22	// bit v2.16b, v17.16b, v18.16b
 	WORD $0x9b097c22	// mul x2, x1, x9
+	WORD $0x6eb21e22	// bit v2.16b, v17.16b, v18.16b
 	WORD $0xba02016b	// adcs x11, x11, x2
 	WORD $0x9b0a7c22	// mul x2, x1, x10
-	WORD $0x3dc267d1	// ldr q17, [x30, #2448]
 	WORD $0xba02018c	// adcs x12, x12, x2
 	WORD $0x9b107c22	// mul x2, x1, x16
+	WORD $0x6eb21e03	// bit v3.16b, v16.16b, v18.16b
 	WORD $0xba0201ad	// adcs x13, x13, x2
-	WORD $0x6eb21e23	// bit v3.16b, v17.16b, v18.16b
 	WORD $0x9b187c22	// mul x2, x1, x24
 	WORD $0xba0201ce	// adcs x14, x14, x2
-	WORD $0x3dc26bd1	// ldr q17, [x30, #2464]
+	WORD $0xad5143d1	// ldp q17, q16, [x30, #544]
 	WORD $0x9b197c22	// mul x2, x1, x25
 	WORD $0xba0201ef	// adcs x15, x15, x2
 	WORD $0x9a0700f5	// adc x21, x7, x7
-	WORD $0x6eb21e24	// bit v4.16b, v17.16b, v18.16b
 	WORD $0x9bc87c22	// umulh x2, x1, x8
+	WORD $0x6eb21e24	// bit v4.16b, v17.16b, v18.16b
 	WORD $0xab02016b	// adds x11, x11, x2
 	WORD $0x9bc97c22	// umulh x2, x1, x9
-	WORD $0x3dc26fd1	// ldr q17, [x30, #2480]
 	WORD $0xba02018c	// adcs x12, x12, x2
+	WORD $0x6eb21e05	// bit v5.16b, v16.16b, v18.16b
 	WORD $0x9bca7c22	// umulh x2, x1, x10
 	WORD $0xba0201ad	// adcs x13, x13, x2
-	WORD $0x6eb21e25	// bit v5.16b, v17.16b, v18.16b
 	WORD $0x9bd07c22	// umulh x2, x1, x16
 	WORD $0xba0201ce	// adcs x14, x14, x2
 	WORD $0x6ef88e72	// cmeq v18.2d, v19.2d, v24.2d
@@ -40449,48 +40319,45 @@ TEXT vg_p384_comb_madd<>(SB), NOSPLIT|NOFRAME|TOPFRAME, $0-0
 	WORD $0x9a0202b5	// adc x21, x21, x2
 	WORD $0xf9400c01	// ldr x1, [x0, #24]
 	WORD $0x9b087c22	// mul x2, x1, x8
-	WORD $0x3dc273d1	// ldr q17, [x30, #2496]
 	WORD $0xab02016b	// adds x11, x11, x2
+	WORD $0xad5243d1	// ldp q17, q16, [x30, #576]
 	WORD $0x9b097c22	// mul x2, x1, x9
-	WORD $0x6eb21e20	// bit v0.16b, v17.16b, v18.16b
 	WORD $0xba02018c	// adcs x12, x12, x2
 	WORD $0x9b0a7c22	// mul x2, x1, x10
+	WORD $0x6eb21e20	// bit v0.16b, v17.16b, v18.16b
 	WORD $0xba0201ad	// adcs x13, x13, x2
-	WORD $0x3dc277d1	// ldr q17, [x30, #2512]
 	WORD $0x9b107c22	// mul x2, x1, x16
 	WORD $0xba0201ce	// adcs x14, x14, x2
+	WORD $0x6eb21e01	// bit v1.16b, v16.16b, v18.16b
 	WORD $0x9b187c22	// mul x2, x1, x24
-	WORD $0x6eb21e21	// bit v1.16b, v17.16b, v18.16b
 	WORD $0xba0201ef	// adcs x15, x15, x2
 	WORD $0x9b197c22	// mul x2, x1, x25
 	WORD $0xba0202b5	// adcs x21, x21, x2
-	WORD $0x3dc27bd1	// ldr q17, [x30, #2528]
+	WORD $0xad5343d1	// ldp q17, q16, [x30, #608]
 	WORD $0x9a0700e4	// adc x4, x7, x7
 	WORD $0x9bc87c22	// umulh x2, x1, x8
-	WORD $0x6eb21e22	// bit v2.16b, v17.16b, v18.16b
 	WORD $0xab02018c	// adds x12, x12, x2
+	WORD $0x6eb21e22	// bit v2.16b, v17.16b, v18.16b
 	WORD $0x9bc97c22	// umulh x2, x1, x9
 	WORD $0xba0201ad	// adcs x13, x13, x2
-	WORD $0x3dc27fd1	// ldr q17, [x30, #2544]
 	WORD $0x9bca7c22	// umulh x2, x1, x10
 	WORD $0xba0201ce	// adcs x14, x14, x2
+	WORD $0x6eb21e03	// bit v3.16b, v16.16b, v18.16b
 	WORD $0x9bd07c22	// umulh x2, x1, x16
-	WORD $0x6eb21e23	// bit v3.16b, v17.16b, v18.16b
 	WORD $0xba0201ef	// adcs x15, x15, x2
 	WORD $0x9bd87c22	// umulh x2, x1, x24
+	WORD $0xad5443d1	// ldp q17, q16, [x30, #640]
 	WORD $0xba0202b5	// adcs x21, x21, x2
-	WORD $0x3dc283d1	// ldr q17, [x30, #2560]
 	WORD $0x9bd97c22	// umulh x2, x1, x25
 	WORD $0x9a020084	// adc x4, x4, x2
-	WORD $0x6eb21e24	// bit v4.16b, v17.16b, v18.16b
 	WORD $0xf9401001	// ldr x1, [x0, #32]
+	WORD $0x6eb21e24	// bit v4.16b, v17.16b, v18.16b
 	WORD $0x9b087c22	// mul x2, x1, x8
 	WORD $0xab02018c	// adds x12, x12, x2
-	WORD $0x3dc287d1	// ldr q17, [x30, #2576]
 	WORD $0x9b097c22	// mul x2, x1, x9
+	WORD $0x6eb21e05	// bit v5.16b, v16.16b, v18.16b
 	WORD $0xba0201ad	// adcs x13, x13, x2
 	WORD $0x9b0a7c22	// mul x2, x1, x10
-	WORD $0x6eb21e25	// bit v5.16b, v17.16b, v18.16b
 	WORD $0xba0201ce	// adcs x14, x14, x2
 	WORD $0x9b107c22	// mul x2, x1, x16
 	WORD $0x6ef88e72	// cmeq v18.2d, v19.2d, v24.2d
@@ -40501,126 +40368,119 @@ TEXT vg_p384_comb_madd<>(SB), NOSPLIT|NOFRAME|TOPFRAME, $0-0
 	WORD $0x9b197c22	// mul x2, x1, x25
 	WORD $0xba020084	// adcs x4, x4, x2
 	WORD $0x9a0700e5	// adc x5, x7, x7
-	WORD $0x3dc28bd1	// ldr q17, [x30, #2592]
+	WORD $0xad5543d1	// ldp q17, q16, [x30, #672]
 	WORD $0x9bc87c22	// umulh x2, x1, x8
 	WORD $0xab0201ad	// adds x13, x13, x2
 	WORD $0x9bc97c22	// umulh x2, x1, x9
-	WORD $0x6eb21e20	// bit v0.16b, v17.16b, v18.16b
 	WORD $0xba0201ce	// adcs x14, x14, x2
+	WORD $0x6eb21e20	// bit v0.16b, v17.16b, v18.16b
 	WORD $0x9bca7c22	// umulh x2, x1, x10
-	WORD $0x3dc28fd1	// ldr q17, [x30, #2608]
 	WORD $0xba0201ef	// adcs x15, x15, x2
 	WORD $0x9bd07c22	// umulh x2, x1, x16
+	WORD $0x6eb21e01	// bit v1.16b, v16.16b, v18.16b
 	WORD $0xba0202b5	// adcs x21, x21, x2
-	WORD $0x6eb21e21	// bit v1.16b, v17.16b, v18.16b
 	WORD $0x9bd87c22	// umulh x2, x1, x24
 	WORD $0xba020084	// adcs x4, x4, x2
 	WORD $0x9bd97c22	// umulh x2, x1, x25
-	WORD $0x3dc293d1	// ldr q17, [x30, #2624]
+	WORD $0xad5643d1	// ldp q17, q16, [x30, #704]
 	WORD $0x9a0200a5	// adc x5, x5, x2
 	WORD $0xf9401401	// ldr x1, [x0, #40]
 	WORD $0x9b087c22	// mul x2, x1, x8
 	WORD $0x6eb21e22	// bit v2.16b, v17.16b, v18.16b
 	WORD $0xab0201ad	// adds x13, x13, x2
 	WORD $0x9b097c22	// mul x2, x1, x9
-	WORD $0x3dc297d1	// ldr q17, [x30, #2640]
 	WORD $0xba0201ce	// adcs x14, x14, x2
 	WORD $0x9b0a7c22	// mul x2, x1, x10
+	WORD $0x6eb21e03	// bit v3.16b, v16.16b, v18.16b
 	WORD $0xba0201ef	// adcs x15, x15, x2
-	WORD $0x6eb21e23	// bit v3.16b, v17.16b, v18.16b
 	WORD $0x9b107c22	// mul x2, x1, x16
 	WORD $0xba0202b5	// adcs x21, x21, x2
+	WORD $0xad5743d1	// ldp q17, q16, [x30, #736]
 	WORD $0x9b187c22	// mul x2, x1, x24
-	WORD $0x3dc29bd1	// ldr q17, [x30, #2656]
 	WORD $0xba020084	// adcs x4, x4, x2
 	WORD $0x9b197c22	// mul x2, x1, x25
-	WORD $0x6eb21e24	// bit v4.16b, v17.16b, v18.16b
 	WORD $0xba0200a5	// adcs x5, x5, x2
+	WORD $0x6eb21e24	// bit v4.16b, v17.16b, v18.16b
 	WORD $0x9a0700e6	// adc x6, x7, x7
 	WORD $0x9bc87c22	// umulh x2, x1, x8
-	WORD $0x3dc29fd1	// ldr q17, [x30, #2672]
 	WORD $0xab0201ce	// adds x14, x14, x2
+	WORD $0x6eb21e05	// bit v5.16b, v16.16b, v18.16b
 	WORD $0x9bc97c22	// umulh x2, x1, x9
 	WORD $0xba0201ef	// adcs x15, x15, x2
-	WORD $0x6eb21e25	// bit v5.16b, v17.16b, v18.16b
 	WORD $0x9bca7c22	// umulh x2, x1, x10
+	WORD $0x6ef88e72	// cmeq v18.2d, v19.2d, v24.2d
 	WORD $0xba0202b5	// adcs x21, x21, x2
 	WORD $0x9bd07c22	// umulh x2, x1, x16
-	WORD $0x6ef88e72	// cmeq v18.2d, v19.2d, v24.2d
 	WORD $0xba020084	// adcs x4, x4, x2
 	WORD $0x9bd87c22	// umulh x2, x1, x24
 	WORD $0x4ef48673	// add v19.2d, v19.2d, v20.2d
 	WORD $0xba0200a5	// adcs x5, x5, x2
 	WORD $0x9bd97c22	// umulh x2, x1, x25
 	WORD $0x9a0200c6	// adc x6, x6, x2
-	WORD $0x3dc2a3d1	// ldr q17, [x30, #2688]
+	WORD $0xad5843d1	// ldp q17, q16, [x30, #768]
 	WORD $0x93c680f8	// extr x24, x7, x6, #32
 	WORD $0x93c580d0	// extr x16, x6, x5, #32
 	WORD $0x93c480aa	// extr x10, x5, x4, #32
-	WORD $0x6eb21e20	// bit v0.16b, v17.16b, v18.16b
 	WORD $0x93d58089	// extr x9, x4, x21, #32
+	WORD $0x6eb21e20	// bit v0.16b, v17.16b, v18.16b
 	WORD $0x93cf82a8	// extr x8, x21, x15, #32
 	WORD $0x93ce81e2	// extr x2, x15, x14, #32
-	WORD $0x3dc2a7d1	// ldr q17, [x30, #2704]
 	WORD $0xd3607dc1	// lsl x1, x14, #32
+	WORD $0x6eb21e01	// bit v1.16b, v16.16b, v18.16b
 	WORD $0xab0e0231	// adds x17, x17, x14
-	WORD $0x6eb21e21	// bit v1.16b, v17.16b, v18.16b
 	WORD $0xba0f02d6	// adcs x22, x22, x15
 	WORD $0xba1502f7	// adcs x23, x23, x21
 	WORD $0xba04016b	// adcs x11, x11, x4
-	WORD $0x3dc2abd1	// ldr q17, [x30, #2720]
+	WORD $0xad5943d1	// ldp q17, q16, [x30, #800]
 	WORD $0xba05018c	// adcs x12, x12, x5
 	WORD $0xba0601ad	// adcs x13, x13, x6
 	WORD $0x9a0700f9	// adc x25, x7, x7
 	WORD $0x6eb21e22	// bit v2.16b, v17.16b, v18.16b
 	WORD $0xab0e004e	// adds x14, x2, x14
 	WORD $0xba0f010f	// adcs x15, x8, x15
-	WORD $0x3dc2afd1	// ldr q17, [x30, #2736]
 	WORD $0xba150135	// adcs x21, x9, x21
 	WORD $0xba040144	// adcs x4, x10, x4
+	WORD $0x6eb21e03	// bit v3.16b, v16.16b, v18.16b
 	WORD $0xba050205	// adcs x5, x16, x5
-	WORD $0x6eb21e23	// bit v3.16b, v17.16b, v18.16b
 	WORD $0xba060306	// adcs x6, x24, x6
 	WORD $0x9a0700e3	// adc x3, x7, x7
+	WORD $0xad5a43d1	// ldp q17, q16, [x30, #832]
 	WORD $0xab0102d6	// adds x22, x22, x1
-	WORD $0x3dc2b3d1	// ldr q17, [x30, #2752]
 	WORD $0xba0e02f7	// adcs x23, x23, x14
 	WORD $0xba0f016b	// adcs x11, x11, x15
-	WORD $0xba15018c	// adcs x12, x12, x21
 	WORD $0x6eb21e24	// bit v4.16b, v17.16b, v18.16b
+	WORD $0xba15018c	// adcs x12, x12, x21
 	WORD $0xba0401ad	// adcs x13, x13, x4
 	WORD $0xba050339	// adcs x25, x25, x5
-	WORD $0x3dc2b7d1	// ldr q17, [x30, #2768]
 	WORD $0xba0700c6	// adcs x6, x6, x7
+	WORD $0x6eb21e05	// bit v5.16b, v16.16b, v18.16b
 	WORD $0xba070063	// adcs x3, x3, x7
 	WORD $0xeb010231	// subs x17, x17, x1
-	WORD $0x6eb21e25	// bit v5.16b, v17.16b, v18.16b
 	WORD $0xfa0202d6	// sbcs x22, x22, x2
+	WORD $0x6ef88e72	// cmeq v18.2d, v19.2d, v24.2d
 	WORD $0xfa0802f7	// sbcs x23, x23, x8
 	WORD $0xfa09016b	// sbcs x11, x11, x9
-	WORD $0x6ef88e72	// cmeq v18.2d, v19.2d, v24.2d
 	WORD $0xfa0a018c	// sbcs x12, x12, x10
 	WORD $0xfa1001ad	// sbcs x13, x13, x16
-	WORD $0xfa180339	// sbcs x25, x25, x24
 	WORD $0x4ef48673	// add v19.2d, v19.2d, v20.2d
+	WORD $0xfa180339	// sbcs x25, x25, x24
 	WORD $0xfa0700c6	// sbcs x6, x6, x7
 	WORD $0xfa070063	// sbcs x3, x3, x7
-	WORD $0x3dc2bbd1	// ldr q17, [x30, #2784]
+	WORD $0xad5b43d1	// ldp q17, q16, [x30, #864]
 	WORD $0x93c68068	// extr x8, x3, x6, #32
 	WORD $0x93d980c2	// extr x2, x6, x25, #32
 	WORD $0xd3607f21	// lsl x1, x25, #32
-	WORD $0x6eb21e20	// bit v0.16b, v17.16b, v18.16b
 	WORD $0xab0100c9	// adds x9, x6, x1
+	WORD $0x6eb21e20	// bit v0.16b, v17.16b, v18.16b
 	WORD $0xba02032a	// adcs x10, x25, x2
 	WORD $0xba0800d0	// adcs x16, x6, x8
-	WORD $0x3dc2bfd1	// ldr q17, [x30, #2800]
 	WORD $0xba070078	// adcs x24, x3, x7
+	WORD $0x6eb21e01	// bit v1.16b, v16.16b, v18.16b
 	WORD $0xcb030108	// sub x8, x8, x3
-	WORD $0x6eb21e21	// bit v1.16b, v17.16b, v18.16b
 	WORD $0xeb010339	// subs x25, x25, x1
 	WORD $0xfa020129	// sbcs x9, x9, x2
 	WORD $0xfa08014a	// sbcs x10, x10, x8
-	WORD $0x3dc2c3d1	// ldr q17, [x30, #2816]
+	WORD $0xad5c43d1	// ldp q17, q16, [x30, #896]
 	WORD $0xfa070210	// sbcs x16, x16, x7
 	WORD $0xfa070318	// sbcs x24, x24, x7
 	WORD $0xab190231	// adds x17, x17, x25
@@ -40628,286 +40488,270 @@ TEXT vg_p384_comb_madd<>(SB), NOSPLIT|NOFRAME|TOPFRAME, $0-0
 	WORD $0xba0902d6	// adcs x22, x22, x9
 	WORD $0xba0a02f7	// adcs x23, x23, x10
 	WORD $0xba10016b	// adcs x11, x11, x16
-	WORD $0x3dc2c7d1	// ldr q17, [x30, #2832]
+	WORD $0x6eb21e03	// bit v3.16b, v16.16b, v18.16b
 	WORD $0xba18018c	// adcs x12, x12, x24
 	WORD $0xba0701ad	// adcs x13, x13, x7
-	WORD $0x6eb21e23	// bit v3.16b, v17.16b, v18.16b
 	WORD $0x9a0700e6	// adc x6, x7, x7
 	WORD $0x92800018	// movn x24, #0, lsl #0
+	WORD $0xad5d43d1	// ldp q17, q16, [x30, #928]
 	WORD $0xd360ff0e	// lsr x14, x24, #32
-	WORD $0x3dc2cbd1	// ldr q17, [x30, #2848]
 	WORD $0xd3607f0f	// lsl x15, x24, #32
 	WORD $0x8b180315	// add x21, x24, x24
-	WORD $0xeb1101d1	// subs x17, x14, x17
 	WORD $0x6eb21e24	// bit v4.16b, v17.16b, v18.16b
+	WORD $0xeb1101d1	// subs x17, x14, x17
 	WORD $0xfa1601f6	// sbcs x22, x15, x22
 	WORD $0xfa1702b7	// sbcs x23, x21, x23
 	WORD $0xfa0b030b	// sbcs x11, x24, x11
-	WORD $0x3dc2cfd1	// ldr q17, [x30, #2864]
+	WORD $0x6eb21e05	// bit v5.16b, v16.16b, v18.16b
 	WORD $0xfa0c030c	// sbcs x12, x24, x12
 	WORD $0xfa0d030d	// sbcs x13, x24, x13
-	WORD $0x6eb21e25	// bit v5.16b, v17.16b, v18.16b
 	WORD $0xda0600f8	// sbc x24, x7, x6
+	WORD $0x910f03de	// add x30, x30, #960
 	WORD $0xd360ff0e	// lsr x14, x24, #32
 	WORD $0xd3607f0f	// lsl x15, x24, #32
-	WORD $0x6ef88e72	// cmeq v18.2d, v19.2d, v24.2d
 	WORD $0x8b180315	// add x21, x24, x24
 	WORD $0xab0e0231	// adds x17, x17, x14
+	WORD $0x6ef88e72	// cmeq v18.2d, v19.2d, v24.2d
 	WORD $0xba0f02d6	// adcs x22, x22, x15
-	WORD $0x4ef48673	// add v19.2d, v19.2d, v20.2d
 	WORD $0xba1502f7	// adcs x23, x23, x21
 	WORD $0xba18016b	// adcs x11, x11, x24
-	WORD $0x3dc2d3d1	// ldr q17, [x30, #2880]
+	WORD $0x4ef48673	// add v19.2d, v19.2d, v20.2d
 	WORD $0xba18018c	// adcs x12, x12, x24
 	WORD $0xba1801ad	// adcs x13, x13, x24
 	WORD $0xa90f5811	// stp x17, x22, [x0, #240]
-	WORD $0x6eb21e20	// bit v0.16b, v17.16b, v18.16b
 	WORD $0xa9102c17	// stp x23, x11, [x0, #256]
+	WORD $0xad4043d1	// ldp q17, q16, [x30, #0]
 	WORD $0xa911340c	// stp x12, x13, [x0, #272]
 	WORD $0xd2800007	// movz x7, #0, lsl #0
-	WORD $0x3dc2d7d1	// ldr q17, [x30, #2896]
 	WORD $0xa9522408	// ldp x8, x9, [x0, #288]
+	WORD $0x6eb21e20	// bit v0.16b, v17.16b, v18.16b
 	WORD $0xa953400a	// ldp x10, x16, [x0, #304]
 	WORD $0xa9546418	// ldp x24, x25, [x0, #320]
-	WORD $0x6eb21e21	// bit v1.16b, v17.16b, v18.16b
 	WORD $0xf9403001	// ldr x1, [x0, #96]
 	WORD $0x9b087c31	// mul x17, x1, x8
-	WORD $0x3dc2dbd1	// ldr q17, [x30, #2912]
+	WORD $0x6eb21e01	// bit v1.16b, v16.16b, v18.16b
 	WORD $0x9b097c36	// mul x22, x1, x9
 	WORD $0x9b0a7c37	// mul x23, x1, x10
 	WORD $0x9b107c2b	// mul x11, x1, x16
-	WORD $0x6eb21e22	// bit v2.16b, v17.16b, v18.16b
+	WORD $0xad4143d1	// ldp q17, q16, [x30, #32]
 	WORD $0x9b187c2c	// mul x12, x1, x24
 	WORD $0x9b197c2d	// mul x13, x1, x25
 	WORD $0x9bc87c22	// umulh x2, x1, x8
-	WORD $0x3dc2dfd1	// ldr q17, [x30, #2928]
+	WORD $0x6eb21e22	// bit v2.16b, v17.16b, v18.16b
 	WORD $0xab0202d6	// adds x22, x22, x2
 	WORD $0x9bc97c22	// umulh x2, x1, x9
 	WORD $0xba0202f7	// adcs x23, x23, x2
-	WORD $0x6eb21e23	// bit v3.16b, v17.16b, v18.16b
 	WORD $0x9bca7c22	// umulh x2, x1, x10
+	WORD $0x6eb21e03	// bit v3.16b, v16.16b, v18.16b
 	WORD $0xba02016b	// adcs x11, x11, x2
-	WORD $0x3dc2e3d1	// ldr q17, [x30, #2944]
 	WORD $0x9bd07c22	// umulh x2, x1, x16
 	WORD $0xba02018c	// adcs x12, x12, x2
+	WORD $0xad4243d1	// ldp q17, q16, [x30, #64]
 	WORD $0x9bd87c22	// umulh x2, x1, x24
-	WORD $0x6eb21e24	// bit v4.16b, v17.16b, v18.16b
 	WORD $0xba0201ad	// adcs x13, x13, x2
 	WORD $0x9bd97c22	// umulh x2, x1, x25
 	WORD $0x9a07004e	// adc x14, x2, x7
-	WORD $0x3dc2e7d1	// ldr q17, [x30, #2960]
+	WORD $0x6eb21e24	// bit v4.16b, v17.16b, v18.16b
 	WORD $0xf9403401	// ldr x1, [x0, #104]
 	WORD $0x9b087c22	// mul x2, x1, x8
-	WORD $0x6eb21e25	// bit v5.16b, v17.16b, v18.16b
 	WORD $0xab0202d6	// adds x22, x22, x2
+	WORD $0x6eb21e05	// bit v5.16b, v16.16b, v18.16b
 	WORD $0x9b097c22	// mul x2, x1, x9
 	WORD $0xba0202f7	// adcs x23, x23, x2
-	WORD $0x6ef88e72	// cmeq v18.2d, v19.2d, v24.2d
 	WORD $0x9b0a7c22	// mul x2, x1, x10
 	WORD $0xba02016b	// adcs x11, x11, x2
+	WORD $0x6ef88e72	// cmeq v18.2d, v19.2d, v24.2d
 	WORD $0x9b107c22	// mul x2, x1, x16
-	WORD $0x4ef48673	// add v19.2d, v19.2d, v20.2d
 	WORD $0xba02018c	// adcs x12, x12, x2
 	WORD $0x9b187c22	// mul x2, x1, x24
+	WORD $0x4ef48673	// add v19.2d, v19.2d, v20.2d
 	WORD $0xba0201ad	// adcs x13, x13, x2
-	WORD $0x3dc2ebd1	// ldr q17, [x30, #2976]
 	WORD $0x9b197c22	// mul x2, x1, x25
 	WORD $0xba0201ce	// adcs x14, x14, x2
-	WORD $0x6eb21e20	// bit v0.16b, v17.16b, v18.16b
 	WORD $0x9a0700ef	// adc x15, x7, x7
+	WORD $0xad4343d1	// ldp q17, q16, [x30, #96]
 	WORD $0x9bc87c22	// umulh x2, x1, x8
 	WORD $0xab0202f7	// adds x23, x23, x2
-	WORD $0x3dc2efd1	// ldr q17, [x30, #2992]
 	WORD $0x9bc97c22	// umulh x2, x1, x9
+	WORD $0x6eb21e20	// bit v0.16b, v17.16b, v18.16b
 	WORD $0xba02016b	// adcs x11, x11, x2
 	WORD $0x9bca7c22	// umulh x2, x1, x10
-	WORD $0x6eb21e21	// bit v1.16b, v17.16b, v18.16b
 	WORD $0xba02018c	// adcs x12, x12, x2
+	WORD $0x6eb21e01	// bit v1.16b, v16.16b, v18.16b
 	WORD $0x9bd07c22	// umulh x2, x1, x16
 	WORD $0xba0201ad	// adcs x13, x13, x2
-	WORD $0x3dc2f3d1	// ldr q17, [x30, #3008]
 	WORD $0x9bd87c22	// umulh x2, x1, x24
 	WORD $0xba0201ce	// adcs x14, x14, x2
-	WORD $0x6eb21e22	// bit v2.16b, v17.16b, v18.16b
+	WORD $0xad4443d1	// ldp q17, q16, [x30, #128]
 	WORD $0x9bd97c22	// umulh x2, x1, x25
 	WORD $0x9a0201ef	// adc x15, x15, x2
 	WORD $0xf9403801	// ldr x1, [x0, #112]
-	WORD $0x3dc2f7d1	// ldr q17, [x30, #3024]
+	WORD $0x6eb21e22	// bit v2.16b, v17.16b, v18.16b
 	WORD $0x9b087c22	// mul x2, x1, x8
 	WORD $0xab0202f7	// adds x23, x23, x2
 	WORD $0x9b097c22	// mul x2, x1, x9
-	WORD $0x6eb21e23	// bit v3.16b, v17.16b, v18.16b
 	WORD $0xba02016b	// adcs x11, x11, x2
+	WORD $0x6eb21e03	// bit v3.16b, v16.16b, v18.16b
 	WORD $0x9b0a7c22	// mul x2, x1, x10
-	WORD $0x3dc2fbd1	// ldr q17, [x30, #3040]
 	WORD $0xba02018c	// adcs x12, x12, x2
 	WORD $0x9b107c22	// mul x2, x1, x16
+	WORD $0xad4543d1	// ldp q17, q16, [x30, #160]
 	WORD $0xba0201ad	// adcs x13, x13, x2
-	WORD $0x6eb21e24	// bit v4.16b, v17.16b, v18.16b
 	WORD $0x9b187c22	// mul x2, x1, x24
 	WORD $0xba0201ce	// adcs x14, x14, x2
 	WORD $0x9b197c22	// mul x2, x1, x25
-	WORD $0x3dc2ffd1	// ldr q17, [x30, #3056]
+	WORD $0x6eb21e24	// bit v4.16b, v17.16b, v18.16b
 	WORD $0xba0201ef	// adcs x15, x15, x2
 	WORD $0x9a0700f5	// adc x21, x7, x7
 	WORD $0x9bc87c22	// umulh x2, x1, x8
-	WORD $0x6eb21e25	// bit v5.16b, v17.16b, v18.16b
+	WORD $0x6eb21e05	// bit v5.16b, v16.16b, v18.16b
 	WORD $0xab02016b	// adds x11, x11, x2
 	WORD $0x9bc97c22	// umulh x2, x1, x9
-	WORD $0x6ef88e72	// cmeq v18.2d, v19.2d, v24.2d
 	WORD $0xba02018c	// adcs x12, x12, x2
 	WORD $0x9bca7c22	// umulh x2, x1, x10
+	WORD $0x6ef88e72	// cmeq v18.2d, v19.2d, v24.2d
 	WORD $0xba0201ad	// adcs x13, x13, x2
-	WORD $0x4ef48673	// add v19.2d, v19.2d, v20.2d
 	WORD $0x9bd07c22	// umulh x2, x1, x16
 	WORD $0xba0201ce	// adcs x14, x14, x2
+	WORD $0x4ef48673	// add v19.2d, v19.2d, v20.2d
 	WORD $0x9bd87c22	// umulh x2, x1, x24
-	WORD $0x3dc303d1	// ldr q17, [x30, #3072]
 	WORD $0xba0201ef	// adcs x15, x15, x2
 	WORD $0x9bd97c22	// umulh x2, x1, x25
+	WORD $0xad4643d1	// ldp q17, q16, [x30, #192]
 	WORD $0x9a0202b5	// adc x21, x21, x2
-	WORD $0x6eb21e20	// bit v0.16b, v17.16b, v18.16b
 	WORD $0xf9403c01	// ldr x1, [x0, #120]
 	WORD $0x9b087c22	// mul x2, x1, x8
-	WORD $0x3dc307d1	// ldr q17, [x30, #3088]
 	WORD $0xab02016b	// adds x11, x11, x2
+	WORD $0x6eb21e20	// bit v0.16b, v17.16b, v18.16b
 	WORD $0x9b097c22	// mul x2, x1, x9
 	WORD $0xba02018c	// adcs x12, x12, x2
-	WORD $0x6eb21e21	// bit v1.16b, v17.16b, v18.16b
 	WORD $0x9b0a7c22	// mul x2, x1, x10
+	WORD $0x6eb21e01	// bit v1.16b, v16.16b, v18.16b
 	WORD $0xba0201ad	// adcs x13, x13, x2
 	WORD $0x9b107c22	// mul x2, x1, x16
-	WORD $0x3dc30bd1	// ldr q17, [x30, #3104]
 	WORD $0xba0201ce	// adcs x14, x14, x2
 	WORD $0x9b187c22	// mul x2, x1, x24
-	WORD $0x6eb21e22	// bit v2.16b, v17.16b, v18.16b
+	WORD $0xad4743d1	// ldp q17, q16, [x30, #224]
 	WORD $0xba0201ef	// adcs x15, x15, x2
 	WORD $0x9b197c22	// mul x2, x1, x25
 	WORD $0xba0202b5	// adcs x21, x21, x2
-	WORD $0x3dc30fd1	// ldr q17, [x30, #3120]
+	WORD $0x6eb21e22	// bit v2.16b, v17.16b, v18.16b
 	WORD $0x9a0700e4	// adc x4, x7, x7
 	WORD $0x9bc87c22	// umulh x2, x1, x8
 	WORD $0xab02018c	// adds x12, x12, x2
-	WORD $0x6eb21e23	// bit v3.16b, v17.16b, v18.16b
 	WORD $0x9bc97c22	// umulh x2, x1, x9
+	WORD $0x6eb21e03	// bit v3.16b, v16.16b, v18.16b
 	WORD $0xba0201ad	// adcs x13, x13, x2
 	WORD $0x9bca7c22	// umulh x2, x1, x10
-	WORD $0x3dc313d1	// ldr q17, [x30, #3136]
 	WORD $0xba0201ce	// adcs x14, x14, x2
+	WORD $0xad4843d1	// ldp q17, q16, [x30, #256]
 	WORD $0x9bd07c22	// umulh x2, x1, x16
-	WORD $0x6eb21e24	// bit v4.16b, v17.16b, v18.16b
 	WORD $0xba0201ef	// adcs x15, x15, x2
 	WORD $0x9bd87c22	// umulh x2, x1, x24
 	WORD $0xba0202b5	// adcs x21, x21, x2
-	WORD $0x3dc317d1	// ldr q17, [x30, #3152]
+	WORD $0x6eb21e24	// bit v4.16b, v17.16b, v18.16b
 	WORD $0x9bd97c22	// umulh x2, x1, x25
 	WORD $0x9a020084	// adc x4, x4, x2
 	WORD $0xf9404001	// ldr x1, [x0, #128]
-	WORD $0x6eb21e25	// bit v5.16b, v17.16b, v18.16b
+	WORD $0x6eb21e05	// bit v5.16b, v16.16b, v18.16b
 	WORD $0x9b087c22	// mul x2, x1, x8
 	WORD $0xab02018c	// adds x12, x12, x2
 	WORD $0x9b097c22	// mul x2, x1, x9
 	WORD $0x6ef88e72	// cmeq v18.2d, v19.2d, v24.2d
 	WORD $0xba0201ad	// adcs x13, x13, x2
 	WORD $0x9b0a7c22	// mul x2, x1, x10
-	WORD $0x4ef48673	// add v19.2d, v19.2d, v20.2d
 	WORD $0xba0201ce	// adcs x14, x14, x2
 	WORD $0x9b107c22	// mul x2, x1, x16
+	WORD $0x4ef48673	// add v19.2d, v19.2d, v20.2d
 	WORD $0xba0201ef	// adcs x15, x15, x2
-	WORD $0x3dc31bd1	// ldr q17, [x30, #3168]
 	WORD $0x9b187c22	// mul x2, x1, x24
 	WORD $0xba0202b5	// adcs x21, x21, x2
+	WORD $0xad4943d1	// ldp q17, q16, [x30, #288]
 	WORD $0x9b197c22	// mul x2, x1, x25
-	WORD $0x6eb21e20	// bit v0.16b, v17.16b, v18.16b
 	WORD $0xba020084	// adcs x4, x4, x2
 	WORD $0x9a0700e5	// adc x5, x7, x7
-	WORD $0x3dc31fd1	// ldr q17, [x30, #3184]
 	WORD $0x9bc87c22	// umulh x2, x1, x8
+	WORD $0x6eb21e20	// bit v0.16b, v17.16b, v18.16b
 	WORD $0xab0201ad	// adds x13, x13, x2
 	WORD $0x9bc97c22	// umulh x2, x1, x9
-	WORD $0x6eb21e21	// bit v1.16b, v17.16b, v18.16b
 	WORD $0xba0201ce	// adcs x14, x14, x2
+	WORD $0x6eb21e01	// bit v1.16b, v16.16b, v18.16b
 	WORD $0x9bca7c22	// umulh x2, x1, x10
 	WORD $0xba0201ef	// adcs x15, x15, x2
-	WORD $0x3dc323d1	// ldr q17, [x30, #3200]
 	WORD $0x9bd07c22	// umulh x2, x1, x16
 	WORD $0xba0202b5	// adcs x21, x21, x2
+	WORD $0xad4a43d1	// ldp q17, q16, [x30, #320]
 	WORD $0x9bd87c22	// umulh x2, x1, x24
-	WORD $0x6eb21e22	// bit v2.16b, v17.16b, v18.16b
 	WORD $0xba020084	// adcs x4, x4, x2
 	WORD $0x9bd97c22	// umulh x2, x1, x25
-	WORD $0x3dc327d1	// ldr q17, [x30, #3216]
+	WORD $0x6eb21e22	// bit v2.16b, v17.16b, v18.16b
 	WORD $0x9a0200a5	// adc x5, x5, x2
 	WORD $0xf9404401	// ldr x1, [x0, #136]
 	WORD $0x9b087c22	// mul x2, x1, x8
-	WORD $0x6eb21e23	// bit v3.16b, v17.16b, v18.16b
 	WORD $0xab0201ad	// adds x13, x13, x2
+	WORD $0x6eb21e03	// bit v3.16b, v16.16b, v18.16b
 	WORD $0x9b097c22	// mul x2, x1, x9
 	WORD $0xba0201ce	// adcs x14, x14, x2
-	WORD $0x3dc32bd1	// ldr q17, [x30, #3232]
 	WORD $0x9b0a7c22	// mul x2, x1, x10
+	WORD $0xad4b43d1	// ldp q17, q16, [x30, #352]
 	WORD $0xba0201ef	// adcs x15, x15, x2
 	WORD $0x9b107c22	// mul x2, x1, x16
-	WORD $0x6eb21e24	// bit v4.16b, v17.16b, v18.16b
 	WORD $0xba0202b5	// adcs x21, x21, x2
+	WORD $0x6eb21e24	// bit v4.16b, v17.16b, v18.16b
 	WORD $0x9b187c22	// mul x2, x1, x24
-	WORD $0x3dc32fd1	// ldr q17, [x30, #3248]
 	WORD $0xba020084	// adcs x4, x4, x2
 	WORD $0x9b197c22	// mul x2, x1, x25
 	WORD $0xba0200a5	// adcs x5, x5, x2
-	WORD $0x6eb21e25	// bit v5.16b, v17.16b, v18.16b
+	WORD $0x6eb21e05	// bit v5.16b, v16.16b, v18.16b
 	WORD $0x9a0700e6	// adc x6, x7, x7
 	WORD $0x9bc87c22	// umulh x2, x1, x8
 	WORD $0xab0201ce	// adds x14, x14, x2
 	WORD $0x6ef88e72	// cmeq v18.2d, v19.2d, v24.2d
 	WORD $0x9bc97c22	// umulh x2, x1, x9
 	WORD $0xba0201ef	// adcs x15, x15, x2
-	WORD $0x4ef48673	// add v19.2d, v19.2d, v20.2d
 	WORD $0x9bca7c22	// umulh x2, x1, x10
 	WORD $0xba0202b5	// adcs x21, x21, x2
+	WORD $0x4ef48673	// add v19.2d, v19.2d, v20.2d
 	WORD $0x9bd07c22	// umulh x2, x1, x16
-	WORD $0x3dc333d1	// ldr q17, [x30, #3264]
 	WORD $0xba020084	// adcs x4, x4, x2
 	WORD $0x9bd87c22	// umulh x2, x1, x24
+	WORD $0xad4c43d1	// ldp q17, q16, [x30, #384]
 	WORD $0xba0200a5	// adcs x5, x5, x2
-	WORD $0x6eb21e20	// bit v0.16b, v17.16b, v18.16b
 	WORD $0x9bd97c22	// umulh x2, x1, x25
 	WORD $0x9a0200c6	// adc x6, x6, x2
 	WORD $0x93c680f8	// extr x24, x7, x6, #32
-	WORD $0x3dc337d1	// ldr q17, [x30, #3280]
+	WORD $0x6eb21e20	// bit v0.16b, v17.16b, v18.16b
 	WORD $0x93c580d0	// extr x16, x6, x5, #32
 	WORD $0x93c480aa	// extr x10, x5, x4, #32
-	WORD $0x6eb21e21	// bit v1.16b, v17.16b, v18.16b
 	WORD $0x93d58089	// extr x9, x4, x21, #32
+	WORD $0x6eb21e01	// bit v1.16b, v16.16b, v18.16b
 	WORD $0x93cf82a8	// extr x8, x21, x15, #32
 	WORD $0x93ce81e2	// extr x2, x15, x14, #32
-	WORD $0x3dc33bd1	// ldr q17, [x30, #3296]
 	WORD $0xd3607dc1	// lsl x1, x14, #32
 	WORD $0xab0e0231	// adds x17, x17, x14
+	WORD $0xad4d43d1	// ldp q17, q16, [x30, #416]
 	WORD $0xba0f02d6	// adcs x22, x22, x15
-	WORD $0x6eb21e22	// bit v2.16b, v17.16b, v18.16b
 	WORD $0xba1502f7	// adcs x23, x23, x21
 	WORD $0xba04016b	// adcs x11, x11, x4
+	WORD $0x6eb21e22	// bit v2.16b, v17.16b, v18.16b
 	WORD $0xba05018c	// adcs x12, x12, x5
-	WORD $0x3dc33fd1	// ldr q17, [x30, #3312]
 	WORD $0xba0601ad	// adcs x13, x13, x6
 	WORD $0x9a0700f9	// adc x25, x7, x7
-	WORD $0x6eb21e23	// bit v3.16b, v17.16b, v18.16b
+	WORD $0x6eb21e03	// bit v3.16b, v16.16b, v18.16b
 	WORD $0xab0e004e	// adds x14, x2, x14
 	WORD $0xba0f010f	// adcs x15, x8, x15
 	WORD $0xba150135	// adcs x21, x9, x21
-	WORD $0x3dc343d1	// ldr q17, [x30, #3328]
 	WORD $0xba040144	// adcs x4, x10, x4
+	WORD $0xad4e43d1	// ldp q17, q16, [x30, #448]
 	WORD $0xba050205	// adcs x5, x16, x5
 	WORD $0xba060306	// adcs x6, x24, x6
-	WORD $0x6eb21e24	// bit v4.16b, v17.16b, v18.16b
 	WORD $0x9a0700e3	// adc x3, x7, x7
+	WORD $0x6eb21e24	// bit v4.16b, v17.16b, v18.16b
 	WORD $0xab0102d6	// adds x22, x22, x1
-	WORD $0x3dc347d1	// ldr q17, [x30, #3344]
 	WORD $0xba0e02f7	// adcs x23, x23, x14
 	WORD $0xba0f016b	// adcs x11, x11, x15
 	WORD $0xba15018c	// adcs x12, x12, x21
-	WORD $0x6eb21e25	// bit v5.16b, v17.16b, v18.16b
+	WORD $0x6eb21e05	// bit v5.16b, v16.16b, v18.16b
 	WORD $0xba0401ad	// adcs x13, x13, x4
 	WORD $0xba050339	// adcs x25, x25, x5
 	WORD $0xba0700c6	// adcs x6, x6, x7
@@ -40915,51 +40759,48 @@ TEXT vg_p384_comb_madd<>(SB), NOSPLIT|NOFRAME|TOPFRAME, $0-0
 	WORD $0xba070063	// adcs x3, x3, x7
 	WORD $0xeb010231	// subs x17, x17, x1
 	WORD $0xfa0202d6	// sbcs x22, x22, x2
-	WORD $0x4ef48673	// add v19.2d, v19.2d, v20.2d
 	WORD $0xfa0802f7	// sbcs x23, x23, x8
+	WORD $0x4ef48673	// add v19.2d, v19.2d, v20.2d
 	WORD $0xfa09016b	// sbcs x11, x11, x9
-	WORD $0x3dc34bd1	// ldr q17, [x30, #3360]
 	WORD $0xfa0a018c	// sbcs x12, x12, x10
 	WORD $0xfa1001ad	// sbcs x13, x13, x16
+	WORD $0xad4f43d1	// ldp q17, q16, [x30, #480]
 	WORD $0xfa180339	// sbcs x25, x25, x24
-	WORD $0x6eb21e20	// bit v0.16b, v17.16b, v18.16b
 	WORD $0xfa0700c6	// sbcs x6, x6, x7
 	WORD $0xfa070063	// sbcs x3, x3, x7
 	WORD $0x93c68068	// extr x8, x3, x6, #32
-	WORD $0x3dc34fd1	// ldr q17, [x30, #3376]
+	WORD $0x6eb21e20	// bit v0.16b, v17.16b, v18.16b
 	WORD $0x93d980c2	// extr x2, x6, x25, #32
 	WORD $0xd3607f21	// lsl x1, x25, #32
 	WORD $0xab0100c9	// adds x9, x6, x1
-	WORD $0x6eb21e21	// bit v1.16b, v17.16b, v18.16b
+	WORD $0x6eb21e01	// bit v1.16b, v16.16b, v18.16b
 	WORD $0xba02032a	// adcs x10, x25, x2
 	WORD $0xba0800d0	// adcs x16, x6, x8
-	WORD $0x3dc353d1	// ldr q17, [x30, #3392]
 	WORD $0xba070078	// adcs x24, x3, x7
+	WORD $0xad5043d1	// ldp q17, q16, [x30, #512]
 	WORD $0xcb030108	// sub x8, x8, x3
 	WORD $0xeb010339	// subs x25, x25, x1
-	WORD $0x6eb21e22	// bit v2.16b, v17.16b, v18.16b
 	WORD $0xfa020129	// sbcs x9, x9, x2
 	WORD $0xfa08014a	// sbcs x10, x10, x8
+	WORD $0x6eb21e22	// bit v2.16b, v17.16b, v18.16b
 	WORD $0xfa070210	// sbcs x16, x16, x7
-	WORD $0x3dc357d1	// ldr q17, [x30, #3408]
 	WORD $0xfa070318	// sbcs x24, x24, x7
 	WORD $0xab190231	// adds x17, x17, x25
-	WORD $0x6eb21e23	// bit v3.16b, v17.16b, v18.16b
+	WORD $0x6eb21e03	// bit v3.16b, v16.16b, v18.16b
 	WORD $0xba0902d6	// adcs x22, x22, x9
 	WORD $0xba0a02f7	// adcs x23, x23, x10
 	WORD $0xba10016b	// adcs x11, x11, x16
-	WORD $0x3dc35bd1	// ldr q17, [x30, #3424]
 	WORD $0xba18018c	// adcs x12, x12, x24
+	WORD $0xad5143d1	// ldp q17, q16, [x30, #544]
 	WORD $0xba0701ad	// adcs x13, x13, x7
 	WORD $0x9a0700e6	// adc x6, x7, x7
-	WORD $0x6eb21e24	// bit v4.16b, v17.16b, v18.16b
 	WORD $0x92800018	// movn x24, #0, lsl #0
+	WORD $0x6eb21e24	// bit v4.16b, v17.16b, v18.16b
 	WORD $0xd360ff0e	// lsr x14, x24, #32
 	WORD $0xd3607f0f	// lsl x15, x24, #32
-	WORD $0x3dc35fd1	// ldr q17, [x30, #3440]
 	WORD $0x8b180315	// add x21, x24, x24
 	WORD $0xeb0e0221	// subs x1, x17, x14
-	WORD $0x6eb21e25	// bit v5.16b, v17.16b, v18.16b
+	WORD $0x6eb21e05	// bit v5.16b, v16.16b, v18.16b
 	WORD $0xfa0f02c2	// sbcs x2, x22, x15
 	WORD $0xfa1502e8	// sbcs x8, x23, x21
 	WORD $0xfa180169	// sbcs x9, x11, x24
@@ -40967,52 +40808,49 @@ TEXT vg_p384_comb_madd<>(SB), NOSPLIT|NOFRAME|TOPFRAME, $0-0
 	WORD $0xfa18018a	// sbcs x10, x12, x24
 	WORD $0xfa1801b0	// sbcs x16, x13, x24
 	WORD $0xfa0700c6	// sbcs x6, x6, x7
-	WORD $0x4ef48673	// add v19.2d, v19.2d, v20.2d
 	WORD $0x9a912031	// csel x17, x1, x17, hs
+	WORD $0x4ef48673	// add v19.2d, v19.2d, v20.2d
 	WORD $0x9a962056	// csel x22, x2, x22, hs
 	WORD $0x9a972117	// csel x23, x8, x23, hs
-	WORD $0x3dc363d1	// ldr q17, [x30, #3456]
 	WORD $0x9a8b212b	// csel x11, x9, x11, hs
+	WORD $0xad5243d1	// ldp q17, q16, [x30, #576]
 	WORD $0x9a8c214c	// csel x12, x10, x12, hs
-	WORD $0x6eb21e20	// bit v0.16b, v17.16b, v18.16b
 	WORD $0x9a8d220d	// csel x13, x16, x13, hs
 	WORD $0xa9065811	// stp x17, x22, [x0, #96]
+	WORD $0x6eb21e20	// bit v0.16b, v17.16b, v18.16b
 	WORD $0xa9072c17	// stp x23, x11, [x0, #112]
-	WORD $0x3dc367d1	// ldr q17, [x30, #3472]
 	WORD $0xa908340c	// stp x12, x13, [x0, #128]
 	WORD $0xd2800007	// movz x7, #0, lsl #0
 	WORD $0xa9462768	// ldp x8, x9, [x27, #96]
-	WORD $0x6eb21e21	// bit v1.16b, v17.16b, v18.16b
+	WORD $0x6eb21e01	// bit v1.16b, v16.16b, v18.16b
 	WORD $0xa947436a	// ldp x10, x16, [x27, #112]
 	WORD $0xa9486778	// ldp x24, x25, [x27, #128]
-	WORD $0x3dc36bd1	// ldr q17, [x30, #3488]
 	WORD $0xf9404801	// ldr x1, [x0, #144]
+	WORD $0xad5343d1	// ldp q17, q16, [x30, #608]
 	WORD $0x9b087c31	// mul x17, x1, x8
 	WORD $0x9b097c36	// mul x22, x1, x9
-	WORD $0x6eb21e22	// bit v2.16b, v17.16b, v18.16b
 	WORD $0x9b0a7c37	// mul x23, x1, x10
 	WORD $0x9b107c2b	// mul x11, x1, x16
+	WORD $0x6eb21e22	// bit v2.16b, v17.16b, v18.16b
 	WORD $0x9b187c2c	// mul x12, x1, x24
-	WORD $0x3dc36fd1	// ldr q17, [x30, #3504]
 	WORD $0x9b197c2d	// mul x13, x1, x25
 	WORD $0x9bc87c22	// umulh x2, x1, x8
+	WORD $0x6eb21e03	// bit v3.16b, v16.16b, v18.16b
 	WORD $0xab0202d6	// adds x22, x22, x2
-	WORD $0x6eb21e23	// bit v3.16b, v17.16b, v18.16b
 	WORD $0x9bc97c22	// umulh x2, x1, x9
 	WORD $0xba0202f7	// adcs x23, x23, x2
-	WORD $0x3dc373d1	// ldr q17, [x30, #3520]
 	WORD $0x9bca7c22	// umulh x2, x1, x10
+	WORD $0xad5443d1	// ldp q17, q16, [x30, #640]
 	WORD $0xba02016b	// adcs x11, x11, x2
 	WORD $0x9bd07c22	// umulh x2, x1, x16
-	WORD $0x6eb21e24	// bit v4.16b, v17.16b, v18.16b
 	WORD $0xba02018c	// adcs x12, x12, x2
+	WORD $0x6eb21e24	// bit v4.16b, v17.16b, v18.16b
 	WORD $0x9bd87c22	// umulh x2, x1, x24
 	WORD $0xba0201ad	// adcs x13, x13, x2
-	WORD $0x3dc377d1	// ldr q17, [x30, #3536]
 	WORD $0x9bd97c22	// umulh x2, x1, x25
 	WORD $0x9a07004e	// adc x14, x2, x7
+	WORD $0x6eb21e05	// bit v5.16b, v16.16b, v18.16b
 	WORD $0xf9404c01	// ldr x1, [x0, #152]
-	WORD $0x6eb21e25	// bit v5.16b, v17.16b, v18.16b
 	WORD $0x9b087c22	// mul x2, x1, x8
 	WORD $0xab0202d6	// adds x22, x22, x2
 	WORD $0x6ef88e72	// cmeq v18.2d, v19.2d, v24.2d
@@ -41023,48 +40861,45 @@ TEXT vg_p384_comb_madd<>(SB), NOSPLIT|NOFRAME|TOPFRAME, $0-0
 	WORD $0xba02016b	// adcs x11, x11, x2
 	WORD $0x9b107c22	// mul x2, x1, x16
 	WORD $0xba02018c	// adcs x12, x12, x2
-	WORD $0x3dc37bd1	// ldr q17, [x30, #3552]
 	WORD $0x9b187c22	// mul x2, x1, x24
+	WORD $0xad5543d1	// ldp q17, q16, [x30, #672]
 	WORD $0xba0201ad	// adcs x13, x13, x2
-	WORD $0x6eb21e20	// bit v0.16b, v17.16b, v18.16b
 	WORD $0x9b197c22	// mul x2, x1, x25
 	WORD $0xba0201ce	// adcs x14, x14, x2
+	WORD $0x6eb21e20	// bit v0.16b, v17.16b, v18.16b
 	WORD $0x9a0700ef	// adc x15, x7, x7
-	WORD $0x3dc37fd1	// ldr q17, [x30, #3568]
 	WORD $0x9bc87c22	// umulh x2, x1, x8
 	WORD $0xab0202f7	// adds x23, x23, x2
 	WORD $0x9bc97c22	// umulh x2, x1, x9
-	WORD $0x6eb21e21	// bit v1.16b, v17.16b, v18.16b
+	WORD $0x6eb21e01	// bit v1.16b, v16.16b, v18.16b
 	WORD $0xba02016b	// adcs x11, x11, x2
 	WORD $0x9bca7c22	// umulh x2, x1, x10
 	WORD $0xba02018c	// adcs x12, x12, x2
-	WORD $0x3dc383d1	// ldr q17, [x30, #3584]
+	WORD $0xad5643d1	// ldp q17, q16, [x30, #704]
 	WORD $0x9bd07c22	// umulh x2, x1, x16
 	WORD $0xba0201ad	// adcs x13, x13, x2
-	WORD $0x6eb21e22	// bit v2.16b, v17.16b, v18.16b
 	WORD $0x9bd87c22	// umulh x2, x1, x24
 	WORD $0xba0201ce	// adcs x14, x14, x2
+	WORD $0x6eb21e22	// bit v2.16b, v17.16b, v18.16b
 	WORD $0x9bd97c22	// umulh x2, x1, x25
-	WORD $0x3dc387d1	// ldr q17, [x30, #3600]
 	WORD $0x9a0201ef	// adc x15, x15, x2
 	WORD $0xf9405001	// ldr x1, [x0, #160]
+	WORD $0x6eb21e03	// bit v3.16b, v16.16b, v18.16b
 	WORD $0x9b087c22	// mul x2, x1, x8
-	WORD $0x6eb21e23	// bit v3.16b, v17.16b, v18.16b
 	WORD $0xab0202f7	// adds x23, x23, x2
 	WORD $0x9b097c22	// mul x2, x1, x9
 	WORD $0xba02016b	// adcs x11, x11, x2
-	WORD $0x3dc38bd1	// ldr q17, [x30, #3616]
+	WORD $0xad5743d1	// ldp q17, q16, [x30, #736]
 	WORD $0x9b0a7c22	// mul x2, x1, x10
 	WORD $0xba02018c	// adcs x12, x12, x2
-	WORD $0x6eb21e24	// bit v4.16b, v17.16b, v18.16b
 	WORD $0x9b107c22	// mul x2, x1, x16
+	WORD $0x6eb21e24	// bit v4.16b, v17.16b, v18.16b
 	WORD $0xba0201ad	// adcs x13, x13, x2
 	WORD $0x9b187c22	// mul x2, x1, x24
-	WORD $0x3dc38fd1	// ldr q17, [x30, #3632]
 	WORD $0xba0201ce	// adcs x14, x14, x2
+	WORD $0x6eb21e05	// bit v5.16b, v16.16b, v18.16b
 	WORD $0x9b197c22	// mul x2, x1, x25
 	WORD $0xba0201ef	// adcs x15, x15, x2
-	WORD $0x6eb21e25	// bit v5.16b, v17.16b, v18.16b
 	WORD $0x9a0700f5	// adc x21, x7, x7
 	WORD $0x9bc87c22	// umulh x2, x1, x8
 	WORD $0x6ef88e72	// cmeq v18.2d, v19.2d, v24.2d
@@ -41075,465 +40910,439 @@ TEXT vg_p384_comb_madd<>(SB), NOSPLIT|NOFRAME|TOPFRAME, $0-0
 	WORD $0x9bca7c22	// umulh x2, x1, x10
 	WORD $0xba0201ad	// adcs x13, x13, x2
 	WORD $0x9bd07c22	// umulh x2, x1, x16
-	WORD $0x3dc393d1	// ldr q17, [x30, #3648]
 	WORD $0xba0201ce	// adcs x14, x14, x2
+	WORD $0xad5843d1	// ldp q17, q16, [x30, #768]
 	WORD $0x9bd87c22	// umulh x2, x1, x24
 	WORD $0xba0201ef	// adcs x15, x15, x2
-	WORD $0x6eb21e20	// bit v0.16b, v17.16b, v18.16b
 	WORD $0x9bd97c22	// umulh x2, x1, x25
+	WORD $0x6eb21e20	// bit v0.16b, v17.16b, v18.16b
 	WORD $0x9a0202b5	// adc x21, x21, x2
-	WORD $0x3dc397d1	// ldr q17, [x30, #3664]
 	WORD $0xf9405401	// ldr x1, [x0, #168]
 	WORD $0x9b087c22	// mul x2, x1, x8
 	WORD $0xab02016b	// adds x11, x11, x2
-	WORD $0x6eb21e21	// bit v1.16b, v17.16b, v18.16b
+	WORD $0x6eb21e01	// bit v1.16b, v16.16b, v18.16b
 	WORD $0x9b097c22	// mul x2, x1, x9
 	WORD $0xba02018c	// adcs x12, x12, x2
 	WORD $0x9b0a7c22	// mul x2, x1, x10
-	WORD $0x3dc39bd1	// ldr q17, [x30, #3680]
+	WORD $0xad5943d1	// ldp q17, q16, [x30, #800]
 	WORD $0xba0201ad	// adcs x13, x13, x2
 	WORD $0x9b107c22	// mul x2, x1, x16
 	WORD $0xba0201ce	// adcs x14, x14, x2
-	WORD $0x6eb21e22	// bit v2.16b, v17.16b, v18.16b
 	WORD $0x9b187c22	// mul x2, x1, x24
+	WORD $0x6eb21e22	// bit v2.16b, v17.16b, v18.16b
 	WORD $0xba0201ef	// adcs x15, x15, x2
-	WORD $0x3dc39fd1	// ldr q17, [x30, #3696]
 	WORD $0x9b197c22	// mul x2, x1, x25
 	WORD $0xba0202b5	// adcs x21, x21, x2
+	WORD $0x6eb21e03	// bit v3.16b, v16.16b, v18.16b
 	WORD $0x9a0700e4	// adc x4, x7, x7
-	WORD $0x6eb21e23	// bit v3.16b, v17.16b, v18.16b
 	WORD $0x9bc87c22	// umulh x2, x1, x8
 	WORD $0xab02018c	// adds x12, x12, x2
+	WORD $0xad5a43d1	// ldp q17, q16, [x30, #832]
 	WORD $0x9bc97c22	// umulh x2, x1, x9
-	WORD $0x3dc3a3d1	// ldr q17, [x30, #3712]
 	WORD $0xba0201ad	// adcs x13, x13, x2
 	WORD $0x9bca7c22	// umulh x2, x1, x10
-	WORD $0x6eb21e24	// bit v4.16b, v17.16b, v18.16b
 	WORD $0xba0201ce	// adcs x14, x14, x2
+	WORD $0x6eb21e24	// bit v4.16b, v17.16b, v18.16b
 	WORD $0x9bd07c22	// umulh x2, x1, x16
 	WORD $0xba0201ef	// adcs x15, x15, x2
-	WORD $0x3dc3a7d1	// ldr q17, [x30, #3728]
 	WORD $0x9bd87c22	// umulh x2, x1, x24
+	WORD $0x6eb21e05	// bit v5.16b, v16.16b, v18.16b
 	WORD $0xba0202b5	// adcs x21, x21, x2
 	WORD $0x9bd97c22	// umulh x2, x1, x25
-	WORD $0x6eb21e25	// bit v5.16b, v17.16b, v18.16b
 	WORD $0x9a020084	// adc x4, x4, x2
 	WORD $0xf9405801	// ldr x1, [x0, #176]
-	WORD $0x9b087c22	// mul x2, x1, x8
 	WORD $0x6ef88e72	// cmeq v18.2d, v19.2d, v24.2d
+	WORD $0x9b087c22	// mul x2, x1, x8
 	WORD $0xab02018c	// adds x12, x12, x2
 	WORD $0x9b097c22	// mul x2, x1, x9
 	WORD $0x4ef48673	// add v19.2d, v19.2d, v20.2d
 	WORD $0xba0201ad	// adcs x13, x13, x2
 	WORD $0x9b0a7c22	// mul x2, x1, x10
 	WORD $0xba0201ce	// adcs x14, x14, x2
-	WORD $0x3dc3abd1	// ldr q17, [x30, #3744]
 	WORD $0x9b107c22	// mul x2, x1, x16
+	WORD $0xad5b43d1	// ldp q17, q16, [x30, #864]
 	WORD $0xba0201ef	// adcs x15, x15, x2
 	WORD $0x9b187c22	// mul x2, x1, x24
-	WORD $0x6eb21e20	// bit v0.16b, v17.16b, v18.16b
 	WORD $0xba0202b5	// adcs x21, x21, x2
+	WORD $0x6eb21e20	// bit v0.16b, v17.16b, v18.16b
 	WORD $0x9b197c22	// mul x2, x1, x25
 	WORD $0xba020084	// adcs x4, x4, x2
-	WORD $0x3dc3afd1	// ldr q17, [x30, #3760]
 	WORD $0x9a0700e5	// adc x5, x7, x7
 	WORD $0x9bc87c22	// umulh x2, x1, x8
-	WORD $0x6eb21e21	// bit v1.16b, v17.16b, v18.16b
+	WORD $0x6eb21e01	// bit v1.16b, v16.16b, v18.16b
 	WORD $0xab0201ad	// adds x13, x13, x2
 	WORD $0x9bc97c22	// umulh x2, x1, x9
 	WORD $0xba0201ce	// adcs x14, x14, x2
-	WORD $0x3dc3b3d1	// ldr q17, [x30, #3776]
+	WORD $0xad5c43d1	// ldp q17, q16, [x30, #896]
 	WORD $0x9bca7c22	// umulh x2, x1, x10
 	WORD $0xba0201ef	// adcs x15, x15, x2
 	WORD $0x9bd07c22	// umulh x2, x1, x16
 	WORD $0x6eb21e22	// bit v2.16b, v17.16b, v18.16b
 	WORD $0xba0202b5	// adcs x21, x21, x2
 	WORD $0x9bd87c22	// umulh x2, x1, x24
-	WORD $0x3dc3b7d1	// ldr q17, [x30, #3792]
 	WORD $0xba020084	// adcs x4, x4, x2
 	WORD $0x9bd97c22	// umulh x2, x1, x25
+	WORD $0x6eb21e03	// bit v3.16b, v16.16b, v18.16b
 	WORD $0x9a0200a5	// adc x5, x5, x2
-	WORD $0x6eb21e23	// bit v3.16b, v17.16b, v18.16b
 	WORD $0xf9405c01	// ldr x1, [x0, #184]
 	WORD $0x9b087c22	// mul x2, x1, x8
+	WORD $0xad5d43d1	// ldp q17, q16, [x30, #928]
 	WORD $0xab0201ad	// adds x13, x13, x2
-	WORD $0x3dc3bbd1	// ldr q17, [x30, #3808]
 	WORD $0x9b097c22	// mul x2, x1, x9
 	WORD $0xba0201ce	// adcs x14, x14, x2
 	WORD $0x9b0a7c22	// mul x2, x1, x10
 	WORD $0x6eb21e24	// bit v4.16b, v17.16b, v18.16b
 	WORD $0xba0201ef	// adcs x15, x15, x2
 	WORD $0x9b107c22	// mul x2, x1, x16
-	WORD $0x3dc3bfd1	// ldr q17, [x30, #3824]
 	WORD $0xba0202b5	// adcs x21, x21, x2
+	WORD $0x6eb21e05	// bit v5.16b, v16.16b, v18.16b
 	WORD $0x9b187c22	// mul x2, x1, x24
 	WORD $0xba020084	// adcs x4, x4, x2
-	WORD $0x6eb21e25	// bit v5.16b, v17.16b, v18.16b
 	WORD $0x9b197c22	// mul x2, x1, x25
 	WORD $0xba0200a5	// adcs x5, x5, x2
+	WORD $0x910f03de	// add x30, x30, #960
 	WORD $0x9a0700e6	// adc x6, x7, x7
-	WORD $0x6ef88e72	// cmeq v18.2d, v19.2d, v24.2d
 	WORD $0x9bc87c22	// umulh x2, x1, x8
 	WORD $0xab0201ce	// adds x14, x14, x2
+	WORD $0x6ef88e72	// cmeq v18.2d, v19.2d, v24.2d
 	WORD $0x9bc97c22	// umulh x2, x1, x9
-	WORD $0x4ef48673	// add v19.2d, v19.2d, v20.2d
 	WORD $0xba0201ef	// adcs x15, x15, x2
 	WORD $0x9bca7c22	// umulh x2, x1, x10
-	WORD $0x3dc3c3d1	// ldr q17, [x30, #3840]
 	WORD $0xba0202b5	// adcs x21, x21, x2
+	WORD $0x4ef48673	// add v19.2d, v19.2d, v20.2d
 	WORD $0x9bd07c22	// umulh x2, x1, x16
 	WORD $0xba020084	// adcs x4, x4, x2
-	WORD $0x6eb21e20	// bit v0.16b, v17.16b, v18.16b
 	WORD $0x9bd87c22	// umulh x2, x1, x24
+	WORD $0xad4043d1	// ldp q17, q16, [x30, #0]
 	WORD $0xba0200a5	// adcs x5, x5, x2
 	WORD $0x9bd97c22	// umulh x2, x1, x25
-	WORD $0x3dc3c7d1	// ldr q17, [x30, #3856]
 	WORD $0x9a0200c6	// adc x6, x6, x2
+	WORD $0x6eb21e20	// bit v0.16b, v17.16b, v18.16b
 	WORD $0x93c680f8	// extr x24, x7, x6, #32
-	WORD $0x6eb21e21	// bit v1.16b, v17.16b, v18.16b
 	WORD $0x93c580d0	// extr x16, x6, x5, #32
 	WORD $0x93c480aa	// extr x10, x5, x4, #32
 	WORD $0x93d58089	// extr x9, x4, x21, #32
-	WORD $0x3dc3cbd1	// ldr q17, [x30, #3872]
+	WORD $0x6eb21e01	// bit v1.16b, v16.16b, v18.16b
 	WORD $0x93cf82a8	// extr x8, x21, x15, #32
 	WORD $0x93ce81e2	// extr x2, x15, x14, #32
 	WORD $0xd3607dc1	// lsl x1, x14, #32
-	WORD $0x6eb21e22	// bit v2.16b, v17.16b, v18.16b
+	WORD $0xad4143d1	// ldp q17, q16, [x30, #32]
 	WORD $0xab0e0231	// adds x17, x17, x14
 	WORD $0xba0f02d6	// adcs x22, x22, x15
 	WORD $0xba1502f7	// adcs x23, x23, x21
-	WORD $0x3dc3cfd1	// ldr q17, [x30, #3888]
 	WORD $0xba04016b	// adcs x11, x11, x4
+	WORD $0x6eb21e22	// bit v2.16b, v17.16b, v18.16b
 	WORD $0xba05018c	// adcs x12, x12, x5
-	WORD $0x6eb21e23	// bit v3.16b, v17.16b, v18.16b
 	WORD $0xba0601ad	// adcs x13, x13, x6
 	WORD $0x9a0700f9	// adc x25, x7, x7
+	WORD $0x6eb21e03	// bit v3.16b, v16.16b, v18.16b
 	WORD $0xab0e004e	// adds x14, x2, x14
-	WORD $0x3dc3d3d1	// ldr q17, [x30, #3904]
 	WORD $0xba0f010f	// adcs x15, x8, x15
 	WORD $0xba150135	// adcs x21, x9, x21
 	WORD $0xba040144	// adcs x4, x10, x4
-	WORD $0x6eb21e24	// bit v4.16b, v17.16b, v18.16b
+	WORD $0xad4243d1	// ldp q17, q16, [x30, #64]
 	WORD $0xba050205	// adcs x5, x16, x5
 	WORD $0xba060306	// adcs x6, x24, x6
 	WORD $0x9a0700e3	// adc x3, x7, x7
-	WORD $0x3dc3d7d1	// ldr q17, [x30, #3920]
+	WORD $0x6eb21e24	// bit v4.16b, v17.16b, v18.16b
 	WORD $0xab0102d6	// adds x22, x22, x1
 	WORD $0xba0e02f7	// adcs x23, x23, x14
-	WORD $0x6eb21e25	// bit v5.16b, v17.16b, v18.16b
 	WORD $0xba0f016b	// adcs x11, x11, x15
 	WORD $0xba15018c	// adcs x12, x12, x21
+	WORD $0x6eb21e05	// bit v5.16b, v16.16b, v18.16b
 	WORD $0xba0401ad	// adcs x13, x13, x4
-	WORD $0x6ef88e72	// cmeq v18.2d, v19.2d, v24.2d
 	WORD $0xba050339	// adcs x25, x25, x5
 	WORD $0xba0700c6	// adcs x6, x6, x7
+	WORD $0x6ef88e72	// cmeq v18.2d, v19.2d, v24.2d
 	WORD $0xba070063	// adcs x3, x3, x7
-	WORD $0x4ef48673	// add v19.2d, v19.2d, v20.2d
 	WORD $0xeb010231	// subs x17, x17, x1
 	WORD $0xfa0202d6	// sbcs x22, x22, x2
-	WORD $0x3dc3dbd1	// ldr q17, [x30, #3936]
+	WORD $0x4ef48673	// add v19.2d, v19.2d, v20.2d
 	WORD $0xfa0802f7	// sbcs x23, x23, x8
 	WORD $0xfa09016b	// sbcs x11, x11, x9
 	WORD $0xfa0a018c	// sbcs x12, x12, x10
-	WORD $0x6eb21e20	// bit v0.16b, v17.16b, v18.16b
 	WORD $0xfa1001ad	// sbcs x13, x13, x16
+	WORD $0xad4343d1	// ldp q17, q16, [x30, #96]
 	WORD $0xfa180339	// sbcs x25, x25, x24
 	WORD $0xfa0700c6	// sbcs x6, x6, x7
-	WORD $0x3dc3dfd1	// ldr q17, [x30, #3952]
 	WORD $0xfa070063	// sbcs x3, x3, x7
+	WORD $0x6eb21e20	// bit v0.16b, v17.16b, v18.16b
 	WORD $0x93c68068	// extr x8, x3, x6, #32
 	WORD $0x93d980c2	// extr x2, x6, x25, #32
-	WORD $0x6eb21e21	// bit v1.16b, v17.16b, v18.16b
 	WORD $0xd3607f21	// lsl x1, x25, #32
 	WORD $0xab0100c9	// adds x9, x6, x1
-	WORD $0x3dc3e3d1	// ldr q17, [x30, #3968]
+	WORD $0x6eb21e01	// bit v1.16b, v16.16b, v18.16b
 	WORD $0xba02032a	// adcs x10, x25, x2
 	WORD $0xba0800d0	// adcs x16, x6, x8
 	WORD $0xba070078	// adcs x24, x3, x7
-	WORD $0x6eb21e22	// bit v2.16b, v17.16b, v18.16b
+	WORD $0xad4443d1	// ldp q17, q16, [x30, #128]
 	WORD $0xcb030108	// sub x8, x8, x3
 	WORD $0xeb010339	// subs x25, x25, x1
 	WORD $0xfa020129	// sbcs x9, x9, x2
-	WORD $0x3dc3e7d1	// ldr q17, [x30, #3984]
 	WORD $0xfa08014a	// sbcs x10, x10, x8
+	WORD $0x6eb21e22	// bit v2.16b, v17.16b, v18.16b
 	WORD $0xfa070210	// sbcs x16, x16, x7
 	WORD $0xfa070318	// sbcs x24, x24, x7
-	WORD $0x6eb21e23	// bit v3.16b, v17.16b, v18.16b
 	WORD $0xab190231	// adds x17, x17, x25
+	WORD $0x6eb21e03	// bit v3.16b, v16.16b, v18.16b
 	WORD $0xba0902d6	// adcs x22, x22, x9
-	WORD $0x3dc3ebd1	// ldr q17, [x30, #4000]
 	WORD $0xba0a02f7	// adcs x23, x23, x10
 	WORD $0xba10016b	// adcs x11, x11, x16
 	WORD $0xba18018c	// adcs x12, x12, x24
-	WORD $0x6eb21e24	// bit v4.16b, v17.16b, v18.16b
+	WORD $0xad4543d1	// ldp q17, q16, [x30, #160]
 	WORD $0xba0701ad	// adcs x13, x13, x7
 	WORD $0x9a0700e6	// adc x6, x7, x7
 	WORD $0x92800018	// movn x24, #0, lsl #0
-	WORD $0x3dc3efd1	// ldr q17, [x30, #4016]
+	WORD $0x6eb21e24	// bit v4.16b, v17.16b, v18.16b
 	WORD $0xd360ff0e	// lsr x14, x24, #32
 	WORD $0xd3607f0f	// lsl x15, x24, #32
-	WORD $0x6eb21e25	// bit v5.16b, v17.16b, v18.16b
 	WORD $0x8b180315	// add x21, x24, x24
+	WORD $0x6eb21e05	// bit v5.16b, v16.16b, v18.16b
 	WORD $0xeb1101d1	// subs x17, x14, x17
 	WORD $0xfa1601f6	// sbcs x22, x15, x22
-	WORD $0x6ef88e72	// cmeq v18.2d, v19.2d, v24.2d
 	WORD $0xfa1702b7	// sbcs x23, x21, x23
 	WORD $0xfa0b030b	// sbcs x11, x24, x11
+	WORD $0x6ef88e72	// cmeq v18.2d, v19.2d, v24.2d
 	WORD $0xfa0c030c	// sbcs x12, x24, x12
-	WORD $0x4ef48673	// add v19.2d, v19.2d, v20.2d
 	WORD $0xfa0d030d	// sbcs x13, x24, x13
 	WORD $0xda0600f8	// sbc x24, x7, x6
+	WORD $0x4ef48673	// add v19.2d, v19.2d, v20.2d
 	WORD $0xd360ff0e	// lsr x14, x24, #32
-	WORD $0x3dc3f3d1	// ldr q17, [x30, #4032]
 	WORD $0xd3607f0f	// lsl x15, x24, #32
 	WORD $0x8b180315	// add x21, x24, x24
-	WORD $0x6eb21e20	// bit v0.16b, v17.16b, v18.16b
 	WORD $0xab0e0231	// adds x17, x17, x14
+	WORD $0xad4643d1	// ldp q17, q16, [x30, #192]
 	WORD $0xba0f02d6	// adcs x22, x22, x15
 	WORD $0xba1502f7	// adcs x23, x23, x21
-	WORD $0x3dc3f7d1	// ldr q17, [x30, #4048]
 	WORD $0xba18016b	// adcs x11, x11, x24
+	WORD $0x6eb21e20	// bit v0.16b, v17.16b, v18.16b
 	WORD $0xba18018c	// adcs x12, x12, x24
 	WORD $0xba1801ad	// adcs x13, x13, x24
-	WORD $0x6eb21e21	// bit v1.16b, v17.16b, v18.16b
 	WORD $0xa9095811	// stp x17, x22, [x0, #144]
 	WORD $0xa90a2c17	// stp x23, x11, [x0, #160]
+	WORD $0x6eb21e01	// bit v1.16b, v16.16b, v18.16b
 	WORD $0xa90b340c	// stp x12, x13, [x0, #176]
-	WORD $0x3dc3fbd1	// ldr q17, [x30, #4064]
 	WORD $0xd2800007	// movz x7, #0, lsl #0
 	WORD $0xa9492768	// ldp x8, x9, [x27, #144]
-	WORD $0x6eb21e22	// bit v2.16b, v17.16b, v18.16b
+	WORD $0xad4743d1	// ldp q17, q16, [x30, #224]
 	WORD $0xa94a436a	// ldp x10, x16, [x27, #160]
 	WORD $0xa94b6778	// ldp x24, x25, [x27, #176]
 	WORD $0x9b097d16	// mul x22, x8, x9
-	WORD $0x3dc3ffd1	// ldr q17, [x30, #4080]
 	WORD $0x9b0a7d17	// mul x23, x8, x10
+	WORD $0x6eb21e22	// bit v2.16b, v17.16b, v18.16b
 	WORD $0x9b107d0b	// mul x11, x8, x16
 	WORD $0x9b187d0c	// mul x12, x8, x24
-	WORD $0x6eb21e23	// bit v3.16b, v17.16b, v18.16b
 	WORD $0x9b197d0d	// mul x13, x8, x25
+	WORD $0x6eb21e03	// bit v3.16b, v16.16b, v18.16b
 	WORD $0x9bc97d02	// umulh x2, x8, x9
-	WORD $0x3dc403d1	// ldr q17, [x30, #4096]
 	WORD $0xab0202f7	// adds x23, x23, x2
 	WORD $0x9bca7d02	// umulh x2, x8, x10
+	WORD $0xad4843d1	// ldp q17, q16, [x30, #256]
 	WORD $0xba02016b	// adcs x11, x11, x2
-	WORD $0x6eb21e24	// bit v4.16b, v17.16b, v18.16b
 	WORD $0x9bd07d02	// umulh x2, x8, x16
 	WORD $0xba02018c	// adcs x12, x12, x2
 	WORD $0x9bd87d02	// umulh x2, x8, x24
-	WORD $0x3dc407d1	// ldr q17, [x30, #4112]
+	WORD $0x6eb21e24	// bit v4.16b, v17.16b, v18.16b
 	WORD $0xba0201ad	// adcs x13, x13, x2
 	WORD $0x9bd97d02	// umulh x2, x8, x25
 	WORD $0x9a07004e	// adc x14, x2, x7
-	WORD $0x6eb21e25	// bit v5.16b, v17.16b, v18.16b
+	WORD $0x6eb21e05	// bit v5.16b, v16.16b, v18.16b
 	WORD $0x9b0a7d22	// mul x2, x9, x10
 	WORD $0xab02016b	// adds x11, x11, x2
-	WORD $0x6ef88e72	// cmeq v18.2d, v19.2d, v24.2d
 	WORD $0x9b107d22	// mul x2, x9, x16
 	WORD $0xba02018c	// adcs x12, x12, x2
+	WORD $0x6ef88e72	// cmeq v18.2d, v19.2d, v24.2d
 	WORD $0x9b187d22	// mul x2, x9, x24
-	WORD $0x4ef48673	// add v19.2d, v19.2d, v20.2d
 	WORD $0xba0201ad	// adcs x13, x13, x2
 	WORD $0x9b197d22	// mul x2, x9, x25
+	WORD $0x4ef48673	// add v19.2d, v19.2d, v20.2d
 	WORD $0xba0201ce	// adcs x14, x14, x2
-	WORD $0x3dc40bd1	// ldr q17, [x30, #4128]
 	WORD $0x9a0700ef	// adc x15, x7, x7
 	WORD $0x9bca7d22	// umulh x2, x9, x10
 	WORD $0xab02018c	// adds x12, x12, x2
-	WORD $0x6eb21e20	// bit v0.16b, v17.16b, v18.16b
+	WORD $0xad4943d1	// ldp q17, q16, [x30, #288]
 	WORD $0x9bd07d22	// umulh x2, x9, x16
 	WORD $0xba0201ad	// adcs x13, x13, x2
-	WORD $0x3dc40fd1	// ldr q17, [x30, #4144]
 	WORD $0x9bd87d22	// umulh x2, x9, x24
+	WORD $0x6eb21e20	// bit v0.16b, v17.16b, v18.16b
 	WORD $0xba0201ce	// adcs x14, x14, x2
 	WORD $0x9bd97d22	// umulh x2, x9, x25
-	WORD $0x6eb21e21	// bit v1.16b, v17.16b, v18.16b
 	WORD $0x9a0201ef	// adc x15, x15, x2
 	WORD $0x9b107d42	// mul x2, x10, x16
+	WORD $0x6eb21e01	// bit v1.16b, v16.16b, v18.16b
 	WORD $0xab0201ad	// adds x13, x13, x2
-	WORD $0x3dc413d1	// ldr q17, [x30, #4160]
 	WORD $0x9b187d42	// mul x2, x10, x24
 	WORD $0xba0201ce	// adcs x14, x14, x2
-	WORD $0x6eb21e22	// bit v2.16b, v17.16b, v18.16b
+	WORD $0xad4a43d1	// ldp q17, q16, [x30, #320]
 	WORD $0x9b197d42	// mul x2, x10, x25
 	WORD $0xba0201ef	// adcs x15, x15, x2
 	WORD $0x9a0700f5	// adc x21, x7, x7
-	WORD $0x3dc417d1	// ldr q17, [x30, #4176]
+	WORD $0x6eb21e22	// bit v2.16b, v17.16b, v18.16b
 	WORD $0x9bd07d42	// umulh x2, x10, x16
 	WORD $0xab0201ce	// adds x14, x14, x2
 	WORD $0x9bd87d42	// umulh x2, x10, x24
-	WORD $0x6eb21e23	// bit v3.16b, v17.16b, v18.16b
 	WORD $0xba0201ef	// adcs x15, x15, x2
+	WORD $0x6eb21e03	// bit v3.16b, v16.16b, v18.16b
 	WORD $0x9bd97d42	// umulh x2, x10, x25
 	WORD $0x9a0202b5	// adc x21, x21, x2
-	WORD $0x3dc41bd1	// ldr q17, [x30, #4192]
 	WORD $0x9b187e02	// mul x2, x16, x24
+	WORD $0xad4b43d1	// ldp q17, q16, [x30, #352]
 	WORD $0xab0201ef	// adds x15, x15, x2
-	WORD $0x6eb21e24	// bit v4.16b, v17.16b, v18.16b
 	WORD $0x9b197e02	// mul x2, x16, x25
 	WORD $0xba0202b5	// adcs x21, x21, x2
 	WORD $0x9a0700e4	// adc x4, x7, x7
-	WORD $0x3dc41fd1	// ldr q17, [x30, #4208]
+	WORD $0x6eb21e24	// bit v4.16b, v17.16b, v18.16b
 	WORD $0x9bd87e02	// umulh x2, x16, x24
 	WORD $0xab0202b5	// adds x21, x21, x2
 	WORD $0x9bd97e02	// umulh x2, x16, x25
-	WORD $0x6eb21e25	// bit v5.16b, v17.16b, v18.16b
+	WORD $0x6eb21e05	// bit v5.16b, v16.16b, v18.16b
 	WORD $0x9a020084	// adc x4, x4, x2
 	WORD $0x9b197f02	// mul x2, x24, x25
 	WORD $0xab020084	// adds x4, x4, x2
-	WORD $0x6ef88e72	// cmeq v18.2d, v19.2d, v24.2d
 	WORD $0x9bd97f02	// umulh x2, x24, x25
+	WORD $0x6ef88e72	// cmeq v18.2d, v19.2d, v24.2d
 	WORD $0x9a070045	// adc x5, x2, x7
-	WORD $0x4ef48673	// add v19.2d, v19.2d, v20.2d
 	WORD $0xab1602d6	// adds x22, x22, x22
 	WORD $0xba1702f7	// adcs x23, x23, x23
+	WORD $0x4ef48673	// add v19.2d, v19.2d, v20.2d
 	WORD $0xba0b016b	// adcs x11, x11, x11
-	WORD $0x3dc423d1	// ldr q17, [x30, #4224]
 	WORD $0xba0c018c	// adcs x12, x12, x12
 	WORD $0xba0d01ad	// adcs x13, x13, x13
 	WORD $0xba0e01ce	// adcs x14, x14, x14
-	WORD $0x6eb21e20	// bit v0.16b, v17.16b, v18.16b
+	WORD $0xad4c43d1	// ldp q17, q16, [x30, #384]
 	WORD $0xba0f01ef	// adcs x15, x15, x15
 	WORD $0xba1502b5	// adcs x21, x21, x21
-	WORD $0x3dc427d1	// ldr q17, [x30, #4240]
 	WORD $0xba040084	// adcs x4, x4, x4
+	WORD $0x6eb21e20	// bit v0.16b, v17.16b, v18.16b
 	WORD $0xba0500a5	// adcs x5, x5, x5
 	WORD $0x9a0700e6	// adc x6, x7, x7
-	WORD $0x6eb21e21	// bit v1.16b, v17.16b, v18.16b
 	WORD $0x9b087d11	// mul x17, x8, x8
+	WORD $0x6eb21e01	// bit v1.16b, v16.16b, v18.16b
 	WORD $0x9bc87d02	// umulh x2, x8, x8
 	WORD $0xab0202d6	// adds x22, x22, x2
-	WORD $0x3dc42bd1	// ldr q17, [x30, #4256]
 	WORD $0x9b097d22	// mul x2, x9, x9
 	WORD $0xba0202f7	// adcs x23, x23, x2
+	WORD $0xad4d43d1	// ldp q17, q16, [x30, #416]
 	WORD $0x9bc97d22	// umulh x2, x9, x9
-	WORD $0x6eb21e22	// bit v2.16b, v17.16b, v18.16b
 	WORD $0xba02016b	// adcs x11, x11, x2
 	WORD $0x9b0a7d42	// mul x2, x10, x10
-	WORD $0x3dc42fd1	// ldr q17, [x30, #4272]
+	WORD $0x6eb21e22	// bit v2.16b, v17.16b, v18.16b
 	WORD $0xba02018c	// adcs x12, x12, x2
 	WORD $0x9bca7d42	// umulh x2, x10, x10
 	WORD $0xba0201ad	// adcs x13, x13, x2
-	WORD $0x6eb21e23	// bit v3.16b, v17.16b, v18.16b
 	WORD $0x9b107e02	// mul x2, x16, x16
+	WORD $0x6eb21e03	// bit v3.16b, v16.16b, v18.16b
 	WORD $0xba0201ce	// adcs x14, x14, x2
 	WORD $0x9bd07e02	// umulh x2, x16, x16
-	WORD $0x3dc433d1	// ldr q17, [x30, #4288]
 	WORD $0xba0201ef	// adcs x15, x15, x2
+	WORD $0xad4e43d1	// ldp q17, q16, [x30, #448]
 	WORD $0x9b187f02	// mul x2, x24, x24
 	WORD $0xba0202b5	// adcs x21, x21, x2
-	WORD $0x6eb21e24	// bit v4.16b, v17.16b, v18.16b
 	WORD $0x9bd87f02	// umulh x2, x24, x24
 	WORD $0xba020084	// adcs x4, x4, x2
-	WORD $0x3dc437d1	// ldr q17, [x30, #4304]
+	WORD $0x6eb21e24	// bit v4.16b, v17.16b, v18.16b
 	WORD $0x9b197f22	// mul x2, x25, x25
 	WORD $0xba0200a5	// adcs x5, x5, x2
 	WORD $0x9bd97f22	// umulh x2, x25, x25
-	WORD $0x6eb21e25	// bit v5.16b, v17.16b, v18.16b
+	WORD $0x6eb21e05	// bit v5.16b, v16.16b, v18.16b
 	WORD $0x9a0200c6	// adc x6, x6, x2
 	WORD $0x93c680f8	// extr x24, x7, x6, #32
 	WORD $0x93c580d0	// extr x16, x6, x5, #32
-	WORD $0x6ef88e72	// cmeq v18.2d, v19.2d, v24.2d
 	WORD $0x93c480aa	// extr x10, x5, x4, #32
+	WORD $0x6ef88e72	// cmeq v18.2d, v19.2d, v24.2d
 	WORD $0x93d58089	// extr x9, x4, x21, #32
-	WORD $0x4ef48673	// add v19.2d, v19.2d, v20.2d
 	WORD $0x93cf82a8	// extr x8, x21, x15, #32
 	WORD $0x93ce81e2	// extr x2, x15, x14, #32
+	WORD $0x4ef48673	// add v19.2d, v19.2d, v20.2d
 	WORD $0xd3607dc1	// lsl x1, x14, #32
-	WORD $0x3dc43bd1	// ldr q17, [x30, #4320]
 	WORD $0xab0e0231	// adds x17, x17, x14
 	WORD $0xba0f02d6	// adcs x22, x22, x15
 	WORD $0xba1502f7	// adcs x23, x23, x21
-	WORD $0x6eb21e20	// bit v0.16b, v17.16b, v18.16b
+	WORD $0xad4f43d1	// ldp q17, q16, [x30, #480]
 	WORD $0xba04016b	// adcs x11, x11, x4
 	WORD $0xba05018c	// adcs x12, x12, x5
 	WORD $0xba0601ad	// adcs x13, x13, x6
-	WORD $0x3dc43fd1	// ldr q17, [x30, #4336]
+	WORD $0x6eb21e20	// bit v0.16b, v17.16b, v18.16b
 	WORD $0x9a0700f9	// adc x25, x7, x7
 	WORD $0xab0e004e	// adds x14, x2, x14
-	WORD $0x6eb21e21	// bit v1.16b, v17.16b, v18.16b
 	WORD $0xba0f010f	// adcs x15, x8, x15
+	WORD $0x6eb21e01	// bit v1.16b, v16.16b, v18.16b
 	WORD $0xba150135	// adcs x21, x9, x21
 	WORD $0xba040144	// adcs x4, x10, x4
-	WORD $0x3dc443d1	// ldr q17, [x30, #4352]
 	WORD $0xba050205	// adcs x5, x16, x5
 	WORD $0xba060306	// adcs x6, x24, x6
+	WORD $0xad5043d1	// ldp q17, q16, [x30, #512]
 	WORD $0x9a0700e3	// adc x3, x7, x7
-	WORD $0x6eb21e22	// bit v2.16b, v17.16b, v18.16b
 	WORD $0xab0102d6	// adds x22, x22, x1
 	WORD $0xba0e02f7	// adcs x23, x23, x14
+	WORD $0x6eb21e22	// bit v2.16b, v17.16b, v18.16b
 	WORD $0xba0f016b	// adcs x11, x11, x15
-	WORD $0x3dc447d1	// ldr q17, [x30, #4368]
 	WORD $0xba15018c	// adcs x12, x12, x21
 	WORD $0xba0401ad	// adcs x13, x13, x4
-	WORD $0x6eb21e23	// bit v3.16b, v17.16b, v18.16b
 	WORD $0xba050339	// adcs x25, x25, x5
+	WORD $0x6eb21e03	// bit v3.16b, v16.16b, v18.16b
 	WORD $0xba0700c6	// adcs x6, x6, x7
 	WORD $0xba070063	// adcs x3, x3, x7
-	WORD $0x3dc44bd1	// ldr q17, [x30, #4384]
 	WORD $0xeb010231	// subs x17, x17, x1
+	WORD $0xad5143d1	// ldp q17, q16, [x30, #544]
 	WORD $0xfa0202d6	// sbcs x22, x22, x2
 	WORD $0xfa0802f7	// sbcs x23, x23, x8
-	WORD $0x6eb21e24	// bit v4.16b, v17.16b, v18.16b
 	WORD $0xfa09016b	// sbcs x11, x11, x9
 	WORD $0xfa0a018c	// sbcs x12, x12, x10
-	WORD $0x3dc44fd1	// ldr q17, [x30, #4400]
+	WORD $0x6eb21e24	// bit v4.16b, v17.16b, v18.16b
 	WORD $0xfa1001ad	// sbcs x13, x13, x16
 	WORD $0xfa180339	// sbcs x25, x25, x24
 	WORD $0xfa0700c6	// sbcs x6, x6, x7
-	WORD $0x6eb21e25	// bit v5.16b, v17.16b, v18.16b
+	WORD $0x6eb21e05	// bit v5.16b, v16.16b, v18.16b
 	WORD $0xfa070063	// sbcs x3, x3, x7
 	WORD $0xa94f0801	// ldp x1, x2, [x0, #240]
 	WORD $0xa9502408	// ldp x8, x9, [x0, #256]
-	WORD $0x6ef88e72	// cmeq v18.2d, v19.2d, v24.2d
 	WORD $0xa951400a	// ldp x10, x16, [x0, #272]
+	WORD $0x6ef88e72	// cmeq v18.2d, v19.2d, v24.2d
 	WORD $0xab010021	// adds x1, x1, x1
 	WORD $0xba020042	// adcs x2, x2, x2
-	WORD $0x4ef48673	// add v19.2d, v19.2d, v20.2d
 	WORD $0xba080108	// adcs x8, x8, x8
+	WORD $0x4ef48673	// add v19.2d, v19.2d, v20.2d
 	WORD $0xba090129	// adcs x9, x9, x9
-	WORD $0x3dc453d1	// ldr q17, [x30, #4416]
 	WORD $0xba0a014a	// adcs x10, x10, x10
 	WORD $0xba100210	// adcs x16, x16, x16
+	WORD $0xad5243d1	// ldp q17, q16, [x30, #576]
 	WORD $0x9a0700f8	// adc x24, x7, x7
-	WORD $0x6eb21e20	// bit v0.16b, v17.16b, v18.16b
 	WORD $0xab010231	// adds x17, x17, x1
 	WORD $0xba0202d6	// adcs x22, x22, x2
 	WORD $0xba0802f7	// adcs x23, x23, x8
-	WORD $0x3dc457d1	// ldr q17, [x30, #4432]
+	WORD $0x6eb21e20	// bit v0.16b, v17.16b, v18.16b
 	WORD $0xba09016b	// adcs x11, x11, x9
 	WORD $0xba0a018c	// adcs x12, x12, x10
 	WORD $0xba1001ad	// adcs x13, x13, x16
-	WORD $0x6eb21e21	// bit v1.16b, v17.16b, v18.16b
+	WORD $0x6eb21e01	// bit v1.16b, v16.16b, v18.16b
 	WORD $0xba180339	// adcs x25, x25, x24
 	WORD $0xba0700c6	// adcs x6, x6, x7
-	WORD $0x3dc45bd1	// ldr q17, [x30, #4448]
 	WORD $0xba070063	// adcs x3, x3, x7
 	WORD $0x93c68068	// extr x8, x3, x6, #32
+	WORD $0xad5343d1	// ldp q17, q16, [x30, #608]
 	WORD $0x93d980c2	// extr x2, x6, x25, #32
-	WORD $0x6eb21e22	// bit v2.16b, v17.16b, v18.16b
 	WORD $0xd3607f21	// lsl x1, x25, #32
 	WORD $0xab0100c9	// adds x9, x6, x1
+	WORD $0x6eb21e22	// bit v2.16b, v17.16b, v18.16b
 	WORD $0xba02032a	// adcs x10, x25, x2
-	WORD $0x3dc45fd1	// ldr q17, [x30, #4464]
 	WORD $0xba0800d0	// adcs x16, x6, x8
 	WORD $0xba070078	// adcs x24, x3, x7
-	WORD $0x6eb21e23	// bit v3.16b, v17.16b, v18.16b
 	WORD $0xcb030108	// sub x8, x8, x3
+	WORD $0x6eb21e03	// bit v3.16b, v16.16b, v18.16b
 	WORD $0xeb010339	// subs x25, x25, x1
 	WORD $0xfa020129	// sbcs x9, x9, x2
-	WORD $0x3dc463d1	// ldr q17, [x30, #4480]
 	WORD $0xfa08014a	// sbcs x10, x10, x8
+	WORD $0xad5443d1	// ldp q17, q16, [x30, #640]
 	WORD $0xfa070210	// sbcs x16, x16, x7
 	WORD $0xfa070318	// sbcs x24, x24, x7
-	WORD $0x6eb21e24	// bit v4.16b, v17.16b, v18.16b
 	WORD $0xab190231	// adds x17, x17, x25
 	WORD $0xba0902d6	// adcs x22, x22, x9
+	WORD $0x6eb21e24	// bit v4.16b, v17.16b, v18.16b
 	WORD $0xba0a02f7	// adcs x23, x23, x10
-	WORD $0x3dc467d1	// ldr q17, [x30, #4496]
 	WORD $0xba10016b	// adcs x11, x11, x16
 	WORD $0xba18018c	// adcs x12, x12, x24
-	WORD $0x6eb21e25	// bit v5.16b, v17.16b, v18.16b
+	WORD $0x6eb21e05	// bit v5.16b, v16.16b, v18.16b
 	WORD $0xba0701ad	// adcs x13, x13, x7
 	WORD $0x9a0700e6	// adc x6, x7, x7
 	WORD $0x92800018	// movn x24, #0, lsl #0
@@ -41541,678 +41350,640 @@ TEXT vg_p384_comb_madd<>(SB), NOSPLIT|NOFRAME|TOPFRAME, $0-0
 	WORD $0xd360ff0e	// lsr x14, x24, #32
 	WORD $0xd3607f0f	// lsl x15, x24, #32
 	WORD $0x8b180315	// add x21, x24, x24
-	WORD $0x4ef48673	// add v19.2d, v19.2d, v20.2d
 	WORD $0xeb0e0221	// subs x1, x17, x14
+	WORD $0x4ef48673	// add v19.2d, v19.2d, v20.2d
 	WORD $0xfa0f02c2	// sbcs x2, x22, x15
 	WORD $0xfa1502e8	// sbcs x8, x23, x21
-	WORD $0x3dc46bd1	// ldr q17, [x30, #4512]
 	WORD $0xfa180169	// sbcs x9, x11, x24
+	WORD $0xad5543d1	// ldp q17, q16, [x30, #672]
 	WORD $0xfa18018a	// sbcs x10, x12, x24
-	WORD $0x6eb21e20	// bit v0.16b, v17.16b, v18.16b
 	WORD $0xfa1801b0	// sbcs x16, x13, x24
 	WORD $0xfa0700c6	// sbcs x6, x6, x7
 	WORD $0x9a912031	// csel x17, x1, x17, hs
-	WORD $0x3dc46fd1	// ldr q17, [x30, #4528]
+	WORD $0x6eb21e20	// bit v0.16b, v17.16b, v18.16b
 	WORD $0x9a962056	// csel x22, x2, x22, hs
 	WORD $0x9a972117	// csel x23, x8, x23, hs
 	WORD $0x9a8b212b	// csel x11, x9, x11, hs
-	WORD $0x6eb21e21	// bit v1.16b, v17.16b, v18.16b
+	WORD $0x6eb21e01	// bit v1.16b, v16.16b, v18.16b
 	WORD $0x9a8c214c	// csel x12, x10, x12, hs
 	WORD $0x9a8d220d	// csel x13, x16, x13, hs
-	WORD $0x3dc473d1	// ldr q17, [x30, #4544]
 	WORD $0xa9005811	// stp x17, x22, [x0, #0]
 	WORD $0xa9012c17	// stp x23, x11, [x0, #16]
+	WORD $0xad5643d1	// ldp q17, q16, [x30, #704]
 	WORD $0xa902340c	// stp x12, x13, [x0, #32]
-	WORD $0x6eb21e22	// bit v2.16b, v17.16b, v18.16b
 	WORD $0xd2800007	// movz x7, #0, lsl #0
 	WORD $0xa9405811	// ldp x17, x22, [x0, #0]
+	WORD $0x6eb21e22	// bit v2.16b, v17.16b, v18.16b
 	WORD $0xa9412c17	// ldp x23, x11, [x0, #16]
-	WORD $0x3dc477d1	// ldr q17, [x30, #4560]
 	WORD $0xa942340c	// ldp x12, x13, [x0, #32]
 	WORD $0xa9460b61	// ldp x1, x2, [x27, #96]
 	WORD $0xa9472768	// ldp x8, x9, [x27, #112]
-	WORD $0x6eb21e23	// bit v3.16b, v17.16b, v18.16b
+	WORD $0x6eb21e03	// bit v3.16b, v16.16b, v18.16b
 	WORD $0xa948436a	// ldp x10, x16, [x27, #128]
 	WORD $0xab010231	// adds x17, x17, x1
-	WORD $0x3dc47bd1	// ldr q17, [x30, #4576]
 	WORD $0xba0202d6	// adcs x22, x22, x2
+	WORD $0xad5743d1	// ldp q17, q16, [x30, #736]
 	WORD $0xba0802f7	// adcs x23, x23, x8
 	WORD $0xba09016b	// adcs x11, x11, x9
-	WORD $0x6eb21e24	// bit v4.16b, v17.16b, v18.16b
 	WORD $0xba0a018c	// adcs x12, x12, x10
+	WORD $0x6eb21e24	// bit v4.16b, v17.16b, v18.16b
 	WORD $0xba1001ad	// adcs x13, x13, x16
 	WORD $0x9a0700e6	// adc x6, x7, x7
-	WORD $0x3dc47fd1	// ldr q17, [x30, #4592]
 	WORD $0x92800018	// movn x24, #0, lsl #0
 	WORD $0xd360ff0e	// lsr x14, x24, #32
+	WORD $0x6eb21e05	// bit v5.16b, v16.16b, v18.16b
 	WORD $0xd3607f0f	// lsl x15, x24, #32
-	WORD $0x6eb21e25	// bit v5.16b, v17.16b, v18.16b
 	WORD $0x8b180315	// add x21, x24, x24
 	WORD $0xeb0e0221	// subs x1, x17, x14
 	WORD $0x6ef88e72	// cmeq v18.2d, v19.2d, v24.2d
 	WORD $0xfa0f02c2	// sbcs x2, x22, x15
 	WORD $0xfa1502e8	// sbcs x8, x23, x21
 	WORD $0xfa180169	// sbcs x9, x11, x24
-	WORD $0x4ef48673	// add v19.2d, v19.2d, v20.2d
 	WORD $0xfa18018a	// sbcs x10, x12, x24
+	WORD $0x4ef48673	// add v19.2d, v19.2d, v20.2d
 	WORD $0xfa1801b0	// sbcs x16, x13, x24
 	WORD $0xfa0700c6	// sbcs x6, x6, x7
-	WORD $0x3dc483d1	// ldr q17, [x30, #4608]
 	WORD $0x9a912031	// csel x17, x1, x17, hs
+	WORD $0xad5843d1	// ldp q17, q16, [x30, #768]
 	WORD $0x9a962056	// csel x22, x2, x22, hs
-	WORD $0x6eb21e20	// bit v0.16b, v17.16b, v18.16b
 	WORD $0x9a972117	// csel x23, x8, x23, hs
 	WORD $0x9a8b212b	// csel x11, x9, x11, hs
 	WORD $0x9a8c214c	// csel x12, x10, x12, hs
-	WORD $0x3dc487d1	// ldr q17, [x30, #4624]
+	WORD $0x6eb21e20	// bit v0.16b, v17.16b, v18.16b
 	WORD $0x9a8d220d	// csel x13, x16, x13, hs
 	WORD $0xa9005811	// stp x17, x22, [x0, #0]
 	WORD $0xa9012c17	// stp x23, x11, [x0, #16]
-	WORD $0x6eb21e21	// bit v1.16b, v17.16b, v18.16b
+	WORD $0x6eb21e01	// bit v1.16b, v16.16b, v18.16b
 	WORD $0xa902340c	// stp x12, x13, [x0, #32]
 	WORD $0xd2800007	// movz x7, #0, lsl #0
 	WORD $0xa9405811	// ldp x17, x22, [x0, #0]
-	WORD $0x3dc48bd1	// ldr q17, [x30, #4640]
 	WORD $0xa9412c17	// ldp x23, x11, [x0, #16]
+	WORD $0xad5943d1	// ldp q17, q16, [x30, #800]
 	WORD $0xa942340c	// ldp x12, x13, [x0, #32]
-	WORD $0x6eb21e22	// bit v2.16b, v17.16b, v18.16b
 	WORD $0xa94f0801	// ldp x1, x2, [x0, #240]
 	WORD $0xa9502408	// ldp x8, x9, [x0, #256]
+	WORD $0x6eb21e22	// bit v2.16b, v17.16b, v18.16b
 	WORD $0xa951400a	// ldp x10, x16, [x0, #272]
-	WORD $0x3dc48fd1	// ldr q17, [x30, #4656]
 	WORD $0xab010231	// adds x17, x17, x1
 	WORD $0xba0202d6	// adcs x22, x22, x2
+	WORD $0x6eb21e03	// bit v3.16b, v16.16b, v18.16b
 	WORD $0xba0802f7	// adcs x23, x23, x8
-	WORD $0x6eb21e23	// bit v3.16b, v17.16b, v18.16b
 	WORD $0xba09016b	// adcs x11, x11, x9
 	WORD $0xba0a018c	// adcs x12, x12, x10
 	WORD $0xba1001ad	// adcs x13, x13, x16
-	WORD $0x3dc493d1	// ldr q17, [x30, #4672]
+	WORD $0xad5a43d1	// ldp q17, q16, [x30, #832]
 	WORD $0x9a0700e6	// adc x6, x7, x7
 	WORD $0x92800018	// movn x24, #0, lsl #0
-	WORD $0x6eb21e24	// bit v4.16b, v17.16b, v18.16b
 	WORD $0xd360ff0e	// lsr x14, x24, #32
+	WORD $0x6eb21e24	// bit v4.16b, v17.16b, v18.16b
 	WORD $0xd3607f0f	// lsl x15, x24, #32
 	WORD $0x8b180315	// add x21, x24, x24
-	WORD $0x3dc497d1	// ldr q17, [x30, #4688]
 	WORD $0xeb0e0221	// subs x1, x17, x14
 	WORD $0xfa0f02c2	// sbcs x2, x22, x15
+	WORD $0x6eb21e05	// bit v5.16b, v16.16b, v18.16b
 	WORD $0xfa1502e8	// sbcs x8, x23, x21
-	WORD $0x6eb21e25	// bit v5.16b, v17.16b, v18.16b
 	WORD $0xfa180169	// sbcs x9, x11, x24
 	WORD $0xfa18018a	// sbcs x10, x12, x24
 	WORD $0x6ef88e72	// cmeq v18.2d, v19.2d, v24.2d
 	WORD $0xfa1801b0	// sbcs x16, x13, x24
 	WORD $0xfa0700c6	// sbcs x6, x6, x7
 	WORD $0x9a912031	// csel x17, x1, x17, hs
-	WORD $0x4ef48673	// add v19.2d, v19.2d, v20.2d
 	WORD $0x9a962056	// csel x22, x2, x22, hs
+	WORD $0x4ef48673	// add v19.2d, v19.2d, v20.2d
 	WORD $0x9a972117	// csel x23, x8, x23, hs
 	WORD $0x9a8b212b	// csel x11, x9, x11, hs
-	WORD $0x3dc49bd1	// ldr q17, [x30, #4704]
 	WORD $0x9a8c214c	// csel x12, x10, x12, hs
+	WORD $0xad5b43d1	// ldp q17, q16, [x30, #864]
 	WORD $0x9a8d220d	// csel x13, x16, x13, hs
 	WORD $0xa90f5811	// stp x17, x22, [x0, #240]
-	WORD $0x6eb21e20	// bit v0.16b, v17.16b, v18.16b
 	WORD $0xa9102c17	// stp x23, x11, [x0, #256]
 	WORD $0xa911340c	// stp x12, x13, [x0, #272]
-	WORD $0x3dc49fd1	// ldr q17, [x30, #4720]
+	WORD $0x6eb21e20	// bit v0.16b, v17.16b, v18.16b
 	WORD $0xd2800007	// movz x7, #0, lsl #0
 	WORD $0xa9462768	// ldp x8, x9, [x27, #96]
 	WORD $0xa947436a	// ldp x10, x16, [x27, #112]
-	WORD $0x6eb21e21	// bit v1.16b, v17.16b, v18.16b
+	WORD $0x6eb21e01	// bit v1.16b, v16.16b, v18.16b
 	WORD $0xa9486778	// ldp x24, x25, [x27, #128]
 	WORD $0xf9401801	// ldr x1, [x0, #48]
 	WORD $0x9b087c31	// mul x17, x1, x8
-	WORD $0x3dc4a3d1	// ldr q17, [x30, #4736]
+	WORD $0xad5c43d1	// ldp q17, q16, [x30, #896]
 	WORD $0x9b097c36	// mul x22, x1, x9
 	WORD $0x9b0a7c37	// mul x23, x1, x10
 	WORD $0x9b107c2b	// mul x11, x1, x16
-	WORD $0x6eb21e22	// bit v2.16b, v17.16b, v18.16b
 	WORD $0x9b187c2c	// mul x12, x1, x24
+	WORD $0x6eb21e22	// bit v2.16b, v17.16b, v18.16b
 	WORD $0x9b197c2d	// mul x13, x1, x25
-	WORD $0x3dc4a7d1	// ldr q17, [x30, #4752]
 	WORD $0x9bc87c22	// umulh x2, x1, x8
 	WORD $0xab0202d6	// adds x22, x22, x2
+	WORD $0x6eb21e03	// bit v3.16b, v16.16b, v18.16b
 	WORD $0x9bc97c22	// umulh x2, x1, x9
-	WORD $0x6eb21e23	// bit v3.16b, v17.16b, v18.16b
 	WORD $0xba0202f7	// adcs x23, x23, x2
 	WORD $0x9bca7c22	// umulh x2, x1, x10
 	WORD $0xba02016b	// adcs x11, x11, x2
-	WORD $0x3dc4abd1	// ldr q17, [x30, #4768]
+	WORD $0xad5d43d1	// ldp q17, q16, [x30, #928]
 	WORD $0x9bd07c22	// umulh x2, x1, x16
 	WORD $0xba02018c	// adcs x12, x12, x2
-	WORD $0x6eb21e24	// bit v4.16b, v17.16b, v18.16b
 	WORD $0x9bd87c22	// umulh x2, x1, x24
+	WORD $0x6eb21e24	// bit v4.16b, v17.16b, v18.16b
 	WORD $0xba0201ad	// adcs x13, x13, x2
 	WORD $0x9bd97c22	// umulh x2, x1, x25
-	WORD $0x3dc4afd1	// ldr q17, [x30, #4784]
 	WORD $0x9a07004e	// adc x14, x2, x7
 	WORD $0xf9401c01	// ldr x1, [x0, #56]
+	WORD $0x6eb21e05	// bit v5.16b, v16.16b, v18.16b
 	WORD $0x9b087c22	// mul x2, x1, x8
-	WORD $0x6eb21e25	// bit v5.16b, v17.16b, v18.16b
 	WORD $0xab0202d6	// adds x22, x22, x2
 	WORD $0x9b097c22	// mul x2, x1, x9
+	WORD $0x910f03de	// add x30, x30, #960
 	WORD $0xba0202f7	// adcs x23, x23, x2
-	WORD $0x6ef88e72	// cmeq v18.2d, v19.2d, v24.2d
 	WORD $0x9b0a7c22	// mul x2, x1, x10
 	WORD $0xba02016b	// adcs x11, x11, x2
-	WORD $0x4ef48673	// add v19.2d, v19.2d, v20.2d
 	WORD $0x9b107c22	// mul x2, x1, x16
+	WORD $0x6ef88e72	// cmeq v18.2d, v19.2d, v24.2d
 	WORD $0xba02018c	// adcs x12, x12, x2
 	WORD $0x9b187c22	// mul x2, x1, x24
-	WORD $0x3dc4b3d1	// ldr q17, [x30, #4800]
 	WORD $0xba0201ad	// adcs x13, x13, x2
+	WORD $0x4ef48673	// add v19.2d, v19.2d, v20.2d
 	WORD $0x9b197c22	// mul x2, x1, x25
 	WORD $0xba0201ce	// adcs x14, x14, x2
-	WORD $0x6eb21e20	// bit v0.16b, v17.16b, v18.16b
 	WORD $0x9a0700ef	// adc x15, x7, x7
+	WORD $0xad4043d1	// ldp q17, q16, [x30, #0]
 	WORD $0x9bc87c22	// umulh x2, x1, x8
 	WORD $0xab0202f7	// adds x23, x23, x2
-	WORD $0x3dc4b7d1	// ldr q17, [x30, #4816]
 	WORD $0x9bc97c22	// umulh x2, x1, x9
 	WORD $0xba02016b	// adcs x11, x11, x2
-	WORD $0x6eb21e21	// bit v1.16b, v17.16b, v18.16b
+	WORD $0x6eb21e20	// bit v0.16b, v17.16b, v18.16b
 	WORD $0x9bca7c22	// umulh x2, x1, x10
 	WORD $0xba02018c	// adcs x12, x12, x2
 	WORD $0x9bd07c22	// umulh x2, x1, x16
-	WORD $0x3dc4bbd1	// ldr q17, [x30, #4832]
+	WORD $0x6eb21e01	// bit v1.16b, v16.16b, v18.16b
 	WORD $0xba0201ad	// adcs x13, x13, x2
 	WORD $0x9bd87c22	// umulh x2, x1, x24
 	WORD $0xba0201ce	// adcs x14, x14, x2
-	WORD $0x6eb21e22	// bit v2.16b, v17.16b, v18.16b
 	WORD $0x9bd97c22	// umulh x2, x1, x25
+	WORD $0xad4143d1	// ldp q17, q16, [x30, #32]
 	WORD $0x9a0201ef	// adc x15, x15, x2
-	WORD $0x3dc4bfd1	// ldr q17, [x30, #4848]
 	WORD $0xf9402001	// ldr x1, [x0, #64]
 	WORD $0x9b087c22	// mul x2, x1, x8
+	WORD $0x6eb21e22	// bit v2.16b, v17.16b, v18.16b
 	WORD $0xab0202f7	// adds x23, x23, x2
-	WORD $0x6eb21e23	// bit v3.16b, v17.16b, v18.16b
 	WORD $0x9b097c22	// mul x2, x1, x9
 	WORD $0xba02016b	// adcs x11, x11, x2
 	WORD $0x9b0a7c22	// mul x2, x1, x10
-	WORD $0x3dc4c3d1	// ldr q17, [x30, #4864]
+	WORD $0x6eb21e03	// bit v3.16b, v16.16b, v18.16b
 	WORD $0xba02018c	// adcs x12, x12, x2
 	WORD $0x9b107c22	// mul x2, x1, x16
 	WORD $0xba0201ad	// adcs x13, x13, x2
-	WORD $0x6eb21e24	// bit v4.16b, v17.16b, v18.16b
+	WORD $0xad4243d1	// ldp q17, q16, [x30, #64]
 	WORD $0x9b187c22	// mul x2, x1, x24
 	WORD $0xba0201ce	// adcs x14, x14, x2
-	WORD $0x3dc4c7d1	// ldr q17, [x30, #4880]
 	WORD $0x9b197c22	// mul x2, x1, x25
 	WORD $0xba0201ef	// adcs x15, x15, x2
+	WORD $0x6eb21e24	// bit v4.16b, v17.16b, v18.16b
 	WORD $0x9a0700f5	// adc x21, x7, x7
-	WORD $0x6eb21e25	// bit v5.16b, v17.16b, v18.16b
 	WORD $0x9bc87c22	// umulh x2, x1, x8
 	WORD $0xab02016b	// adds x11, x11, x2
+	WORD $0x6eb21e05	// bit v5.16b, v16.16b, v18.16b
 	WORD $0x9bc97c22	// umulh x2, x1, x9
-	WORD $0x6ef88e72	// cmeq v18.2d, v19.2d, v24.2d
 	WORD $0xba02018c	// adcs x12, x12, x2
 	WORD $0x9bca7c22	// umulh x2, x1, x10
+	WORD $0x6ef88e72	// cmeq v18.2d, v19.2d, v24.2d
 	WORD $0xba0201ad	// adcs x13, x13, x2
-	WORD $0x4ef48673	// add v19.2d, v19.2d, v20.2d
 	WORD $0x9bd07c22	// umulh x2, x1, x16
 	WORD $0xba0201ce	// adcs x14, x14, x2
-	WORD $0x3dc4cbd1	// ldr q17, [x30, #4896]
 	WORD $0x9bd87c22	// umulh x2, x1, x24
+	WORD $0x4ef48673	// add v19.2d, v19.2d, v20.2d
 	WORD $0xba0201ef	// adcs x15, x15, x2
 	WORD $0x9bd97c22	// umulh x2, x1, x25
-	WORD $0x6eb21e20	// bit v0.16b, v17.16b, v18.16b
 	WORD $0x9a0202b5	// adc x21, x21, x2
+	WORD $0xad4343d1	// ldp q17, q16, [x30, #96]
 	WORD $0xf9402401	// ldr x1, [x0, #72]
 	WORD $0x9b087c22	// mul x2, x1, x8
-	WORD $0x3dc4cfd1	// ldr q17, [x30, #4912]
 	WORD $0xab02016b	// adds x11, x11, x2
 	WORD $0x9b097c22	// mul x2, x1, x9
-	WORD $0x6eb21e21	// bit v1.16b, v17.16b, v18.16b
+	WORD $0x6eb21e20	// bit v0.16b, v17.16b, v18.16b
 	WORD $0xba02018c	// adcs x12, x12, x2
 	WORD $0x9b0a7c22	// mul x2, x1, x10
 	WORD $0xba0201ad	// adcs x13, x13, x2
-	WORD $0x3dc4d3d1	// ldr q17, [x30, #4928]
+	WORD $0x6eb21e01	// bit v1.16b, v16.16b, v18.16b
 	WORD $0x9b107c22	// mul x2, x1, x16
 	WORD $0xba0201ce	// adcs x14, x14, x2
 	WORD $0x9b187c22	// mul x2, x1, x24
-	WORD $0x6eb21e22	// bit v2.16b, v17.16b, v18.16b
 	WORD $0xba0201ef	// adcs x15, x15, x2
+	WORD $0xad4443d1	// ldp q17, q16, [x30, #128]
 	WORD $0x9b197c22	// mul x2, x1, x25
 	WORD $0xba0202b5	// adcs x21, x21, x2
-	WORD $0x3dc4d7d1	// ldr q17, [x30, #4944]
 	WORD $0x9a0700e4	// adc x4, x7, x7
+	WORD $0x6eb21e22	// bit v2.16b, v17.16b, v18.16b
 	WORD $0x9bc87c22	// umulh x2, x1, x8
-	WORD $0x6eb21e23	// bit v3.16b, v17.16b, v18.16b
 	WORD $0xab02018c	// adds x12, x12, x2
 	WORD $0x9bc97c22	// umulh x2, x1, x9
 	WORD $0xba0201ad	// adcs x13, x13, x2
-	WORD $0x3dc4dbd1	// ldr q17, [x30, #4960]
+	WORD $0x6eb21e03	// bit v3.16b, v16.16b, v18.16b
 	WORD $0x9bca7c22	// umulh x2, x1, x10
 	WORD $0xba0201ce	// adcs x14, x14, x2
 	WORD $0x9bd07c22	// umulh x2, x1, x16
-	WORD $0x6eb21e24	// bit v4.16b, v17.16b, v18.16b
+	WORD $0xad4543d1	// ldp q17, q16, [x30, #160]
 	WORD $0xba0201ef	// adcs x15, x15, x2
 	WORD $0x9bd87c22	// umulh x2, x1, x24
 	WORD $0xba0202b5	// adcs x21, x21, x2
-	WORD $0x3dc4dfd1	// ldr q17, [x30, #4976]
+	WORD $0x6eb21e24	// bit v4.16b, v17.16b, v18.16b
 	WORD $0x9bd97c22	// umulh x2, x1, x25
 	WORD $0x9a020084	// adc x4, x4, x2
-	WORD $0x6eb21e25	// bit v5.16b, v17.16b, v18.16b
 	WORD $0xf9402801	// ldr x1, [x0, #80]
 	WORD $0x9b087c22	// mul x2, x1, x8
+	WORD $0x6eb21e05	// bit v5.16b, v16.16b, v18.16b
 	WORD $0xab02018c	// adds x12, x12, x2
-	WORD $0x6ef88e72	// cmeq v18.2d, v19.2d, v24.2d
 	WORD $0x9b097c22	// mul x2, x1, x9
 	WORD $0xba0201ad	// adcs x13, x13, x2
+	WORD $0x6ef88e72	// cmeq v18.2d, v19.2d, v24.2d
 	WORD $0x9b0a7c22	// mul x2, x1, x10
-	WORD $0x4ef48673	// add v19.2d, v19.2d, v20.2d
 	WORD $0xba0201ce	// adcs x14, x14, x2
 	WORD $0x9b107c22	// mul x2, x1, x16
-	WORD $0x3dc4e3d1	// ldr q17, [x30, #4992]
 	WORD $0xba0201ef	// adcs x15, x15, x2
+	WORD $0x4ef48673	// add v19.2d, v19.2d, v20.2d
 	WORD $0x9b187c22	// mul x2, x1, x24
 	WORD $0xba0202b5	// adcs x21, x21, x2
-	WORD $0x6eb21e20	// bit v0.16b, v17.16b, v18.16b
 	WORD $0x9b197c22	// mul x2, x1, x25
+	WORD $0xad4643d1	// ldp q17, q16, [x30, #192]
 	WORD $0xba020084	// adcs x4, x4, x2
 	WORD $0x9a0700e5	// adc x5, x7, x7
-	WORD $0x3dc4e7d1	// ldr q17, [x30, #5008]
 	WORD $0x9bc87c22	// umulh x2, x1, x8
 	WORD $0xab0201ad	// adds x13, x13, x2
+	WORD $0x6eb21e20	// bit v0.16b, v17.16b, v18.16b
 	WORD $0x9bc97c22	// umulh x2, x1, x9
-	WORD $0x6eb21e21	// bit v1.16b, v17.16b, v18.16b
 	WORD $0xba0201ce	// adcs x14, x14, x2
 	WORD $0x9bca7c22	// umulh x2, x1, x10
-	WORD $0x3dc4ebd1	// ldr q17, [x30, #5024]
+	WORD $0x6eb21e01	// bit v1.16b, v16.16b, v18.16b
 	WORD $0xba0201ef	// adcs x15, x15, x2
 	WORD $0x9bd07c22	// umulh x2, x1, x16
 	WORD $0xba0202b5	// adcs x21, x21, x2
-	WORD $0x6eb21e22	// bit v2.16b, v17.16b, v18.16b
 	WORD $0x9bd87c22	// umulh x2, x1, x24
+	WORD $0xad4743d1	// ldp q17, q16, [x30, #224]
 	WORD $0xba020084	// adcs x4, x4, x2
 	WORD $0x9bd97c22	// umulh x2, x1, x25
-	WORD $0x3dc4efd1	// ldr q17, [x30, #5040]
 	WORD $0x9a0200a5	// adc x5, x5, x2
+	WORD $0x6eb21e22	// bit v2.16b, v17.16b, v18.16b
 	WORD $0xf9402c01	// ldr x1, [x0, #88]
 	WORD $0x9b087c22	// mul x2, x1, x8
-	WORD $0x6eb21e23	// bit v3.16b, v17.16b, v18.16b
 	WORD $0xab0201ad	// adds x13, x13, x2
+	WORD $0x6eb21e03	// bit v3.16b, v16.16b, v18.16b
 	WORD $0x9b097c22	// mul x2, x1, x9
-	WORD $0x3dc4f3d1	// ldr q17, [x30, #5056]
 	WORD $0xba0201ce	// adcs x14, x14, x2
 	WORD $0x9b0a7c22	// mul x2, x1, x10
 	WORD $0xba0201ef	// adcs x15, x15, x2
-	WORD $0x6eb21e24	// bit v4.16b, v17.16b, v18.16b
+	WORD $0xad4843d1	// ldp q17, q16, [x30, #256]
 	WORD $0x9b107c22	// mul x2, x1, x16
 	WORD $0xba0202b5	// adcs x21, x21, x2
 	WORD $0x9b187c22	// mul x2, x1, x24
-	WORD $0x3dc4f7d1	// ldr q17, [x30, #5072]
+	WORD $0x6eb21e24	// bit v4.16b, v17.16b, v18.16b
 	WORD $0xba020084	// adcs x4, x4, x2
 	WORD $0x9b197c22	// mul x2, x1, x25
-	WORD $0x6eb21e25	// bit v5.16b, v17.16b, v18.16b
 	WORD $0xba0200a5	// adcs x5, x5, x2
 	WORD $0x9a0700e6	// adc x6, x7, x7
+	WORD $0x6eb21e05	// bit v5.16b, v16.16b, v18.16b
 	WORD $0x9bc87c22	// umulh x2, x1, x8
-	WORD $0x6ef88e72	// cmeq v18.2d, v19.2d, v24.2d
 	WORD $0xab0201ce	// adds x14, x14, x2
 	WORD $0x9bc97c22	// umulh x2, x1, x9
+	WORD $0x6ef88e72	// cmeq v18.2d, v19.2d, v24.2d
 	WORD $0xba0201ef	// adcs x15, x15, x2
-	WORD $0x4ef48673	// add v19.2d, v19.2d, v20.2d
 	WORD $0x9bca7c22	// umulh x2, x1, x10
 	WORD $0xba0202b5	// adcs x21, x21, x2
 	WORD $0x9bd07c22	// umulh x2, x1, x16
-	WORD $0x3dc4fbd1	// ldr q17, [x30, #5088]
+	WORD $0x4ef48673	// add v19.2d, v19.2d, v20.2d
 	WORD $0xba020084	// adcs x4, x4, x2
 	WORD $0x9bd87c22	// umulh x2, x1, x24
-	WORD $0x6eb21e20	// bit v0.16b, v17.16b, v18.16b
 	WORD $0xba0200a5	// adcs x5, x5, x2
+	WORD $0xad4943d1	// ldp q17, q16, [x30, #288]
 	WORD $0x9bd97c22	// umulh x2, x1, x25
 	WORD $0x9a0200c6	// adc x6, x6, x2
-	WORD $0x3dc4ffd1	// ldr q17, [x30, #5104]
 	WORD $0xa9185811	// stp x17, x22, [x0, #384]
 	WORD $0xa9192c17	// stp x23, x11, [x0, #400]
+	WORD $0x6eb21e20	// bit v0.16b, v17.16b, v18.16b
 	WORD $0xa91a340c	// stp x12, x13, [x0, #416]
-	WORD $0x6eb21e21	// bit v1.16b, v17.16b, v18.16b
 	WORD $0xa91b3c0e	// stp x14, x15, [x0, #432]
 	WORD $0xa91c1015	// stp x21, x4, [x0, #448]
+	WORD $0x6eb21e01	// bit v1.16b, v16.16b, v18.16b
 	WORD $0xa91d1805	// stp x5, x6, [x0, #464]
-	WORD $0x3dc503d1	// ldr q17, [x30, #5120]
 	WORD $0xd2800007	// movz x7, #0, lsl #0
 	WORD $0xa94f2408	// ldp x8, x9, [x0, #240]
-	WORD $0x6eb21e22	// bit v2.16b, v17.16b, v18.16b
+	WORD $0xad4a43d1	// ldp q17, q16, [x30, #320]
 	WORD $0xa950400a	// ldp x10, x16, [x0, #256]
 	WORD $0xa9516418	// ldp x24, x25, [x0, #272]
 	WORD $0xf9404b61	// ldr x1, [x27, #144]
-	WORD $0x3dc507d1	// ldr q17, [x30, #5136]
 	WORD $0x9b087c31	// mul x17, x1, x8
+	WORD $0x6eb21e22	// bit v2.16b, v17.16b, v18.16b
 	WORD $0x9b097c36	// mul x22, x1, x9
 	WORD $0x9b0a7c37	// mul x23, x1, x10
-	WORD $0x6eb21e23	// bit v3.16b, v17.16b, v18.16b
 	WORD $0x9b107c2b	// mul x11, x1, x16
+	WORD $0x6eb21e03	// bit v3.16b, v16.16b, v18.16b
 	WORD $0x9b187c2c	// mul x12, x1, x24
-	WORD $0x3dc50bd1	// ldr q17, [x30, #5152]
 	WORD $0x9b197c2d	// mul x13, x1, x25
 	WORD $0x9bc87c22	// umulh x2, x1, x8
 	WORD $0xab0202d6	// adds x22, x22, x2
-	WORD $0x6eb21e24	// bit v4.16b, v17.16b, v18.16b
+	WORD $0xad4b43d1	// ldp q17, q16, [x30, #352]
 	WORD $0x9bc97c22	// umulh x2, x1, x9
 	WORD $0xba0202f7	// adcs x23, x23, x2
 	WORD $0x9bca7c22	// umulh x2, x1, x10
-	WORD $0x3dc50fd1	// ldr q17, [x30, #5168]
+	WORD $0x6eb21e24	// bit v4.16b, v17.16b, v18.16b
 	WORD $0xba02016b	// adcs x11, x11, x2
 	WORD $0x9bd07c22	// umulh x2, x1, x16
 	WORD $0xba02018c	// adcs x12, x12, x2
-	WORD $0x6eb21e25	// bit v5.16b, v17.16b, v18.16b
 	WORD $0x9bd87c22	// umulh x2, x1, x24
+	WORD $0x6eb21e05	// bit v5.16b, v16.16b, v18.16b
 	WORD $0xba0201ad	// adcs x13, x13, x2
-	WORD $0x6ef88e72	// cmeq v18.2d, v19.2d, v24.2d
 	WORD $0x9bd97c22	// umulh x2, x1, x25
 	WORD $0x9a07004e	// adc x14, x2, x7
+	WORD $0x6ef88e72	// cmeq v18.2d, v19.2d, v24.2d
 	WORD $0xf9404f61	// ldr x1, [x27, #152]
-	WORD $0x4ef48673	// add v19.2d, v19.2d, v20.2d
 	WORD $0x9b087c22	// mul x2, x1, x8
 	WORD $0xab0202d6	// adds x22, x22, x2
 	WORD $0x9b097c22	// mul x2, x1, x9
-	WORD $0x3dc513d1	// ldr q17, [x30, #5184]
+	WORD $0x4ef48673	// add v19.2d, v19.2d, v20.2d
 	WORD $0xba0202f7	// adcs x23, x23, x2
 	WORD $0x9b0a7c22	// mul x2, x1, x10
 	WORD $0xba02016b	// adcs x11, x11, x2
-	WORD $0x6eb21e20	// bit v0.16b, v17.16b, v18.16b
+	WORD $0xad4c43d1	// ldp q17, q16, [x30, #384]
 	WORD $0x9b107c22	// mul x2, x1, x16
 	WORD $0xba02018c	// adcs x12, x12, x2
-	WORD $0x3dc517d1	// ldr q17, [x30, #5200]
 	WORD $0x9b187c22	// mul x2, x1, x24
+	WORD $0x6eb21e20	// bit v0.16b, v17.16b, v18.16b
 	WORD $0xba0201ad	// adcs x13, x13, x2
 	WORD $0x9b197c22	// mul x2, x1, x25
-	WORD $0x6eb21e21	// bit v1.16b, v17.16b, v18.16b
 	WORD $0xba0201ce	// adcs x14, x14, x2
 	WORD $0x9a0700ef	// adc x15, x7, x7
+	WORD $0x6eb21e01	// bit v1.16b, v16.16b, v18.16b
 	WORD $0x9bc87c22	// umulh x2, x1, x8
-	WORD $0x3dc51bd1	// ldr q17, [x30, #5216]
 	WORD $0xab0202f7	// adds x23, x23, x2
 	WORD $0x9bc97c22	// umulh x2, x1, x9
-	WORD $0x6eb21e22	// bit v2.16b, v17.16b, v18.16b
+	WORD $0xad4d43d1	// ldp q17, q16, [x30, #416]
 	WORD $0xba02016b	// adcs x11, x11, x2
 	WORD $0x9bca7c22	// umulh x2, x1, x10
 	WORD $0xba02018c	// adcs x12, x12, x2
-	WORD $0x3dc51fd1	// ldr q17, [x30, #5232]
 	WORD $0x9bd07c22	// umulh x2, x1, x16
+	WORD $0x6eb21e22	// bit v2.16b, v17.16b, v18.16b
 	WORD $0xba0201ad	// adcs x13, x13, x2
 	WORD $0x9bd87c22	// umulh x2, x1, x24
-	WORD $0x6eb21e23	// bit v3.16b, v17.16b, v18.16b
 	WORD $0xba0201ce	// adcs x14, x14, x2
+	WORD $0x6eb21e03	// bit v3.16b, v16.16b, v18.16b
 	WORD $0x9bd97c22	// umulh x2, x1, x25
 	WORD $0x9a0201ef	// adc x15, x15, x2
-	WORD $0x3dc523d1	// ldr q17, [x30, #5248]
 	WORD $0xf9405361	// ldr x1, [x27, #160]
 	WORD $0x9b087c22	// mul x2, x1, x8
-	WORD $0x6eb21e24	// bit v4.16b, v17.16b, v18.16b
+	WORD $0xad4e43d1	// ldp q17, q16, [x30, #448]
 	WORD $0xab0202f7	// adds x23, x23, x2
 	WORD $0x9b097c22	// mul x2, x1, x9
 	WORD $0xba02016b	// adcs x11, x11, x2
-	WORD $0x3dc527d1	// ldr q17, [x30, #5264]
+	WORD $0x6eb21e24	// bit v4.16b, v17.16b, v18.16b
 	WORD $0x9b0a7c22	// mul x2, x1, x10
 	WORD $0xba02018c	// adcs x12, x12, x2
 	WORD $0x9b107c22	// mul x2, x1, x16
-	WORD $0x6eb21e25	// bit v5.16b, v17.16b, v18.16b
 	WORD $0xba0201ad	// adcs x13, x13, x2
+	WORD $0x6eb21e05	// bit v5.16b, v16.16b, v18.16b
 	WORD $0x9b187c22	// mul x2, x1, x24
 	WORD $0xba0201ce	// adcs x14, x14, x2
-	WORD $0x6ef88e72	// cmeq v18.2d, v19.2d, v24.2d
 	WORD $0x9b197c22	// mul x2, x1, x25
+	WORD $0x6ef88e72	// cmeq v18.2d, v19.2d, v24.2d
 	WORD $0xba0201ef	// adcs x15, x15, x2
-	WORD $0x4ef48673	// add v19.2d, v19.2d, v20.2d
 	WORD $0x9a0700f5	// adc x21, x7, x7
 	WORD $0x9bc87c22	// umulh x2, x1, x8
+	WORD $0x4ef48673	// add v19.2d, v19.2d, v20.2d
 	WORD $0xab02016b	// adds x11, x11, x2
-	WORD $0x3dc52bd1	// ldr q17, [x30, #5280]
 	WORD $0x9bc97c22	// umulh x2, x1, x9
 	WORD $0xba02018c	// adcs x12, x12, x2
 	WORD $0x9bca7c22	// umulh x2, x1, x10
-	WORD $0x6eb21e20	// bit v0.16b, v17.16b, v18.16b
+	WORD $0xad4f43d1	// ldp q17, q16, [x30, #480]
 	WORD $0xba0201ad	// adcs x13, x13, x2
 	WORD $0x9bd07c22	// umulh x2, x1, x16
-	WORD $0x3dc52fd1	// ldr q17, [x30, #5296]
 	WORD $0xba0201ce	// adcs x14, x14, x2
+	WORD $0x6eb21e20	// bit v0.16b, v17.16b, v18.16b
 	WORD $0x9bd87c22	// umulh x2, x1, x24
 	WORD $0xba0201ef	// adcs x15, x15, x2
-	WORD $0x6eb21e21	// bit v1.16b, v17.16b, v18.16b
 	WORD $0x9bd97c22	// umulh x2, x1, x25
 	WORD $0x9a0202b5	// adc x21, x21, x2
+	WORD $0x6eb21e01	// bit v1.16b, v16.16b, v18.16b
 	WORD $0xf9405761	// ldr x1, [x27, #168]
-	WORD $0x3dc533d1	// ldr q17, [x30, #5312]
 	WORD $0x9b087c22	// mul x2, x1, x8
 	WORD $0xab02016b	// adds x11, x11, x2
+	WORD $0xad5043d1	// ldp q17, q16, [x30, #512]
 	WORD $0x9b097c22	// mul x2, x1, x9
-	WORD $0x6eb21e22	// bit v2.16b, v17.16b, v18.16b
 	WORD $0xba02018c	// adcs x12, x12, x2
 	WORD $0x9b0a7c22	// mul x2, x1, x10
-	WORD $0x3dc537d1	// ldr q17, [x30, #5328]
 	WORD $0xba0201ad	// adcs x13, x13, x2
+	WORD $0x6eb21e22	// bit v2.16b, v17.16b, v18.16b
 	WORD $0x9b107c22	// mul x2, x1, x16
 	WORD $0xba0201ce	// adcs x14, x14, x2
-	WORD $0x6eb21e23	// bit v3.16b, v17.16b, v18.16b
 	WORD $0x9b187c22	// mul x2, x1, x24
+	WORD $0x6eb21e03	// bit v3.16b, v16.16b, v18.16b
 	WORD $0xba0201ef	// adcs x15, x15, x2
 	WORD $0x9b197c22	// mul x2, x1, x25
-	WORD $0x3dc53bd1	// ldr q17, [x30, #5344]
 	WORD $0xba0202b5	// adcs x21, x21, x2
 	WORD $0x9a0700e4	// adc x4, x7, x7
+	WORD $0xad5143d1	// ldp q17, q16, [x30, #544]
 	WORD $0x9bc87c22	// umulh x2, x1, x8
-	WORD $0x6eb21e24	// bit v4.16b, v17.16b, v18.16b
 	WORD $0xab02018c	// adds x12, x12, x2
 	WORD $0x9bc97c22	// umulh x2, x1, x9
-	WORD $0x3dc53fd1	// ldr q17, [x30, #5360]
+	WORD $0x6eb21e24	// bit v4.16b, v17.16b, v18.16b
 	WORD $0xba0201ad	// adcs x13, x13, x2
 	WORD $0x9bca7c22	// umulh x2, x1, x10
 	WORD $0xba0201ce	// adcs x14, x14, x2
-	WORD $0x6eb21e25	// bit v5.16b, v17.16b, v18.16b
+	WORD $0x6eb21e05	// bit v5.16b, v16.16b, v18.16b
 	WORD $0x9bd07c22	// umulh x2, x1, x16
 	WORD $0xba0201ef	// adcs x15, x15, x2
 	WORD $0x9bd87c22	// umulh x2, x1, x24
-	WORD $0x6ef88e72	// cmeq v18.2d, v19.2d, v24.2d
 	WORD $0xba0202b5	// adcs x21, x21, x2
+	WORD $0x6ef88e72	// cmeq v18.2d, v19.2d, v24.2d
 	WORD $0x9bd97c22	// umulh x2, x1, x25
-	WORD $0x4ef48673	// add v19.2d, v19.2d, v20.2d
 	WORD $0x9a020084	// adc x4, x4, x2
 	WORD $0xf9405b61	// ldr x1, [x27, #176]
+	WORD $0x4ef48673	// add v19.2d, v19.2d, v20.2d
 	WORD $0x9b087c22	// mul x2, x1, x8
-	WORD $0x3dc543d1	// ldr q17, [x30, #5376]
 	WORD $0xab02018c	// adds x12, x12, x2
 	WORD $0x9b097c22	// mul x2, x1, x9
 	WORD $0xba0201ad	// adcs x13, x13, x2
-	WORD $0x6eb21e20	// bit v0.16b, v17.16b, v18.16b
+	WORD $0xad5243d1	// ldp q17, q16, [x30, #576]
 	WORD $0x9b0a7c22	// mul x2, x1, x10
 	WORD $0xba0201ce	// adcs x14, x14, x2
 	WORD $0x9b107c22	// mul x2, x1, x16
-	WORD $0x3dc547d1	// ldr q17, [x30, #5392]
+	WORD $0x6eb21e20	// bit v0.16b, v17.16b, v18.16b
 	WORD $0xba0201ef	// adcs x15, x15, x2
 	WORD $0x9b187c22	// mul x2, x1, x24
-	WORD $0x6eb21e21	// bit v1.16b, v17.16b, v18.16b
 	WORD $0xba0202b5	// adcs x21, x21, x2
 	WORD $0x9b197c22	// mul x2, x1, x25
+	WORD $0x6eb21e01	// bit v1.16b, v16.16b, v18.16b
 	WORD $0xba020084	// adcs x4, x4, x2
-	WORD $0x3dc54bd1	// ldr q17, [x30, #5408]
 	WORD $0x9a0700e5	// adc x5, x7, x7
 	WORD $0x9bc87c22	// umulh x2, x1, x8
+	WORD $0xad5343d1	// ldp q17, q16, [x30, #608]
 	WORD $0xab0201ad	// adds x13, x13, x2
-	WORD $0x6eb21e22	// bit v2.16b, v17.16b, v18.16b
 	WORD $0x9bc97c22	// umulh x2, x1, x9
 	WORD $0xba0201ce	// adcs x14, x14, x2
 	WORD $0x9bca7c22	// umulh x2, x1, x10
-	WORD $0x3dc54fd1	// ldr q17, [x30, #5424]
+	WORD $0x6eb21e22	// bit v2.16b, v17.16b, v18.16b
 	WORD $0xba0201ef	// adcs x15, x15, x2
 	WORD $0x9bd07c22	// umulh x2, x1, x16
-	WORD $0x6eb21e23	// bit v3.16b, v17.16b, v18.16b
 	WORD $0xba0202b5	// adcs x21, x21, x2
+	WORD $0x6eb21e03	// bit v3.16b, v16.16b, v18.16b
 	WORD $0x9bd87c22	// umulh x2, x1, x24
 	WORD $0xba020084	// adcs x4, x4, x2
-	WORD $0x3dc553d1	// ldr q17, [x30, #5440]
 	WORD $0x9bd97c22	// umulh x2, x1, x25
+	WORD $0xad5443d1	// ldp q17, q16, [x30, #640]
 	WORD $0x9a0200a5	// adc x5, x5, x2
 	WORD $0xf9405f61	// ldr x1, [x27, #184]
-	WORD $0x6eb21e24	// bit v4.16b, v17.16b, v18.16b
 	WORD $0x9b087c22	// mul x2, x1, x8
 	WORD $0xab0201ad	// adds x13, x13, x2
-	WORD $0x3dc557d1	// ldr q17, [x30, #5456]
+	WORD $0x6eb21e24	// bit v4.16b, v17.16b, v18.16b
 	WORD $0x9b097c22	// mul x2, x1, x9
 	WORD $0xba0201ce	// adcs x14, x14, x2
 	WORD $0x9b0a7c22	// mul x2, x1, x10
-	WORD $0x6eb21e25	// bit v5.16b, v17.16b, v18.16b
+	WORD $0x6eb21e05	// bit v5.16b, v16.16b, v18.16b
 	WORD $0xba0201ef	// adcs x15, x15, x2
 	WORD $0x9b107c22	// mul x2, x1, x16
 	WORD $0xba0202b5	// adcs x21, x21, x2
-	WORD $0x6ef88e72	// cmeq v18.2d, v19.2d, v24.2d
 	WORD $0x9b187c22	// mul x2, x1, x24
+	WORD $0x6ef88e72	// cmeq v18.2d, v19.2d, v24.2d
 	WORD $0xba020084	// adcs x4, x4, x2
 	WORD $0x9b197c22	// mul x2, x1, x25
-	WORD $0x4ef48673	// add v19.2d, v19.2d, v20.2d
 	WORD $0xba0200a5	// adcs x5, x5, x2
+	WORD $0x4ef48673	// add v19.2d, v19.2d, v20.2d
 	WORD $0x9a0700e6	// adc x6, x7, x7
-	WORD $0x3dc55bd1	// ldr q17, [x30, #5472]
 	WORD $0x9bc87c22	// umulh x2, x1, x8
 	WORD $0xab0201ce	// adds x14, x14, x2
 	WORD $0x9bc97c22	// umulh x2, x1, x9
-	WORD $0x6eb21e20	// bit v0.16b, v17.16b, v18.16b
+	WORD $0xad5543d1	// ldp q17, q16, [x30, #672]
 	WORD $0xba0201ef	// adcs x15, x15, x2
 	WORD $0x9bca7c22	// umulh x2, x1, x10
 	WORD $0xba0202b5	// adcs x21, x21, x2
-	WORD $0x3dc55fd1	// ldr q17, [x30, #5488]
+	WORD $0x6eb21e20	// bit v0.16b, v17.16b, v18.16b
 	WORD $0x9bd07c22	// umulh x2, x1, x16
 	WORD $0xba020084	// adcs x4, x4, x2
 	WORD $0x9bd87c22	// umulh x2, x1, x24
-	WORD $0x6eb21e21	// bit v1.16b, v17.16b, v18.16b
 	WORD $0xba0200a5	// adcs x5, x5, x2
+	WORD $0x6eb21e01	// bit v1.16b, v16.16b, v18.16b
 	WORD $0x9bd97c22	// umulh x2, x1, x25
-	WORD $0x3dc563d1	// ldr q17, [x30, #5504]
 	WORD $0x9a0200c6	// adc x6, x6, x2
 	WORD $0xa9580801	// ldp x1, x2, [x0, #384]
+	WORD $0xad5643d1	// ldp q17, q16, [x30, #704]
 	WORD $0xa9592408	// ldp x8, x9, [x0, #400]
-	WORD $0x6eb21e22	// bit v2.16b, v17.16b, v18.16b
 	WORD $0xa95a400a	// ldp x10, x16, [x0, #416]
 	WORD $0xab010231	// adds x17, x17, x1
+	WORD $0x6eb21e22	// bit v2.16b, v17.16b, v18.16b
 	WORD $0xba0202d6	// adcs x22, x22, x2
-	WORD $0x3dc567d1	// ldr q17, [x30, #5520]
 	WORD $0xba0802f7	// adcs x23, x23, x8
 	WORD $0xba09016b	// adcs x11, x11, x9
-	WORD $0x6eb21e23	// bit v3.16b, v17.16b, v18.16b
 	WORD $0xba0a018c	// adcs x12, x12, x10
+	WORD $0x6eb21e03	// bit v3.16b, v16.16b, v18.16b
 	WORD $0xba1001ad	// adcs x13, x13, x16
 	WORD $0xa95b0801	// ldp x1, x2, [x0, #432]
-	WORD $0x3dc56bd1	// ldr q17, [x30, #5536]
 	WORD $0xa95c2408	// ldp x8, x9, [x0, #448]
+	WORD $0xad5743d1	// ldp q17, q16, [x30, #736]
 	WORD $0xa95d400a	// ldp x10, x16, [x0, #464]
 	WORD $0xba0101ce	// adcs x14, x14, x1
-	WORD $0x6eb21e24	// bit v4.16b, v17.16b, v18.16b
 	WORD $0xba0201ef	// adcs x15, x15, x2
 	WORD $0xba0802b5	// adcs x21, x21, x8
+	WORD $0x6eb21e24	// bit v4.16b, v17.16b, v18.16b
 	WORD $0xba090084	// adcs x4, x4, x9
-	WORD $0x3dc56fd1	// ldr q17, [x30, #5552]
 	WORD $0xba0a00a5	// adcs x5, x5, x10
 	WORD $0xba1000c6	// adcs x6, x6, x16
-	WORD $0x6eb21e25	// bit v5.16b, v17.16b, v18.16b
+	WORD $0x6eb21e05	// bit v5.16b, v16.16b, v18.16b
 	WORD $0x9a0700f4	// adc x20, x7, x7
 	WORD $0x93c68298	// extr x24, x20, x6, #32
 	WORD $0x93c580d0	// extr x16, x6, x5, #32
-	WORD $0x6ef88e72	// cmeq v18.2d, v19.2d, v24.2d
 	WORD $0x93c480aa	// extr x10, x5, x4, #32
+	WORD $0x6ef88e72	// cmeq v18.2d, v19.2d, v24.2d
 	WORD $0x93d58089	// extr x9, x4, x21, #32
 	WORD $0x93cf82a8	// extr x8, x21, x15, #32
-	WORD $0x4ef48673	// add v19.2d, v19.2d, v20.2d
 	WORD $0x93ce81e2	// extr x2, x15, x14, #32
+	WORD $0x4ef48673	// add v19.2d, v19.2d, v20.2d
 	WORD $0xd3607dc1	// lsl x1, x14, #32
 	WORD $0xab0e0231	// adds x17, x17, x14
-	WORD $0x3dc573d1	// ldr q17, [x30, #5568]
 	WORD $0xba0f02d6	// adcs x22, x22, x15
 	WORD $0xba1502f7	// adcs x23, x23, x21
-	WORD $0x6eb21e20	// bit v0.16b, v17.16b, v18.16b
+	WORD $0xad5843d1	// ldp q17, q16, [x30, #768]
 	WORD $0xba04016b	// adcs x11, x11, x4
 	WORD $0xba05018c	// adcs x12, x12, x5
 	WORD $0xba0601ad	// adcs x13, x13, x6
-	WORD $0x3dc577d1	// ldr q17, [x30, #5584]
+	WORD $0x6eb21e20	// bit v0.16b, v17.16b, v18.16b
 	WORD $0x9a070299	// adc x25, x20, x7
 	WORD $0xab0e004e	// adds x14, x2, x14
 	WORD $0xba0f010f	// adcs x15, x8, x15
-	WORD $0x6eb21e21	// bit v1.16b, v17.16b, v18.16b
+	WORD $0x6eb21e01	// bit v1.16b, v16.16b, v18.16b
 	WORD $0xba150135	// adcs x21, x9, x21
 	WORD $0xba040144	// adcs x4, x10, x4
-	WORD $0x3dc57bd1	// ldr q17, [x30, #5600]
 	WORD $0xba050205	// adcs x5, x16, x5
 	WORD $0xba060306	// adcs x6, x24, x6
+	WORD $0xad5943d1	// ldp q17, q16, [x30, #800]
 	WORD $0x9a070283	// adc x3, x20, x7
-	WORD $0x6eb21e22	// bit v2.16b, v17.16b, v18.16b
 	WORD $0xab0102d6	// adds x22, x22, x1
 	WORD $0xba0e02f7	// adcs x23, x23, x14
+	WORD $0x6eb21e22	// bit v2.16b, v17.16b, v18.16b
 	WORD $0xba0f016b	// adcs x11, x11, x15
-	WORD $0x3dc57fd1	// ldr q17, [x30, #5616]
 	WORD $0xba15018c	// adcs x12, x12, x21
 	WORD $0xba0401ad	// adcs x13, x13, x4
 	WORD $0xba050339	// adcs x25, x25, x5
-	WORD $0x6eb21e23	// bit v3.16b, v17.16b, v18.16b
+	WORD $0x6eb21e03	// bit v3.16b, v16.16b, v18.16b
 	WORD $0xba0700c6	// adcs x6, x6, x7
 	WORD $0xba070063	// adcs x3, x3, x7
-	WORD $0x3dc583d1	// ldr q17, [x30, #5632]
 	WORD $0xeb010231	// subs x17, x17, x1
+	WORD $0xad5a43d1	// ldp q17, q16, [x30, #832]
 	WORD $0xfa0202d6	// sbcs x22, x22, x2
 	WORD $0xfa0802f7	// sbcs x23, x23, x8
-	WORD $0x6eb21e24	// bit v4.16b, v17.16b, v18.16b
 	WORD $0xfa09016b	// sbcs x11, x11, x9
 	WORD $0xfa0a018c	// sbcs x12, x12, x10
+	WORD $0x6eb21e24	// bit v4.16b, v17.16b, v18.16b
 	WORD $0xfa1001ad	// sbcs x13, x13, x16
-	WORD $0x3dc587d1	// ldr q17, [x30, #5648]
 	WORD $0xfa180339	// sbcs x25, x25, x24
 	WORD $0xfa0700c6	// sbcs x6, x6, x7
+	WORD $0x6eb21e05	// bit v5.16b, v16.16b, v18.16b
 	WORD $0xfa070063	// sbcs x3, x3, x7
-	WORD $0x6eb21e25	// bit v5.16b, v17.16b, v18.16b
 	WORD $0x93c68068	// extr x8, x3, x6, #32
 	WORD $0x93d980c2	// extr x2, x6, x25, #32
-	WORD $0x6ef88e72	// cmeq v18.2d, v19.2d, v24.2d
 	WORD $0xd3607f21	// lsl x1, x25, #32
+	WORD $0x6ef88e72	// cmeq v18.2d, v19.2d, v24.2d
 	WORD $0xab0100c9	// adds x9, x6, x1
 	WORD $0xba02032a	// adcs x10, x25, x2
-	WORD $0x4ef48673	// add v19.2d, v19.2d, v20.2d
 	WORD $0xba0800d0	// adcs x16, x6, x8
+	WORD $0x4ef48673	// add v19.2d, v19.2d, v20.2d
 	WORD $0xba070078	// adcs x24, x3, x7
 	WORD $0xcb030108	// sub x8, x8, x3
-	WORD $0x3dc58bd1	// ldr q17, [x30, #5664]
 	WORD $0xeb010339	// subs x25, x25, x1
+	WORD $0xad5b43d1	// ldp q17, q16, [x30, #864]
 	WORD $0xfa020129	// sbcs x9, x9, x2
-	WORD $0x6eb21e20	// bit v0.16b, v17.16b, v18.16b
 	WORD $0xfa08014a	// sbcs x10, x10, x8
 	WORD $0xfa070210	// sbcs x16, x16, x7
 	WORD $0xfa070318	// sbcs x24, x24, x7
-	WORD $0x3dc58fd1	// ldr q17, [x30, #5680]
+	WORD $0x6eb21e20	// bit v0.16b, v17.16b, v18.16b
 	WORD $0xab190231	// adds x17, x17, x25
 	WORD $0xba0902d6	// adcs x22, x22, x9
 	WORD $0xba0a02f7	// adcs x23, x23, x10
-	WORD $0x6eb21e21	// bit v1.16b, v17.16b, v18.16b
+	WORD $0x6eb21e01	// bit v1.16b, v16.16b, v18.16b
 	WORD $0xba10016b	// adcs x11, x11, x16
 	WORD $0xba18018c	// adcs x12, x12, x24
 	WORD $0xba0701ad	// adcs x13, x13, x7
-	WORD $0x3dc593d1	// ldr q17, [x30, #5696]
 	WORD $0x9a0700e6	// adc x6, x7, x7
+	WORD $0xad5c43d1	// ldp q17, q16, [x30, #896]
 	WORD $0x92800018	// movn x24, #0, lsl #0
-	WORD $0x6eb21e22	// bit v2.16b, v17.16b, v18.16b
 	WORD $0xd360ff0e	// lsr x14, x24, #32
 	WORD $0xd3607f0f	// lsl x15, x24, #32
+	WORD $0x6eb21e22	// bit v2.16b, v17.16b, v18.16b
 	WORD $0x8b180315	// add x21, x24, x24
-	WORD $0x3dc597d1	// ldr q17, [x30, #5712]
 	WORD $0xeb0e0221	// subs x1, x17, x14
 	WORD $0xfa0f02c2	// sbcs x2, x22, x15
 	WORD $0xfa1502e8	// sbcs x8, x23, x21
-	WORD $0x6eb21e23	// bit v3.16b, v17.16b, v18.16b
+	WORD $0x6eb21e03	// bit v3.16b, v16.16b, v18.16b
 	WORD $0xfa180169	// sbcs x9, x11, x24
 	WORD $0xfa18018a	// sbcs x10, x12, x24
 	WORD $0xfa1801b0	// sbcs x16, x13, x24
-	WORD $0x3dc59bd1	// ldr q17, [x30, #5728]
+	WORD $0xad5d43d1	// ldp q17, q16, [x30, #928]
 	WORD $0xfa0700c6	// sbcs x6, x6, x7
 	WORD $0x9a912031	// csel x17, x1, x17, hs
-	WORD $0x6eb21e24	// bit v4.16b, v17.16b, v18.16b
 	WORD $0x9a962056	// csel x22, x2, x22, hs
 	WORD $0x9a972117	// csel x23, x8, x23, hs
+	WORD $0x6eb21e24	// bit v4.16b, v17.16b, v18.16b
 	WORD $0x9a8b212b	// csel x11, x9, x11, hs
-	WORD $0x3dc59fd1	// ldr q17, [x30, #5744]
 	WORD $0x9a8c214c	// csel x12, x10, x12, hs
 	WORD $0x9a8d220d	// csel x13, x16, x13, hs
+	WORD $0x6eb21e05	// bit v5.16b, v16.16b, v18.16b
 	WORD $0xa9035811	// stp x17, x22, [x0, #48]
-	WORD $0x6eb21e25	// bit v5.16b, v17.16b, v18.16b
 	WORD $0xa9042c17	// stp x23, x11, [x0, #64]
 	WORD $0xa905340c	// stp x12, x13, [x0, #80]
 	WORD $0x4e083fbe	// umov x30, v29.d[0]
