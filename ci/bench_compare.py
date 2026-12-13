@@ -179,7 +179,7 @@ TARGET = pathlib.Path("bench-target").resolve()
 # Ed25519, X448 and Ed448 that read a comb table.
 # They run from `--copies` copies of each binary.
 FRESH_COPIES = re.compile(
-    r"^(?:ec(?:dsa|dh)?_|chacha20poly1305|aes-(?:128|256)-gcm-(?!siv)"
+    r"^(?:rsa_keygen_generate$|dsa_generate_parameters$|ffdh_generate_parameters$|ec(?:dsa|dh)?_|chacha20poly1305|aes-(?:128|256)-gcm-(?!siv)"
     r"|pbkdf2-hmac-sha(?:384|512)|sha(?:384|512)(?:-224|-256)?$|mlkem(?:768|1024)_"
     r"|hmac-sha(?:384|512)(?:-224|-256)?(?:-verify)?$"
     r"|sha(?:224|256)$|(?:hmac|pbkdf2-hmac)-sha(?:224|256)(?:-verify)?$|x(?:25519|448)_(?:public_key|generate)$|ed(?:25519|448)_(?:keygen|sign)$)")
