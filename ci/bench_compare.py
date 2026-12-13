@@ -661,7 +661,7 @@ def main():
     base, head = args.base.resolve(), args.head.resolve()
     shifts_file = head / "ci/bench_shifts.txt"
     if shifts_file.exists():
-        return shift_main(args, base, head, [x if x.startswith("d") else int(x) for x in shifts_file.read_text().split()])
+        return shift_main(args, base, head, [x if x[:1] in "dl" else int(x) for x in shifts_file.read_text().split()])
     modules = {"head": selected_modules(head, args.modules), "base": selected_modules(base, args.modules)}
     if modules["head"] is None or (args.modules and set(modules["head"].split()) != set(args.modules.split())):
         p.error("head's benchmark registry does not use the selected modules")
