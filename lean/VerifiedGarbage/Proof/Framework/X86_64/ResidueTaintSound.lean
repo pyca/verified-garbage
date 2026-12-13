@@ -147,7 +147,7 @@ theorem byteAddr_wr {s s' : State} (h : s'.wr = s.wr) (i k : Nat) : byteAddr s' 
 /-- The base analysis's agreement, without its slots. -/
 theorem _root_.VG.X86_64.Taint.Agree.noSlots {t : Taint.T} {s₁ s₂ : State} (ha : Taint.Agree t s₁ s₂) :
     Taint.Agree { t with slots := [] } s₁ s₂ :=
-  ⟨ha.rf, ha.wr, ha.wf₁, ha.wf₂, fun _ h => (by cases h), fun _ h => (by cases h), ha.lo, ha.xr⟩
+  ⟨ha.rf, ha.wr, ha.wf₁, ha.wf₂, fun _ h => (by cases h), fun _ h => (by cases h), ha.lo, ha.xr, ha.kr⟩
 
 /-- Two memories after a store of the same value at the same address are the
 same at a byte the store writes, or one where they were. -/
@@ -183,6 +183,7 @@ theorem Agree.storeAt {t : Taint.T} {s₁ s₂ : State} (ha : Taint.Agree t s₁
   ok := idxSlots_ok ha.ok ri lo hi p
   lo := ha.lo
   xr := ha.xr
+  kr := ha.kr
   slots := by
     intro sl hsl k hk₁ hk₂
     simp only [byteAddr_withMem]
@@ -337,14 +338,14 @@ theorem _root_.VG.X86_64.Taint.Agree.addReg {t : Taint.T} {s₁ s₂ : State} (h
   ⟨⟨fun r hr => by
       rcases RegSet.mem_insert.mp hr with rfl | hr
       · exact h
-      · exact ha.rf.1 r hr, ha.rf.2⟩, ha.wr, ha.wf₁, ha.wf₂, ha.ok, ha.slots, ha.lo, ha.xr⟩
+      · exact ha.rf.1 r hr, ha.rf.2⟩, ha.wr, ha.wf₁, ha.wf₂, ha.ok, ha.slots, ha.lo, ha.xr, ha.kr⟩
 
 theorem _root_.VG.X86_64.Taint.Agree.addXreg {t : Taint.T} {s₁ s₂ : State} (ha : Taint.Agree t s₁ s₂) {x : XReg}
     (h : s₁.xmm x = s₂.xmm x) : Taint.Agree { t with xregs := t.xregs.insert x } s₁ s₂ :=
   ⟨ha.rf, ha.wr, ha.wf₁, ha.wf₂, ha.ok, ha.slots, ha.lo, fun r hr => by
       rcases RegSet.mem_insert.mp hr with rfl | hr
       · exact h
-      · exact ha.xr r hr⟩
+      · exact ha.xr r hr, ha.kr⟩
 
 theorem _root_.VG.X86_64.Taint.Agree.addBase {t : Taint.T} {s₁ s₂ : State} (ha : Taint.Agree t s₁ s₂) {p : Reg × Nat × Nat}
     (h₁ : s₁.gpr p.1 = (region s₁ p.2.1).base + BitVec.ofNat 64 p.2.2)
@@ -358,7 +359,7 @@ theorem _root_.VG.X86_64.Taint.Agree.addBase {t : Taint.T} {s₁ s₂ : State} (
     ⟨ha.wf₂.1, fun q hq => by
       rcases List.mem_cons.mp hq with rfl | hq
       · exact h₂
-      · exact ha.wf₂.2 q hq⟩, ha.ok, ha.slots, ha.lo, ha.xr⟩
+      · exact ha.wf₂.2 q hq⟩, ha.ok, ha.slots, ha.lo, ha.xr, ha.kr⟩
 
 theorem exec_xor_self {d : Reg} {s s' : State} (h : exec (.alu .xor d (.reg d)) s = some s') :
     s'.gpr d = 0 := by
@@ -1219,7 +1220,7 @@ theorem le_sound {τ σ : FT} {s₁ s₂ : State} (hle : le τ σ = true) (h : A
   have hbase := Taint.le_sound (Taint.leK_eq ▸ hb) inv.base
   have hl : τ.t.lens = σ.t.lens := by
     have hb' := hb
-    rw [Taint.leK_eq] at hb'; simp only [Taint.le, Bool.and_eq_true, beq_iff_eq] at hb'; exact hb'.1.1.1.1.2
+    rw [Taint.leK_eq] at hb'; simp only [Taint.le, Bool.and_eq_true, beq_iff_eq] at hb'; exact hb'.1.1.1.1.1.2
   refine inv.weaken hn hd hr hra hbase hl (fun j hnot h' => hnot (bsub_bit hsec h')) ?_ ?_ hmb hfw
     han hsa hsp (fun i k hk => pbLe_bit hpb hk)
   · intro p hp
@@ -1345,7 +1346,8 @@ theorem agree_killSp {t : Taint.T} {s₁ s₂ s₁' s₂' : State} (ha : Taint.A
     (hf₁ : s₁'.cf = s₁.cf ∧ s₁'.zf = s₁.zf ∧ s₁'.sf = s₁.sf ∧ s₁'.of = s₁.of)
     (hf₂ : s₂'.cf = s₂.cf ∧ s₂'.zf = s₂.zf ∧ s₂'.sf = s₂.sf ∧ s₂'.of = s₂.of)
     (hx₁ : s₁'.xmm = s₁.xmm) (hx₂ : s₂'.xmm = s₂.xmm) (hw₁ : s₁'.wr = s₁.wr) (hw₂ : s₂'.wr = s₂.wr)
-    (hm : ∀ a, (s₁'.mem a = s₁.mem a ∧ s₂'.mem a = s₂.mem a) ∨ s₁'.mem a = s₂'.mem a) :
+    (hm : ∀ a, (s₁'.mem a = s₁.mem a ∧ s₂'.mem a = s₂.mem a) ∨ s₁'.mem a = s₂'.mem a)
+    (hk₁ : s₁'.kreg = s₁.kreg) (hk₂ : s₂'.kreg = s₂.kreg) :
     Taint.Agree (killSp t) s₁' s₂' where
   rf := ⟨fun r hr => by
       by_cases h : r = .rsp
@@ -1370,6 +1372,7 @@ theorem agree_killSp {t : Taint.T} {s₁ s₂ s₁' s₂' : State} (ha : Taint.A
     · exact e
   lo := noLo
   xr r h := by rw [hx₁, hx₂]; exact ha.xr r h
+  kr k h := by rw [hk₁, hk₂]; exact ha.kr k h
 
 /-- `[p, p + d)` without its first `b` bytes. -/
 theorem sub_shrink {r : Region} {p : Addr} {d b : Nat} (hs : Region.Sub r ⟨p, d⟩)
@@ -1399,13 +1402,15 @@ structure CallFx (s s' : State) : Prop where
   flags : s'.cf = s.cf ∧ s'.zf = s.zf ∧ s'.sf = s.sf ∧ s'.of = s.of
   xmm : s'.xmm = s.xmm
   wr : s'.wr = s.wr
+  kreg : s'.kreg = s.kreg
   unk : s'.unknowns = fun n => s.unknowns (n + 1)
   mem : s'.mem = s.mem.writeW (s.gpr .rsp - BitVec.ofNat 64 8) (s.unknowns 0)
 
 theorem callFx {s s' : State} (h : isa.call s = some s') : CallFx s s' := by
   simp only [isa, call, Option.some.injEq] at h
   subst h
-  exact ⟨by simp only [State.setReg, ↓reduceIte]; rfl, fun _ h => setReg_ne h, ⟨rfl, rfl, rfl, rfl⟩, rfl, rfl, rfl, rfl⟩
+  exact ⟨by simp only [State.setReg, ↓reduceIte]; rfl, fun _ h => setReg_ne h, ⟨rfl, rfl, rfl, rfl⟩, rfl, rfl, rfl, rfl,
+    rfl⟩
 
 theorem call_sound {τ τ' : FT} {s₁ s₂ s₁' s₂' : State} (ha : Agree τ s₁ s₂) (hs : callF τ = some τ')
     (e₁ : isa.call s₁ = some s₁') (e₂ : isa.call s₂ = some s₂') :
@@ -1455,7 +1460,7 @@ theorem call_sound {τ τ' : FT} {s₁ s₂ s₁' s₂' : State} (ha : Agree τ 
   have hm₂ : ∀ k < τ.an, s₂'.mem (aa s₁ τ k) = s₂.mem (aa s₁ τ k) := fun k hk =>
     hout₂ _ (by rw [← hwa8]; exact aa_sep inv.room (inv.aTop (by omega_using [hk])) hk (by omega_using []))
   refine ⟨agree_killSp inv.base (by rw [c₁.sp, c₂.sp, inv.rsp]) c₁.gpr c₂.gpr c₁.flags c₂.flags c₁.xmm c₂.xmm
-      c₁.wr c₂.wr hm,
+      c₁.wr c₂.wr hm c₁.kreg c₂.kreg,
     by rw [c₁.sp, c₂.sp, inv.rsp], by rw [c₁.unk, c₂.unk, inv.unk], by rw [c₁.wr, c₂.wr, inv.wr],
     fun h => by rw [c₁.wr]; exact inv.lens h, by rw [c₁.wr]; exact inv.nfr,
     ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, inv.mbFit, ?_, ?_, ?_,
@@ -1523,12 +1528,12 @@ theorem call_sound {τ τ' : FT} {s₁ s₂ s₁' s₂' : State} (ha : Agree τ 
 theorem retFx {a b c : State} (h : isa.ret a b = some c) :
     c.gpr .rsp = b.gpr .rsp + BitVec.ofNat 64 8 ∧ (∀ r, r ≠ .rsp → c.gpr r = b.gpr r) ∧
     (c.cf = b.cf ∧ c.zf = b.zf ∧ c.sf = b.sf ∧ c.of = b.of) ∧ c.xmm = b.xmm ∧ c.wr = b.wr ∧
-    c.unknowns = b.unknowns ∧ c.mem = b.mem := by
+    c.unknowns = b.unknowns ∧ c.mem = b.mem ∧ c.kreg = b.kreg := by
   simp only [isa, ret] at h
   split at h <;> [skip; cases h]
   cases h
   exact ⟨by simp only [State.setReg, ↓reduceIte]; rfl, fun _ h => setReg_ne h, ⟨rfl, rfl, rfl, rfl⟩,
-    rfl, rfl, rfl, rfl⟩
+    rfl, rfl, rfl, rfl, rfl⟩
 
 theorem ret_sound {τ τ' : FT} {a₁ a₂ b₁ b₂ c₁ c₂ : State} (ha : Agree τ b₁ b₂) (hs : retF τ = some τ')
     (e₁ : isa.ret a₁ b₁ = some c₁) (e₂ : isa.ret a₂ b₂ = some c₂) :
@@ -1539,8 +1544,8 @@ theorem ret_sound {τ τ' : FT} {a₁ a₂ b₁ b₂ c₁ c₂ : State} (ha : Ag
   obtain ⟨⟨hok, hhd⟩, h8⟩ := hc
   cases hs
   have inv := ha hok
-  obtain ⟨sp₁, g₁, f₁, x₁, w₁, u₁, m₁⟩ := retFx e₁
-  obtain ⟨sp₂, g₂, f₂, x₂, w₂, u₂, m₂⟩ := retFx e₂
+  obtain ⟨sp₁, g₁, f₁, x₁, w₁, u₁, m₁, k₁⟩ := retFx e₁
+  obtain ⟨sp₂, g₂, f₂, x₂, w₂, u₂, m₂, k₂⟩ := retFx e₂
   refine ⟨by simp only [inv.rsp], fun _ => ?_⟩
   have hroom := inv.room
   have htop := inv.top
@@ -1585,12 +1590,12 @@ theorem ret_sound {τ τ' : FT} {a₁ a₂ b₁ b₂ c₁ c₂ : State} (ha : Ag
     rw [show region c₂ p.2.1 = region c₁ p.2.1 by simp only [region, w₁, w₂, inv.wr], sp₂, ← inv.rsp, ← sp₁]
     exact h
   have hk := agree_killSp inv.base (by rw [sp₁, sp₂, inv.rsp]) g₁ g₂ f₁ f₂ x₁ x₂ w₁ w₂
-      (fun y => .inl ⟨by rw [m₁], by rw [m₂]⟩)
+      (fun y => .inl ⟨by rw [m₁], by rw [m₂]⟩) k₁ k₂
   have hbase : Taint.Agree { killSp τ.t with bases := spBase τ ++ kill τ.t .rsp } c₁ c₂ :=
     ⟨hk.rf, hk.wr,
       ⟨hk.wf₁.1, fun p hp => (List.mem_append.mp hp).elim (hsp₁ p) (hk.wf₁.2 p)⟩,
       ⟨hk.wf₂.1, fun p hp => (List.mem_append.mp hp).elim (hsp₂ p) (hk.wf₂.2 p)⟩,
-      hk.ok, hk.slots, hk.lo, hk.xr⟩
+      hk.ok, hk.slots, hk.lo, hk.xr, hk.kr⟩
   have haa₁ : ∀ τ' : FT, τ'.room = τ.room + 8 → τ'.depth = τ.depth - 8 → aa c₁ τ' = aa b₁ τ :=
     fun τ' h1 h2 => aa_shift (by rw [h1]; exact hsh₁) (by rw [h1, h2]; omega_using [h8])
   have haa₂ : ∀ τ' : FT, τ'.room = τ.room + 8 → τ'.depth = τ.depth - 8 → aa c₂ τ' = aa b₂ τ :=
@@ -1666,6 +1671,7 @@ structure AllocFx (b : Nat) (s s' : State) : Prop where
   unk : s'.unknowns = s.unknowns
   mem : s'.mem = s.mem
   lt : b < 4096
+  kreg : s'.kreg = s.kreg
 
 theorem subRspFx {b : Nat} {s s' : State} (h : isa.push (.subRsp b) s = some s') :
     AllocFx b s s' := by
@@ -1673,7 +1679,7 @@ theorem subRspFx {b : Nat} {s s' : State} (h : isa.push (.subRsp b) s = some s')
   split at h <;> [rename_i hc; cases h]
   cases h
   exact ⟨by simp only [State.setReg, ↓reduceIte], fun _ h => setReg_ne h, ⟨rfl, rfl, rfl, rfl⟩, rfl, rfl, rfl,
-    rfl, hc.2.1⟩
+    rfl, hc.2.1, rfl⟩
 
 theorem region_cons_zero {s : State} {r : Region} {l : List Region} (h : s.wr = r :: l) : region s 0 = r := by
   simp only [region, h, List.getD_cons_zero]
@@ -1746,7 +1752,8 @@ theorem push_sound {τ τ' : FT} {i : Instr} {s₁ s₂ s₁' s₂' : State} (ha
           rfl
     refine ⟨⟨fun r hr => ?_, fun _ => ?_⟩, fun _ => hwr₂.symm, wf c₁ rfl rfl inv.base.wf₁,
       wf c₂ inv.rsp.symm inv.wr.symm inv.base.wf₂, ?_, ?_, noLo, fun r hr => by
-        rw [c₁.xmm, c₂.xmm]; exact inv.base.xr r hr⟩
+        rw [c₁.xmm, c₂.xmm]; exact inv.base.xr r hr, fun k hk => by
+        rw [c₁.kreg, c₂.kreg]; exact inv.base.kr k hk⟩
     · by_cases h : r = .rsp
       · subst h; rw [c₁.sp, c₂.sp, inv.rsp]
       · rw [c₁.gpr r h, c₂.gpr r h]; exact inv.base.rf.1 r hr
@@ -1894,6 +1901,7 @@ structure FreeFx (b : Nat) (s s' : State) : Prop where
   xmm : s'.xmm = s.xmm
   unk : s'.unknowns = fun n => s.unknowns (n + b / 4)
   mem : s'.mem = lose s.mem (s.gpr .rsp) b s.unknowns
+  kreg : s'.kreg = s.kreg
 
 theorem addRspFx {b : Nat} {a s s' : State} (h : isa.pop (.addRsp b) a s = some s') :
     FreeFx b s s' := by
@@ -1901,7 +1909,8 @@ theorem addRspFx {b : Nat} {a s s' : State} (h : isa.pop (.addRsp b) a s = some 
   split at h <;> [rename_i hc; cases h]
   cases h
   obtain ⟨-, -, -, hsp, hwr, hhd⟩ := hc
-  refine ⟨?_, by simp only [State.setReg, ↓reduceIte], fun _ h => setReg_ne h, ⟨rfl, rfl, rfl, rfl⟩, rfl, rfl, rfl⟩
+  refine ⟨?_, by simp only [State.setReg, ↓reduceIte], fun _ h => setReg_ne h, ⟨rfl, rfl, rfl, rfl⟩, rfl, rfl, rfl,
+    rfl⟩
   rw [hwr]
   cases hw : a.wr with
   | nil => rw [hw] at hhd; cases hhd
@@ -2039,7 +2048,8 @@ theorem pop_sound {τ τ' : FT} {j : Instr} {a₁ a₂ b₁ b₂ c₁ c₂ : Sta
         simp only
         rw [c.gpr _ hqr, hw.2 q hq, region_tail c.head, Nat.sub_add_cancel (by omega_using [hq0])]
     refine ⟨⟨fun r hr => ?_, fun _ => ?_⟩, fun _ => hwr₂.symm, wf c₁' inv.base.wf₁, wf c₂' inv.base.wf₂,
-      ?_, ?_, noLo, fun r hr => by rw [c₁'.xmm, c₂'.xmm]; exact inv.base.xr r hr⟩
+      ?_, ?_, noLo, fun r hr => by rw [c₁'.xmm, c₂'.xmm]; exact inv.base.xr r hr, fun k hk => by
+        rw [c₁'.kreg, c₂'.kreg]; exact inv.base.kr k hk⟩
     · by_cases h : r = .rsp
       · subst h; rw [c₁'.sp, c₂'.sp, inv.rsp]
       · rw [c₁'.gpr r h, c₂'.gpr r h]; exact inv.base.rf.1 r hr
@@ -2282,7 +2292,7 @@ theorem forceOpt_eq {α β : Type} (o : Option β) (k : Option β → α) : forc
   cases o <;> rfl
 
 theorem forceTAll_eq {α : Type} (t : Taint.T) (k : Taint.T → α) : forceTAll t k = k t := by
-  obtain ⟨rg, f, l, b, sl, lo, x⟩ := t
+  obtain ⟨rg, f, l, b, sl, lo, x, kr⟩ := t
   simp only [forceTAll, forceList_eq, RegSet.force_eq, Taint.forceT_eq]
 
 /-- `step` changes only the base taint, the bounds, the flags, the pointers in
@@ -2417,9 +2427,9 @@ theorem mbStore_eq {m : MemOp} (hx : m.index = none) (w : Nat) (src : Option Reg
 theorem storeStepKD_noSlots (t : Taint.T) (m : MemOp) (w : Nat) (p : Bool) :
     (Taint.storeStepKD t m w p).map (fun t' => ({ t' with slots := [] } : Taint.T)) =
       if memPub t m = true then some { t with slots := [] } else none := by
-  obtain ⟨rg, f, l, b, sl, lo, x⟩ := t
+  obtain ⟨rg, f, l, b, sl, lo, x, kr⟩ := t
   simp only [Taint.storeStepKD]
-  cases memPub ⟨rg, f, l, b, sl, lo, x⟩ m <;> rfl
+  cases memPub ⟨rg, f, l, b, sl, lo, x, kr⟩ m <;> rfl
 
 /-- The base step of a store that `special` leaves to the base analysis. -/
 theorem baseStep_store {τ : FT} {i : Instr} {m : MemOp} {w : Nat} {p : Bool} (hs : special τ i = none)
@@ -2447,18 +2457,18 @@ theorem fastStore_eq {i : Instr} {m : MemOp} {w : Nat} {p : Taint.T → Bool} {s
   obtain ⟨ok, t, nfr, depth, room, sec, ras, ub, fl, mb, fw, an, sa, sp, pb⟩ := τ
   cases ok
   · rfl
-  · obtain ⟨rg, f, l, b, sl, lo, x⟩ := t
+  · obtain ⟨rg, f, l, b, sl, lo, x, kr⟩ := t
     simp only [fastStore, Bool.cond_true, Bool.not_false, Bool.and_self, ↓reduceIte, forceList_eq]
     simp only at hb
-    cases hbs : baseStep ⟨true, ⟨rg, f, l, b, sl, lo, x⟩, nfr, depth, room, sec, ras, ub, fl, mb, fw, an, sa, sp, pb⟩ i with
+    cases hbs : baseStep ⟨true, ⟨rg, f, l, b, sl, lo, x, kr⟩, nfr, depth, room, sec, ras, ub, fl, mb, fw, an, sa, sp, pb⟩ i with
     | none =>
       rw [hbs] at hb
-      cases hmp : memPub ⟨rg, f, l, b, sl, lo, x⟩ m
+      cases hmp : memPub ⟨rg, f, l, b, sl, lo, x, kr⟩ m
       · rfl
       · rw [hmp] at hb; cases hb
     | some t' =>
       rw [hbs] at hb
-      cases hmp : memPub ⟨rg, f, l, b, sl, lo, x⟩ m
+      cases hmp : memPub ⟨rg, f, l, b, sl, lo, x, kr⟩ m
       · rw [hmp] at hb; cases hb
       · rw [hmp] at hb
         simp only [Option.map_some, ↓reduceIte, Option.some.injEq] at hb
@@ -2497,18 +2507,18 @@ theorem fastStoreI_eq {i : Instr} {m : MemOp} {w : Nat}
   obtain ⟨ok, t, nfr, depth, room, sec, ras, ub, fl, mb, fw, an, sa, sp, pb⟩ := τ
   cases ok
   · rfl
-  · obtain ⟨rg, f, l, b, sl, lo, x⟩ := t
+  · obtain ⟨rg, f, l, b, sl, lo, x, kr⟩ := t
     simp only [fastStoreI, Bool.cond_true, Bool.not_false, Bool.and_self, ↓reduceIte, forceList_eq]
     simp only at hb
-    cases hbs : baseStep ⟨true, ⟨rg, f, l, b, sl, lo, x⟩, nfr, depth, room, sec, ras, ub, fl, mb, fw, an, sa, sp, pb⟩ i with
+    cases hbs : baseStep ⟨true, ⟨rg, f, l, b, sl, lo, x, kr⟩, nfr, depth, room, sec, ras, ub, fl, mb, fw, an, sa, sp, pb⟩ i with
     | none =>
       rw [hbs] at hb
-      cases hmp : memPub ⟨rg, f, l, b, sl, lo, x⟩ m
+      cases hmp : memPub ⟨rg, f, l, b, sl, lo, x, kr⟩ m
       · rfl
       · rw [hmp] at hb; cases hb
     | some t' =>
       rw [hbs] at hb
-      cases hmp : memPub ⟨rg, f, l, b, sl, lo, x⟩ m
+      cases hmp : memPub ⟨rg, f, l, b, sl, lo, x, kr⟩ m
       · rw [hmp] at hb; cases hb
       · rw [hmp] at hb
         simp only [Option.map_some, ↓reduceIte, Option.some.injEq] at hb

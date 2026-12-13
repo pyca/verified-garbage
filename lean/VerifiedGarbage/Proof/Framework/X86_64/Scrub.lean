@@ -1625,6 +1625,13 @@ theorem finState_other {v : VecLevel} {rb : Nat} {xs : List XReg} {ps gs : List 
   · exact ⟨rfl, k.2.2.2.2.2.1, k.2.2.2.2.2.2.1, hy, hz, rfl, rfl, rfl, rfl, rfl⟩
   · exact ⟨rfl, k.2.2.2.2.2.1, k.2.2.2.2.2.2.1, hy, hz, rfl, rfl, rfl, rfl, rfl⟩
 
+/-- The clearing leaves the opmask registers as the code left them. -/
+theorem finState_kreg {v : VecLevel} {rb : Nat} {xs : List XReg} {ps gs : List Reg} {m' : Mem} {U' : Nat → BitVec 64}
+    {u : State} {f : VecLevel} : (finState v rb xs ps gs m' U' u f).kreg = u.kreg := by
+  have hk : (clearedH v (clearedV v xs u)).kreg = u.kreg := by cases v <;> rfl
+  unfold finState clearedP
+  split <;> exact hk
+
 /-- The clearing ends with every flag defined: those of its last `xor`. -/
 theorem finState_flags {v : VecLevel} {rb : Nat} {xs : List XReg} {ps gs : List Reg} {m' : Mem} {U' : Nat → BitVec 64} {u : State}
     {f : VecLevel} : FlagsDefined (finState v rb xs ps gs m' U' u f) := by

@@ -1062,7 +1062,7 @@ theorem ctr32Taint_wf (s : State) (hs : ctr32X86_64.pre s) : Taint.Wf ctr32Taint
 theorem ctr32Taint_agree (s t : State) (hs : ctr32X86_64.pre s) (ht : ctr32X86_64.pre t)
     (hp : ctr32X86_64.pub s t) : X86_64.Taint.Agree ctr32Taint s t := by
   obtain ⟨p1, p2, p3, p4, p5, p6⟩ := hp
-  refine ⟨?_, ?_, ctr32Taint_wf s hs, ctr32Taint_wf t ht, ?_, ?_, ?_, X86_64.Taint.noXr⟩
+  refine ⟨?_, ?_, ctr32Taint_wf s hs, ctr32Taint_wf t ht, ?_, ?_, ?_, X86_64.Taint.noXr, X86_64.Taint.noKr⟩
   · constructor
     · intro r hr
       simp only [ctr32Taint, RegSet.mem_ofList, List.mem_cons, List.not_mem_nil, or_false] at hr

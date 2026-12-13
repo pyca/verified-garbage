@@ -74,9 +74,9 @@ variable {τ : T}
 /-- A store from such a taint leaves it as it is. -/
 theorem storeStepKD_plain (h : Plain τ) (m : MemOp) (w : Nat) (p : Bool) :
     storeStepKD τ m w p = bif memPub τ m then some τ else none := by
-  obtain ⟨rg, f, l, b, sl, lo, x⟩ := τ
+  obtain ⟨rg, f, l, b, sl, lo, x, kr⟩ := τ
   obtain ⟨rfl, rfl⟩ : b = [] ∧ sl = [] := h
-  simp only [storeStepKD, storeSlotsKD, addrOfK_nil (τ := ⟨rg, f, l, [], [], lo, x⟩) rfl]
+  simp only [storeStepKD, storeSlotsKD, addrOfK_nil (τ := ⟨rg, f, l, [], [], lo, x, kr⟩) rfl]
   cases p <;> rfl
 
 theorem stepKD_normF (h : Plain τ) (i : Instr) : stepKD τ i.normF = stepKD τ i := by
@@ -97,9 +97,11 @@ theorem stepKD_normF (h : Plain τ) (i : Instr) : stepKD τ i.normF = stepKD τ 
 theorem stepKD_slots_nil (h : Plain τ) {i : Instr} {τ' : T} (e : stepKD τ i = some τ') :
     τ'.slots = [] := by
   have hs : τ.slots = [] := h.2
-  have st : ∀ {m : MemOp} {w : Nat} {p : Bool}, storeStepKD τ m w p = some τ' → τ'.slots = [] := fun e => by
-    rw [storeStepKD_plain h] at e
-    obtain ⟨-, rfl⟩ := some_cond e; exact hs
+  have st' : ∀ {σ : T}, Plain σ → ∀ {m : MemOp} {w : Nat} {p : Bool}, storeStepKD σ m w p = some τ' →
+      τ'.slots = [] := fun {_} hσ {_ _ _} e => by
+    rw [storeStepKD_plain hσ] at e
+    obtain ⟨-, rfl⟩ := some_cond e; exact hσ.2
+  have st : ∀ {m : MemOp} {w : Nat} {p : Bool}, storeStepKD τ m w p = some τ' → τ'.slots = [] := st' h
   have nx : (noX τ).slots = [] := hs
   cases i with
   | store m r | store32 m r | store8 m r | store16 m r | movdquStore m _ | vmovdqu32Store m _
@@ -109,9 +111,9 @@ theorem stepKD_slots_nil (h : Plain τ) {i : Instr} {τ' : T} (e : stepKD τ i =
     simp only [stepKD, stepKDFn] at e
     cases hk : pub τ k <;> rw [hk] at e
     · cases e
-    · exact st e
+    · exact st' (σ := { τ with kregs := τ.kregs.insert .k1 }) h e
   | xop op => cases op <;> (cases e; exact hs)
-  | push _ | callr _ | callm _ | pop _ _ | subRsp _ | addRsp _ | vpcompressw _ _ _ | kBroadcastLoad _ _ _ => cases e
+  | push _ | callr _ | callm _ | pop _ _ | subRsp _ | addRsp _ | vpcompressw _ _ _ => cases e
   | _ => first
     | (cases e; first | exact hs | exact nx)
     | (obtain ⟨-, rfl⟩ := some_cond e; first | exact hs | exact nx)
@@ -119,7 +121,7 @@ theorem stepKD_slots_nil (h : Plain τ) {i : Instr} {τ' : T} (e : stepKD τ i =
 theorem leK_slots_nil (h : τ.slots = []) {m : T} (hl : leK m τ = true) : m.slots = [] := by
   rw [leK_eq] at hl
   have hb : m.slots.all (τ.slots.contains ·) = true := by
-    simp only [le, Bool.and_eq_true] at hl; exact hl.1.1.2
+    simp only [le, Bool.and_eq_true] at hl; exact hl.1.1.1.2
   rw [h] at hb
   cases e : m.slots with
   | nil => rfl

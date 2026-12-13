@@ -52,7 +52,7 @@ theorem primeHeader_agree {B : Addr} {wr : List Region} {vs : List (Nat × BitVe
       VG.X86_64.Taint.byteAddr s 3 k = B + BitVec.ofNat 64 k := fun h k => by
     simp only [VG.X86_64.Taint.byteAddr, VG.X86_64.Taint.region, h.wr, hw, List.getD_cons_succ, List.getD_cons_zero]
   refine ⟨⟨fun r hr => ?_, fun hf => by cases hf⟩, fun _ => by rw [h₁.wr, h₂.wr], wf h₁, wf h₂,
-    fun sl hsl => ?_, fun sl hsl k hk₁ hk₂ => ?_, VG.X86_64.Taint.noLo, VG.X86_64.Taint.noXr⟩
+    fun sl hsl => ?_, fun sl hsl k hk₁ hk₂ => ?_, VG.X86_64.Taint.noLo, VG.X86_64.Taint.noXr, VG.X86_64.Taint.noKr⟩
   · rcases List.mem_append.mp (RegSet.mem_ofList.mp hr) with h | h
     · exact hr' r h
     · simp only [List.mem_singleton] at h; subst h; rw [h₁.rdi, h₂.rdi]
@@ -90,7 +90,7 @@ theorem refillHeader_agree {B : Addr} {wr : List Region} {vs : List (Nat × BitV
       VG.X86_64.Taint.byteAddr s 5 k = B + BitVec.ofNat 64 k := fun h k => by
     simp only [VG.X86_64.Taint.byteAddr, VG.X86_64.Taint.region, h.wr, hw, List.getD_cons_succ, List.getD_cons_zero]
   refine ⟨⟨fun r hr => ?_, fun hf => by cases hf⟩, fun _ => by rw [h₁.wr, h₂.wr], wf h₁, wf h₂,
-    fun sl hsl => ?_, fun sl hsl k hk₁ hk₂ => ?_, VG.X86_64.Taint.noLo, VG.X86_64.Taint.noXr⟩
+    fun sl hsl => ?_, fun sl hsl k hk₁ hk₂ => ?_, VG.X86_64.Taint.noLo, VG.X86_64.Taint.noXr, VG.X86_64.Taint.noKr⟩
   · rcases List.mem_append.mp (RegSet.mem_ofList.mp hr) with h | h
     · exact hr' r h
     · simp only [List.mem_singleton] at h; subst h; rw [h₁.rdi, h₂.rdi]
@@ -156,7 +156,7 @@ theorem calleeHeader_agree {B : Addr} {wr : List Region} {vs : List (Nat × BitV
       VG.X86_64.Taint.byteAddr s 1 k = B + BitVec.ofNat 64 k := fun h k => by
     simp only [VG.X86_64.Taint.byteAddr, VG.X86_64.Taint.region, h.wr, hw, List.getD_cons_succ, List.getD_cons_zero]
   refine ⟨⟨fun r hr => ?_, fun hf => by cases hf⟩, fun _ => by rw [h₁.wr, h₂.wr], wf h₁, wf h₂,
-    fun sl hsl => ?_, fun sl hsl k hk₁ hk₂ => ?_, VG.X86_64.Taint.noLo, VG.X86_64.Taint.noXr⟩
+    fun sl hsl => ?_, fun sl hsl k hk₁ hk₂ => ?_, VG.X86_64.Taint.noLo, VG.X86_64.Taint.noXr, VG.X86_64.Taint.noKr⟩
   · rcases List.mem_append.mp (RegSet.mem_ofList.mp hr) with h | h
     · exact hr' r h
     · simp only [List.mem_singleton] at h; subst h; rw [h₁.rdi, h₂.rdi]

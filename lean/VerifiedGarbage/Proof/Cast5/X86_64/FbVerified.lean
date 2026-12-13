@@ -751,7 +751,7 @@ theorem fbTaint_agree {len : State → Nat} (hlen : ∀ s t, s.gpr .r8 = t.gpr .
     (hs : FPre len s) (ht : FPre len t) (hp : cbcPub s t) :
     X86_64.Taint.AgreeS [s1234Sym] fbTaint s t := by
   obtain ⟨p1, p2, p3, p4, p5, p6, p7, p8⟩ := hp
-  refine ⟨⟨?_, ?_, fbTaint_wf s hs, fbTaint_wf t ht, ?_, ?_, ?_, X86_64.Taint.noXr⟩, fun n hn => ?_⟩
+  refine ⟨⟨?_, ?_, fbTaint_wf s hs, fbTaint_wf t ht, ?_, ?_, ?_, X86_64.Taint.noXr, X86_64.Taint.noKr⟩, fun n hn => ?_⟩
   · constructor
     · intro r hr
       simp only [fbTaint, RegSet.mem_ofList, List.mem_cons, List.not_mem_nil, or_false] at hr

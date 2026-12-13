@@ -742,9 +742,9 @@ def forceOpt {α β : Type} (o : Option β) (k : Option β → α) : α :=
 their first cell). -/
 def forceTAll {α : Type} (t : Taint.T) (k : Taint.T → α) : α :=
   match t with
-  | ⟨rg, f, l, b, sl, lo, x⟩ =>
+  | ⟨rg, f, l, b, sl, lo, x, kr⟩ =>
     forceList l fun l => forceList b fun b => forceList sl fun sl => lo.force fun lo =>
-      Taint.forceT ⟨rg, f, l, b, sl, lo, x⟩ k
+      Taint.forceT ⟨rg, f, l, b, sl, lo, x, kr⟩ k
 
 /-- `b` (`keepNats_eq`), but the term `a` when they are equal: masks that a
 step computes again as they were stay the terms they were (`pbModKeep`). -/
@@ -817,7 +817,7 @@ def mbStore (t : Taint.T) (mb : List (Nat × Nat × Nat × Nat)) (m : MemOp) (w 
 /-- The taint `t` with the vector register `x` public. -/
 def insX (x : XReg) (t : Taint.T) : Taint.T :=
   match t with
-  | ⟨rg, f, l, b, sl, lo, xr⟩ => ⟨rg, f, l, b, sl, lo, xr.insert x⟩
+  | ⟨rg, f, l, b, sl, lo, xr, kr⟩ => ⟨rg, f, l, b, sl, lo, xr.insert x, kr⟩
 
 /-- `pbMod f l i` (`pbModKeep_eq`), but `l` itself when `f` leaves the mask
 of region `i` as it is: a store to bytes that are already secret, as most
@@ -845,9 +845,9 @@ def fastStore (m : MemOp) (w : Nat) (p : Taint.T → Bool) (src : Option Reg) : 
     bif ok then
       bif memPub t m then
         match t with
-        | ⟨rg, f, l, b, _, lo, x⟩ =>
+        | ⟨rg, f, l, b, _, lo, x, kr⟩ =>
           forceList (mbStore t mb m w src) fun mb' => forceList (pbStore t pb m w (p t)) fun pb' =>
-            some ⟨true, ⟨rg, f, l, b, [], lo, x⟩, nfr, depth, room, sec, ras, ub, none, mb', fw, an, sa, sp, pb'⟩
+            some ⟨true, ⟨rg, f, l, b, [], lo, x, kr⟩, nfr, depth, room, sec, ras, ub, none, mb', fw, an, sa, sp, pb'⟩
       else none
     else none⟩
 
@@ -875,9 +875,9 @@ def fastStoreI (m : MemOp) (w : Nat) : RStep := ⟨fun τ =>
     bif ok then
       bif memPub t m then
         match t with
-        | ⟨rg, f, l, b, _, lo, x⟩ =>
+        | ⟨rg, f, l, b, _, lo, x, kr⟩ =>
           forceList (mbStoreI τ m w) fun mb' => forceList (pbStoreI τ m w) fun pb' =>
-            some ⟨true, ⟨rg, f, l, b, [], lo, x⟩, nfr, depth, room, sec, ras, ub, none, mb', fw, an, sa, sp, pb'⟩
+            some ⟨true, ⟨rg, f, l, b, [], lo, x, kr⟩, nfr, depth, room, sec, ras, ub, none, mb', fw, an, sa, sp, pb'⟩
       else none
     else none⟩
 
@@ -904,7 +904,7 @@ def ubDrop2 (a b : Reg) (ub : List (Reg × Nat)) : List (Reg × Nat) :=
 /-- The taint `t` with the register `d` public. -/
 def insReg (d : Reg) (t : Taint.T) : Taint.T :=
   match t with
-  | ⟨rg, f, l, b, sl, lo, x⟩ => ⟨rg.insert d, f, l, b, sl, lo, x⟩
+  | ⟨rg, f, l, b, sl, lo, x, kr⟩ => ⟨rg.insert d, f, l, b, sl, lo, x, kr⟩
 
 /-- `pbPub`, with `Taint.addrOfK`. -/
 def pbPubK (t : Taint.T) (pb : List Nat) (m : MemOp) (w : Nat) : Bool :=
@@ -1103,7 +1103,7 @@ def slotsLe (as bs : List (Nat × Nat × Nat)) : Bool := subl as bs || KList.all
 def leKF (τ σ : Taint.T) : Bool :=
   τ.regs.subset σ.regs && (!τ.flags || σ.flags) && natsEq τ.lens σ.lens &&
     KList.all τ.bases (memB · σ.bases) && slotsLe τ.slots σ.slots && τ.lo.subset σ.lo &&
-    τ.xregs.subset σ.xregs
+    τ.xregs.subset σ.xregs && τ.kregs.subset σ.kregs
 
 /-- `le`, for the kernel (`leF_eq`). -/
 def leF (τ σ : FT) : Bool :=
@@ -1125,11 +1125,11 @@ def eqs3C (as bs : List (Nat × Nat × Nat)) : Bool := as == bs
 /-- `Taint.meet`, keeping the slots as they are when both sides have the same. -/
 def meetT (τ₁ τ₂ : Taint.T) : Taint.T :=
   match τ₁, τ₂ with
-  | ⟨r₁, f₁, l₁, b₁, s₁, lo₁, x₁⟩, ⟨r₂, f₂, l₂, b₂, s₂, lo₂, x₂⟩ =>
+  | ⟨r₁, f₁, l₁, b₁, s₁, lo₁, x₁, k₁⟩, ⟨r₂, f₂, l₂, b₂, s₂, lo₂, x₂, k₂⟩ =>
     bif natsEq l₁ l₂ then
       ⟨r₁.inter r₂, f₁ && f₂, l₁, KList.filter (memB · b₂) b₁,
-        bif eqs3 s₁ s₂ then s₁ else KList.filter (mem3 · s₂) s₁, lo₁.inter lo₂, x₁.inter x₂⟩
-    else ⟨r₁.inter r₂, f₁ && f₂, [], KList.filter (memB · b₂) b₁, [], lo₁.inter lo₂, x₁.inter x₂⟩
+        bif eqs3 s₁ s₂ then s₁ else KList.filter (mem3 · s₂) s₁, lo₁.inter lo₂, x₁.inter x₂, k₁.inter k₂⟩
+    else ⟨r₁.inter r₂, f₁ && f₂, [], KList.filter (memB · b₂) b₁, [], lo₁.inter lo₂, x₁.inter x₂, k₁.inter k₂⟩
 
 /-- `meet`, for the kernel (`meetF_eq`). -/
 def meetF (τ₁ τ₂ : FT) : FT :=
