@@ -269,7 +269,7 @@ theorem mulFnN_ok {s : State} {base : Addr} {Z : Nat} (hs : Scr s base Z) (hZ : 
       ∀ x, (ofs base x < argOf s .rsi ∨ argOf s .rsi + 72 ≤ ofs base x) →
         (ofs base x < fnTmp ∨ 4096 ≤ ofs base x) → s'.mem x = s.mem x := by
   refine WP.seq (WP.mono (WP.block_append_iff.mp (entry_ok hs)) fun s₀ h₀ => WP.seq (WP.mono h₀
-    fun s₁ ⟨hs₁, bx₁, cx₁, _, si₁, x0, x1, x2, x3, x4, x5, k₁, m₁⟩ => ?_))
+    fun s₁ ⟨hs₁, bx₁, cx₁, _, si₁, x0, x1, k₁, m₁⟩ => ?_))
   generalize hO : argOf s .rsi = o at *
   generalize hA : argOf s .rdx = a at *
   generalize hBb : argOf s .rcx = b at *
@@ -279,19 +279,15 @@ theorem mulFnN_ok {s : State} {base : Addr} {Z : Nat} (hs : Scr s base Z) (hZ : 
   have xk : ∀ x, x ∈ [XReg.xmm0, .xmm1, .xmm2, .xmm3, .xmm4, .xmm5] → s₂.xmm x = s₁.xmm x := fun x hx =>
     xm₂ x (by simp only [List.mem_cons, List.not_mem_nil, or_false] at hx
               rcases hx with rfl | rfl | rfl | rfl | rfl | rfl <;> decide)
-  refine WP.mono (restores_ok s₂) fun s₃ ⟨b₃, p₃, r12₃, r13₃, r14₃, r15₃, k₃⟩ => ?_
+  refine WP.mono (restores_ok s₂) fun s₃ ⟨b₃, r12₃, k₃⟩ => ?_
   rw [m₁] at e₂ O₂
   refine ⟨by rw [k₃.2.1]; exact lt₂, by rw [k₃.2.1, ← hQ]; exact e₂,
     ⟨fun r hr => ?_, by rw [k₃.2.2.1, k₂.rd, k₁.rd], by rw [k₃.2.2.2, k₂.wr, k₁.wr]⟩, fun x hx hx' => ?_⟩
   · rcases not_clob_cases r hr with hsv | rfl | rfl
     · simp only [saved, List.mem_cons, List.not_mem_nil, or_false] at hsv
-      rcases hsv with rfl | rfl | rfl | rfl | rfl | rfl
+      rcases hsv with rfl | rfl
       · rw [b₃, xk _ (by simp), x0, qword_lo]
-      · rw [p₃, xk _ (by simp), x1, qword_lo]
-      · rw [r12₃, xk _ (by simp), x2, qword_lo]
-      · rw [r13₃, xk _ (by simp), x3, qword_lo]
-      · rw [r14₃, xk _ (by simp), x4, qword_lo]
-      · rw [r15₃, xk _ (by simp), x5, qword_lo]
+      · rw [r12₃, xk _ (by simp), x1, qword_lo]
     · rw [k₃.1 _ (by decide), k₂.gpr _ (by decide), k₁.gpr _ (by decide)]
     · rw [k₃.1 _ (by decide), k₂.gpr _ (by decide), k₁.gpr _ (by decide)]
   · rw [k₃.2.1, O₂ x hx hx']

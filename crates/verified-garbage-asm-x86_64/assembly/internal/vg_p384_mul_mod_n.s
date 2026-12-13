@@ -9,11 +9,7 @@ vg_p384_mul_mod_n:
 	mov edx, edx
 	mov ecx, ecx
 	movq xmm0, rbx
-	movq xmm1, rbp
-	movq xmm2, r12
-	movq xmm3, r13
-	movq xmm4, r14
-	movq xmm5, r15
+	movq xmm1, r12
 	mov rbx, rdx
 	add rbx, rdi
 	add rcx, rdi
@@ -612,10 +608,6 @@ vg_p384_mul_mod_n:
 	movq rax, xmm12
 	mov QWORD PTR [rdi+4040], rax
 	movq rbx, xmm0
-	movq rbp, xmm1
-	movq r12, xmm2
-	movq r13, xmm3
-	movq r14, xmm4
-	movq r15, xmm5
+	movq r12, xmm1
 	ret
 	.p2align 6

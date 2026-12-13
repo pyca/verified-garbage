@@ -460,33 +460,27 @@ theorem rdiRsi_ok (s : State) (op : AluOp) (hop : op = .add ∨ op = .sub) :
 theorem qword_lo (hi lo : BitVec 64) : qword (hi ++ lo) 0 = lo := by
   ext i h; simp only [qword, BitVec.getElem_extractLsb']; rw [BitVec.getLsbD_append]; simp [h]
 
-/-- `restores`: the callee-saved registers out of `xmm0`–`xmm5`. -/
+/-- `restores`: the saved registers out of `xmm0` and `xmm1`. -/
 theorem restores_ok (s : State) :
     WP isa (.block restores) s fun s' =>
-      s'.gpr .rbx = qword (s.xmm .xmm0) 0 ∧ s'.gpr .rbp = qword (s.xmm .xmm1) 0 ∧
-      s'.gpr .r12 = qword (s.xmm .xmm2) 0 ∧ s'.gpr .r13 = qword (s.xmm .xmm3) 0 ∧
-      s'.gpr .r14 = qword (s.xmm .xmm4) 0 ∧ s'.gpr .r15 = qword (s.xmm .xmm5) 0 ∧ Keeps saved s s' := by
+      s'.gpr .rbx = qword (s.xmm .xmm0) 0 ∧ s'.gpr .r12 = qword (s.xmm .xmm1) 0 ∧ Keeps saved s s' := by
   apply WP.of_runBlock
   simp only [restores, runBlock_cons, runStep_some, runBlock_nil, exec, Option.some.injEq, exists_eq_left',
     RegUpd.xmm_setReg]
-  refine ⟨?_, ?_, ?_, ?_, ?_, ?_, fun r hr => ?_, rfl, rfl, rfl⟩
+  refine ⟨?_, ?_, fun r hr => ?_, rfl, rfl, rfl⟩
   all_goals try (simp only [RegUpd.gpr_setReg, reduceCtorEq, ↓reduceIte]; rfl)
   simp only [saved, List.mem_cons, List.not_mem_nil, or_false, not_or] at hr
-  simp only [RegUpd.gpr_setReg_of_ne _ _ hr.1, RegUpd.gpr_setReg_of_ne _ _ hr.2.1, RegUpd.gpr_setReg_of_ne _ _ hr.2.2.1,
-    RegUpd.gpr_setReg_of_ne _ _ hr.2.2.2.1, RegUpd.gpr_setReg_of_ne _ _ hr.2.2.2.2.1,
-    RegUpd.gpr_setReg_of_ne _ _ hr.2.2.2.2.2]
+  simp only [RegUpd.gpr_setReg_of_ne _ _ hr.1, RegUpd.gpr_setReg_of_ne _ _ hr.2]
 
 /-- The exit, from `o` in `rsi` and `W` in `xWin 9`: `[o] = (W - 1) mod m`,
-`rdi = ws`, the saved registers out of `xmm0`–`xmm5`. -/
+`rdi = ws`, the saved registers out of `xmm0` and `xmm1`. -/
 theorem exit_ok {s : State} {base : Addr} {Z : Nat} (hs : Scr s base Z) {o m : Nat}
     (ho : Arg9 Z o)
     (hso : s.gpr .rsi = BitVec.ofNat 64 o) (hm : m + 1 = 512 * (2 ^ 64) ^ 8)
     (hT1 : 1 ≤ hval (xg s) 9 9) (hT : hval (xg s) 9 9 ≤ 2 * m) :
     WP isa (.block exit) s fun s' =>
       wordsVal s'.mem base o 9 = (hval (xg s) 9 9 - 1) % m ∧
-      s'.gpr .rbx = qword (s.xmm .xmm0) 0 ∧ s'.gpr .rbp = qword (s.xmm .xmm1) 0 ∧
-      s'.gpr .r12 = qword (s.xmm .xmm2) 0 ∧ s'.gpr .r13 = qword (s.xmm .xmm3) 0 ∧
-      s'.gpr .r14 = qword (s.xmm .xmm4) 0 ∧ s'.gpr .r15 = qword (s.xmm .xmm5) 0 ∧
+      s'.gpr .rbx = qword (s.xmm .xmm0) 0 ∧ s'.gpr .r12 = qword (s.xmm .xmm1) 0 ∧
       KeepRegs (.rax :: .rbx :: xRegs) s s' ∧
       ∀ x, (ofs base x < o ∨ o + 72 ≤ ofs base x) → (ofs base x < fnTmp ∨ fnTmp + 72 ≤ ofs base x) →
         s'.mem x = s.mem x := by
@@ -509,11 +503,10 @@ theorem exit_ok {s : State} {base : Addr} {Z : Nat} (hs : Scr s base Z) {o m : N
   simp only [reduceCtorEq, ite_false] at d₃
   obtain rsi₂ : s₂.gpr .rsi = BitVec.ofNat 64 o := by
     rw [k₂.gpr _ (by decide), k₁.1 _ (by decide), hso]
-  refine WP.mono (restores_ok s₃) fun s₅ ⟨b₅, p₅, r12₅, r13₅, r14₅, r15₅, k₅⟩ => ?_
+  refine WP.mono (restores_ok s₃) fun s₅ ⟨b₅, r12₅, k₅⟩ => ?_
   obtain hxm : s₃.xmm = s.xmm := by rw [x₃, x₂, x₁]
   have hm₃ : s₃.mem = s₂.mem := k₃.2.1
-  refine ⟨?_, by rw [b₅, hxm], by rw [p₅, hxm], by rw [r12₅, hxm], by rw [r13₅, hxm], by rw [r14₅, hxm],
-    by rw [r15₅, hxm], ⟨fun r hr => ?_, ?_, ?_⟩, fun x hx _ => ?_⟩
+  refine ⟨?_, by rw [b₅, hxm], by rw [r12₅, hxm], ⟨fun r hr => ?_, ?_, ?_⟩, fun x hx _ => ?_⟩
   · rw [k₅.2.1, hm₃, e₂, hx₁]
   · have hsv : r ∉ saved := fun h => hr ((show ∀ r ∈ saved, r ∈ Reg.rax :: .rbx :: xRegs by decide) r h)
     simp only [List.mem_cons, not_or] at hr
@@ -539,47 +532,39 @@ theorem setXmm_wr (s : State) (r : XReg) (v : BitVec 128) : (s.setXmm r v).wr = 
 theorem setXmm_xmm (s : State) (r r' : XReg) (v : BitVec 128) :
     (s.setXmm r v).xmm r' = if r' = r then v else s.xmm r' := rfl
 
-/-- `saves`: the callee-saved registers in `xmm0`–`xmm5`. -/
+/-- `saves`: the saved registers in `xmm0` and `xmm1`. -/
 theorem saves_ok (s : State) :
     WP isa (.block saves) s fun s' =>
       s'.gpr = s.gpr ∧ s'.mem = s.mem ∧ s'.rd = s.rd ∧ s'.wr = s.wr ∧
-      s'.xmm .xmm0 = (0 : BitVec 64) ++ s.gpr .rbx ∧ s'.xmm .xmm1 = (0 : BitVec 64) ++ s.gpr .rbp ∧
-      s'.xmm .xmm2 = (0 : BitVec 64) ++ s.gpr .r12 ∧ s'.xmm .xmm3 = (0 : BitVec 64) ++ s.gpr .r13 ∧
-      s'.xmm .xmm4 = (0 : BitVec 64) ++ s.gpr .r14 ∧ s'.xmm .xmm5 = (0 : BitVec 64) ++ s.gpr .r15 := by
+      s'.xmm .xmm0 = (0 : BitVec 64) ++ s.gpr .rbx ∧ s'.xmm .xmm1 = (0 : BitVec 64) ++ s.gpr .r12 := by
   apply WP.of_runBlock
   simp only [saves, runBlock_cons, runStep_some, runBlock_nil, exec, XOp.exec,
     Option.some.injEq, exists_eq_left', setXmm_gpr, setXmm_mem, setXmm_rd, setXmm_wr, setXmm_xmm,
     reduceCtorEq, ↓reduceIte]
-  exact ⟨trivial, trivial, trivial, trivial, trivial, trivial, trivial, trivial, trivial, trivial⟩
+  exact ⟨trivial, trivial, trivial, trivial, trivial, trivial⟩
 
 theorem entry_ok {s : State} {base : Addr} {Z : Nat} (hs : Scr s base Z) :
     WP isa (.block (zext ++ setup)) s fun s' =>
       Scr s' base Z ∧ s'.gpr .rbx = off base (argOf s .rdx) ∧ s'.gpr .rcx = off base (argOf s .rcx) ∧
       s'.zf = some (decide (argOf s .rdx = argOf s .rcx)) ∧ s'.gpr .rsi = BitVec.ofNat 64 (argOf s .rsi) ∧
-      s'.xmm .xmm0 = (0 : BitVec 64) ++ s.gpr .rbx ∧ s'.xmm .xmm1 = (0 : BitVec 64) ++ s.gpr .rbp ∧
-      s'.xmm .xmm2 = (0 : BitVec 64) ++ s.gpr .r12 ∧ s'.xmm .xmm3 = (0 : BitVec 64) ++ s.gpr .r13 ∧
-      s'.xmm .xmm4 = (0 : BitVec 64) ++ s.gpr .r14 ∧ s'.xmm .xmm5 = (0 : BitVec 64) ++ s.gpr .r15 ∧
+      s'.xmm .xmm0 = (0 : BitVec 64) ++ s.gpr .rbx ∧ s'.xmm .xmm1 = (0 : BitVec 64) ++ s.gpr .r12 ∧
       KeepRegs [.rsi, .rdx, .rcx, .rbx] s s' ∧ s'.mem = s.mem := by
   have hnw := hs.nowrap
   rw [WP.block_append_iff]
   refine WP.mono (zext_ok s) fun s₁ ⟨si₁, dx₁, cx₁, k₁⟩ => ?_
   obtain hs₁ := hs.of_keeps k₁ (by decide)
   rw [setup, WP.block_append_iff]
-  refine WP.mono (saves_ok s₁) fun s₂ ⟨g₂, m₂, rd₂, wr₂, x0, x1, x2, x3, x4, x5⟩ => ?_
+  refine WP.mono (saves_ok s₁) fun s₂ ⟨g₂, m₂, rd₂, wr₂, x0, x1⟩ => ?_
   obtain hs₂ : Scr s₂ base Z := ⟨by rw [g₂]; exact hs₁.rdi, by rw [wr₂]; exact hs₁.wr, hnw⟩
   refine WP.mono (WP.vecKeep (by decide) (ptrs_ok (s := s₂) (a := argOf s .rdx) (b := argOf s .rcx) hs₂.rdi
     (by rw [g₂, dx₁]) (by rw [g₂, cx₁]))) fun s₄ ⟨⟨bx₄, cx₄, zf₄, k₄⟩, xm₄, _⟩ => ?_
   obtain hk : ∀ r, r ∉ [Reg.rsi, .rdx, .rcx] → s₁.gpr r = s.gpr r := fun r hr => k₁.1 r hr
-  refine ⟨hs₂.of_keeps k₄ (by decide), bx₄, cx₄, zf₄, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ⟨fun r hr => ?_, ?_, ?_⟩, ?_⟩
+  refine ⟨hs₂.of_keeps k₄ (by decide), bx₄, cx₄, zf₄, ?_, ?_, ?_, ⟨fun r hr => ?_, ?_, ?_⟩, ?_⟩
   · rw [k₄.1 _ (by decide), g₂]
     apply BitVec.eq_of_toNat_eq; rw [si₁, BitVec.toNat_ofNat]
     exact (Nat.mod_eq_of_lt (Nat.lt_trans (BitVec.isLt _) (by decide))).symm
   · rw [xm₄, x0, hk _ (by decide)]
   · rw [xm₄, x1, hk _ (by decide)]
-  · rw [xm₄, x2, hk _ (by decide)]
-  · rw [xm₄, x3, hk _ (by decide)]
-  · rw [xm₄, x4, hk _ (by decide)]
-  · rw [xm₄, x5, hk _ (by decide)]
   · simp only [List.mem_cons, List.not_mem_nil, or_false, not_or] at hr
     rw [k₄.1 _ (by simp [hr.2.2.1, hr.2.2.2]), g₂, k₁.1 _ (by simp [hr.1, hr.2.1, hr.2.2.1])]
   · rw [k₄.2.2.1, rd₂, k₁.2.2.1]
@@ -588,8 +573,8 @@ theorem entry_ok {s : State} {base : Addr} {Z : Nat} (hs : Scr s base Z) :
 
 /-! ## The function -/
 
-/-- The registers the function changes. -/
-def fnClob : List Reg := [.rax, .rcx, .rdx, .rsi, .r8, .r9, .r10, .r11]
+/-- The registers the function changes: all but those it saves (`saved`), `rdi` and `rsp`. -/
+def fnClob : List Reg := [.rax, .rcx, .rdx, .rsi, .rbp, .r8, .r9, .r10, .r11, .r13, .r14, .r15]
 
 theorem not_clob_cases : ∀ r : Reg, r ∉ fnClob → r ∈ saved ∨ r = .rdi ∨ r = .rsp := by
   intro r; cases r <;> decide
@@ -622,7 +607,7 @@ theorem fnShape_ok {mid : Prog isa} (hsc : scalCode mid = true) {s : State} {bas
   have hnw := hs.nowrap
   have hft : fnTmp = 4024 := rfl
   refine WP.seq (WP.mono (WP.block_append_iff.mp (entry_ok hs)) fun s₀ h₀ => WP.seq (WP.mono h₀
-    fun s₁ ⟨hs₁, bx₁, cx₁, zf₁, si₁, x0, x1, x2, x3, x4, x5, k₁, m₁⟩ => ?_))
+    fun s₁ ⟨hs₁, bx₁, cx₁, zf₁, si₁, x0, x1, k₁, m₁⟩ => ?_))
   generalize hO : argOf s .rsi = o at *
   generalize hA : argOf s .rdx = a at *
   generalize hBb : argOf s .rcx = b at *
@@ -632,19 +617,15 @@ theorem fnShape_ok {mid : Prog isa} (hsc : scalCode mid = true) {s : State} {bas
   obtain ⟨k₂, O₂, hW1, hW2, U, eW⟩ := M₂
   obtain hs₂ : Scr s₂ base Z := ⟨(k₂.gpr _ (by decide)).trans hs₁.rdi, k₂.wr ▸ hs₁.wr, hnw⟩
   obtain si₂ : s₂.gpr .rsi = BitVec.ofNat 64 o := by rw [k₂.gpr _ (by decide), si₁]
-  refine WP.mono (exit_ok hs₂ ho si₂ hm hW1 hW2) fun s₃ ⟨e₃, b₃, p₃, r12₃, r13₃, r14₃, r15₃, k₃, O₃⟩ => ?_
+  refine WP.mono (exit_ok hs₂ ho si₂ hm hW1 hW2) fun s₃ ⟨e₃, b₃, r12₃, k₃, O₃⟩ => ?_
   obtain hmo : 0 < m := by omega_using [hW1, hW2]
   refine ⟨by rw [e₃]; exact Nat.mod_lt _ hmo, by rw [e₃, Nat.mod_mul_mod, Nat.mul_comm, eW, Nat.add_mul_mod_self_right],
     ⟨fun r hr => ?_, by rw [k₃.rd, k₂.rd, k₁.rd], by rw [k₃.wr, k₂.wr, k₁.wr]⟩, fun x hx hx' => ?_⟩
   · rcases not_clob_cases r hr with hsv | rfl | rfl
     · simp only [saved, List.mem_cons, List.not_mem_nil, or_false] at hsv
-      rcases hsv with rfl | rfl | rfl | rfl | rfl | rfl
+      rcases hsv with rfl | rfl
       · rw [b₃, xm₂, x0, qword_lo]
-      · rw [p₃, xm₂, x1, qword_lo]
-      · rw [r12₃, xm₂, x2, qword_lo]
-      · rw [r13₃, xm₂, x3, qword_lo]
-      · rw [r14₃, xm₂, x4, qword_lo]
-      · rw [r15₃, xm₂, x5, qword_lo]
+      · rw [r12₃, xm₂, x1, qword_lo]
     · rw [k₃.gpr _ (by decide), k₂.gpr _ (by decide), k₁.gpr _ (by decide)]
     · rw [k₃.gpr _ (by decide), k₂.gpr _ (by decide), k₁.gpr _ (by decide)]
   · rw [O₃ x hx (by rw [hft] at hx' ⊢; omega_using [hx']), O₂ x (by rw [hft] at hx' ⊢; omega_using [hx']), m₁]

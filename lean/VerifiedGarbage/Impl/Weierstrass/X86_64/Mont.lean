@@ -22,9 +22,10 @@ open VG.X86_64 VG.Impl.Mont VG.Impl.Mont.X86_64
 below byte 4096. -/
 def fnTmp : Nat := 4096 - 72
 
-/-- The callee-saved registers the function writes, which it keeps in
-`xmm0`–`xmm5`, in that order. -/
-def saved : List Reg := [.rbx, .rbp, .r12, .r13, .r14, .r15]
+/-- The registers the function writes whose values its callers keep, which it keeps in `xmm0`
+and `xmm1`: `rbx`, which the products leave alone in the inline code (`clob`), and `r12`, where
+the call (`mulCall`) keeps `rsi`. The products' other registers are theirs to change. -/
+def saved : List Reg := [.rbx, .r12]
 
 /-- P-521's `p` as the function takes it. -/
 def fnMod (adx : Bool) : Mod where
@@ -38,15 +39,11 @@ def fnMod (adx : Bool) : Mod where
 /-- The offsets zero-extended. -/
 def zext : List Instr := [.mov32 .rsi (.reg .rsi), .mov32 .rdx (.reg .rdx), .mov32 .rcx (.reg .rcx)]
 
-/-- The callee-saved registers into `xmm0`–`xmm5`. -/
-def saves : List Instr :=
-  [.xop (.movq .xmm0 .rbx), .xop (.movq .xmm1 .rbp), .xop (.movq .xmm2 .r12),
-    .xop (.movq .xmm3 .r13), .xop (.movq .xmm4 .r14), .xop (.movq .xmm5 .r15)]
+/-- The saved registers into `xmm0` and `xmm1`. -/
+def saves : List Instr := [.xop (.movq .xmm0 .rbx), .xop (.movq .xmm1 .r12)]
 
-/-- The callee-saved registers back from `xmm0`–`xmm5`. -/
-def restores : List Instr :=
-  [.movqR .rbx .xmm0, .movqR .rbp .xmm1, .movqR .r12 .xmm2, .movqR .r13 .xmm3, .movqR .r14 .xmm4,
-    .movqR .r15 .xmm5]
+/-- The saved registers back from `xmm0` and `xmm1`. -/
+def restores : List Instr := [.movqR .rbx .xmm0, .movqR .r12 .xmm1]
 
 /-- The registers saved, `rbx = ws + a`, `rcx = ws + b`, and ZF set iff
 `a = b`; `o` stays in `rsi` throughout. -/
@@ -76,7 +73,7 @@ def sqrCore : List Instr :=
 def sqrX : List Instr := sqrCore
 
 /-- From `o` in `rsi`: `rdi = ws + o`, the result reduced and stored there,
-`rdi = ws`, the registers restored from `xmm0`–`xmm5`. -/
+`rdi = ws`, the saved registers restored from `xmm0` and `xmm1`. -/
 def exit : List Instr :=
   [.alu .add .rdi (.reg .rsi)] ++ xCanon 0 0 ++ [.alu .sub .rdi (.reg .rsi)] ++ restores
 
