@@ -98,10 +98,33 @@ def zeroRegion (n : Nat) : List Instr :=
   if n < 512 then stores 0 (n / 8)
   else stores 0 16 ++ zeroBlocks ((n - 128) / 128) ++ stores 0 ((n - 128 * ((n - 128) / 128)) / 8)
 
+/-- A pass of `zeroBlocksL`'s loop: the next 128-byte block zeroed (as
+`zeroBlocks` zeroes it), and the passes left, in `r11`, one fewer. -/
+def blockPass : List Instr := [.addi .r12 .r12 128, .dcbz .r12 .r0, .subi .r11 .r11 1]
+
+/-- The fewest bytes of a region that `zeroRegionL` zeroes with a loop
+(15 passes or more): with fewer, as in SHA-256's and AES-GCM's frames, the
+loop measured up to 6 ns a call slower than its `dcbz`s on POWER10. -/
+def loopMin : Nat := 2048
+
+/-- `zeroRegion n`, but from `loopMin` bytes its `dcbz`s as passes of a loop
+(`blockPass`), counted in `r11`, which it leaves zero. -/
+def zeroRegionL (n : Nat) : Prog isa :=
+  if n < loopMin then .block (zeroRegion n)
+  else
+    .seq (.block (stores 0 16 ++ [.li .r11 ((n - 128) / 128)]))
+      (.seq (.loop (.block blockPass) (.nonzero .d .r11))
+        (.block (stores 0 ((n - 128 * ((n - 128) / 128)) / 8))))
+
+/-- Whether the wipe of the levels `cs` may loop (in a region of
+`loopMin` bytes or more), and so writes `r11`, which the clearing then
+zeroes. -/
+def wipeLoops (cs : List Nat) : Bool := cs.any (loopMin ≤ ·)
+
 /-- A frame of `b` bytes whose region, the `b - 32` bytes below the stack
 pointer, it zeroes. -/
 def wipeFrame (b : Nat) : Prog isa :=
-  .frame (.alloc b) (.block (.addSp .r12 32 :: zeroRegion (b - 32))) (.free b)
+  .frame (.alloc b) (.seq (.block [.addSp .r12 32]) (zeroRegionL (b - 32))) (.free b)
 
 /-- Zero the stack below `r1` in levels of the sizes `cs` (see the module
 docs). -/

@@ -337,4 +337,188 @@ theorem zeroRegion_run (q : Addr) (n : Nat) (hn : n < 4096) (h8 : n % 8 = 0) (hq
       some ({ u.write .r12 (zeroEnd q n) with mem := zeroOn q 0 n u.mem }, zeroTr q n) :=
   zeroRegion_runIn q n n (Nat.le_refl n) hn h8 hqn u h0 h12 hw
 
+/-! ### The looped zeroing of a region
+
+`zeroRegionL n` is `zeroRegion n`, but from `loopMin` bytes its `dcbz`s are
+the passes of a loop (`blockPass`) counted in `r11`, which it leaves zero. It
+zeroes the same bytes as `zeroRegion n`, and changes `r12` and, if it loops,
+`r11`. -/
+
+theorem zeroOn_cat (q : Addr) {a b c : Nat} (hab : a ≤ b) (hbc : b ≤ c) (m : Mem) :
+    zeroOn q b c (zeroOn q a b m) = zeroOn q a c m := by
+  funext x; simp only [zeroOn]
+  generalize (x - q).toNat = d
+  repeat' split
+  all_goals first | (exfalso; omega) | rfl
+
+/-- The trace of `k` passes of `blockPass`'s loop from `r12 = q + 128 j`. -/
+def blockLoopTr (q : Addr) : Nat → Nat → List Leak
+  | _, 0 => []
+  | j, 1 => zeroBlocksTr q j 1 ++ [.branch false]
+  | j, k + 2 => zeroBlocksTr q j 1 ++ .branch true :: blockLoopTr q (j + 1) (k + 1)
+
+/-- A pass of `blockPass` from `r12 = q + 128 j`, `r11 = k + 1`. -/
+theorem blockPass_run (q : Addr) (n : Nat) (hqn : q.toNat + n ≤ 2 ^ 64) (hn : n < 4096) (k j : Nat)
+    (u : State) (hj : 128 * (j + 1) + 128 ≤ n) (h0 : u.gpr .r0 = 0)
+    (h12 : u.gpr .r12 = q + BitVec.ofNat 64 (128 * j)) (h11 : u.gpr .r11 = BitVec.ofNat 64 (k + 1))
+    (hw : ⟨q, n⟩ ∈ u.wr) :
+    execBlock isa blockPass u = some
+      (({ u.write .r12 (q + BitVec.ofNat 64 (128 * (j + 1))) with
+          mem := zeroOn q (blockOff q 1 + 128 * j) (blockOff q 1 + 128 * (j + 1)) u.mem } : State).write .r11
+        (BitVec.ofNat 64 k), zeroBlocksTr q j 1) := by
+  have hz := zeroBlocks_run q n hqn hn 1 j u (by omega) h0 h12 hw
+  rw [show blockPass = zeroBlocks 1 ++ [.subi .r11 .r11 1] from rfl, execBlock_append, hz, Option.bind_some]
+  simp only [execBlock, isa]
+  rw [exec_subi (show Reg.r11 ≠ .r0 by decide) (show 1 ≤ 2 ^ 15 by decide)]
+  simp only [Option.map_some, addrs, List.map_nil, List.append_nil]
+  have e2 : ({ u.write .r12 (q + BitVec.ofNat 64 (128 * (j + 1))) with
+      mem := zeroOn q (blockOff q 1 + 128 * j) (blockOff q 1 + 128 * (j + 1)) u.mem } : State).gpr .r11 -
+      BitVec.ofNat 64 1 = BitVec.ofNat 64 k := by
+    change (u.write .r12 (q + BitVec.ofNat 64 (128 * (j + 1)))).gpr .r11 - BitVec.ofNat 64 1 = BitVec.ofNat 64 k
+    rw [RegUpd.gpr_write_of_ne _ _ (by decide), h11, BitVec.ofNat_add, BitVec.add_sub_cancel]
+  rw [e2]
+
+/-- `k + 1` passes of `blockPass`'s loop from `r12 = q + 128 j`,
+`r11 = k + 1`, zero their blocks. -/
+theorem blockLoop_run (q : Addr) (n : Nat) (hqn : q.toNat + n ≤ 2 ^ 64) (hn : n < 4096) :
+    ∀ (k j : Nat) (u : State), 128 * (j + k + 1) + 128 ≤ n → u.gpr .r0 = 0 →
+      u.gpr .r12 = q + BitVec.ofNat 64 (128 * j) → u.gpr .r11 = BitVec.ofNat 64 (k + 1) → ⟨q, n⟩ ∈ u.wr →
+      Exec isa (.loop (.block blockPass) (.nonzero .d .r11)) u (blockLoopTr q j (k + 1))
+        { (u.write .r12 (q + BitVec.ofNat 64 (128 * (j + k + 1)))).write .r11 0 with
+          mem := zeroOn q (blockOff q 1 + 128 * j) (blockOff q 1 + 128 * (j + k + 1)) u.mem }
+  | 0, j, u, hj, h0, h12, h11, hw => by
+    have e := blockPass_run q n hqn hn 0 j u (by omega) h0 h12 h11 hw
+    have hs : (({ u.write .r12 (q + BitVec.ofNat 64 (128 * (j + 1))) with
+          mem := zeroOn q (blockOff q 1 + 128 * j) (blockOff q 1 + 128 * (j + 1)) u.mem } : State).write .r11
+        (BitVec.ofNat 64 0)) = { (u.write .r12 (q + BitVec.ofNat 64 (128 * (j + 0 + 1)))).write .r11 0 with
+          mem := zeroOn q (blockOff q 1 + 128 * j) (blockOff q 1 + 128 * (j + 0 + 1)) u.mem } := by
+      cases u; rfl
+    rw [hs] at e
+    refine .loopExit (.block e) ?_
+    change some ((((u.write .r12 (q + BitVec.ofNat 64 (128 * (j + 0 + 1)))).write .r11 0).gpr .r11).setWidth 64
+      != 0) = some false
+    rw [RegUpd.gpr_write_self]; rfl
+  | k + 1, j, u, hj, h0, h12, h11, hw => by
+    have e := blockPass_run q n hqn hn (k + 1) j u (by omega) h0 h12 h11 hw
+    generalize hu₁ : (({ u.write .r12 (q + BitVec.ofNat 64 (128 * (j + 1))) with
+          mem := zeroOn q (blockOff q 1 + 128 * j) (blockOff q 1 + 128 * (j + 1)) u.mem } : State).write .r11
+        (BitVec.ofNat 64 (k + 1))) = u₁ at e
+    have ih := blockLoop_run q n hqn hn k (j + 1) u₁ (by omega)
+      (by rw [← hu₁, RegUpd.gpr_write_of_ne _ _ (by decide)]
+          change (u.write .r12 (q + BitVec.ofNat 64 (128 * (j + 1)))).gpr .r0 = 0
+          rw [RegUpd.gpr_write_of_ne _ _ (by decide)]; exact h0)
+      (by rw [← hu₁, RegUpd.gpr_write_of_ne _ _ (by decide)]
+          change (u.write .r12 (q + BitVec.ofNat 64 (128 * (j + 1)))).gpr .r12 = _
+          exact RegUpd.gpr_write_self (s := u) _ _)
+      (by rw [← hu₁, RegUpd.gpr_write_self])
+      (by rw [← hu₁]; exact hw)
+    have hfin : ({ (u₁.write .r12 (q + BitVec.ofNat 64 (128 * (j + 1 + k + 1)))).write .r11 0 with
+        mem := zeroOn q (blockOff q 1 + 128 * (j + 1)) (blockOff q 1 + 128 * (j + 1 + k + 1)) u₁.mem } : State) =
+        { (u.write .r12 (q + BitVec.ofNat 64 (128 * (j + (k + 1) + 1)))).write .r11 0 with
+          mem := zeroOn q (blockOff q 1 + 128 * j) (blockOff q 1 + 128 * (j + (k + 1) + 1)) u.mem } := by
+      subst hu₁
+      rw [show j + 1 + k + 1 = j + (k + 1) + 1 by omega]
+      have hm : ((({ u.write .r12 (q + BitVec.ofNat 64 (128 * (j + 1))) with
+          mem := zeroOn q (blockOff q 1 + 128 * j) (blockOff q 1 + 128 * (j + 1)) u.mem } : State).write .r11
+          (BitVec.ofNat 64 (k + 1))).mem) =
+          zeroOn q (blockOff q 1 + 128 * j) (blockOff q 1 + 128 * (j + 1)) u.mem := rfl
+      rw [hm, zeroOn_cat _ (by omega) (by omega)]
+      cases u; simp only [State.write, State.mk.injEq, and_true]
+      funext r; by_cases h11 : r = .r11 <;> by_cases h12 : r = .r12 <;> simp [h11, h12]
+    rw [← hfin]
+    refine .loopNext (.block e) ?_ ih
+    · show some ((u₁.gpr .r11).setWidth 64 != 0) = some true
+      rw [← hu₁, RegUpd.gpr_write_self, BitVec.setWidth_eq]
+      have : BitVec.ofNat 64 (k + 1) ≠ 0 := fun h => by
+        have := congrArg BitVec.toNat h
+        rw [BitVec.toNat_ofNat, Nat.mod_eq_of_lt (by omega)] at this; simp at this
+      simpa using this
+
+/-- The trace of `zeroRegionL n` from `r12 = q`. -/
+def zeroTrL (q : Addr) (n : Nat) : List Leak :=
+  if n < loopMin then zeroTr q n
+  else
+    (storesTr q 0 16 ++ []) ++ (blockLoopTr q 0 ((n - 128) / 128) ++
+      storesTr (q + BitVec.ofNat 64 (128 * ((n - 128) / 128))) 0 ((n - 128 * ((n - 128) / 128)) / 8))
+
+/-- `zeroRegionL n` zeroes the first `n` bytes of the writable region
+`⟨q, B⟩` at `r12 = q`, and changes no register but `r12` and, from
+`loopMin` bytes, `r11`. -/
+theorem zeroRegionL_runIn (q : Addr) (n B : Nat) (hnB : n ≤ B) (hB : B < 4096) (h8 : n % 8 = 0)
+    (hqB : q.toNat + B ≤ 2 ^ 64)
+    (u : State) (h0 : u.gpr .r0 = 0) (h12 : u.gpr .r12 = q) (hw : ⟨q, B⟩ ∈ u.wr) :
+    ∃ g : Reg → BitVec 64, (∀ r, r ≠ .r12 → r ≠ .r11 ∨ n < loopMin → g r = u.gpr r) ∧
+      Exec isa (zeroRegionL n) u (zeroTrL q n) { u with gpr := g, mem := zeroOn q 0 n u.mem } := by
+  have hq0 : q + BitVec.ofNat 64 0 = q := BitVec.add_zero q
+  have h12' : u.gpr .r12 = q + BitVec.ofNat 64 0 := by rw [hq0]; exact h12
+  unfold zeroRegionL zeroTrL
+  split
+  · refine ⟨(u.write .r12 (zeroEnd q n)).gpr, fun r h12 _ => RegUpd.gpr_write_of_ne _ _ h12, ?_⟩
+    have e := zeroRegion_runIn q n B hnB hB h8 hqB u h0 h12 hw
+    have es : ({ u.write .r12 (zeroEnd q n) with mem := zeroOn q 0 n u.mem } : State) =
+        { u with gpr := (u.write .r12 (zeroEnd q n)).gpr, mem := zeroOn q 0 n u.mem } := by
+      cases u; rfl
+    rw [es] at e
+    exact .block e
+  · rename_i hs
+    have hs' : 512 ≤ n := by simp only [loopMin] at hs; omega
+    · generalize hK : (n - 128) / 128 = K
+      obtain ⟨k, hk⟩ : ∃ k, K = k + 1 := ⟨K - 1, by omega⟩
+      have e₀ := storesAt_run q 0 B hB hqB 16 0 u (by omega) h0 h12' hw
+      rw [hq0, show 8 * 0 = 0 from rfl, show 8 * (0 + 16) = 128 from rfl] at e₀
+      have e₁ : execBlock isa (stores 0 16 ++ [.li .r11 K]) u =
+          some (({ u with mem := zeroOn q 0 128 u.mem } : State).write .r11 (BitVec.ofNat 64 (k + 1)),
+            storesTr q 0 16 ++ []) := by
+        rw [execBlock_append, e₀, Option.bind_some]
+        rw [hk]
+        simp only [execBlock, isa, exec_li (show k + 1 < 2 ^ 15 by omega), Option.map_some, addrs,
+          List.map_nil, List.append_nil]
+      generalize hu₁ : ({ u with mem := zeroOn q 0 128 u.mem } : State).write .r11 (BitVec.ofNat 64 (k + 1)) = u₁
+        at e₁
+      have e₂ := blockLoop_run q B hqB hB k 0 u₁ (by omega)
+        (by rw [← hu₁, RegUpd.gpr_write_of_ne _ _ (by decide)]; exact h0)
+        (by rw [← hu₁, RegUpd.gpr_write_of_ne _ _ (by decide), Nat.mul_zero]; exact h12')
+        (by rw [← hu₁, RegUpd.gpr_write_self]) (by rw [← hu₁]; exact hw)
+      generalize hu₂ : ({ (u₁.write .r12 (q + BitVec.ofNat 64 (128 * (0 + k + 1)))).write .r11 0 with
+          mem := zeroOn q (blockOff q 1 + 128 * 0) (blockOff q 1 + 128 * (0 + k + 1)) u₁.mem } : State) = u₂ at e₂
+      have e₃ := storesAt_run q (128 * (k + 1)) B hB hqB ((n - 128 * (k + 1)) / 8) 0 u₂ (by omega)
+        (by rw [← hu₂, RegUpd.gpr_write_of_ne _ _ (by decide), RegUpd.gpr_write_of_ne _ _ (by decide), ← hu₁,
+          RegUpd.gpr_write_of_ne _ _ (by decide)]; exact h0)
+        (by rw [← hu₂, RegUpd.gpr_write_of_ne _ _ (by decide), RegUpd.gpr_write_self, Nat.zero_add])
+        (by rw [← hu₂, ← hu₁]; exact hw)
+      refine ⟨u₂.gpr, fun r h12 h11 => ?_, ?_⟩
+      · have h11' : r ≠ .r11 := h11.resolve_right (by omega)
+        rw [← hu₂, RegUpd.gpr_write_of_ne _ _ h11', RegUpd.gpr_write_of_ne _ _ h12, ← hu₁,
+          RegUpd.gpr_write_of_ne _ _ h11']
+      · have hb := blockOff_one q
+        have hm : zeroOn (q + BitVec.ofNat 64 (128 * (k + 1))) (8 * 0) (8 * (0 + (n - 128 * (k + 1)) / 8)) u₂.mem =
+            zeroOn q 0 n u.mem := by
+          rw [← hu₂, ← hu₁]
+          show zeroOn _ _ _ (zeroOn q (blockOff q 1 + 128 * 0) (blockOff q 1 + 128 * (0 + k + 1))
+            (zeroOn q 0 128 u.mem)) = _
+          funext x
+          have e := off_lt x q (128 * (k + 1)) (n - 128 * (k + 1)) (by omega)
+          simp only [zeroOn]
+          generalize (x - (q + BitVec.ofNat 64 (128 * (k + 1)))).toNat = r at e ⊢
+          generalize (x - q).toNat = d at e ⊢
+          repeat' split
+          all_goals first | (exfalso; omega) | rfl
+        rw [hm] at e₃
+        have es : ({ u₂ with mem := zeroOn q 0 n u.mem } : State) =
+            { u with gpr := u₂.gpr, mem := zeroOn q 0 n u.mem } := by
+          rw [← hu₂, ← hu₁]; cases u; rfl
+        rw [← es]
+        subst hk
+        exact .seq (.block e₁) (.seq e₂ (.block e₃))
+
+
+/-- `zeroRegionL n` zeroes the `n` bytes of the writable region at
+`r12 = q` (`zeroRegionL_runIn`). -/
+theorem zeroRegionL_run (q : Addr) (n : Nat) (hn : n < 4096) (h8 : n % 8 = 0) (hqn : q.toNat + n ≤ 2 ^ 64)
+    (u : State) (h0 : u.gpr .r0 = 0) (h12 : u.gpr .r12 = q) (hw : ⟨q, n⟩ ∈ u.wr) :
+    ∃ g : Reg → BitVec 64, (∀ r, r ≠ .r12 → r ≠ .r11 ∨ n < loopMin → g r = u.gpr r) ∧
+      Exec isa (zeroRegionL n) u (zeroTrL q n) { u with gpr := g, mem := zeroOn q 0 n u.mem } :=
+  zeroRegionL_runIn q n n (Nat.le_refl n) hn h8 hqn u h0 h12 hw
+
+
 end VG.PPC64LE.Scrub
