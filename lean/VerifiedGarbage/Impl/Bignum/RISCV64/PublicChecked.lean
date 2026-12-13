@@ -27,7 +27,7 @@ one copy of it (`vg_bignum_mont_tail`) elsewhere, in its working space (`n` in a
 temporary in arrays 2 and 3, the input and then the result in array 4, `a`
 in array 5, `x R mod n` in array 6, 1 in array 7). The result is written
 with a mask of whether `e` and the input are valid. The running power uses
-`MontSqr.sqrTail` for its squares, with the now-dead R-squared array 1 as
+`vg_bignum_mont_sqr` (`MontSqr.sqrTail`) for its squares, with the now-dead R-squared array 1 as
 the temporary.
 
 `pre` may hold anything, so before the multiplications `n` is made odd and
@@ -179,11 +179,34 @@ all ones. -/
 def initA : Prog isa :=
   .seq (.block ([.li .s4 (-1)] ++ base .a5 6 ++ base .a6 6 ++ base .a2 5)) selectAcc64
 
-/-- Square the running power with the dedicated Montgomery squaring kernel.
+/-- `vg_bignum_mont_sqr`: `sqrTail` as a function of its own, which the
+callers of `sqrCall` share (`square`, `ModExp.sqrOpC`). `w` and `-m⁻¹ mod 2⁶⁴` arrive in `a0` and `a1` (a
+call leaves `t0`–`t6` unknown), and it moves them to `t0` and `t1`, where
+`sqrTail` reads them and leaves them.
+
+The squaring starts 8 bytes past the function's start, which is 64-byte
+aligned (`align 6`): the two moves and two `mv t2, t2` (2 bytes each, run
+once a call) place it there. Its rows' loops then start at 6 and 20 mod 64
+(the cross products' and the reduction's), as the squares inside RSA's
+public-exponent loop have them on `main`. That is a measurement on the C910
+(`riscv64` Benchmarks runs 49093066430 and 49093068878), not a rule: there,
+the same code with these loops at 14 and 28 mod 64 was 1.2% slower, and with
+every loop at 0 mod 64 4–7% slower. -/
+def sqrFn : Prog isa :=
+  .seq (.block [.align 6])
+    (.seq (.block [.addi .t0 .a0 0, .addi .t1 .a1 0, .addi .t2 .t2 0, .addi .t2 .t2 0])
+      sqrTail)
+
+/-- A call of `vg_bignum_mont_sqr`, `w` and `-m⁻¹ mod 2⁶⁴` passed from `t0`
+and `t1`: as `sqrTail`, but for `ra`. -/
+def sqrCall : Prog isa :=
+  .seq (.block [.addi .a0 .t0 0, .addi .a1 .t1 0]) (.call "vg_bignum_mont_sqr" sqrFn)
+
+/-- Square the running power by a call of `vg_bignum_mont_sqr`.
 Array 1's R-squared value is dead after conversion of the input into array 6,
 so it supplies the temporary without overwriting the input or either power. -/
 def square : Prog isa :=
-  .seq (.block (base .a2 5 ++ base .a3 5 ++ base .a5 2 ++ base .a6 1)) sqrTail
+  .seq (.block (base .a2 5 ++ base .a3 5 ++ base .a5 2 ++ base .a6 1)) sqrCall
 
 /-- A bit of `e` after the first but the last: `a := a²`, then `a := a x` if
 the top bit of `s7` is set, which is shifted left. -/
@@ -196,7 +219,7 @@ by a multiplication by the input (array 4) if the top bit of `s7` is set,
 else by 1. -/
 def lastBit : Prog isa :=
   .seq square (.seq (.block [.shift .srl .d .t3 .s7 63])
-    (.ite (.nonzero .t3) (montOp 4 4 5) (montOpC 4 7 5)))
+    (.ite (.nonzero .t3) (montOpC 4 4 5) (montOpC 4 7 5)))
 
 /-- The bits after the first, `s8` of them at the top of `s7`. -/
 def bits : Prog isa :=
@@ -212,7 +235,7 @@ multiplication by `x R mod n` per later set bit but the last, which instead
 multiplies by `x` and so converts out of Montgomery form. `e` is public:
 the branches depend on it alone. -/
 def power : Prog isa :=
-  .seq one (.seq (montOp 6 4 1) (.seq skip (.seq initA bits)))
+  .seq one (.seq (montOpC 6 4 1) (.seq skip (.seq initA bits)))
 
 /-- The result's `k` bytes, most significant first, masked by `s9`, to
 `out`; `a0 := 1` if valid, else 0. -/

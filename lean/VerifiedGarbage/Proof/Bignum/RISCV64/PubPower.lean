@@ -129,7 +129,7 @@ theorem Ctx.square {s : State} {B : Addr} {Z w N : Nat} (h : Ctx s B Z w N)
       (Ctx t B Z w N ∧ V t.mem B w 5 < N ∧
         V t.mem B w 5 * 2 ^ (64 * w) % N = V s.mem B w 5 * V s.mem B w 5 % N ∧
         (∀ j < 8, j ≠ 1 → j ≠ 2 → j ≠ 3 → j ≠ 5 → V t.mem B w j = V s.mem B w j) ∧
-        Arrays B w powJs s.mem t.mem) ∧ Keep montRegs s t := by
+        Arrays B w powJs s.mem t.mem) ∧ Keep (.ra :: montRegs) s t := by
   refine WP.mono (square_ok h.scr h.w2 h.w31 h.hZ h.a7 h.s5 h.t0 h.inv
     (by rw [show wordsVal s.mem B (slot w 0) w = N from h.n]; exact hA))
     fun t ⟨⟨hlt, he, out⟩, k⟩ => ?_
@@ -438,7 +438,7 @@ theorem lastBit_ok {s : State} {B : Addr} {Z w N : Nat} (h : Ctx s B Z w N) (hA 
   refine WP.ite (decide (2 ^ 63 ≤ (s.gpr .s7).toNat)) (by
     rw [Steps.eval_nonzero, a3, ne_zero_iff]; split <;> rename_i hb <;> simp [hb]) (fun hb => ?_) (fun hb => ?_)
   · simp only [decide_eq_true_eq] at hb
-    refine WP.mono (c2.mont (o := 4) (a := 4) (b := 5) (by decide) (by decide) (by decide) (by decide)
+    refine WP.mono (c2.montC (o := 4) (a := 4) (b := 5) (by decide) (by decide) (by decide) (by decide)
       (by decide) (by decide) (by decide) (by decide) (by rw [m2]; exact lt1))
       fun t ⟨⟨_, lt3, e3, _, o3⟩, k3⟩ => ⟨⟨_, e1, by rw [e3, m2, X1]; simp only [hb, ↓reduceIte]⟩, lt3,
         by rw [m2] at o3; exact o1.trans o3, (k12.trans k3).mono (by decide)⟩
@@ -489,7 +489,7 @@ theorem power_ok {s : State} {B : Addr} {Z w E : Nat} (hs : Scr s B Z) (hw2 : 2 
   have R1 : V s₁.mem B w 1 = RRv := (h0.vj (by decide) (by decide) o1).trans hRRd
   have X1 : V s₁.mem B w 4 = X := (h0.vj (by decide) (by decide) o1).trans hXd
   -- `x R mod n` into array 6.
-  refine WP.seq (WP.mono (c1.mont (o := 6) (a := 4) (b := 1) (by decide) (by decide) (by decide) (by decide)
+  refine WP.seq (WP.mono (c1.montC (o := 6) (a := 4) (b := 1) (by decide) (by decide) (by decide) (by decide)
     (by decide) (by decide) (by decide) (by decide) (by rw [R1]; exact hRRlt))
     fun s₂ ⟨⟨c2, lt2, e2, v2, o2⟩, k2⟩ => ?_)
   rw [X1, R1, hR] at e2
