@@ -307,6 +307,7 @@ vg_rsa_public_precomputed_checked:
 	addi t5, t0, -1
 	andi t5, t5, 3
 	beqz t5, 211f
+.p2align 6
 212:
 	mul s2, t6, a6
 	mulhu s3, t6, a6
@@ -337,6 +338,7 @@ vg_rsa_public_precomputed_checked:
 	addi t5, t0, -1
 	srli t5, t5, 2
 	beqz t5, 213f
+.p2align 6
 214:
 	mul s2, t6, a6
 	mulhu s3, t6, a6
@@ -587,6 +589,7 @@ vg_rsa_public_precomputed_checked:
 	addi t5, t0, -1
 	andi t5, t5, 3
 	beqz t5, 223f
+.p2align 6
 224:
 	mul s2, t6, a6
 	mulhu s3, t6, a6
@@ -617,6 +620,7 @@ vg_rsa_public_precomputed_checked:
 	addi t5, t0, -1
 	srli t5, t5, 2
 	beqz t5, 225f
+.p2align 6
 226:
 	mul s2, t6, a6
 	mulhu s3, t6, a6
@@ -807,6 +811,7 @@ vg_rsa_public_precomputed_checked:
 	srli t5, t5, 3
 	ld a7, 0(a0)
 	beqz t5, 234f
+.p2align 6
 235:
 	ld s2, 0(t4)
 	mul s3, s0, a7
@@ -972,6 +977,7 @@ vg_rsa_public_precomputed_checked:
 	srli t5, t5, 3
 	ld a7, 0(a0)
 	beqz t5, 240f
+.p2align 6
 241:
 	ld s2, 0(t4)
 	mul s3, s0, a7
@@ -1210,6 +1216,7 @@ vg_rsa_public_precomputed_checked:
 	addi t5, t0, -1
 	andi t5, t5, 3
 	beqz t5, 250f
+.p2align 6
 251:
 	mul s2, t6, a6
 	mulhu s3, t6, a6
@@ -1240,6 +1247,7 @@ vg_rsa_public_precomputed_checked:
 	addi t5, t0, -1
 	srli t5, t5, 2
 	beqz t5, 252f
+.p2align 6
 253:
 	mul s2, t6, a6
 	mulhu s3, t6, a6
@@ -1427,6 +1435,7 @@ vg_rsa_public_precomputed_checked:
 	srli t5, t5, 3
 	ld a7, 0(a0)
 	beqz t5, 258f
+.p2align 6
 259:
 	ld s2, 0(t4)
 	mul s3, s0, a7
@@ -1592,6 +1601,7 @@ vg_rsa_public_precomputed_checked:
 	srli t5, t5, 3
 	ld a7, 0(a0)
 	beqz t5, 264f
+.p2align 6
 265:
 	ld s2, 0(t4)
 	mul s3, s0, a7
@@ -1827,6 +1837,7 @@ vg_rsa_public_precomputed_checked:
 	addi t5, t0, -1
 	andi t5, t5, 3
 	beqz t5, 274f
+.p2align 6
 275:
 	mul s2, t6, a6
 	mulhu s3, t6, a6
@@ -1857,6 +1868,7 @@ vg_rsa_public_precomputed_checked:
 	addi t5, t0, -1
 	srli t5, t5, 2
 	beqz t5, 276f
+.p2align 6
 277:
 	mul s2, t6, a6
 	mulhu s3, t6, a6
@@ -2060,6 +2072,7 @@ vg_rsa_public_precomputed_checked:
 	addi t5, t0, -1
 	andi t5, t5, 3
 	beqz t5, 282f
+.p2align 6
 283:
 	mul s2, t6, a6
 	mulhu s3, t6, a6
@@ -2090,6 +2103,7 @@ vg_rsa_public_precomputed_checked:
 	addi t5, t0, -1
 	srli t5, t5, 2
 	beqz t5, 284f
+.p2align 6
 285:
 	mul s2, t6, a6
 	mulhu s3, t6, a6
