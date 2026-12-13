@@ -108,6 +108,7 @@ macro_rules! slh_dsa {
 
             /// `slh_keygen()` (FIPS 205 Algorithm 21): a key pair of seeds
             /// from the operating system's random number generator.
+            #[cfg(feature = "getrandom")]
             pub fn generate() -> Result<Self, SlhDsaError> {
                 let mut seeds = [0u8; 3 * $n];
                 getrandom::fill(&mut seeds).map_err(|_| SlhDsaError::Randomness)?;
@@ -162,6 +163,7 @@ macro_rules! slh_dsa {
             /// `ctx`, with `n` bytes of randomness from the operating
             /// system. Fails with [`SlhDsaError::ContextTooLong`] if `ctx`
             /// is longer than 255 bytes.
+            #[cfg(feature = "getrandom")]
             pub fn sign(&self, msg: &[u8], ctx: &[u8]) -> Result<[u8; $sig], SlhDsaError> {
                 let mut addrnd = [0u8; $n];
                 getrandom::fill(&mut addrnd).map_err(|_| SlhDsaError::Randomness)?;
