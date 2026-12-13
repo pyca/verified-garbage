@@ -40,7 +40,7 @@ call {vg_secp256k1_affine_x}
         vg_secp256k1_peer = sym super::ec_secp256k1_compressed::vg_secp256k1_peer::vg_secp256k1_peer,
         vg_secp256k1_check_point = sym super::ec_secp256k1_compressed::vg_secp256k1_check_point::vg_secp256k1_check_point,
         vg_secp256k1_mul = sym super::ec_secp256k1::vg_secp256k1_mul::vg_secp256k1_mul,
-        vg_inv4 = sym super::ec_p192::vg_inv4::vg_inv4,
+        vg_inv4 = sym super::ec_brainpoolp224r1::vg_inv4::vg_inv4,
         vg_secp256k1_affine_x = sym super::ec_secp256k1::vg_secp256k1_affine_x::vg_secp256k1_affine_x,
     )
 }

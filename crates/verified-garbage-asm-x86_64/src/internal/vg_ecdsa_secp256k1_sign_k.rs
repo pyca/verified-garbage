@@ -37,7 +37,7 @@ call {vg_secp256k1_mul_n}
 .p2align 6"#,
         vg_secp256k1_setup = sym crate::ec_secp256k1::vg_secp256k1_setup::vg_secp256k1_setup,
         vg_secp256k1_mul = sym crate::ec_secp256k1::vg_secp256k1_mul::vg_secp256k1_mul,
-        vg_inv4 = sym crate::ec_p192::vg_inv4::vg_inv4,
+        vg_inv4 = sym crate::ec_brainpoolp224r1::vg_inv4::vg_inv4,
         vg_secp256k1_affine_x = sym crate::ec_secp256k1::vg_secp256k1_affine_x::vg_secp256k1_affine_x,
         vg_secp256k1_mul_n = sym crate::ecdsa_secp256k1::vg_secp256k1_mul_n::vg_secp256k1_mul_n,
     )

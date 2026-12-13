@@ -35,7 +35,7 @@ call {vg_p256_mul_n}
 .p2align 6"#,
         vg_p256_setup = sym crate::ec_p256::vg_p256_setup::vg_p256_setup,
         vg_p256_mul_base_adx = sym crate::ec_p256::vg_p256_mul_base_adx::vg_p256_mul_base_adx,
-        vg_inv4 = sym crate::ec_p192::vg_inv4::vg_inv4,
+        vg_inv4 = sym crate::ec_brainpoolp224r1::vg_inv4::vg_inv4,
         vg_p256_mul_n = sym crate::ecdsa_p256::vg_p256_mul_n::vg_p256_mul_n,
     )
 }

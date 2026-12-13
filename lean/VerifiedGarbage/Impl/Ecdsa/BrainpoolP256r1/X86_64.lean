@@ -24,6 +24,7 @@ def brainpoolp256r1 : Cfg where
   mul := some Impl.Weierstrass.Mul.brainpoolp256r1
   mulAdd := true
   inverse := some Impl.Weierstrass.Inverse.brainpoolp256r1
+  invShared := true
   affine := true
   checkPoint := some Impl.Weierstrass.CheckPoint.brainpoolp256r1
 

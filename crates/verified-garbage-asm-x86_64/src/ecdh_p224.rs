@@ -63,7 +63,7 @@ call {vg_p224_affine_x}
         vg_p224_check_point = sym super::ec_p224_compressed::vg_p224_check_point::vg_p224_check_point,
         vg_p224_win_add = sym super::ecdh_p224::vg_p224_win_add::vg_p224_win_add,
         vg_p224_jac_double_core = sym super::ecdh_p224::vg_p224_jac_double_core::vg_p224_jac_double_core,
-        vg_inv4 = sym super::ec_p192::vg_inv4::vg_inv4,
+        vg_inv4 = sym super::ec_brainpoolp224r1::vg_inv4::vg_inv4,
         vg_p224_affine_x = sym super::ec_p224::vg_p224_affine_x::vg_p224_affine_x,
     )
 }

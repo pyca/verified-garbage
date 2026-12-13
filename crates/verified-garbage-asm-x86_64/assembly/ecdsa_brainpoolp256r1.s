@@ -115,7 +115,33 @@ vg_ecdsa_brainpoolp256r1_verify:
 	mov QWORD PTR [rdi+1256], r13
 	mov QWORD PTR [rdi+1264], r8
 	mov QWORD PTR [rdi+1272], r9
-	call {vg_brainpoolp256r1_inv_mod_n}
+	mov rax, QWORD PTR [rdi+96]
+	mov QWORD PTR [rdi+608], rax
+	mov rax, QWORD PTR [rdi+104]
+	mov QWORD PTR [rdi+616], rax
+	mov rax, QWORD PTR [rdi+112]
+	mov QWORD PTR [rdi+624], rax
+	mov rax, QWORD PTR [rdi+120]
+	mov QWORD PTR [rdi+632], rax
+	mov rax, QWORD PTR [rdi+1248]
+	mov QWORD PTR [rdi+640], rax
+	mov rax, QWORD PTR [rdi+1256]
+	mov QWORD PTR [rdi+648], rax
+	mov rax, QWORD PTR [rdi+1264]
+	mov QWORD PTR [rdi+656], rax
+	mov rax, QWORD PTR [rdi+1272]
+	mov QWORD PTR [rdi+664], rax
+	movabs rax, -288302128752750871
+	mov QWORD PTR [rdi+128], rax
+	movabs rax, -3696441421637789492
+	mov QWORD PTR [rdi+1024], rax
+	movabs rax, -3879777635803225214
+	mov QWORD PTR [rdi+1032], rax
+	movabs rax, 137698852385229165
+	mov QWORD PTR [rdi+1040], rax
+	movabs rax, 1064853867851369304
+	mov QWORD PTR [rdi+1048], rax
+	call {vg_inv4}
 	mov r14, 1088
 	mov r15, 384
 	call {vg_brainpoolp256r1_mul_n}
@@ -380,7 +406,33 @@ vg_ecdsa_brainpoolp256r1_verify:
 	mov QWORD PTR [rdi+592], rax
 	mov rax, QWORD PTR [rdi+696]
 	mov QWORD PTR [rdi+600], rax
-	call {vg_brainpoolp256r1_inv_mod_p}
+	mov rax, QWORD PTR [rdi+64]
+	mov QWORD PTR [rdi+608], rax
+	mov rax, QWORD PTR [rdi+72]
+	mov QWORD PTR [rdi+616], rax
+	mov rax, QWORD PTR [rdi+80]
+	mov QWORD PTR [rdi+624], rax
+	mov rax, QWORD PTR [rdi+88]
+	mov QWORD PTR [rdi+632], rax
+	mov rax, QWORD PTR [rdi+576]
+	mov QWORD PTR [rdi+640], rax
+	mov rax, QWORD PTR [rdi+584]
+	mov QWORD PTR [rdi+648], rax
+	mov rax, QWORD PTR [rdi+592]
+	mov QWORD PTR [rdi+656], rax
+	mov rax, QWORD PTR [rdi+600]
+	mov QWORD PTR [rdi+664], rax
+	movabs rax, -4132240052652766791
+	mov QWORD PTR [rdi+128], rax
+	movabs rax, -4161823605906349129
+	mov QWORD PTR [rdi+1024], rax
+	movabs rax, -6381386978957365564
+	mov QWORD PTR [rdi+1032], rax
+	movabs rax, 1888426209243862047
+	mov QWORD PTR [rdi+1040], rax
+	movabs rax, 6907815856143100873
+	mov QWORD PTR [rdi+1048], rax
+	call {vg_inv4}
 	mov r14, 512
 	mov r15, 992
 	call {vg_brainpoolp256r1_mul_p}
