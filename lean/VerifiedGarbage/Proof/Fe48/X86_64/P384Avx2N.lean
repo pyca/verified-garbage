@@ -44,7 +44,7 @@ theorem sqrN_chk : checkM (hd 8) { parN with zs := Avx2.zones } p (bd 8 (-(7 * U
 def sqN : List Instr := Avx2.sqrSplitN ++ Avx2.sqrTiles ++ Avx2.carN
 def mlN : List Instr := Avx2.mulSplitN ++ Avx2.mulTiles ++ Avx2.carN
 
-theorem bd_args {s : State} {K : List EntA} {x : Nat → Fin p} {c : Nat} (hA : ArgsA 0 8 63 7 Avx2.zones c K) (hH : HoldsA U 0 8 s K x)
+theorem bd_args {s : State} {K : List EntN} {x : Nat → Fin p} {c : Nat} (hA : ArgsA 0 8 63 7 Avx2.zones c K) (hH : HoldsA U 0 8 s K x)
     {i : Nat} (hi : i < c) : HdA U 0 8 s ⟨if i < 4 then 0 else 63, i % 4, (K.getD i .zero).hi, (K.getD i .zero).lo⟩ (x i) ∧
       (K.getD i .zero).hi ≤ 7 ∧ (K.getD i .zero).lo ≤ 7 := by
   have h1 := hH i (by have := hA.len; omega)
