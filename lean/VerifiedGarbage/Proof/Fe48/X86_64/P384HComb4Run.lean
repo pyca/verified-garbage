@@ -1,0 +1,125 @@
+module
+
+public import VerifiedGarbage.Proof.Fe48.X86_64.P384Quad
+import VerifiedGarbage.Proof.Framework.Offset
+import VerifiedGarbage.Proof.Framework.Mem
+import VerifiedGarbage.Proof.Framework.Omega
+
+/-!
+# P-384 on x86-64 with AVX512_IFMA: the blocks of products on `zmm` registers
+
+The code of `Impl/Fe48/X86_64/P384HComb4.lean` whose halves are the checked
+code of `P384Quad.lean` (`Wide.Sim`), as each half's elements (`Holdsu`).
+-/
+
+@[expose] public section
+
+namespace VG.Proof.Fe48.X86_64.P384.HComb4
+
+open VG VG.X86_64
+open VG.Proof.P256.X86_64.Ifma
+open VG.Proof.Weierstrass (Unch)
+open VG.Proof.Mont.X86_64 (Scr)
+open VG.Proof.Mont (word ofs off)
+open VG.Proof.Fe48.X86_64 VG.Proof.Fe48.X86_64.P384 VG.Proof.Fe48.X86_64.P384.Quad VG.Proof.Fe48.X86_64.Wide
+open VG.Impl.Fe48.X86_64 VG.Impl.Fe48.X86_64.P384 VG.Impl.Fe48.X86_64.P384.HComb4
+open VG.Spec.P384 (p)
+
+/-- A mask's words. -/
+def sgN (b : Bool) : Nat := if b then 2 ^ 64 - 1 else 0
+
+/-- What the code of products needs: where it runs, and the constants at `r10`. -/
+structure Rd4 (base : Addr) (s : State) : Prop extends At geo4 base s where
+  k : ∀ i < 30, word s.mem base (3296 + 8 * i) = BitVec.ofNat 64 (kwLit.getD i 0)
+  kr : ∀ i < 12, word s.mem base (3600 + 8 * i) = BitVec.ofNat 64 (krows.getD i 0)
+
+theorem cstM_get (a b : Nat) {i : Nat} (hi : i < 50) : (cstM a b).getD i 0 =
+    if i < 30 then kwLit.getD i 0 else if i < 34 then a else if i < 38 then b else krows.getD (i - 38) 0 := by
+  have : ∀ i < 50, (cstM a b).getD i 0 =
+      if i < 30 then kwLit.getD i 0 else if i < 34 then a else if i < 38 then b else krows.getD (i - 38) 0 := by
+    intro i hi
+    rcases i with _|_|_|_|_|_|_|_|_|_|_|_|_|_|_|_|_|_|_|_|_|_|_|_|_|_|_|_|_|_|_|_|_|_|_|_|_|_|_|_|_|_|_|_|_|_|_|_|_|_|i
+    all_goals first | omega | rfl
+  exact this i hi
+
+theorem sgN_lt (b : Bool) : sgN b < 2 ^ 64 := by cases b <;> decide
+
+/-- A half's context. -/
+theorem Rd4.ctx {base : Addr} {s : State} (r : Rd4 base s) {z : Nat → Bool} (hz : Mks geo4 base z s.mem) {h : Nat} (hh : h < 2) :
+    Ctx (parQ (sgN (z h)) (sgN (z 1))) (view geo4 base h s) := by
+  have hs := r.scr
+  have hn := hs.nowrap
+  have h10 : (view geo4 base h s).gpr .r10 = base + BitVec.ofNat 64 3296 := r.r10
+  have hdi : (view geo4 base h s).gpr .rdi = base := hs.rdi
+  have hrd : (view geo4 base h s).rd = s.rd := rfl
+  have hwr : (view geo4 base h s).wr = s.wr := rfl
+  refine ⟨fun d hd => ?_, show 5632 < 2 ^ 62 by decide, fun b d _ _ hd => absurd (show d + 32 ≤ 0 from hd) (by omega),
+    fun b d _ _ hd => absurd (show d + 32 ≤ 0 from hd) (by omega), fun d hd => ?_, fun d hd w hw => ?_, fun i hi => ?_,
+    show Reg.r10 ≠ .rdi by decide⟩
+  · rw [hdi, hwr]; exact in_wr hs (by have : d + 32 ≤ 5632 := hd; omega) (by decide)
+  · have hd : d + 32 ≤ 400 := by have := hd; simp only [parQ, cstM_len] at this; omega
+    show InRegions _ ((view geo4 base h s).gpr .r10 + BitVec.ofNat 64 d) 32
+    rw [h10, hrd, hwr, Offset.add_add]
+    exact in_rd hs (by omega) (by decide)
+  · have hd : d + 32 ≤ 400 := by have := hd; simp only [parQ, cstM_len] at this; omega
+    simp only [parQ, List.mem_singleton] at hw
+    subst hw
+    show Mem.Sep ((view geo4 base h s).gpr .r10 + BitVec.ofNat 64 d) 32 ((view geo4 base h s).gpr .rdi + BitVec.ofNat 64 4096) 1536
+    rw [h10, hdi, Offset.add_add]
+    exact Offset.sep base (Or.inl (by omega)) (by omega) (by omega)
+  · have hi : i < 50 := by have := hi; simp only [parQ, cstM_len] at this; exact this
+    show (nmem geo4 base h s.mem).readW ((view geo4 base h s).gpr .r10 + BitVec.ofNat 64 (8 * i)) 64 = BitVec.ofNat 64 ((cstM (sgN (z h)) (sgN (z 1))).getD i 0)
+    rw [h10, Offset.add_add, cstM_get _ _ hi]
+    have ok : geo4.Ok := by constructor <;> decide
+    by_cases h30 : i < 30
+    · rw [ite_eq_left h30, nmem_read geo4 (o := 3296 + 8 * i) (w := 64) (by omega) (by left; show _ ≤ 4096; omega)
+        (by left; show _ ≤ 4096; omega) (by left; show _ ≤ 3296 + 240; omega)]
+      exact r.k i h30
+    · by_cases h34 : i < 38
+      · rw [ite_eq_right h30]
+        by_cases h3 : i < 34
+        · rw [ite_eq_left h3, nmem_mask ok (by show 3296 + 240 ≤ _; omega) (by show _ ≤ 3296 + 272; omega)]
+          have := hz h hh (i - 30) (by omega)
+          rw [show geo4.k + 240 + 32 * h + 8 * (i - 30) = 3296 + 8 * i + 32 * h by show 3296 + _ + _ + _ = _; omega] at this
+          refine this.trans ?_
+          unfold sg sgN; cases z h <;> rfl
+        · rw [ite_eq_right h3, ite_eq_left (by omega), nmem_read geo4 (o := 3296 + 8 * i) (w := 64) (by omega) (by left; show _ ≤ 4096; omega)
+            (by left; show _ ≤ 4096; omega) (by right; show 3296 + 272 ≤ _; omega)]
+          have := hz 1 (by decide) (i - 34) (by omega)
+          rw [show geo4.k + 240 + 32 * 1 + 8 * (i - 34) = 3296 + 8 * i by show 3296 + _ + _ + _ = _; omega] at this
+          refine this.trans ?_
+          unfold sg sgN; cases z 1 <;> rfl
+      · rw [ite_eq_right h30, ite_eq_right (by omega), ite_eq_right (by omega), nmem_read geo4 (o := 3296 + 8 * i) (w := 64) (by omega)
+          (by left; show _ ≤ 4096; omega) (by left; show _ ≤ 4096; omega) (by right; show 3296 + 272 ≤ _; omega)]
+        have := r.kr (i - 38) (by omega)
+        rw [show 3600 + 8 * (i - 38) = 3296 + 8 * i by omega] at this
+        exact this
+
+/-- The code of products, on each half. -/
+theorem sim_run {W N : Prog isa} (hS : Sim geo4 W N) {base : Addr} {s : State} (r : Rd4 base s) {z : Nat → Bool} (hz : Mks geo4 base z s.mem)
+    {l : List NBlk} {K K' : List Ent} (hN : N = nseqC mul8nY l)
+    (hR : ∀ a b, decide (Runu (parQ a b) 8 8 U8 [] K l K') = true) {x : Nat → Nat → Fin p}
+    (hH : ∀ h < 2, Holdsu U8 0 8 (view geo4 base h s) K (x h)) :
+    WP isa W s fun t => Fr geo4 base s t ∧ ∀ h < 2, Holdsu U8 0 8 (view geo4 base h t) K' (nseqX (x h) l) := by
+  subst hN
+  refine WP.mono (hS.run base s r.toAt (fun h t => Holdsu U8 0 8 t K' (nseqX (x h) l)) fun h hh => ?_) fun t ⟨f, q⟩ => ⟨f, q⟩
+  have hc := r.ctx hz hh
+  exact WP.mono (nrun_ok (mul8n_mulu (P := parQ (sgN (z h)) (sgN (z 1))) rfl rfl []) (show 0 < 32 by decide) (of_decide_eq_true (hR _ _)) hc (hH h hh)
+    fun _ _ => rfl) fun _ ⟨_, _, H⟩ => H
+
+theorem quadA_ok {base : Addr} {s : State} (r : Rd4 base s) {z : Nat → Bool} (hz : Mks geo4 base z s.mem) {x : Nat → Nat → Fin p}
+    (hH : ∀ h < 2, Holdsu U8 0 8 (view geo4 base h s) qK0 (x h)) :
+    WP isa quadA.inline s fun t => Fr geo4 base s t ∧ ∀ h < 2, Holdsu U8 0 8 (view geo4 base h t) qKA (nseqX (x h) qBA) :=
+  sim_run ((Sim.nar (by constructor <;> decide) nar_quad1).seq ((Sim.nar (by constructor <;> decide) (mul8n_nar geo4)).seq
+    (Sim.nar (by constructor <;> decide) nar_stST))) r hz rfl runA hH
+
+theorem quadB_ok {base : Addr} {s : State} (r : Rd4 base s) {z : Nat → Bool} (hz : Mks geo4 base z s.mem) {x : Nat → Nat → Fin p}
+    (hH : ∀ h < 2, Holdsu U8 0 8 (view geo4 base h s) qKA (x h)) :
+    WP isa quadB.inline s fun t => Fr geo4 base s t ∧ ∀ h < 2, Holdsu U8 0 8 (view geo4 base h t) qKF (nseqX (x h) qBB) := by
+  have ok : geo4.Ok := by constructor <;> decide
+  have m := Sim.nar ok (mul8n_nar geo4)
+  exact sim_run ((Sim.nar ok nar_quad2).seq (m.seq ((Sim.nar ok nar_quad3).seq (m.seq ((Sim.nar ok nar_quad4).seq (m.seq
+    ((Sim.nar ok nar_quad5).seq (m.seq ((Sim.nar ok nar_quad6).seq (m.seq (Sim.nar ok nar_quad7)))))))))))
+    r hz rfl runB hH
+
+end VG.Proof.Fe48.X86_64.P384.HComb4

@@ -124,4 +124,12 @@ def quad7 : List Instr := limbs 8 (masks) fun i =>
   [pmq 16 i 2 2 2 2, pmq 17 i 1 1 1 1, suq 16 16 17, ldq 18 SB i, ldq 19 SE i, pmq 20 18 2 2 2 2, pmq 21 i 0 0 0 0, bdq 20 21 30,
     bdq 20 16 29, bdq 20 19 28, stq SA i 20, pmq 21 i 3 3 3 3, suq 21 21 16, pmq 22 18 3 3 3 3, suq 22 22 19, bdq 21 22 28, stq SB i 21]
 
+/-- The quadrupling to its first products, and their copy. -/
+def quadA : Prog isa := .seq (.block quad1) (.seq mul8n (.block stST))
+
+/-- The rest of the quadrupling. -/
+def quadB : Prog isa :=
+  .seq (.block quad2) <| .seq mul8n <| .seq (.block quad3) <| .seq mul8n <| .seq (.block quad4) <| .seq mul8n <| .seq (.block quad5) <|
+  .seq mul8n <| .seq (.block quad6) <| .seq mul8n (.block quad7)
+
 end VG.Impl.Fe48.X86_64.P384.HComb4
