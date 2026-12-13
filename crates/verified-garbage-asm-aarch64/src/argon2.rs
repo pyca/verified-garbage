@@ -369,3 +369,11 @@ pub(crate) mod vg_argon2_hprime;
 #[rustfmt::skip]
 #[path = "internal/vg_clear_regs.rs"]
 pub(crate) mod vg_clear_regs;
+
+#[rustfmt::skip]
+#[path = "internal/vg_argon2_permute_col.rs"]
+pub(crate) mod vg_argon2_permute_col;
+
+#[rustfmt::skip]
+#[path = "internal/vg_argon2_permute_row.rs"]
+pub(crate) mod vg_argon2_permute_row;
