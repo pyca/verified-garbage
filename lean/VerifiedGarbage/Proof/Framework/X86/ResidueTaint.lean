@@ -232,6 +232,7 @@ def stepB (τ : T) : Instr → Option T
   | .xop op => some (setX τ (xdst op) (xzero op))
   | .symPush .. | .push _ | .pop .. | .alloc _ | .free _ | .callr _ | .mop _ | .mmxStore .. | .mmxEnter
   | .emms | .mcdtEnter _ | .mcdtLeave => none
+  | .align _ => some τ
 
 /-- The base register of an access to memory. -/
 def base : Instr → Option Reg

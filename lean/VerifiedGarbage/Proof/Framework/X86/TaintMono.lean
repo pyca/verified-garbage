@@ -260,6 +260,10 @@ theorem step_upd (hr : τ.regs.subset r = true) (hf : τ.flags = true → f = tr
   | pop _ _ => simp only [step, reduceCtorEq] at hs
   | alloc _ => simp only [step, reduceCtorEq] at hs
   | free _ => simp only [step, reduceCtorEq] at hs
+  | align _ =>
+    simp only [step, Option.some.injEq] at hs ⊢
+    subst hs
+    exact ⟨_, rfl, leR_upd hr hf hsl⟩
   | movdquLoad _ _ => simp only [step, reduceCtorEq] at hs
   | movdquStore _ _ => simp only [step, reduceCtorEq] at hs
   | movqLoad _ _ => simp only [step, reduceCtorEq] at hs
@@ -535,6 +539,9 @@ theorem step_bits {σ σ' : T} {i : Instr} (hs : step σ i = some σ') {j : Nat}
     split
     · exact bit_set (ne_of_dst rfl hc) hr _
     · exact hr
+  case align =>
+    simp only [step, Option.some.injEq] at hs
+    subst hs; exact hr
   all_goals
     simp only [step] at hs
     split at hs <;> [skip; cases hs]
