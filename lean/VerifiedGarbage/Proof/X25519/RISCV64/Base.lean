@@ -10,6 +10,7 @@ import VerifiedGarbage.Proof.X25519.Edwards.Base
 import VerifiedGarbage.Proof.X25519.Edwards.Ladder
 import VerifiedGarbage.Proof.X25519.Bytes
 import VerifiedGarbage.Proof.Ed25519.Bytes
+import VerifiedGarbage.Proof.Ed25519.ScalarBytes
 import VerifiedGarbage.Proof.Framework.AddrArith
 import VerifiedGarbage.Proof.Framework.RISCV64.Exec
 import VerifiedGarbage.Proof.Framework.Block
@@ -22,7 +23,7 @@ import VerifiedGarbage.Proof.Framework.WriteBytes
 
 As on ARMv7 (`Proof/X25519/Arm/Base.lean`): the scalar's copy, clamped
 (`clampCopy_ok`), is `decodeScalar25519`'s (`decode_clamp`); the comb
-computes `[k] B` from it (`combRun_ok`), and `uEncode` its u-coordinate
+computes `[k] B` from it (`combFn_ok`), and `uEncode` its u-coordinate
 `(Z + Y) / (Z - Y)`, which `Proof/X25519/Edwards/Ladder.lean` shows is
 `X25519(k, 9)` (`engine_ok`). The wrapper is `vg_ed25519_scalar_base`'s
 (`baseWrap_ok`), whose precondition it shares but for the result.
@@ -131,7 +132,7 @@ theorem uOps_eval (e : Env) :
   simp [uOps, evalOps, evalOp, Fun.update]
 
 theorem engine_ok : EngineOk engine (fun kb => Spec.X25519.x25519 kb Spec.X25519.basePoint) := by
-  intro b s p T hc hws h14 hin hpd hT hsym apart
+  intro b s p T hc h14 hin hpd hT hsym apart
   have hk : (Spec.Ed25519.bytesAt s.mem p 32).length = 32 := by simp [Spec.Ed25519.bytesAt]
   have sub : (scalR b).Sub ⟨b, 8192⟩ := Offset.sub_base _ (by decide)
   have hF := FR_eq
@@ -160,11 +161,11 @@ theorem engine_ok : EngineOk engine (fun kb => Spec.X25519.x25519 kb Spec.X25519
     refine List.map_congr_left fun n hn => ?_
     rw [scalAt, Offset.add_add]
     exact cu n (List.mem_range.mp hn)
-  refine WP.mono (combRun_ok hcv (((hws.of_rest r1).of_rest ru).of_rest rv) hTv (by rw [syv, syu, sy1, hsym]) apart)
-    fun x ⟨rx, fx, px⟩ => ?_
-  rw [cv, hsc, ← decode_clamp hk] at px
+  refine WP.mono (combFn_ok hcv hTv (by rw [syv, syu, sy1, hsym]) apart (Proof.Ed25519.decodeLE_lt32 v.mem (scalAt b))
+    fun i hi => byteAt_decode v.mem b hi) fun x ⟨rx, fx, px⟩ => ?_
+  rw [natCast_zsmul, cv, hsc, ← decode_clamp hk] at px
   have hcx : Ctx8 b x := hcv.of_rest rx (by decide)
-  have wsx : WS b x := (((hws.of_rest r1).of_rest ru).of_rest rv).of_rest rx
+  have wsx : WS b x := hcx.ws
   unfold uEncode
   refine WP.seq (WP.mono (fieldCode_ok uOps hcx.ctx wsx) fun y ⟨ky, ey⟩ => ?_)
   have hcy : Ctx8 b y := hcx.of_keep ky
@@ -195,6 +196,6 @@ theorem x25519Base_ok {s : State} (hp : BasePre s) :
         Spec.X25519.x25519 (Spec.Ed25519.bytesAt s.mem (s.gpr .a1) 32) Spec.X25519.basePoint := by
   unfold x25519Base
   exact baseWrap_ok (R := fun kb => Spec.X25519.x25519 kb Spec.X25519.basePoint)
-    (fun hc hws h14 hin hpd hT hsym apart => engine_ok hc hws h14 hin hpd hT hsym apart) hp
+    (fun hc h14 hin hpd hT hsym apart => engine_ok hc h14 hin hpd hT hsym apart) hp
 
 end VG.Proof.X25519.RISCV64.Base

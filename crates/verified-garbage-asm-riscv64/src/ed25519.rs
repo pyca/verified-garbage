@@ -150,6 +150,10 @@ bnez t2, 20b
 }
 
 #[rustfmt::skip]
+#[path = "internal/vg_ed25519_comb.rs"]
+pub(crate) mod vg_ed25519_comb;
+
+#[rustfmt::skip]
 #[path = "internal/vg_ed25519_public_key_expanded.rs"]
 pub(crate) mod vg_ed25519_public_key_expanded;
 

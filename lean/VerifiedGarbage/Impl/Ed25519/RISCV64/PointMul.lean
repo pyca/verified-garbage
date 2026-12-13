@@ -39,4 +39,13 @@ def pointFromTable : List Instr := (List.range 4).flatMap fun j => unpackField .
 def tableAddr (start : Nat) : List Instr :=
   li32 .s0 (BitVec.ofNat 32 start) ++ [.add .s0 .a3 .s0, .shift .sll .d .a4 .s2 7, .add .s0 .s0 .a4]
 
+/-- Verification's `dblOps` without `T = EH`: doubling reads only `X`, `Y` and `Z`, so a
+doubling another doubling follows need not compute `T`. -/
+def dblOpsXYZ : List FieldOp :=
+  [.mul 8 0 0, .mul 9 1 1, .mul 10 2 2, .add 10 10 10, .mul 11 0 1, .add 11 11 11,
+    .sub 12 9 8, .sub 13 10 12, .add 14 8 9, .mul 0 11 13, .mul 1 12 14, .mul 2 13 12]
+
+/-- One window doubling without the unused extended coordinate. -/
+def doubleXYZ : Prog isa := fieldCode dblOpsXYZ
+
 end VG.Impl.Ed25519.RISCV64

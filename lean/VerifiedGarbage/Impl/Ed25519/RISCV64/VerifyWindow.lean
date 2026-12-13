@@ -35,12 +35,6 @@ def dblOps : List FieldOp :=
   [.mul 8 0 0, .mul 9 1 1, .mul 10 2 2, .add 10 10 10, .mul 11 0 1, .add 11 11 11,
     .sub 12 9 8, .sub 13 10 12, .add 14 8 9, .mul 0 11 13, .mul 1 12 14, .mul 2 13 12, .mul 3 11 14]
 
-/-- `dblOps` without `T = EH`: doubling reads only `X`, `Y` and `Z`, so a
-doubling another doubling follows need not compute `T`. -/
-def dblOpsXYZ : List FieldOp :=
-  [.mul 8 0 0, .mul 9 1 1, .mul 10 2 2, .add 10 10 10, .mul 11 0 1, .add 11 11 11,
-    .sub 12 9 8, .sub 13 10 12, .add 14 8 9, .mul 0 11 13, .mul 1 12 14, .mul 2 13 12]
-
 /-- Adds the cached point in slots 4–7 (`[Y - X, Y + X, 2dT, 2Z]`) to slots 0–3. -/
 def pointAddCachedOps : List FieldOp := [
   .sub 8 1 0, .mul 8 8 4,
@@ -55,9 +49,6 @@ def cacheOps : List FieldOp := [.sub 0 18 17, .add 1 18 17, .add 2 20 20, .mul 2
 /-- The 128 bytes at `s0` to slots 4–7. -/
 def pointFromTableQ : List Instr :=
   (List.range 16).flatMap fun i => [.load .d .a4 .s0 (8 * i), .store .d .a4 .a3 (192 + 8 * i)]
-
-/-- One window doubling without the unused extended coordinate. -/
-def doubleXYZ : Prog isa := fieldCode dblOpsXYZ
 
 /-- The cached-point addition shared by table construction and both window digits. -/
 def addCached : Prog isa := fieldCode pointAddCachedOps

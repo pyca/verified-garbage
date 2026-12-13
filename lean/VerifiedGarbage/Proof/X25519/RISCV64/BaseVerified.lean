@@ -97,7 +97,7 @@ theorem tblMem_held : ∀ i < combWords.length,
 
 /-- `baseSat` with the table. -/
 def baseSatC : State :=
-  { baseSat with mem := tblMem, rd := baseSat.rd ++ [⟨0x100000, 49152⟩], syms := fun _ => 0x100000 }
+  { baseSat with mem := tblMem, rd := baseSat.rd ++ [⟨0x100000, 39936⟩], syms := fun _ => 0x100000 }
 
 theorem baseC_sat : (Spec.X25519.x25519BaseContract (RISCV64.abi.withConsts combConsts)).pre baseSatC := by
   have hl := combWords_length

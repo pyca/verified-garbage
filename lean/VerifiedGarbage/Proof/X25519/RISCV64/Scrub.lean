@@ -83,10 +83,12 @@ theorem exchange_scrubbed :
 time and returns without secret residue: the theorem its registration binds. -/
 theorem base_scrubbed :
     VerifiedScrubbed target Impl.X25519.RISCV64.Fn.base
-      (Spec.X25519.x25519BaseContract (RISCV64.abi.withConsts Impl.Ed25519.RISCV64.combConsts)) 0 :=
-  verifiedScrubbedAll (api := Spec.X25519.x25519BaseApi) (W := 0)
+      (Spec.X25519.x25519BaseContract (RISCV64.abi.withConsts Impl.Ed25519.RISCV64.combConsts)) 0 := by
+  have hside : scrubSide Impl.X25519.RISCV64.Base.x25519Base 0 0 [] = true := by
+    lit_decide
+  exact verifiedScrubbedAll (api := Spec.X25519.x25519BaseApi) (W := 0)
     { code := Impl.X25519.RISCV64.Base.x25519Base
       verified := Proof.X25519.RISCV64.Base.x25519Base_verified }
-    (baseOut Impl.Ed25519.RISCV64.combConsts 0) (by lit_decide)
+    (baseOut Impl.Ed25519.RISCV64.combConsts 0) hside
 
 end VG.Proof.X25519.RISCV64.Scrub

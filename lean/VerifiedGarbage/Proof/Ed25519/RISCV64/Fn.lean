@@ -88,19 +88,25 @@ open VG.Impl.Ed25519.RISCV64 (combConsts bConsts)
 
 theorem keyPair :
     VerifiedScrubbed target (Impl.Ed25519.RISCV64.Fn.keyPair KeyPair.dgCode)
-      (Spec.Ed25519.keyPairContract (abi.withConsts combConsts) 480) 0 :=
-  verifiedScrubbedAll (api := Spec.Ed25519.keyPairApi) (W := 480)
+      (Spec.Ed25519.keyPairContract (abi.withConsts combConsts) 480) 0 := by
+  have hside : scrubSide (Impl.Ed25519.RISCV64.KeyPair.keyPair (Spec.Sha512.digest512Api.name ++ "_core")
+      KeyPair.dgCode "vg_ed25519_public_key_expanded" Impl.Ed25519.RISCV64.Whole.publicKeyExpandedCode) 480 0 [] =
+      true := by
+    lit_decide
+  exact verifiedScrubbedAll (api := Spec.Ed25519.keyPairApi) (W := 480)
     { code := Impl.Ed25519.RISCV64.KeyPair.keyPair (Spec.Sha512.digest512Api.name ++ "_core")
         KeyPair.dgCode "vg_ed25519_public_key_expanded" Impl.Ed25519.RISCV64.Whole.publicKeyExpandedCode
       verified := KeyPair.verified }
-    (keyPairOut combConsts _) (by lit_decide)
+    (keyPairOut combConsts _) hside
 
 theorem signExpanded :
     VerifiedScrubbed target Impl.Ed25519.RISCV64.Fn.signExpanded
-      (Spec.Ed25519.signExpandedContract (abi.withConsts combConsts) 496) 0 :=
-  verifiedScrubbedAll (api := Spec.Ed25519.signExpandedApi) (W := 496)
+      (Spec.Ed25519.signExpandedContract (abi.withConsts combConsts) 496) 0 := by
+  have hside : scrubSide Impl.Ed25519.RISCV64.Whole.signExpandedCode 496 0 [] = true := by
+    lit_decide
+  exact verifiedScrubbedAll (api := Spec.Ed25519.signExpandedApi) (W := 496)
     { code := Impl.Ed25519.RISCV64.Whole.signExpandedCode, verified := Whole.signExpanded_framed }
-    (signExpandedOut combConsts _) (by lit_decide)
+    (signExpandedOut combConsts _) hside
 
 theorem verify :
     VerifiedScrubbed target Impl.Ed25519.RISCV64.Fn.verify

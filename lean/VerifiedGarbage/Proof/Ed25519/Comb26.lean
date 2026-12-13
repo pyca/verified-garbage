@@ -3,9 +3,6 @@ module
 public import VerifiedGarbage.Impl.Ed25519.Comb26Table
 public import VerifiedGarbage.Proof.Ed25519.WindowConstants
 public import VerifiedGarbage.Proof.Ed25519.CombDigits
-import Mathlib.Tactic.Abel
-import Mathlib.Tactic.FieldSimp
-import Mathlib.Tactic.Ring
 import VerifiedGarbage.Proof.Framework.Omega
 
 /-!
@@ -65,7 +62,7 @@ private theorem checkRow_ok (b p : Point) (c a : EPoint dZ) (hb : Rep b c) (h : 
       have := ih _ _ (pointAdd_rep hq hb) hrest i (by simp only [List.length_cons] at hi; omega_using [hi])
       rw [List.getD_cons_succ]
       convert this using 1
-      rw [succ_nsmul]; abel
+      rw [succ_nsmul, add_assoc, add_comm c a]
 
 /-- Each table checked from the representative `b` of its first entry. -/
 private def checkTables (b : Point) : List (List (Fe × Fe)) → Bool
@@ -231,7 +228,7 @@ theorem bits5 (x : Nat) :
 theorem digit_bits (S i : Nat) :
     (S / 32 ^ i) % 32 = (((((S / 2 ^ (5 * i + 4)) % 2 * 2 + (S / 2 ^ (5 * i + 3)) % 2) * 2 +
       (S / 2 ^ (5 * i + 2)) % 2) * 2 + (S / 2 ^ (5 * i + 1)) % 2) * 2 + (S / 2 ^ (5 * i)) % 2) := by
-  obtain h32 : 32 ^ i = 2 ^ (5 * i) := by rw [pow_mul]; norm_num
+  obtain h32 : 32 ^ i = 2 ^ (5 * i) := by rw [pow_mul]; rfl
   obtain e : ∀ t, S / 2 ^ (5 * i + t) = S / 32 ^ i / 2 ^ t := fun t => by
     rw [h32, Nat.div_div_eq_div_mul, ← pow_add]
   rw [e 4, e 3, e 2, e 1, ← Nat.add_zero (5 * i), e 0]
@@ -258,7 +255,7 @@ theorem comb_partial (S : Nat) : ∀ n, 32 * oddSum S n + evenSum S n = S % 1024
   | 0 => by simp [oddSum, evenSum, Nat.mod_one]
   | n + 1 => by
     obtain ih := comb_partial S n
-    obtain h32 : 1024 ^ n = 32 ^ (2 * n) := by rw [pow_mul]; norm_num
+    obtain h32 : 1024 ^ n = 32 ^ (2 * n) := by rw [pow_mul]; rfl
     obtain hd : S / 32 ^ (2 * n + 1) = S / 32 ^ (2 * n) / 32 := by
       rw [Nat.div_div_eq_div_mul, ← pow_succ]
     obtain hm : S % 1024 ^ (n + 1) = S % 1024 ^ n + 1024 ^ n * (S / 1024 ^ n % 1024) := by
@@ -268,7 +265,7 @@ theorem comb_partial (S : Nat) : ∀ n, 32 * oddSum S n + evenSum S n = S % 1024
     generalize S / 32 ^ (2 * n) = x
     generalize 32 ^ (2 * n) = y
     have : x % 1024 = x % 32 + 32 * (x / 32 % 32) := by omega_arith
-    rw [this]; ring
+    rw [this]; grind
 
 /-- `Σ_{j < c} 1024^j`. -/
 def geom : Nat → Nat
@@ -294,13 +291,13 @@ theorem oddSumZ_eq (S : Nat) : ∀ c, oddSumZ S c = oddSum S c - 16 * geom c
   | 0 => rfl
   | c + 1 => by
     simp only [oddSumZ, oddSum, geom, oddSumZ_eq S c, sdig]
-    push_cast; ring
+    push_cast; grind
 
 theorem evenSumZ_eq (S : Nat) : ∀ c, evenSumZ S c = evenSum S c - 16 * geom c
   | 0 => rfl
   | c + 1 => by
     simp only [evenSumZ, evenSum, geom, evenSumZ_eq S c, sdig]
-    push_cast; ring
+    push_cast; grind
 
 /-- The accumulator's multiple of `B` after `c` steps. -/
 def combVal (S c : Nat) : ℤ :=
@@ -310,18 +307,18 @@ theorem comb_sum {S : Nat} (hS : S < 2 ^ 256) : combVal S 52 = S := by
   simp only [combVal, show ¬ 52 ≤ 26 by decide, ↓reduceIte, show 52 - 26 = 26 from rfl, oddSumZ_eq,
     evenSumZ_eq, combGVal_eq]
   obtain h := comb_partial S 26
-  rw [Nat.mod_eq_of_lt (by have : (2 : Nat) ^ 256 < 1024 ^ 26 := by norm_num
+  rw [Nat.mod_eq_of_lt (by have : (2 : Nat) ^ 256 < 1024 ^ 26 := by decide
                            omega_arith)] at h
   obtain h' : (32 * oddSum S 26 + evenSum S 26 : ℤ) = S := by exact_mod_cast h
   push_cast
-  linear_combination h'
+  omega_arith
 
 /-- Bit 255 of `S`, which the comb's start holds (`combStart`). -/
 def topBit (S : Nat) : Bool := decide ((S / 2 ^ 255) % 2 = 1)
 
 /-- The top chunk is the top bit. -/
 theorem nib_51 {S : Nat} (hS : S < 2 ^ 256) : (nib S 51 : ℤ) = if topBit S then 1 else 0 := by
-  obtain h : S / 32 ^ 51 = S / 2 ^ 255 := by norm_num
+  obtain h : S / 32 ^ 51 = S / 2 ^ 255 := by rw [show (32 : Nat) ^ 51 = 2 ^ 255 from rfl]
   obtain hlt : S / 2 ^ 255 < 2 := by omega_arith
   obtain hmod : S / 2 ^ 255 % 32 = S / 2 ^ 255 := Nat.mod_eq_of_lt (by omega_arith)
   by_cases hb : S / 2 ^ 255 % 2 = 1
@@ -352,8 +349,12 @@ theorem combValS_sum {S : Nat} (hS : S < 2 ^ 256) : combValS S 52 • baseAff = 
     have ho : oddSumZ S 26 = oddSumZ S 25 + sdig S 51 * 1024 ^ 25 := rfl
     simp only [combVal, combValS, show ¬ 52 ≤ 26 by decide, ↓reduceIte, show 52 - 26 = 26 from rfl,
       ho, sdig] at h ⊢
-    push_cast
-    linear_combination h + hW' - 32 * 1024 ^ 25 * h51
+    rw [h51] at h
+    revert h hW'
+    generalize (if topBit S then (1 : ℤ) else 0) = t
+    intro h hW'
+    push_cast at h hW' ⊢
+    omega_arith
   rw [e, sub_smul, add_smul]
   simp only [natCast_zsmul]
   rw [combStart_32, add_sub_cancel_right]
@@ -372,12 +373,12 @@ theorem combEntry_ok (j n : Nat) (hj : j < 26) (hn : n < 32) :
   by_cases hlt : n < 16
   · refine ⟨negPoint q₀, by simp only [hlt, ↓reduceIte]; rw [hq₀, negCached_cache], hz, ?_⟩
     have e : ((n : ℤ) - 16) * 1024 ^ j = -(((mag n * 1024 ^ j : Nat) : ℤ)) := by
-      simp only [mag, hlt, ↓reduceIte]; push_cast [Nat.cast_sub (by omega_arith : n ≤ 16)]; ring
+      simp only [mag, hlt, ↓reduceIte]; push_cast [Nat.cast_sub (by omega_arith : n ≤ 16)]; rw [← Int.neg_mul, Int.neg_sub]
     rw [e, neg_smul, natCast_zsmul]
     exact hr.neg
   · refine ⟨q₀, by simp only [hlt, ↓reduceIte]; exact hq₀, hz, ?_⟩
     have e : ((n : ℤ) - 16) * 1024 ^ j = (((mag n * 1024 ^ j : Nat) : ℤ)) := by
-      simp only [mag, hlt, ↓reduceIte]; push_cast [Nat.cast_sub (by omega_arith : 16 ≤ n)]; ring
+      simp only [mag, hlt, ↓reduceIte]; push_cast [Nat.cast_sub (by omega_arith : 16 ≤ n)]; rfl
     rw [e, natCast_zsmul]
     exact hr
 

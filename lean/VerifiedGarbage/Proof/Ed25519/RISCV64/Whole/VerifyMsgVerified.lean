@@ -96,7 +96,6 @@ cached point from a table entry or the static, and the table of `A`.
 
 namespace VG.Proof.Ed25519.RISCV64
 
-materialize_code VG.Impl.Ed25519.RISCV64.doubleXYZ
 materialize_code VG.Impl.Ed25519.RISCV64.addCached
 
 
@@ -117,19 +116,6 @@ open VG VG.Impl.Ed25519.RISCV64
 open Fin.CommRing
 
 theorem dblOps_eval (e : Env) : point (evalOps dblOps e) 0 1 2 3 = dblPoint (point e 0 1 2 3) := rfl
-
-/-- Slots `ops` does not write keep their elements. -/
-theorem evalOps_keep (ops : List FieldOp) (e : Env) (i : Slot)
-    (h : ∀ op ∈ ops, match op with
-      | .copy o _ | .const o _ | .mul o _ _ | .mulc o _ _ | .add o _ _ | .sub o _ _ => o ≠ i) :
-    evalOps ops e i = e i := by
-  induction ops generalizing e with
-  | nil => rfl
-  | cons op ops ih =>
-    simp only [evalOps, List.foldl_cons] at ih ⊢
-    rw [ih _ fun op' h' => h op' (List.mem_cons_of_mem _ h')]
-    obtain hop := h op List.mem_cons_self
-    cases op <;> simp only [evalOp] at hop ⊢ <;> exact Fun.update_of_ne (Ne.symm hop) _ _
 
 theorem dblOps_keep (e : Env) (i : Slot) (hi : 4 ≤ i.val ∧ i.val < 8 ∨ 15 ≤ i.val) :
     evalOps dblOps e i = e i :=
@@ -212,43 +198,11 @@ theorem tableAt_shift (m : Mem) (b : Addr) (o : Nat) : tableAt m (b + BitVec.ofN
   simp only [tableAt, FS_shift, Nat.add_zero]
 
 section
-/-- A call of a field program without nested calls has the inline field contract. -/
-private theorem fieldCall_ok (name : String) (ops : List FieldOp)
-    (hn : (fieldCode ops).noCalls = true)
-    (hra : (fieldCode ops).allInstrs (fun i => dstOf i != some .ra) = true)
-    {s : State} {b : Addr} (hc : Ctx b s) (hw : WS b s) :
-    WP isa (.call name (fieldCode ops)) s fun t =>
-      Keep b s t ∧ env t.mem b = evalOps ops (env s.mem b) := by
-  have ce : Ctx b s.callEntry :=
-    ⟨by rw [State.callEntry_gpr _ (by decide)]; exact hc.a3, hc.al,
-      by intro d n hd; rw [State.callEntry_wr]; exact hc.wr d n hd⟩
-  have we : WS b s.callEntry := by simpa only [WS, State.callEntry_wr] using hw
-  obtain ⟨trace, t, he, kt, et⟩ := fieldCode_ok ops ce we
-  have keepRa : t.gpr .ra = s.callEntry.gpr .ra := Exec.gpr (fun i hi => by
-    have h := List.all_eq_true.mp (by rw [← Code.allInstrs_eq]; exact hra) i hi
-    simpa using h) he (.inl hn)
-  have retok : isa.ret s.callEntry t = some t := by
-    simp only [isa, ret, keepRa, ite_true]
-  refine ⟨_, t, Exec.call (call_callEntry s) he retok, ⟨⟨?_, kt.rest.rd, kt.rest.wr, kt.rest.sp⟩,
-    kt.frame⟩, ?_⟩
-  · intro r hr
-    rw [kt.rest.gpr r hr, State.callEntry_gpr]
-    exact fun hl => hr (by
-      simp only [linkRegs, List.mem_cons, List.not_mem_nil, or_false] at hl
-      rcases hl with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl <;> decide)
-  · simpa only [State.callEntry_mem] using et
-
 private theorem addCachedCall_ok {s : State} {b : Addr} (hc : Ctx b s) (hw : WS b s) :
     WP isa (.call "vg_ed25519_verify_add_cached" addCached) s fun t =>
       Keep b s t ∧ env t.mem b = evalOps pointAddCachedOps (env s.mem b) :=
   fieldCall_ok _ _ (by show addCached.noCalls = true; lit_decide)
     (by show addCached.allInstrs _ = true; lit_decide) hc hw
-
-private theorem doubleXYZCall_ok {s : State} {b : Addr} (hc : Ctx b s) (hw : WS b s) :
-    WP isa (.call "vg_ed25519_verify_double_xyz" doubleXYZ) s fun t =>
-      Keep b s t ∧ env t.mem b = evalOps dblOpsXYZ (env s.mem b) :=
-  fieldCall_ok _ _ (by show doubleXYZ.noCalls = true; lit_decide)
-    (by show doubleXYZ.allInstrs _ = true; lit_decide) hc hw
 
 variable {b : Addr}
 
@@ -616,20 +570,6 @@ private theorem doubleFour_ok {s : State} {b : Addr} (hc : Ctx b s) (hw : WS b s
   refine ⟨kabcd.trans kt, ?_⟩
   rw [et, ed, ec, eb, ea, show dblOps = dblOpsXYZ ++ [.mul 3 11 14] from rfl]
   simp only [evalOps_append]
-
-/-- `dblOpsXYZ` leaves `T` as it was and the double's `X`, `Y` and `Z`. -/
-theorem dblOpsXYZ_eval (e : Env) : point (evalOps dblOpsXYZ e) 0 1 2 3 =
-    { dblPoint (point e 0 1 2 3) with T := e 3 } := rfl
-
-theorem dblOpsXYZ_keep (e : Env) (i : Slot) (hi : 4 ≤ i.val ∧ i.val < 8 ∨ 15 ≤ i.val) :
-    evalOps dblOpsXYZ e i = e i :=
-  evalOps_keep _ e i fun op hop => by
-    simp only [dblOpsXYZ, List.mem_cons, List.not_mem_nil, or_false] at hop
-    rcases hop with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl <;>
-      exact fun h => by subst h; revert hi; decide
-
-/-- A doubling reads only `X`, `Y` and `Z`. -/
-theorem dblPoint_T (p : Spec.Ed25519.Point) (t : Spec.X25519.Fe) : dblPoint { p with T := t } = dblPoint p := rfl
 
 /-- A doubling without `T` after one: the same `X`, `Y` and `Z` as two doublings. -/
 theorem dblOpsXYZ_dblOpsXYZ (e : Env) : point (evalOps dblOpsXYZ (evalOps dblOpsXYZ e)) 0 1 2 3 =
