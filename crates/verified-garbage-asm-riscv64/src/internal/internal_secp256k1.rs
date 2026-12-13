@@ -13,3 +13,4 @@ include!("vg_secp256k1_mul_mod_n.rs");
 include!("vg_secp256k1_mul_mod_p.rs");
 include!("vg_secp256k1_sub_mod_n.rs");
 include!("vg_secp256k1_sub_mod_p.rs");
+include!("vg_secp256k1_window_add.rs");

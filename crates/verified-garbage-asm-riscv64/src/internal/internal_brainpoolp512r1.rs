@@ -12,3 +12,4 @@ include!("vg_brainpoolp512r1_mul_mod_n.rs");
 include!("vg_brainpoolp512r1_mul_mod_p.rs");
 include!("vg_brainpoolp512r1_sub_mod_n.rs");
 include!("vg_brainpoolp512r1_sub_mod_p.rs");
+include!("vg_brainpoolp512r1_window_add.rs");
