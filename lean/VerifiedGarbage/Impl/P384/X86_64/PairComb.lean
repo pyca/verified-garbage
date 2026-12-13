@@ -60,10 +60,9 @@ def selSet (clr : Bool) : List Instr :=
     .xop (.pshufd .xmm15 .xmm15 0)] ++
   if clr then (List.range 12).map fun q => .xop (.bin .pxor (selX q) (selX q)) else []
 
-/-- The selection of entry `r8` of comb `rbx mod 16`'s table, through `rax`, `rcx` and `rdx`. -/
-def selBegin : List Instr :=
-  TCombCfg.modNc 4 16 ++ [.mov32 .rcx (.imm 3072), .mul .rcx, .leaSym .rdx tsym, .alu .add .rdx (.reg .rax)] ++
-    selSet true
+/-- The selection of entry `r8` of comb `rbx mod 16`'s table (`selSetupG` of the table at `tsym`), through
+`rax`, `rcx` and `rdx`. -/
+def selBegin : List Instr := TCombCfg.selSetupG { K with tsym := tsym } 4 16 ++ selSet true
 
 /-- Units that keep the accumulators: index zero, the column pointer at the table. -/
 def zeroSel : List Instr := [.leaSym .rdx tsym, .alu32 .xor .r8 (.reg .r8)] ++ selSet false
@@ -87,7 +86,7 @@ def clamp : List Instr :=
     .mov .rbx (.reg .rax)]
 
 /-- The next selection, of comb `rbx - 1` (`0` for `rbx = 0`), then `rbx` back. -/
-def nextSel : List Instr := clamp ++ K.hdigit 1 0 ++ selBegin tsym ++ [.mov .rbx (.mem (sc RBXW))]
+def nextSel : List Instr := clamp ++ K.hdigit 1 0 ++ selBegin K tsym ++ [.mov .rbx (.mem (sc RBXW))]
 
 /-- The integer 1 in `E.y`, and units that keep the accumulators. -/
 def oneZero : List Instr := setConst 6 K.E.y 1 ++ zeroSel tsym
@@ -109,7 +108,7 @@ def stepP : Prog isa :=
 projective coordinates `(X·ZZZ : Y·ZZ : ZZ·ZZZ)`, with `Y` one where `Z = 0` (`outFix`); `rsi`
 back. -/
 def combP : Prog isa :=
-  .seq (.block ([.store (sc RSIW) .rsi, .mov32 .rbx (.imm 63)] ++ K.hdigit 1 0 ++ selBegin tsym)) <|
+  .seq (.block ([.store (sc RSIW) .rsi, .mov32 .rbx (.imm 63)] ++ K.hdigit 1 0 ++ selBegin K tsym)) <|
   .seq selLoop <|
   .seq (.block (fold K ++ K.hnegY 1 0 ++ setConst 6 K.A.z rrP ++ copy 6 K.S.t5 K.A.z ++ zeroSel tsym)) <|
   .seq (pprog K.M [.mul2 K.A.x K.E.x K.A.z K.A.y K.E.y K.A.z]) <|

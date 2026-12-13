@@ -96,7 +96,7 @@ theorem sqr2Args_eq (o1 a1 o2 a2 : Nat) :
 /-! ## The invariant after a call -/
 
 section
-variable {M : Mod} {base : Addr} {size : Nat} {Sl : Nat → Prop}
+variable {M : Mod} {base : Addr} {size : Nat} {Sl : Nat → Prop} {m : Nat} [NeZero m]
 
 theorem PCtx.le (h : PCtx M size Sl) {x : Nat} (hx : Sl x) : x + 48 ≤ size := by
   have := h.lay.le x hx; rw [h.n6] at this; exact this
@@ -132,12 +132,12 @@ theorem PCtx.mo_keep (h : PCtx M size Sl) {rs : List Reg} {s s' : State} (hn : b
   · rcases h.moA (hos o ho) with e | e <;> omega_using [e, h1, h2, hw.1, hw.2]
 
 /-- The invariant after a call writing `o₁` and `o₂`. -/
-theorem Inv.upd2 (h : PCtx M size Sl) {V : List Nat} {E : Nat → Fin p384} {s s' : State}
-    (hI : Inv M base size p384 Sl V E s) {rs : List Reg} {o1 o2 : Nat} (hf : Fr rs base (PW [o1, o2]) s s')
-    (hrdi : .rdi ∉ rs) (ho1 : Sl o1) (ho2 : Sl o2) (h12 : o1 ≠ o2) {v1 v2 : Fin p384}
-    (hr1 : wordsVal s'.mem base o1 6 < p384) (hv1 : toM p384 (2 ^ (64 * 6)) (wordsVal s'.mem base o1 6) = v1)
-    (hr2 : wordsVal s'.mem base o2 6 < p384) (hv2 : toM p384 (2 ^ (64 * 6)) (wordsVal s'.mem base o2 6) = v2) :
-    Inv M base size p384 Sl (o2 :: o1 :: V) (Fun.update (Fun.update E o1 v1) o2 v2) s' := by
+theorem Inv.upd2 (h : PCtx M size Sl) {V : List Nat} {E : Nat → Fin m} {s s' : State}
+    (hI : Inv M base size m Sl V E s) {rs : List Reg} {o1 o2 : Nat} (hf : Fr rs base (PW [o1, o2]) s s')
+    (hrdi : .rdi ∉ rs) (ho1 : Sl o1) (ho2 : Sl o2) (h12 : o1 ≠ o2) {v1 v2 : Fin m}
+    (hr1 : wordsVal s'.mem base o1 6 < m) (hv1 : toM m (2 ^ (64 * 6)) (wordsVal s'.mem base o1 6) = v1)
+    (hr2 : wordsVal s'.mem base o2 6 < m) (hv2 : toM m (2 ^ (64 * 6)) (wordsVal s'.mem base o2 6) = v2) :
+    Inv M base size m Sl (o2 :: o1 :: V) (Fun.update (Fun.update E o1 v1) o2 v2) s' := by
   have hn := hI.scr.nowrap
   have hos : ∀ o ∈ [o1, o2], Sl o := by
     intro o ho; simp only [List.mem_cons, List.not_mem_nil, or_false] at ho
@@ -197,12 +197,12 @@ theorem pw_of {os : List Nat} {o y : Nat} (ho : o ∈ os) (hy : (o ≤ y ∧ y <
   · exact .inl (.inr (.inr hy))
 
 /-- One step. -/
-theorem pstep_ok (h : PCtx M size Sl) (hm : UnitMod p384 (2 ^ (64 * 6))) {st : PStep} (hok : st.ok = true)
-    {V : List Nat} {E : Nat → Fin p384} {s : State} (hI : Inv M base size p384 Sl V E s)
+theorem pstep_ok (h : PCtx M size Sl) (hp : m = p384) (hm : UnitMod m (2 ^ (64 * 6))) {st : PStep} (hok : st.ok = true)
+    {V : List Nat} {E : Nat → Fin m} {s : State} (hI : Inv M base size m Sl V E s)
     (hS : ∀ op ∈ st.ops, ∀ x ∈ op.out :: op.ins, Sl x) (hR : readsOk st.ops V = true)
     {m₀ : Mem} {idx inc : BitVec 128} {σ : Sel} {n : Nat} (hσ : SelOk base size m₀ idx inc σ (n + st.units) s) :
     WP isa (st.code M).inline s fun s' => Fr pClob base (PW (st.ops.map FOp.out)) s s' ∧
-      Inv M base size p384 Sl (validAfter st.ops V) (runOps st.ops E) s' ∧
+      Inv M base size m Sl (validAfter st.ops V) (runOps st.ops E) s' ∧
       SelOk base size m₀ idx inc (stepN m₀ idx inc st.units σ) n s' ∧ XKeep s s' := by
   have hn := hI.scr.nowrap
   have hsz : CTR + 16 ≤ size := by have h1 := h.sz; unfold CTR; omega_using [h1]
@@ -211,7 +211,7 @@ theorem pstep_ok (h : PCtx M size Sl) (hm : UnitMod p384 (2 ^ (64 * 6))) {st : P
     have hS' := hS o (List.mem_singleton_self _)
     have hR' : ∀ x ∈ o.ins, x ∈ V := by
       simp only [PStep.ops, readsOk, Bool.and_true, List.all_eq_true, decide_eq_true_eq] at hR; exact hR
-    have hm' : UnitMod p384 (2 ^ (64 * M.n)) := by rw [h.n6]; exact hm
+    have hm' : UnitMod m (2 ^ (64 * M.n)) := by rw [h.n6]; exact hm
     have hsc : scalCode (.block (opCode M o)) = true := by
       cases o with
       | mul => exact absurd hok (by simp [PStep.ok])
@@ -253,21 +253,22 @@ theorem pstep_ok (h : PCtx M size Sl) (hm : UnitMod p384 (2 ^ (64 * 6))) {st : P
     rw [h.n6] at hlt hval
     have em : t.mem = s.mem := hk.2.1
     have hmod : wordsVal t.mem base modOff 6 = p384 := by
-      have hv := hI.mod.val; rw [h.n6, h.mo] at hv; rw [em]; exact hv
+      have hv := hI.mod.val; rw [h.n6, h.mo] at hv; rw [em]; exact hv.trans hp
     refine WP.mono (mul2_ok hs h.sz g1 g2 g3 g4 g5 g6 (h.le sa1) (h.le sb1) (h.le so1) (h.le sa2) (h.le sb2) (h.le so2)
       (h.out _ sa1) (h.out _ sb1) (h.out _ so1) (h.out _ sa2) (h.out _ sb2) (h.out _ so2)
       (h.apart so1 sa2 q1) (h.apart so1 sb2 q2) (h.apart so1 so2 q3) (h.moA so1) (h.moA so2) hmod
-      (by rw [em]; exact hlt a1 ra1) (by rw [em]; exact hlt b1 rb1) (by rw [em]; exact hlt a2 ra2')
-      (by rw [em]; exact hlt b2 rb2') hσt) fun s' ⟨r1, e1, r2, e2, σ', f, x'⟩ => ?_
+      (by rw [em, ← hp]; exact hlt a1 ra1) (by rw [em, ← hp]; exact hlt b1 rb1) (by rw [em, ← hp]; exact hlt a2 ra2')
+      (by rw [em, ← hp]; exact hlt b2 rb2') hσt) fun s' ⟨r1, e1, r2, e2, σ', f, x'⟩ => ?_
     have hf : Fr pClob base (PW [o1, o2]) s s' := (ht.mono (fun r hr => by revert r; decide) fun _ h => h.elim).trans
       (f.mono (fun r hr => by revert r; decide) fun y hy => by
         rcases hy with hy | hy | hy
         · exact .inl hy
         · exact .inr ⟨o1, List.mem_cons_self .., hy⟩
         · exact .inr ⟨o2, List.mem_cons_of_mem _ (List.mem_singleton_self _), hy⟩)
-    rw [em] at e1 e2
+    rw [em, ← hp] at e1 e2
+    rw [← hp] at r1 r2
     refine ⟨hf, ?_, σ', (XKeep.of_eq hx).trans x'⟩
-    show Inv M base size p384 Sl (o2 :: o1 :: V)
+    show Inv M base size m Sl (o2 :: o1 :: V)
       (Fun.update (Fun.update E o1 (E a1 * E b1)) o2 (Fun.update E o1 (E a1 * E b1) a2 *
         Fun.update E o1 (E a1 * E b1) b2)) s'
     rw [Fun.update_of_ne (Ne.symm q1), Fun.update_of_ne (Ne.symm q2)]
@@ -300,20 +301,21 @@ theorem pstep_ok (h : PCtx M size Sl) (hm : UnitMod p384 (2 ^ (64 * 6))) {st : P
     rw [h.n6] at hlt hval
     have em : t.mem = s.mem := hk.2.1
     have hmod : wordsVal t.mem base modOff 6 = p384 := by
-      have hv := hI.mod.val; rw [h.n6, h.mo] at hv; rw [em]; exact hv
+      have hv := hI.mod.val; rw [h.n6, h.mo] at hv; rw [em]; exact hv.trans hp
     refine WP.mono (sqr2_ok hs h.sz g1 g3 g4 g6 (h.le sa1) (h.le so1) (h.le sa2) (h.le so2)
       (h.out _ sa1) (h.out _ so1) (h.out _ sa2) (h.out _ so2)
       (h.apart so1 sa2 q1) (h.apart so1 so2 q3) (h.moA so1) (h.moA so2) hmod
-      (by rw [em]; exact hlt a1 ra1) (by rw [em]; exact hlt a2 ra2') hσt) fun s' ⟨r1, e1, r2, e2, σ', f, x'⟩ => ?_
+      (by rw [em, ← hp]; exact hlt a1 ra1) (by rw [em, ← hp]; exact hlt a2 ra2') hσt) fun s' ⟨r1, e1, r2, e2, σ', f, x'⟩ => ?_
     have hf : Fr pClob base (PW [o1, o2]) s s' := (ht.mono (fun r hr => by revert r; decide) fun _ h => h.elim).trans
       (f.mono (fun r hr => by revert r; decide) fun y hy => by
         rcases hy with hy | hy | hy
         · exact .inl hy
         · exact .inr ⟨o1, List.mem_cons_self .., hy⟩
         · exact .inr ⟨o2, List.mem_cons_of_mem _ (List.mem_singleton_self _), hy⟩)
-    rw [em] at e1 e2
+    rw [em, ← hp] at e1 e2
+    rw [← hp] at r1 r2
     refine ⟨hf, ?_, σ', (XKeep.of_eq hx).trans x'⟩
-    show Inv M base size p384 Sl (o2 :: o1 :: V)
+    show Inv M base size m Sl (o2 :: o1 :: V)
       (Fun.update (Fun.update E o1 (E a1 * E a1)) o2 (Fun.update E o1 (E a1 * E a1) a2 *
         Fun.update E o1 (E a1 * E a1) a2)) s'
     rw [Fun.update_of_ne (Ne.symm q1)]
@@ -353,27 +355,27 @@ theorem units_cons (st : PStep) (l : List PStep) : units (st :: l) = st.units + 
   simp only [units, List.map_cons, List.sum_cons]
 
 /-- Steps one after the other. -/
-theorem psteps_ok (h : PCtx M size Sl) (hm : UnitMod p384 (2 ^ (64 * 6))) {m₀ : Mem} {idx inc : BitVec 128} :
-    ∀ (l : List PStep) {V : List Nat} {E : Nat → Fin p384} {s : State} {σ : Sel} {n : Nat},
+theorem psteps_ok (h : PCtx M size Sl) (hp : m = p384) (hm : UnitMod m (2 ^ (64 * 6))) {m₀ : Mem} {idx inc : BitVec 128} :
+    ∀ (l : List PStep) {V : List Nat} {E : Nat → Fin m} {s : State} {σ : Sel} {n : Nat},
       (∀ st ∈ l, st.ok = true) → (∀ st ∈ l, ∀ op ∈ st.ops, ∀ x ∈ op.out :: op.ins, Sl x) →
-      readsOk (l.flatMap PStep.ops) V = true → Inv M base size p384 Sl V E s →
+      readsOk (l.flatMap PStep.ops) V = true → Inv M base size m Sl V E s →
       SelOk base size m₀ idx inc σ (n + units l) s →
       WP isa (pprog M l).inline s fun s' => Fr pClob base (PW ((l.flatMap PStep.ops).map FOp.out)) s s' ∧
-        Inv M base size p384 Sl (validAfter (l.flatMap PStep.ops) V) (runOps (l.flatMap PStep.ops) E) s' ∧
+        Inv M base size m Sl (validAfter (l.flatMap PStep.ops) V) (runOps (l.flatMap PStep.ops) E) s' ∧
         SelOk base size m₀ idx inc (stepN m₀ idx inc (units l) σ) n s' ∧ XKeep s s'
   | [], V, E, s, σ, n, _, _, _, hI, hσ => WP.block_nil ⟨Fr.refl _ _ _ _, hI, hσ, fun _ _ _ _ => rfl⟩
   | [st], V, E, s, σ, n, hok, hS, hR, hI, hσ => by
     rw [show [st].flatMap PStep.ops = st.ops by simp only [List.flatMap_cons, List.flatMap_nil, List.append_nil]] at hR ⊢
     rw [show units [st] = st.units by simp only [units, List.map_cons, List.map_nil, List.sum_cons, List.sum_nil,
       Nat.add_zero]] at hσ ⊢
-    exact pstep_ok h hm (hok st (List.mem_singleton_self _)) hI (hS st (List.mem_singleton_self _)) hR hσ
+    exact pstep_ok h hp hm (hok st (List.mem_singleton_self _)) hI (hS st (List.mem_singleton_self _)) hR hσ
   | st :: st' :: l, V, E, s, σ, n, hok, hS, hR, hI, hσ => by
     show WP isa (.seq (st.code M).inline (pprog M (st' :: l)).inline) s _
     rw [List.flatMap_cons, readsOk_append, Bool.and_eq_true] at hR
     rw [units_cons, Nat.add_comm st.units, ← Nat.add_assoc] at hσ
-    refine WP.seq (WP.mono (pstep_ok h hm (hok st (List.mem_cons_self ..)) hI (hS st (List.mem_cons_self ..)) hR.1 hσ)
+    refine WP.seq (WP.mono (pstep_ok h hp hm (hok st (List.mem_cons_self ..)) hI (hS st (List.mem_cons_self ..)) hR.1 hσ)
       fun s₁ ⟨f₁, I₁, σ₁, x₁⟩ => ?_)
-    refine WP.mono (psteps_ok h hm (st' :: l) (fun t ht => hok t (List.mem_cons_of_mem _ ht))
+    refine WP.mono (psteps_ok h hp hm (st' :: l) (fun t ht => hok t (List.mem_cons_of_mem _ ht))
       (fun t ht => hS t (List.mem_cons_of_mem _ ht)) hR.2 I₁ σ₁) fun s₂ ⟨f₂, I₂, σ₂, x₂⟩ => ?_
     rw [show (st :: st' :: l).flatMap PStep.ops = st.ops ++ (st' :: l).flatMap PStep.ops from rfl, List.map_append, validAfter_append, runOps_append, units_cons st,
       stepN_add]
@@ -589,15 +591,15 @@ theorem one_zero_wr {S : PSl} (hnd : PNd S) : S.one ∉ pWr S ∧ S.zero ∉ pWr
     fun h => hd _ h _ (List.mem_cons_of_mem _ (List.mem_singleton_self _)) rfl⟩
 
 section
-variable {M : Mod} {base : Addr} {size : Nat} {Sl : Nat → Prop}
+variable {M : Mod} {base : Addr} {size : Nat} {Sl : Nat → Prop} {m : Nat} [NeZero m]
 
 /-- The mixed addition by steps: `X, Y, ZZ, ZZZ` follow `maddZF`, with sixteen units of the selection. -/
-theorem maddP_ok (h : PCtx M size Sl) (hm : UnitMod p384 (2 ^ (64 * 6))) {S : PSl} (hnd : PNd S)
-    (hSl : ∀ x ∈ pAll S, Sl x) {V : List Nat} {E : Nat → Fin p384} {s : State}
-    (hI : Inv M base size p384 Sl V E s) (hV : ∀ x ∈ [S.x, S.y, S.zz, S.zzz, S.xs, S.ys], x ∈ V)
+theorem maddP_ok (h : PCtx M size Sl) (hp : m = p384) (hm : UnitMod m (2 ^ (64 * 6))) {S : PSl} (hnd : PNd S)
+    (hSl : ∀ x ∈ pAll S, Sl x) {V : List Nat} {E : Nat → Fin m} {s : State}
+    (hI : Inv M base size m Sl V E s) (hV : ∀ x ∈ [S.x, S.y, S.zz, S.zzz, S.xs, S.ys], x ∈ V)
     {m₀ : Mem} {idx inc : BitVec 128} {σ : Sel} {n : Nat} (hσ : SelOk base size m₀ idx inc σ (n + 16) s) :
     WP isa (pprog M (maddP S)).inline s fun s' => Fr pClob base (PW (pWr S)) s s' ∧
-      Inv M base size p384 Sl V (runOps ((maddP S).flatMap PStep.ops) E) s' ∧
+      Inv M base size m Sl V (runOps ((maddP S).flatMap PStep.ops) E) s' ∧
       (∀ x, x ∉ pWr S → runOps ((maddP S).flatMap PStep.ops) E x = E x) ∧
       SelOk base size m₀ idx inc (stepN m₀ idx inc 16 σ) n s' ∧ XKeep s s' := by
   obtain ⟨hok, hS⟩ := steps_facts hnd hSl maddN_facts.1
@@ -607,18 +609,18 @@ theorem maddP_ok (h : PCtx M size Sl) (hm : UnitMod p384 (2 ^ (64 * 6))) {S : PS
       simp only [List.map_cons, List.map_nil] at hx; exact hx)
   have hu : units ((maddP numS).map (pRen (pσ S))) = 16 := by rw [units_map]; exact maddN_facts.2.2.2
   rw [maddP_eq]
-  refine WP.mono (psteps_ok (m₀ := m₀) (idx := idx) (inc := inc) (σ := σ) (n := n) h hm _ hok hS hR hI (by rw [hu]; exact hσ)) fun s' ⟨f, I, σ', x⟩ => ?_
+  refine WP.mono (psteps_ok (m₀ := m₀) (idx := idx) (inc := inc) (σ := σ) (n := n) h hp hm _ hok hS hR hI (by rw [hu]; exact hσ)) fun s' ⟨f, I, σ', x⟩ => ?_
   rw [hu] at σ'
   exact ⟨f.mono (fun r hr => hr) fun y hy => PW.mono (outs_wr maddN_facts.2.1) hy,
     I.sub fun x hx => (mem_validAfter _ _).mpr (.inl hx), fun x hx => run_keep maddN_facts.2.1 E hx, σ', x⟩
 
 /-- The doubling by steps: `X, Y, ZZ, ZZZ` follow `dblPF`, with nineteen units of the selection. -/
-theorem dblP_ok (h : PCtx M size Sl) (hm : UnitMod p384 (2 ^ (64 * 6))) {S : PSl} (hnd : PNd S)
-    (hSl : ∀ x ∈ pAll S, Sl x) {V : List Nat} {E : Nat → Fin p384} {s : State}
-    (hI : Inv M base size p384 Sl V E s) (hV : ∀ x ∈ [S.x, S.y, S.zz, S.zzz, S.one, S.zero], x ∈ V)
+theorem dblP_ok (h : PCtx M size Sl) (hp : m = p384) (hm : UnitMod m (2 ^ (64 * 6))) {S : PSl} (hnd : PNd S)
+    (hSl : ∀ x ∈ pAll S, Sl x) {V : List Nat} {E : Nat → Fin m} {s : State}
+    (hI : Inv M base size m Sl V E s) (hV : ∀ x ∈ [S.x, S.y, S.zz, S.zzz, S.one, S.zero], x ∈ V)
     {m₀ : Mem} {idx inc : BitVec 128} {σ : Sel} {n : Nat} (hσ : SelOk base size m₀ idx inc σ (n + 19) s) :
     WP isa (pprog M (dblP S)).inline s fun s' => Fr pClob base (PW (pWr S)) s s' ∧
-      Inv M base size p384 Sl V (runOps ((dblP S).flatMap PStep.ops) E) s' ∧
+      Inv M base size m Sl V (runOps ((dblP S).flatMap PStep.ops) E) s' ∧
       (∀ x, x ∉ pWr S → runOps ((dblP S).flatMap PStep.ops) E x = E x) ∧
       SelOk base size m₀ idx inc (stepN m₀ idx inc 19 σ) n s' ∧ XKeep s s' := by
   obtain ⟨hok, hS⟩ := steps_facts hnd hSl dblN_facts.1
@@ -628,10 +630,47 @@ theorem dblP_ok (h : PCtx M size Sl) (hm : UnitMod p384 (2 ^ (64 * 6))) {S : PSl
       simp only [List.map_cons, List.map_nil] at hx; exact hx)
   have hu : units ((dblP numS).map (pRen (pσ S))) = 19 := by rw [units_map]; exact dblN_facts.2.2.2
   rw [dblP_eq]
-  refine WP.mono (psteps_ok (m₀ := m₀) (idx := idx) (inc := inc) (σ := σ) (n := n) h hm _ hok hS hR hI (by rw [hu]; exact hσ)) fun s' ⟨f, I, σ', x⟩ => ?_
+  refine WP.mono (psteps_ok (m₀ := m₀) (idx := idx) (inc := inc) (σ := σ) (n := n) h hp hm _ hok hS hR hI (by rw [hu]; exact hσ)) fun s' ⟨f, I, σ', x⟩ => ?_
   rw [hu] at σ'
   exact ⟨f.mono (fun r hr => hr) fun y hy => PW.mono (outs_wr dblN_facts.2.1) hy,
     I.sub fun x hx => (mem_validAfter _ _).mpr (.inl hx), fun x hx => run_keep dblN_facts.2.1 E hx, σ', x⟩
+
+end
+
+/-! ## The scaled sum -/
+
+section
+open Spec.Weierstrass
+variable {C : Curve}
+
+/-- The mixed addition of a plain entry (`x ρ`, `y ρ`) to a sum whose `ZZ` and `ZZZ` are held divided by
+`ρ`: the sum's, held the same way. -/
+theorem invZ_madd (hC : Law C) (ha : AM3 C) {ρ r : Fe C} (hρ : ρ * r = 1) {X Y ZZ ZZZ x y : Fe C} {Q : Point C}
+    (hQ : onCurve C Q = true) (hE : onCurve C (.affine x y) = true) (h : InvZ C X Y (ZZ * ρ) (ZZZ * ρ) Q)
+    (hQ0 : Q ≠ .infinity) (hne : Q ≠ .affine x y) :
+    InvZ C (maddZF X Y ZZ (x * ρ) (y * ρ) ZZZ).1 (maddZF X Y ZZ (x * ρ) (y * ρ) ZZZ).2.1
+      ((maddZF X Y ZZ (x * ρ) (y * ρ) ZZZ).2.2.1 * ρ) ((maddZF X Y ZZ (x * ρ) (y * ρ) ZZZ).2.2.2 * ρ)
+      (Spec.Weierstrass.add Q (.affine x y)) := by
+  have e1 : ZZ = ZZ * ρ * r := by rw [Lean.Grind.Semiring.mul_assoc, hρ, Lean.Grind.Semiring.mul_one]
+  have e2 : ZZZ = ZZZ * ρ * r := by rw [Lean.Grind.Semiring.mul_assoc, hρ, Lean.Grind.Semiring.mul_one]
+  have k : ∀ v : Fe C, v * r * ρ = v := fun v => by
+    rw [Lean.Grind.Semiring.mul_assoc, Lean.Grind.CommSemiring.mul_comm r, hρ, Lean.Grind.Semiring.mul_one]
+  rw [e1, e2, maddZF_scale hρ]
+  simp only [k]
+  exact InvZ.madd hC ha hQ hE h hQ0 hne
+
+/-- The doubling of such a sum, `ZZ` unscaled by the product with `ρ`. -/
+theorem invZ_dbl (hC : Law C) (ha : AM3 C) {ρ r : Fe C} (hρ : ρ * r = 1) {X Y ZZ ZZZ : Fe C} {Q : Point C}
+    (hQ : onCurve C Q = true) (h : InvZ C X Y (ZZ * ρ) (ZZZ * ρ) Q) :
+    InvZ C (dblPF X Y ZZ ZZZ ρ).1 (dblPF X Y ZZ ZZZ ρ).2.1 ((dblPF X Y ZZ ZZZ ρ).2.2.1 * ρ)
+      ((dblPF X Y ZZ ZZZ ρ).2.2.2 * ρ) (Spec.Weierstrass.add Q Q) := by
+  have e1 : ZZ = ZZ * ρ * r := by rw [Lean.Grind.Semiring.mul_assoc, hρ, Lean.Grind.Semiring.mul_one]
+  have e2 : ZZZ = ZZZ * ρ * r := by rw [Lean.Grind.Semiring.mul_assoc, hρ, Lean.Grind.Semiring.mul_one]
+  have k : ∀ v : Fe C, v * r * ρ = v := fun v => by
+    rw [Lean.Grind.Semiring.mul_assoc, Lean.Grind.CommSemiring.mul_comm r, hρ, Lean.Grind.Semiring.mul_one]
+  rw [e1, e2, dblPF_scale hρ]
+  simp only [k]
+  exact InvZ.dbl hC ha hQ h
 
 end
 

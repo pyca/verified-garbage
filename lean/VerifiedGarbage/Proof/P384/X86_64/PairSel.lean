@@ -7,8 +7,12 @@ import VerifiedGarbage.Proof.Framework.X86_64.StraightY
 import VerifiedGarbage.Proof.Framework.X86_64.RegUpd
 import VerifiedGarbage.Proof.Framework.X86_64.Exec
 import VerifiedGarbage.Proof.Framework.Mem
+import VerifiedGarbage.Proof.Framework.X86_64.Syms
 import VerifiedGarbage.Proof.Weierstrass.X86_64.TCombSelectY
 public import VerifiedGarbage.Impl.P384.X86_64.PairComb
+public import VerifiedGarbage.Proof.Weierstrass.Comb
+import VerifiedGarbage.Proof.Weierstrass.X86_64.TCombHJ
+import VerifiedGarbage.Proof.Weierstrass.X86_64.HEntry
 
 /-!
 # P-384's selection by columns, on x86-64: what its units leave
@@ -27,7 +31,8 @@ accumulators are kept.
 namespace VG.Proof.P384.X86_64.Pairs
 
 open VG VG.X86_64 VG.Impl.Mont.X86_64 VG.Impl.P384.X86_64.Pairs VG.Proof.Mont.X86_64 VG.Proof.Mont
-open VG.Proof.Weierstrass.X86_64 (imm32_eq dword_movq)
+open VG.Proof.Weierstrass.X86_64 (imm32_eq dword_movq selSetupG_ok hdigit_ok)
+open VG.Impl.Weierstrass.X86_64 (TCombCfg)
 open VG.Proof.X25519.X86_64 (Keeps Keeps.trans)
 open VG.X86_64.StraightY (qword_or qword_and qword_app)
 
@@ -342,5 +347,160 @@ theorem stores_ok {base : Addr} {size : Nat} {d : Nat} (hd : d + 96 ≤ size) (h
     · rw [c' _ (by omega) hx63, b _ (by omega) hx63]
     · rw [e' _ (hx _ (by omega)), c x hx]
     · rw [e' _ (fun h => by have := selX_inj q hq12 (2 * k) (by omega) h; omega), e q (by omega) hq12]
+
+/-! ## The table by columns -/
+
+theorem getElem?_flatMap_unif {α β : Type} (f : α → List β) {K : Nat} : ∀ (l : List α),
+    (∀ x ∈ l, (f x).length = K) → ∀ i r, r < K → (l.flatMap f)[i * K + r]? = l[i]?.bind fun x => (f x)[r]?
+  | [], _, _, _, _ => by simp
+  | x :: l, h, i, r, hr => by
+    rw [List.flatMap_cons]
+    have hx := h x (List.mem_cons_self ..)
+    cases i with
+    | zero => rw [Nat.zero_mul, Nat.zero_add, List.getElem?_append_left (by omega)]; rfl
+    | succ i =>
+      rw [List.getElem?_append_right (by rw [hx, Nat.succ_mul]; omega), hx,
+        show (i + 1) * K + r - K = i * K + r by rw [Nat.succ_mul]; omega,
+        getElem?_flatMap_unif f l (fun y hy => h y (List.mem_cons_of_mem _ hy)) i r hr]
+      rfl
+
+/-- Word `q` of entry `e` of table `c`, by columns: word `q mod 6` of its `x` (`q < 6`) or `y`. -/
+theorem cols_word {tbl : List (List (Nat × Nat))} (hl : ∀ t ∈ tbl, t.length = 32) {c q e : Nat} (hc : c < tbl.length)
+    (hq : q < 12) (he : e < 32) :
+    (Impl.Weierstrass.tcombWordsCols 6 tbl).getD (c * 384 + (q * 32 + e)) 0 =
+      Impl.Weierstrass.wordOf (if q < 6 then (VG.Proof.Weierstrass.combAt tbl c e).1 else (VG.Proof.Weierstrass.combAt tbl c e).2) (q % 6) := by
+  unfold Impl.Weierstrass.tcombWordsCols
+  rw [List.getD_eq_getElem?_getD, getElem?_flatMap_unif _ (K := 384) tbl (fun t ht => by
+    simp only [List.length_flatMap, List.length_map, hl t ht, List.map_const', List.length_range]; decide) c _
+    (by omega)]
+  have ht := hl _ (List.getElem_mem hc)
+  rw [List.getElem?_eq_getElem hc]
+  simp only [Option.bind_some]
+  rw [getElem?_flatMap_unif _ (K := 32) (List.range (2 * 6)) (fun _ _ => by rw [List.length_map, ht]) q e he,
+    List.getElem?_range (by omega)]
+  simp only [Option.bind_some, List.getElem?_map, List.getElem?_eq_getElem (show e < tbl[c].length by omega),
+    Option.map_some, Option.getD_some]
+  unfold VG.Proof.Weierstrass.combAt
+  have h1 : tbl.getD c [] = tbl[c] := by rw [List.getD_eq_getElem?_getD, List.getElem?_eq_getElem hc]; rfl
+  rw [h1, List.getD_eq_getElem?_getD, List.getElem?_eq_getElem (show e < tbl[c].length by omega)]
+  rfl
+
+/-! ## The next selection's comb -/
+
+/-- `rbx` kept at `RBXW`, and `rbx - 1` but `0` for `0` in `rbx` and `rax`. -/
+theorem clamp_ok {s : State} {base : Addr} {size : Nat} (hs : Scr s base size) (hsz : RBXW + 8 ≤ size) {v : Nat}
+    (hb : s.gpr .rbx = BitVec.ofNat 64 v) (hv : v < 2 ^ 63) :
+    WP isa (.block clamp) s fun t => word t.mem base RBXW = BitVec.ofNat 64 v ∧
+      t.gpr .rbx = BitVec.ofNat 64 (v - 1) ∧ t.gpr .rax = BitVec.ofNat 64 (v - 1) ∧
+      Fr [.rax, .rbx] base (fun y => RBXW ≤ y ∧ y < RBXW + 8) s t ∧ t.xmm = s.xmm ∧ t.syms = s.syms := by
+  have hn := hs.nowrap
+  have hw : InRegions s.wr (off base RBXW) 8 := ⟨_, hs.wr, hs.contains (d := RBXW) hsz (by decide)⟩
+  apply WP.of_runBlock
+  simp only [clamp, runBlock_cons, runStep_some, runBlock_nil, exec, execAlu, readSrc, Option.bind_some, ea_sc,
+    hs.rdi, State.store64, hw, ↓reduceIte, RegUpd.gpr_setReg, RegUpd.cf_setReg,
+    RegUpd.cf_arithFlags, RegUpd.mem_setReg, RegUpd.mem_arithFlags, Option.some.injEq,
+    exists_eq_left', hb, Option.map_some]
+  have hval : BitVec.ofNat 64 v - BitVec.signExtend 64 (1 : BitVec 32) + BitVec.signExtend 64 (0 : BitVec 32) +
+      BitVec.setWidth 64 (BitVec.ofBool (decide ((BitVec.ofNat 64 v).toNat < (BitVec.signExtend 64 (1 : BitVec 32)).toNat))) =
+      BitVec.ofNat 64 (v - 1) := by
+    rw [show BitVec.signExtend 64 (1 : BitVec 32) = 1#64 by decide, show BitVec.signExtend 64 (0 : BitVec 32) = 0#64 by decide]
+    by_cases h0 : v = 0
+    · subst h0; decide
+    · have hv' : (BitVec.ofNat 64 v).toNat = v := by rw [BitVec.toNat_ofNat]; exact Nat.mod_eq_of_lt (by omega)
+      rw [hv', show decide (v < (1#64).toNat) = false by simp; omega]
+      rw [show BitVec.setWidth 64 (BitVec.ofBool false) = 0#64 by decide, BitVec.add_zero, BitVec.add_zero]
+      apply BitVec.eq_of_toNat_eq
+      rw [BitVec.toNat_sub, hv', BitVec.toNat_ofNat, BitVec.toNat_ofNat]
+      omega
+  rw [hval]
+  have O₁ : Outside base RBXW 8 s.mem (s.mem.writeW (off base RBXW) (BitVec.ofNat 64 v)) :=
+    writeW_outside _ _ _ (by unfold RBXW at hsz ⊢; omega)
+  refine ⟨word_writeW_self .., rfl, by simp, ⟨fun r hr => ?_, fun x hx => ?_, rfl, rfl⟩, ?_, rfl⟩
+  · simp only [List.mem_cons, List.not_mem_nil, or_false, not_or] at hr
+    simp [RegUpd.gpr_setReg, hr.1, hr.2]
+  · simp only [RegUpd.mem_setReg, RegUpd.mem_arithFlags]
+    exact O₁ x (by omega)
+  · simp [RegUpd.xmm_setReg, RegUpd.xmm_arithFlags]
+
+/-- The selection's start state. -/
+def sel0 (clr : Bool) (acc : Nat → BitVec 128) (B : Addr) : Sel :=
+  ⟨fun q => if clr then 0 else acc q, ctrv 0, B⟩
+
+/-- `selSet`: the selection at its start, the accumulators cleared if `clr`. -/
+theorem selSet_ok {s : State} {base : Addr} {size : Nat} (hs : Scr s base size) (hsz : CTR + 16 ≤ size)
+    {i : Nat} (h8 : s.gpr .r8 = BitVec.ofNat 64 i) (hi : i < 2 ^ 32) (clr : Bool) :
+    WP isa (.block (selSet clr)) s fun t =>
+      SelAt base (bc32 (BitVec.ofNat 32 i)) (bc32 (BitVec.ofNat 32 2)) (sel0 clr (fun q => s.xmm (selX q)) (s.gpr .rdx)) t ∧
+      Fr [.rax] base selW s t ∧ (∀ x, (∀ q < 12, x ≠ selX q) → x ≠ .xmm12 → x ≠ .xmm13 → x ≠ .xmm14 → x ≠ .xmm15 →
+        t.xmm x = s.xmm x) ∧ t.syms = s.syms := by
+  rw [selSet, WP.block_append_iff]
+  refine WP.mono_syms (selSetHead_ok hs hsz h8 hi) fun t ⟨c₁, k₁, x14, x15, f₁, x₁⟩ sy₁ => ?_
+  cases clr with
+  | false =>
+    refine WP.block_nil ⟨⟨fun q hq => ?_, k₁, c₁, x15, x14⟩, f₁, fun x _ h12 h13 h14 h15 => x₁ x h12 h13 h14 h15, sy₁⟩
+    obtain ⟨n12, n13, n14, n15⟩ := selX_ne q hq
+    simp [sel0, x₁ _ n12 n13 n14 n15]
+  | true =>
+    simp only [↓reduceIte]
+    refine WP.mono_syms (clr_ok 12 t (Nat.le_refl _)) fun u ⟨a, b, c⟩ sy₂ => ⟨⟨fun q hq => ?_, ?_, ?_, ?_, ?_⟩,
+      ?_, fun x hx h12 h13 h14 h15 => ?_, sy₂.trans sy₁⟩
+    · simp [sel0, a q hq]
+    · rw [c.2.1]; exact k₁
+    · rw [c.2.1]; exact c₁
+    · rw [b _ fun q hq => (selX_ne q hq).2.2.2.symm]; exact x15
+    · rw [b _ fun q hq => (selX_ne q hq).2.2.1.symm]; exact x14
+    · exact f₁.trans (Fr.of_keeps (rs := [.rax]) (W := selW) (base := base) (c.mono fun _ h => absurd h List.not_mem_nil))
+    · rw [b x fun q hq h => hx q hq h, x₁ x h12 h13 h14 h15]
+
+section
+variable (K : TCombCfg) (tsym : String)
+
+/-- `selBegin`: the selection of entry `i` of table `g mod 16`, from `rbx = g`. -/
+theorem selBegin_ok {s : State} {base : Addr} {size : Nat} (hs : Scr s base size) (hsz : CTR + 16 ≤ size)
+    (htb : TCombCfg.tblBytes { K with tsym := tsym } = 3072) {g i : Nat} {T : Addr}
+    (hb : s.gpr .rbx = BitVec.ofNat 64 g) (hg : g < 64) (h8 : s.gpr .r8 = BitVec.ofNat 64 i) (hi : i < 2 ^ 32)
+    (hT : s.syms tsym = T) :
+    WP isa (.block (selBegin K tsym)) s fun t =>
+      SelAt base (bc32 (BitVec.ofNat 32 i)) (bc32 (BitVec.ofNat 32 2))
+        (sel0 true (fun q => s.xmm (selX q)) (T + BitVec.ofNat 64 (g % 16 * 3072))) t ∧
+      Fr [.rax, .rcx, .rdx] base selW s t ∧ (∀ x, (∀ q < 12, x ≠ selX q) → x ≠ .xmm12 → x ≠ .xmm13 → x ≠ .xmm14 →
+        x ≠ .xmm15 → t.xmm x = s.xmm x) ∧ t.syms = s.syms := by
+  rw [selBegin, WP.block_append_iff]
+  refine WP.mono (selSetupG_ok { K with tsym := tsym } s hb (st := 4) (nc := 16) (by omega) (by decide) (by decide)
+    (by omega) hT (by rw [htb]; decide)) fun t ⟨d₁, k₁, x₁, y₁⟩ => ?_
+  have ht : Scr t base size := hs.of_keeps k₁ (by decide)
+  rw [htb] at d₁
+  refine WP.mono (selSet_ok ht hsz (by rw [k₁.1 _ (by decide)]; exact h8) hi true) fun u ⟨a, f, x, y⟩ => ?_
+  rw [d₁] at a
+  refine ⟨?_, (Fr.of_keeps k₁).trans (f.mono (fun r hr => by rw [List.mem_singleton.mp hr]; decide) fun _ h => h),
+    fun z hz h12 h13 h14 h15 => (x z hz h12 h13 h14 h15).trans (by rw [x₁]), y.trans y₁⟩
+  · simpa [sel0, x₁] using a
+
+/-- `zeroSel`: units that keep the accumulators, from the table at `tsym`. -/
+theorem zeroSel_ok {s : State} {base : Addr} {size : Nat} (hs : Scr s base size) (hsz : CTR + 16 ≤ size) {T : Addr}
+    (hT : s.syms tsym = T) :
+    WP isa (.block (zeroSel tsym)) s fun t =>
+      SelAt base (bc32 (BitVec.ofNat 32 0)) (bc32 (BitVec.ofNat 32 2)) (sel0 false (fun q => s.xmm (selX q)) T) t ∧
+      Fr [.rax, .rdx, .r8] base selW s t ∧ (∀ x, (∀ q < 12, x ≠ selX q) → x ≠ .xmm12 → x ≠ .xmm13 → x ≠ .xmm14 →
+        x ≠ .xmm15 → t.xmm x = s.xmm x) ∧ t.syms = s.syms := by
+  rw [zeroSel, WP.block_append_iff]
+  refine WP.mono (show WP isa (.block [.leaSym .rdx tsym, .alu32 .xor .r8 (.reg .r8)]) s fun t =>
+      t.gpr .rdx = T ∧ t.gpr .r8 = BitVec.ofNat 64 0 ∧ Keeps [.rdx, .r8] s t ∧ t.xmm = s.xmm ∧ t.syms = s.syms by
+    apply WP.of_runBlock
+    simp only [runBlock_cons, runStep_some, runBlock_nil, exec, execAlu32, readSrc32, hT, 
+      Option.bind_some, RegUpd.gpr_setReg, State.setReg32, RegUpd.gpr_arithFlags, Option.some.injEq,
+      exists_eq_left', RegUpd.xmm_setReg, RegUpd.xmm_arithFlags]
+    refine ⟨by simp, by simp, ⟨fun r hr => ?_, rfl, rfl, rfl⟩, by simp, rfl⟩
+    simp only [List.mem_cons, List.not_mem_nil, or_false, not_or] at hr
+    simp [RegUpd.gpr_setReg, hr.1, hr.2]) fun t ⟨d₁, e₁, k₁, x₁, y₁⟩ => ?_
+  have ht : Scr t base size := hs.of_keeps k₁ (by decide)
+  refine WP.mono (selSet_ok ht hsz e₁ (by decide) false) fun u ⟨a, f, x, y⟩ => ?_
+  rw [d₁] at a
+  refine ⟨?_, ((Fr.of_keeps k₁).mono (fun r hr => by revert r; decide) fun _ h => h).trans
+    (f.mono (fun r hr => by rw [List.mem_singleton.mp hr]; decide) fun _ h => h),
+    fun z hz h12 h13 h14 h15 => (x z hz h12 h13 h14 h15).trans (by rw [x₁]), y.trans y₁⟩
+  · simpa [sel0, x₁] using a
+
+end
 
 end VG.Proof.P384.X86_64.Pairs
