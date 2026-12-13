@@ -175,8 +175,8 @@ structure JointGTable (c : Cfg) (j : Joint.Cfg) (d : CombData) (J : Nat) : Prop 
   mem : (d.tsym,c.combWords d)∈c.combConsts
   ok : GRowOk c.C (j.gw==9) (jointGTop j) J d.tbl
   sym : j.tsym=d.tsym
-  /-- The curve's tables are Montgomery's rows (`Cfg.colsH`). -/
-  rows : c.colsH=false
+  /-- The table is Montgomery's rows (`Cfg.colsH`). -/
+  rows : c.colsH = false
 
 theorem JointGTable.ofComb {c : Cfg} {j : Joint.Cfg} {d : CombData} {J : Nat}
     (hcd : c.comb=some d) (hT : CombOkW c.C d.w J d.tbl d.start) (hJ : 0<J)
@@ -188,7 +188,7 @@ theorem JointGTable.ofGTab {c : Cfg} {j : Joint.Cfg} {d : CombData} {J : Nat}
     {tbl : List (List (Nat×Nat))} {start : Nat×Nat}
     (hcd : c.gtab=some d) (hT : CombOkW c.C d.w J tbl start) (hJ : 0<J)
     (ht : jointGTop j<2^(d.w-1)) (hs : j.tsym=d.tsym) (hd : d.tbl=oddRows tbl) (hg : (j.gw==9)=true)
-    (hr : c.colsH=false := by rfl) : JointGTable c j d 1 :=
+    (hr : c.colsH = false) : JointGTable c j d 1 :=
   ⟨gtab_mem_consts hcd,by rw [hg,hd]; exact GRowOk.ofOdd hT hJ ht,hs,hr⟩
 
 def jointCombRow {c : Cfg} {j : Joint.Cfg} {d : CombData} {J : Nat} (hc : BaseCfgOk c) (hC : Law c.C)
@@ -228,7 +228,7 @@ theorem jointMid_generatorS {c : Cfg} {j : Joint.Cfg} {d : CombData} {J : Nat}
   have table := tbl_of_held_mem hG.mem hp.tbls hp.wr
     (s:=s) (fun r hr => by rw [h.rd,hp.rd]; simp [hr]) h.unch
   have ws : c.combWords d=tcombWords j.K.M.n (2^(64*j.K.M.n)) c.C.p d.tbl := by
-    simp only [Cfg.combWords,Cfg.R,hjn,hG.rows]; rfl
+    simp only [Cfg.combWords,hG.rows,Bool.false_eq_true,↓reduceIte,Cfg.R,hjn]
   have hpn : c.C.p<2^(64*j.K.M.n) := by rw [hjn]; exact hc.p_lt
   unfold jointCombRow
   apply jointGenerator_of_table (unitMod_pow_two hc.p_odd (64*j.K.M.n)) hC hpn

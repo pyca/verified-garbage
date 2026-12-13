@@ -488,7 +488,7 @@ theorem jointVerify_p256_ok {s : State} (hp : VPre p256v s) :
   have hc := p256v_ok hI
   refine jointVerify_ok hc.toBaseCfgOk hL rfl (by decide +kernel) (by decide +kernel) hp ?_
   intro a g hM Q hQ hRep
-  exact jointPoints_ok hc.toBaseCfgOk hL (.ofGTab rfl hT (by decide) (by decide) rfl rfl rfl) rfl (hc.jdbl hL)
+  exact jointPoints_ok hc.toBaseCfgOk hL (.ofGTab rfl hT (by decide) (by decide) rfl rfl rfl rfl) rfl (hc.jdbl hL)
     (by decide +kernel)
     joint_add_layout joint_init_layout joint_prep_layout joint_frame_layout (joint_doubler hc hL)
     (fun _ => ⟨hO,by decide,hc.am3⟩) hp hM hQ hRep
@@ -500,7 +500,7 @@ theorem jointVerify_p256_adx_ok {s : State} (hp : VPre p256vx s) :
   have hc := p256vx_ok hI
   refine jointVerify_ok hc.toBaseCfgOk hL rfl (by decide +kernel) (by decide +kernel) hp ?_
   intro a g hM Q hQ hRep
-  exact jointPoints_ok hc.toBaseCfgOk hL (.ofGTab rfl hT (by decide) (by decide) rfl rfl rfl) rfl (hc.jdbl hL)
+  exact jointPoints_ok hc.toBaseCfgOk hL (.ofGTab rfl hT (by decide) (by decide) rfl rfl rfl rfl) rfl (hc.jdbl hL)
     (by decide +kernel)
     joint_adx_add_layout joint_adx_init_layout joint_adx_prep_layout joint_adx_frame_layout
     (joint_adx_doubler hc hL) (fun _ => ⟨hO,by decide,hc.am3⟩) hp hM hQ hRep
