@@ -842,6 +842,63 @@ theorem qmont_ok {s : State} {L : Lay} {key sig : Addr} (hL : L.Ok) (h : QS s L 
     k.gpr (by decide)]
   exact hi
 
+/-- `Regs` with `ra` whatever it now is (a call writes it), through code that
+keeps `s6` and `s11` and changes memory only in the body. -/
+theorem Regs.anyRa {s t : State} {L : Lay} {key sig : Addr} {rs : List Reg} (h : Regs s L key sig)
+    (k : Keep rs s t) (hb : Body L s.mem t.mem) (hr : ∀ r ∈ ([.s6, .s11] : List Reg), r ∉ rs := by decide) :
+    Regs t L key (t.gpr .ra) :=
+  ⟨(k.gpr (hr _ (by decide))).trans h.s6, (k.gpr (hr _ (by decide))).trans h.s11, rfl,
+    by rw [hb.word (by decide)]; exact h.pl, by rw [hb.word (by decide)]; exact h.ql⟩
+
+/-- `QS` with `ra` whatever it now is. -/
+theorem QS.anyRa {s t : State} {L : Lay} {key sig : Addr} {rs : List Reg} (h : QS s L key sig)
+    (k : Keep rs s t) (hb : Body L s.mem t.mem)
+    (hr : ∀ r ∈ inRegs ++ ([.s6, .s11] : List Reg), r ∉ rs := by decide) : QS t L key (t.gpr .ra) :=
+  ⟨h.inq.keep k fun r h' => hr r (List.mem_append_left _ h'), h.scr.congr k.2.2,
+    h.regs.anyRa k hb fun r h' => hr r (List.mem_append_right _ h')⟩
+
+/-- `Keep` without `ra`, when `ra` ends as it began. -/
+theorem keep_dropRa {rs : List Reg} {s t : State} (k : Keep (.ra :: rs) s t) (h : t.gpr .ra = s.gpr .ra) :
+    Keep rs s t :=
+  ⟨fun r hr => by
+    by_cases e : r = .ra
+    · subst e; exact h
+    · exact k.gpr (by simp only [List.mem_cons, not_or]; exact ⟨e, hr⟩), k.2.1, k.2.2⟩
+
+/-- `ra :=` the signature's address, from the header's `hSig`. -/
+theorem reloadSig_ok {s : State} {L : Lay} {sig : Addr} (hL : L.Ok) (hs : ScrL s L) (h6 : s.gpr .s6 = L.S)
+    (hsw : word s.mem L.S hSig = sig) :
+    WP isa (.block [.load .d .ra .s6 hSig]) s fun t => (t.gpr .ra = sig ∧ t.mem = s.mem) ∧ Keep [.ra] s t := by
+  obtain ⟨hin32, hal32⟩ := ScrL.hdr hs hL (d := 32) (by decide) (by decide)
+  exact WP.keep [.ra] (Q := fun t => t.gpr .ra = sig ∧ t.mem = s.mem)
+    (by brun [hSig, h6, hin32, hal32]; exact hsw) (by rfl) (by rfl)
+
+/-- `montOpC o a b` in the Q space: `qmont_ok` by a call of
+`vg_bignum_mont_tail`, which writes `ra`. -/
+theorem qmontC_ok {s : State} {L : Lay} {key sig : Addr} (hL : L.Ok) (h : QS s L key sig) (hi : QInv s L)
+    {o a b : Nat} (ho : o = 5 ∨ o = 6) (ha : a < 8) (ha2 : a ≠ 2) (hb : b < 8) (hb2 : b ≠ 2)
+    (hB : arrQ s.mem L b < arrQ s.mem L 0) :
+    WP isa (PublicChecked.montOpC o a b) s fun t =>
+      (QS t L key (t.gpr .ra) ∧ QInv t L ∧ arrQ t.mem L o < arrQ s.mem L 0 ∧
+        arrQ t.mem L o * 2 ^ (64 * L.wq) % arrQ s.mem L 0 = arrQ s.mem L a * arrQ s.mem L b % arrQ s.mem L 0 ∧
+        (∀ j < 28, j ≠ 2 → j ≠ 3 → j ≠ o → arrQ t.mem L j = arrQ s.mem L j) ∧ QArr L s.mem t.mem) ∧
+        Keep (.ra :: Pub.montRegs) s t := by
+  have e := h.inq.env
+  have hwq := hL.wq_ge
+  have hqs := hL.qslot
+  obtain h8 := slot_lt (w := L.wq) (show 8 < 28 by decide)
+  obtain hn : L.Q.toNat + slot L.wq 28 ≤ 2 ^ 64 := by have := e.hs.nowrap; omega_using [hqs, this]
+  refine WP.mono (Pub.montOpC_ok e.hs (by omega_using [ho]) ha hb (by omega_using [ho]) (by omega_using [ho]) ha2 hb2 e.w2 (by omega_using [hwq])
+    (by omega_using [hqs, h8]) e.a7 e.s5 e.t0 hi hB) fun t ⟨⟨lt, eq, ar⟩, k⟩ => ?_
+  obtain qa : QArr L s.mem t.mem := arrays_qarr ar (by
+    intro k hk; simp only [List.mem_cons, List.not_mem_nil, or_false] at hk; omega_using [ho, hk])
+  refine ⟨⟨h.anyRa k (qa.body hL), ?_, lt, eq, fun j hj h2 h3 ho' => arrays_val ar hj (by
+    intro k hk; simp only [List.mem_cons, List.not_mem_nil, or_false] at hk; omega_using [h2, h3, ho', hk]) hn, qa⟩, k⟩
+  show ((word t.mem L.Q (slot L.wq 0)).toNat * (t.gpr .t1).toNat + 1) % 2 ^ 64 = 0
+  rw [arrays_word0 ar (by intro k hk; simp only [List.mem_cons, List.not_mem_nil, or_false] at hk; omega_using [ho, hk]) hn,
+    k.gpr (by decide)]
+  exact hi
+
 /-- Two Montgomery multiplications, by `y` and by `R² mod q`: `x y mod q`. -/
 theorem prod_mont_back {q R A B X Y : Nat} (hR : Nat.Coprime R q) (hB : B < q) (hA : A * R % q = X * Y % q)
     (hB' : B * R % q = A * (R * R % q) % q) : B = X * Y % q := by
@@ -868,6 +925,7 @@ def prodRegs : List Reg :=
 /-- `products`: `u1 = z w mod q` and `u2 = r w mod q` to the buffer. -/
 theorem products_ok {s : State} {L : Lay} {key sig dig : Addr} {qb d W : Nat} (hL : L.Ok) (h : QS s L key sig)
     (hi : QInv s L) (hsg : Src s L sig (2 * L.ql)) (hdg8 : word s.mem L.S hDigest = dig)
+    (hsw : word s.mem L.S hSig = sig)
     (hlen : word s.mem L.S hLens = pack L.pl L.ql qb d) (hqb : qb ≤ L.ql) (hd : d < 2 ^ 16)
     (hdg : Src s L dig (min d qb))
     (hq2 : 2 ≤ arrQ s.mem L 0) (hqo : arrQ s.mem L 0 % 2 = 1) (hql : arrQ s.mem L 0 < 2 ^ (8 * L.ql))
@@ -927,14 +985,14 @@ theorem products_ok {s : State} {L : Lay} {key sig dig : Addr} {qb d W : Nat} (h
       o1.word (by omega_using [e0, e6]) (by omega_arith), k14.gpr (by decide)]
     exact hi
   -- u1.
-  refine WP.seq (WP.mono (qmont_ok hL Q4 I4 (o := 6) (a := 6) (b := 4) (by decide) (by decide) (by decide)
+  refine WP.seq (WP.mono (qmontC_ok hL Q4 I4 (o := 6) (a := 6) (b := 4) (by decide) (by decide) (by decide)
     (by decide) (by decide) (by rw [A4, A0]; exact hW)) fun s₅ ⟨⟨Q5, I5, _, e5, k5a, qa5⟩, k5⟩ => ?_)
   rw [A0, A6, A4] at e5
   obtain B0 := (k5a 0 (by decide) (by decide) (by decide) (by decide)).trans A0
   obtain B1 := (k5a 1 (by decide) (by decide) (by decide) (by decide)).trans A1
   obtain B4 := (k5a 4 (by decide) (by decide) (by decide) (by decide)).trans A4
   obtain B5 := (k5a 5 (by decide) (by decide) (by decide) (by decide)).trans A5
-  refine WP.seq (WP.mono (qmont_ok hL Q5 I5 (o := 6) (a := 6) (b := 1) (by decide) (by decide) (by decide)
+  refine WP.seq (WP.mono (qmontC_ok hL Q5 I5 (o := 6) (a := 6) (b := 1) (by decide) (by decide) (by decide)
     (by decide) (by decide) (by rw [B1, B0]; exact Nat.mod_lt _ (by omega_using [hq2])))
     fun s₆ ⟨⟨Q6, I6, l6, e6', k6a, qa6⟩, k6⟩ => ?_)
   rw [B0] at l6
@@ -946,13 +1004,13 @@ theorem products_ok {s : State} {L : Lay} {key sig dig : Addr} {qb d W : Nat} (h
   obtain C4 := (k6a 4 (by decide) (by decide) (by decide) (by decide)).trans B4
   obtain C5 := (k6a 5 (by decide) (by decide) (by decide) (by decide)).trans B5
   -- u2.
-  refine WP.seq (WP.mono (qmont_ok hL Q6 I6 (o := 5) (a := 5) (b := 4) (by decide) (by decide) (by decide)
+  refine WP.seq (WP.mono (qmontC_ok hL Q6 I6 (o := 5) (a := 5) (b := 4) (by decide) (by decide) (by decide)
     (by decide) (by decide) (by rw [C4, C0]; exact hW)) fun s₇ ⟨⟨Q7, I7, _, e7', k7a, qa7⟩, k7⟩ => ?_)
   rw [C0, C5, C4] at e7'
   obtain D0 := (k7a 0 (by decide) (by decide) (by decide) (by decide)).trans C0
   obtain D1 := (k7a 1 (by decide) (by decide) (by decide) (by decide)).trans C1
   obtain D6 := (k7a 6 (by decide) (by decide) (by decide) (by decide)).trans u1
-  refine WP.seq (WP.mono (qmont_ok hL Q7 I7 (o := 5) (a := 5) (b := 1) (by decide) (by decide) (by decide)
+  refine WP.seq (WP.mono (qmontC_ok hL Q7 I7 (o := 5) (a := 5) (b := 1) (by decide) (by decide) (by decide)
     (by decide) (by decide) (by rw [D1, D0]; exact Nat.mod_lt _ (by omega_using [hq2])))
     fun s₈ ⟨⟨Q8, _, l8, e8, k8a, qa8⟩, k8⟩ => ?_)
   rw [D0] at l8
@@ -976,10 +1034,10 @@ theorem products_ok {s : State} {L : Lay} {key sig dig : Addr} {qb d W : Nat} (h
   obtain hso : ∀ x, ofs (off L.Buf 32) x < L.ql → 1600 ≤ ofs L.Q x := by
     rw [buf_eq, off_off]
     exact sepQ_from L (by omega_using []) (by have := hL.buf_end; have := hL.nowrap; simp only [Lay.bOff] at *; omega_using [hwq])
-  refine WP.mono (storeBE_ok (j := 5) (O := off L.Buf 32) (k := L.ql) e11 (by decide)
+  refine WP.seq (WP.mono (storeBE_ok (j := 5) (O := off L.Buf 32) (k := L.ql) e11 (by decide)
     (ScrL.bufSt (Q10.scr.congr k11.2.2) hL (o := 32) (k := L.ql) (by omega_using [hwq, hpl]))
     (buf_nowrap hL (o := 32) (k := L.ql) (by omega_using [hwq, hpl]) (by omega_using [hql'])) f7 f8 (by omega_using [hql']) (by omega_using [hwq]) hso)
-    fun t ⟨⟨vt2, ot2⟩, kt⟩ => ?_
+    fun t ⟨⟨vt2, ot2⟩, kt⟩ => ?_)
   rw [m11] at vt2 ot2
   obtain ot2b : Outside L.Buf (32 + 0) L.ql s₁₀.mem t.mem :=
     outside_shift ot2 (by have := hL.buf_end; have := hL.nowrap; simp only [Lay.bOff] at *; omega_using [hwq]) (by omega_using [])
@@ -996,14 +1054,22 @@ theorem products_ok {s : State} {L : Lay} {key sig dig : Addr} {qb d W : Nat} (h
     obtain qa4 : QArr L s₃.mem s₄.mem := QArr.of o4 (by omega_using []) (by omega_using [e1, e28])
     exact ((((((qa1.trans qa3).trans qa4).trans qa5).trans qa6).trans qa7).trans qa8)
   obtain kall := (((k14.trans k48).trans (k9.trans k10)).trans k11).trans kt
-  refine ⟨⟨Q10.step (k11.trans kt) (qbt.body hL), ?_, ?_, (qa18.qbuf hL).trans (qb10.trans qbt)⟩,
-    kall.mono (by decide)⟩
-  · rw [prod_bytes_keep ot2b (by omega_using [hwq]) (by omega_using [hwq])]
+  obtain Qt := Q10.step (k11.trans kt) (qbt.body hL)
+  obtain qbs : QBuf L s.mem t.mem := (qa18.qbuf hL).trans (qb10.trans qbt)
+  -- The signature's address back into `ra`.
+  refine WP.mono (reloadSig_ok hL Qt.scr Qt.regs.s6 (((qbs.body hL).word (by decide)).trans hsw))
+    fun t' ⟨⟨rat, mt⟩, kr⟩ => ?_
+  refine ⟨⟨⟨Qt.inq.keep kr, Qt.scr.congr kr.2.2, ⟨(kr.gpr (by decide)).trans Qt.regs.s6,
+      (kr.gpr (by decide)).trans Qt.regs.s11, rat, by rw [mt]; exact Qt.regs.pl, by rw [mt]; exact Qt.regs.ql⟩⟩,
+      ?_, ?_, by rw [mt]; exact qbs⟩,
+    keep_dropRa ((kall.trans kr).mono (by decide)) (by rw [rat, h.regs.ra])⟩
+  · rw [mt, prod_bytes_keep ot2b (by omega_using [hwq]) (by omega_using [hwq])]
     refine (vt.trans (read_low _ _ (w := L.wq) (by omega_using [hwq]) ?_)).trans u1'
     show arrQ s₈.mem L 6 < _
     rw [u1']
     exact Nat.lt_trans (Nat.mod_lt _ (by omega_using [hq2])) hql
-  · refine (vt2.trans (read_low _ _ (w := L.wq) (by omega_using [hwq]) ?_)).trans u2'
+  · rw [mt]
+    refine (vt2.trans (read_low _ _ (w := L.wq) (by omega_using [hwq]) ?_)).trans u2'
     show arrQ s₁₀.mem L 5 < _
     rw [u2']
     exact Nat.lt_trans (Nat.mod_lt _ (by omega_using [hq2])) hql

@@ -15,6 +15,7 @@ import VerifiedGarbage.Proof.Bignum.RISCV64.PubE
 import VerifiedGarbage.Proof.Bignum.Math
 import VerifiedGarbage.Proof.Bignum.Octets
 import VerifiedGarbage.Proof.Framework.RISCV64.Call
+import VerifiedGarbage.Proof.Framework.RISCV64.AlignNop
 import VerifiedGarbage.Proof.Rsa.Octets
 import VerifiedGarbage.Proof.Framework.Offset
 import VerifiedGarbage.Proof.Framework.Omega
@@ -188,6 +189,128 @@ theorem WCtx.sqr {s : State} {B : Addr} {Z w N : Nat} (h : WCtx s B Z w N) {o a 
   rw [show wordsVal t₄.mem B (slot w 0) w = N from c4.n] at hlt he
   exact ⟨⟨c4.of k (by decide) op, hlt, he, fun j hj h2 h3 hjp hjo => arr_eq out hj (by
     simp only [List.mem_cons, List.not_mem_nil, or_false]; omega_arith) c4.nw, op⟩, (k14.trans k).mono (by decide)⟩
+
+/-- A call's code run from the call's entry state, which leaves `ra` as it
+found it, returns. -/
+private theorem wp_callBody {name : String} {body : Prog isa} {s : State} {Q : State → Prop}
+    (h : WP isa body s.callEntry fun u => u.gpr .ra = s.callEntry.gpr .ra ∧ Q u) :
+    WP isa (.call name body) s Q := by
+  obtain ⟨t, u, he, hra, hq⟩ := h
+  have hret : isa.ret s.callEntry u = some u := by
+    simp only [isa, ret]; exact ite_eq_left_of_eq_true _ _ (eq_true hra)
+  exact ⟨_, u, Exec.call (call_callEntry s) he hret, hq⟩
+
+/-- `sqrCall`: `sqrTailN_ok`, with `ra` also written: the callee's two moves
+and padding, then `sqrTail`, run from the call's entry state. -/
+theorem sqrCallN_ok {s : State} {B : Addr} {Z w : Nat} (hs : Scr s B Z)
+    {n o a p : Nat} (hn : 4 ≤ n) (ho : o < n) (ha : a < n) (hp : p < n) (ho2 : o ≠ 2) (ho3 : o ≠ 3)
+    (ha2 : a ≠ 2) (ha3 : a ≠ 3) (hp0 : p ≠ 0) (hp2 : p ≠ 2) (hp3 : p ≠ 3) (hpo : p ≠ o)
+    (hw2 : 2 ≤ w) (hw' : w < 2 ^ 31) (hZ : slot w n ≤ Z)
+    (i2 : s.gpr .a2 = off B (slot w o)) (i3 : s.gpr .a3 = off B (slot w a))
+    (i5 : s.gpr .a5 = off B (slot w 2)) (i6 : s.gpr .a6 = off B (slot w p))
+    (i7 : s.gpr .a7 = off B (slot w 0)) (it0 : s.gpr .t0 = BitVec.ofNat 64 w)
+    (hinv : ((Mont.word s.mem B (slot w 0)).toNat * (s.gpr .t1).toNat + 1) % 2 ^ 64 = 0)
+    (hB : wordsVal s.mem B (slot w a) w < wordsVal s.mem B (slot w 0) w) :
+    WP isa sqrCall s fun t =>
+      (wordsVal t.mem B (slot w o) w < wordsVal s.mem B (slot w 0) w ∧
+        wordsVal t.mem B (slot w o) w * 2 ^ (64 * w) % wordsVal s.mem B (slot w 0) w =
+          wordsVal s.mem B (slot w a) w * wordsVal s.mem B (slot w a) w %
+            wordsVal s.mem B (slot w 0) w ∧
+        Arrays B w [2, 3, p, o] s.mem t.mem) ∧
+      Keep (.ra :: sqrRegs) s t := by
+  unfold sqrCall
+  refine WP.seq (WP.mono (WP.keep [.a0, .a1]
+    (Q := fun t => t.gpr .a0 = s.gpr .t0 ∧ t.gpr .a1 = s.gpr .t1 ∧ t.mem = s.mem) (by brun [BitVec.add_zero]) (by rfl))
+    fun s₁ ⟨⟨a0₁, a1₁, m₁⟩, k₁⟩ => ?_)
+  refine wp_callBody ?_
+  obtain ce : ∀ r, r ∉ linkRegs → s₁.callEntry.gpr r = s₁.gpr r := fun r hr => State.callEntry_gpr s₁ hr
+  unfold sqrFn
+  rw [wp_align]
+  refine WP.seq (WP.mono (WP.keep [.t0, .t1, .t2]
+    (Q := fun t => t.gpr .t0 = s.gpr .t0 ∧ t.gpr .t1 = s.gpr .t1 ∧ t.mem = s.mem)
+      (by brun [ce .a0 (by decide), ce .a1 (by decide), a0₁, a1₁, m₁, State.callEntry_mem, BitVec.add_zero]) (by rfl))
+    fun e ⟨⟨t0e, t1e, me⟩, ke⟩ => ?_)
+  obtain g : ∀ r, r ∉ [Reg.t0, .t1, .t2] → r ∉ linkRegs → r ∉ [Reg.a0, .a1] → e.gpr r = s.gpr r :=
+    fun r h1 h2 h3 => by rw [ke.gpr h1, ce r h2, k₁.gpr h3]
+  obtain hse : Scr e B Z := hs.congr (by rw [ke.2.2, State.callEntry_wr, k₁.2.2])
+  rw [← me] at hinv hB ⊢
+  refine WP.mono (sqrTailN_ok hse hn ho ha hp ho2 ho3 ha2 ha3 hp0 hp2 hp3 hpo hw2 hw' hZ
+    (by rw [g _ (by decide) (by decide) (by decide)]; exact i2)
+    (by rw [g _ (by decide) (by decide) (by decide)]; exact i3)
+    (by rw [g _ (by decide) (by decide) (by decide)]; exact i5)
+    (by rw [g _ (by decide) (by decide) (by decide)]; exact i6)
+    (by rw [g _ (by decide) (by decide) (by decide)]; exact i7)
+    (t0e.trans it0) (by rw [t1e]; exact hinv) hB) fun t ⟨h, k⟩ => ⟨?_, h, ?_⟩
+  · rw [k.gpr (by decide), ke.gpr (by decide)]
+  · refine ⟨fun r hr => ?_, k.2.1.trans (ke.2.1.trans ((State.callEntry_rd s₁).trans k₁.2.1)),
+      k.2.2.trans (ke.2.2.trans ((State.callEntry_wr s₁).trans k₁.2.2))⟩
+    obtain key : r = .t0 ∨ r = .t1 ∨
+        (r ∉ sqrRegs ∧ r ∉ [Reg.t0, .t1, .t2] ∧ r ∉ linkRegs ∧ r ∉ [Reg.a0, .a1]) := by
+      cases r <;> simp [sqrRegs, linkRegs] at hr ⊢
+    rcases key with rfl | rfl | ⟨h1, h2, h3, h4⟩
+    · rw [k.gpr (by decide)]; exact t0e
+    · rw [k.gpr (by decide)]; exact t1e
+    · rw [k.gpr h1]; exact g r h2 h3 h4
+
+/-- `WCtx.sqr` by a call of `vg_bignum_mont_sqr` (`sqrOpC`), which also
+writes `ra`. -/
+theorem WCtx.sqrC {s : State} {B : Addr} {Z w N : Nat} (h : WCtx s B Z w N) {o a p : Nat} (ho : o < 24)
+    (ha : a < 24) (hp : p < 24) (ho1 : o ≠ 0) (ho2 : o ≠ 2) (ho3 : o ≠ 3) (ha2 : a ≠ 2) (ha3 : a ≠ 3)
+    (hp0 : p ≠ 0) (hp2 : p ≠ 2) (hp3 : p ≠ 3) (hpo : p ≠ o) (hA : A s.mem B w a < N) :
+    WP isa (sqrOpC o a p) s fun t =>
+      (WCtx t B Z w N ∧ A t.mem B w o < N ∧
+        A t.mem B w o * 2 ^ (64 * w) % N = A s.mem B w a * A s.mem B w a % N ∧
+        (∀ j < 24, j ≠ 2 → j ≠ 3 → j ≠ p → j ≠ o → A t.mem B w j = A s.mem B w j) ∧
+        WinO B w s.mem t.mem) ∧ Keep (.ra :: sqRegs) s t := by
+  unfold sqrOpC
+  refine WP.seq ?_
+  simp only [List.append_assoc]
+  rw [WP.block_append_iff]
+  refine WP.mono (Pub.base_ok (rd := .a2) (by decide) h.a7 h.s5 o) fun t₁ ⟨⟨a2, m1⟩, k1⟩ => ?_
+  rw [WP.block_append_iff]
+  refine WP.mono (Pub.base_ok (rd := .a3) (by decide) ((k1.gpr (by decide)).trans h.a7)
+    ((k1.gpr (by decide)).trans h.s5) a) fun t₂ ⟨⟨a3, m2⟩, k2⟩ => ?_
+  obtain k12 := k1.trans k2
+  rw [WP.block_append_iff]
+  refine WP.mono (Pub.base_ok (rd := .a5) (by decide) ((k12.gpr (by decide)).trans h.a7)
+    ((k12.gpr (by decide)).trans h.s5) 2) fun t₃ ⟨⟨a5, m3⟩, k3⟩ => ?_
+  obtain k13 := k12.trans k3
+  refine WP.mono (Pub.base_ok (rd := .a6) (by decide) ((k13.gpr (by decide)).trans h.a7)
+    ((k13.gpr (by decide)).trans h.s5) p) fun t₄ ⟨⟨a6, m4⟩, k4⟩ => ?_
+  obtain k14 := k13.trans k4
+  obtain hm : t₄.mem = s.mem := by rw [m4, m3, m2, m1]
+  obtain c4 := h.regs k14 (by decide) hm
+  obtain g2 : t₄.gpr .a2 = off B (slot w o) := by rw [k4.gpr (by decide), k3.gpr (by decide), k2.gpr (by decide), a2]
+  obtain g3 : t₄.gpr .a3 = off B (slot w a) := by rw [k4.gpr (by decide), k3.gpr (by decide), a3]
+  obtain g5 : t₄.gpr .a5 = off B (slot w 2) := by rw [k4.gpr (by decide), a5]
+  rw [← hm] at hA ⊢
+  refine WP.mono (sqrCallN_ok c4.scr (n := 24) (by decide) ho ha hp ho2 ho3 ha2 ha3 hp0 hp2 hp3 hpo c4.w2 c4.w31
+    c4.hZ g2 g3 g5 a6 c4.a7 c4.t0 c4.inv (by rw [show wordsVal t₄.mem B (slot w 0) w = N from c4.n]; exact hA))
+    fun t ⟨⟨hlt, he, out⟩, k⟩ => ?_
+  obtain op := win_of_arrays out (by
+    intro j hj; simp only [List.mem_cons, List.not_mem_nil, or_false] at hj; omega_arith)
+  rw [show wordsVal t₄.mem B (slot w 0) w = N from c4.n] at hlt he
+  exact ⟨⟨c4.of k (by decide) op, hlt, he, fun j hj h2 h3 hjp hjo => arr_eq out hj (by
+    simp only [List.mem_cons, List.not_mem_nil, or_false]; omega_arith) c4.nw, op⟩, (k14.trans k).mono (by decide)⟩
+
+/-- `WCtx.mont` by a call of `vg_bignum_mont_tail` (`montOpC`), which also
+writes `ra`. -/
+theorem WCtx.montC {s : State} {B : Addr} {Z w N : Nat} (h : WCtx s B Z w N) {o a b : Nat} (ho : o < 24)
+    (ha : a < 24) (hb : b < 24) (ho1 : o ≠ 0) (ho2 : o ≠ 2) (ho3 : o ≠ 3) (ha2 : a ≠ 2) (hb2 : b ≠ 2)
+    (hB : A s.mem B w b < N) :
+    WP isa (PublicChecked.montOpC o a b) s fun t =>
+      (WCtx t B Z w N ∧ A t.mem B w o < N ∧
+        A t.mem B w o * 2 ^ (64 * w) % N = A s.mem B w a * A s.mem B w b % N ∧
+        (∀ j < 24, j ≠ 2 → j ≠ 3 → j ≠ o → A t.mem B w j = A s.mem B w j) ∧
+        WinO B w s.mem t.mem) ∧ Keep (.ra :: Pub.montRegs) s t := by
+  refine WP.mono (Pub.montOpCN_ok h.scr (n := 24) (by decide) ho ha hb ho2 ho3 ha2 hb2 h.w2 h.w31 h.hZ h.a7 h.s5
+    h.t0 h.inv (by rw [show wordsVal s.mem B (slot w 0) w = N from h.n]; exact hB))
+    fun t ⟨⟨hlt, he, out⟩, k⟩ => ?_
+  obtain op := win_of_arrays out (by
+    intro j hj; simp only [List.mem_cons, List.not_mem_nil, or_false] at hj; omega_arith)
+  rw [show wordsVal s.mem B (slot w 0) w = N from h.n] at hlt he
+  exact ⟨⟨h.of k (by decide) op, hlt, he, fun j hj h2 h3 hjo => arr_eq out hj (by
+    simp only [List.mem_cons, List.not_mem_nil, or_false]; omega_arith) h.nw, op⟩, k⟩
 
 /-! ## Copies and selections -/
 
