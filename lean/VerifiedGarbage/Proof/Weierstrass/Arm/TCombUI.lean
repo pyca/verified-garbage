@@ -11,6 +11,7 @@ import VerifiedGarbage.Proof.Weierstrass.Arm.Loop
 import VerifiedGarbage.Proof.Weierstrass.Arm.Copy
 import VerifiedGarbage.Proof.Weierstrass.Arm.Saves
 import VerifiedGarbage.Proof.Framework.Arm.Syms
+public import VerifiedGarbage.Proof.Weierstrass.HambDown
 
 /-!
 # The one-accumulator comb whose combs are all as wide, the formulas inlined, on 32-bit ARM
@@ -54,6 +55,15 @@ def SafeU (C : Curve) (B w J st : Nat) : Prop :=
   ∀ i < st, ∀ j, 1 ≤ j → j ≤ J → (j < J ∨ i + 1 < st) →
     ¬ (C.n : Int) ∣ (2 * hHi B w st J (i + 1) + hPartT B w st J i j) ∧
     ¬ (C.n : Int) ∣ (2 * hHi B w st J (i + 1) + hPartT B w st J i j - hDig B w st (j - 1) i)
+
+/-- `SafeU` for every `k < n`, from `oneOk` of the combs from the top down and
+`last0Ok` (`Proof/Weierstrass/HambDown.lean`). -/
+theorem safeU_of_oneOk {C : Curve} {w J st c0 : Nat} (hn : 0 < C.n) (hodd : C.n % 2 = 1)
+    (hJ : 1 ≤ J) (hw : 1 ≤ w) (hst : 1 ≤ st)
+    (hok : oneOk C.n J w st c0 ((List.range J).reverse) = true) (h0 : last0Ok C.n w st = true)
+    (hN : C.n ≤ 2 ^ (J * w * st)) (hc0 : c0 = (2 ^ (J * w * st) - 1 - C.n) / 2)
+    {k : Nat} (hk : k < C.n) : SafeU C (k + c0) w J st :=
+  safeDown_of_oneOk hn hodd hJ hw hst hok h0 hN hc0 hk
 
 /-! ## A step -/
 
