@@ -93,6 +93,42 @@ theorem view_unch_sn {m m' : Mem} {W : List (Nat × Nat)} (hU : Unch base ((6144
       · rw [ite_eq_left h3]; exact key _ (by omega) ⟨by omega, fun w hw => by have := (hW w hw).2; have := hxW w hw; omega⟩
       · rw [ite_eq_right h3]; exact key _ hlt ⟨by omega, hxW⟩
 
+
+/-- The views of memories that differ only in slot `f`'s rows and apart from the slots and the masks differ only in slot `f`'s. -/
+theorem view_unch_slot {f : Nat} (hf : f < 6) {m m' : Mem} {W : List (Nat × Nat)} (hU : Unch base ((4096 + 512 * f, 512) :: W) m m')
+    (hW : ∀ w ∈ W, (w.1 + w.2 ≤ 4096 ∨ 7168 ≤ w.1) ∧ (w.1 + w.2 ≤ 3536 ∨ 3600 ≤ w.1)) {h : Nat} (hh : h < 2) :
+    Unch base ((4096 + 256 * f, 256) :: W) (nmem geo4 base h m) (nmem geo4 base h m') := by
+  intro x hx
+  have e : x = off base (ofs base x) := (Wide.off_ofs base x).symm
+  have hlt : ofs base x < 2 ^ 64 := (x - base).isLt
+  generalize ofs base x = o at hx hlt e
+  subst e
+  rw [Wide.nmem_off hlt, Wide.nmem_off hlt]
+  have key (q : Nat) (hq : q < 2 ^ 64) (h' : (q < 4096 + 512 * f ∨ 4096 + 512 * f + 512 ≤ q) ∧ ∀ w ∈ W, q < w.1 ∨ w.1 + w.2 ≤ q) : m' (off base q) = m (off base q) :=
+    hU _ fun w hw => by
+      rw [Wide.ofs_off' _ hq]
+      simp only [List.mem_cons] at hw
+      rcases hw with rfl | hw
+      · dsimp only; omega
+      · exact h'.2 w hw
+  have hx0 := hx (4096 + 256 * f, 256) List.mem_cons_self
+  have hxW : ∀ w ∈ W, o < w.1 ∨ w.1 + w.2 ≤ o := fun w hw => hx w (List.mem_cons_of_mem _ hw)
+  have gn : geo4.n = 4096 := rfl
+  have gl : geo4.l = 1536 := rfl
+  have gw : geo4.w = 4096 := rfl
+  have gk : geo4.k = 3296 := rfl
+  unfold Geo.src
+  by_cases h1 : geo4.n ≤ o ∧ o < geo4.n + geo4.l
+  · rw [ite_eq_left h1]
+    exact key _ (by omega) ⟨by omega, fun w hw => by have := (hW w hw).1; omega⟩
+  · rw [ite_eq_right h1]
+    by_cases h2 : geo4.w ≤ o ∧ o < geo4.w + 2 * geo4.l
+    · rw [ite_eq_left h2]
+    · rw [ite_eq_right h2]
+      by_cases h3 : geo4.k + 240 ≤ o ∧ o < geo4.k + 272
+      · rw [ite_eq_left h3]; exact key _ (by omega) ⟨by omega, fun w hw => by have := (hW w hw).2; have := hxW w hw; omega⟩
+      · rw [ite_eq_right h3]; exact key _ hlt ⟨by omega, hxW⟩
+
 end
 
 /-! ## Blocks of a few instructions -/
@@ -795,6 +831,108 @@ theorem startB_ok {s : State} (r : Rd4 base s) (hr : Wide.RhoM 8 8112 oneL base 
   refine WP.mono (lin_oku (by decide) (by decide) hcb Hb srun2) fun t ⟨_, Ht⟩ => ?_
   exact holdsu_le Ht sle2 fun i hi => sv_eq (x h) (y h) (x' h) (y' h) i hi
 
+end
+
+/-! ## The set-up of the loop -/
+
+section
+variable {base T : Addr}
+open VG.Proof.Fe48.X86_64.P384.Quad (mKF)
+
+theorem mov2_ok (s : State) : WP isa (.block [.mov .r15 (.reg .r13), .mov .r14 (.reg .r12)]) s fun t =>
+    (t.gpr .r15 = s.gpr .r13 ∧ t.gpr .r14 = s.gpr .r12 ∧ t.mem = s.mem) ∧ KeepRegs [.r15, .r14] s t := by
+  refine wpk _ ?_ rfl
+  xrun []
+
+/-- What the set-up writes. -/
+def setW : List (Nat × Nat) := [(3008, 96), (3136, 96), (3696, 64), (3776, 192), (4096, 3072)]
+
+theorem RhoM.next {L : Nat → Nat} {m m' : Mem} (h : Wide.RhoM 8 8112 L base m) {W : List (Nat × Nat)} (hU : Unch base W m m')
+    (hW : ∀ w ∈ W, w.1 + w.2 ≤ 8112) : Wide.RhoM 8 8112 L base m' := fun i hi => by
+  rw [hU.word (fun w hw => by have := hW w hw; omega) (by omega)]; exact h i hi
+
+theorem set4_ok {X : Nat} {s : State} (r : Rd4 base s) (hT : HTab4 base T s) (hB : Bits4 X base s.mem)
+    (hsg : ∀ k < 8, s.mem.readW (base + BitVec.ofNat 64 (SG4 + 8 * k)) 64 = 0) (hone : Wide.RhoM 8 8112 oneL base s.mem) (hb : s.gpr .rbx = BitVec.ofNat 64 0) :
+    WP isa set4.inline s fun t => SInv base T X t ∧ t.gpr .rbx = BitVec.ofNat 64 1 ∧ KeepRegs stepR s t ∧ Unch base setW s.mem t.mem ∧ t.syms = s.syms ∧
+      Wide.RhoM 8 8112 oneL base t.mem ∧
+      ∀ h < 2, Holdsu U8 0 8 (view geo4 base h t) mKF (sv (tent s.mem T X (16 * h)).1 (tent s.mem T X (16 * h)).2 (tent s.mem T X (1 + 16 * h)).1 (tent s.mem T X (1 + 16 * h)).2) := by
+  have hs := r.scr
+  have nw := hs.nowrap
+  have e0 : set4.inline = .seq (selPair ST 16).inline (.seq (.block [.alu .add .rbx (.imm (BitVec.ofNat 32 1))]) (.seq (selPair SE 16).inline
+      (.block (Comb.start1 8 W4 ++ rhoZ 8 ONE ++ Comb.start2 8 W4 ++ ([.mov .r15 (.reg .r13), .mov .r14 (.reg .r12)] : List Instr))))) := rfl
+  rw [e0]
+  -- the first points, to slot `ST`
+  refine WP.seq (WP.mono_syms (selPair_ok (X := X) (T := T) hs r.r10 hT hB (f := ST) (cc := 16) (j := 0) (by decide) (by decide) (by decide) hb (kw_mask r) (kw_masks r)
+    fun k hk _ _ => hsg k hk) fun a ⟨ka, ab, Ua, sa, a13, a12, asg, Ha⟩ sa' => ?_)
+  have Ra : Rd4 base a := r.next ka (by decide) Ua (by decide)
+  refine WP.seq (WP.mono_syms (addRbx_ok a (i := 0) (c := 1) (by decide) ab) fun b ⟨⟨bb, bm⟩, kb⟩ sb => ?_)
+  have Rb : Rd4 base b := Ra.next kb (by decide) (W := []) (by rw [bm]; exact Unch.refl _ _ _) (by simp)
+  have Tb : HTab4 base T b := ⟨by rw [sb, sa]; exact hT.sym, by rw [kb.rd, kb.wr, ka.rd, ka.wr]; exact hT.rd, hT.far⟩
+  have Ub : Unch base (pW ST) s.mem b.mem := by rw [bm]; exact Ua
+  have Bb : Bits4 X base b.mem := fun q hq => by
+    rw [Ub _ fun w hw => by
+      rw [Wide.ofs_off' base (by omega)]
+      simp only [pW, pre4, Impl.Fe48.X86_64.ST, List.cons_append, List.nil_append, List.mem_cons, List.not_mem_nil, or_false] at hw
+      rcases hw with rfl | rfl | rfl | rfl | rfl <;> (dsimp only; omega)]
+    exact hB q hq
+  -- the next points, to slot `SE`
+  refine WP.seq (WP.mono_syms (selPair_ok (X := X) (T := T) Rb.scr Rb.r10 Tb Bb (f := SE) (cc := 16) (j := 1) (by decide) (by decide) (by decide) bb (kw_mask Rb) (kw_masks Rb)
+    fun k hk h1 h5 => by rw [bm, asg k hk, ite_eq_right h1, ite_eq_right h5]) fun c ⟨kc, cb, Uc, sc, c13, c12, csg, Hc⟩ sc' => ?_)
+  have Rc : Rd4 base c := Rb.next kc (by decide) Uc (by decide)
+  have Ubc : Unch base [(3008, 96), (3136, 96), (3776, 192), (3696, 64), (4096, 512), (5632, 512)] s.mem c.mem :=
+    (Ub.trans Uc).cover fun w hw => ⟨w, by
+      simp only [pW, pre4, Impl.Fe48.X86_64.SE, Impl.Fe48.X86_64.ST, List.mem_append, List.mem_cons, List.not_mem_nil, or_false] at hw ⊢
+      rcases hw with ((h | h | h | h) | h) | ((h | h | h | h) | h) <;> simp [h], Nat.le_refl _, Nat.le_refl _⟩
+  -- slot `ST` kept
+  have mU : ∀ w ∈ pW SE, w ∈ (4096 + 512 * 0, 512) :: pre4 := fun w hw => by
+    simp only [pW, pre4, Impl.Fe48.X86_64.SE, List.mem_append, List.mem_cons, List.not_mem_nil, or_false] at hw ⊢
+    rcases hw with (h | h | h | h) | h <;> simp [h]
+  have Uc' : Unch base ((4096 + 512 * 0, 512) :: pre4) b.mem c.mem := Uc.cover fun w hw => ⟨w, mU w hw, Nat.le_refl _, Nat.le_refl _⟩
+  have Hc0 : ∀ h < 2, Holdsu U8 0 8 (view geo4 base h c) [⟨184, 0, 1⟩, ⟨184, 1, 1⟩]
+      (fun i => if i = 0 then (tent s.mem T X (16 * h)).1 else (tent s.mem T X (16 * h)).2) := fun h hh => by
+    have Ha' := Ha h hh
+    simp only [Nat.zero_add] at Ha'
+    have Hb := holdsu_keep (s := view geo4 base h a) (t := view geo4 base h b) (show a.gpr .rdi = base from Ra.scr.rdi) (show b.gpr .rdi = base from Rb.scr.rdi)
+      (W := []) (by show Unch base [] (nmem geo4 base h a.mem) (nmem geo4 base h b.mem); rw [bm]; exact Unch.refl _ _ _)
+      (lo := 184) (hi := 192) (by simp) (by decide) (by decide) Ha'
+    have V := view_unch_slot (f := 0) (by decide) Uc' (by decide) hh
+    exact holdsu_keep (s := view geo4 base h b) (t := view geo4 base h c) (show b.gpr .rdi = base from Rb.scr.rdi) (show c.gpr .rdi = base from Rc.scr.rdi) V
+      (lo := 184) (hi := 192) (by decide) (by decide) (by decide) Hb
+  have Hc1 : ∀ h < 2, Holdsu U8 0 8 (view geo4 base h c) [⟨160, 0, 1⟩, ⟨160, 1, 1⟩]
+      (fun i => if i = 0 then (tent s.mem T X (1 + 16 * h)).1 else (tent s.mem T X (1 + 16 * h)).2) := fun h hh => by
+    have := Hc h hh
+    rw [tent_unch hT Ub (by decide)] at this
+    exact this
+  -- the accumulators
+  rw [WP.block_append_iff]
+  refine WP.mono (startB_ok Rc (RhoM.next hone Ubc (by decide)) Hc0 Hc1) fun d ⟨Fd, Hd⟩ => ?_
+  refine WP.mono_syms (mov2_ok d) fun t ⟨⟨t15, t14, tm⟩, kt⟩ st => ?_
+  have Udt : Unch base [(4096, 3072)] c.mem t.mem := by rw [tm]; exact Fd.mem
+  have kct : KeepRegs [.r15, .r14] c t := (Fd.keep.mono (by decide)).trans kt
+  have Ust : Unch base setW s.mem t.mem := (Ubc.trans Udt).cover fun w hw => by
+    simp only [List.cons_append, List.nil_append, List.mem_cons, List.not_mem_nil, or_false] at hw
+    rcases hw with rfl | rfl | rfl | rfl | rfl | rfl | rfl
+    · exact ⟨(3008, 96), by simp [setW], Nat.le_refl _, Nat.le_refl _⟩
+    · exact ⟨(3136, 96), by simp [setW], Nat.le_refl _, Nat.le_refl _⟩
+    · exact ⟨(3776, 192), by simp [setW], Nat.le_refl _, Nat.le_refl _⟩
+    · exact ⟨(3696, 64), by simp [setW], Nat.le_refl _, Nat.le_refl _⟩
+    · exact ⟨(4096, 3072), by simp [setW], by decide, by decide⟩
+    · exact ⟨(4096, 3072), by simp [setW], by decide, by decide⟩
+    · exact ⟨(4096, 3072), by simp [setW], Nat.le_refl _, Nat.le_refl _⟩
+  have syt : t.syms = s.syms := by rw [st, Fr.syms Fd, sc', sb, sa']
+  refine ⟨⟨Rc.next kct (by decide) Udt (by decide), ⟨by rw [syt]; exact hT.sym, by rw [kct.rd, kct.wr, kc.rd, kc.wr, kb.rd, kb.wr, ka.rd, ka.wr]; exact hT.rd, hT.far⟩,
+      hB.next Ust (by decide), fun k hk h1 h5 => ?_, by rw [t15, Fd.gpr]; exact c13, by rw [t14, Fd.gpr]; exact c12,
+      by rw [kt.gpr _ (by decide), Fd.gpr]; exact c13, by rw [kt.gpr _ (by decide), Fd.gpr]; exact c12⟩,
+    by rw [kct.gpr _ (by decide), cb], ((ka.mono (by decide)).trans (kb.mono (by decide))).trans ((kc.mono (by decide)).trans (kct.mono (by decide))),
+    Ust, syt, RhoM.next hone Ust (by decide), fun h hh => ?_⟩
+  · show Mont.word t.mem base (SG4 + 8 * k) = 0
+    rw [Udt.word (fun w hw => by simp only [List.mem_singleton] at hw; subst hw; dsimp only [SG4]; omega) (by unfold SG4; omega)]
+    show c.mem.readW _ 64 = 0
+    rw [csg k hk, ite_eq_right h1, ite_eq_right h5]
+  · exact holdsu_keep (s := view geo4 base h d) (t := view geo4 base h t) (show d.gpr .rdi = base by rw [Fd.gpr]; exact Rc.scr.rdi)
+      (show t.gpr .rdi = base by rw [kct.gpr _ (by decide)]; exact Rc.scr.rdi) (W := [])
+      (by show Unch base [] (nmem geo4 base h d.mem) (nmem geo4 base h t.mem); rw [tm]; exact Unch.refl _ _ _)
+      (lo := 160) (hi := 200) (by simp) (by decide) (by decide) (Hd h hh)
 end
 
 end VG.Proof.Fe48.X86_64.P384.HComb4
