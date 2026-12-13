@@ -26,7 +26,7 @@ open VG.Impl.Scrub.X86_64 (scrubSel scrubAll)
 
 /-- `Spec.Cast5.expandKeyApi`'s function as emitted. -/
 def expandKey : Prog isa :=
-  scrubAll .sse 0 0
+  scrubAll .sse 0 8
     (Impl.Cast5.X86_64.expandKey)
 
 /-- `Spec.Cast5.ecbEncryptApi`'s function as emitted. -/
