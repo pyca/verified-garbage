@@ -175,3 +175,11 @@ pub(crate) mod vg_p384_mul_mod_p_adx;
 #[rustfmt::skip]
 #[path = "internal/vg_p384_setup.rs"]
 pub(crate) mod vg_p384_setup;
+
+#[rustfmt::skip]
+#[path = "internal/vg_p384_hcomb_pair_ifma.rs"]
+pub(crate) mod vg_p384_hcomb_pair_ifma;
+
+#[rustfmt::skip]
+#[path = "internal/vg_p384_hcomb_sel_ifma.rs"]
+pub(crate) mod vg_p384_hcomb_sel_ifma;
