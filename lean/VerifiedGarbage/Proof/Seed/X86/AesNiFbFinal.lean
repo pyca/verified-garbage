@@ -54,7 +54,7 @@ namespace VG.Proof.Seed.X86.AesNi.FbFinal
 
 open VG VG.X86 VG.Impl.Seed.X86.AesNi VG.Impl.Modes
 open VG.Proof.Modes.X86 (SeqPre stkRegion byteMode)
-open VG.Proof.Seed.X86.AesNi (KeyArgs coreSpec)
+open VG.Proof.Seed.X86.AesNi (KeyArgsS coreSpec)
 open VG.Proof.Seed.X86.AesNi.Fb (ciph fbTaint frameSat scr_eq stk_apart)
 
 /-- The functions' postconditions. -/
@@ -109,16 +109,17 @@ theorem seqPre_of {post : State → State → Prop} {s : State} (h : (finalX86 p
   · exact dSS.sub_right (VG.Offset.sub_base _ (by simp only [core, Impl.Seed.X86.AesNi.slots]; omega_arith))
 
 theorem keyArgs_of {post : State → State → Prop} {s : State} (h : (finalX86 post).pre s) :
-    KeyArgs s [Modes.X86.scrR s core] (Spec.Seed.scheduleAt s.mem ((arg s 0).setWidth 64)) := by
-  obtain ⟨hrd, -, dKS, -, -, -, -, -, dAS, -, -, -, dSK, -, -, -, fK, -, -, -, fE, fLo⟩ := h
+    KeyArgsS s [Modes.X86.scrR s core] (Spec.Seed.scheduleAt s.mem ((arg s 0).setWidth 64)) := by
+  obtain ⟨hrd, -, dKS, -, -, -, -, -, dAS, -, -, -, dSK, -, -, dSS, fK, -, -, -, fE, fLo⟩ := h
   obtain ⟨sA, -⟩ := stk_apart fE fLo
-  refine ⟨arg s 0, ⟨⟨argAddr s 0, 20⟩, by rw [hrd]; simp, ?_⟩, rfl, rfl, by rw [hrd]; simp, fK, fun r hr => ?_,
-    fun r hr => ?_, dSK, sA.sub_right (Region.sub_prefix (by decide))⟩
+  refine ⟨⟨arg s 0, ⟨⟨argAddr s 0, 20⟩, by rw [hrd]; simp, ?_⟩, rfl, rfl, by rw [hrd]; simp, fK, fun r hr => ?_,
+    fun r hr => ?_, dSK, sA.sub_right (Region.sub_prefix (by decide))⟩, fun r hr => ?_⟩
   · show (⟨argAddr s 0, 20⟩ : Region).Contains (argAddr s 0) 4
     simp only [Region.Contains, BitVec.sub_self, BitVec.toNat_zero]; omega_arith
   · simp only [List.mem_singleton] at hr; subst hr; rw [scr_eq]; exact dKS
   · simp only [List.mem_singleton] at hr; subst hr; rw [scr_eq]
     exact dAS.sub_left (Region.sub_prefix (by decide))
+  · simp only [List.mem_singleton] at hr; subst hr; rw [scr_eq]; exact dSS
 
 theorem cfbEncryptFinal_wp {s₀ : State} (hp : (finalX86 encPost).pre s₀) :
     WP isa cfbEncryptFinal s₀ fun s' => abiPreserved s₀ s' ∧ (finalX86 encPost).post s₀ s' :=

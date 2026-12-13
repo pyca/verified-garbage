@@ -317,6 +317,10 @@ jne 210b
 pub(crate) mod vg_seed_crypt16_sse2;
 
 #[rustfmt::skip]
+#[path = "internal/vg_seed_crypt1_aesni.rs"]
+pub(crate) mod vg_seed_crypt1_aesni;
+
+#[rustfmt::skip]
 #[path = "internal/vg_seed_crypt4_aesni.rs"]
 pub(crate) mod vg_seed_crypt4_aesni;
 
