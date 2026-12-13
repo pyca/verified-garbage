@@ -17,6 +17,7 @@ import VerifiedGarbage.Proof.Weierstrass.X86_64.HEntry
 import VerifiedGarbage.Proof.Framework.AddrArith
 import VerifiedGarbage.Proof.Framework.Omega
 import VerifiedGarbage.Proof.Framework.Mem
+import VerifiedGarbage.Proof.Mont.WordsCanonical
 import VerifiedGarbage.Proof.Framework.X86_64.Syms
 public import VerifiedGarbage.Proof.Framework.X86_64.CallInlineN
 
@@ -813,6 +814,149 @@ theorem dbl3_ok {s : State} (hc : CRN base s) {A B : J3 p} (hH : HoldsA U 0 8 s 
   refine WP.mono (run_okA prodsG hX40 (by decide) dbl3_run hc.ctx hH (dbl3X A B)) fun t ⟨vt, _, Ht⟩ => ?_
   have k : CKN base [] s t := .vs hc.cr.scr.rdi vt
   exact ⟨k, hc.ck k (by decide), Ht⟩
+end
+
+/-! ## The sum, and `R` -/
+
+section
+variable {base : Addr}
+open Spec.Weierstrass VG.Proof.Weierstrass VG.Proof.Weierstrass.X86_64
+open VG.Proof.Mont VG.Proof.Mont.X86_64
+open VG.Proof.Fe48.X86_64.Comb (t1)
+open VG.Proof.Fe48.X86_64.P384.Comb (rho MP tm tm_rho slots6 unitR ops1 rho_mul)
+open VG.Proof.Fe48.X86_64.P384.Avx2.Comb (CR oW lane_ok)
+open VG.Impl.Weierstrass.X86_64 (setConst fprogB)
+
+/-- Elements in `[0, U]`, as `Fld.lean`'s of one unit. -/
+theorem holds_of_A {s : State} {x : Nat → Fin p} (h : HoldsA U 0 8 s one4A x) : Holds 0 8 s one4 x := fun i hi => by
+  have hi : i < 4 := hi
+  have hA := h i hi
+  have e : (one4A.getD i .zero).b = (one4.getD i .zero).b ∧ (one4A.getD i .zero).k = (one4.getD i .zero).k ∧ (one4A.getD i .zero).hi = 1 ∧
+      (one4A.getD i .zero).lo = 0 ∧ (one4.getD i .zero).u = 1 := by
+    rcases (by omega : i = 0 ∨ i = 1 ∨ i = 2 ∨ i = 3) with rfl | rfl | rfl | rfl <;> decide
+  obtain ⟨e1, e2, e3, e4, e5⟩ := e
+  refine ⟨fun j hj => ?_, by rw [← e1, ← e2]; exact hA.val⟩
+  have := hA.bd j hj
+  rw [e1, e2, e3, e4] at this
+  rw [e5]
+  have : U ≤ un 8 := by unfold U un; decide
+  have : (1 - nn 8) * un 8 = un 8 := rfl
+  omega
+
+/-- `2^384 mod p`, a factor of one in Montgomery's form. -/
+theorem r1 : ∃ c, c = 2 ^ 384 % p ∧ c < p ∧ ∀ v, toM p (2 ^ (64 * 6)) v * toM p (2 ^ (64 * 6)) c = toM p (2 ^ (64 * 6)) v := by
+  have hR := unitR
+  have h : rInv * 2 ^ (64 * 6) % p = 1 % p := by decide +kernel
+  refine ⟨_, rfl, by decide +kernel, fun v => ?_⟩
+  rw [rho_mul hR h (2 ^ 384 % p), show (Fin.ofNat p (2 ^ 384 % p) * rho : Fin p) = 1 by decide +kernel, Fin.mul_one]
+
+theorem toR4_ok {M : Impl.Mont.Mod} (h : MP M) (hI : (fprogB M [.mul 832 832 880]).InlineOk = true) {s : State} (hc : CR base s) (hM : ModOkW M 8192 p s.mem base) {x : Nat → Fin p} (hH : Holds 0 8 s one4 x) :
+    WP isa (Impl.Fe48.X86_64.P384.Avx2.HComb4.toR M).inlineAll s fun t => Fr base 8192 VG.Proof.Fe48.X86_64.P384.Avx2.Comb.oW s t ∧ ModOkW M 8192 p t.mem base ∧
+      (∀ a ∈ [736, 784, 832], wordsVal t.mem base a 6 < p) ∧ tm base t.mem 736 = x 0 * rho ∧ tm base t.mem 784 = x 1 * rho ∧
+      tm base t.mem 832 = x 2 * rho := by
+  have e0 : (Impl.Fe48.X86_64.P384.Avx2.HComb4.toR M).inlineAll = .seq (.block ((carE .avx2 ++ save Impl.Fe48.X86_64.ST .avx2) ++
+      (([.vop .vzeroupper] : List Instr) ++ (pack M 0 736 ++ (pack M 1 784 ++ (pack M 2 832 ++ setConst 6 880 (2 ^ 384 % Spec.P384.p)))))))
+      (fprogB M [.mul 832 832 880]).inline := by
+    rw [← (Code.inlineOkN_of_inlineOk hI).2]
+    simp only [Impl.Fe48.X86_64.P384.Avx2.HComb4.toR, Code.inlineAll, List.append_assoc]; rfl
+  have hn := hc.scr.nowrap
+  have hp0 : 0 < p := by decide +kernel
+  rw [e0]
+  refine WP.seq ?_
+  rw [WP.block_append_iff]
+  refine WP.mono (ln_ok (A := .avx2) hc.ctxp hc.scr.rdi (by decide) hH) fun a ⟨va, ha⟩ => ?_
+  have Fa : Fr base 8192 VG.Proof.Fe48.X86_64.P384.Avx2.Comb.oW s a := (Fr.refl hc.scr).vs va (mem_xz (by simp))
+  rw [WP.block_append_iff]
+  refine WP.mono (vz_ok a) fun b ⟨bm, kb⟩ => ?_
+  have Fb := Fa.regs kb (by decide) bm
+  rw [← bm] at ha
+  rw [WP.block_append_iff]
+  refine WP.mono (lane_ok h Fb hM (l := 0) (o := 736) (by decide) (by decide) (ha 0 (by decide)).1) fun c ⟨c1, Fc, Uc⟩ => ?_
+  rw [WP.block_append_iff]
+  have lc (l : Nat) (hl : l < 4) : ln base c.mem l = ln base b.mem l := ln_eq Uc (by decide) hl
+  refine WP.mono (lane_ok h Fc hM (l := 1) (o := 784) (by decide) (by decide) (by rw [lc 1 (by decide)]; exact (ha 1 (by decide)).1)) fun d ⟨d1, Fd, Ud⟩ => ?_
+  rw [lc 1 (by decide)] at d1
+  rw [WP.block_append_iff]
+  have ld (l : Nat) (hl : l < 4) : ln base d.mem l = ln base b.mem l := (ln_eq Ud (by decide) hl).trans (lc l hl)
+  refine WP.mono (lane_ok h Fd hM (l := 2) (o := 832) (by decide) (by decide) (by rw [ld 2 (by decide)]; exact (ha 2 (by decide)).1)) fun e ⟨e1, Fe, Ue⟩ => ?_
+  rw [ld 2 (by decide)] at e1
+  obtain ⟨c2, hc2, hl2, hm2⟩ := r1
+  refine WP.mono (setConst_ok Fe.scr (n := 6) (o := 880) (x := 2 ^ 384 % Spec.P384.p) (by decide) (by decide +kernel)) fun f ⟨f1, kf, Of⟩ => ?_
+  rw [← hc2] at f1
+  have Uf := Of.unch
+  have Ff := Fe.next kf (by decide) Uf (by decide)
+  have g0 := ((Ud.trans (Ue.trans Uf)).wordsVal (d := 736) (k := 6) (by decide) (by omega)).trans c1
+  have g1 := ((Ue.trans Uf).wordsVal (d := 784) (k := 6) (by decide) (by omega)).trans d1
+  have g2 := (Uf.wordsVal (d := 832) (k := 6) (by decide) (by omega)).trans e1
+  have hM' := hM.unch Ff.unch (by rw [h.n, h.mo]; decide) hn
+  have lt (a : Nat) : a % p < p := Nat.mod_lt _ hp0
+  refine WP.mono (fprogB_ok (slots6 h) (by rw [h.n]; exact unitR) [.mul 832 832 880] (V := [736, 784, 832, 880]) (E := tm base f.mem)
+    ⟨Ff.scr, hM', fun _ hx => hx, by
+      rw [h.n]
+      simp only [List.mem_cons, List.not_mem_nil, or_false, forall_eq_or_imp, forall_eq]
+      rw [g0, g1, g2, f1]
+      exact ⟨lt _, lt _, lt _, hl2⟩, by rw [h.n]; exact fun _ _ => rfl⟩ (by decide) (by decide)) fun t ⟨k, I⟩ => ?_
+  have kr : KeepRegs (clob 6) f t := by rw [← h.n]; exact ⟨k.gpr, k.rd, k.wr⟩
+  have hU := k.unch
+  rw [h.n, h.tmp] at hU
+  have Ft := Ff.next kr (by decide) (W' := [(832, 48), (4048, 48)]) hU (by decide)
+  have V (a : Nat) (ha : a ∈ [736, 784, 832]) := And.intro (I.lt a (by revert a; decide)) (I.val a (by revert a; decide))
+  rw [h.n] at V
+  have o (l : Nat) : Fin.ofNat p (l % p) = Fin.ofNat p l := ofNat_mod l
+  have q0 : tm base f.mem 736 = x 0 * rho := by rw [tm_rho, g0, o, (ha 0 (by decide)).2]
+  have q1 : tm base f.mem 784 = x 1 * rho := by rw [tm_rho, g1, o, (ha 1 (by decide)).2]
+  have q2 : tm base f.mem 832 = x 2 * rho := by rw [tm_rho, g2, o, (ha 2 (by decide)).2]
+  refine ⟨Ft, I.mod, fun a ha => (V a ha).1, (V 736 (by decide)).2.trans ((ops1 _).1.trans q0), (V 784 (by decide)).2.trans ((ops1 _).2.1.trans q1),
+    (V 832 (by decide)).2.trans ((ops1 _).2.2.trans ?_)⟩
+  rw [← q2]
+  unfold tm
+  rw [f1, hm2]
+
+/-- `1` in lane 1 of the second factors, and the elements kept. -/
+def riOO : List Out := ((List.range 8).map fun j => ⟨(uMA.getD j .zero).b, (uMA.getD j .zero).k, t1 j⟩) ++ [⟨63, 1, t1 8⟩]
+
+theorem riO_chk : linChkA parG 8 40 (uMA ++ [⟨192, 0, 1, 0⟩]) riOO Impl.Fe48.X86_64.P384.Avx2.HComb4.riO = some () := by decide +kernel
+theorem riO_le : LeKA (outKA (uMA ++ [⟨192, 0, 1, 0⟩]) riOO) (uMA ++ [⟨63, 1, 1, 0⟩]) := by decide +kernel
+
+theorem riOO_x (x : Nat → Fin p) {j : Nat} (hj : j < 9) : outX x riOO j = x j := by
+  unfold outX riOO
+  rw [List.getD_eq_getElem?_getD]
+  by_cases h : j < 8
+  · rw [List.getElem?_append_left (by simp only [List.length_map, List.length_range]; omega), List.getElem?_map, List.getElem?_range h]
+    exact one_term _ _
+  · obtain rfl : j = 8 := by omega
+    exact one_term _ _
+
+theorem sumA_eq : (Code.seq (.block (Impl.Fe48.X86_64.P384.Avx2.HComb.sum0 8 SLOTS)) (.seq (.block Avx2N.mlN)
+    (.seq (.block (Impl.Fe48.X86_64.P384.Avx2.HComb.sum1 8 SLOTS)) (.block Avx2N.mlN))) : Prog isa) = seqC Avx2N.sqN Avx2N.mlN uA' := rfl
+
+theorem sum_eq4 : Impl.Fe48.X86_64.P384.Avx2.HComb4.sum.inlineAll = .seq (seqC Avx2N.sqN Avx2N.mlN uA')
+    (.seq (.block Impl.Fe48.X86_64.P384.Avx2.HComb4.riO) (seqC Avx2N.sqN Avx2N.mlN uB')) := rfl
+
+/-- The sum of the accumulators, in projective coordinates (`Wide.lean`'s with `ρ = 1`). -/
+theorem sum4_ok {s : State} (hc : CRN base s) {A B : J3 p} (hH : HoldsA U 0 8 s accK (accV A B)) :
+    WP isa Impl.Fe48.X86_64.P384.Avx2.HComb4.sum.inlineAll s fun t => CKN base [] s t ∧ CRN base t ∧ HoldsA U 0 8 t one4A (Wide.sX 1 (A.add B)) := by
+  have hU : HoldsA U 0 8 s accK (Wide.uX 1 A B) := hH.congr fun i hi => by
+    have hi : i < 8 := hi
+    rcases (by omega : i = 0 ∨ i = 1 ∨ i = 2 ∨ i = 3 ∨ i = 4 ∨ i = 5 ∨ i = 6 ∨ i = 7) with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl <;>
+      simp [accV, Wide.uX, VG.Proof.Fe48.X86_64.Comb.cX, Fin.mul_one]
+  rw [sum_eq4]
+  refine WP.seq (WP.mono (run_okA prodsG hX40 (by decide) uA_run hc.ctx hU (y := seqX (Wide.uX 1 A B) uA') fun _ _ => rfl) fun a ⟨va, _, Ha⟩ => ?_)
+  have la : CKN base [] s a := .vs hc.cr.scr.rdi va
+  have ra := hc.ck la (by decide)
+  refine WP.seq (WP.mono (lin_okA hX40 (by decide) ra.ctx (HoldsA.mk Ha (K' := [⟨192, 0, 1, 0⟩]) (y := fun _ => (1 : Fin p)) fun i hi => by
+    have hi : i = 0 := by simpa using hi
+    subst hi; exact one_hold ra) riO_chk) fun b ⟨⟨_, rb'⟩, Hb⟩ => ?_)
+  have lb : CKN base [] a b := .vs ra.cr.scr.rdi (rb'.vs ra.ctx.small)
+  have rb := ra.ck lb (by decide)
+  have Hb' := holds_leA Hb riO_le fun j hj => riOO_x _ (by simp only [uMA, List.length_append, List.length_cons, List.length_nil] at hj; omega)
+  refine WP.mono (run_okA prodsG hX40 (by decide) uB_run rb.ctx Hb' (y := Wide.sX 1 (A.add B)) fun i hi => by
+    rw [seqX_uB]
+    refine Wide.sumX 8 102 SLOTS 1 A B (fun j hj => ?_) ?_ i hi
+    · rw [ite_eq_left (show j < uMA.length by simp only [uMA, List.length_cons, List.length_nil]; omega), ← seqX_uA]
+    · rw [ite_eq_right (show ¬ 8 < uMA.length by decide)]) fun t ⟨vt, _, Ht⟩ => ?_
+  have lt : CKN base [] b t := .vs rb.cr.scr.rdi vt
+  exact ⟨(la.trans lb).trans lt, rb.ck lt (by decide), Ht⟩
 end
 
 end VG.Proof.Fe48.X86_64.P384.Avx2.HComb4
