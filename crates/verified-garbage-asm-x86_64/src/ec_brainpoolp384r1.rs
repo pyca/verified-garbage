@@ -27,7 +27,8 @@ call {vg_brainpoolp384r1_setup}
 .base64 "D7aEH5ANAABIicJIg+IBiJTfsAgAAEiJwkjR6kiD4gGIlN+xCAAASInCSMHqAkiD4gGIlN+yCAAASInCSMHqA0iD4gGIlN+zCAAASInCSMHqBEiD4gGIlN+0CAAASInCSMHqBUiD4gGIlN+1CAAASInCSMHqBkiD4gGIlN+2CAAASInCSMHqB0iD4gGIlN+3CAAASIPDAUiD+zg="
 jne 20b
 call {vg_brainpoolp384r1_comb_g}
-call {vg_brainpoolp384r1_inv_mod_p}
+.base64 "SItHQEiJh3ADAABIi0dISImHeAMAAEiLR1BIiYeAAwAASItHWEiJh4gDAABIi0dgSImHkAMAAEiLR2hIiYeYAwAASIuHQAMAAEiJh6ADAABIi4dIAwAASImHqAMAAEiLh1ADAABIiYewAwAASIuHWAMAAEiJh7gDAABIi4dgAwAASImHwAMAAEiLh2gDAABIiYfIAwAASLglyJ7qbKlumkiJh9APAABIuIMF/hCSYdz3SImH4AUAAEi4izgpLtPt511IiYfoBQAASLhLc+7f8tacgUiJh/AFAABIuM1Zx3hd5JqySImH+AUAAEi41cKNMB+C0idIiYcABgAASLjVL/t6a11GHEiJhwgGAAA="
+call {vg_inv6}
 call {vg_brainpoolp384r1_affine_x}
 .base64 "ScfAEAMAAEnHwbAFAAA="
 call {vg_brainpoolp384r1_mul_p}
@@ -37,7 +38,7 @@ call {vg_brainpoolp384r1_mul_p}
 .p2align 6"#,
         vg_brainpoolp384r1_setup = sym super::ec_brainpoolp384r1::vg_brainpoolp384r1_setup::vg_brainpoolp384r1_setup,
         vg_brainpoolp384r1_comb_g = sym super::ec_brainpoolp384r1::vg_brainpoolp384r1_comb_g::vg_brainpoolp384r1_comb_g,
-        vg_brainpoolp384r1_inv_mod_p = sym super::ec_brainpoolp384r1::vg_brainpoolp384r1_inv_mod_p::vg_brainpoolp384r1_inv_mod_p,
+        vg_inv6 = sym super::ec_brainpoolp384r1::vg_inv6::vg_inv6,
         vg_brainpoolp384r1_affine_x = sym super::ec_brainpoolp384r1::vg_brainpoolp384r1_affine_x::vg_brainpoolp384r1_affine_x,
         vg_brainpoolp384r1_mul_p = sym super::ec_brainpoolp384r1::vg_brainpoolp384r1_mul_p::vg_brainpoolp384r1_mul_p,
     )
@@ -52,21 +53,13 @@ pub(crate) mod vg_brainpoolp384r1_affine_x;
 pub(crate) mod vg_brainpoolp384r1_comb_g;
 
 #[rustfmt::skip]
-#[path = "internal/vg_brainpoolp384r1_inv_ab.rs"]
-pub(crate) mod vg_brainpoolp384r1_inv_ab;
-
-#[rustfmt::skip]
-#[path = "internal/vg_brainpoolp384r1_inv_fg.rs"]
-pub(crate) mod vg_brainpoolp384r1_inv_fg;
-
-#[rustfmt::skip]
-#[path = "internal/vg_brainpoolp384r1_inv_mod_p.rs"]
-pub(crate) mod vg_brainpoolp384r1_inv_mod_p;
-
-#[rustfmt::skip]
 #[path = "internal/vg_brainpoolp384r1_mul_p.rs"]
 pub(crate) mod vg_brainpoolp384r1_mul_p;
 
 #[rustfmt::skip]
 #[path = "internal/vg_brainpoolp384r1_setup.rs"]
 pub(crate) mod vg_brainpoolp384r1_setup;
+
+#[rustfmt::skip]
+#[path = "internal/vg_inv6.rs"]
+pub(crate) mod vg_inv6;
