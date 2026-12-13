@@ -5,7 +5,8 @@
 // gives.
 
 vg_keccak_squeeze_scratch_sha3:
-	str x30, [sp, #-16]!
+	sub sp, sp, #16
+	str x30, [sp, #0]
 	str x19, [x5, #512]
 	str x20, [x5, #520]
 	str x21, [x5, #528]
@@ -59,6 +60,7 @@ vg_keccak_squeeze_scratch_sha3:
 	ldr x23, [x20, #544]
 	ldr x24, [x20, #552]
 	ldr x20, [x20, #520]
-	ldr x30, [sp], #16
+	ldr x30, [sp, #0]
+	add sp, sp, #16
 	ret
 	.p2align 6

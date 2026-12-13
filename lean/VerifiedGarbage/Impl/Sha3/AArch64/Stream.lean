@@ -1,6 +1,7 @@
 module
 
 public import VerifiedGarbage.Impl.Sha3.AArch64.Callee
+public import VerifiedGarbage.Impl.StackScratch.AArch64
 
 /-!
 # The SHA-3 sponge: AArch64 implementation
@@ -115,7 +116,7 @@ def absorbMainWith (c : Callee) : Prog isa :=
 
 /-- `absorb`, including its single link-register frame. -/
 def absorbWith (c : Callee) : Prog isa :=
-  .frame (.push .x30) (absorbMainWith c) (.pop .x30)
+  Impl.StackScratch.AArch64.saving .x30 (absorbMainWith c)
 
 /-! ## `pad` -/
 
@@ -126,7 +127,7 @@ def padMainWith (c : Callee) : Prog isa :=
       .movz .x .x11 0x80 0, .logic .eor .x .x10 .x10 .x11, .strb .x10 .x9 0, mov .x1 .x4])
     (.call c.name c.code)
 
-def padWith (c : Callee) : Prog isa := .frame (.push .x30) (padMainWith c) (.pop .x30)
+def padWith (c : Callee) : Prog isa := Impl.StackScratch.AArch64.saving .x30 (padMainWith c)
 
 /-! ## `squeeze` -/
 
@@ -151,6 +152,6 @@ def squeezeMainWith (c : Callee) : Prog isa :=
   (.seq (.ite (.zero .x .x24) (.block []) (.loop (squeezeBodyWith c) (.nonzero .x .x24)))
     (.block (mov .x0 .x22 :: restore)))
 
-def squeezeWith (c : Callee) : Prog isa := .frame (.push .x30) (squeezeMainWith c) (.pop .x30)
+def squeezeWith (c : Callee) : Prog isa := Impl.StackScratch.AArch64.saving .x30 (squeezeMainWith c)
 
 end VG.Impl.Sha3.AArch64.Stream

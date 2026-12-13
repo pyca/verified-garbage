@@ -5,7 +5,8 @@
 // gives.
 
 vg_keccak_pad_scratch_sha3:
-	str x30, [sp, #-16]!
+	sub sp, sp, #16
+	str x30, [sp, #0]
 	add x9, x0, x2
 	ldrb w10, [x9, #0]
 	eor x10, x10, x3
@@ -18,6 +19,7 @@ vg_keccak_pad_scratch_sha3:
 	strb w10, [x9, #0]
 	add x1, x4, #0
 	bl {vg_keccak_f1600_sha3}
-	ldr x30, [sp], #16
+	ldr x30, [sp, #0]
+	add sp, sp, #16
 	ret
 	.p2align 6
