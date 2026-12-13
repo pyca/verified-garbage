@@ -13,6 +13,21 @@ pub(crate) unsafe extern "C" fn vg_bignum_mont_tail() {
     core::arch::naked_asm!(
         r#".option push
 .option arch, +m, +c
+c.nop
+c.nop
+c.nop
+c.nop
+c.nop
+c.nop
+c.nop
+c.nop
+c.nop
+c.nop
+c.nop
+c.nop
+c.nop
+c.nop
+c.nop
 .base64 "qoIug5aFPo4TjxIAAURGhQ=="
 20:
 .base64 "IzCOACEOfR8="
