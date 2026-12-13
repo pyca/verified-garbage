@@ -631,4 +631,101 @@ theorem qStep_ok (hc : BaseCfgOk c) (hn : Ecw.NOk c.n) (ha : c.C.a ≠ 0) (hC : 
     exact R₃
   · intro m hm; rw [k₄.mem]; exact E₃ m hm
 
+/-- `R = 16 R` by four doublings, `x19 = jj` kept. -/
+theorem quadW_ok (hc : BaseCfgOk c) (hn : Ecw.NOk c.n) (ha : c.C.a ≠ 0) (hC : Law c.C) {P : Point c.C}
+    (hP : onCurve c.C P = true) {base : Addr} {s₀ : State} (hW : WCon c base s₀.mem) {jj a : Nat} (hjj : jj < 2 ^ 16)
+    {t : State} (hs : Scr t base size) (hk : KeepRegs (.x30 :: powClob c.n) s₀ t)
+    (hu : Unch base (gBodyW c) s₀.mem t.mem) (h19 : t.gpr .x19 = BitVec.ofNat 64 jj)
+    (hR : PtAt c base t.mem (c.sl RX) (mul a P)) (hT : ∀ m < 16, PtAt c base t.mem (Ecw.ent c.n m) (mul m P)) :
+    WP isa (GeneralMul.quadW c) t fun t' => QInv c base P s₀ jj a 0 t' := by
+  rw [GeneralMul.quadW]
+  refine WP.seq (WP.mono (quadPre_ok t hjj h19) fun t₁ ⟨b₁, k₁⟩ => ?_)
+  refine countLoopR_ok (r := .x2) (n := 4) (Inv := fun q t' => QInv c base P s₀ jj a q t') (by decide)
+    (fun q t' h1 h2 I => qStep_ok hc hn ha hC hP hW hjj h1 h2 I) (fun _ I => I) (by decide)
+    ⟨hs.of_keeps k₁ (by decide), hk.trans ((Keeps.regs k₁).mono fun r hr => by
+        simp only [List.mem_cons, List.not_mem_nil, or_false] at hr
+        rcases hr with rfl | rfl <;> simp [powClob, clob]),
+      by rw [k₁.mem]; exact hu, b₁, by rw [k₁.mem, show 2 ^ (4 - 4) * a = a by simp]; exact hR,
+      fun m hm => by rw [k₁.mem]; exact hT m hm⟩
+
+/-- `x3 = n` and `x2 = x19`. -/
+theorem setX2_ok (h8 : c.n ≤ 8) (s : State) :
+    WP isa (.block [GeneralMul.setN c, .addImm .x .x2 .x19 0]) s fun t =>
+      t.gpr .x3 = BitVec.ofNat 64 c.n ∧ t.gpr .x2 = s.gpr .x19 ∧ Keeps [.x3, .x2] s t := by
+  rw [← List.singleton_append, WP.block_append_iff]
+  refine WP.mono (setN_ok h8 s) fun t₁ ⟨e3, k₁⟩ => ?_
+  apply WP.of_runBlock
+  simp only [runBlock_cons, runStep_some, runBlock_nil, exec, read_x, show (0 : Nat) < 4096 by decide,
+    ite_true, RegUpd.gpr_write, ite_false, reduceCtorEq, BitVec.setWidth_eq, Option.some.injEq, exists_eq_left',
+    BitVec.add_zero]
+  refine ⟨e3, k₁.gpr _ (by decide), fun r hr => ?_, k₁.mem, k₁.rd, k₁.wr, k₁.sp⟩
+  simp only [List.mem_cons, List.not_mem_nil, or_false, not_or] at hr
+  simp only [RegUpd.gpr_write, hr.2, ite_false]
+  exact k₁.gpr _ (by simp [hr.1])
+
+/-- The nibbles' loop at `x19 = j`: `R = [k >>> 4 j]P`. -/
+structure SInv (c : Cfg) (base : Addr) (P : Point c.C) (s₀ : State) (k : Nat) (j : Nat) (t : State) : Prop where
+  scr : Scr t base size
+  keep : KeepRegs (.x30 :: powClob c.n) s₀ t
+  unch : Unch base (gBodyW c) s₀.mem t.mem
+  x19 : t.gpr .x19 = BitVec.ofNat 64 j
+  r : PtAt c base t.mem (c.sl RX) (mul (k >>> (4 * j)) P)
+  tbl : ∀ m < 16, PtAt c base t.mem (Ecw.ent c.n m) (mul m P)
+
+theorem stepW_ok (hc : BaseCfgOk c) (hn : Ecw.NOk c.n) (ha : c.C.a ≠ 0) (hC : Law c.C) {P : Point c.C}
+    (hP : onCurve c.C P = true) {base : Addr} {s₀ : State} (hW : WCon c base s₀.mem) {k : Nat}
+    (hk : k = wordsVal s₀.mem base (c.sl K) c.n) {j : Nat} {t : State} (hj1 : 1 ≤ j) (hj : j ≤ 16 * c.n)
+    (I : SInv c base P s₀ k j t) :
+    WP isa (GeneralMul.stepW c) t fun t' => SInv c base P s₀ k (j - 1) t' ∧ t'.gpr .x19 = BitVec.ofNat 64 (j - 1) := by
+  have h8 := hn.le
+  have h0 := hn.pos
+  have hnw := I.scr.nowrap
+  have hp := pcs_ge c.n
+  have hp' := pcs_le h0
+  have hsz : size = 8192 := rfl
+  rw [GeneralMul.stepW]
+  refine WP.seq (WP.mono (decCounter_ok t hj1 (by omega) I.x19) fun t₁ ⟨b₁, k₁⟩ => ?_)
+  have m₁ : t₁.mem = t.mem := k₁.mem
+  refine WP.seq (WP.mono (quadW_ok hc hn ha hC hP hW (jj := j - 1) (a := k >>> (4 * j)) (by omega)
+    (I.scr.of_keeps k₁ (by decide)) (I.keep.trans ((Keeps.regs k₁).mono x19_powClob)) (by rw [m₁]; exact I.unch) b₁
+    (by rw [m₁]; exact I.r) (fun m hm => by rw [m₁]; exact I.tbl m hm)) fun t₂ Q₂ => ?_)
+  refine WP.seq (WP.mono (setX2_ok h8 t₂) fun t₃ ⟨e3, e2, k₃⟩ => ?_)
+  have m₃ : t₃.mem = t₂.mem := k₃.mem
+  have hs₃ := Q₂.scr.of_keeps k₃ (by decide)
+  have b₂ : t₂.gpr .x19 = BitVec.ofNat 64 (j - 1) := by rw [Q₂.x19, Nat.zero_mul, Nat.add_zero]
+  rw [b₂] at e2
+  refine WP.seq (WP.mono (Ecw.hSelect_ok hs₃ hn e3 (j := j - 1) e2 (by omega)) fun t₄ ⟨C₄, U₄, K₄⟩ => ?_)
+  have hs₄ := K₄.scr hs₃ (by decide)
+  -- The digit.
+  have hd : Ecw.dgt (t₃.mem (off base (Ecw.so c.n K + (j - 1) / 2))) (j - 1) = (k >>> (4 * (j - 1))) % 16 := by
+    have hK : Ecw.so c.n K = c.sl K := so_eq
+    have hKl := sl_le c (by omega) (i := K) (by decide)
+    rw [hK, m₃, Q₂.unch.byte (fun w hw => by
+        have := apart_gBodyW h8 h0 (i := K) (by decide) (by decide) (by decide) (by decide) w hw
+        omega) (by omega), dgt_eq (n := c.n) (by omega), ← hk]
+  have hTX : Ecw.so c.n TX = c.sl TX := so_eq
+  rw [hd, m₃, hTX] at C₄
+  rw [m₃, hTX] at U₄
+  have T₄ := (Q₂.tbl _ (Nat.mod_lt _ (by decide))).cpd C₄
+  have R₄ := Q₂.r.unch U₄ (by rw [← so_eq (i := TX)]; exact r_apart_t h0) (by have := slRX24 (c := c) (by omega); omega)
+  have E₄ : ∀ m < 16, PtAt c base t₄.mem (Ecw.ent c.n m) (mul m P) := fun m hm =>
+    (Q₂.tbl m hm).unch U₄ (by rw [← so_eq (i := TX)]; exact ent_apart_t h8) (by have := ent_le (n := c.n) hm; omega)
+  have U₄' := ub_cover Q₂.unch U₄ (cov_tx rfl)
+  obtain hW₄ := hW.unch h8 h0 hnw U₄'
+  refine WP.mono (sumAdd_ok hc ha hC hP hs₄ hW₄ R₄ T₄) fun t₅ ⟨K₅, hs₅, V₅, R₅⟩ => ?_
+  have b₅ : t₅.gpr .x19 = BitVec.ofNat 64 (j - 1) := by
+    rw [K₅.gpr _ (fun h => (List.mem_cons.mp h).elim (by decide) (x19_not_clob _)), K₄.gpr _ (by decide),
+      k₃.gpr _ (by decide)]
+    exact b₂
+  refine ⟨⟨hs₅, ?_, ub_sum U₄' V₅, b₅, ?_, fun m hm =>
+    (E₄ m hm).unch V₅ (ent_apart_sl h8 (by decide)) (by have := ent_le (n := c.n) hm; omega)⟩, b₅⟩
+  · exact ((Q₂.keep.trans ((Keeps.regs k₃).mono fun r hr => by
+        simp only [List.mem_cons, List.not_mem_nil, or_false] at hr
+        rcases hr with rfl | rfl <;> simp [powClob, clob])).trans
+      ((ekeep_regs K₄).mono (hClob_powClob hn))).trans (K₅.mono clob_powClob)
+  · rw [show (2 : Nat) ^ (4 - 0) = 16 from rfl] at R₅
+    rw [← nib_split k j hj1]
+    exact R₅
+
+
 end VG.Proof.Ecdsa.AArch64
