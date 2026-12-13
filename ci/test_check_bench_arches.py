@@ -763,8 +763,10 @@ class Selection(unittest.TestCase):
         shards = -(-int(estimate) // planner.SHARD_SECONDS)
         self.assertGreater(shards, 4)
         for arch in planner.PLATFORMS:
+            n = -(-int(estimate) // planner.SHARD_SECONDS_OF.get(arch, planner.SHARD_SECONDS))
             self.assertEqual([(r['modules'], r['shard']) for r in rows if r['arch'] == arch and not r['cpu-features']],
-                             [('', f'{i}/{shards}') for i in range(1, shards + 1)])
+                             [('', f'{i}/{n}') for i in range(1, n + 1)])
+        self.assertGreater(len([r for r in rows if r['arch'] == 'riscv64']), shards)
         self.assertTrue(all(r['modules'] for r in rows if r['cpu-features']))
         self.assertLessEqual(len(rows), planner.MAX_JOBS)
         configurations = self.configurations(planner.manual('aarch64'), 'aarch64')

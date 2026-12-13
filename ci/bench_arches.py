@@ -309,6 +309,12 @@ BENCHMARKS_PER_JOB = 40
 # building.
 ESTIMATES = "ci/bench_estimates.json"
 SHARD_SECONDS = 14 * 60
+# Smaller shards where measuring takes longer than the estimate, besides a
+# longer build: on the C910 (riscv64), shards of 14 estimated minutes took
+# 17-19 minutes and more to measure (each run sets its benchmark up again,
+# RSA keys among them), after 5 minutes of building and 5 of listing the
+# groups (which sets every benchmark up), and most passed the timeout.
+SHARD_SECONDS_OF = {"riscv64": 8 * 60}
 
 # The jobs a workflow's matrix may have (GitHub's limit).
 MAX_JOBS = 256
@@ -1464,12 +1470,13 @@ def full_platforms(arch, catalog, table, configurations=None, sources_of=sources
     """The matrix entries of a run of every benchmark on `arch`: those of
     `full_configurations`, or every benchmark in each of `configurations`,
     each in as many shards as keep its estimate (`estimated_seconds`) within
-    `SHARD_SECONDS`."""
+    `SHARD_SECONDS` (`SHARD_SECONDS_OF` where it has `arch`)."""
+    target = SHARD_SECONDS_OF.get(arch, SHARD_SECONDS)
     runs = ([(features, ALL) for features in configurations] if configurations is not None
             else full_configurations(arch, catalog, sources_of))
     return [p for features, modules in runs
             for p in platforms(arch, modules, configurations=[features], shards=max(
-                1, -(-int(estimated_seconds(modules, catalog, table)) // SHARD_SECONDS)))]
+                1, -(-int(estimated_seconds(modules, catalog, table)) // target)))]
 
 
 def manual(arch_names="", cpu_features="", modules=""):
