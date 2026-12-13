@@ -83,7 +83,7 @@ theorem p384vx_nv : p384vx.n = p384v.n := rfl
 
 theorem p384vx_combWords : p384vx.combWords p384GTab = p384GW := by
   unfold p384GW Cfg.combWords Cfg.R
-  rw [p384vx_Cv, p384vx_nv]
+  rw [p384vx_Cv, p384vx_nv, show p384vx.colsH = p384v.colsH from rfl]
 
 theorem p384v_combConsts : p384v.combConsts = [("VG_P384_GTAB", p384GW)] := by
   unfold Cfg.combConsts
