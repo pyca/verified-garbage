@@ -312,7 +312,7 @@ call {vg_ecdsa_p384_verify_tail}
         vg_inv6 = sym super::ec_p384::vg_inv6::vg_inv6,
         vg_ecdsa_p384_verify_uv = sym super::ecdsa_p384::vg_ecdsa_p384_verify_uv::vg_ecdsa_p384_verify_uv,
         vg_p384_mul_mod_p = sym super::ec_p384::vg_p384_mul_mod_p::vg_p384_mul_mod_p,
-        vg_p384_consts_avx2 = sym super::ecdh_p384::vg_p384_consts_avx2::vg_p384_consts_avx2,
+        vg_p384_consts_avx2 = sym super::ec_p384::vg_p384_consts_avx2::vg_p384_consts_avx2,
         vg_p384_table_double_avx2 = sym super::ecdh_p384::vg_p384_table_double_avx2::vg_p384_table_double_avx2,
         vg_p384_table_add_avx2 = sym super::ecdh_p384::vg_p384_table_add_avx2::vg_p384_table_add_avx2,
         vg_p384_table_z_avx2 = sym super::ecdh_p384::vg_p384_table_z_avx2::vg_p384_table_z_avx2,

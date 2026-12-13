@@ -133,6 +133,10 @@ call {vg_p384_mul_mod_p}
 pub(crate) mod vg_inv6;
 
 #[rustfmt::skip]
+#[path = "internal/vg_p384_consts_avx2.rs"]
+pub(crate) mod vg_p384_consts_avx2;
+
+#[rustfmt::skip]
 #[path = "internal/vg_p384_hcomb4_dbl2_avx2.rs"]
 pub(crate) mod vg_p384_hcomb4_dbl2_avx2;
 

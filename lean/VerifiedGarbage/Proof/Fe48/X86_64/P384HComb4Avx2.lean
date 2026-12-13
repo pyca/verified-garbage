@@ -1492,16 +1492,29 @@ theorem shifts_ok {s : State} (hs : Scr s base 8192) : WP isa Impl.Fe48.X86_64.P
   have I : SInv base s a (47 + 1) := ⟨hs.of_keepRegs ka (by decide), ra, ka.mono (by decide), fun x _ => by rw [ma], rfl, rfl, rfl⟩
   refine WP.mono (shLoop_ok 47 a (by decide) I) fun t It => ⟨It.v1, It.v2, It.v3, It.keep, It.unch.outside (by decide)⟩
 
-theorem init4_ok {s : State} (hs : Scr s base 8192) : WP isa Impl.Fe48.X86_64.P384.Avx2.HComb4.init s fun t => CRN base t ∧
+theorem knumLo_lt : VG.Impl.Fe48.X86_64.P384.knum .avx2 < 2 ^ (64 * 28) := by decide +kernel
+theorem knumLo_words : ∀ i < 28, VG.Impl.Fe48.X86_64.P384.knum .avx2 / 2 ^ (64 * i) % 2 ^ 64 = cstN.getD i 0 := by decide +kernel
+theorem knumHi_lt : Impl.Fe48.X86_64.P384.Avx2.HComb4.knumHi < 2 ^ (64 * 16) := by decide +kernel
+theorem knumHi_words : ∀ j < 16, Impl.Fe48.X86_64.P384.Avx2.HComb4.knumHi / 2 ^ (64 * j) % 2 ^ 64 = cstN.getD (28 + j) 0 := by decide +kernel
+
+theorem init_eq : Impl.Fe48.X86_64.P384.Avx2.HComb4.init.inlineAll =
+    .seq (.block (setConst 28 3296 (VG.Impl.Fe48.X86_64.P384.knum .avx2))) Impl.Fe48.X86_64.P384.Avx2.HComb4.initR := rfl
+
+theorem init4_ok {s : State} (hs : Scr s base 8192) : WP isa Impl.Fe48.X86_64.P384.Avx2.HComb4.init.inlineAll s fun t => CRN base t ∧
     KeepRegs [.rax, .rdx, .r8, .r10, .rbx] s t ∧ Unch base iW s.mem t.mem ∧
     ∀ q < 1536, t.mem (off base (6272 + q)) = if (hX4 (wordsVal s.mem base 1552 6 + c0)).testBit q then 1 else 0 := by
   have hn := hs.nowrap
-  unfold Impl.Fe48.X86_64.P384.Avx2.HComb4.init
-  refine WP.seq (WP.mono (addConst_ok hs (n := 6) (src := 1552) (dst := 3776) (c := c0) (by decide) (by decide) (by decide) (by decide)
-    c0_lt7 (k_c0 (wordsVal_lt s.mem base 1552 6))) fun a ⟨av, ka, Oa⟩ => ?_)
-  have ha := hs.of_keepRegs ka (by decide)
+  rw [init_eq]
+  refine WP.seq (WP.mono (setConst_ok hs (n := 28) (o := 3296) (x := VG.Impl.Fe48.X86_64.P384.knum .avx2) (by decide) knumLo_lt)
+    fun k0 ⟨cv, kk, Ok⟩ => ?_)
+  have hk0 := hs.of_keepRegs kk (by decide)
+  have e1552 : wordsVal k0.mem base 1552 6 = wordsVal s.mem base 1552 6 := Ok.wordsVal (by omega) (by omega)
+  unfold Impl.Fe48.X86_64.P384.Avx2.HComb4.initR
+  refine WP.seq (WP.mono (addConst_ok hk0 (n := 6) (src := 1552) (dst := 3776) (c := c0) (by decide) (by decide) (by decide) (by decide)
+    c0_lt7 (k_c0 (wordsVal_lt k0.mem base 1552 6))) fun a ⟨av, ka, Oa⟩ => ?_)
+  have ha := hk0.of_keepRegs ka (by decide)
   refine WP.seq (WP.mono (bits_ok ha (n := 7) (src := 3776) (dst := 6272) (by decide) (by decide) (by decide) (by decide) (by decide)) fun b ⟨bv, kb, Ob⟩ => ?_)
-  rw [av] at bv
+  rw [av, e1552] at bv
   have hb := ha.of_keepRegs kb (by decide)
   refine WP.seq (WP.mono (shifts_ok hb) fun f ⟨v1, v2, v3, kf, Of⟩ => ?_)
   have hf := hb.of_keepRegs kf (by decide)
@@ -1510,22 +1523,30 @@ theorem init4_ok {s : State} (hs : Scr s base 8192) : WP isa Impl.Fe48.X86_64.P3
   refine WP.mono (setConst_ok hf (n := 32) (o := 5120) (x := 1) (by decide) (by decide)) fun g ⟨gv, kg, Og⟩ => ?_
   have hg := hf.of_keepRegs kg (by decide)
   rw [WP.block_append_iff]
-  refine WP.mono (setConst_ok hg (n := 44) (o := 3296) (x := Avx2.knumN) (by decide) knumN_lt) fun h ⟨hv, kh, Oh⟩ => ?_
+  refine WP.mono (setConst_ok hg (n := 16) (o := 3520) (x := Impl.Fe48.X86_64.P384.Avx2.HComb4.knumHi) (by decide) knumHi_lt) fun h ⟨hv, kh, Oh⟩ => ?_
   have hh := hg.of_keepRegs kh (by decide)
   rw [WP.block_append_iff]
   refine WP.mono (setConst_ok hh (n := 24) (o := 5376) (x := Impl.Fe48.X86_64.P384.Avx2.HComb4.mkNum) (by decide) mkNum_lt)
     fun h2 ⟨mv, kh2, Oh2⟩ => ?_
   have hh2 := hh.of_keepRegs kh2 (by decide)
   refine WP.mono (ptr4_ok h2) fun t ⟨⟨t10, tm⟩, kt⟩ => ?_
-  have K : KeepRegs [.rax, .rdx, .r8, .r10, .rbx] s t := (((ka.mono (by decide)).trans (kb.mono (by decide))).trans
+  have K : KeepRegs [.rax, .rdx, .r8, .r10, .rbx] s t := ((((kk.mono (by decide)).trans (ka.mono (by decide))).trans (kb.mono (by decide))).trans
     ((kf.mono (by decide)).trans ((kg.mono (by decide)).trans (kh.mono (by decide))))).trans
     ((kh2.mono (by decide)).trans (kt.mono (by decide)))
   have kw (i : Nat) (hi : i < 44) : word t.mem base (3296 + 8 * i) = BitVec.ofNat 64 (cstN.getD i 0) := by
     apply BitVec.eq_of_toNat_eq
-    rw [tm, Oh2.unch.word (fun w hw => by simp only [List.mem_singleton] at hw; subst hw; dsimp only; omega) (by omega),
-      ← wordsVal_word (o := 3296) hi, hv, BitVec.toNat_ofNat, knumN_words i hi]
     have : cstN.getD i 0 < 2 ^ 64 := by revert i; decide
-    omega
+    rw [tm, Oh2.unch.word (fun w hw => by simp only [List.mem_singleton] at hw; subst hw; dsimp only; omega) (by omega)]
+    rcases Nat.lt_or_ge i 28 with h28 | h28
+    · have U := ((Oa.unch.trans Ob.unch).trans Of.unch).trans (Og.unch.trans Oh.unch)
+      rw [U.word (fun w hw => by
+          simp only [List.cons_append, List.nil_append, List.mem_cons, List.not_mem_nil, or_false] at hw
+          rcases hw with rfl | rfl | rfl | rfl | rfl <;> dsimp only <;> omega) (by omega),
+        ← wordsVal_word (o := 3296) (n := 28) h28, cv, BitVec.toNat_ofNat, knumLo_words i h28]
+      omega
+    · rw [show 3296 + 8 * i = 3520 + 8 * (i - 28) by omega, ← wordsVal_word (o := 3520) (n := 16) (j := i - 28) (by omega), hv,
+        BitVec.toNat_ofNat, knumHi_words (i - 28) (by omega), show 28 + (i - 28) = i by omega]
+      omega
   have ow (i : Nat) (hi : i < 8) : word t.mem base (5120 + 32 * i) = BitVec.ofNat 64 (if i = 0 then 1 else 0) := by
     apply BitVec.eq_of_toNat_eq
     rw [tm, Oh2.unch.word (fun w hw => by simp only [List.mem_singleton] at hw; subst hw; dsimp only; omega) (by omega),
@@ -1542,7 +1563,7 @@ theorem init4_ok {s : State} (hs : Scr s base 8192) : WP isa Impl.Fe48.X86_64.P3
   refine ⟨⟨⟨hs.of_keepRegs K (by decide), fun i hi => (kw i (by omega)).trans (congrArg _ (k28 i (len28 ▸ hi))), by rw [t10, hh2.rdi]⟩,
     fun i hi => ?_, ow, mk⟩, K, ?_, fun q hq => ?_⟩
   · rw [show 3520 + 8 * i = 3296 + 8 * (28 + i) by omega]; exact kw _ (by omega)
-  · rw [tm]; exact (((Oa.unch.trans Ob.unch).trans Of.unch).trans ((Og.unch.trans Oh.unch).trans Oh2.unch)).cover
+  · rw [tm]; exact (((Ok.unch.trans (Oa.unch.trans Ob.unch)).trans Of.unch).trans ((Og.unch.trans Oh.unch).trans Oh2.unch)).cover
       (by decide)
   · have Ugh := (Og.unch.trans Oh.unch).trans Oh2.unch
     have tq : t.mem (off base (6272 + q)) = f.mem (off base (6272 + q)) := by
@@ -1806,7 +1827,7 @@ theorem comb4_ok {M : Impl.Mont.Mod} (h : MP M) (hI : (fprogB M [.mul 832 832 88
     WP isa (Impl.Fe48.X86_64.P384.Avx2.HComb4.comb M).inlineAll s fun t => KeepRegs (powClob 6) s t ∧ Unch base fW4 s.mem t.mem ∧
       ModOkW M 8192 p t.mem base ∧ (∀ a ∈ [736, 784, 832], wordsVal t.mem base a 6 < p) ∧
       (0 < k → k < Cv.n → k ≠ k1 → k ≠ Cv.n - k1 → Rep Cv (tm base t.mem 736) (tm base t.mem 784) (tm base t.mem 832) (mul k (G Cv))) := by
-  have e0 : (Impl.Fe48.X86_64.P384.Avx2.HComb4.comb M).inlineAll = .seq Impl.Fe48.X86_64.P384.Avx2.HComb4.init
+  have e0 : (Impl.Fe48.X86_64.P384.Avx2.HComb4.comb M).inlineAll = .seq Impl.Fe48.X86_64.P384.Avx2.HComb4.init.inlineAll
       (.seq Impl.Fe48.X86_64.P384.Avx2.HComb4.start.inlineAll
       (.seq (.loop (.seq Impl.Fe48.X86_64.P384.Avx2.HComb4.step.inlineAll (.block [.alu .cmp .rbx (.imm (BitVec.ofNat 32 15))])) .ne)
       (.seq Impl.Fe48.X86_64.P384.Avx2.HComb4.dbl2.inlineAll (.seq Impl.Fe48.X86_64.P384.Avx2.HComb4.dbl2.inlineAll

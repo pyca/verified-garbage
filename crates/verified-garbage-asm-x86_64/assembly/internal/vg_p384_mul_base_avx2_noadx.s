@@ -11,6 +11,7 @@ vg_p384_mul_base_avx2_noadx:
 	mov QWORD PTR [rdi+6104], r13
 	mov QWORD PTR [rdi+6112], r14
 	mov QWORD PTR [rdi+6120], r15
+	call {vg_p384_consts_avx2}
 	movabs rax, -8536024116973704378
 	mov QWORD PTR [rdi+3776], rax
 	movabs rax, 6049171194801269826
@@ -124,41 +125,6 @@ vg_p384_mul_base_avx2_noadx:
 	mov QWORD PTR [rdi+5352], rax
 	mov QWORD PTR [rdi+5360], rax
 	mov QWORD PTR [rdi+5368], rax
-	movabs rax, 281474976710655
-	mov QWORD PTR [rdi+3296], rax
-	mov QWORD PTR [rdi+3304], rax
-	mov QWORD PTR [rdi+3312], rax
-	mov QWORD PTR [rdi+3320], rax
-	mov eax, 16777215
-	mov QWORD PTR [rdi+3328], rax
-	mov QWORD PTR [rdi+3336], rax
-	mov QWORD PTR [rdi+3344], rax
-	mov QWORD PTR [rdi+3352], rax
-	movabs rax, 4611756387171549184
-	mov QWORD PTR [rdi+3360], rax
-	mov QWORD PTR [rdi+3368], rax
-	mov QWORD PTR [rdi+3376], rax
-	mov QWORD PTR [rdi+3384], rax
-	movabs rax, 4611686018427371520
-	mov QWORD PTR [rdi+3392], rax
-	mov QWORD PTR [rdi+3400], rax
-	mov QWORD PTR [rdi+3408], rax
-	mov QWORD PTR [rdi+3416], rax
-	movabs rax, 4611615649683177472
-	mov QWORD PTR [rdi+3424], rax
-	mov QWORD PTR [rdi+3432], rax
-	mov QWORD PTR [rdi+3440], rax
-	mov QWORD PTR [rdi+3448], rax
-	movabs rax, 4611686018427387904
-	mov QWORD PTR [rdi+3456], rax
-	mov QWORD PTR [rdi+3464], rax
-	mov QWORD PTR [rdi+3472], rax
-	mov QWORD PTR [rdi+3480], rax
-	movabs rax, 70368744177664
-	mov QWORD PTR [rdi+3488], rax
-	mov QWORD PTR [rdi+3496], rax
-	mov QWORD PTR [rdi+3504], rax
-	mov QWORD PTR [rdi+3512], rax
 	xor eax, eax
 	mov QWORD PTR [rdi+3520], rax
 	mov QWORD PTR [rdi+3528], rax

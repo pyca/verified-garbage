@@ -295,11 +295,17 @@ from the top down, so that each reads the bytes from `TB + 384` before the first
 def shifts : Prog isa :=
   .seq (.block [.mov32 .rbx (.imm 384)]) (.loop (.block shBody) .ne)
 
-/-- `B`, the table of its bits and its bits from the second, third and fourth on, and the constants. -/
-def init : Prog isa :=
+/-- The constants' words after those of `vg_p384_consts_avx2`. -/
+def knumHi : Nat := Avx2.knumN / 2 ^ (64 * 28)
+
+/-- `B`, the table of its bits and its bits from the second, third and fourth on, and the other constants. -/
+def initR : Prog isa :=
   .seq (.block (WinCfg.addConst 6 KS KD c0)) <| .seq (bits KD TB 56) <| .seq shifts <|
-  .block (one ++ setConst 44 KC Avx2.knumN ++ setConst 24 MK mkNum ++
+  .block (one ++ setConst 16 (KC + 224) knumHi ++ setConst 24 MK mkNum ++
     ([.mov .r10 (.reg .rdi), .alu .add .r10 (.imm (BitVec.ofNat 32 KC))] : List Instr))
+
+/-- The constants of `vg_p384_consts_avx2`, at `KC`, and `initR`. -/
+def init : Prog isa := .seq (VG.Impl.Fe48.X86_64.P384.consts .avx2) initR
 
 /-- Word `rcx` of the words at `d`. -/
 def ixc (d : Nat) : MemOp := { base := .rdi, index := some .rcx, disp := d }
