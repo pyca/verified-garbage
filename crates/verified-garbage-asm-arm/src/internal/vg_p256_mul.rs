@@ -648,7 +648,7 @@ mov r0, r12
 movw r1, #800
 movw r2, #576
 movw r3, #576
-bl {vg_p256_mul_mod_p}
+bl {vg_p256_sqr_mod_p}
 mov lr, r10
 mov r10, lr
 mov r0, r12
@@ -669,14 +669,14 @@ mov r0, r12
 movw r1, #800
 movw r2, #672
 movw r3, #672
-bl {vg_p256_mul_mod_p}
+bl {vg_p256_sqr_mod_p}
 mov lr, r10
 mov r10, lr
 mov r0, r12
 movw r1, #832
 movw r2, #640
 movw r3, #640
-bl {vg_p256_mul_mod_p}
+bl {vg_p256_sqr_mod_p}
 mov lr, r10
 mov r10, lr
 mov r0, r12
@@ -753,7 +753,7 @@ mov r0, r12
 movw r1, #704
 movw r2, #896
 movw r3, #896
-bl {vg_p256_mul_mod_p}
+bl {vg_p256_sqr_mod_p}
 mov lr, r10
 mov r10, lr
 mov r0, r12
@@ -788,7 +788,7 @@ mov r0, r12
 movw r1, #832
 movw r2, #832
 movw r3, #832
-bl {vg_p256_mul_mod_p}
+bl {vg_p256_sqr_mod_p}
 mov lr, r10
 mov r10, lr
 mov r0, r12
@@ -809,14 +809,14 @@ mov r0, r12
 movw r1, #800
 movw r2, #768
 movw r3, #768
-bl {vg_p256_mul_mod_p}
+bl {vg_p256_sqr_mod_p}
 mov lr, r10
 mov r10, lr
 mov r0, r12
 movw r1, #832
 movw r2, #736
 movw r3, #736
-bl {vg_p256_mul_mod_p}
+bl {vg_p256_sqr_mod_p}
 mov lr, r10
 mov r10, lr
 mov r0, r12
@@ -893,7 +893,7 @@ mov r0, r12
 movw r1, #608
 movw r2, #896
 movw r3, #896
-bl {vg_p256_mul_mod_p}
+bl {vg_p256_sqr_mod_p}
 mov lr, r10
 mov r10, lr
 mov r0, r12
@@ -928,7 +928,7 @@ mov r0, r12
 movw r1, #832
 movw r2, #832
 movw r3, #832
-bl {vg_p256_mul_mod_p}
+bl {vg_p256_sqr_mod_p}
 mov lr, r10
 mov r10, lr
 mov r0, r12
@@ -949,14 +949,14 @@ mov r0, r12
 movw r1, #800
 movw r2, #672
 movw r3, #672
-bl {vg_p256_mul_mod_p}
+bl {vg_p256_sqr_mod_p}
 mov lr, r10
 mov r10, lr
 mov r0, r12
 movw r1, #832
 movw r2, #640
 movw r3, #640
-bl {vg_p256_mul_mod_p}
+bl {vg_p256_sqr_mod_p}
 mov lr, r10
 mov r10, lr
 mov r0, r12
@@ -1033,7 +1033,7 @@ mov r0, r12
 movw r1, #704
 movw r2, #896
 movw r3, #896
-bl {vg_p256_mul_mod_p}
+bl {vg_p256_sqr_mod_p}
 mov lr, r10
 mov r10, lr
 mov r0, r12
@@ -1068,7 +1068,7 @@ mov r0, r12
 movw r1, #832
 movw r2, #832
 movw r3, #832
-bl {vg_p256_mul_mod_p}
+bl {vg_p256_sqr_mod_p}
 mov lr, r10
 mov r10, lr
 mov r0, r12
@@ -1089,14 +1089,14 @@ mov r0, r12
 movw r1, #800
 movw r2, #768
 movw r3, #768
-bl {vg_p256_mul_mod_p}
+bl {vg_p256_sqr_mod_p}
 mov lr, r10
 mov r10, lr
 mov r0, r12
 movw r1, #832
 movw r2, #736
 movw r3, #736
-bl {vg_p256_mul_mod_p}
+bl {vg_p256_sqr_mod_p}
 mov lr, r10
 mov r10, lr
 mov r0, r12
@@ -1173,7 +1173,7 @@ mov r0, r12
 movw r1, #608
 movw r2, #896
 movw r3, #896
-bl {vg_p256_mul_mod_p}
+bl {vg_p256_sqr_mod_p}
 mov lr, r10
 mov r10, lr
 mov r0, r12
@@ -1208,7 +1208,7 @@ mov r0, r12
 movw r1, #832
 movw r2, #832
 movw r3, #832
-bl {vg_p256_mul_mod_p}
+bl {vg_p256_sqr_mod_p}
 mov lr, r10
 mov r10, lr
 mov r0, r12
@@ -1236,7 +1236,7 @@ mov r0, r12
 movw r1, #800
 movw r2, #672
 movw r3, #672
-bl {vg_p256_mul_mod_p}
+bl {vg_p256_sqr_mod_p}
 mov lr, r10
 mov r10, lr
 mov r0, r12
@@ -1855,6 +1855,7 @@ ldr r11, [r12, #1532]
 ldr lr, [r12, #1536]
 bx lr",
         vg_p256_mul_mod_p = sym crate::ec_p256::vg_p256_mul_mod_p::vg_p256_mul_mod_p,
+        vg_p256_sqr_mod_p = sym crate::ec_p256::vg_p256_mul_mod_p::vg_p256_sqr_mod_p,
         vg_p256_add_mod_p = sym crate::ec_p256::vg_p256_add_mod_p::vg_p256_add_mod_p,
         vg_p256_sub_mod_p = sym crate::ec_p256::vg_p256_sub_mod_p::vg_p256_sub_mod_p,
     )

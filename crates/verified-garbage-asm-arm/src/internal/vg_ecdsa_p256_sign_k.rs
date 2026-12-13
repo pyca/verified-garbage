@@ -250,7 +250,7 @@ mov r0, r12
 movw r1, #992
 movw r2, #992
 movw r3, #992
-bl {vg_p256_mul_mod_p}
+bl {vg_p256_sqr_mod_p}
 mov lr, r10
 mov r10, lr
 mov r0, r12
@@ -887,6 +887,7 @@ ldr lr, [r12, #32]
 bx lr",
         vg_p256_mul_g = sym crate::ec_p256::vg_p256_mul_g::vg_p256_mul_g,
         vg_p256_mul_mod_p = sym crate::ec_p256::vg_p256_mul_mod_p::vg_p256_mul_mod_p,
+        vg_p256_sqr_mod_p = sym crate::ec_p256::vg_p256_mul_mod_p::vg_p256_sqr_mod_p,
         vg_p256_add_mod_n = sym crate::ecdsa_p256::vg_p256_add_mod_n::vg_p256_add_mod_n,
         vg_p256_mul_mod_n = sym crate::ecdsa_p256::vg_p256_mul_mod_n::vg_p256_mul_mod_n,
         VG_P256_FRAME_CONSTS = sym crate::consts::VG_P256_FRAME_CONSTS,
