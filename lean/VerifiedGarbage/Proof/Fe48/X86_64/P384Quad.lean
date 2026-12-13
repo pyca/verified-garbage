@@ -34,13 +34,18 @@ def hsl (m : MemOp) : MemOp := at_ .rdi (4096 + (m.disp.toNat - 4096) / 2)
 def narG : Instr → Instr
   | .e5op o => match Wide.narO o with | some o' => .eop o' | none => .e5op o
   | .e5Broadcast d m => .evLoad d m
-  | .e5Load d m => .evLoad d (hsl m)
+  | .e5Load d m => .evLoad d (if m.base = .rdi then hsl m else m)
   | .e5Store m r => .evStore (hsl m) r
   | i => i
 
 /-- What each half of the quadrupling's blocks runs. -/
 def nY (l : List Instr) : List Instr := l.map narG
 
+theorem nar_madd1 : Wide.nar geo4 madd1N = some (nY madd1N) := by kernel_rfl
+theorem nar_stSE : Wide.nar geo4 stSE = some (nY stSE) := by kernel_rfl
+theorem nar_madd2 : Wide.nar geo4 madd2L = some (nY madd2L) := by kernel_rfl
+theorem nar_madd3 : Wide.nar geo4 (Comb.madd3 8 W4 true) = some (nY (Comb.madd3 8 W4 true)) := by kernel_rfl
+theorem nar_madd4 : Wide.nar geo4 (Comb.madd4 8 W4 true) = some (nY (Comb.madd4 8 W4 true)) := by kernel_rfl
 theorem nar_quad1 : Wide.nar geo4 quad1 = some (nY quad1) := by kernel_rfl
 theorem nar_stST : Wide.nar geo4 stST = some (nY stST) := by kernel_rfl
 theorem nar_quad2 : Wide.nar geo4 quad2 = some (nY quad2) := by kernel_rfl
@@ -88,6 +93,31 @@ theorem runA (a b : Nat) : decide (Runu (parQ a b) 8 8 U8 [] qK0 qBA qKA) = true
 theorem runB (a b : Nat) : decide (Runu (parQ a b) 8 8 U8 [] qKA qBB qKF) = true := by kernel_rfl
 
 
+
+/-! ## The addition's blocks -/
+
+/-- The elements at an addition's start: the accumulator, `R` and `P`, and the entry. -/
+def mK0 : List Ent := [⟨168, 0, 1⟩, ⟨168, 1, 1⟩, ⟨168, 2, 2⟩, ⟨168, 3, 4⟩, ⟨176, 2, 3⟩, ⟨176, 3, 5⟩, ⟨192, 0, 1⟩, ⟨192, 1, 1⟩]
+def mO1 : List Out := [⟨0, 0, [⟨0, 1, false⟩]⟩, ⟨0, 1, [⟨1, 1, false⟩]⟩, ⟨0, 2, [⟨4, 1, false⟩]⟩, ⟨0, 3, [⟨5, 1, false⟩]⟩, ⟨8, 0, [⟨6, 1, false⟩]⟩, ⟨8, 1, [⟨7, 1, false⟩]⟩, ⟨8, 2, [⟨4, 1, false⟩]⟩, ⟨8, 3, [⟨5, 1, false⟩]⟩, ⟨168, 0, [⟨0, 1, false⟩]⟩, ⟨168, 1, [⟨1, 1, false⟩]⟩, ⟨168, 2, [⟨2, 1, false⟩]⟩, ⟨168, 3, [⟨3, 1, false⟩]⟩, ⟨176, 2, [⟨4, 1, false⟩]⟩, ⟨176, 3, [⟨5, 1, false⟩]⟩]
+def mOS : List Out := [⟨160, 0, [⟨0, 1, false⟩]⟩, ⟨160, 1, [⟨1, 1, false⟩]⟩, ⟨160, 2, [⟨2, 1, false⟩]⟩, ⟨160, 3, [⟨3, 1, false⟩]⟩, ⟨168, 0, [⟨4, 1, false⟩]⟩, ⟨168, 1, [⟨5, 1, false⟩]⟩, ⟨168, 2, [⟨6, 1, false⟩]⟩, ⟨168, 3, [⟨7, 1, false⟩]⟩, ⟨176, 2, [⟨8, 1, false⟩]⟩, ⟨176, 3, [⟨9, 1, false⟩]⟩]
+/-- The elements after the first products, all in slots. -/
+def mKA : List Ent := [⟨160, 0, 1⟩, ⟨160, 1, 1⟩, ⟨160, 2, 1⟩, ⟨160, 3, 1⟩, ⟨168, 0, 1⟩, ⟨168, 1, 1⟩, ⟨168, 2, 2⟩, ⟨168, 3, 4⟩, ⟨176, 2, 3⟩, ⟨176, 3, 5⟩]
+def mO2 : List Out := [⟨0, 0, [⟨0, 1, false⟩]⟩, ⟨0, 1, [⟨4, 1, false⟩]⟩, ⟨0, 2, [⟨7, 1, false⟩]⟩, ⟨0, 3, [⟨9, 1, false⟩]⟩, ⟨8, 0, [⟨3, 1, false⟩]⟩, ⟨8, 1, [⟨3, 1, false⟩]⟩, ⟨8, 2, [⟨3, 1, false⟩]⟩, ⟨8, 3, [⟨3, 1, false⟩]⟩, ⟨160, 0, [⟨0, 1, false⟩]⟩, ⟨160, 1, [⟨1, 1, false⟩]⟩, ⟨160, 2, [⟨2, 1, false⟩]⟩, ⟨168, 0, [⟨4, 1, false⟩]⟩, ⟨168, 1, [⟨5, 1, false⟩]⟩, ⟨168, 2, [⟨6, 1, false⟩]⟩, ⟨168, 3, [⟨7, 1, false⟩]⟩, ⟨176, 2, [⟨8, 1, false⟩]⟩]
+def mO3 : List Out := [⟨0, 0, [⟨8, 1, false⟩]⟩, ⟨0, 1, [⟨5, 1, false⟩]⟩, ⟨0, 2, [⟨11, 1, false⟩]⟩, ⟨0, 3, [⟨9, 1, false⟩]⟩, ⟨8, 0, [⟨3, 1, false⟩]⟩, ⟨8, 1, [⟨3, 1, false⟩]⟩, ⟨8, 2, [⟨2, 3, false⟩, ⟨3, 1, false⟩, ⟨6, 1, true⟩]⟩, ⟨8, 3, [⟨3, 1, false⟩]⟩, ⟨160, 0, [⟨4, 1, false⟩]⟩, ⟨160, 1, [⟨5, 1, false⟩]⟩, ⟨168, 0, [⟨7, 1, false⟩]⟩, ⟨168, 1, [⟨8, 1, false⟩]⟩, ⟨168, 2, [⟨9, 1, false⟩]⟩, ⟨168, 3, [⟨10, 1, false⟩]⟩, ⟨184, 0, [⟨0, 1, false⟩]⟩, ⟨184, 1, [⟨1, 1, false⟩]⟩, ⟨184, 2, [⟨2, 2, true⟩, ⟨3, 1, true⟩, ⟨6, 1, false⟩]⟩]
+def mK4 : List Ent := [⟨0, 0, 1⟩, ⟨0, 1, 1⟩, ⟨0, 2, 1⟩, ⟨0, 3, 1⟩, ⟨160, 0, 1⟩, ⟨160, 1, 1⟩, ⟨168, 0, 1⟩, ⟨168, 1, 1⟩, ⟨168, 2, 2⟩, ⟨168, 3, 4⟩, ⟨184, 0, 1⟩, ⟨184, 1, 1⟩, ⟨184, 2, 4⟩]
+/-- The elements after the addition, or of the accumulator kept. -/
+def mO4 (k : Bool) : List Out := if k then [⟨168, 0, [⟨6, 1, false⟩]⟩, ⟨168, 1, [⟨7, 1, false⟩]⟩, ⟨168, 2, [⟨8, 1, false⟩]⟩, ⟨168, 3, [⟨9, 1, false⟩]⟩, ⟨176, 2, [⟨5, 1, false⟩, ⟨8, 1, true⟩]⟩, ⟨176, 3, [⟨4, 1, false⟩, ⟨9, 1, true⟩]⟩] else [⟨168, 0, [⟨11, 1, false⟩]⟩, ⟨168, 1, [⟨0, 1, false⟩]⟩, ⟨168, 2, [⟨2, 1, false⟩, ⟨3, 1, true⟩]⟩, ⟨168, 3, [⟨12, 1, false⟩]⟩, ⟨176, 2, [⟨1, 1, false⟩, ⟨2, 1, true⟩, ⟨3, 1, false⟩]⟩, ⟨176, 3, [⟨10, 1, false⟩, ⟨12, 1, true⟩]⟩]
+/-- The accumulator, and `R` and `P` for the next entry. -/
+def mKF : List Ent := [⟨168, 0, 1⟩, ⟨168, 1, 1⟩, ⟨168, 2, 2⟩, ⟨168, 3, 4⟩, ⟨176, 2, 3⟩, ⟨176, 3, 5⟩]
+
+def mBA : List NBlk := [.lin mO1 (nY madd1N), .mul, .lin mOS (nY stSE)]
+def mBB : List NBlk := [.lin mO2 (nY madd2L), .mul, .lin mO3 (nY (Comb.madd3 8 W4 true)), .mul]
+
+theorem mrunA (a b : Nat) : decide (Runu (parQ a b) 8 8 U8 [] mK0 mBA mKA) = true := by kernel_rfl
+theorem mrunB (a b : Nat) : decide (Runu (parQ a b) 8 8 U8 [] mKA mBB mK4) = true := by kernel_rfl
+theorem mrun4 (k : Bool) (b : Nat) : linChku (parQ (if k then 2 ^ 64 - 1 else 0) b) 8 U8 mK4 (mO4 k) (nY (Comb.madd4 8 W4 true)) = some () := by
+  cases k <;> kernel_rfl
+theorem mle4 (k : Bool) : LeK (outK mK4 (mO4 k) 0) mKF := by cases k <;> decide
 
 /-! ## What the blocks compute -/
 
@@ -199,6 +229,74 @@ theorem quad_val (A : OddComb.J3 m) (x y : Fin m) :
     try simp only [f4]
     try simp only [f1, f2, f3]
     try grind -lia
+
+set_option linter.unusedSimpArgs false in
+theorem msA (ZZ ZZZ Y X R P x y : Fin m) : nseqX (fun i => [ZZ, ZZZ, Y, X, R, P, x, y].getD i 0) mBA =
+    fun i => [ZZ * x, ZZZ * y, R * R, P * P, ZZ, ZZZ, Y, X, R, P].getD i 0 := by
+  funext i
+  rcases i with _ | _ | _ | _ | _ | _ | _ | _ | _ | _ | i <;>
+    simp only [nseqX, NBlk.val, outX, ml4, mBA, mO1, mOS, evF, List.getD_cons_zero, List.getD_cons_succ, List.getD_nil, Bool.cond_true,
+      Bool.cond_false, Nat.reduceLT, ite_true, ite_false, Nat.reduceSub, Nat.reduceAdd, Nat.lt_irrefl, Bool.false_eq_true, fin1, fin2, fin3, Fin.zero_add, Fin.one_mul] <;>
+    (try simp +arith [List.getD_eq_getElem?_getD, evF, ml4, outX, nseqX, NBlk.val, mBA, mO1, mOS]) <;> grind -lia
+
+set_option linter.unusedSimpArgs false in
+theorem msB1 (is : List Instr) (a b c d ZZ ZZZ Y X R P : Fin m) : (NBlk.val (NBlk.val (fun i => [a, b, c, d, ZZ, ZZZ, Y, X, R, P].getD i 0) (.lin mO2 is)) .mul) =
+    fun i => [a * d, ZZ * d, X * d, P * d, a, b, c, ZZ, ZZZ, Y, X, R].getD i 0 := by
+  funext i
+  rcases i with _ | _ | _ | _ | _ | _ | _ | _ | _ | _ | _ | _ | i <;>
+    simp only [nseqX, NBlk.val, outX, ml4, mO2, evF, List.getD_cons_zero, List.getD_cons_succ, List.getD_nil, Bool.cond_true,
+      Bool.cond_false, Nat.reduceLT, ite_true, ite_false, Nat.reduceSub, Nat.reduceAdd, Nat.lt_irrefl, Bool.false_eq_true, fin1, fin2, fin3, Fin.zero_add, Fin.one_mul] <;>
+    (try simp +arith [List.getD_eq_getElem?_getD, evF, ml4, outX, nseqX, NBlk.val, mO2]) <;> grind -lia
+
+set_option linter.unusedSimpArgs false in
+theorem msB2 (is : List Instr) (e f g h a b c ZZ ZZZ Y X R : Fin m) : (NBlk.val (NBlk.val (fun i => [e, f, g, h, a, b, c, ZZ, ZZZ, Y, X, R].getD i 0) (.lin mO3 is)) .mul) =
+    fun i => [ZZZ * h, b * h, R * (3 * g + h - c), Y * h, a, b, ZZ, ZZZ, Y, X, e, f, c - 2 * g - h].getD i 0 := by
+  funext i
+  rcases i with _ | _ | _ | _ | _ | _ | _ | _ | _ | _ | _ | _ | _ | i <;>
+    simp only [nseqX, NBlk.val, outX, ml4, mO3, evF, List.getD_cons_zero, List.getD_cons_succ, List.getD_nil, Bool.cond_true,
+      Bool.cond_false, Nat.reduceLT, ite_true, ite_false, Nat.reduceSub, Nat.reduceAdd, Nat.lt_irrefl, Bool.false_eq_true, fin1, fin2, fin3, Fin.zero_add, Fin.one_mul] <;>
+    (try simp +arith [List.getD_eq_getElem?_getD, evF, ml4, outX, nseqX, NBlk.val, mO3]) <;> grind -lia
+
+set_option linter.unusedSimpArgs false in
+theorem ms4f (is : List Instr) (u v w t a b ZZ ZZZ Y X e f g : Fin m) : (NBlk.val (fun i => [u, v, w, t, a, b, ZZ, ZZZ, Y, X, e, f, g].getD i 0) (.lin (mO4 false) is)) =
+    fun i => [f, u, w - t, g, v - w + t, e - g].getD i 0 := by
+  funext i
+  rcases i with _ | _ | _ | _ | _ | _ | i <;>
+    simp only [nseqX, NBlk.val, outX, ml4, mO4, evF, ↓reduceIte, List.getD_cons_zero, List.getD_cons_succ, List.getD_nil, Bool.cond_true,
+      Bool.cond_false, Nat.reduceLT, ite_true, ite_false, Nat.reduceSub, Nat.reduceAdd, Nat.lt_irrefl, Bool.false_eq_true, fin1, fin2, fin3, Fin.zero_add, Fin.one_mul] <;>
+    (try simp +arith [List.getD_eq_getElem?_getD, evF, ml4, outX, nseqX, NBlk.val, mO4]) <;> grind -lia
+
+set_option linter.unusedSimpArgs false in
+theorem ms4t (is : List Instr) (u v w t a b ZZ ZZZ Y X e f g : Fin m) : (NBlk.val (fun i => [u, v, w, t, a, b, ZZ, ZZZ, Y, X, e, f, g].getD i 0) (.lin (mO4 true) is)) =
+    fun i => [ZZ, ZZZ, Y, X, b - Y, a - X].getD i 0 := by
+  funext i
+  rcases i with _ | _ | _ | _ | _ | _ | i <;>
+    simp only [nseqX, NBlk.val, outX, ml4, mO4, evF, ↓reduceIte, List.getD_cons_zero, List.getD_cons_succ, List.getD_nil, Bool.cond_true,
+      Bool.cond_false, Nat.reduceLT, ite_true, ite_false, Nat.reduceSub, Nat.reduceAdd, Nat.lt_irrefl, Bool.false_eq_true, fin1, fin2, fin3, Fin.zero_add, Fin.one_mul] <;>
+    (try simp +arith [List.getD_eq_getElem?_getD, evF, ml4, outX, nseqX, NBlk.val, mO4]) <;> grind -lia
+
+
+open VG.Proof.Weierstrass in
+/-- An addition of the point for which `R` and `P` are, or none, and `R` and `P` for the next entry `(x, y)`. -/
+theorem madd_val (is : List Instr) (A : OddComb.J3 m) (R P x y : Fin m) (k : Bool) :
+    NBlk.val (nseqX (nseqX (fun i => [A.Z * A.Z, A.Z * A.Z * A.Z, A.Y, A.X, R, P, x, y].getD i 0) mBA) mBB) (.lin (mO4 k) is) =
+      fun i => [(if k then A else A.next R P).Z * (if k then A else A.next R P).Z,
+        (if k then A else A.next R P).Z * (if k then A else A.next R P).Z * (if k then A else A.next R P).Z,
+        (if k then A else A.next R P).Y, (if k then A else A.next R P).X,
+        (if k then A else A.next R P).Z * (if k then A else A.next R P).Z * (if k then A else A.next R P).Z * y - (if k then A else A.next R P).Y,
+        (if k then A else A.next R P).Z * (if k then A else A.next R P).Z * x - (if k then A else A.next R P).X].getD i 0 := by
+  rw [msA]
+  simp only [mBB, nseqX]
+  rw [msB1, msB2]
+  obtain ⟨X, Y, Z⟩ := A
+  cases k
+  · rw [ms4f]
+    funext i
+    rcases i with _ | _ | _ | _ | _ | _ | i <;> simp only [List.getD_cons_zero, List.getD_cons_succ, List.getD_nil, OddComb.J3.next,
+      Bool.false_eq_true, ↓reduceIte] <;> grind -lia
+  · rw [ms4t]
+    funext i
+    rcases i with _ | _ | _ | _ | _ | _ | i <;> simp only [List.getD_cons_zero, List.getD_cons_succ, List.getD_nil, ↓reduceIte] <;> grind -lia
 
 end
 end VG.Proof.Fe48.X86_64.P384.Quad
