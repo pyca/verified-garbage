@@ -355,6 +355,12 @@ theorem sbox_ok {s : State} (hok : Ok sboxCfg s) :
     simp [hc, sboxN_eq hc, BitVec.testBit_toNat]
   · simp [sbox_writes r hr]
 
+/-- The return address is apart from the eight bytes below it. -/
+theorem ret_below (s : State) : Region.Disjoint ⟨s.gpr .rsp, 8⟩ (below (s.gpr .rsp) 8) := by
+  have := VG.Offset.disjoint_below_above (s.gpr .rsp) (m := 8) (a := 0) (l := 8) (by decide)
+  rw [BitVec.add_zero] at this
+  exact fun x h1 h2 => this x h2 h1
+
 /-- The S-box, called: as `sbox_ok`, but for the eight bytes below `rsp`,
 where the call stores its return address. -/
 theorem sbox_call {s : State} (hok : Ok sboxCfg s)
