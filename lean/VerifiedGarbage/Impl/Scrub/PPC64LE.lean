@@ -181,4 +181,9 @@ of the registers `cl` names. -/
 def scrubAll (retBits depth : Nat) (cl : Clear) (c : Prog isa) (lp : Bool := false) : Prog isa :=
   .seq c (scrubTail retBits (chunks depth) cl lp)
 
+/-- `scrubAll` with the stack wiped in loops (`lp`), for functions whose
+calls take long enough that the loops' cost does not show. -/
+abbrev scrubAllL (retBits depth : Nat) (cl : Clear) (c : Prog isa) : Prog isa :=
+  scrubAll retBits depth cl c true
+
 end VG.Impl.Scrub.PPC64LE
