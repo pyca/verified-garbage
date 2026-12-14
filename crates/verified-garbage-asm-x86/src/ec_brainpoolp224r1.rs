@@ -44,11 +44,14 @@ call {vg_brainpoolp224r1_mul_mod_p}
 call {vg_brainpoolp224r1_mul_mod_p}
 .base64 "WFhYWLjAAAAAuQAFAAC6oAUAAFBRUlc="
 call {vg_brainpoolp224r1_mul_mod_p}
-.base64 "WFhYWIuXQAQAACtXYIuXRAQAABtXZIuXSAQAABtXaIuXTAQAABtXbIuXUAQAABtXcIuXVAQAABtXdIuXWAQAABtXeIuXXAQAABtXfBnAicOLl0AEAAALl0QEAAALl0gEAAALl0wEAAALl1AEAAALl1QEAAALl1gEAAALl1wEAAC5AAAAACnRGdIh2ouHwAUAACHQiYfABQAAi5dAAgAAC5dEAgAAC5dIAgAAC5dMAgAAC5dQAgAAC5dUAgAAC5dYAgAAC5dcAgAAuQAAAAAp0RnSi4fABQAAIdCJh8AFAACLj8AFAACLXCQEuAQAAAAhyIgDi4egBAAAIcgPyIlDGYuHpAQAACHID8iJQxWLh6gEAAAhyA/IiUMRi4esBAAAIcgPyIlDDYuHsAQAACHID8iJQwmLh7QEAAAhyA/IiUMFi4e4BAAAIcgPyIlDAYuHoAUAACHID8iJQzWLh6QFAAAhyA/IiUMxi4eoBQAAIcgPyIlDLYuHrAUAACHID8iJQymLh7AFAAAhyA/IiUMli4e0BQAAIcgPyIlDIYuHuAUAACHID8iJQx2JyIPgAYn6ixqLcgSLagyLeghmD+/AuQAAAACNZCTk8w9/BCSJTCQQiUwkFIlMJBiNZCQcugAAAAAxyWYP78BmD+/JZg/v0mYP79tmD+/kZg/v7WYP7/ZmD+//ww=="
+.base64 "WFhYWA=="
+call {vg_ec4_check_d}
+.base64 "i5dAAgAAC5dEAgAAC5dIAgAAC5dMAgAAC5dQAgAAC5dUAgAAC5dYAgAAC5dcAgAAuQAAAAAp0RnSi4fABQAAIdCJh8AFAACLj8AFAACLXCQEuAQAAAAhyIgDi4egBAAAIcgPyIlDGYuHpAQAACHID8iJQxWLh6gEAAAhyA/IiUMRi4esBAAAIcgPyIlDDYuHsAQAACHID8iJQwmLh7QEAAAhyA/IiUMFi4e4BAAAIcgPyIlDAYuHoAUAACHID8iJQzWLh6QFAAAhyA/IiUMxi4eoBQAAIcgPyIlDLYuHrAUAACHID8iJQymLh7AFAAAhyA/IiUMli4e0BQAAIcgPyIlDIYuHuAUAACHID8iJQx2JyIPgAYn6ixqLcgSLagyLeghmD+/AuQAAAACNZCTk8w9/BCSJTCQQiUwkFIlMJBiNZCQcugAAAAAxyWYP78BmD+/JZg/v0mYP79tmD+/kZg/v7WYP7/ZmD+//ww=="
 .p2align 6"#,
         vg_brainpoolp224r1_comb = sym super::ec_brainpoolp224r1::vg_brainpoolp224r1_comb::vg_brainpoolp224r1_comb,
         vg_inv256_mod_p = sym super::ec_brainpoolp224r1::vg_inv256_mod_p::vg_inv256_mod_p,
         vg_brainpoolp224r1_mul_mod_p = sym super::ec_brainpoolp224r1::vg_brainpoolp224r1_mul_mod_p::vg_brainpoolp224r1_mul_mod_p,
+        vg_ec4_check_d = sym super::ec_brainpoolp224r1::vg_ec4_check_d::vg_ec4_check_d,
         VG_BRAINPOOLP224R1_COMB = sym super::consts::VG_BRAINPOOLP224R1_COMB,
     )
 }
@@ -72,6 +75,10 @@ pub(crate) mod vg_brainpoolp224r1_mul_mod_p;
 #[rustfmt::skip]
 #[path = "internal/vg_brainpoolp224r1_sub_mod_p.rs"]
 pub(crate) mod vg_brainpoolp224r1_sub_mod_p;
+
+#[rustfmt::skip]
+#[path = "internal/vg_ec4_check_d.rs"]
+pub(crate) mod vg_ec4_check_d;
 
 #[rustfmt::skip]
 #[path = "internal/vg_inv256.rs"]

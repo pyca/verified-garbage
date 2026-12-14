@@ -492,72 +492,8 @@ vg_ecdsa_p256_sign_k:
 	pop eax
 	pop eax
 	pop eax
-	mov edx, DWORD PTR [edi+1088]
-	sub edx, DWORD PTR [edi+96]
-	mov edx, DWORD PTR [edi+1092]
-	sbb edx, DWORD PTR [edi+100]
-	mov edx, DWORD PTR [edi+1096]
-	sbb edx, DWORD PTR [edi+104]
-	mov edx, DWORD PTR [edi+1100]
-	sbb edx, DWORD PTR [edi+108]
-	mov edx, DWORD PTR [edi+1104]
-	sbb edx, DWORD PTR [edi+112]
-	mov edx, DWORD PTR [edi+1108]
-	sbb edx, DWORD PTR [edi+116]
-	mov edx, DWORD PTR [edi+1112]
-	sbb edx, DWORD PTR [edi+120]
-	mov edx, DWORD PTR [edi+1116]
-	sbb edx, DWORD PTR [edi+124]
-	sbb eax, eax
-	mov ebx, eax
-	mov edx, DWORD PTR [edi+1088]
-	or edx, DWORD PTR [edi+1092]
-	or edx, DWORD PTR [edi+1096]
-	or edx, DWORD PTR [edi+1100]
-	or edx, DWORD PTR [edi+1104]
-	or edx, DWORD PTR [edi+1108]
-	or edx, DWORD PTR [edi+1112]
-	or edx, DWORD PTR [edi+1116]
-	mov ecx, 0
-	sub ecx, edx
-	sbb edx, edx
-	and edx, ebx
-	mov eax, DWORD PTR [edi+1472]
-	and eax, edx
-	mov DWORD PTR [edi+1472], eax
-	mov edx, DWORD PTR [edi+1056]
-	sub edx, DWORD PTR [edi+96]
-	mov edx, DWORD PTR [edi+1060]
-	sbb edx, DWORD PTR [edi+100]
-	mov edx, DWORD PTR [edi+1064]
-	sbb edx, DWORD PTR [edi+104]
-	mov edx, DWORD PTR [edi+1068]
-	sbb edx, DWORD PTR [edi+108]
-	mov edx, DWORD PTR [edi+1072]
-	sbb edx, DWORD PTR [edi+112]
-	mov edx, DWORD PTR [edi+1076]
-	sbb edx, DWORD PTR [edi+116]
-	mov edx, DWORD PTR [edi+1080]
-	sbb edx, DWORD PTR [edi+120]
-	mov edx, DWORD PTR [edi+1084]
-	sbb edx, DWORD PTR [edi+124]
-	sbb eax, eax
-	mov ebx, eax
-	mov edx, DWORD PTR [edi+1056]
-	or edx, DWORD PTR [edi+1060]
-	or edx, DWORD PTR [edi+1064]
-	or edx, DWORD PTR [edi+1068]
-	or edx, DWORD PTR [edi+1072]
-	or edx, DWORD PTR [edi+1076]
-	or edx, DWORD PTR [edi+1080]
-	or edx, DWORD PTR [edi+1084]
-	mov ecx, 0
-	sub ecx, edx
-	sbb edx, edx
-	and edx, ebx
-	mov eax, DWORD PTR [edi+1472]
-	and eax, edx
-	mov DWORD PTR [edi+1472], eax
+	call {vg_ec4_check_d}
+	call {vg_ec4_check_k}
 	mov edx, DWORD PTR [edi+1216]
 	or edx, DWORD PTR [edi+1220]
 	or edx, DWORD PTR [edi+1224]

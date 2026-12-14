@@ -601,6 +601,12 @@ def andFlag : List Instr :=
 def checkRange (a : Nat) : List Instr :=
   c.ltN a ++ ([.mov .ebx (.reg .eax)] : List Instr) ++ c.nonzero a ++ ([.alu .and .edx (.reg .ebx)] : List Instr) ++ c.andFlag
 
+/-- `checkRange a`, as the function `vg_ec<n>_check_<tag>`, `tag` naming the
+slot `a`: its code depends only on the number of words, so that every curve
+of `n` words shares it. -/
+def rangeCall (tag : String) (a : Nat) : Prog isa :=
+  .call ("vg_ec" ++ wordsTag c.n ++ "_check_" ++ tag) (.block (c.checkRange a))
+
 /-- `[a] ≠ 0`: the flag `&=` its mask. -/
 def checkNonzero (a : Nat) : List Instr := c.nonzero a ++ c.andFlag
 
@@ -610,7 +616,7 @@ def middle : Prog isa :=
     Mont.mulCall c.SP (c.sl X) (c.sl XM) (c.sl ONE),
     Mont.addCall c.SN (c.sl RR) (c.sl X) (c.sl ZERO),
     Mont.mulCall c.SN (c.sl KM) (c.sl K) (c.sl R2N),
-    .block (c.checkRange (c.sl D) ++ c.checkRange (c.sl K) ++ c.checkNonzero (c.sl RR))]
+    c.rangeCall "d" (c.sl D), c.rangeCall "k" (c.sl K), .block (c.checkNonzero (c.sl RR))]
 
 /-- The callee-saved registers restored, through `edx`, `edi` last. -/
 def restore : List Instr :=

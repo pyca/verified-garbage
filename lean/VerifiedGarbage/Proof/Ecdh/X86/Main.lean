@@ -118,13 +118,14 @@ abbrev ecOps (c : Cfg) : Prog isa :=
 
 theorem middle_split (c : Cfg) : Impl.Ecdh.X86.Cfg.middle c =
     [Mont.mulCall c.SP (c.sl XM) (c.sl RX) (c.sl ACC)].foldr .seq (.seq (Mont.mulCall c.SP (c.sl X) (c.sl XM) (c.sl ONE))
-    (.block (c.checkRange (c.sl D) ++ c.checkNonzero (c.sl RZ) ++ Impl.Ecdh.X86.Cfg.finish c))) := rfl
+    (.seq (c.rangeCall "d" (c.sl D)) (.block (c.checkNonzero (c.sl RZ) ++ Impl.Ecdh.X86.Cfg.finish c)))) := rfl
 
 /-- `x`, the checks of `d` and `Z`, and the result, from a state the stages
 keep. -/
 theorem middle_ok (hc : CfgOk c) {s₀ : State} {base : Addr} {s : State} (K : Keep c s₀ base s)
     (hacc : sv c base s ACC < c.C.p) {V : Prop} [Decidable V] (hflag : flagW c base s = mask32 V)
-    (hsp : SpOk (ecOps c) c.stk) (hin : InRegions (s₀.rd ++ s₀.wr) (argAddr s₀ 0) 4)
+    (hsp : SpOk (ecOps c) c.stk) (hst : ∀ r ∈ s₀.wr, Region.Disjoint (below (s₀.gpr .esp) c.stk) r)
+    (hin : InRegions (s₀.rd ++ s₀.wr) (argAddr s₀ 0) 4)
     (hdarg : ∀ r ∈ s₀.wr ++ [below (s₀.gpr .esp) c.stk], Region.Disjoint ⟨argAddr s₀ 0, 4⟩ r)
     (hofit : (arg s₀ 0).toNat + c.C.len ≤ 2 ^ 32)
     (hw : (⟨ptr s₀ 0, c.C.len⟩ : Region) ∈ s₀.wr) (hd : Region.Disjoint ⟨ptr s₀ 0, c.C.len⟩ ⟨base, size⟩) :
@@ -172,25 +173,30 @@ theorem middle_ok (hc : CfgOk c) {s₀ : State} {base : Addr} {s : State} (K : K
       (unch_slots (MP'_n c) rfl k₂.unch (l := [XM, X, TMP]) (by simp) (by simp))).mono
       fun w hw => by simpa only [List.mem_append, or_self] using hw
   obtain F₂ := F.unch h7 hn (fixedOk_slWk (l := [XM, X, TMP]) (by decide)) U₂
-  rw [List.append_assoc, WP.block_append_iff]
-  refine WP.mono (checkRange_ok c hs₂ h0 (sl_le c h7 (i := D) (by decide)) (sl_le c h7 (i := MN) (by decide))
-    hf) fun s₅ ⟨f₅, k₅, O₅⟩ => ?_
+  obtain esp₂ : s₂.gpr .esp = s.gpr .esp := by rw [k₂.gpr _ (by decide), k₁.gpr _ (by decide)]
+  obtain hsp24 := K.sp24
+  refine WP.seq (WP.mono (WP.spFrame (rangeCall_spOk c "d" (c.sl D)) (by rw [esp₂]; omega_arith)
+    (rangeCall_ok hc hs₂ (i := D) (by decide) (by rw [k₂.wr, k₁.wr, esp₂]; exact K.stack24 hst)
+      (by rw [esp₂]; exact hsp24))) fun s₅ ⟨⟨f₅, k₅, O₅⟩, fr₅⟩ => ?_)
   obtain hs₅ := hs₂.of_keeps k₅ (by decide)
   rw [WP.block_append_iff]
   refine WP.mono (checkNonzero_ok c hs₅ h0 (sl_le c h7 (i := RZ) (by decide)) hf) fun s₆ ⟨f₆, k₆, O₆⟩ => ?_
   obtain hs₆ := hs₅.of_keeps k₆ (by decide)
-  obtain F₆ := (F₂.unch h7 hn fixedOk_flag O₅.unch).unch h7 hn fixedOk_flag O₆.unch
+  obtain F₆ := (F₂.unch h7 hn (fixedOk_flag.append (fixedOk_wk h7)) O₅).unch h7 hn fixedOk_flag O₆.unch
   obtain hflag₆ : flagW c base s₆ = mask32 (ok c base s V = true) := by
-    have hMN : wordsVal s₂.mem base (c.sl MN) c.n = c.C.n := F₂.mn
+    have hMN : sv c base s₂ MN = c.C.n := F₂.mn
     obtain z₂ : wordsVal s₂.mem base (c.sl RZ) c.n = sv c base s RZ := v₂ (by decide) (by decide) (by decide) (by decide)
-    obtain d₂ : wordsVal s₂.mem base (c.sl D) c.n = sv c base s D := v₂ (by decide) (by decide) (by decide) (by decide)
+    obtain d₂ : sv c base s₂ D = sv c base s D := v₂ (by decide) (by decide) (by decide) (by decide)
     rw [f₆, f₅, flagW, flag_unch U₂ h7 h0 hn (by decide), ← flagW, hflag,
-      sv_flag O₅ h0 h7 hn (i := RZ) (by decide) (by decide), hMN, z₂, d₂, mask32_and, mask32_and]
+      sv_unch O₅ h7 hn (i := RZ) (by decide) (apart_append (apart_flag h0 (by decide)) (apart_wk (by decide) h7)),
+      hMN, z₂, d₂, mask32_and, mask32_and]
     simp only [mask32, decide_eq_true_eq]
   obtain hsc : (⟨base, size⟩ : Region) ∈ s₀.wr ++ [below (s₀.gpr .esp) c.stk] :=
     List.mem_append_left _ (by rw [← K.wr]; exact hs.wr)
   obtain W₆ : Frame (s₀.wr ++ [below (s₀.gpr .esp) c.stk]) s₀.mem s₆.mem :=
-    (w₂.trans (frame_of_unch O₅.unch (flag_le h0 h7) hsc)).trans (frame_of_unch O₆.unch (flag_le h0 h7) hsc)
+    (w₂.trans (by
+      rw [k₂.wr, k₁.wr, K.wr, esp₂, K.esp] at fr₅
+      exact Frame.below_mono fr₅ (by have := Cfg.stk_ge24d c; omega_arith) K.sp_lo)).trans (frame_of_unch O₆.unch (flag_le h0 h7) hsc)
   obtain hesp₆ : s₆.gpr .esp = s₀.gpr .esp := by
     rw [k₆.1 _ (by decide), k₅.1 _ (by decide), k₂.gpr _ (by decide), k₁.gpr _ (by decide), K.esp]
   obtain hrd₆ : s₆.rd = s₀.rd := by rw [k₆.2.1, k₅.2.1, k₂.rd, k₁.rd, K.rd]
@@ -201,7 +207,7 @@ theorem middle_ok (hc : CfgOk c) {s₀ : State} {base : Addr} {s : State} (K : K
       ⟨_, lt₂, x₂, ?_, ret, saved, by rw [others _ (by decide), hesp₆],
         W₆.trans (frame_of_outside Oout (List.mem_append_left _ hw))⟩
   obtain x₆ : sv c base s₆ X = sv c base s₂ X := (sv_flag O₆ h0 h7 hn (i := X) (by decide) (by decide)).trans
-    (sv_flag O₅ h0 h7 hn (i := X) (by decide) (by decide))
+    (sv_unch O₅ h7 hn (i := X) (by decide) (apart_append (apart_flag h0 (by decide)) (apart_wk (by decide) h7)))
   rw [bytes, x₆]
 
 end VG.Proof.Ecdh.X86
@@ -486,7 +492,7 @@ theorem exchange_ok (hc : CfgOk c) (hC : Law c.C)
     exact f₄'
   obtain K₅ : Keep c s₀ (ptr s₀ 3) s₅ := ⟨hs₅, by rw [L.gpr _ (by decide), K₄.esp], by rw [L.rd, K₄.rd],
     by rw [L.wr, K₄.wr], F₅, w₅, S₂.sp_lo⟩
-  refine WP.mono (middle_ok hc K₅ L.acc_lt hflag₅ H.ops ⟨_, by rw [hp.rd]; simp, arg_containsN h4 (by decide)⟩
+  refine WP.mono (middle_ok hc K₅ L.acc_lt hflag₅ H.ops hp.stk_wr ⟨_, by rw [hp.rd]; simp, arg_containsN h4 (by decide)⟩
     (eArgs_disj hp) hp.out_fit (by rw [hp.wr]; simp) hp.out_sc)
     fun s' ⟨xv, hxl, hxv, bytes, ret, saved, esp, fr⟩ => ⟨⟨saved, esp, fr⟩, ?_⟩
   -- The specification.

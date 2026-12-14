@@ -90,7 +90,7 @@ def loadS : List Instr :=
 
 /-- The checks of `r` and `s`, and `s R mod n`. -/
 def scalars : Prog isa :=
-  .seq (.block (c.checkRange (c.sl K) ++ c.checkRange (c.sl PT)))
+  .seq (c.rangeCall "k" (c.sl K)) <| .seq (c.rangeCall "pt" (c.sl PT))
     (Mont.mulCall c.SN (c.sl SM') (c.sl PT) (c.sl R2N))
 
 /-- From `x^15 = x^(2^4 - 1)` in the accumulator and in slot 7, with `x³` in
