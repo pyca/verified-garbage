@@ -164,7 +164,7 @@ from bench_arches import NAMES, QUOTED, bench_catalog
 # Criterion filters (regexes over benchmark ids, which are
 # `<primitive>/<library>/<bytes>`, see bench/benches/primitives/main.rs).
 VG = "verified-garbage"
-FOLLOWUP_IDS = ["ecdsa_p521_sha512_verify/verified-garbage/1024"]
+FOLLOWUP_IDS = []
 # The libraries benchmarked for reference, with their names in the report.
 REFERENCES = {"openssl": "OpenSSL", "aws-lc-rs": "aws-lc-rs"}
 
