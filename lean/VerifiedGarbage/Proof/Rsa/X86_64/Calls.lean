@@ -90,6 +90,26 @@ theorem precompute_implies8 : pcContract.Implies (Spec.Rsa.publicPrecomputeContr
     exact ⟨hdi, hsi, hdx, hcx, h8, h9, hsp⟩
   sat := by sig_implies_sat [Spec.Rsa.publicPrecomputeContract, Spec.Rsa.publicPrecomputeSig, abi, argRegs, pcContract, List.append_eq] [pcSatState] using pcSatState
 
+/-- `precompute_implies8` with 16 bytes of stack, for code whose calls nest
+two deep. -/
+theorem precompute_implies16 : pcContract.Implies (Spec.Rsa.publicPrecomputeContract abi 16) where
+  pre := by
+    intro s h
+    sig_pre [Spec.Rsa.publicPrecomputeContract, Spec.Rsa.publicPrecomputeSig, abi, argRegs, pcContract, List.append_eq] at h
+    sig_split h
+    sig_reduce [Spec.Rsa.publicPrecomputeContract, Spec.Rsa.publicPrecomputeSig, abi, argRegs, pcContract, List.append_eq]
+    sig_and_intros
+    sig_close
+  post := by sig_implies_post [Spec.Rsa.publicPrecomputeContract, Spec.Rsa.publicPrecomputeSig, abi, argRegs, pcContract, List.append_eq]
+  pub := by
+    rintro s₁ s₂ - - h
+    sig_pub [Spec.Rsa.publicPrecomputeContract, Spec.Rsa.publicPrecomputeSig, abi, argRegs, pcContract, List.append_eq] at h
+    obtain ⟨hsp, hl, hdi, hsi, hdx, hcx, h8, h9⟩ := h
+    refine ⟨?_, (List.map_inj_right (fun _ _ h => BitVec.toNat_inj.1 h)).1 hl⟩
+    simp only [List.mem_cons, List.not_mem_nil, or_false, forall_eq_or_imp, forall_eq]
+    exact ⟨hdi, hsi, hdx, hcx, h8, h9, hsp⟩
+  sat := by sig_implies_sat [Spec.Rsa.publicPrecomputeContract, Spec.Rsa.publicPrecomputeSig, abi, argRegs, pcContract, List.append_eq] [pcSatState] using pcSatState
+
 end VG.Proof.Bignum.X86_64
 
 end
@@ -115,9 +135,9 @@ namespace VG.Proof.Bignum.X86_64
 
 open VG VG.X86_64
 
-theorem pc_patch (s b : State) (hv : Mem) (u : Nat → BitVec 64) (hs : pcContract.pre s)
-    (hc : Clear (hole (s.gpr .rsp)) s) (hp : pcContract.post s b) :
-    pcContract.post s (b.patch (hole (s.gpr .rsp)) hv u) := by
+theorem pc_patchR {H : Region} (s b : State) (hv : Mem) (u : Nat → BitVec 64) (hs : pcContract.pre s)
+    (hc : Clear H s) (hp : pcContract.post s b) :
+    pcContract.post s (b.patch H hv u) := by
   obtain ⟨-, hwr, -, -, -, -, -, -, hn, -⟩ := hs
   have hm := Clear.miss_wr hc (by rw [hwr]; simp) hn (Nat.le_refl _)
   simp only [pcContract, State.patch_gpr] at hp ⊢
@@ -176,7 +196,18 @@ theorem pc_call_verified (M : Mont) (r : R2Impl M) {c : Prog isa} (hc : c.Inline
     (hmx : (Precompute.code M.mm r.code).allInstrs (fun i => !loadsMxcsr i) = true) :
     Verified target c (Spec.Rsa.publicPrecomputeContract abi 8) :=
   Verified.of_inline_sig hc (hin ▸ pcCode_correct M r hmx) (hin ▸ pcCode_constantTime M r) precompute_implies8
-    (fun _ h => Sig.clear_of_pre h) (fun _ _ _ _ h => Sig.rsp_of_pub h) pc_patch
+    (fun _ h => Sig.clear_of_pre h) (fun _ _ _ _ h => Sig.rsp_of_pub h) (fun s b hv u hs hc hp => pc_patchR s b hv u hs hc hp)
+
+/-- `pc_call_verified` for code whose calls nest two deep (`c.inlineAll`),
+with 16 bytes of stack. -/
+theorem pcN_call_verified (M : Mont) (r : R2Impl M) {c : Prog isa} (hc : c.InlineOkN 2 = true)
+    (hin : c.inlineAll = Precompute.code M.mm r.code)
+    (hmx : (Precompute.code M.mm r.code).allInstrs (fun i => !loadsMxcsr i) = true) :
+    Verified target c (Spec.Rsa.publicPrecomputeContract abi 16) :=
+  Verified.of_inlineAll hc (by decide) (hin ▸ pcCode_correct M r hmx) (hin ▸ pcCode_constantTime M r)
+    precompute_implies16 (fun _ h => Sig.clearN_of_pre (d := 1) h)
+    (fun s b hv u hs hp => pc_patchR s b hv u (precompute_implies16.pre s hs) (Sig.clearN_of_pre (d := 1) hs) hp)
+    (fun _ _ _ _ h => Sig.rsp_of_pub h)
 
 /-! ## `vg_rsa_private_crt` -/
 

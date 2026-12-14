@@ -345,9 +345,9 @@ theorem precompute_verified :
 theorem precomputeAdx_verified :
     Verified target (Impl.Rsa.X86_64.Precompute.code Proof.Rsa.X86_64.CallMont.adx.mm
       (Impl.Bignum.X86_64.R2Adx.choice Proof.Rsa.X86_64.CallMont.adx.mm))
-      (Spec.Rsa.publicPrecomputeContract abi 8) :=
-  pc_call_verified Proof.Bignum.X86_64.Mont.fnAdx (Proof.Bignum.X86_64.R2Impl.adx _)
-    (by decide +kernel) rfl (by decide +kernel)
+      (Spec.Rsa.publicPrecomputeContract abi 16) :=
+  pcN_call_verified Proof.Bignum.X86_64.Mont.fnAdx (Proof.Bignum.X86_64.R2Impl.adx _)
+    (by decide +kernel) (by kernel_rfl) (by decide +kernel)
 
 theorem crtValues_verified :
     Verified target (Impl.Rsa.X86_64.KeyCalls.CrtValues.codeCall)
@@ -396,11 +396,11 @@ theorem publicPrecomputeAdx_codeSp :
   sp_safe
 
 theorem publicPrecomputeAdx_scrubbed :
-    VerifiedScrubbed target Fn.publicPrecomputeAdx (Spec.Rsa.publicPrecomputeApi.contract X86_64.abi 8) 32 :=
+    VerifiedScrubbed target Fn.publicPrecomputeAdx (Spec.Rsa.publicPrecomputeApi.contract X86_64.abi 16) 32 :=
   verifiedScrubbedAll (api := Spec.Rsa.publicPrecomputeApi)
-    { code := Precompute.code Fn.mmAdx (Impl.Bignum.X86_64.R2Adx.choice Fn.mmAdx), stack := 8
+    { code := Precompute.code Fn.mmAdx (Impl.Bignum.X86_64.R2Adx.choice Fn.mmAdx), stack := 16
       verified := Proof.Rsa.X86_64.Instances.precomputeAdx_verified, spSafe := publicPrecomputeAdx_codeSp }
-    .sse (Proof.Rsa.X86_64.Scrub.publicPrecomputeOut 8)
+    .sse (Proof.Rsa.X86_64.Scrub.publicPrecomputeOut 16)
 
 theorem publicPrecomputeAdx_spSafe : Fn.publicPrecomputeAdx.all (fun i => !isa.writesSp i) = true :=
   scrubKs_spSafe publicPrecomputeAdx_codeSp
@@ -413,7 +413,14 @@ theorem privatePrecompute_sat : ∃ s, (Spec.Rsa.privatePrecomputeContract abi 5
     [Proof.Bignum.X86_64.PrivPre.ppSatState, stackArg, stackArgAddr, Mem.readW, Mem.read]
     using Proof.Bignum.X86_64.PrivPre.ppSatState
 
-/-- The code `privatePrecomputeVia name body` calls is `PrivPre.code` over the
+/-- `privatePrecompute_sat` with the stack of the function with ADX. -/
+theorem privatePrecomputeAdx_sat : ∃ s, (Spec.Rsa.privatePrecomputeContract abi 64).pre s := by
+  sig_implies_sat [Spec.Rsa.privatePrecomputeContract, Spec.Rsa.privatePrecomputeSig, abi, argRegs,
+    Proof.Bignum.X86_64.PrivPre.stackArgs_four, List.append_eq]
+    [Proof.Bignum.X86_64.PrivPre.ppSatState, stackArg, stackArgAddr, Mem.readW, Mem.read]
+    using Proof.Bignum.X86_64.PrivPre.ppSatState
+
+/-- The code `privatePrecomputeVia stack name body` calls is `PrivPre.code` over the
 multiplication `name`, its calls made through the slot. -/
 theorem privatePrecompute_slotted (name : String) (body : Prog isa) :
     Slotted (slotOffs 4 [name]) 0 (PrivPre.code (Impl.Bignum.X86_64.MontFn.call name body))
@@ -424,16 +431,18 @@ theorem privatePrecompute_slotted (name : String) (body : Prog isa) :
 /-- `Spec.Rsa.privatePrecomputeApi`'s function as emitted over the Montgomery
 multiplication `name` (code `body`), given `PrivPre.code` over it verified,
 meets its contract in constant time and returns without secret residue. -/
-theorem privatePrecomputeVia_scrubbed {name : String} {body : Prog isa}
+theorem privatePrecomputeVia_scrubbed {stack : Nat} {name : String} {body : Prog isa}
     (h : Verified target (PrivPre.code (Impl.Bignum.X86_64.MontFn.call name body))
-      (Spec.Rsa.privatePrecomputeContract abi 8))
+      (Spec.Rsa.privatePrecomputeContract abi stack))
     (hsp : (PrivPre.code (Impl.Bignum.X86_64.MontFn.call name body)).all (fun i => !isa.writesSp i) = true)
-    (hside : calleeSide (PrivPre.code (Impl.Bignum.X86_64.MontFn.call name body)) Impl.Scrub.X86_64.VecLevel.sse.level 8 = true) :
-    VerifiedScrubbed target (Fn.privatePrecomputeVia name body)
-      (Spec.Rsa.privatePrecomputeApi.contract (X86_64.abi.withFns [name]) 56) 32 := by
-  refine verifiedScrubbedSlotted (sig := Spec.Rsa.privatePrecomputeSig) (stack := 8) (bytes := 40) .sse
+    (hside : calleeSide (PrivPre.code (Impl.Bignum.X86_64.MontFn.call name body)) Impl.Scrub.X86_64.VecLevel.sse.level stack = true)
+    (hst : stack + 40 + 16 ≤ 2 ^ 64) (hsat : ∃ s, (Spec.Rsa.privatePrecomputeContract abi (stack + 40 + 8)).pre s)
+    (hl : litSide (stack + 40 + 8) 32 = true) :
+    VerifiedScrubbed target (Fn.privatePrecomputeVia stack name body)
+      (Spec.Rsa.privatePrecomputeApi.contract (X86_64.abi.withFns [name]) (stack + 40 + 8)) 32 := by
+  refine verifiedScrubbedSlotted (sig := Spec.Rsa.privatePrecomputeSig) (stack := stack) (bytes := 40) .sse
     h (privatePrecompute_slotted name body) hsp hside (by decide)
-    (by simp only [List.length_cons, List.length_nil]; decide) (by decide) ?_ ?_ ?_ privatePrecompute_sat ?_
+    (by simp only [List.length_cons, List.length_nil]; decide) hst ?_ ?_ ?_ hsat ?_ (hl := hl)
   · intro vs m₁ m₂ hl _ _
     revert vs
     refine @(forall_length (n := 10) ?_)
@@ -493,6 +502,7 @@ theorem privatePrecompute_scrubbed :
     VerifiedScrubbed target Fn.privatePrecompute
       (Spec.Rsa.privatePrecomputeApi.contract (X86_64.abi.withFns ["vg_rsa_mont_mul"]) 56) 32 :=
   privatePrecomputeVia_scrubbed Proof.Bignum.X86_64.PrivPre.pp_verified privatePrecompute_codeSp (by lit_decide)
+    (by decide) privatePrecompute_sat (by decide)
 
 theorem privatePrecompute_spSafe : Fn.privatePrecompute.all (fun i => !isa.writesSp i) = true :=
   scrubKs_spSafe (forwardS_spSafe ((privatePrecompute_slotted _ _).all (fun _ => rfl) privatePrecompute_codeSp))
@@ -501,8 +511,9 @@ theorem privatePrecomputeAdx_codeSp : (PrivPre.code Fn.mmAdx).all (fun i => !isa
 
 theorem privatePrecomputeAdx_scrubbed :
     VerifiedScrubbed target Fn.privatePrecomputeAdx
-      (Spec.Rsa.privatePrecomputeApi.contract (X86_64.abi.withFns ["vg_rsa_mont_mul_adx"]) 56) 32 :=
+      (Spec.Rsa.privatePrecomputeApi.contract (X86_64.abi.withFns ["vg_rsa_mont_mul_adx"]) 64) 32 :=
   privatePrecomputeVia_scrubbed Proof.Bignum.X86_64.PrivPre.ppAdx_verified privatePrecomputeAdx_codeSp (by lit_decide)
+    (by decide) privatePrecomputeAdx_sat (by decide)
 
 theorem privatePrecomputeAdx_spSafe : Fn.privatePrecomputeAdx.all (fun i => !isa.writesSp i) = true :=
   scrubKs_spSafe (forwardS_spSafe ((privatePrecompute_slotted _ _).all (fun _ => rfl) privatePrecomputeAdx_codeSp))

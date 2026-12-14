@@ -3,6 +3,8 @@ module
 public import VerifiedGarbage.Proof.Bignum.X86_64.PrivPre.Correct
 public import VerifiedGarbage.Proof.Rsa.X86_64.CallMont
 public import VerifiedGarbage.Proof.Framework.X86_64.CallInlineSig
+public import VerifiedGarbage.Proof.Framework.X86_64.CallInlineN
+import VerifiedGarbage.Proof.Framework.KernelRfl
 public import VerifiedGarbage.Proof.Framework.X86_64.Scrub
 import VerifiedGarbage.Proof.Bignum.X86_64.CallPost
 import VerifiedGarbage.Proof.Framework.Offset
@@ -1072,9 +1074,9 @@ namespace VG.Proof.Bignum.X86_64.PrivPre
 open VG VG.X86_64 VG.Proof.Bignum VG.Proof.Bignum.X86_64 VG.Impl.Rsa.X86_64
 /-- The postcondition reads memory only in `pre`, apart from the 8 bytes
 below `rsp`. -/
-theorem pp_patch (s b : State) (hv : Mem) (u : Nat → BitVec 64) (hs : ppContract.pre s)
-    (hc : Clear (hole (s.gpr .rsp)) s) (hp : ppContract.post s b) :
-    ppContract.post s (b.patch (hole (s.gpr .rsp)) hv u) := by
+theorem pp_patch {H : Region} (s b : State) (hv : Mem) (u : Nat → BitVec 64) (hs : ppContract.pre s)
+    (hc : Clear H s) (hp : ppContract.post s b) :
+    ppContract.post s (b.patch H hv u) := by
   have c := ppCtx_of hs
   have hm := Clear.miss_wr hc c.hpreR c.hwrap (k := (s.gpr .rsi).toNat * 8) (Nat.le_refl _)
   simp only [ppContract, State.patch_gpr] at hp ⊢
@@ -1085,7 +1087,17 @@ theorem pp_call_verified (M : Mont) {c : Prog isa} (hc : c.InlineOk = true) (hin
     (hmx : (PrivPre.code M.mm).allInstrs (fun i => !loadsMxcsr i) = true) :
     Verified target c (Spec.Rsa.privatePrecomputeContract abi 8) :=
   Proof.Rsa.X86_64.Verified.of_inline_sig hc (hin ▸ code_correct M hmx) (hin ▸ code_constantTime M) pp_implies
-    (fun _ h => Sig.clear_of_pre h) (fun _ _ _ _ h => Sig.rsp_of_pub h) pp_patch
+    (fun _ h => Sig.clear_of_pre h) (fun _ _ _ _ h => Sig.rsp_of_pub h) (fun s b hv u hs hc hp => pp_patch s b hv u hs hc hp)
+
+/-- `pp_call_verified` for code whose calls nest two deep (`c.inlineAll`),
+with 16 bytes of stack. -/
+theorem ppN_call_verified (M : Mont) {c : Prog isa} (hc : c.InlineOkN 2 = true) (hin : c.inlineAll = PrivPre.code M.mm)
+    (hmx : (PrivPre.code M.mm).allInstrs (fun i => !loadsMxcsr i) = true) :
+    Verified target c (Spec.Rsa.privatePrecomputeContract abi 16) :=
+  Verified.of_inlineAll hc (by decide) (hin ▸ code_correct M hmx) (hin ▸ code_constantTime M) pp_implies16
+    (fun _ h => Sig.clearN_of_pre (d := 1) h)
+    (fun s b hv u hs hp => pp_patch s b hv u (pp_implies16.pre s hs) (Sig.clearN_of_pre (d := 1) hs) hp)
+    (fun _ _ _ _ h => Sig.rsp_of_pub h)
 
 /-- `n` words at `q` are the same in two memories that agree on the `N`
 bytes at `q`, `8 n ≤ N`. -/
@@ -1142,7 +1154,7 @@ theorem pp_verified :
 
 theorem ppAdx_verified :
     Verified target (Impl.Rsa.X86_64.PrivPre.code Proof.Rsa.X86_64.CallMont.adx.mm)
-      (Spec.Rsa.privatePrecomputeContract abi 8) :=
-  pp_call_verified Mont.fnAdx (by decide +kernel) rfl (by decide +kernel)
+      (Spec.Rsa.privatePrecomputeContract abi 16) :=
+  ppN_call_verified Mont.fnAdx (by decide +kernel) (by kernel_rfl) (by decide +kernel)
 
 end VG.Proof.Bignum.X86_64.PrivPre

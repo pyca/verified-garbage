@@ -133,6 +133,25 @@ theorem pp_implies : ppContract.Implies (Spec.Rsa.privatePrecomputeContract abi 
     exact ⟨hdi, hsi, hdx, hcx, h8, h9, hsp⟩
   sat := by sig_implies_sat [Spec.Rsa.privatePrecomputeContract, Spec.Rsa.privatePrecomputeSig, abi, argRegs, ppContract, stackArgs_four, List.append_eq] [ppSatState, stackArg, stackArgAddr, Mem.readW, Mem.read] using ppSatState
 
+/-- `pp_implies` with 16 bytes of stack, for code whose calls nest two deep. -/
+theorem pp_implies16 : ppContract.Implies (Spec.Rsa.privatePrecomputeContract abi 16) where
+  pre := by
+    intro s h
+    sig_pre [Spec.Rsa.privatePrecomputeContract, Spec.Rsa.privatePrecomputeSig, abi, argRegs, ppContract, stackArgs_four, List.append_eq, List.range, List.range.loop] at h
+    sig_split h
+    sig_reduce [Spec.Rsa.privatePrecomputeContract, Spec.Rsa.privatePrecomputeSig, abi, argRegs, ppContract, stackArgs_four, List.append_eq, List.range, List.range.loop]
+    sig_and_intros
+    sig_close
+  post := by sig_implies_post [Spec.Rsa.privatePrecomputeContract, Spec.Rsa.privatePrecomputeSig, abi, argRegs, ppContract, stackArgs_four, List.append_eq, List.range, List.range.loop]
+  pub := by
+    rintro s₁ s₂ - - h
+    sig_pub [Spec.Rsa.privatePrecomputeContract, Spec.Rsa.privatePrecomputeSig, abi, argRegs, ppContract, stackArgs_four, List.append_eq, List.range, List.range.loop] at h
+    obtain ⟨hsp, hl, hdi, hsi, hdx, hcx, h8, h9, a0, a1, a2, a3⟩ := h
+    refine ⟨?_, a0, a1, a2, a3, (List.map_inj_right (fun _ _ h => BitVec.toNat_inj.1 h)).1 hl⟩
+    simp only [List.mem_cons, List.not_mem_nil, or_false, forall_eq_or_imp, forall_eq]
+    exact ⟨hdi, hsi, hdx, hcx, h8, h9, hsp⟩
+  sat := by sig_implies_sat [Spec.Rsa.privatePrecomputeContract, Spec.Rsa.privatePrecomputeSig, abi, argRegs, ppContract, stackArgs_four, List.append_eq] [ppSatState, stackArg, stackArgAddr, Mem.readW, Mem.read] using ppSatState
+
 end VG.Proof.Bignum.X86_64.PrivPre
 
 end
