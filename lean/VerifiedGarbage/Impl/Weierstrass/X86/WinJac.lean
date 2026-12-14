@@ -60,6 +60,7 @@ def tc : TCombCfg where
   J := K.J
   start := (0,0)
   one := K.one
+  selFn := true
 
 /-- The two packed tables contain 96 and 64 bytes per entry. Only the
 selection uses these synthetic word counts; field arithmetic uses `K.M`. -/
@@ -74,6 +75,17 @@ def selectPart (cache : Bool) : List Instr :=
   tablePtr (K.tbl+(if cache then 1536 else 0)) ++ (K.scan cache).selPass
 
 def select : List Instr := K.selectPart false ++ K.selectPart true
+
+/-- `selectPart`, its scan a call of a function that other scans of the same shape share
+(`TCombCfg.selPassP`, `tc`'s `selFn`). -/
+def selectPartP (cache : Bool) : Prog isa :=
+  .seq (.block (tablePtr (K.tbl+(if cache then 1536 else 0)))) (K.scan cache).selPassP
+
+/-- `select`, its scans calls. -/
+def selectP : Prog isa := .seq (K.selectPartP false) (K.selectPartP true)
+
+/-- The digit of window `esi` and its entry. -/
+def digitSelect : Prog isa := .seq (.block K.tc.digit) K.selectP
 
 /-- The address of a packed entry `esi - 1`, in `edx`. -/
 def entryAddr (cache : Bool) : List Instr :=
@@ -148,7 +160,7 @@ def dbls : Prog isa :=
 def step : Prog isa :=
   .seq (.block [.alu .sub .esi (.imm 1)]) <|
   .seq K.dbls <|
-  .seq (.block (K.tc.digit++K.select)) <|
+  .seq K.digitSelect <|
   .seq K.tc.negY <|
   .seq (fprog K.F K.addOps) <|
   .block (nzMask 4 K.R.z ++ selPt 4 K.D K.E K.D ++
@@ -156,7 +168,7 @@ def step : Prog isa :=
 
 /-- Seed the accumulator from the highest digit, avoiding five initial doublings. -/
 def first : Prog isa :=
-  .seq (.block ([.mov .esi (.imm (BitVec.ofNat 32 (K.J-1)))]++K.tc.digit++K.select)) <|
+  .seq (.block [.mov .esi (.imm (BitVec.ofNat 32 (K.J-1)))]) <| .seq K.digitSelect <|
   .seq K.tc.negY <| .block (copyPt 4 K.R K.E)
 
 def finish : Prog isa := .seq (.block K.tc.outFix) (fprog K.F K.tc.outOps)

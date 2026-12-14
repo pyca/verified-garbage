@@ -898,26 +898,114 @@ theorem winPasses_ok {base : Addr} {a : Nat} (ha : a < 2 ^ 31) (h7 : c.n < 10) {
     rw [show i + 1 + k = i + (k + 1) by omega_arith] at ih
     exact ih
 
-/-- `winSel`: `T` holds entry `a` of the table, for `a + 1` in `ebx`. -/
-theorem winSel_ok (hc : CfgOk c) {base : Addr} {s : State} (hs : Scr s base size c.dep)
-    {a : Nat} (ha : a < 2 ^ c.winW) (ga : s.gpr .ebx = BitVec.ofNat 32 (a + 1)) :
-    WP isa (.block c.winSel) s fun t =>
-      (∀ j < 3, sv c base t (TX + j) = wordsVal s.mem base (tblAt c a (c.n * j)) c.n) ∧
-      Keeps [.ecx, .edx] s t ∧ Outside base (c.sl TX) (16 * c.winPc) s.mem t.mem := by
-  have h7 := hc.n10
-  have hn := hs.nowrap
-  have hfit := winTbl_fit (c := c) h7
+/-- 16 bytes outside the bytes that changed and the regions `R`. -/
+theorem OutsideR.read128 {base : Addr} {o n : Nat} {R : List Region} {m m' : Mem} (h : OutsideR base o n R m m')
+    {d : Nat} (hd : d + 16 ≤ o ∨ o + n ≤ d) (hd' : d + 16 ≤ 2 ^ 64)
+    (hR : ∀ x, d ≤ ofs base x → ofs base x < d + 16 → ∀ r ∈ R, ¬ r.Contains x 1) :
+    m'.readW (off base d) 128 = m.readW (off base d) 128 :=
+  (Mem.readW_congr fun i hi => (h _ (by rw [ofs_off base (by omega_using [hd', hi])]; omega_using [hd, hi])
+    (hR _ (by rw [ofs_off base (by omega_using [hd', hi])]; omega_using [])
+      (by rw [ofs_off base (by omega_using [hd', hi])]; omega_using [hi]))).symm).symm
+
+/-- `accVal_inside`, where memory may also change in the regions `R`, apart from the table. -/
+theorem accVal_insideR {mem mem' : Mem} {base : Addr} {o len tbl n a H p : Nat} {R : List Region}
+    (hO : OutsideR base o len R mem mem') (hp : p < n) (hsep : o + len ≤ tbl) (hfit : tbl + 16 * n * H < 2 ^ 64)
+    (hR : ∀ x, tbl ≤ ofs base x → ofs base x < tbl + 16 * n * H → ∀ r ∈ R, ¬ r.Contains x 1) :
+    accVal mem' (off base tbl) n a H p = accVal mem (off base tbl) n a H p := by
+  unfold accVal
+  split
+  next h =>
+    refine Mem.readW_congr fun b hb => ?_
+    have h1 := Nat.mul_le_mul_left (16 * n) (show a - 1 + 1 ≤ H by omega_using [h])
+    rw [Nat.mul_add, Nat.mul_one] at h1
+    rw [off, Offset.add_add, Offset.add_add]
+    refine hO _ (Or.inr ?_) (hR _ ?_ ?_)
+    · rw [ofs_off0 base (by omega_using [h1, hp, hb, hfit])]
+      omega_using [hsep]
+    · rw [ofs_off0 base (by omega_using [h1, hp, hb, hfit])]
+      omega_using []
+    · rw [ofs_off0 base (by omega_using [h1, hp, hb, hfit])]
+      omega_using [h1, hp, hb]
+  next => rfl
+
+/-- `winPasses_ok` for `winPassesP`: the scans inline or calls, whose return address (`selRegs`)
+the table is apart from. -/
+theorem winPassesP_ok {base : Addr} {a : Nat} (ha : a < 2 ^ 31) (h7 : c.n < 10) {s₀ : State}
+    {dd : Nat} (hs₀ : Scr s₀ base size dd) (g8 : s₀.gpr .ebx = BitVec.ofNat 32 a)
+    (gx : (s₀.gpr .edx).setWidth 64 = off base c.winTbl) :
+    ∀ (k i : Nat) {s : State}, 6 * (i + k) < c.winPc + 6 → KeepRegs [.ecx] s₀ s →
+      OutsideR base (c.sl TX) (16 * c.winPc) (selRegs c.winScan (s₀.gpr .esp)) s₀.mem s.mem →
+      (∀ p < min (6 * i) c.winPc, s.mem.readW (off base (c.sl TX + 16 * p)) 128 =
+        accVal s₀.mem (off base c.winTbl) c.winPc a (2 ^ c.winW) p) →
+      WP isa (c.winPassesP k i) s fun t =>
+        KeepRegs [.ecx] s₀ t ∧
+        OutsideR base (c.sl TX) (16 * c.winPc) (selRegs c.winScan (s₀.gpr .esp)) s₀.mem t.mem ∧
+        ∀ p < min (6 * (i + k)) c.winPc, t.mem.readW (off base (c.sl TX + 16 * p)) 128 =
+          accVal s₀.mem (off base c.winTbl) c.winPc a (2 ^ c.winW) p
+  | 0, i, s, _, K, O, hpc => WP.block_nil ⟨K, O, hpc⟩
+  | k + 1, i, s, hk, K, O, hpc => by
+    have hn := hs₀.nowrap
+    have hsz : size = 8192 := rfl
+    have hfit := winTbl_fit (c := c) h7
+    have hge := winTbl_ge c
+    have hE := selE_le (c := c) h7
+    have hH : c.winScan.H = 2 ^ c.winW := winScan_H c
+    have h16 := (pow_winW_le c).1
+    have hs : Scr s base size _ := hs₀.of_keeps K (by decide)
+    have esp : s.gpr .esp = s₀.gpr .esp := K.1 _ (by decide)
+    have hi : 6 * i < c.winPc := by omega_using [hk]
+    rw [Cfg.winPassesP]
+    refine WP.seq (WP.mono (selPassAtP_ok c.winScan hs (X := off base c.winTbl) (a := a) (c₀ := 6 * i)
+      (cnt := min 6 (c.winPc - 6 * i)) (Nat.min_le_left _ _)
+      (show 6 * i + min 6 (c.winPc - 6 * i) ≤ c.winPc by omega_using [hi])
+      (by rw [hH]; omega_using [h16]) ha (by rw [K.1 _ (by decide), g8]) (by rw [K.1 _ (by decide), gx])
+      (fun e he p hp => by
+        rw [hH] at he
+        have hmul := Nat.mul_le_mul_left (16 * c.winPc) (Nat.succ_le_of_lt he)
+        rw [Nat.mul_succ] at hmul
+        have hp' : p < c.winPc := hp
+        rw [off, Offset.add_add]
+        exact hs.read (d := c.winTbl + (16 * c.winPc * e + 16 * p)) (n := 16)
+          (by show _ ≤ 8192; omega_using [hmul, hfit, hp']))
+      (by rw [hH, off_toNat (by omega_using [hn, hfit, hsz])]; show _ + 16 * c.winPc * _ ≤ _; omega_using [hn, hfit, hsz])
+      (show c.sl TX + 16 * c.winPc ≤ 8192 by omega_using [hE])
+      (fun d hd => by
+        rw [hH] at hd
+        have hd' : d < 16 * c.winPc * 2 ^ c.winW := hd
+        refine selRegs_ws hs ?_
+        rw [off, Offset.add_add, ofs_off0 base (by omega_using [hd', hfit])]
+        omega_using [hd', hfit, hsz]))
+      fun s₁ ⟨a₁, O₁, k₁⟩ => ?_)
+    rw [hH] at a₁
+    rw [esp] at O₁
+    change ∀ p < min 6 (c.winPc - 6 * i), s₁.mem.readW (off base (c.sl TX + 16 * (6 * i + p))) 128 =
+      accVal s.mem (off base c.winTbl) c.winPc a (2 ^ c.winW) (6 * i + p) at a₁
+    change OutsideR base (c.sl TX + 16 * (6 * i)) (16 * min 6 (c.winPc - 6 * i))
+      (selRegs c.winScan (s₀.gpr .esp)) s.mem s₁.mem at O₁
+    have ws : ∀ x, ofs base x < size → ∀ r ∈ selRegs c.winScan (s₀.gpr .esp), ¬ r.Contains x 1 :=
+      fun x hx => selRegs_ws hs₀ hx
+    have ih := winPassesP_ok ha h7 hs₀ g8 gx k (i + 1) (s := s₁) (by omega_using [hk]) (K.trans k₁)
+      (O.trans (O₁.mono (Nat.le_add_right _ _) (by omega_using [hi]))) (fun p hp => by
+        by_cases hlt : p < 6 * i
+        · rw [OutsideR.read128 O₁ (Or.inl (by omega_using [hlt])) (by omega_using [hn, hE, hp, hsz])
+            (fun x _ hx => ws x (by omega_using [hx, hE, hp, hsz]))]
+          exact hpc p (by omega_using [hlt, hp])
+        · have := a₁ (p - 6 * i) (by omega_using [hlt, hp])
+          rw [show 6 * i + (p - 6 * i) = p by omega_using [hlt]] at this
+          rw [this]
+          exact accVal_insideR O (by omega_using [hp]) (by omega_using [hE, hge]) (by omega_using [hfit])
+            (fun x _ hx => ws x (by omega_using [hx, hfit, hsz])))
+    rw [show i + 1 + k = i + (k + 1) by omega_arith] at ih
+    exact ih
+
+/-- The entry's pieces of 16 bytes give its coordinates. -/
+theorem winSel_vals {base : Addr} {s t : State} (h7 : c.n < 10) {a : Nat} (ha : a < 2 ^ c.winW)
+    (V : ∀ p < c.winPc, t.mem.readW (off base (c.sl TX + 16 * p)) 128 =
+      accVal s.mem (off base c.winTbl) c.winPc (a + 1) (2 ^ c.winW) p) :
+    ∀ j < 3, sv c base t (TX + j) = wordsVal s.mem base (tblAt c a (c.n * j)) c.n := by
   have hp := winPc_le (c := c) h7
-  have h16 := (pow_winW_le c).1
-  rw [Cfg.winSel, WP.block_append_iff]
-  refine WP.mono (winTblPtr_ok hs (by show _ < 8192; rw [winTbl_eq]; omega_using [h7])) fun s₁ ⟨x₁, k₁⟩ => ?_
-  have hs₁ := hs.of_keeps k₁.keeps (by decide)
-  refine WP.mono (winPasses_ok (a := a + 1) (by omega_using [ha, h16]) h7 hs₁
-    (by rw [k₁.1 _ (by decide), ga]) x₁ ((c.winPc + 5) / 6) 0 (s := s₁) (by omega_arith) (Keeps.refl _ _)
-    (Outside.refl _ _ _ _) (fun p hp => absurd hp (by omega_arith))) fun t ⟨K, O, V⟩ => ?_
-  rw [k₁.2.1] at O V
-  refine ⟨fun j hj => ?_, (k₁.keeps.mono (by decide)).trans (K.mono (by decide)), O⟩
-  have W := accVal_word (fun p hp' => V p (by omega_using [hp']))
+  intro j hj
+  have W := accVal_word (fun p hp' => V p hp')
   show wordsVal t.mem base (c.sl (TX + j)) c.n = _
   rw [sl_T]
   refine wordsVal_congr₂ _ _ _ fun i hi => ?_
@@ -931,6 +1019,52 @@ theorem winSel_ok (hc : CfgOk c) {base : Addr} {s : State} (hs : Scr s base size
     rw [Offset.add_add]
     exact congrArg (fun d => s.mem.readW (base + BitVec.ofNat 64 d) 64) (by dsimp only [tblAt]; omega_arith)
   rw [show c.sl TX + 8 * (c.n * j) + 8 * i = c.sl TX + 8 * (c.n * j + i) by omega_arith, this, e]
+
+/-- `winSelP`: `T` holds entry `a` of the table, for `a + 1` in `ebx`; memory changed only in
+`T`'s pieces, and past the working space (a scan's return address, `selRegs`). -/
+theorem winSel_ok (hc : CfgOk c) {base : Addr} {s : State} (hs : Scr s base size c.dep)
+    {a : Nat} (ha : a < 2 ^ c.winW) (ga : s.gpr .ebx = BitVec.ofNat 32 (a + 1)) :
+    WP isa c.winSelP s fun t =>
+      (∀ j < 3, sv c base t (TX + j) = wordsVal s.mem base (tblAt c a (c.n * j)) c.n) ∧
+      Keeps [.ecx, .edx] s t ∧ Unch base [(c.sl TX, 16 * c.winPc), Mont.outW] s.mem t.mem := by
+  have h7 := hc.n10
+  have h16 := (pow_winW_le c).1
+  unfold Cfg.winSelP
+  split
+  · refine WP.seq (WP.mono (winTblPtr_ok hs (by show _ < 8192; rw [winTbl_eq]; omega_using [h7]))
+      fun s₁ ⟨x₁, k₁⟩ => ?_)
+    have hs₁ := hs.of_keeps k₁.keeps (by decide)
+    refine WP.mono (winPassesP_ok (a := a + 1) (by omega_using [ha, h16]) h7 hs₁
+      (by rw [k₁.1 _ (by decide), ga]) x₁ ((c.winPc + 5) / 6) 0 (s := s₁) (by omega_arith) (Keeps.refl _ _)
+      (OutsideR.of_outside (Outside.refl _ _ _ _)) (fun p hp => absurd hp (by omega_arith))) fun t ⟨K, O, V⟩ => ?_
+    have U := OutsideR.unch hs₁ O
+    rw [k₁.2.1] at U V
+    exact ⟨winSel_vals h7 ha (fun p hp => V p (by omega_arith)), (k₁.keeps.mono (by decide)).trans (K.mono (by decide)), U⟩
+  · have hn := hs.nowrap
+    have hfit := winTbl_fit (c := c) h7
+    rw [Cfg.winSel, WP.block_append_iff]
+    refine WP.mono (winTblPtr_ok hs (by show _ < 8192; rw [winTbl_eq]; omega_using [h7])) fun s₁ ⟨x₁, k₁⟩ => ?_
+    have hs₁ := hs.of_keeps k₁.keeps (by decide)
+    refine WP.mono (winPasses_ok (a := a + 1) (by omega_using [ha, h16]) h7 hs₁
+      (by rw [k₁.1 _ (by decide), ga]) x₁ ((c.winPc + 5) / 6) 0 (s := s₁) (by omega_arith) (Keeps.refl _ _)
+      (Outside.refl _ _ _ _) (fun p hp => absurd hp (by omega_arith))) fun t ⟨K, O, V⟩ => ?_
+    rw [k₁.2.1] at O V
+    exact ⟨winSel_vals h7 ha (fun p hp => V p (by omega_arith)), (k₁.keeps.mono (by decide)).trans (K.mono (by decide)),
+      O.unch.mono fun w hw => by rw [List.mem_singleton.mp hw]; exact List.mem_cons_self ..⟩
+
+/-- Slots below `T` are as they were after `winSel_ok`'s changes. -/
+theorem winSel_below {base : Addr} {m m' : Mem} (h7 : c.n < 10)
+    (O : Unch base [(c.sl TX, 16 * c.winPc), Mont.outW] m m') {i : Nat} (hi : i < TX) :
+    wordsVal m' base (c.sl i) c.n = wordsVal m base (c.sl i) c.n := by
+  have h1 := sl_lt c hi
+  have hT : TX = 20 := rfl
+  have h2 := sl_le c h7 (i := i) (by omega_using [hi, hT])
+  have hsz : size = 8192 := rfl
+  refine O.wordsVal (fun w hw => ?_) (by omega_using [h2, hsz])
+  simp only [List.mem_cons, List.not_mem_nil, or_false] at hw
+  rcases hw with rfl | rfl
+  · exact Or.inl h1
+  · exact Or.inl (by dsimp only [Mont.outW]; omega_using [h2, hsz])
 
 /-! ## Copies of points, and the table's entries -/
 
@@ -1098,8 +1232,14 @@ theorem unch_winWr_trans {base : Addr} {m₁ m₂ m₃ : Mem} (h₁ : Unch base 
 /-- The entry selected to `T`, with the 8 bytes past it for an odd `n`, is
 within what the windows write. -/
 theorem unch_winWr_sel {base : Addr} {m m' : Mem} (h7 : c.n < 10)
-    (O : Outside base (c.sl TX) (16 * c.winPc) m m') : Unch base (pW c winWr) m m' := by
+    (O : Unch base [(c.sl TX, 16 * c.winPc), Mont.outW] m m') : Unch base (pW c winWr) m m' := by
   intro x hx
+  refine O x fun w hw => ?_
+  simp only [List.mem_cons, List.not_mem_nil, or_false] at hw
+  rcases hw with rfl | rfl
+  swap
+  · exact hx Mont.outW (List.mem_append_right _ (by simp [wkW]))
+  dsimp only
   have h0 := hx (c.sl TX, 8 * c.n) (slot_pW (by decide))
   have h1 := hx (c.sl TY, 8 * c.n) (slot_pW (by decide))
   have h2 := hx (c.sl TZ, 8 * c.n) (slot_pW (by decide))
@@ -1110,13 +1250,23 @@ theorem unch_winWr_sel {base : Addr} {m m' : Mem} (h7 : c.n < 10)
   have eY : c.sl TY = 64 + 8 * c.n * 21 := rfl
   have eZ : c.sl TZ = 64 + 8 * c.n * 22 := rfl
   have e0 : c.sl T0 = 64 + 8 * c.n * 23 := rfl
-  exact O x (by omega_using [h0, h1, h2, h3, hp, eX, eY, eZ, e0])
+  omega_using [h0, h1, h2, h3, hp, eX, eY, eZ, e0]
 
 theorem winW_sel (h7 : c.n < 10) : WinW c [(c.sl TX, 16 * c.winPc)] := fun w hw => by
   rw [List.mem_singleton.mp hw]
   have hE := selE_le (c := c) h7
   exact Or.inr (Or.inl ⟨Nat.le_trans (Nat.le_add_right _ _) (sl_lt c (i := 12) (j := TX) (by decide)),
     by dsimp only; omega_using [hE]⟩)
+
+theorem winW_selO (h7 : c.n < 10) : WinW c [(c.sl TX, 16 * c.winPc), Mont.outW] := by
+  intro w hw
+  simp only [List.mem_cons, List.not_mem_nil, or_false] at hw
+  rcases hw with rfl | rfl
+  · exact winW_sel h7 _ (List.mem_singleton_self _)
+  · refine Or.inr (Or.inr ?_)
+    rw [winTbl_eq]
+    dsimp only [Mont.outW]
+    omega_using [h7]
 
 /-- A numbered slot the windows do not write is apart from what they write. -/
 theorem apart_winTW (h7 : c.n < 10) {i : Nat} (hi : i < 45) (hl : i ∉ winWr) :
@@ -1183,7 +1333,7 @@ theorem winStep_ok (hc : CfgOk c) (hC : Law c.C) {base : Addr} {P : Point c.C} (
   obtain m₃ : s₃.mem = s₂.mem := k₃.2.1
   obtain ctx₃ := ctx₂.same hc k₃.keeps (by decide) (by decide) m₃
   refine WP.seq (WP.mono (winSel_ok hc ctx₃.scr (combWin_lt _ _ _) g₃) fun s₄ ⟨V₄, k₄, O₄⟩ => ?_)
-  obtain ctx₄ := ctx₃.next hc k₄ (by decide) (by decide) O₄.unch (winW_sel h7)
+  obtain ctx₄ := ctx₃.next hc k₄ (by decide) (by decide) O₄ (winW_selO h7)
   rw [m₃] at V₄ O₄
   obtain U₄' : Unch base (pW c winWr) s₂.mem s₄.mem := unch_winWr_sel h7 O₄
   obtain ex₄ : sv c base s₄ TX = _ := V₄ 0 (by decide)
@@ -1191,12 +1341,7 @@ theorem winStep_ok (hc : CfgOk c) (hC : Law c.C) {base : Addr} {P : Point c.C} (
   obtain ez₄ : sv c base s₄ TZ = _ := V₄ 2 (by decide)
   obtain ⟨tl, tr⟩ := tbl₂ (combWin c.winW k i) (combWin_lt _ _ _)
   obtain r₄ : ∀ i ∈ [RX, RY, RZ], sv c base s₄ i = sv c base s₂ i := fun i hi =>
-    O₄.wordsVal (d := c.sl i) (k := c.n)
-      (Or.inl (sl_lt c (i := i) (j := TX) ((by decide : ∀ i ∈ [RX, RY, RZ], i < TX) i hi)))
-      (by
-        have := sl_le c h7 ((by decide : ∀ i ∈ [RX, RY, RZ], i < 45) i hi)
-        have hsz : size = 8192 := rfl
-        omega_using [this, hsz])
+    winSel_below h7 O₄ ((by decide : ∀ i ∈ [RX, RY, RZ], i < TX) i hi)
   obtain ltR₄ : ∀ i ∈ [RX, RY, RZ], sv c base s₄ i < c.C.p := fun i hi => by rw [r₄ i hi]; exact L₂ i hi
   obtain ltT₄ : ∀ i ∈ [TX, TY, TZ], sv c base s₄ i < c.C.p := fun i hi => by
     simp only [List.mem_cons, List.not_mem_nil, or_false] at hi
@@ -1986,17 +2131,12 @@ theorem swinStep_ok (hc : CfgOk c) (hC : Law c.C) (h3 : c.winW = 3) {base : Addr
   obtain ctx₃ := ctx₂.same hc k₃.keeps (by decide) (by decide) m₃
   have ha8 : m % 8 < 2 ^ c.winW := by rw [h8]; exact Nat.mod_lt _ (by decide)
   refine WP.seq (WP.mono (winSel_ok hc ctx₃.scr ha8 g₃) fun s₄ ⟨V₄, k₄, O₄⟩ => ?_)
-  obtain ctx₄ := ctx₃.next hc k₄ (by decide) (by decide) O₄.unch (winW_sel h7)
+  obtain ctx₄ := ctx₃.next hc k₄ (by decide) (by decide) O₄ (winW_selO h7)
   rw [m₃] at V₄ O₄
   obtain U₄' : Unch base (pW c winWr) s₂.mem s₄.mem := unch_winWr_sel h7 O₄
   obtain ⟨tl, tr⟩ := tbl₂ (m % 8) ha8
   obtain r₄ : ∀ i ∈ [RX, RY, RZ], sv c base s₄ i = sv c base s₂ i := fun i hi =>
-    O₄.wordsVal (d := c.sl i) (k := c.n)
-      (Or.inl (sl_lt c (i := i) (j := TX) ((by decide : ∀ i ∈ [RX, RY, RZ], i < TX) i hi)))
-      (by
-        have := sl_le c h7 ((by decide : ∀ i ∈ [RX, RY, RZ], i < 45) i hi)
-        have hsz : size = 8192 := rfl
-        omega_using [this, hsz])
+    winSel_below h7 O₄ ((by decide : ∀ i ∈ [RX, RY, RZ], i < TX) i hi)
   -- `T = O` where the magnitude is zero.
   have a₄ : s₄.gpr .eax = BitVec.ofNat 32 m := by rw [k₄.1 _ (by decide), a₃]
   rw [Cfg.swinZero]
@@ -2196,16 +2336,16 @@ theorem swinTop_ok (hc : CfgOk c) (hC : Law c.C) (h3 : c.winW = 3) {px py : Nat}
   rw [Cfg.swinTop]
   simp only [List.append_assoc, List.cons_append, List.nil_append]
   -- `T = 7P`, from the table, and `D = T`.
-  refine WP.seq (wp_movS rfl fun s₁ u₁ _ => ?_)
+  refine WP.seq (wp_movS rfl fun s₁ u₁ _ => WP.block_nil ?_)
   obtain ctx₁ := ctx.same hc u₁.keeps (by decide) (by decide) u₁.mem
-  refine WP.block_append (WP.mono (winSel_ok hc ctx₁.scr (a := 7) (by rw [h8]; decide) u₁.gpr)
+  refine WP.seq (WP.mono (winSel_ok hc ctx₁.scr (a := 7) (by rw [h8]; decide) u₁.gpr)
     fun s₂ ⟨V₂, k₂, O₂⟩ => ?_)
-  obtain ctx₂ := ctx₁.next hc k₂ (by decide) (by decide) O₂.unch (winW_sel h7)
+  obtain ctx₂ := ctx₁.next hc k₂ (by decide) (by decide) O₂ (winW_selO h7)
   rw [u₁.mem] at V₂ O₂
   obtain U₂ : Unch base (pW c winWr) s.mem s₂.mem := unch_winWr_sel h7 O₂
   obtain ⟨tl, tr⟩ := tbl 7 (by rw [h8]; decide)
-  refine WP.mono (copySlots_ok hc ctx₂.scr (o₁ := DX) (o₂ := DY) (o₃ := DZ) (a₁ := TX) (a₂ := TY)
-    (a₃ := TZ) (by decide) (by decide) (by decide)) fun s₃ ⟨dx, dy, dz, k₃, U₃⟩ => ?_
+  refine WP.seq (WP.mono (copySlots_ok hc ctx₂.scr (o₁ := DX) (o₂ := DY) (o₃ := DZ) (a₁ := TX) (a₂ := TY)
+    (a₃ := TZ) (by decide) (by decide) (by decide)) fun s₃ ⟨dx, dy, dz, k₃, U₃⟩ => ?_)
   obtain ctx₃ := ctx₂.next hc k₃ (by decide) (by decide) U₃ (winW_slW h7 (by decide))
   obtain vx : sv c base s₂ TX = _ := V₂ 0 (by decide)
   obtain vy : sv c base s₂ TY = _ := V₂ 1 (by decide)

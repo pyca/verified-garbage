@@ -210,6 +210,9 @@ structure Cfg where
   calls : Bool := false
   /-- Whether the comb's scans of its table are calls of shared functions (`TCombCfg.selFn`). -/
   selFn : Bool := false
+  /-- Whether the windows' scans of their table are calls of shared functions
+  (`Cfg.winSelP`). -/
+  winCall : Bool := false
 
 namespace Cfg
 

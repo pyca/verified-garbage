@@ -16,5 +16,6 @@ def brainpoolp512r1 : Cfg where
   C := Spec.BrainpoolP512r1.curve
   SP := Impl.Weierstrass.Mont.brainpoolp512r1p
   SN := Impl.Weierstrass.Mont.brainpoolp512r1n
+  winCall := true
 
 end VG.Impl.Ecdsa.X86

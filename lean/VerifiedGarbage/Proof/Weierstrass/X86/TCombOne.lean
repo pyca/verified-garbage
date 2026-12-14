@@ -391,6 +391,15 @@ theorem _root_.VG.Proof.Mont.X86.Scr.not_below4 {s : State} {base : Addr} {size 
   rw [Nat.mod_eq_of_lt (a := (s.gpr .esp).toNat) (by omega_using [hsp])] at h
   omega
 
+/-- The bytes of the working space are apart from what a scan's call writes beside it. -/
+theorem selRegs_ws {K : TCombCfg} {s : State} {base : Addr} {size dd : Nat} (hs : Scr s base size dd) {x : Addr}
+    (hx : ofs base x < size) : ∀ r ∈ selRegs K (s.gpr .esp), ¬ r.Contains x 1 := by
+  intro r hr
+  unfold selRegs at hr
+  split at hr
+  · rw [List.mem_singleton.mp hr]; exact hs.not_below4 hx
+  · cases hr
+
 /-- `m'` agrees with `m` but on the bytes at offsets `[o, o + n)` of `base` and in the regions
 `R`. -/
 def OutsideR (base : Addr) (o n : Nat) (R : List Region) (m m' : Mem) : Prop :=
