@@ -518,6 +518,12 @@ open VG.Impl.Hmac.Stream.PPC64LE (Hash hmacFrame longFrame initCode)
 open VG.Proof.Hmac.Stream.PPC64LE (HashOK finG)
 open VG.Proof.Pbkdf2.Stream.PPC64LE (iterG)
 
+/-- The wipe of `withStackScratchWiped` uses no stack. -/
+private theorem sdepth_wipe (lp : Bool) (w : Nat) : sdepth (Impl.StackScratch.PPC64LE.wipe lp w) = 0 := by
+  simp only [Impl.StackScratch.PPC64LE.wipe, Impl.Scrub.PPC64LE.zeroRegion, Impl.Scrub.PPC64LE.zeroWords,
+    Impl.Scrub.PPC64LE.zeroMid, Impl.Scrub.PPC64LE.ctrLoop]
+  repeat' (first | rfl | split)
+
 /-- HMAC's `init` uses its frame and the 96 bytes its callees use below it. -/
 theorem sdepth_initCode {H : Hash} (hH : HashOK H) (I : Spec.Hmac.Instance) (b : Nat) (h48 : 48 ≤ hmacFrame I) :
     sdepth (initCode H I b) ≤ hmacFrame I + 96 := by
@@ -529,7 +535,7 @@ theorem sdepth_initCode {H : Hash} (hH : HashOK H) (I : Spec.Hmac.Instance) (b :
     have := Proof.Hmac.Stream.PPC64LE.InitLong.initLongMain_fdepth hH
     simp only [Hash.initLong, Code.fdepth]; omega
   simp only [initCode, Hash.initEntry, Code.iteCold, Impl.StackScratch.PPC64LE.withStackScratchWiped,
-    Impl.StackScratch.PPC64LE.withStackScratch, sdepth, Instr.frameBytes, longFrame, Nat.max_le] at *
+    Impl.StackScratch.PPC64LE.withStackScratch, sdepth, sdepth_wipe, Instr.frameBytes, longFrame, Nat.max_le] at *
   omega_using [h48, hi, hid, hl, hld]
 
 /-- The facts about the functions `pbkdf2` calls, from their proofs. -/

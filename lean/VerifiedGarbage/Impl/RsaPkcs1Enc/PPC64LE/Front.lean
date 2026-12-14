@@ -123,7 +123,7 @@ end VG.Impl.RsaPkcs1Enc.PPC64LE.Front
 namespace VG.Impl.RsaPkcs1Enc.PPC64LE.Fn
 
 open VG.PPC64LE
-open VG.Impl.Scrub.PPC64LE (scrubAll)
+open VG.Impl.Scrub.PPC64LE (scrubAllL)
 
 /-- `Spec.RsaPkcs1Enc.decryptPrecomputedApi`'s function as emitted,
 calling `vg_rsa_pkcs1_decrypt_precomputed_body`'s code before its cleanup
@@ -132,6 +132,6 @@ cleanup: the 3920 bytes of stack its frame (272) and the callee (3648) use
 zeroed, and every volatile register cleared, as for
 `vg_rsa_pkcs1_decrypt_precomputed_body` (`Fn.decryptPrecomputed`). -/
 def decryptPrecomputed : Prog isa :=
-  scrubAll 32 3920 Impl.Scrub.PPC64LE.Clear.all (Front.code Front.bodyName Impl.RsaPkcs1Enc.PPC64LE.Decrypt.codeP)
+  scrubAllL 32 3920 Impl.Scrub.PPC64LE.Clear.all (Front.code Front.bodyName Impl.RsaPkcs1Enc.PPC64LE.Decrypt.codeP)
 
 end VG.Impl.RsaPkcs1Enc.PPC64LE.Fn

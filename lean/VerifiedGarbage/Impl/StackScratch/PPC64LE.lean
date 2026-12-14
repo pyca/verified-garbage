@@ -34,16 +34,18 @@ def wipeStores (words : Nat) : List Instr :=
   (List.range words).map fun k => .store .d .r11 .r12 (8 * k)
 
 /-- Zeroes the `words` doublewords of the buffer, at `r1 + 32`, through `r12`
-(their address) and `r0` (zero), as the clearing of `scrubAll` zeroes its
-frames' regions (`Impl.Scrub.PPC64LE.zeroRegion`): by `std`s for fewer than
-64 doublewords, else by `dcbz`s of the 128-byte blocks within them and `std`s
-of the rest. -/
-def wipe (words : Nat) : List Instr :=
-  .addSp .r12 32 :: .li .r0 0 :: Impl.Scrub.PPC64LE.zeroRegion (8 * words)
+(their address), `r0` (zero) and `r11` (a loop's count), as the clearing of
+`scrubAll` zeroes its frames' regions (`Impl.Scrub.PPC64LE.zeroRegion`): by
+`std`s for fewer than 64 doublewords, else by `dcbz`s of the 128-byte blocks
+within them and `std`s of the rest; with `lp`, in loops from 16 doublewords
+and 4 blocks on. -/
+def wipe (lp : Bool) (words : Nat) : Prog isa :=
+  .seq (.block [.addSp .r12 32, .li .r0 0]) (Impl.Scrub.PPC64LE.zeroRegion lp (8 * words))
 
 /-- `withStackScratch`, zeroing the first `words` doublewords of the buffer
 after the code. -/
-def withStackScratchWiped (bytes : Nat) (r : Reg) (words : Nat) (c : Prog isa) : Prog isa :=
-  withStackScratch bytes r (.seq c (.block (wipe words)))
+def withStackScratchWiped (bytes : Nat) (r : Reg) (words : Nat) (c : Prog isa) (lp : Bool := false) :
+    Prog isa :=
+  withStackScratch bytes r (.seq c (wipe lp words))
 
 end VG.Impl.StackScratch.PPC64LE

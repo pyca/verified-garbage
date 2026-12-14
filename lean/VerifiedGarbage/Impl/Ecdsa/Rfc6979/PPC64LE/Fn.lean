@@ -41,11 +41,11 @@ Each curve's configuration (`<curve>Cfg`) gives the code's parameters. -/
 namespace VG.Impl.Ecdsa.Rfc6979.PPC64LE.Fn
 
 open VG VG.PPC64LE
-open VG.Impl.Scrub.PPC64LE (scrubAll)
+open VG.Impl.Scrub.PPC64LE (scrubAllL)
 open VG.Impl.RsaOaep.PPC64LE (Fns)
 
 /-- `vg_ecdsa_<curve>_sign` as emitted, with the configuration `c`. -/
-def sign (c : Cfg) : Prog isa := scrubAll 32 784 .all c.sign
+def sign (c : Cfg) : Prog isa := scrubAllL 32 784 .all c.sign
 
 /-- P-192's configuration, with the functions `f` its table's may be. -/
 def p192Cfg (f : Fns) : Cfg where
