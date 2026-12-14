@@ -190,27 +190,13 @@ TARGET = pathlib.Path("bench-target").resolve()
 # verification (not key or parameter generation, whose copies would run past
 # the job's 30 minutes).
 # They run from `--copies` copies of each binary.
-FRESH_COPIES = re.compile(
-    r"^(?:ec(?:dsa|dh)?_|chacha20poly1305"
-    r"|(?:aes|blowfish|camellia|cast5|idea|rc2|seed|sm4|triple-des|3des|tdes|quic-hp-aes)-"
-    r"|pbkdf2-hmac-sha(?:384|512)|sha(?:384|512)(?:-224|-256)?$|mlkem(?:768|1024)_"
-    r"|hmac-sha(?:384|512)(?:-224|-256)?(?:-verify)?$"
-    r"|sha(?:224|256)$|(?:hmac|pbkdf2-hmac)-sha(?:224|256)(?:-verify)?$|x(?:25519|448)_(?:public_key|generate)$|ed(?:25519|448)_(?:keygen|sign)$"
-    r"|rsa_pkcs1_(?:sign|verify)$|dsa_(?:sign|verify)(?:_cold)?_q\d+$)")
+FRESH_COPIES = re.compile(r"^rsa_from_(?:crt|primes|components)$")
 # The `VG_BENCH_MODULES` of the copies' runs when the sides are not
 # interleaved (which select each benchmark by `VG_BENCHES`): the modules
 # whose benchmarks hold those groups. The binary sets up every selected
 # benchmark before criterion's filter applies (RSA keys of up to 4096 bits
 # among them), which took about 110 s of each copy's run with every module.
-FRESH_COPIES_MODULES = ("rsa_pkcs1_sig dsa chacha20poly1305 aes blowfish camellia cast5 idea rc2 seed sm4 triple_des cmac_triple_des sha512 mlkem sha256 x25519 ed25519 x448 ed448 ecdsa_p192"
-                        " ecdh_p192 ec_p192_compressed ecdsa_p224 ecdh_p224 ec_p224_compressed ecdsa_p256 ecdh_p256"
-                        " ec_p256_compressed ecdsa_p384 ecdh_p384 ec_p384_compressed ecdsa_p521 ecdh_p521"
-                        " ec_p521_compressed ecdsa_secp256k1 ecdh_secp256k1 ec_secp256k1_compressed"
-                        " ecdsa_brainpoolp224r1 ecdh_brainpoolp224r1 ec_brainpoolp224r1_compressed"
-                        " ecdsa_brainpoolp256r1 ecdh_brainpoolp256r1 ec_brainpoolp256r1_compressed"
-                        " ecdsa_brainpoolp320r1 ecdh_brainpoolp320r1 ec_brainpoolp320r1_compressed"
-                        " ecdsa_brainpoolp384r1 ecdh_brainpoolp384r1 ec_brainpoolp384r1_compressed"
-                        " ecdsa_brainpoolp512r1 ecdh_brainpoolp512r1 ec_brainpoolp512r1_compressed")
+FRESH_COPIES_MODULES = ("rsa")
 
 # The seconds one run of one benchmark id takes, with the default 0.1 s
 # warm-up and 0.3 s measurement and Criterion's analysis: a shard of 48
