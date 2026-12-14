@@ -30,7 +30,8 @@ saves `rbp`, with a copy of the stack arguments in a frame of `b` bytes
 below it, zeroed after `c`, then the flags defined. -/
 def withSaveArgs (b m : Nat) (c : Prog isa) : Prog isa :=
   withSave [.rbp] (.seq (.frame (.subRsp b)
-    (.seq (.block ((List.range m).flatMap (copyArg (b + 8)))) (.seq c (.block (wipeAt 8 m))))
+    (.seq (.block ((List.range m).flatMap (copyArg (b + 8)) ++ [.alu32 .xor .rax (.reg .rax)]))
+          (.seq c (.block (wipeAt 8 m))))
     (.addRsp b)) (.block [.alu32 .xor .r11 (.reg .r11)]))
 
 end VG.Impl.Save.X86_64
