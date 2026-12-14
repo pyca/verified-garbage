@@ -528,7 +528,7 @@ structure CKeep (s₀ s' : State) : Prop where
 
 theorem compress_eq' (c : Cfg) : Impl.EcKey.Compressed.PPC64LE.compress c =
     .seq (.seq (.block [mov .r12 .r4]) (c.setupWith args))
-      (.seq (.block (Impl.Ecdh.PPC64LE.Cfg.peerAt c .r12))
+      (.seq (Impl.Ecdh.PPC64LE.Cfg.peerAt c .r12)
       (.seq (Impl.Ecdh.PPC64LE.Cfg.valCall c) (.block (Impl.EcKey.Compressed.PPC64LE.compressFinish c)))) := rfl
 
 /-- `vg_ec_<curve>_compress_public_key` writes the compressed key, or zeros,
@@ -563,7 +563,7 @@ theorem compress_ok (hc : CfgOk c) {s₀ : State} {extra : List Region} (hp : CP
     (by rw [r12₂]; exact hpsc) S₂.fixed.mp) fun s₃ ⟨hw₃, k₃, U₃, r2₃, bp₃, x₃, y₃, f₃⟩ => ?_)
   rw [r12₂] at x₃ y₃ f₃
   obtain hl₃ : ∀ i ∈ [R2P, BP, E, QY], i < 45 := by decide
-  obtain K₃ := S₂.toKeep.step h7 (k₃.rk (rs' := peerClob)) (hU := U₃)
+  obtain K₃ := S₂.toKeep.step h7 k₃ (hU := U₃)
     (hW := (fixedOk_slW (by decide)).append fixedOk_flag)
     (hWs := le_append (fun w hw => by
       obtain ⟨i, hi, rfl⟩ := List.mem_map.mp hw

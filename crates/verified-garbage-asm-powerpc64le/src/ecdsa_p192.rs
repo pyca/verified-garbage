@@ -47,9 +47,12 @@ bne %cr0, 24b
 25:
 .base64 "////OxT6g3woA4SIJB/lexQqo3wBAOA4ODiGfAAQxZhC+IZ4ODjGfAEQxZiC8IZ4ODjGfAIQxZjC6IZ4ODjGfAMQxZgC4YZ4ODjGfAQQxZhC2YZ4ODjGfAUQxZiC0YZ4ODjGfAYQxZjCyYZ4ODjGfAcQxZgAAD8o"
 bne %cr0, 25b
-.base64 "GADMOBAAIDkoTAZ9EAMD+QgAIDkoTAZ9GAMD+QAAIDkoTAZ9IAMD+QAAYD0BAGth6ANjkQAAYD0AAGth7ANjkQAAYD0CAGth8ANjkQAAYD0AAGth9ANjkQAAYD0BAGth+ANjkQAAYD0AAGth/ANjkeOmYD2YOmthAARjkdliYD0G5GthBARjkQcZYD3iamthCARjkYFyYD2yzWthDARjkcBXYD0xsWthEARjkchzYD3F7mthFARjkQEAzjgQACA5KEwGfVgDA/kIACA5KEwGfWADA/kAACA5KEwGfWgDA/kYAMY4EAAgOShMBn2gAwP5CAAgOShMBn2oAwP5AAAgOShMBn2wAwP5AACOiAQA4Dh4OoR8//+EOOAPhHgAAKA4UCikfGAEg+g4KIR8YASD+AAAADj//wBg//8AZAEAwDhYA+OAQAADgRQC53xQOOh8FDLnfCIA5nhcA+OARAADgRQC53xQOOh8FDLnfCIA5nhgA+OASAADgRQC53xQOOh8FDLnfCIA5nhkA+OATAADgRQC53xQOOh8FDLnfCIA5nhoA+OAUAADgRQC53xQOOh8FDLnfCIA5nhsA+OAVAADgRQC53xQOOh8FDLnfCIA5nj//6Y4YASD6DgohHxgBIP4AAAAOP//AGD//wBkAQDAOKAD44BAAAOBFALnfFA46HwUMud8IgDmeKQD44BEAAOBFALnfFA46HwUMud8IgDmeKgD44BIAAOBFALnfFA46HwUMud8IgDmeKwD44BMAAOBFALnfFA46HwUMud8IgDmeLAD44BQAAOBFALnfFA46HwUMud8IgDmeLQD44BUAAOBFALnfFA46HwUMud8IgDmeP//pjhgBIPoOCiEfGAEg/g="
+.base64 "GADMOBAAIDkoTAZ9EAMD+QgAIDkoTAZ9GAMD+QAAIDkoTAZ9IAMD+QAAYD0BAGth6ANjkQAAYD0AAGth7ANjkQAAYD0CAGth8ANjkQAAYD0AAGth9ANjkQAAYD0BAGth+ANjkQAAYD0AAGth/ANjkeOmYD2YOmthAARjkdliYD0G5GthBARjkQcZYD3iamthCARjkYFyYD2yzWthDARjkcBXYD0xsWthEARjkchzYD3F7mthFARjkQEAzjgQACA5KEwGfVgDA/kIACA5KEwGfWADA/kAACA5KEwGfWgDA/kYAMY4EAAgOShMBn2gAwP5CAAgOShMBn2oAwP5AAAgOShMBn2wAwP5AACOiA=="
+bl {vg_ec3_check_peer}
 bl {vg_p192_validate}
-.base64 "AAAAOP//AGD//wBkAQDAOCgD44BYAAOBFALnfFA46HwUMud8IgDmeCwD44BcAAOBFALnfFA46HwUMud8IgDmeDAD44BgAAOBFALnfFA46HwUMud8IgDmeDQD44BkAAOBFALnfFA46HwUMud8IgDmeDgD44BoAAOBFALnfFA46HwUMud8IgDmeDwD44BsAAOBFALnfFA46HwUMud8IgDmeP//pjh4K6l8KAOj6DADg+h4I6V8OAOD6HgjpXwAAIA4UCCFfHgrhHzgD4R4AACgOFAopHw4SKV8YASD6DgohHxgBIP4AAAAOP//AGD//wBkAQDAOBAD44BYAAOBFALnfFA46HwUMud8IgDmeBQD44BcAAOBFALnfFA46HwUMud8IgDmeBgD44BgAAOBFALnfFA46HwUMud8IgDmeBwD44BkAAOBFALnfFA46HwUMud8IgDmeCAD44BoAAOBFALnfFA46HwUMud8IgDmeCQD44BsAAOBFALnfFA46HwUMud8IgDmeP//pjh4K6l8EAOj6BgDg+h4I6V8IAOD6HgjpXwAAIA4UCCFfHgrhHzgD4R4AACgOFAopHw4SKV8YASD6DgohHxgBIP4uAOAOBADoDgwAcA4"
+bl {vg_ec3_check_k}
+bl {vg_ec3_check_s}
+.base64 "uAOAOBADoDgwAcA4"
 bl {vg_p192_mul_mod_n}
 bl {vg_p192_inv_mod_n}
 .base64 "AASAOEADoDgwAcA4"
@@ -92,7 +95,10 @@ bl {vg_p192_mul_mod_n}
 .base64 "AASAONADoDjoA8A4"
 bl {vg_p192_sub_mod_n}
 .base64 "wAGj6MgBg+h4I6V80AGD6HgjpXwAAIA4UCCFfHgrhHzgD4R4AACgOFAopHxgBIPoOCiEfGAEg/gABKPoCASD6HgjpXwQBIPoeCOlfAAAgDhQIIV8eCuEfOAPhHgAAKA4UCikfAAAgDhQIKV8//+lOGAEg+g4KIR8YASD+GAEQ+kBAIA4OCBEfRAAA+imAwh8AADD6QgA4+t4I4N8cAAhOAAAADiR/yH4IACBOQAADPgIAAz4EAAM+BgADPggAAz4KAAM+DAADPg4AAz4QAAM+EgADPhwACE4xgdjeCIAY3gAAIA4AACgOAAAwDgAAOA4AAAAOQAAIDkAAEA5AABgOQAAgDkUAAB8IACATg==""#,
+        vg_ec3_check_peer = sym super::ec_p192_compressed::vg_ec3_check_peer::vg_ec3_check_peer,
         vg_p192_validate = sym super::ec_p192_compressed::vg_p192_validate::vg_p192_validate,
+        vg_ec3_check_k = sym super::ecdsa_p192::vg_ec3_check_k::vg_ec3_check_k,
+        vg_ec3_check_s = sym super::ecdsa_p192::vg_ec3_check_s::vg_ec3_check_s,
         vg_p192_mul_mod_n = sym super::ecdsa_p192::vg_p192_mul_mod_n::vg_p192_mul_mod_n,
         vg_p192_inv_mod_n = sym super::ecdsa_p192::vg_p192_inv_mod_n::vg_p192_inv_mod_n,
         vg_p192_point_add = sym super::ec_p192::vg_p192_point_add::vg_p192_point_add,
@@ -191,6 +197,14 @@ bne %cr0, 214b
         vg_ecdsa_p192_sign_k = sym super::ecdsa_p192::vg_ecdsa_p192_sign_k::vg_ecdsa_p192_sign_k,
     )
 }
+
+#[rustfmt::skip]
+#[path = "internal/vg_ec3_check_k.rs"]
+pub(crate) mod vg_ec3_check_k;
+
+#[rustfmt::skip]
+#[path = "internal/vg_ec3_check_s.rs"]
+pub(crate) mod vg_ec3_check_s;
 
 #[rustfmt::skip]
 #[path = "internal/vg_ecdsa_p192_sign_k.rs"]

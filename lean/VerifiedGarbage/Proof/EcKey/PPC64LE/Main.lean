@@ -48,7 +48,7 @@ theorem middle_eq (c : Cfg) : Impl.EcKey.PPC64LE.Cfg.middle c =
     (.seq (mulCall c.SP (c.sl X) (c.sl XM) (c.sl ONE))
     (.seq (mulCall c.SP (c.sl YM) (c.sl RY) (c.sl ACC))
     (.seq (mulCall c.SP (c.sl Y) (c.sl YM) (c.sl ONE))
-    (.block (c.checkRange (c.sl D) ++ c.checkNonzero (c.sl RZ) ++ Impl.EcKey.PPC64LE.Cfg.finish c))))) := rfl
+    (.seq (c.rangeCall D "d") (.block (c.checkNonzero (c.sl RZ) ++ Impl.EcKey.PPC64LE.Cfg.finish c)))))) := rfl
 
 /-- What `middle`'s field operations leave. -/
 structure OpsPost (c : Cfg) (s₀ : State) (base : Addr) (s s' : State) : Prop extends Keep c s₀ base s' where
@@ -146,11 +146,10 @@ theorem middle_ok (hc : CfgOk c) {s₀ : State} {base : Addr} {s : State} (K : K
   obtain hfl : c.sl FLAG + 8 ≤ size := by have := sl_le c h7 (i := FLAG) (by decide); omega_arith
   rw [middle_eq]
   refine pkOps_ok hc K hacc fun s₄ Op => ?_
-  rw [List.append_assoc]
-  refine wp_append (WP.mono (checkRange_ok c Op.ws.ws Op.ws.at3 (sl_al c D) h0
+  refine WP.seq (WP.mono (rangeCall_ok c Op.ws.ws Op.ws.at3 "d" (sl_al c D) h0
     (by have := sl_le c h7 (i := D) (by decide); omega_arith) (by have := sl_le c h7 (i := MN) (by decide); omega_arith) hfl)
     fun s₅ ⟨f₅, k₅, O₅⟩ => ?_)
-  obtain K₅ := Op.toKeep.step h7 (k₅.rk (rs' := [.r0, .r4, .r5, .r6, .r7, .r8, .r9])) (hU := O₅.unch) (hW := fixedOk_flag) (hWs := by
+  obtain K₅ := Op.toKeep.step h7 k₅ (hU := O₅.unch) (hW := fixedOk_flag) (hWs := by
     intro w hw; rw [List.mem_singleton.mp hw]; exact hfl)
   refine wp_append (WP.mono (checkNonzero_ok c K₅.ws.ws K₅.ws.at3 (sl_al c RZ) h0
     (by have := sl_le c h7 (i := RZ) (by decide); omega_arith) hfl) fun s₆ ⟨f₆, k₆, O₆⟩ => ?_)

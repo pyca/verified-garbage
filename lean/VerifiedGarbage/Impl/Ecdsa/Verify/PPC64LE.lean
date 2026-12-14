@@ -89,7 +89,7 @@ def loadS : List Instr :=
 
 /-- The checks of `r` and `s`, and `s R mod n`. -/
 def scalars : Prog isa :=
-  .seq (.block (c.checkRange (c.sl K) ++ c.checkRange (c.sl PT)))
+  .seq (c.rangeCall K "k") <| .seq (c.rangeCall PT "s")
     (mulCall c.SN (c.sl SM') (c.sl PT) (c.sl R2N))
 
 /-- `u` and `v`, from `w R mod n` in `ACC`. -/
@@ -180,7 +180,7 @@ def backWith (pts : Prog isa) : Prog isa :=
 /-- `vg_ecdsa_<curve>_verify`, with `pts` for `[u]G + [v]Q`. -/
 def verifyWith (pts : Prog isa) : Prog isa :=
   .seq (prefix' c) <| .seq (.block (loadS c)) <|
-  .seq (.block (Impl.Ecdh.PPC64LE.Cfg.peerAt c .r14)) <| .seq (Impl.Ecdh.PPC64LE.Cfg.valCall c) (backWith c pts)
+  .seq (Impl.Ecdh.PPC64LE.Cfg.peerAt c .r14) <| .seq (Impl.Ecdh.PPC64LE.Cfg.valCall c) (backWith c pts)
 
 /-- Everything after the checks of the key. -/
 def back : Prog isa := backWith c (points c)
