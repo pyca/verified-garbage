@@ -41,7 +41,8 @@ namespace VG.Proof.Ecdsa.X86.BrainpoolP256r1
 open VG VG.X86 VG.Impl.Ecdsa.X86 VG.Proof.Mont.X86 VG.Proof.Mont
 open VG.Proof.Weierstrass.X86 VG.Proof.Weierstrass Spec.Weierstrass
 
-theorem brainpoolp256r1Comb_ok (hI : Inv.InvSounds) : CfgOk brainpoolp256r1Comb := ((brainpoolp256r1_ok hI).withComb brainpoolp256r1d).withShort _
+theorem brainpoolp256r1Comb_ok (hI : Inv.InvSounds) : CfgOk brainpoolp256r1Comb :=
+  (((brainpoolp256r1_ok hI).withComb brainpoolp256r1d).withShort _).withSelFn _
 
 theorem brainpoolp256r1Comb_shape : CombOk brainpoolp256r1Comb brainpoolp256r1d :=
   ⟨by decide, by decide, fun h => Bool.noConfusion h, fun h => Bool.noConfusion h,

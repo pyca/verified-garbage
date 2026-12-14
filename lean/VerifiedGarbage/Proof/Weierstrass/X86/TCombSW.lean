@@ -1543,7 +1543,9 @@ theorem ltop_ok (hH : HLay K size 2 J) (hEt : ELay (K.topK J w' 0 ptrT) size) (h
         · rw [List.mem_singleton.mp hw]; dsimp only; omega_using [hpt])]
       exact hpT)
     (TblMem.right tb₁) (out_right hout)
-    (by rw [top_entryD hR B i]; rfl))
+    (by rw [top_entryD hR B i]; rfl)
+    fun _ => disj_right (by have := tb₁.nowrap; rw [List.length_append] at this; omega)
+      (by have := hF.apart4 (P₁.keep.1 _ (by decide)); rw [hws] at this; exact this))
     fun s₃ ⟨E₃, zE₃⟩ => ?_)
   obtain E₃ : EPost K C P base size (gDig B (J * K.w) w' i) s₁ s₃ := ⟨E₃.scr, E₃.keep, E₃.unch, E₃.lt, E₃.rep⟩
   obtain zE₃ : tmv C K.M.n base s₃ K.E.z = 1 := zE₃
@@ -1728,7 +1730,7 @@ theorem lround_ok (hH : HLay K size 2 J) (hEt : ELay (K.topK J w' 0 ptrT) size) 
   obtain hsp₄ := hsp.right.right.left
   refine WP.seq (WP.withSp hsp₄ (by rw [hsp₀₃]; exact hF.sp_lo) (WP.mono (hentry_ok (B := B % 2 ^ K.kbytes)
     (c := J - 1) hH hC hV hpn P₃.scr (P₃.mod hL hT hM) hi (by omega_arith) e₃ (P₃.bits hL hkJ hT hnb hF)
-    (P₃.zero hL hT hF) (P₃.tsym hL hT hF) tbF₃ (out_left hout)) fun s₄ ⟨E₄, zE₄⟩ fr₄ => ?_))
+    (P₃.zero hL hT hF) (P₃.tsym hL hT hF) tbF₃ (out_left hout) (fun _ => disj_left (by have := hF.apart4 (P₃.keep.1 _ (by decide)); rw [hws] at this; exact this))) fun s₄ ⟨E₄, zE₄⟩ fr₄ => ?_))
   rw [hH.kbytes, hDig_mod (by omega_arith) hi] at E₄
   obtain P₄ : HPreT K base size tslot s₀ (TCombCfg.hctr (J - 1) i) s₄ := P₃.of_hpre (EPost.hpre P₃.here E₄)
   obtain e₄ : ∀ x ∈ [K.A.x, K.A.y, K.A.z, K.D.x], wordsVal s₄.mem base x K.M.n = wordsVal s₁.mem base x K.M.n :=
@@ -1862,7 +1864,7 @@ theorem lent_ok (hH : HLay K size 2 J) (hC : Law C) (hV : HVals K C P 2 J (tbl.t
   rw [hws] at hout
   refine WP.withSp hsp (by rw [hsp₀]; exact hF.sp_lo) (WP.mono (hentry_ok (B := B % 2 ^ K.kbytes)
     (c := J - 1) hH hC hV hpn I.scr (I.mod hL hT hM) hi (by omega_arith) I.esi (I.bits hL hkJ hT hnb hF)
-    (I.zero hL hT hF) (I.tsym hL hT hF) tbF (out_left hout)) fun t ⟨E, zE⟩ fr => ?_)
+    (I.zero hL hT hF) (I.tsym hL hT hF) tbF (out_left hout) (fun _ => disj_left (by have := hF.apart4 (I.keep.1 _ (by decide)); rw [hws] at this; exact this))) fun t ⟨E, zE⟩ fr => ?_)
   rw [hH.kbytes, hDig_mod (by omega_arith) hi] at E
   obtain e : ∀ x ∈ [K.A.x, K.A.y, K.A.z, K.D.x], wordsVal t.mem base x K.M.n = wordsVal s.mem base x K.M.n :=
     fun x hx => by
@@ -2015,7 +2017,8 @@ theorem lstep_ok (hH : HLay K size 2 J) (hC : Law C) (hV : HVals K C P 2 J (tbl.
   obtain hout := hF.out
   rw [hws] at hout
   refine WP.seq (WP.mono (hentry_ok hH hC hV hpn I₁.scr (I₁.mod hL hT hM) hi (by omega_arith) e₁
-    (I₁.bits hL hkJ hT hnb hF) (I₁.zero hL hT hF) (I₁.tsym hL hT hF) (TblMem.left tb₁) (out_left hout))
+    (I₁.bits hL hkJ hT hnb hF) (I₁.zero hL hT hF) (I₁.tsym hL hT hF) (TblMem.left tb₁) (out_left hout)
+    (fun _ => disj_left (by have := hF.apart4 (I₁.keep.1 _ (by decide)); rw [hws] at this; exact this)))
     fun s₃ ⟨E₃, zE₃⟩ => ?_)
   rw [hH.kbytes, hDig_mod (by omega_arith) hi] at E₃
   obtain P₃ : HPreT K base size tslot s₀ (TCombCfg.hctr (j - 1) i) s₃ := I₁.of_hpre (EPost.hpre I₁.here E₃)

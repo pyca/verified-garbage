@@ -6,6 +6,8 @@ import VerifiedGarbage.Proof.Weierstrass.X86.Copy
 import VerifiedGarbage.Proof.Framework.X86.RegUpd
 import VerifiedGarbage.Proof.Mont.Words128
 import VerifiedGarbage.Proof.Framework.AddrArith
+public import VerifiedGarbage.Proof.Framework.X86.Call
+import VerifiedGarbage.Proof.Framework.X86.CallBody
 
 /-! ### `Weierstrass.X86.TCombScan`, which the modules that import this one used -/
 
@@ -363,6 +365,150 @@ theorem selPass_ok (K : TCombCfg) {s : State} {base : Addr} {size : Nat} {dd : N
         rw [this]
         exact accVal_outside O₁ (by omega_arith) hc (hout (by omega_arith))
     · exact (O₁.mono (Nat.le_refl _) (by omega_arith)).trans (O₂.mono (by omega_arith) (by omega_arith))
+
+/-! ### The scans as calls (`selPassAtP`)
+
+Where `selFn`, each scan is a call of a function that the combs of the same scan share; its return
+address takes the four bytes below `esp` (`selRegs`), which the table is apart from. -/
+
+/-- The bytes a scan's call writes beside the working space: the four below `esp`, where
+`selFn`. -/
+def selRegs (K : TCombCfg) (sp : BitVec 32) : List Region := if K.selFn then [below sp 4] else []
+
+/-- The four bytes below `esp` are apart from the working space. -/
+theorem _root_.VG.Proof.Mont.X86.Scr.not_below4 {s : State} {base : Addr} {size dd : Nat} (hs : Scr s base size dd) {x : Addr}
+    (hx : ofs base x < size) : ¬ (below (s.gpr .esp) 4).Contains x 1 := by
+  intro h
+  have hst := hs.stk
+  have hn := hs.nowrap
+  have hsp := (s.gpr .esp).isLt
+  have hxl := x.isLt
+  have hbl := base.isLt
+  unfold StkOkD at hst
+  simp only [Region.Contains] at h
+  rw [Taint.sub_setWidth (by omega_using [hst.1])] at h
+  simp only [ofs, BitVec.toNat_sub, BitVec.toNat_setWidth, BitVec.toNat_ofNat] at h hx
+  rw [Nat.mod_eq_of_lt (a := (s.gpr .esp).toNat) (by omega_using [hsp])] at h
+  omega
+
+/-- `m'` agrees with `m` but on the bytes at offsets `[o, o + n)` of `base` and in the regions
+`R`. -/
+def OutsideR (base : Addr) (o n : Nat) (R : List Region) (m m' : Mem) : Prop :=
+  ∀ x, (ofs base x < o ∨ o + n ≤ ofs base x) → (∀ r ∈ R, ¬ r.Contains x 1) → m' x = m x
+
+theorem OutsideR.of_outside {base : Addr} {o n : Nat} {R : List Region} {m m' : Mem}
+    (h : Outside base o n m m') : OutsideR base o n R m m' := fun x hx _ => h x hx
+
+theorem OutsideR.trans {base : Addr} {o n : Nat} {R : List Region} {m₁ m₂ m₃ : Mem}
+    (h₁ : OutsideR base o n R m₁ m₂) (h₂ : OutsideR base o n R m₂ m₃) : OutsideR base o n R m₁ m₃ :=
+  fun x hx hr => (h₂ x hx hr).trans (h₁ x hx hr)
+
+theorem OutsideR.mono {base : Addr} {o n o' n' : Nat} {R : List Region} {m m' : Mem}
+    (h : OutsideR base o n R m m') (h₁ : o' ≤ o) (h₂ : o + n ≤ o' + n') : OutsideR base o' n' R m m' :=
+  fun x hx hr => h x (by omega_arith) hr
+
+/-- The table's entries, apart from the regions that changed. -/
+theorem accVal_frame {mem mem' : Mem} {X : Addr} {n a H c : Nat} {R : List Region}
+    (hf : Frame R mem mem') (hc : c < n)
+    (hd : ∀ d < 16 * n * H, ∀ r ∈ R, ¬ r.Contains (X + BitVec.ofNat 64 d) 1) :
+    accVal mem' X n a H c = accVal mem X n a H c := by
+  unfold accVal
+  split
+  next h =>
+    refine Mem.readW_congr fun b hb => ?_
+    rw [Offset.add_add]
+    have h1 := Nat.mul_le_mul_left (16 * n) (show a - 1 + 1 ≤ H by omega_using [h])
+    rw [Nat.mul_add, Nat.mul_one] at h1
+    have h2 : 16 * c + b < 16 * n := by
+      have : b < 16 := hb
+      omega
+    exact (hf _ (hd (16 * n * (a - 1) + 16 * c + b)
+      (Nat.lt_of_lt_of_le (by rw [Nat.add_assoc]; exact Nat.add_lt_add_left h2 _) h1)))
+  next => rfl
+
+/-- The return address of a call, in the four bytes below `esp`. -/
+theorem callEntry_frame4 (s : State) (h4 : 4 ≤ (s.gpr .esp).toNat) :
+    Frame [below (s.gpr .esp) 4] s.mem s.callEntry.mem := by
+  rw [State.callEntry_mem]
+  exact Frame.writeW (Frame.refl _ _) (List.mem_singleton_self _) (w := 32) _
+    (below_top (Nat.le_refl 4) h4 (by decide))
+
+/-- `selPassAt_ok` for `selPassAtP`: inline, or its scan a call, whose return address the table
+is apart from. -/
+theorem selPassAtP_ok (K : TCombCfg) {s : State} {base : Addr} {size : Nat} {dd : Nat} (hs : Scr s base size dd)
+    {X : Addr} {a c₀ cnt : Nat} (hn : cnt ≤ 6) (hc : c₀ + cnt ≤ K.M.n) (hH : K.H < 2 ^ 31) (ha : a < 2 ^ 31)
+    (h8 : s.gpr .ebx = BitVec.ofNat 32 a) (hx : (s.gpr .edx).setWidth 64 = X)
+    (hr : ∀ e < K.H, ∀ c < K.M.n, InRegions (s.rd ++ s.wr) (X + BitVec.ofNat 64 (16 * K.M.n * e + 16 * c)) 16)
+    (hX : X.toNat + 16 * K.M.n * K.H ≤ 2 ^ 32)
+    (hE : K.E.x + 16 * K.M.n ≤ size)
+    (hstk : ∀ d < 16 * K.M.n * K.H, ∀ r ∈ selRegs K (s.gpr .esp), ¬ r.Contains (X + BitVec.ofNat 64 d) 1) :
+    WP isa (K.selPassAtP c₀ cnt) s fun t =>
+      (∀ c < cnt, t.mem.readW (off base (K.E.x + 16 * (c₀ + c))) 128 = accVal s.mem X K.M.n a K.H (c₀ + c)) ∧
+      OutsideR base (K.E.x + 16 * c₀) (16 * cnt) (selRegs K (s.gpr .esp)) s.mem t.mem ∧ KeepRegs [.ecx] s t := by
+  unfold TCombCfg.selPassAtP
+  cases hf : K.selFn
+  · simp only [Bool.false_eq_true, ↓reduceIte]
+    exact WP.mono (selPassAt_ok K hs hn hc hH ha h8 hx hr hX hE) fun t ⟨a₁, O₁, k₁⟩ =>
+      ⟨a₁, OutsideR.of_outside O₁, k₁⟩
+  simp only [↓reduceIte]
+  have hR : selRegs K (s.gpr .esp) = [below (s.gpr .esp) 4] := by rw [selRegs, hf, ite_eq_left rfl]
+  rw [hR] at hstk ⊢
+  have h4 : 4 ≤ (s.gpr .esp).toNat := Nat.le_trans (by omega_arith) hs.stk.1
+  have fr := callEntry_frame4 s h4
+  refine WP.seq (WP.callBody ?_)
+  rw [TCombCfg.selScanAt, WP.block_append_iff]
+  refine WP.mono (clearAcc_ok cnt hn s.callEntry) fun s₁ ⟨a₁, k₁⟩ => ?_
+  refine WP.mono (selEntriesAt_ok K (X := X) hn hc ha K.H hH s₁
+    (by rw [k₁.gpr _ List.not_mem_nil, State.callEntry_gpr _ (by decide), h8])
+    (by rw [k₁.gpr _ List.not_mem_nil, State.callEntry_gpr _ (by decide), hx])
+    (by rw [k₁.rd, k₁.wr, State.callEntry_rd, State.callEntry_wr]; exact hr) hX a₁) fun s₂ ⟨a₂, k₂⟩ => ?_
+  have esp₂ : s₂.gpr .esp = s.gpr .esp - 4 := by
+    rw [k₂.gpr _ (by decide), k₁.gpr _ List.not_mem_nil, State.callEntry_esp]
+  have mem₂ : s₂.mem = s.callEntry.mem := by rw [k₂.mem, k₁.mem]
+  refine ⟨esp₂, by rw [mem₂, State.callEntry_mem]; exact Mem.readW_writeW_self32 _ _ _, ?_⟩
+  have hs' : Scr (s₂.setReg .esp (s.gpr .esp)) base size dd :=
+    hs.of_eq (by rw [RegUpd.gpr_setReg, ite_eq_right (by decide), k₂.gpr _ (by decide), k₁.gpr _ List.not_mem_nil,
+        State.callEntry_gpr _ (by decide)])
+      (by rw [RegUpd.gpr_setReg, ite_eq_left rfl])
+      (by rw [RegUpd.wr_setReg, k₂.wr, k₁.wr, State.callEntry_wr])
+  refine WP.mono (storeAcc_ok (o := K.E.x + 16 * c₀) cnt _ hs' (by omega_using [hE, hc]))
+    fun t ⟨a₃, O₃, g₃, r₃, w₃, x₃⟩ => ⟨fun c hc' => ?_, fun y hy hy' => ?_, ⟨fun r hr => ?_, ?_, ?_⟩⟩
+  · rw [show K.E.x + 16 * (c₀ + c) = K.E.x + 16 * c₀ + 16 * c by rw [Nat.mul_add, Nat.add_assoc],
+      a₃ c hc', RegUpd.xmm_setReg, a₂ c hc', k₁.mem]
+    exact accVal_frame fr (by omega_arith) hstk
+  · rw [O₃ y hy, RegUpd.mem_setReg, mem₂]
+    exact fr y hy'
+  · rw [g₃, RegUpd.gpr_setReg]
+    split
+    · next h => rw [h]
+    · next h => rw [k₂.gpr r hr, k₁.gpr r List.not_mem_nil, State.callEntry_gpr _ h]
+  · rw [r₃, RegUpd.rd_setReg, k₂.rd, k₁.rd, State.callEntry_rd]
+  · rw [w₃, RegUpd.wr_setReg, k₂.wr, k₁.wr, State.callEntry_wr]
+
+/-- `selPass_ok` for `selPassP`. -/
+theorem selPassP_ok (K : TCombCfg) {s : State} {base : Addr} {size : Nat} {dd : Nat} (hs : Scr s base size dd)
+    {X : Addr} {a : Nat} (hn : K.M.n ≤ 12) (hH : K.H < 2 ^ 31) (ha : a < 2 ^ 31)
+    (h8 : s.gpr .ebx = BitVec.ofNat 32 a) (hx : (s.gpr .edx).setWidth 64 = X)
+    (hr : ∀ e < K.H, ∀ c < K.M.n, InRegions (s.rd ++ s.wr) (X + BitVec.ofNat 64 (16 * K.M.n * e + 16 * c)) 16)
+    (hX : X.toNat + 16 * K.M.n * K.H ≤ 2 ^ 32)
+    (hE : K.E.x + 16 * K.M.n ≤ size)
+    (hout : 6 < K.M.n → ∀ d < 16 * K.M.n * K.H, size ≤ ofs base (X + BitVec.ofNat 64 d))
+    (hstk : ∀ d < 16 * K.M.n * K.H, ∀ r ∈ selRegs K (s.gpr .esp), ¬ r.Contains (X + BitVec.ofNat 64 d) 1) :
+    WP isa K.selPassP s fun t =>
+      (∀ c < K.M.n, t.mem.readW (off base (K.E.x + 16 * c)) 128 = accVal s.mem X K.M.n a K.H c) ∧
+      OutsideR base K.E.x (16 * K.M.n) (selRegs K (s.gpr .esp)) s.mem t.mem ∧ KeepRegs [.ecx] s t := by
+  have hnw := hs.nowrap
+  unfold TCombCfg.selPassP
+  split
+  next h6 =>
+    refine WP.mono (selPassAtP_ok K hs (c₀ := 0) (cnt := K.M.n) h6 (by omega_arith) hH ha h8 hx hr hX hE hstk)
+      fun t ⟨a₁, O₁, k₁⟩ => ⟨fun c hc => ?_, ?_, k₁⟩
+    · have := a₁ c hc
+      rwa [Nat.zero_add] at this
+    · rwa [Nat.mul_zero, Nat.add_zero] at O₁
+  next h6 =>
+    exact WP.mono (selPass_ok K hs hn hH ha h8 hx hr hX hE hout) fun t ⟨a₁, O₁, k₁⟩ =>
+      ⟨a₁, OutsideR.of_outside O₁, k₁⟩
 
 end VG.Proof.Weierstrass.X86
 

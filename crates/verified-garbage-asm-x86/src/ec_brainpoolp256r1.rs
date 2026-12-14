@@ -80,3 +80,7 @@ pub(crate) mod vg_brainpoolp256r1_mul_mod_p;
 #[rustfmt::skip]
 #[path = "internal/vg_brainpoolp256r1_sub_mod_p.rs"]
 pub(crate) mod vg_brainpoolp256r1_sub_mod_p;
+
+#[rustfmt::skip]
+#[path = "internal/vg_sel_s64_o0_c4_h2.rs"]
+pub(crate) mod vg_sel_s64_o0_c4_h2;

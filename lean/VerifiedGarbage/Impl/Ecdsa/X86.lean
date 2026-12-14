@@ -196,6 +196,8 @@ structure Cfg where
   teeth in each round, the rounds one loop (`TCombCfg.combSF`, of the configuration of `J + 1`
   combs and no top comb). -/
   folded : Bool := false
+  /-- Whether the comb's scans of its table are calls of shared functions (`TCombCfg.selFn`). -/
+  selFn : Bool := false
 
 namespace Cfg
 
@@ -258,6 +260,7 @@ def combCfg (d : CombData) : TCombCfg where
   F := c.SP
   ptr := combPtr
   rowR := c.rowR
+  selFn := c.selFn
 
 /-- Whether Hamburg's comb covers only the `8 len` bits of the curve's
 scalars (`Cfg.hamNc`), where they are shorter than their `64 n` bits: `B = k + c₀`

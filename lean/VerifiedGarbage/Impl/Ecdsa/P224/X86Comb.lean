@@ -20,7 +20,8 @@ def p224Comb : Cfg :=
     comb := some p224d
     short := some (18, 4)
     fix := some (1235, Impl.P224.hcomb2G1235.1, Impl.P224.hcomb2G1235.2)
-    woven := true }
+    woven := true
+    selFn := true }
 
 /-- `vg_ecdsa_p224_sign_k`. -/
 def signP224Comb : Prog isa := p224Comb.signComb

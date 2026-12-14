@@ -45,7 +45,7 @@ open VG VG.X86 VG.Impl.Ecdsa.X86 VG.Proof.Mont.X86 VG.Proof.Mont
 open VG.Proof.Weierstrass.X86 VG.Proof.Weierstrass Spec.Weierstrass
 
 theorem p224Comb_ok : CfgOk p224Comb :=
-  ((((p224_ok).withComb p224d).withShort _).withFix _).withWoven _
+  (((((p224_ok).withComb p224d).withShort _).withFix _).withWoven _).withSelFn _
 
 theorem p224Comb_shape : CombOk p224Comb p224d :=
   ⟨by decide, by decide, fun h => Bool.noConfusion h, fun h => Bool.noConfusion h,

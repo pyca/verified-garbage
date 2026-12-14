@@ -44,7 +44,7 @@ open VG VG.X86 VG.Impl.Ecdsa.X86 VG.Proof.Mont.X86 VG.Proof.Mont
 open VG.Proof.Weierstrass.X86 VG.Proof.Weierstrass Spec.Weierstrass
 
 theorem p256Comb_ok (hI : Weierstrass.X86.Inv.InvSounds) : CfgOk p256Comb :=
-  (((p256_ok hI).withComb p256d).withShort _).withFix _
+  ((((p256_ok hI).withComb p256d).withShort _).withFix _).withSelFn _
 
 /-- No instruction of the comb signature writes `esp`, and its calls use 24
 bytes of stack. -/
