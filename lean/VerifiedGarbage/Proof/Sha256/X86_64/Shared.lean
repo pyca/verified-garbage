@@ -5,6 +5,7 @@ public import VerifiedGarbage.Proof.Sha256.X86_64.Compress
 import VerifiedGarbage.Proof.Sha256.X86_64.ShaNi.Compress
 import VerifiedGarbage.Proof.Sha256.X86_64.Avx2.Compress
 import VerifiedGarbage.Proof.Framework.X86_64.StackScratch
+import VerifiedGarbage.Proof.Framework.X86_64.StackScratchCall
 public import VerifiedGarbage.Proof.Sha256.X86_64.Stream.Common
 import VerifiedGarbage.Proof.Framework.Offset
 public import VerifiedGarbage.Proof.Sha256.Digest
@@ -382,16 +383,18 @@ theorem update {f : Callee} (hf : f.Ok)
     (X86_64.sat_regs (by decide) (by decide) (by decide +kernel) (by rw [Curry.apply_const]; trivial))
 
 open VG.Impl.Sha256.X86_64.Stream (Callee) in
-/-- `finalize`: `finalizeScratch` with its working space in a frame of its own. -/
-theorem finalize {f : Callee} (hf : f.Ok)
+/-- `finalize`: a call of `finalizeScratch`'s code, named `name`, with its working space
+in a frame of its own. -/
+theorem finalize {f : Callee} (name : String) (hf : f.Ok)
     (hm : f.code.allInstrs (fun i => !X86_64.loadsMxcsr i) = true)
     (hs : f.code.all (fun i => !X86_64.isa.writesSp i) = true) (hd : f.code.x86_64Depth = 0) :
     Verified X86_64.target
-      (Impl.StackScratch.X86_64.withStackScratch 616 .rcx (Impl.Sha256.X86_64.Stream.finalize f))
-      (Spec.Sha256.finalizeContract X86_64.abi (8 + 616)) :=
-  X86_64.Verified.stackScratch (nm := "scratch") (e := .u64) (n := 76) (stack := 8) (bytes := 616)
+      (Impl.StackScratch.X86_64.withStackScratch 616 .rcx (.call name (Impl.Sha256.X86_64.Stream.finalize f)))
+      (Spec.Sha256.finalizeContract X86_64.abi (8 + 8 + 616)) :=
+  X86_64.Verified.stackScratchCall (nm := "scratch") (e := .u64) (n := 76) (stack := 8) (bytes := 616)
     (finalizeScratch hf hm) (by decide) (by decide) (by decide) (finalize_spSafe hs) (finalize_depth hd)
-    (Proof.Sha256.finalizePostOut_local _)
+    (fun _ _ _ _ _ _ => by simp only [Curry.apply_const])
+    (Proof.Sha256.finalizePost_local _) (Proof.Sha256.finalizePostOut_local _)
     (X86_64.sat_regs (by decide) (by decide) (by decide +kernel) (by rw [Curry.apply_const]; trivial))
 
 /-! ## SHA-224's digest
@@ -578,18 +581,21 @@ theorem updateS :
     (Proof.Sha256.updatePostOut_local _)
     (X86_64.sat_regs (by decide) (by decide) (by decide +kernel) (by rw [Curry.apply_const]; trivial))
 
-/-- `finalize` made with `so` bytes for the compression function, likewise. -/
-theorem finalizeS :
+/-- `finalize` made with `so` bytes for the compression function, likewise: a call of
+its code, named `name`. -/
+theorem finalizeS (name : String) :
     Verified X86_64.target
-      (Impl.StackScratch.X86_64.withStackScratch (so + 56) .rcx (Impl.MdStream.X86_64.finalize (paramsS so) f.name f.code))
-      (Spec.Sha256.finalizeContract X86_64.abi (8 + (so + 56))) := by
+      (Impl.StackScratch.X86_64.withStackScratch (so + 56) .rcx
+        (.call name (Impl.MdStream.X86_64.finalize (paramsS so) f.name f.code)))
+      (Spec.Sha256.finalizeContract X86_64.abi (8 + 8 + (so + 56))) := by
   have v := finalizeScratchS h hf hv hm
   have sp := finalizeS_spSafe h hs
   have dp := finalizeS_depth h hd
   rcases h with rfl | rfl <;>
-  exact X86_64.Verified.stackScratch (nm := "scratch") (e := .u64) (n := _) (stack := 8) (bytes := _)
+  exact X86_64.Verified.stackScratchCall (nm := "scratch") (e := .u64) (n := _) (stack := 8) (bytes := _)
     v (by decide) (by decide) (by decide) sp dp
-    (Proof.Sha256.finalizePostOut_local _)
+    (fun _ _ _ _ _ _ => by simp only [Curry.apply_const])
+    (Proof.Sha256.finalizePost_local _) (Proof.Sha256.finalizePostOut_local _)
     (X86_64.sat_regs (by decide) (by decide) (by decide +kernel) (by rw [Curry.apply_const]; trivial))
 
 /-- `finalize224` made with `so` bytes for the compression function, likewise. -/

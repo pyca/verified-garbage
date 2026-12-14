@@ -18,6 +18,7 @@ meta import VerifiedGarbage.Proof.Framework.TaintBatch
 meta import VerifiedGarbage.Proof.Framework.KernelRfl
 meta import VerifiedGarbage.Proof.Framework.X86_64.InstrBits
 public import VerifiedGarbage.Proof.Framework.X86_64.StackScratch
+public import VerifiedGarbage.Proof.Framework.X86_64.StackScratchCall
 public import VerifiedGarbage.Proof.Sha512.X86_64.Shared
 public import VerifiedGarbage.Proof.Sha512.X86_64.Stream.Init
 
@@ -239,14 +240,16 @@ def updFn (v : Compress) : StreamFn :=
     spSafe := X86_64.withStackScratch_spSafe (by decide)
       (Proof.Sha512.X86_64.Shared.update_spSafe v.spSafe) }
 
-/-- The streaming `finalize` made with `v`, likewise. -/
+/-- The streaming `finalize` made with `v`, likewise: a call of its code as
+`vg_sha512_finalize_scratch` with `v`'s suffix, which HMAC's functions call too. -/
 def finFn (v : Compress) : StreamFn :=
   { api := Spec.Sha512.finalizeApi
-    code := Impl.StackScratch.X86_64.withStackScratch 1384 .rcx (Impl.Sha512.X86_64.Stream.finalize v.callee)
-    contract := Spec.Sha512.finalizeContract X86_64.abi (8 + 1384)
-    stack := 8 + 1384
-    verified := Proof.Sha512.X86_64.Shared.finalize v.ok v.mxcsr v.spSafe v.noStack
-    spSafe := X86_64.withStackScratch_spSafe (by decide)
+    code := Impl.StackScratch.X86_64.withStackScratch 1384 .rcx
+      (.call ("vg_sha512_finalize_scratch" ++ v.suffix) (Impl.Sha512.X86_64.Stream.finalize v.callee))
+    contract := Spec.Sha512.finalizeContract X86_64.abi (8 + 8 + 1384)
+    stack := 8 + 8 + 1384
+    verified := Proof.Sha512.X86_64.Shared.finalize _ v.ok v.mxcsr v.spSafe v.noStack
+    spSafe := X86_64.withStackScratchCall_spSafe (by decide)
       (Proof.Sha512.X86_64.Shared.finalize_spSafe v.spSafe) }
 
 /-- SHA-512's one-shot `digest` made with `v`. -/
@@ -368,6 +371,18 @@ def finFnS : StreamFn :=
     stack := 8 + (so + 56)
     verified := Proof.Sha512.X86_64.Shared.finalizeS h v.ok hv v.mxcsr v.spSafe v.noStack
     spSafe := X86_64.withStackScratch_spSafe (by rcases h with rfl | rfl <;> decide)
+      (Proof.Sha512.X86_64.Shared.finalizeS_spSafe h v.spSafe) }
+
+/-- `finFnS`, as a call of its code (`vg_sha512_finalize_scratch` with the
+variant's suffix), with its working space in a frame of its own. -/
+def finFnCallS : StreamFn :=
+  { api := Spec.Sha512.finalizeApi
+    code := Impl.StackScratch.X86_64.withStackScratch (so + 56) .rcx
+      (.call ("vg_sha512_finalize_scratch" ++ v.suffix) (Impl.MdStream.X86_64.finalize (Proof.Sha512.X86_64.Stream.paramsS so) v.callee.name v.callee.code))
+    contract := Spec.Sha512.finalizeContract X86_64.abi (8 + 8 + (so + 56))
+    stack := 8 + 8 + (so + 56)
+    verified := Proof.Sha512.X86_64.Shared.finalizeCallS h v.ok hv v.mxcsr v.spSafe v.noStack _
+    spSafe := X86_64.withStackScratchCall_spSafe (by rcases h with rfl | rfl <;> decide)
       (Proof.Sha512.X86_64.Shared.finalizeS_spSafe h v.spSafe) }
 
 /-- `digFn`, in a frame holding a buffer of `Proof.Sha512.X86_64.OneShot.wordsS so` words. -/

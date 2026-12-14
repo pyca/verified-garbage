@@ -35,7 +35,7 @@ The compression function uses 192 bytes of scratch space: the streaming and
 one-shot functions give it only those (`Sha512.updFnS`). -/
 
 abbrev updF : StreamFn := updFnS compress (.inr rfl) Proof.Sha512.X86_64.Stream.scalar_verified192
-abbrev finF : StreamFn := finFnS compress (.inr rfl) Proof.Sha512.X86_64.Stream.scalar_verified192
+abbrev finF : StreamFn := finFnCallS compress (.inr rfl) Proof.Sha512.X86_64.Stream.scalar_verified192
 abbrev digF : StreamFn := digFnS compress (.inr rfl) Proof.Sha512.X86_64.Stream.scalar_verified192
 abbrev fin384F : StreamFn := fin384FnS compress (.inr rfl) Proof.Sha512.X86_64.Stream.scalar_verified192
 abbrev dig384F : StreamFn := dig384FnS compress (.inr rfl) Proof.Sha512.X86_64.Stream.scalar_verified192
@@ -58,8 +58,8 @@ theorem stream_sides :
       (Impl.Scrub.X86_64.runKs [(8, 9)]) (Impl.Scrub.X86_64.chunksA updF.stack)
       (Impl.Scrub.X86_64.gsAll (Impl.Scrub.X86_64.runKs [(8, 9)])) [] = true ∧
     VG.X86_64.Scrub.scrubSideG finF.code finF.stack finF.retBits .sse true
-      (Impl.Scrub.X86_64.runKs [(8, 9)]) (Impl.Scrub.X86_64.chunksA finF.stack)
-      (Impl.Scrub.X86_64.gsAll (Impl.Scrub.X86_64.runKs [(8, 9)])) [] = true ∧
+      (Impl.Scrub.X86_64.runKs [(16, 9)]) (Impl.Scrub.X86_64.chunksA finF.stack)
+      (Impl.Scrub.X86_64.gsAll (Impl.Scrub.X86_64.runKs [(16, 9)])) [] = true ∧
     VG.X86_64.Scrub.scrubSideG digF.code digF.stack digF.retBits .sse true
       (Impl.Scrub.X86_64.runKs [(200, 9)]) (Impl.Scrub.X86_64.chunksA digF.stack)
       (Impl.Scrub.X86_64.gsAll (Impl.Scrub.X86_64.runKs [(200, 9)])) [] = true ∧
@@ -93,11 +93,11 @@ def update : Proof.Pbkdf2.Md.X86_64.StreamFnS updF.api := ⟨updF, (updOutS comp
 
 theorem finalize_ok : ∃ h : VG.Taint.Hint VG.X86_64.RTaint.FT,
     (VG.Taint.check VG.X86_64.RTaint.rtaint (VG.X86_64.RScrub.init finF.api.sig finF.stack []) finF.code h).any
-      (VG.X86_64.RScrub.resOkB · finF.stack (Impl.Scrub.X86_64.runKs [(8, 9)])
+      (VG.X86_64.RScrub.resOkB · finF.stack (Impl.Scrub.X86_64.runKs [(16, 9)])
         (Impl.Scrub.X86_64.chunksA finF.stack)) = true :=
-  VG.X86_64.Scrub.SelScrub.ok_of [(8, 9)] (by taint_decide_lit)
+  VG.X86_64.Scrub.SelScrub.ok_of [(16, 9)] (by taint_decide_lit)
 
-def finalize : Proof.Pbkdf2.Md.X86_64.StreamFnS finF.api := ⟨finF, (finOutS compress (.inr rfl) Proof.Sha512.X86_64.Stream.scalar_verified192), ⟨.sse, [(8, 9)], finalize_ok, stream_sides.2.1⟩, rfl⟩
+def finalize : Proof.Pbkdf2.Md.X86_64.StreamFnS finF.api := ⟨finF, (finOutCallS compress (.inr rfl) Proof.Sha512.X86_64.Stream.scalar_verified192), ⟨.sse, [(16, 9)], finalize_ok, stream_sides.2.1⟩, rfl⟩
 
 theorem digest_ok : ∃ h : VG.Taint.Hint VG.X86_64.RTaint.FT,
     (VG.Taint.check VG.X86_64.RTaint.rtaint (VG.X86_64.RScrub.init digF.api.sig digF.stack []) digF.code h).any

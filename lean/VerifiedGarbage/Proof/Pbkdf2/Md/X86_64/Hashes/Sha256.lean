@@ -14,6 +14,7 @@ meta import VerifiedGarbage.Proof.Framework.X86_64.StackScratch
 meta import VerifiedGarbage.Proof.Hmac.Generic.Implies
 meta import VerifiedGarbage.Proof.Framework.TaintBatch
 public import VerifiedGarbage.Proof.Framework.X86_64.StackScratch
+public import VerifiedGarbage.Proof.Framework.X86_64.StackScratchCall
 public import VerifiedGarbage.Proof.MdStream.X86_64.OneShotCT
 public import VerifiedGarbage.Spec.Sha256.Contract
 public import VerifiedGarbage.Proof.Sha256.Md
@@ -833,14 +834,16 @@ def updFn : StreamFn :=
     spSafe := X86_64.withStackScratch_spSafe (by decide)
       (Proof.Sha256.X86_64.Shared.update_spSafe v.spSafe) }
 
-/-- The streaming `finalize` made with `v`, likewise. -/
+/-- The streaming `finalize` made with `v`, likewise: a call of its code as
+`vg_sha256_finalize_scratch` with `v`'s suffix, which HMAC's functions call too. -/
 def finFn : StreamFn :=
   { api := Spec.Sha256.finalizeApi
-    code := Impl.StackScratch.X86_64.withStackScratch 616 .rcx (Impl.Sha256.X86_64.Stream.finalize v.callee)
-    contract := Spec.Sha256.finalizeContract X86_64.abi (8 + 616)
-    stack := 8 + 616
-    verified := Proof.Sha256.X86_64.Shared.finalize v.ok v.mxcsr v.spSafe v.noStack
-    spSafe := X86_64.withStackScratch_spSafe (by decide)
+    code := Impl.StackScratch.X86_64.withStackScratch 616 .rcx
+      (.call ("vg_sha256_finalize_scratch" ++ v.suffix) (Impl.Sha256.X86_64.Stream.finalize v.callee))
+    contract := Spec.Sha256.finalizeContract X86_64.abi (8 + 8 + 616)
+    stack := 8 + 8 + 616
+    verified := Proof.Sha256.X86_64.Shared.finalize _ v.ok v.mxcsr v.spSafe v.noStack
+    spSafe := X86_64.withStackScratchCall_spSafe (by decide)
       (Proof.Sha256.X86_64.Shared.finalize_spSafe v.spSafe) }
 
 /-- The one-shot `digest` made with `v`. -/
@@ -880,15 +883,16 @@ def updFnS : StreamFn :=
     spSafe := X86_64.withStackScratch_spSafe (by rcases h with rfl | rfl <;> decide)
       (Proof.Sha256.X86_64.Shared.updateS_spSafe h v.spSafe) }
 
-/-- The streaming `finalize` made with `v`, likewise. -/
+/-- The streaming `finalize` made with `v`, likewise: a call of its code as
+`vg_sha256_finalize_scratch` with `v`'s suffix. -/
 def finFnS : StreamFn :=
   { api := Spec.Sha256.finalizeApi
     code := Impl.StackScratch.X86_64.withStackScratch (so + 56) .rcx
-      (Impl.MdStream.X86_64.finalize (Proof.Sha256.X86_64.Stream.paramsS so) v.callee.name v.callee.code)
-    contract := Spec.Sha256.finalizeContract X86_64.abi (8 + (so + 56))
-    stack := 8 + (so + 56)
-    verified := Proof.Sha256.X86_64.Shared.finalizeS h v.ok hv v.mxcsr v.spSafe v.noStack
-    spSafe := X86_64.withStackScratch_spSafe (by rcases h with rfl | rfl <;> decide)
+      (.call ("vg_sha256_finalize_scratch" ++ v.suffix) (Impl.MdStream.X86_64.finalize (Proof.Sha256.X86_64.Stream.paramsS so) v.callee.name v.callee.code))
+    contract := Spec.Sha256.finalizeContract X86_64.abi (8 + 8 + (so + 56))
+    stack := 8 + 8 + (so + 56)
+    verified := Proof.Sha256.X86_64.Shared.finalizeS h v.ok hv v.mxcsr v.spSafe v.noStack _
+    spSafe := X86_64.withStackScratchCall_spSafe (by rcases h with rfl | rfl <;> decide)
       (Proof.Sha256.X86_64.Shared.finalizeS_spSafe h v.spSafe) }
 
 /-- The one-shot `digest` made with `v`, in a frame holding a buffer of

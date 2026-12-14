@@ -70,6 +70,9 @@ theorem updOutS : PostOut (updFnS v h hv).contract (updFnS v h hv).retBits :=
 theorem finOutS : PostOut (finFnS v h hv).contract (finFnS v h hv).retBits :=
   postOut_of_local (leak := none) ScrubAbi.plain (Proof.Sha512.finalizePost_out 64)
 
+theorem finOutCallS : PostOut (finFnCallS v h hv).contract (finFnCallS v h hv).retBits :=
+  postOut_of_local (leak := none) ScrubAbi.plain (Proof.Sha512.finalizePost_out 64)
+
 theorem digOutS : PostOut (digFnS v h hv).contract (digFnS v h hv).retBits :=
   postOut_of_local (leak := none) ScrubAbi.plain
     (Proof.Sha512.digestPost_out 64 Spec.Sha512.sha512 64 (by decide))

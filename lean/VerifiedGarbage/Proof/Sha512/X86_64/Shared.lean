@@ -5,6 +5,7 @@ public import VerifiedGarbage.Proof.Sha512.X86_64.Wide
 import VerifiedGarbage.Proof.Sha512.X86_64.Stream.Init
 public import VerifiedGarbage.Proof.Sha512.X86_64.Stream.Digest
 import VerifiedGarbage.Proof.Framework.X86_64.StackScratch
+import VerifiedGarbage.Proof.Framework.X86_64.StackScratchCall
 public import VerifiedGarbage.Proof.Sha512.Digest
 public import VerifiedGarbage.Impl.StackScratch.X86_64
 public import VerifiedGarbage.Proof.Framework.X86_64.Depth
@@ -158,16 +159,18 @@ theorem update {f : Callee} (hf : MdStream.X86_64.CalleeOk (P := Stream.params) 
     (X86_64.sat_regs (by decide) (by decide) (by decide +kernel) (by rw [Curry.apply_const]; trivial))
 
 open VG.Impl.Sha512.X86_64.Stream (Callee) in
-/-- `finalize`: `finalizeScratch` with its working space in a frame of its own. -/
-theorem finalize {f : Callee} (hf : MdStream.X86_64.CalleeOk (P := Stream.params) md f.code)
+/-- `finalize`: a call of `finalizeScratch`'s code, named `name`, with its working space
+in a frame of its own. -/
+theorem finalize {f : Callee} (name : String) (hf : MdStream.X86_64.CalleeOk (P := Stream.params) md f.code)
     (hm : f.code.allInstrs (fun i => !X86_64.loadsMxcsr i) = true)
     (hs : f.code.all (fun i => !X86_64.isa.writesSp i) = true) (hd : f.code.x86_64Depth = 0) :
     Verified X86_64.target
-      (Impl.StackScratch.X86_64.withStackScratch 1384 .rcx (Impl.Sha512.X86_64.Stream.finalize f))
-      (Spec.Sha512.finalizeContract X86_64.abi (8 + 1384)) :=
-  X86_64.Verified.stackScratch (nm := "scratch") (e := .u64) (n := 172) (stack := 8) (bytes := 1384)
+      (Impl.StackScratch.X86_64.withStackScratch 1384 .rcx (.call name (Impl.Sha512.X86_64.Stream.finalize f)))
+      (Spec.Sha512.finalizeContract X86_64.abi (8 + 8 + 1384)) :=
+  X86_64.Verified.stackScratchCall (nm := "scratch") (e := .u64) (n := 172) (stack := 8) (bytes := 1384)
     (finalizeScratch hf hm) (by decide) (by decide) (by decide) (finalize_spSafe hs) (finalize_depth hd)
-    (Proof.Sha512.finalizePostOut_local _)
+    (fun _ _ _ _ _ _ => by simp only [Curry.apply_const])
+    (Proof.Sha512.finalizePost_local _) (Proof.Sha512.finalizePostOut_local _)
     (X86_64.sat_regs (by decide) (by decide) (by decide +kernel) (by rw [Curry.apply_const]; trivial))
 
 end VG.Proof.Sha512.X86_64.Shared
@@ -425,6 +428,22 @@ theorem finalizeS :
   exact X86_64.Verified.stackScratch (nm := "scratch") (e := .u64) (n := _) (stack := 8) (bytes := _)
     v (by decide) (by decide) (by decide) sp dp
     (Proof.Sha512.finalizePostOut_local _)
+    (X86_64.sat_regs (by decide) (by decide) (by decide +kernel) (by rw [Curry.apply_const]; trivial))
+
+/-- `finalizeS` as a call of its code, as `finalize_scratch`. -/
+theorem finalizeCallS (name : String) :
+    Verified X86_64.target
+      (Impl.StackScratch.X86_64.withStackScratch (so + 56) .rcx
+        (.call name (Impl.MdStream.X86_64.finalize (paramsS so) f.name f.code)))
+      (Spec.Sha512.finalizeContract X86_64.abi (8 + 8 + (so + 56))) := by
+  have v := finalizeScratchS h hf hv hm
+  have sp := finalizeS_spSafe h hs
+  have dp := finalizeS_depth h hd
+  rcases h with rfl | rfl <;>
+  exact X86_64.Verified.stackScratchCall (nm := "scratch") (e := .u64) (n := _) (stack := 8) (bytes := _)
+    v (by decide) (by decide) (by decide) sp dp
+    (fun _ _ _ _ _ _ => by simp only [Curry.apply_const])
+    (Proof.Sha512.finalizePost_local _) (Proof.Sha512.finalizePostOut_local _)
     (X86_64.sat_regs (by decide) (by decide) (by decide +kernel) (by rw [Curry.apply_const]; trivial))
 
 end S
