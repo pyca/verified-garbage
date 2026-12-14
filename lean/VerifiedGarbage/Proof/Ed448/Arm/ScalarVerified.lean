@@ -29,6 +29,7 @@ public import VerifiedGarbage.Proof.Ed448.Arm.ScalarNat
 public import VerifiedGarbage.Proof.X25519.Arm.Field
 import VerifiedGarbage.Proof.Framework.AddrArith
 import VerifiedGarbage.Proof.Framework.WriteBytes
+import VerifiedGarbage.Proof.Framework.Arm.CallBody
 meta import VerifiedGarbage.TCB.Arm.Target
 meta import VerifiedGarbage.Proof.X448.Radix16
 meta import VerifiedGarbage.Proof.X448.Arm.MulLoop
@@ -41,6 +42,7 @@ meta import VerifiedGarbage.Proof.Ed448.Arm.ScalarNat
 meta import VerifiedGarbage.Proof.X25519.Arm.Field
 meta import VerifiedGarbage.Proof.Framework.AddrArith
 meta import VerifiedGarbage.Proof.Framework.WriteBytes
+meta import VerifiedGarbage.Proof.Framework.Arm.CallBody
 
 /-! ### `Ed448.Arm.ScalarMulAddMain`, which this module and modules that import it used -/
 
@@ -93,6 +95,8 @@ def V28 (m : Mem) (B : Addr) (o : Nat) : Nat := val16 (limb m B o) 28
 def Buf (o : Nat) : Prop := TF + 112 ≤ o ∧ o + 112 ≤ 4096
 
 theorem TF_eq : TF = 64 := rfl
+
+theorem RA_buf : Buf RA := ⟨by decide, by decide⟩
 
 /-- The region of the 28 limbs at `o`. -/
 abbrev limbsR (b : BitVec 32) (o : Nat) : Region := ⟨State.addr b + BitVec.ofNat 64 o, 112⟩
@@ -460,6 +464,27 @@ theorem step_ok {o : Nat} (ho : Buf o) {s : State} (hc : Ctx8 b s) (h6 : s.gpr .
     fun t ⟨kt, ft, lt, vt⟩ => ⟨⟨(ku.mono (by decide)).trans (kt.mono (by decide)),
       (fu.mono (by simp)).trans (ft.mono (by simp))⟩, lt, by rw [vt, mu]⟩
 
+/-- What a call of `vg_ed448_scalar_step` changes: a step's registers, and
+the link registers. -/
+abbrev stepCallClob : List Reg := [.r1, .r2, .r3, .r4, .r5, .r9, .r12, .lr]
+
+/-- `stepCall`: `step_ok` at `RA`, by the call of `vg_ed448_scalar_step`. -/
+theorem stepCall_ok {s : State} (hc : Ctx8 b s) (h6 : s.gpr .r6 = mask16)
+    (hl : Lim28 s.mem (State.addr b) RA) (hv : V28 s.mem (State.addr b) RA < L)
+    (hw : (s.gpr .r11).toNat < 65536) :
+    WP isa stepCall s fun t =>
+      Rest stepCallClob s t ∧ Frame [limbsR b TF, limbsR b RA] s.mem t.mem ∧
+      Lim28 t.mem (State.addr b) RA ∧
+      V28 t.mem (State.addr b) RA = ((s.gpr .r11).toNat + 65536 * V28 s.mem (State.addr b) RA) % L := by
+  obtain e0 : Rest [.r12, .lr] s s.callEntry :=
+    ⟨fun r hr => State.callEntry_gpr s (by simpa [linkRegs] using hr), rfl, rfl, rfl⟩
+  unfold stepCall
+  refine WP.callBody (WP.mono (step_ok RA_buf (hc.of_rest e0 (by decide)) ((e0.gpr _ (by decide)).trans h6)
+    (by rw [State.callEntry_mem]; exact hl) (by rw [State.callEntry_mem]; exact hv)
+    (by rw [e0.gpr _ (by decide)]; exact hw)) fun t ⟨kt, lt, vt⟩ =>
+      ⟨kt.rest.gpr _ (by decide), (e0.mono (by decide)).trans (kt.rest.mono (by decide)), kt.frame, lt, ?_⟩)
+  rw [vt, e0.gpr _ (by decide), State.callEntry_mem]
+
 end
 
 end VG.Proof.Ed448.Arm
@@ -515,7 +540,7 @@ variable {b : BitVec 32}
 /-! ## Reading two bytes -/
 
 theorem readBytes_ok {s : State} {p : BitVec 32} {n N : Nat} (hn : n + 2 ≤ N)
-    (hp : s.gpr .r12 = p) (hfit : p.toNat + N ≤ 2 ^ 32)
+    (hp : s.gpr .r7 = p) (hfit : p.toNat + N ≤ 2 ^ 32)
     (h10 : s.gpr .r10 = BitVec.ofNat 32 (n + 2))
     (hr : ∀ i < N, InRegions (s.rd ++ s.wr) (State.addr p + BitVec.ofNat 64 i) 1) :
     WP isa (.block readBytes) s fun t =>
@@ -529,7 +554,7 @@ theorem readBytes_ok {s : State} {p : BitVec 32} {n N : Nat} (hn : n + 2 ≤ N)
     change s.gpr .r10 - BitVec.ofNat 32 2 = _
     rw [h10, BitVec.ofNat_add, BitVec.add_sub_cancel]
   obtain e2 : u2.gpr .r2 = p + BitVec.ofNat 32 n := by
-    rw [v2.gpr]; change u1.gpr .r12 + u1.gpr .r10 = _
+    rw [v2.gpr]; change u1.gpr .r7 + u1.gpr .r10 = _
     rw [v1.other _ (by decide), hp, e10]
   obtain hpn : (p + BitVec.ofNat 32 n).toNat = p.toNat + n := by
     rw [toNat_add_lt (by rw [toNat_imm (by omega_arith)]; omega_arith), toNat_imm (by omega_arith)]
@@ -561,7 +586,7 @@ theorem readBytes_ok {s : State} {p : BitVec 32} {n N : Nat} (hn : n + 2 ≤ N)
 
 /-- What the loops change. -/
 structure LoopKeep (b : BitVec 32) (o : Nat) (s t : State) : Prop where
-  rest : Rest [.r1, .r2, .r3, .r4, .r5, .r9, .r10, .r11] s t
+  rest : Rest [.r1, .r2, .r3, .r4, .r5, .r9, .r10, .r11, .r12, .lr] s t
   frame : Frame [limbsR b TF, limbsR b o] s.mem t.mem
 
 theorem LoopKeep.refl (b : BitVec 32) (o : Nat) (s : State) : LoopKeep b o s s :=
@@ -580,28 +605,27 @@ structure ByteInv (b : BitVec 32) (o N : Nat) (p : Addr) (s0 : State) (n : Nat) 
   value : V28 s.mem (State.addr b) o = decodeLE ((bytesAt s0.mem p N).drop n) % L
   keeps : LoopKeep b o s0 s
 
-theorem byteLoop_ok {o N : Nat} (ho : Buf o) {p : BitVec 32} {s0 : State} (hc : Ctx8 b s0)
-    (h6 : s0.gpr .r6 = mask16) (hp : s0.gpr .r12 = p) (hfit : p.toNat + N ≤ 2 ^ 32)
+theorem byteLoop_ok {N : Nat} {p : BitVec 32} {s0 : State} (hc : Ctx8 b s0)
+    (h6 : s0.gpr .r6 = mask16) (hp : s0.gpr .r7 = p) (hfit : p.toNat + N ≤ 2 ^ 32)
     (hread : ∀ i < N, InRegions (s0.rd ++ s0.wr) (State.addr p + BitVec.ofNat 64 i) 1)
-    (hsep : ∀ r ∈ [limbsR b TF, limbsR b o], (⟨State.addr p, N⟩ : Region).Disjoint r)
+    (hsep : ∀ r ∈ [limbsR b TF, limbsR b RA], (⟨State.addr p, N⟩ : Region).Disjoint r)
     {n0 : Nat} (hn0 : 0 < n0) (hle : n0 ≤ N) (heven : n0 % 2 = 0)
-    (h10 : s0.gpr .r10 = BitVec.ofNat 32 n0) (hl : Lim28 s0.mem (State.addr b) o)
-    (hv : V28 s0.mem (State.addr b) o = decodeLE ((bytesAt s0.mem (State.addr p) N).drop n0) % L) :
-    WP isa (.loop (.block (byteStep o)) .ne) s0 fun t => LoopKeep b o s0 t ∧
-      Lim28 t.mem (State.addr b) o ∧
-      V28 t.mem (State.addr b) o = decodeLE (bytesAt s0.mem (State.addr p) N) % L := by
+    (h10 : s0.gpr .r10 = BitVec.ofNat 32 n0) (hl : Lim28 s0.mem (State.addr b) RA)
+    (hv : V28 s0.mem (State.addr b) RA = decodeLE ((bytesAt s0.mem (State.addr p) N).drop n0) % L) :
+    WP isa (.loop byteStep .ne) s0 fun t => LoopKeep b RA s0 t ∧
+      Lim28 t.mem (State.addr b) RA ∧
+      V28 t.mem (State.addr b) RA = decodeLE (bytesAt s0.mem (State.addr p) N) % L := by
   obtain hN : N ≤ 2 ^ 32 := by omega_arith
-  apply WP.loop (ByteInv b o N (State.addr p) s0) (n := n0)
+  apply WP.loop (ByteInv b RA N (State.addr p) s0) (n := n0)
   · intro n s hi
     obtain ⟨k, rfl⟩ : ∃ k, n = k + 2 := ⟨n - 2, by have := hi.even; have := hi.positive; omega_arith⟩
     have hk : k + 2 ≤ N := hi.bound
     obtain hcs : Ctx8 b s := hc.of_rest hi.keeps.rest (by decide)
-    obtain hps : s.gpr .r12 = p := (hi.keeps.rest.gpr _ (by decide)).trans hp
+    obtain hps : s.gpr .r7 = p := (hi.keeps.rest.gpr _ (by decide)).trans hp
     obtain hrs : ∀ i < N, InRegions (s.rd ++ s.wr) (State.addr p + BitVec.ofNat 64 i) 1 := by
       rw [hi.keeps.rest.rd, hi.keeps.rest.wr]; exact hread
     unfold byteStep
-    rw [List.append_assoc]
-    refine WP.append (readBytes_ok hk hps hfit hi.counter hrs) fun u ⟨ku, mu, cu, wu⟩ => ?_
+    refine WP.seq (WP.mono (readBytes_ok hk hps hfit hi.counter hrs) fun u ⟨ku, mu, cu, wu⟩ => ?_)
     obtain hcu : Ctx8 b u := hcs.of_rest ku (by decide)
     obtain h6u : u.gpr .r6 = mask16 :=
       (ku.gpr _ (by decide)).trans ((hi.keeps.rest.gpr _ (by decide)).trans h6)
@@ -610,23 +634,23 @@ theorem byteLoop_ok {o N : Nat} (ho : Buf o) {p : BitVec 32} {s0 : State} (hc : 
       have := (s.mem (State.addr p + BitVec.ofNat 64 k)).isLt
       have := (s.mem (State.addr p + BitVec.ofNat 64 (k + 1))).isLt
       omega_arith
-    refine WP.append (step_ok ho hcu h6u (mu ▸ hi.limbs)
-      (by rw [mu, hi.value]; exact Nat.mod_lt _ L_pos) hwu) fun v ⟨kv, lv, vv⟩ => ?_
+    refine WP.seq (WP.mono (stepCall_ok hcu h6u (mu ▸ hi.limbs)
+      (by rw [mu, hi.value]; exact Nat.mod_lt _ L_pos) hwu) fun v ⟨kv, fv, lv, vv⟩ => ?_)
     refine wp_cmp (op2_imm (by decide)) fun t ht hz => WP.block_nil ?_
     obtain mb : ∀ i < N, s.mem (State.addr p + BitVec.ofNat 64 i) =
         s0.mem (State.addr p + BitVec.ofNat 64 i) :=
       fun i hi' => hi.keeps.frame.bytes hsep (by show N ≤ 2 ^ 64; omega_arith) hi'
-    obtain val : V28 t.mem (State.addr b) o = decodeLE ((bytesAt s0.mem (State.addr p) N).drop k) % L := by
+    obtain val : V28 t.mem (State.addr b) RA = decodeLE ((bytesAt s0.mem (State.addr p) N).drop k) % L := by
       rw [ht.mem, vv, wu, mu, hi.value, mod_fold, mb k (by omega_arith), mb (k + 1) (by omega_arith),
         decode_drop2 _ _ hk]
-    have keep : LoopKeep b o s0 t := hi.keeps.trans
-      ⟨(ku.mono (by decide)).trans ((kv.rest.mono (by decide)).trans (ht.rest _)),
-        by rw [ht.mem, ← mu]; exact kv.frame⟩
+    have keep : LoopKeep b RA s0 t := hi.keeps.trans
+      ⟨(ku.mono (by decide)).trans ((kv.mono (by decide)).trans (ht.rest _)),
+        by rw [ht.mem, ← mu]; exact fv⟩
     obtain c10 : t.gpr .r10 = BitVec.ofNat 32 k := by
-      rw [ht.gpr, kv.rest.gpr _ (by decide), cu]
+      rw [ht.gpr, kv.gpr _ (by decide), cu]
     obtain zt : t.z = decide (k = 0) := by
       obtain he : BitVec.ofNat 32 k - (0 : BitVec 32) = BitVec.ofNat 32 k := BitVec.sub_zero _
-      rw [hz, kv.rest.gpr _ (by decide), cu, he, ofNat_beq_zero (by omega_arith)]
+      rw [hz, kv.gpr _ (by decide), cu, he, ofNat_beq_zero (by omega_arith)]
     by_cases k0 : k = 0
     · subst k0
       refine .inl ⟨by rw [eval_ne, zt]; rfl, keep, ht.mem ▸ lv, ?_⟩
@@ -687,13 +711,12 @@ theorem limbLoop_ok {s0 : State} (hc : Ctx8 b s0) (h6 : s0.gpr .r6 = mask16)
     (hacc : ∀ j < 56, limb s0.mem (State.addr b) Impl.X448.Arm.ACC j < 65536)
     (h10 : s0.gpr .r10 = BitVec.ofNat 32 (4 * 56)) (hl : Lim28 s0.mem (State.addr b) RA)
     (hv : V28 s0.mem (State.addr b) RA = 0) :
-    WP isa (.loop (.block limbStep) .ne) s0 fun t => LoopKeep b RA s0 t ∧
+    WP isa (.loop limbStep .ne) s0 fun t => LoopKeep b RA s0 t ∧
       Lim28 t.mem (State.addr b) RA ∧
       V28 t.mem (State.addr b) RA = val16 (limb s0.mem (State.addr b) Impl.X448.Arm.ACC) 56 % L := by
   have hA := ACC_eq
   have hT := TF_eq
   have hR : RA = 192 := rfl
-  obtain ho : Buf RA := ⟨by omega_arith, by omega_arith⟩
   apply WP.loop (LimbInv b s0) (n := 56)
   · intro n s hi
     obtain ⟨j, rfl⟩ : ∃ j, n = j + 1 := ⟨n - 1, by have := hi.positive; omega_arith⟩
@@ -705,25 +728,24 @@ theorem limbLoop_ok {s0 : State} (hc : Ctx8 b s0) (h6 : s0.gpr .r6 = mask16)
         simp only [List.mem_cons, List.not_mem_nil, or_false] at hr
         rcases hr with rfl | rfl <;> exact Offset.disjoint _ (by omega_arith) (by omega_arith) (by omega_arith)
     unfold limbStep
-    rw [List.append_assoc]
-    refine WP.append (readLimb_ok hcs hj hi.counter) fun u ⟨ku, mu, cu, wu⟩ => ?_
+    refine WP.seq (WP.mono (readLimb_ok hcs hj hi.counter) fun u ⟨ku, mu, cu, wu⟩ => ?_)
     obtain hcu : Ctx8 b u := hcs.of_rest ku (by decide)
     obtain h6u : u.gpr .r6 = mask16 :=
       (ku.gpr _ (by decide)).trans ((hi.keeps.rest.gpr _ (by decide)).trans h6)
     obtain hwu : (u.gpr .r11).toNat < 65536 := by rw [wu, la j hj]; exact hacc j hj
-    refine WP.append (step_ok ho hcu h6u (mu ▸ hi.limbs)
-      (by rw [mu, hi.value]; exact Nat.mod_lt _ L_pos) hwu) fun v ⟨kv, lv, vv⟩ => ?_
+    refine WP.seq (WP.mono (stepCall_ok hcu h6u (mu ▸ hi.limbs)
+      (by rw [mu, hi.value]; exact Nat.mod_lt _ L_pos) hwu) fun v ⟨kv, fv, lv, vv⟩ => ?_)
     refine wp_cmp (op2_imm (by decide)) fun t ht hz => WP.block_nil ?_
     obtain val : V28 t.mem (State.addr b) RA = accFrom s0.mem (State.addr b) j % L := by
       rw [ht.mem, vv, wu, mu, hi.value, mod_fold, la j hj, accFrom_step _ _ hj]
     have keep : LoopKeep b RA s0 t := hi.keeps.trans
-      ⟨(ku.mono (by decide)).trans ((kv.rest.mono (by decide)).trans (ht.rest _)),
-        by rw [ht.mem, ← mu]; exact kv.frame⟩
+      ⟨(ku.mono (by decide)).trans ((kv.mono (by decide)).trans (ht.rest _)),
+        by rw [ht.mem, ← mu]; exact fv⟩
     obtain c10 : t.gpr .r10 = BitVec.ofNat 32 (4 * j) := by
-      rw [ht.gpr, kv.rest.gpr _ (by decide), cu]
+      rw [ht.gpr, kv.gpr _ (by decide), cu]
     obtain zt : t.z = decide (j = 0) := by
       obtain he : BitVec.ofNat 32 (4 * j) - (0 : BitVec 32) = BitVec.ofNat 32 (4 * j) := BitVec.sub_zero _
-      rw [hz, kv.rest.gpr _ (by decide), cu, he, ofNat_beq_zero (by omega_arith)]
+      rw [hz, kv.gpr _ (by decide), cu, he, ofNat_beq_zero (by omega_arith)]
       exact decide_eq_decide.mpr (by omega_arith)
     by_cases j0 : j = 0
     · subst j0
@@ -851,10 +873,10 @@ theorem Saved.frame {g : Reg → BitVec 32} {m m' : Mem} (hs : Saved (State.addr
 
 /-! ## The remainders of the inputs -/
 
-theorem init114_ok {o : Nat} (ho : Buf o) {s : State} (hc : Ctx8 b s) :
-    WP isa (.block (zeroR o ++ ([.mov .r10 (.imm 114)] : List Instr))) s fun v => LoopKeep b o s v ∧
-      v.gpr .r10 = BitVec.ofNat 32 114 ∧ Lim28 v.mem (State.addr b) o ∧ V28 v.mem (State.addr b) o = 0 :=
-  WP.append (zeroR_ok ho.2 hc) fun u ⟨ku, fu, zu⟩ =>
+theorem init114_ok {s : State} (hc : Ctx8 b s) :
+    WP isa (.block (zeroR RA ++ ([.mov .r10 (.imm 114)] : List Instr))) s fun v => LoopKeep b RA s v ∧
+      v.gpr .r10 = BitVec.ofNat 32 114 ∧ Lim28 v.mem (State.addr b) RA ∧ V28 v.mem (State.addr b) RA = 0 :=
+  WP.append (zeroR_ok RA_buf.2 hc) fun u ⟨ku, fu, zu⟩ =>
     wp_mov (op2_imm (by decide)) fun v hv => WP.block_nil
       ⟨⟨(ku.mono (by decide)).trans (hv.rest (by decide)), by rw [hv.mem]; exact fu.mono (by simp)⟩,
         hv.gpr, by rw [hv.mem]; exact Lim28_zero zu, by rw [hv.mem]; exact V28_zero zu⟩
@@ -867,42 +889,42 @@ theorem bytesAt_frame {rs : List Region} {m m' : Mem} (hf : Frame rs m m') {p : 
   intro n hn
   exact hf.bytes hd hN (List.mem_range.mp hn)
 
-theorem reduce114_ok {o : Nat} (ho : Buf o) {p : BitVec 32} {s : State} (hc : Ctx8 b s)
-    (h6 : s.gpr .r6 = mask16) (hp : s.gpr .r12 = p) (hfit : p.toNat + 114 ≤ 2 ^ 32)
+theorem reduce114_ok {p : BitVec 32} {s : State} (hc : Ctx8 b s)
+    (h6 : s.gpr .r6 = mask16) (hp : s.gpr .r7 = p) (hfit : p.toNat + 114 ≤ 2 ^ 32)
     (hread : ∀ i < 114, InRegions (s.rd ++ s.wr) (State.addr p + BitVec.ofNat 64 i) 1)
-    (hsep : ∀ r ∈ [limbsR b TF, limbsR b o], (⟨State.addr p, 114⟩ : Region).Disjoint r) :
-    WP isa (reduce114 o) s fun t => LoopKeep b o s t ∧ Lim28 t.mem (State.addr b) o ∧
-      V28 t.mem (State.addr b) o = decodeLE (bytesAt s.mem (State.addr p) 114) % L := by
+    (hsep : ∀ r ∈ [limbsR b TF, limbsR b RA], (⟨State.addr p, 114⟩ : Region).Disjoint r) :
+    WP isa reduce114 s fun t => LoopKeep b RA s t ∧ Lim28 t.mem (State.addr b) RA ∧
+      V28 t.mem (State.addr b) RA = decodeLE (bytesAt s.mem (State.addr p) 114) % L := by
   unfold reduce114
-  refine WP.seq (WP.mono (init114_ok ho hc) fun v ⟨kv, cv, lv, vv⟩ => ?_)
+  refine WP.seq (WP.mono (init114_ok hc) fun v ⟨kv, cv, lv, vv⟩ => ?_)
   obtain mb := bytesAt_frame kv.frame hsep (by decide)
-  refine WP.mono (byteLoop_ok (N := 114) ho (hc.of_rest kv.rest (by decide))
+  refine WP.mono (byteLoop_ok (N := 114) (hc.of_rest kv.rest (by decide))
     ((kv.rest.gpr _ (by decide)).trans h6) ((kv.rest.gpr _ (by decide)).trans hp) hfit
     (by rw [kv.rest.rd, kv.rest.wr]; exact hread) hsep (n0 := 114) (by decide) (by decide)
     (by decide) cv lv (by rw [vv, List.drop_eq_nil_of_le (by rw [bytesAt_length]), show decodeLE [] = 0 from rfl,
       Nat.zero_mod]))
     fun t ⟨kt, lt, vt⟩ => ⟨kv.trans kt, lt, by rw [vt, mb]⟩
 
-theorem init57_ok {o : Nat} (ho : Buf o) {p : BitVec 32} {s : State} (hc : Ctx8 b s)
-    (hp : s.gpr .r12 = p) (hfit : p.toNat + 57 ≤ 2 ^ 32)
+theorem init57_ok {p : BitVec 32} {s : State} (hc : Ctx8 b s)
+    (hp : s.gpr .r7 = p) (hfit : p.toNat + 57 ≤ 2 ^ 32)
     (hread : ∀ i < 57, InRegions (s.rd ++ s.wr) (State.addr p + BitVec.ofNat 64 i) 1)
-    (hsep : ∀ r ∈ [limbsR b TF, limbsR b o], (⟨State.addr p, 57⟩ : Region).Disjoint r) :
-    WP isa (.block (zeroR o ++ ([.ldrb .r3 .r12 56, .str .r3 .r0 o, .mov .r10 (.imm 56)] : List Instr))) s fun v =>
-      LoopKeep b o s v ∧ v.gpr .r10 = BitVec.ofNat 32 56 ∧ Lim28 v.mem (State.addr b) o ∧
-      V28 v.mem (State.addr b) o = decodeLE ((bytesAt s.mem (State.addr p) 57).drop 56) % L := by
-  obtain ⟨ho1, ho2⟩ := ho
+    (hsep : ∀ r ∈ [limbsR b TF, limbsR b RA], (⟨State.addr p, 57⟩ : Region).Disjoint r) :
+    WP isa (.block (zeroR RA ++ ([.ldrb .r3 .r7 56, .str .r3 .r0 RA, .mov .r10 (.imm 56)] : List Instr))) s fun v =>
+      LoopKeep b RA s v ∧ v.gpr .r10 = BitVec.ofNat 32 56 ∧ Lim28 v.mem (State.addr b) RA ∧
+      V28 v.mem (State.addr b) RA = decodeLE ((bytesAt s.mem (State.addr p) 57).drop 56) % L := by
+  obtain ⟨ho1, ho2⟩ := RA_buf
   have hT := TF_eq
   refine WP.append (zeroR_ok ho2 hc) fun u ⟨ku, fu, zu⟩ => ?_
-  obtain hpu : u.gpr .r12 = p := (ku.gpr _ (by decide)).trans hp
+  obtain hpu : u.gpr .r7 = p := (ku.gpr _ (by decide)).trans hp
   refine wp_ldrb (a := State.addr p + BitVec.ofNat 64 56) (by decide)
     (by rw [hpu]; exact addr_add (by omega_arith)) (by rw [ku.rd, ku.wr]; exact hread 56 (by decide))
     fun u1 v1 => ?_
-  refine str0_ok (hc.of_rest (ku.trans (v1.rest (ws := [.r3]) (by decide))) (by decide)) (d := o)
+  refine str0_ok (hc.of_rest (ku.trans (v1.rest (ws := [.r3]) (by decide))) (by decide)) (d := RA)
     (by omega_arith) fun u2 v2 => wp_mov (op2_imm (by decide)) fun v hv => WP.block_nil ?_
-  obtain m2 : v.mem = u.mem.writeW (State.addr b + BitVec.ofNat 64 (o + 4 * 0))
+  obtain m2 : v.mem = u.mem.writeW (State.addr b + BitVec.ofNat 64 (RA + 4 * 0))
       ((u.mem (State.addr p + BitVec.ofNat 64 56)).setWidth 32) := by
     rw [hv.mem, v2.mem, v1.gpr, v1.mem]; rfl
-  obtain lv : ∀ k < 28, limb v.mem (State.addr b) o k =
+  obtain lv : ∀ k < 28, limb v.mem (State.addr b) RA k =
       if k = 0 then (u.mem (State.addr p + BitVec.ofNat 64 56)).toNat else 0 := by
     intro k hk
     show wd v.mem _ _ = _
@@ -911,9 +933,9 @@ theorem init57_ok {o : Nat} (ho : Buf o) {p : BitVec 32} {s : State} (hc : Ctx8 
     · subst k0
       rw [wd_write_self, BitVec.toNat_setWidth_of_le (by decide)]; rfl
     · rw [wd_write_other _ _ _ (by omega_arith) (by omega_arith) (by omega_arith), ite_eq_right k0]; exact zu k hk
-  obtain fv : Frame [limbsR b o] s.mem v.mem := by
+  obtain fv : Frame [limbsR b RA] s.mem v.mem := by
     rw [m2]
-    exact fu.writeW (List.mem_singleton_self _) _ (Offset.contains _ (d := o + 4 * 0) (n := 4) (e := o)
+    exact fu.writeW (List.mem_singleton_self _) _ (Offset.contains _ (d := RA + 4 * 0) (n := 4) (e := RA)
       (k := 112) (by omega_arith) (by omega_arith) (by omega_arith))
   obtain hbyte : (u.mem (State.addr p + BitVec.ofNat 64 56)).toNat =
       (s.mem (State.addr p + BitVec.ofNat 64 56)).toNat := by
@@ -935,16 +957,16 @@ theorem init57_ok {o : Nat} (ho : Buf o) {p : BitVec 32} {s : State} (hc : Ctx8 
     simp only [val16, lv 0 (by decide), ite_true, Nat.mul_zero, Nat.pow_zero, Nat.one_mul,
       Nat.zero_add, Nat.add_zero]
 
-theorem reduce57_ok {o : Nat} (ho : Buf o) {p : BitVec 32} {s : State} (hc : Ctx8 b s)
-    (h6 : s.gpr .r6 = mask16) (hp : s.gpr .r12 = p) (hfit : p.toNat + 57 ≤ 2 ^ 32)
+theorem reduce57_ok {p : BitVec 32} {s : State} (hc : Ctx8 b s)
+    (h6 : s.gpr .r6 = mask16) (hp : s.gpr .r7 = p) (hfit : p.toNat + 57 ≤ 2 ^ 32)
     (hread : ∀ i < 57, InRegions (s.rd ++ s.wr) (State.addr p + BitVec.ofNat 64 i) 1)
-    (hsep : ∀ r ∈ [limbsR b TF, limbsR b o], (⟨State.addr p, 57⟩ : Region).Disjoint r) :
-    WP isa (reduce57 o) s fun t => LoopKeep b o s t ∧ Lim28 t.mem (State.addr b) o ∧
-      V28 t.mem (State.addr b) o = decodeLE (bytesAt s.mem (State.addr p) 57) % L := by
+    (hsep : ∀ r ∈ [limbsR b TF, limbsR b RA], (⟨State.addr p, 57⟩ : Region).Disjoint r) :
+    WP isa reduce57 s fun t => LoopKeep b RA s t ∧ Lim28 t.mem (State.addr b) RA ∧
+      V28 t.mem (State.addr b) RA = decodeLE (bytesAt s.mem (State.addr p) 57) % L := by
   unfold reduce57
-  refine WP.seq (WP.mono (init57_ok ho hc hp hfit hread hsep) fun v ⟨kv, cv, lv, vv⟩ => ?_)
+  refine WP.seq (WP.mono (init57_ok hc hp hfit hread hsep) fun v ⟨kv, cv, lv, vv⟩ => ?_)
   obtain mb := bytesAt_frame kv.frame hsep (by decide)
-  refine WP.mono (byteLoop_ok (N := 57) ho (hc.of_rest kv.rest (by decide))
+  refine WP.mono (byteLoop_ok (N := 57) (hc.of_rest kv.rest (by decide))
     ((kv.rest.gpr _ (by decide)).trans h6) ((kv.rest.gpr _ (by decide)).trans hp) hfit
     (by rw [kv.rest.rd, kv.rest.wr]; exact hread) hsep (n0 := 56) (by decide) (by decide)
     (by decide) cv lv (by rw [vv, mb])) fun t ⟨kt, lt, vt⟩ => ⟨kv.trans kt, lt, by rw [vt, mb]⟩
@@ -1173,12 +1195,12 @@ theorem ctx8_of {b : BitVec 32} {s : State} (h0 : s.gpr .r0 = b) (hfit : b.toNat
     (hw : (⟨State.addr b, 8192⟩ : Region) ∈ s.wr) : Ctx8 b s := ⟨h0, hfit, hw⟩
 
 theorem reduceSetup_ok {s : State} (h : ReducePre s) :
-    WP isa (.block (saveAt .r2 ++ ([.str .r0 .r2 OUT, .mov .r0 (.reg .r2), .mov .r12 (.reg .r1),
-      .movw .r6 0xffff] : List Instr))) s fun t =>
-      Ctx8 (s.gpr .r2) t ∧ t.gpr .r6 = mask16 ∧ t.gpr .r12 = s.gpr .r1 ∧
+    WP isa (.block (saveAt .r2 ++ ([.str .r0 .r2 OUT, .mov .r0 (.reg .r2), .mov .r7 (.reg .r1),
+      .movw .r6 0xffff, .mov .r8 (.reg .lr)] : List Instr))) s fun t =>
+      Ctx8 (s.gpr .r2) t ∧ t.gpr .r6 = mask16 ∧ t.gpr .r7 = s.gpr .r1 ∧ t.gpr .r8 = s.gpr .lr ∧
       Saved (State.addr (s.gpr .r2)) s.gpr t.mem ∧
       t.mem.readW (State.addr (s.gpr .r2) + BitVec.ofNat 64 OUT) 32 = s.gpr .r0 ∧
-      Rest [.r0, .r6, .r12] s t ∧ Frame [⟨State.addr (s.gpr .r2), 36⟩] s.mem t.mem := by
+      Rest [.r0, .r6, .r7, .r8] s t ∧ Frame [⟨State.addr (s.gpr .r2), 36⟩] s.mem t.mem := by
   have hw : (⟨State.addr (s.gpr .r2), 8192⟩ : Region) ∈ s.wr := by rw [h.wr]; simp
   have hO := OUT_eq
   refine WP.append (saveAt_ok rfl h.f2 hw) fun u ⟨su, fu, gu, ku⟩ => ?_
@@ -1186,15 +1208,17 @@ theorem reduceSetup_ok {s : State} (h : ReducePre s) :
     (by rw [gu]; exact addr_add (by have := h.f2; omega_using [hO, this]))
     (by rw [ku.wr]; exact in_base hw (by decide) (by decide)) fun v hv => ?_
   refine wp_mov (op2_reg _ _) fun w hw' => wp_mov (op2_reg _ _) fun x hx =>
-    wp_movw fun t ht => WP.block_nil ?_
-  have kt : Rest [.r0, .r6, .r12] s t :=
+    wp_movw fun y hy => wp_mov (op2_reg _ _) fun t ht => WP.block_nil ?_
+  have kt : Rest [.r0, .r6, .r7, .r8] s t :=
     (ku.mono (by decide)).trans ((hv.rest _).trans ((hw'.rest (by decide)).trans
-      ((hx.rest (by decide)).trans (ht.rest (by decide)))))
+      ((hx.rest (by decide)).trans ((hy.rest (by decide)).trans (ht.rest (by decide))))))
   have mt : t.mem = u.mem.writeW (State.addr (s.gpr .r2) + BitVec.ofNat 64 32) (s.gpr .r0) := by
-    rw [ht.mem, hx.mem, hw'.mem, hv.mem, gu]
-  refine ⟨ctx8_of ?_ h.f2 (by rw [kt.wr]; exact hw), ht.gpr, ?_, ?_, ?_, kt, ?_⟩
-  · rw [ht.other _ (by decide), hx.other _ (by decide), hw'.gpr, hv.gpr, gu]
-  · rw [ht.other _ (by decide), hx.gpr, hw'.other _ (by decide), hv.gpr, gu]
+    rw [ht.mem, hy.mem, hx.mem, hw'.mem, hv.mem, gu]
+  refine ⟨ctx8_of ?_ h.f2 (by rw [kt.wr]; exact hw), by rw [ht.other _ (by decide), hy.gpr], ?_, ?_, ?_, ?_,
+    kt, ?_⟩
+  · rw [ht.other _ (by decide), hy.other _ (by decide), hx.other _ (by decide), hw'.gpr, hv.gpr, gu]
+  · rw [ht.other _ (by decide), hy.other _ (by decide), hx.gpr, hw'.other _ (by decide), hv.gpr, gu]
+  · rw [ht.gpr, hy.other _ (by decide), hx.other _ (by decide), hw'.other _ (by decide), hv.gpr, gu]
   · intro i hi
     rw [mt, Mem.readW_writeW_sep (Offset.sep _ (d := 4 * i) (e := 32) (n := 4) (k := 4) (by omega_using [hi])
       (by omega_using [hi]) (by omega_using [])) (by decide)]
@@ -1204,8 +1228,6 @@ theorem reduceSetup_ok {s : State} (h : ReducePre s) :
     exact (fu.sub fun r hr => ⟨_, List.mem_singleton_self _, by
       rw [List.mem_singleton.mp hr]; exact Region.sub_prefix (by decide)⟩).writeW
       (List.mem_singleton_self _) _ (Offset.contains_base _ (by decide) (by decide))
-
-theorem RA_buf : Buf RA := ⟨by decide, by decide⟩
 
 theorem reduce_regions_sub {b : BitVec 32} {r : Region} (h : r ∈ [limbsR b TF, limbsR b RA]) :
     r.Sub ⟨State.addr b, 8192⟩ := by
@@ -1218,9 +1240,9 @@ theorem scalarReduce_correct {s : State} (h : ReducePre s) :
   have hO := OUT_eq
   have hR : RA = 192 := rfl
   unfold scalarReduce
-  refine WP.seq (WP.mono (reduceSetup_ok h) fun u ⟨hcu, h6u, pu, su, ou, ku, fu⟩ => ?_)
+  refine WP.seq (WP.mono (reduceSetup_ok h) fun u ⟨hcu, h6u, pu, lu, su, ou, ku, fu⟩ => ?_)
   have wide : (⟨State.addr (s.gpr .r1), 114⟩ : Region) ∈ s.rd ++ s.wr := by rw [h.rd]; simp
-  refine WP.seq (WP.mono (reduce114_ok RA_buf hcu h6u pu h.f1
+  refine WP.seq (WP.mono (reduce114_ok hcu h6u pu h.f1
     (fun n hn => by rw [ku.rd, ku.wr]; exact in_base wide (by omega_using [hn]) (by omega_using [hn]))
     (fun r hr => h.wide_ws.sub_right (reduce_regions_sub hr))) fun v ⟨kv, lv, vv⟩ => ?_)
   have sv : Saved (State.addr (s.gpr .r2)) s.gpr v.mem :=
@@ -1231,9 +1253,11 @@ theorem scalarReduce_correct {s : State} (h : ReducePre s) :
     rw [kv.frame.readW (Region.contains_self _ _) (fun r hr => ?_) (by decide), ou]
     simp only [List.mem_cons, List.not_mem_nil, or_false] at hr
     rcases hr with rfl | rfl <;> exact Offset.disjoint _ (.inl (by omega_arith)) (by omega_using [hO]) (by decide)
-  refine WP.mono (finish_ok (by decide) (hcu.of_rest kv.rest (by decide)) lv ov h.f0
-    (by rw [kv.rest.wr, ku.wr, h.wr]; simp) h.out_ws sv) fun t ⟨gt, kt, _, bt⟩ => ?_
-  refine ⟨⟨fun r hr => ?_, by rw [kt.sp, kv.rest.sp, ku.sp]⟩, ?_⟩
+  refine wp_mov (op2_reg _ _) fun w hw => ?_
+  obtain hcw := (hcu.of_rest kv.rest (by decide)).of_rest (hw.rest (ws := [.lr]) (by decide)) (by decide)
+  refine WP.mono (finish_ok (by decide) hcw (hw.mem ▸ lv) (hw.mem ▸ ov) h.f0
+    (by rw [hw.wr, kv.rest.wr, ku.wr, h.wr]; simp) h.out_ws (hw.mem ▸ sv)) fun t ⟨gt, kt, _, bt⟩ => ?_
+  refine ⟨⟨fun r hr => ?_, by rw [kt.sp, hw.sp, kv.rest.sp, ku.sp]⟩, ?_⟩
   · simp only [preserved, List.mem_cons, List.not_mem_nil, or_false] at hr
     rcases hr with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl
     · exact gt 0 (by decide)
@@ -1244,9 +1268,9 @@ theorem scalarReduce_correct {s : State} (h : ReducePre s) :
     · exact gt 5 (by decide)
     · exact gt 6 (by decide)
     · exact gt 7 (by decide)
-    · rw [kt.gpr _ (by decide), kv.rest.gpr _ (by decide), ku.gpr _ (by decide)]
+    · rw [kt.gpr _ (by decide), hw.gpr, kv.rest.gpr _ (by decide), lu]
   · change bytesAt t.mem _ 57 = encodeLE 57 _
-    rw [bt, vv]
+    rw [bt, hw.mem, vv]
     refine congrArg (fun bs => encodeLE 57 (decodeLE bs % L)) ?_
     exact bytesAt_frame fu (fun r hr => by
       rw [List.mem_singleton.mp hr]; exact h.wide_ws.sub_right (Region.sub_prefix (by decide)))
@@ -1329,7 +1353,7 @@ theorem mulAddArgs_ok {s : State} (hr : InRegions (s.rd ++ s.wr) (State.addr s.s
     (hw : (⟨State.addr (stackArg s 0), 8192⟩ : Region) ∈ s.wr) :
     WP isa (.block mulAddArgs) s fun t =>
       Ctx8 (stackArg s 0) t ∧ t.gpr .r6 = mask16 ∧ Saved (State.addr (stackArg s 0)) s.gpr t.mem ∧
-      Args (State.addr (stackArg s 0)) s.gpr t.mem ∧ Rest [.r0, .r6, .r12] s t ∧
+      Args (State.addr (stackArg s 0)) s.gpr t.mem ∧ t.gpr .r8 = s.gpr .lr ∧ Rest [.r0, .r6, .r8, .r12] s t ∧
       Frame [⟨State.addr (stackArg s 0), 48⟩] s.mem t.mem := by
   have hO := OUT_eq
   unfold mulAddArgs
@@ -1338,13 +1362,14 @@ theorem mulAddArgs_ok {s : State} (hr : InRegions (s.rd ++ s.wr) (State.addr s.s
   refine WP.append (saveAt_ok hu.gpr hfit (hu.wr ▸ hw)) fun v ⟨sv, fv, gv, kv⟩ => ?_
   refine WP.append (storeArgs_ok (by rw [gv]; exact hu.gpr) hfit
     (by rw [kv.wr, hu.wr]; exact hw)) fun w ⟨aw, fw, gw, kw⟩ => ?_
-  refine wp_mov (op2_reg _ _) fun x hx => wp_movw fun t ht => WP.block_nil ?_
-  obtain kt : Rest [.r0, .r6, .r12] s t := (hu.rest (by decide)).trans
+  refine wp_mov (op2_reg _ _) fun x hx => wp_movw fun y hy => wp_mov (op2_reg _ _) fun t ht =>
+    WP.block_nil ?_
+  obtain kt : Rest [.r0, .r6, .r8, .r12] s t := (hu.rest (by decide)).trans
     ((kv.mono (by decide)).trans ((kw.mono (by decide)).trans ((hx.rest (by decide)).trans
-      (ht.rest (by decide)))))
-  obtain mt : t.mem = w.mem := by rw [ht.mem, hx.mem]
-  refine ⟨⟨?_, hfit, by rw [kt.wr]; exact hw⟩, ht.gpr, ?_, ?_, kt, ?_⟩
-  · rw [ht.other _ (by decide), hx.gpr, gw, gv, hu.gpr]
+      ((hy.rest (by decide)).trans (ht.rest (by decide))))))
+  obtain mt : t.mem = w.mem := by rw [ht.mem, hy.mem, hx.mem]
+  refine ⟨⟨?_, hfit, by rw [kt.wr]; exact hw⟩, by rw [ht.other _ (by decide), hy.gpr], ?_, ?_, ?_, kt, ?_⟩
+  · rw [ht.other _ (by decide), hy.other _ (by decide), hx.gpr, gw, gv, hu.gpr]
   · have sn : ∀ i < 8, savedReg i ≠ .r12 := by decide
     intro i hi
     rw [mt, fw.readW (Region.contains_self _ _) (fun r hr => ?_) (by decide), sv i hi]
@@ -1355,6 +1380,7 @@ theorem mulAddArgs_ok {s : State} (hr : InRegions (s.rd ++ s.wr) (State.addr s.s
     intro i hi
     rw [mt, aw i hi, gv]
     exact hu.other _ (an i hi)
+  · rw [ht.gpr, hy.other _ (by decide), hx.other _ (by decide), gw, gv, hu.other _ (by decide)]
   · rw [mt, ← hu.mem]
     exact (fv.sub fun r hr => ⟨_, List.mem_singleton_self _, by
       rw [List.mem_singleton.mp hr]; exact Region.sub_prefix (by decide)⟩).trans
@@ -1363,29 +1389,69 @@ theorem mulAddArgs_ok {s : State} (hr : InRegions (s.rd ++ s.wr) (State.addr s.s
 
 /-! ## The inputs -/
 
-theorem reduceArg_ok {o off : Nat} (ho : Buf o) (hoff : off + 4 ≤ 64) {p : BitVec 32} {s : State}
+/-- `copyR o`: the remainder at `RA` copied to `o`. -/
+theorem copyR_ok {o : Nat} (ho : RA + 112 ≤ o) (ho2 : o + 112 ≤ 4096) {s : State} (hc : Ctx8 b s) :
+    WP isa (.block (copyR o)) s fun t =>
+      Rest [.r3] s t ∧ Frame [limbsR b o] s.mem t.mem ∧
+      ∀ k < 28, limb t.mem (State.addr b) o k = limb s.mem (State.addr b) RA k := by
+  have hR : RA = 192 := rfl
+  unfold copyR
+  refine WP.mono (wp_range_flatMap (M := isa)
+    (fun n t => Rest [.r3] s t ∧ Frame [⟨State.addr b + BitVec.ofNat 64 o, 4 * n⟩] s.mem t.mem ∧
+      ∀ k < n, limb t.mem (State.addr b) o k = limb s.mem (State.addr b) RA k)
+    (fun n t hn ⟨h1, h2, h3⟩ => ?_) 28 (Nat.le_refl _) s
+    ⟨Rest.refl _ _, Frame.refl _ _, fun _ h => absurd h (Nat.not_lt_zero _)⟩) fun t h => h
+  obtain hct := hc.of_rest h1 (by decide)
+  refine ldr0_ok hct (d := RA + 4 * n) (by omega_arith) fun t1 u1 => ?_
+  refine str0_ok (hct.of_rest (u1.rest (ws := [.r3]) (by decide)) (by decide)) (d := o + 4 * n)
+    (by omega_arith) fun t2 v2 => WP.block_nil ⟨h1.trans ((u1.rest (by decide)).trans (v2.rest _)), ?_,
+      fun k hk => ?_⟩
+  · rw [v2.mem, u1.mem]
+    exact (h2.sub fun r hr => ⟨_, List.mem_singleton_self _, by
+      rw [List.mem_singleton.mp hr]; exact Region.sub_prefix (by omega_arith)⟩).writeW
+      (List.mem_singleton_self _) _
+      (Offset.contains _ (d := o + 4 * n) (n := 4) (e := o) (k := 4 * (n + 1)) (by omega_arith)
+        (by omega_arith) (by omega_arith))
+  · show wd t2.mem _ _ = _
+    rw [v2.mem]
+    rcases Nat.lt_succ_iff_lt_or_eq.mp hk with hk | rfl
+    · rw [wd_write_other _ _ _ (by omega_arith) (by omega_arith) (by omega_arith), u1.mem]; exact h3 k hk
+    · rw [wd_write_self, u1.gpr]
+      exact wd_frame (P := State.addr b) (d := RA + 4 * k) h2 fun r hr => by
+        rw [List.mem_singleton.mp hr]
+        exact Offset.disjoint _ (.inl (by omega_arith)) (by omega_arith) (by omega_arith)
+
+theorem reduceArg_ok {o off : Nat} (ho : RA + 112 ≤ o) (ho2 : o + 112 ≤ 4096) (hoff : off + 4 ≤ 64)
+    {p : BitVec 32} {s : State}
     (hc : Ctx8 b s) (h6 : s.gpr .r6 = mask16)
     (hp : s.mem.readW (State.addr b + BitVec.ofNat 64 off) 32 = p) (hfit : p.toNat + 57 ≤ 2 ^ 32)
     (hr : (⟨State.addr p, 57⟩ : Region) ∈ s.rd ++ s.wr)
     (hsep : (⟨State.addr p, 57⟩ : Region).Disjoint ⟨State.addr b, 8192⟩) :
-    WP isa (reduceArg off o) s fun t => Rest [.r1, .r2, .r3, .r4, .r5, .r9, .r10, .r11, .r12] s t ∧
-      Frame [limbsR b TF, limbsR b o] s.mem t.mem ∧ Lim28 t.mem (State.addr b) o ∧
+    WP isa (reduceArg off o) s fun t =>
+      Rest [.r1, .r2, .r3, .r4, .r5, .r7, .r9, .r10, .r11, .r12, .lr] s t ∧
+      Frame [limbsR b TF, limbsR b RA, limbsR b o] s.mem t.mem ∧ Lim28 t.mem (State.addr b) o ∧
       V28 t.mem (State.addr b) o = decodeLE (bytesAt s.mem (State.addr p) 57) % L := by
   have hT := TF_eq
-  obtain ⟨ho1, ho2⟩ := ho
+  have hR : RA = 192 := rfl
   unfold reduceArg
-  obtain hld : WP isa (.block [.ldr .r12 .r0 off]) s fun u =>
-      Rest [.r12] s u ∧ u.mem = s.mem ∧ u.gpr .r12 = p :=
+  obtain hld : WP isa (.block [.ldr .r7 .r0 off]) s fun u =>
+      Rest [.r7] s u ∧ u.mem = s.mem ∧ u.gpr .r7 = p :=
     ldr0_ok hc (d := off) (by omega_arith) fun u hu => WP.block_nil ⟨hu.rest (by decide), hu.mem,
       by rw [hu.gpr, hp]⟩
   refine WP.seq (WP.mono hld fun u ⟨ku, mu, pu⟩ => ?_)
-  refine WP.mono (reduce57_ok ⟨ho1, ho2⟩ (hc.of_rest ku (by decide)) ((ku.gpr _ (by decide)).trans h6) pu
+  obtain hcu := hc.of_rest ku (by decide)
+  refine WP.seq (WP.mono (reduce57_ok hcu ((ku.gpr _ (by decide)).trans h6) pu
     hfit (fun i hi => by rw [ku.rd, ku.wr]; exact in_base hr (by omega_arith) (by omega_arith))
     (fun r hr' => by
       simp only [List.mem_cons, List.not_mem_nil, or_false] at hr'
       rcases hr' with rfl | rfl <;> exact hsep.sub_right (Offset.sub_base _ (by omega_arith))))
-    fun t ⟨kt, lt, vt⟩ => ⟨(ku.mono (by decide)).trans (kt.rest.mono (by decide)), by
-      rw [← mu]; exact kt.frame, lt, by rw [vt, mu]⟩
+    fun v ⟨kv, lv, vv⟩ => ?_)
+  refine WP.mono (copyR_ok ho ho2 (hcu.of_rest kv.rest (by decide))) fun t ⟨kt, ft, et⟩ =>
+    ⟨(ku.mono (by decide)).trans ((kv.rest.mono (by decide)).trans (kt.mono (by decide))), ?_,
+      fun k hk => by rw [et k hk]; exact lv k hk, ?_⟩
+  · obtain fv : Frame [limbsR b TF, limbsR b RA] s.mem v.mem := by rw [← mu]; exact kv.frame
+    exact (fv.mono (by simp)).trans (ft.mono (by simp))
+  · rw [show V28 t.mem (State.addr b) o = V28 v.mem (State.addr b) RA from val16_congr et, vv, mu]
 
 /-! ## The product -/
 
@@ -1561,7 +1627,7 @@ theorem limbs_frame_hi {rs : List Region} {m m' : Mem} (hf : Frame rs m m') {o :
 
 theorem inputs_ok {s : State} (hc : Ctx8 b s) (h6 : s.gpr .r6 = mask16) {g : Reg → BitVec 32}
     (ha : Args (State.addr b) g s.mem) (hin : ∀ i, 1 ≤ i → i < 4 → Input b s (g (argReg i))) :
-    WP isa inputs s fun t => Rest [.r1, .r2, .r3, .r4, .r5, .r9, .r10, .r11, .r12] s t ∧
+    WP isa inputs s fun t => Rest [.r1, .r2, .r3, .r4, .r5, .r7, .r9, .r10, .r11, .r12, .lr] s t ∧
       Frame [⟨State.addr b + BitVec.ofNat 64 TF, 624⟩] s.mem t.mem ∧
       Lim28 t.mem (State.addr b) SK ∧ Lim28 t.mem (State.addr b) SS ∧ Lim28 t.mem (State.addr b) SR ∧
       V28 t.mem (State.addr b) SK = decodeLE (bytesAt s.mem (State.addr (g .r2)) 57) % L ∧
@@ -1572,44 +1638,46 @@ theorem inputs_ok {s : State} (hc : Ctx8 b s) (h6 : s.gpr .r6 = mask16) {g : Reg
   have hS := SS_eq
   have hR := SR_eq
   have hO := OUT_eq
-  obtain sub : ∀ o, TF ≤ o → o + 112 ≤ 688 → ∀ r ∈ [limbsR b TF, limbsR b o],
+  have hA : RA = 192 := rfl
+  obtain sub : ∀ o, TF ≤ o → o + 112 ≤ 688 → ∀ r ∈ [limbsR b TF, limbsR b RA, limbsR b o],
       ∃ e ∈ [(⟨State.addr b + BitVec.ofNat 64 TF, 624⟩ : Region)], Region.Sub r e := fun o h1 h2 r hr => by
     refine ⟨_, List.mem_singleton_self _, ?_⟩
     simp only [List.mem_cons, List.not_mem_nil, or_false] at hr
-    rcases hr with rfl | rfl <;> exact Offset.sub _ (by omega_arith) (by omega_arith)
-  obtain hiTF : ∀ o, TF ≤ o → o + 112 ≤ 4096 → ∀ r ∈ [limbsR b TF, limbsR b o], Hi b r := fun o h1 h2 r hr => by
-    simp only [List.mem_cons, List.not_mem_nil, or_false] at hr
-    rcases hr with rfl | rfl <;> exact hi_of (by omega_arith) (by omega_arith)
+    rcases hr with rfl | rfl | rfl <;> exact Offset.sub _ (by omega_arith) (by omega_arith)
+  obtain hiTF : ∀ o, TF ≤ o → o + 112 ≤ 4096 → ∀ r ∈ [limbsR b TF, limbsR b RA, limbsR b o], Hi b r :=
+    fun o h1 h2 r hr => by
+      simp only [List.mem_cons, List.not_mem_nil, or_false] at hr
+      rcases hr with rfl | rfl | rfl <;> exact hi_of (by omega_arith) (by omega_arith)
   unfold inputs
   -- k
   obtain ⟨k1, k2, k3⟩ := hin 2 (by decide) (by decide)
-  refine WP.seq (WP.mono (reduceArg_ok (o := SK) ⟨by omega_arith, by omega_arith⟩ (by omega_arith) hc h6 (ha 2 (by decide))
+  refine WP.seq (WP.mono (reduceArg_ok (o := SK) (by omega_arith) (by omega_arith) (by omega_arith) hc h6 (ha 2 (by decide))
     k1 k2 k3) fun u ⟨ku, fu, lu, vu⟩ => ?_)
   obtain hcu := hc.of_rest ku (by decide)
   obtain h6u : u.gpr .r6 = mask16 := (ku.gpr _ (by decide)).trans h6
   obtain hau := ha.hi fu (hiTF SK (by omega_arith) (by omega_arith))
   -- s
   obtain ⟨s1, s2, s3⟩ := (hin 3 (by decide) (by decide)).of_rest ku
-  refine WP.seq (WP.mono (reduceArg_ok (o := SS) ⟨by omega_arith, by omega_arith⟩ (by omega_arith) hcu h6u (hau 3 (by decide))
+  refine WP.seq (WP.mono (reduceArg_ok (o := SS) (by omega_arith) (by omega_arith) (by omega_arith) hcu h6u (hau 3 (by decide))
     s1 s2 s3) fun v ⟨kv, fv, lv, vv⟩ => ?_)
   obtain hcv := hcu.of_rest kv (by decide)
   obtain h6v : v.gpr .r6 = mask16 := (kv.gpr _ (by decide)).trans h6u
   obtain hav := hau.hi fv (hiTF SS (by omega_arith) (by omega_arith))
   -- r
   obtain ⟨r1, r2, r3⟩ := ((hin 1 (by decide) (by decide)).of_rest ku).of_rest kv
-  refine WP.mono (reduceArg_ok (o := SR) ⟨by omega_arith, by omega_arith⟩ (by omega_arith) hcv h6v (hav 1 (by decide))
+  refine WP.mono (reduceArg_ok (o := SR) (by omega_arith) (by omega_arith) (by omega_arith) hcv h6v (hav 1 (by decide))
     r1 r2 r3) fun t ⟨kt, ft, lt, vt⟩ => ?_
   obtain hiW : ∀ r ∈ [(⟨State.addr b + BitVec.ofNat 64 TF, 624⟩ : Region)], Hi b r := fun r hr => by
     rw [List.mem_singleton.mp hr]; exact hi_of (by omega_arith) (by omega_arith)
   obtain fu' := fu.sub (sub SK (by omega_arith) (by omega_arith))
   obtain fv' := fv.sub (sub SS (by omega_arith) (by omega_arith))
   obtain ft' := ft.sub (sub SR (by omega_arith) (by omega_arith))
-  obtain pr : ∀ {o : Nat} {m m' : Mem}, o + 112 ≤ 4096 → Frame [limbsR b TF, limbsR b o] m m' →
-      ∀ {o' : Nat}, (o + 112 ≤ o' ∨ o' + 112 ≤ o) → TF + 112 ≤ o' → o' + 112 ≤ 4096 →
+  obtain pr : ∀ {o : Nat} {m m' : Mem}, o + 112 ≤ 4096 → Frame [limbsR b TF, limbsR b RA, limbsR b o] m m' →
+      ∀ {o' : Nat}, (o + 112 ≤ o' ∨ o' + 112 ≤ o) → RA + 112 ≤ o' → o' + 112 ≤ 4096 →
       ∀ k < 28, limb m' (State.addr b) o' k = limb m (State.addr b) o' k := fun ho hf o' h1 h2 h3 =>
     limbs_frame_hi hf (fun r hr => by
       simp only [List.mem_cons, List.not_mem_nil, or_false] at hr
-      rcases hr with rfl | rfl <;> exact ⟨_, _, rfl, by omega_arith, by omega_arith⟩) (by omega_arith)
+      rcases hr with rfl | rfl | rfl <;> exact ⟨_, _, rfl, by omega_arith, by omega_arith⟩) (by omega_arith)
   obtain fK : ∀ k < 28, limb t.mem (State.addr b) SK k = limb u.mem (State.addr b) SK k := fun k hk => by
     rw [pr (o := SR) (by omega_arith) ft (o' := SK) (by omega_arith) (by omega_arith) (by omega_arith) k hk,
       pr (o := SS) (by omega_arith) fv (o' := SK) (by omega_arith) (by omega_arith) (by omega_arith) k hk]
@@ -1713,7 +1781,7 @@ theorem scalarMulAdd_correct {s : State} (h : MulAddPre s) :
   obtain ha : InRegions (s.rd ++ s.wr) (State.addr s.sp) 4 :=
     ⟨_, by rw [h.rd]; simp, Region.contains_self _ _⟩
   unfold scalarMulAdd
-  refine WP.seq (WP.mono (mulAddArgs_ok ha h.fs hw) fun u ⟨hcu, h6u, su, au, ku, fu⟩ => ?_)
+  refine WP.seq (WP.mono (mulAddArgs_ok ha h.fs hw) fun u ⟨hcu, h6u, su, au, lu, ku, fu⟩ => ?_)
   refine WP.seq (WP.mono (inputs_ok hcu h6u au fun i h1 h4 => (h.input h1 h4).of_rest ku)
     fun v ⟨kv, fv, lK, lS, lR, vK, vS, vR⟩ => ?_)
   obtain hcv0 := hcu.of_rest kv (by decide)
@@ -1728,45 +1796,71 @@ theorem scalarMulAdd_correct {s : State} (h : MulAddPre s) :
   obtain hcv := hcv0.of_rest kv' (by decide)
   obtain h6v : v'.gpr .r6 = mask16 := (kv'.gpr _ (by decide)).trans ((kv.gpr _ (by decide)).trans h6u)
   rw [← mv'] at lK lS lR vK vS vR fv
-  refine WP.seq (WP.mono (product_ok hcv h6v lK lS) fun w ⟨kw, fw, aw, vw⟩ => ?_)
+  refine WP.seq (WP.mono (product_ok hcv h6v lK lS) fun w0 ⟨kw0, fw0, aw0, vw0⟩ => ?_)
+  refine WP.seq (wp_mov (op2_reg _ _) fun w hw7 => WP.block_nil ?_)
+  obtain kw : Rest [.r1, .r2, .r3, .r4, .r5, .r7, .r9] v' w := kw0.trans (hw7.rest (by decide))
+  obtain fw : Frame [⟨State.addr (stackArg s 0) + BitVec.ofNat 64 Impl.X448.Arm.ACC, 224⟩] v'.mem w.mem := by
+    rw [hw7.mem]; exact fw0
+  obtain aw : ∀ j < 56, limb w.mem (State.addr (stackArg s 0)) Impl.X448.Arm.ACC j < 65536 := by
+    rw [hw7.mem]; exact aw0
+  obtain vw : val16 (limb w.mem (State.addr (stackArg s 0)) Impl.X448.Arm.ACC) 56 =
+      V28 v'.mem (State.addr (stackArg s 0)) SK * V28 v'.mem (State.addr (stackArg s 0)) SS := by
+    rw [hw7.mem]; exact vw0
+  obtain q7 : w.gpr .r7 = s.gpr .r0 := by rw [hw7.gpr, kw0.gpr _ (by decide), qv']
   obtain hcw := hcv.of_rest kw (by decide)
   obtain h6w : w.gpr .r6 = mask16 := (kw.gpr _ (by decide)).trans h6v
   obtain hiw : ∀ r ∈ [(⟨State.addr (stackArg s 0) + BitVec.ofNat 64 Impl.X448.Arm.ACC, 224⟩ : Region)], Hi (stackArg s 0) r :=
     fun r hr => by rw [List.mem_singleton.mp hr]; exact hi_of (by omega_using [hC]) (by omega_using [hC])
-  refine WP.seq (WP.mono (reduceProduct_ok hcw h6w aw) fun x ⟨kx, lx, vx⟩ => ?_)
-  obtain hcx := hcw.of_rest kx.rest (by decide)
-  obtain h6x : x.gpr .r6 = mask16 := (kx.rest.gpr _ (by decide)).trans h6w
+  refine WP.seq (WP.mono (reduceProduct_ok hcw h6w aw) fun x0 ⟨kx, lx0, vx0⟩ => ?_)
+  simp only [List.append_assoc, List.singleton_append]
+  refine wp_mov (op2_reg _ _) fun x hx12 => ?_
+  obtain kx' : Rest [.r1, .r2, .r3, .r4, .r5, .r9, .r10, .r11, .r12, .lr] w x :=
+    kx.rest.trans (hx12.rest (by decide))
+  obtain lx : Lim28 x.mem (State.addr (stackArg s 0)) RA := by rw [hx12.mem]; exact lx0
+  obtain vx : V28 x.mem (State.addr (stackArg s 0)) RA =
+      val16 (limb w.mem (State.addr (stackArg s 0)) Impl.X448.Arm.ACC) 56 % L := by rw [hx12.mem]; exact vx0
+  obtain hcx := hcw.of_rest kx' (by decide)
+  obtain h6x : x.gpr .r6 = mask16 := (kx'.gpr _ (by decide)).trans h6w
   obtain hix : ∀ r ∈ [limbsR (stackArg s 0) TF, limbsR (stackArg s 0) RA], Hi (stackArg s 0) r := fun r hr => by
     simp only [List.mem_cons, List.not_mem_nil, or_false] at hr
     rcases hr with rfl | rfl <;> exact hi_of (by omega_arith) (by omega_arith)
+  obtain fx : Frame [limbsR (stackArg s 0) TF, limbsR (stackArg s 0) RA] w.mem x.mem := by
+    rw [hx12.mem]; exact kx.frame
   -- The reduced `r` survives the product and its reduction.
   obtain eR : ∀ k < 28, limb x.mem (State.addr (stackArg s 0)) SR k = limb v'.mem (State.addr (stackArg s 0)) SR k := fun k hk => by
-    rw [limbs_frame_hi kx.frame (o := SR) (fun r hr => by
+    rw [limbs_frame_hi fx (o := SR) (fun r hr => by
       simp only [List.mem_cons, List.not_mem_nil, or_false] at hr
       rcases hr with rfl | rfl <;> exact ⟨_, _, rfl, by omega_arith, by omega_arith⟩) (by omega_using [hR]) k hk,
       limbs_frame_hi fw (o := SR) (fun r hr => by
       rw [List.mem_singleton.mp hr]; exact ⟨_, _, rfl, by omega_using [hR, hC], by omega_using [hC]⟩) (by omega_using [hR]) k hk]
   obtain lRx : Lim28 x.mem (State.addr (stackArg s 0)) SR := fun k hk => by rw [eR k hk]; exact lR k hk
   obtain vRx : V28 x.mem (State.addr (stackArg s 0)) SR = V28 v'.mem (State.addr (stackArg s 0)) SR := val16_congr eR
-  rw [List.append_assoc]
   refine WP.append (addPass_ok hcx h6x lx lRx (by rw [vx]; exact Nat.mod_lt _ L_pos)
     (by rw [vRx, vR]; exact Nat.mod_lt _ L_pos)) fun y ⟨ky, fy, ly, vy⟩ => ?_
   obtain hcy := hcx.of_rest ky (by decide)
   refine WP.append (reduceT_ok RA_buf hcy ((ky.gpr _ (by decide)).trans h6x) ly
     (by rw [vy, vx, vRx, vR]; have := Nat.mod_lt (val16 (limb w.mem (State.addr (stackArg s 0)) Impl.X448.Arm.ACC) 56) L_pos
         have := Nat.mod_lt (decodeLE (bytesAt u.mem (State.addr (s.gpr .r1)) 57)) L_pos
-        omega_arith)) fun z ⟨kz, fz, lz, vz⟩ => ?_
+        omega_arith)) fun z0 ⟨kz0, fz, lz0, vz0⟩ => ?_
+  refine wp_mov (op2_reg _ _) fun z hzl => ?_
+  obtain kz : Rest [.r2, .r3, .r4, .r5, .r9, .lr] y z := (kz0.mono (by decide)).trans (hzl.rest (by decide))
+  obtain lz : Lim28 z.mem (State.addr (stackArg s 0)) RA := by rw [hzl.mem]; exact lz0
+  obtain vz : V28 z.mem (State.addr (stackArg s 0)) RA = V28 y.mem (State.addr (stackArg s 0)) TF % L := by
+    rw [hzl.mem]; exact vz0
   obtain hcz := hcy.of_rest kz (by decide)
   obtain hiy : ∀ r ∈ [limbsR (stackArg s 0) TF], Hi (stackArg s 0) r := fun r hr => by
     rw [List.mem_singleton.mp hr]; exact hi_of (by omega_using [hT]) (by omega_using [hT])
   obtain hiz : ∀ r ∈ [limbsR (stackArg s 0) RA], Hi (stackArg s 0) r := fun r hr => by
     rw [List.mem_singleton.mp hr]; exact hi_of (by omega_using [hA]) (by omega_using [hA])
-  obtain sz := ((((su.hi fv hiv).hi fw hiw).hi kx.frame hix).hi fy hiy).hi fz hiz
-  obtain rz' : Rest [.r1, .r2, .r3, .r4, .r5, .r6, .r7, .r9, .r10, .r11] w z :=
-    (kx.rest.mono (by decide)).trans ((ky.mono (by decide)).trans (kz.mono (by decide)))
+  obtain sz := ((((su.hi fv hiv).hi fw hiw).hi fx hix).hi fy hiy).hi (hzl.mem ▸ fz) hiz
+  obtain rz' : Rest [.r1, .r2, .r3, .r4, .r5, .r6, .r7, .r9, .r10, .r11, .r12, .lr] w z :=
+    (kx'.mono (by decide)).trans ((ky.mono (by decide)).trans (kz.mono (by decide)))
   obtain qz : z.gpr .r12 = s.gpr .r0 := by
-    rw [rz'.gpr _ (by decide), kw.gpr _ (by decide), qv']
-  obtain rz : Rest [.r0, .r1, .r2, .r3, .r4, .r5, .r6, .r7, .r9, .r10, .r11, .r12] s z :=
+    rw [kz.gpr _ (by decide), ky.gpr _ (by decide), hx12.gpr, kx.rest.gpr _ (by decide), q7]
+  obtain lrz : z.gpr .lr = s.gpr .lr := by
+    rw [hzl.gpr, kz0.gpr _ (by decide), ky.gpr _ (by decide), kx'.gpr _ (by decide), kw.gpr _ (by decide),
+      kv'.gpr _ (by decide), kv.gpr _ (by decide), lu]
+  obtain rz : Rest [.r0, .r1, .r2, .r3, .r4, .r5, .r6, .r7, .r8, .r9, .r10, .r11, .r12, .lr] s z :=
     (ku.mono (by decide)).trans ((kv.mono (by decide)).trans ((kv'.mono (by decide)).trans
       ((kw.mono (by decide)).trans (rz'.mono (by decide)))))
   refine WP.mono (output_ok (by decide) hcz lz qz h.f0 (by rw [rz.wr, h.wr]; simp) h.out_ws sz)
@@ -1782,7 +1876,7 @@ theorem scalarMulAdd_correct {s : State} (h : MulAddPre s) :
     · exact gt 5 (by decide)
     · exact gt 6 (by decide)
     · exact gt 7 (by decide)
-    · rw [kt.gpr _ (by decide), rz.gpr _ (by decide)]
+    · rw [kt.gpr _ (by decide), lrz]
   · have hu : ∀ i, 1 ≤ i → i < 4 → bytesAt u.mem (State.addr (s.gpr (argReg i))) 57 =
         bytesAt s.mem (State.addr (s.gpr (argReg i))) 57 := fun i h1 h4 =>
       bytesAt_frame fu (fun r hr => by
