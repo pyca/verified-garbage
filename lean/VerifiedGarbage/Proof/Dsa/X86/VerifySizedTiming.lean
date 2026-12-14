@@ -39,6 +39,7 @@ public import VerifiedGarbage.Impl.Dsa.X86.Arithmetic
 import VerifiedGarbage.Proof.Mont.X86.ExponentTiming
 public import VerifiedGarbage.Impl.Dsa.X86.Entry
 import VerifiedGarbage.Proof.Framework.KernelRfl
+import VerifiedGarbage.Proof.Framework.X86.CallBody
 
 /-! ### `Dsa.X86.FailureTiming`, which this module and modules that import it used -/
 
@@ -791,7 +792,7 @@ theorem callPower2P_relCT (L : CallLayout) (a b a2 b2 : Pointer) (output : Nat)
     RelCT isa (CallPair L) (Core.power2 L.pLen L.qLen .p a b a2 b2 output) (CallPair L) := by
   have W := L.lengths
   refine call_stage (Q := VG.X86.Taint.Agree (VG.Proof.Mont.X86.Dynamic.workspaceTaint true)) ?_ ?_
-  · apply (corePower2_relCT L.base L.size L.pLen L.qLen output .p a b a2 b2 L.saved
+  · apply (corePower2_relCT L.base L.size L.pLen L.qLen output .p a b a2 b2 L.saved L.extent
       (by omega_using [W]) (by omega_using [W]) L.aligned.1 (by omega_using [W]) (by omega_using [W]) L.aligned.2).mono ?_
       (fun _ _ h => h)
     intro s t H
@@ -1091,6 +1092,80 @@ theorem shapeCall_relCT (L : CallLayout) (digestLen : Nat)
   obtain ⟨Z1, M1, _, _⟩ := wp_result (shapeCall_ok S P Q stable hd) E
   obtain ⟨Z2, M2, _, _⟩ := wp_result (shapeCall_ok T P Q stable hd) F
   exact ⟨trace, ⟨A, fun h => ⟨M1 h, M2 h⟩⟩, Z1, Z2⟩
+
+/-- The q part of the shape check: the same trace from the same q pointer. -/
+theorem checkQ_relCT (len : Nat) (base : Addr) (size : Nat) (hz : Layout.saved ≤ size) :
+    RelCT isa (fun s t => Scr s base size ∧ Scr t base size ∧
+      pointerValue base s (.input .q) = pointerValue base t (.input .q))
+      (Shape.checkQ len) (VG.X86.Taint.Agree (workspaceTaint false)) := by
+  unfold Shape.checkQ Core.sequence
+  dsimp only [List.foldr]
+  exact RelCT.seq (inspectQ_relCT len base size hz)
+    (RelCT.seq digestPrefix_relCT (RelCT.seq
+      (checkedBlockInvariant (τ' := workspaceTaint false) rfl rfl) (RelCT.block_nil (fun _ _ h => h))))
+
+/-- `shapeCall_relCT`, for the shape check as two calls. -/
+theorem shapeCalls_relCT (L : CallLayout) (digestLen : Nat)
+    (P : (.input .p, L.pLen) ∈ L.inputs) (Q : (.input .q, L.qLen) ∈ L.inputs)
+    (stable : ∀ input ∈ L.inputs, ShapePointer input.1)
+    (hd : L.digestPrefix = min digestLen (Spec.Dsa.bitLength L.q / 8)) :
+    RelCT isa (fun s t => ShapeCallReady L digestLen s ∧ ShapeCallReady L digestLen t)
+      (Shape.checkCalls L.pLen L.qLen)
+      (fun s t => (VG.X86.Taint.Agree (workspaceTaint false) s t ∧
+        (shapeValid L.p L.q → ShapedCall L digestLen s ∧ ShapedCall L digestLen t)) ∧
+        s.zf = some (!decide (shapeValid L.p L.q)) ∧ t.zf = some (!decide (shapeValid L.p L.q))) := by
+  have W := L.lengths
+  have sz : 15712 ≤ L.size := L.extent
+  have A := L.aligned
+  intro s t tr ur sf tf ⟨S, T⟩ E F
+  obtain ⟨Z1, M1, K1, _⟩ := wp_result (shapeCalls_call_ok S P Q stable hd) E
+  obtain ⟨Z2, M2, K2, _⟩ := wp_result (shapeCalls_call_ok T P Q stable hd) F
+  have agree : VG.X86.Taint.Agree (workspaceTaint false) sf tf := agree_regs (rs := [.edi]) fun r hr => by
+    obtain rfl := List.mem_singleton.mp hr
+    rw [K1.1 _ (by decide), K2.1 _ (by decide)]
+    exact BitVec.eq_of_toNat_eq (S.scr.edi_toNat.trans T.scr.edi_toNat.symm)
+  refine ⟨?_, ⟨agree, fun h => ⟨M1 h, M2 h⟩⟩, Z1, Z2⟩
+  unfold Shape.checkCalls at E F
+  cases E with
+  | seq E₁ E₂ => cases F with
+    | seq F₁ F₂ =>
+      have nwS := S.scr.nowrap
+      have nwT := T.scr.nowrap
+      have BP := S.buffers _ P
+      have BQ := S.buffers _ Q
+      have CP := T.buffers _ P
+      have CQ := T.buffers _ Q
+      have T₁ := (VG.X86.RelCT.callBody (name := s!"vg_dsa_shape_p_{L.pLen}")
+        ((inspectP_relCT L.pLen L.base L.size L.saved).mono (fun _ _ h => h) fun _ _ _ => trivial)
+        (P := fun s t => ShapeCallReady L digestLen s ∧ ShapeCallReady L digestLen t)
+        (fun s t H => by exact ⟨shapeEntry_scr H.1.scr (H.1.buffers _ P).room, shapeEntry_scr H.2.scr (H.2.buffers _ P).room,
+          by rw [shapeEntry_pointer (H.1.buffers _ P).room H.1.scr.nowrap (by omega),
+            shapeEntry_pointer (H.2.buffers _ P).room H.2.scr.nowrap (by omega), H.1.pointers _ P, H.2.pointers _ P]⟩)
+        (fun s t H => H.1.sp.trans H.2.sp.symm)) _ _ _ _ _ _ ⟨S, T⟩ E₁ F₁
+      obtain ⟨_, _, _, _, Ku, Ou⟩ := wp_result (shapeCallP_ok (p := L.p) _ S.scr L.extent (by omega) (by omega) A.1 BP S.pValue) E₁
+      obtain ⟨_, _, _, _, Kv, Ov⟩ := wp_result (shapeCallP_ok (p := L.p) _ T.scr L.extent (by omega) (by omega) A.1 CP T.pValue) F₁
+      have Ou' : StackOuts L.base (s.gpr .esp) shapeRanges s.mem _ :=
+        Ou.mono fun r hr => ⟨r, by obtain rfl := List.mem_singleton.mp hr; simp [shapeRanges],
+          Nat.le_refl _, Nat.le_refl _⟩
+      have Ov' : StackOuts L.base (t.gpr .esp) shapeRanges t.mem _ :=
+        Ov.mono fun r hr => ⟨r, by obtain rfl := List.mem_singleton.mp hr; simp [shapeRanges],
+          Nat.le_refl _, Nat.le_refl _⟩
+      have Qu : CallerBuffer _ L.base L.size (.input .q) L.qLen := BQ.keep_shapeS Ou' Ku (by decide) (stable _ Q)
+      have Qv : CallerBuffer _ L.base L.size (.input .q) L.qLen := CQ.keep_shapeS Ov' Kv (by decide) (stable _ Q)
+      have T₂ := (VG.X86.RelCT.callBody (name := s!"vg_dsa_shape_q_{L.qLen}")
+        ((checkQ_relCT L.qLen L.base L.size L.saved).mono (fun _ _ h => h) fun _ _ _ => trivial)
+        (P := fun u v => (Scr u L.base L.size ∧ CallerBuffer u L.base L.size (.input .q) L.qLen) ∧
+          (Scr v L.base L.size ∧ CallerBuffer v L.base L.size (.input .q) L.qLen) ∧
+          pointerValue L.base u (.input .q) = pointerValue L.base v (.input .q) ∧ u.gpr .esp = v.gpr .esp)
+        (fun u v H => by exact ⟨shapeEntry_scr H.1.1 H.1.2.room, shapeEntry_scr H.2.1.1 H.2.1.2.room,
+          by rw [shapeEntry_pointer H.1.2.room H.1.1.nowrap (by omega),
+            shapeEntry_pointer H.2.1.2.room H.2.1.1.nowrap (by omega)]; exact H.2.2.1⟩)
+        (fun u v H => H.2.2.2)) _ _ _ _ _ _
+        ⟨⟨S.scr.of_keeps Ku (by decide), Qu⟩, ⟨T.scr.of_keeps Kv (by decide), Qv⟩,
+          by rw [shapeFrameS_pointer Ou' Ku (by decide) (by decide), shapeFrameS_pointer Ov' Kv (by decide) (by decide),
+            S.pointers _ Q, T.pointers _ Q],
+          by rw [Ku.1 _ (by decide), Kv.1 _ (by decide), S.sp, T.sp]⟩ E₂ F₂
+      rw [T₁.1, T₂.1]
 
 theorem verifySized_relCT (L : CallLayout) (digestLen : Nat)
     (P : (.input .p, L.pLen) ∈ L.inputs) (Q : (.input .q, L.qLen) ∈ L.inputs)

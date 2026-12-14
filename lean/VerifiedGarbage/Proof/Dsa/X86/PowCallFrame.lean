@@ -60,6 +60,18 @@ theorem core_noSp (n e : Nat) : NoSp (core n e) := by
 theorem body_noSp (n e : Nat) : NoSp (body n e) :=
   nosp_seq (NoSp.of_all rfl) <| nosp_seq (core_noSp n e) (NoSp.of_all rfl)
 
+theorem core2_noSp (n : Nat) : NoSp (core2 n) :=
+  nosp_seq (nosp_seq (NoSp.of_all rfl) (squarings_noSp n 6)) <|
+  nosp_seq (table2_noSp n) <|
+  nosp_seq (NoSp.of_all rfl) <|
+  nosp_seq (nosp_seq (mul_noSp n 6 6 6) <| nosp_seq (NoSp.of_all rfl) <|
+    nosp_seq (NoSp.of_all rfl) <| nosp_seq (mul_noSp n 6 6 7) <| nosp_seq (NoSp.of_all rfl) <|
+    nosp_seq (NoSp.of_all rfl) (NoSp.of_all rfl)) <|
+  nosp_seq (NoSp.of_all rfl) (mul_noSp n 6 6 7)
+
+theorem body2_noSp (n : Nat) : NoSp (body2 n) :=
+  nosp_seq (NoSp.of_all rfl) <| nosp_seq (core2_noSp n) (NoSp.of_all rfl)
+
 theorem squarings_stackUse (n : Nat) : ∀ k, stackUse (squarings n k) ≤ 96
   | 0 => by simp [squarings, stackUse]
   | k + 1 => by
@@ -83,6 +95,21 @@ theorem core_stackUse (n e : Nat) : stackUse (core n e) ≤ 96 := by
     omega_using [this]
   · simp only [coreBits, setup2, encode, step, finish, stackUse, mul_stackUse, h₁, h₂, h₃, h₄, Nat.max_le]
     omega_using [this]
+
+theorem core2_stackUse (n : Nat) : stackUse (core2 n) ≤ 96 := by
+  have := squarings_stackUse n 6
+  have h₁ : stackUse (VG.Impl.Dsa.X86.Comb.seed n) = 0 := rfl
+  have h₂ : ∀ o, stackUse (one n o) = 0 := fun _ => rfl
+  have h₅ : ∀ a b, stackUse (copyWords n a b) = 0 := fun _ _ => rfl
+  have h₆ : stackUse (select2 n) = 0 := rfl
+  have h₇ : ∀ o, stackUse (shiftOneE o) = 0 := fun _ => rfl
+  simp only [core2, setup2, table2, step2, finish, stackUse, mul_stackUse, h₁, h₂, h₅, h₆, h₇, Nat.max_le]
+  omega_using [this]
+
+theorem body2_stackUse (n : Nat) : stackUse (body2 n) ≤ 96 := by
+  have := core2_stackUse n
+  simp only [body2, stackUse, Nat.max_le]
+  omega_using [this]
 
 theorem body_stackUse (n e : Nat) : stackUse (body n e) ≤ 96 := by
   have := core_stackUse n e
