@@ -131,6 +131,24 @@ def shortKeys (base nr : Nat) : Prog isa := Id.run do
     [.ldrq .v30 .x21 (16 * nr)] ++ (List.range 7).flatMap (CounterBatch.storeLane base)
   return .block (CounterBatch.seedCode ++ counters ++ rounds ++ last)
 
+/-- `byRounds (shortKeys base)` with what the three numbers of rounds share run once: the counters and the
+first nine rounds before the choice, and the stores after it. -/
+def shortKeysHead : List Instr :=
+  let lanes := CounterBatch.lanes 7
+  CounterBatch.seedCode ++ (List.range 7).flatMap CounterBatch.countCode ++
+    (List.range 9).flatMap fun i =>
+      .ldrq .v30 .x21 (16 * i) :: lanes.flatMap fun r => [Instr.vop (.aese r .v30), .vop (.aesmc r r)]
+
+def shortKeysMid (nr : Nat) : Prog isa :=
+  let lanes := CounterBatch.lanes 7
+  .block (((List.range (nr - 1)).drop 9).flatMap (fun i =>
+      .ldrq .v30 .x21 (16 * i) :: lanes.flatMap fun r => [Instr.vop (.aese r .v30), .vop (.aesmc r r)]) ++
+    [.ldrq .v30 .x21 (16 * (nr - 1))] ++ lanes.map (fun r => Instr.vop (.aese r .v30)) ++ [.ldrq .v30 .x21 (16 * nr)])
+
+def shortKeysShared (base : Nat) : Prog isa :=
+  .seq (.block shortKeysHead) <|
+  .seq (VG.Impl.Gcm.AArch64.Stitch.byRounds shortKeysMid) (.block ((List.range 7).flatMap (CounterBatch.storeLane base)))
+
 /-- Load both ends before storing either one, since the two words may
 overlap when the whole fragment is shorter than twice the word width. -/
 def xorEnds (sz : Size) (n : Nat) : List Instr :=

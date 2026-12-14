@@ -16,7 +16,7 @@ def directPointers : List Instr := [ptr .x1 .x19 (DirectGather.streamO+16),mov .
 def shortRecordBody : Prog isa :=
   let k := DirectGather.shortWork
   .seq (.block (DirectGather.shortSetupAt k)) <| .seq (.block DirectGather.shortZero) <|
-    .seq DirectGather.shortAad <| .seq (VG.Impl.Gcm.AArch64.Stitch.byRounds (DirectGather.shortKeys 0)) <|
+    .seq DirectGather.shortAad <| .seq (DirectGather.shortKeysShared 0) <|
     .seq (.block directPointers) <| .seq (DirectGather.shortPieceWith [mov .x0 .x6,mov .x12 .x26]) <|
     .seq (.block [.ldrSp .x5 (k+16)]) <|
     .block (DirectGather.shortLengths ++ DirectGather.shortHashWith DirectGather.authO DirectGather.hashEightWith ++
