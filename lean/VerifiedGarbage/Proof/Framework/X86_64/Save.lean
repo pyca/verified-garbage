@@ -869,6 +869,18 @@ theorem VerifiedScrubbed.withSave {rs : List Reg} (hrs : SaveRegs rs) {c : Prog 
     NoResidue.withSave hrs h.verified h.noResidue hsp hd hroom hpre hpub hsy,
     RetAbi.x86_64 _ _⟩
 
+/-- `withSave` writes `rsp` only in its frame if its code does. -/
+theorem withSave_spSafe (rs : List Reg) {c : Prog isa} (h : c.all (fun i => !isa.writesSp i) = true) :
+    (VG.Impl.Save.X86_64.withSave rs c).all (fun i => !isa.writesSp i) = true := by
+  cases rs with
+  | nil => exact h
+  | cons r rs =>
+    show (!isa.writesSp (.save (r :: rs)) && c.all _ && !isa.writesSp (.restore (r :: rs))) = true
+    rw [h]; rfl
+
+theorem saveRegs_saved : SaveRegs saved := ⟨List.cons_ne_nil _ _, by decide, fun _ h => h⟩
+
+
 /-! ## Contracts of the calling convention -/
 
 private theorem regArgs_saveIn0 (sig : Sig) (rs : List Reg) (s : State) :

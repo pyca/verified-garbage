@@ -14,6 +14,7 @@ public import VerifiedGarbage.Proof.Poly1305.X86_64.Init
 public import VerifiedGarbage.Proof.Poly1305.X86_64.Frame
 public import VerifiedGarbage.Proof.Framework.X86_64.StackScratch
 public import VerifiedGarbage.Proof.Framework.X86_64.Registration
+public import VerifiedGarbage.Proof.Framework.X86_64.Save
 import VerifiedGarbage.Proof.Poly1305.Scratch
 import VerifiedGarbage.Proof.Poly1305.BlocksScratch
 import VerifiedGarbage.Proof.Framework.Offset
@@ -136,8 +137,8 @@ theorem finalize_codeSp : (Impl.StackScratch.X86_64.withStackScratch 136 .rcx Im
 
 /-- `Spec.Poly1305.finalizeApi`'s function as emitted (`Impl.Poly1305.X86_64.Fn.finalize`) meets its contract in
 constant time and returns without secret residue. -/
-theorem finalize_scrubbed :
-    VerifiedScrubbed target Impl.Poly1305.X86_64.Fn.finalize (Spec.Poly1305.finalizeApi.contract X86_64.abi 136) 0 :=
+theorem finalizeScrubbed_scrubbed :
+    VerifiedScrubbed target Impl.Poly1305.X86_64.Fn.finalizeScrubbed (Spec.Poly1305.finalizeApi.contract X86_64.abi 136) 0 :=
   verifiedScrubbedSel (api := Spec.Poly1305.finalizeApi)
     { code := finalizeCode
       stack := 136
@@ -145,8 +146,23 @@ theorem finalize_scrubbed :
       spSafe := finalize_codeSp }
     .sse [] (finalizeOut _) (RScrub.pubOk_nil _) (by taint_decide)
 
-theorem finalize_spSafe : Impl.Poly1305.X86_64.Fn.finalize.all (fun i => !VG.X86_64.isa.writesSp i) = true :=
+theorem finalizeScrubbed_spSafe :
+    Impl.Poly1305.X86_64.Fn.finalizeScrubbed.all (fun i => !VG.X86_64.isa.writesSp i) = true :=
   scrubKs_spSafe finalize_codeSp
+
+/-- `Spec.Poly1305.finalizeApi`'s function as emitted (`Impl.Poly1305.X86_64.Fn.finalize`): its
+code and cleanup in a frame that saves the callee-saved registers. -/
+theorem finalize_scrubbed :
+    VerifiedScrubbed target Impl.Poly1305.X86_64.Fn.finalize
+      (Spec.Poly1305.finalizeApi.contract X86_64.abi (136 + 8 * 6)) 0 :=
+  VerifiedScrubbed.withSaveRegs (pre := Curry.const (fun _ => True) _)
+    (post := Spec.Poly1305.finalizePost X86_64.abi.ptrBits) (wa := false) (stack := 136)
+    (rs := Impl.Save.X86_64.saved) saveRegs_saved finalizeScrubbed_scrubbed (by decide) (by decide)
+    finalizeScrubbed_spSafe (by lit_decide) (by lit_decide)
+    (fun vs m m₁ m₂ r hl _ => Proof.Poly1305.finalizePostOut_local _ vs m m₁ m₂ r hl) finalizeSaveSat_pre
+
+theorem finalize_spSafe : Impl.Poly1305.X86_64.Fn.finalize.all (fun i => !VG.X86_64.isa.writesSp i) = true :=
+  withSave_spSafe _ finalizeScrubbed_spSafe
 
 /-- `Spec.Poly1305.updateApi`'s function as emitted over the implementation
 `v` of `vg_poly1305_blocks` (`Impl.Poly1305.X86_64.Fn.update`) meets its

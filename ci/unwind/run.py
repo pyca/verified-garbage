@@ -35,6 +35,9 @@ import subprocess
 import sys
 import tempfile
 
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import status  # noqa: E402
+
 HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.dirname(os.path.dirname(HERE))
 
@@ -74,6 +77,27 @@ def symbols(binary, keep):
         if keep(name):
             lines.append(f"{parts[0]} {parts[1]} {name}\n")
     return lines
+
+
+def recovering():
+    """The x86-64 functions whose rules recover every callee-saved register
+    (`status.txt`): a walk from inside them, or anything they call, must not
+    stop."""
+    full = set()
+    for s in status.ROOT.joinpath("crates", "verified-garbage-asm-x86_64", "assembly").glob("*.s"):
+        for name, cfi, undef in status.functions(s):
+            if cfi and not undef:
+                full.add(name)
+    return full
+
+
+def mark_strict(syms):
+    full = recovering()
+    out = []
+    for line in syms:
+        m = VERIFIED.match(line.split(maxsplit=2)[2].strip())
+        out.append(line.rstrip("\n") + " strict\n" if m and m.group(1) in full else line)
+    return out
 
 
 def run_checker(checker, binary, syms, args, out, limits=()):
@@ -177,7 +201,7 @@ def main():
         else:
             binaries = test_binaries(a.features, "unwind")
         for binary in binaries:
-            syms = symbols(binary, lambda n: VERIFIED.match(n) is not None)
+            syms = mark_strict(symbols(binary, lambda n: VERIFIED.match(n) is not None))
             if not syms:
                 print(f"{os.path.basename(binary)}: no verified functions")
                 continue

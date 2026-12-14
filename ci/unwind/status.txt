@@ -8,7 +8,7 @@ arm: 0/497 with unwind information, 0 recovering every callee-saved register
 powerpc64le: 0/385 with unwind information, 0 recovering every callee-saved register
 riscv64: 0/386 with unwind information, 0 recovering every callee-saved register
 x86: 0/599 with unwind information, 0 recovering every callee-saved register
-x86_64: 920/920 with unwind information, 61 recovering every callee-saved register
+x86_64: 920/920 with unwind information, 62 recovering every callee-saved register
 
 x86_64 vg_aes_cbc_decrypt: 3 6 12 13 14 15
 x86_64 vg_aes_cbc_decrypt_avx: 3 6 12 13 14 15
@@ -655,7 +655,6 @@ x86_64 vg_pbkdf2_hmac_sha512_256_avx2: 3 6 12 13 14 15
 x86_64 vg_pbkdf2_hmac_sha512_256_shani: 3 6 12 13 14 15
 x86_64 vg_pbkdf2_hmac_sha512_avx2: 3 6 12 13 14 15
 x86_64 vg_pbkdf2_hmac_sha512_shani: 3 6 12 13 14 15
-x86_64 vg_poly1305_finalize: 3 6 12 13 14 15
 x86_64 vg_poly1305_update: 3 6 12 13 14 15
 x86_64 vg_poly1305_update_avx2: 3 6 12 13 14 15
 x86_64 vg_poly1305_update_avx512: 3 6 12 13 14 15

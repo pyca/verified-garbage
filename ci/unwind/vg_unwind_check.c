@@ -26,7 +26,9 @@
  * Usage: vg_unwind_check [-R] [-c calls] [-s steps] [-n steps] SYMFILE -- PROGRAM [ARGS...]
  *
  * SYMFILE lists one function a line, "<hex address> <hex size> <name>", the
- * address as the symbol table gives it (`nm -S`). `-c` is the number of calls
+ * address as the symbol table gives it (`nm -S`), then "strict" for a
+ * function whose rules recover every callee-saved register: a walk from
+ * inside a call of it that stops fails. `-c` is the number of calls
  * of each function to check (default 2), `-s` the most instructions to step
  * through in one call (default 100000), `-n` the most in a row that reach no
  * instruction not checked before (default 20000: a long loop, whose
@@ -65,6 +67,8 @@ struct fn {
   long points;  /* instructions checked */
   int armed;
   long orig;    /* the byte at `start` before the breakpoint */
+  int strict;   /* a walk from inside a call of it must not stop */
+  long stops;   /* walks from inside its calls that stopped */
 };
 
 static struct fn *fns;
@@ -339,6 +343,10 @@ static void check(void *ui, const struct entry *e, uint64_t rip) {
        * writes `rbp` say: a walk from here stops, but finds no wrong
        * caller. Run with -R on code without that rule to check the rest. */
       truncated++;
+      e->f->stops++;
+      if (e->f->strict)
+        fail(e, rip, "the unwind stopped in %s, %d frames up, though the rules of %s "
+             "recover every callee-saved register", find(ip)->name, depth, e->f->name);
       goto out;
     }
     if (r < 0) {
@@ -492,14 +500,16 @@ static void read_syms(const char *path) {
   size_t cap = 0;
   while (fgets(line, sizeof line, f)) {
     uint64_t a, n;
-    char name[4000];
-    if (sscanf(line, "%" SCNx64 " %" SCNx64 " %3999s", &a, &n, name) != 3 || n == 0) continue;
+    char name[4000], flag[16] = "";
+    int k = sscanf(line, "%" SCNx64 " %" SCNx64 " %3999s %15s", &a, &n, name, flag);
+    if (k < 3 || n == 0) continue;
     if (nfns == cap) {
       cap = cap ? 2 * cap : 256;
       fns = realloc(fns, cap * sizeof *fns);
       if (!fns) die("realloc");
     }
-    fns[nfns++] = (struct fn){.start = a, .end = a + n, .name = strdup(name)};
+    fns[nfns++] = (struct fn){.start = a, .end = a + n, .name = strdup(name),
+                              .strict = strcmp(flag, "strict") == 0};
   }
   fclose(f);
   qsort(fns, nfns, sizeof *fns, by_start);
@@ -581,8 +591,14 @@ int main(int argc, char **argv) {
     ptrace(PTRACE_CONT, tid, NULL, (void *)(long)sig);
   }
 
-  long hit = 0;
-  for (size_t i = 0; i < nfns; i++) hit += fns[i].points > 0;
+  long hit = 0, strict = 0, whole = 0;
+  for (size_t i = 0; i < nfns; i++) {
+    hit += fns[i].points > 0;
+    strict += fns[i].strict && fns[i].points > 0;
+    whole += fns[i].points > 0 && fns[i].stops == 0;
+  }
+  printf("vg_unwind_check: %ld of the functions checked unwound whole from every point, "
+         "%ld of them required to\n", whole, strict);
   printf("vg_unwind_check: %ld of %zu functions checked, %ld calls and %ld instructions "
          "checked (at %ld the walk stopped, rbp unknown), %ld failures; the program exited %d\n",
          hit, nfns, calls, points, truncated, failures, status);

@@ -49,14 +49,26 @@ vg_poly1305_init:
 
 vg_poly1305_finalize:
 	.cfi_startproc
-	.cfi_undefined 3
-	.cfi_undefined 6
-	.cfi_undefined 12
-	.cfi_undefined 13
-	.cfi_undefined 14
-	.cfi_undefined 15
+	push rbx
+	.cfi_def_cfa_offset 16
+	.cfi_offset 3, -16
+	push rbp
+	.cfi_def_cfa_offset 24
+	.cfi_offset 6, -24
+	push r12
+	.cfi_def_cfa_offset 32
+	.cfi_offset 12, -32
+	push r13
+	.cfi_def_cfa_offset 40
+	.cfi_offset 13, -40
+	push r14
+	.cfi_def_cfa_offset 48
+	.cfi_offset 14, -48
+	push r15
+	.cfi_def_cfa_offset 56
+	.cfi_offset 15, -56
 	sub rsp, 136
-	.cfi_def_cfa_offset 144
+	.cfi_def_cfa_offset 192
 	mov rcx, rsp
 	add rcx, 8
 	mov rcx, rdx
@@ -159,7 +171,7 @@ vg_poly1305_finalize:
 	mov r14, QWORD PTR [rdi+104]
 	mov r15, QWORD PTR [rdi+112]
 	add rsp, 136
-	.cfi_def_cfa_offset 8
+	.cfi_def_cfa_offset 56
 	pxor xmm0, xmm0
 	pxor xmm1, xmm1
 	pxor xmm2, xmm2
@@ -177,13 +189,13 @@ vg_poly1305_finalize:
 	pxor xmm14, xmm14
 	pxor xmm15, xmm15
 	sub rsp, 8
-	.cfi_def_cfa_offset 16
+	.cfi_def_cfa_offset 64
 	add rsp, -128
-	.cfi_def_cfa_offset 144
+	.cfi_def_cfa_offset 192
 	sub rsp, -128
-	.cfi_def_cfa_offset 16
+	.cfi_def_cfa_offset 64
 	add rsp, 8
-	.cfi_def_cfa_offset 8
+	.cfi_def_cfa_offset 56
 	xor eax, eax
 	xor ecx, ecx
 	xor edx, edx
@@ -193,6 +205,24 @@ vg_poly1305_finalize:
 	xor r9d, r9d
 	xor r10d, r10d
 	xor r11d, r11d
+	pop r15
+	.cfi_def_cfa_offset 48
+	.cfi_same_value 15
+	pop r14
+	.cfi_def_cfa_offset 40
+	.cfi_same_value 14
+	pop r13
+	.cfi_def_cfa_offset 32
+	.cfi_same_value 13
+	pop r12
+	.cfi_def_cfa_offset 24
+	.cfi_same_value 12
+	pop rbp
+	.cfi_def_cfa_offset 16
+	.cfi_same_value 6
+	pop rbx
+	.cfi_def_cfa_offset 8
+	.cfi_same_value 3
 	ret
 	.cfi_endproc
 	.p2align 6
