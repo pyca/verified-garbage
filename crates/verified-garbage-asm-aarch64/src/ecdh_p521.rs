@@ -414,3 +414,7 @@ pub(crate) mod vg_p521_tback58;
 #[rustfmt::skip]
 #[path = "internal/vg_p521_tfwd58.rs"]
 pub(crate) mod vg_p521_tfwd58;
+
+#[rustfmt::skip]
+#[path = "internal/vg_p521_mul58_neon_core.rs"]
+pub(crate) mod vg_p521_mul58_neon_core;

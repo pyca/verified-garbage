@@ -263,8 +263,18 @@ def maddNcode : List Instr :=
 
 /-- The mixed addition, its products two at a time in AdvSIMD where they do not wait on each other: its first and last
 steps in scalar code, in functions of their own, and the others in a function that calls none. -/
+def mulCore : List Instr := shifted ++ products (fun i c => some (SL + (if c = 1 then 0 else 144) + 16 * i)) mulTerms ++ carry ++ carry ++ pack
+def mul2C (f₁ g₁ f₂ g₂ : Fo) (o₁ o₂ : Nat) : Prog isa :=
+  .seq (.block (mulPrep f₁ g₁ f₂ g₂ ++ [.addImm .x .x9 .x30 0]))
+    (.seq (.call "vg_p521_mul58_neon_core" (.block mulCore)) (.block (.addImm .x .x30 .x9 0 :: store o₁ o₂)))
+def maddNP : Prog isa :=
+  .seq (.block (save ++ consts)) <| .seq (mul2C (.sc 1 6) (.sc 1 7) (.sc 1 13) (.sc 1 7) 8 10) <|
+  .seq (mul2C (.diff 10 4) (.diff 10 4) (.sc 1 6) (.diff 10 4) 12 6) <| .block (
+  hyb (mulPrep (.diff 10 4) (.sc 1 12) (.sc 1 4) (.sc 1 12)) (mulRest 10 8) (scalO (.sc 1 14) (some (.sc 1 8)) 7) ++
+  hyb (mulPrep (.sc 1 5) (.sc 1 10) (.sc 1 5) (.sc 1 10)) (mulRest 10 2) (scalO (.diff 7 5) none 4 (.two 1 10 2 8)) ++
+  restore)
 def maddN : Prog isa :=
   .seq (stepsFn "vg_p521_madd58_neon_head" maddNH) <|
-    .seq (.call "vg_p521_madd58_neon" (.block maddNcode)) (stepsFn "vg_p521_madd58_neon_tail" maddNT)
+    .seq (.call "vg_p521_madd58_neon" maddNP) (stepsFn "vg_p521_madd58_neon_tail" maddNT)
 
 end VG.Impl.Fe58.AArch64.Neon
