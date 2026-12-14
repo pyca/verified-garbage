@@ -6,6 +6,8 @@ public import VerifiedGarbage.Proof.Framework.AArch64.TaintSym
 import VerifiedGarbage.Proof.Framework.AArch64.Exec
 import VerifiedGarbage.Proof.Framework.RelCTAssoc
 import VerifiedGarbage.Proof.Framework.AArch64.Syms
+public import VerifiedGarbage.Proof.Framework.AArch64.CallLink
+import VerifiedGarbage.Proof.Framework.AArch64.RegUpd
 
 /-! # Code on the area whose branches are public (AArch64) -/
 
@@ -123,5 +125,57 @@ theorem relD {σ : Type} {c : Prog isa} {I F : σ → State → Prop} {A B : Sta
 theorem D.ix {σ : Type} {c : Prog isa} {I F : State → State → Prop} {I' : σ → State → Prop} (h : D c I F) (hi : ∀ x s, I' x s → I s s) :
     D c I' fun x t => ∃ y, I' x y ∧ F y t ∧ t.syms = y.syms :=
   ⟨fun x s hx => WP.mono_syms (h.ok s s (hi x s hx)) fun _ hf k => ⟨s, hx, hf, k⟩, h.ct.mono (fun _ _ ⟨⟨x, hx⟩, y, hy⟩ => ⟨⟨_, hi x _ hx⟩, _, hi y _ hy⟩) fun _ _ h => h⟩
+
+/-- One instruction that leaks no address. -/
+theorem execBlock_one {i : Instr} {s s' : State} (h : runBlock isa [i] s = some s') (ha : isa.addrs i s = []) :
+    execBlock isa [i] s = some (s', []) := by
+  rw [runBlock_cons] at h
+  have ha' : VG.AArch64.addrs i s = [] := ha
+  cases hx : VG.AArch64.exec i s with
+  | none => rw [hx, runStep] at h; cases h
+  | some y =>
+    rw [hx, runStep_some, runBlock_nil, Option.some.injEq] at h
+    subst h
+    simp only [execBlock, hx, ha']; rfl
+
+/-- Code as a function that keeps its link in `v`, which neither it nor what it calls writes. -/
+theorem D_callVec {σ : Type} {name : String} {v : VReg} {c : Prog isa} {I F : σ → State → Prop}
+    (hk : (instrs c).all (fun i => !vclobbers i v) = true) (h : D c I F)
+    (hI : ∀ x s, I x s → I x (s.callEntry.setV v (ofVDwords (s.callEntry.gpr .x30) (s.callEntry.gpr .x30))))
+    (hF : ∀ x t w, F x t → F x (t.write .x .x30 w)) :
+    D (.call name (.seq (.block [.vop (.dup .d2 v .x30)]) (.seq c (.block [.umov .x .x30 v 0])))) I F := by
+  have dup (s : State) : Exec isa (.block [.vop (.dup .d2 v .x30)]) s [] (s.setV v (ofVDwords (s.gpr .x30) (s.gpr .x30))) :=
+    Exec.block_iff.mpr (execBlock_one (CallLink.run_dup s v .x30) rfl)
+  have umov (s : State) : Exec isa (.block [.umov .x .x30 v 0]) s [] (s.write .x .x30 ((s.v v).extractLsb' 0 64)) :=
+    Exec.block_iff.mpr (execBlock_one (CallLink.run_umov s .x30 v) rfl)
+  have kv {s t s'} (e : Exec isa c s t s') : s'.v v = s.v v := Exec.vec (fun i hi => by simpa using List.all_eq_true.mp hk i hi) e
+  refine ⟨fun x s hi => ?_, fun s₁ s₂ t₁ t₂ s₁' s₂' hp e₁ e₂ => ?_⟩
+  · obtain ⟨t, u, e, f⟩ := h.ok x _ (hI x s hi)
+    have h30 : (u.write .x .x30 ((u.v v).extractLsb' 0 64)).gpr .x30 = s.callEntry.gpr .x30 := by
+      rw [RegUpd.gpr_write_self, BitVec.setWidth_eq, kv e, RegUpd.v_setV_self, CallLink.ofVDwords_low]
+    have ret : isa.ret s.callEntry (u.write .x .x30 ((u.v v).extractLsb' 0 64)) = some (u.write .x .x30 ((u.v v).extractLsb' 0 64)) := by
+      simp only [isa, VG.AArch64.ret, h30, ↓reduceIte]
+    exact ⟨_, _, Exec.call (call_callEntry s) (Exec.seq (dup _) (Exec.seq e (umov _))) ret, hF x u _ f⟩
+  · cases e₁ with
+    | call c₁ b₁ _ =>
+      cases e₂ with
+      | call c₂ b₂ _ =>
+        rw [call_callEntry, Option.some.injEq] at c₁ c₂
+        subst c₁ c₂
+        cases b₁ with
+        | seq a₁ b₁ =>
+          cases b₁ with
+          | seq m₁ z₁ =>
+            cases b₂ with
+            | seq a₂ b₂ =>
+              cases b₂ with
+              | seq m₂ z₂ =>
+                obtain ⟨rfl, rfl⟩ := Prod.mk.inj (Option.some.inj ((Exec.block_iff.mp a₁).symm.trans (Exec.block_iff.mp (dup _))))
+                obtain ⟨rfl, rfl⟩ := Prod.mk.inj (Option.some.inj ((Exec.block_iff.mp a₂).symm.trans (Exec.block_iff.mp (dup _))))
+                obtain ⟨-, rfl⟩ := Prod.mk.inj (Option.some.inj ((Exec.block_iff.mp z₁).symm.trans (Exec.block_iff.mp (umov _))))
+                obtain ⟨-, rfl⟩ := Prod.mk.inj (Option.some.inj ((Exec.block_iff.mp z₂).symm.trans (Exec.block_iff.mp (umov _))))
+                obtain ⟨⟨x, hx⟩, y, hy⟩ := hp
+                obtain ⟨ht, -⟩ := h.ct _ _ _ _ _ _ ⟨⟨x, hI x _ hx⟩, y, hI y _ hy⟩ m₁ m₂
+                exact ⟨by rw [ht], trivial⟩
 
 end VG.Proof.Fe58.AArch64.Joint
