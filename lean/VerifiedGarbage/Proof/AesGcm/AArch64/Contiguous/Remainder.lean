@@ -42,18 +42,6 @@ open VG.Proof.Gcm.AArch64.Stitch (sch)
 open VG.Impl.Gcm.AArch64.Stitch (byRounds)
 open VG.Proof.AesGcm.AArch64 (Eq2 TT rel_taint)
 
-/-- A leaf call of a by-key-size dispatch: the callee starts from the caller's
-state with the linkage registers unknown, and keeps the link. -/
-theorem callRounds_ok {R : Nat} (hR : R = 10 ∨ R = 12 ∨ R = 14) {f : Nat → Prog isa} {Q : State → Prop}
-    {s : State} {name : String} (hx22 : s.gpr .x22 = BitVec.ofNat 64 R)
-    (leaf : CallLink.Leaf [] (byRounds f))
-    (hf : ∀ t : State, (∀ r, r ≠ .x13 → r ≠ .x14 → r ∉ linkRegs → t.gpr r = s.gpr r) → t.mem = s.mem →
-      t.v = s.v → t.sp = s.sp → t.rd = s.rd → t.wr = s.wr → WP isa (f R) t Q) :
-    WP isa (.call name (byRounds f)) s Q :=
-  (CallLink.WP.callLeaf leaf (Stitch.byRoundsG_ok hR ((State.callEntry_gpr s (by decide)).trans hx22)
-    fun t g m v sp rd wr => hf t (fun r a b c => (g r a b).trans (State.callEntry_gpr s c)) m v sp rd wr)).mono
-    fun _ h => h.1
-
 theorem counter_leaf : CallLink.Leaf [] (byRounds counter) := ⟨by lit_decide, by lit_decide⟩
 
 structure CounterOut (nr : Nat) (s t : State) : Prop where
@@ -70,7 +58,7 @@ theorem counter_ok {nr : Nat} (rounds : nr = 10 ∨ nr = 12 ∨ nr = 14) (s : St
     (ctrRead : InRegions (s.rd++s.wr) (s.gpr .x20+48#64) 16)
     (outWrite : InRegions s.wr (s.gpr .x20+64#64) 16) :
     WP isa counterCall s (CounterOut nr s) := by
-  apply callRounds_ok rounds roundReg counter_leaf
+  apply VG.Proof.AesGcm.AArch64.Stitch.callRounds_ok rounds roundReg counter_leaf
   intro u ug um uv usp ur uw
   have stp := ug .x20 (by decide) (by decide) (by decide)
   have kp := ug .x21 (by decide) (by decide) (by decide)

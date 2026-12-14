@@ -27,6 +27,7 @@ public import VerifiedGarbage.Proof.Aes.KeyExp
 public import VerifiedGarbage.Proof.Framework.Contract
 public import VerifiedGarbage.Proof.Framework.TacticTemplate
 public import VerifiedGarbage.Proof.Framework.Taint
+public import VerifiedGarbage.Proof.Framework.AArch64.CallLink
 import VerifiedGarbage.Proof.AesGcm.AArch64.Loops
 public import VerifiedGarbage.Proof.Gcm.AArch64.Stitch.Steps
 import VerifiedGarbage.Proof.AesGcm.AArch64.Flush
@@ -666,6 +667,18 @@ theorem byRoundsG_ok {R : Nat} (hR : R = 10 ∨ R = 12 ∨ R = 14) {f : Nat → 
     · have h14 : R = 14 := by simp only [decide_eq_false_iff_not] at h'; omega_arith
       rw [h14] at hft; exact hft
 
+/-- A leaf call of a by-key-size dispatch: the callee starts from the caller's
+state with the linkage registers unknown, and keeps the link. -/
+theorem callRounds_ok {R : Nat} (hR : R = 10 ∨ R = 12 ∨ R = 14) {f : Nat → Prog isa} {Q : State → Prop}
+    {s : State} {name : String} (hx22 : s.gpr .x22 = BitVec.ofNat 64 R)
+    (leaf : CallLink.Leaf [] (Impl.Gcm.AArch64.Stitch.byRounds f))
+    (hf : ∀ t : State, (∀ r, r ≠ .x13 → r ≠ .x14 → r ∉ linkRegs → t.gpr r = s.gpr r) → t.mem = s.mem →
+      t.v = s.v → t.sp = s.sp → t.rd = s.rd → t.wr = s.wr → WP isa (f R) t Q) :
+    WP isa (.call name (Impl.Gcm.AArch64.Stitch.byRounds f)) s Q :=
+  (CallLink.WP.callLeaf leaf (byRoundsG_ok hR ((State.callEntry_gpr s (by decide)).trans hx22)
+    fun t g m v sp rd wr => hf t (fun r a b c => (g r a b).trans (State.callEntry_gpr s c)) m v sp rd wr)).mono
+    fun _ h => h.1
+
 end VG.Proof.AesGcm.AArch64.Stitch
 
 end
@@ -694,48 +707,51 @@ open VG VG.AArch64 VG.AArch64.RegUpd VG.Impl.AesGcm.AArch64
 open VG.Proof.Gcm.AArch64.Stitch (APre APost aesPart_ok sch cbk kp cbA c0)
 open VG.Proof.Aes.AArch64 (keyStream)
 
-/-- `APre` from a state that differs in `x13` and `x14` only. -/
+/-- `APre` from a state that differs in `x13`, `x14` and the linkage registers only. -/
 theorem APre.of_x1314 {R o k : Nat} {s t : State} (h : APre R o k s)
-    (hg : ∀ r, r ≠ .x13 → r ≠ .x14 → t.gpr r = s.gpr r) (hm : t.mem = s.mem) (hrd : t.rd = s.rd)
+    (hg : ∀ r, r ≠ .x13 → r ≠ .x14 → r ∉ linkRegs → t.gpr r = s.gpr r) (hm : t.mem = s.mem) (hrd : t.rd = s.rd)
     (hwr : t.wr = s.wr) : APre R o k t where
   rounds := h.rounds
   o_le := h.o_le
   keys := fun r hr => by
-    rw [hrd, hwr, kp, hg _ (by decide) (by decide)]; exact h.keys r hr
-  ctr := by rw [hrd, hwr, cbA, hg _ (by decide) (by decide)]; exact h.ctr
-  data := fun j hj => by rw [hrd, hwr, hg _ (by decide) (by decide)]; exact h.data j hj
+    rw [hrd, hwr, kp, hg _ (by decide) (by decide) (by decide)]; exact h.keys r hr
+  ctr := by rw [hrd, hwr, cbA, hg _ (by decide) (by decide) (by decide)]; exact h.ctr
+  data := fun j hj => by rw [hrd, hwr, hg _ (by decide) (by decide) (by decide)]; exact h.data j hj
   x10 := by
-    simp only [State.read, hg _ (by decide : Reg.x10 ≠ .x13) (by decide)]
+    simp only [State.read, hg _ (by decide : Reg.x10 ≠ .x13) (by decide) (by decide)]
     have := h.x10
     simp only [State.read, c0, cbk, cbA] at this ⊢
-    rw [hm, hg _ (by decide : Reg.x20 ≠ .x13) (by decide)]
+    rw [hm, hg _ (by decide : Reg.x20 ≠ .x13) (by decide) (by decide)]
     exact this
 
-/-- `byRounds shortAes` from `x9 = B`: the blocks at `B` XORed with the keystream. -/
+theorem shortAes_leaf : CallLink.Leaf [] (Impl.Gcm.AArch64.Stitch.byRounds Impl.AesGcm.AArch64.Stitch.shortAes) :=
+  ⟨by lit_decide, by lit_decide⟩
+
+/-- `shortAesCall` from `x9 = B`: the blocks at `B` XORed with the keystream. -/
 theorem shortAesB_ok {R k : Nat} {B : Addr} (s : State) (hp : APre R 0 k s)
     (hx22 : s.gpr .x22 = BitVec.ofNat 64 R) (hx9 : s.gpr .x9 = B) (hw : Covers [⟨B, 128⟩] s.wr) :
-    WP isa (Impl.Gcm.AArch64.Stitch.byRounds Impl.AesGcm.AArch64.Stitch.shortAes) s fun s' =>
+    WP isa Impl.AesGcm.AArch64.Stitch.shortAesCall s fun s' =>
       (∀ j < 8, ∀ t < 16, s'.mem (B + BitVec.ofNat 64 (16 * j + t)) =
         keyStream R (sch R s) (cbk s) (16 * (k + j) + t) ^^^ s.mem (B + BitVec.ofNat 64 (16 * j + t))) ∧
-      Frame [⟨B, 128⟩] s.mem s'.mem ∧ (∀ r, r ∉ [Reg.x10, .x12, .x13, .x14] → s'.gpr r = s.gpr r) ∧
+      Frame [⟨B, 128⟩] s.mem s'.mem ∧ (∀ r, r ∉ [Reg.x10, .x12, .x13, .x14] → r ∉ linkRegs → s'.gpr r = s.gpr r) ∧
       s'.sp = s.sp ∧ s'.rd = s.rd ∧ s'.wr = s.wr ∧
       s'.v Impl.Gcm.AArch64.Stitch.Y = s.v Impl.Gcm.AArch64.Stitch.Y := by
-  refine byRoundsG_ok hp.rounds hx22 fun t gt mt vt spt rdt wrt => ?_
+  refine callRounds_ok hp.rounds hx22 shortAes_leaf fun t gt mt vt spt rdt wrt => ?_
   have hpt := APre.of_x1314 hp gt mt rdt wrt
   unfold Impl.AesGcm.AArch64.Stitch.shortAes
   rw [WP.block_append_iff]
   refine WP.mono (aesPart_ok hpt (by decide)) fun u hu => ?_
-  have x9u : u.gpr .x9 = B := by rw [hu.fr.gpr _ (by decide), gt _ (by decide) (by decide), hx9]
+  have x9u : u.gpr .x9 = B := by rw [hu.fr.gpr _ (by decide), gt _ (by decide) (by decide) (by decide), hx9]
   refine WP.mono (storesB_ok u x9u (by rw [hu.fr.wr, wrt]; exact hw)) fun u' ⟨e, f, g, vv, sp, rd, wr⟩ => ?_
-  have hsch : sch R t = sch R s := by simp only [sch, kp, mt, gt _ (by decide : Reg.x21 ≠ .x13) (by decide)]
-  have hcbk : cbk t = cbk s := by simp only [cbk, cbA, mt, gt _ (by decide : Reg.x20 ≠ .x13) (by decide)]
-  refine ⟨fun j hj tt htt => ?_, ?_, fun r hr => ?_, by rw [sp, hu.fr.sp, spt], by rw [rd, hu.fr.rd, rdt],
+  have hsch : sch R t = sch R s := by simp only [sch, kp, mt, gt _ (by decide : Reg.x21 ≠ .x13) (by decide) (by decide)]
+  have hcbk : cbk t = cbk s := by simp only [cbk, cbA, mt, gt _ (by decide : Reg.x20 ≠ .x13) (by decide) (by decide)]
+  refine ⟨fun j hj tt htt => ?_, ?_, fun r hr hl => ?_, by rw [sp, hu.fr.sp, spt], by rw [rd, hu.fr.rd, rdt],
     by rw [wr, hu.fr.wr, wrt], by rw [vv, hu.fr.v _ (by decide), vt]⟩
-  · rw [e j hj tt htt, hu.out j hj tt htt, hsch, hcbk, mt, gt _ (by decide) (by decide), hx9, Nat.zero_add,
+  · rw [e j hj tt htt, hu.out j hj tt htt, hsch, hcbk, mt, gt _ (by decide) (by decide) (by decide), hx9, Nat.zero_add,
       Offset.add_add]
   · rw [← mt, ← hu.fr.mem]; exact f
   · simp only [List.mem_cons, List.not_mem_nil, or_false, not_or] at hr
-    rw [g, hu.fr.gpr r (by simp [hr.1, hr.2.1]), gt r hr.2.2.1 hr.2.2.2]
+    rw [g, hu.fr.gpr r (by simp [hr.1, hr.2.1]), gt r hr.2.2.1 hr.2.2.2 hl]
 
 /-! ## One pass of GHASH -/
 
@@ -1140,6 +1156,28 @@ theorem shortMin_ok {n : Nat} (s : State) (h7 : s.gpr .x7 = BitVec.ofNat 64 n) (
   refine ⟨?_, by others_tac, rfl, rfl, rfl, rfl⟩
   simp only [gpr_write, ite_true, h7, State.read, BitVec.setWidth_eq, Size.bits]
   rw [BitVec.ofNat_add_ofNat, ofNat_lsr hn]
+
+/-- `shortSel`: `x9` is `⌊(n + 15) / 32⌋` when `n ≤ shortMax` and 0
+otherwise, so nonzero exactly when `17 ≤ n ≤ shortMax`. -/
+theorem shortSel_ok {n : Nat} (s : State) (h7 : s.gpr .x7 = BitVec.ofNat 64 n) (hn : n + 31 < 2 ^ 64) :
+    WP isa (.block Impl.AesGcm.AArch64.Stitch.shortSel) s fun s' =>
+      s'.gpr .x9 = BitVec.ofNat 64 (if n ≤ 96 then (n + 15) / 32 else 0) ∧ Regs [.x9, .x10] s s' := by
+  refine WP.of_runBlock ⟨_, by arun [Impl.AesGcm.AArch64.Stitch.shortSel, Impl.AesGcm.AArch64.Stitch.shortMin,
+    Impl.AesGcm.AArch64.Stitch.shortMax], ?_⟩
+  refine ⟨?_, by others_tac, rfl, rfl, rfl, rfl⟩
+  simp only [gpr_write, ite_true, h7, State.read, BitVec.setWidth_eq, Size.bits]
+  rw [BitVec.ofNat_add_ofNat, BitVec.ofNat_add_ofNat, ofNat_lsr (by omega), ofNat_lsr hn]
+  by_cases h : n ≤ 96
+  · rw [ite_eq_left h, Nat.div_eq_of_lt (by omega : n + 31 < 2 ^ 7),
+      (by decide : (BitVec.ofNat 64 0 - 1#64) >>> 57 = BitVec.ofNat 64 (2 ^ 7 - 1))]
+    apply BitVec.eq_of_toNat_eq
+    rw [BitVec.toNat_and, BitVec.toNat_ofNat, BitVec.toNat_ofNat, Nat.mod_eq_of_lt (by omega : (n + 15) / 2 ^ 5 < 2 ^ 64),
+      Nat.mod_eq_of_lt (by decide : 2 ^ 7 - 1 < 2 ^ 64), Nat.and_two_pow_sub_one_eq_mod]
+    omega
+  · rw [ite_eq_right h, Offset.ofNat_sub_ofNat (by omega_arith : 1 ≤ (n + 31) / 2 ^ 7),
+      ofNat_lsr (by omega_arith : (n + 31) / 2 ^ 7 - 1 < 2 ^ 64),
+      Nat.div_eq_of_lt (by omega_arith : (n + 31) / 2 ^ 7 - 1 < 2 ^ 57)]
+    exact BitVec.and_zero
 
 /-- A region apart from the 2560 bytes of the working space, neither wrapping
 around, is at most `2⁶⁴ − 2560` bytes long. -/

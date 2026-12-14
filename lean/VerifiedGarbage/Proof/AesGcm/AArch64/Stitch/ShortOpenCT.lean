@@ -57,7 +57,7 @@ abbrev openRestZ : Prog isa :=
   (.seq Stitch.ctToB2
   (.seq Stitch.aadIn
   (.seq (.block (Stitch.lensB ++ Stitch.shortGh ++ Stitch.shortCtr))
-  (.seq (Impl.Gcm.AArch64.Stitch.byRounds Stitch.shortAes)
+  (.seq Stitch.shortAesCall
   (.seq (.block (Stitch.shortTagAt uO))
   (.seq cmp
     (.block [imm .x24 1, .sub .x .x24 .x24 .x10]))))))))
@@ -396,10 +396,10 @@ theorem openSelS_rel {Wn : Nat} (v : GcmImpl) (cl : Prog isa) (hMK : MulKey) (gh
     simp only [↓reduceIte]
     obtain x7u₁ : u₁.gpr .x7 = BitVec.ofNat 64 (σ₁.gpr .x7).toNat := by rw [kk₁ .x7 (by simp), ofNat_toNat']
     obtain x7u₂ : u₂.gpr .x7 = BitVec.ofNat 64 (σ₁.gpr .x7).toNat := by rw [kk₂ .x7 (by simp), ofNat_toNat']
-    -- `shortThr`, on the length, which is public.
+    -- `shortSel`, on the length, which is public.
     refine rel_seq (rel_taint [.x7] (by rw [v₁.env.sp, v₂.env.sp])
         (by agree_tac [kk₁ .x7 (by simp), kk₂ .x7 (by simp)]) ⟨_, by taint_decide⟩)
-      (shortThr_ok u₁ x7u₁ (by omega)) (shortThr_ok u₂ x7u₂ (by omega)) fun w₁ w₂ ⟨y9₁, s₁'⟩ ⟨y9₂, s₂'⟩ => ?_
+      (shortSel_ok u₁ x7u₁ (by omega)) (shortSel_ok u₂ x7u₂ (by omega)) fun w₁ w₂ ⟨y9₁, s₁'⟩ ⟨y9₂, s₂'⟩ => ?_
     obtain v₁ := v₁.of_regs s₁'
     obtain v₂ := v₂.of_regs s₂'
     obtain y12₁ : w₁.gpr .x12 = Tg := by rw [s₁'.others _ (by decide), y12₁]
@@ -408,24 +408,9 @@ theorem openSelS_rel {Wn : Nat} (v : GcmImpl) (cl : Prog isa) (hMK : MulKey) (gh
       rw [s₁'.others r (by simp at hr; rcases hr with rfl | rfl | rfl | rfl <;> decide), kk₁ r hr]
     obtain kk₂ : ∀ r ∈ [Reg.x4, .x5, .x6, .x7], w₂.gpr r = σ₁.gpr r := fun r hr => by
       rw [s₂'.others r (by simp at hr; rcases hr with rfl | rfl | rfl | rfl <;> decide), kk₂ r hr]
-    refine rel_ite (eval_zero y9₁ (by omega_using [])) (eval_zero y9₂ (by omega_using [])) (fun hz => ?_) (fun _ => ?_)
-    · have h96 := of_decide_eq_true hz
-      obtain x7w₁ : w₁.gpr .x7 = BitVec.ofNat 64 (σ₁.gpr .x7).toNat := by rw [kk₁ .x7 (by simp), ofNat_toNat']
-      obtain x7w₂ : w₂.gpr .x7 = BitVec.ofNat 64 (σ₁.gpr .x7).toNat := by rw [kk₂ .x7 (by simp), ofNat_toNat']
-      -- `shortMin`, on the length, which is public.
-      refine rel_seq (rel_taint [.x7] (by rw [v₁.env.sp, v₂.env.sp])
-          (by agree_tac [x7w₁, x7w₂]) ⟨_, by taint_decide⟩)
-        (shortMin_ok w₁ x7w₁ (by omega)) (shortMin_ok w₂ x7w₂ (by omega)) fun z₁ z₂ ⟨m9₁, t₁⟩ ⟨m9₂, t₂⟩ => ?_
-      obtain v₁ := v₁.of_regs t₁
-      obtain v₂ := v₂.of_regs t₂
-      obtain y12₁ : z₁.gpr .x12 = Tg := by rw [t₁.others _ (by decide), y12₁]
-      obtain y12₂ : z₂.gpr .x12 = Tg := by rw [t₂.others _ (by decide), y12₂]
-      obtain kk₁ : ∀ r ∈ [Reg.x4, .x5, .x6, .x7], z₁.gpr r = σ₁.gpr r := fun r hr => by
-        rw [t₁.others r (by simp at hr; rcases hr with rfl | rfl | rfl | rfl <;> decide), kk₁ r hr]
-      obtain kk₂ : ∀ r ∈ [Reg.x4, .x5, .x6, .x7], z₂.gpr r = σ₁.gpr r := fun r hr => by
-        rw [t₂.others r (by simp at hr; rcases hr with rfl | rfl | rfl | rfl <;> decide), kk₂ r hr]
-      exact rel_ite (eval_zero m9₁ (by omega_using [])) (eval_zero m9₂ (by omega_using []))
-        (fun _ => fastP hc v₁ v₂ y12₁ y12₂ kk₁ kk₂) (fun _ => short hc (by omega_using [h96]) v₁ v₂ y12₁ y12₂ kk₁ kk₂)
+    refine rel_ite (eval_zero y9₁ (by split <;> omega_using [])) (eval_zero y9₂ (by split <;> omega_using []))
+      (fun _ => ?_) (fun hz => short hc (Classical.byContradiction fun hh => by
+        rw [decide_eq_false_iff_not, ite_eq_right hh] at hz; exact hz rfl) v₁ v₂ y12₁ y12₂ kk₁ kk₂)
     -- `thr`, on the length, which is public.
     refine rel_seq (rel_taint [.x7] (by rw [v₁.env.sp, v₂.env.sp])
         (by agree_tac [kk₁ .x7 (by simp), kk₂ .x7 (by simp)]) ⟨_, by taint_decide⟩)

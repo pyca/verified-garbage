@@ -64,7 +64,7 @@ theorem return_ok {wn R n al : Nat} {Ctx St W Tg : Addr} {s o : State} {H y : Bl
       bytesAt t.mem Tg 16 = toBytes (z ^^^ ciphOf s.mem Ctx R (blockAt s.mem St)) ∧
       GprAbi o t ∧ Frame [⟨Tg,16⟩] s.mem t.mem := by
   dsimp only
-  refine WP.seq (callRounds_ok rounds r22 finish_leaf ?_)
+  refine WP.seq (VG.Proof.AesGcm.AArch64.Stitch.callRounds_ok rounds r22 finish_leaf ?_)
   intro a regs mem vec sp rd wr
   have keep (r : Reg) (h : r ∈ [Reg.x19,.x20,.x21]) : a.gpr r = s.gpr r := by
     simp only [List.mem_cons,List.not_mem_nil,or_false] at h
