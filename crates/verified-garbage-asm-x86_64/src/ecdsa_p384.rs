@@ -475,7 +475,7 @@ pub const VG_ECDSA_P384_SIGN_AVX2_FEATURES: verified_garbage_cpu::Features = ver
 /// * The contents of `scratch` on return are unspecified and may contain secrets; the caller must destroy them after use.
 /// * `hmac` is a table of HMAC over the hash function of the digest, which RFC 6979 uses: the one of `VG.Spec.Mgf1.hashes` at the index in its first word of data (the HMAC tables of this crate, `fn_tables`, say which they name).
 /// * `out` and `scratch` must not overlap each other, `d`, `digest` or `hmac` (distinct Rust objects never do).
-/// * None of `out`, `d`, `digest`, `scratch` and `hmac` may overlap the return address on the stack or the 712 bytes of stack below it, or wrap around the end of the address space (no Rust object does).
+/// * None of `out`, `d`, `digest`, `scratch` and `hmac` may overlap the return address on the stack or the 720 bytes of stack below it, or wrap around the end of the address space (no Rust object does).
 /// * `hmac` must be the `as_ptr()` of one of the `Hmac` tables of functions of this crate (`fn_tables`), and the CPU must support the features its constant `<TABLE>_FEATURES` gives, if it has one.
 /// * The CPU must support the `avx` and `avx2` target features.
 #[unsafe(naked)]
@@ -485,7 +485,7 @@ pub(crate) unsafe extern "sysv64" fn vg_ecdsa_p384_sign_avx2(out: *mut [u8; 96],
 lea rax, [rip + {vg_ecdsa_p384_sign_k_avx2_noadx}]
 .base64 "SIkEJLgIAAAASIlEJAhIuHMpxcxqGezsSIlEJBBIuHqnsEiyDRpYSIlEJBhIuN8tN/SBTWPHSIlEJCBIx8D/////SIlEJChIx8D/////SIlEJDBIx8D/////SIlEJDg="
 call {vg_ecdsa_rfc6979_sign_q48}
-.base64 "SIPEQMX578DF8e/Jxenv0sXh79vF2e/kxdHv7cXJ7/bFwe//xEE578DEQTHvycRBKe/SxEEh79vEQRnv5MRBEe/txEEJ7/bEQQHv/0Ux20iD7AhMiRwkSIHswAIAAMX+f4QkoAIAAMX+f4QkgAIAAMX+f4QkYAIAAMX+f4QkQAIAAMX+f4QkIAIAAMX+f4QkAAIAAMX+f4Qk4AEAAMX+f4QkwAEAAMX+f4QkoAEAAMX+f4QkgAEAAMX+f4QkYAEAAMX+f4QkQAEAAMX+f4QkIAEAAMX+f4QkAAEAAMX+f4Qk4AAAAMX+f4QkwAAAAMX+f4QkoAAAAMX+f4QkgAAAAMX+f0QkYMX+f0QkQMX+f0QkIMX+fwQkSIHEwAIAAEiDxAiJwDHJMdIx9jH/RTHARTHJRTHSww=="
+.base64 "SIPEQMX578DF8e/Jxenv0sXh79vF2e/kxdHv7cXJ7/bFwe//xEE578DEQTHvycRBKe/SxEEh79vEQRnv5MRBEe/txEEJ7/bEQQHv/0Ux20iD7AhMiRwkSIHsyAIAAMX+f4QkqAIAAMX+f4QkiAIAAMX+f4QkaAIAAMX+f4QkSAIAAMX+f4QkKAIAAMX+f4QkCAIAAMX+f4Qk6AEAAMX+f4QkyAEAAMX+f4QkqAEAAMX+f4QkiAEAAMX+f4QkaAEAAMX+f4QkSAEAAMX+f4QkKAEAAMX+f4QkCAEAAMX+f4Qk6AAAAMX+f4QkyAAAAMX+f4QkqAAAAMX+f4QkiAAAAMX+f0QkaMX+f0QkSMX+f0QkKMX+f0QkCEyJHCRIgcTIAgAASIPECInAMckx0jH2Mf9FMcBFMclFMdLD"
 .p2align 6"#,
         vg_ecdsa_rfc6979_sign_q48 = sym super::ecdsa_brainpoolp384r1::vg_ecdsa_rfc6979_sign_q48::vg_ecdsa_rfc6979_sign_q48,
         vg_ecdsa_p384_sign_k_avx2_noadx = sym super::ecdsa_p384::vg_ecdsa_p384_sign_k_avx2_noadx::vg_ecdsa_p384_sign_k_avx2_noadx,

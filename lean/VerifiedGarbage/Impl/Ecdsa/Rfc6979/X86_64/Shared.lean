@@ -126,9 +126,9 @@ open VG.X86_64
 open VG.Impl.Scrub.X86_64 (scrubAll)
 open VG.Impl.Ecdsa.Rfc6979.X86_64 (Cfg)
 
-/-- The stack it uses: the driver's (640 bytes), the call's return address
+/-- The stack it uses: the driver's (`c.stack`), the call's return address
 and its frame. -/
-def stack (c : Cfg) : Nat := 640 + 8 + c.wrapBytes
+def stack (c : Cfg) : Nat := c.stack + 8 + c.wrapBytes
 
 /-- `vg_ecdsa_<curve>_sign`, as emitted: its code, then its cleanup. -/
 def sign (c : Cfg) : Prog isa := scrubAll .sse 32 (stack c) (Cfg.wrapper c)
