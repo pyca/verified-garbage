@@ -38,18 +38,22 @@ lea rax, [rip + {vg_argon2_compress_avx512}]
 .base64 "SIlEJGA="
 lea rax, [rip + {vg_argon2_hprime_avx512}]
 .base64 "SIlEJGg="
-lea rax, [rip + {vg_blake2b_update_scratch_avx512}]
+lea rax, [rip + {vg_blake2b_update_avx512}]
 .base64 "SIlEJHA="
-lea rax, [rip + {vg_blake2b_finalize_scratch_avx512}]
+lea rax, [rip + {vg_blake2b_finalize_avx512}]
 .base64 "SIlEJHg="
 call {vg_argon2_shared}
-.base64 "SIHEiAAAAMX578DF8e/Jxenv0sXh79vF2e/kxdHv7cXJ7/bFwe//xEE578DEQTHvycRBKe/SxEEh79vEQRnv5MRBEe/txEEJ7/bEQQHv/0Ux20iD7AhMiRwkSIHs4AEAAMX+f4QkwAEAAMX+f4QkoAEAAMX+f4QkgAEAAMX+f4QkYAEAAMX+f4QkQAEAAMX+f4QkIAEAAMX+f4QkAAEAAMX+f4Qk4AAAAMX+f4QkwAAAAMX+f4QkoAAAAMX+f4QkgAAAAMX+f0QkYMX+f0QkQMX+f0QkIMX+fwQkSIHE4AEAAEiDxAgxwDHJMdIx9jH/RTHARTHJRTHSww=="
+.base64 "SIHEiAAAAMX578DF8e/Jxenv0sXh79vF2e/kxdHv7cXJ7/bFwe//xEE578DEQTHvycRBKe/SxEEh79vEQRnv5MRBEe/txEEJ7/bEQQHv/0Ux20iD7AhMiRwkSIHsKAQAALkABAAA"
+20:
+.base64 "xf5/RAwIxf5/RAzoxf5/RAzIxf5/RAyog8GA"
+jne 20b
+.base64 "xf5/RCQITIkcJEiBxCgEAABIg8QIMcAxyTHSMfYx/0UxwEUxyUUx0sM="
 .p2align 6"#,
-        vg_argon2_shared = sym super::argon2::vg_argon2_shared::vg_argon2_shared,
         vg_argon2_compress_avx512 = sym super::argon2::vg_argon2_compress_avx512::vg_argon2_compress_avx512,
         vg_argon2_hprime_avx512 = sym super::argon2::vg_argon2_hprime_avx512::vg_argon2_hprime_avx512,
-        vg_blake2b_update_scratch_avx512 = sym super::blake2b::vg_blake2b_update_scratch_avx512::vg_blake2b_update_scratch_avx512,
-        vg_blake2b_finalize_scratch_avx512 = sym super::blake2b::vg_blake2b_finalize_scratch_avx512::vg_blake2b_finalize_scratch_avx512,
+        vg_blake2b_update_avx512 = sym super::blake2b::vg_blake2b_update_avx512,
+        vg_blake2b_finalize_avx512 = sym super::blake2b::vg_blake2b_finalize_avx512,
+        vg_argon2_shared = sym super::argon2::vg_argon2_shared::vg_argon2_shared,
     )
 }
 
@@ -88,18 +92,22 @@ lea rax, [rip + {vg_argon2_compress_avx512}]
 .base64 "SIlEJGA="
 lea rax, [rip + {vg_argon2_hprime_avx2}]
 .base64 "SIlEJGg="
-lea rax, [rip + {vg_blake2b_update_scratch_avx2}]
+lea rax, [rip + {vg_blake2b_update_avx2}]
 .base64 "SIlEJHA="
-lea rax, [rip + {vg_blake2b_finalize_scratch_avx2}]
+lea rax, [rip + {vg_blake2b_finalize_avx2}]
 .base64 "SIlEJHg="
 call {vg_argon2_shared}
-.base64 "SIHEiAAAAMX578DF8e/Jxenv0sXh79vF2e/kxdHv7cXJ7/bFwe//xEE578DEQTHvycRBKe/SxEEh79vEQRnv5MRBEe/txEEJ7/bEQQHv/0Ux20iD7AhMiRwkSIHs4AEAAMX+f4QkwAEAAMX+f4QkoAEAAMX+f4QkgAEAAMX+f4QkYAEAAMX+f4QkQAEAAMX+f4QkIAEAAMX+f4QkAAEAAMX+f4Qk4AAAAMX+f4QkwAAAAMX+f4QkoAAAAMX+f4QkgAAAAMX+f0QkYMX+f0QkQMX+f0QkIMX+fwQkSIHE4AEAAEiDxAgxwDHJMdIx9jH/RTHARTHJRTHSww=="
+.base64 "SIHEiAAAAMX578DF8e/Jxenv0sXh79vF2e/kxdHv7cXJ7/bFwe//xEE578DEQTHvycRBKe/SxEEh79vEQRnv5MRBEe/txEEJ7/bEQQHv/0Ux20iD7AhMiRwkSIHsKAQAALkABAAA"
+20:
+.base64 "xf5/RAwIxf5/RAzoxf5/RAzIxf5/RAyog8GA"
+jne 20b
+.base64 "xf5/RCQITIkcJEiBxCgEAABIg8QIMcAxyTHSMfYx/0UxwEUxyUUx0sM="
 .p2align 6"#,
-        vg_argon2_shared = sym super::argon2::vg_argon2_shared::vg_argon2_shared,
         vg_argon2_compress_avx512 = sym super::argon2::vg_argon2_compress_avx512::vg_argon2_compress_avx512,
         vg_argon2_hprime_avx2 = sym super::argon2::vg_argon2_hprime_avx2::vg_argon2_hprime_avx2,
-        vg_blake2b_update_scratch_avx2 = sym super::blake2b::vg_blake2b_update_scratch_avx2::vg_blake2b_update_scratch_avx2,
-        vg_blake2b_finalize_scratch_avx2 = sym super::blake2b::vg_blake2b_finalize_scratch_avx2::vg_blake2b_finalize_scratch_avx2,
+        vg_blake2b_update_avx2 = sym super::blake2b::vg_blake2b_update_avx2,
+        vg_blake2b_finalize_avx2 = sym super::blake2b::vg_blake2b_finalize_avx2,
+        vg_argon2_shared = sym super::argon2::vg_argon2_shared::vg_argon2_shared,
     )
 }
 
@@ -138,18 +146,22 @@ lea rax, [rip + {vg_argon2_compress_avx2}]
 .base64 "SIlEJGA="
 lea rax, [rip + {vg_argon2_hprime_avx2}]
 .base64 "SIlEJGg="
-lea rax, [rip + {vg_blake2b_update_scratch_avx2}]
+lea rax, [rip + {vg_blake2b_update_avx2}]
 .base64 "SIlEJHA="
-lea rax, [rip + {vg_blake2b_finalize_scratch_avx2}]
+lea rax, [rip + {vg_blake2b_finalize_avx2}]
 .base64 "SIlEJHg="
 call {vg_argon2_shared}
-.base64 "SIHEiAAAAMX578DF8e/Jxenv0sXh79vF2e/kxdHv7cXJ7/bFwe//xEE578DEQTHvycRBKe/SxEEh79vEQRnv5MRBEe/txEEJ7/bEQQHv/0Ux20iD7AhMiRwkSIHs4AEAAMX+f4QkwAEAAMX+f4QkoAEAAMX+f4QkgAEAAMX+f4QkYAEAAMX+f4QkQAEAAMX+f4QkIAEAAMX+f4QkAAEAAMX+f4Qk4AAAAMX+f4QkwAAAAMX+f4QkoAAAAMX+f4QkgAAAAMX+f0QkYMX+f0QkQMX+f0QkIMX+fwQkSIHE4AEAAEiDxAgxwDHJMdIx9jH/RTHARTHJRTHSww=="
+.base64 "SIHEiAAAAMX578DF8e/Jxenv0sXh79vF2e/kxdHv7cXJ7/bFwe//xEE578DEQTHvycRBKe/SxEEh79vEQRnv5MRBEe/txEEJ7/bEQQHv/0Ux20iD7AhMiRwkSIHsKAQAALkABAAA"
+20:
+.base64 "xf5/RAwIxf5/RAzoxf5/RAzIxf5/RAyog8GA"
+jne 20b
+.base64 "xf5/RCQITIkcJEiBxCgEAABIg8QIMcAxyTHSMfYx/0UxwEUxyUUx0sM="
 .p2align 6"#,
-        vg_argon2_shared = sym super::argon2::vg_argon2_shared::vg_argon2_shared,
         vg_argon2_compress_avx2 = sym super::argon2::vg_argon2_compress_avx2::vg_argon2_compress_avx2,
         vg_argon2_hprime_avx2 = sym super::argon2::vg_argon2_hprime_avx2::vg_argon2_hprime_avx2,
-        vg_blake2b_update_scratch_avx2 = sym super::blake2b::vg_blake2b_update_scratch_avx2::vg_blake2b_update_scratch_avx2,
-        vg_blake2b_finalize_scratch_avx2 = sym super::blake2b::vg_blake2b_finalize_scratch_avx2::vg_blake2b_finalize_scratch_avx2,
+        vg_blake2b_update_avx2 = sym super::blake2b::vg_blake2b_update_avx2,
+        vg_blake2b_finalize_avx2 = sym super::blake2b::vg_blake2b_finalize_avx2,
+        vg_argon2_shared = sym super::argon2::vg_argon2_shared::vg_argon2_shared,
     )
 }
 
@@ -184,18 +196,22 @@ lea rax, [rip + {vg_argon2_compress}]
 .base64 "SIlEJGA="
 lea rax, [rip + {vg_argon2_hprime}]
 .base64 "SIlEJGg="
-lea rax, [rip + {vg_blake2b_update_scratch}]
+lea rax, [rip + {vg_blake2b_update}]
 .base64 "SIlEJHA="
-lea rax, [rip + {vg_blake2b_finalize_scratch}]
+lea rax, [rip + {vg_blake2b_finalize}]
 .base64 "SIlEJHg="
 call {vg_argon2_shared}
-.base64 "SIHEiAAAAGYP78BmD+/JZg/v0mYP79tmD+/kZg/v7WYP7/ZmD+//ZkUP78BmRQ/vyWZFD+/SZkUP79tmRQ/v5GZFD+/tZkUP7/ZmRQ/v/0Ux20iD7AhMiRwkSIHs4AEAAPMPf4Qk0AEAAPMPf4QkwAEAAPMPf4QksAEAAPMPf4QkoAEAAPMPf4QkkAEAAPMPf4QkgAEAAPMPf4QkcAEAAPMPf4QkYAEAAPMPf4QkUAEAAPMPf4QkQAEAAPMPf4QkMAEAAPMPf4QkIAEAAPMPf4QkEAEAAPMPf4QkAAEAAPMPf4Qk8AAAAPMPf4Qk4AAAAPMPf4Qk0AAAAPMPf4QkwAAAAPMPf4QksAAAAPMPf4QkoAAAAPMPf4QkkAAAAPMPf4QkgAAAAPMPf0QkcPMPf0QkYPMPf0QkUPMPf0QkQPMPf0QkMPMPf0QkIPMPf0QkEPMPfwQkSIHE4AEAAEiDxAgxwDHJMdIx9jH/RTHARTHJRTHSww=="
+.base64 "SIHEiAAAAGYP78BmD+/JZg/v0mYP79tmD+/kZg/v7WYP7/ZmD+//ZkUP78BmRQ/vyWZFD+/SZkUP79tmRQ/v5GZFD+/tZkUP7/ZmRQ/v/0Ux20iD7AhMiRwkSIHsKAQAALkABAAA"
+20:
+.base64 "8w9/RAwY8w9/RAwI8w9/RAz48w9/RAzog+lA"
+jne 20b
+.base64 "8w9/RCQY8w9/RCQITIkcJEiBxCgEAABIg8QIMcAxyTHSMfYx/0UxwEUxyUUx0sM="
 .p2align 6"#,
-        vg_argon2_shared = sym super::argon2::vg_argon2_shared::vg_argon2_shared,
         vg_argon2_compress = sym super::argon2::vg_argon2_compress::vg_argon2_compress,
         vg_argon2_hprime = sym super::argon2::vg_argon2_hprime::vg_argon2_hprime,
-        vg_blake2b_update_scratch = sym super::blake2b::vg_blake2b_update_scratch::vg_blake2b_update_scratch,
-        vg_blake2b_finalize_scratch = sym super::blake2b::vg_blake2b_finalize_scratch::vg_blake2b_finalize_scratch,
+        vg_blake2b_update = sym super::blake2b::vg_blake2b_update,
+        vg_blake2b_finalize = sym super::blake2b::vg_blake2b_finalize,
+        vg_argon2_shared = sym super::argon2::vg_argon2_shared::vg_argon2_shared,
     )
 }
 

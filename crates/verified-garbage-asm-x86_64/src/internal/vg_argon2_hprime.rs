@@ -18,11 +18,11 @@ jb 20f
 .base64 "SInfSInaSIHCQAMAADHJ"
 call {vg_blake2b_init_core}
 .base64 "MfZIidpIgcJAAwAAuQQAAABIid9JidhJgcDAAAAA"
-call {vg_blake2b_update_scratch}
+call {vg_blake2b_update}
 .base64 "vgQAAABMieJMielIid9JidhJgcDAAAAA"
-call {vg_blake2b_update_scratch}
+call {vg_blake2b_update}
 .base64 "TInuSIPGBEiJ30iJ2kiBwgADAABIidlIgcHAAAAA"
-call {vg_blake2b_finalize_scratch}
+call {vg_blake2b_finalize}
 .base64 "SYP/QQ=="
 jb 21f
 .base64 "uCAAAABIidpIgcIAAwAA"
@@ -35,9 +35,9 @@ jb 23f
 .base64 "vkAAAABIid9IidpIgcJAAwAAMck="
 call {vg_blake2b_init_core}
 .base64 "MfZIidpIgcIAAwAAuUAAAABIid9JidhJgcDAAAAA"
-call {vg_blake2b_update_scratch}
+call {vg_blake2b_update}
 .base64 "vkAAAABIid9IidpIgcIAAwAASInZSIHBwAAAAA=="
-call {vg_blake2b_finalize_scratch}
+call {vg_blake2b_finalize}
 .base64 "uCAAAABIidpIgcIAAwAA"
 25:
 .base64 "D7YKQYgOSIPCAUmDxgFIg+gB"
@@ -48,9 +48,9 @@ jae 24b
 .base64 "TIn+SInfSInaSIHCQAMAADHJ"
 call {vg_blake2b_init_core}
 .base64 "MfZIidpIgcIAAwAAuUAAAABIid9JidhJgcDAAAAA"
-call {vg_blake2b_update_scratch}
+call {vg_blake2b_update}
 .base64 "vkAAAABIid9IidpIgcIAAwAASInZSIHBwAAAAA=="
-call {vg_blake2b_finalize_scratch}
+call {vg_blake2b_finalize}
 21:
 .base64 "TIn4SInaSIHCAAMAAA=="
 26:
@@ -59,7 +59,7 @@ jne 26b
 .base64 "SIurSAMAAEyLo1ADAABMi6tYAwAATIuzYAMAAEyLu2gDAABIi5twAwAAww=="
 .p2align 6"#,
         vg_blake2b_init_core = sym crate::blake2b::vg_blake2b_init_core::vg_blake2b_init_core,
-        vg_blake2b_update_scratch = sym crate::blake2b::vg_blake2b_update_scratch::vg_blake2b_update_scratch,
-        vg_blake2b_finalize_scratch = sym crate::blake2b::vg_blake2b_finalize_scratch::vg_blake2b_finalize_scratch,
+        vg_blake2b_update = sym crate::blake2b::vg_blake2b_update,
+        vg_blake2b_finalize = sym crate::blake2b::vg_blake2b_finalize,
     )
 }
