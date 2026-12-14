@@ -23,16 +23,31 @@ abbrev AuthEnv (V : Reg → BitVec 64) (sp bk : Addr) (s : State) :=
 abbrev AuthRem (V : Reg → BitVec 64) (sp bk : Addr) (r : Reg) (s : State) :=
   AuthEnv V sp bk s ∧ s.gpr .s6=BitVec.ofNat 64 ((V r).toNat%16)
 
-theorem preparedAuth_ct {V : Reg → BitVec 64} {sp bk D : Addr} {r : Reg} {tail : Prog isa}
-    (L : Lay (V .s2) (V .s1) (V .s0)) (reg : r=.s10 ∨ r=.s11)
-    (done : CT (AuthRem V sp bk r) tail) :
-    CT (AuthIn V sp bk D r) (.seq (absorbWith preparedInvocation 16) (.seq (.block [.logicImm .and .s6 r 15]) tail)) := by
-  refine CT.seq (J:=AuthEnv V sp bk) (preparedCT fun _ _ ⟨⟨H,a⟩,q⟩ ⟨⟨H',b⟩,k⟩ =>
-    preparedAbsorb_rel L (.inr rfl) ⟨V,H,[],rfl,rfl,rfl,rfl,a⟩ ⟨V,H',[],rfl,rfl,rfl,rfl,b⟩ q k)
-    (fun s ⟨⟨_,a⟩,q⟩ => WP.mono (WP.with_rdwr (absorbFresh_ok_with L (.inr rfl) a rfl
+/-- A fact about the state that every step of the authentication keeps: one
+that only the regions it writes could change. -/
+abbrev KeepsX (V : Reg → BitVec 64) (sp : Addr) (X : State → Prop) : Prop :=
+  ∀ s t, X s → Keeps' s t → Frame (j0Frame (V .s1) (V .s0) sp) s.mem t.mem → X t
+
+theorem KeepsX.kept {V : Reg → BitVec 64} {sp : Addr} {X : State → Prop} {s t : State} (Xp : KeepsX V sp X)
+    (x : X s) (h : Keeps s t) : X t :=
+  Xp s t x ⟨h.rd,h.wr,h.sp⟩ (h.mem ▸ Frame.refl _ _)
+
+theorem KeepsX.true {V : Reg → BitVec 64} {sp : Addr} : KeepsX V sp fun _ => True :=
+  fun _ _ _ _ _ => trivial
+
+theorem preparedAuth_ct {V : Reg → BitVec 64} {sp bk D : Addr} {r : Reg} {tail : Prog isa} {X : State → Prop}
+    (Xp : KeepsX V sp X) (L : Lay (V .s2) (V .s1) (V .s0)) (reg : r=.s10 ∨ r=.s11)
+    (done : CT (fun s => AuthRem V sp bk r s ∧ X s) tail) :
+    CT (fun s => AuthIn V sp bk D r s ∧ X s)
+      (.seq (absorbWith preparedInvocation 16) (.seq (.block [.logicImm .and .s6 r 15]) tail)) := by
+  refine CT.seq (J:=fun s => AuthEnv V sp bk s ∧ X s) (CT.mono (I:=AuthIn V sp bk D r)
+    (preparedCT fun _ _ ⟨⟨H,a⟩,q⟩ ⟨⟨H',b⟩,k⟩ =>
+      preparedAbsorb_rel L (.inr rfl) ⟨V,H,[],rfl,rfl,rfl,rfl,a⟩ ⟨V,H',[],rfl,rfl,rfl,rfl,b⟩ q k) fun _ h => h.1)
+    (fun s ⟨⟨⟨_,a⟩,q⟩,x⟩ => WP.mono (WP.with_rdwr (absorbFresh_ok_with L (.inr rfl) a rfl
       (FramedHashAction.now q.action))) fun t ⟨v,rd,wr,stack⟩ =>
-        ⟨v.env,q.after ⟨rd,wr,stack⟩ (v.frame.sub abs16_j0)⟩) ?_
-  refine CT.seq (J:=AuthRem V sp bk r) ?_ (fun s ⟨e,q⟩ => ?_) done
+        ⟨⟨v.env,q.after ⟨rd,wr,stack⟩ (v.frame.sub abs16_j0)⟩,Xp _ _ x ⟨rd,wr,stack⟩ (v.frame.sub abs16_j0)⟩) ?_
+  refine CT.seq (J:=fun s => AuthRem V sp bk r s ∧ X s) (CT.mono (I:=AuthEnv V sp bk) ?_ fun _ h => h.1)
+    (fun s ⟨⟨e,q⟩,x⟩ => ?_) done
   · have agree (f : r∈frozen) : ∀ s t, AuthEnv V sp bk s → AuthEnv V sp bk t →
         s.sp=t.sp ∧ ∀ k∈[r],s.gpr k=t.gpr k := by
       intro s t a b
@@ -42,7 +57,8 @@ theorem preparedAuth_ct {V : Reg → BitVec 64} {sp bk D : Addr} {r : Reg} {tail
     · exact CT.taint [.s11] (agree (by decide)) (by taint_decide)
   · refine Steps.wp_andi (by decide) fun t op => WP.block_nil ?_
     have f : r∈frozen := by rcases reg with rfl|rfl <;> decide
-    refine ⟨⟨e.keep (fun k hk => op.other k (by revert k;decide)) op.sp op.rd op.wr,q.kept ⟨op.mem,op.rd,op.wr,op.sp⟩⟩,?_⟩
+    have kt : Keeps s t := ⟨op.mem,op.rd,op.wr,op.sp⟩
+    refine ⟨⟨⟨e.keep (fun k hk => op.other k (by revert k;decide)) op.sp op.rd op.wr,q.kept kt⟩,?_⟩,Xp.kept x kt⟩
     rw [op.gpr,e.fr r f,show BitVec.ofInt 64 15=BitVec.ofNat 64 15 from rfl,and15]
 
 theorem preparedFlush_ct {V : Reg → BitVec 64} {sp bk : Addr} {r : Reg}
@@ -50,12 +66,13 @@ theorem preparedFlush_ct {V : Reg → BitVec 64} {sp bk : Addr} {r : Reg}
   preparedCT fun _ _ ⟨⟨e,q⟩,n⟩ ⟨⟨j,k⟩,m⟩ => preparedFlush_rel L (.inr rfl) (Nat.mod_lt _ (by decide))
     ⟨V,rfl,rfl,rfl,e⟩ ⟨V,rfl,rfl,rfl,j⟩ n m q.temp_nonce k.temp_nonce
 
-theorem preparedFlush_wp {V : Reg → BitVec 64} {sp bk : Addr} {r : Reg} {s : State}
-    (L : Lay (V .s2) (V .s1) (V .s0)) (h : AuthRem V sp bk r s) :
-    WP isa (flushWith preparedInvocation 16) s (AuthEnv V sp bk) := by
+theorem preparedFlush_wp {V : Reg → BitVec 64} {sp bk : Addr} {r : Reg} {s : State} {X : State → Prop}
+    (Xp : KeepsX V sp X) (L : Lay (V .s2) (V .s1) (V .s0)) (h : AuthRem V sp bk r s) (x : X s) :
+    WP isa (flushWith preparedInvocation 16) s fun t => AuthEnv V sp bk t ∧ X t := by
   obtain ⟨⟨e,q⟩,rem⟩ := h
   refine WP.mono (WP.with_rdwr (flush_ok_with L (.inr rfl) (x:=List.replicate (V r).toNat 0) ⟨e,rfl⟩
-    (by simpa using rem) q.temp_nonce.action)) fun t ⟨v,rd,wr,stack⟩ => ⟨v.env,q.after ⟨rd,wr,stack⟩ (v.frame.sub t16_j0)⟩
+    (by simpa using rem) q.temp_nonce.action)) fun t ⟨v,rd,wr,stack⟩ =>
+      ⟨⟨v.env,q.after ⟨rd,wr,stack⟩ (v.frame.sub t16_j0)⟩,Xp _ _ x ⟨rd,wr,stack⟩ (v.frame.sub t16_j0)⟩
 
 theorem preparedAad_rel {V : Reg → BitVec 64} {sp bk Np A : Addr} {n : Nat} {s t : State} {H H' : Spec.Gcm.Block}
     (L : Lay (V .s2) (V .s1) (V .s0)) (h : J0In V sp H Np n s) (j : J0In V sp H' Np n t)
@@ -81,7 +98,8 @@ theorem preparedAad_rel {V : Reg → BitVec 64} {sp bk Np A : Addr} {n : Nat} {s
         r4,r5,r6,rd.of_eq keep.rd keep.wr keep.sp,rfl⟩,sc.kept keep⟩
   refine rel_seq (rel_taint [.s0] (x.1.1.sp.trans y.1.1.sp.symm)
       (fun r hr => by obtain rfl := List.mem_singleton.mp hr;rw [x.1.1.s0,y.1.1.s0]) (by taint_decide))
-    (st x) (st y) fun u w xu yw => RelCT.mono (preparedAuth_ct (sp:=sp) (bk:=bk) (D:=A) L (.inl rfl) (preparedFlush_ct L))
-      (fun a b ⟨ha,hb⟩ => by subst a b;exact ⟨xu,yw⟩) (fun _ _ _ => trivial)
+    (st x) (st y) fun u w xu yw => RelCT.mono (preparedAuth_ct (sp:=sp) (bk:=bk) (D:=A) KeepsX.true L (.inl rfl)
+      ((preparedFlush_ct L).mono fun _ h => h.1))
+      (fun a b ⟨ha,hb⟩ => by subst a b;exact ⟨⟨xu,trivial⟩,⟨yw,trivial⟩⟩) (fun _ _ _ => trivial)
 
 end VG.Proof.AesGcm.RISCV64

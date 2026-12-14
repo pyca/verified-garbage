@@ -3,6 +3,7 @@ module
 public import VerifiedGarbage.Impl.Aes.RISCV64.Fixed
 public import VerifiedGarbage.Impl.Words.RISCV64
 public import VerifiedGarbage.Impl.Words.RISCV64.Bytes
+public import VerifiedGarbage.Impl.Words.RISCV64.Loops
 
 /-!
 # Bitsliced AES encryption and counter mode on RISC-V, four blocks at a time
@@ -14,9 +15,11 @@ scratch = a5)`, and its forms that write elsewhere (`_to`, the source in
 The scratch buffer is used from `a5` rounded up to a multiple of 8, in 8-byte
 slots: the S-box's spills (0–39), our caller's
 `s0`–`s11` (40–51), the masks (52–57, 64–75), the counter block's first 8
-bytes, its next 4 and the counter (59–61), our return address (62) and, from
-byte 1024 to byte 1984, the bitsliced round keys, 64 bytes each, the last at
-byte `lastKey`.
+bytes, its next 4 and the counter (59–61), our return address (62), the
+loop of groups' with the round keys bitsliced (63), what the loop over data not
+at multiples of 8 keeps across its calls (76–79), from byte 640 to byte 704
+the group it copies, and from byte 1024 to byte 1984, the bitsliced round
+keys, 64 bytes each, the last at byte `lastKey`.
 
 The code does not depend on secrets but in what it computes: the addresses
 and branches are on the pointers, the rounds and the number of blocks.
@@ -190,22 +193,100 @@ def group (crypt : Prog isa) (o w : Bool) : Prog isa :=
 def alignTest (o : Bool) : List Instr :=
   if o then [.logic .or t0 .a3 .a2, .logicImm .and t0 t0 7] else [.logicImm .and t0 .a3 7]
 
-def ctrGroups (crypt : Prog isa) (o : Bool) : Prog isa :=
-  .seq (.block (alignTest o))
-    (.ite (.zero t0) (.loop (group crypt o true) (.nonzero .a4)) (.loop (group crypt o false) (.nonzero .a4)))
+/-! ## The loop of groups, an internal function
 
-/-- Out of place, our return address into its slot and the source into `ra`,
-which the key loop does not write. -/
-def srcSave (o : Bool) : List Instr := if o then [stS srcSlot .ra, movR .ra .a6] else []
+Each cipher's loop of groups, by doublewords, is an internal function, which
+the counter-mode functions call once on aligned data, and once for each
+group of four blocks (or the last one to three) copied to the scratch buffer
+otherwise. A call leaves unknown values in `ra` and `t0`–`t6`. -/
+
+/-- The groups, by doublewords. -/
+def groupsLoop (crypt : Prog isa) (o : Bool) : Prog isa := .loop (group crypt o true) (.nonzero .a4)
+
+/-- `vg_aes_ctr32_groups` (in place) and `vg_aes_ctr32_to_groups`. -/
+def ctrCall (o : Bool) : Prog isa :=
+  .call (if o then "vg_aes_ctr32_to_groups" else "vg_aes_ctr32_groups") (groupsLoop encrypt4 o)
+
+/-- The slot of the return address of the loop with the round keys bitsliced. -/
+def raKSlot : Nat := 63
+
+/-- `ra`: the last round key is at byte `lastKey` from it. -/
+def bsKb : List Instr := [shlI t0 .a1 6, .add .ra .a0 t0, .addi .ra .ra (-((lastKey : Nat) : Int))]
+
+/-- With the round keys bitsliced, at `a0`, and their number in `a1`: the
+loop's end computed into `ra`, whose value, our return address, is kept in
+its slot. -/
+def groupsK (o : Bool) : Prog isa :=
+  .seq (.block (stS raKSlot .ra :: bsKb)) (.seq (groupsLoop (encrypt4K .ra) o) (.block [ldS .ra raKSlot]))
+
+/-- `vg_aes_ctr32_bs_groups` (in place) and `vg_aes_ctr32_bs_to_groups`. -/
+def ctrCallK (o : Bool) : Prog isa :=
+  .call (if o then "vg_aes_ctr32_bs_to_groups" else "vg_aes_ctr32_bs_groups") (groupsK o)
+
+/-! ## Data not at multiples of 8
+
+Each group's bytes are copied to the scratch buffer at byte `bufOff`, where
+the loop of groups (in place) takes them on a call with one group, and back.
+The data's address and the blocks left are kept across the call in slots
+`uD` and `uN`, out of place the source's in `uS`, and `a1` in `uA1`. -/
+
+def bufOff : Nat := 640
+def uD : Nat := 76
+def uN : Nat := 77
+def uA1 : Nat := 78
+def uS : Nat := 79
+
+/-- Out of place, the source's group into its slot, and back. -/
+def uSrcSave (o : Bool) : List Instr := if o then [stS uS .a2] else []
+def uSrcLoad (o : Bool) : List Instr := if o then [ldS .a2 uS] else []
+
+/-- The group's bytes, `t1 = 16 m` for its `m` blocks, from `a4` blocks
+left; `a4 := m` before the call (`pre`), or the blocks left after it. -/
+def uCount (pre : Bool) : Prog isa :=
+  .seq (.block [shrI t0 .a4 2])
+    (.ite (.nonzero t0)
+      (.block (if pre then [.li t1 64, .li .a4 4] else [.li t1 64, .addi .a4 .a4 (-4)]))
+      (.block (if pre then [shlI t1 .a4 4] else [shlI t1 .a4 4, .li .a4 0])))
+
+/-- The group copied in, and the arguments of the call. -/
+def uIn (o : Bool) : Prog isa :=
+  .seq (.block ([stS uD .a3, stS uN .a4] ++ uSrcSave o))
+    (.seq (uCount true)
+      (.seq (.block [.addi t2 sb bufOff]) (.seq (copyLoop .t3 (srcReg o) t2 t1)
+        (.block [.addi .a3 sb bufOff, ldS .a1 uA1]))))
+
+/-- The data's address and the blocks left back. -/
+def uLoad (o : Bool) : List Instr := [ldS .a3 uD, ldS .a4 uN] ++ uSrcLoad o
+
+/-- The group copied out, and on to the next. -/
+def uOut (o : Bool) : Prog isa :=
+  .seq (uCount false)
+    (.seq (.block [.addi t2 sb bufOff]) (.seq (copyLoop .t3 t2 .a3 t1) (.block (srcStep o))))
+
+/-- One group. -/
+def uBody (call : Prog isa) (o : Bool) : Prog isa :=
+  .seq (uIn o) (.seq call (.seq (.block (uLoad o)) (uOut o)))
+
+def uLoop (call : Prog isa) (o : Bool) : Prog isa :=
+  .seq (.block [stS uA1 .a1]) (.loop (uBody call o) (.nonzero .a4))
+
+/-- The groups: one call on aligned data, else one call for each group
+copied to the scratch buffer. -/
+def ctrGroups (callA callU : Prog isa) (o : Bool) : Prog isa :=
+  .seq (.block (alignTest o)) (.ite (.zero t0) callA (uLoop callU o))
+
+/-- Our return address into its slot, and out of place the source into
+`ra`, which the key loop does not write. -/
+def srcSave (o : Bool) : List Instr := if o then [stS srcSlot .ra, movR .ra .a6] else [stS srcSlot .ra]
 def srcLoad (o : Bool) : List Instr := if o then [movR .a2 .ra] else []
-def srcRestore (o : Bool) : List Instr := if o then [ldS .ra srcSlot] else []
+def srcRestore : List Instr := [ldS .ra srcSlot]
 
 def ctr32With (o : Bool) : Prog isa :=
   .seq (.block (roundSb ++ srcSave o ++ saveRegs ++ maskInit ++ ctrSetup ++ keySetup))
     (.seq (.loop fkBody (.nonzero .a1))
       (.seq (.block (keyDone ++ srcLoad o))
-        (.seq (.ite (.zero .a4) (.block []) (ctrGroups encrypt4 o))
-          (.block (restoreRegs ++ srcRestore o)))))
+        (.seq (.ite (.zero .a4) (.block []) (ctrGroups (ctrCall o) (ctrCall false) o))
+          (.block (restoreRegs ++ srcRestore)))))
 
 def ctr32 : Prog isa := ctr32With false
 def ctr32To : Prog isa := ctr32With true
@@ -214,9 +295,6 @@ def ctr32To : Prog isa := ctr32With true
 
 def bsSave : List Instr := [stS srcSlot .ra]
 def bsSrc (o : Bool) : List Instr := if o then [movR .a2 .a6] else []
-
-/-- `ra`: the last round key is at byte `lastKey` from it. -/
-def bsKb : List Instr := [shlI t0 .a1 6, .add .ra .a0 t0, .addi .ra .ra (-((lastKey : Nat) : Int))]
 
 /-! For eight blocks or more, the round keys are first made those of
 `encrypt4`, in the scratch buffer, from the last: `a0` is the one read, `a2`
@@ -243,9 +321,9 @@ def ctr32BsWith (o : Bool) : Prog isa :=
     (.seq (.ite (.nonzero t0)
         (.seq (.block (bsMove o ++ bsConvSetup))
           (.seq (.loop bsConvBody (.nonzero .a1))
-            (.seq (.block (keyDone ++ srcLoad o)) (ctrGroups encrypt4 o))))
-        (.seq (.block (bsSrc o ++ bsKb)) (.ite (.zero .a4) (.block []) (ctrGroups (encrypt4K .ra) o))))
-      (.block (restoreRegs ++ srcRestore true)))
+            (.seq (.block (keyDone ++ srcLoad o)) (ctrGroups (ctrCall o) (ctrCall false) o))))
+        (.seq (.block (bsSrc o)) (.ite (.zero .a4) (.block []) (ctrGroups (ctrCallK o) (ctrCallK false) o))))
+      (.block (restoreRegs ++ srcRestore)))
 
 def ctr32Bs : Prog isa := ctr32BsWith false
 def ctr32BsTo : Prog isa := ctr32BsWith true

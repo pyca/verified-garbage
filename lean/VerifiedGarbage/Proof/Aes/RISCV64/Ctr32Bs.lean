@@ -211,6 +211,269 @@ theorem bsKb_wp {s : State} {R : Nat} (hR : s.gpr .a1 = BitVec.ofNat 64 R) (hR' 
     bv_omega
   · rw [u₃.other _ h2, u₂.other _ h2, u₁.other _ h1]
 
+/-! ## The loop of groups with the round keys bitsliced, as a function -/
+
+/-- The bitsliced round keys of `w` at `BK`, for `R` rounds. -/
+structure KKeys (s₂ : State) (X BK : Addr) (R : Nat) (w : List Byte) : Prop where
+  key : (⟨BK, 960⟩ : Region) ∈ s₂.rd
+  kal : BK.toNat % 8 = 0
+  kc : KeysIn ⟨BK, 960⟩ BK R
+  kat : KeysAt s₂.mem BK R w
+  rounds : R = 10 ∨ R = 12 ∨ R = 14
+  dX : Region.Disjoint ⟨BK, 960⟩ ⟨X, 2048⟩
+
+/-- `groupsK`: our return address into slot 63, the round keys' end into `ra`,
+the loop, and our return address back. -/
+theorem groupsK_wrap {o : Bool} {s : State} {X b : Addr} {R : Nat} (scr : Scr s X 2048) (hb : s.gpr sb = b)
+    (ha1 : s.gpr .a1 = BitVec.ofNat 64 R) (hR : R ≤ 14) {Q : State → Prop}
+    (hl : ∀ s₈, s.gpr .a0 = s₈.gpr .ra + BitVec.ofNat 64 (1920 - 64 * R) →
+      (∀ r, r ≠ t0 → r ≠ .ra → s₈.gpr r = s.gpr r) → Frame [⟨b + BitVec.ofNat 64 504, 8⟩] s.mem s₈.mem →
+      s₈.mem.readW (b + BitVec.ofNat 64 504) 64 = s.gpr .ra → s₈.rd = s.rd → s₈.wr = s.wr → s₈.sp = s.sp →
+      WP isa (groupsLoop (encrypt4K .ra) o) s₈ fun s' => s'.gpr sb = b ∧
+        s'.mem.readW (b + BitVec.ofNat 64 504) 64 = s₈.mem.readW (b + BitVec.ofNat 64 504) 64 ∧
+        s'.wr = s.wr ∧ Q s') :
+    WP isa (groupsK o) s fun s'' => s''.gpr .ra = s.gpr .ra ∧ ∃ s', Q s' ∧ s''.mem = s'.mem ∧
+      (∀ r, r ≠ .ra → s''.gpr r = s'.gpr r) ∧ s''.rd = s'.rd ∧ s''.wr = s'.wr ∧ s''.sp = s'.sp := by
+  unfold groupsK
+  refine WP.seq ?_
+  rw [show stS raKSlot .ra :: bsKb = [stS raKSlot .ra] ++ bsKb from rfl, WP.block_append_iff (M := isa)]
+  simp only [stS, raKSlot]
+  refine wp_sd (by decide) (by rw [hb]) (slot_al scr hb (by decide))
+    ⟨_, scr.wr, by rw [← hb]; exact scr.contains (by decide) (by decide)⟩ fun s₁ u₁ => WP.block_nil ?_
+  refine bsKb_wp (R := R) (by rw [u₁.gpr]; exact ha1) hR fun s₈ k₈ o₈ m₈ rd₈ wr₈ sp₈ => ?_
+  refine WP.seq (WP.mono (hl s₈ (by rw [← u₁.gpr]; exact k₈) (fun r h0 hr => by rw [o₈ r h0 hr, u₁.gpr])
+    (by rw [m₈, u₁.mem]; exact (Frame.refl _ _).writeW (List.mem_singleton_self _) _ (Region.contains_self _ _))
+    (by rw [m₈, u₁.mem, Mem.readW_writeW_self64]) (by rw [rd₈, u₁.rd]) (by rw [wr₈, u₁.wr])
+    (by rw [sp₈, u₁.sp])) fun s' ⟨b', v', w', q'⟩ => ?_)
+  simp only [ldS]
+  refine wp_ld (by decide) (by rw [b']) (slot_al scr hb (by decide))
+    ⟨_, List.mem_append_right _ (by rw [w']; exact scr.wr), by rw [← hb]; exact scr.contains (by decide) (by decide)⟩
+    fun s'' u => WP.block_nil ⟨?_, s', q', u.mem, u.other, u.rd, u.wr, u.sp⟩
+  rw [u.gpr, v', m₈, u₁.mem, Mem.readW_writeW_self64]
+
+/-- The bitsliced round keys are apart from the regions the groups write. -/
+theorem KKeys.disjU {s₂ : State} {X BK : Addr} {R : Nat} {w : List Byte} (hk : KKeys s₂ X BK R w)
+    {o : Bool} {S D b : Addr} {n : Nat} (hd : DSetup o s₂ X b S D n) (dKD : Region.Disjoint ⟨BK, 960⟩ ⟨D, 16 * n⟩) :
+    ∀ r ∈ uRegions b D n, Region.Disjoint ⟨BK, 960⟩ r := by
+  obtain sX : ∀ {x k}, x + k + 7 ≤ 2048 → Region.Sub ⟨b + BitVec.ofNat 64 x, k⟩ ⟨X, 2048⟩ :=
+    fun h => by rw [← hd.base]; exact hd.scr.sub h
+  intro r hr
+  simp only [List.mem_cons, List.not_mem_nil, or_false] at hr
+  rcases hr with rfl | rfl | rfl | rfl | rfl
+  · exact hk.dX.sub_right (by rw [← hd.base, hd.scr.base]; exact scr_base _ (by omega_using []))
+  · exact hk.dX.sub_right (sX (by omega_using []))
+  · exact dKD
+  · exact hk.dX.sub_right (sX (by omega_using []))
+  · exact hk.dX.sub_right (sX (by omega_using []))
+
+theorem masks504 {m m' : Mem} {b : Addr} (hf : Frame [⟨b + BitVec.ofNat 64 504, 8⟩] m m') (h : MasksAt m b allKs) :
+    MasksAt m' b allKs :=
+  masks_frame hf (fun r hr => by
+    simp only [List.mem_singleton] at hr; subst hr
+    exact ⟨Offset.disjoint b (by omega_using []) (by omega_using []) (by omega_using []),
+      Offset.disjoint b (by omega_using []) (by omega_using []) (by omega_using [])⟩) h
+
+theorem readW504 {m m' : Mem} {b : Addr} (hf : Frame [⟨b + BitVec.ofNat 64 504, 8⟩] m m') {x k : Nat}
+    (h : x + k ≤ 504 ∨ 512 ≤ x) (hk : k ≤ 8) (h2 : x + k ≤ 2048) :
+    m'.readW (b + BitVec.ofNat 64 x) (8 * k) = m.readW (b + BitVec.ofNat 64 x) (8 * k) :=
+  hf.readW (Region.contains_self _ _ |> fun h => by simpa using h) (fun r hr => by
+    simp only [List.mem_singleton] at hr; subst hr
+    exact Offset.disjoint b (by omega_using [h]) (by omega_using [h2]) (by omega_using [])) (by omega_using [hk])
+
+/-- `vg_aes_ctr32_bs_to_groups` or `vg_aes_ctr32_bs_groups` on the aligned data. -/
+theorem callAK_ok {o : Bool} {m₀ : Mem} {s₂ : State} {X b S D BK : Addr} {n R : Nat} {w : List Byte}
+    {icb : Spec.Gcm.Block} (hd : DSetup o s₂ X b S D n) (hk : KKeys s₂ X BK R w)
+    (dKD : Region.Disjoint ⟨BK, 960⟩ ⟨D, 16 * n⟩) (masks : MasksAt s₂.mem b allKs)
+    (lo : ∀ i < 8, ∀ j < 8, (cloW s₂.mem b).getLsbD (8 * i + j) = icb.getLsbD (8 * (15 - i) + j))
+    (hi' : ∀ i < 4, ∀ j < 8, (chiLo s₂.mem b).getLsbD (8 * i + j) = icb.getLsbD (8 * (7 - i) + j))
+    (a0 : s₂.gpr .a0 = BK) (a1 : s₂.gpr .a1 = BitVec.ofNat 64 R) (hi : GInvK o m₀ s₂ b S D n R w icb 0 s₂)
+    (s : State) (v : BitVec 64) (u : Upd s₂ s t0 v) (hal : D.toNat % 8 = 0 ∧ S.toNat % 8 = 0) :
+    WP isa (ctrCallK o) s (UDone m₀ s₂ b S D n R w icb) := by
+  have hR : R ≤ 14 := by rcases hk.rounds with h | h | h <;> omega_using [h]
+  have hn := hd.hn
+  obtain g : ∀ r, r ∉ linkRegs → s.callEntry.gpr r = s₂.gpr r := fun r hr => by
+    rw [State.callEntry_gpr s hr, u.other r (by rintro rfl; exact hr (by decide))]
+  obtain hb : s.callEntry.gpr sb = b := by rw [g _ (by decide)]; exact hd.base
+  obtain scr : Scr s.callEntry X 2048 := hd.scr.congr (by rw [State.callEntry_wr, u.wr]) (by rw [hb, hd.base])
+  obtain me : s.callEntry.mem = s₂.mem := by rw [State.callEntry_mem, u.mem]
+  obtain kd : ∀ r ∈ gRegions b D n, Region.Disjoint ⟨BK, 960⟩ r := fun r hr =>
+    hk.disjU hd dKD r (gRegions_sub b D n r hr)
+  obtain d504 : ∀ (P : Addr) (k : Nat), Region.Disjoint ⟨P, k⟩ ⟨X, 2048⟩ →
+      ∀ r ∈ [(⟨b + BitVec.ofNat 64 504, 8⟩ : Region)], Region.Disjoint ⟨P, k⟩ r := fun P k h r hr => by
+    simp only [List.mem_singleton] at hr; subst hr
+    exact h.sub_right (by rw [← hd.base]; exact hd.scr.sub (by omega_using []))
+  refine wp_callRaw (WP.mono (groupsK_wrap (o := o) (R := R) scr hb (by rw [g _ (by decide)]; exact a1) hR
+    (Q := fun s' => ∃ s₈ : State, Frame [⟨b + BitVec.ofNat 64 504, 8⟩] s.callEntry.mem s₈.mem ∧
+      GDone m₀ s₈ b S D n R w icb s' ∧ s₈.rd = s.callEntry.rd ∧ s₈.wr = s.callEntry.wr ∧ s₈.sp = s.callEntry.sp)
+    fun s₈ k₈ o₈ f₈ v₈ rd₈ wr₈ sp₈ => ?_) fun s'' ⟨ra'', s', ⟨s₈, f₈, gd, rd₈, wr₈, sp₈⟩, m'', o'', rd'', wr'', sp''⟩ =>
+      ⟨ra'', ?_⟩)
+  · rw [me] at f₈
+    obtain hb₈ : s₈.gpr sb = b := by rw [o₈ _ (by decide) (by decide), hb]
+    obtain a0₈ : s₈.gpr .a0 = BK := by rw [o₈ _ (by decide) (by decide), g _ (by decide), a0]
+    obtain r504 : ∀ {x k}, (x + k ≤ 504 ∨ 512 ≤ x) → k ≤ 8 → x + k ≤ 2048 →
+        s₈.mem.readW (b + BitVec.ofNat 64 x) (8 * k) = s₂.mem.readW (b + BitVec.ofNat 64 x) (8 * k) :=
+      fun h hk' h2 => readW504 f₈ h hk' h2
+    have hs : GSetupK (encrypt4K .ra) s₈ X b S D n R w icb :=
+      { scr := scr.congr wr₈ (by rw [hb₈, hb])
+        base := hb₈
+        masks := masks504 f₈ masks
+        dat := Acc.of_mem (by rw [wr₈, State.callEntry_wr, u.wr]; exact hd.dat) hn
+        src := Acc.of_mem (by rw [rd₈, wr₈, State.callEntry_rd, State.callEntry_wr, u.rd, u.wr]; exact hd.src) hn
+        alias := hd.alias
+        hn := hn
+        sep := fun h2 h => sep_of_scr hd.scr hd.base hd.sep h2 h
+        ssep := fun h2 h => sep_of_scr hd.scr hd.base hd.ssep h2 h
+        crypt_ok := fun s₁ scr' hb' mk ha hra hrd _ hf _ hin => encrypt4K_ok (K := ⟨BK, 960⟩)
+          { scr := scr'
+            masks := mk
+            rounds := hk.rounds
+            kbr := by decide
+            k0 := by rw [ha, hra, o₈ _ (by decide) (by decide)]; exact k₈
+            kin := fun j hj k hk' => ⟨_, List.mem_append_left _ (by rw [hrd, rd₈, State.callEntry_rd, u.rd]; exact hk.key),
+              by rw [ha, a0₈]; exact hk.kc j hj k hk'⟩
+            kal := by rw [ha, a0₈]; exact hk.kal
+            kat := by rw [ha, a0₈]; exact hk.kc
+            kd := by rw [hb']; exact kd _ (by simp [gRegions])
+            keys := by
+              rw [ha, a0₈]
+              exact keysAt_frameK hf kd hk.kc (keysAt_frameK f₈ (d504 BK 960 hk.dX) hk.kc hk.kat) } hin
+        lo := by rw [show cloW s₈.mem b = cloW s₂.mem b from r504 (x := 8 * 59) (k := 8) (.inl (by omega_using []))
+          (by omega_using []) (by omega_using [])]; exact lo
+        hi := by rw [show chiLo s₈.mem b = chiLo s₂.mem b from r504 (x := 8 * 60) (k := 4) (.inl (by omega_using []))
+          (by omega_using []) (by omega_using [])]; exact hi' }
+    have hi₈ : GInvK o m₀ s₈ b S D n R w icb 0 s₈ :=
+      ⟨hi.hg, by rw [o₈ _ (by decide) (by decide), g _ (by decide)]; exact hi.a3,
+        by rw [o₈ _ (by cases o <;> decide) (by cases o <;> decide), g _ (by cases o <;> decide)]; exact hi.sr,
+        by rw [o₈ _ (by decide) (by decide), g _ (by decide)]; exact hi.a4, hb₈, rfl, rfl, rfl, rfl, rfl,
+        Frame.refl _ _,
+        by rw [show numW s₈.mem b = numW s₂.mem b from r504 (x := 8 * 61) (k := 8) (.inl (by omega_using []))
+          (by omega_using []) (by omega_using [])]; exact hi.num,
+        dataInv_frame f₈ (d504 D _ hd.sep) (d504 S _ hd.ssep) hn hi.data⟩
+    unfold groupsLoop
+    refine WP.mono (groupsK_ok hs (wd := true) (fun _ => hal) hi₈) fun s' gd => ⟨gd.base, ?_, gd.wr.trans wr₈,
+      s₈, by rw [me]; exact f₈, gd, rd₈, wr₈, sp₈⟩
+    exact gd.frame.readW (Region.contains_self _ _) (fun r hr => by
+      simp only [gRegions, List.mem_cons, List.not_mem_nil, or_false] at hr
+      rcases hr with rfl | rfl | rfl
+      · exact Offset.disjoint_base b (by omega_using []) (by omega_using [])
+      · exact Offset.disjoint b (by omega_using []) (by omega_using []) (by omega_using [])
+      · exact (hd.dDisj (by omega_using [])).symm) (by decide)
+  · rw [me] at f₈
+    refine ⟨by rw [o'' _ (by decide)]; exact gd.base, by rw [rd'', gd.rd, rd₈, State.callEntry_rd, u.rd],
+      by rw [wr'', gd.wr, wr₈, State.callEntry_wr, u.wr], by rw [sp'', gd.sp, sp₈, State.callEntry_sp, u.sp], ?_,
+      by rw [m'']; exact gd.data⟩
+    rw [m'']
+    refine (f₈.sub fun r hr => ?_).trans (gd.frame.mono (gRegions_sub b D n))
+    simp only [List.mem_singleton] at hr; subst hr
+    exact ⟨_, by simp, fun _ h => h⟩
+
+/-- `vg_aes_ctr32_bs_groups` on group `g`, copied to the buffer. -/
+theorem callUK_ok {s₂ : State} {X b S D BK : Addr} {n R : Nat} {w : List Byte} {icb : Spec.Gcm.Block}
+    {o : Bool} (hd : DSetup o s₂ X b S D n) (hk : KKeys s₂ X BK R w)
+    (dKD : Region.Disjoint ⟨BK, 960⟩ ⟨D, 16 * n⟩) (masks : MasksAt s₂.mem b allKs)
+    (lo : ∀ i < 8, ∀ j < 8, (cloW s₂.mem b).getLsbD (8 * i + j) = icb.getLsbD (8 * (15 - i) + j))
+    (hi' : ∀ i < 4, ∀ j < 8, (chiLo s₂.mem b).getLsbD (8 * i + j) = icb.getLsbD (8 * (7 - i) + j))
+    (a0 : s₂.gpr .a0 = BK) (g : Nat) (s : State) (hp : UPre s₂ b D n icb (BitVec.ofNat 64 R) g s) :
+    WP isa (ctrCallK false) s (UPost b n R w icb g s) := by
+  have hR : R ≤ 14 := by rcases hk.rounds with h | h | h <;> omega_using [h]
+  have hgn := hp.hg
+  obtain hM : 0 < min 4 (n - 4 * g) := by omega_using [hgn]
+  obtain hM4 : min 4 (n - 4 * g) ≤ 4 := Nat.min_le_left _ _
+  obtain ge : ∀ r, r ∉ linkRegs → s.callEntry.gpr r = s.gpr r := fun r hr => State.callEntry_gpr s hr
+  obtain hb : s.callEntry.gpr sb = b := by rw [ge _ (by decide)]; exact hp.base
+  obtain scr : Scr s.callEntry X 2048 := hd.scr.congr (by rw [State.callEntry_wr, hp.wr]) (by rw [hb, hd.base])
+  obtain kdU := hk.disjU hd dKD
+  obtain d504 : ∀ (P : Addr) (k : Nat), Region.Disjoint ⟨P, k⟩ ⟨X, 2048⟩ →
+      ∀ r ∈ [(⟨b + BitVec.ofNat 64 504, 8⟩ : Region)], Region.Disjoint ⟨P, k⟩ r := fun P k h r hr => by
+    simp only [List.mem_singleton] at hr; subst hr
+    exact h.sub_right (by rw [← hd.base]; exact hd.scr.sub (by omega_using []))
+  obtain kb : ∀ r ∈ gRegions b (bufA b) (min 4 (n - 4 * g)), Region.Disjoint ⟨BK, 960⟩ r := by
+    intro r hr
+    simp only [List.mem_cons, List.not_mem_nil, or_false] at hr
+    rcases hr with rfl | rfl | rfl
+    · exact kdU _ (by simp)
+    · exact kdU _ (by simp)
+    · exact hk.dX.sub_right (by rw [← hd.base]; exact hd.scr.sub (by omega_using [hM4]))
+  obtain rdK : ∀ {x k}, 320 ≤ x → x + k ≤ 484 → k ≤ 8 → s.callEntry.mem.readW (b + BitVec.ofNat 64 x) (8 * k) =
+      s₂.mem.readW (b + BitVec.ofNat 64 x) (8 * k) := fun h1 h2 h3 => by
+    rw [State.callEntry_mem]
+    exact hp.frame.readW (Region.contains_self _ _ |> fun h => by simpa using h)
+      (uRegions_disj h1 (.inl h2) (.inl (by omega_using [h2])) (.inl (by omega_using [h2])) (by omega_using [h2])
+        (hd.dDisj (by omega_using [h2]))) (by omega_using [h3])
+  refine wp_callRaw (WP.mono (groupsK_wrap (o := false) (R := R) scr hb (by rw [ge _ (by decide)]; exact hp.a1) hR
+    (Q := fun s' => ∃ s₈ : State, Frame [⟨b + BitVec.ofNat 64 504, 8⟩] s.callEntry.mem s₈.mem ∧
+      s'.gpr sb = b ∧ s'.wr = s.callEntry.wr ∧ s'.gpr .a0 = s₈.gpr .a0 ∧ s₈.gpr .a0 = s.callEntry.gpr .a0 ∧ s'.rd = s.callEntry.rd ∧
+      s'.sp = s.callEntry.sp ∧ Frame (gRegions b (bufA b) (min 4 (n - 4 * g))) s₈.mem s'.mem ∧
+      (numW s'.mem b).setWidth 32 = icb.extractLsb' 0 32 + BitVec.ofNat 32 (4 * (g + 1)) ∧
+      ∀ i < 16 * min 4 (n - 4 * g), s'.mem (bufA b + BitVec.ofNat 64 i) =
+        s₈.mem (bufA b + BitVec.ofNat 64 i) ^^^ keyStream R w icb (64 * g + i))
+    fun s₈ k₈ o₈ f₈ v₈ rd₈ wr₈ sp₈ => ?_) fun s'' ⟨ra'', s', ⟨s₈, f₈, b', w', a0', a0₈, rd', sp', fr', num', bytes'⟩,
+      m'', o'', rd'', wr'', sp''⟩ => ⟨ra'', ?_⟩)
+  · obtain hb₈ : s₈.gpr sb = b := by rw [o₈ _ (by decide) (by decide), hb]
+    obtain a0₈ : s₈.gpr .a0 = BK := by rw [o₈ _ (by decide) (by decide), ge _ (by decide), hp.a0, a0]
+    obtain r504 : ∀ {x k}, 320 ≤ x → x + k ≤ 484 → k ≤ 8 →
+        s₈.mem.readW (b + BitVec.ofNat 64 x) (8 * k) = s₂.mem.readW (b + BitVec.ofNat 64 x) (8 * k) :=
+      fun h1 h2 h3 => (readW504 f₈ (.inl (by omega_using [h2])) h3 (by omega_using [h2])).trans (rdK h1 h2 h3)
+    obtain kat : KeysAt s.callEntry.mem BK R w := by
+      rw [State.callEntry_mem]; exact keysAt_frameK hp.frame kdU hk.kc hk.kat
+    refine WP.mono (bufGroup_ok (crypt := encrypt4K .ra) (R := R) (w := w) (icb := icb) (g := g) hM hM4
+      (scr.congr wr₈ (by rw [hb₈, hb])) hb₈
+      (masks504 f₈ (by rw [State.callEntry_mem]; exact masks_frame hp.frame (fun r hr =>
+        ⟨uRegions_disj (x := 416) (k := 48) (by omega_using []) (.inl (by omega_using [])) (.inl (by omega_using []))
+          (.inl (by omega_using [])) (by omega_using []) (hd.dDisj (by omega_using [])) r hr,
+         uRegions_disj (x := 512) (k := 96) (by omega_using []) (.inr (by omega_using [])) (.inr (by omega_using []))
+          (.inl (by omega_using [])) (by omega_using []) (hd.dDisj (by omega_using [])) r hr⟩) masks))
+      (fun s₁ scr' hb' mk ha hra hrd _ hf _ hin => encrypt4K_ok (K := ⟨BK, 960⟩)
+          { scr := scr'
+            masks := mk
+            rounds := hk.rounds
+            kbr := by decide
+            k0 := by rw [ha, hra, o₈ _ (by decide) (by decide)]; exact k₈
+            kin := fun j hj k hk' => ⟨_, List.mem_append_left _ (by rw [hrd, rd₈, State.callEntry_rd, hp.rd]; exact hk.key),
+              by rw [ha, a0₈]; exact hk.kc j hj k hk'⟩
+            kal := by rw [ha, a0₈]; exact hk.kal
+            kat := by rw [ha, a0₈]; exact hk.kc
+            kd := by rw [hb']; exact kb _ (by simp [gRegions])
+            keys := by
+              rw [ha, a0₈]
+              exact keysAt_frameK hf kb hk.kc (keysAt_frameK f₈ (d504 BK 960 hk.dX) hk.kc kat) } hin)
+      (fun i hi j hj => by
+        rw [show cloW s₈.mem b = cloW s₂.mem b from r504 (x := 8 * 59) (k := 8) (by omega_using [])
+          (by omega_using []) (by omega_using [])]; exact lo i hi j hj)
+      (fun i hi j hj => by
+        rw [show chiLo s₈.mem b = chiLo s₂.mem b from r504 (x := 8 * 60) (k := 4) (by omega_using [])
+          (by omega_using []) (by omega_using [])]; exact hi' i hi j hj)
+      (by rw [show numW s₈.mem b = numW s.callEntry.mem b from readW504 f₈ (x := 8 * 61) (k := 8)
+            (.inl (by omega_using [])) (by omega_using []) (by omega_using []), State.callEntry_mem]; exact hp.num)
+      (by rw [o₈ _ (by decide) (by decide), ge _ (by decide)]; exact hp.a3)
+      (by rw [o₈ _ (by decide) (by decide), ge _ (by decide)]; exact hp.a4))
+      fun s' ⟨_, a0', base', rd', wr', sp', fr', num', bytes'⟩ =>
+        ⟨base', ?_, wr'.trans wr₈, s₈, f₈, base', wr'.trans wr₈, a0', by rw [a0₈, ge _ (by decide), hp.a0, a0],
+          rd'.trans rd₈, sp'.trans sp₈, fr', num', bytes'⟩
+    exact fr'.readW (Region.contains_self _ _) (fun r hr => by
+      simp only [gRegions, List.mem_cons, List.not_mem_nil, or_false] at hr
+      rcases hr with rfl | rfl | rfl
+      · exact Offset.disjoint_base b (by omega_using []) (by omega_using [])
+      · exact Offset.disjoint b (by omega_using []) (by omega_using []) (by omega_using [])
+      · exact Offset.disjoint b (by omega_using []) (by omega_using []) (by omega_using [hM4])) (by decide)
+  · rw [State.callEntry_mem] at f₈
+    refine ⟨fun i hi => ?_, ?_, by rw [m'']; exact num', by rw [o'' _ (by decide)]; exact b',
+      by rw [o'' _ (by decide), a0', a0₈, ge _ (by decide)], by rw [rd'', rd', State.callEntry_rd],
+      by rw [wr'', w', State.callEntry_wr], by rw [sp'', sp', State.callEntry_sp]⟩
+    · rw [m'', bytes' i hi, f₈.bytes (R := ⟨bufA b, 64⟩) (fun r hr => by
+        simp only [List.mem_singleton] at hr; subst hr
+        exact Offset.disjoint b (by omega_using []) (by omega_using []) (by omega_using [])) (by simp only; omega_using [])
+        (by simp only; omega_using [hi, hM4])]
+    · rw [m'']
+      refine (f₈.sub fun r hr => ?_).trans (fr'.sub fun r hr => ?_)
+      · simp only [List.mem_singleton] at hr; subst hr
+        exact ⟨_, by simp, fun _ h => h⟩
+      · simp only [List.mem_cons, List.not_mem_nil, or_false] at hr
+        rcases hr with rfl | rfl | rfl
+        · exact ⟨_, List.mem_cons_self .., fun _ h => h⟩
+        · exact ⟨_, List.mem_cons_of_mem _ (List.mem_cons_self ..), fun _ h => h⟩
+        · exact ⟨⟨bufA b, 64⟩, by simp, Region.sub_prefix (by omega_using [hM4])⟩
+
 /-! ## The round keys of `encrypt4` from the bitsliced ones -/
 
 /-- Where the loop runs: the scratch buffer at `X`, rounded to `b`, with the
@@ -517,26 +780,65 @@ theorem shr3_wp {s : State} {n : Nat} (hn : n < 2 ^ 64) (h4 : s.gpr .a4 = BitVec
   rw [Steps.eval_nonzero_ofNat s' t0 (by omega_using [hn]) u.gpr]
   congr 1; exact decide_eq_decide.mpr (by omega_using [])
 
-/-- The groups, by doublewords if the data's addresses are aligned. -/
-theorem bsGroups_ok {o : Bool} {m₀ : Mem} {crypt : Prog isa} {s : State} {X b S D : Addr} {n R : Nat}
-    {w : List Byte} {icb : Spec.Gcm.Block} (hs : GSetupK crypt s X b S D n R w icb) (hd : s.gpr .a3 = D)
-    (hsr : s.gpr (srcReg o) = S) (hin : o = false → S = D) (hi : GInvK o m₀ s b S D n R w icb 0 s) :
-    WP isa (ctrGroups crypt o) s (GDone m₀ s b S D n R w icb) := by
-  unfold ctrGroups
-  refine WP.seq (alignTest_wp hd hsr hin fun s₇ v u₇ ev => ?_)
-  obtain hi₇ := hi.of_t0 u₇
-  exact WP.ite _ ev
-    (fun h => groupsK_ok hs (fun _ => by simpa using h) hi₇)
-    (fun _ => groupsK_ok hs (fun h => Bool.noConfusion h) hi₇)
+/-- `ctr32BsWith`'s prologue. -/
+def bsPre : List Instr := roundSb ++ bsSave ++ saveRegs ++ maskInit ++ ctrSetup ++ [shrI t0 .a4 3]
 
-theorem correctBsWith {o : Bool} {s₀ : State} {S : Addr} {w : List Byte} (hp : BPre o s₀ S w) :
-    WP isa (Impl.Aes.RISCV64.ctr32BsWith o) s₀ fun s' =>
-      (∀ r ∈ RISCV64.preserved, s'.gpr r = s₀.gpr r) ∧ s'.gpr .ra = s₀.gpr .ra ∧
-        Spec.Gcm.blocksAt s'.mem (s₀.gpr .a3) (s₀.gpr .a4).toNat =
-          Spec.Gcm.ctr32 (Spec.Gcm.aesWith (s₀.gpr .a1).toNat w)
-            (Spec.Gcm.blockAt s₀.mem (s₀.gpr .a2)) (Spec.Gcm.blocksAt s₀.mem S (s₀.gpr .a4).toNat) ∧
-        Spec.Gcm.blockAt s'.mem (s₀.gpr .a2) =
-          Nat.repeat Spec.Gcm.inc32 (s₀.gpr .a4).toNat (Spec.Gcm.blockAt s₀.mem (s₀.gpr .a2)) := by
+/-- From eight blocks, the round keys of `encrypt4`. -/
+def bsAPre (o : Bool) : Prog isa :=
+  .seq (.block (bsMove o ++ bsConvSetup)) (.seq (.loop bsConvBody (.nonzero .a1)) (.block (keyDone ++ srcLoad o)))
+
+def bsA (o : Bool) : Prog isa :=
+  .seq (.block (bsMove o ++ bsConvSetup))
+    (.seq (.loop bsConvBody (.nonzero .a1)) (.seq (.block (keyDone ++ srcLoad o)) (ctrGroups (ctrCall o) (ctrCall false) o)))
+
+def bsB (o : Bool) : Prog isa :=
+  .seq (.block (bsSrc o)) (.ite (.zero .a4) (.block []) (ctrGroups (ctrCallK o) (ctrCallK false) o))
+
+def bsRest (o : Bool) : Prog isa := .seq (.ite (.nonzero t0) (bsA o) (bsB o)) (.block (restoreRegs ++ srcRestore))
+
+/-- What the rest of `ctr32BsWith` needs, after its prologue. -/
+structure BMid (o : Bool) (s₀ : State) (S : Addr) (w : List Byte) (s : State) : Prop where
+  scr : Scr s (s₀.gpr .a5) 2048
+  base : s.gpr sb = cbase s₀
+  masks : MasksAt s.mem (cbase s₀) allKs
+  kat : KeysAt s.mem (s₀.gpr .a0) (s₀.gpr .a1).toNat w
+  keep : ∀ r, r ≠ t0 → r ≠ t1 → r ≠ t2 → r ≠ sb → s.gpr r = s₀.gpr r
+  ev : isa.eval (.nonzero t0) s = some (decide (8 ≤ (s₀.gpr .a4).toNat))
+  lo : ∀ i < 8, ∀ j < 8, (cloW s.mem (cbase s₀)).getLsbD (8 * i + j) = (cicb s₀).getLsbD (8 * (15 - i) + j)
+  hi : ∀ i < 4, ∀ j < 8, (chiLo s.mem (cbase s₀)).getLsbD (8 * i + j) = (cicb s₀).getLsbD (8 * (7 - i) + j)
+  num : (numW s.mem (cbase s₀)).setWidth 32 = (cicb s₀).extractLsb' 0 32 + BitVec.ofNat 32 (4 * 0)
+  data : DataInv s₀.mem s.mem S (s₀.gpr .a3) (s₀.gpr .a4).toNat 0 (keyStream (s₀.gpr .a1).toNat w (cicb s₀))
+  saved : ∃ G : Reg → BitVec 64, Spill.Saved (cbase s₀) G savedOffs s.mem ∧ ∀ r ∈ RISCV64.preserved, G r = s₀.gpr r
+  raSlot : s.mem.readW (raSlotAddr (cbase s₀)) 64 = s₀.gpr .ra
+  ctrOut : Spec.Gcm.blockAt s.mem (s₀.gpr .a2) = Nat.repeat Spec.Gcm.inc32 (s₀.gpr .a4).toNat (cicb s₀)
+  rd : s.rd = s₀.rd
+  wr : s.wr = s₀.wr
+  sp : s.sp = s₀.sp
+
+/-- After the round keys of `encrypt4` are made, from eight blocks. -/
+structure AMid (o : Bool) (s₀ : State) (S : Addr) (w : List Byte) (s₄ : State) (s : State) : Prop where
+  setup : GSetup s (s₀.gpr .a5) (cbase s₀) S (s₀.gpr .a3) (s₀.gpr .a4).toNat (s₀.gpr .a1).toNat w (cicb s₀)
+  a0 : s.gpr .a0 = cbase s₀ + BitVec.ofNat 64 (1920 - 64 * (s₀.gpr .a1).toNat)
+  a3 : s.gpr .a3 = s₀.gpr .a3
+  a4 : s.gpr .a4 = s₀.gpr .a4
+  sr : s.gpr (srcReg o) = S
+  num : (numW s.mem (cbase s₀)).setWidth 32 = (cicb s₀).extractLsb' 0 32 + BitVec.ofNat 32 (4 * 0)
+  data : DataInv s₀.mem s.mem S (s₀.gpr .a3) (s₀.gpr .a4).toNat 0 (keyStream (s₀.gpr .a1).toNat w (cicb s₀))
+  fK : Frame (kRegions (cbase s₀)) s₄.mem s.mem
+  rd : s.rd = s₄.rd
+  wr : s.wr = s₄.wr
+  sp : s.sp = s₄.sp
+
+/-- What the branches leave. -/
+abbrev QB (s₀ : State) (S : Addr) (w : List Byte) (s₄ s : State) : Prop :=
+  s.gpr sb = cbase s₀ ∧ s.wr = s₄.wr ∧ s.rd = s₄.rd ∧ s.sp = s₄.sp ∧
+    Frame (⟨cbase s₀ + BitVec.ofNat 64 1024, 960⟩ :: uRegions (cbase s₀) (s₀.gpr .a3) (s₀.gpr .a4).toNat)
+      s₄.mem s.mem ∧
+    DataInv s₀.mem s.mem S (s₀.gpr .a3) (s₀.gpr .a4).toNat (s₀.gpr .a4).toNat
+      (keyStream (s₀.gpr .a1).toNat w (cicb s₀))
+
+theorem prefixBs {o : Bool} {s₀ : State} {S : Addr} {w : List Byte} (hp : BPre o s₀ S w) :
+    WP isa (.block bsPre) s₀ (BMid o s₀ S w) := by
   have hwC := hp.wC
   have hwD := hp.wD
   have hwS := hp.wS
@@ -562,8 +864,7 @@ theorem correctBsWith {o : Bool} {s₀ : State} {S : Addr} {w : List Byte} (hp :
   let BK := s₀.gpr .a0
   obtain dCb : Region.Disjoint ⟨ctr, 16⟩ ⟨b, 2040⟩ := dCS.sub_right (scr_base X (by omega_using []))
   -- The prologue.
-  unfold Impl.Aes.RISCV64.ctr32BsWith
-  refine WP.seq ?_
+  unfold bsPre
   repeat rw [WP.block_append_iff (M := isa)]
   refine roundSb_wp fun s₁z b₁z o₁z m₁z rd₁z wr₁z sp₁z => ?_
   obtain hscr₁z : Scr s₁z X 2048 := ⟨by rw [wr₁z]; exact hwS, b₁z⟩
@@ -735,182 +1036,7 @@ theorem correctBsWith {o : Bool} {s₀ : State} {S : Addr} {w : List Byte} (hp :
       f₁.readW (Region.contains_self _ _) (fun r hr => by
         simp only [List.mem_singleton] at hr; subst hr
         exact dV (by omega_using []) (by omega_using [])) (by decide)]
-  refine WP.seq (WP.mono (Q := fun (s₇ : State) => s₇.gpr sb = b ∧ s₇.wr = s₄.wr ∧
-      Frame (⟨b + BitVec.ofNat 64 1024, 960⟩ :: gRegions b D n) s₄.mem s₇.mem ∧
-      DataInv s₀.mem s₇.mem S D n n (keyStream R w icb)) ?_ fun s₇ ⟨base₇, wr₇, fr₇, data₇⟩ => ?_)
-  · refine WP.ite (decide (8 ≤ n)) ev₄ (fun h8 => ?_) (fun _ => ?_)
-    · -- Eight blocks or more, with the round keys of `encrypt4`.
-      have hn8 : 8 ≤ n := by simpa using h8
-      refine WP.seq (bsConvSetup_wp (R := R) (by
-          rw [k₄ _ (by decide) (by decide) (by decide) (by decide)]; simp [R]) hR14
-        fun s₅ ld₅ a0₅ a2₅ a1₅ o₅ m₅ rd₅ wr₅ sp₅ => ?_)
-      obtain hb₅ : s₅.gpr sb = b := by
-        rw [o₅ _ (by decide) (by decide) (by decide) (by decide) (by decide)]; exact hb₄
-      obtain hscr₅ : Scr s₅ X 2048 := ⟨by rw [wr₅]; exact hscr₄.wr, hb₅⟩
-      obtain hk : BsSetup s₅ X b BK R w :=
-        { scr := hscr₅
-          base := hb₅
-          masks := by rw [m₅]; exact mk₄
-          key := List.mem_append_left _ (by rw [rd₅, rd₄']; exact hp.keys)
-          kal := hp.kal
-          sep := dKS
-          rounds := hR14
-          keys := by rw [m₅]; exact kat₄ }
-      refine WP.seq (WP.mono (bsConvLoop_ok hk
-        { hj := Nat.le_refl _
-          a1 := a1₅
-          a0 := by rw [a0₅, a0₄]
-          a2 := by rw [a2₅, hb₄]; simp [keyAddr]
-          rd := rfl
-          wr := rfl
-          sp := rfl
-          keep := fun _ _ => rfl
-          frame := Frame.refl _ _
-          done := fun i h1 h2 => absurd h2 (by omega_arith) }) fun s₆ d₆ => ?_)
-      unfold keyDone
-      refine WP.seq ?_
-      rw [List.singleton_append]
-      refine wp_addi (imm := 64) (by decide) fun s₆' u₆ =>
-        srcLoad_wp (o := o) (s := s₆') fun s₇ ld₇ ok₇ mem₇ rd₇ wr₇ sp₇ => ?_
-      obtain g₇ : ∀ r ∈ [Reg.ra, .a3, .a4, .a5], s₇.gpr r = s₅.gpr r := fun r hr => by
-        rw [ok₇ r (by simp at hr; rcases hr with rfl | rfl | rfl | rfl <;> decide),
-          u₆.other r (by simp at hr; rcases hr with rfl | rfl | rfl | rfl <;> decide),
-          d₆.keep r (not_ctr_writes r hr)]
-      obtain a3₇ : s₇.gpr .a3 = D := by
-        rw [g₇ _ (by simp), o₅ _ (by decide) (by decide) (by decide) (by decide) (by decide), a3₄]
-      obtain a4₇ : s₇.gpr .a4 = s₀.gpr .a4 := by
-        rw [g₇ _ (by simp), o₅ _ (by decide) (by decide) (by decide) (by decide) (by decide), a4₄]
-      obtain hb₇ : s₇.gpr sb = b := by rw [show sb = .a5 from rfl, g₇ _ (by simp)]; exact hb₅
-      obtain wr₇' : s₇.wr = s₄.wr := by rw [wr₇, u₆.wr, d₆.wr, wr₅]
-      obtain rd₇' : s₇.rd = s₄.rd := by rw [rd₇, u₆.rd, d₆.rd, rd₅]
-      obtain fK : Frame (kRegions b) s₄.mem s₇.mem := by rw [mem₇, u₆.mem, ← m₅]; exact d₆.frame
-      obtain kdj : ∀ {x lx}, 320 ≤ x → x + lx ≤ 1024 → ∀ r ∈ kRegions b,
-          Region.Disjoint ⟨b + BitVec.ofNat 64 x, lx⟩ r := by
-        intro x lx h1 h2 r hr
-        simp only [List.mem_cons, List.not_mem_nil, or_false] at hr
-        rcases hr with rfl | rfl
-        · exact Offset.disjoint_base _ h1 (by omega_arith)
-        · exact Offset.disjoint _ (by omega_arith) (by omega_arith) (by omega_arith)
-      obtain kX : ∀ r ∈ kRegions b, Region.Sub r ⟨X, 2048⟩ := frame_regions hscr₄ hb₄
-      obtain K0 : s₇.gpr .a0 = b + BitVec.ofNat 64 (1920 - 64 * R) := by
-        rw [ok₇ _ (by decide), u₆.gpr, d₆.a2]; exact BitVec.sub_add_cancel _ _
-      obtain hg : GSetup s₇ X b S D n R w icb :=
-        { scr := ⟨by rw [wr₇']; exact hscr₄.wr, hb₇⟩
-          base := hb₇
-          masks := masks_kept fK mk₄
-          dat := by rw [wr₇', wr₄']; exact hwD
-          src := by rw [rd₇', rd₄', wr₇', wr₄']; exact hp.src
-          alias := hp.alias
-          hn := n16
-          sep := dDS
-          ssep := hp.sS
-          rounds := hR
-          keys := fun j hj => by
-            rw [mem₇, u₆.mem]
-            have e : b + BitVec.ofNat 64 (1920 - 64 * R) + BitVec.ofNat 64 (64 * j) = keyAddr b R j := by
-              rw [Offset.add_add, keyAddr]; congr 2; omega_arith
-            rw [e]; exact d₆.keys j hj
-          lo := by
-            rw [show cloW s₇.mem b = cloW s₄.mem b from
-              fK.readW (Region.contains_self _ _) (kdj (by omega_using []) (by omega_using [])) (by decide)]
-            exact lo₄
-          hi := by
-            rw [show chiLo s₇.mem b = chiLo s₄.mem b from
-              fK.readW (Region.contains_self _ _) (kdj (by omega_using []) (by omega_using [])) (by decide)]
-            exact hi₄ }
-      obtain hs₇ := hg.toK K0
-      obtain hsr : s₇.gpr (srcReg o) = S := by
-        cases o with
-        | false => exact a3₇.trans (hp.inPlace rfl).symm
-        | true =>
-          show s₇.gpr .a2 = S
-          rw [ld₇ rfl, u₆.other _ (by decide), d₆.keep _ (by decide), ld₅ rfl,
-            k₄ _ (by decide) (by decide) (by decide) (by decide)]
-          exact hp.outOf rfl
-      obtain hi₇ : GInvK o s₀.mem s₇ b S D n R w icb 0 s₇ :=
-        ⟨by omega_arith, by rw [a3₇]; simp, by rw [hsr]; simp, by rw [a4₇]; simp [n], hb₇, rfl,
-          rfl, rfl, rfl, rfl, Frame.refl _ _, by
-            rw [show numW s₇.mem b = numW s₄.mem b from
-              fK.readW (Region.contains_self _ _) (kdj (by omega_using []) (by omega_using [])) (by decide),
-              num₄, icb_lo]
-            simp [icb],
-          dataInv_frame fK (fun r hr => dDS.sub_right (kX r hr)) (fun r hr => hp.sS.sub_right (kX r hr)) n16 data₄⟩
-      refine WP.mono (bsGroups_ok hs₇ a3₇ hsr hp.inPlace hi₇) fun s₈ gd => ⟨gd.base, gd.wr.trans wr₇', ?_, gd.data⟩
-      refine (fK.sub fun r hr => ?_).trans (gd.frame.mono fun r hr => List.mem_cons_of_mem _ hr)
-      simp only [List.mem_cons, List.not_mem_nil, or_false] at hr
-      rcases hr with rfl | rfl
-      · exact ⟨_, List.mem_cons_of_mem _ (List.mem_cons_self ..), fun _ h => h⟩
-      · exact ⟨_, List.mem_cons_self .., fun _ h => h⟩
-    · -- Fewer, with the round keys as they are.
-      refine WP.seq ?_
-      rw [WP.block_append_iff (M := isa)]
-      refine bsSrc_wp (o := o) fun s₅ ld₅ ok₅ mem₅ rd₅ wr₅ sp₅ => ?_
-      refine bsKb_wp (s := s₅) (R := R)
-        (by rw [ok₅ _ (by decide), k₄ _ (by decide) (by decide) (by decide) (by decide)]; simp [R])
-        hR14 fun s₆ kb₆ o₆ m₆ rd₆ wr₆ sp₆ => ?_
-      obtain k₆ : ∀ r, r ≠ t0 → r ≠ .ra → r ≠ .a2 → s₆.gpr r = s₄.gpr r :=
-        fun r h0 h4 h5 => by rw [o₆ r h0 h4, ok₅ r h5]
-      obtain hb₆ : s₆.gpr sb = b := by rw [k₆ _ (by decide) (by decide) (by decide)]; exact hb₄
-      obtain rd₆' : s₆.rd = s₄.rd := by rw [rd₆, rd₅]
-      obtain wr₆' : s₆.wr = s₄.wr := by rw [wr₆, wr₅]
-      obtain m₆' : s₆.mem = s₄.mem := by rw [m₆, mem₅]
-      obtain a0₆ : s₆.gpr .a0 = BK := by rw [k₆ _ (by decide) (by decide) (by decide), a0₄]
-      obtain a3₆ : s₆.gpr .a3 = D := by rw [k₆ _ (by decide) (by decide) (by decide), a3₄]
-      obtain a4₆ : s₆.gpr .a4 = s₀.gpr .a4 := by rw [k₆ _ (by decide) (by decide) (by decide), a4₄]
-      obtain hs : GSetupK (encrypt4K .ra) s₆ X b S D n R w icb :=
-        { scr := ⟨by rw [wr₆']; exact hscr₄.wr, hb₆⟩
-          base := hb₆
-          masks := by rw [m₆']; exact mk₄
-          dat := by rw [wr₆', wr₄']; exact hwD
-          src := by rw [rd₆', rd₄', wr₆', wr₄']; exact hp.src
-          alias := hp.alias
-          hn := n16
-          sep := dDS
-          ssep := hp.sS
-          crypt_ok := fun s₁ scr hb mk ha hra hrd hwr hf _ hin => encrypt4K_ok (K := ⟨BK, 960⟩)
-            { scr := scr
-              masks := mk
-              rounds := hR
-              kbr := by decide
-              k0 := by rw [ha, hra, ← kb₆, a0₆, ok₅ _ (by decide), a0₄]
-              kin := fun j hj k hk => ⟨_, List.mem_append_left _ (by rw [hrd, rd₆', rd₄']; exact hp.keys),
-                by rw [ha, a0₆]; exact kc j hj k hk⟩
-              kal := by rw [ha, a0₆]; exact hp.kal
-              kat := by rw [ha, a0₆]; exact kc
-              kd := by rw [hb]; exact kd _ (by simp [gRegions])
-              keys := by rw [ha, a0₆]; exact keysAt_frameK hf kd kc (by rw [m₆']; exact kat₄) } hin
-          lo := by rw [m₆']; exact lo₄
-          hi := by rw [m₆']; exact hi₄ }
-      obtain hsr : s₆.gpr (srcReg o) = S := by
-        cases o with
-        | false => exact a3₆.trans (hp.inPlace rfl).symm
-        | true =>
-          show s₆.gpr .a2 = S
-          rw [o₆ _ (by decide) (by decide), ld₅ rfl, k₄ _ (by decide) (by decide) (by decide) (by decide)]
-          exact hp.outOf rfl
-      refine WP.mono (Q := GDone s₀.mem s₆ b S D n R w icb) ?_ fun s₇ gd => ⟨gd.base, gd.wr.trans wr₆',
-        by rw [← m₆']; exact gd.frame.mono fun r hr => List.mem_cons_of_mem _ hr, gd.data⟩
-      refine WP.ite (decide (n = 0)) (eval_zero_ofNat _ _ (by omega_arith)
-        (by rw [a4₆]; simp [n])) (fun h0 => ?_) (fun h0 => ?_)
-      · have hn0 : n = 0 := by simpa using h0
-        exact WP.block_nil ⟨hb₆, rfl, rfl, rfl, rfl, Frame.refl _ _, fun i hi => absurd hi (by omega_arith)⟩
-      · have hn0 : n ≠ 0 := by simpa using h0
-        exact bsGroups_ok hs a3₆ hsr hp.inPlace
-          ⟨by omega_arith, by rw [a3₆]; simp, by rw [hsr]; simp, by rw [a4₆]; simp [n], hb₆, rfl,
-            rfl, rfl, rfl, rfl, Frame.refl _ _, by rw [m₆', num₄, icb_lo]; simp [icb], by rw [m₆']; exact data₄⟩
-  -- Nothing after the prologue writes the slots below the masks or our return address's.
-  obtain slotD : ∀ {x lx}, 320 ≤ x → x + lx ≤ 8 * 59 ∨ 8 * 62 ≤ x → x + lx ≤ 1024 →
-      ∀ r ∈ (⟨b + BitVec.ofNat 64 1024, 960⟩ : Region) :: gRegions b D n,
-        Region.Disjoint ⟨b + BitVec.ofNat 64 x, lx⟩ r := by
-    intro x lx h1 h2 h3 r hr
-    simp only [gRegions, List.mem_cons, List.not_mem_nil, or_false] at hr
-    rcases hr with rfl | rfl | rfl | rfl
-    · exact Offset.disjoint b (by omega_arith) (by omega_arith) (by omega_arith)
-    · exact Offset.disjoint_base b (by omega_arith) (by omega_arith)
-    · exact Offset.disjoint b (by omega_arith) (by omega_arith) (by omega_arith)
-    · exact (dDS.sub_right (scr_part X (by omega_arith))).symm
-  -- The epilogue.
-  obtain sv : Spill.Saved b s₁.gpr savedOffs s₇.mem := by
+  obtain sv₄ : Spill.Saved b s₁.gpr savedOffs s₄.mem := by
     obtain dS : ∀ r ∈ [(⟨b + BitVec.ofNat 64 416, 48⟩ : Region), ⟨b + BitVec.ofNat 64 512, 96⟩],
         Region.Disjoint ⟨b + BitVec.ofNat 64 320, 96⟩ r := fun r hr => by
       simp only [List.mem_cons, List.not_mem_nil, or_false] at hr
@@ -923,45 +1049,10 @@ theorem correctBsWith {o : Bool} {s₀ : State} {S : Addr} {w : List Byte} (hp :
       rcases hr with rfl | rfl
       · exact Offset.disjoint b (by omega_using []) (by omega_using []) (by omega_using [])
       · exact (dCb.sub_right (Offset.sub_base b (by omega_using []))).symm
-    obtain dG := slotD (x := 320) (lx := 96) (by omega_using []) (by omega_using []) (by omega_using [])
-    exact ((sv₁.frame_in savedOffs_range fm₂ dS).frame_in savedOffs_range fS dS2).frame_in
-      savedOffs_range fr₇ dG
-  obtain hscr₇ : Scr s₇ X 2048 := ⟨by rw [wr₇, wr₄']; exact hwS, by rw [base₇]⟩
-  rw [WP.block_append_iff (M := isa), restoreRegs_eq]
-  refine WP.mono (Spill.restore_wp (B := b) (by rw [← hb₁]; exact hscr₁.al) base₇ savedOffs_ho
-    savedOffs_restorable (fun p hp => ⟨_, List.mem_append_right _ hscr₇.wr, by
-      rw [← base₇]
-      exact hscr₇.contains (by have := savedOffs_range p hp; omega_using [this]) (by decide)⟩) sv)
-    fun s₈ rs₈ => ?_
-  obtain hb₈ : s₈.gpr sb = b := by rw [rs₈.other sb (by decide), base₇]
-  refine srcRestore_wp (o := true) (X := X) ⟨by rw [rs₈.wr]; exact hscr₇.wr, hb₈⟩ hb₈
-    fun s₉ ok₉ ra₉ mem₉ => ?_
-  refine ⟨fun r hr => ?_, ?_, ?_, ?_⟩
-  · have hr' : r ∈ savedOffs.map Prod.fst := by rw [savedOffs_regs]; exact hr
-    obtain h1 : r ≠ sb := by revert hr; revert r; decide
-    obtain h2 : r ≠ .ra := by revert hr; revert r; decide
-    rw [ok₉ r h2, rs₈.gpr_of (.inl hr'), o₁ r h1]
-  · rw [ra₉, ite_eq_left rfl, rs₈.mem, fr₇.readW (Region.contains_self _ _)
-      (slotD (x := 8 * 62) (lx := 8) (by omega_using []) (by omega_using []) (by omega_using []))
-      (by decide), slot₄, hvs]
-  · show Spec.Gcm.blocksAt s₉.mem D n = _
-    rw [mem₉, rs₈.mem]
-    exact ctr32_of_dataInv data₇
-  · show Spec.Gcm.blockAt s₉.mem ctr = _
-    rw [mem₉, rs₈.mem]
+    exact (sv₁.frame_in savedOffs_range fm₂ dS).frame_in savedOffs_range fS dS2
+  obtain ctr₄ : Spec.Gcm.blockAt s₄.mem ctr = Nat.repeat Spec.Gcm.inc32 n icb := by
     refine ctr_after fun k hk => ?_
-    obtain hC : ∀ {m m' : Mem} {rs : List Region}, Frame rs m m' →
-        (∀ r ∈ rs, Region.Disjoint ⟨ctr, 16⟩ r) →
-        m' (ctr + BitVec.ofNat 64 k) = m (ctr + BitVec.ofNat 64 k) :=
-      fun hf hd => hf.bytes hd (by simp) hk
-    rw [hC fr₇ (fun r hr => by
-        simp only [gRegions, List.mem_cons, List.not_mem_nil, or_false] at hr
-        rcases hr with rfl | rfl | rfl | rfl
-        · exact dCb.sub_right (Offset.sub_base b (by omega_using []))
-        · exact dCb.sub_right (Region.sub_prefix (by omega_using []))
-        · exact dCb.sub_right (Offset.sub_base b (by omega_using []))
-        · exact dCD),
-      m₄, m₃, setup_ctr dCb hk, m02 (x := 12) (lx := 4) (by omega_using []) (by omega_using [])]
+    rw [m₄, m₃, setup_ctr dCb hk, m02 (x := 12) (lx := 4) (by omega_using []) (by omega_using [])]
     obtain e7 : BitVec.ofNat 64 (s₀.gpr .a4).toNat = s₂.gpr .a4 := by
       rw [k₂ _ (by decide) (by decide) (by decide)]; simp
     split
@@ -975,6 +1066,315 @@ theorem correctBsWith {o : Bool} {s₀ : State} {S : Addr} {w : List Byte} (hp :
       rw [fm₂.bytes (R := ⟨ctr, 16⟩) dcM (by simp) hk, f₁.bytes (R := ⟨ctr, 16⟩) dcS (by simp) hk,
         f0s.bytes (R := ⟨ctr, 16⟩) dcV (by simp) hk]
     · rw [e7]
+  exact { scr := hscr₄
+          base := hb₄
+          masks := mk₄
+          kat := kat₄
+          keep := k₄
+          ev := ev₄
+          lo := lo₄
+          hi := hi₄
+          num := by rw [num₄, lo32_ext, icb_lo]; exact (BitVec.add_zero _).symm
+          data := data₄
+          saved := ⟨s₁.gpr, sv₄, fun r hr => o₁ r (by revert hr; revert r; decide)⟩
+          raSlot := slot₄.trans hvs
+          ctrOut := ctr₄
+          rd := rd₄'
+          wr := wr₄'
+          sp := by rw [sp₄, sp₃, sp₂, show s₁'.sp = s₁.sp by rw [← hS], spv, sp₁z] }
+
+theorem aPre_ok {o : Bool} {s₀ : State} {S : Addr} {w : List Byte} (hp : BPre o s₀ S w) {s₄ : State}
+    (hm : BMid o s₀ S w s₄) (h8 : 8 ≤ (s₀.gpr .a4).toNat) : WP isa (bsAPre o) s₄ (AMid o s₀ S w s₄) := by
+  have hwD := hp.wD
+  have dKS := hp.dKS
+  have dDS := hp.dDS
+  have hR := hp.rounds
+  obtain n16 : 16 * (s₀.gpr .a4).toNat < 2 ^ 64 := by
+    refine Nat.lt_of_not_le fun hc => hp.dCD (s₀.gpr .a2) (by simp [Region.Contains]) ?_
+    simp only [Region.Contains]
+    have := (s₀.gpr .a2 - s₀.gpr .a3).isLt
+    omega_arith
+  obtain hR14 : (s₀.gpr .a1).toNat ≤ 14 := by omega_arith
+  let X := s₀.gpr .a5
+  let b := cbase s₀
+  let R := (s₀.gpr .a1).toNat
+  let n := (s₀.gpr .a4).toNat
+  let D := s₀.gpr .a3
+  let BK := s₀.gpr .a0
+  let icb := cicb s₀
+  obtain hscr₄ := hm.scr
+  obtain hb₄ : s₄.gpr sb = b := hm.base
+  obtain mk₄ := hm.masks
+  obtain kat₄ := hm.kat
+  obtain k₄ := hm.keep
+  obtain lo₄ := hm.lo
+  obtain hi₄ := hm.hi
+  obtain rd₄' := hm.rd
+  obtain wr₄' := hm.wr
+  obtain a0₄ : s₄.gpr .a0 = BK := k₄ _ (by decide) (by decide) (by decide) (by decide)
+  obtain a3₄ : s₄.gpr .a3 = D := k₄ _ (by decide) (by decide) (by decide) (by decide)
+  obtain a4₄ : s₄.gpr .a4 = s₀.gpr .a4 := k₄ _ (by decide) (by decide) (by decide) (by decide)
+  have hn8 : 8 ≤ n := by simpa using h8
+  unfold bsAPre
+  refine WP.seq (bsConvSetup_wp (R := R) (by
+      rw [k₄ _ (by decide) (by decide) (by decide) (by decide)]; simp [R]) hR14
+    fun s₅ ld₅ a0₅ a2₅ a1₅ o₅ m₅ rd₅ wr₅ sp₅ => ?_)
+  obtain hb₅ : s₅.gpr sb = b := by
+    rw [o₅ _ (by decide) (by decide) (by decide) (by decide) (by decide)]; exact hb₄
+  obtain hscr₅ : Scr s₅ X 2048 := ⟨by rw [wr₅]; exact hscr₄.wr, hb₅⟩
+  obtain hk : BsSetup s₅ X b BK R w :=
+    { scr := hscr₅
+      base := hb₅
+      masks := by rw [m₅]; exact mk₄
+      key := List.mem_append_left _ (by rw [rd₅, rd₄']; exact hp.keys)
+      kal := hp.kal
+      sep := dKS
+      rounds := hR14
+      keys := by rw [m₅]; exact kat₄ }
+  refine WP.seq (WP.mono (bsConvLoop_ok hk
+    { hj := Nat.le_refl _
+      a1 := a1₅
+      a0 := by rw [a0₅, a0₄]
+      a2 := by rw [a2₅, hb₄]; simp [keyAddr]
+      rd := rfl
+      wr := rfl
+      sp := rfl
+      keep := fun _ _ => rfl
+      frame := Frame.refl _ _
+      done := fun i h1 h2 => absurd h2 (by omega_arith) }) fun s₆ d₆ => ?_)
+  unfold keyDone
+  rw [List.singleton_append]
+  refine wp_addi (imm := 64) (by decide) fun s₆' u₆ =>
+    srcLoad_wp (o := o) (s := s₆') fun s₇ ld₇ ok₇ mem₇ rd₇ wr₇ sp₇ => ?_
+  obtain g₇ : ∀ r ∈ [Reg.ra, .a3, .a4, .a5], s₇.gpr r = s₅.gpr r := fun r hr => by
+    rw [ok₇ r (by simp at hr; rcases hr with rfl | rfl | rfl | rfl <;> decide),
+      u₆.other r (by simp at hr; rcases hr with rfl | rfl | rfl | rfl <;> decide),
+      d₆.keep r (not_ctr_writes r hr)]
+  obtain a3₇ : s₇.gpr .a3 = D := by
+    rw [g₇ _ (by simp), o₅ _ (by decide) (by decide) (by decide) (by decide) (by decide), a3₄]
+  obtain a4₇ : s₇.gpr .a4 = s₀.gpr .a4 := by
+    rw [g₇ _ (by simp), o₅ _ (by decide) (by decide) (by decide) (by decide) (by decide), a4₄]
+  obtain hb₇ : s₇.gpr sb = b := by rw [show sb = .a5 from rfl, g₇ _ (by simp)]; exact hb₅
+  obtain wr₇' : s₇.wr = s₄.wr := by rw [wr₇, u₆.wr, d₆.wr, wr₅]
+  obtain rd₇' : s₇.rd = s₄.rd := by rw [rd₇, u₆.rd, d₆.rd, rd₅]
+  obtain fK : Frame (kRegions b) s₄.mem s₇.mem := by rw [mem₇, u₆.mem, ← m₅]; exact d₆.frame
+  obtain kdj : ∀ {x lx}, 320 ≤ x → x + lx ≤ 1024 → ∀ r ∈ kRegions b,
+      Region.Disjoint ⟨b + BitVec.ofNat 64 x, lx⟩ r := by
+    intro x lx h1 h2 r hr
+    simp only [List.mem_cons, List.not_mem_nil, or_false] at hr
+    rcases hr with rfl | rfl
+    · exact Offset.disjoint_base _ h1 (by omega_arith)
+    · exact Offset.disjoint _ (by omega_arith) (by omega_arith) (by omega_arith)
+  obtain kX : ∀ r ∈ kRegions b, Region.Sub r ⟨X, 2048⟩ := frame_regions hscr₄ hb₄
+  obtain K0 : s₇.gpr .a0 = b + BitVec.ofNat 64 (1920 - 64 * R) := by
+    rw [ok₇ _ (by decide), u₆.gpr, d₆.a2]; exact BitVec.sub_add_cancel _ _
+  obtain hg : GSetup s₇ X b S D n R w icb :=
+    { scr := ⟨by rw [wr₇']; exact hscr₄.wr, hb₇⟩
+      base := hb₇
+      masks := masks_kept fK mk₄
+      dat := by rw [wr₇', wr₄']; exact hwD
+      src := by rw [rd₇', rd₄', wr₇', wr₄']; exact hp.src
+      alias := hp.alias
+      hn := n16
+      sep := dDS
+      ssep := hp.sS
+      rounds := hR
+      keys := fun j hj => by
+        rw [mem₇, u₆.mem]
+        have e : b + BitVec.ofNat 64 (1920 - 64 * R) + BitVec.ofNat 64 (64 * j) = keyAddr b R j := by
+          rw [Offset.add_add, keyAddr]; congr 2; omega_arith
+        rw [e]; exact d₆.keys j hj
+      lo := by
+        rw [show cloW s₇.mem b = cloW s₄.mem b from
+          fK.readW (Region.contains_self _ _) (kdj (by omega_using []) (by omega_using [])) (by decide)]
+        exact lo₄
+      hi := by
+        rw [show chiLo s₇.mem b = chiLo s₄.mem b from
+          fK.readW (Region.contains_self _ _) (kdj (by omega_using []) (by omega_using [])) (by decide)]
+        exact hi₄ }
+  obtain hsr : s₇.gpr (srcReg o) = S := by
+    cases o with
+    | false => exact a3₇.trans (hp.inPlace rfl).symm
+    | true =>
+      show s₇.gpr .a2 = S
+      rw [ld₇ rfl, u₆.other _ (by decide), d₆.keep _ (by decide), ld₅ rfl,
+        k₄ _ (by decide) (by decide) (by decide) (by decide)]
+      exact hp.outOf rfl
+  exact { setup := hg
+          a0 := K0
+          a3 := a3₇
+          a4 := a4₇
+          sr := hsr
+          num := by
+            rw [show numW s₇.mem b = numW s₄.mem b from
+              fK.readW (Region.contains_self _ _) (kdj (by omega_using []) (by omega_using [])) (by decide)]
+            exact hm.num
+          data := dataInv_frame fK (fun r hr => dDS.sub_right (kX r hr)) (fun r hr => hp.sS.sub_right (kX r hr))
+            n16 hm.data
+          fK := fK
+          rd := rd₇'
+          wr := wr₇'
+          sp := by rw [sp₇, u₆.sp, d₆.sp, sp₅] }
+
+/-- From eight blocks: the groups of `vg_aes_ctr32`. -/
+theorem branchA {o : Bool} {s₀ : State} {S : Addr} {w : List Byte} (hp : BPre o s₀ S w) {s₄ : State}
+    (hm : BMid o s₀ S w s₄) (h8 : 8 ≤ (s₀.gpr .a4).toNat) : WP isa (bsA o) s₄ (QB s₀ S w s₄) := by
+  unfold bsA
+  refine wp_split3 (WP.mono (aPre_ok hp hm h8) fun s₇ am => ?_)
+  have hg := am.setup
+  obtain hi₇ : GInvK o s₀.mem s₇ (cbase s₀) S (s₀.gpr .a3) (s₀.gpr .a4).toNat (s₀.gpr .a1).toNat w (cicb s₀) 0 s₇ :=
+    ⟨by omega_using [h8], by rw [am.a3]; simp, by rw [am.sr]; simp, by rw [am.a4]; simp, hg.base, rfl,
+      rfl, rfl, rfl, rfl, Frame.refl _ _, am.num, am.data⟩
+  refine WP.mono (ctrGroups_ok (hg.dsetup hp.inPlace) hi₇ (callA_ok hg am.a0 hi₇) (fun g s hu => callU_ok hg am.a0 _ g s hu))
+    fun s₈ gd => ⟨gd.base, gd.wr.trans am.wr, gd.rd.trans am.rd, gd.sp.trans am.sp, ?_, gd.data⟩
+  refine (am.fK.sub fun r hr => ?_).trans (gd.frame.mono fun r hr => List.mem_cons_of_mem _ hr)
+  simp only [List.mem_cons, List.not_mem_nil, or_false] at hr
+  rcases hr with rfl | rfl
+  · exact ⟨_, List.mem_cons_of_mem _ (List.mem_cons_self ..), fun _ h => h⟩
+  · exact ⟨_, List.mem_cons_self .., fun _ h => h⟩
+
+/-- Fewer: the groups with the round keys bitsliced. -/
+theorem branchB {o : Bool} {s₀ : State} {S : Addr} {w : List Byte} (hp : BPre o s₀ S w) {s₄ : State}
+    (hm : BMid o s₀ S w s₄) : WP isa (bsB o) s₄ (QB s₀ S w s₄) := by
+  obtain n16 : 16 * (s₀.gpr .a4).toNat < 2 ^ 64 := by
+    refine Nat.lt_of_not_le fun hc => hp.dCD (s₀.gpr .a2) (by simp [Region.Contains]) ?_
+    simp only [Region.Contains]
+    have := (s₀.gpr .a2 - s₀.gpr .a3).isLt
+    omega_arith
+  obtain kc : KeysIn ⟨s₀.gpr .a0, 960⟩ (s₀.gpr .a0) (s₀.gpr .a1).toNat := fun j hj k hk => by
+    have hR := hp.rounds
+    rw [wordAddr, Offset.add_add]
+    exact Offset.contains_base _ (by omega_arith) (by omega_arith)
+  unfold bsB
+  refine WP.seq (bsSrc_wp (o := o) fun s₆ ld₆ ok₆ mem₆ rd₆ wr₆ sp₆ => ?_)
+  obtain k₆ : ∀ r, r ≠ t0 → r ≠ t1 → r ≠ t2 → r ≠ sb → r ≠ .a2 → s₆.gpr r = s₀.gpr r :=
+    fun r h0 h1 h2 h3 h4 => by rw [ok₆ r h4, hm.keep r h0 h1 h2 h3]
+  obtain hb₆ : s₆.gpr sb = cbase s₀ := by rw [ok₆ _ (by decide)]; exact hm.base
+  refine WP.ite (decide ((s₀.gpr .a4).toNat = 0)) (eval_zero_ofNat _ _ (by omega_using [n16])
+    (by rw [k₆ _ (by decide) (by decide) (by decide) (by decide) (by decide)]; simp)) (fun h0 => ?_) (fun h0 => ?_)
+  · have hn0 : (s₀.gpr .a4).toNat = 0 := by simpa using h0
+    refine WP.block_nil ⟨hb₆, wr₆, rd₆, sp₆, by rw [mem₆]; exact Frame.refl _ _, fun i hi => absurd hi (by omega_using [hn0, hi])⟩
+  · have hn0 : (s₀.gpr .a4).toNat ≠ 0 := by simpa using h0
+    obtain hsr : s₆.gpr (srcReg o) = S := by
+      cases o with
+      | false => exact (k₆ _ (by decide) (by decide) (by decide) (by decide) (by decide)).trans (hp.inPlace rfl).symm
+      | true =>
+        show s₆.gpr .a2 = S
+        rw [ld₆ rfl, hm.keep _ (by decide) (by decide) (by decide) (by decide)]
+        exact hp.outOf rfl
+    obtain hd : DSetup o s₆ (s₀.gpr .a5) (cbase s₀) S (s₀.gpr .a3) (s₀.gpr .a4).toNat :=
+      ⟨hm.scr.congr wr₆ (by rw [hb₆, hm.base]), hb₆, by rw [wr₆, hm.wr]; exact hp.wD,
+        by rw [rd₆, wr₆, hm.rd, hm.wr]; exact hp.src, hp.alias, hp.inPlace, n16, hp.dDS, hp.sS⟩
+    obtain hk : KKeys s₆ (s₀.gpr .a5) (s₀.gpr .a0) (s₀.gpr .a1).toNat w :=
+      ⟨by rw [rd₆, hm.rd]; exact hp.keys, hp.kal, kc, by rw [mem₆]; exact hm.kat, hp.rounds, hp.dKS⟩
+    obtain a0₆ : s₆.gpr .a0 = s₀.gpr .a0 := k₆ _ (by decide) (by decide) (by decide) (by decide) (by decide)
+    obtain a1₆ : s₆.gpr .a1 = BitVec.ofNat 64 (s₀.gpr .a1).toNat := by
+      rw [k₆ _ (by decide) (by decide) (by decide) (by decide) (by decide)]; simp
+    obtain hi₆ : GInvK o s₀.mem s₆ (cbase s₀) S (s₀.gpr .a3) (s₀.gpr .a4).toNat (s₀.gpr .a1).toNat w (cicb s₀) 0 s₆ :=
+      ⟨by omega_using [hn0], by rw [k₆ _ (by decide) (by decide) (by decide) (by decide) (by decide)]; simp,
+        by rw [hsr]; simp, by rw [k₆ _ (by decide) (by decide) (by decide) (by decide) (by decide)]; simp, hb₆, rfl,
+        rfl, rfl, rfl, rfl, Frame.refl _ _, by rw [mem₆]; exact hm.num, by rw [mem₆]; exact hm.data⟩
+    obtain mk : MasksAt s₆.mem (cbase s₀) allKs := by rw [mem₆]; exact hm.masks
+    obtain lo : ∀ i < 8, ∀ j < 8, (cloW s₆.mem (cbase s₀)).getLsbD (8 * i + j) = (cicb s₀).getLsbD (8 * (15 - i) + j) := by
+      rw [mem₆]; exact hm.lo
+    obtain hi : ∀ i < 4, ∀ j < 8, (chiLo s₆.mem (cbase s₀)).getLsbD (8 * i + j) = (cicb s₀).getLsbD (8 * (7 - i) + j) := by
+      rw [mem₆]; exact hm.hi
+    refine WP.mono (ctrGroups_ok hd hi₆ (callAK_ok hd hk hp.dKD mk lo hi a0₆ a1₆ hi₆)
+      (fun g s hu => callUK_ok hd hk hp.dKD mk lo hi a0₆ g s (by rw [← a1₆]; exact hu)))
+      fun s₇ gd => ⟨gd.base, gd.wr.trans wr₆, gd.rd.trans rd₆, gd.sp.trans sp₆, ?_, gd.data⟩
+    rw [← mem₆]; exact gd.frame.mono fun r hr => List.mem_cons_of_mem _ hr
+
+/-- The branches and the epilogue. -/
+theorem restBs {o : Bool} {s₀ : State} {S : Addr} {w : List Byte} (hp : BPre o s₀ S w) {s₄ : State}
+    (hm : BMid o s₀ S w s₄) :
+    WP isa (bsRest o) s₄ fun s' =>
+      (∀ r ∈ RISCV64.preserved, s'.gpr r = s₀.gpr r) ∧ s'.gpr .ra = s₀.gpr .ra ∧
+        Spec.Gcm.blocksAt s'.mem (s₀.gpr .a3) (s₀.gpr .a4).toNat =
+          Spec.Gcm.ctr32 (Spec.Gcm.aesWith (s₀.gpr .a1).toNat w)
+            (Spec.Gcm.blockAt s₀.mem (s₀.gpr .a2)) (Spec.Gcm.blocksAt s₀.mem S (s₀.gpr .a4).toNat) ∧
+        Spec.Gcm.blockAt s'.mem (s₀.gpr .a2) =
+          Nat.repeat Spec.Gcm.inc32 (s₀.gpr .a4).toNat (Spec.Gcm.blockAt s₀.mem (s₀.gpr .a2)) := by
+  have dCS := hp.dCS
+  have dCD := hp.dCD
+  have dDS := hp.dDS
+  let X := s₀.gpr .a5
+  let b := cbase s₀
+  let n := (s₀.gpr .a4).toNat
+  let ctr := s₀.gpr .a2
+  let D := s₀.gpr .a3
+  obtain dCb : Region.Disjoint ⟨ctr, 16⟩ ⟨b, 2040⟩ := dCS.sub_right (scr_base X (by omega_using []))
+  unfold bsRest
+  refine WP.seq (WP.mono (WP.ite (decide (8 ≤ n)) hm.ev (fun h8 => branchA hp hm (by simpa using h8))
+    (fun _ => branchB hp hm)) fun s₇ ⟨base₇, wr₇, _, _, fr₇, data₇⟩ => ?_)
+  obtain ⟨G, sv₄, hG⟩ := hm.saved
+  obtain dD : ∀ {x lx}, x + lx + 7 ≤ 2048 → Region.Disjoint ⟨D, 16 * n⟩ ⟨b + BitVec.ofNat 64 x, lx⟩ :=
+    fun h => dDS.sub_right (scr_part X h)
+  obtain slotD : ∀ {x lx}, 320 ≤ x → x + lx ≤ 484 ∨ 496 ≤ x → x + lx ≤ 504 → x + lx ≤ 1024 →
+      ∀ r ∈ (⟨b + BitVec.ofNat 64 1024, 960⟩ : Region) :: uRegions b D n,
+        Region.Disjoint ⟨b + BitVec.ofNat 64 x, lx⟩ r := by
+    intro x lx h1 h2 h3 h4 r hr
+    simp only [List.mem_cons] at hr
+    rcases hr with rfl | hr
+    · exact Offset.disjoint b (by omega_arith) (by omega_arith) (by omega_arith)
+    · exact uRegions_disj h1 h2 (.inl h3) (.inl (by omega_arith)) (by omega_arith) (dD (by omega_arith)) r
+        (by simpa using hr)
+  obtain sv : Spill.Saved b G savedOffs s₇.mem :=
+    sv₄.frame_in savedOffs_range fr₇ (slotD (x := 320) (lx := 96) (by omega_using []) (.inl (by omega_using []))
+      (by omega_using []) (by omega_using []))
+  obtain hscr₇ : Scr s₇ X 2048 := ⟨by rw [wr₇]; exact hm.scr.wr, by rw [base₇]⟩
+  rw [WP.block_append_iff (M := isa), restoreRegs_eq]
+  refine WP.mono (Spill.restore_wp (B := b) (by have := hm.scr.al; rwa [hm.base] at this) base₇ savedOffs_ho
+    savedOffs_restorable (fun p hp => ⟨_, List.mem_append_right _ hscr₇.wr, by
+      have h := hscr₇.contains (d := p.2) (n := 8) (by have := savedOffs_range p hp; omega_using [this]) (by decide)
+      rwa [base₇] at h⟩) sv)
+    fun s₈ rs₈ => ?_
+  obtain hb₈ : s₈.gpr sb = b := by rw [rs₈.other sb (by decide), base₇]
+  refine srcRestore_wp (X := X) ⟨by rw [rs₈.wr]; exact hscr₇.wr, by rw [hb₈]⟩ hb₈ fun s₉ ok₉ ra₉ mem₉ => ?_
+  refine ⟨fun r hr => ?_, ?_, ?_, ?_⟩
+  · have hr' : r ∈ savedOffs.map Prod.fst := by rw [savedOffs_regs]; exact hr
+    obtain h2 : r ≠ .ra := by revert hr; revert r; decide
+    rw [ok₉ r h2, rs₈.gpr_of (.inl hr'), hG r hr]
+  · rw [ra₉, rs₈.mem, fr₇.readW (Region.contains_self _ _)
+      (slotD (x := 8 * 62) (lx := 8) (by omega_using []) (.inr (by omega_using [])) (by omega_using [])
+        (by omega_using [])) (by decide), hm.raSlot]
+  · show Spec.Gcm.blocksAt s₉.mem D n = _
+    rw [mem₉, rs₈.mem]
+    exact ctr32_of_dataInv data₇
+  · show Spec.Gcm.blockAt s₉.mem ctr = _
+    rw [mem₉, rs₈.mem, ← hm.ctrOut]
+    refine block_ext fun k hk => ?_
+    rw [toBytes_blockAt _ _ hk, toBytes_blockAt _ _ hk]
+    refine fr₇.bytes (R := ⟨ctr, 16⟩) (fun r hr => ?_) (by simp) hk
+    simp only [List.mem_cons, List.not_mem_nil, or_false] at hr
+    rcases hr with rfl | rfl | rfl | rfl | rfl | rfl
+    · exact dCb.sub_right (Offset.sub_base b (by omega_using []))
+    · exact dCb.sub_right (Region.sub_prefix (by omega_using []))
+    · exact dCb.sub_right (Offset.sub_base b (by omega_using []))
+    · exact dCD
+    · exact dCb.sub_right (Offset.sub_base b (by omega_using []))
+    · exact dCb.sub_right (Offset.sub_base b (by omega_using []))
+
+theorem correctBsWith {o : Bool} {s₀ : State} {S : Addr} {w : List Byte} (hp : BPre o s₀ S w) :
+    WP isa (Impl.Aes.RISCV64.ctr32BsWith o) s₀ fun s' =>
+      (∀ r ∈ RISCV64.preserved, s'.gpr r = s₀.gpr r) ∧ s'.gpr .ra = s₀.gpr .ra ∧
+        Spec.Gcm.blocksAt s'.mem (s₀.gpr .a3) (s₀.gpr .a4).toNat =
+          Spec.Gcm.ctr32 (Spec.Gcm.aesWith (s₀.gpr .a1).toNat w)
+            (Spec.Gcm.blockAt s₀.mem (s₀.gpr .a2)) (Spec.Gcm.blocksAt s₀.mem S (s₀.gpr .a4).toNat) ∧
+        Spec.Gcm.blockAt s'.mem (s₀.gpr .a2) =
+          Nat.repeat Spec.Gcm.inc32 (s₀.gpr .a4).toNat (Spec.Gcm.blockAt s₀.mem (s₀.gpr .a2)) :=
+  WP.seq (WP.mono (prefixBs hp) fun _ hm => restBs hp hm)
+
+theorem bpre_of {s₀ : State} (hp : Proof.Aes.ctr32BsRISCV64.pre s₀) : ∃ w, BPre false s₀ (s₀.gpr .a3) w := by
+  obtain ⟨hrd, hwr, dKC, dKD, dKS, dCD, dCS, dDS, -, hR, hal, w, hw⟩ := hp
+  obtain hwD : (⟨s₀.gpr .a3, 16 * (s₀.gpr .a4).toNat⟩ : Region) ∈ s₀.wr := by rw [hwr]; simp
+  exact ⟨w, by rw [hrd]; simp, by rw [hwr]; simp, hwD, by rw [hwr]; simp, List.mem_append_right _ hwD,
+    fun h => absurd h (by decide), fun _ => rfl, dKC, dKD, dKS, dCD, dCS, dDS, dCD.symm, dDS, .inl rfl, hR, hal, hw⟩
+
+theorem bpreTo_of {s₀ : State} (hp : Proof.Aes.ctr32BsToRISCV64.pre s₀) : ∃ w, BPre true s₀ (s₀.gpr .a6) w := by
+  obtain ⟨hrd, hwr, dKC, dKD, dKS, dCD, dCS, dDS, sC, sD, sS, -, -, hR, hal, w, hw⟩ := hp
+  exact ⟨w, by rw [hrd]; simp, by rw [hwr]; simp, by rw [hwr]; simp, by rw [hwr]; simp,
+    List.mem_append_left _ (by rw [hrd]; simp), fun _ => rfl, fun h => absurd h (by decide),
+    dKC, dKD, dKS, dCD, dCS, dDS, sC, sS, sD, hR, hal, hw⟩
 
 /-- In place. -/
 theorem correctBs {s₀ : State} (hp : Proof.Aes.ctr32BsRISCV64.pre s₀) :

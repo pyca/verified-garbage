@@ -76,8 +76,24 @@ pub(crate) mod vg_aes_ctr32;
 pub(crate) mod vg_aes_ctr32_bs;
 
 #[rustfmt::skip]
+#[path = "internal/vg_aes_ctr32_bs_groups.rs"]
+pub(crate) mod vg_aes_ctr32_bs_groups;
+
+#[rustfmt::skip]
 #[path = "internal/vg_aes_ctr32_bs_to.rs"]
 pub(crate) mod vg_aes_ctr32_bs_to;
+
+#[rustfmt::skip]
+#[path = "internal/vg_aes_ctr32_bs_to_groups.rs"]
+pub(crate) mod vg_aes_ctr32_bs_to_groups;
+
+#[rustfmt::skip]
+#[path = "internal/vg_aes_ctr32_groups.rs"]
+pub(crate) mod vg_aes_ctr32_groups;
+
+#[rustfmt::skip]
+#[path = "internal/vg_aes_ctr32_to_groups.rs"]
+pub(crate) mod vg_aes_ctr32_to_groups;
 
 #[rustfmt::skip]
 #[path = "internal/vg_aes_decrypt_blocks.rs"]

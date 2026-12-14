@@ -73,6 +73,38 @@ theorem batch_masks {s : State} {B K C D W : Addr} {R n : Nat}
 /-- The writes of the batch exclude the plaintext, ciphertext and authentication accumulator. -/
 abbrev maskFrame (st w : Addr) : List Region := [⟨w+256,256⟩,⟨st,16⟩,⟨w+512,2048⟩]
 
+/-- The arguments of the batch's call of `vg_aes_ctr32_bs`. -/
+theorem masksArgs_wp {V : Reg → BitVec 64} {sp : Addr} {s : State} {R n : Nat} {S D : Addr}
+    (L : Lay (V .s2) (V .s1) (V .s0)) (he : Env V sp s)
+    (hn : s.gpr .s5=BitVec.ofNat 64 n) (small : n≤240) (hr : V .s3=BitVec.ofNat 64 R)
+    (hR : R=10 ∨ R=12 ∨ R=14) (hb : BkIn (V .s7) (V .s2) (V .s1) (V .s0) sp R s.mem S D n s) :
+    WP isa (.block (([.li .t0 0] : List Instr) ++ VG.Impl.AesGcm.RISCV64.Contiguous.maskZero 16 ++
+      VG.Impl.AesGcm.RISCV64.Contiguous.maskArgs)) s fun a =>
+      CtrBsCall a (V .s7) (V .s2) (V .s1) (V .s0+256) (V .s0+512) R ((n+15)/16+1) ∧ a.sp = s.sp := by
+  rw [WP.block_append_iff]
+  rw [WP.block_append_iff]
+  apply Steps.wp_li (by decide : 0 < 2048)
+  intro v li
+  apply WP.block_nil
+  have ev := he.keep (fun r hr => li.other r (by revert r; decide)) li.sp li.rd li.wr
+  refine WP.mono (maskZero_wp li.gpr (ev.s0 ▸ L.wal) (ev.s0 ▸ ev.perm.w) (by decide : 16≤16)) fun u clear => ?_
+  have ug : u.gpr=v.gpr := by rw [clear.state]
+  have uk : Keeps' s u := by rw [clear.state]; exact ⟨li.rd,li.wr,li.sp⟩
+  have eu := he.keep (fun r hr => (congrFun ug r).trans (li.other r (by revert r; decide))) uk.sp uk.rd uk.wr
+  refine WP.mono (maskArgs_wp eu ((congrFun ug .s5).trans ((li.other _ (by decide)).trans hn)) small hr) ?_
+  intro a args
+  obtain ⟨a0,a1,a2,a3,a4,a5,am,ag,ak⟩ := args
+  have ea := eu.keep (fun r hr => ag r (by revert r; decide) (by revert r; decide) (by revert r; decide)
+    (by revert r; decide) (by revert r; decide) (by revert r; decide)) ak.sp ak.rd ak.wr
+  have f : Frame [⟨V .s0+256,256⟩] s.mem a.mem := by
+    rw [am,←li.mem,←ev.s0]; exact clear.frame
+  have disCtx : ∀ r ∈ [⟨V .s0+256,256⟩], (⟨V .s2,256⟩ : Region).Disjoint r := by
+    intro r hr; obtain rfl := List.mem_singleton.mp hr; exact L.cw'.sub_right (Lay.wSub (d := 256) (by decide))
+  have bk := hb.frame hR f (fun r hr => by obtain rfl := List.mem_singleton.mp hr; exact hb.w.sub_right (Lay.wSub (d := 256) (by decide)))
+    disCtx (ak.rd.trans uk.rd) (ak.wr.trans uk.wr)
+  have cnt : (n+15)/16+1 ≤ 16 := by omega
+  exact ⟨batchCall L ea a0 a1 a2 a3 a4 a5 hR cnt bk, ak.sp.trans uk.sp⟩
+
 theorem masks_wp {V : Reg → BitVec 64} {sp : Addr} {s : State} {R n : Nat} {S D : Addr}
     (L : Lay (V .s2) (V .s1) (V .s0)) (he : Env V sp s)
     (hn : s.gpr .s5=BitVec.ofNat 64 n) (small : n≤240) (hr : V .s3=BitVec.ofNat 64 R)

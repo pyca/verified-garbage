@@ -29,24 +29,33 @@ theorem maskData_rel {V : Reg → BitVec 64} {sp X D : Addr} {R : Nat} {ha hb : 
     (small : (V .s11).toNat≤240) : RelCT isa (Eq2 s t) (.seq masks shortXor) TT := by
   have prep {v : State} {H : Block} {aad : List Byte} (h : PayloadIn V sp X D R H aad v) :=
     masks_wp L h.env (n := (V .s11).toNat) (by simpa using h.len) small h.roundsReg h.rounds h.keys
+  have args {v : State} {H : Block} {aad : List Byte} (h : PayloadIn V sp X D R H aad v) :=
+    masksArgs_wp L h.env (n := (V .s11).toNat) (by simpa using h.len) small h.roundsReg h.rounds h.keys
   obtain ⟨_,cert⟩ : ∃ h, (taint.check (Taint.ofRegs [.s0,.s4,.s5,.s8]) shortXor h).isSome = true := ⟨_,by taint_decide⟩
-  refine rel_seq (rel_taint [.s0,.s1,.s3,.s5,.s7] (p.env.sp.trans q.env.sp.symm) ?_ (by taint_decide)) (prep p) (prep q)
+  obtain hsp : s.sp = t.sp := p.env.sp.trans q.env.sp.symm
+  have mrel : RelCT isa (Eq2 s t) masks TT := by
+    unfold masks
+    refine rel_seq (rel_taint [.s0,.s1,.s3,.s5,.s7] hsp ?_ (by taint_decide)) (args p) (args q)
+      fun u v ⟨cu,su⟩ ⟨cv,sv⟩ => ctrBs_rel (name := "vg_aes_ctr32_bs") fun a b ⟨ea,eb⟩ => ?_
+    · intro r hr
+      simp only [List.mem_cons,List.not_mem_nil,or_false] at hr
+      rcases hr with rfl | rfl | rfl | rfl | rfl
+      · exact p.env.s0.trans q.env.s0.symm
+      · exact p.env.s1.trans q.env.s1.symm
+      · exact p.env.s3.trans q.env.s3.symm
+      · exact p.len.trans q.len.symm
+      · exact (p.env.fr _ (by decide)).trans (q.env.fr _ (by decide)).symm
+    · subst ea eb
+      exact ⟨_, _, _, _, _, _, _, cu, cv, su.trans (hsp.trans sv.symm)⟩
+  refine rel_seq mrel (prep p) (prep q)
     fun u v ⟨eu,gu,_,_,_⟩ ⟨ev,gv,_,_,_⟩ => rel_taint [.s0,.s4,.s5,.s8] (eu.sp.trans ev.sp.symm) ?_ cert
-  · intro r hr
-    simp only [List.mem_cons,List.not_mem_nil,or_false] at hr
-    rcases hr with rfl | rfl | rfl | rfl | rfl
-    · exact p.env.s0.trans q.env.s0.symm
-    · exact p.env.s1.trans q.env.s1.symm
-    · exact p.env.s3.trans q.env.s3.symm
-    · exact p.len.trans q.len.symm
-    · exact (p.env.fr _ (by decide)).trans (q.env.fr _ (by decide)).symm
-  · intro r hr
-    simp only [List.mem_cons,List.not_mem_nil,or_false] at hr
-    rcases hr with rfl | rfl | rfl | rfl
-    · exact eu.s0.trans ev.s0.symm
-    · rw [gu _ (by decide),gv _ (by decide),p.src,q.src]
-    · rw [gu _ (by decide),gv _ (by decide),p.len,q.len]
-    · rw [gu _ (by decide),gv _ (by decide),p.dst,q.dst]
+  intro r hr
+  simp only [List.mem_cons,List.not_mem_nil,or_false] at hr
+  rcases hr with rfl | rfl | rfl | rfl
+  · exact eu.s0.trans ev.s0.symm
+  · rw [gu _ (by decide),gv _ (by decide),p.src,q.src]
+  · rw [gu _ (by decide),gv _ (by decide),p.len,q.len]
+  · rw [gu _ (by decide),gv _ (by decide),p.dst,q.dst]
 
 theorem longCtr_ct {c st w sp X D kb : Addr} {R n : Nat} (L : Lay c st w) :
     CT (CrMB true true kb c st w sp R X D n 0 0) (.seq (cryptWholeB true true) (cryptTailB true true)) := by
