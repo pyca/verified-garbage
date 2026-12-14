@@ -180,19 +180,26 @@ def xorTail (o w : Bool) : Prog isa :=
       (.block []))
     (.block [.li .a4 0]))
 
-/-- One group of (up to) four blocks. -/
-def group (crypt : Prog isa) (o w : Bool) : Prog isa :=
-  .seq (.block ctrBlocks)
-    (.seq crypt
-      (.seq (.block [shrI t0 .a4 2]) (.ite (.nonzero t0) (.block (xorFull o w)) (xorTail o w))))
+/-- The XOR phase of a group: four blocks, or the last one to three, by
+doublewords if `w`. -/
+def xorPhase (o w : Bool) : Prog isa :=
+  .seq (.block [shrI t0 .a4 2]) (.ite (.nonzero t0) (.block (xorFull o w)) (xorTail o w))
 
 /-- `t0 = 0` if the data (and the source) are at multiples of 8. -/
 def alignTest (o : Bool) : List Instr :=
   if o then [.logic .or t0 .a3 .a2, .logicImm .and t0 t0 7] else [.logicImm .and t0 .a3 7]
 
+/-- One group of (up to) four blocks: its counter blocks encrypted, and the
+XOR phase by doublewords if the data's addresses are multiples of 8, which
+they are or not for every group (they move by 64 bytes). -/
+def group (crypt : Prog isa) (o : Bool) : Prog isa :=
+  .seq (.block ctrBlocks)
+    (.seq crypt
+      (.seq (.block (alignTest o)) (.ite (.zero t0) (xorPhase o true) (xorPhase o false))))
+
+/-- The groups, by one loop whose groups choose their accesses. -/
 def ctrGroups (crypt : Prog isa) (o : Bool) : Prog isa :=
-  .seq (.block (alignTest o))
-    (.ite (.zero t0) (.loop (group crypt o true) (.nonzero .a4)) (.loop (group crypt o false) (.nonzero .a4)))
+  .loop (group crypt o) (.nonzero .a4)
 
 /-- Out of place, our return address into its slot and the source into `ra`,
 which the key loop does not write. -/
