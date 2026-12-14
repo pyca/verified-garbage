@@ -17,7 +17,9 @@ it wipes itself with nothing called in it: key expansion): of the `W` bytes
 of stack below `esp` that its contract reserves, the doublewords `ws` its
 code may leave different in two runs zeroed (`Impl/Scrub/X86/Sel.lean`),
 and the registers a callee may change cleared but the `rb` bits of the
-result, so that it returns without secret residue. -/
+result, so that it returns without secret residue. The modes one block at a
+time zero their working space's 59 granules by a loop (`lm := 4`,
+`Impl.StackScratch.X86.wipeL`). -/
 
 @[expose] public section
 
@@ -54,7 +56,7 @@ def ecbDecrypt : Prog isa :=
 /-- `Spec.TripleDes.cbcEncryptChainedApi`'s function as emitted. -/
 def cbcEncryptChained : Prog isa :=
   Impl.Scrub.X86.scrubSel 0 984 blockWords
-    (Impl.StackScratch.X86.withStackScratchWiped 968 4 236 Impl.TripleDes.X86.cbcEncryptChained)
+    (Impl.StackScratch.X86.withStackScratchWiped 968 4 236 Impl.TripleDes.X86.cbcEncryptChained (lm := 4))
 
 /-- `Spec.TripleDes.cbcDecryptChainedApi`'s function as emitted. -/
 def cbcDecryptChained : Prog isa :=
@@ -64,7 +66,7 @@ def cbcDecryptChained : Prog isa :=
 /-- `Spec.TripleDes.cfbEncryptApi`'s function as emitted. -/
 def cfbEncrypt : Prog isa :=
   Impl.Scrub.X86.scrubSel 0 984 blockWords
-    (Impl.StackScratch.X86.withStackScratchWiped 968 4 236 Impl.TripleDes.X86.cfbEncrypt)
+    (Impl.StackScratch.X86.withStackScratchWiped 968 4 236 Impl.TripleDes.X86.cfbEncrypt (lm := 4))
 
 /-- `Spec.TripleDes.cfbDecryptApi`'s function as emitted. -/
 def cfbDecrypt : Prog isa :=
@@ -74,31 +76,31 @@ def cfbDecrypt : Prog isa :=
 /-- `Spec.TripleDes.cfbEncryptFinalApi`'s function as emitted. -/
 def cfbEncryptFinal : Prog isa :=
   Impl.Scrub.X86.scrubSel 0 984 blockWords
-    (Impl.StackScratch.X86.withStackScratchWiped 968 4 236 Impl.TripleDes.X86.cfbEncryptFinal)
+    (Impl.StackScratch.X86.withStackScratchWiped 968 4 236 Impl.TripleDes.X86.cfbEncryptFinal (lm := 4))
 
 /-- `Spec.TripleDes.cfbDecryptFinalApi`'s function as emitted. -/
 def cfbDecryptFinal : Prog isa :=
   Impl.Scrub.X86.scrubSel 0 984 blockWords
-    (Impl.StackScratch.X86.withStackScratchWiped 968 4 236 Impl.TripleDes.X86.cfbDecryptFinal)
+    (Impl.StackScratch.X86.withStackScratchWiped 968 4 236 Impl.TripleDes.X86.cfbDecryptFinal (lm := 4))
 
 /-- `Spec.TripleDes.cfb8EncryptApi`'s function as emitted. -/
 def cfb8Encrypt : Prog isa :=
   Impl.Scrub.X86.scrubSel 0 984 blockWords
-    (Impl.StackScratch.X86.withStackScratchWiped 968 4 236 Impl.TripleDes.X86.cfb8Encrypt)
+    (Impl.StackScratch.X86.withStackScratchWiped 968 4 236 Impl.TripleDes.X86.cfb8Encrypt (lm := 4))
 
 /-- `Spec.TripleDes.cfb8DecryptApi`'s function as emitted. -/
 def cfb8Decrypt : Prog isa :=
   Impl.Scrub.X86.scrubSel 0 984 blockWords
-    (Impl.StackScratch.X86.withStackScratchWiped 968 4 236 Impl.TripleDes.X86.cfb8Decrypt)
+    (Impl.StackScratch.X86.withStackScratchWiped 968 4 236 Impl.TripleDes.X86.cfb8Decrypt (lm := 4))
 
 /-- `Spec.TripleDes.ofbApi`'s function as emitted. -/
 def ofb : Prog isa :=
   Impl.Scrub.X86.scrubSel 0 984 blockWords
-    (Impl.StackScratch.X86.withStackScratchWiped 968 4 236 Impl.TripleDes.X86.ofb)
+    (Impl.StackScratch.X86.withStackScratchWiped 968 4 236 Impl.TripleDes.X86.ofb (lm := 4))
 
 /-- `Spec.TripleDes.ofbFinalApi`'s function as emitted. -/
 def ofbFinal : Prog isa :=
   Impl.Scrub.X86.scrubSel 0 984 blockWords
-    (Impl.StackScratch.X86.withStackScratchWiped 968 4 236 Impl.TripleDes.X86.ofbFinal)
+    (Impl.StackScratch.X86.withStackScratchWiped 968 4 236 Impl.TripleDes.X86.ofbFinal (lm := 4))
 
 end VG.Impl.TripleDes.X86.Fn

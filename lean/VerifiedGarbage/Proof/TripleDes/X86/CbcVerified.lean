@@ -154,7 +154,7 @@ theorem cbcDecryptChained_verified :
 
 /-- `cbcEncryptChained` with its working space on the stack. -/
 theorem cbcEncryptChained_framed :
-    Verified X86.target (Impl.StackScratch.X86.withStackScratchWiped 968 4 236 cbcEncryptChained)
+    Verified X86.target (Impl.StackScratch.X86.withStackScratchWiped 968 4 236 cbcEncryptChained (lm := 4))
       (Spec.TripleDes.cbcEncryptChainedContract X86.abi 984) :=
   X86.Verified.stackScratchWiped (sig := Spec.TripleDes.cbcChainedSig) (nm := "scratch") (e := .u64)
     (n := 118) (post := Proof.TripleDes.cbcEncChainedPost X86.abi.ptrBits) (wa := true) (stack := 16)

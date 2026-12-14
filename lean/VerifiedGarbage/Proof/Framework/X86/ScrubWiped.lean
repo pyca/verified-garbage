@@ -139,7 +139,7 @@ theorem frameBase_eq {s : State} (h : bytes ≤ (s.gpr .esp).toNat) :
 
 /-- A run of `withStackScratchWiped` from `s`: `setArgs`, the code's run from
 `narrow s`, the wipe, which zeroes the buffer, and the frame's release. -/
-theorem wiped_run {c : Prog isa} {lp : Bool}
+theorem wiped_run {c : Prog isa} {lp : Bool} {lm : Nat}
     (h : Verified target c (Sig.scratchContract abi sig nm e n pre post false 0 leak))
     (hb : 8 + 4 * slots sig + n * e.size ≤ bytes ∧ bytes < 4096 ∧ bytes % 4 = 0)
     (hnsp : NoSp c) (hd : stackUse c ≤ 0) (hw : 4 * words = n * e.size)
@@ -149,9 +149,9 @@ theorem wiped_run {c : Prog isa} {lp : Bool}
       Curry.apply (sig.words abi.ptrBits) pre vs m₁ → Curry.apply (sig.words abi.ptrBits) pre vs m₂)
     {s : State} (hs : (sig.contract abi pre post false (0 + bytes) leak).pre s) :
     ∃ t s₃ s₄, Exec isa c (narrow sig e n bytes false s) t s₃ ∧
-      Exec isa (withStackScratchWiped bytes (slots sig) words c lp) s
+      Exec isa (withStackScratchWiped bytes (slots sig) words c lp lm) s
         (setArgsTrace bytes (s.gpr .esp - BitVec.ofNat 32 bytes) (slots sig) ++
-          (t ++ wipeTraceL (s.gpr .esp - BitVec.ofNat 32 bytes) (8 + 4 * slots sig) words lp))
+          (t ++ wipeTraceL (s.gpr .esp - BitVec.ofNat 32 bytes) (8 + 4 * slots sig) words lp lm))
         (popState bytes s s₄) ∧
       s₄.mem = zeroOn ((s.gpr .esp - BitVec.ofNat 32 bytes).setWidth 64) (8 + 4 * slots sig)
         (8 + 4 * slots sig + 4 * words) s₃.mem ∧ s₄.unknowns = s₃.unknowns := by
@@ -172,13 +172,13 @@ theorem wiped_run {c : Prog isa} {lp : Bool}
     (Nat.le_refl _) (Nat.le_refl _)
     (by have := (s.gpr .esp).isLt; omega_using [hEn, hst, hb, hw, this]) s₃ hesp₃ hmem
   have he' := Exec.seq he hex₄
-  have hnsp' : NoSp (.seq c (wipeL (8 + 4 * slots sig) words lp) : Prog isa) :=
+  have hnsp' : NoSp (.seq c (wipeL (8 + 4 * slots sig) words lp lm) : Prog isa) :=
     fun i hi => by
       simp only [instrs, List.mem_append] at hi
       rcases hi with hi | hi
       · exact hnsp i hi
       · exact wipeL_noSp _ _ i hi
-  have hd' : stackUse (.seq c (wipeL (8 + 4 * slots sig) words lp) : Prog isa) ≤ 0 := by
+  have hd' : stackUse (.seq c (wipeL (8 + 4 * slots sig) words lp lm) : Prog isa) ≤ 0 := by
     simp only [stackUse, wipeL_stackUse]; omega_using [hd]
   have ha' : abiPreserved (narrow sig e n bytes false s) s₄ := by
     refine ⟨fun q hq => ?_, ?_⟩
@@ -255,9 +255,10 @@ theorem args_of_pub {wa : Bool} {stack : Nat} (hpub : argsPub sig = true) (hl : 
 nothing and has no frame (so it writes no stack below the frame), never
 writes `esp`, and the function's code has no MMX instruction. One Boolean,
 which the call site proves by `lit_decide`. -/
-noncomputable def wipedSide (c : Prog isa) (bytes n words : Nat) (lp : Bool := true) : Bool :=
+noncomputable def wipedSide (c : Prog isa) (bytes n words : Nat) (lp : Bool := true) (lm : Nat := Impl.StackScratch.X86.loopMin) :
+    Bool :=
   c.noCalls && Nat.beq (stackK c) 0 && c.allInstrs (fun i => !Taint.clobbers i .esp) &&
-    calleeOk (withStackScratchWiped bytes n words c lp)
+    calleeOk (withStackScratchWiped bytes n words c lp lm)
 
 /-- `scrub rb` of code that wipes its own frame (`withStackScratchWiped`,
 with a wipe of all of its buffer), whose code in the frame `c` calls
@@ -276,10 +277,10 @@ false`, which `h` states), nor call or push below the frame (`wipedSide`),
 and the copies of the arguments must be public (`argsPub`). AArch64 has no
 such form: its code that wipes its own frame still zeroes the stack again
 in its cleanup. -/
-theorem verifiedScrubbedWiped {c : Prog isa} {lp : Bool}
+theorem verifiedScrubbedWiped {c : Prog isa} {lp : Bool} {lm : Nat}
     (h : Verified target c (Sig.scratchContract abi sig nm e n pre post false 0 leak))
     (hb : 8 + 4 * slots sig + n * e.size ≤ bytes ∧ bytes < 4096 ∧ bytes % 4 = 0)
-    (hw : 4 * words = n * e.size) (hs : wipedSide c bytes (slots sig) words lp = true)
+    (hw : 4 * words = n * e.size) (hs : wipedSide c bytes (slots sig) words lp lm = true)
     (hpre : ∀ vs m₁ m₂, vs.length = (sig.words abi.ptrBits).length →
       (∀ b ∈ Sig.bufs sig.params vs, ∀ a, b.1.Contains a 1 → m₁ a = m₂ a) →
       Curry.apply (sig.words abi.ptrBits) pre vs m₁ → Curry.apply (sig.words abi.ptrBits) pre vs m₂)
@@ -295,7 +296,7 @@ theorem verifiedScrubbedWiped {c : Prog isa} {lp : Bool}
     {rb : Nat} (erb : rb = sig.retBits abi.ptrBits)
     (hl : Sig.noLists sig.params = true := by decide)
     (hleak : Sig.LeakLocal abi.ptrBits sig leak := by trivial) (hpub : argsPub sig = true := by decide) :
-    VerifiedScrubbed target (scrub rb (withStackScratchWiped bytes (slots sig) words c lp))
+    VerifiedScrubbed target (scrub rb (withStackScratchWiped bytes (slots sig) words c lp lm))
       (sig.contract abi pre post false (0 + bytes) leak) rb := by
   simp only [wipedSide, Bool.and_eq_true, Nat.beq_eq, stackK_eq] at hs
   obtain ⟨⟨⟨hn, hd0⟩, hsp⟩, hm⟩ := hs
@@ -311,7 +312,7 @@ theorem verifiedScrubbedWiped {c : Prog isa} {lp : Bool}
     fun vs m₁ m₂ hl hb _ => hpre vs m₁ m₂ hl hb
   have hA : ScrubAbi abi := ScrubAbi.plain
   have hrb : rb = 0 ∨ rb = 32 ∨ rb = 64 := by rw [erb, hA.ptrBits]; exact retBits_cases sig
-  have hv : Verified target (withStackScratchWiped bytes (slots sig) words c lp)
+  have hv : Verified target (withStackScratchWiped bytes (slots sig) words c lp lm)
       (sig.contract abi pre post false (0 + bytes) leak) :=
     Verified.stackScratchWiped h hb hsp hd (by omega_using [hw]) hpre hpost hpostOut hsat hl hleak
   refine ⟨⟨fun s hs => ?_, fun s₁ s₂ t₁ t₂ u₁ u₂ p₁ p₂ hp e₁ e₂ => ?_, hv.2.2⟩, ?_, fun ty _ h => by cases ty <;> cases h⟩
@@ -327,8 +328,8 @@ theorem verifiedScrubbedWiped {c : Prog isa} {lp : Bool}
   · intro s₁ s₂ t₁ t₂ u₁ u₂ p₁ p₂ hp ho hu e₁ e₂
     -- Each run keeps what the calling convention preserves.
     have keep : ∀ {s u : State} {t : List Leak}, (sig.contract abi pre post false (0 + bytes) leak).pre s →
-        Exec isa (scrub rb (withStackScratchWiped bytes (slots sig) words c lp)) s t u →
-        ∃ w, Exec isa (withStackScratchWiped bytes (slots sig) words c lp) s t w ∧ Ends rb s u ∧
+        Exec isa (scrub rb (withStackScratchWiped bytes (slots sig) words c lp lm)) s t u →
+        ∃ w, Exec isa (withStackScratchWiped bytes (slots sig) words c lp lm) s t w ∧ Ends rb s u ∧
           u.mem = w.mem := by
       intro s u t hs h
       obtain ⟨w, a, b⟩ := exec_scrub hrb h

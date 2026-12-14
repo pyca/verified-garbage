@@ -1461,7 +1461,7 @@ theorem cfb8Decrypt_verified :
 
 /-- `ofb` with its working space on the stack. -/
 theorem ofb_framed :
-    Verified X86.target (Impl.StackScratch.X86.withStackScratchWiped 968 4 236 ofb)
+    Verified X86.target (Impl.StackScratch.X86.withStackScratchWiped 968 4 236 ofb (lm := 4))
       (Spec.TripleDes.ofbContract X86.abi 984) :=
   X86.Verified.stackScratchWiped (sig := Spec.TripleDes.ofbSig) (nm := "scratch") (e := .u64)
     (n := 118) (post := Proof.TripleDes.ofbPost X86.abi.ptrBits) (wa := true) (stack := 16)
@@ -1471,7 +1471,7 @@ theorem ofb_framed :
 
 /-- `cfbEncrypt` with its working space on the stack. -/
 theorem cfbEncrypt_framed :
-    Verified X86.target (Impl.StackScratch.X86.withStackScratchWiped 968 4 236 cfbEncrypt)
+    Verified X86.target (Impl.StackScratch.X86.withStackScratchWiped 968 4 236 cfbEncrypt (lm := 4))
       (Spec.TripleDes.cfbEncryptContract X86.abi 984) :=
   X86.Verified.stackScratchWiped (sig := Spec.TripleDes.cfbSig) (nm := "scratch") (e := .u64)
     (n := 118) (post := Proof.TripleDes.cfbEncPost X86.abi.ptrBits) (wa := true) (stack := 16)
@@ -1491,7 +1491,7 @@ theorem cfbDecrypt_framed :
 
 /-- `cfb8Encrypt` with its working space on the stack. -/
 theorem cfb8Encrypt_framed :
-    Verified X86.target (Impl.StackScratch.X86.withStackScratchWiped 968 4 236 cfb8Encrypt)
+    Verified X86.target (Impl.StackScratch.X86.withStackScratchWiped 968 4 236 cfb8Encrypt (lm := 4))
       (Spec.TripleDes.cfb8EncryptContract X86.abi 984) :=
   X86.Verified.stackScratchWiped (sig := Spec.TripleDes.cfb8Sig) (nm := "scratch") (e := .u64)
     (n := 118) (post := Proof.TripleDes.cfb8EncPost X86.abi.ptrBits) (wa := true) (stack := 16)
@@ -1501,7 +1501,7 @@ theorem cfb8Encrypt_framed :
 
 /-- `cfb8Decrypt` with its working space on the stack. -/
 theorem cfb8Decrypt_framed :
-    Verified X86.target (Impl.StackScratch.X86.withStackScratchWiped 968 4 236 cfb8Decrypt)
+    Verified X86.target (Impl.StackScratch.X86.withStackScratchWiped 968 4 236 cfb8Decrypt (lm := 4))
       (Spec.TripleDes.cfb8DecryptContract X86.abi 984) :=
   X86.Verified.stackScratchWiped (sig := Spec.TripleDes.cfb8Sig) (nm := "scratch") (e := .u64)
     (n := 118) (post := Proof.TripleDes.cfb8DecPost X86.abi.ptrBits) (wa := true) (stack := 16)
