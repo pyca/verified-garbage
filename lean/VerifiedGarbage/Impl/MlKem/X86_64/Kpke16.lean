@@ -79,14 +79,23 @@ def dmInnerY (k : Nat) : Prog isa :=
 
 variable (L : Kem) (A : Prims) (inner : Nat → Prog isa)
 
-/-- `Decompress_d(ByteDecode_d(b))` to `f`, inline, for `d = d_u` or `d_v`. -/
-def ddIn (b : Ptr) (d : Nat) (f : Ptr) : Prog isa :=
-  .seq (.block (lea .rdi b ++ [.mov32 .rsi (.imm (BitVec.ofNat 32 (32 * d))), .mov32 .rdx (.imm (BitVec.ofNat 32 d))] ++
-      lea .rcx f))
-    (L.dd A.codecs)
+/-- Polynomial `i ≤ k` of `u'` and `v'`, with `r12` at its bytes and `r14` at
+polynomial `i` of the working space: `cmp` tells `i = k`, which is `v'`
+(`d_v`, to polynomial `2k + 1`) rather than `u'[i]` (`d_u`, to `r14`); then
+the one inline `Decompress_d(ByteDecode_d(·))`, and the next `i`. -/
+def uvStep : Prog isa :=
+  .seq (.block (lea .rax (qP L.k) ++ [.alu .cmp .r14 (.reg .rax)]))
+    (.seq (.ite .e
+        (.block (lea .rdi (.r12, 0) ++ ([.mov32 .rsi (.imm (BitVec.ofNat 32 (32 * L.dv))),
+          .mov32 .rdx (.imm (BitVec.ofNat 32 L.dv))] : List Instr) ++ lea .rcx (qP (2 * L.k + 1))))
+        (.block (lea .rdi (.r12, 0) ++ ([.mov32 .rsi (.imm (BitVec.ofNat 32 (32 * L.du))),
+          .mov32 .rdx (.imm (BitVec.ofNat 32 L.du))] : List Instr) ++ lea .rcx (.r14, 0))))
+      (.seq (L.dd A.codecs)
+        (.block ([.alu .add .r12 (.imm (BitVec.ofNat 32 (32 * L.du))), .alu .add .r14 (.imm 1024)] ++
+          lea .rax (qP (L.k + 1)) ++ [.alu .cmp .r14 (.reg .rax)]))))
 
-/-- `u'[i]`. -/
-def uHat (i : Nat) : Prog isa := ddIn L A (.r13, 32 * L.du * i) L.du (qP i)
+/-- `u'` and `v'`: `uvStep` `k + 1` times. -/
+def uvLoop : Prog isa := .seq (.block ([.mov .r12 (.reg .r13)] ++ lea .r14 (qP 0))) (.loop (uvStep L A) .ne)
 
 /-- `ŝ[i]`. -/
 def sHat (i : Nat) : Prog isa := .seq (.block (lea .rdi (.rbp, 384 * i) ++ lea .rsi (qP (L.k + i)))) A.dec12
@@ -95,9 +104,6 @@ def sHat (i : Nat) : Prog isa := .seq (.block (lea .rdi (.rbp, 384 * i) ++ lea .
 def prod : Prog isa :=
   .seq (.block (lea .rdi (qP (2 * L.k)) ++ lea .rsi (qP L.k) ++ lea .rdx (qP 0) ++ lea .rcx (.rbx, 0)))
     (dmBody inner L.k)
-
-/-- `v'` to polynomial `2k + 1`. -/
-def vHat : Prog isa := ddIn L A (.r13, 32 * L.du * L.k) L.dv (qP (2 * L.k + 1))
 
 /-- `w = v' - NTT⁻¹(ŝ^⊺ ∘ NTT(u'))`, in polynomial `2k + 1`. -/
 def wSub : Prog isa := .seq (.block (lea .rdi (qP (2 * L.k + 1)) ++ lea .rsi (qP (2 * L.k)))) A.sub
@@ -110,8 +116,7 @@ def mOut : Prog isa :=
 
 /-- The body, between `pro` and `epi`. -/
 def decBody : Prog isa :=
-  .seq (seqR (uHat L A) 0 L.k) (.seq (seqR (sHat L A) 0 L.k)
-    (.seq (vHat L A) (.seq (prod L inner) (.seq (wSub L A) (mOut L A)))))
+  .seq (uvLoop L A) (.seq (seqR (sHat L A) 0 L.k) (.seq (prod L inner) (.seq (wSub L A) (mOut L A))))
 
 /-! ## `vg_mlkem*_kpke_encrypt` -/
 
