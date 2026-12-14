@@ -1086,6 +1086,23 @@ theorem dotRow_ok {s : State} {bo bf bg : Reg} (hf : bf ∉ [Reg.x13]) (hg : bg 
   · rw [← x15, ← h.mem]; exact ft
   · rw [← x15, polySum_map]; exact pt
 
+/-- `rowDot`: `dotW_ok` or `dotRow_ok`, with the registers of both. -/
+theorem rowDot_ok {s : State} {bo bf bg : Reg} (h0 : bo ≠ .x0) (hf : bf ∉ [Reg.x13]) (hg : bg ∉ [Reg.x13, .x14])
+    (hb : bo ∉ [Reg.x13, .x14, .x15]) {out f0 g0 k sf sg : Nat} (ho : out < 65536) (hf0 : f0 < 65536)
+    (hg0 : g0 < 65536) {terms : List (Nat × Nat)}
+    (hT : terms = (Impl.MlKem.AArch64.DotW.rowTerms k sf sg).map fun fg => (f0 + fg.1, g0 + fg.2))
+    {F G : (Nat × Nat) → Poly}
+    (hd : LoopDataW s bf bg (s.gpr bo + BitVec.ofNat 64 out) (s.syms "VG_MLKEM_GAMMA") terms
+      (polyValues F) (polyValues G) gammaValues) :
+    WP isa (Impl.MlKem.AArch64.DotW.rowDot bo bf bg out f0 g0 k sf sg terms) s fun t =>
+      Keep ([.x13, .x14, .x15] ++ (linkRegs ++ clob)) s t ∧ Frame [⟨s.gpr bo + BitVec.ofNat 64 out, 512⟩] s.mem t.mem ∧
+      PolyIsW 16 t.mem (s.gpr bo + BitVec.ofNat 64 out) (polySum terms F G) := by
+  unfold Impl.MlKem.AArch64.DotW.rowDot
+  split
+  · exact WP.mono (dotW_ok h0 ho terms hd) fun t ⟨kt, ft, pt⟩ =>
+      ⟨kt.mono fun r hr => List.mem_append_right _ (List.mem_append_right _ hr), ft, pt⟩
+  · exact dotRow_ok hf hg hb ho hf0 hg0 hT hd
+
 end VG.Proof.MlKem.AArch64.DotW
 
 end

@@ -534,12 +534,12 @@ theorem fusedW_tl {s₀ s : State} (hp : Pre P s₀) {mB : Mem} {v : BitVec 64} 
     {F G : (Nat × Nat) → Poly}
     (hd : DotW.LoopDataW s .x27 .x27 (s.gpr .x27 + BitVec.ofNat 64 (TP P)) (s.syms "VG_MLKEM_GAMMA") terms
       (Dot.polyValues F) (Dot.polyValues G) Dot.gammaValues) :
-    WP isa (DotW.dotRow .x27 .x27 .x27 (TP P) f0 g0 k sf sg) s fun s' =>
+    WP isa (DotW.rowDot .x27 .x27 .x27 (TP P) f0 g0 k sf sg terms) s fun s' =>
       TLW P s₀ mB v n i s' ∧
       Frame [R (kA s₀) 3 (TP P) 1024] s.mem s'.mem ∧
       PolyIsW 16 s'.mem (kA s₀ 3 + BitVec.ofNat 64 (TP P)) (Dot.polySum terms F G) := by
   have hw := hp.wf
-  refine WP.mono (DotW.dotRow_ok (by decide) (by decide) (by decide) (by lom) hf0 hg0 hT hd)
+  refine WP.mono (DotW.rowDot_ok (by decide) (by decide) (by decide) (by decide) (by lom) hf0 hg0 hT hd)
     fun t ⟨hk,hf,hpoly⟩ => ?_
   rw [h.c.kb.x27] at hf hpoly
   have hf' : Frame [R (kA s₀) 3 (TP P) 1024] s.mem t.mem :=

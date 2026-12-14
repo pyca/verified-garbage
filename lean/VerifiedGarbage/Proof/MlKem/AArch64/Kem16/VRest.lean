@@ -688,12 +688,12 @@ theorem fusedW_ok {s₀ s : State} (hp : Pre P L s₀) {off : Nat} (ho : PO P of
     (hT : terms = (DotW.rowTerms k sf sg).map fun fg => (f0 + fg.1, g0 + fg.2)) {F G : (Nat × Nat) → Poly}
     (hd : DotW.LoopDataW s .x27 .x27 (s.gpr .x27+BitVec.ofNat 64 off) (s.syms "VG_MLKEM_GAMMA") terms
       (Dot.polyValues F) (Dot.polyValues G) Dot.gammaValues) :
-    WP isa (DotW.dotRow .x27 .x27 .x27 off f0 g0 k sf sg) s fun t =>
+    WP isa (DotW.rowDot .x27 .x27 .x27 off f0 g0 k sf sg terms) s fun t =>
       KB P L s₀ t ∧ Frame [R (kA s₀) L.sc off 1024] s.mem t.mem ∧
       PolyIsW 16 t.mem (sA L s₀ off) (Dot.polySum terms F G) ∧ t.gpr .x24 = s.gpr .x24 := by
   have hw := hp.wf
   have hoff := ho.le
-  refine WP.mono (DotW.dotRow_ok (by decide) (by decide) (by decide) (by kom) hf0 hg0 hT hd) fun t ⟨kt,ft,pt⟩ => ?_
+  refine WP.mono (DotW.rowDot_ok (by decide) (by decide) (by decide) (by decide) (by kom) hf0 hg0 hT hd) fun t ⟨kt,ft,pt⟩ => ?_
   rw [e28 hk] at ft pt
   obtain ft' : Frame [R (kA s₀) L.sc off 1024] s.mem t.mem :=
     ft.sub fun r hr => ⟨_, List.mem_singleton_self _, by rw [List.mem_singleton.mp hr]; exact half_sub _⟩
@@ -707,12 +707,12 @@ theorem fusedWB_ok {s₀ s : State} (hp : Pre P L s₀) {off : Nat} (ho : PO P o
     (hT : terms = (DotW.rowTerms k sf sg).map fun fg => (f0 + fg.1, g0 + fg.2)) {F G : (Nat × Nat) → Poly}
     (hd : DotW.LoopDataW s bf .x27 (s.gpr .x27+BitVec.ofNat 64 off) (s.syms "VG_MLKEM_GAMMA") terms
       (Dot.polyValues F) (Dot.polyValues G) Dot.gammaValues) :
-    WP isa (DotW.dotRow .x27 bf .x27 off f0 g0 k sf sg) s fun t =>
+    WP isa (DotW.rowDot .x27 bf .x27 off f0 g0 k sf sg terms) s fun t =>
       KB P L s₀ t ∧ Frame [R (kA s₀) L.sc off 1024] s.mem t.mem ∧
       PolyIsW 16 t.mem (sA L s₀ off) (Dot.polySum terms F G) ∧ t.gpr .x24 = s.gpr .x24 := by
   have hw := hp.wf
   have hoff := ho.le
-  refine WP.mono (DotW.dotRow_ok hbf (by decide) (by decide) (by kom) hf0 hg0 hT hd) fun t ⟨kt,ft,pt⟩ => ?_
+  refine WP.mono (DotW.rowDot_ok (by decide) hbf (by decide) (by decide) (by kom) hf0 hg0 hT hd) fun t ⟨kt,ft,pt⟩ => ?_
   rw [e28 hk] at ft pt
   obtain ft' : Frame [R (kA s₀) L.sc off 1024] s.mem t.mem :=
     ft.sub fun r hr => ⟨_, List.mem_singleton_self _, by rw [List.mem_singleton.mp hr]; exact half_sub _⟩

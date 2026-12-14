@@ -69,4 +69,9 @@ def rowCall (k sf sg : Nat) : Prog isa := .call (rowName k sf sg) (dotW .x15 .x1
 def dotRow (bo bf bg : Reg) (out f0 g0 k sf sg : Nat) : Prog isa :=
   .seq (.block (ptrTo .x13 bf f0 ++ ptrTo .x14 bg g0 ++ ptrTo .x15 bo out)) (rowCall k sf sg)
 
+/-- A row of `k` products, `terms`: inline (`dotW`) for `k = 3`, by `dotRow` otherwise. ML-KEM-768 keeps
+the inline products, which measured faster on Apple's cores. -/
+def rowDot (bo bf bg : Reg) (out f0 g0 k sf sg : Nat) (terms : List (Nat × Nat)) : Prog isa :=
+  if k = 3 then dotW bo bf bg out terms else dotRow bo bf bg out f0 g0 k sf sg
+
 end VG.Impl.MlKem.AArch64.DotW
