@@ -22,7 +22,12 @@ Algorithm 21, is this on `3n` fresh random bytes from an approved RBG,
 themselves, and signing takes the randomness `addrnd` from the caller
 (Algorithm 22, line 5), or `PK.seed` for the deterministic variant (line 6),
 which the caller passes by pointing `addrnd` at bytes `2n` to `3n - 1` of
-the private key. A context string longer than 255 bytes makes signing return
+the private key. Deterministic signing is also a function of its own,
+which takes `PK.seed` from the private key itself (Algorithm 19, line 2:
+`opt_rand ← PK.seed`, with lines 4–7 of Algorithm 22 skipped), and a
+function gives the public key `PK.seed ‖ PK.root` of a private key, its
+last `2n` bytes (§9.1, Figures 15 and 16), so that the caller need not
+choose either from the bytes of the key. A context string longer than 255 bytes makes signing return
 2, the error indication `⊥` of Algorithm 22, lines 1–3, and verification
 return 0 (Algorithm 24, lines 1–3): its length is public, as every slice
 length is.
@@ -156,6 +161,66 @@ def verifyContract (p : Params) {M : ISA} (A : Abi M) (stack : Nat := 0) : Contr
       leakBytes (bytesAt m pk p.pkLen ++ bytesAt m msg msgLen.toNat ++ bytesAt m ctx ctxLen.toNat ++
         bytesAt m sig sigLen.toNat))
 
+/-! ## Deterministic signing -/
+
+/-- `PK.seed` of the private key `SK = SK.seed ‖ SK.prf ‖ PK.seed ‖ PK.root`
+(§9.1, Figure 15): its bytes `2n` to `3n - 1`, the `opt_rand` of the
+deterministic variant of `slh_sign_internal` (Algorithm 19, line 2:
+"substitute `opt_rand ← PK.seed` for the deterministic variant"). -/
+def skPkSeed (p : Params) (sk : List Byte) : List Byte := chunk sk p.n 2
+
+/-- `vg_slhdsa_*_sign_deterministic(sk: *const [u8; 4n], msg: *const u8, msg_len: usize, ctx: *const u8, ctx_len: usize, sig: *mut [u8; sigLen], scratch: *mut [u64; scratchWords]) -> u32`.
+`scratch` is working space. -/
+def signDeterministicSig (p : Params) : Sig where
+  params := [("sk", .array false .u8 p.skLen), ("msg", .slice false .u8 "msg_len"),
+    ("ctx", .slice false .u8 "ctx_len"), ("sig", .array true .u8 p.sigLen),
+    ("scratch", .array true .u64 scratchWords)]
+  ret := some .u32
+
+/-- With the private key `SK` at `sk`, the message `M` of `msg_len` bytes at
+`msg` and the context string `ctx` of `ctx_len` bytes at `ctx`: the
+deterministic variant of `slh_sign(M, ctx, SK)` (Algorithm 22, lines 4–7
+skipped): `signContract` with `addrnd` the `PK.seed` of `SK`
+(`skPkSeed`, Algorithm 19, line 2). Returns 2 if `ctx` is longer than 255
+bytes (lines 1–3 return `⊥`), and leaves `sig` as it was; otherwise writes
+the signature `slh_sign_internal(M′, SK)` of the parameter set `p`, with
+`opt_rand = PK.seed`, for the formatted message
+`M′ = toByte(0, 1) ‖ toByte(|ctx|, 1) ‖ ctx ‖ M` (`formatMessage`, line 8),
+to `sig`, and returns 1. May leak what `signMessageLeak` says for that
+`addrnd`. -/
+def signDeterministicContract (p : Params) {M : ISA} (A : Abi M) (stack : Nat := 0) : Contract M :=
+  (signDeterministicSig p).contract A
+    (post := fun sk msg msgLen ctx ctxLen sig _scratch m m' r =>
+      match formatMessage (bytesAt m ctx ctxLen.toNat) (bytesAt m msg msgLen.toNat) with
+      | none => r = 2 ∧ bytesAt m' sig p.sigLen = bytesAt m sig p.sigLen
+      | some M' =>
+        r = 1 ∧ bytesAt m' sig p.sigLen =
+          signInternal p M' (bytesAt m sk p.skLen) (skPkSeed p (bytesAt m sk p.skLen)))
+    (writeArgs := true)
+    (stack := stack)
+    (leak := some fun sk msg msgLen ctx ctxLen _sig _scratch m =>
+      signMessageLeak p (bytesAt m sk p.skLen) (bytesAt m msg msgLen.toNat)
+        (bytesAt m ctx ctxLen.toNat) (skPkSeed p (bytesAt m sk p.skLen)))
+
+/-! ## The public key of a private key -/
+
+/-- `vg_slhdsa_*_public_key(sk: *const [u8; 4n], pk: *mut [u8; 2n])`. -/
+def publicKeySig (p : Params) : Sig where
+  params := [("sk", .array false .u8 p.skLen), ("pk", .array true .u8 p.pkLen)]
+
+/-- With the private key `SK = SK.seed ‖ SK.prf ‖ PK.seed ‖ PK.root` at `sk`
+(§9.1, Figure 15): writes its last `2n` bytes, the public key
+`PK.seed ‖ PK.root` (Figure 16), to `pk`. It is the projection of the
+encoding, and checks nothing: that `PK.root` is the root of the top XMSS
+tree of `SK.seed` and `PK.seed` (Algorithm 18) would take key generation
+again, and for a private key that `slh_keygen_internal` wrote it is, so the
+result is the public key key generation wrote with it. Constant time; it may
+not overwrite its arguments in memory. -/
+def publicKeyContract (p : Params) {M : ISA} (A : Abi M) (stack : Nat := 0) : Contract M :=
+  (publicKeySig p).contract A
+    (post := fun sk pk m m' _ => bytesAt m' pk p.pkLen = (bytesAt m sk p.skLen).drop (2 * p.n))
+    (stack := stack)
+
 /-! ## The functions on every target -/
 
 /-- What the documentation says of the working space. -/
@@ -220,6 +285,44 @@ def verifyApi (p : Params) (module name : String) : Api where
     Contract: `VG.Spec.SlhDsa.verifyContract`. Not constant time: timing may depend on the \
     public key, the message, the context string and the signature."
   safety := [scratchSafety]
+
+/-- `vg_<module>_sign_deterministic` for the parameter set `p` named `name`. -/
+def signDeterministicApi (p : Params) (module name : String) : Api where
+  module := module
+  name := s!"vg_{module}_sign_deterministic"
+  sig := signDeterministicSig p
+  writeArgs := true
+  contracts := some fun A stack => signDeterministicContract p A stack
+  summary := s!"{name} deterministic signing, the deterministic variant of `slh_sign(M, ctx, SK)` \
+    (FIPS 205 Algorithm 22, lines 4–7 skipped): with the private key `*sk`, the `msg_len` bytes \
+    of the message at `msg` and the `ctx_len` bytes of the context string at `ctx`, writes the \
+    signature of the formatted message `M′ = 0 ‖ ctx_len ‖ ctx ‖ M` (line 8), \
+    `slh_sign_internal(M′, SK)` (Algorithm 19) with `opt_rand ← PK.seed` (line 2; `PK.seed` is \
+    bytes `2n` to `3n - 1` of `*sk`), to `*sig`, and returns 1: what `vg_{module}_sign` writes \
+    with `addrnd` pointing at `PK.seed`. Returns 2 if `ctx_len` is greater than 255 (FIPS 205 \
+    returns the error indication `⊥`): `*sig` is then unchanged.\n\n\
+    Contract: `VG.Spec.SlhDsa.signDeterministicContract`. Constant time but for what the \
+    signature reveals: timing may depend on the pointers, on `msg_len` and `ctx_len`, on the \
+    public key (the last `2n` bytes of `*sk`), on the message digest \
+    `H_msg(R, PK.seed, PK.root, M′)` and on the signature (`signLeak`), but not on anything \
+    else of the key, the message or the context string."
+  safety := [
+    "`sk` must have been written by `" ++ s!"vg_{module}_keygen" ++ "`.",
+    scratchSafety]
+
+/-- `vg_<module>_public_key` for the parameter set `p` named `name`. -/
+def publicKeyApi (p : Params) (module name : String) : Api where
+  module := module
+  name := s!"vg_{module}_public_key"
+  sig := publicKeySig p
+  contracts := some fun A stack => publicKeyContract p A stack
+  summary := s!"{name} public key of a private key: with the private key \
+    `SK.seed ‖ SK.prf ‖ PK.seed ‖ PK.root` at `sk` (FIPS 205 §9.1, Figure 15), writes its last \
+    `2n` bytes, the public key `PK.seed ‖ PK.root` (Figure 16), to `*pk`. It checks nothing: \
+    for a private key written by `vg_{module}_keygen`, it is the public key written with \
+    it.\n\n\
+    Contract: `VG.Spec.SlhDsa.publicKeyContract`. Constant time."
+  safety := []
 
 /-- `vg_slhdsa_sha2_128s_keygen` on every target. -/
 def keyGenSha2_128sApi : Api := keyGenApi sha2_128s "slhdsa_sha2_128s" "SLH-DSA-SHA2-128s"
@@ -293,5 +396,54 @@ def keyGenShake_256fApi : Api := keyGenApi shake_256f "slhdsa_shake_256f" "SLH-D
 def signShake_256fApi : Api := signApi shake_256f "slhdsa_shake_256f" "SLH-DSA-SHAKE-256f"
 /-- `vg_slhdsa_shake_256f_verify` on every target. -/
 def verifyShake_256fApi : Api := verifyApi shake_256f "slhdsa_shake_256f" "SLH-DSA-SHAKE-256f"
+
+/-- `vg_slhdsa_sha2_128s_sign_deterministic` on every target. -/
+def signDeterministicSha2_128sApi : Api := signDeterministicApi sha2_128s "slhdsa_sha2_128s" "SLH-DSA-SHA2-128s"
+/-- `vg_slhdsa_sha2_128s_public_key` on every target. -/
+def publicKeySha2_128sApi : Api := publicKeyApi sha2_128s "slhdsa_sha2_128s" "SLH-DSA-SHA2-128s"
+/-- `vg_slhdsa_sha2_128f_sign_deterministic` on every target. -/
+def signDeterministicSha2_128fApi : Api := signDeterministicApi sha2_128f "slhdsa_sha2_128f" "SLH-DSA-SHA2-128f"
+/-- `vg_slhdsa_sha2_128f_public_key` on every target. -/
+def publicKeySha2_128fApi : Api := publicKeyApi sha2_128f "slhdsa_sha2_128f" "SLH-DSA-SHA2-128f"
+/-- `vg_slhdsa_sha2_192s_sign_deterministic` on every target. -/
+def signDeterministicSha2_192sApi : Api := signDeterministicApi sha2_192s "slhdsa_sha2_192s" "SLH-DSA-SHA2-192s"
+/-- `vg_slhdsa_sha2_192s_public_key` on every target. -/
+def publicKeySha2_192sApi : Api := publicKeyApi sha2_192s "slhdsa_sha2_192s" "SLH-DSA-SHA2-192s"
+/-- `vg_slhdsa_sha2_192f_sign_deterministic` on every target. -/
+def signDeterministicSha2_192fApi : Api := signDeterministicApi sha2_192f "slhdsa_sha2_192f" "SLH-DSA-SHA2-192f"
+/-- `vg_slhdsa_sha2_192f_public_key` on every target. -/
+def publicKeySha2_192fApi : Api := publicKeyApi sha2_192f "slhdsa_sha2_192f" "SLH-DSA-SHA2-192f"
+/-- `vg_slhdsa_sha2_256s_sign_deterministic` on every target. -/
+def signDeterministicSha2_256sApi : Api := signDeterministicApi sha2_256s "slhdsa_sha2_256s" "SLH-DSA-SHA2-256s"
+/-- `vg_slhdsa_sha2_256s_public_key` on every target. -/
+def publicKeySha2_256sApi : Api := publicKeyApi sha2_256s "slhdsa_sha2_256s" "SLH-DSA-SHA2-256s"
+/-- `vg_slhdsa_sha2_256f_sign_deterministic` on every target. -/
+def signDeterministicSha2_256fApi : Api := signDeterministicApi sha2_256f "slhdsa_sha2_256f" "SLH-DSA-SHA2-256f"
+/-- `vg_slhdsa_sha2_256f_public_key` on every target. -/
+def publicKeySha2_256fApi : Api := publicKeyApi sha2_256f "slhdsa_sha2_256f" "SLH-DSA-SHA2-256f"
+/-- `vg_slhdsa_shake_128s_sign_deterministic` on every target. -/
+def signDeterministicShake_128sApi : Api := signDeterministicApi shake_128s "slhdsa_shake_128s" "SLH-DSA-SHAKE-128s"
+/-- `vg_slhdsa_shake_128s_public_key` on every target. -/
+def publicKeyShake_128sApi : Api := publicKeyApi shake_128s "slhdsa_shake_128s" "SLH-DSA-SHAKE-128s"
+/-- `vg_slhdsa_shake_128f_sign_deterministic` on every target. -/
+def signDeterministicShake_128fApi : Api := signDeterministicApi shake_128f "slhdsa_shake_128f" "SLH-DSA-SHAKE-128f"
+/-- `vg_slhdsa_shake_128f_public_key` on every target. -/
+def publicKeyShake_128fApi : Api := publicKeyApi shake_128f "slhdsa_shake_128f" "SLH-DSA-SHAKE-128f"
+/-- `vg_slhdsa_shake_192s_sign_deterministic` on every target. -/
+def signDeterministicShake_192sApi : Api := signDeterministicApi shake_192s "slhdsa_shake_192s" "SLH-DSA-SHAKE-192s"
+/-- `vg_slhdsa_shake_192s_public_key` on every target. -/
+def publicKeyShake_192sApi : Api := publicKeyApi shake_192s "slhdsa_shake_192s" "SLH-DSA-SHAKE-192s"
+/-- `vg_slhdsa_shake_192f_sign_deterministic` on every target. -/
+def signDeterministicShake_192fApi : Api := signDeterministicApi shake_192f "slhdsa_shake_192f" "SLH-DSA-SHAKE-192f"
+/-- `vg_slhdsa_shake_192f_public_key` on every target. -/
+def publicKeyShake_192fApi : Api := publicKeyApi shake_192f "slhdsa_shake_192f" "SLH-DSA-SHAKE-192f"
+/-- `vg_slhdsa_shake_256s_sign_deterministic` on every target. -/
+def signDeterministicShake_256sApi : Api := signDeterministicApi shake_256s "slhdsa_shake_256s" "SLH-DSA-SHAKE-256s"
+/-- `vg_slhdsa_shake_256s_public_key` on every target. -/
+def publicKeyShake_256sApi : Api := publicKeyApi shake_256s "slhdsa_shake_256s" "SLH-DSA-SHAKE-256s"
+/-- `vg_slhdsa_shake_256f_sign_deterministic` on every target. -/
+def signDeterministicShake_256fApi : Api := signDeterministicApi shake_256f "slhdsa_shake_256f" "SLH-DSA-SHAKE-256f"
+/-- `vg_slhdsa_shake_256f_public_key` on every target. -/
+def publicKeyShake_256fApi : Api := publicKeyApi shake_256f "slhdsa_shake_256f" "SLH-DSA-SHAKE-256f"
 
 end VG.Spec.SlhDsa
