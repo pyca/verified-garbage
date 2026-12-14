@@ -408,47 +408,45 @@ pub fn bench(c: &mut criterion::Criterion) {
     let k: Vec<u32> = (0..64u32)
         .map(|i| i.wrapping_mul(0x9e37_79b9) ^ 0x5bd1_e995)
         .collect();
-    let data = vec![0x5au8; 64 * 64];
+    let data = vec![0x5au8; 2 * 64 * 64];
     let mut sa = [1u32; 8];
     let mut sb = [2u32; 8];
+    let mut g = c.benchmark_group("proto-sha256-1way");
     for blocks in [1usize, 2, 3, 64] {
-        let mut g = c.benchmark_group("proto-sha256-blocks");
-        g.bench(
-            BenchmarkId::new(format!("{VG}-1way-2x{blocks}"), 2 * blocks),
-            |bch| {
-                bch.iter(|| unsafe {
-                    proto::one(
-                        sa.as_mut_ptr(),
-                        black_box(data.as_ptr()),
-                        blocks,
-                        k.as_ptr(),
-                    );
-                    proto::one(
-                        sb.as_mut_ptr(),
-                        black_box(data.as_ptr().add(64 * blocks)),
-                        blocks,
-                        k.as_ptr(),
-                    );
-                })
-            },
-        );
-        g.bench(
-            BenchmarkId::new(format!("{VG}-2way-{blocks}"), 2 * blocks),
-            |bch| {
-                bch.iter(|| unsafe {
-                    proto::two(
-                        sa.as_mut_ptr(),
-                        black_box(data.as_ptr()),
-                        blocks,
-                        k.as_ptr(),
-                        sb.as_mut_ptr(),
-                        black_box(data.as_ptr().add(64 * blocks)),
-                    )
-                })
-            },
-        );
-        g.finish();
+        g.bench(BenchmarkId::new(VG, 2 * blocks), |bch| {
+            bch.iter(|| unsafe {
+                proto::one(
+                    sa.as_mut_ptr(),
+                    black_box(data.as_ptr()),
+                    blocks,
+                    k.as_ptr(),
+                );
+                proto::one(
+                    sb.as_mut_ptr(),
+                    black_box(data.as_ptr().add(64 * blocks)),
+                    blocks,
+                    k.as_ptr(),
+                );
+            })
+        });
     }
+    g.finish();
+    let mut g = c.benchmark_group("proto-sha256-2way");
+    for blocks in [1usize, 2, 3, 64] {
+        g.bench(BenchmarkId::new(VG, 2 * blocks), |bch| {
+            bch.iter(|| unsafe {
+                proto::two(
+                    sa.as_mut_ptr(),
+                    black_box(data.as_ptr()),
+                    blocks,
+                    k.as_ptr(),
+                    sb.as_mut_ptr(),
+                    black_box(data.as_ptr().add(64 * blocks)),
+                )
+            })
+        });
+    }
+    g.finish();
     black_box((sa, sb));
 }
 
