@@ -237,6 +237,18 @@ theorem hashAny_ok (hD : H.D = D) {t : State} (h : Base Sp (vP D) s t) (sy : t.s
     (by rw [e₇, o₆.get .s4, b₅.pdb, L.hdb])) fun u I => ⟨I.base, fun r hr => by rw [I.g r hr, gk r hr],
       st.trans (I.same.mono (by simp)), fun i hi => by rw [I.sel hsl i hi, hmB _ (by omega_using [hsl, hk, hk2])]⟩
 
+/-- `hashAnyF`: `hashAny` for the family of the table's hash function, which
+has `H`'s shape. -/
+theorem hashAnyF_ok (hD : H.D = D) {t : State} (h : Base Sp (vP D) s t) (sy : t.syms = s.syms) {sl : Nat}
+    (hsl : sl < dN) (h25 : t.gpr .s11 = BitVec.ofNat 64 sl) :
+    WP isa (hashAnyF f 6) t fun t' => Base Sp (vP D) s t' ∧ (∀ r ∈ kpA, t'.gpr r = t.gpr r) ∧
+      Same (Sp s) t t' (wrA H) ∧
+      ∀ i < D, view t'.mem (Sp s) (oSel + i) = (hH.SH.H.hash (mB t.mem (Sp s) (8 + D + sl))).getD i 0 :=
+  famSel_ok T h (fun I _ eb eN _ => hashAny_shape eb.symm eN.symm _ _)
+    fun t₁ o₁ y₁ => WP.mono (hashAny_ok L hH hF T hD (h.only L.F o₁) (y₁.trans sy) hsl (by rw [o₁.get .s11]; exact h25))
+      fun t' ⟨b', g', m', d'⟩ => ⟨b', fun r hr => (g' r hr).trans (o₁.gpr r (by revert r hr; decide)),
+        fun o ho hr => by rw [m' o ho hr, o₁.mem], fun i hi => by rw [d' i hi, o₁.mem]⟩
+
 end
 
 end VG.Proof.RsaPss.RISCV64
@@ -305,7 +317,7 @@ include L hH hF T
 theorem fixed_ok (hD : H.D = D) {Gs : Spec.Mgf1.Hash} (hGh : ∀ x, Gs.hash x = hH.SH.H.hash x) {t : State}
     (h : Base Sp (vP D) s t) (sy : t.syms = s.syms) (x : Xs s t) (hsl : (stackArg s 0).toNat + 1 ≤ dN)
     (ha : (t.gpr .s10).toNat < 2 ^ 63) :
-    WP isa (.seq (mPrefix [.li .t5 8]) (.seq copySalt (.seq (hashFixed H dLen M.be f 6) (cmpH oDig)))) t fun t' =>
+    WP isa (.seq (mPrefix [.li .t5 8]) (.seq copySalt (.seq (hashFixedF f 6 dLen) (cmpH oDig)))) t fun t' =>
       Base Sp (vP D) s t' ∧ t'.gpr .a0 = if t.gpr .s10 = 0#64 ∧ ∀ i < D, view t.mem (Sp s) (lN + dN + i) =
         (Gs.hash (mFix (view t.mem (Sp s)) (mh D s) lN dN (stackArg s 0).toNat)).getD i 0 then 1#64 else 0#64 := by
   have F := L.F
@@ -321,7 +333,7 @@ theorem fixed_ok (hD : H.D = D) {Gs : Spec.Mgf1.Hash} (hGh : ∀ x, Gs.hash x = 
   generalize hS : (stackArg s 0).toNat = sl at hsl v₂
   obtain h6 : t₂.gpr .s6 = BitVec.ofNat 64 sl := by
     rw [g₂.get .s6, x₁.s6, ← hS, ofNat_toNat]
-  refine WP.seq (WP.mono (hashFixedG_ok F hF T L.al hD h6 b₂
+  refine WP.seq (WP.mono (hashFixedFG_ok F hF T L.al hD h6 b₂
     (fun hb _ k => wp_dLen hb (Kept.refl [] _) fun u o e => k u o (by rw [e, hD])) (y₂.trans (y₁.trans sy)) (by omega_using [hk, hk2, hsl]))
     fun t₃ ⟨⟨b₃, g₃, s₃, d₃⟩, _⟩ => ?_)
   obtain g24 : t₃.gpr .s10 = t.gpr .s10 := by
@@ -368,7 +380,7 @@ theorem any_ok (hD : H.D = D) {Gs : Spec.Mgf1.Hash} (hGh : ∀ x, Gs.hash x = hH
     (h : Base Sp (vP D) s t) (sy : t.syms = s.syms) {pos sl : Nat} (h8 : t.gpr .s8 = BitVec.ofNat 64 pos) (hp : pos < dN)
     (h25 : t.gpr .s11 = BitVec.ofNat 64 sl) (hsl : sl < dN) (ha : (t.gpr .s10).toNat < 2 ^ 63) :
     WP isa (.seq (mPrefix [.li .t5 1024, .shift .sll .d .t5 .t5 1]) (.seq copyDb (.seq shift
-      (.seq (hashAny H f 6) (cmpH oSel))))) t fun t' =>
+      (.seq (hashAnyF f 6) (cmpH oSel))))) t fun t' =>
       Base Sp (vP D) s t' ∧ t'.gpr .a0 = if t.gpr .s10 = 0#64 ∧ ∀ i < D, view t.mem (Sp s) (lN + dN + i) =
         (Gs.hash (mAny (view t.mem (Sp s)) (mh D s) lN dN pos sl)).getD i 0 then 1#64 else 0#64 := by
   have F := L.F
@@ -383,7 +395,7 @@ theorem any_ok (hD : H.D = D) {Gs : Spec.Mgf1.Hash} (hGh : ∀ x, Gs.hash x = hH
   refine WP.seq (WP.mono_syms (copyDb_ok L b₁) fun t₂ ⟨b₂, g₂, v₂⟩ y₂ => ?_)
   refine WP.seq (WP.mono_syms (shift_ok L b₂ (pos := pos) (by rw [g₂.get .s8, g₁.get .s8, h8]) hp)
     fun t₃ ⟨b₃, k₃, v₃⟩ y₃ => ?_)
-  refine WP.seq (WP.mono (hashAny_ok L hH hF T hD b₃ (y₃.trans (y₂.trans (y₁.trans sy))) hsl
+  refine WP.seq (WP.mono (hashAnyF_ok L hH hF T hD b₃ (y₃.trans (y₂.trans (y₁.trans sy))) hsl
     (by rw [k₃.get .s11, g₂.get .s11, g₁.get .s11, h25]))
     fun t₄ ⟨b₄, g₄, s₄, d₄⟩ => ?_)
   obtain g24 : t₄.gpr .s10 = t.gpr .s10 := by

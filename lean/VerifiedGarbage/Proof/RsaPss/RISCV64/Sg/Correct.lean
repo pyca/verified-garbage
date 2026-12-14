@@ -68,7 +68,7 @@ variable {H : Hash} (hH : HashOK H) (hF : H.F ≤ 208) {M : MdL H hH} {dg : Stri
 include hH hF T hHh hHl hHv hG hGF TG hGh hGl hGv
 
 theorem checks_done {t : State} (E : Entered s t) (sy : t.syms = s.syms) :
-    WP isa (checks H M.be f g pc) t (Done Hs Gs s) := by
+    WP isa (checks f g pc) t (Done Hs Gs s) := by
   have hk1 : 64 ≤ kk s := P.k1
   have hD64 : Hs.len ≤ 64 := hHl ▸ hH.hD64
   obtain LH : SL H.D s := fun hb k => wp_twordM T hb (k := 6) (by decide) fun u o e => k u o (e.trans T.len)
@@ -93,7 +93,7 @@ theorem checks_done {t : State} (E : Entered s t) (sy : t.syms = s.syms) :
   exact hw
 
 /-- The code for the hash function `H`, in its frame. -/
-theorem code_ok : WP isa (signFor H M.be f g pc) s (Post Hs Gs s) := by
+theorem code_ok : WP isa (signG f g pc) s (Post Hs Gs s) := by
   refine WP.allocLe (by decide) (by have := P.sp1; have := stackBytes_ge pc; unfold frameBytes; omega_arith) ?_
   refine WP.seq (WP.mono_syms (pro_ok P) fun t₀ E₀ y₀ => WP.seq (WP.mono_syms (spill_ok P E₀) fun t E y =>
     WP.seq (WP.mono (checks_done P hH hF T hHh hHl hHv hG hGF TG hGh hGl hGv E (y.trans (y₀.trans rfl)))

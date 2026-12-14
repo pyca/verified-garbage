@@ -14,8 +14,9 @@ mgf1)`, the last sixteen on the stack, with the hash function of the table
 of the table `mgf1`, of the interface `MdHash` (`Spec/MdHashTable.lean`), which
 it calls (`tcall`), with `vg_rsa_private_checked`. The steps are those of
 PPC64LE (`Impl/RsaPss/PPC64LE/Sign.lean`). As verification does
-(`Impl/RsaPss/RISCV64.lean`), the index of `hash`'s hash function (its word
-5) selects the code for its family (`byFam`), before the frame.
+(`Impl/RsaPss/RISCV64.lean`), one body serves every hash function, but for
+the hashing of `M'`, where the index of `hash`'s hash function (its word 5)
+selects the code for its family (`hashFixedF`).
 
 It runs in the frame of RSAES-OAEP encryption (`Impl/RsaOaep/RISCV64.lean`),
 with its part of `scratch` and its MGF1 (`mgfXorT`), and hashes
@@ -52,10 +53,10 @@ and `n₀`; the digest and the salt are only copied and hashed.
 namespace VG.Impl.RsaPss.RISCV64.Sign
 
 open VG VG.RISCV64
-open VG.Impl.Hmac.Stream.RISCV64 (Hash mov)
+open VG.Impl.Hmac.Stream.RISCV64 (mov)
 open VG.Impl.RsaPkcs1Sig.RISCV64 (copyLoop fillLoop)
 open VG.Impl.RsaOaep.RISCV64 (frameBytes argBase save restore encFail oEm oDig oRsa Fns mgfXorT clearEm tword)
-open VG.Impl.RsaPss.RISCV64 (oY yBase clearY hashFixed MdFns idxLoad byFam ofIdx beOf)
+open VG.Impl.RsaPss.RISCV64 (oY yBase clearY hashFixedF MdFns)
 
 /-! ## The saved arguments -/
 
@@ -90,8 +91,6 @@ def spill : List Instr :=
 code is then the same for every hash function of a family. -/
 def dLen (d : Reg) : List Instr := tword d 14 6
 
-variable (H : Hash)
-
 /-! ## The checks -/
 
 /-- In `a0`, 1 if `emLen < hLen + 2`, 0 if not. -/
@@ -119,11 +118,11 @@ def mPrime : Prog isa :=
       copyLoop)
       (.seq (.block (dLen .t1 ++ yBase .a1 ++ [.add .a1 .a1 .t1, .addi .a1 .a1 8])) copySalt))
 
-variable (be : Bool) (f : MdFns) (g : Fns)
+variable (f : MdFns) (g : Fns)
 
 /-- `H = Hash(M')` to `scratch + oDig`, with `salt_len` in `s6`, with the
 table `hash`, our stack argument 14. -/
-def hashM : Prog isa := .seq (.block [mov .s6 .s4]) (hashFixed H dLen be f 14)
+def hashM : Prog isa := .seq (.block [mov .s6 .s4]) (hashFixedF f 14 dLen)
 
 /-! ## `EM` -/
 
@@ -197,27 +196,22 @@ def priv (pc : Bool) : Prog isa :=
 /-- After the checks: `M'` and `H`, `EM`, and the private operation, with
 MGF1 the table `mgf1`, our stack argument 15. -/
 def signMain (pc : Bool) : Prog isa :=
-  .seq mPrime (.seq (hashM H be f) (.seq clearEm (.seq putSalt (.seq putH
+  .seq mPrime (.seq (hashM f) (.seq clearEm (.seq putSalt (.seq putH
     (.seq (.block dbArgs) (.seq (mgfXorT g 15) (.seq (.block clearTop) (priv pc))))))))
 
 /-- The checks, then `signMain`. -/
 def checks (pc : Bool) : Prog isa :=
   .ite (.zero .t1) encFail
     (.seq (.block chkEm) (.ite (.nonzero .a0) encFail
-      (.seq (.block chkSalt) (.ite (.nonzero .a0) encFail (signMain H be f g pc)))))
+      (.seq (.block chkSalt) (.ite (.nonzero .a0) encFail (signMain f g pc)))))
 
 /-- The frame's body. -/
 def body (pc : Bool) : Prog isa :=
-  .seq (.block (save ++ prologue)) (.seq (.block spill) (.seq (checks H be f g pc) (.block restore)))
+  .seq (.block (save ++ prologue)) (.seq (.block spill) (.seq (checks f g pc) (.block restore)))
 
-/-- The code for a hash function of the shape `H`, in its frame. -/
-def signFor (pc : Bool) : Prog isa := .frame (.alloc frameBytes) (body H be f g pc) (.free frameBytes)
-
-/-- `vg_rsa_pss_sign`, or with `pc` `vg_rsa_pss_sign_precomputed`: the code
-for the hash function of the table `hash`, our stack argument 14, by its
-index. -/
-def signG (pc : Bool) : Prog isa :=
-  .seq (.block (idxLoad 14)) (byFam (fun i => signFor (ofIdx i) (beOf i) f g pc))
+/-- `vg_rsa_pss_sign`, or with `pc` `vg_rsa_pss_sign_precomputed`, in its
+frame. -/
+def signG (pc : Bool) : Prog isa := .frame (.alloc frameBytes) (body f g pc) (.free frameBytes)
 
 /-- `vg_rsa_pss_sign`. -/
 abbrev sign : Prog isa := signG f g false

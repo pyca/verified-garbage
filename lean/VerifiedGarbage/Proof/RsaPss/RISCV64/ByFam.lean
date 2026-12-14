@@ -12,11 +12,12 @@ meta import VerifiedGarbage.Impl.RsaPss.RISCV64
 # RSASSA-PSS on RISC-V: the code for a hash function's family
 
 Untrusted: everything here is checked by Lean. `byFam b` with the index `I`
-in `t5`, one of `idxs`, runs `b (famOf I)` (`byFam_ok`), and two runs with
-the same `I` leak alike (`byFam_ct`): each comparison is of `t5` into `t4`,
-by the taint analysis with `t5` public (`fam_cert₁`, `fam_cert₂`), and its
-branch on a public value. Which branch each index takes is a finite fact
-(`fam₀` … `fam₅`).
+in `t5`, one of `idxs`, runs `b (famOf I)` (`byFam_ok`). Two runs, each with
+an index of the same family (not necessarily the same index), leak alike
+(`byFam_ct2`): each comparison is of `t5` into `t4`, by the taint analysis,
+and gives the same result in both runs (`fam_d0`, `fam_d1`, `fam_d3`). Which
+branch each index takes is a finite fact (`fam₀` … `fam₅`), and the shape of
+a family's hash function names the family (`fam_shape`).
 -/
 
 @[expose] public section
@@ -35,13 +36,6 @@ theorem fam₃ : ∀ I < 8, (BitVec.ofNat 64 I == 0) = false → (BitVec.ofNat 6
 
 theorem fam₅ : ∀ I < 8, (BitVec.ofNat 64 I == 0) = false → (BitVec.ofNat 64 I - BitVec.ofNat 64 1 == 0) = false →
     ((BitVec.ofNat 64 I - BitVec.ofNat 64 4) >>> 63 != 0) = false → famOf I = 5 := by decide
-
-theorem fam_cert₁ : ∃ hc, (taint.check (VG.RISCV64.Taint.ofRegs [.t5]) (.block [.addi .t4 .t5 (-1)]) hc).isSome = true :=
-  ⟨_, by taint_decide⟩
-
-theorem fam_cert₂ : ∃ hc, (taint.check (VG.RISCV64.Taint.ofRegs [.t5])
-    (.block [.addi .t4 .t5 (-4), .shift .srl .d .t4 .t4 63]) hc).isSome = true :=
-  ⟨_, by taint_decide⟩
 
 section
 variable {b : Nat → Prog isa} {I : Nat} (hI : I < 8)
@@ -70,54 +64,91 @@ theorem byFam_ok {F : State → Prop} {Q : State → Prop} (h5 : ∀ t, F t → 
   · rw [e₃, e₂, g₁] at c₂
     have := hb t₃ ht₃; rwa [fam₅ I hI c₀ c₁ c₂] at this
 
-/-- Two runs of `byFam b`, with `I` in `t5`, are two runs of `b (famOf I)`. -/
-theorem byFam_ct {α : Type} {Φ : α → State → Prop} {R : State → State → Prop}
-    (h5 : ∀ a t, Φ a t → t.gpr .t5 = BitVec.ofNat 64 I) (hsp : ∀ a t₁ t₂, Φ a t₁ → Φ a t₂ → t₁.sp = t₂.sp)
-    (hF : ∀ a t t', Φ a t → Only [.t4] t t' → t'.syms = t.syms → Φ a t') (hb : RelCT isa (Two Φ) (b (famOf I)) R) :
-    RelCT isa (Two Φ) (byFam b) R := by
-  have pin : ∀ {Ψ : α → State → Prop}, (∀ a t, Ψ a t → Φ a t) → Pins Ψ [.t5] := fun hΨ a t₁ t₂ h₁ h₂ =>
-    ⟨hsp a t₁ t₂ (hΨ a t₁ h₁) (hΨ a t₂ h₂), fun r hr => by
-      rw [List.mem_singleton.mp hr, h5 a t₁ (hΨ a t₁ h₁), h5 a t₂ (hΨ a t₂ h₂)]⟩
-  obtain ⟨_, hc₁⟩ := fam_cert₁
-  obtain ⟨_, hc₂⟩ := fam_cert₂
-  refine two_ite (fun a t₁ t₂ h₁ h₂ => by rw [eval_zero, eval_zero, h5 a t₁ h₁, h5 a t₂ h₂]) ?_ ?_
-  · by_cases c₀ : (BitVec.ofNat 64 I == 0) = true
-    · rw [fam₀ I hI c₀] at hb; exact hb.mono (fun _ _ ⟨a, h₁, h₂⟩ => ⟨a, h₁.1, h₂.1⟩) fun _ _ h => h
-    · exact RelCT.of_false fun _ _ ⟨a, h₁, _⟩ => c₀ (by
-        have := h₁.2; rw [eval_zero, h5 a _ h₁.1] at this; exact Option.some.inj this)
-  by_cases c₀ : (BitVec.ofNat 64 I == 0) = true
-  · exact RelCT.of_false fun _ _ ⟨a, h₁, _⟩ => by
-      have := h₁.2; rw [eval_zero, h5 a _ h₁.1, c₀] at this; exact Bool.noConfusion (Option.some.inj this)
-  obtain c₀ : (BitVec.ofNat 64 I == 0) = false := by simpa using c₀
-  let Ψ₁ : α → State → Prop := fun a t => Φ a t ∧ t.gpr .t4 = BitVec.ofNat 64 I - BitVec.ofNat 64 1
-  refine RelCT.seq (two_post (Ψ := Ψ₁) (two_taint [.t5] (pin fun a t h => h.1) hc₁)
-    fun a t ht => WP.of_syms (wp_subi (imm := 1) fun t' o e => wp_nil fun y => ⟨hF a t t' ht.1 o y,
-      by rw [e, h5 a t ht.1]⟩)) ?_
-  refine two_ite (fun a t₁ t₂ h₁ h₂ => by rw [eval_zero, eval_zero, h₁.2, h₂.2]) ?_ ?_
-  · by_cases c₁ : (BitVec.ofNat 64 I - BitVec.ofNat 64 1 == 0) = true
-    · rw [fam₁ I hI c₀ c₁] at hb; exact hb.mono (fun _ _ ⟨a, h₁, h₂⟩ => ⟨a, h₁.1.1, h₂.1.1⟩) fun _ _ h => h
-    · exact RelCT.of_false fun _ _ ⟨a, h₁, _⟩ => c₁ (by
-        have := h₁.2; rw [eval_zero, h₁.1.2] at this; exact Option.some.inj this)
-  by_cases c₁ : (BitVec.ofNat 64 I - BitVec.ofNat 64 1 == 0) = true
-  · exact RelCT.of_false fun _ _ ⟨a, h₁, _⟩ => by
-      have := h₁.2; rw [eval_zero, h₁.1.2, c₁] at this; exact Bool.noConfusion (Option.some.inj this)
-  obtain c₁ : (BitVec.ofNat 64 I - BitVec.ofNat 64 1 == 0) = false := by simpa using c₁
-  let Ψ₂ : α → State → Prop := fun a t => Φ a t ∧
-    t.gpr .t4 = (BitVec.ofNat 64 I - BitVec.ofNat 64 4) >>> 63
-  refine RelCT.seq (two_post (Ψ := Ψ₂) (two_taint [.t5] (pin fun a t h => h.1.1) hc₂)
-    fun a t ht => WP.of_syms (wp_subi (imm := 4) fun t' o e => wp_srl fun t'' o' e' => wp_nil fun y =>
-      ⟨hF a t t'' ht.1.1 (o.trans o').mono y, by rw [e', e, h5 a t ht.1.1]⟩)) ?_
-  refine two_ite (fun a t₁ t₂ h₁ h₂ => by rw [eval_nonzero, eval_nonzero, h₁.2, h₂.2]) ?_ ?_
-  · by_cases c₂ : ((BitVec.ofNat 64 I - BitVec.ofNat 64 4) >>> 63 != 0) = true
-    · rw [fam₃ I hI c₀ c₁ c₂] at hb; exact hb.mono (fun _ _ ⟨a, h₁, h₂⟩ => ⟨a, h₁.1.1, h₂.1.1⟩) fun _ _ h => h
-    · exact RelCT.of_false fun _ _ ⟨a, h₁, _⟩ => c₂ (by
-        have := h₁.2; rw [eval_nonzero, h₁.1.2] at this; exact Option.some.inj this)
-  · by_cases c₂ : ((BitVec.ofNat 64 I - BitVec.ofNat 64 4) >>> 63 != 0) = true
-    · exact RelCT.of_false fun _ _ ⟨a, h₁, _⟩ => by
-        have := h₁.2; rw [eval_nonzero, h₁.1.2, c₂] at this; exact Bool.noConfusion (Option.some.inj this)
-    · obtain c₂ : ((BitVec.ofNat 64 I - BitVec.ofNat 64 4) >>> 63 != 0) = false := by simpa using c₂
-      rw [fam₅ I hI c₀ c₁ c₂] at hb; exact hb.mono (fun _ _ ⟨a, h₁, h₂⟩ => ⟨a, h₁.1.1, h₂.1.1⟩) fun _ _ h => h
-
 end
+
+/-! ## Two runs with indices of one family -/
+
+theorem fam_d0 : ∀ I < 8, (BitVec.ofNat 64 I == 0) = decide (famOf I = 0) := by decide
+
+theorem fam_d1 : ∀ I < 8, (BitVec.ofNat 64 I == 0) = false →
+    (BitVec.ofNat 64 I - BitVec.ofNat 64 1 == 0) = decide (famOf I = 1) := by decide
+
+theorem fam_d3 : ∀ I < 8, (BitVec.ofNat 64 I == 0) = false → (BitVec.ofNat 64 I - BitVec.ofNat 64 1 == 0) = false →
+    ((BitVec.ofNat 64 I - BitVec.ofNat 64 4) >>> 63 != 0) = decide (famOf I = 3) := by decide
+
+/-- The shape of a family's hash function names the family. -/
+theorem fam_shape : ∀ I₁ < 8, ∀ I₂ < 8, (ofIdx (famOf I₁)).b = (ofIdx (famOf I₂)).b →
+    (ofIdx (famOf I₁)).N = (ofIdx (famOf I₂)).N → famOf I₁ = famOf I₂ := by decide
+
+theorem famOf_cases : ∀ I < 8, famOf I = 0 ∨ famOf I = 1 ∨ famOf I = 3 ∨ famOf I = 5 := by decide
+
+theorem fam_cert₃ : ∃ hc, (taint.check (VG.RISCV64.Taint.ofRegs []) (.block [.addi .t4 .t5 (-1)]) hc).isSome = true :=
+  ⟨_, by taint_decide⟩
+
+theorem fam_cert₄ : ∃ hc, (taint.check (VG.RISCV64.Taint.ofRegs [])
+    (.block [.addi .t4 .t5 (-4), .shift .srl .d .t4 .t4 63]) hc).isSome = true :=
+  ⟨_, by taint_decide⟩
+
+/-- Two runs of `byFam b`, each with in `t5` an index of the family `fm`
+(not necessarily the same index), are two runs of `b fm`: every comparison
+gives the same result in both. -/
+theorem byFam_ct2 {b : Nat → Prog isa} {α : Type} {Φ : α → State → Prop} {R : State → State → Prop} {fm : Nat}
+    (h5 : ∀ a t, Φ a t → ∃ I < 8, t.gpr .t5 = BitVec.ofNat 64 I ∧ famOf I = fm)
+    (hsp : ∀ a t₁ t₂, Φ a t₁ → Φ a t₂ → t₁.sp = t₂.sp)
+    (hF : ∀ a t t', Φ a t → Only [.t4] t t' → t'.syms = t.syms → Φ a t') (hb : RelCT isa (Two Φ) (b fm) R) :
+    RelCT isa (Two Φ) (byFam b) R := by
+  have pin : ∀ {Ψ : α → State → Prop}, (∀ a t, Ψ a t → Φ a t) → Pins Ψ [] := fun hΨ a t₁ t₂ h₁ h₂ =>
+    ⟨hsp a t₁ t₂ (hΨ a t₁ h₁) (hΨ a t₂ h₂), fun _ h => nomatch h⟩
+  have v0 : ∀ a t, Φ a t → (t.gpr .t5 == 0) = decide (fm = 0) := fun a t h => by
+    obtain ⟨I, hI, e, hf⟩ := h5 a t h; rw [e, ← hf]; exact fam_d0 I hI
+  refine two_ite (fun a t₁ t₂ h₁ h₂ => by rw [eval_zero, eval_zero, v0 a t₁ h₁, v0 a t₂ h₂]) ?_ ?_
+  · by_cases hz : fm = 0
+    · subst hz; exact hb.mono (fun _ _ ⟨a, h₁, h₂⟩ => ⟨a, h₁.1, h₂.1⟩) fun _ _ h => h
+    · exact RelCT.of_false fun _ _ ⟨a, h₁, _⟩ => by
+        have := h₁.2; rw [eval_zero, v0 a _ h₁.1] at this; simp [hz] at this
+  have z0 : ∀ {a t}, Φ a t → isa.eval (.zero .t5) t = some false → fm ≠ 0 := fun {a t} h e hz => by
+    rw [eval_zero, v0 a t h, hz] at e; simp at e
+  let P2 := fun a t => (Φ a t ∧ fm ≠ 0) ∧ t.gpr .t4 = t.gpr .t5 - BitVec.ofNat 64 1
+  obtain ⟨_, hc₃⟩ := fam_cert₃
+  obtain ⟨_, hc₄⟩ := fam_cert₄
+  refine RelCT.seq (two_post (Ψ := P2) (two_taint [] (pin fun a t h => h.1) hc₃) fun a t ht =>
+    WP.of_syms (wp_subi (imm := 1) fun t' o e => wp_nil fun y =>
+      ⟨⟨hF a t t' ht.1 o y, z0 ht.1 ht.2⟩, by rw [e, o.get .t5]⟩)) ?_
+  have v1 : ∀ a t, P2 a t → (t.gpr .t4 == 0) = decide (fm = 1) := fun a t h => by
+    obtain ⟨I, hI, e, hf⟩ := h5 a t h.1.1
+    have n0 := fam_d0 I hI
+    rw [hf, decide_eq_false h.1.2] at n0
+    rw [h.2, e, ← hf]; exact fam_d1 I hI n0
+  refine two_ite (fun a t₁ t₂ h₁ h₂ => by rw [eval_zero, eval_zero, v1 a t₁ h₁, v1 a t₂ h₂]) ?_ ?_
+  · by_cases h1 : fm = 1
+    · subst h1; exact hb.mono (fun _ _ ⟨a, h₁, h₂⟩ => ⟨a, h₁.1.1.1, h₂.1.1.1⟩) fun _ _ h => h
+    · exact RelCT.of_false fun _ _ ⟨a, h₁, _⟩ => by
+        have := h₁.2; rw [eval_zero, v1 a _ h₁.1] at this; simp [h1] at this
+  let P4 := fun a t => ((Φ a t ∧ fm ≠ 0) ∧ fm ≠ 1) ∧ t.gpr .t4 = (t.gpr .t5 - BitVec.ofNat 64 4) >>> 63
+  refine RelCT.seq (two_post (Ψ := P4) (two_taint [] (pin fun a t h => h.1.1.1) hc₄) fun a t ht =>
+    WP.of_syms (wp_subi (imm := 4) fun t' o e => wp_srl fun t'' o' e' => wp_nil fun y =>
+      ⟨⟨⟨hF a t t'' ht.1.1.1 (o.trans o').mono y, ht.1.1.2⟩, fun h1 => by
+        have := ht.2; rw [eval_zero, v1 a t ht.1, h1] at this; simp at this⟩,
+        by rw [e', e, (o.trans o').get .t5]⟩)) ?_
+  have v3 : ∀ a t, P4 a t → (t.gpr .t4 != 0) = decide (fm = 3) := fun a t h => by
+    obtain ⟨I, hI, e, hf⟩ := h5 a t h.1.1.1
+    have n0 := fam_d0 I hI
+    rw [hf, decide_eq_false h.1.1.2] at n0
+    have n1 := fam_d1 I hI n0
+    rw [hf, decide_eq_false h.1.2] at n1
+    rw [h.2, e, ← hf]; exact fam_d3 I hI n0 n1
+  refine two_ite (fun a t₁ t₂ h₁ h₂ => by rw [eval_nonzero, eval_nonzero, v3 a t₁ h₁, v3 a t₂ h₂]) ?_ ?_
+  · by_cases h3 : fm = 3
+    · subst h3; exact hb.mono (fun _ _ ⟨a, h₁, h₂⟩ => ⟨a, h₁.1.1.1.1, h₂.1.1.1.1⟩) fun _ _ h => h
+    · exact RelCT.of_false fun _ _ ⟨a, h₁, _⟩ => by
+        have := h₁.2; rw [eval_nonzero, v3 a _ h₁.1] at this; simp [h3] at this
+  · by_cases h5' : fm = 5
+    · subst h5'; exact hb.mono (fun _ _ ⟨a, h₁, h₂⟩ => ⟨a, h₁.1.1.1.1, h₂.1.1.1.1⟩) fun _ _ h => h
+    · exact RelCT.of_false fun _ _ ⟨a, h₁, _⟩ => by
+        obtain ⟨I, hI, e, hf⟩ := h5 a _ h₁.1.1.1.1
+        have := h₁.2; rw [eval_nonzero, v3 a _ h₁.1] at this
+        have h3 : fm ≠ 3 := by simpa using this
+        rcases famOf_cases I hI with e' | e' | e' | e' <;> rw [hf] at e'
+        exacts [h₁.1.1.1.2 e', h₁.1.1.2 e', h3 e', h5' e']
 
 end VG.Proof.RsaPss.RISCV64
