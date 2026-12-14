@@ -8,7 +8,9 @@ public import VerifiedGarbage.Impl.Ed25519.PPC64LE.Layout
 
 `freeze a` leaves the element of slot `a` reduced fully modulo `p` at `FR`,
 as X25519's final reduction does (`Impl/X25519/PPC64LE.lean`), with `FY`
-for `x + 19` and the selection back into `FR`. The tests leave in `r5` a
+for `x + 19` and the selection back into `FR`: a copy of the element to `FR`,
+then a call of `vg_ed25519_freeze` (`freezeCore`), which every full reduction
+shares. The tests leave in `r5` a
 value that is zero exactly when they hold.
 -/
 
@@ -36,13 +38,16 @@ def freezeCore : List Instr :=
   freezeA ++ pass .r6 FR (ldSrc FR) ++ [.li .r8 19] ++
     pass .r6 FY (ldSrc FR) ++ freezeB ++ freezeSelect
 
-def freeze (a : Slot) : List Instr := freezeCopy a ++ freezeCore
+/-- `freezeCore`, a function of its own, which every full reduction calls. -/
+def freezeCall : Prog isa := .call "vg_ed25519_freeze" (.block freezeCore)
+
+def freeze (a : Slot) : Prog isa := .seq (.block (freezeCopy a)) freezeCall
 
 /-- `r5` is the sum of the words at `o`: zero exactly when they all are. -/
 def sumLimb (o k : Nat) : List Instr := [.load .w .r7 .r6 (o + 4 * k), .add .r5 .r5 .r7]
 def wordsZero (o : Nat) : List Instr := [.li .r5 0] ++ (List.range 8).flatMap (sumLimb o)
 
-def fieldZero (a : Slot) : Prog isa := .seq (.block (freeze a)) (.block (wordsZero FR))
+def fieldZero (a : Slot) : Prog isa := .seq (freeze a) (.block (wordsZero FR))
 def fieldEqual (a b : Slot) : Prog isa := .seq (fieldCode [.sub 21 a b]) (fieldZero 21)
 
 /-- `r5` is the OR of the words' differences at `a` and `b`. -/
@@ -65,6 +70,6 @@ def encodeSign : List Instr :=
   [.load .w .r7 .r6 (FR + 28), .add .r7 .r7 .r17, .store .w .r7 .r6 (FR + 28)]
 
 def pointEncode : Prog isa :=
-  .seq pointAffine (.block (freeze 0 ++ pointSign ++ freeze 1 ++ encodeSign))
+  .seq pointAffine (.seq (freeze 0) (.seq (.block pointSign) (.seq (freeze 1) (.block encodeSign))))
 
 end VG.Impl.Ed25519.PPC64LE

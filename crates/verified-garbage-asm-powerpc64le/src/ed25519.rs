@@ -134,6 +134,10 @@ pub(crate) mod vg_ed25519_comb;
 pub(crate) mod vg_ed25519_comb_double;
 
 #[rustfmt::skip]
+#[path = "internal/vg_ed25519_freeze.rs"]
+pub(crate) mod vg_ed25519_freeze;
+
+#[rustfmt::skip]
 #[path = "internal/vg_ed25519_public_key_expanded.rs"]
 pub(crate) mod vg_ed25519_public_key_expanded;
 
