@@ -163,11 +163,12 @@ def copyStart : List Instr := [movR .t3 .a1, movR .t4 sb]
 def copyIn : Prog isa :=
   .seq batchSize (.seq (.block copyStart) (.loop (.block copyInBody) (.nonzero t2)))
 
-/-- Copy out, then move the data pointer past the batch and count it. -/
+/-- Copy out, then move the data pointer past the batch and count it, and
+finish moving the key pointer back (`keyBackR`). -/
 def copyOut : Prog isa :=
   .seq batchSize (.seq (.block copyStart)
     (.seq (.loop (.block copyOutBody) (.nonzero t2))
-      (.seq batchSize (.block [movR .a1 .t3, .sub .a2 .a2 t2]))))
+      (.seq batchSize (.block [movR .a1 .t3, .sub .a2 .a2 t2, .sub .a0 .a0 .s1]))))
 
 def batchG (kn : Instr) (kb : List Instr) : Prog isa := .seq copyIn (.seq (roundsG kn kb) copyOut)
 
@@ -204,9 +205,12 @@ two return addresses, and one more for a frame of a multiple of 16 bytes. -/
 def ecbSlots : Nat := scratchSlots + 3
 
 /-- The key pointer at the first round's key, and the step between keys,
-`8 - 16 * (a4 >> 6)`, in `ra`. -/
+`8 - 16 * (a4 >> 6)`, in `ra`. The alignment, which runs once a call,
+leaves the batches' loop 16 bytes into a 64-byte line, and so each loop
+in it at the same place in its line as in the code of one direction
+before the body was shared (`.p2align 6`, then 16 bytes to the loop). -/
 def stepRegs : List Instr :=
-  [.add .a0 .a0 .a4, shrI .ra .a4 6, shlI .ra .ra 4, .li .t0 8, .sub .ra .t0 .ra]
+  [shrI .ra .a4 6, .align 6, shlI .ra .ra 4, .add .a0 .a0 .a4, .li .t0 8, .sub .ra .t0 .ra]
 
 /-- The return address to its slot, then `stepRegs`. -/
 def stepSetup : List Instr := .store .d .ra sb raIn :: stepRegs
@@ -214,8 +218,10 @@ def stepSetup : List Instr := .store .d .ra sb raIn :: stepRegs
 /-- Moves the key pointer by the step in `ra`. -/
 def keyNextR : Instr := .add .a0 .a0 .ra
 
-/-- Moves the key pointer back by sixteen steps of `ra`. -/
-def keyBackR : List Instr := [shlI .t0 .ra 4, .sub .a0 .a0 .t0]
+/-- Sixteen steps of `ra`, in `s1`, which `copyOut` then takes from the key
+pointer, moving it back: `s1` outlasts the copy out, and this way the copy
+out's loop is as far from the rounds' as before. -/
+def keyBackR : List Instr := [shlI .s1 .ra 4]
 
 /-- The body of both directions, with the first round key's offset in `a4`. -/
 def ecbShared : Prog isa :=

@@ -139,9 +139,10 @@ vg_seed_ecb:
 	sd t0, 928(a5)
 	addi a3, a5, 832
 	sd ra, 1032(a5)
-	add a0, a0, a4
 	srli ra, a4, 6
+	.p2align 6
 	slli ra, ra, 4
+	add a0, a0, a4
 	addi t0, zero, 8
 	sub ra, t0, ra
 	beqz a2, 20f
@@ -2440,8 +2441,7 @@ vg_seed_ecb:
 	add a0, a0, ra
 	addi a4, a4, -1
 	bnez a4, 25b
-	slli t0, ra, 4
-	sub a0, a0, t0
+	slli s1, ra, 4
 	srli t2, a2, 4
 	bnez t2, 26f
 	addi t2, a2, 0
@@ -2501,6 +2501,7 @@ vg_seed_ecb:
 210:
 	addi a1, t3, 0
 	sub a2, a2, t2
+	sub a0, a0, s1
 	bnez a2, 21b
 20:
 	ld s0, 936(a5)
