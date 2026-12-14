@@ -822,6 +822,21 @@ theorem sb3_ok {Dj : Addr} {L T : Nat} (hL : L < 2 ^ 64) {s : State} (he : Env C
 
 end
 
+/-- What `streamBlocksP` needs of its call `cl`: from the call's
+arguments (`ObIn`), the whole blocks encrypted (`enc`) or decrypted, and
+their ciphertext absorbed. -/
+def CallOk (M : Gcm.X86_64.Stitch.CtxMode) (Ctx St W SP : Addr) (enc : Bool) (cl : Prog isa) : Prop :=
+  ∀ {R : Nat} {D : Addr} {n q : Nat} {s : State}, ObIn M Ctx St W SP R D n q s →
+    WP isa cl s fun s₄ =>
+      (∀ r ∈ calleeSaved, s₄.gpr r = s.gpr r) ∧ s₄.rd = s.rd ∧ s₄.wr = s.wr ∧
+      Frame (obFrame St W SP D q) s.mem s₄.mem ∧
+      blocksAt s₄.mem D q = Spec.Gcm.ctr32 (ciphOf s.mem Ctx R) (blockAt s.mem (St + BitVec.ofNat 64 48))
+        (blocksAt s.mem D q) ∧
+      blockAt s₄.mem (St + BitVec.ofNat 64 48) =
+        Nat.repeat Spec.Gcm.inc32 q (blockAt s.mem (St + BitVec.ofNat 64 48)) ∧
+      blockAt s₄.mem (St + BitVec.ofNat 64 16) = Spec.Gcm.ghashFrom (blockAt s.mem (Ctx + BitVec.ofNat 64 240))
+        (blockAt s.mem (St + BitVec.ofNat 64 16)) (blocksAt (if enc then s₄.mem else s.mem) D q)
+
 section
 variable {M : Gcm.X86_64.Stitch.CtxMode} (B : BlkFn M) {Ctx St W SP : Addr} (L : Lay Ctx St W SP)
 include L
@@ -842,6 +857,10 @@ theorem callBlocks_ok (enc : Bool) {R : Nat} {D : Addr} {n q : Nat} {s : State} 
   cases enc
   · exact obFrameD_ok L B h
   · exact obFrameE_ok L B h
+
+/-- `callBlocks_ok`, as `CallOk`. -/
+theorem callBlocks_callOk (enc : Bool) : CallOk M Ctx St W SP enc (blocksCall (if enc then B.enc else B.dec)) :=
+  fun h => callBlocks_ok B L enc h
 
 /-- The slots of `W` are outside what the call writes. -/
 theorem slot_obFrame {Dj : Addr} {k q : Nat} (hD : (⟨Dj, k⟩ : Region).Disjoint ⟨W, 2560⟩) (hq : q * 16 ≤ k)
@@ -878,15 +897,16 @@ section
 variable (v : GcmImpl) {M : Gcm.X86_64.Stitch.CtxMode} {Hyp : Prop} {Ctx St W SP : Addr} {R : Nat} {H icb : Block} {x₀ : List Byte} {P₀ : Nat} {t : Bool}
   {D : Addr} {n : Nat} {m₀ : Mem}
 
-/-- `streamBlocks`: the whole blocks of the data left, from byte `j`, in one
-call, when the text so far is a whole number of blocks. -/
-theorem blocks_ok (B : BlkFn M) (K : SCtx M Ctx St W SP R H D n m₀) (enc : Bool) {j : Nat} {s : State}
+/-- `streamBlocksP`: the whole blocks of the data left, from byte `j`, in one
+call `cl`, when the text so far is a whole number of blocks. -/
+theorem blocksP_ok {cl : Prog isa} (K : SCtx M Ctx St W SP R H D n m₀) (enc : Bool) (hc : CallOk M Ctx St W SP enc cl)
+    {j : Nat} {s : State}
     (h : SInv M Hyp Ctx St W SP R H icb x₀ P₀ enc D n m₀ j s t) (hx : x₀.length % 16 = P₀ % 16)
     (hdat : s.mem.readW (W + BitVec.ofNat 64 200) 64 = D + BitVec.ofNat 64 j)
     (hlen : s.mem.readW (W + BitVec.ofNat 64 208) 64 = BitVec.ofNat 64 (n - j))
     (htl : s.mem.readW (W + BitVec.ofNat 64 192) 64 = BitVec.ofNat 64 (P₀ + j))
     (hal : (n - j) / 16 ≠ 0 → (P₀ + j) % 16 = 0) :
-    WP isa (streamBlocks (if enc then B.enc else B.dec)) s fun s' =>
+    WP isa (streamBlocksP cl) s fun s' =>
       SInv M Hyp Ctx St W SP R H icb x₀ P₀ enc D n m₀ (j + 16 * ((n - j) / 16)) s' t ∧
       s'.mem.readW (W + BitVec.ofNat 64 200) 64 = D + BitVec.ofNat 64 (j + 16 * ((n - j) / 16)) ∧
       s'.mem.readW (W + BitVec.ofNat 64 208) 64 = BitVec.ofNat 64 ((n - j) % 16) ∧
@@ -897,7 +917,7 @@ theorem blocks_ok (B : BlkFn M) (K : SCtx M Ctx St W SP R H D n m₀) (enc : Boo
   have hj := h.le
   have he := h.env
   generalize hq : (n - j) / 16 = q
-  unfold streamBlocks
+  unfold streamBlocksP
   refine WP.seq (WP.mono (sb1_ok (L := n - j) (by omega_arith) he hlen) fun s₁ ⟨r₁, z₁, g₁, m₁, rd₁, wr₁⟩ => ?_)
   rw [hq] at r₁ z₁
   obtain he₁ : Env Ctx St W SP s₁ := he.keep (fun r hr => by
@@ -926,7 +946,7 @@ theorem blocks_ok (B : BlkFn M) (K : SCtx M Ctx St W SP R H D n m₀) (enc : Boo
     obtain obi : ObIn M Ctx St W SP R (D + BitVec.ofNat 64 j) (n - j) q s₂ := ⟨he₂, hdq, by omega_arith, K.t_c, K.t_w,
       K.t_d.sub_right (Offset.sub_base D (by omega_arith)), K.sp24, a1, a2, a3, a4, a5, by rw [a6, r₁], a7, K.rounds.2, K.t_s,
       (h.ext K).of_eq (rd₂.trans rd₁) (wr₂.trans wr₁) m₂'⟩
-    refine WP.seq (WP.mono (callBlocks_ok B L enc obi) fun s₄ ⟨cs₄, rd₄, wr₄, fr₄, o₁, o₂, o₃⟩ => ?_)
+    refine WP.seq (WP.mono (hc obi) fun s₄ ⟨cs₄, rd₄, wr₄, fr₄, o₁, o₂, o₃⟩ => ?_)
     obtain he₄ : Env Ctx St W SP s₄ := he₂.of_saved cs₄ rd₄ wr₄
     obtain kp : ∀ d, 176 ≤ d → d + 8 ≤ 240 →
         s₄.mem.readW (W + BitVec.ofNat 64 d) 64 = s.mem.readW (W + BitVec.ofNat 64 d) 64 := fun d h₁ h₂ => by
@@ -986,6 +1006,22 @@ theorem blocks_ok (B : BlkFn M) (K : SCtx M Ctx St W SP R H D n m₀) (enc : Boo
             (by omega_arith), m₂']
         exact h.out hy
       · rw [bytesAt_frame f₅ (one (hD.ok.w.sub_left hkd)) (by omega_arith), cw.1, hin]
+
+
+/-- `streamBlocks`: `blocksP_ok` for the call of `vg_aes_gcm_encrypt_blocks`
+or `_decrypt_blocks`. -/
+theorem blocks_ok (B : BlkFn M) (K : SCtx M Ctx St W SP R H D n m₀) (enc : Bool) {j : Nat} {s : State}
+    (h : SInv M Hyp Ctx St W SP R H icb x₀ P₀ enc D n m₀ j s t) (hx : x₀.length % 16 = P₀ % 16)
+    (hdat : s.mem.readW (W + BitVec.ofNat 64 200) 64 = D + BitVec.ofNat 64 j)
+    (hlen : s.mem.readW (W + BitVec.ofNat 64 208) 64 = BitVec.ofNat 64 (n - j))
+    (htl : s.mem.readW (W + BitVec.ofNat 64 192) 64 = BitVec.ofNat 64 (P₀ + j))
+    (hal : (n - j) / 16 ≠ 0 → (P₀ + j) % 16 = 0) :
+    WP isa (streamBlocks (if enc then B.enc else B.dec)) s fun s' =>
+      SInv M Hyp Ctx St W SP R H icb x₀ P₀ enc D n m₀ (j + 16 * ((n - j) / 16)) s' t ∧
+      s'.mem.readW (W + BitVec.ofNat 64 200) 64 = D + BitVec.ofNat 64 (j + 16 * ((n - j) / 16)) ∧
+      s'.mem.readW (W + BitVec.ofNat 64 208) 64 = BitVec.ofNat 64 ((n - j) % 16) ∧
+      s'.mem.readW (W + BitVec.ofNat 64 192) 64 = BitVec.ofNat 64 (P₀ + (j + 16 * ((n - j) / 16))) :=
+  blocksP_ok K enc (callBlocks_callOk B K.lay enc) h hx hdat hlen htl hal
 
 end
 
@@ -1091,9 +1127,9 @@ end
 section
 variable (v : GcmImpl) {M : Gcm.X86_64.Stitch.CtxMode} {Hyp : Prop} {Ctx St W SP : Addr} {R : Nat} {H icb : Block} {D : Addr} {n : Nat} {m₀ : Mem}
 
-/-- `streamText enc`: the `n` bytes at `D` encrypted (`enc`) or decrypted,
+/-- `streamTextP enc` with the whole blocks by the call `cl`: the `n` bytes at `D` encrypted (`enc`) or decrypted,
 and their ciphertext absorbed, after additional data `a` and text `c₀`. -/
-theorem streamText_ok (B : BlkFn M) (K : SCtx M Ctx St W SP R H D n m₀) (enc : Bool) {s : State}
+theorem streamTextP_ok (B : BlkFn M) {cl : Prog isa} (K : SCtx M Ctx St W SP R H D n m₀) (enc : Bool) (hc : CallOk M Ctx St W SP enc cl) {s : State}
     (he : Env Ctx St W SP s) (hm : s.mem = m₀) (hd : DataW Ctx St W SP s D n)
     (hcov : Covers [⟨Ctx, M.len⟩] (s.rd ++ s.wr)) (hbp : s.gpr .rbp = BitVec.ofNat 64 n)
     {a c₀ : List Byte} (hP : c₀.length < 2 ^ 64)
@@ -1103,13 +1139,13 @@ theorem streamText_ok (B : BlkFn M) (K : SCtx M Ctx St W SP R H D n m₀) (enc :
     (hlen : s.mem.readW (W + BitVec.ofNat 64 208) 64 = BitVec.ofNat 64 n)
     (hyA : Hyp → Absorbed m₀ (St + BitVec.ofNat 64 16) (St + BitVec.ofNat 64 32) H (ghashInput a c₀))
     (hyC : Hyp → Ctr m₀ (St + BitVec.ofNat 64 48) (St + BitVec.ofNat 64 64) (ciphOf m₀ Ctx R) icb c₀.length) :
-    WP isa (streamText (v.withBlk B) enc) s fun s' => Env Ctx St W SP s' ∧ s'.rd = s.rd ∧ s'.wr = s.wr ∧
+    WP isa (streamTextP (v.withBlk B) enc (streamBlocksP cl)) s fun s' => Env Ctx St W SP s' ∧ s'.rd = s.rd ∧ s'.wr = s.wr ∧
       Frame (stFrame St W SP D n) m₀ s'.mem ∧
       (Hyp → Absorbed s'.mem (St + BitVec.ofNat 64 16) (St + BitVec.ofNat 64 32) H
           (ghashInput a (c₀ ++ ctext enc (ciphOf m₀ Ctx R) icb c₀.length (bytesAt m₀ D n))) ∧
         Ctr s'.mem (St + BitVec.ofNat 64 48) (St + BitVec.ofNat 64 64) (ciphOf m₀ Ctx R) icb (c₀.length + n) ∧
         bytesAt s'.mem D n = xorKs (ciphOf m₀ Ctx R) icb c₀.length (bytesAt m₀ D n)) := by
-  suffices WP isa (streamText (v.withBlk B) enc) s fun s' => Env Ctx St W SP s' ∧ Frame (stFrame St W SP D n) m₀ s'.mem ∧
+  suffices WP isa (streamTextP (v.withBlk B) enc (streamBlocksP cl)) s fun s' => Env Ctx St W SP s' ∧ Frame (stFrame St W SP D n) m₀ s'.mem ∧
       (Hyp → Absorbed s'.mem (St + BitVec.ofNat 64 16) (St + BitVec.ofNat 64 32) H
           (ghashInput a (c₀ ++ ctext enc (ciphOf m₀ Ctx R) icb c₀.length (bytesAt m₀ D n))) ∧
         Ctr s'.mem (St + BitVec.ofNat 64 48) (St + BitVec.ofNat 64 64) (ciphOf m₀ Ctx R) icb (c₀.length + n) ∧
@@ -1119,7 +1155,7 @@ theorem streamText_ok (B : BlkFn M) (K : SCtx M Ctx St W SP R H D n m₀) (enc :
   obtain hx : (a ++ zeros (padLen a.length) ++ c₀).length % 16 = c₀.length % 16 := by
     have := Proof.Gcm.length_pad_mod a.length
     simp only [List.length_append, Proof.Gcm.length_zeros]; omega_arith
-  simp only [streamText]
+  simp only [streamTextP]
   obtain ⟨s₁, run₁, hz₁, hg₁, hm₁, hrd₁, hwr₁⟩ := test_ok s .rbp hbp hlt
   refine WP.seq (WP.of_runBlock ⟨s₁, run₁, ?_⟩)
   obtain he₁ : Env Ctx St W SP s₁ := he.keep (fun r _ => by rw [hg₁]) hrd₁ hwr₁
@@ -1213,7 +1249,7 @@ theorem streamText_ok (B : BlkFn M) (K : SCtx M Ctx St W SP R H D n m₀) (enc :
       rcases hr with rfl | rfl | rfl | rfl <;> exact g₆ _ (by decide) (by decide)) hrd₆ hwr₆ (Nat.le_refl _) (by decide) f₆
     rw [Nat.zero_add] at I₆
     -- The whole blocks.
-    refine WP.seq (WP.mono (blocks_ok B K enc I₆ hx d₆ l₆ t₆ (fun hq => hkw.resolve_left (by omega_arith)))
+    refine WP.seq (WP.mono (blocksP_ok K enc hc I₆ hx d₆ l₆ t₆ (fun hq => hkw.resolve_left (by omega_arith)))
       fun s₇ ⟨I₇, d₇, l₇, t₇⟩ => ?_)
     generalize hj₂ : k + 16 * ((n - k) / 16) = j₂ at I₇ d₇ t₇
     -- The rest.
@@ -1226,6 +1262,27 @@ theorem streamText_ok (B : BlkFn M) (K : SCtx M Ctx St W SP R H D n m₀) (enc :
   refine WP.mono (part_ok v K enc I hx (j := j) (k := k') (by omega_arith) h12 hbp hbx hd hl ht) fun s'' ⟨I', _⟩ => ?_
   rw [hjk] at I'
   exact fin s'' I'
+
+
+/-- `streamText enc`: the `n` bytes at `D` encrypted (`enc`) or decrypted,
+and their ciphertext absorbed, after additional data `a` and text `c₀`. -/
+theorem streamText_ok (B : BlkFn M) (K : SCtx M Ctx St W SP R H D n m₀) (enc : Bool) {s : State}
+    (he : Env Ctx St W SP s) (hm : s.mem = m₀) (hd : DataW Ctx St W SP s D n)
+    (hcov : Covers [⟨Ctx, M.len⟩] (s.rd ++ s.wr)) (hbp : s.gpr .rbp = BitVec.ofNat 64 n)
+    {a c₀ : List Byte} (hP : c₀.length < 2 ^ 64)
+    (hal : s.mem.readW (W + BitVec.ofNat 64 184) 64 = BitVec.ofNat 64 a.length)
+    (htl : s.mem.readW (W + BitVec.ofNat 64 192) 64 = BitVec.ofNat 64 c₀.length)
+    (hdat : s.mem.readW (W + BitVec.ofNat 64 200) 64 = D)
+    (hlen : s.mem.readW (W + BitVec.ofNat 64 208) 64 = BitVec.ofNat 64 n)
+    (hyA : Hyp → Absorbed m₀ (St + BitVec.ofNat 64 16) (St + BitVec.ofNat 64 32) H (ghashInput a c₀))
+    (hyC : Hyp → Ctr m₀ (St + BitVec.ofNat 64 48) (St + BitVec.ofNat 64 64) (ciphOf m₀ Ctx R) icb c₀.length) :
+    WP isa (streamText (v.withBlk B) enc) s fun s' => Env Ctx St W SP s' ∧ s'.rd = s.rd ∧ s'.wr = s.wr ∧
+      Frame (stFrame St W SP D n) m₀ s'.mem ∧
+      (Hyp → Absorbed s'.mem (St + BitVec.ofNat 64 16) (St + BitVec.ofNat 64 32) H
+          (ghashInput a (c₀ ++ ctext enc (ciphOf m₀ Ctx R) icb c₀.length (bytesAt m₀ D n))) ∧
+        Ctr s'.mem (St + BitVec.ofNat 64 48) (St + BitVec.ofNat 64 64) (ciphOf m₀ Ctx R) icb (c₀.length + n) ∧
+        bytesAt s'.mem D n = xorKs (ciphOf m₀ Ctx R) icb c₀.length (bytesAt m₀ D n)) :=
+  streamTextP_ok v B K enc (callBlocks_callOk B K.lay enc) he hm hd hcov hbp hP hal htl hdat hlen hyA hyC
 
 end
 

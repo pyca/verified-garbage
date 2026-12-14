@@ -1184,6 +1184,89 @@ theorem openToR_spSafeFn (v : GcmVariant) :
             (openSplitFnB v v.ctrTo).fn).all (fun i => !VG.X86_64.isa.writesSp i) = true :=
   scrubKs_spSafe (openToCodeR_onFlag_spAll v)
 
+/-! ### `vg_aes_gcm_stream_encrypt_prepared` through the seal leaf
+
+Where a variant has a seal leaf (`sealLeafR`, `streamSealLeaf16`), its stream
+encryption on the powers calls it for its whole blocks, in place
+(`streamEncryptTo`), at the level `lvG` that the leaf needs. -/
+
+theorem streamEncryptTo_fill {k : Nat} (c : Callees) (h : CalleesSide k c) (f : Fn)
+    (hf : calleeSide f.code k 8 = true) :
+    Fill k blkN (withStackArgScratch 2584 1 (Impl.AesGcm.X86_64.streamEncryptTo stub5 stub5.enc))
+      (withStackArgScratch 2584 1 (Impl.AesGcm.X86_64.streamEncryptTo c f)) := by
+  obtain ⟨h1, h2, h3, he, hd⟩ := h
+  fill_calls
+
+theorem GcmVariant.lv_le_lvG (v : GcmVariant) : v.lv.level ≤ v.lvG.level :=
+  Nat.le_trans (level_join_left _ _) (level_join_left _ _)
+
+theorem streamEncryptRS_of (v : GcmVariant) (t : Nat) {M : Gcm.X86_64.Stitch.CtxMode} (B : BlkFn M)
+    (hB : calleeSide B.enc.code v.lv.level 8 = true ∧ calleeSide B.dec.code v.lv.level 8 = true)
+    (fn : Fn) (code : Prog VG.X86_64.isa)
+    (hcode : code = Impl.Gcm.X86_64.Flag.onFlag t
+      (withStackArgScratch 2584 1 (Impl.AesGcm.X86_64.streamEncryptTo (v.impl.withBlk B) fn))
+      (withStackArgScratch 2584 1 (Impl.AesGcm.X86_64.streamEncrypt v.impl.callees)))
+    (hv : Verified X86_64.target code (VG.Proof.AesGcm.Flag.streamEncryptRoundsContractB t X86_64.abi 2608))
+    (ht : t = 16 ∨ t = 48)
+    (hsp : code.all (fun i => !X86_64.isa.writesSp i) = true)
+    (hT : calleeSide fn.code v.lvG.level 8 = true)
+    (ha : stubSide (Impl.Gcm.X86_64.Flag.onFlag t (withStackArgScratch 2584 1 (Impl.AesGcm.X86_64.streamEncryptTo stub5 stub5.enc)) (withStackArgScratch 2584 1 (Impl.AesGcm.X86_64.streamEncrypt stub5))) 0 blkN 2608 [] = true) :
+    VerifiedScrubbed target (Impl.AesGcm.X86_64.Fn.streamEncryptPS v.lvG t (v.impl.withBlk B) v.impl.callees fn)
+      (Spec.Gcm.streamEncryptPreparedApi.contract X86_64.abi 2608) 0 := by
+  subst hcode
+  have hp := streamEncryptTo_fill _ (CalleesSide.mono v.lv_le_lvG (withBlk_side v B hB)) fn hT
+  have hb := streamEncrypt_fill _ (CalleesSide.mono v.lv_le_lvG (callees_side v))
+  have hf := Fill.seq (Fill.block (Impl.Gcm.X86_64.Flag.testFlag t))
+    (Fill.ite .ae (Fill.seq (Fill.seq (Fill.block []) (Fill.block [])) hp) hb)
+  exact verifiedScrubbedAllFill (api := Spec.Gcm.streamEncryptPreparedApi) (ks := 0) (n := blkN) (a := Impl.Gcm.X86_64.Flag.onFlag t (withStackArgScratch 2584 1 (Impl.AesGcm.X86_64.streamEncryptTo stub5 stub5.enc)) (withStackArgScratch 2584 1 (Impl.AesGcm.X86_64.streamEncrypt stub5)))
+    ({ suffix := v.impl.suffix
+       code := _
+       stack := 2608
+       verified := VG.Proof.AesGcm.Flag.streamEncrypt_keyed (Flag.streamEncrypt_ofB ht hv)
+       spSafe := hsp }) v.lvG (streamEncryptPreparedOut _) hf (Nat.zero_le _) (Nat.le_refl _) (ha := ha)
+
+/-- `Spec.Gcm.streamEncryptPreparedApi`'s function over `v` on 48 powers, through its seal leaf
+if it has one: `streamEncryptRS_of`, or `streamEncryptR_scrubbed`. -/
+theorem streamEncryptRO_scrubbed (v : GcmVariant) :
+    VerifiedScrubbed target (Impl.AesGcm.X86_64.Fn.streamEncryptPO v.lv v.lvG 48 (v.impl.withBlk (blkR v)) v.impl.callees
+        ((sealLeafR v).map (·.fn)))
+      (Spec.Gcm.streamEncryptPreparedApi.contract X86_64.abi 2608) 0 := by
+  cases h : sealLeafR v with
+  | none => exact streamEncryptR_scrubbed v
+  | some T =>
+    exact streamEncryptRS_of v 48 (blkR v) (blkR_sides v) T.fn _ rfl (streamEncryptCodeS_verified v T) (Or.inr rfl)
+      (streamEncryptCodeS_spAll v T) (selectSealLeaf_side v _ _ _ _ T h) (by lit_decide)
+
+/-- `Spec.Gcm.streamEncryptPreparedApi`'s function over `v` on 16 powers, through its seal leaf
+if it has one: `streamEncryptRS_of`, or `streamEncryptR16_scrubbed`. -/
+theorem streamEncryptRO16_scrubbed (v : GcmVariant) :
+    VerifiedScrubbed target (Impl.AesGcm.X86_64.Fn.streamEncryptPO v.lv v.lvG 16 (v.impl.withBlk (blkR16 v)) v.impl.callees
+        ((streamSealLeaf16 v).map (·.fn)))
+      (Spec.Gcm.streamEncryptPreparedApi.contract X86_64.abi 2608) 0 := by
+  cases h : streamSealLeaf16 v with
+  | none => exact streamEncryptR16_scrubbed v
+  | some T =>
+    have hT : T ∈ sealLeafR16 v := by
+      unfold streamSealLeaf16 at h; split at h
+      · cases h
+      · exact h
+    exact streamEncryptRS_of v 16 (blkR16 v) (blkR16_sides v) T.fn _ rfl (streamEncryptCodeS16_verified v T) (Or.inl rfl)
+      (streamEncryptCodeS16_spAll v T) (selectSealLeaf_side v _ _ _ _ T hT) (by lit_decide)
+
+theorem streamEncryptRO_spSafeFn (v : GcmVariant) :
+    (Impl.AesGcm.X86_64.Fn.streamEncryptPO v.lv v.lvG 48 (v.impl.withBlk (blkR v)) v.impl.callees
+        ((sealLeafR v).map (·.fn))).all (fun i => !VG.X86_64.isa.writesSp i) = true := by
+  cases sealLeafR v with
+  | none => exact scrubKs_spSafe (streamEncryptCodeF_spAll v)
+  | some T => exact scrubKs_spSafe (streamEncryptCodeS_spAll v T)
+
+theorem streamEncryptRO16_spSafeFn (v : GcmVariant) :
+    (Impl.AesGcm.X86_64.Fn.streamEncryptPO v.lv v.lvG 16 (v.impl.withBlk (blkR16 v)) v.impl.callees
+        ((streamSealLeaf16 v).map (·.fn))).all (fun i => !VG.X86_64.isa.writesSp i) = true := by
+  cases streamSealLeaf16 v with
+  | none => exact scrubKs_spSafe (streamEncryptCodeF16_spAll v)
+  | some T => exact scrubKs_spSafe (streamEncryptCodeS16_spAll v T)
+
 /-- `streamEncryptPreparedApi`'s function over `v`: its code writes the stack pointer only in its
 frames and calls (the registration's `spSafe`). -/
 theorem streamEncryptR_spSafeFn (v : GcmVariant) :

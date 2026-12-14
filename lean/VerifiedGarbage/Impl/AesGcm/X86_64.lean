@@ -470,16 +470,27 @@ decrypted and absorbed in one call of `f` (`vg_aes_gcm_encrypt_blocks` or
 `vg_aes_gcm_decrypt_blocks`), with `scratch` at `W + 448` passed on the
 stack; then the data kept is what is left, and the text so far includes the
 whole blocks. -/
-def streamBlocks (f : Fn) : Prog isa :=
+def streamBlocksP (call : Prog isa) : Prog isa :=
   .seq (.block [.mov .rax (.mem (at_ .r15 lenO)), .shift .shr .rax 4, .alu .test .rax (.reg .rax)])
     (.ite .e (.block [])
       (.seq (.block (([.mov .rdi (.reg .r13), .mov .rsi (.mem (at_ .r15 roundsO))] : List Instr) ++ ptr .rdx .r14 48 ++
           ptr .rcx .r14 16 ++ ([.mov .r8 (.mem (at_ .r15 dataO)), .mov .r9 (.reg .rax)] : List Instr) ++ ptr .rax .r15 bScrO))
-      (.seq (.frame (.push [.rax]) (.call f.name f.code) (.pop .rax 1))
+      (.seq call
         (.block [.mov .rax (.mem (at_ .r15 lenO)), .mov .rcx (.reg .rax), .alu .and .rcx (imm 15),
           .store (at_ .r15 lenO) .rcx, .alu .sub .rax (.reg .rcx), .mov .rcx (.mem (at_ .r15 dataO)),
           .alu .add .rcx (.reg .rax), .store (at_ .r15 dataO) .rcx, .mov .rcx (.mem (at_ .r15 tlenO)),
           .alu .add .rcx (.reg .rax), .store (at_ .r15 tlenO) .rcx]))))
+
+/-- The call of `f` with `scratch` at `W + 448` on the stack. -/
+def blocksCall (f : Fn) : Prog isa := .frame (.push [.rax]) (.call f.name f.code) (.pop .rax 1)
+
+/-- `streamBlocksP` calling `f` (`vg_aes_gcm_encrypt_blocks` or
+`vg_aes_gcm_decrypt_blocks`). -/
+def streamBlocks (f : Fn) : Prog isa := streamBlocksP (blocksCall f)
+
+/-- `streamBlocksP` calling `f`, the out-of-place `vg_aes_gcm_seal_blocks`,
+in place: its output (`r10`) is its input (`r8`). -/
+def streamBlocksTo (f : Fn) : Prog isa := streamBlocksP (.seq (.block [.mov .r10 (.reg .r8)]) (blocksCall f))
 
 /-- Whether the data kept (`rbp` bytes) is short of 16 blocks, the fewest
 `vg_aes_gcm_encrypt_blocks` interleaves (`CF`). -/
@@ -502,7 +513,7 @@ fewer than 256 bytes (`streamSmall`), the head (the bytes that finish the
 block the text so far left partial, `headPart`) and the whole blocks in one
 call of `vg_aes_gcm_encrypt_blocks` or `_decrypt_blocks`; and the rest (all
 of it, if there were fewer than 256 bytes) with `crypt` and `absorb`. -/
-def streamText (enc : Bool) : Prog isa :=
+def streamTextP (enc : Bool) (blocks : Prog isa) : Prog isa :=
   let part : Prog isa := partWith enc (crypt c) (absorb c 16)
   .seq (.block [.alu .test .rbp (.reg .rbp)])
     (.ite .e (.block [])
@@ -514,13 +525,22 @@ def streamText (enc : Bool) : Prog isa :=
         (.seq streamHead
         (.seq (headPart c enc)
         (.seq (.block streamNext)
-        (.seq (streamBlocks (if enc then c.enc else c.dec))
+        (.seq blocks
           (.block streamLoad))))))
         part))))))
+
+/-- `streamTextP` with the whole blocks by `vg_aes_gcm_encrypt_blocks` or
+`_decrypt_blocks`. -/
+def streamText (enc : Bool) : Prog isa := streamTextP c enc (streamBlocks (if enc then c.enc else c.dec))
 
 /-- `vg_aes_gcm_stream_encrypt`. -/
 def streamEncrypt : Prog isa :=
   .seq (.block cryptEntry) (.seq (streamText c true) (.block restore))
+
+/-- `vg_aes_gcm_stream_encrypt` with the whole blocks by `f`, the out-of-place
+`vg_aes_gcm_seal_blocks`, in place (`streamBlocksTo`). -/
+def streamEncryptTo (f : Fn) : Prog isa :=
+  .seq (.block cryptEntry) (.seq (streamTextP c true (streamBlocksTo f)) (.block restore))
 
 /-- `vg_aes_gcm_stream_decrypt`. -/
 def streamDecrypt : Prog isa :=

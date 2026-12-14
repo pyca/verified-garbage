@@ -7071,8 +7071,9 @@ vg_aes_gcm_stream_encrypt_prepared_vaes_vpclmul_avx512:
 	mov r9, rax
 	mov rax, r15
 	add rax, 448
+	mov r10, r8
 	push rax
-	call {vg_aes_gcm_encrypt_blocks_prepared_vaes_vpclmul_avx512}
+	call {vg_aes_gcm_seal_blocks_prepared_vaes_vpclmul_avx512}
 	pop rax
 	mov rax, QWORD PTR [r15+208]
 	mov rcx, rax
@@ -19228,8 +19229,9 @@ vg_aes_gcm_stream_encrypt_prepared_aesni_pclmul_avx:
 	mov r9, rax
 	mov rax, r15
 	add rax, 448
+	mov r10, r8
 	push rax
-	call {vg_aes_gcm_encrypt_blocks_prepared16_aesni_pclmul_avx}
+	call {vg_aes_gcm_seal_blocks_prepared16_aesni_pclmul_avx}
 	pop rax
 	mov rax, QWORD PTR [r15+208]
 	mov rcx, rax

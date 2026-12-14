@@ -507,6 +507,12 @@ end
 
 /-! ## The whole blocks -/
 
+/-- What `streamBlocksP` needs of its call `cl` in two runs: from the same
+arguments, it leaks alike. -/
+def CallRel (M : Gcm.X86_64.Stitch.CtxMode) (Ctx St W SP : Addr) (R : Nat) (cl : Prog isa) : Prop :=
+  ∀ {D' : Addr} {n' q : Nat},
+    RelCT isa (fun s₁ s₂ => ObIn M Ctx St W SP R D' n' q s₁ ∧ ObIn M Ctx St W SP R D' n' q s₂) cl fun _ _ => True
+
 section
 variable (v : GcmImpl) {M : Gcm.X86_64.Stitch.CtxMode} (B : BlkFn M) {Ctx St W SP : Addr} (L : Lay Ctx St W SP)
   {R P₀ : Nat} {D : Addr} {n : Nat}
@@ -520,17 +526,23 @@ theorem callBlocks_rel (enc : Bool) {D' : Addr} {n' q : Nat} :
   · exact obFrameD_rel B L
   · exact obFrameE_rel B L
 
+/-- `callBlocks_rel`, as `CallRel`. -/
+theorem callBlocks_callRel (enc : Bool) : CallRel M Ctx St W SP R (blocksCall (if enc then B.enc else B.dec)) :=
+  callBlocks_rel B L enc
+
 /-- Before `streamBlocks`: what `blocks_ok` needs. -/
 def BPre (M : Gcm.X86_64.Stitch.CtxMode) (Ctx St W SP : Addr) (R P₀ : Nat) (enc : Bool) (D : Addr) (n j : Nat) (s : State) : Prop :=
   SI M Ctx St W SP R P₀ enc D n j s ∧ s.mem.readW (W + BitVec.ofNat 64 200) 64 = D + BitVec.ofNat 64 j ∧
     s.mem.readW (W + BitVec.ofNat 64 208) 64 = BitVec.ofNat 64 (n - j) ∧
     s.mem.readW (W + BitVec.ofNat 64 192) 64 = BitVec.ofNat 64 (P₀ + j)
 
-/-- `streamBlocks`, with the same number of whole blocks, at the same
+omit L in
+/-- `streamBlocksP` with the call `cl`, with the same number of whole blocks, at the same
 address, in both runs. -/
-theorem blocks_rel (enc : Bool) {j : Nat} :
+theorem blocksP_rel (enc : Bool) {cl : Prog isa} (hc : CallOk M Ctx St W SP enc cl)
+    (hr : CallRel M Ctx St W SP R cl) {j : Nat} :
     RelCT isa (fun s₁ s₂ => BPre M Ctx St W SP R P₀ enc D n j s₁ ∧ BPre M Ctx St W SP R P₀ enc D n j s₂)
-      (streamBlocks (if enc then B.enc else B.dec)) fun _ _ => True := by
+      (streamBlocksP cl) fun _ _ => True := by
   -- After the number of whole blocks: what the call's arguments need.
   let G₁ : State → Prop := fun s => s.zf = some (decide ((n - j) / 16 = 0)) ∧ Env Ctx St W SP s ∧
     ((n - j) / 16 ≠ 0 → WP isa (.block (([.mov .rdi (.reg .r13), .mov .rsi (.mem (at_ .r15 roundsO))] : List Instr) ++
@@ -566,20 +578,26 @@ theorem blocks_rel (enc : Bool) {j : Nat} :
   obtain b := rel_both (rel_envT (F := fun s => G₁ s ∧ s.zf = some false) [] (fun _ h => h.1.2.1)
     (fun _ _ _ _ _ h => by cases h) ⟨_, by taint_decide⟩) hw₂ hw₂
   obtain hw₃ : ∀ s, ObIn M Ctx St W SP R (D + BitVec.ofNat 64 j) (n - j) ((n - j) / 16) s →
-      WP isa (.frame (.push [.rax]) (.call (if enc then B.enc else B.dec).name
-        (if enc then B.enc else B.dec).code) (.pop .rax 1)) s (Env Ctx St W SP) := fun s h =>
-    WP.mono (callBlocks_ok B L enc h) fun _ o => h.env.of_saved o.1 o.2.1 o.2.2.1
-  obtain c := rel_both (callBlocks_rel B L enc) hw₃ hw₃
+      WP isa cl s (Env Ctx St W SP) := fun s h =>
+    WP.mono (hc h) fun _ o => h.env.of_saved o.1 o.2.1 o.2.2.1
+  obtain c := rel_both hr hw₃ hw₃
   obtain d := rel_envT (F := Env Ctx St W SP) (c := .block [.mov .rax (.mem (at_ .r15 lenO)), .mov .rcx (.reg .rax),
       .alu .and .rcx (imm 15), .store (at_ .r15 lenO) .rcx, .alu .sub .rax (.reg .rcx),
       .mov .rcx (.mem (at_ .r15 dataO)), .alu .add .rcx (.reg .rax), .store (at_ .r15 dataO) .rcx,
       .mov .rcx (.mem (at_ .r15 tlenO)), .alu .add .rcx (.reg .rax), .store (at_ .r15 tlenO) .rcx])
     [] (fun _ h => h) (fun _ _ _ _ _ h => by cases h) ⟨_, by taint_decide⟩
-  unfold streamBlocks
+  unfold streamBlocksP
   refine RelCT.seq a (rel_ite_e (fun _ _ h => by rw [h.1.1, h.2.1]) (RelCT.block_nil fun _ _ _ => trivial) ?_)
   exact (RelCT.seq b (RelCT.seq c d)).mono (fun _ _ h => ⟨⟨h.1.1, h.2⟩, ⟨h.1.2, by rw [h.1.2.1, ← h.1.1.1, h.2]⟩⟩)
     fun _ _ h => h
 
+
+/-- `streamBlocks`, with the same number of whole blocks, at the same
+address, in both runs. -/
+theorem blocks_rel (enc : Bool) {j : Nat} :
+    RelCT isa (fun s₁ s₂ => BPre M Ctx St W SP R P₀ enc D n j s₁ ∧ BPre M Ctx St W SP R P₀ enc D n j s₂)
+      (streamBlocks (if enc then B.enc else B.dec)) fun _ _ => True :=
+  blocksP_rel enc (callBlocks_callOk B L enc) (callBlocks_callRel B L enc)
 end
 
 /-! ## The start -/
@@ -691,10 +709,11 @@ theorem si_head (enc : Bool) {s : State} (h : PartPre M Ctx St W SP R P₀ enc D
   hs.lift fun K hx I => headPart_ok v K enc I hx hn h12 hbp hbx hdat hlen htl
 
 include L in
-/-- `streamText` in two runs, with the same data and lengths. -/
-theorem streamText_rel (enc : Bool) (hP : P₀ < 2 ^ 64) :
+/-- `streamTextP` with the call `cl` in two runs, with the same data and lengths. -/
+theorem streamTextP_rel (enc : Bool) {cl : Prog isa} (hc : CallOk M Ctx St W SP enc cl)
+    (hr : CallRel M Ctx St W SP R cl) (hP : P₀ < 2 ^ 64) :
     RelCT isa (fun s₁ s₂ => TPre M Ctx St W SP R aL P₀ D n s₁ ∧ TPre M Ctx St W SP R aL P₀ D n s₂)
-      (streamText (v.withBlk B) enc) fun s₁ s₂ => Env Ctx St W SP s₁ ∧ Env Ctx St W SP s₂ := by
+      (streamTextP (v.withBlk B) enc (streamBlocksP cl)) fun s₁ s₂ => Env Ctx St W SP s₁ ∧ Env Ctx St W SP s₂ := by
   generalize hk : headLen P₀ n = k
   obtain hkw := headLen_whole P₀ n
   obtain hkn := headLen_le P₀ n
@@ -833,13 +852,12 @@ theorem streamText_rel (enc : Bool) (hP : P₀ < 2 ^ 64) :
     s.mem.readW (W + BitVec.ofNat 64 200) 64 = D + BitVec.ofNat 64 (k + 16 * ((n - k) / 16)) ∧
     s.mem.readW (W + BitVec.ofNat 64 208) 64 = BitVec.ofNat 64 ((n - k) % 16) ∧
     s.mem.readW (W + BitVec.ofNat 64 192) 64 = BitVec.ofNat 64 (P₀ + (k + 16 * ((n - k) / 16)))
-  obtain g₇ : ∀ s, BPre M Ctx St W SP R P₀ enc D n k s → WP isa (streamBlocks (if enc then B.enc
-      else B.dec)) s G₇ := fun s h => by
+  obtain g₇ : ∀ s, BPre M Ctx St W SP R P₀ enc D n k s → WP isa (streamBlocksP cl) s G₇ := fun s h => by
     obtain ⟨hs, hdat, hlen, htl⟩ := h
     obtain ⟨H, icb, x₀, m₀, K, hx, I⟩ := hs
-    exact WP.mono (blocks_ok B K enc I hx hdat hlen htl (fun hq => hkw.resolve_left (by omega_arith)))
+    exact WP.mono (blocksP_ok K enc hc I hx hdat hlen htl (fun hq => hkw.resolve_left (by omega_arith)))
       fun s' ⟨I', d', l', t'⟩ => ⟨⟨H, icb, x₀, m₀, K, hx, I'⟩, d', l', t'⟩
-  obtain g := rel_both (blocks_rel B L enc) g₇ g₇
+  obtain g := rel_both (blocksP_rel enc hc hr) g₇ g₇
   -- The rest.
   obtain g₈ : ∀ s, G₇ s → WP isa (.block streamLoad) s
       (PartPre M Ctx St W SP R P₀ enc D n (k + 16 * ((n - k) / 16)) ((n - k) % 16)) := fun s h => by
@@ -854,7 +872,7 @@ theorem streamText_rel (enc : Bool) (hP : P₀ < 2 ^ 64) :
       WP isa (partWith enc (crypt v.callees) (absorb v.callees 16)) s (Env Ctx St W SP) :=
     fun s h => WP.mono (si_part v enc h) fun _ h' => h'.1.env
   obtain j := rel_both (part_rel v L enc) g₉ g₉
-  simp only [streamText]
+  simp only [streamTextP]
   refine RelCT.seq a (rel_ite_e (fun _ _ h => by rw [h.1.2, h.2.2])
     (RelCT.block_nil fun _ _ h => ⟨h.1.1.1.env, h.1.2.1.env⟩) ?_)
   by_cases hs : n < 256
@@ -874,6 +892,13 @@ theorem streamText_rel (enc : Bool) (hP : P₀ < 2 ^ 64) :
       j)))).mono
       (fun _ _ h => ⟨⟨h.1.1, h.2⟩, ⟨h.1.2, by rw [h.1.2.2, ← h.1.1.2, h.2]⟩⟩) fun _ _ h => h)
 
+
+include L in
+/-- `streamText` in two runs, with the same data and lengths. -/
+theorem streamText_rel (enc : Bool) (hP : P₀ < 2 ^ 64) :
+    RelCT isa (fun s₁ s₂ => TPre M Ctx St W SP R aL P₀ D n s₁ ∧ TPre M Ctx St W SP R aL P₀ D n s₂)
+      (streamText (v.withBlk B) enc) fun s₁ s₂ => Env Ctx St W SP s₁ ∧ Env Ctx St W SP s₂ :=
+  streamTextP_rel v B L enc (callBlocks_callOk B L enc) (callBlocks_callRel B L enc) hP
 end
 
 /-! ## The functions -/
@@ -900,14 +925,17 @@ theorem stream_pub {s₀ s₀' : State} (hq : Proof.AesGcm.streamCryptPub s₀ s
   simp only [List.mem_cons, List.not_mem_nil, or_false] at hr
   rcases hr with rfl | rfl | rfl | rfl | rfl | rfl | rfl <;> with_reducible assumption
 
-/-- `stream_encrypt` (`enc`) or `stream_decrypt` from two states with the
+/-- `stream_encrypt` (`enc`) or `stream_decrypt`, with the whole blocks by the
+call `cl`, from two states with the
 same public values. -/
-theorem stream_rel (v : GcmImpl) {M : Gcm.X86_64.Stitch.CtxMode} (B : BlkFn M) (enc : Bool) {s₀ s₀' : State}
+theorem streamP_rel (v : GcmImpl) {M : Gcm.X86_64.Stitch.CtxMode} (B : BlkFn M) (enc : Bool) {cl : Prog isa}
+    (hc : ∀ {Ctx St W SP : Addr}, Lay Ctx St W SP → CallOk M Ctx St W SP enc cl)
+    (hr : ∀ {Ctx St W SP : Addr} {R : Nat}, Lay Ctx St W SP → CallRel M Ctx St W SP R cl) {s₀ s₀' : State}
     (hp : Proof.AesGcm.streamCryptPre M.len s₀) (hok : M.ok s₀.mem (s₀.gpr .rdi))
     (hp' : Proof.AesGcm.streamCryptPre M.len s₀') (hok' : M.ok s₀'.mem (s₀'.gpr .rdi))
     (hq : Proof.AesGcm.streamCryptPub s₀ s₀') :
     RelCT isa (fun s₁ s₂ => s₁ = s₀ ∧ s₂ = s₀')
-      (.seq (.block cryptEntry) (.seq (streamText (v.withBlk B) enc) (.block restore))) fun _ _ => True := by
+      (.seq (.block cryptEntry) (.seq (streamTextP (v.withBlk B) enc (streamBlocksP cl)) (.block restore))) fun _ _ => True := by
   obtain L := (CryptCtx.of hp M.ge).lay
   obtain hE₂ := cryptEntry_tpre hp' hok'
   have hq' := hq
@@ -920,7 +948,17 @@ theorem stream_rel (v : GcmImpl) {M : Gcm.X86_64.Stitch.CtxMode} (B : BlkFn M) (
   exact fn_rel₂ (Ctx := s₀.gpr .rdi) (St := s₀.gpr .rdx) (W := stackArg s₀ 1) (SP := s₀.gpr .rsp)
     [.rdi, .rsi, .rdx, .rcx, .r8, .r9, .rsp] (k := 16) (by simp) ⟨_, by taint_decide⟩ (stream_pub hq) q₉
     (CryptCtx.of hp M.ge).args.2 (CryptCtx.of hp' M.ge).args.2 ⟨_, by taint_decide⟩ hE₁ hE₂
-    ((streamText_rel v B L enc (s₀.gpr .r8).isLt).mono (fun _ _ h => ⟨h.2.1, h.2.2⟩) fun _ _ h => h)
+    ((streamTextP_rel v B L enc (hc L) (hr L) (s₀.gpr .r8).isLt).mono (fun _ _ h => ⟨h.2.1, h.2.2⟩) fun _ _ h => h)
+
+/-- `stream_encrypt` (`enc`) or `stream_decrypt` from two states with the
+same public values. -/
+theorem stream_rel (v : GcmImpl) {M : Gcm.X86_64.Stitch.CtxMode} (B : BlkFn M) (enc : Bool) {s₀ s₀' : State}
+    (hp : Proof.AesGcm.streamCryptPre M.len s₀) (hok : M.ok s₀.mem (s₀.gpr .rdi))
+    (hp' : Proof.AesGcm.streamCryptPre M.len s₀') (hok' : M.ok s₀'.mem (s₀'.gpr .rdi))
+    (hq : Proof.AesGcm.streamCryptPub s₀ s₀') :
+    RelCT isa (fun s₁ s₂ => s₁ = s₀ ∧ s₂ = s₀')
+      (.seq (.block cryptEntry) (.seq (streamText (v.withBlk B) enc) (.block restore))) fun _ _ => True :=
+  streamP_rel v B enc (fun L => callBlocks_callOk B L enc) (fun L => callBlocks_callRel B L enc) hp hok hp' hok' hq
 
 theorem streamEncryptM_ct (v : GcmImpl) {M : Gcm.X86_64.Stitch.CtxMode} (B : BlkFn M) :
     ConstantTime isa (Proof.AesGcm.streamEncryptX86_64M M).pre Proof.AesGcm.streamEncryptX86_64.pub

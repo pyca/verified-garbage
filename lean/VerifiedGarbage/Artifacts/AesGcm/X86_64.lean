@@ -127,9 +127,10 @@ def artifactsR (v : GcmVariant) : List (Artifact X86_64.target) := [
     spSafe := Proof.AesGcm.X86_64.openToR_spSafeFn v },
   Spec.Gcm.streamEncryptPreparedApi.artifact X86_64.target {
     suffix := v.impl.suffix
-    code := Impl.AesGcm.X86_64.Fn.streamEncryptP v.lv 48 (v.impl.withBlk (blkR v)) v.impl.callees
-    verified := Proof.AesGcm.X86_64.streamEncryptR_scrubbed v
-    spSafe := Proof.AesGcm.X86_64.streamEncryptR_spSafeFn v },
+    code := Impl.AesGcm.X86_64.Fn.streamEncryptPO v.lv v.lvG 48 (v.impl.withBlk (blkR v)) v.impl.callees
+      ((sealLeafR v).map (·.fn))
+    verified := Proof.AesGcm.X86_64.streamEncryptRO_scrubbed v
+    spSafe := Proof.AesGcm.X86_64.streamEncryptRO_spSafeFn v },
   Spec.Gcm.streamDecryptPreparedApi.artifact X86_64.target {
     suffix := v.impl.suffix
     code := Impl.AesGcm.X86_64.Fn.streamDecryptP v.lv 48 (v.impl.withBlk (blkR v)) v.impl.callees
@@ -187,9 +188,10 @@ def artifactsR16W (v : GcmVariant) (r : R16 v) : List (Artifact X86_64.target) :
     spSafe := Proof.AesGcm.X86_64.openToR16_spSafeFn v r },
   Spec.Gcm.streamEncryptPreparedApi.artifact X86_64.target {
     suffix := v.impl.suffix
-    code := Impl.AesGcm.X86_64.Fn.streamEncryptP v.lv 16 (v.impl.withBlk (blkR16 v)) v.impl.callees
-    verified := Proof.AesGcm.X86_64.streamEncryptR16_scrubbed v
-    spSafe := Proof.AesGcm.X86_64.streamEncryptR16_spSafeFn v },
+    code := Impl.AesGcm.X86_64.Fn.streamEncryptPO v.lv v.lvG 16 (v.impl.withBlk (blkR16 v)) v.impl.callees
+      ((streamSealLeaf16 v).map (·.fn))
+    verified := Proof.AesGcm.X86_64.streamEncryptRO16_scrubbed v
+    spSafe := Proof.AesGcm.X86_64.streamEncryptRO16_spSafeFn v },
   Spec.Gcm.streamDecryptPreparedApi.artifact X86_64.target {
     suffix := v.impl.suffix
     code := Impl.AesGcm.X86_64.Fn.streamDecryptP v.lv 16 (v.impl.withBlk (blkR16 v)) v.impl.callees
