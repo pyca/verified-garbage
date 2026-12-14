@@ -90,7 +90,7 @@ def expandKey : Prog isa :=
       (.seq (.loop (.block copyKey) .ne)
         (.seq tableBase
           (.seq (.block [rr .ebp .eax, rr .ecx .esi])
-            (.seq (maybeFillWith piLookup) (.seq (expandReduceWith piLookup)
+            (.seq (maybeFillWith (.block piLookup)) (.seq (expandReduceWith (.block piLookup))
               (.block (([.mov .eax (.mem (memOp .esp 20))] : List Instr) ++ restore))))))))
 
 /-- The function's name. -/

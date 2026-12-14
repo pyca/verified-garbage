@@ -22,7 +22,7 @@ open VG.X86
 
 /-- `Spec.Rc2.cbcInitApi`'s function as emitted. -/
 def cbcInit : Prog isa :=
-  Impl.Scrub.X86.scrubAll 32 632 (Impl.StackScratch.X86.withStackScratch 608 6 Impl.Rc2.X86.Stream.init)
+  Impl.Scrub.X86.scrubAll 32 636 (Impl.StackScratch.X86.withStackScratch 608 6 Impl.Rc2.X86.Stream.init)
 
 /-- `Spec.Rc2.cbcInitApi`'s function with PITABLE read by `pshufb`
 (`Impl.Rc2.X86.Ssse3.init`), as emitted. -/

@@ -310,15 +310,16 @@ open VG.Impl.Rc2 (piSym)
 /-- What the look-up needs: the 16 bytes at EDI writable, and the table's address in EBP. -/
 def LookPre (s : State) : Prop := InRegions s.wr (addr32 (s.gpr .edi)) 16 ∧ s.gpr .ebp = s.syms piSym
 
-theorem lookOk : LookOk Ssse3.piLookup LookPre where
+theorem lookOk : LookOk (.block Ssse3.piLookup) LookPre [] where
   run s h := by
     have hw : InRegions s.wr (addr (s.gpr .edi) 0) 16 := by
       rw [show addr (s.gpr .edi) 0 = (s.gpr .edi).setWidth 64 by simp only [addr, BitVec.add_zero]]
       exact h.1
-    refine WP.mono (piLookup_ok s hw h.2) fun t ⟨h1, hg, hm, hrd, hwr⟩ => ⟨h1, ⟨fun r hr => ?_, hm, hrd, hwr⟩⟩
+    refine WP.mono (piLookup_ok s hw h.2) fun t ⟨h1, hg, hm, hrd, hwr⟩ =>
+      ⟨h1, (⟨fun r hr => ?_, hm, hrd, hwr⟩ : Keep _ s t).keepIn []⟩
     simp only [List.mem_cons, List.not_mem_nil, or_false, not_or] at hr
     exact hg r hr.1 hr.2.1 hr.2.2
-  keep s s' h wr edi ebp sy := by
+  keep s s' h wr edi ebp _ sy := by
     refine ⟨?_, ?_⟩
     · rw [wr, edi]; exact h.1
     · rw [ebp, sy]; exact h.2
@@ -339,13 +340,6 @@ theorem takeBase_ok (s : State) :
     · simp only [mem_setReg]
     · simp only [rd_setReg]
     · simp only [wr_setReg]
-
-theorem prefix_frame {m m' : Mem} {p : Addr} {l : Proof.Rc2.KeyBytes} {n : Nat} {rs : List Region}
-    (h : Proof.Rc2.BytesPrefix m p l n) (hn : n ≤ 128) (frame : Frame rs m m')
-    (sep : ∀ r ∈ rs, (Region.mk p 128).Disjoint r) : Proof.Rc2.BytesPrefix m' p l n := by
-  intro i hi
-  rw [← h i hi]
-  exact frame.bytes (R := ⟨p, 128⟩) sep (show (128 : Nat) ≤ 2 ^ 64 by decide) (show i < 128 by omega_using [hi, hn])
 
 theorem key_body_correct (s : State) (hs : (keyContractS 4).pre s) :
     WP isa Ssse3.expandKey s (fun s' => abiPreserved s s' ∧ keyContract.post s s') := by
@@ -465,7 +459,7 @@ theorem key_body_correct (s : State) (hs : (keyContractS 4).pre s) :
   -- The fill, and the reduction.
   apply WP.seq
   apply VG.X86.WP.mono_syms (maybeFill_ok lookOk s₅ (Spec.Rc2.bytesAt s.mem (addr32 (arg s 0)) (arg s 1).toNat)
-    (by rw [length]; exact ht) (by rw [length]; exact ht') (by rw [ptr₅]; exact outFit)
+    (by rw [length]; exact ht) (by rw [length]; exact ht') (by rw [ptr₅]; exact outFit) (fun _ h => nomatch h)
     (by rw [length, len₅]; simp) (by rw [length, count₅, h₄.gpr .esi (by decide), frame₃.reg .esi (by decide), len₂]; simp)
     write₅ look₅ (by rw [ptr₅, length]; exact prefix₅))
   intro s₆ ⟨_, frame₆, prefix₆⟩ sy₆
@@ -482,12 +476,13 @@ theorem key_body_correct (s : State) (hs : (keyContractS 4).pre s) :
     exact outFrame₆.mono (by simp)
   obtain args₆ := args_frame frame₆' sp₆ spFit (by simpa using ⟨argsScratch, argsOut, argsStk⟩)
   apply WP.seq
-  apply WP.mono (expandReduce_ok lookOk s₆ _ (arg s 2).toNat hb hb' (by rw [ptr₆]; exact outFit)
+  apply WP.mono (expandReduce_ok lookOk s₆ _ (arg s 2).toNat hb hb' (by rw [ptr₆]; exact outFit) (fun _ h => nomatch h)
     (argRead s₆ (frame₆.rd.trans rd₅) (frame₆.wr.trans wr₅) sp₆ 2 (by decide))
     (by simpa only [arg, argAddr, Nat.reduceMul, Nat.reduceAdd, BitVec.ofNat_toNat, BitVec.setWidth_eq, addr32,
       BitVec.ofNat_eq_ofNat] using args₆ 2 (by decide))
     (by rw [frame₆.wr, frame₆.reg .edi (by decide)]; exact write₅)
-    (lookOk.keep s₅ s₆ look₅ frame₆.wr (frame₆.reg .edi (by decide)) (frame₆.reg .ebp (by decide)) sy₆)
+    (lookOk.keep s₅ s₆ look₅ frame₆.wr (frame₆.reg .edi (by decide)) (frame₆.reg .ebp (by decide))
+      (frame₆.reg .esp (by decide)) sy₆)
     (by rw [ptr₆]; exact prefix₆))
   intro s₇ h₇
   obtain core := h₇.1
@@ -553,58 +548,10 @@ theorem key_body_correct (s : State) (hs : (keyContractS 4).pre s) :
     rw [h₉.2.mem, keep₈.mem]
     exact Proof.Rc2.scheduleAt_expanded expanded
 
-/-! ## Constant time -/
+/-! ## Constant time
 
-/-- Only `esp` and the arguments are public; the frame in which the function takes the table's address
-is within the four bytes of stack it may use. -/
-def keyTaint : VG.X86.Taint.T :=
-  { regs := .ofList [.esp], flags := false, lens := [128, 512], argLen := 24, room := 4 }
-
-theorem keyTaint_wf {s : State} (h : (keyContractS 4).pre s) : VG.X86.Taint.Wf keyTaint s := by
-  obtain ⟨⟨_, wr, _, _, osc, ao, asc, ro, rsc, _, ofit, sfit, spfit, _⟩, spLo, so, ssc⟩ := h
-  refine Taint.Wf.entryRoom rfl ⟨fun _ => ⟨?_, ?_, ?_⟩, fun _ h => (List.not_mem_nil h).elim,
-    fun _ h => (List.not_mem_nil h).elim, fun _ => ⟨spfit, ?_⟩,
-    fun _ h => (List.not_mem_nil h).elim⟩ fun _ => ⟨spLo, ?_⟩
-  · rw [wr]
-    exact .cons (Nat.le_refl _) (.cons (Nat.le_refl _) .nil)
-  · simp only [wr, List.pairwise_cons, List.mem_cons, List.not_mem_nil, or_false, forall_eq, List.Pairwise.nil,
-      and_true]
-    exact ⟨osc, fun _ h => h.elim⟩
-  · simp only [wr, List.mem_cons, List.not_mem_nil, or_false]
-    rintro r (rfl | rfl)
-    · have := (arg s 3).isLt
-      simp only [addr32, BitVec.toNat_setWidth]; omega_using [ofit, this]
-    · have := (arg s 4).isLt
-      simp only [addr32, BitVec.toNat_setWidth]; omega_using [sfit, this]
-  · simp only [keyTaint, wr, List.mem_cons, List.not_mem_nil, or_false]
-    rintro r (rfl | rfl)
-    · exact Taint.frame_disjoint (n := 20) (by omega_using [spfit]) ro ao
-    · exact Taint.frame_disjoint (n := 20) (by omega_using [spfit]) rsc asc
-  · show ∀ r ∈ s.wr, Region.Disjoint ⟨(s.gpr .esp).setWidth 64 - BitVec.ofNat 64 4, 4⟩ r
-    rw [← Taint.sub_setWidth spLo, wr]
-    intro r hr
-    simp only [List.mem_cons, List.not_mem_nil, or_false] at hr
-    rcases hr with rfl | rfl
-    · exact so
-    · exact ssc
-
-theorem keyTaint_agree {s₁ s₂ : State} (h₁ : (keyContractS 4).pre s₁) (h₂ : (keyContractS 4).pre s₂)
-    (hp : keyContract.pub s₁ s₂) : VG.X86.Taint.Agree keyTaint s₁ s₂ := by
-  obtain ⟨sp, args⟩ := hp
-  have fit : ∀ s, (keyContractS 4).pre s → (s.gpr .esp).toNat + 24 ≤ 2 ^ 32 := by
-    intro s hs; exact hs.1.2.2.2.2.2.2.2.2.2.2.2.2.1
-  refine ⟨⟨fun r hr => ?_, fun h => nomatch h⟩, fun _ => ?_,
-    keyTaint_wf h₁, keyTaint_wf h₂, VG.X86.Taint.slotsOk_empty,
-    VG.X86.Taint.slotsAgree_empty, fun _ => sp, fun k h4 hk => ?_⟩
-  · simp only [keyTaint, RegSet.mem_ofList, List.mem_singleton] at hr
-    subst r; exact sp
-  · rw [h₁.1.2.1, h₂.1.2.1, args 3 (by decide), args 4 (by decide)]
-  · simp only [keyTaint] at hk
-    rw [show Taint.depth keyTaint.stk = 0 from rfl, Nat.zero_add]
-    rw [Taint.argByte_eq (fit _ h₁) h4 hk, Taint.argByte_eq (fit _ h₂) h4 hk,
-      Mem.readW_byte s₁.mem _ (Nat.mod_lt _ (by decide)),
-      Mem.readW_byte s₂.mem _ (Nat.mod_lt _ (by decide))]
-    exact congrArg _ (args ((k - 4) / 4) (by omega_using [hk]))
+The baseline's taint (`Proof.Rc2.X86.keyTaint`), whose four bytes of stack
+below `esp` hold the frame in which the function takes the table's address. -/
 
 theorem expandKey_constantTime : ConstantTime isa (keyContractS 4).pre keyContract.pub Ssse3.expandKey := by
   exact VG.Taint.constantTime (A := VG.X86.sseTaint) keyTaint (fun _ _ h₁ h₂ hp => keyTaint_agree h₁ h₂ hp)
@@ -637,8 +584,9 @@ end
 the zeroing of the stack below `esp` that it uses and the clearing of the
 registers a callee may change (`X86.Scrub.verifiedScrubbedAll`); and
 `vg_rc2_cbc_init_ssse3` (`Impl.Rc2.X86.Fn.cbcInitSsse3`), `init` over the key
-expansion that reads PITABLE by `pshufb` (`Proof.Rc2.X86.Ssse3.key`), which
-uses four more bytes of stack. Their postconditions read the memory on
+expansion that reads PITABLE by `pshufb` (`Proof.Rc2.X86.Ssse3.key`). Both
+key expansions use four bytes of stack: the baseline's for the return address
+of its calls of the look-up (`vg_rc2_pi_lookup`). Their postconditions read the memory on
 return only within their buffers (`Proof.Rc2.cbcInitPostOut_local`,
 `Proof.Rc2.cbcEncChainedPostOut_local`,
 `Proof.Rc2.cbcDecChainedPostOut_local`).
@@ -652,11 +600,7 @@ open VG.X86 VG.X86.Scrub
 
 /-! ## Postconditions -/
 
-theorem cbcInitOut : PostOut (Spec.Rc2.cbcInitContract X86.abi 632) (Spec.Rc2.cbcInitSig.retBits 32) :=
-  postOut_of_local ScrubAbi.plain (Proof.Rc2.cbcInitPostOut_local _)
-
-theorem cbcInitSsse3Out :
-    PostOut (Spec.Rc2.cbcInitContract X86.abi 636) (Spec.Rc2.cbcInitSig.retBits 32) :=
+theorem cbcInitOut : PostOut (Spec.Rc2.cbcInitContract X86.abi 636) (Spec.Rc2.cbcInitSig.retBits 32) :=
   postOut_of_local ScrubAbi.plain (Proof.Rc2.cbcInitPostOut_local _)
 
 theorem cbcEncryptChainedOut :
@@ -672,7 +616,7 @@ theorem cbcDecryptChainedOut :
 /-- `Spec.Rc2.cbcInitApi` as emitted (`Impl.Rc2.X86.Fn.cbcInit`) meets its contract
 in constant time and returns without secret residue. -/
 theorem cbcInit_scrubbed :
-    VerifiedScrubbed X86.target Impl.Rc2.X86.Fn.cbcInit (Spec.Rc2.cbcInitContract X86.abi 632) 32 :=
+    VerifiedScrubbed X86.target Impl.Rc2.X86.Fn.cbcInit (Spec.Rc2.cbcInitContract X86.abi 636) 32 :=
   verifiedScrubbedAll (api := Spec.Rc2.cbcInitApi)
     { code := Impl.StackScratch.X86.withStackScratch 608 6 Impl.Rc2.X86.Stream.init
       verified := Proof.Rc2.X86.Stream.init_framed }
@@ -685,12 +629,6 @@ theorem initSsse3_verified :
     Verified X86.target Impl.Rc2.X86.Ssse3.init (Proof.Rc2.cbcInitScratchContract X86.abi 28) :=
   Proof.Rc2.X86.Stream.init_verifiedS Proof.Rc2.X86.Ssse3.key Proof.Rc2.X86.Stream.init_implies28
 
-theorem initSsse3FrameSat_pre : ∃ s, (Spec.Rc2.cbcInitContract X86.abi 636).pre s := by
-  implies_sat [Spec.Rc2.cbcInitContract, Spec.Rc2.cbcInitSig, Spec.Rc2.cbcInitPost, X86.abi,
-    X86.argSlots, X86.argVal, X86.argBytes]
-    [Proof.Rc2.X86.Stream.initFrameSat, Proof.Rc2.X86.Stream.initSat, X86.arg, X86.argAddr, Mem.readW, Mem.read]
-    using Proof.Rc2.X86.Stream.initFrameSat
-
 /-- With its working space in a frame of 608 bytes, as `Proof.Rc2.X86.Stream.init_framed`. -/
 theorem initSsse3_framed :
     Verified X86.target
@@ -700,7 +638,8 @@ theorem initSsse3_framed :
     (n := 72) (post := Spec.Rc2.cbcInitPost X86.abi.ptrBits) (wa := true) (stack := 28)
     (bytes := 608) initSsse3_verified (by decide) (by lit_decide) (by lit_decide)
     (fun _ _ _ _ _ _ => by rw [Curry.apply_const]; trivial) (Proof.Rc2.cbcInitPost_local _)
-    (fun vs m m₁ m₂ r hl _ hb h => Proof.Rc2.cbcInitPostOut_local _ vs m m₁ m₂ r hl hb h) initSsse3FrameSat_pre
+    (fun vs m m₁ m₂ r hl _ hb h => Proof.Rc2.cbcInitPostOut_local _ vs m m₁ m₂ r hl hb h)
+    Proof.Rc2.X86.Stream.initFrameSat_pre
 
 /-- `Spec.Rc2.cbcInitApi` with PITABLE read by `pshufb`, as emitted
 (`Impl.Rc2.X86.Fn.cbcInitSsse3`), meets its contract in constant time and
@@ -710,7 +649,7 @@ theorem cbcInitSsse3_scrubbed :
   verifiedScrubbedAll (api := Spec.Rc2.cbcInitApi)
     { code := Impl.StackScratch.X86.withStackScratch 608 6 Impl.Rc2.X86.Ssse3.init
       verified := initSsse3_framed }
-    cbcInitSsse3Out
+    cbcInitOut
 
 /-- `Spec.Rc2.cbcEncryptChainedApi` as emitted (`Impl.Rc2.X86.Fn.cbcEncryptChained`) meets its contract
 in constant time and returns without secret residue. -/

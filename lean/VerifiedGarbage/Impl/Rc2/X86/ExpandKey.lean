@@ -8,6 +8,10 @@ EBP holds the original key, ESI its length (then the reduction length),
 EDI the output, and ECX the public index. The effective-bit count and scratch
 pointer are read from their original stack arguments. PITABLE uses only
 EAX, EBX and EDX, so no secret-dependent address or branch is needed.
+
+The loops take the look-up of PITABLE as code (`look`): the baseline's calls
+one internal function, `vg_rc2_pi_lookup` (`piCall`), from all three places,
+whose return address takes the four bytes of stack below `esp`.
 -/
 
 @[expose] public section
@@ -40,11 +44,15 @@ def storeKey : List Instr :=
 def fillFinish : List Instr :=
   storeKey ++ ([.alu .add .ecx (.imm 1), .alu .cmp .ecx (.imm 128)] : List Instr)
 
+/-- The baseline's look-up, a call of `piLookup`. -/
+def piCall : Prog isa := .call "vg_rc2_pi_lookup" (.block piLookup)
+
+/-- The look-up `look`, then the store of its result. -/
+def lookStore (look : Prog isa) : Prog isa := .seq look (.block storeKey)
+
 /-- A step of the fill loop, with the look-up `look` of PITABLE[EAX & 255]
 into EAX (which may change EAX, EBX, EDX, the flags and the XMM registers). -/
-def fillKeyWith (look : List Instr) : List Instr := fillInput ++ look ++ fillFinish
-
-def fillKey : List Instr := fillKeyWith piLookup
+def fillKeyWith (look : Prog isa) : Prog isa := .seq (.block fillInput) (.seq look (.block fillFinish))
 
 def maskCode : Prog isa :=
   .seq (.block [.mov .edx (.mem (memOp .esp 12)), .alu .and .edx (.imm 7), imm .ebx 255])
@@ -56,9 +64,7 @@ def reduceInput : List Instr :=
   [rr .edx .edi, .alu .add .edx (.reg .ecx), .movzx8 .eax (memOp .edx 0),
    .alu .and .eax (.reg .ebx)]
 
-def reduceKeyWith (look : List Instr) : List Instr := reduceInput ++ look ++ storeKey
-
-def reduceKey : List Instr := reduceKeyWith piLookup
+def reduceKeyWith (look : Prog isa) : Prog isa := .seq (.block reduceInput) (lookStore look)
 
 def descendInput : List Instr :=
   [.alu .sub .ecx (.imm 1), rr .edx .edi, .alu .add .edx (.reg .ecx),
@@ -66,31 +72,29 @@ def descendInput : List Instr :=
    .alu .add .ebx (.reg .esi), rr .edx .edi, .alu .add .edx (.reg .ebx),
    .movzx8 .ebx (memOp .edx 0), .alu .xor .eax (.reg .ebx)]
 
-def descendKeyWith (look : List Instr) : List Instr :=
-  descendInput ++ look ++ (storeKey ++ ([.alu .cmp .ecx (.imm 0)] : List Instr))
-
-def descendKey : List Instr := descendKeyWith piLookup
+def descendKeyWith (look : Prog isa) : Prog isa :=
+  .seq (.block descendInput) (.seq (lookStore look) (.block [.alu .cmp .ecx (.imm 0)]))
 
 /-- The fill loop, unless the key has 128 bytes. -/
-def maybeFillWith (look : List Instr) : Prog isa :=
+def maybeFillWith (look : Prog isa) : Prog isa :=
   .seq (.block [.alu .cmp .ecx (.imm 128)])
-    (.ite .ne (.loop (.block (fillKeyWith look)) .ne) (.block []))
+    (.ite .ne (.loop (fillKeyWith look) .ne) (.block []))
 
 def expandCopyFill : Prog isa :=
-  .seq (.loop (.block copyKey) .ne) (maybeFillWith piLookup)
+  .seq (.loop (.block copyKey) .ne) (maybeFillWith piCall)
 
 def reduceSetup : List Instr :=
   [.mov .esi (.mem (memOp .esp 12)), .alu .add .esi (.imm 7), .shift .shr .esi 3,
    imm .ecx 128, .alu .sub .ecx (.reg .esi)]
 
-def expandReduceWith (look : List Instr) : Prog isa :=
+def expandReduceWith (look : Prog isa) : Prog isa :=
   .seq (.block reduceSetup)
     (.seq maskCode
-      (.seq (.block (reduceKeyWith look))
+      (.seq (reduceKeyWith look)
         (.seq (.block [.alu .cmp .ecx (.imm 0)])
-          (.ite .ne (.loop (.block (descendKeyWith look)) .ne) (.block [])))))
+          (.ite .ne (.loop (descendKeyWith look) .ne) (.block [])))))
 
-def expandReduce : Prog isa := expandReduceWith piLookup
+def expandReduce : Prog isa := expandReduceWith piCall
 
 def expandKey : Prog isa :=
   .seq (.block [.mov .eax (.mem (memOp .esp 20))])

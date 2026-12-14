@@ -153,7 +153,7 @@ def initContractS (k : Nat) : Contract isa where
       | .error e => (BitVec.setWidth 32 (s'.gpr .edx ++ s'.gpr .eax)).toNat = e.code
   pub s₁ s₂ := s₁.gpr .esp = s₂.gpr .esp ∧ ∀ i < 7, arg s₁ i = arg s₂ i
 
-/-- `init`'s contract with the baseline's key expansion, which uses no stack:
+/-- `init`'s contract with a key expansion that uses no stack of its own:
 24 bytes, the frame of the call's arguments and its return address. -/
 def initContract : Contract isa := initContractS 24
 
@@ -559,9 +559,10 @@ end
 The call of the verified key expansion (`keyCall_ok`) and `init_correct`: the
 error code for invalid lengths, and otherwise the context. Both are for any
 key expansion `K` that meets `keyContract` with `n` bytes of stack (`KeyFn n`,
-`Proof/Rc2/X86/Key.lean`): the baseline's (`baseKey`), which uses none, and
-the one that reads PITABLE by `pshufb` (`Proof/Rc2/X86/Ssse3Key.lean`), which
-uses four, below the 24 of the call's frame (`Deep n`).
+`Proof/Rc2/X86/Key.lean`): the baseline's (`baseKey`), whose calls of the
+look-up use four for their return address, and the one that reads PITABLE by
+`pshufb` (`Proof/Rc2/X86/Scrub.lean`), which uses four, below the 24 of the
+call's frame (`Deep n`).
 -/
 
 namespace VG.Proof.Rc2.X86.Stream.Init
@@ -572,14 +573,14 @@ abbrev rs5 : List Reg := [.ebx, .esi, .edx, .ecx, .eax]
 
 theorem key_nosp : NoSp Impl.Rc2.X86.expandKey := NoSp.of_all (by lit_decide)
 
-theorem key_stack : stackUse Impl.Rc2.X86.expandKey = 0 := by decide
+theorem key_stack : stackUse Impl.Rc2.X86.expandKey = 4 := by lit_decide
 
-/-- The baseline's key expansion, which uses no stack. -/
-def baseKey : KeyFn 0 where
+/-- The baseline's key expansion, whose calls of the look-up use four bytes of stack. -/
+def baseKey : KeyFn 4 where
   name := "vg_rc2_expand_key"
   code := Impl.Rc2.X86.expandKey
-  correct s h := key_body_correct s h.1
-  ct s₁ s₂ t₁ t₂ u₁ u₂ h₁ h₂ := expandKey_constantTime s₁ s₂ t₁ t₂ u₁ u₂ h₁.1 h₂.1
+  correct := key_body_correct
+  ct := expandKey_constantTime
   nosp := key_nosp
   stack := key_stack
 
@@ -922,21 +923,7 @@ tactic_template "wide_pre " "[" ls:Lean.Parser.Tactic.simpLemma,* "]" : tactic =
            | with_reducible assumption
            | with_reducible exact Region.Disjoint.symm ‹_›)))
 
-theorem init_implies : (wideInitS 24).Implies (Proof.Rc2.cbcInitScratchContract abi 24) where
-  pre := by
-    wide_pre [Proof.Rc2.cbcInitScratchContract, Proof.Rc2.cbcInitScratchSig, Spec.Rc2.cbcInitPost, abi, argSlots, argVal, argBytes,
-      wideInitS, initContractS, below]
-  post := by
-    sig_implies_post [Proof.Rc2.cbcInitScratchContract, Proof.Rc2.cbcInitScratchSig, Spec.Rc2.cbcInitPost, abi, argSlots, argVal, argBytes,
-      wideInitS, initContractS, below]
-  pub := by
-    sig_implies_pub [Proof.Rc2.cbcInitScratchContract, Proof.Rc2.cbcInitScratchSig, Spec.Rc2.cbcInitPost, abi, argSlots, argVal, argBytes,
-      wideInitS, initContractS, below]
-  sat := by
-    sig_implies_sat [Proof.Rc2.cbcInitScratchContract, Proof.Rc2.cbcInitScratchSig, Spec.Rc2.cbcInitPost, abi, argSlots, argVal, argBytes,
-      wideInitS, initContractS, below] [initSat, arg, argAddr, Mem.readW, Mem.read] using initSat
-
-/-- For a key expansion that uses four bytes of stack. -/
+/-- For a key expansion that uses four bytes of stack, as both do. -/
 theorem init_implies28 : (wideInitS 28).Implies (Proof.Rc2.cbcInitScratchContract abi 28) where
   pre := by
     wide_pre [Proof.Rc2.cbcInitScratchContract, Proof.Rc2.cbcInitScratchSig, Spec.Rc2.cbcInitPost, abi, argSlots, argVal, argBytes,
@@ -1125,7 +1112,7 @@ end
 
 `init` meets `initContract`, with its arguments only read; the shared
 contract lets the code write them too (`wideInitS`), which
-`Verified.narrowTo` allows, and `init_implies` takes the proof to the shared
+`Verified.narrowTo` allows, and `init_implies28` takes the proof to the shared
 contract.
 -/
 
@@ -1187,8 +1174,8 @@ theorem init_verifiedS {n : Nat} (K : KeyFn n)
     rc2_stream_narrow
     exact h
 
-theorem init_verified : Verified target Impl.Rc2.X86.Stream.init (Proof.Rc2.cbcInitScratchContract abi 24) :=
-  init_verifiedS Init.baseKey init_implies
+theorem init_verified : Verified target Impl.Rc2.X86.Stream.init (Proof.Rc2.cbcInitScratchContract abi 28) :=
+  init_verifiedS Init.baseKey init_implies28
 
 end VG.Proof.Rc2.X86.Stream
 
@@ -1215,7 +1202,7 @@ open VG VG.X86
 space. -/
 def initFrameSat : State := { initSat with wr := [⟨0x3000, 144⟩, ⟨0x6004, 24⟩] }
 
-theorem initFrameSat_pre : ∃ s, (Spec.Rc2.cbcInitContract X86.abi 632).pre s := by
+theorem initFrameSat_pre : ∃ s, (Spec.Rc2.cbcInitContract X86.abi 636).pre s := by
   implies_sat [Spec.Rc2.cbcInitContract, Spec.Rc2.cbcInitSig, Spec.Rc2.cbcInitPost, X86.abi,
     X86.argSlots, X86.argVal, X86.argBytes]
     [initFrameSat, initSat, X86.arg, X86.argAddr, Mem.readW, Mem.read] using initFrameSat
@@ -1223,9 +1210,9 @@ theorem initFrameSat_pre : ∃ s, (Spec.Rc2.cbcInitContract X86.abi 632).pre s :
 theorem init_framed :
     Verified X86.target
       (Impl.StackScratch.X86.withStackScratch 608 6 Impl.Rc2.X86.Stream.init)
-      (Spec.Rc2.cbcInitContract X86.abi 632) :=
+      (Spec.Rc2.cbcInitContract X86.abi 636) :=
   X86.Verified.stackScratch (sig := Spec.Rc2.cbcInitSig) (nm := "scratch") (e := .u64)
-    (n := 72) (post := Spec.Rc2.cbcInitPost X86.abi.ptrBits) (wa := true) (stack := 24)
+    (n := 72) (post := Spec.Rc2.cbcInitPost X86.abi.ptrBits) (wa := true) (stack := 28)
     (bytes := 608) init_verified (by decide) (by lit_decide) (by lit_decide)
     (fun _ _ _ _ _ _ => by rw [Curry.apply_const]; trivial) (cbcInitPost_local _)
     (fun vs m m₁ m₂ r hl _ hb h => cbcInitPostOut_local _ vs m m₁ m₂ r hl hb h) initFrameSat_pre

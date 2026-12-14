@@ -63,7 +63,7 @@ call {vg_rc2_expand_key_ssse3}
 /// * `ctx` must be valid for reads and writes of 144 bytes.
 /// * If the function returns nonzero, the contents of `ctx` on return are unspecified.
 /// * `ctx` must not overlap `key` or `iv` (distinct Rust objects never do).
-/// * None of `key`, `iv` and `ctx` may overlap the arguments on the stack, overlap the return address on the stack or the 632 bytes of stack below it, or wrap around the end of the address space (no Rust object does).
+/// * None of `key`, `iv` and `ctx` may overlap the arguments on the stack, overlap the return address on the stack or the 636 bytes of stack below it, or wrap around the end of the address space (no Rust object does).
 #[unsafe(naked)]
 pub(crate) unsafe extern "C" fn vg_rc2_cbc_init(key: *const u8, key_len: usize, effective_bits: usize, iv: *const u8, iv_len: usize, ctx: *mut [u8; 144]) -> u32 {
     core::arch::naked_asm!(
@@ -83,7 +83,7 @@ jne 23f
 call {vg_rc2_expand_key}
 .base64 "WFhYWFiLswQCAACLmwACAAC4AAAAAA=="
 23:
-.base64 "jaQkYAIAAGYP78C5AAAAAI2kJIj9///zD38EJPMPf0QkEPMPf0QkIPMPf0QkMPMPf0QkQPMPf0QkUPMPf0QkYPMPf0QkcPMPf4QkgAAAAPMPf4QkkAAAAPMPf4QkoAAAAPMPf4QksAAAAPMPf4QkwAAAAPMPf4Qk0AAAAPMPf4Qk4AAAAPMPf4Qk8AAAAPMPf4QkAAEAAPMPf4QkEAEAAPMPf4QkIAEAAPMPf4QkMAEAAPMPf4QkQAEAAPMPf4QkUAEAAPMPf4QkYAEAAPMPf4QkcAEAAPMPf4QkgAEAAPMPf4QkkAEAAPMPf4QkoAEAAPMPf4QksAEAAPMPf4QkwAEAAPMPf4Qk0AEAAPMPf4Qk4AEAAPMPf4Qk8AEAAPMPf4QkAAIAAPMPf4QkEAIAAPMPf4QkIAIAAPMPf4QkMAIAAPMPf4QkQAIAAPMPf4QkUAIAAPMPf4QkYAIAAImMJHACAACJjCR0AgAAjaQkeAIAALoAAAAAMclmD+/AZg/vyWYP79JmD+/bZg/v5GYP7+1mD+/2Zg/v/8M="
+.base64 "jaQkYAIAAGYP78C5AAAAAI2kJIT9///zD38EJPMPf0QkEPMPf0QkIPMPf0QkMPMPf0QkQPMPf0QkUPMPf0QkYPMPf0QkcPMPf4QkgAAAAPMPf4QkkAAAAPMPf4QkoAAAAPMPf4QksAAAAPMPf4QkwAAAAPMPf4Qk0AAAAPMPf4Qk4AAAAPMPf4Qk8AAAAPMPf4QkAAEAAPMPf4QkEAEAAPMPf4QkIAEAAPMPf4QkMAEAAPMPf4QkQAEAAPMPf4QkUAEAAPMPf4QkYAEAAPMPf4QkcAEAAPMPf4QkgAEAAPMPf4QkkAEAAPMPf4QkoAEAAPMPf4QksAEAAPMPf4QkwAEAAPMPf4Qk0AEAAPMPf4Qk4AEAAPMPf4Qk8AEAAPMPf4QkAAIAAPMPf4QkEAIAAPMPf4QkIAIAAPMPf4QkMAIAAPMPf4QkQAIAAPMPf4QkUAIAAPMPf4QkYAIAAImMJHACAACJjCR0AgAAiYwkeAIAAI2kJHwCAAC6AAAAADHJZg/vwGYP78lmD+/SZg/v22YP7+RmD+/tZg/v9mYP7//D"
 .p2align 6"#,
         vg_rc2_expand_key = sym super::rc2::vg_rc2_expand_key::vg_rc2_expand_key,
     )
@@ -104,3 +104,7 @@ pub(crate) mod vg_rc2_expand_key;
 #[rustfmt::skip]
 #[path = "internal/vg_rc2_expand_key_ssse3.rs"]
 pub(crate) mod vg_rc2_expand_key_ssse3;
+
+#[rustfmt::skip]
+#[path = "internal/vg_rc2_pi_lookup.rs"]
+pub(crate) mod vg_rc2_pi_lookup;

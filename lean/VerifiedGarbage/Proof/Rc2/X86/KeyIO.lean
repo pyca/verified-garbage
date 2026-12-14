@@ -25,57 +25,68 @@ namespace VG.Proof.Rc2.X86
 
 open VG VG.X86 VG.Impl.Rc2.X86
 
-theorem fillKey_ok {look : List Instr} {P : State → Prop} (L : LookOk look P) (s : State)
+/-- Memory that agrees outside `rs` still does after the same write. -/
+private theorem frame_writeW₂ {rs : List Region} {m m' : Mem} (h : Frame rs m m') {a a' : Addr} {w : Nat}
+    {v v' : BitVec w} (ha : a' = a) (hv : v' = v) : Frame rs (m.writeW a v) (m'.writeW a' v') := by
+  subst ha hv
+  intro x hx
+  simp only [Mem.writeW, Mem.write]
+  split
+  · rfl
+  · exact h x hx
+
+theorem fillKey_ok {look : Prog isa} {P : State → Prop} {R : List Region} (L : LookOk look P R) (s : State)
     (readLo : InRegions (s.rd ++ s.wr) (addr32 (s.gpr .edi + s.gpr .ecx - 1)) 1)
     (readHi : InRegions (s.rd ++ s.wr) (addr32 (s.gpr .edi + (s.gpr .ecx - s.gpr .esi))) 1)
     (writable : InRegions s.wr (addr32 (s.gpr .edi + s.gpr .ecx)) 1)
     (hP : P s) :
-    WP isa (.block (fillKeyWith look)) s (fun s' =>
+    WP isa (fillKeyWith look) s (fun s' =>
       s'.gpr .ecx = s.gpr .ecx + 1 ∧
       zeroFlag s' = some ((s.gpr .ecx + 1 - 128) == 0) ∧
-      Keep keyTemps {s with
+      KeepIn keyTemps R {s with
         mem := s.mem.writeW (addr32 (s.gpr .edi + s.gpr .ecx))
           (Spec.Rc2.pi (s.mem (addr32 (s.gpr .edi + s.gpr .ecx - 1)) +
           s.mem (addr32 (s.gpr .edi + (s.gpr .ecx - s.gpr .esi)))))} s') := by
-  rw [fillKeyWith, List.append_assoc, WP.block_append_iff]
+  rw [fillKeyWith]
+  apply WP.seq
   obtain ⟨s₁, run₁, out₁, keep₁⟩ := fillInput_ok s readLo readHi
   refine WP.of_runBlock ⟨s₁, run₁, ?_⟩
-  rw [WP.block_append_iff]
+  apply WP.seq
   apply WP.mono (L.run s₁ (L.keep s s₁ hP keep₁.wr (keep₁.reg .edi (by decide)) (keep₁.reg .ebp (by decide))
-    (runBlock_syms run₁)))
+    (keep₁.reg .esp (by decide)) (runBlock_syms run₁)))
   intro s₂ h₂
-  have k₁ : Keep keyTemps s s₁ := keep₁.weaken (by
-    intro r hr
-    simp only [List.mem_cons, List.not_mem_nil, or_false] at hr
-    rcases hr with h | h | h <;> subst r <;> decide)
-  have k₂ : Keep keyTemps s₁ s₂ := h₂.2.weaken (by
-    intro r hr
-    simp only [List.mem_cons, List.not_mem_nil, or_false] at hr
-    rcases hr with h | h | h <;> subst r <;> decide)
-  have keep := k₁.trans k₂
-  have ptr := keep.reg .edi (by decide)
+  have sub : ∀ r, r ∉ keyTemps → r ∉ [Reg.eax, .ebx, .edx] := by
+    intro r hr hm
+    simp only [List.mem_cons, List.not_mem_nil, or_false] at hm
+    rcases hm with h | h | h <;> subst r <;> exact hr (by decide)
+  have reg₂ (r : Reg) (hr : r ∉ keyTemps) : s₂.gpr r = s.gpr r :=
+    (h₂.2.reg r (sub r hr)).trans (keep₁.reg r (sub r hr))
+  have ptr := reg₂ .edi (by decide)
   have index := (keep₁.reg .ecx (by decide)).trans rfl
   have index₂ : s₂.gpr .ecx = s.gpr .ecx := (h₂.2.reg .ecx (by decide)).trans index
   have write₂ : InRegions s₂.wr (addr32 (s₂.gpr .edi + s₂.gpr .ecx)) 1 := by
-    rw [keep.wr, ptr, index₂]; exact writable
+    rw [h₂.2.wr, keep₁.wr, ptr, index₂]; exact writable
   obtain ⟨s₃, run₃, out₃, flag₃, keep₃⟩ := fillOutput_ok s₂ write₂
   refine WP.of_runBlock ⟨s₃, run₃, ?_⟩
   refine ⟨by rw [out₃, index₂], by rw [flag₃, index₂], ?_⟩
   constructor
   · intro r hr
-    exact (keep₃.reg r hr).trans (keep.reg r hr)
-  · rw [keep₃.mem, keep.mem, ptr, index₂, h₂.1, out₁]
+    exact (keep₃.reg r hr).trans (reg₂ r hr)
+  · rw [keep₃.mem]
+    refine frame_writeW₂ (by have h := h₂.2.mem; rw [keep₁.mem] at h; exact h) (by rw [ptr, index₂]) ?_
+    rw [h₂.1, out₁]
     simp [BitVec.setWidth_add]
-  · exact keep₃.rd.trans keep.rd
-  · exact keep₃.wr.trans keep.wr
+  · exact keep₃.rd.trans (h₂.2.rd.trans keep₁.rd)
+  · exact keep₃.wr.trans (h₂.2.wr.trans keep₁.wr)
 
-theorem piStore_ok {look : List Instr} {P : State → Prop} (L : LookOk look P) (s : State)
+theorem piStore_ok {look : Prog isa} {P : State → Prop} {R : List Region} (L : LookOk look P R) (s : State)
     (writable : InRegions s.wr (addr32 (s.gpr .edi + s.gpr .ecx)) 1) (hP : P s) :
-    WP isa (.block (look ++ storeKey)) s (fun s' =>
+    WP isa (lookStore look) s (fun s' =>
       s'.gpr .ecx = s.gpr .ecx ∧
-      Keep keyTemps {s with
+      KeepIn keyTemps R {s with
         mem := s.mem.writeW (addr32 (s.gpr .edi + s.gpr .ecx)) (Spec.Rc2.pi ((s.gpr .eax).setWidth 8))} s') := by
-  rw [WP.block_append_iff]
+  rw [lookStore]
+  apply WP.seq
   apply WP.mono (L.run s hP)
   intro s₁ h₁
   have ptr := h₁.2.reg .edi (by decide)
@@ -90,20 +101,23 @@ theorem piStore_ok {look : List Instr} {P : State → Prop} (L : LookOk look P) 
     exact h₁.2.reg r (fun hm => hr (by
       simp only [List.mem_cons, List.not_mem_nil, or_false] at hm
       rcases hm with h | h | h <;> subst r <;> decide))
-  · rw [keep₂.mem, h₁.2.mem, ptr, index, h₁.1]
+  · rw [keep₂.mem]
+    refine frame_writeW₂ h₁.2.mem (by rw [ptr, index]) ?_
+    rw [h₁.1]
     simp
   · exact keep₂.rd.trans h₁.2.rd
   · exact keep₂.wr.trans h₁.2.wr
 
-theorem reduceKey_ok {look : List Instr} {P : State → Prop} (L : LookOk look P) (s : State)
+theorem reduceKey_ok {look : Prog isa} {P : State → Prop} {R : List Region} (L : LookOk look P R) (s : State)
     (readable : InRegions (s.rd ++ s.wr) (addr32 (s.gpr .edi + s.gpr .ecx)) 1)
     (writable : InRegions s.wr (addr32 (s.gpr .edi + s.gpr .ecx)) 1)
     (hP : P s) :
-    WP isa (.block (reduceKeyWith look)) s (fun s' => s'.gpr .ecx = s.gpr .ecx ∧
-      Keep keyTemps {s with
+    WP isa (reduceKeyWith look) s (fun s' => s'.gpr .ecx = s.gpr .ecx ∧
+      KeepIn keyTemps R {s with
         mem := s.mem.writeW (addr32 (s.gpr .edi + s.gpr .ecx))
           (Spec.Rc2.pi (s.mem (addr32 (s.gpr .edi + s.gpr .ecx)) &&& (s.gpr .ebx).setWidth 8))} s') := by
-  rw [reduceKeyWith, List.append_assoc, WP.block_append_iff]
+  rw [reduceKeyWith]
+  apply WP.seq
   obtain ⟨s₁, run₁, out₁, keep₁⟩ := reduceInput_ok s readable
   refine WP.of_runBlock ⟨s₁, run₁, ?_⟩
   have ptr := keep₁.reg .edi (by decide)
@@ -111,7 +125,7 @@ theorem reduceKey_ok {look : List Instr} {P : State → Prop} (L : LookOk look P
   have valid : InRegions s₁.wr (addr32 (s₁.gpr .edi + s₁.gpr .ecx)) 1 := by
     rw [keep₁.wr, ptr, index]; exact writable
   apply WP.mono (piStore_ok L s₁ valid (L.keep s s₁ hP keep₁.wr ptr (keep₁.reg .ebp (by decide))
-    (runBlock_syms run₁)))
+    (keep₁.reg .esp (by decide)) (runBlock_syms run₁)))
   intro s₂ h₂
   refine ⟨h₂.1.trans index, ?_⟩
   constructor
@@ -120,31 +134,33 @@ theorem reduceKey_ok {look : List Instr} {P : State → Prop} (L : LookOk look P
       intro hm
       simp only [List.mem_cons, List.not_mem_nil, or_false] at hm
       rcases hm with h | h <;> subst r <;> exact hr (by decide)))
-  · rw [h₂.2.mem, keep₁.mem, ptr, index, out₁]
+  · refine (frame_writeW₂ (by rw [keep₁.mem]; exact Frame.refl _ _) (by rw [ptr, index]) ?_).trans h₂.2.mem
+    rw [out₁]
     simp
   · exact h₂.2.rd.trans keep₁.rd
   · exact h₂.2.wr.trans keep₁.wr
 
-theorem descendKey_ok {look : List Instr} {P : State → Prop} (L : LookOk look P) (s : State)
+theorem descendKey_ok {look : Prog isa} {P : State → Prop} {R : List Region} (L : LookOk look P R) (s : State)
     (readLo : InRegions (s.rd ++ s.wr) (addr32 (s.gpr .edi + (s.gpr .ecx - 1) + 1)) 1)
     (readHi : InRegions (s.rd ++ s.wr) (addr32 (s.gpr .edi + (s.gpr .ecx - 1 + s.gpr .esi))) 1)
     (writable : InRegions s.wr (addr32 (s.gpr .edi + (s.gpr .ecx - 1))) 1)
     (hP : P s) :
-    WP isa (.block (descendKeyWith look)) s (fun s' =>
+    WP isa (descendKeyWith look) s (fun s' =>
       s'.gpr .ecx = s.gpr .ecx - 1 ∧ zeroFlag s' = some ((s.gpr .ecx - 1) == 0) ∧
-      Keep keyTemps {s with
+      KeepIn keyTemps R {s with
         mem := s.mem.writeW (addr32 (s.gpr .edi + (s.gpr .ecx - 1)))
           (Spec.Rc2.pi (s.mem (addr32 (s.gpr .edi + (s.gpr .ecx - 1) + 1)) ^^^
             s.mem (addr32 (s.gpr .edi + (s.gpr .ecx - 1 + s.gpr .esi)))))} s') := by
-  rw [descendKeyWith, List.append_assoc, WP.block_append_iff]
+  rw [descendKeyWith]
+  apply WP.seq
   obtain ⟨s₁, run₁, index₁, out₁, keep₁⟩ := descendInput_ok s readLo readHi
   refine WP.of_runBlock ⟨s₁, run₁, ?_⟩
   have ptr := keep₁.reg .edi (by decide)
   have valid : InRegions s₁.wr (addr32 (s₁.gpr .edi + s₁.gpr .ecx)) 1 := by
     rw [keep₁.wr, ptr, index₁]; exact writable
-  rw [← List.append_assoc, WP.block_append_iff]
+  apply WP.seq
   apply WP.mono (piStore_ok L s₁ valid (L.keep s s₁ hP keep₁.wr ptr (keep₁.reg .ebp (by decide))
-    (runBlock_syms run₁)))
+    (keep₁.reg .esp (by decide)) (runBlock_syms run₁)))
   intro s₂ h₂
   obtain ⟨s₃, run₃, flag₃, keep₃⟩ := cmpZero_ok s₂
   refine WP.of_runBlock ⟨s₃, run₃, ?_⟩
@@ -155,7 +171,9 @@ theorem descendKey_ok {look : List Instr} {P : State → Prop} (L : LookOk look 
     exact ((keep₃.reg r (by simp)).trans (h₂.2.reg r hr)).trans (keep₁.reg r (fun hm => hr (by
       simp only [List.mem_cons, List.not_mem_nil, or_false] at hm
       rcases hm with h | h | h | h <;> subst r <;> decide)))
-  · rw [keep₃.mem, h₂.2.mem, keep₁.mem, ptr, index₁, out₁]
+  · rw [keep₃.mem]
+    refine (frame_writeW₂ (by rw [keep₁.mem]; exact Frame.refl _ _) (by rw [ptr, index₁]) ?_).trans h₂.2.mem
+    rw [out₁]
     simp
   · exact keep₃.rd.trans (h₂.2.rd.trans keep₁.rd)
   · exact keep₃.wr.trans (h₂.2.wr.trans keep₁.wr)
@@ -194,32 +212,44 @@ theorem forwardLoop (body : Prog isa) (I : Nat → State → Prop) (stop : Nat)
 
 /-- Across a key-expansion loop only the four temporaries and the schedule
 buffer change. The key, scratch saves, and return address are separate. -/
-structure KeyFrame (s₀ s : State) : Prop where
+structure KeyFrame (R : List Region) (s₀ s : State) : Prop where
   reg : ∀ r, r ∉ keyTemps → s.gpr r = s₀.gpr r
   rd : s.rd = s₀.rd
   wr : s.wr = s₀.wr
-  mem : Frame [⟨addr32 (s₀.gpr .edi), 128⟩] s₀.mem s.mem
+  mem : Frame (⟨addr32 (s₀.gpr .edi), 128⟩ :: R) s₀.mem s.mem
 
-theorem KeyFrame.refl (s : State) : KeyFrame s s :=
+theorem KeyFrame.refl {R : List Region} (s : State) : KeyFrame R s s :=
   ⟨fun _ _ => rfl, rfl, rfl, Frame.refl _ _⟩
 
-theorem KeyFrame.trans {s₀ s₁ s₂ : State} (h₁ : KeyFrame s₀ s₁) (h₂ : KeyFrame s₁ s₂) :
-    KeyFrame s₀ s₂ := by
+theorem KeyFrame.trans {R : List Region} {s₀ s₁ s₂ : State} (h₁ : KeyFrame R s₀ s₁) (h₂ : KeyFrame R s₁ s₂) :
+    KeyFrame R s₀ s₂ := by
   refine ⟨fun r hr => (h₂.reg r hr).trans (h₁.reg r hr), h₂.rd.trans h₁.rd,
     h₂.wr.trans h₁.wr, ?_⟩
   have frame₂ := h₂.mem
   rw [h₁.reg .edi (by decide)] at frame₂
   exact h₁.mem.trans frame₂
 
-theorem KeyFrame.step {s₀ s s' : State} (h : KeyFrame s₀ s) (i : Nat) (hi : i < 128)
-    (b : Byte) (keep : Keep keyTemps {s with mem := s.mem.writeW (addr32 (s₀.gpr .edi) + BitVec.ofNat 64 i) b} s') : KeyFrame s₀ s' := by
+theorem KeyFrame.step {R : List Region} {s₀ s s' : State} (h : KeyFrame R s₀ s) (i : Nat) (hi : i < 128)
+    (b : Byte) (keep : KeepIn keyTemps R {s with mem := s.mem.writeW (addr32 (s₀.gpr .edi) + BitVec.ofNat 64 i) b} s') :
+    KeyFrame R s₀ s' := by
   refine ⟨fun r hr => (keep.reg r hr).trans (h.reg r hr), keep.rd.trans h.rd,
     keep.wr.trans h.wr, ?_⟩
-  rw [keep.mem]
-  exact h.mem.writeW List.mem_cons_self _ (Offset.contains_base _ (by omega_using [hi]) (by omega_using [hi]))
+  exact (h.mem.writeW List.mem_cons_self _ (Offset.contains_base _ (by omega_using [hi]) (by omega_using [hi]))).trans
+    (keep.mem.mono fun _ hr => List.mem_cons_of_mem _ hr)
 
-theorem KeyFrame.keep {s₀ s s' : State} (h : KeyFrame s₀ s) (keep : Keep keyTemps s s') :
-    KeyFrame s₀ s' := by
+/-- A step's bytes of the schedule stay where the look-up's regions `rs` are apart from it. -/
+theorem prefix_frame {m m' : Mem} {p : Addr} {l : Proof.Rc2.KeyBytes} {n : Nat} {rs : List Region}
+    (h : Proof.Rc2.BytesPrefix m p l n) (hn : n ≤ 128) (frame : Frame rs m m')
+    (sep : ∀ r ∈ rs, (Region.mk p 128).Disjoint r) : Proof.Rc2.BytesPrefix m' p l n := by
+  intro i hi
+  rw [← h i hi]
+  exact frame.bytes (R := ⟨p, 128⟩) sep (show (128 : Nat) ≤ 2 ^ 64 by decide) (show i < 128 by omega_using [hi, hn])
+
+theorem KeyFrame.widen {R : List Region} {s₀ s : State} (h : KeyFrame [] s₀ s) : KeyFrame R s₀ s :=
+  ⟨h.reg, h.rd, h.wr, h.mem.mono fun _ hr => List.mem_cons.mpr (.inl (List.mem_singleton.mp hr))⟩
+
+theorem KeyFrame.keep {R : List Region} {s₀ s s' : State} (h : KeyFrame R s₀ s) (keep : Keep keyTemps s s') :
+    KeyFrame R s₀ s' := by
   refine ⟨fun r hr => (keep.reg r hr).trans (h.reg r hr), keep.rd.trans h.rd,
     keep.wr.trans h.wr, ?_⟩
   rw [keep.mem]; exact h.mem
@@ -403,24 +433,25 @@ namespace VG.Proof.Rc2.X86
 
 open VG VG.X86 VG.Impl.Rc2.X86
 
-theorem descendLoop_ok {look : List Instr} {P : State → Prop} (L : LookOk look P) (s : State) (l : KeyBytes) (t8 : Nat) (ht : 1 ≤ t8) (ht' : t8 < 128)
+theorem descendLoop_ok {look : Prog isa} {P : State → Prop} {R : List Region} (L : LookOk look P R) (s : State) (l : KeyBytes) (t8 : Nat) (ht : 1 ≤ t8) (ht' : t8 < 128)
     (outFit : (s.gpr .edi).toNat + 128 ≤ 2 ^ 32)
+    (sep : ∀ r ∈ R, (Region.mk (addr32 (s.gpr .edi)) 128).Disjoint r)
     (len : s.gpr .esi = BitVec.ofNat 32 t8) (start : s.gpr .ecx = BitVec.ofNat 32 (128 - t8))
     (writable : ∀ i < 128, InRegions s.wr (addr32 (s.gpr .edi) + BitVec.ofNat 64 i) 1)
     (hP : P s)
     (initialPrefix : BytesPrefix s.mem (addr32 (s.gpr .edi)) l 128) :
-    WP isa (.loop (.block (descendKeyWith look)) .ne) s (fun s' =>
-      s'.gpr .ecx = 0 ∧ KeyFrame s s' ∧
+    WP isa (.loop (descendKeyWith look) .ne) s (fun s' =>
+      s'.gpr .ecx = 0 ∧ KeyFrame R s s' ∧
       BytesPrefix s'.mem (addr32 (s.gpr .edi)) (descend l t8 (128 - t8)) 128) := by
-  let I (j : Nat) (s' : State) := s'.gpr .ecx = BitVec.ofNat 32 (128 - t8 - j) ∧ KeyFrame s s' ∧
+  let I (j : Nat) (s' : State) := s'.gpr .ecx = BitVec.ofNat 32 (128 - t8 - j) ∧ KeyFrame R s s' ∧
     BytesPrefix s'.mem (addr32 (s.gpr .edi)) (descend l t8 j) 128
-  have finish : I (128 - t8) = (fun s' => s'.gpr .ecx = 0 ∧ KeyFrame s s' ∧
+  have finish : I (128 - t8) = (fun s' => s'.gpr .ecx = 0 ∧ KeyFrame R s s' ∧
       BytesPrefix s'.mem (addr32 (s.gpr .edi)) (descend l t8 (128 - t8)) 128) := by
     funext s'
     simp only [I, Nat.sub_self]
     rfl
   rw [← finish]
-  refine WP.mono (forwardLoop (.block (descendKeyWith look)) (fun j s' => I j s' ∧ s'.syms = s.syms) (128 - t8) ?_ 0
+  refine WP.mono (forwardLoop (descendKeyWith look) (fun j s' => I j s' ∧ s'.syms = s.syms) (128 - t8) ?_ 0
     (by omega_arith) s ⟨⟨start, KeyFrame.refl s, initialPrefix⟩, rfl⟩) fun _ h => h.1
   intro j hj s₁ ⟨⟨index₁, frame₁, prefix₁⟩, syms₁⟩
   have outPtr := frame₁.reg .edi (by decide)
@@ -449,11 +480,11 @@ theorem descendLoop_ok {look : List Instr} {P : State → Prop} (L : LookOk look
   have readHi : InRegions (s₁.rd ++ s₁.wr) (addr32 (s₁.gpr .edi + (s₁.gpr .ecx - 1 + s₁.gpr .esi))) 1 := by
     rw [hiAddr]; exact read₁ _ (by omega_arith)
   apply VG.X86.WP.mono_syms (descendKey_ok L s₁ readLo readHi write₁
-    (L.keep s s₁ hP frame₁.wr outPtr (frame₁.reg .ebp (by decide)) syms₁))
+    (L.keep s s₁ hP frame₁.wr outPtr (frame₁.reg .ebp (by decide)) (frame₁.reg .esp (by decide)) syms₁))
   intro s₂ h₂ sy₂
   let b := Spec.Rc2.pi ((descend l t8 j).getD (127 - t8 - j + 1) 0 ^^^
     (descend l t8 j).getD (127 - t8 - j + t8) 0)
-  have keep₂ : Keep keyTemps {s₁ with
+  have keep₂ : KeepIn keyTemps R {s₁ with
       mem := s₁.mem.writeW (addr32 (s.gpr .edi) + BitVec.ofNat 64 (127 - t8 - j)) b} s₂ := by
     have h := h₂.2.2
     rw [loAddr, hiAddr, prefix₁ _ (by omega_arith), prefix₁ _ (by omega_arith), outPtr, indexNew, addr_add (by omega_arith)] at h
@@ -464,8 +495,8 @@ theorem descendLoop_ok {look : List Instr} {P : State → Prop} (L : LookOk look
       change s₁.gpr .ecx - 1 = _
       rw [indexNew]
       congr 1; omega_arith
-    · rw [keep₂.mem, descend_succ]
-      exact prefix₁.write (by decide) (by omega_arith) b
+    · rw [descend_succ]
+      exact prefix_frame (prefix₁.write (by decide) (by omega_arith) b) (Nat.le_refl _) keep₂.mem sep
   · rw [h₂.2.1]
     change some ((s₁.gpr .ecx - 1) == 0#32) = _
     rw [indexNew]
@@ -487,24 +518,25 @@ namespace VG.Proof.Rc2.X86
 
 open VG VG.X86 VG.Impl.Rc2.X86
 
-theorem fillLoop_ok {look : List Instr} {P : State → Prop} (L : LookOk look P) (s : State) (key : List Byte) (ht : 1 ≤ key.length) (ht' : key.length < 128)
+theorem fillLoop_ok {look : Prog isa} {P : State → Prop} {R : List Region} (L : LookOk look P R) (s : State) (key : List Byte) (ht : 1 ≤ key.length) (ht' : key.length < 128)
     (outFit : (s.gpr .edi).toNat + 128 ≤ 2 ^ 32)
+    (sep : ∀ r ∈ R, (Region.mk (addr32 (s.gpr .edi)) 128).Disjoint r)
     (len : s.gpr .esi = BitVec.ofNat 32 key.length) (start : s.gpr .ecx = BitVec.ofNat 32 key.length)
     (writable : ∀ i < 128, InRegions s.wr (addr32 (s.gpr .edi) + BitVec.ofNat 64 i) 1)
     (hP : P s)
     (initialPrefix : BytesPrefix s.mem (addr32 (s.gpr .edi)) (fill key 0) key.length) :
-    WP isa (.loop (.block (fillKeyWith look)) .ne) s (fun s' =>
-      s'.gpr .ecx = 128 ∧ KeyFrame s s' ∧
+    WP isa (.loop (fillKeyWith look) .ne) s (fun s' =>
+      s'.gpr .ecx = 128 ∧ KeyFrame R s s' ∧
       BytesPrefix s'.mem (addr32 (s.gpr .edi)) (fill key (128 - key.length)) 128) := by
-  let I (j : Nat) (s' : State) := s'.gpr .ecx = BitVec.ofNat 32 (key.length + j) ∧ KeyFrame s s' ∧
+  let I (j : Nat) (s' : State) := s'.gpr .ecx = BitVec.ofNat 32 (key.length + j) ∧ KeyFrame R s s' ∧
     BytesPrefix s'.mem (addr32 (s.gpr .edi)) (fill key j) (key.length + j)
-  have finish : I (128 - key.length) = (fun s' => s'.gpr .ecx = 128 ∧ KeyFrame s s' ∧
+  have finish : I (128 - key.length) = (fun s' => s'.gpr .ecx = 128 ∧ KeyFrame R s s' ∧
       BytesPrefix s'.mem (addr32 (s.gpr .edi)) (fill key (128 - key.length)) 128) := by
     funext s'
     simp only [I, Nat.add_sub_of_le (Nat.le_of_lt ht')]
     rfl
   rw [← finish]
-  refine WP.mono (forwardLoop (.block (fillKeyWith look)) (fun j s' => I j s' ∧ s'.syms = s.syms)
+  refine WP.mono (forwardLoop (fillKeyWith look) (fun j s' => I j s' ∧ s'.syms = s.syms)
     (128 - key.length) ?_ 0 (by omega_arith) s ⟨⟨start, KeyFrame.refl s, initialPrefix⟩, rfl⟩) fun _ h => h.1
   intro j hj s₁ ⟨⟨index₁, frame₁, prefix₁⟩, syms₁⟩
   have outPtr := frame₁.reg .edi (by decide)
@@ -530,10 +562,10 @@ theorem fillLoop_ok {look : List Instr} {P : State → Prop} (L : LookOk look P)
   have readHi : InRegions (s₁.rd ++ s₁.wr) (addr32 (s₁.gpr .edi + (s₁.gpr .ecx - s₁.gpr .esi))) 1 := by
     rw [hiAddr]; exact read₁ _ (by omega_arith)
   apply VG.X86.WP.mono_syms (fillKey_ok L s₁ readLo readHi write₁
-    (L.keep s s₁ hP frame₁.wr outPtr (frame₁.reg .ebp (by decide)) syms₁))
+    (L.keep s s₁ hP frame₁.wr outPtr (frame₁.reg .ebp (by decide)) (frame₁.reg .esp (by decide)) syms₁))
   intro s₂ h₂ sy₂
   let b := Spec.Rc2.pi ((fill key j).getD (key.length + j - 1) 0 + (fill key j).getD j 0)
-  have keep₂ : Keep keyTemps {s₁ with
+  have keep₂ : KeepIn keyTemps R {s₁ with
       mem := s₁.mem.writeW (addr32 (s.gpr .edi) + BitVec.ofNat 64 (key.length + j)) b} s₂ := by
     have h := h₂.2.2
     rw [loAddr, hiAddr, prefix₁ _ (by omega_arith), prefix₁ _ (by omega_arith), outPtr, index₁, addr_add (by omega_arith)] at h
@@ -541,8 +573,9 @@ theorem fillLoop_ok {look : List Instr} {P : State → Prop} (L : LookOk look P)
   constructor
   · refine ⟨⟨?_, frame₁.step (key.length + j) (by omega_arith) b keep₂, ?_⟩, sy₂.trans syms₁⟩
     · rw [h₂.1, index₁, counter_add, Nat.add_assoc]
-    · rw [keep₂.mem, fill_succ]
-      have h := prefix₁.extend (show key.length + j < 128 by omega_arith) b
+    · rw [fill_succ]
+      have h := prefix_frame (prefix₁.extend (show key.length + j < 128 by omega_arith) b) (by omega_arith)
+        keep₂.mem sep
       simpa only [fillStep, Nat.add_sub_cancel_left, Nat.add_assoc] using h
   · rw [h₂.2.1, index₁, counter_add]
     have he : key.length + j + 1 = 128 ↔ j + 1 = 128 - key.length := by omega_arith
@@ -570,10 +603,10 @@ theorem copyLoop_ok (s : State) (t : Nat) (ht : 1 ≤ t) (ht' : t ≤ 128)
     (writable : ∀ i < 128, InRegions s.wr (addr32 (s.gpr .edi) + BitVec.ofNat 64 i) 1)
     (sep : (Region.mk (addr32 (s.gpr .ebp)) t).Disjoint ⟨addr32 (s.gpr .edi), 128⟩) :
     WP isa (.loop (.block copyKey) .ne) s (fun s' =>
-      s'.gpr .ecx = BitVec.ofNat 32 t ∧ KeyFrame s s' ∧
+      s'.gpr .ecx = BitVec.ofNat 32 t ∧ KeyFrame [] s s' ∧
       BytesPrefix s'.mem (addr32 (s.gpr .edi)) (fill (Spec.Rc2.bytesAt s.mem (addr32 (s.gpr .ebp)) t) 0) t) := by
   let key := Spec.Rc2.bytesAt s.mem (addr32 (s.gpr .ebp)) t
-  let I (i : Nat) (s' : State) := s'.gpr .ecx = BitVec.ofNat 32 i ∧ KeyFrame s s' ∧
+  let I (i : Nat) (s' : State) := s'.gpr .ecx = BitVec.ofNat 32 i ∧ KeyFrame [] s s' ∧
     BytesPrefix s'.mem (addr32 (s.gpr .edi)) (fill key 0) i
   apply forwardLoop (.block copyKey) I t _ 0 (by omega_arith) s
     ⟨zero, KeyFrame.refl s, fun i hi => by omega_arith⟩
@@ -597,7 +630,7 @@ theorem copyLoop_ok (s : State) (t : Nat) (ht : 1 ≤ t) (ht' : t ≤ 128)
     simpa only [outPtr, index₁, addr_add (by omega_arith : (s.gpr .edi).toNat + i < 2 ^ 32)] using keep₂
   refine WP.of_runBlock ⟨s₂, run₂, ?_⟩
   constructor
-  · refine ⟨?_, frame₁.step i (by omega_arith) _ keep₂', ?_⟩
+  · refine ⟨?_, frame₁.step i (by omega_arith) _ (keep₂'.keepIn []), ?_⟩
     · rw [index₂, index₁, counter_add]
     · rw [keep₂'.mem]
       have prefix₂ := prefix₁.extend (show i < 128 by omega_arith) (key.getD i 0)
@@ -626,20 +659,21 @@ theorem cmp128_ok (s : State) :
   · rfl
   · exact ⟨fun _ _ => rfl, rfl, rfl, rfl⟩
 
-theorem maybeFill_ok {look : List Instr} {P : State → Prop} (L : LookOk look P) (s : State) (key : List Byte) (ht : 1 ≤ key.length) (ht' : key.length ≤ 128)
+theorem maybeFill_ok {look : Prog isa} {P : State → Prop} {R : List Region} (L : LookOk look P R) (s : State) (key : List Byte) (ht : 1 ≤ key.length) (ht' : key.length ≤ 128)
     (outFit : (s.gpr .edi).toNat + 128 ≤ 2 ^ 32)
+    (sep : ∀ r ∈ R, (Region.mk (addr32 (s.gpr .edi)) 128).Disjoint r)
     (len : s.gpr .esi = BitVec.ofNat 32 key.length) (start : s.gpr .ecx = BitVec.ofNat 32 key.length)
     (writable : ∀ i < 128, InRegions s.wr (addr32 (s.gpr .edi) + BitVec.ofNat 64 i) 1)
     (hP : P s)
     (initialPrefix : BytesPrefix s.mem (addr32 (s.gpr .edi)) (fill key 0) key.length) :
     WP isa (maybeFillWith look) s (fun s' =>
-        s'.gpr .ecx = 128 ∧ KeyFrame s s' ∧
+        s'.gpr .ecx = 128 ∧ KeyFrame R s s' ∧
         BytesPrefix s'.mem (addr32 (s.gpr .edi)) (fill key (128 - key.length)) 128) := by
   rw [maybeFillWith]
   apply WP.seq
   obtain ⟨s₁, run₁, flag₁, keep₁⟩ := cmp128_ok s
   refine WP.of_runBlock ⟨s₁, run₁, ?_⟩
-  have frame₁ := (KeyFrame.refl s).keep (keep₁.weaken (by simp [keyTemps]))
+  have frame₁ : KeyFrame R s s₁ := (KeyFrame.refl s).keep (keep₁.weaken (by simp [keyTemps]))
   have flag : zeroFlag s₁ = some (decide (key.length = 128)) := by
     rw [flag₁, start]
     exact congrArg some (counter_eq _ _ (by omega_arith) (by decide))
@@ -659,9 +693,10 @@ theorem maybeFill_ok {look : List Instr} {P : State → Prop} (L : LookOk look P
         rw [keep₁.wr, ptr₁]; exact writable
       have initial : BytesPrefix s₁.mem (addr32 (s₁.gpr .edi)) (fill key 0) key.length := by
         rw [keep₁.mem, ptr₁]; exact initialPrefix
-      apply WP.mono (fillLoop_ok L s₁ key ht (by omega_arith) (by rw [ptr₁]; exact outFit)
+      apply WP.mono (fillLoop_ok L s₁ key ht (by omega_arith) (by rw [ptr₁]; exact outFit) (by rw [ptr₁]; exact sep)
         ((keep₁.reg .esi (by simp)).trans len) ((keep₁.reg .ecx (by simp)).trans start) writes
-        (L.keep s s₁ hP keep₁.wr ptr₁ (keep₁.reg .ebp (by simp)) (runBlock_syms run₁)) initial)
+        (L.keep s s₁ hP keep₁.wr ptr₁ (keep₁.reg .ebp (by simp)) (keep₁.reg .esp (by simp)) (runBlock_syms run₁))
+        initial)
       intro s₂ h₂
       exact ⟨h₂.1, frame₁.trans h₂.2.1, by rw [ptr₁] at h₂; exact h₂.2.2⟩
     · simp
@@ -699,19 +734,20 @@ theorem setReduction_ok (s : State) (bits : Nat) (hb : 1 ≤ bits) (hb' : bits �
     · simp only [rd_setReg, rd_arithFlags, rd_setFlags]
     · simp only [wr_setReg, wr_arithFlags, wr_setFlags]
 
-theorem maybeDescend_ok {look : List Instr} {P : State → Prop} (L : LookOk look P) (s : State) (l : KeyBytes) (t8 : Nat) (ht : 1 ≤ t8) (ht' : t8 ≤ 128)
+theorem maybeDescend_ok {look : Prog isa} {P : State → Prop} {R : List Region} (L : LookOk look P R) (s : State) (l : KeyBytes) (t8 : Nat) (ht : 1 ≤ t8) (ht' : t8 ≤ 128)
     (outFit : (s.gpr .edi).toNat + 128 ≤ 2 ^ 32)
+    (sep : ∀ r ∈ R, (Region.mk (addr32 (s.gpr .edi)) 128).Disjoint r)
     (len : s.gpr .esi = BitVec.ofNat 32 t8) (start : s.gpr .ecx = BitVec.ofNat 32 (128 - t8))
     (writable : ∀ i < 128, InRegions s.wr (addr32 (s.gpr .edi) + BitVec.ofNat 64 i) 1)
     (hP : P s)
     (initialPrefix : BytesPrefix s.mem (addr32 (s.gpr .edi)) l 128) :
     WP isa (.seq (.block [.alu .cmp .ecx (.imm 0)])
-      (.ite .ne (.loop (.block (descendKeyWith look)) .ne) (.block []))) s (fun s' =>
-        KeyFrame s s' ∧ BytesPrefix s'.mem (addr32 (s.gpr .edi)) (descend l t8 (128 - t8)) 128) := by
+      (.ite .ne (.loop (descendKeyWith look) .ne) (.block []))) s (fun s' =>
+        KeyFrame R s s' ∧ BytesPrefix s'.mem (addr32 (s.gpr .edi)) (descend l t8 (128 - t8)) 128) := by
   apply WP.seq
   obtain ⟨s₁, run₁, flag₁, keep₁⟩ := cmpZero_ok s
   refine WP.of_runBlock ⟨s₁, run₁, ?_⟩
-  have frame₁ := (KeyFrame.refl s).keep (keep₁.weaken (by simp [keyTemps]))
+  have frame₁ : KeyFrame R s s₁ := (KeyFrame.refl s).keep (keep₁.weaken (by simp [keyTemps]))
   have flag : zeroFlag s₁ = some (decide (t8 = 128)) := by
     rw [flag₁, start]
     have eqZero := counter_eq (128 - t8) 0 (by omega_arith) (by decide)
@@ -735,9 +771,10 @@ theorem maybeDescend_ok {look : List Instr} {P : State → Prop} (L : LookOk loo
         rw [keep₁.wr, ptr₁]; exact writable
       have initial : BytesPrefix s₁.mem (addr32 (s₁.gpr .edi)) l 128 := by
         rw [keep₁.mem, ptr₁]; exact initialPrefix
-      apply WP.mono (descendLoop_ok L s₁ l t8 ht (by omega_arith) (by rw [ptr₁]; exact outFit)
+      apply WP.mono (descendLoop_ok L s₁ l t8 ht (by omega_arith) (by rw [ptr₁]; exact outFit) (by rw [ptr₁]; exact sep)
         ((keep₁.reg .esi (by simp)).trans len) ((keep₁.reg .ecx (by simp)).trans start) writes
-        (L.keep s s₁ hP keep₁.wr ptr₁ (keep₁.reg .ebp (by simp)) (runBlock_syms run₁)) initial)
+        (L.keep s s₁ hP keep₁.wr ptr₁ (keep₁.reg .ebp (by simp)) (keep₁.reg .esp (by simp)) (runBlock_syms run₁))
+        initial)
       intro s₂ h₂
       exact ⟨frame₁.trans h₂.2.1, by rw [ptr₁] at h₂; exact h₂.2.2⟩
     · simp
@@ -756,68 +793,70 @@ open VG VG.X86 VG.Impl.Rc2.X86
 
 def coreRegs : List Reg := [.esp, .edi]
 
-structure CoreFrame (s₀ s : State) : Prop where
+structure CoreFrame (R : List Region) (s₀ s : State) : Prop where
   reg : ∀ r ∈ coreRegs, s.gpr r = s₀.gpr r
   rd : s.rd = s₀.rd
   wr : s.wr = s₀.wr
-  mem : Frame [⟨addr32 (s₀.gpr .edi), 128⟩] s₀.mem s.mem
+  mem : Frame (⟨addr32 (s₀.gpr .edi), 128⟩ :: R) s₀.mem s.mem
 
-theorem CoreFrame.of_keep {s s' : State} {rs : List Reg} (keep : Keep rs s s')
-    (sep : ∀ r ∈ coreRegs, r ∉ rs) : CoreFrame s s' := by
+theorem CoreFrame.of_keep {R : List Region} {s s' : State} {rs : List Reg} (keep : Keep rs s s')
+    (sep : ∀ r ∈ coreRegs, r ∉ rs) : CoreFrame R s s' := by
   refine ⟨fun r hr => keep.reg r (sep r hr), keep.rd, keep.wr, ?_⟩
   rw [keep.mem]; exact Frame.refl _ _
 
-theorem CoreFrame.of_key {s s' : State} (h : KeyFrame s s') : CoreFrame s s' := by
+theorem CoreFrame.of_key {R : List Region} {s s' : State} (h : KeyFrame R s s') : CoreFrame R s s' := by
   have sep : ∀ r ∈ coreRegs, r ∉ keyTemps := by decide
   exact ⟨fun r hr => h.reg r (sep r hr), h.rd, h.wr, h.mem⟩
 
-theorem CoreFrame.trans {s₀ s₁ s₂ : State} (h₁ : CoreFrame s₀ s₁) (h₂ : CoreFrame s₁ s₂) :
-    CoreFrame s₀ s₂ := by
+theorem CoreFrame.trans {R : List Region} {s₀ s₁ s₂ : State} (h₁ : CoreFrame R s₀ s₁) (h₂ : CoreFrame R s₁ s₂) :
+    CoreFrame R s₀ s₂ := by
   refine ⟨fun r hr => (h₂.reg r hr).trans (h₁.reg r hr), h₂.rd.trans h₁.rd,
     h₂.wr.trans h₁.wr, ?_⟩
   have frame₂ := h₂.mem
   rw [h₁.reg .edi (by decide)] at frame₂
   exact h₁.mem.trans frame₂
 
-theorem expandCopyFill_ok (s : State) (t : Nat) (ht : 1 ≤ t) (ht' : t ≤ 128)
+theorem expandCopyFill_ok {P : State → Prop} {R : List Region} (L : LookOk piCall P R) (s : State) (t : Nat)
+    (ht : 1 ≤ t) (ht' : t ≤ 128)
     (keyFit : (s.gpr .ebp).toNat + t ≤ 2 ^ 32)
     (outFit : (s.gpr .edi).toNat + 128 ≤ 2 ^ 32)
     (len : s.gpr .esi = BitVec.ofNat 32 t) (zero : s.gpr .ecx = 0)
     (readable : ∀ i < t, InRegions (s.rd ++ s.wr) (addr32 (s.gpr .ebp) + BitVec.ofNat 64 i) 1)
     (writable : ∀ i < 128, InRegions s.wr (addr32 (s.gpr .edi) + BitVec.ofNat 64 i) 1)
-    (lanes : InRegions s.wr (addr32 (s.gpr .edi)) 16)
+    (hP : P s) (outSep : ∀ r ∈ R, (Region.mk (addr32 (s.gpr .edi)) 128).Disjoint r)
     (sep : (Region.mk (addr32 (s.gpr .ebp)) t).Disjoint ⟨addr32 (s.gpr .edi), 128⟩) :
-    WP isa expandCopyFill s (fun s' => KeyFrame s s' ∧
+    WP isa expandCopyFill s (fun s' => KeyFrame R s s' ∧
       BytesPrefix s'.mem (addr32 (s.gpr .edi)) (fill (Spec.Rc2.bytesAt s.mem (addr32 (s.gpr .ebp)) t) (128 - t)) 128) := by
   rw [expandCopyFill]
   apply WP.seq
-  apply WP.mono (copyLoop_ok s t ht ht' keyFit outFit len zero readable writable sep)
-  intro s₁ h₁
+  apply VG.X86.WP.mono_syms (copyLoop_ok s t ht ht' keyFit outFit len zero readable writable sep)
+  intro s₁ h₁ sy₁
   have length : (Spec.Rc2.bytesAt s.mem (addr32 (s.gpr .ebp)) t).length = t := by
     simp [Spec.Rc2.bytesAt]
   have ptr₁ := h₁.2.1.reg .edi (by decide)
   have writes : ∀ i < 128, InRegions s₁.wr (addr32 (s₁.gpr .edi) + BitVec.ofNat 64 i) 1 := by
     rw [h₁.2.1.wr, ptr₁]; exact writable
-  apply WP.mono (maybeFill_ok piLookup_lookOk s₁ (Spec.Rc2.bytesAt s.mem (addr32 (s.gpr .ebp)) t)
-    (by rw [length]; exact ht) (by rw [length]; exact ht') (by rw [ptr₁]; exact outFit)
+  apply WP.mono (maybeFill_ok L s₁ (Spec.Rc2.bytesAt s.mem (addr32 (s.gpr .ebp)) t)
+    (by rw [length]; exact ht) (by rw [length]; exact ht') (by rw [ptr₁]; exact outFit) (by rw [ptr₁]; exact outSep)
     (by rw [length]; exact (h₁.2.1.reg .esi (by decide)).trans len)
     (by rw [length]; exact h₁.1) writes
-    (show InRegions s₁.wr (addr32 (s₁.gpr .edi)) 16 by rw [h₁.2.1.wr, ptr₁]; exact lanes)
+    (L.keep s s₁ hP h₁.2.1.wr ptr₁ (h₁.2.1.reg .ebp (by decide)) (h₁.2.1.reg .esp (by decide)) sy₁)
     (by rw [ptr₁, length]; exact h₁.2.2))
   intro s₂ h₂
-  exact ⟨h₁.2.1.trans h₂.2.1, by rw [length, ptr₁] at h₂; exact h₂.2.2⟩
+  exact ⟨h₁.2.1.widen.trans h₂.2.1, by rw [length, ptr₁] at h₂; exact h₂.2.2⟩
 
-theorem reduceDescend_ok {look : List Instr} {P : State → Prop} (L : LookOk look P) (s : State) (l : KeyBytes) (bits : Nat) (hb : 1 ≤ bits) (hb' : bits ≤ 1024)
+theorem reduceDescend_ok {look : Prog isa} {P : State → Prop} {R : List Region} (L : LookOk look P R) (s : State) (l : KeyBytes) (bits : Nat) (hb : 1 ≤ bits) (hb' : bits ≤ 1024)
     (outFit : (s.gpr .edi).toNat + 128 ≤ 2 ^ 32)
+    (sep : ∀ r ∈ R, (Region.mk (addr32 (s.gpr .edi)) 128).Disjoint r)
     (len : s.gpr .esi = BitVec.ofNat 32 ((bits + 7) / 8))
     (index : s.gpr .ecx = BitVec.ofNat 32 (128 - (bits + 7) / 8))
     (mask : (s.gpr .ebx).setWidth 8 = BitVec.ofNat 8 (255 % 2 ^ (8 + bits - 8 * ((bits + 7) / 8))))
     (writable : ∀ i < 128, InRegions s.wr (addr32 (s.gpr .edi) + BitVec.ofNat 64 i) 1)
     (hP : P s)
     (initialPrefix : BytesPrefix s.mem (addr32 (s.gpr .edi)) l 128) :
-    WP isa (.seq (.block (reduceKeyWith look)) (.seq (.block [.alu .cmp .ecx (.imm 0)])
-      (.ite .ne (.loop (.block (descendKeyWith look)) .ne) (.block [])))) s (fun s' =>
-        KeyFrame s s' ∧ BytesPrefix s'.mem (addr32 (s.gpr .edi))
+    WP isa (.seq (reduceKeyWith look) (.seq (.block [.alu .cmp .ecx (.imm 0)])
+      (.ite .ne (.loop (descendKeyWith look) .ne) (.block [])))) s (fun s' =>
+        KeyFrame R s s' ∧ BytesPrefix s'.mem (addr32 (s.gpr .edi))
           (descend (reduce l bits) ((bits + 7) / 8) (128 - (bits + 7) / 8)) 128) := by
   have bound : 1 ≤ (bits + 7) / 8 ∧ (bits + 7) / 8 ≤ 128 := by omega_arith
   have writes : InRegions s.wr (addr32 (s.gpr .edi + s.gpr .ecx)) 1 := by
@@ -832,26 +871,26 @@ theorem reduceDescend_ok {look : List Instr} {P : State → Prop} (L : LookOk lo
   rw [index, addr_add (by omega_arith), initialPrefix _ (by omega_arith), mask] at keep₁
   have frame₁ := (KeyFrame.refl s).step _ (by omega_arith) _ keep₁
   have ptr₁ := keep₁.reg .edi (by decide)
-  have prefix₁ : BytesPrefix s₁.mem (addr32 (s.gpr .edi)) (reduce l bits) 128 := by
-    rw [keep₁.mem]
-    exact initialPrefix.write (by decide) (by omega_arith) _
+  have prefix₁ : BytesPrefix s₁.mem (addr32 (s.gpr .edi)) (reduce l bits) 128 :=
+    prefix_frame (initialPrefix.write (by decide) (by omega_arith) _) (Nat.le_refl _) keep₁.mem sep
   have write₁ : ∀ i < 128, InRegions s₁.wr (addr32 (s₁.gpr .edi) + BitVec.ofNat 64 i) 1 := by
     rw [keep₁.wr, ptr₁]; exact writable
   apply WP.mono (maybeDescend_ok L s₁ (reduce l bits) ((bits + 7) / 8) bound.1 bound.2 (by rw [ptr₁]; exact outFit)
-    ((keep₁.reg .esi (by decide)).trans len) (h₁.1.trans index) write₁
-    (L.keep s s₁ hP keep₁.wr ptr₁ (keep₁.reg .ebp (by decide)) sy₁)
+    (by rw [ptr₁]; exact sep) ((keep₁.reg .esi (by decide)).trans len) (h₁.1.trans index) write₁
+    (L.keep s s₁ hP keep₁.wr ptr₁ (keep₁.reg .ebp (by decide)) (keep₁.reg .esp (by decide)) sy₁)
     (by rw [ptr₁]; exact prefix₁))
   intro s₂ h₂
   exact ⟨frame₁.trans h₂.1, by rw [ptr₁] at h₂; exact h₂.2⟩
 
-theorem expandReduce_ok {look : List Instr} {P : State → Prop} (L : LookOk look P) (s : State) (l : KeyBytes) (bits : Nat) (hb : 1 ≤ bits) (hb' : bits ≤ 1024)
+theorem expandReduce_ok {look : Prog isa} {P : State → Prop} {R : List Region} (L : LookOk look P R) (s : State) (l : KeyBytes) (bits : Nat) (hb : 1 ≤ bits) (hb' : bits ≤ 1024)
     (outFit : (s.gpr .edi).toNat + 128 ≤ 2 ^ 32)
+    (sep : ∀ r ∈ R, (Region.mk (addr32 (s.gpr .edi)) 128).Disjoint r)
     (readable : InRegions (s.rd ++ s.wr) (addr32 (s.gpr .esp + 12)) 4)
     (input : s.mem.readW (addr32 (s.gpr .esp + 12)) 32 = BitVec.ofNat 32 bits)
     (writable : ∀ i < 128, InRegions s.wr (addr32 (s.gpr .edi) + BitVec.ofNat 64 i) 1)
     (hP : P s)
     (initialPrefix : BytesPrefix s.mem (addr32 (s.gpr .edi)) l 128) :
-    WP isa (expandReduceWith look) s (fun s' => CoreFrame s s' ∧ BytesPrefix s'.mem (addr32 (s.gpr .edi))
+    WP isa (expandReduceWith look) s (fun s' => CoreFrame R s s' ∧ BytesPrefix s'.mem (addr32 (s.gpr .edi))
       (descend (reduce l bits) ((bits + 7) / 8) (128 - (bits + 7) / 8)) 128) := by
   rw [expandReduceWith]
   apply WP.seq
@@ -865,14 +904,14 @@ theorem expandReduce_ok {look : List Instr} {P : State → Prop} (L : LookOk loo
     rw [keep₁.mem, stack₁]; exact input
   apply VG.X86.WP.mono_syms (maskCode_ok s₁ bits hb hb' read₁ input₁)
   intro s₂ h₂ sy₂
-  have frame := (CoreFrame.of_keep keep₁ (by decide)).trans (CoreFrame.of_keep h₂.2 (by decide))
+  have frame : CoreFrame R s s₂ := (CoreFrame.of_keep keep₁ (by decide)).trans (CoreFrame.of_keep h₂.2 (by decide))
   have ptr₂ := frame.reg .edi (by decide)
   have writes : ∀ i < 128, InRegions s₂.wr (addr32 (s₂.gpr .edi) + BitVec.ofNat 64 i) 1 := by
     rw [frame.wr, ptr₂]; exact writable
-  apply WP.mono (reduceDescend_ok L s₂ l bits hb hb' (by rw [ptr₂]; exact outFit)
+  apply WP.mono (reduceDescend_ok L s₂ l bits hb hb' (by rw [ptr₂]; exact outFit) (by rw [ptr₂]; exact sep)
     ((h₂.2.reg .esi (by decide)).trans len₁) ((h₂.2.reg .ecx (by decide)).trans index₁) h₂.1 writes
     (L.keep s s₂ hP frame.wr ptr₂ ((h₂.2.reg .ebp (by decide)).trans (keep₁.reg .ebp (by decide)))
-      (sy₂.trans (runBlock_syms run₁)))
+      (frame.reg .esp (by decide)) (sy₂.trans (runBlock_syms run₁)))
     (by rw [ptr₂, h₂.2.mem, keep₁.mem]; exact initialPrefix))
   intro s₃ h₃
   exact ⟨frame.trans (CoreFrame.of_key h₃.1), by rw [ptr₂] at h₃; exact h₃.2⟩

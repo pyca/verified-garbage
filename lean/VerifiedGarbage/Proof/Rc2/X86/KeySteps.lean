@@ -4,6 +4,7 @@ public import VerifiedGarbage.Impl.Rc2.X86.ExpandKey
 import VerifiedGarbage.Proof.Framework.X86.RegUpd
 import VerifiedGarbage.Proof.Rc2.X86.PiLookup
 public import VerifiedGarbage.Proof.Framework.Block
+public import VerifiedGarbage.Proof.Framework.Mem
 import VerifiedGarbage.Proof.Framework.PlainSimp
 import VerifiedGarbage.Proof.Rc2.Select32
 import VerifiedGarbage.Proof.Framework.X86.Syms
@@ -72,20 +73,26 @@ theorem runBlock_syms {is : List Instr} {s s' : State} (h : runBlock isa is s = 
   subst hu
   exact Exec.syms he
 
-/-- What key expansion needs of a look-up `look` of PITABLE[EAX & 255] into
-EAX: where `P` holds it runs, keeping memory and every register but EAX, EBX
-and EDX; and `P` is about the writable regions, EDI, EBP and the statics'
-addresses only, so it holds throughout the key expansion's loops. -/
-structure LookOk (look : List Instr) (P : State → Prop) : Prop where
-  run : ∀ s, P s → WP isa (.block look) s (fun s' =>
-    s'.gpr .eax = (Spec.Rc2.pi ((s.gpr .eax).setWidth 8)).setWidth 32 ∧ Keep [.eax, .ebx, .edx] s s')
-  keep : ∀ s s', P s → s'.wr = s.wr → s'.gpr .edi = s.gpr .edi → s'.gpr .ebp = s.gpr .ebp →
-    s'.syms = s.syms → P s'
+/-- `Keep`, but for memory outside the regions `R`, which may change. -/
+structure KeepIn (written : List Reg) (R : List Region) (s s' : State) : Prop where
+  reg : ∀ r, r ∉ written → s'.gpr r = s.gpr r
+  mem : Frame R s.mem s'.mem
+  rd : s'.rd = s.rd
+  wr : s'.wr = s.wr
 
-/-- The baseline's look-up passes its result through the 16 bytes at EDI. -/
-theorem piLookup_lookOk : LookOk piLookup (fun s => InRegions s.wr (addr32 (s.gpr .edi)) 16) where
-  run s h := piLookup_ok s h
-  keep s s' h wr edi _ _ := by rw [wr, edi]; exact h
+theorem Keep.keepIn {rs : List Reg} {s s' : State} (h : Keep rs s s') (R : List Region) : KeepIn rs R s s' :=
+  ⟨h.reg, by rw [h.mem]; exact Frame.refl _ _, h.rd, h.wr⟩
+
+/-- What key expansion needs of a look-up `look` of PITABLE[EAX & 255] into
+EAX: where `P` holds it runs, keeping every register but EAX, EBX and EDX,
+and memory outside `R`; and `P` is about the writable regions, EDI, EBP,
+ESP and the statics' addresses only, so it holds throughout the key
+expansion's loops. -/
+structure LookOk (look : Prog isa) (P : State → Prop) (R : List Region) : Prop where
+  run : ∀ s, P s → WP isa look s (fun s' =>
+    s'.gpr .eax = (Spec.Rc2.pi ((s.gpr .eax).setWidth 8)).setWidth 32 ∧ KeepIn [.eax, .ebx, .edx] R s s')
+  keep : ∀ s s', P s → s'.wr = s.wr → s'.gpr .edi = s.gpr .edi → s'.gpr .ebp = s.gpr .ebp →
+    s'.gpr .esp = s.gpr .esp → s'.syms = s.syms → P s'
 
 /-- The public zero flag controls the key-expansion loops. -/
 def zeroFlag (s : State) : Option Bool := s.zf

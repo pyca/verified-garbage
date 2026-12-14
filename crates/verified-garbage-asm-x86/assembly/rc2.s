@@ -199,7 +199,7 @@ vg_rc2_cbc_init:
 	lea esp, [esp+608]
 	pxor xmm0, xmm0
 	mov ecx, 0
-	lea esp, [esp-632]
+	lea esp, [esp-636]
 	movdqu XMMWORD PTR [esp], xmm0
 	movdqu XMMWORD PTR [esp+16], xmm0
 	movdqu XMMWORD PTR [esp+32], xmm0
@@ -241,7 +241,8 @@ vg_rc2_cbc_init:
 	movdqu XMMWORD PTR [esp+608], xmm0
 	mov DWORD PTR [esp+624], ecx
 	mov DWORD PTR [esp+628], ecx
-	lea esp, [esp+632]
+	mov DWORD PTR [esp+632], ecx
+	lea esp, [esp+636]
 	mov edx, 0
 	xor ecx, ecx
 	pxor xmm0, xmm0

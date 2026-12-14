@@ -23,6 +23,12 @@ public import VerifiedGarbage.Proof.Rc2.X86.KeySteps
 public import VerifiedGarbage.TCB.X86.Target
 public import VerifiedGarbage.Proof.Framework.X86.CallWith
 meta import VerifiedGarbage.Proof.Rc2.X86.KeyIO
+import VerifiedGarbage.Proof.Framework.X86.CallBody
+import VerifiedGarbage.Proof.Framework.X86.Call
+import VerifiedGarbage.Proof.Framework.X86.Wp
+meta import VerifiedGarbage.Proof.Framework.X86.CallBody
+meta import VerifiedGarbage.Proof.Framework.X86.Call
+meta import VerifiedGarbage.Proof.Framework.X86.Wp
 meta import VerifiedGarbage.Proof.Rc2.X86.KeySteps
 meta import VerifiedGarbage.TCB.X86.Target
 
@@ -56,9 +62,48 @@ def keyContract : Contract isa where
     Spec.Rc2.expandKey (Spec.Rc2.bytesAt s.mem (addr32 (arg s 0)) (arg s 1).toNat) (arg s 2).toNat
   pub s₁ s₂ := s₁.gpr .esp = s₂.gpr .esp ∧ ∀ i < 5, arg s₁ i = arg s₂ i
 
-theorem key_body_correct (s : State) (hs : keyContract.pre s) :
+/-- `keyContract`, for code that uses the `n` bytes of stack below `esp`,
+which are apart from the buffers it writes. -/
+def keyContractS (n : Nat) : Contract isa :=
+  { keyContract with
+    pre := fun s => keyContract.pre s ∧ n ≤ (s.gpr .esp).toNat ∧
+      (below (s.gpr .esp) n).Disjoint ⟨addr32 (arg s 3), 128⟩ ∧
+      (below (s.gpr .esp) n).Disjoint ⟨addr32 (arg s 4), 512⟩ }
+
+/-- What the baseline's look-up needs: the 16 bytes at EDI writable, and
+`esp` the key expansion's, with the four bytes below it for the return
+address. -/
+def PiPre (sp : BitVec 32) (s : State) : Prop :=
+  InRegions s.wr (addr32 (s.gpr .edi)) 16 ∧ s.gpr .esp = sp ∧ 4 ≤ sp.toNat
+
+/-- The baseline's look-up, a call of `piLookup` (`piLookup_ok`), whose
+return address is in the four bytes below `esp`. -/
+theorem piCall_lookOk (sp : BitVec 32) : LookOk piCall (PiPre sp) [below sp 4] where
+  run s h := by
+    obtain ⟨lanes, esp, hsp⟩ := h
+    obtain cm : s.callEntry.mem = s.mem.writeW ((s.gpr .esp - BitVec.ofNat 32 4).setWidth 64) (s.unknowns 0) :=
+      State.callEntry_mem s
+    obtain edi : s.callEntry.gpr .edi = s.gpr .edi := State.callEntry_gpr s (by decide)
+    refine WP.callBody (WP.mono (piLookup_ok s.callEntry (by rw [State.callEntry_wr, edi]; exact lanes))
+      fun u ⟨heax, k⟩ => ⟨(k.reg .esp (by decide)).trans (State.callEntry_esp s), ?_, ?_⟩)
+    · rw [k.mem, cm, show (s.gpr .esp - 4) = s.gpr .esp - BitVec.ofNat 32 4 from rfl]
+      exact Mem.readW_writeW_self32 _ _ _
+    · obtain U := VG.X86.Wp.Upd.setReg u .esp (s.gpr .esp)
+      refine ⟨by rw [U.other _ (by decide), heax, State.callEntry_gpr s (by decide)], fun r hr => ?_, ?_, ?_, ?_⟩
+      · by_cases h : r = .esp
+        · subst h; exact U.gpr
+        · rw [U.other r h, k.reg r hr, State.callEntry_gpr s h]
+      · rw [U.mem, k.mem, cm, ← esp]
+        exact (Frame.refl _ _).writeW (List.mem_singleton_self _) _
+          (below_top (Nat.le_refl 4) (by rw [esp]; exact hsp) (by decide))
+      · rw [U.rd, k.rd]; rfl
+      · rw [U.wr, k.wr]; rfl
+  keep s s' h wr edi _ esp _ := ⟨by rw [wr, edi]; exact h.1, by rw [esp]; exact h.2.1, h.2.2⟩
+
+theorem key_body_correct (s : State) (hs : (keyContractS 4).pre s) :
     WP isa expandKey s (fun s' => abiPreserved s s' ∧ keyContract.post s s') := by
-  obtain ⟨hrd, hwr, keyOut, keyScratch, outScratch, argsOut, argsScratch, retOut, retScratch, keyFit, outFit, scratchFit, spFit, ht, ht', hb, hb'⟩ := hs
+  obtain ⟨⟨hrd, hwr, keyOut, keyScratch, outScratch, argsOut, argsScratch, retOut, retScratch, keyFit, outFit,
+    scratchFit, spFit, ht, ht', hb, hb'⟩, spLo, stkOut, stkScratch⟩ := hs
   obtain writes : ∀ i < 4, InRegions s.wr (addr32 (arg s 4) + BitVec.ofNat 64 (4 * i)) 4 := by
     intro i hi
     rw [hwr]
@@ -69,6 +114,15 @@ theorem key_body_correct (s : State) (hs : keyContract.pre s) :
     obtain fit : (st.gpr .esp).toNat + 24 ≤ 2 ^ 32 := by rw [sp]; exact spFit
     rw [argAddr_eq st i (by omega_using [hi, fit]), sp, rd, wr, hrd, hwr]
     exact ⟨⟨argAddr s 0, 20⟩, by simp, argContains s spFit i hi⟩
+  -- The stack the look-ups' calls use is apart from the arguments and the return address.
+  obtain stkEq : below (s.gpr .esp) 4 = ⟨addr32 (s.gpr .esp) - BitVec.ofNat 64 4, 4⟩ := by
+    show (⟨(s.gpr .esp - BitVec.ofNat 32 4).setWidth 64, 4⟩ : Region) = _
+    rw [Taint.sub_setWidth spLo]; rfl
+  obtain argsStk : (Region.mk (argAddr s 0) 20).Disjoint (below (s.gpr .esp) 4) := by
+    rw [stkEq, argAddr_eq s 0 (by omega_using [spFit])]
+    exact Offset.disjoint_below _ (by decide)
+  obtain retStk : (Region.mk (addr32 (s.gpr .esp)) 4).Disjoint (below (s.gpr .esp) 4) := by
+    rw [stkEq]; exact Offset.base_disjoint_below _ (by decide)
   rw [expandKey]
   apply WP.seq
   obtain ⟨s₀, run₀, scratch₀, keep₀⟩ := loadArg_ok s .eax 4 (argRead s rfl rfl rfl 4 (by decide))
@@ -117,27 +171,31 @@ theorem key_body_correct (s : State) (hs : keyContract.pre s) :
     rw [wr₂, ptr₂, hwr]
     exact ⟨⟨addr32 (arg s 3), 128⟩, by simp, by simp [Region.Contains]⟩
   apply WP.seq
-  apply WP.mono (expandCopyFill_ok s₂ (arg s 1).toNat ht ht' (by rw [key₂]; exact keyFit) (by rw [ptr₂]; exact outFit)
-    (by simpa using len₂) zero₂ read₂ write₂ lanes₂ (by rw [key₂, ptr₂]; exact keyOut))
+  apply WP.mono (expandCopyFill_ok (piCall_lookOk (s.gpr .esp)) s₂ (arg s 1).toNat ht ht' (by rw [key₂]; exact keyFit)
+    (by rw [ptr₂]; exact outFit) (by simpa using len₂) zero₂ read₂ write₂ ⟨lanes₂, sp₂, spLo⟩
+    (by rw [ptr₂]; simpa using stkOut.symm) (by rw [key₂, ptr₂]; exact keyOut))
   intro s₃ h₃
   apply WP.seq
   obtain write₃ : ∀ i < 128, InRegions s₃.wr (addr32 (s₃.gpr .edi) + BitVec.ofNat 64 i) 1 := by
     rw [h₃.1.wr, h₃.1.reg .edi (by decide)]; exact write₂
   obtain sp₃ : s₃.gpr .esp = s.gpr .esp := (h₃.1.reg .esp (by decide)).trans sp₂
-  obtain argFrame₃ : Frame [⟨addr32 (arg s 4), 512⟩, ⟨addr32 (arg s 3), 128⟩] s.mem s₃.mem := by
+  obtain argFrame₃ : Frame [⟨addr32 (arg s 4), 512⟩, ⟨addr32 (arg s 3), 128⟩, below (s.gpr .esp) 4]
+      s.mem s₃.mem := by
     have outFrame₃ := h₃.1.mem
     rw [ptr₂] at outFrame₃
     exact (scratchFrame.mono (by simp)).trans (outFrame₃.mono (by simp))
-  obtain args₃ := args_frame argFrame₃ sp₃ spFit (by simpa using And.intro argsScratch argsOut)
-  apply WP.mono (expandReduce_ok piLookup_lookOk s₃ _ (arg s 2).toNat hb hb'
+  obtain args₃ := args_frame argFrame₃ sp₃ spFit (by simpa using ⟨argsScratch, argsOut, argsStk⟩)
+  apply WP.mono (expandReduce_ok (piCall_lookOk (s.gpr .esp)) s₃ _ (arg s 2).toNat hb hb'
     (by rw [h₃.1.reg .edi (by decide), ptr₂]; exact outFit)
+    (by rw [h₃.1.reg .edi (by decide), ptr₂]; simpa using stkOut.symm)
     (argRead s₃ (h₃.1.rd.trans rd₂) (h₃.1.wr.trans wr₂) sp₃ 2 (by decide))
     (by simpa only [arg, argAddr, Nat.reduceMul, Nat.reduceAdd, BitVec.ofNat_toNat, BitVec.setWidth_eq, addr32, BitVec.ofNat_eq_ofNat] using args₃ 2 (by decide))
-    write₃ (show InRegions s₃.wr (addr32 (s₃.gpr .edi)) 16 by rw [h₃.1.wr, h₃.1.reg .edi (by decide)]; exact lanes₂)
+    write₃ ⟨show InRegions s₃.wr (addr32 (s₃.gpr .edi)) 16 by rw [h₃.1.wr, h₃.1.reg .edi (by decide)]; exact lanes₂,
+      sp₃, spLo⟩
     (by rw [h₃.1.reg .edi (by decide)]; exact h₃.2))
   intro s₄ h₄
   obtain core := (CoreFrame.of_key h₃.1).trans h₄.1
-  obtain outFrame : Frame [⟨addr32 (arg s 3), 128⟩] s₂.mem s₄.mem := by
+  obtain outFrame : Frame [⟨addr32 (arg s 3), 128⟩, below (s.gpr .esp) 4] s₂.mem s₄.mem := by
     have h := core.mem
     rw [ptr₂] at h; exact h
   obtain sp₄ : s₄.gpr .esp = s.gpr .esp := (core.reg .esp (by decide)).trans sp₂
@@ -152,9 +210,9 @@ theorem key_body_correct (s : State) (hs : keyContract.pre s) :
       simp [Spec.Rc2.bytesAt]
     rw [length]; exact h
   rw [WP.block_append_iff]
-  obtain frame₄ : Frame [⟨addr32 (arg s 4), 512⟩, ⟨addr32 (arg s 3), 128⟩] s.mem s₄.mem :=
+  obtain frame₄ : Frame [⟨addr32 (arg s 4), 512⟩, ⟨addr32 (arg s 3), 128⟩, below (s.gpr .esp) 4] s.mem s₄.mem :=
     (scratchFrame.mono (by simp)).trans (outFrame.mono (by simp))
-  obtain args₄ := args_frame frame₄ sp₄ spFit (by simpa using And.intro argsScratch argsOut)
+  obtain args₄ := args_frame frame₄ sp₄ spFit (by simpa using ⟨argsScratch, argsOut, argsStk⟩)
   obtain ⟨s₅, run₅, base₅, keep₅⟩ := loadArg_ok s₄ .eax 4 (argRead s₄ rd₄ wr₄ sp₄ 4 (by decide))
   refine WP.of_runBlock ⟨s₅, run₅, ?_⟩
   rw [args₄ 4 (by decide)] at base₅
@@ -171,7 +229,8 @@ theorem key_body_correct (s : State) (hs : keyContract.pre s) :
     intro i hi
     obtain bound := List.mem_range.mp hi
     rw [keep₅.mem, base₅, outFrame.readW (r := ⟨addr32 (arg s 4), 512⟩)
-      (Offset.contains_base _ (by omega_using [bound]) (by omega_using [bound])) (by simpa using outScratch.symm) (by decide),
+      (Offset.contains_base _ (by omega_using [bound]) (by omega_using [bound]))
+      (by simpa using ⟨outScratch.symm, stkScratch.symm⟩) (by decide),
       keep₂.mem, h₁.2.2.2, scratch₀]
     rw [saveMem_read _ _ _ 4 (by decide) i bound]
     exact gpr₀ _ (by
@@ -191,7 +250,7 @@ theorem key_body_correct (s : State) (hs : keyContract.pre s) :
           obtain covered : ∀ r ∈ calleeSaved, r ≠ .esp → r ∈ (List.range 4).map savedReg := by decide
           exact covered r hr he)
     · rw [h₆.2.mem, keep₅.mem]
-      exact frame₄.readW (Region.contains_self _ _) (by simpa [addr32] using And.intro retScratch retOut) (by decide)
+      exact frame₄.readW (Region.contains_self _ _) (by simpa [addr32] using ⟨retScratch, retOut, retStk⟩) (by decide)
   · change Spec.Rc2.scheduleAt s₆.mem (addr32 (arg s 3)) = _
     rw [h₆.2.mem, keep₅.mem]
     exact scheduleAt_expanded expanded
@@ -211,28 +270,51 @@ namespace VG.Proof.Rc2.X86
 
 open VG VG.X86 VG.Impl.Rc2.X86
 
-def keyTaint : VG.X86.Taint.T := { regs := .ofList [.esp], flags := false, argLen := 24 }
+/-- Only `esp` and the arguments are public; the four bytes below `esp` take
+the return address of a call of the look-up (the baseline's) or the frame in
+which the function takes the table's address (`pshufb`'s). -/
+def keyTaint : VG.X86.Taint.T :=
+  { regs := .ofList [.esp], flags := false, lens := [128, 512], argLen := 24, room := 4 }
 
-theorem keyTaint_wf {s : State} (h : keyContract.pre s) : VG.X86.Taint.Wf keyTaint s := by
-  obtain ⟨_, wr, _, _, _, ao, asc, ro, rsc, _, _, _, spfit, _⟩ := h
-  refine Taint.Wf.entry rfl rfl ⟨fun h => absurd rfl h, fun _ h => (List.not_mem_nil h).elim,
+theorem keyTaint_wf {s : State} (h : (keyContractS 4).pre s) : VG.X86.Taint.Wf keyTaint s := by
+  obtain ⟨⟨_, wr, _, _, osc, ao, asc, ro, rsc, _, ofit, sfit, spfit, _⟩, spLo, so, ssc⟩ := h
+  refine Taint.Wf.entryRoom rfl ⟨fun _ => ⟨?_, ?_, ?_⟩, fun _ h => (List.not_mem_nil h).elim,
     fun _ h => (List.not_mem_nil h).elim, fun _ => ⟨spfit, ?_⟩,
-    fun _ h => (List.not_mem_nil h).elim⟩
-  simp only [keyTaint, wr, List.mem_cons, List.not_mem_nil, or_false]
-  rintro r (rfl | rfl)
-  · exact Taint.frame_disjoint (n := 20) (by omega_using [spfit]) ro ao
-  · exact Taint.frame_disjoint (n := 20) (by omega_using [spfit]) rsc asc
+    fun _ h => (List.not_mem_nil h).elim⟩ fun _ => ⟨spLo, ?_⟩
+  · rw [wr]
+    exact .cons (Nat.le_refl _) (.cons (Nat.le_refl _) .nil)
+  · simp only [wr, List.pairwise_cons, List.mem_cons, List.not_mem_nil, or_false, forall_eq, List.Pairwise.nil,
+      and_true]
+    exact ⟨osc, fun _ h => h.elim⟩
+  · simp only [wr, List.mem_cons, List.not_mem_nil, or_false]
+    rintro r (rfl | rfl)
+    · have := (arg s 3).isLt
+      simp only [addr32, BitVec.toNat_setWidth]; omega_using [ofit, this]
+    · have := (arg s 4).isLt
+      simp only [addr32, BitVec.toNat_setWidth]; omega_using [sfit, this]
+  · simp only [keyTaint, wr, List.mem_cons, List.not_mem_nil, or_false]
+    rintro r (rfl | rfl)
+    · exact Taint.frame_disjoint (n := 20) (by omega_using [spfit]) ro ao
+    · exact Taint.frame_disjoint (n := 20) (by omega_using [spfit]) rsc asc
+  · show ∀ r ∈ s.wr, Region.Disjoint ⟨(s.gpr .esp).setWidth 64 - BitVec.ofNat 64 4, 4⟩ r
+    rw [← Taint.sub_setWidth spLo, wr]
+    intro r hr
+    simp only [List.mem_cons, List.not_mem_nil, or_false] at hr
+    rcases hr with rfl | rfl
+    · exact so
+    · exact ssc
 
-theorem keyTaint_agree {s₁ s₂ : State} (h₁ : keyContract.pre s₁) (h₂ : keyContract.pre s₂)
+theorem keyTaint_agree {s₁ s₂ : State} (h₁ : (keyContractS 4).pre s₁) (h₂ : (keyContractS 4).pre s₂)
     (hp : keyContract.pub s₁ s₂) : VG.X86.Taint.Agree keyTaint s₁ s₂ := by
   obtain ⟨sp, args⟩ := hp
-  have fit : ∀ s, keyContract.pre s → (s.gpr .esp).toNat + 24 ≤ 2 ^ 32 := by
-    intro s hs; exact hs.2.2.2.2.2.2.2.2.2.2.2.2.1
-  refine ⟨⟨fun r hr => ?_, fun h => nomatch h⟩, fun h => absurd rfl h,
+  have fit : ∀ s, (keyContractS 4).pre s → (s.gpr .esp).toNat + 24 ≤ 2 ^ 32 := by
+    intro s hs; exact hs.1.2.2.2.2.2.2.2.2.2.2.2.2.1
+  refine ⟨⟨fun r hr => ?_, fun h => nomatch h⟩, fun _ => ?_,
     keyTaint_wf h₁, keyTaint_wf h₂, VG.X86.Taint.slotsOk_empty,
     VG.X86.Taint.slotsAgree_empty, fun _ => sp, fun k h4 hk => ?_⟩
   · simp only [keyTaint, RegSet.mem_ofList, List.mem_singleton] at hr
     subst r; exact sp
+  · rw [h₁.1.2.1, h₂.1.2.1, args 3 (by decide), args 4 (by decide)]
   · simp only [keyTaint] at hk
     rw [show Taint.depth keyTaint.stk = 0 from rfl, Nat.zero_add]
     rw [Taint.argByte_eq (fit _ h₁) h4 hk, Taint.argByte_eq (fit _ h₂) h4 hk,
@@ -240,19 +322,11 @@ theorem keyTaint_agree {s₁ s₂ : State} (h₁ : keyContract.pre s₁) (h₂ :
       Mem.readW_byte s₂.mem _ (Nat.mod_lt _ (by decide))]
     exact congrArg _ (args ((k - 4) / 4) (by omega_using [hk]))
 
-theorem expandKey_constantTime : ConstantTime isa keyContract.pre keyContract.pub expandKey := by
+theorem expandKey_constantTime : ConstantTime isa (keyContractS 4).pre keyContract.pub expandKey := by
   exact VG.Taint.constantTime (A := VG.X86.sseTaint) keyTaint (fun _ _ h₁ h₂ hp => keyTaint_agree h₁ h₂ hp)
     (by taint_decide)
 
 /-! ## Key expansions that use the stack -/
-
-/-- `keyContract`, for code that uses the `n` bytes of stack below `esp`,
-which are apart from the buffers it writes. -/
-def keyContractS (n : Nat) : Contract isa :=
-  { keyContract with
-    pre := fun s => keyContract.pre s ∧ n ≤ (s.gpr .esp).toNat ∧
-      (below (s.gpr .esp) n).Disjoint ⟨addr32 (arg s 3), 128⟩ ∧
-      (below (s.gpr .esp) n).Disjoint ⟨addr32 (arg s 4), 512⟩ }
 
 /-- A key expansion for `init` to call, `name`, which uses `n` bytes of stack. -/
 structure KeyFn (n : Nat) where
