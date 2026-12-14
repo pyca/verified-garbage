@@ -238,6 +238,10 @@ pub(crate) mod vg_aes_gcm_seal_batches_aes;
 pub(crate) mod vg_aes_gcm_seal_batches_aes_sha3;
 
 #[rustfmt::skip]
+#[path = "internal/vg_aes_gcm_short_aes.rs"]
+pub(crate) mod vg_aes_gcm_short_aes;
+
+#[rustfmt::skip]
 #[path = "internal/vg_aes_gcm_stream_aad_core.rs"]
 pub(crate) mod vg_aes_gcm_stream_aad_core;
 
