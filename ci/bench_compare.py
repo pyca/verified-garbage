@@ -197,13 +197,17 @@ FRESH_COPIES = re.compile(
     r"|hmac-sha(?:384|512)(?:-224|-256)?(?:-verify)?$"
     r"|sha(?:224|256)$|(?:hmac|pbkdf2-hmac)-sha(?:224|256)(?:-verify)?$|x(?:25519|448)_(?:public_key|generate)$|ed(?:25519|448)_(?:keygen|sign)$"
     r"|rsa_pkcs1_(?:sign|verify)$|dsa_(?:sign|verify)(?:_cold)?_q\d+$"
-    r"|rsa_pss_sha\d+_mgf1_sha\d+_sign$|rsa_pkcs1_decrypt$|rsa_oaep_sha\d+_mgf1_sha\d+_decrypt$|ffdh_exchange$)")
+    r"|rsa_pss_sha\d+_mgf1_sha\d+_sign$|rsa_pkcs1_decrypt$|rsa_oaep_sha\d+_mgf1_sha\d+_decrypt$|ffdh_exchange$"
+    r"|rsa_pkcs1_(?:recover|encrypt)$|rsa_oaep_sha\d+_mgf1_sha\d+_encrypt$"
+    r"|dsa_(?:generate_key|private_key|public_key|from_private)_q\d+$"
+    r"|ffdh_(?:generate|from_private|private_from|public_from|parameters_from|components)$"
+    r"|rsa_from_(?:components|crt|primes)$|rsa_public_key$|rsa_keygen_generate$|(?:dsa|ffdh)_generate_parameters$)")
 # The `VG_BENCH_MODULES` of the copies' runs when the sides are not
 # interleaved (which select each benchmark by `VG_BENCHES`): the modules
 # whose benchmarks hold those groups. The binary sets up every selected
 # benchmark before criterion's filter applies (RSA keys of up to 4096 bits
 # among them), which took about 110 s of each copy's run with every module.
-FRESH_COPIES_MODULES = ("rsa_pkcs1_sig rsa_pss rsa_pkcs1_enc rsa_oaep ffdh dsa chacha20poly1305 aes blowfish camellia cast5 idea rc2 seed sm4 triple_des cmac_triple_des sha512 mlkem sha256 x25519 ed25519 x448 ed448 ecdsa_p192"
+FRESH_COPIES_MODULES = ("rsa_pkcs1_sig rsa_pss rsa_pkcs1_enc rsa_oaep ffdh dsa rsa rsa_public rsa_keygen dsa_parameters ffdh_parameters chacha20poly1305 aes blowfish camellia cast5 idea rc2 seed sm4 triple_des cmac_triple_des sha512 mlkem sha256 x25519 ed25519 x448 ed448 ecdsa_p192"
                         " ecdh_p192 ec_p192_compressed ecdsa_p224 ecdh_p224 ec_p224_compressed ecdsa_p256 ecdh_p256"
                         " ec_p256_compressed ecdsa_p384 ecdh_p384 ec_p384_compressed ecdsa_p521 ecdh_p521"
                         " ec_p521_compressed ecdsa_secp256k1 ecdh_secp256k1 ec_secp256k1_compressed"
