@@ -1838,57 +1838,18 @@ add r2, r7, r2
 movw r3, #128
 movt r3, #0
 bl {vg_mldsa_simple_bit_pack}
+mov r0, r7
 mov r12, #0
-str r12, [r7, #0]
-str r12, [r7, #4]
-str r12, [r7, #8]
-str r12, [r7, #12]
-str r12, [r7, #16]
-str r12, [r7, #20]
-str r12, [r7, #24]
-str r12, [r7, #28]
-str r12, [r7, #32]
-str r12, [r7, #36]
-str r12, [r7, #40]
-str r12, [r7, #44]
-str r12, [r7, #48]
-str r12, [r7, #52]
-str r12, [r7, #56]
-str r12, [r7, #60]
-str r12, [r7, #64]
-str r12, [r7, #68]
-str r12, [r7, #72]
-str r12, [r7, #76]
-str r12, [r7, #80]
-str r12, [r7, #84]
-str r12, [r7, #88]
-str r12, [r7, #92]
-str r12, [r7, #96]
-str r12, [r7, #100]
-str r12, [r7, #104]
-str r12, [r7, #108]
-str r12, [r7, #112]
-str r12, [r7, #116]
-str r12, [r7, #120]
-str r12, [r7, #124]
-str r12, [r7, #128]
-str r12, [r7, #132]
-str r12, [r7, #136]
-str r12, [r7, #140]
-str r12, [r7, #144]
-str r12, [r7, #148]
-str r12, [r7, #152]
-str r12, [r7, #156]
-str r12, [r7, #160]
-str r12, [r7, #164]
-str r12, [r7, #168]
-str r12, [r7, #172]
-str r12, [r7, #176]
-str r12, [r7, #180]
-str r12, [r7, #184]
-str r12, [r7, #188]
-str r12, [r7, #192]
-str r12, [r7, #196]
+mov r1, #10
+254:
+str r12, [r0, #0]
+str r12, [r0, #4]
+str r12, [r0, #8]
+str r12, [r0, #12]
+str r12, [r0, #16]
+add r0, r0, #20
+subs r1, r1, #1
+bne 254b
 mov r2, #0
 mov r0, r7
 mov r1, #136
@@ -1933,7 +1894,7 @@ add r1, r6, r1
 movw r9, #48
 movt r9, #0
 mov r12, #0
-254:
+255:
 ldrb r2, [r0, #0]
 ldrb r3, [r1, #0]
 eor r2, r2, r3
@@ -1941,7 +1902,7 @@ orr r12, r12, r2
 add r0, r0, #1
 add r1, r1, #1
 subs r9, r9, #1
-bne 254b
+bne 255b
 sub r12, r12, #1
 lsr r12, r12, #31
 and r11, r11, r12

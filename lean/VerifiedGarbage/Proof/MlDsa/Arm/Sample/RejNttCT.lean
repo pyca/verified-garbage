@@ -1404,7 +1404,7 @@ include hp₂'
 /-- A pass, from the sponge's arguments in both runs. -/
 theorem pass_ct {N : Nat} (hN : Pass N)
     {h1 h2 h3 : VG.Taint.Hint VG.Arm.taint.T}
-    (c1 : (VG.Arm.taint.check (Taint.ofRegs [.r5, .r6, .r7, .r8, .r9]) (.block (absArgs 168)) h1).isSome = true)
+    (c1 : (VG.Arm.taint.check (Taint.ofRegs [.r5, .r6, .r7, .r8, .r9]) (absArgs 168) h1).isSome = true)
     (c2 : (VG.Arm.taint.check (Taint.ofRegs [.r0, .r5, .r6]) (.block (padArgs 168)) h2).isSome = true)
     (c3 : (VG.Arm.taint.check (Taint.ofRegs [.r5, .r6]) (.block (sqzArgs 168 (3 * N))) h3).isSome = true)
     {h4 : VG.Taint.Hint VG.Arm.taint.T}

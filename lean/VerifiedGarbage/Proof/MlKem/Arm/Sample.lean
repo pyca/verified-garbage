@@ -3,7 +3,6 @@ module
 public import VerifiedGarbage.Proof.MlKem.Arm.Keccak
 public import VerifiedGarbage.Proof.MlKem.KPke
 public import VerifiedGarbage.Proof.MlKem.Arm.Reduce
-import VerifiedGarbage.Proof.Framework.Range
 import VerifiedGarbage.Proof.Framework.Arm.ZeroLoop
 import VerifiedGarbage.Proof.MlKem.Arm.Add
 import VerifiedGarbage.Proof.Framework.Offset
@@ -136,34 +135,6 @@ theorem SEnv.frame {s₀ s s' : State} (hp : Pre s₀) (h : SEnv s₀ s) {rs : L
   · rw [bytesAt_frame hf hsd (by decide)]; exact h.seed
 
 /-! ## The setup -/
-
-/-- After zeroing the first `k` words of the state at `b`. -/
-structure ZInv (b : Reg) (s₁ : State) (k : Nat) (s : State) : Prop where
-  gpr : s.gpr = s₁.gpr
-  rd : s.rd = s₁.rd
-  wr : s.wr = s₁.wr
-  sp : s.sp = s₁.sp
-  frame : Frame [⟨State.addr (s₁.gpr b), 200⟩] s₁.mem s.mem
-  zero : ∀ j < k, s.mem.readW (State.addr (s₁.gpr b) + BitVec.ofNat 64 (4 * j)) 32 = 0
-
-theorem zeroWords_ok (b : Reg) {s₁ : State} (h12 : s₁.gpr .r12 = 0) (hfit : (s₁.gpr b).toNat + 200 ≤ 2 ^ 32)
-    (hwr : ∀ k < 50, InRegions s₁.wr (State.addr (s₁.gpr b) + BitVec.ofNat 64 (4 * k)) 4) :
-    WP isa (.block ((List.range 50).flatMap fun k => [.str .r12 b (4 * k)])) s₁ (ZInv b s₁ 50) := by
-  refine wp_range_flatMap (M := isa) (ZInv b s₁) (fun k s hk h => ?_) 50 (Nat.le_refl _) s₁
-    ⟨rfl, rfl, rfl, rfl, Frame.refl _ _, fun j hj => absurd hj (Nat.not_lt_zero j)⟩
-  obtain ea : State.addr (s.gpr b + BitVec.ofNat 32 (4 * k)) = State.addr (s₁.gpr b) + BitVec.ofNat 64 (4 * k) := by
-    rw [h.gpr, addr_add (by omega_arith)]
-  apply WP.of_runBlock
-  rw [runBlock_cons, exec_str (by omega_arith) (by rw [ea, h.wr]; exact hwr k hk), runStep_some, runBlock_nil]
-  refine ⟨_, rfl, h.gpr, h.rd, h.wr, h.sp, ?_, fun j hj => ?_⟩
-  · rw [ea]
-    exact h.frame.writeW (List.mem_singleton_self _) _ (contains_off (by omega_arith) (by omega_arith))
-  · show (s.mem.writeW _ _).readW _ _ = _
-    rw [ea, h.gpr, h12]
-    by_cases e : j = k
-    · subst e; exact Mem.readW_writeW_self32 _ _ _
-    · rw [Mem.readW_writeW_sep (Offset.sep _ (by omega_arith) (by omega_arith) (by omega_arith)) (by decide)]
-      exact h.zero j (by omega_arith)
 
 /-- `zeroStateLoop b`: the 200 bytes of the state at `b` zeroed, nothing
 else written, and no register changed but `r0`, `r1` and `r12`. -/

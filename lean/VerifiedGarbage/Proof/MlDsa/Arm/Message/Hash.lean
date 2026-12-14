@@ -376,20 +376,17 @@ theorem Ctx.kept {t t' : State} (hc : Ctx L g m₀ t) (hL : L.Ok) {rs : List Reg
 
 /-! ## Zeroing the state -/
 
+theorem ne01_pres : ∀ r ∈ preserved, r ≠ .lr → r ≠ .r0 ∧ r ≠ .r1 ∧ r ≠ .r12 := by decide
+
 theorem zeroSt_ok (hL : L.Ok) {t : State} (hc : Ctx L g m₀ t) :
-    WP isa (.block zeroSt) t fun t' => Ctx L g m₀ t' ∧ Frame [⟨L.ST, 200⟩] t.mem t'.mem ∧
+    WP isa zeroSt t fun t' => Ctx L g m₀ t' ∧ Frame [⟨L.ST, 200⟩] t.mem t'.mem ∧
       stateAt t'.mem L.ST = Spec.Sha3.zero := by
-  rw [zeroSt, Impl.MlKem.Arm.zeroState, ← List.singleton_append, WP.block_append_iff]
-  refine wp_movImm (d := .r12) (v := 0) (by decide) fun t1 o1 e1 => wp_nil ?_
-  have e7 : t1.gpr .r7 = L.X32 := by rw [o1.get .r7, hc.r7]
-  refine WP.mono (Proof.MlKem.Arm.Sample.zeroWords_ok .r7 (s₁ := t1) e1 (by rw [e7]; have := hL.x32_lt; omega_arith)
-    fun k hk => by rw [e7, o1.wr, hc.wr]; exact hL.inW (by omega_arith)) fun t2 h₂ => ?_
-  have hf := h₂.frame
-  have hz := h₂.zero
-  rw [e7] at hf hz
-  have hc1 : Ctx L g m₀ t1 := hc.regs o1.rd o1.wr o1.sp o1.mem fun r hr hl => o1.gpr r (not_pres hr hl _)
-  rw [o1.mem] at hf
-  refine ⟨hc1.keep hL h₂.rd h₂.wr h₂.sp (fun r _ _ => by rw [h₂.gpr]) (by rwa [o1.mem])
+  refine WP.mono (Proof.MlKem.Arm.Sample.zeroStateLoop_ok (b := .r7) (by rw [hc.r7]; have := hL.x32_lt; omega_arith)
+    fun k hk => by rw [hc.r7, hc.wr]; exact hL.inW (by omega_arith)) fun t2 ⟨k2, rd2, wr2, sp2, hf, hz⟩ => ?_
+  rw [hc.r7] at hf hz
+  refine ⟨hc.keep hL rd2 wr2 sp2 (fun r hr hl => by
+      obtain ⟨n0, n1, n12⟩ := ne01_pres r hr hl
+      exact k2 r n0 n1 n12) hf
     (fun r hr => by simp only [List.mem_singleton] at hr; subst hr; exact .inl w_st), hf,
     Proof.MlKem.Arm.Sample.stateAt_zero hz⟩
 

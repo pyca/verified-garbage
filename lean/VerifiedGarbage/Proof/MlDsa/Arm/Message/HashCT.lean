@@ -7,6 +7,7 @@ import VerifiedGarbage.Proof.Framework.Arm.Contract
 import VerifiedGarbage.Proof.Framework.Contract
 import VerifiedGarbage.Proof.Framework.RegionsSub
 import VerifiedGarbage.Proof.MlKem.Arm.Common
+import VerifiedGarbage.Proof.MlKem.Arm.HashCT
 public import VerifiedGarbage.Proof.Framework.Arm.ArgTaint
 public import VerifiedGarbage.Proof.Framework.Arm.Inline
 
@@ -196,12 +197,8 @@ variable {I : Lay → Mem → Mem → Prop}
 
 /-! ## Zeroing the state -/
 
-theorem zeroSt_taint : (VG.Arm.taint.check (Taint.ofRegs [.r7]) (.block zeroSt) (.block [])).isSome = true := by
-  rfl
-
-theorem zeroSt_tr {Φ : Lay → Mem → State → Prop} : RelCT isa (Two I Φ) (.block zeroSt) fun _ _ => True :=
-  taintRel [.r7] (fun _ _ h r hr => by
-    simp only [List.mem_singleton] at hr; subst hr; exact h.r7.1) zeroSt_taint
+theorem zeroSt_tr {Φ : Lay → Mem → State → Prop} : RelCT isa (Two I Φ) zeroSt fun _ _ => True :=
+  Proof.MlKem.Arm.zeroStateLoop_ct fun _ _ h => h.r7.1
 
 /-! ## The sponge functions -/
 

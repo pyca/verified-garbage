@@ -25,57 +25,18 @@ mov r6, r3
 mov r7, r1
 mov r8, r0
 mov r9, #66
+mov r0, r6
 mov r12, #0
-str r12, [r6, #0]
-str r12, [r6, #4]
-str r12, [r6, #8]
-str r12, [r6, #12]
-str r12, [r6, #16]
-str r12, [r6, #20]
-str r12, [r6, #24]
-str r12, [r6, #28]
-str r12, [r6, #32]
-str r12, [r6, #36]
-str r12, [r6, #40]
-str r12, [r6, #44]
-str r12, [r6, #48]
-str r12, [r6, #52]
-str r12, [r6, #56]
-str r12, [r6, #60]
-str r12, [r6, #64]
-str r12, [r6, #68]
-str r12, [r6, #72]
-str r12, [r6, #76]
-str r12, [r6, #80]
-str r12, [r6, #84]
-str r12, [r6, #88]
-str r12, [r6, #92]
-str r12, [r6, #96]
-str r12, [r6, #100]
-str r12, [r6, #104]
-str r12, [r6, #108]
-str r12, [r6, #112]
-str r12, [r6, #116]
-str r12, [r6, #120]
-str r12, [r6, #124]
-str r12, [r6, #128]
-str r12, [r6, #132]
-str r12, [r6, #136]
-str r12, [r6, #140]
-str r12, [r6, #144]
-str r12, [r6, #148]
-str r12, [r6, #152]
-str r12, [r6, #156]
-str r12, [r6, #160]
-str r12, [r6, #164]
-str r12, [r6, #168]
-str r12, [r6, #172]
-str r12, [r6, #176]
-str r12, [r6, #180]
-str r12, [r6, #184]
-str r12, [r6, #188]
-str r12, [r6, #192]
-str r12, [r6, #196]
+mov r1, #10
+20:
+str r12, [r0, #0]
+str r12, [r0, #4]
+str r12, [r0, #8]
+str r12, [r0, #12]
+str r12, [r0, #16]
+add r0, r0, #20
+subs r1, r1, #1
+bne 20b
 mov r0, r6
 mov r1, #136
 mov r2, #0
@@ -103,11 +64,11 @@ push {{r12, lr}}
 bl {vg_keccak_squeeze_scratch}
 ldr r12, [sp], #8
 cmp r7, #131072
-beq 20f
+beq 21f
 add r0, r6, #840
 mov r1, r5
 mov r2, #128
-22:
+23:
 mov r3, #0
 ldrb r12, [r0, #0]
 add r3, r3, r12
@@ -142,13 +103,13 @@ str r4, [r1, #4]
 add r0, r0, #5
 add r1, r1, #8
 subs r2, r2, #1
-bne 22b
-b 21f
-20:
+bne 23b
+b 22f
+21:
 add r0, r6, #840
 mov r1, r5
 mov r2, #64
-23:
+24:
 mov r3, #0
 ldrb r12, [r0, #0]
 add r3, r3, r12
@@ -211,8 +172,8 @@ str r4, [r1, #12]
 add r0, r0, #9
 add r1, r1, #16
 subs r2, r2, #1
-bne 23b
-21:
+bne 24b
+22:
 mov r3, r6
 ldr r4, [r3, #2012]
 ldr r5, [r3, #2016]

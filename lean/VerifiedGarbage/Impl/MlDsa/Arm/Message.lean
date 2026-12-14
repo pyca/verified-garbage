@@ -121,8 +121,8 @@ def setArgs (as : List (Reg × Arg)) : List Instr := as.flatMap fun (d, a) => a.
 
 /-! ## The sponge -/
 
-/-- The Keccak state, zeroed (through `r12`). -/
-def zeroSt : List Instr := Impl.MlKem.Arm.zeroState .r7
+/-- The Keccak state, zeroed by a loop (through `r0`, `r1` and `r12`). -/
+def zeroSt : Prog isa := Impl.MlKem.Arm.zeroStateLoop .r7
 
 /-- Absorb `len` bytes at `src`, at the position `pos` of the block (rate 136). -/
 def kabs (src len pos : Arg) : Prog isa :=
@@ -141,7 +141,7 @@ def ksqz : Prog isa :=
 
 /-- `μ = H(tr ‖ 0 ‖ ctx_len ‖ ctx ‖ M, 64)`, for the 64 bytes `tr` at `tr`. -/
 def muHash (tr : Arg) : Prog isa :=
-  .seq (.block zeroSt) (.seq (kabs tr (.imm 64) (.imm 0)) (.seq (kabs (.off oHdr) (.imm 2) (.imm 64))
+  .seq zeroSt (.seq (kabs tr (.imm 64) (.imm 0)) (.seq (kabs (.off oHdr) (.imm 2) (.imm 64))
     (.seq (kabs (.slot fCtx) (.slot fCtxLen) (.imm 66)) (.seq (kabs (.slot fMsg) (.slot fLen) .ret)
       (.seq (kpad .ret) ksqz)))))
 

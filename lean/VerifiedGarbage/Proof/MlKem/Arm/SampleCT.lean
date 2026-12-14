@@ -1154,7 +1154,7 @@ theorem squeezes_ok {L : Lay} {idx : Reg → Nat} {rate : Nat} (hrate : rate ∈
 
 /-! ## The whole hash -/
 
-theorem zeroStateL_ok {L : Lay} {s : State} (hc : Ctx L s) :
+theorem zeroState_ok {L : Lay} {s : State} (hc : Ctx L s) :
     WP isa (zeroStateLoop .r7) s fun s' =>
       Kept (L.RL [(0, 0, 200)]) s s' ∧ stateAt s'.mem (State.addr (L.ptr 0)) = Spec.Sha3.zero := by
   refine WP.mono (Sample.zeroStateLoop_ok (b := .r7) (by rw [hc.r7]; exact fit_le (by decide) hc.fit) fun k hk => by
@@ -1170,42 +1170,6 @@ theorem zeroStateL_ok {L : Lay} {s : State} (hc : Ctx L s) :
     show Region.Sub _ (L.R 0 0 200)
     rw [← Lay.regA_zero]; exact fun _ h => h
 
-theorem zeroStateU_ok {L : Lay} {s : State} (hc : Ctx L s) :
-    WP isa (.block (zeroState .r7)) s fun s' =>
-      Kept (L.RL [(0, 0, 200)]) s s' ∧ stateAt s'.mem (State.addr (L.ptr 0)) = Spec.Sha3.zero := by
-  rw [zeroState, ← List.singleton_append, WP.block_append_iff]
-  have hmov : WP isa (.block [.mov .r12 (.imm 0)]) s fun s₁ => s₁.gpr = (s.setReg .r12 0).gpr ∧
-      s₁.mem = s.mem ∧ s₁.rd = s.rd ∧ s₁.wr = s.wr ∧ s₁.sp = s.sp := by
-    run_block []
-  refine WP.mono hmov fun s₁ ⟨g, m, rd, wr, sp⟩ => ?_
-  have e7 : s₁.gpr .r7 = L.ptr 0 := by rw [g]; simp [State.setReg, hc.r7]
-  refine WP.mono (Sample.zeroWords_ok .r7 (s₁ := s₁) (by rw [g]; simp [State.setReg])
-    (by rw [e7]; exact fit_le (by decide) hc.fit) fun k hk => by
-      rw [e7, wr]
-      exact hc.cs (o := 4 * k) (l := 4) (by omega_using [hk]) _ _ ⟨_, List.mem_singleton_self _, Region.contains_self _ _⟩)
-    fun s₂ h₂ => ?_
-  have hf := h₂.frame
-  have hz := h₂.zero
-  rw [e7] at hf hz
-  refine ⟨⟨fun r hr hl => ?_, by rw [h₂.sp, sp], by rw [h₂.rd, rd], by rw [h₂.wr, wr], ?_⟩,
-    Sample.stateAt_zero hz⟩
-  · rw [h₂.gpr, g]
-    obtain ⟨-, -, -, -, n12⟩ := pres_ne hr hl
-    simp [State.setReg, n12]
-  · rw [← m]
-    refine hf.sub fun r hr => ⟨_, List.mem_singleton_self _, ?_⟩
-    rw [List.mem_singleton] at hr; subst hr
-    show Region.Sub _ (L.R 0 0 200)
-    rw [← Lay.regA_zero]; exact fun _ h => h
-
-/-- `zeroKeccak zl`: the state zeroed, either way. -/
-theorem zeroState_ok {L : Lay} {s : State} (hc : Ctx L s) (zl : Bool) :
-    WP isa (zeroKeccak zl) s fun s' =>
-      Kept (L.RL [(0, 0, 200)]) s s' ∧ stateAt s'.mem (State.addr (L.ptr 0)) = Spec.Sha3.zero := by
-  cases zl
-  · exact zeroStateU_ok hc
-  · exact zeroStateL_ok hc
-
 theorem sfx8 {sfx : Nat} (h : sfx < 256) : (BitVec.ofNat 32 sfx).setWidth 8 = BitVec.ofNat 8 sfx := by
   apply BitVec.eq_of_toNat_eq
   rw [BitVec.toNat_setWidth, BitVec.toNat_ofNat, BitVec.toNat_ofNat, Nat.mod_eq_of_lt (by omega_using [h] : sfx < 2 ^ 32)]
@@ -1215,14 +1179,14 @@ theorem hash_ok {L : Lay} {idx : Reg → Nat} {rate sfx : Nat} (hrate : rate ∈
     (hre : encodable (BitVec.ofNat 32 rate) = true) (hse : encodable (BitVec.ofNat 32 sfx) = true)
     (hsfx : sfx < 256) {s₀ : State} (hc : Ctx L s₀) {ins outs : List Piece} (hne : ins ≠ [])
     (hin : ∀ p ∈ ins, PieceOk L idx s₀ false p) (hout : ∀ p ∈ outs, PieceOk L idx s₀ true p)
-    (hpw : outs.Pairwise (fun p q => sepB L.sizes (trip idx p) (trip idx q) = true))
-    {zl : Bool} : WP isa (hash rate sfx ins outs zl) s₀ fun s' =>
+    (hpw : outs.Pairwise (fun p q => sepB L.sizes (trip idx p) (trip idx q) = true)) :
+    WP isa (hash rate sfx ins outs) s₀ fun s' =>
       Kept (L.RL (kRegs ++ outs.map (trip idx))) s₀ s' ∧
       Outs L idx s'.mem rate (absorb rate (pad rate (BitVec.ofNat 8 sfx) (ins.map (L.pb idx s₀.mem)).flatten)) 0
         outs := by
   have hL := hc.ok
   have rpos := rate_pos hrate
-  refine WP.seq (WP.mono (zeroState_ok hc zl) fun s₁ ⟨k₁, z₁⟩ => ?_)
+  refine WP.seq (WP.mono (zeroState_ok hc) fun s₁ ⟨k₁, z₁⟩ => ?_)
   refine WP.seq (WP.mono (absorbs_ok hrate hre hc ins true s₁ [] hin (k₁.monoL (by simp)) (repr_nil z₁)
     (by simp [Pos])) fun s₂ ⟨k₂, r₂, p₂⟩ => ?_)
   have hie : ins.isEmpty = false := by cases ins; exact absurd rfl hne; rfl

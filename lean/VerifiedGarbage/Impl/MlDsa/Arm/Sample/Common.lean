@@ -31,7 +31,7 @@ and branches depend only on the pointers and the length.
 namespace VG.Impl.MlDsa.Arm.Sample
 
 open VG.Arm
-open VG.Impl.MlKem.Arm (saveRegs restoreRegs zeroState absorbCall padCall squeezeCall)
+open VG.Impl.MlKem.Arm (saveRegs restoreRegs zeroStateLoop absorbCall padCall squeezeCall)
 
 /-- Where our caller's registers are saved in `scratch`. -/
 abbrev saveOff : Nat := 2012
@@ -44,12 +44,12 @@ def pro (scr a : Reg) (prm len : Op2) (msg : Reg) : List Instr :=
     ([.str .lr scr (saveOff + 32), .mov .r5 (.reg a), .mov .r6 (.reg scr), .mov .r7 prm, .mov .r8 (.reg msg),
       .mov .r9 len] : List Instr)
 
-/-- The state at `r6` zeroed, and the arguments of `absorb`:
-`absorb(state, rate, 0, msg, len, scratch + 200)`. -/
-def absArgs (rate : Nat) : List Instr :=
-  zeroState .r6 ++
-    ([.mov .r0 (.reg .r6), .mov .r1 (.imm (BitVec.ofNat 32 rate)), .mov .r2 (.imm 0), .mov .r3 (.reg .r8),
-      .mov .r12 (.reg .r9), .dp .add .lr .r6 (.imm 200)] : List Instr)
+/-- The state at `r6` zeroed (by a loop, through `r0`, `r1` and `r12`), and
+the arguments of `absorb`: `absorb(state, rate, 0, msg, len, scratch + 200)`. -/
+def absArgs (rate : Nat) : Prog isa :=
+  .seq (zeroStateLoop .r6)
+    (.block [.mov .r0 (.reg .r6), .mov .r1 (.imm (BitVec.ofNat 32 rate)), .mov .r2 (.imm 0), .mov .r3 (.reg .r8),
+      .mov .r12 (.reg .r9), .dp .add .lr .r6 (.imm 200)])
 
 /-- `pad(state, rate, pos, 0x1f, scratch + 200)`, with `pos` from `absorb`. -/
 def padArgs (rate : Nat) : List Instr :=
@@ -64,7 +64,7 @@ def sqzArgs (rate outlen : Nat) : List Instr :=
 /-- `outlen` bytes of SHAKE with the rate `rate` of the message at `r8`, of
 `r9` bytes, to `r6 + 840`. -/
 def sponge (rate outlen : Nat) : Prog isa :=
-  .seq (.block (absArgs rate))
+  .seq (absArgs rate)
     (.seq absorbCall
       (.seq (.block (padArgs rate))
         (.seq padCall

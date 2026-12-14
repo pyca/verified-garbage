@@ -41,9 +41,9 @@ namespace VG.Proof.MlDsa.Arm.Sample
 open VG VG.Arm
 open VG.Proof.MlKem.Arm
 open VG.Arm.RegUpd (gpr_setReg_self gpr_setReg_of_ne)
-open VG.Proof.MlKem.Arm.Sample (Regs regs_cs zeroWords_ok stateAt_zero fit_add)
+open VG.Proof.MlKem.Arm.Sample (Regs regs_cs zeroStateLoop_ok stateAt_zero fit_add)
 open VG.Impl.MlDsa.Arm.Sample
-open VG.Impl.MlKem.Arm (absorbCall padCall squeezeCall zeroState savedRegs)
+open VG.Impl.MlKem.Arm (absorbCall padCall squeezeCall savedRegs)
 open VG.Spec.Sha3 (bytesAt stateAt rates squeezeFrom)
 open VG.Proof.MlDsa.Sample (padded polyR)
 
@@ -272,49 +272,40 @@ theorem movs_ok {rate : Nat} (er : encodable (BitVec.ofNat 32 rate) = true) (s :
   simp only [List.mem_cons, List.not_mem_nil, or_false] at hr
   rcases hr with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl <;> rfl
 
-theorem mov12_ok (s : State) :
-    WP isa (.block [.mov .r12 (.imm 0)]) s fun s' => s'.gpr = (s.setReg .r12 0).gpr ∧ s'.mem = s.mem ∧
-      s'.rd = s.rd ∧ s'.wr = s.wr ∧ s'.sp = s.sp := by
-  run_block []
-
 theorem ne_r12 {r : Reg} (hr : r ∈ preserved) : r ≠ .r12 := by
   rintro rfl; exact absurd hr (by decide)
+
+theorem ne_r01 {r : Reg} (hr : r ∈ preserved) (hl : r ≠ .lr) : r ≠ .r0 ∧ r ≠ .r1 ∧ r ≠ .r12 := by
+  revert r; decide
 
 section
 variable {P : Sp} {σ : State} (hp : SpOk P σ)
 include hp
 
 theorem blk1_ok {rate : Nat} (hr : rate ∈ rates) (er : encodable (BitVec.ofNat 32 rate) = true) {s : State}
-    (h : J0 P σ s) : WP isa (.block (absArgs rate)) s (J1 rate P σ) := by
-  unfold absArgs zeroState
-  rw [List.cons_append, ← List.singleton_append, WP.block_append_iff]
-  refine WP.mono (mov12_ok s) fun s1 ⟨g1, m1, rd1, wr1, sp1⟩ => ?_
-  rw [WP.block_append_iff]
-  have k1 : ∀ r ∈ preserved, s1.gpr r = s.gpr r := fun r hr => by
-    rw [g1, gpr_setReg_of_ne _ _ (ne_r12 hr)]
-  have e6 : s1.gpr .r6 = P.scr := (k1 .r6 (by decide)).trans h.env.r6
-  refine WP.mono (zeroWords_ok .r6 (s₁ := s1) (by rw [g1, gpr_setReg_self])
-    (by rw [e6]; exact fit_le (by decide) hp.fscr)
-    fun k hk => by rw [e6, wr1]; exact inScr hp h.env (by omega_using [hk])) fun s2 h2 => ?_
+    (h : J0 P σ s) : WP isa (absArgs rate) s (J1 rate P σ) := by
+  have e6 : s.gpr .r6 = P.scr := h.env.r6
+  refine WP.seq (WP.mono (zeroStateLoop_ok (b := .r6) (by rw [e6]; exact fit_le (by decide) hp.fscr)
+    fun k hk => by rw [e6]; exact inScr hp h.env (by omega_using [hk])) fun s2 ⟨k2, rd2, wr2, sp2, f2, hz⟩ => ?_)
   refine WP.mono (movs_ok er s2) fun s3 ⟨R3, g0, g1', g2, g3, g12, glr⟩ => ?_
+  have e2 : ∀ r ∈ preserved, r ≠ .lr → s2.gpr r = s.gpr r := fun r hr hl => by
+    obtain ⟨n0, n1, n12⟩ := ne_r01 hr hl
+    exact k2 r n0 n1 n12
   have k3 : ∀ r ∈ preserved, r ≠ .lr → s3.gpr r = s.gpr r := fun r hr hl => by
-    rw [R3.cs r hr hl, h2.gpr, k1 r hr]
-  have e2 : ∀ r ∈ preserved, s2.gpr r = s.gpr r := fun r hr => by rw [h2.gpr, k1 r hr]
+    rw [R3.cs r hr hl, e2 r hr hl]
   have fr : Frame [⟨P.S, 200⟩] s.mem s3.mem := by
-    rw [R3.mem, ← m1]
-    have := h2.frame
-    rwa [e6] at this
+    rw [R3.mem]
+    rwa [e6] at f2
   have he : Env P σ s3 := h.env.step hp fr (fun r hr => by
       rw [List.mem_singleton] at hr; subst hr; exact wr_scr0 (by decide))
     (k3 .r5 (by decide) (by decide)) (k3 .r6 (by decide) (by decide))
-    (by rw [R3.rd, h2.rd, rd1]) (by rw [R3.wr, h2.wr, wr1]) (by rw [R3.sp, h2.sp, sp1])
-  have hz := h2.zero
+    (by rw [R3.rd, rd2]) (by rw [R3.wr, wr2]) (by rw [R3.sp, sp2])
   rw [e6] at hz
   refine ⟨⟨he, (k3 .r7 (by decide) (by decide)).trans h.r7, (k3 .r8 (by decide) (by decide)).trans h.r8,
     (k3 .r9 (by decide) (by decide)).trans h.r9⟩, by rw [R3.mem]; exact stateAt_zero hz,
-    absArgs_of hp hr he (by rw [g0, e2 .r6 (by decide), h.env.r6]) g1' g2
-      (by rw [g3, e2 .r8 (by decide), h.r8]) (by rw [g12, e2 .r9 (by decide), h.r9])
-      (by rw [glr, e2 .r6 (by decide), h.env.r6])⟩
+    absArgs_of hp hr he (by rw [g0, e2 .r6 (by decide) (by decide), h.env.r6]) g1' g2
+      (by rw [g3, e2 .r8 (by decide) (by decide), h.r8]) (by rw [g12, e2 .r9 (by decide) (by decide), h.r9])
+      (by rw [glr, e2 .r6 (by decide) (by decide), h.env.r6])⟩
 
 end
 
@@ -558,7 +549,7 @@ include hp₁ hp₂ hsp
 theorem sponge_ct' {rate outlen : Nat} (hr : rate ∈ rates) (ho : 840 + outlen ≤ 2012)
     (er : encodable (BitVec.ofNat 32 rate) = true) (eo : encodable (BitVec.ofNat 32 outlen) = true)
     {h1 h2 h3 : VG.Taint.Hint VG.Arm.taint.T}
-    (c1 : (VG.Arm.taint.check (Taint.ofRegs [.r5, .r6, .r7, .r8, .r9]) (.block (absArgs rate)) h1).isSome = true)
+    (c1 : (VG.Arm.taint.check (Taint.ofRegs [.r5, .r6, .r7, .r8, .r9]) (absArgs rate) h1).isSome = true)
     (c2 : (VG.Arm.taint.check (Taint.ofRegs [.r0, .r5, .r6]) (.block (padArgs rate)) h2).isSome = true)
     (c3 : (VG.Arm.taint.check (Taint.ofRegs [.r5, .r6]) (.block (sqzArgs rate outlen)) h3).isSome = true) :
     RelCT isa (fun a b => J0 P σ₁ a ∧ J0 P σ₂ b) (sponge rate outlen)
@@ -588,7 +579,7 @@ rate and length used). -/
 theorem sponge_ct {rate outlen : Nat} (hr : rate ∈ rates) (ho : 840 + outlen ≤ 2012)
     (er : encodable (BitVec.ofNat 32 rate) = true) (eo : encodable (BitVec.ofNat 32 outlen) = true)
     {h1 h2 h3 : VG.Taint.Hint VG.Arm.taint.T}
-    (c1 : (VG.Arm.taint.check (Taint.ofRegs [.r5, .r6, .r7, .r8, .r9]) (.block (absArgs rate)) h1).isSome = true)
+    (c1 : (VG.Arm.taint.check (Taint.ofRegs [.r5, .r6, .r7, .r8, .r9]) (absArgs rate) h1).isSome = true)
     (c2 : (VG.Arm.taint.check (Taint.ofRegs [.r0, .r5, .r6]) (.block (padArgs rate)) h2).isSome = true)
     (c3 : (VG.Arm.taint.check (Taint.ofRegs [.r5, .r6]) (.block (sqzArgs rate outlen)) h3).isSome = true) :
     RelCT isa (fun a b => J0 P σ₁ a ∧ J0 P σ₂ b) (sponge rate outlen)
