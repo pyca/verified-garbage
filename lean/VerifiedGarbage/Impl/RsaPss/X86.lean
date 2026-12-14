@@ -95,6 +95,10 @@ def sAny : Nat := 52
 def sLb : Nat := 136
 /-- The value of the first nonzero byte of `DB`'s padding (verifying). -/
 def sVal : Nat := 140
+/-- `hLen`, the digest length of the hash function of the table `hash` (its
+word 6), which the code reads rather than a constant, so that it is the same
+for the hash functions of one family (`Impl/RsaPss/X86/Table.lean`). -/
+def sDl : Nat := 56
 
 /-! ## Our part of `scratch` -/
 
@@ -276,7 +280,7 @@ def params : List Instr :=
     .mov .edi (.reg .ebx), .shift .shr .edi 4, .alu .or .ebx (.reg .edi),
     .mov .edi (.reg .ebx), .alu .sub .edi (.imm 1), .shift .shr .edi 31, st .edi sLo,
     mi .esi 0, .alu .sub .esi (.reg .edi), .alu .and .esi (.imm 0xFF), .alu .or .ebx (.reg .esi), st .ebx sC,
-    .mov .esi (.reg .ecx), .alu .sub .esi (.reg .edi), .alu .sub .esi (.imm (BitVec.ofNat 32 (H.D + 1))),
+    .mov .esi (.reg .ecx), .alu .sub .esi (.reg .edi), .alu .sub .esi (.mem (stk sDl)), .alu .sub .esi (.imm 1),
     st .esi sDb,
     .mov .ebx (.reg .eax), .alu .sub .ebx (.imm 1), .shift .shr .ebx 31,
     .mov .edi (.reg .esi), .alu .sub .edi (.imm 1), .shift .shr .edi 31, .alu .or .ebx (.reg .edi),
@@ -287,16 +291,16 @@ def params : List Instr :=
 
 /-- The digest `mHash` (argument `j`) after the 8 zero bytes of `Y`, for
 `copyBytes`. -/
-def cpDig (j : Nat) : List Instr := [ld .esi (argOff frameBytes j)] ++ atS .ebx (oY + 8) ++ [mi .ecx H.D]
+def cpDig (j : Nat) : List Instr := [ld .esi (argOff frameBytes j)] ++ atS .ebx (oY + 8) ++ [ld .ecx sDl]
 
 /-- `ℓ = 8 + hLen + sLen` (`sLen` the argument `j`) and
 `nbm = ⌊(ℓ + L) / B⌋ + 1`. -/
 def lenArgs (j : Nat) : List Instr :=
-  [ld .eax (argOff frameBytes j), addi .eax (8 + H.D), st .eax sL, addi .eax H.L, .shift .shr .eax (lgB H),
+  [ld .eax (argOff frameBytes j), addSlot .eax sDl, addi .eax 8, st .eax sL, addi .eax H.L, .shift .shr .eax (lgB H),
     addi .eax 1, st .eax sNb]
 
 /-- `Y` cleared and the digest after its 8 zero bytes. -/
-def yDig (j : Nat) : Prog isa := seqs [.block (clrArgs oY 2048), zeroLoop, .block (cpDig H j), copyBytes]
+def yDig (j : Nat) : Prog isa := seqs [.block (clrArgs oY 2048), zeroLoop, .block (cpDig j), copyBytes]
 
 /-! ## Signing
 
@@ -318,7 +322,7 @@ def signFail : Prog isa := seqs [.block [ld .esi (arg 0), ld .ecx (arg 3), mi .e
 
 /-- The salt after `mHash` in `Y`, if it is not empty. -/
 def cpSalt : List Instr :=
-  [ld .esi (arg 18)] ++ atS .ebx (oY + 8 + H.D) ++ [ld .ecx (arg 19), .alu .test .ecx (.reg .ecx)]
+  [ld .esi (arg 18)] ++ atS .ebx (oY + 8) ++ [addSlot .ebx sDl, ld .ecx (arg 19), .alu .test .ecx (.reg .ecx)]
 
 /-- `EM`'s `k` bytes, for `zeroLoop`. -/
 def clrEm : List Instr := atS .esi oEm ++ [ld .ecx (arg 3), mi .eax 0]
@@ -333,7 +337,7 @@ def put1 : List Instr :=
   [mi .eax 1, .store8 (at_ .ebx 0) .al, addi .ebx 1, ld .esi (arg 18), ld .ecx (arg 19), .alu .test .ecx (.reg .ecx)]
 
 /-- `H` (the digest) to `DB + dbLen`, for `copyBytes`. -/
-def putH : List Instr := atS .esi oDig ++ atDb .ebx ++ [addSlot .ebx sDb, mi .ecx H.D]
+def putH : List Instr := atS .esi oDig ++ atDb .ebx ++ [addSlot .ebx sDb, ld .ecx sDl]
 
 /-- `EM`'s last byte (`esi`). -/
 def bcSet : List Instr := atS .esi oEm ++ [addSlot .esi (arg 3), .alu .sub .esi (.imm 1)]
@@ -422,11 +426,11 @@ def posChk : List Instr :=
 
 /-- The last `salt_len` bytes of `DB` after `mHash` in `Y`, if there are any. -/
 def fxSalt : List Instr :=
-  atDb .esi ++ [addSlot .esi sDb, .alu .sub .esi (.mem (stk (arg 8)))] ++ atS .ebx (oY + 8 + H.D) ++
-    [ld .ecx (arg 8), .alu .test .ecx (.reg .ecx)]
+  atDb .esi ++ [addSlot .esi sDb, .alu .sub .esi (.mem (stk (arg 8)))] ++ atS .ebx (oY + 8) ++
+    [addSlot .ebx sDl, ld .ecx (arg 8), .alu .test .ecx (.reg .ecx)]
 
 /-- `DB` after `mHash` in `Y`, for `copyBytes`. -/
-def cpDb : List Instr := atDb .esi ++ atS .ebx (oY + 8 + H.D) ++ [ld .ecx sDb]
+def cpDb : List Instr := atDb .esi ++ atS .ebx (oY + 8) ++ [addSlot .ebx sDl, ld .ecx sDb]
 
 /-- The shift by `pos + 1`: its distance, its first pass's, and its ten passes. -/
 def shInit : List Instr := [ld .eax sPos, addi .eax 1, st .eax sA, mi .eax 1, st .eax sD, mi .eax 10, st .eax sPc]
@@ -435,8 +439,8 @@ def shInit : List Instr := [ld .eax sPos, addi .eax 1, st .eax sA, mi .eax 1, st
 (`edi`), the bytes (`ecx = dbLen`) and the mask of bit 0 of the distance left
 (`edx`). -/
 def passSet : List Instr :=
-  atS .esi (oY + 8 + H.D) ++
-    [.mov .edi (.reg .esi), addSlot .edi sD, ld .eax sA, .alu .and .eax (.imm 1), mi .edx 0,
+  atS .esi (oY + 8) ++
+    [addSlot .esi sDl, .mov .edi (.reg .esi), addSlot .edi sD, ld .eax sA, .alu .and .eax (.imm 1), mi .edx 0,
       .alu .sub .edx (.reg .eax), ld .ecx sDb]
 
 /-- Byte `j` replaced by byte `j + d` under the mask. -/
@@ -449,20 +453,20 @@ def passNext : List Instr :=
   [ld .eax sA, .shift .shr .eax 1, st .eax sA, ld .eax sD, .alu .add .eax (.reg .eax), st .eax sD,
     ld .eax sPc, .alu .sub .eax (.imm 1), st .eax sPc]
 
-def passOne : Prog isa := seqs [.block (passSet H), countLoop passBody, .block passNext]
+def passOne : Prog isa := seqs [.block (passSet), countLoop passBody, .block passNext]
 
 /-- `DB`'s place in `Y` shifted left by `pos + 1` bytes, in ten passes. -/
-def shift : Prog isa := .seq (.block shInit) (.loop (passOne H) .ne)
+def shift : Prog isa := .seq (.block shInit) (.loop (passOne) .ne)
 
 /-- `ℓ = 8 + hLen + dbLen - pos - 1` and the blocks of the longest salt,
 `nbm = ⌊(8 + hLen + dbLen - 1 + L) / B⌋ + 1`. -/
 def anyLen : List Instr :=
-  [ld .eax sDb, .alu .sub .eax (.mem (stk sPos)), addi .eax (7 + H.D), st .eax sL,
-    ld .eax sDb, addi .eax (7 + H.D + H.L), .shift .shr .eax (lgB H), addi .eax 1, st .eax sNb]
+  [ld .eax sDb, .alu .sub .eax (.mem (stk sPos)), addSlot .eax sDl, addi .eax 7, st .eax sL,
+    ld .eax sDb, addSlot .eax sDl, addi .eax (7 + H.L), .shift .shr .eax (lgB H), addi .eax 1, st .eax sNb]
 
 /-- The digest (`esi`) and `H` at `DB + dbLen` (`edi`), the differences
 (`edx`), and the bytes (`ecx`). -/
-def cmpArgs : List Instr := atS .esi oDig ++ atDb .edi ++ [addSlot .edi sDb, mi .edx 0, mi .ecx H.D]
+def cmpArgs : List Instr := atS .esi oDig ++ atDb .edi ++ [addSlot .edi sDb, mi .edx 0, ld .ecx sDl]
 
 /-- A byte's difference ORed into `edx`. -/
 def cmpBody : List Instr :=
@@ -476,6 +480,6 @@ def result : List Instr :=
     .alu .and .eax (.imm 1)]
 
 /-- The hash of `M'` compared with `H`, and the result. -/
-def cmpH : Prog isa := seqs [.block (cmpArgs H), countLoop cmpBody, .block result]
+def cmpH : Prog isa := seqs [.block (cmpArgs), countLoop cmpBody, .block result]
 
 end VG.Impl.RsaPss.X86

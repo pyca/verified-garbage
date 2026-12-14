@@ -75,6 +75,17 @@ theorem passBody_taint : TaintOk [.esi, .edi, .ecx] (.block passBody) := ⟨_, b
 theorem cmpBody_taint : TaintOk [.esi, .edi, .ecx] (.block cmpBody) := ⟨_, by taint_decide⟩
 theorem zeroLoop_taint : TaintOk [.esi, .ecx] zeroLoop := ⟨_, by taint_decide⟩
 theorem copy_taint : TaintOk [.esi, .ebx, .ecx] Impl.Bignum.X86.copyBytes := ⟨_, by taint_decide⟩
+theorem hlWord_taint : TaintOk [.esp, .edx]
+    (.block [.mov .eax (.mem (Impl.RsaPkcs1Sig.X86.at_ .edx 24)), .store (Impl.RsaPkcs1Sig.X86.stk sDl) .eax]) :=
+  ⟨_, by taint_decide⟩
+theorem cmpKeys_taint : ∀ x ∈ keys, x < 2 ^ 32 ∧ TaintOk [] (.block [.alu .cmp .edx (.imm (BitVec.ofNat 32 x))]) := by
+  intro x hx
+  simp only [keys, List.mem_cons, List.not_mem_nil, or_false] at hx
+  rcases hx with rfl | rfl | rfl | rfl <;> exact ⟨by decide, _, by taint_decide⟩
+theorem cmp3_taint : TaintOk [] (.block [.alu .cmp .edx (.imm 3)]) := ⟨_, by taint_decide⟩
+theorem cmp4_taint : TaintOk [] (.block [.alu .cmp .edx (.imm 4)]) := ⟨_, by taint_decide⟩
+theorem mi2_taint : TaintOk [] (.block [mi .edx 2]) := ⟨_, by taint_decide⟩
+theorem mi4_taint : TaintOk [] (.block [mi .edx 4]) := ⟨_, by taint_decide⟩
 
 end VG.Proof.RsaPss.X86
 

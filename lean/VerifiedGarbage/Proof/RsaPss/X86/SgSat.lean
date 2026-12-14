@@ -119,13 +119,11 @@ theorem withTabs_held (s : State) (vs : List MVar) (gs : List TVar) (w : MVar) (
       Spec.HashTable.dataOf])
 
 /-- The digest lengths of the hash functions with the sizes of an index. -/
-theorem D_mem {w : MVar} (hs : Proof.MdHashTable.X86.Shape w) : w.h.D ∈ [16, 20, 28, 32, 48, 64] := by
-  obtain ⟨hi, hz⟩ := hs
-  obtain hD : w.h.D = (Impl.RsaPss.X86.sizesOf (Proof.MdHashTable.X86.idx w)).2.2.2.1 := by
-    rw [← hz]; rfl
-  rw [hD]
-  simp only [Impl.RsaPss.X86.idxs, List.mem_cons, List.not_mem_nil, or_false] at hi
-  rcases hi with e | e | e | e | e | e | e | e <;> rw [e] <;> decide
+theorem D_mem {w : MVar} (_hs : Proof.MdHashTable.X86.Shape w) : w.h.D ∈ [16, 20, 28, 32, 48, 64] := by
+  rw [show w.h.D = w.h.H.D from rfl, ← w.h.glen]
+  have hG : w.h.G ∈ Spec.Mgf1.hashes := List.mem_of_getElem? w.idx
+  have hall : ∀ G ∈ Spec.Mgf1.hashes, G.len ∈ [16, 20, 28, 32, 48, 64] := by decide
+  exact hall _ hG
 
 theorem sign_sat16 {vs : List MVar} {gs : List TVar} {w : MVar} {wg : TVar} (hw : w ∈ vs) (hwg : wg ∈ gs)
     (hD : w.h.D = 16) (hl : (Proof.MdHashTable.X86.names vs ++ Proof.HashTable.X86.names gs).length < 2 ^ 24) :

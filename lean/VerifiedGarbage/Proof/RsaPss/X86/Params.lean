@@ -149,13 +149,16 @@ theorem failW_z {b : Byte} {K D sl : Nat} (hK : K ≤ 1024) (hD : D ≤ 64) (hsl
   rw [loW_byte, setWidth_byte, fits_z b.isLt hK hD hsl (by split <;> omega_arith)]
   simp only [hb]
 
+theorem subD1 (a : BitVec 32) (D : Nat) : a - BitVec.ofNat 32 D - 1 = a - BitVec.ofNat 32 (D + 1) := by
+  rw [BitVec.sub_sub, show (1 : BitVec 32) = BitVec.ofNat 32 1 from rfl, BitVec.ofNat_add_ofNat]
+
 /-- `params` from the modulus at `esi`, `k` in `ecx` and the salt length in
 `edx`. -/
 theorem params_wp (H : Impl.Pbkdf2.Md.X86.Hash) {L : Lay} {scr : BitVec 32} (hg : Geo L scr) {σ s : State}
     (hc : Ctx L scr σ s) {nP : BitVec 32} {K sl : Nat}
     (esi : s.gpr .esi = nP) (hn : InRegions (s.rd ++ s.wr) (addr nP 0) 1) (ecx : s.gpr .ecx = BitVec.ofNat 32 K)
-    (edx : s.gpr .edx = BitVec.ofNat 32 sl) :
-    WP isa (.block (params H)) s fun t =>
+    (edx : s.gpr .edx = BitVec.ofNat 32 sl) (hl : s.mem.readW (L.fr sDl) 32 = BitVec.ofNat 32 H.D) :
+    WP isa (.block (params)) s fun t =>
       t.mem = ((s.mem.writeW (L.fr sLo) (loW ((s.mem (addr nP 0)).setWidth 32))).writeW (L.fr sC)
         (cW ((s.mem (addr nP 0)).setWidth 32))).writeW (L.fr sDb) (dbW K H.D ((s.mem (addr nP 0)).setWidth 32)) ∧
       t.rd = s.rd ∧ t.wr = s.wr ∧ t.gpr .esp = s.gpr .esp ∧ t.gpr .ebp = s.gpr .ebp ∧
@@ -164,7 +167,10 @@ theorem params_wp (H : Impl.Pbkdf2.Md.X86.Hash) {L : Lay} {scr : BitVec 32} (hg 
   obtain ⟨σ', ok⟩ := hg.ok
   have w := hc.wFr hg
   psrun [params, st, mi, esi, ecx, edx, hn, hc.st.sp, w sLo (by decide), w sC (by decide), w sDb (by decide),
-    hg.aFr ok sLo (by decide), hg.aFr ok sC (by decide), hg.aFr ok sDb (by decide)]
-  rfl
+    hg.aFr ok sLo (by decide), hg.aFr ok sC (by decide), hg.aFr ok sDb (by decide), hg.aFr ok sDl (by decide),
+    hc.rFr hg sDl (by decide), Lay.readW_fr_other L _ _ (d := sDl) (e := sLo) (by decide) (by decide) (by decide),
+    Lay.readW_fr_other L _ _ (d := sDl) (e := sC) (by decide) (by decide) (by decide), hl]
+  rw [subD1]
+  exact ⟨rfl, rfl⟩
 
 end VG.Proof.RsaPss.X86

@@ -392,17 +392,17 @@ theorem tail_vpP (P : EP) (pre : BitVec 32) (L : Nat)
     (fneH : f.init ≠ [] ∧ f.comp ≠ [] ∧ f.dig ≠ []) (g : OHash)
     (hT : ∀ σ, P.T σ → TabFacts g.H fG P.tab P.ai P.au P.af σ)
     (fne : fG.init ≠ [] ∧ fG.upd ≠ [] ∧ fG.fin ≠ []) (c : CrtImpl) (w : CrtPImpl) :
-    VP (fun σ s => Sy (S h P) σ s ∧ XP h.D P pre L σ)
+    VP (fun σ s => Sy (Sh h P) σ s ∧ XP h.D P pre L σ)
       (signTail f h.H fG (privNameP c) (privCodeP c w) privArgsP)
       (fun σ s => Fin h g.G P σ s ∧ XP h.D P pre L σ) := by
   by_cases hP : ∃ σ, In h.D P σ
   swap
-  · exact VP.empty fun σ s hs => hP ⟨σ, hs.1.1.1⟩
-  show VP _ (.seq (.block (signChk ++ params h.H)) (.ite .ne signFail (.seq (signEncT f h.H fG)
+  · exact VP.empty fun σ s hs => hP ⟨σ, hs.1.1.1.1⟩
+  show VP _ (.seq (.block (signChk ++ params)) (.ite .ne signFail (.seq (signEncT f h.H fG)
     (.seq (.block (privArgs ++ (copyArg 24 20 ++ copyArg 25 21))) (.call (privNameP c) (privCodeP c w)))))) _
   exact ((VP.syms (chk_vp h P)).keep (XP h.D P pre L)).seq (VP.ite
-    (fun σ s hs => ⟨!decide (fits h P), by simp only [eval, hs.1.1.2.2.2.2.2, Option.map_some]⟩)
-    (fun _ _ _ _ h₁ h₂ => by simp only [eval, h₁.1.1.2.2.2.2.2, h₂.1.1.2.2.2.2.2])
+    (fun σ s hs => ⟨!decide (fits h P), by simp only [eval, hs.1.1.2.2.2.2.2.1, Option.map_some]⟩)
+    (fun _ _ _ _ h₁ h₂ => by simp only [eval, h₁.1.1.2.2.2.2.2.1, h₂.1.1.2.2.2.2.2.1])
     (((fail_vp h g.G P).keep (XP h.D P pre L)).mono (fun σ s ⟨⟨⟨h1, _⟩, x⟩, e⟩ => ⟨⟨h1, e⟩, x⟩) fun _ _ h => h)
     ((((enc_vp h P hP hTH fneH g hT fne).keep (XP h.D P pre L)).mono
       (fun σ s ⟨⟨⟨h1, sy⟩, x⟩, e⟩ => ⟨⟨e0_of h h1 e, sy⟩, x⟩) fun _ _ h => ⟨h.1.1, h.2⟩).seq
@@ -413,22 +413,29 @@ theorem tail_vpP (P : EP) (pre : BitVec 32) (L : Nat)
 theorem body_vpP (P : EP) (pre : BitVec 32) (L : Nat) {ix : Nat} (hix₀ : ix ∈ idxs)
     (hs : sizes h.H = sizesOf ix)
     (hTH : ∀ σ, P.TH σ → HFacts h dn f P.tabH P.hai P.hac P.had σ ∧
-      σ.mem.readW (VG.X86.addr P.tabH 20) 32 = BitVec.ofNat 32 ix)
+      σ.mem.readW (VG.X86.addr P.tabH 20) 32 = BitVec.ofNat 32 ix ∧
+      σ.mem.readW (VG.X86.addr P.tabH 24) 32 = BitVec.ofNat 32 h.D)
     (fneH : f.init ≠ [] ∧ f.comp ≠ [] ∧ f.dig ≠ []) (g : OHash)
     (hT : ∀ σ, P.T σ → TabFacts g.H fG P.tab P.ai P.au P.af σ)
     (fne : fG.init ≠ [] ∧ fG.upd ≠ [] ∧ fG.fin ≠ []) (c : CrtImpl) (w : CrtPImpl) :
     VP (fun σ s => Sy (S h P) σ s ∧ XP h.D P pre L σ) (signBodyT f fG (privNameP c) (privCodeP c w) privArgsP)
       (fun σ s => Fin h g.G P σ s ∧ XP h.D P pre L σ) := by
-  obtain hlt : ix < 2 ^ 32 := (cmpIdxs_taint ix hix₀).1
-  show VP _ (.seq (.block (idxLoad 22))
-    (byLen (fun i => signTail f (ofIdx i) fG (privNameP c) (privCodeP c w) privArgsP) idxs)) _
-  refine (((idx_vp h P fun σ hσ => (hTH σ hσ).2).keep (XP h.D P pre L)).mono (fun _ _ h => h)
-    fun _ _ h => ⟨⟨h.1.1, h.2⟩, h.1.2⟩).seq
-    (byLen_vp (F := fun σ s => (Sy (S h P) σ s ∧ XP h.D P pre L σ) ∧ s.gpr .edx = BitVec.ofNat 32 ix)
-      (D := ix) hlt (fun _ _ hs => hs.2)
-      (fun σ s t ⟨⟨⟨⟨hi, hs⟩, sy⟩, x⟩, dx⟩ fu sy' => ⟨⟨⟨⟨hi, hs.fupd fu⟩, sy'.trans sy⟩, x⟩, by rw [fu.gpr]; exact dx⟩)
-      ?_ hix₀ cmpIdxs_taint)
-  rw [tail_eq h hs privArgsP]
+  obtain hk := famKey_mem hix₀
+  show VP _ (.seq (.block (idxLoad 22)) (.seq famLoad
+    (byLen (fun i => signTail f (ofIdx i) fG (privNameP c) (privCodeP c w) privArgsP) keys))) _
+  refine (((idx_vp h P (fun σ hσ => (hTH σ hσ).2.1) (fun σ hσ => (hTH σ hσ).2.2)).keep (XP h.D P pre L)).mono
+    (fun _ _ h => h) fun _ _ h => ⟨⟨h.1.1, h.2⟩, h.1.2⟩).seq
+    ((famLoad_vp (F := fun σ s => Sy (Sh h P) σ s ∧ XP h.D P pre L σ) (idx_lt hix₀)
+      (fun σ s t ⟨⟨⟨⟨hi, hs⟩, hl⟩, sy⟩, x⟩ fu sy' =>
+        ⟨⟨⟨⟨hi, hs.fupd fu⟩, by rw [fu.mem]; exact hl⟩, sy'.trans sy⟩, x⟩)
+      (fun σ s t _ ⟨⟨⟨⟨hi, hs⟩, hl⟩, sy⟩, x⟩ u =>
+        ⟨⟨⟨⟨hi, hs.upd u (by decide)⟩, by rw [u.mem]; exact hl⟩, u.syms.trans sy⟩, x⟩)).seq
+    (byLen_vp (F := fun σ s => (Sy (Sh h P) σ s ∧ XP h.D P pre L σ) ∧ s.gpr .edx = BitVec.ofNat 32 (famKey ix))
+      (D := famKey ix) (cmpKeys_taint _ hk).1 (fun _ _ hs => hs.2)
+      (fun σ s t ⟨⟨⟨⟨⟨hi, hs⟩, hl⟩, sy⟩, x⟩, dx⟩ fu sy' =>
+        ⟨⟨⟨⟨⟨hi, hs.fupd fu⟩, by rw [fu.mem]; exact hl⟩, sy'.trans sy⟩, x⟩, by rw [fu.gpr]; exact dx⟩)
+      ?_ hk cmpKeys_taint))
+  rw [tail_eq h (hs.trans (sizesOf_famKey hix₀).symm) privArgsP]
   exact (tail_vpP h P pre L (fun σ hσ => (hTH σ hσ).1) fneH g hT fne c w).mono (fun _ _ hs => hs.1)
     fun _ _ h => h
 
@@ -458,8 +465,8 @@ theorem tail_noSpP {f : MdFns} (hi : ∀ q ∈ f.init, NoSp q.2) (hc : ∀ q ∈
 theorem body_noSpP {f : MdFns} {fG : Fns} (hf : FnsSp f fG)
     (hall : ∀ i ∈ idxs, ∃ h : PssHash, sizes h.H = sizesOf i) (c : CrtImpl) (w : CrtPImpl) :
     NoSp (signBodyT f fG (privNameP c) (privCodeP c w) privArgsP) := by
-  refine noSp_seq (NoSp.of_all (by decide +kernel)) (byLen_noSp fun i hi => ?_)
-  obtain ⟨h', hs⟩ := hall i hi
+  refine noSp_seq (NoSp.of_all (by decide +kernel)) (noSp_seq famLoad_noSp (byLen_noSp fun i hi => ?_))
+  obtain ⟨h', hs⟩ := hall i (keys_sub hi)
   rw [tail_eq h' hs privArgsP]
   exact tail_noSpP h' hf.hi hf.hc hf.hd hf.gi hf.gu hf.gf c w
 

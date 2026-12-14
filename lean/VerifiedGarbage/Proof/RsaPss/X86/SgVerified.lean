@@ -516,32 +516,38 @@ theorem tail_vp (P : EP) {dn : String} {f : MdFns}
     (fneH : f.init ≠ [] ∧ f.comp ≠ [] ∧ f.dig ≠ []) (g : OHash) {fG : Fns}
     (hT : ∀ σ, P.T σ → TabFacts g.H fG P.tab P.ai P.au P.af σ)
     (fne : fG.init ≠ [] ∧ fG.upd ≠ [] ∧ fG.fin ≠ []) (v : CrtImpl) :
-    VP (Sy (S h P)) (signTail f h.H fG (privName v) (privCode v)) (Fin h g.G P) := by
+    VP (Sy (Sh h P)) (signTail f h.H fG (privName v) (privCode v)) (Fin h g.G P) := by
   by_cases hP : ∃ σ, In h.D P σ
   swap
-  · exact VP.empty fun σ s hs => hP ⟨σ, hs.1.1⟩
-  show VP _ (.seq (.block (signChk ++ params h.H)) (.ite .ne signFail (.seq (signEncT f h.H fG)
+  · exact VP.empty fun σ s hs => hP ⟨σ, hs.1.1.1⟩
+  show VP _ (.seq (.block (signChk ++ params)) (.ite .ne signFail (.seq (signEncT f h.H fG)
     (.seq (.block privArgs) (.call (privName v) (privCode v)))))) _
   exact (VP.syms (chk_vp h P)).seq (VP.ite
-    (fun σ s hs => ⟨!decide (fits h P), by simp only [eval, hs.1.2.2.2.2.2, Option.map_some]⟩)
-    (fun _ _ _ _ h₁ h₂ => by simp only [eval, h₁.1.2.2.2.2.2, h₂.1.2.2.2.2.2])
+    (fun σ s hs => ⟨!decide (fits h P), by simp only [eval, hs.1.2.2.2.2.2.1, Option.map_some]⟩)
+    (fun _ _ _ _ h₁ h₂ => by simp only [eval, h₁.1.2.2.2.2.2.1, h₂.1.2.2.2.2.2.1])
     ((fail_vp h g.G P).mono (fun σ s ⟨⟨h1, _⟩, e⟩ => ⟨h1, e⟩) fun _ _ h => h)
     (((enc_vp h P hP hTH fneH g hT fne).mono (fun σ s ⟨⟨h1, sy⟩, e⟩ => ⟨e0_of h h1 e, sy⟩)
       fun _ _ h => h.1).seq ((pa_vp h g.G P).seq (call_vp h g.G g.valid P v))))
 
-/-- The index of the hash function of the table at the argument 22, to
-`edx`. -/
-theorem idx_vp (P : EP) {ix : Nat} (hix : ∀ σ, P.TH σ → σ.mem.readW (VG.X86.addr P.tabH 20) 32 = BitVec.ofNat 32 ix) :
-    VP (Sy (S h P)) (.block (idxLoad 22)) (fun σ s => Sy (S h P) σ s ∧ s.gpr .edx = BitVec.ofNat 32 ix) := by
+/-- The digest length of the hash function of the table at the argument 22
+to its slot, and its index to `edx`. -/
+theorem idx_vp (P : EP) {ix : Nat} (hix : ∀ σ, P.TH σ → σ.mem.readW (VG.X86.addr P.tabH 20) 32 = BitVec.ofNat 32 ix)
+    (hdl : ∀ σ, P.TH σ → σ.mem.readW (VG.X86.addr P.tabH 24) 32 = BitVec.ofNat 32 h.D) :
+    VP (Sy (S h P)) (.block (idxLoad 22)) (fun σ s => Sy (Sh h P) σ s ∧ s.gpr .edx = BitVec.ofNat 32 ix) := by
   by_cases hP : ∃ σ, In h.D P σ
   swap
   · exact VP.empty fun σ s hs => hP ⟨σ, hs.1.1⟩
   obtain ⟨σ₀, hi₀⟩ := hP
   obtain ⟨tR, tRo, tC⟩ := hi₀.tblH5
-  show VP _ (.block ([ld .edx (arg 22)] ++ [.mov .edx (.mem (Impl.RsaPkcs1Sig.X86.at_ .edx 20))])) _
+  obtain ⟨tR6, tRo6, tC6⟩ := hi₀.tblH6
+  have hg := hi₀.geo
+  show VP _ (.block ([ld .edx (arg 22)] ++ ([.mov .eax (.mem (Impl.RsaPkcs1Sig.X86.at_ .edx 24)),
+    .store (Impl.RsaPkcs1Sig.X86.stk sDl) .eax] ++ [.mov .edx (.mem (Impl.RsaPkcs1Sig.X86.at_ .edx 20))]))) _
   refine VP.block_append (G := fun σ s => Sy (S h P) σ s ∧ s.gpr .edx = P.tabH)
     (VP.taint [.esp] idxArg22_taint (fun _ _ _ _ h₁ h₂ r hr => ?_) fun σ s hs => ?_)
-    (VP.taint [.esp, .edx] idxWord_taint (fun _ _ _ _ h₁ h₂ r hr => ?_) fun σ s hs => ?_)
+    (VP.block_append (G := fun σ s => Sy (Sh h P) σ s ∧ s.gpr .edx = P.tabH)
+      (VP.taint [.esp, .edx] hlWord_taint (fun _ _ _ _ h₁ h₂ r hr => ?_) fun σ s hs => ?_)
+      (VP.taint [.esp, .edx] idxWord_taint (fun _ _ _ _ h₁ h₂ r hr => ?_) fun σ s hs => ?_))
   · simp only [List.mem_singleton] at hr; subst hr; rw [h₁.1.2.sp, h₂.1.2.sp]
   · obtain ⟨⟨hi, hs⟩, sy⟩ := hs
     simp only [ld]
@@ -552,9 +558,66 @@ theorem idx_vp (P : EP) {ix : Nat} (hix : ∀ σ, P.TH σ → σ.mem.readW (VG.X
     · rw [h₁.1.1.2.sp, h₂.1.1.2.sp]
     · rw [h₁.2, h₂.2]
   · obtain ⟨⟨⟨hi, hs⟩, sy⟩, hdx⟩ := hs
+    obtain hin : InRegions (s.rd ++ s.wr) (VG.X86.addr P.tabH 24) 4 := ⟨tR6, hs.inRo tRo6, tC6⟩
+    refine wp_ldm (B := P.tabH) hdx hin fun t1 u1 => ?_
+    refine (hs.upd u1 (by decide)).wp_strFr (d := sDl) (by rw [hg.F]; decide) fun t2 s2 u2 => WP.block_nil
+      ⟨⟨⟨⟨hi, s2⟩, ?_⟩, u2.syms.trans (u1.syms.trans sy)⟩, by rw [u2.gpr, u1.other _ (by decide)]; exact hdx⟩
+    rw [u2.mem, Mem.readW_writeW_self32, u1.gpr, St_roW hs tRo6 tC6, hdl σ hi.tabTH]
+  · simp only [List.mem_cons, List.not_mem_nil, or_false] at hr
+    rcases hr with rfl | rfl
+    · rw [h₁.1.1.1.2.sp, h₂.1.1.1.2.sp]
+    · rw [h₁.2, h₂.2]
+  · obtain ⟨⟨⟨⟨hi, hs⟩, hl⟩, sy⟩, hdx⟩ := hs
     obtain hin : InRegions (s.rd ++ s.wr) (VG.X86.addr P.tabH 20) 4 := ⟨tR, hs.inRo tRo, tC⟩
-    refine wp_ldm (B := P.tabH) hdx hin fun t2 u2 => WP.block_nil ⟨⟨⟨hi, hs.upd u2 (by decide)⟩, u2.syms.trans sy⟩, ?_⟩
+    refine wp_ldm (B := P.tabH) hdx hin fun t2 u2 =>
+      WP.block_nil ⟨⟨⟨⟨hi, hs.upd u2 (by decide)⟩, by rw [u2.mem]; exact hl⟩, u2.syms.trans sy⟩, ?_⟩
     rw [u2.gpr, St_roW hs tRo tC, hix σ hi.tabTH]
+
+/-- The family's key of the index `ix < 8` (`famKey`), by `famLoad`, from
+the index in `edx`. -/
+theorem famLoad_vp {F : State → State → Prop} {ix : Nat} (hix : ix < 8)
+    (hst : ∀ σ s t, F σ s → Fupd s t → t.syms = s.syms → F σ t)
+    (hup : ∀ σ s t v, F σ s → Upd s t .edx v → F σ t) :
+    VP (fun σ s => F σ s ∧ s.gpr .edx = BitVec.ofNat 32 ix) famLoad
+      (fun σ s => F σ s ∧ s.gpr .edx = BitVec.ofNat 32 (famKey ix)) := by
+  refine VP.seq (G := fun σ s => (F σ s ∧ s.gpr .edx = BitVec.ofNat 32 ix) ∧ isa.eval .e s = some (decide (ix = 3)))
+    (VP.taint [] cmp3_taint (fun _ _ _ _ _ _ _ hr => absurd hr List.not_mem_nil) fun σ s ⟨hs, dx⟩ =>
+      VG.X86.WP.mono_syms (Q := fun t => Fupd s t ∧ t.zf = some (s.gpr .edx - BitVec.ofNat 32 3 == 0))
+        (wp_cmpi fun t f _ z => WP.block_nil ⟨f, z⟩) fun t ⟨f, z⟩ sy =>
+          ⟨⟨hst σ s t hs f sy, by rw [f.gpr]; exact dx⟩, ?_⟩) ?_
+  · show eval .e t = _
+    simp only [eval, z, dx, Proof.RsaOaep.X86.ofNat_sub_beq32 (show ix < 2 ^ 32 by omega) (show 3 < 2 ^ 32 by decide)]
+  refine VP.seq (G := fun σ s => F σ s ∧ s.gpr .edx = BitVec.ofNat 32 (if ix = 3 then 2 else ix)) ?_ ?_
+  · refine VP.ite (fun σ s hs => ⟨_, hs.2⟩) (fun _ _ _ _ h₁ h₂ => h₁.2.trans h₂.2.symm) ?_ ?_
+    · by_cases h3 : ix = 3
+      · refine VP.taint [] mi2_taint (fun _ _ _ _ _ _ _ hr => absurd hr List.not_mem_nil) fun σ s hs => ?_
+        exact wp_movi fun t u => WP.block_nil ⟨hup σ s t _ hs.1.1.1 u, by rw [u.gpr, ite_eq_left h3]⟩
+      · exact VP.empty fun σ s hs => by have e := hs.1.2.symm.trans hs.2; simp [h3] at e
+    · by_cases h3 : ix = 3
+      · exact VP.empty fun σ s hs => by have e := hs.1.2.symm.trans hs.2; simp [h3] at e
+      · exact VP.block_nil fun σ s hs => ⟨hs.1.1.1, by rw [hs.1.1.2, ite_eq_right h3]⟩
+  obtain ⟨x, hx, hxk, hxk'⟩ : ∃ x, x = (if ix = 3 then 2 else ix) ∧ (x < 4 → famKey ix = x) ∧
+      (¬ x < 4 → famKey ix = 4) :=
+    ⟨_, rfl, fun h => by unfold famKey; by_cases h3 : ix = 3 <;> by_cases h4 : 4 ≤ ix <;> simp [h3, h4] at h ⊢ <;> omega,
+      fun h => by unfold famKey; by_cases h3 : ix = 3 <;> by_cases h4 : 4 ≤ ix <;> simp [h3, h4] at h ⊢ <;> omega⟩
+  rw [← hx]
+  have hx8 : x < 8 := by rw [hx]; by_cases h3 : ix = 3 <;> simp [h3] <;> omega
+  refine VP.seq (G := fun σ s => (F σ s ∧ s.gpr .edx = BitVec.ofNat 32 x) ∧ isa.eval .b s = some (decide (x < 4)))
+    (VP.taint [] cmp4_taint (fun _ _ _ _ _ _ _ hr => absurd hr List.not_mem_nil) fun σ s ⟨hs, dx⟩ =>
+      VG.X86.WP.mono_syms (Q := fun t => Fupd s t ∧ t.cf = some (decide ((s.gpr .edx).toNat < (BitVec.ofNat 32 4).toNat)))
+        (wp_cmpi fun t f c _ => WP.block_nil ⟨f, c⟩) fun t ⟨f, c⟩ sy =>
+          ⟨⟨hst σ s t hs f sy, by rw [f.gpr]; exact dx⟩, ?_⟩) ?_
+  · show eval .b t = _
+    simp only [eval, c, dx, BitVec.toNat_ofNat, Nat.mod_eq_of_lt (show x < 2 ^ 32 by omega),
+      Nat.mod_eq_of_lt (show 4 < 2 ^ 32 by decide)]
+  refine VP.ite (fun σ s hs => ⟨_, hs.2⟩) (fun _ _ _ _ h₁ h₂ => h₁.2.trans h₂.2.symm) ?_ ?_
+  · by_cases h4 : x < 4
+    · exact VP.block_nil fun σ s hs => ⟨hs.1.1.1, by rw [hs.1.1.2, hxk h4]⟩
+    · exact VP.empty fun σ s hs => by have e := hs.1.2.symm.trans hs.2; simp [h4] at e
+  · by_cases h4 : x < 4
+    · exact VP.empty fun σ s hs => by have e := hs.1.2.symm.trans hs.2; simp [h4] at e
+    · refine VP.taint [] mi4_taint (fun _ _ _ _ _ _ _ hr => absurd hr List.not_mem_nil) fun σ s hs => ?_
+      exact wp_movi fun t u => WP.block_nil ⟨hup σ s t _ hs.1.1.1 u, by rw [u.gpr, hxk' h4]⟩
 
 /-- The tail for an index is that for the sizes of its hash function. -/
 theorem tail_eq {i : Nat} {f : MdFns} {fG : Fns} {pn : String} {pc : Prog isa}
@@ -563,20 +626,44 @@ theorem tail_eq {i : Nat} {f : MdFns} {fG : Fns} {pn : String} {pc : Prog isa}
   rw [show ofIdx i = ofSizes (sizes h.H) by rw [hs]; rfl]
   rfl
 
+/-- The sizes of a family's key are those of its indices. -/
+theorem sizesOf_famKey {ix : Nat} (h : ix ∈ idxs) : sizesOf (famKey ix) = sizesOf ix := by
+  simp only [idxs, List.mem_cons, List.not_mem_nil, or_false] at h
+  rcases h with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl <;> rfl
+
+theorem famKey_mem {ix : Nat} (h : ix ∈ idxs) : famKey ix ∈ keys := by
+  simp only [idxs, List.mem_cons, List.not_mem_nil, or_false] at h
+  rcases h with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl <;> decide
+
+theorem idx_lt {ix : Nat} (h : ix ∈ idxs) : ix < 8 := by
+  simp only [idxs, List.mem_cons, List.not_mem_nil, or_false] at h
+  omega
+
+theorem keys_sub {i : Nat} (h : i ∈ keys) : i ∈ idxs := by
+  simp only [keys, idxs, List.mem_cons, List.not_mem_nil, or_false] at h ⊢
+  omega
+
 /-- The body, for the hash function `h` of index `ix` and MGF1's `g`. -/
 theorem body_vp (P : EP) {dn : String} {f : MdFns} {ix : Nat} (hix₀ : ix ∈ idxs) (hs : sizes h.H = sizesOf ix)
     (hTH : ∀ σ, P.TH σ → HFacts h dn f P.tabH P.hai P.hac P.had σ ∧
-      σ.mem.readW (VG.X86.addr P.tabH 20) 32 = BitVec.ofNat 32 ix)
+      σ.mem.readW (VG.X86.addr P.tabH 20) 32 = BitVec.ofNat 32 ix ∧
+      σ.mem.readW (VG.X86.addr P.tabH 24) 32 = BitVec.ofNat 32 h.D)
     (fneH : f.init ≠ [] ∧ f.comp ≠ [] ∧ f.dig ≠ []) (g : OHash) {fG : Fns}
     (hT : ∀ σ, P.T σ → TabFacts g.H fG P.tab P.ai P.au P.af σ)
     (fne : fG.init ≠ [] ∧ fG.upd ≠ [] ∧ fG.fin ≠ []) (v : CrtImpl) :
     VP (Sy (S h P)) (signBodyT f fG (privName v) (privCode v)) (Fin h g.G P) := by
-  obtain hlt : ix < 2 ^ 32 := (cmpIdxs_taint ix hix₀).1
-  show VP _ (.seq (.block (idxLoad 22)) (byLen (fun i => signTail f (ofIdx i) fG (privName v) (privCode v)) idxs)) _
-  refine (idx_vp h P fun σ hσ => (hTH σ hσ).2).seq (byLen_vp (D := ix) hlt (fun _ _ hs => hs.2)
-    (fun σ s t ⟨⟨⟨hi, hs⟩, sy⟩, dx⟩ fu sy' => ⟨⟨⟨hi, hs.fupd fu⟩, sy'.trans sy⟩, by rw [fu.gpr]; exact dx⟩) ?_ hix₀
-    cmpIdxs_taint)
-  rw [tail_eq h hs]
+  obtain hk := famKey_mem hix₀
+  show VP _ (.seq (.block (idxLoad 22))
+    (.seq famLoad (byLen (fun i => signTail f (ofIdx i) fG (privName v) (privCode v)) keys))) _
+  refine (idx_vp h P (fun σ hσ => (hTH σ hσ).2.1) (fun σ hσ => (hTH σ hσ).2.2)).seq
+    ((famLoad_vp (F := Sy (Sh h P)) (idx_lt hix₀)
+      (fun σ s t ⟨⟨⟨hi, hs⟩, hl⟩, sy⟩ fu sy' => ⟨⟨⟨hi, hs.fupd fu⟩, by rw [fu.mem]; exact hl⟩, sy'.trans sy⟩)
+      (fun σ s t _ ⟨⟨⟨hi, hs⟩, hl⟩, sy⟩ u => ⟨⟨⟨hi, hs.upd u (by decide)⟩, by rw [u.mem]; exact hl⟩, u.syms.trans sy⟩)).seq
+    (byLen_vp (D := famKey ix) (cmpKeys_taint _ hk).1 (fun _ _ hs => hs.2)
+      (fun σ s t ⟨⟨⟨⟨hi, hs⟩, hl⟩, sy⟩, dx⟩ fu sy' =>
+        ⟨⟨⟨⟨hi, hs.fupd fu⟩, by rw [fu.mem]; exact hl⟩, sy'.trans sy⟩, by rw [fu.gpr]; exact dx⟩) ?_ hk
+      cmpKeys_taint))
+  rw [tail_eq h (hs.trans (sizesOf_famKey hix₀).symm)]
   exact (tail_vp h P (fun σ hσ => (hTH σ hσ).1) fneH g hT fne v).mono (fun _ _ hs => hs.1) fun _ _ h => h
 
 /-! ## The stack -/
@@ -612,10 +699,12 @@ structure FnsSp (f : MdFns) (fG : Fns) : Prop where
   gu : ∀ q ∈ fG.upd, NoSp q.2
   gf : ∀ q ∈ fG.fin, NoSp q.2
 
+theorem famLoad_noSp : NoSp famLoad := NoSp.of_all (by decide +kernel)
+
 theorem body_noSp {f : MdFns} {fG : Fns} (hf : FnsSp f fG) (hall : ∀ i ∈ idxs, ∃ h : PssHash, sizes h.H = sizesOf i)
     (v : CrtImpl) : NoSp (signBodyT f fG (privName v) (privCode v)) := by
-  refine noSp_seq (NoSp.of_all (by decide +kernel)) (byLen_noSp fun i hi => ?_)
-  obtain ⟨h', hs⟩ := hall i hi
+  refine noSp_seq (NoSp.of_all (by decide +kernel)) (noSp_seq famLoad_noSp (byLen_noSp fun i hi => ?_))
+  obtain ⟨h', hs⟩ := hall i (keys_sub hi)
   rw [tail_eq h' hs]
   exact tail_noSp h' hf.hi hf.hc hf.hd hf.gi hf.gu hf.gf v
 
@@ -681,7 +770,8 @@ its functions where `s'` has them. -/
 abbrev THw (vs : List MVar) (w : MVar) (p : BitVec 32) (s' : State) (σ : State) : Prop :=
   HFacts w.h (Proof.MdHashTable.X86.digName w) (Proof.MdHashTable.X86.fnsOf vs) p (s'.syms w.h.H.st.initN)
       (s'.syms w.h.H.compN) (s'.syms (Proof.MdHashTable.X86.digName w)) σ ∧
-    σ.mem.readW (VG.X86.addr p 20) 32 = BitVec.ofNat 32 (Proof.MdHashTable.X86.idx w)
+    σ.mem.readW (VG.X86.addr p 20) 32 = BitVec.ofNat 32 (Proof.MdHashTable.X86.idx w) ∧
+    σ.mem.readW (VG.X86.addr p 24) 32 = BitVec.ofNat 32 w.h.D
 
 /-- The public parameters for the table of `MdHash` of `w` and that of
 `Hash` of `wg`, with their functions where `s'` has them. -/
@@ -727,11 +817,13 @@ theorem entered_state (hok : OK vs gs) {s s' : State} (hs : (sspec vs gs).pre s)
   obtain sy : (entered frameBytes s).syms = s.syms := pushRegs_syms s _
   obtain ⟨m0, m3, m4, m5⟩ := Proof.MdHashTable.X86.held_entered (argv := e0.argv (arg s 17).toNat)
     (ro := e0.ro (arg s 17).toNat) (rw := e0.rw) (C := 3448) hsp ok (p := arg s 22) (by simp [e0, ep]) hfitH hhH
+  obtain m6 := Proof.MdHashTable.X86.held_entered_len (argv := e0.argv (arg s 17).toNat)
+    (ro := e0.ro (arg s 17).toNat) (rw := e0.rw) (C := 3448) hsp ok (p := arg s 22) (by simp [e0, ep]) hfitH hhH
   obtain hf := Proof.MdHashTable.X86.hfacts_of hok.1 (σ := entered frameBytes s) (by rw [sy]; exact hpwH) hw m0 m3 m4
   rw [sy, hsyH _ hn.1, hsyH _ hn.2.2.2.1, hsyH _ hn.2.2.2.2] at hf
   obtain hi := in_of_pre (hai := s'.syms w.h.H.st.initN) (hac := s'.syms w.h.H.compN)
     (had := s'.syms (Proof.MdHashTable.X86.digName w)) (TH := THw vs w (arg s 22) s')
-    (ai := s'.syms wg.g.H.initN) (au := s'.syms wg.g.H.updN) (af := s'.syms wg.g.H.finN) hs ⟨hf, m5⟩ tf
+    (ai := s'.syms wg.g.H.initN) (au := s'.syms wg.g.H.updN) (af := s'.syms wg.g.H.finN) hs ⟨hf, m5, m6⟩ tf
   rw [hD] at hi
   exact ⟨⟨hi, ⟨hi.ok, hi.ok.sp, rfl, rfl, Frame.refl _ _⟩⟩, rfl⟩
 
