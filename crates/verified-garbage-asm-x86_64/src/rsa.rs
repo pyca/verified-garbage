@@ -1811,6 +1811,10 @@ pub(crate) mod vg_rsa_mont_mul;
 pub(crate) mod vg_rsa_mont_mul_adx;
 
 #[rustfmt::skip]
+#[path = "internal/vg_rsa_mont_mul_adx_tiles.rs"]
+pub(crate) mod vg_rsa_mont_mul_adx_tiles;
+
+#[rustfmt::skip]
 #[path = "internal/vg_rsa_mul_add_row.rs"]
 pub(crate) mod vg_rsa_mul_add_row;
 
