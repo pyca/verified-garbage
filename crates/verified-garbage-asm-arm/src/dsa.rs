@@ -2725,7 +2725,22 @@ beq 220f
 mov r11, r12
 mov r0, r12
 bl {vg_dsa_verify_scalars_20_umaal}
+8801:
 mov r12, r11
+8802:
+.if (8802b - 8801b) == 2
+nop
+nop
+nop
+nop
+nop
+nop
+nop
+nop
+nop
+nop
+nop
+.endif
 ldr r11, [r12, #76]
 movw r8, #252
 add r8, r11, r8
@@ -2996,7 +3011,14 @@ beq 233f
 mov r11, r12
 mov r0, r12
 bl {vg_dsa_verify_scalars_32_umaal}
+8801:
 mov r12, r11
+8802:
+.if (8802b - 8801b) == 2
+nop
+nop
+nop
+.endif
 ldr r11, [r12, #76]
 movw r8, #380
 add r8, r11, r8
@@ -4947,7 +4969,14 @@ beq 2140f
 mov r11, r12
 mov r0, r12
 bl {vg_dsa_verify_scalars_32_umaal}
+8801:
 mov r12, r11
+8802:
+.if (8802b - 8801b) == 2
+nop
+nop
+nop
+.endif
 ldr r11, [r12, #76]
 movw r8, #252
 add r8, r11, r8
@@ -5694,7 +5723,22 @@ beq 2179f
 mov r11, r12
 mov r0, r12
 bl {vg_dsa_verify_scalars_20_umaal}
+8801:
 mov r12, r11
+8802:
+.if (8802b - 8801b) == 2
+nop
+nop
+nop
+nop
+nop
+nop
+nop
+nop
+nop
+nop
+nop
+.endif
 ldr r11, [r12, #76]
 movw r8, #124
 add r8, r11, r8
