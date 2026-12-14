@@ -1,13 +1,13 @@
 module
 
--- separate module: the spec of signing in loop form, which the proofs of every part of `sign` read, apart from their code
+-- separate module: the spec of signing in loop form, which every target's proofs of `sign` read, apart from their code
 
-public import VerifiedGarbage.Proof.SlhDsa.X86_64.VerifyTopSpec
+public import VerifiedGarbage.Proof.SlhDsa.VerifyTopSpec
 import VerifiedGarbage.Proof.SlhDsa.Lemmas
 import VerifiedGarbage.Proof.Framework.Omega
 
 /-!
-# SLH-DSA (SHAKE) on x86-64, `sign`: the specification as the code computes it
+# SLH-DSA (SHAKE), `sign`: the specification as the code computes it
 
 Untrusted: everything here is checked by Lean. The hypertree's signature
 as a loop over its `d` layers from layer 0, each layer signing the root of

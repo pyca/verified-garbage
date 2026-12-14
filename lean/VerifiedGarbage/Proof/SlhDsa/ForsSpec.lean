@@ -2,10 +2,10 @@ module
 
 -- separate module: the specification's facts, which every module of `forsSign`'s proof uses
 
-public import VerifiedGarbage.Proof.SlhDsa.X86_64.WotsBlocks
-import VerifiedGarbage.Proof.SlhDsa.X86_64.LevelsCorrect
-import VerifiedGarbage.Proof.SlhDsa.X86_64.VerifyPkSpec
+public import VerifiedGarbage.Proof.SlhDsa.Fld
+import VerifiedGarbage.Proof.SlhDsa.VerifySpec
 import VerifiedGarbage.Proof.SlhDsa.Lemmas
+import VerifiedGarbage.Proof.SlhDsa.LevelsSpec
 import VerifiedGarbage.Proof.Framework.Omega
 
 /-!

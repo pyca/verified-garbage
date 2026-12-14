@@ -1,24 +1,54 @@
 module
 
+-- separate module: the specification as verification's code computes it, which every target's proofs use
+
 public import VerifiedGarbage.Proof.SlhDsa.Internal
-public import VerifiedGarbage.Proof.SlhDsa.X86_64.VerifyPkForsCTBase
-public import VerifiedGarbage.Proof.SlhDsa.X86_64.VerifyPkForsV
 import VerifiedGarbage.Proof.Framework.Omega
 
 /-!
-# SLH-DSA (SHAKE) on x86-64, `verify`: the specification as the code computes it
+# SLH-DSA (SHAKE), `verify`: the specification as the code computes it
 
-Untrusted: everything here is checked by Lean. The six SHAKE parameter sets
-(`S6`) and the facts of them the proofs use (`VPar`); the hypertree's
-verification as a loop over its `d` layers from layer 0, each layer's tree
-address and leaf index those of the layer below shifted (`htFold`,
-`htVerify_eq`); the addresses of the layers in the lanes' terms
-(`treeAdrs (layerTree j t)`); the indices of `splitDigest` as the
-big-endian words the code reads (`os2ip_take`); and `verifyInternal` in
-these terms (`verifyInternal_eq`).
+Untrusted: everything here is checked by Lean, and depends on no target. The
+six SHAKE parameter sets (`S6`) and the facts of them the proofs use
+(`VPar`, with `ForsCT.P6` and `FPar`); the hypertree's verification as a
+loop over its `d` layers from layer 0, each layer's tree address and leaf
+index those of the layer below shifted (`htFold`, `htVerify_eq`); the
+addresses of the layers in the lanes' terms (`treeAdrs (layerTree j t)`);
+the indices of `splitDigest` as the big-endian words the code reads
+(`os2ip_take`); and `verifyInternal` in these terms (`verifyInternal_eq`).
+The names keep the namespaces of the x86-64 proofs they were first written
+for.
 -/
 
 @[expose] public section
+
+namespace VG.Proof.SlhDsa.X86_64.ForsCT
+
+open VG VG.Spec.SlhDsa
+
+/-- The six SHAKE parameter sets' `n`, `a` and `k` (Table 2). -/
+def P6 (p : Params) : Prop :=
+  (p.n = 16 ∧ p.a = 12 ∧ p.k = 14) ∨ (p.n = 16 ∧ p.a = 6 ∧ p.k = 33) ∨ (p.n = 24 ∧ p.a = 14 ∧ p.k = 17) ∨
+    (p.n = 24 ∧ p.a = 8 ∧ p.k = 33) ∨ (p.n = 32 ∧ p.a = 14 ∧ p.k = 22) ∨ (p.n = 32 ∧ p.a = 9 ∧ p.k = 35)
+
+end VG.Proof.SlhDsa.X86_64.ForsCT
+
+namespace VG.Proof.SlhDsa.X86_64
+
+open VG VG.Spec.SlhDsa
+
+/-- The parameters `forsPk` is proved for: SHAKE, `n` of 16, 24 or 32 bytes,
+`1 ≤ a ≤ 14`, `1 ≤ k ≤ 35`. -/
+structure FPar (p : Params) : Prop where
+  n : p.n = 16 ∨ p.n = 24 ∨ p.n = 32
+  fam : p.family = .shake
+  a1 : 1 ≤ p.a
+  a : p.a ≤ 14
+  k1 : 1 ≤ p.k
+  k : p.k ≤ 35
+  md : p.mdLen + 2 ≤ 64
+
+end VG.Proof.SlhDsa.X86_64
 
 namespace VG.Proof.SlhDsa.X86_64.VerifyTop
 

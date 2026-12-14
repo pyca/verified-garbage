@@ -1,6 +1,6 @@
 module
 
--- separate module: the specification's closed forms, which `forsPk`'s proofs use too
+-- separate module: the specification's closed forms, which every target's verification proofs use
 
 public import VerifiedGarbage.Spec.SlhDsa
 public import VerifiedGarbage.Proof.SlhDsa.Internal
@@ -11,7 +11,7 @@ import VerifiedGarbage.Proof.Framework.Omega
 # SLH-DSA: the values verification's code computes
 
 Target-independent facts the proofs of `xmssPk` and `forsPk`
-(`Impl/SlhDsa/X86_64/Verify.lean`) need about the specification:
+(`Impl/SlhDsa/<Target>/Verify.lean`) need about the specification:
 
 * `base2b_eq`: `base_2b(X, b, out_len)` (Algorithm 4) as bit fields: digit `j`
   is bits `jb` to `jb + b - 1` of `X`, most significant first, from the
