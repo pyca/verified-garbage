@@ -84,7 +84,7 @@ theorem sl_eq {m m' : M} {i : Nat} (h8 : i ≠ 8) (h : ∀ k, 6 * i ≤ k → k 
 
 theorem dbl1_ok (hq : q = p) {h : Fin q} (hh : 2 * h = 1) {V : List Nat} {m : M} (h0 : m.g .x0 = b) (hB : Bd V m)
     (hs : (V.all okN && okSs V dblS) = true) :
-    T b dbl1 m fun m' => Bd (dblV V) m' ∧ (∀ n ∈ dblV V, ev q m' n = evs h (ev q m) dblS n) ∧ Kv stepR [.v31, OV] (wrSs dblS) m m' := by
+    T b dbl1 m fun m' => Bd (dblV V) m' ∧ (∀ n ∈ dblV V, ev q m' n = evs h (ev q m) dblS n) ∧ Kv stepR [OV] (wrSs dblS) m m' := by
   refine T.call fun n gn vn wn => ?_
   -- `x19` into lane 1 of `OV`.
   obtain ⟨n1, hn1⟩ : ∃ n1, n.setV OV (setLane (n.v OV) 64 1 (n.g .x19)) = n1 := ⟨_, rfl⟩
@@ -129,8 +129,7 @@ theorem dbl1_ok (hq : q = p) {h : Fin q} (hh : 2 * h = 1) {V : List Nat} {m : M}
     · exact (g3 _ (by decide)).trans (hx0.trans ((congrFun g1 _).trans (gn _ (by decide) (by decide) (by decide))))
     · exact x3.trans (gn _ (by decide) (by decide) (by decide))
     · exact (g3 _ (by decide)).trans ((hk .x28 (by simp)).trans ((congrFun g1 _).trans (gn _ (by decide) (by decide) (by decide))))
-  · have hr' : r ∉ [OV] := fun c => hr (List.mem_cons_of_mem _ c)
-    rw [v3, hv, v1 r hr', vn]
+  · rw [v3, hv, v1 r hr, vn]
   · by_cases hi' : 60 ≤ i
     · rw [w3, hhi i hi', w1, wn]
     · exact absurd (dbl_all i (by omega)) hi

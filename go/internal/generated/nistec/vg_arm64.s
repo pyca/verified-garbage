@@ -27285,535 +27285,7 @@ L20:
 	WORD $0xf907bc1a	// str x26, [x0, #3960]
 	WORD $0xf907c01b	// str x27, [x0, #3968]
 	WORD $0x4e181e9e	// mov v30.d[1], x20
-	WORD $0x9109c01a	// add x26, x0, #624
-	WORD $0xa9405b51	// ldp x17, x22, [x26, #0]
-	WORD $0xa9412f57	// ldp x23, x11, [x26, #16]
-	WORD $0xa942374c	// ldp x12, x13, [x26, #32]
-	WORD $0x9101801a	// add x26, x0, #96
-	WORD $0xa9005b51	// stp x17, x22, [x26, #0]
-	WORD $0xa9012f57	// stp x23, x11, [x26, #16]
-	WORD $0xa902374c	// stp x12, x13, [x26, #32]
-	WORD $0x9100001a	// add x26, x0, #0
-	WORD $0x4e081f56	// mov v22.d[0], x26
-	WORD $0x910a801a	// add x26, x0, #672
-	WORD $0x9109c01b	// add x27, x0, #624
-	BL vg_p384_plain_mul<>(SB)
-	WORD $0x9100c01a	// add x26, x0, #48
-	WORD $0x4e081f56	// mov v22.d[0], x26
-	WORD $0x910b401a	// add x26, x0, #720
-	WORD $0x9109c01b	// add x27, x0, #624
-	BL vg_p384_plain_mul<>(SB)
-	WORD $0x9100c01a	// add x26, x0, #48
-	WORD $0x4e081f56	// mov v22.d[0], x26
-	WORD $0x9100c01a	// add x26, x0, #48
-	WORD $0x9109c01b	// add x27, x0, #624
-	BL vg_p384_plain_mul<>(SB)
-	WORD $0x9118001a	// add x26, x0, #1536
-	WORD $0x4e081f56	// mov v22.d[0], x26
-	WORD $0x910a801a	// add x26, x0, #672
-	WORD $0x9109c01b	// add x27, x0, #624
-	BL vg_p384_plain_mul<>(SB)
-	BL vg_p384_plain_double<>(SB)
-	WORD $0x9118001a	// add x26, x0, #1536
-	WORD $0x4e081f56	// mov v22.d[0], x26
-	WORD $0x9118001a	// add x26, x0, #1536
-	WORD $0x9103001b	// add x27, x0, #192
-	BL vg_p384_plain_mul<>(SB)
-	WORD $0x9118c01a	// add x26, x0, #1584
-	WORD $0x4e081f56	// mov v22.d[0], x26
-	WORD $0x9103001a	// add x26, x0, #192
-	WORD $0x9103001b	// add x27, x0, #192
-	BL vg_p384_plain_mul_neg<>(SB)
-	WORD $0x910cc01a	// add x26, x0, #816
-	WORD $0x4e081f56	// mov v22.d[0], x26
-	WORD $0x9100001a	// add x26, x0, #0
-	WORD $0x9118001b	// add x27, x0, #1536
-	BL vg_p384_plain_sub<>(SB)
-	WORD $0x9102401a	// add x26, x0, #144
-	WORD $0x4e081f56	// mov v22.d[0], x26
-	WORD $0x910cc01a	// add x26, x0, #816
-	WORD $0x9100001b	// add x27, x0, #0
-	BL vg_p384_plain_sqr<>(SB)
-	WORD $0x9103001a	// add x26, x0, #192
-	WORD $0x4e081f56	// mov v22.d[0], x26
-	WORD $0x9118001a	// add x26, x0, #1536
-	WORD $0x9102401b	// add x27, x0, #144
-	BL vg_p384_plain_mul<>(SB)
-	WORD $0x9100001a	// add x26, x0, #0
-	WORD $0x4e081f56	// mov v22.d[0], x26
-	WORD $0x9100001a	// add x26, x0, #0
-	WORD $0x9102401b	// add x27, x0, #144
-	BL vg_p384_plain_mul<>(SB)
-	WORD $0x9103c01a	// add x26, x0, #240
-	WORD $0x4e081f56	// mov v22.d[0], x26
-	WORD $0x9100c01a	// add x26, x0, #48
-	WORD $0x9118c01b	// add x27, x0, #1584
-	BL vg_p384_plain_sub<>(SB)
-	WORD $0x9104801a	// add x26, x0, #288
-	WORD $0x4e081f56	// mov v22.d[0], x26
-	WORD $0x9100001a	// add x26, x0, #0
-	WORD $0x9103001b	// add x27, x0, #192
-	BL vg_p384_plain_sub<>(SB)
-	WORD $0x9100c01a	// add x26, x0, #48
-	WORD $0x4e081f56	// mov v22.d[0], x26
-	WORD $0x9100c01a	// add x26, x0, #48
-	WORD $0x9104801b	// add x27, x0, #288
-	BL vg_p384_plain_mul<>(SB)
-	WORD $0x9105401a	// add x26, x0, #336
-	WORD $0x4e081f56	// mov v22.d[0], x26
-	WORD $0x9100001a	// add x26, x0, #0
-	WORD $0x9103001b	// add x27, x0, #192
-	BL vg_p384_plain_add<>(SB)
-	WORD $0x9102401a	// add x26, x0, #144
-	WORD $0x4e081f56	// mov v22.d[0], x26
-	WORD $0x9103c01a	// add x26, x0, #240
-	WORD $0x9100001b	// add x27, x0, #0
-	BL vg_p384_plain_sqr<>(SB)
-	WORD $0x9119801a	// add x26, x0, #1632
-	WORD $0x4e081f56	// mov v22.d[0], x26
-	WORD $0x9102401a	// add x26, x0, #144
-	WORD $0x9105401b	// add x27, x0, #336
-	BL vg_p384_plain_sub<>(SB)
-	WORD $0x9104801a	// add x26, x0, #288
-	WORD $0x4e081f56	// mov v22.d[0], x26
-	WORD $0x9100001a	// add x26, x0, #0
-	WORD $0x9119801b	// add x27, x0, #1632
-	BL vg_p384_plain_sub<>(SB)
-	WORD $0x9104801a	// add x26, x0, #288
-	WORD $0x4e081f56	// mov v22.d[0], x26
-	WORD $0x9103c01a	// add x26, x0, #240
-	WORD $0x9104801b	// add x27, x0, #288
-	BL vg_p384_plain_mul<>(SB)
-	WORD $0x911a401a	// add x26, x0, #1680
-	WORD $0x4e081f56	// mov v22.d[0], x26
-	WORD $0x9104801a	// add x26, x0, #288
-	WORD $0x9100c01b	// add x27, x0, #48
-	BL vg_p384_plain_sub<>(SB)
-	WORD $0x9101801a	// add x26, x0, #96
-	WORD $0x4e081f56	// mov v22.d[0], x26
-	WORD $0x9101801a	// add x26, x0, #96
-	WORD $0x910cc01b	// add x27, x0, #816
-	BL vg_p384_plain_mul<>(SB)
-	WORD $0x910d801a	// add x26, x0, #864
-	WORD $0x4e081f56	// mov v22.d[0], x26
-	WORD $0x9100001a	// add x26, x0, #0
-	WORD $0x9119801b	// add x27, x0, #1632
-	BL vg_p384_plain_sub<>(SB)
-	WORD $0x9102401a	// add x26, x0, #144
-	WORD $0x4e081f56	// mov v22.d[0], x26
-	WORD $0x910d801a	// add x26, x0, #864
-	WORD $0x9100001b	// add x27, x0, #0
-	BL vg_p384_plain_sqr<>(SB)
-	WORD $0x9103001a	// add x26, x0, #192
-	WORD $0x4e081f56	// mov v22.d[0], x26
-	WORD $0x9119801a	// add x26, x0, #1632
-	WORD $0x9102401b	// add x27, x0, #144
-	BL vg_p384_plain_mul<>(SB)
-	WORD $0x9100001a	// add x26, x0, #0
-	WORD $0x4e081f56	// mov v22.d[0], x26
-	WORD $0x9100001a	// add x26, x0, #0
-	WORD $0x9102401b	// add x27, x0, #144
-	BL vg_p384_plain_mul<>(SB)
-	WORD $0x9103c01a	// add x26, x0, #240
-	WORD $0x4e081f56	// mov v22.d[0], x26
-	WORD $0x9100c01a	// add x26, x0, #48
-	WORD $0x911a401b	// add x27, x0, #1680
-	BL vg_p384_plain_sub<>(SB)
-	WORD $0x9104801a	// add x26, x0, #288
-	WORD $0x4e081f56	// mov v22.d[0], x26
-	WORD $0x9100001a	// add x26, x0, #0
-	WORD $0x9103001b	// add x27, x0, #192
-	BL vg_p384_plain_sub<>(SB)
-	WORD $0x9100c01a	// add x26, x0, #48
-	WORD $0x4e081f56	// mov v22.d[0], x26
-	WORD $0x9100c01a	// add x26, x0, #48
-	WORD $0x9104801b	// add x27, x0, #288
-	BL vg_p384_plain_mul<>(SB)
-	WORD $0x9105401a	// add x26, x0, #336
-	WORD $0x4e081f56	// mov v22.d[0], x26
-	WORD $0x9100001a	// add x26, x0, #0
-	WORD $0x9103001b	// add x27, x0, #192
-	BL vg_p384_plain_add<>(SB)
-	WORD $0x9102401a	// add x26, x0, #144
-	WORD $0x4e081f56	// mov v22.d[0], x26
-	WORD $0x9103c01a	// add x26, x0, #240
-	WORD $0x9100001b	// add x27, x0, #0
-	BL vg_p384_plain_sqr<>(SB)
-	WORD $0x911b001a	// add x26, x0, #1728
-	WORD $0x4e081f56	// mov v22.d[0], x26
-	WORD $0x9102401a	// add x26, x0, #144
-	WORD $0x9105401b	// add x27, x0, #336
-	BL vg_p384_plain_sub<>(SB)
-	WORD $0x9104801a	// add x26, x0, #288
-	WORD $0x4e081f56	// mov v22.d[0], x26
-	WORD $0x9100001a	// add x26, x0, #0
-	WORD $0x911b001b	// add x27, x0, #1728
-	BL vg_p384_plain_sub<>(SB)
-	WORD $0x9104801a	// add x26, x0, #288
-	WORD $0x4e081f56	// mov v22.d[0], x26
-	WORD $0x9103c01a	// add x26, x0, #240
-	WORD $0x9104801b	// add x27, x0, #288
-	BL vg_p384_plain_mul<>(SB)
-	WORD $0x911bc01a	// add x26, x0, #1776
-	WORD $0x4e081f56	// mov v22.d[0], x26
-	WORD $0x9104801a	// add x26, x0, #288
-	WORD $0x9100c01b	// add x27, x0, #48
-	BL vg_p384_plain_sub<>(SB)
-	WORD $0x9101801a	// add x26, x0, #96
-	WORD $0x4e081f56	// mov v22.d[0], x26
-	WORD $0x9101801a	// add x26, x0, #96
-	WORD $0x910d801b	// add x27, x0, #864
-	BL vg_p384_plain_mul<>(SB)
-	WORD $0x910e401a	// add x26, x0, #912
-	WORD $0x4e081f56	// mov v22.d[0], x26
-	WORD $0x9100001a	// add x26, x0, #0
-	WORD $0x911b001b	// add x27, x0, #1728
-	BL vg_p384_plain_sub<>(SB)
-	WORD $0x9102401a	// add x26, x0, #144
-	WORD $0x4e081f56	// mov v22.d[0], x26
-	WORD $0x910e401a	// add x26, x0, #912
-	WORD $0x9100001b	// add x27, x0, #0
-	BL vg_p384_plain_sqr<>(SB)
-	WORD $0x9103001a	// add x26, x0, #192
-	WORD $0x4e081f56	// mov v22.d[0], x26
-	WORD $0x911b001a	// add x26, x0, #1728
-	WORD $0x9102401b	// add x27, x0, #144
-	BL vg_p384_plain_mul<>(SB)
-	WORD $0x9100001a	// add x26, x0, #0
-	WORD $0x4e081f56	// mov v22.d[0], x26
-	WORD $0x9100001a	// add x26, x0, #0
-	WORD $0x9102401b	// add x27, x0, #144
-	BL vg_p384_plain_mul<>(SB)
-	WORD $0x9103c01a	// add x26, x0, #240
-	WORD $0x4e081f56	// mov v22.d[0], x26
-	WORD $0x9100c01a	// add x26, x0, #48
-	WORD $0x911bc01b	// add x27, x0, #1776
-	BL vg_p384_plain_sub<>(SB)
-	WORD $0x9104801a	// add x26, x0, #288
-	WORD $0x4e081f56	// mov v22.d[0], x26
-	WORD $0x9100001a	// add x26, x0, #0
-	WORD $0x9103001b	// add x27, x0, #192
-	BL vg_p384_plain_sub<>(SB)
-	WORD $0x9100c01a	// add x26, x0, #48
-	WORD $0x4e081f56	// mov v22.d[0], x26
-	WORD $0x9100c01a	// add x26, x0, #48
-	WORD $0x9104801b	// add x27, x0, #288
-	BL vg_p384_plain_mul<>(SB)
-	WORD $0x9105401a	// add x26, x0, #336
-	WORD $0x4e081f56	// mov v22.d[0], x26
-	WORD $0x9100001a	// add x26, x0, #0
-	WORD $0x9103001b	// add x27, x0, #192
-	BL vg_p384_plain_add<>(SB)
-	WORD $0x9102401a	// add x26, x0, #144
-	WORD $0x4e081f56	// mov v22.d[0], x26
-	WORD $0x9103c01a	// add x26, x0, #240
-	WORD $0x9100001b	// add x27, x0, #0
-	BL vg_p384_plain_sqr<>(SB)
-	WORD $0x911c801a	// add x26, x0, #1824
-	WORD $0x4e081f56	// mov v22.d[0], x26
-	WORD $0x9102401a	// add x26, x0, #144
-	WORD $0x9105401b	// add x27, x0, #336
-	BL vg_p384_plain_sub<>(SB)
-	WORD $0x9104801a	// add x26, x0, #288
-	WORD $0x4e081f56	// mov v22.d[0], x26
-	WORD $0x9100001a	// add x26, x0, #0
-	WORD $0x911c801b	// add x27, x0, #1824
-	BL vg_p384_plain_sub<>(SB)
-	WORD $0x9104801a	// add x26, x0, #288
-	WORD $0x4e081f56	// mov v22.d[0], x26
-	WORD $0x9103c01a	// add x26, x0, #240
-	WORD $0x9104801b	// add x27, x0, #288
-	BL vg_p384_plain_mul<>(SB)
-	WORD $0x911d401a	// add x26, x0, #1872
-	WORD $0x4e081f56	// mov v22.d[0], x26
-	WORD $0x9104801a	// add x26, x0, #288
-	WORD $0x9100c01b	// add x27, x0, #48
-	BL vg_p384_plain_sub<>(SB)
-	WORD $0x9101801a	// add x26, x0, #96
-	WORD $0x4e081f56	// mov v22.d[0], x26
-	WORD $0x9101801a	// add x26, x0, #96
-	WORD $0x910e401b	// add x27, x0, #912
-	BL vg_p384_plain_mul<>(SB)
-	WORD $0x910f001a	// add x26, x0, #960
-	WORD $0x4e081f56	// mov v22.d[0], x26
-	WORD $0x9100001a	// add x26, x0, #0
-	WORD $0x911c801b	// add x27, x0, #1824
-	BL vg_p384_plain_sub<>(SB)
-	WORD $0x9102401a	// add x26, x0, #144
-	WORD $0x4e081f56	// mov v22.d[0], x26
-	WORD $0x910f001a	// add x26, x0, #960
-	WORD $0x9100001b	// add x27, x0, #0
-	BL vg_p384_plain_sqr<>(SB)
-	WORD $0x9103001a	// add x26, x0, #192
-	WORD $0x4e081f56	// mov v22.d[0], x26
-	WORD $0x911c801a	// add x26, x0, #1824
-	WORD $0x9102401b	// add x27, x0, #144
-	BL vg_p384_plain_mul<>(SB)
-	WORD $0x9100001a	// add x26, x0, #0
-	WORD $0x4e081f56	// mov v22.d[0], x26
-	WORD $0x9100001a	// add x26, x0, #0
-	WORD $0x9102401b	// add x27, x0, #144
-	BL vg_p384_plain_mul<>(SB)
-	WORD $0x9103c01a	// add x26, x0, #240
-	WORD $0x4e081f56	// mov v22.d[0], x26
-	WORD $0x9100c01a	// add x26, x0, #48
-	WORD $0x911d401b	// add x27, x0, #1872
-	BL vg_p384_plain_sub<>(SB)
-	WORD $0x9104801a	// add x26, x0, #288
-	WORD $0x4e081f56	// mov v22.d[0], x26
-	WORD $0x9100001a	// add x26, x0, #0
-	WORD $0x9103001b	// add x27, x0, #192
-	BL vg_p384_plain_sub<>(SB)
-	WORD $0x9100c01a	// add x26, x0, #48
-	WORD $0x4e081f56	// mov v22.d[0], x26
-	WORD $0x9100c01a	// add x26, x0, #48
-	WORD $0x9104801b	// add x27, x0, #288
-	BL vg_p384_plain_mul<>(SB)
-	WORD $0x9105401a	// add x26, x0, #336
-	WORD $0x4e081f56	// mov v22.d[0], x26
-	WORD $0x9100001a	// add x26, x0, #0
-	WORD $0x9103001b	// add x27, x0, #192
-	BL vg_p384_plain_add<>(SB)
-	WORD $0x9102401a	// add x26, x0, #144
-	WORD $0x4e081f56	// mov v22.d[0], x26
-	WORD $0x9103c01a	// add x26, x0, #240
-	WORD $0x9100001b	// add x27, x0, #0
-	BL vg_p384_plain_sqr<>(SB)
-	WORD $0x911e001a	// add x26, x0, #1920
-	WORD $0x4e081f56	// mov v22.d[0], x26
-	WORD $0x9102401a	// add x26, x0, #144
-	WORD $0x9105401b	// add x27, x0, #336
-	BL vg_p384_plain_sub<>(SB)
-	WORD $0x9104801a	// add x26, x0, #288
-	WORD $0x4e081f56	// mov v22.d[0], x26
-	WORD $0x9100001a	// add x26, x0, #0
-	WORD $0x911e001b	// add x27, x0, #1920
-	BL vg_p384_plain_sub<>(SB)
-	WORD $0x9104801a	// add x26, x0, #288
-	WORD $0x4e081f56	// mov v22.d[0], x26
-	WORD $0x9103c01a	// add x26, x0, #240
-	WORD $0x9104801b	// add x27, x0, #288
-	BL vg_p384_plain_mul<>(SB)
-	WORD $0x911ec01a	// add x26, x0, #1968
-	WORD $0x4e081f56	// mov v22.d[0], x26
-	WORD $0x9104801a	// add x26, x0, #288
-	WORD $0x9100c01b	// add x27, x0, #48
-	BL vg_p384_plain_sub<>(SB)
-	WORD $0x9101801a	// add x26, x0, #96
-	WORD $0x4e081f56	// mov v22.d[0], x26
-	WORD $0x9101801a	// add x26, x0, #96
-	WORD $0x910f001b	// add x27, x0, #960
-	BL vg_p384_plain_mul<>(SB)
-	WORD $0x910fc01a	// add x26, x0, #1008
-	WORD $0x4e081f56	// mov v22.d[0], x26
-	WORD $0x9100001a	// add x26, x0, #0
-	WORD $0x911e001b	// add x27, x0, #1920
-	BL vg_p384_plain_sub<>(SB)
-	WORD $0x9102401a	// add x26, x0, #144
-	WORD $0x4e081f56	// mov v22.d[0], x26
-	WORD $0x910fc01a	// add x26, x0, #1008
-	WORD $0x9100001b	// add x27, x0, #0
-	BL vg_p384_plain_sqr<>(SB)
-	WORD $0x9103001a	// add x26, x0, #192
-	WORD $0x4e081f56	// mov v22.d[0], x26
-	WORD $0x911e001a	// add x26, x0, #1920
-	WORD $0x9102401b	// add x27, x0, #144
-	BL vg_p384_plain_mul<>(SB)
-	WORD $0x9100001a	// add x26, x0, #0
-	WORD $0x4e081f56	// mov v22.d[0], x26
-	WORD $0x9100001a	// add x26, x0, #0
-	WORD $0x9102401b	// add x27, x0, #144
-	BL vg_p384_plain_mul<>(SB)
-	WORD $0x9103c01a	// add x26, x0, #240
-	WORD $0x4e081f56	// mov v22.d[0], x26
-	WORD $0x9100c01a	// add x26, x0, #48
-	WORD $0x911ec01b	// add x27, x0, #1968
-	BL vg_p384_plain_sub<>(SB)
-	WORD $0x9104801a	// add x26, x0, #288
-	WORD $0x4e081f56	// mov v22.d[0], x26
-	WORD $0x9100001a	// add x26, x0, #0
-	WORD $0x9103001b	// add x27, x0, #192
-	BL vg_p384_plain_sub<>(SB)
-	WORD $0x9100c01a	// add x26, x0, #48
-	WORD $0x4e081f56	// mov v22.d[0], x26
-	WORD $0x9100c01a	// add x26, x0, #48
-	WORD $0x9104801b	// add x27, x0, #288
-	BL vg_p384_plain_mul<>(SB)
-	WORD $0x9105401a	// add x26, x0, #336
-	WORD $0x4e081f56	// mov v22.d[0], x26
-	WORD $0x9100001a	// add x26, x0, #0
-	WORD $0x9103001b	// add x27, x0, #192
-	BL vg_p384_plain_add<>(SB)
-	WORD $0x9102401a	// add x26, x0, #144
-	WORD $0x4e081f56	// mov v22.d[0], x26
-	WORD $0x9103c01a	// add x26, x0, #240
-	WORD $0x9100001b	// add x27, x0, #0
-	BL vg_p384_plain_sqr<>(SB)
-	WORD $0x911f801a	// add x26, x0, #2016
-	WORD $0x4e081f56	// mov v22.d[0], x26
-	WORD $0x9102401a	// add x26, x0, #144
-	WORD $0x9105401b	// add x27, x0, #336
-	BL vg_p384_plain_sub<>(SB)
-	WORD $0x9104801a	// add x26, x0, #288
-	WORD $0x4e081f56	// mov v22.d[0], x26
-	WORD $0x9100001a	// add x26, x0, #0
-	WORD $0x911f801b	// add x27, x0, #2016
-	BL vg_p384_plain_sub<>(SB)
-	WORD $0x9104801a	// add x26, x0, #288
-	WORD $0x4e081f56	// mov v22.d[0], x26
-	WORD $0x9103c01a	// add x26, x0, #240
-	WORD $0x9104801b	// add x27, x0, #288
-	BL vg_p384_plain_mul<>(SB)
-	WORD $0x9120401a	// add x26, x0, #2064
-	WORD $0x4e081f56	// mov v22.d[0], x26
-	WORD $0x9104801a	// add x26, x0, #288
-	WORD $0x9100c01b	// add x27, x0, #48
-	BL vg_p384_plain_sub<>(SB)
-	WORD $0x9101801a	// add x26, x0, #96
-	WORD $0x4e081f56	// mov v22.d[0], x26
-	WORD $0x9101801a	// add x26, x0, #96
-	WORD $0x910fc01b	// add x27, x0, #1008
-	BL vg_p384_plain_mul<>(SB)
-	WORD $0x9110801a	// add x26, x0, #1056
-	WORD $0x4e081f56	// mov v22.d[0], x26
-	WORD $0x9100001a	// add x26, x0, #0
-	WORD $0x911f801b	// add x27, x0, #2016
-	BL vg_p384_plain_sub<>(SB)
-	WORD $0x9102401a	// add x26, x0, #144
-	WORD $0x4e081f56	// mov v22.d[0], x26
-	WORD $0x9110801a	// add x26, x0, #1056
-	WORD $0x9100001b	// add x27, x0, #0
-	BL vg_p384_plain_sqr<>(SB)
-	WORD $0x9103001a	// add x26, x0, #192
-	WORD $0x4e081f56	// mov v22.d[0], x26
-	WORD $0x911f801a	// add x26, x0, #2016
-	WORD $0x9102401b	// add x27, x0, #144
-	BL vg_p384_plain_mul<>(SB)
-	WORD $0x9100001a	// add x26, x0, #0
-	WORD $0x4e081f56	// mov v22.d[0], x26
-	WORD $0x9100001a	// add x26, x0, #0
-	WORD $0x9102401b	// add x27, x0, #144
-	BL vg_p384_plain_mul<>(SB)
-	WORD $0x9103c01a	// add x26, x0, #240
-	WORD $0x4e081f56	// mov v22.d[0], x26
-	WORD $0x9100c01a	// add x26, x0, #48
-	WORD $0x9120401b	// add x27, x0, #2064
-	BL vg_p384_plain_sub<>(SB)
-	WORD $0x9104801a	// add x26, x0, #288
-	WORD $0x4e081f56	// mov v22.d[0], x26
-	WORD $0x9100001a	// add x26, x0, #0
-	WORD $0x9103001b	// add x27, x0, #192
-	BL vg_p384_plain_sub<>(SB)
-	WORD $0x9100c01a	// add x26, x0, #48
-	WORD $0x4e081f56	// mov v22.d[0], x26
-	WORD $0x9100c01a	// add x26, x0, #48
-	WORD $0x9104801b	// add x27, x0, #288
-	BL vg_p384_plain_mul<>(SB)
-	WORD $0x9105401a	// add x26, x0, #336
-	WORD $0x4e081f56	// mov v22.d[0], x26
-	WORD $0x9100001a	// add x26, x0, #0
-	WORD $0x9103001b	// add x27, x0, #192
-	BL vg_p384_plain_add<>(SB)
-	WORD $0x9102401a	// add x26, x0, #144
-	WORD $0x4e081f56	// mov v22.d[0], x26
-	WORD $0x9103c01a	// add x26, x0, #240
-	WORD $0x9100001b	// add x27, x0, #0
-	BL vg_p384_plain_sqr<>(SB)
-	WORD $0x9121001a	// add x26, x0, #2112
-	WORD $0x4e081f56	// mov v22.d[0], x26
-	WORD $0x9102401a	// add x26, x0, #144
-	WORD $0x9105401b	// add x27, x0, #336
-	BL vg_p384_plain_sub<>(SB)
-	WORD $0x9104801a	// add x26, x0, #288
-	WORD $0x4e081f56	// mov v22.d[0], x26
-	WORD $0x9100001a	// add x26, x0, #0
-	WORD $0x9121001b	// add x27, x0, #2112
-	BL vg_p384_plain_sub<>(SB)
-	WORD $0x9104801a	// add x26, x0, #288
-	WORD $0x4e081f56	// mov v22.d[0], x26
-	WORD $0x9103c01a	// add x26, x0, #240
-	WORD $0x9104801b	// add x27, x0, #288
-	BL vg_p384_plain_mul<>(SB)
-	WORD $0x9121c01a	// add x26, x0, #2160
-	WORD $0x4e081f56	// mov v22.d[0], x26
-	WORD $0x9104801a	// add x26, x0, #288
-	WORD $0x9100c01b	// add x27, x0, #48
-	BL vg_p384_plain_sub<>(SB)
-	WORD $0x9101801a	// add x26, x0, #96
-	WORD $0x4e081f56	// mov v22.d[0], x26
-	WORD $0x9101801a	// add x26, x0, #96
-	WORD $0x9110801b	// add x27, x0, #1056
-	BL vg_p384_plain_mul<>(SB)
-	WORD $0x9111401a	// add x26, x0, #1104
-	WORD $0x4e081f56	// mov v22.d[0], x26
-	WORD $0x9100001a	// add x26, x0, #0
-	WORD $0x9121001b	// add x27, x0, #2112
-	BL vg_p384_plain_sub<>(SB)
-	WORD $0x9102401a	// add x26, x0, #144
-	WORD $0x4e081f56	// mov v22.d[0], x26
-	WORD $0x9111401a	// add x26, x0, #1104
-	WORD $0x9100001b	// add x27, x0, #0
-	BL vg_p384_plain_sqr<>(SB)
-	WORD $0x9103001a	// add x26, x0, #192
-	WORD $0x4e081f56	// mov v22.d[0], x26
-	WORD $0x9121001a	// add x26, x0, #2112
-	WORD $0x9102401b	// add x27, x0, #144
-	BL vg_p384_plain_mul<>(SB)
-	WORD $0x9100001a	// add x26, x0, #0
-	WORD $0x4e081f56	// mov v22.d[0], x26
-	WORD $0x9100001a	// add x26, x0, #0
-	WORD $0x9102401b	// add x27, x0, #144
-	BL vg_p384_plain_mul<>(SB)
-	WORD $0x9103c01a	// add x26, x0, #240
-	WORD $0x4e081f56	// mov v22.d[0], x26
-	WORD $0x9100c01a	// add x26, x0, #48
-	WORD $0x9121c01b	// add x27, x0, #2160
-	BL vg_p384_plain_sub<>(SB)
-	WORD $0x9104801a	// add x26, x0, #288
-	WORD $0x4e081f56	// mov v22.d[0], x26
-	WORD $0x9100001a	// add x26, x0, #0
-	WORD $0x9103001b	// add x27, x0, #192
-	BL vg_p384_plain_sub<>(SB)
-	WORD $0x9100c01a	// add x26, x0, #48
-	WORD $0x4e081f56	// mov v22.d[0], x26
-	WORD $0x9100c01a	// add x26, x0, #48
-	WORD $0x9104801b	// add x27, x0, #288
-	BL vg_p384_plain_mul<>(SB)
-	WORD $0x9105401a	// add x26, x0, #336
-	WORD $0x4e081f56	// mov v22.d[0], x26
-	WORD $0x9100001a	// add x26, x0, #0
-	WORD $0x9103001b	// add x27, x0, #192
-	BL vg_p384_plain_add<>(SB)
-	WORD $0x9102401a	// add x26, x0, #144
-	WORD $0x4e081f56	// mov v22.d[0], x26
-	WORD $0x9103c01a	// add x26, x0, #240
-	WORD $0x9100001b	// add x27, x0, #0
-	BL vg_p384_plain_sqr<>(SB)
-	WORD $0x9122801a	// add x26, x0, #2208
-	WORD $0x4e081f56	// mov v22.d[0], x26
-	WORD $0x9102401a	// add x26, x0, #144
-	WORD $0x9105401b	// add x27, x0, #336
-	BL vg_p384_plain_sub<>(SB)
-	WORD $0x9104801a	// add x26, x0, #288
-	WORD $0x4e081f56	// mov v22.d[0], x26
-	WORD $0x9100001a	// add x26, x0, #0
-	WORD $0x9122801b	// add x27, x0, #2208
-	BL vg_p384_plain_sub<>(SB)
-	WORD $0x9104801a	// add x26, x0, #288
-	WORD $0x4e081f56	// mov v22.d[0], x26
-	WORD $0x9103c01a	// add x26, x0, #240
-	WORD $0x9104801b	// add x27, x0, #288
-	BL vg_p384_plain_mul<>(SB)
-	WORD $0x9123401a	// add x26, x0, #2256
-	WORD $0x4e081f56	// mov v22.d[0], x26
-	WORD $0x9104801a	// add x26, x0, #288
-	WORD $0x9100c01b	// add x27, x0, #48
-	BL vg_p384_plain_sub<>(SB)
-	WORD $0x9101801a	// add x26, x0, #96
-	WORD $0x4e081f56	// mov v22.d[0], x26
-	WORD $0x9101801a	// add x26, x0, #96
-	WORD $0x9111401b	// add x27, x0, #1104
-	BL vg_p384_plain_mul<>(SB)
+	BL vg_p384_table_head<>(SB)
 	WORD $0x9112001a	// add x26, x0, #1152
 	WORD $0x4e081f56	// mov v22.d[0], x26
 	WORD $0x9100001a	// add x26, x0, #0
@@ -28689,201 +28161,7 @@ L20:
 	WORD $0x9109001a	// add x26, x0, #576
 	WORD $0x9112001b	// add x27, x0, #1152
 	BL vg_p384_plain_mul<>(SB)
-	WORD $0x9102401a	// add x26, x0, #144
-	WORD $0x4e081f56	// mov v22.d[0], x26
-	WORD $0x9109001a	// add x26, x0, #576
-	WORD $0x9100001b	// add x27, x0, #0
-	BL vg_p384_plain_sqr<>(SB)
-	WORD $0x9122801a	// add x26, x0, #2208
-	WORD $0x4e081f56	// mov v22.d[0], x26
-	WORD $0x9122801a	// add x26, x0, #2208
-	WORD $0x9102401b	// add x27, x0, #144
-	BL vg_p384_plain_mul<>(SB)
-	WORD $0x9102401a	// add x26, x0, #144
-	WORD $0x4e081f56	// mov v22.d[0], x26
-	WORD $0x9109001a	// add x26, x0, #576
-	WORD $0x9102401b	// add x27, x0, #144
-	BL vg_p384_plain_mul<>(SB)
-	WORD $0x9123401a	// add x26, x0, #2256
-	WORD $0x4e081f56	// mov v22.d[0], x26
-	WORD $0x9123401a	// add x26, x0, #2256
-	WORD $0x9102401b	// add x27, x0, #144
-	BL vg_p384_plain_mul<>(SB)
-	WORD $0x9109001a	// add x26, x0, #576
-	WORD $0x4e081f56	// mov v22.d[0], x26
-	WORD $0x9109001a	// add x26, x0, #576
-	WORD $0x9111401b	// add x27, x0, #1104
-	BL vg_p384_plain_mul<>(SB)
-	WORD $0x9102401a	// add x26, x0, #144
-	WORD $0x4e081f56	// mov v22.d[0], x26
-	WORD $0x9109001a	// add x26, x0, #576
-	WORD $0x9100001b	// add x27, x0, #0
-	BL vg_p384_plain_sqr<>(SB)
-	WORD $0x9121001a	// add x26, x0, #2112
-	WORD $0x4e081f56	// mov v22.d[0], x26
-	WORD $0x9121001a	// add x26, x0, #2112
-	WORD $0x9102401b	// add x27, x0, #144
-	BL vg_p384_plain_mul<>(SB)
-	WORD $0x9102401a	// add x26, x0, #144
-	WORD $0x4e081f56	// mov v22.d[0], x26
-	WORD $0x9109001a	// add x26, x0, #576
-	WORD $0x9102401b	// add x27, x0, #144
-	BL vg_p384_plain_mul<>(SB)
-	WORD $0x9121c01a	// add x26, x0, #2160
-	WORD $0x4e081f56	// mov v22.d[0], x26
-	WORD $0x9121c01a	// add x26, x0, #2160
-	WORD $0x9102401b	// add x27, x0, #144
-	BL vg_p384_plain_mul<>(SB)
-	WORD $0x9109001a	// add x26, x0, #576
-	WORD $0x4e081f56	// mov v22.d[0], x26
-	WORD $0x9109001a	// add x26, x0, #576
-	WORD $0x9110801b	// add x27, x0, #1056
-	BL vg_p384_plain_mul<>(SB)
-	WORD $0x9102401a	// add x26, x0, #144
-	WORD $0x4e081f56	// mov v22.d[0], x26
-	WORD $0x9109001a	// add x26, x0, #576
-	WORD $0x9100001b	// add x27, x0, #0
-	BL vg_p384_plain_sqr<>(SB)
-	WORD $0x911f801a	// add x26, x0, #2016
-	WORD $0x4e081f56	// mov v22.d[0], x26
-	WORD $0x911f801a	// add x26, x0, #2016
-	WORD $0x9102401b	// add x27, x0, #144
-	BL vg_p384_plain_mul<>(SB)
-	WORD $0x9102401a	// add x26, x0, #144
-	WORD $0x4e081f56	// mov v22.d[0], x26
-	WORD $0x9109001a	// add x26, x0, #576
-	WORD $0x9102401b	// add x27, x0, #144
-	BL vg_p384_plain_mul<>(SB)
-	WORD $0x9120401a	// add x26, x0, #2064
-	WORD $0x4e081f56	// mov v22.d[0], x26
-	WORD $0x9120401a	// add x26, x0, #2064
-	WORD $0x9102401b	// add x27, x0, #144
-	BL vg_p384_plain_mul<>(SB)
-	WORD $0x9109001a	// add x26, x0, #576
-	WORD $0x4e081f56	// mov v22.d[0], x26
-	WORD $0x9109001a	// add x26, x0, #576
-	WORD $0x910fc01b	// add x27, x0, #1008
-	BL vg_p384_plain_mul<>(SB)
-	WORD $0x9102401a	// add x26, x0, #144
-	WORD $0x4e081f56	// mov v22.d[0], x26
-	WORD $0x9109001a	// add x26, x0, #576
-	WORD $0x9100001b	// add x27, x0, #0
-	BL vg_p384_plain_sqr<>(SB)
-	WORD $0x911e001a	// add x26, x0, #1920
-	WORD $0x4e081f56	// mov v22.d[0], x26
-	WORD $0x911e001a	// add x26, x0, #1920
-	WORD $0x9102401b	// add x27, x0, #144
-	BL vg_p384_plain_mul<>(SB)
-	WORD $0x9102401a	// add x26, x0, #144
-	WORD $0x4e081f56	// mov v22.d[0], x26
-	WORD $0x9109001a	// add x26, x0, #576
-	WORD $0x9102401b	// add x27, x0, #144
-	BL vg_p384_plain_mul<>(SB)
-	WORD $0x911ec01a	// add x26, x0, #1968
-	WORD $0x4e081f56	// mov v22.d[0], x26
-	WORD $0x911ec01a	// add x26, x0, #1968
-	WORD $0x9102401b	// add x27, x0, #144
-	BL vg_p384_plain_mul<>(SB)
-	WORD $0x9109001a	// add x26, x0, #576
-	WORD $0x4e081f56	// mov v22.d[0], x26
-	WORD $0x9109001a	// add x26, x0, #576
-	WORD $0x910f001b	// add x27, x0, #960
-	BL vg_p384_plain_mul<>(SB)
-	WORD $0x9102401a	// add x26, x0, #144
-	WORD $0x4e081f56	// mov v22.d[0], x26
-	WORD $0x9109001a	// add x26, x0, #576
-	WORD $0x9100001b	// add x27, x0, #0
-	BL vg_p384_plain_sqr<>(SB)
-	WORD $0x911c801a	// add x26, x0, #1824
-	WORD $0x4e081f56	// mov v22.d[0], x26
-	WORD $0x911c801a	// add x26, x0, #1824
-	WORD $0x9102401b	// add x27, x0, #144
-	BL vg_p384_plain_mul<>(SB)
-	WORD $0x9102401a	// add x26, x0, #144
-	WORD $0x4e081f56	// mov v22.d[0], x26
-	WORD $0x9109001a	// add x26, x0, #576
-	WORD $0x9102401b	// add x27, x0, #144
-	BL vg_p384_plain_mul<>(SB)
-	WORD $0x911d401a	// add x26, x0, #1872
-	WORD $0x4e081f56	// mov v22.d[0], x26
-	WORD $0x911d401a	// add x26, x0, #1872
-	WORD $0x9102401b	// add x27, x0, #144
-	BL vg_p384_plain_mul<>(SB)
-	WORD $0x9109001a	// add x26, x0, #576
-	WORD $0x4e081f56	// mov v22.d[0], x26
-	WORD $0x9109001a	// add x26, x0, #576
-	WORD $0x910e401b	// add x27, x0, #912
-	BL vg_p384_plain_mul<>(SB)
-	WORD $0x9102401a	// add x26, x0, #144
-	WORD $0x4e081f56	// mov v22.d[0], x26
-	WORD $0x9109001a	// add x26, x0, #576
-	WORD $0x9100001b	// add x27, x0, #0
-	BL vg_p384_plain_sqr<>(SB)
-	WORD $0x911b001a	// add x26, x0, #1728
-	WORD $0x4e081f56	// mov v22.d[0], x26
-	WORD $0x911b001a	// add x26, x0, #1728
-	WORD $0x9102401b	// add x27, x0, #144
-	BL vg_p384_plain_mul<>(SB)
-	WORD $0x9102401a	// add x26, x0, #144
-	WORD $0x4e081f56	// mov v22.d[0], x26
-	WORD $0x9109001a	// add x26, x0, #576
-	WORD $0x9102401b	// add x27, x0, #144
-	BL vg_p384_plain_mul<>(SB)
-	WORD $0x911bc01a	// add x26, x0, #1776
-	WORD $0x4e081f56	// mov v22.d[0], x26
-	WORD $0x911bc01a	// add x26, x0, #1776
-	WORD $0x9102401b	// add x27, x0, #144
-	BL vg_p384_plain_mul<>(SB)
-	WORD $0x9109001a	// add x26, x0, #576
-	WORD $0x4e081f56	// mov v22.d[0], x26
-	WORD $0x9109001a	// add x26, x0, #576
-	WORD $0x910d801b	// add x27, x0, #864
-	BL vg_p384_plain_mul<>(SB)
-	WORD $0x9102401a	// add x26, x0, #144
-	WORD $0x4e081f56	// mov v22.d[0], x26
-	WORD $0x9109001a	// add x26, x0, #576
-	WORD $0x9100001b	// add x27, x0, #0
-	BL vg_p384_plain_sqr<>(SB)
-	WORD $0x9119801a	// add x26, x0, #1632
-	WORD $0x4e081f56	// mov v22.d[0], x26
-	WORD $0x9119801a	// add x26, x0, #1632
-	WORD $0x9102401b	// add x27, x0, #144
-	BL vg_p384_plain_mul<>(SB)
-	WORD $0x9102401a	// add x26, x0, #144
-	WORD $0x4e081f56	// mov v22.d[0], x26
-	WORD $0x9109001a	// add x26, x0, #576
-	WORD $0x9102401b	// add x27, x0, #144
-	BL vg_p384_plain_mul<>(SB)
-	WORD $0x911a401a	// add x26, x0, #1680
-	WORD $0x4e081f56	// mov v22.d[0], x26
-	WORD $0x911a401a	// add x26, x0, #1680
-	WORD $0x9102401b	// add x27, x0, #144
-	BL vg_p384_plain_mul<>(SB)
-	WORD $0x9109001a	// add x26, x0, #576
-	WORD $0x4e081f56	// mov v22.d[0], x26
-	WORD $0x9109001a	// add x26, x0, #576
-	WORD $0x910cc01b	// add x27, x0, #816
-	BL vg_p384_plain_mul<>(SB)
-	WORD $0x9102401a	// add x26, x0, #144
-	WORD $0x4e081f56	// mov v22.d[0], x26
-	WORD $0x9109001a	// add x26, x0, #576
-	WORD $0x9100001b	// add x27, x0, #0
-	BL vg_p384_plain_sqr<>(SB)
-	WORD $0x9118001a	// add x26, x0, #1536
-	WORD $0x4e081f56	// mov v22.d[0], x26
-	WORD $0x9118001a	// add x26, x0, #1536
-	WORD $0x9102401b	// add x27, x0, #144
-	BL vg_p384_plain_mul<>(SB)
-	WORD $0x9102401a	// add x26, x0, #144
-	WORD $0x4e081f56	// mov v22.d[0], x26
-	WORD $0x9109001a	// add x26, x0, #576
-	WORD $0x9102401b	// add x27, x0, #144
-	BL vg_p384_plain_mul<>(SB)
-	WORD $0x9118c01a	// add x26, x0, #1584
-	WORD $0x4e081f56	// mov v22.d[0], x26
-	WORD $0x9118c01a	// add x26, x0, #1584
-	WORD $0x9102401b	// add x27, x0, #144
-	BL vg_p384_plain_mul<>(SB)
+	BL vg_p384_table_back<>(SB)
 	WORD $0xd2800007	// movz x7, #0, lsl #0
 	WORD $0x9107801a	// add x26, x0, #480
 	WORD $0xa9405b51	// ldp x17, x22, [x26, #0]
@@ -31119,535 +30397,7 @@ L24:
 	WORD $0xf907bc1a	// str x26, [x0, #3960]
 	WORD $0xf907c01b	// str x27, [x0, #3968]
 	WORD $0x4e181e9e	// mov v30.d[1], x20
-	WORD $0x9109c01a	// add x26, x0, #624
-	WORD $0xa9405b51	// ldp x17, x22, [x26, #0]
-	WORD $0xa9412f57	// ldp x23, x11, [x26, #16]
-	WORD $0xa942374c	// ldp x12, x13, [x26, #32]
-	WORD $0x9101801a	// add x26, x0, #96
-	WORD $0xa9005b51	// stp x17, x22, [x26, #0]
-	WORD $0xa9012f57	// stp x23, x11, [x26, #16]
-	WORD $0xa902374c	// stp x12, x13, [x26, #32]
-	WORD $0x9100001a	// add x26, x0, #0
-	WORD $0x4e081f56	// mov v22.d[0], x26
-	WORD $0x910a801a	// add x26, x0, #672
-	WORD $0x9109c01b	// add x27, x0, #624
-	BL vg_p384_plain_mul<>(SB)
-	WORD $0x9100c01a	// add x26, x0, #48
-	WORD $0x4e081f56	// mov v22.d[0], x26
-	WORD $0x910b401a	// add x26, x0, #720
-	WORD $0x9109c01b	// add x27, x0, #624
-	BL vg_p384_plain_mul<>(SB)
-	WORD $0x9100c01a	// add x26, x0, #48
-	WORD $0x4e081f56	// mov v22.d[0], x26
-	WORD $0x9100c01a	// add x26, x0, #48
-	WORD $0x9109c01b	// add x27, x0, #624
-	BL vg_p384_plain_mul<>(SB)
-	WORD $0x9118001a	// add x26, x0, #1536
-	WORD $0x4e081f56	// mov v22.d[0], x26
-	WORD $0x910a801a	// add x26, x0, #672
-	WORD $0x9109c01b	// add x27, x0, #624
-	BL vg_p384_plain_mul<>(SB)
-	BL vg_p384_plain_double<>(SB)
-	WORD $0x9118001a	// add x26, x0, #1536
-	WORD $0x4e081f56	// mov v22.d[0], x26
-	WORD $0x9118001a	// add x26, x0, #1536
-	WORD $0x9103001b	// add x27, x0, #192
-	BL vg_p384_plain_mul<>(SB)
-	WORD $0x9118c01a	// add x26, x0, #1584
-	WORD $0x4e081f56	// mov v22.d[0], x26
-	WORD $0x9103001a	// add x26, x0, #192
-	WORD $0x9103001b	// add x27, x0, #192
-	BL vg_p384_plain_mul_neg<>(SB)
-	WORD $0x910cc01a	// add x26, x0, #816
-	WORD $0x4e081f56	// mov v22.d[0], x26
-	WORD $0x9100001a	// add x26, x0, #0
-	WORD $0x9118001b	// add x27, x0, #1536
-	BL vg_p384_plain_sub<>(SB)
-	WORD $0x9102401a	// add x26, x0, #144
-	WORD $0x4e081f56	// mov v22.d[0], x26
-	WORD $0x910cc01a	// add x26, x0, #816
-	WORD $0x9100001b	// add x27, x0, #0
-	BL vg_p384_plain_sqr<>(SB)
-	WORD $0x9103001a	// add x26, x0, #192
-	WORD $0x4e081f56	// mov v22.d[0], x26
-	WORD $0x9118001a	// add x26, x0, #1536
-	WORD $0x9102401b	// add x27, x0, #144
-	BL vg_p384_plain_mul<>(SB)
-	WORD $0x9100001a	// add x26, x0, #0
-	WORD $0x4e081f56	// mov v22.d[0], x26
-	WORD $0x9100001a	// add x26, x0, #0
-	WORD $0x9102401b	// add x27, x0, #144
-	BL vg_p384_plain_mul<>(SB)
-	WORD $0x9103c01a	// add x26, x0, #240
-	WORD $0x4e081f56	// mov v22.d[0], x26
-	WORD $0x9100c01a	// add x26, x0, #48
-	WORD $0x9118c01b	// add x27, x0, #1584
-	BL vg_p384_plain_sub<>(SB)
-	WORD $0x9104801a	// add x26, x0, #288
-	WORD $0x4e081f56	// mov v22.d[0], x26
-	WORD $0x9100001a	// add x26, x0, #0
-	WORD $0x9103001b	// add x27, x0, #192
-	BL vg_p384_plain_sub<>(SB)
-	WORD $0x9100c01a	// add x26, x0, #48
-	WORD $0x4e081f56	// mov v22.d[0], x26
-	WORD $0x9100c01a	// add x26, x0, #48
-	WORD $0x9104801b	// add x27, x0, #288
-	BL vg_p384_plain_mul<>(SB)
-	WORD $0x9105401a	// add x26, x0, #336
-	WORD $0x4e081f56	// mov v22.d[0], x26
-	WORD $0x9100001a	// add x26, x0, #0
-	WORD $0x9103001b	// add x27, x0, #192
-	BL vg_p384_plain_add<>(SB)
-	WORD $0x9102401a	// add x26, x0, #144
-	WORD $0x4e081f56	// mov v22.d[0], x26
-	WORD $0x9103c01a	// add x26, x0, #240
-	WORD $0x9100001b	// add x27, x0, #0
-	BL vg_p384_plain_sqr<>(SB)
-	WORD $0x9119801a	// add x26, x0, #1632
-	WORD $0x4e081f56	// mov v22.d[0], x26
-	WORD $0x9102401a	// add x26, x0, #144
-	WORD $0x9105401b	// add x27, x0, #336
-	BL vg_p384_plain_sub<>(SB)
-	WORD $0x9104801a	// add x26, x0, #288
-	WORD $0x4e081f56	// mov v22.d[0], x26
-	WORD $0x9100001a	// add x26, x0, #0
-	WORD $0x9119801b	// add x27, x0, #1632
-	BL vg_p384_plain_sub<>(SB)
-	WORD $0x9104801a	// add x26, x0, #288
-	WORD $0x4e081f56	// mov v22.d[0], x26
-	WORD $0x9103c01a	// add x26, x0, #240
-	WORD $0x9104801b	// add x27, x0, #288
-	BL vg_p384_plain_mul<>(SB)
-	WORD $0x911a401a	// add x26, x0, #1680
-	WORD $0x4e081f56	// mov v22.d[0], x26
-	WORD $0x9104801a	// add x26, x0, #288
-	WORD $0x9100c01b	// add x27, x0, #48
-	BL vg_p384_plain_sub<>(SB)
-	WORD $0x9101801a	// add x26, x0, #96
-	WORD $0x4e081f56	// mov v22.d[0], x26
-	WORD $0x9101801a	// add x26, x0, #96
-	WORD $0x910cc01b	// add x27, x0, #816
-	BL vg_p384_plain_mul<>(SB)
-	WORD $0x910d801a	// add x26, x0, #864
-	WORD $0x4e081f56	// mov v22.d[0], x26
-	WORD $0x9100001a	// add x26, x0, #0
-	WORD $0x9119801b	// add x27, x0, #1632
-	BL vg_p384_plain_sub<>(SB)
-	WORD $0x9102401a	// add x26, x0, #144
-	WORD $0x4e081f56	// mov v22.d[0], x26
-	WORD $0x910d801a	// add x26, x0, #864
-	WORD $0x9100001b	// add x27, x0, #0
-	BL vg_p384_plain_sqr<>(SB)
-	WORD $0x9103001a	// add x26, x0, #192
-	WORD $0x4e081f56	// mov v22.d[0], x26
-	WORD $0x9119801a	// add x26, x0, #1632
-	WORD $0x9102401b	// add x27, x0, #144
-	BL vg_p384_plain_mul<>(SB)
-	WORD $0x9100001a	// add x26, x0, #0
-	WORD $0x4e081f56	// mov v22.d[0], x26
-	WORD $0x9100001a	// add x26, x0, #0
-	WORD $0x9102401b	// add x27, x0, #144
-	BL vg_p384_plain_mul<>(SB)
-	WORD $0x9103c01a	// add x26, x0, #240
-	WORD $0x4e081f56	// mov v22.d[0], x26
-	WORD $0x9100c01a	// add x26, x0, #48
-	WORD $0x911a401b	// add x27, x0, #1680
-	BL vg_p384_plain_sub<>(SB)
-	WORD $0x9104801a	// add x26, x0, #288
-	WORD $0x4e081f56	// mov v22.d[0], x26
-	WORD $0x9100001a	// add x26, x0, #0
-	WORD $0x9103001b	// add x27, x0, #192
-	BL vg_p384_plain_sub<>(SB)
-	WORD $0x9100c01a	// add x26, x0, #48
-	WORD $0x4e081f56	// mov v22.d[0], x26
-	WORD $0x9100c01a	// add x26, x0, #48
-	WORD $0x9104801b	// add x27, x0, #288
-	BL vg_p384_plain_mul<>(SB)
-	WORD $0x9105401a	// add x26, x0, #336
-	WORD $0x4e081f56	// mov v22.d[0], x26
-	WORD $0x9100001a	// add x26, x0, #0
-	WORD $0x9103001b	// add x27, x0, #192
-	BL vg_p384_plain_add<>(SB)
-	WORD $0x9102401a	// add x26, x0, #144
-	WORD $0x4e081f56	// mov v22.d[0], x26
-	WORD $0x9103c01a	// add x26, x0, #240
-	WORD $0x9100001b	// add x27, x0, #0
-	BL vg_p384_plain_sqr<>(SB)
-	WORD $0x911b001a	// add x26, x0, #1728
-	WORD $0x4e081f56	// mov v22.d[0], x26
-	WORD $0x9102401a	// add x26, x0, #144
-	WORD $0x9105401b	// add x27, x0, #336
-	BL vg_p384_plain_sub<>(SB)
-	WORD $0x9104801a	// add x26, x0, #288
-	WORD $0x4e081f56	// mov v22.d[0], x26
-	WORD $0x9100001a	// add x26, x0, #0
-	WORD $0x911b001b	// add x27, x0, #1728
-	BL vg_p384_plain_sub<>(SB)
-	WORD $0x9104801a	// add x26, x0, #288
-	WORD $0x4e081f56	// mov v22.d[0], x26
-	WORD $0x9103c01a	// add x26, x0, #240
-	WORD $0x9104801b	// add x27, x0, #288
-	BL vg_p384_plain_mul<>(SB)
-	WORD $0x911bc01a	// add x26, x0, #1776
-	WORD $0x4e081f56	// mov v22.d[0], x26
-	WORD $0x9104801a	// add x26, x0, #288
-	WORD $0x9100c01b	// add x27, x0, #48
-	BL vg_p384_plain_sub<>(SB)
-	WORD $0x9101801a	// add x26, x0, #96
-	WORD $0x4e081f56	// mov v22.d[0], x26
-	WORD $0x9101801a	// add x26, x0, #96
-	WORD $0x910d801b	// add x27, x0, #864
-	BL vg_p384_plain_mul<>(SB)
-	WORD $0x910e401a	// add x26, x0, #912
-	WORD $0x4e081f56	// mov v22.d[0], x26
-	WORD $0x9100001a	// add x26, x0, #0
-	WORD $0x911b001b	// add x27, x0, #1728
-	BL vg_p384_plain_sub<>(SB)
-	WORD $0x9102401a	// add x26, x0, #144
-	WORD $0x4e081f56	// mov v22.d[0], x26
-	WORD $0x910e401a	// add x26, x0, #912
-	WORD $0x9100001b	// add x27, x0, #0
-	BL vg_p384_plain_sqr<>(SB)
-	WORD $0x9103001a	// add x26, x0, #192
-	WORD $0x4e081f56	// mov v22.d[0], x26
-	WORD $0x911b001a	// add x26, x0, #1728
-	WORD $0x9102401b	// add x27, x0, #144
-	BL vg_p384_plain_mul<>(SB)
-	WORD $0x9100001a	// add x26, x0, #0
-	WORD $0x4e081f56	// mov v22.d[0], x26
-	WORD $0x9100001a	// add x26, x0, #0
-	WORD $0x9102401b	// add x27, x0, #144
-	BL vg_p384_plain_mul<>(SB)
-	WORD $0x9103c01a	// add x26, x0, #240
-	WORD $0x4e081f56	// mov v22.d[0], x26
-	WORD $0x9100c01a	// add x26, x0, #48
-	WORD $0x911bc01b	// add x27, x0, #1776
-	BL vg_p384_plain_sub<>(SB)
-	WORD $0x9104801a	// add x26, x0, #288
-	WORD $0x4e081f56	// mov v22.d[0], x26
-	WORD $0x9100001a	// add x26, x0, #0
-	WORD $0x9103001b	// add x27, x0, #192
-	BL vg_p384_plain_sub<>(SB)
-	WORD $0x9100c01a	// add x26, x0, #48
-	WORD $0x4e081f56	// mov v22.d[0], x26
-	WORD $0x9100c01a	// add x26, x0, #48
-	WORD $0x9104801b	// add x27, x0, #288
-	BL vg_p384_plain_mul<>(SB)
-	WORD $0x9105401a	// add x26, x0, #336
-	WORD $0x4e081f56	// mov v22.d[0], x26
-	WORD $0x9100001a	// add x26, x0, #0
-	WORD $0x9103001b	// add x27, x0, #192
-	BL vg_p384_plain_add<>(SB)
-	WORD $0x9102401a	// add x26, x0, #144
-	WORD $0x4e081f56	// mov v22.d[0], x26
-	WORD $0x9103c01a	// add x26, x0, #240
-	WORD $0x9100001b	// add x27, x0, #0
-	BL vg_p384_plain_sqr<>(SB)
-	WORD $0x911c801a	// add x26, x0, #1824
-	WORD $0x4e081f56	// mov v22.d[0], x26
-	WORD $0x9102401a	// add x26, x0, #144
-	WORD $0x9105401b	// add x27, x0, #336
-	BL vg_p384_plain_sub<>(SB)
-	WORD $0x9104801a	// add x26, x0, #288
-	WORD $0x4e081f56	// mov v22.d[0], x26
-	WORD $0x9100001a	// add x26, x0, #0
-	WORD $0x911c801b	// add x27, x0, #1824
-	BL vg_p384_plain_sub<>(SB)
-	WORD $0x9104801a	// add x26, x0, #288
-	WORD $0x4e081f56	// mov v22.d[0], x26
-	WORD $0x9103c01a	// add x26, x0, #240
-	WORD $0x9104801b	// add x27, x0, #288
-	BL vg_p384_plain_mul<>(SB)
-	WORD $0x911d401a	// add x26, x0, #1872
-	WORD $0x4e081f56	// mov v22.d[0], x26
-	WORD $0x9104801a	// add x26, x0, #288
-	WORD $0x9100c01b	// add x27, x0, #48
-	BL vg_p384_plain_sub<>(SB)
-	WORD $0x9101801a	// add x26, x0, #96
-	WORD $0x4e081f56	// mov v22.d[0], x26
-	WORD $0x9101801a	// add x26, x0, #96
-	WORD $0x910e401b	// add x27, x0, #912
-	BL vg_p384_plain_mul<>(SB)
-	WORD $0x910f001a	// add x26, x0, #960
-	WORD $0x4e081f56	// mov v22.d[0], x26
-	WORD $0x9100001a	// add x26, x0, #0
-	WORD $0x911c801b	// add x27, x0, #1824
-	BL vg_p384_plain_sub<>(SB)
-	WORD $0x9102401a	// add x26, x0, #144
-	WORD $0x4e081f56	// mov v22.d[0], x26
-	WORD $0x910f001a	// add x26, x0, #960
-	WORD $0x9100001b	// add x27, x0, #0
-	BL vg_p384_plain_sqr<>(SB)
-	WORD $0x9103001a	// add x26, x0, #192
-	WORD $0x4e081f56	// mov v22.d[0], x26
-	WORD $0x911c801a	// add x26, x0, #1824
-	WORD $0x9102401b	// add x27, x0, #144
-	BL vg_p384_plain_mul<>(SB)
-	WORD $0x9100001a	// add x26, x0, #0
-	WORD $0x4e081f56	// mov v22.d[0], x26
-	WORD $0x9100001a	// add x26, x0, #0
-	WORD $0x9102401b	// add x27, x0, #144
-	BL vg_p384_plain_mul<>(SB)
-	WORD $0x9103c01a	// add x26, x0, #240
-	WORD $0x4e081f56	// mov v22.d[0], x26
-	WORD $0x9100c01a	// add x26, x0, #48
-	WORD $0x911d401b	// add x27, x0, #1872
-	BL vg_p384_plain_sub<>(SB)
-	WORD $0x9104801a	// add x26, x0, #288
-	WORD $0x4e081f56	// mov v22.d[0], x26
-	WORD $0x9100001a	// add x26, x0, #0
-	WORD $0x9103001b	// add x27, x0, #192
-	BL vg_p384_plain_sub<>(SB)
-	WORD $0x9100c01a	// add x26, x0, #48
-	WORD $0x4e081f56	// mov v22.d[0], x26
-	WORD $0x9100c01a	// add x26, x0, #48
-	WORD $0x9104801b	// add x27, x0, #288
-	BL vg_p384_plain_mul<>(SB)
-	WORD $0x9105401a	// add x26, x0, #336
-	WORD $0x4e081f56	// mov v22.d[0], x26
-	WORD $0x9100001a	// add x26, x0, #0
-	WORD $0x9103001b	// add x27, x0, #192
-	BL vg_p384_plain_add<>(SB)
-	WORD $0x9102401a	// add x26, x0, #144
-	WORD $0x4e081f56	// mov v22.d[0], x26
-	WORD $0x9103c01a	// add x26, x0, #240
-	WORD $0x9100001b	// add x27, x0, #0
-	BL vg_p384_plain_sqr<>(SB)
-	WORD $0x911e001a	// add x26, x0, #1920
-	WORD $0x4e081f56	// mov v22.d[0], x26
-	WORD $0x9102401a	// add x26, x0, #144
-	WORD $0x9105401b	// add x27, x0, #336
-	BL vg_p384_plain_sub<>(SB)
-	WORD $0x9104801a	// add x26, x0, #288
-	WORD $0x4e081f56	// mov v22.d[0], x26
-	WORD $0x9100001a	// add x26, x0, #0
-	WORD $0x911e001b	// add x27, x0, #1920
-	BL vg_p384_plain_sub<>(SB)
-	WORD $0x9104801a	// add x26, x0, #288
-	WORD $0x4e081f56	// mov v22.d[0], x26
-	WORD $0x9103c01a	// add x26, x0, #240
-	WORD $0x9104801b	// add x27, x0, #288
-	BL vg_p384_plain_mul<>(SB)
-	WORD $0x911ec01a	// add x26, x0, #1968
-	WORD $0x4e081f56	// mov v22.d[0], x26
-	WORD $0x9104801a	// add x26, x0, #288
-	WORD $0x9100c01b	// add x27, x0, #48
-	BL vg_p384_plain_sub<>(SB)
-	WORD $0x9101801a	// add x26, x0, #96
-	WORD $0x4e081f56	// mov v22.d[0], x26
-	WORD $0x9101801a	// add x26, x0, #96
-	WORD $0x910f001b	// add x27, x0, #960
-	BL vg_p384_plain_mul<>(SB)
-	WORD $0x910fc01a	// add x26, x0, #1008
-	WORD $0x4e081f56	// mov v22.d[0], x26
-	WORD $0x9100001a	// add x26, x0, #0
-	WORD $0x911e001b	// add x27, x0, #1920
-	BL vg_p384_plain_sub<>(SB)
-	WORD $0x9102401a	// add x26, x0, #144
-	WORD $0x4e081f56	// mov v22.d[0], x26
-	WORD $0x910fc01a	// add x26, x0, #1008
-	WORD $0x9100001b	// add x27, x0, #0
-	BL vg_p384_plain_sqr<>(SB)
-	WORD $0x9103001a	// add x26, x0, #192
-	WORD $0x4e081f56	// mov v22.d[0], x26
-	WORD $0x911e001a	// add x26, x0, #1920
-	WORD $0x9102401b	// add x27, x0, #144
-	BL vg_p384_plain_mul<>(SB)
-	WORD $0x9100001a	// add x26, x0, #0
-	WORD $0x4e081f56	// mov v22.d[0], x26
-	WORD $0x9100001a	// add x26, x0, #0
-	WORD $0x9102401b	// add x27, x0, #144
-	BL vg_p384_plain_mul<>(SB)
-	WORD $0x9103c01a	// add x26, x0, #240
-	WORD $0x4e081f56	// mov v22.d[0], x26
-	WORD $0x9100c01a	// add x26, x0, #48
-	WORD $0x911ec01b	// add x27, x0, #1968
-	BL vg_p384_plain_sub<>(SB)
-	WORD $0x9104801a	// add x26, x0, #288
-	WORD $0x4e081f56	// mov v22.d[0], x26
-	WORD $0x9100001a	// add x26, x0, #0
-	WORD $0x9103001b	// add x27, x0, #192
-	BL vg_p384_plain_sub<>(SB)
-	WORD $0x9100c01a	// add x26, x0, #48
-	WORD $0x4e081f56	// mov v22.d[0], x26
-	WORD $0x9100c01a	// add x26, x0, #48
-	WORD $0x9104801b	// add x27, x0, #288
-	BL vg_p384_plain_mul<>(SB)
-	WORD $0x9105401a	// add x26, x0, #336
-	WORD $0x4e081f56	// mov v22.d[0], x26
-	WORD $0x9100001a	// add x26, x0, #0
-	WORD $0x9103001b	// add x27, x0, #192
-	BL vg_p384_plain_add<>(SB)
-	WORD $0x9102401a	// add x26, x0, #144
-	WORD $0x4e081f56	// mov v22.d[0], x26
-	WORD $0x9103c01a	// add x26, x0, #240
-	WORD $0x9100001b	// add x27, x0, #0
-	BL vg_p384_plain_sqr<>(SB)
-	WORD $0x911f801a	// add x26, x0, #2016
-	WORD $0x4e081f56	// mov v22.d[0], x26
-	WORD $0x9102401a	// add x26, x0, #144
-	WORD $0x9105401b	// add x27, x0, #336
-	BL vg_p384_plain_sub<>(SB)
-	WORD $0x9104801a	// add x26, x0, #288
-	WORD $0x4e081f56	// mov v22.d[0], x26
-	WORD $0x9100001a	// add x26, x0, #0
-	WORD $0x911f801b	// add x27, x0, #2016
-	BL vg_p384_plain_sub<>(SB)
-	WORD $0x9104801a	// add x26, x0, #288
-	WORD $0x4e081f56	// mov v22.d[0], x26
-	WORD $0x9103c01a	// add x26, x0, #240
-	WORD $0x9104801b	// add x27, x0, #288
-	BL vg_p384_plain_mul<>(SB)
-	WORD $0x9120401a	// add x26, x0, #2064
-	WORD $0x4e081f56	// mov v22.d[0], x26
-	WORD $0x9104801a	// add x26, x0, #288
-	WORD $0x9100c01b	// add x27, x0, #48
-	BL vg_p384_plain_sub<>(SB)
-	WORD $0x9101801a	// add x26, x0, #96
-	WORD $0x4e081f56	// mov v22.d[0], x26
-	WORD $0x9101801a	// add x26, x0, #96
-	WORD $0x910fc01b	// add x27, x0, #1008
-	BL vg_p384_plain_mul<>(SB)
-	WORD $0x9110801a	// add x26, x0, #1056
-	WORD $0x4e081f56	// mov v22.d[0], x26
-	WORD $0x9100001a	// add x26, x0, #0
-	WORD $0x911f801b	// add x27, x0, #2016
-	BL vg_p384_plain_sub<>(SB)
-	WORD $0x9102401a	// add x26, x0, #144
-	WORD $0x4e081f56	// mov v22.d[0], x26
-	WORD $0x9110801a	// add x26, x0, #1056
-	WORD $0x9100001b	// add x27, x0, #0
-	BL vg_p384_plain_sqr<>(SB)
-	WORD $0x9103001a	// add x26, x0, #192
-	WORD $0x4e081f56	// mov v22.d[0], x26
-	WORD $0x911f801a	// add x26, x0, #2016
-	WORD $0x9102401b	// add x27, x0, #144
-	BL vg_p384_plain_mul<>(SB)
-	WORD $0x9100001a	// add x26, x0, #0
-	WORD $0x4e081f56	// mov v22.d[0], x26
-	WORD $0x9100001a	// add x26, x0, #0
-	WORD $0x9102401b	// add x27, x0, #144
-	BL vg_p384_plain_mul<>(SB)
-	WORD $0x9103c01a	// add x26, x0, #240
-	WORD $0x4e081f56	// mov v22.d[0], x26
-	WORD $0x9100c01a	// add x26, x0, #48
-	WORD $0x9120401b	// add x27, x0, #2064
-	BL vg_p384_plain_sub<>(SB)
-	WORD $0x9104801a	// add x26, x0, #288
-	WORD $0x4e081f56	// mov v22.d[0], x26
-	WORD $0x9100001a	// add x26, x0, #0
-	WORD $0x9103001b	// add x27, x0, #192
-	BL vg_p384_plain_sub<>(SB)
-	WORD $0x9100c01a	// add x26, x0, #48
-	WORD $0x4e081f56	// mov v22.d[0], x26
-	WORD $0x9100c01a	// add x26, x0, #48
-	WORD $0x9104801b	// add x27, x0, #288
-	BL vg_p384_plain_mul<>(SB)
-	WORD $0x9105401a	// add x26, x0, #336
-	WORD $0x4e081f56	// mov v22.d[0], x26
-	WORD $0x9100001a	// add x26, x0, #0
-	WORD $0x9103001b	// add x27, x0, #192
-	BL vg_p384_plain_add<>(SB)
-	WORD $0x9102401a	// add x26, x0, #144
-	WORD $0x4e081f56	// mov v22.d[0], x26
-	WORD $0x9103c01a	// add x26, x0, #240
-	WORD $0x9100001b	// add x27, x0, #0
-	BL vg_p384_plain_sqr<>(SB)
-	WORD $0x9121001a	// add x26, x0, #2112
-	WORD $0x4e081f56	// mov v22.d[0], x26
-	WORD $0x9102401a	// add x26, x0, #144
-	WORD $0x9105401b	// add x27, x0, #336
-	BL vg_p384_plain_sub<>(SB)
-	WORD $0x9104801a	// add x26, x0, #288
-	WORD $0x4e081f56	// mov v22.d[0], x26
-	WORD $0x9100001a	// add x26, x0, #0
-	WORD $0x9121001b	// add x27, x0, #2112
-	BL vg_p384_plain_sub<>(SB)
-	WORD $0x9104801a	// add x26, x0, #288
-	WORD $0x4e081f56	// mov v22.d[0], x26
-	WORD $0x9103c01a	// add x26, x0, #240
-	WORD $0x9104801b	// add x27, x0, #288
-	BL vg_p384_plain_mul<>(SB)
-	WORD $0x9121c01a	// add x26, x0, #2160
-	WORD $0x4e081f56	// mov v22.d[0], x26
-	WORD $0x9104801a	// add x26, x0, #288
-	WORD $0x9100c01b	// add x27, x0, #48
-	BL vg_p384_plain_sub<>(SB)
-	WORD $0x9101801a	// add x26, x0, #96
-	WORD $0x4e081f56	// mov v22.d[0], x26
-	WORD $0x9101801a	// add x26, x0, #96
-	WORD $0x9110801b	// add x27, x0, #1056
-	BL vg_p384_plain_mul<>(SB)
-	WORD $0x9111401a	// add x26, x0, #1104
-	WORD $0x4e081f56	// mov v22.d[0], x26
-	WORD $0x9100001a	// add x26, x0, #0
-	WORD $0x9121001b	// add x27, x0, #2112
-	BL vg_p384_plain_sub<>(SB)
-	WORD $0x9102401a	// add x26, x0, #144
-	WORD $0x4e081f56	// mov v22.d[0], x26
-	WORD $0x9111401a	// add x26, x0, #1104
-	WORD $0x9100001b	// add x27, x0, #0
-	BL vg_p384_plain_sqr<>(SB)
-	WORD $0x9103001a	// add x26, x0, #192
-	WORD $0x4e081f56	// mov v22.d[0], x26
-	WORD $0x9121001a	// add x26, x0, #2112
-	WORD $0x9102401b	// add x27, x0, #144
-	BL vg_p384_plain_mul<>(SB)
-	WORD $0x9100001a	// add x26, x0, #0
-	WORD $0x4e081f56	// mov v22.d[0], x26
-	WORD $0x9100001a	// add x26, x0, #0
-	WORD $0x9102401b	// add x27, x0, #144
-	BL vg_p384_plain_mul<>(SB)
-	WORD $0x9103c01a	// add x26, x0, #240
-	WORD $0x4e081f56	// mov v22.d[0], x26
-	WORD $0x9100c01a	// add x26, x0, #48
-	WORD $0x9121c01b	// add x27, x0, #2160
-	BL vg_p384_plain_sub<>(SB)
-	WORD $0x9104801a	// add x26, x0, #288
-	WORD $0x4e081f56	// mov v22.d[0], x26
-	WORD $0x9100001a	// add x26, x0, #0
-	WORD $0x9103001b	// add x27, x0, #192
-	BL vg_p384_plain_sub<>(SB)
-	WORD $0x9100c01a	// add x26, x0, #48
-	WORD $0x4e081f56	// mov v22.d[0], x26
-	WORD $0x9100c01a	// add x26, x0, #48
-	WORD $0x9104801b	// add x27, x0, #288
-	BL vg_p384_plain_mul<>(SB)
-	WORD $0x9105401a	// add x26, x0, #336
-	WORD $0x4e081f56	// mov v22.d[0], x26
-	WORD $0x9100001a	// add x26, x0, #0
-	WORD $0x9103001b	// add x27, x0, #192
-	BL vg_p384_plain_add<>(SB)
-	WORD $0x9102401a	// add x26, x0, #144
-	WORD $0x4e081f56	// mov v22.d[0], x26
-	WORD $0x9103c01a	// add x26, x0, #240
-	WORD $0x9100001b	// add x27, x0, #0
-	BL vg_p384_plain_sqr<>(SB)
-	WORD $0x9122801a	// add x26, x0, #2208
-	WORD $0x4e081f56	// mov v22.d[0], x26
-	WORD $0x9102401a	// add x26, x0, #144
-	WORD $0x9105401b	// add x27, x0, #336
-	BL vg_p384_plain_sub<>(SB)
-	WORD $0x9104801a	// add x26, x0, #288
-	WORD $0x4e081f56	// mov v22.d[0], x26
-	WORD $0x9100001a	// add x26, x0, #0
-	WORD $0x9122801b	// add x27, x0, #2208
-	BL vg_p384_plain_sub<>(SB)
-	WORD $0x9104801a	// add x26, x0, #288
-	WORD $0x4e081f56	// mov v22.d[0], x26
-	WORD $0x9103c01a	// add x26, x0, #240
-	WORD $0x9104801b	// add x27, x0, #288
-	BL vg_p384_plain_mul<>(SB)
-	WORD $0x9123401a	// add x26, x0, #2256
-	WORD $0x4e081f56	// mov v22.d[0], x26
-	WORD $0x9104801a	// add x26, x0, #288
-	WORD $0x9100c01b	// add x27, x0, #48
-	BL vg_p384_plain_sub<>(SB)
-	WORD $0x9101801a	// add x26, x0, #96
-	WORD $0x4e081f56	// mov v22.d[0], x26
-	WORD $0x9101801a	// add x26, x0, #96
-	WORD $0x9111401b	// add x27, x0, #1104
-	BL vg_p384_plain_mul<>(SB)
+	BL vg_p384_table_head<>(SB)
 	WORD $0x9109001a	// add x26, x0, #576
 	WORD $0x4e081f56	// mov v22.d[0], x26
 	WORD $0x9101801a	// add x26, x0, #96
@@ -31829,201 +30579,7 @@ L210:
 	WORD $0xf907bc1a	// str x26, [x0, #3960]
 	WORD $0xf907c01b	// str x27, [x0, #3968]
 	WORD $0x4e181e9e	// mov v30.d[1], x20
-	WORD $0x9102401a	// add x26, x0, #144
-	WORD $0x4e081f56	// mov v22.d[0], x26
-	WORD $0x9109001a	// add x26, x0, #576
-	WORD $0x9100001b	// add x27, x0, #0
-	BL vg_p384_plain_sqr<>(SB)
-	WORD $0x9122801a	// add x26, x0, #2208
-	WORD $0x4e081f56	// mov v22.d[0], x26
-	WORD $0x9122801a	// add x26, x0, #2208
-	WORD $0x9102401b	// add x27, x0, #144
-	BL vg_p384_plain_mul<>(SB)
-	WORD $0x9102401a	// add x26, x0, #144
-	WORD $0x4e081f56	// mov v22.d[0], x26
-	WORD $0x9109001a	// add x26, x0, #576
-	WORD $0x9102401b	// add x27, x0, #144
-	BL vg_p384_plain_mul<>(SB)
-	WORD $0x9123401a	// add x26, x0, #2256
-	WORD $0x4e081f56	// mov v22.d[0], x26
-	WORD $0x9123401a	// add x26, x0, #2256
-	WORD $0x9102401b	// add x27, x0, #144
-	BL vg_p384_plain_mul<>(SB)
-	WORD $0x9109001a	// add x26, x0, #576
-	WORD $0x4e081f56	// mov v22.d[0], x26
-	WORD $0x9109001a	// add x26, x0, #576
-	WORD $0x9111401b	// add x27, x0, #1104
-	BL vg_p384_plain_mul<>(SB)
-	WORD $0x9102401a	// add x26, x0, #144
-	WORD $0x4e081f56	// mov v22.d[0], x26
-	WORD $0x9109001a	// add x26, x0, #576
-	WORD $0x9100001b	// add x27, x0, #0
-	BL vg_p384_plain_sqr<>(SB)
-	WORD $0x9121001a	// add x26, x0, #2112
-	WORD $0x4e081f56	// mov v22.d[0], x26
-	WORD $0x9121001a	// add x26, x0, #2112
-	WORD $0x9102401b	// add x27, x0, #144
-	BL vg_p384_plain_mul<>(SB)
-	WORD $0x9102401a	// add x26, x0, #144
-	WORD $0x4e081f56	// mov v22.d[0], x26
-	WORD $0x9109001a	// add x26, x0, #576
-	WORD $0x9102401b	// add x27, x0, #144
-	BL vg_p384_plain_mul<>(SB)
-	WORD $0x9121c01a	// add x26, x0, #2160
-	WORD $0x4e081f56	// mov v22.d[0], x26
-	WORD $0x9121c01a	// add x26, x0, #2160
-	WORD $0x9102401b	// add x27, x0, #144
-	BL vg_p384_plain_mul<>(SB)
-	WORD $0x9109001a	// add x26, x0, #576
-	WORD $0x4e081f56	// mov v22.d[0], x26
-	WORD $0x9109001a	// add x26, x0, #576
-	WORD $0x9110801b	// add x27, x0, #1056
-	BL vg_p384_plain_mul<>(SB)
-	WORD $0x9102401a	// add x26, x0, #144
-	WORD $0x4e081f56	// mov v22.d[0], x26
-	WORD $0x9109001a	// add x26, x0, #576
-	WORD $0x9100001b	// add x27, x0, #0
-	BL vg_p384_plain_sqr<>(SB)
-	WORD $0x911f801a	// add x26, x0, #2016
-	WORD $0x4e081f56	// mov v22.d[0], x26
-	WORD $0x911f801a	// add x26, x0, #2016
-	WORD $0x9102401b	// add x27, x0, #144
-	BL vg_p384_plain_mul<>(SB)
-	WORD $0x9102401a	// add x26, x0, #144
-	WORD $0x4e081f56	// mov v22.d[0], x26
-	WORD $0x9109001a	// add x26, x0, #576
-	WORD $0x9102401b	// add x27, x0, #144
-	BL vg_p384_plain_mul<>(SB)
-	WORD $0x9120401a	// add x26, x0, #2064
-	WORD $0x4e081f56	// mov v22.d[0], x26
-	WORD $0x9120401a	// add x26, x0, #2064
-	WORD $0x9102401b	// add x27, x0, #144
-	BL vg_p384_plain_mul<>(SB)
-	WORD $0x9109001a	// add x26, x0, #576
-	WORD $0x4e081f56	// mov v22.d[0], x26
-	WORD $0x9109001a	// add x26, x0, #576
-	WORD $0x910fc01b	// add x27, x0, #1008
-	BL vg_p384_plain_mul<>(SB)
-	WORD $0x9102401a	// add x26, x0, #144
-	WORD $0x4e081f56	// mov v22.d[0], x26
-	WORD $0x9109001a	// add x26, x0, #576
-	WORD $0x9100001b	// add x27, x0, #0
-	BL vg_p384_plain_sqr<>(SB)
-	WORD $0x911e001a	// add x26, x0, #1920
-	WORD $0x4e081f56	// mov v22.d[0], x26
-	WORD $0x911e001a	// add x26, x0, #1920
-	WORD $0x9102401b	// add x27, x0, #144
-	BL vg_p384_plain_mul<>(SB)
-	WORD $0x9102401a	// add x26, x0, #144
-	WORD $0x4e081f56	// mov v22.d[0], x26
-	WORD $0x9109001a	// add x26, x0, #576
-	WORD $0x9102401b	// add x27, x0, #144
-	BL vg_p384_plain_mul<>(SB)
-	WORD $0x911ec01a	// add x26, x0, #1968
-	WORD $0x4e081f56	// mov v22.d[0], x26
-	WORD $0x911ec01a	// add x26, x0, #1968
-	WORD $0x9102401b	// add x27, x0, #144
-	BL vg_p384_plain_mul<>(SB)
-	WORD $0x9109001a	// add x26, x0, #576
-	WORD $0x4e081f56	// mov v22.d[0], x26
-	WORD $0x9109001a	// add x26, x0, #576
-	WORD $0x910f001b	// add x27, x0, #960
-	BL vg_p384_plain_mul<>(SB)
-	WORD $0x9102401a	// add x26, x0, #144
-	WORD $0x4e081f56	// mov v22.d[0], x26
-	WORD $0x9109001a	// add x26, x0, #576
-	WORD $0x9100001b	// add x27, x0, #0
-	BL vg_p384_plain_sqr<>(SB)
-	WORD $0x911c801a	// add x26, x0, #1824
-	WORD $0x4e081f56	// mov v22.d[0], x26
-	WORD $0x911c801a	// add x26, x0, #1824
-	WORD $0x9102401b	// add x27, x0, #144
-	BL vg_p384_plain_mul<>(SB)
-	WORD $0x9102401a	// add x26, x0, #144
-	WORD $0x4e081f56	// mov v22.d[0], x26
-	WORD $0x9109001a	// add x26, x0, #576
-	WORD $0x9102401b	// add x27, x0, #144
-	BL vg_p384_plain_mul<>(SB)
-	WORD $0x911d401a	// add x26, x0, #1872
-	WORD $0x4e081f56	// mov v22.d[0], x26
-	WORD $0x911d401a	// add x26, x0, #1872
-	WORD $0x9102401b	// add x27, x0, #144
-	BL vg_p384_plain_mul<>(SB)
-	WORD $0x9109001a	// add x26, x0, #576
-	WORD $0x4e081f56	// mov v22.d[0], x26
-	WORD $0x9109001a	// add x26, x0, #576
-	WORD $0x910e401b	// add x27, x0, #912
-	BL vg_p384_plain_mul<>(SB)
-	WORD $0x9102401a	// add x26, x0, #144
-	WORD $0x4e081f56	// mov v22.d[0], x26
-	WORD $0x9109001a	// add x26, x0, #576
-	WORD $0x9100001b	// add x27, x0, #0
-	BL vg_p384_plain_sqr<>(SB)
-	WORD $0x911b001a	// add x26, x0, #1728
-	WORD $0x4e081f56	// mov v22.d[0], x26
-	WORD $0x911b001a	// add x26, x0, #1728
-	WORD $0x9102401b	// add x27, x0, #144
-	BL vg_p384_plain_mul<>(SB)
-	WORD $0x9102401a	// add x26, x0, #144
-	WORD $0x4e081f56	// mov v22.d[0], x26
-	WORD $0x9109001a	// add x26, x0, #576
-	WORD $0x9102401b	// add x27, x0, #144
-	BL vg_p384_plain_mul<>(SB)
-	WORD $0x911bc01a	// add x26, x0, #1776
-	WORD $0x4e081f56	// mov v22.d[0], x26
-	WORD $0x911bc01a	// add x26, x0, #1776
-	WORD $0x9102401b	// add x27, x0, #144
-	BL vg_p384_plain_mul<>(SB)
-	WORD $0x9109001a	// add x26, x0, #576
-	WORD $0x4e081f56	// mov v22.d[0], x26
-	WORD $0x9109001a	// add x26, x0, #576
-	WORD $0x910d801b	// add x27, x0, #864
-	BL vg_p384_plain_mul<>(SB)
-	WORD $0x9102401a	// add x26, x0, #144
-	WORD $0x4e081f56	// mov v22.d[0], x26
-	WORD $0x9109001a	// add x26, x0, #576
-	WORD $0x9100001b	// add x27, x0, #0
-	BL vg_p384_plain_sqr<>(SB)
-	WORD $0x9119801a	// add x26, x0, #1632
-	WORD $0x4e081f56	// mov v22.d[0], x26
-	WORD $0x9119801a	// add x26, x0, #1632
-	WORD $0x9102401b	// add x27, x0, #144
-	BL vg_p384_plain_mul<>(SB)
-	WORD $0x9102401a	// add x26, x0, #144
-	WORD $0x4e081f56	// mov v22.d[0], x26
-	WORD $0x9109001a	// add x26, x0, #576
-	WORD $0x9102401b	// add x27, x0, #144
-	BL vg_p384_plain_mul<>(SB)
-	WORD $0x911a401a	// add x26, x0, #1680
-	WORD $0x4e081f56	// mov v22.d[0], x26
-	WORD $0x911a401a	// add x26, x0, #1680
-	WORD $0x9102401b	// add x27, x0, #144
-	BL vg_p384_plain_mul<>(SB)
-	WORD $0x9109001a	// add x26, x0, #576
-	WORD $0x4e081f56	// mov v22.d[0], x26
-	WORD $0x9109001a	// add x26, x0, #576
-	WORD $0x910cc01b	// add x27, x0, #816
-	BL vg_p384_plain_mul<>(SB)
-	WORD $0x9102401a	// add x26, x0, #144
-	WORD $0x4e081f56	// mov v22.d[0], x26
-	WORD $0x9109001a	// add x26, x0, #576
-	WORD $0x9100001b	// add x27, x0, #0
-	BL vg_p384_plain_sqr<>(SB)
-	WORD $0x9118001a	// add x26, x0, #1536
-	WORD $0x4e081f56	// mov v22.d[0], x26
-	WORD $0x9118001a	// add x26, x0, #1536
-	WORD $0x9102401b	// add x27, x0, #144
-	BL vg_p384_plain_mul<>(SB)
-	WORD $0x9102401a	// add x26, x0, #144
-	WORD $0x4e081f56	// mov v22.d[0], x26
-	WORD $0x9109001a	// add x26, x0, #576
-	WORD $0x9102401b	// add x27, x0, #144
-	BL vg_p384_plain_mul<>(SB)
-	WORD $0x9118c01a	// add x26, x0, #1584
-	WORD $0x4e081f56	// mov v22.d[0], x26
-	WORD $0x9118c01a	// add x26, x0, #1584
-	WORD $0x9102401b	// add x27, x0, #144
-	BL vg_p384_plain_mul<>(SB)
+	BL vg_p384_table_back<>(SB)
 	WORD $0xd2800001	// movz x1, #0, lsl #0
 	WORD $0xd2800002	// movz x2, #0, lsl #0
 	WORD $0x9100001a	// add x26, x0, #0
@@ -48566,6 +47122,541 @@ TEXT vg_p384_sqr_mod_p<>(SB), NOSPLIT|NOFRAME|TOPFRAME, $0-0
 	WORD $0x4e183e73	// umov x19, v19.d[1]
 	RET
 
+TEXT vg_p384_table_head<>(SB), NOSPLIT|NOFRAME|TOPFRAME, $0-0
+	PCALIGN $64
+	WORD $0x4e081fdf	// mov v31.d[0], x30
+	WORD $0x9109c01a	// add x26, x0, #624
+	WORD $0xa9405b51	// ldp x17, x22, [x26, #0]
+	WORD $0xa9412f57	// ldp x23, x11, [x26, #16]
+	WORD $0xa942374c	// ldp x12, x13, [x26, #32]
+	WORD $0x9101801a	// add x26, x0, #96
+	WORD $0xa9005b51	// stp x17, x22, [x26, #0]
+	WORD $0xa9012f57	// stp x23, x11, [x26, #16]
+	WORD $0xa902374c	// stp x12, x13, [x26, #32]
+	WORD $0x9100001a	// add x26, x0, #0
+	WORD $0x4e081f56	// mov v22.d[0], x26
+	WORD $0x910a801a	// add x26, x0, #672
+	WORD $0x9109c01b	// add x27, x0, #624
+	BL vg_p384_plain_mul<>(SB)
+	WORD $0x9100c01a	// add x26, x0, #48
+	WORD $0x4e081f56	// mov v22.d[0], x26
+	WORD $0x910b401a	// add x26, x0, #720
+	WORD $0x9109c01b	// add x27, x0, #624
+	BL vg_p384_plain_mul<>(SB)
+	WORD $0x9100c01a	// add x26, x0, #48
+	WORD $0x4e081f56	// mov v22.d[0], x26
+	WORD $0x9100c01a	// add x26, x0, #48
+	WORD $0x9109c01b	// add x27, x0, #624
+	BL vg_p384_plain_mul<>(SB)
+	WORD $0x9118001a	// add x26, x0, #1536
+	WORD $0x4e081f56	// mov v22.d[0], x26
+	WORD $0x910a801a	// add x26, x0, #672
+	WORD $0x9109c01b	// add x27, x0, #624
+	BL vg_p384_plain_mul<>(SB)
+	BL vg_p384_plain_double<>(SB)
+	WORD $0x9118001a	// add x26, x0, #1536
+	WORD $0x4e081f56	// mov v22.d[0], x26
+	WORD $0x9118001a	// add x26, x0, #1536
+	WORD $0x9103001b	// add x27, x0, #192
+	BL vg_p384_plain_mul<>(SB)
+	WORD $0x9118c01a	// add x26, x0, #1584
+	WORD $0x4e081f56	// mov v22.d[0], x26
+	WORD $0x9103001a	// add x26, x0, #192
+	WORD $0x9103001b	// add x27, x0, #192
+	BL vg_p384_plain_mul_neg<>(SB)
+	WORD $0x910cc01a	// add x26, x0, #816
+	WORD $0x4e081f56	// mov v22.d[0], x26
+	WORD $0x9100001a	// add x26, x0, #0
+	WORD $0x9118001b	// add x27, x0, #1536
+	BL vg_p384_plain_sub<>(SB)
+	WORD $0x9102401a	// add x26, x0, #144
+	WORD $0x4e081f56	// mov v22.d[0], x26
+	WORD $0x910cc01a	// add x26, x0, #816
+	WORD $0x9100001b	// add x27, x0, #0
+	BL vg_p384_plain_sqr<>(SB)
+	WORD $0x9103001a	// add x26, x0, #192
+	WORD $0x4e081f56	// mov v22.d[0], x26
+	WORD $0x9118001a	// add x26, x0, #1536
+	WORD $0x9102401b	// add x27, x0, #144
+	BL vg_p384_plain_mul<>(SB)
+	WORD $0x9100001a	// add x26, x0, #0
+	WORD $0x4e081f56	// mov v22.d[0], x26
+	WORD $0x9100001a	// add x26, x0, #0
+	WORD $0x9102401b	// add x27, x0, #144
+	BL vg_p384_plain_mul<>(SB)
+	WORD $0x9103c01a	// add x26, x0, #240
+	WORD $0x4e081f56	// mov v22.d[0], x26
+	WORD $0x9100c01a	// add x26, x0, #48
+	WORD $0x9118c01b	// add x27, x0, #1584
+	BL vg_p384_plain_sub<>(SB)
+	WORD $0x9104801a	// add x26, x0, #288
+	WORD $0x4e081f56	// mov v22.d[0], x26
+	WORD $0x9100001a	// add x26, x0, #0
+	WORD $0x9103001b	// add x27, x0, #192
+	BL vg_p384_plain_sub<>(SB)
+	WORD $0x9100c01a	// add x26, x0, #48
+	WORD $0x4e081f56	// mov v22.d[0], x26
+	WORD $0x9100c01a	// add x26, x0, #48
+	WORD $0x9104801b	// add x27, x0, #288
+	BL vg_p384_plain_mul<>(SB)
+	WORD $0x9105401a	// add x26, x0, #336
+	WORD $0x4e081f56	// mov v22.d[0], x26
+	WORD $0x9100001a	// add x26, x0, #0
+	WORD $0x9103001b	// add x27, x0, #192
+	BL vg_p384_plain_add<>(SB)
+	WORD $0x9102401a	// add x26, x0, #144
+	WORD $0x4e081f56	// mov v22.d[0], x26
+	WORD $0x9103c01a	// add x26, x0, #240
+	WORD $0x9100001b	// add x27, x0, #0
+	BL vg_p384_plain_sqr<>(SB)
+	WORD $0x9119801a	// add x26, x0, #1632
+	WORD $0x4e081f56	// mov v22.d[0], x26
+	WORD $0x9102401a	// add x26, x0, #144
+	WORD $0x9105401b	// add x27, x0, #336
+	BL vg_p384_plain_sub<>(SB)
+	WORD $0x9104801a	// add x26, x0, #288
+	WORD $0x4e081f56	// mov v22.d[0], x26
+	WORD $0x9100001a	// add x26, x0, #0
+	WORD $0x9119801b	// add x27, x0, #1632
+	BL vg_p384_plain_sub<>(SB)
+	WORD $0x9104801a	// add x26, x0, #288
+	WORD $0x4e081f56	// mov v22.d[0], x26
+	WORD $0x9103c01a	// add x26, x0, #240
+	WORD $0x9104801b	// add x27, x0, #288
+	BL vg_p384_plain_mul<>(SB)
+	WORD $0x911a401a	// add x26, x0, #1680
+	WORD $0x4e081f56	// mov v22.d[0], x26
+	WORD $0x9104801a	// add x26, x0, #288
+	WORD $0x9100c01b	// add x27, x0, #48
+	BL vg_p384_plain_sub<>(SB)
+	WORD $0x9101801a	// add x26, x0, #96
+	WORD $0x4e081f56	// mov v22.d[0], x26
+	WORD $0x9101801a	// add x26, x0, #96
+	WORD $0x910cc01b	// add x27, x0, #816
+	BL vg_p384_plain_mul<>(SB)
+	WORD $0x910d801a	// add x26, x0, #864
+	WORD $0x4e081f56	// mov v22.d[0], x26
+	WORD $0x9100001a	// add x26, x0, #0
+	WORD $0x9119801b	// add x27, x0, #1632
+	BL vg_p384_plain_sub<>(SB)
+	WORD $0x9102401a	// add x26, x0, #144
+	WORD $0x4e081f56	// mov v22.d[0], x26
+	WORD $0x910d801a	// add x26, x0, #864
+	WORD $0x9100001b	// add x27, x0, #0
+	BL vg_p384_plain_sqr<>(SB)
+	WORD $0x9103001a	// add x26, x0, #192
+	WORD $0x4e081f56	// mov v22.d[0], x26
+	WORD $0x9119801a	// add x26, x0, #1632
+	WORD $0x9102401b	// add x27, x0, #144
+	BL vg_p384_plain_mul<>(SB)
+	WORD $0x9100001a	// add x26, x0, #0
+	WORD $0x4e081f56	// mov v22.d[0], x26
+	WORD $0x9100001a	// add x26, x0, #0
+	WORD $0x9102401b	// add x27, x0, #144
+	BL vg_p384_plain_mul<>(SB)
+	WORD $0x9103c01a	// add x26, x0, #240
+	WORD $0x4e081f56	// mov v22.d[0], x26
+	WORD $0x9100c01a	// add x26, x0, #48
+	WORD $0x911a401b	// add x27, x0, #1680
+	BL vg_p384_plain_sub<>(SB)
+	WORD $0x9104801a	// add x26, x0, #288
+	WORD $0x4e081f56	// mov v22.d[0], x26
+	WORD $0x9100001a	// add x26, x0, #0
+	WORD $0x9103001b	// add x27, x0, #192
+	BL vg_p384_plain_sub<>(SB)
+	WORD $0x9100c01a	// add x26, x0, #48
+	WORD $0x4e081f56	// mov v22.d[0], x26
+	WORD $0x9100c01a	// add x26, x0, #48
+	WORD $0x9104801b	// add x27, x0, #288
+	BL vg_p384_plain_mul<>(SB)
+	WORD $0x9105401a	// add x26, x0, #336
+	WORD $0x4e081f56	// mov v22.d[0], x26
+	WORD $0x9100001a	// add x26, x0, #0
+	WORD $0x9103001b	// add x27, x0, #192
+	BL vg_p384_plain_add<>(SB)
+	WORD $0x9102401a	// add x26, x0, #144
+	WORD $0x4e081f56	// mov v22.d[0], x26
+	WORD $0x9103c01a	// add x26, x0, #240
+	WORD $0x9100001b	// add x27, x0, #0
+	BL vg_p384_plain_sqr<>(SB)
+	WORD $0x911b001a	// add x26, x0, #1728
+	WORD $0x4e081f56	// mov v22.d[0], x26
+	WORD $0x9102401a	// add x26, x0, #144
+	WORD $0x9105401b	// add x27, x0, #336
+	BL vg_p384_plain_sub<>(SB)
+	WORD $0x9104801a	// add x26, x0, #288
+	WORD $0x4e081f56	// mov v22.d[0], x26
+	WORD $0x9100001a	// add x26, x0, #0
+	WORD $0x911b001b	// add x27, x0, #1728
+	BL vg_p384_plain_sub<>(SB)
+	WORD $0x9104801a	// add x26, x0, #288
+	WORD $0x4e081f56	// mov v22.d[0], x26
+	WORD $0x9103c01a	// add x26, x0, #240
+	WORD $0x9104801b	// add x27, x0, #288
+	BL vg_p384_plain_mul<>(SB)
+	WORD $0x911bc01a	// add x26, x0, #1776
+	WORD $0x4e081f56	// mov v22.d[0], x26
+	WORD $0x9104801a	// add x26, x0, #288
+	WORD $0x9100c01b	// add x27, x0, #48
+	BL vg_p384_plain_sub<>(SB)
+	WORD $0x9101801a	// add x26, x0, #96
+	WORD $0x4e081f56	// mov v22.d[0], x26
+	WORD $0x9101801a	// add x26, x0, #96
+	WORD $0x910d801b	// add x27, x0, #864
+	BL vg_p384_plain_mul<>(SB)
+	WORD $0x910e401a	// add x26, x0, #912
+	WORD $0x4e081f56	// mov v22.d[0], x26
+	WORD $0x9100001a	// add x26, x0, #0
+	WORD $0x911b001b	// add x27, x0, #1728
+	BL vg_p384_plain_sub<>(SB)
+	WORD $0x9102401a	// add x26, x0, #144
+	WORD $0x4e081f56	// mov v22.d[0], x26
+	WORD $0x910e401a	// add x26, x0, #912
+	WORD $0x9100001b	// add x27, x0, #0
+	BL vg_p384_plain_sqr<>(SB)
+	WORD $0x9103001a	// add x26, x0, #192
+	WORD $0x4e081f56	// mov v22.d[0], x26
+	WORD $0x911b001a	// add x26, x0, #1728
+	WORD $0x9102401b	// add x27, x0, #144
+	BL vg_p384_plain_mul<>(SB)
+	WORD $0x9100001a	// add x26, x0, #0
+	WORD $0x4e081f56	// mov v22.d[0], x26
+	WORD $0x9100001a	// add x26, x0, #0
+	WORD $0x9102401b	// add x27, x0, #144
+	BL vg_p384_plain_mul<>(SB)
+	WORD $0x9103c01a	// add x26, x0, #240
+	WORD $0x4e081f56	// mov v22.d[0], x26
+	WORD $0x9100c01a	// add x26, x0, #48
+	WORD $0x911bc01b	// add x27, x0, #1776
+	BL vg_p384_plain_sub<>(SB)
+	WORD $0x9104801a	// add x26, x0, #288
+	WORD $0x4e081f56	// mov v22.d[0], x26
+	WORD $0x9100001a	// add x26, x0, #0
+	WORD $0x9103001b	// add x27, x0, #192
+	BL vg_p384_plain_sub<>(SB)
+	WORD $0x9100c01a	// add x26, x0, #48
+	WORD $0x4e081f56	// mov v22.d[0], x26
+	WORD $0x9100c01a	// add x26, x0, #48
+	WORD $0x9104801b	// add x27, x0, #288
+	BL vg_p384_plain_mul<>(SB)
+	WORD $0x9105401a	// add x26, x0, #336
+	WORD $0x4e081f56	// mov v22.d[0], x26
+	WORD $0x9100001a	// add x26, x0, #0
+	WORD $0x9103001b	// add x27, x0, #192
+	BL vg_p384_plain_add<>(SB)
+	WORD $0x9102401a	// add x26, x0, #144
+	WORD $0x4e081f56	// mov v22.d[0], x26
+	WORD $0x9103c01a	// add x26, x0, #240
+	WORD $0x9100001b	// add x27, x0, #0
+	BL vg_p384_plain_sqr<>(SB)
+	WORD $0x911c801a	// add x26, x0, #1824
+	WORD $0x4e081f56	// mov v22.d[0], x26
+	WORD $0x9102401a	// add x26, x0, #144
+	WORD $0x9105401b	// add x27, x0, #336
+	BL vg_p384_plain_sub<>(SB)
+	WORD $0x9104801a	// add x26, x0, #288
+	WORD $0x4e081f56	// mov v22.d[0], x26
+	WORD $0x9100001a	// add x26, x0, #0
+	WORD $0x911c801b	// add x27, x0, #1824
+	BL vg_p384_plain_sub<>(SB)
+	WORD $0x9104801a	// add x26, x0, #288
+	WORD $0x4e081f56	// mov v22.d[0], x26
+	WORD $0x9103c01a	// add x26, x0, #240
+	WORD $0x9104801b	// add x27, x0, #288
+	BL vg_p384_plain_mul<>(SB)
+	WORD $0x911d401a	// add x26, x0, #1872
+	WORD $0x4e081f56	// mov v22.d[0], x26
+	WORD $0x9104801a	// add x26, x0, #288
+	WORD $0x9100c01b	// add x27, x0, #48
+	BL vg_p384_plain_sub<>(SB)
+	WORD $0x9101801a	// add x26, x0, #96
+	WORD $0x4e081f56	// mov v22.d[0], x26
+	WORD $0x9101801a	// add x26, x0, #96
+	WORD $0x910e401b	// add x27, x0, #912
+	BL vg_p384_plain_mul<>(SB)
+	WORD $0x910f001a	// add x26, x0, #960
+	WORD $0x4e081f56	// mov v22.d[0], x26
+	WORD $0x9100001a	// add x26, x0, #0
+	WORD $0x911c801b	// add x27, x0, #1824
+	BL vg_p384_plain_sub<>(SB)
+	WORD $0x9102401a	// add x26, x0, #144
+	WORD $0x4e081f56	// mov v22.d[0], x26
+	WORD $0x910f001a	// add x26, x0, #960
+	WORD $0x9100001b	// add x27, x0, #0
+	BL vg_p384_plain_sqr<>(SB)
+	WORD $0x9103001a	// add x26, x0, #192
+	WORD $0x4e081f56	// mov v22.d[0], x26
+	WORD $0x911c801a	// add x26, x0, #1824
+	WORD $0x9102401b	// add x27, x0, #144
+	BL vg_p384_plain_mul<>(SB)
+	WORD $0x9100001a	// add x26, x0, #0
+	WORD $0x4e081f56	// mov v22.d[0], x26
+	WORD $0x9100001a	// add x26, x0, #0
+	WORD $0x9102401b	// add x27, x0, #144
+	BL vg_p384_plain_mul<>(SB)
+	WORD $0x9103c01a	// add x26, x0, #240
+	WORD $0x4e081f56	// mov v22.d[0], x26
+	WORD $0x9100c01a	// add x26, x0, #48
+	WORD $0x911d401b	// add x27, x0, #1872
+	BL vg_p384_plain_sub<>(SB)
+	WORD $0x9104801a	// add x26, x0, #288
+	WORD $0x4e081f56	// mov v22.d[0], x26
+	WORD $0x9100001a	// add x26, x0, #0
+	WORD $0x9103001b	// add x27, x0, #192
+	BL vg_p384_plain_sub<>(SB)
+	WORD $0x9100c01a	// add x26, x0, #48
+	WORD $0x4e081f56	// mov v22.d[0], x26
+	WORD $0x9100c01a	// add x26, x0, #48
+	WORD $0x9104801b	// add x27, x0, #288
+	BL vg_p384_plain_mul<>(SB)
+	WORD $0x9105401a	// add x26, x0, #336
+	WORD $0x4e081f56	// mov v22.d[0], x26
+	WORD $0x9100001a	// add x26, x0, #0
+	WORD $0x9103001b	// add x27, x0, #192
+	BL vg_p384_plain_add<>(SB)
+	WORD $0x9102401a	// add x26, x0, #144
+	WORD $0x4e081f56	// mov v22.d[0], x26
+	WORD $0x9103c01a	// add x26, x0, #240
+	WORD $0x9100001b	// add x27, x0, #0
+	BL vg_p384_plain_sqr<>(SB)
+	WORD $0x911e001a	// add x26, x0, #1920
+	WORD $0x4e081f56	// mov v22.d[0], x26
+	WORD $0x9102401a	// add x26, x0, #144
+	WORD $0x9105401b	// add x27, x0, #336
+	BL vg_p384_plain_sub<>(SB)
+	WORD $0x9104801a	// add x26, x0, #288
+	WORD $0x4e081f56	// mov v22.d[0], x26
+	WORD $0x9100001a	// add x26, x0, #0
+	WORD $0x911e001b	// add x27, x0, #1920
+	BL vg_p384_plain_sub<>(SB)
+	WORD $0x9104801a	// add x26, x0, #288
+	WORD $0x4e081f56	// mov v22.d[0], x26
+	WORD $0x9103c01a	// add x26, x0, #240
+	WORD $0x9104801b	// add x27, x0, #288
+	BL vg_p384_plain_mul<>(SB)
+	WORD $0x911ec01a	// add x26, x0, #1968
+	WORD $0x4e081f56	// mov v22.d[0], x26
+	WORD $0x9104801a	// add x26, x0, #288
+	WORD $0x9100c01b	// add x27, x0, #48
+	BL vg_p384_plain_sub<>(SB)
+	WORD $0x9101801a	// add x26, x0, #96
+	WORD $0x4e081f56	// mov v22.d[0], x26
+	WORD $0x9101801a	// add x26, x0, #96
+	WORD $0x910f001b	// add x27, x0, #960
+	BL vg_p384_plain_mul<>(SB)
+	WORD $0x910fc01a	// add x26, x0, #1008
+	WORD $0x4e081f56	// mov v22.d[0], x26
+	WORD $0x9100001a	// add x26, x0, #0
+	WORD $0x911e001b	// add x27, x0, #1920
+	BL vg_p384_plain_sub<>(SB)
+	WORD $0x9102401a	// add x26, x0, #144
+	WORD $0x4e081f56	// mov v22.d[0], x26
+	WORD $0x910fc01a	// add x26, x0, #1008
+	WORD $0x9100001b	// add x27, x0, #0
+	BL vg_p384_plain_sqr<>(SB)
+	WORD $0x9103001a	// add x26, x0, #192
+	WORD $0x4e081f56	// mov v22.d[0], x26
+	WORD $0x911e001a	// add x26, x0, #1920
+	WORD $0x9102401b	// add x27, x0, #144
+	BL vg_p384_plain_mul<>(SB)
+	WORD $0x9100001a	// add x26, x0, #0
+	WORD $0x4e081f56	// mov v22.d[0], x26
+	WORD $0x9100001a	// add x26, x0, #0
+	WORD $0x9102401b	// add x27, x0, #144
+	BL vg_p384_plain_mul<>(SB)
+	WORD $0x9103c01a	// add x26, x0, #240
+	WORD $0x4e081f56	// mov v22.d[0], x26
+	WORD $0x9100c01a	// add x26, x0, #48
+	WORD $0x911ec01b	// add x27, x0, #1968
+	BL vg_p384_plain_sub<>(SB)
+	WORD $0x9104801a	// add x26, x0, #288
+	WORD $0x4e081f56	// mov v22.d[0], x26
+	WORD $0x9100001a	// add x26, x0, #0
+	WORD $0x9103001b	// add x27, x0, #192
+	BL vg_p384_plain_sub<>(SB)
+	WORD $0x9100c01a	// add x26, x0, #48
+	WORD $0x4e081f56	// mov v22.d[0], x26
+	WORD $0x9100c01a	// add x26, x0, #48
+	WORD $0x9104801b	// add x27, x0, #288
+	BL vg_p384_plain_mul<>(SB)
+	WORD $0x9105401a	// add x26, x0, #336
+	WORD $0x4e081f56	// mov v22.d[0], x26
+	WORD $0x9100001a	// add x26, x0, #0
+	WORD $0x9103001b	// add x27, x0, #192
+	BL vg_p384_plain_add<>(SB)
+	WORD $0x9102401a	// add x26, x0, #144
+	WORD $0x4e081f56	// mov v22.d[0], x26
+	WORD $0x9103c01a	// add x26, x0, #240
+	WORD $0x9100001b	// add x27, x0, #0
+	BL vg_p384_plain_sqr<>(SB)
+	WORD $0x911f801a	// add x26, x0, #2016
+	WORD $0x4e081f56	// mov v22.d[0], x26
+	WORD $0x9102401a	// add x26, x0, #144
+	WORD $0x9105401b	// add x27, x0, #336
+	BL vg_p384_plain_sub<>(SB)
+	WORD $0x9104801a	// add x26, x0, #288
+	WORD $0x4e081f56	// mov v22.d[0], x26
+	WORD $0x9100001a	// add x26, x0, #0
+	WORD $0x911f801b	// add x27, x0, #2016
+	BL vg_p384_plain_sub<>(SB)
+	WORD $0x9104801a	// add x26, x0, #288
+	WORD $0x4e081f56	// mov v22.d[0], x26
+	WORD $0x9103c01a	// add x26, x0, #240
+	WORD $0x9104801b	// add x27, x0, #288
+	BL vg_p384_plain_mul<>(SB)
+	WORD $0x9120401a	// add x26, x0, #2064
+	WORD $0x4e081f56	// mov v22.d[0], x26
+	WORD $0x9104801a	// add x26, x0, #288
+	WORD $0x9100c01b	// add x27, x0, #48
+	BL vg_p384_plain_sub<>(SB)
+	WORD $0x9101801a	// add x26, x0, #96
+	WORD $0x4e081f56	// mov v22.d[0], x26
+	WORD $0x9101801a	// add x26, x0, #96
+	WORD $0x910fc01b	// add x27, x0, #1008
+	BL vg_p384_plain_mul<>(SB)
+	WORD $0x9110801a	// add x26, x0, #1056
+	WORD $0x4e081f56	// mov v22.d[0], x26
+	WORD $0x9100001a	// add x26, x0, #0
+	WORD $0x911f801b	// add x27, x0, #2016
+	BL vg_p384_plain_sub<>(SB)
+	WORD $0x9102401a	// add x26, x0, #144
+	WORD $0x4e081f56	// mov v22.d[0], x26
+	WORD $0x9110801a	// add x26, x0, #1056
+	WORD $0x9100001b	// add x27, x0, #0
+	BL vg_p384_plain_sqr<>(SB)
+	WORD $0x9103001a	// add x26, x0, #192
+	WORD $0x4e081f56	// mov v22.d[0], x26
+	WORD $0x911f801a	// add x26, x0, #2016
+	WORD $0x9102401b	// add x27, x0, #144
+	BL vg_p384_plain_mul<>(SB)
+	WORD $0x9100001a	// add x26, x0, #0
+	WORD $0x4e081f56	// mov v22.d[0], x26
+	WORD $0x9100001a	// add x26, x0, #0
+	WORD $0x9102401b	// add x27, x0, #144
+	BL vg_p384_plain_mul<>(SB)
+	WORD $0x9103c01a	// add x26, x0, #240
+	WORD $0x4e081f56	// mov v22.d[0], x26
+	WORD $0x9100c01a	// add x26, x0, #48
+	WORD $0x9120401b	// add x27, x0, #2064
+	BL vg_p384_plain_sub<>(SB)
+	WORD $0x9104801a	// add x26, x0, #288
+	WORD $0x4e081f56	// mov v22.d[0], x26
+	WORD $0x9100001a	// add x26, x0, #0
+	WORD $0x9103001b	// add x27, x0, #192
+	BL vg_p384_plain_sub<>(SB)
+	WORD $0x9100c01a	// add x26, x0, #48
+	WORD $0x4e081f56	// mov v22.d[0], x26
+	WORD $0x9100c01a	// add x26, x0, #48
+	WORD $0x9104801b	// add x27, x0, #288
+	BL vg_p384_plain_mul<>(SB)
+	WORD $0x9105401a	// add x26, x0, #336
+	WORD $0x4e081f56	// mov v22.d[0], x26
+	WORD $0x9100001a	// add x26, x0, #0
+	WORD $0x9103001b	// add x27, x0, #192
+	BL vg_p384_plain_add<>(SB)
+	WORD $0x9102401a	// add x26, x0, #144
+	WORD $0x4e081f56	// mov v22.d[0], x26
+	WORD $0x9103c01a	// add x26, x0, #240
+	WORD $0x9100001b	// add x27, x0, #0
+	BL vg_p384_plain_sqr<>(SB)
+	WORD $0x9121001a	// add x26, x0, #2112
+	WORD $0x4e081f56	// mov v22.d[0], x26
+	WORD $0x9102401a	// add x26, x0, #144
+	WORD $0x9105401b	// add x27, x0, #336
+	BL vg_p384_plain_sub<>(SB)
+	WORD $0x9104801a	// add x26, x0, #288
+	WORD $0x4e081f56	// mov v22.d[0], x26
+	WORD $0x9100001a	// add x26, x0, #0
+	WORD $0x9121001b	// add x27, x0, #2112
+	BL vg_p384_plain_sub<>(SB)
+	WORD $0x9104801a	// add x26, x0, #288
+	WORD $0x4e081f56	// mov v22.d[0], x26
+	WORD $0x9103c01a	// add x26, x0, #240
+	WORD $0x9104801b	// add x27, x0, #288
+	BL vg_p384_plain_mul<>(SB)
+	WORD $0x9121c01a	// add x26, x0, #2160
+	WORD $0x4e081f56	// mov v22.d[0], x26
+	WORD $0x9104801a	// add x26, x0, #288
+	WORD $0x9100c01b	// add x27, x0, #48
+	BL vg_p384_plain_sub<>(SB)
+	WORD $0x9101801a	// add x26, x0, #96
+	WORD $0x4e081f56	// mov v22.d[0], x26
+	WORD $0x9101801a	// add x26, x0, #96
+	WORD $0x9110801b	// add x27, x0, #1056
+	BL vg_p384_plain_mul<>(SB)
+	WORD $0x9111401a	// add x26, x0, #1104
+	WORD $0x4e081f56	// mov v22.d[0], x26
+	WORD $0x9100001a	// add x26, x0, #0
+	WORD $0x9121001b	// add x27, x0, #2112
+	BL vg_p384_plain_sub<>(SB)
+	WORD $0x9102401a	// add x26, x0, #144
+	WORD $0x4e081f56	// mov v22.d[0], x26
+	WORD $0x9111401a	// add x26, x0, #1104
+	WORD $0x9100001b	// add x27, x0, #0
+	BL vg_p384_plain_sqr<>(SB)
+	WORD $0x9103001a	// add x26, x0, #192
+	WORD $0x4e081f56	// mov v22.d[0], x26
+	WORD $0x9121001a	// add x26, x0, #2112
+	WORD $0x9102401b	// add x27, x0, #144
+	BL vg_p384_plain_mul<>(SB)
+	WORD $0x9100001a	// add x26, x0, #0
+	WORD $0x4e081f56	// mov v22.d[0], x26
+	WORD $0x9100001a	// add x26, x0, #0
+	WORD $0x9102401b	// add x27, x0, #144
+	BL vg_p384_plain_mul<>(SB)
+	WORD $0x9103c01a	// add x26, x0, #240
+	WORD $0x4e081f56	// mov v22.d[0], x26
+	WORD $0x9100c01a	// add x26, x0, #48
+	WORD $0x9121c01b	// add x27, x0, #2160
+	BL vg_p384_plain_sub<>(SB)
+	WORD $0x9104801a	// add x26, x0, #288
+	WORD $0x4e081f56	// mov v22.d[0], x26
+	WORD $0x9100001a	// add x26, x0, #0
+	WORD $0x9103001b	// add x27, x0, #192
+	BL vg_p384_plain_sub<>(SB)
+	WORD $0x9100c01a	// add x26, x0, #48
+	WORD $0x4e081f56	// mov v22.d[0], x26
+	WORD $0x9100c01a	// add x26, x0, #48
+	WORD $0x9104801b	// add x27, x0, #288
+	BL vg_p384_plain_mul<>(SB)
+	WORD $0x9105401a	// add x26, x0, #336
+	WORD $0x4e081f56	// mov v22.d[0], x26
+	WORD $0x9100001a	// add x26, x0, #0
+	WORD $0x9103001b	// add x27, x0, #192
+	BL vg_p384_plain_add<>(SB)
+	WORD $0x9102401a	// add x26, x0, #144
+	WORD $0x4e081f56	// mov v22.d[0], x26
+	WORD $0x9103c01a	// add x26, x0, #240
+	WORD $0x9100001b	// add x27, x0, #0
+	BL vg_p384_plain_sqr<>(SB)
+	WORD $0x9122801a	// add x26, x0, #2208
+	WORD $0x4e081f56	// mov v22.d[0], x26
+	WORD $0x9102401a	// add x26, x0, #144
+	WORD $0x9105401b	// add x27, x0, #336
+	BL vg_p384_plain_sub<>(SB)
+	WORD $0x9104801a	// add x26, x0, #288
+	WORD $0x4e081f56	// mov v22.d[0], x26
+	WORD $0x9100001a	// add x26, x0, #0
+	WORD $0x9122801b	// add x27, x0, #2208
+	BL vg_p384_plain_sub<>(SB)
+	WORD $0x9104801a	// add x26, x0, #288
+	WORD $0x4e081f56	// mov v22.d[0], x26
+	WORD $0x9103c01a	// add x26, x0, #240
+	WORD $0x9104801b	// add x27, x0, #288
+	BL vg_p384_plain_mul<>(SB)
+	WORD $0x9123401a	// add x26, x0, #2256
+	WORD $0x4e081f56	// mov v22.d[0], x26
+	WORD $0x9104801a	// add x26, x0, #288
+	WORD $0x9100c01b	// add x27, x0, #48
+	BL vg_p384_plain_sub<>(SB)
+	WORD $0x9101801a	// add x26, x0, #96
+	WORD $0x4e081f56	// mov v22.d[0], x26
+	WORD $0x9101801a	// add x26, x0, #96
+	WORD $0x9111401b	// add x27, x0, #1104
+	BL vg_p384_plain_mul<>(SB)
+	WORD $0x4e083ffe	// umov x30, v31.d[0]
+	RET
+
 TEXT vg_p384_plain_double<>(SB), NOSPLIT|NOFRAME|TOPFRAME, $0-0
 	PCALIGN $64
 	WORD $0x4e181e76	// mov v22.d[1], x19
@@ -50461,6 +49552,207 @@ TEXT vg_p384_plain_double<>(SB), NOSPLIT|NOFRAME|TOPFRAME, $0-0
 	WORD $0xf9002805	// str x5, [x0, #80]
 	WORD $0xf9002c15	// str x21, [x0, #88]
 	WORD $0x4e183ed3	// umov x19, v22.d[1]
+	RET
+
+TEXT vg_p384_table_back<>(SB), NOSPLIT|NOFRAME|TOPFRAME, $0-0
+	PCALIGN $64
+	WORD $0x4e081fdf	// mov v31.d[0], x30
+	WORD $0x9102401a	// add x26, x0, #144
+	WORD $0x4e081f56	// mov v22.d[0], x26
+	WORD $0x9109001a	// add x26, x0, #576
+	WORD $0x9100001b	// add x27, x0, #0
+	BL vg_p384_plain_sqr<>(SB)
+	WORD $0x9122801a	// add x26, x0, #2208
+	WORD $0x4e081f56	// mov v22.d[0], x26
+	WORD $0x9122801a	// add x26, x0, #2208
+	WORD $0x9102401b	// add x27, x0, #144
+	BL vg_p384_plain_mul<>(SB)
+	WORD $0x9102401a	// add x26, x0, #144
+	WORD $0x4e081f56	// mov v22.d[0], x26
+	WORD $0x9109001a	// add x26, x0, #576
+	WORD $0x9102401b	// add x27, x0, #144
+	BL vg_p384_plain_mul<>(SB)
+	WORD $0x9123401a	// add x26, x0, #2256
+	WORD $0x4e081f56	// mov v22.d[0], x26
+	WORD $0x9123401a	// add x26, x0, #2256
+	WORD $0x9102401b	// add x27, x0, #144
+	BL vg_p384_plain_mul<>(SB)
+	WORD $0x9109001a	// add x26, x0, #576
+	WORD $0x4e081f56	// mov v22.d[0], x26
+	WORD $0x9109001a	// add x26, x0, #576
+	WORD $0x9111401b	// add x27, x0, #1104
+	BL vg_p384_plain_mul<>(SB)
+	WORD $0x9102401a	// add x26, x0, #144
+	WORD $0x4e081f56	// mov v22.d[0], x26
+	WORD $0x9109001a	// add x26, x0, #576
+	WORD $0x9100001b	// add x27, x0, #0
+	BL vg_p384_plain_sqr<>(SB)
+	WORD $0x9121001a	// add x26, x0, #2112
+	WORD $0x4e081f56	// mov v22.d[0], x26
+	WORD $0x9121001a	// add x26, x0, #2112
+	WORD $0x9102401b	// add x27, x0, #144
+	BL vg_p384_plain_mul<>(SB)
+	WORD $0x9102401a	// add x26, x0, #144
+	WORD $0x4e081f56	// mov v22.d[0], x26
+	WORD $0x9109001a	// add x26, x0, #576
+	WORD $0x9102401b	// add x27, x0, #144
+	BL vg_p384_plain_mul<>(SB)
+	WORD $0x9121c01a	// add x26, x0, #2160
+	WORD $0x4e081f56	// mov v22.d[0], x26
+	WORD $0x9121c01a	// add x26, x0, #2160
+	WORD $0x9102401b	// add x27, x0, #144
+	BL vg_p384_plain_mul<>(SB)
+	WORD $0x9109001a	// add x26, x0, #576
+	WORD $0x4e081f56	// mov v22.d[0], x26
+	WORD $0x9109001a	// add x26, x0, #576
+	WORD $0x9110801b	// add x27, x0, #1056
+	BL vg_p384_plain_mul<>(SB)
+	WORD $0x9102401a	// add x26, x0, #144
+	WORD $0x4e081f56	// mov v22.d[0], x26
+	WORD $0x9109001a	// add x26, x0, #576
+	WORD $0x9100001b	// add x27, x0, #0
+	BL vg_p384_plain_sqr<>(SB)
+	WORD $0x911f801a	// add x26, x0, #2016
+	WORD $0x4e081f56	// mov v22.d[0], x26
+	WORD $0x911f801a	// add x26, x0, #2016
+	WORD $0x9102401b	// add x27, x0, #144
+	BL vg_p384_plain_mul<>(SB)
+	WORD $0x9102401a	// add x26, x0, #144
+	WORD $0x4e081f56	// mov v22.d[0], x26
+	WORD $0x9109001a	// add x26, x0, #576
+	WORD $0x9102401b	// add x27, x0, #144
+	BL vg_p384_plain_mul<>(SB)
+	WORD $0x9120401a	// add x26, x0, #2064
+	WORD $0x4e081f56	// mov v22.d[0], x26
+	WORD $0x9120401a	// add x26, x0, #2064
+	WORD $0x9102401b	// add x27, x0, #144
+	BL vg_p384_plain_mul<>(SB)
+	WORD $0x9109001a	// add x26, x0, #576
+	WORD $0x4e081f56	// mov v22.d[0], x26
+	WORD $0x9109001a	// add x26, x0, #576
+	WORD $0x910fc01b	// add x27, x0, #1008
+	BL vg_p384_plain_mul<>(SB)
+	WORD $0x9102401a	// add x26, x0, #144
+	WORD $0x4e081f56	// mov v22.d[0], x26
+	WORD $0x9109001a	// add x26, x0, #576
+	WORD $0x9100001b	// add x27, x0, #0
+	BL vg_p384_plain_sqr<>(SB)
+	WORD $0x911e001a	// add x26, x0, #1920
+	WORD $0x4e081f56	// mov v22.d[0], x26
+	WORD $0x911e001a	// add x26, x0, #1920
+	WORD $0x9102401b	// add x27, x0, #144
+	BL vg_p384_plain_mul<>(SB)
+	WORD $0x9102401a	// add x26, x0, #144
+	WORD $0x4e081f56	// mov v22.d[0], x26
+	WORD $0x9109001a	// add x26, x0, #576
+	WORD $0x9102401b	// add x27, x0, #144
+	BL vg_p384_plain_mul<>(SB)
+	WORD $0x911ec01a	// add x26, x0, #1968
+	WORD $0x4e081f56	// mov v22.d[0], x26
+	WORD $0x911ec01a	// add x26, x0, #1968
+	WORD $0x9102401b	// add x27, x0, #144
+	BL vg_p384_plain_mul<>(SB)
+	WORD $0x9109001a	// add x26, x0, #576
+	WORD $0x4e081f56	// mov v22.d[0], x26
+	WORD $0x9109001a	// add x26, x0, #576
+	WORD $0x910f001b	// add x27, x0, #960
+	BL vg_p384_plain_mul<>(SB)
+	WORD $0x9102401a	// add x26, x0, #144
+	WORD $0x4e081f56	// mov v22.d[0], x26
+	WORD $0x9109001a	// add x26, x0, #576
+	WORD $0x9100001b	// add x27, x0, #0
+	BL vg_p384_plain_sqr<>(SB)
+	WORD $0x911c801a	// add x26, x0, #1824
+	WORD $0x4e081f56	// mov v22.d[0], x26
+	WORD $0x911c801a	// add x26, x0, #1824
+	WORD $0x9102401b	// add x27, x0, #144
+	BL vg_p384_plain_mul<>(SB)
+	WORD $0x9102401a	// add x26, x0, #144
+	WORD $0x4e081f56	// mov v22.d[0], x26
+	WORD $0x9109001a	// add x26, x0, #576
+	WORD $0x9102401b	// add x27, x0, #144
+	BL vg_p384_plain_mul<>(SB)
+	WORD $0x911d401a	// add x26, x0, #1872
+	WORD $0x4e081f56	// mov v22.d[0], x26
+	WORD $0x911d401a	// add x26, x0, #1872
+	WORD $0x9102401b	// add x27, x0, #144
+	BL vg_p384_plain_mul<>(SB)
+	WORD $0x9109001a	// add x26, x0, #576
+	WORD $0x4e081f56	// mov v22.d[0], x26
+	WORD $0x9109001a	// add x26, x0, #576
+	WORD $0x910e401b	// add x27, x0, #912
+	BL vg_p384_plain_mul<>(SB)
+	WORD $0x9102401a	// add x26, x0, #144
+	WORD $0x4e081f56	// mov v22.d[0], x26
+	WORD $0x9109001a	// add x26, x0, #576
+	WORD $0x9100001b	// add x27, x0, #0
+	BL vg_p384_plain_sqr<>(SB)
+	WORD $0x911b001a	// add x26, x0, #1728
+	WORD $0x4e081f56	// mov v22.d[0], x26
+	WORD $0x911b001a	// add x26, x0, #1728
+	WORD $0x9102401b	// add x27, x0, #144
+	BL vg_p384_plain_mul<>(SB)
+	WORD $0x9102401a	// add x26, x0, #144
+	WORD $0x4e081f56	// mov v22.d[0], x26
+	WORD $0x9109001a	// add x26, x0, #576
+	WORD $0x9102401b	// add x27, x0, #144
+	BL vg_p384_plain_mul<>(SB)
+	WORD $0x911bc01a	// add x26, x0, #1776
+	WORD $0x4e081f56	// mov v22.d[0], x26
+	WORD $0x911bc01a	// add x26, x0, #1776
+	WORD $0x9102401b	// add x27, x0, #144
+	BL vg_p384_plain_mul<>(SB)
+	WORD $0x9109001a	// add x26, x0, #576
+	WORD $0x4e081f56	// mov v22.d[0], x26
+	WORD $0x9109001a	// add x26, x0, #576
+	WORD $0x910d801b	// add x27, x0, #864
+	BL vg_p384_plain_mul<>(SB)
+	WORD $0x9102401a	// add x26, x0, #144
+	WORD $0x4e081f56	// mov v22.d[0], x26
+	WORD $0x9109001a	// add x26, x0, #576
+	WORD $0x9100001b	// add x27, x0, #0
+	BL vg_p384_plain_sqr<>(SB)
+	WORD $0x9119801a	// add x26, x0, #1632
+	WORD $0x4e081f56	// mov v22.d[0], x26
+	WORD $0x9119801a	// add x26, x0, #1632
+	WORD $0x9102401b	// add x27, x0, #144
+	BL vg_p384_plain_mul<>(SB)
+	WORD $0x9102401a	// add x26, x0, #144
+	WORD $0x4e081f56	// mov v22.d[0], x26
+	WORD $0x9109001a	// add x26, x0, #576
+	WORD $0x9102401b	// add x27, x0, #144
+	BL vg_p384_plain_mul<>(SB)
+	WORD $0x911a401a	// add x26, x0, #1680
+	WORD $0x4e081f56	// mov v22.d[0], x26
+	WORD $0x911a401a	// add x26, x0, #1680
+	WORD $0x9102401b	// add x27, x0, #144
+	BL vg_p384_plain_mul<>(SB)
+	WORD $0x9109001a	// add x26, x0, #576
+	WORD $0x4e081f56	// mov v22.d[0], x26
+	WORD $0x9109001a	// add x26, x0, #576
+	WORD $0x910cc01b	// add x27, x0, #816
+	BL vg_p384_plain_mul<>(SB)
+	WORD $0x9102401a	// add x26, x0, #144
+	WORD $0x4e081f56	// mov v22.d[0], x26
+	WORD $0x9109001a	// add x26, x0, #576
+	WORD $0x9100001b	// add x27, x0, #0
+	BL vg_p384_plain_sqr<>(SB)
+	WORD $0x9118001a	// add x26, x0, #1536
+	WORD $0x4e081f56	// mov v22.d[0], x26
+	WORD $0x9118001a	// add x26, x0, #1536
+	WORD $0x9102401b	// add x27, x0, #144
+	BL vg_p384_plain_mul<>(SB)
+	WORD $0x9102401a	// add x26, x0, #144
+	WORD $0x4e081f56	// mov v22.d[0], x26
+	WORD $0x9109001a	// add x26, x0, #576
+	WORD $0x9102401b	// add x27, x0, #144
+	BL vg_p384_plain_mul<>(SB)
+	WORD $0x9118c01a	// add x26, x0, #1584
+	WORD $0x4e081f56	// mov v22.d[0], x26
+	WORD $0x9118c01a	// add x26, x0, #1584
+	WORD $0x9102401b	// add x27, x0, #144
+	BL vg_p384_plain_mul<>(SB)
+	WORD $0x4e083ffe	// umov x30, v31.d[0]
 	RET
 
 TEXT vg_p521_check_point<>(SB), NOSPLIT|NOFRAME|TOPFRAME, $0-0
