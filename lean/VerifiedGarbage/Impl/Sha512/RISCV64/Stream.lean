@@ -19,8 +19,9 @@ implementation (`Impl/Sha512/PPC64LE/Stream.lean`) and of SHA-256's on RISC-V
 * `finalize(state = a0, count = a1, out = a2)` pads the buffered bytes (one or
   two blocks), compresses them and writes the final hash value; SHA-384's,
   SHA-512/256's and SHA-512/224's `finalize` write its first 48, 32 and 28
-  bytes. Each calls `vg_sha512_digest_words` (`digestWords`) for the whole
-  words, once per message, rather than inlining them.
+  bytes. Each but SHA-384's calls `vg_sha512_digest_words` (`digestWords`)
+  for the whole words, once per message, rather than inlining them; SHA-384's
+  inlines them, as it measured slower with the call.
 
 `update`'s long path and `finalize` run in a frame of `frameBytes` bytes on the stack
 (`alloc`), whose first 144 bytes are the scratch space of the compression
@@ -193,9 +194,9 @@ def wordsFrom : Nat → List Nat → Prog isa
     .seq (.block [.li .t0 a]) (.ite (.eq .a2 .t0) (.block []) (.seq (.block (outRange a b)) (wordsFrom b ts)))
 
 /-- `vg_sha512_digest_words(n = a2)`, the first `n` words (3, 4, 6 or 8) of
-the hash value at `s1` to `s3`, big-endian: the digest every `finalize` of
-the family writes, which it calls rather than inlining (SHA-512/224's
-writes the 4 bytes after the first 3 words itself). It writes only `t0`,
+the hash value at `s1` to `s3`, big-endian: the digest a `finalize` of the
+family writes when it calls it rather than inlining it (all but SHA-384's;
+SHA-512/224's writes the 4 bytes after the first 3 words itself). It writes only `t0`,
 `t1`, `t2` and `t4`. -/
 def digestWords : Prog isa := .seq (.block (outRange 0 3)) (wordsFrom 3 [4, 6, 8])
 
@@ -225,9 +226,9 @@ def finalize : Prog isa := finalizeWith (digestCall 8)
 
 SHA-384's and SHA-512/256's `finalize` write the first 6 and 4 words of the
 final hash value, SHA-512/224's the first 3 and the high half of the fourth
-(28 bytes). -/
+(28 bytes). SHA-384's writes its words inline. -/
 
-def finalize384 : Prog isa := finalizeWith (digestCall 6)
+def finalize384 : Prog isa := finalizeWith (.block ((List.range 6).flatMap outW))
 def finalize512_256 : Prog isa := finalizeWith (digestCall 4)
 def finalize512_224 : Prog isa := finalizeWith (.seq (digestCall 3) (.block (outHi 3)))
 

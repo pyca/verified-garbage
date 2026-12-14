@@ -27,7 +27,8 @@ Untrusted: everything here is checked by Lean. The structure of the PPC64LE
 proof (`Proof/Sha256/PPC64LE/Stream/Finalize.lean`), in a frame on the stack
 (`WP.alloc`), with the message length and the digest stored a byte at a
 time (`storeBE_ok`), the digest by a call of `vg_sha256_digest_words`
-(`digestCall_ok`).
+(`digestCall_ok`) or inline (`out_upto`), as `finalizeWith` chooses
+(`digestOut_ok`).
 -/
 
 @[expose] public section
@@ -501,9 +502,8 @@ def prologue : List Instr :=
     .li .t1 0x80, .add .t3 .s1 .s5, .store .b .t1 .t3 32, .addi .s5 .s5 1,
     .addi .s6 .s5 7, .shift .srl .d .s6 .s6 6]
 
-theorem finalize_eq : finalizeMainWith N = .seq (.block (save ++ prologue))
-    (.seq (.loop finalizeBody (.zero .s6))
-      (.seq (digestCall N) (.block restore))) := rfl
+theorem finalize_eq (call : Bool) : finalizeMainWith call N = .seq (.block (save ++ prologue))
+    (.seq (.loop finalizeBody (.zero .s6)) (digestOut call N)) := rfl
 
 /-- The state the frame's body starts in. -/
 abbrev inner (s₀ : State) : State := allocd frameBytes s₀
@@ -809,15 +809,24 @@ theorem digestCall_ok {s₀ : State} (hp : Pre N s₀) (hN : N = 7 ∨ N = 8) {s
     (by rw [State.callEntry_gpr _ (by decide), u₁.gpr])
   exact ⟨_, s', Exec.call (call_callEntry s₁) he (by simp only [isa, RISCV64.ret, hra, ↓reduceIte]), h'⟩
 
+/-- The digest and the epilogue, by the call or inline. -/
+theorem digestOut_ok {call : Bool} {s₀ : State} (hp : Pre N s₀) (hN : N ≤ 8) (hc : call = true → N = 7 ∨ N = 8)
+    {sD : State} (hD : Done s₀ sD) : WP isa (digestOut call N) sD (Post N s₀) := by
+  cases call
+  · have := out_upto hp hN hD (Nat.le_refl N) (rest := restore) (fun s h => epilogue_ok hp hN hD h) N
+      (Nat.le_refl _) sD ⟨hD.1.rd, hD.1.wr, fun _ _ => rfl, rfl, by simp [writeBytes_nil]⟩
+    rw [Nat.sub_self, List.drop_zero] at this
+    exact this
+  · exact WP.seq (WP.mono (digestCall_ok hp (hc rfl) hD) fun _ h => epilogue_ok hp hN hD h)
+
 theorem prologue_nv : ∀ r ∈ nvRegs, ∀ i ∈ instrs (.block (save ++ prologue) : Prog isa),
     dstOf i ≠ some r := keepsN_all _ (by decide)
 
 /-- `finalize`'s body, in its frame: the callee-saved registers are kept. -/
-theorem correctMain {s₀ : State} (hp : Pre N s₀) (hN : N = 7 ∨ N = 8)
-    (hu : ∀ r ∈ untouched, ∀ i ∈ instrs (finalizeMainWith N), dstOf i ≠ some r)
-    (hnvo : ∀ r ∈ nvRegs, ∀ i ∈ instrs (.seq (digestCall N) (.block restore) : Prog isa),
-      dstOf i ≠ some r) :
-    WP isa (finalizeMainWith N) (inner s₀) fun s' => (∀ r ∈ preserved, s'.gpr r = s₀.gpr r) ∧
+theorem correctMain {call : Bool} {s₀ : State} (hp : Pre N s₀) (hN : N ≤ 8) (hc : call = true → N = 7 ∨ N = 8)
+    (hu : ∀ r ∈ untouched, ∀ i ∈ instrs (finalizeMainWith call N), dstOf i ≠ some r)
+    (hnvo : ∀ r ∈ nvRegs, ∀ i ∈ instrs (digestOut call N), dstOf i ≠ some r) :
+    WP isa (finalizeMainWith call N) (inner s₀) fun s' => (∀ r ∈ preserved, s'.gpr r = s₀.gpr r) ∧
       s'.gpr .ra = s₀.gpr .ra ∧ s'.sp = scr s₀ ∧ s'.wr = scR s₀ :: s₀.wr ∧
       (Proof.Sha256.finalizeNRISCV64 N).post s₀ s' := by
   refine WP.mono (WP.gprs (Q := fun (s' : State) => Post N s₀ s' ∧ ∀ r ∈ nvRegs, s'.gpr r = s₀.gpr r) ?_
@@ -836,8 +845,7 @@ theorem correctMain {s₀ : State} (hp : Pre N s₀) (hN : N = 7 ∨ N = 8)
       rcases h with ⟨he, hD⟩ | ⟨he, rfl, hL'⟩
       · exact .inl ⟨he, hD, hnv''⟩
       · exact .inr ⟨he, 0, by omega_using [], ⟨0, hL'⟩, hnv''⟩
-    · refine WP.mono (WP.gprs (rs := nvRegs)
-        (WP.seq (WP.mono (digestCall_ok hp hN hD) fun s h => epilogue_ok hp (by omega_using [hN]) hD h)) hnvo)
+    · refine WP.mono (WP.gprs (rs := nvRegs) (digestOut_ok hp hN hc hD) hnvo)
         fun s' ⟨h, hnv'⟩ => ⟨h, fun r hr => (hnv' r hr).trans (hnvD r hr)⟩
   · have key : ∀ r ∈ preserved, r ∈ untouched ∨ r ∈ nvRegs ∨ r ∈ saved.map Prod.fst := by decide
     rcases key r hr with hr' | hr' | hr'
@@ -846,13 +854,12 @@ theorem correctMain {s₀ : State} (hp : Pre N s₀) (hN : N = 7 ∨ N = 8)
     · obtain ⟨p, hp', rfl⟩ := List.mem_map.mp hr'
       exact hsv p hp'
 
-theorem correctN {s₀ : State} (hp : Pre N s₀) (hN : N = 7 ∨ N = 8)
-    (hu : ∀ r ∈ untouched, ∀ i ∈ instrs (finalizeMainWith N), dstOf i ≠ some r)
-    (hnvo : ∀ r ∈ nvRegs, ∀ i ∈ instrs (.seq (digestCall N) (.block restore) : Prog isa),
-      dstOf i ≠ some r) :
-    WP isa (finalizeWith N) s₀ fun s' => abiPreserved s₀ s' ∧ (Proof.Sha256.finalizeNRISCV64 N).post s₀ s' := by
+theorem correctN {call : Bool} {s₀ : State} (hp : Pre N s₀) (hN : N ≤ 8) (hc : call = true → N = 7 ∨ N = 8)
+    (hu : ∀ r ∈ untouched, ∀ i ∈ instrs (finalizeMainWith call N), dstOf i ≠ some r)
+    (hnvo : ∀ r ∈ nvRegs, ∀ i ∈ instrs (digestOut call N), dstOf i ≠ some r) :
+    WP isa (finalizeWith call N) s₀ fun s' => abiPreserved s₀ s' ∧ (Proof.Sha256.finalizeNRISCV64 N).post s₀ s' := by
   refine WP.alloc (by decide) (by simp only [frameBytes]; exact hp.sp144)
-    (WP.mono (correctMain hp hN hu hnvo) fun s' ⟨hk, hra, hsp, hwr, hpost⟩ m u f => ?_)
+    (WP.mono (correctMain hp hN hc hu hnvo) fun s' ⟨hk, hra, hsp, hwr, hpost⟩ m u f => ?_)
   rw [freed_eq (by rw [hwr]; rfl) (by rw [hsp]; rfl)]
   -- The `free` loses the frame's bytes, which lie apart from the digest.
   refine ⟨⟨hk, rfl, hra⟩, fun iv msg hr hc => Eq.trans ?_ (hpost iv msg hr hc)⟩
@@ -863,10 +870,10 @@ theorem finalHash_length (iv : HashValue) (m : List Byte) : (Spec.Sha256.finalHa
     (Nat.le_refl _)
   rwa [List.take_of_length_le (by simp)] at this
 
-theorem untouched_8 : ∀ r ∈ untouched, ∀ i ∈ instrs (finalizeMainWith 8), dstOf i ≠ some r :=
+theorem untouched_8 : ∀ r ∈ untouched, ∀ i ∈ instrs (finalizeMainWith true 8), dstOf i ≠ some r :=
   keepsU_all _ (by rw [← Code.allInstrs_eq]; lit_decide)
 
-theorem untouched_7 : ∀ r ∈ untouched, ∀ i ∈ instrs (finalizeMainWith 7), dstOf i ≠ some r :=
+theorem untouched_7 : ∀ r ∈ untouched, ∀ i ∈ instrs (finalizeMainWith false 7), dstOf i ≠ some r :=
   keepsU_all _ (by rw [← Code.allInstrs_eq]; lit_decide)
 
 /-- The initial taint: only the arguments are public. -/
@@ -887,29 +894,28 @@ def sat (N : Nat) : State where
   rd := []
   wr := [⟨0x1000, 96⟩, ⟨0x2000, 4 * N⟩]
 
-theorem finalizeN_verified (hN : N = 7 ∨ N = 8)
-    (hu : ∀ r ∈ untouched, ∀ i ∈ instrs (finalizeMainWith N), dstOf i ≠ some r)
-    (hnvo : ∀ r ∈ nvRegs, ∀ i ∈ instrs (.seq (digestCall N) (.block restore) : Prog isa),
-      dstOf i ≠ some r)
+theorem finalizeN_verified {call : Bool} (hN : N ≤ 8) (hc : call = true → N = 7 ∨ N = 8)
+    (hu : ∀ r ∈ untouched, ∀ i ∈ instrs (finalizeMainWith call N), dstOf i ≠ some r)
+    (hnvo : ∀ r ∈ nvRegs, ∀ i ∈ instrs (digestOut call N), dstOf i ≠ some r)
     (hct : ConstantTime RISCV64.isa (Proof.Sha256.finalizeNRISCV64 N).pre (Proof.Sha256.finalizeNRISCV64 N).pub
-      (finalizeWith N))
+      (finalizeWith call N))
     (hsat : ∃ s, (Proof.Sha256.finalizeNRISCV64 N).pre s) :
-    Verified RISCV64.target (finalizeWith N) (Proof.Sha256.finalizeNRISCV64 N) := by
+    Verified RISCV64.target (finalizeWith call N) (Proof.Sha256.finalizeNRISCV64 N) := by
   refine ⟨fun s hs => ?_, hct, hsat⟩
-  obtain ⟨t, s', he, h⟩ := correctN (preN_of hs) hN hu hnvo
+  obtain ⟨t, s', he, h⟩ := correctN (preN_of hs) hN hc hu hnvo
   exact ⟨t, s', he, h⟩
 
 /-- SHA-256's `finalize`, all 8 words. -/
 theorem finalize_verified : Verified RISCV64.target finalize (Proof.Sha256.finalizeNRISCV64 8) :=
-  finalizeN_verified (by decide) untouched_8 (keepsN_all _ (by decide))
+  finalizeN_verified (by decide) (by decide) untouched_8 (keepsN_all _ (by decide))
     (VG.Taint.constantTime_of_exists (A := taint) (Taint.ofRegs [.a0, .a1, .a2])
       (fun _ _ _ _ hp => agree₀ hp) (by taint_decide_sum [VG.Proof.Sha256.RISCV64.compressSum]))
     ⟨sat 8, rfl, rfl, Region.disjoint_of_sep (by decide), by decide, by decide,
       Region.disjoint_of_sep (by decide), Region.disjoint_of_sep (by decide)⟩
 
-/-- SHA-224's `finalize`, the first 7 words. -/
+/-- SHA-224's `finalize`, the first 7 words, inline. -/
 theorem finalize224_verified : Verified RISCV64.target finalize224 (Proof.Sha256.finalizeNRISCV64 7) :=
-  finalizeN_verified (by decide) untouched_7 (keepsN_all _ (by decide))
+  finalizeN_verified (by decide) (by decide) untouched_7 (keepsN_all _ (by decide))
     (VG.Taint.constantTime_of_exists (A := taint) (Taint.ofRegs [.a0, .a1, .a2])
       (fun _ _ _ _ hp => agree₀ hp) (by taint_decide_sum [VG.Proof.Sha256.RISCV64.compressSum]))
     ⟨sat 7, rfl, rfl, Region.disjoint_of_sep (by decide), by decide, by decide,

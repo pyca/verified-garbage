@@ -19,7 +19,9 @@ implementation (`Impl/Sha256/PPC64LE/Stream.lean`):
   `vg_sha256_digest_words` (`digestWords`), once per message.
 
 SHA-224's `init224` stores its initial hash value instead, and its
-`finalize224` writes the first 7 words of the final hash value (28 bytes).
+`finalize224` writes the first 7 words of the final hash value (28 bytes),
+inline rather than by the call (`finalizeWith false`): with the call it
+measured slower.
 
 `update` and `finalize` run in a frame of `frameBytes` bytes on the stack
 (`alloc`), whose first 80 bytes are the scratch space of the compression
@@ -159,9 +161,9 @@ def outW (k : Nat) : List Instr := loadLE32 .t1 .t2 .s1 (4 * k) ++ storeBE 4 .t1
 def outRange (a b : Nat) : List Instr := ((List.range b).drop a).flatMap outW
 
 /-- `vg_sha256_digest_words(n = a2)`, the first `n` words (7 or 8) of the
-hash value at `s1` to `s3`, big-endian: the digest SHA-224's and SHA-256's
-`finalize` write, which they call rather than inlining. It writes only
-`t0`, `t1` and `t2`. -/
+hash value at `s1` to `s3`, big-endian: the digest a `finalize` writes when
+it calls it rather than inlining it (SHA-256's). It writes only `t0`, `t1`
+and `t2`. -/
 def digestWords : Prog isa :=
   .seq (.block (outRange 0 7 ++ [.li .t0 7])) (.ite (.eq .a2 .t0) (.block []) (.block (outRange 7 8)))
 
@@ -169,25 +171,30 @@ def digestWords : Prog isa :=
 def digestCall (n : Nat) : Prog isa :=
   .seq (.block [.li .a2 n]) (.call "vg_sha256_digest_words" digestWords)
 
+/-- The first `n` words of the final hash value, then the epilogue: by a
+call of `vg_sha256_digest_words` if `call`, else inline. -/
+def digestOut (call : Bool) (n : Nat) : Prog isa :=
+  bif call then .seq (digestCall n) (.block restore) else .block ((List.range n).flatMap outW ++ restore)
+
 /-- `finalize` writing the first `n` words of the final hash value, in its
-frame. -/
-def finalizeMainWith (n : Nat) : Prog isa :=
+frame, by a call of `vg_sha256_digest_words` if `call`. -/
+def finalizeMainWith (call : Bool) (n : Nat) : Prog isa :=
   .seq (.block (save ++ [mov .s1 .a0, mov .s2 .t0, mov .s3 .a2, mov .s4 .a1,
       .logicImm .and .s5 .s4 63,
       -- The `0x80` byte.
       .li .t1 0x80, .add .t3 .s1 .s5, .store .b .t1 .t3 32, .addi .s5 .s5 1,
       -- Two blocks iff that leaves fewer than 8 bytes for the length (r ≥ 57).
       .addi .s6 .s5 7, .shift .srl .d .s6 .s6 6]))
-  (.seq (.loop finalizeBody (.zero .s6))
-    (.seq (digestCall n) (.block restore)))
+  (.seq (.loop finalizeBody (.zero .s6)) (digestOut call n))
 
-/-- `finalize` writing the first `n` words of the final hash value. -/
-def finalizeWith (n : Nat) : Prog isa :=
-  .frame (.alloc frameBytes) (finalizeMainWith n) (.free frameBytes)
+/-- `finalize` writing the first `n` words of the final hash value, by a
+call of `vg_sha256_digest_words` if `call`. -/
+def finalizeWith (call : Bool) (n : Nat) : Prog isa :=
+  .frame (.alloc frameBytes) (finalizeMainWith call n) (.free frameBytes)
 
-def finalize : Prog isa := finalizeWith 8
+def finalize : Prog isa := finalizeWith true 8
 
-/-- SHA-224's `finalize`, its first 7 words (28 bytes). -/
-def finalize224 : Prog isa := finalizeWith 7
+/-- SHA-224's `finalize`, its first 7 words (28 bytes), inline. -/
+def finalize224 : Prog isa := finalizeWith false 7
 
 end VG.Impl.Sha256.RISCV64.Stream

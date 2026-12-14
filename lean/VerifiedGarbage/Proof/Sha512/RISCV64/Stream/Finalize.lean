@@ -39,8 +39,9 @@ time (`storeBE_ok`), and the output of the PPC64LE proof of SHA-512's
 output `o` writing the first `D` bytes of the final hash value
 (`correct`): all 64 for SHA-512's `finalize`, and the digests of SHA-384,
 SHA-512/256 and SHA-512/224 (`finalize384`, `finalize512_256`,
-`finalize512_224`), each of which calls `vg_sha512_digest_words` for the
-whole words (`digestCall_ok`, from `wordsFrom_ok`).
+`finalize512_224`), each of which but SHA-384's calls
+`vg_sha512_digest_words` for the whole words (`digestCall_ok`, from
+`wordsFrom_ok`); SHA-384's writes them inline (`wordsInline_ok`).
 -/
 
 @[expose] public section
@@ -965,6 +966,17 @@ theorem words_ok {s₀ : State} (hp : Pre D s₀) (hD64 : D ≤ 64) {n : Nat} (h
   WP.seq (WP.mono (digestCall_ok hp hD64 hD hn (Nat.le_of_eq hnD)) fun _ h =>
     epilogue_ok hp hD64 hD (hnD ▸ h.outD))
 
+/-- The first `n` words, `D = 8 n` bytes, inline. -/
+theorem wordsInline_ok {s₀ : State} (hp : Pre D s₀) (hD64 : D ≤ 64) {n : Nat} (hn : 8 * n = D) {sD : State}
+    (hD : Done s₀ sD) :
+    WP isa (.seq (.block ((List.range n).flatMap outW)) (.block restore)) sD (Post D s₀) := by
+  have := out_all hp hD64 hD (n := n) (by omega_using [hn]) (rest := [])
+    (Q := fun s => WP isa (.block restore) s (Post D s₀))
+    (fun s h => WP.block_nil (epilogue_ok hp hD64 hD (hn ▸ h.outD))) n (Nat.le_refl _) sD
+    ⟨hD.1.rd, hD.1.wr, fun _ _ => rfl, rfl, by simp [writeBytes_nil]⟩
+  rw [Nat.sub_self, List.drop_zero, List.append_nil] at this
+  exact WP.seq this
+
 /-- The first 3 words and the high half of the fourth, 28 bytes. -/
 theorem out224_ok {s₀ : State} (hp : Pre 28 s₀) {sD : State} (hD : Done s₀ sD) :
     WP isa (.seq (.seq (digestCall 3) (.block (outHi 3))) (.block restore)) sD (Post 28 s₀) := by
@@ -1073,10 +1085,10 @@ theorem finalize64_verified : Verified RISCV64.target finalize (Proof.Sha512.fin
     ⟨sat 64, rfl, rfl, Region.disjoint_of_sep (by decide), by decide, by decide,
       Region.disjoint_of_sep (by decide), Region.disjoint_of_sep (by decide)⟩
 
-/-- SHA-384's `finalize`, the first 48 bytes. -/
+/-- SHA-384's `finalize`, the first 48 bytes, inline. -/
 theorem finalize384_verified : Verified RISCV64.target finalize384 (Proof.Sha512.finalizeDRISCV64 48) :=
   finalizeD_verified (keepsU_all _ (by rw [all_finalizeMainWith, untouched_fixed]; decide +kernel))
-    (keepsN_all _ (by decide +kernel)) (fun _ hp _ hD => words_ok hp (by decide) (n := 6) (by decide) rfl hD)
+    (keepsN_all _ (by decide +kernel)) (fun _ hp _ hD => wordsInline_ok hp (by decide) (n := 6) rfl hD)
     (VG.Taint.constantTime_of_exists (A := taint) (Taint.ofRegs [.a0, .a1, .a2])
       (fun _ _ _ _ hp => agree₀ hp) (by taint_decide_sum [VG.Proof.Sha512.RISCV64.compressSum]))
     ⟨sat 48, rfl, rfl, Region.disjoint_of_sep (by decide), by decide, by decide,
