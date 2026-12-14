@@ -41,7 +41,10 @@ abbrev Shake6 (p : Params) : Prop :=
   p = shake_128s ∨ p = shake_128f ∨ p = shake_192s ∨ p = shake_192f ∨ p = shake_256s ∨ p = shake_256f
 
 theorem Shake6.sz {p : Params} (h : Shake6 p) : Sz p := by
-  rcases h with rfl | rfl | rfl | rfl | rfl | rfl <;> exact ⟨by decide, by decide, by decide, by decide⟩
+  rcases h with rfl | rfl | rfl | rfl | rfl | rfl <;> exact ⟨by decide, by decide, by decide, .inl rfl⟩
+
+theorem Shake6.shake {p : Params} (h : Shake6 p) : p.family = .shake := by
+  rcases h with rfl | rfl | rfl | rfl | rfl | rfl <;> rfl
 
 theorem Shake6.hps {p : Params} (h : Shake6 p) : Hps p.hp := by
   rcases h with rfl | rfl | rfl | rfl | rfl | rfl <;> decide

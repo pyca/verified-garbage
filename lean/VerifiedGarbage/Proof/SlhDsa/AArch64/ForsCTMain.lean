@@ -71,7 +71,7 @@ end
 
 /-- A tree, in two runs at the same tree with the same signature buffer and
 stack pointer. -/
-theorem tree_ct (hA : As p) (T : Thash4Impl p.n) (t4name ln : String)
+theorem tree_ct (hA : As p) (T : Thash4Impl p.family p.n) (t4name ln : String)
     (hL : Verified AArch64.target (Impl.SlhDsa.AArch64.Tree.levels ⟨p.n, p.len⟩ t4name T.code) (levelsContract p))
     (hLd : (Impl.SlhDsa.AArch64.Tree.levels ⟨p.n, p.len⟩ t4name T.code).aarch64Depth ≤ 2)
     {S SG : Addr} {pk₁ a₁ sk₁ pk₂ a₂ sk₂ : List Byte} {ix₁ ix₂ : Nat → Nat} {t₀₁ t₀₂ : State}
@@ -117,7 +117,7 @@ theorem tree_ct (hA : As p) (T : Thash4Impl p.n) (t4name ln : String)
 
 /-- The loop of trees, in two runs with the same signature buffer and stack
 pointer: each at the same tree, the measure being the trees left. -/
-theorem trees_ct (hA : As p) (T : Thash4Impl p.n) (t4name ln : String)
+theorem trees_ct (hA : As p) (T : Thash4Impl p.family p.n) (t4name ln : String)
     (hL : Verified AArch64.target (Impl.SlhDsa.AArch64.Tree.levels ⟨p.n, p.len⟩ t4name T.code) (levelsContract p))
     (hLd : (Impl.SlhDsa.AArch64.Tree.levels ⟨p.n, p.len⟩ t4name T.code).aarch64Depth ≤ 2)
     {S SG : Addr} {pk₁ a₁ sk₁ pk₂ a₂ sk₂ : List Byte} {ix₁ ix₂ : Nat → Nat} {t₀₁ t₀₂ : State}

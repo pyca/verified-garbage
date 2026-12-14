@@ -31,7 +31,7 @@ open VG.Proof.SlhDsa.X86_64.VerifyTop (VPar VParS)
 open VG.Proof.SlhDsa.AArch64.Sign (SCR PROT lane_regions env_adrs)
 open VG.Proof.MlKem.AArch64 (Only Keep wp_nil wp_addImm wp_movz)
 
-theorem Sz.of_vpar {p : Params} (hp : VParS p) : Sz p := ⟨hp.n, hp.len, hp.w4, hp.shake⟩
+theorem Sz.of_vpar {p : Params} (hp : VParS p) : Sz p := ⟨hp.n, hp.len, hp.w4, hp.fam⟩
 
 /-! ## Free regions -/
 
@@ -192,7 +192,7 @@ structure FP (p : Params) (σ s' : State) : Prop where
   env : ∃ a16, Env p s'.mem (σ.gpr .x7) (PKs p σ) a16
 
 /-- The call of `forsPk`. -/
-theorem fors_ok {p : Params} (hp : VParS p) {f : Impl.SlhDsa.AArch64.Shake.Fns} (T : Thash4Impl p.n)
+theorem fors_ok {p : Params} (hp : VParS p) {f : Impl.SlhDsa.AArch64.Shake.Fns} (T : Thash4Impl p.family p.n)
     (ht : f.t4 = T.code) (fn : String) {σ u : State} (hK : VG p σ) (hsl : (σ.gpr .x6).toNat = p.sigLen)
     (hu : FPre p σ u) :
     WP isa (.call fn (Impl.SlhDsa.AArch64.Verify.forsPk p f)) u (FP p σ) := by

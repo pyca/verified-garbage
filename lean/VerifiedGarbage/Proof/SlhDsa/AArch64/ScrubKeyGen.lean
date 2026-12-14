@@ -35,7 +35,7 @@ open VG.Spec.SlhDsa
 open VG.Impl.Scrub.AArch64 (scrubAll Clear)
 
 /-- The functions key generation over `T` calls, for the parameter set named `set`. -/
-abbrev fnsOf {n : Nat} (p : Params) (T : Thash4Impl n) (set : String) : Impl.SlhDsa.AArch64.Shake.Fns :=
+abbrev fnsOf {φ : Family} {n : Nat} (p : Params) (T : Thash4Impl φ n) (set : String) : Impl.SlhDsa.AArch64.Shake.Fns :=
   Impl.SlhDsa.AArch64.Shake.Fns.ofVariant p T.sha3 T.sfx set
 
 /-- The functions `f`, with `thash4`'s code a hole. -/
@@ -80,27 +80,27 @@ theorem stub_ok {p : Params} (hp : Shake6 p) (f : Impl.SlhDsa.AArch64.Shake.Fns)
       (Impl.SlhDsa.AArch64.Shake.xmssCode p (stubOf f)).aarch64Depth = 0 := by
   rcases hp with rfl | rfl | rfl | rfl | rfl | rfl <;> exact ⟨by kernel_rfl, by kernel_rfl, by kernel_rfl⟩
 
-theorem t4_side {p : Params} (T : Thash4Impl p.n) (set : String) :
+theorem t4_side {p : Params} (hs : p.family = .shake) (T : Thash4Impl p.family p.n) (set : String) :
     sideAll (fun i => !i.writesDit) (fnsOf p T set).t4 = true ∧ (fnsOf p T set).t4.aarch64Depth ≤ 2 := by
-  have e : (fnsOf p T set).t4 = T.code := T.code_eq.symm
+  have e : (fnsOf p T set).t4 = T.code := (T.code_eq hs).symm
   rw [e]
   exact ⟨T.side, T.depth⟩
 
 /-- `xmssTree` over `T` has frames at most 32 bytes deep, its permutation's. -/
-theorem xmss_depth {p : Params} (hp : Shake6 p) (T : Thash4Impl p.n) (set : String) :
+theorem xmss_depth {p : Params} (hp : Shake6 p) (T : Thash4Impl p.family p.n) (set : String) :
     (Impl.SlhDsa.AArch64.Shake.xmssCode p (fnsOf p T set)).aarch64Depth ≤ 2 := by
   rw [xmss_fill]
   have := Code.aarch64Depth_fillCalls_le (fnsOf p T set).t4name (fnsOf p T set).t4
     (Impl.SlhDsa.AArch64.Shake.xmssCode p (stubOf (fnsOf p T set)))
   have h := (stub_ok hp (fnsOf p T set)).2.2
-  have ht := (t4_side T set).2
+  have ht := (t4_side hp.shake T set).2
   omega
 
-theorem keyGen_side {p : Params} (hp : Shake6 p) (T : Thash4Impl p.n) (set : String) :
+theorem keyGen_side {p : Params} (hp : Shake6 p) (T : Thash4Impl p.family p.n) (set : String) :
     sideAll (fun i => !i.writesDit) (Impl.SlhDsa.AArch64.Shake.keyGen p (fnsOf p T set)) = true ∧
       (Impl.SlhDsa.AArch64.Shake.keyGen p (fnsOf p T set)).aarch64Depth ≤ 2 := by
   have h := stub_ok hp (fnsOf p T set)
-  have ht := t4_side T set
+  have ht := t4_side hp.shake T set
   rw [keyGen_fill]
   refine ⟨sideAll_fillCalls ht.1 h.1, ?_⟩
   have := Code.aarch64Depth_fillCalls_le (fnsOf p T set).t4name (fnsOf p T set).t4
@@ -135,7 +135,7 @@ theorem keyGenOk (p : Params) :
 /-- `vg_slhdsa_shake_*_keygen` as emitted, over any implementation `T` of
 `thash4` and an `xmssTree` over it verified against its contract, meets its
 contract in constant time and returns without secret residue. -/
-theorem keyGen_scrubbed {p : Params} (hp : Shake6 p) (T : Thash4Impl p.n) (module name set : String)
+theorem keyGen_scrubbed {p : Params} (hp : Shake6 p) (T : Thash4Impl p.family p.n) (module name set : String)
     (hx : Verified AArch64.target (Impl.SlhDsa.AArch64.Shake.xmssCode p (fnsOf p T set)) (xmssContract p)) :
     VerifiedScrubbed AArch64.target (Impl.SlhDsa.AArch64.Fn.keyGen p (fnsOf p T set))
       ((keyGenApi p module name).contract AArch64.abi 32) 0 := by
@@ -148,41 +148,41 @@ theorem keyGen_spSafe (p : Params) (f : Impl.SlhDsa.AArch64.Shake.Fns) :
   Code.all_of_forall (fun _ => rfl) _
 
 /-- `xmssTree` over `T`, as key generation and signing call it. -/
-theorem xmssV {p : Params} (hp : Shake6 p) (T : Thash4Impl p.n) (set : String) :
+theorem xmssV {p : Params} (hp : Shake6 p) (T : Thash4Impl p.family p.n) (set : String) :
     Verified AArch64.target (Impl.SlhDsa.AArch64.Shake.xmssCode p (fnsOf p T set)) (xmssContract p) := by
   have e : Impl.SlhDsa.AArch64.Shake.xmssCode p (fnsOf p T set) =
       Impl.SlhDsa.AArch64.Xmss.xmssTree ⟨p.n, p.len⟩ p.hp (fnsOf p T set).t4name
         (fnsOf p T set).wotsName (fnsOf p T set).levelsName T.code := by
-    rw [T.code_eq]; rfl
+    rw [T.code_eq hp.shake]; rfl
   rw [e]
   exact Xmss.xmss_verified hp.sz hp.hps T _ _ _
 
 /-! The parameter sets, as their registrations name them. -/
 
-theorem keyGen128s_scrubbed (T : Thash4Impl 16) :
+theorem keyGen128s_scrubbed (T : Thash4Impl .shake 16) :
     VerifiedScrubbed AArch64.target (Impl.SlhDsa.AArch64.Fn.keyGen shake_128s (fnsOf shake_128s T "128s"))
       (keyGenShake_128sApi.contract AArch64.abi 32) 0 :=
   keyGen_scrubbed (.inl rfl) T _ _ "128s" (xmssV (.inl rfl) T "128s")
 
-theorem keyGen128s_spSafe (T : Thash4Impl 16) :
+theorem keyGen128s_spSafe (T : Thash4Impl .shake 16) :
     (Impl.SlhDsa.AArch64.Fn.keyGen shake_128s (fnsOf shake_128s T "128s")).all (fun i => !isa.writesSp i) = true :=
   keyGen_spSafe _ _
 
-theorem keyGen128f_scrubbed (T : Thash4Impl 16) :
+theorem keyGen128f_scrubbed (T : Thash4Impl .shake 16) :
     VerifiedScrubbed AArch64.target (Impl.SlhDsa.AArch64.Fn.keyGen shake_128f (fnsOf shake_128f T "128f"))
       (keyGenShake_128fApi.contract AArch64.abi 32) 0 :=
   keyGen_scrubbed (.inr (.inl rfl)) T _ _ "128f" (xmssV (.inr (.inl rfl)) T "128f")
 
-theorem keyGen128f_spSafe (T : Thash4Impl 16) :
+theorem keyGen128f_spSafe (T : Thash4Impl .shake 16) :
     (Impl.SlhDsa.AArch64.Fn.keyGen shake_128f (fnsOf shake_128f T "128f")).all (fun i => !isa.writesSp i) = true :=
   keyGen_spSafe _ _
 
-theorem keyGen256s_scrubbed (T : Thash4Impl 32) :
+theorem keyGen256s_scrubbed (T : Thash4Impl .shake 32) :
     VerifiedScrubbed AArch64.target (Impl.SlhDsa.AArch64.Fn.keyGen shake_256s (fnsOf shake_256s T "256s"))
       (keyGenShake_256sApi.contract AArch64.abi 32) 0 :=
   keyGen_scrubbed (.inr (.inr (.inr (.inr (.inl rfl))))) T _ _ "256s" (xmssV (.inr (.inr (.inr (.inr (.inl rfl))))) T "256s")
 
-theorem keyGen256s_spSafe (T : Thash4Impl 32) :
+theorem keyGen256s_spSafe (T : Thash4Impl .shake 32) :
     (Impl.SlhDsa.AArch64.Fn.keyGen shake_256s (fnsOf shake_256s T "256s")).all (fun i => !isa.writesSp i) = true :=
   keyGen_spSafe _ _
 

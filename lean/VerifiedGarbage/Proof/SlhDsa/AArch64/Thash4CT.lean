@@ -40,7 +40,7 @@ theorem taint (n : Nat) (hn : n = 16 ∨ n = 24 ∨ n = 32) (sha3 : Bool) :
   · exact ⟨_, by taint_decide⟩
 
 theorem ct (n : Nat) (hn : n = 16 ∨ n = 24 ∨ n = 32) (sha3 : Bool) :
-    ConstantTime isa (thash4Contract n).pre (thash4Contract n).pub (Impl.SlhDsa.AArch64.Thash4.thash4 n sha3) :=
+    ConstantTime isa (thash4Contract shakeFam n).pre (thash4Contract shakeFam n).pub (Impl.SlhDsa.AArch64.Thash4.thash4 n sha3) :=
   Taint.constantTime_of_exists (A := VectorTaint.taint) (VectorTaint.ofRegs [.x0, .x1, .x2, .x3, .x4])
     (fun _ _ _ _ h => ⟨⟨h.2.2.2.2.2, fun r hr => by
       simp only [VectorTaint.ofRegs, Taint.mem_ofRegs, List.mem_cons, List.not_mem_nil, or_false] at hr

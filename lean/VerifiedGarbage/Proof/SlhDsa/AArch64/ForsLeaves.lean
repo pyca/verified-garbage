@@ -209,11 +209,13 @@ theorem lane_bytes {m : Mem} {S : Addr} {pk a16 F16 M : List Byte} {k L : Nat}
     show Layout.laneA k + p.n + 16 + 16 = Layout.laneA k + p.n + 32 by omega, hE.seedA k hk, hE.adrsA k hk,
     hf, hm, List.append_assoc, List.append_assoc]
 
-theorem prf_shake (hz : Sz p) (pk sk : List Byte) (a : Adrs) : prf p pk sk a = shake256 (pk ++ a ++ sk) p.n := by
-  simp only [prf, hz.shake, shakeAdrs]
+theorem prf_th (hz : Sz p) {pk : List Byte} (sk : List Byte) {a : Adrs} (hpk : pk.length = p.n) (ha : a.length = 32) :
+    prf p pk sk a = (famOf p).th pk (pk ++ a ++ sk) p.n :=
+  (hz.fok.tw.prf _ _ _ hpk ha).symm
 
-theorem F_shake (hz : Sz p) (pk : List Byte) (a : Adrs) (M : List Byte) : F p pk a M = shake256 (pk ++ a ++ M) p.n := by
-  simp only [F, hz.shake, shakeAdrs]
+theorem F_th (hz : Sz p) {pk : List Byte} {a : Adrs} (M : List Byte) (hpk : pk.length = p.n) (ha : a.length = 32) :
+    F p pk a M = (famOf p).th pk (pk ++ a ++ M) p.n :=
+  (hz.fok.tw.F _ _ _ hpk ha).symm
 
 /-- What a call of `thash4` on the lanes `A` changes. -/
 theorem t4ch_mem {n : Nat} {S sp : Addr} {r : Region} (h : r ∈ Wots4.t4ch n S Layout.oA Layout.strideA sp) :
@@ -298,7 +300,7 @@ theorem cap_disj (hn32 : p.n ≤ 32) {S AU : Addr} (hd : Region.Disjoint ⟨AU, 
     have hk' := List.mem_range.mp hk
     exact disj_scr S (by have := h k hk'; omega) (by omega) (by rw [laneA_eq]; omega)
 
-theorem leaf_ok (hz : Sz p) (T : Thash4Impl p.n) (name : String) {S AU : Addr} {V4 U2 J idx : Nat}
+theorem leaf_ok (hz : Sz p) (T : Thash4Impl p.family p.n) (name : String) {S AU : Addr} {V4 U2 J idx : Nat}
     {pk a16 sk : List Byte} {t : State}
     (h19 : t.gpr .x19 = S) (hKP : (t.gpr .x20).toNat < 2 ^ 32) (h21 : t.gpr .x21 = BitVec.ofNat 64 idx)
     (hidx : idx < 2 ^ 32) (h24 : t.gpr .x24 = AU) (h25 : t.gpr .x25 = BitVec.ofNat 64 U2)
@@ -325,6 +327,7 @@ theorem leaf_ok (hz : Sz p) (T : Thash4Impl p.n) (name : String) {S AU : Addr} {
   refine WP.seq (WP.mono (blockA_ok hz h19 hKP h25 h26 h27 hX hw) fun a ha => ?_)
   have fA : Frame (leafW p.n S AU J t.sp) t.mem a.mem := ha.frame.sub hlR
   obtain ⟨envA, -⟩ := leafW_env hz hd hstk hJ hE hsk fA
+  have h16 : a16.length = 16 := by rw [← envA.adrsA 0 (by decide), Blocks.bytesAt_length']
   have hinA : ∀ k < 4, bytesAt a.mem (at' S (Layout.laneA k)) (2 * p.n + 32) =
       pk ++ fld a16 6 (t.gpr .x20).toNat 0 (V4 + U2 + J + k) ++ sk := fun k hk => by
     rw [show 2 * p.n + 32 = p.n + 32 + p.n by omega, lane_bytes envA hk (ha.fld k hk) ((ha.msg k hk).trans hsk)]
@@ -337,7 +340,7 @@ theorem leaf_ok (hz : Sz p) (T : Thash4Impl p.n) (name : String) {S AU : Addr} {
   rw [ha.keep.sp] at fa'
   have prfA : ∀ k < 4, bytesAt a'.mem (at' S (Layout.laneA k + p.n + 32)) p.n =
       prf p pk sk (fld a16 6 (t.gpr .x20).toNat 0 (V4 + U2 + J + k)) := fun k hk => by
-    rw [ha'.out k hk, hinA k hk, prf_shake hz]
+    rw [ha'.out k hk, envA.seedA 0 (by decide), hinA k hk, prf_th hz _ envA.pk_len (VG.Proof.SlhDsa.fld_length h16 _ _ _ _)]
   have ga : ∀ r ∈ preserved, r ≠ .x30 → a'.gpr r = t.gpr r := fun r hr h₂ => by
     rw [ha'.cs r hr h₂, ha.keep.get r (notin_of (keep_pres0 r hr))]
   have hka : ∀ r ∈ preservedV, (a'.v r).extractLsb' 0 64 = (t.v r).extractLsb' 0 64 := fun r hr => by
@@ -403,7 +406,7 @@ theorem leaf_ok (hz : Sz p) (T : Thash4Impl p.n) (name : String) {S AU : Addr} {
   rw [spb] at fb'
   have FB : ∀ k < 4, bytesAt b'.mem (at' S (Layout.laneA k + p.n + 32)) p.n =
       leafv p pk a16 sk (t.gpr .x20).toNat (V4 + U2 + J + k) := fun k hk => by
-    rw [hb'.out k hk, inB k hk]; exact (F_shake hz _ _ _).symm
+    rw [hb'.out k hk, envB.seedA 0 (by decide), inB k hk]; exact (F_th hz _ envB.pk_len (VG.Proof.SlhDsa.fld_length h16 _ _ _ _)).symm
   have gb' : ∀ r ∈ preserved, r ≠ .x30 → b'.gpr r = t.gpr r := fun r hr h₂ => by rw [hb'.cs r hr h₂, gb r hr h₂]
   have fB' : Frame (leafW p.n S AU J t.sp) t.mem b'.mem := fB.trans (fb'.sub (t4ch_sub hn32))
   -- the nodes
@@ -479,7 +482,7 @@ theorem pow_s_le (a : Nat) : 2 ^ Impl.SlhDsa.AArch64.Fors.s a ≤ 512 :=
   Nat.pow_le_pow_right (by decide) (Nat.min_le_right a 9)
 
 /-- A pass of the loop of leaves. -/
-theorem leaves_step (hz : Sz p) (T : Thash4Impl p.n) (name : String) {S AU : Addr} {V4 U2 idx : Nat}
+theorem leaves_step (hz : Sz p) (T : Thash4Impl p.family p.n) (name : String) {S AU : Addr} {V4 U2 idx : Nat}
     {pk a16 sk : List Byte} {t₀ : State}
     (h19 : t₀.gpr .x19 = S) (hKP : (t₀.gpr .x20).toNat < 2 ^ 32) (h21 : t₀.gpr .x21 = BitVec.ofNat 64 idx)
     (hidx : idx < 2 ^ 32) (h24 : t₀.gpr .x24 = AU) (h25 : t₀.gpr .x25 = BitVec.ofNat 64 U2)
@@ -559,7 +562,7 @@ theorem leaves_step (hz : Sz p) (T : Thash4Impl p.n) (name : String) {S AU : Add
     exact ⟨by omega, J + 4, by omega, by omega, hI'⟩
 
 /-- The loop of leaves: `2^s / 4` passes of four. -/
-theorem leaves_ok (hz : Sz p) (T : Thash4Impl p.n) (name : String) (hs2 : 2 ≤ Impl.SlhDsa.AArch64.Fors.s p.a)
+theorem leaves_ok (hz : Sz p) (T : Thash4Impl p.family p.n) (name : String) (hs2 : 2 ≤ Impl.SlhDsa.AArch64.Fors.s p.a)
     {S AU : Addr} {V4 U2 idx : Nat} {pk a16 sk : List Byte} {t₀ : State}
     (h19 : t₀.gpr .x19 = S) (hKP : (t₀.gpr .x20).toNat < 2 ^ 32) (h21 : t₀.gpr .x21 = BitVec.ofNat 64 idx)
     (hidx : idx < 2 ^ 32) (h24 : t₀.gpr .x24 = AU) (h25 : t₀.gpr .x25 = BitVec.ofNat 64 U2)

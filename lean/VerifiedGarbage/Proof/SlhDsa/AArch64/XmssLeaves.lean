@@ -37,7 +37,7 @@ variable {p : Params}
 
 /-- What `xmssTree` needs of the functions it calls: their contracts, and
 frames at most 32 bytes deep (for `callVD`). -/
-structure Callees (p : Params) (T : Thash4Impl p.n) (t4name : String) : Prop where
+structure Callees (p : Params) (T : Thash4Impl p.family p.n) (t4name : String) : Prop where
   wots : Verified AArch64.target (Impl.SlhDsa.AArch64.Wots.wotsLeaves4 ⟨p.n, p.len⟩ t4name T.code) (wots4Contract p)
   wotsD : (Impl.SlhDsa.AArch64.Wots.wotsLeaves4 ⟨p.n, p.len⟩ t4name T.code).aarch64Depth ≤ 2
   levels : Verified AArch64.target (Impl.SlhDsa.AArch64.Tree.levels ⟨p.n, p.len⟩ t4name T.code) (levelsContract p)
@@ -204,7 +204,7 @@ theorem bytesAt_flat (m : Mem) (a : Addr) (n K : Nat) :
     simp only [Function.comp, BitVec.add_assoc, ← BitVec.ofNat_add]
 
 /-- The code of a pass of the leaves' loop. -/
-abbrev leafCode (p : Params) (T : Thash4Impl p.n) (t4name wn : String) : Prog isa :=
+abbrev leafCode (p : Params) (T : Thash4Impl p.family p.n) (t4name wn : String) : Prog isa :=
   Impl.SlhDsa.AArch64.Xmss.leafBody ⟨p.n, p.len⟩ p.hp t4name wn T.code
 
 /-- The arguments of a call of `wotsLeaves4`, after the moves. -/
@@ -271,7 +271,7 @@ theorem nz_sub {x y : Nat} (hx : x < 2 ^ 64) (hy : y < 2 ^ 64) :
   simp
 
 /-- A group of four leaves, from the invariant after `j` groups. -/
-theorem leaf_step (hz : Sz p) (T : Thash4Impl p.n) (t4name wn : String) (hC : Callees p T t4name)
+theorem leaf_step (hz : Sz p) (T : Thash4Impl p.family p.n) (t4name wn : String) (hC : Callees p T t4name)
     (hhp9 : p.hp ≤ 9) {σ : State} {S sig : Addr} {pk a sk M : List Byte}
     (hR : Regions σ S [] ⟨sig, p.xmssSigLen⟩) (hidx : (σ.gpr .x1).toNat < 2 ^ 32)
     {j : Nat} (hj : 4 * (j + 1) ≤ 2 ^ p.hp) {u : State} (hI : LInv p σ S sig pk a sk M j u) :
@@ -378,7 +378,7 @@ theorem pow_hp (hhp : 2 ≤ p.hp) : 2 ^ p.hp = 4 * 2 ^ (p.hp - 2) := by
   rw [show p.hp = p.hp - 2 + 2 by omega, Nat.pow_add, Nat.add_sub_cancel]; omega
 
 /-- A pass of the leaves' loop. -/
-theorem leaves_step (hz : Sz p) (T : Thash4Impl p.n) (t4name wn : String) (hC : Callees p T t4name)
+theorem leaves_step (hz : Sz p) (T : Thash4Impl p.family p.n) (t4name wn : String) (hC : Callees p T t4name)
     (hhp : 2 ≤ p.hp) (hhp9 : p.hp ≤ 9) {σ : State} {S sig : Addr} {pk a sk M : List Byte}
     (hR : Regions σ S [] ⟨sig, p.xmssSigLen⟩) (hidx : (σ.gpr .x1).toNat < 2 ^ 32) :
     ∀ m s, LI p σ S sig pk a sk M m s →
@@ -397,7 +397,7 @@ theorem leaves_step (hz : Sz p) (T : Thash4Impl p.n) (t4name wn : String) (hC : 
     exact ⟨by omega, j + 1, by omega, by omega, hI'⟩
 
 /-- The leaves' loop: `2^h′ / 4` groups of four. -/
-theorem leaves_ok (hz : Sz p) (T : Thash4Impl p.n) (t4name wn : String) (hC : Callees p T t4name)
+theorem leaves_ok (hz : Sz p) (T : Thash4Impl p.family p.n) (t4name wn : String) (hC : Callees p T t4name)
     (hhp : 2 ≤ p.hp) (hhp9 : p.hp ≤ 9) {σ : State} {S sig : Addr} {pk a sk M : List Byte}
     (hR : Regions σ S [] ⟨sig, p.xmssSigLen⟩) (hidx : (σ.gpr .x1).toNat < 2 ^ 32)
     {u : State} (h0 : LInv p σ S sig pk a sk M 0 u) :

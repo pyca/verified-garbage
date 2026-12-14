@@ -62,7 +62,7 @@ theorem wots_pub {v₁ v₂ : State} {σ₁ σ₂ : State} {S sig : Addr} {j : N
   exact ⟨rfl, rfl, rfl, rfl⟩
 
 /-- A pass of the leaves' loop, in two runs at the same point. -/
-theorem body_ct (hz : Sz p) (T : Thash4Impl p.n) (t4name wn : String) (hC : Callees p T t4name) (hh : Hps p.hp)
+theorem body_ct (hz : Sz p) (T : Thash4Impl p.family p.n) (t4name wn : String) (hC : Callees p T t4name) (hh : Hps p.hp)
     {σ₁ σ₂ : State} {S sig : Addr} {pk₁ a₁ sk₁ M₁ pk₂ a₂ sk₂ M₂ : List Byte}
     (hR₁ : Regions σ₁ S [] ⟨sig, p.xmssSigLen⟩) (hR₂ : Regions σ₂ S [] ⟨sig, p.xmssSigLen⟩)
     (hidx₁ : (σ₁.gpr .x1).toNat < 2 ^ 32) (hidx₂ : (σ₂.gpr .x1).toNat < 2 ^ 32)
@@ -156,7 +156,7 @@ theorem levels_pub {v₁ v₂ : State} {σ₁ σ₂ : State} {S AU : Addr}
 theorem hbCode_eq (hz : Sz p) : hbCode p = hbList p.n (2 * p.n + 3) p.hp := by rw [← hz.len]
 
 /-- The heights, in two runs. -/
-theorem heights_ct (hz : Sz p) (T : Thash4Impl p.n) (t4name ln : String) (hC : Callees p T t4name) (hh : Hps p.hp)
+theorem heights_ct (hz : Sz p) (T : Thash4Impl p.family p.n) (t4name ln : String) (hC : Callees p T t4name) (hh : Hps p.hp)
     {σ₁ σ₂ : State} {S sig : Addr} {pk₁ a₁ sk₁ M₁ pk₂ a₂ sk₂ M₂ : List Byte}
     (hR₁ : Regions σ₁ S [] ⟨sig, p.xmssSigLen⟩) (hR₂ : Regions σ₂ S [] ⟨sig, p.xmssSigLen⟩)
     (hidx₁ : (σ₁.gpr .x1).toNat < 2 ^ 32) (hidx₂ : (σ₂.gpr .x1).toNat < 2 ^ 32) (hsp : σ₁.sp = σ₂.sp) :
@@ -181,7 +181,7 @@ theorem heights_ct (hz : Sz p) (T : Thash4Impl p.n) (t4name ln : String) (hC : C
 
 /-! ## Two runs of the whole function -/
 
-theorem xmss_ct (hz : Sz p) (T : Thash4Impl p.n) (t4name wn ln : String) (hC : Callees p T t4name) (hh : Hps p.hp) :
+theorem xmss_ct (hz : Sz p) (T : Thash4Impl p.family p.n) (t4name wn ln : String) (hC : Callees p T t4name) (hh : Hps p.hp) :
     ConstantTime isa (xmssContract p).pre (xmssContract p).pub (xmssCode p T t4name wn ln) := by
   have hhp : 2 ≤ p.hp := by rcases hh with h | h | h | h <;> omega
   have hhp9 : p.hp ≤ 9 := by rcases hh with h | h | h | h <;> omega
@@ -231,7 +231,7 @@ theorem xmss_depth (L : Layout) (hp : Nat) (t4name wn ln : String) (t4 : Prog is
 
 /-- A call of `xmssTree`, given its precondition at the call's entry
 (narrowed to the regions `rd` and `wr`). -/
-theorem xmsscall_ok (hz : Sz p) (hh : Hps p.hp) (T : Thash4Impl p.n) (t4name wn ln xn : String)
+theorem xmsscall_ok (hz : Sz p) (hh : Hps p.hp) (T : Thash4Impl p.family p.n) (t4name wn ln xn : String)
     (hC : Callees p T t4name) {s : State} {rd wr : List Region}
     (hpre : (xmssContract p).pre (s.callEntry.withRegions rd wr))
     (hc : Covers (rd ++ wr) (s.rd ++ s.wr)) (hw : Covers wr s.wr) {Q : State → Prop}
@@ -302,7 +302,7 @@ theorem xsat_pre (hz : Sz p) (hhp9 : p.hp ≤ 9) : (xmssContract p).pre (xsat p)
 /-! ## `Verified` -/
 
 /-- `xmssTree` for the SHAKE parameter sets, with any `thash4`. -/
-theorem xmss_verified' (hz : Sz p) (hh : Hps p.hp) (T : Thash4Impl p.n) (t4name wn ln : String)
+theorem xmss_verified' (hz : Sz p) (hh : Hps p.hp) (T : Thash4Impl p.family p.n) (t4name wn ln : String)
     (hC : Callees p T t4name) :
     Verified AArch64.target (Impl.SlhDsa.AArch64.Xmss.xmssTree ⟨p.n, p.len⟩ p.hp t4name wn ln T.code)
       (xmssContract p) := by
@@ -311,14 +311,14 @@ theorem xmss_verified' (hz : Sz p) (hh : Hps p.hp) (T : Thash4Impl p.n) (t4name 
   exact ⟨xmss_correct hz T t4name wn ln hC hhp hhp9, xmss_ct hz T t4name wn ln hC hh, ⟨xsat p, xsat_pre hz hhp9⟩⟩
 
 /-- `Callees` from `levels`'s proof, `wotsLeaves4`'s being `wots4_verified`. -/
-theorem callees_of (hz : Sz p) (T : Thash4Impl p.n) (t4name : String)
+theorem callees_of (hz : Sz p) (T : Thash4Impl p.family p.n) (t4name : String)
     (hL : Verified AArch64.target (Impl.SlhDsa.AArch64.Tree.levels ⟨p.n, p.len⟩ t4name T.code) (levelsContract p))
     (hLf : (Impl.SlhDsa.AArch64.Tree.levels ⟨p.n, p.len⟩ t4name T.code).aarch64Depth ≤ 2) : Callees p T t4name :=
   ⟨Wots4.wots4_verified hz T t4name, Wots4.wots4_depth _ _ T.depth, hL, hLf⟩
 
 /-- `xmssTree` for the SHAKE parameter sets, with any `thash4`, over its
 callees' proofs. -/
-theorem xmss_verified (hz : Sz p) (hh : Hps p.hp) (T : Thash4Impl p.n) (t4name wn ln : String) :
+theorem xmss_verified (hz : Sz p) (hh : Hps p.hp) (T : Thash4Impl p.family p.n) (t4name wn ln : String) :
     Verified AArch64.target (Impl.SlhDsa.AArch64.Xmss.xmssTree ⟨p.n, p.len⟩ p.hp t4name wn ln T.code)
       (xmssContract p) :=
   xmss_verified' hz hh T t4name wn ln

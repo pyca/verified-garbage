@@ -77,7 +77,7 @@ theorem SI.spre {S SG AU : Addr} {L dA tt idx : Nat} {pk a16 sk : List Byte} {t�
 
 /-- The loop of subtrees, in two runs of the same tree with the same
 signature and stack pointer. -/
-theorem subs_ct (hA : As p) (T : Thash4Impl p.n) (t4name ln : String)
+theorem subs_ct (hA : As p) (T : Thash4Impl p.family p.n) (t4name ln : String)
     (hL : Verified AArch64.target (Impl.SlhDsa.AArch64.Tree.levels ⟨p.n, p.len⟩ t4name T.code) (levelsContract p))
     (hLd : (Impl.SlhDsa.AArch64.Tree.levels ⟨p.n, p.len⟩ t4name T.code).aarch64Depth ≤ 2)
     {S SG AU : Addr} {L dA tt idx₁ idx₂ : Nat} {pk₁ a₁ sk₁ pk₂ a₂ sk₂ : List Byte} {t₁ t₂ : State}

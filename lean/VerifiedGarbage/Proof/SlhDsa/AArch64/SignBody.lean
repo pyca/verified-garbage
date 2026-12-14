@@ -90,7 +90,7 @@ theorem fblock_ok {p : Params} (hp : VParS p) {σ t : State} (hK : SG p σ) (hc 
     (hR : bytesAt t.mem (σ.gpr .x6) p.n = Rv p σ)
     (hD : bytesAt t.mem (at' (σ.gpr .x7) Layout.oDigest) p.m = Dv p σ) :
     WP isa (.block (fblock p)) t (FPre p σ) := by
-  have hz : Sz p := ⟨hp.n, hp.len, hp.w4, hp.shake⟩
+  have hz : Sz p := ⟨hp.n, hp.len, hp.w4, hp.fam⟩
   have hn := hz.n32
   have hw : (⟨σ.gpr .x7, scratchLen⟩ : Region) ∈ t.wr := by rw [hc.wr, hK.wr]; simp
   have hsig : p.n ≤ p.sigLen := by simp only [Params.sigLen]; exact Nat.le_mul_of_pos_left _ (by omega)

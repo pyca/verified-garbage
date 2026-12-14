@@ -114,17 +114,18 @@ theorem hfields_ok (hz : Sz p) {t : State} {S : Addr} (h19 : t.gpr .x19 = S) (hw
 /-! ## The call of `thash4` on the lanes `A` -/
 
 /-- `thashCall` on the lanes `A`, with messages of `len` bytes. -/
-theorem thA_ok (hz : Sz p) {n : Nat} (hn : n = p.n) (T : Thash4Impl n) (name : String) {t : State} {S : Addr}
+theorem thA_ok (hz : Sz p) {n : Nat} (hn : n = p.n) (T : Thash4Impl p.family n) (name : String) {t : State} {S : Addr}
     (h19 : t.gpr .x19 = S) (hw : (⟨S, 65536⟩ : Region) ∈ t.wr) (hfit : S.toNat + 65536 ≤ 2 ^ 64)
     {len : Nat} (hl : len = 2 * p.n + 32 ∨ len = 3 * p.n + 32)
     (hsp : t4Stack ≤ t.sp.toNat) (hstk : (below t.sp t4Stack).Disjoint ⟨S, 65536⟩) {Q : State → Prop}
     (K : ∀ t', t'.rd = t.rd → t'.wr = t.wr → t'.sp = t.sp → (∀ r ∈ preserved, r ≠ .x30 → t'.gpr r = t.gpr r) →
       (∀ r ∈ preservedV, (t'.v r).extractLsb' 0 64 = (t.v r).extractLsb' 0 64) →
       (∀ k < 4, bytesAt t'.mem (at' S (Layout.laneA k + p.n + 32)) p.n =
-        shake256 (bytesAt t.mem (at' S (Layout.laneA k)) len) p.n) →
+        (famOf p).th (bytesAt t.mem (at' S (Layout.laneA 0)) p.n) (bytesAt t.mem (at' S (Layout.laneA k)) len) p.n) →
       Frame (Wots4.t4ch p.n S Layout.oA Layout.strideA t.sp) t.mem t'.mem → Q t') :
     WP isa (Impl.SlhDsa.AArch64.thashCall ⟨p.n, p.len⟩ name T.code Layout.oA Layout.strideA len) t Q := by
   subst hn
+  have hlo : (famOf p).LenOk p.n len := by rcases hl with rfl | rfl; exacts [hz.fok.lenF, hz.fok.lenH]
   have hn32 := hz.n32
   have hn8 := hz.n8
   have hn16 := hz.n16
@@ -147,13 +148,14 @@ theorem thA_ok (hz : Sz p) {n : Nat} (hn : n = p.n) (T : Thash4Impl n) (name : S
     refine Wots4.t4call_ok T name (S := S) (o := Layout.oA) (st := Layout.strideA) (len := len)
       (by rw [ou.wr]; exact hw) hfit (by decide) (by decide) u0 u1 u2 u3 u4 (by omega_using [hl])
       (by omega_using [hl, hn8]) (by simp only [Layout.strideA]; omega_using [hl, hn32])
-      (by simp only [Layout.strideA]; omega_using [hn32]) (by rw [ou.sp]; exact hsp) (by rw [ou.sp]; exact hstk)
+      (by simp only [Layout.strideA]; omega_using [hn32]) hlo (by rw [ou.sp]; exact hsp) (by rw [ou.sp]; exact hstk)
       fun t' r' w' sp' g' v' b' f' => K t' (by rw [r', ou.rd])
       (by rw [w', ou.wr]) (by rw [sp', ou.sp]) (fun r hr h30 => by
         rw [g' r hr h30, ou.gpr r (by revert r; decide)]) (fun r hr => by rw [v' r hr, ou.vcs r hr])
       (fun k hk => ?_) (by rw [ou.mem, ou.sp] at f'; exact f')
     have := b' k hk
-    rw [ou.mem, show Layout.oA + k * Layout.strideA = Layout.laneA k by simp only [Layout.laneA, Layout.oA, Layout.strideA]; omega] at this
+    rw [ou.mem, show Layout.oA + k * Layout.strideA = Layout.laneA k by simp only [Layout.laneA, Layout.oA, Layout.strideA]; omega,
+      show Layout.oA = Layout.laneA 0 from rfl] at this
     exact this
 
 /-! ## A lane's signature value back -/
@@ -298,8 +300,9 @@ theorem lane_bytes {m : Mem} {k : Nat} (hk : k < 4) (he : Env p m S pk a) {idx c
     show Layout.laneA k + p.n + 16 + 4 + 4 + 4 = Layout.laneA k + p.n + 28 by omega, hh,
     show Layout.laneA k + p.n + 16 + 4 + 4 + 4 + 4 = Layout.laneA k + p.n + 32 by omega]
   simp only [adrsOf, List.append_assoc]
-theorem F_shake (hz : Sz p) (pk : List Byte) (ad : Adrs) (v : List Byte) : F p pk ad v = shake256 (pk ++ ad ++ v) p.n := by
-  simp only [F, hz.shake, shakeAdrs]
+theorem F_th (hz : Sz p) {pk : List Byte} {ad : Adrs} (v : List Byte) (hpk : pk.length = p.n) (ha : ad.length = 32) :
+    F p pk ad v = (famOf p).th pk (pk ++ ad ++ v) p.n :=
+  (hz.fok.tw.F _ _ _ hpk ha).symm
 
 /-- What a step keeps but the messages, from the step's start `t`. -/
 structure Mid (p : Params) (σ tg t : State) (S sig : Addr) (pk a : List Byte) (D : List Nat) (g t₀ j : Nat)
@@ -382,7 +385,7 @@ theorem aW_of_safeA (hz : Sz p) {sp : Addr} {W : List Region}
   · exact ⟨_, List.mem_cons_of_mem _ (List.mem_append_right _ (List.mem_singleton_self _)), fun _ h => h⟩
 
 /-- Step `j` of a group. -/
-theorem step_ok (hz : Sz p) (T : Thash4Impl p.n) {f : Impl.SlhDsa.AArch64.Shake.Fns} (ht : f.t4 = T.code)
+theorem step_ok (hz : Sz p) (T : Thash4Impl p.family p.n) {f : Impl.SlhDsa.AArch64.Shake.Fns} (ht : f.t4 = T.code)
     (hR : Regions σ S [⟨sig, p.xmssSigLen⟩] ⟨S, 0⟩) (hidx : (σ.gpr .x1).toNat < 2 ^ 32)
     {tg t : State} {g t₀ j : Nat} (hg : 4 * g < p.len) (h0 : t₀ ≤ j) (hj : j < 15)
     (hS : SI p σ tg S sig pk a D g t₀ j t) :
@@ -447,7 +450,8 @@ theorem step_ok (hz : Sz p) (T : Thash4Impl p.n) {f : Impl.SlhDsa.AArch64.Shake.
       F p pk (adrsOf a 0 (σ.gpr .x1).toNat (cOf p g k) j)
         (V p pk a (σ.gpr .x1).toNat (cOf p g k) (D.getD (cOf p g k) 0)
           (bytesAt σ.mem (sig + BitVec.ofNat 64 (cOf p g k * p.n)) p.n) t₀ j) := fun k hk => by
-    rw [b₂ k hk, lane_bytes hk X₁.env (F₁ k hk) (b₁ k hk), M₁ k hk, hS.msg k hk, F_shake hz]
+    rw [b₂ k hk, X₁.env.seedA 0 (by decide), lane_bytes hk X₁.env (F₁ k hk) (b₁ k hk), M₁ k hk, hS.msg k hk,
+      F_th hz _ X₁.env.pk_len (VG.Proof.SlhDsa.adrsOf_length X₁.env.a16_len _ _ _ _)]
   have hgx : ∀ r ∈ [Reg.x22, .x23, .x24], t₂.gpr r = t.gpr r := fun r hr => by
     rw [g₂ r (by simp at hr; rcases hr with rfl | rfl | rfl <;> decide) (by simp at hr; rcases hr with rfl | rfl | rfl <;> decide),
       k₁.get r (by simp at hr; rcases hr with rfl | rfl | rfl <;> decide)]

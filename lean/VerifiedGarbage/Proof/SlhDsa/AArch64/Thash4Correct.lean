@@ -17,7 +17,7 @@ import VerifiedGarbage.Proof.Sha3.Arith
 /-!
 # SLH-DSA on AArch64: `thash4`, correctness
 
-`Thash4.thash4 n sha3` from a state satisfying `Thash4Pre n` ends with each
+`Thash4.thash4 n sha3` from a state satisfying `Thash4Pre shakeFam n` ends with each
 output `SHAKE256` of its message, the calling convention's registers kept,
 and memory changed only in the outputs and the first `workUsed` bytes of
 `work` (`correct`). The proof follows the code: the prologue (`pro_ok`), the
@@ -224,17 +224,17 @@ end
 
 variable {n : Nat} {σ : State}
 
-theorem work_fit' (hp : Thash4Pre n σ) : (W σ).toNat + 1024 ≤ 2 ^ 64 := hp.work_fit
+theorem work_fit' (hp : Thash4Pre shakeFam n σ) : (W σ).toNat + 1024 ≤ 2 ^ 64 := hp.work_fit
 
-theorem wr_work (hp : Thash4Pre n σ) {s : State} (hw : s.wr = σ.wr) {d k : Nat} (h : d + k ≤ workLen) :
+theorem wr_work (hp : Thash4Pre shakeFam n σ) {s : State} (hw : s.wr = σ.wr) {d k : Nat} (h : d + k ≤ workLen) :
     InRegions s.wr (W σ + BitVec.ofNat 64 d) k :=
   ⟨workR σ, by rw [hw, hp.wr]; simp, Offset.contains_base _ h (by simp [workLen] at h ⊢; omega_using [h])⟩
 
-theorem rw_work (hp : Thash4Pre n σ) {s : State} (hw : s.wr = σ.wr) {d k : Nat} (h : d + k ≤ workLen) :
+theorem rw_work (hp : Thash4Pre shakeFam n σ) {s : State} (hw : s.wr = σ.wr) {d k : Nat} (h : d + k ≤ workLen) :
     InRegions (s.rd ++ s.wr) (W σ + BitVec.ofNat 64 d) k :=
   let ⟨r, hr, hc⟩ := wr_work hp hw h; ⟨r, List.mem_append_right _ hr, hc⟩
 
-theorem str_lt (hp : Thash4Pre n σ) : 4 * str σ ≤ 2 ^ 64 := by
+theorem str_lt (hp : Thash4Pre shakeFam n σ) : 4 * str σ ≤ 2 ^ 64 := by
   have h1 := hp.lanes_fit
   show 4 * (σ.gpr .x1).toNat ≤ 2 ^ 64
   omega_using [h1]
@@ -252,7 +252,7 @@ theorem laneP_succ (k : Nat) : laneP σ (k + 1) = laneP σ k + σ.gpr .x1 := by
   simp only [laneP, inp, str]
   rw [Nat.succ_mul, ← addOf, BitVec.ofNat_toNat, BitVec.setWidth_eq]
 
-theorem rd_lane (hp : Thash4Pre n σ) {s : State} (hw : s.wr = σ.wr) {k d : Nat} (hk : k < 4)
+theorem rd_lane (hp : Thash4Pre shakeFam n σ) {s : State} (hw : s.wr = σ.wr) {k d : Nat} (hk : k < 4)
     (hd : d + 8 ≤ str σ) : InRegions (s.rd ++ s.wr) (laneP σ k + BitVec.ofNat 64 d) 8 := by
   have := str_lt hp
   refine ⟨lanesR σ, List.mem_append_right _ (by rw [hw, hp.wr]; simp), ?_⟩
@@ -260,7 +260,7 @@ theorem rd_lane (hp : Thash4Pre n σ) {s : State} (hw : s.wr = σ.wr) {k d : Nat
   rw [laneP_off]
   exact Offset.contains_base _ (by omega_using [hd, h2]) (by omega_using [hd, h2, this])
 
-theorem wr_lane (hp : Thash4Pre n σ) {s : State} (hw : s.wr = σ.wr) {k d : Nat} (hk : k < 4)
+theorem wr_lane (hp : Thash4Pre shakeFam n σ) {s : State} (hw : s.wr = σ.wr) {k d : Nat} (hk : k < 4)
     (hd : d + 8 ≤ str σ) : InRegions s.wr (laneP σ k + BitVec.ofNat 64 d) 8 := by
   have := str_lt hp
   refine ⟨lanesR σ, by rw [hw, hp.wr]; simp, ?_⟩
@@ -269,7 +269,7 @@ theorem wr_lane (hp : Thash4Pre n σ) {s : State} (hw : s.wr = σ.wr) {k d : Nat
   exact Offset.contains_base _ (by omega_using [hd, h2]) (by omega_using [hd, h2, this])
 
 /-- A byte of the lanes, framed by the work. -/
-theorem lane_byte {m : Mem} (hp : Thash4Pre n σ) (hf : Frame (wk σ) σ.mem m) {a : Addr}
+theorem lane_byte {m : Mem} (hp : Thash4Pre shakeFam n σ) (hf : Frame (wk σ) σ.mem m) {a : Addr}
     (ha : (lanesR σ).Contains a 1) : m a = σ.mem a :=
   hf a fun r hr hc => by
     simp only [List.mem_cons, List.not_mem_nil, or_false] at hr
@@ -283,7 +283,7 @@ theorem msg_byte (k : Nat) {j : Nat} (hj : j < L σ) :
 
 theorem length_msg (k : Nat) : (msg σ k).length = L σ := by simp [msg, bytesAt]
 
-theorem len_eq (hp : Thash4Pre n σ) : L σ = 8 * nw σ := by
+theorem len_eq (hp : Thash4Pre shakeFam n σ) : L σ = 8 * nw σ := by
   have h := hp.len_mod
   show (σ.gpr .x2).toNat = 8 * ((σ.gpr .x2).toNat / 8)
   omega_using [h]
@@ -317,7 +317,7 @@ theorem saved_eq : saved = (List.range 9).map fun i => (sreg i, oSave + 8 * i) :
 
 theorem save_eq : save = (List.range 9).map fun i => .str .x (sreg i) .x4 (oSave + 8 * i) := rfl
 
-theorem saves_ok (hp : Thash4Pre n σ) : ∀ j ≤ 9, ∀ t : State, t.gpr .x4 = W σ → t.wr = σ.wr →
+theorem saves_ok (hp : Thash4Pre shakeFam n σ) : ∀ j ≤ 9, ∀ t : State, t.gpr .x4 = W σ → t.wr = σ.wr →
     WP isa (.block ((List.range j).map fun i => .str .x (sreg i) .x4 (oSave + 8 * i))) t (fun t' =>
       t'.gpr = t.gpr ∧ t'.v = t.v ∧ t'.rd = t.rd ∧ t'.wr = t.wr ∧ t'.sp = t.sp ∧
       (∀ i < j, t'.mem.readW (W σ + BitVec.ofNat 64 (oSave + 8 * i)) 64 = t.gpr (sreg i)) ∧
@@ -352,7 +352,7 @@ theorem byteOf_zero (q : Nat) : byteOf Spec.Sha3.zero q = 0 := by
   rw [byteOf, this]; simp
 
 /-- The rows of the states zeroed. -/
-theorem zeros_ok (hp : Thash4Pre n σ) : ∀ j ≤ 50, ∀ t : State, t.gpr .x19 = W σ → t.wr = σ.wr → t.v .v16 = 0 →
+theorem zeros_ok (hp : Thash4Pre shakeFam n σ) : ∀ j ≤ 50, ∀ t : State, t.gpr .x19 = W σ → t.wr = σ.wr → t.v .v16 = 0 →
     WP isa (.block ((List.range j).map fun i => .strq .v16 .x19 (16 * i))) t (fun t' => t'.gpr = t.gpr ∧
       t'.v = t.v ∧ t'.rd = t.rd ∧ t'.wr = t.wr ∧ t'.sp = t.sp ∧
       (∀ q < 16 * j, t'.mem (W σ + BitVec.ofNat 64 q) = 0) ∧ Frame [⟨W σ, 800⟩] t.mem t'.mem) := by
@@ -388,12 +388,12 @@ theorem mem_saved {p : Reg × Nat} (h : p ∈ saved) : ∃ i < 9, p = (sreg i, o
   obtain ⟨i, hi, rfl⟩ := h
   exact ⟨i, List.mem_range.mp hi, rfl⟩
 
-theorem slot_disj (hp : Thash4Pre n σ) {i : Nat} (hi : i < 9) :
+theorem slot_disj (hp : Thash4Pre shakeFam n σ) {i : Nat} (hi : i < 9) :
     Region.Disjoint ⟨W σ + BitVec.ofNat 64 (oSave + 8 * i), 8⟩ ⟨W σ, 936⟩ :=
   have hW := work_fit' hp
   Offset.disjoint_base _ (by simp only [oSave]; omega_using []) (by simp only [oSave]; omega_using [hi, hW])
 
-theorem pro_ok (hp : Thash4Pre n σ) : WP isa (.block pro) σ (Inv σ 0) := by
+theorem pro_ok (hp : Thash4Pre shakeFam n σ) : WP isa (.block pro) σ (Inv σ 0) := by
   have hW := work_fit' hp
   rw [pro_eq, WP.block_append_iff, WP.block_append_iff]
   refine WP.mono (saves_ok hp 9 (Nat.le_refl _) σ rfl rfl) fun s₀ ⟨g₀, v₀, r₀, w₀, p₀, b₀, f₀⟩ => ?_
@@ -513,7 +513,7 @@ theorem length_chunk8 (k : Nat) {w : Nat} (hw : 8 * w + 8 ≤ L σ) : (chunk8 σ
   simp [length_msg]; omega_using [hw]
 
 /-- Word `w` of message `k`, as it is in memory framed by the work. -/
-theorem msg_word (hp : Thash4Pre n σ) {m : Mem} (hf : Frame (wk σ) σ.mem m) {k w : Nat} (hk : k < 4)
+theorem msg_word (hp : Thash4Pre shakeFam n σ) {m : Mem} (hf : Frame (wk σ) σ.mem m) {k w : Nat} (hk : k < 4)
     (hw8 : 8 * w + 8 ≤ L σ) {d : Nat} (hd : d < 8) :
     (m.readW (laneP σ k + BitVec.ofNat 64 (8 * w)) 64).extractLsb' (8 * d) 8 = (chunk8 σ k w).getD d 0 := by
   have hle : L σ ≤ str σ := hp.len_le
@@ -525,7 +525,7 @@ theorem msg_word (hp : Thash4Pre n σ) {m : Mem} (hf : Frame (wk σ) σ.mem m) {
   exact Offset.contains_base _ (by omega_using [hd, hw8, hle, h2]) (by omega_using [hd, hw8, hle, h2, this])
 
 /-- Lane `r` of state `k` XORed with word `w` of message `k`. -/
-theorem xorWord (hp : Thash4Pre n σ) {m m' : Mem} (hf : Frame (wk σ) σ.mem m') {A : Nat → KState}
+theorem xorWord (hp : Thash4Pre shakeFam n σ) {m m' : Mem} (hf : Frame (wk σ) σ.mem m') {A : Nat → KState}
     (h : St4 m (W σ) A) {r k w : Nat} (hr : r < 25) (hk : k < 4) (hw8 : 8 * w + 8 ≤ L σ) {x y : BitVec 64}
     (hx : x = m.readW (la (W σ) r k) 64) (hy : y = m'.readW (laneP σ k + BitVec.ofNat 64 (8 * w)) 64) :
     St4 (m.writeW (la (W σ) r k) (x ^^^ y)) (W σ)
@@ -547,7 +547,7 @@ theorem la_pair {p r : Nat} (hp2 : p < 2) (P : Addr) :
 
 /-- The two states of pair `p` get their messages' next words XORed into
 lane `r`. -/
-theorem pair_ok (hp : Thash4Pre n σ) {p : Nat} (hp2 : p < 2) {w r : Nat} (hw8 : 8 * w + 8 ≤ L σ) (hr : r < 17)
+theorem pair_ok (hp : Thash4Pre shakeFam n σ) {p : Nat} (hp2 : p < 2) {w r : Nat} (hw8 : 8 * w + 8 ≤ L σ) (hr : r < 17)
     {A : Nat → KState} {t : State} (hwr : t.wr = σ.wr) (h26 : t.gpr .x26 = W σ + BitVec.ofNat 64 (16 * r))
     (hptr : ∀ k < 4, t.gpr (lanePtr k) = laneP σ k) (h24 : t.gpr .x24 = BitVec.ofNat 64 (8 * w))
     (hst : St4 t.mem (W σ) A) (hf : Frame (wk σ) σ.mem t.mem) :
@@ -660,7 +660,7 @@ theorem frame800_936 {m m' : Mem} (h : Frame [⟨W σ, 800⟩] m m') : Frame [�
     rw [List.mem_singleton] at hr; subst hr
     exact ⟨_, List.mem_singleton_self _, Region.sub_prefix (by decide)⟩
 
-theorem sv_frame (hp : Thash4Pre n σ) {m m' : Mem} (h : Frame [⟨W σ, 936⟩, below σ.sp t4Stack] m m')
+theorem sv_frame (hp : Thash4Pre shakeFam n σ) {m m' : Mem} (h : Frame [⟨W σ, 936⟩, below σ.sp t4Stack] m m')
     (hs : ∀ p ∈ saved, m.readW (W σ + BitVec.ofNat 64 p.2) 64 = σ.gpr p.1) :
     ∀ p ∈ saved, m'.readW (W σ + BitVec.ofNat 64 p.2) 64 = σ.gpr p.1 := fun p hp' => by
   obtain ⟨i, hi, rfl⟩ := mem_saved hp'
@@ -676,7 +676,7 @@ theorem frame800_s {m m' : Mem} (h : Frame [⟨W σ, 800⟩] m m') : Frame [⟨W
     rw [List.mem_singleton] at hr; subst hr
     exact ⟨_, List.mem_cons_self, Region.sub_prefix (by decide)⟩
 
-theorem row_ok (hp : Thash4Pre n σ) {w : Nat} (hw : w + 1 ≤ nw σ) {s : State} (hI : Inv σ w s) :
+theorem row_ok (hp : Thash4Pre shakeFam n σ) {w : Nat} (hw : w + 1 ≤ nw σ) {s : State} (hI : Inv σ w s) :
     WP isa (.block row) s (RowPost σ w) := by
   have hL := len_eq hp
   have hw8 : 8 * w + 8 ≤ L σ := by omega_using [hL, hw]
@@ -731,10 +731,10 @@ theorem pairAt_frame {m m' : Mem} {p : Addr} {A B : KState} (h : PairAt m p A B)
   rw [hf.read (Proof.Sha3.AArch64.Neon.pair_contains p hi) hd (by decide)]
   exact h i hi
 
-theorem cov (hp : Thash4Pre n σ) {s : State} (hw : s.wr = σ.wr) {d k : Nat} (h : d + k ≤ workLen) :
+theorem cov (hp : Thash4Pre shakeFam n σ) {s : State} (hw : s.wr = σ.wr) {d k : Nat} (h : d + k ≤ workLen) :
     Covers [⟨W σ + BitVec.ofNat 64 d, k⟩] s.wr := Covers.one (wr_work hp hw h)
 
-theorem cov0 (hp : Thash4Pre n σ) {s : State} (hw : s.wr = σ.wr) {k : Nat} (h : k ≤ workLen) :
+theorem cov0 (hp : Thash4Pre shakeFam n σ) {s : State} (hw : s.wr = σ.wr) {k : Nat} (h : k ≤ workLen) :
     Covers [⟨W σ, k⟩] s.wr := by
   have := cov hp hw (d := 0) (k := k) (by omega_using [h])
   simpa using this
@@ -742,7 +742,7 @@ theorem cov0 (hp : Thash4Pre n σ) {s : State} (hw : s.wr = σ.wr) {k : Nat} (h 
 abbrev volatile : List Reg := Proof.Sha3.AArch64.Neon.X2.volatile
 
 /-- The four states permuted, two calls of the two-way permutation. -/
-theorem perm_ok (hp : Thash4Pre n σ) (sha3 : Bool) {u : State} (hwr : u.wr = σ.wr) (h19 : u.gpr .x19 = W σ)
+theorem perm_ok (hp : Thash4Pre shakeFam n σ) (sha3 : Bool) {u : State} (hwr : u.wr = σ.wr) (h19 : u.gpr .x19 = W σ)
     {X : Nat → KState} (hst : St4 u.mem (W σ) X) (hsp : u.sp = σ.sp) :
     WP isa (perm sha3) u fun v => St4 v.mem (W σ) (fun k => keccakF (X k)) ∧
       Frame [⟨W σ, 936⟩, below σ.sp t4Stack] u.mem v.mem ∧
@@ -844,7 +844,7 @@ theorem rep_step {w : Nat} (hw8 : 8 * w + 8 ≤ L σ) (k : Nat) :
   · rw [ite_eq_left (show 8 * (w % 17) + 8 = 136 by omega_using [h]), ite_eq_left h]
   · rw [ite_eq_right (show ¬ 8 * (w % 17) + 8 = 136 by omega_using [h]), ite_eq_right h]
 
-theorem body_ok (hp : Thash4Pre n σ) (sha3 : Bool) {w : Nat} (hw : w + 1 ≤ nw σ) {s : State} (hI : Inv σ w s) :
+theorem body_ok (hp : Thash4Pre shakeFam n σ) (sha3 : Bool) {w : Nat} (hw : w + 1 ≤ nw σ) {s : State} (hI : Inv σ w s) :
     WP isa (body sha3) s (Inv σ (w + 1)) := by
   have hL := len_eq hp
   have hw8 : 8 * w + 8 ≤ L σ := by omega_using [hL, hw]
@@ -884,7 +884,7 @@ theorem body_ok (hp : Thash4Pre n σ) (sha3 : Bool) {w : Nat} (hw : w + 1 ≤ nw
     · rw [ht.cnt, show 17 - (w + 1) % 17 = 16 - w % 17 by omega_using [h16, hr]]
     · exact st4_congr ht.st fun k _ => by rw [rep_step hw8 k, ite_eq_right h16]
 
-theorem loop_ok (hp : Thash4Pre n σ) (sha3 : Bool) {s : State} (hI : Inv σ 0 s) :
+theorem loop_ok (hp : Thash4Pre shakeFam n σ) (sha3 : Bool) {s : State} (hI : Inv σ 0 s) :
     WP isa (.loop (body sha3) (.nonzero .x .x25)) s (Inv σ (nw σ)) := by
   have hL := len_eq hp
   have h0 : 0 < L σ := hp.len_pos
@@ -937,7 +937,7 @@ theorem st4_xorByte {m : Mem} {p : Addr} {A : Nat → KState} (h : St4 m p A) {i
 /-- One lane of the padding. -/
 def padL (b : Reg) (o : Nat) : List Instr := [.ldr .x .x9 b o, .logic .eor .x .x9 .x9 .x10, .str .x .x9 b o]
 
-theorem padAll_ok (hp : Thash4Pre n σ) {b : Reg} (hb9 : b ≠ .x9) {off : Nat → Nat} {r d₀ : Nat} (hr : r < 25)
+theorem padAll_ok (hp : Thash4Pre shakeFam n σ) {b : Reg} (hb9 : b ≠ .x9) {off : Nat → Nat} {r d₀ : Nat} (hr : r < 25)
     (hd₀ : d₀ < 8) {byte : Byte} {c : BitVec 64}
     (hc : ∀ d < 8, c.extractLsb' (8 * d) 8 = if d = d₀ then byte else 0)
     (ho : ∀ k < 4, off k % 8 = 0 ∧ off k < 4096 * 8) :
@@ -1008,7 +1008,7 @@ structure PadPost (σ : State) (t : State) : Prop where
   x30 : t.gpr .x30 = σ.gpr .x30
   vk : ∀ r ∈ preservedV, (t.v r).extractLsb' 0 64 = (σ.v r).extractLsb' 0 64
 
-theorem pad_ok (hp : Thash4Pre n σ) {s : State} (hI : Inv σ (nw σ) s) : WP isa (.block pad) s (PadPost σ) := by
+theorem pad_ok (hp : Thash4Pre shakeFam n σ) {s : State} (hI : Inv σ (nw σ) s) : WP isa (.block pad) s (PadPost σ) := by
   have hL := len_eq hp
   have hr : nw σ % 17 < 17 := Nat.mod_lt _ (by decide)
   have htake : ∀ k, (msg σ k).take (8 * nw σ) = msg σ k := fun k => by
@@ -1048,7 +1048,7 @@ theorem pad_ok (hp : Thash4Pre n σ) {s : State} (hI : Inv σ (nw σ) s) : WP is
 /-- Word `i` of output `k`. -/
 abbrev oaddr (σ : State) (n k i : Nat) : Addr := inp σ + BitVec.ofNat 64 (k * str σ + (n + 32) + 8 * i)
 
-theorem outAt_word (hp : Thash4Pre n σ) (k i : Nat) : outAt σ k + BitVec.ofNat 64 (8 * i) = oaddr σ n k i := by
+theorem outAt_word (hp : Thash4Pre shakeFam n σ) (k i : Nat) : outAt σ k + BitVec.ofNat 64 (8 * i) = oaddr σ n k i := by
   rw [outAt, hp.out_eq, addOf, addOf]
   exact congrArg (fun x => σ.gpr .x0 + BitVec.ofNat 64 x) (by simp only [str]; omega_using [])
 
@@ -1056,13 +1056,13 @@ theorem laneP_word (k i : Nat) : laneP σ k + BitVec.ofNat 64 (n + 32 + 8 * i) =
   rw [laneP, addOf]
   exact congrArg (fun x => inp σ + BitVec.ofNat 64 x) (by omega_using [])
 
-theorem out_off (hp : Thash4Pre n σ) {k i : Nat} (hk : k < 4) (hi : 8 * i + 8 ≤ n) :
+theorem out_off (hp : Thash4Pre shakeFam n σ) {k i : Nat} (hk : k < 4) (hi : 8 * i + 8 ≤ n) :
     k * str σ + (n + 32) + 8 * i + 8 ≤ 4 * str σ ∧ 4 * str σ ≤ 2 ^ 64 := by
   have h := hp.out_fit
   have h2 := kstr_le (σ := σ) hk
   exact ⟨by simp only [str] at h h2 ⊢; omega_using [h, h2, hi], str_lt hp⟩
 
-theorem lanes_work (hp : Thash4Pre n σ) {k i : Nat} (hk : k < 4) (hi : 8 * i + 8 ≤ n) :
+theorem lanes_work (hp : Thash4Pre shakeFam n σ) {k i : Nat} (hk : k < 4) (hi : 8 * i + 8 ≤ n) :
     Region.Disjoint ⟨oaddr σ n k i, 8⟩ ⟨W σ, workUsed⟩ := by
   obtain ⟨h1, h2⟩ := out_off hp hk hi
   exact (hp.lanes_work.sub_left (Offset.sub_base _ h1)).sub_right (Region.sub_prefix (by decide))
@@ -1073,12 +1073,12 @@ abbrev outsR (σ : State) (n : Nat) : List Region := (List.range 4).map fun k =>
 theorem out_mem {k : Nat} (hk : k < 4) : (⟨outAt σ k, n⟩ : Region) ∈ outsR σ n :=
   List.mem_map.mpr ⟨k, List.mem_range.mpr hk, rfl⟩
 
-theorem out_contains (hp : Thash4Pre n σ) (hn : n ≤ 32) {k i : Nat} (hi : 8 * i + 8 ≤ n) :
+theorem out_contains (hp : Thash4Pre shakeFam n σ) (hn : n ≤ 32) {k i : Nat} (hi : 8 * i + 8 ≤ n) :
     (⟨outAt σ k, n⟩ : Region).Contains (oaddr σ n k i) (64 / 8) := by
   rw [← outAt_word hp]; exact Offset.contains_base _ hi (by omega_using [hi, hn])
 
 /-- Outputs `k` and `k'` are different words. -/
-theorem out_sep (hp : Thash4Pre n σ) {k k' i i' : Nat} (hk : k < 4) (hk' : k' < 4) (hi : 8 * i + 8 ≤ n)
+theorem out_sep (hp : Thash4Pre shakeFam n σ) {k k' i i' : Nat} (hk : k < 4) (hk' : k' < 4) (hi : 8 * i + 8 ≤ n)
     (hi' : 8 * i' + 8 ≤ n) (h : k ≠ k' ∨ i ≠ i') : Mem.Sep (oaddr σ n k i) 8 (oaddr σ n k' i') 8 := by
   obtain ⟨a1, a2⟩ := out_off hp hk hi
   obtain ⟨b1, -⟩ := out_off hp hk' hi'
@@ -1099,7 +1099,7 @@ theorem out_sep (hp : Thash4Pre n σ) {k k' i i' : Nat} (hk : k < 4) (hk' : k' <
 def OutW (σ : State) (n : Nat) (F : Nat → KState) (m : Mem) (k j : Nat) : Prop :=
   ∀ i < j, m.readW (oaddr σ n k i) 64 = (F k)[i]!
 
-theorem extractPair_ok (hp : Thash4Pre n σ) (hn : n ≤ 32) (hn8 : n % 8 = 0) {p : Nat} (hp2 : p < 2) {F : Nat → KState} :
+theorem extractPair_ok (hp : Thash4Pre shakeFam n σ) (hn : n ≤ 32) (hn8 : n % 8 = 0) {p : Nat} (hp2 : p < 2) {F : Nat → KState} :
     ∀ j ≤ n / 8, ∀ t : State, t.gpr .x19 = W σ → (∀ k < 4, t.gpr (lanePtr k) = laneP σ k) → t.wr = σ.wr →
       St4 t.mem (W σ) F →
       WP isa (.block ((List.range j).flatMap fun i => [.ldp .x9 .x10 .x19 (oPair1 * p + 16 * i),
@@ -1197,7 +1197,7 @@ theorem sreg_ne : ∀ i < 8, sreg (i + 1) ≠ .x19 := by decide
 
 theorem sreg_inj : ∀ i < 9, ∀ j < 9, sreg i = sreg j → i = j := by decide
 
-theorem restores_ok (hp : Thash4Pre n σ) : ∀ j ≤ 8, ∀ t : State, t.gpr .x19 = W σ → t.wr = σ.wr →
+theorem restores_ok (hp : Thash4Pre shakeFam n σ) : ∀ j ≤ 8, ∀ t : State, t.gpr .x19 = W σ → t.wr = σ.wr →
     (∀ i < 9, t.mem.readW (W σ + BitVec.ofNat 64 (oSave + 8 * i)) 64 = σ.gpr (sreg i)) →
     WP isa (.block ((List.range j).map fun i => .ldr .x (sreg (i + 1)) .x19 (oSave + 8 * (i + 1)))) t fun t' =>
       (∀ i < j, t'.gpr (sreg (i + 1)) = σ.gpr (sreg (i + 1))) ∧
@@ -1225,10 +1225,10 @@ theorem restores_ok (hp : Thash4Pre n σ) : ∀ j ≤ 8, ∀ t : State, t.gpr .x
 
 /-! ## Correctness -/
 
-theorem outAt_eq (hp : Thash4Pre n σ) (k : Nat) : outAt σ k = inp σ + BitVec.ofNat 64 (k * str σ + (n + 32)) := by
+theorem outAt_eq (hp : Thash4Pre shakeFam n σ) (k : Nat) : outAt σ k = inp σ + BitVec.ofNat 64 (k * str σ + (n + 32)) := by
   rw [outAt, hp.out_eq, addOf, Nat.add_comm]
 
-theorem word_out_disj (hp : Thash4Pre n σ) {k k' i : Nat} (hk : k < 4) (hk' : k' < 4) (hne : k ≠ k')
+theorem word_out_disj (hp : Thash4Pre shakeFam n σ) {k k' i : Nat} (hk : k < 4) (hk' : k' < 4) (hne : k ≠ k')
     (hi : 8 * i + 8 ≤ n) : Region.Disjoint ⟨oaddr σ n k i, 8⟩ ⟨outAt σ k', n⟩ := by
   obtain ⟨a1, a2⟩ := out_off hp hk hi
   have hf := hp.out_fit
@@ -1242,7 +1242,7 @@ theorem word_out_disj (hp : Thash4Pre n σ) {k k' i : Nat} (hk : k < 4) (hk' : k
   · have := Nat.mul_le_mul_right (str σ) (show k' + 1 ≤ k by omega_using [c])
     rw [Nat.succ_mul] at this; simp only [str] at hf this ⊢; omega_using [this, hf, hi]
 
-theorem outW_frame (hp : Thash4Pre n σ) {F : Nat → KState} {m m' : Mem} {k : Nat} (hk : k < 4) {j : Nat}
+theorem outW_frame (hp : Thash4Pre shakeFam n σ) {F : Nat → KState} {m m' : Mem} {k : Nat} (hk : k < 4) {j : Nat}
     (hj : 8 * j ≤ n) (h : OutW σ n F m k j) {ks : List Nat} (hks : ∀ k' ∈ ks, k' < 4 ∧ k' ≠ k)
     (hf : Frame (ks.map fun k' => (⟨outAt σ k', n⟩ : Region)) m m') : OutW σ n F m' k j := fun i hi => by
   rw [readW_frame hf fun r hr => by
@@ -1255,7 +1255,7 @@ theorem extract_eq (n : Nat) : extract n = (List.range (n / 8)).flatMap (fun i =
     (List.range (n / 8)).flatMap (fun i => [.ldp .x9 .x10 .x19 (oPair1 * 1 + 16 * i),
       .str .x .x9 (lanePtr (2 * 1)) (n + 32 + 8 * i), .str .x .x10 (lanePtr (2 * 1 + 1)) (n + 32 + 8 * i)]) := rfl
 
-theorem bytes_out (hp : Thash4Pre n σ) (hn : n ≤ 32) {F : Nat → KState} {m : Mem} {k : Nat}
+theorem bytes_out (hp : Thash4Pre shakeFam n σ) (hn : n ≤ 32) {F : Nat → KState} {m : Mem} {k : Nat}
     (h : OutW σ n F m k (n / 8)) (hn8 : n % 8 = 0) (M : List Byte) (hF : F k = finalState M) :
     bytesAt m (outAt σ k) n = Spec.Sha3.shake256 M n := by
   refine Proof.SlhDsa.shake256_ext (by omega_using [hn]) (by simp [bytesAt]) fun j hj => ?_
@@ -1265,8 +1265,8 @@ theorem bytes_out (hp : Thash4Pre n σ) (hn : n ≤ 32) {F : Nat → KState} {m 
   simp only [byteOf]
   rw [show (8 * (j / 8) + j % 8) / 8 = j / 8 by omega_using [], show (8 * (j / 8) + j % 8) % 8 = j % 8 by omega_using []]
 
-theorem correct (hp : Thash4Pre n σ) (hn : n ≤ 32) (hn8 : n % 8 = 0) (sha3 : Bool) :
-    WP isa (thash4 n sha3) σ fun s' => abiPreserved σ s' ∧ (thash4Contract n).post σ s' := by
+theorem correct (hp : Thash4Pre shakeFam n σ) (hn : n ≤ 32) (hn8 : n % 8 = 0) (sha3 : Bool) :
+    WP isa (thash4 n sha3) σ fun s' => abiPreserved σ s' ∧ (thash4Contract shakeFam n).post σ s' := by
   unfold thash4
   refine WP.seq (WP.mono (pro_ok hp) fun s₁ h₁ => WP.seq (WP.mono (loop_ok hp sha3 h₁) fun s₂ h₂ =>
     WP.seq (WP.mono (pad_ok hp h₂) fun s₃ h₃ => WP.seq ?_)))

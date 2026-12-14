@@ -29,10 +29,10 @@ open VG.Proof.SlhDsa.X86_64.Levels (step getD_step length_step upNodes_succ leng
 
 variable {p : Params} {σ : State} {S AU : Addr} {idx c h z₀ : Nat} {pkSeed a16 : List Byte}
 
-/-- `H` for the SHAKE parameter sets: SHAKE256 of `PK.seed ‖ ADRS ‖ M`. -/
-theorem H_shake (hf : p.family = .shake) (pk : List Byte) (a : Adrs) (M : List Byte) :
-    H p pk a M = shake256 (pk ++ a ++ M) p.n := by
-  simp only [H, hf, shakeAdrs]
+/-- `H`, as the family's tweakable hash of `PK.seed ‖ ADRS ‖ M`. -/
+theorem H_th (hz : Sz p) {pk : List Byte} {a : Adrs} (M : List Byte) (hpk : pk.length = p.n) (ha : a.length = 32) :
+    H p pk a M = (famOf p).th pk (pk ++ a ++ M) p.n :=
+  (hz.fok.tw.H _ _ _ hpk ha).symm
 
 /-- The condition of the groups' loop: `j + 4` below the nodes' number. -/
 theorem eval_lt {s : State} {a b : Nat} (h : s.gpr .x9 = (BitVec.ofNat 64 a - BitVec.ofNat 64 b) >>> 63)
@@ -93,7 +93,7 @@ theorem LvStart.lvi0 {hE : Entry p σ S AU idx c h z₀ pkSeed a16} {t₀ : Stat
     fun i hi => absurd hi (by omega_using []), fun i _ hi => hs.nodes i hi, Frame.refl _ _⟩
 
 /-- A group of height `z + 1`. -/
-theorem levelStep_ok (hE : Entry p σ S AU idx c h z₀ pkSeed a16) (hz : Sz p) (T : Thash4Impl p.n) (name : String)
+theorem levelStep_ok (hE : Entry p σ S AU idx c h z₀ pkSeed a16) (hz : Sz p) (T : Thash4Impl p.family p.n) (name : String)
     {z P : Nat} {L : List (List Byte)} {t₀ : State} (hs : LvStart hE t₀ L z P) {g : Nat} (hjP : 4 * g < P) {u : State}
     (hI : LvI hE t₀ L z P (4 * g) u) :
     WP isa (Tree.levelBody ⟨p.n, p.len⟩ name T.code) u fun u' => LvI hE t₀ L z P (4 * (g + 1)) u' ∧
@@ -145,8 +145,8 @@ theorem levelStep_ok (hE : Entry p σ S AU idx c h z₀ pkSeed a16) (hz : Sz p) 
       · have hk : i - 4 * g < 4 := by omega_using [hi, hlo]
         have e := gp.nodes (i - 4 * g) hk
         rw [show 4 * g + (i - 4 * g) = i by omega_using [hlo]] at e
-        rw [e, getD_step _ _ _ _ _ _ _ _ (by rw [hlen]; omega_using [hiP]), H_shake hz.shake,
-          nodeAdrs_fld h16, show baseA σ S / 2 ^ (z + 1) + 4 * g + (i - 4 * g) = baseA σ S / 2 ^ (z + 1) + i by
+        rw [e, getD_step _ _ _ _ _ _ _ _ (by rw [hlen]; omega_using [hiP]), nodeAdrs_fld h16,
+          H_th hz _ hE.env.pk_len (VG.Proof.SlhDsa.fld_length h16 _ _ _ _), show baseA σ S / 2 ^ (z + 1) + 4 * g + (i - 4 * g) = baseA σ S / 2 ^ (z + 1) + i by
             omega_using [hlo]]
         congr 2
         rw [show Layout.oN + 2 * (4 * g) * p.n + 2 * p.n * (i - 4 * g) = Layout.oN + 2 * i * p.n by
@@ -172,7 +172,7 @@ theorem levelStep_ok (hE : Entry p σ S AU idx c h z₀ pkSeed a16) (hz : Sz p) 
   exact ⟨hI', gp.x9⟩
 
 /-- The groups of height `z + 1`, from the `2P` nodes `L` of height `z`. -/
-theorem level_ok (hE : Entry p σ S AU idx c h z₀ pkSeed a16) (hz : Sz p) (T : Thash4Impl p.n) (name : String)
+theorem level_ok (hE : Entry p σ S AU idx c h z₀ pkSeed a16) (hz : Sz p) (T : Thash4Impl p.family p.n) (name : String)
     {z P : Nat} {L : List (List Byte)} {t₀ : State} (hs : LvStart hE t₀ L z P) :
     WP isa (.loop (Tree.levelBody ⟨p.n, p.len⟩ name T.code) (.nonzero .x .x9)) t₀ fun t' =>
       ∃ j, P ≤ j ∧ LvI hE t₀ L z P j t' := by
@@ -354,7 +354,7 @@ theorem halve_ok (hE : Entry p σ S AU idx c h z₀ pkSeed a16) (hz : Sz p) {r :
     fun i hi => by rw [hm₃]; exact hnodes₁ i (by omega_using [hi, hPc])⟩
 
 /-- Height `z₀ + r`: the scan, then the nodes of the height above. -/
-theorem height_ok (hE : Entry p σ S AU idx c h z₀ pkSeed a16) (hz : Sz p) (T : Thash4Impl p.n) (name : String)
+theorem height_ok (hE : Entry p σ S AU idx c h z₀ pkSeed a16) (hz : Sz p) (T : Thash4Impl p.family p.n) (name : String)
     {r : Nat} (hr : r < h) {u : State} (hI : HI hE r u) :
     WP isa (Tree.heightBody ⟨p.n, p.len⟩ name T.code) u fun u' => HI hE (r + 1) u' ∧
       u'.gpr .x9 = BitVec.ofNat 64 (2 ^ (h - (r + 1))) - BitVec.ofNat 64 1 := by

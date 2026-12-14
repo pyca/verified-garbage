@@ -124,7 +124,7 @@ theorem PkPre.fields (hz : Sz p) {S : Addr} {sp : BitVec 64} {t : State} (h : Pk
 
 /-- `pkFors` and the epilogue, in two runs with `scratch` in `x19` and the
 same stack pointer. -/
-theorem pk_ct (hz : Sz p) (hA : As p) (T : Thash4Impl p.n) (name : String) {S : Addr} {sp : BitVec 64} :
+theorem pk_ct (hz : Sz p) (hA : As p) (T : Thash4Impl p.family p.n) (name : String) {S : Addr} {sp : BitVec 64} :
     RelCT isa (fun a b => PkPre S sp a ∧ PkPre S sp b)
       (.seq (Impl.SlhDsa.AArch64.Fors.pkFors ⟨p.n, p.len⟩ p.k name T.code)
         (.block (Impl.SlhDsa.AArch64.restoreRegs 2 Impl.SlhDsa.AArch64.Fors.saved))) fun _ _ => True := by
@@ -147,7 +147,7 @@ theorem pk_ct (hz : Sz p) (hA : As p) (T : Thash4Impl p.n) (name : String) {S : 
     (fun t ht => ht.fields hz) (fun t ht => ht.fields hz) ?_
   have hw : ∀ t, PkPre S sp t → WP isa (Impl.SlhDsa.AArch64.thashCall ⟨p.n, p.len⟩ name T.code Layout.oB
       Layout.strideB (p.n + 32 + p.k * p.n)) t fun w => w.gpr .x19 = S ∧ w.sp = sp := fun t ht =>
-    WP.mono (tcall_wp T name ⟨p.n, p.len⟩ rfl hn32 (by decide) (by decide) (by decide) (by omega) (by
+    WP.mono (tcall_wp T name ⟨p.n, p.len⟩ rfl hn32 (hlo := hz.fok.lenK) (by decide) (by decide) (by decide) (by omega) (by
         rw [Nat.add_mod, Nat.mul_mod, Nat.add_mod p.n]; simp [hn8]) (by omega) (by omega) ht.x19 ht.scr ht.fit
         (by rw [ht.sp]; exact ht.sp_le) (by rw [ht.sp]; exact ht.stk))
       fun w ⟨hs, _, g⟩ => ⟨by rw [g .x19 (by decide) (by decide), ht.x19], by rw [hs, ht.sp]⟩
@@ -156,7 +156,7 @@ theorem pk_ct (hz : Sz p) (hA : As p) (T : Thash4Impl p.n) (name : String) {S : 
       simp only [List.mem_singleton] at hr; subst hr; rw [ha.1, hb.1]⟩)
   by_cases hS : ∃ u, PkPre S sp u
   · obtain ⟨u₀, hu₀⟩ := hS
-    exact tcall_ct T name ⟨p.n, p.len⟩ rfl hn32 (fun h => ct_argsB hz hA h) (by decide) (by decide) (by decide)
+    exact tcall_ct T name ⟨p.n, p.len⟩ rfl hn32 (hlo := hz.fok.lenK) (fun h => ct_argsB hz hA h) (by decide) (by decide) (by decide)
       (by omega) (by rw [Nat.add_mod, Nat.mul_mod, Nat.add_mod p.n]; simp [hn8]) (by omega) (by omega) hu₀.fit
       (fun a h => ⟨h.x19, h.scr⟩) (fun b h => ⟨h.x19, h.scr⟩) (fun a b h h' => by rw [h.sp, h'.sp])
       (fun a h => ⟨by rw [h.sp]; exact h.sp_le, by rw [h.sp]; exact h.stk⟩)

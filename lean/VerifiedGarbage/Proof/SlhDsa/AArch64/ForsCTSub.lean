@@ -174,7 +174,7 @@ abbrev SJ (p : Params) (S SG AU : Addr) (L dA U2 V4 idx : Nat) (pk a16 sk : List
     (t : State) : Prop :=
   ∃ u, SPre p S SG AU L dA U2 V4 idx pk a16 sk sp u ∧ Up u t .x26 0
 
-theorem SJ.leaves (hz : Sz p) (hA : As p) (T : Thash4Impl p.n) (name : String)
+theorem SJ.leaves (hz : Sz p) (hA : As p) (T : Thash4Impl p.family p.n) (name : String)
     (hp : SPre p S SG AU L dA U2 V4 idx pk a16 sk sp u) (hup : Up u t .x26 0) :
     WP isa (.loop (Impl.SlhDsa.AArch64.Fors.leafBody ⟨p.n, p.len⟩ p.a name T.code) (.nonzero .x .x9)) t
       (LS p S AU pk a16 sk (t.gpr .x20).toNat V4 U2 idx t (2 ^ s p.a)) :=
@@ -209,7 +209,7 @@ theorem RelCT.pointwise {P Q : State → State → Prop} {c : Prog isa}
   fun s₁ s₂ _ _ _ _ hp e₁ e₂ => h s₁ s₂ hp s₁ s₂ _ _ _ _ ⟨rfl, rfl⟩ e₁ e₂
 
 /-- A subtree, in two runs of the same subtree of the same tree. -/
-theorem sub_ct (hz : Sz p) (hA : As p) (T : Thash4Impl p.n) (t4name ln : String)
+theorem sub_ct (hz : Sz p) (hA : As p) (T : Thash4Impl p.family p.n) (t4name ln : String)
     (hL : Verified AArch64.target (Impl.SlhDsa.AArch64.Tree.levels ⟨p.n, p.len⟩ t4name T.code) (levelsContract p))
     (hLd : (Impl.SlhDsa.AArch64.Tree.levels ⟨p.n, p.len⟩ t4name T.code).aarch64Depth ≤ 2)
     {S SG AU : Addr} {L dA U2 V4 idx₁ idx₂ : Nat} {pk₁ a₁ sk₁ pk₂ a₂ sk₂ : List Byte} {sp : BitVec 64} :

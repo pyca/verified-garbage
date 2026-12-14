@@ -38,7 +38,7 @@ theorem gi_start (hF : FP p) {σ : State} {S sig : Addr} {pk a : List Byte} {I :
 
 theorem groups_rel (hF : FP p) (hA : As p) {σ₁ σ₂ : State} {S sig : Addr} (c₁ : Ctx p σ₁ S sig)
     (c₂ : Ctx p σ₂ S sig) {pk₁ a₁ pk₂ a₂ : List Byte} {I : Nat → Nat} (hIa : ∀ i < p.k, I i < 2 ^ p.a)
-    (hsp : σ₁.sp = σ₂.sp) (hkp : σ₁.gpr .x2 = σ₂.gpr .x2) (T : Thash4Impl p.n) {f : Impl.SlhDsa.AArch64.Shake.Fns}
+    (hsp : σ₁.sp = σ₂.sp) (hkp : σ₁.gpr .x2 = σ₂.gpr .x2) (T : Thash4Impl p.family p.n) {f : Impl.SlhDsa.AArch64.Shake.Fns}
     (ht : f.t4 = T.code) :
     RelCT isa (fun a b => GI p σ₁ S sig pk₁ a₁ I (nG p) a ∧ GI p σ₂ S sig pk₂ a₂ I (nG p) b)
       (.loop (Impl.SlhDsa.AArch64.Verify.forsGroup p f) (.nonzero .x .x9)) fun _ _ => True :=
@@ -48,7 +48,7 @@ theorem groups_rel (hF : FP p) (hA : As p) {σ₁ σ₂ : State} {S sig : Addr} 
     (groups_step hF c₁ hIa T ht) (groups_step hF c₂ hIa T ht) (nG p)) (fun _ _ h => h) fun _ _ _ => trivial
 
 /-- `pkFors` and the restores, in two runs with `scratch` in `x19` and the same stack pointer. -/
-theorem pkfin_rel (hz : Sz p) (hA : As p) (T : Thash4Impl p.n) (name : String) {S : Addr} {sp : BitVec 64} :
+theorem pkfin_rel (hz : Sz p) (hA : As p) (T : Thash4Impl p.family p.n) (name : String) {S : Addr} {sp : BitVec 64} :
     RelCT isa (fun a b => PkPre S sp a ∧ PkPre S sp b)
       (.seq (Impl.SlhDsa.AArch64.Fors.pkFors ⟨p.n, p.len⟩ p.k name T.code)
         (.block (Impl.SlhDsa.AArch64.restoreRegs 2 Impl.SlhDsa.AArch64.Verify.fsaved))) fun _ _ => True := by
@@ -71,7 +71,7 @@ theorem pkfin_rel (hz : Sz p) (hA : As p) (T : Thash4Impl p.n) (name : String) {
     (fun t ht => ht.fields hz) (fun t ht => ht.fields hz) ?_
   have hw : ∀ t, PkPre S sp t → WP isa (Impl.SlhDsa.AArch64.thashCall ⟨p.n, p.len⟩ name T.code Layout.oB
       Layout.strideB (p.n + 32 + p.k * p.n)) t fun w => w.gpr .x19 = S ∧ w.sp = sp := fun t ht =>
-    WP.mono (Fors.tcall_wp T name ⟨p.n, p.len⟩ rfl hn32 (by decide) (by decide) (by decide) (by omega) (by
+    WP.mono (Fors.tcall_wp T name ⟨p.n, p.len⟩ rfl hn32 (hlo := hz.fok.lenK) (by decide) (by decide) (by decide) (by omega) (by
         rw [Nat.add_mod, Nat.mul_mod, Nat.add_mod p.n]; simp [hn8]) (by omega) (by omega) ht.x19 ht.scr ht.fit
         (by rw [ht.sp]; exact ht.sp_le) (by rw [ht.sp]; exact ht.stk))
       fun w ⟨hs, _, g⟩ => ⟨by rw [g .x19 (by decide) (by decide), ht.x19], by rw [hs, ht.sp]⟩
@@ -80,7 +80,7 @@ theorem pkfin_rel (hz : Sz p) (hA : As p) (T : Thash4Impl p.n) (name : String) {
       simp only [List.mem_singleton] at hr; subst hr; rw [ha.1, hb.1]⟩)
   by_cases hS : ∃ u, PkPre S sp u
   · obtain ⟨u₀, hu₀⟩ := hS
-    exact Fors.tcall_ct T name ⟨p.n, p.len⟩ rfl hn32 (fun h => Fors.ct_argsB hz hA h) (by decide) (by decide)
+    exact Fors.tcall_ct T name ⟨p.n, p.len⟩ rfl hn32 (hlo := hz.fok.lenK) (fun h => Fors.ct_argsB hz hA h) (by decide) (by decide)
       (by decide) (by omega) (by rw [Nat.add_mod, Nat.mul_mod, Nat.add_mod p.n]; simp [hn8]) (by omega) (by omega)
       hu₀.fit (fun a h => ⟨h.x19, h.scr⟩) (fun b h => ⟨h.x19, h.scr⟩) (fun a b h h' => by rw [h.sp, h'.sp])
       (fun a h => ⟨by rw [h.sp]; exact h.sp_le, by rw [h.sp]; exact h.stk⟩)
@@ -89,7 +89,7 @@ theorem pkfin_rel (hz : Sz p) (hA : As p) (T : Thash4Impl p.n) (name : String) {
 
 /-! ## Two runs of the whole function -/
 
-theorem forsPk_ct (hz : Sz p) (hp : X86_64.ForsCT.P6 p) (T : Thash4Impl p.n) {f : Impl.SlhDsa.AArch64.Shake.Fns}
+theorem forsPk_ct (hz : Sz p) (hp : X86_64.ForsCT.P6 p) (T : Thash4Impl p.family p.n) {f : Impl.SlhDsa.AArch64.Shake.Fns}
     (ht : f.t4 = T.code) :
     ConstantTime isa (forsPkContract p).pre (forsPkContract p).pub (Impl.SlhDsa.AArch64.Verify.forsPk p f) := by
   have hF := fp_of hz hp
@@ -213,14 +213,14 @@ theorem forsPkSat_pre (hz : Sz p) (hp : X86_64.ForsCT.P6 p) : (forsPkContract p)
 
 /-- `forsPk` meets `forsPkContract`, for the six SHAKE parameter sets and every
 implementation of `thash4`. -/
-theorem forsPk_verified (hz : Sz p) (hp : X86_64.ForsCT.P6 p) (T : Thash4Impl p.n)
+theorem forsPk_verified (hz : Sz p) (hp : X86_64.ForsCT.P6 p) (T : Thash4Impl p.family p.n)
     {f : Impl.SlhDsa.AArch64.Shake.Fns} (ht : f.t4 = T.code) :
     Verified AArch64.target (Impl.SlhDsa.AArch64.Verify.forsPk p f) (forsPkContract p) :=
   ⟨forsPk_correct hz hp T ht, forsPk_ct hz hp T ht, ⟨forsPkSat p, forsPkSat_pre hz hp⟩⟩
 
 /-- A call of `forsPk`, given its precondition at the call's entry (narrowed
 to the regions `rd` and `wr`). -/
-theorem forsPkcall_ok (hz : Sz p) (hp : X86_64.ForsCT.P6 p) (T : Thash4Impl p.n)
+theorem forsPkcall_ok (hz : Sz p) (hp : X86_64.ForsCT.P6 p) (T : Thash4Impl p.family p.n)
     {f : Impl.SlhDsa.AArch64.Shake.Fns} (ht : f.t4 = T.code) (fn : String) {s : State} {rd wr : List Region}
     (hpre : (forsPkContract p).pre (s.callEntry.withRegions rd wr))
     (hc : Covers (rd ++ wr) (s.rd ++ s.wr)) (hw : Covers wr s.wr) {Q : State → Prop}

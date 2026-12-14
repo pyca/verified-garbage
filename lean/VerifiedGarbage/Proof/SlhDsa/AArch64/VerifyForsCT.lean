@@ -43,7 +43,7 @@ theorem FK.ofI {σ : State} {S sig : Addr} {pk a : List Byte} {I I' : Nat → Na
 section
 variable (hF : FP p) (hA : As p) {σ₁ σ₂ : State} {S sig : Addr} (c₁ : Ctx p σ₁ S sig) (c₂ : Ctx p σ₂ S sig)
   {pk₁ a₁ pk₂ a₂ : List Byte} {I : Nat → Nat} (hIa : ∀ i < p.k, I i < 2 ^ p.a)
-  (hsp : σ₁.sp = σ₂.sp) (hkp : σ₁.gpr .x2 = σ₂.gpr .x2) (T : Thash4Impl p.n) {f : Impl.SlhDsa.AArch64.Shake.Fns}
+  (hsp : σ₁.sp = σ₂.sp) (hkp : σ₁.gpr .x2 = σ₂.gpr .x2) (T : Thash4Impl p.family p.n) {f : Impl.SlhDsa.AArch64.Shake.Fns}
   (ht : f.t4 = T.code)
 
 /-! ## A height -/
@@ -93,15 +93,15 @@ theorem up_rel {t₀ : Nat} (ht₀ : t₀ < 2 ^ 32) {u₁ u₂ : State} (m : Nat
     (fun b h => upStep hF c₂ hIa ht₀ hz (by decide) h) ?_
   rw [ht]
   refine relSeq (B₁ := fun w => w.sp = σ₁.sp) (B₂ := fun w => w.sp = σ₂.sp)
-    (Fors.tcall_ct T f.t4name ⟨p.n, p.len⟩ rfl hn32 (fun h => ct_argsH hA h) (by decide) (by decide) (by decide)
+    (Fors.tcall_ct T f.t4name ⟨p.n, p.len⟩ rfl hn32 (hlo := hF.sz.fok.lenH) (fun h => ct_argsH hA h) (by decide) (by decide) (by decide)
       (by omega) (by omega) (by simp only [Layout.strideA]; omega) (by simp only [Layout.strideA]; omega) c₁.fit
       (fun a h => ⟨h.fk.x19, by rw [h.fk.wr]; exact c₁.scr⟩) (fun b h => ⟨h.fk.x19, by rw [h.fk.wr]; exact c₂.scr⟩)
       (fun a b ha hb => by rw [ha.fk.sp, hb.fk.sp, hsp]) (fun a h => ⟨h.fk.spLe, h.fk.stkS⟩)
       (fun b h => ⟨h.fk.spLe, h.fk.stkS⟩))
-    (fun a h => WP.mono (Fors.tcall_wp T f.t4name ⟨p.n, p.len⟩ rfl hn32 (by decide) (by decide) (by decide)
+    (fun a h => WP.mono (Fors.tcall_wp T f.t4name ⟨p.n, p.len⟩ rfl hn32 (hlo := hF.sz.fok.lenH) (by decide) (by decide) (by decide)
       (by omega) (by omega) (by simp only [Layout.strideA]; omega) (by simp only [Layout.strideA]; omega) h.fk.x19
       (by rw [h.fk.wr]; exact c₁.scr) c₁.fit h.fk.spLe h.fk.stkS) fun w hw => by rw [hw.1, h.fk.sp])
-    (fun b h => WP.mono (Fors.tcall_wp T f.t4name ⟨p.n, p.len⟩ rfl hn32 (by decide) (by decide) (by decide)
+    (fun b h => WP.mono (Fors.tcall_wp T f.t4name ⟨p.n, p.len⟩ rfl hn32 (hlo := hF.sz.fok.lenH) (by decide) (by decide) (by decide)
       (by omega) (by omega) (by simp only [Layout.strideA]; omega) (by simp only [Layout.strideA]; omega) h.fk.x19
       (by rw [h.fk.wr]; exact c₂.scr) c₂.fit h.fk.spLe h.fk.stkS) fun w hw => by rw [hw.1, h.fk.sp]) ?_
   exact ct_utail hA fun x y ⟨hx, hy⟩ => ⟨by rw [hx, hy, hsp], fun _ h => absurd h List.not_mem_nil⟩
@@ -147,7 +147,7 @@ theorem leaves_rel {t₀ : Nat} (ht₀ : t₀ < 2 ^ 32) :
     (fun a h => WP.mono (leavesBlock_ok hF c₁ hIa ht₀ h.fk h.x22) fun _ h' => h'.1)
     (fun b h => WP.mono (leavesBlock_ok hF c₂ hIa ht₀ h.fk h.x22) fun _ h' => h'.1) ?_
   rw [ht]
-  exact Fors.tcall_ct T f.t4name ⟨p.n, p.len⟩ rfl hn32 (fun h => Fors.ct_argsA hF.sz hA h) (by decide) (by decide)
+  exact Fors.tcall_ct T f.t4name ⟨p.n, p.len⟩ rfl hn32 (hlo := hF.sz.fok.lenF) (fun h => Fors.ct_argsA hF.sz hA h) (by decide) (by decide)
     (by decide) (by omega) (by omega) (by simp only [Layout.strideA]; omega) (by simp only [Layout.strideA]; omega)
     c₁.fit (fun a h => ⟨h.x19, by rw [h.wr]; exact c₁.scr⟩) (fun b h => ⟨h.x19, by rw [h.wr]; exact c₂.scr⟩)
     (fun a b ha hb => by rw [ha.sp, hb.sp, hsp]) (fun a h => ⟨h.spLe, h.stkS⟩) (fun b h => ⟨h.spLe, h.stkS⟩)

@@ -488,11 +488,11 @@ theorem t4ch_ok (hz : Sz p) (S AU : Addr) (c h : Nat) {sp : Addr} (hstk : (below
   · exact ⟨⟨_, by simp [lch], fun _ h => h⟩, (hstk.sub_right (Offset.sub_base S (by decide))).symm⟩
 
 /-- A call of `thash4` on the lanes `A`, messages of `3n + 32` bytes, from a state with `Base`. -/
-theorem lcall_ok (hE : Entry p σ S AU idx c h z₀ pkSeed a16) (hz : Sz p) (T : Thash4Impl p.n) (name : String)
+theorem lcall_ok (hE : Entry p σ S AU idx c h z₀ pkSeed a16) (hz : Sz p) (T : Thash4Impl p.family p.n) (name : String)
     {t : State} (hb : Base hE t) {Q : State → Prop}
     (k : ∀ t', Base hE t' → (∀ r ∈ preserved, r ≠ .x30 → t'.gpr r = t.gpr r) → VK t' t →
       (∀ j < 4, bytesAt t'.mem (at' S (3136 + j * 128 + p.n + 32)) p.n =
-        shake256 (bytesAt t.mem (at' S (3136 + j * 128)) (3 * p.n + 32)) p.n) →
+        (famOf p).th (bytesAt t.mem (at' S 3136) p.n) (bytesAt t.mem (at' S (3136 + j * 128)) (3 * p.n + 32)) p.n) →
       Frame (t4ch p.n S 3136 128 σ.sp) t.mem t'.mem → Q t') :
     WP isa (thashCall ⟨p.n, p.len⟩ name T.code Layout.oA Layout.strideA (3 * p.n + 32)) t Q := by
   have hn := hz.n32
@@ -519,7 +519,7 @@ theorem lcall_ok (hE : Entry p σ S AU idx c h z₀ pkSeed a16) (hz : Sz p) (T :
         simp only [Layout.msgOff]; rw [ofNat_add', Nat.add_assoc])
     (by rw [u₅.gpr, u₄.other _ (by decide), u₃.other _ (by decide), u₂.other _ (by decide), u₁.other _ (by decide),
       hb.x19, add0])
-    (by omega_using []) (by omega_using [h8]) (by omega_using [hn]) (by omega_using [hn])
+    (by omega_using []) (by omega_using [h8]) (by omega_using [hn]) (by omega_using [hn]) hz.fok.lenH
     (by rw [hb₅.sp]; exact hE.reg.sp_le) (by rw [hb₅.sp]; exact hE.stk) fun t' h₁ h₂ h₃ h₄ h₅ h₆ h₇ => ?_
   rw [hm] at h₆ h₇
   rw [hb₅.sp] at h₇
@@ -554,7 +554,7 @@ structure GroupPost (p : Params) (S : Addr) (pkSeed a16 : List Byte) (t t' : Sta
   x9 : t'.gpr .x9 = (BitVec.ofNat 64 (j + 4) - BitVec.ofNat 64 P) >>> 63
   vk : VK t' t
   nodes : ∀ k < 4, bytesAt t'.mem (at' S (Layout.oN + (j + k) * p.n)) p.n =
-    shake256 (pkSeed ++ VG.Proof.SlhDsa.fld a16 ty κ (z + 1) (B + j + k) ++
+    (famOf p).th pkSeed (pkSeed ++ VG.Proof.SlhDsa.fld a16 ty κ (z + 1) (B + j + k) ++
       bytesAt t.mem (at' S (Layout.oN + 2 * j * p.n + 2 * p.n * k)) (2 * p.n)) p.n
   frame : Frame ((List.range 4).map (lR p S) ++ [⟨S, workUsed⟩] ++ (List.range 4).map (oR p S j) ++
     [below t.sp t4Stack]) t.mem t'.mem
@@ -567,7 +567,7 @@ theorem kv_levelLanes (L : Layout) : (Tree.levelLanes L).all keepsV = true := by
 theorem kv_levelOut (L : Layout) : (Tree.levelOut L).all keepsV = true := by
   rw [levelOut_eq]; simp only [List.all_append, kv_mulN, kv_flatMap 4 fun k => kv_copyWords _ _ _ _ _]; rfl
 
-theorem group_ok (hE : Entry p σ S AU idx c h z₀ pkSeed a16) (hz : Sz p) (T : Thash4Impl p.n) (name : String)
+theorem group_ok (hE : Entry p σ S AU idx c h z₀ pkSeed a16) (hz : Sz p) (T : Thash4Impl p.family p.n) (name : String)
     {z B j P : Nat} {t : State} (hb : Base hE t) (h22 : t.gpr .x22 = BitVec.ofNat 64 z) (hz14 : z < 14)
     (h27 : t.gpr .x27 = BitVec.ofNat 64 B) (h24 : t.gpr .x24 = BitVec.ofNat 64 j)
     (h23 : t.gpr .x23 = BitVec.ofNat 64 P) (hB : B + j + 3 < 2 ^ 32) (hj : 2 * j + 8 ≤ c + 8) :
@@ -593,7 +593,7 @@ theorem group_ok (hE : Entry p σ S AU idx c h z₀ pkSeed a16) (hz : Sz p) (T :
   · rw [hn₃ k hk]
     have e := hout₂ k hk
     rw [show 3136 + k * 128 = Layout.laneA k by rw [laneA_eq]; omega_using [],
-      laneL_msg (hb₁.env hz) hk (hl₁ k hk)] at e
+      laneL_msg (hb₁.env hz) hk (hl₁ k hk), (hb₁.env hz).keyA] at e
     exact e
   · refine ((frame_cat (frame_cat hf₁ hf₂) hf₃).sub fun r hr => ?_)
     simp only [List.mem_append] at hr

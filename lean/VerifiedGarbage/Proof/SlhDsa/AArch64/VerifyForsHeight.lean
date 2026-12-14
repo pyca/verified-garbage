@@ -83,7 +83,7 @@ theorem upStep (hF : FP p) {σ : State} {S sig : Addr} (c : Ctx p σ S sig) {pk 
 
 /-- `forsUp` at height `z`: each lane's node the `H` of its message. -/
 theorem forsUp_ok (hF : FP p) {σ : State} {S sig : Addr} (c : Ctx p σ S sig) {pk a : List Byte}
-    {I : Nat → Nat} (hIa : ∀ i < p.k, I i < 2 ^ p.a) (T : Thash4Impl p.n) {f : Impl.SlhDsa.AArch64.Shake.Fns}
+    {I : Nat → Nat} (hIa : ∀ i < p.k, I i < 2 ^ p.a) (T : Thash4Impl p.family p.n) {f : Impl.SlhDsa.AArch64.Shake.Fns}
     (ht : f.t4 = T.code) {t₀ z : Nat} (ht₀ : t₀ < 2 ^ 32) (hz : z < p.a) {X : Nat → List Byte} {u₀ t : State}
     (hg : GS p σ S sig pk a I t₀ z X u₀ t) (h23 : t.gpr .x23 = BitVec.ofNat 64 z) :
     WP isa (Impl.SlhDsa.AArch64.Verify.forsUp p f) t fun t' =>
@@ -101,7 +101,7 @@ theorem forsUp_ok (hF : FP p) {σ : State} {S sig : Addr} (c : Ctx p σ S sig) {
   refine WP.seq (WP.mono (upStep hF c hIa ht₀ hz (by decide) h₃) fun t₄ h₄ => ?_)
   refine WP.seq ?_
   rw [ht]
-  refine acall_ok hF.sz T f.t4name (len := 3 * p.n + 32) (by omega) (by omega) (by omega) h₄.fk.x19
+  refine acall_ok hF.sz T f.t4name (len := 3 * p.n + 32) (by omega) (by omega) (by omega) hF.sz.fok.lenH h₄.fk.x19
     (by rw [h₄.fk.wr]; exact c.scr) c.fit h₄.fk.spLe h₄.fk.stkS fun t₅ hc => ?_
   refine MlKem.AArch64.wp_addImm (by decide) fun t₆ o₆ e₆ => MlKem.AArch64.wp_subImm (by have := hF.a; omega)
     fun t₇ o₇ e₇ => WP.block_nil ?_
@@ -115,9 +115,10 @@ theorem forsUp_ok (hF : FP p) {σ : State} {S sig : Addr} (c : Ctx p σ S sig) {
       o₆.get _ (by rcases (show k' = 0 ∨ k' = 1 ∨ k' = 2 ∨ k' = 3 by omega) with rfl | rfl | rfl | rfl <;> decide),
       hc.cs _ (idxReg_cs k' hk').1 (idxReg_cs k' hk').2.1, (h₄.done k' hk').idx]
   · rw [hm, fld_acall hF h₄.fk.stkS hc.frame hk', (h₄.done k' hk').fld]
-  · rw [hm, hc.out k' hk', show 3 * p.n + 32 = p.n + 32 + 2 * p.n by omega,
+  · rw [hm, hc.out k' hk', h₄.fk.env.seedA 0 (by decide), show 3 * p.n + 32 = p.n + 32 + 2 * p.n by omega,
       lane_msg h₄.fk.env hk' (h₄.done k' hk').fld (h₄.done k' hk').msg]
-    simp only [H, hF.sz.shake, shakeAdrs, adrsOf, ufld, List.append_assoc]
+    rw [← hF.sz.fok.tw.H _ _ _ h₄.fk.env.pk_len (VG.Proof.SlhDsa.adrsOf_length h₄.fk.env.a16_len _ _ _ _)]
+    simp only [adrsOf, ufld, List.append_assoc]
   · rw [o₇.get .x23, e₆, h23₅, BitVec.ofNat_add_ofNat]
   · rw [e₇, e₆, h23₅, BitVec.ofNat_add_ofNat]
 

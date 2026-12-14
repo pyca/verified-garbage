@@ -350,7 +350,7 @@ theorem tree_post {S SG : Addr} {pk a16 sk : List Byte} {ix : Nat → Nat} {t₀
           (by simp only [rootAt]; rw [Nat.add_mul, Nat.one_mul] at htk; omega)⟩
 
 /-- Tree `tt`. -/
-theorem tree_ok (T : Thash4Impl p.n) (name ln : String)
+theorem tree_ok (T : Thash4Impl p.family p.n) (name ln : String)
     (hL : Verified AArch64.target (Impl.SlhDsa.AArch64.Tree.levels ⟨p.n, p.len⟩ name T.code) (levelsContract p))
     (hLd : (Impl.SlhDsa.AArch64.Tree.levels ⟨p.n, p.len⟩ name T.code).aarch64Depth ≤ 2)
     {S SG : Addr} {pk a16 sk : List Byte} {ix : Nat → Nat} {t₀ : State} (M : MC p S SG t₀)
@@ -397,7 +397,7 @@ abbrev TI (p : Params) (S SG : Addr) (pk a16 sk : List Byte) (ix : Nat → Nat) 
   ∃ tt, tt + m = p.k ∧ 0 < m ∧ TL p S SG pk a16 sk ix t₀ tt t
 
 /-- A pass of the loop of trees. -/
-theorem tree_step (T : Thash4Impl p.n) (name ln : String)
+theorem tree_step (T : Thash4Impl p.family p.n) (name ln : String)
     (hL : Verified AArch64.target (Impl.SlhDsa.AArch64.Tree.levels ⟨p.n, p.len⟩ name T.code) (levelsContract p))
     (hLd : (Impl.SlhDsa.AArch64.Tree.levels ⟨p.n, p.len⟩ name T.code).aarch64Depth ≤ 2)
     {S SG : Addr} {pk a16 sk : List Byte} {ix : Nat → Nat} {t₀ : State} (M : MC p S SG t₀)
@@ -420,7 +420,7 @@ theorem tree_step (T : Thash4Impl p.n) (name ln : String)
     exact ⟨by omega, tt + 1, by omega, by omega, hI'⟩
 
 /-- The loop of the `k` trees. -/
-theorem trees_ok (T : Thash4Impl p.n) (name ln : String)
+theorem trees_ok (T : Thash4Impl p.family p.n) (name ln : String)
     (hL : Verified AArch64.target (Impl.SlhDsa.AArch64.Tree.levels ⟨p.n, p.len⟩ name T.code) (levelsContract p))
     (hLd : (Impl.SlhDsa.AArch64.Tree.levels ⟨p.n, p.len⟩ name T.code).aarch64Depth ≤ 2)
     {S SG : Addr} {pk a16 sk : List Byte} {ix : Nat → Nat} {t₀ : State} (M : MC p S SG t₀)

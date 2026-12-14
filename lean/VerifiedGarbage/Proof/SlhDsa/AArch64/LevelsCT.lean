@@ -132,12 +132,12 @@ theorem largs_ok (hE : Entry p σ S AU idx c h z₀ pkSeed a16) (hz : Sz p) {t :
       hb.x19, add0]
 
 theorem largs_pre (hE : Entry p σ S AU idx c h z₀ pkSeed a16) (hz : Sz p) {u : State} (ha : LArgs hE u) :
-    (thash4Contract p.n).pre (u.callEntry.withRegions [] (t4wr S 3136 128)) ∧
+    (thash4Contract (famOf p) p.n).pre (u.callEntry.withRegions [] (t4wr S 3136 128)) ∧
       Covers ([] ++ t4wr S 3136 128) (u.rd ++ u.wr) ∧ Covers (t4wr S 3136 128) u.wr := by
   have hn := hz.n32
   have h8 := hz.n8
   exact ⟨t4pre hE.scr_fit (by decide) (by decide) ha.x0 ha.x1 ha.x2 ha.x3 ha.x4 (by omega_using [])
-      (by omega_using [h8]) (by omega_using [hn]) (by omega_using [hn])
+      (by omega_using [h8]) (by omega_using [hn]) (by omega_using [hn]) hz.fok.lenH
       (by rw [ha.base.sp]; exact hE.reg.sp_le) (by rw [ha.base.sp]; exact hE.stk),
     t4cov (hE.scr_mem ha.base.wr) (by decide)⟩
 
@@ -148,7 +148,7 @@ variable {p : Params} {σ₁ σ₂ : State} {S AU : Addr} {idx₁ idx₂ c h z�
 
 /-- A call of `thash4` on the lanes `A`, in two runs each with `Base`. -/
 theorem lcall_rel (hE₁ : Entry p σ₁ S AU idx₁ c h z₀ pk₁ a₁) (hE₂ : Entry p σ₂ S AU idx₂ c h z₀ pk₂ a₂)
-    (hsp : σ₁.sp = σ₂.sp) (hz : Sz p) (T : Thash4Impl p.n) (name : String)
+    (hsp : σ₁.sp = σ₂.sp) (hz : Sz p) (T : Thash4Impl p.family p.n) (name : String)
     {P : State → State → Prop} (hP : ∀ a b, P a b → Base hE₁ a ∧ Base hE₂ b) :
     RelCT isa P (thashCall ⟨p.n, p.len⟩ name T.code Layout.oA Layout.strideA (3 * p.n + 32)) fun _ _ => True := by
   refine RelCT.seq (RelCT.mono (RelCT.wp (F₁ := LArgs hE₁) (F₂ := LArgs hE₂)
@@ -202,7 +202,7 @@ theorem lanes_gb (hE : Entry p σ₁ S AU idx₁ c h z₀ pk₁ a₁) (hz : Sz p
     fun t ⟨hb, hg, _, _⟩ => ⟨hb, by rw [hg _ (by decide), hI.x24], by rw [hg _ (by decide), hI.keep _ (by decide), hs.x23]⟩
 
 theorem group_rel (hE₁ : Entry p σ₁ S AU idx₁ c h z₀ pk₁ a₁) (hE₂ : Entry p σ₂ S AU idx₂ c h z₀ pk₂ a₂)
-    (hsp : σ₁.sp = σ₂.sp) (hz : Sz p) (T : Thash4Impl p.n) (name : String) {z P : Nat} {L₁ L₂ : List (List Byte)}
+    (hsp : σ₁.sp = σ₂.sp) (hz : Sz p) (T : Thash4Impl p.family p.n) (name : String) {z P : Nat} {L₁ L₂ : List (List Byte)}
     {t₁ t₂ : State} (hs₁ : LvStart hE₁ t₁ L₁ z P) (hs₂ : LvStart hE₂ t₂ L₂ z P) {g : Nat} (hjP : 4 * g < P) :
     RelCT isa (fun a b => LvI hE₁ t₁ L₁ z P (4 * g) a ∧ LvI hE₂ t₂ L₂ z P (4 * g) b)
       (Tree.levelBody ⟨p.n, p.len⟩ name T.code) fun _ _ => True :=
@@ -223,7 +223,7 @@ theorem group_rel (hE₁ : Entry p σ₁ S AU idx₁ c h z₀ pk₁ a₁) (hE₂
 
 /-- The groups of a height, in two runs. -/
 theorem level_rel (hE₁ : Entry p σ₁ S AU idx₁ c h z₀ pk₁ a₁) (hE₂ : Entry p σ₂ S AU idx₂ c h z₀ pk₂ a₂)
-    (hsp : σ₁.sp = σ₂.sp) (hz : Sz p) (T : Thash4Impl p.n) (name : String) {z P : Nat} {L₁ L₂ : List (List Byte)}
+    (hsp : σ₁.sp = σ₂.sp) (hz : Sz p) (T : Thash4Impl p.family p.n) (name : String) {z P : Nat} {L₁ L₂ : List (List Byte)}
     {t₁ t₂ : State} (hs₁ : LvStart hE₁ t₁ L₁ z P) (hs₂ : LvStart hE₂ t₂ L₂ z P) :
     RelCT isa (fun a b => a = t₁ ∧ b = t₂) (.loop (Tree.levelBody ⟨p.n, p.len⟩ name T.code) (.nonzero .x .x9))
       fun _ _ => True := by
@@ -259,7 +259,7 @@ theorem level_rel (hE₁ : Entry p σ₁ S AU idx₁ c h z₀ pk₁ a₁) (hE₂
 /-! ## The heights in two runs -/
 
 theorem height_rel (hE₁ : Entry p σ₁ S AU idx₁ c h z₀ pk₁ a₁) (hE₂ : Entry p σ₂ S AU idx₂ c h z₀ pk₂ a₂)
-    (hsp : σ₁.sp = σ₂.sp) (hz : Sz p) (T : Thash4Impl p.n) (name : String) {r : Nat} (hr : r < h) :
+    (hsp : σ₁.sp = σ₂.sp) (hz : Sz p) (T : Thash4Impl p.family p.n) (name : String) {r : Nat} (hr : r < h) :
     RelCT isa (fun a b => HI hE₁ r a ∧ HI hE₂ r b) (Tree.heightBody ⟨p.n, p.len⟩ name T.code) fun _ _ => True := by
   unfold Tree.heightBody
   refine RelCT.assoc (relSeq (B₁ := fun t => ∃ u, HI hE₁ r u ∧ ScanQ0 hE₁ r u t)
@@ -283,7 +283,7 @@ theorem height_rel (hE₁ : Entry p σ₁ S AU idx₁ c h z₀ pk₁ a₁) (hE�
     (ct_next (lays_of hz) fun a b ⟨ha, hb⟩ => by rw [ha.sp, hb.sp, hsp])
 
 theorem heights_rel (hE₁ : Entry p σ₁ S AU idx₁ c h z₀ pk₁ a₁) (hE₂ : Entry p σ₂ S AU idx₂ c h z₀ pk₂ a₂)
-    (hsp : σ₁.sp = σ₂.sp) (hz : Sz p) (T : Thash4Impl p.n) (name : String) :
+    (hsp : σ₁.sp = σ₂.sp) (hz : Sz p) (T : Thash4Impl p.family p.n) (name : String) :
     RelCT isa (fun a b => HI hE₁ 0 a ∧ HI hE₂ 0 b) (.loop (Tree.heightBody ⟨p.n, p.len⟩ name T.code) (.nonzero .x .x9))
       (fun a b => HI hE₁ h a ∧ HI hE₂ h b) := by
   have hh := hE₁.h_le
@@ -316,7 +316,7 @@ theorem heights_rel (hE₁ : Entry p σ₁ S AU idx₁ c h z₀ pk₁ a₁) (hE�
     · exact ⟨h - (r + 1), by omega_using [hr, e], r + 1, rfl, by omega_using [hr, e], ha, hb⟩
 
 theorem levels_rel (hE₁ : Entry p σ₁ S AU idx₁ c h z₀ pk₁ a₁) (hE₂ : Entry p σ₂ S AU idx₂ c h z₀ pk₂ a₂)
-    (hsp : σ₁.sp = σ₂.sp) (hz : Sz p) (T : Thash4Impl p.n) (name : String) :
+    (hsp : σ₁.sp = σ₂.sp) (hz : Sz p) (T : Thash4Impl p.family p.n) (name : String) :
     RelCT isa (fun a b => a = σ₁ ∧ b = σ₂) (Tree.levels ⟨p.n, p.len⟩ name T.code) fun _ _ => True := by
   unfold Tree.levels
   refine RelCT.assoc (relSeq (B₁ := SH hE₁ z₀) (B₂ := SH hE₂ z₀)
@@ -340,7 +340,7 @@ theorem levels_rel (hE₁ : Entry p σ₁ S AU idx₁ c h z₀ pk₁ a₁) (hE�
 end
 
 /-- `levels` is constant time. -/
-theorem levels_ct {p : Params} (hz : Sz p) (T : Thash4Impl p.n) (name : String) :
+theorem levels_ct {p : Params} (hz : Sz p) (T : Thash4Impl p.family p.n) (name : String) :
     ConstantTime isa (levelsContract p).pre (levelsContract p).pub (Tree.levels ⟨p.n, p.len⟩ name T.code) := by
   intro s₁ s₂ t₁ t₂ s₁' s₂' h₁ h₂ hp e₁ e₂
   obtain ⟨_, _, hE₁⟩ := entry_of h₁
@@ -359,7 +359,7 @@ theorem levels_depth (L : Layout) (name : String) {t4 : Prog isa} (h : t4.aarch6
 
 /-- A call of `levels`, given its precondition at the call's entry
 (narrowed to the regions `rd` and `wr`). -/
-theorem levelscall_ok {p : Params} (hz : Sz p) (T : Thash4Impl p.n) (name wn : String) {s : State}
+theorem levelscall_ok {p : Params} (hz : Sz p) (T : Thash4Impl p.family p.n) (name wn : String) {s : State}
     {rd wr : List Region} (hpre : (levelsContract p).pre (s.callEntry.withRegions rd wr))
     (hc : Covers (rd ++ wr) (s.rd ++ s.wr)) (hw : Covers wr s.wr) {Q : State → Prop}
     (hQ : ∀ s', s'.rd = s.rd → s'.wr = s.wr → s'.sp = s.sp → Frame (wr ++ [below s.sp 32]) s.mem s'.mem →
@@ -426,7 +426,7 @@ theorem lsat_pre {p : Params} (hz : Sz p) : (levelsContract p).pre (lsat p) := b
 /-! ## `Verified` -/
 
 /-- `levels` meets `levelsContract`, for every implementation of `thash4`. -/
-theorem levels_verified {p : Params} (hz : Sz p) (T : Thash4Impl p.n) (name : String) :
+theorem levels_verified {p : Params} (hz : Sz p) (T : Thash4Impl p.family p.n) (name : String) :
     Verified AArch64.target (Tree.levels ⟨p.n, p.len⟩ name T.code) (levelsContract p) :=
   ⟨levels_correct hz T name, levels_ct hz T name, ⟨lsat p, lsat_pre hz⟩⟩
 

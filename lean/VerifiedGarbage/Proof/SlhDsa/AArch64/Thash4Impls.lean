@@ -16,7 +16,7 @@ meta import VerifiedGarbage.Proof.Framework.AArch64.Lit
 /-!
 # SLH-DSA on AArch64: the implementations of `thash4`
 
-`Thash4.thash4 n sha3` meets `thash4Contract n` for `n` 16, 24 and 32
+`Thash4.thash4 n sha3` meets `thash4Contract shakeFam n` for `n` 16, 24 and 32
 (`thash4_verified`): its correctness (`Thash4.correct`), its constant time
 (`Thash4.ct`) and a state its precondition holds in. An implementation for
 each two-way Keccak-f[1600] (`X2Permutation`, `Proof/Variants/KeccakX2/AArch64.lean`)
@@ -39,15 +39,15 @@ def thash4Sat (n : Nat) : State where
   rd := []
   wr := [⟨0x10000, 512⟩, ⟨0x20000, 1024⟩]
 
-theorem thash4Sat_pre (n : Nat) (hn : n = 16 ∨ n = 24 ∨ n = 32) : Thash4Pre n (thash4Sat n) := by
+theorem thash4Sat_pre (n : Nat) (hn : n = 16 ∨ n = 24 ∨ n = 32) : Thash4Pre shakeFam n (thash4Sat n) := by
   rcases hn with rfl | rfl | rfl <;>
     exact ⟨rfl, rfl, Region.disjoint_of_sep (by decide), by decide, by decide, by decide, by decide, by decide,
-      by decide, by decide, by decide, Region.disjoint_of_sep (by decide), Region.disjoint_of_sep (by decide)⟩
+      by decide, by decide, by decide, Region.disjoint_of_sep (by decide), Region.disjoint_of_sep (by decide), trivial⟩
 
 /-- `thash4` for outputs of `n` bytes, over the two-way permutation with
 FEAT_SHA3 (`sha3`) or in general registers, meets its contract. -/
 theorem thash4_verified (n : Nat) (hn : n = 16 ∨ n = 24 ∨ n = 32) (sha3 : Bool) :
-    Verified AArch64.target (Impl.SlhDsa.AArch64.Thash4.thash4 n sha3) (thash4Contract n) :=
+    Verified AArch64.target (Impl.SlhDsa.AArch64.Thash4.thash4 n sha3) (thash4Contract shakeFam n) :=
   ⟨fun _ hs => Thash4.correct hs (by rcases hn with rfl | rfl | rfl <;> decide)
       (by rcases hn with rfl | rfl | rfl <;> decide) sha3,
     Thash4.ct n hn sha3, ⟨_, thash4Sat_pre n hn⟩⟩
@@ -63,11 +63,11 @@ theorem thash4_depth (n : Nat) (hn : n = 16 ∨ n = 24 ∨ n = 32) (sha3 : Bool)
 /-- `thash4` for outputs of `n` bytes over the two-way permutation `v`,
 named with its suffix. -/
 def Thash4Impl.ofX2 (n : Nat) (hn : n = 16 ∨ n = 24 ∨ n = 32) (v : Proof.Sha3.AArch64.X2Permutation) :
-    Thash4Impl n where
+    Thash4Impl .shake n where
   sfx := v.suffix
   sha3 := v.sha3
   code := Impl.SlhDsa.AArch64.Thash4.thash4 n v.sha3
-  code_eq := rfl
+  code_eq _ := rfl
   verified := thash4_verified n hn v.sha3
   side := thash4_side n hn v.sha3
   depth := thash4_depth n hn v.sha3

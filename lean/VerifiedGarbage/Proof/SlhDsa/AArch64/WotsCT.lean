@@ -161,20 +161,21 @@ theorem chain_eq {hE₁ : Entry p σ₁ S sig kp idx₁ pk₁ a₁ sk₁} {hE₂
 /-- `thash4`'s precondition, at the entry of its call after its arguments. -/
 theorem args_pre {hE : Entry p σ₁ S sig kp idx₁ pk₁ a₁ sk₁} (hz : Sz p)
     {o st len : Nat} (hl : Lanes o st) (hlp : 0 < len) (hlm : len % 8 = 0)
-    (hll : len ≤ st) {t u : State} (h : ArgsPost hE t u o st len) :
-    (thash4Contract p.n).pre (u.callEntry.withRegions [] (t4wr S o st)) ∧
+    (hll : len ≤ st) (hlo : (famOf p).LenOk p.n len) {t u : State} (h : ArgsPost hE t u o st len) :
+    (thash4Contract (famOf p) p.n).pre (u.callEntry.withRegions [] (t4wr S o st)) ∧
       Covers ([] ++ t4wr S o st) (u.rd ++ u.wr) ∧ Covers (t4wr S o st) u.wr := by
   have hn := hz.n32
   have hol : o + 4 * st ≤ 65536 := by rcases hl with ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ <;> decide
   exact ⟨t4pre hE.scr_fit (by rcases hl with ⟨rfl, _⟩ | ⟨rfl, _⟩ <;> decide) hol h.x0 h.x1 h.x2 h.x3 h.x4
-      hlp hlm hll (by rcases hl with ⟨_, rfl⟩ | ⟨_, rfl⟩ <;> omega_using [hn])
+      hlp hlm hll (by rcases hl with ⟨_, rfl⟩ | ⟨_, rfl⟩ <;> omega_using [hn]) hlo
       (by rw [h.base.sp]; exact hE.reg.sp_le) (by rw [h.base.sp]; exact hE.stk),
     t4cov (hE.scr_mem h.base.wr) hol⟩
 
 /-- A call of `thash4` on the lanes at `o`, in two runs each with `Base`. -/
 theorem tcall_rel (hE₁ : Entry p σ₁ S sig kp idx₁ pk₁ a₁ sk₁) (hE₂ : Entry p σ₂ S sig kp idx₂ pk₂ a₂ sk₂)
-    (hsp : σ₁.sp = σ₂.sp) (hz : Sz p) (T : Thash4Impl p.n) (name : String)
+    (hsp : σ₁.sp = σ₂.sp) (hz : Sz p) (T : Thash4Impl p.family p.n) (name : String)
     {o st len : Nat} (hl : Lanes o st) (hlp : 0 < len) (hlm : len % 8 = 0) (hll : len ≤ st)
+    (hlo : (famOf p).LenOk p.n len)
     (hct : ∀ {P : State → State → Prop}, (∀ x y, P x y → x.sp = y.sp ∧ ∀ r ∈ baseR, x.gpr r = y.gpr r) →
       RelCT isa P (.block (thashArgs (L p) o st len)) fun _ _ => True)
     {P : State → State → Prop} (hP : ∀ a b, P a b → Base hE₁ a ∧ Base hE₂ b) :
@@ -186,8 +187,8 @@ theorem tcall_rel (hE₁ : Entry p σ₁ S sig kp idx₁ pk₁ a₁ sk₁) (hE�
           WP.mono (targs_ok hE₂ hz hl hll (hP a b h).2) fun u h' => ⟨b, h'⟩⟩) (fun _ _ h => h)
       fun _ _ h => h.2) ?_
   refine RelCT.call T.verified.1 T.verified.2.1 [] (t4wr S o st) fun a b ⟨⟨_, u₁⟩, ⟨_, u₂⟩⟩ => ?_
-  obtain ⟨p₁, c₁, w₁⟩ := args_pre hz hl hlp hlm hll u₁
-  obtain ⟨p₂, c₂, w₂⟩ := args_pre (hE := hE₂) hz hl hlp hlm hll u₂
+  obtain ⟨p₁, c₁, w₁⟩ := args_pre hz hl hlp hlm hll hlo u₁
+  obtain ⟨p₂, c₂, w₂⟩ := args_pre (hE := hE₂) hz hl hlp hlm hll hlo u₂
   refine ⟨p₁, p₂, ⟨?_, ?_, ?_, ?_, ?_, ?_⟩, c₁, w₁, c₂, w₂⟩
   · rw [ce_gpr _ _ (by decide), ce_gpr _ _ (by decide), u₁.x0, u₂.x0]
   · rw [ce_gpr _ _ (by decide), ce_gpr _ _ (by decide), u₁.x1, u₂.x1]
@@ -199,23 +200,23 @@ theorem tcall_rel (hE₁ : Entry p σ₁ S sig kp idx₁ pk₁ a₁ sk₁) (hE�
 /-! ## The steps -/
 
 theorem tcallA_rel (hE₁ : Entry p σ₁ S sig kp idx₁ pk₁ a₁ sk₁) (hE₂ : Entry p σ₂ S sig kp idx₂ pk₂ a₂ sk₂)
-    (hsp : σ₁.sp = σ₂.sp) (hz : Sz p) (T : Thash4Impl p.n) (name : String)
+    (hsp : σ₁.sp = σ₂.sp) (hz : Sz p) (T : Thash4Impl p.family p.n) (name : String)
     {P : State → State → Prop} (hP : ∀ a b, P a b → Base hE₁ a ∧ Base hE₂ b) :
     RelCT isa P (thashCall (L p) name T.code Layout.oA Layout.strideA (2 * (L p).n + 32)) fun _ _ => True := by
   have hn := hz.n32
   exact tcall_rel hE₁ hE₂ hsp hz T name (o := 3136) (st := 128) (len := 2 * p.n + 32) (Or.inl ⟨rfl, rfl⟩)
-    (by omega_using []) (by have := hz.n8; omega_using [this]) (by omega_using [hn]) (fun hr => ct_argsA (lays_of hz) hr) hP
+    (by omega_using []) (by have := hz.n8; omega_using [this]) (by omega_using [hn]) hz.fok.lenF (fun hr => ct_argsA (lays_of hz) hr) hP
 
 /-- A call of `thash4` on `A`, from `Base` to `Base`. -/
-theorem tcallA_base (hE : Entry p σ₁ S sig kp idx₁ pk₁ a₁ sk₁) (hz : Sz p) (T : Thash4Impl p.n) (name : String)
+theorem tcallA_base (hE : Entry p σ₁ S sig kp idx₁ pk₁ a₁ sk₁) (hz : Sz p) (T : Thash4Impl p.family p.n) (name : String)
     {t : State} (hb : Base hE t) :
     WP isa (thashCall (L p) name T.code Layout.oA Layout.strideA (2 * (L p).n + 32)) t (Base hE) := by
   have hn := hz.n32
   exact tcall_ok hE hz T name (o := 3136) (st := 128) (len := 2 * p.n + 32) (Or.inl ⟨rfl, rfl⟩)
-    (by omega_using []) (by have := hz.n8; omega_using [this]) (by omega_using [hn]) hb fun _ hb' _ _ _ _ => hb'
+    (by omega_using []) (by have := hz.n8; omega_using [this]) (by omega_using [hn]) hz.fok.lenF hb fun _ hb' _ _ _ _ => hb'
 
 theorem step_rel (hE₁ : Entry p σ₁ S sig kp idx₁ pk₁ a₁ sk₁) (hE₂ : Entry p σ₂ S sig kp idx₂ pk₂ a₂ sk₂)
-    (hsp : σ₁.sp = σ₂.sp) (hz : Sz p) (T : Thash4Impl p.n) (name : String)
+    (hsp : σ₁.sp = σ₂.sp) (hz : Sz p) (T : Thash4Impl p.family p.n) (name : String)
     {i j : Nat} (hi : i < p.len) (hj : j < 15) :
     RelCT isa (fun a b => (∃ m, StepInv hE₁ m i j a) ∧ ∃ m, StepInv hE₂ m i j b)
       (Wots.stepBody (L p) name T.code) fun _ _ => True :=
@@ -229,7 +230,7 @@ theorem step_rel (hE₁ : Entry p σ₁ S sig kp idx₁ pk₁ a₁ sk₁) (hE₂
 
 /-- The 15 steps of chain `i`. -/
 theorem steps_rel (hE₁ : Entry p σ₁ S sig kp idx₁ pk₁ a₁ sk₁) (hE₂ : Entry p σ₂ S sig kp idx₂ pk₂ a₂ sk₂)
-    (hsp : σ₁.sp = σ₂.sp) (hz : Sz p) (T : Thash4Impl p.n) (name : String)
+    (hsp : σ₁.sp = σ₂.sp) (hz : Sz p) (T : Thash4Impl p.family p.n) (name : String)
     {i : Nat} (hi : i < p.len) :
     RelCT isa (fun a b => (∃ m, StepInv hE₁ m i 0 a) ∧ ∃ m, StepInv hE₂ m i 0 b)
       (.loop (Wots.stepBody (L p) name T.code) (.nonzero .x .x9))
@@ -265,12 +266,12 @@ theorem steps_rel (hE₁ : Entry p σ₁ S sig kp idx₁ pk₁ a₁ sk₁) (hE�
 
 /-- The rest of the head of chain `i`, after the private key values'
 addresses: `PRF`, the type `WOTS_HASH`. -/
-abbrev headRest (p : Params) (name : String) (T : Thash4Impl p.n) : Prog isa :=
+abbrev headRest (p : Params) (name : String) (T : Thash4Impl p.family p.n) : Prog isa :=
   .seq (thashCall (L p) name T.code Layout.oA Layout.strideA (2 * (L p).n + 32))
     (.seq (.block (Wots.hashType (L p))) (.block []))
 
 /-- After the private key values' addresses. -/
-def H1 (hE : Entry p σ₁ S sig kp idx₁ pk₁ a₁ sk₁) (name : String) (T : Thash4Impl p.n) (i : Nat)
+def H1 (hE : Entry p σ₁ S sig kp idx₁ pk₁ a₁ sk₁) (name : String) (T : Thash4Impl p.family p.n) (i : Nat)
     (t : State) : Prop :=
   Base hE t ∧ t.gpr .x21 = BitVec.ofNat 64 i ∧ ∃ m, WP isa (headRest p name T) t (StepInv hE m i 0)
 
@@ -279,7 +280,7 @@ def H2 (hE : Entry p σ₁ S sig kp idx₁ pk₁ a₁ sk₁) (i : Nat) (t : Stat
   Base hE t ∧ t.gpr .x21 = BitVec.ofNat 64 i ∧
     ∃ m, WP isa (.seq (.block (Wots.hashType (L p))) (.block [])) t (StepInv hE m i 0)
 
-theorem h1_ok (hE : Entry p σ₁ S sig kp idx₁ pk₁ a₁ sk₁) (hz : Sz p) (T : Thash4Impl p.n) (name : String)
+theorem h1_ok (hE : Entry p σ₁ S sig kp idx₁ pk₁ a₁ sk₁) (hz : Sz p) (T : Thash4Impl p.family p.n) (name : String)
     {i : Nat} (hi : i < p.len) {t : State} (h : ChainInv hE i t) :
     WP isa (.block (Wots.prfLanes (L p))) t (H1 hE name T i) := by
   have W := chainHead_ok hE hz T name hi h.base h.vk h.x21 (fun k hk => (h.lanes k hk).a20)
@@ -287,20 +288,20 @@ theorem h1_ok (hE : Entry p σ₁ S sig kp idx₁ pk₁ a₁ sk₁) (hz : Sz p) 
   exact WP.mono (WP.and (prfs_ok hE hz hi h.base h.x21 fun k hk => (h.lanes k hk).a20) (WP.seq_iff.mp W))
     fun u ⟨⟨⟨hb, hg, _⟩, _⟩, hw⟩ => ⟨hb, by rw [hg _ (by decide), h.x21], t.mem, hw⟩
 
-theorem h2_ok (hE : Entry p σ₁ S sig kp idx₁ pk₁ a₁ sk₁) (hz : Sz p) (T : Thash4Impl p.n) (name : String)
+theorem h2_ok (hE : Entry p σ₁ S sig kp idx₁ pk₁ a₁ sk₁) (hz : Sz p) (T : Thash4Impl p.family p.n) (name : String)
     {i : Nat} {t : State} (h : H1 hE name T i t) :
     WP isa (thashCall (L p) name T.code Layout.oA Layout.strideA (2 * (L p).n + 32)) t (H2 hE i) := by
   have hn := hz.n32
   obtain ⟨hb, hr, m, hw⟩ := h
   exact WP.mono (WP.and (tcall_ok hE hz T name (o := 3136) (st := 128) (len := 2 * p.n + 32) (Or.inl ⟨rfl, rfl⟩)
-      (by omega_using []) (by have := hz.n8; omega_using [this]) (by omega_using [hn]) hb
+      (by omega_using []) (by have := hz.n8; omega_using [this]) (by omega_using [hn]) hz.fok.lenF hb
       (Q := fun t' => Base hE t' ∧ t'.gpr .x21 = t.gpr .x21) fun t' hb' hcs _ _ _ =>
         ⟨hb', hcs _ (by decide) (by decide)⟩) (WP.seq_iff.mp hw))
     fun u ⟨⟨hb', hcs⟩, hw'⟩ => ⟨hb', by rw [hcs, hr], m, hw'⟩
 
 /-- Chain `i` of the four lanes. -/
 theorem chain_rel (hE₁ : Entry p σ₁ S sig kp idx₁ pk₁ a₁ sk₁) (hE₂ : Entry p σ₂ S sig kp idx₂ pk₂ a₂ sk₂)
-    (hsp : σ₁.sp = σ₂.sp) (hz : Sz p) (T : Thash4Impl p.n) (name : String)
+    (hsp : σ₁.sp = σ₂.sp) (hz : Sz p) (T : Thash4Impl p.family p.n) (name : String)
     {i : Nat} (hi : i < p.len) :
     RelCT isa (fun a b => ChainInv hE₁ i a ∧ ChainInv hE₂ i b) (Wots.chainBody (L p) name T.code)
       fun _ _ => True :=
@@ -318,7 +319,7 @@ theorem chain_rel (hE₁ : Entry p σ₁ S sig kp idx₁ pk₁ a₁ sk₁) (hE�
 
 /-- The `len` chains. -/
 theorem chains_rel (hE₁ : Entry p σ₁ S sig kp idx₁ pk₁ a₁ sk₁) (hE₂ : Entry p σ₂ S sig kp idx₂ pk₂ a₂ sk₂)
-    (hsp : σ₁.sp = σ₂.sp) (hz : Sz p) (T : Thash4Impl p.n) (name : String) :
+    (hsp : σ₁.sp = σ₂.sp) (hz : Sz p) (T : Thash4Impl p.family p.n) (name : String) :
     RelCT isa (fun a b => ChainInv hE₁ 0 a ∧ ChainInv hE₂ 0 b) (.loop (Wots.chainBody (L p) name T.code) (.nonzero .x .x9))
       (fun a b => ChainInv hE₁ p.len a ∧ ChainInv hE₂ p.len b) := by
   have hl : 1 ≤ p.len := by have := hz.len; omega_using [this]
@@ -353,7 +354,7 @@ theorem chains_rel (hE₁ : Entry p σ₁ S sig kp idx₁ pk₁ a₁ sk₁) (hE�
 /-! ## The public keys, and the whole function -/
 
 theorem leaves_rel (hE₁ : Entry p σ₁ S sig kp idx₁ pk₁ a₁ sk₁) (hE₂ : Entry p σ₂ S sig kp idx₂ pk₂ a₂ sk₂)
-    (hsp : σ₁.sp = σ₂.sp) (hz : Sz p) (T : Thash4Impl p.n) (name : String) :
+    (hsp : σ₁.sp = σ₂.sp) (hz : Sz p) (T : Thash4Impl p.family p.n) (name : String) :
     RelCT isa (fun a b => ChainInv hE₁ p.len a ∧ ChainInv hE₂ p.len b) (Wots.leaves (L p) name T.code)
       fun _ _ => True := by
   have hl := hz.len
@@ -364,15 +365,15 @@ theorem leaves_rel (hE₁ : Entry p σ₁ S sig kp idx₁ pk₁ a₁ sk₁) (hE�
       WP isa (thashCall (L p) name T.code Layout.oB Layout.strideB ((L p).n + 32 + (L p).len * (L p).n)) t (Base E) := by
     intro _ _ _ _ _ E _ h
     exact tcall_ok E hz T name (o := 3648) (st := 2208) (len := p.n + 32 + p.len * p.n) (Or.inr ⟨rfl, rfl⟩)
-      (by omega_using []) hlm hll h.base fun _ hb _ _ _ _ => hb
+      (by omega_using []) hlm hll hz.fok.lenT h.base fun _ hb _ _ _ _ => hb
   exact relSeq (B₁ := Base hE₁) (B₂ := Base hE₂)
     (tcall_rel hE₁ hE₂ hsp hz T name (o := 3648) (st := 2208) (len := p.n + 32 + p.len * p.n) (Or.inr ⟨rfl, rfl⟩)
-      (by omega_using []) hlm hll (fun hr => ct_argsB (lays_of hz) hr) fun _ _ h => ⟨h.1.base, h.2.base⟩)
+      (by omega_using []) hlm hll hz.fok.lenT (fun hr => ct_argsB (lays_of hz) hr) fun _ _ h => ⟨h.1.base, h.2.base⟩)
     (fun _ h => hc hE₁ h) (fun _ h => hc hE₂ h)
     (ct_leaf (lays_of hz) fun _ _ h => base_eq hsp h.1 h.2)
 
 theorem wots_rel (hE₁ : Entry p σ₁ S sig kp idx₁ pk₁ a₁ sk₁) (hE₂ : Entry p σ₂ S sig kp idx₂ pk₂ a₂ sk₂)
-    (hsp : σ₁.sp = σ₂.sp) (hz : Sz p) (T : Thash4Impl p.n) (name : String) :
+    (hsp : σ₁.sp = σ₂.sp) (hz : Sz p) (T : Thash4Impl p.family p.n) (name : String) :
     RelCT isa (fun a b => a = σ₁ ∧ b = σ₂) (Wots.wotsLeaves4 (L p) name T.code) fun _ _ => True :=
   relSeq (B₁ := ChainInv hE₁ 0) (B₂ := ChainInv hE₂ 0)
     (ct_start (lays_of hz) fun _ _ ⟨e₁, e₂⟩ => by
@@ -402,7 +403,7 @@ theorem entry_of {p : Params} {s : State} (h : (wots4Contract p).pre s) {S sig :
   exact ⟨pkSeed, a16, rfl, by simp, by simp, rfl, hreg, henv, rfl, hkp4, hkpN, hidx, hdig⟩
 
 /-- `wotsLeaves4` is constant time. -/
-theorem wots4_ct {p : Params} (hz : Sz p) (T : Thash4Impl p.n) (name : String) :
+theorem wots4_ct {p : Params} (hz : Sz p) (T : Thash4Impl p.family p.n) (name : String) :
     ConstantTime isa (wots4Contract p).pre (wots4Contract p).pub (Wots.wotsLeaves4 (L p) name T.code) := by
   intro s₁ s₂ t₁ t₂ s₁' s₂' h₁ h₂ hp e₁ e₂
   obtain ⟨_, _, hE₁⟩ := entry_of h₁ rfl rfl rfl
@@ -418,7 +419,7 @@ theorem wots4_depth (L : Layout) (name : String) {t4 : Prog isa} (h : t4.aarch64
 
 /-- A call of `wotsLeaves4`, given its precondition at the call's entry
 (narrowed to the regions `rd` and `wr`). -/
-theorem wots4call_ok {p : Params} (hz : Sz p) (T : Thash4Impl p.n) (name wn : String) {s : State}
+theorem wots4call_ok {p : Params} (hz : Sz p) (T : Thash4Impl p.family p.n) (name wn : String) {s : State}
     {rd wr : List Region} (hpre : (wots4Contract p).pre (s.callEntry.withRegions rd wr))
     (hc : Covers (rd ++ wr) (s.rd ++ s.wr)) (hw : Covers wr s.wr) {Q : State → Prop}
     (hQ : ∀ s', s'.rd = s.rd → s'.wr = s.wr → s'.sp = s.sp → Frame (wr ++ [below s.sp 32]) s.mem s'.mem →
@@ -483,7 +484,7 @@ theorem wsat_pre {p : Params} (hz : Sz p) : (wots4Contract p).pre (wsat p) := by
 /-! ## `Verified` -/
 
 /-- `wotsLeaves4` meets `wots4Contract`, for every implementation of `thash4`. -/
-theorem wots4_verified {p : Params} (hz : Sz p) (T : Thash4Impl p.n) (name : String) :
+theorem wots4_verified {p : Params} (hz : Sz p) (T : Thash4Impl p.family p.n) (name : String) :
     Verified AArch64.target (Wots.wotsLeaves4 ⟨p.n, p.len⟩ name T.code) (wots4Contract p) :=
   ⟨wots4_correct hz T name, wots4_ct hz T name, ⟨wsat p, wsat_pre hz⟩⟩
 

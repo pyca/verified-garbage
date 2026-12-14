@@ -78,7 +78,7 @@ def HI (p : Params) (σ : State) (S sig : Addr) (pk a : List Byte) (I : Nat → 
 
 /-- A pass of the heights' loop. -/
 theorem heights_step (hF : FP p) {σ : State} {S sig : Addr} (c : Ctx p σ S sig) {pk a : List Byte}
-    {I : Nat → Nat} (hIa : ∀ i < p.k, I i < 2 ^ p.a) (T : Thash4Impl p.n) {f : Impl.SlhDsa.AArch64.Shake.Fns}
+    {I : Nat → Nat} (hIa : ∀ i < p.k, I i < 2 ^ p.a) (T : Thash4Impl p.family p.n) {f : Impl.SlhDsa.AArch64.Shake.Fns}
     (ht : f.t4 = T.code) {t₀ : Nat} (ht₀ : t₀ < 2 ^ 32) {u₀ : State} (m : Nat) (u : State)
     (hu : HI p σ S sig pk a I t₀ u₀ m u) :
     WP isa (Impl.SlhDsa.AArch64.Verify.forsUp p f) u fun u' =>
@@ -254,7 +254,7 @@ structure GP (p : Params) (σ : State) (S sig : Addr) (pk a : List Byte) (I : Na
 
 /-- A group: the roots of its trees, and the next group's first tree. -/
 theorem forsGroup_ok (hF : FP p) {σ : State} {S sig : Addr} (c : Ctx p σ S sig) {pk a : List Byte}
-    {I : Nat → Nat} (hIa : ∀ i < p.k, I i < 2 ^ p.a) (T : Thash4Impl p.n) {f : Impl.SlhDsa.AArch64.Shake.Fns}
+    {I : Nat → Nat} (hIa : ∀ i < p.k, I i < 2 ^ p.a) (T : Thash4Impl p.family p.n) {f : Impl.SlhDsa.AArch64.Shake.Fns}
     (ht : f.t4 = T.code) {t₀ : Nat} {u : State} (hg : GP p σ S sig pk a I t₀ u) :
     WP isa (Impl.SlhDsa.AArch64.Verify.forsGroup p f) u fun u' =>
       FK p σ S sig pk a I u' ∧ u'.gpr .x22 = BitVec.ofNat 64 (t₀ + 4) ∧

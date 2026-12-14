@@ -258,14 +258,15 @@ abbrev pkW (n : Nat) (S : Addr) (sp : Addr) : List Region :=
 abbrev pkF (kp : Nat) : List Byte := toByte 4 4 ++ (toByte kp 4 ++ (toByte 0 4 ++ toByte 0 4))
 
 /-- `pkFors`: `T_k` of the `k` roots in lane 0's message to `oMsg`. -/
-theorem pk_ok {p : Params} (hz : Sz p) (T : Thash4Impl p.n) (name : String) {S : Addr} {t : State}
+theorem pk_ok {p : Params} (hz : Sz p) (T : Thash4Impl p.family p.n) (name : String) {S : Addr} {t : State}
     {Q : State → Prop} (hk : p.k * p.n + p.n + 32 ≤ Layout.strideB) (hk0 : 0 < p.k)
     (h19 : t.gpr .x19 = S) (hKP : (t.gpr .x20).toNat < 2 ^ 32) (hw : (⟨S, 65536⟩ : Region) ∈ t.wr)
     (hfit : S.toNat + 65536 ≤ 2 ^ 64) (hsp : t4Stack ≤ t.sp.toNat) (hstk : (below t.sp t4Stack).Disjoint ⟨S, 65536⟩)
     (K : ∀ t', t'.rd = t.rd → t'.wr = t.wr → t'.sp = t.sp → (∀ r ∈ preserved, r ≠ .x30 → t'.gpr r = t.gpr r) →
       (∀ r ∈ preservedV, (t'.v r).extractLsb' 0 64 = (t.v r).extractLsb' 0 64) →
       bytesAt t'.mem (at' S Layout.oMsg) p.n =
-        Spec.Sha3.shake256 (bytesAt t.mem (at' S (Layout.laneB 0)) (p.n + 16) ++ pkF (t.gpr .x20).toNat ++
+        (famOf p).th (bytesAt t.mem (at' S (Layout.laneB 0)) p.n)
+          (bytesAt t.mem (at' S (Layout.laneB 0)) (p.n + 16) ++ pkF (t.gpr .x20).toNat ++
           bytesAt t.mem (at' S (Layout.laneB 0 + p.n + 32)) (p.k * p.n)) p.n →
       Frame (pkW p.n S t.sp) t.mem t'.mem → Q t') :
     WP isa (Impl.SlhDsa.AArch64.Fors.pkFors ⟨p.n, p.len⟩ p.k name T.code) t Q := by
@@ -300,6 +301,7 @@ theorem pk_ok {p : Params} (hz : Sz p) (T : Thash4Impl p.n) (name : String) {S :
     (by rw [e₆.gpr, e₅.other _ (by decide), e₄.other _ (by decide), e₃.other _ (by decide), e₂.other _ (by decide),
         h19₁])
     (by omega) (by rw [Nat.add_mod, Nat.add_mod p.n, hn8, Nat.mul_mod, hn8]; simp) (by omega) (by rw [eSB]; omega)
+    hz.fok.lenK
     (by rw [e₆.sp, e₅.sp, e₄.sp, e₃.sp, e₂.sp, k₁.sp]; exact hsp)
     (by rw [e₆.sp, e₅.sp, e₄.sp, e₃.sp, e₂.sp, k₁.sp]; exact hstk) fun t₇ r₇ w₇ sp₇ g₇ v₇ o₇ f₇ => ?_
   have hm₆ : t₆.mem = t₁.mem := by rw [e₆.mem, e₅.mem, e₄.mem, e₃.mem, e₂.mem]
@@ -329,6 +331,10 @@ theorem pk_ok {p : Params} (hz : Sz p) (T : Thash4Impl p.n) (name : String) {S :
         simp only [List.mem_singleton] at hr; subst hr; exact disj_scr S h₁ h₂ (by rw [hB]; omega)) (by omega)
     rw [hk1 (by omega) (by rw [hB]; omega), hk1 (by omega) (by rw [eSB] at hk; rw [hB]; omega)]
     simp only [pkF, List.append_assoc]
+  have hkey : bytesAt t₁.mem (at' S (Layout.laneB 0)) p.n = bytesAt t.mem (at' S (Layout.laneB 0)) p.n :=
+    TreeBase.bytesAt_frame f₁ (fun r hr => by
+      simp only [List.mem_singleton] at hr; subst hr; exact disj_scr S (.inl (by rw [hB]; omega)) (by rw [hB]; omega)
+        (by rw [hB]; omega)) (by omega)
   refine K t₈ (by rw [k₈.rd, r₇, e₆.rd, e₅.rd, e₄.rd, e₃.rd, e₂.rd, k₁.rd])
     (by rw [k₈.wr, w₇, e₆.wr, e₅.wr, e₄.wr, e₃.wr, e₂.wr, k₁.wr])
     (by rw [k₈.sp, sp₇, e₆.sp, e₅.sp, e₄.sp, e₃.sp, e₂.sp, k₁.sp]) (fun r hr h30 => ?_)
@@ -340,7 +346,7 @@ theorem pk_ok {p : Params} (hz : Sz p) (T : Thash4Impl p.n) (name : String) {S :
     rw [k₈.gpr r (by simpa using hr'.2.2.2.2.2.2), g₇ r hr h30, e₆.other _ hr'.2.2.2.2.1, e₅.other _ hr'.2.2.2.1,
       e₄.other _ hr'.2.2.1, e₃.other _ hr'.2.1, e₂.other _ hr'.1, k₁.gpr r (by simpa using hr'.2.2.2.2.2.1)]
   · rw [c₈, show Layout.laneB 0 + p.n + 32 = Layout.oB + 0 * Layout.strideB + p.n + 32 by rfl, o₇ 0 (by decide),
-      hm₆, Nat.zero_mul, Nat.add_zero, show Layout.oB = Layout.laneB 0 from rfl, hlane]
+      hm₆, Nat.zero_mul, Nat.add_zero, show Layout.oB = Layout.laneB 0 from rfl, hkey, hlane]
   · rw [hm₆, e₆.sp, e₅.sp, e₄.sp, e₃.sp, e₂.sp, k₁.sp] at f₇
     refine ((f₁.mono fun r hr => ?_).trans (f₇.mono fun r hr => ?_)).trans (f₈.mono fun r hr => ?_)
     · simp only [List.mem_singleton] at hr; subst hr; simp [pkW]

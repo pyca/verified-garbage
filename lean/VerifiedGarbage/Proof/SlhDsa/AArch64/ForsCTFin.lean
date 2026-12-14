@@ -58,7 +58,7 @@ theorem FL.pkpre {σ : State} {S SG : Addr} {w : State} (h : FL p σ S SG w) : P
   rwa [hF.sp] at this
 
 /-- `forsSign`'s loop of trees, for one run. -/
-theorem trees_wp (T : Thash4Impl p.n) (t4name ln : String)
+theorem trees_wp (T : Thash4Impl p.family p.n) (t4name ln : String)
     (hL : Verified AArch64.target (Impl.SlhDsa.AArch64.Tree.levels ⟨p.n, p.len⟩ t4name T.code) (levelsContract p))
     (hLd : (Impl.SlhDsa.AArch64.Tree.levels ⟨p.n, p.len⟩ t4name T.code).aarch64Depth ≤ 2)
     {σ : State} {S SG : Addr} {t₀ : State} (h : FT p σ S SG t₀) :
@@ -68,7 +68,7 @@ theorem trees_wp (T : Thash4Impl p.n) (t4name ln : String)
   exact WP.mono (trees_ok T t4name ln hL hLd hF.M (fun i _ => ixv_lt _ _ _ i) hT) fun w hw => ⟨t₀, pk, a16, hF, hw⟩
 
 /-- Two runs of `forsSign`. -/
-theorem fors_ct (hz : Sz p) (hA : As p) (T : Thash4Impl p.n) (t4name ln : String)
+theorem fors_ct (hz : Sz p) (hA : As p) (T : Thash4Impl p.family p.n) (t4name ln : String)
     (hL : Verified AArch64.target (Impl.SlhDsa.AArch64.Tree.levels ⟨p.n, p.len⟩ t4name T.code) (levelsContract p))
     (hLd : (Impl.SlhDsa.AArch64.Tree.levels ⟨p.n, p.len⟩ t4name T.code).aarch64Depth ≤ 2) :
     ConstantTime isa (forsContract p).pre (forsContract p).pub
@@ -115,7 +115,7 @@ theorem fors_ct (hz : Sz p) (hA : As p) (T : Thash4Impl p.n) (t4name ln : String
 /-! ## `Verified`, and a call of `forsSign` -/
 
 /-- `forsSign` for the SHAKE parameter sets, with any `thash4` and `levels`'s proof. -/
-theorem fors_verified' (hz : Sz p) (hA : As p) (T : Thash4Impl p.n) (t4name ln : String)
+theorem fors_verified' (hz : Sz p) (hA : As p) (T : Thash4Impl p.family p.n) (t4name ln : String)
     (hL : Verified AArch64.target (Impl.SlhDsa.AArch64.Tree.levels ⟨p.n, p.len⟩ t4name T.code) (levelsContract p))
     (hLd : (Impl.SlhDsa.AArch64.Tree.levels ⟨p.n, p.len⟩ t4name T.code).aarch64Depth ≤ 2) :
     Verified AArch64.target (Impl.SlhDsa.AArch64.Fors.forsSign ⟨p.n, p.len⟩ p.a p.k t4name ln T.code)
@@ -123,14 +123,14 @@ theorem fors_verified' (hz : Sz p) (hA : As p) (T : Thash4Impl p.n) (t4name ln :
   ⟨fors_correct hz hA T t4name ln hL hLd, fors_ct hz hA T t4name ln hL hLd, ⟨forsSat p, forsSat_pre hz hA⟩⟩
 
 /-- `forsSign` for the SHAKE parameter sets, with any `thash4`. -/
-theorem fors_verified (hz : Sz p) (hA : As p) (T : Thash4Impl p.n) (t4name ln : String) :
+theorem fors_verified (hz : Sz p) (hA : As p) (T : Thash4Impl p.family p.n) (t4name ln : String) :
     Verified AArch64.target (Impl.SlhDsa.AArch64.Fors.forsSign ⟨p.n, p.len⟩ p.a p.k t4name ln T.code)
       (forsContract p) :=
   fors_verified' hz hA T t4name ln (Levels.levels_verified hz T t4name) (Levels.levels_depth _ _ T.depth)
 
 /-- A call of `forsSign`, given its precondition at the call's entry
 (narrowed to the regions `rd` and `wr`). -/
-theorem forscall_ok (hz : Sz p) (hA : As p) (T : Thash4Impl p.n) (t4name ln fn : String) {s : State}
+theorem forscall_ok (hz : Sz p) (hA : As p) (T : Thash4Impl p.family p.n) (t4name ln fn : String) {s : State}
     {rd wr : List Region} (hpre : (forsContract p).pre (s.callEntry.withRegions rd wr))
     (hc : Covers (rd ++ wr) (s.rd ++ s.wr)) (hw : Covers wr s.wr) {Q : State → Prop}
     (hQ : ∀ s', s'.rd = s.rd → s'.wr = s.wr → s'.sp = s.sp → Frame (wr ++ [below s.sp 32]) s.mem s'.mem →

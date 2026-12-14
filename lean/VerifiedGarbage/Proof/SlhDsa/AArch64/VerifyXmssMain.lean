@@ -37,15 +37,15 @@ theorem restore_eq : Impl.SlhDsa.AArch64.restoreRegs 1 Impl.SlhDsa.AArch64.Verif
 
 /-- The WOTS⁺ public key the code computes is the specification's. -/
 theorem node0_eq (hz : Sz p) {σ : State} {sig : Addr} {pk a M : List Byte} (ha : a.length = 16)
-    (hidx : (σ.gpr .x1).toNat < 2 ^ 32) :
-    shake256 (pk ++ adrsOf a 1 (σ.gpr .x1).toNat 0 0 ++
+    (hpk : pk.length = p.n) (hidx : (σ.gpr .x1).toNat < 2 ^ 32) :
+    (famOf p).th pk (pk ++ adrsOf a 1 (σ.gpr .x1).toNat 0 0 ++
         (List.range p.len).flatMap (chainEnd p σ sig pk a (wotsDigits p M))) p.n =
       wotsPkFromSig p ((bytesAt σ.mem sig p.xmssSigLen).take (p.len * p.n)) M pk
         (adrsOf a 0 (σ.gpr .x1).toNat 0 0) := by
   have hsl : p.len * p.n ≤ p.xmssSigLen := by rw [xmssSigLen_eq']; omega
   rw [wotsPkFromSig_eq p ha hidx, bytesAt_take' _ _ hsl]
-  simp only [T, hz.shake, shakeAdrs]
-  refine congrArg (fun x => shake256 (pk ++ adrsOf a 1 (σ.gpr .x1).toNat 0 0 ++ x) p.n) ?_
+  rw [← hz.fok.tw.T _ _ _ hpk (VG.Proof.SlhDsa.adrsOf_length ha _ _ _ _)]
+  refine congrArg (fun x => (famOf p).th pk (pk ++ adrsOf a 1 (σ.gpr .x1).toNat 0 0 ++ x) p.n) ?_
   refine flatMap_range_congr fun c hc => ?_
   have hw : p.w - 1 = 15 := by simp only [Params.w, hz.lgw]
   have hcn : p.n * c + p.n ≤ p.len * p.n := by
@@ -54,7 +54,7 @@ theorem node0_eq (hz : Sz p) {σ : State} {sig : Addr} {pk a M : List Byte} (ha 
   rw [bytesAt_drop_take _ _ hcn, Nat.mul_comm p.n c]
 
 /-- `xmssPk`, from its precondition: its postcondition and the calling convention. -/
-theorem xmssPk_wp (hz : Sz p) (T : Thash4Impl p.n) {f : Impl.SlhDsa.AArch64.Shake.Fns} (ht : f.t4 = T.code)
+theorem xmssPk_wp (hz : Sz p) (T : Thash4Impl p.family p.n) {f : Impl.SlhDsa.AArch64.Shake.Fns} (ht : f.t4 = T.code)
     (hh1 : 1 ≤ p.hp) (hh : p.hp ≤ 9) {s : State} (hpre : (xmssPkContract p).pre s) :
     WP isa (Impl.SlhDsa.AArch64.Verify.xmssPk p f) s fun s' =>
       abiPreserved s s' ∧ (xmssPkContract p).post s s' := by
@@ -81,7 +81,7 @@ theorem xmssPk_wp (hz : Sz p) (T : Thash4Impl p.n) {f : Impl.SlhDsa.AArch64.Shak
   refine WP.seq (wp_movz fun u₃ v₃ => wp_mov fun u₄ v₄ => MlKem.AArch64.wp_nil ?_)
   have K4 : Keep [.x25, .x26] u₂ u₄ := (upOnly v₃).keep.trans (upOnly v₄).keep
   have m4 : u₄.mem = u₂.mem := by rw [v₄.mem, v₃.mem]
-  have P₀ : PI p s S (s.gpr .x2) pk a (wotsDigits p M) (shake256 (pk ++ adrsOf a 1 (s.gpr .x1).toNat 0 0 ++
+  have P₀ : PI p s S (s.gpr .x2) pk a (wotsDigits p M) ((famOf p).th pk (pk ++ adrsOf a 1 (s.gpr .x1).toNat 0 0 ++
       (List.range p.len).flatMap (chainEnd p s (s.gpr .x2) pk a (wotsDigits p M))) p.n) 0 u₄ :=
     ⟨XK.step hz X₂ (by decide) K4 (by rw [m4]; exact Frame.refl _ _) (fun r hr => absurd hr List.not_mem_nil),
       by rw [v₄.other _ (by decide), v₃.gpr]; rfl,
@@ -130,6 +130,6 @@ theorem xmssPk_wp (hz : Sz p) (T : Thash4Impl p.n) {f : Impl.SlhDsa.AArch64.Shak
   obtain ⟨rfl, rfl⟩ := TreeBase.env_unique hE hE'
   refine ⟨by rw [o'.mem]; exact X₅.env, ?_, by rw [o'.mem]; exact X₅.frame⟩
   rw [o'.mem, c₁, show Layout.laneA 0 + (p.n + 32) = Layout.laneA 0 + p.n + 32 by omega, hw.node, eM',
-    xmssPkFromSig_eq p ha hidx32, node0_eq hz ha hidx32]
+    xmssPkFromSig_eq p ha hidx32, node0_eq hz ha hE.pk_len hidx32]
 
 end VG.Proof.SlhDsa.AArch64.XmssPk

@@ -102,7 +102,7 @@ theorem lblock_ok {p : Params} (hz : Sz p) {σ t : State} (hK : VG p σ) (hc : C
 
 /-- One layer. -/
 theorem layer_ok {p : Params} (hp : VParS p) (hh : p.hp = 3 ∨ p.hp = 4 ∨ p.hp = 8 ∨ p.hp = 9)
-    {f : Impl.SlhDsa.AArch64.Shake.Fns} (T : Thash4Impl p.n) (ht : f.t4 = T.code)
+    {f : Impl.SlhDsa.AArch64.Shake.Fns} (T : Thash4Impl p.family p.n) (ht : f.t4 = T.code)
     (g : Impl.SlhDsa.AArch64.Verify.VFns) {σ t : State} (hK : VG p σ) (hsl : (σ.gpr .x6).toNat = p.sigLen)
     {j : Nat} (hj : j < p.d) (hL : LI p σ j t) :
     WP isa (Impl.SlhDsa.AArch64.Verify.layerBody p f g) t fun w =>
@@ -199,7 +199,7 @@ theorem layer_ok {p : Params} (hp : VParS p) (hh : p.hp = 3 ∨ p.hp = 4 ∨ p.h
 
 /-- The layers. -/
 theorem loop_ok {p : Params} (hp : VParS p) (hh : p.hp = 3 ∨ p.hp = 4 ∨ p.hp = 8 ∨ p.hp = 9)
-    {f : Impl.SlhDsa.AArch64.Shake.Fns} (T : Thash4Impl p.n) (ht : f.t4 = T.code)
+    {f : Impl.SlhDsa.AArch64.Shake.Fns} (T : Thash4Impl p.family p.n) (ht : f.t4 = T.code)
     (g : Impl.SlhDsa.AArch64.Verify.VFns) {σ t : State} (hK : VG p σ) (hsl : (σ.gpr .x6).toNat = p.sigLen)
     (hL : LI p σ 0 t) :
     WP isa (.loop (Impl.SlhDsa.AArch64.Verify.layerBody p f g) (.nonzero .x .x9)) t (LI p σ p.d) := by

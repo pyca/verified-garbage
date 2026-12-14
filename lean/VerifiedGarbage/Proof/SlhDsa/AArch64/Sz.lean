@@ -1,12 +1,14 @@
 module
 
 public import VerifiedGarbage.Spec.SlhDsa
+public import VerifiedGarbage.Proof.SlhDsa.Tweak
 
 /-!
 # SLH-DSA on AArch64: the parameter sets the code is built for
 
-The SHAKE parameter sets: `n` of 16, 24 or 32 bytes, `lg_w = 4` (so
-`len = 2n + 3`). Every proof of the AArch64 code is for such a `p`.
+The SHAKE parameter sets and SLH-DSA-SHA2-128s (`Fam7`): `n` of 16, 24 or
+32 bytes, `lg_w = 4` (so `len = 2n + 3`). Every proof of the AArch64 code is
+for such a `p`.
 -/
 
 @[expose] public section
@@ -20,7 +22,7 @@ structure Sz (p : Params) : Prop where
   nv : p.n = 16 ∨ p.n = 24 ∨ p.n = 32
   len : p.len = 2 * p.n + 3
   lgw : p.lgw = 4
-  shake : p.family = .shake
+  fam : Proof.SlhDsa.Fam7 p
 
 variable {p : Params}
 

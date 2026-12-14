@@ -19,7 +19,7 @@ namespace VG.Artifacts.SlhDsaShake.AArch64
 open VG
 open VG.Proof.SlhDsa.AArch64 (Thash4Impl)
 
-def artifacts16 (T : Thash4Impl 16) : List (Artifact AArch64.target) := [
+def artifacts16 (T : Thash4Impl .shake 16) : List (Artifact AArch64.target) := [
   Spec.SlhDsa.keyGenShake_128sApi.artifact AArch64.target {
     suffix := T.sfx
     code := Impl.SlhDsa.AArch64.Fn.keyGen Spec.SlhDsa.shake_128s (Proof.SlhDsa.AArch64.KeyGen.fnsOf Spec.SlhDsa.shake_128s T "128s")
@@ -61,7 +61,7 @@ def artifacts16 (T : Thash4Impl 16) : List (Artifact AArch64.target) := [
     verified := Proof.SlhDsa.AArch64.VerifyTop.verify128f_scrubbed T
     spSafe := Proof.SlhDsa.AArch64.VerifyTop.verify128f_spSafe T }]
 
-def artifacts32 (T : Thash4Impl 32) : List (Artifact AArch64.target) := [
+def artifacts32 (T : Thash4Impl .shake 32) : List (Artifact AArch64.target) := [
   Spec.SlhDsa.keyGenShake_256sApi.artifact AArch64.target {
     suffix := T.sfx
     code := Impl.SlhDsa.AArch64.Fn.keyGen Spec.SlhDsa.shake_256s (Proof.SlhDsa.AArch64.KeyGen.fnsOf Spec.SlhDsa.shake_256s T "256s")

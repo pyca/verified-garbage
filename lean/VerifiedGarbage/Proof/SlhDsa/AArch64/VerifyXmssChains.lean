@@ -243,7 +243,7 @@ theorem endAt_allW (hz : Sz p) {c : Nat} (hc : c < p.len) {S : Addr} :
   all_goals exact Offset.disjoint S (.inr (by rw [eA]; omega)) (by omega) (by rw [eA]; omega)
 
 /-- A pass of the steps' loop, at measure `m`, from step `15 - m`. -/
-theorem steps_step (hz : Sz p) (T : Thash4Impl p.n) {f : Impl.SlhDsa.AArch64.Shake.Fns} (ht : f.t4 = T.code)
+theorem steps_step (hz : Sz p) (T : Thash4Impl p.family p.n) {f : Impl.SlhDsa.AArch64.Shake.Fns} (ht : f.t4 = T.code)
     {σ : State} {S sig : Addr} {pk a : List Byte} {D : List Nat}
     (hR : Regions σ S [⟨sig, p.xmssSigLen⟩] ⟨S, 0⟩) (hidx : (σ.gpr .x1).toNat < 2 ^ 32) {g t₀ : Nat}
     (hg : 4 * g < p.len) {tg : State} (m : Nat) (u : State)
@@ -264,7 +264,7 @@ theorem steps_step (hz : Sz p) (T : Thash4Impl p.n) {f : Impl.SlhDsa.AArch64.Sha
     exact ⟨by omega, by omega, by omega, by rwa [show 15 - (m - 1) = 15 - m + 1 by omega]⟩
 
 /-- The steps of group `g`, from its least digit `t₀`. -/
-theorem groupIte_ok (hz : Sz p) (T : Thash4Impl p.n) {f : Impl.SlhDsa.AArch64.Shake.Fns} (ht : f.t4 = T.code)
+theorem groupIte_ok (hz : Sz p) (T : Thash4Impl p.family p.n) {f : Impl.SlhDsa.AArch64.Shake.Fns} (ht : f.t4 = T.code)
     {σ : State} {S sig : Addr} {pk a : List Byte} {D : List Nat}
     (hR : Regions σ S [⟨sig, p.xmssSigLen⟩] ⟨S, 0⟩) (hidx : (σ.gpr .x1).toNat < 2 ^ 32) {g t₀ : Nat}
     (hg : 4 * g < p.len) (h15 : t₀ ≤ 15) {t₃ : State}
@@ -362,7 +362,7 @@ theorem groupEnd_ok (hz : Sz p) {σ t₃ u : State} {S sig : Addr} {pk a : List 
     exact hP.ends c hc
 
 /-- Group `g` of four chains. -/
-theorem chainGroup_ok (hz : Sz p) (T : Thash4Impl p.n) {f : Impl.SlhDsa.AArch64.Shake.Fns} (ht : f.t4 = T.code)
+theorem chainGroup_ok (hz : Sz p) (T : Thash4Impl p.family p.n) {f : Impl.SlhDsa.AArch64.Shake.Fns} (ht : f.t4 = T.code)
     {σ t : State} {S sig : Addr} {pk a : List Byte} {D : List Nat}
     (hR : Regions σ S [⟨sig, p.xmssSigLen⟩] ⟨S, 0⟩) (hidx : (σ.gpr .x1).toNat < 2 ^ 32) (ha : a.length = 16)
     (hD : ∀ i < p.len, D.getD i 0 < 16) {g : Nat} (hg : 4 * g < p.len) (hG : GI p σ S sig pk a D g t) :
@@ -389,7 +389,7 @@ theorem more_eq (hz : Sz p) {g : Nat} (hg : 4 * g < p.len) :
 abbrev nG (p : Params) : Nat := (p.len + 3) / 4
 
 /-- A pass of the groups' loop, at measure `m`, from group `nG - m`. -/
-theorem groups_step (hz : Sz p) (T : Thash4Impl p.n) {f : Impl.SlhDsa.AArch64.Shake.Fns} (ht : f.t4 = T.code)
+theorem groups_step (hz : Sz p) (T : Thash4Impl p.family p.n) {f : Impl.SlhDsa.AArch64.Shake.Fns} (ht : f.t4 = T.code)
     {σ : State} {S sig : Addr} {pk a : List Byte} {D : List Nat}
     (hR : Regions σ S [⟨sig, p.xmssSigLen⟩] ⟨S, 0⟩) (hidx : (σ.gpr .x1).toNat < 2 ^ 32) (ha : a.length = 16)
     (hD : ∀ i < p.len, D.getD i 0 < 16) (m : Nat) (u : State)
@@ -414,7 +414,7 @@ theorem groups_step (hz : Sz p) (T : Thash4Impl p.n) {f : Impl.SlhDsa.AArch64.Sh
     exact ⟨by omega, by omega, by omega, by rwa [show nG p - (m - 1) = nG p - m + 1 by omega]⟩
 
 /-- The loop over the groups: every chain's end in lane 0 of `B`. -/
-theorem chains_ok (hz : Sz p) (T : Thash4Impl p.n) {f : Impl.SlhDsa.AArch64.Shake.Fns} (ht : f.t4 = T.code)
+theorem chains_ok (hz : Sz p) (T : Thash4Impl p.family p.n) {f : Impl.SlhDsa.AArch64.Shake.Fns} (ht : f.t4 = T.code)
     {σ t : State} {S sig : Addr} {pk a : List Byte} {D : List Nat}
     (hR : Regions σ S [⟨sig, p.xmssSigLen⟩] ⟨S, 0⟩) (hidx : (σ.gpr .x1).toNat < 2 ^ 32) (ha : a.length = 16)
     (hD : ∀ i < p.len, D.getD i 0 < 16) (hx : XK p σ S sig pk a D t) (h22 : t.gpr .x22 = BitVec.ofNat 64 0) :

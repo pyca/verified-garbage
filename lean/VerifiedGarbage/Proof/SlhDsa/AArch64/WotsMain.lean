@@ -244,7 +244,7 @@ theorem kv_final (L : Layout) : (Wots.capture L ++ Wots.toB L ++
   simp only [List.all_append, kv_capture, kv_toB]; rfl
 
 /-- Chain `i` of the four lanes. -/
-theorem chainBody_ok (hE : Entry p σ S sig kp idx pkSeed a16 skSeed) (hz : Sz p) (T : Thash4Impl p.n)
+theorem chainBody_ok (hE : Entry p σ S sig kp idx pkSeed a16 skSeed) (hz : Sz p) (T : Thash4Impl p.family p.n)
     (name : String) {i : Nat} (hi : i < p.len) {t₀ : State} (h : ChainInv hE i t₀) :
     WP isa (Wots.chainBody (L p) name T.code) t₀ (fun t' => ChainInv hE (i + 1) t' ∧
       t'.gpr .x9 = BitVec.ofNat 64 (i + 1) - BitVec.ofNat 64 p.len) := by
@@ -322,7 +322,7 @@ theorem chainBody_ok (hE : Entry p σ S sig kp idx pkSeed a16 skSeed) (hz : Sz p
   · rw [v₄.gpr, hr₃]
 
 /-- The `len` chains. -/
-theorem chains_ok (hE : Entry p σ S sig kp idx pkSeed a16 skSeed) (hz : Sz p) (T : Thash4Impl p.n)
+theorem chains_ok (hE : Entry p σ S sig kp idx pkSeed a16 skSeed) (hz : Sz p) (T : Thash4Impl p.family p.n)
     (name : String) {t : State} (h : ChainInv hE 0 t) :
     WP isa (.loop (Wots.chainBody (L p) name T.code) (.nonzero .x .x9)) t (ChainInv hE p.len) := by
   have hl : 1 ≤ p.len := by have := hz.len; omega_using [this]
@@ -351,13 +351,13 @@ theorem bytesAt_flat (m : Mem) (S : Addr) (b n : Nat) :
 theorem w_eq (hz : Sz p) : p.w - 1 = 15 := by simp [Params.w, hz.lgw]
 
 /-- `wots_pkGen`, as `T_len` of the chain ends. -/
-theorem pkGen_eq (hz : Sz p) (h16 : a16.length = 16) {κ : Nat} (hκ : κ < 2 ^ 32) :
-    wotsPkGen p skSeed pkSeed (wotsAdrs a16 κ) = shake256 (pkSeed ++ fld a16 WOTS_PK κ 0 0 ++
+theorem pkGen_eq (hz : Sz p) (h16 : a16.length = 16) (hpk : pkSeed.length = p.n) {κ : Nat} (hκ : κ < 2 ^ 32) :
+    wotsPkGen p skSeed pkSeed (wotsAdrs a16 κ) = (famOf p).th pkSeed (pkSeed ++ fld a16 WOTS_PK κ 0 0 ++
       (List.range p.len).flatMap fun i => wotsChainAt p skSeed pkSeed a16 κ i 15) p.n := by
   have e : wotsPkGen p skSeed pkSeed (wotsAdrs a16 κ) = T p pkSeed (wotsPkAdrs (wotsAdrs a16 κ))
       ((List.range p.len).flatMap fun i => wotsChainAt p skSeed pkSeed a16 κ i (p.w - 1)) := rfl
   rw [e, w_eq hz, VG.Proof.SlhDsa.wotsAdrs_fld h16, VG.Proof.SlhDsa.wotsPkAdrs_fld h16 _ _ _ _ hκ]
-  simp only [T, hz.shake, shakeAdrs]
+  exact (hz.fok.tw.T _ _ _ hpk (VG.Proof.SlhDsa.fld_length h16 _ _ _ _)).symm
 
 theorem flatMap_range_congr {f g : Nat → List Byte} : ∀ {K : Nat}, (∀ i < K, f i = g i) →
     (List.range K).flatMap f = (List.range K).flatMap g
@@ -383,7 +383,7 @@ theorem kv_leaves (L : Layout) : (Wots.leafPtr L ++ (List.range 4).flatMap fun k
   simp only [Wots.leafPtr, List.all_append, kv_mulN, kv_flatMap 4 fun k => kv_copyWords _ _ _ _ _]; rfl
 
 /-- The public keys: `T_len` of the lanes of `B`, copied to the nodes. -/
-theorem leaves_ok (hE : Entry p σ S sig kp idx pkSeed a16 skSeed) (hz : Sz p) (T : Thash4Impl p.n)
+theorem leaves_ok (hE : Entry p σ S sig kp idx pkSeed a16 skSeed) (hz : Sz p) (T : Thash4Impl p.family p.n)
     (name : String) {t : State} (h : ChainInv hE p.len t) :
     WP isa (Wots.leaves (L p) name T.code) t (fun t' => Base hE t' ∧ VK t' σ ∧
       (∀ k < 4, bytesAt t'.mem (at' S (Layout.oN + (kp + k) * p.n)) p.n =
@@ -397,7 +397,7 @@ theorem leaves_ok (hE : Entry p σ S sig kp idx pkSeed a16 skSeed) (hz : Sz p) (
   have hlm : (p.n + 32 + p.len * p.n) % 8 = 0 := by rw [hl]; rcases hz.nv with e | e | e <;> rw [e]
   have hll : p.n + 32 + p.len * p.n ≤ 2208 := by rw [hl]; rcases hz.nv with e | e | e <;> rw [e] <;> decide
   refine WP.seq (tcall_ok hE hz T name (o := 3648) (st := 2208) (len := p.n + 32 + p.len * p.n) (Or.inr ⟨rfl, rfl⟩)
-    (by omega_using []) hlm hll h.base fun t₁ hb₁ hcs₁ hvk₁ hout₁ hf₁ => ?_)
+    (by omega_using []) hlm hll hz.fok.lenT h.base fun t₁ hb₁ hcs₁ hvk₁ hout₁ hf₁ => ?_)
   have hmsg : ∀ k < 4, bytesAt t.mem (at' S (3648 + k * 2208)) (p.n + 32 + p.len * p.n) =
       pkSeed ++ fld a16 WOTS_PK (kp + k) 0 0 ++
         (List.range p.len).flatMap fun i => wotsChainAt p skSeed pkSeed a16 (kp + k) i 15 := by
@@ -412,8 +412,9 @@ theorem leaves_ok (hE : Entry p σ S sig kp idx pkSeed a16 skSeed) (hz : Sz p) (
   have hpk : ∀ k < 4, bytesAt t₁.mem (at' S (Layout.laneB k + p.n + 32)) p.n =
       wotsPkGen p skSeed pkSeed (wotsAdrs a16 (kp + k)) := fun k hk => by
     have e := hout₁ k hk
-    rw [hmsg k hk, show 3648 + k * 2208 + p.n + 32 = Layout.laneB k + p.n + 32 by rw [laneB_eq]; omega_using []] at e
-    rw [e, pkGen_eq hz h16 (by omega_using [hkp, hk])]
+    rw [hmsg k hk, (h.base.env hz).keyB,
+      show 3648 + k * 2208 + p.n + 32 = Layout.laneB k + p.n + 32 by rw [laneB_eq]; omega_using []] at e
+    rw [e, pkGen_eq hz h16 (h.base.env hz).pk_len (by omega_using [hkp, hk])]
   have hsig₁ : ∀ i' < p.len, sigC p t₁.mem sig i' = sigC p t.mem sig i' := fun i' hi' =>
     sig_t4 hE hz (Or.inr ⟨rfl, rfl⟩) hi' hf₁
   refine wp_vk (kv_leaves _) ?_
@@ -600,7 +601,7 @@ theorem start_ok (hE : Entry p σ S sig kp idx pkSeed a16 skSeed) (hz : Sz p) :
     simp only [List.mem_singleton] at hr; subst hr
     exact hE.reg.out_scr.sub_left (Offset.sub_base sig (lenN hi'))) (by omega_using [hn])
 
-theorem wots4_wp (hE : Entry p σ S sig kp idx pkSeed a16 skSeed) (hz : Sz p) (T : Thash4Impl p.n)
+theorem wots4_wp (hE : Entry p σ S sig kp idx pkSeed a16 skSeed) (hz : Sz p) (T : Thash4Impl p.family p.n)
     (name : String) : WP isa (Wots.wotsLeaves4 (L p) name T.code) σ (Wots4Post hE) := by
   refine WP.seq (WP.mono (start_ok hE hz) fun t h0 => ?_)
   refine WP.seq (WP.mono (chains_ok hE hz T name h0) fun t₁ h₁ => ?_)
@@ -624,7 +625,7 @@ theorem sig_flat (m : Mem) (sig : Addr) (n L : Nat) :
 /-- The first part of `Verified`: from every state of the precondition,
 `wotsLeaves4` returns, keeping what the calling convention keeps, in a state
 of the postcondition. -/
-theorem wots4_correct (hz : Sz p) (T : Thash4Impl p.n) (name : String) :
+theorem wots4_correct (hz : Sz p) (T : Thash4Impl p.family p.n) (name : String) :
     ∀ s, (wots4Contract p).pre s → ∃ t s', Exec isa (Wots.wotsLeaves4 (L p) name T.code) s t s' ∧
       abiPreserved s s' ∧ (wots4Contract p).post s s' := by
   intro s ⟨hreg, ⟨pkSeed, a16, henv⟩, hkp4, hkpN, hidx, hdig⟩

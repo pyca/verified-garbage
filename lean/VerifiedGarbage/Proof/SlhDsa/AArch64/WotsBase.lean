@@ -16,7 +16,8 @@ import VerifiedGarbage.Proof.Framework.Omega
 
 A call of an implementation `T` of `thash4` (`Thash4Impl`) on four lanes of
 `stride` bytes at `scratch + o`, with `work` at `scratch` (`t4call_ok`):
-each output, at `n + 32` in its lane, is `SHAKE256` of its message, and the
+each output, at `n + 32` in its lane, is the family's tweakable hash of its
+message, with the key the first `n` bytes of lane 0, and the
 memory changes only in the outputs and `work[0..workUsed)`. Then, for
 `wotsLeaves4`, as on x86-64 (`Proof/SlhDsa/X86_64/WotsMain.lean`): the
 facts of the entry state the proof uses (`Entry`), what holds at every
@@ -35,6 +36,25 @@ open VG VG.AArch64 VG.AArch64.Steps VG.Proof.SlhDsa.AArch64.Blocks
 open VG.Spec.SlhDsa
 open VG.Spec.Sha3 (bytesAt shake256)
 open VG.Impl.SlhDsa.AArch64
+
+/-- What the code needs of the family of a parameter set it is built for. -/
+theorem _root_.VG.Proof.SlhDsa.AArch64.Sz.fok {p : Params} (h : Sz p) : FamOk p := FamOk.of_fam7 h.fam
+
+/-- The key of a call of `thash4` on the lanes of `A`: lane 0's `PK.seed`. -/
+theorem _root_.VG.Proof.SlhDsa.AArch64.Env.keyA {p : Params} {m : Mem} {S : Addr} {pk a16 : List Byte} (h : Env p m S pk a16) :
+    bytesAt m (at' S 3136) p.n = pk := h.seedA 0 (by decide)
+
+/-- And on the lanes of `B`. -/
+theorem _root_.VG.Proof.SlhDsa.AArch64.Env.keyB {p : Params} {m : Mem} {S : Addr} {pk a16 : List Byte} (h : Env p m S pk a16) :
+    bytesAt m (at' S 3648) p.n = pk := h.seedB 0 (by decide)
+
+theorem _root_.VG.Proof.SlhDsa.AArch64.Env.pk_len {p : Params} {m : Mem} {S : Addr} {pk a16 : List Byte} (h : Env p m S pk a16) :
+    pk.length = p.n := by
+  rw [← h.seedA 0 (by decide), bytesAt_length']
+
+theorem _root_.VG.Proof.SlhDsa.AArch64.Env.a16_len {p : Params} {m : Mem} {S : Addr} {pk a16 : List Byte}
+    (h : Env p m S pk a16) : a16.length = 16 := by
+  rw [← h.adrsA 0 (by decide), bytesAt_length']
 
 /-! ## Calling `thash4` on the lanes of the working space -/
 
@@ -72,13 +92,13 @@ theorem t4cov {s : State} {S : Addr} {o st : Nat} (hscr : (⟨S, 65536⟩ : Regi
     · exact ⟨_, hscr, 0, by simp, by simp [workLen]⟩
 
 /-- The callee's precondition, at the entry of a call of `thash4` on the lanes at `S + o`. -/
-theorem t4pre {n : Nat} {s : State} {S : Addr} {o st len : Nat} (hfit : S.toNat + 65536 ≤ 2 ^ 64)
+theorem t4pre {F : Thash4Fam} {n : Nat} {s : State} {S : Addr} {o st len : Nat} (hfit : S.toNat + 65536 ≤ 2 ^ 64)
     (ho : 1024 ≤ o) (hol : o + 4 * st ≤ 65536)
     (h0 : s.gpr .x0 = at' S o) (h1 : s.gpr .x1 = BitVec.ofNat 64 st) (h2 : s.gpr .x2 = BitVec.ofNat 64 len)
     (h3 : s.gpr .x3 = at' S (o + n + 32)) (h4 : s.gpr .x4 = S)
-    (hlp : 0 < len) (hlm : len % 8 = 0) (hll : len ≤ st) (hno : n + 32 + n ≤ st)
+    (hlp : 0 < len) (hlm : len % 8 = 0) (hll : len ≤ st) (hno : n + 32 + n ≤ st) (hlo : F.LenOk n len)
     (hsp : t4Stack ≤ s.sp.toNat) (hstk : (below s.sp t4Stack).Disjoint ⟨S, 65536⟩) :
-    (thash4Contract n).pre (s.callEntry.withRegions [] (t4wr S o st)) := by
+    (thash4Contract F n).pre (s.callEntry.withRegions [] (t4wr S o st)) := by
   have hst' : (BitVec.ofNat 64 st).toNat = st := by rw [BitVec.toNat_ofNat]; omega_using [hol]
   have hlen' : (BitVec.ofNat 64 len).toNat = len := by rw [BitVec.toNat_ofNat]; omega_using [hol, hll]
   have g0 := ce_gpr (s := s) [] (t4wr S o st) (r := .x0) (by decide)
@@ -86,7 +106,7 @@ theorem t4pre {n : Nat} {s : State} {S : Addr} {o st len : Nat} (hfit : S.toNat 
   have g2 := ce_gpr (s := s) [] (t4wr S o st) (r := .x2) (by decide)
   have g3 := ce_gpr (s := s) [] (t4wr S o st) (r := .x3) (by decide)
   have g4 := ce_gpr (s := s) [] (t4wr S o st) (r := .x4) (by decide)
-  refine ⟨rfl, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩
+  refine ⟨rfl, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩
   all_goals simp only [g0, g1, g2, g3, g4, h0, h1, h2, h3, h4, hst', hlen', State.withRegions_sp, State.callEntry_sp]
   · rfl
   · exact Offset.disjoint_base S (by simp only [workLen]; omega_using [ho]) (by omega_using [hol])
@@ -100,31 +120,33 @@ theorem t4pre {n : Nat} {s : State} {S : Addr} {o st len : Nat} (hfit : S.toNat 
   · exact hsp
   · exact hstk.sub_right (sub_scr (by omega_using [hol]))
   · exact hstk.sub_right (Region.sub_prefix (by decide))
+  · exact hlo
 
 /-- A call of `thash4` on the lanes at `S + o`. -/
-theorem t4call_ok {n : Nat} (T : Thash4Impl n) (name : String) {s : State} {S : Addr} {o st len : Nat}
+theorem t4call_ok {φ : Family} {n : Nat} (T : Thash4Impl φ n) (name : String) {s : State} {S : Addr} {o st len : Nat}
     (hscr : (⟨S, 65536⟩ : Region) ∈ s.wr) (hfit : S.toNat + 65536 ≤ 2 ^ 64)
     (ho : 1024 ≤ o) (hol : o + 4 * st ≤ 65536)
     (h0 : s.gpr .x0 = at' S o) (h1 : s.gpr .x1 = BitVec.ofNat 64 st) (h2 : s.gpr .x2 = BitVec.ofNat 64 len)
     (h3 : s.gpr .x3 = at' S (o + n + 32)) (h4 : s.gpr .x4 = S)
     (hlp : 0 < len) (hlm : len % 8 = 0) (hll : len ≤ st) (hno : n + 32 + n ≤ st)
+    (hlo : (Thash4Fam.of φ).LenOk n len)
     (hsp : t4Stack ≤ s.sp.toNat) (hstk : (below s.sp t4Stack).Disjoint ⟨S, 65536⟩) {Q : State → Prop}
     (k : ∀ s', s'.rd = s.rd → s'.wr = s.wr → s'.sp = s.sp → (∀ r ∈ preserved, r ≠ .x30 → s'.gpr r = s.gpr r) →
       (∀ r ∈ preservedV, (s'.v r).extractLsb' 0 64 = (s.v r).extractLsb' 0 64) →
       (∀ j < 4, bytesAt s'.mem (at' S (o + j * st + n + 32)) n =
-        shake256 (bytesAt s.mem (at' S (o + j * st)) len) n) →
+        (Thash4Fam.of φ).th (bytesAt s.mem (at' S o) n) (bytesAt s.mem (at' S (o + j * st)) len) n) →
       Frame (t4ch n S o st s.sp) s.mem s'.mem → Q s') :
     WP isa (.call name T.code) s Q := by
   have hst' : (BitVec.ofNat 64 st).toNat = st := by rw [BitVec.toNat_ofNat]; omega_using [hol]
   have hlen' : (BitVec.ofNat 64 len).toNat = len := by rw [BitVec.toNat_ofNat]; omega_using [hol, hll]
-  have hpre := t4pre (n := n) hfit ho hol h0 h1 h2 h3 h4 hlp hlm hll hno hsp hstk
+  have hpre := t4pre (n := n) hfit ho hol h0 h1 h2 h3 h4 hlp hlm hll hno hlo hsp hstk
   have hcov := t4cov (s := s) hscr hol
   refine Proof.Sha3.AArch64.callVD T.verified.1 hpre hcov.1 hcov.2 (D := 32) (by have := T.depth; omega)
     (by decide) (fun s' hrd hwr hsp' _ hcs hv hpost => k s' hrd hwr hsp' hcs hv ?_ ?_)
   · intro j hj
     obtain ⟨hout, _⟩ := hpost
     have e1 := hout j hj
-    simp only [outAt, msg, ce_gpr _ _ (show Reg.x0 ∉ linkRegs by decide), ce_gpr _ _ (show Reg.x1 ∉ linkRegs by decide),
+    simp only [outAt, msg, key, ce_gpr _ _ (show Reg.x0 ∉ linkRegs by decide), ce_gpr _ _ (show Reg.x1 ∉ linkRegs by decide),
       ce_gpr _ _ (show Reg.x2 ∉ linkRegs by decide), ce_gpr _ _ (show Reg.x3 ∉ linkRegs by decide), h0, h1, h2, h3,
       hst', hlen', ofNat_add', State.withRegions_mem, State.callEntry_mem] at e1
     rw [show o + j * st + n + 32 = o + n + 32 + j * st by omega_using [], e1]
@@ -774,12 +796,13 @@ theorem targs_ok (hE : Entry p σ S sig kp idx pkSeed a16 skSeed) (hz : Sz p) {o
 theorem pres_not_args : ∀ r ∈ preserved, r ∉ [Reg.x0, .x1, .x2, .x3, .x4] := by decide
 
 /-- A call of `thash4` on the lanes at `o`, from a state with `Base`. -/
-theorem tcall_ok (hE : Entry p σ S sig kp idx pkSeed a16 skSeed) (hz : Sz p) (T : Thash4Impl p.n) (name : String)
+theorem tcall_ok (hE : Entry p σ S sig kp idx pkSeed a16 skSeed) (hz : Sz p) (T : Thash4Impl p.family p.n) (name : String)
     {o st len : Nat} (hl : Lanes o st) (hlp : 0 < len) (hlm : len % 8 = 0) (hll : len ≤ st)
+    (hlo : (famOf p).LenOk p.n len)
     {t : State} (hb : Base hE t) {Q : State → Prop}
     (k : ∀ t', Base hE t' → (∀ r ∈ preserved, r ≠ .x30 → t'.gpr r = t.gpr r) → VK t' t →
       (∀ j < 4, bytesAt t'.mem (at' S (o + j * st + p.n + 32)) p.n =
-        shake256 (bytesAt t.mem (at' S (o + j * st)) len) p.n) →
+        (famOf p).th (bytesAt t.mem (at' S o) p.n) (bytesAt t.mem (at' S (o + j * st)) len) p.n) →
       Frame (t4ch p.n S o st σ.sp) t.mem t'.mem → Q t') :
     WP isa (thashCall (L p) name T.code o st len) t Q := by
   have hn := hz.n32
@@ -790,7 +813,7 @@ theorem tcall_ok (hE : Entry p σ S sig kp idx pkSeed a16 skSeed) (hz : Sz p) (T
     (hE.scr_mem hb₅.wr) hE.scr_fit
     (by rcases hl with ⟨rfl, _⟩ | ⟨rfl, _⟩ <;> decide)
     (by rcases hl with ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ <;> decide) a.x0 a.x1 a.x2 a.x3 a.x4
-    hlp hlm hll (by rcases hl with ⟨_, rfl⟩ | ⟨_, rfl⟩ <;> omega_using [hn])
+    hlp hlm hll (by rcases hl with ⟨_, rfl⟩ | ⟨_, rfl⟩ <;> omega_using [hn]) hlo
     (by rw [hb₅.sp]; exact hE.reg.sp_le) (by rw [hb₅.sp]; exact hE.stk) fun t' h₁ h₂ h₃ h₄ h₅ h₆ h₇ => ?_
   rw [hm] at h₆ h₇
   rw [hb₅.sp] at h₇

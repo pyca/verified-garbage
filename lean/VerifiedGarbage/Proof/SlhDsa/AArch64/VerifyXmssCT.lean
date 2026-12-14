@@ -112,7 +112,7 @@ theorem hfields_ws {g j : Nat} (hj : j < 16) {t : State} (hw : WS p σ S sig pk 
   exact this
 
 include hz hR in
-theorem thA_ws (T : Thash4Impl p.n) (name : String) {g j : Nat} {t : State} (hw : WS p σ S sig pk a D g j t) :
+theorem thA_ws (T : Thash4Impl p.family p.n) (name : String) {g j : Nat} {t : State} (hw : WS p σ S sig pk a D g j t) :
     WP isa (Impl.SlhDsa.AArch64.thashCall ⟨p.n, p.len⟩ name T.code Layout.oA Layout.strideA (2 * p.n + 32)) t
       (WS p σ S sig pk a D g j) := by
   have hfit : S.toNat + 65536 ≤ 2 ^ 64 := by have := hR.scr_fit; simpa [scratchLen] using this
@@ -137,7 +137,7 @@ section
 variable (hz : Sz p) {σ₁ σ₂ : State} {S sig : Addr} {pk₁ a₁ pk₂ a₂ : List Byte} {D : List Nat}
   (hR₁ : Regions σ₁ S [⟨sig, p.xmssSigLen⟩] ⟨S, 0⟩) (hR₂ : Regions σ₂ S [⟨sig, p.xmssSigLen⟩] ⟨S, 0⟩)
   (hidx₁ : (σ₁.gpr .x1).toNat < 2 ^ 32) (hidx₂ : (σ₂.gpr .x1).toNat < 2 ^ 32)
-  (hsp : σ₁.sp = σ₂.sp) (hx1 : σ₁.gpr .x1 = σ₂.gpr .x1) (T : Thash4Impl p.n)
+  (hsp : σ₁.sp = σ₂.sp) (hx1 : σ₁.gpr .x1 = σ₂.gpr .x1) (T : Thash4Impl p.family p.n)
   {f : Impl.SlhDsa.AArch64.Shake.Fns} (ht : f.t4 = T.code)
 
 include hz hR₁ hR₂ hidx₁ hidx₂ hsp hx1 ht in
@@ -159,7 +159,7 @@ theorem stepBody_rel {g j : Nat} (hg : 4 * g < p.len) (hj : j < 16) :
       · exact (agW x y h).2
       · rw [h.1.x23, h.2.x23]⟩)
     (fun a h => hfields_ws hz hR₁ hj h) (fun b h => hfields_ws hz hR₂ hj h) ?_
-  refine relSeq (Fors.tcall_ct T f.t4name ⟨p.n, p.len⟩ rfl hn32 (fun h => ct_argsS hz h) (by decide) (by decide)
+  refine relSeq (Fors.tcall_ct T f.t4name ⟨p.n, p.len⟩ rfl hn32 (hlo := hz.fok.lenF) (fun h => ct_argsS hz h) (by decide) (by decide)
       (by decide) (by omega) (by omega) (by simp only [Layout.strideA]; omega) (by simp only [Layout.strideA]; omega)
       hfit (fun a h => ⟨h.xk.x19, by rw [h.xk.wr]; exact TreeBase.regions_scr hR₁⟩)
       (fun b h => ⟨h.xk.x19, by rw [h.xk.wr]; exact TreeBase.regions_scr hR₂⟩) (fun a b ha hb => (agW a b ⟨ha, hb⟩).1)
@@ -289,7 +289,7 @@ theorem wotsPk_rel :
       · exact (ag_xk hsp hx1 hx hy).2.1
       · exact (ag_xk hsp hx1 hx hy).2.2.1⟩)
     (fB hR₁ hidx₁) (fB hR₂ hidx₂) ?_
-  refine relSeq (Fors.tcall_ct T f.t4name ⟨p.n, p.len⟩ rfl hn32 (fun h => ct_argsW hz h) (by decide) (by decide)
+  refine relSeq (Fors.tcall_ct T f.t4name ⟨p.n, p.len⟩ rfl hn32 (hlo := hz.fok.lenT) (fun h => ct_argsW hz h) (by decide) (by decide)
       (by decide) (by omega) (by omega) (by simp only [Layout.strideB]; omega) (by simp only [Layout.strideB]; omega)
       hfit (fun a h => ⟨h.x19, by rw [h.wr]; exact TreeBase.regions_scr hR₁⟩)
       (fun b h => ⟨h.x19, by rw [h.wr]; exact TreeBase.regions_scr hR₂⟩) (fun a b ha hb => (ag_xk hsp hx1 ha hb).1)
@@ -322,7 +322,7 @@ theorem pathBody_rel (hh : p.hp = 3 ∨ p.hp = 4 ∨ p.hp = 8 ∨ p.hp = 9) {nod
   have tP : ∀ {σ : State} {pk a : List Byte}, Regions σ S [⟨sig, p.xmssSigLen⟩] ⟨S, 0⟩ → ∀ t,
       XK p σ S sig pk a D t → WP isa (Impl.SlhDsa.AArch64.thashCall ⟨p.n, p.len⟩ f.t4name T.code Layout.oA
         Layout.strideA (3 * p.n + 32)) t fun w => w.sp = σ.sp :=
-    fun hR t h => WP.mono (Fors.tcall_wp T f.t4name ⟨p.n, p.len⟩ rfl hn32 (by decide) (by decide) (by decide)
+    fun hR t h => WP.mono (Fors.tcall_wp T f.t4name ⟨p.n, p.len⟩ rfl hn32 (hlo := hz.fok.lenH) (by decide) (by decide) (by decide)
       (by omega) (by omega) (by simp only [Layout.strideA]; omega) (by simp only [Layout.strideA]; omega) h.x19
       (by rw [h.wr]; exact TreeBase.regions_scr hR) hfit h.spLe h.stkS) fun w hw => by rw [hw.1, h.sp]
   unfold Impl.SlhDsa.AArch64.Verify.pathBody
@@ -348,7 +348,7 @@ theorem pathBody_rel (hh : p.hp = 3 ∨ p.hp = 4 ∨ p.hp = 8 ∨ p.hp = 9) {nod
       · rw [hx.x25, hy.x25]
       · rw [hx.x26, hy.x26, hx1]⟩)
     (fA hR₁ hidx₁) (fA hR₂ hidx₂) ?_
-  refine relSeq (Fors.tcall_ct T f.t4name ⟨p.n, p.len⟩ rfl hn32 (fun h => ct_argsP hz h) (by decide) (by decide)
+  refine relSeq (Fors.tcall_ct T f.t4name ⟨p.n, p.len⟩ rfl hn32 (hlo := hz.fok.lenH) (fun h => ct_argsP hz h) (by decide) (by decide)
       (by decide) (by omega) (by omega) (by simp only [Layout.strideA]; omega) (by simp only [Layout.strideA]; omega)
       hfit (fun a h => ⟨h.x19, by rw [h.wr]; exact TreeBase.regions_scr hR₁⟩)
       (fun b h => ⟨h.x19, by rw [h.wr]; exact TreeBase.regions_scr hR₂⟩) (fun a b ha hb => (ag_xk hsp hx1 ha hb).1)
@@ -387,7 +387,7 @@ theorem pinit_ok (hz : Sz p) {σ u : State} {S sig : Addr} {pk a : List Byte} {D
     by rw [m4, hn, path]⟩
 
 /-- Two runs of `xmssPk` from states of its precondition that agree on its public data leak the same trace. -/
-theorem xmssPk_ct (hz : Sz p) (hh : p.hp = 3 ∨ p.hp = 4 ∨ p.hp = 8 ∨ p.hp = 9) (T : Thash4Impl p.n)
+theorem xmssPk_ct (hz : Sz p) (hh : p.hp = 3 ∨ p.hp = 4 ∨ p.hp = 8 ∨ p.hp = 9) (T : Thash4Impl p.family p.n)
     {f : Impl.SlhDsa.AArch64.Shake.Fns} (ht : f.t4 = T.code) :
     ConstantTime isa (xmssPkContract p).pre (xmssPkContract p).pub (Impl.SlhDsa.AArch64.Verify.xmssPk p f) := by
   have hh9 : p.hp ≤ 9 := by omega
@@ -435,10 +435,10 @@ theorem xmssPk_ct (hz : Sz p) (hh : p.hp = 3 ∨ p.hp = 4 ∨ p.hp = 8 ∨ p.hp 
       (fun a ⟨h, h22⟩ => chains_ok hz T ht hR₁ hidx₁ ha₁ hD h h22)
       (fun b ⟨h, h22⟩ => chains_ok hz T ht hR₂' hidx₂ ha₂ hD h h22) ?_
     refine relSeq (B₁ := fun u => XK p s₁ S (s₁.gpr .x2) pk₁ a₁ (wotsDigits p M) u ∧
-        bytesAt u.mem (at' S (Layout.laneA 0 + p.n + 32)) p.n = shake256 (pk₁ ++ adrsOf a₁ 1 (s₁.gpr .x1).toNat 0 0 ++
+        bytesAt u.mem (at' S (Layout.laneA 0 + p.n + 32)) p.n = (famOf p).th pk₁ (pk₁ ++ adrsOf a₁ 1 (s₁.gpr .x1).toNat 0 0 ++
           (List.range p.len).flatMap (chainEnd p s₁ (s₁.gpr .x2) pk₁ a₁ (wotsDigits p M))) p.n)
       (B₂ := fun u => XK p s₂ S (s₁.gpr .x2) pk₂ a₂ (wotsDigits p M) u ∧
-        bytesAt u.mem (at' S (Layout.laneA 0 + p.n + 32)) p.n = shake256 (pk₂ ++ adrsOf a₂ 1 (s₂.gpr .x1).toNat 0 0 ++
+        bytesAt u.mem (at' S (Layout.laneA 0 + p.n + 32)) p.n = (famOf p).th pk₂ (pk₂ ++ adrsOf a₂ 1 (s₂.gpr .x1).toNat 0 0 ++
           (List.range p.len).flatMap (chainEnd p s₂ (s₁.gpr .x2) pk₂ a₂ (wotsDigits p M))) p.n)
       (RelCT.mono (wotsPk_rel hz hR₁ hR₂' hidx₁ hidx₂ hsp hx1 T ht) (fun a b ⟨ha, hb⟩ => ⟨ha.1, hb.1⟩) fun _ _ h => h)
       (fun a ⟨h, hE⟩ => wotsPk_ok hz T ht hR₁ hidx₁ h hE) (fun b ⟨h, hE⟩ => wotsPk_ok hz T ht hR₂' hidx₂ h hE) ?_
@@ -456,7 +456,7 @@ theorem xmssPk_ct (hz : Sz p) (hh : p.hp = 3 ∨ p.hp = 4 ∨ p.hp = 8 ∨ p.hp 
 /-! ## `Verified`, and calls of `xmssPk` -/
 
 /-- The first part of `Verified`. -/
-theorem xmssPk_correct (hz : Sz p) (hh : p.hp = 3 ∨ p.hp = 4 ∨ p.hp = 8 ∨ p.hp = 9) (T : Thash4Impl p.n)
+theorem xmssPk_correct (hz : Sz p) (hh : p.hp = 3 ∨ p.hp = 4 ∨ p.hp = 8 ∨ p.hp = 9) (T : Thash4Impl p.family p.n)
     {f : Impl.SlhDsa.AArch64.Shake.Fns} (ht : f.t4 = T.code) :
     ∀ s, (xmssPkContract p).pre s → ∃ t s', Exec isa (Impl.SlhDsa.AArch64.Verify.xmssPk p f) s t s' ∧
       abiPreserved s s' ∧ (xmssPkContract p).post s s' := fun s h => by
@@ -517,14 +517,14 @@ theorem xmssPkSat_pre (hz : Sz p) (hh : p.hp = 3 ∨ p.hp = 4 ∨ p.hp = 8 ∨ p
 
 /-- `xmssPk` meets `xmssPkContract`, for the six SHAKE parameter sets and
 every implementation of `thash4`. -/
-theorem xmssPk_verified (hz : Sz p) (hh : p.hp = 3 ∨ p.hp = 4 ∨ p.hp = 8 ∨ p.hp = 9) (T : Thash4Impl p.n)
+theorem xmssPk_verified (hz : Sz p) (hh : p.hp = 3 ∨ p.hp = 4 ∨ p.hp = 8 ∨ p.hp = 9) (T : Thash4Impl p.family p.n)
     {f : Impl.SlhDsa.AArch64.Shake.Fns} (ht : f.t4 = T.code) :
     Verified AArch64.target (Impl.SlhDsa.AArch64.Verify.xmssPk p f) (xmssPkContract p) :=
   ⟨xmssPk_correct hz hh T ht, xmssPk_ct hz hh T ht, ⟨xmssPkSat p, xmssPkSat_pre hz hh⟩⟩
 
 /-- A call of `xmssPk`, given its precondition at the call's entry (narrowed
 to the regions `rd` and `wr`). -/
-theorem xmssPkcall_ok (hz : Sz p) (hh : p.hp = 3 ∨ p.hp = 4 ∨ p.hp = 8 ∨ p.hp = 9) (T : Thash4Impl p.n)
+theorem xmssPkcall_ok (hz : Sz p) (hh : p.hp = 3 ∨ p.hp = 4 ∨ p.hp = 8 ∨ p.hp = 9) (T : Thash4Impl p.family p.n)
     {f : Impl.SlhDsa.AArch64.Shake.Fns} (ht : f.t4 = T.code) (fn : String) {s : State} {rd wr : List Region}
     (hpre : (xmssPkContract p).pre (s.callEntry.withRegions rd wr))
     (hc : Covers (rd ++ wr) (s.rd ++ s.wr)) (hw : Covers wr s.wr) {Q : State → Prop}

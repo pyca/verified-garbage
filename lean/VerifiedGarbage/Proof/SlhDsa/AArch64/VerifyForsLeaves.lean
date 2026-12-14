@@ -92,7 +92,7 @@ theorem leavesBlock_ok (hF : FP p) {σ : State} {S sig : Addr} (c : Ctx p σ S s
       · exact (lu i (by omega)).keep hn32 (by omega) hj e (k₁.get _ (idx_notin i (by omega) j hj e)) f₁
 
 theorem forsLeaves_ok (hF : FP p) {σ : State} {S sig : Addr} (c : Ctx p σ S sig) {pk a : List Byte}
-    {I : Nat → Nat} (hIa : ∀ i < p.k, I i < 2 ^ p.a) (T : Thash4Impl p.n) {f : Impl.SlhDsa.AArch64.Shake.Fns}
+    {I : Nat → Nat} (hIa : ∀ i < p.k, I i < 2 ^ p.a) (T : Thash4Impl p.family p.n) {f : Impl.SlhDsa.AArch64.Shake.Fns}
     (ht : f.t4 = T.code) {t₀ : Nat} (ht₀ : t₀ < 2 ^ 32) {t : State} (hK : FK p σ S sig pk a I t)
     (h22 : t.gpr .x22 = BitVec.ofNat 64 t₀) :
     WP isa (Impl.SlhDsa.AArch64.Verify.forsLeaves p f) t fun t' =>
@@ -103,13 +103,15 @@ theorem forsLeaves_ok (hF : FP p) {σ : State} {S sig : Addr} (c : Ctx p σ S si
   unfold Impl.SlhDsa.AArch64.Verify.forsLeaves
   refine WP.seq (WP.mono (leavesBlock_ok hF c hIa ht₀ hK h22) fun u ⟨hu, ku, fu, lu⟩ => ?_)
   rw [ht]
-  refine acall_ok hF.sz T f.t4name (len := 2 * p.n + 32) (by omega) (by omega) (by omega) hu.x19
+  refine acall_ok hF.sz T f.t4name (len := 2 * p.n + 32) (by omega) (by omega) (by omega) hF.sz.fok.lenF hu.x19
     (by rw [hu.wr]; exact c.scr) c.fit hu.spLe hu.stkS fun u' hc => ⟨⟨hu.acall hF hc, by rw [hc.cs _ (by decide) (by decide),
       ku.get .x22, h22], fun k' hk' => ⟨?_, ?_, ?_⟩, fu.trans (by rw [← hu.sp]; exact hc.frame.sub (t4ch_gw hF S _))⟩, ?_⟩
   · rw [hc.cs _ (idxReg_cs k' hk').1 (idxReg_cs k' hk').2.1, (lu k' hk').idx, Nat.pow_zero, Nat.div_one]
   · rw [fld_acall hF hu.stkS hc.frame hk', (lu k' hk').fld, Nat.pow_zero, Nat.div_one]
-  · rw [hc.out k' hk', show 2 * p.n + 32 = p.n + 32 + p.n by omega, lane_msg hu.env hk' (lu k' hk').fld (lu k' hk').msg]
-    simp only [F, hF.sz.shake, shakeAdrs, adrsOf, ufld, List.append_assoc]
+  · rw [hc.out k' hk', hu.env.seedA 0 (by decide), show 2 * p.n + 32 = p.n + 32 + p.n by omega,
+      lane_msg hu.env hk' (lu k' hk').fld (lu k' hk').msg]
+    rw [← hF.sz.fok.tw.F _ _ _ hu.env.pk_len (VG.Proof.SlhDsa.adrsOf_length hu.env.a16_len _ _ _ _)]
+    simp only [adrsOf, ufld, List.append_assoc]
   · rw [hc.cs _ (by decide) (by decide), ku.get .x23]
 
 end VG.Proof.SlhDsa.AArch64.ForsPk

@@ -43,7 +43,7 @@ theorem ite_ne (q : Prop) [Decidable q] :
 
 /-- A pass of the groups' loop. -/
 theorem groups_step (hF : FP p) {σ : State} {S sig : Addr} (c : Ctx p σ S sig) {pk a : List Byte}
-    {I : Nat → Nat} (hIa : ∀ i < p.k, I i < 2 ^ p.a) (T : Thash4Impl p.n) {f : Impl.SlhDsa.AArch64.Shake.Fns}
+    {I : Nat → Nat} (hIa : ∀ i < p.k, I i < 2 ^ p.a) (T : Thash4Impl p.family p.n) {f : Impl.SlhDsa.AArch64.Shake.Fns}
     (ht : f.t4 = T.code) (m : Nat) (u : State) (hu : GI p σ S sig pk a I m u) :
     WP isa (Impl.SlhDsa.AArch64.Verify.forsGroup p f) u fun u' =>
       isa.eval (.nonzero .x .x9) u' = some (decide (m ≠ 1)) ∧
@@ -86,7 +86,7 @@ structure FPost (p : Params) (σ : State) (S sig : Addr) (pk a : List Byte) (I :
   abi : abiPreserved σ s
   env : Env p s.mem S pk a
   frame : Frame (changes p S ++ [below σ.sp t4Stack]) σ.mem s.mem
-  msg : bytesAt s.mem (at' S Layout.oMsg) p.n = shake256 (pk ++ a ++ Fors.pkF (σ.gpr .x2).toNat ++
+  msg : bytesAt s.mem (at' S Layout.oMsg) p.n = (famOf p).th pk (pk ++ a ++ Fors.pkF (σ.gpr .x2).toNat ++
     (List.range p.k).flatMap fun i => rootZ p σ.mem sig pk a (σ.gpr .x2).toNat I i p.a) p.n
 
 theorem pkW_changes (hF : FP p) (S sp : Addr) :
@@ -125,7 +125,7 @@ theorem pkW_disj (hF : FP p) (S : Addr) {sp : Addr} (hstk : (below sp t4Stack).D
   · rw [oMsg_eq]; exact disj_scr S (by omega) (by omega) (by omega)
 
 theorem forsPk_wp (hF : FP p) {σ : State} {S sig : Addr} (c : Ctx p σ S sig) {pk a : List Byte}
-    (hE : Env p σ.mem S pk a) (T : Thash4Impl p.n) {f : Impl.SlhDsa.AArch64.Shake.Fns} (ht : f.t4 = T.code) :
+    (hE : Env p σ.mem S pk a) (T : Thash4Impl p.family p.n) {f : Impl.SlhDsa.AArch64.Shake.Fns} (ht : f.t4 = T.code) :
     WP isa (Impl.SlhDsa.AArch64.Verify.forsPk p f) σ (FPost p σ S sig pk a (Ix p σ.mem S)) := by
   have hn32 := hF.n32
   have hkn := hF.kn
@@ -189,7 +189,7 @@ theorem forsPk_wp (hF : FP p) {σ : State} {S sig : Addr} (c : Ctx p σ S sig) {
   · rw [hs.mem, m₃, hK₂.x20, show Layout.laneB 0 + p.n + 32 = Layout.laneB 0 + p.n + 32 + 0 from rfl,
       bytesAt_flat, show p.n + 16 = p.n + 16 from rfl, Fors.bytesAt_cat, hK₂.env.seedB 0 (by decide),
       hK₂.env.adrsB 0 (by decide)]
-    refine congrArg (shake256 · p.n) ?_
+    refine congrArg ((famOf p).th pk · p.n) ?_
     simp only [List.append_assoc]
     refine congrArg (fun X => pk ++ (a ++ (Fors.pkF (σ.gpr .x2).toNat ++ X))) ?_
     exact flatMap_range_congr fun i hi => by rw [Nat.add_zero]; exact hR₂ i hi hi
@@ -219,7 +219,7 @@ theorem ix_eq (hF : FP p) (m : Mem) (S : Addr) {i : Nat} (hi : i < p.k) :
   refine (X86_64.Fors.index_eq hl hF.a hi (gd _ (by rw [mdAt, TreeBase.bytesAt_length]; exact hb)).symm
     (fun h => (gd _ h).symm) (fun h => (gd _ h).symm) (m _).isLt (m _).isLt).symm
 
-theorem forsPk_correct (hz : Sz p) (hp : X86_64.ForsCT.P6 p) (T : Thash4Impl p.n)
+theorem forsPk_correct (hz : Sz p) (hp : X86_64.ForsCT.P6 p) (T : Thash4Impl p.family p.n)
     {f : Impl.SlhDsa.AArch64.Shake.Fns} (ht : f.t4 = T.code) :
     ∀ s, (forsPkContract p).pre s → ∃ t s', Exec isa (Impl.SlhDsa.AArch64.Verify.forsPk p f) s t s' ∧
       abiPreserved s s' ∧ (forsPkContract p).post s s' := by
@@ -233,9 +233,10 @@ theorem forsPk_correct (hz : Sz p) (hp : X86_64.ForsCT.P6 p) (T : Thash4Impl p.n
   refine ⟨q.env, ?_, q.frame⟩
   have hk32 : p.k * 2 ^ p.a ≤ 2 ^ 32 :=
     Nat.le_trans (Nat.mul_le_mul hF.k hF.pa) (by decide)
-  rw [q.msg, forsPkFromSig_eq p (TreeBase.env_a16 hE) hkp hk32]
-  simp only [Spec.SlhDsa.T, hz.shake, shakeAdrs, adrsOf, Fors.pkF, List.append_assoc]
-  refine congrArg (fun X => Spec.Sha3.shake256 (pk ++ (a ++ (toByte 4 4 ++ (toByte (s.gpr .x2).toNat 4 ++
+  rw [q.msg, forsPkFromSig_eq p (TreeBase.env_a16 hE) hkp hk32,
+    ← hz.fok.tw.T _ _ _ hE.pk_len (VG.Proof.SlhDsa.adrsOf_length (TreeBase.env_a16 hE) _ _ _ _)]
+  simp only [adrsOf, Fors.pkF, List.append_assoc]
+  refine congrArg (fun X => (famOf p).th pk (pk ++ (a ++ (toByte 4 4 ++ (toByte (s.gpr .x2).toNat 4 ++
     (toByte 0 4 ++ (toByte 0 4 ++ X)))))) p.n) (flatMap_range_congr fun i hi => ?_)
   have hsl := forsSig_le hi (Nat.le_refl p.a)
   have hfl : p.forsSigLen = p.k * (p.a + 1) * p.n := by rw [forsSigLen_eq, Nat.mul_comm, Nat.mul_assoc]

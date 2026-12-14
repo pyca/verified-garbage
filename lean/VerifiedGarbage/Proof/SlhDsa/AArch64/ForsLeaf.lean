@@ -36,11 +36,11 @@ structure ACall (p : Params) (S : Addr) (t t' : State) : Prop where
   cs : ∀ r ∈ preserved, r ≠ .x30 → t'.gpr r = t.gpr r
   vcs : ∀ r ∈ preservedV, (t'.v r).extractLsb' 0 64 = (t.v r).extractLsb' 0 64
   out : ∀ j < 4, bytesAt t'.mem (at' S (Layout.laneA j + p.n + 32)) p.n =
-    shake256 (bytesAt t.mem (at' S (Layout.laneA j)) (2 * p.n + 32)) p.n
+    (famOf p).th (bytesAt t.mem (at' S (Layout.laneA 0)) p.n) (bytesAt t.mem (at' S (Layout.laneA j)) (2 * p.n + 32)) p.n
   frame : Frame (Wots4.t4ch p.n S Layout.oA Layout.strideA t.sp) t.mem t'.mem
 
 /-- A call of `thash4` on the lanes `A`, for messages of `2n + 32` bytes. -/
-theorem acall_ok (hz : Sz p) (T : Thash4Impl p.n) (name : String) {S : Addr} {t : State} {Q : State → Prop}
+theorem acall_ok (hz : Sz p) (T : Thash4Impl p.family p.n) (name : String) {S : Addr} {t : State} {Q : State → Prop}
     (h19 : t.gpr .x19 = S) (hw : (⟨S, 65536⟩ : Region) ∈ t.wr) (hfit : S.toNat + 65536 ≤ 2 ^ 64)
     (hsp : t4Stack ≤ t.sp.toNat) (hstk : (below t.sp t4Stack).Disjoint ⟨S, 65536⟩)
     (K : ∀ t', ACall p S t t' → Q t') :
@@ -62,7 +62,7 @@ theorem acall_ok (hz : Sz p) (T : Thash4Impl p.n) (name : String) {S : Addr} {t 
     (by rw [e₆.other _ (by decide), e₅.gpr, e₄.other _ (by decide), e₃.other _ (by decide), e₂.gpr, h19, at_add,
         Nat.add_assoc])
     (by rw [e₆.gpr, e₅.other _ (by decide), e₄.other _ (by decide), e₃.other _ (by decide), e₂.other _ (by decide), h19])
-    (by omega) (by omega) (by simp only [Layout.strideA]; omega) (by simp only [Layout.strideA]; omega)
+    (by omega) (by omega) (by simp only [Layout.strideA]; omega) (by simp only [Layout.strideA]; omega) hz.fok.lenF
     (by rw [e₆.sp, e₅.sp, e₄.sp, e₃.sp, e₂.sp]; exact hsp) (by rw [e₆.sp, e₅.sp, e₄.sp, e₃.sp, e₂.sp]; exact hstk)
     fun t₇ r₇ w₇ sp₇ g₇ v₇ o₇ f₇ => K t₇ ⟨by rw [r₇, e₆.rd, e₅.rd, e₄.rd, e₃.rd, e₂.rd],
       by rw [w₇, e₆.wr, e₅.wr, e₄.wr, e₃.wr, e₂.wr], by rw [sp₇, e₆.sp, e₅.sp, e₄.sp, e₃.sp, e₂.sp],
@@ -74,7 +74,8 @@ theorem acall_ok (hz : Sz p) (T : Thash4Impl p.n) (name : String) {S : Addr} {t 
     rw [g₇ r hr h30, e₆.other _ hr'.2.2.2.2, e₅.other _ hr'.2.2.2.1, e₄.other _ hr'.2.2.1, e₃.other _ hr'.2.1,
       e₂.other _ hr'.1]
   · have := o₇ j hj
-    rw [hm₆, show Layout.oA + j * Layout.strideA = Layout.laneA j by simp only [Layout.laneA, Layout.strideA, Layout.oA]; omega] at this
+    rw [hm₆, show Layout.oA + j * Layout.strideA = Layout.laneA j by simp only [Layout.laneA, Layout.strideA, Layout.oA]; omega,
+      show Layout.oA = Layout.laneA 0 from rfl] at this
     exact this
 
 /-- The fields of lane `k` of the lanes `A` (`ty`, `kp`, 0, `x`). -/

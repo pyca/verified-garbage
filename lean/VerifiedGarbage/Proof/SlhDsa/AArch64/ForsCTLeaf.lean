@@ -60,12 +60,12 @@ theorem targs_wp (L : Layout) {o st len : Nat} (ho : o < 4096) (hst : st < 65536
 
 /-- A call of `thash4` on the lanes at `o`, in two runs with `scratch` in `x19`
 and the same stack pointer. -/
-theorem tcall_ct (T : Thash4Impl p.n) (name : String) (L : Layout) (hLn : L.n = p.n) (hn32 : p.n ≤ 32)
+theorem tcall_ct (T : Thash4Impl p.family p.n) (name : String) (L : Layout) (hLn : L.n = p.n) (hn32 : p.n ≤ 32)
     {o st len : Nat}
     (hct : ∀ {P : State → State → Prop}, Agree P [.x19] → RelCT isa P (.block (thashArgs L o st len)) fun _ _ => True)
     (ho : 1024 ≤ o) (ho' : o < 4096) (hol : o + 4 * st ≤ 65536) (hlp : 0 < len) (hlm : len % 8 = 0)
-    (hll : len ≤ st) (hno : p.n + 32 + p.n ≤ st) {S : Addr} (hfit : S.toNat + 65536 ≤ 2 ^ 64)
-    {A₁ A₂ : State → Prop} (h₁ : ∀ a, A₁ a → a.gpr .x19 = S ∧ (⟨S, 65536⟩ : Region) ∈ a.wr)
+    (hll : len ≤ st) (hno : p.n + 32 + p.n ≤ st) (hlo : (famOf p).LenOk p.n len) {S : Addr}
+    (hfit : S.toNat + 65536 ≤ 2 ^ 64) {A₁ A₂ : State → Prop} (h₁ : ∀ a, A₁ a → a.gpr .x19 = S ∧ (⟨S, 65536⟩ : Region) ∈ a.wr)
     (h₂ : ∀ b, A₂ b → b.gpr .x19 = S ∧ (⟨S, 65536⟩ : Region) ∈ b.wr)
     (hsp : ∀ a b, A₁ a → A₂ b → a.sp = b.sp)
     (hs₁ : ∀ a, A₁ a → t4Stack ≤ a.sp.toNat ∧ (below a.sp t4Stack).Disjoint ⟨S, 65536⟩)
@@ -84,9 +84,9 @@ theorem tcall_ct (T : Thash4Impl p.n) (name : String) (L : Layout) (hLn : L.n = 
   rw [hLn] at hu3 hv3
   obtain ⟨c₁, w₁⟩ := Wots4.t4cov (s := u) (by rw [hu.wr]; exact (h₁ a ha).2) hol
   obtain ⟨c₂, w₂⟩ := Wots4.t4cov (s := v) (by rw [hv.wr]; exact (h₂ b hb).2) hol
-  refine ⟨Wots4.t4pre hfit ho hol hu.x0 hu.x1 hu.x2 hu3 hu.x4 hlp hlm hll hno (by rw [hu.sp]; exact (hs₁ a ha).1)
+  refine ⟨Wots4.t4pre hfit ho hol hu.x0 hu.x1 hu.x2 hu3 hu.x4 hlp hlm hll hno hlo (by rw [hu.sp]; exact (hs₁ a ha).1)
       (by rw [hu.sp]; exact (hs₁ a ha).2),
-    Wots4.t4pre hfit ho hol hv.x0 hv.x1 hv.x2 hv3 hv.x4 hlp hlm hll hno (by rw [hv.sp]; exact (hs₂ b hb).1)
+    Wots4.t4pre hfit ho hol hv.x0 hv.x1 hv.x2 hv3 hv.x4 hlp hlm hll hno hlo (by rw [hv.sp]; exact (hs₂ b hb).1)
       (by rw [hv.sp]; exact (hs₂ b hb).2), ⟨?_, ?_, ?_, ?_, ?_, ?_⟩, c₁, w₁, c₂, w₂⟩
   · rw [Wots4.ce_gpr _ _ (by decide), Wots4.ce_gpr _ _ (by decide), hu.x0, hv.x0]
   · rw [Wots4.ce_gpr _ _ (by decide), Wots4.ce_gpr _ _ (by decide), hu.x1, hv.x1]
@@ -96,9 +96,9 @@ theorem tcall_ct (T : Thash4Impl p.n) (name : String) (L : Layout) (hLn : L.n = 
   · simp only [State.withRegions_sp, State.callEntry_sp]; rw [hu.sp, hv.sp, hsp a b ha hb]
 
 /-- A call of `thash4` on the lanes at `o`, from `scratch` in `x19`: what it keeps. -/
-theorem tcall_wp (T : Thash4Impl p.n) (name : String) (L : Layout) (hLn : L.n = p.n) (hn32 : p.n ≤ 32)
+theorem tcall_wp (T : Thash4Impl p.family p.n) (name : String) (L : Layout) (hLn : L.n = p.n) (hn32 : p.n ≤ 32)
     {o st len : Nat} (ho : 1024 ≤ o) (ho' : o < 4096) (hol : o + 4 * st ≤ 65536) (hlp : 0 < len)
-    (hlm : len % 8 = 0) (hll : len ≤ st) (hno : p.n + 32 + p.n ≤ st) {S : Addr} {t : State}
+    (hlm : len % 8 = 0) (hll : len ≤ st) (hno : p.n + 32 + p.n ≤ st) (hlo : (famOf p).LenOk p.n len) {S : Addr} {t : State}
     (h19 : t.gpr .x19 = S) (hw : (⟨S, 65536⟩ : Region) ∈ t.wr) (hfit : S.toNat + 65536 ≤ 2 ^ 64)
     (hsp : t4Stack ≤ t.sp.toNat) (hstk : (below t.sp t4Stack).Disjoint ⟨S, 65536⟩) :
     WP isa (Impl.SlhDsa.AArch64.thashCall L name T.code o st len) t fun t' =>
@@ -107,7 +107,7 @@ theorem tcall_wp (T : Thash4Impl p.n) (name : String) (L : Layout) (hLn : L.n = 
   refine WP.seq (WP.mono (targs_wp L ho' (by omega) (by omega) (by omega) h19) fun u hu => ?_)
   have hu3 := hu.x3
   rw [hLn] at hu3
-  refine Wots4.t4call_ok T name (by rw [hu.wr]; exact hw) hfit ho hol hu.x0 hu.x1 hu.x2 hu3 hu.x4 hlp hlm hll hno
+  refine Wots4.t4call_ok T name (by rw [hu.wr]; exact hw) hfit ho hol hu.x0 hu.x1 hu.x2 hu3 hu.x4 hlp hlm hll hno hlo
     (by rw [hu.sp]; exact hsp) (by rw [hu.sp]; exact hstk) fun s' _ w sp g _ _ _ => ⟨by rw [sp, hu.sp], by rw [w, hu.wr], fun r hr h30 => ?_⟩
   rw [g r hr h30, hu.other r (by revert r; decide) (by revert r; decide) (by revert r; decide) (by revert r; decide)
     (by revert r; decide)]
@@ -171,7 +171,7 @@ theorem LPre.agree {idx' : Nat} {v' : State} (h : LPre p S AU V4 U2 J idx sp u) 
 end
 
 /-- A call of `thash4` on the lanes `A`, in two runs with `LPre`. -/
-theorem acall_ct (hz : Sz p) (hA : As p) (T : Thash4Impl p.n) (name : String) {S AU : Addr} {V4 U2 J idx₁ idx₂ : Nat}
+theorem acall_ct (hz : Sz p) (hA : As p) (T : Thash4Impl p.family p.n) (name : String) {S AU : Addr} {V4 U2 J idx₁ idx₂ : Nat}
     {sp : BitVec 64} :
     RelCT isa (fun a b => LPre p S AU V4 U2 J idx₁ sp a ∧ LPre p S AU V4 U2 J idx₂ sp b)
       (Impl.SlhDsa.AArch64.thashCall ⟨p.n, p.len⟩ name T.code Layout.oA Layout.strideA (2 * p.n + 32))
@@ -181,7 +181,7 @@ theorem acall_ct (hz : Sz p) (hA : As p) (T : Thash4Impl p.n) (name : String) {S
   have h16 := hz.n16
   by_cases hS : ∃ u, LPre p S AU V4 U2 J idx₁ sp u
   · obtain ⟨u₀, hu₀⟩ := hS
-    exact tcall_ct T name ⟨p.n, p.len⟩ rfl hn32 (fun h => ct_argsA hz hA h) (by decide) (by decide) (by decide)
+    exact tcall_ct T name ⟨p.n, p.len⟩ rfl hn32 (hlo := hz.fok.lenF) (fun h => ct_argsA hz hA h) (by decide) (by decide) (by decide)
       (by omega) (by omega) (by simp only [Layout.strideA]; omega) (by simp only [Layout.strideA]; omega) hu₀.fit
       (fun a h => ⟨h.x19, h.scr⟩) (fun b h => ⟨h.x19, h.scr⟩) (fun a b h h' => by rw [h.sp, h'.sp])
       (fun a h => ⟨by rw [h.sp]; exact h.sp_le, by rw [h.sp]; exact h.stk⟩)
@@ -189,7 +189,7 @@ theorem acall_ct (hz : Sz p) (hA : As p) (T : Thash4Impl p.n) (name : String) {S
   · exact RelCT.of_false fun a b ⟨h, _⟩ => hS ⟨a, h⟩
 
 /-- Four leaves, in two runs at the same leaf of the same subtree. -/
-theorem leaf_ct (hz : Sz p) (hA : As p) (T : Thash4Impl p.n) (name : String) {S AU : Addr} {V4 U2 J idx₁ idx₂ : Nat}
+theorem leaf_ct (hz : Sz p) (hA : As p) (T : Thash4Impl p.family p.n) (name : String) {S AU : Addr} {V4 U2 J idx₁ idx₂ : Nat}
     {sp : BitVec 64} :
     RelCT isa (fun a b => LPre p S AU V4 U2 J idx₁ sp a ∧ LPre p S AU V4 U2 J idx₂ sp b)
       (Impl.SlhDsa.AArch64.Fors.leafBody ⟨p.n, p.len⟩ p.a name T.code) fun _ _ => True := by
@@ -240,7 +240,7 @@ end
 
 /-- The loop of leaves, in two runs of the same subtree of the same tree,
 with the same signature and stack pointer. -/
-theorem leaves_ct (hz : Sz p) (hA : As p) (T : Thash4Impl p.n) (name : String) {S AU : Addr} {V4 U2 idx₁ idx₂ : Nat}
+theorem leaves_ct (hz : Sz p) (hA : As p) (T : Thash4Impl p.family p.n) (name : String) {S AU : Addr} {V4 U2 idx₁ idx₂ : Nat}
     {pk₁ a₁ sk₁ pk₂ a₂ sk₂ : List Byte} {t₁ t₂ : State}
     (h19₁ : t₁.gpr .x19 = S) (hKP₁ : (t₁.gpr .x20).toNat < 2 ^ 32) (h21₁ : t₁.gpr .x21 = BitVec.ofNat 64 idx₁)
     (hidx₁ : idx₁ < 2 ^ 32) (h24₁ : t₁.gpr .x24 = AU) (h25₁ : t₁.gpr .x25 = BitVec.ofNat 64 U2)

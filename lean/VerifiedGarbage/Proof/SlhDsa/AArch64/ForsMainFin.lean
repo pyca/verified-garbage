@@ -192,9 +192,9 @@ theorem ix_eq (hA : As p) (m : Mem) (S : Addr) : ∀ i < p.k, ixv m S p.a i = (b
   refine (index_eq hlen ha14 hi (gd _ (by omega) _ rfl) (fun h => gd _ (by rw [hlen] at h; exact h) _ (by omega))
     (fun h => gd _ (by rw [hlen] at h; exact h) _ (by omega)) (BitVec.isLt _) (BitVec.isLt _)).symm
 
-theorem T_shake (hz : Sz p) (pk : List Byte) (a : Adrs) (M : List Byte) :
-    T p pk a M = Spec.Sha3.shake256 (pk ++ a ++ M) p.n := by
-  simp only [T, hz.shake, shakeAdrs]
+theorem T_th (hz : Sz p) {pk : List Byte} {a : Adrs} (M : List Byte) (hpk : pk.length = p.n) (ha : a.length = 32) :
+    T p pk a M = (famOf p).th pk (pk ++ a ++ M) p.n :=
+  (hz.fok.tw.T _ _ _ hpk ha).symm
 
 /-- The roots, `n` bytes each. -/
 theorem bytesAt_flatS (m : Mem) (S : Addr) (b n : Nat) :
@@ -294,7 +294,7 @@ theorem pkW_low (hz : Sz p) {S SG : Addr} {t₀ : State} (M : MC p S SG t₀) :
       (by rw [eM]; omega), disj_scr S (by rw [laneB_eq, eM]; omega) (by rw [laneB_eq]; omega) (by rw [eM]; omega)⟩⟩
 
 /-- `T_k` of the roots, and the restores. -/
-theorem fin_ok (hA : As p) (hz : Sz p) (T : Thash4Impl p.n) (name : String) {σ : State} {S SG : Addr}
+theorem fin_ok (hA : As p) (hz : Sz p) (T : Thash4Impl p.family p.n) (name : String) {σ : State} {S SG : Addr}
     {pk a16 : List Byte} (hS : σ.gpr .x0 = S) (hG : σ.gpr .x1 = SG) (hE : Env p σ.mem S pk a16) {t₀ t₁ : State}
     (F : Front p σ S SG t₀)
     (H : TL p S SG pk a16 (bytesAt σ.mem (at' S Layout.oSkSeed) p.n) (ixv σ.mem S p.a) t₀ p.k t₁) :
@@ -392,7 +392,7 @@ theorem fin_ok (hA : As p) (hz : Sz p) (T : Thash4Impl p.n) (name : String) {σ 
   refine ⟨by rw [hm]; exact env_keep hn32 H.env f' fun r hr k hk => (pkW_low hz M r hr).2.2 k hk, hsF, ?_,
     by rw [hm, ← F.sp]; exact frame_all hz hk35 F.frame H.frame f'⟩
   rw [← hsF, hsF, hm, msg', forsPkFromSig_forsSign hn32 hk2 _ _ _ (X86_64.Fors.forsAdrs_length h16 _),
-    X86_64.Fors.roots_adrs h16 _ hkp, T_shake hz, h20,
+    X86_64.Fors.roots_adrs h16 _ hkp, T_th hz _ H.env.pk_len (VG.Proof.SlhDsa.fld_length h16 _ _ _ _), h20,
     show p.n + 16 = p.n + 16 from rfl, bytesAt_cat, H.env.seedB 0 (by decide), H.env.adrsB 0 (by decide),
     bytesAt_flatS]
   have hroots := H.roots
@@ -404,7 +404,7 @@ theorem fin_ok (hA : As p) (hz : Sz p) (T : Thash4Impl p.n) (name : String) {σ 
 
 /-- `forsSign`, from `forsContract`'s precondition: its postcondition, with
 the calling convention kept. -/
-theorem fors_wp (hz : Sz p) (hA : As p) (T : Thash4Impl p.n) (t4name ln : String)
+theorem fors_wp (hz : Sz p) (hA : As p) (T : Thash4Impl p.family p.n) (t4name ln : String)
     (hL : Verified AArch64.target (Impl.SlhDsa.AArch64.Tree.levels ⟨p.n, p.len⟩ t4name T.code) (levelsContract p))
     (hLd : (Impl.SlhDsa.AArch64.Tree.levels ⟨p.n, p.len⟩ t4name T.code).aarch64Depth ≤ 2)
     {σ : State} (hpre : (forsContract p).pre σ) :
@@ -419,7 +419,7 @@ theorem fors_wp (hz : Sz p) (hA : As p) (T : Thash4Impl p.n) (t4name ln : String
   exact fin_ok hA hz T t4name hS hG hE F H
 
 /-- The first part of `Verified`. -/
-theorem fors_correct (hz : Sz p) (hA : As p) (T : Thash4Impl p.n) (t4name ln : String)
+theorem fors_correct (hz : Sz p) (hA : As p) (T : Thash4Impl p.family p.n) (t4name ln : String)
     (hL : Verified AArch64.target (Impl.SlhDsa.AArch64.Tree.levels ⟨p.n, p.len⟩ t4name T.code) (levelsContract p))
     (hLd : (Impl.SlhDsa.AArch64.Tree.levels ⟨p.n, p.len⟩ t4name T.code).aarch64Depth ≤ 2) :
     ∀ s, (forsContract p).pre s → ∃ t s',

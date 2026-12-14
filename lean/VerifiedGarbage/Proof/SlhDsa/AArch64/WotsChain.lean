@@ -130,20 +130,22 @@ theorem a16_length {m : Mem} (henv : Env p m S pkSeed a16) : a16.length = 16 := 
   rw [← henv.adrsA 0 (by decide), bytesAt_length']
 
 /-- The private key value. -/
-theorem chainAt_zero (hz : Sz p) (h16 : a16.length = 16) {κ : Nat} (hκ : κ < 2 ^ 32) (i : Nat) :
-    wotsChainAt p skSeed pkSeed a16 κ i 0 = shake256 (pkSeed ++ fld a16 WOTS_PRF κ i 0 ++ skSeed) p.n := by
-  simp only [wotsChainAt, chain, List.range_zero, List.foldl_nil, prf, hz.shake, shakeAdrs]
+theorem chainAt_zero (hz : Sz p) (h16 : a16.length = 16) (hpk : pkSeed.length = p.n) {κ : Nat} (hκ : κ < 2 ^ 32)
+    (i : Nat) :
+    wotsChainAt p skSeed pkSeed a16 κ i 0 = (famOf p).th pkSeed (pkSeed ++ fld a16 WOTS_PRF κ i 0 ++ skSeed) p.n := by
+  simp only [wotsChainAt, chain, List.range_zero, List.foldl_nil]
   rw [VG.Proof.SlhDsa.wotsAdrs_fld h16, VG.Proof.SlhDsa.wotsSkAdrs_fld h16 _ _ _ _ hκ,
     VG.Proof.SlhDsa.setChainAddress_fld h16]
+  exact (hz.fok.tw.prf _ _ _ hpk (VG.Proof.SlhDsa.fld_length h16 _ _ _ _)).symm
 
 /-- A step of the chain: `F` with the hash address `j`. -/
-theorem chainAt_succ (hz : Sz p) (h16 : a16.length = 16) (κ i j : Nat) :
+theorem chainAt_succ (hz : Sz p) (h16 : a16.length = 16) (hpk : pkSeed.length = p.n) (κ i j : Nat) :
     wotsChainAt p skSeed pkSeed a16 κ i (j + 1) =
-      shake256 (pkSeed ++ fld a16 WOTS_HASH κ i j ++ wotsChainAt p skSeed pkSeed a16 κ i j) p.n := by
+      (famOf p).th pkSeed (pkSeed ++ fld a16 WOTS_HASH κ i j ++ wotsChainAt p skSeed pkSeed a16 κ i j) p.n := by
   simp only [wotsChainAt, chain, List.range_succ, List.foldl_append, List.foldl_cons, List.foldl_nil, Nat.zero_add]
   rw [VG.Proof.SlhDsa.wotsAdrs_fld h16, VG.Proof.SlhDsa.setChainAddress_fld h16,
     VG.Proof.SlhDsa.setHashAddress_fld h16]
-  simp only [F, hz.shake, shakeAdrs]
+  exact (hz.fok.tw.F _ _ _ hpk (VG.Proof.SlhDsa.fld_length h16 _ _ _ _)).symm
 
 /-! ## Writes in a lane of `A`, with `Base` -/
 
@@ -640,7 +642,7 @@ theorem preserved_x21 : Reg.x21 ∈ preserved := by decide
 theorem preserved_x22 : Reg.x22 ∈ preserved := by decide
 
 /-- The private key values, `PRF` of them, and the type `WOTS_HASH`. -/
-theorem chainHead_ok (hE : Entry p σ S sig kp idx pkSeed a16 skSeed) (hz : Sz p) (T : Thash4Impl p.n)
+theorem chainHead_ok (hE : Entry p σ S sig kp idx pkSeed a16 skSeed) (hz : Sz p) (T : Thash4Impl p.family p.n)
     (name : String) {i : Nat} (hi : i < p.len) {t₀ : State} (hb : Base hE t₀)
     (hvk : VK t₀ σ) (hr21 : t₀.gpr .x21 = BitVec.ofNat 64 i)
     (h20 : ∀ k < 4, la p t₀.mem S k 20 4 = toByte (kp + k) 4) {X : Prog isa} {Q : State → Prop}
@@ -655,7 +657,7 @@ theorem chainHead_ok (hE : Entry p σ S sig kp idx pkSeed a16 skSeed) (hz : Sz p
   refine WP.seq (WP.mono (prfs_ok hE hz hi hb hr21 h20) fun t₁ ⟨ht₁, hvk₁⟩ => ?_)
   obtain ⟨hb₁, hg₁, _, hl₁, hf₁⟩ := ht₁
   refine WP.seq (tcall_ok hE hz T name (o := 3136) (st := 128) (len := 2 * p.n + 32) (Or.inl ⟨rfl, rfl⟩)
-    (by omega_using []) (by have := hz.n8; omega_using [this]) (by omega_using [hn]) hb₁
+    (by omega_using []) (by have := hz.n8; omega_using [this]) (by omega_using [hn]) hz.fok.lenF hb₁
     fun t₂ hb₂ hg₂ hvk₂ hout hf₂ => ?_)
   have hl₂ : ∀ k < 4, LaneA p t₂.mem S k WOTS_PRF (kp + k) i 0 (cv p skSeed pkSeed a16 kp k i 0) := fun k hk => by
     have l := hl₁ k hk
@@ -664,8 +666,8 @@ theorem chainHead_ok (hE : Entry p σ S sig kp idx pkSeed a16 skSeed) (hz : Sz p
       by rw [t4_fields hz hE.stk hf₂ hk (by decide) (by decide)]; exact l.f24,
       by rw [t4_fields hz hE.stk hf₂ hk (by decide) (by decide)]; exact l.f28, ?_⟩
     have e := hout k hk
-    rw [show 3136 + k * 128 = Layout.laneA k by rw [laneA_eq]; omega_using [], laneA_msg (hb₁.env hz) hk l] at e
-    rw [cv, chainAt_zero hz h16 (by omega_using [hkp, hk])]
+    rw [show 3136 + k * 128 = Layout.laneA k by rw [laneA_eq]; omega_using [], laneA_msg (hb₁.env hz) hk l, (hb₁.env hz).keyA] at e
+    rw [cv, chainAt_zero hz h16 (hb₁.env hz).pk_len (by omega_using [hkp, hk])]
     exact e
   refine WP.seq (wp_vk (kv_hashType _) ?_)
   simp only [Wots.hashType]
@@ -794,7 +796,7 @@ theorem stepPre_ok (hE : Entry p σ S sig kp idx pkSeed a16 skSeed) (hz : Sz p) 
       exact ⟨h', l.keep' hz f' hj' hk (by omega_using [hk']) (by omega_using []) (by omega_using [hn])⟩
 
 /-- A step: the capture, the hash addresses `j`, `F`, and `j + 1`. -/
-theorem step_ok (hE : Entry p σ S sig kp idx pkSeed a16 skSeed) (hz : Sz p) (T : Thash4Impl p.n)
+theorem step_ok (hE : Entry p σ S sig kp idx pkSeed a16 skSeed) (hz : Sz p) (T : Thash4Impl p.family p.n)
     (name : String) {m₀ : Mem} {i j : Nat} (hi : i < p.len) (hj : j < 15) {t : State}
     (h : StepInv hE m₀ i j t) :
     WP isa (Wots.stepBody (L p) name T.code) t (fun t' => StepInv hE m₀ i (j + 1) t' ∧
@@ -805,7 +807,7 @@ theorem step_ok (hE : Entry p σ S sig kp idx pkSeed a16 skSeed) (hz : Sz p) (T 
   have hbp₁ : t₁.gpr .x22 = BitVec.ofNat 64 j := by rw [hg₁ _ (by decide), h.x22]
   obtain ⟨hb₂, hg₂, hl₂, hf₂⟩ := ht₂
   refine WP.seq (tcall_ok hE hz T name (o := 3136) (st := 128) (len := 2 * p.n + 32) (Or.inl ⟨rfl, rfl⟩)
-    (by omega_using []) (by have := hz.n8; omega_using [this]) (by omega_using [hn]) hb₂
+    (by omega_using []) (by have := hz.n8; omega_using [this]) (by omega_using [hn]) hz.fok.lenF hb₂
     fun t₃ hb₃ hg₃ hvk₃ hout hf₃ => ?_)
   have hl₃ : ∀ k < 4, LaneA p t₃.mem S k WOTS_HASH (kp + k) i j (cv p skSeed pkSeed a16 kp k i (j + 1)) := fun k hk => by
     have l := hl₂ k hk
@@ -814,8 +816,8 @@ theorem step_ok (hE : Entry p σ S sig kp idx pkSeed a16 skSeed) (hz : Sz p) (T 
       by rw [t4_fields hz hE.stk hf₃ hk (by decide) (by decide)]; exact l.f24,
       by rw [t4_fields hz hE.stk hf₃ hk (by decide) (by decide)]; exact l.f28, ?_⟩
     have e := hout k hk
-    rw [show 3136 + k * 128 = Layout.laneA k by rw [laneA_eq]; omega_using [], laneA_msg (hb₂.env hz) hk l] at e
-    rw [cv, chainAt_succ hz h16]
+    rw [show 3136 + k * 128 = Layout.laneA k by rw [laneA_eq]; omega_using [], laneA_msg (hb₂.env hz) hk l, (hb₂.env hz).keyA] at e
+    rw [cv, chainAt_succ hz h16 (hb₂.env hz).pk_len]
     exact e
   refine wp_vk rfl ?_
   refine wp_addImm (by decide) fun t₄ u₄ => wp_subImm (by decide) fun t₅ u₅ => WP.block_nil fun hvk₅ => ?_
@@ -835,7 +837,7 @@ theorem step_ok (hE : Entry p σ S sig kp idx pkSeed a16 skSeed) (hz : Sz p) (T 
   · rw [u₅.gpr, hbp₄]
 
 /-- The 15 steps of chain `i`. -/
-theorem steps_ok (hE : Entry p σ S sig kp idx pkSeed a16 skSeed) (hz : Sz p) (T : Thash4Impl p.n)
+theorem steps_ok (hE : Entry p σ S sig kp idx pkSeed a16 skSeed) (hz : Sz p) (T : Thash4Impl p.family p.n)
     (name : String) {m₀ : Mem} {i : Nat} (hi : i < p.len) {t : State}
     (h : StepInv hE m₀ i 0 t) :
     WP isa (.loop (Wots.stepBody (L p) name T.code) (.nonzero .x .x9)) t (StepInv hE m₀ i 15) := by

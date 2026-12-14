@@ -292,11 +292,11 @@ structure ACall (p : Params) (S : Addr) (len : Nat) (t t' : State) : Prop where
   cs : ∀ r ∈ preserved, r ≠ .x30 → t'.gpr r = t.gpr r
   vcs : ∀ r ∈ preservedV, (t'.v r).extractLsb' 0 64 = (t.v r).extractLsb' 0 64
   out : ∀ j < 4, bytesAt t'.mem (at' S (Layout.laneA j + p.n + 32)) p.n =
-    shake256 (bytesAt t.mem (at' S (Layout.laneA j)) len) p.n
+    (famOf p).th (bytesAt t.mem (at' S (Layout.laneA 0)) p.n) (bytesAt t.mem (at' S (Layout.laneA j)) len) p.n
   frame : Frame (Wots4.t4ch p.n S Layout.oA Layout.strideA t.sp) t.mem t'.mem
 
-theorem acall_ok (hz : Sz p) (T : Thash4Impl p.n) (name : String) {S : Addr} {t : State} {Q : State → Prop}
-    {len : Nat} (hlp : 0 < len) (hlm : len % 8 = 0) (hll : len ≤ 128)
+theorem acall_ok (hz : Sz p) (T : Thash4Impl p.family p.n) (name : String) {S : Addr} {t : State} {Q : State → Prop}
+    {len : Nat} (hlp : 0 < len) (hlm : len % 8 = 0) (hll : len ≤ 128) (hlo : (famOf p).LenOk p.n len)
     (h19 : t.gpr .x19 = S) (hw : (⟨S, 65536⟩ : Region) ∈ t.wr) (hfit : S.toNat + 65536 ≤ 2 ^ 64)
     (hsp : t4Stack ≤ t.sp.toNat) (hstk : (below t.sp t4Stack).Disjoint ⟨S, 65536⟩)
     (K : ∀ t', ACall p S len t t' → Q t') :
@@ -320,7 +320,7 @@ theorem acall_ok (hz : Sz p) (T : Thash4Impl p.n) (name : String) {S : Addr} {t 
     (by rw [e₆.other _ (by decide), e₅.gpr, e₄.other _ (by decide), e₃.other _ (by decide), e₂.gpr, h19,
         TreeBase.at_add, Nat.add_assoc])
     (by rw [e₆.gpr, e₅.other _ (by decide), e₄.other _ (by decide), e₃.other _ (by decide), e₂.other _ (by decide), h19])
-    hlp hlm (by simp only [Layout.strideA]; omega) (by simp only [Layout.strideA]; omega)
+    hlp hlm (by simp only [Layout.strideA]; omega) (by simp only [Layout.strideA]; omega) hlo
     (by rw [hs₆]; exact hsp) (by rw [hs₆]; exact hstk) fun t₇ r₇ w₇ sp₇ g₇ v₇ o₇ f₇ => K t₇ ⟨by rw [r₇, e₆.rd, e₅.rd, e₄.rd, e₃.rd, e₂.rd],
       by rw [w₇, e₆.wr, e₅.wr, e₄.wr, e₃.wr, e₂.wr], by rw [sp₇, e₆.sp, e₅.sp, e₄.sp, e₃.sp, e₂.sp],
       fun r hr h30 => ?_, fun r hr => by rw [v₇ r hr, e₆.v, e₅.v, e₄.v, e₃.v, e₂.v], fun j hj => ?_,
@@ -332,7 +332,7 @@ theorem acall_ok (hz : Sz p) (T : Thash4Impl p.n) (name : String) {S : Addr} {t 
       e₂.other _ hr'.1]
   · have := o₇ j hj
     rw [hm₆, show Layout.oA + j * Layout.strideA = Layout.laneA j by
-      simp only [Layout.laneA, Layout.strideA, Layout.oA]; omega] at this
+      simp only [Layout.laneA, Layout.strideA, Layout.oA]; omega, show Layout.oA = Layout.laneA 0 from rfl] at this
     exact this
 
 theorem t4ch_gw (hF : FP p) (S sp : Addr) : ∀ r ∈ Wots4.t4ch p.n S Layout.oA Layout.strideA sp, ∃ R ∈ gwL p S sp,
