@@ -77,6 +77,10 @@ def kit : Kit where
   chainP_ok := chainP_ok
   consts_lt := consts_lt
 
+/-- The kit of `vg_ecdh_p384`, whose constants are in place (`call := false`);
+its public key and decompression, by `kit`, call `vg_p384_consts`. -/
+def ekit : Kit := { kit with call := false }
+
 /-- What the contract gives, by register. -/
 abbrev EPre (s : State) : Prop := kit.EPre s
 
@@ -124,7 +128,7 @@ theorem valid_iff (x y : Nat) :
 theorem ecdh_rv (hL : VG.Proof.Weierstrass.Law W) (s : State) (hs : ecdhRV.pre s) :
     ∃ t s', Exec isa ecdhP384 s t s' ∧ abiPreserved s s' ∧ ecdhRV.post s s' := by
   obtain ⟨h1, h2, h3, h4, h5, h6, h7, h8, h9, h10⟩ := hs
-  obtain ⟨t, s', he, h⟩ := kit.ecdh_ok hL ⟨h1, h2, h3, h4, h5, h6, h7, h8, h9, h10⟩
+  obtain ⟨t, s', he, h⟩ := ekit.ecdh_ok hL ⟨h1, h2, h3, h4, h5, h6, h7, h8, h9, h10⟩
   exact ⟨t, s', he, h⟩
 
 end VG.Proof.Ecdh.RISCV64.P384
