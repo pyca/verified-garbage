@@ -67,7 +67,7 @@ theorem setup_taint (h : Pins Φ []) : RelCT isa (Two Φ) (.block (save ++ encAr
   two_taint [] h (by taint_decide)
 
 theorem encode_taint (h : Pins Φ [.r4, .r5, .r6, .r7, .r8]) :
-    RelCT isa (Two Φ) Impl.RsaPkcs1Sig.PPC64LE.encode fun _ _ => True :=
+    RelCT isa (Two Φ) Impl.RsaPkcs1Sig.PPC64LE.encodeCall fun _ _ => True :=
   two_taint _ h (by taint_decide)
 
 theorem zeroOut_taint (h : Pins Φ [.r26, .r28]) : RelCT isa (Two Φ) zeroOut fun _ _ => True :=
@@ -418,7 +418,6 @@ structure Fr (s t : State) : Prop where
   sp : t.sp = fb s
   rd : t.rd = s.rd
   wr : t.wr = fr s :: s.wr
-  lr : t.lr = s.lr
   hi : ∀ r ∈ hiRegs, t.gpr r = s.gpr r
   mem : Frame [kR s] s.mem t.mem
   sv : Spill.Saved (fb s) s.gpr saved t.mem
@@ -490,11 +489,10 @@ theorem save_ok {s : State} {rest : List Instr} {Q : State → Prop}
     exact Offset.disjoint _ (.inl (by unfold oSave oLr at *; omega_using [this])) (by unfold oSave at *; omega_using [this]) (by decide)
   obtain e12 : (u₂.write .r0 u₂.lr).gpr .r12 = fb s := by rw [gpr_write_of_ne _ _ (show Reg.r12 ≠ .r0 by decide), g₂, u12]
   rw [e12]
-  refine k _ ⟨?_, ?_, ?_, ?_, fun r hr => ?_, ?_, ?_, ?_⟩ ?_ fun r h12 h0 => ?_
+  refine k _ ⟨?_, ?_, ?_, fun r hr => ?_, ?_, ?_, ?_⟩ ?_ fun r h12 h0 => ?_
   · show u₂.sp = fb s; rw [← hu₂, ← hu]; rfl
   · show u₂.rd = s.rd; rw [← hu₂, ← hu]; rfl
   · show u₂.wr = fr s :: s.wr; rw [← hu₂]; exact uwr
-  · show u₂.lr = s.lr; rw [← hu₂, ← hu]; rfl
   · show (u₂.write .r0 u₂.lr).gpr r = s.gpr r
     obtain h0 : r ≠ .r0 := by revert r; decide
     obtain h12 : r ≠ .r12 := by revert r; decide
@@ -555,7 +553,7 @@ theorem setup_ok {s : State} (h : SPre pc s) :
       hg .r9 (by decide) (by decide), hg .r10 (by decide) (by decide), BitVec.or_self,
       exec_addi (show Reg.r12 ≠ .r0 by decide) c1, Impl.AesGcm.PPC64LE.mov,
       exec_lsr_w (show 0 < 32 by decide), BitVec.ushiftRight_zero]
-  · refine ⟨⟨kw.sp.trans F.sp, kw.rd.trans F.rd, kw.wr.trans F.wr, kw.lr.trans F.lr,
+  · refine ⟨⟨kw.sp.trans F.sp, kw.rd.trans F.rd, kw.wr.trans F.wr,
       fun r hr => (kw.gpr _ (by revert r; decide)).trans (F.hi r hr), wm ▸ F.mem, wm ▸ F.sv, wm ▸ F.ls⟩,
       w4, w5, w6, w7, w8, (kw.gpr _ (by decide)).trans h12, w26, w27, w28, w29, w30⟩
 
@@ -632,7 +630,6 @@ theorem encodeId_len {x : BitVec 32} {H em : List Byte} {k : Nat} (h : encodeId 
 
 /-- After `encode`. -/
 structure AtAft (s u : State) : Prop extends Fr s u where
-  r12 : u.gpr .r12 = fb s
   r26 : u.gpr .r26 = s.gpr .r3
   r27 : u.gpr .r27 = s.gpr .r5
   r28 : u.gpr .r28 = s.gpr .r6
@@ -649,13 +646,13 @@ theorem below_em {s : State} (h : SPre pc s) {d : Nat} (hd : d + 8 ≤ oEM) {r :
   exact Offset.disjoint _ (.inl hd) (by unfold oEM at hd; omega_using [hd]) (by have := h.k2; unfold oEM; omega_using [this])
 
 theorem enc_ok {s t : State} (h : SPre pc s) (A : AtEnc s t) :
-    WP isa Impl.RsaPkcs1Sig.PPC64LE.encode t (AtAft s) := by
+    WP isa Impl.RsaPkcs1Sig.PPC64LE.encodeCall t (AtAft s) := by
   have hk := h.k2
   obtain hH : Spec.Rsa.bytesAt t.mem (t.gpr .r7) (t.gpr .r8).toNat = hashOf s := by
     rw [A.r7, A.r8]
     exact bytes_of_frame A.mem (fun r hr => by rw [List.mem_singleton.mp hr]; exact h.kd.symm)
       (by have := h.wd; omega_using [])
-  refine WP.mono (encode_ok (A.epre h)) fun u ⟨kp, eo⟩ => ?_
+  refine WP.mono (encodeCall_ok (A.epre h)) fun u ⟨kp', kp, eo⟩ => ?_
   rw [hH] at eo
   obtain hf : Frame [emR s] t.mem u.mem ∧ (match encOut s with
       | some em => u.gpr .r3 = 1 ∧ Spec.Rsa.bytesAt u.mem (fb s + BitVec.ofNat 64 oEM) (s.gpr .r6).toNat = em
@@ -673,12 +670,12 @@ theorem enc_ok {s t : State} (h : SPre pc s) (A : AtEnc s t) :
       refine ⟨eo.2 ▸ VG.WriteBytes.writeBytes_frame _ _ _ (by rw [hl]; exact Region.contains_self _ _), eo.1, ?_⟩
       rw [eo.2, ← hl]; exact Proof.RsaPkcs1Sig.bytesAt_writeBytes _ _ _ (by omega_using [hl])
   obtain ⟨hf, he⟩ := hf
-  refine ⟨⟨kp.sp.trans A.sp, kp.rd.trans A.rd, kp.wr.trans A.wr, kp.lr.trans A.lr,
-    fun r hr => (kp.gpr r (by revert r; decide)).trans (A.hi r hr),
+  refine ⟨⟨kp'.sp.trans A.sp, kp'.rd.trans A.rd, kp'.wr.trans A.wr,
+    fun r hr => (kp r (by revert r; decide)).trans (A.hi r hr),
     A.mem.trans (hf.sub fun r hr => by rw [List.mem_singleton.mp hr]; exact ⟨_, List.mem_singleton_self _, em_sub h⟩),
     A.sv.frame hf fun p hp r hr => below_em h (by have := saved_offs p hp; unfold oSave oEM at *; omega_using [this]) hr, ?_⟩,
-    (kp.gpr _ (by decide)).trans A.r12, (kp.gpr _ (by decide)).trans A.r26, (kp.gpr _ (by decide)).trans A.r27,
-    (kp.gpr _ (by decide)).trans A.r28, (kp.gpr _ (by decide)).trans A.r29, (kp.gpr _ (by decide)).trans A.r30, he⟩
+    (kp _ (by decide)).trans A.r26, (kp _ (by decide)).trans A.r27,
+    (kp _ (by decide)).trans A.r28, (kp _ (by decide)).trans A.r29, (kp _ (by decide)).trans A.r30, he⟩
   rw [hf.readW (Region.contains_self _ _) (fun r hr => below_em h (by decide) hr) (by decide)]; exact A.ls
 
 end VG.Proof.RsaPkcs1Sig.PPC64LE.Sign
@@ -814,7 +811,7 @@ theorem callArgs_ok {s u : State} (h : SPre pc s) (A : AtAft s u) {em : List Byt
     rw [kt.gpr r (by simp [hr.1, hr.2.1, hr.2.2.1, hr.2.2.2.1, hr.2.2.2.2.1, hr.2.2.2.2.2.1, hr.2.2.2.2.2.2.1,
       hr.2.2.2.2.2.2.2.1]), kv r hr.2.2.2.2.2.2.2.2.1 hr.2.2.2.2.2.2.2.2.2]
   refine ⟨⟨kt.sp.trans (hc.keep.sp.trans (kw.sp.trans A.sp)), kt.rd.trans (hc.keep.rd.trans (kw.rd.trans A.rd)),
-    kt.wr.trans (hc.keep.wr.trans (kw.wr.trans A.wr)), kt.lr.trans (hc.keep.lr.trans (kw.lr.trans A.lr)),
+    kt.wr.trans (hc.keep.wr.trans (kw.wr.trans A.wr)),
     fun r hr => (kk r (by revert r; decide)).trans (A.hi r hr),
     A.mem.trans (hm.sub fun r hr => by rw [List.mem_singleton.mp hr]; exact ⟨_, List.mem_singleton_self _, psa_sub s⟩),
     A.sv.frame hm fun p hp => by

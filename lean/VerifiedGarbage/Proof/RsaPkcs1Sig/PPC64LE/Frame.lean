@@ -7,6 +7,7 @@ public import VerifiedGarbage.Impl.RsaPkcs1Sig.PPC64LE.Frame
 public import VerifiedGarbage.TCB.PPC64LE.Target
 public import VerifiedGarbage.Spec.Rsa.Contract
 import VerifiedGarbage.Proof.Framework.Offset
+public import VerifiedGarbage.Proof.Framework.PPC64LE.Call
 
 /-!
 # RSASSA-PKCS1-v1_5 on PPC64LE: the frame
@@ -150,6 +151,21 @@ theorem Mid.of (h : Mid S s a b c d t) (hg : ∀ r ∈ kept, w.gpr r = t.gpr r) 
   mem := hm
   sv := hsv
   ls := hls
+
+/-- `Mid` holds from the entry of a call, which changes only the link register and
+`linkRegs`. -/
+theorem Mid.callEntry (h : Mid S s a b c d t) : Mid S s a b c d t.callEntry where
+  sp := h.sp
+  rd := h.rd
+  wr := h.wr
+  r28 := (State.callEntry_gpr _ (by decide)).trans h.r28
+  r29 := (State.callEntry_gpr _ (by decide)).trans h.r29
+  r30 := (State.callEntry_gpr _ (by decide)).trans h.r30
+  r31 := (State.callEntry_gpr _ (by decide)).trans h.r31
+  hi := fun r hr => (State.callEntry_gpr _ (by revert hr; revert r; decide)).trans (h.hi r hr)
+  mem := h.mem
+  sv := h.sv
+  ls := h.ls
 
 /-- `Mid` is kept by code writing registers other than those it keeps, and
 memory `hm` says is kept. -/

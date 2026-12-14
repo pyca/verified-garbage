@@ -16,7 +16,7 @@ AArch64 (`Impl/RsaPkcs1Sig/AArch64/Precomputed.lean`):
 2. `vg_rsa_public_precomputed_checked`, given `pre` in place of the modulus,
    writes `EM₁ = s^e mod n` or zeros to the frame, and its status is kept in
    the frame's word at `oSt`;
-3. `encode` writes the encoding of `digest` to `EM₂`, and it returns 0 if
+3. `encode`, which it calls (`encodeCall`), writes the encoding of `digest` to `EM₂`, and it returns 0 if
    that fails (a branch on `hash` and the lengths);
 4. `compare` compares `EM₁` and `EM₂`, and the result, 1 if they are equal,
    is masked with the status.
@@ -64,7 +64,7 @@ def tail : Prog isa :=
 
 /-- The body of the frame. -/
 def body : Prog isa :=
-  .seq (.block pubArgs) (.seq pubCall (.seq (.block encArgs) (.seq encode (.seq tail
+  .seq (.block pubArgs) (.seq pubCall (.seq (.block encArgs) (.seq encodeCall (.seq tail
     (.seq (.block mask) (.block restore))))))
 
 /-- `vg_rsa_pkcs1_verify_precomputed`. -/
