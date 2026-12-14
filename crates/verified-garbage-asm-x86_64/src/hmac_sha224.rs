@@ -48,6 +48,7 @@ call {vg_sha256_finalize_scratch_shani}
 call {vg_hmac_sha224_init_scratch_shani}
 .base64 "SYufkAAAAEmLr5gAAABNi6egAAAATYuvqAAAAE2Lt7AAAABNi7+4AAAASIHEmAMAAGYP78BmD+/JZg/v0mYP79tmD+/kZg/v7WYP7/ZmD+//ZkUP78BmRQ/vyWZFD+/SZkUP79tmRQ/v5GZFD+/tZkUP7/ZmRQ/v/0Ux20iD7AhMiRwkSIHsqAMAAPMPf4QkmAMAAPMPf4QkiAMAAPMPf4QkeAMAAPMPf4QkaAMAAPMPf4QkWAMAAPMPf4QkSAMAAPMPf4QkOAMAAPMPf4QkKAMAAPMPf4QkGAMAAPMPf4QkCAMAAPMPf4Qk+AIAAPMPf4Qk6AIAAPMPf4Qk2AIAAPMPf4QkyAIAAPMPf4QkuAIAAPMPf4QkqAIAAPMPf4QkmAIAAPMPf4QkiAIAAPMPf4QkeAIAAPMPf4QkaAIAAPMPf4QkWAIAAPMPf4QkSAIAAPMPf4QkOAIAAPMPf4QkKAIAAPMPf4QkGAIAAPMPf4QkCAIAAPMPf4Qk+AEAAPMPf4Qk6AEAAPMPf4Qk2AEAAPMPf4QkyAEAAPMPf4QkuAEAAPMPf4QkqAEAAPMPf4QkmAEAAPMPf4QkiAEAAPMPf4QkeAEAAPMPf4QkaAEAAPMPf4QkWAEAAPMPf4QkSAEAAPMPf4QkOAEAAPMPf4QkKAEAAPMPf4QkGAEAAPMPf4QkCAEAAPMPf4Qk+AAAAPMPf4Qk6AAAAPMPf4Qk2AAAAPMPf4QkyAAAAPMPf4QkuAAAAPMPf4QkqAAAAPMPf4QkmAAAAPMPf4QkiAAAAPMPf0QkePMPf0QkaPMPf0QkWPMPf0QkSPMPf0QkOPMPf0QkKPMPf0QkGPMPf0QkCEyJHCRIgcSoAwAASIPECDHAMckx0jH2Mf9FMcBFMclFMdI="
 jmp 21b
+.fill 355, 1, 0xcc
 .p2align 6"#,
         vg_hmac_sha224_init_scratch_shani = sym super::hmac_sha224::vg_hmac_sha224_init_scratch_shani::vg_hmac_sha224_init_scratch_shani,
         vg_sha224_init_core = sym super::ecdsa_brainpoolp224r1::vg_sha224_init_core::vg_sha224_init_core,
@@ -105,6 +106,7 @@ call {vg_hmac_sha224_init_scratch_avx2}
 jne 24b
 .base64 "xf5/RCQ4xf5/RCQY8w9/RCQITIkcJEiBxNgFAABIg8QIMcAxyTHSMfYx/0UxwEUxyUUx0g=="
 jmp 21b
+.fill 398, 1, 0xcc
 .p2align 6"#,
         vg_hmac_sha224_init_scratch_avx2 = sym super::hmac_sha224::vg_hmac_sha224_init_scratch_avx2::vg_hmac_sha224_init_scratch_avx2,
         vg_sha224_init_core = sym super::ecdsa_brainpoolp224r1::vg_sha224_init_core::vg_sha224_init_core,
@@ -158,6 +160,7 @@ call {vg_hmac_sha224_init_scratch}
 jne 24b
 .base64 "8w9/RCQITIkcJEiBxBgEAABIg8QIMcAxyTHSMfYx/0UxwEUxyUUx0g=="
 jmp 21b
+.fill 421, 1, 0xcc
 .p2align 6"#,
         vg_hmac_sha224_init_scratch = sym super::hmac_sha224::vg_hmac_sha224_init_scratch::vg_hmac_sha224_init_scratch,
         vg_sha224_init_core = sym super::ecdsa_brainpoolp224r1::vg_sha224_init_core::vg_sha224_init_core,
@@ -190,6 +193,7 @@ pub(crate) unsafe extern "sysv64" fn vg_hmac_sha224_finalize_shani(inner: *mut [
         r#".base64 "SIHsmAAAAEmJ4EmDwAg="
 call {vg_hmac_sha224_finalize_scratch_shani}
 .base64 "SIHEmAAAAGYP78BmD+/JZg/v0mYP79tmD+/kZg/v7WYP7/ZmD+//ZkUP78BmRQ/vyWZFD+/SZkUP79tmRQ/v5GZFD+/tZkUP7/ZmRQ/v/0Ux20iD7AhIgeyoAAAA8w9/hCSYAAAA8w9/hCSIAAAA8w9/RCR4SIHEqAAAAEiDxAgxwDHJMdIx9jH/RTHARTHJRTHSww=="
+.fill 409, 1, 0xcc
 .p2align 6"#,
         vg_hmac_sha224_finalize_scratch_shani = sym super::hmac_sha224::vg_hmac_sha224_finalize_scratch_shani::vg_hmac_sha224_finalize_scratch_shani,
     )
@@ -219,6 +223,7 @@ pub(crate) unsafe extern "sysv64" fn vg_hmac_sha224_finalize_avx2(inner: *mut [u
         r#".base64 "SIHsyAIAAEmJ4EmDwAg="
 call {vg_hmac_sha224_finalize_scratch_avx2}
 .base64 "SIHEyAIAAMX578DF8e/Jxenv0sXh79vF2e/kxdHv7cXJ7/bFwe//xEE578DEQTHvycRBKe/SxEEh79vEQRnv5MRBEe/txEEJ7/bEQQHv/0Ux20iD7AhIgezYAgAAxf5/hCS4AgAA8w9/hCSoAgAAxf5/hCQIAgAAxf5/hCToAQAAxf5/hCTIAQAAxf5/hCSoAQAAxf5/hCSIAQAAxf5/hCRoAQAAxf5/hCRIAQAAxf5/hCQoAQAAxf5/hCQIAQAAxf5/hCToAAAAxf5/hCTIAAAAxf5/hCSoAAAAxf5/hCSIAAAAxf5/RCRoxf5/RCRIxf5/RCQo8w9/RCQYSIHE2AIAAEiDxAgxwDHJMdIx9jH/RTHARTHJRTHSww=="
+.fill 466, 1, 0xcc
 .p2align 6"#,
         vg_hmac_sha224_finalize_scratch_avx2 = sym super::hmac_sha224::vg_hmac_sha224_finalize_scratch_avx2::vg_hmac_sha224_finalize_scratch_avx2,
     )
@@ -244,6 +249,7 @@ pub(crate) unsafe extern "sysv64" fn vg_hmac_sha224_finalize(inner: *mut [u8; 96
         r#".base64 "SIHsCAEAAEmJ4EmDwAg="
 call {vg_hmac_sha224_finalize_scratch}
 .base64 "SIHECAEAAGYP78BmD+/JZg/v0mYP79tmD+/kZg/v7WYP7/ZmD+//ZkUP78BmRQ/vyWZFD+/SZkUP79tmRQ/v5GZFD+/tZkUP7/ZmRQ/v/0Ux20iD7AhIgewYAQAA8w9/hCQIAQAA8w9/hCT4AAAA8w9/hCToAAAA8w9/RCRY8w9/RCRI8w9/RCQ48w9/RCQo8w9/RCQYSIHEGAEAAEiDxAgxwDHJMdIx9jH/RTHARTHJRTHSww=="
+.fill 504, 1, 0xcc
 .p2align 6"#,
         vg_hmac_sha224_finalize_scratch = sym super::hmac_sha224::vg_hmac_sha224_finalize_scratch::vg_hmac_sha224_finalize_scratch,
     )

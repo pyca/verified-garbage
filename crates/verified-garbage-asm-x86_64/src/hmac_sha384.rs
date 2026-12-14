@@ -52,6 +52,7 @@ call {vg_hmac_sha384_init_scratch_shani}
 jne 24b
 .base64 "TIkcJEiBxAgHAABIg8QIMcAxyTHSMfYx/0UxwEUxyUUx0g=="
 jmp 21b
+.fill 511, 1, 0xcc
 .p2align 6"#,
         vg_hmac_sha384_init_scratch_shani = sym super::hmac_sha384::vg_hmac_sha384_init_scratch_shani::vg_hmac_sha384_init_scratch_shani,
         vg_sha384_init_core = sym super::ecdsa_brainpoolp224r1::vg_sha384_init_core::vg_sha384_init_core,
@@ -113,6 +114,7 @@ call {vg_hmac_sha384_init_scratch_avx512}
 jne 25b
 .base64 "xf5/RCQY8w9/RCQITIkcJEiBxDgMAABIg8QIMcAxyTHSMfYx/0UxwEUxyUUx0g=="
 jmp 21b
+.fill 471, 1, 0xcc
 .p2align 6"#,
         vg_hmac_sha384_init_scratch_avx512 = sym super::hmac_sha384::vg_hmac_sha384_init_scratch_avx512::vg_hmac_sha384_init_scratch_avx512,
         vg_sha384_init_core = sym super::ecdsa_brainpoolp224r1::vg_sha384_init_core::vg_sha384_init_core,
@@ -174,6 +176,7 @@ call {vg_hmac_sha384_init_scratch_avx2}
 jne 25b
 .base64 "xf5/RCQY8w9/RCQITIkcJEiBxDgMAABIg8QIMcAxyTHSMfYx/0UxwEUxyUUx0g=="
 jmp 21b
+.fill 535, 1, 0xcc
 .p2align 6"#,
         vg_hmac_sha384_init_scratch_avx2 = sym super::hmac_sha384::vg_hmac_sha384_init_scratch_avx2::vg_hmac_sha384_init_scratch_avx2,
         vg_sha384_init_core = sym super::ecdsa_brainpoolp224r1::vg_sha384_init_core::vg_sha384_init_core,
@@ -227,6 +230,7 @@ call {vg_hmac_sha384_init_scratch}
 jne 24b
 .base64 "TIkcJEiBxMgHAABIg8QIMcAxyTHSMfYx/0UxwEUxyUUx0g=="
 jmp 21b
+.fill 504, 1, 0xcc
 .p2align 6"#,
         vg_hmac_sha384_init_scratch = sym super::hmac_sha384::vg_hmac_sha384_init_scratch::vg_hmac_sha384_init_scratch,
         vg_sha384_init_core = sym super::ecdsa_brainpoolp224r1::vg_sha384_init_core::vg_sha384_init_core,
@@ -259,6 +263,7 @@ pub(crate) unsafe extern "sysv64" fn vg_hmac_sha384_finalize_shani(inner: *mut [
         r#".base64 "SIHs+AAAAEmJ4EmDwAg="
 call {vg_hmac_sha384_finalize_scratch_shani}
 .base64 "SIHE+AAAAMX578DF8e/Jxenv0sXh79vF2e/kxdHv7cXJ7/bFwe//xEE578DEQTHvycRBKe/SxEEh79vEQRnv5MRBEe/txEEJ7/bEQQHv/0Ux20iD7AhIgewIAQAAxf5/hCSoAAAAxf5/hCSIAAAA8w9/RCR4SIHECAEAAEiDxAgxwDHJMdIx9jH/RTHARTHJRTHSww=="
+.fill 409, 1, 0xcc
 .p2align 6"#,
         vg_hmac_sha384_finalize_scratch_shani = sym super::hmac_sha384::vg_hmac_sha384_finalize_scratch_shani::vg_hmac_sha384_finalize_scratch_shani,
     )
@@ -288,6 +293,7 @@ pub(crate) unsafe extern "sysv64" fn vg_hmac_sha384_finalize_avx2(inner: *mut [u
         r#".base64 "SIHsKAYAAEmJ4EmDwAg="
 call {vg_hmac_sha384_finalize_scratch_avx2}
 .base64 "SIHEKAYAAMX578DF8e/Jxenv0sXh79vF2e/kxdHv7cXJ7/bFwe//xEE578DEQTHvycRBKe/SxEEh79vEQRnv5MRBEe/txEEJ7/bEQQHv/0Ux20iD7AhIgew4BgAAxf5/hCTYBQAAxf5/hCS4BQAA8w9/hCSoBQAAxf5/hCQIAQAAxf5/hCToAAAAxf5/hCTIAAAAxf5/hCSoAAAAxf5/hCSIAAAAxf5/RCRoxf5/RCRIxf5/RCQo8w9/RCQYSIHEOAYAAEiDxAgxwDHJMdIx9jH/RTHARTHJRTHSww=="
+.fill 465, 1, 0xcc
 .p2align 6"#,
         vg_hmac_sha384_finalize_scratch_avx2 = sym super::hmac_sha384::vg_hmac_sha384_finalize_scratch_avx2::vg_hmac_sha384_finalize_scratch_avx2,
     )
@@ -313,6 +319,7 @@ pub(crate) unsafe extern "sysv64" fn vg_hmac_sha384_finalize(inner: *mut [u8; 19
         r#".base64 "SIHsuAEAAEmJ4EmDwAg="
 call {vg_hmac_sha384_finalize_scratch}
 .base64 "SIHEuAEAAGYP78BmD+/JZg/v0mYP79tmD+/kZg/v7WYP7/ZmD+//ZkUP78BmRQ/vyWZFD+/SZkUP79tmRQ/v5GZFD+/tZkUP7/ZmRQ/v/0Ux20iD7AhIgezIAQAA8w9/hCR4AQAA8w9/hCRoAQAA8w9/hCRYAQAA8w9/hCRIAQAA8w9/hCQ4AQAA8w9/hCSYAAAA8w9/hCSIAAAA8w9/RCR48w9/RCRo8w9/RCRY8w9/RCRI8w9/RCQ48w9/RCQo8w9/RCQYSIHEyAEAAEiDxAgxwDHJMdIx9jH/RTHARTHJRTHSww=="
+.fill 456, 1, 0xcc
 .p2align 6"#,
         vg_hmac_sha384_finalize_scratch = sym super::hmac_sha384::vg_hmac_sha384_finalize_scratch::vg_hmac_sha384_finalize_scratch,
     )
