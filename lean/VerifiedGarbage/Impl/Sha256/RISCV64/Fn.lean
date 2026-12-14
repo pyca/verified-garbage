@@ -39,8 +39,9 @@ def init224 : Prog isa := scrubAll 0 0 Stream.init224
 /-- `vg_sha256_update`, which SHA-224 shares, as emitted. -/
 def update : Prog isa := scrubAll 0 144 Stream.update
 
-/-- `vg_sha256_finalize`, as emitted. -/
-def finalize : Prog isa := scrubAll 0 144 Stream.finalize
+/-- `vg_sha256_finalize`, as emitted: the digest inline
+(`Stream.finalizeInline`), unlike `vg_sha256_finalize_core`'s. -/
+def finalize : Prog isa := scrubAll 0 144 Stream.finalizeInline
 
 /-- `vg_sha224_finalize`, as emitted. -/
 def finalize224 : Prog isa := scrubAll 0 144 Stream.finalize224

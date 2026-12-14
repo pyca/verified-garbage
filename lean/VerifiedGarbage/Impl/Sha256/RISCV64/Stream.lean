@@ -16,7 +16,11 @@ implementation (`Impl/Sha256/PPC64LE/Stream.lean`):
   once it is full.
 * `finalize(state = a0, count = a1, out = a2)` pads the buffered bytes (one or
   two blocks), compresses them and writes the digest, by a call of
-  `vg_sha256_digest_words` (`digestWords`), once per message.
+  `vg_sha256_digest_words` (`digestWords`), once per message. This is the
+  copy HMAC, HKDF and PBKDF2 call (`vg_sha256_finalize_core`); the API's
+  `vg_sha256_finalize` is `finalizeInline`, the same code with the digest
+  written inline, as with the call `sha256` measured slower on short
+  messages.
 
 SHA-224's `init224` stores its initial hash value instead, and its
 `finalize224` writes the first 7 words of the final hash value (28 bytes),
@@ -193,6 +197,10 @@ def finalizeWith (call : Bool) (n : Nat) : Prog isa :=
   .frame (.alloc frameBytes) (finalizeMainWith call n) (.free frameBytes)
 
 def finalize : Prog isa := finalizeWith true 8
+
+/-- `finalize` with the digest written inline: the API's
+`vg_sha256_finalize`. -/
+def finalizeInline : Prog isa := finalizeWith false 8
 
 /-- SHA-224's `finalize`, its first 7 words (28 bytes), inline. -/
 def finalize224 : Prog isa := finalizeWith false 7

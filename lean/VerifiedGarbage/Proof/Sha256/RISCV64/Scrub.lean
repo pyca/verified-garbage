@@ -95,17 +95,19 @@ def finalize8 : Contract RISCV64.isa :=
       s.gpr .a1 = BitVec.ofNat 64 m.length →
       Spec.Sha256.bytesAt s'.mem (s.gpr .a2) 32 = Spec.Sha256.finalHash iv m }
 
+/-- The API's `finalize`, its digest inline (`Stream.finalizeInline`); HMAC,
+HKDF and PBKDF2 call `Stream.finalize`, by their own proofs. -/
 theorem finalize8_verified :
-    Verified RISCV64.target Impl.Sha256.RISCV64.Stream.finalize finalize8 :=
-  Proof.Sha256.RISCV64.Stream.Finalize.finalize_verified.of_implies
+    Verified RISCV64.target Impl.Sha256.RISCV64.Stream.finalizeInline finalize8 :=
+  Proof.Sha256.RISCV64.Stream.Finalize.finalizeInline_verified.of_implies
     ⟨fun _ h => h, fun _ _ _ h iv m hr hc => by
       have := h iv m hr hc
       rwa [List.take_of_length_le (by rw [Proof.Sha256.RISCV64.Stream.Finalize.finalHash_length])]
         at this,
-      fun _ _ _ _ h => h, Proof.Sha256.RISCV64.Stream.Finalize.finalize_verified.2.2⟩
+      fun _ _ _ _ h => h, Proof.Sha256.RISCV64.Stream.Finalize.finalizeInline_verified.2.2⟩
 
 theorem finalize :
-    Verified RISCV64.target Impl.Sha256.RISCV64.Stream.finalize
+    Verified RISCV64.target Impl.Sha256.RISCV64.Stream.finalizeInline
       (Spec.Sha256.finalizeContract RISCV64.abi 144) :=
   finalize8_verified.of_implies (by
     contract_implies [Spec.Sha256.finalizeContract, Spec.Sha256.finalizeSig, Spec.Sha256.finalizePost,
@@ -201,9 +203,9 @@ time and returns without secret residue. -/
 theorem finalize_scrubbed :
     VerifiedScrubbed target Impl.Sha256.RISCV64.Fn.finalize (Spec.Sha256.finalizeContract RISCV64.abi 144) 0 :=
   verifiedScrubbedAll (api := Spec.Sha256.finalizeApi) (W := 144)
-    { code := Impl.Sha256.RISCV64.Stream.finalize, verified := Shared.finalize }
+    { code := Impl.Sha256.RISCV64.Stream.finalizeInline, verified := Shared.finalize }
     (postOut_of_local (leak := none) ScrubAbi.plain (Proof.Sha256.finalizePost_out 64))
-    (show scrubSide Impl.Sha256.RISCV64.Stream.finalize 144 0 [] = true by lit_decide)
+    (show scrubSide Impl.Sha256.RISCV64.Stream.finalizeInline 144 0 [] = true by lit_decide)
 
 /-- `vg_sha224_finalize` as emitted (`Impl.Sha256.RISCV64.Fn.finalize224`) meets its contract in constant
 time and returns without secret residue. -/

@@ -39,9 +39,10 @@ time (`storeBE_ok`), and the output of the PPC64LE proof of SHA-512's
 output `o` writing the first `D` bytes of the final hash value
 (`correct`): all 64 for SHA-512's `finalize`, and the digests of SHA-384,
 SHA-512/256 and SHA-512/224 (`finalize384`, `finalize512_256`,
-`finalize512_224`), each of which but SHA-384's calls
+`finalize512_224`). SHA-512's and SHA-512/256's call
 `vg_sha512_digest_words` for the whole words (`digestCall_ok`, from
-`wordsFrom_ok`); SHA-384's writes them inline (`wordsInline_ok`).
+`wordsFrom_ok`); SHA-384's and SHA-512/224's write them inline
+(`wordsInline_ok`, `out224_ok`).
 -/
 
 @[expose] public section
@@ -979,11 +980,16 @@ theorem wordsInline_ok {s₀ : State} (hp : Pre D s₀) (hD64 : D ≤ 64) {n : N
 
 /-- The first 3 words and the high half of the fourth, 28 bytes. -/
 theorem out224_ok {s₀ : State} (hp : Pre 28 s₀) {sD : State} (hD : Done s₀ sD) :
-    WP isa (.seq (.seq (digestCall 3) (.block (outHi 3))) (.block restore)) sD (Post 28 s₀) := by
-  refine WP.seq (WP.seq (WP.mono (digestCall_ok hp (by decide) hD (by decide) (by decide)) fun s h => ?_))
-  have := outHi_ok hp hD h (rest := []) (Q := fun s' => WP isa (.block restore) s' (Post 28 s₀))
-    fun s' h' => WP.block_nil (epilogue_ok hp (by decide) hD h')
-  rwa [List.append_nil] at this
+    WP isa (.seq (.block ((List.range 3).flatMap outW ++ outHi 3)) (.block restore)) sD (Post 28 s₀) := by
+  have := out_all hp (by decide) hD (n := 3) (by decide) (rest := outHi 3)
+    (Q := fun s => WP isa (.block restore) s (Post 28 s₀))
+    (fun s h => by
+      have := outHi_ok hp hD h (rest := []) (Q := fun s' => WP isa (.block restore) s' (Post 28 s₀))
+        fun s' h' => WP.block_nil (epilogue_ok hp (by decide) hD h')
+      rwa [List.append_nil] at this) 3 (Nat.le_refl _) sD
+    ⟨hD.1.rd, hD.1.wr, fun _ _ => rfl, rfl, by simp [writeBytes_nil]⟩
+  rw [Nat.sub_self, List.drop_zero] at this
+  exact WP.seq this
 
 theorem prologue_nv : ∀ r ∈ nvRegs, ∀ i ∈ instrs (.block (save ++ prologue) : Prog isa),
     dstOf i ≠ some r := keepsN_all _ (by decide)

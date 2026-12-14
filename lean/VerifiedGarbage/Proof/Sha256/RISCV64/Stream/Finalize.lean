@@ -873,6 +873,9 @@ theorem finalHash_length (iv : HashValue) (m : List Byte) : (Spec.Sha256.finalHa
 theorem untouched_8 : ∀ r ∈ untouched, ∀ i ∈ instrs (finalizeMainWith true 8), dstOf i ≠ some r :=
   keepsU_all _ (by rw [← Code.allInstrs_eq]; lit_decide)
 
+theorem untouched_8i : ∀ r ∈ untouched, ∀ i ∈ instrs (finalizeMainWith false 8), dstOf i ≠ some r :=
+  keepsU_all _ (by rw [← Code.allInstrs_eq]; lit_decide)
+
 theorem untouched_7 : ∀ r ∈ untouched, ∀ i ∈ instrs (finalizeMainWith false 7), dstOf i ≠ some r :=
   keepsU_all _ (by rw [← Code.allInstrs_eq]; lit_decide)
 
@@ -908,6 +911,15 @@ theorem finalizeN_verified {call : Bool} (hN : N ≤ 8) (hc : call = true → N 
 /-- SHA-256's `finalize`, all 8 words. -/
 theorem finalize_verified : Verified RISCV64.target finalize (Proof.Sha256.finalizeNRISCV64 8) :=
   finalizeN_verified (by decide) (by decide) untouched_8 (keepsN_all _ (by decide))
+    (VG.Taint.constantTime_of_exists (A := taint) (Taint.ofRegs [.a0, .a1, .a2])
+      (fun _ _ _ _ hp => agree₀ hp) (by taint_decide_sum [VG.Proof.Sha256.RISCV64.compressSum]))
+    ⟨sat 8, rfl, rfl, Region.disjoint_of_sep (by decide), by decide, by decide,
+      Region.disjoint_of_sep (by decide), Region.disjoint_of_sep (by decide)⟩
+
+/-- SHA-256's `finalize` with the digest inline, the API's. -/
+theorem finalizeInline_verified :
+    Verified RISCV64.target finalizeInline (Proof.Sha256.finalizeNRISCV64 8) :=
+  finalizeN_verified (by decide) (by decide) untouched_8i (keepsN_all _ (by decide))
     (VG.Taint.constantTime_of_exists (A := taint) (Taint.ofRegs [.a0, .a1, .a2])
       (fun _ _ _ _ hp => agree₀ hp) (by taint_decide_sum [VG.Proof.Sha256.RISCV64.compressSum]))
     ⟨sat 8, rfl, rfl, Region.disjoint_of_sep (by decide), by decide, by decide,
