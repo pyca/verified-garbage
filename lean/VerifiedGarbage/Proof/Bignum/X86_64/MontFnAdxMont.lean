@@ -12,8 +12,8 @@ meta import VerifiedGarbage.Proof.Framework.RegionsSub
 /-!
 # `vg_rsa_mont_mul_adx` as the Montgomery multiplication of the RSA code
 
-Calls of `vg_rsa_mont_mul_adx`, inlined (`Mont.fnAdx`), for the proofs of
-its callers (`Verified.of_inline`).
+Calls of `vg_rsa_mont_mul_adx`, inlined at every depth (`Mont.fnAdx`), for
+the proofs of its callers (`Verified.of_inlineAll`).
 -/
 
 @[expose] public section
@@ -23,16 +23,36 @@ namespace VG.Proof.Bignum.X86_64
 open VG VG.X86_64 VG.Impl.Bignum.X86_64 VG.Impl.Bignum.X86_64.Public VG.Impl.Bignum.X86_64.MontFn
 open VG.Proof.MlKem.X86_64
 
-/-- The call of `vg_rsa_mont_mul_adx`, inlined: what calls of it run as. -/
-def mmFnAdx (o a b : Nat) : Prog isa := (call "vg_rsa_mont_mul_adx" mulAdx o a b).inline
+/-- The call of `vg_rsa_mont_mul_adx`, inlined at every depth: what calls of
+it run as. -/
+def mmFnAdx (o a b : Nat) : Prog isa := (call "vg_rsa_mont_mul_adx" mulAdx o a b).inlineAll
 
-theorem mmFnAdx_eq (o a b : Nat) : mmFnAdx o a b = .seq (.block (args o a b)) mulAdx := rfl
+theorem mmFnAdx_eq (o a b : Nat) : mmFnAdx o a b = .seq (.block (args o a b)) mulAdx.inlineAll := rfl
 
-theorem mmFnAdx_ct {o a b : Nat} (op : Opnds o a b) {hc : VG.Taint.Hint VG.X86_64.Taint.T}
+/-- The call of `vg_rsa_mont_mul_adx`, with its code as the proofs take it (`mulAdxFlat`). -/
+def mmFnAdxFlat (o a b : Nat) : Prog isa := .seq (.block (args o a b)) mulAdxFlat
+
+theorem mmFnAdxFlat_eq (o a b : Nat) : mmFnAdxFlat o a b = .seq (.block (args o a b)) mulAdxFlat := rfl
+
+theorem mmFnAdx_flat (o a b : Nat) : SameRuns (mmFnAdx o a b) (mmFnAdxFlat o a b) :=
+  SameRuns.seq (.refl _) mulAdx_flat
+
+theorem mmFnAdxFlat_same (o a b : Nat) : SameRuns (mmFnAdxFlat o a b) (mmFnAdx o a b) :=
+  SameRuns.seq (.refl _) mulAdxFlat_same
+
+/-- Montgomery multiplication by code with the same runs as `M`'s. -/
+def Mont.ofSame (M : Mont) (mm : Nat → Nat → Nat → Prog isa) (h : ∀ o a b, SameRuns (M.mm o a b) (mm o a b))
+    (h' : ∀ o a b, SameRuns (mm o a b) (M.mm o a b)) : Mont where
+  mm := mm
+  ok hg hZ hw hw' _ _ _ ho ha hb d1 d2 d3 d5 d4 d6 hinv hB :=
+    WP.same (h _ _ _) (M.ok hg hZ hw hw' ho ha hb d1 d2 d3 d5 d4 d6 hinv hB)
+  ct u := RelCT.of_same (h' _ _ _) (M.ct u)
+
+theorem mmFnAdxFlat_ct {o a b : Nat} (op : Opnds o a b) {hc : VG.Taint.Hint VG.X86_64.Taint.T}
     (h : (taint.check (Taint.ofRegs [.rdi]) (.seq (.block (args o a b)) (.block (enter ++ slotsIn))) hc).isSome = true) :
-    RelCT isa (Two GoodW) (mmFnAdx o a b) fun _ _ => True := by
-  rw [mmFnAdx_eq]
-  unfold mulAdx
+    RelCT isa (Two GoodW) (mmFnAdxFlat o a b) fun _ _ => True := by
+  rw [mmFnAdxFlat_eq]
+  unfold mulAdxFlat
   refine RelCT.assoc (RelCT.seq (two_piece (Ψ := fun L s => AdxMid ⟨L.B, L.Z, L.w, o, a, b⟩ s) [.rdi] pins_goodW h
     fun L s ⟨_, hg, hZ⟩ => ?_) (two_map (fun L : Ws => (⟨L.B, L.Z, L.w, o, a, b⟩ : CallData)) (fun _ _ h => h)
       adxTail_ct))
@@ -41,11 +61,12 @@ theorem mmFnAdx_ct {o a b : Nat} (op : Opnds o a b) {hc : VG.Taint.Hint VG.X86_6
     op.2.2.1 hdx hcx h8) fun u ⟨hm', hdx', hcx', h8', k', _⟩ =>
       AdxMid.of_head (hg.scr.congr k.2.2) ((k.gpr (by decide)).trans hg.rdi) (hm ▸ hg.hdr) hZ op hm' hdx' hcx' h8' k'
 
-/-- Montgomery multiplication by calls of `vg_rsa_mont_mul_adx`, as inlined code. -/
-def Mont.fnAdx : Mont where
-  mm := mmFnAdx
+/-- Montgomery multiplication by calls of `vg_rsa_mont_mul_adx`, with its code
+as the proofs take it. -/
+def Mont.fnAdxFlat : Mont where
+  mm := mmFnAdxFlat
   ok hg hZ hw hw' _ _ _ ho ha hb d1 d2 d3 d5 d4 d6 hinv hB := by
-    rw [mmFnAdx_eq]
+    rw [mmFnAdxFlat_eq]
     refine WP.seq (WP.mono (fnArgs_ok _ _ _ _) fun t ⟨hdx, hcx, h8, hm, k⟩ => ?_)
     rw [← hm] at hinv hB ⊢
     refine WP.mono (mulAdx_ok (hg.scr.congr k.2.2) ((k.gpr (by decide)).trans hg.rdi) (hm ▸ hg.hdr) hZ hw hw'
@@ -57,7 +78,10 @@ def Mont.fnAdx : Mont where
     rcases h with ⟨rfl, rfl, rfl⟩ | ⟨rfl, rfl, rfl⟩ | ⟨rfl, rfl, rfl⟩ | ⟨rfl, rfl, rfl⟩ | ⟨rfl, rfl, rfl⟩ |
       ⟨rfl, rfl, rfl⟩ | ⟨rfl, rfl, rfl⟩ | ⟨rfl, rfl, rfl⟩ | ⟨rfl, rfl, rfl⟩ | ⟨rfl, rfl, rfl⟩ | ⟨rfl, rfl, rfl⟩ |
       ⟨rfl, rfl, rfl⟩ | ⟨rfl, rfl, rfl⟩ | ⟨rfl, rfl, rfl⟩ | ⟨rfl, rfl, rfl⟩ | ⟨rfl, rfl, rfl⟩ <;>
-    exact mmFnAdx_ct (by unfold Opnds; decide) (by taint_decide)
+    exact mmFnAdxFlat_ct (by unfold Opnds; decide) (by taint_decide)
+
+/-- Montgomery multiplication by calls of `vg_rsa_mont_mul_adx`, as inlined code. -/
+def Mont.fnAdx : Mont := Mont.fnAdxFlat.ofSame mmFnAdx mmFnAdxFlat_same mmFnAdx_flat
 
 /-- The last multiplication of the folded public operation, `Y X R⁻¹`, by a call. -/
 theorem Mont.fnAdx_final_ct :

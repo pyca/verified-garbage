@@ -38,7 +38,7 @@ theorem prune_ite {s t : State} {tr : List Leak} {c : Cond} {p q : Prog isa} {v 
 theorem tiled_iff {s t : State} {tr : List Leak} {a b : Nat}
     (ha : a < 8) (hb : b < 8) (hcx : s.gpr .rcx = BitVec.ofNat 64 a)
     (h8 : s.gpr .r8 = BitVec.ofNat 64 b) :
-    Exec isa (MontFnSpecialized.tiled a b) s tr t ↔ Exec isa tiled s tr t := by
+    Exec isa (MontFnSpecialized.tiled a b) s tr t ↔ Exec isa tiledFlat s tr t := by
   have step := cmpIdx_ok ha hb hcx h8
   constructor <;> intro h <;> cases h with
   | seq ec er =>
@@ -54,7 +54,7 @@ theorem tiled_iff {s t : State} {tr : List Leak} {a b : Nat}
 theorem body_iff {s t : State} {tr : List Leak} {a b : Nat}
     (ha : a < 8) (hb : b < 8) (hcx : s.gpr .rcx = BitVec.ofNat 64 a)
     (h8 : s.gpr .r8 = BitVec.ofNat 64 b) :
-    Exec isa (MontFnSpecialized.body a b) s tr t ↔ Exec isa adxBody s tr t := by
+    Exec isa (MontFnSpecialized.body a b) s tr t ↔ Exec isa adxBodyFlat s tr t := by
   constructor <;> intro h <;> cases h with
   | seq ec ei =>
     have hc : ∀ i ∈ instrs (.block alignTest : Prog isa), Taint.clobbers i .rcx = false := by decide
@@ -67,7 +67,7 @@ theorem body_iff {s t : State} {tr : List Leak} {a b : Nat}
 theorem mm_iff {s t : State} {tr : List Leak} {B : Addr} {Z w : Nat} {mi : BitVec 64}
     {o a b : Nat} (hg : Good s B Z w mi) (hZ : slot w 8 ≤ Z)
     (ho : o < 8) (ha : a < 8) (hb : b < 8) :
-    Exec isa (MontFnSpecialized.mm o a b) s tr t ↔ Exec isa (mmFnAdx o a b) s tr t := by
+    Exec isa (MontFnSpecialized.mm o a b) s tr t ↔ Exec isa (mmFnAdxFlat o a b) s tr t := by
   have argsStep := fnArgs_ok s o a b
   constructor <;> intro h <;> cases h with
   | seq ea er =>
@@ -90,7 +90,7 @@ inline site. Executed instructions, states and leakage are unchanged. -/
 def Mont.fnAdxSpecialized : Mont where
   mm := MontFnSpecialized.mm
   ok hg hZ hw hw' _ _ _ ho ha hb ho1 ho2 ha1 ha2 hb1 hb2 hinv hB := by
-    obtain ⟨tr, t, he, post⟩ := Mont.fnAdx.ok hg hZ hw hw' ho ha hb ho1 ho2 ha1 ha2 hb1 hb2 hinv hB
+    obtain ⟨tr, t, he, post⟩ := Mont.fnAdxFlat.ok hg hZ hw hw' ho ha hb ho1 ho2 ha1 ha2 hb1 hb2 hinv hB
     exact ⟨tr, t, (Specialized.mm_iff hg hZ ho ha hb).mpr he, post⟩
   ct := by
     intro o a b use s t tr₁ tr₂ u v ⟨d, hs, ht⟩ es et
@@ -100,7 +100,7 @@ def Mont.fnAdxSpecialized : Mont where
       rcases use with ⟨rfl, rfl, rfl⟩ | ⟨rfl, rfl, rfl⟩ | ⟨rfl, rfl, rfl⟩ | ⟨rfl, rfl, rfl⟩ | ⟨rfl, rfl, rfl⟩ |
         ⟨rfl, rfl, rfl⟩ | ⟨rfl, rfl, rfl⟩ | ⟨rfl, rfl, rfl⟩ | ⟨rfl, rfl, rfl⟩ | ⟨rfl, rfl, rfl⟩ | ⟨rfl, rfl, rfl⟩ |
         ⟨rfl, rfl, rfl⟩ | ⟨rfl, rfl, rfl⟩ | ⟨rfl, rfl, rfl⟩ | ⟨rfl, rfl, rfl⟩ | ⟨rfl, rfl, rfl⟩ <;> decide
-    exact Mont.fnAdx.ct use s t tr₁ tr₂ u v ⟨d, ⟨mi, gs, hZ⟩, ⟨mj, gt, hZt⟩⟩
+    exact Mont.fnAdxFlat.ct use s t tr₁ tr₂ u v ⟨d, ⟨mi, gs, hZ⟩, ⟨mj, gt, hZt⟩⟩
       ((Specialized.mm_iff gs hZ bounds.1 bounds.2.1 bounds.2.2).mp es)
       ((Specialized.mm_iff gt hZt bounds.1 bounds.2.1 bounds.2.2).mp et)
 

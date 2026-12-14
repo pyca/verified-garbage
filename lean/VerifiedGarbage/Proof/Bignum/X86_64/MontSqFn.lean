@@ -4,6 +4,7 @@ public import VerifiedGarbage.Proof.Bignum.X86_64.MontSq
 public import VerifiedGarbage.Proof.Bignum.X86_64.MontFnAdxCT
 public import VerifiedGarbage.Impl.Bignum.X86_64.MontFnLazy
 import VerifiedGarbage.Proof.Framework.RelCTAssoc
+import VerifiedGarbage.Proof.Framework.KernelRfl
 import VerifiedGarbage.Proof.Framework.Offset
 import VerifiedGarbage.Proof.Framework.RegionsSub
 meta import VerifiedGarbage.Proof.Bignum.X86_64.MontSq
@@ -492,6 +493,22 @@ namespace VG.Proof.Bignum.X86_64
 open VG VG.X86_64 VG.Impl.Bignum.X86_64 VG.Impl.Bignum.X86_64.Public VG.Impl.Bignum.X86_64.MontFn
 open VG.Proof.MlKem.X86_64
 
+/-- `tiledLazy` with the call of `vg_rsa_mont_mul_adx_tiles` in place, as the
+proofs take it (`tiledFlat`'s, with the lazy final subtraction). -/
+def tiledLazyFlat : Prog isa :=
+  .seq (.block [.alu .cmp .rcx (.reg .r8)])
+    (.seq (.ite .e (AdxTiledSquare.rawSquareBare xA) (AdxTiledProduct.rawProductBare xA xB))
+      (AdxTiledProduct.redcLazy xO))
+
+/-- `adxBodyLazy` with `tiledLazyFlat`. -/
+def adxBodyLazyFlat : Prog isa :=
+  .seq (.block alignTest)
+    (.ite .e tiledLazyFlat (.seq (.block basesR) (.seq zeroAccLoop (.seq rounds (.seq subMod selectAcc)))))
+
+/-- `mulAdxLazy` with `tiledLazyFlat`. -/
+def mulAdxLazyFlat : Prog isa :=
+  .seq (.block (enter ++ slotsIn)) (.seq adxBodyLazyFlat (.block restore))
+
 /-- `adxBodyLazy`: `adxBody_ok` without `[b] < m`, and so without `[o] < m`. -/
 theorem adxBodyLazy_ok {s : State} {B : Addr} {Z w : Nat} {minv : BitVec 64} (hs : Scr s B Z)
     (hdi : s.gpr .rdi = B) (hH : Hdr s.mem B w minv) (hZ : slot w 8 ≤ Z) (hw : 2 ≤ w) (hw' : w < 2 ^ 31)
@@ -500,11 +517,11 @@ theorem adxBodyLazy_ok {s : State} {B : Addr} {Z w : Nat} {minv : BitVec 64} (hs
     (hdx : s.gpr .rdx = BitVec.ofNat 64 o) (hcx : s.gpr .rcx = BitVec.ofNat 64 a)
     (h8 : s.gpr .r8 = BitVec.ofNat 64 b)
     (hinv : ((word s.mem B (slot w aN)).toNat * minv.toNat + 1) % 2 ^ 64 = 0) :
-    WP isa adxBodyLazy s fun t =>
+    WP isa adxBodyLazyFlat s fun t =>
       wv t.mem B (slot w o) w * 2 ^ (64 * w) % wv s.mem B (slot w aN) w =
         wv s.mem B (slot w a) w * wv s.mem B (slot w b) w % wv s.mem B (slot w aN) w ∧
       (∃ m, Outside B (8 * sFn 12) 32 s.mem m ∧ Arrays B w [aAcc, aTmp, o] m t.mem) ∧ Keep mmRegs s t := by
-  unfold adxBodyLazy
+  unfold adxBodyLazyFlat
   refine WP.seq (WP.mono (alignTest_ok hs hdi hH hZ) fun s₁ ⟨hz, hm₁, k₁⟩ => ?_)
   obtain hs₁ := hs.congr k₁.2.2
   obtain hdi₁ : s₁.gpr .rdi = B := (k₁.gpr (by decide)).trans hdi
@@ -519,7 +536,7 @@ theorem adxBodyLazy_ok {s : State} {B : Addr} {Z w : Nat} {minv : BitVec 64} (hs
   by_cases h8w : AlignOk w
   · refine WP.ite true (by simp [eval, hz, h8w]) (fun _ => ?_) (by simp)
     obtain ⟨h8w, h8w', -⟩ := h8w
-    unfold tiledLazy
+    unfold tiledLazyFlat
     obtain hcx₁ : s₁.gpr .rcx = BitVec.ofNat 64 a := (k₁.gpr (by decide)).trans hcx
     obtain h8₁ : s₁.gpr .r8 = BitVec.ofNat 64 b := (k₁.gpr (by decide)).trans h8
     refine WP.seq (WP.mono (cmpIdx_ok ha hb hcx₁ h8₁) fun s₂ ⟨hz₂, hm₂, _, k₂⟩ => ?_)
@@ -573,7 +590,7 @@ theorem mulAdxLazy_ok {s : State} {B : Addr} {Z w : Nat} {minv : BitVec 64} (hs 
     (ha2 : a ≠ aTmp) (hb1 : b ≠ aAcc) (hb2 : b ≠ aTmp) (hdx : (s.gpr .rdx).setWidth 32 = BitVec.ofNat 32 o)
     (hcx : (s.gpr .rcx).setWidth 32 = BitVec.ofNat 32 a) (h8 : (s.gpr .r8).setWidth 32 = BitVec.ofNat 32 b)
     (hinv : ((word s.mem B (slot w aN)).toNat * minv.toNat + 1) % 2 ^ 64 = 0) :
-    WP isa mulAdxLazy s fun t =>
+    WP isa mulAdxLazyFlat s fun t =>
       wv t.mem B (slot w o) w * 2 ^ (64 * w) % wv s.mem B (slot w aN) w =
         wv s.mem B (slot w a) w * wv s.mem B (slot w b) w % wv s.mem B (slot w aN) w ∧
       Arrays B w [aAcc, aTmp, o] s.mem t.mem ∧ Keep mmRegs s t ∧
@@ -584,7 +601,7 @@ theorem mulAdxLazy_ok {s : State} {B : Addr} {Z w : Nat} {minv : BitVec 64} (hs 
   obtain sl : ∀ j < 8, slot w j + 8 * (w + 2) ≤ Z := fun j hj => Nat.le_trans (slot_le hj) hZ
   obtain s0 : ∀ j, slot w 0 ≤ slot w j := fun j => by unfold slot; omega_arith
   obtain hZ32 : 8 * 32 ≤ Z := by have := hdr_lt_slot w 0 (show 31 < 32 by decide); have := sl 0 (by decide); omega_arith
-  unfold mulAdxLazy
+  unfold mulAdxLazyFlat
   refine WP.seq (WP.mono (adxHead_ok hs hdi hH hZ ho ha hb hdx hcx h8) fun s₁ ⟨hm₁, hdx₁, hcx₁, h8₁, k₁, sv, x3, x4, x5, x6, x7⟩ => ?_)
   obtain hs₁ := hs.congr k₁.2.2
   obtain hdi₁ : s₁.gpr .rdi = B := (k₁.gpr (by decide)).trans hdi
@@ -699,7 +716,8 @@ end
 # `vg_rsa_lazy_mont_mul_adx`: constant time
 
 `vg_rsa_mont_mul_adx`'s proof, with the lazy reduction of the tiles
-(`AdxTiledProduct.redcLazy_ct`).
+(`AdxTiledProduct.redcLazy_ct`), for the code with its call in place
+(`mulAdxLazyFlat`).
 -/
 
 @[expose] public section
@@ -711,8 +729,8 @@ open VG.Proof.MlKem.X86_64
 
 /-- The tiles, with the lazy reduction. -/
 theorem tiledLazy_ct : RelCT isa (Two fun d s => (AdxMid d s ∧ s.zf = some (decide (AlignOk d.w))) ∧
-    isa.eval .e s = some true) tiledLazy fun _ _ => True := by
-  unfold tiledLazy
+    isa.eval .e s = some true) tiledLazyFlat fun _ _ => True := by
+  unfold tiledLazyFlat
   refine RelCT.seq (two_piece (Ψ := fun d s => (AdxMid d s ∧ AlignOk d.w) ∧ s.zf = some (decide (d.a = d.b)))
     [.rcx, .r8] (fun d s₁ s₂ h₁ h₂ r hr => pins_adxMid d s₁ s₂ h₁.1.1 h₂.1.1 r (by
       simp only [List.mem_cons, List.not_mem_nil, or_false] at hr ⊢; rcases hr with rfl | rfl <;> simp))
@@ -753,8 +771,8 @@ theorem tiledLazy_ct : RelCT isa (Two fun d s => (AdxMid d s ∧ s.zf = some (de
       _ _ _ _ _ _ ⟨(), goodV_of_mid h₁ hZ hA, goodV_of_mid h₂ hZ hA⟩ e₁' e₂'
     exact ⟨ht, ⟨d, hZ, hA⟩, u₁, u₂⟩
 
-theorem adxBodyLazy_ct : RelCT isa (Two AdxMid) adxBodyLazy fun _ _ => True := by
-  unfold adxBodyLazy
+theorem adxBodyLazy_ct : RelCT isa (Two AdxMid) adxBodyLazyFlat fun _ _ => True := by
+  unfold adxBodyLazyFlat
   refine RelCT.seq (two_piece (Ψ := fun d s => AdxMid d s ∧ s.zf = some (decide (AlignOk d.w))) [.rdi]
     (fun d s₁ s₂ h₁ h₂ r hr => pins_adxMid d s₁ s₂ h₁ h₂ r (by
       simp only [List.mem_cons, List.not_mem_nil, or_false] at hr ⊢; simp [hr])) (by taint_decide) ?_)
@@ -765,7 +783,7 @@ theorem adxBodyLazy_ct : RelCT isa (Two AdxMid) adxBodyLazy fun _ _ => True := b
     ⟨⟨AdxIn.of_keep hm hm' k (k.gpr (by decide)) (by decide), hm' ▸ hv⟩, hz⟩
 
 /-- `vg_rsa_lazy_mont_mul_adx` after the head. -/
-theorem adxTailLazy_ct : RelCT isa (Two AdxMid) (.seq adxBodyLazy (.block restore)) fun _ _ => True :=
+theorem adxTailLazy_ct : RelCT isa (Two AdxMid) (.seq adxBodyLazyFlat (.block restore)) fun _ _ => True :=
   RelCT.seq (RelCT.keepRdi (f := CallData.B) adxBodyLazy_ct (by rw [← Code.allInstrs_eq]; decide +kernel)
     fun _ _ h => h.1.2.1)
     (two_taint [.rdi] (fun _ _ _ h₁ h₂ r hr => by
@@ -835,16 +853,40 @@ namespace VG.Proof.Bignum.X86_64
 open VG VG.X86_64 VG.Impl.Bignum.X86_64 VG.Impl.Bignum.X86_64.Public VG.Impl.Bignum.X86_64.MontFn
 open VG.Proof.MlKem.X86_64
 
-/-- The call of `vg_rsa_lazy_mont_mul_adx`, inlined. -/
-def mmFnAdxLazy (o a b : Nat) : Prog isa := (call "vg_rsa_lazy_mont_mul_adx" mulAdxLazy o a b).inline
+theorem mulAdxLazy_inlineAll : mulAdxLazy.inlineAll = mulAdxWith (tiledWith (Adx.lazy8 xO)) := by
+  kernel_rfl
 
-theorem mmFnAdxLazy_eq (o a b : Nat) : mmFnAdxLazy o a b = .seq (.block (args o a b)) mulAdxLazy := rfl
+theorem mulAdxLazy_flat : SameRuns mulAdxLazy.inlineAll mulAdxLazyFlat := by
+  rw [mulAdxLazy_inlineAll]
+  exact mulAdxWith_same (tiledWith_flat _)
 
-theorem mmFnAdxLazy_ct {o a b : Nat} (op : Opnds o a b) {hc : VG.Taint.Hint VG.X86_64.Taint.T}
+theorem mulAdxLazyFlat_same : SameRuns mulAdxLazyFlat mulAdxLazy.inlineAll := by
+  rw [mulAdxLazy_inlineAll]
+  exact mulAdxWith_same (tiledWith_of_flat _)
+
+/-- The call of `vg_rsa_lazy_mont_mul_adx`, inlined at every depth. -/
+def mmFnAdxLazy (o a b : Nat) : Prog isa := (call "vg_rsa_lazy_mont_mul_adx" mulAdxLazy o a b).inlineAll
+
+theorem mmFnAdxLazy_eq (o a b : Nat) : mmFnAdxLazy o a b = .seq (.block (args o a b)) mulAdxLazy.inlineAll := rfl
+
+/-- The call of `vg_rsa_lazy_mont_mul_adx`, with its code as the proofs take it. -/
+def mmFnAdxLazyFlat (o a b : Nat) : Prog isa := .seq (.block (args o a b)) mulAdxLazyFlat
+
+theorem mmFnAdxLazyFlat_eq (o a b : Nat) : mmFnAdxLazyFlat o a b = .seq (.block (args o a b)) mulAdxLazyFlat := rfl
+
+/-- Squarings by code with the same runs as `M`'s. -/
+def MontS.ofSame (M : MontS) (mm : Prog isa) (h : SameRuns M.mm mm) (h' : SameRuns mm M.mm) : MontS where
+  mm := mm
+  bd := M.bd
+  le := M.le
+  ok hg hZ hw hw' hinv hY := WP.same h (M.ok hg hZ hw hw' hinv hY)
+  ct := RelCT.of_same h' M.ct
+
+theorem mmFnAdxLazyFlat_ct {o a b : Nat} (op : Opnds o a b) {hc : VG.Taint.Hint VG.X86_64.Taint.T}
     (h : (taint.check (Taint.ofRegs [.rdi]) (.seq (.block (args o a b)) (.block (enter ++ slotsIn))) hc).isSome = true) :
-    RelCT isa (Two GoodW) (mmFnAdxLazy o a b) fun _ _ => True := by
-  rw [mmFnAdxLazy_eq]
-  unfold mulAdxLazy
+    RelCT isa (Two GoodW) (mmFnAdxLazyFlat o a b) fun _ _ => True := by
+  rw [mmFnAdxLazyFlat_eq]
+  unfold mulAdxLazyFlat
   refine RelCT.assoc (RelCT.seq (two_piece (Ψ := fun L s => AdxMid ⟨L.B, L.Z, L.w, o, a, b⟩ s) [.rdi] pins_goodW h
     fun L s ⟨_, hg, hZ⟩ => ?_) (two_map (fun L : Ws => (⟨L.B, L.Z, L.w, o, a, b⟩ : CallData)) (fun _ _ h => h)
       adxTailLazy_ct))
@@ -870,13 +912,14 @@ def MontS.fnLazy : MontS where
       wv_lt _ _ _ _, h2, h3, (k.trans k').mono (by decide)⟩
   ct := Mont.fnBase.ct (.inr (.inl ⟨rfl, rfl, rfl⟩))
 
-/-- Squarings by calls of `vg_rsa_lazy_mont_mul_adx`, inlined. -/
-def MontS.fnLazyAdx : MontS where
-  mm := mmFnAdxLazy aY aY aY
+/-- Squarings by calls of `vg_rsa_lazy_mont_mul_adx`, with its code as the
+proofs take it. -/
+def MontS.fnLazyAdxFlat : MontS where
+  mm := mmFnAdxLazyFlat aY aY aY
   bd _ R := R
   le h := h
   ok hg hZ hw hw' hinv _ := by
-    rw [mmFnAdxLazy_eq]
+    rw [mmFnAdxLazyFlat_eq]
     refine WP.seq (WP.mono (fnArgs_ok _ _ _ _) fun t ⟨hdx, hcx, h8, hm, k⟩ => ?_)
     rw [← hm] at hinv ⊢
     refine WP.mono (mulAdxLazy_ok (hg.scr.congr k.2.2) ((k.gpr (by decide)).trans hg.rdi) (hm ▸ hg.hdr) hZ hw hw'
@@ -884,6 +927,11 @@ def MontS.fnLazyAdx : MontS where
       hdx hcx h8 hinv) fun t' ⟨h2, h3, k', _⟩ => ?_
     exact ⟨⟨hg.scr.congr ((k.trans k').2.2), ((k.trans k').gpr (by decide)).trans hg.rdi, h3.hdr (hm ▸ hg.hdr)⟩,
       wv_lt _ _ _ _, h2, h3, (k.trans k').mono (by decide)⟩
-  ct := by exact mmFnAdxLazy_ct (by unfold Opnds; decide) (by taint_decide)
+  ct := by exact mmFnAdxLazyFlat_ct (by unfold Opnds; decide) (by taint_decide)
+
+/-- Squarings by calls of `vg_rsa_lazy_mont_mul_adx`, inlined at every depth. -/
+def MontS.fnLazyAdx : MontS :=
+  MontS.fnLazyAdxFlat.ofSame (mmFnAdxLazy aY aY aY) (SameRuns.seq (.refl _) mulAdxLazyFlat_same)
+    (SameRuns.seq (.refl _) mulAdxLazy_flat)
 
 end VG.Proof.Bignum.X86_64

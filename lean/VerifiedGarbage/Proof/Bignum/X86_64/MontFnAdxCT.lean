@@ -26,6 +26,9 @@ meta import VerifiedGarbage.Proof.Bignum.X86_64.AdxTiledSquareRaw
 meta import VerifiedGarbage.Proof.Framework.X86_64.VecKeep
 meta import VerifiedGarbage.Proof.Bignum.X86_64.AdxTiledRaw
 meta import VerifiedGarbage.Proof.Bignum.X86_64.Loop
+public import VerifiedGarbage.Proof.Framework.X86_64.Parts
+import VerifiedGarbage.Proof.Framework.KernelRfl
+meta import VerifiedGarbage.Proof.Framework.X86_64.Parts
 
 /-! ### `Bignum.X86_64.MontFnAdx`, which this module and modules that import it used -/
 
@@ -51,6 +54,23 @@ namespace VG.Proof.Bignum.X86_64
 
 open VG VG.X86_64 VG.Impl.Bignum.X86_64 VG.Impl.Bignum.X86_64.Public VG.Impl.Bignum.X86_64.MontFn
 open VG.Proof.MlKem.X86_64
+
+/-- `tiled` with the call of `vg_rsa_mont_mul_adx_tiles` in place, with the
+load of `m`'s base and the final subtraction nested as the proofs take them
+(`tiledI_flat` and `tiledFlat_I` relate the two). -/
+def tiledFlat : Prog isa :=
+  .seq (.block [.alu .cmp .rcx (.reg .r8)])
+    (.seq (.ite .e (AdxTiledSquare.rawSquareBare xA) (AdxTiledProduct.rawProductBare xA xB))
+      (AdxTiledProduct.redcFinish xO))
+
+/-- `adxBody` with `tiledFlat`. -/
+def adxBodyFlat : Prog isa :=
+  .seq (.block alignTest)
+    (.ite .e tiledFlat (.seq (.block basesR) (.seq zeroAccLoop (.seq rounds (.seq subMod selectAcc)))))
+
+/-- `mulAdx` with `tiledFlat`. -/
+def mulAdxFlat : Prog isa :=
+  .seq (.block (enter ++ slotsIn)) (.seq adxBodyFlat (.block restore))
 
 /-- The head's memory: the bases of `o`, `a` and `b` in the slots of `xO`,
 `xA` and `xB`. -/
@@ -221,12 +241,12 @@ theorem adxBody_ok {s : State} {B : Addr} {Z w : Nat} {minv : BitVec 64} (hs : S
     (h8 : s.gpr .r8 = BitVec.ofNat 64 b)
     (hinv : ((word s.mem B (slot w aN)).toNat * minv.toNat + 1) % 2 ^ 64 = 0)
     (hB : wv s.mem B (slot w b) w < wv s.mem B (slot w aN) w) :
-    WP isa adxBody s fun t =>
+    WP isa adxBodyFlat s fun t =>
       wv t.mem B (slot w o) w < wv s.mem B (slot w aN) w ∧
       wv t.mem B (slot w o) w * 2 ^ (64 * w) % wv s.mem B (slot w aN) w =
         wv s.mem B (slot w a) w * wv s.mem B (slot w b) w % wv s.mem B (slot w aN) w ∧
       (∃ m, Outside B (8 * sFn 12) 32 s.mem m ∧ Arrays B w [aAcc, aTmp, o] m t.mem) ∧ Keep mmRegs s t := by
-  unfold adxBody
+  unfold adxBodyFlat
   refine WP.seq (WP.mono (alignTest_ok hs hdi hH hZ) fun s₁ ⟨hz, hm₁, k₁⟩ => ?_)
   obtain hs₁ := hs.congr k₁.2.2
   obtain hdi₁ : s₁.gpr .rdi = B := (k₁.gpr (by decide)).trans hdi
@@ -243,7 +263,7 @@ theorem adxBody_ok {s : State} {B : Addr} {Z w : Nat} {minv : BitVec 64} (hs : S
   by_cases h8w : AlignOk w
   · refine WP.ite true (by simp [eval, hz, h8w]) (fun _ => ?_) (by simp)
     obtain ⟨h8w, h8w', -⟩ := h8w
-    unfold tiled
+    unfold tiledFlat
     obtain hcx₁ : s₁.gpr .rcx = BitVec.ofNat 64 a := (k₁.gpr (by decide)).trans hcx
     obtain h8₁ : s₁.gpr .r8 = BitVec.ofNat 64 b := (k₁.gpr (by decide)).trans h8
     refine WP.seq (WP.mono (cmpIdx_ok ha hb hcx₁ h8₁) fun s₂ ⟨hz₂, hm₂, _, k₂⟩ => ?_)
@@ -455,7 +475,8 @@ theorem adxHead_ok {s : State} {B : Addr} {Z w : Nat} {minv : BitVec 64} (hs : S
   exact ⟨hm₁, (k₁.gpr (by decide)).trans hdx₀, (k₁.gpr (by decide)).trans hcx₀,
     (k₁.gpr (by decide)).trans h8₀, (k₀.trans k₁).mono (by decide), sv.of_keep k₀ (by decide), x3, x4, x5, x6, x7⟩
 
-/-- `vg_rsa_mont_mul_adx`'s code: what `mulBase_ok` says of `vg_rsa_mont_mul`'s. -/
+/-- `vg_rsa_mont_mul_adx`'s code, with its call in place (`mulAdxFlat`): what
+`mulBase_ok` says of `vg_rsa_mont_mul`'s. -/
 theorem mulAdx_ok {s : State} {B : Addr} {Z w : Nat} {minv : BitVec 64} (hs : Scr s B Z)
     (hdi : s.gpr .rdi = B) (hH : Hdr s.mem B w minv) (hZ : slot w 8 ≤ Z) (hw : 2 ≤ w) (hw' : w < 2 ^ 31)
     {o a b : Nat} (ho : o < 8) (ha : a < 8) (hb : b < 8) (ho1 : o ≠ aAcc) (ho2 : o ≠ aTmp) (ha1 : a ≠ aAcc)
@@ -463,7 +484,7 @@ theorem mulAdx_ok {s : State} {B : Addr} {Z w : Nat} {minv : BitVec 64} (hs : Sc
     (hcx : (s.gpr .rcx).setWidth 32 = BitVec.ofNat 32 a) (h8 : (s.gpr .r8).setWidth 32 = BitVec.ofNat 32 b)
     (hinv : ((word s.mem B (slot w aN)).toNat * minv.toNat + 1) % 2 ^ 64 = 0)
     (hB : wv s.mem B (slot w b) w < wv s.mem B (slot w aN) w) :
-    WP isa mulAdx s fun t =>
+    WP isa mulAdxFlat s fun t =>
       wv t.mem B (slot w o) w < wv s.mem B (slot w aN) w ∧
       wv t.mem B (slot w o) w * 2 ^ (64 * w) % wv s.mem B (slot w aN) w =
         wv s.mem B (slot w a) w * wv s.mem B (slot w b) w % wv s.mem B (slot w aN) w ∧
@@ -475,7 +496,7 @@ theorem mulAdx_ok {s : State} {B : Addr} {Z w : Nat} {minv : BitVec 64} (hs : Sc
   obtain sl : ∀ j < 8, slot w j + 8 * (w + 2) ≤ Z := fun j hj => Nat.le_trans (slot_le hj) hZ
   obtain s0 : ∀ j, slot w 0 ≤ slot w j := fun j => by unfold slot; omega_arith
   obtain hZ32 : 8 * 32 ≤ Z := by have := hdr_lt_slot w 0 (show 31 < 32 by decide); have := sl 0 (by decide); omega_arith
-  unfold mulAdx
+  unfold mulAdxFlat
   refine WP.seq (WP.mono (adxHead_ok hs hdi hH hZ ho ha hb hdx hcx h8) fun s₁ ⟨hm₁, hdx₁, hcx₁, h8₁, k₁, sv, x3, x4, x5, x6, x7⟩ => ?_)
   obtain hs₁ := hs.congr k₁.2.2
   obtain hdi₁ : s₁.gpr .rdi = B := (k₁.gpr (by decide)).trans hdi
@@ -600,8 +621,8 @@ def TiledMid (x : TiledData) (s : State) : Prop :=
 
 /-- The tiles. -/
 theorem tiled_ct : RelCT isa (Two fun d s => (AdxMid d s ∧ s.zf = some (decide (AlignOk d.w))) ∧
-    isa.eval .e s = some true) tiled fun _ _ => True := by
-  unfold tiled
+    isa.eval .e s = some true) tiledFlat fun _ _ => True := by
+  unfold tiledFlat
   refine RelCT.seq (two_piece (Ψ := fun d s => (AdxMid d s ∧ AlignOk d.w) ∧ s.zf = some (decide (d.a = d.b)))
     [.rcx, .r8] (fun d s₁ s₂ h₁ h₂ r hr => pins_adxMid d s₁ s₂ h₁.1.1 h₂.1.1 r (by
       simp only [List.mem_cons, List.not_mem_nil, or_false] at hr ⊢; rcases hr with rfl | rfl <;> simp))
@@ -653,8 +674,8 @@ theorem fallback_ct : RelCT isa (Two fun d s => (AdxMid d s ∧ s.zf = some (dec
   exact WP.mono (basesR_ok hs hdi hH hZ ho ha hb hdx hcx h8) fun t ⟨u1, u2, u3, u4, u5, u6, _, u8, _⟩ =>
     ⟨u1, u2, u3, u4, u5, u6, u8⟩
 
-theorem adxBody_ct : RelCT isa (Two AdxMid) adxBody fun _ _ => True := by
-  unfold adxBody
+theorem adxBody_ct : RelCT isa (Two AdxMid) adxBodyFlat fun _ _ => True := by
+  unfold adxBodyFlat
   refine RelCT.seq (two_piece (Ψ := fun d s => AdxMid d s ∧ s.zf = some (decide (AlignOk d.w))) [.rdi]
     (fun d s₁ s₂ h₁ h₂ r hr => pins_adxMid d s₁ s₂ h₁ h₂ r (by
       simp only [List.mem_cons, List.not_mem_nil, or_false] at hr ⊢; simp [hr])) (by taint_decide) ?_)
@@ -675,7 +696,7 @@ theorem RelCT.keepRdi {α : Type} {Φ : α → State → Prop} {c : Prog isa} {f
     (Exec.gpr hc' e₂).trans (hΦ a _ h₂)⟩
 
 /-- `vg_rsa_mont_mul_adx` after the head. -/
-theorem adxTail_ct : RelCT isa (Two AdxMid) (.seq adxBody (.block restore)) fun _ _ => True :=
+theorem adxTail_ct : RelCT isa (Two AdxMid) (.seq adxBodyFlat (.block restore)) fun _ _ => True :=
   RelCT.seq (RelCT.keepRdi (f := CallData.B) adxBody_ct (by rw [← Code.allInstrs_eq]; decide +kernel)
     fun _ _ h => h.1.2.1)
     (two_taint [.rdi] (fun _ _ _ h₁ h₂ r hr => by
@@ -691,3 +712,76 @@ theorem AdxMid.of_head {s t : State} {B : Addr} {Z w : Nat} {minv : BitVec 64} (
     hm ▸ headMem_ops _ _ _ _ _ _⟩
 
 end VG.Proof.Bignum.X86_64
+
+/-!
+# `vg_rsa_mont_mul_adx` with its call inlined
+
+`mulAdx` calls `vg_rsa_mont_mul_adx_tiles` (`tilesCall`): inlined
+(`Code.inlineAll`), it runs as `mulAdxFlat`, whose final subtraction is
+nested in the reduction rather than after the call's code, and leaks the
+same.
+-/
+
+@[expose] public section
+
+namespace VG.Proof.Bignum.X86_64
+
+open VG VG.X86_64 VG.Impl.Bignum.X86_64 VG.Impl.Bignum.X86_64.Public VG.Impl.Bignum.X86_64.MontFn
+
+theorem SameRuns.assocL {a b c : Prog isa} : SameRuns (.seq (.seq a b) c) (.seq a (.seq b c)) := by
+  intro s t s' h
+  cases h with
+  | seq h₁ h₂ =>
+    cases h₁ with
+    | seq h₃ h₄ => rw [List.append_assoc]; exact .seq h₃ (.seq h₄ h₂)
+
+theorem SameRuns.assocR {a b c : Prog isa} : SameRuns (.seq a (.seq b c)) (.seq (.seq a b) c) := by
+  intro s t s' h
+  cases h with
+  | seq h₁ h₂ =>
+    cases h₂ with
+    | seq h₃ h₄ => rw [← List.append_assoc]; exact .seq (.seq h₁ h₃) h₄
+
+/-- A relation of the runs of code, from that of code with the same runs. -/
+theorem RelCT.of_same {P Q : State → State → Prop} {a b : Prog isa} (h : SameRuns a b) (hb : RelCT isa P b Q) :
+    RelCT isa P a Q :=
+  fun s₁ s₂ t₁ t₂ s₁' s₂' hp e₁ e₂ => hb s₁ s₂ t₁ t₂ s₁' s₂' hp (h _ _ _ e₁) (h _ _ _ e₂)
+
+/-- The tiles, the call's code and then the final subtraction (`f`). -/
+def tiledWith (f : Prog isa) : Prog isa := .seq tilesBody f
+
+theorem tiledWith_flat (f : Prog isa) :
+    SameRuns (tiledWith f) (.seq (.block [.alu .cmp .rcx (.reg .r8)])
+      (.seq (.ite .e (AdxTiledSquare.rawSquareBare xA) (AdxTiledProduct.rawProductBare xA xB))
+        (.seq AdxRotate8.redc (.seq (.block [.mov .r10 (.mem (hdr (sArr Public.aN)))]) f)))) := by
+  unfold tiledWith tilesBody
+  exact SameRuns.assocL.trans (SameRuns.seq (.refl _) (SameRuns.assocL.trans (SameRuns.seq (.refl _) SameRuns.assocL)))
+
+theorem tiledWith_of_flat (f : Prog isa) :
+    SameRuns (.seq (.block [.alu .cmp .rcx (.reg .r8)])
+      (.seq (.ite .e (AdxTiledSquare.rawSquareBare xA) (AdxTiledProduct.rawProductBare xA xB))
+        (.seq AdxRotate8.redc (.seq (.block [.mov .r10 (.mem (hdr (sArr Public.aN)))]) f)))) (tiledWith f) := by
+  unfold tiledWith tilesBody
+  exact (SameRuns.seq (.refl _) ((SameRuns.seq (.refl _) SameRuns.assocR).trans SameRuns.assocR)).trans SameRuns.assocR
+
+/-- The code of a function of the head, `adxBody` with the tiles `t`, and the tail. -/
+def mulAdxWith (t : Prog isa) : Prog isa :=
+  .seq (.block (enter ++ slotsIn)) (.seq (.seq (.block alignTest)
+    (.ite .e t (.seq (.block basesR) (.seq zeroAccLoop (.seq rounds (.seq subMod selectAcc)))))) (.block restore))
+
+theorem mulAdxWith_same {t t' : Prog isa} (h : SameRuns t t') : SameRuns (mulAdxWith t) (mulAdxWith t') :=
+  SameRuns.seq (.refl _) (SameRuns.seq (SameRuns.seq (.refl _) (SameRuns.ite h (.refl _))) (.refl _))
+
+theorem mulAdx_inlineAll : mulAdx.inlineAll = mulAdxWith (tiledWith (Adx.finish8 xO)) := by
+  kernel_rfl
+
+theorem mulAdx_flat : SameRuns mulAdx.inlineAll mulAdxFlat := by
+  rw [mulAdx_inlineAll]
+  exact mulAdxWith_same (tiledWith_flat _)
+
+theorem mulAdxFlat_same : SameRuns mulAdxFlat mulAdx.inlineAll := by
+  rw [mulAdx_inlineAll]
+  exact mulAdxWith_same (tiledWith_of_flat _)
+
+end VG.Proof.Bignum.X86_64
+

@@ -2,6 +2,8 @@ module
 
 public import VerifiedGarbage.Impl.Bignum.X86_64.MontFn
 public import VerifiedGarbage.Impl.Bignum.X86_64.AdxTiledSquare
+public import VerifiedGarbage.Impl.Bignum.X86_64.AdxRotate8
+public import VerifiedGarbage.Impl.Bignum.X86_64.AdxFinish8
 
 /-!
 # Montgomery multiplication as a function, with BMI2 and ADX (x86-64)
@@ -19,8 +21,11 @@ and `xmm7` (so the tiles need not save them), and writes them back before it
 returns, so that it changes only `aAcc`, `aTmp` and `o`. Squares (`a = b`, which the
 indices tell, and so publicly) take the triangular tiles.
 
-As `vg_rsa_mont_mul`, it uses no stack and keeps `rbx`, `rbp` and `r12`–`r15`
-in `xmm8`–`xmm13` while it runs, and moves them back from there.
+It keeps `rbx`, `rbp` and `r12`–`r15` in `xmm8`–`xmm13` while it runs, and
+moves them back from there. The tiles and their reduction are the internal
+function `vg_rsa_mont_mul_adx_tiles` (`tilesCall`), which
+`vg_rsa_lazy_mont_mul_adx` calls too: its call is the 8 bytes of stack the
+function uses.
 -/
 
 @[expose] public section
@@ -59,11 +64,20 @@ def alignTest : List Instr :=
 
 /-- The tiles: the square's if `a = b`, the product's otherwise, then one
 reduction for both, which keeps the function small enough for the decoded
-µop caches of older cores. -/
-def tiled : Prog isa :=
+µop caches of older cores; and the load of `m`'s base into `r10`, for the
+final subtraction, which each caller does its own way. -/
+def tilesBody : Prog isa :=
   .seq (.block [.alu .cmp .rcx (.reg .r8)])
     (.seq (.ite .e (AdxTiledSquare.rawSquareBare xA) (AdxTiledProduct.rawProductBare xA xB))
-      (AdxTiledProduct.redcFinish xO))
+      (.seq AdxRotate8.redc (.block [.mov .r10 (.mem (hdr (sArr Public.aN)))])))
+
+/-- `tilesBody` as the internal function `vg_rsa_mont_mul_adx_tiles`, which
+`vg_rsa_mont_mul_adx` and `vg_rsa_lazy_mont_mul_adx` share (its code uses no
+stack). -/
+def tilesCall : Prog isa := .call "vg_rsa_mont_mul_adx_tiles" tilesBody
+
+/-- The tiles, then the final subtraction. -/
+def tiled : Prog isa := .seq tilesCall (Adx.finish8 xO)
 
 /-- The tiles for `w` a multiple of 8 (below `2^30 + 8`), `montMul` otherwise. -/
 def adxBody : Prog isa :=
