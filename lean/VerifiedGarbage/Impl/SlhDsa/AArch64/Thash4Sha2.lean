@@ -24,10 +24,10 @@ end of a message of `64 + 22 + |M|` bytes, in `nb = (len + 46) / 64`
 blocks at `work[BUF]`, of which it zeroes all `8·nb` quadwords, then
 stores `0x80` after the message's place (at `22 + |M| = len − 26`) and the
 bit length `8·(len + 38)`, big-endian, in the last eight bytes. For each lane,
-it copies the hash value at `work[MID]` to `work[ST]`, copies `ADRSᶜ` a byte
-at a time (`ADRS[3] ‖ ADRS[8 : 16] ‖ ADRS[19] ‖ ADRS[20 : 32]`, at `n` in
-the lane) and `M` a quadword at a time (`|M| = len − 48`, a positive multiple
-of 8) over the start of the blocks, which keeps the padding, compresses the
+it copies the hash value at `work[MID]` to `work[ST]`, copies `ADRSᶜ`
+(`ADRS[3] ‖ ADRS[8 : 16] ‖ ADRS[19] ‖ ADRS[20 : 32]`, at `n` in the lane)
+with two byte, two quadword and a word move, and `M` a quadword at a time
+(`|M| = len − 48`, a positive multiple of 8), over the start of the blocks, which keeps the padding, compresses the
 blocks into `work[ST]`, and writes the first four words of the hash value,
 big-endian, to its output.
 
@@ -142,11 +142,20 @@ def padding : Prog isa :=
 /-- The index in the lane of byte `j < 22` of `ADRSᶜ`: `ADRS` is at 16. -/
 def adrsIdx (j : Nat) : Nat := if j = 0 then 19 else if j < 9 then 23 + j else if j = 9 then 35 else 26 + j
 
+/-- `ADRSᶜ` of the lane at `x20` to `work[BUF]`: its bytes 0 and 9 a byte at
+a time, its bytes 1–8 (`ADRS[8 : 16]`) as a quadword, 10–13 as a word and
+14–21 as a quadword, the stores' addresses in `x12`. -/
+def adrsC : List Instr :=
+  [.ldrb .x9 .x20 19, .strb .x9 .x19 oBuf,
+    .ldr .x .x9 .x20 24, .addImm .x .x12 .x19 (oBuf + 1), .str .x .x9 .x12 0,
+    .ldrb .x9 .x20 35, .strb .x9 .x19 (oBuf + 9),
+    .ldr .w .x9 .x20 36, .addImm .x .x12 .x19 (oBuf + 10), .str .w .x9 .x12 0,
+    .ldr .x .x9 .x20 40, .addImm .x .x12 .x19 (oBuf + 14), .str .x .x9 .x12 0]
+
 /-- The hash value after the key's block to `work[ST]`, and `ADRSᶜ` of the
-lane at `x20` to `work[BUF]`, a byte at a time. -/
+lane at `x20` to `work[BUF]`. -/
 def laneHead : List Instr :=
-  (List.range 4).flatMap (fun i => [.ldr .x .x9 .x19 (oMid + 8 * i), .str .x .x9 .x19 (oSt + 8 * i)]) ++
-  (List.range 22).flatMap fun j => [.ldrb .x9 .x20 (adrsIdx j), .strb .x9 .x19 (oBuf + j)]
+  (List.range 4).flatMap (fun i => [.ldr .x .x9 .x19 (oMid + 8 * i), .str .x .x9 .x19 (oSt + 8 * i)]) ++ adrsC
 
 /-- `M`, `(len − 48) / 8` quadwords from `x20 + 48`, to `work[BUF + 22]`. -/
 def msgCopy : Prog isa :=

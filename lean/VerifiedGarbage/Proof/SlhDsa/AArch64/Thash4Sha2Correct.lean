@@ -202,7 +202,7 @@ theorem lane_ok (C : Proof.Sha256.AArch64.Compress) (hp : Thash4Pre sha2Fam 16 �
   refine WP.seq (WP.block_append (WP.mono (midCopy_ok hp h.base h.mid 4 (Nat.le_refl _)) fun t₁ ⟨k₁, c₁, f₁⟩ => ?_))
   have hl₁ : ∀ j < len σ, t₁.mem (laneP σ k + BitVec.ofNat 64 j) = σ.mem (laneP σ k + BitVec.ofNat 64 j) :=
     fun j hj => by rw [k₁.lane hp hk4 (by omega), h.lanes k (Nat.le_refl _) hk4 j (by omega)]
-  refine WP.mono (adrsC_ok hp k₁.base hk4 (by rw [k₁.x20, h.x20]) hl₁ 22 (Nat.le_refl _)) fun t₂ ⟨k₂, c₂, f₂⟩ => ?_
+  refine WP.mono (adrsC_ok hp k₁.base hk4 (by rw [k₁.x20, h.x20]) hl₁) fun t₂ ⟨k₂, c₂, f₂⟩ => ?_
   have hl₂ : ∀ j < len σ, t₂.mem (laneP σ k + BitVec.ofNat 64 j) = σ.mem (laneP σ k + BitVec.ofNat 64 j) :=
     fun j hj => by rw [k₂.lane hp hk4 (by omega), hl₁ j hj]
   -- `M`
