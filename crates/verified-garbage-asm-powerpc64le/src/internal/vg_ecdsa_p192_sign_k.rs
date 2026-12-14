@@ -36,8 +36,8 @@ bl {vg_p192_mul_mod_p}
 bl {vg_p192_add_mod_n}
 .base64 "uAOAOCgDoDgwAcA4"
 bl {vg_p192_mul_mod_n}
-bl {vg_ec3_check_d}
-bl {vg_ec3_check_k}
+bl vg_ec3_check_d_b
+bl vg_ec3_check_k_b
 .base64 "oAOj6KgDg+h4I6V8sAOD6HgjpXwAAIA4UCCFfHgrhHzgD4R4AACgOFAopHxgBIPoOCiEfGAEg/g="
 bl {vg_p192_inv_mod_n}
 .base64 "0AOAOKADoDgwAcA4"
@@ -54,14 +54,13 @@ bl {vg_p192_add_mod_n}
 bl {vg_p192_mul_mod_n}
 .base64 "SASAODAEoDigAMA4"
 bl {vg_p192_mul_mod_n}
-.base64 "SASj6FAEg+h4I6V8WASD6HgjpXwAAIA4UCCFfHgrhHzgD4R4AACgOFAopHxgBIPoOCiEfGAEg/hgBEPpoAOD6DhQhHwQAMA4KDWOfKgDg+g4UIR8CADAOCg1jnywA4PoOFCEfAAAwDgoNY58SASD6DhQhHwoAMA4KDWOfFAEg+g4UIR8IADAOCg1jnxYBIPoOFCEfBgAwDgoNY58AQCAODggRH0QAAPopgMIfAAAw+kIAOPreCODfCAAgE4=""#,
+.base64 "SASj6FAEg+h4I6V8WASD6HgjpXwAAIA4UCCFfHgrhHzgD4R4AACgOFAopHxgBIPoOCiEfGAEg/hgBEPpoAOD6DhQhHwQAMA4KDWOfKgDg+g4UIR8CADAOCg1jnywA4PoOFCEfAAAwDgoNY58SASD6DhQhHwoAMA4KDWOfFAEg+g4UIR8IADAOCg1jnxYBIPoOFCEfBgAwDgoNY58AQCAODggRH0QAAPopgMIfAAAw+kIAOPreCODfCAAgE4="
+.base64 "AAAAYAAAAGAAAABgAAAAYAAAAGAAAABgAAAAYAAAAGAAAABgAAAAYAAAAGAAAABgAAAAYAAAAGAAAABgAAAAYAAAAGAAAABgAAAAYAAAAGAAAABgAAAAYAAAAGAAAABgAAAAYAAAAGAAAABgAAAAYAAAAGAAAABgAAAAYAAAAGAAAABgAAAAYAAAAGAAAABgAAAAYAAAAGAAAABgAAAAYAAAAGAAAABgAAAAYAAAAGAAAABgAAAAYAAAAGAAAABgAAAAYAAAAGAAAABgAAAAYAAAAGAAAABgAAAAYAAAAGAAAABgAAAAYAAAAGAAAABgAAAAYAAAAGAAAABgAAAAYAAAAGAAAABgAAAAYAAAAGAAAABgAAAAYAAAAGAAAABgAAAAYAAAAGAAAABgAAAAYAAAAGAAAABgAAAAYAAAAGAAAABgAAAAYAAAAGAAAABgAAAAYAAAAGAAAABgAAAAYAAAAGAAAABgAAAAYAAAAGAAAABgAAAAYAAAAGAAAABgAAAAYAAAAGAAAABgAAAAYAAAAGAAAABgAAAAYAAAAGAAAABgAAAAYAAAAGAAAABgAAAAYAAAAGAAAABgAAAAYA==""#,
         vg_p192_windows = sym crate::ec_p192::vg_p192_windows::vg_p192_windows,
         vg_p192_inv_mod_p = sym crate::ec_p192::vg_p192_inv_mod_p::vg_p192_inv_mod_p,
         vg_p192_mul_mod_p = sym crate::ec_p192::vg_p192_mul_mod_p::vg_p192_mul_mod_p,
         vg_p192_add_mod_n = sym crate::ecdsa_p192::vg_p192_add_mod_n::vg_p192_add_mod_n,
         vg_p192_mul_mod_n = sym crate::ecdsa_p192::vg_p192_mul_mod_n::vg_p192_mul_mod_n,
-        vg_ec3_check_d = sym crate::ec_p192::vg_ec3_check_d::vg_ec3_check_d,
-        vg_ec3_check_k = sym crate::ecdsa_p192::vg_ec3_check_k::vg_ec3_check_k,
         vg_p192_inv_mod_n = sym crate::ecdsa_p192::vg_p192_inv_mod_n::vg_p192_inv_mod_n,
         VG_P192_FRAME_CONSTS = sym crate::consts::VG_P192_FRAME_CONSTS,
     )
