@@ -2,9 +2,10 @@
 //! vector of key generation (the private and public key of each triple of
 //! seeds), and of pure signature generation (hedged, with the vector's
 //! `addrnd`, and deterministic) and verification, with the message and its
-//! context string, from the downloaded files (`fetched!`).
-//! HashSLH-DSA and the internal interface (`M′` given) are not provided, so
-//! their vectors are skipped.
+//! context string, from the vendored files, filtered copies of ACVP's
+//! (`vectors/sources/nist-acvp-slh-dsa-*.toml`), which keep only those of
+//! pure SLH-DSA with the external interface: HashSLH-DSA and the internal
+//! interface (`M′` given) are not provided.
 
 #![cfg(target_arch = "x86_64")]
 
@@ -69,7 +70,8 @@ json_struct! {
 }
 
 /// The groups of the parameter set `name` in the vendored file `json` that
-/// test pure SLH-DSA with a context string.
+/// test pure SLH-DSA with a context string (all of the file's, but those of
+/// another parameter set).
 pub fn groups<T: crate::json::FromJson>(name: &str, json: &str) -> Vec<Group<T>> {
     let file: File<T> = crate::json::parse(name, json);
     let groups: Vec<Group<T>> = file
@@ -96,7 +98,9 @@ macro_rules! slhdsa_tests {
 
         #[test]
         fn keygen() {
-            let json = fetched!("SLH-DSA-keyGen-FIPS205/internalProjection.json");
+            let json = crate::vectors::text(
+                "vectors/nist-acvp/SLH-DSA-keyGen-FIPS205/internalProjection.json",
+            );
             let mut count = 0;
             for g in groups::<KeyGen>($name, &json) {
                 for t in &g.tests {
@@ -112,7 +116,9 @@ macro_rules! slhdsa_tests {
 
         #[test]
         fn siggen() {
-            let json = fetched!("SLH-DSA-sigGen-FIPS205/internalProjection.json");
+            let json = crate::vectors::text(
+                "vectors/nist-acvp/SLH-DSA-sigGen-FIPS205/internalProjection.json",
+            );
             let mut count = 0;
             for g in groups::<SigGen>($name, &json) {
                 for t in &g.tests {
@@ -134,7 +140,9 @@ macro_rules! slhdsa_tests {
 
         #[test]
         fn sigver() {
-            let json = fetched!("SLH-DSA-sigVer-FIPS205/internalProjection.json");
+            let json = crate::vectors::text(
+                "vectors/nist-acvp/SLH-DSA-sigVer-FIPS205/internalProjection.json",
+            );
             let mut count = 0;
             for g in groups::<SigVer>($name, &json) {
                 for t in &g.tests {

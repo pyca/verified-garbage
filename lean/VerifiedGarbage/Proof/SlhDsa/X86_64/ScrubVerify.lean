@@ -108,26 +108,6 @@ theorem verify128f_spSafe (T : Thash4Impl 16) :
       (fun i => !isa.writesSp i) = true :=
   verify_spSafeFn (.inr (.inl rfl)) T "128f"
 
-theorem verify192s_scrubbed (T : Thash4Impl 24) :
-    VerifiedScrubbed target (Impl.SlhDsa.X86_64.Fn.verify T.level shake_192s (fnsOf shake_192s T "192s") (vfnsOf T "192s"))
-      (verifyShake_192sApi.contract X86_64.abi 112) 32 :=
-  verify_scrubbed (.inr (.inr (.inl rfl))) T _ _ "192s"
-
-theorem verify192s_spSafe (T : Thash4Impl 24) :
-    (Impl.SlhDsa.X86_64.Fn.verify T.level shake_192s (fnsOf shake_192s T "192s") (vfnsOf T "192s")).all
-      (fun i => !isa.writesSp i) = true :=
-  verify_spSafeFn (.inr (.inr (.inl rfl))) T "192s"
-
-theorem verify192f_scrubbed (T : Thash4Impl 24) :
-    VerifiedScrubbed target (Impl.SlhDsa.X86_64.Fn.verify T.level shake_192f (fnsOf shake_192f T "192f") (vfnsOf T "192f"))
-      (verifyShake_192fApi.contract X86_64.abi 112) 32 :=
-  verify_scrubbed (.inr (.inr (.inr (.inl rfl)))) T _ _ "192f"
-
-theorem verify192f_spSafe (T : Thash4Impl 24) :
-    (Impl.SlhDsa.X86_64.Fn.verify T.level shake_192f (fnsOf shake_192f T "192f") (vfnsOf T "192f")).all
-      (fun i => !isa.writesSp i) = true :=
-  verify_spSafeFn (.inr (.inr (.inr (.inl rfl)))) T "192f"
-
 theorem verify256s_scrubbed (T : Thash4Impl 32) :
     VerifiedScrubbed target (Impl.SlhDsa.X86_64.Fn.verify T.level shake_256s (fnsOf shake_256s T "256s") (vfnsOf T "256s"))
       (verifyShake_256sApi.contract X86_64.abi 112) 32 :=
@@ -137,15 +117,5 @@ theorem verify256s_spSafe (T : Thash4Impl 32) :
     (Impl.SlhDsa.X86_64.Fn.verify T.level shake_256s (fnsOf shake_256s T "256s") (vfnsOf T "256s")).all
       (fun i => !isa.writesSp i) = true :=
   verify_spSafeFn (.inr (.inr (.inr (.inr (.inl rfl))))) T "256s"
-
-theorem verify256f_scrubbed (T : Thash4Impl 32) :
-    VerifiedScrubbed target (Impl.SlhDsa.X86_64.Fn.verify T.level shake_256f (fnsOf shake_256f T "256f") (vfnsOf T "256f"))
-      (verifyShake_256fApi.contract X86_64.abi 112) 32 :=
-  verify_scrubbed (.inr (.inr (.inr (.inr (.inr rfl))))) T _ _ "256f"
-
-theorem verify256f_spSafe (T : Thash4Impl 32) :
-    (Impl.SlhDsa.X86_64.Fn.verify T.level shake_256f (fnsOf shake_256f T "256f") (vfnsOf T "256f")).all
-      (fun i => !isa.writesSp i) = true :=
-  verify_spSafeFn (.inr (.inr (.inr (.inr (.inr rfl))))) T "256f"
 
 end VG.Proof.SlhDsa.X86_64.VerifyTop

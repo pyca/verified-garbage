@@ -577,6 +577,42 @@ pub(crate) mod vg_slhdsa_shake_forspk_256s_avx2;
 pub(crate) mod vg_slhdsa_shake_forspk_256s_avx512vl;
 
 #[rustfmt::skip]
+#[path = "internal/vg_slhdsa_shake_levels_n32.rs"]
+pub(crate) mod vg_slhdsa_shake_levels_n32;
+
+#[rustfmt::skip]
+#[path = "internal/vg_slhdsa_shake_levels_n32_avx2.rs"]
+pub(crate) mod vg_slhdsa_shake_levels_n32_avx2;
+
+#[rustfmt::skip]
+#[path = "internal/vg_slhdsa_shake_levels_n32_avx512vl.rs"]
+pub(crate) mod vg_slhdsa_shake_levels_n32_avx512vl;
+
+#[rustfmt::skip]
+#[path = "internal/vg_slhdsa_shake_thash4_n32.rs"]
+pub(crate) mod vg_slhdsa_shake_thash4_n32;
+
+#[rustfmt::skip]
+#[path = "internal/vg_slhdsa_shake_thash4_n32_avx2.rs"]
+pub(crate) mod vg_slhdsa_shake_thash4_n32_avx2;
+
+#[rustfmt::skip]
+#[path = "internal/vg_slhdsa_shake_thash4_n32_avx512vl.rs"]
+pub(crate) mod vg_slhdsa_shake_thash4_n32_avx512vl;
+
+#[rustfmt::skip]
+#[path = "internal/vg_slhdsa_shake_wots4_n32.rs"]
+pub(crate) mod vg_slhdsa_shake_wots4_n32;
+
+#[rustfmt::skip]
+#[path = "internal/vg_slhdsa_shake_wots4_n32_avx2.rs"]
+pub(crate) mod vg_slhdsa_shake_wots4_n32_avx2;
+
+#[rustfmt::skip]
+#[path = "internal/vg_slhdsa_shake_wots4_n32_avx512vl.rs"]
+pub(crate) mod vg_slhdsa_shake_wots4_n32_avx512vl;
+
+#[rustfmt::skip]
 #[path = "internal/vg_slhdsa_shake_xmss_256s.rs"]
 pub(crate) mod vg_slhdsa_shake_xmss_256s;
 

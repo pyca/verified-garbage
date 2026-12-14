@@ -307,9 +307,6 @@ GROUPS = {
         "tests": [
             "acvp::slhdsa_shake_128f",
             "acvp::slhdsa_shake_128s",
-            "acvp::slhdsa_shake_192f",
-            "acvp::slhdsa_shake_192s",
-            "acvp::slhdsa_shake_256f",
             "acvp::slhdsa_shake_256s",
         ],
     },
@@ -318,9 +315,6 @@ GROUPS = {
         "tests": [
             "acvp::slhdsa_shake_128f::once",
             "acvp::slhdsa_shake_128s::once",
-            "acvp::slhdsa_shake_192f::once",
-            "acvp::slhdsa_shake_192s::once",
-            "acvp::slhdsa_shake_256f::once",
             "acvp::slhdsa_shake_256s::once",
         ],
     },

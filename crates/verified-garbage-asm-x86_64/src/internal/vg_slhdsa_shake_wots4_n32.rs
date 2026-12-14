@@ -27,6 +27,6 @@ jne 20b
 call {vg_slhdsa_shake_thash4_n32}
 .base64 "TIniSMHiBUgB2kiBwmAxAABIi4MgDwAASIkCSIuDKA8AAEiJQghIi4MwDwAASIlCEEiLgzgPAABIiUIYSIuDwBcAAEiJQiBIi4PIFwAASIlCKEiLg9AXAABIiUIwSIuD2BcAAEiJQjhIi4NgIAAASIlCQEiLg2ggAABIiUJISIuDcCAAAEiJQlBIi4N4IAAASIlCWEiLgwApAABIiUJgSIuDCCkAAEiJQmhIi4MQKQAASIlCcEiLgxgpAABIiUJ4TIu7iAkAAEyLs4AJAABMi6t4CQAATIujcAkAAEiLq2gJAABIi5tgCQAAww=="
 .p2align 6"#,
-        vg_slhdsa_shake_thash4_n32 = sym crate::slhdsa_shake_256f::vg_slhdsa_shake_thash4_n32::vg_slhdsa_shake_thash4_n32,
+        vg_slhdsa_shake_thash4_n32 = sym crate::slhdsa_shake_256s::vg_slhdsa_shake_thash4_n32::vg_slhdsa_shake_thash4_n32,
     )
 }
