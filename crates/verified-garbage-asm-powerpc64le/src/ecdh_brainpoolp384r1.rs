@@ -63,3 +63,7 @@ bl {vg_brainpoolp384r1_mul_mod_p}
 #[rustfmt::skip]
 #[path = "internal/vg_brainpoolp384r1_windows.rs"]
 pub(crate) mod vg_brainpoolp384r1_windows;
+
+#[rustfmt::skip]
+#[path = "internal/vg_ec_window_select_n6.rs"]
+pub(crate) mod vg_ec_window_select_n6;
