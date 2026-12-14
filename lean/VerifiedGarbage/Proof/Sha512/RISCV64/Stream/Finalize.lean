@@ -39,7 +39,8 @@ time (`storeBE_ok`), and the output of the PPC64LE proof of SHA-512's
 output `o` writing the first `D` bytes of the final hash value
 (`correct`): all 64 for SHA-512's `finalize`, and the digests of SHA-384,
 SHA-512/256 and SHA-512/224 (`finalize384`, `finalize512_256`,
-`finalize512_224`).
+`finalize512_224`), each of which calls `vg_sha512_digest_words` for the
+whole words (`digestCall_ok`, from `wordsFrom_ok`).
 -/
 
 @[expose] public section
@@ -538,8 +539,8 @@ def prologue : List Instr :=
     .li .t1 0x80, .add .t3 .s1 .s5, .store .b .t1 .t3 64, .addi .s5 .s5 1,
     .addi .s6 .s5 15, .shift .srl .d .s6 .s6 7]
 
-theorem finalize_eq (o : List Instr) : finalizeMainWith o = .seq (.block (save ++ prologue))
-    (.seq (.loop finalizeBody (.zero .s6)) (.block (o ++ restore))) := rfl
+theorem finalize_eq (o : Prog isa) : finalizeMainWith o = .seq (.block (save ++ prologue))
+    (.seq (.loop finalizeBody (.zero .s6)) (.seq o (.block restore))) := rfl
 
 /-- The state the frame's body starts in. -/
 abbrev inner (s₀ : State) : State := allocd frameBytes s₀
@@ -843,30 +844,144 @@ theorem out_all {s₀ : State} (hp : Pre D s₀) (hD64 : D ≤ 64) {sD : State} 
     rw [show n - (j + 1) + 1 = n - j by omega_using [hj]]
     exact ih (by omega_using [hj]) s' (by rwa [show n - (j + 1) + 1 = n - j by omega_using [hj]] at h')
 
+/-- Words `a` to `b` (`outRange a b`), then `rest`. -/
+theorem outRange_ok {s₀ : State} (hp : Pre D s₀) (hD64 : D ≤ 64) {sD : State} (hD : Done s₀ sD) {a b : Nat}
+    (hab : a ≤ b) (hb : 8 * b ≤ D) {rest : List Instr} {Q : State → Prop}
+    (hrest : ∀ s, Out s₀ sD b s → WP isa (.block rest) s Q) {s : State} (h : Out s₀ sD a s) :
+    WP isa (.block (outRange a b ++ rest)) s Q := by
+  have := out_all hp hD64 hD hb hrest (b - a) (by omega_using []) s
+    (by rwa [show b - (b - a) = a by omega_using [hab]])
+  rwa [show b - (b - a) = a by omega_using [hab]] at this
+
+/-- `outW k` writes only `t1`, `t2` and `t4`. -/
+theorem outW_dst (k : Nat) : ((outW k).all fun i =>
+    dstOf i == some .t1 || dstOf i == some .t2 || dstOf i == some .t4 || dstOf i == none) = true := by
+  simp [outW, Impl.Words64.RISCV64.loadLE64, loadLE32, storeBE, dstOf]
+
+/-- `outRange a b` writes only `t1`, `t2` and `t4`. -/
+theorem outRange_dst (a b : Nat) {r : Reg} (h1 : r ≠ .t1) (h2 : r ≠ .t2) (h4 : r ≠ .t4) :
+    ∀ i ∈ (instrs (.block (outRange a b) : Prog isa)), dstOf i ≠ some r := by
+  intro i hi e
+  simp only [instrs, outRange, List.mem_flatMap] at hi
+  obtain ⟨k, -, hk⟩ := hi
+  have := List.all_eq_true.mp (outW_dst k) i hk
+  rw [e] at this
+  simp [h1, h2, h4] at this
+
+/-- `Out` after writing a register other than `s1`, `s2` and `s3`. -/
+theorem Out.upd {s₀ sD : State} {k : Nat} {s s' : State} (h : Out s₀ sD k s) {d : Reg} {v : BitVec 64}
+    (u : Upd s s' d v) (hd : d ∉ [Reg.s1, .s2, .s3]) : Out s₀ sD k s' :=
+  ⟨u.rd.trans h.rd, u.wr.trans h.wr, fun r hr => by
+    rw [u.other r (fun e => hd (e ▸ hr))]; exact h.keep r hr, u.sp.trans h.sp, u.mem.trans h.mem⟩
+
+/-- `Out` in the state a call starts in. -/
+theorem Out.callEntry {s₀ sD : State} {k : Nat} {s : State} (h : Out s₀ sD k s) : Out s₀ sD k s.callEntry :=
+  ⟨h.rd, h.wr, fun r hr => by
+    rw [State.callEntry_gpr _ (by revert r hr; decide)]; exact h.keep r hr, h.sp, h.mem⟩
+
+theorem ofNat_beq_ofNat {a b : Nat} (ha : a < 2 ^ 64) (hb : b < 2 ^ 64) :
+    (BitVec.ofNat 64 a == BitVec.ofNat 64 b) = decide (a = b) := by
+  by_cases h : a = b
+  · simp [h]
+  · simp only [h, decide_false, beq_eq_false_iff_ne, ne_eq]
+    intro h'
+    apply h
+    have := congrArg BitVec.toNat h'
+    rwa [BitVec.toNat_ofNat, BitVec.toNat_ofNat, Nat.mod_eq_of_lt ha, Nat.mod_eq_of_lt hb] at this
+
+/-- `wordsFrom a ts`, after words `0` to `a`, with `a2 = n`: the first `n`
+words. -/
+theorem wordsFrom_ok {s₀ : State} (hp : Pre D s₀) (hD64 : D ≤ 64) {sD : State} (hD : Done s₀ sD) {n : Nat}
+    (hnD : 8 * n ≤ D) : ∀ (ts : List Nat) (a : Nat), (n = a ∨ n ∈ ts) → (a :: ts).Pairwise (· < ·) →
+      ∀ s, Out s₀ sD a s → s.gpr .a2 = BitVec.ofNat 64 n →
+      WP isa (wordsFrom a ts) s fun s' => Out s₀ sD n s' ∧ s'.gpr .ra = s.gpr .ra
+  | [], a, hn, _, s, h, _ => by
+    obtain rfl : n = a := by simpa using hn
+    exact WP.block_nil ⟨h, rfl⟩
+  | b :: ts, a, hn, hs, s, h, ha2 => by
+    obtain ⟨hab, hs'⟩ := List.pairwise_cons.mp hs
+    obtain han : a ≤ n := by
+      rcases hn with rfl | hm
+      · exact Nat.le_refl _
+      · exact Nat.le_of_lt (hab n hm)
+    simp only [wordsFrom]
+    refine WP.seq (wp_li (imm := a) (by omega_using [han, hnD, hD64]) fun s₁ u₁ => WP.block_nil ?_)
+    have h₁ := h.upd u₁ (by decide)
+    have ha₁ : s₁.gpr .a2 = BitVec.ofNat 64 n := by rw [u₁.other _ (by decide), ha2]
+    have hra₁ : s₁.gpr .ra = s.gpr .ra := u₁.other _ (by decide)
+    refine WP.ite (decide (n = a)) (by
+      show some (s₁.gpr .a2 == s₁.gpr .t0) = _
+      rw [ha₁, u₁.gpr, ofNat_beq_ofNat (by omega_using [hnD, hD64]) (by omega_using [han, hnD, hD64])])
+      (fun hb => ?_) (fun hb => ?_)
+    · simp only [decide_eq_true_eq] at hb; subst hb
+      exact WP.block_nil ⟨h₁, hra₁⟩
+    · simp only [decide_eq_false_iff_not] at hb
+      have hm : n ∈ b :: ts := hn.resolve_left hb
+      obtain hbn : b ≤ n := by
+        rcases List.mem_cons.mp hm with e | hm'
+        · exact Nat.le_of_eq e.symm
+        · exact Nat.le_of_lt ((List.pairwise_cons.mp hs').1 n hm')
+      have := WP.gprs (rs := [.a2, .ra]) (outRange_ok hp hD64 hD (a := a) (b := b)
+        (Nat.le_of_lt (hab b (by simp))) (by omega_using [hbn, hnD]) (rest := [])
+        (fun s₂ h₂ => WP.block_nil (M := isa) (Q := Out s₀ sD b) h₂) h₁)
+        (fun r hr i hi => outRange_dst a b (by revert r hr; decide) (by revert r hr; decide)
+          (by revert r hr; decide) i (by simpa only [instrs, List.append_nil] using hi)) (.inl rfl)
+      rw [List.append_nil] at this
+      refine WP.seq (WP.mono this fun s₂ ⟨h₂, hk₂⟩ => ?_)
+      refine WP.mono (wordsFrom_ok hp hD64 hD hnD ts b (List.mem_cons.mp hm |>.imp Eq.symm id |>.imp Eq.symm id)
+        hs' s₂ h₂ (by rw [hk₂ .a2 (by simp), ha₁])) fun s' ⟨h', hra⟩ => ⟨h', ?_⟩
+      rw [hra, hk₂ .ra (by simp), hra₁]
+
+/-- `vg_sha512_digest_words`, with `a2 = n`: the first `n` words. -/
+theorem digestWords_ok {s₀ : State} (hp : Pre D s₀) (hD64 : D ≤ 64) {sD : State} (hD : Done s₀ sD) {n : Nat}
+    (hn : n = 3 ∨ n = 4 ∨ n = 6 ∨ n = 8) (hnD : 8 * n ≤ D) {s : State} (h : Out s₀ sD 0 s)
+    (ha2 : s.gpr .a2 = BitVec.ofNat 64 n) :
+    WP isa digestWords s fun s' => Out s₀ sD n s' ∧ s'.gpr .ra = s.gpr .ra := by
+  unfold digestWords
+  have := WP.gprs (rs := [.a2, .ra]) (outRange_ok hp hD64 hD (a := 0) (b := 3) (by decide)
+    (by omega_using [hn, hnD]) (rest := []) (fun s₂ h₂ => WP.block_nil (M := isa) (Q := Out s₀ sD 3) h₂) h)
+    (fun r hr i hi => outRange_dst 0 3 (by revert r hr; decide) (by revert r hr; decide)
+      (by revert r hr; decide) i (by simpa only [instrs, List.append_nil] using hi)) (.inl rfl)
+  rw [List.append_nil] at this
+  refine WP.seq (WP.mono this fun s₁ ⟨h₁, hk₁⟩ => ?_)
+  refine WP.mono (wordsFrom_ok hp hD64 hD hnD [4, 6, 8] 3 (by simp; omega_using [hn]) (by decide) s₁ h₁
+    (by rw [hk₁ .a2 (by simp), ha2])) fun s' ⟨h', hra⟩ => ⟨h', hra.trans (hk₁ .ra (by simp))⟩
+
+/-- The first `n` words, by a call of `vg_sha512_digest_words`. -/
+theorem digestCall_ok {s₀ : State} (hp : Pre D s₀) (hD64 : D ≤ 64) {sD : State} (hD : Done s₀ sD) {n : Nat}
+    (hn : n = 3 ∨ n = 4 ∨ n = 6 ∨ n = 8) (hnD : 8 * n ≤ D) : WP isa (digestCall n) sD (Out s₀ sD n) := by
+  unfold digestCall
+  refine WP.seq (wp_li (imm := n) (by omega_using [hn]) fun s₁ u₁ => WP.block_nil ?_)
+  have h₁ : Out s₀ sD 0 s₁ :=
+    Out.upd ⟨hD.1.rd, hD.1.wr, fun _ _ => rfl, rfl, by simp [writeBytes_nil]⟩ u₁ (by decide)
+  obtain ⟨t, s', he, h', hra⟩ := digestWords_ok hp hD64 hD hn hnD h₁.callEntry
+    (by rw [State.callEntry_gpr _ (by decide), u₁.gpr])
+  exact ⟨_, s', Exec.call (call_callEntry s₁) he (by simp only [isa, RISCV64.ret, hra, ↓reduceIte]), h'⟩
+
 /-- The first `n` words, `D = 8 n` bytes. -/
-theorem words_ok {s₀ : State} (hp : Pre D s₀) (hD64 : D ≤ 64) {n : Nat} (hn : 8 * n = D) {sD : State}
-    (hD : Done s₀ sD) : WP isa (.block ((List.range n).flatMap outW ++ restore)) sD (Post D s₀) := by
-  have := out_all hp hD64 hD (n := n) (by omega_using [hn]) (fun s h => epilogue_ok hp hD64 hD (hn ▸ h.outD)) n
-    (Nat.le_refl _) sD ⟨hD.1.rd, hD.1.wr, fun _ _ => rfl, rfl, by simp [writeBytes_nil]⟩
-  rwa [Nat.sub_self, List.drop_zero] at this
+theorem words_ok {s₀ : State} (hp : Pre D s₀) (hD64 : D ≤ 64) {n : Nat} (hn : n = 3 ∨ n = 4 ∨ n = 6 ∨ n = 8)
+    (hnD : 8 * n = D) {sD : State} (hD : Done s₀ sD) :
+    WP isa (.seq (digestCall n) (.block restore)) sD (Post D s₀) :=
+  WP.seq (WP.mono (digestCall_ok hp hD64 hD hn (Nat.le_of_eq hnD)) fun _ h =>
+    epilogue_ok hp hD64 hD (hnD ▸ h.outD))
 
 /-- The first 3 words and the high half of the fourth, 28 bytes. -/
 theorem out224_ok {s₀ : State} (hp : Pre 28 s₀) {sD : State} (hD : Done s₀ sD) :
-    WP isa (.block (((List.range 3).flatMap outW ++ outHi 3) ++ restore)) sD (Post 28 s₀) := by
-  have := out_all hp (by decide) hD (n := 3) (by decide) (rest := outHi 3 ++ restore)
-    (fun s h => outHi_ok hp hD h fun s' h' => epilogue_ok hp (by decide) hD h') 3 (Nat.le_refl _) sD
-    ⟨hD.1.rd, hD.1.wr, fun _ _ => rfl, rfl, by simp [writeBytes_nil]⟩
-  rwa [Nat.sub_self, List.drop_zero, ← List.append_assoc] at this
+    WP isa (.seq (.seq (digestCall 3) (.block (outHi 3))) (.block restore)) sD (Post 28 s₀) := by
+  refine WP.seq (WP.seq (WP.mono (digestCall_ok hp (by decide) hD (by decide) (by decide)) fun s h => ?_))
+  have := outHi_ok hp hD h (rest := []) (Q := fun s' => WP isa (.block restore) s' (Post 28 s₀))
+    fun s' h' => WP.block_nil (epilogue_ok hp (by decide) hD h')
+  rwa [List.append_nil] at this
 
 theorem prologue_nv : ∀ r ∈ nvRegs, ∀ i ∈ instrs (.block (save ++ prologue) : Prog isa),
     dstOf i ≠ some r := keepsN_all _ (by decide)
 
 /-- `finalize`'s body, in its frame, writing the first `D` bytes with `o`:
 the callee-saved registers are kept. -/
-theorem correctMain {o : List Instr} {s₀ : State} (hp : Pre D s₀)
+theorem correctMain {o : Prog isa} {s₀ : State} (hp : Pre D s₀)
     (hu : ∀ r ∈ untouched, ∀ i ∈ instrs (finalizeMainWith o), dstOf i ≠ some r)
-    (hnvo : ∀ r ∈ nvRegs, ∀ i ∈ instrs (.block (o ++ restore) : Prog isa), dstOf i ≠ some r)
-    (hout : ∀ sD, Done s₀ sD → WP isa (.block (o ++ restore)) sD (Post D s₀)) :
+    (hnvo : ∀ r ∈ nvRegs, ∀ i ∈ instrs (.seq o (.block restore) : Prog isa), dstOf i ≠ some r)
+    (hout : ∀ sD, Done s₀ sD → WP isa (.seq o (.block restore)) sD (Post D s₀)) :
     WP isa (finalizeMainWith o) (inner s₀) fun s' => (∀ r ∈ preserved, s'.gpr r = s₀.gpr r) ∧
       s'.gpr .ra = s₀.gpr .ra ∧ s'.sp = scr s₀ ∧ s'.wr = scR s₀ :: s₀.wr ∧
       (Proof.Sha512.finalizeDRISCV64 D).post s₀ s' := by
@@ -895,10 +1010,10 @@ theorem correctMain {o : List Instr} {s₀ : State} (hp : Pre D s₀)
     · obtain ⟨p, hp', rfl⟩ := List.mem_map.mp hr'
       exact hsv p hp'
 
-theorem correct {o : List Instr} {s₀ : State} (hp : Pre D s₀)
+theorem correct {o : Prog isa} {s₀ : State} (hp : Pre D s₀)
     (hu : ∀ r ∈ untouched, ∀ i ∈ instrs (finalizeMainWith o), dstOf i ≠ some r)
-    (hnvo : ∀ r ∈ nvRegs, ∀ i ∈ instrs (.block (o ++ restore) : Prog isa), dstOf i ≠ some r)
-    (hout : ∀ sD, Done s₀ sD → WP isa (.block (o ++ restore)) sD (Post D s₀)) :
+    (hnvo : ∀ r ∈ nvRegs, ∀ i ∈ instrs (.seq o (.block restore) : Prog isa), dstOf i ≠ some r)
+    (hout : ∀ sD, Done s₀ sD → WP isa (.seq o (.block restore)) sD (Post D s₀)) :
     WP isa (finalizeWith o) s₀ fun s' => abiPreserved s₀ s' ∧ (Proof.Sha512.finalizeDRISCV64 D).post s₀ s' := by
   refine WP.alloc (by decide) (by simp only [frameBytes]; exact hp.sp208)
     (WP.mono (correctMain hp hu hnvo hout) fun s' ⟨hk, hra, hsp, hwr, hpost⟩ m u f => ?_)
@@ -908,13 +1023,15 @@ theorem correct {o : List Instr} {s₀ : State} (hp : Pre D s₀)
   exact bytesAt_congr fun i hi => lost_byte f (R := outR s₀ D) hp.scr_out.symm hi
 
 /-- A property of every instruction of `finalizeMainWith o`: of those of
-`finalizeMainWith []`, checked once, and of `o`'s. -/
-theorem all_finalizeMainWith (p : Instr → Bool) (o : List Instr) :
-    (instrs (finalizeMainWith o)).all p = ((instrs (finalizeMainWith [])).all p && o.all p) := by
-  simp only [finalizeMainWith, instrs, List.all_append, List.nil_append]
-  cases o.all p <;> simp only [Bool.and_true, Bool.and_false, Bool.true_and, Bool.false_and]
+`finalizeMainWith (.block [])`, checked once, and of `o`'s. -/
+theorem all_finalizeMainWith (p : Instr → Bool) (o : Prog isa) :
+    (instrs (finalizeMainWith o)).all p =
+      ((instrs (finalizeMainWith (.block []))).all p && (instrs o).all p) := by
+  simp only [finalizeMainWith, instrs, List.all_append, List.all_nil, Bool.true_and]
+  cases (instrs o).all p <;> simp only [Bool.and_true, Bool.and_false, Bool.true_and, Bool.false_and]
 
-theorem untouched_fixed : ((instrs (finalizeMainWith [])).all fun i => keepsU (dstOf i)) = true := by
+theorem untouched_fixed :
+    ((instrs (finalizeMainWith (.block []))).all fun i => keepsU (dstOf i)) = true := by
   rw [← Code.allInstrs_eq]; lit_decide
 
 /-- The initial taint: only the arguments are public. -/
@@ -935,10 +1052,10 @@ def sat (D : Nat) : State where
   rd := []
   wr := [⟨0x1000, 192⟩, ⟨0x2000, D⟩]
 
-theorem finalizeD_verified {o : List Instr}
+theorem finalizeD_verified {o : Prog isa}
     (hu : ∀ r ∈ untouched, ∀ i ∈ instrs (finalizeMainWith o), dstOf i ≠ some r)
-    (hnvo : ∀ r ∈ nvRegs, ∀ i ∈ instrs (.block (o ++ restore) : Prog isa), dstOf i ≠ some r)
-    (hout : ∀ s₀, Pre D s₀ → ∀ sD, Done s₀ sD → WP isa (.block (o ++ restore)) sD (Post D s₀))
+    (hnvo : ∀ r ∈ nvRegs, ∀ i ∈ instrs (.seq o (.block restore) : Prog isa), dstOf i ≠ some r)
+    (hout : ∀ s₀, Pre D s₀ → ∀ sD, Done s₀ sD → WP isa (.seq o (.block restore)) sD (Post D s₀))
     (hct : ConstantTime RISCV64.isa (Proof.Sha512.finalizeDRISCV64 D).pre
       (Proof.Sha512.finalizeDRISCV64 D).pub (finalizeWith o))
     (hsat : ∃ s, (Proof.Sha512.finalizeDRISCV64 D).pre s) :
@@ -950,7 +1067,7 @@ theorem finalizeD_verified {o : List Instr}
 /-- SHA-512's `finalize`, all 64 bytes of the final hash value. -/
 theorem finalize64_verified : Verified RISCV64.target finalize (Proof.Sha512.finalizeDRISCV64 64) :=
   finalizeD_verified (keepsU_all _ (by rw [all_finalizeMainWith, untouched_fixed]; decide +kernel))
-    (keepsN_all _ (by decide +kernel)) (fun _ hp _ hD => words_ok hp (by decide) (n := 8) rfl hD)
+    (keepsN_all _ (by decide +kernel)) (fun _ hp _ hD => words_ok hp (by decide) (n := 8) (by decide) rfl hD)
     (VG.Taint.constantTime_of_exists (A := taint) (Taint.ofRegs [.a0, .a1, .a2])
       (fun _ _ _ _ hp => agree₀ hp) (by taint_decide_sum [VG.Proof.Sha512.RISCV64.compressSum]))
     ⟨sat 64, rfl, rfl, Region.disjoint_of_sep (by decide), by decide, by decide,
@@ -959,7 +1076,7 @@ theorem finalize64_verified : Verified RISCV64.target finalize (Proof.Sha512.fin
 /-- SHA-384's `finalize`, the first 48 bytes. -/
 theorem finalize384_verified : Verified RISCV64.target finalize384 (Proof.Sha512.finalizeDRISCV64 48) :=
   finalizeD_verified (keepsU_all _ (by rw [all_finalizeMainWith, untouched_fixed]; decide +kernel))
-    (keepsN_all _ (by decide +kernel)) (fun _ hp _ hD => words_ok hp (by decide) (n := 6) rfl hD)
+    (keepsN_all _ (by decide +kernel)) (fun _ hp _ hD => words_ok hp (by decide) (n := 6) (by decide) rfl hD)
     (VG.Taint.constantTime_of_exists (A := taint) (Taint.ofRegs [.a0, .a1, .a2])
       (fun _ _ _ _ hp => agree₀ hp) (by taint_decide_sum [VG.Proof.Sha512.RISCV64.compressSum]))
     ⟨sat 48, rfl, rfl, Region.disjoint_of_sep (by decide), by decide, by decide,
@@ -969,7 +1086,7 @@ theorem finalize384_verified : Verified RISCV64.target finalize384 (Proof.Sha512
 theorem finalize512_256_verified :
     Verified RISCV64.target finalize512_256 (Proof.Sha512.finalizeDRISCV64 32) :=
   finalizeD_verified (keepsU_all _ (by rw [all_finalizeMainWith, untouched_fixed]; decide +kernel))
-    (keepsN_all _ (by decide +kernel)) (fun _ hp _ hD => words_ok hp (by decide) (n := 4) rfl hD)
+    (keepsN_all _ (by decide +kernel)) (fun _ hp _ hD => words_ok hp (by decide) (n := 4) (by decide) rfl hD)
     (VG.Taint.constantTime_of_exists (A := taint) (Taint.ofRegs [.a0, .a1, .a2])
       (fun _ _ _ _ hp => agree₀ hp) (by taint_decide_sum [VG.Proof.Sha512.RISCV64.compressSum]))
     ⟨sat 32, rfl, rfl, Region.disjoint_of_sep (by decide), by decide, by decide,

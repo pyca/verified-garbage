@@ -19,7 +19,8 @@ implementation (`Impl/Sha512/PPC64LE/Stream.lean`) and of SHA-256's on RISC-V
 * `finalize(state = a0, count = a1, out = a2)` pads the buffered bytes (one or
   two blocks), compresses them and writes the final hash value; SHA-384's,
   SHA-512/256's and SHA-512/224's `finalize` write its first 48, 32 and 28
-  bytes.
+  bytes. Each calls `vg_sha512_digest_words` (`digestWords`) for the whole
+  words, once per message, rather than inlining them.
 
 `update`'s long path and `finalize` run in a frame of `frameBytes` bytes on the stack
 (`alloc`), whose first 144 bytes are the scratch space of the compression
@@ -180,8 +181,30 @@ def outW (k : Nat) : List Instr := loadLE64 .t1 .t2 .t4 .s1 (8 * k) ++ storeBE 8
 big-endian: the last 4 bytes of SHA-512/224's digest, for `k = 3`. -/
 def outHi (k : Nat) : List Instr := loadLE32 .t1 .t2 .s1 (8 * k + 4) ++ storeBE 4 .t1 .t2 .s3 (8 * k)
 
+/-- Words `a` to `b` of the final hash value to `out`. -/
+def outRange (a b : Nat) : List Instr := ((List.range b).drop a).flatMap outW
+
+/-- After words `0` to `a`, the rest of the first `n = a2` words, for `n` in
+`a :: ts` (increasing): returns if `n = a`, else writes words `a` to `b`
+(the head of `ts`), and so on. -/
+def wordsFrom : Nat → List Nat → Prog isa
+  | _, [] => .block []
+  | a, b :: ts =>
+    .seq (.block [.li .t0 a]) (.ite (.eq .a2 .t0) (.block []) (.seq (.block (outRange a b)) (wordsFrom b ts)))
+
+/-- `vg_sha512_digest_words(n = a2)`, the first `n` words (3, 4, 6 or 8) of
+the hash value at `s1` to `s3`, big-endian: the digest every `finalize` of
+the family writes, which it calls rather than inlining (SHA-512/224's
+writes the 4 bytes after the first 3 words itself). It writes only `t0`,
+`t1`, `t2` and `t4`. -/
+def digestWords : Prog isa := .seq (.block (outRange 0 3)) (wordsFrom 3 [4, 6, 8])
+
+/-- Write the first `n` words of the final hash value, by a call. -/
+def digestCall (n : Nat) : Prog isa :=
+  .seq (.block [.li .a2 n]) (.call "vg_sha512_digest_words" digestWords)
+
 /-- `finalize` writing the digest with `o`, in its frame. -/
-def finalizeMainWith (o : List Instr) : Prog isa :=
+def finalizeMainWith (o : Prog isa) : Prog isa :=
   .seq (.block (save ++ [mov .s1 .a0, mov .s2 .t0, mov .s3 .a2, mov .s4 .a1,
       .logicImm .and .s5 .s4 127,
       -- The `0x80` byte.
@@ -189,14 +212,14 @@ def finalizeMainWith (o : List Instr) : Prog isa :=
       -- Two blocks iff that leaves fewer than 16 bytes for the length (r ≥ 113).
       .addi .s6 .s5 15, .shift .srl .d .s6 .s6 7]))
   (.seq (.loop finalizeBody (.zero .s6))
-    (.block (o ++ restore)))
+    (.seq o (.block restore)))
 
 /-- `finalize` writing the digest with `o`. -/
-def finalizeWith (o : List Instr) : Prog isa :=
+def finalizeWith (o : Prog isa) : Prog isa :=
   .frame (.alloc frameBytes) (finalizeMainWith o) (.free frameBytes)
 
 /-- SHA-512's: all of the final hash value, 8 words. -/
-def finalize : Prog isa := finalizeWith ((List.range 8).flatMap outW)
+def finalize : Prog isa := finalizeWith (digestCall 8)
 
 /-! ## The truncated digests
 
@@ -204,8 +227,8 @@ SHA-384's and SHA-512/256's `finalize` write the first 6 and 4 words of the
 final hash value, SHA-512/224's the first 3 and the high half of the fourth
 (28 bytes). -/
 
-def finalize384 : Prog isa := finalizeWith ((List.range 6).flatMap outW)
-def finalize512_256 : Prog isa := finalizeWith ((List.range 4).flatMap outW)
-def finalize512_224 : Prog isa := finalizeWith ((List.range 3).flatMap outW ++ outHi 3)
+def finalize384 : Prog isa := finalizeWith (digestCall 6)
+def finalize512_256 : Prog isa := finalizeWith (digestCall 4)
+def finalize512_224 : Prog isa := finalizeWith (.seq (digestCall 3) (.block (outHi 3)))
 
 end VG.Impl.Sha512.RISCV64.Stream
