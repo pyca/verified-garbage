@@ -27,12 +27,25 @@
 # stack if its runtime still runs, and SIGKILL 10 seconds later. `go test`'s
 # own timeout would send SIGQUIT to this script, not to the binary, and print
 # nothing about it.
+#
+# The watchdog's one capture (CI job 151382487371, 1 of 167 runs, an AMD EPYC
+# 7763 host) hung in TestMLKEMCPUProfile, which runs the code under the CPU
+# profiler (SIGPROF at 100 Hz) while a goroutine collects garbage in a loop:
+# the runtime answered SIGQUIT, but its goroutines had stayed runnable for 12
+# minutes, one spinning on a runtime lock and the collector inside gcStart,
+# with most threads running and waking on futexes. Go's asynchronous
+# preemption, the SIGURG with which the collector stops a goroutine, never
+# landed where Go can stop it under Pin's signal handling, and was retried
+# without end. So the binary runs with GODEBUG=asyncpreemptoff=1: Go then
+# preempts goroutines only where they call a function, and sends no SIGURG.
+# SIGPROF still arrives during the verified code; SIGURG does only in the
+# tests run natively.
 set -u
 status=$(mktemp)
 limit=${VG_SDE_TIMEOUT:-1000}
 # In the background, and waited for with its stderr discarded, so that bash
 # does not print "Killed" for the SIGKILL.
-VG_TEST_EXIT_CODE=$status "$SDE" -icx -- "$@" <&0 &
+VG_TEST_EXIT_CODE=$status GODEBUG=${GODEBUG:+$GODEBUG,}asyncpreemptoff=1 "$SDE" -icx -- "$@" <&0 &
 pid=$!
 
 # A file of /proc, as root where sudo needs no password (CI): the kernel
