@@ -26737,42 +26737,9 @@ L20:
 	WORD $0xa9437819	// ldp x25, x30, [x0, #48]
 	WORD $0xd2800021	// movz x1, #1, lsl #0
 	WORD $0x8a010060	// and x0, x3, x1
-	WORD $0xd2800001	// movz x1, #0, lsl #0
-	WORD $0xd2800002	// movz x2, #0, lsl #0
-	WORD $0xd2800003	// movz x3, #0, lsl #0
-	WORD $0xd2800004	// movz x4, #0, lsl #0
-	WORD $0xd2800005	// movz x5, #0, lsl #0
-	WORD $0xd2800006	// movz x6, #0, lsl #0
-	WORD $0xd2800007	// movz x7, #0, lsl #0
-	WORD $0xd2800008	// movz x8, #0, lsl #0
-	WORD $0xd2800009	// movz x9, #0, lsl #0
-	WORD $0xd280000a	// movz x10, #0, lsl #0
-	WORD $0xd280000b	// movz x11, #0, lsl #0
-	WORD $0xd280000c	// movz x12, #0, lsl #0
-	WORD $0xd280000d	// movz x13, #0, lsl #0
-	WORD $0xd280000e	// movz x14, #0, lsl #0
-	WORD $0xd280000f	// movz x15, #0, lsl #0
-	WORD $0xd2800010	// movz x16, #0, lsl #0
-	WORD $0xd2800011	// movz x17, #0, lsl #0
-	WORD $0x6f00e400	// movi v0.2d, #0
-	WORD $0x6f00e401	// movi v1.2d, #0
-	WORD $0x6f00e402	// movi v2.2d, #0
-	WORD $0x6f00e403	// movi v3.2d, #0
-	WORD $0x6f00e404	// movi v4.2d, #0
-	WORD $0x6f00e405	// movi v5.2d, #0
-	WORD $0x6f00e410	// movi v16.2d, #0
-	WORD $0x6f00e411	// movi v17.2d, #0
-	WORD $0x6f00e412	// movi v18.2d, #0
-	WORD $0x6f00e413	// movi v19.2d, #0
-	WORD $0x6f00e414	// movi v20.2d, #0
-	WORD $0x6f00e415	// movi v21.2d, #0
-	WORD $0x6f00e416	// movi v22.2d, #0
-	WORD $0x6f00e418	// movi v24.2d, #0
-	WORD $0x6f00e41b	// movi v27.2d, #0
-	WORD $0x6f00e41d	// movi v29.2d, #0
-	WORD $0x6f00e41e	// movi v30.2d, #0
-	WORD $0x6f00e41f	// movi v31.2d, #0
-	WORD $0xea01003f	// tst x1, x1
+	WORD $0x910003c9	// add x9, x30, #0
+	BL vg_clear_regs<>(SB)
+	WORD $0x9100013e	// add x30, x9, #0
 	WORD $0x11000000	// add w0, w0, #0
 	RET
 
@@ -27077,47 +27044,9 @@ L20:
 	WORD $0xa9437819	// ldp x25, x30, [x0, #48]
 	WORD $0xd2800021	// movz x1, #1, lsl #0
 	WORD $0x8a010060	// and x0, x3, x1
-	WORD $0xd2800001	// movz x1, #0, lsl #0
-	WORD $0xd2800002	// movz x2, #0, lsl #0
-	WORD $0xd2800003	// movz x3, #0, lsl #0
-	WORD $0xd2800004	// movz x4, #0, lsl #0
-	WORD $0xd2800005	// movz x5, #0, lsl #0
-	WORD $0xd2800006	// movz x6, #0, lsl #0
-	WORD $0xd2800007	// movz x7, #0, lsl #0
-	WORD $0xd2800008	// movz x8, #0, lsl #0
-	WORD $0xd2800009	// movz x9, #0, lsl #0
-	WORD $0xd280000a	// movz x10, #0, lsl #0
-	WORD $0xd280000b	// movz x11, #0, lsl #0
-	WORD $0xd280000c	// movz x12, #0, lsl #0
-	WORD $0xd280000d	// movz x13, #0, lsl #0
-	WORD $0xd280000e	// movz x14, #0, lsl #0
-	WORD $0xd280000f	// movz x15, #0, lsl #0
-	WORD $0xd2800010	// movz x16, #0, lsl #0
-	WORD $0xd2800011	// movz x17, #0, lsl #0
-	WORD $0x6f00e400	// movi v0.2d, #0
-	WORD $0x6f00e401	// movi v1.2d, #0
-	WORD $0x6f00e402	// movi v2.2d, #0
-	WORD $0x6f00e403	// movi v3.2d, #0
-	WORD $0x6f00e404	// movi v4.2d, #0
-	WORD $0x6f00e405	// movi v5.2d, #0
-	WORD $0x6f00e406	// movi v6.2d, #0
-	WORD $0x6f00e407	// movi v7.2d, #0
-	WORD $0x6f00e410	// movi v16.2d, #0
-	WORD $0x6f00e411	// movi v17.2d, #0
-	WORD $0x6f00e412	// movi v18.2d, #0
-	WORD $0x6f00e413	// movi v19.2d, #0
-	WORD $0x6f00e414	// movi v20.2d, #0
-	WORD $0x6f00e415	// movi v21.2d, #0
-	WORD $0x6f00e416	// movi v22.2d, #0
-	WORD $0x6f00e418	// movi v24.2d, #0
-	WORD $0x6f00e419	// movi v25.2d, #0
-	WORD $0x6f00e41a	// movi v26.2d, #0
-	WORD $0x6f00e41b	// movi v27.2d, #0
-	WORD $0x6f00e41c	// movi v28.2d, #0
-	WORD $0x6f00e41d	// movi v29.2d, #0
-	WORD $0x6f00e41e	// movi v30.2d, #0
-	WORD $0x6f00e41f	// movi v31.2d, #0
-	WORD $0xea01003f	// tst x1, x1
+	WORD $0x910003c9	// add x9, x30, #0
+	BL vg_clear_regs<>(SB)
+	WORD $0x9100013e	// add x30, x9, #0
 	WORD $0x11000000	// add w0, w0, #0
 	RET
 
@@ -29530,41 +29459,9 @@ L21:
 	WORD $0xa9437819	// ldp x25, x30, [x0, #48]
 	WORD $0xd2800021	// movz x1, #1, lsl #0
 	WORD $0x8a010060	// and x0, x3, x1
-	WORD $0xd2800001	// movz x1, #0, lsl #0
-	WORD $0xd2800002	// movz x2, #0, lsl #0
-	WORD $0xd2800003	// movz x3, #0, lsl #0
-	WORD $0xd2800004	// movz x4, #0, lsl #0
-	WORD $0xd2800005	// movz x5, #0, lsl #0
-	WORD $0xd2800006	// movz x6, #0, lsl #0
-	WORD $0xd2800007	// movz x7, #0, lsl #0
-	WORD $0xd2800008	// movz x8, #0, lsl #0
-	WORD $0xd2800009	// movz x9, #0, lsl #0
-	WORD $0xd280000a	// movz x10, #0, lsl #0
-	WORD $0xd280000b	// movz x11, #0, lsl #0
-	WORD $0xd280000c	// movz x12, #0, lsl #0
-	WORD $0xd280000d	// movz x13, #0, lsl #0
-	WORD $0xd280000e	// movz x14, #0, lsl #0
-	WORD $0xd280000f	// movz x15, #0, lsl #0
-	WORD $0xd2800010	// movz x16, #0, lsl #0
-	WORD $0xd2800011	// movz x17, #0, lsl #0
-	WORD $0x6f00e400	// movi v0.2d, #0
-	WORD $0x6f00e401	// movi v1.2d, #0
-	WORD $0x6f00e402	// movi v2.2d, #0
-	WORD $0x6f00e403	// movi v3.2d, #0
-	WORD $0x6f00e404	// movi v4.2d, #0
-	WORD $0x6f00e405	// movi v5.2d, #0
-	WORD $0x6f00e410	// movi v16.2d, #0
-	WORD $0x6f00e411	// movi v17.2d, #0
-	WORD $0x6f00e412	// movi v18.2d, #0
-	WORD $0x6f00e413	// movi v19.2d, #0
-	WORD $0x6f00e414	// movi v20.2d, #0
-	WORD $0x6f00e416	// movi v22.2d, #0
-	WORD $0x6f00e418	// movi v24.2d, #0
-	WORD $0x6f00e41c	// movi v28.2d, #0
-	WORD $0x6f00e41d	// movi v29.2d, #0
-	WORD $0x6f00e41e	// movi v30.2d, #0
-	WORD $0x6f00e41f	// movi v31.2d, #0
-	WORD $0xea01003f	// tst x1, x1
+	WORD $0x910003c9	// add x9, x30, #0
+	BL vg_clear_regs<>(SB)
+	WORD $0x9100013e	// add x30, x9, #0
 	WORD $0x11000000	// add w0, w0, #0
 	RET
 
@@ -30676,44 +30573,9 @@ L21:
 	WORD $0xa9437819	// ldp x25, x30, [x0, #48]
 	WORD $0xd2800021	// movz x1, #1, lsl #0
 	WORD $0x8a010060	// and x0, x3, x1
-	WORD $0xd2800001	// movz x1, #0, lsl #0
-	WORD $0xd2800002	// movz x2, #0, lsl #0
-	WORD $0xd2800003	// movz x3, #0, lsl #0
-	WORD $0xd2800004	// movz x4, #0, lsl #0
-	WORD $0xd2800005	// movz x5, #0, lsl #0
-	WORD $0xd2800006	// movz x6, #0, lsl #0
-	WORD $0xd2800007	// movz x7, #0, lsl #0
-	WORD $0xd2800008	// movz x8, #0, lsl #0
-	WORD $0xd2800009	// movz x9, #0, lsl #0
-	WORD $0xd280000a	// movz x10, #0, lsl #0
-	WORD $0xd280000b	// movz x11, #0, lsl #0
-	WORD $0xd280000c	// movz x12, #0, lsl #0
-	WORD $0xd280000d	// movz x13, #0, lsl #0
-	WORD $0xd280000e	// movz x14, #0, lsl #0
-	WORD $0xd280000f	// movz x15, #0, lsl #0
-	WORD $0xd2800010	// movz x16, #0, lsl #0
-	WORD $0xd2800011	// movz x17, #0, lsl #0
-	WORD $0x6f00e400	// movi v0.2d, #0
-	WORD $0x6f00e401	// movi v1.2d, #0
-	WORD $0x6f00e402	// movi v2.2d, #0
-	WORD $0x6f00e403	// movi v3.2d, #0
-	WORD $0x6f00e404	// movi v4.2d, #0
-	WORD $0x6f00e405	// movi v5.2d, #0
-	WORD $0x6f00e406	// movi v6.2d, #0
-	WORD $0x6f00e407	// movi v7.2d, #0
-	WORD $0x6f00e410	// movi v16.2d, #0
-	WORD $0x6f00e411	// movi v17.2d, #0
-	WORD $0x6f00e412	// movi v18.2d, #0
-	WORD $0x6f00e413	// movi v19.2d, #0
-	WORD $0x6f00e414	// movi v20.2d, #0
-	WORD $0x6f00e418	// movi v24.2d, #0
-	WORD $0x6f00e419	// movi v25.2d, #0
-	WORD $0x6f00e41a	// movi v26.2d, #0
-	WORD $0x6f00e41c	// movi v28.2d, #0
-	WORD $0x6f00e41d	// movi v29.2d, #0
-	WORD $0x6f00e41e	// movi v30.2d, #0
-	WORD $0x6f00e41f	// movi v31.2d, #0
-	WORD $0xea01003f	// tst x1, x1
+	WORD $0x910003c9	// add x9, x30, #0
+	BL vg_clear_regs<>(SB)
+	WORD $0x9100013e	// add x30, x9, #0
 	WORD $0x11000000	// add w0, w0, #0
 	RET
 
@@ -32876,33 +32738,9 @@ L227:
 	WORD $0xd2800021	// movz x1, #1, lsl #0
 	WORD $0x8a010060	// and x0, x3, x1
 	ADD $80, RSP
-	WORD $0xd2800001	// movz x1, #0, lsl #0
-	WORD $0xd2800002	// movz x2, #0, lsl #0
-	WORD $0xd2800003	// movz x3, #0, lsl #0
-	WORD $0xd2800004	// movz x4, #0, lsl #0
-	WORD $0xd2800005	// movz x5, #0, lsl #0
-	WORD $0xd2800006	// movz x6, #0, lsl #0
-	WORD $0xd2800007	// movz x7, #0, lsl #0
-	WORD $0xd2800008	// movz x8, #0, lsl #0
-	WORD $0xd2800009	// movz x9, #0, lsl #0
-	WORD $0xd280000a	// movz x10, #0, lsl #0
-	WORD $0xd280000b	// movz x11, #0, lsl #0
-	WORD $0xd280000c	// movz x12, #0, lsl #0
-	WORD $0xd280000d	// movz x13, #0, lsl #0
-	WORD $0xd280000e	// movz x14, #0, lsl #0
-	WORD $0xd280000f	// movz x15, #0, lsl #0
-	WORD $0xd2800010	// movz x16, #0, lsl #0
-	WORD $0xd2800011	// movz x17, #0, lsl #0
-	WORD $0x6f00e410	// movi v16.2d, #0
-	WORD $0x6f00e411	// movi v17.2d, #0
-	WORD $0x6f00e412	// movi v18.2d, #0
-	WORD $0x6f00e413	// movi v19.2d, #0
-	WORD $0x6f00e416	// movi v22.2d, #0
-	WORD $0x6f00e41c	// movi v28.2d, #0
-	WORD $0x6f00e41d	// movi v29.2d, #0
-	WORD $0x6f00e41e	// movi v30.2d, #0
-	WORD $0x6f00e41f	// movi v31.2d, #0
-	WORD $0xea01003f	// tst x1, x1
+	WORD $0x910003c9	// add x9, x30, #0
+	BL vg_clear_regs<>(SB)
+	WORD $0x9100013e	// add x30, x9, #0
 	WORD $0x11000000	// add w0, w0, #0
 	SUB $80, RSP
 	WORD $0x6f00e41f	// movi v31.2d, #0
@@ -34908,38 +34746,9 @@ L217:
 	WORD $0xd2800021	// movz x1, #1, lsl #0
 	WORD $0x8a010060	// and x0, x3, x1
 	ADD $80, RSP
-	WORD $0xd2800001	// movz x1, #0, lsl #0
-	WORD $0xd2800002	// movz x2, #0, lsl #0
-	WORD $0xd2800003	// movz x3, #0, lsl #0
-	WORD $0xd2800004	// movz x4, #0, lsl #0
-	WORD $0xd2800005	// movz x5, #0, lsl #0
-	WORD $0xd2800006	// movz x6, #0, lsl #0
-	WORD $0xd2800007	// movz x7, #0, lsl #0
-	WORD $0xd2800008	// movz x8, #0, lsl #0
-	WORD $0xd2800009	// movz x9, #0, lsl #0
-	WORD $0xd280000a	// movz x10, #0, lsl #0
-	WORD $0xd280000b	// movz x11, #0, lsl #0
-	WORD $0xd280000c	// movz x12, #0, lsl #0
-	WORD $0xd280000d	// movz x13, #0, lsl #0
-	WORD $0xd280000e	// movz x14, #0, lsl #0
-	WORD $0xd280000f	// movz x15, #0, lsl #0
-	WORD $0xd2800010	// movz x16, #0, lsl #0
-	WORD $0xd2800011	// movz x17, #0, lsl #0
-	WORD $0x6f00e410	// movi v16.2d, #0
-	WORD $0x6f00e411	// movi v17.2d, #0
-	WORD $0x6f00e412	// movi v18.2d, #0
-	WORD $0x6f00e413	// movi v19.2d, #0
-	WORD $0x6f00e414	// movi v20.2d, #0
-	WORD $0x6f00e415	// movi v21.2d, #0
-	WORD $0x6f00e416	// movi v22.2d, #0
-	WORD $0x6f00e418	// movi v24.2d, #0
-	WORD $0x6f00e419	// movi v25.2d, #0
-	WORD $0x6f00e41a	// movi v26.2d, #0
-	WORD $0x6f00e41c	// movi v28.2d, #0
-	WORD $0x6f00e41d	// movi v29.2d, #0
-	WORD $0x6f00e41e	// movi v30.2d, #0
-	WORD $0x6f00e41f	// movi v31.2d, #0
-	WORD $0xea01003f	// tst x1, x1
+	WORD $0x910003c9	// add x9, x30, #0
+	BL vg_clear_regs<>(SB)
+	WORD $0x9100013e	// add x30, x9, #0
 	WORD $0x11000000	// add w0, w0, #0
 	SUB $80, RSP
 	WORD $0x6f00e41f	// movi v31.2d, #0
@@ -42381,6 +42190,51 @@ TEXT vg_p384_mul_mod_p<>(SB), NOSPLIT|NOFRAME|TOPFRAME, $0-0
 	WORD $0x4e183e5a	// umov x26, v18.d[1]
 	WORD $0x4e083e7b	// umov x27, v19.d[0]
 	WORD $0x4e183e73	// umov x19, v19.d[1]
+	RET
+
+TEXT vg_clear_regs<>(SB), NOSPLIT|NOFRAME|TOPFRAME, $0-0
+	PCALIGN $64
+	WORD $0xd2800001	// movz x1, #0, lsl #0
+	WORD $0xd2800002	// movz x2, #0, lsl #0
+	WORD $0xd2800003	// movz x3, #0, lsl #0
+	WORD $0xd2800004	// movz x4, #0, lsl #0
+	WORD $0xd2800005	// movz x5, #0, lsl #0
+	WORD $0xd2800006	// movz x6, #0, lsl #0
+	WORD $0xd2800007	// movz x7, #0, lsl #0
+	WORD $0xd2800008	// movz x8, #0, lsl #0
+	WORD $0xd280000a	// movz x10, #0, lsl #0
+	WORD $0xd280000b	// movz x11, #0, lsl #0
+	WORD $0xd280000c	// movz x12, #0, lsl #0
+	WORD $0xd280000d	// movz x13, #0, lsl #0
+	WORD $0xd280000e	// movz x14, #0, lsl #0
+	WORD $0xd280000f	// movz x15, #0, lsl #0
+	WORD $0xd2800010	// movz x16, #0, lsl #0
+	WORD $0xd2800011	// movz x17, #0, lsl #0
+	WORD $0x6f00e400	// movi v0.2d, #0
+	WORD $0x6f00e401	// movi v1.2d, #0
+	WORD $0x6f00e402	// movi v2.2d, #0
+	WORD $0x6f00e403	// movi v3.2d, #0
+	WORD $0x6f00e404	// movi v4.2d, #0
+	WORD $0x6f00e405	// movi v5.2d, #0
+	WORD $0x6f00e406	// movi v6.2d, #0
+	WORD $0x6f00e407	// movi v7.2d, #0
+	WORD $0x6f00e410	// movi v16.2d, #0
+	WORD $0x6f00e411	// movi v17.2d, #0
+	WORD $0x6f00e412	// movi v18.2d, #0
+	WORD $0x6f00e413	// movi v19.2d, #0
+	WORD $0x6f00e414	// movi v20.2d, #0
+	WORD $0x6f00e415	// movi v21.2d, #0
+	WORD $0x6f00e416	// movi v22.2d, #0
+	WORD $0x6f00e417	// movi v23.2d, #0
+	WORD $0x6f00e418	// movi v24.2d, #0
+	WORD $0x6f00e419	// movi v25.2d, #0
+	WORD $0x6f00e41a	// movi v26.2d, #0
+	WORD $0x6f00e41b	// movi v27.2d, #0
+	WORD $0x6f00e41c	// movi v28.2d, #0
+	WORD $0x6f00e41d	// movi v29.2d, #0
+	WORD $0x6f00e41e	// movi v30.2d, #0
+	WORD $0x6f00e41f	// movi v31.2d, #0
+	WORD $0xea01003f	// tst x1, x1
 	RET
 
 TEXT vg_p521_setup<>(SB), NOSPLIT|NOFRAME|TOPFRAME, $0-0
