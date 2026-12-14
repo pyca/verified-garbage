@@ -92,18 +92,6 @@ vg_seed_ofb:
 	mov r13, QWORD PTR [r9+1496]
 	mov r14, QWORD PTR [r9+1504]
 	mov r15, QWORD PTR [r9+1512]
-	pxor xmm0, xmm0
-	mov r11d, 0
-	mov rcx, rsp
-	add rcx, 1536
-22:
-	sub rcx, 64
-	movdqu XMMWORD PTR [rcx+8], xmm0
-	movdqu XMMWORD PTR [rcx+24], xmm0
-	movdqu XMMWORD PTR [rcx+40], xmm0
-	movdqu XMMWORD PTR [rcx+56], xmm0
-	cmp rcx, rsp
-	jne 22b
 	add rsp, 1544
 	pxor xmm0, xmm0
 	pxor xmm1, xmm1
@@ -123,8 +111,16 @@ vg_seed_ofb:
 	pxor xmm15, xmm15
 	xor r11d, r11d
 	sub rsp, 8
+	mov QWORD PTR [rsp], r11
 	sub rsp, 1552
-	movdqu XMMWORD PTR [rsp+16], xmm0
+	mov ecx, 1536
+22:
+	movdqu XMMWORD PTR [rsp+rcx*1], xmm0
+	movdqu XMMWORD PTR [rsp+rcx*1-16], xmm0
+	movdqu XMMWORD PTR [rsp+rcx*1-32], xmm0
+	movdqu XMMWORD PTR [rsp+rcx*1-48], xmm0
+	sub ecx, 64
+	jne 22b
 	add rsp, 1552
 	add rsp, 8
 	xor eax, eax
@@ -242,18 +238,6 @@ vg_seed_ofb_final:
 	mov r13, QWORD PTR [r9+1496]
 	mov r14, QWORD PTR [r9+1504]
 	mov r15, QWORD PTR [r9+1512]
-	pxor xmm0, xmm0
-	mov r11d, 0
-	mov rcx, rsp
-	add rcx, 1536
-25:
-	sub rcx, 64
-	movdqu XMMWORD PTR [rcx+8], xmm0
-	movdqu XMMWORD PTR [rcx+24], xmm0
-	movdqu XMMWORD PTR [rcx+40], xmm0
-	movdqu XMMWORD PTR [rcx+56], xmm0
-	cmp rcx, rsp
-	jne 25b
 	add rsp, 1544
 	pxor xmm0, xmm0
 	pxor xmm1, xmm1
@@ -273,8 +257,16 @@ vg_seed_ofb_final:
 	pxor xmm15, xmm15
 	xor r11d, r11d
 	sub rsp, 8
+	mov QWORD PTR [rsp], r11
 	sub rsp, 1552
-	movdqu XMMWORD PTR [rsp+16], xmm0
+	mov ecx, 1536
+25:
+	movdqu XMMWORD PTR [rsp+rcx*1], xmm0
+	movdqu XMMWORD PTR [rsp+rcx*1-16], xmm0
+	movdqu XMMWORD PTR [rsp+rcx*1-32], xmm0
+	movdqu XMMWORD PTR [rsp+rcx*1-48], xmm0
+	sub ecx, 64
+	jne 25b
 	add rsp, 1552
 	add rsp, 8
 	xor eax, eax

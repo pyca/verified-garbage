@@ -964,20 +964,6 @@ vg_seed_expand_key:
 	mov r13, QWORD PTR [r9+1024]
 	mov r14, QWORD PTR [r9+1032]
 	mov r15, QWORD PTR [r9+1040]
-	pxor xmm0, xmm0
-	mov r11d, 0
-	movdqu XMMWORD PTR [rsp+1032], xmm0
-	movdqu XMMWORD PTR [rsp+1048], xmm0
-	mov rcx, rsp
-	add rcx, 1024
-23:
-	sub rcx, 64
-	movdqu XMMWORD PTR [rcx+8], xmm0
-	movdqu XMMWORD PTR [rcx+24], xmm0
-	movdqu XMMWORD PTR [rcx+40], xmm0
-	movdqu XMMWORD PTR [rcx+56], xmm0
-	cmp rcx, rsp
-	jne 23b
 	add rsp, 1064
 	pxor xmm0, xmm0
 	pxor xmm1, xmm1
@@ -997,7 +983,17 @@ vg_seed_expand_key:
 	pxor xmm15, xmm15
 	xor r11d, r11d
 	sub rsp, 8
+	mov QWORD PTR [rsp], r11
 	sub rsp, 1056
+	mov ecx, 1024
+23:
+	movdqu XMMWORD PTR [rsp+rcx*1+16], xmm0
+	movdqu XMMWORD PTR [rsp+rcx*1], xmm0
+	movdqu XMMWORD PTR [rsp+rcx*1-16], xmm0
+	movdqu XMMWORD PTR [rsp+rcx*1-32], xmm0
+	sub ecx, 64
+	jne 23b
+	movdqu XMMWORD PTR [rsp+16], xmm0
 	movdqu XMMWORD PTR [rsp], xmm0
 	add rsp, 1056
 	add rsp, 8
@@ -1017,18 +1013,6 @@ vg_seed_ecb_encrypt:
 	mov rcx, rsp
 	add rcx, 8
 	call {vg_seed_encrypt_blocks}
-	pxor xmm0, xmm0
-	mov r11d, 0
-	mov rcx, rsp
-	add rcx, 1088
-20:
-	sub rcx, 64
-	movdqu XMMWORD PTR [rcx+8], xmm0
-	movdqu XMMWORD PTR [rcx+24], xmm0
-	movdqu XMMWORD PTR [rcx+40], xmm0
-	movdqu XMMWORD PTR [rcx+56], xmm0
-	cmp rcx, rsp
-	jne 20b
 	add rsp, 1096
 	pxor xmm0, xmm0
 	pxor xmm1, xmm1
@@ -1048,8 +1032,16 @@ vg_seed_ecb_encrypt:
 	pxor xmm15, xmm15
 	xor r11d, r11d
 	sub rsp, 8
+	mov QWORD PTR [rsp], r11
 	sub rsp, 1104
-	movdqu XMMWORD PTR [rsp+16], xmm0
+	mov ecx, 1088
+20:
+	movdqu XMMWORD PTR [rsp+rcx*1], xmm0
+	movdqu XMMWORD PTR [rsp+rcx*1-16], xmm0
+	movdqu XMMWORD PTR [rsp+rcx*1-32], xmm0
+	movdqu XMMWORD PTR [rsp+rcx*1-48], xmm0
+	sub ecx, 64
+	jne 20b
 	add rsp, 1104
 	add rsp, 8
 	xor eax, eax
@@ -1068,18 +1060,6 @@ vg_seed_ecb_decrypt:
 	mov rcx, rsp
 	add rcx, 8
 	call {vg_seed_decrypt_blocks}
-	pxor xmm0, xmm0
-	mov r11d, 0
-	mov rcx, rsp
-	add rcx, 1088
-20:
-	sub rcx, 64
-	movdqu XMMWORD PTR [rcx+8], xmm0
-	movdqu XMMWORD PTR [rcx+24], xmm0
-	movdqu XMMWORD PTR [rcx+40], xmm0
-	movdqu XMMWORD PTR [rcx+56], xmm0
-	cmp rcx, rsp
-	jne 20b
 	add rsp, 1096
 	pxor xmm0, xmm0
 	pxor xmm1, xmm1
@@ -1099,8 +1079,16 @@ vg_seed_ecb_decrypt:
 	pxor xmm15, xmm15
 	xor r11d, r11d
 	sub rsp, 8
+	mov QWORD PTR [rsp], r11
 	sub rsp, 1104
-	movdqu XMMWORD PTR [rsp+16], xmm0
+	mov ecx, 1088
+20:
+	movdqu XMMWORD PTR [rsp+rcx*1], xmm0
+	movdqu XMMWORD PTR [rsp+rcx*1-16], xmm0
+	movdqu XMMWORD PTR [rsp+rcx*1-32], xmm0
+	movdqu XMMWORD PTR [rsp+rcx*1-48], xmm0
+	sub ecx, 64
+	jne 20b
 	add rsp, 1104
 	add rsp, 8
 	xor eax, eax

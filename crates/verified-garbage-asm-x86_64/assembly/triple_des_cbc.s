@@ -153,19 +153,6 @@ vg_triple_des_cbc_encrypt_chained:
 	mov r13, QWORD PTR [r9+928]
 	mov r14, QWORD PTR [r9+936]
 	mov r15, QWORD PTR [r9+944]
-	pxor xmm0, xmm0
-	mov r11d, 0
-	mov QWORD PTR [rsp+968], r11
-	mov rcx, rsp
-	add rcx, 960
-24:
-	sub rcx, 64
-	movdqu XMMWORD PTR [rcx+8], xmm0
-	movdqu XMMWORD PTR [rcx+24], xmm0
-	movdqu XMMWORD PTR [rcx+40], xmm0
-	movdqu XMMWORD PTR [rcx+56], xmm0
-	cmp rcx, rsp
-	jne 24b
 	add rsp, 976
 	pxor xmm0, xmm0
 	pxor xmm1, xmm1
@@ -185,7 +172,16 @@ vg_triple_des_cbc_encrypt_chained:
 	pxor xmm15, xmm15
 	xor r11d, r11d
 	sub rsp, 8
+	mov QWORD PTR [rsp], r11
 	sub rsp, 976
+	mov ecx, 960
+24:
+	movdqu XMMWORD PTR [rsp+rcx*1], xmm0
+	movdqu XMMWORD PTR [rsp+rcx*1-16], xmm0
+	movdqu XMMWORD PTR [rsp+rcx*1-32], xmm0
+	movdqu XMMWORD PTR [rsp+rcx*1-48], xmm0
+	sub ecx, 64
+	jne 24b
 	movdqu XMMWORD PTR [rsp], xmm0
 	add rsp, 976
 	add rsp, 8
