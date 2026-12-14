@@ -47,11 +47,8 @@ je 20f
 jne 21b
 .base64 "uAEAAACIRBc4TANfOEgTX0BIg9UATInYSffhSYnGSYnXTInYSffgSYnDSYnVSInYSffgSQHGSRHXSInYSffiSQHDSRHVSInrSQ+v2kkB3kmD1wBMietJD6/oTAHzSRHvTIn4SIPg/EyJ/UiD5QNJwe8CTAH4SQHDSIPTAEiD1QA="
 20:
-.base64 "TInYSIPABUiJ2kiD0gBJiexJg9QATYnlScHtAkG+AAAAAE0p7kmD5ANMMdhMIfBJMcNIMdpMIfJIMdNJMexNIfRMMeVMA18oSBNfMEyJGUiJWQhIi19ISItvUEyLZ1hMi29gTIt3aEyLf3BIgcSIAAAA"
-call {vg_scrub_zero_sse}
-.base64 "SIPsCEiDxIBIg+yASIPECDHAMckx0jH2Mf9FMcBFMclFMdJFMdvD"
+.base64 "TInYSIPABUiJ2kiD0gBJiexJg9QATYnlScHtAkG+AAAAAE0p7kmD5ANMMdhMIfBJMcNIMdpMIfJIMdNJMexNIfRMMeVMA18oSBNfMEyJGUiJWQhIi19ISItvUEyLZ1hMi29gTIt3aEyLf3BIgcSIAAAAZg/vwGYP78lmD+/SZg/v22YP7+RmD+/tZg/v9mYP7/9mRQ/vwGZFD+/JZkUP79JmRQ/v22ZFD+/kZkUP7+1mRQ/v9mZFD+//SIPsCEiDxIBIg+yASIPECDHAMckx0jH2Mf9FMcBFMclFMdJFMdvD"
 .p2align 6"#,
-        vg_scrub_zero_sse = sym crate::scrub_zero::vg_scrub_zero_sse,
     )
 }
 
@@ -106,12 +103,9 @@ je 28f
 .base64 "SYPkD0QPti5GiGwnOEiDxgFJg8QBSIPoAQ=="
 jne 29b
 28:
-.base64 "SYsfSYtvCE2LZxBNi28YTYt3IE2LfyhIgcSIAAAA"
-call {vg_scrub_zero_avx}
-.base64 "SIPsCEiB7JgAAABIgcSYAAAASIPECDHAMckx0jH2Mf9FMcBFMclFMdJFMdvD"
+.base64 "SYsfSYtvCE2LZxBNi28YTYt3IE2LfyhIgcSIAAAAxfnvwMXx78nF6e/SxeHv28XZ7+TF0e/txcnv9sXB7//EQTnvwMRBMe/JxEEp79LEQSHv28RBGe/kxEER7+3EQQnv9sRBAe//SIPsCEiB7JgAAABIgcSYAAAASIPECDHAMckx0jH2Mf9FMcBFMclFMdJFMdvD"
 .p2align 6"#,
         vg_poly1305_blocks_ifma = sym super::poly1305::vg_poly1305_blocks_ifma::vg_poly1305_blocks_ifma,
-        vg_scrub_zero_avx = sym crate::scrub_zero::vg_scrub_zero_avx,
     )
 }
 
@@ -166,12 +160,9 @@ je 28f
 .base64 "SYPkD0QPti5GiGwnOEiDxgFJg8QBSIPoAQ=="
 jne 29b
 28:
-.base64 "SYsfSYtvCE2LZxBNi28YTYt3IE2LfyhIgcSIAAAA"
-call {vg_scrub_zero_avx}
-.base64 "SIPsCEiB7JgAAABIgcSYAAAASIPECDHAMckx0jH2Mf9FMcBFMclFMdJFMdvD"
+.base64 "SYsfSYtvCE2LZxBNi28YTYt3IE2LfyhIgcSIAAAAxfnvwMXx78nF6e/SxeHv28XZ7+TF0e/txcnv9sXB7//EQTnvwMRBMe/JxEEp79LEQSHv28RBGe/kxEER7+3EQQnv9sRBAe//SIPsCEiB7JgAAABIgcSYAAAASIPECDHAMckx0jH2Mf9FMcBFMclFMdJFMdvD"
 .p2align 6"#,
         vg_poly1305_blocks_avx512 = sym super::poly1305::vg_poly1305_blocks_avx512::vg_poly1305_blocks_avx512,
-        vg_scrub_zero_avx = sym crate::scrub_zero::vg_scrub_zero_avx,
     )
 }
 
@@ -226,12 +217,9 @@ je 28f
 .base64 "SYPkD0QPti5GiGwnOEiDxgFJg8QBSIPoAQ=="
 jne 29b
 28:
-.base64 "SYsfSYtvCE2LZxBNi28YTYt3IE2LfyhIgcSIAAAA"
-call {vg_scrub_zero_avx}
-.base64 "SIPsCEiB7JgAAABIgcSYAAAASIPECDHAMckx0jH2Mf9FMcBFMclFMdJFMdvD"
+.base64 "SYsfSYtvCE2LZxBNi28YTYt3IE2LfyhIgcSIAAAAxfnvwMXx78nF6e/SxeHv28XZ7+TF0e/txcnv9sXB7//EQTnvwMRBMe/JxEEp79LEQSHv28RBGe/kxEER7+3EQQnv9sRBAe//SIPsCEiB7JgAAABIgcSYAAAASIPECDHAMckx0jH2Mf9FMcBFMclFMdJFMdvD"
 .p2align 6"#,
         vg_poly1305_blocks_avx2 = sym super::poly1305::vg_poly1305_blocks_avx2::vg_poly1305_blocks_avx2,
-        vg_scrub_zero_avx = sym crate::scrub_zero::vg_scrub_zero_avx,
     )
 }
 
@@ -282,12 +270,9 @@ je 28f
 .base64 "SYPkD0QPti5GiGwnOEiDxgFJg8QBSIPoAQ=="
 jne 29b
 28:
-.base64 "SYsfSYtvCE2LZxBNi28YTYt3IE2LfyhIgcSIAAAA"
-call {vg_scrub_zero_sse}
-.base64 "SIPsCEiB7JgAAABIgcSYAAAASIPECDHAMckx0jH2Mf9FMcBFMclFMdJFMdvD"
+.base64 "SYsfSYtvCE2LZxBNi28YTYt3IE2LfyhIgcSIAAAAZg/vwGYP78lmD+/SZg/v22YP7+RmD+/tZg/v9mYP7/9mRQ/vwGZFD+/JZkUP79JmRQ/v22ZFD+/kZkUP7+1mRQ/v9mZFD+//SIPsCEiB7JgAAABIgcSYAAAASIPECDHAMckx0jH2Mf9FMcBFMclFMdJFMdvD"
 .p2align 6"#,
         vg_poly1305_blocks = sym super::poly1305::vg_poly1305_blocks::vg_poly1305_blocks,
-        vg_scrub_zero_sse = sym crate::scrub_zero::vg_scrub_zero_sse,
     )
 }
 

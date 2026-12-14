@@ -105,14 +105,11 @@ jne 25b
 .base64 "SAHFSSnETYt9IEmDxgFNheQ="
 jne 22b
 21:
-.base64 "SIscJEiLbCQITItkJBBMi2wkGEyLdCQgTIt8JChIgcSYCAAA"
-call {vg_scrub_zero_sse}
-.base64 "RTHbSIPsCEyJHCRIgeywCAAAuYAIAAA="
+.base64 "SIscJEiLbCQITItkJBBMi2wkGEyLdCQgTIt8JChIgcSYCAAAZg/vwGYP78lmD+/SZg/v22YP7+RmD+/tZg/v9mYP7/9mRQ/vwGZFD+/JZkUP79JmRQ/v22ZFD+/kZkUP7+1mRQ/v9mZFD+//RTHbSIPsCEyJHCRIgeywCAAAuYAIAAA="
 26:
 .base64 "8w9/RAwg8w9/RAwQ8w9/BAzzD39EDPCD6UA="
 jne 26b
 .base64 "8w9/RCQg8w9/RCQQ8w9/BCRIgcSwCAAASIPECDHAMckx0jH2Mf9FMcBFMclFMdLD"
 .p2align 6"#,
-        vg_scrub_zero_sse = sym crate::scrub_zero::vg_scrub_zero_sse,
     )
 }
