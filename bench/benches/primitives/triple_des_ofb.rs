@@ -28,8 +28,10 @@ pub fn bench(c: &mut Criterion) {
 
     let key: Vec<_> = (0..24).map(|i| (17 * i + 3) as u8).collect();
     let iv = [0x3c; 8];
-    let mut group = c.benchmark_group("triple-des-ofb");
-    for size in SIZES {
+    let tail: [usize; 2] = [5, 69];
+    for (name, sizes) in [("triple-des-ofb", &SIZES[..]), ("triple-des-ofb-tail", &tail[..])] {
+    let mut group = c.benchmark_group(name);
+    for size in sizes.iter().copied() {
         group.throughput(Throughput::Bytes(size as u64));
         let data = vec![0x5a; size];
         let mut buffer = crate::InPlace::new(size, &data);
@@ -58,6 +60,7 @@ pub fn bench(c: &mut Criterion) {
         });
     }
     group.finish();
+    }
 }
 
 #[cfg(not(any(
