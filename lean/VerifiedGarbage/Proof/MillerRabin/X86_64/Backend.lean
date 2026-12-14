@@ -1238,6 +1238,79 @@ theorem body_inline (mul : Nat → Nat → Nat → Prog isa) :
   simp only [Code.inline, inline_seqs, List.map_append, List.map_cons, List.map_nil]
   simp (disch := decide) only [inline_of_noCalls, map_inline_of_noCalls]
 
+private theorem n_seq (a b : Prog isa) : (Code.seq a b).InlineOkN 2 = (a.InlineOkN 2 && b.InlineOkN 2) := rfl
+private theorem n_ite (c : Cond) (a b : Prog isa) : (Code.ite c a b).InlineOkN 2 = (a.InlineOkN 2 && b.InlineOkN 2) := rfl
+private theorem n_loop (a : Prog isa) (c : Cond) : (Code.loop a c).InlineOkN 2 = a.InlineOkN 2 := rfl
+private theorem n_empty : (Code.block ([] : List Instr) : Prog isa).InlineOkN 2 = true := rfl
+
+private theorem okN_seqs (l : List (Prog isa)) :
+    (VG.Impl.Bignum.X86_64.seqs l).InlineOkN 2 = l.all (Code.InlineOkN 2) := by
+  induction l with
+  | nil => rfl
+  | cons a l ih =>
+    cases l with
+    | nil => simp only [VG.Impl.Bignum.X86_64.seqs, List.all_cons, List.all_nil, Bool.and_true]
+    | cons b l => simp only [VG.Impl.Bignum.X86_64.seqs, n_seq, List.all_cons] at ih ⊢; rw [ih]
+
+/-- `body_inlineOk` for multiplications whose calls nest two deep. -/
+theorem body_inlineOkN (mul : Nat → Nat → Nat → Prog isa) (hm : ∀ o a b, (mul o a b).InlineOkN 2 = true) :
+    (VG.Impl.MillerRabin.X86_64.body mul).InlineOkN 2 = true := by
+  have hp : (VG.Impl.MillerRabin.X86_64.body (fun _ _ _ => .block [])).InlineOkN 2 = true := by decide +kernel
+  unfold VG.Impl.MillerRabin.X86_64.body preparedRound tabBuild mrExpLoop mrWin mrSq mrLast at hp ⊢
+  repeat' first
+    | rw [okN_seqs] at *
+    | rw [n_seq] at *
+    | rw [n_ite] at *
+    | rw [n_loop] at *
+    | rw [List.all_append] at *
+    | rw [List.all_cons] at *
+  repeat' rw [hm]
+  repeat' rw [n_empty] at hp
+  exact hp
+
+private theorem inlineAll_seqs (l : List (Code Instr Cond)) :
+    @Code.inlineAll Instr Cond (VG.Impl.Bignum.X86_64.seqs l) =
+      VG.Impl.Bignum.X86_64.seqs (l.map (@Code.inlineAll Instr Cond)) := by
+  induction l with
+  | nil => rfl
+  | cons a l ih =>
+    cases l with
+    | nil => rfl
+    | cons b l => simp only [VG.Impl.Bignum.X86_64.seqs, Code.inlineAll, List.map_cons] at ih ⊢; rw [ih]
+
+private theorem inlineAll_of_noCalls {c : Code Instr Cond} (h : c.noCalls = true) :
+    @Code.inlineAll Instr Cond c = c := by
+  induction c with
+  | block l => rfl
+  | seq a b iha ihb =>
+    simp only [Code.noCalls, Bool.and_eq_true] at h
+    simp only [Code.inlineAll, iha h.1, ihb h.2]
+  | ite c t e iht ihe =>
+    simp only [Code.noCalls, Bool.and_eq_true] at h
+    simp only [Code.inlineAll, iht h.1, ihe h.2]
+  | loop b c ih =>
+    simp only [Code.noCalls] at h
+    simp only [Code.inlineAll, ih h]
+  | call _ _ _ => simp only [Code.noCalls, Bool.false_eq_true] at h
+  | frame _ _ _ _ => simp only [Code.noCalls, Bool.false_eq_true] at h
+  | icall _ _ _ _ _ _ => simp only [Code.noCalls, Bool.false_eq_true] at h
+
+private theorem map_inlineAll_of_noCalls {l : List (Code Instr Cond)} (h : l.all Code.noCalls = true) :
+    @List.map (Code Instr Cond) (Prog isa) (@Code.inlineAll Instr Cond) l = l := by
+  induction l with
+  | nil => rfl
+  | cons a l ih =>
+    simp only [List.all_cons, Bool.and_eq_true] at h
+    simp only [List.map_cons, inlineAll_of_noCalls h.1, ih h.2]
+
+/-- `body_inline` for `Code.inlineAll`. -/
+theorem body_inlineAll (mul : Nat → Nat → Nat → Prog isa) :
+    (VG.Impl.MillerRabin.X86_64.body mul).inlineAll =
+      VG.Impl.MillerRabin.X86_64.body (fun o a b => (mul o a b).inlineAll) := by
+  unfold VG.Impl.MillerRabin.X86_64.body preparedRound tabBuild mrExpLoop mrWin mrSq mrLast
+  simp only [Code.inlineAll, inlineAll_seqs, List.map_append, List.map_cons, List.map_nil]
+  simp (disch := decide) only [inlineAll_of_noCalls, map_inlineAll_of_noCalls]
+
 end VG.Proof.MillerRabin.X86_64
 
 end
@@ -1273,8 +1346,8 @@ structure RoundArith where
   mmName : String
   mmBody : Prog isa
   mmEq : mm = VG.Impl.Bignum.X86_64.MontFn.call mmName mmBody
-  mmOk : ∀ o a b, (mm o a b).InlineOk = true
-  mmInline : ∀ o a b, (mm o a b).inline = mont.mm o a b
+  mmOk : ∀ o a b, (mm o a b).InlineOkN 2 = true
+  mmInline : ∀ o a b, (mm o a b).inlineAll = mont.mm o a b
   /-- It never touches MXCSR. -/
   mmNoMx : ∀ o a b, (mm o a b).allInstrs (fun i => !touchesMxcsr i) = true
   /-- The round never touches MXCSR (so never loads it). -/
@@ -1282,11 +1355,11 @@ structure RoundArith where
   arithDepth : ∀ o a b, (mont.mm o a b).x86_64Depth = 0
   arithSafe : ∀ o a b, (mont.mm o a b).allInstrs (fun i => !loadsMxcsr i && !isa.writesSp i) = true
 
-theorem RoundArith.body_inlineOk (v : RoundArith) : (body v.mm).InlineOk = true :=
-  VG.Proof.MillerRabin.X86_64.body_inlineOk v.mm v.mmOk
+theorem RoundArith.body_inlineOk (v : RoundArith) : (body v.mm).InlineOkN 2 = true :=
+  VG.Proof.MillerRabin.X86_64.body_inlineOkN v.mm v.mmOk
 
-theorem RoundArith.body_inline (v : RoundArith) : (body v.mm).inline = body v.mont.mm := by
-  rw [VG.Proof.MillerRabin.X86_64.body_inline]
+theorem RoundArith.body_inline (v : RoundArith) : (body v.mm).inlineAll = body v.mont.mm := by
+  rw [VG.Proof.MillerRabin.X86_64.body_inlineAll]
   simp only [v.mmInline]
 
 /-- An instruction that does not touch MXCSR does not load it. -/
@@ -1360,7 +1433,7 @@ load MXCSR only where it restores it (`ctlOk`). -/
 structure RoundImpl extends RoundArith where
   code : Prog isa
   spSafe : code.all (fun i => !isa.writesSp i) = true
-  depth : code.x86_64Depth ≤ 120
+  depth : code.x86_64Depth ≤ 128
   ctl : ctlOk code = true
   /-- It never touches MXCSR, so its callers' runs need not agree on it
   (`Contract.mxFree`). -/
@@ -1371,10 +1444,10 @@ structure RoundImpl extends RoundArith where
   level : Impl.Scrub.X86_64.VecLevel
   /-- What the cleanup of a function that calls the round needs of its code
   (`X86_64.Scrub.calleeSide`), evaluated here, once. -/
-  side : X86_64.Scrub.calleeSide code level.level 120 = true
+  side : X86_64.Scrub.calleeSide code level.level 128 = true
   /-- What the cleanup of a function that runs its multiplication needs of
   it, wherever it runs it. -/
-  mmSide : ∀ o a b, X86_64.Scrub.calleeSide (mm o a b) level.level 8 = true
+  mmSide : ∀ o a b, X86_64.Scrub.calleeSide (mm o a b) level.level 16 = true
   /-- The same of its arithmetic inline (`mont.mm`). -/
   montSide : ∀ o a b, X86_64.Scrub.calleeSide (mont.mm o a b) level.level 0 = true
   /-- The same of its arithmetic for callers that inline it (`inlineMont.mm`). -/
@@ -1384,9 +1457,9 @@ structure RoundImpl extends RoundArith where
 
 /-- The backend whose round is `round mm`. -/
 def RoundImpl.ofArith (a : RoundArith) (spSafe : (round a.mm).all (fun i => !isa.writesSp i) = true)
-    (depth : (round a.mm).x86_64Depth ≤ 120) (level : Impl.Scrub.X86_64.VecLevel)
-    (side : X86_64.Scrub.calleeSide (round a.mm) level.level 120 = true)
-    (mmSide : ∀ o a' b, X86_64.Scrub.calleeSide (a.mm o a' b) level.level 8 = true)
+    (depth : (round a.mm).x86_64Depth ≤ 128) (level : Impl.Scrub.X86_64.VecLevel)
+    (side : X86_64.Scrub.calleeSide (round a.mm) level.level 128 = true)
+    (mmSide : ∀ o a' b, X86_64.Scrub.calleeSide (a.mm o a' b) level.level 16 = true)
     (montSide : ∀ o a' b, X86_64.Scrub.calleeSide (a.mont.mm o a' b) level.level 0 = true)
     (inlineSide : ∀ o a' b, X86_64.Scrub.calleeSide (a.inlineMont.mm o a' b) level.level 0 = true)
     (suffix : String) (features : List String) : RoundImpl :=
@@ -1409,8 +1482,8 @@ def RoundImpl.ofArith (a : RoundArith) (spSafe : (round a.mm).all (fun i => !isa
 def RoundImpl.name (v : RoundImpl) : String :=
   "vg_miller_rabin_round" ++ v.suffix
 
-theorem RoundImpl.body_inlineOk (v : RoundImpl) : (body v.mm).InlineOk = true := v.toRoundArith.body_inlineOk
+theorem RoundImpl.body_inlineOk (v : RoundImpl) : (body v.mm).InlineOkN 2 = true := v.toRoundArith.body_inlineOk
 
-theorem RoundImpl.body_inline (v : RoundImpl) : (body v.mm).inline = body v.mont.mm := v.toRoundArith.body_inline
+theorem RoundImpl.body_inline (v : RoundImpl) : (body v.mm).inlineAll = body v.mont.mm := v.toRoundArith.body_inline
 
 end VG.Proof.MillerRabin.X86_64
