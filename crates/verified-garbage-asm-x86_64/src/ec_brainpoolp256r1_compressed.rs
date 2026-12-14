@@ -24,11 +24,14 @@ pub(crate) unsafe extern "sysv64" fn vg_ec_brainpoolp256r1_compress_public_key(o
 call {vg_brainpoolp256r1_setup}
 call {vg_brainpoolp256r1_peer}
 call {vg_brainpoolp256r1_check_point}
-.base64 "SIuPwAUAAEiLl8AEAABIg+IBSIPCAkghyogWSIuHYAQAAEghyEgPyEiJRhlIi4doBAAASCHISA/ISIlGEUiLh3AEAABIIchID8hIiUYJSIuHeAQAAEghyEgPyEiJRgFIichIg+ABSIsfSItvCEyLZxBMi28YTIt3IEyLfyhmD+/AZg/vyWYP79JmD+/bZg/v5GYP7+1mD+/2Zg/v/2ZFD+/AZkUP78lmRQ/v0mZFD+/bZkUP7+RmRQ/v7WZFD+/2ZkUP7/9FMdtIg+wITIkcJEiD7AhMiRwkSIPECEiDxAiJwDHJMdIx9jH/RTHARTHJRTHSww=="
+.base64 "SIuPwAUAAEiLl8AEAABIg+IBSIPCAkghyogWSIuHYAQAAEghyEgPyEiJRhlIi4doBAAASCHISA/ISIlGEUiLh3AEAABIIchID8hIiUYJSIuHeAQAAEghyEgPyEiJRgFIichIg+ABSIsfSItvCEyLZxBMi28YTIt3IEyLfyg="
+call {vg_scrub_zero_sse}
+.base64 "RTHbSIPsCEyJHCRIg+wITIkcJEiDxAhIg8QIicAxyTHSMfYx/0UxwEUxyUUx0sM="
 .p2align 6"#,
         vg_brainpoolp256r1_setup = sym super::ec_brainpoolp256r1::vg_brainpoolp256r1_setup::vg_brainpoolp256r1_setup,
         vg_brainpoolp256r1_peer = sym super::ec_brainpoolp256r1_compressed::vg_brainpoolp256r1_peer::vg_brainpoolp256r1_peer,
         vg_brainpoolp256r1_check_point = sym super::ec_brainpoolp256r1_compressed::vg_brainpoolp256r1_check_point::vg_brainpoolp256r1_check_point,
+        vg_scrub_zero_sse = sym crate::scrub_zero::vg_scrub_zero_sse,
     )
 }
 
