@@ -777,19 +777,15 @@ theorem seedHashAt_depth {H1 H256 : Stream} (h1 : HashDepth H1) (h256 : HashDept
   unfold seedHashAt
   split <;> first | exact hashLabelI_depth h1 _ | exact hashLabelI_depth h256 _
 
-theorem pHashOne_depth {H : Stream} (h : HashDepth H) (len count j : Nat) :
-    generationDepth (pHashOne H len count j) :=
+theorem pHashOne_depth {H : Stream} (h : HashDepth H) (len count : Nat) :
+    generationDepth (pHashOne H len count) :=
   ((generationDepth.block _).seq ((seedAdd_depth len).seq (hashLabelI_depth h _))).seq
     ((generationDepth.block _).seq (by unfold generationDepth; decide +kernel))
 
-theorem pHashPrefix_depth {H : Stream} (h : HashDepth H) (len count k : Nat) :
-    generationDepth (pHashPrefix H len count k) := by
-  induction k with
-  | zero => exact generationDepth.block _
-  | succ k ih => exact ih.seq (pHashOne_depth h len count k)
-
 theorem pHashes_depth {H : Stream} (h : HashDepth H) (len count : Nat) :
-    generationDepth (pHashes H len count) := pHashPrefix_depth h len count (count + 1)
+    generationDepth (pHashes H len count) :=
+  (generationDepth.block _).seq (show generationDepth (.seq _ _) from
+    (pHashOne_depth h len count).seq (generationDepth.block _))
 
 end VG.Proof.Dsa.X86_64.Generation
 
@@ -961,20 +957,17 @@ theorem seedHashAt_safe {H1 H256 : Stream} (h1 : HashSafety H1) (h256 : HashSafe
   unfold seedHashAt
   split <;> first | exact hashLabelI_safe h1 _ | exact hashLabelI_safe h256 _
 
-theorem pHashOne_safe {H : Stream} (h : HashSafety H) (len count j : Nat) :
-    generationSafe (pHashOne H len count j) := by
-  exact ((show generationSafe (.block (seedInputArgs j)) from rfl).seq
+theorem pHashOne_safe {H : Stream} (h : HashSafety H) (len count : Nat) :
+    generationSafe (pHashOne H len count) := by
+  exact ((show generationSafe (.block seedInputArgs) from rfl).seq
     ((seedAdd_safe len).seq (hashLabelI_safe h _))).seq
-    ((show generationSafe (.block (hashCopyArgs len count j)) from rfl).seq (by unfold generationSafe; decide +kernel))
-
-theorem pHashPrefix_safe {H : Stream} (h : HashSafety H) (len count k : Nat) :
-    generationSafe (pHashPrefix H len count k) := by
-  induction k with
-  | zero => rfl
-  | succ k ih => exact ih.seq (pHashOne_safe h len count k)
+    ((show generationSafe (.block (hashCopyArgs len count)) from rfl).seq (by unfold generationSafe; decide +kernel))
 
 theorem pHashes_safe {H : Stream} (h : HashSafety H) (len count : Nat) :
-    generationSafe (pHashes H len count) := pHashPrefix_safe h len count (count + 1)
+    generationSafe (pHashes H len count) :=
+  (show generationSafe (.block [.mov32 .r12 (.imm 0)]) from rfl).seq
+    (show generationSafe (.seq _ _) from
+      (pHashOne_safe h len count).seq (show generationSafe (.block (pHashNext count)) from rfl))
 
 end VG.Proof.Dsa.X86_64.Generation
 
