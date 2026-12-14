@@ -190,7 +190,7 @@ returns without secret residue. -/
 theorem pk_scrubbed (hL : Weierstrass.Law Spec.P521.curve) (hO : Weierstrass.PrimeOrder Spec.P521.curve) (hI : Weierstrass.AArch64.InvSounds) :
     VerifiedScrubbed AArch64.target Impl.EcKey.AArch64.Fn.publicKeyP521
       (Spec.EcKey.P521.inst.publicKeyContract (AArch64.abi.withConsts p521.combConsts)) 32 :=
-  AArch64.Scrub.verifiedScrubbedAll (api := Spec.EcKey.P521.publicKeyApi)
+  AArch64.Scrub.verifiedScrubbedAllC (api := Spec.EcKey.P521.publicKeyApi)
     { code := publicKeyP521, verified := pk_verified hL hO hI } _
     (Proof.EcKey.AArch64.Scrub.publicKeyOk_consts _ _ _) (by dsimp only; lit_decide)
 

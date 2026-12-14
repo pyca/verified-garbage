@@ -80,7 +80,7 @@ registers it writes that the calling convention does not preserve, but the
 32 bits of its result (`Impl.Scrub.AArch64.scrubAll`; it uses no stack), so
 that it returns without secret residue. -/
 def init : Prog isa :=
-  Scrub.AArch64.scrubAll 0 32
+  Scrub.AArch64.scrubAllC 0 32
     ⟨[.x2, .x3, .x4, .x5, .x6, .x7, .x8, .x9, .x10, .x11, .x12, .x13, .x14, .x15, .x16, .x17], [], []⟩
     KeyInit.init
 

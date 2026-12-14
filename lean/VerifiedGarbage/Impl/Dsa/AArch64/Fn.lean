@@ -33,7 +33,7 @@ write, which differ with its hash functions.
 namespace VG.Impl.Dsa.AArch64.Fn
 
 open VG.AArch64
-open VG.Impl.Scrub.AArch64 (Clear scrubAll)
+open VG.Impl.Scrub.AArch64 (Clear scrubAllC)
 
 /-- The registers the functions clear: those their code may write, with any
 backend, of the registers the calling convention does not preserve. -/
@@ -45,29 +45,29 @@ def clear : Clear :=
 /-- `vg_dsa_random_sign_prevalidated`, calling its signer as the internal
 function `signer`. -/
 def randomSignPrevalidated (signer : String) (mul : Nat → Nat → Nat → Prog isa) (stack : Nat) : Prog isa :=
-  scrubAll (stack + 256) 32 clear (RandomSign.code signer (PrevalidatedSign.sign mul))
+  scrubAllC (stack + 256) 32 clear (RandomSign.code signer (PrevalidatedSign.sign mul))
 
 /-- `vg_dsa_validate_private_key`. -/
 def validatePrivateKey (mul : Nat → Nat → Nat → Prog isa) (stack : Nat) : Prog isa :=
-  scrubAll stack 32 clear (PrevalidatedSign.validate mul)
+  scrubAllC stack 32 clear (PrevalidatedSign.validate mul)
 
 /-- `vg_dsa_validate_public_key`. -/
 def validatePublicKey (mul : Nat → Nat → Nat → Prog isa) (stack : Nat) : Prog isa :=
-  scrubAll stack 32 clear (Prevalidated.validate mul)
+  scrubAllC stack 32 clear (Prevalidated.validate mul)
 
 /-- `vg_dsa_verify_prevalidated`. -/
 def verifyPrevalidated (mul : Nat → Nat → Nat → Prog isa) (stack : Nat) : Prog isa :=
-  scrubAll stack 32 clear (Prevalidated.verify mul)
+  scrubAllC stack 32 clear (Prevalidated.verify mul)
 
 /-- `vg_dsa_generate_key`, calling the check of the parameters and the
 derivation as the internal functions `check` and `derive`. -/
 def generateKey (check derive : String) (mul : Nat → Nat → Nat → Prog isa) (stack : Nat) : Prog isa :=
-  scrubAll (stack + 256) 32 clear
+  scrubAllC (stack + 256) 32 clear
     (GenerateKey.code check derive (Generate.checkParameters mul) (Generate.deriveChecked mul))
 
 /-- `vg_dsa_derive_key`. -/
 def deriveKey (mul : Nat → Nat → Nat → Prog isa) (stack : Nat) : Prog isa :=
-  scrubAll stack 32 clear (Generate.deriveKey mul)
+  scrubAllC stack 32 clear (Generate.deriveKey mul)
 
 /-- `vg_dsa_generator_<bits>`, the generator stage for a p of `pLen` bytes
 with the multiplication `mm`, as `vg_dsa_parameter_search` calls it. -/

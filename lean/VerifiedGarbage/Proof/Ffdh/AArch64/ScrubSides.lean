@@ -50,7 +50,7 @@ theorem precompute_scrubbed :
 /-- `vg_ffdh_generate_key_search_cached`. -/
 theorem cachedKeySearch_scrubbed :
     VerifiedScrubbed target Impl.Ffdh.AArch64.Fn.cachedKeySearch (Spec.Ffdh.cachedKeySearchContract abi 64) 32 :=
-  verifiedScrubbedOf (W := 64) Proof.Ffdh.AArch64.Cached.cachedSearch_verified (cachedKeySearchOk _)
+  verifiedScrubbedOfC (W := 64) Proof.Ffdh.AArch64.Cached.cachedSearch_verified (cachedKeySearchOk _)
     (by decide) (by lit_decide) (by lit_decide) (.inr (.inl rfl))
 
 /-- `vg_ffdh_check_public`. -/
@@ -159,7 +159,7 @@ theorem parameterSearch_asked (v : RoundImpl) :
     (b := .block []) (e := Impl.Ffdh.AArch64.Generation.Search.code (.call "" (.block []))) (da := 0) (db := 0)
     (by kernel_rfl) (parameterCandidate_side v) (Nat.le_of_eq (depth_of_noFrames (candidate_noFrames v)))
     (by rfl) (Nat.le_refl _) search_side_closed (Nat.le_of_ble_eq_true (by kernel_rfl))
-  exact verifiedScrubbedOf (W := 32) (search_verified v) (Scrub.sievedParameterSearchOk _) (by decide)
+  exact verifiedScrubbedOfC (W := 32) (search_verified v) (Scrub.sievedParameterSearchOk _) (by decide)
     (Nat.le_trans (Nat.mul_le_mul_left 16 hd) (by decide)) hs (.inr (.inl rfl))
 
 theorem parameterSearch_scrubbed (v : RoundImpl) :

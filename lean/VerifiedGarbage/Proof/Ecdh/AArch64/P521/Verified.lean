@@ -227,7 +227,7 @@ theorem exchange_scrubbed (hL : Weierstrass.Law Spec.P521.curve) (hI : Weierstra
     (hO : Weierstrass.PrimeOrder Spec.P521.curve) (hK : Weierstrass.KilledByN Spec.P521.curve) :
     VerifiedScrubbed AArch64.target VG.Impl.Ecdh.AArch64.Fn.exchangeP521
       (Spec.Ecdh.Instance.exchangeContract Spec.EcKey.P521.inst AArch64.abi 0 Spec.Ecdh.P521.scratchWords) 32 :=
-  VG.AArch64.Scrub.verifiedScrubbedAll (api := Spec.Ecdh.P521.exchangeApi)
+  VG.AArch64.Scrub.verifiedScrubbedAllC (api := Spec.Ecdh.P521.exchangeApi)
     { code := exchangeP521, verified := ecdh_verified hL hI hO hK } _
     (VG.Proof.EcKey.AArch64.Scrub.exchangeOk _ Spec.Ecdh.P521.scratchWords) (by dsimp only; lit_decide)
 

@@ -50,7 +50,7 @@ time and returns without secret residue. What the cleanup needs of the code
 theorem x448Base :
     VerifiedScrubbed AArch64.target Impl.X448.AArch64.Base.Fn.x448Base
       (Spec.X448.x448BaseContract (AArch64.abi.withConsts Impl.X448.AArch64.Base.combConsts)) 0 :=
-  Scrub.verifiedScrubbedAll (api := Spec.X448.x448BaseApi)
+  Scrub.verifiedScrubbedAllC (api := Spec.X448.x448BaseApi)
     { code := Impl.X448.AArch64.Base.x448Base
       verified := Proof.X448.AArch64.Base.x448Base_verified
       consts := Impl.X448.AArch64.Base.combConsts

@@ -768,7 +768,7 @@ open VG.Proof.Dsa.AArch64 (Backend prevalidatedSignerName keygenCheckName keygen
 theorem randomSignPrevalidated (v : Backend) :
     VerifiedScrubbed target (Impl.Dsa.AArch64.Fn.randomSignPrevalidated (prevalidatedSignerName v) v.mul v.stack)
       (Spec.Dsa.randomSignPrevalidatedContract abi (v.stack + 256)) 32 :=
-  verifiedScrubbedAll (api := Spec.Dsa.randomSignPrevalidatedApi)
+  verifiedScrubbedAllC (api := Spec.Dsa.randomSignPrevalidatedApi)
     { code := Impl.Dsa.AArch64.RandomSign.code (prevalidatedSignerName v) (Impl.Dsa.AArch64.PrevalidatedSign.sign v.mul)
       verified := Proof.Dsa.AArch64.random_sign_prevalidated_verified v } _
     (randomSignPrevalidatedOk _) v.randomSignScrub
@@ -777,7 +777,7 @@ theorem randomSignPrevalidated (v : Backend) :
 theorem validatePrivateKey (v : Backend) :
     VerifiedScrubbed target (Impl.Dsa.AArch64.Fn.validatePrivateKey v.mul v.stack)
       (Spec.Dsa.validatePrivateKeyContract abi v.stack) 32 :=
-  verifiedScrubbedAll (api := Spec.Dsa.validatePrivateKeyApi)
+  verifiedScrubbedAllC (api := Spec.Dsa.validatePrivateKeyApi)
     { code := Impl.Dsa.AArch64.PrevalidatedSign.validate v.mul, verified := v.validatePrivateVerified } _
     (validatePrivateKeyOk _) v.validatePrivateScrub
 
@@ -785,7 +785,7 @@ theorem validatePrivateKey (v : Backend) :
 theorem validatePublicKey (v : Backend) :
     VerifiedScrubbed target (Impl.Dsa.AArch64.Fn.validatePublicKey v.mul v.stack)
       (Spec.Dsa.validatePublicKeyContract abi v.stack) 32 :=
-  verifiedScrubbedAll (api := Spec.Dsa.validatePublicKeyApi)
+  verifiedScrubbedAllC (api := Spec.Dsa.validatePublicKeyApi)
     { code := Impl.Dsa.AArch64.Prevalidated.validate v.mul, verified := v.validateVerified } _
     (validatePublicKeyOk _) v.validateScrub
 
@@ -793,7 +793,7 @@ theorem validatePublicKey (v : Backend) :
 theorem verifyPrevalidated (v : Backend) :
     VerifiedScrubbed target (Impl.Dsa.AArch64.Fn.verifyPrevalidated v.mul v.stack)
       (Spec.Dsa.verifyPrevalidatedContract abi v.stack) 32 :=
-  verifiedScrubbedAll (api := Spec.Dsa.verifyPrevalidatedApi)
+  verifiedScrubbedAllC (api := Spec.Dsa.verifyPrevalidatedApi)
     { code := Impl.Dsa.AArch64.Prevalidated.verify v.mul, verified := v.prevalidatedVerified } _
     (verifyPrevalidatedOk _) v.prevalidatedScrub
 
@@ -802,7 +802,7 @@ theorem generateKey (v : Backend) :
     VerifiedScrubbed target
       (Impl.Dsa.AArch64.Fn.generateKey (keygenCheckName v) (keygenDeriveName v) v.mul v.stack)
       (Spec.Dsa.generateKeyContract abi (v.stack + 256)) 32 :=
-  verifiedScrubbedAll (api := Spec.Dsa.generateKeyApi)
+  verifiedScrubbedAllC (api := Spec.Dsa.generateKeyApi)
     { code := Impl.Dsa.AArch64.GenerateKey.code (keygenCheckName v) (keygenDeriveName v)
         (Impl.Dsa.AArch64.Generate.checkParameters v.mul) (Impl.Dsa.AArch64.Generate.deriveChecked v.mul)
       verified := Proof.Dsa.AArch64.keygen_verified v } _
@@ -812,7 +812,7 @@ theorem generateKey (v : Backend) :
 theorem deriveKey (v : Backend) :
     VerifiedScrubbed target (Impl.Dsa.AArch64.Fn.deriveKey v.mul v.stack)
       (Spec.Dsa.deriveKeyContract abi v.stack) 32 :=
-  verifiedScrubbedAll (api := Spec.Dsa.deriveKeyApi)
+  verifiedScrubbedAllC (api := Spec.Dsa.deriveKeyApi)
     { code := Impl.Dsa.AArch64.Generate.deriveKey v.mul, verified := v.deriveVerified } _
     (deriveKeyOk _) v.deriveScrub
 

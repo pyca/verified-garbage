@@ -542,7 +542,7 @@ time and returns without secret residue. What the cleanup needs of the code
 (`Scrub.scrubSide`) is evaluated here, by the kernel. -/
 theorem init_asked :
     VerifiedScrubbed target Impl.RsaKeyGen.AArch64.KeyInit.Fn.init (Proof.RsaKeyGen.keyInitAskedContract abi) 32 :=
-  AArch64.Scrub.verifiedScrubbedAll (api := Proof.RsaKeyGen.keyInitAskedApi)
+  AArch64.Scrub.verifiedScrubbedAllC (api := Proof.RsaKeyGen.keyInitAskedApi)
     { code := init, verified := init_verified } _ Proof.Rsa.AArch64.Scrub.keyInitOk (by dsimp only; lit_decide)
 
 theorem init_scrubbed :

@@ -28,12 +28,12 @@ that it returns without secret residue. -/
 
 namespace Fn
 
-open VG.Impl.Scrub.AArch64 (scrubAll withClears)
+open VG.Impl.Scrub.AArch64 (scrubAllC withClears)
 
 /-- `vg_ec_p384_public_key`: its code, then the registers it writes cleared, but its
 result. -/
 def publicKeyP384 : Prog VG.AArch64.isa :=
-  scrubAll 0 32
+  scrubAllC 0 32
     ⟨[.x1, .x2, .x3, .x4, .x5, .x6, .x7, .x8, .x9, .x10, .x11, .x12, .x13, .x14, .x15, .x16,
       .x17],
      [.v0, .v1, .v2, .v3, .v4, .v5, .v16, .v17, .v18, .v19, .v20, .v21, .v22, .v24, .v27, .v29, .v30, .v31],
@@ -43,7 +43,7 @@ def publicKeyP384 : Prog VG.AArch64.isa :=
 /-- `vg_ec_p384_compress_public_key`: its code, then the registers it writes cleared, but its
 result. -/
 def compressP384 : Prog VG.AArch64.isa :=
-  scrubAll 0 32
+  scrubAllC 0 32
     ⟨[.x1, .x2, .x3, .x4, .x5, .x6, .x7, .x8, .x9, .x10, .x11, .x12, .x13, .x14, .x15, .x16,
       .x17],
      [.v16, .v17, .v18, .v19, .v28, .v29],
@@ -53,7 +53,7 @@ def compressP384 : Prog VG.AArch64.isa :=
 /-- `vg_ec_p384_decompress_public_key`: its code, then the registers it writes cleared, but its
 result. -/
 def decompressP384 : Prog VG.AArch64.isa :=
-  scrubAll 0 32
+  scrubAllC 0 32
     ⟨[.x1, .x2, .x3, .x4, .x5, .x6, .x7, .x8, .x9, .x10, .x11, .x12, .x13, .x14, .x15, .x16,
       .x17],
      [.v16, .v17, .v18, .v19, .v29],

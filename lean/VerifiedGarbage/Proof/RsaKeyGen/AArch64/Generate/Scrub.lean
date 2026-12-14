@@ -70,7 +70,7 @@ theorem keySearch_asked [Key.KeyProof] (v : RoundImpl) :
     (da := 13) (db := 0)
     (by kernel_rfl) hs (Nat.le_of_eq (searchCode_depth v)) (by rfl) (Nat.le_refl _) controller_side_closed
     (Nat.le_of_ble_eq_true (by kernel_rfl))
-  exact verifiedScrubbedOf (W := 416) (gen_verified v) (Proof.Rsa.AArch64.Scrub.keySearchOk stackUse) (by decide)
+  exact verifiedScrubbedOfC (W := 416) (gen_verified v) (Proof.Rsa.AArch64.Scrub.keySearchOk stackUse) (by decide)
     (Nat.le_trans (Nat.mul_le_mul_left 16 hd') (by decide)) hs' (.inr (.inl rfl))
 
 theorem keySearch_scrubbed [Key.KeyProof] (v : RoundImpl) :

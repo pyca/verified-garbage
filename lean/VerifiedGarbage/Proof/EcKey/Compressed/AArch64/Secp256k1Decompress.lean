@@ -82,7 +82,7 @@ theorem scrubbed (hL : Proof.Weierstrass.Law Spec.Secp256k1.curve)
     (hI : Proof.Weierstrass.AArch64.InvSounds) :
     VerifiedScrubbed AArch64.target Impl.EcKey.AArch64.Fn.decompressSecp256k1
       (Spec.EcKey.Secp256k1.inst.decompressPublicKeyContract abi 0) 32 :=
-  AArch64.Scrub.verifiedScrubbedAll (api := Spec.EcKey.Secp256k1.inst.decompressPublicKeyApi)
+  AArch64.Scrub.verifiedScrubbedAllC (api := Spec.EcKey.Secp256k1.inst.decompressPublicKeyApi)
     { code := code, verified := verified hL hI } _
     (Proof.EcKey.AArch64.Scrub.decompressOk _) (by dsimp only; lit_decide)
 
