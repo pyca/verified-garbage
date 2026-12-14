@@ -469,6 +469,29 @@ theorem FB.mono (hP : VP p) {σ u u' : State} {pk a : List Byte} {I : Nat → Na
       (by simp only [Layout.oFidx]; omega))]
     exact h.fidx i hi
 
+/-- `FB` across a write of the public key's place, `oMsg`. -/
+theorem FB.monoMsg (hP : VP p) {σ u u' : State} {pk a : List Byte} {I : Nat → Nat} (h : FB p σ pk a I u)
+    (hsp : u'.sp = u.sp) (hrd : u'.rd = u.rd) (hwr : u'.wr = u.wr) (g4 : u'.gpr .r4 = u.gpr .r4)
+    (g5 : u'.gpr .r5 = u.gpr .r5) (g11 : u'.gpr .r11 = u.gpr .r11)
+    (hf : Frame [⟨at' (σ.gpr .r0) Layout.oMsg, p.n⟩] u.mem u'.mem) : FB p σ pk a I u' := by
+  have hk := hP.k
+  have hn := hP.n32
+  have fc : Frame (changes p (σ.gpr .r0)) u.mem u'.mem := frame_ch hf fun r hr => by
+    rw [List.mem_singleton.mp hr]
+    exact ⟨⟨at' (σ.gpr .r0) Layout.oMsg, 64⟩, List.mem_append_right _ (List.mem_cons_of_mem _
+      (List.mem_cons_of_mem _ (List.mem_cons_of_mem _ List.mem_cons_self))), sub_scr _ (Nat.le_refl _) (by omega)⟩
+  refine ⟨by rw [g4, h.r4], by rw [g5, h.r5], by rw [g11, h.r11], by rw [hsp, h.sp], by rw [hrd, h.rd],
+    by rw [hwr, h.wr], env_changes hP h.env fc, fun i hi => ?_, fun i hi => ?_, h.frame.trans fc⟩
+  · have hi8 : i < 8 := hi
+    rw [readW_keep hf fun r hr => by
+      rw [List.mem_singleton.mp hr, ← at'_add]
+      exact disj_scr _ (.inl (by lay)) (by lay) (by lay)]
+    exact h.saved i hi
+  · rw [readW_keep hf fun r hr => by
+      rw [List.mem_singleton.mp hr]
+      exact disj_scr _ (.inr (by lay)) (by lay) (by lay)]
+    exact h.fidx i hi
+
 /-- The roots so far, in lane 0 of `B`. -/
 abbrev rootsR (p : Params) (S : BitVec 32) : Region := ⟨at' S (rB p 0), p.k * p.n⟩
 

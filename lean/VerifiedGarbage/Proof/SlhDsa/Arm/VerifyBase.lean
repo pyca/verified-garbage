@@ -189,6 +189,11 @@ theorem noMem_addI (d : Reg) (v : Nat) (t : Reg) : ∀ i ∈ Impl.SlhDsa.Arm.add
     · exact noMem_movI _ _ i hi s
     · simp only [List.mem_singleton] at hi; subst hi; rfl
 
+/-- A value below 256 is an immediate. -/
+theorem enc_small {v : Nat} (h : v < 256) : encodable (BitVec.ofNat 32 v) = true := by
+  have := encodable_chunk (c := v) (sh := 0) h rfl (by omega)
+  rwa [Nat.pow_zero, Nat.mul_one] at this
+
 /-- A conditional's condition is the Z flag. -/
 theorem eval_eq (s : State) : isa.eval .eq s = some s.z := rfl
 theorem eval_ne (s : State) : isa.eval .ne s = some !s.z := rfl

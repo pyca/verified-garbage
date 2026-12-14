@@ -578,6 +578,83 @@ theorem tail_ok (hP : VP p) {σ : State} (c : Ctx p σ) {pk a : List Byte} {I : 
     (by rw [ed, r4₄, hw4]; exact disj_scr _ (.inr (by lay)) (by lay) (by lay)))
     fun u₅ v₅ => ?_)
   rw [ed, r4₄, hw4] at v₅
-  sorry
+  refine addI_ok (by decide) fun u₆ v₆ => addI_ok (by decide) fun u₇ v₇ => ?_
+  refine wp_dp (op := .add) (eval_imm (by decide)) fun u₈ v₈ =>
+    wp_cmp (eval_imm (enc_small (by omega))) fun u₉ e₉ f₉ => WP.block_nil ⟨?_, ?_⟩
+  · have g9 : ∀ r, r ≠ .r0 → r ≠ .r1 → r ≠ .r6 → r ≠ .r7 → r ≠ .r10 → r ≠ .r12 → u₉.gpr r = u.gpr r :=
+      fun r h0 h1 h6 h7 h10 h12 => by
+        rw [e₉, v₈.other _ h7, v₇.other _ h10 h0, v₆.other _ h6 h0, v₅.gpr _ h12 h12, g4 _ h0 h1]
+    have m9 : u₉.mem = u₅.mem := by rw [f₉.mem, v₈.mem, v₇.mem, v₆.mem]
+    have k9 : Keep u u₈ := k4.trans (v₅.keep.trans (v₆.keep.trans (v₇.keep.trans (upd_keep v₈))))
+    have fr : Frame [⟨at' (σ.gpr .r0) (rB p t), p.n⟩] u.mem u₉.mem := by rw [m9, ← m4]; exact v₅.frame
+    have hrt : rB p t + p.n ≤ rB p 0 + p.k * p.n := by
+      have := Nat.mul_le_mul_right p.n (show t + 1 ≤ p.k by omega); rw [Nat.succ_mul] at this
+      simp only [rB, Nat.zero_mul]; omega
+    refine ⟨hti.fb.mono hP (by rw [f₉.sp, k9.sp]) (by rw [f₉.rd, k9.rd]) (by rw [f₉.wr, k9.wr])
+      (g9 _ (by decide) (by decide) (by decide) (by decide) (by decide) (by decide))
+      (g9 _ (by decide) (by decide) (by decide) (by decide) (by decide) (by decide))
+      (g9 _ (by decide) (by decide) (by decide) (by decide) (by decide) (by decide)) fr
+      (fun r hr => by rw [List.mem_singleton.mp hr]; exact inCh_laneB0 hP _ (by lay) (by lay))
+      (fun r hr => by rw [List.mem_singleton.mp hr]; exact low_disj _ (.inl (by lay)) (by lay)),
+      by omega, ?_, ?_, ?_, fun i hi => ?_⟩
+    · rw [e₉, v₈.gpr]; simp only [dpAp]
+      rw [v₇.other _ (by decide) (by decide), v₆.other _ (by decide) (by decide), v₅.gpr _ (by decide) (by decide),
+        g4 _ (by decide) (by decide), hti.r7]
+      exact (BitVec.ofNat_add t 1).symm
+    · rw [e₉, v₈.other _ (by decide), v₇.other _ (by decide) (by decide), v₆.gpr, v₅.gpr _ (by decide) (by decide),
+        g4 _ (by decide) (by decide), hti.r6, BitVec.add_assoc, ← BitVec.ofNat_add]
+      congr 2
+      rw [show (t + 1) * (p.a + 1) * p.n = t * (p.a + 1) * p.n + (p.a + 1) * p.n by rw [Nat.succ_mul, Nat.add_mul]]
+    · rw [e₉, v₈.other _ (by decide), v₇.gpr, v₆.other _ (by decide) (by decide), v₅.gpr _ (by decide) (by decide),
+        g4 _ (by decide) (by decide), hti.r10, ← BitVec.ofNat_add, Nat.succ_mul]
+    · rw [m9]
+      by_cases hit : i = t
+      · subst hit
+        rw [bytesAt_ext v₅.bytes, m4]; exact hu.nd
+      · have := Nat.mul_le_mul_right p.n (show i + 1 ≤ t by omega)
+        rw [Nat.succ_mul] at this
+        rw [keepB v₅.frame (by lay) (by lay) (by lay), m4]
+        exact hti.roots i (by omega)
+  · rw [f₉.z, v₈.gpr]; simp only [dpAp]
+    rw [v₇.other _ (by decide) (by decide), v₆.other _ (by decide) (by decide), v₅.gpr _ (by decide) (by decide),
+      g4 _ (by decide) (by decide), hti.r7, show BitVec.ofNat 32 t + 1 = BitVec.ofNat 32 (t + 1) from
+        (BitVec.ofNat_add t 1).symm]
+    exact zf_eq (by omega) (by omega)
+
+
+/-! ## The trees -/
+
+/-- The trees' loop at measure `m`: tree `k - m`. -/
+def TL (p : Params) (σ : State) (pk a : List Byte) (I : Nat → Nat) (m : Nat) (u : State) : Prop :=
+  1 ≤ m ∧ m ≤ p.k ∧ TI p σ pk a I (p.k - m) u
+
+/-- A pass of the trees' loop: tree `t`. -/
+theorem tree_step (hP : VP p) {σ : State} (c : Ctx p σ) {pk a : List Byte} {I : Nat → Nat}
+    (hIa : ∀ i < p.k, I i < 2 ^ p.a) (T : Thash4Impl p.family p.n) {f : Impl.SlhDsa.Arm.Shake.Fns}
+    (ht4 : f.t4 = T.code) (m : Nat) (u : State) (hu : TL p σ pk a I m u) :
+    WP isa (Impl.SlhDsa.Arm.Verify.forsTree p f) u fun u' => isa.eval .ne u' = some (decide (m ≠ 1)) ∧
+      (decide (m ≠ 1) = false → TI p σ pk a I p.k u') ∧
+      (decide (m ≠ 1) = true → m - 1 < m ∧ TL p σ pk a I (m - 1) u') := by
+  obtain ⟨hm1, hmk, hti⟩ := hu
+  have ht : p.k - m < p.k := by omega
+  unfold Impl.SlhDsa.Arm.Verify.forsTree
+  refine WP.seq (WP.mono (forsLeaf_ok hP c hIa T ht4 ht hti) fun v hv => ?_)
+  refine WP.seq (wp_mov (eval_imm (by decide)) fun v₁ u₁ => WP.block_nil ?_)
+  have hl : HL p σ pk a I (p.k - m) p.a v₁ := by
+    refine ⟨hP.a1, Nat.le_refl _, ?_, by rw [u₁.gpr, Nat.sub_self]; rfl⟩
+    rw [Nat.sub_self]
+    have fr : Frame ([] : List Region) v.mem v₁.mem := by rw [u₁.mem]; exact Frame.refl _ _
+    exact ⟨hv.ti.mono hP u₁.sp u₁.rd u₁.wr (fun r hr => u₁.other r (by
+        rcases hr with h | h | h | h | h | h <;> subst h <;> decide)) fr (fun _ h => absurd h List.not_mem_nil)
+        (fun _ h => absurd h List.not_mem_nil) (fun _ h => absurd h List.not_mem_nil), hv.lt, hv.za,
+      by rw [u₁.other _ (by decide), hv.r9], by rw [u₁.mem, hv.f16], by rw [u₁.mem, hv.f20], by rw [u₁.mem, hv.nd]⟩
+  refine WP.seq (WP.mono (wpLoop (fun m => decide (m ≠ 1)) (· - 1) (up_step hP c hIa T ht4) p.a hl) fun w hw => ?_)
+  refine WP.mono (tail_ok hP c hw) fun y ⟨hy, zy⟩ => ⟨?_, fun hd => ?_, fun hd => ?_⟩
+  · rw [eval_ne_dec zy]; congr 1; exact decide_eq_decide.mpr (by omega)
+  · have : m = 1 := by simpa using hd
+    subst this
+    rwa [show p.k - 1 + 1 = p.k by omega] at hy
+  · have : m ≠ 1 := by simpa using hd
+    exact ⟨by omega, by omega, by omega, by rwa [show p.k - (m - 1) = p.k - m + 1 by omega]⟩
 
 end VG.Proof.SlhDsa.Arm.VerifyFors
