@@ -115,6 +115,14 @@ theorem Ctx.of_only {p : Params} (hn : p.n ≤ 32) {σ t t' : State} (hK : VG p 
   hc.of_frame hn hK hk.rd hk.wr hk.sp (hk.get .r19 h19) (hk.get .r24 h24) (hk.get .r28 h28)
     (fun r hr => hk.get r (hu r hr)) (rs := []) (fun x _ => by rw [hk.mem]) (fun _ h => absurd h List.not_mem_nil)
 
+/-- What lies apart from `scratch` and the stack keeps its bytes. -/
+theorem Ctx.bytes_out {p : Params} {σ t : State} (hc : Ctx p σ t) {a : Addr} {l : Nat} (hl : l ≤ 2 ^ 64)
+    (h1 : Region.Disjoint ⟨a, l⟩ (SCR σ)) (h3 : Region.Disjoint ⟨a, l⟩ (below σ.sp 48)) :
+    bytesAt t.mem a l = bytesAt σ.mem a l :=
+  bytesAt_frame hc.frame (fun r hr => by
+    simp only [List.mem_cons, List.not_mem_nil, or_false] at hr
+    rcases hr with rfl | rfl <;> with_reducible assumption) hl
+
 /-! ## The first block -/
 
 /-- The body's first block. -/

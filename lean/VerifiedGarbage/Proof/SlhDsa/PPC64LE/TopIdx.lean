@@ -8,6 +8,8 @@ import VerifiedGarbage.Proof.Framework.PPC64LE.Exec
 import VerifiedGarbage.Proof.Framework.Offset
 import VerifiedGarbage.Proof.Framework.Omega
 
+-- separate module: the indices of the digest, which SHA2's signing reads too
+
 /-!
 # SLH-DSA on PPC64LE: the indices of the digest
 

@@ -27,7 +27,6 @@ open VG.Spec.Sha3 (bytesAt)
 open VG.Impl.SlhDsa.PPC64LE (Layout)
 open VG.Impl.Sha3.PPC64LE.Pieces (Piece Len)
 open VG.Proof.Sha3.PPC64LE.Pieces (KEnv PieceOk Kept kW HashOk)
-open VG.Proof.SlhDsa.PPC64LE.Blocks (bytesAt_frame)
 open VG.Proof.SlhDsa.PPC64LE.Top (stR mPieces)
 open VG.Proof.SlhDsa.PPC64LE.Sign (SCR PROT mPrime)
 
@@ -38,14 +37,6 @@ abbrev stS (σ : State) : Addr := at' (σ.gpr .r10) Layout.oStream
 abbrev dPieces (p : Params) : List Piece :=
   [Impl.SlhDsa.PPC64LE.Shake.piece p .r24 0, Impl.SlhDsa.PPC64LE.Shake.piece p .r19 Layout.oPkSeed,
     Impl.SlhDsa.PPC64LE.Shake.piece p .r19 Layout.oPkRoot]
-
-/-- What lies apart from `scratch` and the stack keeps its bytes. -/
-theorem Ctx.bytes_out {p : Params} {σ t : State} (hc : Ctx p σ t) {a : Addr} {l : Nat} (hl : l ≤ 2 ^ 64)
-    (h1 : Region.Disjoint ⟨a, l⟩ (SCR σ)) (h3 : Region.Disjoint ⟨a, l⟩ (below σ.sp 48)) :
-    bytesAt t.mem a l = bytesAt σ.mem a l :=
-  bytesAt_frame hc.frame (fun r hr => by
-    simp only [List.mem_cons, List.not_mem_nil, or_false] at hr
-    rcases hr with rfl | rfl <;> with_reducible assumption) hl
 
 section
 variable {p : Params} {σ t : State}

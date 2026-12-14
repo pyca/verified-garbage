@@ -324,7 +324,8 @@ variable {p : Params} {name : String} {body : Prog isa}
 
 theorem main_fdepth (hd : body.fdepth ≤ 1) :
     48 * (Code.seq (.block (signDetArgs p)) (.call name body) : Prog isa).fdepth + 48 < 2 ^ 64 := by
-  simp only [Code.fdepth]; omega
+  simp only [Code.fdepth, Nat.zero_max]
+  exact Nat.lt_of_le_of_lt (Nat.add_le_add_right (Nat.mul_le_mul_left 48 hd) 48) (by decide)
 
 theorem main_push (hpf : pushFrames body = true) :
     pushFrames (Code.seq (.block (signDetArgs p)) (.call name body) : Prog isa) = true := by

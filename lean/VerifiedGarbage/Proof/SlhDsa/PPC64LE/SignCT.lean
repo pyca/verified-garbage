@@ -413,4 +413,24 @@ theorem sign_verified {p : Params} (hS : Set7 p) (hp : VParS p) (hP : LP p)
   signWith_verified hP.sz hp.sigLt (fun _ _ hK h7 hs hl => body_ok hp hP hx hxn hf hfn hK h7 hs hl)
     fun _ _ hK₁ hK₂ hE h7₁ h7₂ => body_ct hS hp hP hx hxn hf hfn hK₁ hK₂ hE h7₁ h7₂
 
+/-- What the layers need, of the seven parameter sets. -/
+theorem Set7.lp {p : Params} (hp : Set7 p) : LP p := by
+  have hz := hp.sz
+  rcases hp with (rfl | rfl | rfl | rfl | rfl | rfl) | rfl <;>
+    exact ⟨hz, by decide, by decide, by decide, by decide, by decide, by decide⟩
+
+/-- `VParS` of the six SHAKE parameter sets. -/
+theorem Shake6.parS {p : Params} (hp : Shake6 p) : VParS p := X86_64.VerifyTop.S6.parS hp
+
+/-- `vg_slhdsa_shake_*_sign` for each SHAKE parameter set, over any
+`forsSign` and `xmssTree` verified against their contracts (and without
+frames), meets `signContract` in constant time. -/
+theorem sign_verified6 {p : Params} (hp : Shake6 p) {f : Impl.SlhDsa.PPC64LE.Shake.Fns}
+    (hx : Verified PPC64LE.target (Impl.SlhDsa.PPC64LE.Shake.xmssCode p f) (xmssContract p))
+    (hxn : (Impl.SlhDsa.PPC64LE.Shake.xmssCode p f).noFrames = true)
+    (hf : Verified PPC64LE.target (Impl.SlhDsa.PPC64LE.Shake.forsCode p f) (forsContract p))
+    (hfn : (Impl.SlhDsa.PPC64LE.Shake.forsCode p f).noFrames = true) :
+    Verified PPC64LE.target (Impl.SlhDsa.PPC64LE.Shake.sign p f) (Spec.SlhDsa.signContract p PPC64LE.abi 48) :=
+  sign_verified (.inl hp) (Shake6.parS hp) (Set7.lp (.inl hp)) hx hxn hf hfn
+
 end VG.Proof.SlhDsa.PPC64LE.Sign
