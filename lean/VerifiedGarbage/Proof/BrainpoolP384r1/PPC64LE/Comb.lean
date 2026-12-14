@@ -152,7 +152,7 @@ set_option exponentiation.threshold 512 in
 /-- The comb as the generator of the stages after the setup and the
 tables, from the table's words at `T`, apart from the working space. -/
 theorem comb_generator_ok (hC : Law Spec.BrainpoolP384r1.curve) {A : Args} {s₀ : State} {base : Addr} {F : BitVec 64}
-    {s : State} (S : St₁ brainpoolp384r1 A s₀ base F s) {T : Addr} (ht : TableMem s T brainpoolp384r1CombWords)
+    {s : State} (S : St₀ brainpoolp384r1 A s₀ base F s) {T : Addr} (ht : TableMem s T brainpoolp384r1CombWords)
     (sym : s.syms brainpoolp384r1Comb.tsym = T) (hd : Region.Disjoint ⟨T, 8 * brainpoolp384r1CombWords.length⟩ ⟨base, 8192⟩) :
     WP isa mulGeneratorBrainpoolP384r1 s (GeneratorPost brainpoolp384r1 base (kv brainpoolp384r1 A s₀) (G Spec.BrainpoolP384r1.curve) s) :=
   comb_gen_ok hC S.ws S.fixed ht sym hd (by decide) (by decide) S.k

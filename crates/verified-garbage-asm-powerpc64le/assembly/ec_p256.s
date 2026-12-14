@@ -73,39 +73,6 @@ vg_ec_p256_public_key:
 	li %r4, 0
 	addi %r4, %r4, -1
 	std %r4, 1472(%r3)
-	li %r31, 32
-21:
-	addi %r31, %r31, -1
-	add %r4, %r3, %r31
-	lbz %r4, 1056(%r4)
-	rldicr %r5, %r31, 3, 60
-	add %r5, %r3, %r5
-	li %r7, 1
-	and %r6, %r4, %r7
-	stb %r6, 4096(%r5)
-	rldicl %r6, %r4, 63, 1
-	and %r6, %r6, %r7
-	stb %r6, 4097(%r5)
-	rldicl %r6, %r4, 62, 2
-	and %r6, %r6, %r7
-	stb %r6, 4098(%r5)
-	rldicl %r6, %r4, 61, 3
-	and %r6, %r6, %r7
-	stb %r6, 4099(%r5)
-	rldicl %r6, %r4, 60, 4
-	and %r6, %r6, %r7
-	stb %r6, 4100(%r5)
-	rldicl %r6, %r4, 59, 5
-	and %r6, %r6, %r7
-	stb %r6, 4101(%r5)
-	rldicl %r6, %r4, 58, 6
-	and %r6, %r6, %r7
-	stb %r6, 4102(%r5)
-	rldicl %r6, %r4, 57, 7
-	and %r6, %r6, %r7
-	stb %r6, 4103(%r5)
-	cmpldi %cr0, %r31, 0
-	bne %cr0, 21b
 	ld %r4, 1056(%r3)
 	std %r4, 608(%r3)
 	ld %r4, 1064(%r3)
@@ -212,7 +179,7 @@ vg_ec_p256_public_key:
 	addze %r11, %r11
 	std %r11, 1024(%r3)
 	li %r31, 40
-22:
+21:
 	addi %r31, %r31, -1
 	add %r4, %r3, %r31
 	lbz %r4, 992(%r4)
@@ -243,7 +210,7 @@ vg_ec_p256_public_key:
 	and %r6, %r6, %r7
 	stb %r6, 615(%r5)
 	cmpldi %cr0, %r31, 0
-	bne %cr0, 22b
+	bne %cr0, 21b
 	bl {vg_p256_mul_g}
 	bl {vg_p256_inv_mod_p}
 	li %r4, 1152

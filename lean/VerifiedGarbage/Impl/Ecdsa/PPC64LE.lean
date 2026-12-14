@@ -21,8 +21,9 @@ ARM (`Impl/Ecdsa/Arm.lean`):
    are read big-endian into slots, and the constants (the moduli, `a`, `3b`,
    `G` and Montgomery's ones in Montgomery form, `R² mod n`, and the
    exponents `p - 2` and `n - 2`) are stored as immediates;
-2. the bits of `k` are expanded into a table (the inverses are addition
-   chains, which read no table of their exponent's bits);
+2. the generator, which for the windows and the ladder first expands the
+   bits of `k` into a table (a comb reads `k` itself; the inverses are
+   addition chains, which read no table of their exponent's bits);
 3. `R = [k]G` by the ladder from `R = O = (0 : 1 : 0)` (`ladderP`: by calls of
    the point functions for coordinates of at most 6 words), then
    `x = X Z^(p-2)` (Montgomery's form left by a multiplication by 1) and
@@ -324,7 +325,6 @@ def scalar : Prog isa :=
 /-- `vg_ecdsa_<curve>_sign`. -/
 def signWith (generator : Prog isa) : Prog isa :=
   .seq c.setup <|
-  .seq (bits (c.sl K) (bitsAt c.n 0) (8 * c.n)) <|
   .seq generator <|
   .seq c.invP <|
   .seq c.middle <|
@@ -395,8 +395,12 @@ def qMul (px py : Nat) : Prog isa :=
 /-- `R = [k]G`: `qMul` from `G`. -/
 def gen : Prog isa := c.qMul GX GY
 
+/-- `gen`, after the table of `k`'s bits that it reads (a comb reads `k`
+itself, so `signWith` writes no table). -/
+def genBits : Prog isa := .seq (bits (c.sl K) (bitsAt c.n 0) (8 * c.n)) c.gen
+
 /-- Signing with `gen`. -/
-def sign : Prog isa := c.signWith c.gen
+def sign : Prog isa := c.signWith c.genBits
 
 end Cfg
 

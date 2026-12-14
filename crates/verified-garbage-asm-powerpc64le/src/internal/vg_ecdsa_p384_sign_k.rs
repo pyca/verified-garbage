@@ -21,11 +21,7 @@ addi %r4, %r4, ({VG_P384_FRAME_CONSTS} - 2b)@l
 20:
 .base64 "////OwAAZOlAAGn5CABk6UgAafkQAGTpUABp+RgAZOlYAGn5IABk6WAAafkoAGTpaABp+TAAhDgwACk5AAA/KA=="
 bne %cr0, 20b
-.base64 "AACAOP//hDiACIP4MADgOw=="
-21:
-.base64 "////OxT6g3wQBoSIJB/lexQqo3wBAOA4ODiGfAAQxZhC+IZ4ODjGfAEQxZiC8IZ4ODjGfAIQxZjC6IZ4ODjGfAMQxZgC4YZ4ODjGfAQQxZhC2YZ4ODjGfAUQxZiC0YZ4ODjGfAYQxZjCyYZ4ODjGfAcQxZgAAD8o"
-bne %cr0, 21b
-.base64 "EAaD6KAGg/gYBoPoqAaD+CAGg+iwBoP4KAaD6LgGg/gwBoPowAaD+DgGg+jIBoP4"
+.base64 "AACAOP//hDiACIP4EAaD6KAGg/gYBoPoqAaD+CAGg+iwBoP4KAaD6LgGg/gwBoPowAaD+DgGg+jIBoP4"
 bl {vg_p384_mul_g}
 bl {vg_p384_inv_mod_p}
 .base64 "oAaAOOACoDiwBcA4"

@@ -16,8 +16,9 @@ open VG.PPC64LE
 /-- P-192 as the code has it. -/
 def p192 : Cfg := ⟨3, Spec.P192.curve, Impl.Weierstrass.Mont.p192p, Impl.Weierstrass.Mont.p192n, none, "VG_P192_FRAME_CONSTS"⟩
 
-/-- `R = [k]G`, by `vg_p192_windows`. -/
-def genP192 : Prog isa := WindowP.Cfg.mulAt p192 GX GY
+/-- `R = [k]G`, by `vg_p192_windows`, after the table of `k`'s bits it reads. -/
+def genP192 : Prog isa :=
+  .seq (Impl.Weierstrass.PPC64LE.bits (p192.sl K) (bitsAt p192.n 0) (8 * p192.n)) (WindowP.Cfg.mulAt p192 GX GY)
 
 /-- `vg_ecdsa_p192_sign`. -/
 def signP192 : Prog isa := p192.signWith genP192

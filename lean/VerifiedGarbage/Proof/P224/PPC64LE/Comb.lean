@@ -147,7 +147,7 @@ theorem comb_gen_ok (hC : Law Spec.P224.curve) {s : State} {base : Addr} (hw : W
 /-- The comb as the generator of the stages after the setup and the
 tables, from the table's words at `T`, apart from the working space. -/
 theorem comb_generator_ok (hC : Law Spec.P224.curve) {A : Args} {s₀ : State} {base : Addr} {F : BitVec 64}
-    {s : State} (S : St₁ p224 A s₀ base F s) {T : Addr} (ht : TableMem s T p224CombWords)
+    {s : State} (S : St₀ p224 A s₀ base F s) {T : Addr} (ht : TableMem s T p224CombWords)
     (sym : s.syms p224Comb.tsym = T) (hd : Region.Disjoint ⟨T, 8 * p224CombWords.length⟩ ⟨base, 8192⟩) :
     WP isa mulGeneratorP224 s (GeneratorPost p224 base (kv p224 A s₀) (G Spec.P224.curve) s) :=
   comb_gen_ok hC S.ws S.fixed ht sym hd (by decide) (by decide) S.k
