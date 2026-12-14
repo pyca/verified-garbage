@@ -235,14 +235,14 @@ bl {vg_p224_sqr_mul_mod_p}
 .inst 0x8a030021,0xdac00c21,0xf90018c1,0xf9426401,0x8a030021,0xdac00c21,0xf90014c1,0xf9426801
 .inst 0x8a030021,0xdac00c21,0xf90010c1,0xf9426c01,0x8a030021,0xd358fc22,0x390070c2,0xd350fc22
 .inst 0x390074c2,0xd348fc22,0x390078c2,0x39007cc1,0xa9405013,0xa9415815,0xa9426017,0xa9437819
-.inst 0xd2800021,0x8a010060,0xd2800001,0xd2800002,0xd2800003,0xd2800004,0xd2800005,0xd2800006
-.inst 0xd2800007,0xd2800008,0xd2800009,0xd280000a,0xd280000b,0xd280000c,0xd280000d,0xd280000e
-.inst 0xd280000f,0xd2800010,0xd2800011,0x6f00e410,0x6f00e411,0x6f00e41b,0x6f00e41d,0xea01003f
-.inst 0x11000000,0xd65f03c0
+.inst 0xd2800021,0x8a010060,0x910003c9
+bl {vg_clear_regs}
+.inst 0x9100013e,0x11000000,0xd65f03c0
 .p2align 6",
         vg_p224_setup = sym super::ec_p224::vg_p224_setup::vg_p224_setup,
         vg_p224_sqr_mul_mod_p = sym super::ec_p224_compressed::vg_p224_sqr_mul_mod_p::vg_p224_sqr_mul_mod_p,
         vg_p224_mul4_mod_p = sym super::ec_p224::vg_p224_mul4_mod_p::vg_p224_mul4_mod_p,
+        vg_clear_regs = sym super::argon2::vg_clear_regs::vg_clear_regs,
     )
 }
 

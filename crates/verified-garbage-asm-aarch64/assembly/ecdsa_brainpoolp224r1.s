@@ -944,29 +944,9 @@ vg_ecdsa_brainpoolp224r1_verify:
 	movz x1, #1, lsl #0
 	and x0, x3, x1
 	add sp, sp, #80
-	movz x1, #0, lsl #0
-	movz x2, #0, lsl #0
-	movz x3, #0, lsl #0
-	movz x4, #0, lsl #0
-	movz x5, #0, lsl #0
-	movz x6, #0, lsl #0
-	movz x7, #0, lsl #0
-	movz x8, #0, lsl #0
-	movz x9, #0, lsl #0
-	movz x10, #0, lsl #0
-	movz x11, #0, lsl #0
-	movz x12, #0, lsl #0
-	movz x13, #0, lsl #0
-	movz x14, #0, lsl #0
-	movz x15, #0, lsl #0
-	movz x16, #0, lsl #0
-	movz x17, #0, lsl #0
-	movi v27.2d, #0
-	movi v28.2d, #0
-	movi v29.2d, #0
-	movi v30.2d, #0
-	movi v31.2d, #0
-	tst x1, x1
+	add x9, x30, #0
+	bl {vg_clear_regs}
+	add x30, x9, #0
 	add w0, w0, #0
 	sub sp, sp, #80
 	movi v31.2d, #0

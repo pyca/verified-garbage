@@ -92,14 +92,15 @@ b 21f
 cbnz x2, 215b
 .inst 0xd2800000
 21:
-.inst 0xd2800001,0xd2800002,0xd2800003,0xd2800004,0xd2800005,0xd2800006,0xd2800007,0xd2800008
-.inst 0xd2800009,0xd280000a,0xd280000b,0xd280000c,0xd280000d,0xd280000e,0xd280000f,0xd2800010
-.inst 0xd2800011,0x6f00e41d,0x6f00e41e,0x6f00e41f,0xea01003f,0x11000000,0xd65f03c0
+.inst 0x910003c9
+bl {vg_clear_regs}
+.inst 0x9100013e,0x11000000,0xd65f03c0
 .p2align 6",
         vg_mont_r2_pub = sym super::ffdh::vg_mont_r2_pub::vg_mont_r2_pub,
         vg_mont_r2_norm = sym super::ffdh::vg_mont_r2_norm::vg_mont_r2_norm,
         vg_mont_r2_start = sym super::dsa::vg_mont_r2_start::vg_mont_r2_start,
         vg_rsa_square_4_4 = sym super::rsa::vg_rsa_square_4_4::vg_rsa_square_4_4,
+        vg_clear_regs = sym super::argon2::vg_clear_regs::vg_clear_regs,
     )
 }
 
@@ -999,14 +1000,14 @@ cbnz x2, 291b
 cbnz x2, 292b
 .inst 0xd2800000
 21:
-.inst 0xd2800001,0xd2800002,0xd2800003,0xd2800004,0xd2800005,0xd2800006,0xd2800007,0xd2800008
-.inst 0xd2800009,0xd280000a,0xd280000b,0xd280000c,0xd280000d,0xd280000e,0xd280000f,0xd2800010
-.inst 0xd2800011,0x6f00e410,0x6f00e411,0x6f00e412,0x6f00e413,0x6f00e414,0x6f00e415,0x6f00e416
-.inst 0x6f00e417,0x6f00e418,0x6f00e419,0x6f00e41a,0x6f00e41f,0xea01003f,0x11000000,0xd65f03c0
+.inst 0x910003c9
+bl {vg_clear_regs}
+.inst 0x9100013e,0x11000000,0xd65f03c0
 .p2align 6",
         vg_rsa_inverse_batches = sym super::rsa::vg_rsa_inverse_batches::vg_rsa_inverse_batches,
         vg_rsa_crt_divmod = sym super::rsa::vg_rsa_crt_divmod::vg_rsa_crt_divmod,
         vg_rsa_crt_wdiv = sym super::rsa::vg_rsa_crt_wdiv::vg_rsa_crt_wdiv,
+        vg_clear_regs = sym super::argon2::vg_clear_regs::vg_clear_regs,
     )
 }
 
@@ -2275,11 +2276,9 @@ cbnz x2, 2178b
 cbnz x2, 2179b
 .inst 0xd2800000
 21:
-.inst 0x4e083f7e,0xd2800001,0xd2800002,0xd2800003,0xd2800004,0xd2800005,0xd2800006,0xd2800007
-.inst 0xd2800008,0xd2800009,0xd280000a,0xd280000b,0xd280000c,0xd280000d,0xd280000e,0xd280000f
-.inst 0xd2800010,0xd2800011,0x6f00e410,0x6f00e411,0x6f00e412,0x6f00e413,0x6f00e414,0x6f00e415
-.inst 0x6f00e416,0x6f00e417,0x6f00e418,0x6f00e419,0x6f00e41a,0x6f00e41b,0xea01003f,0x11000000
-.inst 0xd65f03c0
+.inst 0x4e083f7e,0x910003c9
+bl {vg_clear_regs}
+.inst 0x9100013e,0x11000000,0xd65f03c0
 .p2align 6",
         vg_rsa_set_narrow = sym super::rsa::vg_rsa_set_narrow::vg_rsa_set_narrow,
         vg_rsa_zero_0 = sym super::rsa::vg_rsa_zero_0::vg_rsa_zero_0,
@@ -2315,6 +2314,7 @@ cbnz x2, 2179b
         vg_rsa_divide_top = sym super::rsa::vg_rsa_divide_top::vg_rsa_divide_top,
         vg_rsa_sqrt_correct = sym super::rsa::vg_rsa_sqrt_correct::vg_rsa_sqrt_correct,
         vg_rsa_store_be = sym super::rsa::vg_rsa_store_be::vg_rsa_store_be,
+        vg_clear_regs = sym super::argon2::vg_clear_regs::vg_clear_regs,
     )
 }
 
@@ -2881,13 +2881,14 @@ b 22f
 21:
 .inst 0xd2800000
 22:
-.inst 0xd2800001,0xd2800002,0xd2800003,0xd2800004,0xd2800005,0xd2800006,0xd2800007,0xd2800008
-.inst 0xd2800009,0xd280000a,0xd280000b,0xd280000c,0xd280000d,0xd280000e,0xd280000f,0xd2800010
-.inst 0xd2800011,0x6f00e41e,0xea01003f,0x11000000,0xd65f03c0
+.inst 0x910003c9
+bl {vg_clear_regs}
+.inst 0x9100013e,0x11000000,0xd65f03c0
 .p2align 6",
         vg_rsa_check_mul_e = sym super::rsa::vg_rsa_check_mul_e::vg_rsa_check_mul_e,
         vg_rsa_check_wdiv = sym super::rsa::vg_rsa_check_wdiv::vg_rsa_check_wdiv,
         vg_rsa_check_dx = sym super::rsa::vg_rsa_check_dx::vg_rsa_check_dx,
+        vg_clear_regs = sym super::argon2::vg_clear_regs::vg_clear_regs,
     )
 }
 

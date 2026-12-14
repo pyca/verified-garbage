@@ -223,12 +223,10 @@ bl {vg_sub5_mod}
 .inst 0xd2800025,0xeb050030,0xda0700e2,0x8a060042,0xaa040042,0xf9439001,0x8a020021,0xf9039001
 .inst 0xd2800007,0xf9416001,0xf9416402,0xaa020021,0xf9416802,0xaa020021,0xf9416c02,0xaa020021
 .inst 0xf9417002,0xaa020021,0xeb0100f0,0xda0700e2,0xf9439001,0x8a020021,0xf9039001,0xf9439003
-.inst 0xa9405013,0xa9415815,0xa9426017,0xa9437819,0xd2800021,0x8a010060,0x910143ff,0xd2800001
-.inst 0xd2800002,0xd2800003,0xd2800004,0xd2800005,0xd2800006,0xd2800007,0xd2800008,0xd2800009
-.inst 0xd280000a,0xd280000b,0xd280000c,0xd280000d,0xd280000e,0xd280000f,0xd2800010,0xd2800011
-.inst 0x6f00e410,0x6f00e411,0x6f00e41b,0x6f00e41c,0x6f00e41d,0x6f00e41e,0x6f00e41f,0xea01003f
-.inst 0x11000000,0xd10143ff,0x6f00e41f,0x910003e9,0xad007d3f,0xad017d3f,0x3d80113f,0x910143ff
-.inst 0xd65f03c0
+.inst 0xa9405013,0xa9415815,0xa9426017,0xa9437819,0xd2800021,0x8a010060,0x910143ff,0x910003c9
+bl {vg_clear_regs}
+.inst 0x9100013e,0x11000000,0xd10143ff,0x6f00e41f,0x910003e9,0xad007d3f,0xad017d3f,0x3d80113f
+.inst 0x910143ff,0xd65f03c0
 .p2align 6",
         vg_brainpoolp320r1_setup = sym super::ec_brainpoolp320r1::vg_brainpoolp320r1_setup::vg_brainpoolp320r1_setup,
         vg_brainpoolp320r1_check_point = sym super::ec_brainpoolp320r1_compressed::vg_brainpoolp320r1_check_point::vg_brainpoolp320r1_check_point,
@@ -238,6 +236,7 @@ bl {vg_sub5_mod}
         vg_brainpoolp320r1_prod = sym super::ec_brainpoolp320r1::vg_brainpoolp320r1_prod::vg_brainpoolp320r1_prod,
         vg_sub5_mod = sym super::ec_brainpoolp320r1::vg_sub5_mod::vg_sub5_mod,
         vg_add5_mod = sym super::ec_brainpoolp320r1::vg_add5_mod::vg_add5_mod,
+        vg_clear_regs = sym super::argon2::vg_clear_regs::vg_clear_regs,
     )
 }
 

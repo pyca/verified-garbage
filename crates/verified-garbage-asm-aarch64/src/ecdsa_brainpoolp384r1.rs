@@ -234,10 +234,9 @@ bl {vg_sub6_mod}
 .inst 0xf941a001,0xf941a402,0xaa020021,0xf941a802,0xaa020021,0xf941ac02,0xaa020021,0xf941b002
 .inst 0xaa020021,0xf941b402,0xaa020021,0xeb0100f0,0xda0700e2,0xf9444001,0x8a020021,0xf9044001
 .inst 0xf9444003,0xa9405013,0xa9415815,0xa9426017,0xa9437819,0xd2800021,0x8a010060,0x910143ff
-.inst 0xd2800001,0xd2800002,0xd2800003,0xd2800004,0xd2800005,0xd2800006,0xd2800007,0xd2800008
-.inst 0xd2800009,0xd280000a,0xd280000b,0xd280000c,0xd280000d,0xd280000e,0xd280000f,0xd2800010
-.inst 0xd2800011,0x6f00e410,0x6f00e411,0x6f00e41b,0x6f00e41c,0x6f00e41d,0x6f00e41e,0x6f00e41f
-.inst 0xea01003f,0x11000000,0xd10143ff,0x6f00e41f,0x910003e9,0xad007d3f,0xad017d3f,0x3d80113f
+.inst 0x910003c9
+bl {vg_clear_regs}
+.inst 0x9100013e,0x11000000,0xd10143ff,0x6f00e41f,0x910003e9,0xad007d3f,0xad017d3f,0x3d80113f
 .inst 0x910143ff,0xd65f03c0
 .p2align 6",
         vg_brainpoolp384r1_setup = sym super::ec_brainpoolp384r1::vg_brainpoolp384r1_setup::vg_brainpoolp384r1_setup,
@@ -248,6 +247,7 @@ bl {vg_sub6_mod}
         vg_brainpoolp384r1_prod = sym super::ec_brainpoolp384r1::vg_brainpoolp384r1_prod::vg_brainpoolp384r1_prod,
         vg_sub6_mod = sym super::ec_brainpoolp384r1::vg_sub6_mod::vg_sub6_mod,
         vg_add6_mod = sym super::ec_brainpoolp384r1::vg_add6_mod::vg_add6_mod,
+        vg_clear_regs = sym super::argon2::vg_clear_regs::vg_clear_regs,
     )
 }
 

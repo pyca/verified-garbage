@@ -265,11 +265,10 @@ bl {vg_sub8_mod}
 .inst 0xaa020021,0xf9422c02,0xaa020021,0xf9423002,0xaa020021,0xf9423402,0xaa020021,0xf9423802
 .inst 0xaa020021,0xf9423c02,0xaa020021,0xeb0100f0,0xda0700e2,0xf945a001,0x8a020021,0xf905a001
 .inst 0xf945a003,0xa9405013,0xa9415815,0xa9426017,0xa9437819,0xd2800021,0x8a010060,0x910143ff
-.inst 0xd2800001,0xd2800002,0xd2800003,0xd2800004,0xd2800005,0xd2800006,0xd2800007,0xd2800008
-.inst 0xd2800009,0xd280000a,0xd280000b,0xd280000c,0xd280000d,0xd280000e,0xd280000f,0xd2800010
-.inst 0xd2800011,0x6f00e410,0x6f00e411,0x6f00e412,0x6f00e418,0x6f00e419,0x6f00e41a,0x6f00e41c
-.inst 0x6f00e41d,0x6f00e41e,0x6f00e41f,0xea01003f,0x11000000,0xd10143ff,0x6f00e41f,0x910003e9
-.inst 0xad007d3f,0xad017d3f,0x3d80113f,0x910143ff,0xd65f03c0
+.inst 0x910003c9
+bl {vg_clear_regs}
+.inst 0x9100013e,0x11000000,0xd10143ff,0x6f00e41f,0x910003e9,0xad007d3f,0xad017d3f,0x3d80113f
+.inst 0x910143ff,0xd65f03c0
 .p2align 6",
         vg_brainpoolp512r1_setup = sym super::ec_brainpoolp512r1::vg_brainpoolp512r1_setup::vg_brainpoolp512r1_setup,
         vg_brainpoolp512r1_check_point = sym super::ec_brainpoolp512r1_compressed::vg_brainpoolp512r1_check_point::vg_brainpoolp512r1_check_point,
@@ -279,6 +278,7 @@ bl {vg_sub8_mod}
         vg_brainpoolp512r1_prod = sym super::ec_brainpoolp512r1::vg_brainpoolp512r1_prod::vg_brainpoolp512r1_prod,
         vg_sub8_mod = sym super::ec_brainpoolp512r1::vg_sub8_mod::vg_sub8_mod,
         vg_add8_mod = sym super::ec_brainpoolp512r1::vg_add8_mod::vg_add8_mod,
+        vg_clear_regs = sym super::argon2::vg_clear_regs::vg_clear_regs,
     )
 }
 

@@ -225,10 +225,10 @@ bl {vg_secp256k1_mul4_mod_p}
 .inst 0x8a060042,0xaa040042,0xf942e001,0x8a020021,0xf902e001,0xd2800007,0xf9412001,0xf9412402
 .inst 0xaa020021,0xf9412802,0xaa020021,0xf9412c02,0xaa020021,0xeb0100f0,0xda0700e2,0xf942e001
 .inst 0x8a020021,0xf902e001,0xf942e003,0xa9405013,0xa9415815,0xa9426017,0xa9437819,0xd2800021
-.inst 0x8a010060,0x910143ff,0xd2800001,0xd2800002,0xd2800003,0xd2800004,0xd2800005,0xd2800006
-.inst 0xd2800007,0xd2800008,0xd2800009,0xd280000a,0xd280000b,0xd280000c,0xd280000d,0xd280000e
-.inst 0xd280000f,0xd2800010,0xd2800011,0x6f00e41c,0x6f00e41d,0x6f00e41f,0xea01003f,0x11000000
-.inst 0xd10143ff,0x6f00e41f,0x910003e9,0xad007d3f,0xad017d3f,0x3d80113f,0x910143ff,0xd65f03c0
+.inst 0x8a010060,0x910143ff,0x910003c9
+bl {vg_clear_regs}
+.inst 0x9100013e,0x11000000,0xd10143ff,0x6f00e41f,0x910003e9,0xad007d3f,0xad017d3f,0x3d80113f
+.inst 0x910143ff,0xd65f03c0
 .p2align 6",
         vg_secp256k1_setup = sym super::ec_secp256k1::vg_secp256k1_setup::vg_secp256k1_setup,
         vg_secp256k1_check_point = sym super::ec_secp256k1_compressed::vg_secp256k1_check_point::vg_secp256k1_check_point,
@@ -236,6 +236,7 @@ bl {vg_secp256k1_mul4_mod_p}
         vg_inv4 = sym super::ec_brainpoolp224r1::vg_inv4::vg_inv4,
         vg_secp256k1_verify_add = sym super::ec_secp256k1::vg_secp256k1_verify_add::vg_secp256k1_verify_add,
         vg_secp256k1_mul4_mod_p = sym super::ec_secp256k1::vg_secp256k1_mul4_mod_p::vg_secp256k1_mul4_mod_p,
+        vg_clear_regs = sym super::argon2::vg_clear_regs::vg_clear_regs,
     )
 }
 

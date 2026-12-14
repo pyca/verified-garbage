@@ -72,12 +72,12 @@ bl {vg_brainpoolp320r1_check_point}
 .inst 0xf942b401,0x8a030021,0xdac00c21,0x91008691,0xf9000221,0xf942b801,0x8a030021,0xdac00c21
 .inst 0x91006691,0xf9000221,0xf942bc01,0x8a030021,0xdac00c21,0x91004691,0xf9000221,0xf942c001
 .inst 0x8a030021,0xdac00c21,0x91002691,0xf9000221,0xf942c401,0x8a030021,0xdac00c21,0x91000691
-.inst 0xf9000221,0xa9405013,0xa9415815,0xa9426017,0xa9437819,0xd2800021,0x8a010060,0xd2800001
-.inst 0xd2800002,0xd2800003,0xd2800004,0xd2800005,0xd2800006,0xd2800007,0xd2800008,0xd2800009
-.inst 0xd280000a,0xd280000b,0xd280000c,0xd280000d,0xd280000e,0xd280000f,0xd2800010,0xd2800011
-.inst 0x6f00e41b,0x6f00e41c,0x6f00e41e,0x6f00e41f,0xea01003f,0x11000000,0xd65f03c0
+.inst 0xf9000221,0xa9405013,0xa9415815,0xa9426017,0xa9437819,0xd2800021,0x8a010060,0x910003c9
+bl {vg_clear_regs}
+.inst 0x9100013e,0x11000000,0xd65f03c0
 .p2align 6",
         vg_brainpoolp320r1_check_point = sym super::ec_brainpoolp320r1_compressed::vg_brainpoolp320r1_check_point::vg_brainpoolp320r1_check_point,
+        vg_clear_regs = sym super::argon2::vg_clear_regs::vg_clear_regs,
     )
 }
 
@@ -221,13 +221,14 @@ bl {vg_brainpoolp320r1_sqr_mul_mod_p}
 .inst 0xdac00c21,0xf90024c1,0xf942f401,0x8a030021,0xdac00c21,0xf90020c1,0xf942f801,0x8a030021
 .inst 0xdac00c21,0xf9001cc1,0xf942fc01,0x8a030021,0xdac00c21,0xf90018c1,0xf9430001,0x8a030021
 .inst 0xdac00c21,0xf90014c1,0xa9405013,0xa9415815,0xa9426017,0xa9437819,0xd2800021,0x8a010060
-.inst 0xd2800001,0xd2800002,0xd2800003,0xd2800004,0xd2800005,0xd2800006,0xd2800007,0xd2800008
-.inst 0xd2800009,0xd280000a,0xd280000b,0xd280000c,0xd280000d,0xd280000e,0xd280000f,0xd2800010
-.inst 0xd2800011,0x6f00e410,0x6f00e411,0x6f00e41d,0xea01003f,0x11000000,0xd65f03c0
+.inst 0x910003c9
+bl {vg_clear_regs}
+.inst 0x9100013e,0x11000000,0xd65f03c0
 .p2align 6",
         vg_brainpoolp320r1_setup = sym super::ec_brainpoolp320r1::vg_brainpoolp320r1_setup::vg_brainpoolp320r1_setup,
         vg_brainpoolp320r1_sqr_mul_mod_p = sym super::ec_brainpoolp320r1_compressed::vg_brainpoolp320r1_sqr_mul_mod_p::vg_brainpoolp320r1_sqr_mul_mod_p,
         vg_brainpoolp320r1_sqr_muls_mod_p = sym super::ec_brainpoolp320r1_compressed::vg_brainpoolp320r1_sqr_muls_mod_p::vg_brainpoolp320r1_sqr_muls_mod_p,
+        vg_clear_regs = sym super::argon2::vg_clear_regs::vg_clear_regs,
     )
 }
 

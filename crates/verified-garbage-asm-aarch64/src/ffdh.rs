@@ -180,11 +180,9 @@ cbnz x14, 235b
 cbnz x3, 233b
 .inst 0xf9406c03,0xd37ff863,0xf9006c03,0xd1008063
 cbnz x3, 228b
-.inst 0xd2800020,0xd2800001,0xd2800002,0xd2800003,0xd2800004,0xd2800005,0xd2800006,0xd2800007
-.inst 0xd2800008,0xd2800009,0xd280000a,0xd280000b,0xd280000c,0xd280000d,0xd280000e,0xd280000f
-.inst 0xd2800010,0xd2800011,0x6f00e410,0x6f00e411,0x6f00e412,0x6f00e413,0x6f00e414,0x6f00e415
-.inst 0x6f00e416,0x6f00e417,0x6f00e418,0x6f00e419,0x6f00e41a,0x6f00e41d,0x6f00e41e,0x6f00e41f
-.inst 0xea01003f,0x11000000,0xd65f03c0
+.inst 0xd2800020,0x910003c9
+bl {vg_clear_regs}
+.inst 0x9100013e,0x11000000,0xd65f03c0
 .p2align 6",
         vg_mont_r2_pub = sym super::ffdh::vg_mont_r2_pub::vg_mont_r2_pub,
         vg_mont_r2_norm = sym super::ffdh::vg_mont_r2_norm::vg_mont_r2_norm,
@@ -194,6 +192,7 @@ cbnz x3, 228b
         vg_rsa_mul_5_1_4 = sym super::rsa::vg_rsa_mul_5_1_4::vg_rsa_mul_5_1_4,
         vg_rsa_square_6_6 = sym super::rsa::vg_rsa_square_6_6::vg_rsa_square_6_6,
         vg_rsa_mul_6_5_1 = sym super::rsa::vg_rsa_mul_6_5_1::vg_rsa_mul_6_5_1,
+        vg_clear_regs = sym super::argon2::vg_clear_regs::vg_clear_regs,
         VG_FFDH_VETTED_GROUPS_A64 = sym super::consts::VG_FFDH_VETTED_GROUPS_A64,
     )
 }
@@ -304,14 +303,13 @@ cbnz x2, 220b
 22:
 .inst 0xf9403a69,0xd1001129
 cbz x9, 20b
-.inst 0xf84107fe,0xf9403e61,0xf9402e62,0xf9403a60,0xf9401273,0xf9000022,0xd2800001,0xd2800002
-.inst 0xd2800003,0xd2800004,0xd2800005,0xd2800006,0xd2800007,0xd2800008,0xd2800009,0xd280000a
-.inst 0xd280000b,0xd280000c,0xd280000d,0xd280000e,0xd280000f,0xd2800010,0xd2800011,0x6f00e410
-.inst 0x6f00e411,0x6f00e412,0x6f00e413,0x6f00e414,0x6f00e415,0x6f00e416,0x6f00e417,0x6f00e418
-.inst 0x6f00e419,0x6f00e41a,0x6f00e41d,0x6f00e41e,0x6f00e41f,0xea01003f,0x11000000,0xd10103ff
-.inst 0x6f00e41f,0x910003e9,0xad007d3f,0xad017d3f,0x910103ff,0xd65f03c0
+.inst 0xf84107fe,0xf9403e61,0xf9402e62,0xf9403a60,0xf9401273,0xf9000022,0x910003c9
+bl {vg_clear_regs}
+.inst 0x9100013e,0x11000000,0xd10103ff,0x6f00e41f,0x910003e9,0xad007d3f,0xad017d3f,0x910103ff
+.inst 0xd65f03c0
 .p2align 6",
         vg_ffdh_generate_key_cached = sym super::ffdh::vg_ffdh_generate_key_cached::vg_ffdh_generate_key_cached,
+        vg_clear_regs = sym super::argon2::vg_clear_regs::vg_clear_regs,
     )
 }
 
@@ -455,17 +453,15 @@ b 21f
 20:
 .inst 0xd2800000
 21:
-.inst 0xd2800001,0xd2800002,0xd2800003,0xd2800004,0xd2800005,0xd2800006,0xd2800007,0xd2800008
-.inst 0xd2800009,0xd280000a,0xd280000b,0xd280000c,0xd280000d,0xd280000e,0xd280000f,0xd2800010
-.inst 0xd2800011,0x6f00e400,0x6f00e401,0x6f00e402,0x6f00e403,0x6f00e404,0x6f00e405,0x6f00e406
-.inst 0x6f00e407,0x6f00e410,0x6f00e411,0x6f00e412,0x6f00e413,0x6f00e414,0x6f00e415,0x6f00e416
-.inst 0x6f00e417,0x6f00e418,0x6f00e419,0x6f00e41a,0x6f00e41b,0x6f00e41c,0x6f00e41d,0x6f00e41e
-.inst 0x6f00e41f,0xea01003f,0x11000000,0xd65f03c0
+.inst 0x910003c9
+bl {vg_clear_regs}
+.inst 0x9100013e,0x11000000,0xd65f03c0
 .p2align 6",
         vg_mont_r2 = sym super::dsa::vg_mont_r2::vg_mont_r2,
         vg_mont_r2_start = sym super::dsa::vg_mont_r2_start::vg_mont_r2_start,
         vg_rsa_square_4_4 = sym super::rsa::vg_rsa_square_4_4::vg_rsa_square_4_4,
         vg_ffdh_pow = sym super::ffdh::vg_ffdh_pow::vg_ffdh_pow,
+        vg_clear_regs = sym super::argon2::vg_clear_regs::vg_clear_regs,
     )
 }
 
@@ -777,18 +773,16 @@ b 27f
 26:
 .inst 0xd2800020
 27:
-.inst 0xd2800001,0xd2800002,0xd2800003,0xd2800004,0xd2800005,0xd2800006,0xd2800007,0xd2800008
-.inst 0xd2800009,0xd280000a,0xd280000b,0xd280000c,0xd280000d,0xd280000e,0xd280000f,0xd2800010
-.inst 0xd2800011,0x6f00e400,0x6f00e401,0x6f00e402,0x6f00e403,0x6f00e404,0x6f00e405,0x6f00e406
-.inst 0x6f00e407,0x6f00e410,0x6f00e411,0x6f00e412,0x6f00e413,0x6f00e414,0x6f00e415,0x6f00e416
-.inst 0x6f00e417,0x6f00e418,0x6f00e419,0x6f00e41a,0x6f00e41b,0x6f00e41c,0x6f00e41d,0x6f00e41e
-.inst 0x6f00e41f,0xea01003f,0x11000000,0xd65f03c0
+.inst 0x910003c9
+bl {vg_clear_regs}
+.inst 0x9100013e,0x11000000,0xd65f03c0
 .p2align 6",
         vg_mont_mul_words = sym super::dsa::vg_mont_mul_words::vg_mont_mul_words,
         vg_mont_r2 = sym super::dsa::vg_mont_r2::vg_mont_r2,
         vg_mont_r2_start = sym super::dsa::vg_mont_r2_start::vg_mont_r2_start,
         vg_rsa_square_4_4 = sym super::rsa::vg_rsa_square_4_4::vg_rsa_square_4_4,
         vg_ffdh_pow = sym super::ffdh::vg_ffdh_pow::vg_ffdh_pow,
+        vg_clear_regs = sym super::argon2::vg_clear_regs::vg_clear_regs,
         VG_FFDH_VETTED_GROUPS_A64 = sym super::consts::VG_FFDH_VETTED_GROUPS_A64,
     )
 }
@@ -915,17 +909,15 @@ b 21f
 20:
 .inst 0xd2800000
 21:
-.inst 0xd2800001,0xd2800002,0xd2800003,0xd2800004,0xd2800005,0xd2800006,0xd2800007,0xd2800008
-.inst 0xd2800009,0xd280000a,0xd280000b,0xd280000c,0xd280000d,0xd280000e,0xd280000f,0xd2800010
-.inst 0xd2800011,0x6f00e400,0x6f00e401,0x6f00e402,0x6f00e403,0x6f00e404,0x6f00e405,0x6f00e406
-.inst 0x6f00e407,0x6f00e410,0x6f00e411,0x6f00e412,0x6f00e413,0x6f00e414,0x6f00e415,0x6f00e416
-.inst 0x6f00e417,0x6f00e418,0x6f00e419,0x6f00e41a,0x6f00e41b,0x6f00e41c,0x6f00e41d,0x6f00e41e
-.inst 0x6f00e41f,0xea01003f,0x11000000,0xd65f03c0
+.inst 0x910003c9
+bl {vg_clear_regs}
+.inst 0x9100013e,0x11000000,0xd65f03c0
 .p2align 6",
         vg_mont_r2 = sym super::dsa::vg_mont_r2::vg_mont_r2,
         vg_mont_r2_start = sym super::dsa::vg_mont_r2_start::vg_mont_r2_start,
         vg_rsa_square_4_4 = sym super::rsa::vg_rsa_square_4_4::vg_rsa_square_4_4,
         vg_ffdh_pow = sym super::ffdh::vg_ffdh_pow::vg_ffdh_pow,
+        vg_clear_regs = sym super::argon2::vg_clear_regs::vg_clear_regs,
     )
 }
 
@@ -1129,17 +1121,15 @@ b 21f
 20:
 .inst 0xd2800000
 21:
-.inst 0xd2800001,0xd2800002,0xd2800003,0xd2800004,0xd2800005,0xd2800006,0xd2800007,0xd2800008
-.inst 0xd2800009,0xd280000a,0xd280000b,0xd280000c,0xd280000d,0xd280000e,0xd280000f,0xd2800010
-.inst 0xd2800011,0x6f00e400,0x6f00e401,0x6f00e402,0x6f00e403,0x6f00e404,0x6f00e405,0x6f00e406
-.inst 0x6f00e407,0x6f00e410,0x6f00e411,0x6f00e412,0x6f00e413,0x6f00e414,0x6f00e415,0x6f00e416
-.inst 0x6f00e417,0x6f00e418,0x6f00e419,0x6f00e41a,0x6f00e41b,0x6f00e41c,0x6f00e41d,0x6f00e41e
-.inst 0x6f00e41f,0xea01003f,0x11000000,0xd65f03c0
+.inst 0x910003c9
+bl {vg_clear_regs}
+.inst 0x9100013e,0x11000000,0xd65f03c0
 .p2align 6",
         vg_mont_r2 = sym super::dsa::vg_mont_r2::vg_mont_r2,
         vg_mont_r2_start = sym super::dsa::vg_mont_r2_start::vg_mont_r2_start,
         vg_rsa_square_4_4 = sym super::rsa::vg_rsa_square_4_4::vg_rsa_square_4_4,
         vg_ffdh_pow = sym super::ffdh::vg_ffdh_pow::vg_ffdh_pow,
+        vg_clear_regs = sym super::argon2::vg_clear_regs::vg_clear_regs,
     )
 }
 
@@ -1323,17 +1313,15 @@ b 21f
 20:
 .inst 0xd2800000
 21:
-.inst 0xd2800001,0xd2800002,0xd2800003,0xd2800004,0xd2800005,0xd2800006,0xd2800007,0xd2800008
-.inst 0xd2800009,0xd280000a,0xd280000b,0xd280000c,0xd280000d,0xd280000e,0xd280000f,0xd2800010
-.inst 0xd2800011,0x6f00e400,0x6f00e401,0x6f00e402,0x6f00e403,0x6f00e404,0x6f00e405,0x6f00e406
-.inst 0x6f00e407,0x6f00e410,0x6f00e411,0x6f00e412,0x6f00e413,0x6f00e414,0x6f00e415,0x6f00e416
-.inst 0x6f00e417,0x6f00e418,0x6f00e419,0x6f00e41a,0x6f00e41b,0x6f00e41c,0x6f00e41d,0x6f00e41e
-.inst 0x6f00e41f,0xea01003f,0x11000000,0xd65f03c0
+.inst 0x910003c9
+bl {vg_clear_regs}
+.inst 0x9100013e,0x11000000,0xd65f03c0
 .p2align 6",
         vg_mont_r2 = sym super::dsa::vg_mont_r2::vg_mont_r2,
         vg_mont_r2_start = sym super::dsa::vg_mont_r2_start::vg_mont_r2_start,
         vg_rsa_square_4_4 = sym super::rsa::vg_rsa_square_4_4::vg_rsa_square_4_4,
         vg_ffdh_pow = sym super::ffdh::vg_ffdh_pow::vg_ffdh_pow,
+        vg_clear_regs = sym super::argon2::vg_clear_regs::vg_clear_regs,
     )
 }
 
@@ -1450,14 +1438,12 @@ cbnz x2, 210b
 22:
 .inst 0xf9403a69,0xd1001129
 cbz x9, 20b
-.inst 0xf84107fe,0xf9401e61,0xf9403262,0xf9403a60,0xf9401273,0xf9000022,0xd2800001,0xd2800002
-.inst 0xd2800003,0xd2800004,0xd2800005,0xd2800006,0xd2800007,0xd2800008,0xd2800009,0xd280000a
-.inst 0xd280000b,0xd280000c,0xd280000d,0xd280000e,0xd280000f,0xd2800010,0xd2800011,0x6f00e410
-.inst 0x6f00e411,0x6f00e412,0x6f00e413,0x6f00e414,0x6f00e415,0x6f00e416,0x6f00e417,0x6f00e418
-.inst 0x6f00e419,0x6f00e41a,0x6f00e41d,0x6f00e41e,0x6f00e41f,0xea01003f,0x11000000,0xd10083ff
-.inst 0x6f00e41f,0x910003e9,0xad007d3f,0x910083ff,0xd65f03c0
+.inst 0xf84107fe,0xf9401e61,0xf9403262,0xf9403a60,0xf9401273,0xf9000022,0x910003c9
+bl {vg_clear_regs}
+.inst 0x9100013e,0x11000000,0xd10083ff,0x6f00e41f,0x910003e9,0xad007d3f,0x910083ff,0xd65f03c0
 .p2align 6",
         vg_ffdh_parameter_candidate_sieved = sym super::ffdh::vg_ffdh_parameter_candidate_sieved::vg_ffdh_parameter_candidate_sieved,
+        vg_clear_regs = sym super::argon2::vg_clear_regs::vg_clear_regs,
     )
 }
 
