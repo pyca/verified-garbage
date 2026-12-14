@@ -28,11 +28,6 @@ namespace VG.Impl.MlDsa.Arm.Sample
 
 open VG.Arm
 
-/-- The 256 coefficients of `c` zeroed, through `r0` and `r12`, `r3` counting. -/
-def bZero : Prog isa :=
-  .seq (.block [.mov .r12 (.imm 0), .mov .r0 (.reg .r5), .mov .r3 (.imm 256)])
-    (.loop (.block [.str .r12 .r0 0, .dp .add .r0 .r0 (.imm 4), .subs .r3 .r3 (.imm 1)]) .ne)
-
 /-- The sign bits in `r1` and `r4`, `i = 256 - τ` in `r2`, and `r0` at the
 byte after them. -/
 def bSetup : List Instr :=

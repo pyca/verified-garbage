@@ -691,7 +691,7 @@ structure VPrimsOk (P : Prims) (S : Nat) : Prop where
   mul : Callee P.mul (fun stk => Proof.MlDsa.mulContract Arm.abi stk) S
   mulAdd : Callee P.mulAdd (fun stk => Proof.MlDsa.mulAddContract Arm.abi stk) S
   sub : Callee P.sub (fun stk => Proof.MlDsa.subContract Arm.abi stk) S
-  rejNtt : Callee P.rejNtt (fun stk => Proof.MlDsa.rejNTTContract Arm.abi stk) S
+  rejNtt : Callee P.rejNtt (fun stk => Proof.MlDsa.Arm.rejNTTZContract Arm.abi stk) S
   ball : Callee P.ball (fun stk => Proof.MlDsa.sampleInBallContract Arm.abi stk) S
   useHint : Callee P.useHint (fun stk => Proof.MlDsa.useHintContract Arm.abi stk) S
   simpleBitPack : Callee P.simpleBitPack (fun stk => Proof.MlDsa.simpleBitPackContract Arm.abi stk) S

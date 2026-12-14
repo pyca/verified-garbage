@@ -2,6 +2,7 @@ module
 
 public import VerifiedGarbage.Proof.MlDsa.Arm.KeyGen.Site
 public import VerifiedGarbage.Proof.MlDsa.Contract
+public import VerifiedGarbage.Proof.MlDsa.Arm.Sample.ZeroContract
 import VerifiedGarbage.Proof.MlDsa.Verify.Mem
 import VerifiedGarbage.Proof.MlKem.Arm.Prf
 public import VerifiedGarbage.Proof.Framework.AddrArith
@@ -238,8 +239,8 @@ theorem rejNtt_pre (g0 : x.gpr .r0 = sd) (g1 : x.gpr .r1 = a) (g2 : x.gpr .r2 = 
     (d3 : (regA a 1024).Disjoint (regA w 2048))
     (k1 : (below x stk).Disjoint (regA sd 34)) (k2 : (below x stk).Disjoint (regA a 1024))
     (k3 : (below x stk).Disjoint (regA w 2048)) (f1 : sd.toNat + 34 ≤ 2 ^ 32) (f2 : a.toNat + 1024 ≤ 2 ^ 32)
-    (f3 : w.toNat + 2048 ≤ 2 ^ 32) : (rejNTTContract Arm.abi stk).pre x := by
-  sig_pre [rejNTTContract, rejNTTSig, Arm.abi, Arm.argRegs, Arm.reduceClassify, Arm.Loc.val]
+    (f3 : w.toNat + 2048 ≤ 2 ^ 32) : (rejNTTZContract Arm.abi stk).pre x := by
+  sig_pre [rejNTTZContract, rejNTTSig, Arm.abi, Arm.argRegs, Arm.reduceClassify, Arm.Loc.val]
   simp only [g0, g1, g2]
   try simp only [State.addr] at *
   and_intros
@@ -254,18 +255,19 @@ theorem rejNtt_pre (g0 : x.gpr .r0 = sd) (g1 : x.gpr .r1 = a) (g2 : x.gpr .r2 = 
     | skip
   all_goals assumption
 
-theorem rejNtt_post (hp : (rejNTTContract Arm.abi stk).post x y) :
+theorem rejNtt_post (hp : (rejNTTZContract Arm.abi stk).post x y) :
     ((y.gpr .r0 = 1 → Reduced y.mem (State.addr (x.gpr .r1))) ∧
       Outcome (fun b => rejNTTPoly b.rejNTT (bytesAt x.mem (State.addr (x.gpr .r0)) 34)) (y.gpr .r0)
-        (polyAt y.mem (State.addr (x.gpr .r1)))) := by
-  sig_post [rejNTTContract, rejNTTSig, Arm.abi, Arm.argRegs, Arm.reduceClassify, Arm.Loc.val] at hp
+        (polyAt y.mem (State.addr (x.gpr .r1))) ∧
+      (y.gpr .r0 = 0 → ∀ i < 256, coeffAt y.mem (State.addr (x.gpr .r1)) i = 0)) := by
+  sig_post [rejNTTZContract, rejNTTSig, Arm.abi, Arm.argRegs, Arm.reduceClassify, Arm.Loc.val] at hp
   rwa [setWidth_append32] at hp
 
 theorem rejNtt_pub (hsp : x.sp = y.sp) (h0 : x.gpr .r0 = y.gpr .r0) (h1 : x.gpr .r1 = y.gpr .r1)
     (h2 : x.gpr .r2 = y.gpr .r2)
     (hl : bytesAt x.mem (State.addr (x.gpr .r0)) 34 = bytesAt y.mem (State.addr (y.gpr .r0)) 34) :
-    (rejNTTContract Arm.abi stk).pub x y := by
-  sig_pub [rejNTTContract, rejNTTSig, Arm.abi, Arm.argRegs, Arm.reduceClassify, Arm.Loc.val]
+    (rejNTTZContract Arm.abi stk).pub x y := by
+  sig_pub [rejNTTZContract, rejNTTSig, Arm.abi, Arm.argRegs, Arm.reduceClassify, Arm.Loc.val]
   exact ⟨hsp, congrArg leakBytes hl, h0, h1, h2⟩
 
 theorem rejBounded_pre (g0 : x.gpr .r0 = sd) (g1 : x.gpr .r1 = e) (g2 : x.gpr .r2 = a) (g3 : x.gpr .r3 = w)
@@ -274,8 +276,8 @@ theorem rejBounded_pre (g0 : x.gpr .r0 = sd) (g1 : x.gpr .r1 = e) (g2 : x.gpr .r
     (d3 : (regA a 1024).Disjoint (regA w 2048))
     (k1 : (below x stk).Disjoint (regA sd 66)) (k2 : (below x stk).Disjoint (regA a 1024))
     (k3 : (below x stk).Disjoint (regA w 2048)) (f1 : sd.toNat + 66 ≤ 2 ^ 32) (f2 : a.toNat + 1024 ≤ 2 ^ 32)
-    (f3 : w.toNat + 2048 ≤ 2 ^ 32) (he : e.toNat = 2 ∨ e.toNat = 4) : (rejBoundedContract Arm.abi stk).pre x := by
-  sig_pre [rejBoundedContract, rejBoundedSig, Arm.abi, Arm.argRegs, Arm.reduceClassify, Arm.Loc.val]
+    (f3 : w.toNat + 2048 ≤ 2 ^ 32) (he : e.toNat = 2 ∨ e.toNat = 4) : (rejBoundedZContract Arm.abi stk).pre x := by
+  sig_pre [rejBoundedZContract, rejBoundedSig, Arm.abi, Arm.argRegs, Arm.reduceClassify, Arm.Loc.val]
   simp only [g0, g1, g2, g3]
   try simp only [State.addr] at *
   and_intros
@@ -290,19 +292,20 @@ theorem rejBounded_pre (g0 : x.gpr .r0 = sd) (g1 : x.gpr .r1 = e) (g2 : x.gpr .r
     | skip
   all_goals assumption
 
-theorem rejBounded_post (hp : (rejBoundedContract Arm.abi stk).post x y) :
+theorem rejBounded_post (hp : (rejBoundedZContract Arm.abi stk).post x y) :
     ((y.gpr .r0 = 1 → Reduced y.mem (State.addr (x.gpr .r2))) ∧
       Outcome (fun b => (rejBoundedPoly (x.gpr .r1).toNat b.rejBounded (bytesAt x.mem (State.addr (x.gpr .r0)) 66)).map
-        toRq) (y.gpr .r0) (polyAt y.mem (State.addr (x.gpr .r2)))) := by
-  sig_post [rejBoundedContract, rejBoundedSig, Arm.abi, Arm.argRegs, Arm.reduceClassify, Arm.Loc.val] at hp
+        toRq) (y.gpr .r0) (polyAt y.mem (State.addr (x.gpr .r2))) ∧
+      (y.gpr .r0 = 0 → ∀ i < 256, coeffAt y.mem (State.addr (x.gpr .r2)) i = 0)) := by
+  sig_post [rejBoundedZContract, rejBoundedSig, Arm.abi, Arm.argRegs, Arm.reduceClassify, Arm.Loc.val] at hp
   rwa [setWidth_append32] at hp
 
 theorem rejBounded_pub (hsp : x.sp = y.sp) (h0 : x.gpr .r0 = y.gpr .r0) (h1 : x.gpr .r1 = y.gpr .r1)
     (h2 : x.gpr .r2 = y.gpr .r2) (h3 : x.gpr .r3 = y.gpr .r3)
     (hl : rejBoundedLeak (x.gpr .r1).toNat (bytesAt x.mem (State.addr (x.gpr .r0)) 66) =
       rejBoundedLeak (y.gpr .r1).toNat (bytesAt y.mem (State.addr (y.gpr .r0)) 66)) :
-    (rejBoundedContract Arm.abi stk).pub x y := by
-  sig_pub [rejBoundedContract, rejBoundedSig, Arm.abi, Arm.argRegs, Arm.reduceClassify, Arm.Loc.val]
+    (rejBoundedZContract Arm.abi stk).pub x y := by
+  sig_pub [rejBoundedZContract, rejBoundedSig, Arm.abi, Arm.argRegs, Arm.reduceClassify, Arm.Loc.val]
   exact ⟨hsp, hl, h0, h1, h2, h3⟩
 
 end

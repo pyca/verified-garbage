@@ -26,9 +26,9 @@ them.
 1. `(ρ, ρ′, K) = H(ξ ‖ k ‖ ℓ, 128)`, and `ρ` and `ρ′` to the seeds.
 2. `Â[r, s] = RejNTTPoly(ρ ‖ s ‖ r)` and `s₁ ‖ s₂ = RejBoundedPoly(ρ′ ‖ r ‖ 0)`
    (`ExpandA`, `ExpandS`). After each, `r11 ← r11 ∧ result`, and the
-   polynomial is ANDed with `-result` (`mask`): it is zero if the sampler
-   failed, so that every polynomial is reduced, and small, whatever the
-   samplers return, without a branch.
+   polynomial is zero if the sampler failed, so that every polynomial is
+   reduced, and small, whatever the samplers return: the samplers zero
+   their output themselves when they fail (`sampledZ`).
 3. `ρ` and `K` to `sk`; `s₁` and `s₂`, `BitPack`ed, to `sk`; `ŝ₁ = NTT(s₁)`.
 4. For each row `i`: `t = NTT⁻¹(Σⱼ Â[i, j] ŝ₁[j]) + s₂[i]`, `Power2Round`, and
    `t₁` `SimpleBitPack`ed to `pk`, `t₀` `BitPack`ed to `sk`; `ρ` to `pk`.
@@ -142,11 +142,11 @@ def seeds (p : Params) : Prog isa :=
 /-- `Â[e / ℓ, e % ℓ] = RejNTTPoly(ρ ‖ e % ℓ ‖ e / ℓ)`. -/
 def expA (P : Prims) (p : Params) (e : Nat) : Prog isa :=
   .seq (.block (setB (sc (oSA + 32)) (e % p.ℓ) ++ setB (sc (oSA + 33)) (e / p.ℓ)))
-    (sampled (rejNttAt P (sc oSA) (aP e)) (aP e))
+    (sampledZ (rejNttAt P (sc oSA) (aP e)))
 
 /-- Entry `r` of `s₁ ‖ s₂`: `RejBoundedPoly(ρ′ ‖ r ‖ 0)`. -/
 def expS (P : Prims) (p : Params) (r : Nat) : Prog isa :=
-  .seq (.block (setB (sc (oSB + 64)) r)) (sampled (rejBoundedAt P (sc oSB) p.η (sP p r)) (sP p r))
+  .seq (.block (setB (sc (oSB + 64)) r)) (sampledZ (rejBoundedAt P (sc oSB) p.η (sP p r)))
 
 /-- `ρ` to `pk` and `sk`, and `K` to `sk`. -/
 def copies : Prog isa :=

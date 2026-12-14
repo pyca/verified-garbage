@@ -710,7 +710,7 @@ theorem rn_cov {s : State} (hs : Site L Wb STK s) (m : RnOk L Wb sd a w) :
     covers_cons' (hs.cwE m.pa m.wa) (covers_cons' (hs.cwE m.pw m.ww) covers_nil')⟩
 
 theorem rn_preS {s : State} (hs : Site L Wb STK s) {stk : Nat} (hstk : stk ≤ STK) (m : RnOk L Wb sd a w) :
-    (rejNTTContract Arm.abi stk).pre (view (glueSt s (rnArgs sd a w)) (rnRd L sd) (rnWr L a w)) := by
+    (rejNTTZContract Arm.abi stk).pre (view (glueSt s (rnArgs sd a w)) (rnRd L sd) (rnWr L a w)) := by
   have hsp := view_glue_sp s (rnArgs sd a w) (rnRd L sd) (rnWr L a w)
   obtain ⟨g0, g1, g2⟩ := rnG hs m (rnRd L sd) (rnWr L a w)
   refine rejNtt_pre g0 g1 g2 (by rw [State.withRegions_rd, hs.regE m.ps (by decide)])
@@ -724,26 +724,26 @@ theorem rn_preS {s : State} (hs : Site L Wb STK s) {stk : Nat} (hstk : stk ≤ S
   · rw [hs.regE m.pa (by decide)]; exact hs.kE m.pa hstk hsp
   · rw [hs.regE m.pw (by decide)]; exact hs.kE m.pw hstk hsp
 
-theorem rn_ok {c : Prog isa} (hc : Callee c (fun stk => rejNTTContract Arm.abi stk) S) {s : State}
+theorem rn_ok {c : Prog isa} (hc : Callee c (fun stk => rejNTTZContract Arm.abi stk) S) {s : State}
     (hs : Site L Wb STK s) (hS : S ≤ STK) {name : String} (m : RnOk L Wb sd a w) {Q : State → Prop}
     (hQ : ∀ s', Kept (L.RL [tri a 1024, tri w 2048, (1, 0, STK)]) s s' →
       (s'.gpr .r0 = 1 → Reduced s'.mem (lpa L a)) →
       Outcome (fun b => rejNTTPoly b.rejNTT (bytesAt s.mem (lpa L sd) 34)) (s'.gpr .r0) (polyAt s'.mem (lpa L a)) →
-      Q s') :
+      (s'.gpr .r0 = 0 → ∀ i < 256, coeffAt s'.mem (lpa L a) i = 0) → Q s') :
     WP isa (callAt name c (rnArgs sd a w)) s Q := by
   obtain ⟨stk, hstk, hver⟩ := hc.verified
   obtain ⟨c1, c2⟩ := rn_cov hs m
   refine callV hver.1 m.hg (rn_preS hs (Nat.le_trans hstk hS) m) c1 c2
     (by have := hs.spk; have := hc.stack; omega_arith) fun s' hk hp =>
-      hQ s' (hs.keptW [tri a 1024, tri w 2048] (Nat.le_trans hc.stack hS) hk) ?_ ?_
+      hQ s' (hs.keptW [tri a 1024, tri w 2048] (Nat.le_trans hc.stack hS) hk) ?_ ?_ ?_
   all_goals
     obtain ⟨g0, g1, -⟩ := rnG hs m (rnRd L sd) (rnWr L a w)
     have := rejNtt_post hp
     rw [State.withRegions_mem, State.withRegions_gpr, g0, g1, hs.addrE m.ps (by decide),
       hs.addrE m.pa (by decide), view_glue_mem] at this
-  exacts [this.1, this.2]
+  exacts [this.1, this.2.1, this.2.2]
 
-theorem rn_tr {c : Prog isa} (hc : Callee c (fun stk => rejNTTContract Arm.abi stk) S) (hS : S ≤ STK)
+theorem rn_tr {c : Prog isa} (hc : Callee c (fun stk => rejNTTZContract Arm.abi stk) S) (hS : S ≤ STK)
     {name : String} (m : RnOk L Wb sd a w) {P : State → State → Prop}
     (hP : ∀ x y, P x y → Site L Wb STK x ∧ Site L Wb STK y ∧ x.sp = y.sp ∧
       bytesAt x.mem (lpa L sd) 34 = bytesAt y.mem (lpa L sd) 34) :
@@ -805,7 +805,7 @@ theorem rb_cov {s : State} (hs : Site L Wb STK s) (m : RbOk L Wb sd a w) :
 
 theorem rb_preS {s : State} (hs : Site L Wb STK s) {stk : Nat} (hstk : stk ≤ STK) (m : RbOk L Wb sd a w)
     (hη : η = 2 ∨ η = 4) :
-    (rejBoundedContract Arm.abi stk).pre (view (glueSt s (rbArgs sd η a w)) (rbRd L sd) (rnWr L a w)) := by
+    (rejBoundedZContract Arm.abi stk).pre (view (glueSt s (rbArgs sd η a w)) (rbRd L sd) (rnWr L a w)) := by
   have hsp := view_glue_sp s (rbArgs sd η a w) (rbRd L sd) (rnWr L a w)
   obtain ⟨g0, g1, g2, g3⟩ := rbG (η := η) hs m (rbRd L sd) (rnWr L a w)
   refine rejBounded_pre g0 g1 g2 g3 (by rw [State.withRegions_rd, hs.regE m.ps (by decide)])
@@ -820,27 +820,27 @@ theorem rb_preS {s : State} (hs : Site L Wb STK s) {stk : Nat} (hstk : stk ≤ S
   · rw [hs.regE m.pa (by decide)]; exact hs.kE m.pa hstk hsp
   · rw [hs.regE m.pw (by decide)]; exact hs.kE m.pw hstk hsp
 
-theorem rb_ok {c : Prog isa} (hc : Callee c (fun stk => rejBoundedContract Arm.abi stk) S) {s : State}
+theorem rb_ok {c : Prog isa} (hc : Callee c (fun stk => rejBoundedZContract Arm.abi stk) S) {s : State}
     (hs : Site L Wb STK s) (hS : S ≤ STK) {name : String} (m : RbOk L Wb sd a w) (hη : η = 2 ∨ η = 4)
     {Q : State → Prop}
     (hQ : ∀ s', Kept (L.RL [tri a 1024, tri w 2048, (1, 0, STK)]) s s' →
       (s'.gpr .r0 = 1 → Reduced s'.mem (lpa L a)) →
       Outcome (fun b => (rejBoundedPoly η b.rejBounded (bytesAt s.mem (lpa L sd) 66)).map toRq) (s'.gpr .r0)
-        (polyAt s'.mem (lpa L a)) → Q s') :
+        (polyAt s'.mem (lpa L a)) → (s'.gpr .r0 = 0 → ∀ i < 256, coeffAt s'.mem (lpa L a) i = 0) → Q s') :
     WP isa (callAt name c (rbArgs sd η a w)) s Q := by
   obtain ⟨stk, hstk, hver⟩ := hc.verified
   obtain ⟨c1, c2⟩ := rb_cov hs m
   refine callV hver.1 m.hg (rb_preS hs (Nat.le_trans hstk hS) m hη) c1 c2
     (by have := hs.spk; have := hc.stack; omega_arith) fun s' hk hp =>
-      hQ s' (hs.keptW [tri a 1024, tri w 2048] (Nat.le_trans hc.stack hS) hk) ?_ ?_
+      hQ s' (hs.keptW [tri a 1024, tri w 2048] (Nat.le_trans hc.stack hS) hk) ?_ ?_ ?_
   all_goals
     obtain ⟨g0, g1, g2, -⟩ := rbG (η := η) hs m (rbRd L sd) (rnWr L a w)
     have := rejBounded_post hp
     rw [State.withRegions_mem, State.withRegions_gpr, g0, g1, g2, hs.addrE m.ps (by decide),
       hs.addrE m.pa (by decide), view_glue_mem, imm_toNat (by omega_arith)] at this
-  exacts [this.1, this.2]
+  exacts [this.1, this.2.1, this.2.2]
 
-theorem rb_tr {c : Prog isa} (hc : Callee c (fun stk => rejBoundedContract Arm.abi stk) S) (hS : S ≤ STK)
+theorem rb_tr {c : Prog isa} (hc : Callee c (fun stk => rejBoundedZContract Arm.abi stk) S) (hS : S ≤ STK)
     {name : String} (m : RbOk L Wb sd a w) (hη : η = 2 ∨ η = 4) {P : State → State → Prop}
     (hP : ∀ x y, P x y → Site L Wb STK x ∧ Site L Wb STK y ∧ x.sp = y.sp ∧
       rejBoundedLeak η (bytesAt x.mem (lpa L sd) 66) = rejBoundedLeak η (bytesAt y.mem (lpa L sd) 66)) :

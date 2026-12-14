@@ -354,7 +354,7 @@ theorem prims_ok : VPrimsOk prims 28 where
   mul := ⟨⟨24, by decide, Arith.Mul.mul_verified⟩, by decide +kernel⟩
   mulAdd := ⟨⟨24, by decide, Arith.Mul.mulAdd_verified⟩, by decide +kernel⟩
   sub := ⟨⟨0, by decide, Arith.AddSub.sub_verified⟩, by decide +kernel⟩
-  rejNtt := ⟨⟨8, by decide, Sample.rejNTT_verified⟩, by decide +kernel⟩
+  rejNtt := ⟨⟨8, by decide, Sample.rejNTTZ_verified⟩, by decide +kernel⟩
   ball := ⟨⟨8, by decide, Sample.sampleInBall_verified⟩, by decide +kernel⟩
   useHint := ⟨⟨12, by decide, Round.UseHint.verified⟩, by decide +kernel⟩
   simpleBitPack := ⟨⟨0, by decide, Pack.simpleBitPack_verified⟩, by decide +kernel⟩

@@ -335,6 +335,17 @@ vg_mldsa_rej_bounded_poly:
 	subs r3, r3, #1
 	bne 222b
 216:
+	cmp r2, #256
+	beq 227f
+	mov r12, #0
+	mov r0, r5
+	mov r3, #256
+228:
+	str r12, [r0, #0]
+	add r0, r0, #4
+	subs r3, r3, #1
+	bne 228b
+227:
 213:
 	lsr r0, r2, #8
 	mov r3, r6

@@ -23,7 +23,9 @@ that `CoeffFromHalfByte` accepts (`b < 15` for `η = 2`, `b < 9` for
 incremented; the high half-byte only if `j < 256` still). The loop leaves
 `r7`–`r9`, the arguments of the sponge, as they were, so that the second
 pass can hash the seed again. It returns `j >> 8`: 1 if `j = 256`, and 0
-otherwise.
+otherwise; when it returns 0 it has zeroed `a` (`bZero`, on the path of the
+second pass only), so that key generation need not mask the polynomial by
+the result.
 
 The coefficient is computed without a branch or a table (`rbVal`): `b mod 5`
 by subtracting 10 and then 5, each added back if the result is negative
@@ -86,9 +88,14 @@ def rbLoop (η N : Nat) : Prog isa :=
 def rbPass (N : Nat) : Prog isa :=
   .seq (sponge 136 N) (.seq (.block [.cmp .r7 (.imm 2)]) (.ite .eq (rbLoop 2 N) (rbLoop 4 N)))
 
+/-- The second pass, and the output zeroed if it too samples fewer than 256
+coefficients. -/
+def rbRetry : Prog isa :=
+  .seq (rbPass 544) (.seq (.block [.cmp .r2 (.imm 256)]) (.ite .eq (.block []) bZero))
+
 def rejBounded : Prog isa :=
   .seq (.block (pro .r3 .r2 (.reg .r1) (.imm 66) .r0))
     (.seq (rbPass 272)
-      (.seq (.block [.cmp .r2 (.imm 256)]) (.seq (.ite .eq (.block []) (rbPass 544)) (.block (retJ ++ epi)))))
+      (.seq (.block [.cmp .r2 (.imm 256)]) (.seq (.ite .eq (.block []) rbRetry) (.block (retJ ++ epi)))))
 
 end VG.Impl.MlDsa.Arm.Sample

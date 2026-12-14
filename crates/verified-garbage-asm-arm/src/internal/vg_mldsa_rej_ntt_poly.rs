@@ -159,6 +159,17 @@ add r2, r2, #1
 add r0, r0, #3
 subs r3, r3, #1
 bne 26b
+cmp r2, #256
+beq 29f
+mov r12, #0
+mov r0, r5
+mov r3, #256
+210:
+str r12, [r0, #0]
+add r0, r0, #4
+subs r3, r3, #1
+bne 210b
+29:
 24:
 lsr r0, r2, #8
 mov r3, r6

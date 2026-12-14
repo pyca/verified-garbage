@@ -316,6 +316,7 @@ open VG VG.Arm
 open VG.Proof.MlKem.Arm
 open VG.Impl.MlDsa.Arm.Sample
 open VG.Proof.MlDsa.Sample (Stored stored_nil H_eq H_length H_take rbFold rbFold_append rbFold_full)
+open VG.Proof.MlDsa (coeffAt)
 open VG.Spec.MlDsa (Zq H)
 open VG.Spec.Sha3 (bytesAt)
 
@@ -418,20 +419,26 @@ theorem LN_full {P : Sp} {σ : State} (h : (LN P σ 272).length = 256) : LN P σ
   rw [e, ← List.take_append_drop 272 (H (P.msg σ) 544), H_take _ (by decide), rbFold_append]
   exact rbFold_full h _
 
-/-- After both passes, or the first if it sampled 256 coefficients. -/
+/-- After both passes, or the first if it sampled 256 coefficients: the
+coefficients stored if there are 256 of them, and the output zeroed if not. -/
 structure Done (P : Sp) (σ : State) (s : State) : Prop where
   env : Env P σ s
   r2 : s.gpr .r2 = BitVec.ofNat 32 (LN P σ 544).length
   len : (LN P σ 544).length ≤ 256
-  st : Stored s.mem P.A (LN P σ 544)
+  st : (LN P σ 544).length = 256 → Stored s.mem P.A (LN P σ 544)
+  zero : (LN P σ 544).length ≠ 256 → ∀ j < 256, coeffAt s.mem P.A j = 0
 
-/-- After the test of the first pass: `Z` set iff it sampled 256 coefficients. -/
-abbrev Tst (P : Sp) (σ s : State) : Prop :=
-  Base P σ (H (P.msg σ) 272) 272 (LN P σ 272) s ∧ isa.eval .eq s = some (decide ((LN P σ 272).length = 256))
+/-- After the test of a pass of `N` bytes: `Z` set iff it sampled 256
+coefficients. -/
+abbrev TstN (N : Nat) (P : Sp) (σ s : State) : Prop :=
+  Base P σ (H (P.msg σ) N) N (LN P σ N) s ∧ isa.eval .eq s = some (decide ((LN P σ N).length = 256))
 
-/-- The test after the first pass. -/
-theorem test_ok {P : Sp} {σ s : State} (h : Base P σ (H (P.msg σ) 272) 272 (LN P σ 272) s) :
-    WP isa (.block [.cmp .r2 (.imm 256)]) s (Tst P σ) := by
+/-- After the test of the first pass. -/
+abbrev Tst (P : Sp) (σ s : State) : Prop := TstN 272 P σ s
+
+/-- The test after a pass. -/
+theorem test_ok {N : Nat} {P : Sp} {σ s : State} (h : Base P σ (H (P.msg σ) N) N (LN P σ N) s) :
+    WP isa (.block [.cmp .r2 (.imm 256)]) s (TstN N P σ) := by
   have e2 := h.r2
   refine WP.mono (Q := fun s1 => s1 = subFlags s (s.gpr .r2) 256) (by run_block []) fun s1 e1 => ?_
   subst e1
@@ -440,26 +447,38 @@ theorem test_ok {P : Sp} {σ s : State} (h : Base P σ (H (P.msg σ) 272) 272 (L
   have hl := h.len
   rw [e2, cmp_z _ _ (by decide), toNat_ofNat32 (by omega_using [hl])]
 
+/-- After the second pass and its test: the output zeroed if it did not
+sample 256 coefficients. -/
+theorem zero_ok {P : Sp} {σ : State} (hp : SpOk P σ) {s : State} (h : TstN 544 P σ s) :
+    WP isa (.ite .eq (.block []) bZero) s (Done P σ) := by
+  have l := h.1
+  refine WP.ite _ h.2 (fun e => WP.block_nil ⟨l.env, l.r2, l.len, fun _ => l.st,
+    fun hn => absurd (of_decide_eq_true e) hn⟩) fun e => WP.mono (zeroA_ok hp l.env) fun s' ⟨he, h2, hz⟩ =>
+      ⟨he, h2.trans l.r2, l.len, fun hf => absurd (decide_eq_true hf) (by rw [e]; decide), fun _ => hz⟩
+
 /-- The second pass, if the first did not sample 256 coefficients. -/
 theorem retry_ok {P : Sp} {σ : State} (hp : SpOk P σ) (hη : P.prm.toNat = 2 ∨ P.prm.toNat = 4) {s : State}
-    (h : Tst P σ s) : WP isa (.ite .eq (.block []) (rbPass 544)) s (Done P σ) := by
-  refine WP.ite _ h.2 (fun e => ?_) (fun _ => WP.mono (pass_ok hp hη (.inr rfl) h.1.j0) fun _ h => ⟨h.env, h.r2, h.len, h.st⟩)
+    (h : Tst P σ s) : WP isa (.ite .eq (.block []) rbRetry) s (Done P σ) := by
+  refine WP.ite _ h.2 (fun e => ?_) (fun _ => WP.seq (WP.mono (pass_ok hp hη (.inr rfl) h.1.j0) fun _ h1 =>
+    WP.seq (WP.mono (test_ok h1) fun _ h2 => zero_ok hp h2)))
   have hf : (LN P σ 272).length = 256 := of_decide_eq_true e
   have l := h.1
   exact WP.block_nil ⟨l.env, by rw [LN_full hf]; exact l.r2, by rw [LN_full hf]; exact l.len,
-    by rw [LN_full hf]; exact l.st⟩
+    fun _ => by rw [LN_full hf]; exact l.st, fun hn => absurd (by rw [LN_full hf]; exact hf) hn⟩
 
 /-- The whole function: the calling convention, `r0` whether the loop
 sampled 256 coefficients, and those stored. -/
 theorem correct {σ : State} (hp : SpOk (spOf σ) σ) (hη : etaOf σ = 2 ∨ etaOf σ = 4) :
     WP isa rejBounded σ fun s' => abiPreserved σ s' ∧
       s'.gpr .r0 = (if (Lf (etaOf σ) (X σ) 544).length = 256 then 1 else 0) ∧
-      Stored s'.mem (spOf σ).A (Lf (etaOf σ) (X σ) 544) :=
+      ((Lf (etaOf σ) (X σ) 544).length = 256 → Stored s'.mem (spOf σ).A (Lf (etaOf σ) (X σ) 544)) ∧
+      ((Lf (etaOf σ) (X σ) 544).length ≠ 256 → ∀ j < 256, coeffAt s'.mem (spOf σ).A j = 0) :=
   WP.seq (WP.mono (pro_ok hp) fun _ h1 =>
     WP.seq (WP.mono (pass_ok hp hη (.inl rfl) h1) fun _ h2 =>
       WP.seq (WP.mono (test_ok h2) fun _ h3 =>
         WP.seq (WP.mono (retry_ok hp hη h3) fun _ h4 =>
-          WP.mono (retEpi_ok hp h4.env h4.r2 h4.len) fun _ ⟨h0, hm, ha⟩ => ⟨ha, h0, by rw [hm]; exact h4.st⟩))))
+          WP.mono (retEpi_ok hp h4.env h4.r2 h4.len) fun _ ⟨h0, hm, ha⟩ =>
+            ⟨ha, h0, fun hf => by rw [hm]; exact h4.st hf, fun hn => by rw [hm]; exact h4.zero hn⟩))))
 
 end VG.Proof.MlDsa.Arm.Sample.RejBounded
 
@@ -682,7 +701,7 @@ open VG.Proof.MlKem.Arm
 open VG.Impl.MlDsa.Arm.Sample
 open VG.Proof.MlDsa.Sample (hbOks leak_hbOks rejBounded_some rejBounded_none stored_polyIs H_length)
 open VG.Spec.MlDsa (H rejBoundedLeak)
-open VG.Proof.MlDsa (rejBoundedContract rejBoundedSig)
+open VG.Proof.MlDsa (rejBoundedSig)
 open VG.Spec.Sha3 (bytesAt)
 open RejBounded
 
@@ -745,9 +764,9 @@ theorem pass_ct (hsp : σ₁.sp = σ₂.sp) (hη : P.prm.toNat = 2 ∨ P.prm.toN
 end
 
 /-- The precondition, as `SpOk` and `η`. -/
-theorem pre_of {s : State} (h : (rejBoundedContract Arm.abi 8).pre s) :
+theorem pre_of {s : State} (h : (Proof.MlDsa.Arm.rejBoundedZContract Arm.abi 8).pre s) :
     SpOk (spOf s) s ∧ (etaOf s = 2 ∨ etaOf s = 4) := by
-  sig_pre [rejBoundedContract, rejBoundedSig, Arm.abi, Arm.argRegs, Arm.reduceClassify, Arm.Loc.val] at h
+  sig_pre [Proof.MlDsa.Arm.rejBoundedZContract, rejBoundedSig, Arm.abi, Arm.argRegs, Arm.reduceClassify, Arm.Loc.val] at h
   obtain ⟨h8, -, hrd, hwr, d1, d2, d3, b1, b2, b3, f0, f2, f3, he⟩ := h
   exact ⟨⟨by rw [hrd]; exact List.mem_singleton_self _, hwr, d1, d2, d3, b1, b2, b3, f0, show (66 : Nat) < 2 ^ 32 by decide, f2, f3, h8⟩, he⟩
 
@@ -778,8 +797,15 @@ theorem all_ct : RelCT isa (fun a b => a = σ₁ ∧ b = σ₂) rejBounded fun _
   · refine relW (RelCT.ite (P := fun a b => Tst (spOf σ₁) σ₁ a ∧ Tst (spOf σ₁) σ₂ b) (fun a b h => by
         rw [h.1.2, h.2.2]; exact congrArg (fun n => some (decide (n = 256))) (len_eq oks 272))
       (taintRel [] nil_regs (by native_taint_decide)) ?_) fun a b h => ⟨retry_ok hp₁ hη h.1, retry_ok hp₂ hη h.2⟩
-    exact RelCT.mono (pass_ct hp₁ hp₂ hsp hη (N := 544) (.inr rfl) oks') (fun a b h => ⟨h.1.1.1.j0, h.1.2.1.j0⟩)
-      fun _ _ _ => trivial
+    refine RelCT.seq (RelCT.mono (pass_ct hp₁ hp₂ hsp hη (N := 544) (.inr rfl) oks')
+      (fun a b h => ⟨h.1.1.1.j0, h.1.2.1.j0⟩) fun _ _ h => h) ?_
+    refine RelCT.seq (R := fun a b => TstN 544 (spOf σ₁) σ₁ a ∧ TstN 544 (spOf σ₁) σ₂ b)
+      (relW (taintRel [] nil_regs (by native_taint_decide)) fun a b h => ⟨test_ok h.1, test_ok h.2⟩) ?_
+    exact RelCT.ite (fun a b h => by
+        rw [h.1.2, h.2.2]; exact congrArg (fun n => some (decide (n = 256))) (len_eq oks' 544))
+      (taintRel [] nil_regs (by native_taint_decide))
+      (taintRel [.r5] (fun a b h r hr => by
+        rw [List.mem_singleton] at hr; subst hr; rw [h.1.1.1.env.r5, h.1.2.1.env.r5]) (by native_taint_decide))
   exact taintRel [.r6] (fun a b h r hr => by
     rw [List.mem_singleton] at hr; subst hr; rw [h.1.env.r6, h.2.env.r6]) (by native_taint_decide)
 
@@ -794,7 +820,8 @@ namespace VG.Proof.MlDsa.Arm.Sample
 open VG VG.Arm
 open VG.Proof.MlKem.Arm (setWidth_append32)
 open VG.Proof.MlDsa.Sample (rbFold rejBounded_some rejBounded_none stored_polyIs ifT ifF)
-open VG.Proof.MlDsa (rejBoundedContract rejBoundedSig)
+open VG.Proof.MlDsa (rejBoundedSig)
+open VG.Proof.MlDsa.Arm (rejBoundedZContract)
 open RejBounded
 
 /-- A state satisfying the precondition. -/
@@ -810,35 +837,37 @@ def rbSat : State where
   rd := [⟨0x1000, 66⟩]
   wr := [⟨0x2000, 1024⟩, ⟨0x3000, 2048⟩]
 
+/-- With the output zeroed when it returns 0, which key generation, its only
+caller, uses. -/
 theorem rejBounded_verified :
-    Verified Arm.target Impl.MlDsa.Arm.Sample.rejBounded (rejBoundedContract Arm.abi 8) := by
+    Verified Arm.target Impl.MlDsa.Arm.Sample.rejBounded (rejBoundedZContract Arm.abi 8) := by
   refine ⟨fun s hs => ?_, fun s₁ s₂ t₁ t₂ s₁' s₂' h₁ h₂ hpub e₁ e₂ => ?_, ⟨rbSat, ?_⟩⟩
   · obtain ⟨hp, hη⟩ := pre_of hs
-    obtain ⟨t, s', he, ha, h0, hst⟩ := correct hp hη
+    obtain ⟨t, s', he, ha, h0, hst, hz⟩ := correct hp hη
     refine ⟨t, s', he, ha, ?_⟩
     have hL : Lf (etaOf s) (X s) 544 = rbFold (etaOf s) [] (X s) := by
       simp only [Lf]; rw [List.take_of_length_le (by rw [X_length])]
-    rw [hL] at h0 hst
-    sig_post [rejBoundedContract, rejBoundedSig, Arm.abi, Arm.argRegs, Arm.reduceClassify, Arm.Loc.val]
+    rw [hL] at h0 hst hz
+    sig_post [rejBoundedZContract, rejBoundedSig, Arm.abi, Arm.argRegs, Arm.reduceClassify, Arm.Loc.val]
     rw [setWidth_append32, h0]
     by_cases hf : (rbFold (etaOf s) [] (X s)).length = 256
     · rw [ifT hf]
-      obtain ⟨hred, hpoly⟩ := stored_polyIs hst hf
+      obtain ⟨hred, hpoly⟩ := stored_polyIs (hst hf) hf
       exact ⟨fun _ => hred, .inl ⟨rfl, { Spec.MlDsa.minBounds with rejBounded := 544 }, by
         show Option.map _ (Spec.MlDsa.rejBoundedPoly _ 544 _) = _
-        exact (rejBounded_some _ hf).trans (congrArg some hpoly.symm)⟩⟩
+        exact (rejBounded_some _ hf).trans (congrArg some hpoly.symm)⟩, fun e => absurd e (by decide)⟩
     · rw [ifF hf]
       exact ⟨fun h1 => absurd h1 (by decide), .inr ⟨rfl, by
         show Option.map _ (Spec.MlDsa.rejBoundedPoly _ 481 _) = none
-        exact (congrArg (Option.map _) (rejBounded_none _ (B := 544) (by decide) hf)).trans rfl⟩⟩
+        exact (congrArg (Option.map _) (rejBounded_none _ (B := 544) (by decide) hf)).trans rfl⟩, fun _ => hz hf⟩
   · obtain ⟨hp₁, hη⟩ := pre_of h₁
     obtain ⟨hp₂, -⟩ := pre_of h₂
-    sig_pub [rejBoundedContract, rejBoundedSig, Arm.abi, Arm.argRegs, Arm.reduceClassify, Arm.Loc.val] at hpub
+    sig_pub [rejBoundedZContract, rejBoundedSig, Arm.abi, Arm.argRegs, Arm.reduceClassify, Arm.Loc.val] at hpub
     obtain ⟨hsp, hb, h0, h1, h2, h3⟩ := hpub
     exact (all_ct hp₁ hp₂ hη hsp h0 h1 h2 h3 hb s₁ s₂ t₁ t₂ s₁' s₂' ⟨rfl, rfl⟩ e₁ e₂).1
   · sig_apply_check
     · decide +kernel
-    · sig_reduce [rejBoundedContract, rejBoundedSig, Arm.abi, Arm.argRegs, Arm.reduceClassify, Arm.Loc.val]
+    · sig_reduce [rejBoundedZContract, rejBoundedSig, Arm.abi, Arm.argRegs, Arm.reduceClassify, Arm.Loc.val]
       sig_and_intros
       all_goals first
         | trivial
@@ -1110,7 +1139,7 @@ theorem prims_ok : PrimsOk prims 28 where
   mul := ⟨⟨24, by decide, Arith.Mul.mul_verified⟩, by decide +kernel⟩
   mulAdd := ⟨⟨24, by decide, Arith.Mul.mulAdd_verified⟩, by decide +kernel⟩
   add := ⟨⟨0, by decide, Arith.AddSub.add_verified⟩, by decide +kernel⟩
-  rejNtt := ⟨⟨8, by decide, Sample.rejNTT_verified⟩, by decide +kernel⟩
+  rejNtt := ⟨⟨8, by decide, Sample.rejNTTZ_verified⟩, by decide +kernel⟩
   rejBounded := ⟨⟨8, by decide, Sample.rejBounded_verified⟩, by decide +kernel⟩
   power2Round := ⟨⟨4, by decide, Round.P2R.verified⟩, by decide +kernel⟩
   simpleBitPack := ⟨⟨0, by decide, Pack.simpleBitPack_verified⟩, by decide +kernel⟩

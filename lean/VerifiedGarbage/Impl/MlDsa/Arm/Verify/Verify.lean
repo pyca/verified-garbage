@@ -30,9 +30,10 @@ hint `h` (polynomials 0 to 7, of which the first `k`), `z` (8 to 14), `c`
    `r11 ← r11 ∧ (‖z[i]‖∞ < γ₁ - β)`; it returns 0 if one of them is not.
 3. `ρ` (`pk[0 : 32]`) to `SB`, and `Â[r, s] = RejNTTPoly(ρ ‖ s ‖ r)`
    (polynomial `20 + 8r + s`); `c = SampleInBall(c̃)` (polynomial 15). Each
-   sampler's result is ANDed into `r11`, and its output masked with it
-   (`sampled`): a sampler that fails leaves its output unspecified, and
-   masking makes it reduced (zero) without a branch on the result, which
+   sampler's result is ANDed into `r11`. `RejNTTPoly` zeroes its output
+   when it fails (`sampledZ`); that of `SampleInBall` is masked with its
+   result (`sampled`): a sampler that fails leaves its output unspecified,
+   and masking makes it reduced (zero) without a branch on the result, which
    is not a function of the inputs when it fails.
 4. `ẑ[i] = NTT(z[i])`, `ĉ = NTT(c)`; for each row `r`:
    `w′ = NTT⁻¹(Σₛ Â[r, s] ẑ[s] - ĉ · NTT(t₁[r] · 2ᵈ))` (polynomial 18),
@@ -52,7 +53,7 @@ namespace VG.Impl.MlDsa.Arm.Verify
 
 open VG.Arm
 open VG.Impl.MlKem.Arm (hash copy topEnd cmpBody)
-open VG.Impl.MlDsa.Arm.KeyGen (Ptr Arg callAt callAtS setB seqR and11 sampled pro ldc)
+open VG.Impl.MlDsa.Arm.KeyGen (Ptr Arg callAt callAtS setB seqR and11 sampled sampledZ pro ldc)
 open VG.Spec.MlDsa
 
 /-- The code of the primitives `vg_mldsa_*` that verification calls. -/
@@ -190,7 +191,7 @@ def zOne (i : Nat) : Prog isa :=
 /-- `Â[r, s]`, entry `e = 8r + s`. -/
 def aOne (e : Nat) : Prog isa :=
   .seq (.block (setB (sc (oSB + 32)) (e % 8) ++ setB (sc (oSB + 33)) (e / 8)))
-    (sampled (rejNttAt P (pS (20 + e))) (pS (20 + e)))
+    (sampledZ (rejNttAt P (pS (20 + e))))
 
 /-- The entries `8r + s` of row `r` of `Â`. -/
 def aRow (r : Nat) : Prog isa := seqR (aOne P) (8 * r) p.ℓ

@@ -652,8 +652,8 @@ structure PrimsOk (P : Prims) (S : Nat) : Prop where
   mul : Callee P.mul (fun stk => Proof.MlDsa.mulContract Arm.abi stk) S
   mulAdd : Callee P.mulAdd (fun stk => Proof.MlDsa.mulAddContract Arm.abi stk) S
   add : Callee P.add (fun stk => Proof.MlDsa.addContract Arm.abi stk) S
-  rejNtt : Callee P.rejNtt (fun stk => Proof.MlDsa.rejNTTContract Arm.abi stk) S
-  rejBounded : Callee P.rejBounded (fun stk => Proof.MlDsa.rejBoundedContract Arm.abi stk) S
+  rejNtt : Callee P.rejNtt (fun stk => Proof.MlDsa.Arm.rejNTTZContract Arm.abi stk) S
+  rejBounded : Callee P.rejBounded (fun stk => Proof.MlDsa.Arm.rejBoundedZContract Arm.abi stk) S
   power2Round : Callee P.power2Round (fun stk => Proof.MlDsa.power2RoundContract Arm.abi stk) S
   simpleBitPack : Callee P.simpleBitPack (fun stk => Proof.MlDsa.simpleBitPackContract Arm.abi stk) S
   bitPack : Callee P.bitPack (fun stk => Proof.MlDsa.bitPackContract Arm.abi stk) S
@@ -720,6 +720,22 @@ theorem andMask_ok {L : Lay} {Wb : List Nat} {STK : Nat} {s : State} (hs : Site 
   rw [k.cs .r11 (by decide) (by decide)]
   exact gpr_setReg_self _ _ _
 
+/-- `and11`, after a sampler whose result `r0` is 0 or 1 and that zeroed its
+output if 0: what `andMask_ok` leaves, without the mask. -/
+theorem andZ_ok {L : Lay} {s : State} {a : Ptr} (hr : s.gpr .r0 = 0 ∨ s.gpr .r0 = 1)
+    (hz : s.gpr .r0 = 0 → ∀ i < 256, coeffAt s.mem (lpa L a) i = 0) :
+    WP isa (.block and11) s fun s' =>
+      Kept (L.RL [tri a 1024]) (s.setReg .r11 (s.gpr .r11 &&& s.gpr .r0)) s' ∧
+      s'.gpr .r11 = s.gpr .r11 &&& s.gpr .r0 ∧
+      ∀ t < 256, coeffAt s'.mem (lpa L a) t = if s.gpr .r0 = 1 then coeffAt s.mem (lpa L a) t else 0 := by
+  refine WP.mono (and11_ok s) fun s' e => ?_
+  subst e
+  refine ⟨Kept.refl _ _, gpr_setReg_self _ _ _, fun t ht => ?_⟩
+  show coeffAt s.mem (lpa L a) t = _
+  rcases hr with h0 | h1
+  · rw [ifn (by rw [h0]; decide), hz h0 t ht]
+  · rw [ifp h1]
+
 /-- What a sampler and its mask leave in entry `j` of the polynomials, from
 the facts the sampler's contract gives. -/
 theorem masked_poly {m m' : Mem} {q : Addr} {r : BitVec 32} (hred : r = 1 → Reduced m q)
@@ -746,7 +762,8 @@ theorem rnA_ok {e : Nat} (he : e < p.k * p.ℓ) {σ s : State} (hs : Site (lay p
     (hQ : ∀ s', Kept ((lay p STK σ).RL [tri (aP e) 1024, tri (sc oSS) 2048, (1, 0, STK)]) s s' →
       (s'.gpr .r0 = 1 → Reduced s'.mem ((lay p STK σ).A 0 (oP e))) →
       Outcome (fun b => rejNTTPoly b.rejNTT (bytesAt s.mem ((lay p STK σ).A 0 oSA) 34)) (s'.gpr .r0)
-        (polyAt s'.mem ((lay p STK σ).A 0 (oP e))) → Q s') :
+        (polyAt s'.mem ((lay p STK σ).A 0 (oP e))) →
+      (s'.gpr .r0 = 0 → ∀ i < 256, coeffAt s'.mem ((lay p STK σ).A 0 (oP e)) i = 0) → Q s') :
     WP isa (rejNttAt P (sc oSA) (aP e)) s Q := by
   have := hF.kl
   exact rn_ok hP.rejNtt hs (by omega_using [hS]) (sd := sc oSA) (a := aP e) (w := sc oSS)
@@ -759,7 +776,7 @@ theorem expA_ok {e : Nat} (he : e < p.k * p.ℓ) {σ s : State} (h : KSamp p STK
   obtain hq : e / p.ℓ < p.k := Nat.div_lt_of_lt_mul (by rw [Nat.mul_comm]; exact he)
   obtain hr : e % p.ℓ < p.ℓ := Nat.mod_lt _ (by omega_using [hl])
   have hs := h.k1.kc.site
-  unfold expA sampled
+  unfold expA sampledZ
   -- `s` and `r` to the seed
   refine WP.seq (WP.block_append (WP.mono (setB_ok hs (q := sc (oSA + 32)) ⟨sc_ok _, by lsep hF⟩ (by decide)
     (by decide) (e % p.ℓ)) fun s₁ ⟨k₁, b₁⟩ => WP.mono (setB_ok (hs.kept k₁) (q := sc (oSA + 33))
@@ -778,12 +795,11 @@ theorem expA_ok {e : Nat} (he : e < p.k * p.ℓ) {σ s : State} (h : KSamp p STK
     have e2 : bytesAt s₂.mem ((lay p STK σ).A 0 (oSA + 32 + 1)) 1 = [BitVec.ofNat 8 (e / p.ℓ)] := b₂
     rw [e1, e2]; rfl
   -- the call
-  refine WP.seq (rnA_ok hP hF hS he hs₂ fun s₃ k₃ hred hout => ?_)
+  refine WP.seq (rnA_ok hP hF hS he hs₂ fun s₃ k₃ hred hout hz => ?_)
   rw [hseed] at hout
   obtain hr01 := Proof.MlDsa.KeyGen.outcome_01 hout
-  obtain hs₃ := hs₂.kept k₃
-  -- the result and the mask
-  refine WP.mono (andMask_ok hs₃ (a := aP e) ⟨sc_ok _, by lsep hF⟩ (show ix Reg.r7 ∈ kWb by decide) hr01) fun s₄ ⟨k₄, r₄, co⟩ => ?_
+  -- the result, and the output zeroed if it is 0
+  refine WP.mono (andZ_ok (L := lay p STK σ) (a := aP e) hr01 hz) fun s₄ ⟨k₄, r₄, co⟩ => ?_
   obtain h₃ := h₂.keep k₃ (by lsep hF [k1Chk, kcChk]) (fun e' he' => by lsep hF)
     (fun _ h => absurd h (Nat.not_lt_zero _)) (k₃.cs .r11 (by decide) (by decide))
   obtain ⟨A, S', hA, _, hG⟩ := h₃.ex
@@ -815,7 +831,8 @@ theorem rbS_ok {r : Nat} (hr : r < p.ℓ + p.k) {σ s : State} (hs : Site (lay p
     (hQ : ∀ s', Kept ((lay p STK σ).RL [tri (sP p r) 1024, tri (sc oSS) 2048, (1, 0, STK)]) s s' →
       (s'.gpr .r0 = 1 → Reduced s'.mem ((lay p STK σ).A 0 (oP (p.k * p.ℓ + r)))) →
       Outcome (fun b => (rejBoundedPoly p.η b.rejBounded (bytesAt s.mem ((lay p STK σ).A 0 oSB) 66)).map toRq)
-        (s'.gpr .r0) (polyAt s'.mem ((lay p STK σ).A 0 (oP (p.k * p.ℓ + r)))) → Q s') :
+        (s'.gpr .r0) (polyAt s'.mem ((lay p STK σ).A 0 (oP (p.k * p.ℓ + r)))) →
+      (s'.gpr .r0 = 0 → ∀ i < 256, coeffAt s'.mem ((lay p STK σ).A 0 (oP (p.k * p.ℓ + r))) i = 0) → Q s') :
     WP isa (rejBoundedAt P (sc oSB) p.η (sP p r)) s Q := by
   have := hF.kl
   exact rb_ok hP.rejBounded hs (by omega_using [hS]) (sd := sc oSB) (a := sP p r) (w := sc oSS)
@@ -826,7 +843,7 @@ theorem expS_ok {r : Nat} (hr : r < p.ℓ + p.k) {σ s : State} (h : KSamp p STK
     WP isa (expS P p r) s (KSamp p STK σ (p.k * p.ℓ) (r + 1)) := by
   obtain hkl := hF.kl; have hl := hF.l; have hk := hF.k
   have hs := h.k1.kc.site
-  unfold expS sampled
+  unfold expS sampledZ
   refine WP.seq (WP.mono (setB_ok hs (q := sc (oSB + 64)) ⟨sc_ok _, by lsep hF⟩ (by decide) (by decide) r)
     fun s₁ ⟨k₁, b₁⟩ => ?_)
   obtain h₁ := h.keep k₁ (by lsep hF [k1Chk, kcChk]) (fun e' he' => by lsep hF) (fun r' hr' => by lsep hF)
@@ -839,12 +856,10 @@ theorem expS_ok {r : Nat} (hr : r < p.ℓ + p.k) {σ s : State} (h : KSamp p STK
     have e1 : bytesAt s₁.mem ((lay p STK σ).A 0 (oSB + 64)) 1 = [BitVec.ofNat 8 r] := b₁
     have e2 : bytesAt s₁.mem ((lay p STK σ).A 0 (oSB + 64 + 1)) 1 = [0] := h₁.k1.z
     rw [e1, e2]; rfl
-  refine WP.seq (rbS_ok hP hF hS hr hs₁ fun s₃ k₃ hred hout => ?_)
+  refine WP.seq (rbS_ok hP hF hS hr hs₁ fun s₃ k₃ hred hout h0z => ?_)
   rw [hseed] at hout
   obtain hr01 := Proof.MlDsa.KeyGen.outcome_01 hout
-  obtain hs₃ := hs₁.kept k₃
-  refine WP.mono (andMask_ok hs₃ (a := sP p r) ⟨sc_ok _, by lsep hF⟩ (show ix Reg.r7 ∈ kWb by decide) hr01)
-    fun s₄ ⟨k₄, r₄, co⟩ => ?_
+  refine WP.mono (andZ_ok (L := lay p STK σ) (a := sP p r) hr01 h0z) fun s₄ ⟨k₄, r₄, co⟩ => ?_
   obtain h₃ := h₁.keep k₃ (by lsep hF [k1Chk, kcChk]) (fun e' he' => by lsep hF) (fun r' hr' => by lsep hF)
     (k₃.cs .r11 (by decide) (by decide))
   obtain ⟨A, S', hA, hS', hG⟩ := h₃.ex
@@ -884,12 +899,6 @@ omit hP hF hS in
 theorem setS_taint : ∀ v < 16, (VG.Arm.taint.check (Taint.ofRegs [.r7]) (.block (setB (sc (oSB + 64)) v))
     (.block [])).isSome = true := by decide +kernel
 
-omit hP hF hS in
-/-- The check is the same for every offset: its hint is computed once. -/
-theorem andMask_taint : ∀ j < 128, (VG.Arm.taint.check (Taint.ofRegs [.r7]) (.seq (.block and11) (mask (sc (oP j))))
-    (VG.Taint.hintOf VG.Arm.taint (Taint.ofRegs [.r7]) (.seq (.block and11) (mask (sc 0))))).isSome = true := by
-  decide +kernel
-
 theorem expA_two {e : Nat} (he : e < p.k * p.ℓ) (σ : State) :
     RelCT isa (fun x y => Two (lay p STK σ) kWb STK x y ∧
       bytesAt x.mem ((lay p STK σ).A 0 oSA) 32 = bytesAt y.mem ((lay p STK σ).A 0 oSA) 32) (expA P p e)
@@ -897,7 +906,7 @@ theorem expA_two {e : Nat} (he : e < p.k * p.ℓ) (σ : State) :
   obtain hkl := hF.kl; have hl := hF.l; have hk := hF.k
   obtain hq : e / p.ℓ < p.k := Nat.div_lt_of_lt_mul (by rw [Nat.mul_comm]; exact he)
   obtain hr : e % p.ℓ < p.ℓ := Nat.mod_lt _ (by omega_using [hl])
-  unfold expA sampled
+  unfold expA sampledZ
   let F := fun (x x' : State) => (∃ rs, Kept rs x x') ∧
     bytesAt x'.mem ((lay p STK σ).A 0 oSA) 34 = bytesAt x.mem ((lay p STK σ).A 0 oSA) 32 ++
       [BitVec.ofNat 8 (e % p.ℓ), BitVec.ofNat 8 (e / p.ℓ)]
@@ -926,12 +935,12 @@ theorem expA_two {e : Nat} (he : e < p.k * p.ℓ) (σ : State) :
       fun x' y' ⟨_, x, y, ⟨T, e32⟩, ⟨⟨_, kx⟩, bx⟩, ⟨⟨_, ky⟩, by'⟩⟩ =>
         ⟨⟨T.1.kept kx, T.2.1.kept ky, by rw [kx.sp, ky.sp]; exact T.2.2⟩, by rw [bx, by', e32]⟩) ?_
   obtain ok := fun x (hs : Site (lay p STK σ) kWb STK x) =>
-    rnA_ok hP hF hS he hs (Q := fun x' => ∃ rs, Kept rs x x') fun _ k _ _ => ⟨_, k⟩
+    rnA_ok hP hF hS he hs (Q := fun x' => ∃ rs, Kept rs x x') fun _ k _ _ _ => ⟨_, k⟩
   refine RelCT.seq (RelCT.two (fun _ _ h => h.1) (rn_tr hP.rejNtt (by omega_using [hS]) (sd := sc oSA) (a := aP e) (w := sc oSS)
       ⟨⟨sc_ok _, by lsep hF⟩, ⟨sc_ok _, by lsep hF⟩, ⟨sc_ok _, by lsep hF⟩, show ix Reg.r7 ∈ kWb by decide,
         show ix Reg.r7 ∈ kWb by decide, by lsep hF, by lsep hF, by lsep hF⟩
       fun x y h => ⟨h.1.1, h.1.2.1, h.1.2.2, h.2⟩) fun x hs => ok x hs) ?_
-  exact taint7 (fun _ _ h => h) (andMask_taint _ (by omega_using [he, hkl]))
+  exact taint7 (fun _ _ h => h) (c := .block and11) (by native_taint_decide)
 
 theorem expA_tr {e : Nat} (he : e < p.k * p.ℓ) :
     RelCT isa (Rel2 (Pre p STK) (kgPub p) fun σ s => KSamp p STK σ e 0 s) (expA P p e) fun _ _ => True :=
@@ -948,7 +957,7 @@ theorem expS_two {r : Nat} (hr : r < p.ℓ + p.k) (σ : State) :
         Spec.MlDsa.rejBoundedLeak p.η (seedS (bytesAt y.mem ((lay p STK σ).A 0 oSB) 64) r)) (expS P p r)
       fun _ _ => True := by
   obtain hkl := hF.kl; have hl := hF.l; have hk := hF.k
-  unfold expS sampled
+  unfold expS sampledZ
   let F := fun (x x' : State) => (∃ rs, Kept rs x x') ∧
     (bytesAt x.mem ((lay p STK σ).A 0 (oSB + 65)) 1 = [0] →
       bytesAt x'.mem ((lay p STK σ).A 0 oSB) 66 = seedS (bytesAt x.mem ((lay p STK σ).A 0 oSB) 64) r)
@@ -976,12 +985,12 @@ theorem expS_two {r : Nat} (hr : r < p.ℓ + p.k) (σ : State) :
       fun x' y' ⟨_, x, y, ⟨T, zx, zy, hl⟩, ⟨⟨_, kx⟩, bx⟩, ⟨⟨_, ky⟩, by'⟩⟩ =>
         ⟨⟨T.1.kept kx, T.2.1.kept ky, by rw [kx.sp, ky.sp]; exact T.2.2⟩, by rw [bx zx, by' zy, hl]⟩) ?_
   obtain ok := fun x (hs : Site (lay p STK σ) kWb STK x) =>
-    rbS_ok hP hF hS hr hs (Q := fun x' => ∃ rs, Kept rs x x') fun _ k _ _ => ⟨_, k⟩
+    rbS_ok hP hF hS hr hs (Q := fun x' => ∃ rs, Kept rs x x') fun _ k _ _ _ => ⟨_, k⟩
   refine RelCT.seq (RelCT.two (fun _ _ h => h.1) (rb_tr hP.rejBounded (by omega_using [hS]) (sd := sc oSB) (a := sP p r)
       (w := sc oSS) ⟨⟨sc_ok _, by lsep hF⟩, ⟨sc_ok _, by lsep hF⟩, ⟨sc_ok _, by lsep hF⟩,
         show ix Reg.r7 ∈ kWb by decide, show ix Reg.r7 ∈ kWb by decide, by lsep hF, by lsep hF, by lsep hF⟩
       (eta_of hF) fun x y h => ⟨h.1.1, h.1.2.1, h.1.2.2, h.2⟩) fun x hs => ok x hs) ?_
-  exact taint7 (fun _ _ h => h) (andMask_taint _ (by omega_using [hr, hkl, hl, hk]))
+  exact taint7 (fun _ _ h => h) (c := .block and11) (by native_taint_decide)
 
 theorem expS_tr {r : Nat} (hr : r < p.ℓ + p.k) :
     RelCT isa (Rel2 (Pre p STK) (kgPub p) fun σ s => KSamp p STK σ (p.k * p.ℓ) r s) (expS P p r)

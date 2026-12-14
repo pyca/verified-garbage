@@ -102,24 +102,6 @@ structure ZDone (σ : State) (s : State) : Prop where
   out : bytesAt s.mem ((spOf σ).at' 840) 272 = X σ
   st : CStored s.mem (spOf σ).A (Vector.replicate n 0)
 
-theorem zInit_ok (s : State) :
-    WP isa (.block [.mov .r12 (.imm 0), .mov .r0 (.reg .r5), .mov .r3 (.imm 256)]) s fun s' =>
-      s'.gpr .r12 = 0 ∧ s'.gpr .r0 = s.gpr .r5 ∧ s'.gpr .r3 = BitVec.ofNat 32 256 ∧
-        (∀ r, r ≠ .r12 → r ≠ .r0 → r ≠ .r3 → s'.gpr r = s.gpr r) ∧ s'.mem = s.mem ∧ s'.rd = s.rd ∧
-        s'.wr = s.wr ∧ s'.sp = s.sp := by
-  run_block [and_self, and_true, true_and]
-  exact fun r h12 h0 h3 => by simp [h12, h0, h3]
-
-theorem zStep_ok (s : State) {a : Addr} (ha : State.addr (s.gpr .r0 + BitVec.ofNat 32 0) = a)
-    (hw : InRegions s.wr a 4) :
-    WP isa (.block [.str .r12 .r0 0, .dp .add .r0 .r0 (.imm 4), .subs .r3 .r3 (.imm 1)]) s fun s' =>
-      s'.mem = s.mem.writeW a (s.gpr .r12) ∧ s'.gpr .r0 = s.gpr .r0 + BitVec.ofNat 32 4 ∧
-        s'.gpr .r3 = s.gpr .r3 - BitVec.ofNat 32 1 ∧ s'.z = (s.gpr .r3 - BitVec.ofNat 32 1 == 0) ∧
-        (∀ r, r ≠ .r0 → r ≠ .r3 → s'.gpr r = s.gpr r) ∧ s'.rd = s.rd ∧ s'.wr = s.wr ∧ s'.sp = s.sp := by
-  run_block [ha, hw, and_self, and_true, true_and]
-  refine ⟨rfl, rfl, rfl, fun r h0 h3 => ?_⟩
-  simp [h0, h3]
-
 section
 variable {σ : State} (hp : SpOk (spOf σ) σ)
 include hp
