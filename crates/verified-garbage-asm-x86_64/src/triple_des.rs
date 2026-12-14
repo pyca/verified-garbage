@@ -15,19 +15,21 @@
 /// * `schedule` must be valid for reads and writes of 384 bytes.
 /// * `key_len` must be 16 or 24.
 /// * `schedule` must not overlap `key` (distinct Rust objects never do).
-/// * Neither `key` nor `schedule` may overlap the return address on the stack or the 520 bytes of stack below it, or wrap around the end of the address space (no Rust object does).
+/// * Neither `key` nor `schedule` may overlap the return address on the stack or the 528 bytes of stack below it, or wrap around the end of the address space (no Rust object does).
 #[unsafe(naked)]
 pub(crate) unsafe extern "sysv64" fn vg_triple_des_expand_key(key: *const u8, key_len: usize, schedule: *mut [u8; 384]) {
     core::arch::naked_asm!(
         vg_cfi!(".cfi_startproc"),
         vg_cfi!(".cfi_undefined 3"),
-        vg_cfi!(".cfi_undefined 6"),
         vg_cfi!(".cfi_undefined 12"),
         vg_cfi!(".cfi_undefined 13"),
         vg_cfi!(".cfi_undefined 14"),
         vg_cfi!(".cfi_undefined 15"),
+        r#".base64 "VQ==""#,
+        vg_cfi!(".cfi_def_cfa_offset 16"),
+        vg_cfi!(".cfi_offset 6, -16"),
         r#".base64 "SIHsCAIAAA==""#,
-        vg_cfi!(".cfi_def_cfa_offset 528"),
+        vg_cfi!(".cfi_def_cfa_offset 536"),
         r#".base64 "SInhSIPBCEiJGUiJaQhMiWEQTIlpGEyJcSBMiXkoSIsHSA/ISMfDAAAAAEiJxUiB5QAAABBIMetIicVI0c1IgeUABAIBSDHrSInFSMHNIUiD5RBIwc0hSDHrSInFSMHNI0iB5QAIAABIwc0hSDHrSInFSMHNJUiB5QAABABIwc0hSDHrSInFSMHNCkiB5QACgQBIMetIicVIwc0qSIPlCEjBzSFIMetIicVIwc0sSIHlAAQAAEjBzSFIMetIicVIwc0uSIHlAAACAEjBzSFIMetIicVIwc0vSIHlAAAAAUjBzSFIMetIicVIwc0TSIHlAIFAAEgx60iJxUjBzTNIg+UESMHNIUgx60iJxUjBzTVIgeUAAgAASMHNIUgx60iJxUjBzTZIgeUAAAEASMHNIUgx60iJxUjBzThIgeUAAIAASMHNIUgx60iJxUjBzRxIgeWAQCAASDHrSInFSMHNPEiD5QJIwc0hSDHrSInFSMHNPUiB5QABAABIwc0hSDHrSInFSMHNP0iB5QCAAABIwc0hSDHrSInFSMHNIUiD5QhIMetIicVI0c1IgeUAAEAASMHNIUgx60iJxUjBzSVIgeVAIBAASDHrSInFSMHNBEiD5QFIwc0hSDHrSInFSMHNJkiB5QAAAAhIMetIicVIwc0GSIHlgAAAAEjBzSFIMetIicVIwc0ISIHlAEAAAEjBzSFIMetIicVIwc0qSIPlBEgx60iJxUjBzQpIgeUAACAASMHNIUgx60iJxUjBzS5IgeUgEABASDHrSInFSMHNL0iB5QAACARIMetIicVIwc0PSIPlQEjBzSFIMetIicVIwc0RSIHlACAAAEjBzSFIMetIicVIwc0zSIPlAkgx60iJxUjBzRNIgeUAABAASMHNIUgx60iJxUjBzTdIgeUQAAAgSDHrSInFSMHNOEiB5QAIBAJIMetIicVIwc0YSIPlIEjBzSFIMetIicVIwc0aSIHlABAAAEjBzSFIMetIicVIwc08SIPlAUgx60iJxUjBzRxIgeUAAAgASMHNIUgx60mJ3EnB7BxJid1JgeX///8PScfGAAAAAEmJ10mDxwA="
 20:
 .base64 "SYP+Ag=="
@@ -104,16 +106,19 @@ jmp 215f
 .base64 "SIsCSImCAAEAAEiLQghIiYIIAQAASItCEEiJghABAABIi0IYSImCGAEAAEiLQiBIiYIgAQAASItCKEiJgigBAABIi0IwSImCMAEAAEiLQjhIiYI4AQAASItCQEiJgkABAABIi0JISImCSAEAAEiLQlBIiYJQAQAASItCWEiJglgBAABIi0JgSImCYAEAAEiLQmhIiYJoAQAASItCcEiJgnABAABIi0J4SImCeAEAAA=="
 215:
 .base64 "SIsZSItpCEyLYRBMi2kYTItxIEyLeShmD+/AQbsAAAAA8w9/RCQI8w9/RCQY8w9/RCQo8w9/RCQ48w9/RCRI8w9/RCRY8w9/RCRo8w9/RCR48w9/hCSIAAAA8w9/hCSYAAAA8w9/hCSoAAAA8w9/hCS4AAAA8w9/hCTIAAAA8w9/hCTYAAAA8w9/hCToAAAA8w9/hCT4AAAA8w9/hCQIAQAA8w9/hCQYAQAA8w9/hCQoAQAA8w9/hCQ4AQAA8w9/hCRIAQAA8w9/hCRYAQAA8w9/hCRoAQAA8w9/hCR4AQAA8w9/hCSIAQAA8w9/hCSYAQAA8w9/hCSoAQAA8w9/hCS4AQAA8w9/hCTIAQAA8w9/hCTYAQAA8w9/hCToAQAA8w9/hCT4AQAASIHECAIAAA==""#,
-        vg_cfi!(".cfi_def_cfa_offset 8"),
+        vg_cfi!(".cfi_def_cfa_offset 16"),
         r#".base64 "Zg/vwGYP78lmD+/SZg/v22YP7+RmD+/tZg/v9mYP7/9mRQ/vwGZFD+/JZkUP79JmRQ/v22ZFD+/kZkUP7+1mRQ/v9mZFD+//RTHbSIPsCA==""#,
-        vg_cfi!(".cfi_def_cfa_offset 16"),
+        vg_cfi!(".cfi_def_cfa_offset 24"),
         r#".base64 "SIHsAAIAAA==""#,
-        vg_cfi!(".cfi_def_cfa_offset 528"),
+        vg_cfi!(".cfi_def_cfa_offset 536"),
         r#".base64 "8w9/BCRIgcQAAgAA""#,
-        vg_cfi!(".cfi_def_cfa_offset 16"),
+        vg_cfi!(".cfi_def_cfa_offset 24"),
         r#".base64 "SIPECA==""#,
+        vg_cfi!(".cfi_def_cfa_offset 16"),
+        r#".base64 "McAxyTHSMfYx/0UxwEUxyUUx0l0=""#,
         vg_cfi!(".cfi_def_cfa_offset 8"),
-        r#".base64 "McAxyTHSMfYx/0UxwEUxyUUx0sM=""#,
+        vg_cfi!(".cfi_same_value 6"),
+        r#".base64 "ww==""#,
         vg_cfi!(".cfi_endproc"),
         r".p2align 6",
     )
@@ -133,20 +138,22 @@ pub const VG_TRIPLE_DES_ECB_ENCRYPT_AVX512_FEATURES: verified_garbage_cpu::Featu
 /// * `schedule` must be valid for reads of 384 bytes.
 /// * `data` must be valid for reads and writes of `8 * n` bytes.
 /// * `data` must not overlap `schedule` (distinct Rust objects never do).
-/// * Neither `schedule` nor `data` may overlap the return address on the stack or the 1048 bytes of stack below it, or wrap around the end of the address space (no Rust object does).
+/// * Neither `schedule` nor `data` may overlap the return address on the stack or the 1056 bytes of stack below it, or wrap around the end of the address space (no Rust object does).
 /// * The CPU must support the `avx`, `avx2` and `avx512f` target features.
 #[unsafe(naked)]
 pub(crate) unsafe extern "sysv64" fn vg_triple_des_ecb_encrypt_avx512(schedule: *const [u8; 384], data: *mut [u8; 8], n: usize) {
     core::arch::naked_asm!(
         vg_cfi!(".cfi_startproc"),
         vg_cfi!(".cfi_undefined 3"),
-        vg_cfi!(".cfi_undefined 6"),
         vg_cfi!(".cfi_undefined 12"),
         vg_cfi!(".cfi_undefined 13"),
         vg_cfi!(".cfi_undefined 14"),
         vg_cfi!(".cfi_undefined 15"),
+        r#".base64 "VQ==""#,
+        vg_cfi!(".cfi_def_cfa_offset 16"),
+        vg_cfi!(".cfi_offset 6, -16"),
         r#".base64 "SIHsCAQAAA==""#,
-        vg_cfi!(".cfi_def_cfa_offset 1040"),
+        vg_cfi!(".cfi_def_cfa_offset 1048"),
         r#".base64 "SInhSIPBCEiB+gACAAA="
 jb 20f
 .base64 "SImZ+AMAAEyJofADAABMianoAwAA"
@@ -205,16 +212,19 @@ jae 28b
 27:
 call {vg_triple_des_ecb_encrypt_scratch}
 .base64 "Zg/vwEG7AAAAAPMPf0QkCPMPf0QkGPMPf0QkKPMPf0QkOPMPf0QkSPMPf0QkWPMPf0QkaPMPf0QkePMPf4QkiAAAAPMPf4QkmAAAAPMPf4QkqAAAAPMPf4QkuAAAAPMPf4QkyAAAAPMPf4Qk2AAAAPMPf4Qk6AAAAPMPf4Qk+AAAAPMPf4QkCAEAAPMPf4QkGAEAAPMPf4QkKAEAAPMPf4QkOAEAAPMPf4QkSAEAAPMPf4QkWAEAAPMPf4QkaAEAAPMPf4QkeAEAAPMPf4QkiAEAAPMPf4QkmAEAAPMPf4QkqAEAAPMPf4QkuAEAAPMPf4QkyAEAAPMPf4Qk2AEAAPMPf4Qk6AEAAPMPf4Qk+AEAAPMPf4QkCAIAAPMPf4QkGAIAAPMPf4QkKAIAAPMPf4QkOAIAAPMPf4QkSAIAAPMPf4QkWAIAAPMPf4QkaAIAAPMPf4QkeAIAAPMPf4QkiAIAAPMPf4QkmAIAAPMPf4QkqAIAAPMPf4QkuAIAAPMPf4QkyAIAAPMPf4Qk2AIAAPMPf4Qk6AIAAPMPf4Qk+AIAAPMPf4QkCAMAAPMPf4QkGAMAAPMPf4QkKAMAAPMPf4QkOAMAAPMPf4QkSAMAAPMPf4QkWAMAAPMPf4QkaAMAAPMPf4QkeAMAAPMPf4QkiAMAAPMPf4QkmAMAAPMPf4QkqAMAAPMPf4QkuAMAAPMPf4QkyAMAAPMPf4Qk2AMAAPMPf4Qk6AMAAPMPf4Qk+AMAAEiBxAgEAAA=""#,
-        vg_cfi!(".cfi_def_cfa_offset 8"),
+        vg_cfi!(".cfi_def_cfa_offset 16"),
         r#".base64 "xfnvwMXx78nF6e/SxeHv28XZ7+TF0e/txcnv9sXB7//EQTnvwMRBMe/JxEEp79LEQSHv28RBGe/kxEER7+3EQQnv9sRBAe//RTHbSIPsCA==""#,
-        vg_cfi!(".cfi_def_cfa_offset 16"),
+        vg_cfi!(".cfi_def_cfa_offset 24"),
         r#".base64 "SIHsEAQAAA==""#,
-        vg_cfi!(".cfi_def_cfa_offset 1056"),
+        vg_cfi!(".cfi_def_cfa_offset 1064"),
         r#".base64 "8w9/RCQQSIHEEAQAAA==""#,
-        vg_cfi!(".cfi_def_cfa_offset 16"),
+        vg_cfi!(".cfi_def_cfa_offset 24"),
         r#".base64 "SIPECA==""#,
+        vg_cfi!(".cfi_def_cfa_offset 16"),
+        r#".base64 "McAxyTHSMfYx/0UxwEUxyUUx0l0=""#,
         vg_cfi!(".cfi_def_cfa_offset 8"),
-        r#".base64 "McAxyTHSMfYx/0UxwEUxyUUx0sM=""#,
+        vg_cfi!(".cfi_same_value 6"),
+        r#".base64 "ww==""#,
         vg_cfi!(".cfi_endproc"),
         r".p2align 6",
         vg_triple_des_transpose_512 = sym super::triple_des::vg_triple_des_transpose_512::vg_triple_des_transpose_512,
@@ -239,20 +249,22 @@ pub const VG_TRIPLE_DES_ECB_ENCRYPT_AVX2_FEATURES: verified_garbage_cpu::Feature
 /// * `schedule` must be valid for reads of 384 bytes.
 /// * `data` must be valid for reads and writes of `8 * n` bytes.
 /// * `data` must not overlap `schedule` (distinct Rust objects never do).
-/// * Neither `schedule` nor `data` may overlap the return address on the stack or the 1048 bytes of stack below it, or wrap around the end of the address space (no Rust object does).
+/// * Neither `schedule` nor `data` may overlap the return address on the stack or the 1056 bytes of stack below it, or wrap around the end of the address space (no Rust object does).
 /// * The CPU must support the `avx` and `avx2` target features.
 #[unsafe(naked)]
 pub(crate) unsafe extern "sysv64" fn vg_triple_des_ecb_encrypt_avx2(schedule: *const [u8; 384], data: *mut [u8; 8], n: usize) {
     core::arch::naked_asm!(
         vg_cfi!(".cfi_startproc"),
         vg_cfi!(".cfi_undefined 3"),
-        vg_cfi!(".cfi_undefined 6"),
         vg_cfi!(".cfi_undefined 12"),
         vg_cfi!(".cfi_undefined 13"),
         vg_cfi!(".cfi_undefined 14"),
         vg_cfi!(".cfi_undefined 15"),
+        r#".base64 "VQ==""#,
+        vg_cfi!(".cfi_def_cfa_offset 16"),
+        vg_cfi!(".cfi_offset 6, -16"),
         r#".base64 "SIHsCAQAAA==""#,
-        vg_cfi!(".cfi_def_cfa_offset 1040"),
+        vg_cfi!(".cfi_def_cfa_offset 1048"),
         r#".base64 "SInhSIPBCEiB+gABAAA="
 jb 20f
 .base64 "SImZ+AMAAEyJofADAABMianoAwAA"
@@ -283,16 +295,19 @@ jae 21b
 20:
 call {vg_triple_des_ecb_encrypt_scratch}
 .base64 "Zg/vwEG7AAAAAPMPf0QkCPMPf0QkGPMPf0QkKPMPf0QkOPMPf0QkSPMPf0QkWPMPf0QkaPMPf0QkePMPf4QkiAAAAPMPf4QkmAAAAPMPf4QkqAAAAPMPf4QkuAAAAPMPf4QkyAAAAPMPf4Qk2AAAAPMPf4Qk6AAAAPMPf4Qk+AAAAPMPf4QkCAEAAPMPf4QkGAEAAPMPf4QkKAEAAPMPf4QkOAEAAPMPf4QkSAEAAPMPf4QkWAEAAPMPf4QkaAEAAPMPf4QkeAEAAPMPf4QkiAEAAPMPf4QkmAEAAPMPf4QkqAEAAPMPf4QkuAEAAPMPf4QkyAEAAPMPf4Qk2AEAAPMPf4Qk6AEAAPMPf4Qk+AEAAPMPf4QkCAIAAPMPf4QkGAIAAPMPf4QkKAIAAPMPf4QkOAIAAPMPf4QkSAIAAPMPf4QkWAIAAPMPf4QkaAIAAPMPf4QkeAIAAPMPf4QkiAIAAPMPf4QkmAIAAPMPf4QkqAIAAPMPf4QkuAIAAPMPf4QkyAIAAPMPf4Qk2AIAAPMPf4Qk6AIAAPMPf4Qk+AIAAPMPf4QkCAMAAPMPf4QkGAMAAPMPf4QkKAMAAPMPf4QkOAMAAPMPf4QkSAMAAPMPf4QkWAMAAPMPf4QkaAMAAPMPf4QkeAMAAPMPf4QkiAMAAPMPf4QkmAMAAPMPf4QkqAMAAPMPf4QkuAMAAPMPf4QkyAMAAPMPf4Qk2AMAAPMPf4Qk6AMAAPMPf4Qk+AMAAEiBxAgEAAA=""#,
-        vg_cfi!(".cfi_def_cfa_offset 8"),
+        vg_cfi!(".cfi_def_cfa_offset 16"),
         r#".base64 "xfnvwMXx78nF6e/SxeHv28XZ7+TF0e/txcnv9sXB7//EQTnvwMRBMe/JxEEp79LEQSHv28RBGe/kxEER7+3EQQnv9sRBAe//RTHbSIPsCA==""#,
-        vg_cfi!(".cfi_def_cfa_offset 16"),
+        vg_cfi!(".cfi_def_cfa_offset 24"),
         r#".base64 "SIHsEAQAAA==""#,
-        vg_cfi!(".cfi_def_cfa_offset 1056"),
+        vg_cfi!(".cfi_def_cfa_offset 1064"),
         r#".base64 "8w9/RCQQSIHEEAQAAA==""#,
-        vg_cfi!(".cfi_def_cfa_offset 16"),
+        vg_cfi!(".cfi_def_cfa_offset 24"),
         r#".base64 "SIPECA==""#,
+        vg_cfi!(".cfi_def_cfa_offset 16"),
+        r#".base64 "McAxyTHSMfYx/0UxwEUxyUUx0l0=""#,
         vg_cfi!(".cfi_def_cfa_offset 8"),
-        r#".base64 "McAxyTHSMfYx/0UxwEUxyUUx0sM=""#,
+        vg_cfi!(".cfi_same_value 6"),
+        r#".base64 "ww==""#,
         vg_cfi!(".cfi_endproc"),
         r".p2align 6",
         vg_triple_des_transpose_256 = sym super::triple_des::vg_triple_des_transpose_256::vg_triple_des_transpose_256,
@@ -312,32 +327,37 @@ call {vg_triple_des_ecb_encrypt_scratch}
 /// * `schedule` must be valid for reads of 384 bytes.
 /// * `data` must be valid for reads and writes of `8 * n` bytes.
 /// * `data` must not overlap `schedule` (distinct Rust objects never do).
-/// * Neither `schedule` nor `data` may overlap the return address on the stack or the 1048 bytes of stack below it, or wrap around the end of the address space (no Rust object does).
+/// * Neither `schedule` nor `data` may overlap the return address on the stack or the 1056 bytes of stack below it, or wrap around the end of the address space (no Rust object does).
 #[unsafe(naked)]
 pub(crate) unsafe extern "sysv64" fn vg_triple_des_ecb_encrypt(schedule: *const [u8; 384], data: *mut [u8; 8], n: usize) {
     core::arch::naked_asm!(
         vg_cfi!(".cfi_startproc"),
         vg_cfi!(".cfi_undefined 3"),
-        vg_cfi!(".cfi_undefined 6"),
         vg_cfi!(".cfi_undefined 12"),
         vg_cfi!(".cfi_undefined 13"),
         vg_cfi!(".cfi_undefined 14"),
         vg_cfi!(".cfi_undefined 15"),
+        r#".base64 "VQ==""#,
+        vg_cfi!(".cfi_def_cfa_offset 16"),
+        vg_cfi!(".cfi_offset 6, -16"),
         r#".base64 "SIHsCAQAAA==""#,
-        vg_cfi!(".cfi_def_cfa_offset 1040"),
+        vg_cfi!(".cfi_def_cfa_offset 1048"),
         r#".base64 "SInhSIPBCA=="
 call {vg_triple_des_ecb_encrypt_scratch}
 .base64 "Zg/vwEG7AAAAAPMPf0QkCPMPf0QkGPMPf0QkKPMPf0QkOPMPf0QkSPMPf0QkWPMPf0QkaPMPf0QkePMPf4QkiAAAAPMPf4QkmAAAAPMPf4QkqAAAAPMPf4QkuAAAAPMPf4QkyAAAAPMPf4Qk2AAAAPMPf4Qk6AAAAPMPf4Qk+AAAAPMPf4QkCAEAAPMPf4QkGAEAAPMPf4QkKAEAAPMPf4QkOAEAAPMPf4QkSAEAAPMPf4QkWAEAAPMPf4QkaAEAAPMPf4QkeAEAAPMPf4QkiAEAAPMPf4QkmAEAAPMPf4QkqAEAAPMPf4QkuAEAAPMPf4QkyAEAAPMPf4Qk2AEAAPMPf4Qk6AEAAPMPf4Qk+AEAAPMPf4QkCAIAAPMPf4QkGAIAAPMPf4QkKAIAAPMPf4QkOAIAAPMPf4QkSAIAAPMPf4QkWAIAAPMPf4QkaAIAAPMPf4QkeAIAAPMPf4QkiAIAAPMPf4QkmAIAAPMPf4QkqAIAAPMPf4QkuAIAAPMPf4QkyAIAAPMPf4Qk2AIAAPMPf4Qk6AIAAPMPf4Qk+AIAAPMPf4QkCAMAAPMPf4QkGAMAAPMPf4QkKAMAAPMPf4QkOAMAAPMPf4QkSAMAAPMPf4QkWAMAAPMPf4QkaAMAAPMPf4QkeAMAAPMPf4QkiAMAAPMPf4QkmAMAAPMPf4QkqAMAAPMPf4QkuAMAAPMPf4QkyAMAAPMPf4Qk2AMAAPMPf4Qk6AMAAPMPf4Qk+AMAAEiBxAgEAAA=""#,
-        vg_cfi!(".cfi_def_cfa_offset 8"),
+        vg_cfi!(".cfi_def_cfa_offset 16"),
         r#".base64 "Zg/vwGYP78lmD+/SZg/v22YP7+RmD+/tZg/v9mYP7/9mRQ/vwGZFD+/JZkUP79JmRQ/v22ZFD+/kZkUP7+1mRQ/v9mZFD+//RTHbSIPsCA==""#,
-        vg_cfi!(".cfi_def_cfa_offset 16"),
+        vg_cfi!(".cfi_def_cfa_offset 24"),
         r#".base64 "SIHsEAQAAA==""#,
-        vg_cfi!(".cfi_def_cfa_offset 1056"),
+        vg_cfi!(".cfi_def_cfa_offset 1064"),
         r#".base64 "8w9/RCQQSIHEEAQAAA==""#,
-        vg_cfi!(".cfi_def_cfa_offset 16"),
+        vg_cfi!(".cfi_def_cfa_offset 24"),
         r#".base64 "SIPECA==""#,
+        vg_cfi!(".cfi_def_cfa_offset 16"),
+        r#".base64 "McAxyTHSMfYx/0UxwEUxyUUx0l0=""#,
         vg_cfi!(".cfi_def_cfa_offset 8"),
-        r#".base64 "McAxyTHSMfYx/0UxwEUxyUUx0sM=""#,
+        vg_cfi!(".cfi_same_value 6"),
+        r#".base64 "ww==""#,
         vg_cfi!(".cfi_endproc"),
         r".p2align 6",
         vg_triple_des_ecb_encrypt_scratch = sym super::triple_des::vg_triple_des_ecb_encrypt_scratch::vg_triple_des_ecb_encrypt_scratch,
@@ -358,20 +378,22 @@ pub const VG_TRIPLE_DES_ECB_DECRYPT_AVX512_FEATURES: verified_garbage_cpu::Featu
 /// * `schedule` must be valid for reads of 384 bytes.
 /// * `data` must be valid for reads and writes of `8 * n` bytes.
 /// * `data` must not overlap `schedule` (distinct Rust objects never do).
-/// * Neither `schedule` nor `data` may overlap the return address on the stack or the 1048 bytes of stack below it, or wrap around the end of the address space (no Rust object does).
+/// * Neither `schedule` nor `data` may overlap the return address on the stack or the 1056 bytes of stack below it, or wrap around the end of the address space (no Rust object does).
 /// * The CPU must support the `avx`, `avx2` and `avx512f` target features.
 #[unsafe(naked)]
 pub(crate) unsafe extern "sysv64" fn vg_triple_des_ecb_decrypt_avx512(schedule: *const [u8; 384], data: *mut [u8; 8], n: usize) {
     core::arch::naked_asm!(
         vg_cfi!(".cfi_startproc"),
         vg_cfi!(".cfi_undefined 3"),
-        vg_cfi!(".cfi_undefined 6"),
         vg_cfi!(".cfi_undefined 12"),
         vg_cfi!(".cfi_undefined 13"),
         vg_cfi!(".cfi_undefined 14"),
         vg_cfi!(".cfi_undefined 15"),
+        r#".base64 "VQ==""#,
+        vg_cfi!(".cfi_def_cfa_offset 16"),
+        vg_cfi!(".cfi_offset 6, -16"),
         r#".base64 "SIHsCAQAAA==""#,
-        vg_cfi!(".cfi_def_cfa_offset 1040"),
+        vg_cfi!(".cfi_def_cfa_offset 1048"),
         r#".base64 "SInhSIPBCEiB+gACAAA="
 jb 20f
 .base64 "SImZ+AMAAEyJofADAABMianoAwAA"
@@ -430,16 +452,19 @@ jae 28b
 27:
 call {vg_triple_des_ecb_decrypt_scratch}
 .base64 "Zg/vwEG7AAAAAPMPf0QkCPMPf0QkGPMPf0QkKPMPf0QkOPMPf0QkSPMPf0QkWPMPf0QkaPMPf0QkePMPf4QkiAAAAPMPf4QkmAAAAPMPf4QkqAAAAPMPf4QkuAAAAPMPf4QkyAAAAPMPf4Qk2AAAAPMPf4Qk6AAAAPMPf4Qk+AAAAPMPf4QkCAEAAPMPf4QkGAEAAPMPf4QkKAEAAPMPf4QkOAEAAPMPf4QkSAEAAPMPf4QkWAEAAPMPf4QkaAEAAPMPf4QkeAEAAPMPf4QkiAEAAPMPf4QkmAEAAPMPf4QkqAEAAPMPf4QkuAEAAPMPf4QkyAEAAPMPf4Qk2AEAAPMPf4Qk6AEAAPMPf4Qk+AEAAPMPf4QkCAIAAPMPf4QkGAIAAPMPf4QkKAIAAPMPf4QkOAIAAPMPf4QkSAIAAPMPf4QkWAIAAPMPf4QkaAIAAPMPf4QkeAIAAPMPf4QkiAIAAPMPf4QkmAIAAPMPf4QkqAIAAPMPf4QkuAIAAPMPf4QkyAIAAPMPf4Qk2AIAAPMPf4Qk6AIAAPMPf4Qk+AIAAPMPf4QkCAMAAPMPf4QkGAMAAPMPf4QkKAMAAPMPf4QkOAMAAPMPf4QkSAMAAPMPf4QkWAMAAPMPf4QkaAMAAPMPf4QkeAMAAPMPf4QkiAMAAPMPf4QkmAMAAPMPf4QkqAMAAPMPf4QkuAMAAPMPf4QkyAMAAPMPf4Qk2AMAAPMPf4Qk6AMAAPMPf4Qk+AMAAEiBxAgEAAA=""#,
-        vg_cfi!(".cfi_def_cfa_offset 8"),
+        vg_cfi!(".cfi_def_cfa_offset 16"),
         r#".base64 "xfnvwMXx78nF6e/SxeHv28XZ7+TF0e/txcnv9sXB7//EQTnvwMRBMe/JxEEp79LEQSHv28RBGe/kxEER7+3EQQnv9sRBAe//RTHbSIPsCA==""#,
-        vg_cfi!(".cfi_def_cfa_offset 16"),
+        vg_cfi!(".cfi_def_cfa_offset 24"),
         r#".base64 "SIHsEAQAAA==""#,
-        vg_cfi!(".cfi_def_cfa_offset 1056"),
+        vg_cfi!(".cfi_def_cfa_offset 1064"),
         r#".base64 "8w9/RCQQSIHEEAQAAA==""#,
-        vg_cfi!(".cfi_def_cfa_offset 16"),
+        vg_cfi!(".cfi_def_cfa_offset 24"),
         r#".base64 "SIPECA==""#,
+        vg_cfi!(".cfi_def_cfa_offset 16"),
+        r#".base64 "McAxyTHSMfYx/0UxwEUxyUUx0l0=""#,
         vg_cfi!(".cfi_def_cfa_offset 8"),
-        r#".base64 "McAxyTHSMfYx/0UxwEUxyUUx0sM=""#,
+        vg_cfi!(".cfi_same_value 6"),
+        r#".base64 "ww==""#,
         vg_cfi!(".cfi_endproc"),
         r".p2align 6",
         vg_triple_des_transpose_512 = sym super::triple_des::vg_triple_des_transpose_512::vg_triple_des_transpose_512,
@@ -464,20 +489,22 @@ pub const VG_TRIPLE_DES_ECB_DECRYPT_AVX2_FEATURES: verified_garbage_cpu::Feature
 /// * `schedule` must be valid for reads of 384 bytes.
 /// * `data` must be valid for reads and writes of `8 * n` bytes.
 /// * `data` must not overlap `schedule` (distinct Rust objects never do).
-/// * Neither `schedule` nor `data` may overlap the return address on the stack or the 1048 bytes of stack below it, or wrap around the end of the address space (no Rust object does).
+/// * Neither `schedule` nor `data` may overlap the return address on the stack or the 1056 bytes of stack below it, or wrap around the end of the address space (no Rust object does).
 /// * The CPU must support the `avx` and `avx2` target features.
 #[unsafe(naked)]
 pub(crate) unsafe extern "sysv64" fn vg_triple_des_ecb_decrypt_avx2(schedule: *const [u8; 384], data: *mut [u8; 8], n: usize) {
     core::arch::naked_asm!(
         vg_cfi!(".cfi_startproc"),
         vg_cfi!(".cfi_undefined 3"),
-        vg_cfi!(".cfi_undefined 6"),
         vg_cfi!(".cfi_undefined 12"),
         vg_cfi!(".cfi_undefined 13"),
         vg_cfi!(".cfi_undefined 14"),
         vg_cfi!(".cfi_undefined 15"),
+        r#".base64 "VQ==""#,
+        vg_cfi!(".cfi_def_cfa_offset 16"),
+        vg_cfi!(".cfi_offset 6, -16"),
         r#".base64 "SIHsCAQAAA==""#,
-        vg_cfi!(".cfi_def_cfa_offset 1040"),
+        vg_cfi!(".cfi_def_cfa_offset 1048"),
         r#".base64 "SInhSIPBCEiB+gABAAA="
 jb 20f
 .base64 "SImZ+AMAAEyJofADAABMianoAwAA"
@@ -508,16 +535,19 @@ jae 21b
 20:
 call {vg_triple_des_ecb_decrypt_scratch}
 .base64 "Zg/vwEG7AAAAAPMPf0QkCPMPf0QkGPMPf0QkKPMPf0QkOPMPf0QkSPMPf0QkWPMPf0QkaPMPf0QkePMPf4QkiAAAAPMPf4QkmAAAAPMPf4QkqAAAAPMPf4QkuAAAAPMPf4QkyAAAAPMPf4Qk2AAAAPMPf4Qk6AAAAPMPf4Qk+AAAAPMPf4QkCAEAAPMPf4QkGAEAAPMPf4QkKAEAAPMPf4QkOAEAAPMPf4QkSAEAAPMPf4QkWAEAAPMPf4QkaAEAAPMPf4QkeAEAAPMPf4QkiAEAAPMPf4QkmAEAAPMPf4QkqAEAAPMPf4QkuAEAAPMPf4QkyAEAAPMPf4Qk2AEAAPMPf4Qk6AEAAPMPf4Qk+AEAAPMPf4QkCAIAAPMPf4QkGAIAAPMPf4QkKAIAAPMPf4QkOAIAAPMPf4QkSAIAAPMPf4QkWAIAAPMPf4QkaAIAAPMPf4QkeAIAAPMPf4QkiAIAAPMPf4QkmAIAAPMPf4QkqAIAAPMPf4QkuAIAAPMPf4QkyAIAAPMPf4Qk2AIAAPMPf4Qk6AIAAPMPf4Qk+AIAAPMPf4QkCAMAAPMPf4QkGAMAAPMPf4QkKAMAAPMPf4QkOAMAAPMPf4QkSAMAAPMPf4QkWAMAAPMPf4QkaAMAAPMPf4QkeAMAAPMPf4QkiAMAAPMPf4QkmAMAAPMPf4QkqAMAAPMPf4QkuAMAAPMPf4QkyAMAAPMPf4Qk2AMAAPMPf4Qk6AMAAPMPf4Qk+AMAAEiBxAgEAAA=""#,
-        vg_cfi!(".cfi_def_cfa_offset 8"),
+        vg_cfi!(".cfi_def_cfa_offset 16"),
         r#".base64 "xfnvwMXx78nF6e/SxeHv28XZ7+TF0e/txcnv9sXB7//EQTnvwMRBMe/JxEEp79LEQSHv28RBGe/kxEER7+3EQQnv9sRBAe//RTHbSIPsCA==""#,
-        vg_cfi!(".cfi_def_cfa_offset 16"),
+        vg_cfi!(".cfi_def_cfa_offset 24"),
         r#".base64 "SIHsEAQAAA==""#,
-        vg_cfi!(".cfi_def_cfa_offset 1056"),
+        vg_cfi!(".cfi_def_cfa_offset 1064"),
         r#".base64 "8w9/RCQQSIHEEAQAAA==""#,
-        vg_cfi!(".cfi_def_cfa_offset 16"),
+        vg_cfi!(".cfi_def_cfa_offset 24"),
         r#".base64 "SIPECA==""#,
+        vg_cfi!(".cfi_def_cfa_offset 16"),
+        r#".base64 "McAxyTHSMfYx/0UxwEUxyUUx0l0=""#,
         vg_cfi!(".cfi_def_cfa_offset 8"),
-        r#".base64 "McAxyTHSMfYx/0UxwEUxyUUx0sM=""#,
+        vg_cfi!(".cfi_same_value 6"),
+        r#".base64 "ww==""#,
         vg_cfi!(".cfi_endproc"),
         r".p2align 6",
         vg_triple_des_transpose_256 = sym super::triple_des::vg_triple_des_transpose_256::vg_triple_des_transpose_256,
@@ -537,32 +567,37 @@ call {vg_triple_des_ecb_decrypt_scratch}
 /// * `schedule` must be valid for reads of 384 bytes.
 /// * `data` must be valid for reads and writes of `8 * n` bytes.
 /// * `data` must not overlap `schedule` (distinct Rust objects never do).
-/// * Neither `schedule` nor `data` may overlap the return address on the stack or the 1048 bytes of stack below it, or wrap around the end of the address space (no Rust object does).
+/// * Neither `schedule` nor `data` may overlap the return address on the stack or the 1056 bytes of stack below it, or wrap around the end of the address space (no Rust object does).
 #[unsafe(naked)]
 pub(crate) unsafe extern "sysv64" fn vg_triple_des_ecb_decrypt(schedule: *const [u8; 384], data: *mut [u8; 8], n: usize) {
     core::arch::naked_asm!(
         vg_cfi!(".cfi_startproc"),
         vg_cfi!(".cfi_undefined 3"),
-        vg_cfi!(".cfi_undefined 6"),
         vg_cfi!(".cfi_undefined 12"),
         vg_cfi!(".cfi_undefined 13"),
         vg_cfi!(".cfi_undefined 14"),
         vg_cfi!(".cfi_undefined 15"),
+        r#".base64 "VQ==""#,
+        vg_cfi!(".cfi_def_cfa_offset 16"),
+        vg_cfi!(".cfi_offset 6, -16"),
         r#".base64 "SIHsCAQAAA==""#,
-        vg_cfi!(".cfi_def_cfa_offset 1040"),
+        vg_cfi!(".cfi_def_cfa_offset 1048"),
         r#".base64 "SInhSIPBCA=="
 call {vg_triple_des_ecb_decrypt_scratch}
 .base64 "Zg/vwEG7AAAAAPMPf0QkCPMPf0QkGPMPf0QkKPMPf0QkOPMPf0QkSPMPf0QkWPMPf0QkaPMPf0QkePMPf4QkiAAAAPMPf4QkmAAAAPMPf4QkqAAAAPMPf4QkuAAAAPMPf4QkyAAAAPMPf4Qk2AAAAPMPf4Qk6AAAAPMPf4Qk+AAAAPMPf4QkCAEAAPMPf4QkGAEAAPMPf4QkKAEAAPMPf4QkOAEAAPMPf4QkSAEAAPMPf4QkWAEAAPMPf4QkaAEAAPMPf4QkeAEAAPMPf4QkiAEAAPMPf4QkmAEAAPMPf4QkqAEAAPMPf4QkuAEAAPMPf4QkyAEAAPMPf4Qk2AEAAPMPf4Qk6AEAAPMPf4Qk+AEAAPMPf4QkCAIAAPMPf4QkGAIAAPMPf4QkKAIAAPMPf4QkOAIAAPMPf4QkSAIAAPMPf4QkWAIAAPMPf4QkaAIAAPMPf4QkeAIAAPMPf4QkiAIAAPMPf4QkmAIAAPMPf4QkqAIAAPMPf4QkuAIAAPMPf4QkyAIAAPMPf4Qk2AIAAPMPf4Qk6AIAAPMPf4Qk+AIAAPMPf4QkCAMAAPMPf4QkGAMAAPMPf4QkKAMAAPMPf4QkOAMAAPMPf4QkSAMAAPMPf4QkWAMAAPMPf4QkaAMAAPMPf4QkeAMAAPMPf4QkiAMAAPMPf4QkmAMAAPMPf4QkqAMAAPMPf4QkuAMAAPMPf4QkyAMAAPMPf4Qk2AMAAPMPf4Qk6AMAAPMPf4Qk+AMAAEiBxAgEAAA=""#,
-        vg_cfi!(".cfi_def_cfa_offset 8"),
+        vg_cfi!(".cfi_def_cfa_offset 16"),
         r#".base64 "Zg/vwGYP78lmD+/SZg/v22YP7+RmD+/tZg/v9mYP7/9mRQ/vwGZFD+/JZkUP79JmRQ/v22ZFD+/kZkUP7+1mRQ/v9mZFD+//RTHbSIPsCA==""#,
-        vg_cfi!(".cfi_def_cfa_offset 16"),
+        vg_cfi!(".cfi_def_cfa_offset 24"),
         r#".base64 "SIHsEAQAAA==""#,
-        vg_cfi!(".cfi_def_cfa_offset 1056"),
+        vg_cfi!(".cfi_def_cfa_offset 1064"),
         r#".base64 "8w9/RCQQSIHEEAQAAA==""#,
-        vg_cfi!(".cfi_def_cfa_offset 16"),
+        vg_cfi!(".cfi_def_cfa_offset 24"),
         r#".base64 "SIPECA==""#,
+        vg_cfi!(".cfi_def_cfa_offset 16"),
+        r#".base64 "McAxyTHSMfYx/0UxwEUxyUUx0l0=""#,
         vg_cfi!(".cfi_def_cfa_offset 8"),
-        r#".base64 "McAxyTHSMfYx/0UxwEUxyUUx0sM=""#,
+        vg_cfi!(".cfi_same_value 6"),
+        r#".base64 "ww==""#,
         vg_cfi!(".cfi_endproc"),
         r".p2align 6",
         vg_triple_des_ecb_decrypt_scratch = sym super::triple_des::vg_triple_des_ecb_decrypt_scratch::vg_triple_des_ecb_decrypt_scratch,

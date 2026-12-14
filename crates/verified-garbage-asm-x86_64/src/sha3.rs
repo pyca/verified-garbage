@@ -18,20 +18,22 @@ pub const VG_SHA3_224_UPDATE_AVX512_FEATURES: verified_garbage_cpu::Features = v
 /// * `data` must be valid for reads of `len` bytes.
 /// * `pos` must be less than 144.
 /// * `state` must not overlap `data` (distinct Rust objects never do).
-/// * Neither `state` nor `data` may overlap the return address on the stack or the 656 bytes of stack below it, or wrap around the end of the address space (no Rust object does).
+/// * Neither `state` nor `data` may overlap the return address on the stack or the 664 bytes of stack below it, or wrap around the end of the address space (no Rust object does).
 /// * The CPU must support the `avx` and `avx512f` target features.
 #[unsafe(naked)]
 pub(crate) unsafe extern "sysv64" fn vg_sha3_224_update_avx512(state: *mut [u64; 25], pos: usize, data: *const u8, len: usize) -> usize {
     core::arch::naked_asm!(
         vg_cfi!(".cfi_startproc"),
         vg_cfi!(".cfi_undefined 3"),
-        vg_cfi!(".cfi_undefined 6"),
         vg_cfi!(".cfi_undefined 12"),
         vg_cfi!(".cfi_undefined 13"),
         vg_cfi!(".cfi_undefined 14"),
         vg_cfi!(".cfi_undefined 15"),
+        r#".base64 "VQ==""#,
+        vg_cfi!(".cfi_def_cfa_offset 16"),
+        vg_cfi!(".cfi_offset 6, -16"),
         r#".base64 "SIHsiAIAAA==""#,
-        vg_cfi!(".cfi_def_cfa_offset 656"),
+        vg_cfi!(".cfi_def_cfa_offset 664"),
         r#".base64 "SYngSYPACE2JwUmJyEiJ0UiJ8r6QAAAASYmZAAIAAEmJqQgCAABNiaEQAgAATYmpGAIAAE2JsSACAABNibkoAgAASIn7SIn1SYnUSYnNTYnGTYnPTYX2"
 je 20f
 21:
@@ -53,16 +55,19 @@ call {vg_keccak_f1600_avx512}
 jne 21b
 20:
 .base64 "TIngSYufAAIAAEmLrwgCAABNi6cQAgAATYuvGAIAAE2LtyACAABNi78oAgAASIHEiAIAAA==""#,
-        vg_cfi!(".cfi_def_cfa_offset 8"),
+        vg_cfi!(".cfi_def_cfa_offset 16"),
         r#".base64 "xfnvwMXx78nF6e/SxeHv28XZ7+TF0e/txcnv9sXB7//EQTnvwMRBMe/JxEEp79LEQSHv28RBGe/kxEER7+3EQQnv9sRBAe//RTHbSIPsCA==""#,
-        vg_cfi!(".cfi_def_cfa_offset 16"),
+        vg_cfi!(".cfi_def_cfa_offset 24"),
         r#".base64 "TIkcJEiB7IgCAAA=""#,
-        vg_cfi!(".cfi_def_cfa_offset 664"),
+        vg_cfi!(".cfi_def_cfa_offset 672"),
         r#".base64 "xf5/hCRoAgAAxf5/hCRIAgAAxf5/hCQoAgAAxf5/hCQIAgAAxf5/hCToAQAAxf5/hCTIAQAAxf5/hCSoAQAAxf5/hCSIAQAAxf5/hCRoAQAAxf5/hCRIAQAAxf5/hCQoAQAAxf5/hCQIAQAAxf5/hCToAAAAxf5/hCTIAAAAxf5/hCSoAAAAxf5/hCSIAAAAxf5/RCRoxf5/RCRIxf5/RCQoxf5/RCQISIHEiAIAAA==""#,
-        vg_cfi!(".cfi_def_cfa_offset 16"),
+        vg_cfi!(".cfi_def_cfa_offset 24"),
         r#".base64 "SIPECA==""#,
+        vg_cfi!(".cfi_def_cfa_offset 16"),
+        r#".base64 "Mckx0jH2Mf9FMcBFMclFMdLF9EfJXQ==""#,
         vg_cfi!(".cfi_def_cfa_offset 8"),
-        r#".base64 "Mckx0jH2Mf9FMcBFMclFMdLF9EfJww==""#,
+        vg_cfi!(".cfi_same_value 6"),
+        r#".base64 "ww==""#,
         vg_cfi!(".cfi_endproc"),
         r".p2align 6",
         vg_keccak_f1600_avx512 = sym super::mldsa44::vg_keccak_f1600_avx512::vg_keccak_f1600_avx512,
@@ -85,29 +90,34 @@ pub const VG_SHA3_224_FINALIZE_AVX512_FEATURES: verified_garbage_cpu::Features =
 /// * `pos` must be less than 144.
 /// * The contents of `state` on return are unspecified.
 /// * `state` and `out` must not overlap each other (distinct Rust objects never do).
-/// * Neither `state` nor `out` may overlap the return address on the stack or the 680 bytes of stack below it, or wrap around the end of the address space (no Rust object does).
+/// * Neither `state` nor `out` may overlap the return address on the stack or the 688 bytes of stack below it, or wrap around the end of the address space (no Rust object does).
 /// * The CPU must support the `avx` and `avx512f` target features.
 #[unsafe(naked)]
 pub(crate) unsafe extern "sysv64" fn vg_sha3_224_finalize_avx512(state: *mut [u64; 25], pos: usize, out: *mut [u8; 28]) {
     core::arch::naked_asm!(
         vg_cfi!(".cfi_startproc"),
-        vg_cfi!(".cfi_undefined 6"),
         vg_cfi!(".cfi_undefined 12"),
+        r#".base64 "VQ==""#,
+        vg_cfi!(".cfi_def_cfa_offset 16"),
+        vg_cfi!(".cfi_offset 6, -16"),
         r#".base64 "SIHsmAIAAA==""#,
-        vg_cfi!(".cfi_def_cfa_offset 672"),
+        vg_cfi!(".cfi_def_cfa_offset 680"),
         r#".base64 "SInhSIPBCEyJoYACAABIiamIAgAASYnMSInVSInyvpAAAAC5BgAAAE2J4A=="
 call {vg_keccak_pad_scratch_avx512}
 .base64 "SIsHSIlFAEiLRwhIiUUISItHEEiJRRCLRxiJRRhJi6wkiAIAAE2LpCSAAgAASIHEmAIAAA==""#,
-        vg_cfi!(".cfi_def_cfa_offset 8"),
+        vg_cfi!(".cfi_def_cfa_offset 16"),
         r#".base64 "xfnvwMXx78nF6e/SxeHv28XZ7+TF0e/txcnv9sXB7//EQTnvwMRBMe/JxEEp79LEQSHv28RBGe/kxEER7+3EQQnv9sRBAe//RTHbSIPsCA==""#,
-        vg_cfi!(".cfi_def_cfa_offset 16"),
+        vg_cfi!(".cfi_def_cfa_offset 24"),
         r#".base64 "TIkcJEiB7KACAAA=""#,
-        vg_cfi!(".cfi_def_cfa_offset 688"),
+        vg_cfi!(".cfi_def_cfa_offset 696"),
         r#".base64 "xf5/hCSAAgAAxf5/hCRgAgAAxf5/hCRAAgAAxf5/hCQgAgAAxf5/hCQAAgAAxf5/hCTgAQAAxf5/hCTAAQAAxf5/hCSgAQAAxf5/hCSAAQAAxf5/hCRgAQAAxf5/hCRAAQAAxf5/hCQgAQAAxf5/hCQAAQAAxf5/hCTgAAAAxf5/hCTAAAAAxf5/hCSgAAAAxf5/hCSAAAAAxf5/RCRgxf5/RCRAxf5/RCQgxf5/BCRIgcSgAgAA""#,
-        vg_cfi!(".cfi_def_cfa_offset 16"),
+        vg_cfi!(".cfi_def_cfa_offset 24"),
         r#".base64 "SIPECA==""#,
+        vg_cfi!(".cfi_def_cfa_offset 16"),
+        r#".base64 "McAxyTHSMfYx/0UxwEUxyUUx0sX0R8ld""#,
         vg_cfi!(".cfi_def_cfa_offset 8"),
-        r#".base64 "McAxyTHSMfYx/0UxwEUxyUUx0sX0R8nD""#,
+        vg_cfi!(".cfi_same_value 6"),
+        r#".base64 "ww==""#,
         vg_cfi!(".cfi_endproc"),
         r".p2align 6",
         vg_keccak_pad_scratch_avx512 = sym super::mldsa44::vg_keccak_pad_scratch_avx512::vg_keccak_pad_scratch_avx512,
@@ -129,20 +139,22 @@ pub const VG_SHA3_256_UPDATE_AVX512_FEATURES: verified_garbage_cpu::Features = v
 /// * `data` must be valid for reads of `len` bytes.
 /// * `pos` must be less than 136.
 /// * `state` must not overlap `data` (distinct Rust objects never do).
-/// * Neither `state` nor `data` may overlap the return address on the stack or the 656 bytes of stack below it, or wrap around the end of the address space (no Rust object does).
+/// * Neither `state` nor `data` may overlap the return address on the stack or the 664 bytes of stack below it, or wrap around the end of the address space (no Rust object does).
 /// * The CPU must support the `avx` and `avx512f` target features.
 #[unsafe(naked)]
 pub(crate) unsafe extern "sysv64" fn vg_sha3_256_update_avx512(state: *mut [u64; 25], pos: usize, data: *const u8, len: usize) -> usize {
     core::arch::naked_asm!(
         vg_cfi!(".cfi_startproc"),
         vg_cfi!(".cfi_undefined 3"),
-        vg_cfi!(".cfi_undefined 6"),
         vg_cfi!(".cfi_undefined 12"),
         vg_cfi!(".cfi_undefined 13"),
         vg_cfi!(".cfi_undefined 14"),
         vg_cfi!(".cfi_undefined 15"),
+        r#".base64 "VQ==""#,
+        vg_cfi!(".cfi_def_cfa_offset 16"),
+        vg_cfi!(".cfi_offset 6, -16"),
         r#".base64 "SIHsiAIAAA==""#,
-        vg_cfi!(".cfi_def_cfa_offset 656"),
+        vg_cfi!(".cfi_def_cfa_offset 664"),
         r#".base64 "SYngSYPACE2JwUmJyEiJ0UiJ8r6IAAAASYmZAAIAAEmJqQgCAABNiaEQAgAATYmpGAIAAE2JsSACAABNibkoAgAASIn7SIn1SYnUSYnNTYnGTYnPTYX2"
 je 20f
 21:
@@ -164,16 +176,19 @@ call {vg_keccak_f1600_avx512}
 jne 21b
 20:
 .base64 "TIngSYufAAIAAEmLrwgCAABNi6cQAgAATYuvGAIAAE2LtyACAABNi78oAgAASIHEiAIAAA==""#,
-        vg_cfi!(".cfi_def_cfa_offset 8"),
+        vg_cfi!(".cfi_def_cfa_offset 16"),
         r#".base64 "xfnvwMXx78nF6e/SxeHv28XZ7+TF0e/txcnv9sXB7//EQTnvwMRBMe/JxEEp79LEQSHv28RBGe/kxEER7+3EQQnv9sRBAe//RTHbSIPsCA==""#,
-        vg_cfi!(".cfi_def_cfa_offset 16"),
+        vg_cfi!(".cfi_def_cfa_offset 24"),
         r#".base64 "TIkcJEiB7IgCAAA=""#,
-        vg_cfi!(".cfi_def_cfa_offset 664"),
+        vg_cfi!(".cfi_def_cfa_offset 672"),
         r#".base64 "xf5/hCRoAgAAxf5/hCRIAgAAxf5/hCQoAgAAxf5/hCQIAgAAxf5/hCToAQAAxf5/hCTIAQAAxf5/hCSoAQAAxf5/hCSIAQAAxf5/hCRoAQAAxf5/hCRIAQAAxf5/hCQoAQAAxf5/hCQIAQAAxf5/hCToAAAAxf5/hCTIAAAAxf5/hCSoAAAAxf5/hCSIAAAAxf5/RCRoxf5/RCRIxf5/RCQoxf5/RCQISIHEiAIAAA==""#,
-        vg_cfi!(".cfi_def_cfa_offset 16"),
+        vg_cfi!(".cfi_def_cfa_offset 24"),
         r#".base64 "SIPECA==""#,
+        vg_cfi!(".cfi_def_cfa_offset 16"),
+        r#".base64 "Mckx0jH2Mf9FMcBFMclFMdLF9EfJXQ==""#,
         vg_cfi!(".cfi_def_cfa_offset 8"),
-        r#".base64 "Mckx0jH2Mf9FMcBFMclFMdLF9EfJww==""#,
+        vg_cfi!(".cfi_same_value 6"),
+        r#".base64 "ww==""#,
         vg_cfi!(".cfi_endproc"),
         r".p2align 6",
         vg_keccak_f1600_avx512 = sym super::mldsa44::vg_keccak_f1600_avx512::vg_keccak_f1600_avx512,
@@ -196,29 +211,34 @@ pub const VG_SHA3_256_FINALIZE_AVX512_FEATURES: verified_garbage_cpu::Features =
 /// * `pos` must be less than 136.
 /// * The contents of `state` on return are unspecified.
 /// * `state` and `out` must not overlap each other (distinct Rust objects never do).
-/// * Neither `state` nor `out` may overlap the return address on the stack or the 680 bytes of stack below it, or wrap around the end of the address space (no Rust object does).
+/// * Neither `state` nor `out` may overlap the return address on the stack or the 688 bytes of stack below it, or wrap around the end of the address space (no Rust object does).
 /// * The CPU must support the `avx` and `avx512f` target features.
 #[unsafe(naked)]
 pub(crate) unsafe extern "sysv64" fn vg_sha3_256_finalize_avx512(state: *mut [u64; 25], pos: usize, out: *mut [u8; 32]) {
     core::arch::naked_asm!(
         vg_cfi!(".cfi_startproc"),
-        vg_cfi!(".cfi_undefined 6"),
         vg_cfi!(".cfi_undefined 12"),
+        r#".base64 "VQ==""#,
+        vg_cfi!(".cfi_def_cfa_offset 16"),
+        vg_cfi!(".cfi_offset 6, -16"),
         r#".base64 "SIHsmAIAAA==""#,
-        vg_cfi!(".cfi_def_cfa_offset 672"),
+        vg_cfi!(".cfi_def_cfa_offset 680"),
         r#".base64 "SInhSIPBCEyJoYACAABIiamIAgAASYnMSInVSInyvogAAAC5BgAAAE2J4A=="
 call {vg_keccak_pad_scratch_avx512}
 .base64 "SIsHSIlFAEiLRwhIiUUISItHEEiJRRBIi0cYSIlFGEmLrCSIAgAATYukJIACAABIgcSYAgAA""#,
-        vg_cfi!(".cfi_def_cfa_offset 8"),
+        vg_cfi!(".cfi_def_cfa_offset 16"),
         r#".base64 "xfnvwMXx78nF6e/SxeHv28XZ7+TF0e/txcnv9sXB7//EQTnvwMRBMe/JxEEp79LEQSHv28RBGe/kxEER7+3EQQnv9sRBAe//RTHbSIPsCA==""#,
-        vg_cfi!(".cfi_def_cfa_offset 16"),
+        vg_cfi!(".cfi_def_cfa_offset 24"),
         r#".base64 "TIkcJEiB7KACAAA=""#,
-        vg_cfi!(".cfi_def_cfa_offset 688"),
+        vg_cfi!(".cfi_def_cfa_offset 696"),
         r#".base64 "xf5/hCSAAgAAxf5/hCRgAgAAxf5/hCRAAgAAxf5/hCQgAgAAxf5/hCQAAgAAxf5/hCTgAQAAxf5/hCTAAQAAxf5/hCSgAQAAxf5/hCSAAQAAxf5/hCRgAQAAxf5/hCRAAQAAxf5/hCQgAQAAxf5/hCQAAQAAxf5/hCTgAAAAxf5/hCTAAAAAxf5/hCSgAAAAxf5/hCSAAAAAxf5/RCRgxf5/RCRAxf5/RCQgxf5/BCRIgcSgAgAA""#,
-        vg_cfi!(".cfi_def_cfa_offset 16"),
+        vg_cfi!(".cfi_def_cfa_offset 24"),
         r#".base64 "SIPECA==""#,
+        vg_cfi!(".cfi_def_cfa_offset 16"),
+        r#".base64 "McAxyTHSMfYx/0UxwEUxyUUx0sX0R8ld""#,
         vg_cfi!(".cfi_def_cfa_offset 8"),
-        r#".base64 "McAxyTHSMfYx/0UxwEUxyUUx0sX0R8nD""#,
+        vg_cfi!(".cfi_same_value 6"),
+        r#".base64 "ww==""#,
         vg_cfi!(".cfi_endproc"),
         r".p2align 6",
         vg_keccak_pad_scratch_avx512 = sym super::mldsa44::vg_keccak_pad_scratch_avx512::vg_keccak_pad_scratch_avx512,
@@ -240,20 +260,22 @@ pub const VG_SHA3_384_UPDATE_AVX512_FEATURES: verified_garbage_cpu::Features = v
 /// * `data` must be valid for reads of `len` bytes.
 /// * `pos` must be less than 104.
 /// * `state` must not overlap `data` (distinct Rust objects never do).
-/// * Neither `state` nor `data` may overlap the return address on the stack or the 656 bytes of stack below it, or wrap around the end of the address space (no Rust object does).
+/// * Neither `state` nor `data` may overlap the return address on the stack or the 664 bytes of stack below it, or wrap around the end of the address space (no Rust object does).
 /// * The CPU must support the `avx` and `avx512f` target features.
 #[unsafe(naked)]
 pub(crate) unsafe extern "sysv64" fn vg_sha3_384_update_avx512(state: *mut [u64; 25], pos: usize, data: *const u8, len: usize) -> usize {
     core::arch::naked_asm!(
         vg_cfi!(".cfi_startproc"),
         vg_cfi!(".cfi_undefined 3"),
-        vg_cfi!(".cfi_undefined 6"),
         vg_cfi!(".cfi_undefined 12"),
         vg_cfi!(".cfi_undefined 13"),
         vg_cfi!(".cfi_undefined 14"),
         vg_cfi!(".cfi_undefined 15"),
+        r#".base64 "VQ==""#,
+        vg_cfi!(".cfi_def_cfa_offset 16"),
+        vg_cfi!(".cfi_offset 6, -16"),
         r#".base64 "SIHsiAIAAA==""#,
-        vg_cfi!(".cfi_def_cfa_offset 656"),
+        vg_cfi!(".cfi_def_cfa_offset 664"),
         r#".base64 "SYngSYPACE2JwUmJyEiJ0UiJ8r5oAAAASYmZAAIAAEmJqQgCAABNiaEQAgAATYmpGAIAAE2JsSACAABNibkoAgAASIn7SIn1SYnUSYnNTYnGTYnPTYX2"
 je 20f
 21:
@@ -275,16 +297,19 @@ call {vg_keccak_f1600_avx512}
 jne 21b
 20:
 .base64 "TIngSYufAAIAAEmLrwgCAABNi6cQAgAATYuvGAIAAE2LtyACAABNi78oAgAASIHEiAIAAA==""#,
-        vg_cfi!(".cfi_def_cfa_offset 8"),
+        vg_cfi!(".cfi_def_cfa_offset 16"),
         r#".base64 "xfnvwMXx78nF6e/SxeHv28XZ7+TF0e/txcnv9sXB7//EQTnvwMRBMe/JxEEp79LEQSHv28RBGe/kxEER7+3EQQnv9sRBAe//RTHbSIPsCA==""#,
-        vg_cfi!(".cfi_def_cfa_offset 16"),
+        vg_cfi!(".cfi_def_cfa_offset 24"),
         r#".base64 "TIkcJEiB7IgCAAA=""#,
-        vg_cfi!(".cfi_def_cfa_offset 664"),
+        vg_cfi!(".cfi_def_cfa_offset 672"),
         r#".base64 "xf5/hCRoAgAAxf5/hCRIAgAAxf5/hCQoAgAAxf5/hCQIAgAAxf5/hCToAQAAxf5/hCTIAQAAxf5/hCSoAQAAxf5/hCSIAQAAxf5/hCRoAQAAxf5/hCRIAQAAxf5/hCQoAQAAxf5/hCQIAQAAxf5/hCToAAAAxf5/hCTIAAAAxf5/hCSoAAAAxf5/hCSIAAAAxf5/RCRoxf5/RCRIxf5/RCQoxf5/RCQISIHEiAIAAA==""#,
-        vg_cfi!(".cfi_def_cfa_offset 16"),
+        vg_cfi!(".cfi_def_cfa_offset 24"),
         r#".base64 "SIPECA==""#,
+        vg_cfi!(".cfi_def_cfa_offset 16"),
+        r#".base64 "Mckx0jH2Mf9FMcBFMclFMdLF9EfJXQ==""#,
         vg_cfi!(".cfi_def_cfa_offset 8"),
-        r#".base64 "Mckx0jH2Mf9FMcBFMclFMdLF9EfJww==""#,
+        vg_cfi!(".cfi_same_value 6"),
+        r#".base64 "ww==""#,
         vg_cfi!(".cfi_endproc"),
         r".p2align 6",
         vg_keccak_f1600_avx512 = sym super::mldsa44::vg_keccak_f1600_avx512::vg_keccak_f1600_avx512,
@@ -307,29 +332,34 @@ pub const VG_SHA3_384_FINALIZE_AVX512_FEATURES: verified_garbage_cpu::Features =
 /// * `pos` must be less than 104.
 /// * The contents of `state` on return are unspecified.
 /// * `state` and `out` must not overlap each other (distinct Rust objects never do).
-/// * Neither `state` nor `out` may overlap the return address on the stack or the 680 bytes of stack below it, or wrap around the end of the address space (no Rust object does).
+/// * Neither `state` nor `out` may overlap the return address on the stack or the 688 bytes of stack below it, or wrap around the end of the address space (no Rust object does).
 /// * The CPU must support the `avx` and `avx512f` target features.
 #[unsafe(naked)]
 pub(crate) unsafe extern "sysv64" fn vg_sha3_384_finalize_avx512(state: *mut [u64; 25], pos: usize, out: *mut [u8; 48]) {
     core::arch::naked_asm!(
         vg_cfi!(".cfi_startproc"),
-        vg_cfi!(".cfi_undefined 6"),
         vg_cfi!(".cfi_undefined 12"),
+        r#".base64 "VQ==""#,
+        vg_cfi!(".cfi_def_cfa_offset 16"),
+        vg_cfi!(".cfi_offset 6, -16"),
         r#".base64 "SIHsmAIAAA==""#,
-        vg_cfi!(".cfi_def_cfa_offset 672"),
+        vg_cfi!(".cfi_def_cfa_offset 680"),
         r#".base64 "SInhSIPBCEyJoYACAABIiamIAgAASYnMSInVSInyvmgAAAC5BgAAAE2J4A=="
 call {vg_keccak_pad_scratch_avx512}
 .base64 "SIsHSIlFAEiLRwhIiUUISItHEEiJRRBIi0cYSIlFGEiLRyBIiUUgSItHKEiJRShJi6wkiAIAAE2LpCSAAgAASIHEmAIAAA==""#,
-        vg_cfi!(".cfi_def_cfa_offset 8"),
+        vg_cfi!(".cfi_def_cfa_offset 16"),
         r#".base64 "xfnvwMXx78nF6e/SxeHv28XZ7+TF0e/txcnv9sXB7//EQTnvwMRBMe/JxEEp79LEQSHv28RBGe/kxEER7+3EQQnv9sRBAe//RTHbSIPsCA==""#,
-        vg_cfi!(".cfi_def_cfa_offset 16"),
+        vg_cfi!(".cfi_def_cfa_offset 24"),
         r#".base64 "TIkcJEiB7KACAAA=""#,
-        vg_cfi!(".cfi_def_cfa_offset 688"),
+        vg_cfi!(".cfi_def_cfa_offset 696"),
         r#".base64 "xf5/hCSAAgAAxf5/hCRgAgAAxf5/hCRAAgAAxf5/hCQgAgAAxf5/hCQAAgAAxf5/hCTgAQAAxf5/hCTAAQAAxf5/hCSgAQAAxf5/hCSAAQAAxf5/hCRgAQAAxf5/hCRAAQAAxf5/hCQgAQAAxf5/hCQAAQAAxf5/hCTgAAAAxf5/hCTAAAAAxf5/hCSgAAAAxf5/hCSAAAAAxf5/RCRgxf5/RCRAxf5/RCQgxf5/BCRIgcSgAgAA""#,
-        vg_cfi!(".cfi_def_cfa_offset 16"),
+        vg_cfi!(".cfi_def_cfa_offset 24"),
         r#".base64 "SIPECA==""#,
+        vg_cfi!(".cfi_def_cfa_offset 16"),
+        r#".base64 "McAxyTHSMfYx/0UxwEUxyUUx0sX0R8ld""#,
         vg_cfi!(".cfi_def_cfa_offset 8"),
-        r#".base64 "McAxyTHSMfYx/0UxwEUxyUUx0sX0R8nD""#,
+        vg_cfi!(".cfi_same_value 6"),
+        r#".base64 "ww==""#,
         vg_cfi!(".cfi_endproc"),
         r".p2align 6",
         vg_keccak_pad_scratch_avx512 = sym super::mldsa44::vg_keccak_pad_scratch_avx512::vg_keccak_pad_scratch_avx512,
@@ -351,20 +381,22 @@ pub const VG_SHA3_512_UPDATE_AVX512_FEATURES: verified_garbage_cpu::Features = v
 /// * `data` must be valid for reads of `len` bytes.
 /// * `pos` must be less than 72.
 /// * `state` must not overlap `data` (distinct Rust objects never do).
-/// * Neither `state` nor `data` may overlap the return address on the stack or the 656 bytes of stack below it, or wrap around the end of the address space (no Rust object does).
+/// * Neither `state` nor `data` may overlap the return address on the stack or the 664 bytes of stack below it, or wrap around the end of the address space (no Rust object does).
 /// * The CPU must support the `avx` and `avx512f` target features.
 #[unsafe(naked)]
 pub(crate) unsafe extern "sysv64" fn vg_sha3_512_update_avx512(state: *mut [u64; 25], pos: usize, data: *const u8, len: usize) -> usize {
     core::arch::naked_asm!(
         vg_cfi!(".cfi_startproc"),
         vg_cfi!(".cfi_undefined 3"),
-        vg_cfi!(".cfi_undefined 6"),
         vg_cfi!(".cfi_undefined 12"),
         vg_cfi!(".cfi_undefined 13"),
         vg_cfi!(".cfi_undefined 14"),
         vg_cfi!(".cfi_undefined 15"),
+        r#".base64 "VQ==""#,
+        vg_cfi!(".cfi_def_cfa_offset 16"),
+        vg_cfi!(".cfi_offset 6, -16"),
         r#".base64 "SIHsiAIAAA==""#,
-        vg_cfi!(".cfi_def_cfa_offset 656"),
+        vg_cfi!(".cfi_def_cfa_offset 664"),
         r#".base64 "SYngSYPACE2JwUmJyEiJ0UiJ8r5IAAAASYmZAAIAAEmJqQgCAABNiaEQAgAATYmpGAIAAE2JsSACAABNibkoAgAASIn7SIn1SYnUSYnNTYnGTYnPTYX2"
 je 20f
 21:
@@ -386,16 +418,19 @@ call {vg_keccak_f1600_avx512}
 jne 21b
 20:
 .base64 "TIngSYufAAIAAEmLrwgCAABNi6cQAgAATYuvGAIAAE2LtyACAABNi78oAgAASIHEiAIAAA==""#,
-        vg_cfi!(".cfi_def_cfa_offset 8"),
+        vg_cfi!(".cfi_def_cfa_offset 16"),
         r#".base64 "xfnvwMXx78nF6e/SxeHv28XZ7+TF0e/txcnv9sXB7//EQTnvwMRBMe/JxEEp79LEQSHv28RBGe/kxEER7+3EQQnv9sRBAe//RTHbSIPsCA==""#,
-        vg_cfi!(".cfi_def_cfa_offset 16"),
+        vg_cfi!(".cfi_def_cfa_offset 24"),
         r#".base64 "TIkcJEiB7IgCAAA=""#,
-        vg_cfi!(".cfi_def_cfa_offset 664"),
+        vg_cfi!(".cfi_def_cfa_offset 672"),
         r#".base64 "xf5/hCRoAgAAxf5/hCRIAgAAxf5/hCQoAgAAxf5/hCQIAgAAxf5/hCToAQAAxf5/hCTIAQAAxf5/hCSoAQAAxf5/hCSIAQAAxf5/hCRoAQAAxf5/hCRIAQAAxf5/hCQoAQAAxf5/hCQIAQAAxf5/hCToAAAAxf5/hCTIAAAAxf5/hCSoAAAAxf5/hCSIAAAAxf5/RCRoxf5/RCRIxf5/RCQoxf5/RCQISIHEiAIAAA==""#,
-        vg_cfi!(".cfi_def_cfa_offset 16"),
+        vg_cfi!(".cfi_def_cfa_offset 24"),
         r#".base64 "SIPECA==""#,
+        vg_cfi!(".cfi_def_cfa_offset 16"),
+        r#".base64 "Mckx0jH2Mf9FMcBFMclFMdLF9EfJXQ==""#,
         vg_cfi!(".cfi_def_cfa_offset 8"),
-        r#".base64 "Mckx0jH2Mf9FMcBFMclFMdLF9EfJww==""#,
+        vg_cfi!(".cfi_same_value 6"),
+        r#".base64 "ww==""#,
         vg_cfi!(".cfi_endproc"),
         r".p2align 6",
         vg_keccak_f1600_avx512 = sym super::mldsa44::vg_keccak_f1600_avx512::vg_keccak_f1600_avx512,
@@ -418,29 +453,34 @@ pub const VG_SHA3_512_FINALIZE_AVX512_FEATURES: verified_garbage_cpu::Features =
 /// * `pos` must be less than 72.
 /// * The contents of `state` on return are unspecified.
 /// * `state` and `out` must not overlap each other (distinct Rust objects never do).
-/// * Neither `state` nor `out` may overlap the return address on the stack or the 680 bytes of stack below it, or wrap around the end of the address space (no Rust object does).
+/// * Neither `state` nor `out` may overlap the return address on the stack or the 688 bytes of stack below it, or wrap around the end of the address space (no Rust object does).
 /// * The CPU must support the `avx` and `avx512f` target features.
 #[unsafe(naked)]
 pub(crate) unsafe extern "sysv64" fn vg_sha3_512_finalize_avx512(state: *mut [u64; 25], pos: usize, out: *mut [u8; 64]) {
     core::arch::naked_asm!(
         vg_cfi!(".cfi_startproc"),
-        vg_cfi!(".cfi_undefined 6"),
         vg_cfi!(".cfi_undefined 12"),
+        r#".base64 "VQ==""#,
+        vg_cfi!(".cfi_def_cfa_offset 16"),
+        vg_cfi!(".cfi_offset 6, -16"),
         r#".base64 "SIHsmAIAAA==""#,
-        vg_cfi!(".cfi_def_cfa_offset 672"),
+        vg_cfi!(".cfi_def_cfa_offset 680"),
         r#".base64 "SInhSIPBCEyJoYACAABIiamIAgAASYnMSInVSInyvkgAAAC5BgAAAE2J4A=="
 call {vg_keccak_pad_scratch_avx512}
 .base64 "SIsHSIlFAEiLRwhIiUUISItHEEiJRRBIi0cYSIlFGEiLRyBIiUUgSItHKEiJRShIi0cwSIlFMEiLRzhIiUU4SYusJIgCAABNi6QkgAIAAEiBxJgCAAA=""#,
-        vg_cfi!(".cfi_def_cfa_offset 8"),
+        vg_cfi!(".cfi_def_cfa_offset 16"),
         r#".base64 "xfnvwMXx78nF6e/SxeHv28XZ7+TF0e/txcnv9sXB7//EQTnvwMRBMe/JxEEp79LEQSHv28RBGe/kxEER7+3EQQnv9sRBAe//RTHbSIPsCA==""#,
-        vg_cfi!(".cfi_def_cfa_offset 16"),
+        vg_cfi!(".cfi_def_cfa_offset 24"),
         r#".base64 "TIkcJEiB7KACAAA=""#,
-        vg_cfi!(".cfi_def_cfa_offset 688"),
+        vg_cfi!(".cfi_def_cfa_offset 696"),
         r#".base64 "xf5/hCSAAgAAxf5/hCRgAgAAxf5/hCRAAgAAxf5/hCQgAgAAxf5/hCQAAgAAxf5/hCTgAQAAxf5/hCTAAQAAxf5/hCSgAQAAxf5/hCSAAQAAxf5/hCRgAQAAxf5/hCRAAQAAxf5/hCQgAQAAxf5/hCQAAQAAxf5/hCTgAAAAxf5/hCTAAAAAxf5/hCSgAAAAxf5/hCSAAAAAxf5/RCRgxf5/RCRAxf5/RCQgxf5/BCRIgcSgAgAA""#,
-        vg_cfi!(".cfi_def_cfa_offset 16"),
+        vg_cfi!(".cfi_def_cfa_offset 24"),
         r#".base64 "SIPECA==""#,
+        vg_cfi!(".cfi_def_cfa_offset 16"),
+        r#".base64 "McAxyTHSMfYx/0UxwEUxyUUx0sX0R8ld""#,
         vg_cfi!(".cfi_def_cfa_offset 8"),
-        r#".base64 "McAxyTHSMfYx/0UxwEUxyUUx0sX0R8nD""#,
+        vg_cfi!(".cfi_same_value 6"),
+        r#".base64 "ww==""#,
         vg_cfi!(".cfi_endproc"),
         r".p2align 6",
         vg_keccak_pad_scratch_avx512 = sym super::mldsa44::vg_keccak_pad_scratch_avx512::vg_keccak_pad_scratch_avx512,
@@ -462,20 +502,22 @@ pub const VG_SHAKE128_UPDATE_AVX512_FEATURES: verified_garbage_cpu::Features = v
 /// * `data` must be valid for reads of `len` bytes.
 /// * `pos` must be less than 168.
 /// * `state` must not overlap `data` (distinct Rust objects never do).
-/// * Neither `state` nor `data` may overlap the return address on the stack or the 656 bytes of stack below it, or wrap around the end of the address space (no Rust object does).
+/// * Neither `state` nor `data` may overlap the return address on the stack or the 664 bytes of stack below it, or wrap around the end of the address space (no Rust object does).
 /// * The CPU must support the `avx` and `avx512f` target features.
 #[unsafe(naked)]
 pub(crate) unsafe extern "sysv64" fn vg_shake128_update_avx512(state: *mut [u64; 25], pos: usize, data: *const u8, len: usize) -> usize {
     core::arch::naked_asm!(
         vg_cfi!(".cfi_startproc"),
         vg_cfi!(".cfi_undefined 3"),
-        vg_cfi!(".cfi_undefined 6"),
         vg_cfi!(".cfi_undefined 12"),
         vg_cfi!(".cfi_undefined 13"),
         vg_cfi!(".cfi_undefined 14"),
         vg_cfi!(".cfi_undefined 15"),
+        r#".base64 "VQ==""#,
+        vg_cfi!(".cfi_def_cfa_offset 16"),
+        vg_cfi!(".cfi_offset 6, -16"),
         r#".base64 "SIHsiAIAAA==""#,
-        vg_cfi!(".cfi_def_cfa_offset 656"),
+        vg_cfi!(".cfi_def_cfa_offset 664"),
         r#".base64 "SYngSYPACE2JwUmJyEiJ0UiJ8r6oAAAASYmZAAIAAEmJqQgCAABNiaEQAgAATYmpGAIAAE2JsSACAABNibkoAgAASIn7SIn1SYnUSYnNTYnGTYnPTYX2"
 je 20f
 21:
@@ -497,16 +539,19 @@ call {vg_keccak_f1600_avx512}
 jne 21b
 20:
 .base64 "TIngSYufAAIAAEmLrwgCAABNi6cQAgAATYuvGAIAAE2LtyACAABNi78oAgAASIHEiAIAAA==""#,
-        vg_cfi!(".cfi_def_cfa_offset 8"),
+        vg_cfi!(".cfi_def_cfa_offset 16"),
         r#".base64 "xfnvwMXx78nF6e/SxeHv28XZ7+TF0e/txcnv9sXB7//EQTnvwMRBMe/JxEEp79LEQSHv28RBGe/kxEER7+3EQQnv9sRBAe//RTHbSIPsCA==""#,
-        vg_cfi!(".cfi_def_cfa_offset 16"),
+        vg_cfi!(".cfi_def_cfa_offset 24"),
         r#".base64 "TIkcJEiB7IgCAAA=""#,
-        vg_cfi!(".cfi_def_cfa_offset 664"),
+        vg_cfi!(".cfi_def_cfa_offset 672"),
         r#".base64 "xf5/hCRoAgAAxf5/hCRIAgAAxf5/hCQoAgAAxf5/hCQIAgAAxf5/hCToAQAAxf5/hCTIAQAAxf5/hCSoAQAAxf5/hCSIAQAAxf5/hCRoAQAAxf5/hCRIAQAAxf5/hCQoAQAAxf5/hCQIAQAAxf5/hCToAAAAxf5/hCTIAAAAxf5/hCSoAAAAxf5/hCSIAAAAxf5/RCRoxf5/RCRIxf5/RCQoxf5/RCQISIHEiAIAAA==""#,
-        vg_cfi!(".cfi_def_cfa_offset 16"),
+        vg_cfi!(".cfi_def_cfa_offset 24"),
         r#".base64 "SIPECA==""#,
+        vg_cfi!(".cfi_def_cfa_offset 16"),
+        r#".base64 "Mckx0jH2Mf9FMcBFMclFMdLF9EfJXQ==""#,
         vg_cfi!(".cfi_def_cfa_offset 8"),
-        r#".base64 "Mckx0jH2Mf9FMcBFMclFMdLF9EfJww==""#,
+        vg_cfi!(".cfi_same_value 6"),
+        r#".base64 "ww==""#,
         vg_cfi!(".cfi_endproc"),
         r".p2align 6",
         vg_keccak_f1600_avx512 = sym super::mldsa44::vg_keccak_f1600_avx512::vg_keccak_f1600_avx512,
@@ -526,27 +571,33 @@ pub const VG_SHAKE128_FINALIZE_AVX512_FEATURES: verified_garbage_cpu::Features =
 ///
 /// * `state` must be valid for reads and writes of 200 bytes.
 /// * `pos` must be less than 168.
-/// * `state` must not overlap the return address on the stack or the 656 bytes of stack below it, or wrap around the end of the address space (no Rust object does).
+/// * `state` must not overlap the return address on the stack or the 664 bytes of stack below it, or wrap around the end of the address space (no Rust object does).
 /// * The CPU must support the `avx` and `avx512f` target features.
 #[unsafe(naked)]
 pub(crate) unsafe extern "sysv64" fn vg_shake128_finalize_avx512(state: *mut [u64; 25], pos: usize) {
     core::arch::naked_asm!(
         vg_cfi!(".cfi_startproc"),
+        r#".base64 "VQ==""#,
+        vg_cfi!(".cfi_def_cfa_offset 16"),
+        vg_cfi!(".cfi_offset 6, -16"),
         r#".base64 "SIHsiAIAAA==""#,
-        vg_cfi!(".cfi_def_cfa_offset 656"),
+        vg_cfi!(".cfi_def_cfa_offset 664"),
         r#".base64 "SIniSIPCCEmJ0EiJ8r6oAAAAuR8AAAAPtgQXSDHIiAQXD7ZEN/9INYAAAACIRDf/TInG"
 call {vg_keccak_f1600_avx512}
 .base64 "SIHEiAIAAA==""#,
-        vg_cfi!(".cfi_def_cfa_offset 8"),
+        vg_cfi!(".cfi_def_cfa_offset 16"),
         r#".base64 "xfnvwMXx78nF6e/SxeHv28XZ7+TF0e/txcnv9sXB7//EQTnvwMRBMe/JxEEp79LEQSHv28RBGe/kxEER7+3EQQnv9sRBAe//RTHbSIPsCA==""#,
-        vg_cfi!(".cfi_def_cfa_offset 16"),
+        vg_cfi!(".cfi_def_cfa_offset 24"),
         r#".base64 "TIkcJEiB7IgCAAA=""#,
-        vg_cfi!(".cfi_def_cfa_offset 664"),
+        vg_cfi!(".cfi_def_cfa_offset 672"),
         r#".base64 "xf5/hCRoAgAAxf5/hCRIAgAAxf5/hCQoAgAAxf5/hCQIAgAAxf5/hCToAQAAxf5/hCTIAQAAxf5/hCSoAQAAxf5/hCSIAQAAxf5/hCRoAQAAxf5/hCRIAQAAxf5/hCQoAQAAxf5/hCQIAQAAxf5/hCToAAAAxf5/hCTIAAAAxf5/hCSoAAAAxf5/hCSIAAAAxf5/RCRoxf5/RCRIxf5/RCQoxf5/RCQISIHEiAIAAA==""#,
-        vg_cfi!(".cfi_def_cfa_offset 16"),
+        vg_cfi!(".cfi_def_cfa_offset 24"),
         r#".base64 "SIPECA==""#,
+        vg_cfi!(".cfi_def_cfa_offset 16"),
+        r#".base64 "McAxyTHSMfYx/0UxwEUxyUUx0sX0R8ld""#,
         vg_cfi!(".cfi_def_cfa_offset 8"),
-        r#".base64 "McAxyTHSMfYx/0UxwEUxyUUx0sX0R8nD""#,
+        vg_cfi!(".cfi_same_value 6"),
+        r#".base64 "ww==""#,
         vg_cfi!(".cfi_endproc"),
         r".p2align 6",
         vg_keccak_f1600_avx512 = sym super::mldsa44::vg_keccak_f1600_avx512::vg_keccak_f1600_avx512,
@@ -568,20 +619,22 @@ pub const VG_SHAKE128_SQUEEZE_AVX512_FEATURES: verified_garbage_cpu::Features = 
 /// * `out` must be valid for reads and writes of `outlen` bytes.
 /// * `pos` must be at most 168.
 /// * `state` and `out` must not overlap each other (distinct Rust objects never do).
-/// * Neither `state` nor `out` may overlap the return address on the stack or the 656 bytes of stack below it, or wrap around the end of the address space (no Rust object does).
+/// * Neither `state` nor `out` may overlap the return address on the stack or the 664 bytes of stack below it, or wrap around the end of the address space (no Rust object does).
 /// * The CPU must support the `avx` and `avx512f` target features.
 #[unsafe(naked)]
 pub(crate) unsafe extern "sysv64" fn vg_shake128_squeeze_avx512(state: *mut [u64; 25], pos: usize, out: *mut u8, outlen: usize) -> usize {
     core::arch::naked_asm!(
         vg_cfi!(".cfi_startproc"),
         vg_cfi!(".cfi_undefined 3"),
-        vg_cfi!(".cfi_undefined 6"),
         vg_cfi!(".cfi_undefined 12"),
         vg_cfi!(".cfi_undefined 13"),
         vg_cfi!(".cfi_undefined 14"),
         vg_cfi!(".cfi_undefined 15"),
+        r#".base64 "VQ==""#,
+        vg_cfi!(".cfi_def_cfa_offset 16"),
+        vg_cfi!(".cfi_offset 6, -16"),
         r#".base64 "SIHsiAIAAA==""#,
-        vg_cfi!(".cfi_def_cfa_offset 656"),
+        vg_cfi!(".cfi_def_cfa_offset 664"),
         r#".base64 "SYngSYPACE2JwUmJyEiJ0UiJ8r6oAAAASYmZAAIAAEmJqQgCAABNiaEQAgAATYmpGAIAAE2JsSACAABNibkoAgAASIn7SIn1SYnUSYnNTYnGTYnPTYX2"
 je 20f
 21:
@@ -603,16 +656,19 @@ jmp 25f
 jne 21b
 20:
 .base64 "TIngSYufAAIAAEmLrwgCAABNi6cQAgAATYuvGAIAAE2LtyACAABNi78oAgAASIHEiAIAAA==""#,
-        vg_cfi!(".cfi_def_cfa_offset 8"),
+        vg_cfi!(".cfi_def_cfa_offset 16"),
         r#".base64 "xfnvwMXx78nF6e/SxeHv28XZ7+TF0e/txcnv9sXB7//EQTnvwMRBMe/JxEEp79LEQSHv28RBGe/kxEER7+3EQQnv9sRBAe//RTHbSIPsCA==""#,
-        vg_cfi!(".cfi_def_cfa_offset 16"),
+        vg_cfi!(".cfi_def_cfa_offset 24"),
         r#".base64 "TIkcJEiB7IgCAAA=""#,
-        vg_cfi!(".cfi_def_cfa_offset 664"),
+        vg_cfi!(".cfi_def_cfa_offset 672"),
         r#".base64 "xf5/hCRoAgAAxf5/hCRIAgAAxf5/hCQoAgAAxf5/hCQIAgAAxf5/hCToAQAAxf5/hCTIAQAAxf5/hCSoAQAAxf5/hCSIAQAAxf5/hCRoAQAAxf5/hCRIAQAAxf5/hCQoAQAAxf5/hCQIAQAAxf5/hCToAAAAxf5/hCTIAAAAxf5/hCSoAAAAxf5/hCSIAAAAxf5/RCRoxf5/RCRIxf5/RCQoxf5/RCQISIHEiAIAAA==""#,
-        vg_cfi!(".cfi_def_cfa_offset 16"),
+        vg_cfi!(".cfi_def_cfa_offset 24"),
         r#".base64 "SIPECA==""#,
+        vg_cfi!(".cfi_def_cfa_offset 16"),
+        r#".base64 "Mckx0jH2Mf9FMcBFMclFMdLF9EfJXQ==""#,
         vg_cfi!(".cfi_def_cfa_offset 8"),
-        r#".base64 "Mckx0jH2Mf9FMcBFMclFMdLF9EfJww==""#,
+        vg_cfi!(".cfi_same_value 6"),
+        r#".base64 "ww==""#,
         vg_cfi!(".cfi_endproc"),
         r".p2align 6",
         vg_keccak_f1600_avx512 = sym super::mldsa44::vg_keccak_f1600_avx512::vg_keccak_f1600_avx512,
@@ -632,27 +688,33 @@ pub const VG_SHAKE256_FINALIZE_AVX512_FEATURES: verified_garbage_cpu::Features =
 ///
 /// * `state` must be valid for reads and writes of 200 bytes.
 /// * `pos` must be less than 136.
-/// * `state` must not overlap the return address on the stack or the 656 bytes of stack below it, or wrap around the end of the address space (no Rust object does).
+/// * `state` must not overlap the return address on the stack or the 664 bytes of stack below it, or wrap around the end of the address space (no Rust object does).
 /// * The CPU must support the `avx` and `avx512f` target features.
 #[unsafe(naked)]
 pub(crate) unsafe extern "sysv64" fn vg_shake256_finalize_avx512(state: *mut [u64; 25], pos: usize) {
     core::arch::naked_asm!(
         vg_cfi!(".cfi_startproc"),
+        r#".base64 "VQ==""#,
+        vg_cfi!(".cfi_def_cfa_offset 16"),
+        vg_cfi!(".cfi_offset 6, -16"),
         r#".base64 "SIHsiAIAAA==""#,
-        vg_cfi!(".cfi_def_cfa_offset 656"),
+        vg_cfi!(".cfi_def_cfa_offset 664"),
         r#".base64 "SIniSIPCCEmJ0EiJ8r6IAAAAuR8AAAAPtgQXSDHIiAQXD7ZEN/9INYAAAACIRDf/TInG"
 call {vg_keccak_f1600_avx512}
 .base64 "SIHEiAIAAA==""#,
-        vg_cfi!(".cfi_def_cfa_offset 8"),
+        vg_cfi!(".cfi_def_cfa_offset 16"),
         r#".base64 "xfnvwMXx78nF6e/SxeHv28XZ7+TF0e/txcnv9sXB7//EQTnvwMRBMe/JxEEp79LEQSHv28RBGe/kxEER7+3EQQnv9sRBAe//RTHbSIPsCA==""#,
-        vg_cfi!(".cfi_def_cfa_offset 16"),
+        vg_cfi!(".cfi_def_cfa_offset 24"),
         r#".base64 "TIkcJEiB7IgCAAA=""#,
-        vg_cfi!(".cfi_def_cfa_offset 664"),
+        vg_cfi!(".cfi_def_cfa_offset 672"),
         r#".base64 "xf5/hCRoAgAAxf5/hCRIAgAAxf5/hCQoAgAAxf5/hCQIAgAAxf5/hCToAQAAxf5/hCTIAQAAxf5/hCSoAQAAxf5/hCSIAQAAxf5/hCRoAQAAxf5/hCRIAQAAxf5/hCQoAQAAxf5/hCQIAQAAxf5/hCToAAAAxf5/hCTIAAAAxf5/hCSoAAAAxf5/hCSIAAAAxf5/RCRoxf5/RCRIxf5/RCQoxf5/RCQISIHEiAIAAA==""#,
-        vg_cfi!(".cfi_def_cfa_offset 16"),
+        vg_cfi!(".cfi_def_cfa_offset 24"),
         r#".base64 "SIPECA==""#,
+        vg_cfi!(".cfi_def_cfa_offset 16"),
+        r#".base64 "McAxyTHSMfYx/0UxwEUxyUUx0sX0R8ld""#,
         vg_cfi!(".cfi_def_cfa_offset 8"),
-        r#".base64 "McAxyTHSMfYx/0UxwEUxyUUx0sX0R8nD""#,
+        vg_cfi!(".cfi_same_value 6"),
+        r#".base64 "ww==""#,
         vg_cfi!(".cfi_endproc"),
         r".p2align 6",
         vg_keccak_f1600_avx512 = sym super::mldsa44::vg_keccak_f1600_avx512::vg_keccak_f1600_avx512,
@@ -674,20 +736,22 @@ pub const VG_SHAKE256_SQUEEZE_AVX512_FEATURES: verified_garbage_cpu::Features = 
 /// * `out` must be valid for reads and writes of `outlen` bytes.
 /// * `pos` must be at most 136.
 /// * `state` and `out` must not overlap each other (distinct Rust objects never do).
-/// * Neither `state` nor `out` may overlap the return address on the stack or the 656 bytes of stack below it, or wrap around the end of the address space (no Rust object does).
+/// * Neither `state` nor `out` may overlap the return address on the stack or the 664 bytes of stack below it, or wrap around the end of the address space (no Rust object does).
 /// * The CPU must support the `avx` and `avx512f` target features.
 #[unsafe(naked)]
 pub(crate) unsafe extern "sysv64" fn vg_shake256_squeeze_avx512(state: *mut [u64; 25], pos: usize, out: *mut u8, outlen: usize) -> usize {
     core::arch::naked_asm!(
         vg_cfi!(".cfi_startproc"),
         vg_cfi!(".cfi_undefined 3"),
-        vg_cfi!(".cfi_undefined 6"),
         vg_cfi!(".cfi_undefined 12"),
         vg_cfi!(".cfi_undefined 13"),
         vg_cfi!(".cfi_undefined 14"),
         vg_cfi!(".cfi_undefined 15"),
+        r#".base64 "VQ==""#,
+        vg_cfi!(".cfi_def_cfa_offset 16"),
+        vg_cfi!(".cfi_offset 6, -16"),
         r#".base64 "SIHsiAIAAA==""#,
-        vg_cfi!(".cfi_def_cfa_offset 656"),
+        vg_cfi!(".cfi_def_cfa_offset 664"),
         r#".base64 "SYngSYPACE2JwUmJyEiJ0UiJ8r6IAAAASYmZAAIAAEmJqQgCAABNiaEQAgAATYmpGAIAAE2JsSACAABNibkoAgAASIn7SIn1SYnUSYnNTYnGTYnPTYX2"
 je 20f
 21:
@@ -709,16 +773,19 @@ jmp 25f
 jne 21b
 20:
 .base64 "TIngSYufAAIAAEmLrwgCAABNi6cQAgAATYuvGAIAAE2LtyACAABNi78oAgAASIHEiAIAAA==""#,
-        vg_cfi!(".cfi_def_cfa_offset 8"),
+        vg_cfi!(".cfi_def_cfa_offset 16"),
         r#".base64 "xfnvwMXx78nF6e/SxeHv28XZ7+TF0e/txcnv9sXB7//EQTnvwMRBMe/JxEEp79LEQSHv28RBGe/kxEER7+3EQQnv9sRBAe//RTHbSIPsCA==""#,
-        vg_cfi!(".cfi_def_cfa_offset 16"),
+        vg_cfi!(".cfi_def_cfa_offset 24"),
         r#".base64 "TIkcJEiB7IgCAAA=""#,
-        vg_cfi!(".cfi_def_cfa_offset 664"),
+        vg_cfi!(".cfi_def_cfa_offset 672"),
         r#".base64 "xf5/hCRoAgAAxf5/hCRIAgAAxf5/hCQoAgAAxf5/hCQIAgAAxf5/hCToAQAAxf5/hCTIAQAAxf5/hCSoAQAAxf5/hCSIAQAAxf5/hCRoAQAAxf5/hCRIAQAAxf5/hCQoAQAAxf5/hCQIAQAAxf5/hCToAAAAxf5/hCTIAAAAxf5/hCSoAAAAxf5/hCSIAAAAxf5/RCRoxf5/RCRIxf5/RCQoxf5/RCQISIHEiAIAAA==""#,
-        vg_cfi!(".cfi_def_cfa_offset 16"),
+        vg_cfi!(".cfi_def_cfa_offset 24"),
         r#".base64 "SIPECA==""#,
+        vg_cfi!(".cfi_def_cfa_offset 16"),
+        r#".base64 "Mckx0jH2Mf9FMcBFMclFMdLF9EfJXQ==""#,
         vg_cfi!(".cfi_def_cfa_offset 8"),
-        r#".base64 "Mckx0jH2Mf9FMcBFMclFMdLF9EfJww==""#,
+        vg_cfi!(".cfi_same_value 6"),
+        r#".base64 "ww==""#,
         vg_cfi!(".cfi_endproc"),
         r".p2align 6",
         vg_keccak_f1600_avx512 = sym super::mldsa44::vg_keccak_f1600_avx512::vg_keccak_f1600_avx512,
@@ -737,19 +804,21 @@ jne 21b
 /// * `data` must be valid for reads of `len` bytes.
 /// * `pos` must be less than 144.
 /// * `state` must not overlap `data` (distinct Rust objects never do).
-/// * Neither `state` nor `data` may overlap the return address on the stack or the 656 bytes of stack below it, or wrap around the end of the address space (no Rust object does).
+/// * Neither `state` nor `data` may overlap the return address on the stack or the 664 bytes of stack below it, or wrap around the end of the address space (no Rust object does).
 #[unsafe(naked)]
 pub(crate) unsafe extern "sysv64" fn vg_sha3_224_update(state: *mut [u64; 25], pos: usize, data: *const u8, len: usize) -> usize {
     core::arch::naked_asm!(
         vg_cfi!(".cfi_startproc"),
         vg_cfi!(".cfi_undefined 3"),
-        vg_cfi!(".cfi_undefined 6"),
         vg_cfi!(".cfi_undefined 12"),
         vg_cfi!(".cfi_undefined 13"),
         vg_cfi!(".cfi_undefined 14"),
         vg_cfi!(".cfi_undefined 15"),
+        r#".base64 "VQ==""#,
+        vg_cfi!(".cfi_def_cfa_offset 16"),
+        vg_cfi!(".cfi_offset 6, -16"),
         r#".base64 "SIHsiAIAAA==""#,
-        vg_cfi!(".cfi_def_cfa_offset 656"),
+        vg_cfi!(".cfi_def_cfa_offset 664"),
         r#".base64 "SYngSYPACE2JwUmJyEiJ0UiJ8r6QAAAASYmZAAIAAEmJqQgCAABNiaEQAgAATYmpGAIAAE2JsSACAABNibkoAgAASIn7SIn1SYnUSYnNTYnGTYnPTYX2"
 je 20f
 21:
@@ -771,16 +840,19 @@ call {vg_keccak_f1600}
 jne 21b
 20:
 .base64 "TIngSYufAAIAAEmLrwgCAABNi6cQAgAATYuvGAIAAE2LtyACAABNi78oAgAASIHEiAIAAA==""#,
-        vg_cfi!(".cfi_def_cfa_offset 8"),
+        vg_cfi!(".cfi_def_cfa_offset 16"),
         r#".base64 "Zg/vwGYP78lmD+/SZg/v22YP7+RmD+/tZg/v9mYP7/9mRQ/vwGZFD+/JZkUP79JmRQ/v22ZFD+/kZkUP7+1mRQ/v9mZFD+//RTHbSIPsCA==""#,
-        vg_cfi!(".cfi_def_cfa_offset 16"),
+        vg_cfi!(".cfi_def_cfa_offset 24"),
         r#".base64 "TIkcJEiB7IgCAAA=""#,
-        vg_cfi!(".cfi_def_cfa_offset 664"),
+        vg_cfi!(".cfi_def_cfa_offset 672"),
         r#".base64 "8w9/hCR4AgAA8w9/hCRoAgAA8w9/hCRYAgAA8w9/hCRIAgAA8w9/hCQ4AgAA8w9/hCQoAgAA8w9/hCQYAgAA8w9/hCQIAgAA8w9/hCT4AQAA8w9/hCToAQAA8w9/hCTYAQAA8w9/hCTIAQAA8w9/hCS4AQAA8w9/hCSoAQAA8w9/hCSYAQAA8w9/hCSIAQAA8w9/hCR4AQAA8w9/hCRoAQAA8w9/hCRYAQAA8w9/hCRIAQAA8w9/hCQ4AQAA8w9/hCQoAQAA8w9/hCQYAQAA8w9/hCQIAQAA8w9/hCT4AAAA8w9/hCToAAAA8w9/hCTYAAAA8w9/hCTIAAAA8w9/hCS4AAAA8w9/hCSoAAAA8w9/hCSYAAAA8w9/hCSIAAAA8w9/RCR48w9/RCRo8w9/RCRY8w9/RCRI8w9/RCQ48w9/RCQo8w9/RCQY8w9/RCQISIHEiAIAAA==""#,
-        vg_cfi!(".cfi_def_cfa_offset 16"),
+        vg_cfi!(".cfi_def_cfa_offset 24"),
         r#".base64 "SIPECA==""#,
+        vg_cfi!(".cfi_def_cfa_offset 16"),
+        r#".base64 "Mckx0jH2Mf9FMcBFMclFMdJd""#,
         vg_cfi!(".cfi_def_cfa_offset 8"),
-        r#".base64 "Mckx0jH2Mf9FMcBFMclFMdLD""#,
+        vg_cfi!(".cfi_same_value 6"),
+        r#".base64 "ww==""#,
         vg_cfi!(".cfi_endproc"),
         r".p2align 6",
         vg_keccak_f1600 = sym super::ed448::vg_keccak_f1600::vg_keccak_f1600,
@@ -800,32 +872,37 @@ jne 21b
 /// * `pos` must be less than 144.
 /// * The contents of `state` on return are unspecified.
 /// * `state` and `out` must not overlap each other (distinct Rust objects never do).
-/// * Neither `state` nor `out` may overlap the return address on the stack or the 680 bytes of stack below it, or wrap around the end of the address space (no Rust object does).
+/// * Neither `state` nor `out` may overlap the return address on the stack or the 688 bytes of stack below it, or wrap around the end of the address space (no Rust object does).
 #[unsafe(naked)]
 pub(crate) unsafe extern "sysv64" fn vg_sha3_224_finalize(state: *mut [u64; 25], pos: usize, out: *mut [u8; 28]) {
     core::arch::naked_asm!(
         vg_cfi!(".cfi_startproc"),
         vg_cfi!(".cfi_undefined 3"),
-        vg_cfi!(".cfi_undefined 6"),
         vg_cfi!(".cfi_undefined 12"),
         vg_cfi!(".cfi_undefined 13"),
         vg_cfi!(".cfi_undefined 14"),
         vg_cfi!(".cfi_undefined 15"),
+        r#".base64 "VQ==""#,
+        vg_cfi!(".cfi_def_cfa_offset 16"),
+        vg_cfi!(".cfi_offset 6, -16"),
         r#".base64 "SIHsmAIAAA==""#,
-        vg_cfi!(".cfi_def_cfa_offset 672"),
+        vg_cfi!(".cfi_def_cfa_offset 680"),
         r#".base64 "SInhSIPBCEyJoYACAABIiamIAgAASYnMSInVSInyvpAAAAC5BgAAAE2J4A=="
 call {vg_keccak_pad_scratch}
 .base64 "SIsHSIlFAEiLRwhIiUUISItHEEiJRRCLRxiJRRhJi6wkiAIAAE2LpCSAAgAASIHEmAIAAA==""#,
-        vg_cfi!(".cfi_def_cfa_offset 8"),
+        vg_cfi!(".cfi_def_cfa_offset 16"),
         r#".base64 "Zg/vwGYP78lmD+/SZg/v22YP7+RmD+/tZg/v9mYP7/9mRQ/vwGZFD+/JZkUP79JmRQ/v22ZFD+/kZkUP7+1mRQ/v9mZFD+//RTHbSIPsCA==""#,
-        vg_cfi!(".cfi_def_cfa_offset 16"),
+        vg_cfi!(".cfi_def_cfa_offset 24"),
         r#".base64 "TIkcJEiB7KACAAA=""#,
-        vg_cfi!(".cfi_def_cfa_offset 688"),
+        vg_cfi!(".cfi_def_cfa_offset 696"),
         r#".base64 "8w9/hCSQAgAA8w9/hCSAAgAA8w9/hCRwAgAA8w9/hCRgAgAA8w9/hCRQAgAA8w9/hCRAAgAA8w9/hCQwAgAA8w9/hCQgAgAA8w9/hCQQAgAA8w9/hCQAAgAA8w9/hCTwAQAA8w9/hCTgAQAA8w9/hCTQAQAA8w9/hCTAAQAA8w9/hCSwAQAA8w9/hCSgAQAA8w9/hCSQAQAA8w9/hCSAAQAA8w9/hCRwAQAA8w9/hCRgAQAA8w9/hCRQAQAA8w9/hCRAAQAA8w9/hCQwAQAA8w9/hCQgAQAA8w9/hCQQAQAA8w9/hCQAAQAA8w9/hCTwAAAA8w9/hCTgAAAA8w9/hCTQAAAA8w9/hCTAAAAA8w9/hCSwAAAA8w9/hCSgAAAA8w9/hCSQAAAA8w9/hCSAAAAA8w9/RCRw8w9/RCRg8w9/RCRQ8w9/RCRA8w9/RCQw8w9/RCQg8w9/RCQQ8w9/BCRIgcSgAgAA""#,
-        vg_cfi!(".cfi_def_cfa_offset 16"),
+        vg_cfi!(".cfi_def_cfa_offset 24"),
         r#".base64 "SIPECA==""#,
+        vg_cfi!(".cfi_def_cfa_offset 16"),
+        r#".base64 "McAxyTHSMfYx/0UxwEUxyUUx0l0=""#,
         vg_cfi!(".cfi_def_cfa_offset 8"),
-        r#".base64 "McAxyTHSMfYx/0UxwEUxyUUx0sM=""#,
+        vg_cfi!(".cfi_same_value 6"),
+        r#".base64 "ww==""#,
         vg_cfi!(".cfi_endproc"),
         r".p2align 6",
         vg_keccak_pad_scratch = sym super::ed448::vg_keccak_pad_scratch::vg_keccak_pad_scratch,
@@ -844,19 +921,21 @@ call {vg_keccak_pad_scratch}
 /// * `data` must be valid for reads of `len` bytes.
 /// * `pos` must be less than 136.
 /// * `state` must not overlap `data` (distinct Rust objects never do).
-/// * Neither `state` nor `data` may overlap the return address on the stack or the 656 bytes of stack below it, or wrap around the end of the address space (no Rust object does).
+/// * Neither `state` nor `data` may overlap the return address on the stack or the 664 bytes of stack below it, or wrap around the end of the address space (no Rust object does).
 #[unsafe(naked)]
 pub(crate) unsafe extern "sysv64" fn vg_sha3_256_update(state: *mut [u64; 25], pos: usize, data: *const u8, len: usize) -> usize {
     core::arch::naked_asm!(
         vg_cfi!(".cfi_startproc"),
         vg_cfi!(".cfi_undefined 3"),
-        vg_cfi!(".cfi_undefined 6"),
         vg_cfi!(".cfi_undefined 12"),
         vg_cfi!(".cfi_undefined 13"),
         vg_cfi!(".cfi_undefined 14"),
         vg_cfi!(".cfi_undefined 15"),
+        r#".base64 "VQ==""#,
+        vg_cfi!(".cfi_def_cfa_offset 16"),
+        vg_cfi!(".cfi_offset 6, -16"),
         r#".base64 "SIHsiAIAAA==""#,
-        vg_cfi!(".cfi_def_cfa_offset 656"),
+        vg_cfi!(".cfi_def_cfa_offset 664"),
         r#".base64 "SYngSYPACE2JwUmJyEiJ0UiJ8r6IAAAASYmZAAIAAEmJqQgCAABNiaEQAgAATYmpGAIAAE2JsSACAABNibkoAgAASIn7SIn1SYnUSYnNTYnGTYnPTYX2"
 je 20f
 21:
@@ -878,16 +957,19 @@ call {vg_keccak_f1600}
 jne 21b
 20:
 .base64 "TIngSYufAAIAAEmLrwgCAABNi6cQAgAATYuvGAIAAE2LtyACAABNi78oAgAASIHEiAIAAA==""#,
-        vg_cfi!(".cfi_def_cfa_offset 8"),
+        vg_cfi!(".cfi_def_cfa_offset 16"),
         r#".base64 "Zg/vwGYP78lmD+/SZg/v22YP7+RmD+/tZg/v9mYP7/9mRQ/vwGZFD+/JZkUP79JmRQ/v22ZFD+/kZkUP7+1mRQ/v9mZFD+//RTHbSIPsCA==""#,
-        vg_cfi!(".cfi_def_cfa_offset 16"),
+        vg_cfi!(".cfi_def_cfa_offset 24"),
         r#".base64 "TIkcJEiB7IgCAAA=""#,
-        vg_cfi!(".cfi_def_cfa_offset 664"),
+        vg_cfi!(".cfi_def_cfa_offset 672"),
         r#".base64 "8w9/hCR4AgAA8w9/hCRoAgAA8w9/hCRYAgAA8w9/hCRIAgAA8w9/hCQ4AgAA8w9/hCQoAgAA8w9/hCQYAgAA8w9/hCQIAgAA8w9/hCT4AQAA8w9/hCToAQAA8w9/hCTYAQAA8w9/hCTIAQAA8w9/hCS4AQAA8w9/hCSoAQAA8w9/hCSYAQAA8w9/hCSIAQAA8w9/hCR4AQAA8w9/hCRoAQAA8w9/hCRYAQAA8w9/hCRIAQAA8w9/hCQ4AQAA8w9/hCQoAQAA8w9/hCQYAQAA8w9/hCQIAQAA8w9/hCT4AAAA8w9/hCToAAAA8w9/hCTYAAAA8w9/hCTIAAAA8w9/hCS4AAAA8w9/hCSoAAAA8w9/hCSYAAAA8w9/hCSIAAAA8w9/RCR48w9/RCRo8w9/RCRY8w9/RCRI8w9/RCQ48w9/RCQo8w9/RCQY8w9/RCQISIHEiAIAAA==""#,
-        vg_cfi!(".cfi_def_cfa_offset 16"),
+        vg_cfi!(".cfi_def_cfa_offset 24"),
         r#".base64 "SIPECA==""#,
+        vg_cfi!(".cfi_def_cfa_offset 16"),
+        r#".base64 "Mckx0jH2Mf9FMcBFMclFMdJd""#,
         vg_cfi!(".cfi_def_cfa_offset 8"),
-        r#".base64 "Mckx0jH2Mf9FMcBFMclFMdLD""#,
+        vg_cfi!(".cfi_same_value 6"),
+        r#".base64 "ww==""#,
         vg_cfi!(".cfi_endproc"),
         r".p2align 6",
         vg_keccak_f1600 = sym super::ed448::vg_keccak_f1600::vg_keccak_f1600,
@@ -907,32 +989,37 @@ jne 21b
 /// * `pos` must be less than 136.
 /// * The contents of `state` on return are unspecified.
 /// * `state` and `out` must not overlap each other (distinct Rust objects never do).
-/// * Neither `state` nor `out` may overlap the return address on the stack or the 680 bytes of stack below it, or wrap around the end of the address space (no Rust object does).
+/// * Neither `state` nor `out` may overlap the return address on the stack or the 688 bytes of stack below it, or wrap around the end of the address space (no Rust object does).
 #[unsafe(naked)]
 pub(crate) unsafe extern "sysv64" fn vg_sha3_256_finalize(state: *mut [u64; 25], pos: usize, out: *mut [u8; 32]) {
     core::arch::naked_asm!(
         vg_cfi!(".cfi_startproc"),
         vg_cfi!(".cfi_undefined 3"),
-        vg_cfi!(".cfi_undefined 6"),
         vg_cfi!(".cfi_undefined 12"),
         vg_cfi!(".cfi_undefined 13"),
         vg_cfi!(".cfi_undefined 14"),
         vg_cfi!(".cfi_undefined 15"),
+        r#".base64 "VQ==""#,
+        vg_cfi!(".cfi_def_cfa_offset 16"),
+        vg_cfi!(".cfi_offset 6, -16"),
         r#".base64 "SIHsmAIAAA==""#,
-        vg_cfi!(".cfi_def_cfa_offset 672"),
+        vg_cfi!(".cfi_def_cfa_offset 680"),
         r#".base64 "SInhSIPBCEyJoYACAABIiamIAgAASYnMSInVSInyvogAAAC5BgAAAE2J4A=="
 call {vg_keccak_pad_scratch}
 .base64 "SIsHSIlFAEiLRwhIiUUISItHEEiJRRBIi0cYSIlFGEmLrCSIAgAATYukJIACAABIgcSYAgAA""#,
-        vg_cfi!(".cfi_def_cfa_offset 8"),
+        vg_cfi!(".cfi_def_cfa_offset 16"),
         r#".base64 "Zg/vwGYP78lmD+/SZg/v22YP7+RmD+/tZg/v9mYP7/9mRQ/vwGZFD+/JZkUP79JmRQ/v22ZFD+/kZkUP7+1mRQ/v9mZFD+//RTHbSIPsCA==""#,
-        vg_cfi!(".cfi_def_cfa_offset 16"),
+        vg_cfi!(".cfi_def_cfa_offset 24"),
         r#".base64 "TIkcJEiB7KACAAA=""#,
-        vg_cfi!(".cfi_def_cfa_offset 688"),
+        vg_cfi!(".cfi_def_cfa_offset 696"),
         r#".base64 "8w9/hCSQAgAA8w9/hCSAAgAA8w9/hCRwAgAA8w9/hCRgAgAA8w9/hCRQAgAA8w9/hCRAAgAA8w9/hCQwAgAA8w9/hCQgAgAA8w9/hCQQAgAA8w9/hCQAAgAA8w9/hCTwAQAA8w9/hCTgAQAA8w9/hCTQAQAA8w9/hCTAAQAA8w9/hCSwAQAA8w9/hCSgAQAA8w9/hCSQAQAA8w9/hCSAAQAA8w9/hCRwAQAA8w9/hCRgAQAA8w9/hCRQAQAA8w9/hCRAAQAA8w9/hCQwAQAA8w9/hCQgAQAA8w9/hCQQAQAA8w9/hCQAAQAA8w9/hCTwAAAA8w9/hCTgAAAA8w9/hCTQAAAA8w9/hCTAAAAA8w9/hCSwAAAA8w9/hCSgAAAA8w9/hCSQAAAA8w9/hCSAAAAA8w9/RCRw8w9/RCRg8w9/RCRQ8w9/RCRA8w9/RCQw8w9/RCQg8w9/RCQQ8w9/BCRIgcSgAgAA""#,
-        vg_cfi!(".cfi_def_cfa_offset 16"),
+        vg_cfi!(".cfi_def_cfa_offset 24"),
         r#".base64 "SIPECA==""#,
+        vg_cfi!(".cfi_def_cfa_offset 16"),
+        r#".base64 "McAxyTHSMfYx/0UxwEUxyUUx0l0=""#,
         vg_cfi!(".cfi_def_cfa_offset 8"),
-        r#".base64 "McAxyTHSMfYx/0UxwEUxyUUx0sM=""#,
+        vg_cfi!(".cfi_same_value 6"),
+        r#".base64 "ww==""#,
         vg_cfi!(".cfi_endproc"),
         r".p2align 6",
         vg_keccak_pad_scratch = sym super::ed448::vg_keccak_pad_scratch::vg_keccak_pad_scratch,
@@ -951,19 +1038,21 @@ call {vg_keccak_pad_scratch}
 /// * `data` must be valid for reads of `len` bytes.
 /// * `pos` must be less than 104.
 /// * `state` must not overlap `data` (distinct Rust objects never do).
-/// * Neither `state` nor `data` may overlap the return address on the stack or the 656 bytes of stack below it, or wrap around the end of the address space (no Rust object does).
+/// * Neither `state` nor `data` may overlap the return address on the stack or the 664 bytes of stack below it, or wrap around the end of the address space (no Rust object does).
 #[unsafe(naked)]
 pub(crate) unsafe extern "sysv64" fn vg_sha3_384_update(state: *mut [u64; 25], pos: usize, data: *const u8, len: usize) -> usize {
     core::arch::naked_asm!(
         vg_cfi!(".cfi_startproc"),
         vg_cfi!(".cfi_undefined 3"),
-        vg_cfi!(".cfi_undefined 6"),
         vg_cfi!(".cfi_undefined 12"),
         vg_cfi!(".cfi_undefined 13"),
         vg_cfi!(".cfi_undefined 14"),
         vg_cfi!(".cfi_undefined 15"),
+        r#".base64 "VQ==""#,
+        vg_cfi!(".cfi_def_cfa_offset 16"),
+        vg_cfi!(".cfi_offset 6, -16"),
         r#".base64 "SIHsiAIAAA==""#,
-        vg_cfi!(".cfi_def_cfa_offset 656"),
+        vg_cfi!(".cfi_def_cfa_offset 664"),
         r#".base64 "SYngSYPACE2JwUmJyEiJ0UiJ8r5oAAAASYmZAAIAAEmJqQgCAABNiaEQAgAATYmpGAIAAE2JsSACAABNibkoAgAASIn7SIn1SYnUSYnNTYnGTYnPTYX2"
 je 20f
 21:
@@ -985,16 +1074,19 @@ call {vg_keccak_f1600}
 jne 21b
 20:
 .base64 "TIngSYufAAIAAEmLrwgCAABNi6cQAgAATYuvGAIAAE2LtyACAABNi78oAgAASIHEiAIAAA==""#,
-        vg_cfi!(".cfi_def_cfa_offset 8"),
+        vg_cfi!(".cfi_def_cfa_offset 16"),
         r#".base64 "Zg/vwGYP78lmD+/SZg/v22YP7+RmD+/tZg/v9mYP7/9mRQ/vwGZFD+/JZkUP79JmRQ/v22ZFD+/kZkUP7+1mRQ/v9mZFD+//RTHbSIPsCA==""#,
-        vg_cfi!(".cfi_def_cfa_offset 16"),
+        vg_cfi!(".cfi_def_cfa_offset 24"),
         r#".base64 "TIkcJEiB7IgCAAA=""#,
-        vg_cfi!(".cfi_def_cfa_offset 664"),
+        vg_cfi!(".cfi_def_cfa_offset 672"),
         r#".base64 "8w9/hCR4AgAA8w9/hCRoAgAA8w9/hCRYAgAA8w9/hCRIAgAA8w9/hCQ4AgAA8w9/hCQoAgAA8w9/hCQYAgAA8w9/hCQIAgAA8w9/hCT4AQAA8w9/hCToAQAA8w9/hCTYAQAA8w9/hCTIAQAA8w9/hCS4AQAA8w9/hCSoAQAA8w9/hCSYAQAA8w9/hCSIAQAA8w9/hCR4AQAA8w9/hCRoAQAA8w9/hCRYAQAA8w9/hCRIAQAA8w9/hCQ4AQAA8w9/hCQoAQAA8w9/hCQYAQAA8w9/hCQIAQAA8w9/hCT4AAAA8w9/hCToAAAA8w9/hCTYAAAA8w9/hCTIAAAA8w9/hCS4AAAA8w9/hCSoAAAA8w9/hCSYAAAA8w9/hCSIAAAA8w9/RCR48w9/RCRo8w9/RCRY8w9/RCRI8w9/RCQ48w9/RCQo8w9/RCQY8w9/RCQISIHEiAIAAA==""#,
-        vg_cfi!(".cfi_def_cfa_offset 16"),
+        vg_cfi!(".cfi_def_cfa_offset 24"),
         r#".base64 "SIPECA==""#,
+        vg_cfi!(".cfi_def_cfa_offset 16"),
+        r#".base64 "Mckx0jH2Mf9FMcBFMclFMdJd""#,
         vg_cfi!(".cfi_def_cfa_offset 8"),
-        r#".base64 "Mckx0jH2Mf9FMcBFMclFMdLD""#,
+        vg_cfi!(".cfi_same_value 6"),
+        r#".base64 "ww==""#,
         vg_cfi!(".cfi_endproc"),
         r".p2align 6",
         vg_keccak_f1600 = sym super::ed448::vg_keccak_f1600::vg_keccak_f1600,
@@ -1014,32 +1106,37 @@ jne 21b
 /// * `pos` must be less than 104.
 /// * The contents of `state` on return are unspecified.
 /// * `state` and `out` must not overlap each other (distinct Rust objects never do).
-/// * Neither `state` nor `out` may overlap the return address on the stack or the 680 bytes of stack below it, or wrap around the end of the address space (no Rust object does).
+/// * Neither `state` nor `out` may overlap the return address on the stack or the 688 bytes of stack below it, or wrap around the end of the address space (no Rust object does).
 #[unsafe(naked)]
 pub(crate) unsafe extern "sysv64" fn vg_sha3_384_finalize(state: *mut [u64; 25], pos: usize, out: *mut [u8; 48]) {
     core::arch::naked_asm!(
         vg_cfi!(".cfi_startproc"),
         vg_cfi!(".cfi_undefined 3"),
-        vg_cfi!(".cfi_undefined 6"),
         vg_cfi!(".cfi_undefined 12"),
         vg_cfi!(".cfi_undefined 13"),
         vg_cfi!(".cfi_undefined 14"),
         vg_cfi!(".cfi_undefined 15"),
+        r#".base64 "VQ==""#,
+        vg_cfi!(".cfi_def_cfa_offset 16"),
+        vg_cfi!(".cfi_offset 6, -16"),
         r#".base64 "SIHsmAIAAA==""#,
-        vg_cfi!(".cfi_def_cfa_offset 672"),
+        vg_cfi!(".cfi_def_cfa_offset 680"),
         r#".base64 "SInhSIPBCEyJoYACAABIiamIAgAASYnMSInVSInyvmgAAAC5BgAAAE2J4A=="
 call {vg_keccak_pad_scratch}
 .base64 "SIsHSIlFAEiLRwhIiUUISItHEEiJRRBIi0cYSIlFGEiLRyBIiUUgSItHKEiJRShJi6wkiAIAAE2LpCSAAgAASIHEmAIAAA==""#,
-        vg_cfi!(".cfi_def_cfa_offset 8"),
+        vg_cfi!(".cfi_def_cfa_offset 16"),
         r#".base64 "Zg/vwGYP78lmD+/SZg/v22YP7+RmD+/tZg/v9mYP7/9mRQ/vwGZFD+/JZkUP79JmRQ/v22ZFD+/kZkUP7+1mRQ/v9mZFD+//RTHbSIPsCA==""#,
-        vg_cfi!(".cfi_def_cfa_offset 16"),
+        vg_cfi!(".cfi_def_cfa_offset 24"),
         r#".base64 "TIkcJEiB7KACAAA=""#,
-        vg_cfi!(".cfi_def_cfa_offset 688"),
+        vg_cfi!(".cfi_def_cfa_offset 696"),
         r#".base64 "8w9/hCSQAgAA8w9/hCSAAgAA8w9/hCRwAgAA8w9/hCRgAgAA8w9/hCRQAgAA8w9/hCRAAgAA8w9/hCQwAgAA8w9/hCQgAgAA8w9/hCQQAgAA8w9/hCQAAgAA8w9/hCTwAQAA8w9/hCTgAQAA8w9/hCTQAQAA8w9/hCTAAQAA8w9/hCSwAQAA8w9/hCSgAQAA8w9/hCSQAQAA8w9/hCSAAQAA8w9/hCRwAQAA8w9/hCRgAQAA8w9/hCRQAQAA8w9/hCRAAQAA8w9/hCQwAQAA8w9/hCQgAQAA8w9/hCQQAQAA8w9/hCQAAQAA8w9/hCTwAAAA8w9/hCTgAAAA8w9/hCTQAAAA8w9/hCTAAAAA8w9/hCSwAAAA8w9/hCSgAAAA8w9/hCSQAAAA8w9/hCSAAAAA8w9/RCRw8w9/RCRg8w9/RCRQ8w9/RCRA8w9/RCQw8w9/RCQg8w9/RCQQ8w9/BCRIgcSgAgAA""#,
-        vg_cfi!(".cfi_def_cfa_offset 16"),
+        vg_cfi!(".cfi_def_cfa_offset 24"),
         r#".base64 "SIPECA==""#,
+        vg_cfi!(".cfi_def_cfa_offset 16"),
+        r#".base64 "McAxyTHSMfYx/0UxwEUxyUUx0l0=""#,
         vg_cfi!(".cfi_def_cfa_offset 8"),
-        r#".base64 "McAxyTHSMfYx/0UxwEUxyUUx0sM=""#,
+        vg_cfi!(".cfi_same_value 6"),
+        r#".base64 "ww==""#,
         vg_cfi!(".cfi_endproc"),
         r".p2align 6",
         vg_keccak_pad_scratch = sym super::ed448::vg_keccak_pad_scratch::vg_keccak_pad_scratch,
@@ -1058,19 +1155,21 @@ call {vg_keccak_pad_scratch}
 /// * `data` must be valid for reads of `len` bytes.
 /// * `pos` must be less than 72.
 /// * `state` must not overlap `data` (distinct Rust objects never do).
-/// * Neither `state` nor `data` may overlap the return address on the stack or the 656 bytes of stack below it, or wrap around the end of the address space (no Rust object does).
+/// * Neither `state` nor `data` may overlap the return address on the stack or the 664 bytes of stack below it, or wrap around the end of the address space (no Rust object does).
 #[unsafe(naked)]
 pub(crate) unsafe extern "sysv64" fn vg_sha3_512_update(state: *mut [u64; 25], pos: usize, data: *const u8, len: usize) -> usize {
     core::arch::naked_asm!(
         vg_cfi!(".cfi_startproc"),
         vg_cfi!(".cfi_undefined 3"),
-        vg_cfi!(".cfi_undefined 6"),
         vg_cfi!(".cfi_undefined 12"),
         vg_cfi!(".cfi_undefined 13"),
         vg_cfi!(".cfi_undefined 14"),
         vg_cfi!(".cfi_undefined 15"),
+        r#".base64 "VQ==""#,
+        vg_cfi!(".cfi_def_cfa_offset 16"),
+        vg_cfi!(".cfi_offset 6, -16"),
         r#".base64 "SIHsiAIAAA==""#,
-        vg_cfi!(".cfi_def_cfa_offset 656"),
+        vg_cfi!(".cfi_def_cfa_offset 664"),
         r#".base64 "SYngSYPACE2JwUmJyEiJ0UiJ8r5IAAAASYmZAAIAAEmJqQgCAABNiaEQAgAATYmpGAIAAE2JsSACAABNibkoAgAASIn7SIn1SYnUSYnNTYnGTYnPTYX2"
 je 20f
 21:
@@ -1092,16 +1191,19 @@ call {vg_keccak_f1600}
 jne 21b
 20:
 .base64 "TIngSYufAAIAAEmLrwgCAABNi6cQAgAATYuvGAIAAE2LtyACAABNi78oAgAASIHEiAIAAA==""#,
-        vg_cfi!(".cfi_def_cfa_offset 8"),
+        vg_cfi!(".cfi_def_cfa_offset 16"),
         r#".base64 "Zg/vwGYP78lmD+/SZg/v22YP7+RmD+/tZg/v9mYP7/9mRQ/vwGZFD+/JZkUP79JmRQ/v22ZFD+/kZkUP7+1mRQ/v9mZFD+//RTHbSIPsCA==""#,
-        vg_cfi!(".cfi_def_cfa_offset 16"),
+        vg_cfi!(".cfi_def_cfa_offset 24"),
         r#".base64 "TIkcJEiB7IgCAAA=""#,
-        vg_cfi!(".cfi_def_cfa_offset 664"),
+        vg_cfi!(".cfi_def_cfa_offset 672"),
         r#".base64 "8w9/hCR4AgAA8w9/hCRoAgAA8w9/hCRYAgAA8w9/hCRIAgAA8w9/hCQ4AgAA8w9/hCQoAgAA8w9/hCQYAgAA8w9/hCQIAgAA8w9/hCT4AQAA8w9/hCToAQAA8w9/hCTYAQAA8w9/hCTIAQAA8w9/hCS4AQAA8w9/hCSoAQAA8w9/hCSYAQAA8w9/hCSIAQAA8w9/hCR4AQAA8w9/hCRoAQAA8w9/hCRYAQAA8w9/hCRIAQAA8w9/hCQ4AQAA8w9/hCQoAQAA8w9/hCQYAQAA8w9/hCQIAQAA8w9/hCT4AAAA8w9/hCToAAAA8w9/hCTYAAAA8w9/hCTIAAAA8w9/hCS4AAAA8w9/hCSoAAAA8w9/hCSYAAAA8w9/hCSIAAAA8w9/RCR48w9/RCRo8w9/RCRY8w9/RCRI8w9/RCQ48w9/RCQo8w9/RCQY8w9/RCQISIHEiAIAAA==""#,
-        vg_cfi!(".cfi_def_cfa_offset 16"),
+        vg_cfi!(".cfi_def_cfa_offset 24"),
         r#".base64 "SIPECA==""#,
+        vg_cfi!(".cfi_def_cfa_offset 16"),
+        r#".base64 "Mckx0jH2Mf9FMcBFMclFMdJd""#,
         vg_cfi!(".cfi_def_cfa_offset 8"),
-        r#".base64 "Mckx0jH2Mf9FMcBFMclFMdLD""#,
+        vg_cfi!(".cfi_same_value 6"),
+        r#".base64 "ww==""#,
         vg_cfi!(".cfi_endproc"),
         r".p2align 6",
         vg_keccak_f1600 = sym super::ed448::vg_keccak_f1600::vg_keccak_f1600,
@@ -1121,32 +1223,37 @@ jne 21b
 /// * `pos` must be less than 72.
 /// * The contents of `state` on return are unspecified.
 /// * `state` and `out` must not overlap each other (distinct Rust objects never do).
-/// * Neither `state` nor `out` may overlap the return address on the stack or the 680 bytes of stack below it, or wrap around the end of the address space (no Rust object does).
+/// * Neither `state` nor `out` may overlap the return address on the stack or the 688 bytes of stack below it, or wrap around the end of the address space (no Rust object does).
 #[unsafe(naked)]
 pub(crate) unsafe extern "sysv64" fn vg_sha3_512_finalize(state: *mut [u64; 25], pos: usize, out: *mut [u8; 64]) {
     core::arch::naked_asm!(
         vg_cfi!(".cfi_startproc"),
         vg_cfi!(".cfi_undefined 3"),
-        vg_cfi!(".cfi_undefined 6"),
         vg_cfi!(".cfi_undefined 12"),
         vg_cfi!(".cfi_undefined 13"),
         vg_cfi!(".cfi_undefined 14"),
         vg_cfi!(".cfi_undefined 15"),
+        r#".base64 "VQ==""#,
+        vg_cfi!(".cfi_def_cfa_offset 16"),
+        vg_cfi!(".cfi_offset 6, -16"),
         r#".base64 "SIHsmAIAAA==""#,
-        vg_cfi!(".cfi_def_cfa_offset 672"),
+        vg_cfi!(".cfi_def_cfa_offset 680"),
         r#".base64 "SInhSIPBCEyJoYACAABIiamIAgAASYnMSInVSInyvkgAAAC5BgAAAE2J4A=="
 call {vg_keccak_pad_scratch}
 .base64 "SIsHSIlFAEiLRwhIiUUISItHEEiJRRBIi0cYSIlFGEiLRyBIiUUgSItHKEiJRShIi0cwSIlFMEiLRzhIiUU4SYusJIgCAABNi6QkgAIAAEiBxJgCAAA=""#,
-        vg_cfi!(".cfi_def_cfa_offset 8"),
+        vg_cfi!(".cfi_def_cfa_offset 16"),
         r#".base64 "Zg/vwGYP78lmD+/SZg/v22YP7+RmD+/tZg/v9mYP7/9mRQ/vwGZFD+/JZkUP79JmRQ/v22ZFD+/kZkUP7+1mRQ/v9mZFD+//RTHbSIPsCA==""#,
-        vg_cfi!(".cfi_def_cfa_offset 16"),
+        vg_cfi!(".cfi_def_cfa_offset 24"),
         r#".base64 "TIkcJEiB7KACAAA=""#,
-        vg_cfi!(".cfi_def_cfa_offset 688"),
+        vg_cfi!(".cfi_def_cfa_offset 696"),
         r#".base64 "8w9/hCSQAgAA8w9/hCSAAgAA8w9/hCRwAgAA8w9/hCRgAgAA8w9/hCRQAgAA8w9/hCRAAgAA8w9/hCQwAgAA8w9/hCQgAgAA8w9/hCQQAgAA8w9/hCQAAgAA8w9/hCTwAQAA8w9/hCTgAQAA8w9/hCTQAQAA8w9/hCTAAQAA8w9/hCSwAQAA8w9/hCSgAQAA8w9/hCSQAQAA8w9/hCSAAQAA8w9/hCRwAQAA8w9/hCRgAQAA8w9/hCRQAQAA8w9/hCRAAQAA8w9/hCQwAQAA8w9/hCQgAQAA8w9/hCQQAQAA8w9/hCQAAQAA8w9/hCTwAAAA8w9/hCTgAAAA8w9/hCTQAAAA8w9/hCTAAAAA8w9/hCSwAAAA8w9/hCSgAAAA8w9/hCSQAAAA8w9/hCSAAAAA8w9/RCRw8w9/RCRg8w9/RCRQ8w9/RCRA8w9/RCQw8w9/RCQg8w9/RCQQ8w9/BCRIgcSgAgAA""#,
-        vg_cfi!(".cfi_def_cfa_offset 16"),
+        vg_cfi!(".cfi_def_cfa_offset 24"),
         r#".base64 "SIPECA==""#,
+        vg_cfi!(".cfi_def_cfa_offset 16"),
+        r#".base64 "McAxyTHSMfYx/0UxwEUxyUUx0l0=""#,
         vg_cfi!(".cfi_def_cfa_offset 8"),
-        r#".base64 "McAxyTHSMfYx/0UxwEUxyUUx0sM=""#,
+        vg_cfi!(".cfi_same_value 6"),
+        r#".base64 "ww==""#,
         vg_cfi!(".cfi_endproc"),
         r".p2align 6",
         vg_keccak_pad_scratch = sym super::ed448::vg_keccak_pad_scratch::vg_keccak_pad_scratch,
@@ -1165,19 +1272,21 @@ call {vg_keccak_pad_scratch}
 /// * `data` must be valid for reads of `len` bytes.
 /// * `pos` must be less than 168.
 /// * `state` must not overlap `data` (distinct Rust objects never do).
-/// * Neither `state` nor `data` may overlap the return address on the stack or the 656 bytes of stack below it, or wrap around the end of the address space (no Rust object does).
+/// * Neither `state` nor `data` may overlap the return address on the stack or the 664 bytes of stack below it, or wrap around the end of the address space (no Rust object does).
 #[unsafe(naked)]
 pub(crate) unsafe extern "sysv64" fn vg_shake128_update(state: *mut [u64; 25], pos: usize, data: *const u8, len: usize) -> usize {
     core::arch::naked_asm!(
         vg_cfi!(".cfi_startproc"),
         vg_cfi!(".cfi_undefined 3"),
-        vg_cfi!(".cfi_undefined 6"),
         vg_cfi!(".cfi_undefined 12"),
         vg_cfi!(".cfi_undefined 13"),
         vg_cfi!(".cfi_undefined 14"),
         vg_cfi!(".cfi_undefined 15"),
+        r#".base64 "VQ==""#,
+        vg_cfi!(".cfi_def_cfa_offset 16"),
+        vg_cfi!(".cfi_offset 6, -16"),
         r#".base64 "SIHsiAIAAA==""#,
-        vg_cfi!(".cfi_def_cfa_offset 656"),
+        vg_cfi!(".cfi_def_cfa_offset 664"),
         r#".base64 "SYngSYPACE2JwUmJyEiJ0UiJ8r6oAAAASYmZAAIAAEmJqQgCAABNiaEQAgAATYmpGAIAAE2JsSACAABNibkoAgAASIn7SIn1SYnUSYnNTYnGTYnPTYX2"
 je 20f
 21:
@@ -1199,16 +1308,19 @@ call {vg_keccak_f1600}
 jne 21b
 20:
 .base64 "TIngSYufAAIAAEmLrwgCAABNi6cQAgAATYuvGAIAAE2LtyACAABNi78oAgAASIHEiAIAAA==""#,
-        vg_cfi!(".cfi_def_cfa_offset 8"),
+        vg_cfi!(".cfi_def_cfa_offset 16"),
         r#".base64 "Zg/vwGYP78lmD+/SZg/v22YP7+RmD+/tZg/v9mYP7/9mRQ/vwGZFD+/JZkUP79JmRQ/v22ZFD+/kZkUP7+1mRQ/v9mZFD+//RTHbSIPsCA==""#,
-        vg_cfi!(".cfi_def_cfa_offset 16"),
+        vg_cfi!(".cfi_def_cfa_offset 24"),
         r#".base64 "TIkcJEiB7IgCAAA=""#,
-        vg_cfi!(".cfi_def_cfa_offset 664"),
+        vg_cfi!(".cfi_def_cfa_offset 672"),
         r#".base64 "8w9/hCR4AgAA8w9/hCRoAgAA8w9/hCRYAgAA8w9/hCRIAgAA8w9/hCQ4AgAA8w9/hCQoAgAA8w9/hCQYAgAA8w9/hCQIAgAA8w9/hCT4AQAA8w9/hCToAQAA8w9/hCTYAQAA8w9/hCTIAQAA8w9/hCS4AQAA8w9/hCSoAQAA8w9/hCSYAQAA8w9/hCSIAQAA8w9/hCR4AQAA8w9/hCRoAQAA8w9/hCRYAQAA8w9/hCRIAQAA8w9/hCQ4AQAA8w9/hCQoAQAA8w9/hCQYAQAA8w9/hCQIAQAA8w9/hCT4AAAA8w9/hCToAAAA8w9/hCTYAAAA8w9/hCTIAAAA8w9/hCS4AAAA8w9/hCSoAAAA8w9/hCSYAAAA8w9/hCSIAAAA8w9/RCR48w9/RCRo8w9/RCRY8w9/RCRI8w9/RCQ48w9/RCQo8w9/RCQY8w9/RCQISIHEiAIAAA==""#,
-        vg_cfi!(".cfi_def_cfa_offset 16"),
+        vg_cfi!(".cfi_def_cfa_offset 24"),
         r#".base64 "SIPECA==""#,
+        vg_cfi!(".cfi_def_cfa_offset 16"),
+        r#".base64 "Mckx0jH2Mf9FMcBFMclFMdJd""#,
         vg_cfi!(".cfi_def_cfa_offset 8"),
-        r#".base64 "Mckx0jH2Mf9FMcBFMclFMdLD""#,
+        vg_cfi!(".cfi_same_value 6"),
+        r#".base64 "ww==""#,
         vg_cfi!(".cfi_endproc"),
         r".p2align 6",
         vg_keccak_f1600 = sym super::ed448::vg_keccak_f1600::vg_keccak_f1600,
@@ -1225,32 +1337,37 @@ jne 21b
 ///
 /// * `state` must be valid for reads and writes of 200 bytes.
 /// * `pos` must be less than 168.
-/// * `state` must not overlap the return address on the stack or the 656 bytes of stack below it, or wrap around the end of the address space (no Rust object does).
+/// * `state` must not overlap the return address on the stack or the 664 bytes of stack below it, or wrap around the end of the address space (no Rust object does).
 #[unsafe(naked)]
 pub(crate) unsafe extern "sysv64" fn vg_shake128_finalize(state: *mut [u64; 25], pos: usize) {
     core::arch::naked_asm!(
         vg_cfi!(".cfi_startproc"),
         vg_cfi!(".cfi_undefined 3"),
-        vg_cfi!(".cfi_undefined 6"),
         vg_cfi!(".cfi_undefined 12"),
         vg_cfi!(".cfi_undefined 13"),
         vg_cfi!(".cfi_undefined 14"),
         vg_cfi!(".cfi_undefined 15"),
+        r#".base64 "VQ==""#,
+        vg_cfi!(".cfi_def_cfa_offset 16"),
+        vg_cfi!(".cfi_offset 6, -16"),
         r#".base64 "SIHsiAIAAA==""#,
-        vg_cfi!(".cfi_def_cfa_offset 656"),
+        vg_cfi!(".cfi_def_cfa_offset 664"),
         r#".base64 "SIniSIPCCEmJ0EiJ8r6oAAAAuR8AAAAPtgQXSDHIiAQXD7ZEN/9INYAAAACIRDf/TInG"
 call {vg_keccak_f1600}
 .base64 "SIHEiAIAAA==""#,
-        vg_cfi!(".cfi_def_cfa_offset 8"),
+        vg_cfi!(".cfi_def_cfa_offset 16"),
         r#".base64 "Zg/vwGYP78lmD+/SZg/v22YP7+RmD+/tZg/v9mYP7/9mRQ/vwGZFD+/JZkUP79JmRQ/v22ZFD+/kZkUP7+1mRQ/v9mZFD+//RTHbSIPsCA==""#,
-        vg_cfi!(".cfi_def_cfa_offset 16"),
+        vg_cfi!(".cfi_def_cfa_offset 24"),
         r#".base64 "TIkcJEiB7IgCAAA=""#,
-        vg_cfi!(".cfi_def_cfa_offset 664"),
+        vg_cfi!(".cfi_def_cfa_offset 672"),
         r#".base64 "8w9/hCR4AgAA8w9/hCRoAgAA8w9/hCRYAgAA8w9/hCRIAgAA8w9/hCQ4AgAA8w9/hCQoAgAA8w9/hCQYAgAA8w9/hCQIAgAA8w9/hCT4AQAA8w9/hCToAQAA8w9/hCTYAQAA8w9/hCTIAQAA8w9/hCTIAAAA8w9/hCS4AAAA8w9/hCSoAAAA8w9/hCSYAAAA8w9/hCSIAAAA8w9/RCR48w9/RCRo8w9/RCRY8w9/RCRI8w9/RCQ48w9/RCQo8w9/RCQY8w9/RCQISIHEiAIAAA==""#,
-        vg_cfi!(".cfi_def_cfa_offset 16"),
+        vg_cfi!(".cfi_def_cfa_offset 24"),
         r#".base64 "SIPECA==""#,
+        vg_cfi!(".cfi_def_cfa_offset 16"),
+        r#".base64 "McAxyTHSMfYx/0UxwEUxyUUx0l0=""#,
         vg_cfi!(".cfi_def_cfa_offset 8"),
-        r#".base64 "McAxyTHSMfYx/0UxwEUxyUUx0sM=""#,
+        vg_cfi!(".cfi_same_value 6"),
+        r#".base64 "ww==""#,
         vg_cfi!(".cfi_endproc"),
         r".p2align 6",
         vg_keccak_f1600 = sym super::ed448::vg_keccak_f1600::vg_keccak_f1600,
@@ -1269,19 +1386,21 @@ call {vg_keccak_f1600}
 /// * `out` must be valid for reads and writes of `outlen` bytes.
 /// * `pos` must be at most 168.
 /// * `state` and `out` must not overlap each other (distinct Rust objects never do).
-/// * Neither `state` nor `out` may overlap the return address on the stack or the 656 bytes of stack below it, or wrap around the end of the address space (no Rust object does).
+/// * Neither `state` nor `out` may overlap the return address on the stack or the 664 bytes of stack below it, or wrap around the end of the address space (no Rust object does).
 #[unsafe(naked)]
 pub(crate) unsafe extern "sysv64" fn vg_shake128_squeeze(state: *mut [u64; 25], pos: usize, out: *mut u8, outlen: usize) -> usize {
     core::arch::naked_asm!(
         vg_cfi!(".cfi_startproc"),
         vg_cfi!(".cfi_undefined 3"),
-        vg_cfi!(".cfi_undefined 6"),
         vg_cfi!(".cfi_undefined 12"),
         vg_cfi!(".cfi_undefined 13"),
         vg_cfi!(".cfi_undefined 14"),
         vg_cfi!(".cfi_undefined 15"),
+        r#".base64 "VQ==""#,
+        vg_cfi!(".cfi_def_cfa_offset 16"),
+        vg_cfi!(".cfi_offset 6, -16"),
         r#".base64 "SIHsiAIAAA==""#,
-        vg_cfi!(".cfi_def_cfa_offset 656"),
+        vg_cfi!(".cfi_def_cfa_offset 664"),
         r#".base64 "SYngSYPACE2JwUmJyEiJ0UiJ8r6oAAAASYmZAAIAAEmJqQgCAABNiaEQAgAATYmpGAIAAE2JsSACAABNibkoAgAASIn7SIn1SYnUSYnNTYnGTYnPTYX2"
 je 20f
 21:
@@ -1303,16 +1422,19 @@ jmp 25f
 jne 21b
 20:
 .base64 "TIngSYufAAIAAEmLrwgCAABNi6cQAgAATYuvGAIAAE2LtyACAABNi78oAgAASIHEiAIAAA==""#,
-        vg_cfi!(".cfi_def_cfa_offset 8"),
+        vg_cfi!(".cfi_def_cfa_offset 16"),
         r#".base64 "Zg/vwGYP78lmD+/SZg/v22YP7+RmD+/tZg/v9mYP7/9mRQ/vwGZFD+/JZkUP79JmRQ/v22ZFD+/kZkUP7+1mRQ/v9mZFD+//RTHbSIPsCA==""#,
-        vg_cfi!(".cfi_def_cfa_offset 16"),
+        vg_cfi!(".cfi_def_cfa_offset 24"),
         r#".base64 "TIkcJEiB7IgCAAA=""#,
-        vg_cfi!(".cfi_def_cfa_offset 664"),
+        vg_cfi!(".cfi_def_cfa_offset 672"),
         r#".base64 "8w9/hCR4AgAA8w9/hCRoAgAA8w9/hCRYAgAA8w9/hCRIAgAA8w9/hCQ4AgAA8w9/hCQoAgAA8w9/hCQYAgAA8w9/hCQIAgAA8w9/hCT4AQAA8w9/hCToAQAA8w9/hCTYAQAA8w9/hCTIAQAA8w9/hCS4AQAA8w9/hCSoAQAA8w9/hCSYAQAA8w9/hCSIAQAA8w9/hCR4AQAA8w9/hCRoAQAA8w9/hCRYAQAA8w9/hCRIAQAA8w9/hCQ4AQAA8w9/hCQoAQAA8w9/hCQYAQAA8w9/hCQIAQAA8w9/hCT4AAAA8w9/hCToAAAA8w9/hCTYAAAA8w9/hCTIAAAA8w9/hCS4AAAA8w9/hCSoAAAA8w9/hCSYAAAA8w9/hCSIAAAA8w9/RCR48w9/RCRo8w9/RCRY8w9/RCRI8w9/RCQ48w9/RCQo8w9/RCQY8w9/RCQISIHEiAIAAA==""#,
-        vg_cfi!(".cfi_def_cfa_offset 16"),
+        vg_cfi!(".cfi_def_cfa_offset 24"),
         r#".base64 "SIPECA==""#,
+        vg_cfi!(".cfi_def_cfa_offset 16"),
+        r#".base64 "Mckx0jH2Mf9FMcBFMclFMdJd""#,
         vg_cfi!(".cfi_def_cfa_offset 8"),
-        r#".base64 "Mckx0jH2Mf9FMcBFMclFMdLD""#,
+        vg_cfi!(".cfi_same_value 6"),
+        r#".base64 "ww==""#,
         vg_cfi!(".cfi_endproc"),
         r".p2align 6",
         vg_keccak_f1600 = sym super::ed448::vg_keccak_f1600::vg_keccak_f1600,
@@ -1329,32 +1451,37 @@ jne 21b
 ///
 /// * `state` must be valid for reads and writes of 200 bytes.
 /// * `pos` must be less than 136.
-/// * `state` must not overlap the return address on the stack or the 656 bytes of stack below it, or wrap around the end of the address space (no Rust object does).
+/// * `state` must not overlap the return address on the stack or the 664 bytes of stack below it, or wrap around the end of the address space (no Rust object does).
 #[unsafe(naked)]
 pub(crate) unsafe extern "sysv64" fn vg_shake256_finalize(state: *mut [u64; 25], pos: usize) {
     core::arch::naked_asm!(
         vg_cfi!(".cfi_startproc"),
         vg_cfi!(".cfi_undefined 3"),
-        vg_cfi!(".cfi_undefined 6"),
         vg_cfi!(".cfi_undefined 12"),
         vg_cfi!(".cfi_undefined 13"),
         vg_cfi!(".cfi_undefined 14"),
         vg_cfi!(".cfi_undefined 15"),
+        r#".base64 "VQ==""#,
+        vg_cfi!(".cfi_def_cfa_offset 16"),
+        vg_cfi!(".cfi_offset 6, -16"),
         r#".base64 "SIHsiAIAAA==""#,
-        vg_cfi!(".cfi_def_cfa_offset 656"),
+        vg_cfi!(".cfi_def_cfa_offset 664"),
         r#".base64 "SIniSIPCCEmJ0EiJ8r6IAAAAuR8AAAAPtgQXSDHIiAQXD7ZEN/9INYAAAACIRDf/TInG"
 call {vg_keccak_f1600}
 .base64 "SIHEiAIAAA==""#,
-        vg_cfi!(".cfi_def_cfa_offset 8"),
+        vg_cfi!(".cfi_def_cfa_offset 16"),
         r#".base64 "Zg/vwGYP78lmD+/SZg/v22YP7+RmD+/tZg/v9mYP7/9mRQ/vwGZFD+/JZkUP79JmRQ/v22ZFD+/kZkUP7+1mRQ/v9mZFD+//RTHbSIPsCA==""#,
-        vg_cfi!(".cfi_def_cfa_offset 16"),
+        vg_cfi!(".cfi_def_cfa_offset 24"),
         r#".base64 "TIkcJEiB7IgCAAA=""#,
-        vg_cfi!(".cfi_def_cfa_offset 664"),
+        vg_cfi!(".cfi_def_cfa_offset 672"),
         r#".base64 "8w9/hCR4AgAA8w9/hCRoAgAA8w9/hCRYAgAA8w9/hCRIAgAA8w9/hCQ4AgAA8w9/hCQoAgAA8w9/hCQYAgAA8w9/hCQIAgAA8w9/hCT4AQAA8w9/hCToAQAA8w9/hCTYAQAA8w9/hCTIAQAA8w9/hCTIAAAA8w9/hCS4AAAA8w9/hCSoAAAA8w9/hCSYAAAA8w9/hCSIAAAA8w9/RCR48w9/RCRo8w9/RCRY8w9/RCRI8w9/RCQ48w9/RCQo8w9/RCQY8w9/RCQISIHEiAIAAA==""#,
-        vg_cfi!(".cfi_def_cfa_offset 16"),
+        vg_cfi!(".cfi_def_cfa_offset 24"),
         r#".base64 "SIPECA==""#,
+        vg_cfi!(".cfi_def_cfa_offset 16"),
+        r#".base64 "McAxyTHSMfYx/0UxwEUxyUUx0l0=""#,
         vg_cfi!(".cfi_def_cfa_offset 8"),
-        r#".base64 "McAxyTHSMfYx/0UxwEUxyUUx0sM=""#,
+        vg_cfi!(".cfi_same_value 6"),
+        r#".base64 "ww==""#,
         vg_cfi!(".cfi_endproc"),
         r".p2align 6",
         vg_keccak_f1600 = sym super::ed448::vg_keccak_f1600::vg_keccak_f1600,
@@ -1373,19 +1500,21 @@ call {vg_keccak_f1600}
 /// * `out` must be valid for reads and writes of `outlen` bytes.
 /// * `pos` must be at most 136.
 /// * `state` and `out` must not overlap each other (distinct Rust objects never do).
-/// * Neither `state` nor `out` may overlap the return address on the stack or the 656 bytes of stack below it, or wrap around the end of the address space (no Rust object does).
+/// * Neither `state` nor `out` may overlap the return address on the stack or the 664 bytes of stack below it, or wrap around the end of the address space (no Rust object does).
 #[unsafe(naked)]
 pub(crate) unsafe extern "sysv64" fn vg_shake256_squeeze(state: *mut [u64; 25], pos: usize, out: *mut u8, outlen: usize) -> usize {
     core::arch::naked_asm!(
         vg_cfi!(".cfi_startproc"),
         vg_cfi!(".cfi_undefined 3"),
-        vg_cfi!(".cfi_undefined 6"),
         vg_cfi!(".cfi_undefined 12"),
         vg_cfi!(".cfi_undefined 13"),
         vg_cfi!(".cfi_undefined 14"),
         vg_cfi!(".cfi_undefined 15"),
+        r#".base64 "VQ==""#,
+        vg_cfi!(".cfi_def_cfa_offset 16"),
+        vg_cfi!(".cfi_offset 6, -16"),
         r#".base64 "SIHsiAIAAA==""#,
-        vg_cfi!(".cfi_def_cfa_offset 656"),
+        vg_cfi!(".cfi_def_cfa_offset 664"),
         r#".base64 "SYngSYPACE2JwUmJyEiJ0UiJ8r6IAAAASYmZAAIAAEmJqQgCAABNiaEQAgAATYmpGAIAAE2JsSACAABNibkoAgAASIn7SIn1SYnUSYnNTYnGTYnPTYX2"
 je 20f
 21:
@@ -1407,16 +1536,19 @@ jmp 25f
 jne 21b
 20:
 .base64 "TIngSYufAAIAAEmLrwgCAABNi6cQAgAATYuvGAIAAE2LtyACAABNi78oAgAASIHEiAIAAA==""#,
-        vg_cfi!(".cfi_def_cfa_offset 8"),
+        vg_cfi!(".cfi_def_cfa_offset 16"),
         r#".base64 "Zg/vwGYP78lmD+/SZg/v22YP7+RmD+/tZg/v9mYP7/9mRQ/vwGZFD+/JZkUP79JmRQ/v22ZFD+/kZkUP7+1mRQ/v9mZFD+//RTHbSIPsCA==""#,
-        vg_cfi!(".cfi_def_cfa_offset 16"),
+        vg_cfi!(".cfi_def_cfa_offset 24"),
         r#".base64 "TIkcJEiB7IgCAAA=""#,
-        vg_cfi!(".cfi_def_cfa_offset 664"),
+        vg_cfi!(".cfi_def_cfa_offset 672"),
         r#".base64 "8w9/hCR4AgAA8w9/hCRoAgAA8w9/hCRYAgAA8w9/hCRIAgAA8w9/hCQ4AgAA8w9/hCQoAgAA8w9/hCQYAgAA8w9/hCQIAgAA8w9/hCT4AQAA8w9/hCToAQAA8w9/hCTYAQAA8w9/hCTIAQAA8w9/hCS4AQAA8w9/hCSoAQAA8w9/hCSYAQAA8w9/hCSIAQAA8w9/hCR4AQAA8w9/hCRoAQAA8w9/hCRYAQAA8w9/hCRIAQAA8w9/hCQ4AQAA8w9/hCQoAQAA8w9/hCQYAQAA8w9/hCQIAQAA8w9/hCT4AAAA8w9/hCToAAAA8w9/hCTYAAAA8w9/hCTIAAAA8w9/hCS4AAAA8w9/hCSoAAAA8w9/hCSYAAAA8w9/hCSIAAAA8w9/RCR48w9/RCRo8w9/RCRY8w9/RCRI8w9/RCQ48w9/RCQo8w9/RCQY8w9/RCQISIHEiAIAAA==""#,
-        vg_cfi!(".cfi_def_cfa_offset 16"),
+        vg_cfi!(".cfi_def_cfa_offset 24"),
         r#".base64 "SIPECA==""#,
+        vg_cfi!(".cfi_def_cfa_offset 16"),
+        r#".base64 "Mckx0jH2Mf9FMcBFMclFMdJd""#,
         vg_cfi!(".cfi_def_cfa_offset 8"),
-        r#".base64 "Mckx0jH2Mf9FMcBFMclFMdLD""#,
+        vg_cfi!(".cfi_same_value 6"),
+        r#".base64 "ww==""#,
         vg_cfi!(".cfi_endproc"),
         r".p2align 6",
         vg_keccak_f1600 = sym super::ed448::vg_keccak_f1600::vg_keccak_f1600,

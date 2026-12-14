@@ -25,7 +25,7 @@ The code `withSave rs c` runs `c` inside a frame whose push saves `rs`
 (`Impl/Save/X86_64.lean`). `c` runs from the state after the push, with the
 regions of the state before it (`saveIn`): the push adds a region of no bytes
 at the head of the writable regions, which permits nothing, and the run from
-there is the run with it (`Exec.widen`). The slots are below the stack
+there is the run with it (`Exec.widen`). The saveSlots are below the stack
 pointer on entry, outside every region `c` may write and above the stack its
 calls and frames use, so `c` keeps them (`Exec.stackFrame`), and the frame's
 pop loads into `rs` the values they had on entry (`save_restore`).
@@ -609,12 +609,12 @@ theorem Exec.ov {H : Region} {hv : Mem} {c : Prog isa} {s s' : State} {t : List 
 /-! ## The code in a frame, from the caller's memory
 
 The code in the frame runs from `saveIn0 rs s`: the registers after the push,
-with the memory before it. Its contract then says nothing of the slots, which
+with the memory before it. Its contract then says nothing of the saveSlots, which
 it never reaches, and the run from the state after the push is that run with
-the slots' bytes overlaid (`Exec.ov`). -/
+the saveSlots' bytes overlaid (`Exec.ov`). -/
 
-/-- The slots of a frame that saves `rs`, below the stack pointer of `s`. -/
-def slots (rs : List Reg) (s : State) : Region :=
+/-- The saveSlots of a frame that saves `rs`, below the stack pointer of `s`. -/
+def saveSlots (rs : List Reg) (s : State) : Region :=
   ⟨s.gpr .rsp - BitVec.ofNat 64 (8 * rs.length), 8 * rs.length⟩
 
 /-- The state the code in the frame runs from: after the push, with the
@@ -632,47 +632,47 @@ theorem saveIn0_unknowns (rs : List Reg) (s : State) : (saveIn0 rs s).unknowns =
 theorem saveIn0_syms (rs : List Reg) (s : State) : (saveIn0 rs s).syms = s.syms := saveIn_syms rs s
 
 theorem saveIn0_ov {rs : List Reg} (h : SaveRegs rs) {s : State} (hn : 8 * rs.length ≤ (s.gpr .rsp).toNat) :
-    (saveIn0 rs s).ov (slots rs s) (saveIn rs s).mem = saveIn rs s := by
+    (saveIn0 rs s).ov (saveSlots rs s) (saveIn rs s).mem = saveIn rs s := by
   have hf := (pushRegs_mem s rs h.rsp hn).1
-  have hm : overlay (slots rs s) (saveIn rs s).mem s.mem = (saveIn rs s).mem := by
+  have hm : overlay (saveSlots rs s) (saveIn rs s).mem s.mem = (saveIn rs s).mem := by
     funext x
     simp only [overlay]
     split
     · rfl
     · rename_i hx
       exact (hf x fun r hr => by rw [List.mem_singleton] at hr; subst hr; exact hx).symm
-  show { saveIn rs s with mem := overlay (slots rs s) (saveIn rs s).mem s.mem } = saveIn rs s
+  show { saveIn rs s with mem := overlay (saveSlots rs s) (saveIn rs s).mem s.mem } = saveIn rs s
   rw [hm]
 
 /-- No byte of the stack the code uses is a slot. -/
 theorem slots_miss {rs : List Reg} {s : State} {D : Nat} (hn : D + 8 * rs.length ≤ (s.gpr .rsp).toNat) :
-    Miss (slots rs s) ((saveIn rs s).gpr .rsp - BitVec.ofNat 64 D) D := by
+    Miss (saveSlots rs s) ((saveIn rs s).gpr .rsp - BitVec.ofNat 64 D) D := by
   have hlt := (s.gpr .rsp).isLt
   rw [saveIn_rsp]
   exact Miss.of_disjoint (Offset.base_disjoint_below _ (by omega_using [hn, hlt]))
 
 /-- Disjoint from the `D + 8 * rs.length` bytes below the stack pointer,
-a region is disjoint from the slots. -/
+a region is disjoint from the saveSlots. -/
 theorem slots_disjoint {rs : List Reg} {s : State} {D : Nat} {r : Region}
-    (h : r.Disjoint (below (s.gpr .rsp) (D + 8 * rs.length))) : r.Disjoint (slots rs s) :=
+    (h : r.Disjoint (below (s.gpr .rsp) (D + 8 * rs.length))) : r.Disjoint (saveSlots rs s) :=
   fun x h₁ h₂ => h x h₁ (Offset.sub_below _ (Nat.le_add_left _ _) (by omega_using []) x h₂)
 
-/-- A run of the code from `saveIn0 rs s` is, with the slots overlaid, its
+/-- A run of the code from `saveIn0 rs s` is, with the saveSlots overlaid, its
 run from `saveIn rs s`. -/
 theorem saveIn0_lift {rs : List Reg} (h : SaveRegs rs) {c : Prog isa} (hsp : SpSafe c)
     {s : State} {D : Nat} (hn : D + 8 * rs.length ≤ (s.gpr .rsp).toNat) (hd : c.x86_64Depth ≤ D)
     (hcl : ∀ r ∈ s.rd ++ s.wr, r.Disjoint (below (s.gpr .rsp) (D + 8 * rs.length)))
     {t : List Leak} {r : State} (he : Exec isa c (saveIn0 rs s) t r) :
-    Exec isa c (saveIn rs s) t (r.ov (slots rs s) (saveIn rs s).mem) := by
+    Exec isa c (saveIn rs s) t (r.ov (saveSlots rs s) (saveIn rs s).mem) := by
   have hlt := (s.gpr .rsp).isLt
-  have hx := Exec.ov (H := slots rs s) (hv := (saveIn rs s).mem) he hsp (by omega_using [hd, hn, hlt])
+  have hx := Exec.ov (H := saveSlots rs s) (hv := (saveIn rs s).mem) he hsp (by omega_using [hd, hn, hlt])
     (fun q hq => by rw [saveIn0_rd, saveIn0_wr] at hq; exact slots_disjoint (hcl q hq))
     (by rw [saveIn0_gpr]; exact (slots_miss (D := D) hn).below hd (by omega_using [hn, hlt]))
   rw [saveIn0_ov h (s := s) (by omega_using [hn])] at hx
   exact hx
 
 /-- The region a frame's contract keeps clear: the stack its code uses, the
-slots, and the return address. -/
+saveSlots, and the return address. -/
 def SaveRoom (rs : List Reg) (D : Nat) (s : State) : Prop :=
   D + 8 * rs.length ≤ (s.gpr .rsp).toNat ∧
     ∀ r ∈ s.rd ++ s.wr, r.Disjoint (below (s.gpr .rsp) (D + 8 * rs.length)) ∧ r.Disjoint ⟨s.gpr .rsp, 8⟩
@@ -680,7 +680,7 @@ def SaveRoom (rs : List Reg) (D : Nat) (s : State) : Prop :=
 /-- The state after the frame, from the state `r` its code leaves from
 `saveIn0 rs s`. -/
 def saveEnd (rs : List Reg) (s r : State) : State :=
-  saveRes rs s (r.ov (slots rs s) (saveIn rs s).mem)
+  saveRes rs s (r.ov (saveSlots rs s) (saveIn rs s).mem)
 
 /-- Code verified with a contract `kin` is verified inside a frame that
 saves `rs`, with a contract `kout`, if `kin` holds from the registers after
@@ -706,7 +706,7 @@ theorem Verified.withSave {rs : List Reg} (hrs : SaveRegs rs) {c : Prog isa} {ki
   have lift : ∀ s, kout.pre s → ∀ t r, Exec isa c (saveIn0 rs s) t r →
       Exec isa (VG.Impl.Save.X86_64.withSave rs c) s
         ((isa.addrs (.save rs) s).map .addr ++ t ++
-          (isa.addrs (.restore rs) (r.ov (slots rs s) (saveIn rs s).mem)).map .addr) (saveEnd rs s r) ∧
+          (isa.addrs (.restore rs) (r.ov (saveSlots rs s) (saveIn rs s).mem)).map .addr) (saveEnd rs s r) ∧
       (∀ q ∈ rs, (saveEnd rs s r).gpr q = s.gpr q) ∧
       (∀ q, q ∉ rs → q ≠ .rsp → (saveEnd rs s r).gpr q = r.gpr q) ∧
       (saveEnd rs s r).gpr .rsp = s.gpr .rsp ∧
@@ -796,11 +796,11 @@ theorem NoResidue.withSave {rs : List Reg} (hrs : SaveRegs rs) {c : Prog isa} {k
   have hpm := hpo.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2
   obtain ⟨rd₁, wr₁⟩ := Exec.rdwr f₁
   have hrsp : r₁.gpr .rsp = r₂.gpr .rsp := by
-    rw [← State.ov_gpr (slots rs s₁) (saveIn rs s₁).mem r₁, ← State.ov_gpr (slots rs s₂) (saveIn rs s₂).mem r₂,
+    rw [← State.ov_gpr (saveSlots rs s₁) (saveIn rs s₁).mem r₁, ← State.ov_gpr (saveSlots rs s₂) (saveIn rs s₂).mem r₂,
       rsp₁, rsp₂, hsp']
-  have hsl : slots rs s₁ = slots rs s₂ := by simp only [slots, hsp']
-  have sh₁ := popRegs_shape (r₁.ov (slots rs s₁) (saveIn rs s₁).mem) rs.reverse
-  have sh₂ := popRegs_shape (r₂.ov (slots rs s₂) (saveIn rs s₂).mem) rs.reverse
+  have hsl : saveSlots rs s₁ = saveSlots rs s₂ := by simp only [saveSlots, hsp']
+  have sh₁ := popRegs_shape (r₁.ov (saveSlots rs s₁) (saveIn rs s₁).mem) rs.reverse
+  have sh₂ := popRegs_shape (r₂.ov (saveSlots rs s₂) (saveIn rs s₂).mem) rs.reverse
   refine ⟨⟨hrd, hwr, fun q hq => ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, fun x hx' => ?_⟩, ?_⟩
   · by_cases hq₁ : q = .rsp
     · subst hq₁; rw [sp₁, sp₂, hsp']
@@ -832,8 +832,8 @@ theorem NoResidue.withSave {rs : List Reg} (hrs : SaveRegs rs) {c : Prog isa} {k
     | (show (popRegs (r₁.ov _ _) rs.reverse).kreg = (popRegs (r₂.ov _ _) rs.reverse).kreg
        rw [sh₁, sh₂]; exact hk)
     | skip
-  · show lose (overlay (slots rs s₁) (saveIn rs s₁).mem r₁.mem) (r₁.gpr .rsp) _ r₁.unknowns x =
-      lose (overlay (slots rs s₂) (saveIn rs s₂).mem r₂.mem) (r₂.gpr .rsp) _ r₂.unknowns x
+  · show lose (overlay (saveSlots rs s₁) (saveIn rs s₁).mem r₁.mem) (r₁.gpr .rsp) _ r₁.unknowns x =
+      lose (overlay (saveSlots rs s₂) (saveIn rs s₂).mem r₂.mem) (r₂.gpr .rsp) _ r₂.unknowns x
     rw [hrsp, hU, hsl]
     refine lose_congr _ _ _ ?_
     simp only [overlay]
@@ -992,12 +992,12 @@ theorem VerifiedScrubbed.withSaveRegs {rs : List Reg} (hrs : SaveRegs rs) {c : P
       rw [post_regs hk]; exact hq
     refine hpostOut s r (saveEnd rs s r) hs hq' (fun a ⟨q, hq₁, ha⟩ => ?_) ?_
     · obtain ⟨b, hb, rfl⟩ := hreg s hs q hq₁
-      have hns : ¬ (slots rs s).Contains a 1 := slots_disjoint (hres b hb).2 a ha
-      show lose (overlay (slots rs s) (saveIn rs s).mem r.mem) (r.gpr .rsp) _ _ a = r.mem a
+      have hns : ¬ (saveSlots rs s).Contains a 1 := slots_disjoint (hres b hb).2 a ha
+      show lose (overlay (saveSlots rs s) (saveIn rs s).mem r.mem) (r.gpr .rsp) _ _ a = r.mem a
       simp only [lose, overlay, hns, ite_false]
       rw [hr]
       have : ¬ (a - (s.gpr .rsp - BitVec.ofNat 64 (8 * rs.length))).toNat < 8 * rs.length := fun h' =>
-        hns (by simp only [slots, Region.Contains]; omega_using [h'])
+        hns (by simp only [saveSlots, Region.Contains]; omega_using [h'])
       simp only [this, ite_false]
     · have hx : (saveEnd rs s r).gpr .rax = r.gpr .rax :=
         (popRegs_eq _ rs.reverse).2.2.2 .rax (by decide) fun hm => hrs.rax (List.mem_reverse.mp hm)
@@ -1262,12 +1262,12 @@ theorem VerifiedScrubbed.withSaveAbi {A : Abi isa} (hA : Scrub.ScrubAbi A) (hS :
       simp only [Sig.contract, hargs, argRegs_saveIn0, hA.mem, saveIn0_mem] at hq ⊢
       exact hq
     refine hpostOut s r (saveEnd rs s r) hs hq' (fun a ⟨q, hq₁, ha⟩ => ?_) ?_
-    · have hns : ¬ (slots rs s).Contains a 1 := slots_disjoint ((hroom s hs).2 q hq₁).1 a ha
-      show lose (overlay (slots rs s) (saveIn rs s).mem r.mem) (r.gpr .rsp) _ _ a = r.mem a
+    · have hns : ¬ (saveSlots rs s).Contains a 1 := slots_disjoint ((hroom s hs).2 q hq₁).1 a ha
+      show lose (overlay (saveSlots rs s) (saveIn rs s).mem r.mem) (r.gpr .rsp) _ _ a = r.mem a
       simp only [lose, overlay, hns, ite_false]
       rw [hr]
       have : ¬ (a - (s.gpr .rsp - BitVec.ofNat 64 (8 * rs.length))).toNat < 8 * rs.length := fun h' =>
-        hns (by simp only [slots, Region.Contains]; omega_using [h'])
+        hns (by simp only [saveSlots, Region.Contains]; omega_using [h'])
       simp only [this, ite_false]
     · have hx : (saveEnd rs s r).gpr .rax = r.gpr .rax :=
         (popRegs_eq _ rs.reverse).2.2.2 .rax (by decide) fun hm => hrs.rax (List.mem_reverse.mp hm)
@@ -1341,51 +1341,131 @@ theorem VerifiedScrubbed.saveRbp {A : Abi isa} (hA : Scrub.ScrubAbi A) (hS : Sav
     (postOut_mono hA hS hpost) hsat
 
 /-- What `VerifiedScrubbed.saveRbp` needs of a function's `Api` on x86-64,
-for a function whose calls and frames use `stack` bytes of stack: its
-contract is one `Sig.contract` for every stack (`uniform`), its arguments
-are all in registers, the stack with the frame does not wrap, and the
-contract with the frame's 8 bytes is satisfiable. -/
-structure SaveFacts (api : Api) (stack : Nat) : Prop where
+under the calling convention `A` of its artifact (`abi`, with its tables
+of constants and of functions), for a function whose calls and frames use
+`stack` bytes of stack: its contract is one `Sig.contract` for every stack
+(`uniform`), its arguments are all in registers, the stack with the frame
+does not wrap, and the contract with the frame's 8 bytes is satisfiable. -/
+structure SaveFacts (A : Abi isa) (api : Api) (stack : Nat) : Prop where
   uniform : ∃ pre post leak, ∀ n,
-    api.contract abi n = api.sig.contract abi pre post api.writeArgs n leak
-  regs : (api.sig.words abi.ptrBits).length ≤ 6
+    api.contract A n = api.sig.contract A pre post api.writeArgs n leak
+  regs : (api.sig.words A.ptrBits).length ≤ 6
   room : stack + 16 ≤ 2 ^ 64
-  sat : ∃ s, (api.contract abi (stack + 8)).pre s
+  sat : ∃ s, (api.contract A (stack + 8)).pre s
 
-/-- A contract whose arguments are all in registers is satisfiable at any
-stack up to `2⁶³` if `satRegs` satisfies it (`sat_regs`). -/
-theorem sat_api {api : Api} {pre : Curry (api.sig.words abi.ptrBits) (Mem → Prop)}
-    {post : api.sig.Post abi.ptrBits} {leak : Option (Curry (api.sig.words abi.ptrBits) (Mem → List Nat))}
-    (hu : ∀ n, api.contract abi n = api.sig.contract abi pre post api.writeArgs n leak) {n : Nat}
-    (hk : (api.sig.words abi.ptrBits).length ≤ 6) (hs : n ≤ 2 ^ 63)
-    (hc : Sig.check abi api.sig api.writeArgs n (satRegs api.sig) = true)
-    (hp : Curry.apply (api.sig.words abi.ptrBits) pre (regArgs api.sig (satRegs api.sig)) (fun _ => 0)) :
-    ∃ s, (api.contract abi n).pre s := by
-  rw [hu]
-  obtain ⟨s, h⟩ := sat_regs (post := post) hk hs hc hp
-  exact ⟨s, h⟩
+/-- An `Api` whose contracts are one `Sig.contract` for every calling
+convention and stack (as `Spec/` writes them) has that contract. Stated of
+`api.contracts`, which unification unfolds to the definitions the `Api`
+names, so that `pre`, `post` and `leak` are found by unification. -/
+theorem contract_eq_of {api : Api}
+    {pre : {M : ISA} → (A : Abi M) → Curry (api.sig.words A.ptrBits) (Mem → Prop)}
+    {post : {M : ISA} → (A : Abi M) → api.sig.Post A.ptrBits}
+    {leak : {M : ISA} → (A : Abi M) → Option (Curry (api.sig.words A.ptrBits) (Mem → List Nat))}
+    (hc : api.contracts = some (fun {M} (A : Abi M) n => api.sig.contract A (pre A) (post A) api.writeArgs n (leak A) : Contracts))
+    {M : ISA} (A : Abi M) (n : Nat) :
+    api.contract A n = api.sig.contract A (pre A) (post A) api.writeArgs n (leak A) := by
+  unfold Api.contract; rw [hc]
 
-/-- `SaveFacts` of an `Api` whose contract has no precondition beyond the
-calling convention's, from what the kernel evaluates. -/
-theorem SaveFacts.of_const {api : Api} {post : api.sig.Post abi.ptrBits}
-    {leak : Option (Curry (api.sig.words abi.ptrBits) (Mem → List Nat))} {stack : Nat}
-    (hu : ∀ n, api.contract abi n =
-      api.sig.contract abi (Curry.const (fun _ => True) _) post api.writeArgs n leak)
-    (hk : (api.sig.words abi.ptrBits).length ≤ 6) (hr : stack + 16 ≤ 2 ^ 64) (hs : stack + 8 ≤ 2 ^ 63)
-    (hc : Sig.check abi api.sig api.writeArgs (stack + 8) (satRegs api.sig) = true) :
-    SaveFacts api stack :=
-  ⟨⟨_, _, _, hu⟩, hk, hr, sat_api hu hk hs hc (by rw [Curry.apply_const]; trivial)⟩
+/-- `satRegs` with the integer argument word `i` set to `ints[i]` (0 past
+the list), for a precondition on the arguments' values (a key's length, a
+number of rounds): each pointer `2⁴⁰ (i + 1)`, so that buffers of less than
+`2⁴⁰` bytes are apart. -/
+def satRegsV (sig : Sig) (ints : List Nat) : State :=
+  let a : Nat → BitVec 64 := fun i => match (sig.words abi.ptrBits)[i]? with
+    | some .addr => BitVec.ofNat 64 (2 ^ 40 * (i + 1))
+    | _ => BitVec.ofNat 64 (ints.getD i 0)
+  let g : Reg → BitVec 64 := fun r => match r with
+    | .rdi => a 0 | .rsi => a 1 | .rdx => a 2
+    | .rcx => a 3 | .r8 => a 4 | .r9 => a 5
+    | .rsp => BitVec.ofNat 64 (2 ^ 63) | _ => 0
+  let bufs := Sig.bufs sig.params ((argRegs.take (sig.words abi.ptrBits).length).map g)
+  { gpr := g, cf := none, zf := none, sf := none, of := none, mem := fun _ => 0,
+    rd := (bufs.filter (!·.2)).map (·.1), wr := (bufs.filter (·.2)).map (·.1) }
 
-/-- Proves `SaveFacts api stack` for an `api` whose contract has no
-precondition beyond the calling convention's (`SaveFacts.of_const`): the
-contract's equation by unfolding `Api.contract` first, so that unification
-reaches the `Sig.contract` it is made of, and the rest by evaluation. -/
+/-- `sat_regs` for `satRegsV`. -/
+theorem sat_regsV {sig : Sig} {pre : Curry (sig.words abi.ptrBits) (Mem → Prop)}
+    {post : sig.Post abi.ptrBits} {wa : Bool} {stack : Nat} {ints : List Nat}
+    {leak : Option (Curry (sig.words abi.ptrBits) (Mem → List Nat))}
+    (hk : (sig.words abi.ptrBits).length ≤ 6) (hs : stack ≤ 2 ^ 63)
+    (hc : Sig.check abi sig wa stack (satRegsV sig ints) = true)
+    (hp : Curry.apply (sig.words abi.ptrBits) pre (regArgs sig (satRegsV sig ints)) (fun _ => 0)) :
+    ∃ s, (sig.contract abi pre post wa stack leak).pre s := by
+  have hk' : (sig.words 64).length ≤ argRegs.length := by
+    have : (sig.words 64).length ≤ 6 := hk
+    simpa [argRegs] using this
+  refine ⟨satRegsV sig ints, Sig.contract_pre_of_check hc ?_⟩
+  simp only [Sig.wfPre, abi, List.length_map, hk', ite_true]
+  refine ⟨?_, hp⟩
+  cases stack with
+  | zero => trivial
+  | succ m => simp only [satRegsV, BitVec.toNat_ofNat]; omega_using [hs]
+
+/-- `SaveFacts` under `abi` of an `Api` whose contracts are one
+`Sig.contract` (`contract_eq_of`), whose precondition the witness
+`satRegsV api.sig ints` meets. -/
+theorem SaveFacts.of_contractsV {api : Api}
+    {pre : {M : ISA} → (A : Abi M) → Curry (api.sig.words A.ptrBits) (Mem → Prop)}
+    {post : {M : ISA} → (A : Abi M) → api.sig.Post A.ptrBits}
+    {leak : {M : ISA} → (A : Abi M) → Option (Curry (api.sig.words A.ptrBits) (Mem → List Nat))}
+    (hc : api.contracts = some (fun {M} (A : Abi M) n =>
+      api.sig.contract A (pre A) (post A) api.writeArgs n (leak A) : Contracts))
+    {stack : Nat} (ints : List Nat) (hk : (api.sig.words abi.ptrBits).length ≤ 6) (hr : stack + 16 ≤ 2 ^ 64)
+    (hs : stack + 8 ≤ 2 ^ 63)
+    (hch : Sig.check abi api.sig api.writeArgs (stack + 8) (satRegsV api.sig ints) = true)
+    (hp : Curry.apply (api.sig.words abi.ptrBits) (pre abi) (regArgs api.sig (satRegsV api.sig ints))
+      (fun _ => 0)) :
+    SaveFacts abi api stack := by
+  refine ⟨⟨_, _, _, contract_eq_of hc abi⟩, hk, hr, ?_⟩
+  rw [contract_eq_of hc abi]
+  exact sat_regsV hk hs hch hp
+
+/-- `SaveFacts.of_contractsV` of contracts without `leak`, which unification
+does not find as a function of the calling convention. -/
+theorem SaveFacts.of_contractsV0 {api : Api}
+    {pre : {M : ISA} → (A : Abi M) → Curry (api.sig.words A.ptrBits) (Mem → Prop)}
+    {post : {M : ISA} → (A : Abi M) → api.sig.Post A.ptrBits}
+    (hc : api.contracts = some (fun {M} (A : Abi M) n =>
+      api.sig.contract A (pre A) (post A) api.writeArgs n none : Contracts))
+    {stack : Nat} (ints : List Nat) (hk : (api.sig.words abi.ptrBits).length ≤ 6) (hr : stack + 16 ≤ 2 ^ 64)
+    (hs : stack + 8 ≤ 2 ^ 63)
+    (hch : Sig.check abi api.sig api.writeArgs (stack + 8) (satRegsV api.sig ints) = true)
+    (hp : Curry.apply (api.sig.words abi.ptrBits) (pre abi) (regArgs api.sig (satRegsV api.sig ints))
+      (fun _ => 0)) :
+    SaveFacts abi api stack :=
+  SaveFacts.of_contractsV (leak := fun _ => none) hc ints hk hr hs hch hp
+
+/-- Proves `SaveFacts A api stack` under `abi` (an artifact's with no
+tables, which `A` unfolds to), for an `api` whose contracts are one
+`Sig.contract` (`SaveFacts.of_contractsV`): the contracts' equation by
+unification, what `Sig.check` checks by evaluation, and the further
+precondition of the witness `satRegsV api.sig ints` by `trivial` or
+evaluation. -/
+syntax "save_facts_with " term : tactic
+macro_rules
+  | `(tactic| save_facts_with $ints) => `(tactic| (
+      show VG.X86_64.SaveFacts VG.X86_64.abi _ _
+      first
+        | exact VG.X86_64.SaveFacts.of_contractsV0 rfl $ints (by first | decide | (dsimp only; decide)) (by first | decide | (dsimp only; decide))
+            (by first | decide | (dsimp only; decide)) (by first | decide | (dsimp only; decide))
+            (by first | (rw [VG.Curry.apply_const]; trivial) | trivial | ((conv => whnf); first | trivial | decide | (simp only [Nat.le_eq, Nat.lt_eq]; decide)))
+        | exact VG.X86_64.SaveFacts.of_contractsV rfl $ints (by first | decide | (dsimp only; decide)) (by first | decide | (dsimp only; decide))
+            (by first | decide | (dsimp only; decide)) (by first | decide | (dsimp only; decide))
+            (by first | (rw [VG.Curry.apply_const]; trivial) | trivial | ((conv => whnf); first | trivial | decide | (simp only [Nat.le_eq, Nat.lt_eq]; decide)))))
+
+/-- `save_facts_with` for the first witness that satisfies the precondition:
+every integer argument 0 (so that each slice is empty), or every one 16, 32,
+24, 64, 1, 8 or 10 (a key or block length or a number of rounds the precondition may require). -/
 syntax "save_facts" : tactic
 macro_rules
-  | `(tactic| save_facts) => `(tactic| (
-      refine VG.X86_64.SaveFacts.of_const (post := ?p) (leak := ?l) (fun _ => ?h)
-        (by decide) (by decide) (by decide) (by decide)
-      case h => unfold VG.Api.contract; exact rfl))
+  | `(tactic| save_facts) => `(tactic| first
+      | save_facts_with []
+      | save_facts_with [16, 16, 16, 16, 16, 16]
+      | save_facts_with [32, 32, 32, 32, 32, 32]
+      | save_facts_with [24, 24, 24, 24, 24, 24]
+      | save_facts_with [64, 64, 64, 64, 64, 64]
+      | save_facts_with [1, 1, 1, 1, 1, 1]
+      | save_facts_with [8, 8, 8, 8, 8, 8]
+      | save_facts_with [10, 10, 10, 10, 10, 10])
 
 end
 

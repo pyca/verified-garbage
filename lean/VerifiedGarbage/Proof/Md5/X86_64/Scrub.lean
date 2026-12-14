@@ -1,5 +1,6 @@
 module
 
+public import VerifiedGarbage.Proof.Framework.X86_64.ScrubSaved
 public import VerifiedGarbage.Proof.Framework.X86_64.ScrubSel
 public import VerifiedGarbage.Impl.Md5.X86_64.Fn
 import VerifiedGarbage.Proof.Framework.Lit
@@ -88,8 +89,8 @@ theorem update_codeSp : (Impl.StackScratch.X86_64.withStackScratch 56 .r8 Impl.M
 /-- `Spec.Md5.updateApi`'s function as emitted (`Impl.Md5.X86_64.Fn.update`) meets its contract in
 constant time and returns without secret residue. -/
 theorem update_scrubbed :
-    VerifiedScrubbed target Impl.Md5.X86_64.Fn.update (Spec.Md5.updateApi.contract X86_64.abi 64) 0 :=
-  verifiedScrubbedSel (api := Spec.Md5.updateApi)
+    VerifiedScrubbed target Impl.Md5.X86_64.Fn.update (Spec.Md5.updateApi.contract X86_64.abi 72) 0 :=
+  verifiedScrubbedSelS (api := Spec.Md5.updateApi)
     { code := updateCode
       stack := 8 + 56
       verified := Shared.update
@@ -97,7 +98,7 @@ theorem update_scrubbed :
     .sse [] (updateOut _) (RScrub.pubOk_nil _) (by taint_decide)
 
 theorem update_spSafe : Impl.Md5.X86_64.Fn.update.all (fun i => !VG.X86_64.isa.writesSp i) = true :=
-  scrubKs_spSafe update_codeSp
+  X86_64.withSave_spSafe _ (scrubKs_spSafe update_codeSp)
 
 theorem finalize_codeSp : (Impl.StackScratch.X86_64.withStackScratch 56 .rcx Impl.Md5.X86_64.Stream.finalize).all (fun i => !VG.X86_64.isa.writesSp i) = true := by
   sp_safe
@@ -105,8 +106,8 @@ theorem finalize_codeSp : (Impl.StackScratch.X86_64.withStackScratch 56 .rcx Imp
 /-- `Spec.Md5.finalizeApi`'s function as emitted (`Impl.Md5.X86_64.Fn.finalize`) meets its contract in
 constant time and returns without secret residue. -/
 theorem finalize_scrubbed :
-    VerifiedScrubbed target Impl.Md5.X86_64.Fn.finalize (Spec.Md5.finalizeApi.contract X86_64.abi 64) 0 :=
-  verifiedScrubbedSel (api := Spec.Md5.finalizeApi)
+    VerifiedScrubbed target Impl.Md5.X86_64.Fn.finalize (Spec.Md5.finalizeApi.contract X86_64.abi 72) 0 :=
+  verifiedScrubbedSelS (api := Spec.Md5.finalizeApi)
     { code := finalizeCode
       stack := 8 + 56
       verified := Shared.finalize
@@ -114,5 +115,5 @@ theorem finalize_scrubbed :
     .sse [] (finalizeOut _) (RScrub.pubOk_nil _) (by taint_decide)
 
 theorem finalize_spSafe : Impl.Md5.X86_64.Fn.finalize.all (fun i => !VG.X86_64.isa.writesSp i) = true :=
-  scrubKs_spSafe finalize_codeSp
+  X86_64.withSave_spSafe _ (scrubKs_spSafe finalize_codeSp)
 end VG.Proof.Md5.X86_64

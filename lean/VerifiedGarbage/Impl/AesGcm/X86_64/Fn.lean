@@ -1,5 +1,6 @@
 module
 
+public import VerifiedGarbage.Impl.Save.X86_64
 public import VerifiedGarbage.Impl.AesGcm.X86_64.BoundedSeal
 
 public import VerifiedGarbage.Impl.AesGcm.X86_64
@@ -30,19 +31,19 @@ open VG.Impl.Scrub.X86_64 (VecLevel scrubAll)
 open VG.Impl.StackScratch.X86_64 (withStackScratch withStackArgScratch)
 
 /-- `Spec.Gcm.initApi`'s function as emitted, in `n` bytes of stack. -/
-def init (v : VecLevel) (n : Nat) (c : Callees) : Prog isa :=
+def init (v : VecLevel) (n : Nat) (c : Callees) : Prog isa := Impl.Save.X86_64.withSave [.rbp] <|
   scrubAll v 0 n (withStackScratch (n - 8) .rcx (Impl.AesGcm.X86_64.init c))
 
 /-- `Spec.Gcm.streamInitApi`'s function as emitted, in `n` bytes of stack. -/
-def streamInit (v : VecLevel) (n : Nat) (c : Callees) : Prog isa :=
+def streamInit (v : VecLevel) (n : Nat) (c : Callees) : Prog isa := Impl.Save.X86_64.withSave [.rbp] <|
   scrubAll v 0 n (withStackScratch (n - 8) .r8 (Impl.AesGcm.X86_64.streamInit c))
 
 /-- `Spec.Gcm.streamAadApi`'s function as emitted, in `n` bytes of stack. -/
-def streamAad (v : VecLevel) (n : Nat) (c : Callees) : Prog isa :=
+def streamAad (v : VecLevel) (n : Nat) (c : Callees) : Prog isa := Impl.Save.X86_64.withSave [.rbp] <|
   scrubAll v 0 n (withStackScratch (n - 8) .r9 (Impl.AesGcm.X86_64.streamAad c))
 
 /-- `Spec.Gcm.streamFinishApi`'s function as emitted, in `n` bytes of stack. -/
-def streamFinish (v : VecLevel) (n : Nat) (c : Callees) : Prog isa :=
+def streamFinish (v : VecLevel) (n : Nat) (c : Callees) : Prog isa := Impl.Save.X86_64.withSave [.rbp] <|
   scrubAll v 0 n (withStackArgScratch (n - 8) 0 (Impl.AesGcm.X86_64.streamFinish c))
 
 /-- `Spec.Gcm.streamVerifyApi`'s function as emitted, in `n` bytes of stack. -/

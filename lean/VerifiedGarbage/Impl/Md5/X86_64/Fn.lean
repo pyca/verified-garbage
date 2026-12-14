@@ -1,5 +1,6 @@
 module
 
+public import VerifiedGarbage.Impl.Save.X86_64
 public import VerifiedGarbage.Impl.Md5.X86_64.Stream
 public import VerifiedGarbage.Impl.Scrub.X86_64.Fn
 public import VerifiedGarbage.Impl.StackScratch.X86_64
@@ -27,12 +28,12 @@ def init : Prog isa :=
     (Impl.Md5.X86_64.Stream.init)
 
 /-- `Spec.Md5.updateApi`'s function as emitted. -/
-def update : Prog isa :=
+def update : Prog isa := Impl.Save.X86_64.withSave [.rbp] <|
   scrubSel .sse 0 64 []
     (Impl.StackScratch.X86_64.withStackScratch 56 .r8 Impl.Md5.X86_64.Stream.update)
 
 /-- `Spec.Md5.finalizeApi`'s function as emitted. -/
-def finalize : Prog isa :=
+def finalize : Prog isa := Impl.Save.X86_64.withSave [.rbp] <|
   scrubSel .sse 0 64 []
     (Impl.StackScratch.X86_64.withStackScratch 56 .rcx Impl.Md5.X86_64.Stream.finalize)
 

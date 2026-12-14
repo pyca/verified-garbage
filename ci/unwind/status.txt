@@ -10,7 +10,7 @@ arm: 0/497 with unwind information, 0 recovering every callee-saved register
 powerpc64le: 0/385 with unwind information, 0 recovering every callee-saved register
 riscv64: 0/386 with unwind information, 0 recovering every callee-saved register
 x86: 0/599 with unwind information, 0 recovering every callee-saved register
-x86_64: 920/920 with unwind information, 62 recovering every callee-saved register, 116 recovering register 6
+x86_64: 920/920 with unwind information, 62 recovering every callee-saved register, 273 recovering register 6
 
 x86_64 vg_aes_cbc_decrypt: 3 6 12 13 14 15
 x86_64 vg_aes_cbc_decrypt_avx: 3 6 12 13 14 15
@@ -20,34 +20,34 @@ x86_64 vg_aes_ccm_open: 3 6 12 13 14 15
 x86_64 vg_aes_ccm_open_aesni: 3 6 12 13 14 15
 x86_64 vg_aes_ccm_seal: 3 6 12 13 14 15
 x86_64 vg_aes_ccm_seal_aesni: 3 6 12 13 14 15
-x86_64 vg_aes_cfb128_decrypt: 3 6 12 13 14 15
-x86_64 vg_aes_cfb128_decrypt_aesni: 3 6 12 13 14 15
-x86_64 vg_aes_cfb128_decrypt_final: 3 6 12 13 14 15
-x86_64 vg_aes_cfb128_decrypt_final_aesni: 3 6 12 13 14 15
-x86_64 vg_aes_cfb128_decrypt_final_vaes: 3 6 12 13 14 15
-x86_64 vg_aes_cfb128_decrypt_vaes: 3 6 12 13 14 15
-x86_64 vg_aes_cfb128_encrypt: 3 6 12 13 14 15
-x86_64 vg_aes_cfb128_encrypt_aesni: 3 6 12 13 14 15
-x86_64 vg_aes_cfb128_encrypt_final: 3 6 12 13 14 15
-x86_64 vg_aes_cfb128_encrypt_final_aesni: 3 6 12 13 14 15
-x86_64 vg_aes_cfb128_encrypt_final_vaes: 3 6 12 13 14 15
-x86_64 vg_aes_cfb128_encrypt_vaes: 3 6 12 13 14 15
-x86_64 vg_aes_cfb8_decrypt: 3 6 12 13 14 15
-x86_64 vg_aes_cfb8_decrypt_aesni: 3 6 12 13 14 15
-x86_64 vg_aes_cfb8_decrypt_vaes: 3 6 12 13 14 15
-x86_64 vg_aes_cfb8_encrypt: 3 6 12 13 14 15
-x86_64 vg_aes_cfb8_encrypt_aesni: 3 6 12 13 14 15
-x86_64 vg_aes_cfb8_encrypt_vaes: 3 6 12 13 14 15
-x86_64 vg_aes_ctr: 3 6 12 13 14 15
-x86_64 vg_aes_ctr_aesni: 3 6 12 13 14 15
-x86_64 vg_aes_ctr_final: 3 6 12 13 14 15
-x86_64 vg_aes_ctr_final_aesni: 3 6 12 13 14 15
-x86_64 vg_aes_ctr_final_vaes: 3 6 12 13 14 15
-x86_64 vg_aes_ctr_vaes: 3 6 12 13 14 15
-x86_64 vg_aes_expand_key: 3 6 12 13 14 15
-x86_64 vg_aes_gcm_init: 3 6 12 13 14 15
-x86_64 vg_aes_gcm_init_aesni: 3 6 12 13 14 15
-x86_64 vg_aes_gcm_init_vaes: 3 6 12 13 14 15
+x86_64 vg_aes_cfb128_decrypt: 3 12 13 14 15
+x86_64 vg_aes_cfb128_decrypt_aesni: 3 12 13 14 15
+x86_64 vg_aes_cfb128_decrypt_final: 3 12 13 14 15
+x86_64 vg_aes_cfb128_decrypt_final_aesni: 3 12 13 14 15
+x86_64 vg_aes_cfb128_decrypt_final_vaes: 3 12 13 14 15
+x86_64 vg_aes_cfb128_decrypt_vaes: 3 12 13 14 15
+x86_64 vg_aes_cfb128_encrypt: 3 12 13 14 15
+x86_64 vg_aes_cfb128_encrypt_aesni: 3 12 13 14 15
+x86_64 vg_aes_cfb128_encrypt_final: 3 12 13 14 15
+x86_64 vg_aes_cfb128_encrypt_final_aesni: 3 12 13 14 15
+x86_64 vg_aes_cfb128_encrypt_final_vaes: 3 12 13 14 15
+x86_64 vg_aes_cfb128_encrypt_vaes: 3 12 13 14 15
+x86_64 vg_aes_cfb8_decrypt: 3 12 13 14 15
+x86_64 vg_aes_cfb8_decrypt_aesni: 3 12 13 14 15
+x86_64 vg_aes_cfb8_decrypt_vaes: 3 12 13 14 15
+x86_64 vg_aes_cfb8_encrypt: 3 12 13 14 15
+x86_64 vg_aes_cfb8_encrypt_aesni: 3 12 13 14 15
+x86_64 vg_aes_cfb8_encrypt_vaes: 3 12 13 14 15
+x86_64 vg_aes_ctr: 3 12 13 14 15
+x86_64 vg_aes_ctr_aesni: 3 12 13 14 15
+x86_64 vg_aes_ctr_final: 3 12 13 14 15
+x86_64 vg_aes_ctr_final_aesni: 3 12 13 14 15
+x86_64 vg_aes_ctr_final_vaes: 3 12 13 14 15
+x86_64 vg_aes_ctr_vaes: 3 12 13 14 15
+x86_64 vg_aes_expand_key: 3 12 13 14 15
+x86_64 vg_aes_gcm_init: 3 12 13 14 15
+x86_64 vg_aes_gcm_init_aesni: 3 12 13 14 15
+x86_64 vg_aes_gcm_init_vaes: 3 12 13 14 15
 x86_64 vg_aes_gcm_open_prepared: 3 6 12 13 14 15
 x86_64 vg_aes_gcm_open_prepared_aesni: 3 6 12 13 14 15
 x86_64 vg_aes_gcm_open_prepared_aesni_pclmul: 3 6 12 13 14 15
@@ -94,9 +94,9 @@ x86_64 vg_aes_gcm_siv_seal_avx2: 3 6 12 13 14 15
 x86_64 vg_aes_gcm_siv_seal_pclmul: 3 6 12 13 14 15
 x86_64 vg_aes_gcm_siv_seal_pclmul_avx2: 3 6 12 13 14 15
 x86_64 vg_aes_gcm_siv_seal_vaes_vpclmul_avx512: 3 6 12 13 14 15
-x86_64 vg_aes_gcm_stream_aad: 3 6 12 13 14 15
-x86_64 vg_aes_gcm_stream_aad_pclmul: 3 6 12 13 14 15
-x86_64 vg_aes_gcm_stream_aad_vpclmul: 3 6 12 13 14 15
+x86_64 vg_aes_gcm_stream_aad: 3 12 13 14 15
+x86_64 vg_aes_gcm_stream_aad_pclmul: 3 12 13 14 15
+x86_64 vg_aes_gcm_stream_aad_vpclmul: 3 12 13 14 15
 x86_64 vg_aes_gcm_stream_decrypt_prepared: 3 6 12 13 14 15
 x86_64 vg_aes_gcm_stream_decrypt_prepared_aesni: 3 6 12 13 14 15
 x86_64 vg_aes_gcm_stream_decrypt_prepared_aesni_pclmul: 3 6 12 13 14 15
@@ -111,14 +111,14 @@ x86_64 vg_aes_gcm_stream_encrypt_prepared_aesni_pclmul_avx: 3 6 12 13 14 15
 x86_64 vg_aes_gcm_stream_encrypt_prepared_pclmul: 3 6 12 13 14 15
 x86_64 vg_aes_gcm_stream_encrypt_prepared_vaes_vpclmul: 3 6 12 13 14 15
 x86_64 vg_aes_gcm_stream_encrypt_prepared_vaes_vpclmul_avx512: 3 6 12 13 14 15
-x86_64 vg_aes_gcm_stream_finish: 3 6 12 13 14 15
-x86_64 vg_aes_gcm_stream_finish_aesni: 3 6 12 13 14 15
-x86_64 vg_aes_gcm_stream_finish_aesni_pclmul: 3 6 12 13 14 15
-x86_64 vg_aes_gcm_stream_finish_pclmul: 3 6 12 13 14 15
-x86_64 vg_aes_gcm_stream_finish_vaes_vpclmul: 3 6 12 13 14 15
-x86_64 vg_aes_gcm_stream_init: 3 6 12 13 14 15
-x86_64 vg_aes_gcm_stream_init_pclmul: 3 6 12 13 14 15
-x86_64 vg_aes_gcm_stream_init_vpclmul: 3 6 12 13 14 15
+x86_64 vg_aes_gcm_stream_finish: 3 12 13 14 15
+x86_64 vg_aes_gcm_stream_finish_aesni: 3 12 13 14 15
+x86_64 vg_aes_gcm_stream_finish_aesni_pclmul: 3 12 13 14 15
+x86_64 vg_aes_gcm_stream_finish_pclmul: 3 12 13 14 15
+x86_64 vg_aes_gcm_stream_finish_vaes_vpclmul: 3 12 13 14 15
+x86_64 vg_aes_gcm_stream_init: 3 12 13 14 15
+x86_64 vg_aes_gcm_stream_init_pclmul: 3 12 13 14 15
+x86_64 vg_aes_gcm_stream_init_vpclmul: 3 12 13 14 15
 x86_64 vg_aes_gcm_stream_verify: 3 6 12 13 14 15
 x86_64 vg_aes_gcm_stream_verify_aesni: 3 6 12 13 14 15
 x86_64 vg_aes_gcm_stream_verify_aesni_pclmul: 3 6 12 13 14 15
@@ -131,12 +131,12 @@ x86_64 vg_aes_ocb_open: 3 6 12 13 14 15
 x86_64 vg_aes_ocb_open_aesni: 3 6 12 13 14 15
 x86_64 vg_aes_ocb_seal: 3 6 12 13 14 15
 x86_64 vg_aes_ocb_seal_aesni: 3 6 12 13 14 15
-x86_64 vg_aes_ofb: 3 6 12 13 14 15
-x86_64 vg_aes_ofb_aesni: 3 6 12 13 14 15
-x86_64 vg_aes_ofb_final: 3 6 12 13 14 15
-x86_64 vg_aes_ofb_final_aesni: 3 6 12 13 14 15
-x86_64 vg_aes_ofb_final_vaes: 3 6 12 13 14 15
-x86_64 vg_aes_ofb_vaes: 3 6 12 13 14 15
+x86_64 vg_aes_ofb: 3 12 13 14 15
+x86_64 vg_aes_ofb_aesni: 3 12 13 14 15
+x86_64 vg_aes_ofb_final: 3 12 13 14 15
+x86_64 vg_aes_ofb_final_aesni: 3 12 13 14 15
+x86_64 vg_aes_ofb_final_vaes: 3 12 13 14 15
+x86_64 vg_aes_ofb_vaes: 3 12 13 14 15
 x86_64 vg_aes_siv_decrypt: 3 6 12 13 14 15
 x86_64 vg_aes_siv_decrypt_aesni: 3 6 12 13 14 15
 x86_64 vg_aes_siv_encrypt: 3 6 12 13 14 15
@@ -182,27 +182,27 @@ x86_64 vg_blake2s_finalize: 3 6 12 13 14 15
 x86_64 vg_blake2s_finalize_avx: 3 6 12 13 14 15
 x86_64 vg_blake2s_update: 3 6 12 13 14 15
 x86_64 vg_blake2s_update_avx: 3 6 12 13 14 15
-x86_64 vg_blowfish_cbc_decrypt_chained: 3 6 12 13 14 15
-x86_64 vg_blowfish_cbc_encrypt_chained: 3 6 12 13 14 15
-x86_64 vg_blowfish_cfb64_decrypt: 3 6 12 13 14 15
-x86_64 vg_blowfish_cfb64_decrypt_final: 3 6 12 13 14 15
-x86_64 vg_blowfish_cfb64_encrypt: 3 6 12 13 14 15
-x86_64 vg_blowfish_cfb64_encrypt_final: 3 6 12 13 14 15
-x86_64 vg_blowfish_ofb: 3 6 12 13 14 15
-x86_64 vg_blowfish_ofb_final: 3 6 12 13 14 15
-x86_64 vg_camellia_cbc_decrypt_chained: 3 6 12 13 14 15
-x86_64 vg_camellia_cbc_encrypt_chained: 3 6 12 13 14 15
-x86_64 vg_camellia_cfb128_decrypt: 3 6 12 13 14 15
-x86_64 vg_camellia_cfb128_decrypt_final: 3 6 12 13 14 15
-x86_64 vg_camellia_cfb128_encrypt: 3 6 12 13 14 15
-x86_64 vg_camellia_cfb128_encrypt_final: 3 6 12 13 14 15
-x86_64 vg_camellia_ctr: 3 6 12 13 14 15
-x86_64 vg_camellia_ctr_final: 3 6 12 13 14 15
-x86_64 vg_camellia_ecb_decrypt: 3 6 12 13 14 15
-x86_64 vg_camellia_ecb_encrypt: 3 6 12 13 14 15
-x86_64 vg_camellia_expand_key: 3 6 12 13 14 15
-x86_64 vg_camellia_ofb: 3 6 12 13 14 15
-x86_64 vg_camellia_ofb_final: 3 6 12 13 14 15
+x86_64 vg_blowfish_cbc_decrypt_chained: 3 12 13 14 15
+x86_64 vg_blowfish_cbc_encrypt_chained: 3 12 13 14 15
+x86_64 vg_blowfish_cfb64_decrypt: 3 12 13 14 15
+x86_64 vg_blowfish_cfb64_decrypt_final: 3 12 13 14 15
+x86_64 vg_blowfish_cfb64_encrypt: 3 12 13 14 15
+x86_64 vg_blowfish_cfb64_encrypt_final: 3 12 13 14 15
+x86_64 vg_blowfish_ofb: 3 12 13 14 15
+x86_64 vg_blowfish_ofb_final: 3 12 13 14 15
+x86_64 vg_camellia_cbc_decrypt_chained: 3 12 13 14 15
+x86_64 vg_camellia_cbc_encrypt_chained: 3 12 13 14 15
+x86_64 vg_camellia_cfb128_decrypt: 3 12 13 14 15
+x86_64 vg_camellia_cfb128_decrypt_final: 3 12 13 14 15
+x86_64 vg_camellia_cfb128_encrypt: 3 12 13 14 15
+x86_64 vg_camellia_cfb128_encrypt_final: 3 12 13 14 15
+x86_64 vg_camellia_ctr: 3 12 13 14 15
+x86_64 vg_camellia_ctr_final: 3 12 13 14 15
+x86_64 vg_camellia_ecb_decrypt: 3 12 13 14 15
+x86_64 vg_camellia_ecb_encrypt: 3 12 13 14 15
+x86_64 vg_camellia_expand_key: 3 12 13 14 15
+x86_64 vg_camellia_ofb: 3 12 13 14 15
+x86_64 vg_camellia_ofb_final: 3 12 13 14 15
 x86_64 vg_cast5_cbc_decrypt_chained: 3 6 12 13 14 15
 x86_64 vg_cast5_cbc_encrypt_chained: 3 6 12 13 14 15
 x86_64 vg_cast5_cfb64_decrypt: 3 6 12 13 14 15
@@ -213,11 +213,11 @@ x86_64 vg_cast5_ecb_decrypt: 3 6 12 13 14 15
 x86_64 vg_cast5_ecb_encrypt: 3 6 12 13 14 15
 x86_64 vg_cast5_ofb: 3 6 12 13 14 15
 x86_64 vg_cast5_ofb_final: 3 6 12 13 14 15
-x86_64 vg_chacha20_apply: 3 6 12 13 14 15
-x86_64 vg_chacha20_apply_avx2: 3 6 12 13 14 15
-x86_64 vg_chacha20_apply_avx512: 3 6 12 13 14 15
-x86_64 vg_chacha20_apply_avx512vl: 3 6 12 13 14 15
-x86_64 vg_chacha20_apply_ssse3: 3 6 12 13 14 15
+x86_64 vg_chacha20_apply: 3 12 13 14 15
+x86_64 vg_chacha20_apply_avx2: 3 12 13 14 15
+x86_64 vg_chacha20_apply_avx512: 3 12 13 14 15
+x86_64 vg_chacha20_apply_avx512vl: 3 12 13 14 15
+x86_64 vg_chacha20_apply_ssse3: 3 12 13 14 15
 x86_64 vg_chacha20_poly1305_open: 3 6 12 13 14 15
 x86_64 vg_chacha20_poly1305_open_avx2: 3 6 12 13 14 15
 x86_64 vg_chacha20_poly1305_open_avx512: 3 6 12 13 14 15
@@ -247,9 +247,9 @@ x86_64 vg_cmac_aes_absorb_aesni: 3 6 12 13 14 15
 x86_64 vg_cmac_aes_init: 3 6 12 13 14 15
 x86_64 vg_cmac_aes_init_aesni: 3 6 12
 x86_64 vg_cmac_aes_init_vaes: 3 6 12
-x86_64 vg_cmac_triple_des_absorb: 3 6 12 13 14 15
-x86_64 vg_cmac_triple_des_finish: 3 6 12 13 14 15
-x86_64 vg_cmac_triple_des_stream_init: 3 6 12 13 14 15
+x86_64 vg_cmac_triple_des_absorb: 3 12 13 14 15
+x86_64 vg_cmac_triple_des_finish: 3 12 13 14 15
+x86_64 vg_cmac_triple_des_stream_init: 3 12 13 14 15
 x86_64 vg_dsa_derive_key: 3 6 12 13 14 15
 x86_64 vg_dsa_derive_key_adx: 3 6 12 13 14 15
 x86_64 vg_dsa_generate_key: 3 6 12 13 14 15
@@ -485,17 +485,17 @@ x86_64 vg_hmac_sha512_init: 3 6 12 13 14 15
 x86_64 vg_hmac_sha512_init_avx2: 3 6 12 13 14 15
 x86_64 vg_hmac_sha512_init_avx512: 3 6 12 13 14 15
 x86_64 vg_hmac_sha512_init_shani: 3 6 12 13 14 15
-x86_64 vg_idea_cbc_decrypt_chained: 3 6 12 13 14 15
-x86_64 vg_idea_cbc_encrypt_chained: 3 6 12 13 14 15
-x86_64 vg_idea_cfb64_decrypt: 3 6 12 13 14 15
-x86_64 vg_idea_cfb64_decrypt_final: 3 6 12 13 14 15
-x86_64 vg_idea_cfb64_encrypt: 3 6 12 13 14 15
-x86_64 vg_idea_cfb64_encrypt_final: 3 6 12 13 14 15
-x86_64 vg_idea_ecb: 3 6
-x86_64 vg_idea_ofb: 3 6 12 13 14 15
-x86_64 vg_idea_ofb_final: 3 6 12 13 14 15
-x86_64 vg_md5_finalize: 3 6 12 13 14 15
-x86_64 vg_md5_update: 3 6 12 13 14 15
+x86_64 vg_idea_cbc_decrypt_chained: 3 12 13 14 15
+x86_64 vg_idea_cbc_encrypt_chained: 3 12 13 14 15
+x86_64 vg_idea_cfb64_decrypt: 3 12 13 14 15
+x86_64 vg_idea_cfb64_decrypt_final: 3 12 13 14 15
+x86_64 vg_idea_cfb64_encrypt: 3 12 13 14 15
+x86_64 vg_idea_cfb64_encrypt_final: 3 12 13 14 15
+x86_64 vg_idea_ecb: 3
+x86_64 vg_idea_ofb: 3 12 13 14 15
+x86_64 vg_idea_ofb_final: 3 12 13 14 15
+x86_64 vg_md5_finalize: 3 12 13 14 15
+x86_64 vg_md5_update: 3 12 13 14 15
 x86_64 vg_mldsa44_keygen: 3 6 12 13 14 15
 x86_64 vg_mldsa44_keygen_avx2: 3 6 12 13 14 15
 x86_64 vg_mldsa44_keygen_avx512: 3 6 12 13 14 15
@@ -663,7 +663,7 @@ x86_64 vg_poly1305_update_avx512: 3 6 12 13 14 15
 x86_64 vg_poly1305_update_ifma: 3 6 12 13 14 15
 x86_64 vg_rc2_cbc_decrypt_chained: 3 6 12 13 14 15
 x86_64 vg_rc2_cbc_encrypt_chained: 3 6 12 13 14 15
-x86_64 vg_rc2_cbc_init: 3 6 12 13 14 15
+x86_64 vg_rc2_cbc_init: 3 12 13 14 15
 x86_64 vg_rsa_check_key: 3 6 12 13 14 15
 x86_64 vg_rsa_crt_values: 3 6 12 13 14 15
 x86_64 vg_rsa_generate: 3 6 12 13 14 15
@@ -719,17 +719,17 @@ x86_64 vg_scrypt_avx2_sse2: 3 6 12 13 14 15
 x86_64 vg_scrypt_shani: 3 6 12 13 14 15
 x86_64 vg_scrypt_shani_sse2: 3 6 12 13 14 15
 x86_64 vg_scrypt_sse2: 3 6 12 13 14 15
-x86_64 vg_seed_cbc_decrypt_chained: 3 6 12 13 14 15
-x86_64 vg_seed_cbc_encrypt_chained: 3 6 12 13 14 15
-x86_64 vg_seed_cfb128_decrypt: 3 6 12 13 14 15
-x86_64 vg_seed_cfb128_decrypt_final: 3 6 12 13 14 15
-x86_64 vg_seed_cfb128_encrypt: 3 6 12 13 14 15
-x86_64 vg_seed_cfb128_encrypt_final: 3 6 12 13 14 15
-x86_64 vg_seed_ecb_decrypt: 3 6 12 13 14 15
-x86_64 vg_seed_ecb_encrypt: 3 6 12 13 14 15
-x86_64 vg_seed_expand_key: 3 6 12 13 14 15
-x86_64 vg_seed_ofb: 3 6 12 13 14 15
-x86_64 vg_seed_ofb_final: 3 6 12 13 14 15
+x86_64 vg_seed_cbc_decrypt_chained: 3 12 13 14 15
+x86_64 vg_seed_cbc_encrypt_chained: 3 12 13 14 15
+x86_64 vg_seed_cfb128_decrypt: 3 12 13 14 15
+x86_64 vg_seed_cfb128_decrypt_final: 3 12 13 14 15
+x86_64 vg_seed_cfb128_encrypt: 3 12 13 14 15
+x86_64 vg_seed_cfb128_encrypt_final: 3 12 13 14 15
+x86_64 vg_seed_ecb_decrypt: 3 12 13 14 15
+x86_64 vg_seed_ecb_encrypt: 3 12 13 14 15
+x86_64 vg_seed_expand_key: 3 12 13 14 15
+x86_64 vg_seed_ofb: 3 12 13 14 15
+x86_64 vg_seed_ofb_final: 3 12 13 14 15
 x86_64 vg_sha1_digest: 3 12 13 14 15
 x86_64 vg_sha1_digest_avx_bmi: 3 12 13 14 15
 x86_64 vg_sha1_digest_shani: 3 12 13 14 15
@@ -760,22 +760,22 @@ x86_64 vg_sha384_digest_shani: 3 12 13 14 15
 x86_64 vg_sha384_finalize: 3 12 13 14 15
 x86_64 vg_sha384_finalize_avx2: 3 12 13 14 15
 x86_64 vg_sha384_finalize_shani: 3 12 13 14 15
-x86_64 vg_sha3_224_finalize: 3 6 12 13 14 15
-x86_64 vg_sha3_224_finalize_avx512: 6 12
-x86_64 vg_sha3_224_update: 3 6 12 13 14 15
-x86_64 vg_sha3_224_update_avx512: 3 6 12 13 14 15
-x86_64 vg_sha3_256_finalize: 3 6 12 13 14 15
-x86_64 vg_sha3_256_finalize_avx512: 6 12
-x86_64 vg_sha3_256_update: 3 6 12 13 14 15
-x86_64 vg_sha3_256_update_avx512: 3 6 12 13 14 15
-x86_64 vg_sha3_384_finalize: 3 6 12 13 14 15
-x86_64 vg_sha3_384_finalize_avx512: 6 12
-x86_64 vg_sha3_384_update: 3 6 12 13 14 15
-x86_64 vg_sha3_384_update_avx512: 3 6 12 13 14 15
-x86_64 vg_sha3_512_finalize: 3 6 12 13 14 15
-x86_64 vg_sha3_512_finalize_avx512: 6 12
-x86_64 vg_sha3_512_update: 3 6 12 13 14 15
-x86_64 vg_sha3_512_update_avx512: 3 6 12 13 14 15
+x86_64 vg_sha3_224_finalize: 3 12 13 14 15
+x86_64 vg_sha3_224_finalize_avx512: 12
+x86_64 vg_sha3_224_update: 3 12 13 14 15
+x86_64 vg_sha3_224_update_avx512: 3 12 13 14 15
+x86_64 vg_sha3_256_finalize: 3 12 13 14 15
+x86_64 vg_sha3_256_finalize_avx512: 12
+x86_64 vg_sha3_256_update: 3 12 13 14 15
+x86_64 vg_sha3_256_update_avx512: 3 12 13 14 15
+x86_64 vg_sha3_384_finalize: 3 12 13 14 15
+x86_64 vg_sha3_384_finalize_avx512: 12
+x86_64 vg_sha3_384_update: 3 12 13 14 15
+x86_64 vg_sha3_384_update_avx512: 3 12 13 14 15
+x86_64 vg_sha3_512_finalize: 3 12 13 14 15
+x86_64 vg_sha3_512_finalize_avx512: 12
+x86_64 vg_sha3_512_update: 3 12 13 14 15
+x86_64 vg_sha3_512_update_avx512: 3 12 13 14 15
 x86_64 vg_sha512_224_digest: 3 12 13 14 15
 x86_64 vg_sha512_224_digest_avx2: 3 12 13 14 15
 x86_64 vg_sha512_224_digest_shani: 3 12 13 14 15
@@ -797,27 +797,27 @@ x86_64 vg_sha512_finalize_shani: 3 12 13 14 15
 x86_64 vg_sha512_update: 3 12 13 14 15
 x86_64 vg_sha512_update_avx2: 3 12 13 14 15
 x86_64 vg_sha512_update_shani: 3 12 13 14 15
-x86_64 vg_shake128_finalize: 3 6 12 13 14 15
-x86_64 vg_shake128_squeeze: 3 6 12 13 14 15
-x86_64 vg_shake128_squeeze_avx512: 3 6 12 13 14 15
-x86_64 vg_shake128_update: 3 6 12 13 14 15
-x86_64 vg_shake128_update_avx512: 3 6 12 13 14 15
-x86_64 vg_shake256_finalize: 3 6 12 13 14 15
-x86_64 vg_shake256_squeeze: 3 6 12 13 14 15
-x86_64 vg_shake256_squeeze_avx512: 3 6 12 13 14 15
-x86_64 vg_sm3_finalize: 3 6 12 13 14 15
-x86_64 vg_sm3_update: 3 6 12 13 14 15
-x86_64 vg_sm4_cbc_decrypt_chained: 3 6 12 13 14 15
-x86_64 vg_sm4_cbc_encrypt_chained: 3 6 12 13 14 15
-x86_64 vg_sm4_cfb128_decrypt: 3 6 12 13 14 15
-x86_64 vg_sm4_cfb128_decrypt_final: 3 6 12 13 14 15
-x86_64 vg_sm4_cfb128_encrypt: 3 6 12 13 14 15
-x86_64 vg_sm4_cfb128_encrypt_final: 3 6 12 13 14 15
-x86_64 vg_sm4_ctr: 3 6 12 13 14 15
-x86_64 vg_sm4_ctr_final: 3 6 12 13 14 15
-x86_64 vg_sm4_ecb_decrypt: 3 6 12 13 14 15
-x86_64 vg_sm4_ecb_encrypt: 3 6 12 13 14 15
-x86_64 vg_sm4_expand_key: 3 6 12 13 14 15
+x86_64 vg_shake128_finalize: 3 12 13 14 15
+x86_64 vg_shake128_squeeze: 3 12 13 14 15
+x86_64 vg_shake128_squeeze_avx512: 3 12 13 14 15
+x86_64 vg_shake128_update: 3 12 13 14 15
+x86_64 vg_shake128_update_avx512: 3 12 13 14 15
+x86_64 vg_shake256_finalize: 3 12 13 14 15
+x86_64 vg_shake256_squeeze: 3 12 13 14 15
+x86_64 vg_shake256_squeeze_avx512: 3 12 13 14 15
+x86_64 vg_sm3_finalize: 3 12 13 14 15
+x86_64 vg_sm3_update: 3 12 13 14 15
+x86_64 vg_sm4_cbc_decrypt_chained: 3 12 13 14 15
+x86_64 vg_sm4_cbc_encrypt_chained: 3 12 13 14 15
+x86_64 vg_sm4_cfb128_decrypt: 3 12 13 14 15
+x86_64 vg_sm4_cfb128_decrypt_final: 3 12 13 14 15
+x86_64 vg_sm4_cfb128_encrypt: 3 12 13 14 15
+x86_64 vg_sm4_cfb128_encrypt_final: 3 12 13 14 15
+x86_64 vg_sm4_ctr: 3 12 13 14 15
+x86_64 vg_sm4_ctr_final: 3 12 13 14 15
+x86_64 vg_sm4_ecb_decrypt: 3 12 13 14 15
+x86_64 vg_sm4_ecb_encrypt: 3 12 13 14 15
+x86_64 vg_sm4_expand_key: 3 12 13 14 15
 x86_64 vg_sm4_gcm_init: 3 6 12 13 14 15
 x86_64 vg_sm4_gcm_open: 3 6 12 13 14 15
 x86_64 vg_sm4_gcm_open_pclmul: 3 6 12 13 14 15
@@ -837,29 +837,29 @@ x86_64 vg_sm4_gcm_stream_finish_vpclmul: 3 6 12 13 14 15
 x86_64 vg_sm4_gcm_stream_verify: 3 6 12 13 14 15
 x86_64 vg_sm4_gcm_stream_verify_pclmul: 3 6 12 13 14 15
 x86_64 vg_sm4_gcm_stream_verify_vpclmul: 3 6 12 13 14 15
-x86_64 vg_sm4_ofb: 3 6 12 13 14 15
-x86_64 vg_sm4_ofb_final: 3 6 12 13 14 15
-x86_64 vg_triple_des_cbc_decrypt_chained: 3 6 12 13 14 15
-x86_64 vg_triple_des_cbc_decrypt_chained_avx2: 3 6 12 13 14 15
-x86_64 vg_triple_des_cbc_decrypt_chained_avx512: 3 6 12 13 14 15
-x86_64 vg_triple_des_cbc_encrypt_chained: 3 6 12 13 14 15
-x86_64 vg_triple_des_cfb64_decrypt: 3 6 12 13 14 15
-x86_64 vg_triple_des_cfb64_decrypt_avx2: 3 6 12 13 14 15
-x86_64 vg_triple_des_cfb64_decrypt_avx512: 3 6 12 13 14 15
-x86_64 vg_triple_des_cfb64_decrypt_final: 3 6 12 13 14 15
-x86_64 vg_triple_des_cfb64_encrypt: 3 6 12 13 14 15
-x86_64 vg_triple_des_cfb64_encrypt_final: 3 6 12 13 14 15
-x86_64 vg_triple_des_cfb8_decrypt: 3 6 12 13 14 15
-x86_64 vg_triple_des_cfb8_encrypt: 3 6 12 13 14 15
-x86_64 vg_triple_des_ecb_decrypt: 3 6 12 13 14 15
-x86_64 vg_triple_des_ecb_decrypt_avx2: 3 6 12 13 14 15
-x86_64 vg_triple_des_ecb_decrypt_avx512: 3 6 12 13 14 15
-x86_64 vg_triple_des_ecb_encrypt: 3 6 12 13 14 15
-x86_64 vg_triple_des_ecb_encrypt_avx2: 3 6 12 13 14 15
-x86_64 vg_triple_des_ecb_encrypt_avx512: 3 6 12 13 14 15
-x86_64 vg_triple_des_expand_key: 3 6 12 13 14 15
-x86_64 vg_triple_des_ofb: 3 6 12 13 14 15
-x86_64 vg_triple_des_ofb_final: 3 6 12 13 14 15
+x86_64 vg_sm4_ofb: 3 12 13 14 15
+x86_64 vg_sm4_ofb_final: 3 12 13 14 15
+x86_64 vg_triple_des_cbc_decrypt_chained: 3 12 13 14 15
+x86_64 vg_triple_des_cbc_decrypt_chained_avx2: 3 12 13 14 15
+x86_64 vg_triple_des_cbc_decrypt_chained_avx512: 3 12 13 14 15
+x86_64 vg_triple_des_cbc_encrypt_chained: 3 12 13 14 15
+x86_64 vg_triple_des_cfb64_decrypt: 3 12 13 14 15
+x86_64 vg_triple_des_cfb64_decrypt_avx2: 3 12 13 14 15
+x86_64 vg_triple_des_cfb64_decrypt_avx512: 3 12 13 14 15
+x86_64 vg_triple_des_cfb64_decrypt_final: 3 12 13 14 15
+x86_64 vg_triple_des_cfb64_encrypt: 3 12 13 14 15
+x86_64 vg_triple_des_cfb64_encrypt_final: 3 12 13 14 15
+x86_64 vg_triple_des_cfb8_decrypt: 3 12 13 14 15
+x86_64 vg_triple_des_cfb8_encrypt: 3 12 13 14 15
+x86_64 vg_triple_des_ecb_decrypt: 3 12 13 14 15
+x86_64 vg_triple_des_ecb_decrypt_avx2: 3 12 13 14 15
+x86_64 vg_triple_des_ecb_decrypt_avx512: 3 12 13 14 15
+x86_64 vg_triple_des_ecb_encrypt: 3 12 13 14 15
+x86_64 vg_triple_des_ecb_encrypt_avx2: 3 12 13 14 15
+x86_64 vg_triple_des_ecb_encrypt_avx512: 3 12 13 14 15
+x86_64 vg_triple_des_expand_key: 3 12 13 14 15
+x86_64 vg_triple_des_ofb: 3 12 13 14 15
+x86_64 vg_triple_des_ofb_final: 3 12 13 14 15
 x86_64 vg_x25519_base: 3 6 12 13 14 15
 x86_64 vg_x25519_base_adx: 3 6 12 13 14 15
 x86_64 vg_x25519_base_ifma: 3 6 12 13 14 15

@@ -1281,7 +1281,7 @@ structure StreamFnS (api : Api) where
   sel : X86_64.Scrub.SelScrub f.api.sig f.stack f.retBits f.code
   api_eq : f.api = api := by exact rfl
   /-- What the frame that saves `rbp` needs (`X86_64.VerifiedScrubbed.saveRbp`). -/
-  save : X86_64.SaveFacts api f.stack := by save_facts
+  save : X86_64.SaveFacts X86_64.abi api f.stack := by save_facts
 
 /-- `s`'s code as emitted, its code and then its cleanup, in a frame that
 saves `rbp`, meets `api`'s contract (with the frame's 8 bytes of stack) in

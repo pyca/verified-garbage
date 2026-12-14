@@ -1,5 +1,6 @@
 module
 
+public import VerifiedGarbage.Proof.Framework.X86_64.ScrubSaved
 import VerifiedGarbage.Proof.Framework.Lit
 public import VerifiedGarbage.Proof.Framework.X86_64.ScrubSel
 public import VerifiedGarbage.Impl.Rc2.X86_64.Fn
@@ -63,8 +64,8 @@ theorem cbcDecryptChainedOut :
 /-- `vg_rc2_cbc_init` as emitted (`Impl.Rc2.X86_64.Fn.cbcInit`) meets its
 contract in constant time and returns without secret residue. -/
 theorem cbcInit_scrubbed :
-    VerifiedScrubbed target Impl.Rc2.X86_64.Fn.cbcInit (Spec.Rc2.cbcInitApi.contract X86_64.abi 600) 32 :=
-  verifiedScrubbedSel (api := Spec.Rc2.cbcInitApi)
+    VerifiedScrubbed target Impl.Rc2.X86_64.Fn.cbcInit (Spec.Rc2.cbcInitApi.contract X86_64.abi 608) 32 :=
+  verifiedScrubbedSelS (api := Spec.Rc2.cbcInitApi)
     { code := Impl.StackScratch.X86_64.withStackArgScratchWiped 592 0 72 Impl.Rc2.X86_64.Stream.init
       stack := 600
       verified := Proof.Rc2.X86_64.Stream.init_framed } .sse [(0, 2)] cbcInitOut (RScrub.pubOk_nil _)

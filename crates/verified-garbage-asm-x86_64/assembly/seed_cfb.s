@@ -7,13 +7,15 @@
 vg_seed_cfb128_encrypt:
 	.cfi_startproc
 	.cfi_undefined 3
-	.cfi_undefined 6
 	.cfi_undefined 12
 	.cfi_undefined 13
 	.cfi_undefined 14
 	.cfi_undefined 15
+	push rbp
+	.cfi_def_cfa_offset 16
+	.cfi_offset 6, -16
 	sub rsp, 1544
-	.cfi_def_cfa_offset 1552
+	.cfi_def_cfa_offset 1560
 	mov r8, rsp
 	add r8, 8
 	mov r9, r8
@@ -203,7 +205,7 @@ vg_seed_cfb128_encrypt:
 	movdqu XMMWORD PTR [rsp+1512], xmm0
 	movdqu XMMWORD PTR [rsp+1528], xmm0
 	add rsp, 1544
-	.cfi_def_cfa_offset 8
+	.cfi_def_cfa_offset 16
 	pxor xmm0, xmm0
 	pxor xmm1, xmm1
 	pxor xmm2, xmm2
@@ -222,14 +224,14 @@ vg_seed_cfb128_encrypt:
 	pxor xmm15, xmm15
 	xor r11d, r11d
 	sub rsp, 8
-	.cfi_def_cfa_offset 16
+	.cfi_def_cfa_offset 24
 	sub rsp, 1552
-	.cfi_def_cfa_offset 1568
+	.cfi_def_cfa_offset 1576
 	movdqu XMMWORD PTR [rsp+16], xmm0
 	add rsp, 1552
-	.cfi_def_cfa_offset 16
+	.cfi_def_cfa_offset 24
 	add rsp, 8
-	.cfi_def_cfa_offset 8
+	.cfi_def_cfa_offset 16
 	xor eax, eax
 	xor ecx, ecx
 	xor edx, edx
@@ -238,6 +240,9 @@ vg_seed_cfb128_encrypt:
 	xor r8d, r8d
 	xor r9d, r9d
 	xor r10d, r10d
+	pop rbp
+	.cfi_def_cfa_offset 8
+	.cfi_same_value 6
 	ret
 	.cfi_endproc
 	.p2align 6
@@ -245,13 +250,15 @@ vg_seed_cfb128_encrypt:
 vg_seed_cfb128_decrypt:
 	.cfi_startproc
 	.cfi_undefined 3
-	.cfi_undefined 6
 	.cfi_undefined 12
 	.cfi_undefined 13
 	.cfi_undefined 14
 	.cfi_undefined 15
+	push rbp
+	.cfi_def_cfa_offset 16
+	.cfi_offset 6, -16
 	sub rsp, 1544
-	.cfi_def_cfa_offset 1552
+	.cfi_def_cfa_offset 1560
 	mov r8, rsp
 	add r8, 8
 	mov r9, r8
@@ -487,7 +494,7 @@ vg_seed_cfb128_decrypt:
 	movdqu XMMWORD PTR [rsp+1512], xmm0
 	movdqu XMMWORD PTR [rsp+1528], xmm0
 	add rsp, 1544
-	.cfi_def_cfa_offset 8
+	.cfi_def_cfa_offset 16
 	pxor xmm0, xmm0
 	pxor xmm1, xmm1
 	pxor xmm2, xmm2
@@ -506,14 +513,14 @@ vg_seed_cfb128_decrypt:
 	pxor xmm15, xmm15
 	xor r11d, r11d
 	sub rsp, 8
-	.cfi_def_cfa_offset 16
+	.cfi_def_cfa_offset 24
 	sub rsp, 1552
-	.cfi_def_cfa_offset 1568
+	.cfi_def_cfa_offset 1576
 	movdqu XMMWORD PTR [rsp+16], xmm0
 	add rsp, 1552
-	.cfi_def_cfa_offset 16
+	.cfi_def_cfa_offset 24
 	add rsp, 8
-	.cfi_def_cfa_offset 8
+	.cfi_def_cfa_offset 16
 	xor eax, eax
 	xor ecx, ecx
 	xor edx, edx
@@ -522,6 +529,9 @@ vg_seed_cfb128_decrypt:
 	xor r8d, r8d
 	xor r9d, r9d
 	xor r10d, r10d
+	pop rbp
+	.cfi_def_cfa_offset 8
+	.cfi_same_value 6
 	ret
 	.cfi_endproc
 	.p2align 6
@@ -529,13 +539,15 @@ vg_seed_cfb128_decrypt:
 vg_seed_cfb128_encrypt_final:
 	.cfi_startproc
 	.cfi_undefined 3
-	.cfi_undefined 6
 	.cfi_undefined 12
 	.cfi_undefined 13
 	.cfi_undefined 14
 	.cfi_undefined 15
+	push rbp
+	.cfi_def_cfa_offset 16
+	.cfi_offset 6, -16
 	sub rsp, 1544
-	.cfi_def_cfa_offset 1552
+	.cfi_def_cfa_offset 1560
 	mov r8, rsp
 	add r8, 8
 	mov r9, r8
@@ -741,7 +753,7 @@ vg_seed_cfb128_encrypt_final:
 	movdqu XMMWORD PTR [rsp+1512], xmm0
 	movdqu XMMWORD PTR [rsp+1528], xmm0
 	add rsp, 1544
-	.cfi_def_cfa_offset 8
+	.cfi_def_cfa_offset 16
 	pxor xmm0, xmm0
 	pxor xmm1, xmm1
 	pxor xmm2, xmm2
@@ -760,14 +772,14 @@ vg_seed_cfb128_encrypt_final:
 	pxor xmm15, xmm15
 	xor r11d, r11d
 	sub rsp, 8
-	.cfi_def_cfa_offset 16
+	.cfi_def_cfa_offset 24
 	sub rsp, 1552
-	.cfi_def_cfa_offset 1568
+	.cfi_def_cfa_offset 1576
 	movdqu XMMWORD PTR [rsp+16], xmm0
 	add rsp, 1552
-	.cfi_def_cfa_offset 16
+	.cfi_def_cfa_offset 24
 	add rsp, 8
-	.cfi_def_cfa_offset 8
+	.cfi_def_cfa_offset 16
 	xor eax, eax
 	xor ecx, ecx
 	xor edx, edx
@@ -776,6 +788,9 @@ vg_seed_cfb128_encrypt_final:
 	xor r8d, r8d
 	xor r9d, r9d
 	xor r10d, r10d
+	pop rbp
+	.cfi_def_cfa_offset 8
+	.cfi_same_value 6
 	ret
 	.cfi_endproc
 	.p2align 6
@@ -783,13 +798,15 @@ vg_seed_cfb128_encrypt_final:
 vg_seed_cfb128_decrypt_final:
 	.cfi_startproc
 	.cfi_undefined 3
-	.cfi_undefined 6
 	.cfi_undefined 12
 	.cfi_undefined 13
 	.cfi_undefined 14
 	.cfi_undefined 15
+	push rbp
+	.cfi_def_cfa_offset 16
+	.cfi_offset 6, -16
 	sub rsp, 1544
-	.cfi_def_cfa_offset 1552
+	.cfi_def_cfa_offset 1560
 	mov r8, rsp
 	add r8, 8
 	mov r9, r8
@@ -997,7 +1014,7 @@ vg_seed_cfb128_decrypt_final:
 	movdqu XMMWORD PTR [rsp+1512], xmm0
 	movdqu XMMWORD PTR [rsp+1528], xmm0
 	add rsp, 1544
-	.cfi_def_cfa_offset 8
+	.cfi_def_cfa_offset 16
 	pxor xmm0, xmm0
 	pxor xmm1, xmm1
 	pxor xmm2, xmm2
@@ -1016,14 +1033,14 @@ vg_seed_cfb128_decrypt_final:
 	pxor xmm15, xmm15
 	xor r11d, r11d
 	sub rsp, 8
-	.cfi_def_cfa_offset 16
+	.cfi_def_cfa_offset 24
 	sub rsp, 1552
-	.cfi_def_cfa_offset 1568
+	.cfi_def_cfa_offset 1576
 	movdqu XMMWORD PTR [rsp+16], xmm0
 	add rsp, 1552
-	.cfi_def_cfa_offset 16
+	.cfi_def_cfa_offset 24
 	add rsp, 8
-	.cfi_def_cfa_offset 8
+	.cfi_def_cfa_offset 16
 	xor eax, eax
 	xor ecx, ecx
 	xor edx, edx
@@ -1032,6 +1049,9 @@ vg_seed_cfb128_decrypt_final:
 	xor r8d, r8d
 	xor r9d, r9d
 	xor r10d, r10d
+	pop rbp
+	.cfi_def_cfa_offset 8
+	.cfi_same_value 6
 	ret
 	.cfi_endproc
 	.p2align 6

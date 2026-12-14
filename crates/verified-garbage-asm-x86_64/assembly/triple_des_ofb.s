@@ -7,13 +7,15 @@
 vg_triple_des_ofb:
 	.cfi_startproc
 	.cfi_undefined 3
-	.cfi_undefined 6
 	.cfi_undefined 12
 	.cfi_undefined 13
 	.cfi_undefined 14
 	.cfi_undefined 15
+	push rbp
+	.cfi_def_cfa_offset 16
+	.cfi_offset 6, -16
 	sub rsp, 976
-	.cfi_def_cfa_offset 984
+	.cfi_def_cfa_offset 992
 	mov r8, rsp
 	add r8, 8
 	mov r9, r8
@@ -215,7 +217,7 @@ vg_triple_des_ofb:
 	movdqu XMMWORD PTR [rsp+952], xmm0
 	mov QWORD PTR [rsp+968], r11
 	add rsp, 976
-	.cfi_def_cfa_offset 8
+	.cfi_def_cfa_offset 16
 	pxor xmm0, xmm0
 	pxor xmm1, xmm1
 	pxor xmm2, xmm2
@@ -234,14 +236,14 @@ vg_triple_des_ofb:
 	pxor xmm15, xmm15
 	xor r11d, r11d
 	sub rsp, 8
-	.cfi_def_cfa_offset 16
+	.cfi_def_cfa_offset 24
 	sub rsp, 976
-	.cfi_def_cfa_offset 992
+	.cfi_def_cfa_offset 1000
 	movdqu XMMWORD PTR [rsp], xmm0
 	add rsp, 976
-	.cfi_def_cfa_offset 16
+	.cfi_def_cfa_offset 24
 	add rsp, 8
-	.cfi_def_cfa_offset 8
+	.cfi_def_cfa_offset 16
 	xor eax, eax
 	xor ecx, ecx
 	xor edx, edx
@@ -250,6 +252,9 @@ vg_triple_des_ofb:
 	xor r8d, r8d
 	xor r9d, r9d
 	xor r10d, r10d
+	pop rbp
+	.cfi_def_cfa_offset 8
+	.cfi_same_value 6
 	ret
 	.cfi_endproc
 	.p2align 6
@@ -257,13 +262,15 @@ vg_triple_des_ofb:
 vg_triple_des_ofb_final:
 	.cfi_startproc
 	.cfi_undefined 3
-	.cfi_undefined 6
 	.cfi_undefined 12
 	.cfi_undefined 13
 	.cfi_undefined 14
 	.cfi_undefined 15
+	push rbp
+	.cfi_def_cfa_offset 16
+	.cfi_offset 6, -16
 	sub rsp, 976
-	.cfi_def_cfa_offset 984
+	.cfi_def_cfa_offset 992
 	mov r8, rsp
 	add r8, 8
 	mov r9, r8
@@ -481,7 +488,7 @@ vg_triple_des_ofb_final:
 	movdqu XMMWORD PTR [rsp+952], xmm0
 	mov QWORD PTR [rsp+968], r11
 	add rsp, 976
-	.cfi_def_cfa_offset 8
+	.cfi_def_cfa_offset 16
 	pxor xmm0, xmm0
 	pxor xmm1, xmm1
 	pxor xmm2, xmm2
@@ -500,14 +507,14 @@ vg_triple_des_ofb_final:
 	pxor xmm15, xmm15
 	xor r11d, r11d
 	sub rsp, 8
-	.cfi_def_cfa_offset 16
+	.cfi_def_cfa_offset 24
 	sub rsp, 976
-	.cfi_def_cfa_offset 992
+	.cfi_def_cfa_offset 1000
 	movdqu XMMWORD PTR [rsp], xmm0
 	add rsp, 976
-	.cfi_def_cfa_offset 16
+	.cfi_def_cfa_offset 24
 	add rsp, 8
-	.cfi_def_cfa_offset 8
+	.cfi_def_cfa_offset 16
 	xor eax, eax
 	xor ecx, ecx
 	xor edx, edx
@@ -516,6 +523,9 @@ vg_triple_des_ofb_final:
 	xor r8d, r8d
 	xor r9d, r9d
 	xor r10d, r10d
+	pop rbp
+	.cfi_def_cfa_offset 8
+	.cfi_same_value 6
 	ret
 	.cfi_endproc
 	.p2align 6
