@@ -164,6 +164,7 @@ from bench_arches import NAMES, QUOTED, bench_catalog
 # Criterion filters (regexes over benchmark ids, which are
 # `<primitive>/<library>/<bytes>`, see bench/benches/primitives/main.rs).
 VG = "verified-garbage"
+FOLLOWUP_IDS = ["ecdsa_p521_sha512_verify/verified-garbage/1024"]
 # The libraries benchmarked for reference, with their names in the report.
 REFERENCES = {"openssl": "OpenSSL", "aws-lc-rs": "aws-lc-rs"}
 
@@ -478,6 +479,8 @@ def run(binary, home, library, args, checkout, modules, groups=None, bench=None)
     pattern = f"/{library}/"
     if groups is not None:
         pattern = f"^(?:{'|'.join(map(re.escape, groups))})/{library}/"
+    # Follow-up run (bench branch only): only these benchmark ids.
+    pattern = "^(?:" + "|".join(FOLLOWUP_IDS) + ")$" if FOLLOWUP_IDS and library == VG else pattern
     proc = bench_run.criterion(
         binary,
         home,
@@ -567,7 +570,7 @@ def main():
     p.add_argument("head", type=pathlib.Path)
     p.add_argument("--summary", type=pathlib.Path)
     p.add_argument("--rounds", type=int, default=1)
-    p.add_argument("--copies", type=int, default=8,
+    p.add_argument("--copies", type=int, default=16,
                    help="copies of each binary that run the groups of FRESH_COPIES (1: only the binary)")
     p.add_argument("--confirm", type=int, default=2,
                    help="runs of each side again for the benchmarks over the threshold")
