@@ -22,7 +22,7 @@ pub(crate) unsafe extern "C" fn vg_sm4_ofb(schedule: *const [u8; 128], iv: *mut 
         r#".base64 "IfMh+CAA4TimAgh8qAwH+JAMp/uYDMf7oAzn+3gjnXx4M958eCOffHgrpnx4O+V8AAAfgbAMBZEEAB+BtAwFkQgAH4G4DAWRDAAfgbwMBZF4M998AAA+KA=="
 beq %cr0, 20f
 21:
-.base64 "sAwFgQADBZG0DAWBBAMFkbgMBYEIAwWRvAwFgQwDBZE="
+.base64 "sAwFgQADBZG0DAWBBAMFkbgMBYEIAwWRvAwFgQwDBZEEACA5"
 bl {vg_sm4_serial_encrypt}
 .base64 "AAMFgbAMBZEEAwWBtAwFkQgDBYG4DAWRDAMFgbwMBZEAAB+BAAMlgXhKCH0AAB+RBAAfgQQDJYF4Sgh9BAAfkQgAH4EIAyWBeEoIfQgAH5EMAB+BDAMlgXhKCH0MAB+READ/O///3jsAAD4o"
 bne %cr0, 21b
@@ -51,7 +51,7 @@ pub(crate) unsafe extern "C" fn vg_sm4_ofb_final(schedule: *const [u8; 128], iv:
         r#".base64 "IfMh+CAA4TimAgh8qAwH+JAMp/uYDMf7oAzn+3gjnXx4M958eCOffHgrpnx4O+V8AAAfgbAMBZEEAB+BtAwFkQgAH4G4DAWRDAAfgbwMBZF4M998AAA+KA=="
 beq %cr0, 20f
 21:
-.base64 "sAwFgQADBZG0DAWBBAMFkbgMBYEIAwWRvAwFgQwDBZE="
+.base64 "sAwFgQADBZG0DAWBBAMFkbgMBYEIAwWRvAwFgQwDBZEEACA5"
 bl {vg_sm4_serial_encrypt}
 .base64 "AuHIewAAKCg="
 beq %cr0, 22f
