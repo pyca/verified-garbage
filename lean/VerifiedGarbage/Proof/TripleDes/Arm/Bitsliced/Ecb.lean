@@ -716,34 +716,34 @@ theorem Data.block_apart {s : State} {D : BitVec 32} {n : Nat} (h : Data s D n) 
 
 /-- The arguments and the batch's count to the working space. -/
 theorem stash_ok {s : State} (h : Room s) :
-    ∃ s', runBlock isa stash s = some s' ∧ fw s' 76 = s.gpr .r0 ∧ fw s' 77 = s.gpr .r1 ∧
-      fw s' 78 = s.gpr .r2 ∧ fw s' 79 = s.gpr .r12 ∧ (∀ j < 76, fw s' j = fw s j) ∧
-      (∀ r, s'.gpr r = s.gpr r) ∧ s'.rd = s.rd ∧ s'.wr = s.wr ∧ Frame [headR s 80] s.mem s'.mem := by
-  have e₁ := exec_strFw h (t := .r0) (off := schedOff) 76 rfl (by decide)
-  let s₁ := stFw s 76 (s.gpr .r0)
+    ∃ s', runBlock isa stash s = some s' ∧ fw s' 77 = s.gpr .r0 ∧ fw s' 78 = s.gpr .r1 ∧
+      fw s' 79 = s.gpr .r2 ∧ fw s' 80 = s.gpr .r12 ∧ (∀ j < 77, fw s' j = fw s j) ∧
+      (∀ r, s'.gpr r = s.gpr r) ∧ s'.rd = s.rd ∧ s'.wr = s.wr ∧ Frame [headR s 81] s.mem s'.mem := by
+  have e₁ := exec_strFw h (t := .r0) (off := schedOff) 77 rfl (by decide)
+  let s₁ := stFw s 77 (s.gpr .r0)
   have h₁ : Room s₁ := h.stFw _ _
-  have e₂ := exec_strFw h₁ (t := .r1) (off := dataOff) 77 rfl (by decide)
-  let s₂ := stFw s₁ 77 (s₁.gpr .r1)
+  have e₂ := exec_strFw h₁ (t := .r1) (off := dataOff) 78 rfl (by decide)
+  let s₂ := stFw s₁ 78 (s₁.gpr .r1)
   have h₂ : Room s₂ := h₁.stFw _ _
-  have e₃ := exec_strFw h₂ (t := .r2) (off := nOff) 78 rfl (by decide)
-  let s₃ := stFw s₂ 78 (s₂.gpr .r2)
+  have e₃ := exec_strFw h₂ (t := .r2) (off := nOff) 79 rfl (by decide)
+  let s₃ := stFw s₂ 79 (s₂.gpr .r2)
   have h₃ : Room s₃ := h₂.stFw _ _
-  have e₄ := exec_strFw h₃ (t := .r12) (off := kOff) 79 rfl (by decide)
-  have f : ∀ j < 256, fw (stFw s₃ 79 (s₃.gpr .r12)) j = if j = 79 then s.gpr .r12
-      else if j = 78 then s.gpr .r2 else if j = 77 then s.gpr .r1 else if j = 76 then s.gpr .r0
+  have e₄ := exec_strFw h₃ (t := .r12) (off := kOff) 80 rfl (by decide)
+  have f : ∀ j < 256, fw (stFw s₃ 80 (s₃.gpr .r12)) j = if j = 80 then s.gpr .r12
+      else if j = 79 then s.gpr .r2 else if j = 78 then s.gpr .r1 else if j = 77 then s.gpr .r0
       else fw s j := by
     intro j hj
     rw [fw_stFw h₃ (by decide) hj]
+    by_cases e80 : j = 80
+    · rw [ite_eq_left e80, ite_eq_left e80]; rfl
+    rw [ite_eq_right e80, ite_eq_right e80, fw_stFw h₂ (by decide) hj]
     by_cases e79 : j = 79
     · rw [ite_eq_left e79, ite_eq_left e79]; rfl
-    rw [ite_eq_right e79, ite_eq_right e79, fw_stFw h₂ (by decide) hj]
+    rw [ite_eq_right e79, ite_eq_right e79, fw_stFw h₁ (by decide) hj]
     by_cases e78 : j = 78
     · rw [ite_eq_left e78, ite_eq_left e78]; rfl
-    rw [ite_eq_right e78, ite_eq_right e78, fw_stFw h₁ (by decide) hj]
-    by_cases e77 : j = 77
-    · rw [ite_eq_left e77, ite_eq_left e77]; rfl
-    rw [ite_eq_right e77, ite_eq_right e77, fw_stFw h (by decide) hj]
-  refine ⟨stFw s₃ 79 (s₃.gpr .r12), ?_, ?_, ?_, ?_, ?_, fun j hj => ?_,
+    rw [ite_eq_right e78, ite_eq_right e78, fw_stFw h (by decide) hj]
+  refine ⟨stFw s₃ 80 (s₃.gpr .r12), ?_, ?_, ?_, ?_, ?_, fun j hj => ?_,
     fun _ => by simp only [stFw, s₁, s₂, s₃], by simp only [stFw, s₁, s₂, s₃], by simp only [stFw, s₁, s₂, s₃], ?_⟩
   · rw [stash, runBlock_cons, show base = .r3 from rfl, e₁, runStep_some, runBlock_cons, e₂,
       runStep_some, runBlock_cons, e₃, runStep_some, runBlock_cons, e₄, runStep_some, runBlock_nil]
@@ -753,29 +753,29 @@ theorem stash_ok {s : State} (h : Room s) :
   · rw [f _ (by decide)]; rfl
   · rw [f _ (by omega_using [hj]), ite_eq_right (by omega_using [hj]), ite_eq_right (by omega_using [hj]),
       ite_eq_right (by omega_using [hj]), ite_eq_right (by omega_using [hj])]
-  · have f₁ : Frame [headR s 80] s.mem s₁.mem := stFw_frame h (by decide) (by decide) _
-    have f₂ : Frame [headR s 80] s₁.mem s₂.mem := stFw_frame h₁ (by decide) (by decide) _
-    have f₃ : Frame [headR s 80] s₂.mem s₃.mem := stFw_frame h₂ (by decide) (by decide) _
-    have f₄ : Frame [headR s 80] s₃.mem (stFw s₃ 79 (s₃.gpr .r12)).mem :=
+  · have f₁ : Frame [headR s 81] s.mem s₁.mem := stFw_frame h (by decide) (by decide) _
+    have f₂ : Frame [headR s 81] s₁.mem s₂.mem := stFw_frame h₁ (by decide) (by decide) _
+    have f₃ : Frame [headR s 81] s₂.mem s₃.mem := stFw_frame h₂ (by decide) (by decide) _
+    have f₄ : Frame [headR s 81] s₃.mem (stFw s₃ 80 (s₃.gpr .r12)).mem :=
       stFw_frame h₃ (by decide) (by decide) _
     exact ((f₁.trans f₂).trans f₃).trans f₄
 
 /-- The arguments and the batch's count back. -/
 theorem unstash_ok {s : State} (h : Room s) :
-    ∃ s', runBlock isa unstash s = some s' ∧ s'.gpr .r0 = fw s 76 ∧ s'.gpr .r1 = fw s 77 ∧
-      s'.gpr .r2 = fw s 78 ∧ s'.gpr .r12 = fw s 79 ∧ s'.gpr .r3 = s.gpr .r3 ∧ s'.mem = s.mem ∧
+    ∃ s', runBlock isa unstash s = some s' ∧ s'.gpr .r0 = fw s 77 ∧ s'.gpr .r1 = fw s 78 ∧
+      s'.gpr .r2 = fw s 79 ∧ s'.gpr .r12 = fw s 80 ∧ s'.gpr .r3 = s.gpr .r3 ∧ s'.mem = s.mem ∧
       s'.rd = s.rd ∧ s'.wr = s.wr := by
-  have e₁ := exec_ldrFw h (t := .r0) (off := schedOff) 76 rfl (by decide)
-  let s₁ := s.setReg .r0 (fw s 76)
+  have e₁ := exec_ldrFw h (t := .r0) (off := schedOff) 77 rfl (by decide)
+  let s₁ := s.setReg .r0 (fw s 77)
   have h₁ : Room s₁ := h.congr (RegUpd.gpr_setReg_of_ne _ _ (by decide)) (RegUpd.wr_setReg _ _ _)
-  have e₂ := exec_ldrFw h₁ (t := .r1) (off := dataOff) 77 rfl (by decide)
-  let s₂ := s₁.setReg .r1 (fw s₁ 77)
+  have e₂ := exec_ldrFw h₁ (t := .r1) (off := dataOff) 78 rfl (by decide)
+  let s₂ := s₁.setReg .r1 (fw s₁ 78)
   have h₂ : Room s₂ := h₁.congr (RegUpd.gpr_setReg_of_ne _ _ (by decide)) (RegUpd.wr_setReg _ _ _)
-  have e₃ := exec_ldrFw h₂ (t := .r2) (off := nOff) 78 rfl (by decide)
-  let s₃ := s₂.setReg .r2 (fw s₂ 78)
+  have e₃ := exec_ldrFw h₂ (t := .r2) (off := nOff) 79 rfl (by decide)
+  let s₃ := s₂.setReg .r2 (fw s₂ 79)
   have h₃ : Room s₃ := h₂.congr (RegUpd.gpr_setReg_of_ne _ _ (by decide)) (RegUpd.wr_setReg _ _ _)
-  have e₄ := exec_ldrFw h₃ (t := .r12) (off := kOff) 79 rfl (by decide)
-  refine ⟨s₃.setReg .r12 (fw s₃ 79), ?_, ?_, ?_, ?_, ?_, ?_, rfl, rfl, rfl⟩
+  have e₄ := exec_ldrFw h₃ (t := .r12) (off := kOff) 80 rfl (by decide)
+  refine ⟨s₃.setReg .r12 (fw s₃ 80), ?_, ?_, ?_, ?_, ?_, ?_, rfl, rfl, rfl⟩
   · rw [unstash, runBlock_cons, show base = .r3 from rfl, e₁, runStep_some, runBlock_cons, e₂,
       runStep_some, runBlock_cons, e₃, runStep_some, runBlock_cons, e₄, runStep_some, runBlock_nil]
   · simp only [s₃, s₂, s₁, RegUpd.gpr_setReg, reduceCtorEq, ite_false, ite_true]
@@ -832,7 +832,7 @@ structure BatchPost (d : Direction) (s : State) (Sb D : BitVec 32) (n k : Nat) (
   wr : s'.wr = s.wr
   out : ∀ b < k, blockAt s'.mem (wAt (State.addr D) b) =
     blockOut (scheduleAt s.mem (State.addr Sb)) d (blockAt s.mem (wAt (State.addr D) b))
-  frame : Frame [headR s 80, ⟨State.addr D, 8 * k⟩] s.mem s'.mem
+  frame : Frame [headR s 81, ⟨State.addr D, 8 * k⟩] s.mem s'.mem
 
 theorem frame_in {rs : List Region} {m m' : Mem} {r : Region} (h : Frame [r] m m') (hr : r ∈ rs) :
     Frame rs m m' :=
@@ -887,7 +887,7 @@ theorem batch_ok (d : Direction) {s : State} {Sb D : BitVec 32} {n : Nat} (h : B
   have wr₂ : s₂.wr = s.wr := I₂.wr.trans wr₁
   have rd₂ : s₂.rd = s.rd := I₂.rd.trans rd₁
   have h₂ : Room s₂ := h.room.congr r3₂ wr₂
-  have F₂ : Frame [headR s 80] s.mem s₂.mem := by
+  have F₂ : Frame [headR s 81] s.mem s₂.mem := by
     have := I₂.frame
     rw [m₁, stR_congr r3₁] at this
     exact headR_mono (by decide) this
@@ -899,7 +899,7 @@ theorem batch_ok (d : Direction) {s : State} {Sb D : BitVec 32} {n : Nat} (h : B
   have wr₃' : s₃.wr = s.wr := wr₃.trans wr₂
   have rd₃' : s₃.rd = s.rd := rd₃.trans rd₂
   have h₃ : Room s₃ := h.room.congr r3₃ wr₃'
-  have F₃ : Frame [headR s 80] s.mem s₃.mem := F₂.trans (by rw [← headR_congr r3₂]; exact f₃)
+  have F₃ : Frame [headR s 81] s.mem s₃.mem := F₂.trans (by rw [← headR_congr r3₂]; exact f₃)
   -- the transposition
   apply WP.seq
   refine WP.mono (transposeCall_ok h₃) fun s₄ ⟨w₄, r3₄, rd₄, wr₄, _, f₄⟩ => ?_
@@ -907,10 +907,10 @@ theorem batch_ok (d : Direction) {s : State} {Sb D : BitVec 32} {n : Nat} (h : B
   have wr₄' : s₄.wr = s.wr := wr₄.trans wr₃'
   have rd₄' : s₄.rd = s.rd := rd₄.trans rd₃'
   have h₄ : Room s₄ := h.room.congr r3₄' wr₄'
-  have G₄ : Frame [headR s₃ 76] s₃.mem s₄.mem := headR_mono (by decide) f₄
-  have F₄ : Frame [headR s 80] s.mem s₄.mem :=
+  have G₄ : Frame [headR s₃ 77] s₃.mem s₄.mem := headR_mono (by decide) f₄
+  have F₄ : Frame [headR s 81] s.mem s₄.mem :=
     F₃.trans (by rw [← headR_congr r3₃]; exact headR_mono (by decide) f₄)
-  have S₄ : fw s₄ 76 = Sb := by
+  have S₄ : fw s₄ 77 = Sb := by
     rw [fw_of_frame h₃ r3₄ G₄ (by decide) (by decide), a0, k₂ _ (by decide) (by decide), h.r0]
   -- the passes
   apply WP.seq
@@ -919,7 +919,7 @@ theorem batch_ok (d : Direction) {s : State} {Sb D : BitVec 32} {n : Nat} (h : B
   have wr₅' : s₅.wr = s.wr := wr₅.trans wr₄'
   have rd₅' : s₅.rd = s.rd := rd₅.trans rd₄'
   have h₅ : Room s₅ := h.room.congr r3₅' wr₅'
-  have G₅ : Frame [headR s₃ 76] s₃.mem s₅.mem := G₄.trans (by rw [← headR_congr r3₄]; exact f₅)
+  have G₅ : Frame [headR s₃ 77] s₃.mem s₅.mem := G₄.trans (by rw [← headR_congr r3₄]; exact f₅)
   rw [scheduleAt_frame h.sched (by decide) F₄] at w₅
   -- the transposition back
   apply WP.seq
@@ -928,12 +928,12 @@ theorem batch_ok (d : Direction) {s : State} {Sb D : BitVec 32} {n : Nat} (h : B
   have wr₆' : s₆.wr = s.wr := wr₆.trans wr₅'
   have rd₆' : s₆.rd = s.rd := rd₆.trans rd₅'
   have h₆ : Room s₆ := h.room.congr r3₆' wr₆'
-  have G₆ : Frame [headR s₃ 76] s₃.mem s₆.mem :=
+  have G₆ : Frame [headR s₃ 77] s₃.mem s₆.mem :=
     G₅.trans (by rw [← headR_congr (r3₅.trans r3₄)]; exact headR_mono (by decide) f₆)
-  have F₆ : Frame [headR s 80] s.mem s₆.mem :=
+  have F₆ : Frame [headR s 81] s.mem s₆.mem :=
     F₃.trans (by rw [← headR_congr r3₃]; exact headR_mono (by decide) G₆)
-  have st : ∀ j, 76 ≤ j → j < 256 → fw s₆ j = fw s₃ j := fun j h76 hj =>
-    fw_of_frame h₃ (r3₆.trans (r3₅.trans r3₄)) G₆ h76 hj
+  have st : ∀ j, 77 ≤ j → j < 256 → fw s₆ j = fw s₃ j := fun j h77 hj =>
+    fw_of_frame h₃ (r3₆.trans (r3₅.trans r3₄)) G₆ h77 hj
   -- the arguments back
   apply WP.seq
   obtain ⟨s₇, run₇, b0, b1, b2, b12, r3₇, m₇, rd₇, wr₇⟩ := unstash_ok h₆
@@ -1000,7 +1000,7 @@ structure LoopInv (d : Direction) (s₀ : State) (Sb D : BitVec 32) (N done : Na
     blockOut (scheduleAt s₀.mem (State.addr Sb)) d (blockAt s₀.mem (wAt (State.addr D) b))
   rest : ∀ b, done ≤ b → b < N →
     blockAt s.mem (wAt (State.addr D) b) = blockAt s₀.mem (wAt (State.addr D) b)
-  frame : Frame [headR s₀ 80, ⟨State.addr D, 8 * N⟩] s₀.mem s.mem
+  frame : Frame [headR s₀ 81, ⟨State.addr D, 8 * N⟩] s₀.mem s.mem
 
 theorem loop_step (d : Direction) {s₀ : State} (h₀ : Room s₀) {Sb D : BitVec 32} {N : Nat}
     (hs₀ : Sched s₀ Sb) (hd₀ : Data s₀ D N)
@@ -1089,7 +1089,7 @@ structure EcbPre (s : State) : Prop where
   fitK : (s.gpr .r0).toNat + 384 ≤ 2 ^ 32
   fitB : (s.gpr .r3).toNat + 1024 ≤ 2 ^ 32
 
-theorem saved_slots : Spill.Slots 320 356 saved := by decide
+theorem saved_slots : Spill.Slots 324 360 saved := by decide
 
 theorem saved_restorable : Spill.Restorable .r3 saved := by decide
 
@@ -1135,10 +1135,10 @@ theorem ecb_wp (d : Direction) {s : State} (hp : EcbPre s) :
     have hroom₁ : Room s₁ := hroom.congr rfl rfl
     -- the registers saved
     apply WP.seq
-    have hin : ∀ o, 320 ≤ o → o + 4 ≤ 356 →
+    have hin : ∀ o, 324 ≤ o → o + 4 ≤ 360 →
         InRegions s₁.wr (State.addr (s₁.gpr .r3) + BitVec.ofNat 64 o) 4 := fun o _ ho =>
       ⟨_, hroom.frame, Offset.contains_base _ (by omega_using [ho]) (by omega_using [ho])⟩
-    refine WP.mono (Spill.save_block_ok (b := .r3) saved_slots (s := s₁) (by show (s.gpr .r3).toNat + 356 ≤ 2 ^ 32; omega_using [fitB]) hin)
+    refine WP.mono (Spill.save_block_ok (b := .r3) saved_slots (s := s₁) (by show (s.gpr .r3).toNat + 360 ≤ 2 ^ 32; omega_using [fitB]) hin)
       fun s₂ ⟨g₂, rd₂, wr₂, m₂⟩ => ?_
     have g₂' : ∀ r, s₂.gpr r = s.gpr r := fun r => by rw [g₂]; rfl
     have hroom₂ : Room s₂ := hroom.congr (g₂' _) wr₂
@@ -1160,7 +1160,7 @@ theorem ecb_wp (d : Direction) {s : State} (hp : EcbPre s) :
         exact Offset.disjoint_base _ (by decide) (by decide)
       · exact (db.sub_right (Offset.sub_base _ (by decide))).symm
     -- the registers back
-    have hin₃ : ∀ o, 320 ≤ o → o + 4 ≤ 356 →
+    have hin₃ : ∀ o, 324 ≤ o → o + 4 ≤ 360 →
         InRegions (s₃.rd ++ s₃.wr) (State.addr (s₃.gpr .r3) + BitVec.ofNat 64 o) 4 := fun o _ ho => by
       rw [r3₃, L.wr, wr₂]
       exact ⟨_, List.mem_append_right _ hroom.frame,

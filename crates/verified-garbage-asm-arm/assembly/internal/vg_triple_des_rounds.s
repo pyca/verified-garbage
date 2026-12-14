@@ -1,10 +1,10 @@
-// The functions of `src/internal/vg_triple_des_rounds_encrypt.rs` of `verified-garbage-asm-arm`, as text: generated from
+// The functions of `src/internal/vg_triple_des_rounds.rs` of `verified-garbage-asm-arm`, as text: generated from
 // Lean (`lean/VerifiedGarbage/TCB/Rust.lean`) with them, and not compiled.
 // Each instruction the printer encodes is here as its text, and in
 // `src/` as its machine code, which `lean/VerifiedGarbage/TCB/<ISA>/Encode.lean`
 // gives.
 
-vg_triple_des_rounds_encrypt:
+vg_triple_des_rounds:
 	.p2align 6
 	str lr, [r3, #28]
 20:
@@ -13,7 +13,8 @@ vg_triple_des_rounds_encrypt:
 	ldr r2, [r0, #4]
 	str r1, [r3, #288]
 	str r2, [r3, #292]
-	add r0, r0, #8
+	ldr r1, [r3, #304]
+	add r0, r0, r1
 	str r0, [r3, #296]
 	ldr r0, [r3, #288]
 	ldr r1, [r3, #292]
@@ -742,7 +743,8 @@ vg_triple_des_rounds_encrypt:
 	ldr r2, [r0, #4]
 	str r1, [r3, #288]
 	str r2, [r3, #292]
-	add r0, r0, #8
+	ldr r1, [r3, #304]
+	add r0, r0, r1
 	str r0, [r3, #296]
 	ldr r0, [r3, #288]
 	ldr r1, [r3, #292]

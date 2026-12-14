@@ -2027,12 +2027,8 @@ pub(crate) mod vg_triple_des_passes_decrypt;
 pub(crate) mod vg_triple_des_passes_encrypt;
 
 #[rustfmt::skip]
-#[path = "internal/vg_triple_des_rounds_decrypt.rs"]
-pub(crate) mod vg_triple_des_rounds_decrypt;
-
-#[rustfmt::skip]
-#[path = "internal/vg_triple_des_rounds_encrypt.rs"]
-pub(crate) mod vg_triple_des_rounds_encrypt;
+#[path = "internal/vg_triple_des_rounds.rs"]
+pub(crate) mod vg_triple_des_rounds;
 
 #[rustfmt::skip]
 #[path = "internal/vg_triple_des_transpose.rs"]

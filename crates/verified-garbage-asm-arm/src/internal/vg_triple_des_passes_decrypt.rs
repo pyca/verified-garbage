@@ -12,28 +12,32 @@
 pub(crate) unsafe extern "C" fn vg_triple_des_passes_decrypt() {
     core::arch::naked_asm!(
         r"str lr, [r3, #24]
-ldr r0, [r3, #304]
+ldr r0, [r3, #308]
 add r0, r0, #376
 str r0, [r3, #296]
 mov r0, #8
 str r0, [r3, #300]
-bl {vg_triple_des_rounds_decrypt}
-ldr r0, [r3, #304]
+mvn r0, #7
+str r0, [r3, #304]
+bl {vg_triple_des_rounds}
+ldr r0, [r3, #308]
 add r0, r0, #128
 str r0, [r3, #296]
 mov r0, #8
 str r0, [r3, #300]
-bl {vg_triple_des_rounds_encrypt}
-ldr r0, [r3, #304]
+str r0, [r3, #304]
+bl {vg_triple_des_rounds}
+ldr r0, [r3, #308]
 add r0, r0, #120
 str r0, [r3, #296]
 mov r0, #8
 str r0, [r3, #300]
-bl {vg_triple_des_rounds_decrypt}
+mvn r0, #7
+str r0, [r3, #304]
+bl {vg_triple_des_rounds}
 ldr lr, [r3, #24]
 bx lr
 .p2align 6",
-        vg_triple_des_rounds_decrypt = sym crate::triple_des::vg_triple_des_rounds_decrypt::vg_triple_des_rounds_decrypt,
-        vg_triple_des_rounds_encrypt = sym crate::triple_des::vg_triple_des_rounds_encrypt::vg_triple_des_rounds_encrypt,
+        vg_triple_des_rounds = sym crate::triple_des::vg_triple_des_rounds::vg_triple_des_rounds,
     )
 }
