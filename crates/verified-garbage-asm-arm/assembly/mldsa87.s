@@ -23,57 +23,18 @@ vg_mldsa87_keygen:
 	strb r12, [r7, #896]
 	movw r12, #7
 	strb r12, [r7, #897]
+	mov r0, r7
 	mov r12, #0
-	str r12, [r7, #0]
-	str r12, [r7, #4]
-	str r12, [r7, #8]
-	str r12, [r7, #12]
-	str r12, [r7, #16]
-	str r12, [r7, #20]
-	str r12, [r7, #24]
-	str r12, [r7, #28]
-	str r12, [r7, #32]
-	str r12, [r7, #36]
-	str r12, [r7, #40]
-	str r12, [r7, #44]
-	str r12, [r7, #48]
-	str r12, [r7, #52]
-	str r12, [r7, #56]
-	str r12, [r7, #60]
-	str r12, [r7, #64]
-	str r12, [r7, #68]
-	str r12, [r7, #72]
-	str r12, [r7, #76]
-	str r12, [r7, #80]
-	str r12, [r7, #84]
-	str r12, [r7, #88]
-	str r12, [r7, #92]
-	str r12, [r7, #96]
-	str r12, [r7, #100]
-	str r12, [r7, #104]
-	str r12, [r7, #108]
-	str r12, [r7, #112]
-	str r12, [r7, #116]
-	str r12, [r7, #120]
-	str r12, [r7, #124]
-	str r12, [r7, #128]
-	str r12, [r7, #132]
-	str r12, [r7, #136]
-	str r12, [r7, #140]
-	str r12, [r7, #144]
-	str r12, [r7, #148]
-	str r12, [r7, #152]
-	str r12, [r7, #156]
-	str r12, [r7, #160]
-	str r12, [r7, #164]
-	str r12, [r7, #168]
-	str r12, [r7, #172]
-	str r12, [r7, #176]
-	str r12, [r7, #180]
-	str r12, [r7, #184]
-	str r12, [r7, #188]
-	str r12, [r7, #192]
-	str r12, [r7, #196]
+	mov r1, #10
+20:
+	str r12, [r0, #0]
+	str r12, [r0, #4]
+	str r12, [r0, #8]
+	str r12, [r0, #12]
+	str r12, [r0, #16]
+	add r0, r0, #20
+	subs r1, r1, #1
+	bne 20b
 	mov r2, #0
 	mov r0, r7
 	mov r1, #136
@@ -112,16 +73,6 @@ vg_mldsa87_keygen:
 	add r0, r7, #1024
 	add r1, r7, #1152
 	mov r2, #32
-20:
-	ldrb r3, [r0, #0]
-	strb r3, [r1, #0]
-	add r0, r0, #1
-	add r1, r1, #1
-	subs r2, r2, #1
-	bne 20b
-	add r0, r7, #1056
-	add r1, r7, #1216
-	mov r2, #64
 21:
 	ldrb r3, [r0, #0]
 	strb r3, [r1, #0]
@@ -129,6 +80,16 @@ vg_mldsa87_keygen:
 	add r1, r1, #1
 	subs r2, r2, #1
 	bne 21b
+	add r0, r7, #1056
+	add r1, r7, #1216
+	mov r2, #64
+22:
+	ldrb r3, [r0, #0]
+	strb r3, [r1, #0]
+	add r0, r0, #1
+	add r1, r1, #1
+	subs r2, r2, #1
+	bne 22b
 	movw r12, #0
 	strb r12, [r7, #1281]
 	movw r12, #0
@@ -152,13 +113,13 @@ vg_mldsa87_keygen:
 	movt r1, #0
 	add r1, r7, r1
 	mov r2, #256
-22:
+23:
 	ldr r3, [r1, #0]
 	and r3, r3, r12
 	str r3, [r1, #0]
 	add r1, r1, #4
 	subs r2, r2, #1
-	bne 22b
+	bne 23b
 	movw r12, #1
 	strb r12, [r7, #1184]
 	movw r12, #0
@@ -177,34 +138,6 @@ vg_mldsa87_keygen:
 	mov r12, #0
 	sub r12, r12, r0
 	movw r1, #5120
-	movt r1, #0
-	add r1, r7, r1
-	mov r2, #256
-23:
-	ldr r3, [r1, #0]
-	and r3, r3, r12
-	str r3, [r1, #0]
-	add r1, r1, #4
-	subs r2, r2, #1
-	bne 23b
-	movw r12, #2
-	strb r12, [r7, #1184]
-	movw r12, #0
-	strb r12, [r7, #1185]
-	movw r0, #1152
-	movt r0, #0
-	add r0, r7, r0
-	movw r1, #6144
-	movt r1, #0
-	add r1, r7, r1
-	movw r2, #2048
-	movt r2, #0
-	add r2, r7, r2
-	bl {vg_mldsa_rej_ntt_poly}
-	and r11, r11, r0
-	mov r12, #0
-	sub r12, r12, r0
-	movw r1, #6144
 	movt r1, #0
 	add r1, r7, r1
 	mov r2, #256
@@ -215,14 +148,14 @@ vg_mldsa87_keygen:
 	add r1, r1, #4
 	subs r2, r2, #1
 	bne 24b
-	movw r12, #3
+	movw r12, #2
 	strb r12, [r7, #1184]
 	movw r12, #0
 	strb r12, [r7, #1185]
 	movw r0, #1152
 	movt r0, #0
 	add r0, r7, r0
-	movw r1, #7168
+	movw r1, #6144
 	movt r1, #0
 	add r1, r7, r1
 	movw r2, #2048
@@ -232,7 +165,7 @@ vg_mldsa87_keygen:
 	and r11, r11, r0
 	mov r12, #0
 	sub r12, r12, r0
-	movw r1, #7168
+	movw r1, #6144
 	movt r1, #0
 	add r1, r7, r1
 	mov r2, #256
@@ -243,14 +176,14 @@ vg_mldsa87_keygen:
 	add r1, r1, #4
 	subs r2, r2, #1
 	bne 25b
-	movw r12, #4
+	movw r12, #3
 	strb r12, [r7, #1184]
 	movw r12, #0
 	strb r12, [r7, #1185]
 	movw r0, #1152
 	movt r0, #0
 	add r0, r7, r0
-	movw r1, #8192
+	movw r1, #7168
 	movt r1, #0
 	add r1, r7, r1
 	movw r2, #2048
@@ -260,7 +193,7 @@ vg_mldsa87_keygen:
 	and r11, r11, r0
 	mov r12, #0
 	sub r12, r12, r0
-	movw r1, #8192
+	movw r1, #7168
 	movt r1, #0
 	add r1, r7, r1
 	mov r2, #256
@@ -271,14 +204,14 @@ vg_mldsa87_keygen:
 	add r1, r1, #4
 	subs r2, r2, #1
 	bne 26b
-	movw r12, #5
+	movw r12, #4
 	strb r12, [r7, #1184]
 	movw r12, #0
 	strb r12, [r7, #1185]
 	movw r0, #1152
 	movt r0, #0
 	add r0, r7, r0
-	movw r1, #9216
+	movw r1, #8192
 	movt r1, #0
 	add r1, r7, r1
 	movw r2, #2048
@@ -288,7 +221,7 @@ vg_mldsa87_keygen:
 	and r11, r11, r0
 	mov r12, #0
 	sub r12, r12, r0
-	movw r1, #9216
+	movw r1, #8192
 	movt r1, #0
 	add r1, r7, r1
 	mov r2, #256
@@ -299,14 +232,14 @@ vg_mldsa87_keygen:
 	add r1, r1, #4
 	subs r2, r2, #1
 	bne 27b
-	movw r12, #6
+	movw r12, #5
 	strb r12, [r7, #1184]
 	movw r12, #0
 	strb r12, [r7, #1185]
 	movw r0, #1152
 	movt r0, #0
 	add r0, r7, r0
-	movw r1, #10240
+	movw r1, #9216
 	movt r1, #0
 	add r1, r7, r1
 	movw r2, #2048
@@ -316,7 +249,7 @@ vg_mldsa87_keygen:
 	and r11, r11, r0
 	mov r12, #0
 	sub r12, r12, r0
-	movw r1, #10240
+	movw r1, #9216
 	movt r1, #0
 	add r1, r7, r1
 	mov r2, #256
@@ -327,14 +260,14 @@ vg_mldsa87_keygen:
 	add r1, r1, #4
 	subs r2, r2, #1
 	bne 28b
-	movw r12, #0
+	movw r12, #6
 	strb r12, [r7, #1184]
-	movw r12, #1
+	movw r12, #0
 	strb r12, [r7, #1185]
 	movw r0, #1152
 	movt r0, #0
 	add r0, r7, r0
-	movw r1, #11264
+	movw r1, #10240
 	movt r1, #0
 	add r1, r7, r1
 	movw r2, #2048
@@ -344,7 +277,7 @@ vg_mldsa87_keygen:
 	and r11, r11, r0
 	mov r12, #0
 	sub r12, r12, r0
-	movw r1, #11264
+	movw r1, #10240
 	movt r1, #0
 	add r1, r7, r1
 	mov r2, #256
@@ -355,14 +288,14 @@ vg_mldsa87_keygen:
 	add r1, r1, #4
 	subs r2, r2, #1
 	bne 29b
-	movw r12, #1
+	movw r12, #0
 	strb r12, [r7, #1184]
 	movw r12, #1
 	strb r12, [r7, #1185]
 	movw r0, #1152
 	movt r0, #0
 	add r0, r7, r0
-	movw r1, #12288
+	movw r1, #11264
 	movt r1, #0
 	add r1, r7, r1
 	movw r2, #2048
@@ -372,7 +305,7 @@ vg_mldsa87_keygen:
 	and r11, r11, r0
 	mov r12, #0
 	sub r12, r12, r0
-	movw r1, #12288
+	movw r1, #11264
 	movt r1, #0
 	add r1, r7, r1
 	mov r2, #256
@@ -383,14 +316,14 @@ vg_mldsa87_keygen:
 	add r1, r1, #4
 	subs r2, r2, #1
 	bne 210b
-	movw r12, #2
+	movw r12, #1
 	strb r12, [r7, #1184]
 	movw r12, #1
 	strb r12, [r7, #1185]
 	movw r0, #1152
 	movt r0, #0
 	add r0, r7, r0
-	movw r1, #13312
+	movw r1, #12288
 	movt r1, #0
 	add r1, r7, r1
 	movw r2, #2048
@@ -400,7 +333,7 @@ vg_mldsa87_keygen:
 	and r11, r11, r0
 	mov r12, #0
 	sub r12, r12, r0
-	movw r1, #13312
+	movw r1, #12288
 	movt r1, #0
 	add r1, r7, r1
 	mov r2, #256
@@ -411,14 +344,14 @@ vg_mldsa87_keygen:
 	add r1, r1, #4
 	subs r2, r2, #1
 	bne 211b
-	movw r12, #3
+	movw r12, #2
 	strb r12, [r7, #1184]
 	movw r12, #1
 	strb r12, [r7, #1185]
 	movw r0, #1152
 	movt r0, #0
 	add r0, r7, r0
-	movw r1, #14336
+	movw r1, #13312
 	movt r1, #0
 	add r1, r7, r1
 	movw r2, #2048
@@ -428,7 +361,7 @@ vg_mldsa87_keygen:
 	and r11, r11, r0
 	mov r12, #0
 	sub r12, r12, r0
-	movw r1, #14336
+	movw r1, #13312
 	movt r1, #0
 	add r1, r7, r1
 	mov r2, #256
@@ -439,14 +372,14 @@ vg_mldsa87_keygen:
 	add r1, r1, #4
 	subs r2, r2, #1
 	bne 212b
-	movw r12, #4
+	movw r12, #3
 	strb r12, [r7, #1184]
 	movw r12, #1
 	strb r12, [r7, #1185]
 	movw r0, #1152
 	movt r0, #0
 	add r0, r7, r0
-	movw r1, #15360
+	movw r1, #14336
 	movt r1, #0
 	add r1, r7, r1
 	movw r2, #2048
@@ -456,7 +389,7 @@ vg_mldsa87_keygen:
 	and r11, r11, r0
 	mov r12, #0
 	sub r12, r12, r0
-	movw r1, #15360
+	movw r1, #14336
 	movt r1, #0
 	add r1, r7, r1
 	mov r2, #256
@@ -467,14 +400,14 @@ vg_mldsa87_keygen:
 	add r1, r1, #4
 	subs r2, r2, #1
 	bne 213b
-	movw r12, #5
+	movw r12, #4
 	strb r12, [r7, #1184]
 	movw r12, #1
 	strb r12, [r7, #1185]
 	movw r0, #1152
 	movt r0, #0
 	add r0, r7, r0
-	movw r1, #16384
+	movw r1, #15360
 	movt r1, #0
 	add r1, r7, r1
 	movw r2, #2048
@@ -484,7 +417,7 @@ vg_mldsa87_keygen:
 	and r11, r11, r0
 	mov r12, #0
 	sub r12, r12, r0
-	movw r1, #16384
+	movw r1, #15360
 	movt r1, #0
 	add r1, r7, r1
 	mov r2, #256
@@ -495,14 +428,14 @@ vg_mldsa87_keygen:
 	add r1, r1, #4
 	subs r2, r2, #1
 	bne 214b
-	movw r12, #6
+	movw r12, #5
 	strb r12, [r7, #1184]
 	movw r12, #1
 	strb r12, [r7, #1185]
 	movw r0, #1152
 	movt r0, #0
 	add r0, r7, r0
-	movw r1, #17408
+	movw r1, #16384
 	movt r1, #0
 	add r1, r7, r1
 	movw r2, #2048
@@ -512,7 +445,7 @@ vg_mldsa87_keygen:
 	and r11, r11, r0
 	mov r12, #0
 	sub r12, r12, r0
-	movw r1, #17408
+	movw r1, #16384
 	movt r1, #0
 	add r1, r7, r1
 	mov r2, #256
@@ -523,14 +456,14 @@ vg_mldsa87_keygen:
 	add r1, r1, #4
 	subs r2, r2, #1
 	bne 215b
-	movw r12, #0
+	movw r12, #6
 	strb r12, [r7, #1184]
-	movw r12, #2
+	movw r12, #1
 	strb r12, [r7, #1185]
 	movw r0, #1152
 	movt r0, #0
 	add r0, r7, r0
-	movw r1, #18432
+	movw r1, #17408
 	movt r1, #0
 	add r1, r7, r1
 	movw r2, #2048
@@ -540,7 +473,7 @@ vg_mldsa87_keygen:
 	and r11, r11, r0
 	mov r12, #0
 	sub r12, r12, r0
-	movw r1, #18432
+	movw r1, #17408
 	movt r1, #0
 	add r1, r7, r1
 	mov r2, #256
@@ -551,14 +484,14 @@ vg_mldsa87_keygen:
 	add r1, r1, #4
 	subs r2, r2, #1
 	bne 216b
-	movw r12, #1
+	movw r12, #0
 	strb r12, [r7, #1184]
 	movw r12, #2
 	strb r12, [r7, #1185]
 	movw r0, #1152
 	movt r0, #0
 	add r0, r7, r0
-	movw r1, #19456
+	movw r1, #18432
 	movt r1, #0
 	add r1, r7, r1
 	movw r2, #2048
@@ -568,7 +501,7 @@ vg_mldsa87_keygen:
 	and r11, r11, r0
 	mov r12, #0
 	sub r12, r12, r0
-	movw r1, #19456
+	movw r1, #18432
 	movt r1, #0
 	add r1, r7, r1
 	mov r2, #256
@@ -579,14 +512,14 @@ vg_mldsa87_keygen:
 	add r1, r1, #4
 	subs r2, r2, #1
 	bne 217b
-	movw r12, #2
+	movw r12, #1
 	strb r12, [r7, #1184]
 	movw r12, #2
 	strb r12, [r7, #1185]
 	movw r0, #1152
 	movt r0, #0
 	add r0, r7, r0
-	movw r1, #20480
+	movw r1, #19456
 	movt r1, #0
 	add r1, r7, r1
 	movw r2, #2048
@@ -596,7 +529,7 @@ vg_mldsa87_keygen:
 	and r11, r11, r0
 	mov r12, #0
 	sub r12, r12, r0
-	movw r1, #20480
+	movw r1, #19456
 	movt r1, #0
 	add r1, r7, r1
 	mov r2, #256
@@ -607,14 +540,14 @@ vg_mldsa87_keygen:
 	add r1, r1, #4
 	subs r2, r2, #1
 	bne 218b
-	movw r12, #3
+	movw r12, #2
 	strb r12, [r7, #1184]
 	movw r12, #2
 	strb r12, [r7, #1185]
 	movw r0, #1152
 	movt r0, #0
 	add r0, r7, r0
-	movw r1, #21504
+	movw r1, #20480
 	movt r1, #0
 	add r1, r7, r1
 	movw r2, #2048
@@ -624,7 +557,7 @@ vg_mldsa87_keygen:
 	and r11, r11, r0
 	mov r12, #0
 	sub r12, r12, r0
-	movw r1, #21504
+	movw r1, #20480
 	movt r1, #0
 	add r1, r7, r1
 	mov r2, #256
@@ -635,14 +568,14 @@ vg_mldsa87_keygen:
 	add r1, r1, #4
 	subs r2, r2, #1
 	bne 219b
-	movw r12, #4
+	movw r12, #3
 	strb r12, [r7, #1184]
 	movw r12, #2
 	strb r12, [r7, #1185]
 	movw r0, #1152
 	movt r0, #0
 	add r0, r7, r0
-	movw r1, #22528
+	movw r1, #21504
 	movt r1, #0
 	add r1, r7, r1
 	movw r2, #2048
@@ -652,7 +585,7 @@ vg_mldsa87_keygen:
 	and r11, r11, r0
 	mov r12, #0
 	sub r12, r12, r0
-	movw r1, #22528
+	movw r1, #21504
 	movt r1, #0
 	add r1, r7, r1
 	mov r2, #256
@@ -663,14 +596,14 @@ vg_mldsa87_keygen:
 	add r1, r1, #4
 	subs r2, r2, #1
 	bne 220b
-	movw r12, #5
+	movw r12, #4
 	strb r12, [r7, #1184]
 	movw r12, #2
 	strb r12, [r7, #1185]
 	movw r0, #1152
 	movt r0, #0
 	add r0, r7, r0
-	movw r1, #23552
+	movw r1, #22528
 	movt r1, #0
 	add r1, r7, r1
 	movw r2, #2048
@@ -680,7 +613,7 @@ vg_mldsa87_keygen:
 	and r11, r11, r0
 	mov r12, #0
 	sub r12, r12, r0
-	movw r1, #23552
+	movw r1, #22528
 	movt r1, #0
 	add r1, r7, r1
 	mov r2, #256
@@ -691,14 +624,14 @@ vg_mldsa87_keygen:
 	add r1, r1, #4
 	subs r2, r2, #1
 	bne 221b
-	movw r12, #6
+	movw r12, #5
 	strb r12, [r7, #1184]
 	movw r12, #2
 	strb r12, [r7, #1185]
 	movw r0, #1152
 	movt r0, #0
 	add r0, r7, r0
-	movw r1, #24576
+	movw r1, #23552
 	movt r1, #0
 	add r1, r7, r1
 	movw r2, #2048
@@ -708,7 +641,7 @@ vg_mldsa87_keygen:
 	and r11, r11, r0
 	mov r12, #0
 	sub r12, r12, r0
-	movw r1, #24576
+	movw r1, #23552
 	movt r1, #0
 	add r1, r7, r1
 	mov r2, #256
@@ -719,14 +652,14 @@ vg_mldsa87_keygen:
 	add r1, r1, #4
 	subs r2, r2, #1
 	bne 222b
-	movw r12, #0
+	movw r12, #6
 	strb r12, [r7, #1184]
-	movw r12, #3
+	movw r12, #2
 	strb r12, [r7, #1185]
 	movw r0, #1152
 	movt r0, #0
 	add r0, r7, r0
-	movw r1, #25600
+	movw r1, #24576
 	movt r1, #0
 	add r1, r7, r1
 	movw r2, #2048
@@ -736,7 +669,7 @@ vg_mldsa87_keygen:
 	and r11, r11, r0
 	mov r12, #0
 	sub r12, r12, r0
-	movw r1, #25600
+	movw r1, #24576
 	movt r1, #0
 	add r1, r7, r1
 	mov r2, #256
@@ -747,14 +680,14 @@ vg_mldsa87_keygen:
 	add r1, r1, #4
 	subs r2, r2, #1
 	bne 223b
-	movw r12, #1
+	movw r12, #0
 	strb r12, [r7, #1184]
 	movw r12, #3
 	strb r12, [r7, #1185]
 	movw r0, #1152
 	movt r0, #0
 	add r0, r7, r0
-	movw r1, #26624
+	movw r1, #25600
 	movt r1, #0
 	add r1, r7, r1
 	movw r2, #2048
@@ -764,7 +697,7 @@ vg_mldsa87_keygen:
 	and r11, r11, r0
 	mov r12, #0
 	sub r12, r12, r0
-	movw r1, #26624
+	movw r1, #25600
 	movt r1, #0
 	add r1, r7, r1
 	mov r2, #256
@@ -775,14 +708,14 @@ vg_mldsa87_keygen:
 	add r1, r1, #4
 	subs r2, r2, #1
 	bne 224b
-	movw r12, #2
+	movw r12, #1
 	strb r12, [r7, #1184]
 	movw r12, #3
 	strb r12, [r7, #1185]
 	movw r0, #1152
 	movt r0, #0
 	add r0, r7, r0
-	movw r1, #27648
+	movw r1, #26624
 	movt r1, #0
 	add r1, r7, r1
 	movw r2, #2048
@@ -792,7 +725,7 @@ vg_mldsa87_keygen:
 	and r11, r11, r0
 	mov r12, #0
 	sub r12, r12, r0
-	movw r1, #27648
+	movw r1, #26624
 	movt r1, #0
 	add r1, r7, r1
 	mov r2, #256
@@ -803,14 +736,14 @@ vg_mldsa87_keygen:
 	add r1, r1, #4
 	subs r2, r2, #1
 	bne 225b
-	movw r12, #3
+	movw r12, #2
 	strb r12, [r7, #1184]
 	movw r12, #3
 	strb r12, [r7, #1185]
 	movw r0, #1152
 	movt r0, #0
 	add r0, r7, r0
-	movw r1, #28672
+	movw r1, #27648
 	movt r1, #0
 	add r1, r7, r1
 	movw r2, #2048
@@ -820,7 +753,7 @@ vg_mldsa87_keygen:
 	and r11, r11, r0
 	mov r12, #0
 	sub r12, r12, r0
-	movw r1, #28672
+	movw r1, #27648
 	movt r1, #0
 	add r1, r7, r1
 	mov r2, #256
@@ -831,14 +764,14 @@ vg_mldsa87_keygen:
 	add r1, r1, #4
 	subs r2, r2, #1
 	bne 226b
-	movw r12, #4
+	movw r12, #3
 	strb r12, [r7, #1184]
 	movw r12, #3
 	strb r12, [r7, #1185]
 	movw r0, #1152
 	movt r0, #0
 	add r0, r7, r0
-	movw r1, #29696
+	movw r1, #28672
 	movt r1, #0
 	add r1, r7, r1
 	movw r2, #2048
@@ -848,7 +781,7 @@ vg_mldsa87_keygen:
 	and r11, r11, r0
 	mov r12, #0
 	sub r12, r12, r0
-	movw r1, #29696
+	movw r1, #28672
 	movt r1, #0
 	add r1, r7, r1
 	mov r2, #256
@@ -859,14 +792,14 @@ vg_mldsa87_keygen:
 	add r1, r1, #4
 	subs r2, r2, #1
 	bne 227b
-	movw r12, #5
+	movw r12, #4
 	strb r12, [r7, #1184]
 	movw r12, #3
 	strb r12, [r7, #1185]
 	movw r0, #1152
 	movt r0, #0
 	add r0, r7, r0
-	movw r1, #30720
+	movw r1, #29696
 	movt r1, #0
 	add r1, r7, r1
 	movw r2, #2048
@@ -876,7 +809,7 @@ vg_mldsa87_keygen:
 	and r11, r11, r0
 	mov r12, #0
 	sub r12, r12, r0
-	movw r1, #30720
+	movw r1, #29696
 	movt r1, #0
 	add r1, r7, r1
 	mov r2, #256
@@ -887,14 +820,14 @@ vg_mldsa87_keygen:
 	add r1, r1, #4
 	subs r2, r2, #1
 	bne 228b
-	movw r12, #6
+	movw r12, #5
 	strb r12, [r7, #1184]
 	movw r12, #3
 	strb r12, [r7, #1185]
 	movw r0, #1152
 	movt r0, #0
 	add r0, r7, r0
-	movw r1, #31744
+	movw r1, #30720
 	movt r1, #0
 	add r1, r7, r1
 	movw r2, #2048
@@ -904,7 +837,7 @@ vg_mldsa87_keygen:
 	and r11, r11, r0
 	mov r12, #0
 	sub r12, r12, r0
-	movw r1, #31744
+	movw r1, #30720
 	movt r1, #0
 	add r1, r7, r1
 	mov r2, #256
@@ -915,14 +848,14 @@ vg_mldsa87_keygen:
 	add r1, r1, #4
 	subs r2, r2, #1
 	bne 229b
-	movw r12, #0
+	movw r12, #6
 	strb r12, [r7, #1184]
-	movw r12, #4
+	movw r12, #3
 	strb r12, [r7, #1185]
 	movw r0, #1152
 	movt r0, #0
 	add r0, r7, r0
-	movw r1, #32768
+	movw r1, #31744
 	movt r1, #0
 	add r1, r7, r1
 	movw r2, #2048
@@ -932,7 +865,7 @@ vg_mldsa87_keygen:
 	and r11, r11, r0
 	mov r12, #0
 	sub r12, r12, r0
-	movw r1, #32768
+	movw r1, #31744
 	movt r1, #0
 	add r1, r7, r1
 	mov r2, #256
@@ -943,14 +876,14 @@ vg_mldsa87_keygen:
 	add r1, r1, #4
 	subs r2, r2, #1
 	bne 230b
-	movw r12, #1
+	movw r12, #0
 	strb r12, [r7, #1184]
 	movw r12, #4
 	strb r12, [r7, #1185]
 	movw r0, #1152
 	movt r0, #0
 	add r0, r7, r0
-	movw r1, #33792
+	movw r1, #32768
 	movt r1, #0
 	add r1, r7, r1
 	movw r2, #2048
@@ -960,7 +893,7 @@ vg_mldsa87_keygen:
 	and r11, r11, r0
 	mov r12, #0
 	sub r12, r12, r0
-	movw r1, #33792
+	movw r1, #32768
 	movt r1, #0
 	add r1, r7, r1
 	mov r2, #256
@@ -971,14 +904,14 @@ vg_mldsa87_keygen:
 	add r1, r1, #4
 	subs r2, r2, #1
 	bne 231b
-	movw r12, #2
+	movw r12, #1
 	strb r12, [r7, #1184]
 	movw r12, #4
 	strb r12, [r7, #1185]
 	movw r0, #1152
 	movt r0, #0
 	add r0, r7, r0
-	movw r1, #34816
+	movw r1, #33792
 	movt r1, #0
 	add r1, r7, r1
 	movw r2, #2048
@@ -988,7 +921,7 @@ vg_mldsa87_keygen:
 	and r11, r11, r0
 	mov r12, #0
 	sub r12, r12, r0
-	movw r1, #34816
+	movw r1, #33792
 	movt r1, #0
 	add r1, r7, r1
 	mov r2, #256
@@ -999,14 +932,14 @@ vg_mldsa87_keygen:
 	add r1, r1, #4
 	subs r2, r2, #1
 	bne 232b
-	movw r12, #3
+	movw r12, #2
 	strb r12, [r7, #1184]
 	movw r12, #4
 	strb r12, [r7, #1185]
 	movw r0, #1152
 	movt r0, #0
 	add r0, r7, r0
-	movw r1, #35840
+	movw r1, #34816
 	movt r1, #0
 	add r1, r7, r1
 	movw r2, #2048
@@ -1016,7 +949,7 @@ vg_mldsa87_keygen:
 	and r11, r11, r0
 	mov r12, #0
 	sub r12, r12, r0
-	movw r1, #35840
+	movw r1, #34816
 	movt r1, #0
 	add r1, r7, r1
 	mov r2, #256
@@ -1027,14 +960,14 @@ vg_mldsa87_keygen:
 	add r1, r1, #4
 	subs r2, r2, #1
 	bne 233b
-	movw r12, #4
+	movw r12, #3
 	strb r12, [r7, #1184]
 	movw r12, #4
 	strb r12, [r7, #1185]
 	movw r0, #1152
 	movt r0, #0
 	add r0, r7, r0
-	movw r1, #36864
+	movw r1, #35840
 	movt r1, #0
 	add r1, r7, r1
 	movw r2, #2048
@@ -1044,7 +977,7 @@ vg_mldsa87_keygen:
 	and r11, r11, r0
 	mov r12, #0
 	sub r12, r12, r0
-	movw r1, #36864
+	movw r1, #35840
 	movt r1, #0
 	add r1, r7, r1
 	mov r2, #256
@@ -1055,14 +988,14 @@ vg_mldsa87_keygen:
 	add r1, r1, #4
 	subs r2, r2, #1
 	bne 234b
-	movw r12, #5
+	movw r12, #4
 	strb r12, [r7, #1184]
 	movw r12, #4
 	strb r12, [r7, #1185]
 	movw r0, #1152
 	movt r0, #0
 	add r0, r7, r0
-	movw r1, #37888
+	movw r1, #36864
 	movt r1, #0
 	add r1, r7, r1
 	movw r2, #2048
@@ -1072,7 +1005,7 @@ vg_mldsa87_keygen:
 	and r11, r11, r0
 	mov r12, #0
 	sub r12, r12, r0
-	movw r1, #37888
+	movw r1, #36864
 	movt r1, #0
 	add r1, r7, r1
 	mov r2, #256
@@ -1083,14 +1016,14 @@ vg_mldsa87_keygen:
 	add r1, r1, #4
 	subs r2, r2, #1
 	bne 235b
-	movw r12, #6
+	movw r12, #5
 	strb r12, [r7, #1184]
 	movw r12, #4
 	strb r12, [r7, #1185]
 	movw r0, #1152
 	movt r0, #0
 	add r0, r7, r0
-	movw r1, #38912
+	movw r1, #37888
 	movt r1, #0
 	add r1, r7, r1
 	movw r2, #2048
@@ -1100,7 +1033,7 @@ vg_mldsa87_keygen:
 	and r11, r11, r0
 	mov r12, #0
 	sub r12, r12, r0
-	movw r1, #38912
+	movw r1, #37888
 	movt r1, #0
 	add r1, r7, r1
 	mov r2, #256
@@ -1111,14 +1044,14 @@ vg_mldsa87_keygen:
 	add r1, r1, #4
 	subs r2, r2, #1
 	bne 236b
-	movw r12, #0
+	movw r12, #6
 	strb r12, [r7, #1184]
-	movw r12, #5
+	movw r12, #4
 	strb r12, [r7, #1185]
 	movw r0, #1152
 	movt r0, #0
 	add r0, r7, r0
-	movw r1, #39936
+	movw r1, #38912
 	movt r1, #0
 	add r1, r7, r1
 	movw r2, #2048
@@ -1128,7 +1061,7 @@ vg_mldsa87_keygen:
 	and r11, r11, r0
 	mov r12, #0
 	sub r12, r12, r0
-	movw r1, #39936
+	movw r1, #38912
 	movt r1, #0
 	add r1, r7, r1
 	mov r2, #256
@@ -1139,14 +1072,14 @@ vg_mldsa87_keygen:
 	add r1, r1, #4
 	subs r2, r2, #1
 	bne 237b
-	movw r12, #1
+	movw r12, #0
 	strb r12, [r7, #1184]
 	movw r12, #5
 	strb r12, [r7, #1185]
 	movw r0, #1152
 	movt r0, #0
 	add r0, r7, r0
-	movw r1, #40960
+	movw r1, #39936
 	movt r1, #0
 	add r1, r7, r1
 	movw r2, #2048
@@ -1156,7 +1089,7 @@ vg_mldsa87_keygen:
 	and r11, r11, r0
 	mov r12, #0
 	sub r12, r12, r0
-	movw r1, #40960
+	movw r1, #39936
 	movt r1, #0
 	add r1, r7, r1
 	mov r2, #256
@@ -1167,14 +1100,14 @@ vg_mldsa87_keygen:
 	add r1, r1, #4
 	subs r2, r2, #1
 	bne 238b
-	movw r12, #2
+	movw r12, #1
 	strb r12, [r7, #1184]
 	movw r12, #5
 	strb r12, [r7, #1185]
 	movw r0, #1152
 	movt r0, #0
 	add r0, r7, r0
-	movw r1, #41984
+	movw r1, #40960
 	movt r1, #0
 	add r1, r7, r1
 	movw r2, #2048
@@ -1184,7 +1117,7 @@ vg_mldsa87_keygen:
 	and r11, r11, r0
 	mov r12, #0
 	sub r12, r12, r0
-	movw r1, #41984
+	movw r1, #40960
 	movt r1, #0
 	add r1, r7, r1
 	mov r2, #256
@@ -1195,14 +1128,14 @@ vg_mldsa87_keygen:
 	add r1, r1, #4
 	subs r2, r2, #1
 	bne 239b
-	movw r12, #3
+	movw r12, #2
 	strb r12, [r7, #1184]
 	movw r12, #5
 	strb r12, [r7, #1185]
 	movw r0, #1152
 	movt r0, #0
 	add r0, r7, r0
-	movw r1, #43008
+	movw r1, #41984
 	movt r1, #0
 	add r1, r7, r1
 	movw r2, #2048
@@ -1212,7 +1145,7 @@ vg_mldsa87_keygen:
 	and r11, r11, r0
 	mov r12, #0
 	sub r12, r12, r0
-	movw r1, #43008
+	movw r1, #41984
 	movt r1, #0
 	add r1, r7, r1
 	mov r2, #256
@@ -1223,14 +1156,14 @@ vg_mldsa87_keygen:
 	add r1, r1, #4
 	subs r2, r2, #1
 	bne 240b
-	movw r12, #4
+	movw r12, #3
 	strb r12, [r7, #1184]
 	movw r12, #5
 	strb r12, [r7, #1185]
 	movw r0, #1152
 	movt r0, #0
 	add r0, r7, r0
-	movw r1, #44032
+	movw r1, #43008
 	movt r1, #0
 	add r1, r7, r1
 	movw r2, #2048
@@ -1240,7 +1173,7 @@ vg_mldsa87_keygen:
 	and r11, r11, r0
 	mov r12, #0
 	sub r12, r12, r0
-	movw r1, #44032
+	movw r1, #43008
 	movt r1, #0
 	add r1, r7, r1
 	mov r2, #256
@@ -1251,14 +1184,14 @@ vg_mldsa87_keygen:
 	add r1, r1, #4
 	subs r2, r2, #1
 	bne 241b
-	movw r12, #5
+	movw r12, #4
 	strb r12, [r7, #1184]
 	movw r12, #5
 	strb r12, [r7, #1185]
 	movw r0, #1152
 	movt r0, #0
 	add r0, r7, r0
-	movw r1, #45056
+	movw r1, #44032
 	movt r1, #0
 	add r1, r7, r1
 	movw r2, #2048
@@ -1268,7 +1201,7 @@ vg_mldsa87_keygen:
 	and r11, r11, r0
 	mov r12, #0
 	sub r12, r12, r0
-	movw r1, #45056
+	movw r1, #44032
 	movt r1, #0
 	add r1, r7, r1
 	mov r2, #256
@@ -1279,14 +1212,14 @@ vg_mldsa87_keygen:
 	add r1, r1, #4
 	subs r2, r2, #1
 	bne 242b
-	movw r12, #6
+	movw r12, #5
 	strb r12, [r7, #1184]
 	movw r12, #5
 	strb r12, [r7, #1185]
 	movw r0, #1152
 	movt r0, #0
 	add r0, r7, r0
-	movw r1, #46080
+	movw r1, #45056
 	movt r1, #0
 	add r1, r7, r1
 	movw r2, #2048
@@ -1296,7 +1229,7 @@ vg_mldsa87_keygen:
 	and r11, r11, r0
 	mov r12, #0
 	sub r12, r12, r0
-	movw r1, #46080
+	movw r1, #45056
 	movt r1, #0
 	add r1, r7, r1
 	mov r2, #256
@@ -1307,14 +1240,14 @@ vg_mldsa87_keygen:
 	add r1, r1, #4
 	subs r2, r2, #1
 	bne 243b
-	movw r12, #0
-	strb r12, [r7, #1184]
 	movw r12, #6
+	strb r12, [r7, #1184]
+	movw r12, #5
 	strb r12, [r7, #1185]
 	movw r0, #1152
 	movt r0, #0
 	add r0, r7, r0
-	movw r1, #47104
+	movw r1, #46080
 	movt r1, #0
 	add r1, r7, r1
 	movw r2, #2048
@@ -1324,7 +1257,7 @@ vg_mldsa87_keygen:
 	and r11, r11, r0
 	mov r12, #0
 	sub r12, r12, r0
-	movw r1, #47104
+	movw r1, #46080
 	movt r1, #0
 	add r1, r7, r1
 	mov r2, #256
@@ -1335,6 +1268,34 @@ vg_mldsa87_keygen:
 	add r1, r1, #4
 	subs r2, r2, #1
 	bne 244b
+	movw r12, #0
+	strb r12, [r7, #1184]
+	movw r12, #6
+	strb r12, [r7, #1185]
+	movw r0, #1152
+	movt r0, #0
+	add r0, r7, r0
+	movw r1, #47104
+	movt r1, #0
+	add r1, r7, r1
+	movw r2, #2048
+	movt r2, #0
+	add r2, r7, r2
+	bl {vg_mldsa_rej_ntt_poly}
+	and r11, r11, r0
+	mov r12, #0
+	sub r12, r12, r0
+	movw r1, #47104
+	movt r1, #0
+	add r1, r7, r1
+	mov r2, #256
+245:
+	ldr r3, [r1, #0]
+	and r3, r3, r12
+	str r3, [r1, #0]
+	add r1, r1, #4
+	subs r2, r2, #1
+	bne 245b
 	movw r12, #1
 	strb r12, [r7, #1184]
 	movw r12, #6
@@ -1356,13 +1317,13 @@ vg_mldsa87_keygen:
 	movt r1, #0
 	add r1, r7, r1
 	mov r2, #256
-245:
+246:
 	ldr r3, [r1, #0]
 	and r3, r3, r12
 	str r3, [r1, #0]
 	add r1, r1, #4
 	subs r2, r2, #1
-	bne 245b
+	bne 246b
 	movw r12, #2
 	strb r12, [r7, #1184]
 	movw r12, #6
@@ -1384,13 +1345,13 @@ vg_mldsa87_keygen:
 	movt r1, #0
 	add r1, r7, r1
 	mov r2, #256
-246:
+247:
 	ldr r3, [r1, #0]
 	and r3, r3, r12
 	str r3, [r1, #0]
 	add r1, r1, #4
 	subs r2, r2, #1
-	bne 246b
+	bne 247b
 	movw r12, #3
 	strb r12, [r7, #1184]
 	movw r12, #6
@@ -1412,13 +1373,13 @@ vg_mldsa87_keygen:
 	movt r1, #0
 	add r1, r7, r1
 	mov r2, #256
-247:
+248:
 	ldr r3, [r1, #0]
 	and r3, r3, r12
 	str r3, [r1, #0]
 	add r1, r1, #4
 	subs r2, r2, #1
-	bne 247b
+	bne 248b
 	movw r12, #4
 	strb r12, [r7, #1184]
 	movw r12, #6
@@ -1440,13 +1401,13 @@ vg_mldsa87_keygen:
 	movt r1, #0
 	add r1, r7, r1
 	mov r2, #256
-248:
+249:
 	ldr r3, [r1, #0]
 	and r3, r3, r12
 	str r3, [r1, #0]
 	add r1, r1, #4
 	subs r2, r2, #1
-	bne 248b
+	bne 249b
 	movw r12, #5
 	strb r12, [r7, #1184]
 	movw r12, #6
@@ -1468,13 +1429,13 @@ vg_mldsa87_keygen:
 	movt r1, #0
 	add r1, r7, r1
 	mov r2, #256
-249:
+250:
 	ldr r3, [r1, #0]
 	and r3, r3, r12
 	str r3, [r1, #0]
 	add r1, r1, #4
 	subs r2, r2, #1
-	bne 249b
+	bne 250b
 	movw r12, #6
 	strb r12, [r7, #1184]
 	movw r12, #6
@@ -1496,13 +1457,13 @@ vg_mldsa87_keygen:
 	movt r1, #0
 	add r1, r7, r1
 	mov r2, #256
-250:
+251:
 	ldr r3, [r1, #0]
 	and r3, r3, r12
 	str r3, [r1, #0]
 	add r1, r1, #4
 	subs r2, r2, #1
-	bne 250b
+	bne 251b
 	movw r12, #0
 	strb r12, [r7, #1184]
 	movw r12, #7
@@ -1524,13 +1485,13 @@ vg_mldsa87_keygen:
 	movt r1, #0
 	add r1, r7, r1
 	mov r2, #256
-251:
+252:
 	ldr r3, [r1, #0]
 	and r3, r3, r12
 	str r3, [r1, #0]
 	add r1, r1, #4
 	subs r2, r2, #1
-	bne 251b
+	bne 252b
 	movw r12, #1
 	strb r12, [r7, #1184]
 	movw r12, #7
@@ -1552,13 +1513,13 @@ vg_mldsa87_keygen:
 	movt r1, #0
 	add r1, r7, r1
 	mov r2, #256
-252:
+253:
 	ldr r3, [r1, #0]
 	and r3, r3, r12
 	str r3, [r1, #0]
 	add r1, r1, #4
 	subs r2, r2, #1
-	bne 252b
+	bne 253b
 	movw r12, #2
 	strb r12, [r7, #1184]
 	movw r12, #7
@@ -1580,13 +1541,13 @@ vg_mldsa87_keygen:
 	movt r1, #0
 	add r1, r7, r1
 	mov r2, #256
-253:
+254:
 	ldr r3, [r1, #0]
 	and r3, r3, r12
 	str r3, [r1, #0]
 	add r1, r1, #4
 	subs r2, r2, #1
-	bne 253b
+	bne 254b
 	movw r12, #3
 	strb r12, [r7, #1184]
 	movw r12, #7
@@ -1608,13 +1569,13 @@ vg_mldsa87_keygen:
 	movt r1, #0
 	add r1, r7, r1
 	mov r2, #256
-254:
+255:
 	ldr r3, [r1, #0]
 	and r3, r3, r12
 	str r3, [r1, #0]
 	add r1, r1, #4
 	subs r2, r2, #1
-	bne 254b
+	bne 255b
 	movw r12, #4
 	strb r12, [r7, #1184]
 	movw r12, #7
@@ -1636,13 +1597,13 @@ vg_mldsa87_keygen:
 	movt r1, #0
 	add r1, r7, r1
 	mov r2, #256
-255:
+256:
 	ldr r3, [r1, #0]
 	and r3, r3, r12
 	str r3, [r1, #0]
 	add r1, r1, #4
 	subs r2, r2, #1
-	bne 255b
+	bne 256b
 	movw r12, #5
 	strb r12, [r7, #1184]
 	movw r12, #7
@@ -1664,13 +1625,13 @@ vg_mldsa87_keygen:
 	movt r1, #0
 	add r1, r7, r1
 	mov r2, #256
-256:
+257:
 	ldr r3, [r1, #0]
 	and r3, r3, r12
 	str r3, [r1, #0]
 	add r1, r1, #4
 	subs r2, r2, #1
-	bne 256b
+	bne 257b
 	movw r12, #6
 	strb r12, [r7, #1184]
 	movw r12, #7
@@ -1692,13 +1653,13 @@ vg_mldsa87_keygen:
 	movt r1, #0
 	add r1, r7, r1
 	mov r2, #256
-257:
+258:
 	ldr r3, [r1, #0]
 	and r3, r3, r12
 	str r3, [r1, #0]
 	add r1, r1, #4
 	subs r2, r2, #1
-	bne 257b
+	bne 258b
 	movw r12, #0
 	strb r12, [r7, #1280]
 	movw r0, #1216
@@ -1720,13 +1681,13 @@ vg_mldsa87_keygen:
 	movt r1, #0
 	add r1, r7, r1
 	mov r2, #256
-258:
+259:
 	ldr r3, [r1, #0]
 	and r3, r3, r12
 	str r3, [r1, #0]
 	add r1, r1, #4
 	subs r2, r2, #1
-	bne 258b
+	bne 259b
 	movw r12, #1
 	strb r12, [r7, #1280]
 	movw r0, #1216
@@ -1748,13 +1709,13 @@ vg_mldsa87_keygen:
 	movt r1, #0
 	add r1, r7, r1
 	mov r2, #256
-259:
+260:
 	ldr r3, [r1, #0]
 	and r3, r3, r12
 	str r3, [r1, #0]
 	add r1, r1, #4
 	subs r2, r2, #1
-	bne 259b
+	bne 260b
 	movw r12, #2
 	strb r12, [r7, #1280]
 	movw r0, #1216
@@ -1776,13 +1737,13 @@ vg_mldsa87_keygen:
 	movt r1, #0
 	add r1, r7, r1
 	mov r2, #256
-260:
+261:
 	ldr r3, [r1, #0]
 	and r3, r3, r12
 	str r3, [r1, #0]
 	add r1, r1, #4
 	subs r2, r2, #1
-	bne 260b
+	bne 261b
 	movw r12, #3
 	strb r12, [r7, #1280]
 	movw r0, #1216
@@ -1804,13 +1765,13 @@ vg_mldsa87_keygen:
 	movt r1, #0
 	add r1, r7, r1
 	mov r2, #256
-261:
+262:
 	ldr r3, [r1, #0]
 	and r3, r3, r12
 	str r3, [r1, #0]
 	add r1, r1, #4
 	subs r2, r2, #1
-	bne 261b
+	bne 262b
 	movw r12, #4
 	strb r12, [r7, #1280]
 	movw r0, #1216
@@ -1832,13 +1793,13 @@ vg_mldsa87_keygen:
 	movt r1, #1
 	add r1, r7, r1
 	mov r2, #256
-262:
+263:
 	ldr r3, [r1, #0]
 	and r3, r3, r12
 	str r3, [r1, #0]
 	add r1, r1, #4
 	subs r2, r2, #1
-	bne 262b
+	bne 263b
 	movw r12, #5
 	strb r12, [r7, #1280]
 	movw r0, #1216
@@ -1860,13 +1821,13 @@ vg_mldsa87_keygen:
 	movt r1, #1
 	add r1, r7, r1
 	mov r2, #256
-263:
+264:
 	ldr r3, [r1, #0]
 	and r3, r3, r12
 	str r3, [r1, #0]
 	add r1, r1, #4
 	subs r2, r2, #1
-	bne 263b
+	bne 264b
 	movw r12, #6
 	strb r12, [r7, #1280]
 	movw r0, #1216
@@ -1888,13 +1849,13 @@ vg_mldsa87_keygen:
 	movt r1, #1
 	add r1, r7, r1
 	mov r2, #256
-264:
+265:
 	ldr r3, [r1, #0]
 	and r3, r3, r12
 	str r3, [r1, #0]
 	add r1, r1, #4
 	subs r2, r2, #1
-	bne 264b
+	bne 265b
 	movw r12, #7
 	strb r12, [r7, #1280]
 	movw r0, #1216
@@ -1916,13 +1877,13 @@ vg_mldsa87_keygen:
 	movt r1, #1
 	add r1, r7, r1
 	mov r2, #256
-265:
+266:
 	ldr r3, [r1, #0]
 	and r3, r3, r12
 	str r3, [r1, #0]
 	add r1, r1, #4
 	subs r2, r2, #1
-	bne 265b
+	bne 266b
 	movw r12, #8
 	strb r12, [r7, #1280]
 	movw r0, #1216
@@ -1944,13 +1905,13 @@ vg_mldsa87_keygen:
 	movt r1, #1
 	add r1, r7, r1
 	mov r2, #256
-266:
+267:
 	ldr r3, [r1, #0]
 	and r3, r3, r12
 	str r3, [r1, #0]
 	add r1, r1, #4
 	subs r2, r2, #1
-	bne 266b
+	bne 267b
 	movw r12, #9
 	strb r12, [r7, #1280]
 	movw r0, #1216
@@ -1972,13 +1933,13 @@ vg_mldsa87_keygen:
 	movt r1, #1
 	add r1, r7, r1
 	mov r2, #256
-267:
+268:
 	ldr r3, [r1, #0]
 	and r3, r3, r12
 	str r3, [r1, #0]
 	add r1, r1, #4
 	subs r2, r2, #1
-	bne 267b
+	bne 268b
 	movw r12, #10
 	strb r12, [r7, #1280]
 	movw r0, #1216
@@ -2000,13 +1961,13 @@ vg_mldsa87_keygen:
 	movt r1, #1
 	add r1, r7, r1
 	mov r2, #256
-268:
+269:
 	ldr r3, [r1, #0]
 	and r3, r3, r12
 	str r3, [r1, #0]
 	add r1, r1, #4
 	subs r2, r2, #1
-	bne 268b
+	bne 269b
 	movw r12, #11
 	strb r12, [r7, #1280]
 	movw r0, #1216
@@ -2028,13 +1989,13 @@ vg_mldsa87_keygen:
 	movt r1, #1
 	add r1, r7, r1
 	mov r2, #256
-269:
+270:
 	ldr r3, [r1, #0]
 	and r3, r3, r12
 	str r3, [r1, #0]
 	add r1, r1, #4
 	subs r2, r2, #1
-	bne 269b
+	bne 270b
 	movw r12, #12
 	strb r12, [r7, #1280]
 	movw r0, #1216
@@ -2056,13 +2017,13 @@ vg_mldsa87_keygen:
 	movt r1, #1
 	add r1, r7, r1
 	mov r2, #256
-270:
+271:
 	ldr r3, [r1, #0]
 	and r3, r3, r12
 	str r3, [r1, #0]
 	add r1, r1, #4
 	subs r2, r2, #1
-	bne 270b
+	bne 271b
 	movw r12, #13
 	strb r12, [r7, #1280]
 	movw r0, #1216
@@ -2084,13 +2045,13 @@ vg_mldsa87_keygen:
 	movt r1, #1
 	add r1, r7, r1
 	mov r2, #256
-271:
+272:
 	ldr r3, [r1, #0]
 	and r3, r3, r12
 	str r3, [r1, #0]
 	add r1, r1, #4
 	subs r2, r2, #1
-	bne 271b
+	bne 272b
 	movw r12, #14
 	strb r12, [r7, #1280]
 	movw r0, #1216
@@ -2112,25 +2073,15 @@ vg_mldsa87_keygen:
 	movt r1, #1
 	add r1, r7, r1
 	mov r2, #256
-272:
+273:
 	ldr r3, [r1, #0]
 	and r3, r3, r12
 	str r3, [r1, #0]
 	add r1, r1, #4
 	subs r2, r2, #1
-	bne 272b
-	add r0, r7, #1024
-	add r1, r5, #0
-	mov r2, #32
-273:
-	ldrb r3, [r0, #0]
-	strb r3, [r1, #0]
-	add r0, r0, #1
-	add r1, r1, #1
-	subs r2, r2, #1
 	bne 273b
 	add r0, r7, #1024
-	add r1, r6, #0
+	add r1, r5, #0
 	mov r2, #32
 274:
 	ldrb r3, [r0, #0]
@@ -2139,8 +2090,8 @@ vg_mldsa87_keygen:
 	add r1, r1, #1
 	subs r2, r2, #1
 	bne 274b
-	add r0, r7, #1120
-	add r1, r6, #32
+	add r0, r7, #1024
+	add r1, r6, #0
 	mov r2, #32
 275:
 	ldrb r3, [r0, #0]
@@ -2149,6 +2100,16 @@ vg_mldsa87_keygen:
 	add r1, r1, #1
 	subs r2, r2, #1
 	bne 275b
+	add r0, r7, #1120
+	add r1, r6, #32
+	mov r2, #32
+276:
+	ldrb r3, [r0, #0]
+	strb r3, [r1, #0]
+	add r0, r0, #1
+	add r1, r1, #1
+	subs r2, r2, #1
+	bne 276b
 	movw r0, #61440
 	movt r0, #0
 	add r0, r7, r0
@@ -3383,57 +3344,18 @@ vg_mldsa87_keygen:
 	push {r12}
 	bl {vg_mldsa_bit_pack}
 	ldr r12, [sp], #4
+	mov r0, r7
 	mov r12, #0
-	str r12, [r7, #0]
-	str r12, [r7, #4]
-	str r12, [r7, #8]
-	str r12, [r7, #12]
-	str r12, [r7, #16]
-	str r12, [r7, #20]
-	str r12, [r7, #24]
-	str r12, [r7, #28]
-	str r12, [r7, #32]
-	str r12, [r7, #36]
-	str r12, [r7, #40]
-	str r12, [r7, #44]
-	str r12, [r7, #48]
-	str r12, [r7, #52]
-	str r12, [r7, #56]
-	str r12, [r7, #60]
-	str r12, [r7, #64]
-	str r12, [r7, #68]
-	str r12, [r7, #72]
-	str r12, [r7, #76]
-	str r12, [r7, #80]
-	str r12, [r7, #84]
-	str r12, [r7, #88]
-	str r12, [r7, #92]
-	str r12, [r7, #96]
-	str r12, [r7, #100]
-	str r12, [r7, #104]
-	str r12, [r7, #108]
-	str r12, [r7, #112]
-	str r12, [r7, #116]
-	str r12, [r7, #120]
-	str r12, [r7, #124]
-	str r12, [r7, #128]
-	str r12, [r7, #132]
-	str r12, [r7, #136]
-	str r12, [r7, #140]
-	str r12, [r7, #144]
-	str r12, [r7, #148]
-	str r12, [r7, #152]
-	str r12, [r7, #156]
-	str r12, [r7, #160]
-	str r12, [r7, #164]
-	str r12, [r7, #168]
-	str r12, [r7, #172]
-	str r12, [r7, #176]
-	str r12, [r7, #180]
-	str r12, [r7, #184]
-	str r12, [r7, #188]
-	str r12, [r7, #192]
-	str r12, [r7, #196]
+	mov r1, #10
+277:
+	str r12, [r0, #0]
+	str r12, [r0, #4]
+	str r12, [r0, #8]
+	str r12, [r0, #12]
+	str r12, [r0, #16]
+	add r0, r0, #20
+	subs r1, r1, #1
+	bne 277b
 	mov r2, #0
 	mov r0, r7
 	mov r1, #136
@@ -3507,57 +3429,18 @@ vg_mldsa87_pk_tr:
 	mov r5, r0
 	mov r6, r1
 	mov r7, r2
+	mov r0, r7
 	mov r12, #0
-	str r12, [r7, #0]
-	str r12, [r7, #4]
-	str r12, [r7, #8]
-	str r12, [r7, #12]
-	str r12, [r7, #16]
-	str r12, [r7, #20]
-	str r12, [r7, #24]
-	str r12, [r7, #28]
-	str r12, [r7, #32]
-	str r12, [r7, #36]
-	str r12, [r7, #40]
-	str r12, [r7, #44]
-	str r12, [r7, #48]
-	str r12, [r7, #52]
-	str r12, [r7, #56]
-	str r12, [r7, #60]
-	str r12, [r7, #64]
-	str r12, [r7, #68]
-	str r12, [r7, #72]
-	str r12, [r7, #76]
-	str r12, [r7, #80]
-	str r12, [r7, #84]
-	str r12, [r7, #88]
-	str r12, [r7, #92]
-	str r12, [r7, #96]
-	str r12, [r7, #100]
-	str r12, [r7, #104]
-	str r12, [r7, #108]
-	str r12, [r7, #112]
-	str r12, [r7, #116]
-	str r12, [r7, #120]
-	str r12, [r7, #124]
-	str r12, [r7, #128]
-	str r12, [r7, #132]
-	str r12, [r7, #136]
-	str r12, [r7, #140]
-	str r12, [r7, #144]
-	str r12, [r7, #148]
-	str r12, [r7, #152]
-	str r12, [r7, #156]
-	str r12, [r7, #160]
-	str r12, [r7, #164]
-	str r12, [r7, #168]
-	str r12, [r7, #172]
-	str r12, [r7, #176]
-	str r12, [r7, #180]
-	str r12, [r7, #184]
-	str r12, [r7, #188]
-	str r12, [r7, #192]
-	str r12, [r7, #196]
+	mov r1, #10
+20:
+	str r12, [r0, #0]
+	str r12, [r0, #4]
+	str r12, [r0, #8]
+	str r12, [r0, #12]
+	str r12, [r0, #16]
+	add r0, r0, #20
+	subs r1, r1, #1
+	bne 20b
 	mov r2, #0
 	mov r0, r7
 	mov r1, #136
@@ -4696,57 +4579,18 @@ vg_mldsa87_verify_message_cached:
 	mov r12, #0
 	strb r12, [r7, #944]
 	strb r0, [r7, #945]
+	mov r0, r7
 	mov r12, #0
-	str r12, [r7, #0]
-	str r12, [r7, #4]
-	str r12, [r7, #8]
-	str r12, [r7, #12]
-	str r12, [r7, #16]
-	str r12, [r7, #20]
-	str r12, [r7, #24]
-	str r12, [r7, #28]
-	str r12, [r7, #32]
-	str r12, [r7, #36]
-	str r12, [r7, #40]
-	str r12, [r7, #44]
-	str r12, [r7, #48]
-	str r12, [r7, #52]
-	str r12, [r7, #56]
-	str r12, [r7, #60]
-	str r12, [r7, #64]
-	str r12, [r7, #68]
-	str r12, [r7, #72]
-	str r12, [r7, #76]
-	str r12, [r7, #80]
-	str r12, [r7, #84]
-	str r12, [r7, #88]
-	str r12, [r7, #92]
-	str r12, [r7, #96]
-	str r12, [r7, #100]
-	str r12, [r7, #104]
-	str r12, [r7, #108]
-	str r12, [r7, #112]
-	str r12, [r7, #116]
-	str r12, [r7, #120]
-	str r12, [r7, #124]
-	str r12, [r7, #128]
-	str r12, [r7, #132]
-	str r12, [r7, #136]
-	str r12, [r7, #140]
-	str r12, [r7, #144]
-	str r12, [r7, #148]
-	str r12, [r7, #152]
-	str r12, [r7, #156]
-	str r12, [r7, #160]
-	str r12, [r7, #164]
-	str r12, [r7, #168]
-	str r12, [r7, #172]
-	str r12, [r7, #176]
-	str r12, [r7, #180]
-	str r12, [r7, #184]
-	str r12, [r7, #188]
-	str r12, [r7, #192]
-	str r12, [r7, #196]
+	mov r1, #10
+22:
+	str r12, [r0, #0]
+	str r12, [r0, #4]
+	str r12, [r0, #8]
+	str r12, [r0, #12]
+	str r12, [r0, #16]
+	add r0, r0, #20
+	subs r1, r1, #1
+	bne 22b
 	movw r2, #0
 	movw r0, #0
 	add r0, r7, r0
@@ -4880,57 +4724,18 @@ vg_mldsa87_verify_message_prepared:
 	mov r12, #0
 	strb r12, [r7, #944]
 	strb r0, [r7, #945]
+	mov r0, r7
 	mov r12, #0
-	str r12, [r7, #0]
-	str r12, [r7, #4]
-	str r12, [r7, #8]
-	str r12, [r7, #12]
-	str r12, [r7, #16]
-	str r12, [r7, #20]
-	str r12, [r7, #24]
-	str r12, [r7, #28]
-	str r12, [r7, #32]
-	str r12, [r7, #36]
-	str r12, [r7, #40]
-	str r12, [r7, #44]
-	str r12, [r7, #48]
-	str r12, [r7, #52]
-	str r12, [r7, #56]
-	str r12, [r7, #60]
-	str r12, [r7, #64]
-	str r12, [r7, #68]
-	str r12, [r7, #72]
-	str r12, [r7, #76]
-	str r12, [r7, #80]
-	str r12, [r7, #84]
-	str r12, [r7, #88]
-	str r12, [r7, #92]
-	str r12, [r7, #96]
-	str r12, [r7, #100]
-	str r12, [r7, #104]
-	str r12, [r7, #108]
-	str r12, [r7, #112]
-	str r12, [r7, #116]
-	str r12, [r7, #120]
-	str r12, [r7, #124]
-	str r12, [r7, #128]
-	str r12, [r7, #132]
-	str r12, [r7, #136]
-	str r12, [r7, #140]
-	str r12, [r7, #144]
-	str r12, [r7, #148]
-	str r12, [r7, #152]
-	str r12, [r7, #156]
-	str r12, [r7, #160]
-	str r12, [r7, #164]
-	str r12, [r7, #168]
-	str r12, [r7, #172]
-	str r12, [r7, #176]
-	str r12, [r7, #180]
-	str r12, [r7, #184]
-	str r12, [r7, #188]
-	str r12, [r7, #192]
-	str r12, [r7, #196]
+	mov r1, #10
+22:
+	str r12, [r0, #0]
+	str r12, [r0, #4]
+	str r12, [r0, #8]
+	str r12, [r0, #12]
+	str r12, [r0, #16]
+	add r0, r0, #20
+	subs r1, r1, #1
+	bne 22b
 	movw r2, #0
 	movw r0, #0
 	add r0, r7, r0

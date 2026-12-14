@@ -58,10 +58,6 @@ scratch = lr)`. -/
 def squeezeCall : Prog isa :=
   .frame (.push [.r12, .lr]) (.call "vg_keccak_squeeze_scratch" Impl.Sha3.Arm.Stream.squeeze) (.pop .r12 8)
 
-/-- The Keccak state at `[b]` zeroed, through `r12`. -/
-def zeroState (b : Reg) : List Instr :=
-  .mov .r12 (.imm 0) :: (List.range 50).flatMap fun k => [.str .r12 b (4 * k)]
-
 /-- The Keccak state at `[b]` zeroed by a loop, five words an iteration,
 through `r0`, `r1` and `r12`. -/
 def zeroStateLoop (b : Reg) : Prog isa :=

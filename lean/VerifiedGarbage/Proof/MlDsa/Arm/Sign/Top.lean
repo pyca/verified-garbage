@@ -11,6 +11,7 @@ import VerifiedGarbage.Proof.Framework.Contract
 public import VerifiedGarbage.Proof.MlKem.Arm.Keccak
 import VerifiedGarbage.Proof.MlDsa.Arm.Sign.BlockTr
 import VerifiedGarbage.Proof.MlKem.Arm.Sample
+import VerifiedGarbage.Proof.MlKem.Arm.HashCT
 import VerifiedGarbage.Proof.MlDsa.Sign.Mem
 import VerifiedGarbage.Proof.Sha3.Stream
 import VerifiedGarbage.Proof.MlKem.Mem
@@ -27,7 +28,7 @@ section
 # ML-DSA signing on ARMv7: SHAKE256 through the sponge functions
 
 As on x86-64: zeroing the Keccak state at `scratch` (`kzero_ok`, from ML-KEM's
-`zeroWords_ok`), and the calls of `vg_keccak_absorb`, `vg_keccak_pad` and
+`zeroStateLoop_ok`), and the calls of `vg_keccak_absorb`, `vg_keccak_pad` and
 `vg_keccak_squeeze` on it, with the working space at `scratch + 200`
 (`kabs_ok`, `kpad_ok`, `ksqz_ok`, from ML-KEM's call lemmas of the sponge
 functions in their frames, `Proof/MlKem/Arm/Keccak.lean`), and that two runs
@@ -107,34 +108,24 @@ theorem postB_kept {s s1 s' : State} (hD : 8 ≤ D) (k : Keep argRegs s s1) {rs 
 /-! ## Zeroing the state -/
 
 theorem kzero_ok {s : State} (L : Lay D rbs wbs s) (hk : kChk (rbs ++ wbs) wbs = true) :
-    WP isa (.block kzero) s fun s' => PPostB D s s' [(sc 0, 200)] ∧ CS s s' ∧
+    WP isa kzero s fun s' => PPostB D s s' [(sc 0, 200)] ∧ CS s s' ∧
       stateAt s'.mem (pa s (sc 0)) = Spec.Sha3.zero := by
   obtain ⟨w0, _, i0, _, _⟩ := kChk_spec hk
-  rw [kzero, VG.Impl.MlKem.Arm.zeroState, ← List.singleton_append, WP.block_append_iff]
-  have hmov : WP isa (.block [.mov .r12 (.imm 0)]) s fun s₁ => s₁.gpr = (s.setReg .r12 0).gpr ∧
-      s₁.mem = s.mem ∧ s₁.rd = s.rd ∧ s₁.wr = s.wr ∧ s₁.sp = s.sp := by
-    run_block []
-  refine WP.mono hmov fun s₁ ⟨g, m, rd, wr, sp⟩ => ?_
-  have e7 : s₁.gpr .r7 = s.gpr .r7 := by rw [g]; simp [State.setReg]
   have ep : State.addr (s.gpr .r7) = pa s (sc 0) := by simp [pa]
-  refine WP.mono (VG.Proof.MlKem.Arm.Sample.zeroWords_ok .r7 (s₁ := s₁) (by rw [g]; simp [State.setReg])
-    (by rw [e7]; have := L.nwp i0; simpa using this) fun k hk => by
-      rw [e7, wr, ep]
+  refine WP.mono (VG.Proof.MlKem.Arm.Sample.zeroStateLoop_ok (b := .r7)
+    (by have := L.nwp i0; simpa using this) fun k hk => by
+      rw [ep]
       exact inRegions_sub (L.iW w0) (by omega_using [hk]) (by decide))
-    fun s₂ h₂ => ?_
-  have hf := h₂.frame
-  have hz := h₂.zero
-  rw [e7, ep] at hf hz
+    fun s₂ ⟨k₂, rd, wr, sp, hf, hz⟩ => ?_
+  rw [ep] at hf hz
   have hcs : CS s s₂ := fun r hr hl => by
-    rw [h₂.gpr, g]
-    simp [State.setReg, ne12_pres r hr hl]
-  refine ⟨PostB.of_cs hcs (by rw [h₂.rd, rd]) (by rw [h₂.wr, wr]) (by rw [h₂.sp, sp]) (by rw [← m]; exact hf),
-    hcs, VG.Proof.MlKem.Arm.Sample.stateAt_zero hz⟩
+    obtain ⟨n0, n1, -, -, n12⟩ := VG.Proof.MlKem.Arm.pres_ne hr hl
+    exact k₂ r n0 n1 n12
+  exact ⟨PostB.of_cs hcs rd wr sp hf, hcs, VG.Proof.MlKem.Arm.Sample.stateAt_zero hz⟩
 
 theorem kzero_tr {P : State → State → Prop} (h : ∀ x y, P x y → x.gpr .r7 = y.gpr .r7) :
-    RelCT isa P (.block kzero) fun _ _ => True :=
-  block_tr (rs := [.r7]) (by decide) fun x y hp r hr => by
-    simp only [List.mem_singleton] at hr; subst hr; exact h x y hp
+    RelCT isa P kzero fun _ _ => True :=
+  VG.Proof.MlKem.Arm.zeroStateLoop_ct h
 
 /-! ## Absorbing -/
 

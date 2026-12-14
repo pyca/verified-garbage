@@ -27,7 +27,7 @@ proofs hold for any code that meets their contracts.
 namespace VG.Impl.MlDsa.Arm.Sign
 
 open VG.Arm
-open VG.Impl.MlKem.Arm (saveRegs absorbCall padCall squeezeCall zeroState)
+open VG.Impl.MlKem.Arm (saveRegs absorbCall padCall squeezeCall zeroStateLoop)
 
 /-- A pointer: a register and an offset. -/
 abbrev Ptr := Reg × Nat
@@ -138,8 +138,8 @@ def callS (name : String) (c : Prog isa) (as : List Arg) : Prog isa :=
 
 /-! ## The sponge -/
 
-/-- Zero the Keccak state. -/
-def kzero : List Instr := zeroState .r7
+/-- Zero the Keccak state (a loop, through `r0`, `r1` and `r12`). -/
+def kzero : Prog isa := zeroStateLoop .r7
 
 /-- Absorb the `len` bytes at `src`, at position `pos` of the block of `rate` bytes. -/
 def kabs (src : Ptr) (len rate pos : Nat) : Prog isa :=
@@ -165,7 +165,7 @@ def totLen (ps : List (Ptr × Nat)) : Nat := (ps.map (·.2)).sum
 /-- SHAKE256 (rate 136, suffix `0x1f`) of the concatenation of the pieces
 `ps`, `len` bytes of it to `out`. -/
 def shakeAt (ps : List (Ptr × Nat)) (out : Ptr) (len : Nat) : Prog isa :=
-  .seq (.block kzero) (.seq (absAll 136 ps 0) (.seq (kpad 136 (totLen ps % 136) 0x1f) (ksqz 136 out len)))
+  .seq kzero (.seq (absAll 136 ps 0) (.seq (kpad 136 (totLen ps % 136) 0x1f) (ksqz 136 out len)))
 
 /-! ## Sequences -/
 
