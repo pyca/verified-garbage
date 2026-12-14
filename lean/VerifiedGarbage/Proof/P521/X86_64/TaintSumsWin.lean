@@ -42,7 +42,7 @@ taint_summary_map winNormJSum : taintS τB winNormJ via taintS_eraseInv
     WinCfg.backOne, WinCfg.mulTb, WinCfg.mulTx, Code.mapBlocks, winK_ok.fprogB]; rfl :
     Code.mapBlocks Instr.erase winNormJ = _)
 taint_summary_map winLoopJSum : taintS τL winLoopJ via taintS_eraseInv
-  (by simp only [winLoopJ, WinCfg.stepJ, winK_quad, WinCfg.quadG, WinCfg.jacPairOn, WinCfg.sumJ, winK_madd, Code.mapBlocks,
+  (by simp only [winLoopJ, WinCfg.stepJ, winK_quad, WinCfg.quadG, WinCfg.dblCopy, id, WinCfg.sumJ, winK_madd, Code.mapBlocks,
     winK_ok.fprogB]; rfl : Code.mapBlocks Instr.erase winLoopJ = _)
 taint_summary_map winLastJSum : taintS τL winLastJ via taintS_eraseInv
   (by simp only [winLastJ, WinCfg.stepLast, WinCfg.toProjR, WinCfg.rcb3Call, Code.mapBlocks,
