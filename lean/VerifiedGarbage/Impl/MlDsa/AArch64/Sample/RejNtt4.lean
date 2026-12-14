@@ -2,6 +2,7 @@ module
 
 public import VerifiedGarbage.Impl.MlDsa.AArch64.Sample.RejNtt
 public import VerifiedGarbage.Impl.Sha3.AArch64.Neon.X2
+public import VerifiedGarbage.Impl.Sha3.AArch64.ZeroPairs
 
 /-! What ML-DSA's samplers of several polynomials share: how they absorb their
 seeds, into pairs of interleaved states, and save and restore the registers they keep. -/
@@ -40,7 +41,7 @@ def restoreG : List Instr :=
 def epi : List Instr := [mov .x0 .x27] ++ restoreV ++ restoreG ++ ([.ldr .x .x19 .x19 oSave] : List Instr)
 
 def zeroStates : List Instr := ([.vop (.movi0 .v0)] : List Instr) ++
-  (List.range 50).map fun i => .strq .v0 .x19 (16*i)
+  VG.Impl.Sha3.AArch64.zeroQ .v0 .x19 0 50
 
 /-- Load corresponding full words of the two 34-byte seeds. -/
 def seedWord (j : Nat) : List Instr :=

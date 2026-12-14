@@ -675,20 +675,37 @@ theorem pro_ok (hp : Pre σ) : WP isa (.block pro) σ fun t => Env σ t ∧ t.gp
 
 theorem zero_ok (hp : Pre σ) (h : Env σ s) : WP isa (.block zero) s fun t => Keep [.x6] s t ∧
     Frame [⟨sr σ, 600⟩] s.mem t.mem ∧ Words t.mem (sr σ) 75 fun _ => 0 := by
+  have hin {d k : Nat} (hd : d + k ≤ 600) : InRegions s.wr (sr σ + BitVec.ofNat 64 d) k := by
+    rw [h.wr, hp.wr]
+    exact ⟨⟨sr σ, 776⟩, by simp, Offset.contains_base _ (by change _ ≤ 776; omega) (by omega)⟩
   unfold zero
-  rw [WP.block_append_iff, List.map_eq_flatMap]
-  refine wp_movz fun a ha e6 => wp_nil ?_
-  refine WP.mono (wp_range_flatMap (M := isa) (fun k t => t.gpr .x6 = 0 ∧ Keep [.x6] s t ∧
-    Frame [⟨sr σ, 600⟩] s.mem t.mem ∧ Words t.mem (sr σ) k fun _ => 0)
-    (fun k t hk ⟨h6, ht, hf, hw⟩ => ?_) 75 (Nat.le_refl _) a
-    ⟨e6, ha.keep, by rw [ha.mem]; exact Frame.refl _ _, fun _ h => absurd h (Nat.not_lt_zero _)⟩) fun t ht => ht.2
-  refine wp_strx (a := sr σ + BitVec.ofNat 64 (8 * k)) ⟨by omega, by omega⟩ (by rw [ht.get .x19, h.x19])
-    (by rw [ht.wr, h.wr, hp.wr]
-        exact ⟨⟨sr σ, 776⟩, by simp, Offset.contains_base _ (by change _ ≤ 776; omega) (by omega)⟩) fun u hu => wp_nil ?_
-  refine ⟨by rw [hu.gpr, h6], (ht.trans hu.keep).mono (by simp), ?_, ?_⟩
-  · rw [hu.mem]
-    exact hf.writeW (List.mem_singleton_self _) _ (Offset.contains_base _ (by change _ ≤ 600; omega) (by omega))
-  · rw [hu.mem]; exact hw.one (by omega) h6
+  rw [WP.block_append_iff]
+  refine Interleave.WP.of_expand ?_
+  rw [show (([.movz .x .x6 0 0, .vop (.movi0 .v0)] : List Instr) ++
+      Impl.Sha3.AArch64.zeroQ .v0 .x19 0 37).flatMap Interleave.expand =
+    .movz .x .x6 0 0 :: .vop (.movi0 .v0) :: (List.range 37).map (fun i => .strq .v0 .x19 (16 * i)) from rfl,
+    List.map_eq_flatMap]
+  refine wp_movz fun a ha e6 => MlKem.AArch64.wp_vop (d := .v0) (x := 0) rfl fun b hb => ?_
+  refine WP.mono (wp_range_flatMap (M := isa) (fun k t => t.v .v0 = 0 ∧ t.gpr .x6 = 0 ∧ Keep [.x6] s t ∧
+    Frame [⟨sr σ, 600⟩] s.mem t.mem ∧ Words t.mem (sr σ) (2 * k) fun _ => 0)
+    (fun k t hk ⟨hv, h6, ht, hf, hw⟩ => ?_) 37 (Nat.le_refl _) b
+    ⟨hb.v, by rw [hb.keep.gpr .x6 (by simp)]; exact e6, (ha.keep.trans hb.keep).mono (by simp),
+      by rw [hb.mem, ha.mem]; exact Frame.refl _ _, fun _ h => absurd h (Nat.not_lt_zero _)⟩)
+    fun t ⟨_, h6, ht, hf, hw⟩ => ?_
+  · refine MlKem.AArch64.wp_strq (a := sr σ + BitVec.ofNat 64 (16 * k)) ⟨by omega, by omega⟩ (by rw [ht.get .x19, h.x19])
+      (by rw [ht.wr]; exact hin (by omega)) fun u hu => wp_nil ?_
+    refine ⟨by rw [hu.v, hv], by rw [hu.keep.gpr .x6 (by simp), h6], (ht.trans hu.keep).mono (by simp), ?_, ?_⟩
+    · rw [hu.mem]
+      exact hf.write (List.mem_singleton_self _) _ (Offset.contains_base _ (by change _ ≤ 600; omega) (by omega))
+    · rw [hu.mem, hv, show (0 : BitVec 128) = ofVDwords 0 0 from by decide, write16_dwords,
+        show 16 * k = 8 * (2 * k) by omega, BitVec.add_assoc, ← BitVec.ofNat_add]
+      exact hw.two (by omega) rfl rfl
+  · refine wp_strx (a := sr σ + BitVec.ofNat 64 (8 * 74)) ⟨by omega, by omega⟩ (by rw [ht.get .x19, h.x19])
+      (by rw [ht.wr]; exact hin (by omega)) fun u hu => wp_nil ?_
+    refine ⟨(ht.trans hu.keep).mono (by simp), ?_, ?_⟩
+    · rw [hu.mem]
+      exact hf.writeW (List.mem_singleton_self _) _ (Offset.contains_base _ (by change _ ≤ 600; omega) (by omega))
+    · rw [hu.mem]; exact hw.one (by omega) h6
 
 theorem absorb_ok (hp : Pre σ) (h : Env σ s) (h20 : s.gpr .x20 = sd σ) (hz : Words s.mem (sr σ) 75 fun _ => 0) :
     WP isa (.block (Impl.MlDsa.AArch64.Optimized.ResidentMask.absorb 0)) s fun t =>
@@ -1005,15 +1022,22 @@ theorem zeroMessage_ok : WP isa (.block (zeroMessage o)) s fun t =>
       Frame [⟨pa s (sc o),680⟩] m (m'.write (pa s (sc o)+BitVec.ofNat 64 d) k v) :=
     hf.write (List.mem_singleton_self _) _ (Offset.contains_base _ hd (by omega_using [hd]))
   unfold zeroMessage
-  rw [WP.block_append_iff,List.map_eq_flatMap]
-  refine wp_vop (d:=.v0) (x:=0) rfl fun a ha => ?_
-  refine WP.mono (wp_range_flatMap (M:=isa) (fun k t => t.v .v0=0 ∧ Keep [] s t ∧
+  rw [WP.block_append_iff]
+  refine Interleave.WP.of_expand ?_
+  rw [show (([.addImm .x .x9 .x26 o, .vop (.movi0 .v0)] : List Instr) ++
+      Impl.Sha3.AArch64.zeroQ .v0 .x9 0 42).flatMap Interleave.expand =
+    .addImm .x .x9 .x26 o :: .vop (.movi0 .v0) :: (List.range 42).map (fun i => .strq .v0 .x9 (16*i)) from rfl,
+    List.map_eq_flatMap]
+  refine MlKem.AArch64.wp_addImm (by omega_using [ho]) fun c hc9 e9 => wp_vop (d:=.v0) (x:=0) rfl fun a ha => ?_
+  have e9' : c.gpr .x9 = pa s (sc o) := e9
+  refine WP.mono (wp_range_flatMap (M:=isa) (fun k t => t.v .v0=0 ∧ t.gpr .x9=pa s (sc o) ∧ Keep [.x9] s t ∧
     Frame [⟨pa s (sc o),680⟩] s.mem t.mem ∧ Zeros t.mem (pa s (sc o)) (16*k))
-    (fun k t hk ⟨hv,ht,hm,hz⟩ => ?_) 42 (Nat.le_refl _) a
-    ⟨ha.v,ha.keep,by rw [ha.mem]; exact Frame.refl _ _,fun _ h => absurd h (Nat.not_lt_zero _)⟩) fun t ⟨_,ht,hm,hz⟩ => ?_
-  · refine wp_strq (a:=pa s (sc o)+BitVec.ofNat 64 (16*k)) ⟨by omega_using [ho],by omega_using [ho,hk]⟩
-      (by rw [ht.gpr .x26 (by simp),pa_sc]) (by rw [ht.wr]; exact hin (by omega_using [hk])) fun u hu => wp_nil ?_
-    refine ⟨by rw [hu.v,hv],(ht.trans hu.keep).mono (by simp),?_,?_⟩
+    (fun k t hk ⟨hv,hx,ht,hm,hz⟩ => ?_) 42 (Nat.le_refl _) a
+    ⟨ha.v,by rw [ha.keep.gpr .x9 (by simp),e9'],(hc9.keep.trans ha.keep).mono (by simp),
+      by rw [ha.mem,hc9.mem]; exact Frame.refl _ _,fun _ h => absurd h (Nat.not_lt_zero _)⟩) fun t ⟨_,_,ht,hm,hz⟩ => ?_
+  · refine wp_strq (a:=pa s (sc o)+BitVec.ofNat 64 (16*k)) ⟨by omega_using [],by omega_using [hk]⟩
+      (by rw [hx]) (by rw [ht.wr]; exact hin (by omega_using [hk])) fun u hu => wp_nil ?_
+    refine ⟨by rw [hu.v,hv],by rw [hu.keep.gpr .x9 (by simp),hx],(ht.trans hu.keep).mono (by simp),?_,?_⟩
     · rw [hu.mem]; exact hf (by omega_using [hk]) hm
     · rw [hu.mem,hv,Nat.mul_succ]; exact hz.write (by omega_using [hk])
   · refine wp_movz fun b hb e9 => wp_strx (a:=pa s (sc o)+BitVec.ofNat 64 672) ⟨by omega_using [ho],by omega_using [ho]⟩

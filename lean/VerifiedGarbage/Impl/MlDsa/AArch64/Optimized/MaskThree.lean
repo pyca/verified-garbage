@@ -31,8 +31,8 @@ def pro : List Instr :=
   ([mov .x19 .x3, mov .x20 .x0, mov .x21 .x1, mov .x22 .x2, mov .x23 .x4] : List Instr)
 
 /-- All three states. -/
-def zero : List Instr := ([.movz .x .x6 0 0] : List Instr) ++
-  (List.range 75).map (fun i => .str .x .x6 .x19 (8*i))
+def zero : List Instr := ([.movz .x .x6 0 0, .vop (.movi0 .v0)] : List Instr) ++
+  VG.Impl.Sha3.AArch64.zeroQ .v0 .x19 0 37 ++ ([.str .x .x6 .x19 592] : List Instr)
 
 def start : List Instr := pro ++ zero ++ ResidentMask.absorb 0
 
@@ -75,7 +75,7 @@ def code (sha3 : Bool) : Prog isa := .seq (.block start) (.seq (.loop (step sha3
 
 /-- 680 zero bytes at `x26 + o`. -/
 def zeroMessage (o : Nat) : List Instr :=
-  .vop (.movi0 .v0) :: (List.range 42).map (fun i => .strq .v0 .x26 (o+16*i)) ++
+  ([.addImm .x .x9 .x26 o, .vop (.movi0 .v0)] : List Instr) ++ VG.Impl.Sha3.AArch64.zeroQ .v0 .x9 0 42 ++
     ([.movz .x .x9 0 0, .str .x .x9 .x26 (o+672)] : List Instr)
 
 /-- The padding of the 66-byte seed at `x26 + o`. -/

@@ -1,5 +1,6 @@
 module
 
+import VerifiedGarbage.Proof.Framework.AArch64.InterleavePairs
 public import VerifiedGarbage.Proof.Sha3.Seed34
 public import VerifiedGarbage.Impl.MlDsa.AArch64.Sample.RejNtt4
 public import VerifiedGarbage.Proof.MlKem.AArch64.Wp
@@ -443,7 +444,9 @@ theorem zeros_ok {s : State} {p : Addr} (hp : s.gpr .x19 = p)
     (hw : ∀ i < 50, InRegions s.wr (wordAddr p i) 16) :
     WP isa (.block zeroStates) s fun t => RegKeep [] s t ∧
       Frame [statesR p] s.mem t.mem ∧ ∀ i < 50, t.mem.read (wordAddr p i) 16 = 0 := by
-  unfold zeroStates
+  refine Interleave.WP.of_expand (is := ([.vop (.movi0 .v0)] : List Instr) ++ Impl.Sha3.AArch64.zeroQ .v0 .x19 0 50) ?_
+  rw [show (([.vop (.movi0 .v0)] : List Instr) ++ Impl.Sha3.AArch64.zeroQ .v0 .x19 0 50).flatMap Interleave.expand =
+    ([.vop (.movi0 .v0)] : List Instr) ++ (List.range 50).map (fun i => .strq .v0 .x19 (16*i)) from rfl]
   rw [List.cons_append,WP.block_cons_iff]
   refine ⟨s.setV .v0 0,rfl,?_⟩
   have hz := VG.Proof.MlKem.AArch64.vupd_setV s .v0 0

@@ -1,6 +1,7 @@
 module
 
 public import VerifiedGarbage.Impl.MlDsa.AArch64.Sample.Ball
+public import VerifiedGarbage.Impl.Sha3.AArch64.ZeroPairs
 
 /-! Demand-driven SampleInBall: parse the first SHAKE block, stop once all
 coefficients are assigned, and squeeze a second block only when needed.
@@ -14,7 +15,7 @@ namespace VG.Impl.MlDsa.AArch64.Optimized.Ball
 open VG.Impl.MlDsa.AArch64.Sample
 open VG.Impl.MlKem.AArch64 (mov)
 def zeroWide : Prog isa := .block <| ([.vop (.movi0 .v0)] : List Instr) ++
- (List.range 64).map (fun i => .strq .v0 .x26 (16*i))
+ VG.Impl.Sha3.AArch64.zeroQ .v0 .x26 0 64
 def earlyBody : Prog isa := .seq bTry <| .seq
  (.block [.addImm .x .x2 .x2 1,.subImm .x .x5 .x5 1])
  (.ite (.zero .x .x11) (.block [.movz .x .x5 0 0]) (.block []))

@@ -3,6 +3,7 @@ module
 public import VerifiedGarbage.Impl.MlDsa.AArch64.Optimized.Resident
 public import VerifiedGarbage.Impl.MlDsa.AArch64.Optimized.ResidentUnpack
 public import VerifiedGarbage.Impl.MlKem.AArch64.Basic
+public import VerifiedGarbage.Impl.Sha3.AArch64.ZeroPairs
 
 /-! Two independent 66-byte ExpandMask seeds, with the paired Keccak state
 resident through all five SHAKE256 blocks. The outer caller ABI is ordinary
@@ -39,7 +40,7 @@ def pro : List Instr :=
  (List.range 9).map (fun i => .str .x (saved[i]!) .x4 (7968+8*i)) ++
  (List.range 8).flatMap (fun i => [.umov .x .x8 (vreg (8+i)) 0,.str .x .x8 .x4 (8048+8*i)]) ++ proArgs
 def zero : List Instr := ([.vop (.movi0 .v0)] : List Instr) ++
- (List.range 25).map (fun i => .strq .v0 .x19 (16*i))
+ VG.Impl.Sha3.AArch64.zeroQ .v0 .x19 0 25
 def parse (c : Nat) (p : Reg) (off : Nat) : Prog isa :=
  .seq (.block [.addImm .x .x0 .x19 off,mov .x4 p,.movz .x .x11 16 0])
  (.loop (.block (Unpack.body c)) (.nonzero .x .x11))
