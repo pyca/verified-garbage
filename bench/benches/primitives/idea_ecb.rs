@@ -69,6 +69,22 @@ pub fn bench(c: &mut Criterion) {
             });
         }
         group.finish();
+        // BENCH ONLY: short calls on one context, without the key setup.
+        let ctx = IdeaEcb::new(&key);
+        let mut g = c.benchmark_group(format!("idea-ecb-{operation}-reused"));
+        for size in [8, 64] {
+            let mut buffer = vec![0x5a; size];
+            g.bench(BenchmarkId::new(VG, size), |b| {
+                b.iter(|| {
+                    if encrypt {
+                        ctx.encrypt(black_box(&mut buffer[..])).unwrap();
+                    } else {
+                        ctx.decrypt(black_box(&mut buffer[..])).unwrap();
+                    }
+                })
+            });
+        }
+        g.finish();
     }
 }
 

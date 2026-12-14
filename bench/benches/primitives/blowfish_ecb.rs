@@ -59,6 +59,19 @@ pub fn bench(c: &mut Criterion) {
             });
         }
         g.finish();
+        // BENCH ONLY: short calls on one context, without the key setup.
+        let ctx = BlowfishEcb::new(&key).unwrap();
+        let mut g = c.benchmark_group(format!("{name}-reused"));
+        for size in [8, 64] {
+            let mut buffer = vec![0x5a; size];
+            g.bench(BenchmarkId::new(VG, size), |b| {
+                b.iter(|| match mode {
+                    Mode::Encrypt => ctx.encrypt(black_box(&mut buffer[..])).unwrap(),
+                    Mode::Decrypt => ctx.decrypt(black_box(&mut buffer[..])).unwrap(),
+                })
+            });
+        }
+        g.finish();
     }
 }
 
