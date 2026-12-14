@@ -45,7 +45,8 @@ vg_sm4_cbc_encrypt_chained:
 	lwz %r9, 3260(%r5)
 	xor %r8, %r8, %r9
 	stw %r8, 780(%r5)
-	bl {vg_sm4_serial_encrypt}
+	li %r9, 4
+	bl {vg_sm4_serial}
 	lwz %r8, 768(%r5)
 	stw %r8, 3248(%r5)
 	lwz %r8, 772(%r5)
@@ -173,6 +174,7 @@ vg_sm4_cbc_encrypt_chained:
 	std %r0, 184(%r12)
 	addi %r1, %r1, 3296
 	li %r0, 0
+	li %r3, 0
 	li %r4, 0
 	li %r5, 0
 	li %r6, 0
@@ -974,7 +976,11 @@ vg_sm4_cbc_decrypt_chained:
 	stw %r8, 776(%r5)
 	lwz %r8, 12(%r31)
 	stw %r8, 780(%r5)
-	bl {vg_sm4_serial_decrypt}
+	lis %r9, -1
+	ori %r9, %r9, 65532
+	addi %r3, %r3, 124
+	bl {vg_sm4_serial}
+	addi %r3, %r3, -124
 	lwz %r8, 768(%r5)
 	lwz %r9, 3248(%r5)
 	xor %r8, %r8, %r9

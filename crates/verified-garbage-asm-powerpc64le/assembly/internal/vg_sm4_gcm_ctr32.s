@@ -586,7 +586,8 @@ vg_sm4_gcm_ctr32:
 	lwbrx %r8, %r5, %r9
 	addi %r8, %r8, 1
 	stwbrx %r8, %r5, %r9
-	bl {vg_sm4_serial_encrypt}
+	li %r9, 4
+	bl {vg_sm4_serial}
 	lwz %r8, 0(%r31)
 	lwz %r9, 768(%r5)
 	xor %r8, %r8, %r9

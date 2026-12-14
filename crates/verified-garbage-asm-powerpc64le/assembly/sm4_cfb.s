@@ -37,7 +37,8 @@ vg_sm4_cfb128_encrypt:
 	stw %r8, 776(%r5)
 	lwz %r8, 3260(%r5)
 	stw %r8, 780(%r5)
-	bl {vg_sm4_serial_encrypt}
+	li %r9, 4
+	bl {vg_sm4_serial}
 	lwz %r8, 0(%r31)
 	lwz %r9, 768(%r5)
 	xor %r8, %r8, %r9
@@ -173,6 +174,7 @@ vg_sm4_cfb128_encrypt:
 	std %r0, 184(%r12)
 	addi %r1, %r1, 3296
 	li %r0, 0
+	li %r3, 0
 	li %r4, 0
 	li %r5, 0
 	li %r6, 0
@@ -838,7 +840,8 @@ vg_sm4_cfb128_decrypt:
 	stw %r8, 776(%r5)
 	lwz %r8, 3260(%r5)
 	stw %r8, 780(%r5)
-	bl {vg_sm4_serial_encrypt}
+	li %r9, 4
+	bl {vg_sm4_serial}
 	lwz %r8, 0(%r31)
 	stw %r8, 3248(%r5)
 	lwz %r8, 4(%r31)
@@ -1026,7 +1029,8 @@ vg_sm4_cfb128_encrypt_final:
 	stw %r8, 776(%r5)
 	lwz %r8, 3260(%r5)
 	stw %r8, 780(%r5)
-	bl {vg_sm4_serial_encrypt}
+	li %r9, 4
+	bl {vg_sm4_serial}
 	rldicl %r8, %r30, 60, 4
 	cmpldi %cr0, %r8, 0
 	beq %cr0, 22f
@@ -1187,6 +1191,7 @@ vg_sm4_cfb128_encrypt_final:
 	std %r0, 184(%r12)
 	addi %r1, %r1, 3296
 	li %r0, 0
+	li %r3, 0
 	li %r4, 0
 	li %r5, 0
 	li %r6, 0
@@ -1237,7 +1242,8 @@ vg_sm4_cfb128_decrypt_final:
 	stw %r8, 776(%r5)
 	lwz %r8, 3260(%r5)
 	stw %r8, 780(%r5)
-	bl {vg_sm4_serial_encrypt}
+	li %r9, 4
+	bl {vg_sm4_serial}
 	rldicl %r8, %r30, 60, 4
 	cmpldi %cr0, %r8, 0
 	beq %cr0, 22f
@@ -1398,6 +1404,7 @@ vg_sm4_cfb128_decrypt_final:
 	std %r0, 184(%r12)
 	addi %r1, %r1, 3296
 	li %r0, 0
+	li %r3, 0
 	li %r4, 0
 	li %r5, 0
 	li %r6, 0

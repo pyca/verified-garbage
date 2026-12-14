@@ -26,13 +26,16 @@ does the same with `A_out`'s tables, before moving the word back
 depends on the key or the data.
 
 The block's words (big-endian, `lwbrx`) are in `wordReg 0 … 3`
-(`r4`, `r6`, `r7`, `r8`), the round's word in `r9`, the round keys are read
-from the schedule at `r3`, and the tables are in `v12`–`v15`, loaded from the
-static `tableSym` (`lxvd2xTbl`, its address in `r10`). The core is a
-call of one function for each direction (`vg_sm4_serial_encrypt`,
-`vg_sm4_serial_decrypt`), shared by every mode, which writes only `r0`,
-`r4`, `r6`–`r12`, `v0`, `v1` and `v12`–`v15`, and keeps the link register
-in `r0` around `adrSym`.
+(`r4`, `r6`, `r7`, `r8`), the round's word in `r9`, and the tables are in
+`v12`–`v15`, loaded from the static `tableSym` (`lxvd2xTbl`, its address in
+`r10`). One function, `vg_sm4_serial`, serves both directions and every
+mode: each round reads its key at `r3`, which then moves on by the stride
+in `r0`, 4 to encrypt and -4 to decrypt (the round keys in reverse,
+§7.2), and the rounds end by moving `r3` back to where they began. The
+caller puts the stride in `r9` (`r0` holds the link register around
+`adrSym`, and then the block's offsets), and to decrypt points `r3` at the
+last round key first and back after (`cryptCall`). The function writes only
+`r0`, `r4`, `r6`–`r12`, `v0`, `v1` and `v12`–`v15`.
 
 Its slots are the bitsliced core's (`Modes.lean`), its buffer that core's
 first block (`tailSlot`), so that the modes over either take the same
@@ -106,16 +109,10 @@ def linear : List Instr :=
    .rotr .w .r10 .r9 14, .logic .xor .r11 .r11 .r10,
    .rotr .w .r10 .r9 8, .logic .xor .r11 .r11 .r10]
 
-/-- The round key of round `i` in the direction `d`: in order to encrypt,
-in reverse to decrypt (§7.2). -/
-def rkIdx : Dir → Nat → Nat
-  | .encrypt, i => i
-  | .decrypt, i => 31 - i
-
 /-- Round `i`: `X_i := X_i ⊕ T(X_{i+1} ⊕ X_{i+2} ⊕ X_{i+3} ⊕ rk)`, `rk` the
-round key `rkIdx d i`. -/
-def round (d : Dir) (i : Nat) : List Instr :=
-  [.load .w .r9 .r3 (4 * rkIdx d i), .logic .xor .r9 .r9 (wordReg (i + 1)),
+word at `r3`, which then moves on by the stride in `r0`. -/
+def round (i : Nat) : List Instr :=
+  [.load .w .r9 .r3 0, .add .r3 .r3 .r0, .logic .xor .r9 .r9 (wordReg (i + 1)),
    .logic .xor .r9 .r9 (wordReg (i + 2)), .logic .xor .r9 .r9 (wordReg (i + 3))] ++
   tau ++ linear ++ [.logic .xor (wordReg i) (wordReg i) .r11]
 
@@ -130,16 +127,22 @@ def storeBlock : List Instr :=
   (List.range 4).flatMap fun i => [.li .r0 (8 * tailSlot + 4 * i), .storeRev .w (wordReg (3 - i)) sb .r0]
 
 /-- The 32 rounds. -/
-def rounds (d : Dir) : List Instr := (List.range 32).flatMap (round d)
+def rounds : List Instr := (List.range 32).flatMap round
 
-/-- The code of the single-block core in the direction `d`, which keeps the
+/-- `r3` back by the rounds' 32 strides (`r10` its scratch). -/
+def rewind : List Instr := [.lsl .r10 .r0 5, .sub .r3 .r3 .r10]
+
+/-- The code of the single-block core, the stride in `r9`, which keeps the
 link register. -/
-def body (d : Dir) : Prog isa := .seq (.block tableAddr) (.block (loadTables ++ loadBlock ++ rounds d ++ storeBlock))
+def body : Prog isa :=
+  .seq (.block tableAddr) (.block (loadTables ++ loadBlock ++ [mov .r0 .r9] ++ rounds ++ rewind ++ storeBlock))
 
-/-- The call of the single-block core in the direction `d`. -/
+/-- The call of the single-block core in the direction `d`: the stride to
+`r9`, and to decrypt, `r3` at the last round key and back. -/
 def cryptCall : Dir → Prog isa
-  | .encrypt => .call "vg_sm4_serial_encrypt" (body .encrypt)
-  | .decrypt => .call "vg_sm4_serial_decrypt" (body .decrypt)
+  | .encrypt => .seq (.block [.li .r9 4]) (.call "vg_sm4_serial" body)
+  | .decrypt => .seq (.block [.lis .r9 0xffff, .ori .r9 .r9 0xfffc, .addi .r3 .r3 124])
+      (.seq (.call "vg_sm4_serial" body) (.block [.subi .r3 .r3 124]))
 
 /-- The single-block core in the direction `d`. -/
 def core (d : Dir) : Modes.PPC64LE.Core where

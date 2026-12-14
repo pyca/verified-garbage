@@ -45,8 +45,8 @@ b 21f
 .base64 "pgIIfKgMB/iQDKf7mAzH+6AM5/t4I518eDPefHgjn3x4K6Z8eDvlfAAAH4GwDAWRBAAfgbQMBZEIAB+BuAwFkQwAH4G8DAWReDPffAAAPig="
 beq %cr0, 26f
 27:
-.base64 "sAwFgQADBZG0DAWBBAMFkbgMBYEIAwWRvAwFgQwDBZG4DCA5KEwFfQEACDkoTQV9AAAgOVBIKH14Qyl94A8pebAMADkoRAV9AQAIOVBACX2wDCA5KE0FfQ=="
-bl {vg_sm4_serial_encrypt}
+.base64 "sAwFgQADBZG0DAWBBAMFkbgMBYEIAwWRvAwFgQwDBZG4DCA5KEwFfQEACDkoTQV9AAAgOVBIKH14Qyl94A8pebAMADkoRAV9AQAIOVBACX2wDCA5KE0FfQQAIDk="
+bl {vg_sm4_serial}
 .base64 "AAAfgQADJYF4Sgh9AAAfkQQAH4EEAyWBeEoIfQQAH5EIAB+BCAMlgXhKCH0IAB+RDAAfgQwDJYF4Sgh9DAAfkRAA/zv//947AAA+KA=="
 bne %cr0, 27b
 26:
@@ -55,7 +55,7 @@ bne %cr0, 27b
 .base64 "IACBOQAAADgAAAz4CAAM+BAADPgYAAz4IAAM+CgADPgwAAz4OAAM+EAADPhIAAz4UAAM+FgADPhgAAz4aAAM+HAADPh4AAz4gACMOewHDHyAAIw57AcMfIAAjDnsBwx8gACMOewHDHyAAIw57AcMfIAAjDnsBwx8gACMOewHDHyAAIw57AcMfIAAjDnsBwx8gACMOewHDHyAAIw57AcMfIAAjDnsBwx8gACMOewHDHyAAIw57AcMfIAAjDnsBwx8gACMOewHDHyAAIw57AcMfIAAjDnsBwx8gACMOewHDHyAAIw57AcMfIAAjDnsBwx8gACMOewHDHyAAIw57AcMfIAAjDnsBwx8AAAM+AgADPgQAAz4GAAM+CAADPgoAAz4MAAM+DgADPhAAAz4SAAM+FAADPhYAAz4YAAM+GgADPhwAAz4eAAM+IAADPiIAAz4kAAM+JgADPigAAz4qAAM+LAADPi4AAz44AwhOAAAADgAAGA4AACAOAAAoDgAAMA4AADgOAAAADkAACA5AABAOQAAYDkAAIA5xAQAEMQMIRDEZIwRxGytEcR0zhHEfO8RIACATg==""#,
         vg_sm4_prepare_keys = sym super::sm4::vg_sm4_prepare_keys::vg_sm4_prepare_keys,
         vg_sm4_crypt_prepared = sym super::sm4::vg_sm4_crypt_prepared::vg_sm4_crypt_prepared,
-        vg_sm4_serial_encrypt = sym super::sm4::vg_sm4_serial_encrypt::vg_sm4_serial_encrypt,
+        vg_sm4_serial = sym super::sm4::vg_sm4_serial::vg_sm4_serial,
     )
 }
 

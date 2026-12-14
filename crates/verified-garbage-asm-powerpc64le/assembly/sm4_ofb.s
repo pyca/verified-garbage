@@ -37,7 +37,8 @@ vg_sm4_ofb:
 	stw %r8, 776(%r5)
 	lwz %r8, 3260(%r5)
 	stw %r8, 780(%r5)
-	bl {vg_sm4_serial_encrypt}
+	li %r9, 4
+	bl {vg_sm4_serial}
 	lwz %r8, 768(%r5)
 	stw %r8, 3248(%r5)
 	lwz %r8, 772(%r5)
@@ -173,6 +174,7 @@ vg_sm4_ofb:
 	std %r0, 184(%r12)
 	addi %r1, %r1, 3296
 	li %r0, 0
+	li %r3, 0
 	li %r4, 0
 	li %r5, 0
 	li %r6, 0
@@ -223,7 +225,8 @@ vg_sm4_ofb_final:
 	stw %r8, 776(%r5)
 	lwz %r8, 3260(%r5)
 	stw %r8, 780(%r5)
-	bl {vg_sm4_serial_encrypt}
+	li %r9, 4
+	bl {vg_sm4_serial}
 	rldicl %r8, %r30, 60, 4
 	cmpldi %cr0, %r8, 0
 	beq %cr0, 22f
@@ -384,6 +387,7 @@ vg_sm4_ofb_final:
 	std %r0, 184(%r12)
 	addi %r1, %r1, 3296
 	li %r0, 0
+	li %r3, 0
 	li %r4, 0
 	li %r5, 0
 	li %r6, 0

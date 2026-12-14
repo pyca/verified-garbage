@@ -37,8 +37,8 @@ b 21f
 .base64 "pgIIfKgMB/iQDKf7mAzH+6AM5/t4I518eDPefHgjn3x4K6Z8eDvlfAAAH4GwDAWRBAAfgbQMBZEIAB+BuAwFkQwAH4G8DAWReDPffAAAPig="
 beq %cr0, 26f
 27:
-.base64 "sAwFgQADBZG0DAWBBAMFkbgMBYEIAwWRvAwFgQwDBZG8DCA5LEwFfQEACDksTQV9"
-bl {vg_sm4_serial_encrypt}
+.base64 "sAwFgQADBZG0DAWBBAMFkbgMBYEIAwWRvAwFgQwDBZG8DCA5LEwFfQEACDksTQV9BAAgOQ=="
+bl {vg_sm4_serial}
 .base64 "AAAfgQADJYF4Sgh9AAAfkQQAH4EEAyWBeEoIfQQAH5EIAB+BCAMlgXhKCH0IAB+RDAAfgQwDJYF4Sgh9DAAfkRAA/zv//947AAA+KA=="
 bne %cr0, 27b
 26:
@@ -47,6 +47,6 @@ bne %cr0, 27b
 .base64 "IACATg==""#,
         vg_sm4_prepare_keys = sym crate::sm4::vg_sm4_prepare_keys::vg_sm4_prepare_keys,
         vg_sm4_crypt_prepared = sym crate::sm4::vg_sm4_crypt_prepared::vg_sm4_crypt_prepared,
-        vg_sm4_serial_encrypt = sym crate::sm4::vg_sm4_serial_encrypt::vg_sm4_serial_encrypt,
+        vg_sm4_serial = sym crate::sm4::vg_sm4_serial::vg_sm4_serial,
     )
 }

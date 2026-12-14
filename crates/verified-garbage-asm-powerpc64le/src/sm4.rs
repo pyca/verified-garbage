@@ -152,9 +152,5 @@ pub(crate) mod vg_sm4_key_pairs_enc;
 pub(crate) mod vg_sm4_prepare_keys;
 
 #[rustfmt::skip]
-#[path = "internal/vg_sm4_serial_decrypt.rs"]
-pub(crate) mod vg_sm4_serial_decrypt;
-
-#[rustfmt::skip]
-#[path = "internal/vg_sm4_serial_encrypt.rs"]
-pub(crate) mod vg_sm4_serial_encrypt;
+#[path = "internal/vg_sm4_serial.rs"]
+pub(crate) mod vg_sm4_serial;
