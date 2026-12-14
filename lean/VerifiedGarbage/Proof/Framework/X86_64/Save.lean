@@ -11,7 +11,7 @@ public import VerifiedGarbage.Proof.Framework.Scratch
 import VerifiedGarbage.Proof.Framework.X86_64.Syms
 import VerifiedGarbage.Proof.Framework.X86_64.Frame
 import VerifiedGarbage.Proof.Framework.X86_64.Abi
-import VerifiedGarbage.Proof.Framework.X86_64.Scrub
+public import VerifiedGarbage.Proof.Framework.X86_64.Scrub
 import VerifiedGarbage.Proof.Framework.X86_64.Unwind
 import VerifiedGarbage.Proof.Framework.Offset
 import VerifiedGarbage.Proof.Framework.X86_64.StackScratch
@@ -918,19 +918,15 @@ variable {sig : Sig} {pre : Curry (sig.words abi.ptrBits) (Mem → Prop)} {post 
 `stack` bytes of stack, is verified, and returns without secret residue, in
 a frame that saves `rs`, with `8 * rs.length` more bytes of stack, if its
 postcondition reads the memory on return only within the function's buffers
-where the precondition holds (`hpostOut`), and it calls no function
-indirectly (`hi`). -/
+(`hpostOut`, as its cleanup needs), and it calls no function indirectly
+(`hi`). -/
 theorem VerifiedScrubbed.withSaveRegs {rs : List Reg} (hrs : SaveRegs rs) {c : Prog isa} {rb : Nat}
     (h : VerifiedScrubbed target c (sig.contract abi pre post wa stack) rb)
     (hk : (sig.words abi.ptrBits).length ≤ 6)
     (hst : 8 * rs.length + stack + 8 ≤ 2 ^ 64)
     (hsp : c.all (fun i => !isa.writesSp i) = true) (hd : c.x86_64Depth ≤ stack)
     (hi : UpperLock.inames c = [])
-    (hpostOut : ∀ vs m m₁ m₂ r, vs.length = (sig.words abi.ptrBits).length →
-      Curry.apply (sig.words abi.ptrBits) pre vs m →
-      (∀ b ∈ Sig.bufs sig.params vs, ∀ a, b.1.Contains a 1 → m₁ a = m₂ a) →
-      Curry.apply (sig.words abi.ptrBits) post vs m m₁ r →
-        Curry.apply (sig.words abi.ptrBits) post vs m m₂ r)
+    {rb' : Nat} (hpostOut : Scrub.PostOut (sig.contract abi pre post wa (stack + 8 * rs.length)) rb')
     (hsat : ∃ s, (sig.contract abi pre post wa (stack + 8 * rs.length)).pre s)
     (hl : Sig.noLists sig.params = true := by decide) :
     VerifiedScrubbed target (VG.Impl.Save.X86_64.withSave rs c)
@@ -982,22 +978,24 @@ theorem VerifiedScrubbed.withSaveRegs {rs : List Reg} (hrs : SaveRegs rs) {c : P
       (sig.contract abi pre post wa stack).post (saveIn0 rs s) r →
       (sig.contract abi pre post wa (stack + 8 * rs.length)).post s (saveEnd rs s r) := by
     intro s r hs hr hq
-    obtain ⟨-, -, -, -, hres, -, hp⟩ := hpre0 s hs
-    rw [post_regs hk, regArgs_saveIn0, saveIn0_mem] at hq
-    rw [post_regs hk]
-    have hrax : (saveEnd rs s r).gpr .rax = r.gpr .rax :=
-      (popRegs_eq _ rs.reverse).2.2.2 .rax (by decide) fun hm => hrs.rax (List.mem_reverse.mp hm)
-    rw [hrax]
-    refine hpostOut _ _ _ _ _ (hlen s hk) hp (fun b hb a ha => ?_) hq
-    -- A buffer's byte is no slot, and the pop keeps it.
-    have hns : ¬ (slots rs s).Contains a 1 :=
-      slots_disjoint (hres b hb).2 a ha
-    show r.mem a = lose (overlay (slots rs s) (saveIn rs s).mem r.mem) (r.gpr .rsp) _ _ a
-    simp only [lose, overlay, hns, ite_false]
-    rw [hr]
-    have : ¬ (a - (s.gpr .rsp - BitVec.ofNat 64 (8 * rs.length))).toNat < 8 * rs.length := fun h' =>
-      hns (by simp only [slots, Region.Contains]; omega_using [h'])
-    simp only [this, ite_false]
+    obtain ⟨-, hrd, hwr, -, hres, -⟩ := hpre0 s hs
+    -- The postcondition holds of the state the code leaves, which the pop
+    -- changes only outside the buffers and not in `rax`.
+    have hq' : (sig.contract abi pre post wa (stack + 8 * rs.length)).post s r := by
+      rw [post_regs hk, regArgs_saveIn0, saveIn0_mem] at hq
+      rw [post_regs hk]; exact hq
+    refine hpostOut s r (saveEnd rs s r) hs hq' (fun a ⟨q, hq₁, ha⟩ => ?_) ?_
+    · obtain ⟨b, hb, rfl⟩ := hreg s hs q hq₁
+      have hns : ¬ (slots rs s).Contains a 1 := slots_disjoint (hres b hb).2 a ha
+      show lose (overlay (slots rs s) (saveIn rs s).mem r.mem) (r.gpr .rsp) _ _ a = r.mem a
+      simp only [lose, overlay, hns, ite_false]
+      rw [hr]
+      have : ¬ (a - (s.gpr .rsp - BitVec.ofNat 64 (8 * rs.length))).toNat < 8 * rs.length := fun h' =>
+        hns (by simp only [slots, Region.Contains]; omega_using [h'])
+      simp only [this, ite_false]
+    · have hx : (saveEnd rs s r).gpr .rax = r.gpr .rax :=
+        (popRegs_eq _ rs.reverse).2.2.2 .rax (by decide) fun hm => hrs.rax (List.mem_reverse.mp hm)
+      rw [hx]
   have hpub : ∀ s₁ s₂, (sig.contract abi pre post wa (stack + 8 * rs.length)).pre s₁ →
       (sig.contract abi pre post wa (stack + 8 * rs.length)).pre s₂ →
       (sig.contract abi pre post wa (stack + 8 * rs.length)).pub s₁ s₂ →

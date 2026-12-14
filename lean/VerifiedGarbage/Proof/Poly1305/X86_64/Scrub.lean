@@ -159,7 +159,7 @@ theorem finalize_scrubbed :
     (post := Spec.Poly1305.finalizePost X86_64.abi.ptrBits) (wa := false) (stack := 136)
     (rs := Impl.Save.X86_64.saved) saveRegs_saved finalizeScrubbed_scrubbed (by decide) (by decide)
     finalizeScrubbed_spSafe (by lit_decide) (by lit_decide)
-    (fun vs m m₁ m₂ r hl _ => Proof.Poly1305.finalizePostOut_local _ vs m m₁ m₂ r hl) finalizeSaveSat_pre
+    (finalizeOut _) finalizeSaveSat_pre
 
 theorem finalize_spSafe : Impl.Poly1305.X86_64.Fn.finalize.all (fun i => !VG.X86_64.isa.writesSp i) = true :=
   withSave_spSafe _ finalizeScrubbed_spSafe
