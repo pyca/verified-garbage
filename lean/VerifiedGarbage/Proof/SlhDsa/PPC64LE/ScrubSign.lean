@@ -6,6 +6,7 @@ public import VerifiedGarbage.Proof.SlhDsa.PPC64LE.ScrubKeyGen
 public import VerifiedGarbage.Proof.SlhDsa.PPC64LE.SignCT
 public import VerifiedGarbage.Proof.SlhDsa.PPC64LE.SignDet
 public import VerifiedGarbage.Proof.SlhDsa.PPC64LE.ForsCTFin
+public import VerifiedGarbage.Proof.SlhDsa.PPC64LE.SignSha2
 import VerifiedGarbage.Proof.SlhDsa.PPC64LE.LevelsCT
 import VerifiedGarbage.Proof.Framework.Lit
 import VerifiedGarbage.Proof.Framework.PPC64LE.Lit
@@ -153,6 +154,32 @@ theorem signDet256s_scrubbed :
       contract := signDeterministicContract shake_256s PPC64LE.abi 96
       verified := SignDet.signDet_verified (KeyGen.Shake6.sz (.inr (.inr (.inr (.inr (.inl rfl))))))
         (by decide) signV256s (by lit_decide) (by lit_decide) }
+    96 Clear.all (signDetPostOut _) (by dsimp only; lit_decide)
+
+/-! ## SLH-DSA-SHA2-128s -/
+
+theorem sz_sha2 : Sz sha2_128s := ⟨by decide, by decide, by decide, .inr rfl⟩
+
+theorem signVSha2 :
+    Verified PPC64LE.target (Sha2.sign sha2_128s fnsSha2) (signContract sha2_128s PPC64LE.abi 48) :=
+  Sign.signSha2_verified _ (xmssV sz_sha2 (by decide) Tsha2 _ rfl) (xmssN Tsha2 _ rfl)
+    (forsV sz_sha2 (by unfold Fors.As; decide) Tsha2 _ rfl) (forsN Tsha2 _ rfl)
+
+theorem signSha2_128s_scrubbed :
+    VerifiedScrubbed PPC64LE.target (Fn.signSha2 sha2_128s fnsSha2) (signSha2_128sApi.contract PPC64LE.abi 48) 32 :=
+  verifiedScrubbedAll (api := signSha2_128sApi)
+    { code := Sha2.sign sha2_128s fnsSha2
+      contract := signContract sha2_128s PPC64LE.abi 48
+      verified := signVSha2 }
+    48 Clear.all (signPostOut _) (by dsimp only; lit_decide)
+
+theorem signDetSha2_128s_scrubbed :
+    VerifiedScrubbed PPC64LE.target (Fn.signDeterministicSha2 sha2_128s fnsSha2 "128s")
+      (signDeterministicSha2_128sApi.contract PPC64LE.abi 96) 32 :=
+  verifiedScrubbedAll (api := signDeterministicSha2_128sApi)
+    { code := Fn.signDetBody sha2_128s "vg_slhdsa_sha2_128s_sign_body" (Sha2.sign sha2_128s fnsSha2)
+      contract := signDeterministicContract sha2_128s PPC64LE.abi 96
+      verified := SignDet.signDet_verified sz_sha2 (by decide) signVSha2 (by lit_decide) (by lit_decide) }
     96 Clear.all (signDetPostOut _) (by dsimp only; lit_decide)
 
 end VG.Proof.SlhDsa.PPC64LE.Scrub
