@@ -129,16 +129,18 @@ def round (sve : Bool) : Prog isa :=
 
 def rounds (sve : Bool) : Prog isa := .loop (round sve) (.nonzero .x .x4)
 
+/-- The buffer `x3[0, 256)` zeroed, and `x1` pointed at it. -/
+def finishPre : List Instr :=
+  [.vop (.logic .eor .v28 .v28 .v28)] ++ Short.fillAt .v28 .x3 0 16 ++ [mov .x1 .x3]
+
 /-- The buffer `x3[0, 256)` zeroed and the keystream XORed into it. -/
-def finish : List Instr :=
-  [.vop (.logic .eor .v28 .v28 .v28)] ++ Short.fillAt .v28 .x3 0 16 ++
-    [mov .x1 .x3] ++ VG.Impl.ChaCha20.AArch64.Neon4.finish
+def finish : Prog isa := .seq (.block finishPre) VG.Impl.ChaCha20.AArch64.Neon4.finishCall
 
 /-- The keystream of four blocks into `x3[0, 256)`, with the 512 bytes from
 `x20` absorbed. -/
 def kernel (sve : Bool) : Prog isa :=
   .seq (.block VG.Impl.ChaCha20.AArch64.Neon4.setup)
-    (.seq (.block start) (.seq (rounds sve) (.block finish)))
+    (.seq (.block start) (.seq (rounds sve) finish))
 
 /-- The accumulator stored, `x22` set to the rest and `x23` to its length,
 our caller's `x20` restored, and the counter advanced past the four blocks. -/
@@ -284,7 +286,7 @@ def rounds (sve : Bool) (k : Nat) : Prog isa := .loop (round sve k) (.nonzero .x
 whole blocks from `x20` absorbed. -/
 def kernel (sve : Bool) (k : Nat) : Prog isa :=
   .seq (.block VG.Impl.ChaCha20.AArch64.Neon4.setup)
-    (.seq (.block [.movz .x .x4 10 0]) (.seq (rounds sve k) (.block Tail.finish)))
+    (.seq (.block [.movz .x .x4 10 0]) (.seq (rounds sve k) Tail.finish))
 
 /-- The accumulator stored, our caller's `x20` restored, `x22` and `x23` set
 to the rest's last partial block, and the rest kept in `x24`, `x25`. -/

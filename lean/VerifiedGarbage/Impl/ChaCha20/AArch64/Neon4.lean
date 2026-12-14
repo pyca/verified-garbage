@@ -139,6 +139,10 @@ def finishTo (d : Reg) : List Instr :=
 
 def finish : List Instr := finishTo .x1
 
+/-- `finish` as a function of its own, which every caller of the four-block keystream into `x1` shares;
+a leaf, which writes neither its link nor a register outside the keystream's. -/
+def finishCall : Prog isa := .call "vg_chacha20_finish4" (.block finish)
+
 /-- A chunk, from the source at `x1` to the destination at `x6`. -/
 def chunk (sve : Bool := false) : Prog isa :=
   .seq (.block setup) (.seq (roundLoop sve) (.block (finishTo .x6)))
