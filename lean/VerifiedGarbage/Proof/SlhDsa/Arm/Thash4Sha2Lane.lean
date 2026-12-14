@@ -408,8 +408,8 @@ theorem msgCopy_ok (hp : Thash4Pre sha2Fam 16 σ) {k : Nat} (hk4 : k < 4) {s : S
 theorem lea_buf : lea .r1 .r4 oBuf = [Impl.SlhDsa.Arm.mov .r1 .r4] := rfl
 
 theorem setup_ok {k : Nat} {s : State} (h : L2 σ k s) :
-    WP isa (.block ([.dp .add .r0 .r4 (.imm (BitVec.ofNat 32 oSt))] ++ lea .r1 .r4 oBuf ++
-      [Impl.SlhDsa.Arm.mov .r2 .r8, .dp .add .r3 .r4 (.imm (BitVec.ofNat 32 oScr))])) s (L3 σ k) := by
+    WP isa (.block (([.dp .add .r0 .r4 (.imm (BitVec.ofNat 32 oSt))] : List Instr) ++ lea .r1 .r4 oBuf ++
+      ([Impl.SlhDsa.Arm.mov .r2 .r8, .dp .add .r3 .r4 (.imm (BitVec.ofNat 32 oScr))] : List Instr))) s (L3 σ k) := by
   obtain ⟨hl, c₁, c₂⟩ := h
   rw [lea_buf]
   simp only [List.cons_append, List.nil_append]
@@ -517,8 +517,9 @@ theorem outWords_ok (hp : Thash4Pre sha2Fam 16 σ) {k : Nat} (hk4 : k < 4) {t : 
       rw [add_ofNat (laneP σ k) 48 (4 * i)]
       exact Offset.contains (laneP σ k) (d := 48 + 4 * i) (e := 48) (by omega) (by omega) (by omega)
 
-theorem out_eq : out = (List.range 4).flatMap (fun i => [.ldr .r12 .r4 (oSt + 4 * i), .rev .r12 .r12,
-    .str .r12 .r5 (48 + 4 * i)]) ++ [.dp .add .r5 .r5 (.reg .r6), .subs .r9 .r9 (.imm 1)] := rfl
+theorem out_eq : out = (List.range 4).flatMap (fun i => ([.ldr .r12 .r4 (oSt + 4 * i), .rev .r12 .r12,
+    .str .r12 .r5 (48 + 4 * i)] : List Instr)) ++ ([.dp .add .r5 .r5 (.reg .r6), .subs .r9 .r9 (.imm 1)] : List Instr) :=
+  rfl
 
 /-- The output of lane `k`, and the next lane's address and count. -/
 theorem out_ok (hp : Thash4Pre sha2Fam 16 σ) {k : Nat} (hk : k < cnt σ) {s : State} (h : L4 σ k s) :

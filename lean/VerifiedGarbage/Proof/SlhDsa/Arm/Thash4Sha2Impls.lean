@@ -2,6 +2,8 @@ module
 
 public import VerifiedGarbage.Proof.SlhDsa.Arm.Thash4Impl
 public import VerifiedGarbage.Proof.SlhDsa.Arm.Thash4Sha2Correct
+public import VerifiedGarbage.Proof.SlhDsa.Arm.Thash4Sha2Lane
+public import VerifiedGarbage.Proof.SlhDsa.Arm.Thash4Sha2Build
 import VerifiedGarbage.Proof.SlhDsa.Arm.Thash4Sha2Lit
 import VerifiedGarbage.Proof.Sha256.Arm.Compress
 public import VerifiedGarbage.Proof.Framework.Arm.RelCT
@@ -11,6 +13,8 @@ import VerifiedGarbage.Proof.Framework.Contract
 import VerifiedGarbage.Proof.Framework.Lit
 meta import VerifiedGarbage.Proof.SlhDsa.Arm.Thash4Impl
 meta import VerifiedGarbage.Proof.SlhDsa.Arm.Thash4Sha2Correct
+meta import VerifiedGarbage.Proof.SlhDsa.Arm.Thash4Sha2Lane
+meta import VerifiedGarbage.Proof.SlhDsa.Arm.Thash4Sha2Build
 meta import VerifiedGarbage.Proof.SlhDsa.Arm.Thash4Sha2Lit
 meta import VerifiedGarbage.Proof.Sha256.Arm.Compress
 meta import VerifiedGarbage.Proof.Framework.Arm.RelCT
@@ -21,7 +25,8 @@ meta import VerifiedGarbage.Proof.Framework.Lit
 import VerifiedGarbage.Proof.Framework.Arm.Lit
 meta import VerifiedGarbage.Proof.Framework.Arm.Lit
 
--- separate module: the record a registration binds (`sha2Impl`), and the constant-time proof it needs, which evaluates the code
+-- separate module: the record the code above `thash4` and its registration use (`sha2Impl`), with its constant-time
+-- proof, which evaluates the code
 
 /-!
 # SLH-DSA on ARMv7: the implementation of SHA2's `thash4`
@@ -60,8 +65,8 @@ theorem ck_pro : ∃ hc, (VG.Taint.check taint (VG.Arm.Taint.ofRegs [.r0, .r1, .
     (.block (save ++ args ++ keyBlock)) hc).isSome = true := ⟨_, by taint_decide⟩
 
 theorem ck_keySetup : ∃ hc, (VG.Taint.check taint (VG.Arm.Taint.ofRegs [.r4])
-    (.block ([.dp .add .r0 .r4 (.imm (BitVec.ofNat 32 oMid))] ++ lea .r1 .r4 oKey ++
-      [.mov .r2 (.imm 1), .dp .add .r3 .r4 (.imm (BitVec.ofNat 32 oScr))])) hc).isSome = true :=
+    (.block (([.dp .add .r0 .r4 (.imm (BitVec.ofNat 32 oMid))] : List Instr) ++ lea .r1 .r4 oKey ++
+      ([.mov .r2 (.imm 1), .dp .add .r3 .r4 (.imm (BitVec.ofNat 32 oScr))] : List Instr))) hc).isSome = true :=
   ⟨_, by taint_decide⟩
 
 theorem ck_padding : ∃ hc, (VG.Taint.check taint (VG.Arm.Taint.ofRegs [.r4, .r7, .r8]) padding hc).isSome = true :=
@@ -74,8 +79,8 @@ theorem ck_msg : ∃ hc, (VG.Taint.check taint (VG.Arm.Taint.ofRegs laneRegs) ms
   ⟨_, by taint_decide⟩
 
 theorem ck_setup : ∃ hc, (VG.Taint.check taint (VG.Arm.Taint.ofRegs laneRegs)
-    (.block ([.dp .add .r0 .r4 (.imm (BitVec.ofNat 32 oSt))] ++ lea .r1 .r4 oBuf ++
-      [Impl.SlhDsa.Arm.mov .r2 .r8, .dp .add .r3 .r4 (.imm (BitVec.ofNat 32 oScr))])) hc).isSome = true :=
+    (.block (([.dp .add .r0 .r4 (.imm (BitVec.ofNat 32 oSt))] : List Instr) ++ lea .r1 .r4 oBuf ++
+      ([Impl.SlhDsa.Arm.mov .r2 .r8, .dp .add .r3 .r4 (.imm (BitVec.ofNat 32 oScr))] : List Instr))) hc).isSome = true :=
   ⟨_, by taint_decide⟩
 
 theorem ck_out : ∃ hc, (VG.Taint.check taint (VG.Arm.Taint.ofRegs laneRegs) (.block out) hc).isSome = true :=

@@ -1,6 +1,10 @@
 module
 
+-- separate module: thash4's correctness, built beside the literal of its code (`Thash4Sha2Lit`) that its
+-- constant-time checks evaluate
+
 public import VerifiedGarbage.Proof.SlhDsa.Arm.Thash4Sha2Lane
+public import VerifiedGarbage.Proof.SlhDsa.Arm.Thash4Sha2Build
 import VerifiedGarbage.Proof.Framework.Arm.Exec
 import VerifiedGarbage.Proof.Framework.Arm.RegUpd
 import VerifiedGarbage.Proof.Framework.Omega
@@ -50,8 +54,8 @@ structure M3 (σ : State) (t : State) : Prop where
 theorem lea_key : lea .r1 .r4 oKey = [.dp .add .r1 .r4 (.imm (BitVec.ofNat 32 oKey))] := by decide
 
 theorem keySetup_ok {s : State} (h : ProPost σ s) :
-    WP isa (.block ([.dp .add .r0 .r4 (.imm (BitVec.ofNat 32 oMid))] ++ lea .r1 .r4 oKey ++
-      [.mov .r2 (.imm 1), .dp .add .r3 .r4 (.imm (BitVec.ofNat 32 oScr))])) s (M2 σ) := by
+    WP isa (.block (([.dp .add .r0 .r4 (.imm (BitVec.ofNat 32 oMid))] : List Instr) ++ lea .r1 .r4 oKey ++
+      ([.mov .r2 (.imm 1), .dp .add .r3 .r4 (.imm (BitVec.ofNat 32 oScr))] : List Instr))) s (M2 σ) := by
   rw [lea_key]
   simp only [List.cons_append, List.nil_append]
   refine wp_addi (by decide) fun t₁ u₁ => wp_addi (by decide) fun t₂ u₂ => wp_movi (by decide) fun t₃ u₃ =>
