@@ -114,8 +114,9 @@ theorem inames_viaRegAt {n : String} {r : Reg} {c : Prog isa} (hc : VG.Proof.Arm
 
 /-- Code without indirect calls, made to call `n` by its address in a stack
 slot, calls indirectly only `n`. -/
-theorem inames_viaSlotAt {n : String} {off : Nat} {c : Prog isa} (hc : VG.Proof.Arm.Code.icallFree c = true) :
-    ∀ m ∈ inames (Impl.Arm.Code.viaSlotAt n off c), m = n := by
+theorem inames_viaSlotAt {n : String} {off : Nat} {r : Reg} {c : Prog isa}
+    (hc : VG.Proof.Arm.Code.icallFree c = true) :
+    ∀ m ∈ inames (Impl.Arm.Code.viaSlotAt n off c r), m = n := by
   induction c with
   | block is => intro m hm; cases hm
   | seq a b iha ihb | ite _ a b iha ihb =>
@@ -134,10 +135,43 @@ theorem inames_viaSlotAt {n : String} {off : Nat} {c : Prog isa} (hc : VG.Proof.
     · exact ih hc m hm
   | icall _ _ _ _ _ _ => simp only [VG.Proof.Arm.Code.icallFree, Bool.false_eq_true] at hc
 
+/-- Code made to call `n` by its address in a stack slot calls indirectly
+only `n` and what it called indirectly. -/
+theorem inames_viaSlotAt_sub {n : String} {off : Nat} {r : Reg} {c : Prog isa} :
+    ∀ m ∈ inames (Impl.Arm.Code.viaSlotAt n off c r), m = n ∨ m ∈ inames c := by
+  induction c with
+  | block is => intro m hm; cases hm
+  | seq a b iha ihb | ite _ a b iha ihb =>
+    intro m hm
+    simp only [Impl.Arm.Code.viaSlotAt, inames, List.mem_append] at hm ⊢
+    exact hm.elim (fun h => (iha m h).imp_right .inl) (fun h => (ihb m h).imp_right .inr)
+  | loop b _ ih | frame _ b _ ih => exact ih
+  | call m' b ih =>
+    intro m hm
+    simp only [Impl.Arm.Code.viaSlotAt] at hm
+    simp only [inames]
+    split at hm
+    · simp only [Impl.Arm.callSlot, Impl.Arm.callReg, Code.icalls, inames, List.append_nil, List.nil_append,
+        List.mem_cons] at hm
+      exact hm.elim .inl (ih m)
+    · exact ih m hm
+  | icall _ _ _ _ _ _ => exact fun m hm => .inr hm
+
+/-- Code made to call each function of `ns` by its address in its stack slot
+calls indirectly only those and what it called indirectly. -/
+theorem inames_viaSlotsAt_sub {ns : List (String × Nat)} {r : Reg} {c : Prog isa} :
+    ∀ m ∈ inames (Impl.Arm.Code.viaSlotsAt ns c r), m ∈ ns.map Prod.fst ∨ m ∈ inames c := by
+  induction ns with
+  | nil => exact fun m hm => .inr hm
+  | cons p ns ih =>
+    intro m hm
+    rcases inames_viaSlotAt_sub m hm with rfl | h
+    · exact .inl (List.mem_cons_self ..)
+    · exact (ih m h).imp_left (List.mem_cons_of_mem _)
 
 /-- Calling `n` by its address in a stack slot takes no more stack. -/
-theorem armStack_viaSlotAt (n : String) (off : Nat) (c : Prog isa) :
-    armStack (Impl.Arm.Code.viaSlotAt n off c) = armStack c := by
+theorem armStack_viaSlotAt (n : String) (off : Nat) (c : Prog isa) (r : Reg) :
+    armStack (Impl.Arm.Code.viaSlotAt n off c r) = armStack c := by
   induction c with
   | block is => rfl
   | seq a b iha ihb | ite _ a b iha ihb => simp only [Impl.Arm.Code.viaSlotAt, armStack, iha, ihb]
@@ -148,5 +182,12 @@ theorem armStack_viaSlotAt (n : String) (off : Nat) (c : Prog isa) :
     split <;> simp only [Impl.Arm.callSlot, Impl.Arm.callReg, Code.icalls, armStack, ih, Nat.zero_max,
       Nat.max_zero]
   | icall _ _ _ _ _ _ => rfl
+
+/-- Calling functions by their addresses in stack slots takes no more stack. -/
+theorem armStack_viaSlotsAt (ns : List (String × Nat)) (c : Prog isa) (r : Reg) :
+    armStack (Impl.Arm.Code.viaSlotsAt ns c r) = armStack c := by
+  induction ns with
+  | nil => rfl
+  | cons p ns ih => exact (armStack_viaSlotAt p.1 p.2 _ r).trans ih
 
 end VG.Arm.Scrub
