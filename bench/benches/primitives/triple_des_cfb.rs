@@ -28,12 +28,15 @@ pub fn bench(c: &mut Criterion) {
 
     let key: Vec<_> = (0..24).map(|i| (17 * i + 3) as u8).collect();
     let iv = [0x3c; 8];
-    for (operation, encrypt, mode) in [
-        ("encrypt", true, Mode::Encrypt),
-        ("decrypt", false, Mode::Decrypt),
+    let tail: [usize; 2] = [5, 69];
+    for (operation, encrypt, mode, sizes) in [
+        ("encrypt", true, Mode::Encrypt, &SIZES[..]),
+        ("decrypt", false, Mode::Decrypt, &SIZES[..]),
+        ("encrypt-tail", true, Mode::Encrypt, &tail[..]),
+        ("decrypt-tail", false, Mode::Decrypt, &tail[..]),
     ] {
         let mut group = c.benchmark_group(format!("triple-des-cfb64-{operation}"));
-        for size in SIZES {
+        for size in sizes.iter().copied() {
             group.throughput(Throughput::Bytes(size as u64));
             let data = vec![0x5a; size];
             let mut buffer = crate::InPlace::new(size, &data);
@@ -68,6 +71,27 @@ pub fn bench(c: &mut Criterion) {
                 })
             });
         }
+        group.finish();
+    }
+
+    // Bench only: short calls on one reused context (no key expansion), and empty ones.
+    let key24: [u8; 24] = std::array::from_fn(|i| (17 * i + 3) as u8);
+    for (suffix, size) in [("update", 8usize), ("empty", 0)] {
+        let mut group = c.benchmark_group(format!("triple-des-cfb64-encrypt-{suffix}"));
+        let mut ctx = TripleDesCfb64Encryptor::new(&key24, &[0x3c; 8]).unwrap();
+        let mut buffer = vec![0x5a_u8; size];
+        group.bench(BenchmarkId::new(VG, size), |b| {
+            b.iter(|| ctx.encrypt(black_box(&mut buffer)).unwrap())
+        });
+        group.finish();
+    }
+    for (suffix, size) in [("update", 8usize), ("empty", 0)] {
+        let mut group = c.benchmark_group(format!("triple-des-cfb64-decrypt-{suffix}"));
+        let mut ctx = TripleDesCfb64Decryptor::new(&key24, &[0x3c; 8]).unwrap();
+        let mut buffer = vec![0x5a_u8; size];
+        group.bench(BenchmarkId::new(VG, size), |b| {
+            b.iter(|| ctx.decrypt(black_box(&mut buffer)).unwrap())
+        });
         group.finish();
     }
 }
