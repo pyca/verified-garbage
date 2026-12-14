@@ -536,27 +536,39 @@ structure DblPost (b : Addr) (s0 : State) (p : Spec.Ed25519.Point) (t : State) :
   pt : ∃ T, point (env t.mem b) 0 1 2 3 = { dblN p 4 with T := T }
   et : env t.mem b 11 * env t.mem b 14 = (dblN p 4).T
 
+private theorem callEntry_rest (s : State) : Rest fclob s s.callEntry :=
+  ⟨fun r hr => State.callEntry_gpr _ (by revert hr; cases r <;> decide), rfl, rfl, rfl⟩
+
+private theorem dblXYZ_lrSafe : lrSafe (fieldCode dblOpsXYZ) = true := by decide
+
 theorem dblLoop_ok {s0 : State} {p : Spec.Ed25519.Point} {n : Nat} {t : State} (h : DblInv b s0 p n t) :
     WP isa (.loop dblBody (.nonzero .d .r26)) t (DblPost b s0 p) := by
   refine WP.loop (M := isa) (DblInv b s0 p) (fun n t h => ?_) n t h
   unfold dblBody
-  refine WP.seq (WP.mono (fieldCode_ok _ h.ctx.ctx) fun v ⟨kv, ev⟩ => ?_)
+  obtain hce : Ctx8 b t.callEntry :=
+    ⟨by rw [State.callEntry_gpr _ (by decide), h.ctx.r6], by rw [State.callEntry_wr]; exact h.ctx.wr⟩
+  refine WP.seq (WP.callOf (WP.keepLr dblXYZ_lrSafe (WP.mono (fieldCode_ok _ hce.ctx) fun v ⟨kv, ev⟩ => ?_)))
   refine wp_subi (imm := 1) (by decide) (by decide) fun u uu => WP.block_nil ?_
+  obtain emem : env t.callEntry.mem b = env t.mem b := rfl
   obtain ⟨T, pt⟩ := h.pt
   have hn := h.lo
   have hn4 := h.hi
   obtain hk : 4 - (n - 1) = 4 - n + 1 := by omega_using [hn, hn4]
   obtain pv : point (env u.mem b) 0 1 2 3 = { dblN p (4 - (n - 1)) with T := env t.mem b 3 } := by
-    rw [uu.mem, ev, dblOpsXYZ_eval, pt, dblPoint_T, hk]; rfl
+    rw [uu.mem, ev, emem, dblOpsXYZ_eval, pt, dblPoint_T, hk]; rfl
   obtain ev' : env u.mem b 11 * env u.mem b 14 = (dblN p (4 - (n - 1))).T := by
-    rw [uu.mem, ev, dblOpsXYZ_ET, pt, dblPoint_T, hk]; rfl
+    rw [uu.mem, ev, emem, dblOpsXYZ_ET, pt, dblPoint_T, hk]; rfl
   obtain e26 : u.gpr .r26 = BitVec.ofNat 64 (n - 1) := by
-    rw [uu.gpr, kv.rest.gpr _ (by decide), h.r26, ofNat_sub_one hn (by omega_using [hn4])]
-  obtain hcu : Ctx8 b u := (h.ctx.of_keep kv).of_rest (uu.rest (ws := [.r26]) (by decide)) (by decide)
-  obtain ru : Rest (.r26 :: fclob) s0 u := h.rest.trans ((kv.rest.mono (by decide)).trans (uu.rest (by decide)))
+    rw [uu.gpr, kv.rest.gpr _ (by decide), State.callEntry_gpr _ (by decide), h.r26,
+      ofNat_sub_one hn (by omega_using [hn4])]
+  obtain ru : Rest (.r26 :: fclob) s0 u :=
+    h.rest.trans (((callEntry_rest t).mono (by decide)).trans ((kv.rest.mono (by decide)).trans
+      (uu.rest (by decide))))
+  obtain hcu : Ctx8 b u := h.ctx.of_rest (((callEntry_rest t).mono (ws' := .r26 :: fclob) (by decide)).trans
+    ((kv.rest.mono (by decide)).trans (uu.rest (by decide)))) (by decide)
   obtain fu : Frame [FA b] s0.mem u.mem := by rw [uu.mem]; exact h.frame.trans kv.frame
   obtain du : env u.mem b 16 = env s0.mem b 16 := by
-    rw [uu.mem, ev, dblOpsXYZ_keep _ 16 (by decide), h.d]
+    rw [uu.mem, ev, emem, dblOpsXYZ_keep _ 16 (by decide), h.d]
   rw [eval_nz_ofNat u .r26 (by omega_using [hn4]) e26]
   by_cases h1 : n = 1
   · subst h1

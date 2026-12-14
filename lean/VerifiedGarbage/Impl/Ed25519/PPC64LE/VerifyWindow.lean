@@ -114,8 +114,10 @@ def windowB : Prog isa :=
   .seq (.block [.lsr .d .r7 .r15 6])
     (.ite (.zero .d .r7) (.seq (.block (nibble .r30 32)) addB) (.block []))
 
-/-- One doubling without `T`, and the doublings' counter `r26` down. -/
-def dblBody : Prog isa := .seq (fieldCode dblOpsXYZ) (.block [.subi .r26 .r26 1])
+/-- One doubling without `T`, a call of `vg_ed25519_comb_double` (as the comb's doublings,
+`Comb.lean`), and the doublings' counter `r26` down. -/
+def dblBody : Prog isa :=
+  .seq (.call "vg_ed25519_comb_double" (fieldCode dblOpsXYZ)) (.block [.subi .r26 .r26 1])
 
 /-- Four doublings: four without `T` in a loop, so that the window's loop stays within the
 reach of a conditional branch (±32 KiB), then `T = EH` of the last, whose `E` and `H` are still
