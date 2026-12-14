@@ -51,69 +51,11 @@ pub const VG_BLAKE2B_UPDATE_AVX512_FEATURES: verified_garbage_cpu::Features = ve
 #[unsafe(naked)]
 pub(crate) unsafe extern "sysv64" fn vg_blake2b_update_avx512(state: *mut [u8; 192], count: u64, data: *const u8, len: usize) {
     core::arch::naked_asm!(
-        r#".base64 "SIHsSAIAAEmJ4EmDwAhJiZgAAgAASYmoCAIAAE2JoBACAABNiagYAgAATYmwIAIAAE2JuCgCAABIiftNicdIidVJicxJifZNifVJg+0BSYPlf0mDxQFNhfY="
-je 20f
-jmp 21f
-20:
-.base64 "RTHt"
-21:
-.base64 "TYXk"
-je 22f
-.base64 "TYXt"
-je 23f
-.base64 "uIAAAABMKehJOcQ="
-jb 24f
-jmp 25f
-24:
-.base64 "TIng"
-25:
-.base64 "SSnESQHGSIXA"
-je 26f
-.base64 "SIP4CA=="
-jb 27f
-28:
-.base64 "TItNAE6JTCtASIPFCEmDxQhIg+gISIP4CA=="
-jae 28b
-27:
-.base64 "SIXA"
-je 29f
-210:
-.base64 "RA+2TQBGiEwrQEiDxQFJg8UBSIPoAQ=="
-jne 210b
-29:
-26:
-.base64 "TYXk"
-je 211f
-.base64 "SInfSIneSIPGQLoBAAAATInxRTHATYn5"
-call {vg_blake2b_compress_avx512}
-.base64 "SIn7TYnPRTHt"
-211:
-23:
-.base64 "TYXk"
-je 212f
-.base64 "TIngSIPoAUjB6AdIhcA="
-je 213f
-.base64 "SInfSInuSInCTInxSIHBgAAAAEUxwE2J+Q=="
-call {vg_blake2b_compress_avx512}
-.base64 "SIn7TYnPTIngSIPoAUiD4H9Ig8ABSSnETAHlTQHmSYnE"
-213:
-.base64 "TIngSQHGRTHkSIP4CA=="
-jb 214f
-215:
-.base64 "TItNAE6JTCtASIPFCEmDxQhIg+gISIP4CA=="
-jae 215b
-214:
-.base64 "SIXA"
-je 216f
-217:
-.base64 "RA+2TQBGiEwrQEiDxQFJg8UBSIPoAQ=="
-jne 217b
-216:
-212:
-22:
-.base64 "SYufAAIAAEmLrwgCAABNi6cQAgAATYuvGAIAAE2LtyACAABNi78oAgAASIHESAIAAMX578DF8e/Jxenv0sXh79vF2e/kxdHv7cXJ7/bFwe//xEE578DEQTHvycRBKe/SxEEh79vEQRnv5MRBEe/txEEJ7/bEQQHv/0Ux20iD7AhMiRwkSIHsSAIAAMX+f4QkKAIAAMX+f4QkCAIAAMX+f4Qk6AEAAMX+f4QkyAEAAMX+f4QkqAEAAMX+f4QkiAEAAMX+f4QkaAEAAMX+f4QkSAEAAMX+f4QkKAEAAMX+f4QkCAEAAMX+f4Qk6AAAAMX+f4QkyAAAAMX+f4QkqAAAAMX+f4QkiAAAAMX+f0QkaMX+f0QkSMX+f0QkKMX+f0QkCEiBxEgCAABIg8QIMcAxyTHSMfYx/0UxwEUxyUUx0sM="
+        r#".base64 "SIHsSAIAAEmJ4EmDwAg="
+call {vg_blake2b_update_scratch_avx512}
+.base64 "SIHESAIAAMX578DF8e/Jxenv0sXh79vF2e/kxdHv7cXJ7/bFwe//xEE578DEQTHvycRBKe/SxEEh79vEQRnv5MRBEe/txEEJ7/bEQQHv/0Ux20iD7AhMiRwkSIHsUAIAAMX+f4QkMAIAAMX+f4QkEAIAAMX+f4Qk8AEAAMX+f4Qk0AEAAMX+f4QksAEAAMX+f4QkkAEAAMX+f4QkcAEAAMX+f4QkUAEAAMX+f4QkMAEAAMX+f4QkEAEAAMX+f4Qk8AAAAMX+f4Qk0AAAAMX+f4QksAAAAMX+f4QkkAAAAMX+f0QkcMX+f0QkUMX+f0QkMMX+f0QkEEiBxFACAABIg8QIMcAxyTHSMfYx/0UxwEUxyUUx0sM="
 .p2align 6"#,
-        vg_blake2b_compress_avx512 = sym super::blake2b::vg_blake2b_compress_avx512::vg_blake2b_compress_avx512,
+        vg_blake2b_update_scratch_avx512 = sym super::blake2b::vg_blake2b_update_scratch_avx512::vg_blake2b_update_scratch_avx512,
     )
 }
 
@@ -138,23 +80,11 @@ pub const VG_BLAKE2B_FINALIZE_AVX512_FEATURES: verified_garbage_cpu::Features = 
 #[unsafe(naked)]
 pub(crate) unsafe extern "sysv64" fn vg_blake2b_finalize_avx512(state: *mut [u8; 192], count: u64, out: *mut [u8; 64]) {
     core::arch::naked_asm!(
-        r#".base64 "SIHsSAIAAEiJ4UiDwQhIiZkAAgAASImpCAIAAEyJoRACAABMiakYAgAATImxIAIAAEyJuSgCAABIiftJic9IidVJifZNifVJg+0BSYPlf0mDxQFNhfY="
-je 20f
-jmp 21f
-20:
-.base64 "RTHt"
-21:
-.base64 "RTHJuIAAAABMKeg="
-je 22f
-23:
-.base64 "RohMK0BJg8UBSIPoAQ=="
-jne 23b
-22:
-.base64 "SInfSIneSIPGQLoBAAAATInxQbgBAAAATYn5"
-call {vg_blake2b_compress_avx512}
-.base64 "SIn7TYnPSIsDSIlFAEiLQwhIiUUISItDEEiJRRBIi0MYSIlFGEiLQyBIiUUgSItDKEiJRShIi0MwSIlFMEiLQzhIiUU4SYufAAIAAEmLrwgCAABNi6cQAgAATYuvGAIAAE2LtyACAABNi78oAgAASIHESAIAAMX578DF8e/Jxenv0sXh79vF2e/kxdHv7cXJ7/bFwe//xEE578DEQTHvycRBKe/SxEEh79vEQRnv5MRBEe/txEEJ7/bEQQHv/0iD7AhIgexIAgAASIHESAIAAEiDxAgxwDHJMdIx9jH/RTHARTHJRTHSRTHbww=="
+        r#".base64 "SIHsSAIAAEiJ4UiDwQg="
+call {vg_blake2b_finalize_scratch_avx512}
+.base64 "SIHESAIAAMX578DF8e/Jxenv0sXh79vF2e/kxdHv7cXJ7/bFwe//xEE578DEQTHvycRBKe/SxEEh79vEQRnv5MRBEe/txEEJ7/bEQQHv/0iD7AhIgexQAgAASIHEUAIAAEiDxAgxwDHJMdIx9jH/RTHARTHJRTHSRTHbww=="
 .p2align 6"#,
-        vg_blake2b_compress_avx512 = sym super::blake2b::vg_blake2b_compress_avx512::vg_blake2b_compress_avx512,
+        vg_blake2b_finalize_scratch_avx512 = sym super::blake2b::vg_blake2b_finalize_scratch_avx512::vg_blake2b_finalize_scratch_avx512,
     )
 }
 
@@ -178,69 +108,11 @@ pub const VG_BLAKE2B_UPDATE_AVX2_FEATURES: verified_garbage_cpu::Features = veri
 #[unsafe(naked)]
 pub(crate) unsafe extern "sysv64" fn vg_blake2b_update_avx2(state: *mut [u8; 192], count: u64, data: *const u8, len: usize) {
     core::arch::naked_asm!(
-        r#".base64 "SIHsSAIAAEmJ4EmDwAhJiZgAAgAASYmoCAIAAE2JoBACAABNiagYAgAATYmwIAIAAE2JuCgCAABIiftNicdIidVJicxJifZNifVJg+0BSYPlf0mDxQFNhfY="
-je 20f
-jmp 21f
-20:
-.base64 "RTHt"
-21:
-.base64 "TYXk"
-je 22f
-.base64 "TYXt"
-je 23f
-.base64 "uIAAAABMKehJOcQ="
-jb 24f
-jmp 25f
-24:
-.base64 "TIng"
-25:
-.base64 "SSnESQHGSIXA"
-je 26f
-.base64 "SIP4CA=="
-jb 27f
-28:
-.base64 "TItNAE6JTCtASIPFCEmDxQhIg+gISIP4CA=="
-jae 28b
-27:
-.base64 "SIXA"
-je 29f
-210:
-.base64 "RA+2TQBGiEwrQEiDxQFJg8UBSIPoAQ=="
-jne 210b
-29:
-26:
-.base64 "TYXk"
-je 211f
-.base64 "SInfSIneSIPGQLoBAAAATInxRTHATYn5"
-call {vg_blake2b_compress_avx2}
-.base64 "SIn7TYnPRTHt"
-211:
-23:
-.base64 "TYXk"
-je 212f
-.base64 "TIngSIPoAUjB6AdIhcA="
-je 213f
-.base64 "SInfSInuSInCTInxSIHBgAAAAEUxwE2J+Q=="
-call {vg_blake2b_compress_avx2}
-.base64 "SIn7TYnPTIngSIPoAUiD4H9Ig8ABSSnETAHlTQHmSYnE"
-213:
-.base64 "TIngSQHGRTHkSIP4CA=="
-jb 214f
-215:
-.base64 "TItNAE6JTCtASIPFCEmDxQhIg+gISIP4CA=="
-jae 215b
-214:
-.base64 "SIXA"
-je 216f
-217:
-.base64 "RA+2TQBGiEwrQEiDxQFJg8UBSIPoAQ=="
-jne 217b
-216:
-212:
-22:
-.base64 "SYufAAIAAEmLrwgCAABNi6cQAgAATYuvGAIAAE2LtyACAABNi78oAgAASIHESAIAAMX578DF8e/Jxenv0sXh79vF2e/kxdHv7cXJ7/bFwe//xEE578DEQTHvycRBKe/SxEEh79vEQRnv5MRBEe/txEEJ7/bEQQHv/0Ux20iD7AhMiRwkSIHsSAIAAMX+f4QkKAIAAMX+f4QkCAIAAMX+f4Qk6AEAAMX+f4QkyAEAAMX+f4QkqAEAAMX+f4QkiAEAAMX+f4QkaAEAAMX+f4QkSAEAAMX+f4QkKAEAAMX+f4QkCAEAAMX+f4Qk6AAAAMX+f4QkyAAAAMX+f4QkqAAAAMX+f4QkiAAAAMX+f0QkaMX+f0QkSMX+f0QkKMX+f0QkCEiBxEgCAABIg8QIMcAxyTHSMfYx/0UxwEUxyUUx0sM="
+        r#".base64 "SIHsSAIAAEmJ4EmDwAg="
+call {vg_blake2b_update_scratch_avx2}
+.base64 "SIHESAIAAMX578DF8e/Jxenv0sXh79vF2e/kxdHv7cXJ7/bFwe//xEE578DEQTHvycRBKe/SxEEh79vEQRnv5MRBEe/txEEJ7/bEQQHv/0Ux20iD7AhMiRwkSIHsUAIAAMX+f4QkMAIAAMX+f4QkEAIAAMX+f4Qk8AEAAMX+f4Qk0AEAAMX+f4QksAEAAMX+f4QkkAEAAMX+f4QkcAEAAMX+f4QkUAEAAMX+f4QkMAEAAMX+f4QkEAEAAMX+f4Qk8AAAAMX+f4Qk0AAAAMX+f4QksAAAAMX+f4QkkAAAAMX+f0QkcMX+f0QkUMX+f0QkMMX+f0QkEEiBxFACAABIg8QIMcAxyTHSMfYx/0UxwEUxyUUx0sM="
 .p2align 6"#,
-        vg_blake2b_compress_avx2 = sym super::blake2b::vg_blake2b_compress_avx2::vg_blake2b_compress_avx2,
+        vg_blake2b_update_scratch_avx2 = sym super::blake2b::vg_blake2b_update_scratch_avx2::vg_blake2b_update_scratch_avx2,
     )
 }
 
@@ -265,23 +137,11 @@ pub const VG_BLAKE2B_FINALIZE_AVX2_FEATURES: verified_garbage_cpu::Features = ve
 #[unsafe(naked)]
 pub(crate) unsafe extern "sysv64" fn vg_blake2b_finalize_avx2(state: *mut [u8; 192], count: u64, out: *mut [u8; 64]) {
     core::arch::naked_asm!(
-        r#".base64 "SIHsSAIAAEiJ4UiDwQhIiZkAAgAASImpCAIAAEyJoRACAABMiakYAgAATImxIAIAAEyJuSgCAABIiftJic9IidVJifZNifVJg+0BSYPlf0mDxQFNhfY="
-je 20f
-jmp 21f
-20:
-.base64 "RTHt"
-21:
-.base64 "RTHJuIAAAABMKeg="
-je 22f
-23:
-.base64 "RohMK0BJg8UBSIPoAQ=="
-jne 23b
-22:
-.base64 "SInfSIneSIPGQLoBAAAATInxQbgBAAAATYn5"
-call {vg_blake2b_compress_avx2}
-.base64 "SIn7TYnPSIsDSIlFAEiLQwhIiUUISItDEEiJRRBIi0MYSIlFGEiLQyBIiUUgSItDKEiJRShIi0MwSIlFMEiLQzhIiUU4SYufAAIAAEmLrwgCAABNi6cQAgAATYuvGAIAAE2LtyACAABNi78oAgAASIHESAIAAMX578DF8e/Jxenv0sXh79vF2e/kxdHv7cXJ7/bFwe//xEE578DEQTHvycRBKe/SxEEh79vEQRnv5MRBEe/txEEJ7/bEQQHv/0iD7AhIgexIAgAASIHESAIAAEiDxAgxwDHJMdIx9jH/RTHARTHJRTHSRTHbww=="
+        r#".base64 "SIHsSAIAAEiJ4UiDwQg="
+call {vg_blake2b_finalize_scratch_avx2}
+.base64 "SIHESAIAAMX578DF8e/Jxenv0sXh79vF2e/kxdHv7cXJ7/bFwe//xEE578DEQTHvycRBKe/SxEEh79vEQRnv5MRBEe/txEEJ7/bEQQHv/0iD7AhIgexQAgAASIHEUAIAAEiDxAgxwDHJMdIx9jH/RTHARTHJRTHSRTHbww=="
 .p2align 6"#,
-        vg_blake2b_compress_avx2 = sym super::blake2b::vg_blake2b_compress_avx2::vg_blake2b_compress_avx2,
+        vg_blake2b_finalize_scratch_avx2 = sym super::blake2b::vg_blake2b_finalize_scratch_avx2::vg_blake2b_finalize_scratch_avx2,
     )
 }
 
@@ -301,69 +161,11 @@ call {vg_blake2b_compress_avx2}
 #[unsafe(naked)]
 pub(crate) unsafe extern "sysv64" fn vg_blake2b_update(state: *mut [u8; 192], count: u64, data: *const u8, len: usize) {
     core::arch::naked_asm!(
-        r#".base64 "SIHsSAIAAEmJ4EmDwAhJiZgAAgAASYmoCAIAAE2JoBACAABNiagYAgAATYmwIAIAAE2JuCgCAABIiftNicdIidVJicxJifZNifVJg+0BSYPlf0mDxQFNhfY="
-je 20f
-jmp 21f
-20:
-.base64 "RTHt"
-21:
-.base64 "TYXk"
-je 22f
-.base64 "TYXt"
-je 23f
-.base64 "uIAAAABMKehJOcQ="
-jb 24f
-jmp 25f
-24:
-.base64 "TIng"
-25:
-.base64 "SSnESQHGSIXA"
-je 26f
-.base64 "SIP4CA=="
-jb 27f
-28:
-.base64 "TItNAE6JTCtASIPFCEmDxQhIg+gISIP4CA=="
-jae 28b
-27:
-.base64 "SIXA"
-je 29f
-210:
-.base64 "RA+2TQBGiEwrQEiDxQFJg8UBSIPoAQ=="
-jne 210b
-29:
-26:
-.base64 "TYXk"
-je 211f
-.base64 "SInfSIneSIPGQLoBAAAATInxRTHATYn5"
-call {vg_blake2b_compress}
-.base64 "SIn7TYnPRTHt"
-211:
-23:
-.base64 "TYXk"
-je 212f
-.base64 "TIngSIPoAUjB6AdIhcA="
-je 213f
-.base64 "SInfSInuSInCTInxSIHBgAAAAEUxwE2J+Q=="
-call {vg_blake2b_compress}
-.base64 "SIn7TYnPTIngSIPoAUiD4H9Ig8ABSSnETAHlTQHmSYnE"
-213:
-.base64 "TIngSQHGRTHkSIP4CA=="
-jb 214f
-215:
-.base64 "TItNAE6JTCtASIPFCEmDxQhIg+gISIP4CA=="
-jae 215b
-214:
-.base64 "SIXA"
-je 216f
-217:
-.base64 "RA+2TQBGiEwrQEiDxQFJg8UBSIPoAQ=="
-jne 217b
-216:
-212:
-22:
-.base64 "SYufAAIAAEmLrwgCAABNi6cQAgAATYuvGAIAAE2LtyACAABNi78oAgAASIHESAIAAGYP78BmD+/JZg/v0mYP79tmD+/kZg/v7WYP7/ZmD+//ZkUP78BmRQ/vyWZFD+/SZkUP79tmRQ/v5GZFD+/tZkUP7/ZmRQ/v/0Ux20iD7AhMiRwkSIHsSAIAAPMPf4QkOAIAAPMPf4QkKAIAAPMPf4QkGAIAAPMPf4QkCAIAAPMPf4Qk+AEAAPMPf4Qk6AEAAPMPf4Qk2AEAAPMPf4QkyAEAAPMPf4QkuAEAAPMPf4QkqAEAAPMPf4QkmAEAAPMPf4QkiAEAAPMPf4QkeAEAAPMPf4QkaAEAAPMPf4QkWAEAAPMPf4QkSAEAAPMPf4QkOAEAAPMPf4QkKAEAAPMPf4QkGAEAAPMPf4QkCAEAAPMPf4Qk+AAAAPMPf4Qk6AAAAPMPf4Qk2AAAAPMPf4QkyAAAAPMPf4QkuAAAAPMPf4QkqAAAAPMPf4QkmAAAAPMPf4QkiAAAAPMPf0QkePMPf0QkaPMPf0QkWPMPf0QkSPMPf0QkOPMPf0QkKPMPf0QkGPMPf0QkCEiBxEgCAABIg8QIMcAxyTHSMfYx/0UxwEUxyUUx0sM="
+        r#".base64 "SIHsSAIAAEmJ4EmDwAg="
+call {vg_blake2b_update_scratch}
+.base64 "SIHESAIAAGYP78BmD+/JZg/v0mYP79tmD+/kZg/v7WYP7/ZmD+//ZkUP78BmRQ/vyWZFD+/SZkUP79tmRQ/v5GZFD+/tZkUP7/ZmRQ/v/0Ux20iD7AhMiRwkSIHsUAIAAPMPf4QkQAIAAPMPf4QkMAIAAPMPf4QkIAIAAPMPf4QkEAIAAPMPf4QkAAIAAPMPf4Qk8AEAAPMPf4Qk4AEAAPMPf4Qk0AEAAPMPf4QkwAEAAPMPf4QksAEAAPMPf4QkoAEAAPMPf4QkkAEAAPMPf4QkgAEAAPMPf4QkcAEAAPMPf4QkYAEAAPMPf4QkUAEAAPMPf4QkQAEAAPMPf4QkMAEAAPMPf4QkIAEAAPMPf4QkEAEAAPMPf4QkAAEAAPMPf4Qk8AAAAPMPf4Qk4AAAAPMPf4Qk0AAAAPMPf4QkwAAAAPMPf4QksAAAAPMPf4QkoAAAAPMPf4QkkAAAAPMPf4QkgAAAAPMPf0QkcPMPf0QkYPMPf0QkUPMPf0QkQPMPf0QkMPMPf0QkIPMPf0QkEEiBxFACAABIg8QIMcAxyTHSMfYx/0UxwEUxyUUx0sM="
 .p2align 6"#,
-        vg_blake2b_compress = sym super::blake2b::vg_blake2b_compress::vg_blake2b_compress,
+        vg_blake2b_update_scratch = sym super::blake2b::vg_blake2b_update_scratch::vg_blake2b_update_scratch,
     )
 }
 
@@ -384,23 +186,11 @@ jne 217b
 #[unsafe(naked)]
 pub(crate) unsafe extern "sysv64" fn vg_blake2b_finalize(state: *mut [u8; 192], count: u64, out: *mut [u8; 64]) {
     core::arch::naked_asm!(
-        r#".base64 "SIHsSAIAAEiJ4UiDwQhIiZkAAgAASImpCAIAAEyJoRACAABMiakYAgAATImxIAIAAEyJuSgCAABIiftJic9IidVJifZNifVJg+0BSYPlf0mDxQFNhfY="
-je 20f
-jmp 21f
-20:
-.base64 "RTHt"
-21:
-.base64 "RTHJuIAAAABMKeg="
-je 22f
-23:
-.base64 "RohMK0BJg8UBSIPoAQ=="
-jne 23b
-22:
-.base64 "SInfSIneSIPGQLoBAAAATInxQbgBAAAATYn5"
-call {vg_blake2b_compress}
-.base64 "SIn7TYnPSIsDSIlFAEiLQwhIiUUISItDEEiJRRBIi0MYSIlFGEiLQyBIiUUgSItDKEiJRShIi0MwSIlFMEiLQzhIiUU4SYufAAIAAEmLrwgCAABNi6cQAgAATYuvGAIAAE2LtyACAABNi78oAgAASIHESAIAAGYP78BmD+/JZg/v0mYP79tmD+/kZg/v7WYP7/ZmD+//ZkUP78BmRQ/vyWZFD+/SZkUP79tmRQ/v5GZFD+/tZkUP7/ZmRQ/v/0Ux20iD7AhIgexIAgAA8w9/hCQIAQAA8w9/hCT4AAAA8w9/hCToAAAA8w9/hCTYAAAA8w9/hCTIAAAA8w9/hCSIAAAA8w9/RCR48w9/RCRo8w9/RCRY8w9/RCRI8w9/RCQ48w9/RCQo8w9/RCQY8w9/RCQISIHESAIAAEiDxAgxwDHJMdIx9jH/RTHARTHJRTHSww=="
+        r#".base64 "SIHsSAIAAEiJ4UiDwQg="
+call {vg_blake2b_finalize_scratch}
+.base64 "SIHESAIAAGYP78BmD+/JZg/v0mYP79tmD+/kZg/v7WYP7/ZmD+//ZkUP78BmRQ/vyWZFD+/SZkUP79tmRQ/v5GZFD+/tZkUP7/ZmRQ/v/0Ux20iD7AhIgexQAgAA8w9/hCQQAQAA8w9/hCQAAQAA8w9/hCTwAAAA8w9/hCTgAAAA8w9/hCTQAAAA8w9/hCSQAAAA8w9/hCSAAAAA8w9/RCRw8w9/RCRg8w9/RCRQ8w9/RCRA8w9/RCQw8w9/RCQg8w9/RCQQSIHEUAIAAEiDxAgxwDHJMdIx9jH/RTHARTHJRTHSww=="
 .p2align 6"#,
-        vg_blake2b_compress = sym super::blake2b::vg_blake2b_compress::vg_blake2b_compress,
+        vg_blake2b_finalize_scratch = sym super::blake2b::vg_blake2b_finalize_scratch::vg_blake2b_finalize_scratch,
     )
 }
 
