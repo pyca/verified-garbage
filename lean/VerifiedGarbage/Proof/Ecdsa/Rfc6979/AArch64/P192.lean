@@ -115,7 +115,7 @@ the code (`Scrub.scrubSide`) is evaluated here, by the kernel. -/
 theorem p192Verify (hL : Weierstrass.Law Spec.P192.curve) (hI : Weierstrass.AArch64.InvSounds) :
     VerifiedScrubbed AArch64.target Impl.Ecdsa.Verify.AArch64.P192.Joint.Fn.verifyHash
       (Spec.Ecdsa.P192.inst.verifyHashContract AArch64.abi 80) 32 :=
-  AArch64.Scrub.verifiedScrubbedAll (api := Spec.Ecdsa.P192.verifyHashApi)
+  AArch64.Scrub.verifiedScrubbedAllC (api := Spec.Ecdsa.P192.verifyHashApi)
     { code := Impl.Ecdsa.AArch64.VerifyHash.verifyHash Spec.Ecdsa.P192.inst.curve.len false
         Impl.Ecdsa.Verify.AArch64.P192.Joint.verify
       verified := Proof.Ecdsa.Verify.AArch64.P192.Joint.verifyHash_verified hL hI } _

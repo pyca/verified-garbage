@@ -122,7 +122,7 @@ theorem p521Verify (hL : Weierstrass.Law Spec.P521.curve) (hO : Weierstrass.Prim
     VerifiedScrubbed AArch64.target Impl.Ecdsa.Verify.AArch64.Fn.verifyHashP521
       (Spec.Ecdsa.P521.inst.verifyHashContract (AArch64.abi.withConsts Impl.Ecdsa.Verify.AArch64.P521Joint.consts) 80
         Spec.Ecdsa.P521.scratchWords) 32 :=
-  AArch64.Scrub.verifiedScrubbedAll (api := Spec.Ecdsa.P521.verifyHashApi)
+  AArch64.Scrub.verifiedScrubbedAllC (api := Spec.Ecdsa.P521.verifyHashApi)
     { code := Impl.Ecdsa.AArch64.VerifyHash.verifyHash Spec.Ecdsa.P521.inst.curve.len true
         Impl.Ecdsa.Verify.AArch64.verifyP521
       verified := Proof.Ecdsa.Verify.AArch64.P521.verifyHash_verified_wide hL hO hI hT } _

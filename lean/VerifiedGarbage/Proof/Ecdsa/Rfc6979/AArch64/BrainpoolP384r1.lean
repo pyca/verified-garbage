@@ -112,7 +112,7 @@ the code (`Scrub.scrubSide`) is evaluated here, by the kernel. -/
 theorem brainpoolp384r1Verify (hL : Weierstrass.Law Spec.BrainpoolP384r1.curve) (hI : Weierstrass.AArch64.InvSounds) :
     VerifiedScrubbed AArch64.target Impl.Ecdsa.Verify.AArch64.BrainpoolP384r1.Joint.Fn.verifyHash
       (Spec.Ecdsa.BrainpoolP384r1.inst.verifyHashContract AArch64.abi 80) 32 :=
-  AArch64.Scrub.verifiedScrubbedAll (api := Spec.Ecdsa.BrainpoolP384r1.verifyHashApi)
+  AArch64.Scrub.verifiedScrubbedAllC (api := Spec.Ecdsa.BrainpoolP384r1.verifyHashApi)
     { code := Impl.Ecdsa.AArch64.VerifyHash.verifyHash Spec.Ecdsa.BrainpoolP384r1.inst.curve.len false
         Impl.Ecdsa.Verify.AArch64.BrainpoolP384r1.Joint.verify
       verified := Proof.Ecdsa.Verify.AArch64.BrainpoolP384r1.Joint.verifyHash_verified hL hI } _

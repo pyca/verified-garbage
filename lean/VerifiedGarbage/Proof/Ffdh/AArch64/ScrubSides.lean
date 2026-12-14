@@ -40,11 +40,20 @@ namespace VG.Proof.Ffdh.AArch64.Scrub
 
 open VG VG.AArch64 VG.AArch64.Scrub
 
+/-- `verifiedScrubbedOf0`, the registers cleared by a call (`scrubOfC 0`). -/
+theorem verifiedScrubbedOfC0 {c : Prog isa} {k : Contract isa} {rb : Nat} (hv : Verified target c k)
+    (hok : ScrubAllOk k 0 rb) (hd : c.aarch64Depth = 0)
+    (hs : sideAll (fun i => !i.writesDit) c = true) (hrb : rb = 0 ∨ rb = 32 ∨ rb = 64) :
+    VerifiedScrubbed target (Impl.Scrub.AArch64.scrubOfC 0 rb c) k rb :=
+  ⟨Verified.scrubAllC0 (Impl.Scrub.AArch64.Clear.of_wf _) hv hrb hok,
+    noResidue_scrubAllC0 (Impl.Scrub.AArch64.Clear.of_wf _) (Impl.Scrub.AArch64.Clear.of_keeps _) hv hd
+      (Code.all_of_allInstrs (allInstrs_of_sideAll hs)) hrb, fun ty _ h => by cases ty <;> cases h⟩
+
 /-- `vg_ffdh_generate_key_precompute`. -/
 theorem precompute_scrubbed :
     VerifiedScrubbed target Impl.Ffdh.AArch64.Fn.precompute
       (Spec.Ffdh.generationPrecomputeContract (abi.withConsts Impl.Ffdh.AArch64.Cached.Policy.tableConsts) 0) 32 :=
-  verifiedScrubbedOf0 (Proof.Ffdh.AArch64.Cached.precompute_verified Proof.Bignum.AArch64.Mont.calledProductEight)
+  verifiedScrubbedOfC0 (Proof.Ffdh.AArch64.Cached.precompute_verified Proof.Bignum.AArch64.Mont.calledProductEight)
     (generationPrecomputeOk _ _ _) (by lit_decide) (by lit_decide) (.inr (.inl rfl))
 
 /-- `vg_ffdh_generate_key_search_cached`. -/
@@ -56,7 +65,7 @@ theorem cachedKeySearch_scrubbed :
 /-- `vg_ffdh_check_public`. -/
 theorem checkPublic_scrubbed :
     VerifiedScrubbed target Impl.Ffdh.AArch64.Fn.checkPublic (Spec.Ffdh.checkPublicContract abi 0) 32 :=
-  verifiedScrubbedOf0 (Proof.Ffdh.AArch64.CheckPublic.cp_verified
+  verifiedScrubbedOfC0 (Proof.Ffdh.AArch64.CheckPublic.cp_verified
       Proof.Bignum.AArch64.WindowFive.called Proof.Bignum.AArch64.Mont.base
       Proof.Bignum.AArch64.WindowVector.selector)
     (checkPublicOk _) (by lit_decide) (by lit_decide) (.inr (.inl rfl))
@@ -65,7 +74,7 @@ theorem checkPublic_scrubbed :
 theorem checkDomain_scrubbed :
     VerifiedScrubbed target Impl.Ffdh.AArch64.Fn.checkDomain
       (Spec.Ffdh.checkDomainContract (abi.withConsts Impl.Ffdh.AArch64.Cached.Policy.tableConsts) 0) 32 :=
-  verifiedScrubbedOf0
+  verifiedScrubbedOfC0
     (Proof.Ffdh.AArch64.VettedValidation.verified
       Proof.Bignum.AArch64.WindowFive.called Proof.Bignum.AArch64.Mont.base
       Proof.Bignum.AArch64.WindowVector.selector)
@@ -74,7 +83,7 @@ theorem checkDomain_scrubbed :
 /-- `vg_ffdh_exchange`. -/
 theorem exchange_scrubbed :
     VerifiedScrubbed target Impl.Ffdh.AArch64.Fn.exchange (Spec.Ffdh.exchangeContract abi 0) 32 :=
-  verifiedScrubbedOf0 (Proof.Ffdh.AArch64.Exchange.ex_verified
+  verifiedScrubbedOfC0 (Proof.Ffdh.AArch64.Exchange.ex_verified
       Proof.Bignum.AArch64.WindowFive.called Proof.Bignum.AArch64.Mont.base
       Proof.Bignum.AArch64.WindowVector.selector)
     (exchangeOk _) (by lit_decide) (by lit_decide) (.inr (.inl rfl))
@@ -82,7 +91,7 @@ theorem exchange_scrubbed :
 /-- `vg_ffdh_check_private`. -/
 theorem checkPrivate_scrubbed :
     VerifiedScrubbed target Impl.Ffdh.AArch64.Fn.checkPrivate (Spec.Ffdh.checkPrivateContract abi 0) 32 :=
-  verifiedScrubbedOf0 (Proof.Ffdh.AArch64.CheckPrivate.kp_verified
+  verifiedScrubbedOfC0 (Proof.Ffdh.AArch64.CheckPrivate.kp_verified
       Proof.Bignum.AArch64.WindowFive.called Proof.Bignum.AArch64.Mont.base
       Proof.Bignum.AArch64.WindowVector.selector)
     (checkPrivateOk _) (by lit_decide) (by lit_decide) (.inr (.inl rfl))
@@ -90,7 +99,7 @@ theorem checkPrivate_scrubbed :
 /-- `vg_ffdh_derive_public`. -/
 theorem derivePublic_scrubbed :
     VerifiedScrubbed target Impl.Ffdh.AArch64.Fn.derivePublic (Spec.Ffdh.derivePublicContract abi 0) 32 :=
-  verifiedScrubbedOf0 (Proof.Ffdh.AArch64.Derive.dv_verified
+  verifiedScrubbedOfC0 (Proof.Ffdh.AArch64.Derive.dv_verified
       Proof.Bignum.AArch64.WindowFive.called Proof.Bignum.AArch64.Mont.base
       Proof.Bignum.AArch64.WindowVector.selector)
     (derivePublicOk _) (by lit_decide) (by lit_decide) (.inr (.inl rfl))
