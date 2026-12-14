@@ -1,0 +1,136 @@
+module
+
+public import VerifiedGarbage.Impl.SlhDsa.Arm.Layout
+
+/-!
+# SLH-DSA on ARMv7: four WOTS⁺ public keys at once
+
+`wotsLeaves4(scratch = r0, kp = r1, idx = r2, sig = r3)`, as on AArch64
+(`Impl/SlhDsa/AArch64/Wots.lean`): it computes the WOTS⁺ public keys
+(`wots_pkGen`, Algorithm 6) of the key pairs `kp` to `kp + 3` of an XMSS
+tree, to the nodes `kp` to `kp + 3` at `oN`, one lane of `thash4` each. The
+caller has put `PK.seed` and the tree's layer and tree addresses in the
+lanes `A` and `B`, and `SK.seed` at `oSkSeed`. For the key pair `idx`, if it
+is one of them, it also writes its WOTS⁺ signature (`wots_sign`, Algorithm
+7) of the message whose `len` base-16 digits are the bytes at `oDigits` to
+the `len·n` bytes at `sig`: chain `i` after `digits[i]` steps,
+`chain(sk, 0, digits[i])`, is a value the computation of the public key
+passes through (`chain_add`). It selects it with masks, never a branch or an
+address that depends on `idx` or the digits, so that neither can affect
+timing. `idx` is below `2³¹` (key generation, which signs nothing, passes
+`2³¹ - 1`).
+
+For each chain `i`, each lane's address gets the type `WOTS_PRF` and the
+chain address `i`, and its message `SK.seed`: `thash4` computes the private
+key values `PRF(PK.seed, SK.seed, skADRS)`, over the messages; then the type
+`WOTS_HASH` and the hash addresses `0` to `14` in turn, each step one `F`.
+Before each step `j`, and after the last (`j = 15`), each lane's value is
+XORed into chain `i` of the signature under the mask of whether its key pair
+is `idx` and `j` is the digit (`capture`). The value at the end of the chain
+goes to the lane's `B` message at `i·n`; after the last chain, `T_len` of
+those (the type `WOTS_PK`) are the public keys.
+
+Registers: `r4` = `scratch`, `r5` = `kp`, `r6` = `i`, `r7` = `j`, `r8` =
+`idx`, `r9` = `sig`: callee-saved registers, which `thash4` keeps; the
+caller's values of them and its return address `lr` are saved in frame 0.
+A loop's condition is Z, set at the end of its body.
+-/
+
+@[expose] public section
+
+namespace VG.Impl.SlhDsa.Arm.Wots
+
+open VG.Arm
+
+variable (L : Layout) (t4name : String) (t4 : Prog isa)
+
+/-- The registers saved in frame 0. -/
+def saved : List Reg := [.r4, .r5, .r6, .r7, .r8, .r9, .lr]
+
+/-- Save the registers and keep the arguments. -/
+def pro : List Instr :=
+  saveRegs 0 .r0 saved ++ [mov .r4 .r0, mov .r5 .r1, mov .r8 .r2, mov .r9 .r3]
+
+/-- The key pair addresses `kp + k` in lanes `A` and `B`, and lane `B`'s
+type `WOTS_PK` and zero chain and hash addresses (through `r1`, lane `B`'s
+address); `i ← 0`. -/
+def setup : List Instr :=
+  (List.range 4).flatMap (fun k =>
+    [.dp .add .r0 .r5 (.imm (BitVec.ofNat 32 k))] ++ lea .r1 .r4 (Layout.laneB k) ++
+      setFieldR .r4 (Layout.laneA k + L.adrsOff + 20) .r0 ++ setFieldR .r1 (L.adrsOff + 20) .r0 ++
+      setField .r1 (L.adrsOff + 16) 1 ++ setField .r1 (L.adrsOff + 24) 0 ++ setField .r1 (L.adrsOff + 28) 0) ++
+  [.mov .r6 (.imm 0)]
+
+/-- Lane `k`'s address for `PRF`: the type `WOTS_PRF`, chain address `i`,
+hash address 0; and its message `SK.seed`. -/
+def prfLane (k : Nat) : List Instr :=
+  setField .r4 (Layout.laneA k + L.adrsOff + 16) 5 ++ setFieldR .r4 (Layout.laneA k + L.adrsOff + 24) .r6 ++
+    setField .r4 (Layout.laneA k + L.adrsOff + 28) 0 ++
+    copyWords .r4 (Layout.laneA k + L.msgOff) .r4 Layout.oSkSeed (L.n / 4)
+
+def prfLanes : List Instr := (List.range 4).flatMap (prfLane L)
+
+/-- Each lane's address gets the type `WOTS_HASH`; `j ← 0`. -/
+def hashType : List Instr :=
+  (List.range 4).flatMap (fun k => setField .r4 (Layout.laneA k + L.adrsOff + 16) 0) ++ [.mov .r7 (.imm 0)]
+
+/-- Lane `k`'s value XORed into chain `i` of the signature (at `r1`) under
+the mask, all ones if `kp + k = idx` and `j` is digit `i` (`r0` holds
+`j ⊕ digits[i]`), and zero otherwise: `x = ((kp + k) ⊕ idx) ∨ r0` is zero
+exactly then, and below `2³¹`, so `-((x - 1) ≫ 31)` is the mask (in `r2`). -/
+def captureLane (k : Nat) : List Instr :=
+  [.dp .add .r2 .r5 (.imm (BitVec.ofNat 32 k)), .dp .eor .r2 .r2 (.reg .r8), .dp .orr .r2 .r2 (.reg .r0)] ++
+  maskZero .r2 ++
+  (List.range (L.n / 4)).flatMap fun w =>
+    [.ldr .r3 .r1 (4 * w), .ldr .r12 .r4 (Layout.laneA k + L.msgOff + 4 * w),
+      .dp .eor .r12 .r12 (.reg .r3), .dp .and .r12 .r12 (.reg .r2), .dp .eor .r3 .r3 (.reg .r12),
+      .str .r3 .r1 (4 * w)]
+
+/-- The capture at step `j` of chain `i`: `r0 ← j ⊕ digits[i]`,
+`r1 ← sig + i·n`, and the four lanes. -/
+def capture : List Instr :=
+  [.dp .add .r12 .r4 (.reg .r6), .ldrb .r12 .r12 Layout.oDigits, .dp .eor .r0 .r7 (.reg .r12), mov .r1 .r6] ++
+    mulN L.n .r1 ++ [.dp .add .r1 .r1 (.reg .r9)] ++ (List.range 4).flatMap (captureLane L)
+
+/-- Each lane's hash address `j`. -/
+def hashAdrs : List Instr := (List.range 4).flatMap fun k => setFieldR .r4 (Layout.laneA k + L.adrsOff + 28) .r7
+
+/-- A step of the chains: the capture, the hash address `j`, one `F`, and
+`j + 1`, with Z set after the 15th. -/
+def stepBody : Prog isa :=
+  .seq (.block (capture L ++ hashAdrs L))
+    (.seq (thashCall t4name t4 Layout.oA Layout.strideA (2 * L.n + 32))
+      (.block [.dp .add .r7 .r7 (.imm 1), .cmp .r7 (.imm 15)]))
+
+/-- The end of chain `i` of each lane to its `B` message at `i·n`, through
+`r1`. -/
+def toB : List Instr :=
+  [mov .r0 .r6] ++ mulN L.n .r0 ++ [.dp .add .r0 .r0 (.reg .r4)] ++
+    (List.range 4).flatMap fun k =>
+      lea .r1 .r0 (Layout.laneB k + L.msgOff) ++ copyWords .r1 0 .r4 (Layout.laneA k + L.msgOff) (L.n / 4)
+
+/-- Chain `i` of the four lanes: the private key values, then the 15 steps
+and the last capture, and `i + 1`, with Z set after the last chain. -/
+def chainBody : Prog isa :=
+  .seq (.block (prfLanes L))
+    (.seq (thashCall t4name t4 Layout.oA Layout.strideA (2 * L.n + 32))
+      (.seq (.block (hashType L))
+        (.seq (.loop (stepBody L t4name t4) .ne)
+          (.block (capture L ++ toB L ++ [.dp .add .r6 .r6 (.imm 1), .cmp .r6 (.imm (BitVec.ofNat 32 L.len))])))))
+
+/-- `r0 ← scratch + oN + kp·n`, the node of key pair `kp`. -/
+def leafPtr : List Instr := [mov .r0 .r5] ++ mulN L.n .r0 ++ [.dp .add .r0 .r0 (.reg .r4)] ++ addI .r0 Layout.oN .r1
+
+/-- The public keys, `T_len` of the lanes `B`, to the nodes. -/
+def leaves : Prog isa :=
+  .seq (thashCall t4name t4 Layout.oB Layout.strideB (L.n + 32 + L.len * L.n))
+    (.block (leafPtr L ++ (List.range 4).flatMap fun k =>
+      lea .r1 .r4 (Layout.laneB k + L.msgOff) ++ copyWords .r0 (L.n * k) .r1 0 (L.n / 4)))
+
+/-- `wotsLeaves4`, calling the `thash4` named `t4name`, whose code is `t4`. -/
+def wotsLeaves4 : Prog isa :=
+  .seq (.block (pro ++ setup L))
+    (.seq (.loop (chainBody L t4name t4) .ne)
+      (.seq (leaves L t4name t4) (.block (restoreRegs 0 saved))))
+
+end VG.Impl.SlhDsa.Arm.Wots
