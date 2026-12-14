@@ -478,11 +478,69 @@ theorem lea_ok (d : Reg) (p : Ptr) (hd : p.1 ≠ d) (s : State) :
 def _root_.VG.Impl.MlDsa.Arm.Sign.Arg.val (s : State) : Arg → BitVec 32
   | .ptr p => s.gpr p.1 + BitVec.ofNat 32 p.2
   | .imm v => BitVec.ofNat 32 v
+  | .ix p => s.gpr p.1 + BitVec.ofNat 32 p.2 + s.gpr .r10 <<< 10
 
 /-- A pointer in a register of `bases`, or an immediate. -/
 def _root_.VG.Impl.MlDsa.Arm.Sign.Arg.ok : Arg → Bool
   | .ptr p => decide (p.1 ∈ bases)
   | .imm _ => true
+  | .ix p => decide (p.1 ∈ bases)
+
+theorem setReg_setReg (s : State) (d : Reg) (x y : BitVec 32) : (s.setReg d x).setReg d y = s.setReg d y := by
+  simp only [State.setReg]
+  congr 1
+  funext r
+  split <;> rfl
+
+theorem movi_eq (d : Reg) (v : Nat) (s : State) :
+    WP isa (.block (movi d v)) s (· = s.setReg d (BitVec.ofNat 32 v)) := by
+  apply WP.of_runBlock
+  simp only [movi, runBlock_cons, runStep_some, runBlock_nil, isa, exec, Option.some.injEq, exists_eq_left',
+    RegUpd.gpr_setReg_self, setReg_setReg, movi_val]
+
+theorem lea_eq (d : Reg) (p : Ptr) (hd : p.1 ≠ d) (s : State) :
+    WP isa (.block (lea d p)) s (· = s.setReg d (s.gpr p.1 + BitVec.ofNat 32 p.2)) := by
+  rw [lea, WP.block_append_iff]
+  refine WP.mono (movi_eq d p.2 s) fun s1 e => ?_
+  subst e
+  apply WP.of_runBlock
+  simp only [runBlock_cons, runStep_some, runBlock_nil, isa, exec, Op2.eval, Option.map_some, Option.some.injEq,
+    exists_eq_left', RegUpd.gpr_setReg_self, RegUpd.gpr_setReg_of_ne _ _ hd, setReg_setReg]
+
+/-- The state after the move of an argument. -/
+theorem Arg.mov_eq (d : Reg) (a : Arg) (ha : a.ok = true) (hd : d ∈ argRegs) (s : State) :
+    WP isa (.block (a.mov d)) s (· = s.setReg d (a.val s)) := by
+  have hb : ∀ p : Ptr, p.1 ∈ bases → p.1 ≠ d := fun p hp e => by
+    revert hp hd; rw [e]; cases d <;> decide
+  cases a with
+  | ptr p =>
+    simp only [Arg.ok, decide_eq_true_eq] at ha
+    exact lea_eq d p (hb p ha) s
+  | imm v => exact movi_eq d v s
+  | ix p =>
+    simp only [Arg.ok, decide_eq_true_eq] at ha
+    have h10 : Reg.r10 ≠ d := fun e => by revert hd; rw [← e]; decide
+    rw [Arg.mov, WP.block_append_iff]
+    refine WP.mono (lea_eq d p (hb p ha) s) fun s1 e => ?_
+    subst e
+    apply WP.of_runBlock
+    simp only [runBlock_cons, runStep_some, runBlock_nil, isa, exec, Op2.eval, Option.map_some, Option.some.injEq,
+      exists_eq_left', RegUpd.gpr_setReg_self, RegUpd.gpr_setReg_of_ne _ _ h10, setReg_setReg, Arg.val,
+      show (1 ≤ 10 ∧ 10 ≤ 31) = True from by decide, ite_true]
+
+/-- The value of an argument after the move of another. -/
+theorem Arg.val_setReg {d : Reg} (hd : d ∈ argRegs) {b : Arg} (hb : b.ok = true) (s : State) (x : BitVec 32) :
+    b.val (s.setReg d x) = b.val s := by
+  have hp : ∀ r ∈ bases, r ≠ d := fun r hr e => by revert hr hd; rw [e]; cases d <;> decide
+  cases b with
+  | ptr p =>
+    simp only [Arg.ok, decide_eq_true_eq] at hb
+    simp only [Arg.val, RegUpd.gpr_setReg_of_ne _ _ (hp _ hb)]
+  | imm v => rfl
+  | ix p =>
+    simp only [Arg.ok, decide_eq_true_eq] at hb
+    have h10 : Reg.r10 ≠ d := fun e => by revert hd; rw [← e]; decide
+    simp only [Arg.val, RegUpd.gpr_setReg_of_ne _ _ (hp _ hb), RegUpd.gpr_setReg_of_ne _ _ h10]
 
 theorem Arg.mov_ok (d : Reg) (a : Arg) (ha : a.ok = true) (hd : d ∈ argRegs) (s : State) :
     WP isa (.block (a.mov d)) s fun s1 => s1.gpr d = a.val s ∧ Keep [d] s s1 := by
@@ -491,6 +549,11 @@ theorem Arg.mov_ok (d : Reg) (a : Arg) (ha : a.ok = true) (hd : d ∈ argRegs) (
     simp only [Arg.ok, decide_eq_true_eq] at ha
     exact lea_ok d p (fun e => by revert ha hd; rw [e]; cases d <;> decide) s
   | imm v => exact movi_ok d v s
+  | ix p =>
+    refine WP.mono (Arg.mov_eq d (.ix p) ha hd s) fun s1 e => ?_
+    subst e
+    exact ⟨RegUpd.gpr_setReg_self _ _ _, fun r hr =>
+      RegUpd.gpr_setReg_of_ne _ _ (by simpa only [List.mem_singleton] using hr), rfl, rfl, rfl, rfl⟩
 
 theorem setArgsTo_ok : ∀ (ds : List Reg) (as : List Arg), ds.Nodup → (∀ d ∈ ds, d ∈ argRegs) →
     as.all Arg.ok = true → ∀ s : State,
@@ -514,6 +577,12 @@ theorem setArgsTo_ok : ∀ (ds : List Reg) (as : List Arg), ds.Nodup → (∀ d 
         have hdb : d ∈ argRegs := hd d (List.mem_cons_self ..)
         rw [k1.gpr p.1 (by simp only [List.mem_singleton]; intro e; revert hb hdb; rw [e]; cases d <;> decide)]
       | imm v => rfl
+      | ix p =>
+        simp only [Arg.ok, decide_eq_true_eq] at hb
+        simp only [Arg.val]
+        have hdb : d ∈ argRegs := hd d (List.mem_cons_self ..)
+        rw [k1.gpr p.1 (by simp only [List.mem_singleton]; intro e; revert hb hdb; rw [e]; cases d <;> decide),
+          k1.gpr .r10 (by simp only [List.mem_singleton]; intro e; revert hdb; rw [← e]; decide)]
     rcases List.mem_cons.mp hda with rfl | hda
     · rw [k2.gpr _ hn.1, h1]
     · have := List.of_mem_zip hda
@@ -539,6 +608,10 @@ theorem setArgsTo_nomem (ds : List Reg) (as : List Arg) : ∀ i ∈ setArgsTo ds
   | imm v =>
     simp only [Arg.mov, movi, List.mem_cons, List.not_mem_nil, or_false] at hi
     rcases hi with rfl | rfl <;> rfl
+  | ix p =>
+    simp only [Arg.mov, lea, movi, List.cons_append, List.nil_append, List.mem_cons, List.not_mem_nil,
+      or_false] at hi
+    rcases hi with rfl | rfl | rfl | rfl <;> rfl
 
 /-! ## Blocks without memory accesses -/
 
@@ -569,6 +642,108 @@ theorem postDep {P Q : State → State → Prop} {c : Prog isa} {F : State → S
     (h : RelCT isa P c fun _ _ => True) (hw : ∀ x y, P x y → WP isa c x (F x) ∧ WP isa c y (F y))
     (hQ : ∀ x y x' y', P x y → F x x' → F y y' → Q x' y') : RelCT isa P c Q :=
   RelCT.mono (RelCT.wpDep h hw) (fun _ _ h => h) fun _ _ ⟨_, _, _, hp, f₁, f₂⟩ => hQ _ _ _ _ hp f₁ f₂
+
+/-! ## Code that runs as other code does
+
+A loop computes the pointers of its iteration from its index; from a state
+with the index in `r10` its body runs as the code with the pointers at their
+offsets (`Eqv`), whose proofs then hold of it. -/
+
+/-- `c'` runs as `c` does from `s`. -/
+def Eqv (c c' : Prog isa) (s : State) : Prop := ∀ t s', Exec isa c' s t s' ↔ Exec isa c s t s'
+
+theorem Eqv.wp {c c' : Prog isa} {s : State} (h : Eqv c c' s) {Q : State → Prop} (hw : WP isa c s Q) :
+    WP isa c' s Q :=
+  let ⟨t, s', e, q⟩ := hw
+  ⟨t, s', (h t s').mpr e, q⟩
+
+theorem Eqv.tr {c c' : Prog isa} {P Q : State → State → Prop} (ht : RelCT isa P c Q)
+    (h : ∀ x y, P x y → Eqv c c' x ∧ Eqv c c' y) : RelCT isa P c' Q :=
+  fun s₁ s₂ _ _ _ _ hp e₁ e₂ => ht s₁ s₂ _ _ _ _ hp (((h _ _ hp).1 _ _).mp e₁) (((h _ _ hp).2 _ _).mp e₂)
+
+theorem Eqv.seq {a a' b : Prog isa} {s : State} (h : Eqv a a' s) : Eqv (.seq a b) (.seq a' b) s := fun t s' =>
+  ⟨fun e => by cases e with | seq e₁ e₂ => exact .seq ((h _ _).mp e₁) e₂,
+    fun e => by cases e with | seq e₁ e₂ => exact .seq ((h _ _).mpr e₁) e₂⟩
+
+/-- The moves of arguments of the same values lead to the same state. -/
+theorem setArgsTo_same : ∀ (ds : List Reg) (as as' : List Arg), (∀ d ∈ ds, d ∈ argRegs) → as.all Arg.ok = true →
+    as'.all Arg.ok = true → ∀ s : State, as.map (Arg.val s) = as'.map (Arg.val s) →
+    ∃ t, WP isa (.block (setArgsTo ds as)) s (· = t) ∧ WP isa (.block (setArgsTo ds as')) s (· = t)
+  | [], _, _, _, _, _, s, _ => ⟨s, WP.block_nil rfl, WP.block_nil rfl⟩
+  | _ :: _, [], [], _, _, _, s, _ => ⟨s, WP.block_nil rfl, WP.block_nil rfl⟩
+  | _ :: _, [], _ :: _, _, _, _, _, hv => by simp at hv
+  | _ :: _, _ :: _, [], _, _, _, _, hv => by simp at hv
+  | d :: ds, a :: as, a' :: as', hd, ha, ha', s, hv => by
+    simp only [List.all_cons, Bool.and_eq_true] at ha ha'
+    simp only [List.map_cons, List.cons.injEq] at hv
+    have h0 := hd d (List.mem_cons_self ..)
+    have e : ∀ {bs : List Arg} (x : BitVec 32), bs.all Arg.ok = true →
+        bs.map (Arg.val (s.setReg d x)) = bs.map (Arg.val s) := fun x hb =>
+      List.map_congr_left fun b h => Arg.val_setReg h0 (List.all_eq_true.mp hb b h) s x
+    obtain ⟨t, w, w'⟩ := setArgsTo_same ds as as' (fun d' h => hd d' (List.mem_cons_of_mem _ h)) ha.2 ha'.2
+      (s.setReg d (a.val s)) (by rw [e _ ha.2, e _ ha'.2, hv.2])
+    simp only [setArgsTo, List.zip_cons_cons, List.flatMap_cons] at w w' ⊢
+    refine ⟨t, WP.block_append_iff.mpr (WP.mono (Arg.mov_eq d a ha.1 h0 s) fun _ e1 => e1 ▸ w),
+      WP.block_append_iff.mpr (WP.mono (Arg.mov_eq d a' ha'.1 h0 s) fun _ e1 => ?_)⟩
+    rw [e1, ← hv.1]; exact w'
+
+/-- Moves of arguments of the same values, then the same code. -/
+theorem setArgs_eqv {ds : List Reg} {as as' : List Arg} {c : Prog isa} {s : State} (hd : ∀ d ∈ ds, d ∈ argRegs)
+    (ha : as.all Arg.ok = true) (ha' : as'.all Arg.ok = true) (hv : as.map (Arg.val s) = as'.map (Arg.val s)) :
+    Eqv (.seq (.block (setArgsTo ds as)) c) (.seq (.block (setArgsTo ds as')) c) s := by
+  obtain ⟨u, ⟨l, u₁, e₁, h₁⟩, ⟨l', u₂, e₂, h₂⟩⟩ := setArgsTo_same ds as as' hd ha ha' s hv
+  have hl := execBlock_nomem (setArgsTo_nomem ds as) (Exec.block_iff.mp e₁)
+  have hl' := execBlock_nomem (setArgsTo_nomem ds as') (Exec.block_iff.mp e₂)
+  rw [hl, h₁] at e₁
+  rw [hl', h₂] at e₂
+  refine Eqv.seq fun t s' => ⟨fun e => ?_, fun e => ?_⟩
+  · obtain ⟨a, b⟩ := Exec.det e e₂
+    rw [a, b]; exact e₁
+  · obtain ⟨a, b⟩ := Exec.det e e₁
+    rw [a, b]; exact e₂
+
+/-- The pointer to polynomial `i`, in `r10`, of an array is that of its offset. -/
+theorem Arg.val_ix {s : State} {i : Nat} (h : s.gpr .r10 = BitVec.ofNat 32 i) (r : Reg) (o o' : Nat)
+    (ho : o' = o + 1024 * i) : (Arg.ptr (r, o')).val s = (Arg.ix (r, o)).val s := by
+  have e : BitVec.ofNat 32 i <<< 10 = BitVec.ofNat 32 (1024 * i) := by
+    apply BitVec.eq_of_toNat_eq
+    rw [BitVec.toNat_shiftLeft, BitVec.toNat_ofNat, BitVec.toNat_ofNat, Nat.shiftLeft_eq, Nat.mod_mul_mod, Nat.mul_comm]
+  simp only [Arg.val, h, e, ho, BitVec.ofNat_add, BitVec.add_assoc]
+
+theorem argRegs6_sub : ∀ d ∈ argRegs6, d ∈ argRegs := by decide
+
+theorem callR_eqv {n : String} {c : Prog isa} {as as' : List Arg} {s : State} (ha : as.all Arg.ok = true)
+    (ha' : as'.all Arg.ok = true) (hv : as.map (Arg.val s) = as'.map (Arg.val s)) :
+    Eqv (callR n c as) (callR n c as') s :=
+  setArgs_eqv argRegs6_sub ha ha' hv
+
+/-- `c'` runs as `c` from `s`, and leaves `r10` as it was. -/
+def Ixd (c c' : Prog isa) (s : State) : Prop := Eqv c c' s ∧ WP isa c s fun s' => s'.gpr .r10 = s.gpr .r10
+
+theorem Ixd.seq {a a' b b' : Prog isa} {s : State} {D : Nat} {rbs wbs : List (Reg × Nat)} {J : State → Prop}
+    (L : Lay D rbs wbs s) (hb : ∀ b ∈ rbs ++ wbs, b.1 ∈ bases) (ha : Eqv a a' s)
+    (hw : WP isa a s fun s' => (∃ W, PostB D s s' W) ∧ s'.gpr .r10 = s.gpr .r10 ∧ J s')
+    (h : ∀ s', Lay D rbs wbs s' → s'.gpr .r10 = s.gpr .r10 → J s' → Ixd b b' s') :
+    Ixd (.seq a b) (.seq a' b') s := by
+  obtain ⟨t, s₁, e, ⟨W, hP⟩, h10, hj⟩ := hw
+  obtain ⟨hE, hb'⟩ := h s₁ (L.post hP hb) h10 hj
+  refine ⟨fun u s' => ⟨fun e' => ?_, fun e' => ?_⟩, WP.seq ⟨t, s₁, e, WP.mono hb' fun _ h => h.trans h10⟩⟩
+  · cases e' with
+    | seq e₁ e₂ =>
+      have e₁' := (ha _ _).mp e₁
+      obtain ⟨-, rfl⟩ := Exec.det e₁' e
+      exact .seq e₁' ((hE _ _).mp e₂)
+  · cases e' with
+    | seq e₁ e₂ =>
+      obtain ⟨-, rfl⟩ := Exec.det e₁ e
+      exact .seq ((ha _ _).mpr e₁) ((hE _ _).mpr e₂)
+
+theorem Ixd.wp {c c' : Prog isa} {s : State} (h : Ixd c c' s) {Q : State → Prop} (hw : WP isa c s Q) :
+    WP isa c' s fun s' => Q s' ∧ s'.gpr .r10 = s.gpr .r10 := by
+  obtain ⟨t, s₁, e, q⟩ := hw
+  obtain ⟨t', s₂, e', q'⟩ := h.2
+  obtain ⟨-, rfl⟩ := Exec.det e e'
+  exact ⟨t, s₁, (h.1 _ _).mpr e, q, q'⟩
 
 /-! ## Callees -/
 
