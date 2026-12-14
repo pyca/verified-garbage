@@ -22,12 +22,15 @@
 #[unsafe(naked)]
 pub(crate) unsafe extern "sysv64" fn vg_hkdf_key(prk: *const u8, prk_len: usize, key: *mut [u8; 384], hmac: *const [usize; 6]) {
     core::arch::naked_asm!(
-        r#".base64 "SIHsIAwAAEmJy0iJ8UiJ1kiBxsAAAABIidBIifpIicdJieBNixtB/9NIgcQgDAAAZg/vwGYP78lmD+/SZg/v22YP7+RmD+/tZg/v9mYP7/9mRQ/vwGZFD+/JZkUP79JmRQ/v22ZFD+/kZkUP7+1mRQ/v9mZFD+//RTHbSIPsCEyJHCRIgew4DAAAuQAMAAA="
+        r#".base64 "SIHsIAwAAEmJy0iJ8UiJ1kiBxsAAAABIidBIifpIicdJieBNixtB/9NIgcQgDAAA"
+call {vg_scrub_zero_sse}
+.base64 "RTHbSIPsCEyJHCRIgew4DAAAuQAMAAA="
 20:
 .base64 "8w9/RAwo8w9/RAwY8w9/RAwI8w9/RAz4g+lA"
 jne 20b
 .base64 "8w9/RCQo8w9/RCQY8w9/RCQITIkcJEiBxDgMAABIg8QIMcAxyTHSMfYx/0UxwEUxyUUx0sM="
 .p2align 6"#,
+        vg_scrub_zero_sse = sym crate::scrub_zero::vg_scrub_zero_sse,
     )
 }
 
@@ -51,12 +54,15 @@ jne 20b
 #[unsafe(naked)]
 pub(crate) unsafe extern "sysv64" fn vg_hkdf_extract(salt: *const u8, salt_len: usize, ikm: *const u8, ikm_len: usize, prk: *mut u8, prk_len: usize, hmac: *const [usize; 6]) {
     core::arch::naked_asm!(
-        r#".base64 "SIHswA0AAEiJHCRIiWwkCEyJZCQQTIlsJBhIidNIic1NicRMi6wkyA0AAEiJ+kiJ8UiJ50iDxyBIieZIgcbgAAAASYngSYHAoAEAAE2LXQBB/9NIiedIg8cgSYt1KEiJ2kiJ6UmJ4EmBwKABAABNi10IQf/TSInnSIPHIEiJ5kiBxuAAAABJi1UoSAHqTInhSYngSYHAoAEAAE2LXRBB/9NIixwkSItsJAhMi2QkEEyLbCQYSIHEwA0AAGYP78BmD+/JZg/v0mYP79tmD+/kZg/v7WYP7/ZmD+//ZkUP78BmRQ/vyWZFD+/SZkUP79tmRQ/v5GZFD+/tZkUP7/ZmRQ/v/0Ux20iD7AhMiRwkSIHs2A0AALnADQAA"
+        r#".base64 "SIHswA0AAEiJHCRIiWwkCEyJZCQQTIlsJBhIidNIic1NicRMi6wkyA0AAEiJ+kiJ8UiJ50iDxyBIieZIgcbgAAAASYngSYHAoAEAAE2LXQBB/9NIiedIg8cgSYt1KEiJ2kiJ6UmJ4EmBwKABAABNi10IQf/TSInnSIPHIEiJ5kiBxuAAAABJi1UoSAHqTInhSYngSYHAoAEAAE2LXRBB/9NIixwkSItsJAhMi2QkEEyLbCQYSIHEwA0AAA=="
+call {vg_scrub_zero_sse}
+.base64 "RTHbSIPsCEyJHCRIgezYDQAAucANAAA="
 20:
 .base64 "8w9/RAwI8w9/RAz48w9/RAzo8w9/RAzYg+lA"
 jne 20b
 .base64 "8w9/RCQITIkcJEiBxNgNAABIg8QIMcAxyTHSMfYx/0UxwEUxyUUx0sM="
 .p2align 6"#,
+        vg_scrub_zero_sse = sym crate::scrub_zero::vg_scrub_zero_sse,
     )
 }
 
@@ -99,11 +105,14 @@ jne 25b
 .base64 "SAHFSSnETYt9IEmDxgFNheQ="
 jne 22b
 21:
-.base64 "SIscJEiLbCQITItkJBBMi2wkGEyLdCQgTIt8JChIgcSYCAAAZg/vwGYP78lmD+/SZg/v22YP7+RmD+/tZg/v9mYP7/9mRQ/vwGZFD+/JZkUP79JmRQ/v22ZFD+/kZkUP7+1mRQ/v9mZFD+//RTHbSIPsCEyJHCRIgeywCAAAuYAIAAA="
+.base64 "SIscJEiLbCQITItkJBBMi2wkGEyLdCQgTIt8JChIgcSYCAAA"
+call {vg_scrub_zero_sse}
+.base64 "RTHbSIPsCEyJHCRIgeywCAAAuYAIAAA="
 26:
 .base64 "8w9/RAwg8w9/RAwQ8w9/BAzzD39EDPCD6UA="
 jne 26b
 .base64 "8w9/RCQg8w9/RCQQ8w9/BCRIgcSwCAAASIPECDHAMckx0jH2Mf9FMcBFMclFMdLD"
 .p2align 6"#,
+        vg_scrub_zero_sse = sym crate::scrub_zero::vg_scrub_zero_sse,
     )
 }

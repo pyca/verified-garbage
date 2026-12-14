@@ -44,7 +44,9 @@ pub(crate) unsafe extern "sysv64" fn vg_rsa_pkcs1_sign_precomputed_ifma512(out: 
 lea rax, [rip + {vg_rsa_private_checked_precomputed_ifma512}]
 .base64 "SImEJIgAAAA="
 call {vg_rsa_pkcs1_sign_precomputed_shared}
-.base64 "SIHEmAAAAMX578DF8e/Jxenv0sXh79vF2e/kxdHv7cXJ7/bFwe//xEE578DEQTHvycRBKe/SxEEh79vEQRnv5MRBEe/txEEJ7/bEQQHv/2Kh/UDvwGKh9UDvyWKh7UDv0mKh5UDv22Kh3UDv5GKh1UDv7WKhzUDv9mKhxUDv/2IBvUDvwGIBtUDvyWIBrUDv0mIBpUDv22IBnUDv5GIBlUDv7WIBjUDv9mIBhUDv/0Ux20iD7AhMiRwkSIHs8A8AALmADwAA"
+.base64 "SIHEmAAAAA=="
+call {vg_scrub_zero_evex}
+.base64 "RTHbSIPsCEyJHCRIgezwDwAAuYAPAAA="
 20:
 .base64 "xf5/RAxQxf5/RAwwxf5/RAwQxf5/RAzwg8GA"
 jne 20b
@@ -52,6 +54,7 @@ jne 20b
 .p2align 6"#,
         vg_rsa_pkcs1_sign_precomputed_shared = sym super::rsa::vg_rsa_pkcs1_sign_precomputed_shared::vg_rsa_pkcs1_sign_precomputed_shared,
         vg_rsa_private_checked_precomputed_ifma512 = sym super::rsa::vg_rsa_private_checked_precomputed_ifma512::vg_rsa_private_checked_precomputed_ifma512,
+        vg_scrub_zero_evex = sym crate::scrub_zero::vg_scrub_zero_evex,
     )
 }
 
@@ -96,7 +99,9 @@ pub(crate) unsafe extern "sysv64" fn vg_rsa_pkcs1_sign_precomputed_ifma(out: *mu
 lea rax, [rip + {vg_rsa_private_checked_precomputed_ifma}]
 .base64 "SImEJIgAAAA="
 call {vg_rsa_pkcs1_sign_precomputed_shared}
-.base64 "SIHEmAAAAMX578DF8e/Jxenv0sXh79vF2e/kxdHv7cXJ7/bFwe//xEE578DEQTHvycRBKe/SxEEh79vEQRnv5MRBEe/txEEJ7/bEQQHv/2Kh/UDvwGKh9UDvyWKh7UDv0mKh5UDv22Kh3UDv5GKh1UDv7WKhzUDv9mKhxUDv/2IBvUDvwGIBtUDvyWIBrUDv0mIBpUDv22IBnUDv5GIBlUDv7WIBjUDv9mIBhUDv/0Ux20iD7AhMiRwkSIHs8A8AALmADwAA"
+.base64 "SIHEmAAAAA=="
+call {vg_scrub_zero_evex}
+.base64 "RTHbSIPsCEyJHCRIgezwDwAAuYAPAAA="
 20:
 .base64 "xf5/RAxQxf5/RAwwxf5/RAwQxf5/RAzwg8GA"
 jne 20b
@@ -104,6 +109,7 @@ jne 20b
 .p2align 6"#,
         vg_rsa_pkcs1_sign_precomputed_shared = sym super::rsa::vg_rsa_pkcs1_sign_precomputed_shared::vg_rsa_pkcs1_sign_precomputed_shared,
         vg_rsa_private_checked_precomputed_ifma = sym super::rsa::vg_rsa_private_checked_precomputed_ifma::vg_rsa_private_checked_precomputed_ifma,
+        vg_scrub_zero_evex = sym crate::scrub_zero::vg_scrub_zero_evex,
     )
 }
 
@@ -148,7 +154,9 @@ pub(crate) unsafe extern "sysv64" fn vg_rsa_pkcs1_sign_precomputed_adx(out: *mut
 lea rax, [rip + {vg_rsa_private_checked_precomputed_adx}]
 .base64 "SImEJIgAAAA="
 call {vg_rsa_pkcs1_sign_precomputed_shared}
-.base64 "SIHEmAAAAMX578DF8e/Jxenv0sXh79vF2e/kxdHv7cXJ7/bFwe//xEE578DEQTHvycRBKe/SxEEh79vEQRnv5MRBEe/txEEJ7/bEQQHv/0Ux20iD7AhMiRwkSIHs8A8AALmADwAA"
+.base64 "SIHEmAAAAA=="
+call {vg_scrub_zero_avx}
+.base64 "RTHbSIPsCEyJHCRIgezwDwAAuYAPAAA="
 20:
 .base64 "xf5/RAxQxf5/RAwwxf5/RAwQxf5/RAzwg8GA"
 jne 20b
@@ -156,6 +164,7 @@ jne 20b
 .p2align 6"#,
         vg_rsa_pkcs1_sign_precomputed_shared = sym super::rsa::vg_rsa_pkcs1_sign_precomputed_shared::vg_rsa_pkcs1_sign_precomputed_shared,
         vg_rsa_private_checked_precomputed_adx = sym super::rsa::vg_rsa_private_checked_precomputed_adx::vg_rsa_private_checked_precomputed_adx,
+        vg_scrub_zero_avx = sym crate::scrub_zero::vg_scrub_zero_avx,
     )
 }
 
@@ -196,7 +205,9 @@ pub(crate) unsafe extern "sysv64" fn vg_rsa_pkcs1_sign_precomputed(out: *mut u8,
 lea rax, [rip + {vg_rsa_private_checked_precomputed}]
 .base64 "SImEJIgAAAA="
 call {vg_rsa_pkcs1_sign_precomputed_shared}
-.base64 "SIHEmAAAAGYP78BmD+/JZg/v0mYP79tmD+/kZg/v7WYP7/ZmD+//ZkUP78BmRQ/vyWZFD+/SZkUP79tmRQ/v5GZFD+/tZkUP7/ZmRQ/v/0Ux20iD7AhMiRwkSIHs8A8AALnADwAA"
+.base64 "SIHEmAAAAA=="
+call {vg_scrub_zero_sse}
+.base64 "RTHbSIPsCEyJHCRIgezwDwAAucAPAAA="
 20:
 .base64 "8w9/RAwg8w9/RAwQ8w9/BAzzD39EDPCD6UA="
 jne 20b
@@ -204,6 +215,7 @@ jne 20b
 .p2align 6"#,
         vg_rsa_pkcs1_sign_precomputed_shared = sym super::rsa::vg_rsa_pkcs1_sign_precomputed_shared::vg_rsa_pkcs1_sign_precomputed_shared,
         vg_rsa_private_checked_precomputed = sym super::rsa::vg_rsa_private_checked_precomputed::vg_rsa_private_checked_precomputed,
+        vg_scrub_zero_sse = sym crate::scrub_zero::vg_scrub_zero_sse,
     )
 }
 
@@ -244,7 +256,9 @@ pub(crate) unsafe extern "sysv64" fn vg_rsa_pkcs1_verify_precomputed_ifma(n: *co
 lea rax, [rip + {vg_rsa_public_precomputed_checked_ifma}]
 .base64 "SIlEJDg="
 call {vg_rsa_pkcs1_verify_precomputed_shared}
-.base64 "SIPESMX578DF8e/Jxenv0sXh79vF2e/kxdHv7cXJ7/bFwe//xEE578DEQTHvycRBKe/SxEEh79vEQRnv5MRBEe/txEEJ7/bEQQHv/2Kh/UDvwGKh9UDvyWKh7UDv0mKh5UDv22Kh3UDv5GKh1UDv7WKhzUDv9mKhxUDv/2IBvUDvwGIBtUDvyWIBrUDv0mIBpUDv22IBnUDv5GIBlUDv7WIBjUDv9mIBhUDv/0Ux20iD7AhMiRwkSIHssAgAALmACAAA"
+.base64 "SIPESA=="
+call {vg_scrub_zero_evex}
+.base64 "RTHbSIPsCEyJHCRIgeywCAAAuYAIAAA="
 20:
 .base64 "xf5/RAwQxf5/RAzwxf5/RAzQxf5/RAywg8GA"
 jne 20b
@@ -252,6 +266,7 @@ jne 20b
 .p2align 6"#,
         vg_rsa_pkcs1_verify_precomputed_shared = sym super::rsa::vg_rsa_pkcs1_verify_precomputed_shared::vg_rsa_pkcs1_verify_precomputed_shared,
         vg_rsa_public_precomputed_checked_ifma = sym super::rsa::vg_rsa_public_precomputed_checked_ifma::vg_rsa_public_precomputed_checked_ifma,
+        vg_scrub_zero_evex = sym crate::scrub_zero::vg_scrub_zero_evex,
     )
 }
 
@@ -293,7 +308,9 @@ pub(crate) unsafe extern "sysv64" fn vg_rsa_pkcs1_recover_precomputed_ifma(out: 
 lea rax, [rip + {vg_rsa_public_precomputed_checked_ifma}]
 .base64 "SIlEJDg="
 call {vg_rsa_pkcs1_recover_precomputed_shared}
-.base64 "SIPESMX578DF8e/Jxenv0sXh79vF2e/kxdHv7cXJ7/bFwe//xEE578DEQTHvycRBKe/SxEEh79vEQRnv5MRBEe/txEEJ7/bEQQHv/2Kh/UDvwGKh9UDvyWKh7UDv0mKh5UDv22Kh3UDv5GKh1UDv7WKhzUDv9mKhxUDv/2IBvUDvwGIBtUDvyWIBrUDv0mIBpUDv22IBnUDv5GIBlUDv7WIBjUDv9mIBhUDv/0Ux20iD7AhMiRwkSIHssAgAALmACAAA"
+.base64 "SIPESA=="
+call {vg_scrub_zero_evex}
+.base64 "RTHbSIPsCEyJHCRIgeywCAAAuYAIAAA="
 20:
 .base64 "xf5/RAwQxf5/RAzwxf5/RAzQxf5/RAywg8GA"
 jne 20b
@@ -301,6 +318,7 @@ jne 20b
 .p2align 6"#,
         vg_rsa_pkcs1_recover_precomputed_shared = sym super::rsa::vg_rsa_pkcs1_recover_precomputed_shared::vg_rsa_pkcs1_recover_precomputed_shared,
         vg_rsa_public_precomputed_checked_ifma = sym super::rsa::vg_rsa_public_precomputed_checked_ifma::vg_rsa_public_precomputed_checked_ifma,
+        vg_scrub_zero_evex = sym crate::scrub_zero::vg_scrub_zero_evex,
     )
 }
 
@@ -341,7 +359,9 @@ pub(crate) unsafe extern "sysv64" fn vg_rsa_pkcs1_verify_precomputed_adx(n: *con
 lea rax, [rip + {vg_rsa_public_precomputed_checked_adx}]
 .base64 "SIlEJDg="
 call {vg_rsa_pkcs1_verify_precomputed_shared}
-.base64 "SIPESGYP78BmD+/JZg/v0mYP79tmD+/kZg/v7WYP7/ZmD+//ZkUP78BmRQ/vyWZFD+/SZkUP79tmRQ/v5GZFD+/tZkUP7/ZmRQ/v/0Ux20iD7AhMiRwkSIHssAgAALmACAAA"
+.base64 "SIPESA=="
+call {vg_scrub_zero_sse}
+.base64 "RTHbSIPsCEyJHCRIgeywCAAAuYAIAAA="
 20:
 .base64 "8w9/RAwg8w9/RAwQ8w9/BAzzD39EDPCD6UA="
 jne 20b
@@ -349,6 +369,7 @@ jne 20b
 .p2align 6"#,
         vg_rsa_pkcs1_verify_precomputed_shared = sym super::rsa::vg_rsa_pkcs1_verify_precomputed_shared::vg_rsa_pkcs1_verify_precomputed_shared,
         vg_rsa_public_precomputed_checked_adx = sym super::rsa::vg_rsa_public_precomputed_checked_adx::vg_rsa_public_precomputed_checked_adx,
+        vg_scrub_zero_sse = sym crate::scrub_zero::vg_scrub_zero_sse,
     )
 }
 
@@ -390,7 +411,9 @@ pub(crate) unsafe extern "sysv64" fn vg_rsa_pkcs1_recover_precomputed_adx(out: *
 lea rax, [rip + {vg_rsa_public_precomputed_checked_adx}]
 .base64 "SIlEJDg="
 call {vg_rsa_pkcs1_recover_precomputed_shared}
-.base64 "SIPESGYP78BmD+/JZg/v0mYP79tmD+/kZg/v7WYP7/ZmD+//ZkUP78BmRQ/vyWZFD+/SZkUP79tmRQ/v5GZFD+/tZkUP7/ZmRQ/v/0Ux20iD7AhMiRwkSIHssAgAALmACAAA"
+.base64 "SIPESA=="
+call {vg_scrub_zero_sse}
+.base64 "RTHbSIPsCEyJHCRIgeywCAAAuYAIAAA="
 20:
 .base64 "8w9/RAwg8w9/RAwQ8w9/BAzzD39EDPCD6UA="
 jne 20b
@@ -398,6 +421,7 @@ jne 20b
 .p2align 6"#,
         vg_rsa_pkcs1_recover_precomputed_shared = sym super::rsa::vg_rsa_pkcs1_recover_precomputed_shared::vg_rsa_pkcs1_recover_precomputed_shared,
         vg_rsa_public_precomputed_checked_adx = sym super::rsa::vg_rsa_public_precomputed_checked_adx::vg_rsa_public_precomputed_checked_adx,
+        vg_scrub_zero_sse = sym crate::scrub_zero::vg_scrub_zero_sse,
     )
 }
 
@@ -434,7 +458,9 @@ pub(crate) unsafe extern "sysv64" fn vg_rsa_pkcs1_verify_precomputed(n: *const u
 lea rax, [rip + {vg_rsa_public_precomputed_checked}]
 .base64 "SIlEJDg="
 call {vg_rsa_pkcs1_verify_precomputed_shared}
-.base64 "SIPESGYP78BmD+/JZg/v0mYP79tmD+/kZg/v7WYP7/ZmD+//ZkUP78BmRQ/vyWZFD+/SZkUP79tmRQ/v5GZFD+/tZkUP7/ZmRQ/v/0Ux20iD7AhMiRwkSIHssAgAALmACAAA"
+.base64 "SIPESA=="
+call {vg_scrub_zero_sse}
+.base64 "RTHbSIPsCEyJHCRIgeywCAAAuYAIAAA="
 20:
 .base64 "8w9/RAwg8w9/RAwQ8w9/BAzzD39EDPCD6UA="
 jne 20b
@@ -442,6 +468,7 @@ jne 20b
 .p2align 6"#,
         vg_rsa_pkcs1_verify_precomputed_shared = sym super::rsa::vg_rsa_pkcs1_verify_precomputed_shared::vg_rsa_pkcs1_verify_precomputed_shared,
         vg_rsa_public_precomputed_checked = sym super::rsa::vg_rsa_public_precomputed_checked::vg_rsa_public_precomputed_checked,
+        vg_scrub_zero_sse = sym crate::scrub_zero::vg_scrub_zero_sse,
     )
 }
 
@@ -479,7 +506,9 @@ pub(crate) unsafe extern "sysv64" fn vg_rsa_pkcs1_recover_precomputed(out: *mut 
 lea rax, [rip + {vg_rsa_public_precomputed_checked}]
 .base64 "SIlEJDg="
 call {vg_rsa_pkcs1_recover_precomputed_shared}
-.base64 "SIPESGYP78BmD+/JZg/v0mYP79tmD+/kZg/v7WYP7/ZmD+//ZkUP78BmRQ/vyWZFD+/SZkUP79tmRQ/v5GZFD+/tZkUP7/ZmRQ/v/0Ux20iD7AhMiRwkSIHssAgAALmACAAA"
+.base64 "SIPESA=="
+call {vg_scrub_zero_sse}
+.base64 "RTHbSIPsCEyJHCRIgeywCAAAuYAIAAA="
 20:
 .base64 "8w9/RAwg8w9/RAwQ8w9/BAzzD39EDPCD6UA="
 jne 20b
@@ -487,5 +516,6 @@ jne 20b
 .p2align 6"#,
         vg_rsa_pkcs1_recover_precomputed_shared = sym super::rsa::vg_rsa_pkcs1_recover_precomputed_shared::vg_rsa_pkcs1_recover_precomputed_shared,
         vg_rsa_public_precomputed_checked = sym super::rsa::vg_rsa_public_precomputed_checked::vg_rsa_public_precomputed_checked,
+        vg_scrub_zero_sse = sym crate::scrub_zero::vg_scrub_zero_sse,
     )
 }

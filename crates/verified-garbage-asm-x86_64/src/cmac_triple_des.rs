@@ -32,9 +32,12 @@ jmp 21f
 jne 22b
 .base64 "SYnuSYHugAEAADHA"
 call {vg_cmac_triple_des_block}
-.base64 "SInBSMHpPzHSSCnKSIPiG0gBwEgx0EiJwUgPyUiJTQBIicFIwek/MdJIKcpIg+IbSAHASDHQSInBSA/JSIlNCEmLXzBJi284TYtnQE2Lb0hNi3dQTYt/WEiD7IBmD+/AZg/vyWYP79JmD+/bZg/v5GYP7+1mD+/2Zg/v/2ZFD+/AZkUP78lmRQ/v0mZFD+/bZkUP7+RmRQ/v7WZFD+/2ZkUP7/9FMdtIg+wITIkcJEiDxIDzD39EJHDzD39EJGDzD39EJFDzD39EJEDzD39EJDDzD39EJCDzD39EJBDzD38EJEiD7IBIg8QIMcAxyTHSMfYx/0UxwEUxyUUx0sM="
+.base64 "SInBSMHpPzHSSCnKSIPiG0gBwEgx0EiJwUgPyUiJTQBIicFIwek/MdJIKcpIg+IbSAHASDHQSInBSA/JSIlNCEmLXzBJi284TYtnQE2Lb0hNi3dQTYt/WEiD7IA="
+call {vg_scrub_zero_sse}
+.base64 "RTHbSIPsCEyJHCRIg8SA8w9/RCRw8w9/RCRg8w9/RCRQ8w9/RCRA8w9/RCQw8w9/RCQg8w9/RCQQ8w9/BCRIg+yASIPECDHAMckx0jH2Mf9FMcBFMclFMdLD"
 .p2align 6"#,
         vg_cmac_triple_des_block = sym super::cmac_triple_des::vg_cmac_triple_des_block::vg_cmac_triple_des_block,
+        vg_scrub_zero_sse = sym crate::scrub_zero::vg_scrub_zero_sse,
     )
 }
 
@@ -102,9 +105,12 @@ je 212f
 .base64 "Qw+2RBUAQogEEkmDwgFJOco="
 jne 213b
 212:
-.base64 "SYtfeE2Lp4AAAABNi6+IAAAATYu3kAAAAE2Lv5gAAABIgcSoAAAAZg/vwGYP78lmD+/SZg/v22YP7+RmD+/tZg/v9mYP7/9mRQ/vwGZFD+/JZkUP79JmRQ/v22ZFD+/kZkUP7+1mRQ/v9mZFD+//RTHbSIPsCEyJHCRIgeyoAAAA8w9/hCSYAAAA8w9/hCSIAAAA8w9/RCR48w9/RCRo8w9/RCRY8w9/RCRI8w9/RCQ48w9/RCQo8w9/RCQY8w9/RCQISIHEqAAAAEiDxAgxwDHJMdIx9jH/RTHARTHJRTHSww=="
+.base64 "SYtfeE2Lp4AAAABNi6+IAAAATYu3kAAAAE2Lv5gAAABIgcSoAAAA"
+call {vg_scrub_zero_sse}
+.base64 "RTHbSIPsCEyJHCRIgeyoAAAA8w9/hCSYAAAA8w9/hCSIAAAA8w9/RCR48w9/RCRo8w9/RCRY8w9/RCRI8w9/RCQ48w9/RCQo8w9/RCQY8w9/RCQISIHEqAAAAEiDxAgxwDHJMdIx9jH/RTHARTHJRTHSww=="
 .p2align 6"#,
         vg_cmac_triple_des_block = sym super::cmac_triple_des::vg_cmac_triple_des_block::vg_cmac_triple_des_block,
+        vg_scrub_zero_sse = sym crate::scrub_zero::vg_scrub_zero_sse,
     )
 }
 
@@ -144,9 +150,12 @@ jmp 22f
 22:
 .base64 "SDNFAEgPyA=="
 call {vg_cmac_triple_des_block}
-.base64 "SA/ISIlFAEmLXzBJi284TYtnQE2Lb0hNi3dQTYt/WEiD7IBmD+/AZg/vyWYP79JmD+/bZg/v5GYP7+1mD+/2Zg/v/2ZFD+/AZkUP78lmRQ/v0mZFD+/bZkUP7+RmRQ/v7WZFD+/2ZkUP7/9FMdtIg+wITIkcJEiDxIDzD39EJHDzD39EJGDzD39EJFDzD39EJEDzD39EJDDzD39EJCDzD39EJBDzD38EJEiD7IBIg8QIMcAxyTHSMfYx/0UxwEUxyUUx0sM="
+.base64 "SA/ISIlFAEmLXzBJi284TYtnQE2Lb0hNi3dQTYt/WEiD7IA="
+call {vg_scrub_zero_sse}
+.base64 "RTHbSIPsCEyJHCRIg8SA8w9/RCRw8w9/RCRg8w9/RCRQ8w9/RCRA8w9/RCQw8w9/RCQg8w9/RCQQ8w9/BCRIg+yASIPECDHAMckx0jH2Mf9FMcBFMclFMdLD"
 .p2align 6"#,
         vg_cmac_triple_des_block = sym super::cmac_triple_des::vg_cmac_triple_des_block::vg_cmac_triple_des_block,
+        vg_scrub_zero_sse = sym crate::scrub_zero::vg_scrub_zero_sse,
     )
 }
 
