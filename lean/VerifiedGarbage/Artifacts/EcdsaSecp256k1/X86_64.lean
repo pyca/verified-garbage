@@ -74,6 +74,7 @@ import VerifiedGarbage.Proof.Secp256k1.X86_64.Law
 import VerifiedGarbage.Proof.Weierstrass.X86_64.InvInterface
 import VerifiedGarbage.Proof.Ecdsa.Rfc6979.X86_64.Secp256k1
 import VerifiedGarbage.Proof.Variants.MdHash.X86_64
+import VerifiedGarbage.Impl.Ecdsa.Rfc6979.X86_64.Shared
 import VerifiedGarbage.Proof.Framework.SpecApis
 
 /-! # ECDSA over secp256k1 (FIPS 186-5) on x86-64 -/
@@ -82,7 +83,7 @@ import VerifiedGarbage.Proof.Framework.SpecApis
 namespace VG.Artifacts.EcdsaSecp256k1.X86_64.Rfc6979
 
 open VG.Proof.Secp256k1.X86_64 (hasLaw)
-open VG.Proof.Ecdsa.Rfc6979.X86_64 (signCodeT OK secp256k1 secp256k1T_verified signCode_sp)
+open VG.Proof.Ecdsa.Rfc6979.X86_64 (signCodeT OK secp256k1 signCode_sp)
 open VG.Proof.HmacTable.X86_64 (tables names)
 
 def artifactsFor (vs : List Proof.Pbkdf2.Md.X86_64.MdHash)
@@ -90,7 +91,7 @@ def artifactsFor (vs : List Proof.Pbkdf2.Md.X86_64.MdHash)
   if hv : OK vs then [
     Spec.Ecdsa.Rfc6979.Curves.secp256k1SignApi.artifact X86_64.target
       { tables := [("hmac", tables vs)]
-        code := Impl.Ecdsa.Rfc6979.X86_64.Fn.sign (Proof.Ecdsa.Rfc6979.X86_64.cfgT (secp256k1 hasLaw.law hasLaw.inv) Spec.Ecdsa.Rfc6979.Curves.secp256k1.tries vs)
+        code := Impl.Ecdsa.Rfc6979.X86_64.Shared.Fn.sign (Proof.Ecdsa.Rfc6979.X86_64.cfgT (secp256k1 hasLaw.law hasLaw.inv) Spec.Ecdsa.Rfc6979.Curves.secp256k1.tries vs)
         verified := Proof.Ecdsa.Rfc6979.X86_64.secp256k1T_scrubbed hasLaw.law hasLaw.inv vs hv hu
         spSafe := Proof.Ecdsa.Rfc6979.X86_64.secp256k1T_spSafe hasLaw.law hasLaw.inv vs }]
   else []

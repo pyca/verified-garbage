@@ -477,10 +477,4 @@ open VG.Impl.Scrub.X86_64 (scrubAll)
 /-- `vg_ecdsa_<curve>_sign`, with the configuration `c`, as emitted: its code, then its cleanup. -/
 def sign (c : Cfg) : Prog isa := scrubAll .sse 32 c.stack (_root_.VG.Impl.Ecdsa.Rfc6979.X86_64.signCode c)
 
-/-- `sign`, for a signature that uses `EVEX` instructions. -/
-def signEvex (c : Cfg) : Prog isa := scrubAll .evex 32 c.stack (_root_.VG.Impl.Ecdsa.Rfc6979.X86_64.signCode c)
-
-/-- `sign`, for a signature that uses `VEX.256` instructions. -/
-def signAvx (c : Cfg) : Prog isa := scrubAll .avx 32 c.stack (_root_.VG.Impl.Ecdsa.Rfc6979.X86_64.signCode c)
-
 end VG.Impl.Ecdsa.Rfc6979.X86_64.Fn
