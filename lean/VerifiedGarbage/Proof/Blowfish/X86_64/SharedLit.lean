@@ -19,7 +19,7 @@ meta import VerifiedGarbage.Proof.Framework.RegionsSub
 meta import VerifiedGarbage.Proof.Framework.Taint
 meta import VerifiedGarbage.Proof.Framework.X86_64.Lit
 
-/-! # Blowfish's modes calling the core's shared code, as literals, and their inlined forms -/
+/-! # Blowfish's modes calling the core's shared code, as literals, and their inlined forms, and key expansion's -/
 
 @[expose] public section
 
@@ -55,5 +55,7 @@ theorem cfbEncryptFinal_inlineAll : Shared.cfbEncryptFinal.inlineAll = cfbEncryp
 theorem cfbDecryptFinal_inlineAll : Shared.cfbDecryptFinal.inlineAll = cfbDecryptFinal.inlineAll := by kernel_rfl
 
 theorem ofbFinal_inlineAll : Shared.ofbFinal.inlineAll = ofbFinal.inlineAll := by kernel_rfl
+
+theorem expandKey_inlineAll : Shared.expandKey.inlineAll = expandKey.inlineAll := by kernel_rfl
 
 end VG.Proof.Blowfish.X86_64.Shared

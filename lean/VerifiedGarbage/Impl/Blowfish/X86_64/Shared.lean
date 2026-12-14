@@ -4,11 +4,13 @@ public import VerifiedGarbage.Impl.Blowfish.X86_64.FbFinal
 public import VerifiedGarbage.Impl.Blowfish.X86_64.Modes
 
 /-!
-# Blowfish's modes on x86-64, sharing the core's code
+# Blowfish on x86-64, sharing code
 
 The modes of `Modes.lean` and `FbFinal.lean` as emitted: each calls the
 core's parts, functions that all of them share, where the functions there,
-which the proofs run, hold them inline.
+which the proofs run, hold them inline. Key expansion likewise calls one
+function for its 521 encryptions, where `Impl.Blowfish.X86_64.expandKey`
+holds that code inline twice.
 -/
 
 @[expose] public section
@@ -47,5 +49,30 @@ def cfbDecryptFinal : Prog isa := (core true).fbFinal .cfbDec modeRegs
 
 /-- `vg_blowfish_ofb_final`. -/
 def ofbFinal : Prog isa := (core true).fbFinal .ofb modeRegs
+
+/-- Key expansion's encryption of the halves under the schedule at `rdx`. -/
+def keyCrypt : Prog isa := .call "vg_blowfish_key_encrypt" (cipher .rdx true)
+
+/-- `Impl.Blowfish.X86_64.encryptP`, calling `keyCrypt`. -/
+def encryptP : Prog isa :=
+  .seq (.block [.mov32 .rdi (.imm 0), .mov32 .rsi (.imm 9)])
+    (.loop (.seq keyCrypt (.block (storeP ++ ([.alu .add .rdi (.imm 8),
+        .alu .sub .rsi (.imm 1)] : List Instr))))
+      .ne)
+
+/-- `Impl.Blowfish.X86_64.encryptS`, calling `keyCrypt`. -/
+def encryptS : Prog isa :=
+  .seq (.block [.mov32 .rdi (.imm 0), .mov32 .rsi (.imm 512)])
+    (.loop (.seq keyCrypt
+        (.seq (.block (storeS ++ ([.alu .add .rdi (.imm 2), .alu .test .rdi (.imm 255)] : List Instr)))
+          (.seq (.ite .e (.block [.alu .add .rdi (.imm 768)]) (.block []))
+            (.block [.alu .sub .rsi (.imm 1)]))))
+      .ne)
+
+/-- `vg_blowfish_expand_key`. -/
+def expandKey : Prog isa :=
+  .seq (.block initSchedule)
+    (.seq keyP
+      (.seq (.block (constants ++ [bin .pxor xL xL, bin .pxor xR xR])) (.seq encryptP encryptS)))
 
 end VG.Impl.Blowfish.X86_64.Shared

@@ -40,6 +40,8 @@ meta import VerifiedGarbage.Proof.Blowfish.X86_64.Lit
 meta import VerifiedGarbage.Proof.Blowfish.X86_64.ModesLit
 meta import VerifiedGarbage.Proof.Blowfish.X86_64.FbFinalLit
 import VerifiedGarbage.Proof.Blowfish.ScrubLocal
+import VerifiedGarbage.Proof.Blowfish.X86_64.SharedLit
+import VerifiedGarbage.Proof.Framework.X86_64.CallRecut
 meta import VerifiedGarbage.Proof.Blowfish.ScrubLocal
 public import VerifiedGarbage.Impl.StackScratch.X86_64
 public import VerifiedGarbage.Proof.Framework.X86_64.Depth
@@ -1487,19 +1489,23 @@ def expandKeyFrameSat : State where
   rd := [⟨0x1000, 16⟩]
   wr := [⟨0x2000, 4168⟩]
 
-theorem expandKeyFrameSat_pre : ∃ s, (Spec.Blowfish.expandKeyContract X86_64.abi 40).pre s := by
+theorem expandKeyFrameSat_pre : ∃ s, (Spec.Blowfish.expandKeyContract X86_64.abi 48).pre s := by
   implies_sat [Spec.Blowfish.expandKeyContract, Spec.Blowfish.expandKeySig, Spec.Blowfish.expandKeyPre,
     Spec.Blowfish.expandKeyPost, Spec.Blowfish.validKey, X86_64.abi, X86_64.argRegs] [expandKeyFrameSat]
     using expandKeyFrameSat
 
+/-- Key expansion as emitted, calling its encryption (`Impl.Blowfish.X86_64.Shared.expandKey`),
+in its frame: once inlined, it is the code proven (`Shared.expandKey_inlineAll`), and the call
+takes the 8 bytes of its return address below the frame. -/
 theorem expandKey_framed :
     Verified X86_64.target
-      (Impl.StackScratch.X86_64.withStackScratchWiped 40 .rcx 4 Impl.Blowfish.X86_64.expandKey)
-      (Spec.Blowfish.expandKeyContract X86_64.abi 40) :=
-  X86_64.Verified.stackScratchWiped (sig := Spec.Blowfish.expandKeySig) (nm := "scratch") (e := .u64)
+      (Impl.StackScratch.X86_64.withStackScratchWiped 40 .rcx 4 Impl.Blowfish.X86_64.Shared.expandKey)
+      (Spec.Blowfish.expandKeyContract X86_64.abi 48) :=
+  X86_64.Verified.stackScratchWipedRecut (sig := Spec.Blowfish.expandKeySig) (nm := "scratch") (e := .u64)
     (n := 4) (pre := Spec.Blowfish.expandKeyPre X86_64.abi.ptrBits)
     (post := Spec.Blowfish.expandKeyPost X86_64.abi.ptrBits) (wa := false) (stack := 0)
-    (bytes := 40) expandKey_verified (by decide) (by decide) (by decide)
+    (bytes := 40) (old := Impl.Blowfish.X86_64.expandKey) (d := 0) (by decide +kernel) (by decide +kernel)
+    Shared.expandKey_inlineAll expandKey_verified (by decide) (by decide) (by decide) (by decide)
     (Code.all_of_spTest (by decide +kernel)) (by decide +kernel) (by decide)
     (Proof.Blowfish.expandKeyPostOut_local _) expandKeyFrameSat_pre
 
@@ -1710,7 +1716,7 @@ theorem ofbFinalOut (stack : Nat) : PostOut (ofbFinalContract X86_64.abi stack) 
 
 /-- `vg_blowfish_expand_key`'s code. -/
 abbrev expandKeyCode : Prog isa :=
-  Impl.StackScratch.X86_64.withStackScratchWiped 40 .rcx 4 Impl.Blowfish.X86_64.expandKey
+  Impl.StackScratch.X86_64.withStackScratchWiped 40 .rcx 4 Impl.Blowfish.X86_64.Shared.expandKey
 
 /-- `vg_blowfish_ecb_encrypt`'s code. -/
 abbrev ecbEncryptCode : Prog isa :=
@@ -1754,13 +1760,13 @@ abbrev ofbFinalCode : Prog isa :=
 
 /-! ## The functions as emitted -/
 
-theorem expandKey_codeSp : (Impl.StackScratch.X86_64.withStackScratchWiped 40 .rcx 4 Impl.Blowfish.X86_64.expandKey).all (fun i => !VG.X86_64.isa.writesSp i) = true := by
+theorem expandKey_codeSp : (Impl.StackScratch.X86_64.withStackScratchWiped 40 .rcx 4 Impl.Blowfish.X86_64.Shared.expandKey).all (fun i => !VG.X86_64.isa.writesSp i) = true := by
   sp_safe
 
 /-- The residue analyses of the functions' code, in one kernel evaluation
 (`taint_decide_sels`), which analyses the code they share once. -/
 theorem residue :
-    SelResidue Spec.Blowfish.expandKeyApi.sig 40 [] [(0, 1)] expandKeyCode ∧
+    SelResidue Spec.Blowfish.expandKeyApi.sig 48 [] [(8, 1)] expandKeyCode ∧
     SelResidue Spec.Blowfish.ecbEncryptApi.sig 264 [] [(0, 17)] ecbEncryptCode ∧
     SelResidue Spec.Blowfish.ecbDecryptApi.sig 264 [] [(0, 17)] ecbDecryptCode ∧
     SelResidue Spec.Blowfish.cbcEncryptChainedApi.sig 104 [] [(0, 1)] cbcEncryptCode ∧
@@ -1776,13 +1782,13 @@ theorem residue :
 /-- `Spec.Blowfish.expandKeyApi`'s function as emitted (`Impl.Blowfish.X86_64.Fn.expandKey`) meets its contract in
 constant time and returns without secret residue. -/
 theorem expandKey_scrubbed :
-    VerifiedScrubbed target Impl.Blowfish.X86_64.Fn.expandKey (Spec.Blowfish.expandKeyApi.contract X86_64.abi 40) 0 :=
+    VerifiedScrubbed target Impl.Blowfish.X86_64.Fn.expandKey (Spec.Blowfish.expandKeyApi.contract X86_64.abi 48) 0 :=
   verifiedScrubbedSel (api := Spec.Blowfish.expandKeyApi)
     { code := expandKeyCode
-      stack := 40
+      stack := 48
       verified := Proof.Blowfish.X86_64.expandKey_framed
       spSafe := expandKey_codeSp }
-    .sse [(0, 1)] (expandKeyOut _) (RScrub.pubOk_nil _) residue.1.choose_spec
+    .sse [(8, 1)] (expandKeyOut _) (RScrub.pubOk_nil _) residue.1.choose_spec
 
 theorem expandKey_spSafe : Impl.Blowfish.X86_64.Fn.expandKey.all (fun i => !VG.X86_64.isa.writesSp i) = true :=
   scrubKs_spSafe expandKey_codeSp

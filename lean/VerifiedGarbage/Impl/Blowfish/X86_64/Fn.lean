@@ -26,8 +26,8 @@ open VG.Impl.Scrub.X86_64 (scrubSel scrubAll)
 
 /-- `Spec.Blowfish.expandKeyApi`'s function as emitted. -/
 def expandKey : Prog isa :=
-  scrubSel .sse 0 40 [(0, 1)]
-    (Impl.StackScratch.X86_64.withStackScratchWiped 40 .rcx 4 Impl.Blowfish.X86_64.expandKey)
+  scrubSel .sse 0 48 [(8, 1)]
+    (Impl.StackScratch.X86_64.withStackScratchWiped 40 .rcx 4 Impl.Blowfish.X86_64.Shared.expandKey)
 
 /-- `Spec.Blowfish.ecbEncryptApi`'s function as emitted. -/
 def ecbEncrypt : Prog isa :=
