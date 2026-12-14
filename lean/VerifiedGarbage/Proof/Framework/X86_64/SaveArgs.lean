@@ -1,0 +1,666 @@
+module
+
+public import VerifiedGarbage.Proof.Framework.X86_64.StackArgScratchWipe
+public import VerifiedGarbage.Proof.Framework.X86_64.Save
+public import VerifiedGarbage.Impl.Save.X86_64Args
+import VerifiedGarbage.Proof.Framework.Offset
+import VerifiedGarbage.Proof.Framework.X86_64.Reduce
+import VerifiedGarbage.Proof.Framework.X86_64.Frame
+
+/-!
+# Saving `rbp` in a function with stack arguments (x86-64)
+
+`withSaveArgs b m c` runs the code `c` of a function with `m` arguments on
+the stack in a frame that saves `rbp` (`withSave`), and below it a frame of
+`b` bytes that holds a copy of the stack arguments where `c` reads them, 8
+bytes above its stack pointer, the frame's first quadword standing for its
+return address. `c` runs from the state after the copies with the
+permissions of its own contract (`narrowA`): the copies take the place of
+the argument area, which `c` no longer reaches. After `c` the copies are
+zeroed, so that two runs that agree on what is public leave the same bytes
+in the frame.
+
+The copies are memory the code reads on entry that the caller's state does
+not have there: as for `Verified.stackArgScratchL`, the precondition,
+postcondition and leak must read memory only within the function's buffers
+and its lists of slices (`hpre`, `hpost`, `hleak`), and the postcondition
+the memory on return only within them (`PostOut`).
+-/
+
+@[expose] public section
+
+namespace VG.X86_64
+
+open VG.Impl.StackScratch.X86_64 VG.Impl.Save.X86_64
+
+/-! ## The wipe and the flags -/
+
+/-- The memory after `wipeStoresAt off words` stores `v` from a state whose
+`rsp` is `sp`. -/
+def wipeMem (m : Mem) (sp : Addr) (off : Nat) (v : BitVec 64) : Nat → Mem
+  | 0 => m
+  | w + 1 => (wipeMem m sp off v w).writeW (sp + BitVec.ofNat 64 (off + 8 * w)) v
+
+theorem wipeStoresAt_runE (u : State) (off : Nat) : ∀ words,
+    (∀ k < words, InRegions u.wr (u.gpr .rsp + BitVec.ofNat 64 (off + 8 * k)) 8) →
+    execBlock isa (wipeStoresAt off words) u =
+      some ({ u with mem := wipeMem u.mem (u.gpr .rsp) off (u.gpr .r11) words },
+        wipeAtTrace (u.gpr .rsp) off words)
+  | 0, _ => rfl
+  | w + 1, hc => by
+    have he := wipeStoresAt_runE u off w fun k hk => hc k (by omega_using [hk])
+    have hin : InRegions u.wr (u.gpr .rsp + BitVec.ofNat 64 (off + 8 * w)) 8 := hc w (by omega_using [])
+    rw [wipeStoresAt_succ, execBlock_append, he]
+    simp only [Option.bind_some, execBlock, isa, reduceExec, State.store64, State.ea, BitVec.ofInt_natCast,
+      hin, ↓reduceIte, Option.map_some, addrs, List.map_cons, List.map_nil, List.append_nil,
+      wipeAtTrace, List.range_succ, List.map_append, wipeMem]
+
+/-- `wipeAt off words` from `u`: `r11` zero, and the quadwords at
+`rsp + off` zeroed. -/
+theorem wipeAt_runE (u : State) (off words : Nat)
+    (hc : ∀ k < words, InRegions u.wr (u.gpr .rsp + BitVec.ofNat 64 (off + 8 * k)) 8) :
+    execBlock isa (wipeAt off words) u =
+      some ({ u.setReg32 .r11 0 with mem := wipeMem u.mem (u.gpr .rsp) off 0 words },
+        wipeAtTrace (u.gpr .rsp) off words) := by
+  have he := wipeStoresAt_runE (u.setReg32 .r11 0) off words (by simpa [State.setReg32, State.setReg] using hc)
+  simp only [wipeAt, execBlock, isa, reduceExec, readSrc32, Option.map_some]
+  rw [he]
+  simp [addrs, srcAddrs, State.setReg32, State.setReg]
+
+/-- Outside the stores, the wipe leaves memory as it was. -/
+theorem wipeMem_out (m : Mem) (sp : Addr) (off : Nat) (v : BitVec 64) : ∀ w x,
+    (∀ k < w, ¬ (⟨sp + BitVec.ofNat 64 (off + 8 * k), 8⟩ : Region).Contains x 1) →
+    wipeMem m sp off v w x = m x
+  | 0, _, _ => rfl
+  | w + 1, x, h => by
+    have hw := h w (by omega_using [])
+    simp only [Region.Contains] at hw
+    simp only [wipeMem, Mem.writeW, Mem.write]
+    split
+    · rename_i hx; omega_using [hw, hx]
+    · exact wipeMem_out m sp off v w x fun k hk => h k (by omega_using [hk])
+
+/-- In the stores, the wipe of zeros leaves zero. -/
+theorem wipeMem_in (m : Mem) (sp : Addr) (off : Nat) : ∀ w x,
+    (∃ k < w, (⟨sp + BitVec.ofNat 64 (off + 8 * k), 8⟩ : Region).Contains x 1) →
+    wipeMem m sp off 0 w x = 0
+  | 0, _, ⟨_, hk, _⟩ => absurd hk (Nat.not_lt_zero _)
+  | w + 1, x, ⟨k, hk, hc⟩ => by
+    simp only [wipeMem, Mem.writeW, Mem.write]
+    split
+    · simp
+    · rename_i hn
+      rcases Nat.lt_or_ge k w with hkw | hkw
+      · exact wipeMem_in m sp off w x ⟨k, hkw, hc⟩
+      · obtain rfl : k = w := by omega_using [hk, hkw]
+        simp only [Region.Contains] at hc
+        exact absurd (by omega_using [hc]) hn
+
+/-- `xor r11d, r11d`: `r11` zero, and the flags those of a zero result. -/
+def zeroR11 (p : State) : State := (arithFlags p (0 : BitVec 32) false false).setReg32 .r11 0
+
+theorem zeroR11_run (p : State) :
+    execBlock isa [.alu32 .xor .r11 (.reg .r11)] p = some (zeroR11 p, []) := by
+  simp [execBlock, isa, reduceExec, execAlu32, readSrc32, zeroR11, addrs, srcAddrs]
+
+theorem zeroR11_flags (p : State) : FlagsDefined (zeroR11 p) := by
+  simp [FlagsDefined, zeroR11, arithFlags, State.setFlags, State.setReg32, State.setReg]
+
+/-! ## The states of the frame -/
+
+/-- The stack pointer after the push of `rbp` and the frame of `b` bytes. -/
+theorem rbp_sub (p : Addr) (b : Nat) :
+    p - BitVec.ofNat 64 (8 * [Reg.rbp].length) - BitVec.ofNat 64 b = p - BitVec.ofNat 64 (b + 8) := by
+  rw [BitVec.sub_sub, ← BitVec.ofNat_add]
+  simp only [List.length_cons, List.length_nil, Nat.zero_add, Nat.mul_one, Nat.add_comm 8 b]
+
+theorem sub_add_add (p : Addr) (a d : Nat) :
+    p - BitVec.ofNat 64 a + BitVec.ofNat 64 (a + d) = p + BitVec.ofNat 64 d := by
+  rw [BitVec.ofNat_add, ← BitVec.add_assoc, BitVec.sub_add_cancel]
+
+/-- The state the frame of the copies starts from: after the push of `rbp`
+(with the memory before it, `saveIn0`) and the frame's `subRsp b`. -/
+def argsIn (b : Nat) (s : State) : State := allocState b (saveIn0 [.rbp] s)
+
+theorem argsIn_rsp (b : Nat) (s : State) :
+    (argsIn b s).gpr .rsp = s.gpr .rsp - BitVec.ofNat 64 (b + 8) := by
+  rw [argsIn, allocState_rsp', saveIn0_gpr, saveIn_rsp, rbp_sub]
+
+theorem argsIn_gpr (b : Nat) (s : State) {q : Reg} (h : q ≠ .rsp) : (argsIn b s).gpr q = s.gpr q := by
+  rw [argsIn, allocState_gpr' _ _ h, saveIn0_gpr, saveIn_gpr _ h]
+
+theorem argsIn_rd (b : Nat) (s : State) : (argsIn b s).rd = s.rd := saveIn0_rd _ _
+
+theorem argsIn_wr (b : Nat) (s : State) :
+    (argsIn b s).wr = ⟨s.gpr .rsp - BitVec.ofNat 64 (b + 8), b⟩ :: s.wr := by
+  show ⟨(saveIn0 [.rbp] s).gpr .rsp - BitVec.ofNat 64 b, b⟩ :: (saveIn0 [.rbp] s).wr = _
+  rw [saveIn0_wr, saveIn0_gpr, saveIn_rsp, rbp_sub]
+
+theorem argsIn_mem (b : Nat) (s : State) : (argsIn b s).mem = s.mem := rfl
+
+theorem argsIn_mxcsr (b : Nat) (s : State) : (argsIn b s).mxcsr = s.mxcsr := saveIn0_mxcsr _ _
+
+theorem argsIn_unknowns (b : Nat) (s : State) : (argsIn b s).unknowns = s.unknowns :=
+  saveIn0_unknowns _ _
+
+theorem argsIn_syms (b : Nat) (s : State) : (argsIn b s).syms = s.syms := saveIn0_syms _ _
+
+/-- Where the copies of the stack arguments are: the argument area as `c`
+sees it. -/
+def argsCopy (sig : Sig) (b : Nat) (s : State) : Region :=
+  ⟨stackArgAddr (argsIn b s) 0, 8 * nStack sig⟩
+
+/-- The state after the copies. -/
+def argsCopied (sig : Sig) (b : Nat) (s : State) : State :=
+  copiedState (b + 8) (argsIn b s) (nStack sig)
+
+/-- The state `c` runs from: after the copies, with the permissions of its
+contract, whose argument area is the copies. -/
+def narrowA (sig : Sig) (b : Nat) (s : State) : State :=
+  (argsCopied sig b s).withRegions (s.rd.dropLast ++ [argsCopy sig b s]) s.wr
+
+/-- The copies, from the state after the frame's push. -/
+def argsCopies (b m : Nat) : List Instr := (List.range m).flatMap (copyArg (b + 8))
+
+/-- The code in the frame that saves `rbp`: the frame of the copies, then
+the flags defined. -/
+def argsFrame (b m : Nat) (c : Prog isa) : Prog isa :=
+  .seq (.frame (.subRsp b) (.seq (.block (argsCopies b m)) (.seq c (.block (wipeAt 8 m)))) (.addRsp b))
+    (.block [.alu32 .xor .r11 (.reg .r11)])
+
+theorem withSaveArgs_eq (b m : Nat) (c : Prog isa) :
+    withSaveArgs b m c = withSave [.rbp] (argsFrame b m c) := rfl
+
+/-- The state after the wipe, from the state `c` leaves. -/
+def argsWiped (sig : Sig) (b : Nat) (s s₃ : State) : State :=
+  { (s₃.withRegions (argsIn b s).rd (argsIn b s).wr).setReg32 .r11 0 with
+    mem := wipeMem s₃.mem (s₃.gpr .rsp) 8 0 (nStack sig) }
+
+/-- The state the code in the frame that saves `rbp` ends in. -/
+def argsEnd (sig : Sig) (b : Nat) (s s₃ : State) : State :=
+  zeroR11 (popState b (saveIn0 [.rbp] s) (argsWiped sig b s s₃))
+
+/-- The trace of the code in the frame that saves `rbp`, around `c`'s `t`. -/
+def argsTrace (sig : Sig) (b : Nat) (sp : Addr) (t : List Leak) : List Leak :=
+  copyTrace (b + 8) (sp - BitVec.ofNat 64 (b + 8)) (nStack sig) ++
+    (t ++ wipeAtTrace (sp - BitVec.ofNat 64 (b + 8)) 8 (nStack sig))
+
+section
+variable {sig : Sig} {pre : Curry (sig.words abi.ptrBits) (Mem → Prop)} {post : sig.Post abi.ptrBits}
+  {wa : Bool} {stack b : Nat} {leak : Option (Curry (sig.words abi.ptrBits) (Mem → List Nat))}
+
+/-- What the precondition with the frames' `b + 8` bytes gives of the
+stack. -/
+theorem argsRoom (hk : 6 ≤ (sig.words abi.ptrBits).length) {s : State}
+    (hs : (sig.contract abi pre post wa (stack + b + 8) leak).pre s) :
+    stack + b + 8 ≤ (s.gpr .rsp).toNat := by
+  rw [pre_args hk] at hs
+  obtain ⟨⟨hst, -⟩, -⟩ := hs
+  rcases hst with h | h <;> omega_using [h]
+
+/-- The copies run from `argsIn`: each stack argument is in the caller's
+argument area, which the state may read, and each copy in the frame. -/
+theorem argsCopies_run (hk : 6 ≤ (sig.words abi.ptrBits).length)
+    (hb : 8 * nStack sig + 8 ≤ b) (hb1 : b < 4096) {s : State}
+    (hs : (sig.contract abi pre post wa (stack + b + 8) leak).pre s) :
+    execBlock isa (argsCopies b (nStack sig)) (argsIn b s) =
+        some (argsCopied sig b s, copyTrace (b + 8) ((argsIn b s).gpr .rsp) (nStack sig)) ∧
+      Frame [argsCopy sig b s] s.mem (argsCopied sig b s).mem ∧
+      ∀ j < nStack sig, stackArg (argsCopied sig b s) j = stackArg s j := by
+  have hsb := argsRoom hk hs
+  rw [pre_args hk] at hs
+  obtain ⟨-, hrd, -, -, -, -, -⟩ := hs
+  have hesp := argsIn_rsp b s
+  have hsrc : ∀ j, (argsIn b s).gpr .rsp + BitVec.ofNat 64 (b + 8 + 8 + 8 * j) = stackArgAddr s j := fun j => by
+    rw [hesp, stackArgAddr, show b + 8 + 8 + 8 * j = (b + 8) + 8 * (j + 1) by omega_using [],
+      sub_add_add]
+  have hargs : ∀ j < nStack sig, InRegions ((argsIn b s).rd ++ (argsIn b s).wr) (stackArgAddr s j) 8 :=
+    fun j hj => by
+      have h0 : ¬ (sig.words abi.ptrBits).length - 6 = 0 := by simp only [nStack] at hj; omega_using [hj]
+      have hmem : (⟨stackArgAddr s 0, 8 * nStack sig⟩, false) ∈ allRegions sig s := by
+        simp [allRegions, argArea, h0]
+      have hc : (⟨stackArgAddr s 0, 8 * nStack sig⟩ : Region).Contains (stackArgAddr s j) 8 := by
+        simp only [stackArgAddr]
+        exact Offset.contains _ (d := 8 * (j + 1)) (n := 8) (e := 8 * (0 + 1)) (k := 8 * nStack sig)
+          (by omega_using []) (by omega_using [hj]) (by omega_using [hb, hsb])
+      refine ⟨_, List.mem_append_left _ ?_, hc⟩
+      rw [argsIn_rd, hrd]
+      exact List.mem_map.mpr ⟨_, List.mem_filter.mpr ⟨hmem, rfl⟩, rfl⟩
+  have hframe : ∀ j < nStack sig, InRegions (argsIn b s).wr ((argsIn b s).gpr .rsp + BitVec.ofNat 64 (8 + 8 * j)) 8 :=
+    fun j hj => ⟨_, by rw [argsIn_wr]; exact List.mem_cons_self .., by
+      rw [hesp]; exact Offset.contains_base _ (by omega_using [hb, hj]) (by omega_using [hb, hb1, hj])⟩
+  have hc := copies_run (bytes := b + 8) (u := argsIn b s) (nStack sig)
+    (fun j hj => by rw [hsrc]; exact hargs j hj) hframe
+  obtain ⟨f, hv⟩ := copiedState_mem (bytes := b + 8) (u := argsIn b s) (nStack sig)
+    (by omega_using [hb, hb1]) (by omega_using [hb])
+  refine ⟨hc, ?_, fun j hj => ?_⟩
+  · exact f
+  · show (argsCopied sig b s).mem.readW ((argsCopied sig b s).gpr .rsp + BitVec.ofNat 64 (8 * (j + 1))) 64 = _
+    rw [argsCopied, copiedState_rsp, show 8 * (j + 1) = 8 + 8 * j by omega_using [], hv j hj,
+      show b + 8 + 8 + 8 * j = b + 8 + 8 + 8 * j from rfl, hsrc]
+    rfl
+
+theorem argsCopy_eq (sig : Sig) (b : Nat) (s : State) :
+    argsCopy sig b s = ⟨s.gpr .rsp - BitVec.ofNat 64 b, 8 * nStack sig⟩ := by
+  simp only [argsCopy, stackArgAddr, argsIn_rsp]
+  rw [sub_add_ofNat _ (by omega_using [] : 8 * (0 + 1) ≤ b + 8),
+    show b + 8 - 8 * (0 + 1) = b by omega_using []]
+
+theorem narrowA_rsp (sig : Sig) (b : Nat) (s : State) :
+    (narrowA sig b s).gpr .rsp = s.gpr .rsp - BitVec.ofNat 64 (b + 8) := by
+  rw [narrowA, State.withRegions_gpr, argsCopied, copiedState_rsp, argsIn_rsp]
+
+theorem narrowA_gpr (sig : Sig) (b : Nat) (s : State) {q : Reg} (h₁ : q ≠ .rax) (h₂ : q ≠ .rsp) :
+    (narrowA sig b s).gpr q = s.gpr q := by
+  rw [narrowA, State.withRegions_gpr, argsCopied, copiedState_gpr _ _ h₁, argsIn_gpr _ _ h₂]
+
+theorem narrowA_mxcsr (sig : Sig) (b : Nat) (s : State) : (narrowA sig b s).mxcsr = s.mxcsr := by
+  rw [narrowA, State.withRegions_mxcsr, argsCopied, copiedState_mxcsr, argsIn_mxcsr]
+
+/-- The stack below `rsp` that the contract with the frames reserves holds
+the copies and the frames. -/
+theorem argsOut (hk : 6 ≤ (sig.words abi.ptrBits).length) {s : State}
+    (hs : (sig.contract abi pre post wa (stack + b + 8) leak).pre s) :
+    ∀ a ∈ bufRegions sig s, ∀ {x k : Nat}, x ≤ stack + b + 8 → stack + b + 8 - x + k ≤ stack + b + 8 →
+      a.1.Disjoint ⟨s.gpr .rsp - BitVec.ofNat 64 x, k⟩ := by
+  rw [pre_args hk] at hs
+  obtain ⟨-, -, -, -, hres, -, -⟩ := hs
+  have hbelow : below (s.gpr .rsp) (stack + b + 8) ∈
+      (⟨s.gpr .rsp, 8⟩ :: stackBelow (s.gpr .rsp) (stack + b + 8) : List Region) := by
+    rw [stackBelow_pos _ (by omega_using [])]; simp
+  intro a ha _ _ hx hk
+  exact (Region.Disjoint.symm (hres _ hbelow a (List.mem_append_left _ ha))).sub_right
+    (Offset.sub_below _ hx hk)
+
+/-- What `narrowA` keeps of `s`. -/
+theorem narrowA_facts (hk : 6 ≤ (sig.words abi.ptrBits).length)
+    (hb : 8 * nStack sig + 8 ≤ b) (hb1 : b < 4096) {s : State}
+    (hs : (sig.contract abi pre post wa (stack + b + 8) leak).pre s) :
+    allArgs sig (narrowA sig b s) = allArgs sig s ∧
+      Frame [argsCopy sig b s] s.mem (narrowA sig b s).mem := by
+  obtain ⟨-, hf, hargs⟩ := argsCopies_run hk hb hb1 hs
+  refine ⟨?_, hf⟩
+  rw [allArgs, allArgs, argRegs_map_congr (g := (narrowA sig b s).gpr) (g' := s.gpr)
+    fun q h₁ h₂ => narrowA_gpr sig b s h₁ h₂]
+  exact congrArg _ (List.map_congr_left fun j hj => hargs j (by simpa using hj))
+
+/-- The buffers and the lists of slices lie outside the copies: `narrowA`'s
+memory is `s`'s there. -/
+theorem narrowA_agreeL (hk : 6 ≤ (sig.words abi.ptrBits).length)
+    (hb : 8 * nStack sig + 8 ≤ b) (hb1 : b < 4096) {s : State}
+    (hs : (sig.contract abi pre post wa (stack + b + 8) leak).pre s) :
+    ∀ a ∈ bufRegions sig s, ∀ x, a.1.Contains x 1 → (narrowA sig b s).mem x = s.mem x := by
+  obtain ⟨-, hf⟩ := narrowA_facts hk hb hb1 hs
+  intro a ha x hx
+  refine hf x fun r hr hc => ?_
+  simp only [List.mem_singleton] at hr; subst hr
+  rw [argsCopy_eq] at hc
+  exact argsOut hk hs a ha (by omega_using []) (by omega_using [hb]) x hx hc
+
+theorem narrowA_agree (hk : 6 ≤ (sig.words abi.ptrBits).length)
+    (hb : 8 * nStack sig + 8 ≤ b) (hb1 : b < 4096) {s : State}
+    (hs : (sig.contract abi pre post wa (stack + b + 8) leak).pre s) :
+    ∀ a ∈ Sig.bufs sig.params (allArgs sig s), ∀ x, a.1.Contains x 1 →
+      (narrowA sig b s).mem x = s.mem x :=
+  fun a ha => narrowA_agreeL hk hb hb1 hs a (List.mem_append_left _ ha)
+
+theorem narrowA_agreeLists (hk : 6 ≤ (sig.words abi.ptrBits).length)
+    (hb : 8 * nStack sig + 8 ≤ b) (hb1 : b < 4096) {s : State}
+    (hs : (sig.contract abi pre post wa (stack + b + 8) leak).pre s) :
+    ∀ r ∈ Sig.lists 64 s.mem sig.params (allArgs sig s), ∀ x, r.Contains x 1 →
+      (narrowA sig b s).mem x = s.mem x :=
+  fun r hr => narrowA_agreeL hk hb hb1 hs (r, false) (List.mem_append_right _ (List.mem_map.mpr ⟨r, hr, rfl⟩))
+
+theorem narrowA_lists (hk : 6 ≤ (sig.words abi.ptrBits).length)
+    (hb : 8 * nStack sig + 8 ≤ b) (hb1 : b < 4096) {s : State}
+    (hs : (sig.contract abi pre post wa (stack + b + 8) leak).pre s) :
+    Sig.lists 64 (narrowA sig b s).mem sig.params (allArgs sig s) =
+      Sig.lists 64 s.mem sig.params (allArgs sig s) :=
+  (Sig.lists_eq_of_agree 64 fun r hr x hx => (narrowA_agreeLists hk hb hb1 hs r hr x hx).symm).symm
+
+theorem bufRegions_narrowA (hk : 6 ≤ (sig.words abi.ptrBits).length)
+    (hb : 8 * nStack sig + 8 ≤ b) (hb1 : b < 4096) {s : State}
+    (hs : (sig.contract abi pre post wa (stack + b + 8) leak).pre s) :
+    bufRegions sig (narrowA sig b s) = bufRegions sig s := by
+  rw [bufRegions, bufRegions, (narrowA_facts hk hb hb1 hs).1, narrowA_lists hk hb hb1 hs]
+
+/-- The regions of the contract in `narrowA`: the buffers, the lists of
+slices and the copies. -/
+theorem allRegions_narrowA (hk : 6 ≤ (sig.words abi.ptrBits).length) (hm : 0 < nStack sig)
+    (hb : 8 * nStack sig + 8 ≤ b) (hb1 : b < 4096) {s : State}
+    (hs : (sig.contract abi pre post wa (stack + b + 8) leak).pre s) :
+    allRegions sig (narrowA sig b s) = bufRegions sig s ++ [(argsCopy sig b s, false)] := by
+  have h0 : ¬ (sig.words abi.ptrBits).length - 6 = 0 := by simp only [nStack] at hm; omega_using [hm]
+  rw [allRegions, bufRegions_narrowA hk hb hb1 hs, argArea, ite_eq_right_of_eq_false _ _ (eq_false h0)]
+  simp only [argsCopy, stackArgAddr, narrowA, State.withRegions_gpr, argsCopied, copiedState_rsp]
+
+theorem allRegions_eq (hm : 0 < nStack sig) (s : State) :
+    allRegions sig s = bufRegions sig s ++ [(⟨stackArgAddr s 0, 8 * nStack sig⟩, false)] := by
+  have h0 : ¬ (sig.words abi.ptrBits).length - 6 = 0 := by simp only [nStack] at hm; omega_using [hm]
+  rw [allRegions, argArea, ite_eq_right_of_eq_false _ _ (eq_false h0)]
+
+/-- The precondition with the frames' `b + 8` bytes gives `c`'s in
+`narrowA`, if the precondition reads memory only within the buffers and the
+lists of slices. -/
+theorem narrowA_pre (hk : 6 ≤ (sig.words abi.ptrBits).length) (hm : 0 < nStack sig)
+    (hb : 8 * nStack sig + 8 ≤ b) (hb1 : b < 4096)
+    (hpre : ∀ vs m₁ m₂, vs.length = (sig.words abi.ptrBits).length →
+      (∀ b ∈ Sig.bufs sig.params vs, ∀ a, b.1.Contains a 1 → m₁ a = m₂ a) →
+      (∀ r ∈ Sig.lists abi.ptrBits m₁ sig.params vs, ∀ a, r.Contains a 1 → m₁ a = m₂ a) →
+      Curry.apply (sig.words abi.ptrBits) pre vs m₁ → Curry.apply (sig.words abi.ptrBits) pre vs m₂)
+    {s : State} (hs : (sig.contract abi pre post wa (stack + b + 8) leak).pre s) :
+    (sig.contract abi pre post wa stack leak).pre (narrowA sig b s) := by
+  have hsb := argsRoom hk hs
+  have hall := allRegions_narrowA hk hm hb hb1 hs
+  have hbuf := bufRegions_narrowA hk hb hb1 hs
+  obtain ⟨hargs, -⟩ := narrowA_facts hk hb hb1 hs
+  have hagB := narrowA_agree hk hb hb1 hs
+  have hagL := narrowA_agreeLists hk hb hb1 hs
+  have hout := argsOut hk hs
+  have hrsp := narrowA_rsp sig b s
+  rw [pre_args hk] at hs
+  obtain ⟨-, hrd, hwr, hpw, -, hnw, hpr⟩ := hs
+  have hlen := allArgs_length sig s hk
+  have hpwB : (bufRegions sig s).Pairwise (fun a b => (a.2 || b.2) → a.1.Disjoint b.1) :=
+    List.Pairwise.sublist (List.sublist_append_left _ _) hpw
+  have hcopy : ∀ a ∈ bufRegions sig s, a.1.Disjoint (argsCopy sig b s) := fun a ha => by
+    rw [argsCopy_eq]; exact hout a ha (by omega_using []) (by omega_using [hb])
+  have hq : (narrowA sig b s).gpr .rsp = (argsIn b s).gpr .rsp := by rw [hrsp, argsIn_rsp]
+  have hcp : argsCopy sig b s = ⟨(narrowA sig b s).gpr .rsp + BitVec.ofNat 64 8, 8 * nStack sig⟩ := by
+    rw [hq]; rfl
+  refine (pre_args hk).mpr ?_
+  rw [hall, hbuf, hrsp, hargs]
+  refine ⟨⟨.inr ?_, .inr ?_⟩, ?_, ?_, ?_, ?_, hnw, ?_⟩
+  · rw [toNat_sub_ofNat (by omega_using [hsb])]; omega_using [hsb]
+  · have hn : nStack sig = (sig.words abi.ptrBits).length - 6 := rfl
+    rw [toNat_sub_ofNat (by omega_using [hsb])]; have := (s.gpr .rsp).isLt; omega_using [hb, hsb, hn, this]
+  · -- The readable regions: the caller's, the argument area replaced by the copies.
+    show s.rd.dropLast ++ [argsCopy sig b s] = _
+    rw [hrd, allRegions_eq hm, List.filter_append, List.filter_append, List.map_append, List.map_append]
+    simp
+  · show s.wr = _
+    rw [hwr, allRegions_eq hm, List.filter_append, List.filter_append]
+    simp
+  · simp only [List.pairwise_append, List.pairwise_singleton, List.mem_singleton]
+    exact ⟨hpwB, trivial, fun a ha c hc _ => by subst hc; exact hcopy a ha⟩
+  · -- The reserved stack: the frame's first quadword and the stack below it.
+    intro r hr a ha
+    rw [← hrsp] at hr
+    have hr' : r = ⟨(narrowA sig b s).gpr .rsp, 8⟩ ∨
+        (0 < stack ∧ r = below ((narrowA sig b s).gpr .rsp) stack) := by
+      rcases List.mem_cons.mp hr with rfl | hr
+      · exact .inl rfl
+      · rcases Nat.eq_zero_or_pos stack with h0 | h0
+        · subst h0; simp [stackBelow] at hr
+        · rw [stackBelow_pos _ h0, List.mem_singleton] at hr; exact .inr ⟨h0, hr⟩
+    rcases List.mem_append.mp ha with ha | ha
+    · rcases hr' with rfl | ⟨-, rfl⟩
+      · rw [hrsp]; exact Region.Disjoint.symm (hout a ha (by omega_using []) (by omega_using []))
+      · rw [hrsp]
+        exact (Region.Disjoint.symm (hout a ha (x := stack + b + 8) (k := stack + b + 8)
+          (by omega_using []) (by omega_using []))).sub_left
+          (by rw [show stack + b + 8 = stack + (b + 8) by omega_using []]; exact below_below _ (b + 8) stack)
+    · simp only [List.mem_singleton] at ha; subst ha
+      show r.Disjoint (argsCopy sig b s)
+      rw [hcp]
+      rcases hr' with rfl | ⟨h0, rfl⟩
+      · exact Offset.base_disjoint _ (e := 8) (k := 8) (Nat.le_refl _) (by omega_using [hb, hsb])
+      · rw [hrsp]
+        have := (s.gpr .rsp).isLt
+        exact Region.Disjoint.symm (by
+          rw [← hrsp]
+          exact Offset.disjoint_below _ (n := stack) (d := 8) (k := 8 * nStack sig)
+            (by omega_using [hb, hsb, this]))
+  · refine hpre _ _ _ hlen (fun b' hb' x hx => (hagB b' hb' x hx).symm)
+      (fun r hr x hx => (hagL r hr x hx).symm) hpr
+
+
+/-- What `narrowA`'s run makes public: the public data of the contract with
+the frames' `b + 8` bytes are public in `narrowA` for `c`'s. -/
+theorem narrowA_pub (hk : 6 ≤ (sig.words abi.ptrBits).length)
+    (hb : 8 * nStack sig + 8 ≤ b) (hb1 : b < 4096) {s₁ s₂ : State}
+    (h₁ : (sig.contract abi pre post wa (stack + b + 8) leak).pre s₁)
+    (h₂ : (sig.contract abi pre post wa (stack + b + 8) leak).pre s₂)
+    (hp : (sig.contract abi pre post wa (stack + b + 8) leak).pub s₁ s₂)
+    (hleak : Sig.LeakLocalL abi.ptrBits sig leak := by trivial) :
+    (sig.contract abi pre post wa stack leak).pub (narrowA sig b s₁) (narrowA sig b s₂) := by
+  rw [pubL_args hk] at hp
+  obtain ⟨⟨⟨hsp, hmx⟩, hlk⟩, hpa, hdesc⟩ := hp
+  obtain ⟨a₁, -⟩ := narrowA_facts hk hb hb1 h₁
+  obtain ⟨a₂, f₂⟩ := narrowA_facts hk hb hb1 h₂
+  refine (pubL_args hk).mpr ?_
+  rw [a₁, a₂, narrowA_rsp, narrowA_rsp, hsp, narrowA_mxcsr, narrowA_mxcsr, hmx]
+  refine ⟨⟨⟨rfl, rfl⟩, ?_⟩, hpa, fun r hr i hi => ?_⟩
+  · cases leak with
+    | none => trivial
+    | some f =>
+      have l₁ := allArgs_length sig s₁ hk
+      have l₂ := allArgs_length sig s₂ hk
+      show Curry.apply _ f _ _ = Curry.apply _ f _ _
+      rw [← hleak _ _ _ l₁ (fun b' hb' x hx => (narrowA_agree hk hb hb1 h₁ b' hb' x hx).symm)
+          (fun r hr x hx => (narrowA_agreeLists hk hb hb1 h₁ r hr x hx).symm),
+        ← hleak _ _ _ l₂ (fun b' hb' x hx => (narrowA_agree hk hb hb1 h₂ b' hb' x hx).symm)
+          (fun r hr x hx => (narrowA_agreeLists hk hb hb1 h₂ r hr x hx).symm)]
+      exact hlk
+  · have hx : r.Contains (r.base + BitVec.ofNat 64 i) 1 := Region.contains_ofNat r.base hi
+    have hr' : r ∈ Sig.lists 64 s₁.mem sig.params (allArgs sig s₁) := Sig.descs_sub_lists 64 _ _ _ r hr
+    rw [narrowA_agreeLists hk hb hb1 h₁ r hr' _ hx, hdesc r hr i hi]
+    refine (f₂ _ fun q hq hc => ?_).symm
+    simp only [List.mem_singleton] at hq; subst hq
+    rw [argsCopy_eq, ← hsp] at hc
+    exact argsOut hk h₁ (r, false) (List.mem_append_right _ (List.mem_map.mpr ⟨r, hr', rfl⟩))
+      (by omega_using []) (by omega_using [hb]) _ hx hc
+
+
+/-- A run of `c` from `narrowA` is a run of the code in the frame that saves
+`rbp`, from the state after the push of `rbp` with the memory before it. -/
+theorem argsFrame_run {c : Prog isa} (hk : 6 ≤ (sig.words abi.ptrBits).length)
+    (hb : 8 * nStack sig + 8 ≤ b ∧ b < 4096 ∧ b % 8 = 0) {s : State}
+    (hs : (sig.contract abi pre post wa (stack + b + 8) leak).pre s) {t : List Leak} {s₃ : State}
+    (he : Exec isa c (narrowA sig b s) t s₃) (ha : abiPreserved (narrowA sig b s) s₃) :
+    Exec isa (argsFrame b (nStack sig) c) (saveIn0 [.rbp] s) (argsTrace sig b (s.gpr .rsp) t)
+      (argsEnd sig b s s₃) := by
+  obtain ⟨hb, hb1, hb2⟩ := hb
+  have hsb := argsRoom hk hs
+  obtain ⟨hcop, -, -⟩ := argsCopies_run hk hb hb1 hs
+  have hrsp := narrowA_rsp sig b s
+  have hrsp₃ : s₃.gpr .rsp = s.gpr .rsp - BitVec.ofNat 64 (b + 8) :=
+    (ha.1 .rsp (by simp [calleeSaved])).trans hrsp
+  have hfr : ∀ {d n : Nat}, d + n ≤ b →
+      Covers [⟨s.gpr .rsp - BitVec.ofNat 64 (b + 8) + BitVec.ofNat 64 d, n⟩] (argsIn b s).wr := fun h =>
+    Covers.one ⟨_, by rw [argsIn_wr]; exact List.mem_cons_self .., Offset.contains_base _ h (by omega_using [h, hb1])⟩
+  -- `c`'s run, with the permissions of the frame.
+  have hcovW : Covers (narrowA sig b s).wr (argsIn b s).wr := Covers.of_mem fun r hr => by
+    rw [argsIn_wr]; exact List.mem_cons_of_mem _ hr
+  have hcov : Covers ((narrowA sig b s).rd ++ (narrowA sig b s).wr) ((argsIn b s).rd ++ (argsIn b s).wr) := by
+    refine Covers.append_left (Covers.append_left ?_ ?_) (Covers.right hcovW)
+    · exact Covers.left (Covers.of_mem fun r hr => by rw [argsIn_rd]; exact List.dropLast_subset _ hr)
+    · refine Covers.right ?_
+      rw [show [argsCopy sig b s] = [⟨s.gpr .rsp - BitVec.ofNat 64 (b + 8) + BitVec.ofNat 64 8, 8 * nStack sig⟩] by
+        rw [argsCopy, stackArgAddr, argsIn_rsp]]
+      exact hfr (by omega_using [hb])
+  have hw := Exec.widen he hcov hcovW
+  have hN : (narrowA sig b s).withRegions (argsIn b s).rd (argsIn b s).wr = argsCopied sig b s := by
+    rw [narrowA, State.withRegions_withRegions, ← copiedState_rd (b + 8) (argsIn b s) (nStack sig),
+      ← copiedState_wr (b + 8) (argsIn b s) (nStack sig)]
+    exact State.withRegions_self _
+  rw [hN] at hw
+  -- The wipe.
+  have hwipe := wipeAt_runE (s₃.withRegions (argsIn b s).rd (argsIn b s).wr) 8 (nStack sig) fun k hk => by
+    obtain ⟨r, hr, hc⟩ := hfr (d := 8 + 8 * k) (n := 8) (by omega_using [hb, hk]) _ _
+      ⟨_, List.mem_singleton_self _, Region.contains_self _ _⟩
+    exact ⟨r, hr, by rw [State.withRegions_gpr, hrsp₃]; exact hc⟩
+  -- The frame's push and pop.
+  have hpush : isa.push (.subRsp b) (saveIn0 [.rbp] s) = some (argsIn b s) := by
+    simp only [isa, push, argsIn, allocState]
+    refine ite_eq_left ⟨by omega_using [hb], hb1, hb2, ?_⟩
+    rw [saveIn0_gpr, saveIn_rsp, toNat_sub_ofNat (by simp; omega_using [hsb])]
+    simp; omega_using [hsb]
+  have hpop : isa.pop (.addRsp b) (argsIn b s) (argsWiped sig b s s₃) =
+      some (popState b (saveIn0 [.rbp] s) (argsWiped sig b s s₃)) := by
+    simp only [isa, pop]
+    refine ite_eq_left ⟨by omega_using [hb], hb1, hb2, ?_, rfl, ?_⟩
+    · simp [argsWiped, State.setReg32, State.setReg, hrsp₃, argsIn_rsp]
+    · rfl
+  have hex := Exec.seq (Exec.frame hpush (Exec.seq (Exec.block hcop) (Exec.seq hw (Exec.block hwipe))) hpop)
+    (Exec.block (zeroR11_run _))
+  simp only [isa, addrs, List.map_nil, List.nil_append, List.append_nil, State.withRegions_gpr, hrsp₃,
+    argsIn_rsp] at hex
+  exact hex
+
+end
+
+
+/-! ## What the code in the frame leaves -/
+
+theorem argsEnd_gpr (sig : Sig) (b : Nat) (s s₃ : State) {q : Reg} (h₁ : q ≠ .r11) (h₂ : q ≠ .rsp) :
+    (argsEnd sig b s s₃).gpr q = s₃.gpr q := by
+  simp [argsEnd, zeroR11, arithFlags, popState, argsWiped, State.setReg32, State.setReg, State.setFlags, h₁, h₂]
+
+theorem argsEnd_rsp (sig : Sig) (b : Nat) (s : State) {s₃ : State}
+    (h : s₃.gpr .rsp = s.gpr .rsp - BitVec.ofNat 64 (b + 8)) :
+    (argsEnd sig b s s₃).gpr .rsp = s.gpr .rsp - BitVec.ofNat 64 (8 * [Reg.rbp].length) := by
+  have : (argsEnd sig b s s₃).gpr .rsp = s₃.gpr .rsp + BitVec.ofNat 64 b := by
+    simp [argsEnd, zeroR11, arithFlags, popState, argsWiped, State.setReg32, State.setReg, State.setFlags]
+  rw [this, h, ← rbp_sub, BitVec.sub_add_cancel]
+
+theorem argsEnd_mxcsr (sig : Sig) (b : Nat) (s s₃ : State) : (argsEnd sig b s s₃).mxcsr = s₃.mxcsr := by
+  simp [argsEnd, zeroR11, arithFlags, popState, argsWiped, State.setReg32, State.setReg, State.setFlags]
+
+/-- Outside the frame of the copies, memory is as `c` left it. -/
+theorem argsEnd_mem (sig : Sig) (b : Nat) (s : State) {s₃ : State}
+    (h : s₃.gpr .rsp = s.gpr .rsp - BitVec.ofNat 64 (b + 8)) (hb : 8 * nStack sig + 8 ≤ b) :
+    Frame [⟨s.gpr .rsp - BitVec.ofNat 64 (b + 8), b⟩] s₃.mem (argsEnd sig b s s₃).mem := by
+  intro x hx
+  have hx' := hx _ (List.mem_singleton_self _)
+  simp only [Region.Contains] at hx'
+  show lose (wipeMem s₃.mem (s₃.gpr .rsp) 8 0 (nStack sig)) (s₃.gpr .rsp) b _ x = s₃.mem x
+  simp only [lose]
+  rw [h]
+  split
+  · rename_i hc; omega_using [hx', hc]
+  refine wipeMem_out _ _ _ _ _ _ fun k hk hc => hx' ?_
+  have := Offset.sub_base (s.gpr .rsp - BitVec.ofNat 64 (b + 8)) (d := 8 + 8 * k) (n := 8) (k := b)
+    (by omega_using [hk, hb]) x hc
+  simp only [Region.Contains] at this
+  omega_using [this]
+
+/-- The contract the code in the frame that saves `rbp` meets, from the
+state after the push with the memory before it: the function's, of the
+state before the push. -/
+def argsKin (k : Contract isa) : Contract isa where
+  pre u := ∃ s, k.pre s ∧ saveIn0 [.rbp] s = u
+  post u r := ∀ s, saveIn0 [.rbp] s = u → k.pre s → k.post s r
+  pub u₁ u₂ := ∃ s₁ s₂, saveIn0 [.rbp] s₁ = u₁ ∧ saveIn0 [.rbp] s₂ = u₂ ∧ k.pre s₁ ∧ k.pre s₂ ∧ k.pub s₁ s₂
+  retExt := k.retExt
+
+theorem argsFrame_depth {b m : Nat} {c : Prog isa} {stack : Nat} (hd : c.x86_64Depth ≤ stack) :
+    (argsFrame b m c).x86_64Depth ≤ stack + b := by
+  simp only [argsFrame, Code.x86_64Depth, Instr.frameBytes]
+  omega_using [hd]
+
+theorem argsFrame_spSafe {b m : Nat} {c : Prog isa} (h : c.all (fun i => !isa.writesSp i) = true) :
+    (argsFrame b m c).all (fun i => !isa.writesSp i) = true := by
+  have hc : (argsCopies b m).all (fun i => !isa.writesSp i) = true :=
+    List.all_eq_true.mpr fun i hi => by
+      obtain ⟨j, -, hj⟩ := List.mem_flatMap.mp hi
+      simp only [copyArg, List.mem_cons, List.not_mem_nil, or_false] at hj
+      rcases hj with rfl | rfl <;> rfl
+  simp only [argsFrame, Code.all, h, hc, wipeAt_spSafe, Bool.and_true]
+  rfl
+
+theorem argsFrame_inames (b m : Nat) (c : Prog isa) :
+    UpperLock.inames (argsFrame b m c) = UpperLock.inames c := by
+  simp [argsFrame, UpperLock.inames]
+
+section
+variable {sig : Sig} {pre : Curry (sig.words abi.ptrBits) (Mem → Prop)} {post : sig.Post abi.ptrBits}
+  {wa : Bool} {stack b : Nat} {leak : Option (Curry (sig.words abi.ptrBits) (Mem → List Nat))}
+
+/-- `c`'s run from `narrowA`, and the run of the code in the frame that
+saves `rbp` it gives, which keeps what the calling convention requires and
+meets the function's postcondition. -/
+theorem argsCorrect {c : Prog isa} (h : Verified target c (sig.contract abi pre post wa stack leak))
+    (hk : 6 ≤ (sig.words abi.ptrBits).length) (hm : 0 < nStack sig)
+    (hb : 8 * nStack sig + 8 ≤ b ∧ b < 4096 ∧ b % 8 = 0)
+    (hsp : c.all (fun i => !isa.writesSp i) = true) (hd : c.x86_64Depth ≤ stack)
+    (hpre : ∀ vs m₁ m₂, vs.length = (sig.words abi.ptrBits).length →
+      (∀ b ∈ Sig.bufs sig.params vs, ∀ a, b.1.Contains a 1 → m₁ a = m₂ a) →
+      (∀ r ∈ Sig.lists abi.ptrBits m₁ sig.params vs, ∀ a, r.Contains a 1 → m₁ a = m₂ a) →
+      Curry.apply (sig.words abi.ptrBits) pre vs m₁ → Curry.apply (sig.words abi.ptrBits) pre vs m₂)
+    (hpost : ∀ vs m₁ m₂ m' r, vs.length = (sig.words abi.ptrBits).length →
+      (∀ b ∈ Sig.bufs sig.params vs, ∀ a, b.1.Contains a 1 → m₁ a = m₂ a) →
+      (∀ r ∈ Sig.lists abi.ptrBits m₁ sig.params vs, ∀ a, r.Contains a 1 → m₁ a = m₂ a) →
+      Curry.apply (sig.words abi.ptrBits) post vs m₁ m' r →
+        Curry.apply (sig.words abi.ptrBits) post vs m₂ m' r)
+    {rb' : Nat} (hpostOut : Scrub.PostOut (sig.contract abi pre post wa (stack + b + 8) leak) rb')
+    {s : State} (hs : (sig.contract abi pre post wa (stack + b + 8) leak).pre s) :
+    ∃ t s₃, Exec isa c (narrowA sig b s) t s₃ ∧
+      Exec isa (argsFrame b (nStack sig) c) (saveIn0 [.rbp] s) (argsTrace sig b (s.gpr .rsp) t)
+        (argsEnd sig b s s₃) ∧
+      abiPreserved (saveIn0 [.rbp] s) (argsEnd sig b s s₃) ∧
+      (sig.contract abi pre post wa (stack + b + 8) leak).post s (argsEnd sig b s s₃) := by
+  obtain ⟨hcor, -, -⟩ := h
+  have hsafe := SpSafe.of_all hsp
+  have hsb := argsRoom hk hs
+  obtain ⟨t, s₃, he, ha, hq⟩ := hcor _ (narrowA_pre hk hm hb.1 hb.2.1 hpre hs)
+  have hx := argsFrame_run hk hb hs he ha
+  have hrsp := narrowA_rsp sig b s
+  have hrsp₃ : s₃.gpr .rsp = s.gpr .rsp - BitVec.ofNat 64 (b + 8) :=
+    (ha.1 .rsp (by simp [calleeSaved])).trans hrsp
+  obtain ⟨hargs, hfN⟩ := narrowA_facts hk hb.1 hb.2.1 hs
+  have hfE := argsEnd_mem sig b s hrsp₃ hb.1
+  have hfS := Exec.stackFrame hsafe he (by omega_using [hd, hsb])
+  obtain ⟨-, hdis⟩ := Scrub.contract_pre_scrub Scrub.ScrubAbi.plain hs
+  have hlt := (s.gpr .rsp).isLt
+  refine ⟨t, s₃, he, hx, ⟨fun q hq => ?_, ?_, ?_⟩, ?_⟩
+  · by_cases h₁ : q = .rsp
+    · subst h₁; rw [argsEnd_rsp sig b s hrsp₃, saveIn0_gpr, saveIn_rsp]
+    have h₂ : q ≠ .r11 := fun h => by subst h; simp [calleeSaved] at hq
+    have h₃ : q ≠ .rax := fun h => by subst h; simp [calleeSaved] at hq
+    rw [argsEnd_gpr sig b s s₃ h₂ h₁, ha.1 q hq, narrowA_gpr sig b s h₃ h₁, saveIn0_gpr, saveIn_gpr _ h₁]
+  · -- The saved `rbp`: neither the frame of the copies nor `c` reaches it.
+    show (argsEnd sig b s s₃).mem.readW ((saveIn0 [.rbp] s).gpr .rsp) 64 =
+      (saveIn0 [.rbp] s).mem.readW ((saveIn0 [.rbp] s).gpr .rsp) 64
+    rw [saveIn0_mem, saveIn0_gpr, saveIn_rsp]
+    have hR : s.gpr .rsp - BitVec.ofNat 64 (8 * [Reg.rbp].length) =
+        s.gpr .rsp - BitVec.ofNat 64 (b + 8) + BitVec.ofNat 64 b := by
+      rw [← rbp_sub, BitVec.sub_add_cancel]
+    have hbig : ∀ r ∈ s.wr,
+        (⟨s.gpr .rsp - BitVec.ofNat 64 (b + 8) + BitVec.ofNat 64 b, 8⟩ : Region).Disjoint r := fun r hr => by
+      rw [← hR]
+      exact ((hdis r (List.mem_append_right _ hr)).2 (by omega_using [])).sub_left
+        (Offset.sub_below _ (a := 8 * [Reg.rbp].length) (n := 8) (b := stack + b + 8) (m := stack + b + 8)
+          (by simp only [List.length_cons, List.length_nil]; omega_using [])
+          (by simp only [List.length_cons, List.length_nil]; omega_using []))
+    rw [hR, hfE.readW (r := ⟨_, 8⟩) (Region.contains_self _ _) (fun r' hr' => by
+        simp only [List.mem_singleton] at hr'; subst hr'
+        exact Offset.disjoint_base _ (Nat.le_refl _) (by omega_using [hb.2.1])) (by decide),
+      hfS.readW (r := ⟨_, 8⟩) (Region.contains_self _ _) (fun r' hr' => ?_) (by decide)]
+    · refine hfN.readW (Region.contains_self _ _) (fun r' hr' => ?_) (by decide)
+      simp only [List.mem_singleton] at hr'; subst hr'
+      show Region.Disjoint _ ⟨(argsIn b s).gpr .rsp + BitVec.ofNat 64 (8 * (0 + 1)), 8 * nStack sig⟩
+      rw [argsIn_rsp]
+      exact Offset.disjoint _ (d := b) (n := 8) (e := 8 * (0 + 1)) (k := 8 * nStack sig)
+        (.inr (by omega_using [hb.1])) (by omega_using [hb.2.1]) (by omega_using [hb.1, hb.2.1])
+    · rcases List.mem_append.mp hr' with hr' | hr'
+      · exact hbig r' hr'
+      · simp only [List.mem_singleton] at hr'; subst hr'
+        rw [hrsp]
+        exact Offset.disjoint_below _ (n := c.x86_64Depth) (d := b) (k := 8) (by omega_using [hd, hsb, hlt])
+  · rw [argsEnd_mxcsr, ha.2.2, narrowA_mxcsr, saveIn0_mxcsr]
+  · -- The postcondition, of `c`'s exit state, then of the frame's.
+    have hq' : (sig.contract abi pre post wa (stack + b + 8) leak).post s s₃ := by
+      rw [post_args hk]
+      rw [post_args hk, hargs] at hq
+      exact hpost _ _ _ _ _ (allArgs_length sig s hk) (narrowA_agree hk hb.1 hb.2.1 hs)
+        (fun r hr x hx => narrowA_agreeLists hk hb.1 hb.2.1 hs r ((narrowA_lists hk hb.1 hb.2.1 hs) ▸ hr) x hx) hq
+    refine hpostOut s s₃ _ hs hq' (fun x ⟨r, hr, hc⟩ => hfE x fun f hf hc' => ?_) ?_
+    · simp only [List.mem_singleton] at hf; subst hf
+      exact ((hdis r hr).2 (by omega_using [])) x (Offset.sub_below _ (a := b + 8) (n := b) (b := stack + b + 8)
+        (by omega_using []) (by omega_using []) x hc') hc
+    · rw [argsEnd_gpr sig b s s₃ (by decide) (by decide)]
+
+end
+
+end VG.X86_64
