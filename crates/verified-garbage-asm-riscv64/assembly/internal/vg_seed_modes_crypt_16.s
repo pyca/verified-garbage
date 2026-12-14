@@ -149,6 +149,34 @@ vg_seed_modes_crypt_16:
 	addi t2, zero, 16
 	addi t3, a5, 1032
 	addi t4, a5, 0
+	addi t0, zero, 0
+	addi t0, zero, 0
+	addi t0, zero, 0
+	addi t0, zero, 0
+	addi t0, zero, 0
+	addi t0, zero, 0
+	addi t0, zero, 0
+	addi t0, zero, 0
+	addi t0, zero, 0
+	addi t0, zero, 0
+	addi t0, zero, 0
+	addi t0, zero, 0
+	addi t0, zero, 0
+	addi t0, zero, 0
+	addi t0, zero, 0
+	addi t0, zero, 0
+	addi t0, zero, 0
+	addi t0, zero, 0
+	addi t0, zero, 0
+	addi t0, zero, 0
+	addi t0, zero, 0
+	addi t0, zero, 0
+	addi t0, zero, 0
+	addi t0, zero, 0
+	addi t0, zero, 0
+	addi t0, zero, 0
+	addi t0, zero, 0
+	addi t0, zero, 0
 20:
 	lbu t0, 0(t3)
 	slli t0, t0, 24
@@ -198,6 +226,8 @@ vg_seed_modes_crypt_16:
 	addi t4, t4, 4
 	addi t2, t2, -1
 	bnez t2, 20b
+	addi t0, zero, 0
+	addi t0, zero, 0
 21:
 	lbu t5, 0(a0)
 	lbu t0, 1(a0)
@@ -2441,6 +2471,24 @@ vg_seed_modes_crypt_16:
 	srai t0, t0, 63
 	andi t0, t0, 120
 	sub a0, a0, t0
+	addi t0, zero, 0
+	addi t0, zero, 0
+	addi t0, zero, 0
+	addi t0, zero, 0
+	addi t0, zero, 0
+	addi t0, zero, 0
+	addi t0, zero, 0
+	addi t0, zero, 0
+	addi t0, zero, 0
+	addi t0, zero, 0
+	addi t0, zero, 0
+	addi t0, zero, 0
+	addi t0, zero, 0
+	addi t0, zero, 0
+	addi t0, zero, 0
+	addi t0, zero, 0
+	addi t0, zero, 0
+	addi t0, zero, 0
 	addi t2, zero, 16
 	addi t3, a5, 1032
 	addi t4, a5, 0
