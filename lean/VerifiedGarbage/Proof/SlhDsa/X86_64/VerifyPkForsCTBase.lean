@@ -69,7 +69,7 @@ theorem fT_agree {rs : List Reg} {sl : List Nat} {S : Addr} {s₁ s₂ : State}
   have hba : ∀ {s : State}, s.wr = [⟨S, scratchLen⟩, ⟨S, 0⟩] → ∀ k, X86_64.Taint.byteAddr s 0 k = at' S k :=
     fun hw k => by simp only [Taint.byteAddr, X86_64.Taint.region, hw, List.getD_cons_zero]
   refine ⟨⟨fun r h => ?_, fun hf => by cases hf⟩, fun _ => by rw [hw₁, hw₂], wf hw₁ hb₁, wf hw₂ hb₂,
-    fun q hq => ?_, fun q hq k hk₁ hk₂ => ?_, X86_64.Taint.noLo, X86_64.Taint.noXr⟩
+    fun q hq => ?_, fun q hq k hk₁ hk₂ => ?_, X86_64.Taint.noLo, X86_64.Taint.noXr, X86_64.Taint.noKr⟩
   · rcases List.mem_cons.mp (RegSet.mem_ofList.mp h) with rfl | h
     · rw [hb₁, hb₂]
     · exact hr r h
