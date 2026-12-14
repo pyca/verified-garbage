@@ -1019,6 +1019,10 @@ vg_mldsa87_sign_message_prepared:
 	.p2align 6
 
 vg_mldsa87_sign_message_deterministic_sha3:
+	add x7, x6, #0
+	add x6, x5, #0
+	adrp x5, {VG_MLDSA_ZERO_RND}
+	add x5, x5, {VG_MLDSA_ZERO_RND}
 	sub sp, sp, #48
 	str x30, [sp, #32]
 	adrp x16, {vg_keccak_absorb_scratch_sha3}
@@ -1033,7 +1037,7 @@ vg_mldsa87_sign_message_deterministic_sha3:
 	adrp x16, {vg_mldsa87_sign_sha3}
 	add x16, x16, {vg_mldsa87_sign_sha3}
 	str x16, [sp, #24]
-	bl {vg_mldsa87_sign_message_deterministic_core}
+	bl {vg_mldsa87_sign_message_core}
 	ldr x30, [sp, #32]
 	add sp, sp, #48
 	add x9, x30, #0
@@ -1057,6 +1061,10 @@ vg_mldsa87_sign_message_deterministic_sha3:
 	.p2align 6
 
 vg_mldsa87_sign_message_prepared_deterministic_sha3:
+	add x7, x6, #0
+	add x6, x5, #0
+	adrp x5, {VG_MLDSA_ZERO_RND}
+	add x5, x5, {VG_MLDSA_ZERO_RND}
 	sub sp, sp, #48
 	str x30, [sp, #32]
 	adrp x16, {vg_keccak_absorb_scratch_sha3}
@@ -1071,7 +1079,7 @@ vg_mldsa87_sign_message_prepared_deterministic_sha3:
 	adrp x16, {vg_mldsa87_sign_prepared_sha3}
 	add x16, x16, {vg_mldsa87_sign_prepared_sha3}
 	str x16, [sp, #24]
-	bl {vg_mldsa87_sign_message_deterministic_core}
+	bl {vg_mldsa87_sign_message_core}
 	ldr x30, [sp, #32]
 	add sp, sp, #48
 	add x9, x30, #0
@@ -1095,6 +1103,10 @@ vg_mldsa87_sign_message_prepared_deterministic_sha3:
 	.p2align 6
 
 vg_mldsa87_sign_message_deterministic_x2_sha3:
+	add x7, x6, #0
+	add x6, x5, #0
+	adrp x5, {VG_MLDSA_ZERO_RND}
+	add x5, x5, {VG_MLDSA_ZERO_RND}
 	sub sp, sp, #48
 	str x30, [sp, #32]
 	adrp x16, {vg_keccak_absorb_scratch}
@@ -1109,7 +1121,7 @@ vg_mldsa87_sign_message_deterministic_x2_sha3:
 	adrp x16, {vg_mldsa87_sign_x2_sha3}
 	add x16, x16, {vg_mldsa87_sign_x2_sha3}
 	str x16, [sp, #24]
-	bl {vg_mldsa87_sign_message_deterministic_core}
+	bl {vg_mldsa87_sign_message_core}
 	ldr x30, [sp, #32]
 	add sp, sp, #48
 	add x9, x30, #0
@@ -1133,6 +1145,10 @@ vg_mldsa87_sign_message_deterministic_x2_sha3:
 	.p2align 6
 
 vg_mldsa87_sign_message_prepared_deterministic_x2_sha3:
+	add x7, x6, #0
+	add x6, x5, #0
+	adrp x5, {VG_MLDSA_ZERO_RND}
+	add x5, x5, {VG_MLDSA_ZERO_RND}
 	sub sp, sp, #48
 	str x30, [sp, #32]
 	adrp x16, {vg_keccak_absorb_scratch}
@@ -1147,7 +1163,7 @@ vg_mldsa87_sign_message_prepared_deterministic_x2_sha3:
 	adrp x16, {vg_mldsa87_sign_prepared_x2_sha3}
 	add x16, x16, {vg_mldsa87_sign_prepared_x2_sha3}
 	str x16, [sp, #24]
-	bl {vg_mldsa87_sign_message_deterministic_core}
+	bl {vg_mldsa87_sign_message_core}
 	ldr x30, [sp, #32]
 	add sp, sp, #48
 	add x9, x30, #0
@@ -1171,6 +1187,10 @@ vg_mldsa87_sign_message_prepared_deterministic_x2_sha3:
 	.p2align 6
 
 vg_mldsa87_sign_message_deterministic:
+	add x7, x6, #0
+	add x6, x5, #0
+	adrp x5, {VG_MLDSA_ZERO_RND}
+	add x5, x5, {VG_MLDSA_ZERO_RND}
 	sub sp, sp, #48
 	str x30, [sp, #32]
 	adrp x16, {vg_keccak_absorb_scratch}
@@ -1185,7 +1205,7 @@ vg_mldsa87_sign_message_deterministic:
 	adrp x16, {vg_mldsa87_sign}
 	add x16, x16, {vg_mldsa87_sign}
 	str x16, [sp, #24]
-	bl {vg_mldsa87_sign_message_deterministic_core}
+	bl {vg_mldsa87_sign_message_core}
 	ldr x30, [sp, #32]
 	add sp, sp, #48
 	add x9, x30, #0
@@ -1209,6 +1229,10 @@ vg_mldsa87_sign_message_deterministic:
 	.p2align 6
 
 vg_mldsa87_sign_message_prepared_deterministic:
+	add x7, x6, #0
+	add x6, x5, #0
+	adrp x5, {VG_MLDSA_ZERO_RND}
+	add x5, x5, {VG_MLDSA_ZERO_RND}
 	sub sp, sp, #48
 	str x30, [sp, #32]
 	adrp x16, {vg_keccak_absorb_scratch}
@@ -1223,7 +1247,7 @@ vg_mldsa87_sign_message_prepared_deterministic:
 	adrp x16, {vg_mldsa87_sign_prepared}
 	add x16, x16, {vg_mldsa87_sign_prepared}
 	str x16, [sp, #24]
-	bl {vg_mldsa87_sign_message_deterministic_core}
+	bl {vg_mldsa87_sign_message_core}
 	ldr x30, [sp, #32]
 	add sp, sp, #48
 	add x9, x30, #0

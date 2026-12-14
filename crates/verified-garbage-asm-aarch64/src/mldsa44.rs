@@ -949,6 +949,9 @@ pub const VG_MLDSA44_SIGN_MESSAGE_DETERMINISTIC_SHA3_FEATURES: verified_garbage_
 #[unsafe(naked)]
 pub(crate) unsafe extern "C" fn vg_mldsa44_sign_message_deterministic_sha3(sk: *const [u8; 2560], msg: *const u8, msg_len: usize, ctx: *const u8, ctx_len: usize, sig: *mut [u8; 2420], scratch: *mut [u64; 9856]) -> u32 {
     core::arch::naked_asm!(
+        r".inst 0x910000c7,0x910000a6",
+        concat!("adrp x5, ", vg_sym_page!("{VG_MLDSA_ZERO_RND}")),
+        concat!("add x5, x5, ", vg_sym_pageoff!("{VG_MLDSA_ZERO_RND}")),
         r".inst 0xd100c3ff,0xf90013fe",
         concat!("adrp x16, ", vg_sym_page!("{vg_keccak_absorb_scratch_sha3}")),
         concat!("add x16, x16, ", vg_sym_pageoff!("{vg_keccak_absorb_scratch_sha3}")),
@@ -962,14 +965,15 @@ pub(crate) unsafe extern "C" fn vg_mldsa44_sign_message_deterministic_sha3(sk: *
         concat!("adrp x16, ", vg_sym_page!("{vg_mldsa44_sign_sha3}")),
         concat!("add x16, x16, ", vg_sym_pageoff!("{vg_mldsa44_sign_sha3}")),
         r".inst 0xf9000ff0
-bl {vg_mldsa44_sign_message_deterministic_core}
+bl {vg_mldsa44_sign_message_core}
 .inst 0xf94013fe,0x9100c3ff,0x910003c9
 bl {vg_clear_regs_hi}
 .inst 0x9100013e,0x11000000,0xd10243ff,0x6f00e41f,0x910003e9,0x3d80013f,0x3d80053f,0x3d80093f
 .inst 0x3d800d3f,0x3d80113f,0x3d80153f,0x3d80193f,0x3d801d3f,0x3d80213f,0x910243ff,0xd65f03c0
 .p2align 6",
-        vg_mldsa44_sign_message_deterministic_core = sym super::mldsa44::vg_mldsa44_sign_message_deterministic_core::vg_mldsa44_sign_message_deterministic_core,
+        vg_mldsa44_sign_message_core = sym super::mldsa44::vg_mldsa44_sign_message_core::vg_mldsa44_sign_message_core,
         vg_clear_regs_hi = sym super::dsa::vg_clear_regs_hi::vg_clear_regs_hi,
+        VG_MLDSA_ZERO_RND = sym super::consts::VG_MLDSA_ZERO_RND,
         vg_keccak_absorb_scratch_sha3 = sym super::ed448::vg_keccak_absorb_scratch_sha3::vg_keccak_absorb_scratch_sha3,
         vg_keccak_pad_scratch_sha3 = sym super::ed448::vg_keccak_pad_scratch_sha3::vg_keccak_pad_scratch_sha3,
         vg_keccak_squeeze_scratch_sha3 = sym super::ed448::vg_keccak_squeeze_scratch_sha3::vg_keccak_squeeze_scratch_sha3,
@@ -1002,6 +1006,9 @@ pub const VG_MLDSA44_SIGN_MESSAGE_PREPARED_DETERMINISTIC_SHA3_FEATURES: verified
 #[unsafe(naked)]
 pub(crate) unsafe extern "C" fn vg_mldsa44_sign_message_prepared_deterministic_sha3(sk: *const [u8; 14848], msg: *const u8, msg_len: usize, ctx: *const u8, ctx_len: usize, sig: *mut [u8; 2420], scratch: *mut [u64; 9856]) -> u32 {
     core::arch::naked_asm!(
+        r".inst 0x910000c7,0x910000a6",
+        concat!("adrp x5, ", vg_sym_page!("{VG_MLDSA_ZERO_RND}")),
+        concat!("add x5, x5, ", vg_sym_pageoff!("{VG_MLDSA_ZERO_RND}")),
         r".inst 0xd100c3ff,0xf90013fe",
         concat!("adrp x16, ", vg_sym_page!("{vg_keccak_absorb_scratch_sha3}")),
         concat!("add x16, x16, ", vg_sym_pageoff!("{vg_keccak_absorb_scratch_sha3}")),
@@ -1015,14 +1022,15 @@ pub(crate) unsafe extern "C" fn vg_mldsa44_sign_message_prepared_deterministic_s
         concat!("adrp x16, ", vg_sym_page!("{vg_mldsa44_sign_prepared_sha3}")),
         concat!("add x16, x16, ", vg_sym_pageoff!("{vg_mldsa44_sign_prepared_sha3}")),
         r".inst 0xf9000ff0
-bl {vg_mldsa44_sign_message_deterministic_core}
+bl {vg_mldsa44_sign_message_core}
 .inst 0xf94013fe,0x9100c3ff,0x910003c9
 bl {vg_clear_regs_hi}
 .inst 0x9100013e,0x11000000,0xd10243ff,0x6f00e41f,0x910003e9,0x3d80013f,0x3d80053f,0x3d80093f
 .inst 0x3d800d3f,0x3d80113f,0x3d80153f,0x3d80193f,0x3d801d3f,0x3d80213f,0x910243ff,0xd65f03c0
 .p2align 6",
-        vg_mldsa44_sign_message_deterministic_core = sym super::mldsa44::vg_mldsa44_sign_message_deterministic_core::vg_mldsa44_sign_message_deterministic_core,
+        vg_mldsa44_sign_message_core = sym super::mldsa44::vg_mldsa44_sign_message_core::vg_mldsa44_sign_message_core,
         vg_clear_regs_hi = sym super::dsa::vg_clear_regs_hi::vg_clear_regs_hi,
+        VG_MLDSA_ZERO_RND = sym super::consts::VG_MLDSA_ZERO_RND,
         vg_keccak_absorb_scratch_sha3 = sym super::ed448::vg_keccak_absorb_scratch_sha3::vg_keccak_absorb_scratch_sha3,
         vg_keccak_pad_scratch_sha3 = sym super::ed448::vg_keccak_pad_scratch_sha3::vg_keccak_pad_scratch_sha3,
         vg_keccak_squeeze_scratch_sha3 = sym super::ed448::vg_keccak_squeeze_scratch_sha3::vg_keccak_squeeze_scratch_sha3,
@@ -1054,6 +1062,9 @@ pub const VG_MLDSA44_SIGN_MESSAGE_DETERMINISTIC_X2_SHA3_FEATURES: verified_garba
 #[unsafe(naked)]
 pub(crate) unsafe extern "C" fn vg_mldsa44_sign_message_deterministic_x2_sha3(sk: *const [u8; 2560], msg: *const u8, msg_len: usize, ctx: *const u8, ctx_len: usize, sig: *mut [u8; 2420], scratch: *mut [u64; 9856]) -> u32 {
     core::arch::naked_asm!(
+        r".inst 0x910000c7,0x910000a6",
+        concat!("adrp x5, ", vg_sym_page!("{VG_MLDSA_ZERO_RND}")),
+        concat!("add x5, x5, ", vg_sym_pageoff!("{VG_MLDSA_ZERO_RND}")),
         r".inst 0xd100c3ff,0xf90013fe",
         concat!("adrp x16, ", vg_sym_page!("{vg_keccak_absorb_scratch}")),
         concat!("add x16, x16, ", vg_sym_pageoff!("{vg_keccak_absorb_scratch}")),
@@ -1067,14 +1078,15 @@ pub(crate) unsafe extern "C" fn vg_mldsa44_sign_message_deterministic_x2_sha3(sk
         concat!("adrp x16, ", vg_sym_page!("{vg_mldsa44_sign_x2_sha3}")),
         concat!("add x16, x16, ", vg_sym_pageoff!("{vg_mldsa44_sign_x2_sha3}")),
         r".inst 0xf9000ff0
-bl {vg_mldsa44_sign_message_deterministic_core}
+bl {vg_mldsa44_sign_message_core}
 .inst 0xf94013fe,0x9100c3ff,0x910003c9
 bl {vg_clear_regs_hi}
 .inst 0x9100013e,0x11000000,0xd10243ff,0x6f00e41f,0x910003e9,0x3d80013f,0x3d80053f,0x3d80093f
 .inst 0x3d800d3f,0x3d80113f,0x3d80153f,0x3d80193f,0x3d801d3f,0x3d80213f,0x910243ff,0xd65f03c0
 .p2align 6",
-        vg_mldsa44_sign_message_deterministic_core = sym super::mldsa44::vg_mldsa44_sign_message_deterministic_core::vg_mldsa44_sign_message_deterministic_core,
+        vg_mldsa44_sign_message_core = sym super::mldsa44::vg_mldsa44_sign_message_core::vg_mldsa44_sign_message_core,
         vg_clear_regs_hi = sym super::dsa::vg_clear_regs_hi::vg_clear_regs_hi,
+        VG_MLDSA_ZERO_RND = sym super::consts::VG_MLDSA_ZERO_RND,
         vg_keccak_absorb_scratch = sym super::ed448::vg_keccak_absorb_scratch::vg_keccak_absorb_scratch,
         vg_keccak_pad_scratch = sym super::ed448::vg_keccak_pad_scratch::vg_keccak_pad_scratch,
         vg_keccak_squeeze_scratch = sym super::ed448::vg_keccak_squeeze_scratch::vg_keccak_squeeze_scratch,
@@ -1107,6 +1119,9 @@ pub const VG_MLDSA44_SIGN_MESSAGE_PREPARED_DETERMINISTIC_X2_SHA3_FEATURES: verif
 #[unsafe(naked)]
 pub(crate) unsafe extern "C" fn vg_mldsa44_sign_message_prepared_deterministic_x2_sha3(sk: *const [u8; 14848], msg: *const u8, msg_len: usize, ctx: *const u8, ctx_len: usize, sig: *mut [u8; 2420], scratch: *mut [u64; 9856]) -> u32 {
     core::arch::naked_asm!(
+        r".inst 0x910000c7,0x910000a6",
+        concat!("adrp x5, ", vg_sym_page!("{VG_MLDSA_ZERO_RND}")),
+        concat!("add x5, x5, ", vg_sym_pageoff!("{VG_MLDSA_ZERO_RND}")),
         r".inst 0xd100c3ff,0xf90013fe",
         concat!("adrp x16, ", vg_sym_page!("{vg_keccak_absorb_scratch}")),
         concat!("add x16, x16, ", vg_sym_pageoff!("{vg_keccak_absorb_scratch}")),
@@ -1120,14 +1135,15 @@ pub(crate) unsafe extern "C" fn vg_mldsa44_sign_message_prepared_deterministic_x
         concat!("adrp x16, ", vg_sym_page!("{vg_mldsa44_sign_prepared_x2_sha3}")),
         concat!("add x16, x16, ", vg_sym_pageoff!("{vg_mldsa44_sign_prepared_x2_sha3}")),
         r".inst 0xf9000ff0
-bl {vg_mldsa44_sign_message_deterministic_core}
+bl {vg_mldsa44_sign_message_core}
 .inst 0xf94013fe,0x9100c3ff,0x910003c9
 bl {vg_clear_regs_hi}
 .inst 0x9100013e,0x11000000,0xd10243ff,0x6f00e41f,0x910003e9,0x3d80013f,0x3d80053f,0x3d80093f
 .inst 0x3d800d3f,0x3d80113f,0x3d80153f,0x3d80193f,0x3d801d3f,0x3d80213f,0x910243ff,0xd65f03c0
 .p2align 6",
-        vg_mldsa44_sign_message_deterministic_core = sym super::mldsa44::vg_mldsa44_sign_message_deterministic_core::vg_mldsa44_sign_message_deterministic_core,
+        vg_mldsa44_sign_message_core = sym super::mldsa44::vg_mldsa44_sign_message_core::vg_mldsa44_sign_message_core,
         vg_clear_regs_hi = sym super::dsa::vg_clear_regs_hi::vg_clear_regs_hi,
+        VG_MLDSA_ZERO_RND = sym super::consts::VG_MLDSA_ZERO_RND,
         vg_keccak_absorb_scratch = sym super::ed448::vg_keccak_absorb_scratch::vg_keccak_absorb_scratch,
         vg_keccak_pad_scratch = sym super::ed448::vg_keccak_pad_scratch::vg_keccak_pad_scratch,
         vg_keccak_squeeze_scratch = sym super::ed448::vg_keccak_squeeze_scratch::vg_keccak_squeeze_scratch,
@@ -1155,6 +1171,9 @@ bl {vg_clear_regs_hi}
 #[unsafe(naked)]
 pub(crate) unsafe extern "C" fn vg_mldsa44_sign_message_deterministic(sk: *const [u8; 2560], msg: *const u8, msg_len: usize, ctx: *const u8, ctx_len: usize, sig: *mut [u8; 2420], scratch: *mut [u64; 9856]) -> u32 {
     core::arch::naked_asm!(
+        r".inst 0x910000c7,0x910000a6",
+        concat!("adrp x5, ", vg_sym_page!("{VG_MLDSA_ZERO_RND}")),
+        concat!("add x5, x5, ", vg_sym_pageoff!("{VG_MLDSA_ZERO_RND}")),
         r".inst 0xd100c3ff,0xf90013fe",
         concat!("adrp x16, ", vg_sym_page!("{vg_keccak_absorb_scratch}")),
         concat!("add x16, x16, ", vg_sym_pageoff!("{vg_keccak_absorb_scratch}")),
@@ -1168,14 +1187,15 @@ pub(crate) unsafe extern "C" fn vg_mldsa44_sign_message_deterministic(sk: *const
         concat!("adrp x16, ", vg_sym_page!("{vg_mldsa44_sign}")),
         concat!("add x16, x16, ", vg_sym_pageoff!("{vg_mldsa44_sign}")),
         r".inst 0xf9000ff0
-bl {vg_mldsa44_sign_message_deterministic_core}
+bl {vg_mldsa44_sign_message_core}
 .inst 0xf94013fe,0x9100c3ff,0x910003c9
 bl {vg_clear_regs_hi}
 .inst 0x9100013e,0x11000000,0xd10243ff,0x6f00e41f,0x910003e9,0x3d80013f,0x3d80053f,0x3d80093f
 .inst 0x3d800d3f,0x3d80113f,0x3d80153f,0x3d80193f,0x3d801d3f,0x3d80213f,0x910243ff,0xd65f03c0
 .p2align 6",
-        vg_mldsa44_sign_message_deterministic_core = sym super::mldsa44::vg_mldsa44_sign_message_deterministic_core::vg_mldsa44_sign_message_deterministic_core,
+        vg_mldsa44_sign_message_core = sym super::mldsa44::vg_mldsa44_sign_message_core::vg_mldsa44_sign_message_core,
         vg_clear_regs_hi = sym super::dsa::vg_clear_regs_hi::vg_clear_regs_hi,
+        VG_MLDSA_ZERO_RND = sym super::consts::VG_MLDSA_ZERO_RND,
         vg_keccak_absorb_scratch = sym super::ed448::vg_keccak_absorb_scratch::vg_keccak_absorb_scratch,
         vg_keccak_pad_scratch = sym super::ed448::vg_keccak_pad_scratch::vg_keccak_pad_scratch,
         vg_keccak_squeeze_scratch = sym super::ed448::vg_keccak_squeeze_scratch::vg_keccak_squeeze_scratch,
@@ -1204,6 +1224,9 @@ bl {vg_clear_regs_hi}
 #[unsafe(naked)]
 pub(crate) unsafe extern "C" fn vg_mldsa44_sign_message_prepared_deterministic(sk: *const [u8; 14848], msg: *const u8, msg_len: usize, ctx: *const u8, ctx_len: usize, sig: *mut [u8; 2420], scratch: *mut [u64; 9856]) -> u32 {
     core::arch::naked_asm!(
+        r".inst 0x910000c7,0x910000a6",
+        concat!("adrp x5, ", vg_sym_page!("{VG_MLDSA_ZERO_RND}")),
+        concat!("add x5, x5, ", vg_sym_pageoff!("{VG_MLDSA_ZERO_RND}")),
         r".inst 0xd100c3ff,0xf90013fe",
         concat!("adrp x16, ", vg_sym_page!("{vg_keccak_absorb_scratch}")),
         concat!("add x16, x16, ", vg_sym_pageoff!("{vg_keccak_absorb_scratch}")),
@@ -1217,14 +1240,15 @@ pub(crate) unsafe extern "C" fn vg_mldsa44_sign_message_prepared_deterministic(s
         concat!("adrp x16, ", vg_sym_page!("{vg_mldsa44_sign_prepared}")),
         concat!("add x16, x16, ", vg_sym_pageoff!("{vg_mldsa44_sign_prepared}")),
         r".inst 0xf9000ff0
-bl {vg_mldsa44_sign_message_deterministic_core}
+bl {vg_mldsa44_sign_message_core}
 .inst 0xf94013fe,0x9100c3ff,0x910003c9
 bl {vg_clear_regs_hi}
 .inst 0x9100013e,0x11000000,0xd10243ff,0x6f00e41f,0x910003e9,0x3d80013f,0x3d80053f,0x3d80093f
 .inst 0x3d800d3f,0x3d80113f,0x3d80153f,0x3d80193f,0x3d801d3f,0x3d80213f,0x910243ff,0xd65f03c0
 .p2align 6",
-        vg_mldsa44_sign_message_deterministic_core = sym super::mldsa44::vg_mldsa44_sign_message_deterministic_core::vg_mldsa44_sign_message_deterministic_core,
+        vg_mldsa44_sign_message_core = sym super::mldsa44::vg_mldsa44_sign_message_core::vg_mldsa44_sign_message_core,
         vg_clear_regs_hi = sym super::dsa::vg_clear_regs_hi::vg_clear_regs_hi,
+        VG_MLDSA_ZERO_RND = sym super::consts::VG_MLDSA_ZERO_RND,
         vg_keccak_absorb_scratch = sym super::ed448::vg_keccak_absorb_scratch::vg_keccak_absorb_scratch,
         vg_keccak_pad_scratch = sym super::ed448::vg_keccak_pad_scratch::vg_keccak_pad_scratch,
         vg_keccak_squeeze_scratch = sym super::ed448::vg_keccak_squeeze_scratch::vg_keccak_squeeze_scratch,
@@ -1987,10 +2011,6 @@ pub(crate) mod vg_mldsa44_keygen_core;
 #[rustfmt::skip]
 #[path = "internal/vg_mldsa44_sign_message_core.rs"]
 pub(crate) mod vg_mldsa44_sign_message_core;
-
-#[rustfmt::skip]
-#[path = "internal/vg_mldsa44_sign_message_deterministic_core.rs"]
-pub(crate) mod vg_mldsa44_sign_message_deterministic_core;
 
 #[rustfmt::skip]
 #[path = "internal/vg_mldsa44_sign_with_cache.rs"]
