@@ -200,7 +200,7 @@ theorem push (h : SlotInv slots sp D off s) {i : Instr} (hp : isa.push i s = som
   refine ⟨by rw [e, h.rsp, BitVec.ofNat_add, BitVec.sub_sub], h.load ?_ (by omega) hD (push_syms hp) ?_, ?_, h.below⟩
   · exact Frame.sub f fun r hr => ⟨_, List.mem_append_right _ (List.mem_singleton_self _), by
       rw [List.mem_singleton.mp hr]; exact hsub⟩
-  · obtain ⟨_, hr, -, -, -⟩ := push_eq hp
+  · obtain ⟨hr, -⟩ := push_eq hp
     rw [hr, w]
     exact fun _ _ ⟨r, hr, hc⟩ => ⟨r, by
       rcases List.mem_append.mp hr with hr | hr
@@ -209,8 +209,7 @@ theorem push (h : SlotInv slots sp D off s) {i : Instr} (hp : isa.push i s = som
   · intro p hp' r hr
     rw [w] at hr
     rcases List.mem_cons.mp hr with rfl | hr
-    · rw [e]
-      exact h.belowSp (n := i.frameBytes) (by omega) hD p hp'
+    · exact (h.belowSp (n := i.frameBytes) (by omega) hD p hp').sub_right (frameWr_sub _ _)
     · exact h.wr p hp' r hr
 
 end SlotInv

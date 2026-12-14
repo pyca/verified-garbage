@@ -393,8 +393,8 @@ theorem mx_ok {c : Prog isa} {s₁ s₁' : State} {t₁ : List Leak} (e₁ : Exe
       have ht0 := ht
       simp only [List.append_assoc] at ht
       obtain ⟨-, ht⟩ := UpperLock.append_cancel (by simp only [List.length_map]; exact addrs_length _ _ _) ht
-      obtain ⟨k₁, -, -, pg₁, -⟩ := push_eq hp₁
-      obtain ⟨k₂, -, -, pg₂, -⟩ := push_eq hp₂
+      obtain ⟨-, -, pg₁, -⟩ := push_eq hp₁
+      obtain ⟨-, -, pg₂, -⟩ := push_eq hp₂
       obtain ⟨-, -, -, qg₁, -⟩ := pop_eq hq₁
       obtain ⟨-, -, -, qg₂, -⟩ := pop_eq hq₂
       have hin := regs_inv (push_mxcsr hp₁) (push_mxcsr hp₂) pg₁ pg₂ hi

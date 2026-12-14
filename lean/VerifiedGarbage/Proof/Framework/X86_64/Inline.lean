@@ -473,7 +473,7 @@ theorem exec_widen (hc : Covers (s.rd ++ s.wr) (rd ++ wr)) (hw : Covers s.wr wr)
     · simp only [Option.bind_eq_some_iff, Option.map_eq_some_iff] at h ⊢
       obtain ⟨b, hb, c, hc', rfl⟩ := h
       exact ⟨b, readSrc_widen hc hb, c, by cases cc <;> exact hc', by cases c <;> rfl⟩
-  | push | pop | subRsp | addRsp | callr | callm => simp only [reduceExec, reduceCtorEq] at h
+  | push | pop | subRsp | addRsp | save | restore | callr | callm => simp only [reduceExec, reduceCtorEq] at h
 
 theorem addrs_withRegions (i : Instr) (s : State) (rd wr : List Region) :
     addrs i (s.withRegions rd wr) = addrs i s := by
@@ -569,7 +569,7 @@ theorem exec_frame {i : Instr} (h : exec i s = some s') : Frame s.wr s.mem s'.me
     simp only [reduceExec, execMulx] at h; split at h
     · cases h
     · simp only [Option.map_eq_some_iff] at h; obtain ⟨_, _, rfl⟩ := h; exact Frame.refl _ _
-  | push | pop | subRsp | addRsp | callr | callm => simp only [reduceExec, reduceCtorEq] at h
+  | push | pop | subRsp | addRsp | save | restore | callr | callm => simp only [reduceExec, reduceCtorEq] at h
   | _ => rw [(Taint.exec_nonstore rfl h).2.2.1]; exact Frame.refl _ _
 
 theorem eval_withRegions (c : Cond) (s : State) (rd wr : List Region) :
@@ -637,49 +637,115 @@ theorem popReg_withRegions (s : State) (d : Reg) (k : Nat) (rd wr : List Region)
   | succ k ih =>
     exact ih ((s.setReg d (s.mem.readW (s.gpr .rsp) 64)).setReg .rsp (s.gpr .rsp + 8))
 
-/-- A frame's push adds its region at the head of `wr`, and changes no
-register but `rsp`. -/
+theorem popRegs_eq (s : State) (rs : List Reg) :
+    (popRegs s rs).rd = s.rd ∧ (popRegs s rs).wr = s.wr ∧
+      (popRegs s rs).gpr .rsp = s.gpr .rsp + BitVec.ofNat 64 (8 * rs.length) ∧
+      (∀ r, r ≠ .rsp → r ∉ rs → (popRegs s rs).gpr r = s.gpr r) := by
+  induction rs generalizing s with
+  | nil => simp [popRegs]
+  | cons x xs ih =>
+    obtain ⟨h₁, h₂, h₃, h₄⟩ := ih ((s.setReg x (s.mem.readW (s.gpr .rsp) 64)).setReg .rsp (s.gpr .rsp + 8))
+    refine ⟨h₁, h₂, ?_, fun r hr hm => ?_⟩
+    · simp only [popRegs, h₃, List.length_cons, ofNat_eight_mul_succ]
+      simp only [State.setReg, ite_true]
+      rw [BitVec.add_assoc, BitVec.add_comm (8 : BitVec 64)]
+    · have hx : r ≠ x := fun h => hm (h ▸ List.mem_cons_self ..)
+      simp only [popRegs, h₄ r hr fun h => hm (List.mem_cons_of_mem _ h)]
+      simp [State.setReg, hr, hx]
+
+theorem popRegs_withRegions (s : State) (rs : List Reg) (rd wr : List Region) :
+    popRegs (s.withRegions rd wr) rs = (popRegs s rs).withRegions rd wr := by
+  induction rs generalizing s with
+  | nil => rfl
+  | cons x xs ih =>
+    exact ih ((s.setReg x (s.mem.readW (s.gpr .rsp) 64)).setReg .rsp (s.gpr .rsp + 8))
+
+/-- A frame's push adds its region (`frameWr`) at the head of `wr`, takes
+`frameBytes` below `rsp`, and changes no register but `rsp`. -/
 theorem push_eq {i : Instr} {s s₁ : State} (h : isa.push i s = some s₁) :
-    ∃ k, s₁.rd = s.rd ∧ s₁.wr = ⟨s₁.gpr .rsp, 8 * k⟩ :: s.wr ∧
+    s₁.rd = s.rd ∧ s₁.wr = i.frameWr (s.gpr .rsp) :: s.wr ∧
       (∀ r, r ≠ .rsp → s₁.gpr r = s.gpr r) ∧
-      s₁.gpr .rsp = s.gpr .rsp - BitVec.ofNat 64 (8 * k) := by
+      s₁.gpr .rsp = s.gpr .rsp - BitVec.ofNat 64 i.frameBytes ∧
+      0 < i.frameBytes ∧ i.frameBytes ≤ (s.gpr .rsp).toNat := by
   cases i <;> simp only [isa, push, reduceCtorEq] at h
   case push rs =>
     split at h <;> cases h
+    rename_i hc
     obtain ⟨h₁, -, h₃, h₄⟩ := pushRegs_eq s rs
-    exact ⟨rs.length, h₁, by rw [h₃], h₄, h₃⟩
+    have : 0 < rs.length := List.length_pos_iff.mpr hc.1
+    exact ⟨h₁, by simp only [Instr.frameWr, Instr.frameBytes], h₄, h₃, by simp only [Instr.frameBytes]; omega,
+      hc.2.2⟩
+  case save rs =>
+    split at h <;> cases h
+    rename_i hc
+    obtain ⟨h₁, -, h₃, h₄⟩ := pushRegs_eq s rs
+    have : 0 < rs.length := List.length_pos_iff.mpr hc.1
+    exact ⟨h₁, rfl, h₄, h₃, by simp only [Instr.frameBytes]; omega, hc.2.2.2⟩
   case subRsp bytes =>
     split at h <;> cases h
     rename_i hc
-    have e : 8 * (bytes / 8) = bytes := Nat.mul_div_cancel' (Nat.dvd_of_mod_eq_zero hc.2.2.1)
-    refine ⟨bytes / 8, rfl, ?_, fun r hr => ?_, ?_⟩
-    · simp only [State.setReg, State.setFlags, ite_true, e]
+    refine ⟨rfl, ?_, fun r hr => ?_, ?_, hc.1, hc.2.2.2⟩
+    · rfl
     · simp only [State.setReg, State.setFlags, hr, ite_false]
-    · simp only [State.setReg, State.setFlags, ite_true, e]
+    · simp only [State.setReg, State.setFlags, ite_true, Instr.frameBytes]
 
-/-- A frame's pop removes the region at the head of `wr`, and changes only
-its register and `rsp`. -/
+/-- A frame's pop removes the region at the head of `wr`, releases the `n`
+bytes above `rsp`, and changes only its registers and `rsp`. The region is
+those bytes, or, for a save frame, a region of no bytes above them. -/
 theorem pop_eq {j : Instr} {s₁ s₂ s' : State} (h : isa.pop j s₁ s₂ = some s') :
     s₂.wr = s₁.wr ∧ s'.rd = s₂.rd ∧ s'.wr = s₂.wr.tail ∧
       (∀ r, r ≠ .rsp → Taint.clobbers j r = false → s'.gpr r = s₂.gpr r) ∧
       s₂.gpr .rsp = s₁.gpr .rsp ∧
-      ∃ k, s₁.wr.head? = some ⟨s₁.gpr .rsp, 8 * k⟩ ∧
-        s'.gpr .rsp = s₂.gpr .rsp + BitVec.ofNat 64 (8 * k) := by
+      ∃ n, 0 < n ∧ (s₁.wr.head? = some ⟨s₁.gpr .rsp, n⟩ ∨
+          (s₁.wr.head? = some ⟨s₁.gpr .rsp + BitVec.ofNat 64 n, 0⟩ ∧ (s₁.gpr .rsp).toNat + n ≤ 2 ^ 64)) ∧
+        s'.gpr .rsp = s₂.gpr .rsp + BitVec.ofNat 64 n ∧ s'.mem = lose s₂.mem (s₂.gpr .rsp) n s₂.unknowns := by
   cases j <;> simp only [isa, pop, reduceCtorEq] at h
   case pop d k =>
     split at h <;> cases h
     rename_i hc
     obtain ⟨h₁, -, h₃, h₄⟩ := popReg_eq s₂ d k
-    refine ⟨hc.2.2.2.1, h₁, rfl, fun r hr hd => h₄ r hr ?_, hc.2.2.1, k, hc.2.2.2.2, h₃⟩
+    refine ⟨hc.2.2.2.1, h₁, rfl, fun r hr hd => h₄ r hr ?_, hc.2.2.1, 8 * k, by omega,
+      .inl hc.2.2.2.2, h₃, rfl⟩
     intro e; subst e; simp [Taint.clobbers] at hd
+  case restore rs =>
+    split at h <;> cases h
+    rename_i hc
+    obtain ⟨h₁, -, h₃, h₄⟩ := popRegs_eq s₂ rs.reverse
+    have : 0 < rs.length := List.length_pos_iff.mpr hc.1
+    refine ⟨hc.2.2.2.2.1, h₁, rfl, fun r hr hd => h₄ r hr ?_, hc.2.2.2.1, 8 * rs.length, by omega,
+      .inr ⟨hc.2.2.2.2.2, hc.2.2.1⟩, by rw [h₃, List.length_reverse], rfl⟩
+    intro hm
+    simp [Taint.clobbers, List.mem_reverse.mp hm] at hd
   case addRsp bytes =>
     split at h <;> cases h
     rename_i hc
-    have e : 8 * (bytes / 8) = bytes := Nat.mul_div_cancel' (Nat.dvd_of_mod_eq_zero hc.2.2.1)
-    refine ⟨hc.2.2.2.2.1, rfl, rfl, fun r hr _ => ?_, hc.2.2.2.1, bytes / 8, by rw [e]; exact hc.2.2.2.2.2,
-      ?_⟩
+    refine ⟨hc.2.2.2.2.1, rfl, rfl, fun r hr _ => ?_, hc.2.2.2.1, bytes, hc.1, .inl hc.2.2.2.2.2,
+      ?_, rfl⟩
     · simp only [State.setReg, State.setFlags, hr, ite_false]
-    · simp only [State.setReg, State.setFlags, ite_true, e]
+    · simp only [State.setReg, State.setFlags, ite_true]
+
+/-- A frame's pop releases the bytes its push took. -/
+theorem frame_bytes {i j : Instr} {s s₁ s₂ s' : State} (hp : isa.push i s = some s₁)
+    (hq : isa.pop j s₁ s₂ = some s') (hb : s₂.gpr .rsp = s₁.gpr .rsp) :
+    s'.gpr .rsp = s.gpr .rsp ∧ s'.wr = s.wr ∧
+      s'.mem = lose s₂.mem (s.gpr .rsp - BitVec.ofNat 64 i.frameBytes) i.frameBytes s₂.unknowns := by
+  obtain ⟨-, w₁, -, e₁, p₁, l₁⟩ := push_eq hp
+  obtain ⟨w₂, -, w₃, -, -, n, hn, h₃, e₃, m₃⟩ := pop_eq hq
+  have hl : (s.gpr .rsp).toNat < 2 ^ 64 := (s.gpr .rsp).isLt
+  have key : n = i.frameBytes := by
+    rw [w₁, e₁] at h₃
+    cases i <;> simp only [Instr.frameWr, List.head?_cons, Option.some.injEq, Region.mk.injEq] at h₃ <;>
+      first
+      | omega
+      | (rcases h₃ with ⟨-, h₃⟩ | ⟨⟨-, h₃⟩, -⟩ <;> omega)
+      | (rcases h₃ with ⟨-, h₃⟩ | ⟨⟨h₃, -⟩, hle⟩
+         · omega
+         · have := congrArg BitVec.toNat h₃
+           simp only [BitVec.toNat_add, BitVec.toNat_sub, BitVec.toNat_ofNat] at this hle
+           omega)
+  subst key
+  refine ⟨?_, by rw [w₃, w₂, w₁]; rfl, by rw [m₃, hb, e₁]⟩
+  rw [e₃, hb, e₁, BitVec.sub_add_cancel]
 
 theorem push_widen {i : Instr} {s s₁ : State} (h : isa.push i s = some s₁) :
     ∃ f, s₁.rd = s.rd ∧ s₁.wr = f :: s.wr ∧ ∀ rd wr,
@@ -690,6 +756,13 @@ theorem push_widen {i : Instr} {s s₁ : State} (h : isa.push i s = some s₁) :
     rename_i hc
     refine ⟨_, (pushRegs_eq s rs).1, rfl, fun rd wr => ?_⟩
     simp only [isa, push, State.withRegions_gpr, ne_eq, hc.1, hc.2.1, hc.2.2, not_false_eq_true,
+      and_self, ite_true, pushRegs_withRegions]
+    rfl
+  case save rs =>
+    split at h <;> cases h
+    rename_i hc
+    refine ⟨_, (pushRegs_eq s rs).1, rfl, fun rd wr => ?_⟩
+    simp only [isa, push, State.withRegions_gpr, ne_eq, hc.1, hc.2.1, hc.2.2.1, hc.2.2.2, not_false_eq_true,
       and_self, ite_true, pushRegs_withRegions]
     rfl
   case subRsp bytes =>
@@ -714,6 +787,12 @@ theorem pop_widen {j : Instr} {s₁ s₂ s' : State} (h : isa.pop j s₁ s₂ = 
     rename_i hc
     simp only [isa, pop, State.withRegions_gpr, State.withRegions_wr, hw, hc.1, hc.2.1, hc.2.2.1,
       hc.2.2.2.1, hc.2.2.2.2.2, and_self, ite_true]
+    rfl
+  case restore =>
+    split at h <;> cases h
+    rename_i hc
+    simp only [isa, pop, State.withRegions_gpr, State.withRegions_wr, ne_eq, hw, hc.1, hc.2.1,
+      hc.2.2.1, hc.2.2.2.1, hc.2.2.2.2.2, and_self, ite_true, not_false_eq_true, popRegs_withRegions]
     rfl
 
 theorem exec_gpr {i : Instr} {r : Reg} (hi : Taint.clobbers i r = false) {s s' : State}
@@ -813,6 +892,8 @@ theorem exec_gpr {i : Instr} {r : Reg} (hi : Taint.clobbers i r = false) {s s' :
     · simp only [reduceExec, reduceCtorEq] at h
     · simp only [reduceExec, reduceCtorEq] at h
     · simp only [reduceExec, reduceCtorEq] at h
+    · simp only [reduceExec, reduceCtorEq] at h
+    · simp only [reduceExec, reduceCtorEq] at h
 
 /-- A call and its return restore every register, `rsp` included. -/
 theorem call_ret_gpr {s s₁ s₂ s' : State} (hc : isa.call s = some s₁) (hr : isa.ret s₁ s₂ = some s')
@@ -829,16 +910,10 @@ theorem call_ret_gpr {s s₁ s₂ s' : State} (hc : isa.call s = some s₁) (hr 
 theorem frame_gpr {i j : Instr} {s s₁ s₂ s' : State} {r : Reg} (hj : Taint.clobbers j r = false)
     (hp : isa.push i s = some s₁) (hq : isa.pop j s₁ s₂ = some s') (hb : s₂.gpr r = s₁.gpr r) :
     s'.gpr r = s.gpr r := by
-  obtain ⟨k, -, w₁, g₁, e₁⟩ := push_eq hp
-  obtain ⟨-, -, -, g₂, e₂, k', h₃, e₃⟩ := pop_eq hq
   by_cases hrs : r = .rsp
   · subst hrs
-    rw [w₁] at h₃
-    simp only [List.head?_cons, Option.some.injEq, Region.mk.injEq] at h₃
-    have : k = k' := by omega_using [h₃]
-    subst this
-    rw [e₃, hb, e₁, BitVec.sub_add_cancel]
-  · rw [g₂ r hrs hj, hb, g₁ r hrs]
+    exact (frame_bytes hp hq hb).1
+  · rw [(pop_eq hq).2.2.2.1 r hrs hj, hb, (push_eq hp).2.2.1 r hrs]
 
 /-- The permissions of x86-64 states, for the inlining theory
 (`Proof/Framework/Inline.lean`). -/

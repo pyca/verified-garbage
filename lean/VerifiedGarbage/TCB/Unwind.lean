@@ -51,10 +51,15 @@ uses), at every point,
   instruction stored, as the directives say;
 * the return address, the `u.callBytes` bytes the call stored at the stack
   pointer on entry (`u.load8`), is unchanged;
-* every callee-saved register (`u.saved`) that no instruction of the code, nor
-  of what it calls, may write (`Spec.keeps`) holds its value on entry: the
-  directives leave its rule as it was in the caller ("same value"), and say
-  of every other that its value is not known (`.cfi_undefined`);
+* every callee-saved register (`u.saved`) that the code preserves
+  (`Spec.preserves`: every instruction of the code, or of what it calls,
+  that may write it runs inside a frame whose push saves it, `u.saves`)
+  holds its value on entry in the slot of the outermost such frame around
+  the point (`Spec.savedIn`), and outside them in the register itself: the
+  directives say where (`.cfi_offset` after the frame's push of it,
+  `.cfi_same_value` after its pop: the rule it had in the caller, "same
+  value"), and say of every other callee-saved register that its value is
+  not known (`.cfi_undefined`);
 
 and every function the code calls is entered in a state that satisfies
 `u.entryOk` for its code (`Enters`), so that its own unwind information holds
@@ -62,6 +67,12 @@ too. The emitter writes them only for code that satisfies `u.codeOk` (on
 x86-64, that no instruction but a frame's push and pop writes the stack
 pointer), and checks that removing them from a function's lines gives
 `Printer.function`'s (`checkUnwind`, `TCB/Rust.lean`).
+
+A frame saves registers by pushing them, the first at the stack pointer less
+`u.callBytes`, each in the `u.callBytes` bytes below the one before (the
+target's push instruction, of a register as wide as an address): so the
+`k`-th (from 0) of a frame around which the frames take `d` bytes is at the
+CFA less `u.callBytes + d + u.callBytes * (k + 1)`.
 
 This describes the return address at a fixed distance from the CFA, so it is
 for a target whose call instruction stores it on the stack (x86-64): a target
@@ -132,6 +143,9 @@ structure Spec where
   reg : M.State → Nat → BitVec 64
   /-- Whether an instruction may write the register of a DWARF number. -/
   clobbers : M.Instr → Nat → Bool
+  /-- The registers, by DWARF number, that the push of a frame saves, in the
+  order it pushes them; `[]` for every other instruction. -/
+  saves : M.Instr → List Nat
   /-- The code whose rules the emitter writes. -/
   codeOk : Prog M → Bool
   /-- The entry states of the code from which the rules hold. -/
@@ -145,6 +159,29 @@ def Spec.depth (u : Spec M) (ctx : List M.Instr) : Nat := (ctx.map u.frameBytes)
 /-- No instruction of `c`, nor of what it calls, may write the register `n`. -/
 def Spec.keeps (u : Spec M) (c : Prog M) (n : Nat) : Bool := c.all fun i => !u.clobbers i n
 
+/-- Every instruction of `c`, and of what it calls, that may write the
+register `n` runs inside a frame whose push saves `n`. -/
+def Spec.preserves (u : Spec M) (n : Nat) : Prog M → Bool
+  | .block is => is.all (!u.clobbers · n)
+  | .seq a b => u.preserves n a && u.preserves n b
+  | .ite _ a b => u.preserves n a && u.preserves n b
+  | .loop b _ => u.preserves n b
+  | .call _ b => u.preserves n b
+  | .frame i b j => (u.saves i).contains n || (!u.clobbers i n && !u.clobbers j n && u.preserves n b)
+  | .icall i _ b nx => !u.clobbers i n && u.preserves n b && u.preserves n nx
+
+/-- The outermost of the frames `ctx` (innermost first) whose push saves the
+register `n`, if any: the bytes the frames outside it take, and the place of
+`n` among the registers it pushes. -/
+def Spec.savedIn (u : Spec M) (n : Nat) (ctx : List M.Instr) : Option (Nat × Nat) :=
+  go ctx.reverse 0
+where
+  go : List M.Instr → Nat → Option (Nat × Nat)
+    | [], _ => none
+    | i :: is, d => match (u.saves i).idxOf? n with
+      | some k => some (d, k)
+      | none => go is (d + u.frameBytes i)
+
 variable (M) in
 /-- The rules `u` hold at every point of every run (see the module docs). -/
 def Sound (u : Spec M) : Prop :=
@@ -152,7 +189,11 @@ def Sound (u : Spec M) : Prop :=
     (∀ ctx s', Runs M c s ctx s' →
       u.sp s' + BitVec.ofNat 64 (u.depth ctx) = u.sp s ∧
       u.load8 s' (u.sp s) = u.load8 s (u.sp s) ∧
-      ∀ n ∈ u.saved, u.keeps c n = true → u.reg s' n = u.reg s n) ∧
+      ∀ n ∈ u.saved, u.preserves n c = true →
+        match u.savedIn n ctx with
+        | none => u.reg s' n = u.reg s n
+        | some (d, k) =>
+          u.load8 s' (u.sp s - BitVec.ofNat 64 (d + u.callBytes * (k + 1))) = u.reg s n) ∧
     ∀ b s₁, Enters M c s b s₁ → u.entryOk b s₁
 
 variable (M) in
@@ -175,70 +216,109 @@ pointer. -/
 def cfaLine (u : Spec M) (d : Nat) : Line := .text s!".cfi_def_cfa_offset {u.callBytes + d}"
 
 /-- The lines of a frame's push or pop, `ls`, each followed by the directive
-of the CFA after it: the `k`-th (from 1) of `n` at depth `at k`. -/
-def withCfa (u : Spec M) (ls : List Line) (at_ : Nat → Nat) : List Line :=
-  (ls.zipIdx 1).flatMap fun (l, k) => [l, cfaLine u (at_ k)]
+of the CFA after it, the `k`-th (from 1) of `n` at depth `at k`, and the
+directives `more k`. -/
+def withCfa (u : Spec M) (ls : List Line) (at_ : Nat → Nat) (more : Nat → List Line := fun _ => []) :
+    List Line :=
+  (ls.zipIdx 1).flatMap fun (l, k) => [l, cfaLine u (at_ k)] ++ more k
 
-/-- `Printer.lower`, at the depth `d` of the frames around the code, with the
-directive of the CFA after each line of a frame's push and pop, the first
-line of each cold branch's code (where the state is that of its `ite`, at its
-own depth: it is laid out after the return), and the same lines otherwise. -/
-def lower (P : Printer M) (u : Spec M) : Prog M → Nat → Nat → List Line × List Line × Nat
-  | .block is, _, n => (is.flatMap fun i => (P.symLines i).getD (P.instr i), [], n)
-  | .seq c₁ c₂, d, n =>
-    let (l₁, k₁, n) := lower P u c₁ d n
-    let (l₂, k₂, n) := lower P u c₂ d n
+/-- The directive saying the register `r` is `off` bytes below the CFA. -/
+def offsetLine (r off : Nat) : Line := .text s!".cfi_offset {r}, -{off}"
+
+/-- The directive saying the register `r` holds its value in the caller. -/
+def sameLine (r : Nat) : Line := .text s!".cfi_same_value {r}"
+
+/-- The directives of the registers `pres` at a point inside the frames
+whose pushes saved the registers `sv` (each with its distance below the
+CFA): where each is. -/
+def rulesAt (pres : List Nat) (sv : List (Nat × Nat)) : List Line :=
+  pres.map fun r => match sv.find? (·.1 == r) with
+    | some (_, off) => offsetLine r off
+    | none => sameLine r
+
+/-- `Printer.lower`, at the depth `d` of the frames around the code, inside
+the frames whose pushes saved the registers `sv` (each with its distance
+below the CFA), with the directive of the CFA after each line of a frame's
+push and pop, after each line of a push that saves a register of `pres` not
+in `sv` the directive of where it is, after the line of the frame's pop that
+loads it back the directive that it holds its value again, the directives
+of the CFA and of the registers `pres` at the first line of each cold
+branch's code (where the state is that of its `ite`, at its own depth and
+inside its own frames: it is laid out after the return), and the same lines
+otherwise. -/
+def lower (P : Printer M) (u : Spec M) (pres : List Nat) :
+    Prog M → Nat → Nat → List (Nat × Nat) → List Line × List Line × Nat
+  | .block is, _, n, _ => (is.flatMap fun i => (P.symLines i).getD (P.instr i), [], n)
+  | .seq c₁ c₂, d, n, sv =>
+    let (l₁, k₁, n) := lower P u pres c₁ d n sv
+    let (l₂, k₂, n) := lower P u pres c₂ d n sv
     (l₁ ++ l₂, k₁ ++ k₂, n)
-  | .ite c (.seq (.seq (.block []) (.block [])) t) e, d, n =>
+  | .ite c (.seq (.seq (.block []) (.block [])) t) e, d, n, sv =>
     let lCold := labelNum n
     let lBack := labelNum (n + 1)
-    let (le, ke, n) := lower P u e d (n + 2)
-    let (lt, kt, n) := lower P u t d n
+    let (le, ke, n) := lower P u pres e d (n + 2) sv
+    let (lt, kt, n) := lower P u pres t d n sv
     (P.branch c (lCold ++ "f") ++ le ++ [.text (lBack ++ ":")],
-      ke ++ [.text (lCold ++ ":"), cfaLine u d] ++ lt ++ [.text (P.jump (lBack ++ "b"))] ++ kt, n)
-  | .ite c (.block []) e, d, n =>
+      ke ++ [.text (lCold ++ ":"), cfaLine u d] ++ rulesAt pres sv ++ lt ++
+        [.text (P.jump (lBack ++ "b"))] ++ kt, n)
+  | .ite c (.block []) e, d, n, sv =>
     let lEnd := labelNum n
-    let (le, ke, n) := lower P u e d (n + 1)
+    let (le, ke, n) := lower P u pres e d (n + 1) sv
     (P.branch c (lEnd ++ "f") ++ le ++ [.text (lEnd ++ ":")], ke, n)
-  | .ite c t e, d, n =>
+  | .ite c t e, d, n, sv =>
     let lThen := labelNum n
     let lEnd := labelNum (n + 1)
-    let (le, ke, n) := lower P u e d (n + 2)
-    let (lt, kt, n) := lower P u t d n
+    let (le, ke, n) := lower P u pres e d (n + 2) sv
+    let (lt, kt, n) := lower P u pres t d n sv
     (P.branch c (lThen ++ "f") ++ le ++ [.text (P.jump (lEnd ++ "f")), .text (lThen ++ ":")] ++
       lt ++ [.text (lEnd ++ ":")], ke ++ kt, n)
-  | .loop body c, d, n =>
+  | .loop body c, d, n, sv =>
     let lTop := labelNum n
-    let (lb, kb, n) := lower P u body d (n + 1)
+    let (lb, kb, n) := lower P u pres body d (n + 1) sv
     ([.text (lTop ++ ":")] ++ lb ++ P.branch c (lTop ++ "b"), kb, n)
-  | .call name _, _, n => ([.call name], [], n)
-  | .frame i body j, d, n =>
+  | .call name _, _, n, _ => ([.call name], [], n)
+  | .frame i body j, d, n, sv =>
     let b := u.frameBytes i
     let li := (P.symLines i).getD (P.instr i)
     let lj := (P.symLines j).getD (P.instr j)
-    let (lb, kb, n) := lower P u body (d + b) n
-    (withCfa u li (fun k => d + b * k / li.length) ++ lb ++
-      withCfa u lj (fun k => d + b - b * k / lj.length), kb, n)
-  | .icall i .., _, n => ((P.symLines i).getD (P.instr i), [], n)
+    let rs := u.saves i
+    let new := (rs.zipIdx 1).filterMap fun (r, k) =>
+      if pres.contains r && !sv.any (·.1 == r) then some (r, u.callBytes + d + u.callBytes * k)
+      else none
+    let (lb, kb, n) := lower P u pres body (d + b) n (sv ++ new)
+    (withCfa u li (fun k => d + b * k / li.length)
+        (fun k => match new.find? (·.1 == rs.getD (k - 1) 0) with
+          | some (r, off) => [offsetLine r off]
+          | none => []) ++
+      lb ++
+      withCfa u lj (fun k => d + b - b * k / lj.length)
+        (fun k => match new.find? (·.1 == rs.reverse.getD (k - 1) 0) with
+          | some (r, _) => [sameLine r]
+          | none => []), kb, n)
+  | .icall i .., _, n, _ => ((P.symLines i).getD (P.instr i), [], n)
 
 /-- The registers of `u.saved` whose rule is "not known" in the code `c`:
-those it, or what it calls, may write (`Spec.keeps`). -/
-def undefined (u : Spec M) (c : Prog M) : List Nat := u.saved.filter (!u.keeps c ·)
+those it does not preserve (`Spec.preserves`). -/
+def undefined (u : Spec M) (c : Prog M) : List Nat := u.saved.filter (!u.preserves · c)
 
 /-- `Printer.function` with the rules of `c`: the directive opening its
 unwind information (the CFA `callBytes` above the stack pointer, the return
-address at the CFA less `callBytes`: the target's initial rules), each
-register it may write as not known, the lines `lower` gives, the return and
-the cold branches' code, and the directive closing it. -/
+address at the CFA less `callBytes`, every other register as in the caller:
+the target's initial rules), each register it does not preserve as not
+known, the lines `lower` gives, the return and the cold branches' code, and
+the directive closing it. -/
 def function (P : Printer M) (u : Spec M) (c : Prog M) : List Line :=
-  let (l, k, _) := lower P u c 0 0
+  let (l, k, _) := lower P u (u.saved.filter (u.preserves · c)) c 0 0 []
   [.text ".cfi_startproc"] ++ (undefined u c).map (fun n => .text s!".cfi_undefined {n}") ++
     l ++ P.ret ++ k ++ [.text ".cfi_endproc"]
 
 /-- Why the rules cannot be written for `c` as `function` writes them, if
 they cannot: `u.codeOk c` fails, or a frame's push or pop moves the stack
 pointer by bytes that its machine instructions do not share equally (or it
-has none), so that the CFA after each would not be the one `withCfa` writes. -/
+has none), so that the CFA after each would not be the one `withCfa` writes,
+or a frame that saves registers does not push or pop each with one machine
+instruction of `u.callBytes` bytes, so that the directive after each would
+not say where it is. -/
 def check (P : Printer M) (u : Spec M) (c : Prog M) : Option String :=
   if !u.codeOk c then some "its code does not satisfy the target's unwind rules' `codeOk`" else
   go c
@@ -251,8 +331,11 @@ where
       let li := ((P.symLines i).getD (P.instr i)).length
       let lj := ((P.symLines j).getD (P.instr j)).length
       let fb := u.frameBytes i
+      let ns := (u.saves i).length
       if li == 0 || lj == 0 || fb % li != 0 || fb % lj != 0 then
         some s!"a frame of {fb} bytes is pushed in {li} instructions and popped in {lj}"
+      else if ns != 0 && (li != ns || lj != ns || fb != u.callBytes * ns) then
+        some s!"a frame saving {ns} registers is pushed in {li} instructions and popped in {lj}"
       else go b
 
 end VG.Unwind

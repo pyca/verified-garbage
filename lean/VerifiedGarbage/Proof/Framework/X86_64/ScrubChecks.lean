@@ -28,8 +28,17 @@ namespace VG
 /-- The bytes of stack a frame's push takes. -/
 def X86_64.Instr.frameBytes : X86_64.Instr → Nat
   | .push rs => 8 * rs.length
+  | .save rs => 8 * rs.length
   | .subRsp bytes => bytes
   | _ => 0
+
+/-- The region a frame's push puts at the head of the writable regions, for
+`rsp` at `sp` before it: its bytes, but for a save frame, whose bytes are not
+writable, a region of no bytes at `sp`. -/
+def X86_64.Instr.frameWr (i : X86_64.Instr) (sp : Addr) : Region :=
+  match i with
+  | .save _ => ⟨sp, 0⟩
+  | _ => ⟨sp - BitVec.ofNat 64 i.frameBytes, i.frameBytes⟩
 
 /-- The most stack below `rsp` that `c` uses at once, in bytes. -/
 def Code.x86_64Depth : Prog X86_64.isa → Nat
@@ -69,16 +78,17 @@ def dstOf : Instr → Option Reg
   | .e5op _ | .evMaskAddQ .. | .evBroadcastLoad .. | .e5InsertLoad .. | .e5ExtractStore ..
   | .e5Load .. | .e5Store .. | .e5Broadcast .. | .vpcompressw ..
   | .kmovwK .. | .kxorw .. | .vpblendmq .. | .kBroadcastLoad ..
-  | .mul _ | .mulx .. | .push _ | .pop .. | .subRsp _ | .addRsp _ | .callr _ | .callm _ => none
+  | .mul _ | .mulx .. | .push _ | .pop .. | .subRsp _ | .addRsp _ | .save _ | .restore _ | .callr _ | .callm _ => none
 
 /-- Whether an instruction may write the general-purpose register `r`. -/
 def clobbers (i : Instr) (r : Reg) : Bool :=
   match i with
   | .mul _ => r == .rax || r == .rdx
   | .mulx hi lo _ => r == hi || r == lo
-  -- The push and pop of a frame move `rsp`, and the pop loads `d`.
-  | .push _ | .subRsp _ | .addRsp _ => r == .rsp
+  -- The push and pop of a frame move `rsp`, and the pop loads `d` (`rs`).
+  | .push _ | .subRsp _ | .addRsp _ | .save _ => r == .rsp
   | .pop d _ => r == .rsp || r == d
+  | .restore rs => r == .rsp || rs.contains r
   | _ => dstOf i == some r
 
 end Taint

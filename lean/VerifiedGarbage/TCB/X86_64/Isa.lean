@@ -102,6 +102,12 @@ Modelling choices:
   passes arguments on the stack by pushing them, the last first, just
   before the call: on the callee's entry the first is then at `[rsp + 8]`,
   above the return address.
+* A frame may instead save registers (`save rs`, `push r` for each of `rs`),
+  for its pop (`restore rs`, `pop r` for each, the last first) to load them
+  back: the bytes it stores are not a writable region, so nothing the code
+  does, nor what it calls, can change them in between. Unwind information
+  then says where each register's value on entry is, at every instruction
+  of the frame (`TCB/Unwind.lean`).
 * A frame may instead allocate a buffer of `bytes` bytes on the stack
   (`subRsp`, `sub rsp, bytes`), released by its pop (`addRsp`, `add rsp,
   bytes`); for 128 bytes, whose `sub` would take a 32-bit immediate, `add
@@ -557,6 +563,16 @@ inductive Instr
   `sub rsp, -128`, REX.W + 83 /5 ib): the pop of a frame of `bytes` bytes,
   leaving the flags undefined (see `pop`) -/
   | addRsp (bytes : Nat)
+  /-- `push r64` (50+rd) for each `r` of `rs`, in order: the push of a frame
+  that saves the registers (see `push`). Unlike `push`'s, its bytes are not
+  writable: no instruction, nor anything the code calls, can change them
+  before its pop (`restore`) loads them back. `rs` must not be empty,
+  repeat a register or contain `rsp` -/
+  | save (rs : List Reg)
+  /-- `pop r64` (58+rd) for each `r` of `rs`, the last first: the pop of the
+  frame `save rs` pushed, which loads each register from where it stored it
+  (see `pop`) -/
+  | restore (rs : List Reg)
   deriving DecidableEq, Repr
 
 /-- The CPU features an instruction needs beyond the x86-64 baseline
@@ -1124,7 +1140,7 @@ def exec : Instr → State → Option State
   | .cmov cc d src, s => execCmov cc d src s
   -- Only the push and pop of a frame (`push`, `pop`), and the instruction
   -- of an indirect call (`icall`).
-  | .push _, _ | .pop .., _ | .subRsp _, _ | .addRsp _, _
+  | .push _, _ | .pop .., _ | .subRsp _, _ | .addRsp _, _ | .save _, _ | .restore _, _
   | .callr _, _ | .callm _, _ => none
 
 def addrs : Instr → State → List Addr
@@ -1214,6 +1230,8 @@ def addrs : Instr → State → List Addr
   | .cmov _ _ src, s => srcAddrs s src
   | .push rs, s => (List.range rs.length).map fun i => s.gpr .rsp - BitVec.ofNat 64 (8 * (i + 1))
   | .pop _ k, s => (List.range k).map fun i => s.gpr .rsp + BitVec.ofNat 64 (8 * i)
+  | .save rs, s => (List.range rs.length).map fun i => s.gpr .rsp - BitVec.ofNat 64 (8 * (i + 1))
+  | .restore rs, s => (List.range rs.length).map fun i => s.gpr .rsp + BitVec.ofNat 64 (8 * i)
   | .subRsp _, _ | .addRsp _, _ => []
   -- The address it calls is observed as the indirect call's (`Code.icall`).
   | .callr _, _ => []
@@ -1259,10 +1277,23 @@ def popReg (s : State) (r : Reg) : Nat → State
   | k + 1 =>
     popReg ((s.setReg r (s.mem.readW (s.gpr .rsp) 64)).setReg .rsp (s.gpr .rsp + 8)) r k
 
+/-- `pop r` for each of `rs`, in order, where `r ≠ rsp`: SDM Vol. 2, "POP",
+as for `popReg`. -/
+def popRegs (s : State) : List Reg → State
+  | [] => s
+  | r :: rs => popRegs ((s.setReg r (s.mem.readW (s.gpr .rsp) 64)).setReg .rsp (s.gpr .rsp + 8)) rs
+
 /-- The push of a frame: `push r` for each `r` of `rs` (`pushRegs`). The
 `8 * rs.length` bytes it stores become a writable region, at the head of
 `wr`. Faults if `rs` is empty or contains `rsp`, or if the frame would wrap
 around the address space.
+
+Or the push of a frame that saves the registers `rs` (`save rs`): the same
+pushes, but the bytes they store do not become writable. At the head of `wr`
+it puts a region of no bytes at the stack pointer before the pushes, which
+permits no access, and records for the frame's pop (`restore`) how many
+bytes the frame took. Faults if `rs` is empty, repeats a register or
+contains `rsp`, or if the frame would wrap around the address space.
 
 Or `sub rsp, bytes` (`subRsp`): SDM Vol. 2, "SUB—Subtract", `DEST := (DEST −
 SRC)`, the immediate sign-extended to 64 bits; for 128 bytes `add rsp,
@@ -1286,6 +1317,11 @@ def push : Instr → State → Option State
     let n := 8 * rs.length
     if rs ≠ [] ∧ .rsp ∉ rs ∧ n ≤ (s.gpr .rsp).toNat then
       some { pushRegs s rs with wr := ⟨s.gpr .rsp - BitVec.ofNat 64 n, n⟩ :: s.wr }
+    else none
+  | .save rs, s =>
+    let n := 8 * rs.length
+    if rs ≠ [] ∧ rs.Nodup ∧ .rsp ∉ rs ∧ n ≤ (s.gpr .rsp).toNat then
+      some { pushRegs s rs with wr := ⟨s.gpr .rsp, 0⟩ :: s.wr }
     else none
   | _, _ => none
 
@@ -1326,6 +1362,13 @@ Or `add rsp, bytes` (`addRsp`; for 128 bytes `sub rsp, -128`, "SUB" and
 on `rsp` and the writable regions as `pop`, the frame having `bytes` bytes;
 it changes no other register, and leaves the flags undefined.
 
+Or the pop of a frame that saved the registers `rs` (`restore rs`): `pop r`
+for each of `rs`, the last first (`popRegs`), so that each loads what the
+push of `save rs` stored, with the same conditions on `rsp` and the writable
+regions as `pop`, the region at their head being the one `save` put there
+for a frame of `8 * rs.length` bytes, which lie within the address space;
+it removes that region.
+
 The released frame's bytes are then below the stack pointer, and are
 `lose`'s: the next of the state's `unknowns`, two for each quadword of the
 frame, say what each holds. -/
@@ -1343,6 +1386,14 @@ def pop : Instr → State → State → Option State
       some { popReg s₂ r k with
         wr := s₂.wr.tail, mem := lose s₂.mem (s₂.gpr .rsp) (8 * k) s₂.unknowns,
         unknowns := fun n => s₂.unknowns (n + 2 * k) }
+    else none
+  | .restore rs, s₁, s₂ =>
+    let n := 8 * rs.length
+    if rs ≠ [] ∧ .rsp ∉ rs ∧ (s₁.gpr .rsp).toNat + n ≤ 2 ^ 64 ∧ s₂.gpr .rsp = s₁.gpr .rsp ∧
+        s₂.wr = s₁.wr ∧ s₁.wr.head? = some ⟨s₁.gpr .rsp + BitVec.ofNat 64 n, 0⟩ then
+      some { popRegs s₂ rs.reverse with
+        wr := s₂.wr.tail, mem := lose s₂.mem (s₂.gpr .rsp) n s₂.unknowns,
+        unknowns := fun m => s₂.unknowns (m + 2 * rs.length) }
     else none
   | _, _, _ => none
 
@@ -1364,7 +1415,7 @@ def Instr.dst : Instr → Option Reg
   | .vpbroadcastdZ .. | .zbcstd .. | .eop _ | .evLoad .. | .evStore .. | .evMadd52Load .. | .kLoad .. | .kStore .. | .kLoad8 .. | .kStore8 ..
   | .e5op _ | .evBroadcastLoad .. | .e5InsertLoad .. | .e5ExtractStore .. | .e5Load .. | .e5Store .. | .e5Broadcast .. | .evMaskAddQ ..
   | .vpcompressw .. | .stmxcsr _ | .ldmxcsr _ | .lfence | .mul _ | .mulx .. | .push _ | .subRsp _ | .addRsp _
-  | .callr _ | .callm _ | .kmovwK .. | .kxorw .. | .vpblendmq .. | .kBroadcastLoad .. => none
+  | .save _ | .restore _ | .callr _ | .callm _ | .kmovwK .. | .kxorw .. | .vpblendmq .. | .kBroadcastLoad .. => none
 
 /-- The address an indirect call instruction calls: SDM Vol. 2, "CALL—Call
 Procedure", `FF /2`, "CALL r/m64": "Call near, absolute indirect, address

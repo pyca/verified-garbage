@@ -1689,11 +1689,13 @@ theorem push_unknowns {i : Instr} {s s₁ : State} (h : isa.push i s = some s₁
   cases i <;> simp only [isa, push, reduceCtorEq] at h <;> split at h <;> cases h
   · exact pushRegs_unknowns _ _
   · rfl
+  · exact pushRegs_unknowns _ _
 
 /-- The unknowns a frame's release uses. -/
 def popK : Instr → Nat
   | .pop _ k => 2 * k
   | .addRsp b => b / 4
+  | .restore rs => 2 * rs.length
   | _ => 0
 
 theorem pop_unknowns {j : Instr} {s₁ s₂ s' : State} (h : isa.pop j s₁ s₂ = some s') :

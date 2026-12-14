@@ -19,12 +19,18 @@ public import VerifiedGarbage.TCB.Unwind
   (psABI §3.2.1, Figure 3.4), DWARF registers 3, 6, 12, 13, 14 and 15 (psABI
   §3.6.2, Figure 3.36, "DWARF Register Number Mapping").
 * What an instruction may write (`clobbers`): its destination register
-  (`Instr.dst`), `rax` and `rdx` of `mul`, both of `mulx`, and the register a
+  (`Instr.dst`), `rax` and `rdx` of `mul`, both of `mulx`, and the registers a
   frame's pop loads. (Every other instruction writes no general-purpose
   register: `Proof/Framework/X86_64/Unwind.lean` proves it, as it proves the
   rest.)
+* A frame that saves registers (`save rs`, SDM Vol. 2, "PUSH": each `push
+  r64` stores 8 bytes below the last) saves those of `rs` (`saves`, by DWARF
+  number), the first 8 bytes below the stack pointer before it, as
+  `TCB/Unwind.lean` says.
 * The rules are for code whose instructions write `rsp` only as the push and
-  pop of a frame (`codeOk`: every artifact's code, `Artifact.spSafe`), from
+  pop of a frame, and whose every frame that saves registers is popped by
+  loading the same registers back (`save rs` by `restore rs`; `codeOk`:
+  every artifact's code, `Artifact.spSafe`), from
   an entry state whose writable regions are apart from the return address and
   from the stack below `rsp` that the code and what it calls use
   (`entryOk`, which every contract's precondition gives: `Sig.contract`'s
@@ -37,6 +43,26 @@ namespace VG.X86_64
 
 /-- The DWARF numbers of `rbx`, `rbp`, `r12`–`r15`. -/
 def unwindSaved : List Nat := [3, 6, 12, 13, 14, 15]
+
+/-- The DWARF number of a general-purpose register (psABI §3.6.2, Figure
+3.36). -/
+def dwarfNum : Reg → Nat
+  | .rax => 0
+  | .rdx => 1
+  | .rcx => 2
+  | .rbx => 3
+  | .rsi => 4
+  | .rdi => 5
+  | .rbp => 6
+  | .rsp => 7
+  | .r8 => 8
+  | .r9 => 9
+  | .r10 => 10
+  | .r11 => 11
+  | .r12 => 12
+  | .r13 => 13
+  | .r14 => 14
+  | .r15 => 15
 
 /-- The register of a DWARF number among `unwindSaved`, else `rax`. -/
 def dwarfReg : Nat → Reg
@@ -54,7 +80,28 @@ def Instr.clobbersGpr (i : Instr) (r : Reg) : Bool :=
   | .mul _ => r == .rax || r == .rdx
   | .mulx hi lo _ => r == hi || r == lo
   | .pop d _ => r == d
+  | .restore rs => rs.contains r
   | _ => i.dst == some r
+
+/-- The registers the push of a frame saves, by DWARF number, in the order it
+pushes them. -/
+def Instr.unwindSaves : Instr → List Nat
+  | .save rs => rs.map dwarfNum
+  | _ => []
+
+/-- Every frame of `c` (and of what it calls) that saves registers is popped by
+loading the same registers back. -/
+def framesPaired : Prog isa → Bool
+  | .block _ => true
+  | .seq a b | .ite _ a b => framesPaired a && framesPaired b
+  | .loop b _ | .call _ b => framesPaired b
+  | .frame i b j =>
+    (match i, j with
+      | .save rs, .restore rs' => rs == rs'
+      | .save _, _ => false
+      | _, .restore _ => false
+      | _, _ => true) && framesPaired b
+  | .icall _ _ b nx => framesPaired b && framesPaired nx
 
 /-- The bytes of stack below `rsp` that `c` and what it calls use: its frames and
 the return addresses its calls store. -/
@@ -84,7 +131,8 @@ def unwindSpec : Unwind.Spec isa where
   saved := unwindSaved
   reg s n := s.gpr (dwarfReg n)
   clobbers i n := i.clobbersGpr (dwarfReg n)
-  codeOk c := c.all fun i => !isa.writesSp i
+  saves := Instr.unwindSaves
+  codeOk c := (c.all fun i => !isa.writesSp i) && framesPaired c
   entryOk := unwindEntryOk
 
 end VG.X86_64

@@ -3,6 +3,7 @@ module
 public import VerifiedGarbage.TCB.X86_64.Unwind
 public import VerifiedGarbage.Proof.Framework.X86_64.Depth
 import VerifiedGarbage.Proof.Framework.X86_64.Inline
+import VerifiedGarbage.Proof.Framework.X86_64.Frame
 import VerifiedGarbage.Proof.Framework.Inline
 import VerifiedGarbage.Proof.Framework.Mem
 import VerifiedGarbage.Proof.Framework.Offset
@@ -127,19 +128,19 @@ theorem Runs.inv {c : Prog isa} {s : State} {ctx : List Instr} {s' : State}
       · simp only [List.cons_append, List.mem_cons, List.mem_append, List.not_mem_nil,
           or_false] at hr
         rcases hr with rfl | hr | rfl
-        · exact ⟨_, List.mem_append_right _ (List.mem_singleton_self _),
-            below_sub (by omega_using []) (by omega_using [hd])⟩
+        · exact ⟨_, List.mem_append_right _ (List.mem_singleton_self _), fun a ha =>
+            below_sub (by omega_using []) (by omega_using [hd]) a (frameWr_sub _ _ a ha)⟩
         · exact ⟨r, List.mem_append_left _ hr, fun _ h => h⟩
         · exact ⟨_, List.mem_append_right _ (List.mem_singleton_self _), below_below _ _ _⟩
     · intro r hr
       rcases hw r hr with hr | hr
-      · rw [w₁, e₁] at hr
+      · rw [w₁] at hr
         rcases List.mem_cons.mp hr with rfl | hr
-        · exact .inr (below_sub (by omega_using []) (by omega_using [hle, hd]))
+        · exact .inr fun a ha => below_sub (by omega_using []) (by omega_using [hle, hd]) a (frameWr_sub _ _ a ha)
         · exact .inl hr
       · exact .inr fun a ha => below_below _ _ _ a (hr a ha)
     · intro r hr hcl
-      obtain ⟨-, -, -, g₁, -⟩ := push_eq hp
+      obtain ⟨-, -, g₁, -⟩ := push_eq hp
       rw [hg r hr fun x hx => hcl x (by simp [instrs, hx]), g₁ r hr]
 
 /-- A call is entered at a point of the run, below the frames around it and
@@ -204,15 +205,390 @@ theorem below_disjoint_call (p : Addr) {d e : Nat} (h : d + 8 + e ≤ 2 ^ 64) :
   exact ⟨Offset.disjoint _ (by omega_using []) (by omega_using [h]) (by omega_using [h]),
     Offset.disjoint_base _ (by omega_using []) (by omega_using [h])⟩
 
+/-! ## Save frames -/
+
+theorem popRegs_mem (s : State) (rs : List Reg) : (popRegs s rs).mem = s.mem := by
+  induction rs generalizing s with
+  | nil => rfl
+  | cons r rs ih => exact ih _
+
+/-- `pop r` for each of `rs`, all different, loads `rs[j]` from `rsp + 8 j`. -/
+theorem popRegs_gpr (s : State) (rs : List Reg) (hrs : .rsp ∉ rs) (hnd : rs.Nodup) :
+    ∀ j (hj : j < rs.length), (popRegs s rs).gpr rs[j] = s.mem.readW (s.gpr .rsp + BitVec.ofNat 64 (8 * j)) 64 := by
+  induction rs generalizing s with
+  | nil => intro j hj; exact absurd hj (Nat.not_lt_zero _)
+  | cons x xs ih =>
+    simp only [List.mem_cons, not_or] at hrs
+    obtain ⟨hx, hnd⟩ := List.nodup_cons.mp hnd
+    intro j hj
+    cases j with
+    | zero =>
+      have hx' : x ≠ .rsp := fun h => hrs.1 h.symm
+      simp only [List.getElem_cons_zero, popRegs]
+      rw [(popRegs_eq _ xs).2.2.2 x hx' hx]
+      simp [State.setReg, hx']
+    | succ j =>
+      simp only [List.getElem_cons_succ, popRegs]
+      rw [ih _ hrs.2 hnd j (by simp only [List.length_cons] at hj; omega)]
+      have hm : ((s.setReg x (s.mem.readW (s.gpr .rsp) 64)).setReg .rsp (s.gpr .rsp + 8)).mem = s.mem := rfl
+      have hsp : ((s.setReg x (s.mem.readW (s.gpr .rsp) 64)).setReg .rsp (s.gpr .rsp + 8)).gpr .rsp =
+          s.gpr .rsp + 8 := by simp [State.setReg]
+      rw [hm, hsp, BitVec.add_assoc]
+      congr 2
+      rw [show 8 * (j + 1) = 8 + 8 * j by omega, BitVec.ofNat_add]; rfl
+
+theorem dwarfReg_dwarfNum {n : Nat} (hn : n ∈ unwindSaved) {r : Reg} (h : dwarfNum r = n) : r = dwarfReg n := by
+  subst h
+  cases r <;> simp_all [unwindSaved, dwarfNum, dwarfReg]
+
+theorem unwindSaves_save {i : Instr} {n : Nat} (h : (Instr.unwindSaves i).contains n = true) :
+    ∃ rs, i = .save rs := by
+  unfold Instr.unwindSaves at h
+  split at h
+  · exact ⟨_, rfl⟩
+  · simp at h
+
+theorem framesPaired_save {rs : List Reg} {b : Prog isa} {j : Instr}
+    (h : framesPaired (.frame (.save rs) b j) = true) : j = .restore rs ∧ framesPaired b = true := by
+  simp only [framesPaired, Bool.and_eq_true] at h
+  obtain ⟨h₁, h₂⟩ := h
+  refine ⟨?_, h₂⟩
+  split at h₁
+  · rename_i heq
+    cases heq
+    simp only [beq_iff_eq] at h₁; subst h₁; rfl
+  all_goals simp_all
+
+/-- The registers a save frame pushed are the bytes below its push's `rsp`. -/
+theorem save_slot {rs : List Reg} {s s₁ : State} {m' : Mem} {D : Nat}
+    (hp : isa.push (.save rs) s = some s₁) (hD : D + 8 * rs.length ≤ (s.gpr .rsp).toNat)
+    (hwr : ∀ r ∈ s.wr, r.Disjoint (below (s.gpr .rsp) (D + 8 * rs.length)))
+    (hf : Frame (s₁.wr ++ [below (s₁.gpr .rsp) D]) s₁.mem m') {k : Nat} (hk : k < rs.length) :
+    m'.readW (s.gpr .rsp - BitVec.ofNat 64 (8 * (k + 1))) 64 = s.gpr rs[k] := by
+  have hlt := (s.gpr .rsp).isLt
+  obtain ⟨e₁, w₁, -, -⟩ := push_frame hp
+  simp only [Instr.frameBytes] at e₁
+  rw [hf.readW (r := ⟨s.gpr .rsp - BitVec.ofNat 64 (8 * (k + 1)), 8⟩) (by simp [Region.Contains])
+    (fun r hr => ?_) (by decide)]
+  · simp only [isa, push] at hp
+    split at hp <;> cases hp
+    rename_i hc
+    exact (pushRegs_mem s rs hc.2.2.1 hc.2.2.2).2 k hk
+  · rw [w₁] at hr
+    rcases List.mem_append.mp hr with hr | hr
+    · rcases List.mem_cons.mp hr with rfl | hr
+      · intro x _ h₂; simp [Instr.frameWr, Region.Contains] at h₂
+      · exact ((hwr r hr).symm.sub_left
+          (Offset.sub_below _ (by omega_using [hk]) (by omega_using [hk])))
+    · simp only [List.mem_singleton] at hr; subst hr
+      rw [e₁]
+      show Region.Disjoint _ ⟨s.gpr .rsp - BitVec.ofNat 64 (8 * rs.length) - BitVec.ofNat 64 D, D⟩
+      rw [BitVec.sub_sub, ← BitVec.ofNat_add]
+      exact fun x h₁ h₂ => Offset.sep_below (s.gpr .rsp) (D + 8 * rs.length) (a := 8 * (k + 1)) (n := 8)
+        (b := 8 * rs.length + D) (k := D) (by omega_using [hk]) (by omega_using [])
+        (.inr (by omega_using [hk])) (by omega_using [hD, hlt]) (by omega_using [hD, hlt]) x h₁ h₂
+
+/-- A save frame's pop loads back what its push stored, if the stored bytes
+are unchanged. -/
+theorem save_restore {rs : List Reg} {s s₁ s₂ s' : State}
+    (hp : isa.push (.save rs) s = some s₁) (hq : isa.pop (.restore rs) s₁ s₂ = some s')
+    (hm : ∀ k (hk : k < rs.length), s₂.mem.readW (s.gpr .rsp - BitVec.ofNat 64 (8 * (k + 1))) 64 = s.gpr rs[k])
+    {k : Nat} (hk : k < rs.length) : s'.gpr rs[k] = s.gpr rs[k] := by
+  obtain ⟨-, -, -, e₁, -, -⟩ := push_eq hp
+  simp only [Instr.frameBytes] at e₁
+  simp only [isa, push] at hp
+  split at hp <;> cases hp
+  rename_i hc
+  simp only [isa, pop] at hq
+  split at hq <;> cases hq
+  rename_i hc'
+  have hj : rs.length - 1 - k < rs.reverse.length := by rw [List.length_reverse]; omega
+  have hr : rs.reverse[rs.length - 1 - k] = rs[k] := by
+    rw [List.getElem_reverse]; congr 1; omega
+  show (popRegs s₂ rs.reverse).gpr rs[k] = _
+  rw [← hr, popRegs_gpr s₂ rs.reverse (fun h => hc.2.2.1 (List.mem_reverse.mp h))
+    (List.pairwise_reverse.mpr (hc.2.1.imp fun h e => h e.symm)) _ hj, hr, ← hm k hk, hc'.2.2.2.1]
+  congr 1
+  rw [(pushRegs_eq s rs).2.2.1, Offset.sub_ofNat_eq (s.gpr .rsp) (a := 8 * (k + 1)) (b := 8 * rs.length) (by omega)]
+  congr 2; omega
+
+theorem savedIn_go_shift (u : Unwind.Spec isa) (n : Nat) (l : List Instr) (a e : Nat) :
+    Unwind.Spec.savedIn.go u n l (a + e) = (Unwind.Spec.savedIn.go u n l a).map fun p => (p.1 + e, p.2) := by
+  induction l generalizing a with
+  | nil => rfl
+  | cons i is ih =>
+    simp only [Unwind.Spec.savedIn.go]
+    split
+    · rfl
+    · rw [Nat.add_right_comm, ih]
+
+theorem savedIn_append (u : Unwind.Spec isa) (n : Nat) (ctx : List Instr) (i : Instr) :
+    u.savedIn n (ctx ++ [i]) = match (u.saves i).idxOf? n with
+      | some k => some (0, k)
+      | none => (u.savedIn n ctx).map fun p => (p.1 + u.frameBytes i, p.2) := by
+  simp only [Unwind.Spec.savedIn, List.reverse_append, List.reverse_singleton, List.singleton_append]
+  simp only [Unwind.Spec.savedIn.go]
+  cases h : (u.saves i).idxOf? n
+  · simp only
+    rw [← savedIn_go_shift, Nat.zero_add]
+  · rfl
+
+theorem idxOf?_map_dwarfNum {rs : List Reg} {n k : Nat} (hn : n ∈ unwindSaved)
+    (h : (rs.map dwarfNum).idxOf? n = some k) : ∃ hk : k < rs.length, rs[k] = dwarfReg n := by
+  obtain ⟨hk, he, -⟩ := List.idxOf?_eq_some_iff.mp h
+  simp only [List.length_map] at hk
+  exact ⟨hk, dwarfReg_dwarfNum hn (by simpa using he)⟩
+
+/-- Inside a frame, the writable regions are still apart from the stack the
+frame's body uses. -/
+theorem frame_inv {i : Instr} {s s₁ : State} {D : Nat} (hp : isa.push i s = some s₁)
+    (hd : D + i.frameBytes ≤ (s.gpr .rsp).toNat)
+    (hw : ∀ r ∈ s.wr, r.Disjoint (below (s.gpr .rsp) (D + i.frameBytes))) :
+    D ≤ (s₁.gpr .rsp).toNat ∧ ∀ r ∈ s₁.wr, r.Disjoint (below (s₁.gpr .rsp) D) := by
+  have hlt := (s.gpr .rsp).isLt
+  obtain ⟨e₁, w₁, l₁, -⟩ := push_frame hp
+  refine ⟨by rw [e₁, toNat_sub_ofNat l₁]; omega_using [hd], fun r hr => ?_⟩
+  rw [w₁] at hr
+  rw [e₁]
+  rcases List.mem_cons.mp hr with rfl | hr
+  · refine Region.Disjoint.sub_left ?_ (frameWr_sub _ _)
+    show Region.Disjoint _ ⟨s.gpr .rsp - BitVec.ofNat 64 i.frameBytes - BitVec.ofNat 64 D, _⟩
+    rw [BitVec.sub_sub, ← BitVec.ofNat_add]
+    exact fun x h₁ h₂ => Offset.sep_below (s.gpr .rsp) (D + i.frameBytes)
+      (a := i.frameBytes) (n := i.frameBytes) (b := i.frameBytes + D) (k := D)
+      (by omega_using []) (by omega_using []) (.inr (by omega_using []))
+      (by omega_using [hd, hlt]) (by omega_using [hd, hlt]) x h₁ h₂
+  · refine (hw r hr).sub_right ?_
+    show Region.Sub ⟨s.gpr .rsp - BitVec.ofNat 64 i.frameBytes - BitVec.ofNat 64 D, _⟩ _
+    rw [BitVec.sub_sub, ← BitVec.ofNat_add]
+    exact Offset.sub_below _ (by omega_using []) (by omega_using [])
+
+/-- Code that preserves a callee-saved register (`Unwind.Spec.preserves`)
+leaves it as it was, from a state whose writable regions are apart from the
+stack the code uses. -/
+theorem Exec.preserves {n : Nat} (hn : n ∈ unwindSaved) {c : Prog isa} {s s' : State} {t : List Leak}
+    (h : Exec isa c s t s') : SpSafe c → framesPaired c = true → c.x86_64Depth ≤ (s.gpr .rsp).toNat →
+      (∀ r ∈ s.wr, r.Disjoint (below (s.gpr .rsp) c.x86_64Depth)) → unwindSpec.preserves n c = true →
+      s'.gpr (dwarfReg n) = s.gpr (dwarfReg n) := by
+  have hne := dwarfReg_ne n
+  have hlt (s : State) := (s.gpr .rsp).isLt
+  induction h with
+  | block h =>
+    intro _ _ _ _ hp
+    have hp' := List.all_eq_true.mp hp
+    exact execBlock_keep (fun s : State => s.gpr (dwarfReg n)) (ok := fun i => Taint.clobbers i (dwarfReg n) = false)
+      (fun hi he => exec_gpr hi he)
+      (fun i hi => clobbers_of_clobbersGpr hne (by simpa [unwindSpec] using hp' i hi)) h
+  | @seq c₁ c₂ s₀ s₁ s₂ _ _ h₁ _ ih₁ ih₂ =>
+    intro hc hpr hd hw hp
+    simp only [Unwind.Spec.preserves, framesPaired, Code.x86_64Depth, Bool.and_eq_true] at hp hpr hd hw
+    have hc₁ : SpSafe c₁ := fun i hi => hc i (List.mem_append_left _ hi)
+    have hc₂ : SpSafe c₂ := fun i hi => hc i (List.mem_append_right _ hi)
+    have hsp := Exec.rsp hc₁ h₁
+    have hwr := (Exec.rdwr h₁).2
+    rw [ih₂ hc₂ hpr.2 (by rw [hsp]; omega_using [hd]) (fun r hr => by
+        rw [hsp]; rw [hwr] at hr
+        exact (hw r hr).sub_right (below_sub (by omega_using []) (by omega_using [hd, hlt s₀]))) hp.2,
+      ih₁ hc₁ hpr.1 (by omega_using [hd])
+        (fun r hr => (hw r hr).sub_right (below_sub (by omega_using []) (by omega_using [hd, hlt s₀]))) hp.1]
+  | iteT _ _ ih =>
+    intro hc hpr hd hw hp
+    simp only [Unwind.Spec.preserves, framesPaired, Code.x86_64Depth, Bool.and_eq_true] at hp hpr hd hw
+    exact ih (fun i hi => hc i (List.mem_append_left _ hi)) hpr.1 (by omega_using [hd])
+      (fun r hr => (hw r hr).sub_right (below_sub (by omega_using []) (by omega_using [hd, hlt]))) hp.1
+  | iteF _ _ ih =>
+    intro hc hpr hd hw hp
+    simp only [Unwind.Spec.preserves, framesPaired, Code.x86_64Depth, Bool.and_eq_true] at hp hpr hd hw
+    exact ih (fun i hi => hc i (List.mem_append_right _ hi)) hpr.2 (by omega_using [hd])
+      (fun r hr => (hw r hr).sub_right (below_sub (by omega_using []) (by omega_using [hd, hlt]))) hp.2
+  | loopExit _ _ ih =>
+    intro hc hpr hd hw hp
+    exact ih hc hpr hd hw hp
+  | @loopNext body _ s₀ s₁ _ _ _ h₁ _ _ ih₁ ih₂ =>
+    intro hc hpr hd hw hp
+    have hsp := Exec.rsp (c := body) hc h₁
+    have hwr := (Exec.rdwr h₁).2
+    rw [ih₂ hc hpr (by rw [hsp]; exact hd) (by rw [hsp, hwr]; exact hw) hp,
+      ih₁ hc hpr hd hw hp]
+  | @call _ b s₀ s₁ s₂ s₃ _ hc₁ _ hr ih =>
+    intro hc hpr hd hw hp
+    simp only [Unwind.Spec.preserves, framesPaired, Code.x86_64Depth] at hp hpr hd hw
+    have e₁ : s₁ = s₀.callEntry := (Option.some.inj ((call_callEntry s₀).symm.trans hc₁)).symm
+    subst e₁
+    have hsp : s₀.callEntry.gpr .rsp = s₀.gpr .rsp - 8 := State.callEntry_rsp _
+    refine call_ret_gpr hc₁ hr (ih (fun i hi => hc i hi) hpr ?_ (fun r hr => ?_) hp)
+    · rw [hsp, show (8 : Addr) = BitVec.ofNat 64 8 from rfl, toNat_sub_ofNat (k := 8) (by omega_using [hd])]
+      omega_using [hd]
+    · rw [State.callEntry_wr] at hr
+      rw [hsp]
+      exact (hw r hr).sub_right (below_callee _ _)
+  | @frame i j b s₀ s₁ s₂ s₃ _ hp hx hq ih =>
+    intro hc hpr hd hw hpres
+    simp only [Code.x86_64Depth] at hd hw
+    have hb : SpSafe b := fun x hx => hc x (by simp [instrs, hx])
+    simp only [Unwind.Spec.preserves, Bool.or_eq_true, Bool.and_eq_true, Bool.not_eq_eq_eq_not,
+      Bool.not_true] at hpres
+    obtain ⟨hs₁, hw₁⟩ := frame_inv hp hd hw
+    rcases hpres with hs | ⟨⟨hci, hcj⟩, hpb⟩
+    · obtain ⟨rs, rfl⟩ := unwindSaves_save hs
+      obtain ⟨rfl, -⟩ := framesPaired_save hpr
+      have hs' : (rs.map dwarfNum).contains n = true := hs
+      obtain ⟨k, hk⟩ := Option.isSome_iff_exists.mp (List.isSome_idxOf?.mpr (List.contains_iff_mem.mp hs'))
+      obtain ⟨hk, hr⟩ := idxOf?_map_dwarfNum hn hk
+      rw [← hr]
+      refine save_restore hp hq (fun k hk => ?_) hk
+      have f := Exec.stackFrame hb hx (by omega_using [hd, hlt s₀])
+      simp only [Instr.frameBytes] at hd hw
+      exact save_slot hp (D := b.x86_64Depth) hd hw f hk
+    · simp only [framesPaired, Bool.and_eq_true] at hpr
+      exact frame_gpr (clobbers_of_clobbersGpr hne hcj) hp hq (ih hb hpr.2 hs₁ hw₁ hpb)
+  | @icall i _ b _ s₀ s₁ s₂ s₃ _ _ hc₁ _ hr ih =>
+    intro hc hpr hd hw hp
+    simp only [Unwind.Spec.preserves, framesPaired, Code.x86_64Depth, Bool.and_eq_true] at hp hpr hd hw
+    have e₁ : s₁ = s₀.callEntry := (Option.some.inj ((call_callEntry s₀).symm.trans hc₁)).symm
+    subst e₁
+    have hsp : s₀.callEntry.gpr .rsp = s₀.gpr .rsp - 8 := State.callEntry_rsp _
+    refine call_ret_gpr hc₁ hr (ih (fun x hx => hc x (by simp [instrs, hx])) hpr.1 ?_ (fun r hr => ?_) hp.1.2)
+    · rw [hsp, show (8 : Addr) = BitVec.ofNat 64 8 from rfl, toNat_sub_ofNat (k := 8) (by omega_using [hd])]
+      omega_using [hd]
+    · rw [State.callEntry_wr] at hr
+      rw [hsp]
+      exact (hw r hr).sub_right (fun a ha => below_sub (by omega_using []) (by omega_using [hd, hlt s₀]) a
+        (below_callee _ _ a ha))
+  | @icallNext i nm b nm' b' nx s₀ _ _ _ _ _ _ ih =>
+    intro hc hpr hd hw hp
+    have hpr' : framesPaired (.icall i nm' b' nx) = true := by
+      simp only [framesPaired, Bool.and_eq_true] at hpr ⊢; exact hpr.2
+    have hp' : unwindSpec.preserves n (.icall i nm' b' nx) = true := by
+      simp only [Unwind.Spec.preserves, Bool.and_eq_true] at hp ⊢; exact hp.2
+    have hle : (Code.icall i nm' b' nx : Prog isa).x86_64Depth ≤
+        (Code.icall i nm b (.icall i nm' b' nx) : Prog isa).x86_64Depth := by
+      simp only [Code.x86_64Depth]; omega
+    exact ih (fun x hx => hc x (by
+        simp only [instrs, List.mem_cons, List.mem_append] at hx ⊢
+        exact .inr hx)) hpr' (by omega_using [hle, hd])
+      (fun r hr => (hw r hr).sub_right (below_sub hle (by omega_using [hd, hlt]))) hp'
+
+/-- What the rules say of a callee-saved register at a point of a run: where
+the frames around it saved it (`Unwind.Spec.savedIn`), or else that it holds
+its value on entry. -/
+def SavedAt (n : Nat) (s s' : State) : Option (Nat × Nat) → Prop
+  | none => s'.gpr (dwarfReg n) = s.gpr (dwarfReg n)
+  | some (d, k) => s'.mem.readW (s.gpr .rsp - BitVec.ofNat 64 (d + 8 * (k + 1))) 64 = s.gpr (dwarfReg n)
+
+theorem SavedAt.congr {n : Nat} {s t s' : State} {o : Option (Nat × Nat)} (h₁ : t.gpr .rsp = s.gpr .rsp)
+    (h₂ : t.gpr (dwarfReg n) = s.gpr (dwarfReg n)) (h : SavedAt n t s' o) : SavedAt n s s' o := by
+  rcases o with _ | ⟨d, k⟩
+  · exact h.trans h₂
+  · show s'.mem.readW (s.gpr .rsp - _) 64 = s.gpr (dwarfReg n)
+    rw [← h₁, ← h₂]; exact h
+
+/-- At every point of a run of code that preserves a callee-saved register,
+the register is where the rules say (`SavedAt`). -/
+theorem Runs.saved {n : Nat} (hn : n ∈ unwindSaved) {c : Prog isa} {s : State} {ctx : List Instr} {s' : State}
+    (h : Unwind.Runs isa c s ctx s') : SpSafe c → framesPaired c = true → c.x86_64Depth ≤ (s.gpr .rsp).toNat →
+      (∀ r ∈ s.wr, r.Disjoint (below (s.gpr .rsp) c.x86_64Depth)) → unwindSpec.preserves n c = true →
+      SavedAt n s s' (unwindSpec.savedIn n ctx) := by
+  have hne := dwarfReg_ne n
+  have hlt (s : State) := (s.gpr .rsp).isLt
+  induction h with
+  | start => intro _ _ _ _ _; exact rfl
+  | done he => intro hc hpr hd hw hp; exact Exec.preserves hn he hc hpr hd hw hp
+  | @block is s₀ s₁ t k he =>
+    intro _ _ _ _ hp
+    have hp' := List.all_eq_true.mp hp
+    exact execBlock_keep (fun s : State => s.gpr (dwarfReg n)) (ok := fun i => Taint.clobbers i (dwarfReg n) = false)
+      (fun hi he => exec_gpr hi he)
+      (fun i hi => clobbers_of_clobbersGpr hne (by simpa [unwindSpec] using hp' i (List.mem_of_mem_take hi))) he
+  | seqL _ ih =>
+    intro hc hpr hd hw hp
+    simp only [Unwind.Spec.preserves, framesPaired, Code.x86_64Depth, Bool.and_eq_true] at hp hpr hd hw
+    exact ih (fun i hi => hc i (List.mem_append_left _ hi)) hpr.1 (by omega_using [hd])
+      (fun r hr => (hw r hr).sub_right (below_sub (by omega_using []) (by omega_using [hd, hlt]))) hp.1
+  | @seqR c₁ c₂ s₀ s₁ _ _ _ he _ ih =>
+    intro hc hpr hd hw hp
+    simp only [Unwind.Spec.preserves, framesPaired, Code.x86_64Depth, Bool.and_eq_true] at hp hpr hd hw
+    have hc₁ : SpSafe c₁ := fun i hi => hc i (List.mem_append_left _ hi)
+    have hsp := Exec.rsp hc₁ he
+    have hwr := (Exec.rdwr he).2
+    have hw' : ∀ r ∈ s₀.wr, r.Disjoint (below (s₀.gpr .rsp) c₁.x86_64Depth) :=
+      fun r hr => (hw r hr).sub_right (below_sub (by omega_using []) (by omega_using [hd, hlt s₀]))
+    refine SavedAt.congr hsp (Exec.preserves hn he hc₁ hpr.1 (by omega_using [hd]) hw' hp.1)
+      (ih (fun i hi => hc i (List.mem_append_right _ hi)) hpr.2 (by rw [hsp]; omega_using [hd])
+        (fun r hr => ?_) hp.2)
+    rw [hsp]; rw [hwr] at hr
+    exact (hw r hr).sub_right (below_sub (by omega_using []) (by omega_using [hd, hlt s₀]))
+  | iteT _ _ ih =>
+    intro hc hpr hd hw hp
+    simp only [Unwind.Spec.preserves, framesPaired, Code.x86_64Depth, Bool.and_eq_true] at hp hpr hd hw
+    exact ih (fun i hi => hc i (List.mem_append_left _ hi)) hpr.1 (by omega_using [hd])
+      (fun r hr => (hw r hr).sub_right (below_sub (by omega_using []) (by omega_using [hd, hlt]))) hp.1
+  | iteF _ _ ih =>
+    intro hc hpr hd hw hp
+    simp only [Unwind.Spec.preserves, framesPaired, Code.x86_64Depth, Bool.and_eq_true] at hp hpr hd hw
+    exact ih (fun i hi => hc i (List.mem_append_right _ hi)) hpr.2 (by omega_using [hd])
+      (fun r hr => (hw r hr).sub_right (below_sub (by omega_using []) (by omega_using [hd, hlt]))) hp.2
+  | loopBody _ ih =>
+    intro hc hpr hd hw hp
+    exact ih hc hpr hd hw hp
+  | @loopNext body _ s₀ s₁ _ _ _ he _ _ ih =>
+    intro hc hpr hd hw hp
+    have hsp := Exec.rsp (c := body) hc he
+    have hwr := (Exec.rdwr he).2
+    exact SavedAt.congr hsp (Exec.preserves hn he hc hpr hd hw hp)
+      (ih hc hpr (by rw [hsp]; exact hd) (by rw [hsp, hwr]; exact hw) hp)
+  | @frame i b j s₀ s₁ ctx s' hp r ih =>
+    intro hc hpr hd hw hpres
+    simp only [Code.x86_64Depth] at hd hw
+    have hb : SpSafe b := fun x hx => hc x (by simp [instrs, hx])
+    rw [savedIn_append]
+    cases hk : (unwindSpec.saves i).idxOf? n with
+    | some k =>
+      have hs : (Instr.unwindSaves i).contains n = true :=
+        List.contains_iff_mem.mpr (by
+          obtain ⟨hl, he, -⟩ := List.idxOf?_eq_some_iff.mp hk
+          exact he ▸ List.getElem_mem hl)
+      obtain ⟨rs, rfl⟩ := unwindSaves_save hs
+      obtain ⟨hk', hr⟩ := idxOf?_map_dwarfNum hn hk
+      obtain ⟨-, -, hf, -, -⟩ := Runs.inv r hb (by omega_using [hd, hlt s₀])
+      simp only [Instr.frameBytes] at hd hw
+      show s'.mem.readW (s₀.gpr .rsp - BitVec.ofNat 64 (0 + 8 * (k + 1))) 64 = s₀.gpr (dwarfReg n)
+      rw [Nat.zero_add, ← hr]
+      exact save_slot hp hd hw hf hk'
+    | none =>
+      simp only [Unwind.Spec.preserves, Bool.or_eq_true, Bool.and_eq_true, Bool.not_eq_eq_eq_not,
+        Bool.not_true] at hpres
+      have hs : (unwindSpec.saves i).contains n = false := by
+        rw [Bool.eq_false_iff]; intro h
+        obtain ⟨k, hk'⟩ := Option.isSome_iff_exists.mp (List.isSome_idxOf?.mpr (List.contains_iff_mem.mp h))
+        rw [hk] at hk'; cases hk'
+      rcases hpres with hs' | ⟨-, hpb⟩
+      · rw [hs] at hs'; cases hs'
+      simp only [framesPaired, Bool.and_eq_true] at hpr
+      obtain ⟨hs₁, hw₁⟩ := frame_inv hp hd hw
+      have ih' := ih hb hpr.2 hs₁ hw₁ hpb
+      obtain ⟨-, -, g₁, e₁, -, -⟩ := push_eq hp
+      revert ih'
+      rcases unwindSpec.savedIn n ctx with _ | ⟨d, k⟩
+      · intro ih'; exact ih'.trans (g₁ _ hne)
+      · intro ih'
+        show s'.mem.readW (s₀.gpr .rsp - BitVec.ofNat 64 (d + unwindSpec.frameBytes i + 8 * (k + 1))) 64 = _
+        rw [← g₁ _ hne, ← ih', e₁, BitVec.sub_sub, ← BitVec.ofNat_add]
+        show _ = s'.mem.readW (s₀.gpr .rsp - BitVec.ofNat 64 (i.frameBytes + (d + 8 * (k + 1)))) 64
+        rw [show unwindSpec.frameBytes i = i.frameBytes from emitter_frameBytes i]
+        congr 3; omega
+
 theorem unwindSound : Unwind.Sound isa unwindSpec := by
   intro c s hok hentry
-  have hc : SpSafe c := SpSafe.of_all hok
+  have hok' : (c.all fun i => !isa.writesSp i) = true ∧ framesPaired c = true := by
+    simpa [unwindSpec] using hok
+  have hc : SpSafe c := SpSafe.of_all hok'.1
   obtain ⟨hD, hD8, hwr⟩ := hentry
   rw [unwindDepth_eq] at hD hD8 hwr
   have hd : c.x86_64Depth < 2 ^ 64 := by omega_using [hD8]
   refine ⟨fun ctx s' hr => ?_, fun b s₁ he => ?_⟩
-  · obtain ⟨e, -, hf, -, hg⟩ := Runs.inv hr hc hd
-    refine ⟨?_, ?_, fun n _ hk => ?_⟩
+  · obtain ⟨e, -, hf, -, -⟩ := Runs.inv hr hc hd
+    refine ⟨?_, ?_, fun n hn hp => ?_⟩
     · show s'.gpr .rsp + _ = s.gpr .rsp
       rw [unwindSpec_depth]; exact e
     · show s'.mem.readW (s.gpr .rsp) 64 = s.mem.readW (s.gpr .rsp) 64
@@ -222,9 +598,9 @@ theorem unwindSound : Unwind.Sound isa unwindSpec := by
       · exact Region.Disjoint.symm (hwr r hr).1
       · simp only [List.mem_singleton] at hr; subst hr
         exact Offset.base_disjoint_below _ (by omega_using [hD8])
-    · have hk' := Code.all_instrs hk
-      exact hg _ (dwarfReg_ne n) fun i hi =>
-        clobbers_of_clobbersGpr (dwarfReg_ne n) (by simpa [unwindSpec] using hk' i hi)
+    · have h := Runs.saved hn hr hc hok'.2 hD (fun r hr => (hwr r hr).2) hp
+      revert h
+      rcases unwindSpec.savedIn n ctx with _ | ⟨d, k⟩ <;> exact id
   · obtain ⟨ctx, s', hr, rfl, hle, -⟩ := Enters.runs he
     obtain ⟨e, -, -, hw, -⟩ := Runs.inv hr hc hd
     show unwindEntryOk b s'.callEntry
