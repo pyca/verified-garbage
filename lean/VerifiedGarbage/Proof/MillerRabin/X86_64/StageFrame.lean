@@ -5,6 +5,7 @@ public import VerifiedGarbage.Impl.MillerRabin.X86_64.Round
 public import VerifiedGarbage.Proof.Bignum.X86_64.CrtSel
 public import VerifiedGarbage.Proof.Bignum.X86_64.Mont
 public import VerifiedGarbage.Proof.Framework.X86_64.CallInline
+public import VerifiedGarbage.Proof.Framework.X86_64.CallInlineN
 public import VerifiedGarbage.Proof.MillerRabin.Contract
 public import VerifiedGarbage.Proof.MillerRabin.X86_64.Contract
 public import VerifiedGarbage.Proof.MillerRabin.X86_64.Stack
@@ -123,24 +124,30 @@ theorem entered_hole (s : State) : hole ((entered s).gpr .rsp) = ⟨s.gpr .rsp -
 
 theorem entered_rd (s : State) : (entered s).rd = s.rd := rfl
 
-/-- No buffer of the framed body reaches the calls' return address. -/
+theorem entered_holeN (s : State) : holeN ((entered s).gpr .rsp) 2 = ⟨s.gpr .rsp - 128#64, 16⟩ := by
+  rw [holeN, entered_rsp]
+  congr 1
+  bv_omega
+
+/-- No buffer of the framed body reaches the return addresses of the calls,
+two deep. -/
 theorem entered_clear {s : State} {B : Addr} {Z : Nat} (hrd : s.rd = []) (hwr : s.wr = [⟨B, Z⟩])
-    (hd : Region.Disjoint ⟨s.gpr .rsp - 120#64, 120⟩ ⟨B, Z⟩) :
-    Clear (hole ((entered s).gpr .rsp)) (entered s) := by
+    (hd : Region.Disjoint ⟨s.gpr .rsp - 128#64, 128⟩ ⟨B, Z⟩) :
+    Clear (holeN ((entered s).gpr .rsp) 2) (entered s) := by
   intro r hr
-  rw [entered_hole]
+  rw [entered_holeN]
   rw [entered_rd, hrd, List.nil_append, entered_wr, hwr] at hr
   simp only [List.cons_append, List.nil_append, List.mem_cons, List.not_mem_nil, or_false] at hr
-  have h112 : s.gpr .rsp - 112#64 = s.gpr .rsp - 120#64 + BitVec.ofNat 64 8 :=
-    Offset.sub_ofNat_eq (s.gpr .rsp) (by decide : 112 ≤ 120)
-  have h104 : s.gpr .rsp - 104#64 = s.gpr .rsp - 120#64 + BitVec.ofNat 64 16 :=
-    Offset.sub_ofNat_eq (s.gpr .rsp) (by decide : 104 ≤ 120)
+  have h112 : s.gpr .rsp - 112#64 = s.gpr .rsp - 128#64 + BitVec.ofNat 64 16 :=
+    Offset.sub_ofNat_eq (s.gpr .rsp) (by decide : 112 ≤ 128)
+  have h104 : s.gpr .rsp - 104#64 = s.gpr .rsp - 128#64 + BitVec.ofNat 64 24 :=
+    Offset.sub_ofNat_eq (s.gpr .rsp) (by decide : 104 ≤ 128)
   rcases hr with rfl | rfl | rfl
   · rw [h112]
     exact Offset.disjoint_base _ (by decide) (by decide)
   · rw [h104]
     exact Offset.disjoint_base _ (by decide) (by decide)
-  · exact (hd.sub_left (Offset.sub_below _ (by decide : 120 ≤ 120) (by decide : 120 - 120 + 8 ≤ 120))).symm
+  · exact (hd.sub_left (Offset.sub_below _ (by decide : 128 ≤ 128) (by decide : 128 - 128 + 16 ≤ 128))).symm
 
 end VG.Proof.MillerRabin.X86_64
 
@@ -657,7 +664,7 @@ def inputPub (s : State) : BodyPub :=
 workspace apart from the frames, and every buffer apart from the calls'
 return address. -/
 def FramePreC (p : BodyPub) (s : State) : Prop :=
-  FramePre p s ∧ Region.Disjoint ⟨p.B, p.Z⟩ ⟨p.sp, 112⟩ ∧ Clear (hole p.sp) (entered s)
+  FramePre p s ∧ Region.Disjoint ⟨p.B, p.Z⟩ ⟨p.sp, 112⟩ ∧ Clear (holeN p.sp 2) (entered s)
 
 theorem stage_frame_call_ok {s : State} (h : roundPre s) :
     WP isa (.block stage) s (FramePreC (inputPub s)) := by
@@ -677,10 +684,12 @@ theorem stage_frame_call_ok {s : State} (h : roundPre s) :
   refine WP.mono (stage_ok hc.good hdim.z) ?_
   rintro t ⟨hm, hv, hk⟩
   have hsp : t.gpr .rsp = s.gpr .rsp := hk.gpr (by decide)
-  have hst : 120 ≤ (t.gpr .rsp).toNat := hsp ▸ hs
-  have hdt : Region.Disjoint ⟨t.gpr .rsp - 120#64, 120⟩ ⟨B, Z⟩ := by
+  have hst : 120 ≤ (t.gpr .rsp).toNat := by rw [hsp]; omega_arith
+  have hdt128 : Region.Disjoint ⟨t.gpr .rsp - 128#64, 128⟩ ⟨B, Z⟩ := by
     rw [hsp]
     exact hstack
+  have hdt : Region.Disjoint ⟨t.gpr .rsp - 120#64, 120⟩ ⟨B, Z⟩ :=
+    hdt128.sub_left (Offset.sub_below _ (a := 120) (n := 120) (b := 128) (m := 128) (by decide) (by decide))
   have hd : Region.Disjoint ⟨t.gpr .rsp - 112#64, 112⟩ ⟨B, Z⟩ :=
     hdt.sub_left (Offset.sub_below _ (a := 112) (n := 112) (b := 120) (m := 120) (by decide) (by decide))
   obtain ⟨hct, het⟩ := staged_context hc he hm hk
@@ -696,7 +705,7 @@ theorem stage_frame_call_ok {s : State} (h : roundPre s) :
     rw [entered_wr, hk.2.2, hwr, hsp]
     rfl
   have hkw := entered_kw (hk.2.2.trans hwr) hz hn hdt
-  have hcl := entered_clear (hk.2.1.trans hrd) (hk.2.2.trans hwr) hdt
+  have hcl := entered_clear (hk.2.1.trans hrd) (hk.2.2.trans hwr) hdt128
   rw [entered_rsp, hsp] at hcl
   refine ⟨⟨⟨?_, ?_, hdim, _, c, bm, b, hce, hee, ho, h3, hxe⟩, hw⟩, ?_, hcl⟩
   · rw [entered_rsp, hsp]

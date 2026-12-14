@@ -18,9 +18,9 @@ def roundPre (s : State) : Prop :=
   let ws := s.gpr .rdi
   let n := (s.gpr .rsi).toNat
   s.rd = [] ∧ s.wr = [⟨ws, n * 8⟩] ∧ ws.toNat + n * 8 ≤ 2 ^ 64 ∧
-    120 ≤ (s.gpr .rsp).toNat ∧
+    128 ≤ (s.gpr .rsp).toNat ∧
     Region.Disjoint ⟨s.gpr .rsp, 8⟩ ⟨ws, n * 8⟩ ∧
-    Region.Disjoint ⟨s.gpr .rsp - 120#64, 120⟩ ⟨ws, n * 8⟩ ∧
+    Region.Disjoint ⟨s.gpr .rsp - 128#64, 128⟩ ⟨ws, n * 8⟩ ∧
     Proof.MillerRabin.Round.Layout Proof.MillerRabin.Round.extended s.mem ws n ∧
     Proof.MillerRabin.Round.Prepared Proof.MillerRabin.Round.extended s.mem ws
 
@@ -87,7 +87,7 @@ private theorem sat_prepared : Proof.MillerRabin.Round.Prepared Proof.MillerRabi
   decide +kernel
 
 theorem round_implies : roundContract.Implies
-    (Proof.MillerRabin.Round.roundContract abi Proof.MillerRabin.Round.extended 120) where
+    (Proof.MillerRabin.Round.roundContract abi Proof.MillerRabin.Round.extended 128) where
   pre := by
     intro s h
     sig_pre [stackBelow, Proof.MillerRabin.Round.roundContract, Proof.MillerRabin.Round.roundSig, abi, argRegs] at h
