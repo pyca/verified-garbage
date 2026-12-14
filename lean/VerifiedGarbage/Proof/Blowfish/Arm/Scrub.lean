@@ -12,6 +12,7 @@ public import VerifiedGarbage.Proof.Modes.Arm.Cbc
 public import VerifiedGarbage.Proof.Modes.Arm.Core
 public import VerifiedGarbage.Proof.Modes.Arm.ScrubCode
 public import VerifiedGarbage.Proof.Modes.Arm.SeqFinalCT
+public import VerifiedGarbage.Proof.Modes.Arm.Wrap
 public import VerifiedGarbage.Proof.Modes.CfbFinalScratch
 public import VerifiedGarbage.Spec.Blowfish.Cbc
 public import VerifiedGarbage.Spec.Blowfish.Cfb
@@ -53,6 +54,7 @@ meta import VerifiedGarbage.Proof.Modes.Arm.CbcChained
 meta import VerifiedGarbage.Proof.Modes.Arm.OfbCfb
 meta import VerifiedGarbage.Proof.Modes.Arm.ScrubCode
 meta import VerifiedGarbage.Proof.Modes.Arm.SeqFinalCT
+meta import VerifiedGarbage.Proof.Modes.Arm.Wrap
 meta import VerifiedGarbage.Proof.Modes.CfbFinalScratch
 meta import VerifiedGarbage.Spec.Blowfish.Cbc
 meta import VerifiedGarbage.Spec.Blowfish.Cfb
@@ -612,7 +614,9 @@ expansion and ECB keep their working space in a frame of 96 and 256 bytes
 frame of 64 bytes (`withStackScratch`) and
 call ECB's code, with its frame, under a name of its own
 (`vg_blowfish_ecb_encrypt_entry`, `Impl.Blowfish.Arm.ecbCore`), which the
-emitter writes as an internal function: 320 bytes in all. What the cleanup
+emitter writes as an internal function: 320 bytes in all. The ECB
+functions are a call of that function in a frame of 8 bytes (`Core.wrap`,
+`ecbWrap_verified`): 264 bytes. What the cleanup
 of ECB and the modes needs of their code (`CodeOk`) follows from ECB's,
 evaluated once by `lit_decide`, through the generic modes'
 (`Proof/Modes/Arm/ScrubCode.lean`), and key expansion's is evaluated by
@@ -838,7 +842,55 @@ theorem expandKey_code :
   lit_decide
 
 theorem frameOk_96 : FrameOk 96 := by decide
-theorem frameOk_256 : FrameOk 256 := by decide
+theorem frameOk_264 : FrameOk 264 := by decide
+
+/-! ## ECB: a call of the code the modes call -/
+
+theorem ecbWrap_code (up : Bool) : CodeOk (Impl.Blowfish.Arm.ecbCore up).wrap 264 :=
+  CodeOk.push (n := 256) (CodeOk.seq ((CodeOk.block _).mono (Nat.zero_le _))
+    (CodeOk.seq (CodeOk.call (ecbCode_ok up)) ((CodeOk.block _).mono (Nat.zero_le _))))
+
+/-- A state satisfying ECB's precondition (no blocks). -/
+def ecbSat : Arm.State :=
+  { fbSat 0 with
+    gpr := fun r => match r with | .r0 => 0x1000 | .r1 => 0x4000 | _ => 0
+    rd := [⟨0x1000, 4168⟩], wr := [⟨0x4000, 0⟩] }
+
+/-- ECB's contract, with the 8 bytes of the call's frame more than its
+code's, is what the call of its code meets. -/
+theorem ecbWrap_implies (up : Bool) :
+    (wrapContract (ecbSpec up)).Implies (Spec.Blowfish.ecbContract Arm.abi (dir up) 264) where
+  pre s h := by
+    sig_pre [Spec.Blowfish.ecbContract, Spec.Blowfish.ecbSig, Arm.abi, Arm.argRegs, Arm.reduceClassify,
+      Arm.Loc.val] at h
+    obtain ⟨stk, -, rd, wr, kd, bk, bd, fK, fD⟩ := h
+    exact { stk := stk, rd := rd, wr := wr, kd := kd, bk := bk, bd := bd, fK := fK, fD := fD
+            rr := fun h => by cases up <;> cases h
+            a3 := fun _ h => by cases up <;> cases h }
+  post s s' _ h := by
+    sig_post [Spec.Blowfish.ecbContract, Spec.Blowfish.ecbSig, Spec.Blowfish.ecbPost, Arm.abi, Arm.argRegs,
+      Arm.reduceClassify, Arm.Loc.val]
+    change VG.Proof.Modes.blocksOf 8 s'.mem (State.addr (s.gpr .r1)) (s.gpr .r2).toNat =
+      (VG.Proof.Modes.blocksOf 8 s.mem (State.addr (s.gpr .r1)) (s.gpr .r2).toNat).map
+        (dirCipher up (Spec.Blowfish.scheduleAt s.mem (State.addr (s.gpr .r0)))) at h
+    simp only [State.addr] at h
+    rw [blocksOf_eq, blocksOf_eq, List.map_map] at h
+    refine (List.map_inj_right (fun a b e => Vector.toList_inj.mp e)).1 ?_
+    rw [h, ecb_dir, List.map_map]
+    exact List.map_congr_left fun v _ => dirCipher_toList up _ v
+  pub s₁ s₂ _ _ h := by
+    sig_pub [Spec.Blowfish.ecbContract, Spec.Blowfish.ecbSig, Arm.abi, Arm.argRegs, Arm.reduceClassify,
+      Arm.Loc.val] at h
+    exact ⟨h.1, h.2.1, h.2.2.1, h.2.2.2, fun h => by cases up <;> cases h⟩
+  sat := by
+    implies_sat [Spec.Blowfish.ecbContract, Spec.Blowfish.ecbSig, Arm.abi, Arm.argRegs, Arm.reduceClassify,
+      Arm.Loc.val, Arm.State.addr] [ecbSat, fbSat] using ecbSat
+
+/-- `vg_blowfish_ecb_encrypt` (`up`) or `vg_blowfish_ecb_decrypt`, by its
+contract: the call of its code. -/
+theorem ecbWrap_verified (up : Bool) :
+    Verified Arm.target (Impl.Blowfish.Arm.ecbCore up).wrap (Spec.Blowfish.ecbContract Arm.abi (dir up) 264) :=
+  wrap_verified (ecbSpec up) (by cases up <;> rfl) (ecbWrap_implies up)
 theorem frameOk_320 : FrameOk 320 := by decide
 
 end VG.Proof.Blowfish.Arm.Scrub
@@ -858,17 +910,17 @@ theorem expandKey :
 
 /-- `vg_blowfish_ecb_encrypt`. -/
 theorem ecbEncrypt :
-    VerifiedScrubbed target Impl.Blowfish.Arm.Fn.ecbEncrypt (Spec.Blowfish.ecbEncryptContract abi 256) 0 :=
+    VerifiedScrubbed target Impl.Blowfish.Arm.Fn.ecbEncrypt (Spec.Blowfish.ecbEncryptContract abi 264) 0 :=
   verifiedScrubbedAll (api := Spec.Blowfish.ecbEncryptApi)
-    { code := Impl.Blowfish.Arm.ecbCode true, verified := Proof.Blowfish.Arm.ecb_framed true }
-    (Scrub.ecbOut .encrypt 256) (scrubSideF_of (Scrub.ecbCode_ok true) Scrub.frameOk_256 _)
+    { code := (Impl.Blowfish.Arm.ecbCore true).wrap, verified := Scrub.ecbWrap_verified true }
+    (Scrub.ecbOut .encrypt 264) (scrubSideF_of (Scrub.ecbWrap_code true) Scrub.frameOk_264 _)
 
 /-- `vg_blowfish_ecb_decrypt`. -/
 theorem ecbDecrypt :
-    VerifiedScrubbed target Impl.Blowfish.Arm.Fn.ecbDecrypt (Spec.Blowfish.ecbDecryptContract abi 256) 0 :=
+    VerifiedScrubbed target Impl.Blowfish.Arm.Fn.ecbDecrypt (Spec.Blowfish.ecbDecryptContract abi 264) 0 :=
   verifiedScrubbedAll (api := Spec.Blowfish.ecbDecryptApi)
-    { code := Impl.Blowfish.Arm.ecbCode false, verified := Proof.Blowfish.Arm.ecb_framed false }
-    (Scrub.ecbOut .decrypt 256) (scrubSideF_of (Scrub.ecbCode_ok false) Scrub.frameOk_256 _)
+    { code := (Impl.Blowfish.Arm.ecbCore false).wrap, verified := Scrub.ecbWrap_verified false }
+    (Scrub.ecbOut .decrypt 264) (scrubSideF_of (Scrub.ecbWrap_code false) Scrub.frameOk_264 _)
 
 /-- `vg_blowfish_cbc_encrypt_chained`. -/
 theorem cbcEncryptChained :

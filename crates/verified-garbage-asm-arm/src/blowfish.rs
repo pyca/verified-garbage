@@ -821,357 +821,20 @@ bx lr
 /// * `schedule` must be valid for reads of 4168 bytes.
 /// * `data` must be valid for reads and writes of `8 * n` bytes.
 /// * `data` must not overlap `schedule` (distinct Rust objects never do).
-/// * Neither `schedule` nor `data` may overlap the 256 bytes of stack below the stack pointer, or wrap around the end of the address space (no Rust object does).
+/// * Neither `schedule` nor `data` may overlap the 264 bytes of stack below the stack pointer, or wrap around the end of the address space (no Rust object does).
 #[unsafe(naked)]
 pub(crate) unsafe extern "C" fn vg_blowfish_ecb_encrypt(schedule: *const [u8; 4168], data: *mut [u8; 8], n: usize) {
     core::arch::naked_asm!(
-        r"sub sp, sp, #256
-add r3, sp, #0
-str r4, [r3, #0]
-str r5, [r3, #4]
-str r6, [r3, #8]
-str r7, [r3, #12]
-str r8, [r3, #16]
-str r9, [r3, #20]
-str r10, [r3, #24]
-str r11, [r3, #28]
-str lr, [r3, #32]
-str r1, [r3, #36]
-str r2, [r3, #40]
-cmp r2, #0
-beq 20f
-21:
-ldr r12, [r3, #36]
-ldr r1, [r12, #0]
-rev r1, r1
-ldr r2, [r12, #4]
-rev r2, r2
-add r12, r0, #4096
-22:
-ldr r9, [r12, #0]
-eor r1, r1, r9
-str r0, [r3, #48]
-str r1, [r3, #52]
-str r2, [r3, #56]
-str r12, [r3, #60]
-str r1, [r3, #64]
-mov r12, r3
-mov r0, #0
-str r0, [r12, #68]
-str r0, [r12, #76]
-23:
-ldr r0, [r12, #64]
-lsr r0, r0, #24
-mov r3, #1
-and r1, r3, r0, lsr #3
-add r2, r3, r1
-and r1, r3, r0, lsr #4
-add lr, r3, r1, lsl #2
-sub lr, lr, r1
-mul r2, r2, lr
-and r1, r3, r0, lsr #5
-add lr, r3, r1, lsl #4
-sub lr, lr, r1
-mul r2, r2, lr
-and r1, r3, r0, lsr #6
-add lr, r3, r1, lsl #8
-sub lr, lr, r1
-mul r2, r2, lr
-and r1, r3, r0, lsr #7
-add lr, r3, r1, lsl #16
-sub lr, lr, r1
-mul r2, r2, lr
-mov r4, #0
-mov r5, #0
-mov r6, #0
-mov r7, #0
-mov r8, #0
-mov r9, #0
-mov r10, #0
-mov r11, #0
-ldr lr, [r12, #48]
-ldr r0, [r12, #68]
-add lr, lr, r0
-mov r0, #4
-str r0, [r12, #72]
-24:
-bic r1, r3, r2
-sub r1, r1, #1
-ldr r0, [lr, #0]
-and r0, r0, r1
-orr r4, r4, r0
-ldr r0, [lr, #4]
-and r0, r0, r1
-orr r5, r5, r0
-ldr r0, [lr, #256]
-mla r6, r0, r1, r6
-ldr r0, [lr, #260]
-mla r7, r0, r1, r7
-ldr r0, [lr, #512]
-and r0, r0, r1
-orr r8, r8, r0
-ldr r0, [lr, #516]
-and r0, r0, r1
-orr r9, r9, r0
-ldr r0, [lr, #768]
-mla r10, r0, r1, r10
-ldr r0, [lr, #772]
-mla r11, r0, r1, r11
-bic r1, r3, r2, lsr #1
-sub r1, r1, #1
-ldr r0, [lr, #8]
-and r0, r0, r1
-orr r4, r4, r0
-ldr r0, [lr, #12]
-and r0, r0, r1
-orr r5, r5, r0
-ldr r0, [lr, #264]
-mla r6, r0, r1, r6
-ldr r0, [lr, #268]
-mla r7, r0, r1, r7
-ldr r0, [lr, #520]
-and r0, r0, r1
-orr r8, r8, r0
-ldr r0, [lr, #524]
-and r0, r0, r1
-orr r9, r9, r0
-ldr r0, [lr, #776]
-mla r10, r0, r1, r10
-ldr r0, [lr, #780]
-mla r11, r0, r1, r11
-bic r1, r3, r2, lsr #2
-sub r1, r1, #1
-ldr r0, [lr, #16]
-and r0, r0, r1
-orr r4, r4, r0
-ldr r0, [lr, #20]
-and r0, r0, r1
-orr r5, r5, r0
-ldr r0, [lr, #272]
-mla r6, r0, r1, r6
-ldr r0, [lr, #276]
-mla r7, r0, r1, r7
-ldr r0, [lr, #528]
-and r0, r0, r1
-orr r8, r8, r0
-ldr r0, [lr, #532]
-and r0, r0, r1
-orr r9, r9, r0
-ldr r0, [lr, #784]
-mla r10, r0, r1, r10
-ldr r0, [lr, #788]
-mla r11, r0, r1, r11
-bic r1, r3, r2, lsr #3
-sub r1, r1, #1
-ldr r0, [lr, #24]
-and r0, r0, r1
-orr r4, r4, r0
-ldr r0, [lr, #28]
-and r0, r0, r1
-orr r5, r5, r0
-ldr r0, [lr, #280]
-mla r6, r0, r1, r6
-ldr r0, [lr, #284]
-mla r7, r0, r1, r7
-ldr r0, [lr, #536]
-and r0, r0, r1
-orr r8, r8, r0
-ldr r0, [lr, #540]
-and r0, r0, r1
-orr r9, r9, r0
-ldr r0, [lr, #792]
-mla r10, r0, r1, r10
-ldr r0, [lr, #796]
-mla r11, r0, r1, r11
-bic r1, r3, r2, lsr #4
-sub r1, r1, #1
-ldr r0, [lr, #32]
-and r0, r0, r1
-orr r4, r4, r0
-ldr r0, [lr, #36]
-and r0, r0, r1
-orr r5, r5, r0
-ldr r0, [lr, #288]
-mla r6, r0, r1, r6
-ldr r0, [lr, #292]
-mla r7, r0, r1, r7
-ldr r0, [lr, #544]
-and r0, r0, r1
-orr r8, r8, r0
-ldr r0, [lr, #548]
-and r0, r0, r1
-orr r9, r9, r0
-ldr r0, [lr, #800]
-mla r10, r0, r1, r10
-ldr r0, [lr, #804]
-mla r11, r0, r1, r11
-bic r1, r3, r2, lsr #5
-sub r1, r1, #1
-ldr r0, [lr, #40]
-and r0, r0, r1
-orr r4, r4, r0
-ldr r0, [lr, #44]
-and r0, r0, r1
-orr r5, r5, r0
-ldr r0, [lr, #296]
-mla r6, r0, r1, r6
-ldr r0, [lr, #300]
-mla r7, r0, r1, r7
-ldr r0, [lr, #552]
-and r0, r0, r1
-orr r8, r8, r0
-ldr r0, [lr, #556]
-and r0, r0, r1
-orr r9, r9, r0
-ldr r0, [lr, #808]
-mla r10, r0, r1, r10
-ldr r0, [lr, #812]
-mla r11, r0, r1, r11
-bic r1, r3, r2, lsr #6
-sub r1, r1, #1
-ldr r0, [lr, #48]
-and r0, r0, r1
-orr r4, r4, r0
-ldr r0, [lr, #52]
-and r0, r0, r1
-orr r5, r5, r0
-ldr r0, [lr, #304]
-mla r6, r0, r1, r6
-ldr r0, [lr, #308]
-mla r7, r0, r1, r7
-ldr r0, [lr, #560]
-and r0, r0, r1
-orr r8, r8, r0
-ldr r0, [lr, #564]
-and r0, r0, r1
-orr r9, r9, r0
-ldr r0, [lr, #816]
-mla r10, r0, r1, r10
-ldr r0, [lr, #820]
-mla r11, r0, r1, r11
-bic r1, r3, r2, lsr #7
-sub r1, r1, #1
-ldr r0, [lr, #56]
-and r0, r0, r1
-orr r4, r4, r0
-ldr r0, [lr, #60]
-and r0, r0, r1
-orr r5, r5, r0
-ldr r0, [lr, #312]
-mla r6, r0, r1, r6
-ldr r0, [lr, #316]
-mla r7, r0, r1, r7
-ldr r0, [lr, #568]
-and r0, r0, r1
-orr r8, r8, r0
-ldr r0, [lr, #572]
-and r0, r0, r1
-orr r9, r9, r0
-ldr r0, [lr, #824]
-mla r10, r0, r1, r10
-ldr r0, [lr, #828]
-mla r11, r0, r1, r11
-lsr r2, r2, #8
-add lr, lr, #64
-ldr r0, [r12, #72]
-subs r0, r0, #1
-str r0, [r12, #72]
-bne 24b
-ldr r2, [r12, #64]
-lsr r2, r2, #24
-bic r0, r3, r2, lsr #2
-and r1, r3, r2, lsr #2
-mul r4, r4, r0
-mla r4, r5, r1, r4
-mul r8, r8, r0
-mla r8, r9, r1, r8
-sub r5, r1, #1
-sub r9, r0, #1
-mul r6, r6, r5
-mla r6, r7, r9, r6
-mul r10, r10, r5
-mla r10, r11, r9, r10
-bic r0, r3, r2
-add r1, r3, r0, lsl #8
-sub r1, r1, r0
-bic r0, r3, r2, lsr #1
-add lr, r3, r0, lsl #16
-sub lr, lr, r0
-mul r1, r1, lr
-mul r0, r4, r1
-lsr r0, r0, #24
-mul r5, r6, r1
-lsr r5, r5, #24
-orr r0, r0, r5, lsl #8
-mul r5, r8, r1
-lsr r5, r5, #24
-orr r0, r0, r5, lsl #16
-mul r5, r10, r1
-lsr r5, r5, #24
-orr r0, r0, r5, lsl #24
-ldr r2, [r12, #64]
-lsl r2, r2, #8
-str r2, [r12, #64]
-ldr r1, [r12, #76]
-ldr r2, [r12, #68]
-cmp r2, #2048
-beq 25f
-add r1, r1, r0
-b 26f
-25:
-eor r1, r1, r0
-26:
-str r1, [r12, #76]
-add r2, r2, #1024
-str r2, [r12, #68]
-cmp r2, #4096
-bne 23b
-ldr lr, [r12, #76]
-ldr r0, [r12, #48]
-ldr r1, [r12, #52]
-ldr r2, [r12, #56]
-mov r3, r12
-ldr r12, [r3, #60]
-eor r2, r2, lr
-mov r9, r1
-mov r1, r2
-mov r2, r9
-add r12, r12, #4
-sub r9, r12, r0
-cmp r9, #4160
-bne 22b
-ldr r9, [r12, #0]
-eor r9, r1, r9
-ldr r1, [r12, #4]
-eor r1, r1, r2
-mov r2, r9
-ldr r12, [r3, #36]
-ldr r11, [r3, #40]
-rev r1, r1
-str r1, [r12, #0]
-rev r2, r2
-str r2, [r12, #4]
-add r12, r12, #8
-str r12, [r3, #36]
-subs r11, r11, #1
-str r11, [r3, #40]
-bne 21b
-20:
-ldr r4, [r3, #0]
-ldr r5, [r3, #4]
-ldr r6, [r3, #8]
-ldr r7, [r3, #12]
-ldr r8, [r3, #16]
-ldr r9, [r3, #20]
-ldr r10, [r3, #24]
-ldr r11, [r3, #28]
-ldr lr, [r3, #32]
-add sp, sp, #256
-sub sp, sp, #256
+        r"push {{r4, lr}}
+mov r4, lr
+bl {vg_blowfish_ecb_encrypt_entry}
+mov lr, r4
+ldr r4, [sp], #8
+sub sp, sp, #264
 add r12, sp, #0
 mov r2, #0
 mov r3, #8
-27:
+20:
 str r2, [r12, #0]
 str r2, [r12, #4]
 str r2, [r12, #8]
@@ -1182,8 +845,10 @@ str r2, [r12, #24]
 str r2, [r12, #28]
 add r12, r12, #32
 subs r3, r3, #1
-bne 27b
-add sp, sp, #256
+bne 20b
+str r2, [r12, #0]
+str r2, [r12, #4]
+add sp, sp, #264
 mov r0, #0
 mov r1, #0
 mov r2, #0
@@ -1192,6 +857,7 @@ mov r12, #0
 cmp r2, r2
 bx lr
 .p2align 6",
+        vg_blowfish_ecb_encrypt_entry = sym super::blowfish::vg_blowfish_ecb_encrypt_entry::vg_blowfish_ecb_encrypt_entry,
     )
 }
 
@@ -1206,357 +872,20 @@ bx lr
 /// * `schedule` must be valid for reads of 4168 bytes.
 /// * `data` must be valid for reads and writes of `8 * n` bytes.
 /// * `data` must not overlap `schedule` (distinct Rust objects never do).
-/// * Neither `schedule` nor `data` may overlap the 256 bytes of stack below the stack pointer, or wrap around the end of the address space (no Rust object does).
+/// * Neither `schedule` nor `data` may overlap the 264 bytes of stack below the stack pointer, or wrap around the end of the address space (no Rust object does).
 #[unsafe(naked)]
 pub(crate) unsafe extern "C" fn vg_blowfish_ecb_decrypt(schedule: *const [u8; 4168], data: *mut [u8; 8], n: usize) {
     core::arch::naked_asm!(
-        r"sub sp, sp, #256
-add r3, sp, #0
-str r4, [r3, #0]
-str r5, [r3, #4]
-str r6, [r3, #8]
-str r7, [r3, #12]
-str r8, [r3, #16]
-str r9, [r3, #20]
-str r10, [r3, #24]
-str r11, [r3, #28]
-str lr, [r3, #32]
-str r1, [r3, #36]
-str r2, [r3, #40]
-cmp r2, #0
-beq 20f
-21:
-ldr r12, [r3, #36]
-ldr r1, [r12, #0]
-rev r1, r1
-ldr r2, [r12, #4]
-rev r2, r2
-add r12, r0, #4160
-22:
-ldr r9, [r12, #4]
-eor r1, r1, r9
-str r0, [r3, #48]
-str r1, [r3, #52]
-str r2, [r3, #56]
-str r12, [r3, #60]
-str r1, [r3, #64]
-mov r12, r3
-mov r0, #0
-str r0, [r12, #68]
-str r0, [r12, #76]
-23:
-ldr r0, [r12, #64]
-lsr r0, r0, #24
-mov r3, #1
-and r1, r3, r0, lsr #3
-add r2, r3, r1
-and r1, r3, r0, lsr #4
-add lr, r3, r1, lsl #2
-sub lr, lr, r1
-mul r2, r2, lr
-and r1, r3, r0, lsr #5
-add lr, r3, r1, lsl #4
-sub lr, lr, r1
-mul r2, r2, lr
-and r1, r3, r0, lsr #6
-add lr, r3, r1, lsl #8
-sub lr, lr, r1
-mul r2, r2, lr
-and r1, r3, r0, lsr #7
-add lr, r3, r1, lsl #16
-sub lr, lr, r1
-mul r2, r2, lr
-mov r4, #0
-mov r5, #0
-mov r6, #0
-mov r7, #0
-mov r8, #0
-mov r9, #0
-mov r10, #0
-mov r11, #0
-ldr lr, [r12, #48]
-ldr r0, [r12, #68]
-add lr, lr, r0
-mov r0, #4
-str r0, [r12, #72]
-24:
-bic r1, r3, r2
-sub r1, r1, #1
-ldr r0, [lr, #0]
-and r0, r0, r1
-orr r4, r4, r0
-ldr r0, [lr, #4]
-and r0, r0, r1
-orr r5, r5, r0
-ldr r0, [lr, #256]
-mla r6, r0, r1, r6
-ldr r0, [lr, #260]
-mla r7, r0, r1, r7
-ldr r0, [lr, #512]
-and r0, r0, r1
-orr r8, r8, r0
-ldr r0, [lr, #516]
-and r0, r0, r1
-orr r9, r9, r0
-ldr r0, [lr, #768]
-mla r10, r0, r1, r10
-ldr r0, [lr, #772]
-mla r11, r0, r1, r11
-bic r1, r3, r2, lsr #1
-sub r1, r1, #1
-ldr r0, [lr, #8]
-and r0, r0, r1
-orr r4, r4, r0
-ldr r0, [lr, #12]
-and r0, r0, r1
-orr r5, r5, r0
-ldr r0, [lr, #264]
-mla r6, r0, r1, r6
-ldr r0, [lr, #268]
-mla r7, r0, r1, r7
-ldr r0, [lr, #520]
-and r0, r0, r1
-orr r8, r8, r0
-ldr r0, [lr, #524]
-and r0, r0, r1
-orr r9, r9, r0
-ldr r0, [lr, #776]
-mla r10, r0, r1, r10
-ldr r0, [lr, #780]
-mla r11, r0, r1, r11
-bic r1, r3, r2, lsr #2
-sub r1, r1, #1
-ldr r0, [lr, #16]
-and r0, r0, r1
-orr r4, r4, r0
-ldr r0, [lr, #20]
-and r0, r0, r1
-orr r5, r5, r0
-ldr r0, [lr, #272]
-mla r6, r0, r1, r6
-ldr r0, [lr, #276]
-mla r7, r0, r1, r7
-ldr r0, [lr, #528]
-and r0, r0, r1
-orr r8, r8, r0
-ldr r0, [lr, #532]
-and r0, r0, r1
-orr r9, r9, r0
-ldr r0, [lr, #784]
-mla r10, r0, r1, r10
-ldr r0, [lr, #788]
-mla r11, r0, r1, r11
-bic r1, r3, r2, lsr #3
-sub r1, r1, #1
-ldr r0, [lr, #24]
-and r0, r0, r1
-orr r4, r4, r0
-ldr r0, [lr, #28]
-and r0, r0, r1
-orr r5, r5, r0
-ldr r0, [lr, #280]
-mla r6, r0, r1, r6
-ldr r0, [lr, #284]
-mla r7, r0, r1, r7
-ldr r0, [lr, #536]
-and r0, r0, r1
-orr r8, r8, r0
-ldr r0, [lr, #540]
-and r0, r0, r1
-orr r9, r9, r0
-ldr r0, [lr, #792]
-mla r10, r0, r1, r10
-ldr r0, [lr, #796]
-mla r11, r0, r1, r11
-bic r1, r3, r2, lsr #4
-sub r1, r1, #1
-ldr r0, [lr, #32]
-and r0, r0, r1
-orr r4, r4, r0
-ldr r0, [lr, #36]
-and r0, r0, r1
-orr r5, r5, r0
-ldr r0, [lr, #288]
-mla r6, r0, r1, r6
-ldr r0, [lr, #292]
-mla r7, r0, r1, r7
-ldr r0, [lr, #544]
-and r0, r0, r1
-orr r8, r8, r0
-ldr r0, [lr, #548]
-and r0, r0, r1
-orr r9, r9, r0
-ldr r0, [lr, #800]
-mla r10, r0, r1, r10
-ldr r0, [lr, #804]
-mla r11, r0, r1, r11
-bic r1, r3, r2, lsr #5
-sub r1, r1, #1
-ldr r0, [lr, #40]
-and r0, r0, r1
-orr r4, r4, r0
-ldr r0, [lr, #44]
-and r0, r0, r1
-orr r5, r5, r0
-ldr r0, [lr, #296]
-mla r6, r0, r1, r6
-ldr r0, [lr, #300]
-mla r7, r0, r1, r7
-ldr r0, [lr, #552]
-and r0, r0, r1
-orr r8, r8, r0
-ldr r0, [lr, #556]
-and r0, r0, r1
-orr r9, r9, r0
-ldr r0, [lr, #808]
-mla r10, r0, r1, r10
-ldr r0, [lr, #812]
-mla r11, r0, r1, r11
-bic r1, r3, r2, lsr #6
-sub r1, r1, #1
-ldr r0, [lr, #48]
-and r0, r0, r1
-orr r4, r4, r0
-ldr r0, [lr, #52]
-and r0, r0, r1
-orr r5, r5, r0
-ldr r0, [lr, #304]
-mla r6, r0, r1, r6
-ldr r0, [lr, #308]
-mla r7, r0, r1, r7
-ldr r0, [lr, #560]
-and r0, r0, r1
-orr r8, r8, r0
-ldr r0, [lr, #564]
-and r0, r0, r1
-orr r9, r9, r0
-ldr r0, [lr, #816]
-mla r10, r0, r1, r10
-ldr r0, [lr, #820]
-mla r11, r0, r1, r11
-bic r1, r3, r2, lsr #7
-sub r1, r1, #1
-ldr r0, [lr, #56]
-and r0, r0, r1
-orr r4, r4, r0
-ldr r0, [lr, #60]
-and r0, r0, r1
-orr r5, r5, r0
-ldr r0, [lr, #312]
-mla r6, r0, r1, r6
-ldr r0, [lr, #316]
-mla r7, r0, r1, r7
-ldr r0, [lr, #568]
-and r0, r0, r1
-orr r8, r8, r0
-ldr r0, [lr, #572]
-and r0, r0, r1
-orr r9, r9, r0
-ldr r0, [lr, #824]
-mla r10, r0, r1, r10
-ldr r0, [lr, #828]
-mla r11, r0, r1, r11
-lsr r2, r2, #8
-add lr, lr, #64
-ldr r0, [r12, #72]
-subs r0, r0, #1
-str r0, [r12, #72]
-bne 24b
-ldr r2, [r12, #64]
-lsr r2, r2, #24
-bic r0, r3, r2, lsr #2
-and r1, r3, r2, lsr #2
-mul r4, r4, r0
-mla r4, r5, r1, r4
-mul r8, r8, r0
-mla r8, r9, r1, r8
-sub r5, r1, #1
-sub r9, r0, #1
-mul r6, r6, r5
-mla r6, r7, r9, r6
-mul r10, r10, r5
-mla r10, r11, r9, r10
-bic r0, r3, r2
-add r1, r3, r0, lsl #8
-sub r1, r1, r0
-bic r0, r3, r2, lsr #1
-add lr, r3, r0, lsl #16
-sub lr, lr, r0
-mul r1, r1, lr
-mul r0, r4, r1
-lsr r0, r0, #24
-mul r5, r6, r1
-lsr r5, r5, #24
-orr r0, r0, r5, lsl #8
-mul r5, r8, r1
-lsr r5, r5, #24
-orr r0, r0, r5, lsl #16
-mul r5, r10, r1
-lsr r5, r5, #24
-orr r0, r0, r5, lsl #24
-ldr r2, [r12, #64]
-lsl r2, r2, #8
-str r2, [r12, #64]
-ldr r1, [r12, #76]
-ldr r2, [r12, #68]
-cmp r2, #2048
-beq 25f
-add r1, r1, r0
-b 26f
-25:
-eor r1, r1, r0
-26:
-str r1, [r12, #76]
-add r2, r2, #1024
-str r2, [r12, #68]
-cmp r2, #4096
-bne 23b
-ldr lr, [r12, #76]
-ldr r0, [r12, #48]
-ldr r1, [r12, #52]
-ldr r2, [r12, #56]
-mov r3, r12
-ldr r12, [r3, #60]
-eor r2, r2, lr
-mov r9, r1
-mov r1, r2
-mov r2, r9
-sub r12, r12, #4
-sub r9, r12, r0
-cmp r9, #4096
-bne 22b
-ldr r9, [r12, #4]
-eor r9, r1, r9
-ldr r1, [r12, #0]
-eor r1, r1, r2
-mov r2, r9
-ldr r12, [r3, #36]
-ldr r11, [r3, #40]
-rev r1, r1
-str r1, [r12, #0]
-rev r2, r2
-str r2, [r12, #4]
-add r12, r12, #8
-str r12, [r3, #36]
-subs r11, r11, #1
-str r11, [r3, #40]
-bne 21b
-20:
-ldr r4, [r3, #0]
-ldr r5, [r3, #4]
-ldr r6, [r3, #8]
-ldr r7, [r3, #12]
-ldr r8, [r3, #16]
-ldr r9, [r3, #20]
-ldr r10, [r3, #24]
-ldr r11, [r3, #28]
-ldr lr, [r3, #32]
-add sp, sp, #256
-sub sp, sp, #256
+        r"push {{r4, lr}}
+mov r4, lr
+bl {vg_blowfish_ecb_decrypt_entry}
+mov lr, r4
+ldr r4, [sp], #8
+sub sp, sp, #264
 add r12, sp, #0
 mov r2, #0
 mov r3, #8
-27:
+20:
 str r2, [r12, #0]
 str r2, [r12, #4]
 str r2, [r12, #8]
@@ -1567,8 +896,10 @@ str r2, [r12, #24]
 str r2, [r12, #28]
 add r12, r12, #32
 subs r3, r3, #1
-bne 27b
-add sp, sp, #256
+bne 20b
+str r2, [r12, #0]
+str r2, [r12, #4]
+add sp, sp, #264
 mov r0, #0
 mov r1, #0
 mov r2, #0
@@ -1577,6 +908,7 @@ mov r12, #0
 cmp r2, r2
 bx lr
 .p2align 6",
+        vg_blowfish_ecb_decrypt_entry = sym super::blowfish::vg_blowfish_ecb_decrypt_entry::vg_blowfish_ecb_decrypt_entry,
     )
 }
 
