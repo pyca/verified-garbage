@@ -168,7 +168,8 @@ theorem TabsAt.frame {T : Tabs} {s t : State} (hp : SPre tsH tsG s)
     (h : TabsAt T.H T.dn T.f T.G T.g (stackArg s 16) (stackArg s 17) s) (hM : Frame (wrR s) s.mem t.mem)
     (hs : t.syms = s.syms) : TabsAt T.H T.dn T.f T.G T.g (stackArg s 16) (stackArg s 17) t :=
   ⟨by rw [tab_read hp hM (.inl rfl) (by decide), hs]; exact h.h0, by rw [tab_read hp hM (.inl rfl) (by decide), hs]; exact h.h3,
-    by rw [tab_read hp hM (.inl rfl) (by decide), hs]; exact h.h4, by rw [tab_read hp hM (.inr rfl) (by decide), hs]; exact h.g0,
+    by rw [tab_read hp hM (.inl rfl) (by decide), hs]; exact h.h4, by rw [tab_read hp hM (.inl rfl) (by decide)]; exact h.h6,
+    by rw [tab_read hp hM (.inr rfl) (by decide), hs]; exact h.g0,
     by rw [tab_read hp hM (.inr rfl) (by decide), hs]; exact h.g1, by rw [tab_read hp hM (.inr rfl) (by decide), hs]; exact h.g2,
     by rw [tab_read hp hM (.inr rfl) (by decide)]; exact h.g4, by rw [hs]; exact h.hf, by rw [hs]; exact h.gf⟩
 

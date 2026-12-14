@@ -12,7 +12,7 @@ import VerifiedGarbage.Proof.Framework.AddrArith
 /-!
 # RSASSA-PSS on x86-64: MGF1
 
-`mgfXor H g` XORs `MGF1(H, dbLen)` into `DB`, the `dbLen` bytes at
+`mgfXor g` XORs `MGF1(H, dbLen)` into `DB`, the `dbLen` bytes at
 `scratch + e`, where `H` is the `hLen` bytes after them (`mgfXor_ok`), with
 the streaming functions of the hash function `G` of the table of `MdHash`
 whose words are in the frame's slots (`GT`): `mgfSeed` puts the seed's
@@ -497,8 +497,8 @@ theorem round_ok {Gs : Spec.Mgf1.Hash} (hGh : ∀ x, Gs.hash x = hG.SH.H.hash x)
 counter and `done` set to 0. -/
 theorem mgfHead_ok (H : Hash) {u : State} {F S : Addr} (L : Lay u F S) {V : Nat → Byte} {W : Nat → BitVec 64}
     (R : Rep u.mem F S V W) {e db : Nat} (hd : DbAt H.D e db) (he : W 23 = off S e)
-    (hdb : W 24 = BitVec.ofNat 64 db) :
-    WP isa (.block (mgfSeed H ++ ([.alu32 .xor .rax (.reg .rax), .store (sp sCtr) .rax, .store (sp sDone) .rax] : List Instr))) u
+    (hdb : W 24 = BitVec.ofNat 64 db) (hl : W 15 = BitVec.ofNat 64 H.D) :
+    WP isa (.block (mgfSeed ++ ([.alu32 .xor .rax (.reg .rax), .store (sp sCtr) .rax, .store (sp sDone) .rax] : List Instr))) u
       fun v => Lay v F S ∧ Keep [.rax] u v ∧ Rep v.mem F S V
         (upd (upd (upd (upd W 29 (off S (e + db))) 30 (BitVec.ofNat 64 H.D)) 31 0#64) 32 0#64) := by
   have G' := L.geo
@@ -508,6 +508,8 @@ theorem mgfHead_ok (H : Hash) {u : State} {F S : Addr} (L : Lay u F S) {V : Nat 
     (BitVec.ofNat 64 H.D)).wf G' (k := 31) (by decide) 0#64).wf G' (k := 32) (by decide) 0#64
   rw [show off F (8 * 29) = off F sB from rfl, show off F (8 * 30) = off F sFb from rfl,
     show off F (8 * 31) = off F sCtr from rfl, show off F (8 * 32) = off F sDone from rfl] at R4
+  obtain R1 := R.wf G' (k := 29) (by decide) (off S (e + db))
+  rw [show off F (8 * 29) = off F sB from rfl] at R1
   refine WP.mono (WP.keep [.rax] (Q := fun v => v.mem =
       (((u.mem.writeW (off F sB) (off S (e + db))).writeW (off F sFb) (BitVec.ofNat 64 H.D)).writeW
         (off F sCtr) 0#64).writeW (off F sDone) 0#64) ?_ rfl) fun v ⟨hm, hk⟩ => ⟨?_, hk, hm ▸ R4⟩
@@ -515,7 +517,7 @@ theorem mgfHead_ok (H : Hash) {u : State} {F S : Addr} (L : Lay u F S) {V : Nat 
       L.ld (d := sDb) (by decide), L.st (d := sB) (by decide), L.st (d := sFb) (by decide),
       L.st (d := sCtr) (by decide), L.st (d := sDone) (by decide),
       R.slot (d := sEb) (k := 23) rfl (by decide) he, R.slot (d := sDb) (k := 24) rfl (by decide) hdb, off_plus,
-      zx32 (show H.D < 2 ^ 32 by unfold oEm at hfit; omega_using [hfit]),
+      L.ld (d := sHl) (by decide), R1.slot (d := sHl) (k := 15) rfl (by decide) (v := BitVec.ofNat 64 H.D) (by simp [upd, hl]),
       show BitVec.setWidth 64 (0 : BitVec 32) = 0#64 from rfl]
   · refine L.congr (hk.gpr (by decide)) hk.2.2 ?_
     obtain h1 := R4.fr 21 (by decide)
@@ -529,15 +531,15 @@ the hash function `G` of the table of `MdHash` whose words are in the slots. -/
 theorem mgfXor_ok {Gs : Spec.Mgf1.Hash} (hGh : ∀ x, Gs.hash x = hG.SH.H.hash x) (hGl : Gs.len = G.D)
     (hGv : Proof.Mgf1.Valid Gs) (H : Hash) {u : State} {F S : Addr} (L : Lay u F S) {V : Nat → Byte}
     {W : Nat → BitVec 64} (R : Rep u.mem F S V W) (T : GT G g W u.syms) {e db : Nat} (hd : DbAt H.D e db)
-    (he : W 23 = off S e) (hdb : W 24 = BitVec.ofNat 64 db) :
-    WP isa (mgfXor H g) u fun u' => Lay u' F S ∧ u'.rd = u.rd ∧ u'.wr = u.wr ∧
+    (he : W 23 = off S e) (hdb : W 24 = BitVec.ofNat 64 db) (hl : W 15 = BitVec.ofNat 64 H.D) :
+    WP isa (mgfXor g) u fun u' => Lay u' F S ∧ u'.rd = u.rd ∧ u'.wr = u.wr ∧
       (∀ r ∈ [Reg.r13, .r14, .r15, .rsp], u'.gpr r = u.gpr r) ∧
       ∃ V' W', Rep u'.mem F S V' W' ∧ (∀ k < nW, k < 27 ∨ 32 < k → W' k = W k) ∧
         ∀ o < oRsa, ctOut o →
           V' o = mixV V (Spec.Mgf1.mgf1 Gs ((List.range H.D).map fun i => V (e + db + i)) db) e db o := by
   obtain hD := (sizes hG).2.2.2.2
   have hdb1 := hd.db1
-  refine WP.seq (X86_64.WP.mono_syms (mgfHead_ok H L R hd he hdb) fun v ⟨Lv, hk, Rv⟩ sv => ?_)
+  refine WP.seq (X86_64.WP.mono_syms (mgfHead_ok H L R hd he hdb hl) fun v ⟨Lv, hk, Rv⟩ sv => ?_)
   let W₀ := upd (upd W 29 (off S (e + db))) 30 (BitVec.ofNat 64 H.D)
   obtain hW₀ : ∀ k, k ≠ 29 → k ≠ 30 → W₀ k = W k := fun k h1 h2 => by simp only [W₀, upd, ifn h1, ifn h2]
   obtain T₀ : GT G g W₀ v.syms := T.congr sv fun k h1 h2 => hW₀ k (by omega_using [h1, h2]) (by omega_using [h1, h2])

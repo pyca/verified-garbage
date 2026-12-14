@@ -53,7 +53,8 @@ def maskBits (r : Reg) : List Instr :=
 variable (f : MdFns) (H : Hash) (g : Impl.Mgf1.X86_64.Table.Fns)
 
 /-- CF set if `emLen < hLen + 2`. -/
-def fitH : List Instr := [.mov .rax (.mem (sp sK)), .alu .cmp .rax (.imm (BitVec.ofNat 32 (H.D + 2)))]
+def fitH : List Instr :=
+  [.mov .rax (.mem (sp sK)), .mov .rcx (.mem (sp sHl)), .alu .add .rcx (.imm 2), .alu .cmp .rax (.reg .rcx)]
 
 /-- 0 returned. -/
 def ret0 : Prog isa := .block [.alu32 .xor .rax (.reg .rax)]
@@ -80,9 +81,9 @@ def copyOut : Prog isa :=
 def encMain : Prog isa := seqs [signEnc f H g, copyOut, .block [.mov32 .rax (.imm 1)]]
 
 def encBody : Prog isa :=
-  seqs [.block (encPrologue ++ [.mov .r11 (.mem (arg 2))]), .block (hSlots ++ [.mov .r11 (.mem (arg 3))]),
-    .block gSlots, .block (fitH H),
-    .ite .b ret0 (seqs [.block (([.mov .rdx (.mem (sp sSaltLen))] : List Instr) ++ saltFits H),
+  seqs [.block (encPrologue ++ [.mov .r11 (.mem (arg 3))]), .block (gSlots ++ [.mov .r11 (.mem (arg 2))]),
+    .block hSlots, .block hlSlot, .block fitH,
+    .ite .b ret0 (seqs [.block (([.mov .rdx (.mem (sp sSaltLen))] : List Instr) ++ saltFits),
       .ite .b ret0 (encMain f H g)]),
     .block restoreRegs]
 
@@ -115,15 +116,15 @@ def anyReg : Prog isa :=
 
 /-- After the checks: `rax = emLen - hLen - 2`. -/
 def chkMain : Prog isa :=
-  seqs [.block dbSlots, .block acc0, mgfXor H g, .block clearTop, scanCheck H, saltBack f H]
+  seqs [.block dbSlots, .block acc0, mgfXor g, .block clearTop, scanCheck, saltBack f H]
 
 /-- The checks of the lengths: `emLen ≥ hLen + 2`, and the expected salt
 fits. -/
 def chkBody : Prog isa :=
-  seqs [.block (chkPrologue ++ [.mov .r11 (.mem (arg 2))]), .block (hSlots ++ [.mov .r11 (.mem (arg 3))]),
-    .block gSlots, copyIn, anyReg, .block (fitH H),
+  seqs [.block (chkPrologue ++ [.mov .r11 (.mem (arg 3))]), .block (gSlots ++ [.mov .r11 (.mem (arg 2))]),
+    .block hSlots, copyIn, anyReg, .block hlSlot, .block fitH,
     .ite .b ret0 (seqs [.block (([.mov .rax (.mem (sp sK)), .mov .r8 (.mem (sp sLo)), .alu .sub .rax (.reg .r8)] :
-        List Instr) ++ saltFits H),
+        List Instr) ++ saltFits),
       .ite .b ret0 (chkMain f H g)]),
     .block restoreRegs]
 
@@ -179,10 +180,10 @@ def ofIdx (i : Nat) : Hash :=
   ⟨(shapeOf i).1, (shapeOf i).2, 0, "", .block [], "", .block [], "", "", "", "", "", .block [], ""⟩
 
 /-- The names of `encode` and `checkEncoding` for the hash function of index
-`i`. -/
+`i`: one for each streaming code's parameters, all that their code depends
+on, since they read the digest length from the table (`sHl`). -/
 def hashName : Nat → String
-  | 0 => "md5" | 1 => "sha1" | 2 => "sha224" | 3 => "sha256" | 4 => "sha384" | 5 => "sha512"
-  | 6 => "sha512_224" | _ => "sha512_256"
+  | 0 => "md5" | 1 => "sha1" | 2 => "sha256" | 3 => "sha256" | _ => "sha512"
 
 def encName (i : Nat) : String := s!"vg_rsa_pss_{hashName i}_encode"
 def chkName (i : Nat) : String := s!"vg_rsa_pss_{hashName i}_check_encoding"

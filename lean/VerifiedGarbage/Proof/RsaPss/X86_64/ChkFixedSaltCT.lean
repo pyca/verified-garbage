@@ -79,8 +79,8 @@ def shiftPro : List Instr :=
   [.mov .rax (.mem (sp sPos)), .alu .add .rax (.imm 1), .store (sp sA) .rax, .mov32 .rax (.imm 1),
     .store (sp sD) .rax, .mov32 .rax (.imm 10), .store (sp sJ) .rax]
 
-theorem shift_eq (H : Impl.Pbkdf2.Md.X86_64.Hash) :
-    shift H = .seq (.block shiftPro) (.loop (.seq (shiftPass H) (.block nextPass)) .ne) := rfl
+theorem shift_eq :
+    shift = .seq (.block shiftPro) (.loop (.seq (shiftPass) (.block nextPass)) .ne) := rfl
 
 /-- The checks. -/
 structure VFixed : Prop where
@@ -665,7 +665,7 @@ section
 /-!
 # RSASSA-PSS on x86-64: MGF1 is constant time
 
-Two runs of `mgfXor H g` with the same frame, working space, writable
+Two runs of `mgfXor g` with the same frame, working space, writable
 regions, place and length of `DB`, and addresses of statics (`MA`) leak the
 same trace (`mgfXor_ct`): the loop runs once per `hLen` bytes of `DB` in
 both, each round's pieces between the calls are checked by the taint
@@ -973,28 +973,30 @@ variable (G g n H) in
 `Hash`. -/
 def ME (a : MA) (t : State) : Prop :=
   MOk n H a ∧ Pub a.F a.S a.rest [(21, a.S), (23, off a.S a.e), (24, BitVec.ofNat 64 a.db),
-    (14, BitVec.ofNat 64 G.D), (11, a.sy G.initN), (12, a.sy G.updN), (13, a.sy G.finN)] [] (fun _ _ => True) t ∧
+    (14, BitVec.ofNat 64 G.D), (11, a.sy G.initN), (12, a.sy G.updN), (13, a.sy G.finN), (15, BitVec.ofNat 64 H.D)]
+    [] (fun _ _ => True) t ∧
     SyG G g a.sy t.syms
 
 include hG in
 theorem mgfHead_ct (hc : HashChecks H.P H.D n) :
     RelCT isa (Two (ME G g n H))
-      (.block (mgfSeed H ++ ([.alu32 .xor .rax (.reg .rax), .store (sp sCtr) .rax, .store (sp sDone) .rax] : List Instr)))
+      (.block (mgfSeed ++ ([.alu32 .xor .rax (.reg .rax), .store (sp sCtr) .rax, .store (sp sDone) .rax] : List Instr)))
       (Two fun a t => 0 < mN G.D a ∧ MI G g n H (Gs := Gs) a 0 t) := by
   have hD := (sizes hG).2.2.2.2
   obtain ⟨_, hhd⟩ := hc.mgfHead
-  refine two_post (two_pub n [21, 23, 24] [] MA.F MA.S MA.rest
-    (fun a => [(21, a.S), (23, off a.S a.e), (24, BitVec.ofNat 64 a.db)]) (fun _ => [])
+  refine two_post (two_pub n [21, 23, 24, 15] [] MA.F MA.S MA.rest
+    (fun a => [(21, a.S), (23, off a.S a.e), (24, BitVec.ofNat 64 a.db), (15, BitVec.ofNat 64 H.D)]) (fun _ => [])
     (fun a t h => ⟨_, h.2.1.sub (fun q hq => by
       simp only [List.mem_cons, List.not_mem_nil, or_false] at hq
-      rcases hq with rfl | rfl | rfl <;> simp) (fun _ h => h) fun _ _ x => x⟩)
+      rcases hq with rfl | rfl | rfl | rfl <;> simp) (fun _ h => h) fun _ _ x => x⟩)
     (fun a t h => h.1.1) (fun _ => rfl) (fun _ => rfl) (by decide) hhd) fun a t h => ?_
   obtain ⟨V, W, R, hw, -⟩ := h.2.1.W
   have hp : ∀ {k v}, (k, v) ∈ [(21, a.S), (23, off a.S a.e), (24, BitVec.ofNat 64 a.db),
-      (14, BitVec.ofNat 64 G.D), (11, a.sy G.initN), (12, a.sy G.updN), (13, a.sy G.finN)] → W k = v :=
+      (14, BitVec.ofNat 64 G.D), (11, a.sy G.initN), (12, a.sy G.updN), (13, a.sy G.finN),
+      (15, BitVec.ofNat 64 H.D)] → W k = v :=
     fun hm => hw _ hm
   have hdb1 := h.1.2.db1
-  refine X86_64.WP.mono_syms (mgfHead_ok H h.2.1.L R h.1.2 (hp (by simp)) (hp (by simp)))
+  refine X86_64.WP.mono_syms (mgfHead_ok H h.2.1.L R h.1.2 (hp (by simp)) (hp (by simp)) (hp (by simp)))
     fun v ⟨Lv, hk, Rv⟩ sv => ?_
   let W₀ := upd (upd W 29 (off a.S (a.e + a.db))) 30 (BitVec.ofNat 64 H.D)
   have hW₀ : ∀ k, k ≠ 29 → k ≠ 30 → W₀ k = W k := fun k h1 h2 => by simp only [W₀, upd, ifn h1, ifn h2]
@@ -1015,7 +1017,7 @@ theorem mgfHead_ct (hc : HashChecks H.P H.D n) :
 include hG hGh hGl hGv in
 /-- `mgfXor` is constant time. -/
 theorem mgfXor_ct (hc : HashChecks H.P H.D n) (hfx : FixedChecks n) :
-    RelCT isa (Two (ME G g n H)) (mgfXor H g) fun _ _ => True :=
+    RelCT isa (Two (ME G g n H)) (mgfXor g) fun _ _ => True :=
   (mgfHead_ct hG (Gs := Gs) hc).seq ((two_loop (Φ := MI G g n H (Gs := Gs)) (Ψ := fun _ _ => True) (mN G.D)
     (two_map id (fun _ _ h => mi_rp h.2) (round_ct hG hfx))
     fun _ _ _ _ h => round_wp hG hGh hGl hGv h).mono (fun _ _ h => h) fun _ _ _ => trivial)
@@ -1430,6 +1432,7 @@ def vw (H : Hash) (s : State) (k : Nat) : BitVec 64 :=
   | 12 => s.mem.readW (off (stackArg s 3) 8) 64
   | 13 => s.mem.readW (off (stackArg s 3) 16) 64
   | 14 => s.mem.readW (off (stackArg s 3) 48) 64
+  | 15 => BitVec.ofNat 64 H.D
   | 17 => s.gpr .rdx
   | 21 => stackArg s 0
   | 23 => off (stackArg s 0) (oEm + vlo s)
@@ -1483,10 +1486,10 @@ end VSib
 /-! ## A run's state between pieces -/
 
 /-- The public words after the checks. -/
-def K5 : List Nat := [8, 9, 10, 11, 12, 13, 14, 17, 21, 25, 26, 35, 36, 37, 38]
+def K5 : List Nat := [8, 9, 10, 11, 12, 13, 14, 15, 17, 21, 25, 26, 35, 36, 37, 38]
 
 /-- And with `DB`'s. -/
-def KM : List Nat := [8, 9, 10, 11, 12, 13, 14, 17, 21, 23, 24, 25, 26, 35, 36, 37, 38]
+def KM : List Nat := [8, 9, 10, 11, 12, 13, 14, 15, 17, 21, 23, 24, 25, 26, 35, 36, 37, 38]
 
 theorem km_k5 {k : Nat} (h : k ∈ KM) (h23 : k ≠ 23) (h24 : k ≠ 24) : k ∈ K5 :=
   (by decide : ∀ k ∈ KM, k ≠ 23 → k ≠ 24 → k ∈ K5) k h h23 h24
@@ -1676,7 +1679,7 @@ theorem jt_me {a t : State} (h : VAt T (JT T.H) a t) : ME T.G T.g 1 T.H (mgfA T.
     ⟨L, w, ⟨V, W, R, fun p hp => ?_, trivial⟩, rg⟩, S.syG.tr v.sy⟩
   · simp only [mgfA, vdb, veml] at hok ⊢; omega_arith
   · simp only [mgfA, List.mem_cons, List.not_mem_nil, or_false] at hp
-    rcases hp with rfl | rfl | rfl | rfl | rfl | rfl | rfl
+    rcases hp with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl
     · exact pw_w hw (k := 21) (by decide)
     · exact pw_w hw (k := 23) (by decide)
     · exact pw_w hw (k := 24) (by decide)
@@ -1684,13 +1687,14 @@ theorem jt_me {a t : State} (h : VAt T (JT T.H) a t) : ME T.G T.g 1 T.H (mgfA T.
     · exact (pw_w hw (k := 11) (by decide)).trans tb.g0
     · exact (pw_w hw (k := 12) (by decide)).trans tb.g1
     · exact (pw_w hw (k := 13) (by decide)).trans tb.g2
+    · exact pw_w hw (k := 15) (by decide)
 
 variable (hH : HashOK T.H) (K : Callees T.H) (hG : Pbkdf2.Md.X86_64.Calls.StreamOK T.G) {Gs : Spec.Mgf1.Hash}
   (hGh : ∀ x, Gs.hash x = hG.SH.H.hash x) (hGl : Gs.len = T.G.D) (hGv : Proof.Mgf1.Valid Gs)
 
 include hG hGh hGl hGv in
 theorem mgf_ct (hc : HashChecks T.H.P T.H.D 1) :
-    RelCT isa (Two (VAt T (JT T.H))) (mgfXor T.H T.g) (Two (VAt T (JT T.H))) := by
+    RelCT isa (Two (VAt T (JT T.H))) (mgfXor T.g) (Two (VAt T (JT T.H))) := by
   refine two_post (two_map (mgfA T.H) (fun a t h => jt_me h)
     (mgfXor_ct hG hGh hGl hGv hc (fixedChecks (.inl rfl)))) fun a t ⟨s, S, h⟩ => ?_
   obtain ⟨v, hrd, hok⟩ := h
@@ -1701,7 +1705,7 @@ theorem mgf_ct (hc : HashChecks T.H.P T.H.D 1) :
   refine X86_64.WP.mono_syms (mgfXor_ok hG hGh hGl hGv T.H v.L R (vs_gt hp v hw) (e := oEm + vlo s)
     (db := vdb T.H.D s)
     ⟨by omega_arith, by unfold vdb; omega_arith, by unfold vdb veml at *; unfold oEm; omega_arith⟩ (hw 23 (by decide))
-    (hw 24 (by decide))) fun u ⟨L', rd', wr', _, V', W', R', hW', _⟩ sy =>
+    (hw 24 (by decide)) (by rw [hw 15 (by decide)]; rfl)) fun u ⟨L', rd', wr', _, V', W', R', hW', _⟩ sy =>
     ⟨s, S, ⟨L', wr'.trans v.wr, ⟨V', W', R', fun k hk => (hW' k (km_lt hk) (by
       simp only [KM, List.mem_cons, List.not_mem_nil, or_false] at hk; omega_arith)).trans (hw k hk), trivial⟩,
       (fun _ hp => by cases hp), sy.trans v.sy⟩, rd'.trans hrd, hok⟩
@@ -1745,14 +1749,14 @@ def X7 (H : Hash) (s : State) (_ : Nat → Byte) (W : Nat → BitVec 64) : Prop 
 
 include hH in
 theorem posCheck_ct (hc : VerifyChecks T.H.P T.H.D) :
-    RelCT isa (Two (VAt T (JC6 T.H))) (posCheck T.H) (Two (VAt T (JM T.H (X7 T.H)))) := by
+    RelCT isa (Two (VAt T (JC6 T.H))) (posCheck) (Two (VAt T (JM T.H (X7 T.H)))) := by
   obtain ⟨_, hc⟩ := hc.posCheck
-  refine two_post (vtwo (T := T) (H := T.H) [24, 35, 36] [] (fun _ => []) (fun a t h => jm_vs (let ⟨s, S, h⟩ := h;
+  refine two_post (vtwo (T := T) (H := T.H) [24, 35, 36, 15] [] (fun _ => []) (fun a t h => jm_vs (let ⟨s, S, h⟩ := h;
     ⟨s, S, h.1⟩) _) (fun _ => rfl) (by decide) hc) fun a t ⟨s, S, ⟨v, hrd, hok⟩, fd, pos, val, hpos, hdx, hsi, h11⟩ => ?_
   obtain ⟨V, W, R, hw, -⟩ := v.W
   exact X86_64.WP.mono_syms (posCheck_ok hH v.L R (db := vdb T.H.D s) (pos := pos) (fd := fd) (val := val)
     (fixed := decide ((s.gpr .r9).setWidth 32 = 0)) (hw 24 (by decide))
-    (by rw [hw 35 (by decide)]; simp only [vw, decide_eq_true_eq]) hpos hdx hsi h11) fun u ⟨L', k', R'⟩ sy =>
+    (by rw [hw 35 (by decide)]; simp only [vw, decide_eq_true_eq]) hpos hdx hsi h11 (by rw [hw 15 (by decide)]; rfl)) fun u ⟨L', k', R'⟩ sy =>
     ⟨s, S, v.next L' k'.2.2 R' (km_upd (km_upd (km_upd hw (by decide) _) (by decide) _) (by decide) _)
       ⟨pos, hpos, by simp [upd], by simp [upd]⟩ sy, k'.2.1.trans hrd, hok⟩
 
@@ -1801,9 +1805,9 @@ def JTF (H : Hash) (s t : State) : Prop := JT H s t ∧ (s.gpr .r8).toNat < vdb 
 
 include hH in
 theorem prefixCheck_ct (hc : VerifyChecks T.H.P T.H.D) :
-    RelCT isa (Two (VAt T (JTF T.H))) (prefixCheck T.H) (Two (VAt T (JM T.H (X7 T.H)))) := by
+    RelCT isa (Two (VAt T (JTF T.H))) (prefixCheck) (Two (VAt T (JM T.H (X7 T.H)))) := by
   obtain ⟨_, hc⟩ := hc.prefixCheck
-  refine two_post (vtwo (T := T) (H := T.H) [23, 24, 36] [] (fun _ => []) (fun a t h => jm_vs (let ⟨s, S, h⟩ := h;
+  refine two_post (vtwo (T := T) (H := T.H) [23, 24, 36, 15] [] (fun _ => []) (fun a t h => jm_vs (let ⟨s, S, h⟩ := h;
     ⟨s, S, h.1⟩) _) (fun _ => rfl) (by decide) hc) fun a t ⟨s, S, ⟨v, hrd, hok⟩, hlt⟩ => ?_
   obtain ⟨V, W, R, hw, -⟩ := v.W
   have hp := S.ps
@@ -1811,7 +1815,7 @@ theorem prefixCheck_ct (hc : VerifyChecks T.H.P T.H.D) :
   have : vlo s = 0 := rfl; have : veml s = (s.gpr .rdx).toNat - vlo s := rfl
   refine X86_64.WP.mono_syms (prefixCheck_ok hH v.L R (e := oEm + vlo s) (db := vdb T.H.D s) (sl := (s.gpr .r8).toNat)
     (hw 23 (by decide)) (hw 24 (by decide)) (by rw [hw 36 (by decide)]; simp [vw]) hlt
-    (by unfold vdb veml oEm oRsa; omega_arith) (by unfold vdb veml; omega_arith)) fun u ⟨L', k', a', _, R'⟩ sy =>
+    (by unfold vdb veml oEm oRsa; omega_arith) (by unfold vdb veml; omega_arith) (by rw [hw 15 (by decide)]; rfl)) fun u ⟨L', k', a', _, R'⟩ sy =>
     ⟨s, S, v.next L' k'.2.2 R' (km_upd (km_upd (km_upd hw (by decide) _) (by decide) _) (by decide) _)
       ⟨vdb T.H.D s - (s.gpr .r8).toNat - 1, by omega_arith, ?_, by simp [upd]⟩ sy, k'.2.1.trans hrd, hok⟩
   simp only [upd, Nat.reduceEqDiff, ite_true]
@@ -1820,7 +1824,7 @@ theorem prefixCheck_ct (hc : VerifyChecks T.H.P T.H.D) :
 
 include hH in
 theorem scanCheck_ct (hc : VerifyChecks T.H.P T.H.D) :
-    RelCT isa (Two (VAt T (JT T.H))) (scanCheck T.H) (Two (VAt T (JM T.H (X7 T.H)))) := by
+    RelCT isa (Two (VAt T (JT T.H))) (scanCheck) (Two (VAt T (JM T.H (X7 T.H)))) := by
   have generic := (posScan_ct (T := T)).seq (posCheck_ct hH hc)
   unfold scanCheck
   refine scanAny_ct.seq (two_ite (fun a t₁ t₂ h₁ h₂ => h₁.2.trans h₂.2.symm) ?_
@@ -1879,9 +1883,9 @@ variable (hH : HashOK T.H) (K : Callees T.H) (hdk : DigOK T.H)
 
 include hH in
 theorem cyd_ct (hc : VerifyChecks T.H.P T.H.D) :
-    RelCT isa (Two (VAt T (JM T.H (X7 T.H)))) (.seq clearY (copyDigest T.H)) (Two (VAt T (JC8 T.H))) := by
+    RelCT isa (Two (VAt T (JM T.H (X7 T.H)))) (.seq clearY (copyDigest)) (Two (VAt T (JC8 T.H))) := by
   obtain ⟨_, hc⟩ := hc.copyDigest
-  refine two_post (vtwo (T := T) (H := T.H) [21, 37] [] (fun _ => []) (fun a t h => jm_vs h _)
+  refine two_post (vtwo (T := T) (H := T.H) [21, 37, 15] [] (fun _ => []) (fun a t h => jm_vs h _)
     (fun _ => rfl) (by decide) hc) fun a t ⟨s, S, h⟩ => ?_
   obtain ⟨v, hrd, hok⟩ := h
   obtain ⟨V, W, R, hw, hx⟩ := v.W
@@ -1890,7 +1894,7 @@ theorem cyd_ct (hc : VerifyChecks T.H.P T.H.D) :
   have hDN := hH.hDN
   have hN := hH.N_le
   refine WP.seq (X86_64.WP.mono_syms (clearY_ok v.L R) fun u1 ⟨L1, k1, hcx1, R1⟩ sy1 => ?_)
-  refine X86_64.WP.mono_syms (copyDigest_ok hH L1 R1 (p := s.gpr .rdi) (hw 37 (by decide)) hcx1
+  refine X86_64.WP.mono_syms (copyDigest_ok hH L1 R1 (p := s.gpr .rdi) (hw 37 (by decide)) (by rw [hw 15 (by decide)]; rfl) hcx1
     (fun i hi => by
       rw [k1.2.1, hrd]
       exact ⟨⟨s.gpr .rdi, T.H.D⟩, List.mem_append_left _ (by rw [hp.hrd]; simp),
@@ -1904,9 +1908,9 @@ theorem cyd_ct (hc : VerifyChecks T.H.P T.H.D) :
 
 include hH in
 theorem copyDb_ct (hc : VerifyChecks T.H.P T.H.D) :
-    RelCT isa (Two (VAt T (JC8 T.H))) (copyDb T.H) (Two (VAt T (JM T.H (X7 T.H)))) := by
+    RelCT isa (Two (VAt T (JC8 T.H))) (copyDb) (Two (VAt T (JM T.H (X7 T.H)))) := by
   obtain ⟨_, hc⟩ := hc.copyDb
-  refine two_post (vtwo (T := T) (H := T.H) [23, 24] [.rcx] (fun a => [(.rcx, off (stackArg a 0) oY)])
+  refine two_post (vtwo (T := T) (H := T.H) [23, 24, 15] [.rcx] (fun a => [(.rcx, off (stackArg a 0) oY)])
     (fun a t ⟨s, S, ⟨v, _⟩, hcx⟩ => ⟨s, _, S, v.sub (by decide) _ (fun p hp => by
       rw [List.mem_singleton.mp hp, ← S.arg0]; exact hcx) fun _ _ x => x⟩)
     (fun _ => rfl) (by decide) hc) fun a t ⟨s, S, ⟨v, hrd, hok⟩, hcx⟩ => ?_
@@ -1916,7 +1920,7 @@ theorem copyDb_ct (hc : VerifyChecks T.H.P T.H.D) :
   have hDN := hH.hDN
   have hN := hH.N_le
   have : vlo s = 0 := rfl; have : veml s = (s.gpr .rdx).toNat - vlo s := rfl
-  exact X86_64.WP.mono_syms (copyDb_ok v.L R (e := oEm + vlo s) (db := vdb T.H.D s) (hw 23 (by decide)) (hw 24 (by decide)) hcx
+  exact X86_64.WP.mono_syms (copyDb_ok (H := T.H) v.L R (e := oEm + vlo s) (db := vdb T.H.D s) (hw 23 (by decide)) (hw 24 (by decide)) (by rw [hw 15 (by decide)]; rfl) hcx
     (by unfold vdb; omega_arith) (by unfold vdb veml oEm oY; omega_arith) (by unfold vdb veml; omega_arith)) fun u ⟨L', k', R'⟩ sy =>
     ⟨s, S, v.next L' k'.2.2 R' hw hx sy, k'.2.1.trans hrd, hok⟩
 
@@ -1957,11 +1961,11 @@ theorem shiftPro_ct : RelCT isa (Two (VAt T (JM T.H (X7 T.H)))) (.block shiftPro
 include hH in
 theorem pass_ct (hc : VerifyChecks T.H.P T.H.D) :
     RelCT isa (Two fun (p : State × Nat) t => p.2 < 10 ∧ VAt T (JS T.H p.2) p.1 t)
-      (.seq (shiftPass T.H) (.block nextPass)) fun _ _ => True := by
+      (.seq (shiftPass) (.block nextPass)) fun _ _ => True := by
   obtain ⟨_, hs⟩ := hc.shiftPass
   obtain ⟨_, hn⟩ := vFixed.nextPass
   refine RelCT.seq (two_post (Ψ := fun p t => VAt T (JS T.H p.2) p.1 t)
-    (vtwoX (T := T) (H := T.H) Prod.fst [21, 24] (fun p => [(46, BitVec.ofNat 64 (2 ^ p.2))]) [46] [] (fun _ => [])
+    (vtwoX (T := T) (H := T.H) Prod.fst [21, 24, 15] (fun p => [(46, BitVec.ofNat 64 (2 ^ p.2))]) [46] [] (fun _ => [])
       (fun p t ⟨_, s, S, v, _⟩ => ⟨s, S, v.sub (by decide) [] (fun _ hp => by cases hp)
         fun _ _ ⟨_, h46, _⟩ q hq => by rw [List.mem_singleton.mp hq]; exact h46⟩)
       (fun _ => rfl) (fun _ => rfl) (by decide) hs) fun p t ⟨_, s, S, ⟨v, hrd, hok⟩⟩ => ?_)
@@ -1977,12 +1981,12 @@ theorem pass_ct (hc : VerifyChecks T.H.P T.H.D) :
     calc 2 ^ p.2 ≤ 2 ^ 9 := Nat.pow_le_pow_right (by decide) (by omega_arith)
       _ = 512 := rfl
   exact X86_64.WP.mono_syms (shiftPass_ok hH v.L R h45 h46 (hw 24 (by decide)) hxl Nat.one_le_two_pow
-    (by unfold vdb; omega_arith) (by unfold vdb veml oY oRsa; omega_arith)) fun u ⟨L', k', R'⟩ sy =>
+    (by unfold vdb; omega_arith) (by unfold vdb veml oY oRsa; omega_arith) (by rw [hw 15 (by decide)]; rfl)) fun u ⟨L', k', R'⟩ sy =>
     ⟨s, S, v.next L' k'.2.2 R' hw ⟨hx, h46, h44, x, h45, hxl⟩ sy, k'.2.1.trans hrd, hok⟩
 
 include hH in
 theorem pass_wp {a : State} {j : Nat} {t : State} (hj : j < 10) (h : VAt T (JS T.H j) a t) :
-    WP isa (.seq (shiftPass T.H) (.block nextPass)) t fun t' =>
+    WP isa (.seq (shiftPass) (.block nextPass)) t fun t' =>
       isa.eval .ne t' = some (decide (j + 1 < 10)) ∧ (j + 1 < 10 → VAt T (JS T.H (j + 1)) a t') ∧
       (j + 1 = 10 → VAt T (JM T.H (X7 T.H)) a t') := by
   obtain ⟨s, S, v, hrd, hok⟩ := h
@@ -1995,7 +1999,7 @@ theorem pass_wp {a : State} {j : Nat} {t : State} (hj : j < 10) (h : VAt T (JS T
     calc 2 ^ j ≤ 2 ^ 9 := Nat.pow_le_pow_right (by decide) (by omega_arith)
       _ = 512 := rfl
   refine WP.seq (X86_64.WP.mono_syms (shiftPass_ok hH v.L R h45 h46 (hw 24 (by decide)) hxl Nat.one_le_two_pow
-    (by unfold vdb; omega_arith) (by unfold vdb veml oY oRsa; omega_arith)) fun u ⟨Lu, ku, Ru⟩ syu => ?_)
+    (by unfold vdb; omega_arith) (by unfold vdb veml oY oRsa; omega_arith) (by rw [hw 15 (by decide)]; rfl)) fun u ⟨Lu, ku, Ru⟩ syu => ?_)
   refine X86_64.WP.mono_syms (nextPass_ok Lu Ru h45 h46 h44 hxl (by omega_arith) (by omega_arith))
     fun y ⟨Ly, ky, Ry, hzy⟩ syy => ?_
   obtain ⟨pos, hpos, h27, h34⟩ := hx
@@ -2013,7 +2017,7 @@ theorem pass_wp {a : State} {j : Nat} {t : State} (hj : j < 10) (h : VAt T (JS T
 
 include hH in
 theorem shift_ct (hc : VerifyChecks T.H.P T.H.D) :
-    RelCT isa (Two (VAt T (JM T.H (X7 T.H)))) (shift T.H) (Two (VAt T (JM T.H (X7 T.H)))) := by
+    RelCT isa (Two (VAt T (JM T.H (X7 T.H)))) (shift) (Two (VAt T (JM T.H (X7 T.H)))) := by
   rw [shift_eq]
   exact RelCT.seq shiftPro_ct ((two_loop (Φ := fun a j t => VAt T (JS T.H j) a t) (fun _ => 10) (pass_ct hH hc)
     fun a j t hj h => pass_wp hH hj h).mono (fun _ _ ⟨a, h₁, h₂⟩ => ⟨a, ⟨by decide, h₁⟩, by decide, h₂⟩)
@@ -2023,13 +2027,13 @@ include hH in
 theorem verifyNb_ct (hc : VerifyChecks T.H.P T.H.D) :
     RelCT isa (Two (VAt T (JM T.H (X7 T.H)))) (.block (verifyNb T.H)) (Two (VAt T (JN T.H))) := by
   obtain ⟨_, hc⟩ := hc.verifyNb
-  refine two_post (vtwo (T := T) (H := T.H) [24] [] (fun _ => []) (fun a t h => jm_vs h _)
+  refine two_post (vtwo (T := T) (H := T.H) [24, 15] [] (fun _ => []) (fun a t h => jm_vs h _)
     (fun _ => rfl) (by decide) hc) fun a t ⟨s, S, h⟩ => ?_
   obtain ⟨v, hrd, hok⟩ := h
   obtain ⟨V, W, R, hw, hx⟩ := v.W
   have hk2 := S.ps.k2
   exact X86_64.WP.mono_syms (verifyNb_ok hH v.L R (db := vdb T.H.D s) (hw 24 (by decide))
-    (by unfold vdb veml; omega_arith)) fun u ⟨L', k', R'⟩ sy => ⟨s, S, v.next L' k'.2.2 R' (fun k hk => by
+    (by unfold vdb veml; omega_arith) (by rw [hw 15 (by decide)]; rfl)) fun u ⟨L', k', R'⟩ sy => ⟨s, S, v.next L' k'.2.2 R' (fun k hk => by
       rcases List.mem_append.mp hk with hk | hk
       · exact km_upd hw (by decide) _ k hk
       · rw [List.mem_singleton.mp hk]; simp [upd, vw, vnb])
@@ -2090,9 +2094,9 @@ theorem mhash_ct (hc : HashChecks T.H.P T.H.D 1) :
 
 include hH in
 theorem cmpH_ct (hc : VerifyChecks T.H.P T.H.D) :
-    RelCT isa (Two (VAt T (JT T.H))) (cmpH T.H) (Two (VAt T (JR T.H))) := by
+    RelCT isa (Two (VAt T (JT T.H))) (cmpH) (Two (VAt T (JR T.H))) := by
   obtain ⟨_, hc⟩ := hc.cmpH
-  refine two_post (vtwo (T := T) (H := T.H) [21, 23, 24] [] (fun _ => []) (fun a t h => jm_vs h _)
+  refine two_post (vtwo (T := T) (H := T.H) [21, 23, 24, 15] [] (fun _ => []) (fun a t h => jm_vs h _)
     (fun _ => rfl) (by decide) hc) fun a t ⟨s, S, h⟩ => ?_
   obtain ⟨v, -, hok⟩ := h
   obtain ⟨V, W, R, hw, -⟩ := v.W
@@ -2100,7 +2104,7 @@ theorem cmpH_ct (hc : VerifyChecks T.H.P T.H.D) :
   have hDN := hH.hDN
   have hN := hH.N_le
   have : vlo s = 0 := rfl; have : veml s = (s.gpr .rdx).toNat - vlo s := rfl
-  exact X86_64.WP.mono_syms (cmpH_ok hH v.L R (e := oEm + vlo s) (db := vdb T.H.D s) (hw 23 (by decide)) (hw 24 (by decide))
+  exact X86_64.WP.mono_syms (cmpH_ok hH v.L R (e := oEm + vlo s) (db := vdb T.H.D s) (hw 23 (by decide)) (hw 24 (by decide)) (by rw [hw 15 (by decide)]; rfl)
     (by unfold vdb veml oEm oRsa; omega_arith)) fun u ⟨k', hm', _⟩ sy =>
     ⟨s, S, (v.keep k' hm' (by decide) (fun _ hp => by cases hp) sy).sub (fun _ hk => by cases hk) []
       (fun _ hp => by cases hp) fun _ _ _ => trivial⟩
@@ -2145,7 +2149,7 @@ theorem fixedHead_ct (hc : VerifyChecks T.H.P T.H.D) :
     RelCT isa (Two (VAt T (JFixed T.H))) (fixedHead T.H)
       (Two (VAt T (JFixedC T.H))) := by
   obtain ⟨_, hc⟩ := hc.fixedHead
-  refine two_post (vtwo (T := T) (H := T.H) [21, 36, 37] [] (fun _ => [])
+  refine two_post (vtwo (T := T) (H := T.H) [21, 36, 37, 15] [] (fun _ => [])
     (fun a t ⟨s, S, h, _⟩ => jm_vs ⟨s, S, h⟩ _) (fun _ => rfl) (by decide) hc)
     fun a t ⟨s, S, ⟨v, hrd, hok⟩, hfit⟩ => ?_
   obtain ⟨V, W, R, hw, hx⟩ := v.W
@@ -2164,10 +2168,10 @@ theorem fixedHead_ct (hc : VerifyChecks T.H.P T.H.D) :
   unfold fixedHead seqs seqs
   refine WP.seq (X86_64.WP.mono_syms (hashSaltLen_ok hH v.L R (k := 36) (by decide)
     (show W 36 = BitVec.ofNat 64 (s.gpr .r8).toNat by rw [hw 36 (by decide)]; simp [vw])
-    (by unfold vdb veml at hfit; omega_arith)) fun u0 ⟨L0, k0, R0⟩ sy0 => ?_)
+    (by unfold vdb veml at hfit; omega_arith) (by rw [hw 15 (by decide)]; rfl)) fun u0 ⟨L0, k0, R0⟩ sy0 => ?_)
   refine WP.seq (X86_64.WP.mono_syms (clearNb_ok hH L0 R0 (nbm := fixedNb T.H s) (by simp [upd, fixedNb])
     (Nat.succ_pos _) hnb) fun u1 ⟨L1, k1, hcx1, R1⟩ sy1 => ?_)
-  refine X86_64.WP.mono_syms (copyDigest_ok hH L1 R1 (p := s.gpr .rdi) (by simp [upd]; exact hw 37 (by decide)) hcx1
+  refine X86_64.WP.mono_syms (copyDigest_ok hH L1 R1 (p := s.gpr .rdi) (by simp [upd]; exact hw 37 (by decide)) (by simp [upd]; rw [hw 15 (by decide)]; rfl) hcx1
     (fun i hi => by
       rw [k1.2.1, k0.2.1, hrd]
       exact ⟨⟨s.gpr .rdi, T.H.D⟩, List.mem_append_left _ (by rw [hp.hrd]; simp),
@@ -2183,10 +2187,10 @@ theorem fixedHead_ct (hc : VerifyChecks T.H.P T.H.D) :
 
 include hH in
 theorem fixedCopy_ct (hc : VerifyChecks T.H.P T.H.D) :
-    RelCT isa (Two (VAt T (JFixedC T.H))) (copyFixedSalt T.H)
+    RelCT isa (Two (VAt T (JFixedC T.H))) (copyFixedSalt)
       (Two (VAt T (JFixedN T.H))) := by
   obtain ⟨_, hc⟩ := hc.copyFixedSalt
-  refine two_post (vtwo (T := T) (H := T.H) [23, 24, 36] [.rcx]
+  refine two_post (vtwo (T := T) (H := T.H) [23, 24, 36, 15] [.rcx]
     (fun a => [(.rcx, off (stackArg a 0) oY)])
     (fun a t ⟨s, S, ⟨v, _⟩, hcx⟩ => ⟨s, _, S, v.sub (by decide) _
       (fun p hp => by rw [List.mem_singleton.mp hp, ← S.arg0]; exact hcx) fun _ _ x => x⟩)
@@ -2199,16 +2203,16 @@ theorem fixedCopy_ct (hc : VerifyChecks T.H.P T.H.D) :
   refine X86_64.WP.mono_syms (copyFixedSalt_ok hH v.L R (e := oEm + vlo s) (db := vdb T.H.D s)
     (hw 23 (by decide)) (hw 24 (by decide))
     (show W 36 = BitVec.ofNat 64 (s.gpr .r8).toNat by rw [hw 36 (by decide)]; simp [vw]) hf
-    (by unfold vdb veml oEm oY; omega_arith) (by unfold vdb veml at hf; omega_arith) hcx)
+    (by unfold vdb veml oEm oY; omega_arith) (by unfold vdb veml at hf; omega_arith) hcx (by rw [hw 15 (by decide)]; rfl))
     fun u ⟨L, k, R⟩ sy => ?_
   exact ⟨s, S, v.next L k.2.2 R hw hx sy, k.2.1.trans hrd, hok, hf⟩
 
 include hH in
 theorem padSalt_ct (hc : VerifyChecks T.H.P T.H.D) :
-    RelCT isa (Two (VAt T (JFixedN T.H))) (.block (padSalt T.H))
+    RelCT isa (Two (VAt T (JFixedN T.H))) (.block (padSalt))
       (Two (VAt T (JFixedN T.H))) := by
   obtain ⟨_, hc⟩ := hc.padSalt
-  refine two_post (vtwo (T := T) (H := T.H) [21, 36] [] (fun _ => [])
+  refine two_post (vtwo (T := T) (H := T.H) [21, 36, 15] [] (fun _ => [])
     (fun a t ⟨s, S, v, hrd, hok, _⟩ => jm_vs (X := fun _ _ _ => True) ⟨s, S, v.sub (fun _ h => h) [] (fun _ h => by cases h)
       (fun _ _ _ => trivial), hrd, hok⟩ _) (fun _ => rfl) (by decide) hc)
     fun a t ⟨s, S, v, hrd, hok, hf⟩ => ?_
@@ -2216,9 +2220,9 @@ theorem padSalt_ct (hc : VerifyChecks T.H.P T.H.D) :
   have hk2 := S.ps.k2
   have hDN := hH.hDN
   have hN := hH.N_le
-  refine X86_64.WP.mono_syms (padSalt_ok v.L R (sl := (s.gpr .r8).toNat)
+  refine X86_64.WP.mono_syms (padSalt_ok (H := T.H) v.L R (sl := (s.gpr .r8).toNat)
     (show W 36 = BitVec.ofNat 64 (s.gpr .r8).toNat by rw [hw 36 (by decide)]; simp [vw])
-    (by unfold vdb veml at hf; omega_arith)) fun u ⟨L, k, R⟩ sy => ?_
+    (by unfold vdb veml at hf; omega_arith) (by rw [hw 15 (by decide)]; rfl)) fun u ⟨L, k, R⟩ sy => ?_
   exact ⟨s, S, v.next L k.2.2 R hw hx sy, k.2.1.trans hrd, hok, hf⟩
 
 include hH in

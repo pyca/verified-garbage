@@ -333,7 +333,8 @@ theorem TabsAt.vframe {T : Tabs} {s t : State} (hp : Pre tsH tsG s)
     (h : TabsAt T.H T.dn T.f T.G T.g (stackArg s 8) (stackArg s 9) s) (hM : Frame (vwrR s) s.mem t.mem)
     (hs : t.syms = s.syms) : TabsAt T.H T.dn T.f T.G T.g (stackArg s 8) (stackArg s 9) t :=
   ⟨by rw [vtab_read hp hM (.inl rfl) (by decide), hs]; exact h.h0, by rw [vtab_read hp hM (.inl rfl) (by decide), hs]; exact h.h3,
-    by rw [vtab_read hp hM (.inl rfl) (by decide), hs]; exact h.h4, by rw [vtab_read hp hM (.inr rfl) (by decide), hs]; exact h.g0,
+    by rw [vtab_read hp hM (.inl rfl) (by decide), hs]; exact h.h4, by rw [vtab_read hp hM (.inl rfl) (by decide)]; exact h.h6,
+    by rw [vtab_read hp hM (.inr rfl) (by decide), hs]; exact h.g0,
     by rw [vtab_read hp hM (.inr rfl) (by decide), hs]; exact h.g1, by rw [vtab_read hp hM (.inr rfl) (by decide), hs]; exact h.g2,
     by rw [vtab_read hp hM (.inr rfl) (by decide)]; exact h.g4, by rw [hs]; exact h.hf, by rw [hs]; exact h.gf⟩
 

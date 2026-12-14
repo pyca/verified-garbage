@@ -179,7 +179,8 @@ MGF1's as a table of `MdHash` too, their stack argument
 3. On entry they copy the words of the tables they use to slots (`hSlots`, `gSlots`,
 in the part of the frame that only their callers use for the RSA
 operation's arguments): the former's `init` (word 0), compression function
-(word 3) and digest of a hash value (word 4), and the latter's `init`,
+(word 3) and digest of a hash value (word 4), and later its digest length
+(word 6, `hlSlot`), and the latter's `init`,
 `update` and `finalize` and digest length (words 0, 1, 2 and 6). Each call
 of one of them is indirect (`scall`: the slot into `r11`, then `call r11`,
 of whichever of the functions the list names is at that address). -/
@@ -200,12 +201,20 @@ def sIniG : Nat := 88
 def sUpdG : Nat := 96
 def sFinG : Nat := 104
 def sDG : Nat := 112
+/-- The digest length `hLen` of the table of `MdHash` (its word 6), in
+`encode` and `checkEncoding`. -/
+def sHl : Nat := 120
 
-/-- The `MdHash` table's words 0, 3 and 4 (the table at `r11`) to their
+/-- The `MdHash` table's words 0, 3, 4 and 6 (the table at `r11`) to their
 slots. -/
 def hSlots : List Instr :=
   [.mov .rax (.mem (at_ .r11 0)), .store (sp sIniH) .rax, .mov .rax (.mem (at_ .r11 24)), .store (sp sCmpH) .rax,
     .mov .rax (.mem (at_ .r11 32)), .store (sp sDigH) .rax]
+
+/-- `hLen`, word 6 of the table at `r11` (`hash`'s, our argument 2), to its
+slot. `checkEncoding` copies it after copying in the encoding: before
+it, the copy's loop would start 9 bytes later in the code. -/
+def hlSlot : List Instr := [.mov .rax (.mem (at_ .r11 48)), .store (sp sHl) .rax]
 
 /-- The MGF1 table's words 0, 1, 2 and 6 (the table at `r11`) to their
 slots. -/
@@ -331,7 +340,7 @@ variable (g : Impl.Mgf1.X86_64.Table.Fns)
 /-- MGF1's seed, `H` at `DB + dbLen`, and its length, to their slots. -/
 def mgfSeed : List Instr :=
   [.mov .rax (.mem (sp sEb)), .alu .add .rax (.mem (sp sDb)), .store (sp sB) .rax,
-    .mov32 .rax (.imm (BitVec.ofNat 32 H.D)), .store (sp sFb) .rax]
+    .mov .rax (.mem (sp sHl)), .store (sp sFb) .rax]
 
 /-- One block: the digest of `H ‖ I2OSP(c, 4)`, XORed into `DB`. -/
 def mgfRound : Prog isa :=
@@ -342,7 +351,7 @@ def mgfRound : Prog isa :=
 
 /-- `DB ⊕= MGF1(H, dbLen)`. -/
 def mgfXor : Prog isa :=
-  .seq (.block (mgfSeed H ++ [.alu32 .xor .rax (.reg .rax), .store (sp sCtr) .rax, .store (sp sDone) .rax]))
+  .seq (.block (mgfSeed ++ [.alu32 .xor .rax (.reg .rax), .store (sp sCtr) .rax, .store (sp sDone) .rax]))
     (.loop (mgfRound g) .b)
 
 /-- `DB`'s first byte ANDed with the mask `0xFF >> z` (`sC`). -/
@@ -357,7 +366,7 @@ def n0 : List Instr := [.mov .rsi (.mem (sp sN)), .movzx8 .rax (at_ .rsi), .alu 
 /-- `rax := emLen - hLen - 2`, the longest salt, and CF set if it is less
 than the salt's length in `rdx`. -/
 def saltFits : List Instr :=
-  [.alu .sub .rax (.imm (BitVec.ofNat 32 (H.D + 2))), .alu .cmp .rax (.reg .rdx)]
+  [.mov .r10 (.mem (sp sHl)), .alu .sub .rax (.reg .r10), .alu .sub .rax (.imm 2), .alu .cmp .rax (.reg .rdx)]
 
 /-- `dbLen = emLen - hLen - 1` (from `rax = emLen - hLen - 2`) and
 `DB = scratch + oEm + lo` into their slots. -/
@@ -374,8 +383,8 @@ def clearY : Prog isa :=
 
 /-- The digest `mHash` after the 8 zero bytes of `Y` (in `rcx`). -/
 def copyDigest : Prog isa :=
-  .seq (.block [.mov .rsi (.mem (sp sDig)), .alu32 .xor .r8 (.reg .r8)])
-    (byteLoop [.movzx8 .rax (ix .rsi .r8), .store8 (ix .rcx .r8 8) .rax] (.imm (BitVec.ofNat 32 H.D)))
+  .seq (.block [.mov .rsi (.mem (sp sDig)), .mov .r10 (.mem (sp sHl)), .alu32 .xor .r8 (.reg .r8)])
+    (byteLoop [.movzx8 .rax (ix .rsi .r8), .store8 (ix .rcx .r8 8) .rax] (.reg .r10))
 
 /-- Our caller's `rbx`, `rbp` and `r12`, saved. -/
 def saveRegs : List Instr := [.store (sp sRbx) .rbx, .store (sp sRbp) .rbp, .store (sp sR12) .r12]
@@ -405,13 +414,13 @@ def signFail : Prog isa :=
 
 /-- The salt after `mHash` in `Y` (in `rcx`), if it is not empty. -/
 def copySaltY : Prog isa :=
-  .seq (.block [.mov .rsi (.mem (sp sSalt)), .mov .r10 (.mem (sp sSaltLen)), .alu32 .xor .r8 (.reg .r8),
-      .alu .test .r10 (.reg .r10)])
-    (.ite .e (.block []) (byteLoop [.movzx8 .rax (ix .rsi .r8), .store8 (ix .rcx .r8 (8 + H.D)) .rax] (.reg .r10)))
+  .seq (.block [.mov .rdi (.mem (sp sHl)), .alu .add .rdi (.reg .rcx), .mov .rsi (.mem (sp sSalt)),
+      .mov .r10 (.mem (sp sSaltLen)), .alu32 .xor .r8 (.reg .r8), .alu .test .r10 (.reg .r10)])
+    (.ite .e (.block []) (byteLoop [.movzx8 .rax (ix .rsi .r8), .store8 (ix .rdi .r8 8) .rax] (.reg .r10)))
 
 /-- `ℓ = 8 + hLen + sLen` and `nbm = ⌊(ℓ + L) / B⌋ + 1`. -/
 def hashSaltLen (k : Nat) : List Instr :=
-  [.mov .rax (.mem (sp (8 * k))), .alu .add .rax (.imm (BitVec.ofNat 32 (8 + H.D))), .store (sp sL) .rax,
+  [.mov .rax (.mem (sp (8 * k))), .mov .r10 (.mem (sp sHl)), .alu .add .rax (.reg .r10), .alu .add .rax (.imm 8), .store (sp sL) .rax,
     .alu .add .rax (.imm (BitVec.ofNat 32 H.P.L)), .shift .shr .rax (lgB H), .alu .add .rax (.imm 1),
     .store (sp sNb) .rax]
 
@@ -435,8 +444,8 @@ def putSalt : Prog isa :=
 /-- `H` (the digest) at `DB + dbLen`, and `0xbc` at `EM`'s last byte. -/
 def putH : Prog isa :=
   .seq (.block (([.mov .rdi (.mem (sp sEb)), .mov .rax (.mem (sp sDb)), .alu .add .rdi (.reg .rax)] : List Instr) ++ scr .rsi oDig ++
-      ([.alu32 .xor .r8 (.reg .r8)] : List Instr)))
-    (.seq (byteLoop [.movzx8 .rax (ix .rsi .r8), .store8 (ix .rdi .r8) .rax] (.imm (BitVec.ofNat 32 H.D)))
+      ([.mov .r10 (.mem (sp sHl)), .alu32 .xor .r8 (.reg .r8)] : List Instr)))
+    (.seq (byteLoop [.movzx8 .rax (ix .rsi .r8), .store8 (ix .rdi .r8) .rax] (.reg .r10))
       (.block (scr .rdi oEm ++ ([.mov .rax (.mem (sp sK)), .alu .add .rdi (.reg .rax), .alu .sub .rdi (.imm 1),
         .mov32 .rax (.imm 0xbc),
         .store8 (at_ .rdi) .rax] : List Instr))))
@@ -453,8 +462,8 @@ def privArgs : List Instr :=
 
 /-- After the checks: `EM` at `scratch + oEm`. -/
 def signEnc : Prog isa :=
-  seqs [.block dbSlots, clearY, copyDigest H, copySaltY H, .block (signLen H), ctHash f H, clearEm,
-    putSalt, putH H, mgfXor H g, .block clearTop]
+  seqs [.block dbSlots, clearY, copyDigest, copySaltY, .block (signLen H), ctHash f H, clearEm,
+    putSalt, putH, mgfXor g, .block clearTop]
 
 /-! ## Verifying
 
@@ -501,7 +510,7 @@ def posCheck : Prog isa :=
       .mov .r9 (.mem (sp sAny)), .alu .test .r9 (.reg .r9)])
     (.seq (.ite .e (.block [.mov .r9 (.reg .rcx), .alu .xor .r9 (.mem (sp sSlen)), .alu .or .rax (.reg .r9)])
         (.block []))
-      (.block [.store (sp sAcc) .rax, .alu .add .rcx (.imm (BitVec.ofNat 32 (8 + H.D))), .store (sp sL) .rcx]))
+      (.block [.store (sp sAcc) .rax, .mov .r10 (.mem (sp sHl)), .alu .add .rcx (.reg .r10), .alu .add .rcx (.imm 8), .store (sp sL) .rcx]))
 
 /-- `rax |=` the words of `DB` (at `rdi`) from `r8` up to `rcx`. -/
 def prefixWords : Prog isa :=
@@ -526,24 +535,25 @@ def prefixCheck : Prog isa :=
     .ite .e (.block []) prefixBytes,
     .block [.movzx8 .rdx (ix .rdi .rsi), .alu .xor .rdx (.imm 1), .alu .or .rax (.reg .rdx),
       .store (sp sPos) .rsi, .store (sp sAcc) .rax, .mov .rax (.mem (sp sSlen)),
-      .alu .add .rax (.imm (BitVec.ofNat 32 (8 + H.D))), .store (sp sL) .rax]]
+      .mov .r10 (.mem (sp sHl)), .alu .add .rax (.reg .r10), .alu .add .rax (.imm 8), .store (sp sL) .rax]]
 
 /-- The checks of `DB`'s padding: by `prefixCheck` for a given salt length less
 than `dbLen`, by `posScan` and `posCheck` otherwise. -/
 def scanCheck : Prog isa :=
   .seq (.block [.mov .rax (.mem (sp sAny)), .alu .test .rax (.reg .rax)])
     (.ite .e (.seq (.block [.mov .rax (.mem (sp sSlen)), .alu .cmp .rax (.mem (sp sDb))])
-      (.ite .b (prefixCheck H) (.seq posScan (posCheck H)))) (.seq posScan (posCheck H)))
+      (.ite .b (prefixCheck) (.seq posScan (posCheck)))) (.seq posScan (posCheck)))
 
 /-- `DB` after `mHash` in `Y` (in `rcx`). -/
 def copyDb : Prog isa :=
-  .seq (.block [.mov .rsi (.mem (sp sEb)), .mov .r10 (.mem (sp sDb)), .alu32 .xor .r8 (.reg .r8)])
-    (byteLoop [.movzx8 .rax (ix .rsi .r8), .store8 (ix .rcx .r8 (8 + H.D)) .rax] (.reg .r10))
+  .seq (.block [.mov .rdi (.mem (sp sHl)), .alu .add .rdi (.reg .rcx), .mov .rsi (.mem (sp sEb)),
+      .mov .r10 (.mem (sp sDb)), .alu32 .xor .r8 (.reg .r8)])
+    (byteLoop [.movzx8 .rax (ix .rsi .r8), .store8 (ix .rdi .r8 8) .rax] (.reg .r10))
 
 /-- One pass of the shift: every byte of `DB`'s place in `Y` replaced by
 the one `d` (`sD`) bytes after it if bit 0 of `a` (`sA`) is set. -/
 def shiftPass : Prog isa :=
-  .seq (.block (scr .rcx (oY + 8 + H.D) ++ ([.mov .rsi (.mem (sp sD)), .alu .add .rsi (.reg .rcx),
+  .seq (.block (scr .rcx (oY + 8) ++ ([.mov .r10 (.mem (sp sHl)), .alu .add .rcx (.reg .r10), .mov .rsi (.mem (sp sD)), .alu .add .rsi (.reg .rcx),
       .mov .r11 (.mem (sp sA)), .alu .and .r11 (.imm 1), .alu32 .xor .r9 (.reg .r9), .alu .sub .r9 (.reg .r11),
       .mov .r10 (.mem (sp sDb)), .alu32 .xor .r8 (.reg .r8)] : List Instr)))
     (byteLoop [.movzx8 .rax (ix .rcx .r8), .movzx8 .rdi (ix .rsi .r8), .alu .xor .rdi (.reg .rax),
@@ -559,20 +569,21 @@ def nextPass : List Instr :=
 def shift : Prog isa :=
   .seq (.block [.mov .rax (.mem (sp sPos)), .alu .add .rax (.imm 1), .store (sp sA) .rax, .mov32 .rax (.imm 1),
       .store (sp sD) .rax, .mov32 .rax (.imm 10), .store (sp sJ) .rax])
-    (.loop (.seq (shiftPass H) (.block nextPass)) .ne)
+    (.loop (.seq (shiftPass) (.block nextPass)) .ne)
 
 /-- `nbm = ⌊(8 + hLen + dbLen - 1 + L) / B⌋ + 1`, enough for the longest
 salt. -/
 def verifyNb : List Instr :=
-  [.mov .rax (.mem (sp sDb)), .alu .add .rax (.imm (BitVec.ofNat 32 (7 + H.D + H.P.L))), .shift .shr .rax (lgB H),
+  [.mov .rax (.mem (sp sDb)), .mov .r10 (.mem (sp sHl)), .alu .add .rax (.reg .r10), .alu .add .rax (.imm (BitVec.ofNat 32 (7 + H.P.L))),
+    .shift .shr .rax (lgB H),
     .alu .add .rax (.imm 1), .store (sp sNb) .rax]
 
 /-- `acc` ORed with the digest `⊕ H`, and the result: 1 if `acc = 0`. -/
 def cmpH : Prog isa :=
   .seq (.block (scr .rcx oDig ++ ([.mov .rdi (.mem (sp sEb)), .mov .rdx (.mem (sp sDb)), .alu .add .rdi (.reg .rdx),
-      .mov .rdx (.mem (sp sAcc)), .alu32 .xor .r8 (.reg .r8)] : List Instr)))
+      .mov .rdx (.mem (sp sAcc)), .mov .r10 (.mem (sp sHl)), .alu32 .xor .r8 (.reg .r8)] : List Instr)))
     (.seq (byteLoop [.movzx8 .rax (ix .rcx .r8), .movzx8 .r9 (ix .rdi .r8), .alu .xor .rax (.reg .r9),
-        .alu .or .rdx (.reg .rax)] (.imm (BitVec.ofNat 32 H.D)))
+        .alu .or .rdx (.reg .rax)] (.reg .r10))
       (.block [.alu .cmp .rdx (.imm 1), .alu .sbb .rax (.reg .rax), .alu .and .rax (.imm 1)]))
 
 /-- Copy a fixed-length salt from the end of `DB`; both the address and
@@ -580,9 +591,9 @@ count depend only on the public requested salt length. -/
 def copyFixedSalt : Prog isa :=
   .seq (.block [.mov .rsi (.mem (sp sEb)), .mov .rax (.mem (sp sDb)),
     .alu .add .rsi (.reg .rax), .mov .r10 (.mem (sp sSlen)), .alu .sub .rsi (.reg .r10),
-    .alu32 .xor .r8 (.reg .r8), .alu .test .r10 (.reg .r10)])
+    .mov .rdi (.mem (sp sHl)), .alu .add .rdi (.reg .rcx), .alu32 .xor .r8 (.reg .r8), .alu .test .r10 (.reg .r10)])
     (.ite .e (.block []) (byteLoop [.movzx8 .rax (ix .rsi .r8),
-      .store8 (ix .rcx .r8 (8 + H.D)) .rax] (.reg .r10)))
+      .store8 (ix .rdi .r8 8) .rax] (.reg .r10)))
 
 /-- `Y`'s first `nbm` blocks (`sNb`) cleared, a word at a time, and `rcx` =
 `Y`. -/
@@ -593,16 +604,16 @@ def clearNb : Prog isa :=
 
 /-- `0x80` to byte `ℓ = 8 + hLen + sLen` of `Y`, after the salt. -/
 def padSalt : List Instr :=
-  scr .rcx oY ++ ([.mov .rdx (.mem (sp sSlen)), .mov32 .rax (.imm 0x80), .store8 (ix .rcx .rdx (8 + H.D)) .rax] :
-    List Instr)
+  scr .rcx oY ++ ([.mov .rax (.mem (sp sHl)), .alu .add .rcx (.reg .rax), .mov .rdx (.mem (sp sSlen)), .mov32 .rax (.imm 0x80),
+    .store8 (ix .rcx .rdx 8) .rax] : List Instr)
 
 /-- `ℓ` and `nbm` for the given salt length, `nbm` blocks of `Y` cleared,
 and `mHash` after their first 8 bytes. -/
-def fixedHead : Prog isa := seqs [.block (hashSaltLen H 36), clearNb H, copyDigest H]
+def fixedHead : Prog isa := seqs [.block (hashSaltLen H 36), clearNb H, copyDigest]
 
 /-- Build only the requested salt's hash input, avoiding the masked shift:
 `0⁸ ‖ mHash ‖ salt ‖ 0x80` and zeros, in the `nbm` blocks it is hashed in. -/
-def fixedSaltPrefix : Prog isa := seqs [fixedHead H, copyFixedSalt H, .block (padSalt H)]
+def fixedSaltPrefix : Prog isa := seqs [fixedHead H, copyFixedSalt, .block (padSalt)]
 
 /-- The length field (at `scratch + oLen`) copied to the last `L` bytes of the
 last block, `nbm - 1`. -/
@@ -627,11 +638,11 @@ def fixedHash : Prog isa :=
   seqs [ctInit f, .block (lenField H), lenLast H, compAll f H, digestAt f oSt]
 
 /-- Hash and compare the fixed-length verification input. -/
-def fixedSaltBack : Prog isa := .seq (fixedSaltPrefix H) (.seq (fixedHash f H) (cmpH H))
+def fixedSaltBack : Prog isa := .seq (fixedSaltPrefix H) (.seq (fixedHash f H) (cmpH))
 
 /-- Verification with an inferred salt length keeps the masked shift. -/
-def genericSaltBack : Prog isa := seqs [clearY, copyDigest H, copyDb H,
-  shift H, .block (verifyNb H), ctHash f H, cmpH H]
+def genericSaltBack : Prog isa := seqs [clearY, copyDigest, copyDb,
+  shift, .block (verifyNb H), ctHash f H, cmpH]
 
 /-- The fast path's length check also makes this tail safe independently
 of the outer verification entry checks. -/

@@ -28,14 +28,19 @@ def loV (x : Nat) : Nat := if x = 1 then 1 else 0
 /-- The mask `0xFF >>> z`, as a word. -/
 def maskV (x : Nat) : BitVec 64 := if x = 1 then BitVec.ofNat 64 0xFF else BitVec.ofNat 64 (2 ^ Nat.log2 x - 1)
 
-theorem saltFits_ok {H : Impl.Pbkdf2.Md.X86_64.Hash} (hD : H.D + 2 < 2 ^ 31) (u : State) {a : Nat} {b : BitVec 64}
+theorem saltFits_ok {H : Impl.Pbkdf2.Md.X86_64.Hash} (u : State) {a : Nat} {b : BitVec 64}
+    (hld : InRegions (u.rd ++ u.wr) (off (u.gpr .rsp) sHl) 8)
+    (hl : u.mem.readW (off (u.gpr .rsp) sHl) 64 = BitVec.ofNat 64 H.D)
     (ha : H.D + 2 ≤ a) (ha' : a < 2 ^ 32) (hax : u.gpr .rax = BitVec.ofNat 64 a) (hdx : u.gpr .rdx = b) :
-    WP isa (.block (saltFits H)) u fun u' => Keep [.rax] u u' ∧ u'.mem = u.mem ∧
+    WP isa (.block (saltFits)) u fun u' => Keep [.rax, .r10] u u' ∧ u'.mem = u.mem ∧
       u'.gpr .rax = BitVec.ofNat 64 (a - (H.D + 2)) ∧ u'.cf = some (decide (a - (H.D + 2) < b.toNat)) := by
-  refine WP.mono (WP.keep [.rax] (Q := fun u' => u'.mem = u.mem ∧ u'.gpr .rax = BitVec.ofNat 64 (a - (H.D + 2)) ∧
+  refine WP.mono (WP.keep [.rax, .r10] (Q := fun u' => u'.mem = u.mem ∧ u'.gpr .rax = BitVec.ofNat 64 (a - (H.D + 2)) ∧
     u'.cf = some (decide (a - (H.D + 2) < b.toNat))) ?_ rfl) fun u' ⟨h, k⟩ => ⟨k, h⟩
-  xrun [saltFits, hax, hdx, VG.Proof.MlKem.X86_64.sx_ofNat hD, VG.Offset.ofNat_sub_ofNat ha]
-  rw [BitVec.toNat_ofNat, Nat.mod_eq_of_lt (by omega_using [ha'])]
+  xrun [saltFits, hax, hdx, ea_sp, hld, hl, VG.Proof.MlKem.X86_64.sx_ofNat (show 2 < 2 ^ 31 by decide),
+    BitVec.sub_sub, BitVec.ofNat_add_ofNat]
+  rw [show (2 : BitVec 64) = BitVec.ofNat 64 2 from rfl, BitVec.ofNat_add_ofNat, VG.Offset.ofNat_sub_ofNat ha,
+    BitVec.toNat_ofNat, Nat.mod_eq_of_lt (by omega_using [ha'])]
+  exact ⟨rfl, rfl⟩
 
 theorem dbSlots_ok {u : State} {F S : Addr} (L : Lay u F S) {V : Nat → Byte} {W : Nat → BitVec 64}
     (R : Rep u.mem F S V W) {a lo : Nat} (hlo : W 26 = BitVec.ofNat 64 lo)

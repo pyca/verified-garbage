@@ -178,22 +178,22 @@ theorem cpadding_done (lk : Pbkdf2.Md.X86_64.MgfLink T.H hH)
     (h25 : W1 25 = BitVec.setWidth 64 ((0xFF : Byte) >>> z)) (h26 : W1 26 = BitVec.ofNat 64 lo)
     (h35 : W1 35 = if fixed then 0 else 1) (h36 : W1 36 = s.gpr .r8) (h37 : W1 37 = s.gpr .rdi)
     (h41 : W1 41 = s.gpr .rbx) (h42 : W1 42 = s.gpr .rbp) (h43 : W1 43 = s.gpr .r12)
-    (hlo : lo ≤ 1) (hfit : T.H.D + 2 ≤ (s.gpr .rdx).toNat - lo)
+    (h15 : W1 15 = BitVec.ofNat 64 T.H.D) (hlo : lo ≤ 1) (hfit : T.H.D + 2 ≤ (s.gpr .rdx).toNat - lo)
     (hspec : result = true ↔ (lo = 1 → x.getD 0 0 = 0) ∧
       EncOk₂ Gs lk.G (Spec.Rsa.bytesAt s.mem (s.gpr .rdi) lk.G.len) (x.drop lo) ((s.gpr .rdx).toNat - lo) z
         (Spec.RsaPss.expectedSaltLen (s.gpr .r8) ((s.gpr .r9).setWidth 32)))
     (hsl : Spec.RsaPss.expectedSaltLen (s.gpr .r8) ((s.gpr .r9).setWidth 32) =
       if fixed then some (s.gpr .r8).toNat else none) :
-    WP isa (seqs [.block acc0, mgfXor T.H T.g, .block clearTop, scanCheck T.H,
+    WP isa (seqs [.block acc0, mgfXor T.g, .block clearTop, scanCheck,
       saltBack T.f T.H]) u3 (CDone result s) := by
   have hk2 := hp.k2
   have hD : T.H.D = lk.G.len := lk.len.symm
   obtain hHv := validG hH lk.hash lk.len
   have c1 : oEm = 2560 := rfl
   have c5 : oRsa = 8192 := rfl
-  rw [show [Code.block acc0, mgfXor T.H T.g, .block clearTop, scanCheck T.H,
+  rw [show [Code.block acc0, mgfXor T.g, .block clearTop, scanCheck,
       saltBack T.f T.H] =
-    [Code.block acc0, mgfXor T.H T.g, .block clearTop, scanCheck T.H] ++
+    [Code.block acc0, mgfXor T.g, .block clearTop, scanCheck] ++
     [saltBack T.f T.H] from rfl]
   set k := (s.gpr .rdx).toNat with hk
   set db := k - lo - lk.G.len - 1 with hdb
@@ -203,7 +203,7 @@ theorem cpadding_done (lk : Pbkdf2.Md.X86_64.MgfLink T.H hH)
       (by rw [h17, hk, BitVec.ofNat_toNat, BitVec.setWidth_eq])
       h23 h24 (by rw [h25])
       (by rw [h26])
-      (by rw [h35]) hlo (by omega_arith) (by omega_arith) hk2))
+      (by rw [h35]) h15 hlo (by omega_arith) (by omega_arith) hk2))
     fun u4 ⟨⟨L4, rd4, wr4, cs4, V3, W3, R3, h33, h34, h27, hW3, hV3, hO3⟩, f4⟩ sy4 => ?_)
   obtain hM4 := frame_keep hp hw L3.rsp hM3 f4
   -- `DB` as the specification's.
@@ -238,7 +238,7 @@ theorem cpadding_done (lk : Pbkdf2.Md.X86_64.MgfLink T.H hH)
       (hW3 10 (by decide) (.inl (by decide)))
   refine WP.mono (WP.keepIn (saltBack_safe hH hf) (by have := saltBack_xd (H := T.H) hf; omega_using [this])
     (saltBack_ok hH K lk hdk L4 R3 hT4 (lo := lo) (db := db) (pos := posF) (dig := s.gpr .rdi)
-      h23' h24' h34 h27 h37' hlo (by omega_arith) hpd (by omega_arith)
+      h23' h24' h34 h27 h37' (by rw [hW3 15 (by decide) (.inl (by decide)), h15]) hlo (by omega_arith) hpd (by omega_arith)
       (fun i hi => by
         rw [hrd4]
         exact ⟨⟨s.gpr .rdi, T.H.D⟩, List.mem_append_left _ (by rw [hp.hrd]; simp),
@@ -333,7 +333,7 @@ theorem chkBody_safe : (chkBody T.f T.H T.g).allInstrs safeI = true := by
 
 include hf hg in
 theorem chkBody_xd : (chkBody T.f T.H T.g).x86_64Depth ≤ 16 := by
-  have := mgfXor_xd (H := T.H) hg
+  have := mgfXor_xd hg
   have := saltBack_xd (H := T.H) hf
   simp only [chkBody, chkMain, ret0, copyIn, anyReg, seqs, Code.x86_64Depth, scanCheck, prefixCheck, prefixWords,
     prefixBytes, posScan, posCheck, byteLoop, Nat.max_le]
@@ -411,12 +411,13 @@ theorem chk_ok (lk : Pbkdf2.Md.X86_64.MgfLink T.H hH) {s : State} (h : (chkK T l
   refine WP.seq ?_
   rw [WP.block_append_iff]
   refine X86_64.WP.mono_syms (chkPro_ok hp) fun t0 ⟨k0, L0, R0, f0⟩ s0 => ?_
-  refine X86_64.WP.mono_syms (argR11_ok hp L0.rsp k0.2.1 f0 (j := 2) (by decide)) fun t0' ⟨k0', hm0', h11⟩ s0' => ?_
+  refine X86_64.WP.mono_syms (argR11_ok hp L0.rsp k0.2.1 f0 (j := 3) (by decide)) fun t0' ⟨k0', hm0', h11⟩ s0' => ?_
   obtain L0' : Lay t0' (fb s) (stackArg s 0) := L0.congr (k0'.gpr (by decide)) k0'.2.2 (by rw [hm0'])
-  refine WP.seq (X86_64.WP.mono_syms (hSl_ok hp L0' (hm0' ▸ R0) (k0'.2.1.trans k0.2.1) (hm0' ▸ f0) h11)
+  refine WP.seq (X86_64.WP.mono_syms (gSl_ok hp L0' (hm0' ▸ R0) (k0'.2.1.trans k0.2.1) (hm0' ▸ f0) h11)
     fun ta ⟨ka, La, ha, fa, Ra⟩ sa => ?_)
   obtain hrda : ta.rd = s.rd := ka.2.1.trans (k0'.2.1.trans k0.2.1)
-  refine WP.seq (X86_64.WP.mono_syms (gSl_ok hp La Ra hrda fa ha) fun t1 ⟨kb, L1, f1, R1⟩ sb => ?_)
+  refine WP.seq (X86_64.WP.mono_syms (hSl_ok hp La Ra hrda fa ha) fun t1 ⟨kb, L1, f1, R1⟩ sb => ?_)
+  obtain h111 : t1.gpr .r11 = stackArg s 2 := (kb.gpr (by decide)).trans ha
   obtain k1 : Keep [.rax, .rcx, .r11] (allocState frameBytes s) t1 :=
     (((k0.trans k0').trans ka).trans kb).mono (by decide)
   obtain sy1 : t1.syms = s.syms := sb.trans (sa.trans (s0'.trans s0))
@@ -434,22 +435,27 @@ theorem chk_ok (lk : Pbkdf2.Md.X86_64.MgfLink T.H hH) {s : State} (h : (chkK T l
     (anyReg_ok L2 R2 (by simp [proW', proW, upd]) h9)) fun t3 ⟨⟨L3, k3, R3, hdx3⟩, f3⟩ sy3 => ?_)
   obtain hM3 := frame_keep hp hw2 L2.rsp hM2 f3
   obtain hw3 : t3.wr = frR s :: s.wr := k3.2.2.trans hw2
-  -- `emLen ≥ hLen + 2`.
-  refine WP.seq (X86_64.WP.mono_syms (fitH_ok (H := T.H) (by omega_using [hDN, hN]) L3 R3 (k := (s.gpr .rdx).toNat)
+  obtain hrd3 : t3.rd = s.rd := k3.2.1.trans (k2.2.1.trans k1.2.1)
+  -- `hLen` to its slot, and `emLen ≥ hLen + 2`.
+  refine WP.seq (X86_64.WP.mono_syms (hlSlW_ok hp L3 R3 hrd3 hM3
+    (by rw [k3.gpr (by decide), k2.gpr (by decide)]; exact h111)) fun t3' ⟨k3', L3', hM3', R3'⟩ sy3' => ?_)
+  refine WP.seq (X86_64.WP.mono_syms (fitH_ok (H := T.H) (by omega_using [hDN, hN]) L3' R3' (k := (s.gpr .rdx).toNat)
     (by simp only [upd, proW', proW, Nat.reduceEqDiff, ite_true, ite_false]; rw [BitVec.ofNat_toNat,
-      BitVec.setWidth_eq]) (by omega_using [hk2])) fun t4 ⟨k4, hm4, hax4, hc4⟩ sy4 => ?_)
-  obtain L4 : Lay t4 (fb s) (stackArg s 0) := L3.congr (k4.gpr (by decide)) k4.2.2 (by rw [hm4])
-  obtain R4 := hm4 ▸ R3
-  obtain hM4 : Frame (wrR s) s.mem t4.mem := hm4 ▸ hM3
-  obtain hw4 : t4.wr = frR s :: s.wr := k4.2.2.trans hw3
-  obtain hrd4 : t4.rd = s.rd := k4.2.1.trans (k3.2.1.trans (k2.2.1.trans k1.2.1))
+      BitVec.setWidth_eq]) (by omega_using [hk2]) (by simpa [upd, proW', proW] using hp.tabs.h6))
+    fun t4 ⟨k4, hm4, hax4, hc4⟩ sy4 => ?_)
+  obtain L4 : Lay t4 (fb s) (stackArg s 0) := L3'.congr (k4.gpr (by decide)) k4.2.2 (by rw [hm4])
+  obtain R4 := hm4 ▸ R3'
+  obtain hM4 : Frame (wrR s) s.mem t4.mem := hm4 ▸ hM3'
+  obtain hw4 : t4.wr = frR s :: s.wr := k4.2.2.trans (k3'.2.2.trans hw3)
+  obtain hrd4 : t4.rd = s.rd := k4.2.1.trans (k3'.2.1.trans hrd3)
   obtain hcs4 : ∀ r ∈ [Reg.r13, .r14, .r15], t4.gpr r = s.gpr r := fun r hr => by
-    have : r ∉ [Reg.rax] ∧ r ∉ [Reg.rax, .rdx] ∧ r ∉ [Reg.rcx, .rsi, .r10, .rax, .r8] ∧
+    have : r ∉ [Reg.rax, .rcx] ∧ r ∉ [Reg.rax, .rdx] ∧ r ∉ [Reg.rcx, .rsi, .r10, .rax, .r8] ∧
         r ∉ [Reg.rax, .rcx, .r11] := by
       simp at hr ⊢; rcases hr with rfl | rfl | rfl <;> simp
-    rw [k4.gpr this.1, k3.gpr this.2.1, k2.gpr this.2.2.1, k1.gpr this.2.2.2]
+    rw [k4.gpr this.1, k3'.gpr (by simp at hr ⊢; rcases hr with rfl | rfl | rfl <;> simp), k3.gpr this.2.1,
+      k2.gpr this.2.2.1, k1.gpr this.2.2.2]
     simp only [allocState_gpr']; rw [ifn (by simp at hr; rcases hr with rfl | rfl | rfl <;> simp)]
-  obtain sy4' : t4.syms = s.syms := sy4.trans (sy3.trans (sy2.trans sy1))
+  obtain sy4' : t4.syms = s.syms := sy4.trans (sy3'.trans (sy3.trans (sy2.trans sy1)))
   refine WP.seq (WP.mono (Q := CDone (chkOut T.H.D lk.G Gs s) s) ?_ fun t D => restore_ok D)
   set fixed := decide ((s.gpr .r9).setWidth 32 = 0) with hfixed
   set sLen := Spec.RsaPss.expectedSaltLen (s.gpr .r8) ((s.gpr .r9).setWidth 32) with hsLen
@@ -473,7 +479,7 @@ theorem chk_ok (lk : Pbkdf2.Md.X86_64.MgfLink T.H hH) {s : State} (h : (chkK T l
       (by simp [upd, proW', proW]) (hshort (by rw [hGl']; omega_using [hb]))
   rw [decide_eq_false_iff_not] at hb
   obtain hdx3' : t4.gpr .rdx = BitVec.ofNat 64 (sLen.getD 0) := by
-    rw [k4.gpr (by decide), hdx3, hsl, hfixed]
+    rw [k4.gpr (by decide), k3'.gpr (by decide), hdx3, hsl, hfixed]
     by_cases hf : (s.gpr .r9).setWidth 32 = 0
     · rw [ifp hf, decide_eq_true hf, ifp rfl, Option.getD_some, BitVec.ofNat_toNat, BitVec.setWidth_eq]
     · rw [ifn hf, decide_eq_false hf]; rfl
@@ -487,7 +493,9 @@ theorem chk_ok (lk : Pbkdf2.Md.X86_64.MgfLink T.H hH) {s : State} (h : (chkK T l
     simp only [upd, proW', proW, Nat.reduceEqDiff, ite_true, ite_false]
     rw [BitVec.ofNat_toNat, BitVec.setWidth_eq]
     exact BitVec.sub_zero _) rfl) fun t6 ⟨⟨hax6, hm6⟩, k6⟩ sy6 => ?_
-  refine X86_64.WP.mono_syms (saltFits_ok (H := T.H) (by omega_using [hDN, hN]) t6 (a := (s.gpr .rdx).toNat)
+  obtain L6 : Lay t6 (fb s) (stackArg s 0) := L4.congr (k6.gpr (by decide)) k6.2.2 (by rw [hm6])
+  refine X86_64.WP.mono_syms (saltFits_ok (H := T.H) t6 (by rw [L6.rsp]; exact L6.ld (by decide))
+    (by rw [L6.rsp, hm6, R4.rd (d := sHl) 15 rfl (by decide)]; simpa [upd, proW', proW] using hp.tabs.h6) (a := (s.gpr .rdx).toNat)
     (b := BitVec.ofNat 64 (sLen.getD 0)) (by omega_using [hb]) (by omega_using [hk2]) hax6 (by rw [k6.gpr (by decide)]; exact hdx3'))
     fun t7 ⟨k7, hm7, hax7, hc7⟩ sy7 => ?_
   obtain hsl0 : (BitVec.ofNat 64 (sLen.getD 0)).toNat = sLen.getD 0 := by
@@ -535,7 +543,8 @@ theorem chk_ok (lk : Pbkdf2.Md.X86_64.MgfLink T.H hH) {s : State} (h : (chkK T l
     (fun i hi => ?_) (by simp [upd, proW', proW]) (by simp [upd]) (by simp only [upd]; simp; congr 1; omega_using [hGl', hb])
     (by simp [upd, proW', hel]) (by simp [upd, proW']) (by simp [upd, hfixed])
     (by simp [upd, proW', proW]) (by simp [upd, proW', proW]) (by simp [upd, proW', proW])
-    (by simp [upd, proW', proW]) (by simp [upd, proW', proW]) (Nat.zero_le 1) (by omega_using [hb]) ?_ hsl
+    (by simp [upd, proW', proW]) (by simp [upd, proW', proW])
+    (by simpa [upd, proW', proW] using tb.h6) (Nat.zero_le 1) (by omega_using [hb]) ?_ hsl
   · rw [sy8']
     exact tb.hf.ht (by simpa [upd] using tb.h0) (by simpa [upd] using tb.h3) (by simpa [upd] using tb.h4)
   · rw [sy8']

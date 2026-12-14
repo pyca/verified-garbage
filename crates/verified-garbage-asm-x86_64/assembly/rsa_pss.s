@@ -91,10 +91,10 @@ vg_rsa_pss_sign_precomputed_crt_ifma512:
 	je 212f
 	cmp r11, 6
 	je 214f
-	call {vg_rsa_pss_sha512_256_encode}
+	call {vg_rsa_pss_sha512_encode}
 	jmp 215f
 214:
-	call {vg_rsa_pss_sha512_224_encode}
+	call {vg_rsa_pss_sha512_encode}
 215:
 	jmp 213f
 212:
@@ -102,7 +102,7 @@ vg_rsa_pss_sign_precomputed_crt_ifma512:
 213:
 	jmp 211f
 210:
-	call {vg_rsa_pss_sha384_encode}
+	call {vg_rsa_pss_sha512_encode}
 211:
 	jmp 29f
 28:
@@ -110,7 +110,7 @@ vg_rsa_pss_sign_precomputed_crt_ifma512:
 29:
 	jmp 27f
 26:
-	call {vg_rsa_pss_sha224_encode}
+	call {vg_rsa_pss_sha256_encode}
 27:
 	jmp 25f
 24:
@@ -339,10 +339,10 @@ vg_rsa_pss_sign_precomputed_crt_ifma:
 	je 212f
 	cmp r11, 6
 	je 214f
-	call {vg_rsa_pss_sha512_256_encode}
+	call {vg_rsa_pss_sha512_encode}
 	jmp 215f
 214:
-	call {vg_rsa_pss_sha512_224_encode}
+	call {vg_rsa_pss_sha512_encode}
 215:
 	jmp 213f
 212:
@@ -350,7 +350,7 @@ vg_rsa_pss_sign_precomputed_crt_ifma:
 213:
 	jmp 211f
 210:
-	call {vg_rsa_pss_sha384_encode}
+	call {vg_rsa_pss_sha512_encode}
 211:
 	jmp 29f
 28:
@@ -358,7 +358,7 @@ vg_rsa_pss_sign_precomputed_crt_ifma:
 29:
 	jmp 27f
 26:
-	call {vg_rsa_pss_sha224_encode}
+	call {vg_rsa_pss_sha256_encode}
 27:
 	jmp 25f
 24:
@@ -587,10 +587,10 @@ vg_rsa_pss_sign_precomputed_crt_adx:
 	je 212f
 	cmp r11, 6
 	je 214f
-	call {vg_rsa_pss_sha512_256_encode}
+	call {vg_rsa_pss_sha512_encode}
 	jmp 215f
 214:
-	call {vg_rsa_pss_sha512_224_encode}
+	call {vg_rsa_pss_sha512_encode}
 215:
 	jmp 213f
 212:
@@ -598,7 +598,7 @@ vg_rsa_pss_sign_precomputed_crt_adx:
 213:
 	jmp 211f
 210:
-	call {vg_rsa_pss_sha384_encode}
+	call {vg_rsa_pss_sha512_encode}
 211:
 	jmp 29f
 28:
@@ -606,7 +606,7 @@ vg_rsa_pss_sign_precomputed_crt_adx:
 29:
 	jmp 27f
 26:
-	call {vg_rsa_pss_sha224_encode}
+	call {vg_rsa_pss_sha256_encode}
 27:
 	jmp 25f
 24:
@@ -818,10 +818,10 @@ vg_rsa_pss_sign_precomputed:
 	je 212f
 	cmp r11, 6
 	je 214f
-	call {vg_rsa_pss_sha512_256_encode}
+	call {vg_rsa_pss_sha512_encode}
 	jmp 215f
 214:
-	call {vg_rsa_pss_sha512_224_encode}
+	call {vg_rsa_pss_sha512_encode}
 215:
 	jmp 213f
 212:
@@ -829,7 +829,7 @@ vg_rsa_pss_sign_precomputed:
 213:
 	jmp 211f
 210:
-	call {vg_rsa_pss_sha384_encode}
+	call {vg_rsa_pss_sha512_encode}
 211:
 	jmp 29f
 28:
@@ -837,7 +837,7 @@ vg_rsa_pss_sign_precomputed:
 29:
 	jmp 27f
 26:
-	call {vg_rsa_pss_sha224_encode}
+	call {vg_rsa_pss_sha256_encode}
 27:
 	jmp 25f
 24:
@@ -1069,10 +1069,10 @@ vg_rsa_pss_verify_precomputed_rsa_ifma:
 	je 212f
 	cmp r11, 6
 	je 214f
-	call {vg_rsa_pss_sha512_256_check_encoding}
+	call {vg_rsa_pss_sha512_check_encoding}
 	jmp 215f
 214:
-	call {vg_rsa_pss_sha512_224_check_encoding}
+	call {vg_rsa_pss_sha512_check_encoding}
 215:
 	jmp 213f
 212:
@@ -1080,7 +1080,7 @@ vg_rsa_pss_verify_precomputed_rsa_ifma:
 213:
 	jmp 211f
 210:
-	call {vg_rsa_pss_sha384_check_encoding}
+	call {vg_rsa_pss_sha512_check_encoding}
 211:
 	jmp 29f
 28:
@@ -1088,7 +1088,7 @@ vg_rsa_pss_verify_precomputed_rsa_ifma:
 29:
 	jmp 27f
 26:
-	call {vg_rsa_pss_sha224_check_encoding}
+	call {vg_rsa_pss_sha256_check_encoding}
 27:
 	jmp 25f
 24:
@@ -1290,10 +1290,10 @@ vg_rsa_pss_verify_precomputed_rsa_adx:
 	je 212f
 	cmp r11, 6
 	je 214f
-	call {vg_rsa_pss_sha512_256_check_encoding}
+	call {vg_rsa_pss_sha512_check_encoding}
 	jmp 215f
 214:
-	call {vg_rsa_pss_sha512_224_check_encoding}
+	call {vg_rsa_pss_sha512_check_encoding}
 215:
 	jmp 213f
 212:
@@ -1301,7 +1301,7 @@ vg_rsa_pss_verify_precomputed_rsa_adx:
 213:
 	jmp 211f
 210:
-	call {vg_rsa_pss_sha384_check_encoding}
+	call {vg_rsa_pss_sha512_check_encoding}
 211:
 	jmp 29f
 28:
@@ -1309,7 +1309,7 @@ vg_rsa_pss_verify_precomputed_rsa_adx:
 29:
 	jmp 27f
 26:
-	call {vg_rsa_pss_sha224_check_encoding}
+	call {vg_rsa_pss_sha256_check_encoding}
 27:
 	jmp 25f
 24:
@@ -1520,10 +1520,10 @@ vg_rsa_pss_verify_precomputed:
 	je 212f
 	cmp r11, 6
 	je 214f
-	call {vg_rsa_pss_sha512_256_check_encoding}
+	call {vg_rsa_pss_sha512_check_encoding}
 	jmp 215f
 214:
-	call {vg_rsa_pss_sha512_224_check_encoding}
+	call {vg_rsa_pss_sha512_check_encoding}
 215:
 	jmp 213f
 212:
@@ -1531,7 +1531,7 @@ vg_rsa_pss_verify_precomputed:
 213:
 	jmp 211f
 210:
-	call {vg_rsa_pss_sha384_check_encoding}
+	call {vg_rsa_pss_sha512_check_encoding}
 211:
 	jmp 29f
 28:
@@ -1539,7 +1539,7 @@ vg_rsa_pss_verify_precomputed:
 29:
 	jmp 27f
 26:
-	call {vg_rsa_pss_sha224_check_encoding}
+	call {vg_rsa_pss_sha256_check_encoding}
 27:
 	jmp 25f
 24:

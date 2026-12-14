@@ -222,13 +222,14 @@ structure Tabs where
 
 /-- What `encode` and `checkEncoding` need of the tables at `pH` (of
 `MdHash`) and `pG` (of `MdHash`) in the state `s`: the words `hSlots` and
-`gSlots` copy, the addresses of `H`'s and `G`'s functions and `G`'s digest
-length, which the calls of `f` and `g` reach. -/
+`gSlots` copy, the addresses of `H`'s and `G`'s functions and their digest
+lengths, which the calls of `f` and `g` reach. -/
 structure TabsAt (H : Impl.Pbkdf2.Md.X86_64.Hash) (dn : String) (f : MdFns) (G : Impl.Pbkdf2.Md.X86_64.Stream)
     (g : Impl.Mgf1.X86_64.Table.Fns) (pH pG : Addr) (s : State) : Prop where
   h0 : s.mem.readW (off pH 0) 64 = s.syms H.initN
   h3 : s.mem.readW (off pH 24) 64 = s.syms H.compN
   h4 : s.mem.readW (off pH 32) 64 = s.syms dn
+  h6 : s.mem.readW (off pH 48) 64 = BitVec.ofNat 64 H.D
   g0 : s.mem.readW (off pG 0) 64 = s.syms G.initN
   g1 : s.mem.readW (off pG 8) 64 = s.syms G.updN
   g2 : s.mem.readW (off pG 16) 64 = s.syms G.finN

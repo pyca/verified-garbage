@@ -313,14 +313,14 @@ theorem fixedHash_xd : (fixedHash f H).x86_64Depth ≤ 8 := by
   omega_arith
 
 include hg in
-theorem mgfXor_safe : (mgfXor H g).allInstrs safeI = true := by
+theorem mgfXor_safe : (mgfXor g).allInstrs safeI = true := by
   simp only [mgfXor, mgfRound, mgfSeed, seqs, Code.allInstrs, (scall_safe hg.init).1, (scall_safe hg.upd).1,
     (scall_safe hg.fin).1, Impl.Mgf1.X86_64.Table.xorOut, Impl.Mgf1.X86_64.seqs, Impl.Mgf1.X86_64.byteLoop,
     rec_all, List.all_append, Bool.and_true, Bool.true_and]
   rfl
 
 include hg in
-theorem mgfXor_xd : (mgfXor H g).x86_64Depth ≤ 16 := by
+theorem mgfXor_xd : (mgfXor g).x86_64Depth ≤ 16 := by
   have := (scall_safe (s := sIniG) hg.init).2
   have := (scall_safe (s := sUpdG) hg.upd).2
   have := (scall_safe (s := sFinG) hg.fin).2
@@ -337,7 +337,7 @@ theorem signEnc_safe : (signEnc f H g).allInstrs safeI = true := by
 include hf hg in
 theorem signEnc_xd : (signEnc f H g).x86_64Depth ≤ 16 := by
   have := ctHash_xd (H := H) hf
-  have := mgfXor_xd (H := H) hg
+  have := mgfXor_xd hg
   simp only [signEnc, seqs, clearY, copyDigest, copySaltY, clearEm, putSalt, putH, byteLoop, Code.x86_64Depth,
     Nat.max_le]
   omega_arith
@@ -546,7 +546,7 @@ theorem signEnc_ok (lk : MgfLink H hH) {G : Stream} (hG : StreamOK G) {Gs : Spec
     {W : Nat → BitVec 64} (R : Rep u.mem F S V W) (hT : HT H dn f W u.syms) (hGT : GT G g W u.syms)
     {k lo sl : Nat} {c : Byte} {dig q : Addr}
     (hk : W 17 = BitVec.ofNat 64 k) (hlo : W 26 = BitVec.ofNat 64 lo) (hc : W 25 = BitVec.setWidth 64 c)
-    (hdg : W 37 = dig) (hq : W 39 = q) (hsl : W 40 = BitVec.ofNat 64 sl)
+    (hdg : W 37 = dig) (hq : W 39 = q) (hsl : W 40 = BitVec.ofNat 64 sl) (hl : W 15 = BitVec.ofNat 64 H.D)
     (hk2 : k ≤ 1024) (hlo1 : lo ≤ 1) (hfit : H.D + sl + 2 ≤ k - lo)
     (hax : u.gpr .rax = BitVec.ofNat 64 (k - lo - (H.D + 2)))
     (hdR : ∀ i < H.D, InRegions (u.rd ++ u.wr) (dig + BitVec.ofNat 64 i) 1)
@@ -582,14 +582,15 @@ theorem signEnc_ok (lk : MgfLink H hH) {G : Stream} (hG : StreamOK G) {Gs : Spec
   obtain hS2 := chain (u := u) k1.2.2 L1.rsp hS1 f2
   -- `mHash`.
   refine WP.seq (X86_64.WP.mono_syms (WP.keepIn (by safe_by [copyDigest]) (by exact Nat.zero_le 16)
-    (copyDigest_ok hH L2 R2 (p := dig) (by simp [upd, hdg]) hcx2
+    (copyDigest_ok hH L2 R2 (p := dig) (by simp [upd, hdg]) (by simp [upd, hl]) hcx2
       (fun i hi => by rw [k2.2.1, k2.2.2, k1.2.1, k1.2.2]; exact hdR i hi)
       (fun i hi j hj => Outside.ne L2 (by rw [k2.2.2, k1.2.2]; exact hdO i hi) (by omega_using [hDN, hN, c2, c5, hj]))))
     fun u3 ⟨⟨L3, k3, R3⟩, f3⟩ s3 => ?_)
   obtain hS3 := chain (u := u) (k2.2.2.trans k1.2.2) L2.rsp hS2 f3
   -- The salt.
   refine WP.seq (X86_64.WP.mono_syms (WP.keepIn (by safe_by [copySaltY]) (by exact Nat.zero_le 16)
-    (copySaltY_ok hH L3 R3 (q := q) (sl := sl) (by simp [upd, hq]) (by simp [upd, hsl]) (by omega_using [hk2, hfit])
+    (copySaltY_ok hH L3 R3 (q := q) (sl := sl) (by simp [upd, hq]) (by simp [upd, hsl]) (by simp [upd, hl])
+      (by omega_using [hk2, hfit])
       ((k3.gpr (by decide)).trans hcx2)
       (fun i hi => by rw [k3.2.1, k3.2.2, k2.2.1, k2.2.2, k1.2.1, k1.2.2]; exact hqR i hi)
       (fun i hi j hj => Outside.ne L3 (by rw [k3.2.2, k2.2.2, k1.2.2]; exact hqO i hi) (by omega_using [hk2, hfit, c2, c5, hj]))))
@@ -597,7 +598,7 @@ theorem signEnc_ok (lk : MgfLink H hH) {G : Stream} (hG : StreamOK G) {Gs : Spec
   obtain hS4 := chain (u := u) (k3.2.2.trans (k2.2.2.trans k1.2.2)) L3.rsp hS3 f4
   -- The length of `M'`.
   refine WP.seq (X86_64.WP.mono_syms (WP.keepIn (by safe_by [signLen]) (by exact Nat.zero_le 16)
-    (signLen_ok hH L4 R4 (sl := sl) (by simp [upd, hsl]) (by omega_using [hk2, hfit])))
+    (signLen_ok hH L4 R4 (sl := sl) (by simp [upd, hsl]) (by omega_using [hk2, hfit]) (by simp [upd, hl])))
     fun u5 ⟨⟨L5, k5, R5⟩, f5⟩ s5 => ?_)
   obtain sy5 : u5.syms = u.syms := s5.trans (s4.trans (s3.trans (s2.trans s1)))
   obtain hS5 := chain (u := u) (k4.2.2.trans (k3.2.2.trans (k2.2.2.trans k1.2.2))) L4.rsp hS4 f5
@@ -661,13 +662,14 @@ theorem signEnc_ok (lk : MgfLink H hH) {G : Stream} (hG : StreamOK G) {Gs : Spec
     fun u8 ⟨L8, k8, R8⟩ s8 => ?_)
   -- `H` and `0xbc`.
   refine WP.seq (X86_64.WP.mono_syms (putH_ok hH L8 R8 (e := oEm + lo) (db := db) (k := k) h23 h24
-    (by rw [hW3' 17 (by decide) (by decide)]; exact hk)
+    (by rw [hW3' 17 (by decide) (by decide)]; exact hk) (by rw [hW3' 15 (by decide) (by decide)]; exact hl)
     (by omega_using []) (by omega_using [hdb]) hk2) fun u9 ⟨L9, k9, R9⟩ s9 => ?_)
   -- The mask.
   obtain T9 : GT G g W3 u9.syms := hGT.congr (s9.trans (s8.trans (s7.trans (s6.trans sy5)))) fun j h1 h2 =>
     hW3' j (by unfold nW frameBytes; omega_using [h2]) (Or.inl (by omega_using [h2]))
   refine WP.seq (WP.mono (mgfXor_ok hG hGh hGl hGv H L9 R9 T9 (e := oEm + lo) (db := db)
-    ⟨by omega_using [], by omega_using [hdb], by omega_using [hk2, hdb]⟩ h23 h24) fun u10 ⟨L10, rd10, wr10, cs10, V9,
+    ⟨by omega_using [], by omega_using [hdb], by omega_using [hk2, hdb]⟩ h23 h24
+    (by rw [hW3' 15 (by decide) (by decide)]; exact hl)) fun u10 ⟨L10, rd10, wr10, cs10, V9,
         W4, R10, hW10, hV10⟩ => ?_)
   -- The top bits.
   obtain h23' : W4 23 = off S (oEm + lo) := by rw [hW10 23 (by decide) (by omega_using []), h23]

@@ -165,8 +165,8 @@ include hH in
 `DB`. -/
 theorem cmpH_ok {u : State} {F S : Addr} (L : Lay u F S) {V : Nat → Byte} {W : Nat → BitVec 64}
     (R : Rep u.mem F S V W) {e db : Nat} (he : W 23 = off S e) (hdb : W 24 = BitVec.ofNat 64 db)
-    (hfit : e + db + H.D ≤ oRsa) :
-    WP isa (cmpH H) u fun u' => Keep [.rcx, .rdi, .rdx, .r8, .rax, .r9] u u' ∧ u'.mem = u.mem ∧
+    (hl : W 15 = BitVec.ofNat 64 H.D) (hfit : e + db + H.D ≤ oRsa) :
+    WP isa (cmpH) u fun u' => Keep [.rcx, .rdi, .rdx, .r10, .r8, .rax, .r9] u u' ∧ u'.mem = u.mem ∧
       u'.gpr .rax = if W 33 = 0 ∧ ∀ i < H.D, V (oDig + i) = V (e + db + i) then 1 else 0 := by
   have hD := hH.hD0
   have hDN := hH.hDN
@@ -174,33 +174,35 @@ theorem cmpH_ok {u : State} {F S : Addr} (L : Lay u F S) {V : Nat → Byte} {W :
   have c3 : oDig = 2304 := rfl
   have hs := L.slot
   simp only [Bignum.word] at hs
-  refine WP.seq (WP.mono (WP.keep [.rcx, .rdi, .rdx, .r8] (Q := fun v => v.gpr .rcx = off S oDig ∧
-      v.gpr .rdi = off S (e + db) ∧ v.gpr .rdx = W 33 ∧ v.gpr .r8 = BitVec.ofNat 64 0 ∧ v.mem = u.mem) ?_ rfl)
-    fun v ⟨⟨h₁, h₂, h₃, h₄, hm⟩, hk⟩ => ?_)
+  refine WP.seq (WP.mono (WP.keep [.rcx, .rdi, .rdx, .r10, .r8] (Q := fun v => v.gpr .rcx = off S oDig ∧
+      v.gpr .rdi = off S (e + db) ∧ v.gpr .rdx = W 33 ∧ v.gpr .r10 = BitVec.ofNat 64 H.D ∧
+      v.gpr .r8 = BitVec.ofNat 64 0 ∧ v.mem = u.mem) ?_ rfl)
+    fun v ⟨⟨h₁, h₂, h₃, h₁₀, h₄, hm⟩, hk⟩ => ?_)
   · xrun [scr, List.cons_append, List.nil_append, ea_sp, L.rsp, L.ld (d := sScr) (by decide), hs,
       VG.Proof.MlKem.X86_64.sx_ofNat (show oDig < 2 ^ 31 by decide), L.ld (d := sEb) (by decide),
       L.ld (d := sDb) (by decide), L.ld (d := sAcc) (by decide), R.rd (d := sEb) 23 rfl (by decide),
-      R.rd (d := sDb) 24 rfl (by decide), R.rd (d := sAcc) 33 rfl (by decide), he, hdb, off_plus]
+      R.rd (d := sDb) 24 rfl (by decide), R.rd (d := sAcc) 33 rfl (by decide), he, hdb, off_plus,
+      L.ld (d := sHl) (by decide), R.rd (d := sHl) 15 rfl (by decide), hl]
   obtain Lv : Lay v F S := L.congr (hk.gpr (by decide)) hk.2.2 (by rw [hm])
-  refine WP.seq (WP.mono (byteLoop_ok (n := H.D) hD (stepI_ok (show H.D < 2 ^ 31 by omega_using [hDN, hN]) u
-      [.rcx, .rdi, .rdx, .r8, .rax, .r9]) (CmpI u F S V (W 33) e db) ?_ (u := v)
-    ⟨hk.mono (by decide), hm, h₁, h₂, h₄, h₃⟩) fun w J => ?_)
+  refine WP.seq (WP.mono (byteLoop_ok (n := H.D) hD (stepR_ok (show H.D < 2 ^ 63 by omega_using [hDN, hN]) v
+      (show Reg.r10 ∉ [Reg.rcx, .rdi, .rdx, .r8, .rax, .r9] by decide) (by decide) h₁₀)
+      (CmpI v F S V (W 33) e db) ?_ (u := v) ⟨Keep.refl _ _, rfl, h₁, h₂, h₄, h₃⟩) fun w J => ?_)
   · intro j hj w J
     obtain l₁ := Lv.sld8 (d := oDig + j) (by unfold oRsa; omega_using [hDN, hN, c3, hj])
     obtain l₂ := Lv.sld8 (d := e + db + j) (by omega_using [hfit, hj])
-    rw [hk.2.1, hk.2.2, ← J.keep.2.1, ← J.keep.2.2] at l₁ l₂
+    rw [← J.keep.2.1, ← J.keep.2.2] at l₁ l₂
     refine WP.mono (WP.keep [.rax, .r9, .rdx] (Q := fun w' => w'.mem = w.mem ∧ w'.gpr .r8 = BitVec.ofNat 64 j ∧
         w'.gpr .rdx = orH V 0 (W 33) oDig (e + db) (j + 1)) ?_ rfl) fun w' ⟨⟨hm', h8, hdx⟩, k'⟩ =>
       ⟨(J.keep.trans k').mono (by decide), h8, fun w'' k'' hm'' h8'' => ⟨(J.keep.trans (k'.trans k'')).mono
         (by decide), by rw [hm'', hm', J.mem], by rw [k''.gpr (by decide), k'.gpr (by decide), J.rcx],
         by rw [k''.gpr (by decide), k'.gpr (by decide), J.rdi], h8'', by rw [k''.gpr (by decide), hdx]⟩⟩
-    obtain r₁ : w.mem (off S (oDig + j)) = V (oDig + j) := by rw [J.mem]; exact R.scr _ (by unfold oRsa; omega_using [hDN, hN, c3, hj])
-    obtain r₂ : w.mem (off S (e + db + j)) = V (e + db + j) := by rw [J.mem]; exact R.scr _ (by omega_using [hfit, hj])
+    obtain r₁ : w.mem (off S (oDig + j)) = V (oDig + j) := by rw [J.mem, hm]; exact R.scr _ (by unfold oRsa; omega_using [hDN, hN, c3, hj])
+    obtain r₂ : w.mem (off S (e + db + j)) = V (e + db + j) := by rw [J.mem, hm]; exact R.scr _ (by omega_using [hfit, hj])
     xrun [ea_ix0, J.rcx, J.rdi, J.r8, J.rdx, off_plus, l₁, l₂, r₁, r₂]
     rfl
   refine WP.mono (WP.keep [.rax, .rdx] (Q := fun x => x.mem = w.mem ∧ x.gpr .rax =
       if W 33 = 0 ∧ ∀ i < H.D, V (oDig + i) = V (e + db + i) then 1 else 0) ?_ rfl)
-    fun x ⟨⟨hm', hax⟩, k'⟩ => ⟨(J.keep.trans k').mono (by decide), by rw [hm', J.mem], hax⟩
+    fun x ⟨⟨hm', hax⟩, k'⟩ => ⟨(hk.trans (J.keep.trans k')).mono (by decide), by rw [hm', J.mem, hm], hax⟩
   xrun [J.rdx]
   rw [is_zero]
   by_cases hc : W 33 = 0 ∧ ∀ i < H.D, V (oDig + i) = V (e + db + i)
@@ -326,8 +328,8 @@ theorem posCheck_ok {u : State} {F S : Addr} (L : Lay u F S) {V : Nat → Byte} 
     (R : Rep u.mem F S V W) {db pos : Nat} {fd fixed : Bool} {val : Byte} (hdb : W 24 = BitVec.ofNat 64 db)
     (hany : W 35 = if fixed then 0 else 1) (hpos : pos < db)
     (hdx : u.gpr .rdx = if fd then BitVec.allOnes 64 else 0) (hsi : u.gpr .rsi = BitVec.ofNat 64 pos)
-    (h11 : u.gpr .r11 = BitVec.setWidth 64 val) :
-    WP isa (posCheck H) u fun u' => Lay u' F S ∧ Keep [.r11, .rdx, .rax, .rcx, .r9] u u' ∧
+    (h11 : u.gpr .r11 = BitVec.setWidth 64 val) (hl : W 15 = BitVec.ofNat 64 H.D) :
+    WP isa (posCheck) u fun u' => Lay u' F S ∧ Keep [.r11, .rdx, .rax, .rcx, .r9, .r10] u u' ∧
       Rep u'.mem F S V (upd (upd (upd W 34 (BitVec.ofNat 64 pos)) 33
         (acc1V (W 33) fd val fixed (BitVec.ofNat 64 (db - pos - 1)) (W 36))) 27
         (BitVec.ofNat 64 (db - pos - 1 + (8 + H.D)))) := by
@@ -378,35 +380,46 @@ theorem posCheck_ok {u : State} {F S : Addr} (L : Lay u F S) {V : Nat → Byte} 
   obtain R2 := (Rw.wf G' (k := 33) (by decide) acc1).wf G' (k := 27) (by decide)
     (BitVec.ofNat 64 (db - pos - 1 + (8 + H.D)))
   rw [show off F (8 * 33) = off F sAcc from rfl, show off F (8 * 27) = off F sL from rfl] at R2
-  refine WP.mono (WP.keep [.rcx] (Q := fun x => x.mem = (w.mem.writeW (off F sAcc) acc1).writeW (off F sL)
+  refine WP.mono (WP.keep [.rcx, .r10] (Q := fun x => x.mem = (w.mem.writeW (off F sAcc) acc1).writeW (off F sL)
       (BitVec.ofNat 64 (db - pos - 1 + (8 + H.D)))) ?_ rfl) fun x ⟨hmx, kx⟩ =>
     ⟨Lw.of_rep' Rw (hmx ▸ R2) (by simp [upd]) (kx.gpr (by decide)) kx.2.2,
       (hk.trans (kw.trans kx)).mono (by decide), hmx ▸ R2⟩
+  obtain R3 := Rw.wf G' (k := 33) (by decide) acc1
+  rw [show off F (8 * 33) = off F sAcc from rfl] at R3
+  obtain e15 : (w.mem.writeW (off F sAcc) acc1).readW (off F sHl) 64 = BitVec.ofNat 64 H.D := by
+    rw [R3.rd (d := sHl) 15 rfl (by decide)]; simp [upd, hl]
   xrun [ea_sp, Lw.rsp, Lw.st (d := sAcc) (by decide), Lw.st (d := sL) (by decide), haxw,
-    (kw.gpr (by decide)).trans h₂, ofNat_add_lit, VG.Proof.MlKem.X86_64.sx_ofNat (show 8 + H.D < 2 ^ 31 by omega_using [hDN, hN])]
-  rw [BitVec.ofNat_add_ofNat]
+    (kw.gpr (by decide)).trans h₂, ofNat_add_lit, Lw.ld (d := sHl) (by decide), e15,
+    VG.Proof.MlKem.X86_64.sx_ofNat (show 8 < 2 ^ 31 by decide)]
+  rw [show BitVec.ofNat 64 (db - pos - 1) + BitVec.ofNat 64 H.D + 8 = BitVec.ofNat 64 (db - pos - 1 + (8 + H.D)) by
+    apply BitVec.eq_of_toNat_eq; simp; omega]
 
 /-! ## `copyDb` and `verifyNb` -/
 
 /-- `DB`, the `db` bytes at `e`, after `mHash` in `Y`. -/
 theorem copyDb_ok {u : State} {F S : Addr} (L : Lay u F S) {V : Nat → Byte} {W : Nat → BitVec 64}
     (R : Rep u.mem F S V W) {e db : Nat} (he : W 23 = off S e) (hdb : W 24 = BitVec.ofNat 64 db)
+    (hl : W 15 = BitVec.ofNat 64 H.D)
     (hcx : u.gpr .rcx = off S oY) (hdb1 : 1 ≤ db) (hfit : e + db ≤ oY) (hY : 8 + H.D + db ≤ 2048) :
-    WP isa (copyDb H) u fun u' => Lay u' F S ∧ Keep [.rsi, .r10, .rax, .r8] u u' ∧
+    WP isa (copyDb) u fun u' => Lay u' F S ∧ Keep [.rdi, .rsi, .r10, .rax, .r8] u u' ∧
       Rep u'.mem F S (cpV V (fun i => V (e + i)) (oY + (8 + H.D)) db) W := by
   have c7 : oY = 3584 := rfl
   have c5 : oRsa = 8192 := rfl
-  refine WP.seq (WP.mono (WP.keep [.rsi, .r10, .r8] (Q := fun v => v.gpr .rsi = off S e ∧
-      v.gpr .r10 = BitVec.ofNat 64 db ∧ v.gpr .r8 = BitVec.ofNat 64 0 ∧ v.mem = u.mem) ?_ rfl)
-    fun v ⟨⟨h₁, h₁₀, h₂, hm⟩, hk⟩ => ?_)
+  refine WP.seq (WP.mono (WP.keep [.rdi, .rsi, .r10, .r8] (Q := fun v => v.gpr .rdi = off S (oY + H.D) ∧
+      v.gpr .rsi = off S e ∧ v.gpr .r10 = BitVec.ofNat 64 db ∧ v.gpr .r8 = BitVec.ofNat 64 0 ∧ v.mem = u.mem) ?_ rfl)
+    fun v ⟨⟨h₇, h₁, h₁₀, h₂, hm⟩, hk⟩ => ?_)
   · xrun [copyDb, ea_sp, L.rsp, L.ld (d := sEb) (by decide), L.ld (d := sDb) (by decide),
-      R.rd (d := sEb) 23 rfl (by decide), R.rd (d := sDb) 24 rfl (by decide), he, hdb]
+      R.rd (d := sEb) 23 rfl (by decide), R.rd (d := sDb) 24 rfl (by decide), he, hdb, hcx,
+      L.ld (d := sHl) (by decide), R.rd (d := sHl) 15 rfl (by decide), hl]
+    rw [BitVec.add_comm, off_plus]
   obtain Lv : Lay v F S := L.congr (hk.gpr (by decide)) hk.2.2 (by rw [hm])
-  refine WP.mono (copy_ok Lv (hm ▸ R) (d := .rcx) (by decide) (p := off S e) (o := oY) (disp := 8 + H.D) (n := db)
+  obtain e8 : oY + H.D + 8 = oY + (8 + H.D) := by omega
+  refine WP.mono (copy_ok Lv (hm ▸ R) (d := .rdi) (by decide) (p := off S e) (o := oY + H.D) (disp := 8) (n := db)
     (stepR_ok (by omega_using [hY]) v (show Reg.r10 ∉ [Reg.rax, .r8] by decide) (by decide) h₁₀) hdb1 (by omega_using [hY, c7, c5]) h₁
-    ((hk.gpr (by decide)).trans hcx) h₂ (fun i hi => by rw [off_plus]; exact Lv.sld8 (by omega_using [hfit, c7, c5, hi]))
-    (fun i hi j hj => by rw [off_plus]; exact Offset.add_ofNat_ne S (by omega_using [hfit, c7, hi]) (by omega_using [hY, c7, hj]) (by omega_using [hfit, hi])))
+    h₇ h₂ (fun i hi => by rw [off_plus]; exact Lv.sld8 (by omega_using [hfit, c7, c5, hi]))
+    (fun i hi j hj => by rw [off_plus, e8]; exact Offset.add_ofNat_ne S (by omega_using [hfit, c7, hi]) (by omega_using [hY, c7, hj]) (by omega_using [hfit, hi])))
     fun w ⟨Lw, kw, Rw⟩ => ⟨Lw, (hk.trans kw).mono (by decide), ?_⟩
+  rw [e8] at Rw
   refine (congrArg (fun V' => Rep w.mem F S V' W) (funext fun x => ?_)).mp Rw
   simp only [cpV]
   split
@@ -415,8 +428,9 @@ theorem copyDb_ok {u : State} {F S : Addr} (L : Lay u F S) {V : Nat → Byte} {W
 
 include hH in
 theorem verifyNb_ok {u : State} {F S : Addr} (L : Lay u F S) {V : Nat → Byte} {W : Nat → BitVec 64}
-    (R : Rep u.mem F S V W) {db : Nat} (hdb : W 24 = BitVec.ofNat 64 db) (hdb2 : db ≤ 1024) :
-    WP isa (.block (verifyNb H)) u fun u' => Lay u' F S ∧ Keep [.rax] u u' ∧
+    (R : Rep u.mem F S V W) {db : Nat} (hdb : W 24 = BitVec.ofNat 64 db) (hdb2 : db ≤ 1024)
+    (hl : W 15 = BitVec.ofNat 64 H.D) :
+    WP isa (.block (verifyNb H)) u fun u' => Lay u' F S ∧ Keep [.rax, .r10] u u' ∧
       Rep u'.mem F S V (upd W 28 (BitVec.ofNat 64 ((db + (7 + H.D + H.P.L)) / H.P.B + 1))) := by
   obtain ⟨hpow, hlg1, hlg2⟩ := lgB_spec hH
   have hDN := hH.hDN
@@ -424,14 +438,15 @@ theorem verifyNb_ok {u : State} {F S : Addr} (L : Lay u F S) {V : Nat → Byte} 
   have hL := hH.dims.L
   obtain R1 := R.wf L.geo (k := 28) (by decide) (BitVec.ofNat 64 ((db + (7 + H.D + H.P.L)) / H.P.B + 1))
   rw [show off F (8 * 28) = off F sNb from rfl] at R1
-  refine WP.mono (WP.keep [.rax] (Q := fun u' => u'.mem = u.mem.writeW (off F sNb)
+  refine WP.mono (WP.keep [.rax, .r10] (Q := fun u' => u'.mem = u.mem.writeW (off F sNb)
       (BitVec.ofNat 64 ((db + (7 + H.D + H.P.L)) / H.P.B + 1))) ?_ rfl)
     fun u' ⟨hm, k⟩ => ⟨L.of_rep' R (hm ▸ R1) (by simp [upd]) (k.gpr (by decide)) k.2.2, k, hm ▸ R1⟩
   obtain hsh : BitVec.ofNat 64 (db + (7 + H.D + H.P.L)) >>> lgB H = BitVec.ofNat 64 ((db + (7 + H.D + H.P.L)) / H.P.B) := by
     rw [shr_ofNat (lgB H) (by omega_using [hdb2, hDN, hN, hL]), hpow]
   xrun [verifyNb, ea_sp, L.rsp, L.ld (d := sDb) (by decide), L.st (d := sNb) (by decide),
-    R.rd (d := sDb) 24 rfl (by decide), hdb, VG.Proof.MlKem.X86_64.sx_ofNat (show 7 + H.D + H.P.L < 2 ^ 31 by omega_using [hDN, hN, hL]),
-    BitVec.ofNat_add_ofNat, hsh, ofNat_add_lit, show 1 ≤ lgB H ∧ lgB H ≤ 63 from ⟨by omega_using [hlg1], by omega_using [hlg2]⟩]
+    R.rd (d := sDb) 24 rfl (by decide), hdb, VG.Proof.MlKem.X86_64.sx_ofNat (show 7 + H.P.L < 2 ^ 31 by omega_using [hL]),
+    L.ld (d := sHl) (by decide), R.rd (d := sHl) 15 rfl (by decide), hl,
+    BitVec.ofNat_add_ofNat, show db + H.D + (7 + H.P.L) = db + (7 + H.D + H.P.L) by omega, hsh, ofNat_add_lit, show 1 ≤ lgB H ∧ lgB H ≤ 63 from ⟨by omega_using [hlg1], by omega_using [hlg2]⟩]
 
 /-! ## `shift` -/
 
@@ -462,8 +477,8 @@ include hH in
 theorem shiftPass_ok {u : State} {F S : Addr} (L : Lay u F S) {V : Nat → Byte} {W : Nat → BitVec 64}
     (R : Rep u.mem F S V W) {a d db : Nat} (ha : W 45 = BitVec.ofNat 64 a) (hd : W 46 = BitVec.ofNat 64 d)
     (hdb : W 24 = BitVec.ofNat 64 db) (ha' : a < 2 ^ 64) (hd1 : 1 ≤ d) (hdb1 : 1 ≤ db)
-    (hfit : oY + 8 + H.D + db + d ≤ oRsa) :
-    WP isa (shiftPass H) u fun u' => Lay u' F S ∧ Keep [.rcx, .rsi, .r11, .r9, .r10, .r8, .rax, .rdi] u u' ∧
+    (hfit : oY + 8 + H.D + db + d ≤ oRsa) (hl : W 15 = BitVec.ofNat 64 H.D) :
+    WP isa (shiftPass) u fun u' => Lay u' F S ∧ Keep [.rcx, .rsi, .r11, .r9, .r10, .r8, .rax, .rdi] u u' ∧
       Rep u'.mem F S (shV V (decide (a % 2 = 1)) d (oY + 8 + H.D) db) W := by
   have hs := L.slot
   simp only [Bignum.word] at hs
@@ -476,12 +491,13 @@ theorem shiftPass_ok {u : State} {F S : Addr} (L : Lay u F S) {V : Nat → Byte}
       v.gpr .r10 = BitVec.ofNat 64 db ∧ v.gpr .r8 = BitVec.ofNat 64 0 ∧ v.mem = u.mem) ?_ rfl)
     fun v ⟨⟨h₁, h₂, h₃, h₁₀, h₄, hm⟩, hk⟩ => ?_)
   · xrun [shiftPass, scr, List.cons_append, List.nil_append, ea_sp, L.rsp, L.ld (d := sScr) (by decide), hs,
-      VG.Proof.MlKem.X86_64.sx_ofNat (show oY + 8 + H.D < 2 ^ 31 by omega_arith), L.ld (d := sD) (by decide),
+      VG.Proof.MlKem.X86_64.sx_ofNat (show oY + 8 < 2 ^ 31 by decide), L.ld (d := sD) (by decide),
+      L.ld (d := sHl) (by decide), R.rd (d := sHl) 15 rfl (by decide), hl,
       L.ld (d := sA) (by decide), L.ld (d := sDb) (by decide), R.rd (d := sD) 46 rfl (by decide),
       R.rd (d := sA) 45 rfl (by decide), R.rd (d := sDb) 24 rfl (by decide), ha, hd, hdb, off_plus]
     rw [and_one a ha']
     refine ⟨?_, rfl⟩
-    rw [BitVec.add_comm, show S + BitVec.ofNat 64 (oY + 8 + H.D) = off S (oY + 8 + H.D) from rfl, off_plus]
+    rw [BitVec.add_comm, off_plus]
   set c := decide (a % 2 = 1)
   set base := oY + 8 + H.D
   obtain Lv : Lay v F S := L.congr (hk.gpr (by decide)) hk.2.2 (by rw [hm])
@@ -570,8 +586,8 @@ include hH in
 theorem shift_ok {u : State} {F S : Addr} (L : Lay u F S) {V : Nat → Byte} {W : Nat → BitVec 64}
     (R : Rep u.mem F S V W) {pos db : Nat} (hpos : W 34 = BitVec.ofNat 64 pos) (hdb : W 24 = BitVec.ofNat 64 db)
     (hp : pos + 1 < 1024) (hdb1 : 1 ≤ db) (hfit : 8 + H.D + db + 512 ≤ 2048)
-    (hz : ∀ j, db ≤ j → j < db + 512 → V (oY + 8 + H.D + j) = 0) :
-    WP isa (shift H) u fun u' => PassI u F S V W (oY + 8 + H.D) db (pos + 1) 10 u' := by
+    (hz : ∀ j, db ≤ j → j < db + 512 → V (oY + 8 + H.D + j) = 0) (hl : W 15 = BitVec.ofNat 64 H.D) :
+    WP isa (shift) u fun u' => PassI u F S V W (oY + 8 + H.D) db (pos + 1) 10 u' := by
   have hDN := hH.hDN
   have hN := hH.N_le
   have c7 : oY = 3584 := rfl
@@ -606,7 +622,8 @@ theorem shift_ok {u : State} {F S : Addr} (L : Lay u F S) {V : Nat → Byte} {W 
   obtain hdbW : W' 24 = BitVec.ofNat 64 db := by rw [hW' 24 (by decide) (by decide) (by decide) (by decide), hdb]
   obtain ha' : (pos + 1) / 2 ^ p < 2 ^ 64 := by
     have := Nat.div_le_self (pos + 1) (2 ^ p); omega_using [hp, this]
-  refine WP.seq (WP.mono (shiftPass_ok hH I.L R' h45 h46 hdbW ha' hp1 hdb1 (by omega_using [hfit, c7, c5, hpp])) fun x ⟨Lx, kx, Rx⟩ => ?_)
+  refine WP.seq (WP.mono (shiftPass_ok hH I.L R' h45 h46 hdbW ha' hp1 hdb1 (by omega_using [hfit, c7, c5, hpp])
+    (by rw [hW' 15 (by decide) (by decide) (by decide) (by decide), hl])) fun x ⟨Lx, kx, Rx⟩ => ?_)
   refine WP.mono (nextPass_ok Lx Rx h45 h46 h44 ha' (by omega_using [hp10]) (by omega_using [])) fun y ⟨Ly, ky, Ry, hzy⟩ => ?_
   obtain I' : PassI u F S V W (oY + 8 + H.D) db (pos + 1) (p + 1) y := by
     refine ⟨Ly, (I.keep.trans (kx.trans ky)).mono (by decide), _, _, Ry, ?_, ?_, ?_, ?_, ?_, ?_⟩
@@ -824,19 +841,19 @@ theorem fixed_cond (dbL : List Byte) {L sl : Nat} (hlen : dbL.length = L) (hs : 
 
 variable {H : Hash} (hH : Proof.Pbkdf2.Md.X86_64.HashOK H)
 
-variable (H) in
 /-- `prefixCheck`'s last block. -/
 def pfxTail : List Instr :=
   [.movzx8 .rdx (ix .rdi .rsi), .alu .xor .rdx (.imm 1), .alu .or .rax (.reg .rdx),
     .store (sp sPos) .rsi, .store (sp sAcc) .rax, .mov .rax (.mem (sp sSlen)),
-    .alu .add .rax (.imm (BitVec.ofNat 32 (8 + H.D))), .store (sp sL) .rax]
+    .mov .r10 (.mem (sp sHl)), .alu .add .rax (.reg .r10), .alu .add .rax (.imm 8), .store (sp sL) .rax]
 
 include hH in
 theorem pfxTail_ok {u : State} {F S : Addr} (L : Lay u F S) {V : Nat → Byte} {W : Nat → BitVec 64}
     (R : Rep u.mem F S V W) {e p sl : Nat} {r : BitVec 64} (hfit : e + p + 1 ≤ oRsa)
     (hsl : W 36 = BitVec.ofNat 64 sl)
-    (hdi : u.gpr .rdi = off S e) (hsi : u.gpr .rsi = BitVec.ofNat 64 p) (hax : u.gpr .rax = r) :
-    WP isa (.block (pfxTail H)) u fun u' => Lay u' F S ∧ Keep [.rdx, .rax] u u' ∧
+    (hdi : u.gpr .rdi = off S e) (hsi : u.gpr .rsi = BitVec.ofNat 64 p) (hax : u.gpr .rax = r)
+    (hl : W 15 = BitVec.ofNat 64 H.D) :
+    WP isa (.block pfxTail) u fun u' => Lay u' F S ∧ Keep [.rdx, .rax, .r10] u u' ∧
       Rep u'.mem F S V (upd (upd (upd W 34 (BitVec.ofNat 64 p)) 33
         (r ||| (BitVec.setWidth 64 (V (e + p)) ^^^ 1))) 27 (BitVec.ofNat 64 (sl + (8 + H.D)))) := by
   have hDN := hH.hDN
@@ -852,17 +869,21 @@ theorem pfxTail_ok {u : State} {F S : Addr} (L : Lay u F S) {V : Nat → Byte} {
   have e36 : ((u.mem.writeW (off F sPos) (BitVec.ofNat 64 p)).writeW (off F sAcc) a).readW (off F sSlen) 64 =
       BitVec.ofNat 64 sl := by
     rw [R2.rd (d := sSlen) 36 rfl (by decide)]; simp [upd, hsl]
+  have e15 : ((u.mem.writeW (off F sPos) (BitVec.ofNat 64 p)).writeW (off F sAcc) a).readW (off F sHl) 64 =
+      BitVec.ofNat 64 H.D := by
+    rw [R2.rd (d := sHl) 15 rfl (by decide)]; simp [upd, hl]
   have hea : u.gpr .rdi + u.gpr .rsi = off S (e + p) := by rw [hdi, hsi, off_plus]
   have hld := L.sld8 (d := e + p) (by omega_arith)
   have hval : u.mem (off S (e + p)) = V (e + p) := R.scr _ (by omega_arith)
-  refine WP.mono (WP.keep [.rdx, .rax] (Q := fun u' => u'.mem =
+  refine WP.mono (WP.keep [.rdx, .rax, .r10] (Q := fun u' => u'.mem =
       ((u.mem.writeW (off F sPos) (BitVec.ofNat 64 p)).writeW (off F sAcc) a).writeW (off F sL)
         (BitVec.ofNat 64 (sl + (8 + H.D)))) ?_ rfl)
     fun u' ⟨hm, k⟩ => ⟨L.of_rep' R (hm ▸ R3) (by simp [upd]) (k.gpr (by decide)) k.2.2, k, hm ▸ R3⟩
   xrun [pfxTail, ea_ix0, ea_sp, L.rsp, hdi, hsi, off_plus, hld, hval, hax, L.st (d := sAcc) (by decide),
     L.st (d := sPos) (by decide), L.ld (d := sSlen) (by decide), L.st (d := sL) (by decide), e36,
-    VG.Proof.MlKem.X86_64.sx_ofNat (show 8 + H.D < 2 ^ 31 by omega_arith)]
-  rw [← ha, e36, BitVec.ofNat_add_ofNat]
+    L.ld (d := sHl) (by decide), e15, VG.Proof.MlKem.X86_64.sx_ofNat (show 8 < 2 ^ 31 by decide)]
+  rw [← ha, e36, e15, show BitVec.ofNat 64 sl + BitVec.ofNat 64 H.D + 8 = BitVec.ofNat 64 (sl + (8 + H.D)) by
+    apply BitVec.eq_of_toNat_eq; simp; omega]
 
 include hH in
 /-- `prefixCheck`: `acc` becomes some `a` that is zero exactly when `acc` was,
@@ -870,8 +891,9 @@ include hH in
 and `ℓ` are `p` and `sl + 8 + hLen`. -/
 theorem prefixCheck_ok {u : State} {F S : Addr} (L : Lay u F S) {V : Nat → Byte} {W : Nat → BitVec 64}
     (R : Rep u.mem F S V W) {e db sl : Nat} (he : W 23 = off S e) (hdb : W 24 = BitVec.ofNat 64 db)
-    (hsl : W 36 = BitVec.ofNat 64 sl) (hs : sl < db) (hfit : e + db ≤ oRsa) (hdb2 : db ≤ 1024) :
-    WP isa (prefixCheck H) u fun u' => Lay u' F S ∧ Keep [.rdi, .rsi, .rcx, .rax, .r8, .rdx] u u' ∧
+    (hsl : W 36 = BitVec.ofNat 64 sl) (hs : sl < db) (hfit : e + db ≤ oRsa) (hdb2 : db ≤ 1024)
+    (hl : W 15 = BitVec.ofNat 64 H.D) :
+    WP isa (prefixCheck) u fun u' => Lay u' F S ∧ Keep [.rdi, .rsi, .rcx, .rax, .r8, .rdx, .r10] u u' ∧
       ∃ a, (a = 0 ↔ W 33 = 0 ∧ ZeroUpTo V e (db - sl - 1) ∧ V (e + (db - sl - 1)) = 1) ∧
       Rep u'.mem F S V (upd (upd (upd W 34 (BitVec.ofNat 64 (db - sl - 1))) 33 a) 27
         (BitVec.ofNat 64 (sl + (8 + H.D)))) := by
@@ -921,7 +943,7 @@ theorem prefixCheck_ok {u : State} {F S : Addr} (L : Lay u F S) {V : Nat → Byt
   have R4 : Rep u4.mem F S V W := hm4 ▸ R3
   refine WP.mono (pfxTail_ok hH L4 R4 (e := e) (p := db - sl - 1) (sl := sl) (r := u4.gpr .rax) (by omega_arith) hsl
     ((k4.gpr (by decide)).trans ((k3.gpr (by decide)).trans hdi2))
-    ((k4.gpr (by decide)).trans ((k3.gpr (by decide)).trans hsi2)) rfl) fun u5 ⟨L5, k5, R5⟩ => ?_
+    ((k4.gpr (by decide)).trans ((k3.gpr (by decide)).trans hsi2)) rfl hl) fun u5 ⟨L5, k5, R5⟩ => ?_
   refine ⟨L5, ((((k1.trans k2).trans k3).trans k4).trans k5).mono (by decide), _, ?_, R5⟩
   rw [or_eq_zero64, hax4, xor_eq_zero, show (1 : BitVec 64) = BitVec.setWidth 64 (1 : Byte) from rfl, zext_inj,
     and_assoc]

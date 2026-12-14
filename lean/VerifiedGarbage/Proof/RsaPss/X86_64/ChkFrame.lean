@@ -320,18 +320,18 @@ theorem gSlots_eq : gSlots = ([.mov .rax (.mem (at_ .r11 0)), .store (sp sIniG) 
     ([.mov .rax (.mem (at_ .r11 16)), .store (sp sFinG) .rax] : List Instr) ++
     ([.mov .rax (.mem (at_ .r11 48)), .store (sp sDG) .rax] : List Instr) := rfl
 
-/-- The `MdHash` table's words to their slots, and `mgf1` to `r11`. -/
+/-- The `MdHash` table's words to their slots (the table at `r11`). -/
 theorem hSl_ok {s : State} (hp : Pre T s) {u : State} {V : Nat → Byte} {W : Nat → BitVec 64}
     (L : Lay u (fb s) (stackArg s 0)) (R : Rep u.mem (fb s) (stackArg s 0) V W) (hrd : u.rd = s.rd)
     (hf : Frame [frR s] s.mem u.mem) (h11 : u.gpr .r11 = stackArg s 2) :
-    WP isa (.block (hSlots ++ ([.mov .r11 (.mem (arg 3))] : List Instr))) u fun u' => Keep [.rax, .r11] u u' ∧
-      Lay u' (fb s) (stackArg s 0) ∧ u'.gpr .r11 = stackArg s 3 ∧ Frame [frR s] s.mem u'.mem ∧
+    WP isa (.block hSlots) u fun u' => Keep [.rax] u u' ∧
+      Lay u' (fb s) (stackArg s 0) ∧ Frame [frR s] s.mem u'.mem ∧
       Rep u'.mem (fb s) (stackArg s 0) V (upd (upd (upd W 8 (s.mem.readW (off (stackArg s 2) 0) 64))
         9 (s.mem.readW (off (stackArg s 2) 24) 64)) 10 (s.mem.readW (off (stackArg s 2) 32) 64)) := by
   have G' := hp.geo
   have hsp := L.rsp
   have hfr := L.fr
-  rw [hSlots_eq, WP.block_append_iff, WP.block_append_iff, WP.block_append_iff]
+  rw [hSlots_eq, WP.block_append_iff, WP.block_append_iff]
   refine WP.mono (tabCopy_ok hp hsp hfr hrd hf (.inl rfl) h11 (j := 0) (d := sIniH) (by decide) (by decide))
     fun u1 ⟨k1, hm1, f1⟩ => ?_
   refine WP.mono (tabCopy_ok hp ((k1.gpr (by decide)).trans hsp) (k1.2.2 ▸ hfr) (k1.2.1.trans hrd) f1 (.inl rfl)
@@ -339,29 +339,40 @@ theorem hSl_ok {s : State} (hp : Pre T s) {u : State} {V : Nat → Byte} {W : Na
   have k12 := k1.trans k2
   refine WP.mono (tabCopy_ok hp ((k12.gpr (by decide)).trans hsp) (k12.2.2 ▸ hfr) (k12.2.1.trans hrd) f2 (.inl rfl)
     ((k12.gpr (by decide)).trans h11) (j := 32) (d := sDigH) (by decide) (by decide)) fun u3 ⟨k3, hm3, f3⟩ => ?_
-  have k13 := k12.trans k3
-  refine WP.mono (argR11_ok hp ((k13.gpr (by decide)).trans hsp) (k13.2.1.trans hrd) f3 (j := 3) (by decide))
-    fun u4 ⟨k4, hm4, h4⟩ => ?_
-  have R4 : Rep u4.mem (fb s) (stackArg s 0) V (upd (upd (upd W 8 (s.mem.readW (off (stackArg s 2) 0) 64))
+  have R3 : Rep u3.mem (fb s) (stackArg s 0) V (upd (upd (upd W 8 (s.mem.readW (off (stackArg s 2) 0) 64))
       9 (s.mem.readW (off (stackArg s 2) 24) 64)) 10 (s.mem.readW (off (stackArg s 2) 32) 64)) := by
-    rw [hm4, hm3, hm2, hm1]
+    rw [hm3, hm2, hm1]
     exact ((R.wf G' (k := 8) (by decide) _).wf G' (k := 9) (by decide) _).wf G' (k := 10) (by decide) _
-  have k14 : Keep [.rax, .r11] u u4 := (k13.trans k4).mono (by decide)
-  refine ⟨k14, L.of_rep' R R4 (by simp [upd]) (k14.gpr (by decide)) k14.2.2, h4, hm4 ▸ f3, R4⟩
+  have k13 : Keep [.rax] u u3 := (k12.trans k3).mono (by decide)
+  exact ⟨k13, L.of_rep' R R3 (by simp [upd]) (k13.gpr (by decide)) k13.2.2, f3, R3⟩
 
-/-- The `Hash` table's words to their slots. -/
+/-- `hLen`, word 6 of the `MdHash` table at `r11`, to its slot. -/
+theorem hlSl_ok {s : State} (hp : Pre T s) {u : State} {V : Nat → Byte} {W : Nat → BitVec 64}
+    (L : Lay u (fb s) (stackArg s 0)) (R : Rep u.mem (fb s) (stackArg s 0) V W) (hrd : u.rd = s.rd)
+    (hf : Frame [frR s] s.mem u.mem) (h11 : u.gpr .r11 = stackArg s 2) :
+    WP isa (.block hlSlot) u fun u' => Keep [.rax] u u' ∧ Lay u' (fb s) (stackArg s 0) ∧
+      Frame [frR s] s.mem u'.mem ∧
+      Rep u'.mem (fb s) (stackArg s 0) V (upd W 15 (s.mem.readW (off (stackArg s 2) 48) 64)) := by
+  have G' := hp.geo
+  refine WP.mono (tabCopy_ok hp L.rsp L.fr hrd hf (.inl rfl) h11 (j := 48) (d := sHl) (by decide) (by decide))
+    fun u1 ⟨k1, hm1, f1⟩ => ?_
+  have R1 : Rep u1.mem (fb s) (stackArg s 0) V (upd W 15 (s.mem.readW (off (stackArg s 2) 48) 64)) := by
+    rw [hm1]; exact R.wf G' (k := 15) (by decide) _
+  exact ⟨k1, L.of_rep' R R1 (by simp [upd]) (k1.gpr (by decide)) k1.2.2, f1, R1⟩
+
+/-- The `Hash` table's words to their slots, and `hash` to `r11`. -/
 theorem gSl_ok {s : State} (hp : Pre T s) {u : State} {V : Nat → Byte} {W : Nat → BitVec 64}
     (L : Lay u (fb s) (stackArg s 0)) (R : Rep u.mem (fb s) (stackArg s 0) V W) (hrd : u.rd = s.rd)
     (hf : Frame [frR s] s.mem u.mem) (h11 : u.gpr .r11 = stackArg s 3) :
-    WP isa (.block gSlots) u fun u' => Keep [.rax] u u' ∧ Lay u' (fb s) (stackArg s 0) ∧
-      Frame [frR s] s.mem u'.mem ∧
+    WP isa (.block (gSlots ++ ([.mov .r11 (.mem (arg 2))] : List Instr))) u fun u' => Keep [.rax, .r11] u u' ∧
+      Lay u' (fb s) (stackArg s 0) ∧ u'.gpr .r11 = stackArg s 2 ∧ Frame [frR s] s.mem u'.mem ∧
       Rep u'.mem (fb s) (stackArg s 0) V (upd (upd (upd (upd W 11 (s.mem.readW (off (stackArg s 3) 0) 64))
         12 (s.mem.readW (off (stackArg s 3) 8) 64)) 13 (s.mem.readW (off (stackArg s 3) 16) 64))
         14 (s.mem.readW (off (stackArg s 3) 48) 64)) := by
   have G' := hp.geo
   have hsp := L.rsp
   have hfr := L.fr
-  rw [gSlots_eq, WP.block_append_iff, WP.block_append_iff, WP.block_append_iff]
+  rw [gSlots_eq, WP.block_append_iff, WP.block_append_iff, WP.block_append_iff, WP.block_append_iff]
   refine WP.mono (tabCopy_ok hp hsp hfr hrd hf (.inr rfl) h11 (j := 0) (d := sIniG) (by decide) (by decide))
     fun u1 ⟨k1, hm1, f1⟩ => ?_
   refine WP.mono (tabCopy_ok hp ((k1.gpr (by decide)).trans hsp) (k1.2.2 ▸ hfr) (k1.2.1.trans hrd) f1 (.inr rfl)
@@ -372,13 +383,52 @@ theorem gSl_ok {s : State} (hp : Pre T s) {u : State} {V : Nat → Byte} {W : Na
   have k13 := k12.trans k3
   refine WP.mono (tabCopy_ok hp ((k13.gpr (by decide)).trans hsp) (k13.2.2 ▸ hfr) (k13.2.1.trans hrd) f3 (.inr rfl)
     ((k13.gpr (by decide)).trans h11) (j := 48) (d := sDG) (by decide) (by decide)) fun u4 ⟨k4, hm4, f4⟩ => ?_
-  have R4 : Rep u4.mem (fb s) (stackArg s 0) V (upd (upd (upd (upd W 11 (s.mem.readW (off (stackArg s 3) 0) 64))
+  have k14 := k13.trans k4
+  refine WP.mono (argR11_ok hp ((k14.gpr (by decide)).trans hsp) (k14.2.1.trans hrd) f4 (j := 2) (by decide))
+    fun u5 ⟨k5, hm5, h5⟩ => ?_
+  have R5 : Rep u5.mem (fb s) (stackArg s 0) V (upd (upd (upd (upd W 11 (s.mem.readW (off (stackArg s 3) 0) 64))
       12 (s.mem.readW (off (stackArg s 3) 8) 64)) 13 (s.mem.readW (off (stackArg s 3) 16) 64))
       14 (s.mem.readW (off (stackArg s 3) 48) 64)) := by
-    rw [hm4, hm3, hm2, hm1]
+    rw [hm5, hm4, hm3, hm2, hm1]
     exact (((R.wf G' (k := 11) (by decide) _).wf G' (k := 12) (by decide) _).wf G' (k := 13) (by decide) _).wf G'
       (k := 14) (by decide) _
-  have k14 : Keep [.rax] u u4 := (k13.trans k4).mono (by decide)
-  exact ⟨k14, L.of_rep' R R4 (by simp [upd]) (k14.gpr (by decide)) k14.2.2, f4, R4⟩
+  have k15 : Keep [.rax, .r11] u u5 := (k14.trans k5).mono (by decide)
+  exact ⟨k15, L.of_rep' R R5 (by simp [upd]) (k15.gpr (by decide)) k15.2.2, h5, hm5 ▸ f4, R5⟩
+
+/-- One word of the `MdHash` table at `r11` copied to a slot, from memory
+changed in the regions the function writes. -/
+theorem tabCopyW_ok {s : State} (hp : Pre T s) {u : State} (hsp : u.gpr .rsp = fb s) (hfr : frR s ∈ u.wr)
+    (hrd : u.rd = s.rd) (hf : Frame (wrR s) s.mem u.mem) {j d : Nat}
+    (h11 : u.gpr .r11 = stackArg s 2) (hj : j + 8 ≤ 56) (hd : d + 8 ≤ frameBytes) :
+    WP isa (.block [.mov .rax (.mem (at_ .r11 j)), .store (sp d) .rax]) u fun u' => Keep [.rax] u u' ∧
+      u'.mem = u.mem.writeW (off (fb s) d) (s.mem.readW (off (stackArg s 2) j) 64) ∧ Frame (wrR s) s.mem u'.mem := by
+  have hF := fb_toNat hp
+  have := hp.sp2
+  obtain ⟨hm, -, hw⟩ := tab_sub hp (i := 2) (.inl rfl)
+  have hsc : Scr u (fb s) frameBytes := Scr.of_mem hfr (by omega_using [hF])
+  have hin : InRegions (u.rd ++ u.wr) (off (stackArg s 2) j) 8 :=
+    ⟨_, List.mem_append_left _ (by rw [hrd]; exact hm), Offset.contains_base _ (by omega_using [hj]) (by omega_using [hj])⟩
+  have hrw : u.mem.readW (off (stackArg s 2) j) 64 = s.mem.readW (off (stackArg s 2) j) 64 :=
+    hf.readW (r := ⟨stackArg s 2, 56⟩) (Offset.contains_base _ (by omega_using [hj]) (by omega_using [hj]))
+      (in_apart hp.dKtH hp.dstH.symm) (by decide)
+  refine WP.mono (WP.keep [.rax] (Q := fun u' => u'.mem = u.mem.writeW (off (fb s) d)
+      (s.mem.readW (off (stackArg s 2) j) 64)) ?_ rfl)
+    fun u' ⟨hm', k⟩ => ⟨k, hm', hm' ▸ hf.trans ((frame_w hp (Frame.refl _ u.mem) hd _).sub fun r hr => by
+      rw [List.mem_singleton.mp hr]; exact ⟨_, List.mem_cons_self .., frame_sub s⟩)⟩
+  xrun [ea_at, ea_sp, hsp, h11, hin, hrw, hsc.st (d := d) hd]
+
+/-- `hlSl_ok`, from memory changed in the regions the function writes. -/
+theorem hlSlW_ok {s : State} (hp : Pre T s) {u : State} {V : Nat → Byte} {W : Nat → BitVec 64}
+    (L : Lay u (fb s) (stackArg s 0)) (R : Rep u.mem (fb s) (stackArg s 0) V W) (hrd : u.rd = s.rd)
+    (hf : Frame (wrR s) s.mem u.mem) (h11 : u.gpr .r11 = stackArg s 2) :
+    WP isa (.block hlSlot) u fun u' => Keep [.rax] u u' ∧ Lay u' (fb s) (stackArg s 0) ∧
+      Frame (wrR s) s.mem u'.mem ∧
+      Rep u'.mem (fb s) (stackArg s 0) V (upd W 15 (s.mem.readW (off (stackArg s 2) 48) 64)) := by
+  have G' := hp.geo
+  refine WP.mono (tabCopyW_ok hp L.rsp L.fr hrd hf h11 (j := 48) (d := sHl) (by decide) (by decide))
+    fun u1 ⟨k1, hm1, f1⟩ => ?_
+  have R1 : Rep u1.mem (fb s) (stackArg s 0) V (upd W 15 (s.mem.readW (off (stackArg s 2) 48) 64)) := by
+    rw [hm1]; exact R.wf G' (k := 15) (by decide) _
+  exact ⟨k1, L.of_rep' R R1 (by simp [upd]) (k1.gpr (by decide)) k1.2.2, f1, R1⟩
 
 end VG.Proof.RsaPss.X86_64.Chk
