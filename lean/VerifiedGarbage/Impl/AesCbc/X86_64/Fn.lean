@@ -49,19 +49,19 @@ def encryptFree (v : VecLevel) : Prog isa := scrubAll v 0 0 Impl.AesCbc.X86_64.E
 /-- `vg_aes_cbc_encrypt`, its loop's scratch space zeroed, as emitted. -/
 def encrypt (v : VecLevel) (hw : Bool) (enc : Impl.Aes.X86_64.Blocks) (sfx zName : String) (zCode : Prog isa) :
     Prog isa :=
-  scrubAll v 0 32
+  scrubAll (cn := false) v 0 32
     (Impl.CallWipe.X86_64.callWipe .r9 2176 ("vg_aes_cbc_encrypt_unwiped" ++ sfx) (encBody hw enc) zName zCode)
 
 /-- `vg_aes_cbc_decrypt`, its loop's scratch space zeroed, as emitted. -/
 def decrypt (v : VecLevel) (vaes hw : Bool) (dec : Impl.Aes.X86_64.Blocks) (sfx zName : String)
     (zCode : Prog isa) : Prog isa :=
-  scrubAll v 0 32
+  scrubAll (cn := false) v 0 32
     (Impl.CallWipe.X86_64.callWipe .r9 (decWrites vaes hw) ("vg_aes_cbc_decrypt_unwiped" ++ sfx)
       (decBody vaes hw dec) zName zCode)
 
 /-- `vg_aes_cbc_decrypt_vaes_avx512`, as emitted. -/
 def decryptVaes512 (v : VecLevel) (zName : String) (zCode : Prog isa) : Prog isa :=
-  scrubAll v 0 32
+  scrubAll (cn := false) v 0 32
     (Impl.CallWipe.X86_64.callWipe .r9 224 "vg_aes_cbc_decrypt_unwiped_vaes_avx512"
       Impl.AesCbc.X86_64.Vaes512Decrypt.decrypt zName zCode)
 

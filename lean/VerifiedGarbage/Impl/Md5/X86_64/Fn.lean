@@ -28,12 +28,12 @@ def init : Prog isa :=
 
 /-- `Spec.Md5.updateApi`'s function as emitted. -/
 def update : Prog isa :=
-  scrubSel .sse 0 64 []
+  scrubSel (cn := false) .sse 0 64 []
     (Impl.StackScratch.X86_64.withStackScratch 56 .r8 Impl.Md5.X86_64.Stream.update)
 
 /-- `Spec.Md5.finalizeApi`'s function as emitted. -/
 def finalize : Prog isa :=
-  scrubSel .sse 0 64 []
+  scrubSel (cn := false) .sse 0 64 []
     (Impl.StackScratch.X86_64.withStackScratch 56 .rcx Impl.Md5.X86_64.Stream.finalize)
 
 end VG.Impl.Md5.X86_64.Fn

@@ -26,15 +26,15 @@ open VG.Impl.ChaCha20Poly1305.X86_64.SealGather (Width byLim sealGatherBy sealGa
 
 /-- `Spec.ChaCha20Poly1305.sealApi`'s function as emitted. -/
 def «seal» (v : VecLevel) (x : ChaCha20.X86_64.Callee) (b : Poly1305.X86_64.Blocks) : Prog isa :=
-  scrubAll v 0 1768 (Shared.sealCode x b)
+  scrubAll (cn := false) v 0 1768 (Shared.sealCode x b)
 
 /-- `Spec.ChaCha20Poly1305.openZeroApi`'s function as emitted. -/
 def «open» (v : VecLevel) (x : ChaCha20.X86_64.Callee) (b : Poly1305.X86_64.Blocks) : Prog isa :=
-  scrubAll v 32 1784 (Shared.openCode x b)
+  scrubAll (cn := false) v 32 1784 (Shared.openCode x b)
 
 /-- `Spec.ChaCha20Poly1305.openToApi`'s function as emitted. -/
 def openTo (v : VecLevel) (x : ChaCha20.X86_64.Callee) (b : Poly1305.X86_64.Blocks) : Prog isa :=
-  scrubAll v 32 1800 (OpenTo.openToCode x b)
+  scrubAll (cn := false) v 32 1800 (OpenTo.openToCode x b)
 
 /-- `vg_chacha20_poly1305_seal_split`'s code, with its working space in a
 frame of its own. -/
@@ -55,6 +55,6 @@ def gatherCode (sealName splitName : String) (x : ChaCha20.X86_64.Callee) :
 /-- `Spec.ChaCha20Poly1305.sealGatherApi`'s function as emitted. -/
 def sealGather (v : VecLevel) (sealName splitName : String) (x : ChaCha20.X86_64.Callee)
     (b : Poly1305.X86_64.Blocks) : Prog isa :=
-  scrubAll v 0 1880 (gatherCode sealName splitName x b)
+  scrubAll (cn := false) v 0 1880 (gatherCode sealName splitName x b)
 
 end VG.Impl.ChaCha20Poly1305.X86_64.Fn

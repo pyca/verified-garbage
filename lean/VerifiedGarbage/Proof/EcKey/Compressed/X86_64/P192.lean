@@ -96,7 +96,7 @@ contract in constant time and returns without secret residue. -/
 theorem scrubbed (hI : InvSounds) :
     VerifiedScrubbed target (Impl.EcKey.Compressed.X86_64.Fn.compress (Inverse.cfg false))
       (Spec.EcKey.P192.inst.compressPublicKeyApi.contract abi 8) 32 :=
-  X86_64.Scrub.verifiedScrubbedAll (api := Spec.EcKey.P192.inst.compressPublicKeyApi)
+  X86_64.Scrub.verifiedScrubbedAll (cn := false) (api := Spec.EcKey.P192.inst.compressPublicKeyApi)
     { code := code false
       verified := verified hI false
       stack := 8

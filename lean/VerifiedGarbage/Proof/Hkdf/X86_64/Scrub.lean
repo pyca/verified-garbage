@@ -802,7 +802,7 @@ with the tables of `vs`: it meets its contract in constant time and returns
 without secret residue. -/
 theorem expand_scrubbed {vs : List MdHash} (hO : OK vs) (hS : Streams vs) (hv : ∀ w ∈ vs, HmacUp w) :
     VerifiedScrubbed target (Impl.Hkdf.X86_64.Fn.expand (fnsOf vs)) (Proof.Hkdf.X86_64.specExpand vs) 0 :=
-  verifiedScrubbedAllUpFill (api := Spec.Hkdf.expandApi)
+  verifiedScrubbedAllUpFill (cn := false) (api := Spec.Hkdf.expandApi)
     { tables := [("hmac", tables vs)]
       code := Impl.Hkdf.X86_64.expand (fnsOf vs)
       contract := Proof.Hkdf.X86_64.specExpand vs

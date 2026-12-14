@@ -24,7 +24,7 @@ open VG.Impl.Scrub.X86_64 (VecLevel scrubAll)
 
 /-- `Spec.Ofb.aesApi`'s function as emitted, its cleanup at the level `v`. -/
 def ofb (v : VecLevel) (enc : Impl.Aes.X86_64.Blocks) : Prog isa :=
-  scrubAll v 0 8 (Impl.AesOfb.X86_64.crypt enc)
+  scrubAll (cn := false) v 0 8 (Impl.AesOfb.X86_64.crypt enc)
 
 /-- `Spec.Ofb.aesFinalApi`'s function as emitted, its cleanup at the level `v`. -/
 def ofbFinal (v : VecLevel) (enc : Impl.Aes.X86_64.Blocks) (suffix : String) : Prog isa :=

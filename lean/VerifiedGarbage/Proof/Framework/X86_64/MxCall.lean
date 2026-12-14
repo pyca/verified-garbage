@@ -367,14 +367,15 @@ theorem verifiedScrubbedAllFillM {api : Api} (r : Unscrubbed api target) (v : Ve
     (hks : ks ≤ k) (hk : k ≤ v.level) (ts : List (String × List FnTable) := [])
     (hn : r.stack = stack := by rfl) (hb : retBitsOf r = rb := by rfl) (htb : r.tables = ts := by rfl)
     (ha : stubSideM a ks n stack ts = true := by lit_decide)
-    (hl : litSide stack rb = true := by decide) :
-    VerifiedScrubbed target (scrubAll v rb stack r.code) r.contract rb := by
+    (hl : litSide stack rb = true := by decide)
+    (cn : Bool := decide (8 ≤ stack)) (hcn : cn = true → 8 ≤ stack := by first | exact of_decide_eq_true | exact nofun | exact fun _ => by decide) :
+    VerifiedScrubbed target (scrubAll v rb stack r.code cn) r.contract rb := by
   subst hn hb htb
   simp only [stubSideM, lvRAll_eq, Bool.and_eq_true, decide_eq_true_eq] at ha
   obtain ⟨⟨⟨hd, hs⟩, hm⟩, ht⟩ := ha
   have hlv := allInstrs_level_mono hk (hf.level (allInstrs_level_mono hks hs))
   have hic : tablesCall r.code r.tables = true := by rw [tablesCall, hf.inames_eq]; exact ht
   exact verifiedScrubbedAllF r v hpost (Nat.le_trans hf.depth_leH hd) hlv
-    (mxSame_of_mxCalls (hf.mxCalls hm)) hic hl rfl rfl
+    (mxSame_of_mxCalls (hf.mxCalls hm)) hic hl rfl rfl cn hcn
 
 end VG.X86_64.Scrub

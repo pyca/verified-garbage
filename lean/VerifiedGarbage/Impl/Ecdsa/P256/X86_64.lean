@@ -41,6 +41,7 @@ def p256 : Cfg where
   mulBase := some Impl.Weierstrass.MulBase.p256
   coldFn := some "vg_p256_mul_p"
   decFn := some "vg_p256_mul_p"
+  scrubCall := false
 
 /-- P-256, multiplying with BMI2 and ADX: `[k]G` for the signature and the
 public key is a call of `vg_p256_mul_base_adx` (`Cfg.mulBase`), as without

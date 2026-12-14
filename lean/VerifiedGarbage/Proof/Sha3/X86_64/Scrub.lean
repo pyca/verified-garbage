@@ -202,7 +202,7 @@ theorem finalizeShake128_codeSp (P : Permutation) : (Impl.Sha3.X86_64.Instances.
 constant time and returns without secret residue. -/
 theorem finalizeShake128_scrubbed (V : Variant) :
     VerifiedScrubbed target (Impl.Sha3.X86_64.Fn.finalizeShake128 V.callee V.xofFinRuns) (Spec.Sha3.finalizeShake128Api.contract X86_64.abi 656) 0 :=
-  verifiedScrubbedSel (api := Spec.Sha3.finalizeShake128Api)
+  verifiedScrubbedSel (cn := false) (api := Spec.Sha3.finalizeShake128Api)
     { code := Impl.Sha3.X86_64.Instances.xofFinalize V.callee Spec.Sha3.xofShake128.rate
       stack := 656
       verified := Proof.Sha3.X86_64.Instances.finalize_shake128 V.toPermutation
@@ -221,7 +221,7 @@ theorem squeezeShake128_codeSp (P : Permutation) : (Impl.Sha3.X86_64.Instances.x
 constant time and returns without secret residue. -/
 theorem squeezeShake128_scrubbed (V : Variant) :
     VerifiedScrubbed target (Impl.Sha3.X86_64.Fn.squeezeShake128 V.callee) (Spec.Sha3.squeezeShake128Api.contract X86_64.abi 656) 64 :=
-  verifiedScrubbedSel (api := Spec.Sha3.squeezeShake128Api)
+  verifiedScrubbedSel (cn := false) (api := Spec.Sha3.squeezeShake128Api)
     { code := Impl.Sha3.X86_64.Instances.xofSqueeze V.callee Spec.Sha3.xofShake128.rate
       stack := 656
       verified := Proof.Sha3.X86_64.Instances.squeeze_shake128 V.toPermutation
@@ -240,7 +240,7 @@ theorem finalizeShake256_codeSp (P : Permutation) : (Impl.Sha3.X86_64.Instances.
 constant time and returns without secret residue. -/
 theorem finalizeShake256_scrubbed (V : Variant) :
     VerifiedScrubbed target (Impl.Sha3.X86_64.Fn.finalizeShake256 V.callee V.xofFinRuns) (Spec.Sha3.finalizeShake256Api.contract X86_64.abi 656) 0 :=
-  verifiedScrubbedSel (api := Spec.Sha3.finalizeShake256Api)
+  verifiedScrubbedSel (cn := false) (api := Spec.Sha3.finalizeShake256Api)
     { code := Impl.Sha3.X86_64.Instances.xofFinalize V.callee Spec.Sha3.xofShake256.rate
       stack := 656
       verified := Proof.Sha3.X86_64.Instances.finalize_shake256 V.toPermutation
@@ -259,7 +259,7 @@ theorem squeezeShake256_codeSp (P : Permutation) : (Impl.Sha3.X86_64.Instances.x
 constant time and returns without secret residue. -/
 theorem squeezeShake256_scrubbed (V : Variant) :
     VerifiedScrubbed target (Impl.Sha3.X86_64.Fn.squeezeShake256 V.callee) (Spec.Sha3.squeezeShake256Api.contract X86_64.abi 656) 64 :=
-  verifiedScrubbedSel (api := Spec.Sha3.squeezeShake256Api)
+  verifiedScrubbedSel (cn := false) (api := Spec.Sha3.squeezeShake256Api)
     { code := Impl.Sha3.X86_64.Instances.xofSqueeze V.callee Spec.Sha3.xofShake256.rate
       stack := 656
       verified := Proof.Sha3.X86_64.Instances.squeeze_shake256 V.toPermutation
@@ -278,7 +278,7 @@ theorem absorbSha3_224_codeSp (P : Permutation) : (Impl.Sha3.X86_64.Instances.ab
 constant time and returns without secret residue. -/
 theorem absorbSha3_224_scrubbed (V : Variant) :
     VerifiedScrubbed target (Impl.Sha3.X86_64.Fn.absorbSha3_224 V.callee) (Spec.Sha3.updateSha3_224Api.contract X86_64.abi 656) 64 :=
-  verifiedScrubbedSel (api := Spec.Sha3.updateSha3_224Api)
+  verifiedScrubbedSel (cn := false) (api := Spec.Sha3.updateSha3_224Api)
     { code := Impl.Sha3.X86_64.Instances.absorb V.callee Spec.Sha3.hashSha3_224.rate
       stack := 656
       verified := absorb_sha3_224 V.toPermutation
@@ -297,7 +297,7 @@ theorem absorbSha3_256_codeSp (P : Permutation) : (Impl.Sha3.X86_64.Instances.ab
 constant time and returns without secret residue. -/
 theorem absorbSha3_256_scrubbed (V : Variant) :
     VerifiedScrubbed target (Impl.Sha3.X86_64.Fn.absorbSha3_256 V.callee) (Spec.Sha3.updateSha3_256Api.contract X86_64.abi 656) 64 :=
-  verifiedScrubbedSel (api := Spec.Sha3.updateSha3_256Api)
+  verifiedScrubbedSel (cn := false) (api := Spec.Sha3.updateSha3_256Api)
     { code := Impl.Sha3.X86_64.Instances.absorb V.callee Spec.Sha3.hashSha3_256.rate
       stack := 656
       verified := absorb_sha3_256 V.toPermutation
@@ -316,7 +316,7 @@ theorem absorbSha3_384_codeSp (P : Permutation) : (Impl.Sha3.X86_64.Instances.ab
 constant time and returns without secret residue. -/
 theorem absorbSha3_384_scrubbed (V : Variant) :
     VerifiedScrubbed target (Impl.Sha3.X86_64.Fn.absorbSha3_384 V.callee) (Spec.Sha3.updateSha3_384Api.contract X86_64.abi 656) 64 :=
-  verifiedScrubbedSel (api := Spec.Sha3.updateSha3_384Api)
+  verifiedScrubbedSel (cn := false) (api := Spec.Sha3.updateSha3_384Api)
     { code := Impl.Sha3.X86_64.Instances.absorb V.callee Spec.Sha3.hashSha3_384.rate
       stack := 656
       verified := absorb_sha3_384 V.toPermutation
@@ -335,7 +335,7 @@ theorem absorbSha3_512_codeSp (P : Permutation) : (Impl.Sha3.X86_64.Instances.ab
 constant time and returns without secret residue. -/
 theorem absorbSha3_512_scrubbed (V : Variant) :
     VerifiedScrubbed target (Impl.Sha3.X86_64.Fn.absorbSha3_512 V.callee) (Spec.Sha3.updateSha3_512Api.contract X86_64.abi 656) 64 :=
-  verifiedScrubbedSel (api := Spec.Sha3.updateSha3_512Api)
+  verifiedScrubbedSel (cn := false) (api := Spec.Sha3.updateSha3_512Api)
     { code := Impl.Sha3.X86_64.Instances.absorb V.callee Spec.Sha3.hashSha3_512.rate
       stack := 656
       verified := absorb_sha3_512 V.toPermutation
@@ -354,7 +354,7 @@ theorem absorbShake128_codeSp (P : Permutation) : (Impl.Sha3.X86_64.Instances.ab
 constant time and returns without secret residue. -/
 theorem absorbShake128_scrubbed (V : Variant) :
     VerifiedScrubbed target (Impl.Sha3.X86_64.Fn.absorbShake128 V.callee) (Spec.Sha3.updateShake128Api.contract X86_64.abi 656) 64 :=
-  verifiedScrubbedSel (api := Spec.Sha3.updateShake128Api)
+  verifiedScrubbedSel (cn := false) (api := Spec.Sha3.updateShake128Api)
     { code := Impl.Sha3.X86_64.Instances.absorb V.callee Spec.Sha3.xofShake128.rate
       stack := 656
       verified := absorb_shake128 V.toPermutation
@@ -373,7 +373,7 @@ theorem finalizeSha3_224_codeSp (P : Permutation) : (Impl.Sha3.X86_64.Instances.
 constant time and returns without secret residue. -/
 theorem finalizeSha3_224_scrubbed (V : Variant) :
     VerifiedScrubbed target (Impl.Sha3.X86_64.Fn.finalizeSha3_224 V.callee) (Spec.Sha3.finalizeSha3_224Api.contract X86_64.abi 680) 0 :=
-  verifiedScrubbedAll (api := Spec.Sha3.finalizeSha3_224Api)
+  verifiedScrubbedAll (cn := false) (api := Spec.Sha3.finalizeSha3_224Api)
     { code := Impl.Sha3.X86_64.Instances.finalize V.callee Spec.Sha3.hashSha3_224.rate Spec.Sha3.hashSha3_224.len
       verified := Proof.Sha3.X86_64.Instances.finalize_sha3_224 V.toPermutation
       spSafe := finalizeSha3_224_codeSp V.toPermutation }
@@ -391,7 +391,7 @@ theorem finalizeSha3_256_codeSp (P : Permutation) : (Impl.Sha3.X86_64.Instances.
 constant time and returns without secret residue. -/
 theorem finalizeSha3_256_scrubbed (V : Variant) :
     VerifiedScrubbed target (Impl.Sha3.X86_64.Fn.finalizeSha3_256 V.callee) (Spec.Sha3.finalizeSha3_256Api.contract X86_64.abi 680) 0 :=
-  verifiedScrubbedAll (api := Spec.Sha3.finalizeSha3_256Api)
+  verifiedScrubbedAll (cn := false) (api := Spec.Sha3.finalizeSha3_256Api)
     { code := Impl.Sha3.X86_64.Instances.finalize V.callee Spec.Sha3.hashSha3_256.rate Spec.Sha3.hashSha3_256.len
       verified := Proof.Sha3.X86_64.Instances.finalize_sha3_256 V.toPermutation
       spSafe := finalizeSha3_256_codeSp V.toPermutation }
@@ -409,7 +409,7 @@ theorem finalizeSha3_384_codeSp (P : Permutation) : (Impl.Sha3.X86_64.Instances.
 constant time and returns without secret residue. -/
 theorem finalizeSha3_384_scrubbed (V : Variant) :
     VerifiedScrubbed target (Impl.Sha3.X86_64.Fn.finalizeSha3_384 V.callee) (Spec.Sha3.finalizeSha3_384Api.contract X86_64.abi 680) 0 :=
-  verifiedScrubbedAll (api := Spec.Sha3.finalizeSha3_384Api)
+  verifiedScrubbedAll (cn := false) (api := Spec.Sha3.finalizeSha3_384Api)
     { code := Impl.Sha3.X86_64.Instances.finalize V.callee Spec.Sha3.hashSha3_384.rate Spec.Sha3.hashSha3_384.len
       verified := Proof.Sha3.X86_64.Instances.finalize_sha3_384 V.toPermutation
       spSafe := finalizeSha3_384_codeSp V.toPermutation }
@@ -427,7 +427,7 @@ theorem finalizeSha3_512_codeSp (P : Permutation) : (Impl.Sha3.X86_64.Instances.
 constant time and returns without secret residue. -/
 theorem finalizeSha3_512_scrubbed (V : Variant) :
     VerifiedScrubbed target (Impl.Sha3.X86_64.Fn.finalizeSha3_512 V.callee) (Spec.Sha3.finalizeSha3_512Api.contract X86_64.abi 680) 0 :=
-  verifiedScrubbedAll (api := Spec.Sha3.finalizeSha3_512Api)
+  verifiedScrubbedAll (cn := false) (api := Spec.Sha3.finalizeSha3_512Api)
     { code := Impl.Sha3.X86_64.Instances.finalize V.callee Spec.Sha3.hashSha3_512.rate Spec.Sha3.hashSha3_512.len
       verified := Proof.Sha3.X86_64.Instances.finalize_sha3_512 V.toPermutation
       spSafe := finalizeSha3_512_codeSp V.toPermutation }

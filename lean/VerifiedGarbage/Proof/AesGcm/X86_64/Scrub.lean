@@ -119,7 +119,7 @@ meets its contract in constant time and returns without secret residue. -/
 theorem initF_scrubbed (c : Ctr32Impl) (fc : Proof.Aes.X86_64.Ctr32Free c.callee) :
     VerifiedScrubbed target (Impl.AesGcm.X86_64.Fn.init ((gcmOfF c).lv .sse) 192 (gcmOfF c).callees)
       (Spec.Gcm.initApi.contract X86_64.abi 192) 0 :=
-  verifiedScrubbedAllFill (api := Spec.Gcm.initApi) (ks := 0) (n := fun _ => 0)
+  verifiedScrubbedAllFill (cn := false) (api := Spec.Gcm.initApi) (ks := 0) (n := fun _ => 0)
     (a := Impl.StackScratch.X86_64.withStackScratch 184 .rcx (Impl.AesGcm.X86_64.init (stubCallees none none false)))
     { suffix := c.suffix
       code := Impl.StackScratch.X86_64.withStackScratch 184 .rcx (Impl.AesGcm.X86_64.init (gcmOfF c).callees)
@@ -133,7 +133,7 @@ theorem initF_scrubbed (c : Ctr32Impl) (fc : Proof.Aes.X86_64.Ctr32Free c.callee
 theorem init_scrubbed (c : Ctr32Impl) :
     VerifiedScrubbed target (Impl.AesGcm.X86_64.Fn.init ((gcmOf c).lv .sse) 2576 (gcmOf c).callees)
       (Spec.Gcm.initApi.contract X86_64.abi 2576) 0 :=
-  verifiedScrubbedAllFill (api := Spec.Gcm.initApi) (ks := 0) (n := fun _ => 0)
+  verifiedScrubbedAllFill (cn := false) (api := Spec.Gcm.initApi) (ks := 0) (n := fun _ => 0)
     (a := Impl.StackScratch.X86_64.withStackScratch 2568 .rcx (Impl.AesGcm.X86_64.init (stubCallees none none false)))
     { suffix := c.suffix
       code := Impl.StackScratch.X86_64.withStackScratch 2568 .rcx (Impl.AesGcm.X86_64.init (gcmOf c).callees)
@@ -209,7 +209,7 @@ returns without secret residue. -/
 theorem streamInitF_scrubbed (n : GhashName) (f : GhashFree (ghOf n).gh.fn.code) :
     VerifiedScrubbed target (Impl.AesGcm.X86_64.Fn.streamInit ((ghOf n).lv .sse) 240 (ghOf n).callees)
       (Spec.Gcm.streamInitApi.contract X86_64.abi 240) 0 :=
-  verifiedScrubbedAllFill (api := Spec.Gcm.streamInitApi) (ks := 0) (n := fun _ => 0)
+  verifiedScrubbedAllFill (cn := false) (api := Spec.Gcm.streamInitApi) (ks := 0) (n := fun _ => 0)
     (a := Impl.StackScratch.X86_64.withStackScratch 232 .r8 (Impl.AesGcm.X86_64.streamInit (stubCallees none none false)))
     { suffix := n.impl.suffix
       code := Impl.StackScratch.X86_64.withStackScratch 232 .r8 (Impl.AesGcm.X86_64.streamInit (ghOf n).callees)
@@ -224,7 +224,7 @@ returns without secret residue. -/
 theorem streamInit_scrubbed (n : GhashName) :
     VerifiedScrubbed target (Impl.AesGcm.X86_64.Fn.streamInit ((ghOf n).lv .sse) 784 (ghOf n).callees)
       (Spec.Gcm.streamInitApi.contract X86_64.abi 784) 0 :=
-  verifiedScrubbedAllFill (api := Spec.Gcm.streamInitApi) (ks := 0) (n := fun _ => 0)
+  verifiedScrubbedAllFill (cn := false) (api := Spec.Gcm.streamInitApi) (ks := 0) (n := fun _ => 0)
     (a := Impl.StackScratch.X86_64.withStackScratch 776 .r8 (Impl.AesGcm.X86_64.streamInit (stubCallees none none false)))
     { suffix := n.impl.suffix
       code := Impl.StackScratch.X86_64.withStackScratch 776 .r8 (Impl.AesGcm.X86_64.streamInit (ghOf n).callees)
@@ -261,7 +261,7 @@ returns without secret residue. -/
 theorem streamAadF_scrubbed (n : GhashName) (f : GhashFree (ghOf n).gh.fn.code) :
     VerifiedScrubbed target (Impl.AesGcm.X86_64.Fn.streamAad ((ghOf n).lv .sse) 192 (ghOf n).callees)
       (Spec.Gcm.streamAadApi.contract X86_64.abi 192) 0 :=
-  verifiedScrubbedAllFill (api := Spec.Gcm.streamAadApi) (ks := 0) (n := fun _ => 0)
+  verifiedScrubbedAllFill (cn := false) (api := Spec.Gcm.streamAadApi) (ks := 0) (n := fun _ => 0)
     (a := Impl.StackScratch.X86_64.withStackScratch 184 .r9 (Impl.AesGcm.X86_64.streamAad (stubCallees none none false)))
     { suffix := n.impl.suffix
       code := Impl.StackScratch.X86_64.withStackScratch 184 .r9 (Impl.AesGcm.X86_64.streamAad (ghOf n).callees)
@@ -276,7 +276,7 @@ returns without secret residue. -/
 theorem streamAad_scrubbed (n : GhashName) :
     VerifiedScrubbed target (Impl.AesGcm.X86_64.Fn.streamAad ((ghOf n).lv .sse) 784 (ghOf n).callees)
       (Spec.Gcm.streamAadApi.contract X86_64.abi 784) 0 :=
-  verifiedScrubbedAllFill (api := Spec.Gcm.streamAadApi) (ks := 0) (n := fun _ => 0)
+  verifiedScrubbedAllFill (cn := false) (api := Spec.Gcm.streamAadApi) (ks := 0) (n := fun _ => 0)
     (a := Impl.StackScratch.X86_64.withStackScratch 776 .r9 (Impl.AesGcm.X86_64.streamAad (stubCallees none none false)))
     { suffix := n.impl.suffix
       code := Impl.StackScratch.X86_64.withStackScratch 776 .r9 (Impl.AesGcm.X86_64.streamAad (ghOf n).callees)
@@ -348,7 +348,7 @@ and returns without secret residue. -/
 theorem streamFinishFF_scrubbed (c : Ctr32Impl) (n : GhashName) (f : Proof.Aes.X86_64.Ctr32Free c.callee) (g : GhashFree (pairOf c n).gh.fn.code) :
     VerifiedScrubbed target (Impl.AesGcm.X86_64.Fn.streamFinish ((pairOf c n).lv .sse) 232 (pairOf c n).callees)
       (Spec.Gcm.streamFinishApi.contract X86_64.abi 232) 0 :=
-  verifiedScrubbedAllFill (api := Spec.Gcm.streamFinishApi) (ks := 0) (n := fun _ => 0)
+  verifiedScrubbedAllFill (cn := false) (api := Spec.Gcm.streamFinishApi) (ks := 0) (n := fun _ => 0)
     (a := Impl.StackScratch.X86_64.withStackArgScratch 224 0 (Impl.AesGcm.X86_64.streamFinish (stubCallees none none false)))
     { suffix := c.suffix ++ n.impl.suffix
       code := Impl.StackScratch.X86_64.withStackArgScratch 224 0 (Impl.AesGcm.X86_64.streamFinish (pairOf c n).callees)
@@ -363,7 +363,7 @@ and returns without secret residue. -/
 theorem streamFinishF_scrubbed (c : Ctr32Impl) (n : GhashName) (f : Proof.Aes.X86_64.Ctr32Free c.callee) :
     VerifiedScrubbed target (Impl.AesGcm.X86_64.Fn.streamFinish ((pairOf c n).lv .sse) 792 (pairOf c n).callees)
       (Spec.Gcm.streamFinishApi.contract X86_64.abi 792) 0 :=
-  verifiedScrubbedAllFill (api := Spec.Gcm.streamFinishApi) (ks := 0) (n := fun _ => 0)
+  verifiedScrubbedAllFill (cn := false) (api := Spec.Gcm.streamFinishApi) (ks := 0) (n := fun _ => 0)
     (a := Impl.StackScratch.X86_64.withStackArgScratch 784 0 (Impl.AesGcm.X86_64.streamFinish (stubCallees none none false)))
     { suffix := c.suffix ++ n.impl.suffix
       code := Impl.StackScratch.X86_64.withStackArgScratch 784 0 (Impl.AesGcm.X86_64.streamFinish (pairOf c n).callees)
@@ -378,7 +378,7 @@ and returns without secret residue. -/
 theorem streamFinish_scrubbed (c : Ctr32Impl) (n : GhashName)  :
     VerifiedScrubbed target (Impl.AesGcm.X86_64.Fn.streamFinish ((pairOf c n).lv .sse) 2584 (pairOf c n).callees)
       (Spec.Gcm.streamFinishApi.contract X86_64.abi 2584) 0 :=
-  verifiedScrubbedAllFill (api := Spec.Gcm.streamFinishApi) (ks := 0) (n := fun _ => 0)
+  verifiedScrubbedAllFill (cn := false) (api := Spec.Gcm.streamFinishApi) (ks := 0) (n := fun _ => 0)
     (a := Impl.StackScratch.X86_64.withStackArgScratch 2576 0 (Impl.AesGcm.X86_64.streamFinish (stubCallees none none false)))
     { suffix := c.suffix ++ n.impl.suffix
       code := Impl.StackScratch.X86_64.withStackArgScratch 2576 0 (Impl.AesGcm.X86_64.streamFinish (pairOf c n).callees)

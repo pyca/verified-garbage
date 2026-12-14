@@ -224,10 +224,40 @@ def scrubTail (v : VecLevel) (retBits : Nat) (xs : List XReg) (ps gs : List Reg)
   .seq (.block (xs.map (zeroX v) ++ clearHigh v ++ ps.map zeroR))
     (.seq (mxFix f) (.seq (wipe lp v.wide ks cs) (.block (retFix retBits ++ gs.map zeroR))))
 
+/-- The shared function that zeroes the vector registers at the level `v`
+(`scrubTailC`): one per level, so that every caller calls the same code by
+the same name. -/
+def zeroName : VecLevel → String
+  | .sse => "vg_scrub_zero_sse"
+  | .avx => "vg_scrub_zero_avx"
+  | .evex => "vg_scrub_zero_evex"
+
+/-- `scrubTail`, with the vector registers zeroed by a call of the shared
+function `zeroName v`, whose code is that zeroing: 5 bytes of call in each
+function in place of 72 (168 at the level `evex`). Its return address is
+stored 8 bytes below the stack pointer, so only code whose contract reserves
+that stack uses it. -/
+def scrubTailC (v : VecLevel) (retBits : Nat) (xs : List XReg) (ps gs : List Reg) (ks cs : List Nat)
+    (f : VecLevel := v) (lp : Bool := gs.contains .rcx) : Prog isa :=
+  .seq (.call (zeroName v) (.block (xs.map (zeroX v) ++ clearHigh v)))
+    (.seq (.block (ps.map zeroR))
+      (.seq (mxFix f) (.seq (wipe lp v.wide ks cs) (.block (retFix retBits ++ gs.map zeroR)))))
+
+/-- `scrubTailC` if `cn`, else `scrubTail`. -/
+def scrubTailB : Bool → VecLevel → Nat → List XReg → List Reg → List Reg → List Nat → List Nat →
+    VecLevel → Prog isa
+  | false, v, retBits, xs, ps, gs, ks, cs, f => scrubTail v retBits xs ps gs ks cs f
+  | true, v, retBits, xs, ps, gs, ks, cs, f => scrubTailC v retBits xs ps gs ks cs f
+
 /-- `c`, then the clearing. -/
 def scrubWith (v : VecLevel) (retBits : Nat) (xs : List XReg) (ps gs : List Reg) (ks cs : List Nat) (c : Prog isa)
     (f : VecLevel := v) : Prog isa :=
   .seq c (scrubTail v retBits xs ps gs ks cs f)
+
+/-- `c`, then the clearing, its vector registers zeroed by a call if `cn`. -/
+def scrubWithB (cn : Bool) (v : VecLevel) (retBits : Nat) (xs : List XReg) (ps gs : List Reg) (ks cs : List Nat)
+    (c : Prog isa) (f : VecLevel := v) : Prog isa :=
+  .seq c (scrubTailB cn v retBits xs ps gs ks cs f)
 
 /-! ## What to clear
 

@@ -30,6 +30,6 @@ def extract (f : Fns) : Prog isa := scrubAll .sse 0 (xFr + 32) (Impl.Hkdf.X86_64
 
 /-- `vg_hkdf_expand` as emitted: its frame, its return address and the 24
 bytes the functions it calls use below their own. -/
-def expand (f : Fns) : Prog isa := scrubAll .sse 0 (eFr + 32) (Impl.Hkdf.X86_64.expand f)
+def expand (f : Fns) : Prog isa := scrubAll (cn := false) .sse 0 (eFr + 32) (Impl.Hkdf.X86_64.expand f)
 
 end VG.Impl.Hkdf.X86_64.Fn

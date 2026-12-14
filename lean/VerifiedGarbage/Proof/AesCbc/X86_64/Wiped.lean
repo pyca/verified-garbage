@@ -208,11 +208,11 @@ theorem decryptOut (S : Nat → Bool) (stack : Nat) :
 
 theorem encrypt_eq_fn (v : BlocksImpl) (z : ZeroizeImpl) (lv : Impl.Scrub.X86_64.VecLevel) :
     Impl.AesCbc.X86_64.Fn.encrypt lv (Caller.hardware v) v.enc v.suffix z.name z.code =
-      Impl.Scrub.X86_64.scrubAll lv 0 32 (encrypt v z) := rfl
+      Impl.Scrub.X86_64.scrubAll lv 0 32 (encrypt v z) false := rfl
 
 theorem decrypt_eq_fn (v : BlocksImpl) (z : ZeroizeImpl) (lv : Impl.Scrub.X86_64.VecLevel) :
     Impl.AesCbc.X86_64.Fn.decrypt lv (Caller.vaes v) (Caller.hardware v) v.dec v.suffix z.name z.code =
-      Impl.Scrub.X86_64.scrubAll lv 0 32 (decrypt v z) := rfl
+      Impl.Scrub.X86_64.scrubAll lv 0 32 (decrypt v z) false := rfl
 
 /-- `vg_aes_cbc_encrypt` over `v` and `z`, as emitted (`Impl.AesCbc.X86_64.Fn.encrypt`), meets
 its contract in constant time and returns without secret residue: its code
@@ -223,7 +223,7 @@ theorem encrypt_wipes (v : BlocksImpl) (z : ZeroizeImpl) :
   have := calleeSide_mono (level_join_left v.level z.level) (Nat.le_refl _) v.encSide
   have := calleeSide_mono (level_join_right v.level z.level) (Nat.le_refl _) z.side
   rw [encrypt_eq_fn]
-  exact verifiedScrubbedAllFill (api := wipedApi encPost (fun i => decide (i < 2176))) (ks := 0) (n := fun _ => 0)
+  exact verifiedScrubbedAllFill (cn := false) (api := wipedApi encPost (fun i => decide (i < 2176))) (ks := 0) (n := fun _ => 0)
     (a := Impl.CallWipe.X86_64.callWipe .r9 2176 "" (Impl.AesCbc.X86_64.Fn.encBody (Caller.hardware v) ⟨"", .block []⟩) "" (.block []))
     { code := encrypt v z, stack := 32, verified := encrypt_verified v z, spSafe := encrypt_spSafe v z }
     _ (encryptOut _ _) (by unfold encrypt wiped Caller.encrypt; fill_calls) (Nat.zero_le _) (Nat.le_refl _)
@@ -257,7 +257,7 @@ theorem decrypt_wipes (v : BlocksImpl) (z : ZeroizeImpl) :
     have := calleeSide_mono (Nat.le_trans (level_join_left v.level z.level) hk) (Nat.le_refl _) v.decSide
     have := calleeSide_mono (Nat.le_trans (level_join_right v.level z.level) hk) (Nat.le_refl _) z.side
     have hs := level_join_right (v.level.join z.level) (Impl.AesCbc.X86_64.Fn.decLevel false)
-    exact verifiedScrubbedAllFill (api := wipedApi decPost (fun i => decide (i < decWrites v))) (ks := 0) (n := fun _ => 0)
+    exact verifiedScrubbedAllFill (cn := false) (api := wipedApi decPost (fun i => decide (i < decWrites v))) (ks := 0) (n := fun _ => 0)
       (a := Impl.CallWipe.X86_64.callWipe .r9 (Impl.AesCbc.X86_64.Fn.decWrites (Caller.vaes v) (Caller.hardware v)) ""
         (Impl.AesCbc.X86_64.Fn.decBody (Caller.vaes v) (Caller.hardware v) ⟨"", .block []⟩) "" (.block []))
       { code := decrypt v z, stack := 32, verified := decrypt_verified v z, spSafe := decrypt_spSafe v z }
@@ -268,7 +268,7 @@ theorem decrypt_wipes (v : BlocksImpl) (z : ZeroizeImpl) :
     have := calleeSide_mono (Nat.le_trans (level_join_left v.level z.level) hk) (Nat.le_refl _) v.decSide
     have := calleeSide_mono (Nat.le_trans (level_join_right v.level z.level) hk) (Nat.le_refl _) z.side
     have hs := level_join_right (v.level.join z.level) (Impl.AesCbc.X86_64.Fn.decLevel true)
-    exact verifiedScrubbedAllFill (api := wipedApi decPost (fun i => decide (i < decWrites v))) (ks := 1) (n := fun _ => 0)
+    exact verifiedScrubbedAllFill (cn := false) (api := wipedApi decPost (fun i => decide (i < decWrites v))) (ks := 1) (n := fun _ => 0)
       (a := Impl.CallWipe.X86_64.callWipe .r9 (Impl.AesCbc.X86_64.Fn.decWrites (Caller.vaes v) (Caller.hardware v)) ""
         (Impl.AesCbc.X86_64.Fn.decBody (Caller.vaes v) (Caller.hardware v) ⟨"", .block []⟩) "" (.block []))
       { code := decrypt v z, stack := 32, verified := decrypt_verified v z, spSafe := decrypt_spSafe v z }
@@ -312,7 +312,7 @@ theorem encryptFree_public (v : BlocksImpl) (h : Caller.hardware v = true) :
 theorem decryptVaes512_wipes :
     VerifiedScrubbed target (Impl.AesCbc.X86_64.Fn.decryptVaes512 .avx ZeroizeImpl.avx.name ZeroizeImpl.avx.code)
       (wipedContract decPost (fun i => decide (i < 224)) abi 32) 0 :=
-  verifiedScrubbedAll (api := wipedApi decPost (fun i => decide (i < 224)))
+  verifiedScrubbedAll (cn := false) (api := wipedApi decPost (fun i => decide (i < 224)))
     { code := decryptVaes512, stack := 32, verified := decryptVaes512_verified, spSafe := decryptVaes512_spSafe }
     .avx (decryptOut _ _)
 

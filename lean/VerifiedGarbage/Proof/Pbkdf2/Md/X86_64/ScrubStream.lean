@@ -81,7 +81,7 @@ time and returns without secret residue. -/
 theorem FinImpl.scrubbed (f : FinImpl) :
     VerifiedScrubbed target (Impl.Pbkdf2.Md.X86_64.Fn.hmacFinalize f.sel.level f.sel.runs f.v.H)
       f.plain.contract ((Spec.Hmac.finalizeSig f.v.I.S).retBits 64) :=
-  SelScrub.scrubbed f.plain f.sel (hmacFinOut f.v.I f.hD _)
+  SelScrub.scrubbed f.plain f.sel (hmacFinOut f.v.I f.hD _) (cn := false)
 
 /-- No instruction of `f`'s code as emitted writes `rsp`. -/
 theorem FinImpl.spSafeFn (f : FinImpl) :
@@ -140,22 +140,22 @@ theorem initFn_scrubbed (v : MdHash) (lv : VecLevel) (hS : v.I.S.stateBytes < 2 
     VerifiedScrubbed target (Impl.Pbkdf2.Md.X86_64.Fn.hmacInit lv v.I.S.H.blockSize v.H)
       (v.I.initAnyKeyContract abi (24 + anyFrame v.H))
       ((Spec.Hmac.initSig v.I.S).retBits 64) :=
-  have s := verifiedScrubbedAll v.shortPlain lv (hmacInitOut v.I v.reprLocal hS _) h₁
-  have l := verifiedScrubbedAll v.anyPlain lv (hmacInitAnyOut v.I v.reprLocal hS _) h₂
+  have s := verifiedScrubbedAll v.shortPlain lv (hmacInitOut v.I v.reprLocal hS _) h₁ (cn := false)
+  have l := verifiedScrubbedAll v.anyPlain lv (hmacInitAnyOut v.I v.reprLocal hS _) h₂ (cn := false)
   ⟨initEntry_verified s.verified l.verified (by omega_using []) hn v.hBlock v.hmacInitF.2.2,
     initEntry_noResidue s.noResidue l.noResidue (by omega_using []) hn v.hBlock, fun ty _ h => by cases ty <;> cases h⟩
 
 theorem initFn_spSafe (v : MdHash) (lv : VecLevel) :
     (Impl.Pbkdf2.Md.X86_64.Fn.hmacInit lv v.I.S.H.blockSize v.H).all (fun i => !isa.writesSp i) = true := by
   have h₁ : (scrubAll lv 0 (16 + (8 + 8 * (v.H.stream.W + 6)))
-      (Impl.StackScratch.X86_64.withStackScratch (8 + 8 * (v.H.stream.W + 6)) .r8 v.H.hmacInit)).all
+      (Impl.StackScratch.X86_64.withStackScratch (8 + 8 * (v.H.stream.W + 6)) .r8 v.H.hmacInit) false).all
       (fun i => !isa.writesSp i) = true := scrubKs_spSafe v.hmacShortFSp
   have h₂ : (scrubAll lv 0 (24 + (8 + 8 * (v.H.W + v.H.S)))
       (Impl.StackScratch.X86_64.withStackScratch (8 + 8 * (v.H.W + v.H.S)) .r8
-        v.H.hmacInitAny)).all (fun i => !isa.writesSp i) = true := scrubKs_spSafe v.hmacAnyFSp
+        v.H.hmacInitAny) false).all (fun i => !isa.writesSp i) = true := scrubKs_spSafe v.hmacAnyFSp
   unfold Impl.Pbkdf2.Md.X86_64.Fn.hmacInit
-  generalize scrubAll lv 0 (16 + (8 + 8 * (v.H.stream.W + 6))) _ = a at h₁ ⊢
-  generalize scrubAll lv 0 (24 + (8 + 8 * (v.H.W + v.H.S))) _ = b at h₂ ⊢
+  generalize scrubAll lv 0 (16 + (8 + 8 * (v.H.stream.W + 6))) _ false = a at h₁ ⊢
+  generalize scrubAll lv 0 (24 + (8 + 8 * (v.H.W + v.H.S))) _ false = b at h₂ ⊢
   simp only [Impl.Pbkdf2.Md.X86_64.initEntry, Code.iteCold, Code.all, h₁, h₂, Bool.and_true]
   rfl
 

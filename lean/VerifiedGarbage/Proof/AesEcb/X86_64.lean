@@ -168,7 +168,7 @@ theorem encryptWiped_wipes (v : BlocksImpl) (z : ZeroizeImpl) :
       (wipedContract enc v.encWritten abi 24) 0 :=
   have := calleeSide_mono (level_join_left v.level z.level) (Nat.le_refl _) v.encSide
   have := calleeSide_mono (level_join_right v.level z.level) (Nat.le_refl _) z.side
-  verifiedScrubbedAllFill (api := wipedApi enc v.encWritten) (ks := 0) (n := fun _ => 0)
+  verifiedScrubbedAllFill (cn := false) (api := wipedApi enc v.encWritten) (ks := 0) (n := fun _ => 0)
     (a := Impl.CallWipe.X86_64.callWipe .r8 v.encWritten "" (.block []) "" (.block []))
     { code := wiped z v.encWritten v.enc, stack := 24, verified := encrypt_verified v z,
       spSafe := encrypt_spSafe v z }
@@ -191,7 +191,7 @@ theorem decryptWiped_wipes (v : BlocksImpl) (z : ZeroizeImpl) :
       (wipedContract dec v.decWritten abi 24) 0 :=
   have := calleeSide_mono (level_join_left v.level z.level) (Nat.le_refl _) v.decSide
   have := calleeSide_mono (level_join_right v.level z.level) (Nat.le_refl _) z.side
-  verifiedScrubbedAllFill (api := wipedApi dec v.decWritten) (ks := 0) (n := fun _ => 0)
+  verifiedScrubbedAllFill (cn := false) (api := wipedApi dec v.decWritten) (ks := 0) (n := fun _ => 0)
     (a := Impl.CallWipe.X86_64.callWipe .r8 v.decWritten "" (.block []) "" (.block []))
     { code := wiped z v.decWritten v.dec, stack := 24, verified := decrypt_verified v z,
       spSafe := decrypt_spSafe v z }

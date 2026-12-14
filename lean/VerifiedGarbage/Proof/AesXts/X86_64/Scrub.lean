@@ -1329,7 +1329,7 @@ theorem encryptUnit_scrubbed (v : XtsImpl) :
     VerifiedScrubbed target (Impl.AesXts.X86_64Unit.Fn.encrypt v.level v.xts) (Spec.Xts.aesEncryptUnitApi.contract X86_64.abi 16) 0 := by
   have := v.encSide
   have := v.decSide
-  exact verifiedScrubbedAllFill (api := Spec.Xts.aesEncryptUnitApi) (ks := 0) (n := fun _ => 8)
+  exact verifiedScrubbedAllFill (cn := false) (api := Spec.Xts.aesEncryptUnitApi) (ks := 0) (n := fun _ => 8)
     (a := Impl.AesXts.X86_64Unit.encrypt ⟨⟨"", .block []⟩, ⟨"", .block []⟩⟩)
     { suffix := v.suffix, code := Impl.AesXts.X86_64Unit.encrypt v.xts, stack := 16, verified := Unit.encrypt_verified v, spSafe := Unit.encrypt_spSafe v }
     v.level (encryptUnitOut _) (by fill_calls) (Nat.zero_le _) (Nat.le_refl _)
@@ -1355,7 +1355,7 @@ theorem encryptUnitTo_scrubbed (v : XtsImpl) :
   have := v.decSide
   have := v.toEncSide
   have := v.toDecSide
-  exact verifiedScrubbedAllFill (api := Spec.Xts.aesEncryptUnitToApi) (ks := 0) (n := fun s => if s = "to" then 16 else 8)
+  exact verifiedScrubbedAllFill (cn := false) (api := Spec.Xts.aesEncryptUnitToApi) (ks := 0) (n := fun s => if s = "to" then 16 else 8)
     (a := Impl.AesXts.X86_64UnitTo.encrypt ⟨⟨"", .block []⟩, ⟨"", .block []⟩⟩ ⟨⟨"to", .block []⟩, ⟨"to", .block []⟩⟩)
     { suffix := v.suffix, code := Impl.AesXts.X86_64UnitTo.encrypt v.xts ⟨v.to.enc, v.to.dec⟩, stack := 24, verified := UnitTo.encrypt_verified (.of v),
       spSafe := UnitTo.encrypt_spSafe (.of v) }

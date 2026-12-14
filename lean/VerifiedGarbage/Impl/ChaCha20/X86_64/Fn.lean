@@ -28,6 +28,6 @@ def setNonce : Prog isa := scrubAll .sse 0 0 Impl.ChaCha20.X86_64.Stream.setNonc
 /-- `Spec.ChaCha20.applyApi`'s function as emitted over `x`, its cleanup at
 the level `v`. -/
 def apply (v : VecLevel) (x : Impl.ChaCha20.X86_64.Callee) : Prog isa :=
-  scrubAll v 32 24 (Impl.ChaCha20.X86_64.Stream.apply x)
+  scrubAll (cn := false) v 32 24 (Impl.ChaCha20.X86_64.Stream.apply x)
 
 end VG.Impl.ChaCha20.X86_64.Fn

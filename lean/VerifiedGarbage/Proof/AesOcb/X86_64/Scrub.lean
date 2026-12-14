@@ -79,7 +79,7 @@ theorem ocbInit_scrubbed (v : BlocksImpl) :
   unfold Impl.AesOcb.X86_64.Fn.init
   rcases hf : v.free with _ | f
   · simp only [Option.isSome, Bool.false_eq_true, ↓reduceIte]
-    exact verifiedScrubbedAllFill (api := Spec.Ocb.initApi) (ks := 0) (n := fun _ => 0)
+    exact verifiedScrubbedAllFill (cn := false) (api := Spec.Ocb.initApi) (ks := 0) (n := fun _ => 0)
       (a := Impl.StackScratch.X86_64.withStackScratch 2568 .rcx (Impl.AesOcb.X86_64.init ⟨⟨"", .block []⟩, ⟨"", .block []⟩, ⟨"", .block []⟩⟩))
       { suffix := v.suffix
         code := Impl.StackScratch.X86_64.withStackScratch 2568 .rcx (Impl.AesOcb.X86_64.init ⟨v.enc, v.dec, v.expand⟩)
@@ -88,7 +88,7 @@ theorem ocbInit_scrubbed (v : BlocksImpl) :
         spSafe := VG.X86_64.withStackScratch_spSafe_of (Proof.AesOcb.X86_64.init_spSafe v) }
       v.level (ocbInitOut _) (by fill_calls) (Nat.zero_le _) (Nat.le_refl _)
   · simp only [Option.isSome, ↓reduceIte]
-    exact verifiedScrubbedAllFill (api := Spec.Ocb.initApi) (ks := 0) (n := fun _ => 0)
+    exact verifiedScrubbedAllFill (cn := false) (api := Spec.Ocb.initApi) (ks := 0) (n := fun _ => 0)
       (a := Impl.StackScratch.X86_64.withStackScratch 32 .rcx (Impl.AesOcb.X86_64.init ⟨⟨"", .block []⟩, ⟨"", .block []⟩, ⟨"", .block []⟩⟩))
       { suffix := v.suffix
         code := Proof.Aes.X86_64.ocbInitCodeF v.enc v.dec v.expand
@@ -149,7 +149,7 @@ theorem seal_scrubbed (v : BlocksImpl) :
   have := v.encSide
   have := v.decSide
   have := v.expandSide
-  exact verifiedScrubbedAllFill (api := Spec.Ocb.sealApi) (ks := 0) (n := fun _ => 0)
+  exact verifiedScrubbedAllFill (cn := false) (api := Spec.Ocb.sealApi) (ks := 0) (n := fun _ => 0)
     (a := Impl.StackScratch.X86_64.withStackArgScratch 3632 4 (Impl.AesOcb.X86_64.«seal» ⟨⟨"", .block []⟩, ⟨"", .block []⟩, ⟨"", .block []⟩⟩))
     { suffix := v.suffix
       code := Impl.StackScratch.X86_64.withStackArgScratch 3632 4 (Impl.AesOcb.X86_64.«seal» (Proof.AesOcb.X86_64.callees v))
@@ -169,7 +169,7 @@ theorem open_scrubbed (v : BlocksImpl) :
   have := v.encSide
   have := v.decSide
   have := v.expandSide
-  exact verifiedScrubbedAllFill (api := Spec.Ocb.openApi) (ks := 0) (n := fun _ => 0)
+  exact verifiedScrubbedAllFill (cn := false) (api := Spec.Ocb.openApi) (ks := 0) (n := fun _ => 0)
     (a := Impl.StackScratch.X86_64.withStackArgScratch 3632 4 (Impl.AesOcb.X86_64.«open» ⟨⟨"", .block []⟩, ⟨"", .block []⟩, ⟨"", .block []⟩⟩))
     { suffix := v.suffix
       code := Impl.StackScratch.X86_64.withStackArgScratch 3632 4 (Impl.AesOcb.X86_64.«open» (Proof.AesOcb.X86_64.callees v))

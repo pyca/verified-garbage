@@ -313,7 +313,7 @@ theorem initF_scrubbed (v : Ctr32Impl) (f : Proof.Aes.X86_64.Ctr32Free v.callee)
       (Spec.Siv.initApi.contract X86_64.abi 104) 0 := by
   have := calleeSide_mono (Nat.le_refl _) (Nat.le_refl _) v.side
   have := v.expandSide
-  exact verifiedScrubbedAllFill (api := Spec.Siv.initApi) (ks := 0) (n := fun _ => 0)
+  exact verifiedScrubbedAllFill (cn := false) (api := Spec.Siv.initApi) (ks := 0) (n := fun _ => 0)
     (a := Impl.StackScratch.X86_64.withStackScratch 88 .rcx (initF .aesni ⟨"", .block [], v.callee.scrOff⟩ ""))
     { suffix := v.suffix
       code := Impl.StackScratch.X86_64.withStackScratch 88 .rcx (initF ekF v.callee v.suffix)
@@ -332,7 +332,7 @@ theorem initS_scrubbed (v : Ctr32Impl) (g : Proof.Aes.X86_64.Ctr32Small v.callee
       (Spec.Siv.initApi.contract X86_64.abi 1944) 0 := by
   have := calleeSide_mono (Nat.le_refl _) (Nat.le_refl _) v.side
   have := v.expandSide
-  exact verifiedScrubbedAllFill (api := Spec.Siv.initApi) (ks := 0) (n := fun _ => 0)
+  exact verifiedScrubbedAllFill (cn := false) (api := Spec.Siv.initApi) (ks := 0) (n := fun _ => 0)
     (a := Impl.StackScratch.X86_64.withStackScratch 1928 .rcx (initS ⟨"", .block []⟩ ⟨"", .block [], v.callee.scrOff⟩ ""))
     { suffix := v.suffix
       code := Impl.StackScratch.X86_64.withStackScratch 1928 .rcx (initS v.expand v.callee v.suffix)
@@ -351,7 +351,7 @@ theorem init_scrubbed (v : Ctr32Impl) :
       (Spec.Siv.initApi.contract X86_64.abi 2584) 0 := by
   have := calleeSide_mono (Nat.le_refl _) (Nat.le_refl _) v.side
   have := v.expandSide
-  exact verifiedScrubbedAllFill (api := Spec.Siv.initApi) (ks := 0) (n := fun _ => 0)
+  exact verifiedScrubbedAllFill (cn := false) (api := Spec.Siv.initApi) (ks := 0) (n := fun _ => 0)
     (a := Impl.StackScratch.X86_64.withStackScratch 2568 .rcx (init ⟨"", .block []⟩ ⟨"", .block [], v.callee.scrOff⟩ ""))
     { suffix := v.suffix
       code := Impl.StackScratch.X86_64.withStackScratch 2568 .rcx (init v.expand v.callee v.suffix)
@@ -404,7 +404,7 @@ theorem encryptF_scrubbed (v : UpdateImpl) (f : Proof.CmacAes.X86_64.UpdateFree 
       (Spec.Siv.encryptApi.contract X86_64.abi 328) 0 := by
   have := calleeSide_mono (level_join_left v.level v.ctr.level) (Nat.le_refl _) v.side
   have := calleeSide_mono (level_join_right v.level v.ctr.level) (Nat.le_refl _) v.ctr.side
-  exact verifiedScrubbedAllFill (api := Spec.Siv.encryptApi) (ks := 0) (n := fun s => if s = "u" then 8 else 0)
+  exact verifiedScrubbedAllFill (cn := false) (api := Spec.Siv.encryptApi) (ks := 0) (n := fun s => if s = "u" then 8 else 0)
     (a := Impl.StackScratch.X86_64.withStackArgScratch 312 1 (encrypt csImmF dOffF ⟨"u", .block []⟩ ⟨"", .block [], v.ctr.callee.scrOff⟩ ""))
     { suffix := v.suffix
       code := Impl.StackScratch.X86_64.withStackArgScratch 312 1 (encrypt csImmF dOffF v.callee v.ctr.callee v.ctr.suffix)
@@ -423,7 +423,7 @@ theorem encryptS_scrubbed (v : UpdateImpl) (f : Proof.CmacAes.X86_64.UpdateSmall
       (Spec.Siv.encryptApi.contract X86_64.abi 1976) 0 := by
   have := calleeSide_mono (level_join_left v.level v.ctr.level) (Nat.le_refl _) v.side
   have := calleeSide_mono (level_join_right v.level v.ctr.level) (Nat.le_refl _) v.ctr.side
-  exact verifiedScrubbedAllFill (api := Spec.Siv.encryptApi) (ks := 0) (n := fun s => if s = "u" then 8 else 0)
+  exact verifiedScrubbedAllFill (cn := false) (api := Spec.Siv.encryptApi) (ks := 0) (n := fun s => if s = "u" then 8 else 0)
     (a := Impl.StackScratch.X86_64.withStackArgScratch 1960 1 (encrypt csImmS dOffS ⟨"u", .block []⟩ ⟨"", .block [], v.ctr.callee.scrOff⟩ ""))
     { suffix := v.suffix
       code := Impl.StackScratch.X86_64.withStackArgScratch 1960 1 (encrypt csImmS dOffS v.callee v.ctr.callee v.ctr.suffix)
@@ -442,7 +442,7 @@ theorem encrypt_scrubbed (v : UpdateImpl) :
       (Spec.Siv.encryptApi.contract X86_64.abi 2616) 0 := by
   have := calleeSide_mono (level_join_left v.level v.ctr.level) (Nat.le_refl _) v.side
   have := calleeSide_mono (level_join_right v.level v.ctr.level) (Nat.le_refl _) v.ctr.side
-  exact verifiedScrubbedAllFill (api := Spec.Siv.encryptApi) (ks := 0) (n := fun s => if s = "u" then 8 else 0)
+  exact verifiedScrubbedAllFill (cn := false) (api := Spec.Siv.encryptApi) (ks := 0) (n := fun s => if s = "u" then 8 else 0)
     (a := Impl.StackScratch.X86_64.withStackArgScratch 2600 1 (encrypt csImm dOff ⟨"u", .block []⟩ ⟨"", .block [], v.ctr.callee.scrOff⟩ ""))
     { suffix := v.suffix
       code := Impl.StackScratch.X86_64.withStackArgScratch 2600 1 (encrypt csImm dOff v.callee v.ctr.callee v.ctr.suffix)
@@ -461,7 +461,7 @@ theorem decryptF_scrubbed (v : UpdateImpl) (f : Proof.CmacAes.X86_64.UpdateFree 
       (Spec.Siv.decryptApi.contract X86_64.abi 328) 32 := by
   have := calleeSide_mono (level_join_left v.level v.ctr.level) (Nat.le_refl _) v.side
   have := calleeSide_mono (level_join_right v.level v.ctr.level) (Nat.le_refl _) v.ctr.side
-  exact verifiedScrubbedAllFill (api := Spec.Siv.decryptApi) (ks := 0) (n := fun s => if s = "u" then 8 else 0)
+  exact verifiedScrubbedAllFill (cn := false) (api := Spec.Siv.decryptApi) (ks := 0) (n := fun s => if s = "u" then 8 else 0)
     (a := Impl.StackScratch.X86_64.withStackArgScratch 312 1 (decrypt csImmF dOffF ⟨"u", .block []⟩ ⟨"", .block [], v.ctr.callee.scrOff⟩ ""))
     { suffix := v.suffix
       code := Impl.StackScratch.X86_64.withStackArgScratch 312 1 (decrypt csImmF dOffF v.callee v.ctr.callee v.ctr.suffix)
@@ -480,7 +480,7 @@ theorem decryptS_scrubbed (v : UpdateImpl) (f : Proof.CmacAes.X86_64.UpdateSmall
       (Spec.Siv.decryptApi.contract X86_64.abi 1976) 32 := by
   have := calleeSide_mono (level_join_left v.level v.ctr.level) (Nat.le_refl _) v.side
   have := calleeSide_mono (level_join_right v.level v.ctr.level) (Nat.le_refl _) v.ctr.side
-  exact verifiedScrubbedAllFill (api := Spec.Siv.decryptApi) (ks := 0) (n := fun s => if s = "u" then 8 else 0)
+  exact verifiedScrubbedAllFill (cn := false) (api := Spec.Siv.decryptApi) (ks := 0) (n := fun s => if s = "u" then 8 else 0)
     (a := Impl.StackScratch.X86_64.withStackArgScratch 1960 1 (decrypt csImmS dOffS ⟨"u", .block []⟩ ⟨"", .block [], v.ctr.callee.scrOff⟩ ""))
     { suffix := v.suffix
       code := Impl.StackScratch.X86_64.withStackArgScratch 1960 1 (decrypt csImmS dOffS v.callee v.ctr.callee v.ctr.suffix)
@@ -499,7 +499,7 @@ theorem decrypt_scrubbed (v : UpdateImpl) :
       (Spec.Siv.decryptApi.contract X86_64.abi 2616) 32 := by
   have := calleeSide_mono (level_join_left v.level v.ctr.level) (Nat.le_refl _) v.side
   have := calleeSide_mono (level_join_right v.level v.ctr.level) (Nat.le_refl _) v.ctr.side
-  exact verifiedScrubbedAllFill (api := Spec.Siv.decryptApi) (ks := 0) (n := fun s => if s = "u" then 8 else 0)
+  exact verifiedScrubbedAllFill (cn := false) (api := Spec.Siv.decryptApi) (ks := 0) (n := fun s => if s = "u" then 8 else 0)
     (a := Impl.StackScratch.X86_64.withStackArgScratch 2600 1 (decrypt csImm dOff ⟨"u", .block []⟩ ⟨"", .block [], v.ctr.callee.scrOff⟩ ""))
     { suffix := v.suffix
       code := Impl.StackScratch.X86_64.withStackArgScratch 2600 1 (decrypt csImm dOff v.callee v.ctr.callee v.ctr.suffix)

@@ -138,7 +138,7 @@ theorem finalize_codeSp : (Impl.StackScratch.X86_64.withStackScratch 136 .rcx Im
 constant time and returns without secret residue. -/
 theorem finalize_scrubbed :
     VerifiedScrubbed target Impl.Poly1305.X86_64.Fn.finalize (Spec.Poly1305.finalizeApi.contract X86_64.abi 136) 0 :=
-  verifiedScrubbedSel (api := Spec.Poly1305.finalizeApi)
+  verifiedScrubbedSel (cn := false) (api := Spec.Poly1305.finalizeApi)
     { code := finalizeCode
       stack := 136
       verified := finalize_framed
@@ -159,7 +159,7 @@ theorem update_scrubbed (v : BlocksImpl) :
     VerifiedScrubbed target (Impl.Poly1305.X86_64.Fn.update v.upd.level v.upd.runs v.name v.code)
       (Spec.Poly1305.updateApi.contract X86_64.abi 160) 0 :=
   have ⟨_, hS, hc⟩ := v.upd.ok
-  verifiedScrubbedKs (updatePlain v) v.upd.level _ (updateOut _)
+  verifiedScrubbedKs (cn := false) (updatePlain v) v.upd.level _ (updateOut _)
     (RScrub.resOk_regOpsA (updatePlain v) rfl (RScrub.pubOk_nil _) hS hc (show (Impl.Scrub.X86_64.chunksA 160).sum = 160 by decide)) v.upd.side rfl rfl
 
 theorem updateFn_spSafe (v : BlocksImpl) :

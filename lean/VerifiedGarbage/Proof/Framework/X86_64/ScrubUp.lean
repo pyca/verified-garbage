@@ -45,18 +45,13 @@ variable {A : Abi isa} {sig : Sig} {pre : Curry (sig.words A.ptrBits) (Mem → P
   {post : sig.Post A.ptrBits} {wa : Bool} {stack : Nat}
   {leak : Option (Curry (sig.words A.ptrBits) (Mem → List Nat))}
 
-/-- Code verified against a contract that `Sig.contract` derives, whose
-frames and calls use at most `stack` bytes, run by `scrubWith`, which clears
-the granules `ks` of the `cs.sum = stack` bytes of stack below `rsp`:
-verified against the same contract, and without secret residue, if the
-postcondition reads the memory on return only within the buffers (`hpost`)
-and the code leaves the same bytes in both runs in the rest of that stack
-(`hres`, which `RTaint` derives from its analysis). -/
-theorem Verified.scrubU {c : Prog isa} {v : VecLevel} {xs : List XReg} {ps gs : List Reg} {ks cs : List Nat}
+/-- `Verified.scrubU`, with the vector registers zeroed by a call if `cn`
+(`scrubWithB`), whose return address needs 8 bytes of the stack. -/
+theorem Verified.scrubUB (cn : Bool) {c : Prog isa} {v : VecLevel} {xs : List XReg} {ps gs : List Reg} {ks cs : List Nat}
     (hA : ScrubAbi A)
     (h : Verified target c (sig.contract A pre post wa stack leak))
     (hsp : SpSafe c) (hd : c.x86_64Depth ≤ stack) (hcs : cs.sum = stack) (hst : stack + 8 < 2 ^ 64)
-    (hv : ∀ b ∈ cs, 0 < b ∧ b < 4096 ∧ b % 8 = 0)
+    (hcn : cn = true → 8 ≤ stack) (hv : ∀ b ∈ cs, 0 < b ∧ b < 4096 ∧ b % 8 = 0)
     (hl1 : v ≠ .evex → ∀ i ∈ instrs c, i.vecLevel ≤ 1)
     (hup : UpperOk v xs c (sig.contract A pre post wa stack leak))
     (hrb : sig.retBits A.ptrBits ≤ 32 ∨ sig.retBits A.ptrBits = 64)
@@ -72,9 +67,9 @@ theorem Verified.scrubU {c : Prog isa} {v : VecLevel} {xs : List XReg} {ps gs : 
     (hgk : ∀ r ∈ scratchRegs, r ∉ gs → r ∉ ps → ∀ i ∈ instrs c, Taint.clobbers i r = false)
     (hsy : ∀ s₁ s₂, (sig.contract A pre post wa stack leak).pub s₁ s₂ →
       ∀ n ∈ UpperLock.inames c, s₁.syms n = s₂.syms n) :
-    Verified target (Impl.Scrub.X86_64.scrubWith v (sig.retBits A.ptrBits) xs ps gs ks cs c)
+    Verified target (Impl.Scrub.X86_64.scrubWithB cn v (sig.retBits A.ptrBits) xs ps gs ks cs c)
         (sig.contract A pre post wa stack leak) ∧
-      NoResidueBut (Impl.Scrub.X86_64.kRegsOf c) (Impl.Scrub.X86_64.scrubWith v (sig.retBits A.ptrBits) xs ps gs ks cs c)
+      NoResidueBut (Impl.Scrub.X86_64.kRegsOf c) (Impl.Scrub.X86_64.scrubWithB cn v (sig.retBits A.ptrBits) xs ps gs ks cs c)
         (sig.contract A pre post wa stack leak) (sig.retBits A.ptrBits) := by
   have hnps : ∀ r, r ∉ scratchRegs → r ∉ ps := fun r h h' => h (ht.psOk r h')
   have hngs : ∀ r, r ∉ scratchRegs → r ∉ gs := fun r h h' => h (ht.gsOk r h')
@@ -93,20 +88,22 @@ theorem Verified.scrubU {c : Prog isa} {v : VecLevel} {xs : List XReg} {ps gs : 
     · rw [hcs, hr]; exact h0
   -- The clearing's run.
   have tail : ∀ s t u s' t', (sig.contract A pre post wa stack leak).pre s → Exec isa c s t u →
-      Exec isa (Impl.Scrub.X86_64.scrubTail v (sig.retBits A.ptrBits) xs ps gs ks cs) u t' s' →
-      ∃ m', t' = tailTr v gs ks cs (s.gpr .rsp) ∧
-        s' = finState v (sig.retBits A.ptrBits) xs ps gs m' (fun n => u.unknowns (n + wipeK cs + mxK v)) u ∧
+      Exec isa (Impl.Scrub.X86_64.scrubTailB cn v (sig.retBits A.ptrBits) xs ps gs ks cs v) u t' s' →
+      ∃ m', t' = callTr cn (s.gpr .rsp) ++ tailTr v gs ks cs (s.gpr .rsp) ∧
+        s' = finState v (sig.retBits A.ptrBits) xs ps gs m' (fun n => u.unknowns (n + wipeK cs + mxK v + callK cn)) u ∧
         (∀ x, ¬ (⟨s.gpr .rsp - BitVec.ofNat 64 stack, stack⟩ : Region).Contains x 1 → m' x = u.mem x) ∧
-        (∀ x, m' x = tailMem v ks cs (s.gpr .rsp) u.unknowns u.mem x) := by
+        (∀ x, m' x = tailMem v ks cs (s.gpr .rsp) (callSt cn u).unknowns (callSt cn u).mem x) := by
     intro s t u s' t' hs he het
     obtain ⟨-, -, hr, hl⟩ := run s t u hs he
-    obtain ⟨m', e, hm⟩ := tail_run v (sig.retBits A.ptrBits) cs ht u hv hl (hev _ hl)
+    obtain ⟨m', e, hm⟩ := tail_runB cn v (sig.retBits A.ptrBits) cs ht u hv hl (hev _ hl)
     obtain ⟨rfl, rfl⟩ := Exec.det het e
-    rw [hr] at hm
+    have hcf := callSt_frame cn u (fun h => hcs ▸ hcn h) (by omega_using [hst, hcs])
+    rw [hr] at hm hcf
     have ho : ∀ x, ¬ (⟨s.gpr .rsp - BitVec.ofNat 64 stack, stack⟩ : Region).Contains x 1 → m' x = u.mem x :=
-      fun x h => (hm x).trans (tailMem_frame v ks cs (s.gpr .rsp) u.unknowns u.mem
+      fun x h => (hm x).trans ((tailMem_frame v ks cs (s.gpr .rsp) (callSt cn u).unknowns (callSt cn u).mem
         (fun h' => (hev _ (hr ▸ hl) h').2.1) x fun r hr' => by
-          simp only [List.mem_singleton] at hr'; subst hr'; rw [hcs]; exact h)
+          simp only [List.mem_singleton] at hr'; subst hr'; rw [hcs]; exact h).trans
+        (hcf x fun r hr' => by simp only [List.mem_singleton] at hr'; subst hr'; rw [hcs]; exact h))
     exact ⟨m', by rw [hr], rfl, ho, hm⟩
   -- Buffers are not in the stack the clearing wipes.
   have outB : ∀ s, (sig.contract A pre post wa stack leak).pre s → ∀ x,
@@ -121,12 +118,14 @@ theorem Verified.scrubU {c : Prog isa} {v : VecLevel} {xs : List XReg} {ps gs : 
   · -- Correctness.
     obtain ⟨t, u, he, -⟩ := hcor s hs
     obtain ⟨ha, hq, hr, hl⟩ := run s t u hs he
-    obtain ⟨m', et, hm⟩ := tail_run v (sig.retBits A.ptrBits) cs ht u hv hl (hev _ hl)
-    rw [hr] at hm
+    obtain ⟨m', et, hm⟩ := tail_runB cn v (sig.retBits A.ptrBits) cs ht u hv hl (hev _ hl)
+    have hcf := callSt_frame cn u (fun h => hcs ▸ hcn h) (by omega_using [hst, hcs])
+    rw [hr] at hm hcf
     have hmo : ∀ x, ¬ (⟨s.gpr .rsp - BitVec.ofNat 64 stack, stack⟩ : Region).Contains x 1 → m' x = u.mem x :=
-      fun x h => (hm x).trans (tailMem_frame v ks cs (s.gpr .rsp) u.unknowns u.mem
+      fun x h => (hm x).trans ((tailMem_frame v ks cs (s.gpr .rsp) (callSt cn u).unknowns (callSt cn u).mem
         (fun h' => (hev _ (hr ▸ hl) h').2.1) x fun r hr' => by
-          simp only [List.mem_singleton] at hr'; subst hr'; rw [hcs]; exact h)
+          simp only [List.mem_singleton] at hr'; subst hr'; rw [hcs]; exact h).trans
+        (hcf x fun r hr' => by simp only [List.mem_singleton] at hr'; subst hr'; rw [hcs]; exact h))
     refine ⟨_, _, .seq he et, ⟨fun r hr' => ?_, ?_, ?_⟩, ?_⟩
     · have h1 : r ∉ scratchRegs := by revert hr'; revert r; decide
       have h2 : r ≠ .rax := by
@@ -243,8 +242,11 @@ theorem Verified.scrubU {c : Prog isa} {v : VecLevel} {xs : List XReg} {ps gs : 
         rw [finState_other.2.1, finState_other.2.2.1, rw₁.1, rw₁.2] at hx
         exact hx
       by_cases hb : (⟨s₁.gpr .rsp - BitVec.ofNat 64 stack, stack⟩ : Region).Contains x 1
-      · rw [ht₁ x, ht₂ x, ← hsp', hU]
-        exact tailMem_congr _ _ _ _ _ x fun hw => hres _ _ _ _ _ _ h₁ h₂ hp ho' hun (hsy _ _ hp) a₁ a₂ x hb hw
+      · obtain ⟨-, -, hr₁, -⟩ := run s₁ _ _ h₁ a₁
+        obtain ⟨-, -, hr₂, -⟩ := run s₂ _ _ h₂ a₂
+        rw [ht₁ x, ht₂ x, ← hsp', callSt_unknowns, callSt_unknowns, callSt_mem, callSt_mem, hr₁, hr₂, ← hsp', hU]
+        exact tailMem_congr _ _ _ _ _ x fun hw => callMem_congr _ _ _ x fun _ =>
+          hres _ _ _ _ _ _ h₁ h₂ hp ho' hun (hsy _ _ hp) a₁ a₂ x hb hw
       · have nd : ∀ sp : Addr, sp = s₁.gpr .rsp →
             ¬ (⟨sp - BitVec.ofNat 64 c.x86_64Depth, c.x86_64Depth⟩ : Region).Contains x 1 := by
           rintro sp rfl hc; exact hb (below_sub hd (by omega_using [hst]) x hc)
@@ -260,6 +262,39 @@ theorem Verified.scrubU {c : Prog isa} {v : VecLevel} {xs : List XReg} {ps gs : 
             · simp only [List.mem_singleton] at hr; subst hr; exact nd _ hsp'.symm)]
         exact hm x hx'
 
+
+/-- Code verified against a contract that `Sig.contract` derives, whose
+frames and calls use at most `stack` bytes, run by `scrubWith`, which clears
+the granules `ks` of the `cs.sum = stack` bytes of stack below `rsp`:
+verified against the same contract, and without secret residue, if the
+postcondition reads the memory on return only within the buffers (`hpost`)
+and the code leaves the same bytes in both runs in the rest of that stack
+(`hres`, which `RTaint` derives from its analysis). -/
+theorem Verified.scrubU {c : Prog isa} {v : VecLevel} {xs : List XReg} {ps gs : List Reg} {ks cs : List Nat}
+    (hA : ScrubAbi A)
+    (h : Verified target c (sig.contract A pre post wa stack leak))
+    (hsp : SpSafe c) (hd : c.x86_64Depth ≤ stack) (hcs : cs.sum = stack) (hst : stack + 8 < 2 ^ 64)
+    (hv : ∀ b ∈ cs, 0 < b ∧ b < 4096 ∧ b % 8 = 0)
+    (hl1 : v ≠ .evex → ∀ i ∈ instrs c, i.vecLevel ≤ 1)
+    (hup : UpperOk v xs c (sig.contract A pre post wa stack leak))
+    (hrb : sig.retBits A.ptrBits ≤ 32 ∨ sig.retBits A.ptrBits = 64)
+    (hpost : ∀ s u u', (sig.contract A pre post wa stack leak).pre s →
+      (sig.contract A pre post wa stack leak).post s u →
+      (∀ x, (∃ r ∈ s.rd ++ s.wr, r.Contains x 1) → u'.mem x = u.mem x) →
+      (u'.gpr .rax).setWidth (sig.retBits A.ptrBits) = (u.gpr .rax).setWidth (sig.retBits A.ptrBits) →
+      (sig.contract A pre post wa stack leak).post s u')
+    (hres : ResOk c (sig.contract A pre post wa stack leak) stack ks cs)
+    (ht : TailOk (sig.retBits A.ptrBits) xs ps gs ks)
+    (hxs : (∀ x, x ∈ xs) ∨ ∀ i ∈ instrs c, writesVec i = false)
+    (hxe : v = .evex → ∀ x, x ∈ xs) (hev : ∀ p : Addr, cs.sum ≤ p.toNat → EvexOk v ks cs p)
+    (hgk : ∀ r ∈ scratchRegs, r ∉ gs → r ∉ ps → ∀ i ∈ instrs c, Taint.clobbers i r = false)
+    (hsy : ∀ s₁ s₂, (sig.contract A pre post wa stack leak).pub s₁ s₂ →
+      ∀ n ∈ UpperLock.inames c, s₁.syms n = s₂.syms n) :
+    Verified target (Impl.Scrub.X86_64.scrubWith v (sig.retBits A.ptrBits) xs ps gs ks cs c)
+        (sig.contract A pre post wa stack leak) ∧
+      NoResidueBut (Impl.Scrub.X86_64.kRegsOf c) (Impl.Scrub.X86_64.scrubWith v (sig.retBits A.ptrBits) xs ps gs ks cs c)
+        (sig.contract A pre post wa stack leak) (sig.retBits A.ptrBits) :=
+  Verified.scrubUB false hA h hsp hd hcs hst nofun hv hl1 hup hrb hpost hres ht hxs hxe hev hgk hsy
 end
 
 /-! ## The baseline ISA's callers of functions with AVX instructions

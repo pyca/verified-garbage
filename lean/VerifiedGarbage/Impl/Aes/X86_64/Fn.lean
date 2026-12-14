@@ -23,7 +23,7 @@ open VG.Impl.Scrub.X86_64 (scrubSel)
 
 /-- `Spec.Aes.expandKeyApi`'s function as emitted. -/
 def expandKey : Prog isa :=
-  scrubSel .sse 0 520 [(0, 1)]
+  scrubSel (cn := false) .sse 0 520 [(0, 1)]
     (Impl.StackScratch.X86_64.withStackScratchWiped 520 .rcx 64 Impl.Aes.X86_64.expandKey)
 
 /-- `Spec.Aes.expandKeyApi`'s function (`_aesni`) as emitted. -/

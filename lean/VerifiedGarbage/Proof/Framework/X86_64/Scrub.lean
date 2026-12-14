@@ -1389,6 +1389,129 @@ theorem tail_noLoops (v : VecLevel) (rb : Nat) {xs : List XReg} {ps gs : List Re
   rw [(Exec.det h e₁).2]
   exact e₂
 
+/-! ## The vector registers zeroed by a call
+
+`scrubTailC` zeroes the vector registers by a call of the shared function
+of its level (`zeroName`), whose code is the zeroing `scrubTail` inlines: it
+runs as the inlined zeroing does, from the state the call leaves, whose
+memory has the return address at `rsp - 8` (`callSt`). -/
+
+/-- `u` once the call of `scrubTailC` has stored its return address (the
+unknown `0`) at `rsp - 8`, if `cn`. -/
+def callSt : Bool → State → State
+  | false, u => u
+  | true, u => { u with mem := u.mem.writeW (u.gpr .rsp - 8) (u.unknowns 0), unknowns := fun n => u.unknowns (n + 1) }
+
+/-- The unknowns that call consumes. -/
+def callK : Bool → Nat
+  | false => 0
+  | true => 1
+
+/-- Its trace, from `rsp = p`. -/
+def callTr : Bool → Addr → List Leak
+  | false, _ => []
+  | true, p => [.addr (p - 8), .addr (p - 8)]
+
+theorem callSt_gpr (cn : Bool) (u : State) : (callSt cn u).gpr = u.gpr := by cases cn <;> rfl
+
+theorem callSt_unknowns (cn : Bool) (u : State) :
+    (callSt cn u).unknowns = fun n => u.unknowns (n + callK cn) := by cases cn <;> rfl
+
+/-- The call of the shared function that zeroes the vector registers. -/
+theorem call_zero_run (v : VecLevel) (xs : List XReg) (u : State) :
+    Exec isa (.call (zeroName v) (.block (xs.map (zeroX v) ++ clearHigh v))) u (callTr true (u.gpr .rsp))
+      (clearedH v (clearedV v xs (callSt true u))) := by
+  have hg : ∀ w : State, (clearedH v (clearedV v xs w)).gpr = w.gpr ∧ (clearedH v (clearedV v xs w)).mem = w.mem :=
+    fun w => by cases v <;> exact ⟨rfl, rfl⟩
+  have hb : execBlock isa (xs.map (zeroX v) ++ clearHigh v) u.callEntry =
+      some (clearedH v (clearedV v xs u.callEntry), []) := by
+    rw [execBlock_append, execBlock_vecs]
+    simp only [Option.bind_some]
+    rw [execBlock_high]
+    rfl
+  have hr : isa.ret u.callEntry (clearedH v (clearedV v xs u.callEntry)) =
+      some (clearedH v (clearedV v xs (callSt true u))) := by
+    simp only [isa, ret, (hg _).1, (hg _).2, and_self, ↓reduceIte, State.callEntry_rsp, BitVec.sub_add_cancel]
+    congr 1
+    cases v <;>
+    · simp only [clearedH, clearedV, State.callEntry, State.setReg, callSt, State.mk.injEq, and_true]
+      funext r
+      by_cases h : r = .rsp
+      · subst h; simp
+      · simp [h]
+  have e := Exec.call (M := isa) (name := zeroName v) (call_callEntry u) (.block hb) hr
+  have ht : (isa.callAddrs u).map Leak.addr ++ [] ++
+      (isa.retAddrs (clearedH v (clearedV v xs u.callEntry))).map Leak.addr = callTr true (u.gpr .rsp) := by
+    show [Leak.addr (u.gpr .rsp - 8)] ++ [] ++ [Leak.addr ((clearedH v (clearedV v xs u.callEntry)).gpr .rsp)] = _
+    rw [(hg _).1, State.callEntry_rsp]; rfl
+  rw [← ht]; exact e
+
+theorem finState_callSt (cn : Bool) (v : VecLevel) (rb : Nat) (xs : List XReg) (ps gs : List Reg) (m' : Mem)
+    (U' : Nat → BitVec 64) (u : State) (f : VecLevel) :
+    finState v rb xs ps gs m' U' (callSt cn u) f = finState v rb xs ps gs m' U' u f := by
+  cases cn
+  · rfl
+  · by_cases hp : ps = [] <;> simp only [finState, clearedP, hp, ↓reduceIte] <;> cases v <;> rfl
+
+/-- `tail_run`, for the clearing whose vector registers are zeroed by a call
+if `cn` (`scrubTailB`): the call's return address is in memory, and it
+consumes an unknown. -/
+theorem tail_runB (cn : Bool) (v : VecLevel) (rb : Nat) {xs : List XReg} {ps gs : List Reg} {ks : List Nat}
+    (cs : List Nat) {f : VecLevel} (ht : TailOk rb xs ps gs ks) (u : State)
+    (hv : ∀ b ∈ cs, 0 < b ∧ b < 4096 ∧ b % 8 = 0) (hs : cs.sum ≤ (u.gpr .rsp).toNat)
+    (hev : EvexOk f ks cs (u.gpr .rsp)) :
+    ∃ m', Exec isa (scrubTailB cn v rb xs ps gs ks cs f) u
+        (callTr cn (u.gpr .rsp) ++ tailTr v gs ks cs (u.gpr .rsp) f)
+        (finState v rb xs ps gs m' (fun n => u.unknowns (n + wipeK cs + mxK f + callK cn)) u f) ∧
+      ∀ x, m' x = tailMem f ks cs (u.gpr .rsp) (callSt cn u).unknowns (callSt cn u).mem x := by
+  cases cn
+  · exact tail_run v rb cs ht u hv hs hev
+  · obtain ⟨m', e, hm⟩ := tail_run v rb cs ht (callSt true u) hv hs hev
+    obtain ⟨t₁, t₂, w, e₁, e₂, et⟩ := Exec.seq_inv e
+    have hb : execBlock isa (xs.map (zeroX v) ++ clearHigh v ++ ps.map zeroR) (callSt true u) =
+        some (clearedP ps (clearedH v (clearedV v xs (callSt true u))), []) := by
+      rw [execBlock_append, execBlock_append, execBlock_vecs]
+      simp only [Option.bind_some]
+      rw [execBlock_high]
+      simp only [Option.bind_some, Option.map_some]
+      rw [execBlock_gprsP]
+      rfl
+    cases e₁ with | block h =>
+    rw [hb] at h
+    obtain ⟨rfl, rfl⟩ := Prod.mk.inj (Option.some.inj h)
+    refine ⟨m', ?_, hm⟩
+    have ep : Exec isa (.block (ps.map zeroR)) (clearedH v (clearedV v xs (callSt true u))) []
+        (clearedP ps (clearedH v (clearedV v xs (callSt true u)))) := .block (execBlock_gprsP ps _)
+    have e' := Exec.seq (call_zero_run v xs u) (Exec.seq ep e₂)
+    rw [finState_callSt] at e'
+    rw [← et] at e'
+    exact e'
+
+/-- What the call of `scrubTailC` leaves in memory, from `rsp = p` and the
+unknowns `U`: its return address at `p - 8`, if `cn`. -/
+def callMem : Bool → Addr → (Nat → BitVec 64) → Mem → Mem
+  | false, _, _, m => m
+  | true, p, U, m => m.writeW (p - 8) (U 0)
+
+theorem callSt_mem (cn : Bool) (u : State) : (callSt cn u).mem = callMem cn (u.gpr .rsp) u.unknowns u.mem := by
+  cases cn <;> rfl
+
+theorem callMem_congr (cn : Bool) (p : Addr) (U : Nat → BitVec 64) {m₁ m₂ : Mem} (x : Addr)
+    (h : ¬ (cn = true ∧ (x - (p - 8)).toNat < 8) → m₁ x = m₂ x) : callMem cn p U m₁ x = callMem cn p U m₂ x := by
+  cases cn
+  · exact h fun ⟨h', _⟩ => nomatch h'
+  · simp only [callMem, Mem.writeW, Mem.write]
+    split
+    · rfl
+    · rename_i hx; exact h fun ⟨_, h'⟩ => hx h'
+
+/-- The call changes only the `n ≥ 8` bytes below the stack pointer. -/
+theorem callSt_frame (cn : Bool) (u : State) {n : Nat} (h8 : cn = true → 8 ≤ n) (hn : n < 2 ^ 64) :
+    Frame [below (u.gpr .rsp) n] u.mem (callSt cn u).mem := by
+  cases cn
+  · exact Frame.refl _ _
+  · exact (Frame.refl _ _).writeW (List.mem_singleton_self _) _ (below_call _ (h8 rfl) hn)
+
 /-! ## What `Sig.contract` gives -/
 
 /-- What `Verified.scrubWith` needs of the calling convention a contract is for:
@@ -1914,23 +2037,13 @@ variable {A : Abi isa} {sig : Sig} {pre : Curry (sig.words A.ptrBits) (Mem → P
   {post : sig.Post A.ptrBits} {wa : Bool} {stack : Nat}
   {leak : Option (Curry (sig.words A.ptrBits) (Mem → List Nat))}
 
-/-- Code verified against a contract that `Sig.contract` derives, whose
-frames and calls use at most `stack` bytes, run by `scrub`, which clears
-the granules `ks` of the `cs.sum = stack` bytes of stack below `rsp`:
-verified against the same contract, and without secret residue, if the
-postcondition reads the memory on return only within the buffers (`hpost`)
-and the code leaves the same bytes in both runs in the rest of that stack
-(`hres`, which `RTaint` derives from its analysis). Below the level `evex`,
-which resets MXCSR's flags itself (`mxFix`), the code may load MXCSR if two
-of its runs along the same trace from the same MXCSR leave the same MXCSR
-(`hmx`, `MxSame`, as `mxClass` shows of Intel's MCDT prologue and
-epilogue): the contract's runs have the same trace (`ConstantTime`), so it
-is then the same in both. -/
-theorem Verified.scrubM {c : Prog isa} {v f : VecLevel} {xs : List XReg} {ps gs : List Reg} {ks cs : List Nat}
+/-- `Verified.scrubM`, with the vector registers zeroed by a call if `cn`
+(`scrubWithB`), whose return address needs 8 bytes of the stack. -/
+theorem Verified.scrubMB (cn : Bool) {c : Prog isa} {v f : VecLevel} {xs : List XReg} {ps gs : List Reg} {ks cs : List Nat}
     (hA : ScrubAbi A)
     (h : Verified target c (sig.contract A pre post wa stack leak))
     (hsp : SpSafe c) (hd : c.x86_64Depth ≤ stack) (hcs : cs.sum = stack) (hst : stack + 8 < 2 ^ 64)
-    (hv : ∀ b ∈ cs, 0 < b ∧ b < 4096 ∧ b % 8 = 0)
+    (hcn : cn = true → 8 ≤ stack) (hv : ∀ b ∈ cs, 0 < b ∧ b < 4096 ∧ b % 8 = 0)
     (hlv : ∀ i ∈ instrs c, i.vecLevelR ≤ v.level)
     (hmx : f ≠ .evex → MxSame c)
     (hrb : sig.retBits A.ptrBits ≤ 32 ∨ sig.retBits A.ptrBits = 64)
@@ -1944,10 +2057,10 @@ theorem Verified.scrubM {c : Prog isa} {v f : VecLevel} {xs : List XReg} {ps gs 
     (hxs : (∀ x, x ∈ xs) ∨ ∀ i ∈ instrs c, writesVec i = false)
     (hxe : v = .evex → ∀ x, x ∈ xs) (hev : ∀ p : Addr, cs.sum ≤ p.toNat → EvexOk f ks cs p)
     (hgk : ∀ r ∈ scratchRegs, r ∉ gs → r ∉ ps → ∀ i ∈ instrs c, Taint.clobbers i r = false) :
-    Verified target (Impl.Scrub.X86_64.scrubWith v (sig.retBits A.ptrBits) xs ps gs ks cs c f)
+    Verified target (Impl.Scrub.X86_64.scrubWithB cn v (sig.retBits A.ptrBits) xs ps gs ks cs c f)
         (sig.contract A pre post wa stack leak) ∧
       ((∀ s₁ s₂, (sig.contract A pre post wa stack leak).pub s₁ s₂ → ∀ n ∈ UpperLock.inames c, s₁.syms n = s₂.syms n) →
-        NoResidueBut (Impl.Scrub.X86_64.kRegsOf c) (Impl.Scrub.X86_64.scrubWith v (sig.retBits A.ptrBits) xs ps gs ks cs c f)
+        NoResidueBut (Impl.Scrub.X86_64.kRegsOf c) (Impl.Scrub.X86_64.scrubWithB cn v (sig.retBits A.ptrBits) xs ps gs ks cs c f)
         (sig.contract A pre post wa stack leak) (sig.retBits A.ptrBits)) := by
   have hnps : ∀ r, r ∉ scratchRegs → r ∉ ps := fun r h h' => h (ht.psOk r h')
   have hngs : ∀ r, r ∉ scratchRegs → r ∉ gs := fun r h h' => h (ht.gsOk r h')
@@ -1966,20 +2079,22 @@ theorem Verified.scrubM {c : Prog isa} {v f : VecLevel} {xs : List XReg} {ps gs 
     · rw [hcs, hr]; exact h0
   -- The clearing's run.
   have tail : ∀ s t u s' t', (sig.contract A pre post wa stack leak).pre s → Exec isa c s t u →
-      Exec isa (Impl.Scrub.X86_64.scrubTail v (sig.retBits A.ptrBits) xs ps gs ks cs f) u t' s' →
-      ∃ m', t' = tailTr v gs ks cs (s.gpr .rsp) f ∧
-        s' = finState v (sig.retBits A.ptrBits) xs ps gs m' (fun n => u.unknowns (n + wipeK cs + mxK f)) u f ∧
+      Exec isa (Impl.Scrub.X86_64.scrubTailB cn v (sig.retBits A.ptrBits) xs ps gs ks cs f) u t' s' →
+      ∃ m', t' = callTr cn (s.gpr .rsp) ++ tailTr v gs ks cs (s.gpr .rsp) f ∧
+        s' = finState v (sig.retBits A.ptrBits) xs ps gs m' (fun n => u.unknowns (n + wipeK cs + mxK f + callK cn)) u f ∧
         (∀ x, ¬ (⟨s.gpr .rsp - BitVec.ofNat 64 stack, stack⟩ : Region).Contains x 1 → m' x = u.mem x) ∧
-        (∀ x, m' x = tailMem f ks cs (s.gpr .rsp) u.unknowns u.mem x) := by
+        (∀ x, m' x = tailMem f ks cs (s.gpr .rsp) (callSt cn u).unknowns (callSt cn u).mem x) := by
     intro s t u s' t' hs he het
     obtain ⟨-, -, hr, hl⟩ := run s t u hs he
-    obtain ⟨m', e, hm⟩ := tail_run v (sig.retBits A.ptrBits) cs ht u hv hl (hev _ hl)
+    obtain ⟨m', e, hm⟩ := tail_runB cn v (sig.retBits A.ptrBits) cs ht u hv hl (hev _ hl)
     obtain ⟨rfl, rfl⟩ := Exec.det het e
-    rw [hr] at hm
+    have hcf := callSt_frame cn u (fun h => hcs ▸ hcn h) (by omega_using [hst, hcs])
+    rw [hr] at hm hcf
     have ho : ∀ x, ¬ (⟨s.gpr .rsp - BitVec.ofNat 64 stack, stack⟩ : Region).Contains x 1 → m' x = u.mem x :=
-      fun x h => (hm x).trans (tailMem_frame f ks cs (s.gpr .rsp) u.unknowns u.mem
+      fun x h => (hm x).trans ((tailMem_frame f ks cs (s.gpr .rsp) (callSt cn u).unknowns (callSt cn u).mem
         (fun h' => (hev _ (hr ▸ hl) h').2.1) x fun r hr' => by
-          simp only [List.mem_singleton] at hr'; subst hr'; rw [hcs]; exact h)
+          simp only [List.mem_singleton] at hr'; subst hr'; rw [hcs]; exact h).trans
+        (hcf x fun r hr' => by simp only [List.mem_singleton] at hr'; subst hr'; rw [hcs]; exact h))
     exact ⟨m', by rw [hr], rfl, ho, hm⟩
   -- Buffers are not in the stack the clearing wipes.
   have outB : ∀ s, (sig.contract A pre post wa stack leak).pre s → ∀ x,
@@ -1994,12 +2109,14 @@ theorem Verified.scrubM {c : Prog isa} {v f : VecLevel} {xs : List XReg} {ps gs 
   · -- Correctness.
     obtain ⟨t, u, he, -⟩ := hcor s hs
     obtain ⟨ha, hq, hr, hl⟩ := run s t u hs he
-    obtain ⟨m', et, hm⟩ := tail_run v (sig.retBits A.ptrBits) cs ht u hv hl (hev _ hl)
-    rw [hr] at hm
+    obtain ⟨m', et, hm⟩ := tail_runB cn v (sig.retBits A.ptrBits) cs ht u hv hl (hev _ hl)
+    have hcf := callSt_frame cn u (fun h => hcs ▸ hcn h) (by omega_using [hst, hcs])
+    rw [hr] at hm hcf
     have hmo : ∀ x, ¬ (⟨s.gpr .rsp - BitVec.ofNat 64 stack, stack⟩ : Region).Contains x 1 → m' x = u.mem x :=
-      fun x h => (hm x).trans (tailMem_frame f ks cs (s.gpr .rsp) u.unknowns u.mem
+      fun x h => (hm x).trans ((tailMem_frame f ks cs (s.gpr .rsp) (callSt cn u).unknowns (callSt cn u).mem
         (fun h' => (hev _ (hr ▸ hl) h').2.1) x fun r hr' => by
-          simp only [List.mem_singleton] at hr'; subst hr'; rw [hcs]; exact h)
+          simp only [List.mem_singleton] at hr'; subst hr'; rw [hcs]; exact h).trans
+        (hcf x fun r hr' => by simp only [List.mem_singleton] at hr'; subst hr'; rw [hcs]; exact h))
     refine ⟨_, _, .seq he et, ⟨fun r hr' => ?_, ?_, ?_⟩, ?_⟩
     · have h1 : r ∉ scratchRegs := by revert hr'; revert r; decide
       have h2 : r ≠ .rax := by
@@ -2144,8 +2261,11 @@ theorem Verified.scrubM {c : Prog isa} {v f : VecLevel} {xs : List XReg} {ps gs 
         rw [finState_other.2.1, finState_other.2.2.1, rw₁.1, rw₁.2] at hx
         exact hx
       by_cases hb : (⟨s₁.gpr .rsp - BitVec.ofNat 64 stack, stack⟩ : Region).Contains x 1
-      · rw [ht₁ x, ht₂ x, ← hsp', hU]
-        exact tailMem_congr _ _ _ _ _ x fun hw => hres _ _ _ _ _ _ h₁ h₂ hp ho' hun (hsy _ _ hp) a₁ a₂ x hb hw
+      · obtain ⟨-, -, hr₁, -⟩ := run s₁ _ _ h₁ a₁
+        obtain ⟨-, -, hr₂, -⟩ := run s₂ _ _ h₂ a₂
+        rw [ht₁ x, ht₂ x, ← hsp', callSt_unknowns, callSt_unknowns, callSt_mem, callSt_mem, hr₁, hr₂, ← hsp', hU]
+        exact tailMem_congr _ _ _ _ _ x fun hw => callMem_congr _ _ _ x fun _ =>
+          hres _ _ _ _ _ _ h₁ h₂ hp ho' hun (hsy _ _ hp) a₁ a₂ x hb hw
       · have nd : ∀ sp : Addr, sp = s₁.gpr .rsp →
             ¬ (⟨sp - BitVec.ofNat 64 c.x86_64Depth, c.x86_64Depth⟩ : Region).Contains x 1 := by
           rintro sp rfl hc; exact hb (below_sub hd (by omega_using [hst]) x hc)
@@ -2160,6 +2280,43 @@ theorem Verified.scrubM {c : Prog isa} {v f : VecLevel} {xs : List XReg} {ps gs 
             · exact nw r (hwr ▸ hr)
             · simp only [List.mem_singleton] at hr; subst hr; exact nd _ hsp'.symm)]
         exact hm x hx'
+
+/-- Code verified against a contract that `Sig.contract` derives, whose
+frames and calls use at most `stack` bytes, run by `scrub`, which clears
+the granules `ks` of the `cs.sum = stack` bytes of stack below `rsp`:
+verified against the same contract, and without secret residue, if the
+postcondition reads the memory on return only within the buffers (`hpost`)
+and the code leaves the same bytes in both runs in the rest of that stack
+(`hres`, which `RTaint` derives from its analysis). Below the level `evex`,
+which resets MXCSR's flags itself (`mxFix`), the code may load MXCSR if two
+of its runs along the same trace from the same MXCSR leave the same MXCSR
+(`hmx`, `MxSame`, as `mxClass` shows of Intel's MCDT prologue and
+epilogue): the contract's runs have the same trace (`ConstantTime`), so it
+is then the same in both. -/
+theorem Verified.scrubM {c : Prog isa} {v f : VecLevel} {xs : List XReg} {ps gs : List Reg} {ks cs : List Nat}
+    (hA : ScrubAbi A)
+    (h : Verified target c (sig.contract A pre post wa stack leak))
+    (hsp : SpSafe c) (hd : c.x86_64Depth ≤ stack) (hcs : cs.sum = stack) (hst : stack + 8 < 2 ^ 64)
+    (hv : ∀ b ∈ cs, 0 < b ∧ b < 4096 ∧ b % 8 = 0)
+    (hlv : ∀ i ∈ instrs c, i.vecLevelR ≤ v.level)
+    (hmx : f ≠ .evex → MxSame c)
+    (hrb : sig.retBits A.ptrBits ≤ 32 ∨ sig.retBits A.ptrBits = 64)
+    (hpost : ∀ s u u', (sig.contract A pre post wa stack leak).pre s →
+      (sig.contract A pre post wa stack leak).post s u →
+      (∀ x, (∃ r ∈ s.rd ++ s.wr, r.Contains x 1) → u'.mem x = u.mem x) →
+      (u'.gpr .rax).setWidth (sig.retBits A.ptrBits) = (u.gpr .rax).setWidth (sig.retBits A.ptrBits) →
+      (sig.contract A pre post wa stack leak).post s u')
+    (hres : ResOk c (sig.contract A pre post wa stack leak) stack ks cs)
+    (ht : TailOk (sig.retBits A.ptrBits) xs ps gs ks)
+    (hxs : (∀ x, x ∈ xs) ∨ ∀ i ∈ instrs c, writesVec i = false)
+    (hxe : v = .evex → ∀ x, x ∈ xs) (hev : ∀ p : Addr, cs.sum ≤ p.toNat → EvexOk f ks cs p)
+    (hgk : ∀ r ∈ scratchRegs, r ∉ gs → r ∉ ps → ∀ i ∈ instrs c, Taint.clobbers i r = false) :
+    Verified target (Impl.Scrub.X86_64.scrubWith v (sig.retBits A.ptrBits) xs ps gs ks cs c f)
+        (sig.contract A pre post wa stack leak) ∧
+      ((∀ s₁ s₂, (sig.contract A pre post wa stack leak).pub s₁ s₂ → ∀ n ∈ UpperLock.inames c, s₁.syms n = s₂.syms n) →
+        NoResidueBut (Impl.Scrub.X86_64.kRegsOf c) (Impl.Scrub.X86_64.scrubWith v (sig.retBits A.ptrBits) xs ps gs ks cs c f)
+        (sig.contract A pre post wa stack leak) (sig.retBits A.ptrBits)) :=
+  Verified.scrubMB false hA h hsp hd hcs hst nofun hv hlv hmx hrb hpost hres ht hxs hxe hev hgk
 
 /-- `Verified.scrubM`, for code of `vecLevel` at most `v.level`, which below
 the level `evex` never loads MXCSR. -/
@@ -2351,6 +2508,42 @@ theorem scrubWith_spSafe {c : Prog isa} (v : VecLevel) (rb : Nat) (xs : List XRe
   rw [scrubWith, scrubTail]
   simp only [Code.all]
   rw [h, hv, hm, wipe_spSafe (gs.contains .rcx) v.wide ks cs, hg]
+  rfl
+
+/-- `scrubWithB` does not depend on `f` beyond `mxFix f`. -/
+theorem scrubWithB_mx (cn : Bool) (v : VecLevel) (rb : Nat) (xs : List XReg) (ps gs : List Reg) (ks cs : List Nat)
+    (c : Prog isa) {f f' : VecLevel} (hf : mxFix f = mxFix f') :
+    scrubWithB cn v rb xs ps gs ks cs c f = scrubWithB cn v rb xs ps gs ks cs c f' := by
+  cases cn <;> simp only [scrubWithB, scrubTailB, scrubTail, scrubTailC, hf]
+
+theorem scrubWithB_spSafe (cn : Bool) {c : Prog isa} (v : VecLevel) (rb : Nat) (xs : List XReg) (ps gs : List Reg)
+    (ks cs : List Nat) {f : VecLevel} (hps : ∀ r ∈ ps, r ∈ scratchRegs) (hgs : ∀ r ∈ gs, r ∈ scratchRegs)
+    (h : c.all (fun i => !isa.writesSp i) = true) :
+    (scrubWithB cn v rb xs ps gs ks cs c f).all (fun i => !isa.writesSp i) = true := by
+  cases cn
+  · exact scrubWith_spSafe v rb xs ps gs ks cs hps hgs h
+  have hx : (xs.map (zeroX v) ++ clearHigh v).all (fun i => !isa.writesSp i) = true := by
+    rw [List.all_append]
+    simp only [List.all_map, Bool.and_eq_true, List.all_eq_true]
+    exact ⟨fun x _ => by cases v <;> rfl, by cases v <;> decide⟩
+  have hp : (ps.map zeroR).all (fun i => !isa.writesSp i) = true := by
+    simp only [List.all_map, List.all_eq_true]
+    exact fun r hr => zeroR_spSafe r (hps r hr)
+  have hm : (mxFix f).all (fun i => !isa.writesSp i) = true := by cases f <;> rfl
+  have hg : (retFix rb ++ gs.map zeroR).all (fun i => !isa.writesSp i) = true := by
+    simp only [List.all_append, List.all_map, Bool.and_eq_true, List.all_eq_true]
+    refine ⟨?_, fun r hr => zeroR_spSafe r (hgs r hr)⟩
+    unfold retFix
+    split
+    · intro i hi; simp at hi; subst hi; rfl
+    · split
+      · intro i hi; simp at hi; subst hi; rfl
+      · split
+        · intro i hi; simp at hi; subst hi; rfl
+        · intro i hi; simp at hi
+  rw [scrubWithB, scrubTailB, scrubTailC]
+  simp only [Code.all]
+  rw [h, hx, hp, hm, wipe_spSafe (gs.contains .rcx) v.wide ks cs, hg]
   rfl
 
 /-! ## What `scrub` clears, from the code -/

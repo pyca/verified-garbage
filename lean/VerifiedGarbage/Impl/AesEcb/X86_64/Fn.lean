@@ -29,6 +29,6 @@ def plain (v : VecLevel) (b : Impl.Aes.X86_64.Blocks) : Prog isa :=
 it writes with `vg_zeroize`'s code `zCode`, named `zName`, as emitted. -/
 def wiped (v : VecLevel) (n : Nat) (b : Impl.Aes.X86_64.Blocks) (zName : String) (zCode : Prog isa) :
     Prog isa :=
-  scrubAll v 0 24 (Impl.CallWipe.X86_64.callWipe .r8 n b.name b.code zName zCode)
+  scrubAll (cn := false) v 0 24 (Impl.CallWipe.X86_64.callWipe .r8 n b.name b.code zName zCode)
 
 end VG.Impl.AesEcb.X86_64.Fn
