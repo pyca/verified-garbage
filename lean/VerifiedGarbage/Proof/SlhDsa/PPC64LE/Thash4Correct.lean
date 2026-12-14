@@ -1322,8 +1322,8 @@ theorem correct (hp : Thash4Pre shakeFam n σ) (hn : n ≤ 32) (hn8 : n % 8 = 0)
   refine WP.block_append (wp_ldL (a := W σ + BitVec.ofNat 64 oLr) (by decide) (by decide) (by rw [x21₆])
     (rw_work hp wr₆ (d := oLr) (k := 8) (by decide)) fun s₇ u₇ _ => wp_mtlr fun s₈ e₁ e₂ e₃ e₄ e₅ e₆ => wp_nil ?_)
   have lr₈ : s₈.lr = σ.lr := by rw [e₆, u₇.gpr, slr₆]
-  refine WP.mono (restores_ok hp 8 (Nat.le_refl _) s₈ (by rw [e₁, u₇.other _ (by decide), x21₆])
-    (by rw [e₄, u₇.wr, wr₆]) (by rw [e₂, u₇.mem]; exact sv₆)) fun s₉ ⟨a₉, k₉, m₉, r₉, w₉, p₉, l₉⟩ => ?_
+  refine WP.block_append (WP.mono (restores_ok hp 8 (Nat.le_refl _) s₈ (by rw [e₁, u₇.other _ (by decide), x21₆])
+    (by rw [e₄, u₇.wr, wr₆]) (by rw [e₂, u₇.mem]; exact sv₆)) fun s₉ ⟨a₉, k₉, m₉, r₉, w₉, p₉, l₉⟩ => ?_)
   refine wp_ldL (a := W σ + BitVec.ofNat 64 oSave) (by decide) (by decide)
     (by rw [k₉ _ fun i hi e => sreg_ne i hi e.symm, e₁, u₇.other _ (by decide), x21₆])
     (by rw [r₉, w₉, e₃, e₄, u₇.rd, u₇.wr, r₆, r₅, r₄, h₃.rd, wr₆]; exact rw_work hp rfl (d := oSave) (k := 8) (by decide))
