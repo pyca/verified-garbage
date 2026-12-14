@@ -6,6 +6,7 @@ public import VerifiedGarbage.Proof.MlDsa.X86_64.Message.SignVerified
 public import VerifiedGarbage.Proof.Framework.X86_64.ForwardCall
 public import VerifiedGarbage.Spec.MlDsa.PreparedKey
 import VerifiedGarbage.Proof.MlDsa.X86_64.Scrub
+public import VerifiedGarbage.Proof.MlDsa.MessageLocal
 import VerifiedGarbage.Proof.MlDsa.X86_64.Message.SignCall
 
 /-!
@@ -18,8 +19,8 @@ functions call too, by `ForwardCall.X86_64.forward 24 2`, which copies their
 two stack arguments: so they meet their contracts with `272 + 24 + 8 = 304`
 bytes of stack (`signMessageFwd_verifiedF`, `signMessagePreparedFwd_verifiedF`,
 from `Verified.forwardFns`). The contracts read the memory on entry only
-within the buffers (`post_entry`, `pre_entry`), as `forward` requires, since
-the copies and the return address are memory the callee's contract reads.
+within the buffers (`MessageLocal`), as `forward` requires, since the copies
+and the return address are memory the callee's contract reads.
 -/
 
 @[expose] public section
@@ -28,54 +29,7 @@ namespace VG.Proof.MlDsa.X86_64.Message
 
 open VG VG.X86_64 VG.Spec.MlDsa VG.Impl.MlDsa.X86_64.Message
 open VG.Proof.MlDsa.X86_64.Scrub (bytesAt_of)
-
-/-- The hedged postcondition, read from the memory on entry `m` within the
-buffers: `m₂` agreeing with `m` there gives the same. -/
-theorem post_entry (p : Params) {sk msg ctx rnd sig : BitVec 64} {ml cl : Nat} {m m₂ m' : Mem} {r : BitVec 32}
-    (e1 : Spec.Sha3.bytesAt m₂ sk p.skLen = Spec.Sha3.bytesAt m sk p.skLen)
-    (e2 : Spec.Sha3.bytesAt m₂ msg ml = Spec.Sha3.bytesAt m msg ml)
-    (e3 : Spec.Sha3.bytesAt m₂ ctx cl = Spec.Sha3.bytesAt m ctx cl)
-    (e4 : Spec.Sha3.bytesAt m₂ rnd 32 = Spec.Sha3.bytesAt m rnd 32)
-    (e5 : Spec.Sha3.bytesAt m₂ sig p.sigLen = Spec.Sha3.bytesAt m sig p.sigLen)
-    (h : match formatMessage (Spec.Sha3.bytesAt m ctx cl) (Spec.Sha3.bytesAt m msg ml) with
-      | none => r = 2 ∧ Spec.Sha3.bytesAt m' sig p.sigLen = Spec.Sha3.bytesAt m sig p.sigLen
-      | some M' => Outcome (fun b => signInternal p b (Spec.Sha3.bytesAt m sk p.skLen) M'
-          (Spec.Sha3.bytesAt m rnd 32)) r (Spec.Sha3.bytesAt m' sig p.sigLen)) :
-    match formatMessage (Spec.Sha3.bytesAt m₂ ctx cl) (Spec.Sha3.bytesAt m₂ msg ml) with
-      | none => r = 2 ∧ Spec.Sha3.bytesAt m' sig p.sigLen = Spec.Sha3.bytesAt m₂ sig p.sigLen
-      | some M' => Outcome (fun b => signInternal p b (Spec.Sha3.bytesAt m₂ sk p.skLen) M'
-          (Spec.Sha3.bytesAt m₂ rnd 32)) r (Spec.Sha3.bytesAt m' sig p.sigLen) := by
-  rw [e1, e2, e3, e4, e5]
-  exact h
-
-/-- The hedged postcondition, read from the memory on return `m₁` within the
-signature. -/
-theorem post_out (p : Params) {sk msg ctx rnd sig : BitVec 64} {ml cl : Nat} {m m₁ m₂ : Mem} {r : BitVec 32}
-    (e : Spec.Sha3.bytesAt m₂ sig p.sigLen = Spec.Sha3.bytesAt m₁ sig p.sigLen)
-    (h : match formatMessage (Spec.Sha3.bytesAt m ctx cl) (Spec.Sha3.bytesAt m msg ml) with
-      | none => r = 2 ∧ Spec.Sha3.bytesAt m₁ sig p.sigLen = Spec.Sha3.bytesAt m sig p.sigLen
-      | some M' => Outcome (fun b => signInternal p b (Spec.Sha3.bytesAt m sk p.skLen) M'
-          (Spec.Sha3.bytesAt m rnd 32)) r (Spec.Sha3.bytesAt m₁ sig p.sigLen)) :
-    match formatMessage (Spec.Sha3.bytesAt m ctx cl) (Spec.Sha3.bytesAt m msg ml) with
-      | none => r = 2 ∧ Spec.Sha3.bytesAt m₂ sig p.sigLen = Spec.Sha3.bytesAt m sig p.sigLen
-      | some M' => Outcome (fun b => signInternal p b (Spec.Sha3.bytesAt m sk p.skLen) M'
-          (Spec.Sha3.bytesAt m rnd 32)) r (Spec.Sha3.bytesAt m₂ sig p.sigLen) := by
-  rw [e]
-  exact h
-
-theorem len_le (x : BitVec 64) : (x.setWidth 64).toNat ≤ x.toNat := by rw [BitVec.setWidth_eq]
-
-/-- The hedged leak reads the memory only within the buffers. -/
-theorem leak_local (p : Params) {sk msg ctx rnd : BitVec 64} {ml cl : Nat} {m₁ m₂ : Mem}
-    (e1 : Spec.Sha3.bytesAt m₂ sk p.skLen = Spec.Sha3.bytesAt m₁ sk p.skLen)
-    (e2 : Spec.Sha3.bytesAt m₂ msg ml = Spec.Sha3.bytesAt m₁ msg ml)
-    (e3 : Spec.Sha3.bytesAt m₂ ctx cl = Spec.Sha3.bytesAt m₁ ctx cl)
-    (e4 : Spec.Sha3.bytesAt m₂ rnd 32 = Spec.Sha3.bytesAt m₁ rnd 32) :
-    signMessageLeak p (Spec.Sha3.bytesAt m₁ sk p.skLen) (Spec.Sha3.bytesAt m₁ msg ml)
-        (Spec.Sha3.bytesAt m₁ ctx cl) (Spec.Sha3.bytesAt m₁ rnd 32) =
-      signMessageLeak p (Spec.Sha3.bytesAt m₂ sk p.skLen) (Spec.Sha3.bytesAt m₂ msg ml)
-        (Spec.Sha3.bytesAt m₂ ctx cl) (Spec.Sha3.bytesAt m₂ rnd 32) := by
-  rw [e1, e2, e3, e4]
+open VG.Proof.MlDsa.MessageLocal (post_entry post_out len_le leak_local)
 
 /-- A state satisfying the precondition, with 304 bytes of stack. -/
 theorem signMessage_sat304 {p : Params} (hp : p ∈ params) :

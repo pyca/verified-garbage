@@ -1195,44 +1195,22 @@ bnez t2, 20b
 /// * `rnd` must be fresh random bytes (FIPS 204 §3.6.1), or 32 zero bytes for deterministic signing.
 /// * `scratch` is working space: on return it holds intermediate values, which the caller must destroy (FIPS 204 §3.6.3).
 /// * `sig` and `scratch` must not overlap each other, `sk`, `msg`, `ctx` or `rnd` (distinct Rust objects never do).
-/// * None of `sk`, `msg`, `ctx`, `rnd`, `sig` and `scratch` may overlap the 1184 bytes of stack below the stack pointer, or wrap around the end of the address space (no Rust object does).
+/// * None of `sk`, `msg`, `ctx`, `rnd`, `sig` and `scratch` may overlap the 1200 bytes of stack below the stack pointer, or wrap around the end of the address space (no Rust object does).
 #[unsafe(naked)]
 pub(crate) unsafe extern "C" fn vg_mldsa87_sign_message(sk: *const [u8; 4896], msg: *const u8, msg_len: usize, ctx: *const u8, ctx_len: usize, rnd: *const [u8; 32], sig: *mut [u8; 4627], scratch: *mut [u64; 18176]) -> u32 {
     core::arch::naked_asm!(
         r#".option push
 .option arch, +m, +c
-.base64 "E1OHAA=="
-beqz t1, 20f
-.base64 "CUU="
-j 21f
+.base64 "QREG5A=="
+call {vg_mldsa87_sign_message_core}
+.base64 "omBBAYFCEwEBtQqDyUM="
 20:
-.base64 "tzMCAJODA0DGkyO0gzgjuJM4I7wjOSOwMzsjtEM7I7hTOyO8YzsjsHM9I7SDPSO4EzwqhK6EMom2iTqKvopCi8aLHoyBQiMMXDyjDEw9gUIjMFwAIzRcACM4XAAjPFwAIzBcAiM0XAIjOFwCIzxcAiMwXAQjNFwEIzhcBCM8XAQjMFwGIzRcBiM4XAYjPFwGIzBcCCM0XAgjOFwIIzxcCCMwXAojNFwKIzhcCiM8XAojMFwMkwYEBAFGYoWTBYAIEwcABA=="
-call {vg_keccak_absorb}
-.base64 "kwaMPSqGYoWTBYAICUc="
-call {vg_keccak_absorb}
-.base64 "zoYqhmKFkwWACFKH"
-call {vg_keccak_absorb}
-.base64 "poYqhmKFkwWACEqH"
-call {vg_keccak_absorb}
-.base64 "KoZihZMFgAj9Rg=="
-call {vg_keccak_pad}
-.base64 "YoWTBYAIAUaTBow0EwcABA=="
-call {vg_keccak_squeeze}
-.base64 "IoWTBYw0Vobahl6H"
-call {vg_mldsa87_sign_core}
-.base64 "gzAMPQM0jDiDNAw5AzmMOYM5DDoDOow6gzoMOwM7jDuDOww8AzyMPA=="
-21:
-.base64 "gUITAQG2CoPJQw=="
-22:
 .base64 "IzBTACM0UwAjOFMAIzxTACMwUwIjNFMCIzhTAiM8UwITAwME/RM="
-bnez t2, 22b
-.base64 "IzBTACM0UwAjOFMAIzxTABMBAUoBJYFFAUaBRgFHgUcBSIFIgUIBQ4FDAU6BTgFPgU+CgA=="
+bnez t2, 20b
+.base64 "IzBTACM0UwAjOFMAIzxTACMwUwIjNFMCEwEBSwElgUUBRoFGAUeBRwFIgUiBQgFDgUMBToFOAU+BT4KA"
 .p2align 6
 .option pop"#,
-        vg_keccak_absorb = sym super::ed448::vg_keccak_absorb::vg_keccak_absorb,
-        vg_keccak_pad = sym super::ed448::vg_keccak_pad::vg_keccak_pad,
-        vg_keccak_squeeze = sym super::ed448::vg_keccak_squeeze::vg_keccak_squeeze,
-        vg_mldsa87_sign_core = sym super::mldsa87::vg_mldsa87_sign_core::vg_mldsa87_sign_core,
+        vg_mldsa87_sign_message_core = sym super::mldsa87::vg_mldsa87_sign_message_core::vg_mldsa87_sign_message_core,
     )
 }
 
@@ -1255,44 +1233,22 @@ bnez t2, 22b
 /// * `rnd` must be fresh random bytes (FIPS 204 §3.6.1), or 32 zero bytes for deterministic signing.
 /// * `scratch` is working space: on return it holds intermediate values, which the caller must destroy (FIPS 204 §3.6.3).
 /// * `sig` and `scratch` must not overlap each other, `sk`, `msg`, `ctx` or `rnd` (distinct Rust objects never do).
-/// * None of `sk`, `msg`, `ctx`, `rnd`, `sig` and `scratch` may overlap the 1184 bytes of stack below the stack pointer, or wrap around the end of the address space (no Rust object does).
+/// * None of `sk`, `msg`, `ctx`, `rnd`, `sig` and `scratch` may overlap the 1200 bytes of stack below the stack pointer, or wrap around the end of the address space (no Rust object does).
 #[unsafe(naked)]
 pub(crate) unsafe extern "C" fn vg_mldsa87_sign_message_prepared(sk: *const [u8; 28448], msg: *const u8, msg_len: usize, ctx: *const u8, ctx_len: usize, rnd: *const [u8; 32], sig: *mut [u8; 4627], scratch: *mut [u64; 18176]) -> u32 {
     core::arch::naked_asm!(
         r#".option push
 .option arch, +m, +c
-.base64 "E1OHAA=="
-beqz t1, 20f
-.base64 "CUU="
-j 21f
+.base64 "QREG5A=="
+call {vg_mldsa87_sign_message_prepared_core}
+.base64 "omBBAYFCEwEBtQqDyUM="
 20:
-.base64 "tzMCAJODA0DGkyO0gzgjuJM4I7wjOSOwMzsjtEM7I7hTOyO8YzsjsHM9I7SDPSO4EzwqhK6EMom2iTqKvopCi8aLHoyBQiMMXDyjDEw9gUIjMFwAIzRcACM4XAAjPFwAIzBcAiM0XAIjOFwCIzxcAiMwXAQjNFwEIzhcBCM8XAQjMFwGIzRcBiM4XAYjPFwGIzBcCCM0XAgjOFwIIzxcCCMwXAojNFwKIzhcCiM8XAojMFwMkwYEBAFGYoWTBYAIEwcABA=="
-call {vg_keccak_absorb}
-.base64 "kwaMPSqGYoWTBYAICUc="
-call {vg_keccak_absorb}
-.base64 "zoYqhmKFkwWACFKH"
-call {vg_keccak_absorb}
-.base64 "poYqhmKFkwWACEqH"
-call {vg_keccak_absorb}
-.base64 "KoZihZMFgAj9Rg=="
-call {vg_keccak_pad}
-.base64 "YoWTBYAIAUaTBow0EwcABA=="
-call {vg_keccak_squeeze}
-.base64 "IoWTBYw0Vobahl6H"
-call {vg_mldsa87_sign_prepared_core}
-.base64 "gzAMPQM0jDiDNAw5AzmMOYM5DDoDOow6gzoMOwM7jDuDOww8AzyMPA=="
-21:
-.base64 "gUITAQG2CoPJQw=="
-22:
 .base64 "IzBTACM0UwAjOFMAIzxTACMwUwIjNFMCIzhTAiM8UwITAwME/RM="
-bnez t2, 22b
-.base64 "IzBTACM0UwAjOFMAIzxTABMBAUoBJYFFAUaBRgFHgUcBSIFIgUIBQ4FDAU6BTgFPgU+CgA=="
+bnez t2, 20b
+.base64 "IzBTACM0UwAjOFMAIzxTACMwUwIjNFMCEwEBSwElgUUBRoFGAUeBRwFIgUiBQgFDgUMBToFOAU+BT4KA"
 .p2align 6
 .option pop"#,
-        vg_keccak_absorb = sym super::ed448::vg_keccak_absorb::vg_keccak_absorb,
-        vg_keccak_pad = sym super::ed448::vg_keccak_pad::vg_keccak_pad,
-        vg_keccak_squeeze = sym super::ed448::vg_keccak_squeeze::vg_keccak_squeeze,
-        vg_mldsa87_sign_prepared_core = sym super::mldsa87::vg_mldsa87_sign_prepared_core::vg_mldsa87_sign_prepared_core,
+        vg_mldsa87_sign_message_prepared_core = sym super::mldsa87::vg_mldsa87_sign_message_prepared_core::vg_mldsa87_sign_message_prepared_core,
     )
 }
 
@@ -1312,7 +1268,7 @@ bnez t2, 22b
 /// * `sk` must have been written by `vg_mldsa87_keygen`.
 /// * `scratch` is working space: on return it holds intermediate values, which the caller must destroy (FIPS 204 §3.6.3).
 /// * `sig` and `scratch` must not overlap each other, `sk`, `msg` or `ctx` (distinct Rust objects never do).
-/// * None of `sk`, `msg`, `ctx`, `sig` and `scratch` may overlap the 1184 bytes of stack below the stack pointer, or wrap around the end of the address space (no Rust object does).
+/// * None of `sk`, `msg`, `ctx`, `sig` and `scratch` may overlap the 1200 bytes of stack below the stack pointer, or wrap around the end of the address space (no Rust object does).
 #[unsafe(naked)]
 pub(crate) unsafe extern "C" fn vg_mldsa87_sign_message_deterministic(sk: *const [u8; 4896], msg: *const u8, msg_len: usize, ctx: *const u8, ctx_len: usize, sig: *mut [u8; 4627], scratch: *mut [u64; 18176]) -> u32 {
     core::arch::naked_asm!(
@@ -1320,38 +1276,16 @@ pub(crate) unsafe extern "C" fn vg_mldsa87_sign_message_deterministic(sk: *const
 .option arch, +m, +c
 .base64 "wog+iA=="
 lla a5, {VG_MLDSA_ZERO_RND}
-.base64 "E1OHAA=="
-beqz t1, 20f
-.base64 "CUU="
-j 21f
+.base64 "QREG5A=="
+call {vg_mldsa87_sign_message_core}
+.base64 "omBBAYFCEwEBtQqDyUM="
 20:
-.base64 "tzMCAJODA0DGkyO0gzgjuJM4I7wjOSOwMzsjtEM7I7hTOyO8YzsjsHM9I7SDPSO4EzwqhK6EMom2iTqKvopCi8aLHoyBQiMMXDyjDEw9gUIjMFwAIzRcACM4XAAjPFwAIzBcAiM0XAIjOFwCIzxcAiMwXAQjNFwEIzhcBCM8XAQjMFwGIzRcBiM4XAYjPFwGIzBcCCM0XAgjOFwIIzxcCCMwXAojNFwKIzhcCiM8XAojMFwMkwYEBAFGYoWTBYAIEwcABA=="
-call {vg_keccak_absorb}
-.base64 "kwaMPSqGYoWTBYAICUc="
-call {vg_keccak_absorb}
-.base64 "zoYqhmKFkwWACFKH"
-call {vg_keccak_absorb}
-.base64 "poYqhmKFkwWACEqH"
-call {vg_keccak_absorb}
-.base64 "KoZihZMFgAj9Rg=="
-call {vg_keccak_pad}
-.base64 "YoWTBYAIAUaTBow0EwcABA=="
-call {vg_keccak_squeeze}
-.base64 "IoWTBYw0Vobahl6H"
-call {vg_mldsa87_sign_core}
-.base64 "gzAMPQM0jDiDNAw5AzmMOYM5DDoDOow6gzoMOwM7jDuDOww8AzyMPA=="
-21:
-.base64 "gUITAQG2CoPJQw=="
-22:
 .base64 "IzBTACM0UwAjOFMAIzxTACMwUwIjNFMCIzhTAiM8UwITAwME/RM="
-bnez t2, 22b
-.base64 "IzBTACM0UwAjOFMAIzxTABMBAUoBJYFFAUaBRgFHgUcBSIFIgUIBQ4FDAU6BTgFPgU+CgA=="
+bnez t2, 20b
+.base64 "IzBTACM0UwAjOFMAIzxTACMwUwIjNFMCEwEBSwElgUUBRoFGAUeBRwFIgUiBQgFDgUMBToFOAU+BT4KA"
 .p2align 6
 .option pop"#,
-        vg_keccak_absorb = sym super::ed448::vg_keccak_absorb::vg_keccak_absorb,
-        vg_keccak_pad = sym super::ed448::vg_keccak_pad::vg_keccak_pad,
-        vg_keccak_squeeze = sym super::ed448::vg_keccak_squeeze::vg_keccak_squeeze,
-        vg_mldsa87_sign_core = sym super::mldsa87::vg_mldsa87_sign_core::vg_mldsa87_sign_core,
+        vg_mldsa87_sign_message_core = sym super::mldsa87::vg_mldsa87_sign_message_core::vg_mldsa87_sign_message_core,
         VG_MLDSA_ZERO_RND = sym super::consts::VG_MLDSA_ZERO_RND,
     )
 }
@@ -1373,7 +1307,7 @@ bnez t2, 22b
 /// * `*sk` holds private key material, which the caller must destroy (FIPS 204 §3.6.3).
 /// * `scratch` is working space: on return it holds intermediate values, which the caller must destroy (FIPS 204 §3.6.3).
 /// * `sig` and `scratch` must not overlap each other, `sk`, `msg` or `ctx` (distinct Rust objects never do).
-/// * None of `sk`, `msg`, `ctx`, `sig` and `scratch` may overlap the 1184 bytes of stack below the stack pointer, or wrap around the end of the address space (no Rust object does).
+/// * None of `sk`, `msg`, `ctx`, `sig` and `scratch` may overlap the 1200 bytes of stack below the stack pointer, or wrap around the end of the address space (no Rust object does).
 #[unsafe(naked)]
 pub(crate) unsafe extern "C" fn vg_mldsa87_sign_message_prepared_deterministic(sk: *const [u8; 28448], msg: *const u8, msg_len: usize, ctx: *const u8, ctx_len: usize, sig: *mut [u8; 4627], scratch: *mut [u64; 18176]) -> u32 {
     core::arch::naked_asm!(
@@ -1381,38 +1315,16 @@ pub(crate) unsafe extern "C" fn vg_mldsa87_sign_message_prepared_deterministic(s
 .option arch, +m, +c
 .base64 "wog+iA=="
 lla a5, {VG_MLDSA_ZERO_RND}
-.base64 "E1OHAA=="
-beqz t1, 20f
-.base64 "CUU="
-j 21f
+.base64 "QREG5A=="
+call {vg_mldsa87_sign_message_prepared_core}
+.base64 "omBBAYFCEwEBtQqDyUM="
 20:
-.base64 "tzMCAJODA0DGkyO0gzgjuJM4I7wjOSOwMzsjtEM7I7hTOyO8YzsjsHM9I7SDPSO4EzwqhK6EMom2iTqKvopCi8aLHoyBQiMMXDyjDEw9gUIjMFwAIzRcACM4XAAjPFwAIzBcAiM0XAIjOFwCIzxcAiMwXAQjNFwEIzhcBCM8XAQjMFwGIzRcBiM4XAYjPFwGIzBcCCM0XAgjOFwIIzxcCCMwXAojNFwKIzhcCiM8XAojMFwMkwYEBAFGYoWTBYAIEwcABA=="
-call {vg_keccak_absorb}
-.base64 "kwaMPSqGYoWTBYAICUc="
-call {vg_keccak_absorb}
-.base64 "zoYqhmKFkwWACFKH"
-call {vg_keccak_absorb}
-.base64 "poYqhmKFkwWACEqH"
-call {vg_keccak_absorb}
-.base64 "KoZihZMFgAj9Rg=="
-call {vg_keccak_pad}
-.base64 "YoWTBYAIAUaTBow0EwcABA=="
-call {vg_keccak_squeeze}
-.base64 "IoWTBYw0Vobahl6H"
-call {vg_mldsa87_sign_prepared_core}
-.base64 "gzAMPQM0jDiDNAw5AzmMOYM5DDoDOow6gzoMOwM7jDuDOww8AzyMPA=="
-21:
-.base64 "gUITAQG2CoPJQw=="
-22:
 .base64 "IzBTACM0UwAjOFMAIzxTACMwUwIjNFMCIzhTAiM8UwITAwME/RM="
-bnez t2, 22b
-.base64 "IzBTACM0UwAjOFMAIzxTABMBAUoBJYFFAUaBRgFHgUcBSIFIgUIBQ4FDAU6BTgFPgU+CgA=="
+bnez t2, 20b
+.base64 "IzBTACM0UwAjOFMAIzxTACMwUwIjNFMCEwEBSwElgUUBRoFGAUeBRwFIgUiBQgFDgUMBToFOAU+BT4KA"
 .p2align 6
 .option pop"#,
-        vg_keccak_absorb = sym super::ed448::vg_keccak_absorb::vg_keccak_absorb,
-        vg_keccak_pad = sym super::ed448::vg_keccak_pad::vg_keccak_pad,
-        vg_keccak_squeeze = sym super::ed448::vg_keccak_squeeze::vg_keccak_squeeze,
-        vg_mldsa87_sign_prepared_core = sym super::mldsa87::vg_mldsa87_sign_prepared_core::vg_mldsa87_sign_prepared_core,
+        vg_mldsa87_sign_message_prepared_core = sym super::mldsa87::vg_mldsa87_sign_message_prepared_core::vg_mldsa87_sign_message_prepared_core,
         VG_MLDSA_ZERO_RND = sym super::consts::VG_MLDSA_ZERO_RND,
     )
 }
@@ -1604,6 +1516,14 @@ bnez t2, 22b
 #[rustfmt::skip]
 #[path = "internal/vg_mldsa87_sign_core.rs"]
 pub(crate) mod vg_mldsa87_sign_core;
+
+#[rustfmt::skip]
+#[path = "internal/vg_mldsa87_sign_message_core.rs"]
+pub(crate) mod vg_mldsa87_sign_message_core;
+
+#[rustfmt::skip]
+#[path = "internal/vg_mldsa87_sign_message_prepared_core.rs"]
+pub(crate) mod vg_mldsa87_sign_message_prepared_core;
 
 #[rustfmt::skip]
 #[path = "internal/vg_mldsa87_sign_prepared_core.rs"]

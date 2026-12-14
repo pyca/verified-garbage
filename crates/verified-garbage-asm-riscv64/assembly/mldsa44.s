@@ -2612,119 +2612,16 @@ vg_mldsa44_sign_prepared:
 vg_mldsa44_sign_message:
 	.option push
 	.option arch, +m, +c
-	srli t1, a4, 8
-	beqz t1, 20f
-	addi a0, zero, 2
-	j 21f
-20:
-	lui t2, 19
-	addi t2, t2, 0
-	add t2, a7, t2
-	sd s0, 904(t2)
-	sd s1, 912(t2)
-	sd s2, 920(t2)
-	sd s3, 928(t2)
-	sd s4, 936(t2)
-	sd s5, 944(t2)
-	sd s6, 952(t2)
-	sd s7, 960(t2)
-	sd s8, 968(t2)
-	sd ra, 976(t2)
-	addi s0, a0, 0
-	addi s1, a1, 0
-	addi s2, a2, 0
-	addi s3, a3, 0
-	addi s4, a4, 0
-	addi s5, a5, 0
-	addi s6, a6, 0
-	addi s7, a7, 0
-	addi s8, t2, 0
+	addi sp, sp, -16
+	sd ra, 8(sp)
+	call {vg_mldsa44_sign_message_core}
+	ld ra, 8(sp)
+	addi sp, sp, 16
 	addi t0, zero, 0
-	sb t0, 984(s8)
-	sb s4, 985(s8)
-	addi t0, zero, 0
-	sd t0, 0(s8)
-	sd t0, 8(s8)
-	sd t0, 16(s8)
-	sd t0, 24(s8)
-	sd t0, 32(s8)
-	sd t0, 40(s8)
-	sd t0, 48(s8)
-	sd t0, 56(s8)
-	sd t0, 64(s8)
-	sd t0, 72(s8)
-	sd t0, 80(s8)
-	sd t0, 88(s8)
-	sd t0, 96(s8)
-	sd t0, 104(s8)
-	sd t0, 112(s8)
-	sd t0, 120(s8)
-	sd t0, 128(s8)
-	sd t0, 136(s8)
-	sd t0, 144(s8)
-	sd t0, 152(s8)
-	sd t0, 160(s8)
-	sd t0, 168(s8)
-	sd t0, 176(s8)
-	sd t0, 184(s8)
-	sd t0, 192(s8)
-	addi a3, s0, 64
-	addi a2, zero, 0
-	addi a0, s8, 0
-	addi a1, zero, 136
-	addi a4, zero, 64
-	call {vg_keccak_absorb}
-	addi a3, s8, 984
-	addi a2, a0, 0
-	addi a0, s8, 0
-	addi a1, zero, 136
-	addi a4, zero, 2
-	call {vg_keccak_absorb}
-	addi a3, s3, 0
-	addi a2, a0, 0
-	addi a0, s8, 0
-	addi a1, zero, 136
-	addi a4, s4, 0
-	call {vg_keccak_absorb}
-	addi a3, s1, 0
-	addi a2, a0, 0
-	addi a0, s8, 0
-	addi a1, zero, 136
-	addi a4, s2, 0
-	call {vg_keccak_absorb}
-	addi a2, a0, 0
-	addi a0, s8, 0
-	addi a1, zero, 136
-	addi a3, zero, 31
-	call {vg_keccak_pad}
-	addi a0, s8, 0
-	addi a1, zero, 136
-	addi a2, zero, 0
-	addi a3, s8, 840
-	addi a4, zero, 64
-	call {vg_keccak_squeeze}
-	addi a0, s0, 0
-	addi a1, s8, 840
-	addi a2, s5, 0
-	addi a3, s6, 0
-	addi a4, s7, 0
-	call {vg_mldsa44_sign_core}
-	ld ra, 976(s8)
-	ld s0, 904(s8)
-	ld s1, 912(s8)
-	ld s2, 920(s8)
-	ld s3, 928(s8)
-	ld s4, 936(s8)
-	ld s5, 944(s8)
-	ld s6, 952(s8)
-	ld s7, 960(s8)
-	ld s8, 968(s8)
-21:
-	addi t0, zero, 0
-	addi sp, sp, -1184
+	addi sp, sp, -1200
 	addi t1, sp, 0
 	addi t2, zero, 18
-22:
+20:
 	sd t0, 0(t1)
 	sd t0, 8(t1)
 	sd t0, 16(t1)
@@ -2735,12 +2632,14 @@ vg_mldsa44_sign_message:
 	sd t0, 56(t1)
 	addi t1, t1, 64
 	addi t2, t2, -1
-	bnez t2, 22b
+	bnez t2, 20b
 	sd t0, 0(t1)
 	sd t0, 8(t1)
 	sd t0, 16(t1)
 	sd t0, 24(t1)
-	addi sp, sp, 1184
+	sd t0, 32(t1)
+	sd t0, 40(t1)
+	addi sp, sp, 1200
 	addiw a0, a0, 0
 	addi a1, zero, 0
 	addi a2, zero, 0
@@ -2763,119 +2662,16 @@ vg_mldsa44_sign_message:
 vg_mldsa44_sign_message_prepared:
 	.option push
 	.option arch, +m, +c
-	srli t1, a4, 8
-	beqz t1, 20f
-	addi a0, zero, 2
-	j 21f
-20:
-	lui t2, 19
-	addi t2, t2, 0
-	add t2, a7, t2
-	sd s0, 904(t2)
-	sd s1, 912(t2)
-	sd s2, 920(t2)
-	sd s3, 928(t2)
-	sd s4, 936(t2)
-	sd s5, 944(t2)
-	sd s6, 952(t2)
-	sd s7, 960(t2)
-	sd s8, 968(t2)
-	sd ra, 976(t2)
-	addi s0, a0, 0
-	addi s1, a1, 0
-	addi s2, a2, 0
-	addi s3, a3, 0
-	addi s4, a4, 0
-	addi s5, a5, 0
-	addi s6, a6, 0
-	addi s7, a7, 0
-	addi s8, t2, 0
+	addi sp, sp, -16
+	sd ra, 8(sp)
+	call {vg_mldsa44_sign_message_prepared_core}
+	ld ra, 8(sp)
+	addi sp, sp, 16
 	addi t0, zero, 0
-	sb t0, 984(s8)
-	sb s4, 985(s8)
-	addi t0, zero, 0
-	sd t0, 0(s8)
-	sd t0, 8(s8)
-	sd t0, 16(s8)
-	sd t0, 24(s8)
-	sd t0, 32(s8)
-	sd t0, 40(s8)
-	sd t0, 48(s8)
-	sd t0, 56(s8)
-	sd t0, 64(s8)
-	sd t0, 72(s8)
-	sd t0, 80(s8)
-	sd t0, 88(s8)
-	sd t0, 96(s8)
-	sd t0, 104(s8)
-	sd t0, 112(s8)
-	sd t0, 120(s8)
-	sd t0, 128(s8)
-	sd t0, 136(s8)
-	sd t0, 144(s8)
-	sd t0, 152(s8)
-	sd t0, 160(s8)
-	sd t0, 168(s8)
-	sd t0, 176(s8)
-	sd t0, 184(s8)
-	sd t0, 192(s8)
-	addi a3, s0, 64
-	addi a2, zero, 0
-	addi a0, s8, 0
-	addi a1, zero, 136
-	addi a4, zero, 64
-	call {vg_keccak_absorb}
-	addi a3, s8, 984
-	addi a2, a0, 0
-	addi a0, s8, 0
-	addi a1, zero, 136
-	addi a4, zero, 2
-	call {vg_keccak_absorb}
-	addi a3, s3, 0
-	addi a2, a0, 0
-	addi a0, s8, 0
-	addi a1, zero, 136
-	addi a4, s4, 0
-	call {vg_keccak_absorb}
-	addi a3, s1, 0
-	addi a2, a0, 0
-	addi a0, s8, 0
-	addi a1, zero, 136
-	addi a4, s2, 0
-	call {vg_keccak_absorb}
-	addi a2, a0, 0
-	addi a0, s8, 0
-	addi a1, zero, 136
-	addi a3, zero, 31
-	call {vg_keccak_pad}
-	addi a0, s8, 0
-	addi a1, zero, 136
-	addi a2, zero, 0
-	addi a3, s8, 840
-	addi a4, zero, 64
-	call {vg_keccak_squeeze}
-	addi a0, s0, 0
-	addi a1, s8, 840
-	addi a2, s5, 0
-	addi a3, s6, 0
-	addi a4, s7, 0
-	call {vg_mldsa44_sign_prepared_core}
-	ld ra, 976(s8)
-	ld s0, 904(s8)
-	ld s1, 912(s8)
-	ld s2, 920(s8)
-	ld s3, 928(s8)
-	ld s4, 936(s8)
-	ld s5, 944(s8)
-	ld s6, 952(s8)
-	ld s7, 960(s8)
-	ld s8, 968(s8)
-21:
-	addi t0, zero, 0
-	addi sp, sp, -1184
+	addi sp, sp, -1200
 	addi t1, sp, 0
 	addi t2, zero, 18
-22:
+20:
 	sd t0, 0(t1)
 	sd t0, 8(t1)
 	sd t0, 16(t1)
@@ -2886,12 +2682,14 @@ vg_mldsa44_sign_message_prepared:
 	sd t0, 56(t1)
 	addi t1, t1, 64
 	addi t2, t2, -1
-	bnez t2, 22b
+	bnez t2, 20b
 	sd t0, 0(t1)
 	sd t0, 8(t1)
 	sd t0, 16(t1)
 	sd t0, 24(t1)
-	addi sp, sp, 1184
+	sd t0, 32(t1)
+	sd t0, 40(t1)
+	addi sp, sp, 1200
 	addiw a0, a0, 0
 	addi a1, zero, 0
 	addi a2, zero, 0
@@ -2917,119 +2715,16 @@ vg_mldsa44_sign_message_deterministic:
 	addi a7, a6, 0
 	addi a6, a5, 0
 	lla a5, {VG_MLDSA_ZERO_RND}
-	srli t1, a4, 8
-	beqz t1, 20f
-	addi a0, zero, 2
-	j 21f
-20:
-	lui t2, 19
-	addi t2, t2, 0
-	add t2, a7, t2
-	sd s0, 904(t2)
-	sd s1, 912(t2)
-	sd s2, 920(t2)
-	sd s3, 928(t2)
-	sd s4, 936(t2)
-	sd s5, 944(t2)
-	sd s6, 952(t2)
-	sd s7, 960(t2)
-	sd s8, 968(t2)
-	sd ra, 976(t2)
-	addi s0, a0, 0
-	addi s1, a1, 0
-	addi s2, a2, 0
-	addi s3, a3, 0
-	addi s4, a4, 0
-	addi s5, a5, 0
-	addi s6, a6, 0
-	addi s7, a7, 0
-	addi s8, t2, 0
+	addi sp, sp, -16
+	sd ra, 8(sp)
+	call {vg_mldsa44_sign_message_core}
+	ld ra, 8(sp)
+	addi sp, sp, 16
 	addi t0, zero, 0
-	sb t0, 984(s8)
-	sb s4, 985(s8)
-	addi t0, zero, 0
-	sd t0, 0(s8)
-	sd t0, 8(s8)
-	sd t0, 16(s8)
-	sd t0, 24(s8)
-	sd t0, 32(s8)
-	sd t0, 40(s8)
-	sd t0, 48(s8)
-	sd t0, 56(s8)
-	sd t0, 64(s8)
-	sd t0, 72(s8)
-	sd t0, 80(s8)
-	sd t0, 88(s8)
-	sd t0, 96(s8)
-	sd t0, 104(s8)
-	sd t0, 112(s8)
-	sd t0, 120(s8)
-	sd t0, 128(s8)
-	sd t0, 136(s8)
-	sd t0, 144(s8)
-	sd t0, 152(s8)
-	sd t0, 160(s8)
-	sd t0, 168(s8)
-	sd t0, 176(s8)
-	sd t0, 184(s8)
-	sd t0, 192(s8)
-	addi a3, s0, 64
-	addi a2, zero, 0
-	addi a0, s8, 0
-	addi a1, zero, 136
-	addi a4, zero, 64
-	call {vg_keccak_absorb}
-	addi a3, s8, 984
-	addi a2, a0, 0
-	addi a0, s8, 0
-	addi a1, zero, 136
-	addi a4, zero, 2
-	call {vg_keccak_absorb}
-	addi a3, s3, 0
-	addi a2, a0, 0
-	addi a0, s8, 0
-	addi a1, zero, 136
-	addi a4, s4, 0
-	call {vg_keccak_absorb}
-	addi a3, s1, 0
-	addi a2, a0, 0
-	addi a0, s8, 0
-	addi a1, zero, 136
-	addi a4, s2, 0
-	call {vg_keccak_absorb}
-	addi a2, a0, 0
-	addi a0, s8, 0
-	addi a1, zero, 136
-	addi a3, zero, 31
-	call {vg_keccak_pad}
-	addi a0, s8, 0
-	addi a1, zero, 136
-	addi a2, zero, 0
-	addi a3, s8, 840
-	addi a4, zero, 64
-	call {vg_keccak_squeeze}
-	addi a0, s0, 0
-	addi a1, s8, 840
-	addi a2, s5, 0
-	addi a3, s6, 0
-	addi a4, s7, 0
-	call {vg_mldsa44_sign_core}
-	ld ra, 976(s8)
-	ld s0, 904(s8)
-	ld s1, 912(s8)
-	ld s2, 920(s8)
-	ld s3, 928(s8)
-	ld s4, 936(s8)
-	ld s5, 944(s8)
-	ld s6, 952(s8)
-	ld s7, 960(s8)
-	ld s8, 968(s8)
-21:
-	addi t0, zero, 0
-	addi sp, sp, -1184
+	addi sp, sp, -1200
 	addi t1, sp, 0
 	addi t2, zero, 18
-22:
+20:
 	sd t0, 0(t1)
 	sd t0, 8(t1)
 	sd t0, 16(t1)
@@ -3040,12 +2735,14 @@ vg_mldsa44_sign_message_deterministic:
 	sd t0, 56(t1)
 	addi t1, t1, 64
 	addi t2, t2, -1
-	bnez t2, 22b
+	bnez t2, 20b
 	sd t0, 0(t1)
 	sd t0, 8(t1)
 	sd t0, 16(t1)
 	sd t0, 24(t1)
-	addi sp, sp, 1184
+	sd t0, 32(t1)
+	sd t0, 40(t1)
+	addi sp, sp, 1200
 	addiw a0, a0, 0
 	addi a1, zero, 0
 	addi a2, zero, 0
@@ -3071,119 +2768,16 @@ vg_mldsa44_sign_message_prepared_deterministic:
 	addi a7, a6, 0
 	addi a6, a5, 0
 	lla a5, {VG_MLDSA_ZERO_RND}
-	srli t1, a4, 8
-	beqz t1, 20f
-	addi a0, zero, 2
-	j 21f
-20:
-	lui t2, 19
-	addi t2, t2, 0
-	add t2, a7, t2
-	sd s0, 904(t2)
-	sd s1, 912(t2)
-	sd s2, 920(t2)
-	sd s3, 928(t2)
-	sd s4, 936(t2)
-	sd s5, 944(t2)
-	sd s6, 952(t2)
-	sd s7, 960(t2)
-	sd s8, 968(t2)
-	sd ra, 976(t2)
-	addi s0, a0, 0
-	addi s1, a1, 0
-	addi s2, a2, 0
-	addi s3, a3, 0
-	addi s4, a4, 0
-	addi s5, a5, 0
-	addi s6, a6, 0
-	addi s7, a7, 0
-	addi s8, t2, 0
+	addi sp, sp, -16
+	sd ra, 8(sp)
+	call {vg_mldsa44_sign_message_prepared_core}
+	ld ra, 8(sp)
+	addi sp, sp, 16
 	addi t0, zero, 0
-	sb t0, 984(s8)
-	sb s4, 985(s8)
-	addi t0, zero, 0
-	sd t0, 0(s8)
-	sd t0, 8(s8)
-	sd t0, 16(s8)
-	sd t0, 24(s8)
-	sd t0, 32(s8)
-	sd t0, 40(s8)
-	sd t0, 48(s8)
-	sd t0, 56(s8)
-	sd t0, 64(s8)
-	sd t0, 72(s8)
-	sd t0, 80(s8)
-	sd t0, 88(s8)
-	sd t0, 96(s8)
-	sd t0, 104(s8)
-	sd t0, 112(s8)
-	sd t0, 120(s8)
-	sd t0, 128(s8)
-	sd t0, 136(s8)
-	sd t0, 144(s8)
-	sd t0, 152(s8)
-	sd t0, 160(s8)
-	sd t0, 168(s8)
-	sd t0, 176(s8)
-	sd t0, 184(s8)
-	sd t0, 192(s8)
-	addi a3, s0, 64
-	addi a2, zero, 0
-	addi a0, s8, 0
-	addi a1, zero, 136
-	addi a4, zero, 64
-	call {vg_keccak_absorb}
-	addi a3, s8, 984
-	addi a2, a0, 0
-	addi a0, s8, 0
-	addi a1, zero, 136
-	addi a4, zero, 2
-	call {vg_keccak_absorb}
-	addi a3, s3, 0
-	addi a2, a0, 0
-	addi a0, s8, 0
-	addi a1, zero, 136
-	addi a4, s4, 0
-	call {vg_keccak_absorb}
-	addi a3, s1, 0
-	addi a2, a0, 0
-	addi a0, s8, 0
-	addi a1, zero, 136
-	addi a4, s2, 0
-	call {vg_keccak_absorb}
-	addi a2, a0, 0
-	addi a0, s8, 0
-	addi a1, zero, 136
-	addi a3, zero, 31
-	call {vg_keccak_pad}
-	addi a0, s8, 0
-	addi a1, zero, 136
-	addi a2, zero, 0
-	addi a3, s8, 840
-	addi a4, zero, 64
-	call {vg_keccak_squeeze}
-	addi a0, s0, 0
-	addi a1, s8, 840
-	addi a2, s5, 0
-	addi a3, s6, 0
-	addi a4, s7, 0
-	call {vg_mldsa44_sign_prepared_core}
-	ld ra, 976(s8)
-	ld s0, 904(s8)
-	ld s1, 912(s8)
-	ld s2, 920(s8)
-	ld s3, 928(s8)
-	ld s4, 936(s8)
-	ld s5, 944(s8)
-	ld s6, 952(s8)
-	ld s7, 960(s8)
-	ld s8, 968(s8)
-21:
-	addi t0, zero, 0
-	addi sp, sp, -1184
+	addi sp, sp, -1200
 	addi t1, sp, 0
 	addi t2, zero, 18
-22:
+20:
 	sd t0, 0(t1)
 	sd t0, 8(t1)
 	sd t0, 16(t1)
@@ -3194,12 +2788,14 @@ vg_mldsa44_sign_message_prepared_deterministic:
 	sd t0, 56(t1)
 	addi t1, t1, 64
 	addi t2, t2, -1
-	bnez t2, 22b
+	bnez t2, 20b
 	sd t0, 0(t1)
 	sd t0, 8(t1)
 	sd t0, 16(t1)
 	sd t0, 24(t1)
-	addi sp, sp, 1184
+	sd t0, 32(t1)
+	sd t0, 40(t1)
+	addi sp, sp, 1200
 	addiw a0, a0, 0
 	addi a1, zero, 0
 	addi a2, zero, 0
