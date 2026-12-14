@@ -306,6 +306,165 @@ theorem stop_ok (hL : L.Ok) {t : State} (hc : Ctx L g m₀ t) :
   WP.mono (movz_ok hL hc (d := .x12) (by decide) (n := 0) (by decide)) fun _ h =>
     ⟨h.ctx, h.mem, by rw [eval_nonzero, h.val]; rfl, h.keep _ (by decide)⟩
 
+/-! ## The byte of steps d to g -/
+
+/-- The byte `b` of steps d to g, in the frame (`fStep`). -/
+abbrev rekeyB {dn : Nat} {E : Impl.Ecdsa.AArch64.Cfg} (L : Lay dn E) (m : Mem) : BitVec 64 :=
+  m.readW (L.B + BitVec.ofNat 64 152) 64
+
+/-- Where `rekeyB` is. -/
+abbrev StepR {dn : Nat} {E : Impl.Ecdsa.AArch64.Cfg} (L : Lay dn E) : Region := ⟨L.B + BitVec.ofNat 64 152, 8⟩
+
+theorem stepZero_ok (hL : L.Ok) {t : State} (hc : Ctx L g m₀ t) :
+    WP isa (.block Cfg.stepZero) t fun t' => Ctx L g m₀ t' ∧
+      Frame [StepR L] t.mem t'.mem ∧ rekeyB L t'.mem = 0 := by
+  have w := hc.inFrW (d := 152) (n := 8) (by omega_arith) (by omega_arith)
+  refine Ctx.of_keep hL hc ?_ (by rfl) fun r hr => by
+    simp only [List.mem_singleton] at hr; subst hr; exact safe_low L (by omega_arith)
+  apply WP.of_runBlock
+  simp only [Cfg.stepZero, fStep, runBlock_cons, runStep_some, runBlock_nil, exec,
+    show 16 * 0 < Size.x.bits by decide, show (0 : Nat) < 4096 by decide, ite_true, addr, Size.bytes,
+    Nat.reduceMod, Nat.reduceMul, Nat.reduceLT, and_self, Option.bind_some, State.store, State.read,
+    Size.bits, BitVec.setWidth_eq, RegUpd.gpr_write, reduceCtorEq, ite_false, RegUpd.wr_write,
+    RegUpd.sp_write, RegUpd.mem_write, RegUpd.rd_write, hc.sp, BitVec.add_zero, Offset.add_add, Nat.reduceAdd, w,
+    write8, Option.some.injEq, exists_eq_left']
+  refine ⟨by atriv, by atriv, (Frame.refl _ _).writeW (List.mem_singleton_self _) _ (Region.contains_self _ _),
+    ?_⟩
+  simp only [rekeyB, Mem.readW_writeW_self64]
+  exact movz0
+
+/-- `b + 1` to the frame, and `x12 = b + 1 - 2`. -/
+theorem stepNext_ok (hL : L.Ok) {t : State} (hc : Ctx L g m₀ t) :
+    WP isa (.block Cfg.stepNext) t fun t' => Ctx L g m₀ t' ∧
+      Frame [StepR L] t.mem t'.mem ∧ rekeyB L t'.mem = rekeyB L t.mem + 1 ∧
+      t'.gpr .x12 = rekeyB L t.mem + 1 - 2 := by
+  have r := hc.inFr (d := 152) (by omega_arith) (by omega_arith)
+  have w := hc.inFrW (d := 152) (n := 8) (by omega_arith) (by omega_arith)
+  refine Ctx.of_keep hL hc ?_ (by rfl) fun r hr => by
+    simp only [List.mem_singleton] at hr; subst hr; exact safe_low L (by omega_arith)
+  apply WP.of_runBlock
+  simp only [Cfg.stepNext, fStep, runBlock_cons, runStep_some, runBlock_nil, exec, Nat.reduceMod, Nat.reduceLT,
+    and_self, ite_true, State.load, hc.sp, Offset.add_add, Nat.reduceAdd, r, Option.map_some, read8, State.read,
+    Size.bits, BitVec.setWidth_eq, show (1 : Nat) < 4096 by decide, show (2 : Nat) < 4096 by decide,
+    show (0 : Nat) < 4096 by decide,
+    RegUpd.gpr_write, RegUpd.sp_write, RegUpd.rd_write, RegUpd.wr_write, RegUpd.mem_write, reduceCtorEq,
+    ite_false, BitVec.add_zero, addr, Size.bytes, Nat.reduceMul, Option.bind_some, State.store, w, write8,
+    Option.some.injEq, exists_eq_left']
+  refine ⟨by atriv, by atriv, (Frame.refl _ _).writeW (List.mem_singleton_self _) _ (Region.contains_self _ _),
+    by simp only [rekeyB, Mem.readW_writeW_self64]; rfl, rfl⟩
+
+/-- `d ← b`, from the frame, as `movz` of `b` would. -/
+theorem exec_ldStep {u : State} (hc : Ctx L g m₀ u) {d : Reg} {b : Nat} (hb : b < 2 ^ 16)
+    (hs : rekeyB L u.mem = BitVec.ofNat 64 b) :
+    isa.exec (.ldrSp d fStep) u = isa.exec (.movz .x d (BitVec.ofNat 16 b) 0) u := by
+  have hr := hc.inFr (d := 152) (by omega_arith) (by omega_arith)
+  simp only [exec, fStep, State.load, BitVec.setWidth_eq, hc.sp, Offset.add_add, Nat.reduceAdd, Nat.reduceMod,
+    Nat.reduceLT, and_self, hr, ite_true, Option.map_some, read8, show 16 * 0 < Size.x.bits by decide, movz_val hb]
+  rw [show u.mem.readW (L.B + BitVec.ofNat 64 152) 64 = rekeyB L u.mem from rfl, hs]
+
+/-- The message `b ‖ d ‖ h` at `scratch + 16`, `b` from the frame. -/
+theorem msgStep_ok (hL : L.Ok) (hq : L.q = P.Q) {t : State} (hc : Ctx L g m₀ t) (h9 : t.gpr .x9 = L.scr)
+    (h10 : t.gpr .x10 = L.d) (h15 : t.gpr .x15 = L.B + BitVec.ofNat 64 16) {b : Nat} (hb : b < 2 ^ 16)
+    (hs : rekeyB L t.mem = BitVec.ofNat 64 b) :
+    WP isa (.block (cfgOf P).msgStep) t fun t' => Ctx L g m₀ t' ∧
+      Frame [⟨L.scr + BitVec.ofNat 64 16, 1 + 2 * P.Q⟩] t.mem t'.mem ∧
+      Spec.Sha256.bytesAt t'.mem (L.scr + BitVec.ofNat 64 16) (mlen P true) =
+        [BitVec.ofNat 8 b] ++ (Spec.Sha256.bytesAt t.mem L.d P.Q ++ hOf P L t.mem) := by
+  have H := msg_ok (P := P) hL hq hc h9 h10 h15 b true
+  rw [show (cfgOf P).msg b true = .movz .x .x11 (BitVec.ofNat 16 b) 0 :: (cfgOf P).msgStep.tail by
+    simp only [Cfg.msg, Cfg.msgStep, ite_true]; rfl, WP.block_cons_iff] at H
+  rw [show (cfgOf P).msgStep = .ldrSp .x11 fStep :: (cfgOf P).msgStep.tail from rfl, WP.block_cons_iff,
+    exec_ldStep hc hb hs]
+  simpa only [ite_true] using H
+
+/-- `K = HMAC_K(V ‖ b ‖ d ‖ h)`, from the states for `K` by `init` if `b = 0`, else restored. -/
+theorem hmacKStep_ok (hL : L.Ok) (hT : TabL P L) {t : State} (hc : Ctx L g m₀ t) {b : Nat} (hb : b < 2)
+    (hs : rekeyB L t.mem = BitVec.ofNat 64 b) (hS : b ≠ 0 → SavedK P L t.mem (kOf P L t.mem)) :
+    WP isa (cfgOf P).hmacKStep t fun t' =>
+      Ctx L g m₀ t' ∧ Frame (KVW L) t.mem t'.mem ∧ vOf P L t'.mem = vOf P L t.mem ∧
+      kOf P L t'.mem = P.mac (kOf P L t.mem)
+        (vOf P L t.mem ++ Spec.Sha256.bytesAt t.mem (L.scr + BitVec.ofNat 64 16) (1 + 2 * P.Q)) := by
+  unfold Cfg.hmacKStep
+  rw [show (cfgOf P).len = P.Q from rfl, WP.seq_iff, WP.seq_iff]
+  refine WP.mono (ldF_ok hL hc (d := .x12) (by decide) (o := fStep) (by simp only [fStep]; have := L.he; omega_arith)
+    rfl) fun u hu => ?_
+  have hm := hu.mem
+  have hx : u.gpr .x12 = BitVec.ofNat 64 b := hu.val.trans hs
+  have H := hmacKB_ok hL hT hu.ctx (len := 1 + 2 * P.Q) (by anums) (decide (b = 0))
+    (fun h => by rw [hm]; exact hS (by simpa using h))
+  rw [Cfg.hmacK, WP.seq_iff, hm] at H
+  obtain rfl | rfl : b = 0 ∨ b = 1 := by omega_arith
+  · exact WP.ite false (by rw [eval_nonzero, hx]; rfl) (fun h => nomatch h) fun _ => by simpa using H
+  · exact WP.ite true (by rw [eval_nonzero, hx]; rfl) (fun _ => by simpa using H) fun h => nomatch h
+
+theorem rekeyB_frame {ws : List Region} {m m' : Mem} (hf : Frame ws m m') (hd : ∀ r ∈ ws, (StepR L).Disjoint r) :
+    rekeyB L m' = rekeyB L m :=
+  hf.readW (Region.contains_self _ _) hd (by decide)
+
+theorem stepR_kvw (hL : L.Ok) : ∀ r ∈ KVW L, (StepR L).Disjoint r := by
+  have he := L.he
+  simp only [KVW, List.mem_cons, List.not_mem_nil, or_false]
+  rintro r (rfl | rfl)
+  · exact hL.stk_SCR (by omega_arith)
+  · exact Offset.disjoint_base _ (by omega_arith) (by omega_arith)
+
+/-- One of steps d–e and f–g, for `b = rekeyB`, then the next `b`. -/
+theorem rekeyStep_ok (hL : L.Ok) (hq : HOk P L) {t : State} (hc : Ctx L g m₀ t) {b : Nat} (hb : b < 2)
+    (hs : rekeyB L t.mem = BitVec.ofNat 64 b) (hS : b ≠ 0 → SavedK P L t.mem (kOf P L t.mem)) :
+    WP isa (cfgOf P).rekeyStep t fun t' => Ctx L g m₀ t' ∧ Frame (KVW L ++ [StepR L]) t.mem t'.mem ∧
+      kOf P L t'.mem = P.mac (kOf P L t.mem) (vOf P L t.mem ++ [BitVec.ofNat 8 b] ++
+        (Spec.Sha256.bytesAt t.mem L.d P.Q ++ hOf P L t.mem)) ∧
+      vOf P L t'.mem = P.mac (kOf P L t'.mem) (vOf P L t.mem) ∧ SavedK P L t'.mem (kOf P L t'.mem) ∧
+      rekeyB L t'.mem = BitVec.ofNat 64 (b + 1) ∧ isa.eval (.nonzero .x .x12) t' = some (decide (b = 0)) := by
+  have hT := hq.2
+  have he := L.he
+  unfold Cfg.rekeyStep
+  refine WP.seq (WP.mono (ptrs_ok hL hc) fun p ⟨hcp, hmp, h9p, h10p, h15p⟩ => ?_)
+  rw [← hmp] at hS hs ⊢
+  refine WP.seq (WP.mono (msgStep_ok (P := P) hL hq.1 hcp h9p h10p h15p (by omega_arith) hs)
+    fun u ⟨hcu, hfu, hbu⟩ => ?_)
+  have hsafe : Region.Disjoint ⟨L.B + BitVec.ofNat 64 16, 128⟩ ⟨L.scr + BitVec.ofNat 64 16, 1 + 2 * P.Q⟩ :=
+    hL.stk_scr (by anums) (by anums)
+  have hku : kOf P L u.mem = kOf P L p.mem := bytesAt_frame hfu (fun r hr => by
+    simp only [List.mem_singleton] at hr; subst hr
+    exact hsafe.sub_left (Offset.sub _ (by omega_using []) (by anums))) (by anums)
+  have hvu : vOf P L u.mem = vOf P L p.mem := bytesAt_frame hfu (fun r hr => by
+    simp only [List.mem_singleton] at hr; subst hr
+    exact hsafe.sub_left (Offset.sub _ (by omega_using []) (by anums))) (by anums)
+  have hSu : b ≠ 0 → SavedK P L u.mem (kOf P L u.mem) := fun h => hku ▸ (hS h).frame hfu fun r hr => by
+    simp only [List.mem_singleton] at hr; subst hr
+    exact Offset.disjoint _ (by anums) (by anums) (by anums)
+  have hsu : rekeyB L u.mem = BitVec.ofNat 64 b := (rekeyB_frame hfu fun r hr => by
+    simp only [List.mem_singleton] at hr; subst hr; exact hL.stk_scr (by omega_arith) (by anums)).trans hs
+  refine WP.seq (WP.mono (hmacKStep_ok (P := P) hL hT hcu hb hsu hSu) fun w ⟨hcw, hfw, hvw, hkw⟩ => ?_)
+  refine WP.seq (WP.mono (hmacVS_ok hL hT hcw) fun x ⟨hcx, hfx, hkx, hvx, hsx⟩ => ?_)
+  have hsx' : rekeyB L x.mem = BitVec.ofNat 64 b :=
+    (rekeyB_frame hfx (stepR_kvw hL)).trans ((rekeyB_frame hfw (stepR_kvw hL)).trans hsu)
+  refine WP.mono (stepNext_ok hL hcx) fun t' ⟨hc', hf', hs', h12⟩ => ?_
+  have hd' : ∀ {o n : Nat}, 16 ≤ o → o + n ≤ 152 → ∀ r ∈ [StepR L], Region.Disjoint ⟨L.B + BitVec.ofNat 64 o, n⟩ r :=
+    fun ho hn r hr => by
+      simp only [List.mem_singleton] at hr; subst hr
+      exact Offset.disjoint _ (.inl hn) (by omega_arith) (by omega_arith)
+  have hk' : kOf P L t'.mem = kOf P L x.mem := bytesAt_frame hf' (hd' (by decide) (by anums)) (by anums)
+  have hv' : vOf P L t'.mem = vOf P L x.mem := bytesAt_frame hf' (hd' (by decide) (by anums)) (by anums)
+  refine ⟨hc', ?_, ?_, ?_, ?_, ?_, ?_⟩
+  · refine (((hfu.sub (kvw_of fun r hr => by
+      simp only [List.mem_singleton] at hr; subst hr
+      exact .inl (Offset.sub_base _ (by anums)))).trans hfw).trans hfx).sub
+        (fun r hr => ⟨r, List.mem_append_left _ hr, fun _ h => h⟩) |>.trans
+      (hf'.sub fun r hr => ⟨r, List.mem_append_right _ hr, fun _ h => h⟩)
+  · rw [hk', hkx, hkw, hku, hvu, show 1 + 2 * P.Q = mlen P true from rfl, hbu, List.append_assoc]
+  · rw [hv', hk', hvx, hkx, hvw, hvu]
+  · rw [hk']
+    exact hsx.frame hf' fun r hr => by
+      simp only [List.mem_singleton] at hr; subst hr; exact (hL.stk_scr (by omega_arith) (by anums)).symm
+  · rw [hs', hsx']
+    obtain rfl | rfl : b = 0 ∨ b = 1 := by omega_arith
+    all_goals rfl
+  · rw [eval_nonzero, h12, hsx']
+    obtain rfl | rfl : b = 0 ∨ b = 1 := by omega_arith
+    all_goals rfl
+
 end VG.Proof.Ecdsa.Rfc6979.AArch64
 
 end
