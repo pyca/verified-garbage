@@ -86,10 +86,14 @@ call {vg_sha512_finalize_core}
 call {vg_ed25519_scalar_reduce}
 .base64 "E4ULApOFDQQThg0G7oZqhw=="
 call {vg_ed25519_scalar_mul_add}
-.base64 "g7ANEYO0DQ6Du40OA7wND4O8jQ8DvQ0Qg72NEAqPgU8jMP8BIzT/ASM4/wEjPP8BIzD/AyM0/wMjOP8DIzz/AyMw/wUjNP8FIzj/BSM8/wUjMP8HIzT/ByM4/wcjPP8HIzD/CSM0/wkjOP8JIzz/CSMw/wsjNP8LIzj/CyM8/wsjMP8NIzT/DSM4/w0jPP8NFWGBQkFxCoOdQw=="
+.base64 "g7ANEYO0DQ6Du40OA7wND4O8jQ8DvQ0Qg72NEAqPgU+TDg8M"
 20:
+.base64 "IzD/ASM0/wEjOP8BIzz/ASMw/wMjNP8DIzj/AyM8/wMTDw8E"
+bne t5, t4, 20b
+.base64 "IzD/ASM0/wEjOP8BIzz/ARVhgUJBcQqDnUM="
+21:
 .base64 "IzBTACM0UwAjOFMAIzxTACMwUwIjNFMCIzhTAiM8UwITAwME/RM="
-bnez t2, 20b
+bnez t2, 21b
 .base64 "IzBTACM0UwAjOFMAIzxTACMwUwIjNFMCfWEBRYFFAUaBRgFHgUcBSIFIgUIBQ4FDAU6BTgFPgU+CgA=="
 .p2align 6
 .option pop"#,

@@ -362,6 +362,8 @@ vg_ed25519_sign_expanded:
 	ld s11, 264(s11)
 	addi t5, sp, 0
 	addi t6, zero, 0
+	addi t4, t5, 192
+20:
 	sd t6, 0(t5)
 	sd t6, 8(t5)
 	sd t6, 16(t5)
@@ -370,32 +372,18 @@ vg_ed25519_sign_expanded:
 	sd t6, 40(t5)
 	sd t6, 48(t5)
 	sd t6, 56(t5)
-	sd t6, 64(t5)
-	sd t6, 72(t5)
-	sd t6, 80(t5)
-	sd t6, 88(t5)
-	sd t6, 96(t5)
-	sd t6, 104(t5)
-	sd t6, 112(t5)
-	sd t6, 120(t5)
-	sd t6, 128(t5)
-	sd t6, 136(t5)
-	sd t6, 144(t5)
-	sd t6, 152(t5)
-	sd t6, 160(t5)
-	sd t6, 168(t5)
-	sd t6, 176(t5)
-	sd t6, 184(t5)
-	sd t6, 192(t5)
-	sd t6, 200(t5)
-	sd t6, 208(t5)
-	sd t6, 216(t5)
+	addi t5, t5, 64
+	bne t5, t4, 20b
+	sd t6, 0(t5)
+	sd t6, 8(t5)
+	sd t6, 16(t5)
+	sd t6, 24(t5)
 	addi sp, sp, 288
 	addi t0, zero, 0
 	addi sp, sp, -496
 	addi t1, sp, 0
 	addi t2, zero, 7
-20:
+21:
 	sd t0, 0(t1)
 	sd t0, 8(t1)
 	sd t0, 16(t1)
@@ -406,7 +394,7 @@ vg_ed25519_sign_expanded:
 	sd t0, 56(t1)
 	addi t1, t1, 64
 	addi t2, t2, -1
-	bnez t2, 20b
+	bnez t2, 21b
 	sd t0, 0(t1)
 	sd t0, 8(t1)
 	sd t0, 16(t1)
