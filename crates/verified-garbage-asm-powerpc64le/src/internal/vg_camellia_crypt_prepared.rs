@@ -11,7 +11,7 @@
 #[unsafe(naked)]
 pub(crate) unsafe extern "C" fn vg_camellia_crypt_prepared() {
     core::arch::naked_asm!(
-        r#".base64 "eCOIfKYCCHyQDAj4gAvI+YgL6PmQCwj6mAso+qALSPqoC2j6sAuI+rgLqPrAC8j6yAvo+tALCPvYCyj74AtI++gLaPvwC4j7+Auo+wAMyPsIDOj77v/DOgAANig="
+        r#".base64 "pgKofHgjiHyAC8j5iAvo+ZALCPqYCyj6oAtI+qgLaPqwC4j6uAuo+sALyPrIC+j60AsI+9gLKPvgC0j76Ato+/ALiPv4C6j7AAzI+wgM6Pvu/8M6AAA2KA=="
 beq %cr0, 20f
 .base64 "AAvoOA=="
 b 21f
@@ -40,7 +40,7 @@ bne %cr0, 22b
 bl {vg_camellia_from_bs}
 .base64 "GAzI+SgM6Pk4DAj6SAwo+lgMSPpoDGj6eAyI+ogMqPpAAsjpSALo6VACCOpYAijqYAJI6mgCaOpwAojqeAKo6gAAxOp4ss59CADE6niy730QAMTqeLIQfhgAxOp4sjF+IADE6niyUn4oAMTqeLJzfjAAxOp4spR+OADE6niytX4="
 bl {vg_camellia_from_bs}
-.base64 "EAzI+SAM6PkwDAj6QAwo+lAMSPpgDGj6cAyI+oAMqPqAC8jpiAvo6ZALCOqYCyjqoAtI6qgLaOqwC4jquAuo6sALyOrIC+jq0AsI69gLKOvgC0jr6Ato6/ALiOv4C6jrAAzI6wgM6OuQDAjopgMIfCAAgE4=""#,
+.base64 "EAzI+SAM6PkwDAj6QAwo+lAMSPpgDGj6cAyI+oAMqPqAC8jpiAvo6ZALCOqYCyjqoAtI6qgLaOqwC4jquAuo6sALyOrIC+jq0AsI69gLKOvgC0jr6Ato6/ALiOv4C6jrAAzI6wgM6OumA6h8IACATg==""#,
         vg_camellia_to_bs = sym crate::camellia::vg_camellia_to_bs::vg_camellia_to_bs,
         vg_camellia_from_bs = sym crate::camellia::vg_camellia_from_bs::vg_camellia_from_bs,
     )

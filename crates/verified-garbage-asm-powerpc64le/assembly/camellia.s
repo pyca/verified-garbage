@@ -7,10 +7,9 @@
 vg_camellia_expand_key:
 	stdu %r1, -3344(%r1)
 	addi %r6, %r1, 32
+	mflr %r10
 	or %r8, %r6, %r6
 	or %r6, %r4, %r4
-	mflr %r0
-	std %r0, 3216(%r8)
 	std %r14, 2944(%r8)
 	std %r15, 2952(%r8)
 	std %r16, 2960(%r8)
@@ -1673,8 +1672,7 @@ vg_camellia_expand_key:
 	ld %r29, 3064(%r8)
 	ld %r30, 3072(%r8)
 	ld %r31, 3080(%r8)
-	ld %r0, 3216(%r8)
-	mtlr %r0
+	mtlr %r10
 	addi %r12, %r1, 32
 	li %r0, 0
 	std %r0, 0(%r12)

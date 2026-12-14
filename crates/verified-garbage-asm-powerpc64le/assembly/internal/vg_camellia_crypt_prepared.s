@@ -5,9 +5,8 @@
 // gives.
 
 vg_camellia_crypt_prepared:
+	mflr %r5
 	or %r8, %r4, %r4
-	mflr %r0
-	std %r0, 3216(%r8)
 	std %r14, 2944(%r8)
 	std %r15, 2952(%r8)
 	std %r16, 2960(%r8)
@@ -1275,6 +1274,5 @@ vg_camellia_crypt_prepared:
 	ld %r29, 3064(%r8)
 	ld %r30, 3072(%r8)
 	ld %r31, 3080(%r8)
-	ld %r0, 3216(%r8)
-	mtlr %r0
+	mtlr %r5
 	blr
