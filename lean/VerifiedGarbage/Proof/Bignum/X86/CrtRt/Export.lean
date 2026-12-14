@@ -46,8 +46,8 @@ theorem subMod_value {a b M W D T : Nat} {c₁ c₂ : Bool} (ha : a < M) (hb : b
 section
 variable {s : State} {base : Addr} {bytes len : Nat} {args : Nat → BitVec 32} {c : Ctx} {M : Nat}
 
-theorem subMod_raw (C : CtxOk Ex base bytes len args c M s) :
-    WP isa (subMod c 7 6 5) s fun u =>
+theorem subMod_raw {lp : Bool} (C : CtxOk Ex base bytes len args c M s) :
+    WP isa (subMod c 7 6 5 lp) s fun u =>
       CtxOk Ex base bytes len args c M u ∧ Frame (frameR base (s.gpr .esp) (subR len c)) s.mem u.mem ∧
       (sv s.mem base len c 6 < M → sv s.mem base len c 5 < M →
         sv u.mem base len c 7 = (sv s.mem base len c 6 + M - sv s.mem base len c 5) % M) ∧
@@ -76,7 +76,7 @@ theorem subMod_raw (C : CtxOk Ex base bytes len args c M s) :
     (by rw [cb1]; exact .inr (by omega_arith))) fun u₁ ⟨O₁, _, ⟨c₁, k₁, V₁⟩, K₁⟩ => ?_)
   rw [cb1] at O₁
   rw [cw1] at V₁
-  obtain h₁ := h.keep K₁ (by decide) (by decide) (O₁.mono (Nat.zero_le _) (by omega_arith))
+  obtain h₁ := h.keepF K₁ (by decide) (by decide) O₁ (by simp <;> omega_arith)
   refine WP.seq (wp_storeS (h₁.scratch.ea (d := maskOff) (by omega_arith))
     (h₁.scratch.write (d := maskOff) (n := 4) (by omega_arith)) fun u₂ m₂ => WP.block_nil ?_)
   obtain O₂ : Outside base maskOff 4 u₁.mem u₂.mem := by rw [m₂.mem]; exact writeW32_outside _ _ _ (by omega_arith)
@@ -88,13 +88,19 @@ theorem subMod_raw (C : CtxOk Ex base bytes len args c M s) :
     (by rw [cb1]; exact .inr (by omega_arith))) fun u₃ ⟨O₃, _, ⟨c₂, _, V₃⟩, K₃⟩ => ?_)
   rw [cb1] at O₃
   rw [cw1] at V₃
-  obtain h₃ := h₂.keep K₃ (by decide) (by decide) (O₃.mono (Nat.zero_le _) (by omega_arith))
+  obtain e₂ : u₂.gpr .esp = s.gpr .esp := ((m₂.keeps []).1 .esp (by decide)).trans (K₁.1 .esp (by decide))
+  rw [e₂] at O₃
+  obtain h₃ := h₂.keepF K₃ (by decide) (by decide) (by rw [e₂]; exact O₃) (by simp <;> omega_arith)
   -- The borrow back, and the selection.
   refine WP.seq (wp_movS (readSrc_sc h₃.scratch (d := maskOff) (by omega_arith)) fun u₄ a₄ _ => WP.block_nil ?_)
   obtain h₄ := h₃.regs a₄.keeps a₄.mem
   obtain ecx₄ : u₄.gpr .ecx = cmask c₁ := by
     rw [a₄.gpr, ← A₂]
-    exact BitVec.eq_of_toNat_eq (O₃.w32 (d := maskOff) (.inl (by omega_arith)) (by omega_arith))
+    have e := frameR_val32 O₃ h.room nw (d := maskOff) (k := 1) (by omega_arith)
+      (by simp <;> omega_arith) (by simp <;> omega_arith)
+    obtain e' : w32 u₃.mem base maskOff = w32 u₂.mem base maskOff := by
+      simpa only [val32, w32, Nat.mul_zero, Nat.add_zero] using e
+    exact BitVec.eq_of_toNat_eq e'
   refine WP.mono (select_ok h₄ (x := .slot c 1) (d := .slot c 7) (one_ok c) (by rw [cb1]; omega_arith)
     (by rw [cb1]; omega_arith) (by rw [cb1]; exact .inr (by omega_arith)) ecx₄) fun u ⟨O₅, V₅, K₅⟩ => ?_
   rw [cb1] at O₅
@@ -103,33 +109,34 @@ theorem subMod_raw (C : CtxOk Ex base bytes len args c M s) :
   obtain A : val32 u₂.mem base (lo len (.slot c 7)) (cwc len c) = val32 u₁.mem base (lo len (.slot c 7)) (cwc len c) :=
     O₂.val32 (.inr (by omega_arith)) (by omega_arith)
   obtain M₂ : val32 u₂.mem base (lo len (.slot c 0)) (cwc len c) = M := by
-    rw [O₂.val32 (.inr (by omega_arith)) (by omega_arith), O₁.val32 (.inl (by omega_arith)) (by omega_arith)]
+    rw [O₂.val32 (.inr (by omega_arith)) (by omega_arith),
+      frameR_val32 O₁ h.room nw (by omega_arith) (by simp <;> omega_arith) (by simp <;> omega_arith)]
     obtain hm := C.mod; simp only [sv] at hm; exact hm
   obtain D₃ : val32 u₃.mem base (lo len (.slot c 7)) (cwc len c) = val32 u₁.mem base (lo len (.slot c 7)) (cwc len c) := by
-    rw [O₃.val32 (.inr (by omega_arith)) (by omega_arith), A]
+    rw [frameR_val32 O₃ h.room nw (by omega_arith) (by simp <;> omega_arith) (by simp <;> omega_arith), A]
   rw [A, M₂] at V₃
   rw [D₃] at V₅
   refine ⟨?_, ?_, fun ha hb => ?_, ?_⟩
   · refine C.keepF2 (regs := [.eax, .ebx, .ecx, .edx, .ebp]) ?_ (by decide) (by decide) (ws := subR len c) ?_ ?_ ?_
     · exact ((((K₁.mono (by decide)).trans ((m₂.keeps []).mono (by decide))).trans (K₃.mono (by decide))).trans
         (a₄.keeps.mono (by decide))).trans (K₅.mono (by decide))
-    · exact ((((frameR_of_outside O₁ (by omega_arith) (by simp)).trans (frameR_of_outside O₂ (by omega_arith) (by simp))).trans
-        (frameR_of_outside O₃ (by omega_arith) (by simp))).trans (by rw [← a₄.mem]; exact frameR_of_outside O₅ (by omega_arith) (by simp)))
+    · exact ((((frameR_mono O₁ (by simp)).trans (frameR_of_outside O₂ (by omega_arith) (by simp))).trans
+        (frameR_mono O₃ (by simp))).trans (by rw [← a₄.mem]; exact frameR_of_outside O₅ (by omega_arith) (by simp)))
     · intro p hp; simp only [subR, List.mem_cons, List.not_mem_nil, or_false] at hp
       rcases hp with rfl | rfl | rfl <;> dsimp only <;> omega_arith
     · intro p hp; simp only [subR, List.mem_cons, List.not_mem_nil, or_false] at hp
       rcases hp with rfl | rfl | rfl <;> dsimp only <;> omega_arith
-  · exact (((frameR_of_outside O₁ (by omega_arith) (by simp)).trans (frameR_of_outside O₂ (by omega_arith) (by simp))).trans
-      (frameR_of_outside O₃ (by omega_arith) (by simp))).trans (by rw [← a₄.mem]; exact frameR_of_outside O₅ (by omega_arith) (by simp))
+  · exact (((frameR_mono O₁ (by simp)).trans (frameR_of_outside O₂ (by omega_arith) (by simp))).trans
+      (frameR_mono O₃ (by simp))).trans (by rw [← a₄.mem]; exact frameR_of_outside O₅ (by omega_arith) (by simp))
   · have R := subMod_value (W := 2 ^ (32 * cwc len c)) ha hb (val32_lt _ _ _ _) (val32_lt _ _ _ _)
       (by simp only [sv] at *; omega_arith) V₃
     simp only [sv]; rw [V₅]; exact R.1
   · exact ((((K₁.mono (by decide)).trans ((m₂.keeps []).mono (by decide))).trans (K₃.mono (by decide))).trans
       (a₄.keeps.mono (by decide))).trans (K₅.mono (by decide))
 
-theorem subMod_ok (C : CtxOk Ex base bytes len args c M s) (ha : sv s.mem base len c 6 < M)
+theorem subMod_ok {lp : Bool} (C : CtxOk Ex base bytes len args c M s) (ha : sv s.mem base len c 6 < M)
     (hb : sv s.mem base len c 5 < M) :
-    WP isa (subMod c 7 6 5) s fun u =>
+    WP isa (subMod c 7 6 5 lp) s fun u =>
       CtxOk Ex base bytes len args c M u ∧ Frame (frameR base (s.gpr .esp) (subR len c)) s.mem u.mem ∧
       sv u.mem base len c 7 = (sv s.mem base len c 6 + M - sv s.mem base len c 5) % M ∧
       Keeps [.eax, .ebx, .ecx, .edx, .ebp] s u :=
@@ -236,11 +243,11 @@ theorem subR_sv (h : In Ex base bytes len args s) (c : Ctx) {sp : BitVec 32} {m 
 
 /-- The coefficient from the context of `p`: `m_q` (slot 5) reduced by Montgomery multiplications,
 subtracted from `m_p` (slot 6) modulo `M`, and multiplied by `qInv` (slot 8). -/
-theorem coArith_ok (C : CtxOk Ex base bytes len args .wide M s) {mp mq qi : Nat}
+theorem coArith_ok {lp : Bool} (C : CtxOk Ex base bytes len args .wide M s) {mp mq qi : Nat}
     (h3 : sv s.mem base len .wide 3 = 1) (h4 : sv s.mem base len .wide 4 = 2 ^ (16 * bc len .wide) % M)
     (h6 : sv s.mem base len .wide 6 = mp) (hmp : mp < M) (h5 : sv s.mem base len .wide 5 = mq)
     (h8 : sv s.mem base len .wide 8 = qi) :
-    WP isa (.seq (mul .wide 5 5 4) <| .seq (mul .wide 5 5 3) <| .seq (subMod .wide 7 6 5) <|
+    WP isa (.seq (mul .wide 5 5 4) <| .seq (mul .wide 5 5 3) <| .seq (subMod .wide 7 6 5 lp) <|
       .seq (mul .wide 8 8 4) (mul .wide 7 7 8)) s fun u =>
       CtxOk Ex base bytes len args .wide M u ∧ Frame (frameR base (s.gpr .esp) (coR len)) s.mem u.mem ∧
       sv u.mem base len .wide 7 = ((mp + M - mq % M) % M * qi) % M ∧
@@ -674,11 +681,11 @@ abbrev reR (len : Nat) : List (Nat × Nat) :=
 section
 variable {s : State} {base : Addr} {bytes len : Nat} {args : Nat → BitVec 32}
 
-theorem recombine_ok (h : In Ex base bytes len args s) {q hc mq : Nat}
+theorem recombine_ok {lp : Bool} (h : In Ex base bytes len args s) {q hc mq : Nat}
     (hq : val32 s.mem base (lo len (.slot .wide 11)) (cwc len .wide) = q)
     (hh : val32 s.mem base (lo len (.slot .wide 7)) (cwc len .wide) = hc)
     (hmq : val32 s.mem base (lo len (.slot .wide 17)) (2 * cwc len .wide) = mq) :
-    WP isa recombine s fun u =>
+    WP isa (recombine lp) s fun u =>
       Frame (frameR base (s.gpr .esp) (reR len)) s.mem u.mem ∧
       (mq + q * hc < 2 ^ (32 * (2 * cwc len .wide)) →
         val32 u.mem base (lo len (.slot .wide 19)) (2 * cwc len .wide) = mq + q * hc) ∧
@@ -733,7 +740,9 @@ theorem recombine_ok (h : In Ex base bytes len args s) {q hc mq : Nat}
     obtain F₂' : Frame (frameR base (s.gpr .esp) (reR len)) u₁.mem u₂.mem :=
       frameR_mono F₂ fun p hp => by
         simp only [prodR, List.mem_cons, List.not_mem_nil, or_false] at hp; rcases hp with rfl | rfl <;> simp
-    exact (F₁.trans F₂').trans (frameR_of_outside O₃ (by omega_arith) (by simp))
+    obtain sp₂ : u₂.gpr .esp = s.gpr .esp := (K₂.1 _ (by decide)).trans sp₁
+    rw [sp₂] at O₃
+    exact (F₁.trans F₂').trans (frameR_mono O₃ (by simp))
   · rw [cw2, show lo len prod = prodOff from rfl] at V₃
     rw [M₂] at V₃
     obtain pq : val32 u₂.mem base prodOff (2 * cwc len .wide) = q * hc :=

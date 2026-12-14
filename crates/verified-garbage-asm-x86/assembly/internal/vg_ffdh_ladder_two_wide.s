@@ -196,53 +196,7 @@ vg_ffdh_ladder_two_wide:
 	and edx, -8
 	mov edi, eax
 	mov ecx, 0
-213:
-	cmp edx, 32
-	jae 214f
-	add ecx, ecx
-	mov eax, DWORD PTR [ebp]
-	adc eax, DWORD PTR [ebx]
-	mov DWORD PTR [edi], eax
-	sbb ecx, ecx
-	add ebp, 4
-	add ebx, 4
-	add edi, 4
-	sub edx, 4
-	jmp 215f
-214:
-	add ecx, ecx
-	mov eax, DWORD PTR [ebp]
-	adc eax, DWORD PTR [ebx]
-	mov DWORD PTR [edi], eax
-	mov eax, DWORD PTR [ebp+4]
-	adc eax, DWORD PTR [ebx+4]
-	mov DWORD PTR [edi+4], eax
-	mov eax, DWORD PTR [ebp+8]
-	adc eax, DWORD PTR [ebx+8]
-	mov DWORD PTR [edi+8], eax
-	mov eax, DWORD PTR [ebp+12]
-	adc eax, DWORD PTR [ebx+12]
-	mov DWORD PTR [edi+12], eax
-	mov eax, DWORD PTR [ebp+16]
-	adc eax, DWORD PTR [ebx+16]
-	mov DWORD PTR [edi+16], eax
-	mov eax, DWORD PTR [ebp+20]
-	adc eax, DWORD PTR [ebx+20]
-	mov DWORD PTR [edi+20], eax
-	mov eax, DWORD PTR [ebp+24]
-	adc eax, DWORD PTR [ebx+24]
-	mov DWORD PTR [edi+24], eax
-	mov eax, DWORD PTR [ebp+28]
-	adc eax, DWORD PTR [ebx+28]
-	mov DWORD PTR [edi+28], eax
-	sbb ecx, ecx
-	add ebp, 32
-	add ebx, 32
-	add edi, 32
-	sub edx, 32
-215:
-	cmp edx, 0
-	jne 213b
+	call {vg_rsa_chain_adc}
 	mov edi, DWORD PTR [esp+68]
 	mov edx, DWORD PTR [esp+8]
 	add edx, 7
@@ -287,53 +241,7 @@ vg_ffdh_ladder_two_wide:
 	and edx, -8
 	mov edi, eax
 	mov ecx, 0
-216:
-	cmp edx, 32
-	jae 217f
-	add ecx, ecx
-	mov eax, DWORD PTR [ebp]
-	sbb eax, DWORD PTR [ebx]
-	mov DWORD PTR [edi], eax
-	sbb ecx, ecx
-	add ebp, 4
-	add ebx, 4
-	add edi, 4
-	sub edx, 4
-	jmp 218f
-217:
-	add ecx, ecx
-	mov eax, DWORD PTR [ebp]
-	sbb eax, DWORD PTR [ebx]
-	mov DWORD PTR [edi], eax
-	mov eax, DWORD PTR [ebp+4]
-	sbb eax, DWORD PTR [ebx+4]
-	mov DWORD PTR [edi+4], eax
-	mov eax, DWORD PTR [ebp+8]
-	sbb eax, DWORD PTR [ebx+8]
-	mov DWORD PTR [edi+8], eax
-	mov eax, DWORD PTR [ebp+12]
-	sbb eax, DWORD PTR [ebx+12]
-	mov DWORD PTR [edi+12], eax
-	mov eax, DWORD PTR [ebp+16]
-	sbb eax, DWORD PTR [ebx+16]
-	mov DWORD PTR [edi+16], eax
-	mov eax, DWORD PTR [ebp+20]
-	sbb eax, DWORD PTR [ebx+20]
-	mov DWORD PTR [edi+20], eax
-	mov eax, DWORD PTR [ebp+24]
-	sbb eax, DWORD PTR [ebx+24]
-	mov DWORD PTR [edi+24], eax
-	mov eax, DWORD PTR [ebp+28]
-	sbb eax, DWORD PTR [ebx+28]
-	mov DWORD PTR [edi+28], eax
-	sbb ecx, ecx
-	add ebp, 32
-	add ebx, 32
-	add edi, 32
-	sub edx, 32
-218:
-	cmp edx, 0
-	jne 216b
+	call {vg_rsa_chain_sbb}
 	mov edi, DWORD PTR [esp+68]
 	mov eax, DWORD PTR [ebp]
 	add ecx, ecx
@@ -363,7 +271,7 @@ vg_ffdh_ladder_two_wide:
 	shr eax, 4
 	movd xmm7, ecx
 	pshufd xmm7, xmm7, 0
-219:
+213:
 	movdqu xmm0, XMMWORD PTR [ebx]
 	movdqu xmm1, XMMWORD PTR [ebp]
 	pxor xmm1, xmm0
@@ -373,12 +281,12 @@ vg_ffdh_ladder_two_wide:
 	add ebp, 16
 	add ebx, 16
 	sub eax, 1
-	jne 219b
+	jne 213b
 	and edi, 15
-	jne 220f
-	jmp 221f
-220:
-222:
+	jne 214f
+	jmp 215f
+214:
+216:
 	mov eax, DWORD PTR [ebx]
 	mov edx, DWORD PTR [ebp]
 	xor edx, eax
@@ -388,8 +296,8 @@ vg_ffdh_ladder_two_wide:
 	add ebp, 4
 	add ebx, 4
 	sub edi, 4
-	jne 222b
-221:
+	jne 216b
+215:
 	mov edi, DWORD PTR [esp+68]
 	mov ecx, DWORD PTR [edi+4]
 	mov edx, DWORD PTR [esp+8]
@@ -411,7 +319,7 @@ vg_ffdh_ladder_two_wide:
 	mov edi, DWORD PTR [esp+8]
 	add edi, 7
 	and edi, -8
-223:
+217:
 	mov eax, DWORD PTR [ebx]
 	mov edx, DWORD PTR [ebp]
 	xor edx, eax
@@ -421,7 +329,7 @@ vg_ffdh_ladder_two_wide:
 	add ebp, 4
 	add ebx, 4
 	sub edi, 4
-	jne 223b
+	jne 217b
 	mov edi, DWORD PTR [esp+68]
 	test esi, esi
 	jne 20b

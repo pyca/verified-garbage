@@ -743,6 +743,35 @@ theorem kept_slot (h : In Ex base bytes len args s) {m m' : Mem} {a : Nat}
   ⟨fun j _ hj hn => slotKeep h hj (fun e => hn (by simp [e])) O,
     fun _ _ hd _ _ => slotKeep_w32 h O hd⟩
 
+/-- `kept_slot`, from the frame of a called chain. -/
+theorem kept_slotF (h : In Ex base bytes len args s) {sp : BitVec 32} {m m' : Mem} {a : Nat} (ha : a ≤ 19)
+    (F : Frame (frameR base sp [(lo len (.slot .wide a), bc len .wide)]) m m') (R : CallRoom sp base bytes) :
+    Kept base len [a] [] m m' := by
+  obtain f := h.slot_fit .wide (j := 19) (by decide)
+  have bw := bc_eq_cwc len .wide
+  have est : st len .wide = 2 * bc len .wide + 32 := rfl
+  have nb : numBase = 3336 := rfl
+  have ea : lo len (.slot .wide a) = numBase + a * st len .wide := rfl
+  have e19 : lo len (.slot .wide 19) = numBase + 19 * st len .wide := rfl
+  obtain ha' := Nat.mul_le_mul_right (st len .wide) ha
+  have fit : ∀ p ∈ [(lo len (.slot .wide a), bc len .wide)], p.1 + p.2 ≤ bytes := by
+    intro p hp; rw [List.mem_singleton.mp hp]; dsimp only; omega_using [f, ha', ea, e19, est]
+  refine ⟨fun j _ hj hn => ?_, fun d _ hd _ _ => ?_⟩
+  · have ne : a ≠ j := fun e => hn (by simp [e])
+    obtain hj' := Nat.mul_le_mul_right (st len .wide) hj
+    have ej : lo len (.slot .wide j) = numBase + j * st len .wide := rfl
+    refine frameR_val32 F R h.scratch.nowrap (by omega_using [f, hj', ej, e19, est, bw]) ?_ fit
+    intro p hp; rw [List.mem_singleton.mp hp]; dsimp only
+    rcases Nat.lt_or_gt_of_ne ne with hlt | hlt
+    · have := Nat.mul_le_mul_right (st len .wide) (show a + 1 ≤ j by omega_using [hlt])
+      rw [Nat.succ_mul] at this; exact .inr (by omega_using [ea, ej, this, est])
+    · have := Nat.mul_le_mul_right (st len .wide) (show j + 1 ≤ a by omega_using [hlt])
+      rw [Nat.succ_mul] at this; exact .inl (by omega_using [ea, ej, this, est, bw])
+  · rw [← w32_val32_one, ← w32_val32_one]
+    refine frameR_val32 F R h.scratch.nowrap (by omega_using [f, hd, nb, e19]) ?_ fit
+    intro p hp; rw [List.mem_singleton.mp hp]; dsimp only
+    exact .inl (by omega_using [hd, ea])
+
 /-- The operations of a context. -/
 theorem kept_ops (h : In Ex base bytes len args s) {sp : BitVec 32} {m m' : Mem}
     (F : Frame (frameR base sp (stR len 0)) m m') (R : CallRoom sp base bytes) : Kept base len [] [] m m' :=
@@ -801,24 +830,26 @@ theorem pSetup_ok (h : In Ex base bytes len args s) (h3 : args 3 = BitVec.ofNat 
   rw [w1] at V₂
   obtain h₂ := h₁.keep K₂ (by decide) (by decide) (O₂.mono (Nat.zero_le _) (by omega_arith))
   refine WP.mono (chainSub_ok h₂ (one_ok .wide) f15 f9 f14 (apart1 len (by decide)) (apart1 len (by decide)))
-    fun u ⟨O₃, _, ⟨c, _, V₃⟩, K₃⟩ => ?_
-  rw [c1] at O₃
+    fun u ⟨F₃, _, ⟨c, _, V₃⟩, K₃⟩ => ?_
+  rw [c1] at F₃
   rw [w1] at V₃
-  obtain h₃ := h₂.keep K₃ (by decide) (by decide) (O₃.mono (Nat.zero_le _) (by omega_arith))
+  obtain h₃ := h₂.keepF K₃ (by decide) (by decide) F₃ fun p hp => by
+    rw [List.mem_singleton.mp hp]; dsimp only; rw [← c1]; exact f15
   obtain k₁ := kept_slot h (a := 9) O₁
   obtain k₂ := kept_slot h₁ (a := 14) O₂
-  obtain k₃ := kept_slot h₂ (a := 15) O₃
+  obtain k₃ := kept_slotF h₂ (a := 15) (by decide) F₃ h₂.room
   obtain e9 : sv u₂.mem base len .wide 9 = argNum s.mem args 2 len := (k₂.slot_eq).trans V₁
   have e14 : sv u₂.mem base len .wide 14 = 1 := V₂
   obtain sp₁ : u₁.gpr .esp = s.gpr .esp := K₁.1 _ (by decide)
   obtain sp₂ : u₂.gpr .esp = s.gpr .esp := (K₂.1 _ (by decide)).trans sp₁
+  rw [sp₂] at F₃
   refine ⟨h₃, ?_, ((k₁.mono).trans k₂.mono).trans k₃.mono, k₃.slot_eq.trans e9, k₃.slot_eq.trans e14, ?_,
     (K₁.mono (by decide)).trans ((K₂.mono (by decide)).trans (K₃.mono (by decide)))⟩
   · have bst : bc len .wide ≤ st len .wide := by have est : st len .wide = 2 * bc len .wide + 32 := rfl; omega_arith
     obtain F₁ := fR_of_outside h (sp := s.gpr .esp) O₁ (slot_inF (by decide) bst)
     obtain F₂ := fR_of_outside h (sp := s.gpr .esp) O₂ (slot_inF (by decide) bst)
-    obtain F₃ := fR_of_outside h (sp := s.gpr .esp) O₃ (slot_inF (by decide) bst)
-    exact (F₁.trans F₂).trans F₃
+    exact (F₁.trans F₂).trans (fR_widen F₃ fun p hp => by
+      rw [List.mem_singleton.mp hp]; exact slot_inF (by decide) bst)
   · have lt := val32_lt u.mem base (lo len (.slot .wide 15)) (cwc len .wide)
     obtain lt9 : argNum s.mem args 2 len < 2 ^ (32 * cwc len .wide) := by
       rw [← e9]; exact val32_lt _ _ _ _
@@ -1189,6 +1220,19 @@ theorem Step.slot (h : In Ex base bytes len args s) {u : State} {a : Nat} (ha : 
   rw [cb1] at this
   exact ⟨h.keep K (by intro hm; have := hrs _ hm; simp at this) (by intro hm; have := hrs _ hm; simp at this)
     (O.mono (Nat.zero_le _) (by omega_arith)), slotF h ha O, K.mono hrs⟩
+
+/-- `Step.slot`, from the frame of a called chain. -/
+theorem Step.slotF (h : In Ex base bytes len args s) {u : State} {a : Nat} (ha : a ≤ 19)
+    (F : Frame (frameR base (s.gpr .esp) [(lo len (.slot .wide a), bc len .wide)]) s.mem u.mem) {rs : List Reg}
+    (K : Keeps rs s u) (hrs : ∀ q ∈ rs, q ∈ [.eax, .ebx, .ecx, .edx, .ebp, .esi] := by decide) :
+    Step Ex base bytes len args s u := by
+  have := slot_fit1 h (j := a) (by omega_arith)
+  rw [cb1] at this
+  have est : st len .wide = 2 * bc len .wide + 32 := rfl
+  exact ⟨h.keepF K (by intro hm; have := hrs _ hm; simp at this) (by intro hm; have := hrs _ hm; simp at this) F
+      (fun p hp => by rw [List.mem_singleton.mp hp]; exact this),
+    fR_widen F (fun p hp => by rw [List.mem_singleton.mp hp]; exact slot_inF (by omega_arith) (by omega_arith)),
+    K.mono hrs⟩
 
 /-- A stage changing a header word below the saved registers. -/
 theorem Step.word (h : In Ex base bytes len args s) {u : State} {d : Nat} (hd : d + 4 ≤ 32)

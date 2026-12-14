@@ -629,7 +629,7 @@ theorem back_ok (h : RIn base bytes len args s) {m₀ : Mem} (c : Comps base len
     let p := componentValue m₀ args 6
     let r := mq + componentValue m₀ args 8 *
       ((mp + safeM p - mq % safeM p) % safeM p * componentValue m₀ args 14 % safeM p)
-    WP isa (.seq (coefficient pc.isSome) (.seq recombine exportResult)) s fun t =>
+    WP isa (.seq (coefficient pc.isSome) (.seq (recombine pc.isSome) exportResult)) s fun t =>
       ((cb = true → r < 2 ^ (8 * len)) → Spec.Rsa.bytesAt t.mem (byteAddr (args 0)) len =
         Spec.Rsa.i2osp (if cb then r else 0) len) ∧
       t.gpr .eax = BitVec.ofNat 32 cb.toNat ∧
@@ -916,7 +916,7 @@ theorem sizedPre_ok (h : RIn base bytes len args s)
     decide_eq_decide.mpr ⟨fun a => ⟨pq, a⟩, fun a => a.2⟩
   have p7 := h.crt.pShort
   show WP isa (.seq importComponents (.seq validatePre (.seq (.block factorsInit) (.seq (powers true)
-    (.seq (coefficient true) (.seq recombine exportResult)))))) s _
+    (.seq (coefficient true) (.seq (recombine true) exportResult)))))) s _
   refine frontPre_ok h fun u₁ h₁ F₁ c₁ A₁ K₁ => ?_
   refine powersPre_ok h₁ c₁ h.crt.dpLen h.crt.dqLen (P0.keepBody h O0 K₁ (by decide) F₁) (O0.keep K₁ (by decide))
     (P1.keepBody h O1 K₁ (by decide) F₁) (O1.keep K₁ (by decide)) fun u₂ h₂ F₂ c₂ A₂ MP MQ L₂ Lf₂ K₂ => ?_

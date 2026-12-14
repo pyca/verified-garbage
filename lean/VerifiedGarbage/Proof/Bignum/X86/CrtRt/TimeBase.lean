@@ -27,37 +27,51 @@ open VG.Proof.Mont.X86 VG.Proof.Mont.X86.Rt VG.Proof.Bignum.X86 VG.Proof.Bignum.
 open VG.Proof.Bignum.X86.PublicRt (Both relCT_both argByte_alloc calleeOf calleeOf_eq rtPub_of callee_pre argAt_alloc)
 
 /-- The arguments, `edi` and `esp`. -/
-def τA : VG.X86.Taint.T := { regs := .ofList [.edi, .esp], flags := false, argLen := 76 }
+def τA : VG.X86.Taint.T := { regs := .ofList [.edi, .esp], flags := false, argLen := 76, room := 4 }
 
 /-- `τA` in the frame of a multiplication's call. -/
 def τF : VG.X86.Taint.T := { regs := .ofList [.edi, .esp], flags := false, argLen := 76, stk := [some 36] }
 
 /-- The return address and the arguments lie apart from every writable region. -/
 def ArgsOk (s : State) : Prop :=
-  (s.gpr .esp).toNat + 76 ≤ 2 ^ 32 ∧ ∀ r ∈ s.wr, Region.Disjoint ⟨(s.gpr .esp).setWidth 64, 76⟩ r
+  ((s.gpr .esp).toNat + 76 ≤ 2 ^ 32 ∧ ∀ r ∈ s.wr, Region.Disjoint ⟨(s.gpr .esp).setWidth 64, 76⟩ r) ∧
+    4 ≤ (s.gpr .esp).toNat ∧ ∀ r ∈ s.wr, Region.Disjoint ⟨(s.gpr .esp).setWidth 64 - BitVec.ofNat 64 4, 4⟩ r
+
+/-- The 4 bytes below `esp`, where a call stores its return address, lie in the 96 below it. -/
+theorem room4_of_below {sp : BitVec 32} {r : Region} (D : Region.Disjoint ⟨sp.setWidth 64 - 96#64, 96⟩ r) :
+    Region.Disjoint ⟨sp.setWidth 64 - BitVec.ofNat 64 4, 4⟩ r :=
+  D.sub_left (VG.Offset.sub_below _ (by decide) (by decide))
+
+theorem room4_of_callRoom {sp : BitVec 32} {base : Addr} {bytes : Nat} (R : CallRoom sp base bytes) :
+    Region.Disjoint ⟨sp.setWidth 64 - BitVec.ofNat 64 4, 4⟩ ⟨base, bytes⟩ := by
+  have e : below sp 96 = ⟨sp.setWidth 64 - 96#64, 96⟩ := by
+    unfold below
+    rw [VG.X86.Taint.sub_setWidth R.low]
+  exact room4_of_below (e ▸ R.apart)
 
 theorem ArgsOk.keep {s t : State} (A : ArgsOk s) {rs : List Reg} (K : Keeps rs s t) (sp : .esp ∉ rs := by decide) :
     ArgsOk t :=
-  ⟨by rw [K.1 _ sp]; exact A.1, by rw [K.2.2, K.1 _ sp]; exact A.2⟩
+  ⟨⟨by rw [K.1 _ sp]; exact A.1.1, by rw [K.2.2, K.1 _ sp]; exact A.1.2⟩,
+    by rw [K.1 _ sp]; exact A.2.1, by rw [K.2.2, K.1 _ sp]; exact A.2.2⟩
 
 /-- `τA`, and `esi` (a pointer) public. -/
-def τAs : VG.X86.Taint.T := { regs := .ofList [.edi, .esp, .esi], flags := false, argLen := 76 }
+def τAs : VG.X86.Taint.T := { regs := .ofList [.edi, .esp, .esi], flags := false, argLen := 76, room := 4 }
 
 theorem τAs_wf {s : State} (A : ArgsOk s) : VG.X86.Taint.Wf τAs s :=
-  VG.X86.Taint.Wf.entry rfl rfl ⟨fun h => absurd rfl h, fun _ h => (List.not_mem_nil h).elim,
-    fun _ h => (List.not_mem_nil h).elim, fun _ => A, fun _ h => (List.not_mem_nil h).elim⟩
+  VG.X86.Taint.Wf.entryRoom rfl ⟨fun h => absurd rfl h, fun _ h => (List.not_mem_nil h).elim,
+    fun _ h => (List.not_mem_nil h).elim, fun _ => A.1, fun _ h => (List.not_mem_nil h).elim⟩ fun _ => A.2
 
 theorem τA_wf {s : State} (A : ArgsOk s) : VG.X86.Taint.Wf τA s :=
-  VG.X86.Taint.Wf.entry rfl rfl ⟨fun h => absurd rfl h, fun _ h => (List.not_mem_nil h).elim,
-    fun _ h => (List.not_mem_nil h).elim, fun _ => A, fun _ h => (List.not_mem_nil h).elim⟩
+  VG.X86.Taint.Wf.entryRoom rfl ⟨fun h => absurd rfl h, fun _ h => (List.not_mem_nil h).elim,
+    fun _ h => (List.not_mem_nil h).elim, fun _ => A.1, fun _ h => (List.not_mem_nil h).elim⟩ fun _ => A.2
 
 section
 variable {base : Addr} {bytes len : Nat} {args : Nat → BitVec 32}
 
 theorem agreeA {s₁ s₂ : State} (h₁ : In Ex base bytes len args s₁) (h₂ : In Ex base bytes len args s₂)
     (A₁ : ArgsOk s₁) (A₂ : ArgsOk s₂) (sp : s₁.gpr .esp = s₂.gpr .esp) : VG.X86.Taint.Agree τA s₁ s₂ := by
-  have f₁ := A₁.1
-  have f₂ := A₂.1
+  have f₁ := A₁.1.1
+  have f₂ := A₂.1.1
   refine ⟨⟨fun r hr => ?_, fun h => nomatch h⟩, fun h => absurd rfl h, τA_wf A₁, τA_wf A₂,
     VG.X86.Taint.slotsOk_empty, VG.X86.Taint.slotsAgree_empty, fun _ => sp, fun k h4 hk => ?_⟩
   · simp only [τA, RegSet.mem_ofList, List.mem_cons, List.not_mem_nil, or_false] at hr
@@ -85,7 +99,7 @@ theorem agreeAs {s₁ s₂ : State} (h₁ : In Ex base bytes len args s₁) (h�
 
 theorem τF_wf {s : State} (A : ArgsOk s) (low : 36 ≤ (s.gpr .esp).toNat) :
     VG.X86.Taint.Wf τF (allocFrame 36 s) := by
-  have f := A.1
+  have f := A.1.1
   refine ⟨fun h => absurd rfl h, fun _ h => (List.not_mem_nil h).elim, fun _ h => (List.not_mem_nil h).elim,
     fun _ => ⟨?_, fun r hr => ?_⟩, fun _ h => (List.not_mem_nil h).elim, ?_, fun p hp => ?_, fun h => absurd h (by decide)⟩
   · show _ + 36 + 76 ≤ _
@@ -95,7 +109,7 @@ theorem τF_wf {s : State} (A : ArgsOk s) (low : 36 ≤ (s.gpr .esp).toNat) :
     rcases hr with rfl | hr
     · rw [VG.X86.Taint.sub_setWidth low]
       exact (Offset.base_disjoint_below _ (by decide)).symm.symm
-    · exact A.2 r hr
+    · exact A.1.2 r hr
   · show _ + 36 < _
     rw [allocFrame_esp, sub_toNat low]; omega_using []
   · simp only [τF, VG.X86.Taint.frameList, List.mem_singleton] at hp

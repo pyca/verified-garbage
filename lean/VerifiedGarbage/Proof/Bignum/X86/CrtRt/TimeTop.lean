@@ -252,16 +252,21 @@ open VG.Proof.Bignum.X86.PublicRt (Both relCT_narrow)
 open VG.Proof.Bignum.X86.Crt (componentValue)
 
 /-- The taint checks of `sized`. -/
-structure SizedChecks : Prop where
+structure SizedChecks (lp : Bool := false) : Prop where
   front : ACheck (Prog.chain [importComponents, validate] (.block []))
   init : ACheck (.block factorsInit)
   p : PowChecks 10 12 16
   swaps : ACheck (.seq (swap 10 11 (one .wide)) (.seq (swap 12 13 (one .wide)) (.seq (swap 16 17 (two .wide))
     (.block factorNext))))
-  co : CoChecks
-  back : ACheck (.seq recombine exportResult)
+  co : CoChecks lp
+  back : ACheck (.seq (recombine lp) exportResult)
 
 theorem sizedChecks : SizedChecks := by
+  refine ⟨?_, ?_, ⟨?_, ?_, ?_, ?_, ?_⟩, ?_, ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩, ?_⟩ <;>
+    (try dsimp only [MulCheck, ACheck]) <;> taint_decide
+
+/-- The same with the carry chains in line, as with `pre`. -/
+theorem sizedChecksP : SizedChecks true := by
   refine ⟨?_, ?_, ⟨?_, ?_, ?_, ?_, ?_⟩, ?_, ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩, ?_⟩ <;>
     (try dsimp only [MulCheck, ACheck]) <;> taint_decide
 
@@ -359,7 +364,8 @@ def SizedAt (base : Addr) (bytes len : Nat) (args : Nat → BitVec 32) (sp : Bit
   RIn base bytes len args s ∧ s.gpr .esp = sp ∧
     Spec.Rsa.modulusValid (componentValue s.mem args 2) len = true ∧
     Region.Disjoint ⟨(s.gpr .esp).setWidth 64, 76⟩ ⟨byteAddr (args 0), len⟩ ∧
-    Region.Disjoint ⟨(s.gpr .esp).setWidth 64, 76⟩ ⟨base, bytes⟩
+    Region.Disjoint ⟨(s.gpr .esp).setWidth 64, 76⟩ ⟨base, bytes⟩ ∧
+    Region.Disjoint ⟨(s.gpr .esp).setWidth 64 - BitVec.ofNat 64 4, 4⟩ ⟨byteAddr (args 0), len⟩
 
 theorem narrow_in (S : SizedAt base bytes len args sp s) :
     RIn base bytes len args (s.withRegions (s.rd ++ s.wr) (narrowW base bytes len args)) := by
@@ -377,11 +383,13 @@ theorem narrow_in (S : SizedAt base bytes len args sp s) :
 
 theorem narrow_run (S : SizedAt base bytes len args sp s) :
     Run (CrtExtra base bytes len args) base bytes len args sp (s.withRegions (s.rd ++ s.wr) (narrowW base bytes len args)) := by
-  refine ⟨narrow_in S, ⟨S.1.top, fun r hr => ?_⟩, S.2.1⟩
-  simp only [State.withRegions, narrowW, List.mem_cons, List.not_mem_nil, or_false] at hr
-  rcases hr with rfl | rfl
+  refine ⟨narrow_in S, ⟨⟨S.1.top, fun r hr => ?_⟩, Nat.le_trans (by decide) S.1.room.low, fun r hr => ?_⟩, S.2.1⟩ <;>
+    simp only [State.withRegions, narrowW, List.mem_cons, List.not_mem_nil, or_false] at hr <;>
+    rcases hr with rfl | rfl
   · exact S.2.2.2.1
-  · exact S.2.2.2.2
+  · exact S.2.2.2.2.1
+  · exact S.2.2.2.2.2
+  · exact room4_of_callRoom S.1.room
 
 theorem sizedNarrow_relCT (sp : BitVec 32) :
     RelCT isa (Both (SizedAt base bytes len args sp)) CrtRt.sized fun _ _ => True := by
@@ -449,13 +457,14 @@ the working space. -/
 def Side (base : Addr) (bytes len : Nat) (args : Nat → BitVec 32) (sp : BitVec 32) (s : State) : Prop :=
   RIn base bytes len args s ∧ s.gpr .esp = sp ∧
     Region.Disjoint ⟨(s.gpr .esp).setWidth 64, 76⟩ ⟨byteAddr (args 0), len⟩ ∧
-    Region.Disjoint ⟨(s.gpr .esp).setWidth 64, 76⟩ ⟨base, bytes⟩
+    Region.Disjoint ⟨(s.gpr .esp).setWidth 64, 76⟩ ⟨base, bytes⟩ ∧
+    Region.Disjoint ⟨(s.gpr .esp).setWidth 64 - BitVec.ofNat 64 4, 4⟩ ⟨byteAddr (args 0), len⟩
 
 theorem Side.keep {sp : BitVec 32} {s t : State} (S : Side base bytes len args sp s) {regs : List Reg}
     (K : Keeps regs s t) (di : .edi ∉ regs) (sp' : .esp ∉ regs) (O : Outside base 0 bytes s.mem t.mem) :
     Side base bytes len args sp t :=
   ⟨S.1.keep K di sp' O, (K.1 _ sp').trans S.2.1, by rw [K.1 _ sp']; exact S.2.2.1,
-    by rw [K.1 _ sp']; exact S.2.2.2⟩
+    by rw [K.1 _ sp']; exact S.2.2.2.1, by rw [K.1 _ sp']; exact S.2.2.2.2⟩
 
 theorem Side.pair {sp : BitVec 32} {s t : State} (S₁ : Side base bytes len args sp s)
     (S₂ : Side base bytes len args sp t) : Pair base bytes len args s t :=
@@ -542,11 +551,12 @@ theorem operation_trace {s t : State} (A : TopABI s) (B : TopABI t)
       have espu : u.gpr .esp = s.gpr .esp := Ks.1 _ (by decide)
       have espv : v.gpr .esp = s.gpr .esp := (Kt.1 _ (by decide)).trans SP.symm
       have Su : Side (argumentPointer s 16) ((arg s 17).toNat * 8) (arg s 3).toNat (arg s) (s.gpr .esp) u := by
-        refine ⟨In.ofInputs Is need hb rfl, espu, ?_, ?_⟩
+        refine ⟨In.ofInputs Is need hb rfl, espu, ?_, ?_, ?_⟩
         · rw [espu, ← A.abi.outLength]; exact args_apart A A.abi.retOut A.outArgs.symm
         · rw [espu]; exact args_apart A A.abi.retScratch A.abi.scratchArgs.symm
+        · rw [espu, ← A.abi.outLength]; exact room4_of_below A.abi.belowOut
       have Sv : Side (argumentPointer s 16) ((arg s 17).toNat * 8) (arg s 3).toNat (arg s) (s.gpr .esp) v := by
-        refine ⟨In.ofInputs Iv need hb rfl, espv, ?_, ?_⟩
+        refine ⟨In.ofInputs Iv need hb rfl, espv, ?_, ?_, ?_⟩
         · rw [espv]
           have D := args_apart B B.abi.retOut B.outArgs.symm
           simp only [argumentPointer, ← A0, ← A1, ← SP] at D
@@ -555,6 +565,10 @@ theorem operation_trace {s t : State} (A : TopABI s) (B : TopABI t)
           have D := args_apart B B.abi.retScratch B.abi.scratchArgs.symm
           simp only [argumentPointer, ← A8, ← A9, ← SP] at D
           exact D
+        · rw [espv]
+          have D := room4_of_below B.abi.belowOut
+          simp only [argumentPointer, ← A0, ← A1, ← SP] at D
+          rw [← A.abi.outLength]; exact D
       have Ns := scratch_bytes Os (by have := A.abi.lengths.2; omega_using []) (Is.apart 2 (by decide))
       have Nt := scratch_bytes Ov (by have := A.abi.lengths.2; omega_using []) (Iv.apart 2 (by decide))
       have NN : Spec.Rsa.bytesAt u.mem (byteAddr (arg s 2)) (arg s 3).toNat =

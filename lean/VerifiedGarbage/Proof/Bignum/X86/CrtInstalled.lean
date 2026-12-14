@@ -114,6 +114,7 @@ structure CrtABI (s : State) : Prop where
   scratchArgs : (⟨argumentPointer s 16, (arg s 17).toNat * 8⟩ : Region).Disjoint ⟨argAddr s 0, 72⟩
   retScratch : (⟨(s.gpr .esp).setWidth 64, 4⟩ : Region).Disjoint ⟨argumentPointer s 16, (arg s 17).toNat * 8⟩
   belowScratch : (⟨(s.gpr .esp).setWidth 64 - 96#64, 96⟩ : Region).Disjoint ⟨argumentPointer s 16, (arg s 17).toNat * 8⟩
+  belowOut : (⟨(s.gpr .esp).setWidth 64 - 96#64, 96⟩ : Region).Disjoint ⟨argumentPointer s 0, (arg s 1).toNat⟩
   nBound : (arg s 2).toNat + (arg s 3).toNat ≤ 2 ^ 32
   inBound : (arg s 4).toNat + (arg s 5).toNat ≤ 2 ^ 32
   pBound : (arg s 6).toNat + (arg s 7).toNat ≤ 2 ^ 32
@@ -205,6 +206,7 @@ structure CrtABIP (s : State) : Prop where
   preArgs : (⟨argumentPointer s 18, (arg s 19).toNat * 8⟩ : Region).Disjoint ⟨argAddr s 0, 80⟩
   retScratch : (⟨(s.gpr .esp).setWidth 64, 4⟩ : Region).Disjoint ⟨argumentPointer s 16, (arg s 17).toNat * 8⟩
   belowScratch : (⟨(s.gpr .esp).setWidth 64 - 96#64, 96⟩ : Region).Disjoint ⟨argumentPointer s 16, (arg s 17).toNat * 8⟩
+  belowOut : (⟨(s.gpr .esp).setWidth 64 - 96#64, 96⟩ : Region).Disjoint ⟨argumentPointer s 0, (arg s 1).toNat⟩
   belowPre : (⟨(s.gpr .esp).setWidth 64 - 96#64, 96⟩ : Region).Disjoint ⟨argumentPointer s 18, (arg s 19).toNat * 8⟩
   nBound : (arg s 2).toNat + (arg s 3).toNat ≤ 2 ^ 32
   inBound : (arg s 4).toNat + (arg s 5).toNat ≤ 2 ^ 32

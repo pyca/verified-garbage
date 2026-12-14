@@ -137,8 +137,11 @@ def selectLoopX : Prog isa :=
   .seq (.block [.alu .and .edi (.imm 15)]) (.ite .ne selectLoop (.block []))
 
 /-- `[edi] = [ebp] op [ebx]` with the carry (or borrow) as a mask in `ecx`; `edx` bytes.
-Reuse the key-workspace loop: eight words per iteration, then scalar tails. -/
-def chainLoop (op : AluOp) : Prog isa := VG.Impl.Rsa.X86.Chain.loop op
+Reuse the key-workspace loop: eight words per iteration, then scalar tails. It is called
+(`vg_rsa_chain_sbb` / `_adc`), but with `lp` it runs in line: `vg_rsa_private_crt_precomputed`
+(`pre`, which passes `lp`) is RSA signing's hot path, where the call's overhead shows. -/
+def chainLoop (op : AluOp) (lp : Bool := false) : Prog isa :=
+  if lp then VG.Impl.Rsa.X86.Chain.loop op else VG.Impl.Rsa.X86.Chain.call op
 
 /-- `ecx` all ones if `[esi]` is below `[ebp]`, `edx` bytes. -/
 def compareLoop : Prog isa :=
@@ -187,10 +190,10 @@ def copy (x d : Loc) (n : Cnt) : Prog isa :=
   .seq (.block [.mov .ecx (.imm (BitVec.allOnes 32))]) (select x d n)
 
 /-- `o = a op b` with the carry (or borrow) as a mask in `ecx`, and `ebp` just past `a`. -/
-def chain (op : AluOp) (o a b : Loc) (n : Cnt) : Prog isa :=
+def chain (op : AluOp) (o a b : Loc) (n : Cnt) (lp : Bool := false) : Prog isa :=
   .seq (.block (ptrTo a .ebp .edx ++ ptrTo b .ebx .edx ++ ptrTo o .eax .edx ++ cntTo n .edx ++
       [.mov .edi (.reg .eax), .mov .ecx (.imm 0)]))
-    (.seq (chainLoop op) (.block restoreEdi))
+    (.seq (chainLoop op lp) (.block restoreEdi))
 
 /-- `ecx` all ones if `a` is below `b`, else zero. -/
 def lessThan (a b : Loc) (n : Cnt) : Prog isa :=
@@ -244,16 +247,16 @@ def mul (c : Ctx) (o a b : Nat) : Prog isa :=
 /-- `[o] = [a] + [b] mod M` for `a` and `b` below `M`: the sum into slot 1 with
 its carry in the word after it, the sum minus `M` into `o`, and the sum back
 where it is below `M`. -/
-def addMod (c : Ctx) (o a b : Nat) : Prog isa :=
-  .seq (chain .adc (.slot c 1) (.slot c a) (.slot c b) (one c)) <|
+def addMod (c : Ctx) (o a b : Nat) (lp : Bool := false) : Prog isa :=
+  .seq (chain .adc (.slot c 1) (.slot c a) (.slot c b) (one c) lp) <|
   .seq (.block (ptrTo (.slot c 1) .eax .edx ++ cntTo (one c) .edx ++
     [.alu .add .eax (.reg .edx), .mov .edx (.imm 0), .alu .sub .edx (.reg .ecx), .store (at_ .eax 0) .edx])) <|
-  .seq (chain .sbb (.slot c o) (.slot c 1) (.slot c 0) (one c)) <|
+  .seq (chain .sbb (.slot c o) (.slot c 1) (.slot c 0) (one c) lp) <|
   .seq (.block [.mov .eax (.mem (at_ .ebp 0)), .alu .add .ecx (.reg .ecx), .alu .sbb .eax (.imm 0),
     .alu .sbb .eax (.reg .eax), .mov .ecx (.reg .eax)]) (selectX (.slot c 1) (.slot c o) (one c))
 
 /-- `T = 2 T mod M` for `T` in slot 4; `esi` down one. -/
-def doubleStep (c : Ctx) : Prog isa := .seq (addMod c 4 4 4) (.block [.alu .sub .esi (.imm 1)])
+def doubleStep (c : Ctx) (lp : Bool := false) : Prog isa := .seq (addMod c 4 4 4 lp) (.block [.alu .sub .esi (.imm 1)])
 
 /-- `2^(8 Bc + Bc / 8) mod M` in slot 4: one, doubled `8 Bc + Bc / 8` times. -/
 def powerTwo (c : Ctx) : Prog isa :=
@@ -314,19 +317,19 @@ def loadTail (c : Ctx) : Prog isa :=
 
 /-- The context set up from the current factor's cached `R² mod p`:
 `prepBasePre`, the cached value and its doublings to the context's radix. -/
-def preparePre (c : Ctx) : Prog isa :=
-  .seq (prepBasePre c) (.seq (loadHead c) (.seq (loadTail c) (.ite .e (.block []) (.loop (doubleStep c) .ne))))
+def preparePre (c : Ctx) (lp : Bool := false) : Prog isa :=
+  .seq (prepBasePre c) (.seq (loadHead c) (.seq (loadTail c) (.ite .e (.block []) (.loop (doubleStep c lp) .ne))))
 
 /-- `prepare`, or with `pre`, `preparePre` from the current factor's cached value. -/
 def prepareG : Bool → Ctx → Prog isa
   | false, c => prepare c
-  | true, c => preparePre c
+  | true, c => preparePre c true
 
 /-- `[o] = [a] - [b] mod M` for `a` and `b` below `M`, through slot 1. -/
-def subMod (c : Ctx) (o a b : Nat) : Prog isa :=
-  .seq (chain .sbb (.slot c o) (.slot c a) (.slot c b) (one c)) <|
+def subMod (c : Ctx) (o a b : Nat) (lp : Bool := false) : Prog isa :=
+  .seq (chain .sbb (.slot c o) (.slot c a) (.slot c b) (one c) lp) <|
   .seq (.block [.store (sc maskOff) .ecx]) <|
-  .seq (chain .adc (.slot c 1) (.slot c o) (.slot c 0) (one c)) <|
+  .seq (chain .adc (.slot c 1) (.slot c o) (.slot c 0) (one c) lp) <|
   .seq (.block [.mov .ecx (.mem (sc maskOff))]) (select (.slot c 1) (.slot c o) (one c))
 
 /-! ## Windowed exponentiation -/
@@ -467,12 +470,12 @@ def copyHigh (j d : Nat) : Prog isa :=
 modulus into the half slot 5, with `R² mod M` in slot 4 and one in slot 3:
 its low half `l` and high half `h` (through slot 6) as `l R² R⁻¹ R⁻¹ +
 h R² R⁻¹ = h R + l`. -/
-def reduceHalf (j : Nat) : Prog isa :=
+def reduceHalf (j : Nat) (lp : Bool := false) : Prog isa :=
   .seq (copy (.slot .wide j) (.slot .half 5) (one .half)) <|
   .seq (copyHigh j 6) <|
   .seq (mul .half 5 5 4) <|
   .seq (mul .half 5 5 3) <|
-  .seq (mul .half 6 6 4) (addMod .half 5 5 6)
+  .seq (mul .half 6 6 4) (addMod .half 5 5 6 lp)
 
 /-- The input modulo the factor in slot `f`, the exponent in slot `e`, into
 slot `o`, at half the width: the input (`2 Bh` bytes) reduced modulo the
@@ -481,7 +484,7 @@ def narrowPower (f e o : Nat) (pc : Bool := false) : Prog isa :=
   .seq (copy (.slot .wide f) (.slot .half 0) (one .half)) <|
   .seq (copy (.slot .wide e) (.slot .half 8) (one .half)) <|
   .seq (prepareG pc .half) <|
-  .seq (reduceHalf 15) <|
+  .seq (reduceHalf 15 pc) <|
   .seq (windowPower .half) (saveResult .half o)
 
 /-- The same at the modulus's width. -/
@@ -507,7 +510,7 @@ def wideCoefficient (pc : Bool := false) : Prog isa :=
   .seq (copy (.slot .wide 14) (.slot .wide 8) (one .wide)) <|
   .seq (mul .wide 5 5 4) <|
   .seq (mul .wide 5 5 3) <|
-  .seq (subMod .wide 7 6 5) <|
+  .seq (subMod .wide 7 6 5 pc) <|
   .seq (mul .wide 8 8 4) (mul .wide 7 7 8)
 
 /-- The same at half the width, into the wide slot 7: `qInv` (`2 Bh` bytes) reduced modulo `p`, in
@@ -515,11 +518,11 @@ Montgomery form in slot 8, then `m_q` (`2 Bh` bytes) reduced, subtracted from `m
 def narrowCoefficient (pc : Bool := false) : Prog isa :=
   .seq (copy (.slot .wide 10) (.slot .half 0) (one .half)) <|
   .seq (prepareG pc .half) <|
-  .seq (reduceHalf 14) <|
+  .seq (reduceHalf 14 pc) <|
   .seq (mul .half 8 5 4) <|
-  .seq (reduceHalf 17) <|
+  .seq (reduceHalf 17 pc) <|
   .seq (copy (.slot .wide 16) (.slot .half 6) (one .half)) <|
-  .seq (subMod .half 7 6 5) <|
+  .seq (subMod .half 7 6 5 pc) <|
   .seq (mul .half 6 7 8) (saveResult .half 7)
 
 /-- The coefficient, at half the width if `p`'s length (the header word at `lenOff`) fits it. -/
@@ -529,9 +532,9 @@ def coefficient (pc : Bool := false) : Prog isa :=
     (.ite .b (narrowCoefficient pc) (wideCoefficient pc))
 
 /-- `m = m_q + q h` into the wide slot 19. -/
-def recombine : Prog isa :=
+def recombine (lp : Bool := false) : Prog isa :=
   .seq (copy (.slot .wide 11) mulA (one .wide)) <|
-  .seq (wideProduct (.slot .wide 7)) (chain .adc (.slot .wide 19) prod (.slot .wide 17) (two .wide))
+  .seq (wideProduct (.slot .wide 7)) (chain .adc (.slot .wide 19) prod (.slot .wide 17) (two .wide) lp)
 
 /-- The result cleared unless accepted, its `n_len` bytes to `out`, and `eax` the acceptance. -/
 def exportResult : Prog isa :=
@@ -574,7 +577,7 @@ def sized (pc : Bool := false) : Prog isa :=
   .seq (.block factorsInit) <|
   .seq (powers pc) <|
   .seq (coefficient pc) <|
-  .seq recombine exportResult
+  .seq (recombine pc) exportResult
 
 def save : List Instr := savedRegisters.map fun (r, d) => .store (at_ .eax d) r
 def restore : List Instr := savedRegisters.map fun (r, d) => .mov r (.mem (sc d))

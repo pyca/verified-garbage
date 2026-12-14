@@ -386,10 +386,10 @@ theorem loadTail_ok (h : In Ex base bytes len args s) {i : Nat} {c : Ctx} {p : N
 
 /-- `preparePre`: what `prepare` leaves (`prepCtx_ok`), from factor `i`'s cached `R_pre² mod M`
 doubled to the context's radix. -/
-theorem preparePre_ok (h : In Ex base bytes len args s) {i : Nat} {c : Ctx}
+theorem preparePre_ok {lp : Bool} (h : In Ex base bytes len args s) {i : Nat} {c : Ctx}
     (P : PreR2 s base bytes len args i (safeM (sv s.mem base len c 0))) (H : PreHdr s base args i)
     (fits : 8 * preW args i ≤ bc len c) :
-    WP isa (preparePre c) s fun u =>
+    WP isa (preparePre c lp) s fun u =>
       CtxOk Ex base bytes len args c (safeM (sv s.mem base len c 0)) u ∧ sv u.mem base len c 3 = 1 ∧
       sv u.mem base len c 4 = 2 ^ (16 * bc len c) % safeM (sv s.mem base len c 0) ∧
       Frame (frameR base (s.gpr .esp) (prepR len c)) s.mem u.mem ∧

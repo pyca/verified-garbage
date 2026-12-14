@@ -280,9 +280,9 @@ theorem copyHigh_wst {j : Nat} (hj9 : 9 ≤ j) (hj : j ≤ 17) {ks : List Nat} (
     exact .inr (by dsimp only; omega_arith)
 
 /-- The sum of slots 5 and 6 modulo `M` into slot 5 keeps the slots `ks'` from 3 on but 5. -/
-theorem addMod_wst {ks ks' : List Nat} (h5 : 5 ∈ ks) (h6 : 6 ∈ ks)
+theorem addMod_wst {lp : Bool} {ks ks' : List Nat} (h5 : 5 ∈ ks) (h6 : 6 ∈ ks)
     (hks : ∀ i ∈ ks', i ∈ ks ∧ 3 ≤ i ∧ i ≤ 8 ∧ i ≠ 5) (W : WSt Ex base bytes len args sp .half ks 0 s) :
-    WP isa (addMod .half 5 5 6) s (WSt Ex base bytes len args sp .half ks' 0) := by
+    WP isa (addMod .half 5 5 6 lp) s (WSt Ex base bytes len args sp .half ks' 0) := by
   obtain ⟨M, C, Hk, He, A, sp₀⟩ := W
   have h := C.inp
   have bl := h.bytes_lt
@@ -309,18 +309,18 @@ theorem addMod_wst {ks ks' : List Nat} (h5 : 5 ∈ ks) (h6 : 6 ∈ ks)
       exact .inr (by dsimp only; omega_arith)
 
 /-- The taint checks of a reduction at half the width. -/
-structure RHChecks (j : Nat) : Prop where
+structure RHChecks (j : Nat) (lp : Bool := false) : Prop where
   low : ACheck (copy (.slot .wide j) (.slot .half 5) (one .half))
   high : ACheck (copyHigh j 6)
   m554 : MulCheck .half 5 5 4
   m553 : MulCheck .half 5 5 3
   m664 : MulCheck .half 6 6 4
-  add : XCheck (addMod .half 5 5 6)
+  add : XCheck (addMod .half 5 5 6 lp)
 
 /-- A reduction at half the width keeps the slots `ks` (with 3 and 4) below the modulus. -/
-theorem reduceHalf_relCT {j : Nat} (hc : RHChecks j) (hj9 : 9 ≤ j) (hj : j ≤ 17) {ks : List Nat} (h3 : 3 ∈ ks)
+theorem reduceHalf_relCT {j : Nat} {lp : Bool} (hc : RHChecks j lp) (hj9 : 9 ≤ j) (hj : j ≤ 17) {ks : List Nat} (h3 : 3 ∈ ks)
     (h4 : 4 ∈ ks) (hks : ∀ i ∈ ks, 3 ≤ i ∧ i ≤ 8 ∧ i ≠ 5 ∧ i ≠ 6) :
-    RelCT isa (Both (WSt Ex base bytes len args sp .half ks 0)) (reduceHalf j)
+    RelCT isa (Both (WSt Ex base bytes len args sp .half ks 0)) (reduceHalf j lp)
       (Both (WSt Ex base bytes len args sp .half ks 0)) := by
   unfold reduceHalf
   refine VG.RelCT.seq (taint_both (fun _ _ W₁ W₂ => W₁.agree W₂) _ hc.low
@@ -351,6 +351,11 @@ theorem reduceHalf_relCT {j : Nat} (hc : RHChecks j) (hj9 : 9 ≤ j) (hj : j ≤
       (hks i hi).2.2.1⟩) W
 
 theorem rhChecks : RHChecks 15 ∧ RHChecks 14 ∧ RHChecks 17 := by
+  refine ⟨⟨?_, ?_, ?_, ?_, ?_, ?_⟩, ⟨?_, ?_, ?_, ?_, ?_, ?_⟩, ⟨?_, ?_, ?_, ?_, ?_, ?_⟩⟩ <;>
+    (try dsimp only [MulCheck, ACheck, XCheck]) <;> taint_decide
+
+/-- The same with the carry chains in line, as with `pre`. -/
+theorem rhChecksP : RHChecks 15 true ∧ RHChecks 14 true ∧ RHChecks 17 true := by
   refine ⟨⟨?_, ?_, ?_, ?_, ?_, ?_⟩, ⟨?_, ?_, ?_, ?_, ?_, ?_⟩, ⟨?_, ?_, ?_, ?_, ?_, ?_⟩⟩ <;>
     (try dsimp only [MulCheck, ACheck, XCheck]) <;> taint_decide
 
@@ -465,10 +470,10 @@ theorem wideCoefficient_eq : wideCoefficient = .seq (copy (.slot .wide 10) (.slo
       (.seq (CrtRt.mul .wide 8 8 4) (CrtRt.mul .wide 7 7 8))))))) := rfl
 
 /-- The taint checks of the coefficient. -/
-structure CoChecks : Prop where
+structure CoChecks (lp : Bool := false) : Prop where
   copy : ACheck (copy (.slot .wide 10) (.slot .wide 0) (one .wide))
   head : ACheck (Prog.chain coHead (.block []))
-  sub : ACheck (subMod .wide 7 6 5)
+  sub : ACheck (subMod .wide 7 6 5 lp)
   m554 : MulCheck .wide 5 5 4
   m553 : MulCheck .wide 5 5 3
   m884 : MulCheck .wide 8 8 4
@@ -477,7 +482,7 @@ structure CoChecks : Prop where
   copyP : ACheck (CrtRt.copy (.slot .wide 10) (.slot .half 0) (one .half))
   m854 : MulCheck .half 8 5 4
   copyMp : ACheck (CrtRt.copy (.slot .wide 16) (.slot .half 6) (one .half))
-  subH : ACheck (subMod .half 7 6 5)
+  subH : ACheck (subMod .half 7 6 5 lp)
   m678 : MulCheck .half 6 7 8
   saveH : ACheck (saveResult .half 7)
 
@@ -490,8 +495,8 @@ theorem coHead_wst (W₂ : WSt Ex base bytes len args sp .wide [3, 4] 0 s) :
   WP.seq (WP.mono (copyDown_wst (by decide) (by decide) (by decide) (by decide) (by decide) (by decide) W₄)
     fun _ W₅ => WP.block_nil W₅)))
 
-theorem subMod_wst (W : WSt Ex base bytes len args sp .wide [3, 4, 5] 0 s) :
-    WP isa (subMod .wide 7 6 5) s (WSt Ex base bytes len args sp .wide [4] 0) := by
+theorem subMod_wst {lp : Bool} (W : WSt Ex base bytes len args sp .wide [3, 4, 5] 0 s) :
+    WP isa (subMod .wide 7 6 5 lp) s (WSt Ex base bytes len args sp .wide [4] 0) := by
   obtain ⟨M, C, Hk, -, A, sp₀⟩ := W
   refine WP.mono (subMod_raw C) fun u ⟨Cu, F, _, K⟩ => ⟨M, Cu, fun j hj => ?_,
     fun j hj => absurd hj (Nat.not_lt_zero _), A.keep K, (K.1 _ (by decide)).trans sp₀⟩
@@ -517,8 +522,8 @@ theorem wideCoefficient_relCT (hc : CoChecks) :
     (by decide) (by decide) hc.m778 (ks' := []) (by decide) (by decide) (by decide)).mono (fun _ _ h => h)
     fun _ _ h => ⟨h.1.run, h.2.run⟩
 
-theorem subModH_wst (W : WSt Ex base bytes len args sp .half [8, 3, 4] 0 s) :
-    WP isa (subMod .half 7 6 5) s (WSt Ex base bytes len args sp .half [8] 0) := by
+theorem subModH_wst {lp : Bool} (W : WSt Ex base bytes len args sp .half [8, 3, 4] 0 s) :
+    WP isa (subMod .half 7 6 5 lp) s (WSt Ex base bytes len args sp .half [8] 0) := by
   obtain ⟨M, C, Hk, -, A, sp₀⟩ := W
   refine WP.mono (subMod_raw C) fun u ⟨Cu, F, _, K⟩ => ⟨M, Cu, fun j hj => ?_,
     fun j hj => absurd hj (Nat.not_lt_zero _), A.keep K, (K.1 _ (by decide)).trans sp₀⟩

@@ -97,7 +97,7 @@ theorem ArgWr.keep (W : ArgWr s) {regs : List Reg} (K : Keeps regs s t) (sp : .e
   exact W r (by rw [← K.2.2]; exact hr)
 
 theorem argsOkP_of (A : ArgsOk s) {i p : Nat} (P : PreR2 s base bytes len args i p) (W : ArgWr s) : ArgsOkP s :=
-  ⟨P.top, fun r hr => args19_disjoint P.top (A.2 r hr) (W r hr)⟩
+  ⟨P.top, fun r hr => args19_disjoint P.top (A.1.2 r hr) (W r hr)⟩
 
 /-- What a run of `preparePre c` from factor `i`'s cached value needs: a run, factor `i`'s cached value
 of the modulus in slot 0, argument 18 apart from what it writes, and the header words naming it. -/
@@ -108,7 +108,7 @@ def PrepP (Ex : List Region → List Region → Prop) (base : Addr) (bytes len :
 
 theorem preparePre_wst {c : Ctx} {i : Nat} (X : PrepP Ex base bytes len args sp c i s)
     (fits : 8 * preW args i ≤ bc len c) :
-    WP isa (preparePre c) s (WSt Ex base bytes len args sp c [3, 4] 0) := by
+    WP isa (preparePre c true) s (WSt Ex base bytes len args sp c [3, 4] 0) := by
   obtain ⟨R, P, -, H⟩ := X
   refine WP.mono (preparePre_ok R.1 P H fits) fun u ⟨C, one, R2, _, K⟩ =>
     ⟨_, C, fun j hj => ?_, fun j hj => absurd hj (Nat.not_lt_zero _), R.2.1.keep K, (K.1 _ (by decide)).trans R.2.2⟩
@@ -120,11 +120,12 @@ theorem preparePre_wst {c : Ctx} {i : Nat} (X : PrepP Ex base bytes len args sp 
 
 /-- `τP` with the registers `loadHead` sets for `loadTail` public too: they are functions of the
 public arguments (`MidP`). -/
-def τQ : VG.X86.Taint.T := { regs := .ofList [.edi, .esp, .ecx, .edx, .esi, .ebp], flags := false, argLen := 80 }
+def τQ : VG.X86.Taint.T :=
+  { regs := .ofList [.edi, .esp, .ecx, .edx, .esi, .ebp], flags := false, argLen := 80, room := 4 }
 
-theorem τQ_wf {s : State} (A : ArgsOkP s) : VG.X86.Taint.Wf τQ s :=
-  VG.X86.Taint.Wf.entry rfl rfl ⟨fun h => absurd rfl h, fun _ h => (List.not_mem_nil h).elim,
-    fun _ h => (List.not_mem_nil h).elim, fun _ => A, fun _ h => (List.not_mem_nil h).elim⟩
+theorem τQ_wf {s : State} (A : ArgsOkP s) (B : ArgsOk s) : VG.X86.Taint.Wf τQ s :=
+  VG.X86.Taint.Wf.entryRoom rfl ⟨fun h => absurd rfl h, fun _ h => (List.not_mem_nil h).elim,
+    fun _ h => (List.not_mem_nil h).elim, fun _ => A, fun _ h => (List.not_mem_nil h).elim⟩ fun _ => B.2
 
 /-- A run after `loadHead`: a run, factor `i`'s cached value, argument 18 apart, and the registers
 `loadHead` set, which the arguments determine. -/
@@ -142,7 +143,7 @@ theorem agreeQ {c : Ctx} {i : Nat} {s₁ s₂ : State} (X₁ : MidP Ex base byte
   have A₂ := argsOkP_of R₂.2.1 P₂ W₂
   have sp := R₁.2.2.trans R₂.2.2.symm
   obtain G := agreeP R₁.1 R₂.1 P₁ P₂ A₁ A₂ sp
-  refine ⟨⟨fun r hr => ?_, fun h => nomatch h⟩, fun h => absurd rfl h, τQ_wf A₁, τQ_wf A₂,
+  refine ⟨⟨fun r hr => ?_, fun h => nomatch h⟩, fun h => absurd rfl h, τQ_wf A₁ R₁.2.1, τQ_wf A₂ R₂.2.1,
     VG.X86.Taint.slotsOk_empty, VG.X86.Taint.slotsAgree_empty, fun _ => sp, G.argMem⟩
   simp only [τQ, RegSet.mem_ofList, List.mem_cons, List.not_mem_nil, or_false] at hr
   rcases hr with rfl | rfl | rfl | rfl | rfl | rfl
@@ -177,14 +178,14 @@ abbrev PCheck (p : Prog isa) : Prop := (VG.Taint.check sseTaint τP p (VG.Taint.
 abbrev QCheck (p : Prog isa) : Prop := (VG.Taint.check sseTaint τQ p (VG.Taint.hintOf sseTaint τQ p)).isSome = true
 
 /-- The part of `preparePre c` after `loadHead`. -/
-abbrev prepTail (c : Ctx) : Prog isa := .seq (loadTail c) (.ite .e (.block []) (.loop (doubleStep c) .ne))
+abbrev prepTail (c : Ctx) : Prog isa := .seq (loadTail c) (.ite .e (.block []) (.loop (doubleStep c true) .ne))
 
 theorem prepPChecks : PCheck (.seq (prepBasePre .half) (loadHead .half)) ∧
     PCheck (.seq (prepBasePre .wide) (loadHead .wide)) ∧ QCheck (prepTail .half) ∧ QCheck (prepTail .wide) := by
   refine ⟨?_, ?_, ?_, ?_⟩ <;> dsimp only [PCheck, QCheck] <;> taint_decide
 
 theorem preparePre_relCT {c : Ctx} {i : Nat} (fits : 8 * preW args i ≤ bc len c) :
-    RelCT isa (Both (PrepP Ex base bytes len args sp c i)) (preparePre c)
+    RelCT isa (Both (PrepP Ex base bytes len args sp c i)) (preparePre c true)
       (Both (WSt Ex base bytes len args sp c [3, 4] 0)) := by
   have H := prepPChecks
   obtain ⟨hp, hq⟩ : PCheck (.seq (prepBasePre c) (loadHead c)) ∧ QCheck (prepTail c) := by
@@ -302,13 +303,13 @@ section
 variable {s t : State} {base : Addr} {bytes len : Nat} {args : Nat → BitVec 32} {sp : BitVec 32}
 
 theorem narrowPowerP_eq (f e o : Nat) : narrowPower f e o true = Prog.chain (narrowHead f e)
-    (.seq (preparePre .half) (.seq (reduceHalf 15) (.seq (windowPower .half) (saveResult .half o)))) := rfl
+    (.seq (preparePre .half true) (.seq (reduceHalf 15 true) (.seq (windowPower .half) (saveResult .half o)))) := rfl
 
 theorem widePowerP_eq (f e o : Nat) : widePower f e o true = Prog.chain (wideHead f e)
-    (.seq (preparePre .wide) (.seq (windowPower .wide) (saveResult .wide o))) := rfl
+    (.seq (preparePre .wide true) (.seq (windowPower .wide) (saveResult .wide o))) := rfl
 
 theorem narrowPowerP_relCT {f e o i : Nat} (fits : 8 * preW args i ≤ bc len .half)
-    (hc : PowChecks f e o) (hr : RHChecks 15) (hf9 : 9 ≤ f) (hf : f ≤ 15) (he9 : 9 ≤ e) (he : e ≤ 15)
+    (hc : PowChecks f e o) (hr : RHChecks 15 true) (hf9 : 9 ≤ f) (hf : f ≤ 15) (he9 : 9 ≤ e) (he : e ≤ 15)
     (ho16 : 16 ≤ o) (ho : o ≤ 17) :
     RelCT isa (Both (HeadP Ex base bytes len args sp f (cwc len .half) i)) (narrowPower f e o true)
       (Both (Run Ex base bytes len args sp)) := by
@@ -386,7 +387,7 @@ theorem TestP.head {f i W : Nat} (T : TestP Ex base bytes len args sp f i W s) (
 
 theorem powerP_relCT_W {f e o i W : Nat} (fitsW : 8 * preW args i ≤ bc len .wide)
     (fitsH : W ≤ bc len .half → 8 * preW args i ≤ bc len .half)
-    (hc : PowChecks f e o) (hr : RHChecks 15) (hf9 : 9 ≤ f) (hf : f ≤ 15) (he9 : 9 ≤ e) (he : e ≤ 15)
+    (hc : PowChecks f e o) (hr : RHChecks 15 true) (hf9 : 9 ≤ f) (hf : f ≤ 15) (he9 : 9 ≤ e) (he : e ≤ 15)
     (ho16 : 16 ≤ o) (ho : o ≤ 17) :
     RelCT isa (Both (PowP Ex base bytes len args sp f i W)) (power f e o true)
       (Both (Run Ex base bytes len args sp)) := by
@@ -414,7 +415,7 @@ theorem powerP_relCT_W {f e o i W : Nat} (fitsW : 8 * preW args i ≤ bc len .wi
 
 /-- A factor's power with `pre`, from runs whose factors' lengths agree. -/
 theorem powerP_relCT {f e o i : Nat} (fitsW : 8 * preW args i ≤ bc len .wide)
-    (hc : PowChecks f e o) (hr : RHChecks 15) (hf9 : 9 ≤ f) (hf : f ≤ 15) (he9 : 9 ≤ e) (he : e ≤ 15)
+    (hc : PowChecks f e o) (hr : RHChecks 15 true) (hf9 : 9 ≤ f) (hf : f ≤ 15) (he9 : 9 ≤ e) (he : e ≤ 15)
     (ho16 : 16 ≤ o) (ho : o ≤ 17) :
     RelCT isa (fun s₁ s₂ => ∃ W, Both (PowP Ex base bytes len args sp f i W) s₁ s₂)
       (power f e o true) (Both (Run Ex base bytes len args sp)) := by
@@ -424,8 +425,8 @@ theorem powerP_relCT {f e o i : Nat} (fitsW : 8 * preW args i ≤ bc len .wide)
 /-! ## The coefficient with `pre` -/
 
 theorem wideCoefficientP_eq : wideCoefficient true = .seq (copy (.slot .wide 10) (.slot .wide 0) (one .wide))
-    (.seq (preparePre .wide) (Prog.chain coHead (.seq (CrtRt.mul .wide 5 5 4) (.seq (CrtRt.mul .wide 5 5 3)
-      (.seq (subMod .wide 7 6 5) (.seq (CrtRt.mul .wide 8 8 4) (CrtRt.mul .wide 7 7 8))))))) := rfl
+    (.seq (preparePre .wide true) (Prog.chain coHead (.seq (CrtRt.mul .wide 5 5 4) (.seq (CrtRt.mul .wide 5 5 3)
+      (.seq (subMod .wide 7 6 5 true) (.seq (CrtRt.mul .wide 8 8 4) (CrtRt.mul .wide 7 7 8))))))) := rfl
 
 theorem coCopyP_wide (X : HeadP Ex base bytes len args sp 10 (cwc len .wide) 0 s) :
     WP isa (copy (.slot .wide 10) (.slot .wide 0) (one .wide)) s (PrepP Ex base bytes len args sp .wide 0) := by
@@ -443,7 +444,7 @@ theorem coCopyP_wide (X : HeadP Ex base bytes len args sp 10 (cwc len .wide) 0 s
   rw [V]
   exact P.keepO K (by decide) (O.mono (Nat.zero_le _) (by omega_arith)) (by omega_arith)
 
-theorem wideCoefficientP_relCT (hc : CoChecks) (fits : 8 * preW args 0 ≤ bc len .wide) :
+theorem wideCoefficientP_relCT (hc : CoChecks true) (fits : 8 * preW args 0 ≤ bc len .wide) :
     RelCT isa (Both (HeadP Ex base bytes len args sp 10 (cwc len .wide) 0)) (wideCoefficient true)
       (Both (Run Ex base bytes len args sp)) := by
   rw [wideCoefficientP_eq]
@@ -471,7 +472,7 @@ theorem coCopyP_half (X : HeadP Ex base bytes len args sp 10 (cwc len .half) 0 s
   rw [V]
   exact P.keepO K (by decide) B (by omega_arith)
 
-theorem narrowCoefficientP_relCT (hc : CoChecks) (h14 : RHChecks 14) (h17 : RHChecks 17)
+theorem narrowCoefficientP_relCT (hc : CoChecks true) (h14 : RHChecks 14 true) (h17 : RHChecks 17 true)
     (fits : 8 * preW args 0 ≤ bc len .half) :
     RelCT isa (Both (HeadP Ex base bytes len args sp 10 (cwc len .half) 0)) (narrowCoefficient true)
       (Both (Run Ex base bytes len args sp)) := by
@@ -494,7 +495,7 @@ theorem narrowCoefficientP_relCT (hc : CoChecks) (h14 : RHChecks 14) (h17 : RHCh
 /-- After the test of the coefficient: a run, what the test read, and the state it started from. -/
 theorem coefficientP_relCT_W {W : Nat} (fitsW : 8 * preW args 0 ≤ bc len .wide)
     (fitsH : W ≤ bc len .half → 8 * preW args 0 ≤ bc len .half)
-    (hc : CoChecks) (h14 : RHChecks 14) (h17 : RHChecks 17) :
+    (hc : CoChecks true) (h14 : RHChecks 14 true) (h17 : RHChecks 17 true) :
     RelCT isa (Both (PowP Ex base bytes len args sp 10 0 W)) (coefficient true)
       (Both (Run Ex base bytes len args sp)) := by
   unfold coefficient
@@ -569,7 +570,7 @@ theorem powP_of {i j k W : Nat} {m₀ : Mem} {s₀ : State} (R : Run (CrtExtra b
   rw [hf]
   exact fits_half (i := k) (by rw [← hk]; exact hle)
 
-theorem stepP_relCT {j : Nat} (hj : j < 2) (hc : SizedChecks) (hlo : 64 ≤ len)
+theorem stepP_relCT {j : Nat} (hj : j < 2) (hc : SizedChecks true) (hlo : 64 ≤ len)
     (hl : (args (7 + 2 * j)).toNat < len) :
     RelCT isa (Both (StP base bytes len args sp j)) (factorStep true)
       (Both fun u => StP base bytes len args sp (j + 1) u ∧ u.zf = some (decide (j + 1 = 2))) := by
@@ -589,7 +590,7 @@ theorem stepP_relCT {j : Nat} (hj : j < 2) (hc : SizedChecks) (hlo : 64 ≤ len)
   have tr : RelCT isa (Both (StP base bytes len args sp j)) (factorStep true) fun _ _ => True := by
     unfold factorStep
     refine VG.RelCT.seq ((powerP_relCT (Ex := CrtExtra base bytes len args) (base := base) (bytes := bytes)
-      (len := len) (args := args) (sp := sp) fitW hc.p rhChecks.1 (by decide) (by decide) (by decide)
+      (len := len) (args := args) (sp := sp) fitW hc.p rhChecksP.1 (by decide) (by decide) (by decide)
       (by decide) (by decide) (by decide)).mono (fun _ _ h => ⟨_, conv h.1, conv h.2⟩) fun _ _ h => h)
       (VG.RelCT.taint (A := taint) τA (fun _ _ h => h.1.agree h.2) hc.swaps)
   have step : ∀ {t}, StP base bytes len args sp j t → WP isa (factorStep true) t
@@ -604,7 +605,7 @@ theorem stepP_relCT {j : Nat} (hj : j < 2) (hc : SizedChecks) (hlo : 64 ≤ len)
     fun _ _ h => ⟨step h.1, step h.2⟩).mono (fun _ _ h => h) fun _ _ h => h.2
 
 /-- The factors' loop with `pre`, from runs with `n` factors left. -/
-theorem loopP_relCT (hc : SizedChecks) (hlo : 64 ≤ len) (h7 : (args 7).toNat < len) (h9 : (args 9).toNat < len)
+theorem loopP_relCT (hc : SizedChecks true) (hlo : 64 ≤ len) (h7 : (args 7).toNat < len) (h9 : (args 9).toNat < len)
     (n : Nat) :
     RelCT isa (Both fun t => 1 ≤ n ∧ n ≤ 2 ∧ StP base bytes len args sp (2 - n) t) (.loop (factorStep true) .ne)
       (Both (StP base bytes len args sp 2)) := by
@@ -648,7 +649,7 @@ theorem frontP_run (R : Run (CrtExtra base bytes len args) base bytes len args s
 theorem sizedP_relCT' (sp : BitVec 32) (hlo : 64 ≤ len) (h7 : (args 7).toNat < len) (h9 : (args 9).toNat < len) :
     RelCT isa (Both fun s => Run (CrtExtra base bytes len args) base bytes len args sp s ∧
       PreAll base bytes len args s.mem s) (CrtRt.sized true) fun _ _ => True := by
-  have hc := sizedChecks
+  have hc := sizedChecksP
   have lb := len_le_bc len
   have fitW : 8 * preW args 0 ≤ bc len .wide := fitG_of (i := 0) (c := .wide) hlo (by show (args 7).toNat ≤ _; omega_using [h7, lb])
   have conv2 : ∀ {t}, StP base bytes len args sp 2 t →
@@ -657,7 +658,7 @@ theorem sizedP_relCT' (sp : BitVec 32) (hlo : 64 ≤ len) (h7 : (args 7).toNat <
     exact powP_of R h₀ I A.p0 A.o0 A.w ⟨I.l₁, by rw [I.left]⟩ (k := 6) I.f₁ I.l₁ rfl
       fun hle => fitG_of (i := 0) (c := .half) hlo hle
   show RelCT isa _ (Prog.chain [importComponents, validatePre] (.seq (.block factorsInit)
-    (.seq (.loop (factorStep true) .ne) (.seq (coefficient true) (.seq recombine exportResult))))) _
+    (.seq (.loop (factorStep true) .ne) (.seq (coefficient true) (.seq (recombine true) exportResult))))) _
   refine VG.RelCT.chain (VG.RelCT.seq (taint_both (fun _ _ X₁ X₂ => X₁.1.agree X₂.1) _ frontPCheck
     fun _ X => frontP_run X.1 X.2) ?_)
   refine VG.RelCT.seq (taint_both (F := fun u => 1 ≤ 2 ∧ 2 ≤ 2 ∧ StP base bytes len args sp (2 - 2) u)
@@ -667,7 +668,7 @@ theorem sizedP_relCT' (sp : BitVec 32) (hlo : 64 ≤ len) (h7 : (args 7).toNat <
         show FacInv base bytes len args m₀ t (2 - 2) u from I, A⟩) ?_
   refine VG.RelCT.seq (loopP_relCT hc hlo h7 h9 2) ?_
   refine VG.RelCT.seq ((coefficientP_relCT_W (W := (args 7).toNat) fitW
-    (fun hle => fitG_of (i := 0) (c := .half) hlo hle) hc.co rhChecks.2.1 rhChecks.2.2).mono
+    (fun hle => fitG_of (i := 0) (c := .half) hlo hle) hc.co rhChecksP.2.1 rhChecksP.2.2).mono
     (fun _ _ h => ⟨conv2 h.1, conv2 h.2⟩) fun _ _ h => h) ?_
   exact VG.RelCT.taint (A := taint) τA (fun _ _ h => h.1.agree h.2) hc.back
 
@@ -854,12 +855,12 @@ theorem componentValue_congr {m : Mem} {args' : Nat → BitVec 32} {i : Nat} (e 
 
 theorem SideP.congrArgs {args' : Nat → BitVec 32} (S : SideP base bytes len args sp s)
     (e : ∀ j < 20, args' j = args j) : SideP base bytes len args' sp s := by
-  obtain ⟨⟨h, esp, d0, d1⟩, pq, P0, P1, O0, O1⟩ := S
+  obtain ⟨⟨h, esp, d0, d1, d2⟩, pq, P0, P1, O0, O1⟩ := S
   have c : ∀ i, i + 1 < 20 → componentValue s.mem args' i = componentValue s.mem args i :=
     fun i hi => componentValue_congr e hi
   refine ⟨⟨In.ofInputs (h.crt.argsEq fun i hi => (e i (by omega_using [hi])).symm) h.need
       (by rw [e 16 (by decide)]; exact h.hbase) (by rw [e 17 (by decide)]; exact h.hbytes), esp,
-      by rw [e 0 (by decide)]; exact d0, d1⟩, ?_, ?_, ?_, O0.congrArgs (by decide) e, O1.congrArgs (by decide) e⟩
+      by rw [e 0 (by decide)]; exact d0, d1, by rw [e 0 (by decide)]; exact d2⟩, ?_, ?_, ?_, O0.congrArgs (by decide) e, O1.congrArgs (by decide) e⟩
   · rw [c 6 (by decide), c 8 (by decide), c 2 (by decide)]; exact pq
   · rw [c 6 (by decide)]; exact fun g => (P0 g).congrArgs e
   · rw [c 8 (by decide)]; exact fun g => (P1 g).congrArgs e
@@ -924,12 +925,13 @@ theorem sideP_entry {s u : State} (A : CrtABIP s)
       PreR2 u (argumentPointer s 16) ((arg s 17).toNat * 8) (arg s 3).toNat (arg s) i p := fun P =>
     P.keep K (by decide) Fe (fun r hr => by rw [List.mem_singleton.mp hr]; exact (P.apart_sub fun _ h => h).1)
       (fun r hr => by rw [List.mem_singleton.mp hr]; exact (P.apart_sub fun _ h => h).2)
-  refine ⟨⟨In.ofInputs I need hb rfl, espu, ?_, ?_⟩, ?_, ?_, ?_, (preOut_of A (i := 0) (by decide)).keep K (by decide),
+  refine ⟨⟨In.ofInputs I need hb rfl, espu, ?_, ?_, ?_⟩, ?_, ?_, ?_, (preOut_of A (i := 0) (by decide)).keep K (by decide),
     (preOut_of A (i := 1) (by decide)).keep K (by decide)⟩
   · rw [espu, ← A.outLength]
     exact VG.X86.Taint.frame_disjoint (n := 72) bound A.retOut (A.outArgs.symm.sub_left sub72)
   · rw [espu]
     exact VG.X86.Taint.frame_disjoint (n := 72) bound A.retScratch (A.scratchArgs.symm.sub_left sub72)
+  · rw [espu, ← A.outLength]; exact room4_of_below A.belowOut
   · rw [C 6 (by decide), C 8 (by decide), C 2 (by decide)]; exact A.product
   · intro g; rw [C 6 (by decide)] at g ⊢; exact keepP (preR2_of A (i := 0) (by decide) g)
   · intro g; rw [C 8 (by decide)] at g ⊢; exact keepP (preR2_of A (i := 1) (by decide) g)

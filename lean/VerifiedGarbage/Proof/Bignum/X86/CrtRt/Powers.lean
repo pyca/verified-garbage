@@ -109,10 +109,10 @@ theorem HalfLay.mk' (h : In Ex base bytes len args s) : HalfLay len := by
 /-- The number of `2 Bh` bytes in the wide slot `j` modulo the half context's modulus `M` into the
 half slot 5, from its low half `l` and high half `h` (through slot 6): `l R² R⁻¹ R⁻¹` and `h R² R⁻¹`
 added modulo `M`. The context, one in slot 3, `R² mod M` in slot 4 and slot 8 are kept. -/
-theorem reduceHalf_ok {M : Nat} (C : CtxOk Ex base bytes len args .half M s) (h3 : sv s.mem base len .half 3 = 1)
+theorem reduceHalf_ok {lp : Bool} {M : Nat} (C : CtxOk Ex base bytes len args .half M s) (h3 : sv s.mem base len .half 3 = 1)
     (h4 : sv s.mem base len .half 4 = 2 ^ (16 * bc len .half) % M) {j : Nat} (hj9 : 9 ≤ j) (hj : j ≤ 17)
     {X : Nat} (hX : val32 s.mem base (lo len (.slot .wide j)) (2 * cwc len .half) = X) :
-    WP isa (reduceHalf j) s fun u =>
+    WP isa (reduceHalf j lp) s fun u =>
       CtxOk Ex base bytes len args .half M u ∧ sv u.mem base len .half 3 = 1 ∧
       sv u.mem base len .half 4 = 2 ^ (16 * bc len .half) % M ∧ sv u.mem base len .half 5 = X % M ∧
       sv u.mem base len .half 8 = sv s.mem base len .half 8 ∧

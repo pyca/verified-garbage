@@ -268,13 +268,14 @@ theorem subW_ok (h : In Ex base bytes len args s) {o a b : Nat} (ho : o ≤ 19) 
     WP isa (chain .sbb (.slot .wide o) (.slot .wide a) (.slot .wide b) (one .wide)) s fun u =>
       Step Ex base bytes len args s u ∧
       sv u.mem base len .wide o = sv s.mem base len .wide a - sv s.mem base len .wide b ∧
-      Kept base len [o] [] s.mem u.mem ∧ Outside base (lo len (.slot .wide o)) (bc len .wide) s.mem u.mem ∧
+      Kept base len [o] [] s.mem u.mem ∧
+      Frame (frameR base (s.gpr .esp) [(lo len (.slot .wide o), bc len .wide)]) s.mem u.mem ∧
       Keeps [.eax, .ebx, .ecx, .edx, .ebp] s u := by
   refine WP.mono (chainSub_ok h (one_ok .wide) (slot_fit1 h (by omega_arith)) (slot_fit1 h (by omega_arith))
     (slot_fit1 h (by omega_arith)) (apart1 len hoa) (apart1 len hob)) fun u ⟨O, _, ⟨c, _, V⟩, K⟩ => ?_
   rw [cb1] at O
   rw [cw1] at V
-  refine ⟨Step.slot h (by omega_arith) O K, ?_, kept_slot h O, O, K⟩
+  refine ⟨Step.slotF h ho O K, ?_, kept_slotF h ho O h.room, O, K⟩
   change sv u.mem base len .wide o + sv s.mem base len .wide b = sv s.mem base len .wide a +
     2 ^ (32 * cwc len .wide) * c.toNat at V
   obtain lt := val32_lt u.mem base (lo len (.slot .wide o)) (cwc len .wide)
@@ -317,6 +318,31 @@ theorem Ready.slot {w : Nat} (R : Ready Ex base bytes len args w s) {t : State} 
     (frameR_of_outside O (by omega_arith) (List.mem_singleton_self _)) (by simp; omega_arith) (by simp; omega_arith), ?_, ?_⟩
   · rw [← R.one]; exact slotKeep h (by decide) (by omega_arith) O
   · rw [← R.r2]; exact slotKeep h (by decide) (by omega_arith) O
+
+/-- `Ready.slot`, from the frame of a called chain. -/
+theorem Ready.slotF {w : Nat} (R : Ready Ex base bytes len args w s) {t : State} {a : Nat} (ha9 : 5 ≤ a)
+    (ha : a ≤ 27) {rs : List Reg} (K : Keeps rs s t) (di : .edi ∉ rs) (sp : .esp ∉ rs)
+    (F : Frame (frameR base (s.gpr .esp) [(lo len (.slot .wide a), bc len .wide)]) s.mem t.mem) :
+    Ready Ex base bytes len args w t := by
+  have h := R.ctx.inp
+  have bl := h.bytes_lt
+  obtain f := slot_fit1 h ha
+  rw [cb1] at f
+  obtain ea := lo_wide len a
+  obtain e3 := lo_wide len 3
+  obtain e4 := lo_wide len 4
+  have bw := bc_eq_cwc len .wide
+  have est : st len .wide = 2 * bc len .wide + 32 := rfl
+  have := Nat.mul_le_mul_right (st len .wide) ha9
+  have fit : ∀ p ∈ [(lo len (.slot .wide a), bc len .wide)], p.1 + p.2 ≤ bytes := by
+    intro p hp; rw [List.mem_singleton.mp hp]; exact f
+  refine ⟨R.ctx.keepF K di sp F (by simp; omega_arith) (by simp; omega_arith), ?_, ?_⟩
+  · rw [← R.one]
+    refine frameR_val32 F h.room h.scratch.nowrap (by omega_arith) (fun p hp => ?_) fit
+    rw [List.mem_singleton.mp hp]; exact .inl (by dsimp only; omega_arith)
+  · rw [← R.r2]
+    refine frameR_val32 F h.room h.scratch.nowrap (by omega_arith) (fun p hp => ?_) fit
+    rw [List.mem_singleton.mp hp]; exact .inl (by dsimp only; omega_arith)
 
 /-- A write into a header word keeps a context ready. -/
 theorem Ready.hdr {w : Nat} (R : Ready Ex base bytes len args w s) {t : State} {d : Nat} (hd : Hdr d)
@@ -460,7 +486,7 @@ theorem prepHead_ok (h : In Ex base bytes len args s) (RF : RoomF (s.gpr .esp) b
   refine WP.seq (WP.mono (subW_ok S₂.inp (o := 15) (a := j) (b := 14) (by decide) (by omega_arith) (by decide) (by omega_arith)
     (by decide) (by rw [V₂, wj₂]; omega_arith)) fun u₃ ⟨S₃, V₃, k₃, O₃, K₃⟩ => ?_)
   rw [V₂, wj₂] at V₃
-  obtain R₃ := R₂.slot (a := 15) (by decide) (by decide) K₃ (by decide) (by decide) O₃
+  obtain R₃ := R₂.slotF (a := 15) (by decide) (by decide) K₃ (by decide) (by decide) O₃
   refine WP.seq (WP.mono (copyO_ok S₃.inp (a := 15) (b := 11) (by decide) (by decide) (by decide))
     fun u₄ ⟨S₄, V₄, k₄, O₄, K₄⟩ => ?_)
   obtain R₄ := R₃.slot (a := 11) (by decide) (by decide) K₄ (by decide) (by decide) O₄

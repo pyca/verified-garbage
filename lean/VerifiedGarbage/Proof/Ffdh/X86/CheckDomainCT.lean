@@ -278,7 +278,8 @@ theorem winQCall_trace :
       obtain h4 : sv v.mem base len .wide 4 = 2 ^ (16 * bc len .wide) % M := by
         rw [eq 4 (by decide), r2, Cs.mod]
       refine ⟨⟨⟨M, Cn, fun j hj => ?_, fun _ h => absurd h (Nat.not_lt_zero _),
-        ⟨C.1.top, fun r hr => by rw [List.mem_singleton.mp hr]; exact C.2.2⟩, C.2.1⟩, rdn, fitq, apart⟩, _,
+        ⟨⟨C.1.top, fun r hr => by rw [List.mem_singleton.mp hr]; exact C.2.2⟩, Nat.le_trans (by decide) C.1.room.low,
+          fun r hr => by rw [List.mem_singleton.mp hr]; exact CrtRt.room4_of_callRoom C.1.room⟩, C.2.1⟩, rdn, fitq, apart⟩, _,
         qRest_ok Cn h3 h4 e11 (by omega_arith) (by omega_arith) fitq rdn apart⟩
       have hj' : j ≤ 27 := by simp only [List.mem_cons, List.not_mem_nil, or_false] at hj; omega_arith
       show sv v.mem _ _ _ _ < _

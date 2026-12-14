@@ -587,7 +587,7 @@ variable {base : Addr} {bytes len : Nat} {args : Nat → BitVec 32} {sp : BitVec
 
 theorem side_in (S : Side base bytes len args sp s) :
     RIn base bytes len args (s.withRegions (s.rd ++ s.wr) (narrowW base bytes len args)) := by
-  obtain ⟨h, _, _, _⟩ := S
+  obtain ⟨h, _, _, _, _⟩ := S
   have x := h.extra
   refine ⟨⟨h.scratch.edi, by simp, h.scratch.nowrap, h.scratch.stk⟩, h.lower, h.upper,
     fun i hi => ⟨⟨?_, (h.stack i hi).stack.apart⟩, (h.stack i hi).value⟩, h.outLen, h.room, h.top, h.need,
@@ -602,11 +602,13 @@ theorem side_in (S : Side base bytes len args sp s) :
 theorem side_run (S : Side base bytes len args sp s) :
     Run (CrtExtra base bytes len args) base bytes len args sp
       (s.withRegions (s.rd ++ s.wr) (narrowW base bytes len args)) := by
-  refine ⟨side_in S, ⟨S.1.top, fun r hr => ?_⟩, S.2.1⟩
-  simp only [State.withRegions, narrowW, List.mem_cons, List.not_mem_nil, or_false] at hr
-  rcases hr with rfl | rfl
+  refine ⟨side_in S, ⟨⟨S.1.top, fun r hr => ?_⟩, Nat.le_trans (by decide) S.1.room.low, fun r hr => ?_⟩, S.2.1⟩ <;>
+    simp only [State.withRegions, narrowW, List.mem_cons, List.not_mem_nil, or_false] at hr <;>
+    rcases hr with rfl | rfl
   · exact S.2.2.1
-  · exact S.2.2.2
+  · exact S.2.2.2.1
+  · exact S.2.2.2.2
+  · exact room4_of_callRoom S.1.room
 
 theorem body_relCT (sp : BitVec 32) :
     RelCT isa (Both (Side base bytes len args sp)) primesBody fun _ _ => True := by
@@ -655,11 +657,12 @@ theorem primes_trace {s t : State} (A : TopABI s) (B : TopABI t)
       obtain espu : u.gpr .esp = s.gpr .esp := Ks.1 _ (by decide)
       obtain espv : v.gpr .esp = s.gpr .esp := (Kt.1 _ (by decide)).trans SP.symm
       obtain Su : Side (argumentPointer s 16) ((arg s 17).toNat * 8) (arg s 3).toNat (arg s) (s.gpr .esp) u := by
-        refine ⟨In.ofInputs Is need hb rfl, espu, ?_, ?_⟩
+        refine ⟨In.ofInputs Is need hb rfl, espu, ?_, ?_, ?_⟩
         · rw [espu, ← A.abi.outLength]; exact args_apart A A.abi.retOut A.outArgs.symm
         · rw [espu]; exact args_apart A A.abi.retScratch A.abi.scratchArgs.symm
+        · rw [espu, ← A.abi.outLength]; exact room4_of_below A.abi.belowOut
       obtain Sv : Side (argumentPointer s 16) ((arg s 17).toNat * 8) (arg s 3).toNat (arg s) (s.gpr .esp) v := by
-        refine ⟨In.ofInputs Iv need hb rfl, espv, ?_, ?_⟩
+        refine ⟨In.ofInputs Iv need hb rfl, espv, ?_, ?_, ?_⟩
         · rw [espv]
           obtain D := args_apart B B.abi.retOut B.outArgs.symm
           simp only [argumentPointer, ← A0, ← A1, ← SP] at D
@@ -668,6 +671,10 @@ theorem primes_trace {s t : State} (A : TopABI s) (B : TopABI t)
           obtain D := args_apart B B.abi.retScratch B.abi.scratchArgs.symm
           simp only [argumentPointer, ← A8, ← A9, ← SP] at D
           exact D
+        · rw [espv]
+          obtain D := room4_of_below B.abi.belowOut
+          simp only [argumentPointer, ← A0, ← A1, ← SP] at D
+          rw [← A.abi.outLength]; exact D
       cases Erest with
       | @seq _ _ _ w _ _ _ E2 E3 =>
         cases Frest with

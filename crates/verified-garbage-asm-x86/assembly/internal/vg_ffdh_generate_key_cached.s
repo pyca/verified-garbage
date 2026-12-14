@@ -172,53 +172,7 @@ vg_ffdh_generate_key_cached:
 	and edx, -8
 	mov edi, eax
 	mov ecx, 0
-25:
-	cmp edx, 32
-	jae 26f
-	add ecx, ecx
-	mov eax, DWORD PTR [ebp]
-	sbb eax, DWORD PTR [ebx]
-	mov DWORD PTR [edi], eax
-	sbb ecx, ecx
-	add ebp, 4
-	add ebx, 4
-	add edi, 4
-	sub edx, 4
-	jmp 27f
-26:
-	add ecx, ecx
-	mov eax, DWORD PTR [ebp]
-	sbb eax, DWORD PTR [ebx]
-	mov DWORD PTR [edi], eax
-	mov eax, DWORD PTR [ebp+4]
-	sbb eax, DWORD PTR [ebx+4]
-	mov DWORD PTR [edi+4], eax
-	mov eax, DWORD PTR [ebp+8]
-	sbb eax, DWORD PTR [ebx+8]
-	mov DWORD PTR [edi+8], eax
-	mov eax, DWORD PTR [ebp+12]
-	sbb eax, DWORD PTR [ebx+12]
-	mov DWORD PTR [edi+12], eax
-	mov eax, DWORD PTR [ebp+16]
-	sbb eax, DWORD PTR [ebx+16]
-	mov DWORD PTR [edi+16], eax
-	mov eax, DWORD PTR [ebp+20]
-	sbb eax, DWORD PTR [ebx+20]
-	mov DWORD PTR [edi+20], eax
-	mov eax, DWORD PTR [ebp+24]
-	sbb eax, DWORD PTR [ebx+24]
-	mov DWORD PTR [edi+24], eax
-	mov eax, DWORD PTR [ebp+28]
-	sbb eax, DWORD PTR [ebx+28]
-	mov DWORD PTR [edi+28], eax
-	sbb ecx, ecx
-	add ebp, 32
-	add ebx, 32
-	add edi, 32
-	sub edx, 32
-27:
-	cmp edx, 0
-	jne 25b
+	call {vg_rsa_chain_sbb}
 	mov edi, DWORD PTR [esp+68]
 	mov edx, DWORD PTR [esp+8]
 	add edx, 7
@@ -232,11 +186,11 @@ vg_ffdh_generate_key_cached:
 	add ecx, 7
 	and ecx, -8
 	mov eax, 0
-28:
+25:
 	mov DWORD PTR [ebp], eax
 	add ebp, 4
 	sub ecx, 4
-	jne 28b
+	jne 25b
 	mov edx, DWORD PTR [esp+8]
 	add edx, 7
 	and edx, -8
@@ -249,14 +203,14 @@ vg_ffdh_generate_key_cached:
 	mov ecx, DWORD PTR [esp+24]
 	add esi, ecx
 	sub esi, 1
-29:
+26:
 	movzx eax, BYTE PTR [esi]
 	mov BYTE PTR [ebx], al
 	add ebx, 1
 	sub esi, 1
 	sub ecx, 1
 	cmp ecx, 0
-	jne 29b
+	jne 26b
 	mov ecx, DWORD PTR [esp+56]
 	mov eax, DWORD PTR [ecx+8]
 	mov edx, DWORD PTR [esp+16]
@@ -269,16 +223,16 @@ vg_ffdh_generate_key_cached:
 	sub edx, eax
 	add edx, 8
 	mov eax, 1
-210:
+27:
 	add eax, eax
 	sub edx, 1
-	jne 210b
+	jne 27b
 	sub eax, 1
 	mov DWORD PTR [edi+28], eax
 	mov esi, DWORD PTR [esp+44]
 	mov ebx, DWORD PTR [esp+4]
 	mov ecx, 0
-211:
+28:
 	mov eax, ecx
 	cmp eax, DWORD PTR [edi+24]
 	sbb edx, edx
@@ -299,7 +253,7 @@ vg_ffdh_generate_key_cached:
 	add ecx, 1
 	mov eax, DWORD PTR [esp+16]
 	cmp ecx, eax
-	jne 211b
+	jne 28b
 	mov edx, DWORD PTR [esp+8]
 	add edx, 7
 	and edx, -8
@@ -312,11 +266,11 @@ vg_ffdh_generate_key_cached:
 	add ecx, 7
 	and ecx, -8
 	mov eax, 0
-212:
+29:
 	mov DWORD PTR [ebp], eax
 	add ebp, 4
 	sub ecx, 4
-	jne 212b
+	jne 29b
 	mov edx, DWORD PTR [esp+8]
 	add edx, 7
 	and edx, -8
@@ -329,18 +283,18 @@ vg_ffdh_generate_key_cached:
 	mov ecx, DWORD PTR [esp+8]
 	add esi, ecx
 	sub esi, 1
-213:
+210:
 	movzx eax, BYTE PTR [esi]
 	mov BYTE PTR [ebx], al
 	add ebx, 1
 	sub esi, 1
 	sub ecx, 1
 	cmp ecx, 0
-	jne 213b
+	jne 210b
 	mov eax, DWORD PTR [esp+52]
 	sub eax, DWORD PTR [esp+16]
 	sub eax, DWORD PTR [esp+16]
-	je 214f
+	je 211f
 	mov edx, DWORD PTR [esp+8]
 	add edx, 7
 	and edx, -8
@@ -353,11 +307,11 @@ vg_ffdh_generate_key_cached:
 	add ecx, 7
 	and ecx, -8
 	mov eax, 0
-216:
+213:
 	mov DWORD PTR [ebp], eax
 	add ebp, 4
 	sub ecx, 4
-	jne 216b
+	jne 213b
 	mov edx, DWORD PTR [esp+8]
 	add edx, 7
 	and edx, -8
@@ -370,18 +324,18 @@ vg_ffdh_generate_key_cached:
 	mov ecx, DWORD PTR [esp+32]
 	add esi, ecx
 	sub esi, 1
-217:
+214:
 	movzx eax, BYTE PTR [esi]
 	mov BYTE PTR [ebx], al
 	add ebx, 1
 	sub esi, 1
 	sub ecx, 1
 	cmp ecx, 0
-	jne 217b
+	jne 214b
 	mov ecx, -1
 	mov DWORD PTR [edi+8], ecx
-	jmp 215f
-214:
+	jmp 212f
+211:
 	mov ecx, -1
 	mov edx, DWORD PTR [esp+8]
 	add edx, 7
@@ -402,7 +356,7 @@ vg_ffdh_generate_key_cached:
 	mov edi, DWORD PTR [esp+8]
 	add edi, 7
 	and edi, -8
-218:
+215:
 	mov eax, DWORD PTR [ebx]
 	mov edx, DWORD PTR [ebp]
 	xor edx, eax
@@ -412,7 +366,7 @@ vg_ffdh_generate_key_cached:
 	add ebp, 4
 	add ebx, 4
 	sub edi, 4
-	jne 218b
+	jne 215b
 	mov edi, DWORD PTR [esp+68]
 	mov edx, DWORD PTR [esp+8]
 	add edx, 7
@@ -434,7 +388,7 @@ vg_ffdh_generate_key_cached:
 	add edx, 7
 	and edx, -8
 	mov ecx, 0
-219:
+216:
 	mov eax, DWORD PTR [esi]
 	add ecx, ecx
 	sbb eax, DWORD PTR [ebp]
@@ -442,9 +396,9 @@ vg_ffdh_generate_key_cached:
 	add esi, 4
 	add ebp, 4
 	sub edx, 4
-	jne 219b
+	jne 216b
 	mov DWORD PTR [edi+8], ecx
-215:
+212:
 	mov edx, DWORD PTR [esp+8]
 	add edx, 7
 	and edx, -8
@@ -457,11 +411,11 @@ vg_ffdh_generate_key_cached:
 	add ecx, 7
 	and ecx, -8
 	mov eax, 0
-220:
+217:
 	mov DWORD PTR [ebp], eax
 	add ebp, 4
 	sub ecx, 4
-	jne 220b
+	jne 217b
 	mov edx, DWORD PTR [esp+8]
 	add edx, 7
 	and edx, -8
@@ -482,7 +436,7 @@ vg_ffdh_generate_key_cached:
 	add edx, 7
 	and edx, -8
 	mov ecx, 0
-221:
+218:
 	mov eax, DWORD PTR [esi]
 	add ecx, ecx
 	sbb eax, DWORD PTR [ebp]
@@ -490,7 +444,7 @@ vg_ffdh_generate_key_cached:
 	add esi, 4
 	add ebp, 4
 	sub edx, 4
-	jne 221b
+	jne 218b
 	mov DWORD PTR [edi+12], ecx
 	mov edx, DWORD PTR [esp+8]
 	add edx, 7
@@ -512,7 +466,7 @@ vg_ffdh_generate_key_cached:
 	add edx, 7
 	and edx, -8
 	mov ecx, 0
-222:
+219:
 	mov eax, DWORD PTR [esi]
 	add ecx, ecx
 	sbb eax, DWORD PTR [ebp]
@@ -520,11 +474,11 @@ vg_ffdh_generate_key_cached:
 	add esi, 4
 	add ebp, 4
 	sub edx, 4
-	jne 222b
+	jne 219b
 	and ecx, DWORD PTR [edi+12]
 	and ecx, DWORD PTR [edi+8]
 	test ecx, ecx
-	je 223f
+	je 220f
 	mov ecx, -1
 	mov edx, DWORD PTR [esp+8]
 	add edx, 7
@@ -544,7 +498,7 @@ vg_ffdh_generate_key_cached:
 	mov edi, DWORD PTR [esp+8]
 	add edi, 7
 	and edi, -8
-225:
+222:
 	mov eax, DWORD PTR [ebx]
 	mov edx, DWORD PTR [ebp]
 	xor edx, eax
@@ -554,7 +508,7 @@ vg_ffdh_generate_key_cached:
 	add ebp, 4
 	add ebx, 4
 	sub edi, 4
-	jne 225b
+	jne 222b
 	mov edi, DWORD PTR [esp+68]
 	mov edx, DWORD PTR [esp+8]
 	add edx, 7
@@ -568,11 +522,11 @@ vg_ffdh_generate_key_cached:
 	add ecx, 7
 	and ecx, -8
 	mov eax, 0
-226:
+223:
 	mov DWORD PTR [ebp], eax
 	add ebp, 4
 	sub ecx, 4
-	jne 226b
+	jne 223b
 	mov edx, DWORD PTR [esp+8]
 	add edx, 7
 	and edx, -8
@@ -595,11 +549,11 @@ vg_ffdh_generate_key_cached:
 	add ecx, 7
 	and ecx, -8
 	mov eax, 0
-227:
+224:
 	mov DWORD PTR [ebp], eax
 	add ebp, 4
 	sub ecx, 4
-	jne 227b
+	jne 224b
 	mov edx, DWORD PTR [esp+8]
 	add edx, 7
 	and edx, -8
@@ -629,7 +583,7 @@ vg_ffdh_generate_key_cached:
 	add edx, 7
 	and edx, -8
 	mov ecx, 0
-228:
+225:
 	mov eax, DWORD PTR [esi]
 	add ecx, ecx
 	sbb eax, DWORD PTR [ebp]
@@ -637,7 +591,7 @@ vg_ffdh_generate_key_cached:
 	add esi, 4
 	add ebp, 4
 	sub edx, 4
-	jne 228b
+	jne 225b
 	mov edx, DWORD PTR [edi+3336]
 	and edx, 1
 	mov eax, 0
@@ -662,7 +616,7 @@ vg_ffdh_generate_key_cached:
 	mov edi, DWORD PTR [esp+8]
 	add edi, 7
 	and edi, -8
-229:
+226:
 	mov eax, DWORD PTR [ebx]
 	mov edx, DWORD PTR [ebp]
 	xor edx, eax
@@ -672,7 +626,7 @@ vg_ffdh_generate_key_cached:
 	add ebp, 4
 	add ebx, 4
 	sub edi, 4
-	jne 229b
+	jne 226b
 	mov edi, DWORD PTR [esp+68]
 	mov ebx, DWORD PTR [edi+3336]
 	mov ecx, ebx
@@ -728,7 +682,7 @@ vg_ffdh_generate_key_cached:
 	mov edi, DWORD PTR [esp+8]
 	add edi, 7
 	and edi, -8
-230:
+227:
 	mov eax, DWORD PTR [ebx]
 	mov edx, DWORD PTR [ebp]
 	xor edx, eax
@@ -738,13 +692,13 @@ vg_ffdh_generate_key_cached:
 	add ebp, 4
 	add ebx, 4
 	sub edi, 4
-	jne 230b
+	jne 227b
 	mov edi, DWORD PTR [esp+68]
 	mov ecx, DWORD PTR [esp+56]
 	mov eax, DWORD PTR [ecx+16]
 	mov DWORD PTR [edi+56], eax
 	mov DWORD PTR [edi+68], eax
-231:
+228:
 	lea esp, [esp-36]
 	mov edx, DWORD PTR [esp+44]
 	add edx, 7
@@ -787,53 +741,53 @@ vg_ffdh_generate_key_cached:
 	add edx, 7
 	and edx, -8
 	cmp ecx, edx
-	jb 232f
+	jb 229f
 	mov eax, 0
-	jmp 233f
+	jmp 230f
+229:
+	mov edx, DWORD PTR [esp+8]
+	add edx, 7
+	and edx, -8
+	add edx, edx
+	add edx, 32
+	imul ebp, edx, 13
+	add ebp, edi
+	add ebp, 3336
+	add ebp, ecx
+	mov eax, DWORD PTR [ebp]
+	mov ecx, esi
+	and ecx, 31
+	test ecx, 16
+	jne 231f
+	jmp 232f
+231:
+	shr eax, 16
 232:
-	mov edx, DWORD PTR [esp+8]
-	add edx, 7
-	and edx, -8
-	add edx, edx
-	add edx, 32
-	imul ebp, edx, 13
-	add ebp, edi
-	add ebp, 3336
-	add ebp, ecx
-	mov eax, DWORD PTR [ebp]
-	mov ecx, esi
-	and ecx, 31
-	test ecx, 16
-	jne 234f
-	jmp 235f
-234:
-	shr eax, 16
-235:
 	test ecx, 8
-	jne 236f
-	jmp 237f
-236:
-	shr eax, 8
-237:
-	test ecx, 4
-	jne 238f
-	jmp 239f
-238:
-	shr eax, 4
-239:
-	test ecx, 2
-	jne 240f
-	jmp 241f
-240:
-	shr eax, 2
-241:
-	test ecx, 1
-	jne 242f
-	jmp 243f
-242:
-	shr eax, 1
-243:
+	jne 233f
+	jmp 234f
 233:
+	shr eax, 8
+234:
+	test ecx, 4
+	jne 235f
+	jmp 236f
+235:
+	shr eax, 4
+236:
+	test ecx, 2
+	jne 237f
+	jmp 238f
+237:
+	shr eax, 2
+238:
+	test ecx, 1
+	jne 239f
+	jmp 240f
+239:
+	shr eax, 1
+240:
+230:
 	and eax, 1
 	or eax, DWORD PTR [edi+4]
 	mov DWORD PTR [edi+4], eax
@@ -848,53 +802,53 @@ vg_ffdh_generate_key_cached:
 	add edx, 7
 	and edx, -8
 	cmp ecx, edx
-	jb 244f
+	jb 241f
 	mov eax, 0
-	jmp 245f
+	jmp 242f
+241:
+	mov edx, DWORD PTR [esp+8]
+	add edx, 7
+	and edx, -8
+	add edx, edx
+	add edx, 32
+	imul ebp, edx, 13
+	add ebp, edi
+	add ebp, 3336
+	add ebp, ecx
+	mov eax, DWORD PTR [ebp]
+	mov ecx, esi
+	and ecx, 31
+	test ecx, 16
+	jne 243f
+	jmp 244f
+243:
+	shr eax, 16
 244:
-	mov edx, DWORD PTR [esp+8]
-	add edx, 7
-	and edx, -8
-	add edx, edx
-	add edx, 32
-	imul ebp, edx, 13
-	add ebp, edi
-	add ebp, 3336
-	add ebp, ecx
-	mov eax, DWORD PTR [ebp]
-	mov ecx, esi
-	and ecx, 31
-	test ecx, 16
-	jne 246f
-	jmp 247f
-246:
-	shr eax, 16
-247:
 	test ecx, 8
-	jne 248f
-	jmp 249f
-248:
-	shr eax, 8
-249:
-	test ecx, 4
-	jne 250f
-	jmp 251f
-250:
-	shr eax, 4
-251:
-	test ecx, 2
-	jne 252f
-	jmp 253f
-252:
-	shr eax, 2
-253:
-	test ecx, 1
-	jne 254f
-	jmp 255f
-254:
-	shr eax, 1
-255:
+	jne 245f
+	jmp 246f
 245:
+	shr eax, 8
+246:
+	test ecx, 4
+	jne 247f
+	jmp 248f
+247:
+	shr eax, 4
+248:
+	test ecx, 2
+	jne 249f
+	jmp 250f
+249:
+	shr eax, 2
+250:
+	test ecx, 1
+	jne 251f
+	jmp 252f
+251:
+	shr eax, 1
+252:
+242:
 	and eax, 1
 	add eax, eax
 	or eax, DWORD PTR [edi+4]
@@ -911,53 +865,53 @@ vg_ffdh_generate_key_cached:
 	add edx, 7
 	and edx, -8
 	cmp ecx, edx
-	jb 256f
+	jb 253f
 	mov eax, 0
-	jmp 257f
+	jmp 254f
+253:
+	mov edx, DWORD PTR [esp+8]
+	add edx, 7
+	and edx, -8
+	add edx, edx
+	add edx, 32
+	imul ebp, edx, 13
+	add ebp, edi
+	add ebp, 3336
+	add ebp, ecx
+	mov eax, DWORD PTR [ebp]
+	mov ecx, esi
+	and ecx, 31
+	test ecx, 16
+	jne 255f
+	jmp 256f
+255:
+	shr eax, 16
 256:
-	mov edx, DWORD PTR [esp+8]
-	add edx, 7
-	and edx, -8
-	add edx, edx
-	add edx, 32
-	imul ebp, edx, 13
-	add ebp, edi
-	add ebp, 3336
-	add ebp, ecx
-	mov eax, DWORD PTR [ebp]
-	mov ecx, esi
-	and ecx, 31
-	test ecx, 16
-	jne 258f
-	jmp 259f
-258:
-	shr eax, 16
-259:
 	test ecx, 8
-	jne 260f
-	jmp 261f
-260:
-	shr eax, 8
-261:
-	test ecx, 4
-	jne 262f
-	jmp 263f
-262:
-	shr eax, 4
-263:
-	test ecx, 2
-	jne 264f
-	jmp 265f
-264:
-	shr eax, 2
-265:
-	test ecx, 1
-	jne 266f
-	jmp 267f
-266:
-	shr eax, 1
-267:
+	jne 257f
+	jmp 258f
 257:
+	shr eax, 8
+258:
+	test ecx, 4
+	jne 259f
+	jmp 260f
+259:
+	shr eax, 4
+260:
+	test ecx, 2
+	jne 261f
+	jmp 262f
+261:
+	shr eax, 2
+262:
+	test ecx, 1
+	jne 263f
+	jmp 264f
+263:
+	shr eax, 1
+264:
+254:
 	and eax, 1
 	add eax, eax
 	add eax, eax
@@ -976,53 +930,53 @@ vg_ffdh_generate_key_cached:
 	add edx, 7
 	and edx, -8
 	cmp ecx, edx
-	jb 268f
+	jb 265f
 	mov eax, 0
-	jmp 269f
+	jmp 266f
+265:
+	mov edx, DWORD PTR [esp+8]
+	add edx, 7
+	and edx, -8
+	add edx, edx
+	add edx, 32
+	imul ebp, edx, 13
+	add ebp, edi
+	add ebp, 3336
+	add ebp, ecx
+	mov eax, DWORD PTR [ebp]
+	mov ecx, esi
+	and ecx, 31
+	test ecx, 16
+	jne 267f
+	jmp 268f
+267:
+	shr eax, 16
 268:
-	mov edx, DWORD PTR [esp+8]
-	add edx, 7
-	and edx, -8
-	add edx, edx
-	add edx, 32
-	imul ebp, edx, 13
-	add ebp, edi
-	add ebp, 3336
-	add ebp, ecx
-	mov eax, DWORD PTR [ebp]
-	mov ecx, esi
-	and ecx, 31
-	test ecx, 16
-	jne 270f
-	jmp 271f
-270:
-	shr eax, 16
-271:
 	test ecx, 8
-	jne 272f
-	jmp 273f
-272:
-	shr eax, 8
-273:
-	test ecx, 4
-	jne 274f
-	jmp 275f
-274:
-	shr eax, 4
-275:
-	test ecx, 2
-	jne 276f
-	jmp 277f
-276:
-	shr eax, 2
-277:
-	test ecx, 1
-	jne 278f
-	jmp 279f
-278:
-	shr eax, 1
-279:
+	jne 269f
+	jmp 270f
 269:
+	shr eax, 8
+270:
+	test ecx, 4
+	jne 271f
+	jmp 272f
+271:
+	shr eax, 4
+272:
+	test ecx, 2
+	jne 273f
+	jmp 274f
+273:
+	shr eax, 2
+274:
+	test ecx, 1
+	jne 275f
+	jmp 276f
+275:
+	shr eax, 1
+276:
+266:
 	and eax, 1
 	add eax, eax
 	add eax, eax
@@ -1043,10 +997,10 @@ vg_ffdh_generate_key_cached:
 	add edx, 7
 	and edx, -8
 	cmp ecx, edx
-	jb 280f
+	jb 277f
 	mov eax, 0
-	jmp 281f
-280:
+	jmp 278f
+277:
 	mov edx, DWORD PTR [esp+8]
 	add edx, 7
 	and edx, -8
@@ -1060,36 +1014,36 @@ vg_ffdh_generate_key_cached:
 	mov ecx, esi
 	and ecx, 31
 	test ecx, 16
-	jne 282f
-	jmp 283f
-282:
+	jne 279f
+	jmp 280f
+279:
 	shr eax, 16
-283:
+280:
 	test ecx, 8
-	jne 284f
-	jmp 285f
-284:
-	shr eax, 8
-285:
-	test ecx, 4
-	jne 286f
-	jmp 287f
-286:
-	shr eax, 4
-287:
-	test ecx, 2
-	jne 288f
-	jmp 289f
-288:
-	shr eax, 2
-289:
-	test ecx, 1
-	jne 290f
-	jmp 291f
-290:
-	shr eax, 1
-291:
+	jne 281f
+	jmp 282f
 281:
+	shr eax, 8
+282:
+	test ecx, 4
+	jne 283f
+	jmp 284f
+283:
+	shr eax, 4
+284:
+	test ecx, 2
+	jne 285f
+	jmp 286f
+285:
+	shr eax, 2
+286:
+	test ecx, 1
+	jne 287f
+	jmp 288f
+287:
+	shr eax, 1
+288:
+278:
 	and eax, 1
 	add eax, eax
 	add eax, eax
@@ -1109,11 +1063,11 @@ vg_ffdh_generate_key_cached:
 	add ecx, 7
 	and ecx, -8
 	mov eax, 0
-292:
+289:
 	mov DWORD PTR [ebp], eax
 	add ebp, 4
 	sub ecx, 4
-	jne 292b
+	jne 289b
 	mov eax, 2
 	mov edx, DWORD PTR [esp+8]
 	add edx, 7
@@ -1125,6 +1079,93 @@ vg_ffdh_generate_key_cached:
 	mov ebp, eax
 	mov eax, DWORD PTR [edi+4]
 	xor eax, 0
+	sub eax, 1
+	shr eax, 31
+	mov ecx, 0
+	sub ecx, eax
+	mov edx, DWORD PTR [esp+8]
+	add edx, 7
+	and edx, -8
+	add edx, edx
+	add edx, 32
+	imul ebx, edx, 7
+	add ebx, edi
+	add ebx, 3336
+	mov edi, DWORD PTR [esp+8]
+	add edi, 7
+	and edi, -8
+290:
+	mov eax, DWORD PTR [ebx]
+	mov edx, DWORD PTR [ebp]
+	xor edx, eax
+	and edx, ecx
+	xor eax, edx
+	mov DWORD PTR [ebx], eax
+	add ebp, 4
+	add ebx, 4
+	sub edi, 4
+	jne 290b
+	mov edi, DWORD PTR [esp+68]
+	mov eax, DWORD PTR [edi+4]
+	xor eax, 1
+	sub eax, 1
+	shr eax, 31
+	mov ecx, 0
+	sub ecx, eax
+	mov edx, DWORD PTR [esp+8]
+	add edx, 7
+	and edx, -8
+	add edx, edx
+	add edx, 32
+	imul ebx, edx, 7
+	add ebx, edi
+	add ebx, 3336
+	mov edi, DWORD PTR [esp+8]
+	add edi, 7
+	and edi, -8
+291:
+	mov eax, DWORD PTR [ebx]
+	mov edx, DWORD PTR [ebp]
+	xor edx, eax
+	and edx, ecx
+	xor eax, edx
+	mov DWORD PTR [ebx], eax
+	add ebp, 4
+	add ebx, 4
+	sub edi, 4
+	jne 291b
+	mov edi, DWORD PTR [esp+68]
+	mov eax, DWORD PTR [edi+4]
+	xor eax, 2
+	sub eax, 1
+	shr eax, 31
+	mov ecx, 0
+	sub ecx, eax
+	mov edx, DWORD PTR [esp+8]
+	add edx, 7
+	and edx, -8
+	add edx, edx
+	add edx, 32
+	imul ebx, edx, 7
+	add ebx, edi
+	add ebx, 3336
+	mov edi, DWORD PTR [esp+8]
+	add edi, 7
+	and edi, -8
+292:
+	mov eax, DWORD PTR [ebx]
+	mov edx, DWORD PTR [ebp]
+	xor edx, eax
+	and edx, ecx
+	xor eax, edx
+	mov DWORD PTR [ebx], eax
+	add ebp, 4
+	add ebx, 4
+	sub edi, 4
+	jne 292b
+	mov edi, DWORD PTR [esp+68]
+	mov eax, DWORD PTR [edi+4]
+	xor eax, 3
 	sub eax, 1
 	shr eax, 31
 	mov ecx, 0
@@ -1153,7 +1194,7 @@ vg_ffdh_generate_key_cached:
 	jne 293b
 	mov edi, DWORD PTR [esp+68]
 	mov eax, DWORD PTR [edi+4]
-	xor eax, 1
+	xor eax, 4
 	sub eax, 1
 	shr eax, 31
 	mov ecx, 0
@@ -1182,7 +1223,7 @@ vg_ffdh_generate_key_cached:
 	jne 294b
 	mov edi, DWORD PTR [esp+68]
 	mov eax, DWORD PTR [edi+4]
-	xor eax, 2
+	xor eax, 5
 	sub eax, 1
 	shr eax, 31
 	mov ecx, 0
@@ -1211,7 +1252,7 @@ vg_ffdh_generate_key_cached:
 	jne 295b
 	mov edi, DWORD PTR [esp+68]
 	mov eax, DWORD PTR [edi+4]
-	xor eax, 3
+	xor eax, 6
 	sub eax, 1
 	shr eax, 31
 	mov ecx, 0
@@ -1240,7 +1281,7 @@ vg_ffdh_generate_key_cached:
 	jne 296b
 	mov edi, DWORD PTR [esp+68]
 	mov eax, DWORD PTR [edi+4]
-	xor eax, 4
+	xor eax, 7
 	sub eax, 1
 	shr eax, 31
 	mov ecx, 0
@@ -1269,7 +1310,7 @@ vg_ffdh_generate_key_cached:
 	jne 297b
 	mov edi, DWORD PTR [esp+68]
 	mov eax, DWORD PTR [edi+4]
-	xor eax, 5
+	xor eax, 8
 	sub eax, 1
 	shr eax, 31
 	mov ecx, 0
@@ -1298,7 +1339,7 @@ vg_ffdh_generate_key_cached:
 	jne 298b
 	mov edi, DWORD PTR [esp+68]
 	mov eax, DWORD PTR [edi+4]
-	xor eax, 6
+	xor eax, 9
 	sub eax, 1
 	shr eax, 31
 	mov ecx, 0
@@ -1327,7 +1368,7 @@ vg_ffdh_generate_key_cached:
 	jne 299b
 	mov edi, DWORD PTR [esp+68]
 	mov eax, DWORD PTR [edi+4]
-	xor eax, 7
+	xor eax, 10
 	sub eax, 1
 	shr eax, 31
 	mov ecx, 0
@@ -1356,7 +1397,7 @@ vg_ffdh_generate_key_cached:
 	jne 2100b
 	mov edi, DWORD PTR [esp+68]
 	mov eax, DWORD PTR [edi+4]
-	xor eax, 8
+	xor eax, 11
 	sub eax, 1
 	shr eax, 31
 	mov ecx, 0
@@ -1385,7 +1426,7 @@ vg_ffdh_generate_key_cached:
 	jne 2101b
 	mov edi, DWORD PTR [esp+68]
 	mov eax, DWORD PTR [edi+4]
-	xor eax, 9
+	xor eax, 12
 	sub eax, 1
 	shr eax, 31
 	mov ecx, 0
@@ -1414,7 +1455,7 @@ vg_ffdh_generate_key_cached:
 	jne 2102b
 	mov edi, DWORD PTR [esp+68]
 	mov eax, DWORD PTR [edi+4]
-	xor eax, 10
+	xor eax, 13
 	sub eax, 1
 	shr eax, 31
 	mov ecx, 0
@@ -1443,7 +1484,7 @@ vg_ffdh_generate_key_cached:
 	jne 2103b
 	mov edi, DWORD PTR [esp+68]
 	mov eax, DWORD PTR [edi+4]
-	xor eax, 11
+	xor eax, 14
 	sub eax, 1
 	shr eax, 31
 	mov ecx, 0
@@ -1472,7 +1513,7 @@ vg_ffdh_generate_key_cached:
 	jne 2104b
 	mov edi, DWORD PTR [esp+68]
 	mov eax, DWORD PTR [edi+4]
-	xor eax, 12
+	xor eax, 15
 	sub eax, 1
 	shr eax, 31
 	mov ecx, 0
@@ -1501,7 +1542,7 @@ vg_ffdh_generate_key_cached:
 	jne 2105b
 	mov edi, DWORD PTR [esp+68]
 	mov eax, DWORD PTR [edi+4]
-	xor eax, 13
+	xor eax, 16
 	sub eax, 1
 	shr eax, 31
 	mov ecx, 0
@@ -1530,7 +1571,7 @@ vg_ffdh_generate_key_cached:
 	jne 2106b
 	mov edi, DWORD PTR [esp+68]
 	mov eax, DWORD PTR [edi+4]
-	xor eax, 14
+	xor eax, 17
 	sub eax, 1
 	shr eax, 31
 	mov ecx, 0
@@ -1559,7 +1600,7 @@ vg_ffdh_generate_key_cached:
 	jne 2107b
 	mov edi, DWORD PTR [esp+68]
 	mov eax, DWORD PTR [edi+4]
-	xor eax, 15
+	xor eax, 18
 	sub eax, 1
 	shr eax, 31
 	mov ecx, 0
@@ -1588,7 +1629,7 @@ vg_ffdh_generate_key_cached:
 	jne 2108b
 	mov edi, DWORD PTR [esp+68]
 	mov eax, DWORD PTR [edi+4]
-	xor eax, 16
+	xor eax, 19
 	sub eax, 1
 	shr eax, 31
 	mov ecx, 0
@@ -1617,7 +1658,7 @@ vg_ffdh_generate_key_cached:
 	jne 2109b
 	mov edi, DWORD PTR [esp+68]
 	mov eax, DWORD PTR [edi+4]
-	xor eax, 17
+	xor eax, 20
 	sub eax, 1
 	shr eax, 31
 	mov ecx, 0
@@ -1646,7 +1687,7 @@ vg_ffdh_generate_key_cached:
 	jne 2110b
 	mov edi, DWORD PTR [esp+68]
 	mov eax, DWORD PTR [edi+4]
-	xor eax, 18
+	xor eax, 21
 	sub eax, 1
 	shr eax, 31
 	mov ecx, 0
@@ -1675,7 +1716,7 @@ vg_ffdh_generate_key_cached:
 	jne 2111b
 	mov edi, DWORD PTR [esp+68]
 	mov eax, DWORD PTR [edi+4]
-	xor eax, 19
+	xor eax, 22
 	sub eax, 1
 	shr eax, 31
 	mov ecx, 0
@@ -1704,7 +1745,7 @@ vg_ffdh_generate_key_cached:
 	jne 2112b
 	mov edi, DWORD PTR [esp+68]
 	mov eax, DWORD PTR [edi+4]
-	xor eax, 20
+	xor eax, 23
 	sub eax, 1
 	shr eax, 31
 	mov ecx, 0
@@ -1733,7 +1774,7 @@ vg_ffdh_generate_key_cached:
 	jne 2113b
 	mov edi, DWORD PTR [esp+68]
 	mov eax, DWORD PTR [edi+4]
-	xor eax, 21
+	xor eax, 24
 	sub eax, 1
 	shr eax, 31
 	mov ecx, 0
@@ -1762,7 +1803,7 @@ vg_ffdh_generate_key_cached:
 	jne 2114b
 	mov edi, DWORD PTR [esp+68]
 	mov eax, DWORD PTR [edi+4]
-	xor eax, 22
+	xor eax, 25
 	sub eax, 1
 	shr eax, 31
 	mov ecx, 0
@@ -1791,7 +1832,7 @@ vg_ffdh_generate_key_cached:
 	jne 2115b
 	mov edi, DWORD PTR [esp+68]
 	mov eax, DWORD PTR [edi+4]
-	xor eax, 23
+	xor eax, 26
 	sub eax, 1
 	shr eax, 31
 	mov ecx, 0
@@ -1820,7 +1861,7 @@ vg_ffdh_generate_key_cached:
 	jne 2116b
 	mov edi, DWORD PTR [esp+68]
 	mov eax, DWORD PTR [edi+4]
-	xor eax, 24
+	xor eax, 27
 	sub eax, 1
 	shr eax, 31
 	mov ecx, 0
@@ -1849,7 +1890,7 @@ vg_ffdh_generate_key_cached:
 	jne 2117b
 	mov edi, DWORD PTR [esp+68]
 	mov eax, DWORD PTR [edi+4]
-	xor eax, 25
+	xor eax, 28
 	sub eax, 1
 	shr eax, 31
 	mov ecx, 0
@@ -1878,7 +1919,7 @@ vg_ffdh_generate_key_cached:
 	jne 2118b
 	mov edi, DWORD PTR [esp+68]
 	mov eax, DWORD PTR [edi+4]
-	xor eax, 26
+	xor eax, 29
 	sub eax, 1
 	shr eax, 31
 	mov ecx, 0
@@ -1907,7 +1948,7 @@ vg_ffdh_generate_key_cached:
 	jne 2119b
 	mov edi, DWORD PTR [esp+68]
 	mov eax, DWORD PTR [edi+4]
-	xor eax, 27
+	xor eax, 30
 	sub eax, 1
 	shr eax, 31
 	mov ecx, 0
@@ -1936,7 +1977,7 @@ vg_ffdh_generate_key_cached:
 	jne 2120b
 	mov edi, DWORD PTR [esp+68]
 	mov eax, DWORD PTR [edi+4]
-	xor eax, 28
+	xor eax, 31
 	sub eax, 1
 	shr eax, 31
 	mov ecx, 0
@@ -1963,93 +2004,6 @@ vg_ffdh_generate_key_cached:
 	add ebx, 4
 	sub edi, 4
 	jne 2121b
-	mov edi, DWORD PTR [esp+68]
-	mov eax, DWORD PTR [edi+4]
-	xor eax, 29
-	sub eax, 1
-	shr eax, 31
-	mov ecx, 0
-	sub ecx, eax
-	mov edx, DWORD PTR [esp+8]
-	add edx, 7
-	and edx, -8
-	add edx, edx
-	add edx, 32
-	imul ebx, edx, 7
-	add ebx, edi
-	add ebx, 3336
-	mov edi, DWORD PTR [esp+8]
-	add edi, 7
-	and edi, -8
-2122:
-	mov eax, DWORD PTR [ebx]
-	mov edx, DWORD PTR [ebp]
-	xor edx, eax
-	and edx, ecx
-	xor eax, edx
-	mov DWORD PTR [ebx], eax
-	add ebp, 4
-	add ebx, 4
-	sub edi, 4
-	jne 2122b
-	mov edi, DWORD PTR [esp+68]
-	mov eax, DWORD PTR [edi+4]
-	xor eax, 30
-	sub eax, 1
-	shr eax, 31
-	mov ecx, 0
-	sub ecx, eax
-	mov edx, DWORD PTR [esp+8]
-	add edx, 7
-	and edx, -8
-	add edx, edx
-	add edx, 32
-	imul ebx, edx, 7
-	add ebx, edi
-	add ebx, 3336
-	mov edi, DWORD PTR [esp+8]
-	add edi, 7
-	and edi, -8
-2123:
-	mov eax, DWORD PTR [ebx]
-	mov edx, DWORD PTR [ebp]
-	xor edx, eax
-	and edx, ecx
-	xor eax, edx
-	mov DWORD PTR [ebx], eax
-	add ebp, 4
-	add ebx, 4
-	sub edi, 4
-	jne 2123b
-	mov edi, DWORD PTR [esp+68]
-	mov eax, DWORD PTR [edi+4]
-	xor eax, 31
-	sub eax, 1
-	shr eax, 31
-	mov ecx, 0
-	sub ecx, eax
-	mov edx, DWORD PTR [esp+8]
-	add edx, 7
-	and edx, -8
-	add edx, edx
-	add edx, 32
-	imul ebx, edx, 7
-	add ebx, edi
-	add ebx, 3336
-	mov edi, DWORD PTR [esp+8]
-	add edi, 7
-	and edi, -8
-2124:
-	mov eax, DWORD PTR [ebx]
-	mov edx, DWORD PTR [ebp]
-	xor edx, eax
-	and edx, ecx
-	xor eax, edx
-	mov DWORD PTR [ebx], eax
-	add ebp, 4
-	add ebx, 4
-	sub edi, 4
-	jne 2124b
 	mov edi, DWORD PTR [esp+68]
 	lea esp, [esp-36]
 	mov edx, DWORD PTR [esp+44]
@@ -2084,7 +2038,7 @@ vg_ffdh_generate_key_cached:
 	mov eax, DWORD PTR [edi+68]
 	sub eax, 1
 	mov DWORD PTR [edi+68], eax
-	jne 231b
+	jne 228b
 	lea esp, [esp-36]
 	mov edx, DWORD PTR [esp+44]
 	add edx, 7
@@ -2135,7 +2089,7 @@ vg_ffdh_generate_key_cached:
 	mov edi, DWORD PTR [esp+8]
 	add edi, 7
 	and edi, -8
-2125:
+2122:
 	mov eax, DWORD PTR [ebx]
 	mov edx, DWORD PTR [ebp]
 	xor edx, eax
@@ -2145,7 +2099,7 @@ vg_ffdh_generate_key_cached:
 	add ebp, 4
 	add ebx, 4
 	sub edi, 4
-	jne 2125b
+	jne 2122b
 	mov edi, DWORD PTR [esp+68]
 	mov edx, DWORD PTR [esp+8]
 	add edx, 7
@@ -2167,7 +2121,7 @@ vg_ffdh_generate_key_cached:
 	add edx, 7
 	and edx, -8
 	mov ecx, 0
-2126:
+2123:
 	mov eax, DWORD PTR [esi]
 	add ecx, ecx
 	sbb eax, DWORD PTR [ebp]
@@ -2175,7 +2129,7 @@ vg_ffdh_generate_key_cached:
 	add esi, 4
 	add ebp, 4
 	sub edx, 4
-	jne 2126b
+	jne 2123b
 	mov DWORD PTR [edi+12], ecx
 	mov edx, DWORD PTR [esp+8]
 	add edx, 7
@@ -2197,7 +2151,7 @@ vg_ffdh_generate_key_cached:
 	add edx, 7
 	and edx, -8
 	mov ecx, 0
-2127:
+2124:
 	mov eax, DWORD PTR [esi]
 	add ecx, ecx
 	sbb eax, DWORD PTR [ebp]
@@ -2205,7 +2159,7 @@ vg_ffdh_generate_key_cached:
 	add esi, 4
 	add ebp, 4
 	sub edx, 4
-	jne 2127b
+	jne 2124b
 	and ecx, DWORD PTR [edi+12]
 	mov DWORD PTR [edi+8], ecx
 	mov ecx, -1
@@ -2215,6 +2169,79 @@ vg_ffdh_generate_key_cached:
 	add edx, edx
 	add edx, 32
 	imul ebp, edx, 13
+	add ebp, edi
+	add ebp, 3336
+	mov edx, DWORD PTR [esp+8]
+	add edx, 7
+	and edx, -8
+	add edx, edx
+	add edx, 32
+	imul ebx, edx, 19
+	add ebx, edi
+	add ebx, 3336
+	mov edi, DWORD PTR [esp+8]
+	add edi, 7
+	and edi, -8
+2125:
+	mov eax, DWORD PTR [ebx]
+	mov edx, DWORD PTR [ebp]
+	xor edx, eax
+	and edx, ecx
+	xor eax, edx
+	mov DWORD PTR [ebx], eax
+	add ebp, 4
+	add ebx, 4
+	sub edi, 4
+	jne 2125b
+	mov edi, DWORD PTR [esp+68]
+	mov edx, DWORD PTR [esp+8]
+	add edx, 7
+	and edx, -8
+	add edx, edx
+	add edx, 32
+	imul ebp, edx, 19
+	add ebp, edi
+	add ebp, 3336
+	mov edx, DWORD PTR [esp+8]
+	add edx, 7
+	and edx, -8
+	mov ecx, DWORD PTR [edi+8]
+2126:
+	mov eax, DWORD PTR [ebp]
+	and eax, ecx
+	mov DWORD PTR [ebp], eax
+	add ebp, 4
+	sub edx, 4
+	jne 2126b
+	mov ebx, DWORD PTR [esp+4]
+	mov ecx, DWORD PTR [esp+8]
+	mov edx, DWORD PTR [esp+8]
+	add edx, 7
+	and edx, -8
+	add edx, edx
+	add edx, 32
+	imul esi, edx, 19
+	add esi, edi
+	add esi, 3336
+	add esi, ecx
+	sub esi, 1
+2127:
+	movzx eax, BYTE PTR [esi]
+	mov BYTE PTR [ebx], al
+	add ebx, 1
+	sub esi, 1
+	sub ecx, 1
+	cmp ecx, 0
+	jne 2127b
+	mov eax, DWORD PTR [edi+8]
+	and eax, 1
+	mov ecx, -1
+	mov edx, DWORD PTR [esp+8]
+	add edx, 7
+	and edx, -8
+	add edx, edx
+	add edx, 32
+	imul ebp, edx, 12
 	add ebp, edi
 	add ebp, 3336
 	mov edx, DWORD PTR [esp+8]
@@ -2259,8 +2286,8 @@ vg_ffdh_generate_key_cached:
 	add ebp, 4
 	sub edx, 4
 	jne 2129b
-	mov ebx, DWORD PTR [esp+4]
-	mov ecx, DWORD PTR [esp+8]
+	mov ebx, DWORD PTR [esp+36]
+	mov ecx, DWORD PTR [esp+40]
 	mov edx, DWORD PTR [esp+8]
 	add edx, 7
 	and edx, -8
@@ -2281,13 +2308,21 @@ vg_ffdh_generate_key_cached:
 	jne 2130b
 	mov eax, DWORD PTR [edi+8]
 	and eax, 1
+	add eax, eax
+	mov ecx, 3
+	sub ecx, eax
+	mov eax, ecx
+	jmp 221f
+220:
+	mov ecx, 0
+	mov DWORD PTR [edi+8], ecx
 	mov ecx, -1
 	mov edx, DWORD PTR [esp+8]
 	add edx, 7
 	and edx, -8
 	add edx, edx
 	add edx, 32
-	imul ebp, edx, 12
+	imul ebp, edx, 13
 	add ebp, edi
 	add ebp, 3336
 	mov edx, DWORD PTR [esp+8]
@@ -2332,8 +2367,8 @@ vg_ffdh_generate_key_cached:
 	add ebp, 4
 	sub edx, 4
 	jne 2132b
-	mov ebx, DWORD PTR [esp+36]
-	mov ecx, DWORD PTR [esp+40]
+	mov ebx, DWORD PTR [esp+4]
+	mov ecx, DWORD PTR [esp+8]
 	mov edx, DWORD PTR [esp+8]
 	add edx, 7
 	and edx, -8
@@ -2354,21 +2389,13 @@ vg_ffdh_generate_key_cached:
 	jne 2133b
 	mov eax, DWORD PTR [edi+8]
 	and eax, 1
-	add eax, eax
-	mov ecx, 3
-	sub ecx, eax
-	mov eax, ecx
-	jmp 224f
-223:
-	mov ecx, 0
-	mov DWORD PTR [edi+8], ecx
 	mov ecx, -1
 	mov edx, DWORD PTR [esp+8]
 	add edx, 7
 	and edx, -8
 	add edx, edx
 	add edx, 32
-	imul ebp, edx, 13
+	imul ebp, edx, 12
 	add ebp, edi
 	add ebp, 3336
 	mov edx, DWORD PTR [esp+8]
@@ -2413,8 +2440,8 @@ vg_ffdh_generate_key_cached:
 	add ebp, 4
 	sub edx, 4
 	jne 2135b
-	mov ebx, DWORD PTR [esp+4]
-	mov ecx, DWORD PTR [esp+8]
+	mov ebx, DWORD PTR [esp+36]
+	mov ecx, DWORD PTR [esp+40]
 	mov edx, DWORD PTR [esp+8]
 	add edx, 7
 	and edx, -8
@@ -2435,81 +2462,8 @@ vg_ffdh_generate_key_cached:
 	jne 2136b
 	mov eax, DWORD PTR [edi+8]
 	and eax, 1
-	mov ecx, -1
-	mov edx, DWORD PTR [esp+8]
-	add edx, 7
-	and edx, -8
-	add edx, edx
-	add edx, 32
-	imul ebp, edx, 12
-	add ebp, edi
-	add ebp, 3336
-	mov edx, DWORD PTR [esp+8]
-	add edx, 7
-	and edx, -8
-	add edx, edx
-	add edx, 32
-	imul ebx, edx, 19
-	add ebx, edi
-	add ebx, 3336
-	mov edi, DWORD PTR [esp+8]
-	add edi, 7
-	and edi, -8
-2137:
-	mov eax, DWORD PTR [ebx]
-	mov edx, DWORD PTR [ebp]
-	xor edx, eax
-	and edx, ecx
-	xor eax, edx
-	mov DWORD PTR [ebx], eax
-	add ebp, 4
-	add ebx, 4
-	sub edi, 4
-	jne 2137b
-	mov edi, DWORD PTR [esp+68]
-	mov edx, DWORD PTR [esp+8]
-	add edx, 7
-	and edx, -8
-	add edx, edx
-	add edx, 32
-	imul ebp, edx, 19
-	add ebp, edi
-	add ebp, 3336
-	mov edx, DWORD PTR [esp+8]
-	add edx, 7
-	and edx, -8
-	mov ecx, DWORD PTR [edi+8]
-2138:
-	mov eax, DWORD PTR [ebp]
-	and eax, ecx
-	mov DWORD PTR [ebp], eax
-	add ebp, 4
-	sub edx, 4
-	jne 2138b
-	mov ebx, DWORD PTR [esp+36]
-	mov ecx, DWORD PTR [esp+40]
-	mov edx, DWORD PTR [esp+8]
-	add edx, 7
-	and edx, -8
-	add edx, edx
-	add edx, 32
-	imul esi, edx, 19
-	add esi, edi
-	add esi, 3336
-	add esi, ecx
-	sub esi, 1
-2139:
-	movzx eax, BYTE PTR [esi]
-	mov BYTE PTR [ebx], al
-	add ebx, 1
-	sub esi, 1
-	sub ecx, 1
-	cmp ecx, 0
-	jne 2139b
-	mov eax, DWORD PTR [edi+8]
-	and eax, 1
 	mov eax, 2
-224:
+221:
 21:
 	lea esp, [esp+76]
 	mov ebx, DWORD PTR [edi+32]

@@ -54,43 +54,25 @@ jmp 212f
 212:
 22:
 .base64 "g+ABuQAAAAApwYlPBItUJAiDwgeD4vgB0oPCIGvqBgH9gcUIDQAAi1QkCIPCB4Pi+AHSg8Iga9oGAfuBwwgNAACLVCQIg8IHg+L4AdKDwiCJ+AUIDQAAAdCLVCQIg8IHg+L4ice5AAAAAA=="
+call {vg_rsa_chain_adc}
+.base64 "i3wkRItUJAiDwgeD4vgB0oPCIIn4BQgNAAAB0ItUJAiDwgeD4vgB0LoAAAAAKcqJEItUJAiDwgeD4vgB0oPCIIn9gcUIDQAAAdWLVCQIg8IHg+L4AdKDwiCJ+4HDCA0AAItUJAiDwgeD4vgB0oPCIGvCBwH4BQgNAACLVCQIg8IHg+L4ice5AAAAAA=="
+call {vg_rsa_chain_sbb}
+.base64 "i3wkRItFAAHJg9gAGcCJwYtUJAiDwgeD4vgB0oPCIIn9gcUIDQAAAdWLVCQIg8IHg+L4AdKDwiBr2gcB+4HDCA0AAIt8JAiDxweD5/iJ+MHoBGYPbvlmD3D/AA=="
 213:
-.base64 "g/og"
-jae 214f
-.base64 "AcmLRQATA4kHGcmDxQSDwwSDxwSD6gQ="
+.base64 "8w9vA/MPb00AZg/vyGYP289mD+/B8w9/A4PFEIPDEIPoAQ=="
+jne 213b
+.base64 "g+cP"
+jne 214f
 jmp 215f
 214:
-.base64 "AcmLRQATA4kHi0UEE0MEiUcEi0UIE0MIiUcIi0UME0MMiUcMi0UQE0MQiUcQi0UUE0MUiUcUi0UYE0MYiUcYi0UcE0MciUccGcmDxSCDwyCDxyCD6iA="
-215:
-.base64 "g/oA"
-jne 213b
-.base64 "i3wkRItUJAiDwgeD4vgB0oPCIIn4BQgNAAAB0ItUJAiDwgeD4vgB0LoAAAAAKcqJEItUJAiDwgeD4vgB0oPCIIn9gcUIDQAAAdWLVCQIg8IHg+L4AdKDwiCJ+4HDCA0AAItUJAiDwgeD4vgB0oPCIGvCBwH4BQgNAACLVCQIg8IHg+L4ice5AAAAAA=="
 216:
-.base64 "g/og"
-jae 217f
-.base64 "AcmLRQAbA4kHGcmDxQSDwwSDxwSD6gQ="
-jmp 218f
-217:
-.base64 "AcmLRQAbA4kHi0UEG0MEiUcEi0UIG0MIiUcIi0UMG0MMiUcMi0UQG0MQiUcQi0UUG0MUiUcUi0UYG0MYiUcYi0UcG0MciUccGcmDxSCDwyCDxyCD6iA="
-218:
-.base64 "g/oA"
+.base64 "iwOLVQAxwiHKMdCJA4PFBIPDBIPvBA=="
 jne 216b
-.base64 "i3wkRItFAAHJg9gAGcCJwYtUJAiDwgeD4vgB0oPCIIn9gcUIDQAAAdWLVCQIg8IHg+L4AdKDwiBr2gcB+4HDCA0AAIt8JAiDxweD5/iJ+MHoBGYPbvlmD3D/AA=="
-219:
-.base64 "8w9vA/MPb00AZg/vyGYP289mD+/B8w9/A4PFEIPDEIPoAQ=="
-jne 219b
-.base64 "g+cP"
-jne 220f
-jmp 221f
-220:
-222:
-.base64 "iwOLVQAxwiHKMdCJA4PFBIPDBIPvBA=="
-jne 222b
-221:
+215:
 .base64 "i3wkRItPBItUJAiDwgeD4vgB0oPCIGvqBwH9gcUIDQAAi1QkCIPCB4Pi+AHSg8Iga9oGAfuBwwgNAACLfCQIg8cHg+f4"
-223:
+217:
 .base64 "iwOLVQAxwiHKMdCJA4PFBIPDBIPvBA=="
-jne 223b
+jne 217b
 .base64 "i3wkRIX2"
 jne 20b
 .base64 "jWQk3ItUJCyDwgeD4viLRCRsiUQkBIk8JInQwegDiUQkCAHSg8IguAgNAACJRCQMuAAAAACJRCQQuAgNAAAB0IlEJBRrwgYFCA0AAIlEJBhrwgYFCA0AAIlEJBxrwgMFCA0AAIlEJCA="
@@ -98,5 +80,7 @@ call {vg_rsa_mont_mul_at}
 .base64 "jWQkJI1kJEzD"
 .p2align 6"#,
         vg_rsa_mont_mul_at = sym crate::rsa::vg_rsa_mont_mul_at::vg_rsa_mont_mul_at,
+        vg_rsa_chain_adc = sym crate::rsa::vg_rsa_chain_adc::vg_rsa_chain_adc,
+        vg_rsa_chain_sbb = sym crate::rsa::vg_rsa_chain_sbb::vg_rsa_chain_sbb,
     )
 }

@@ -242,11 +242,11 @@ theorem tr_mul {o a b : Nat} (ho3 : 3 ≤ o) (ho : o ≤ 8) (ha3 : 3 ≤ a) (ha 
     fun u ⟨s₀, A, e, S, x⟩ => WP.mono (hw s₀ u S x) fun _ ⟨S', x'⟩ => ⟨s₀, A, e, S', x'⟩
 
 /-- `τA`, and `eax` public. -/
-def τAx : VG.X86.Taint.T := { regs := .ofList [.edi, .esp, .eax], flags := false, argLen := 76 }
+def τAx : VG.X86.Taint.T := { regs := .ofList [.edi, .esp, .eax], flags := false, argLen := 76, room := 4 }
 
 theorem τAx_wf {s : State} (A : ArgsOk s) : VG.X86.Taint.Wf τAx s :=
-  VG.X86.Taint.Wf.entry rfl rfl ⟨fun h => absurd rfl h, fun _ h => (List.not_mem_nil h).elim,
-    fun _ h => (List.not_mem_nil h).elim, fun _ => A, fun _ h => (List.not_mem_nil h).elim⟩
+  VG.X86.Taint.Wf.entryRoom rfl ⟨fun h => absurd rfl h, fun _ h => (List.not_mem_nil h).elim,
+    fun _ h => (List.not_mem_nil h).elim, fun _ => A.1, fun _ h => (List.not_mem_nil h).elim⟩ fun _ => A.2
 
 theorem agreeAx {s₁ s₂ : State} (h₁ : In Ex base bytes len args s₁) (h₂ : In Ex base bytes len args s₂)
     (A₁ : ArgsOk s₁) (A₂ : ArgsOk s₂) (sp : s₁.gpr .esp = s₂.gpr .esp) (ea : s₁.gpr .eax = s₂.gpr .eax) :
@@ -1018,8 +1018,8 @@ theorem pe_of {s f : State} (A : PreABI s) (hc : ConstsOk pcConsts stack s) (Bf 
   have st' : stack = 252 := rfl
   have FA : frameAt s = (s.gpr .esp).setWidth 64 - BitVec.ofNat 64 argsFrame :=
     VG.X86.Taint.sub_setWidth (by simp only [argsFrame]; omega_using [low, st'])
-  have sub : Region.Sub ⟨frameAt s, argsFrame⟩ ⟨(s.gpr .esp).setWidth 64 - 252#64, 252⟩ := by
-    rw [FA]; exact Offset.sub_below _ (by decide) (by decide)
+  have sub : Region.Sub (callFrame s) ⟨(s.gpr .esp).setWidth 64 - 252#64, 252⟩ := by
+    exact Offset.sub_below _ (by decide) (by decide)
   have espf : (narrowed (wsBase pArgs s) (wsSize pArgs s) f (pcOut s)).gpr .esp =
       s.gpr .esp - BitVec.ofNat 32 argsFrame := Bf.2.1
   rw [espf] at hb40 t40

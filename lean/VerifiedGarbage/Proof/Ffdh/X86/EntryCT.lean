@@ -231,17 +231,33 @@ theorem WrapABI.frameWs (A : WrapABI a n s) :
     VG.X86.Taint.sub_setWidth (by simp only [argsFrame]; omega_using [low, st'])
   exact A.belowScratch.sub_left (by rw [FA]; exact Offset.sub_below _ (by decide) (by decide))
 
+/-- The arguments' frame and the word below it, where a call's return address goes. -/
+abbrev callFrame (s : State) : Region := ⟨(s.gpr .esp).setWidth 64 - BitVec.ofNat 64 80, 80⟩
+
 theorem BodyAt.argsOk (A : WrapABI a n s) (B : BodyAt Ex a s f) {Out : List Region}
-    (hOut : ∀ r ∈ Out, Region.Disjoint ⟨frameAt s, argsFrame⟩ r := by simp) :
+    (hOut : ∀ r ∈ Out, Region.Disjoint (callFrame s) r := by simp) :
     CrtRt.ArgsOk (narrowed (wsBase a s) (wsSize a s) f Out) := by
   have low := A.stackLow
   have st' : stack = 252 := rfl
-  refine ⟨B.1.top, fun r hr => ?_⟩
-  show Region.Disjoint ⟨(f.gpr .esp).setWidth 64, 76⟩ _
-  rw [B.2.1]
-  rcases List.mem_cons.mp hr with rfl | hr
-  · exact A.frameWs
-  · exact hOut r hr
+  have FE : (f.gpr .esp).setWidth 64 = (s.gpr .esp).setWidth 64 - BitVec.ofNat 64 76 := by
+    rw [B.2.1]; exact VG.X86.Taint.sub_setWidth (by simp only [argsFrame]; omega_using [low, st'])
+  have E4 : (s.gpr .esp).setWidth 64 - BitVec.ofNat 64 76 - BitVec.ofNat 64 4 =
+      (s.gpr .esp).setWidth 64 - BitVec.ofNat 64 80 := by
+    rw [BitVec.sub_sub]; rfl
+  refine ⟨⟨B.1.top, fun r hr => ?_⟩, ?_, fun r hr => ?_⟩
+  · show Region.Disjoint ⟨(f.gpr .esp).setWidth 64, 76⟩ _
+    rw [FE]
+    rcases List.mem_cons.mp hr with rfl | hr
+    · exact A.belowScratch.sub_left (Offset.sub_below _ (by decide) (by decide))
+    · exact (hOut r hr).sub_left (Offset.sub_below _ (by decide) (by decide))
+  · show 4 ≤ (f.gpr .esp).toNat
+    rw [B.2.1, sub_toNat (by simp only [argsFrame]; omega_using [low, st'])]
+    simp only [argsFrame]; omega_using [low, st']
+  · show Region.Disjoint ⟨(f.gpr .esp).setWidth 64 - BitVec.ofNat 64 4, 4⟩ _
+    rw [FE, E4]
+    rcases List.mem_cons.mp hr with rfl | hr
+    · exact A.belowScratch.sub_left (Offset.sub_below _ (by decide) (by decide))
+    · exact (hOut r hr).sub_left (Offset.sub_below _ (by decide) (by decide))
 
 theorem BodyAt.covers (B : BodyAt Ex a s f) {Out : List Region} (hOut : ∀ r ∈ Out, r ∈ f.wr) :
     Covers ((f.rd ++ f.wr) ++ (⟨wsBase a s, wsSize a s⟩ :: Out)) (f.rd ++ f.wr) ∧
