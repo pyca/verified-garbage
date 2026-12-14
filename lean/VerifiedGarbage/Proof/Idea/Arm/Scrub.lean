@@ -19,7 +19,6 @@ public import VerifiedGarbage.Proof.Modes.Arm.Cbc
 public import VerifiedGarbage.Proof.Modes.Arm.Core
 public import VerifiedGarbage.Proof.Modes.Arm.ScrubCode
 public import VerifiedGarbage.Proof.Modes.Arm.SeqFinalCT
-public import VerifiedGarbage.Proof.Modes.Arm.Wrap
 public import VerifiedGarbage.Proof.Modes.CfbFinalScratch
 public import VerifiedGarbage.Spec.Idea.Cbc
 public import VerifiedGarbage.Spec.Idea.Cfb
@@ -68,7 +67,6 @@ meta import VerifiedGarbage.Proof.Modes.Arm.CbcChained
 meta import VerifiedGarbage.Proof.Modes.Arm.OfbCfb
 meta import VerifiedGarbage.Proof.Modes.Arm.ScrubCode
 meta import VerifiedGarbage.Proof.Modes.Arm.SeqFinalCT
-meta import VerifiedGarbage.Proof.Modes.Arm.Wrap
 meta import VerifiedGarbage.Proof.Modes.CfbFinalScratch
 meta import VerifiedGarbage.Spec.Idea.Cbc
 meta import VerifiedGarbage.Spec.Idea.Cfb
@@ -989,57 +987,13 @@ theorem invertKey_code : armStack Impl.Idea.Arm.invertKey = 0 ∧
 theorem ecb_code : armStack Impl.Idea.Arm.ecb = 0 ∧ noIcall Impl.Idea.Arm.ecb = true := by lit_decide
 
 theorem frameOk_24 : FrameOk 24 := by decide
+theorem frameOk_32 : FrameOk 32 := by decide
 theorem invertKey_scrub :
     CodeOk (Impl.StackScratch.Arm.withRegScratch 24 .r2 Impl.Idea.Arm.invertKey) 24 :=
   CodeOk.alloc (n := 0) (CodeOk.seq (CodeOk.block _) ⟨Nat.le_of_eq invertKey_code.1, invertKey_code.2⟩)
 
 theorem ecbCode_scrub : CodeOk Impl.Idea.Arm.ecbCode 32 :=
   CodeOk.alloc (n := 0) (CodeOk.seq (CodeOk.block _) ⟨Nat.le_of_eq ecb_code.1, ecb_code.2⟩)
-
-/-! ## ECB: a call of the code the modes call -/
-
-theorem frameOk_40 : FrameOk 40 := by decide
-
-theorem ecbWrap_code : CodeOk Impl.Idea.Arm.ecbCore.wrap 40 :=
-  CodeOk.push (n := 32) (CodeOk.seq ((CodeOk.block _).mono (Nat.zero_le _))
-    (CodeOk.seq (CodeOk.call ecbCode_scrub) ((CodeOk.block _).mono (Nat.zero_le _))))
-
-/-- A state satisfying ECB's precondition (no blocks). -/
-def ecbSat : Arm.State :=
-  { fbSat 0 with
-    gpr := fun r => match r with | .r0 => 0x1000 | .r1 => 0x2000 | _ => 0
-    rd := [⟨0x1000, 104⟩], wr := [⟨0x2000, 0⟩] }
-
-/-- ECB's contract, with the 8 bytes of the call's frame more than its
-code's, is what the call of its code meets. -/
-theorem ecbWrap_implies : (wrapContract ecbSpec).Implies (Spec.Idea.ecbContract Arm.abi 40) where
-  pre s h := by
-    sig_pre [Spec.Idea.ecbContract, Spec.Idea.ecbSig, Arm.abi, Arm.argRegs, Arm.reduceClassify, Arm.Loc.val] at h
-    obtain ⟨stk, -, rd, wr, kd, bk, bd, fK, fD⟩ := h
-    exact { stk := stk, rd := rd, wr := wr, kd := kd, bk := bk, bd := bd, fK := fK, fD := fD
-            rr := fun h => by cases h
-            a3 := fun _ h => by cases h }
-  post s s' _ h := by
-    sig_post [Spec.Idea.ecbContract, Spec.Idea.ecbSig, Spec.Idea.ecbPost, Arm.abi, Arm.argRegs, Arm.reduceClassify,
-      Arm.Loc.val]
-    change VG.Proof.Modes.blocksOf 8 s'.mem (State.addr (s.gpr .r1)) (s.gpr .r2).toNat =
-      (VG.Proof.Modes.blocksOf 8 s.mem (State.addr (s.gpr .r1)) (s.gpr .r2).toNat).map
-        (Spec.Idea.cipher (Spec.Idea.scheduleAt s.mem (State.addr (s.gpr .r0)))) at h
-    simp only [State.addr] at h
-    rw [blocksOf_eq, blocksOf_eq, Spec.Idea.cbcBlocksAt, Spec.Idea.cbcBlocksAt, List.map_map] at h
-    refine (List.map_inj_right (fun a b e => Vector.toList_inj.mp e)).1 ?_
-    rw [h, Spec.Idea.ecb, List.map_map]
-    exact List.map_congr_left fun v _ => cipher_toList _ v
-  pub s₁ s₂ _ _ h := by
-    sig_pub [Spec.Idea.ecbContract, Spec.Idea.ecbSig, Arm.abi, Arm.argRegs, Arm.reduceClassify, Arm.Loc.val] at h
-    exact ⟨h.1, h.2.1, h.2.2.1, h.2.2.2, fun h => by cases h⟩
-  sat := by
-    implies_sat [Spec.Idea.ecbContract, Spec.Idea.ecbSig, Arm.abi, Arm.argRegs, Arm.reduceClassify, Arm.Loc.val,
-      Arm.State.addr] [ecbSat, fbSat] using ecbSat
-
-/-- `vg_idea_ecb`, by its contract: the call of its code. -/
-theorem ecbWrap_verified : Verified Arm.target Impl.Idea.Arm.ecbCore.wrap (Spec.Idea.ecbContract Arm.abi 40) :=
-  wrap_verified ecbSpec rfl ecbWrap_implies
 
 end VG.Proof.Idea.Arm.Scrub
 
@@ -1063,10 +1017,10 @@ theorem invertKey :
     (Scrub.invertKeyOut _) (scrubSideF_of Scrub.invertKey_scrub Scrub.frameOk_24 _)
 
 /-- `vg_idea_ecb`. -/
-theorem ecb : VerifiedScrubbed target Impl.Idea.Arm.Fn.ecb (ecbContract Arm.abi 40) 0 :=
+theorem ecb : VerifiedScrubbed target Impl.Idea.Arm.Fn.ecb (ecbContract Arm.abi 32) 0 :=
   verifiedScrubbedAll (api := ecbApi)
-    { code := Impl.Idea.Arm.ecbCore.wrap, verified := Scrub.ecbWrap_verified }
-    (Scrub.ecbOut _) (scrubSideF_of Scrub.ecbWrap_code Scrub.frameOk_40 _)
+    { code := Impl.Idea.Arm.ecbCode, verified := Proof.Idea.Arm.ecb_framed }
+    (Scrub.ecbOut _) (scrubSideF_of Scrub.ecbCode_scrub Scrub.frameOk_32 _)
 
 /-- The residue analyses of the functions' code, in one kernel evaluation
 (`taint_decide_ct_all`), which analyses the code they share once. -/
