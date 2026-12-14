@@ -318,7 +318,8 @@ on the public data `Pub` (`tr`, `Rel2`). Pieces compose (`Piece.seq`,
 namespace VG.Proof.MlDsa.Arm.KeyGen
 
 open VG VG.Arm
-open VG.Impl.MlDsa.Arm.KeyGen (seqR)
+open VG.Impl.MlDsa.Arm.KeyGen (seqR Arg callAt glue addIx)
+open VG.Proof.MlKem.Arm (noMem)
 
 /-- Two states each related by `I` to an entry state; the entry states
 satisfy `Pre` and agree by `Pub`. -/
@@ -378,6 +379,59 @@ theorem Piece.seqR {f : Nat → Prog isa} {I : Nat → State → State → Prop}
     have h1 := Piece.seqR (I := I) n (a + 1) fun k h₁ h₂ => h k (by omega_using [h₁]) (by omega_using [h₂])
     rw [show a + (n + 1) = a + 1 + n by omega_using []]
     exact (h a (Nat.le_refl _) (by omega_using [])).seq (c₂ := VG.Impl.MlDsa.Arm.KeyGen.seqR f (a + 1) n) h1
+
+/-- A piece that starts with other moves between registers, if they lead to the
+same state. -/
+theorem Piece.setup {is is' : List Instr} {c : Prog isa} (h : Piece Pre Pub I J (.seq (.block is) c))
+    (hn : is.all noMem = true) (hn' : is'.all noMem = true)
+    (he : ∀ σ s, Pre σ → I σ s → ∃ t, WP isa (.block is) s (· = t) ∧ WP isa (.block is') s (· = t)) :
+    Piece Pre Pub I J (.seq (.block is') c) := by
+  -- an execution with the moves `is'` is one with `is`, of the same trace
+  have sw : ∀ {σ s : State}, Pre σ → I σ s → ∀ {t s'}, Exec isa (.seq (.block is') c) s t s' →
+      Exec isa (.seq (.block is) c) s t s' := fun hp hs _ _ e => by
+    obtain ⟨t, ⟨l, u, e₁, rfl⟩, ⟨l', u', e₂, e'⟩⟩ := he _ _ hp hs
+    cases e with
+    | seq a b =>
+      obtain ⟨el, eu⟩ := Exec.det a e₂
+      have hl : l = [] := VG.Proof.MlKem.Arm.execBlock_noMem hn (Exec.block_iff.mp e₁)
+      have hl' : l' = [] := VG.Proof.MlKem.Arm.execBlock_noMem hn' (Exec.block_iff.mp e₂)
+      rw [el, hl', ← hl]
+      rw [eu, e'] at b
+      exact .seq e₁ b
+  refine ⟨fun σ s hp hs => ?_, fun s₁ s₂ t₁ t₂ s₁' s₂' hr e₁ e₂ => ?_⟩
+  · obtain ⟨t, ⟨l, u, e₁, rfl⟩, ⟨l', u', e₂, e'⟩⟩ := he σ s hp hs
+    obtain ⟨_, _, e, hq⟩ := h.ok σ s hp hs
+    cases e with
+    | seq a b =>
+      obtain ⟨-, rfl⟩ := Exec.det a e₁
+      subst e'
+      exact ⟨_, _, .seq e₂ b, hq⟩
+  · obtain ⟨σ₁, σ₂, p₁, p₂, -, i₁, i₂⟩ := id hr
+    exact h.tr s₁ s₂ t₁ t₂ s₁' s₂' hr (sw p₁ i₁ e₁) (sw p₂ i₂ e₂)
+
+/-- A call whose pointer argument in `d` is moved by a multiple `m` of the
+index `n`, in the register `i`, is the call with the pointer at its offset
+`o + m n`. -/
+theorem Piece.callIx {name : String} {c : Prog isa} {pre post : List (Reg × Arg)} {d i b : Reg} {o o' n : Nat}
+    {shs : List Nat} (hg : glueOk (pre ++ (d, .ptr (b, o)) :: post) = true) (hd : d ∉ post.map Prod.fst)
+    (hi : i ∈ preserved) (hs : ∀ s ∈ shs, 1 ≤ s ∧ s ≤ 31) (ho : o' = o + (shs.map (2 ^ ·)).sum * n)
+    (hn : ∀ σ s, Pre σ → I σ s → s.gpr i = BitVec.ofNat 32 n)
+    (h : Piece Pre Pub I J (callAt name c (pre ++ (d, .ptr (b, o')) :: post))) :
+    Piece Pre Pub I J (VG.Impl.MlDsa.Arm.KeyGen.callIx name c (pre ++ (d, .ptr (b, o)) :: post) d i shs) := by
+  have hg' : glueOk (pre ++ (d, .ptr (b, o')) :: post) = true := by
+    simpa only [glueOk, List.all_append, List.all_cons, argOk] using hg
+  refine h.setup (glue_noMem _) (by rw [List.all_append, glue_noMem, addIx_noMem]; rfl) fun σ s hp hI =>
+    ⟨_, glue_ok hg' s, ?_⟩
+  rw [WP.block_append_iff]
+  refine WP.mono (glue_ok hg s) fun s₁ e₁ => ?_
+  subst e₁
+  have hdi : d ≠ i := fun e => by
+    subst e
+    simp only [glueOk, List.all_append, List.all_cons, Bool.and_eq_true] at hg
+    exact (by decide : ∀ r ∈ preserved, (r == .r0 || r == .r1 || r == .r2 || r == .r3 || r == .r12) ≠ true) d hi hg.2.1.1
+  refine WP.mono (addIx_ok hdi hs (by rw [glueSt_pres s hg i hi]; exact hn σ s hp hI)) fun s₂ e₂ => ?_
+  rw [e₂, ho]
+  exact glueSt_move s pre hd hg _
 
 /-- A loop of `N` iterations whose iteration `i` is a piece from `I i` to
 `I (i + 1)`, with `Z` set exactly after the last. -/

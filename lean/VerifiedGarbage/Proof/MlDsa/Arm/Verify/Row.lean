@@ -42,11 +42,25 @@ open VG.Spec.Sha3 (bytesAt)
 abbrev PIs (p : Params) (STK : Nat) (σ : State) (j : Nat) (f : Spec.MlDsa.Poly) (s : State) : Prop :=
   PolyIs s.mem ((vlay p STK σ).A 0 (oP j)) f
 
+/-- In row `r`, which is in `r10`. -/
+structure KC5R (p : Params) (STK : Nat) (σ : State) (A' : Nat → Nat → Spec.MlDsa.Poly) (cc : Spec.MlDsa.Poly)
+    (h : List (Vector Bool n)) (R : BitVec 32) (r : Nat) (s : State) : Prop
+    extends KC5 p STK σ A' cc h R p.ℓ true r s where
+  r10 : s.gpr .r10 = BitVec.ofNat 32 r
+
+theorem KC5R.keep {p : Params} (hF : VFacts p) {STK : Nat} {σ : State} {A' cc h R r} {s s' : State}
+    (hk5 : KC5R p STK σ A' cc h R r s) {W : List (Nat × Nat × Nat)}
+    (hk : Kept ((vlay p STK σ).RL W) s s') (hc : K5Chk p STK r W) : KC5R p STK σ A' cc h R r s' :=
+  ⟨hk5.toKC5.keep hF hk hc, (hk.cs .r10 (by decide) (by decide)).trans hk5.r10⟩
+
+/-- At the start of row `r`, with `r` in `r10`. -/
+abbrev KXr (p : Params) (STK : Nat) (r : Nat) (σ s : State) : Prop := ∃ A' cc h R, KC5R p STK σ A' cc h R r s
+
 /-- In row `r`, with `f` holding of the memory. -/
 abbrev RowI (p : Params) (STK : Nat) (r : Nat)
     (f : State → (Nat → Nat → Spec.MlDsa.Poly) → Spec.MlDsa.Poly → List (Vector Bool n) → State → Prop)
     (σ s : State) : Prop :=
-  ∃ A' cc h R, KC5 p STK σ A' cc h R p.ℓ true r s ∧ f σ A' cc h s
+  ∃ A' cc h R, KC5R p STK σ A' cc h R r s ∧ f σ A' cc h s
 
 /-- `t₁[r]` unpacked. -/
 abbrev t1Raw (pk : List Byte) (r : Nat) : Spec.MlDsa.Poly := (vT1 pk r).map fun c => ofInt (c * 2 ^ d : Nat)
@@ -78,7 +92,7 @@ theorem mulW_m {σ : State} {j : Nat} (hj : j < p.ℓ) : MulOk (vlay p STK σ) v
     by vsep hF⟩
 
 theorem mulW_piece :
-    VPiece p STK (KX p STK p.ℓ true r) (RowI p STK r fun σ A' _ _ => PIs p STK σ 18 (dotAcc p (sgOf p σ) A' r 1))
+    VPiece p STK (KXr p STK r) (RowI p STK r fun σ A' _ _ => PIs p STK σ 18 (dotAcc p (sgOf p σ) A' r 1))
       (mulAt P pW (pA r 0) (pZ 0)) := by
   have hk := hF.k; have hl := hF.l
   refine ⟨fun σ s _ ⟨A', cc, h, R, hk5⟩ => ?_, ?_⟩
@@ -134,13 +148,18 @@ theorem mulAddW_piece {j : Nat} (hj : j < p.ℓ) :
     exact ⟨σ₁, vc_twoL pub h₁.vc h₂.vc, ⟨w₁.1, (h₁.aR hr hj).1, (h₁.zR hj).1⟩, ⟨w₂', a₂, z₂⟩⟩
 
 theorem dot_piece :
-    VPiece p STK (KX p STK p.ℓ true r) (RowI p STK r fun σ A' _ _ => PIs p STK σ 18 (dotAcc p (sgOf p σ) A' r p.ℓ))
-      (dot P p r) := by
+    VPiece p STK (KXr p STK r) (RowI p STK r fun σ A' _ _ => PIs p STK σ 18 (dotAcc p (sgOf p σ) A' r p.ℓ))
+      (dot P p) := by
   have hl := hF.l
   unfold dot
-  refine (mulW_piece hP hF hS hr).seq (Piece.mono (Piece.seqR
+  refine (Piece.callIx (pre := [(.r0, .ptr pW)]) (post := [(.r2, .ptr (pZ 0))]) (n := r) (by decide) (by decide)
+    (by decide) (by decide) (by simp only [oP, List.map, List.sum_cons, List.sum_nil]; omega_using [])
+    (fun _ _ _ ⟨_, _, _, _, h⟩ => h.r10) (mulW_piece hP hF hS hr)).seq (Piece.mono (Piece.seqR
     (I := fun j => RowI p STK r fun σ A' _ _ => PIs p STK σ 18 (dotAcc p (sgOf p σ) A' r j)) (p.ℓ - 1) 1
-    fun j h1 h2 => mulAddW_piece hP hF hS hr (by omega_using [hl, h2])) (fun _ _ _ h => h) fun _ _ _ h => ?_)
+    fun j h1 h2 => Piece.callIx (pre := [(.r0, .ptr pW)]) (post := [(.r2, .ptr (pZ j))]) (n := r) rfl (show Reg.r1 ∉ [Reg.r2] by decide)
+      (by decide) (by decide) (by simp only [oP, List.map, List.sum_cons, List.sum_nil]; omega_using [])
+      (fun _ _ _ ⟨_, _, _, _, h, _⟩ => h.r10) (mulAddW_piece hP hF hS hr (j := j) (by omega_using [hl, h2])))
+    (fun _ _ _ h => h) fun _ _ _ h => ?_)
   rwa [show 1 + (p.ℓ - 1) = p.ℓ by omega_using [hl]] at h
 
 /-! ## `t̂₁[r]` -/
@@ -362,12 +381,12 @@ theorem w1_bound {σ : State} {m : Mem} {a : Addr} {A' : Nat → Nat → Spec.Ml
 theorem sbpW_piece :
     VPiece p STK (RowI p STK r fun σ A' cc h s => NatPolyIs s.mem ((vlay p STK σ).A 0 (oP 19))
         (w1Row p (pkOf p σ) (sgOf p σ) A' (ntt cc) h r))
-      (KX p STK p.ℓ true (r + 1)) (sbpAt P pW1 (w1Max p) (sc (oB + w1Len p * r)) (w1Len p)) := by
+      (fun σ s => KX p STK p.ℓ true (r + 1) σ s ∧ s.gpr .r10 = BitVec.ofNat 32 r) (sbpAt P pW1 (w1Max p) (sc (oB + w1Len p * r)) (w1Len p)) := by
   have hk := hF.k; have hl := hF.l
   refine ⟨fun σ s _ ⟨A', cc, h, R, hk5, hw⟩ => ?_, ?_⟩
   · unfold sbpAt
     refine sbp_ok hP.simpleBitPack hk5.vc.site (by omega_using [hS]) (sbpW_m hF hr) (w1_bound hF hw) fun s' k' hb =>
-      ⟨A', cc, h, R, ?_⟩
+      ⟨⟨A', cc, h, R, ?_⟩, (k'.cs .r10 (by decide) (by decide)).trans hk5.r10⟩
     have hk' := hk5.keep hF k' (by
       have : w1Len p * r + w1Len p ≤ p.k * w1Len p := by
         rw [← Nat.mul_succ, Nat.mul_comm p.k]; exact Nat.mul_le_mul_left _ hr
@@ -528,25 +547,100 @@ theorem rowI_flags {f : State → (Nat → Nat → Spec.MlDsa.Poly) → Spec.MlD
     (hf : ∀ σ A' cc h s (a b : BitVec 32), f σ A' cc h s → f σ A' cc h (subFlags s a b))
     {σ s : State} (a b : BitVec 32) (h : RowI p STK r f σ s) : RowI p STK r f σ (subFlags s a b) := by
   obtain ⟨A', cc, hh, R, hk5, hw⟩ := h
-  exact ⟨A', cc, hh, R, ⟨hk5.vc.congr (fun _ _ => rfl) rfl rfl rfl rfl, hk5.hh, hk5.hint, hk5.a, hk5.z, hk5.c,
-    hk5.rows, hk5.r11, hk5.gd⟩, hf _ _ _ _ _ a b hw⟩
+  exact ⟨A', cc, hh, R, ⟨⟨hk5.vc.congr (fun _ _ => rfl) rfl rfl rfl rfl, hk5.hh, hk5.hint, hk5.a, hk5.z, hk5.c,
+    hk5.rows, hk5.r11, hk5.gd⟩, hk5.r10⟩, hf _ _ _ _ _ a b hw⟩
+
+omit hP hS in
+/-- The copy of row `r`, from its address computed from `r10`. -/
+theorem copyRow_piece :
+    VPiece p STK (fun σ s => RowI p STK r (fun σ A' _ _ => PIs p STK σ 18 (dotAcc p (sgOf p σ) A' r p.ℓ)) σ s ∧
+      stackArg σ 0 ≠ 0) (RowI p STK r (F2 p STK r fun σ => t1Hat (pkOf p σ) r)) copyRow := by
+  have hk := hF.k
+  have h : VPiece p STK (fun σ s => RowI p STK r (fun σ A' _ _ => PIs p STK σ 18 (dotAcc p (sgOf p σ) A' r p.ℓ)) σ s ∧
+      stackArg σ 0 ≠ 0) (RowI p STK r (F2 p STK r fun σ => t1Hat (pkOf p σ) r))
+      (Impl.MlKem.Arm.copy .r8 (1024 * r) .r7 (oP 16) 1024) := by
+    refine ⟨fun σ s hp ⟨h, hne⟩ => copyT_ok hF hr hp hne h, ?_⟩
+    intro s₁ s₂ t₁ t₂ s₁' s₂' ⟨σ₁, σ₂, _, _, pub, ⟨⟨_, _, _, _, h₁, _⟩, _⟩, ⟨⟨_, _, _, _, h₂, _⟩, _⟩⟩ e₁ e₂
+    refine copyR_tr (Q := fun a b => a = s₁ ∧ b = s₂) (enc1024 r (by omega_using [hr, hk])) (fun a b ⟨ea, eb⟩ => ?_) _ _ _ _ _ _ ⟨rfl, rfl⟩ e₁ e₂
+    subst ea eb
+    exact ⟨by rw [h₁.vc.r8, h₂.vc.r8, pub.2.2.2.2.2.2.2.2], by rw [h₁.vc.site.r7, h₂.vc.site.r7, vlay_pub pub]⟩
+  refine h.setup rfl rfl fun σ s _ ⟨⟨_, _, _, _, hk5, _⟩, _⟩ => ?_
+  have e1 := enc1024 r (by omega_using [hr, hk])
+  have e2 : encodable (BitVec.ofNat 32 (oP 16)) = true := by decide
+  have e3 : encodable (BitVec.ofNat 32 1024) = true := by decide
+  refine ⟨((s.setReg .r0 (s.gpr .r8 + BitVec.ofNat 32 (1024 * r))).setReg .r1 (s.gpr .r7 + BitVec.ofNat 32 (oP 16))).setReg
+    .r2 (BitVec.ofNat 32 1024), ?_, ?_⟩
+  all_goals
+    apply WP.of_runBlock
+    simp only [Impl.MlKem.Arm.ptrTo, runBlock_cons, runStep_some, runBlock_nil, isa, exec, Op2.eval, e1, e2, e3,
+      ite_true, show (1 ≤ 10 ∧ 10 ≤ 31) = True from by decide, hk5.r10, VG.Proof.MlDsa.Arm.KeyGen.ofNat_shl, Nat.reducePow, Option.map_some,
+      Option.some.injEq, exists_eq_left', gpr_setReg_of_ne _ _ (show Reg.r7 ≠ .r0 by decide)]
 
 theorem keyRow_piece :
     VPiece p STK (RowI p STK r fun σ A' _ _ => PIs p STK σ 18 (dotAcc p (sgOf p σ) A' r p.ℓ))
-      (RowI p STK r (F2 p STK r fun σ => t1Hat (pkOf p σ) r)) (keyRow P r) := by
+      (RowI p STK r (F2 p STK r fun σ => t1Hat (pkOf p σ) r)) (keyRow P) := by
   unfold keyRow
-  refine ifR8_piece (fun σ s _ ⟨_, _, _, _, hk5, _⟩ => hk5.vc.r8)
-    (fun σ s a b h => rowI_flags (fun _ _ _ _ _ _ _ h => h) a b h) ⟨fun σ s hp ⟨h, hne⟩ => copyT_ok hF hr hp hne h, ?_⟩
-    (Piece.mono ((t1_piece hP hF hS hr).seq (nttT_piece hP hF hS hr)) (fun _ _ _ h => h.1) fun _ _ _ h => h)
-  intro s₁ s₂ t₁ t₂ s₁' s₂' ⟨σ₁, σ₂, _, _, pub, ⟨⟨_, _, _, _, h₁, _⟩, _⟩, ⟨⟨_, _, _, _, h₂, _⟩, _⟩⟩ e₁ e₂
-  refine copyR_tr (Q := fun a b => a = s₁ ∧ b = s₂) (enc1024 r (by have := hF.k; omega_using [hr, this])) (fun a b ⟨ea, eb⟩ => ?_) _ _ _ _ _ _ ⟨rfl, rfl⟩ e₁ e₂
-  subst ea eb
-  exact ⟨by rw [h₁.vc.r8, h₂.vc.r8, pub.2.2.2.2.2.2.2.2], by rw [h₁.vc.site.r7, h₂.vc.site.r7, vlay_pub pub]⟩
+  exact ifR8_piece (fun σ s _ ⟨_, _, _, _, hk5, _⟩ => hk5.vc.r8)
+    (fun σ s a b h => rowI_flags (fun _ _ _ _ _ _ _ h => h) a b h) (copyRow_piece hF hr)
+    (Piece.mono ((Piece.callIx (pre := []) (post := [(.r1, .ptr pT)]) (n := r) (by decide) (by decide)
+      (by decide) (by decide) (by simp only [List.map, List.sum_cons, List.sum_nil]; omega_using [])
+      (fun _ _ _ ⟨_, _, _, _, h, _⟩ => h.r10) (t1_piece hP hF hS hr)).seq (nttT_piece hP hF hS hr))
+      (fun _ _ _ h => h.1) fun _ _ _ h => h)
 
-theorem row_piece : VPiece p STK (KX p STK p.ℓ true r) (KX p STK p.ℓ true (r + 1)) (row P p r) :=
+omit hP hS hr in
+theorem w1Shs_ok : (∀ s ∈ w1Shs p, 1 ≤ s ∧ s ≤ 31) ∧ ((w1Shs p).map (2 ^ ·)).sum = w1Len p := by
+  rcases hF.w1l with e | ⟨e, _⟩ <;> rw [w1Shs, e] <;> decide
+
+/-- The body of the loop: row `r`, from any `r` in `r10`. -/
+theorem row_piece : VPiece p STK (KXr p STK r)
+    (fun σ s => KX p STK p.ℓ true (r + 1) σ s ∧ s.gpr .r10 = BitVec.ofNat 32 r) (row P p) :=
   (dot_piece hP hF hS hr).seq ((keyRow_piece hP hF hS hr).seq
     ((mulT_piece hP hF hS hr).seq ((subW_piece hP hF hS hr).seq ((invW_piece hP hF hS hr).seq
-      ((uh_piece hP hF hS hr).seq (sbpW_piece hP hF hS hr))))))
+      ((Piece.callIx (pre := []) (post := [(.r1, .ptr pW), (.r2, .imm p.γ₂), (.r3, .ptr pW1)]) (n := r) rfl
+        (show Reg.r0 ∉ [Reg.r1, .r2, .r3] by decide)
+        (by decide) (by decide) (by simp only [oP, List.map, List.sum_cons, List.sum_nil]; omega_using [])
+        (fun _ _ _ ⟨_, _, _, _, h, _⟩ => h.r10) (uh_piece hP hF hS hr)).seq
+      (Piece.callIx (pre := [(.r0, .ptr pW1), (.r1, .imm (w1Max p))]) (post := [(.r3, .imm (w1Len p))]) (n := r) rfl
+        (show Reg.r2 ∉ [Reg.r3] by decide) (by decide) (w1Shs_ok hF).1 (by rw [(w1Shs_ok hF).2])
+        (fun _ _ _ ⟨_, _, _, _, h, _⟩ => h.r10) (sbpW_piece hP hF hS hr)))))))
+
+omit hr in
+/-- The rows, by the loop. -/
+theorem rowsW_piece : VPiece p STK (KX p STK p.ℓ true 0) (KX p STK p.ℓ true p.k) (rows P p) := by
+  have hk := hF.k
+  have upd : ∀ {nr : Nat} {σ s : State} (v a b : BitVec 32), KX p STK p.ℓ true nr σ s →
+      KX p STK p.ℓ true nr σ (subFlags (s.setReg .r10 v) a b) := fun {_ _ s} v a b ⟨A', cc, h, R, hk5⟩ =>
+    ⟨A', cc, h, R, hk5.vc.congr (fun x hx => gpr_setReg_of_ne _ _ (by revert x; decide)) rfl rfl rfl rfl, hk5.hh,
+      hk5.hint, hk5.a, hk5.z, hk5.c, hk5.rows,
+      (gpr_setReg_of_ne s v (show Reg.r11 ≠ .r10 by decide)).trans hk5.r11, hk5.gd⟩
+  have upd' : ∀ {nr : Nat} {σ s : State} (v : BitVec 32), KX p STK p.ℓ true nr σ s →
+      KX p STK p.ℓ true nr σ (s.setReg .r10 v) := fun v ⟨A', cc, h, R, hk5⟩ =>
+    ⟨A', cc, h, R, hk5.vc.congr (fun x hx => gpr_setReg_of_ne _ _ (by revert x; decide)) rfl rfl rfl rfl, hk5.hh,
+      hk5.hint, hk5.a, hk5.z, hk5.c, hk5.rows, (gpr_setReg_of_ne _ _ (by decide)).trans hk5.r11, hk5.gd⟩
+  have join : ∀ {nr : Nat} {σ s : State}, KX p STK p.ℓ true nr σ s → s.gpr .r10 = BitVec.ofNat 32 nr →
+      KXr p STK nr σ s := fun ⟨A', cc, h, R, hk5⟩ e => ⟨A', cc, h, R, hk5, e⟩
+  unfold rows
+  refine Piece.seq (J := KXr p STK 0) ⟨fun σ s _ h => ?_, relct_noMem rfl⟩
+    (Piece.mono (Piece.loopN (I := KXr p STK) p.k (by omega_using [hk]) fun r hr => (row_piece hP hF hS hr).seq
+      ⟨fun σ s _ ⟨h, h10⟩ => ?_, relct_noMem rfl⟩) (fun _ _ _ h => h) fun _ _ _ ⟨A', cc, h, R, hk5⟩ => ⟨A', cc, h, R, hk5.toKC5⟩)
+  · refine WP.mono (Q := fun s' => s' = s.setReg .r10 0) (by
+      apply WP.of_runBlock
+      simp only [runBlock_cons, runStep_some, runBlock_nil, isa, exec, Op2.eval, Option.map_some,
+        show encodable (0 : BitVec 32) = true from rfl, ite_true, Option.some.injEq, exists_eq_left']) fun s' e => ?_
+    subst e
+    exact join (upd' _ h) (gpr_setReg_self _ _ _)
+  · have e1 : BitVec.ofNat 32 r + 1 = BitVec.ofNat 32 (r + 1) := by rw [BitVec.ofNat_add]; rfl
+    have ek : encodable (BitVec.ofNat 32 p.k) = true := enc8 _ (by omega_using [hk])
+    refine WP.mono (Q := fun s' => s' = subFlags (s.setReg .r10 (BitVec.ofNat 32 (r + 1))) (BitVec.ofNat 32 (r + 1))
+      (BitVec.ofNat 32 p.k)) (by
+      apply WP.of_runBlock
+      simp only [runBlock_cons, runStep_some, runBlock_nil, isa, exec, Op2.eval, Option.map_some, h10,
+        show encodable (1 : BitVec 32) = true from rfl, ek, ite_true, gpr_setReg_self, e1, Option.some.injEq,
+        exists_eq_left']) fun s' e => ?_
+    subst e
+    refine ⟨join (upd _ _ _ h) (gpr_setReg_self s .r10 _), ?_⟩
+    show (BitVec.ofNat 32 (r + 1) - BitVec.ofNat 32 p.k == 0) = _
+    rw [cmp_z _ _ (by omega_using [hk]), toNat_ofNat32 (by omega_using [hk, hr])]
 
 end
 

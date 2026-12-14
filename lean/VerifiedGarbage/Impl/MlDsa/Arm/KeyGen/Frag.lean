@@ -58,6 +58,14 @@ def glue : List (Reg × Arg) → List Instr
 def callAt (name : String) (c : Prog isa) (as : List (Reg × Arg)) : Prog isa :=
   .seq (.block (glue as)) (.call name c)
 
+/-- `d ← d + Σ 2ˢ i` for the shifts `s` in `shs`: `d` moved by a multiple of
+the index `i` of a loop. -/
+def addIx (d i : Reg) (shs : List Nat) : List Instr := shs.map fun s => .dp .add d d (.shifted i .lsl s)
+
+/-- `callAt`, with the pointer in `d` moved by `Σ 2ˢ i` (`addIx`). -/
+def callIx (name : String) (c : Prog isa) (as : List (Reg × Arg)) (d i : Reg) (shs : List Nat) : Prog isa :=
+  .seq (.block (glue as ++ addIx d i shs)) (.call name c)
+
 /-- The moves of the arguments and of the stack argument `st` into `r12`,
 then a call in a frame that pushes `r12`. -/
 def callAtS (name : String) (c : Prog isa) (as : List (Reg × Arg)) (st : Arg) : Prog isa :=

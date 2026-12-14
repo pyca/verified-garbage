@@ -54,8 +54,8 @@ the results of the samplers.
 namespace VG.Impl.MlDsa.Arm.Verify
 
 open VG.Arm
-open VG.Impl.MlKem.Arm (hash copy topEnd cmpBody)
-open VG.Impl.MlDsa.Arm.KeyGen (Ptr Arg callAt callAtS setB seqR and11 sampled sampledZ pro ldc)
+open VG.Impl.MlKem.Arm (hash copy copyBody ptrTo topEnd cmpBody)
+open VG.Impl.MlDsa.Arm.KeyGen (Ptr Arg callAt callAtS callIx seqR and11 sampled sampledZ pro ldc)
 open VG.Spec.MlDsa
 
 /-- The code of the primitives `vg_mldsa_*` that verification calls. -/
@@ -217,26 +217,47 @@ def samples : Prog isa :=
   .seq (copy .r4 0 .r7 oSB 32) (.seq (aLoop P p)
     (sampled (ballAt P (.r6, 0) p.ctildeLen p.τ pC) pC))
 
+/-! The rows are a loop, with the row `r` in `r10`: a pointer into row `r` is
+that into row 0, moved by a multiple of `r10` (`callIx`). -/
+
 /-- `Σₛ Â[r, s] ẑ[s]` to `W`. -/
-def dot (r : Nat) : Prog isa :=
-  .seq (mulAt P pW (pA r 0) (pZ 0)) (seqR (fun s => mulAddAt P pW (pA r s) (pZ s)) 1 (p.ℓ - 1))
+def dot : Prog isa :=
+  .seq (callIx "vg_mldsa_multiply_ntt" P.mul [(.r0, .ptr pW), (.r1, .ptr (pA 0 0)), (.r2, .ptr (pZ 0))] .r1 .r10 [13])
+    (seqR (fun s => callIx "vg_mldsa_multiply_add_ntt" P.mulAdd
+      [(.r0, .ptr pW), (.r1, .ptr (pA 0 s)), (.r2, .ptr (pZ s))] .r1 .r10 [13]) 1 (p.ℓ - 1))
+
+/-- The 1024 bytes at `r8 + 1024 r` to `T`. -/
+def copyRow : Prog isa :=
+  .seq (.block [.dp .add .r0 .r8 (.shifted .r10 .lsl 10), ptrTo .r1 .r7 (oP 16), .mov .r2 (.imm (BitVec.ofNat 32 1024))])
+    (.loop (.block copyBody) .ne)
 
 /-- `t̂₁[r] = NTT(t₁[r] · 2ᵈ)` to `T`: copied from the prepared polynomials at
 `r8` if it is not 0, and otherwise unpacked from the public key and
 transformed. -/
-def keyRow (r : Nat) : Prog isa :=
-  .seq (.block [.cmp .r8 (.imm 0)]) (.ite .ne (copy .r8 (1024 * r) .r7 (oP 16) 1024)
-    (.seq (unpackT1At P (.r4, 32 + 320 * r) pT) (nttAt P pT)))
+def keyRow : Prog isa :=
+  .seq (.block [.cmp .r8 (.imm 0)]) (.ite .ne copyRow
+    (.seq (callIx "vg_mldsa_unpack_t1" P.unpackT1 [(.r0, .ptr (.r4, 32)), (.r1, .ptr pT)] .r0 .r10 [8, 6]) (nttAt P pT)))
+
+/-- The shifts whose powers of 2 sum to `w1Len p`, 128 or 192. -/
+def w1Shs : List Nat := if w1Len p = 128 then [7] else [7, 6]
 
 /-- Row `r` of `w′`, `w′₁`, packed to `B`. -/
-def row (r : Nat) : Prog isa :=
-  .seq (dot P p r) (.seq (keyRow P r)
+def row : Prog isa :=
+  .seq (dot P p) (.seq (keyRow P)
     (.seq (mulAt P pT2 pC pT) (.seq (subAt P pW pT2) (.seq (invNttAt P pW)
-      (.seq (useHintAt P (pH r) pW p.γ₂ pW1) (sbpAt P pW1 (w1Max p) (sc (oB + w1Len p * r)) (w1Len p)))))))
+      (.seq (callIx "vg_mldsa_use_hint" P.useHint
+          [(.r0, .ptr (pH 0)), (.r1, .ptr pW), (.r2, .imm p.γ₂), (.r3, .ptr pW1)] .r0 .r10 [10])
+        (callIx "vg_mldsa_simple_bit_pack" P.simpleBitPack
+          [(.r0, .ptr pW1), (.r1, .imm (w1Max p)), (.r2, .ptr (sc oB)), (.r3, .imm (w1Len p))] .r2 .r10 (w1Shs p)))))))
+
+/-- The `k` rows, by a loop (`r10` from 0). -/
+def rows : Prog isa :=
+  .seq (.block [.mov .r10 (.imm 0)])
+    (.loop (.seq (row P p) (.block [.dp .add .r10 .r10 (.imm 1), .cmp .r10 (.imm (BitVec.ofNat 32 p.k))])) .ne)
 
 /-- The NTTs of `z` and `c`, the rows, the hash and the comparison. -/
 def compute : Prog isa :=
-  .seq (seqR (fun i => nttAt P (pZ i)) 0 p.ℓ) (.seq (nttAt P pC) (.seq (seqR (row P p) 0 p.k)
+  .seq (seqR (fun i => nttAt P (pZ i)) 0 p.ℓ) (.seq (nttAt P pC) (.seq (rows P p)
     (.seq (hash 136 0x1f [⟨.r5, 0, 64⟩, ⟨.r7, oB, p.k * w1Len p⟩] [⟨.r7, oCT, p.ctildeLen⟩])
       (cmpAnd (sc oCT) (.r6, 0) p.ctildeLen))))
 
