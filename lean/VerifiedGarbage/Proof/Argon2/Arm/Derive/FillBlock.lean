@@ -5,6 +5,8 @@ import VerifiedGarbage.Proof.Argon2.FillPositions
 public import VerifiedGarbage.Proof.Argon2.Arm.Derive.FillCall
 import VerifiedGarbage.Proof.Argon2.Arm.Derive.Initial
 import VerifiedGarbage.Proof.Framework.Offset
+import VerifiedGarbage.Proof.Framework.Arm.ZeroLoop
+import VerifiedGarbage.Proof.Framework.AddrArith
 public import VerifiedGarbage.Proof.Argon2.Contract
 public import VerifiedGarbage.Proof.Argon2.Matrix
 import VerifiedGarbage.Proof.Framework.Arm.Exec
@@ -242,49 +244,31 @@ theorem sw_store (m : Mem) {a b : Nat} (ha : a + 4 ≤ 16384) (hb : b + 4 ≤ 16
   · rw [ite_eq_right e, sw, sw, A, A, scr_addr hp (by omega_arith), scr_addr hp (by omega_arith)]
     exact Mem.readW_writeW_sep (Offset.sep _ (by omega_arith) (by omega_arith) (by omega_arith)) (by decide)
 
-/-- `n` stores of `r0 = 0` to `[r2, #4k]`, with `r2 = scratch + d`. -/
-theorem zeros_ok {s : State} (h : Inv s₀ s) {d : Nat} (hd : d + 1024 ≤ 16384)
-    (hx : s.gpr .r2 = scrP s₀ + BitVec.ofNat 32 d) (ha : s.gpr .r0 = 0) :
-    ∀ n ≤ 256, WP isa (.block ((List.range n).map fun k => Instr.str .r0 .r2 (4 * k))) s fun t =>
-      Inv s₀ t ∧ t.gpr = s.gpr ∧ Frame [⟨scrB s₀ + BitVec.ofNat 64 d, 1024⟩] s.mem t.mem ∧
-      ∀ i < n, sw s₀ t.mem (d + 4 * i) = 0
-  | 0, _ => WP.block_nil ⟨h, rfl, Frame.refl _ _, fun _ h => absurd h (Nat.not_lt_zero _)⟩
-  | n + 1, hn => by
-    have hs := hp.scr_fits
-    rw [List.range_succ, List.map_append, List.map_singleton]
-    refine WP.block_append ((zeros_ok h hd hx ha n (by omega_arith)).mono fun t ⟨it, gt, ft, wt⟩ => ?_)
-    have ea : State.addr (t.gpr .r2 + BitVec.ofNat 32 (4 * n)) = scrB s₀ + BitVec.ofNat 64 (d + 4 * n) := by
-      rw [gt, hx, BitVec.add_assoc, BitVec.ofNat_add_ofNat, scr_addr hp (by omega_arith)]
-    have hc : (scrR s₀).Contains (scrB s₀ + BitVec.ofNat 64 (d + 4 * n)) 4 :=
-      Offset.contains_base _ (by omega_arith) (by omega_arith)
-    have hc' : (⟨scrB s₀ + BitVec.ofNat 64 d, 1024⟩ : Region).Contains (scrB s₀ + BitVec.ofNat 64 (d + 4 * n)) 4 :=
-      Offset.contains _ (by omega_arith) (by omega_arith) (by omega_arith)
-    refine wp_str (by omega_arith) ea ⟨_, by rw [it.wr]; exact scr_mem hp, hc⟩ fun t₁ u₁ => WP.block_nil
-      ⟨it.store (R := scrR s₀) (by simp) hc u₁, by rw [u₁.gpr, gt], ?_, fun i hi => ?_⟩
-    · rw [u₁.mem]
-      exact ft.writeW (List.mem_singleton_self _) _ hc'
-    · have e : scrB s₀ + BitVec.ofNat 64 (d + 4 * n) = A (scrP s₀) (d + 4 * n) := (scr_addr hp (by omega_arith)).symm
-      rw [u₁.mem, e, gt, ha, sw_store hp _ (by omega_arith) (by omega_arith) (by omega_arith)]
-      by_cases e : d + 4 * n = d + 4 * i
-      · rw [ite_eq_left e]
-      · rw [ite_eq_right e]; exact wt i (by omega_arith)
-
 /-- `clearAt d`: zero `scratch[d, d + 1024)`. -/
 theorem clearAt_ok {s : State} (h : Inv s₀ s) {d : Nat} (hd : d + 1024 ≤ 16384)
-    (he : encodable (BitVec.ofNat 32 d) = true) {is : List Instr} {Q : State → Prop}
-    (k : ∀ t, Inv s₀ t → (∀ r, r ≠ .r0 → r ≠ .r2 → t.gpr r = s.gpr r) →
-      Frame [⟨scrB s₀ + BitVec.ofNat 64 d, 1024⟩] s.mem t.mem → (∀ i < 256, sw s₀ t.mem (d + 4 * i) = 0) →
-      WP isa (.block is) t Q) :
-    WP isa (.block (Impl.Argon2.Arm.Derive.clearAt d ++ is)) s Q := by
+    (he : encodable (BitVec.ofNat 32 d) = true) :
+    WP isa (Impl.Argon2.Arm.Derive.clearAt d) s fun t => Inv s₀ t ∧
+      (∀ r, r ≠ .r0 → r ≠ .r1 → r ≠ .r2 → t.gpr r = s.gpr r) ∧
+      Frame [⟨scrB s₀ + BitVec.ofNat 64 d, 1024⟩] s.mem t.mem ∧ (∀ i < 256, sw s₀ t.mem (d + 4 * i) = 0) := by
+  have hs := hp.scr_fits
   unfold Impl.Argon2.Arm.Derive.clearAt Impl.Argon2.Arm.Derive.scratchAt
-  simp only [List.cons_append, List.nil_append]
-  refine wp_ldarg hp h (i := 15) (by decide) fun s₁ u₁ => wp_add (op2_imm he) fun s₂ u₂ =>
-    wp_mov (op2_imm (by decide)) fun s₃ u₃ => ?_
-  have i₃ := ((h.upd u₁ (by decide)).upd u₂ (by decide)).upd u₃ (by decide)
-  refine WP.block_append ((zeros_ok hp i₃ hd (by rw [u₃.other _ (by decide), u₂.gpr, u₁.gpr]) u₃.gpr 256
-    (Nat.le_refl _)).mono fun t ⟨it, gt, ft, wt⟩ => k t it (fun r a b => ?_) ?_ wt)
-  · rw [gt, u₃.other _ a, u₂.other _ b, u₁.other _ b]
-  · rw [show s.mem = s₃.mem by rw [u₃.mem, u₂.mem, u₁.mem]]; exact ft
+  refine WP.seq (wp_ldarg hp h (i := 15) (by decide) fun s₁ u₁ => wp_add (op2_imm he) fun s₂ u₂ => WP.block_nil ?_)
+  have i₂ := (h.upd u₁ (by decide)).upd u₂ (by decide)
+  obtain e2 : s₂.gpr .r2 = scrP s₀ + BitVec.ofNat 32 d := by rw [u₂.gpr, u₁.gpr]
+  obtain ea : State.addr (s₂.gpr .r2) = scrB s₀ + BitVec.ofNat 64 d := by rw [e2, scr_addr hp (by omega_arith)]
+  refine (VG.Arm.ZeroLoop.zeroLoop_ok (z := .r0) (p := .r2) (c := .r1) (w := 8) (n := 32)
+    (by decide) (by decide) (by decide) (by decide) (by decide) (by decide) (by decide) (by decide)
+    (by rw [e2, add_nat (by omega_arith)]; omega_arith) fun j hj => ?_).mono
+    fun t ⟨_, kt, rdt, wrt, spt, _, ft, zt⟩ => ⟨?_, fun r h0 h1 h2 => ?_, ?_, fun i hi => ?_⟩
+  · rw [ea, Offset.add_ofNat_add_ofNat, i₂.wr]
+    exact ⟨_, scr_mem hp, Offset.contains_base _ (by omega_arith) (by omega_arith)⟩
+  · refine i₂.step spt (kt _ (by decide) (by decide) (by decide)) rdt wrt (ft.sub fun r hr => ⟨scrR s₀, by simp, ?_⟩)
+    simp only [List.mem_singleton] at hr; subst hr
+    rw [ea]; exact Offset.sub_base _ hd
+  · rw [kt r h0 h2 h1, u₂.other _ h2, u₁.other _ h2]
+  · rw [show s.mem = s₂.mem by rw [u₂.mem, u₁.mem], ← ea]; exact ft
+  · rw [sw, A, scr_addr hp (by omega_arith), ← Offset.add_ofNat_add_ofNat, ← ea]
+    exact zt i (by omega_arith)
 
 end
 
@@ -463,9 +447,8 @@ theorem sw_frame {m m' : Mem} {a n : Nat} (f : Frame [⟨scrB s₀ + BitVec.ofNa
 theorem input_ok {s : State} (h : Inv s₀ s) {pass slice lane index c : Nat}
     (ps : Pos s₀ s pass slice lane index) (hc : lw s₀ s counterOff = BitVec.ofNat 32 c)
     (h₁ : pass < 2 ^ 32) (h₂ : lane < 2 ^ 32) (h₃ : slice < 2 ^ 32) (h₄ : c < 2 ^ 32) :
-    WP isa (.block (Impl.Argon2.Arm.Derive.clearAt 5120 ++ Impl.Argon2.Arm.Derive.clearAt 7168 ++
-      Impl.Argon2.Arm.Derive.addressHeader)) s fun t => Inv s₀ t ∧
-      (∀ r, r ≠ .r0 → r ≠ .r2 → t.gpr r = s.gpr r) ∧
+    WP isa Impl.Argon2.Arm.Derive.inputBlock s fun t => Inv s₀ t ∧
+      (∀ r, r ≠ .r0 → r ≠ .r1 → r ≠ .r2 → t.gpr r = s.gpr r) ∧
       Frame [⟨scrB s₀ + BitVec.ofNat 64 5120, 1024⟩, ⟨scrB s₀ + BitVec.ofNat 64 7168, 1024⟩] s.mem t.mem ∧
       blk t.mem (scrP s₀) 5120 = Proof.Argon2.addressInput (prm s₀) pass lane slice c ∧
       blk t.mem (scrP s₀) 7168 = zeroBlock := by
@@ -473,16 +456,16 @@ theorem input_ok {s : State} (h : Inv s₀ s) {pass slice lane index c : Nat}
       ∃ r' ∈ [memR s₀, scrR s₀, outR s₀, callR s₀], Region.Sub r r' := fun d hd r hr => by
     simp only [List.mem_singleton] at hr; subst hr
     exact ⟨scrR s₀, by simp, Offset.sub_base _ hd⟩
-  rw [List.append_assoc]
-  refine clearAt_ok hp h (d := 5120) (by decide) (by decide) fun t₁ i₁ g₁ f₁ z₁ => ?_
-  refine clearAt_ok hp i₁ (d := 7168) (by decide) (by decide) fun t₂ i₂ g₂ f₂ z₂ => ?_
+  unfold Impl.Argon2.Arm.Derive.inputBlock
+  refine WP.seq ((clearAt_ok hp h (d := 5120) (by decide) (by decide)).mono fun t₁ ⟨i₁, g₁, f₁, z₁⟩ => ?_)
+  refine WP.seq ((clearAt_ok hp i₁ (d := 7168) (by decide) (by decide)).mono fun t₂ ⟨i₂, g₂, f₂, z₂⟩ => ?_)
   have L : ∀ d, d + 4 ≤ 144 → lw s₀ t₂ d = lw s₀ s d := fun d hd => by
     rw [lw_keep hp f₂ (fsub _ (by decide)) hd, lw_keep hp f₁ (fsub _ (by decide)) hd]
   refine (aheader_ok hp i₂ (pass := pass) (slice := slice) (lane := lane) (index := index) (c := c)
     (ps.of_lw fun d hd => L d (by
       simp only [List.mem_cons, List.not_mem_nil, or_false] at hd; rcases hd with rfl | rfl | rfl | rfl <;> decide))
     (by rw [L _ (by decide)]; exact hc)).mono
-    fun t ⟨it, gt, ft, wt⟩ => ⟨it, fun r a b => by rw [gt r a b, g₂ r a b, g₁ r a b], ?_, ?_, ?_⟩
+    fun t ⟨it, gt, ft, wt⟩ => ⟨it, fun r a c b => by rw [gt r a b, g₂ r a c b, g₁ r a c b], ?_, ?_, ?_⟩
   · refine (Frame.trans (f₁.sub fun r hr => ⟨r, by simp at hr ⊢; exact .inl hr, fun _ h => h⟩)
       (f₂.sub fun r hr => ⟨r, by simp at hr ⊢; exact .inr hr, fun _ h => h⟩)).trans
       (ft.sub fun r hr => ⟨⟨scrB s₀ + BitVec.ofNat 64 5120, 1024⟩, by simp, by
@@ -610,7 +593,7 @@ theorem addressCalls_ok {s : State} (h : Inv s₀ s) {pass slice lane index c : 
   · rw [gt q hq hl, g₂ q hq hl]
     simp only [preserved, List.mem_cons, List.not_mem_nil, or_false] at hq
     rcases hq with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl <;>
-      first | exact g₁ _ (by decide) (by decide) | exact absurd rfl hl
+      first | exact g₁ _ (by decide) (by decide) (by decide) | exact absurd rfl hl
   · refine Frame.trans (f₁.sub fun r hr => ?_) ((stage_frame (by decide) f₂).trans (stage_frame (by decide) ft))
     simp only [List.mem_cons, List.not_mem_nil, or_false] at hr
     rcases hr with rfl | rfl
