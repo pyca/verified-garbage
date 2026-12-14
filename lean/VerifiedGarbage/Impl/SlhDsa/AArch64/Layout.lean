@@ -1,5 +1,6 @@
 module
 
+public import VerifiedGarbage.Impl.Sha3.AArch64.ZeroPairs
 public import VerifiedGarbage.Impl.SlhDsa.AArch64.Thash4
 
 /-!
@@ -176,10 +177,10 @@ where
       [.ldrq .v16 s (d₁ + 8 * i), .strq .v16 t (d₂ + 8 * i)] ++ go m (i + 2)
     else [.ldr .x .x14 s (d₁ + 8 * i), .str .x .x14 t (d₂ + 8 * i)] ++ go (m + 1) (i + 1)
 
-/-- Zero `w` 8-byte words at `[t + d]` (`d` a multiple of 16): two at a time
-with the zeroed `v16`, and a last one with the zeroed `x14`. -/
+/-- Zero `w` 8-byte words at `[t + d]` (`d` a multiple of 16, `d + 8 w ≤ 1032`): with the zeroed `v16`, and a
+last one with the zeroed `x14`. -/
 def zeroWords (t : Reg) (d w : Nat) : List Instr :=
-  .vop (.movi0 .v16) :: (List.range (w / 2)).map (fun i => .strq .v16 t (d + 16 * i)) ++
+  .vop (.movi0 .v16) :: VG.Impl.Sha3.AArch64.zeroQ .v16 t d (w / 2) ++
     (if w % 2 = 1 then [.movz .x .x14 0 0, .str .x .x14 t (d + 16 * (w / 2))] else [])
 
 /-- `r ← r·n` (`n` 16, 24 or 32), through `tmp`. -/

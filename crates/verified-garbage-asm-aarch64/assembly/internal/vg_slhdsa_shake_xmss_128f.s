@@ -149,8 +149,7 @@ vg_slhdsa_shake_xmss_128f:
 	cbnz x9, 20b
 	add x10, x21, #560
 	movi v16.2d, #0
-	str q16, [x10, #0]
-	str q16, [x10, #16]
+	stp q16, q16, [x10, #0]
 	str q16, [x10, #32]
 	movz x9, #0, lsl #0
 	str x9, [x19, #1496]

@@ -1,5 +1,6 @@
 module
 
+import VerifiedGarbage.Proof.Framework.AArch64.InterleavePairs
 public import VerifiedGarbage.Proof.SlhDsa.AArch64.Thash4Contract
 public import VerifiedGarbage.Impl.SlhDsa.AArch64.Thash4
 public import VerifiedGarbage.Proof.Sha3.AArch64.Neon.X2Call
@@ -381,7 +382,7 @@ theorem zeros_ok (hp : Thash4Pre shakeFam n σ) : ∀ j ≤ 50, ∀ t : State, t
 
 theorem pro_eq : pro = save ++ ([mov .x19 .x4, mov .x20 .x0, .add .x .x21 .x20 .x1, .add .x .x22 .x21 .x1,
     .add .x .x23 .x22 .x1, .movz .x .x24 0 0, mov .x25 .x2, mov .x26 .x19, .movz .x .x27 17 0] : List Instr) ++
-    (.vop (.movi0 .v16) :: (List.range 50).map fun i => .strq .v16 .x19 (16 * i)) := rfl
+    (.vop (.movi0 .v16) :: Impl.Sha3.AArch64.zeroQ .v16 .x19 0 50) := rfl
 
 theorem mem_saved {p : Reg × Nat} (h : p ∈ saved) : ∃ i < 9, p = (sreg i, oSave + 8 * i) := by
   rw [saved_eq, List.mem_map] at h
@@ -429,6 +430,9 @@ theorem pro_ok (hp : Thash4Pre shakeFam n σ) : WP isa (.block pro) σ (Inv σ 0
     rw [k5 _ (by decide) (by decide) (by decide) (by decide), u₅.other _ (by decide), u₄.other _ (by decide),
       u₃.other _ (by decide), u₂.other _ (by decide), a19]
   refine wp_movi0 fun s₁₀ u₁₀ => ?_
+  refine Interleave.WP.of_expand ?_
+  rw [show (Impl.Sha3.AArch64.zeroQ .v16 .x19 0 50).flatMap Interleave.expand =
+    (List.range 50).map (fun i => .strq .v16 .x19 (16 * i)) from rfl]
   refine WP.mono (zeros_ok hp 50 (Nat.le_refl _) s₁₀ (by rw [u₁₀.gpr, x19₉]) (by rw [u₁₀.wr, wr₉]) u₁₀.v)
     fun t ⟨gt, vt, rt, wt, pt, bt, ft⟩ => ?_
   have gT : ∀ r, t.gpr r = s₉.gpr r := fun r => by rw [gt, u₁₀.gpr]
