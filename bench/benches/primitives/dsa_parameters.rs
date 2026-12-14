@@ -29,7 +29,7 @@ pub fn bench(c: &mut Criterion) {
     // its tape, and draws from its own generator.
     let mut group = c.benchmark_group("dsa_generate_parameters");
     group.sample_size(10);
-    for (bits, seed) in [(1024, 1027)] {
+    for (bits, seed) in [(2048, 2050), (3072, 3075)] {
         // The legacy API used by rust-openssl chooses 160/256-bit q, unlike
         // the provider's default. Verify the comparison sizes before timing.
         let check = Dsa::generate_params(bits as u32).unwrap();
