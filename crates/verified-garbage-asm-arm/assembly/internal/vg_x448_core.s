@@ -156,653 +156,42 @@ vg_x448_core:
 	add r3, r3, r4, lsl #8
 	str r3, [r0, #172]
 	str r3, [r0, #556]
+	add r2, r0, #192
 	mov r3, #0
-	str r3, [r0, #192]
-	str r3, [r0, #196]
-	str r3, [r0, #200]
-	str r3, [r0, #204]
-	str r3, [r0, #208]
-	str r3, [r0, #212]
-	str r3, [r0, #216]
-	str r3, [r0, #220]
-	str r3, [r0, #224]
-	str r3, [r0, #228]
-	str r3, [r0, #232]
-	str r3, [r0, #236]
-	str r3, [r0, #240]
-	str r3, [r0, #244]
-	str r3, [r0, #248]
-	str r3, [r0, #252]
-	str r3, [r0, #256]
-	str r3, [r0, #260]
-	str r3, [r0, #264]
-	str r3, [r0, #268]
-	str r3, [r0, #272]
-	str r3, [r0, #276]
-	str r3, [r0, #280]
-	str r3, [r0, #284]
-	str r3, [r0, #288]
-	str r3, [r0, #292]
-	str r3, [r0, #296]
-	str r3, [r0, #300]
-	str r3, [r0, #304]
-	str r3, [r0, #308]
-	str r3, [r0, #312]
-	str r3, [r0, #316]
-	str r3, [r0, #320]
-	str r3, [r0, #324]
-	str r3, [r0, #328]
-	str r3, [r0, #332]
-	str r3, [r0, #336]
-	str r3, [r0, #340]
-	str r3, [r0, #344]
-	str r3, [r0, #348]
-	str r3, [r0, #352]
-	str r3, [r0, #356]
-	str r3, [r0, #360]
-	str r3, [r0, #364]
-	str r3, [r0, #368]
-	str r3, [r0, #372]
-	str r3, [r0, #376]
-	str r3, [r0, #380]
-	str r3, [r0, #384]
-	str r3, [r0, #388]
-	str r3, [r0, #392]
-	str r3, [r0, #396]
-	str r3, [r0, #400]
-	str r3, [r0, #404]
-	str r3, [r0, #408]
-	str r3, [r0, #412]
-	str r3, [r0, #416]
-	str r3, [r0, #420]
-	str r3, [r0, #424]
-	str r3, [r0, #428]
-	str r3, [r0, #432]
-	str r3, [r0, #436]
-	str r3, [r0, #440]
-	str r3, [r0, #444]
-	str r3, [r0, #576]
-	str r3, [r0, #580]
-	str r3, [r0, #584]
-	str r3, [r0, #588]
-	str r3, [r0, #592]
-	str r3, [r0, #596]
-	str r3, [r0, #600]
-	str r3, [r0, #604]
-	str r3, [r0, #608]
-	str r3, [r0, #612]
-	str r3, [r0, #616]
-	str r3, [r0, #620]
-	str r3, [r0, #624]
-	str r3, [r0, #628]
-	str r3, [r0, #632]
-	str r3, [r0, #636]
-	str r3, [r0, #640]
-	str r3, [r0, #644]
-	str r3, [r0, #648]
-	str r3, [r0, #652]
-	str r3, [r0, #656]
-	str r3, [r0, #660]
-	str r3, [r0, #664]
-	str r3, [r0, #668]
-	str r3, [r0, #672]
-	str r3, [r0, #676]
-	str r3, [r0, #680]
-	str r3, [r0, #684]
-	str r3, [r0, #688]
-	str r3, [r0, #692]
-	str r3, [r0, #696]
-	str r3, [r0, #700]
-	str r3, [r0, #704]
-	str r3, [r0, #708]
-	str r3, [r0, #712]
-	str r3, [r0, #716]
-	str r3, [r0, #720]
-	str r3, [r0, #724]
-	str r3, [r0, #728]
-	str r3, [r0, #732]
-	str r3, [r0, #736]
-	str r3, [r0, #740]
-	str r3, [r0, #744]
-	str r3, [r0, #748]
-	str r3, [r0, #752]
-	str r3, [r0, #756]
-	str r3, [r0, #760]
-	str r3, [r0, #764]
-	str r3, [r0, #768]
-	str r3, [r0, #772]
-	str r3, [r0, #776]
-	str r3, [r0, #780]
-	str r3, [r0, #784]
-	str r3, [r0, #788]
-	str r3, [r0, #792]
-	str r3, [r0, #796]
-	str r3, [r0, #800]
-	str r3, [r0, #804]
-	str r3, [r0, #808]
-	str r3, [r0, #812]
-	str r3, [r0, #816]
-	str r3, [r0, #820]
-	str r3, [r0, #824]
-	str r3, [r0, #828]
-	str r3, [r0, #832]
-	str r3, [r0, #836]
-	str r3, [r0, #840]
-	str r3, [r0, #844]
-	str r3, [r0, #848]
-	str r3, [r0, #852]
-	str r3, [r0, #856]
-	str r3, [r0, #860]
-	str r3, [r0, #864]
-	str r3, [r0, #868]
-	str r3, [r0, #872]
-	str r3, [r0, #876]
-	str r3, [r0, #880]
-	str r3, [r0, #884]
-	str r3, [r0, #888]
-	str r3, [r0, #892]
-	str r3, [r0, #896]
-	str r3, [r0, #900]
-	str r3, [r0, #904]
-	str r3, [r0, #908]
-	str r3, [r0, #912]
-	str r3, [r0, #916]
-	str r3, [r0, #920]
-	str r3, [r0, #924]
-	str r3, [r0, #928]
-	str r3, [r0, #932]
-	str r3, [r0, #936]
-	str r3, [r0, #940]
-	str r3, [r0, #944]
-	str r3, [r0, #948]
-	str r3, [r0, #952]
-	str r3, [r0, #956]
-	str r3, [r0, #960]
-	str r3, [r0, #964]
-	str r3, [r0, #968]
-	str r3, [r0, #972]
-	str r3, [r0, #976]
-	str r3, [r0, #980]
-	str r3, [r0, #984]
-	str r3, [r0, #988]
-	str r3, [r0, #992]
-	str r3, [r0, #996]
-	str r3, [r0, #1000]
-	str r3, [r0, #1004]
-	str r3, [r0, #1008]
-	str r3, [r0, #1012]
-	str r3, [r0, #1016]
-	str r3, [r0, #1020]
-	str r3, [r0, #1024]
-	str r3, [r0, #1028]
-	str r3, [r0, #1032]
-	str r3, [r0, #1036]
-	str r3, [r0, #1040]
-	str r3, [r0, #1044]
-	str r3, [r0, #1048]
-	str r3, [r0, #1052]
-	str r3, [r0, #1056]
-	str r3, [r0, #1060]
-	str r3, [r0, #1064]
-	str r3, [r0, #1068]
-	str r3, [r0, #1072]
-	str r3, [r0, #1076]
-	str r3, [r0, #1080]
-	str r3, [r0, #1084]
-	str r3, [r0, #1088]
-	str r3, [r0, #1092]
-	str r3, [r0, #1096]
-	str r3, [r0, #1100]
-	str r3, [r0, #1104]
-	str r3, [r0, #1108]
-	str r3, [r0, #1112]
-	str r3, [r0, #1116]
-	str r3, [r0, #1120]
-	str r3, [r0, #1124]
-	str r3, [r0, #1128]
-	str r3, [r0, #1132]
-	str r3, [r0, #1136]
-	str r3, [r0, #1140]
-	str r3, [r0, #1144]
-	str r3, [r0, #1148]
-	str r3, [r0, #1152]
-	str r3, [r0, #1156]
-	str r3, [r0, #1160]
-	str r3, [r0, #1164]
-	str r3, [r0, #1168]
-	str r3, [r0, #1172]
-	str r3, [r0, #1176]
-	str r3, [r0, #1180]
-	str r3, [r0, #1184]
-	str r3, [r0, #1188]
-	str r3, [r0, #1192]
-	str r3, [r0, #1196]
-	str r3, [r0, #1200]
-	str r3, [r0, #1204]
-	str r3, [r0, #1208]
-	str r3, [r0, #1212]
-	str r3, [r0, #1216]
-	str r3, [r0, #1220]
-	str r3, [r0, #1224]
-	str r3, [r0, #1228]
-	str r3, [r0, #1232]
-	str r3, [r0, #1236]
-	str r3, [r0, #1240]
-	str r3, [r0, #1244]
-	str r3, [r0, #1248]
-	str r3, [r0, #1252]
-	str r3, [r0, #1256]
-	str r3, [r0, #1260]
-	str r3, [r0, #1264]
-	str r3, [r0, #1268]
-	str r3, [r0, #1272]
-	str r3, [r0, #1276]
-	str r3, [r0, #1280]
-	str r3, [r0, #1284]
-	str r3, [r0, #1288]
-	str r3, [r0, #1292]
-	str r3, [r0, #1296]
-	str r3, [r0, #1300]
-	str r3, [r0, #1304]
-	str r3, [r0, #1308]
-	str r3, [r0, #1312]
-	str r3, [r0, #1316]
-	str r3, [r0, #1320]
-	str r3, [r0, #1324]
-	str r3, [r0, #1328]
-	str r3, [r0, #1332]
-	str r3, [r0, #1336]
-	str r3, [r0, #1340]
-	str r3, [r0, #1344]
-	str r3, [r0, #1348]
-	str r3, [r0, #1352]
-	str r3, [r0, #1356]
-	str r3, [r0, #1360]
-	str r3, [r0, #1364]
-	str r3, [r0, #1368]
-	str r3, [r0, #1372]
-	str r3, [r0, #1376]
-	str r3, [r0, #1380]
-	str r3, [r0, #1384]
-	str r3, [r0, #1388]
-	str r3, [r0, #1392]
-	str r3, [r0, #1396]
-	str r3, [r0, #1400]
-	str r3, [r0, #1404]
-	str r3, [r0, #1408]
-	str r3, [r0, #1412]
-	str r3, [r0, #1416]
-	str r3, [r0, #1420]
-	str r3, [r0, #1424]
-	str r3, [r0, #1428]
-	str r3, [r0, #1432]
-	str r3, [r0, #1436]
-	str r3, [r0, #1440]
-	str r3, [r0, #1444]
-	str r3, [r0, #1448]
-	str r3, [r0, #1452]
-	str r3, [r0, #1456]
-	str r3, [r0, #1460]
-	str r3, [r0, #1464]
-	str r3, [r0, #1468]
-	str r3, [r0, #1472]
-	str r3, [r0, #1476]
-	str r3, [r0, #1480]
-	str r3, [r0, #1484]
-	str r3, [r0, #1488]
-	str r3, [r0, #1492]
-	str r3, [r0, #1496]
-	str r3, [r0, #1500]
-	str r3, [r0, #1504]
-	str r3, [r0, #1508]
-	str r3, [r0, #1512]
-	str r3, [r0, #1516]
-	str r3, [r0, #1520]
-	str r3, [r0, #1524]
-	str r3, [r0, #1528]
-	str r3, [r0, #1532]
-	str r3, [r0, #1536]
-	str r3, [r0, #1540]
-	str r3, [r0, #1544]
-	str r3, [r0, #1548]
-	str r3, [r0, #1552]
-	str r3, [r0, #1556]
-	str r3, [r0, #1560]
-	str r3, [r0, #1564]
-	str r3, [r0, #1568]
-	str r3, [r0, #1572]
-	str r3, [r0, #1576]
-	str r3, [r0, #1580]
-	str r3, [r0, #1584]
-	str r3, [r0, #1588]
-	str r3, [r0, #1592]
-	str r3, [r0, #1596]
-	str r3, [r0, #1600]
-	str r3, [r0, #1604]
-	str r3, [r0, #1608]
-	str r3, [r0, #1612]
-	str r3, [r0, #1616]
-	str r3, [r0, #1620]
-	str r3, [r0, #1624]
-	str r3, [r0, #1628]
-	str r3, [r0, #1632]
-	str r3, [r0, #1636]
-	str r3, [r0, #1640]
-	str r3, [r0, #1644]
-	str r3, [r0, #1648]
-	str r3, [r0, #1652]
-	str r3, [r0, #1656]
-	str r3, [r0, #1660]
-	str r3, [r0, #1664]
-	str r3, [r0, #1668]
-	str r3, [r0, #1672]
-	str r3, [r0, #1676]
-	str r3, [r0, #1680]
-	str r3, [r0, #1684]
-	str r3, [r0, #1688]
-	str r3, [r0, #1692]
-	str r3, [r0, #1696]
-	str r3, [r0, #1700]
-	str r3, [r0, #1704]
-	str r3, [r0, #1708]
-	str r3, [r0, #1712]
-	str r3, [r0, #1716]
-	str r3, [r0, #1720]
-	str r3, [r0, #1724]
-	str r3, [r0, #1728]
-	str r3, [r0, #1732]
-	str r3, [r0, #1736]
-	str r3, [r0, #1740]
-	str r3, [r0, #1744]
-	str r3, [r0, #1748]
-	str r3, [r0, #1752]
-	str r3, [r0, #1756]
-	str r3, [r0, #1760]
-	str r3, [r0, #1764]
-	str r3, [r0, #1768]
-	str r3, [r0, #1772]
-	str r3, [r0, #1776]
-	str r3, [r0, #1780]
-	str r3, [r0, #1784]
-	str r3, [r0, #1788]
-	str r3, [r0, #1792]
-	str r3, [r0, #1796]
-	str r3, [r0, #1800]
-	str r3, [r0, #1804]
-	str r3, [r0, #1808]
-	str r3, [r0, #1812]
-	str r3, [r0, #1816]
-	str r3, [r0, #1820]
-	str r3, [r0, #1824]
-	str r3, [r0, #1828]
-	str r3, [r0, #1832]
-	str r3, [r0, #1836]
-	str r3, [r0, #1840]
-	str r3, [r0, #1844]
-	str r3, [r0, #1848]
-	str r3, [r0, #1852]
-	str r3, [r0, #1856]
-	str r3, [r0, #1860]
-	str r3, [r0, #1864]
-	str r3, [r0, #1868]
-	str r3, [r0, #1872]
-	str r3, [r0, #1876]
-	str r3, [r0, #1880]
-	str r3, [r0, #1884]
-	str r3, [r0, #1888]
-	str r3, [r0, #1892]
-	str r3, [r0, #1896]
-	str r3, [r0, #1900]
-	str r3, [r0, #1904]
-	str r3, [r0, #1908]
-	str r3, [r0, #1912]
-	str r3, [r0, #1916]
-	str r3, [r0, #1920]
-	str r3, [r0, #1924]
-	str r3, [r0, #1928]
-	str r3, [r0, #1932]
-	str r3, [r0, #1936]
-	str r3, [r0, #1940]
-	str r3, [r0, #1944]
-	str r3, [r0, #1948]
-	str r3, [r0, #1952]
-	str r3, [r0, #1956]
-	str r3, [r0, #1960]
-	str r3, [r0, #1964]
-	str r3, [r0, #1968]
-	str r3, [r0, #1972]
-	str r3, [r0, #1976]
-	str r3, [r0, #1980]
-	str r3, [r0, #1984]
-	str r3, [r0, #1988]
-	str r3, [r0, #1992]
-	str r3, [r0, #1996]
-	str r3, [r0, #2000]
-	str r3, [r0, #2004]
-	str r3, [r0, #2008]
-	str r3, [r0, #2012]
-	str r3, [r0, #2016]
-	str r3, [r0, #2020]
-	str r3, [r0, #2024]
-	str r3, [r0, #2028]
-	str r3, [r0, #2032]
-	str r3, [r0, #2036]
-	str r3, [r0, #2040]
-	str r3, [r0, #2044]
-	str r3, [r0, #2048]
-	str r3, [r0, #2052]
-	str r3, [r0, #2056]
-	str r3, [r0, #2060]
-	str r3, [r0, #2064]
-	str r3, [r0, #2068]
-	str r3, [r0, #2072]
-	str r3, [r0, #2076]
-	str r3, [r0, #2080]
-	str r3, [r0, #2084]
-	str r3, [r0, #2088]
-	str r3, [r0, #2092]
-	str r3, [r0, #2096]
-	str r3, [r0, #2100]
-	str r3, [r0, #2104]
-	str r3, [r0, #2108]
-	str r3, [r0, #2112]
-	str r3, [r0, #2116]
-	str r3, [r0, #2120]
-	str r3, [r0, #2124]
-	str r3, [r0, #2128]
-	str r3, [r0, #2132]
-	str r3, [r0, #2136]
-	str r3, [r0, #2140]
-	str r3, [r0, #2144]
-	str r3, [r0, #2148]
-	str r3, [r0, #2152]
-	str r3, [r0, #2156]
-	str r3, [r0, #2160]
-	str r3, [r0, #2164]
-	str r3, [r0, #2168]
-	str r3, [r0, #2172]
-	str r3, [r0, #2176]
-	str r3, [r0, #2180]
-	str r3, [r0, #2184]
-	str r3, [r0, #2188]
-	str r3, [r0, #2192]
-	str r3, [r0, #2196]
-	str r3, [r0, #2200]
-	str r3, [r0, #2204]
-	str r3, [r0, #2208]
-	str r3, [r0, #2212]
-	str r3, [r0, #2216]
-	str r3, [r0, #2220]
-	str r3, [r0, #2224]
-	str r3, [r0, #2228]
-	str r3, [r0, #2232]
-	str r3, [r0, #2236]
-	str r3, [r0, #2240]
-	str r3, [r0, #2244]
-	str r3, [r0, #2248]
-	str r3, [r0, #2252]
-	str r3, [r0, #2256]
-	str r3, [r0, #2260]
-	str r3, [r0, #2264]
-	str r3, [r0, #2268]
-	str r3, [r0, #2272]
-	str r3, [r0, #2276]
-	str r3, [r0, #2280]
-	str r3, [r0, #2284]
-	str r3, [r0, #2288]
-	str r3, [r0, #2292]
-	str r3, [r0, #2296]
-	str r3, [r0, #2300]
-	str r3, [r0, #2304]
-	str r3, [r0, #2308]
-	str r3, [r0, #2312]
-	str r3, [r0, #2316]
-	str r3, [r0, #2320]
-	str r3, [r0, #2324]
-	str r3, [r0, #2328]
-	str r3, [r0, #2332]
-	str r3, [r0, #2336]
-	str r3, [r0, #2340]
-	str r3, [r0, #2344]
-	str r3, [r0, #2348]
-	str r3, [r0, #2352]
-	str r3, [r0, #2356]
-	str r3, [r0, #2360]
-	str r3, [r0, #2364]
-	str r3, [r0, #2368]
-	str r3, [r0, #2372]
-	str r3, [r0, #2376]
-	str r3, [r0, #2380]
-	str r3, [r0, #2384]
-	str r3, [r0, #2388]
-	str r3, [r0, #2392]
-	str r3, [r0, #2396]
-	str r3, [r0, #2400]
-	str r3, [r0, #2404]
-	str r3, [r0, #2408]
-	str r3, [r0, #2412]
-	str r3, [r0, #2416]
-	str r3, [r0, #2420]
-	str r3, [r0, #2424]
-	str r3, [r0, #2428]
-	str r3, [r0, #2432]
-	str r3, [r0, #2436]
-	str r3, [r0, #2440]
-	str r3, [r0, #2444]
-	str r3, [r0, #2448]
-	str r3, [r0, #2452]
-	str r3, [r0, #2456]
-	str r3, [r0, #2460]
-	str r3, [r0, #2464]
-	str r3, [r0, #2468]
-	str r3, [r0, #2472]
-	str r3, [r0, #2476]
-	str r3, [r0, #2480]
-	str r3, [r0, #2484]
-	str r3, [r0, #2488]
-	str r3, [r0, #2492]
-	str r3, [r0, #2496]
-	str r3, [r0, #2500]
-	str r3, [r0, #2504]
-	str r3, [r0, #2508]
-	str r3, [r0, #2512]
-	str r3, [r0, #2516]
-	str r3, [r0, #2520]
-	str r3, [r0, #2524]
-	str r3, [r0, #2528]
-	str r3, [r0, #2532]
-	str r3, [r0, #2536]
-	str r3, [r0, #2540]
-	str r3, [r0, #2544]
-	str r3, [r0, #2548]
-	str r3, [r0, #2552]
-	str r3, [r0, #2556]
-	str r3, [r0, #2560]
-	str r3, [r0, #2564]
-	str r3, [r0, #2568]
-	str r3, [r0, #2572]
-	str r3, [r0, #2576]
-	str r3, [r0, #2580]
-	str r3, [r0, #2584]
-	str r3, [r0, #2588]
-	str r3, [r0, #2592]
-	str r3, [r0, #2596]
-	str r3, [r0, #2600]
-	str r3, [r0, #2604]
-	str r3, [r0, #2608]
-	str r3, [r0, #2612]
-	str r3, [r0, #2616]
-	str r3, [r0, #2620]
-	str r3, [r0, #2624]
-	str r3, [r0, #2628]
-	str r3, [r0, #2632]
-	str r3, [r0, #2636]
-	str r3, [r0, #2640]
-	str r3, [r0, #2644]
-	str r3, [r0, #2648]
-	str r3, [r0, #2652]
-	str r3, [r0, #2656]
-	str r3, [r0, #2660]
-	str r3, [r0, #2664]
-	str r3, [r0, #2668]
-	str r3, [r0, #2672]
-	str r3, [r0, #2676]
-	str r3, [r0, #2680]
-	str r3, [r0, #2684]
-	str r3, [r0, #2688]
-	str r3, [r0, #2692]
-	str r3, [r0, #2696]
-	str r3, [r0, #2700]
-	str r3, [r0, #2704]
-	str r3, [r0, #2708]
-	str r3, [r0, #2712]
-	str r3, [r0, #2716]
-	str r3, [r0, #2720]
-	str r3, [r0, #2724]
-	str r3, [r0, #2728]
-	str r3, [r0, #2732]
-	str r3, [r0, #2736]
-	str r3, [r0, #2740]
-	str r3, [r0, #2744]
-	str r3, [r0, #2748]
-	str r3, [r0, #2752]
-	str r3, [r0, #2756]
-	str r3, [r0, #2760]
-	str r3, [r0, #2764]
-	str r3, [r0, #2768]
-	str r3, [r0, #2772]
-	str r3, [r0, #2776]
-	str r3, [r0, #2780]
-	str r3, [r0, #2784]
-	str r3, [r0, #2788]
-	str r3, [r0, #2792]
-	str r3, [r0, #2796]
-	str r3, [r0, #2800]
-	str r3, [r0, #2804]
-	str r3, [r0, #2808]
-	str r3, [r0, #2812]
-	str r3, [r0, #2816]
-	str r3, [r0, #2820]
-	str r3, [r0, #2824]
-	str r3, [r0, #2828]
-	str r3, [r0, #2832]
-	str r3, [r0, #2836]
-	str r3, [r0, #2840]
-	str r3, [r0, #2844]
-	str r3, [r0, #2848]
-	str r3, [r0, #2852]
-	str r3, [r0, #2856]
-	str r3, [r0, #2860]
-	str r3, [r0, #2864]
-	str r3, [r0, #2868]
-	str r3, [r0, #2872]
-	str r3, [r0, #2876]
+	mov r4, #8
+20:
+	str r3, [r2, #0]
+	str r3, [r2, #4]
+	str r3, [r2, #8]
+	str r3, [r2, #12]
+	str r3, [r2, #16]
+	str r3, [r2, #20]
+	str r3, [r2, #24]
+	str r3, [r2, #28]
+	add r2, r2, #32
+	subs r4, r4, #1
+	bne 20b
+	add r2, r0, #576
+	mov r3, #0
+	mov r4, #72
+21:
+	str r3, [r2, #0]
+	str r3, [r2, #4]
+	str r3, [r2, #8]
+	str r3, [r2, #12]
+	str r3, [r2, #16]
+	str r3, [r2, #20]
+	str r3, [r2, #24]
+	str r3, [r2, #28]
+	add r2, r2, #32
+	subs r4, r4, #1
+	bne 21b
 	str r3, [r0, #32]
 	mov r3, #1
 	str r3, [r0, #192]
 	str r3, [r0, #576]
 	mov r11, #0
-20:
+22:
 	add r7, r1, r11
 	ldrb r3, [r7, #0]
 	add r7, r0, r11, lsl #3
@@ -832,14 +221,14 @@ vg_x448_core:
 	strb r2, [r7, #3079]
 	add r11, r11, #1
 	cmp r11, #56
-	bne 20b
+	bne 22b
 	mov r3, #0
 	strb r3, [r0, #3072]
 	strb r3, [r0, #3073]
 	mov r3, #1
 	strb r3, [r0, #3519]
 	movw r11, #448
-21:
+23:
 	sub r11, r11, #1
 	add r7, r0, r11
 	ldrb r3, [r7, #3072]
@@ -1368,7 +757,7 @@ vg_x448_core:
 	movw r3, #320
 	blx r10
 	cmp r11, #0
-	bne 21b
+	bne 23b
 	ldr r2, [r0, #32]
 	mov r5, #0
 	sub r5, r5, r2
@@ -1877,13 +1266,13 @@ vg_x448_core:
 	ldr r3, [r0, #428]
 	str r3, [r0, #1964]
 	movw r11, #1
-22:
+24:
 	movw r1, #1856
 	movw r2, #1856
 	movw r3, #1856
 	blx r10
 	subs r11, r11, #1
-	bne 22b
+	bne 24b
 	movw r1, #1856
 	movw r2, #1856
 	movw r3, #320
@@ -1945,13 +1334,13 @@ vg_x448_core:
 	ldr r3, [r0, #1964]
 	str r3, [r0, #2092]
 	movw r11, #2
-23:
+25:
 	movw r1, #1984
 	movw r2, #1984
 	movw r3, #1984
 	blx r10
 	subs r11, r11, #1
-	bne 23b
+	bne 25b
 	movw r1, #1984
 	movw r2, #1984
 	movw r3, #1856
@@ -2013,13 +1402,13 @@ vg_x448_core:
 	ldr r3, [r0, #2092]
 	str r3, [r0, #2220]
 	movw r11, #4
-24:
+26:
 	movw r1, #2112
 	movw r2, #2112
 	movw r3, #2112
 	blx r10
 	subs r11, r11, #1
-	bne 24b
+	bne 26b
 	movw r1, #2112
 	movw r2, #2112
 	movw r3, #1984
@@ -2081,13 +1470,13 @@ vg_x448_core:
 	ldr r3, [r0, #2220]
 	str r3, [r0, #2348]
 	movw r11, #8
-25:
+27:
 	movw r1, #2240
 	movw r2, #2240
 	movw r3, #2240
 	blx r10
 	subs r11, r11, #1
-	bne 25b
+	bne 27b
 	movw r1, #2240
 	movw r2, #2240
 	movw r3, #2112
@@ -2149,13 +1538,13 @@ vg_x448_core:
 	ldr r3, [r0, #2348]
 	str r3, [r0, #2476]
 	movw r11, #16
-26:
+28:
 	movw r1, #2368
 	movw r2, #2368
 	movw r3, #2368
 	blx r10
 	subs r11, r11, #1
-	bne 26b
+	bne 28b
 	movw r1, #2368
 	movw r2, #2368
 	movw r3, #2240
@@ -2217,13 +1606,13 @@ vg_x448_core:
 	ldr r3, [r0, #2476]
 	str r3, [r0, #2604]
 	movw r11, #32
-27:
+29:
 	movw r1, #2496
 	movw r2, #2496
 	movw r3, #2496
 	blx r10
 	subs r11, r11, #1
-	bne 27b
+	bne 29b
 	movw r1, #2496
 	movw r2, #2496
 	movw r3, #2368
@@ -2285,30 +1674,6 @@ vg_x448_core:
 	ldr r3, [r0, #2604]
 	str r3, [r0, #2732]
 	movw r11, #64
-28:
-	movw r1, #2624
-	movw r2, #2624
-	movw r3, #2624
-	blx r10
-	subs r11, r11, #1
-	bne 28b
-	movw r1, #2624
-	movw r2, #2624
-	movw r3, #2496
-	blx r10
-	movw r11, #64
-29:
-	movw r1, #2624
-	movw r2, #2624
-	movw r3, #2624
-	blx r10
-	subs r11, r11, #1
-	bne 29b
-	movw r1, #2624
-	movw r2, #2624
-	movw r3, #2496
-	blx r10
-	movw r11, #16
 210:
 	movw r1, #2624
 	movw r2, #2624
@@ -2318,9 +1683,9 @@ vg_x448_core:
 	bne 210b
 	movw r1, #2624
 	movw r2, #2624
-	movw r3, #2240
+	movw r3, #2496
 	blx r10
-	movw r11, #8
+	movw r11, #64
 211:
 	movw r1, #2624
 	movw r2, #2624
@@ -2330,9 +1695,9 @@ vg_x448_core:
 	bne 211b
 	movw r1, #2624
 	movw r2, #2624
-	movw r3, #2112
+	movw r3, #2496
 	blx r10
-	movw r11, #4
+	movw r11, #16
 212:
 	movw r1, #2624
 	movw r2, #2624
@@ -2342,9 +1707,9 @@ vg_x448_core:
 	bne 212b
 	movw r1, #2624
 	movw r2, #2624
-	movw r3, #1984
+	movw r3, #2240
 	blx r10
-	movw r11, #2
+	movw r11, #8
 213:
 	movw r1, #2624
 	movw r2, #2624
@@ -2352,6 +1717,30 @@ vg_x448_core:
 	blx r10
 	subs r11, r11, #1
 	bne 213b
+	movw r1, #2624
+	movw r2, #2624
+	movw r3, #2112
+	blx r10
+	movw r11, #4
+214:
+	movw r1, #2624
+	movw r2, #2624
+	movw r3, #2624
+	blx r10
+	subs r11, r11, #1
+	bne 214b
+	movw r1, #2624
+	movw r2, #2624
+	movw r3, #1984
+	blx r10
+	movw r11, #2
+215:
+	movw r1, #2624
+	movw r2, #2624
+	movw r3, #2624
+	blx r10
+	subs r11, r11, #1
+	bne 215b
 	movw r1, #2624
 	movw r2, #2624
 	movw r3, #1856
@@ -2413,33 +1802,33 @@ vg_x448_core:
 	ldr r3, [r0, #2732]
 	str r3, [r0, #2860]
 	movw r11, #1
-214:
+216:
 	movw r1, #2752
 	movw r2, #2752
 	movw r3, #2752
 	blx r10
 	subs r11, r11, #1
-	bne 214b
+	bne 216b
 	movw r1, #2752
 	movw r2, #2752
 	movw r3, #320
 	blx r10
 	movw r11, #225
-215:
+217:
 	movw r1, #2752
 	movw r2, #2752
 	movw r3, #2752
 	blx r10
 	subs r11, r11, #1
-	bne 215b
+	bne 217b
 	movw r11, #2
-216:
+218:
 	movw r1, #2624
 	movw r2, #2624
 	movw r3, #2624
 	blx r10
 	subs r11, r11, #1
-	bne 216b
+	bne 218b
 	movw r1, #2624
 	movw r2, #2624
 	movw r3, #320
