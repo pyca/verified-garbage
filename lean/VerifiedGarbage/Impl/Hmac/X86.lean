@@ -2,6 +2,7 @@ module
 
 public import VerifiedGarbage.Impl.Pbkdf2.Md.X86
 public import VerifiedGarbage.Impl.Pbkdf2.Md.AnyKey.X86
+public import VerifiedGarbage.Impl.Pbkdf2.Md.X86.Pads
 public import VerifiedGarbage.Impl.StackScratch.X86
 public import VerifiedGarbage.Impl.Scrub.X86
 public import VerifiedGarbage.Impl.Scrub.X86.Sel
@@ -108,10 +109,12 @@ def sha256Finalize (M : Hash) : Prog isa :=
 /-! ## The SHA-512 family -/
 
 /-- `vg_hmac_sha384_init`, `vg_hmac_sha512_init`, `vg_hmac_sha512_224_init`
-and `vg_hmac_sha512_256_init`, as emitted. -/
+and `vg_hmac_sha512_256_init`, as emitted: their blocks a call of the
+function they share (`Impl.Pbkdf2.Md.X86.sha512PadsN`). -/
 def sha512Init (M : Hash) (F : Fns) : Prog isa :=
   Impl.Scrub.X86.scrubAll 0 3508
-    (initEntry 128 (withStackScratch 1896 4 M.hmacInit) (withStackScratchWiped 3432 4 852 F.hmacInitAny false))
+    (initEntry 128 (withStackScratch 1896 4 (M.hmacInitPads Impl.Pbkdf2.Md.X86.sha512PadsN))
+      (withStackScratchWiped 3432 4 852 F.hmacInitAny false))
 
 /-- `vg_hmac_sha384_finalize`, `vg_hmac_sha512_finalize`,
 `vg_hmac_sha512_224_finalize` and `vg_hmac_sha512_256_finalize`, as

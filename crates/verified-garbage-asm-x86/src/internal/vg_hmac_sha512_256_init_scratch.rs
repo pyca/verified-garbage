@@ -15,19 +15,16 @@ pub(crate) unsafe extern "C" fn vg_hmac_sha512_256_init_scratch() {
 call {vg_sha512_256_init_core}
 .base64 "WFY="
 call {vg_sha512_256_init_core}
-.base64 "WLk2NjY2iUtAiUtEiUtIiUtMiUtQiUtUiUtYiUtciUtgiUtkiUtoiUtsiUtwiUt0iUt4iUt8iYuAAAAAiYuEAAAAiYuIAAAAiYuMAAAAiYuQAAAAiYuUAAAAiYuYAAAAiYucAAAAiYugAAAAiYukAAAAiYuoAAAAiYusAAAAiYuwAAAAiYu0AAAAiYu4AAAAiYu8AAAAi3wkDItMJBCJ2oPCQIXJ"
-je 20f
-21:
-.base64 "D7YHg/A2iAKDxwGDwgGD6QE="
-jne 21b
-20:
-.base64 "i0NANWpqamqJRkCLQ0Q1ampqaolGRItDSDVqampqiUZIi0NMNWpqamqJRkyLQ1A1ampqaolGUItDVDVqampqiUZUi0NYNWpqamqJRliLQ1w1ampqaolGXItDYDVqampqiUZgi0NkNWpqamqJRmSLQ2g1ampqaolGaItDbDVqampqiUZsi0NwNWpqamqJRnCLQ3Q1ampqaolGdItDeDVqampqiUZ4i0N8NWpqamqJRnyLg4AAAAA1ampqaomGgAAAAIuDhAAAADVqampqiYaEAAAAi4OIAAAANWpqamqJhogAAACLg4wAAAA1ampqaomGjAAAAIuDkAAAADVqampqiYaQAAAAi4OUAAAANWpqamqJhpQAAACLg5gAAAA1ampqaomGmAAAAIuDnAAAADVqampqiYacAAAAi4OgAAAANWpqamqJhqAAAACLg6QAAAA1ampqaomGpAAAAIuDqAAAADVqampqiYaoAAAAi4OsAAAANWpqamqJhqwAAACLg7AAAAA1ampqaomGsAAAAIuDtAAAADVqampqiYa0AAAAi4O4AAAANWpqamqJhrgAAACLg7wAAAA1ampqaomGvAAAAInYg8BAuQEAAABVUVBT"
+.base64 "WIt8JAyLVCQQ"
+call {vg_hmac_sha512_init_pads}
+.base64 "uQEAAABVUVBT"
 call {vg_sha512_compress}
 .base64 "WFhYWInzidiDwEC5AQAAAFVRUFM="
 call {vg_sha512_compress}
 .base64 "WFhYWInoi5gQAQAAi7AUAQAAi7gYAQAAi6gcAQAAww=="
 .p2align 6"#,
         vg_sha512_256_init_core = sym crate::sha512::vg_sha512_256_init_core::vg_sha512_256_init_core,
+        vg_hmac_sha512_init_pads = sym crate::hmac_sha512::vg_hmac_sha512_init_pads::vg_hmac_sha512_init_pads,
         vg_sha512_compress = sym crate::sha512::vg_sha512_compress::vg_sha512_compress,
     )
 }

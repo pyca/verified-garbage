@@ -3,6 +3,7 @@ module
 public import VerifiedGarbage.Proof.Pbkdf2.Whole.X86.AnyKeyEntry
 public import VerifiedGarbage.Proof.Hmac.Contract
 public import VerifiedGarbage.Proof.Pbkdf2.Whole.X86.Lit
+public import VerifiedGarbage.Impl.Pbkdf2.Md.X86.Pads
 import VerifiedGarbage.Proof.Pbkdf2.Whole.X86.Instances
 import VerifiedGarbage.Proof.Pbkdf2.Md.X86.Instances
 import VerifiedGarbage.Proof.Framework.KernelRfl
@@ -10,6 +11,7 @@ import VerifiedGarbage.Proof.Sha256.X86.Shared
 import VerifiedGarbage.TCB.Registration
 meta import VerifiedGarbage.Proof.Pbkdf2.Whole.X86.AnyKeyEntry
 meta import VerifiedGarbage.Proof.Pbkdf2.Whole.X86.Lit
+meta import VerifiedGarbage.Impl.Pbkdf2.Md.X86.Pads
 meta import VerifiedGarbage.Proof.Pbkdf2.Whole.X86.Instances
 meta import VerifiedGarbage.Proof.Pbkdf2.Md.X86.Instances
 meta import VerifiedGarbage.Proof.Framework.KernelRfl
@@ -147,11 +149,11 @@ theorem sha384_anySp :
 /-- `vg_hmac_sha384_init`: `init` for a key of at most a block, or (cold) for any
 key, wiped. -/
 theorem sha384_initF :
-    Verified X86.target (initCode Spec.Hmac.sha384I Md.X86.sha384M.hmacInit sha384F) (Spec.Hmac.sha384I.initAnyKeyContract X86.abi (76 + anyFrame Spec.Hmac.sha384I)) :=
+    Verified X86.target (initCode Spec.Hmac.sha384I (Md.X86.sha384M.hmacInitPads Impl.Pbkdf2.Md.X86.sha512PadsN) sha384F) (Spec.Hmac.sha384I.initAnyKeyContract X86.abi (76 + anyFrame Spec.Hmac.sha384I)) :=
   initCode_verified (Md.X86.initFramed Md.X86.Instances.sha384_init Proof.Hmac.sha384_local Md.X86.sha384_initFrameSat) sha384_anyFramed (by decide)
     sha384_anyFrameSat
 
-theorem sha384_initSp : (initCode Spec.Hmac.sha384I Md.X86.sha384M.hmacInit sha384F).all (fun i => !isa.writesSp i) = true :=
+theorem sha384_initSp : (initCode Spec.Hmac.sha384I (Md.X86.sha384M.hmacInitPads Impl.Pbkdf2.Md.X86.sha512PadsN) sha384F).all (fun i => !isa.writesSp i) = true :=
   initCode_spSafe (Code.all_of_spTest (by lit_decide)) (by decide +kernel) sha384_anySp
 
 /-! ## sha512 -/
@@ -201,11 +203,11 @@ theorem sha512_anySp :
 /-- `vg_hmac_sha512_init`: `init` for a key of at most a block, or (cold) for any
 key, wiped. -/
 theorem sha512_initF :
-    Verified X86.target (initCode Spec.Hmac.sha512I Md.X86.sha512M'.hmacInit sha512F) (Spec.Hmac.sha512I.initAnyKeyContract X86.abi (76 + anyFrame Spec.Hmac.sha512I)) :=
+    Verified X86.target (initCode Spec.Hmac.sha512I (Md.X86.sha512M'.hmacInitPads Impl.Pbkdf2.Md.X86.sha512PadsN) sha512F) (Spec.Hmac.sha512I.initAnyKeyContract X86.abi (76 + anyFrame Spec.Hmac.sha512I)) :=
   initCode_verified (Md.X86.initFramed Md.X86.Instances.sha512_init Proof.Hmac.sha512_local Md.X86.sha512_initFrameSat) sha512_anyFramed (by decide)
     sha512_anyFrameSat
 
-theorem sha512_initSp : (initCode Spec.Hmac.sha512I Md.X86.sha512M'.hmacInit sha512F).all (fun i => !isa.writesSp i) = true :=
+theorem sha512_initSp : (initCode Spec.Hmac.sha512I (Md.X86.sha512M'.hmacInitPads Impl.Pbkdf2.Md.X86.sha512PadsN) sha512F).all (fun i => !isa.writesSp i) = true :=
   initCode_spSafe (Code.all_of_spTest (by lit_decide)) (by decide +kernel) sha512_anySp
 
 /-! ## sha512_224 -/
@@ -255,11 +257,11 @@ theorem sha512_224_anySp :
 /-- `vg_hmac_sha512_224_init`: `init` for a key of at most a block, or (cold) for any
 key, wiped. -/
 theorem sha512_224_initF :
-    Verified X86.target (initCode Spec.Hmac.sha512_224I Md.X86.sha512_224M.hmacInit sha512_224F) (Spec.Hmac.sha512_224I.initAnyKeyContract X86.abi (76 + anyFrame Spec.Hmac.sha512_224I)) :=
+    Verified X86.target (initCode Spec.Hmac.sha512_224I (Md.X86.sha512_224M.hmacInitPads Impl.Pbkdf2.Md.X86.sha512PadsN) sha512_224F) (Spec.Hmac.sha512_224I.initAnyKeyContract X86.abi (76 + anyFrame Spec.Hmac.sha512_224I)) :=
   initCode_verified (Md.X86.initFramed Md.X86.Instances.sha512_224_init Proof.Hmac.sha512_224_local Md.X86.sha512_224_initFrameSat) sha512_224_anyFramed (by decide)
     sha512_224_anyFrameSat
 
-theorem sha512_224_initSp : (initCode Spec.Hmac.sha512_224I Md.X86.sha512_224M.hmacInit sha512_224F).all (fun i => !isa.writesSp i) = true :=
+theorem sha512_224_initSp : (initCode Spec.Hmac.sha512_224I (Md.X86.sha512_224M.hmacInitPads Impl.Pbkdf2.Md.X86.sha512PadsN) sha512_224F).all (fun i => !isa.writesSp i) = true :=
   initCode_spSafe (Code.all_of_spTest (by lit_decide)) (by decide +kernel) sha512_224_anySp
 
 /-! ## sha512_256 -/
@@ -309,11 +311,11 @@ theorem sha512_256_anySp :
 /-- `vg_hmac_sha512_256_init`: `init` for a key of at most a block, or (cold) for any
 key, wiped. -/
 theorem sha512_256_initF :
-    Verified X86.target (initCode Spec.Hmac.sha512_256I Md.X86.sha512_256M.hmacInit sha512_256F) (Spec.Hmac.sha512_256I.initAnyKeyContract X86.abi (76 + anyFrame Spec.Hmac.sha512_256I)) :=
+    Verified X86.target (initCode Spec.Hmac.sha512_256I (Md.X86.sha512_256M.hmacInitPads Impl.Pbkdf2.Md.X86.sha512PadsN) sha512_256F) (Spec.Hmac.sha512_256I.initAnyKeyContract X86.abi (76 + anyFrame Spec.Hmac.sha512_256I)) :=
   initCode_verified (Md.X86.initFramed Md.X86.Instances.sha512_256_init Proof.Hmac.sha512_256_local Md.X86.sha512_256_initFrameSat) sha512_256_anyFramed (by decide)
     sha512_256_anyFrameSat
 
-theorem sha512_256_initSp : (initCode Spec.Hmac.sha512_256I Md.X86.sha512_256M.hmacInit sha512_256F).all (fun i => !isa.writesSp i) = true :=
+theorem sha512_256_initSp : (initCode Spec.Hmac.sha512_256I (Md.X86.sha512_256M.hmacInitPads Impl.Pbkdf2.Md.X86.sha512PadsN) sha512_256F).all (fun i => !isa.writesSp i) = true :=
   initCode_spSafe (Code.all_of_spTest (by lit_decide)) (by decide +kernel) sha512_256_anySp
 
 end VG.Proof.Pbkdf2.Whole.X86.Any

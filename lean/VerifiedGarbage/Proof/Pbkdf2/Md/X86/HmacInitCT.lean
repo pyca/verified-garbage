@@ -6,6 +6,12 @@ public import VerifiedGarbage.Proof.Pbkdf2.Stream.X86.Common
 import VerifiedGarbage.Proof.Pbkdf2.Memory
 import VerifiedGarbage.Proof.Framework.Contract
 public import VerifiedGarbage.Proof.Pbkdf2.Md.X86.HmacFin
+public import VerifiedGarbage.Impl.Pbkdf2.Md.X86.Pads
+meta import VerifiedGarbage.Impl.Pbkdf2.Md.X86.Pads
+import VerifiedGarbage.Proof.Framework.X86.CallBody
+meta import VerifiedGarbage.Proof.Framework.X86.CallBody
+import VerifiedGarbage.Proof.Framework.X86.Wp
+meta import VerifiedGarbage.Proof.Framework.X86.Wp
 import VerifiedGarbage.Proof.Framework.Offset
 import VerifiedGarbage.Proof.Framework.OmegaLit
 import VerifiedGarbage.Proof.Framework.RegionsSub
@@ -1665,33 +1671,65 @@ end
 /-- The regions everything writes: our buffers and the stack below `esp`. -/
 abbrev wrs (s₀ : State) : List Region := [inR (H := H) s₀, outR (H := H) s₀, scR sc s₀, stkR s₀]
 
-/-- The registers and memory kept from the prologue on. -/
-structure KR (s₀ s : State) : Prop where
+/-- The registers and memory kept from the prologue on, with `esp` at `sp`:
+the stack pointer on entry, or four bytes below it in the function of the
+blocks (`Hash.pads`), past its return address. -/
+structure KRs (sp : BitVec 32) (s₀ s : State) : Prop where
   rd : s.rd = s₀.rd
   wr : s.wr = s₀.wr
-  esp : s.gpr .esp = E s₀
+  esp : s.gpr .esp = sp
   ebp : s.gpr .ebp = scr s₀
   esi : s.gpr .esi = out s₀
   saved : SavedRegs H.st (scr s₀) s₀ s.mem
   frame : Frame (wrs (H := H) sc s₀) s₀.mem s.mem
+
+/-- `KRs` with `esp` where it was on entry. -/
+abbrev KR (s₀ s : State) : Prop := KRs (H := H) sc (E s₀) s₀ s
 
 /-- The registers `KR` fixes. -/
 abbrev kregs : List Reg := [.esp, .ebp, .esi]
 
 theorem kregs_callee : ∀ r ∈ kregs, r ∈ calleeSaved := by decide
 
+/-- The block `K₀ ⊕ ipad` of a key of at most a block: its bytes XORed with
+`ipad`, then `ipad`. -/
+abbrev kx (s₀ : State) : List Byte :=
+  (bytesAt s₀.mem ((kp s₀).setWidth 64) (kl s₀)).map (· ^^^ ipad) ++ List.replicate (H.B - kl s₀) ipad
+
+/-- The inner and outer states' buffers. -/
+abbrev inB (s₀ : State) : Region := ⟨(inn s₀).setWidth 64 + BitVec.ofNat 64 H.N, H.B⟩
+abbrev outB (s₀ : State) : Region := ⟨(out s₀).setWidth 64 + BitVec.ofNat 64 H.N, H.B⟩
+
+/-- What the blocks leave, from `s`, with `esp` at `sp`: `ebx` at the inner
+state and `eax` at its buffer, only the two buffers written, the inner one
+`K₀ ⊕ ipad` and the outer one that XORed with `0x6a`, `K₀ ⊕ opad`. -/
+abbrev BodyPost (sp : BitVec 32) (s₀ s t : State) : Prop :=
+  KRs (H := H) sc sp s₀ t ∧ t.gpr .ebx = inn s₀ ∧ t.gpr .eax = inn s₀ + BitVec.ofNat 32 H.N ∧
+    Frame [inB (H := H) s₀, outB (H := H) s₀] s.mem t.mem ∧
+    bytesAt t.mem ((inn s₀).setWidth 64 + BitVec.ofNat 64 H.N) H.B = kx (H := H) s₀ ∧
+    bytesAt t.mem ((out s₀).setWidth 64 + BitVec.ofNat 64 H.N) H.B = (kx (H := H) s₀).map (· ^^^ 0x6a)
+
+/-- What the blocks leave in `init`, inline or called (`Hash.initWith`):
+`BodyPost` at the stack pointer on entry, and the stack below it written too
+(a call's return address). -/
+abbrev PadsPost (s₀ s t : State) : Prop :=
+  KR (H := H) sc s₀ t ∧ t.gpr .ebx = inn s₀ ∧ t.gpr .eax = inn s₀ + BitVec.ofNat 32 H.N ∧
+    Frame [inB (H := H) s₀, outB (H := H) s₀, stkR s₀] s.mem t.mem ∧
+    bytesAt t.mem ((inn s₀).setWidth 64 + BitVec.ofNat 64 H.N) H.B = kx (H := H) s₀ ∧
+    bytesAt t.mem ((out s₀).setWidth 64 + BitVec.ofNat 64 H.N) H.B = (kx (H := H) s₀).map (· ^^^ 0x6a)
+
 section
 variable {sc : Nat}
 
-theorem KR.keep {s₀ s s' : State} (h : KR (H := H) sc s₀ s) (hrd : s'.rd = s.rd) (hwr : s'.wr = s.wr)
-    (hg : ∀ r ∈ kregs, s'.gpr r = s.gpr r) {rs : List Region} (hf : Frame rs s.mem s'.mem)
+theorem KRs.keep {sp : BitVec 32} {s₀ s s' : State} (h : KRs (H := H) sc sp s₀ s) (hrd : s'.rd = s.rd)
+    (hwr : s'.wr = s.wr) (hg : ∀ r ∈ kregs, s'.gpr r = s.gpr r) {rs : List Region} (hf : Frame rs s.mem s'.mem)
     (hs : ∀ r ∈ rs, (saveR H.st (scr s₀)).Disjoint r)
-    (hsub : ∀ r ∈ rs, ∃ r' ∈ wrs (H := H) sc s₀, Region.Sub r r') : KR (H := H) sc s₀ s' :=
+    (hsub : ∀ r ∈ rs, ∃ r' ∈ wrs (H := H) sc s₀, Region.Sub r r') : KRs (H := H) sc sp s₀ s' :=
   ⟨hrd.trans h.rd, hwr.trans h.wr, (hg _ (by simp)).trans h.esp, (hg _ (by simp)).trans h.ebp,
     (hg _ (by simp)).trans h.esi, h.saved.frame H.st hf hs, h.frame.trans (hf.sub hsub)⟩
 
-theorem KR.upd {s₀ s s' : State} (h : KR (H := H) sc s₀ s) {d : Reg} (hd : d ∉ kregs) {v : BitVec 32}
-    (u : Upd s s' d v) : KR (H := H) sc s₀ s' :=
+theorem KRs.upd {sp : BitVec 32} {s₀ s s' : State} (h : KRs (H := H) sc sp s₀ s) {d : Reg} (hd : d ∉ kregs)
+    {v : BitVec 32} (u : Upd s s' d v) : KRs (H := H) sc sp s₀ s' :=
   h.keep u.rd u.wr (fun r hr => u.other r fun e => hd (e ▸ hr)) (rs := [])
     (by rw [u.mem]; exact Frame.refl _ _) (by simp) (by simp)
 
@@ -1737,8 +1775,8 @@ theorem KR.ret {s : State} (hk : KR (H := H) sc s₀ s) :
     · exact hp.r_s
     · exact (stk_ret' hp).symm) (by decide)
 
-/-- The key, while `KR` holds. -/
-theorem KR.key {s : State} (hk : KR (H := H) sc s₀ s) :
+/-- The key, while `KRs` holds. -/
+theorem KRs.key {sp : BitVec 32} {s : State} (hk : KRs (H := H) sc sp s₀ s) :
     bytesAt s.mem ((kp s₀).setWidth 64) (kl s₀) = bytesAt s₀.mem ((kp s₀).setWidth 64) (kl s₀) :=
   Memory.frame_bytesAt hk.frame (by
     simp only [List.mem_cons, List.not_mem_nil, or_false]
@@ -1958,11 +1996,12 @@ theorem fill_ok {s : State} (hk : KR (H := H) sc s₀ s) (hbx : s.gpr .ebx = inn
 
 
 /-- The key loop: the key XORed with `ipad` over the start of the inner buffer. -/
-theorem keys_ok {s : State} (hk : KR (H := H) sc s₀ s) (hbx : s.gpr .ebx = inn s₀) (hdi : s.gpr .edi = kp s₀)
+theorem keys_ok {sp : BitVec 32} {s : State} (hk : KRs (H := H) sc sp s₀ s) (hbx : s.gpr .ebx = inn s₀)
+    (hdi : s.gpr .edi = kp s₀)
     (hdx : s.gpr .edx = inn s₀ + BitVec.ofNat 32 H.N) (hcx : s.gpr .ecx = BitVec.ofNat 32 (kl s₀))
     (hzf : s.zf = some (decide (kl s₀ = 0)))
     (hm : bytesAt s.mem ((inn s₀).setWidth 64 + BitVec.ofNat 64 H.N) H.B = List.replicate H.B 0x36) :
-    WP isa (.ite .e (.block []) Hash.keyLoop) s fun t => KR (H := H) sc s₀ t ∧ t.gpr .ebx = inn s₀ ∧
+    WP isa (.ite .e (.block []) Hash.keyLoop) s fun t => KRs (H := H) sc sp s₀ t ∧ t.gpr .ebx = inn s₀ ∧
       Frame [⟨(inn s₀).setWidth 64 + BitVec.ofNat 64 H.N, H.B⟩] s.mem t.mem ∧
       bytesAt t.mem ((inn s₀).setWidth 64 + BitVec.ofNat 64 H.N) H.B =
         (bytesAt s₀.mem ((kp s₀).setWidth 64) (kl s₀)).map (· ^^^ ipad) ++ List.replicate (H.B - kl s₀) ipad := by
@@ -2001,8 +2040,8 @@ theorem keys_ok {s : State} (hk : KR (H := H) sc s₀ s) (hbx : s.gpr .ebx = inn
 
 
 /-- The outer buffer from the inner one, and `eax` at the inner one. -/
-theorem opad_ok {s : State} (hk : KR (H := H) sc s₀ s) (hbx : s.gpr .ebx = inn s₀) :
-    WP isa (.block H.fillOpad) s fun t => KR (H := H) sc s₀ t ∧ t.gpr .ebx = inn s₀ ∧
+theorem opad_ok {sp : BitVec 32} {s : State} (hk : KRs (H := H) sc sp s₀ s) (hbx : s.gpr .ebx = inn s₀) :
+    WP isa (.block H.fillOpad) s fun t => KRs (H := H) sc sp s₀ t ∧ t.gpr .ebx = inn s₀ ∧
       t.gpr .eax = inn s₀ + BitVec.ofNat 32 H.N ∧
       t.mem = writeBytes s.mem ((out s₀).setWidth 64 + BitVec.ofNat 64 H.N)
         ((bytesAt s.mem ((inn s₀).setWidth 64 + BitVec.ofNat 64 H.N) H.B).map (· ^^^ 0x6a)) := by
@@ -2055,6 +2094,161 @@ theorem toOuter_ok {s : State} (hk : KR (H := H) sc s₀ s) :
       (by rw [m₂]; exact Frame.refl _ _) (by simp) (by simp),
     by rw [g₂ _ (by decide), u₁.gpr, hk.esi], by rw [e₂, u₁.gpr, hk.esi], by rw [m₂, u₁.mem]⟩
 
+/-- `ipad` in every byte of the inner buffer, then the key loop's registers,
+from the key in `edi` and its length in `edx`: the start of `pads`, at any
+`esp`. -/
+theorem fillR_ok {sp : BitVec 32} {s : State} (hk : KRs (H := H) sc sp s₀ s) (hbx : s.gpr .ebx = inn s₀)
+    (hdi : s.gpr .edi = kp s₀) (hdx : s.gpr .edx = arg s₀ 3) :
+    WP isa (.block H.fillIpadR) s fun t => KRs (H := H) sc sp s₀ t ∧ t.gpr .ebx = inn s₀ ∧ t.gpr .edi = kp s₀ ∧
+      t.gpr .edx = inn s₀ + BitVec.ofNat 32 H.N ∧ t.gpr .ecx = BitVec.ofNat 32 (kl s₀) ∧
+      t.zf = some (decide (kl s₀ = 0)) ∧
+      t.mem = writeBytes s.mem ((inn s₀).setWidth 64 + BitVec.ofNat 64 H.N) (List.replicate H.B 0x36) := by
+  obtain ⟨-, -, -, -, -, -, hN, -, hB4, hB64, hB, ni, -⟩ := bounds hz hp
+  obtain h4 : 4 * (H.B / 4) = H.B := by omega_arith
+  simp only [Hash.fillIpadR, List.cons_append]
+  refine wp_movi fun s₁ u₁ => ?_
+  refine fillW_ok (H.B / 4) _ s₁ _ (b := 0x36) (u₁.gpr.trans (by decide)) (by rw [u₁.other _ (by decide), hbx])
+    (by omega_arith) (fun j hj => by rw [u₁.wr, hk.wr]; exact buf_word hz hp (.inl rfl) hj) fun s₂ g₂ rd₂ wr₂ m₂ => ?_
+  rw [h4] at m₂
+  obtain f₂ : Frame [⟨(inn s₀).setWidth 64 + BitVec.ofNat 64 H.N, H.B⟩] s.mem s₂.mem := by
+    rw [m₂, u₁.mem]; exact writeBytes_frame _ _ _ (by simp only [List.length_replicate]; exact Region.contains_self _ _)
+  obtain sB : Region.Sub ⟨(inn s₀).setWidth 64 + BitVec.ofNat 64 H.N, H.B⟩ (inR (H := H) s₀) := st_sub _ (Nat.le_refl _)
+  obtain k₂ : KRs (H := H) sc sp s₀ s₂ := hk.keep (by rw [rd₂, u₁.rd]) (by rw [wr₂, u₁.wr])
+    (fun r hr => by rw [g₂, u₁.other r (by revert hr; decide +revert)]) f₂
+    (by
+      simp only [List.mem_singleton]; rintro r rfl
+      exact (hp.i_s.symm.sub_left (save_sub hz hp)).sub_right sB)
+    (by simp only [List.mem_singleton]; rintro r rfl; exact ⟨_, by simp, sB⟩)
+  obtain e₂ : ∀ r, r ≠ .ecx → s₂.gpr r = s.gpr r := fun r hr => by rw [g₂, u₁.other r hr]
+  refine wp_mov fun s₃ u₃ => wp_mov fun s₄ u₄ => wp_addi fun s₅ u₅ => wp_test fun s₆ f₆ z₆ => WP.block_nil ?_
+  obtain hcx : s₆.gpr .ecx = arg s₀ 3 := by
+    rw [f₆.gpr, u₅.other _ (by decide), u₄.other _ (by decide), u₃.gpr, e₂ _ (by decide), hdx]
+  obtain k₆ : KRs (H := H) sc sp s₀ s₆ :=
+    (((k₂.upd (by decide) u₃).upd (by decide) u₄).upd (by decide) u₅).keep f₆.rd f₆.wr
+      (fun r _ => by rw [f₆.gpr]) (rs := []) (by rw [f₆.mem]; exact Frame.refl _ _) (by simp) (by simp)
+  refine ⟨k₆, ?_, ?_, ?_, ?_, ?_, by rw [f₆.mem, u₅.mem, u₄.mem, u₃.mem, m₂, u₁.mem]⟩
+  · rw [f₆.gpr, u₅.other _ (by decide), u₄.other _ (by decide), u₃.other _ (by decide), e₂ _ (by decide), hbx]
+  · rw [f₆.gpr, u₅.other _ (by decide), u₄.other _ (by decide), u₃.other _ (by decide), e₂ _ (by decide), hdi]
+  · rw [f₆.gpr, u₅.gpr, u₄.gpr, u₃.other _ (by decide), e₂ _ (by decide), hbx]
+  · rw [hcx, kl, BitVec.ofNat_toNat, BitVec.setWidth_eq]
+  · rw [z₆, ← f₆.gpr, hcx, VG.Proof.Pbkdf2.Stream.X86.test_z]
+
+/-- The key loop and the outer buffer, once `ipad` is in every byte of the
+inner one: what the blocks share, inline and called. -/
+theorem keysOpad_ok {sp : BitVec 32} {s : State} (hk : KRs (H := H) sc sp s₀ s) (hbx : s.gpr .ebx = inn s₀)
+    (hdi : s.gpr .edi = kp s₀) (hdx : s.gpr .edx = inn s₀ + BitVec.ofNat 32 H.N)
+    (hcx : s.gpr .ecx = BitVec.ofNat 32 (kl s₀)) (hzf : s.zf = some (decide (kl s₀ = 0)))
+    (hm : bytesAt s.mem ((inn s₀).setWidth 64 + BitVec.ofNat 64 H.N) H.B = List.replicate H.B 0x36) :
+    WP isa (.seq (.ite .e (.block []) Hash.keyLoop) (.block H.fillOpad)) s fun t =>
+      KRs (H := H) sc sp s₀ t ∧ t.gpr .ebx = inn s₀ ∧ t.gpr .eax = inn s₀ + BitVec.ofNat 32 H.N ∧
+      Frame [inB (H := H) s₀, outB (H := H) s₀] s.mem t.mem ∧
+      bytesAt t.mem ((inn s₀).setWidth 64 + BitVec.ofNat 64 H.N) H.B = kx (H := H) s₀ ∧
+      bytesAt t.mem ((out s₀).setWidth 64 + BitVec.ofNat 64 H.N) H.B = (kx (H := H) s₀).map (· ^^^ 0x6a) := by
+  obtain ⟨-, -, -, -, -, -, -, -, -, -, hB, -⟩ := bounds hz hp
+  obtain sBI := st_sub (H := H) (inn s₀) (a := H.N) (n := H.B) (Nat.le_refl _)
+  obtain sBO := st_sub (H := H) (out s₀) (a := H.N) (n := H.B) (Nat.le_refl _)
+  refine WP.seq (WP.mono (keys_ok hz hp hk hbx hdi hdx hcx hzf hm) fun s₅ ⟨k₅, b₅, f₅, bI₅⟩ => ?_)
+  refine WP.mono (opad_ok hz hp k₅ b₅) fun s₆ ⟨k₆, b₆, a₆, m₆⟩ => ?_
+  obtain hl6 : ((bytesAt s₅.mem ((inn s₀).setWidth 64 + BitVec.ofNat 64 H.N) H.B).map (· ^^^ (0x6a : Byte))).length =
+      H.B := by simp [bytesAt_length]
+  obtain f₆ : Frame [outB (H := H) s₀] s₅.mem s₆.mem := by
+    rw [m₆]; exact writeBytes_frame _ _ _ (by rw [hl6]; exact Region.contains_self _ _)
+  refine ⟨k₆, b₆, a₆, (f₅.mono fun r hr => by simp only [List.mem_singleton] at hr; simp [hr]).trans
+    (f₆.mono fun r hr => by simp only [List.mem_singleton] at hr; simp [hr]), ?_, ?_⟩
+  · rw [Memory.frame_bytesAt f₆ (by
+      simp only [List.mem_singleton]; rintro r rfl; exact (hp.i_o.sub_left sBI).sub_right sBO) (by omega_using [hB]), bI₅]
+  · rw [m₆, bytesAt_writeBytes_self' hl6 (hz.B_lt64), bI₅]
+
+/-- The blocks, inline (`Hash.blocks`). -/
+theorem blocksSpec_ok {s : State} (hk : KR (H := H) sc s₀ s) (hbx : s.gpr .ebx = inn s₀) :
+    WP isa H.blocks s (PadsPost (H := H) sc s₀ s) := by
+  refine WP.seq (WP.mono (fill_ok hz hp hk hbx) fun s₄ ⟨k₄, b₄, d₄, x₄, c₄, z₄, m₄⟩ => ?_)
+  obtain f₄ : Frame [inB (H := H) s₀] s.mem s₄.mem := by
+    rw [m₄]; exact writeBytes_frame _ _ _ (by rw [List.length_replicate]; exact Region.contains_self _ _)
+  refine WP.mono (keysOpad_ok hz hp k₄ b₄ d₄ x₄ c₄ z₄ (by
+    rw [m₄, bytesAt_writeBytes_self' (List.length_replicate ..) (hz.B_lt64)])) fun t ⟨k, b, a, f, bi, bo⟩ =>
+    ⟨k, b, a, (f₄.mono fun r hr => by simp only [List.mem_singleton] at hr; simp [hr]).trans
+      (f.mono fun r hr => by simp only [List.mem_cons, List.not_mem_nil, or_false] at hr; rcases hr with rfl | rfl <;> simp),
+      bi, bo⟩
+
+/-- `pads`, the blocks as the function of the SHA-512 family runs them, at
+any `esp`. -/
+theorem padsBody_ok {sp : BitVec 32} {s : State} (hk : KRs (H := H) sc sp s₀ s) (hbx : s.gpr .ebx = inn s₀)
+    (hdi : s.gpr .edi = kp s₀) (hdx : s.gpr .edx = arg s₀ 3) :
+    WP isa H.pads s (BodyPost (H := H) sc sp s₀ s) := by
+  refine WP.seq (WP.mono (fillR_ok hz hp hk hbx hdi hdx) fun s₄ ⟨k₄, b₄, d₄, x₄, c₄, z₄, m₄⟩ => ?_)
+  obtain f₄ : Frame [inB (H := H) s₀] s.mem s₄.mem := by
+    rw [m₄]; exact writeBytes_frame _ _ _ (by rw [List.length_replicate]; exact Region.contains_self _ _)
+  refine WP.mono (keysOpad_ok hz hp k₄ b₄ d₄ x₄ c₄ z₄ (by
+    rw [m₄, bytesAt_writeBytes_self' (List.length_replicate ..) (hz.B_lt64)])) fun t ⟨k, b, a, f, bi, bo⟩ =>
+    ⟨k, b, a, (f₄.mono fun r hr => by simp only [List.mem_singleton] at hr; simp [hr]).trans f, bi, bo⟩
+
+omit hz in
+/-- The key and its length, from the stack into `edi` and `edx`. -/
+theorem keyRegs_ok {s : State} (hk : KR (H := H) sc s₀ s) (hbx : s.gpr .ebx = inn s₀) :
+    WP isa (.block Hash.keyRegs) s fun t => KR (H := H) sc s₀ t ∧ t.gpr .ebx = inn s₀ ∧ t.gpr .edi = kp s₀ ∧
+      t.gpr .edx = arg s₀ 3 ∧ t.mem = s.mem := by
+  simp only [Hash.keyRegs]
+  refine wp_movm (a := argAddr s₀ 2) (by rw [ea_at, hk.esp]; rfl) (argIn hp hk.rd hk.wr (by decide))
+    fun s₁ u₁ => ?_
+  refine wp_movm (a := argAddr s₀ 3) (by rw [ea_at, u₁.other _ (by decide), hk.esp]; rfl)
+    (by rw [u₁.rd, u₁.wr]; exact argIn hp hk.rd hk.wr (by decide)) fun s₂ u₂ => WP.block_nil ?_
+  exact ⟨(hk.upd (by decide) u₁).upd (by decide) u₂, by rw [u₂.other _ (by decide), u₁.other _ (by decide), hbx],
+    by rw [u₂.other _ (by decide), u₁.gpr, hk.readArg hp (by decide)],
+    by rw [u₂.gpr, u₁.mem, hk.readArg hp (by decide)], by rw [u₂.mem, u₁.mem]⟩
+
+/-- A call of `pads`, with the key in `edi` and its length in `edx`: its
+return address is in the four bytes below `esp`, apart from the buffers and
+`scratch`. -/
+theorem padsCall_ok (n : String) {s : State} (hk : KR (H := H) sc s₀ s) (hbx : s.gpr .ebx = inn s₀)
+    (hdi : s.gpr .edi = kp s₀) (hdx : s.gpr .edx = arg s₀ 3) :
+    WP isa (.call n H.pads) s (PadsPost (H := H) sc s₀ s) := by
+  obtain sBI := st_sub (H := H) (inn s₀) (a := H.N) (n := H.B) (Nat.le_refl _)
+  obtain sBO := st_sub (H := H) (out s₀) (a := H.N) (n := H.B) (Nat.le_refl _)
+  have h48 := hp.sp48
+  obtain hsp : s.gpr .esp = E s₀ := hk.esp
+  obtain s4 : Region.Sub (below (E s₀) 4) (stkR s₀) := below_sub (by decide) h48
+  obtain fc : Frame [below (E s₀) 4] s.mem s.callEntry.mem := by
+    rw [State.callEntry_mem, hsp]
+    exact (Frame.refl _ _).writeW (List.mem_singleton_self _) _
+      (below_top (Nat.le_refl 4) (by omega_using [h48]) (by decide))
+  obtain fs : Frame [stkR s₀] s.mem s.callEntry.mem := fc.sub fun r hr => by
+    simp only [List.mem_singleton] at hr; subst hr; exact ⟨stkR s₀, by simp, s4⟩
+  obtain kc : KRs (H := H) sc (E s₀ - 4) s₀ s.callEntry :=
+    ⟨by rw [State.callEntry_rd]; exact hk.rd, by rw [State.callEntry_wr]; exact hk.wr,
+      by rw [State.callEntry_esp, hsp], (State.callEntry_gpr s (by decide)).trans hk.ebp,
+      (State.callEntry_gpr s (by decide)).trans hk.esi,
+      hk.saved.frame H.st fs (by
+        simp only [List.mem_singleton]; rintro r rfl; exact hp.b_s.symm.sub_left (save_sub hz hp)),
+      hk.frame.trans (fs.mono fun r hr => by simp only [List.mem_singleton] at hr; simp [hr])⟩
+  refine WP.callBody (WP.mono (padsBody_ok hz hp kc (by rw [State.callEntry_gpr s (by decide), hbx])
+    (by rw [State.callEntry_gpr s (by decide), hdi]) (by rw [State.callEntry_gpr s (by decide), hdx]))
+    fun u ⟨ku, bu, au, fu, biu, bou⟩ => ⟨by rw [ku.esp, hsp], ?_, ?_⟩)
+  · obtain dR : ∀ r ∈ [inB (H := H) s₀, outB (H := H) s₀], Region.Disjoint (below (E s₀) 4) r := by
+      simp only [List.mem_cons, List.not_mem_nil, or_false]
+      rintro r (rfl | rfl)
+      · exact (hp.b_i.sub_left s4).sub_right sBI
+      · exact (hp.b_o.sub_left s4).sub_right sBO
+    have h := fu.readW (r := below (E s₀) 4) (w := 32) (Region.contains_self _ _) dR (by decide)
+    rw [State.callEntry_mem, hsp] at h
+    rw [hsp, show (E s₀ - 4) = E s₀ - BitVec.ofNat 32 4 from rfl]
+    exact h.trans (Mem.readW_writeW_self32 _ _ _)
+  · obtain U := VG.X86.Wp.Upd.setReg u .esp (s.gpr .esp)
+    refine ⟨⟨by rw [U.rd, ku.rd], by rw [U.wr, ku.wr], by rw [U.gpr, hsp], by rw [U.other _ (by decide), ku.ebp],
+        by rw [U.other _ (by decide), ku.esi], by rw [U.mem]; exact ku.saved, by rw [U.mem]; exact ku.frame⟩,
+      by rw [U.other _ (by decide), bu], by rw [U.other _ (by decide), au], ?_, by rw [U.mem]; exact biu,
+      by rw [U.mem]; exact bou⟩
+    rw [U.mem]
+    exact (fs.mono fun r hr => by simp only [List.mem_singleton] at hr; simp [hr]).trans
+      (fu.mono fun r hr => by simp only [List.mem_cons, List.not_mem_nil, or_false] at hr; rcases hr with rfl | rfl <;> simp)
+
+/-- The blocks as the SHA-512 family's `init` runs them: the key and its
+length into registers, and a call of `pads`. -/
+theorem padsSeq_ok (n : String) {s : State} (hk : KR (H := H) sc s₀ s) (hbx : s.gpr .ebx = inn s₀) :
+    WP isa (.seq (.block Hash.keyRegs) (.call n H.pads)) s (PadsPost (H := H) sc s₀ s) :=
+  WP.seq (WP.mono (keyRegs_ok hp hk hbx) fun _ ⟨k₁, b₁, d₁, x₁, m₁⟩ =>
+    WP.mono (padsCall_ok hz hp n k₁ b₁ d₁ x₁) fun _ ⟨k, b, a, f, bi, bo⟩ => ⟨k, b, a, m₁ ▸ f, bi, bo⟩)
+
 end
 
 
@@ -2076,8 +2270,10 @@ theorem keep_repr {rs : List Region} {m m' : Mem} (hf : Frame rs m m') {p : Addr
   hO.md.repr_congr (by have := hO.sizes.B4; omega_arith) (fun i hi => hf.bytes (R := ⟨p, H.N + H.B⟩) hd
     (by have := hO.sizes.B4; have := hO.sizes.N; show H.N + H.B ≤ 2 ^ 64; omega_arith) hi) hr
 
-theorem correct :
-    WP isa H.hmacInit s₀ fun s' => abiPreserved s₀ s' ∧ (initG hO.hH.SH sc).post s₀ s' := by
+/-- `init` with any code for its blocks that leaves `PadsPost`. -/
+theorem correct_of {pads : Prog isa}
+    (hpads : ∀ s, KR (H := H) sc s₀ s → s.gpr .ebx = inn s₀ → WP isa pads s (PadsPost (H := H) sc s₀ s)) :
+    WP isa (H.initWith pads) s₀ fun s' => abiPreserved s₀ s' ∧ (initG hO.hH.SH sc).post s₀ s' := by
   have hz := hO.sizes
   obtain ⟨hb, hf, nw, hso, hW, hN0, hN, hN4, hB4, hB64, hB, ni, no, nk, hkl⟩ := bounds hz hp
   have hl := hO.link
@@ -2102,47 +2298,31 @@ theorem correct :
       · exact hp.i_o.sub_left sNI
       · exact hp.b_i.symm.sub_left sNI), iv0 r₂]
   obtain vO₃ := iv0 r₃
-  refine WP.seq (WP.seq (WP.mono (fill_ok hz hp k₃ (b₃.trans (b₂.trans b₁)))
-    fun s₄ ⟨k₄, b₄, d₄, x₄, c₄, z₄, m₄⟩ => ?_))
-  obtain rep₄ : bytesAt s₄.mem ((inn s₀).setWidth 64 + BitVec.ofNat 64 H.N) H.B = List.replicate H.B 0x36 := by
-    rw [m₄, bytesAt_writeBytes_self' (List.length_replicate ..) (hz.B_lt64)]
-  obtain f₄ : Frame [⟨(inn s₀).setWidth 64 + BitVec.ofNat 64 H.N, H.B⟩] s₃.mem s₄.mem := by
-    rw [m₄]; exact writeBytes_frame _ _ _ (by rw [List.length_replicate]; exact Region.contains_self _ _)
-  refine WP.seq (WP.mono (keys_ok hz hp k₄ b₄ d₄ x₄ c₄ z₄ rep₄) fun s₅ ⟨k₅, b₅, f₅, bI₅⟩ => ?_)
-  refine WP.mono (opad_ok hz hp k₅ b₅) fun s₆ ⟨k₆, b₆, a₆, m₆⟩ => ?_
-  obtain hl6 : ((bytesAt s₅.mem ((inn s₀).setWidth 64 + BitVec.ofNat 64 H.N) H.B).map (· ^^^ (0x6a : Byte))).length =
-      H.B := by simp [bytesAt_length]
-  obtain f₆ : Frame [⟨(out s₀).setWidth 64 + BitVec.ofNat 64 H.N, H.B⟩] s₅.mem s₆.mem := by
-    rw [m₆]; exact writeBytes_frame _ _ _ (by rw [hl6]; exact Region.contains_self _ _)
-  obtain bO₆ : bytesAt s₆.mem ((out s₀).setWidth 64 + BitVec.ofNat 64 H.N) H.B =
-      (bytesAt s₅.mem ((inn s₀).setWidth 64 + BitVec.ofNat 64 H.N) H.B).map (· ^^^ 0x6a) := by
-    rw [m₆, bytesAt_writeBytes_self' hl6 (hz.B_lt64)]
-  obtain bI₆ : bytesAt s₆.mem ((inn s₀).setWidth 64 + BitVec.ofNat 64 H.N) H.B =
-      bytesAt s₅.mem ((inn s₀).setWidth 64 + BitVec.ofNat 64 H.N) H.B :=
-    Memory.frame_bytesAt f₆ (by
-      simp only [List.mem_singleton]; rintro r rfl; exact (hp.i_o.sub_left sBI).sub_right sBO) (by omega_using [hB])
+  refine WP.seq (WP.mono (hpads s₃ k₃ (b₃.trans (b₂.trans b₁))) fun s₆ ⟨k₆, b₆, a₆, f₆, bI₆, bO₆⟩ => ?_)
   -- The hash values are those `init` left.
   obtain vI₆ : hO.md.stateAt s₆.mem ((inn s₀).setWidth 64) = hO.iv := by
     rw [keep_st hO f₆ (by
-        simp only [List.mem_singleton]; rintro r rfl; exact (hp.i_o.sub_left sNI).sub_right sBO),
-      keep_st hO f₅ (by simp only [List.mem_singleton]; rintro r rfl; exact nb _),
-      keep_st hO f₄ (by simp only [List.mem_singleton]; rintro r rfl; exact nb _), vI₃]
+        simp only [List.mem_cons, List.not_mem_nil, or_false]
+        rintro r (rfl | rfl | rfl)
+        · exact nb _
+        · exact (hp.i_o.sub_left sNI).sub_right sBO
+        · exact hp.b_i.symm.sub_left sNI), vI₃]
   obtain vO₆ : hO.md.stateAt s₆.mem ((out s₀).setWidth 64) = hO.iv := by
-    rw [keep_st hO f₆ (by simp only [List.mem_singleton]; rintro r rfl; exact nb _),
-      keep_st hO f₅ (by
-        simp only [List.mem_singleton]; rintro r rfl; exact (hp.i_o.symm.sub_left sNO).sub_right sBI),
-      keep_st hO f₄ (by
-        simp only [List.mem_singleton]; rintro r rfl; exact (hp.i_o.symm.sub_left sNO).sub_right sBI), vO₃]
+    rw [keep_st hO f₆ (by
+        simp only [List.mem_cons, List.not_mem_nil, or_false]
+        rintro r (rfl | rfl | rfl)
+        · exact (hp.i_o.symm.sub_left sNO).sub_right sBI
+        · exact nb _
+        · exact hp.b_o.symm.sub_left sNO), vO₃]
   refine WP.seq (cmpS_ok hz hp hO k₆ (.inl rfl) b₆ a₆ fun s₇ k₇ _ f₇ e₇ => ?_)
   refine WP.seq (WP.mono (toOuter_ok k₇) fun s₈ ⟨k₈, b₈, a₈, m₈⟩ => ?_)
   refine WP.seq (cmpS_ok hz hp hO k₈ (.inr rfl) b₈ a₈ fun s₉ k₉ _ f₉ e₉ => ?_)
   -- The key.
-  obtain hK : xorPad (blockKey hO.hH.SH.H (bytesAt s₀.mem ((kp s₀).setWidth 64) (kl s₀))) ipad =
-      bytesAt s₅.mem ((inn s₀).setWidth 64 + BitVec.ofNat 64 H.N) H.B := by
-    rw [bI₅, MdKeys.blockKey_short _ (by rw [bytesAt_length, hO.hH.hB]; exact hkl), MdKeys.xorPad_short,
+  obtain hK : xorPad (blockKey hO.hH.SH.H (bytesAt s₀.mem ((kp s₀).setWidth 64) (kl s₀))) ipad = kx (H := H) s₀ := by
+    rw [MdKeys.blockKey_short _ (by rw [bytesAt_length, hO.hH.hB]; exact hkl), MdKeys.xorPad_short,
       bytesAt_length, hO.hH.hB]
   obtain hKl : (xorPad (blockKey hO.hH.SH.H (bytesAt s₀.mem ((kp s₀).setWidth 64) (kl s₀))) ipad).length = H.B := by
-    rw [hK, bytesAt_length]
+    rw [hK, List.length_append, List.length_map, bytesAt_length, List.length_replicate]; omega_using [hkl]
   -- The inner state.
   obtain rI₇ := Md.repr_block (H := hO.md) (iv := hO.iv) (hz.B_pos) hKl (by rw [bI₆, hK]) (by rw [e₇, vI₆])
   obtain dI₉ : ∀ r ∈ [(⟨(out s₀).setWidth 64, H.N⟩ : Region), cmpR (H := H) s₀, stkR s₀],
@@ -2180,6 +2360,15 @@ theorem correct :
     rw [hm]
     exact ⟨hO.back _ _ _ rI₉, hO.back _ _ _ rO₉⟩
 
+theorem correct :
+    WP isa H.hmacInit s₀ fun s' => abiPreserved s₀ s' ∧ (initG hO.hH.SH sc).post s₀ s' :=
+  correct_of hO hp fun _ k b => blocksSpec_ok hO.sizes hp k b
+
+/-- `Hash.hmacInitPads`: the blocks a call of `pads`. -/
+theorem correctPads (n : String) :
+    WP isa (H.hmacInitPads n) s₀ fun s' => abiPreserved s₀ s' ∧ (initG hO.hH.SH sc).post s₀ s' :=
+  correct_of hO hp fun _ k b => padsSeq_ok hO.sizes hp n k b
+
 end
 
 end VG.Proof.Pbkdf2.Md.X86.HmacInit
@@ -2213,6 +2402,16 @@ open VG.Proof.Pbkdf2.Stream.X86 (initG initW argTaint ArgsOut agree_argTaint rel
 structure Checks (H : Hash) : Prop where
   pro : ∃ hc, (VG.Taint.check taint (argTaint [] (4 + 4 * 5)) (.block H.initPrologue) hc).isSome = true
   blocks : ∃ hc, (VG.Taint.check taint (argTaint [.ebp, .ebx, .esi] (4 + 4 * 5)) H.blocks hc).isSome = true
+  toOuter : ∃ hc, (VG.Taint.check taint (τr [.esp, .ebp, .esi]) (.block H.toOuter) hc).isSome = true
+  restore : ∃ hc, (VG.Taint.check taint (τr [.ebp]) (.block H.st.restore) hc).isSome = true
+
+/-- The taint checks of the pieces of `Hash.hmacInitPads` between its calls:
+`init`'s, but for the blocks, whose arguments are loaded from the stack
+(`keyRegs`), and the function `pads`, which reads none from it. -/
+structure ChecksPads (H : Hash) : Prop where
+  pro : ∃ hc, (VG.Taint.check taint (argTaint [] (4 + 4 * 5)) (.block H.initPrologue) hc).isSome = true
+  keyRegs : ∃ hc, (VG.Taint.check taint (argTaint [.ebp, .ebx, .esi] (4 + 4 * 5)) (.block Hash.keyRegs) hc).isSome = true
+  pads : ∃ hc, (VG.Taint.check taint (τr [.esp, .ebp, .ebx, .esi, .edi, .edx]) H.pads hc).isSome = true
   toOuter : ∃ hc, (VG.Taint.check taint (τr [.esp, .ebp, .esi]) (.block H.toOuter) hc).isSome = true
   restore : ∃ hc, (VG.Taint.check taint (τr [.ebp]) (.block H.st.restore) hc).isSome = true
 
@@ -2288,8 +2487,17 @@ theorem cmpS_rel {p p' : BitVec 32} (hpR : p = inn s₀ ∨ p = out s₀) (hpR' 
     (fun _ ⟨k, b, a⟩ => cmpS_ok hz hp hO k hpR b a fun _ k' _ _ _ => k')
     (fun _ ⟨k, b, a⟩ => cmpS_ok hz hp' hO k hpR' b a fun _ k' _ _ _ => k')
 
-include hc in
-theorem ct : RelCT isa (fun s s' => s = s₀ ∧ s' = s₀') H.hmacInit fun _ _ => True := by
+/-- `init` with any code for its blocks that is constant time, given the
+taint checks of the prologue, `toOuter` and the epilogue. -/
+theorem ct_of {pads : Prog isa}
+    (hpro : ∃ hc, (VG.Taint.check taint (argTaint [] (4 + 4 * 5)) (.block H.initPrologue) hc).isSome = true)
+    (htoOuter : ∃ hc, (VG.Taint.check taint (τr [.esp, .ebp, .esi]) (.block H.toOuter) hc).isSome = true)
+    (hrestore : ∃ hc, (VG.Taint.check taint (τr [.ebp]) (.block H.st.restore) hc).isSome = true)
+    (blk : RelCT isa (fun s s' => (KR (H := H) sc s₀ s ∧ s.gpr .ebx = inn s₀) ∧
+        (KR (H := H) sc s₀' s' ∧ s'.gpr .ebx = inn s₀')) pads
+      fun s s' => (KR (H := H) sc s₀ s ∧ s.gpr .ebx = inn s₀ ∧ s.gpr .eax = inn s₀ + BitVec.ofNat 32 H.N) ∧
+        (KR (H := H) sc s₀' s' ∧ s'.gpr .ebx = inn s₀' ∧ s'.gpr .eax = inn s₀' + BitVec.ofNat 32 H.N)) :
+    RelCT isa (fun s s' => s = s₀ ∧ s' = s₀') (H.initWith pads) fun _ _ => True := by
   have hz := hO.sizes
   obtain e0 : inn s₀' = inn s₀ := (hq.args 0 (by decide)).symm
   obtain e1 : out s₀' = out s₀ := (hq.args 1 (by decide)).symm
@@ -2299,9 +2507,31 @@ theorem ct : RelCT isa (fun s s' => s = s₀ ∧ s' = s₀') H.hmacInit fun _ _ 
     rel_agree (argTaint [] (4 + 4 * 5)) (fun s s' e e' => by
         subst e e'
         exact agree_argTaint (fun r hr => nomatch hr) hq.esp (args_out hp rfl rfl) (args_out hp' rfl rfl)
-          hq.args) hc.pro
+          hq.args) hpro
       (fun _ e => by subst e; exact pro_ok hz hp)
       (fun _ e => by subst e; exact pro_ok hz hp')
+  -- From the inner state to the outer one.
+  obtain tO : RelCT isa (fun s s' => KR (H := H) sc s₀ s ∧ KR (H := H) sc s₀' s') (.block H.toOuter)
+      fun s s' => (KR (H := H) sc s₀ s ∧ s.gpr .ebx = out s₀ ∧ s.gpr .eax = out s₀ + BitVec.ofNat 32 H.N) ∧
+        (KR (H := H) sc s₀' s' ∧ s'.gpr .ebx = out s₀' ∧ s'.gpr .eax = out s₀' + BitVec.ofNat 32 H.N) :=
+    rel_agree (τr [.esp, .ebp, .esi]) (fun _ _ k k' => agree_regs (kr_agree hq k k')) htoOuter
+      (fun _ k => WP.mono (toOuter_ok k) fun _ ⟨k', b, a, _⟩ => ⟨k', b, a⟩)
+      (fun _ k => WP.mono (toOuter_ok k) fun _ ⟨k', b, a, _⟩ => ⟨k', b, a⟩)
+  -- The end.
+  obtain ⟨_, hr⟩ := hrestore
+  obtain restore : RelCT isa (fun s s' => KR (H := H) sc s₀ s ∧ KR (H := H) sc s₀' s') (.block H.st.restore)
+      fun _ _ => True :=
+    RelCT.taint (A := taint) (τr [.ebp]) (fun _ _ h => agree_regs fun r hr => by
+      simp only [List.mem_singleton] at hr; subst hr; exact kr_agree hq h.1 h.2 _ (by simp)) hr
+  exact pro.seq ((callInit_rel hO hp hp' hq (.inl ⟨rfl, rfl⟩)).seq
+    ((callInit_rel hO hp hp' hq (.inr ⟨rfl, rfl⟩)).seq
+    (blk.seq ((cmpS_rel hO hp hp' hq (.inl rfl) (.inl rfl) e0).seq
+    (tO.seq ((cmpS_rel hO hp hp' hq (.inr rfl) (.inr rfl) e1).seq restore))))))
+
+include hc in
+theorem ct : RelCT isa (fun s s' => s = s₀ ∧ s' = s₀') H.hmacInit fun _ _ => True := by
+  have hz := hO.sizes
+  obtain e0 : inn s₀' = inn s₀ := (hq.args 0 (by decide)).symm
   -- The blocks.
   obtain blk : RelCT isa (fun s s' => (KR (H := H) sc s₀ s ∧ s.gpr .ebx = inn s₀) ∧
         (KR (H := H) sc s₀' s' ∧ s'.gpr .ebx = inn s₀')) H.blocks
@@ -2318,23 +2548,55 @@ theorem ct : RelCT isa (fun s s' => s = s₀ ∧ s' = s₀') H.hmacInit fun _ _ 
           fun i hi => by rw [k.argEq hp hi, k'.argEq hp' hi, hq.args i hi]) hc.blocks
       (fun _ ⟨k, b⟩ => blocks_ok hz hp k b)
       (fun _ ⟨k, b⟩ => blocks_ok hz hp' k b)
-  -- From the inner state to the outer one.
-  obtain tO : RelCT isa (fun s s' => KR (H := H) sc s₀ s ∧ KR (H := H) sc s₀' s') (.block H.toOuter)
-      fun s s' => (KR (H := H) sc s₀ s ∧ s.gpr .ebx = out s₀ ∧ s.gpr .eax = out s₀ + BitVec.ofNat 32 H.N) ∧
-        (KR (H := H) sc s₀' s' ∧ s'.gpr .ebx = out s₀' ∧ s'.gpr .eax = out s₀' + BitVec.ofNat 32 H.N) :=
-    rel_agree (τr [.esp, .ebp, .esi]) (fun _ _ k k' => agree_regs (kr_agree hq k k')) hc.toOuter
-      (fun _ k => WP.mono (toOuter_ok k) fun _ ⟨k', b, a, _⟩ => ⟨k', b, a⟩)
-      (fun _ k => WP.mono (toOuter_ok k) fun _ ⟨k', b, a, _⟩ => ⟨k', b, a⟩)
-  -- The end.
-  obtain ⟨_, hr⟩ := hc.restore
-  obtain restore : RelCT isa (fun s s' => KR (H := H) sc s₀ s ∧ KR (H := H) sc s₀' s') (.block H.st.restore)
-      fun _ _ => True :=
-    RelCT.taint (A := taint) (τr [.ebp]) (fun _ _ h => agree_regs fun r hr => by
-      simp only [List.mem_singleton] at hr; subst hr; exact kr_agree hq h.1 h.2 _ (by simp)) hr
-  exact pro.seq ((callInit_rel hO hp hp' hq (.inl ⟨rfl, rfl⟩)).seq
-    ((callInit_rel hO hp hp' hq (.inr ⟨rfl, rfl⟩)).seq
-    (blk.seq ((cmpS_rel hO hp hp' hq (.inl rfl) (.inl rfl) e0).seq
-    (tO.seq ((cmpS_rel hO hp hp' hq (.inr rfl) (.inr rfl) e1).seq restore))))))
+  exact ct_of hO hp hp' hq hc.pro hc.toOuter hc.restore blk
+
+/-- `Hash.hmacInitPads n`: the key's registers by the taint analysis, and the
+call of `pads` by its own check, from the states the call instruction leaves
+(`RelCT.callBody`), whose registers agree. -/
+theorem ctPads (hcp : ChecksPads H) (n : String) :
+    RelCT isa (fun s s' => s = s₀ ∧ s' = s₀') (H.hmacInitPads n) fun _ _ => True := by
+  have hz := hO.sizes
+  obtain e0 : inn s₀' = inn s₀ := (hq.args 0 (by decide)).symm
+  obtain e2 : kp s₀' = kp s₀ := (hq.args 2 (by decide)).symm
+  obtain e3 : arg s₀' 3 = arg s₀ 3 := (hq.args 3 (by decide)).symm
+  -- The key and its length into registers.
+  obtain keys : RelCT isa (fun s s' => (KR (H := H) sc s₀ s ∧ s.gpr .ebx = inn s₀) ∧
+        (KR (H := H) sc s₀' s' ∧ s'.gpr .ebx = inn s₀')) (.block Hash.keyRegs)
+      fun s s' => (KR (H := H) sc s₀ s ∧ s.gpr .ebx = inn s₀ ∧ s.gpr .edi = kp s₀ ∧ s.gpr .edx = arg s₀ 3) ∧
+        (KR (H := H) sc s₀' s' ∧ s'.gpr .ebx = inn s₀' ∧ s'.gpr .edi = kp s₀' ∧ s'.gpr .edx = arg s₀' 3) :=
+    rel_agree (argTaint [.ebp, .ebx, .esi] (4 + 4 * 5)) (fun s s' ⟨k, b⟩ ⟨k', b'⟩ =>
+        agree_argTaint (fun r hr => by
+            simp only [List.mem_cons, List.not_mem_nil, or_false] at hr
+            rcases hr with rfl | rfl | rfl
+            · exact kr_agree hq k k' _ (by simp)
+            · rw [b, b', e0]
+            · exact kr_agree hq k k' _ (by simp))
+          (kr_agree hq k k' _ (by simp)) (args_out hp k.esp k.wr) (args_out hp' k'.esp k'.wr)
+          fun i hi => by rw [k.argEq hp hi, k'.argEq hp' hi, hq.args i hi]) hcp.keyRegs
+      (fun _ ⟨k, b⟩ => WP.mono (keyRegs_ok hp k b) fun _ ⟨k', b', d', x', _⟩ => ⟨k', b', d', x'⟩)
+      (fun _ ⟨k, b⟩ => WP.mono (keyRegs_ok hp' k b) fun _ ⟨k', b', d', x', _⟩ => ⟨k', b', d', x'⟩)
+  -- The call of `pads`.
+  obtain ⟨_, hpd⟩ := hcp.pads
+  obtain call : RelCT isa (fun s s' =>
+        (KR (H := H) sc s₀ s ∧ s.gpr .ebx = inn s₀ ∧ s.gpr .edi = kp s₀ ∧ s.gpr .edx = arg s₀ 3) ∧
+        (KR (H := H) sc s₀' s' ∧ s'.gpr .ebx = inn s₀' ∧ s'.gpr .edi = kp s₀' ∧ s'.gpr .edx = arg s₀' 3))
+      (.call n H.pads)
+      fun s s' => (KR (H := H) sc s₀ s ∧ s.gpr .ebx = inn s₀ ∧ s.gpr .eax = inn s₀ + BitVec.ofNat 32 H.N) ∧
+        (KR (H := H) sc s₀' s' ∧ s'.gpr .ebx = inn s₀' ∧ s'.gpr .eax = inn s₀' + BitVec.ofNat 32 H.N) :=
+    rel_wp (RelCT.callBody (RelCT.taint (A := taint) (τr [.esp, .ebp, .ebx, .esi, .edi, .edx]) (fun _ _ h => h) hpd)
+        (fun s s' ⟨⟨k, b, d, x⟩, ⟨k', b', d', x'⟩⟩ => agree_regs fun r hr => by
+          simp only [List.mem_cons, List.not_mem_nil, or_false] at hr
+          rcases hr with rfl | rfl | rfl | rfl | rfl | rfl
+          · rw [State.callEntry_esp, State.callEntry_esp, kr_agree hq k k' .esp (by simp)]
+          · rw [State.callEntry_gpr _ (by decide), State.callEntry_gpr _ (by decide), kr_agree hq k k' .ebp (by simp)]
+          · rw [State.callEntry_gpr _ (by decide), State.callEntry_gpr _ (by decide), b, b', e0]
+          · rw [State.callEntry_gpr _ (by decide), State.callEntry_gpr _ (by decide), kr_agree hq k k' .esi (by simp)]
+          · rw [State.callEntry_gpr _ (by decide), State.callEntry_gpr _ (by decide), d, d', e2]
+          · rw [State.callEntry_gpr _ (by decide), State.callEntry_gpr _ (by decide), x, x', e3])
+        fun s s' ⟨⟨k, _⟩, ⟨k', _⟩⟩ => kr_agree hq k k' .esp (by simp))
+      (fun _ ⟨k, b, d, x⟩ => WP.mono (padsCall_ok hz hp n k b d x) fun _ ⟨k', b', a', _⟩ => ⟨k', b', a'⟩)
+      (fun _ ⟨k, b, d, x⟩ => WP.mono (padsCall_ok hz hp' n k b d x) fun _ ⟨k', b', a', _⟩ => ⟨k', b', a'⟩)
+  exact ct_of hO hp hp' hq hcp.pro hcp.toOuter hcp.restore (keys.seq call)
 
 end VG.Proof.Pbkdf2.Md.X86.HmacInit
 
@@ -2345,17 +2607,34 @@ open VG.Impl.Pbkdf2.Md.X86 (Hash)
 open VG.Proof.Pbkdf2.Md.X86
 open VG.Proof.Pbkdf2.Stream.X86 (initG initW)
 
+/-- Code verified against `initG`, from its correctness and its constant
+time from every two states of the precondition. -/
+theorem verifiedOf {H : Hash} (hO : MdOk H) {sc : Nat} {c : Prog isa} (hfit : H.st.buf ≤ 8 * sc)
+    (hsat : ∃ s, (initG hO.hH.SH sc).pre s)
+    (hcor : ∀ {s₀ : State}, Pre (H := H) sc s₀ →
+      WP isa c s₀ fun s' => abiPreserved s₀ s' ∧ (initG hO.hH.SH sc).post s₀ s')
+    (hct : ∀ {s₀ s₀' : State}, Pre (H := H) sc s₀ → Pre (H := H) sc s₀' → PubEq s₀ s₀' →
+      RelCT isa (fun s s' => s = s₀ ∧ s' = s₀') c fun _ _ => True) :
+    Verified X86.target c (initG hO.hH.SH sc) := by
+  refine ⟨fun s hs => ?_, fun s₁ s₂ t₁ t₂ s₁' s₂' h₁ h₂ hpub e₁ e₂ => ?_, hsat⟩
+  · obtain ⟨t, s', he, hg, hpost⟩ := hcor (pre_of sc hO hs hfit)
+    exact ⟨t, s', he, hg, hpost⟩
+  · obtain ⟨h1, h2⟩ := hpub
+    exact (hct (pre_of sc hO h₁ hfit) (pre_of sc hO h₂ hfit) ⟨h1, h2⟩
+      _ _ _ _ _ _ ⟨rfl, rfl⟩ e₁ e₂).1
+
 /-- `init` is verified against `initG`, given the taint checks, which the
 kernel evaluates for each hash function. -/
 theorem verified {H : Hash} (hO : MdOk H) {sc : Nat} (hc : Checks H) (hfit : H.st.buf ≤ 8 * sc)
     (hsat : ∃ s, (initG hO.hH.SH sc).pre s) :
-    Verified X86.target H.hmacInit (initG hO.hH.SH sc) := by
-  refine ⟨fun s hs => ?_, fun s₁ s₂ t₁ t₂ s₁' s₂' h₁ h₂ hpub e₁ e₂ => ?_, hsat⟩
-  · obtain ⟨t, s', he, hg, hpost⟩ := correct hO (pre_of sc hO hs hfit)
-    exact ⟨t, s', he, hg, hpost⟩
-  · obtain ⟨h1, h2⟩ := hpub
-    exact (ct hO hc (pre_of sc hO h₁ hfit) (pre_of sc hO h₂ hfit) ⟨h1, h2⟩
-      _ _ _ _ _ _ ⟨rfl, rfl⟩ e₁ e₂).1
+    Verified X86.target H.hmacInit (initG hO.hH.SH sc) :=
+  verifiedOf hO hfit hsat (fun hp => correct hO hp) (fun hp hp' hq => ct hO hc hp hp' hq)
+
+/-- `Hash.hmacInitPads n`, as `verified`. -/
+theorem verifiedPads {H : Hash} (hO : MdOk H) {sc : Nat} (hc : ChecksPads H) (n : String)
+    (hfit : H.st.buf ≤ 8 * sc) (hsat : ∃ s, (initG hO.hH.SH sc).pre s) :
+    Verified X86.target (H.hmacInitPads n) (initG hO.hH.SH sc) :=
+  verifiedOf hO hfit hsat (fun hp => correctPads hO hp n) (fun hp hp' hq => ctPads hO hp hp' hq hc n)
 
 /-- The regions `init` reads and writes, of those `initW` gives it. -/
 def narrowRd (s : State) : List Region :=
@@ -2363,11 +2642,12 @@ def narrowRd (s : State) : List Region :=
 def narrowWr (S sc : Nat) (s : State) : List Region :=
   [⟨(arg s 0).setWidth 64, S⟩, ⟨(arg s 1).setWidth 64, S⟩, ⟨(arg s 4).setWidth 64, 8 * sc⟩]
 
-/-- `init` is verified against `initW`, which lets it write its arguments:
-the code only reads them. -/
-theorem verifiedW {H : Hash} (hO : MdOk H) {sc : Nat} (hc : Checks H) (hfit : H.st.buf ≤ 8 * sc)
+/-- Code verified against `initG` is verified against `initW`, which lets it
+write its arguments: the code only reads them. -/
+theorem verifiedWOf {H : Hash} (hO : MdOk H) {sc : Nat} {c : Prog isa}
+    (hv : (∃ s, (initG hO.hH.SH sc).pre s) → Verified X86.target c (initG hO.hH.SH sc))
     (hsat : ∃ s, (initW hO.hH.SH sc).pre s) :
-    Verified X86.target H.hmacInit (initW hO.hH.SH sc) := by
+    Verified X86.target c (initW hO.hH.SH sc) := by
   obtain pre : ∀ s, (initW hO.hH.SH sc).pre s →
       (initG hO.hH.SH sc).pre (s.withRegions (narrowRd s)
         (narrowWr hO.hH.SH.stateBytes sc s)) := by
@@ -2378,7 +2658,7 @@ theorem verifiedW {H : Hash} (hO : MdOk H) {sc : Nat} (hc : Checks H) (hfit : H.
       argAddr_withRegions, State.withRegions_gpr, State.withRegions_rd, State.withRegions_wr]
     exact ⟨h0, trivial, trivial, h3, h4, h5, h6, h7, h8, h9, h10, h11, h12, h13, h14, h15, h16, h17, h18, h19, h20, h21,
       h22, h23, h24⟩
-  refine Verified.narrowTo (verified hO hc hfit (hsat.elim fun s hs => ⟨_, pre s hs⟩))
+  refine Verified.narrowTo (hv (hsat.elim fun s hs => ⟨_, pre s hs⟩))
     (narrowRd) (narrowWr hO.hH.SH.stateBytes sc) pre (fun s h => ?_)
     (fun s h => ?_) (fun _ _ _ h => h) (fun _ _ _ _ h => h) hsat
   · obtain ⟨_, h1, h2, _⟩ := h
@@ -2402,5 +2682,17 @@ theorem verifiedW {H : Hash} (hO : MdOk H) {sc : Nat} (hc : Checks H) (hfit : H.
     · exact ⟨_, List.mem_cons_self, 0, by simp, by simp⟩
     · exact ⟨_, List.mem_cons_of_mem _ List.mem_cons_self, 0, by simp, by simp⟩
     · exact ⟨_, List.mem_cons_of_mem _ (List.mem_cons_of_mem _ List.mem_cons_self), 0, by simp, by simp⟩
+
+/-- `init` is verified against `initW`. -/
+theorem verifiedW {H : Hash} (hO : MdOk H) {sc : Nat} (hc : Checks H) (hfit : H.st.buf ≤ 8 * sc)
+    (hsat : ∃ s, (initW hO.hH.SH sc).pre s) :
+    Verified X86.target H.hmacInit (initW hO.hH.SH sc) :=
+  verifiedWOf hO (verified hO hc hfit) hsat
+
+/-- `Hash.hmacInitPads n` is verified against `initW`. -/
+theorem verifiedWPads {H : Hash} (hO : MdOk H) {sc : Nat} (hc : ChecksPads H) (n : String)
+    (hfit : H.st.buf ≤ 8 * sc) (hsat : ∃ s, (initW hO.hH.SH sc).pre s) :
+    Verified X86.target (H.hmacInitPads n) (initW hO.hH.SH sc) :=
+  verifiedWOf hO (verifiedPads hO hc n hfit) hsat
 
 end VG.Proof.Pbkdf2.Md.X86.HmacInit

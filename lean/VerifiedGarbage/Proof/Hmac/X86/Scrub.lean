@@ -5,6 +5,7 @@ public import VerifiedGarbage.Proof.Framework.X86.ScrubSel
 public import VerifiedGarbage.Proof.Framework.X86.ScrubCall
 public import VerifiedGarbage.Proof.Framework.Registration
 public import VerifiedGarbage.Impl.Hmac.X86
+public import VerifiedGarbage.Impl.Pbkdf2.Md.X86.Pads
 public import VerifiedGarbage.Proof.Hmac.AnyKey
 public import VerifiedGarbage.Proof.Hmac.Scratch
 public import VerifiedGarbage.Proof.Pbkdf2.Md.X86.Frame
@@ -25,6 +26,7 @@ import VerifiedGarbage.Proof.Sha1.X86.Lit
 import VerifiedGarbage.Proof.Sha256.X86.Lit
 import VerifiedGarbage.Proof.Sha512.X86.Lit
 meta import VerifiedGarbage.Proof.Framework.X86.ScrubProved
+meta import VerifiedGarbage.Impl.Pbkdf2.Md.X86.Pads
 meta import VerifiedGarbage.Proof.Framework.X86.ScrubCall
 meta import VerifiedGarbage.Proof.Framework.Registration
 meta import VerifiedGarbage.Impl.Hmac.X86
@@ -133,7 +135,7 @@ theorem sha384_init_scrubbed :
     VerifiedScrubbed X86.target (Impl.Hmac.X86.Fn.sha512Init sha384M sha384F)
       (Spec.Hmac.sha384I.initAnyKeyContract X86.abi (76 + anyFrame Spec.Hmac.sha384I)) 0 :=
   verifiedScrubbedAll (api := Spec.Hmac.sha384I.initAnyKeyApi)
-    { code := initCode Spec.Hmac.sha384I sha384M.hmacInit sha384F
+    { code := initCode Spec.Hmac.sha384I (sha384M.hmacInitPads Impl.Pbkdf2.Md.X86.sha512PadsN) sha384F
       verified := Proof.Pbkdf2.Whole.X86.Any.sha384_initF
       spSafe := Proof.Pbkdf2.Whole.X86.Any.sha384_initSp }
     (initOut Spec.Hmac.sha384I Proof.Hmac.sha384_local _)
@@ -157,7 +159,7 @@ theorem sha512_init_scrubbed :
     VerifiedScrubbed X86.target (Impl.Hmac.X86.Fn.sha512Init sha512M' sha512F)
       (Spec.Hmac.sha512I.initAnyKeyContract X86.abi (76 + anyFrame Spec.Hmac.sha512I)) 0 :=
   verifiedScrubbedAll (api := Spec.Hmac.sha512I.initAnyKeyApi)
-    { code := initCode Spec.Hmac.sha512I sha512M'.hmacInit sha512F
+    { code := initCode Spec.Hmac.sha512I (sha512M'.hmacInitPads Impl.Pbkdf2.Md.X86.sha512PadsN) sha512F
       verified := Proof.Pbkdf2.Whole.X86.Any.sha512_initF
       spSafe := Proof.Pbkdf2.Whole.X86.Any.sha512_initSp }
     (initOut Spec.Hmac.sha512I Proof.Hmac.sha512_local _)
@@ -181,7 +183,7 @@ theorem sha512_224_init_scrubbed :
     VerifiedScrubbed X86.target (Impl.Hmac.X86.Fn.sha512Init sha512_224M sha512_224F)
       (Spec.Hmac.sha512_224I.initAnyKeyContract X86.abi (76 + anyFrame Spec.Hmac.sha512_224I)) 0 :=
   verifiedScrubbedAll (api := Spec.Hmac.sha512_224I.initAnyKeyApi)
-    { code := initCode Spec.Hmac.sha512_224I sha512_224M.hmacInit sha512_224F
+    { code := initCode Spec.Hmac.sha512_224I (sha512_224M.hmacInitPads Impl.Pbkdf2.Md.X86.sha512PadsN) sha512_224F
       verified := Proof.Pbkdf2.Whole.X86.Any.sha512_224_initF
       spSafe := Proof.Pbkdf2.Whole.X86.Any.sha512_224_initSp }
     (initOut Spec.Hmac.sha512_224I Proof.Hmac.sha512_224_local _)
@@ -206,7 +208,7 @@ theorem sha512_256_init_scrubbed :
     VerifiedScrubbed X86.target (Impl.Hmac.X86.Fn.sha512Init sha512_256M sha512_256F)
       (Spec.Hmac.sha512_256I.initAnyKeyContract X86.abi (76 + anyFrame Spec.Hmac.sha512_256I)) 0 :=
   verifiedScrubbedAll (api := Spec.Hmac.sha512_256I.initAnyKeyApi)
-    { code := initCode Spec.Hmac.sha512_256I sha512_256M.hmacInit sha512_256F
+    { code := initCode Spec.Hmac.sha512_256I (sha512_256M.hmacInitPads Impl.Pbkdf2.Md.X86.sha512PadsN) sha512_256F
       verified := Proof.Pbkdf2.Whole.X86.Any.sha512_256_initF
       spSafe := Proof.Pbkdf2.Whole.X86.Any.sha512_256_initSp }
     (initOut Spec.Hmac.sha512_256I Proof.Hmac.sha512_256_local _)

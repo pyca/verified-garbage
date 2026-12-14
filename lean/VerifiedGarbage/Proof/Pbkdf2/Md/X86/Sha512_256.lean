@@ -5,6 +5,7 @@ public import VerifiedGarbage.Proof.Pbkdf2.Md.X86.Hashes
 public import VerifiedGarbage.Proof.Pbkdf2.Contract
 public import VerifiedGarbage.Proof.Hmac.Contract
 public import VerifiedGarbage.Proof.Pbkdf2.Md.X86.HmacInitCT
+public import VerifiedGarbage.Impl.Pbkdf2.Md.X86.Pads
 public import VerifiedGarbage.Spec.Pbkdf2.Generic
 import VerifiedGarbage.Proof.Framework.KernelRfl
 import VerifiedGarbage.Proof.Md5.X86.Lit
@@ -12,6 +13,7 @@ import VerifiedGarbage.Proof.Sha512.X86.Lit
 meta import VerifiedGarbage.Proof.Pbkdf2.Md.X86.Instances
 meta import VerifiedGarbage.Proof.Pbkdf2.Md.X86.Hashes
 meta import VerifiedGarbage.Proof.Pbkdf2.Md.X86.HmacInitCT
+meta import VerifiedGarbage.Impl.Pbkdf2.Md.X86.Pads
 meta import VerifiedGarbage.Spec.Pbkdf2.Generic
 meta import VerifiedGarbage.Proof.Framework.KernelRfl
 meta import VerifiedGarbage.Proof.Md5.X86.Lit
@@ -69,10 +71,11 @@ theorem sha512_256_iterate : Verified X86.target sha512_256M.iterate (Proof.Pbkd
 theorem sha512_256_finalize : Verified X86.target sha512_256M.hmacFin (Proof.Hmac.Instance.finalizeScratchContract Spec.Hmac.sha512_256I X86.abi 48) :=
   (HmacFin.verifiedW sha512_256Ok sha512_256_finChecks (by decide) sha512_256_finImp.sat_left).of_implies sha512_256_finImp
 
-theorem sha512_256_initChecks : HmacInit.Checks sha512_256M := by
+theorem sha512_256_initChecks : HmacInit.ChecksPads sha512_256M := by
   refine {
     pro := ⟨?_, ?_⟩
-    blocks := ⟨?_, ?_⟩
+    keyRegs := ⟨?_, ?_⟩
+    pads := ⟨?_, ?_⟩
     toOuter := ⟨?_, ?_⟩
     restore := ⟨?_, ?_⟩ }
   taint_decide_all
@@ -84,7 +87,9 @@ theorem sha512_256_initImp : (initW Spec.Hmac.sha512_256S 234).Implies (Proof.Hm
     X86.argBytes]
     [a0, a1, a2, a3, a4, e, esp, initSat] using initSat 192 234
 
-theorem sha512_256_init : Verified X86.target sha512_256M.hmacInit (Proof.Hmac.Instance.initScratchContract Spec.Hmac.sha512_256I X86.abi 48) :=
-  (HmacInit.verifiedW sha512_256Ok sha512_256_initChecks (by decide) sha512_256_initImp.sat_left).of_implies sha512_256_initImp
+theorem sha512_256_init :
+    Verified X86.target (sha512_256M.hmacInitPads Impl.Pbkdf2.Md.X86.sha512PadsN)
+      (Proof.Hmac.Instance.initScratchContract Spec.Hmac.sha512_256I X86.abi 48) :=
+  (HmacInit.verifiedWPads sha512_256Ok sha512_256_initChecks _ (by decide) sha512_256_initImp.sat_left).of_implies sha512_256_initImp
 
 end VG.Proof.Pbkdf2.Md.X86.Instances

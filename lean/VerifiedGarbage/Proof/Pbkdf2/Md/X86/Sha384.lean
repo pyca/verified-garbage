@@ -5,6 +5,7 @@ public import VerifiedGarbage.Proof.Pbkdf2.Md.X86.Hashes
 public import VerifiedGarbage.Proof.Pbkdf2.Contract
 public import VerifiedGarbage.Proof.Hmac.Contract
 public import VerifiedGarbage.Proof.Pbkdf2.Md.X86.HmacInitCT
+public import VerifiedGarbage.Impl.Pbkdf2.Md.X86.Pads
 public import VerifiedGarbage.Spec.Pbkdf2.Generic
 import VerifiedGarbage.Proof.Framework.KernelRfl
 import VerifiedGarbage.Proof.Md5.X86.Lit
@@ -12,6 +13,7 @@ import VerifiedGarbage.Proof.Sha512.X86.Lit
 meta import VerifiedGarbage.Proof.Pbkdf2.Md.X86.Instances
 meta import VerifiedGarbage.Proof.Pbkdf2.Md.X86.Hashes
 meta import VerifiedGarbage.Proof.Pbkdf2.Md.X86.HmacInitCT
+meta import VerifiedGarbage.Impl.Pbkdf2.Md.X86.Pads
 meta import VerifiedGarbage.Spec.Pbkdf2.Generic
 meta import VerifiedGarbage.Proof.Framework.KernelRfl
 meta import VerifiedGarbage.Proof.Md5.X86.Lit
@@ -69,10 +71,11 @@ theorem sha384_iterate : Verified X86.target sha384M.iterate (Proof.Pbkdf2.Insta
 theorem sha384_finalize : Verified X86.target sha384M.hmacFin (Proof.Hmac.Instance.finalizeScratchContract Spec.Hmac.sha384I X86.abi 48) :=
   (HmacFin.verifiedW sha384Ok sha384_finChecks (by decide) sha384_finImp.sat_left).of_implies sha384_finImp
 
-theorem sha384_initChecks : HmacInit.Checks sha384M := by
+theorem sha384_initChecks : HmacInit.ChecksPads sha384M := by
   refine {
     pro := ⟨?_, ?_⟩
-    blocks := ⟨?_, ?_⟩
+    keyRegs := ⟨?_, ?_⟩
+    pads := ⟨?_, ?_⟩
     toOuter := ⟨?_, ?_⟩
     restore := ⟨?_, ?_⟩ }
   taint_decide_all
@@ -84,7 +87,9 @@ theorem sha384_initImp : (initW Spec.Hmac.sha384S 234).Implies (Proof.Hmac.Insta
     X86.argBytes]
     [a0, a1, a2, a3, a4, e, esp, initSat] using initSat 192 234
 
-theorem sha384_init : Verified X86.target sha384M.hmacInit (Proof.Hmac.Instance.initScratchContract Spec.Hmac.sha384I X86.abi 48) :=
-  (HmacInit.verifiedW sha384Ok sha384_initChecks (by decide) sha384_initImp.sat_left).of_implies sha384_initImp
+theorem sha384_init :
+    Verified X86.target (sha384M.hmacInitPads Impl.Pbkdf2.Md.X86.sha512PadsN)
+      (Proof.Hmac.Instance.initScratchContract Spec.Hmac.sha384I X86.abi 48) :=
+  (HmacInit.verifiedWPads sha384Ok sha384_initChecks _ (by decide) sha384_initImp.sat_left).of_implies sha384_initImp
 
 end VG.Proof.Pbkdf2.Md.X86.Instances
