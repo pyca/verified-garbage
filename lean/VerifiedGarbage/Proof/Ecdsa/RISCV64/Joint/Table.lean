@@ -194,6 +194,89 @@ theorem storeAt_ok (c : Cfg) {s : State} {base : Addr} (hw : WsReg s base) {J : 
   · exact ((O₃.mono (by omega_using []) (by omega_using [])).trans (O₄.mono (by omega_using []) (by omega_using []))).trans
       (O₅.mono (by omega_using []) (by omega_using []))
 
+/-- `[s0 + a] = [a6 + o]`, through `t0`, for `a6 = s0 + J`: the entry's words below it. -/
+theorem copyFrom_ok : ∀ (k : Nat) {s : State} {base : Addr} {J o a : Nat},
+    WsReg s base → s.gpr .a6 = base + BitVec.ofNat 64 J → o % 8 = 0 → a % 8 = 0 → J % 8 = 0 →
+    J + o + 8 * k ≤ 8192 → o + 8 * k ≤ 4095 → a + 8 * k ≤ 4095 → a + 8 * k ≤ J →
+    WP isa (.block (Verify.Cfg.copyFrom k o a)) s fun s' =>
+      wordsVal s'.mem base a k = wordsVal s.mem base (J + o) k ∧ Rest [.t0] s s' ∧
+      Outside base a (8 * k) s.mem s'.mem
+  | 0, _, _, _, _, _, _, _, _, _, _, _, _, _, _ => WP.block_nil ⟨rfl, Rest.refl _ _, Outside.refl _ _ _ _⟩
+  | k + 1, s, base, J, o, a, hw, h6, ho8, ha8, hJ8, hJ, ho, ha, haJ => by
+    have hn := hw.nowrap
+    have hal := hw.al
+    rw [Verify.Cfg.copyFrom, List.append_assoc]
+    refine wp_ldAt (a := off base (J + o)) (by omega_using [ho])
+      (by rw [h6, off, BitVec.add_assoc, BitVec.ofNat_add_ofNat])
+      (by simp only [off]; rw [BitVec.toNat_add, BitVec.toNat_ofNat]; omega_using [ho8, hJ8, hal])
+      ⟨_, List.mem_append_right _ hw.wr, Offset.contains_base base (by omega_using [hJ]) (by omega_using [hJ])⟩
+      fun s₁ u₁ => ?_
+    obtain K₁ := u₁.rest (ws := [.t0]) (by decide)
+    obtain hw₁ := hw.of_rest K₁
+    refine sdAt_ws hw₁ (by decide) (by omega_using [ha]) ha8 fun s₂ u₂ => ?_
+    obtain K₂ : Rest [.t0] s s₂ := K₁.trans ((u₂.rest []).mono (by simp))
+    obtain O₂ : Outside base a 8 s.mem s₂.mem := by
+      rw [u₂.mem, u₁.mem]; exact writeW_outside _ _ _ (by omega_using [ha])
+    refine WP.mono (copyFrom_ok k (hw.of_rest K₂) (J := J) (o := o + 8) (a := a + 8)
+      (by rw [K₂.gpr _ (by decide), h6]) (by omega_using [ho8]) (by omega_using [ha8]) hJ8 (by omega_using [hJ])
+      (by omega_using [ho]) (by omega_using [ha]) (by omega_using [haJ]))
+      fun s₃ ⟨e₃, K₃, O₃⟩ => ⟨?_, K₂.trans K₃,
+        (O₂.mono (Nat.le_refl _) (by omega_using [])).trans (O₃.mono (by omega_using []) (by omega_using []))⟩
+    rw [show J + (o + 8) = J + o + 8 by omega_using []] at e₃
+    rw [wordsVal, wordsVal, O₃.word (by omega_using []) (by omega_using [ha]), e₃, u₂.mem, u₁.mem, u₁.gpr,
+      word_writeW_self, ← word]
+    rw [(writeW_outside s.mem base (d := a) (word s.mem base (J + o)) (by omega_using [ha])).wordsVal (d := J + o + 8) (k := k)
+      (by omega_using [haJ]) (by omega_using [hJ])]
+
+/-- `a6` at entry `e` of the table at `c.jt`, for the register `r` holding `e`. -/
+theorem entAt_ok (c : Cfg) {s : State} {base : Addr} (hw : WsReg s base) (hn : 24 * c.n < 2048) (hJ : c.jt < 6141)
+    {r : Reg} (hr : r ≠ .t1) {e : Nat} (h1 : s.gpr r = BitVec.ofNat 64 e) {is : List Instr} {Q : State → Prop}
+    (k : ∀ s', Rest [.t1, .a6] s s' → s'.gpr .a6 = base + BitVec.ofNat 64 (c.jt + 24 * c.n * e) →
+      s'.mem = s.mem → WP isa (.block is) s' Q) :
+    WP isa (.block (Verify.Cfg.entAt c r ++ is)) s Q := by
+  simp only [Verify.Cfg.entAt, List.append_assoc, List.cons_append, List.nil_append]
+  refine wp_li (imm := Verify.Cfg.jb c) hn fun s₁ u₁ =>
+    wp_mulW fun s₂ u₂ => wp_addAt hJ fun s₃ u₃ => wp_add fun s₄ u₄ => k s₄ ?_ ?_ ?_
+  · exact (u₁.rest (ws := [.t1, .a6]) (by decide)).trans ((u₂.rest (by decide)).trans
+      ((u₃.rest (by decide)).trans (u₄.rest (by decide))))
+  · rw [u₄.gpr, u₃.gpr, u₃.other .t1 (by decide), u₂.gpr, u₂.other .s0 (by decide), u₁.gpr, u₁.other r hr,
+      u₁.other .s0 (by decide), h1, hw.s0, ← BitVec.ofNat_mul,
+      show Verify.Cfg.jb c = 24 * c.n from rfl, BitVec.ofNat_add, BitVec.add_assoc]
+  · rw [u₄.mem, u₃.mem, u₂.mem, u₁.mem]
+
+/-- The entry at `a6 = s0 + J` to the point `p` in slots below it. -/
+theorem loadAt_ok (c : Cfg) {s : State} {base : Addr} (hw : WsReg s base) {J : Nat}
+    (h6 : s.gpr .a6 = base + BitVec.ofNat 64 J) (hJ8 : J % 8 = 0) (hJ : J + 24 * c.n ≤ 8192) (hn : 24 * c.n ≤ 4095)
+    {p : Pt} (hx : p.x % 8 = 0 ∧ p.x + 8 * c.n ≤ 4095 ∧ p.x + 8 * c.n ≤ J)
+    (hy : p.y % 8 = 0 ∧ p.y + 8 * c.n ≤ 4095 ∧ p.y + 8 * c.n ≤ J)
+    (hz : p.z % 8 = 0 ∧ p.z + 8 * c.n ≤ 4095 ∧ p.z + 8 * c.n ≤ J)
+    (hxy : p.x + 8 * c.n ≤ p.y ∨ p.y + 8 * c.n ≤ p.x) (hxz : p.x + 8 * c.n ≤ p.z ∨ p.z + 8 * c.n ≤ p.x)
+    (hyz : p.y + 8 * c.n ≤ p.z ∨ p.z + 8 * c.n ≤ p.y) :
+    WP isa (.block (Verify.Cfg.loadAt c p)) s fun s' =>
+      wordsVal s'.mem base p.x c.n = wordsVal s.mem base J c.n ∧
+      wordsVal s'.mem base p.y c.n = wordsVal s.mem base (J + 8 * c.n) c.n ∧
+      wordsVal s'.mem base p.z c.n = wordsVal s.mem base (J + 16 * c.n) c.n ∧
+      Rest [.t0] s s' ∧ Unch base [(p.x, 8 * c.n), (p.y, 8 * c.n), (p.z, 8 * c.n)] s.mem s'.mem := by
+  have hn' := hw.nowrap
+  rw [Verify.Cfg.loadAt, List.append_assoc]
+  refine WP.block_append (WP.mono (copyFrom_ok c.n hw (J := J) (o := 0) (a := p.x) h6 (by decide) hx.1 hJ8
+    (by omega_using [hJ]) (by omega_using [hn]) (by omega_using [hx]) (by omega_using [hx])) fun s₃ ⟨e₃, r₃, O₃⟩ => ?_)
+  rw [Nat.add_zero] at e₃
+  obtain hw₃ := hw.of_rest r₃
+  refine WP.block_append (WP.mono (copyFrom_ok c.n hw₃ (J := J) (o := 8 * c.n) (a := p.y)
+    (by rw [r₃.gpr _ (by decide), h6]) (by omega_using []) hy.1 hJ8 (by omega_using [hJ]) (by omega_using [hn])
+    (by omega_using [hy]) (by omega_using [hy])) fun s₄ ⟨e₄, r₄, O₄⟩ => ?_)
+  obtain hw₄ := hw₃.of_rest r₄
+  refine WP.mono (copyFrom_ok c.n hw₄ (J := J) (o := 16 * c.n) (a := p.z)
+    (by rw [r₄.gpr _ (by decide), r₃.gpr _ (by decide), h6]) (by omega_using []) hz.1 hJ8 (by omega_using [hJ])
+    (by omega_using [hn]) (by omega_using [hz]) (by omega_using [hz]))
+    fun s₅ ⟨e₅, r₅, O₅⟩ => ⟨?_, ?_, ?_, r₃.trans (r₄.trans r₅), ?_⟩
+  · rw [O₅.wordsVal (by omega_using [hxz]) (by omega_using [hx]), O₄.wordsVal (by omega_using [hxy]) (by omega_using [hx]), e₃]
+  · rw [O₅.wordsVal (by omega_using [hyz]) (by omega_using [hy]), e₄, O₃.wordsVal (d := J + 8 * c.n) (by omega_using [hx]) (by omega_using [hJ])]
+  · rw [e₅, O₄.wordsVal (d := J + 16 * c.n) (by omega_using [hy]) (by omega_using [hJ]),
+      O₃.wordsVal (d := J + 16 * c.n) (by omega_using [hx]) (by omega_using [hJ])]
+  · exact (O₃.unch.trans O₄.unch).trans O₅.unch
+
 /-! ## The points -/
 
 section

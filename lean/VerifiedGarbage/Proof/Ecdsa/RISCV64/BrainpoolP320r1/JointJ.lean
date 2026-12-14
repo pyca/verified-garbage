@@ -5,6 +5,7 @@ module
 public import VerifiedGarbage.Impl.Ecdsa.RISCV64.VerifyJ
 public import VerifiedGarbage.Proof.Ecdsa.RISCV64.BrainpoolP320r1.Joint
 public import VerifiedGarbage.Proof.Ecdsa.RISCV64.BrainpoolP320r1.Window
+import VerifiedGarbage.Proof.Framework.RISCV64.AlignNop
 import VerifiedGarbage.Proof.Framework.Offset
 import VerifiedGarbage.Proof.Framework.Omega
 import VerifiedGarbage.Proof.BrainpoolP320r1.Point
@@ -255,14 +256,14 @@ abbrev jointW : List (Nat × Nat) := [(624, 600), (1904, 600), (4096, 1920), (37
 
 /-- `R = [u]G + [v]Q`, for `u` and `v` in their slots and `Q` in the check's. -/
 theorem jointJ_ok (hL : Law W) {base : Addr} {s : State} {Q : Point W} (hp : JPre base s Q) :
-    WP isa (VerifyJ.Cfg.joint brainpoolp320r1 dblJa) s fun s' => Kc s s' ∧ Unch base jointW s.mem s'.mem ∧
+    WP isa (VerifyJ.Cfg.jointL brainpoolp320r1 dblJa 13 0) s fun s' => Kc s s' ∧ Unch base jointW s.mem s'.mem ∧
       PtOk base s' (brainpoolp320r1.pt RX RY RZ) (Spec.Weierstrass.add (mul (wordsVal s.mem base (brainpoolp320r1.sl UU) 5)
         (Spec.Weierstrass.G W)) (mul (wordsVal s.mem base (brainpoolp320r1.sl VV) 5) Q)) := by
   have hn := hp.ws.nowrap
   obtain hp0 : 0 < W.p := by decide
-  rw [VerifyJ.Cfg.joint]
+  rw [VerifyJ.Cfg.jointL]
   refine WP.seq (WP.mono (build_ok hL hp) fun s₁ ⟨K₁, U₁, T₁⟩ => ?_)
-  obtain hw₁ := hp.ws.of_kp K₁
+  obtain hw₁ := hp.ws.of_kc K₁
   obtain e₁ : ∀ d ∈ [brainpoolp320r1.sl ZERO, brainpoolp320r1.sl ONEP, brainpoolp320r1.sl AP, brainpoolp320r1.sl B3P, brainpoolp320r1.sl UU, brainpoolp320r1.sl VV],
       wordsVal s₁.mem base d 5 = wordsVal s.mem base d 5 := keepU U₁ (by decide)
   rw [show brainpoolp320r1.n = 5 from rfl]
@@ -316,10 +317,13 @@ theorem jointJ_ok (hL : Law W) {base : Addr} {s : State} {Q : Point W} (hp : JPr
     · show wordsVal _ _ (brainpoolp320r1.sl RX) 5 < _; rw [rx]; exact hp0
     · show wordsVal _ _ (brainpoolp320r1.sl RY) 5 < _; rw [ry]; exact Nat.mod_lt _ hp0
     · show wordsVal _ _ (brainpoolp320r1.sl RZ) 5 < _; rw [rz]; exact hp0
-  -- The steps.
+  -- The steps, after the padding.
+  rw [wp_align]
+  refine WP.seq (WP.mono (wp_nops _ (by decide) s₅) fun s₅' (e : s₅' = s₅) => ?_)
+  subst s₅'
   refine countLoop_ok (Inv := fun j s' => LInv base s₅ s' (Spec.Weierstrass.G W) Q u v j) (n := 160)
     (fun j s' hi => hi.ctr) (fun j s' h1 h2 hi => stepJ_ok hL hP h1 h2 hi) (fun s' hi => ?_) (by decide) (by decide) hI
-  refine ⟨(K₁.kc.trans (Kc.of_rest r₅)).trans hi.keep, ((U₁.trans U₅).trans hi.unch).cover (by decide), ?_⟩
+  refine ⟨(K₁.trans (Kc.of_rest r₅)).trans hi.keep, ((U₁.trans U₅).trans hi.unch).cover (by decide), ?_⟩
   rw [← jp_zero]
   exact hi.rep
 

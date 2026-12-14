@@ -65,6 +65,20 @@ def joint : Prog isa :=
     [.li ctr (Verify.Cfg.NW c)]))
     (.loop (step c dbl) more)
 
+/-- `n4` four-byte and `n2` two-byte NOPs (`ori t0, t0, 0`, `addi t0, t0, 0`),
+to place the steps' loop. -/
+def nops (n4 n2 : Nat) : List Instr :=
+  List.replicate n4 (.logicImm .or .t0 .t0 0) ++ List.replicate n2 (.addi .t0 .t0 0)
+
+/-- `joint` with the table's mixed entries by a loop (`Verify.Cfg.buildL`),
+and the steps' loop at byte `4 n4 + 2 n2` of a 64-byte line (`.p2align 6`,
+then `nops`). -/
+def jointL (n4 n2 : Nat) : Prog isa :=
+  .seq (Verify.Cfg.buildL c) <|
+  .seq (.block (copy c.n (c.sl RX) (c.sl ZERO) ++ copy c.n (c.sl RY) (c.sl ONEP) ++ copy c.n (c.sl RZ) (c.sl ZERO) ++
+    [.li ctr (Verify.Cfg.NW c)]))
+    (.seq (.block [.align 6]) (.seq (.block (nops n4 n2)) (.loop (step c dbl) more)))
+
 /-- `vg_ecdsa_<curve>_verify(public = a0, digest = a1, sig = a2, scratch = a3)`,
 as `Verify.Cfg.verify`, with the joint ladder `joint`. -/
 def verify (FN : Field) (checkName : String) (checkCode : Prog isa) : Prog isa :=
@@ -73,6 +87,17 @@ def verify (FN : Field) (checkName : String) (checkCode : Prog isa) : Prog isa :
   .seq (.block ((Sign.Cfg.nConsts c).flatMap (fun (i, x) => Ecdh.RISCV64.setConst c.n (c.sl i) x))) <|
   .seq (Verify.Cfg.uv c FN) <|
   .seq (joint c dbl) <|
+  .seq (Ecdh.RISCV64.Cfg.invP c) <|
+  .seq (Ecdh.RISCV64.Cfg.affineCoord c Ecdh.RISCV64.XM Ecdh.RISCV64.XO RX) <|
+  .seq (Verify.Cfg.compare c FN) (.block (Verify.Cfg.finish c))
+
+/-- `verify` with `jointL`. -/
+def verifyL (n4 n2 : Nat) (FN : Field) (checkName : String) (checkCode : Prog isa) : Prog isa :=
+  .seq (.block (Verify.Cfg.setup c)) <|
+  .seq (Ecdh.RISCV64.Cfg.wsCall checkName checkCode) <|
+  .seq (.block ((Sign.Cfg.nConsts c).flatMap (fun (i, x) => Ecdh.RISCV64.setConst c.n (c.sl i) x))) <|
+  .seq (Verify.Cfg.uv c FN) <|
+  .seq (jointL c dbl n4 n2) <|
   .seq (Ecdh.RISCV64.Cfg.invP c) <|
   .seq (Ecdh.RISCV64.Cfg.affineCoord c Ecdh.RISCV64.XM Ecdh.RISCV64.XO RX) <|
   .seq (Verify.Cfg.compare c FN) (.block (Verify.Cfg.finish c))

@@ -148,7 +148,7 @@ abbrev buildW : List (Nat × Nat) := [(1024, 432), (2272, 576), (4096, 2304), (3
 /-- While the table is built, from `s₀`: the entries of `L`. -/
 structure BS (base : Addr) (s₀ s : State) (G Q : Point W) (L : List Nat) : Prop where
   ws : WsReg s base
-  kp : Kp s₀ s
+  kp : Kc s₀ s
   unch : Unch base buildW s₀.mem s.mem
   ap : wordsVal s.mem base (brainpoolp384r1.sl AP) 6 = W.a * 2 ^ 384 % W.p
   bp : wordsVal s.mem base (brainpoolp384r1.sl B3P) 6 = 3 * W.b * 2 ^ 384 % W.p
@@ -170,7 +170,7 @@ theorem store_ok' {base : Addr} {s₀ s : State} {G Q : Point W} {L : List Nat} 
     Nat.reduceMul] at ex ey ez O
   obtain hd : ∀ d, d + 48 ≤ 4095 → wordsVal s'.mem base d 6 = wordsVal s.mem base d 6 := fun d hd =>
     O.wordsVal (by omega_using [hd]) (by omega_using [hd])
-  refine ⟨⟨h.ws.of_rest r, h.kp.trans (Kp.of_rest r), ?_, ?_, ?_, ?_⟩, hd⟩
+  refine ⟨⟨h.ws.of_rest r, h.kp.trans (Kc.of_rest r), ?_, ?_, ?_, ?_⟩, hd⟩
   · refine (h.unch.trans O.unch).cover fun w hw => ?_
     rcases List.mem_append.mp hw with hw | hw
     · exact ⟨w, hw, Nat.le_refl _, Nat.le_refl _⟩
@@ -203,7 +203,7 @@ theorem add_ok' (hL : Law W) {base : Addr} {s₀ s : State} {G Q : Point W} {L :
     {P P' : Point W} (hP : onCurve W P = true) (hP' : onCurve W P' = true)
     (hp : PtOk base s p P) (hq : PtOk base s q P') :
     WP isa (Cfg.addPt brainpoolp384r1 p q o) s fun s' => BS base s₀ s' G Q L ∧
-      PtOk base s' o (Spec.Weierstrass.add P P') ∧ Unch base (addW o) s.mem s'.mem := by
+      PtOk base s' o (Spec.Weierstrass.add P P') ∧ Unch base (addW o) s.mem s'.mem ∧ Kp s s' := by
   have hn := h.ws.nowrap
   refine WP.mono (addPt_ok hL h.ws h.ap h.bp hA hsl hP hP' hp hq) fun s' ⟨K, U, ok⟩ => ?_
   obtain hd : ∀ d, (∀ w ∈ addW o, d + 48 ≤ w.1 ∨ w.1 + w.2 ≤ d) → d + 48 ≤ 8192 →
@@ -216,7 +216,7 @@ theorem add_ok' (hL : Law W) {base : Addr} {s₀ s : State} {G Q : Point W} {L :
     rcases hw with ⟨x, hx, rfl⟩ | rfl
     · have := hsl' x hx; right; simp only; omega_using [h1, this]
     · right; show 3712 + 384 ≤ d; omega_using [h1]
-  refine ⟨⟨h.ws.of_kp K, h.kp.trans K, (h.unch.trans U).cover fun w hw => ?_, ?_, ?_, ?_⟩, ok, U⟩
+  refine ⟨⟨h.ws.of_kp K, h.kp.trans K.kc, (h.unch.trans U).cover fun w hw => ?_, ?_, ?_, ?_⟩, ok, U, K⟩
   · rcases List.mem_append.mp hw with hw | hw
     · exact ⟨w, hw, Nat.le_refl _, Nat.le_refl _⟩
     · exact hW w hw
@@ -325,53 +325,6 @@ theorem apart_mixed {a b : Nat} (ha : a ∈ [1, 2, 3]) (hb : b ∈ [1, 2, 3]) :
 
 theorem slots_mixed : ∀ x ∈ [brainpoolp384r1.sl TX, brainpoolp384r1.sl TY, brainpoolp384r1.sl TZ], x % 8 = 0 ∧ x + 48 ≤ 4095 := by decide
 
-/-- Entry `4 a + b`, from `[a]G` and `[b]Q` in slots. -/
-theorem mixed_ok (hL : Law W) {base : Addr} {s₀ s : State} {G Q : Point W} (hG : onCurve W G = true)
-    (hQ : onCurve W Q = true) {L : List Nat} (h : BS base s₀ s G Q L) {a b : Nat} (ha : a ∈ [1, 2, 3])
-    (hb : b ∈ [1, 2, 3]) (hpa : PtOk base s (Cfg.gPt brainpoolp384r1 a) (mul a G))
-    (hpb : PtOk base s (Cfg.qPt brainpoolp384r1 b) (mul b Q)) :
-    WP isa (Cfg.mixed brainpoolp384r1 a b) s fun s' => BS base s₀ s' G Q ((4 * a + b) :: L) ∧
-      ∀ d ∈ gqSl, wordsVal s'.mem base d 6 = wordsVal s.mem base d 6 := by
-  obtain ⟨hA, hsl⟩ := apart_mixed ha hb
-  obtain hab : a < 4 ∧ b < 4 := by
-    simp only [List.mem_cons, List.not_mem_nil, or_false] at ha hb; omega_using [ha, hb]
-  rw [Cfg.mixed]
-  refine WP.seq (WP.mono (add_ok' hL h hA hsl (by decide) (hL.onCurve_mul hG _) (hL.onCurve_mul hQ _) hpa hpb)
-    fun s₁ ⟨h₁, ok₁, U₁⟩ => ?_)
-  obtain k₁ := keep_addT U₁
-  obtain e₁ : ent G Q ((4 * a + b) / 4) ((4 * a + b) % 4) = Spec.Weierstrass.add (mul a G) (mul b Q) := by
-    rw [show (4 * a + b) / 4 = a by omega_using [hab], show (4 * a + b) % 4 = b by omega_using [hab]]; rfl
-  refine WP.mono (store_ok' h₁ (e := 4 * a + b) (by omega_using [hab]) (slots_mixed _ (by decide))
-    (slots_mixed _ (by decide)) (slots_mixed _ (by decide)) (e₁ ▸ ok₁)) fun s₂ ⟨h₂, k₂⟩ => ⟨h₂, fun d hd => ?_⟩
-  rw [k₂ d (by have := (by decide : ∀ d ∈ gqSl, d + 48 ≤ 4095) d hd; exact this), k₁ d hd]
-
-/-- The nine entries of both. -/
-theorem mixeds_ok (hL : Law W) {base : Addr} {s₀ : State} {G Q : Point W} (hG : onCurve W G = true)
-    (hQ : onCurve W Q = true) :
-    ∀ (l : List (Nat × Nat)) {s : State} {L : List Nat}, l ≠ [] → (∀ ab ∈ l, ab.1 ∈ [1, 2, 3] ∧ ab.2 ∈ [1, 2, 3]) →
-    BS base s₀ s G Q L → (∀ a ∈ [1, 2, 3], PtOk base s (Cfg.gPt brainpoolp384r1 a) (mul a G)) →
-    (∀ b ∈ [1, 2, 3], PtOk base s (Cfg.qPt brainpoolp384r1 b) (mul b Q)) →
-    WP isa (progs (l.map fun ab => Cfg.mixed brainpoolp384r1 ab.1 ab.2)) s fun s' =>
-      BS base s₀ s' G Q ((l.map fun ab => 4 * ab.1 + ab.2).reverse ++ L)
-  | [], _, _, h0, _, _, _, _ => absurd rfl h0
-  | [ab], s, L, _, hl, h, hgs, hqs => by
-    obtain hab := hl ab (by simp)
-    simp only [List.map_cons, List.map_nil, progs, List.reverse_cons, List.reverse_nil, List.nil_append,
-      List.singleton_append]
-    exact WP.mono (mixed_ok hL hG hQ h hab.1 hab.2 (hgs _ hab.1) (hqs _ hab.2)) fun _ h' => h'.1
-  | ab :: ab' :: l, s, L, _, hl, h, hgs, hqs => by
-    obtain hab := hl ab (by simp)
-    simp only [List.map_cons]
-    rw [show progs (Cfg.mixed brainpoolp384r1 ab.1 ab.2 :: Cfg.mixed brainpoolp384r1 ab'.1 ab'.2 ::
-      List.map (fun ab => Cfg.mixed brainpoolp384r1 ab.1 ab.2) l) = .seq (Cfg.mixed brainpoolp384r1 ab.1 ab.2)
-        (progs (Cfg.mixed brainpoolp384r1 ab'.1 ab'.2 :: List.map (fun ab => Cfg.mixed brainpoolp384r1 ab.1 ab.2) l)) from rfl]
-    refine WP.seq (WP.mono (mixed_ok hL hG hQ h hab.1 hab.2 (hgs _ hab.1) (hqs _ hab.2)) fun s₁ ⟨h₁, k₁⟩ => ?_)
-    have := mixeds_ok hL hG hQ (ab' :: l) (L := (4 * ab.1 + ab.2) :: L) (by simp)
-      (fun x hx => hl x (List.mem_cons_of_mem _ hx)) h₁
-      (fun a ha => (hgs a ha).keep k₁ (gPt_sl a ha)) (fun b hb => (hqs b hb).keep k₁ (qPt_sl b hb))
-    simp only [List.map_cons] at this
-    simpa [List.reverse_cons, List.append_assoc] using this
-
 /-- The table: entry `e` represents `[e / 4]G + [e % 4]Q`. -/
 abbrev JTab (base : Addr) (s : State) (G Q : Point W) : Prop := ∀ e < 16, EntOk base s G Q e
 
@@ -424,7 +377,7 @@ theorem mult_ok (hL : Law W) {base : Addr} {s₀ s : State} {G Q P : Point W} (h
     WP isa (.seq (Cfg.addPt brainpoolp384r1 p₁ p₁ p₂) <| .seq (.block (Cfg.storePt brainpoolp384r1 e₂ p₂)) <|
       .seq (Cfg.addPt brainpoolp384r1 p₂ p₁ p₃) <| .seq (.block (Cfg.storePt brainpoolp384r1 e₃ p₃)) rest) s R := by
   obtain h1 := hL.onCurve_mul hP 1
-  refine WP.seq (WP.mono (add_ok' hL h hA₂ hsl₂ hW₂ h1 h1 hp₁ hp₁) fun s₁ ⟨h₁, ok₂, U₁⟩ => ?_)
+  refine WP.seq (WP.mono (add_ok' hL h hA₂ hsl₂ hW₂ h1 h1 hp₁ hp₁) fun s₁ ⟨h₁, ok₂, U₁, _⟩ => ?_)
   rw [mul_one', ← mul_two'] at ok₂
   obtain k₁ : ∀ d ∈ [p₁.x, p₁.y, p₁.z] ++ D, wordsVal s₁.mem base d 6 = wordsVal s.mem base d 6 :=
     keepU U₁ fun d hd => by
@@ -438,7 +391,7 @@ theorem mult_ok (hL : Law W) {base : Addr} {s₀ s : State} {G Q P : Point W} (h
       ((k₂ _ (hk₁ _ (by simp)).2).trans (k₁ _ (by simp)))
   obtain ok₂' : PtOk base s₂ p₂ (mul 2 P) :=
     ok₂.of_eq (k₂ _ (hs₂ _ (by simp)).2) (k₂ _ (hs₂ _ (by simp)).2) (k₂ _ (hs₂ _ (by simp)).2)
-  refine WP.seq (WP.mono (add_ok' hL h₂ hA₃ hsl₃ hW₃ (hL.onCurve_mul hP 2) h1 ok₂' p₁₂) fun s₃ ⟨h₃, ok₃, U₃⟩ => ?_)
+  refine WP.seq (WP.mono (add_ok' hL h₂ hA₃ hsl₃ hW₃ (hL.onCurve_mul hP 2) h1 ok₂' p₁₂) fun s₃ ⟨h₃, ok₃, U₃, _⟩ => ?_)
   rw [mul_one', ← mul_three'] at ok₃
   obtain k₃ : ∀ d ∈ [p₁.x, p₁.y, p₁.z] ++ [p₂.x, p₂.y, p₂.z] ++ D,
       wordsVal s₃.mem base d 6 = wordsVal s₂.mem base d 6 :=
@@ -458,10 +411,223 @@ theorem mult_ok (hL : Law W) {base : Addr} {s₀ s : State} {G Q P : Point W} (h
   · intro d hd
     rw [k₄ d (hD d hd).2, k₃ d (List.mem_append_right _ hd), k₂ d (hD d hd).2, k₁ d (List.mem_append_right _ hd)]
 
+/-- The loop's steps load entries to the slots of `2G` and `2Q`. -/
+abbrev ldW (p : Pt) : List (Nat × Nat) := [(p.x, 48), (p.y, 48), (p.z, 48)]
+
+/-- The entries made once the mixed entries' loop is at `s1 = j`: the seven of
+the multiples, and `4 a + b` (`b ≠ 0`) from `j + 5` up. -/
+abbrev Lj (j : Nat) : List Nat :=
+  [3, 2, 12, 8, 1, 4, 0] ++ (List.range 16).filter fun e => decide (j + 5 ≤ e ∧ e % 4 ≠ 0)
+
+theorem BS.sub {base : Addr} {s₀ s : State} {G Q : Point W} {L L' : List Nat} (h : BS base s₀ s G Q L)
+    (hs : ∀ e ∈ L', e ∈ L) : BS base s₀ s G Q L' :=
+  ⟨h.ws, h.kp, h.unch, h.ap, h.bp, fun e he => h.ents e (hs e he)⟩
+
+/-- Registers but the preserved ones, and `s1`, written. -/
+theorem BS.of_rest {base : Addr} {s₀ s s' : State} {G Q : Point W} {L : List Nat} (h : BS base s₀ s G Q L)
+    {ws : List Reg} (r : Rest ws s s') (hws : ∀ r ∈ ws, r ∉ preserved ∨ r = .s1) (m : s'.mem = s.mem) :
+    BS base s₀ s' G Q L :=
+  ⟨h.ws.of_kc (Kc.of_rest r hws), h.kp.trans (Kc.of_rest r hws), by rw [m]; exact h.unch, by rw [m]; exact h.ap,
+    by rw [m]; exact h.bp, fun e he => by
+      obtain ⟨hlt, hok⟩ := h.ents e he
+      exact ⟨hlt, hok.of_eq (by rw [m]) (by rw [m]) (by rw [m])⟩⟩
+
+/-- The slots the loop loads: below the table and apart, inside what the
+construction writes, and apart from the constants. -/
+abbrev LdOk (p : Pt) : Prop :=
+  (p.x % 8 = 0 ∧ p.x + 8 * brainpoolp384r1.n ≤ 4095 ∧ p.x + 8 * brainpoolp384r1.n ≤ 4096) ∧
+  (p.y % 8 = 0 ∧ p.y + 8 * brainpoolp384r1.n ≤ 4095 ∧ p.y + 8 * brainpoolp384r1.n ≤ 4096) ∧
+  (p.z % 8 = 0 ∧ p.z + 8 * brainpoolp384r1.n ≤ 4095 ∧ p.z + 8 * brainpoolp384r1.n ≤ 4096) ∧
+  (p.x + 8 * brainpoolp384r1.n ≤ p.y ∨ p.y + 8 * brainpoolp384r1.n ≤ p.x) ∧
+  (p.x + 8 * brainpoolp384r1.n ≤ p.z ∨ p.z + 8 * brainpoolp384r1.n ≤ p.x) ∧
+  (p.y + 8 * brainpoolp384r1.n ≤ p.z ∨ p.z + 8 * brainpoolp384r1.n ≤ p.y) ∧
+  (∀ w ∈ ldW p, ∃ w' ∈ buildW, w'.1 ≤ w.1 ∧ w.1 + w.2 ≤ w'.1 + w'.2) ∧
+  (∀ d ∈ [brainpoolp384r1.sl AP, brainpoolp384r1.sl B3P], (∀ w ∈ ldW p, d + 8 * 6 ≤ w.1 ∨ w.1 + w.2 ≤ d) ∧ d + 48 ≤ 4095)
+
+theorem ldOk_g2 : LdOk (Cfg.gPt brainpoolp384r1 2) := by decide
+theorem ldOk_q2 : LdOk (Cfg.qPt brainpoolp384r1 2) := by decide
+
+/-- Entry `e`, numbered by `r`, to the slots `p`: the entries are kept. -/
+theorem load_ok' {base : Addr} {s₀ s : State} {G Q : Point W} {L : List Nat} (h : BS base s₀ s G Q L)
+    {e : Nat} (he : e ∈ L) {r : Reg} (hr : r ≠ .t1) (h1 : s.gpr r = BitVec.ofNat 64 e) {p : Pt} (hp : LdOk p)
+    {is : List Instr} {R : State → Prop}
+    (k : ∀ s', BS base s₀ s' G Q L → Rest [.t0, .t1, .a6] s s' → PtOk base s' p (ent G Q (e / 4) (e % 4)) →
+      Unch base (ldW p) s.mem s'.mem → WP isa (.block is) s' R) :
+    WP isa (.block (Cfg.entAt brainpoolp384r1 r ++ (Cfg.loadAt brainpoolp384r1 p ++ is))) s R := by
+  have hn := h.ws.nowrap
+  obtain ⟨hlt, hok⟩ := h.ents e he
+  obtain ⟨hx, hy, hz, hxy, hxz, hyz, hW, hK⟩ := hp
+  refine entAt_ok brainpoolp384r1 h.ws (by decide) (by decide) hr h1 fun s₁ r₁ h6 m₁ => ?_
+  simp only [show brainpoolp384r1.jt = 4096 from rfl, show brainpoolp384r1.n = 6 from rfl, Nat.reduceMul] at h6
+  obtain hw₁ := h.ws.of_rest r₁
+  refine WP.block_append (WP.mono (loadAt_ok brainpoolp384r1 hw₁ (J := 4096 + 144 * e) h6 (by omega_using [])
+    (by show 4096 + 144 * e + 144 ≤ 8192; omega_using [hlt]) (by decide)
+    ⟨hx.1, hx.2.1, by omega_using [hx]⟩ ⟨hy.1, hy.2.1, by omega_using [hy]⟩ ⟨hz.1, hz.2.1, by omega_using [hz]⟩
+    hxy hxz hyz) fun s₂ ⟨x₂, y₂, z₂, r₂, U₂⟩ => ?_)
+  simp only [show brainpoolp384r1.n = 6 from rfl, Nat.reduceMul] at x₂ y₂ z₂ U₂
+  rw [m₁] at x₂ y₂ z₂ U₂
+  obtain r₃ : Rest [.t0, .t1, .a6] s s₂ := (r₁.mono (by simp)).trans (r₂.mono (by simp))
+  obtain hfar : ∀ d, 4096 ≤ d → d + 48 ≤ 8192 → wordsVal s₂.mem base d 6 = wordsVal s.mem base d 6 := fun d h1 h2 =>
+    U₂.wordsVal (fun w hw => by
+      have e6 : 8 * brainpoolp384r1.n = 48 := rfl
+      simp only [List.mem_cons, List.not_mem_nil, or_false] at hw
+      rcases hw with rfl | rfl | rfl
+      · right; show p.x + 48 ≤ d; omega_using [hx, h1, e6]
+      · right; show p.y + 48 ≤ d; omega_using [hy, h1, e6]
+      · right; show p.z + 48 ≤ d; omega_using [hz, h1, e6]) (by omega_using [h2])
+  obtain kK := keepU U₂ hK
+  refine k s₂ ⟨hw₁.of_rest r₂, h.kp.trans (Kc.of_rest r₃), (h.unch.trans U₂).cover fun w hw => ?_,
+    by rw [kK _ (by simp)]; exact h.ap, by rw [kK _ (by simp)]; exact h.bp, fun e' he' => ?_⟩ r₃
+    (hok.move x₂ y₂ z₂) U₂
+  · rcases List.mem_append.mp hw with hw | hw
+    · exact ⟨w, hw, Nat.le_refl _, Nat.le_refl _⟩
+    · exact hW w hw
+  · obtain ⟨hlt', hok'⟩ := h.ents e' he'
+    exact ⟨hlt', hok'.of_eq (hfar (4096 + 144 * e') (by omega_using []) (by omega_using [hlt']))
+      (hfar (4096 + 144 * e' + 48) (by omega_using []) (by omega_using [hlt']))
+      (hfar (4096 + 144 * e' + 96) (by omega_using []) (by omega_using [hlt']))⟩
+
+/-- `T` to entry `e`, numbered by `t2`: the entries so far are kept. -/
+theorem storeE_ok' {base : Addr} {s₀ s : State} {G Q : Point W} {L : List Nat} (h : BS base s₀ s G Q L)
+    {e : Nat} (he : e < 16) (h1 : s.gpr .t2 = BitVec.ofNat 64 e)
+    (hp : PtOk base s (brainpoolp384r1.pt TX TY TZ) (ent G Q (e / 4) (e % 4))) :
+    WP isa (.block (Cfg.entAt brainpoolp384r1 .t2 ++ Window.Cfg.storeAt brainpoolp384r1 (brainpoolp384r1.pt TX TY TZ))) s
+      fun s' => BS base s₀ s' G Q (e :: L) ∧ Rest [.t0, .t1, .a6] s s' := by
+  have hn := h.ws.nowrap
+  refine entAt_ok brainpoolp384r1 h.ws (by decide) (by decide) (by decide) h1 fun s₁ r₁ h6 m₁ => ?_
+  simp only [show brainpoolp384r1.jt = 4096 from rfl, show brainpoolp384r1.n = 6 from rfl, Nat.reduceMul] at h6
+  obtain hw₁ := h.ws.of_rest r₁
+  obtain sl : ∀ x ∈ [brainpoolp384r1.sl TX, brainpoolp384r1.sl TY, brainpoolp384r1.sl TZ],
+      x % 8 = 0 ∧ x + 8 * brainpoolp384r1.n ≤ 4095 ∧ x + 8 * brainpoolp384r1.n ≤ 4096 := by decide
+  obtain sx := sl (brainpoolp384r1.sl TX) (by simp)
+  obtain sy := sl (brainpoolp384r1.sl TY) (by simp)
+  obtain sz := sl (brainpoolp384r1.sl TZ) (by simp)
+  refine WP.mono (storeAt_ok brainpoolp384r1 hw₁ (J := 4096 + 144 * e) h6 (by omega_using [])
+    (by show 4096 + 144 * e + 144 ≤ 8192; omega_using [he]) (by decide)
+    ⟨sx.1, sx.2.1, by show brainpoolp384r1.sl TX + 8 * brainpoolp384r1.n ≤ 4096 + 144 * e; omega_using [sx]⟩
+    ⟨sy.1, sy.2.1, by show brainpoolp384r1.sl TY + 8 * brainpoolp384r1.n ≤ 4096 + 144 * e; omega_using [sy]⟩
+    ⟨sz.1, sz.2.1, by show brainpoolp384r1.sl TZ + 8 * brainpoolp384r1.n ≤ 4096 + 144 * e; omega_using [sz]⟩)
+    fun s₂ ⟨ex, ey, ez, r₂, O⟩ => ?_
+  simp only [show brainpoolp384r1.n = 6 from rfl, Nat.reduceMul] at ex ey ez O
+  rw [m₁] at ex ey ez O
+  obtain r₃ : Rest [.t0, .t1, .a6] s s₂ := (r₁.mono (by simp)).trans (r₂.mono (by simp))
+  obtain hd : ∀ d, d + 48 ≤ 4095 → wordsVal s₂.mem base d 6 = wordsVal s.mem base d 6 := fun d hd =>
+    O.wordsVal (by omega_using [hd]) (by omega_using [hd])
+  obtain hp' : PtOk base s₂ (brainpoolp384r1.pt TX TY TZ) (ent G Q (e / 4) (e % 4)) :=
+    hp.of_eq (hd _ (by decide)) (hd _ (by decide)) (hd _ (by decide))
+  refine ⟨⟨hw₁.of_rest r₂, h.kp.trans (Kc.of_rest r₃), ?_, ?_, ?_, ?_⟩, r₃⟩
+  · refine (h.unch.trans O.unch).cover fun w hw => ?_
+    rcases List.mem_append.mp hw with hw | hw
+    · exact ⟨w, hw, Nat.le_refl _, Nat.le_refl _⟩
+    · rw [List.mem_singleton] at hw
+      subst hw
+      exact ⟨(4096, 2304), List.mem_cons_of_mem _ (List.mem_cons_of_mem _ List.mem_cons_self),
+        by show 4096 ≤ 4096 + 144 * e; omega_using [], by show 4096 + 144 * e + 144 ≤ 4096 + 2304; omega_using [he]⟩
+  · rw [hd (brainpoolp384r1.sl AP) (by decide)]; exact h.ap
+  · rw [hd (brainpoolp384r1.sl B3P) (by decide)]; exact h.bp
+  · intro e' he'
+    simp only [List.mem_cons] at he'
+    rcases he' with rfl | he'
+    · exact ⟨he, hp.move ex ey ez⟩
+    · obtain ⟨hlt, hok⟩ := h.ents e' he'
+      by_cases hee : e' = e
+      · subst hee
+        exact ⟨hlt, hp.move ex ey ez⟩
+      · have h1 : e' < e ∨ e < e' := by omega_using [hee]
+        refine ⟨hlt, hok.of_eq ?_ ?_ ?_⟩
+        · exact O.wordsVal (d := 4096 + 144 * e') (by rcases h1 with h1 | h1 <;> omega_using [hee]) (by omega_using [hlt])
+        · exact O.wordsVal (d := 4096 + 144 * e' + 48) (by rcases h1 with h1 | h1 <;> omega_using [hee]) (by omega_using [hlt])
+        · exact O.wordsVal (d := 4096 + 144 * e' + 96) (by rcases h1 with h1 | h1 <;> omega_using [hee]) (by omega_using [hlt])
+
+theorem add4 (j : Nat) : BitVec.ofNat 64 j + BitVec.ofNat 64 4 = BitVec.ofNat 64 (j + 4) :=
+  BitVec.ofNat_add_ofNat j 4
+
+theorem andm4 : ∀ e < 16, BitVec.ofNat 64 e &&& BitVec.ofInt 64 (-4) = BitVec.ofNat 64 (4 * (e / 4)) := by decide
+
+theorem and3 : ∀ e < 16, BitVec.ofNat 64 e &&& BitVec.ofInt 64 3 = BitVec.ofNat 64 (e % 4) := by decide
+
+/-- Entry `j + 4 = 4 a + b`, from entries `4 a` and `b`. -/
+theorem mixedAt_ok (hL : Law W) {base : Addr} {s₀ s : State} {G Q : Point W} (hG : onCurve W G = true)
+    (hQ : onCurve W Q = true) {j : Nat} (hj : j ≤ 11)
+    (h : BS base s₀ s G Q (Lj j)) (h1 : s.gpr .s1 = BitVec.ofNat 64 j) :
+    WP isa (Cfg.mixedAt brainpoolp384r1) s fun s' => BS base s₀ s' G Q ((j + 4) :: Lj j) ∧
+      s'.gpr .s1 = BitVec.ofNat 64 j := by
+  have hn := h.ws.nowrap
+  obtain ha : 4 * ((j + 4) / 4) ∈ Lj j := (by decide : ∀ j < 12, 4 * ((j + 4) / 4) ∈ Lj j) j (by omega_using [hj])
+  obtain hbm : (j + 4) % 4 ∈ Lj j := (by decide : ∀ j < 12, (j + 4) % 4 ∈ Lj j) j (by omega_using [hj])
+  rw [Cfg.mixedAt]
+  refine WP.seq ?_
+  simp only [List.append_assoc, List.cons_append, List.nil_append]
+  refine wp_addi (imm := 4) (by decide) fun s₁ u₁ => wp_andi (by decide) fun s₂ u₂ => ?_
+  obtain t3₂ : s₂.gpr .t3 = BitVec.ofNat 64 (4 * ((j + 4) / 4)) := by
+    rw [u₂.gpr, u₁.gpr, h1, add4 j, andm4 _ (by omega_using [hj])]
+  obtain h₂ : BS base s₀ s₂ G Q (Lj j) :=
+    (h.of_rest (u₁.rest (ws := [.t2]) (by decide)) (by decide) u₁.mem).of_rest (u₂.rest (ws := [.t3]) (by decide))
+      (by decide) u₂.mem
+  obtain c₂ : s₂.gpr .s1 = BitVec.ofNat 64 j := by rw [u₂.other .s1 (by decide), u₁.other .s1 (by decide), h1]
+  refine load_ok' h₂ ha (by decide) t3₂ ldOk_g2 fun s₃ h₃ r₃ pG₃ U₃ => ?_
+  rw [show 4 * ((j + 4) / 4) / 4 = (j + 4) / 4 by omega_using [], show 4 * ((j + 4) / 4) % 4 = 0 by omega_using [],
+    ent_a0] at pG₃
+  obtain c₃ : s₃.gpr .s1 = BitVec.ofNat 64 j := by rw [r₃.gpr _ (by decide), c₂]
+  refine wp_addi (imm := 4) (by decide) fun s₄ u₄ => wp_andi (by decide) fun s₅ u₅ => ?_
+  obtain t3₅ : s₅.gpr .t3 = BitVec.ofNat 64 ((j + 4) % 4) := by
+    rw [u₅.gpr, u₄.gpr, c₃, add4 j, and3 _ (by omega_using [hj])]
+  obtain h₅ : BS base s₀ s₅ G Q (Lj j) :=
+    (h₃.of_rest (u₄.rest (ws := [.t2]) (by decide)) (by decide) u₄.mem).of_rest (u₅.rest (ws := [.t3]) (by decide))
+      (by decide) u₅.mem
+  obtain c₅ : s₅.gpr .s1 = BitVec.ofNat 64 j := by rw [u₅.other .s1 (by decide), u₄.other .s1 (by decide), c₃]
+  obtain pG₅ : PtOk base s₅ (Cfg.gPt brainpoolp384r1 2) (mul ((j + 4) / 4) G) :=
+    pG₃.of_eq (by rw [u₅.mem, u₄.mem]) (by rw [u₅.mem, u₄.mem]) (by rw [u₅.mem, u₄.mem])
+  rw [← List.append_nil (Cfg.loadAt brainpoolp384r1 (Cfg.qPt brainpoolp384r1 2))]
+  refine load_ok' h₅ hbm (by decide) t3₅ ldOk_q2 fun s₆ h₆ r₆ pQ₆ U₆ => WP.block_nil ?_
+  rw [show (j + 4) % 4 / 4 = 0 by omega_using [], Nat.mod_mod, ent_0b] at pQ₆
+  obtain kG := keepU U₆ (D := [brainpoolp384r1.sl G2X, brainpoolp384r1.sl G2Y, brainpoolp384r1.sl G2Z]) (by decide)
+  obtain pG₆ : PtOk base s₆ (Cfg.gPt brainpoolp384r1 2) (mul ((j + 4) / 4) G) :=
+    pG₅.of_eq (kG _ (by decide)) (kG _ (by decide)) (kG _ (by decide))
+  obtain c₆ : s₆.gpr .s1 = BitVec.ofNat 64 j := by rw [r₆.gpr _ (by decide), c₅]
+  obtain ⟨hA, hsl⟩ := apart_mixed (a := 2) (b := 2) (by decide) (by decide)
+  refine WP.seq (WP.mono (add_ok' hL h₆ hA hsl (by decide) (hL.onCurve_mul hG _) (hL.onCurve_mul hQ _) pG₆ pQ₆)
+    fun s₇ ⟨h₇, ok₇, _, K₇⟩ => ?_)
+  obtain c₇ : s₇.gpr .s1 = BitVec.ofNat 64 j := by rw [K₇.gpr _ (by decide), c₆]
+  refine wp_addi (imm := 4) (by decide) fun s₈ u₈ => ?_
+  obtain t2₈ : s₈.gpr .t2 = BitVec.ofNat 64 (j + 4) := by rw [u₈.gpr, c₇, add4 j]
+  obtain h₈ : BS base s₀ s₈ G Q (Lj j) := h₇.of_rest (u₈.rest (ws := [.t2]) (by decide)) (by decide) u₈.mem
+  obtain ok₈ : PtOk base s₈ (brainpoolp384r1.pt TX TY TZ) (ent G Q ((j + 4) / 4) ((j + 4) % 4)) :=
+    ok₇.of_eq (by rw [u₈.mem]) (by rw [u₈.mem]) (by rw [u₈.mem])
+  refine WP.mono (storeE_ok' h₈ (by omega_using [hj]) t2₈ ok₈) fun s₉ ⟨h₉, r₉⟩ => ⟨h₉, ?_⟩
+  rw [r₉.gpr _ (by decide), u₈.other .s1 (by decide), c₇]
+
+/-- One step of the loop, for `s1 = j`. -/
+theorem mixStep_ok (hL : Law W) {base : Addr} {s₀ s : State} {G Q : Point W} (hG : onCurve W G = true)
+    (hQ : onCurve W Q = true) {j : Nat} (hj1 : 1 ≤ j) (hj : j ≤ 11)
+    (h : BS base s₀ s G Q (Lj j)) (h1 : s.gpr .s1 = BitVec.ofNat 64 j) :
+    WP isa (Cfg.mixStep brainpoolp384r1) s fun s' => BS base s₀ s' G Q (Lj (j - 1)) ∧
+      s'.gpr .s1 = BitVec.ofNat 64 (j - 1) := by
+  rw [Cfg.mixStep]
+  refine WP.seq (wp_addi (imm := 4) (by decide) fun s₁ u₁ => wp_andi (by decide) fun s₂ u₂ => WP.block_nil ?_)
+  obtain t2₂ : s₂.gpr .t2 = BitVec.ofNat 64 ((j + 4) % 4) := by
+    rw [u₂.gpr, u₁.gpr, h1, add4 j, and3 _ (by omega_using [hj])]
+  obtain h₂ : BS base s₀ s₂ G Q (Lj j) :=
+    (h.of_rest (u₁.rest (ws := [.t2]) (by decide)) (by decide) u₁.mem).of_rest (u₂.rest (ws := [.t2]) (by decide))
+      (by decide) u₂.mem
+  obtain c₂ : s₂.gpr .s1 = BitVec.ofNat 64 j := by rw [u₂.other .s1 (by decide), u₁.other .s1 (by decide), h1]
+  refine WP.seq (WP.mono (?_ : WP isa (.ite _ _ _) s₂ fun s' => BS base s₀ s' G Q (Lj (j - 1)) ∧
+      s'.gpr .s1 = BitVec.ofNat 64 j) fun s₃ ⟨h₃, c₃⟩ =>
+    wp_decCounter hj1 c₃ fun s₄ u₄ => WP.block_nil ⟨h₃.of_rest (u₄.rest (ws := [.s1]) (by decide)) (by decide)
+      u₄.mem, u₄.gpr⟩)
+  refine WP.ite _ (eval_zero_ofNat s₂ .t2 (Nat.lt_of_lt_of_le (Nat.mod_lt _ (by decide)) (by decide)) t2₂)
+    (fun hz => WP.block_nil ⟨h₂.sub fun e he => ?_, c₂⟩)
+    (fun hz => WP.mono (mixedAt_ok hL hG hQ hj h₂ c₂) fun s' ⟨h', c'⟩ =>
+      ⟨h'.sub fun e he => ?_, c'⟩)
+  · exact (by decide : ∀ j < 12, 1 ≤ j → (j + 4) % 4 = 0 → ∀ e ∈ Lj (j - 1), e ∈ Lj j) j (by omega_using [hj]) hj1
+      (of_decide_eq_true hz) e he
+  · exact (by decide : ∀ j < 12, 1 ≤ j → (j + 4) % 4 ≠ 0 → ∀ e ∈ Lj (j - 1), e ∈ (j + 4) :: Lj j) j
+      (by omega_using [hj]) hj1 (of_decide_eq_false hz) e he
+
 /-- The table, from `G` and `Q` in slots. -/
 theorem build_ok (hL : Law W) {base : Addr} {s : State} {Q : Point W} (hp : JPre base s Q) :
-    WP isa (Cfg.build brainpoolp384r1) s fun s' =>
-      Kp s s' ∧ Unch base buildW s.mem s'.mem ∧ JTab base s' (Spec.Weierstrass.G W) Q := by
+    WP isa (Cfg.buildL brainpoolp384r1) s fun s' =>
+      Kc s s' ∧ Unch base buildW s.mem s'.mem ∧ JTab base s' (Spec.Weierstrass.G W) Q := by
   have hw := hp.ws
   obtain hp0 : 0 < W.p := by decide
   generalize hGG : Spec.Weierstrass.G W = G
@@ -493,8 +659,8 @@ theorem build_ok (hL : Law W) {base : Addr} {s : State} {Q : Point W} (hp : JPre
     rw [h1, mul_one', ← hp.q]
     exact rep_affine' hL _ _
   obtain h0 : BS base s s G Q [] :=
-    ⟨hw, Kp.refl s, Unch.refl _ _ _, hp.ap, hp.bp, fun _ h => absurd h (List.not_mem_nil)⟩
-  rw [Cfg.build]
+    ⟨hw, Kc.refl s, Unch.refl _ _ _, hp.ap, hp.bp, fun _ h => absurd h (List.not_mem_nil)⟩
+  rw [Cfg.buildL]
   refine first3_ok h0 pO ((ent_a0 G Q 1).symm ▸ pG) ((ent_0b G Q 1).symm ▸ pQ) fun s₃ h₃ k₃ => ?_
   obtain pG₃ := pG.of_eq (k₃ _ (by decide)) (k₃ _ (by decide)) (k₃ _ (by decide))
   obtain pQ₃ := pQ.of_eq (k₃ _ (by decide)) (k₃ _ (by decide)) (k₃ _ (by decide))
@@ -509,27 +675,14 @@ theorem build_ok (hL : Law W) {base : Addr} {s : State} {Q : Point W} (hp : JPre
     (D := [brainpoolp384r1.sl GX, brainpoolp384r1.sl GY, brainpoolp384r1.sl ONEP, brainpoolp384r1.sl G2X, brainpoolp384r1.sl G2Y, brainpoolp384r1.sl G2Z,
       brainpoolp384r1.sl G3X, brainpoolp384r1.sl G3Y, brainpoolp384r1.sl G3Z])
     (by decide) (ent_0b G Q 2) (ent_0b G Q 3) pQ₇ fun s₁₁ h₁₁ q1 q2 q3 k₁₁ => ?_
-  obtain hgs : ∀ a ∈ [1, 2, 3], PtOk base s₁₁ (Cfg.gPt brainpoolp384r1 a) (mul a G) := by
-    intro a ha
-    simp only [List.mem_cons, List.not_mem_nil, or_false] at ha
-    rcases ha with rfl | rfl | rfl
-    · exact g1.of_eq (k₁₁ _ (by decide)) (k₁₁ _ (by decide)) (k₁₁ _ (by decide))
-    · exact g2.of_eq (k₁₁ _ (by decide)) (k₁₁ _ (by decide)) (k₁₁ _ (by decide))
-    · exact g3.of_eq (k₁₁ _ (by decide)) (k₁₁ _ (by decide)) (k₁₁ _ (by decide))
-  obtain hqs : ∀ b ∈ [1, 2, 3], PtOk base s₁₁ (Cfg.qPt brainpoolp384r1 b) (mul b Q) := by
-    intro b hb
-    simp only [List.mem_cons, List.not_mem_nil, or_false] at hb
-    rcases hb with rfl | rfl | rfl
-    exacts [q1, q2, q3]
-  -- The nine.
-  have hl : (List.range 3).flatMap (fun a => (List.range 3).map fun b => Cfg.mixed brainpoolp384r1 (a + 1) (b + 1)) =
-      ([(1, 1), (1, 2), (1, 3), (2, 1), (2, 2), (2, 3), (3, 1), (3, 2), (3, 3)] : List (Nat × Nat)).map
-        fun ab => Cfg.mixed brainpoolp384r1 ab.1 ab.2 := rfl
-  rw [hl]
-  refine WP.mono (mixeds_ok hL hG hQ _ (by decide) (by decide) h₁₁ hgs hqs) fun s' h' => ⟨h'.kp, h'.unch, ?_⟩
-  intro e he
-  exact (h'.ents e ((by decide : ∀ e < 16, e ∈ ((([(1, 1), (1, 2), (1, 3), (2, 1), (2, 2), (2, 3), (3, 1), (3, 2),
-    (3, 3)] : List (Nat × Nat)).map fun ab => 4 * ab.1 + ab.2).reverse ++ [3, 2, 12, 8, 1, 4, 0])) e he)).2
+  -- The nine, by the loop.
+  refine WP.seq (wp_li (imm := 11) (by decide) fun s₁₂ u₁₂ => WP.block_nil ?_)
+  obtain h₁₂ : BS base s s₁₂ G Q (Lj 11) :=
+    (h₁₁.of_rest (u₁₂.rest (ws := [.s1]) (by decide)) (by decide) u₁₂.mem).sub (by decide)
+  refine countLoop_ok (Inv := fun j s' => BS base s s' G Q (Lj j) ∧ s'.gpr .s1 = BitVec.ofNat 64 j) (n := 11)
+    (fun j s' hi => hi.2) (fun j s' h1 h2 hi => mixStep_ok hL hG hQ h1 h2 hi.1 hi.2) (fun s' hi => ?_) (by decide)
+    (by decide) ⟨h₁₂, u₁₂.gpr⟩
+  exact ⟨hi.1.kp, hi.1.unch, fun e he => (hi.1.ents e ((by decide : ∀ e < 16, e ∈ Lj 0) e he)).2⟩
 
 /-- The registers `select` writes. -/
 abbrev selRegs : List Reg := [.t0, .t1, .t2, .t3, .t4, .t5, .t6, .a0, .a1, .a2, .a3, .a4]
