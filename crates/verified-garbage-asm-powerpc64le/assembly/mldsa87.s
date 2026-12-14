@@ -4028,6 +4028,8 @@ vg_mldsa87_sign:
 	li %r0, 0
 	stdu %r1, -192(%r1)
 	addi %r12, %r1, 32
+	li %r11, 2
+20:
 	std %r0, 0(%r12)
 	std %r0, 8(%r12)
 	std %r0, 16(%r12)
@@ -4036,18 +4038,14 @@ vg_mldsa87_sign:
 	std %r0, 40(%r12)
 	std %r0, 48(%r12)
 	std %r0, 56(%r12)
-	std %r0, 64(%r12)
-	std %r0, 72(%r12)
-	std %r0, 80(%r12)
-	std %r0, 88(%r12)
-	std %r0, 96(%r12)
-	std %r0, 104(%r12)
-	std %r0, 112(%r12)
-	std %r0, 120(%r12)
-	std %r0, 128(%r12)
-	std %r0, 136(%r12)
-	std %r0, 144(%r12)
-	std %r0, 152(%r12)
+	addi %r12, %r12, 64
+	addi %r11, %r11, -1
+	cmpldi %cr0, %r11, 0
+	bne %cr0, 20b
+	std %r0, 0(%r12)
+	std %r0, 8(%r12)
+	std %r0, 16(%r12)
+	std %r0, 24(%r12)
 	addi %r1, %r1, 192
 	rldicr %r3, %r3, 32, 31
 	rldicl %r3, %r3, 32, 32
@@ -4108,6 +4106,8 @@ vg_mldsa87_sign_prepared:
 	li %r0, 0
 	stdu %r1, -192(%r1)
 	addi %r12, %r1, 32
+	li %r11, 2
+20:
 	std %r0, 0(%r12)
 	std %r0, 8(%r12)
 	std %r0, 16(%r12)
@@ -4116,18 +4116,14 @@ vg_mldsa87_sign_prepared:
 	std %r0, 40(%r12)
 	std %r0, 48(%r12)
 	std %r0, 56(%r12)
-	std %r0, 64(%r12)
-	std %r0, 72(%r12)
-	std %r0, 80(%r12)
-	std %r0, 88(%r12)
-	std %r0, 96(%r12)
-	std %r0, 104(%r12)
-	std %r0, 112(%r12)
-	std %r0, 120(%r12)
-	std %r0, 128(%r12)
-	std %r0, 136(%r12)
-	std %r0, 144(%r12)
-	std %r0, 152(%r12)
+	addi %r12, %r12, 64
+	addi %r11, %r11, -1
+	cmpldi %cr0, %r11, 0
+	bne %cr0, 20b
+	std %r0, 0(%r12)
+	std %r0, 8(%r12)
+	std %r0, 16(%r12)
+	std %r0, 24(%r12)
 	addi %r1, %r1, 192
 	rldicr %r3, %r3, 32, 31
 	rldicl %r3, %r3, 32, 32
@@ -4186,6 +4182,8 @@ vg_mldsa87_sign_message:
 	li %r0, 0
 	stdu %r1, -240(%r1)
 	addi %r12, %r1, 32
+	li %r11, 3
+20:
 	std %r0, 0(%r12)
 	std %r0, 8(%r12)
 	std %r0, 16(%r12)
@@ -4194,24 +4192,12 @@ vg_mldsa87_sign_message:
 	std %r0, 40(%r12)
 	std %r0, 48(%r12)
 	std %r0, 56(%r12)
-	std %r0, 64(%r12)
-	std %r0, 72(%r12)
-	std %r0, 80(%r12)
-	std %r0, 88(%r12)
-	std %r0, 96(%r12)
-	std %r0, 104(%r12)
-	std %r0, 112(%r12)
-	std %r0, 120(%r12)
-	std %r0, 128(%r12)
-	std %r0, 136(%r12)
-	std %r0, 144(%r12)
-	std %r0, 152(%r12)
-	std %r0, 160(%r12)
-	std %r0, 168(%r12)
-	std %r0, 176(%r12)
-	std %r0, 184(%r12)
-	std %r0, 192(%r12)
-	std %r0, 200(%r12)
+	addi %r12, %r12, 64
+	addi %r11, %r11, -1
+	cmpldi %cr0, %r11, 0
+	bne %cr0, 20b
+	std %r0, 0(%r12)
+	std %r0, 8(%r12)
 	addi %r1, %r1, 240
 	rldicr %r3, %r3, 32, 31
 	rldicl %r3, %r3, 32, 32
@@ -4270,6 +4256,8 @@ vg_mldsa87_sign_message_prepared:
 	li %r0, 0
 	stdu %r1, -240(%r1)
 	addi %r12, %r1, 32
+	li %r11, 3
+20:
 	std %r0, 0(%r12)
 	std %r0, 8(%r12)
 	std %r0, 16(%r12)
@@ -4278,24 +4266,12 @@ vg_mldsa87_sign_message_prepared:
 	std %r0, 40(%r12)
 	std %r0, 48(%r12)
 	std %r0, 56(%r12)
-	std %r0, 64(%r12)
-	std %r0, 72(%r12)
-	std %r0, 80(%r12)
-	std %r0, 88(%r12)
-	std %r0, 96(%r12)
-	std %r0, 104(%r12)
-	std %r0, 112(%r12)
-	std %r0, 120(%r12)
-	std %r0, 128(%r12)
-	std %r0, 136(%r12)
-	std %r0, 144(%r12)
-	std %r0, 152(%r12)
-	std %r0, 160(%r12)
-	std %r0, 168(%r12)
-	std %r0, 176(%r12)
-	std %r0, 184(%r12)
-	std %r0, 192(%r12)
-	std %r0, 200(%r12)
+	addi %r12, %r12, 64
+	addi %r11, %r11, -1
+	cmpldi %cr0, %r11, 0
+	bne %cr0, 20b
+	std %r0, 0(%r12)
+	std %r0, 8(%r12)
 	addi %r1, %r1, 240
 	rldicr %r3, %r3, 32, 31
 	rldicl %r3, %r3, 32, 32
@@ -4363,6 +4339,8 @@ vg_mldsa87_sign_message_deterministic:
 	li %r0, 0
 	stdu %r1, -240(%r1)
 	addi %r12, %r1, 32
+	li %r11, 3
+20:
 	std %r0, 0(%r12)
 	std %r0, 8(%r12)
 	std %r0, 16(%r12)
@@ -4371,24 +4349,12 @@ vg_mldsa87_sign_message_deterministic:
 	std %r0, 40(%r12)
 	std %r0, 48(%r12)
 	std %r0, 56(%r12)
-	std %r0, 64(%r12)
-	std %r0, 72(%r12)
-	std %r0, 80(%r12)
-	std %r0, 88(%r12)
-	std %r0, 96(%r12)
-	std %r0, 104(%r12)
-	std %r0, 112(%r12)
-	std %r0, 120(%r12)
-	std %r0, 128(%r12)
-	std %r0, 136(%r12)
-	std %r0, 144(%r12)
-	std %r0, 152(%r12)
-	std %r0, 160(%r12)
-	std %r0, 168(%r12)
-	std %r0, 176(%r12)
-	std %r0, 184(%r12)
-	std %r0, 192(%r12)
-	std %r0, 200(%r12)
+	addi %r12, %r12, 64
+	addi %r11, %r11, -1
+	cmpldi %cr0, %r11, 0
+	bne %cr0, 20b
+	std %r0, 0(%r12)
+	std %r0, 8(%r12)
 	addi %r1, %r1, 240
 	rldicr %r3, %r3, 32, 31
 	rldicl %r3, %r3, 32, 32
@@ -4456,6 +4422,8 @@ vg_mldsa87_sign_message_prepared_deterministic:
 	li %r0, 0
 	stdu %r1, -240(%r1)
 	addi %r12, %r1, 32
+	li %r11, 3
+20:
 	std %r0, 0(%r12)
 	std %r0, 8(%r12)
 	std %r0, 16(%r12)
@@ -4464,24 +4432,12 @@ vg_mldsa87_sign_message_prepared_deterministic:
 	std %r0, 40(%r12)
 	std %r0, 48(%r12)
 	std %r0, 56(%r12)
-	std %r0, 64(%r12)
-	std %r0, 72(%r12)
-	std %r0, 80(%r12)
-	std %r0, 88(%r12)
-	std %r0, 96(%r12)
-	std %r0, 104(%r12)
-	std %r0, 112(%r12)
-	std %r0, 120(%r12)
-	std %r0, 128(%r12)
-	std %r0, 136(%r12)
-	std %r0, 144(%r12)
-	std %r0, 152(%r12)
-	std %r0, 160(%r12)
-	std %r0, 168(%r12)
-	std %r0, 176(%r12)
-	std %r0, 184(%r12)
-	std %r0, 192(%r12)
-	std %r0, 200(%r12)
+	addi %r12, %r12, 64
+	addi %r11, %r11, -1
+	cmpldi %cr0, %r11, 0
+	bne %cr0, 20b
+	std %r0, 0(%r12)
+	std %r0, 8(%r12)
 	addi %r1, %r1, 240
 	rldicr %r3, %r3, 32, 31
 	rldicl %r3, %r3, 32, 32
@@ -4542,6 +4498,8 @@ vg_mldsa87_verify:
 	li %r0, 0
 	stdu %r1, -192(%r1)
 	addi %r12, %r1, 32
+	li %r11, 2
+20:
 	std %r0, 0(%r12)
 	std %r0, 8(%r12)
 	std %r0, 16(%r12)
@@ -4550,18 +4508,14 @@ vg_mldsa87_verify:
 	std %r0, 40(%r12)
 	std %r0, 48(%r12)
 	std %r0, 56(%r12)
-	std %r0, 64(%r12)
-	std %r0, 72(%r12)
-	std %r0, 80(%r12)
-	std %r0, 88(%r12)
-	std %r0, 96(%r12)
-	std %r0, 104(%r12)
-	std %r0, 112(%r12)
-	std %r0, 120(%r12)
-	std %r0, 128(%r12)
-	std %r0, 136(%r12)
-	std %r0, 144(%r12)
-	std %r0, 152(%r12)
+	addi %r12, %r12, 64
+	addi %r11, %r11, -1
+	cmpldi %cr0, %r11, 0
+	bne %cr0, 20b
+	std %r0, 0(%r12)
+	std %r0, 8(%r12)
+	std %r0, 16(%r12)
+	std %r0, 24(%r12)
 	addi %r1, %r1, 192
 	rldicr %r3, %r3, 32, 31
 	rldicl %r3, %r3, 32, 32
@@ -4622,6 +4576,8 @@ vg_mldsa87_verify_prepared:
 	li %r0, 0
 	stdu %r1, -192(%r1)
 	addi %r12, %r1, 32
+	li %r11, 2
+20:
 	std %r0, 0(%r12)
 	std %r0, 8(%r12)
 	std %r0, 16(%r12)
@@ -4630,18 +4586,14 @@ vg_mldsa87_verify_prepared:
 	std %r0, 40(%r12)
 	std %r0, 48(%r12)
 	std %r0, 56(%r12)
-	std %r0, 64(%r12)
-	std %r0, 72(%r12)
-	std %r0, 80(%r12)
-	std %r0, 88(%r12)
-	std %r0, 96(%r12)
-	std %r0, 104(%r12)
-	std %r0, 112(%r12)
-	std %r0, 120(%r12)
-	std %r0, 128(%r12)
-	std %r0, 136(%r12)
-	std %r0, 144(%r12)
-	std %r0, 152(%r12)
+	addi %r12, %r12, 64
+	addi %r11, %r11, -1
+	cmpldi %cr0, %r11, 0
+	bne %cr0, 20b
+	std %r0, 0(%r12)
+	std %r0, 8(%r12)
+	std %r0, 16(%r12)
+	std %r0, 24(%r12)
 	addi %r1, %r1, 192
 	rldicr %r3, %r3, 32, 31
 	rldicl %r3, %r3, 32, 32
@@ -4809,6 +4761,8 @@ vg_mldsa87_verify_message_cached:
 	li %r0, 0
 	stdu %r1, -192(%r1)
 	addi %r12, %r1, 32
+	li %r11, 2
+22:
 	std %r0, 0(%r12)
 	std %r0, 8(%r12)
 	std %r0, 16(%r12)
@@ -4817,18 +4771,14 @@ vg_mldsa87_verify_message_cached:
 	std %r0, 40(%r12)
 	std %r0, 48(%r12)
 	std %r0, 56(%r12)
-	std %r0, 64(%r12)
-	std %r0, 72(%r12)
-	std %r0, 80(%r12)
-	std %r0, 88(%r12)
-	std %r0, 96(%r12)
-	std %r0, 104(%r12)
-	std %r0, 112(%r12)
-	std %r0, 120(%r12)
-	std %r0, 128(%r12)
-	std %r0, 136(%r12)
-	std %r0, 144(%r12)
-	std %r0, 152(%r12)
+	addi %r12, %r12, 64
+	addi %r11, %r11, -1
+	cmpldi %cr0, %r11, 0
+	bne %cr0, 22b
+	std %r0, 0(%r12)
+	std %r0, 8(%r12)
+	std %r0, 16(%r12)
+	std %r0, 24(%r12)
 	addi %r1, %r1, 192
 	rldicr %r3, %r3, 32, 31
 	rldicl %r3, %r3, 32, 32
@@ -4996,6 +4946,8 @@ vg_mldsa87_verify_message_prepared:
 	li %r0, 0
 	stdu %r1, -192(%r1)
 	addi %r12, %r1, 32
+	li %r11, 2
+22:
 	std %r0, 0(%r12)
 	std %r0, 8(%r12)
 	std %r0, 16(%r12)
@@ -5004,18 +4956,14 @@ vg_mldsa87_verify_message_prepared:
 	std %r0, 40(%r12)
 	std %r0, 48(%r12)
 	std %r0, 56(%r12)
-	std %r0, 64(%r12)
-	std %r0, 72(%r12)
-	std %r0, 80(%r12)
-	std %r0, 88(%r12)
-	std %r0, 96(%r12)
-	std %r0, 104(%r12)
-	std %r0, 112(%r12)
-	std %r0, 120(%r12)
-	std %r0, 128(%r12)
-	std %r0, 136(%r12)
-	std %r0, 144(%r12)
-	std %r0, 152(%r12)
+	addi %r12, %r12, 64
+	addi %r11, %r11, -1
+	cmpldi %cr0, %r11, 0
+	bne %cr0, 22b
+	std %r0, 0(%r12)
+	std %r0, 8(%r12)
+	std %r0, 16(%r12)
+	std %r0, 24(%r12)
 	addi %r1, %r1, 192
 	rldicr %r3, %r3, 32, 31
 	rldicl %r3, %r3, 32, 32

@@ -149,7 +149,11 @@ bne %cr0, 22b
 bne %cr0, 224b
 .base64 "2AF+6AAEgDjwAb7o+AHe6AAA/zg="
 bl {vg_argon2_hprime}
-.base64 "aAAe6KYDCHxwAJ7reAC+64gA/uuAAN7rUAEhOAAAADiB/iH4IACBOQAADPgIAAz4EAAM+BgADPggAAz4KAAM+DAADPg4AAz4QAAM+EgADPhQAAz4WAAM+GAADPhoAAz4cAAM+HgADPiAAAz4iAAM+JAADPiYAAz4oAAM+KgADPiwAAz4uAAM+MAADPjIAAz40AAM+NgADPjgAAz46AAM+PAADPj4AAz4AAEM+AgBDPgQAQz4GAEM+CABDPgoAQz4MAEM+DgBDPhAAQz4SAEM+FABDPhYAQz4gAEhOAAAYDgAAIA4AACgOAAAwDgAAOA4AAAAOQAAIDkAAEA5AABgOQAAgDkgAIBO""#,
+.base64 "aAAe6KYDCHxwAJ7reAC+64gA/uuAAN7rUAEhOAAAADiB/iH4IACBOQUAYDk="
+225:
+.base64 "AAAM+AgADPgQAAz4GAAM+CAADPgoAAz4MAAM+DgADPhAAIw5//9rOQAAKyg="
+bne %cr0, 225b
+.base64 "AAAM+AgADPgQAAz4GAAM+IABITgAAGA4AACAOAAAoDgAAMA4AADgOAAAADkAACA5AABAOQAAYDkAAIA5IACATg==""#,
         vg_blake2b_init_core = sym super::blake2b::vg_blake2b_init_core::vg_blake2b_init_core,
         vg_blake2b_update_scratch = sym super::blake2b::vg_blake2b_update_scratch::vg_blake2b_update_scratch,
         vg_blake2b_finalize_scratch = sym super::blake2b::vg_blake2b_finalize_scratch::vg_blake2b_finalize_scratch,

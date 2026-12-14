@@ -33,7 +33,7 @@ theorem scrubAll_ok {k : Contract isa} {c : Prog isa} {rb : Nat} {cl : Clear} (h
     ∀ s, k.pre s → ∃ t s', Exec isa (scrubAll rb 0 cl c) s t s' ∧ abiPreserved s s' ∧ k.post s s' := by
   intro s hs
   obtain ⟨t, u, he, ha, hq⟩ := hok s hs
-  have e := tail_run (rb := rb) (cs := chunks 0) (cl := cl) (chunks_ok (by decide) (.inl rfl))
+  have e := tail_run (rb := rb) (lp := false) (cs := chunks 0) (cl := cl) (chunks_ok (by decide) (.inl rfl))
     (chunks_zero ▸ hwf) u (by rw [chunks_zero]; exact Nat.zero_le _)
   refine ⟨_, _, .seq he e, ⟨fun r hr => ?_, ha.2.1, ha.2.2⟩, hpost s u _ hq ?_⟩
   · have hz := Clear.not_zeroes hwf (.inl hr)
@@ -50,7 +50,7 @@ theorem scrubAll_ct {k : Contract isa} {c : Prog isa} {rb : Nat} {cl : Clear} (h
     ConstantTime isa k.pre k.pub (scrubAll rb 0 cl c) := by
   have tl : ∀ u t' u', Exec isa (scrubTail rb (chunks 0) cl) u t' u' → t' = [] := by
     intro u t' u' e
-    have e' := tail_run (rb := rb) (cs := chunks 0) (cl := cl) (chunks_ok (by decide) (.inl rfl))
+    have e' := tail_run (rb := rb) (lp := false) (cs := chunks 0) (cl := cl) (chunks_ok (by decide) (.inl rfl))
       (chunks_zero ▸ hwf) u (by rw [chunks_zero]; exact Nat.zero_le _)
     rw [(Exec.det e e').1, chunks_zero]; rfl
   intro s₁ s₂ t₁ t₂ s₁' s₂' h₁ h₂ hp e₁ e₂

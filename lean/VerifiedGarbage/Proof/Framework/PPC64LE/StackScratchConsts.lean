@@ -62,7 +62,7 @@ section
 variable {sig : Sig} {nm : String} {e : Elem} {n : Nat}
   {c₀ : String × List (BitVec 64)} {cs : List (String × List (BitVec 64))}
   {pre : Curry (sig.words abi.ptrBits) (Mem → Prop)} {post : sig.Post abi.ptrBits} {wa : Bool}
-  {stack bytes words : Nat}
+  {stack bytes words : Nat} {lp : Bool}
 
 @[simp] theorem narrow_syms (s : State) : (narrow sig e n bytes s).syms = s.syms := rfl
 
@@ -196,7 +196,7 @@ theorem Verified.stackScratchWipedC {c : Prog isa}
     (hsat : ∃ s, (sig.contract (abi.withConsts (c₀ :: cs)) pre post wa (stack + bytes)).pre s)
     (hl : Sig.noLists sig.params = true := by decide) :
     Verified target
-      (withStackScratchWiped bytes (argRegs.getD (sig.words abi.ptrBits).length .r3) words c)
+      (withStackScratchWiped bytes (argRegs.getD (sig.words abi.ptrBits).length .r3) words c lp)
       (sig.contract (abi.withConsts (c₀ :: cs)) pre post wa (stack + bytes)) := by
   obtain ⟨hcor, hct, -⟩ := h
   have hlen := regArgs_length sig
@@ -230,8 +230,8 @@ theorem Verified.stackScratchWipedC {c : Prog isa}
         (narrow sig e n bytes s) s₃ ∧
       Frame [⟨s.sp - BitVec.ofNat 64 bytes + 32, n * e.size⟩] s₃.mem s₄.mem ∧
       s₃.sp = s.sp - BitVec.ofNat 64 bytes ∧
-      Exec isa (withStackScratchWiped bytes (argRegs.getD (sig.words abi.ptrBits).length .r3) words c) s
-        (.addr (s.sp - BitVec.ofNat 64 bytes) :: (t ++ wipeTr (s₃.sp + 32) words))
+      Exec isa (withStackScratchWiped bytes (argRegs.getD (sig.words abi.ptrBits).length .r3) words c lp) s
+        (.addr (s.sp - BitVec.ofNat 64 bytes) :: (t ++ wipeTr lp (s₃.sp + 32) words))
         (popState bytes s s₄) ∧
       abiPreserved s (popState bytes s s₄) ∧ Frame [⟨s.sp - BitVec.ofNat 64 bytes, bytes⟩] s₄.mem (popState bytes s s₄).mem ∧
       (popState bytes s s₄).gpr .r3 = s₃.gpr .r3 := by
@@ -240,25 +240,30 @@ theorem Verified.stackScratchWipedC {c : Prog isa}
     have hsp₃ : s₃.sp = s.sp - BitVec.ofNat 64 bytes := ha.2.1.trans (narrow_sp s)
     have hwr₃ : s₃.wr = (narrow sig e n bytes s).wr := (Exec.rdwr he).2.1
     have hspb : bytes ≤ s.sp.toNat := by have := sp_of_preK hk hl hs; omega_using [this]
-    obtain ⟨m', hblk, hfr⟩ := wipe_run (n * e.size) s₃ words
+    obtain ⟨g, gr, -, hblk⟩ := wipe_run lp (n * e.size) s₃ words
       (by rw [hwr₃, narrow_wr, hsp₃]; simp) (by omega_using [hb, hw]) (by omega_using [hb]) (by
         have hlt := s.sp.isLt
         rw [hsp₃, show (32 : Addr) = BitVec.ofNat 64 32 from rfl, Scrub.toNat_add_ofNat _ _ (by
           rw [Scrub.toNat_sub_ofNat _ _ (by omega_using [hspb])]; omega_using [hspb, hb, hlt]),
           Scrub.toNat_sub_ofNat _ _ (by omega_using [hspb])]
         omega_using [hspb, hb, hlt])
-    rw [hsp₃] at hfr
-    have he' := Exec.seq he (Exec.block hblk)
+    have hfr : Frame [⟨s.sp - BitVec.ofNat 64 bytes + 32, n * e.size⟩] s₃.mem
+        (Scrub.zeroOn (s₃.sp + 32) 0 (8 * words) s₃.mem) := by
+      have := wipe_frame s₃ words (n * e.size) (by omega_using [hb, hw])
+      rw [hsp₃] at this ⊢; exact this
+    have he' := Exec.seq he hblk
     have ha' : abiPreserved (narrow sig e n bytes s)
-        { wipeRegs s₃ words with mem := m' } := by
+        { s₃ with gpr := g, mem := Scrub.zeroOn (s₃.sp + 32) 0 (8 * words) s₃.mem } := by
       refine ⟨fun q hq => ?_, ha.2.1, ha.2.2⟩
       have h12 : q ≠ .r12 := by rintro rfl; simp [preserved] at hq
+      have h11 : q ≠ .r11 := by rintro rfl; simp [preserved] at hq
       have h0 : q ≠ .r0 := by rintro rfl; simp [preserved] at hq
-      simp only [wipeRegs, State.write, h12, h0, ↓reduceIte]
+      show g q = _
+      rw [gr q h0 h11 h12]
       exact ha.1 q hq
     obtain ⟨hex, habi, hm, hg⟩ := withStackScratchK_run hk hb (sp_of_preK hk hl hs) he' ha'
     refine ⟨t, s₃, _, he, hq, hfr, hsp₃, hex, habi, hm, ?_⟩
-    rw [hg]; simp [wipeRegs, State.write]
+    rw [hg]; exact gr .r3 (by decide) (by decide) (by decide)
   refine ⟨fun s hs => ?_, fun s₁ s₂ t₁ t₂ s₁' s₂' h₁ h₂ hp e₁ e₂ => ?_, hsat⟩
   · obtain ⟨t, s₃, s₄, -, hq, hfr, -, hex, ha, hm, hr3⟩ := hrun s hs
     refine ⟨_, _, hex, ha, ?_⟩
