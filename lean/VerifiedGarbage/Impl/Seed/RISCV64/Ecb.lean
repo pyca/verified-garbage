@@ -32,11 +32,13 @@ registers `s0`–`s11`, which `g16` uses.
   `add`s of the zero-extended words, of which `sw` keeps the low 32 bits.
 * Encryption steps through the round keys from the first, decryption from
   the last (`keyStart`); the key pointer is moved back after the sixteen
-  rounds.
+  rounds. Both functions call one body (`ecbShared`), which takes the first
+  key's offset in `a4` and keeps the step between keys in `ra`.
 * The key pointer (`a0`), the data pointer (`a1`), the blocks left (`a2`),
-  the masks' pointer (`a3`) and the rounds left (`a4`) stay in registers that
-  `g16` does not write. Every address and branch depends only on them, the
-  scratch base and the copy loops' cursors and counter (`t2`, `t3`, `t4`).
+  the masks' pointer (`a3`), the rounds left (`a4`) and the step (`ra`) stay
+  in registers that `g16` does not write. Every address and branch depends
+  only on them, the scratch base and the copy loops' cursors and counter
+  (`t2`, `t3`, `t4`).
 -/
 
 @[expose] public section
@@ -118,16 +120,23 @@ def keyBack : Direction → Instr
   | .encrypt => .addi .a0 .a0 (-128)
   | .decrypt => .addi .a0 .a0 128
 
-/-- One round, with its key at `a0`; advances `a0` and counts down `a4`. -/
-def round (d : Direction) : List Instr :=
+/-- One round, with its key at `a0`; `kn` moves `a0` to the next round's
+key; counts down `a4`. -/
+def roundG (kn : Instr) : List Instr :=
   loadLE32 k0R t0 .a0 0 ++ loadLE32 k1R t0 .a0 4 ++
   lanes16 step1 ++ g16 ++ lanes16 step2 ++ g16 ++ lanes16 step3 ++ g16 ++ lanes16 step4 ++
-  swapHalves ++ [keyNext d, .addi .a4 .a4 (-1)]
+  swapHalves ++ [kn, .addi .a4 .a4 (-1)]
 
-/-- Sixteen rounds, then the key pointer back to the first round's key. -/
-def rounds (d : Direction) : Prog isa :=
+/-- One round in the direction `d`. -/
+def round (d : Direction) : List Instr := roundG (keyNext d)
+
+/-- Sixteen rounds, then `kb` moves the key pointer back to the first round's key. -/
+def roundsG (kn : Instr) (kb : List Instr) : Prog isa :=
   .seq (.block [.li .a4 16])
-    (.seq (.loop (.block (round d)) (.nonzero .a4)) (.block [keyBack d]))
+    (.seq (.loop (.block (roundG kn)) (.nonzero .a4)) (.block kb))
+
+/-- Sixteen rounds in the direction `d`, which the modes inline. -/
+def rounds (d : Direction) : Prog isa := roundsG (keyNext d) [keyBack d]
 
 /-! ## Batches -/
 
@@ -160,7 +169,7 @@ def copyOut : Prog isa :=
     (.seq (.loop (.block copyOutBody) (.nonzero t2))
       (.seq batchSize (.block [movR .a1 .t3, .sub .a2 .a2 t2]))))
 
-def batch (d : Direction) : Prog isa := .seq copyIn (.seq (rounds d) copyOut)
+def batchG (kn : Instr) (kb : List Instr) : Prog isa := .seq copyIn (.seq (roundsG kn kb) copyOut)
 
 /-! ## The function -/
 
@@ -176,14 +185,51 @@ saved, and the masks built and pointed to by `a3`. -/
 def prologue (r : Reg) : List Instr :=
   [movR sb r] ++ seedSave ++ buildMasks ++ [.addi kb sb ((8 * kSlot : Nat) : Int)]
 
-def setup (d : Direction) : List Instr :=
-  prologue .a3 ++ ([.addi .a0 .a0 (keyStart d)] : List Instr)
+/-! ## One body for both directions
 
-def ecb (d : Direction) : Prog isa :=
-  .seq (.block (setup d)) (.seq (.ite (.zero .a2) (.block []) (.loop (batch d) (.nonzero .a2)))
-    (.block seedRestore))
+`vg_seed_ecb`, which both ECB functions call, takes the first round key's
+offset in the schedule in `a4` (`keyStart`: 0 or 120) and steps through the
+keys by `8 - 16 * (a4 >> 6)` (8 or -8), kept in `ra`, the one register
+besides those the rounds use that `g16` leaves alone. The body's own return
+address waits in the scratch buffer's slot `scratchSlots` (`raIn`), and the
+caller's in the slot after it (`raOut`): the buffer is `ecbSlots`
+doublewords. -/
 
-def encrypt : Prog isa := ecb .encrypt
-def decrypt : Prog isa := ecb .decrypt
+/-- Where the body keeps its return address, and where the caller keeps its own. -/
+def raIn : Nat := 8 * scratchSlots
+def raOut : Nat := 8 * scratchSlots + 8
+
+/-- The ECB functions' scratch buffer, in doublewords: the body's slots, the
+two return addresses, and one more for a frame of a multiple of 16 bytes. -/
+def ecbSlots : Nat := scratchSlots + 3
+
+/-- The key pointer at the first round's key, and the step between keys,
+`8 - 16 * (a4 >> 6)`, in `ra`. -/
+def stepRegs : List Instr :=
+  [.add .a0 .a0 .a4, shrI .ra .a4 6, shlI .ra .ra 4, .li .t0 8, .sub .ra .t0 .ra]
+
+/-- The return address to its slot, then `stepRegs`. -/
+def stepSetup : List Instr := .store .d .ra sb raIn :: stepRegs
+
+/-- Moves the key pointer by the step in `ra`. -/
+def keyNextR : Instr := .add .a0 .a0 .ra
+
+/-- Moves the key pointer back by sixteen steps of `ra`. -/
+def keyBackR : List Instr := [shlI .t0 .ra 4, .sub .a0 .a0 .t0]
+
+/-- The body of both directions, with the first round key's offset in `a4`. -/
+def ecbShared : Prog isa :=
+  .seq (.block (prologue .a3 ++ stepSetup))
+    (.seq (.ite (.zero .a2) (.block []) (.loop (batchG keyNextR keyBackR) (.nonzero .a2)))
+      (.block (seedRestore ++ ([.load .d .ra sb raIn] : List Instr))))
+
+/-- ECB in the direction `d`: the shared body, called with the first round
+key's offset in `a4`, the caller's return address in the buffer meanwhile. -/
+def ecbCall (d : Direction) : Prog isa :=
+  .seq (.block [.li .a4 (keyStart d), .store .d .ra .a3 raOut])
+    (.seq (.call "vg_seed_ecb" ecbShared) (.block [.load .d .ra sb raOut]))
+
+def encrypt : Prog isa := ecbCall .encrypt
+def decrypt : Prog isa := ecbCall .decrypt
 
 end VG.Impl.Seed.RISCV64

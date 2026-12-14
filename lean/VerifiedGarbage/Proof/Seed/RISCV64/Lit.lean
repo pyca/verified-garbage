@@ -26,6 +26,7 @@ namespace VG.Impl.Seed.RISCV64
 materialize_value g16
 materialize_code roundsEncrypt := rounds .encrypt
 materialize_code roundsDecrypt := rounds .decrypt
+materialize_code ecbShared
 materialize_code encrypt
 materialize_code decrypt
 materialize_code expandKey

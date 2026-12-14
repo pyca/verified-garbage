@@ -131,9 +131,10 @@ section
 /-!
 # The ECB functions meet their contracts, with the scratch buffer as an argument
 
-`ecb_verified`: `ecb d` is correct (`ecb_ok`) and constant time, by the
-taint analysis with the pointers, `n` and the stack pointer public, against
-`Proof.Seed.ecbScratchContract` with the working space's 129 words
+`ecb_verified`: `ecbCall d` (the shared body, called with the direction's
+first key) is correct (`ecb_ok`) and constant time, by the taint analysis
+with the pointers, `n` and the stack pointer public, against
+`Proof.Seed.ecbScratchContract` with the working space's 132 words
 (`Frame.lean` runs them in a frame).
 -/
 
@@ -148,7 +149,7 @@ def contract (d : Spec.Seed.Direction) : Contract isa where
   pre s :=
     let key : Region := ⟨s.gpr .a0, 128⟩
     let data : Region := ⟨s.gpr .a1, 16 * (s.gpr .a2).toNat⟩
-    let buf : Region := ⟨s.gpr .a3, 8 * Impl.Seed.RISCV64.scratchSlots⟩
+    let buf : Region := ⟨s.gpr .a3, 8 * Impl.Seed.RISCV64.ecbSlots⟩
     s.rd = [key] ∧ s.wr = [data, buf] ∧ key.Disjoint data ∧ key.Disjoint buf ∧
       data.Disjoint buf ∧ (s.gpr .a1).toNat + 16 * (s.gpr .a2).toNat ≤ 2 ^ 64 ∧
       (s.gpr .a3).toNat % 8 = 0
@@ -162,7 +163,7 @@ def contract (d : Spec.Seed.Direction) : Contract isa where
 theorem ecbPre_of {s : State} {d : Spec.Seed.Direction} (hs : (contract d).pre s) : EcbPre s := by
   obtain ⟨rd, wr, kd, kb, db, fit, al⟩ := hs
   exact { scrAl := al
-          scratch := ⟨_, Nat.le_refl _, by rw [wr]; exact List.mem_cons_of_mem _ List.mem_cons_self⟩
+          scratch := by rw [wr]; exact List.mem_cons_of_mem _ List.mem_cons_self
           dataIn := by rw [wr]; exact List.mem_cons_self
           keyIn := by rw [rd]; exact List.mem_cons_self
           keyData := kd
@@ -171,12 +172,12 @@ theorem ecbPre_of {s : State} {d : Spec.Seed.Direction} (hs : (contract d).pre s
           fit := by omega_using [fit] }
 
 theorem ecb_correct (d : Spec.Seed.Direction) (s : State) (hs : (contract d).pre s) :
-    ∃ t s', Exec isa (Impl.Seed.RISCV64.ecb d) s t s' ∧ abiPreserved s s' ∧ (contract d).post s s' := by
+    ∃ t s', Exec isa (Impl.Seed.RISCV64.ecbCall d) s t s' ∧ abiPreserved s s' ∧ (contract d).post s s' := by
   obtain ⟨t, s', he, hp⟩ := ecb_ok d (ecbPre_of hs)
   exact ⟨t, s', he, ⟨hp.saved, Exec.sp he, hp.ra⟩, ecb_blocks _ _ _ _ _ _ hp.done⟩
 
 theorem ecb_ct (d : Spec.Seed.Direction) :
-    ConstantTime isa (contract d).pre (contract d).pub (Impl.Seed.RISCV64.ecb d) := by
+    ConstantTime isa (contract d).pre (contract d).pub (Impl.Seed.RISCV64.ecbCall d) := by
   have hag : ∀ s₁ s₂, (contract d).pre s₁ → (contract d).pre s₂ → (contract d).pub s₁ s₂ →
       taint.Agree (Taint.ofRegs [.a0, .a1, .a2, .a3]) s₁ s₂ := by
     rintro s₁ s₂ - - ⟨hsp, h0, h1, h2, h3⟩
@@ -194,14 +195,14 @@ def satState : State where
   sp := 0x8000
   mem _ := 0
   rd := [⟨0x1000, 128⟩]
-  wr := [⟨0x2000, 0⟩, ⟨0x3000, 8 * 129⟩]
+  wr := [⟨0x2000, 0⟩, ⟨0x3000, 8 * 132⟩]
 
-theorem ecb_verified (d : Spec.Seed.Direction) : Verified target (Impl.Seed.RISCV64.ecb d)
-    (Proof.Seed.ecbScratchContract abi d 129) := by
+theorem ecb_verified (d : Spec.Seed.Direction) : Verified target (Impl.Seed.RISCV64.ecbCall d)
+    (Proof.Seed.ecbScratchContract abi d 132) := by
   refine Verified.of_correct (ecb_correct d) (ecb_ct d) ?_
   cases d <;>
   sig_implies [Proof.Seed.ecbScratchContract, Proof.Seed.ecbScratchSig, Spec.Seed.ecbPost, abi, argRegs,
-    contract, Impl.Seed.RISCV64.scratchSlots] [satState] using satState
+    contract, Impl.Seed.RISCV64.ecbSlots, Impl.Seed.RISCV64.scratchSlots] [satState] using satState
 
 end VG.Proof.Seed.RISCV64
 
@@ -1113,7 +1114,9 @@ end
 Key expansion and ECB run their code, proved with the working space as an argument, in a frame
 that allocates it and zeroes it after the code
 (`Verified.stackScratchWiped`), since it holds the round keys and the data:
-the 1032 bytes of the working space's 129 words, in a frame of 1040.
+for key expansion, the 1032 bytes of the working space's 129 words, in a
+frame of 1040; for ECB, all 132 words of a frame of 1056, which also hold
+the return addresses around the call of the shared body.
 -/
 
 @[expose] public section
@@ -1151,17 +1154,17 @@ def ecbFrameSat : State where
   rd := [⟨0x1000, 128⟩]
   wr := [⟨0x3000, 16⟩]
 
-theorem ecbFrameSat_pre (d : Spec.Seed.Direction) : ∃ s, (Spec.Seed.ecbContract abi d 1040).pre s := by
+theorem ecbFrameSat_pre (d : Spec.Seed.Direction) : ∃ s, (Spec.Seed.ecbContract abi d 1056).pre s := by
   implies_sat [Spec.Seed.ecbContract, Spec.Seed.ecbSig, Spec.Seed.ecbPost, abi, argRegs]
     [ecbFrameSat] using ecbFrameSat
 
 /-- ECB in the direction `d`, with its working space on the stack. -/
 theorem ecb_framed (d : Spec.Seed.Direction) :
-    Verified target (Impl.StackScratch.RISCV64.withStackScratchWiped 1040 .a3 129 (Impl.Seed.RISCV64.ecb d))
-      (Spec.Seed.ecbContract abi d 1040) :=
+    Verified target (Impl.StackScratch.RISCV64.withStackScratchWiped 1056 .a3 132 (Impl.Seed.RISCV64.ecbCall d))
+      (Spec.Seed.ecbContract abi d 1056) :=
   Verified.stackScratchWiped (sig := Spec.Seed.ecbSig) (nm := "scratch") (e := .u64)
-    (n := 129) (post := Spec.Seed.ecbPost d abi.ptrBits) (wa := true) (stack := 0)
-    (bytes := 1040) (words := 129) (ecb_verified d) (by decide) (by decide) (by decide)
+    (n := 132) (post := Spec.Seed.ecbPost d abi.ptrBits) (wa := true) (stack := 0)
+    (bytes := 1056) (words := 132) (ecb_verified d) (by decide) (by decide) (by decide)
     (Proof.Seed.ecbPostOut_local _ _) (ecbFrameSat_pre _)
 
 end VG.Proof.Seed.RISCV64
@@ -2089,9 +2092,9 @@ theorem expandKey_scrubbed :
 in constant time and returns without secret residue. -/
 theorem ecbEncrypt_scrubbed :
     VerifiedScrubbed RISCV64.target Impl.Seed.RISCV64.Fn.ecbEncrypt
-      (Spec.Seed.ecbContract RISCV64.abi Spec.Seed.Direction.encrypt 1040) 0 :=
-  verifiedScrubbedSel (api := Spec.Seed.ecbEncryptApi) (W := 1040) (rb := 0)
-    { code := Impl.StackScratch.RISCV64.withStackScratchWiped 1040 .a3 129 (Impl.Seed.RISCV64.ecb .encrypt)
+      (Spec.Seed.ecbContract RISCV64.abi Spec.Seed.Direction.encrypt 1056) 0 :=
+  verifiedScrubbedSel (api := Spec.Seed.ecbEncryptApi) (W := 1056) (rb := 0)
+    { code := Impl.StackScratch.RISCV64.withStackScratchWiped 1056 .a3 132 (Impl.Seed.RISCV64.ecbCall .encrypt)
       verified := Proof.Seed.RISCV64.ecb_framed .encrypt }
     _ [] (ecbEncryptOut _) (by lit_decide) (hbp_nil _) ⟨_, by taint_decide_ct⟩
 
@@ -2099,9 +2102,9 @@ theorem ecbEncrypt_scrubbed :
 in constant time and returns without secret residue. -/
 theorem ecbDecrypt_scrubbed :
     VerifiedScrubbed RISCV64.target Impl.Seed.RISCV64.Fn.ecbDecrypt
-      (Spec.Seed.ecbContract RISCV64.abi Spec.Seed.Direction.decrypt 1040) 0 :=
-  verifiedScrubbedSel (api := Spec.Seed.ecbDecryptApi) (W := 1040) (rb := 0)
-    { code := Impl.StackScratch.RISCV64.withStackScratchWiped 1040 .a3 129 (Impl.Seed.RISCV64.ecb .decrypt)
+      (Spec.Seed.ecbContract RISCV64.abi Spec.Seed.Direction.decrypt 1056) 0 :=
+  verifiedScrubbedSel (api := Spec.Seed.ecbDecryptApi) (W := 1056) (rb := 0)
+    { code := Impl.StackScratch.RISCV64.withStackScratchWiped 1056 .a3 132 (Impl.Seed.RISCV64.ecbCall .decrypt)
       verified := Proof.Seed.RISCV64.ecb_framed .decrypt }
     _ [] (ecbDecryptOut _) (by lit_decide) (hbp_nil _) ⟨_, by taint_decide_ct⟩
 

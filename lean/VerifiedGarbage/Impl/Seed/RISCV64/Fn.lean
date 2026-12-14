@@ -30,13 +30,13 @@ def expandKey : Prog isa :=
 
 /-- `Spec.Seed.ecbEncryptApi`'s function as emitted. -/
 def ecbEncrypt : Prog isa :=
-  scrubSel 0 [(1040, [(129, 1)])]
-    (Impl.StackScratch.RISCV64.withStackScratchWiped 1040 .a3 129 (Impl.Seed.RISCV64.ecb .encrypt))
+  scrubSel 0 []
+    (Impl.StackScratch.RISCV64.withStackScratchWiped 1056 .a3 132 (Impl.Seed.RISCV64.ecbCall .encrypt))
 
 /-- `Spec.Seed.ecbDecryptApi`'s function as emitted. -/
 def ecbDecrypt : Prog isa :=
-  scrubSel 0 [(1040, [(129, 1)])]
-    (Impl.StackScratch.RISCV64.withStackScratchWiped 1040 .a3 129 (Impl.Seed.RISCV64.ecb .decrypt))
+  scrubSel 0 []
+    (Impl.StackScratch.RISCV64.withStackScratchWiped 1056 .a3 132 (Impl.Seed.RISCV64.ecbCall .decrypt))
 
 /-- `Spec.Seed.cbcEncryptChainedApi`'s function as emitted. -/
 def cbcEncryptChained : Prog isa :=
