@@ -74,7 +74,10 @@ call {vg_idea_inverse}
 call {vg_idea_inverse}
 .base64 "SYnSTItfAjHSTCnaSIHi//8AAEjB4hBJCdJMi18EMdJMKdpIgeL//wAASMHiIEkJ0kiLVwY="
 call {vg_idea_inverse}
-.base64 "SMHiMEkJ0kyJVmBmD+/AZg/vyWYP79JmD+/bZg/v5GYP7+1mD+/2Zg/v/2ZFD+/AZkUP78lmRQ/v0mZFD+/bZkUP7+RmRQ/v7WZFD+/2ZkUP7/9Ig+wISIPECDHAMckx0jH2Mf9FMcBFMclFMdJFMdvD"
+.base64 "SMHiMEkJ0kyJVmA="
+call vg_scrub_zero_sse_bench
+.base64 "SIPsCEiDxAgxwDHJMdIx9jH/RTHARTHJRTHSRTHbww=="
+.fill 116, 1, 0xcc
 .p2align 6"#,
         vg_idea_inverse = sym super::idea::vg_idea_inverse::vg_idea_inverse,
     )
@@ -103,7 +106,10 @@ je 20f
 jne 21b
 .base64 "SIsZSItpCA=="
 20:
-.base64 "SIPEGGYP78BmD+/JZg/v0mYP79tmD+/kZg/v7WYP7/ZmD+//ZkUP78BmRQ/vyWZFD+/SZkUP79tmRQ/v5GZFD+/tZkUP7/ZmRQ/v/0Ux20iD7AhMiRwkSIPsEPMPfwQkSIPEEEiDxAgxwDHJMdIx9jH/RTHARTHJRTHSww=="
+.base64 "SIPEGA=="
+call vg_scrub_zero_sse_bench
+.base64 "RTHbSIPsCEyJHCRIg+wQ8w9/BCRIg8QQSIPECDHAMckx0jH2Mf9FMcBFMclFMdLD"
+.fill 71, 1, 0xcc
 .p2align 6"#,
     )
 }

@@ -37,11 +37,14 @@ call {vg_camellia_crypt_prepared}
 .base64 "TIniTYnoTIn3SIsCSTOByAsAAEiJAkiLQghJM4HQCwAASIlCCEiDwhBJg+gB"
 jne 23b
 22:
-.base64 "ZkwPfvhJi6nICwAASIkoSYup0AsAAEiJaAhJi5mIDAAASYupkAwAAE2LoZgMAABNi6mgDAAATYuxqAwAAE2LubAMAABIgcTQDAAAZg/vwGYP78lmD+/SZg/v22YP7+RmD+/tZg/v9mYP7/9mRQ/vwGZFD+/JZkUP79JmRQ/v22ZFD+/kZkUP7+1mRQ/v9mZFD+//RTHbSIPsCEyJHCRIgezQDAAAucAMAAA="
+.base64 "ZkwPfvhJi6nICwAASIkoSYup0AsAAEiJaAhJi5mIDAAASYupkAwAAE2LoZgMAABNi6mgDAAATYuxqAwAAE2LubAMAABIgcTQDAAA"
+call vg_scrub_zero_sse_bench
+.base64 "RTHbSIPsCEyJHCRIgezQDAAAucAMAAA="
 24:
 .base64 "8w9/BAzzD39EDPDzD39EDODzD39EDNCD6UA="
 jne 24b
 .base64 "8w9/BCRIgcTQDAAASIPECDHAMckx0jH2Mf9FMcBFMclFMdLD"
+.fill 123, 1, 0xcc
 .p2align 6"#,
         vg_camellia_table_encrypt_24 = sym super::camellia::vg_camellia_table_encrypt_24::vg_camellia_table_encrypt_24,
         vg_camellia_table_encrypt_18 = sym super::camellia::vg_camellia_table_encrypt_18::vg_camellia_table_encrypt_18,
@@ -92,11 +95,14 @@ jne 26b
 25:
 jne 23b
 22:
-.base64 "ZkwPfvhJi6nICwAASIkoSYup0AsAAEiJaAhJi5mIDAAASYupkAwAAE2LoZgMAABNi6mgDAAATYuxqAwAAE2LubAMAABIgcTQDAAAZg/vwGYP78lmD+/SZg/v22YP7+RmD+/tZg/v9mYP7/9mRQ/vwGZFD+/JZkUP79JmRQ/v22ZFD+/kZkUP7+1mRQ/v9mZFD+//RTHbSIPsCEyJHCRIgezQDAAAucAMAAA="
+.base64 "ZkwPfvhJi6nICwAASIkoSYup0AsAAEiJaAhJi5mIDAAASYupkAwAAE2LoZgMAABNi6mgDAAATYuxqAwAAE2LubAMAABIgcTQDAAA"
+call vg_scrub_zero_sse_bench
+.base64 "RTHbSIPsCEyJHCRIgezQDAAAucAMAAA="
 27:
 .base64 "8w9/BAzzD39EDPDzD39EDODzD39EDNCD6UA="
 jne 27b
 .base64 "8w9/BCRIgcTQDAAASIPECDHAMckx0jH2Mf9FMcBFMclFMdLD"
+.fill 80, 1, 0xcc
 .p2align 6"#,
         vg_camellia_table_encrypt_24 = sym super::camellia::vg_camellia_table_encrypt_24::vg_camellia_table_encrypt_24,
         vg_camellia_table_encrypt_18 = sym super::camellia::vg_camellia_table_encrypt_18::vg_camellia_table_encrypt_18,

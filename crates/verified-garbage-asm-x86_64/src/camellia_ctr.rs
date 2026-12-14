@@ -47,11 +47,14 @@ jne 26b
 .base64 "SInaTSnQ"
 jne 23b
 22:
-.base64 "SYuZiAwAAEmLqZAMAABNi6GYDAAATYupoAwAAE2LsagMAABNi7mwDAAASIHE0AwAAGYP78BmD+/JZg/v0mYP79tmD+/kZg/v7WYP7/ZmD+//ZkUP78BmRQ/vyWZFD+/SZkUP79tmRQ/v5GZFD+/tZkUP7/ZmRQ/v/0Ux20iD7AhMiRwkSIHs0AwAALnADAAA"
+.base64 "SYuZiAwAAEmLqZAMAABNi6GYDAAATYupoAwAAE2LsagMAABNi7mwDAAASIHE0AwAAA=="
+call vg_scrub_zero_sse_bench
+.base64 "RTHbSIPsCEyJHCRIgezQDAAAucAMAAA="
 27:
 .base64 "8w9/BAzzD39EDPDzD39EDODzD39EDNCD6UA="
 jne 27b
 .base64 "8w9/BCRIgcTQDAAASIPECDHAMckx0jH2Mf9FMcBFMclFMdLD"
+.fill 107, 1, 0xcc
 .p2align 6"#,
         vg_camellia_table_encrypt_24 = sym super::camellia::vg_camellia_table_encrypt_24::vg_camellia_table_encrypt_24,
         vg_camellia_table_encrypt_18 = sym super::camellia::vg_camellia_table_encrypt_18::vg_camellia_table_encrypt_18,
@@ -87,11 +90,14 @@ call {vg_camellia_ctr_core}
 .base64 "RA+2EEEPtk0ATDHRQYhNAEiDwAFJg8UBSYPuAQ=="
 jne 21b
 20:
-.base64 "TIn4SIsYSItoCEyLYBBMi2gYTItwIEyLeChIg8RIZg/vwGYP78lmD+/SZg/v22YP7+RmD+/tZg/v9mYP7/9mRQ/vwGZFD+/JZkUP79JmRQ/v22ZFD+/kZkUP7+1mRQ/v9mZFD+//RTHbSIPsCEyJHCRIgewgDQAAuQANAAA="
+.base64 "TIn4SIsYSItoCEyLYBBMi2gYTItwIEyLeChIg8RI"
+call vg_scrub_zero_sse_bench
+.base64 "RTHbSIPsCEyJHCRIgewgDQAAuQANAAA="
 22:
 .base64 "8w9/RAwQ8w9/BAzzD39EDPDzD39EDOCD6UA="
 jne 22b
 .base64 "8w9/RCQQ8w9/BCRIgcQgDQAASIPECDHAMckx0jH2Mf9FMcBFMclFMdLD"
+.fill 99, 1, 0xcc
 .p2align 6"#,
         vg_camellia_ctr_core = sym super::camellia_ctr::vg_camellia_ctr_core::vg_camellia_ctr_core,
     )

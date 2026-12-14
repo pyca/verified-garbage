@@ -20,11 +20,14 @@ pub(crate) unsafe extern "sysv64" fn vg_sm4_expand_key(key: *const [u8; 16], sch
     core::arch::naked_asm!(
         r#".base64 "SIPsCA=="
 call {vg_sm4_expand_key_core}
-.base64 "SIPECGYP78BmD+/JZg/v0mYP79tmD+/kZg/v7WYP7/ZmD+//ZkUP78BmRQ/vyWZFD+/SZkUP79tmRQ/v5GZFD+/tZkUP7/ZmRQ/v/0Ux20iD7AhMiRwkSIHsWAwAALlADAAA"
+.base64 "SIPECA=="
+call vg_scrub_zero_sse_bench
+.base64 "RTHbSIPsCEyJHCRIgexYDAAAuUAMAAA="
 20:
 .base64 "8w9/RAwI8w9/RAz48w9/RAzo8w9/RAzYg+lA"
 jne 20b
 .base64 "8w9/RCQITIkcJEiBxFgMAABIg8QIMcAxyTHSMfYx/0UxwEUxyUUx0sM="
+.fill 81, 1, 0xcc
 .p2align 6"#,
         vg_sm4_expand_key_core = sym super::sm4::vg_sm4_expand_key_core::vg_sm4_expand_key_core,
     )
@@ -81,11 +84,14 @@ jmp 29f
 29:
 jne 21b
 20:
-.base64 "SYuZAAwAAEmLqQgMAABNi6EQDAAATYupGAwAAE2LsSAMAABNi7koDAAASIHEOAwAAGYP78BmD+/JZg/v0mYP79tmD+/kZg/v7WYP7/ZmD+//ZkUP78BmRQ/vyWZFD+/SZkUP79tmRQ/v5GZFD+/tZkUP7/ZmRQ/v/0Ux20iD7AhMiRwkSIHsQAwAALlADAAA"
+.base64 "SYuZAAwAAEmLqQgMAABNi6EQDAAATYupGAwAAE2LsSAMAABNi7koDAAASIHEOAwAAA=="
+call vg_scrub_zero_sse_bench
+.base64 "RTHbSIPsCEyJHCRIgexADAAAuUAMAAA="
 210:
 .base64 "8w9/RAzw8w9/RAzg8w9/RAzQ8w9/RAzAg+lA"
 jne 210b
 .base64 "SIHEQAwAAEiDxAgxwDHJMdIx9jH/RTHARTHJRTHSww=="
+.fill 97, 1, 0xcc
 .p2align 6"#,
         vg_sm4_table_encrypt = sym super::sm4::vg_sm4_table_encrypt::vg_sm4_table_encrypt,
         vg_sm4_crypt_prepared = sym super::sm4::vg_sm4_crypt_prepared::vg_sm4_crypt_prepared,
@@ -143,11 +149,14 @@ jmp 29f
 29:
 jne 21b
 20:
-.base64 "SYuZAAwAAEmLqQgMAABNi6EQDAAATYupGAwAAE2LsSAMAABNi7koDAAASIHEOAwAAGYP78BmD+/JZg/v0mYP79tmD+/kZg/v7WYP7/ZmD+//ZkUP78BmRQ/vyWZFD+/SZkUP79tmRQ/v5GZFD+/tZkUP7/ZmRQ/v/0Ux20iD7AhMiRwkSIHsQAwAALlADAAA"
+.base64 "SYuZAAwAAEmLqQgMAABNi6EQDAAATYupGAwAAE2LsSAMAABNi7koDAAASIHEOAwAAA=="
+call vg_scrub_zero_sse_bench
+.base64 "RTHbSIPsCEyJHCRIgexADAAAuUAMAAA="
 210:
 .base64 "8w9/RAzw8w9/RAzg8w9/RAzQ8w9/RAzAg+lA"
 jne 210b
 .base64 "SIHEQAwAAEiDxAgxwDHJMdIx9jH/RTHARTHJRTHSww=="
+.fill 97, 1, 0xcc
 .p2align 6"#,
         vg_sm4_table_decrypt = sym super::sm4::vg_sm4_table_decrypt::vg_sm4_table_decrypt,
         vg_sm4_crypt_prepared = sym super::sm4::vg_sm4_crypt_prepared::vg_sm4_crypt_prepared,

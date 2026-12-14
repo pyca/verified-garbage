@@ -54,11 +54,14 @@ lea rax, [rip + {vg_hmac_sha256_init_scratch_shani}]
 lea rax, [rip + {vg_hmac_sha256_finalize_scratch_shani}]
 .base64 "SImEJLgAAAA="
 call {vg_rsa_pkcs1_decrypt_precomputed_shared}
-.base64 "SIHEyAAAAMX578DF8e/Jxenv0sXh79vF2e/kxdHv7cXJ7/bFwe//xEE578DEQTHvycRBKe/SxEEh79vEQRnv5MRBEe/txEEJ7/bEQQHv/2Kh/UDvwGKh9UDvyWKh7UDv0mKh5UDv22Kh3UDv5GKh1UDv7WKhzUDv9mKhxUDv/2IBvUDvwGIBtUDvyWIBrUDv0mIBpUDv22IBnUDv5GIBlUDv7WIBjUDv9mIBhUDv/0Ux20iD7AhMiRwkSIHskA8AALmADwAA"
+.base64 "SIHEyAAAAA=="
+call vg_scrub_zero_evex_bench
+.base64 "RTHbSIPsCEyJHCRIgeyQDwAAuYAPAAA="
 20:
 .base64 "xf5/RAzwxf5/RAzQxf5/RAywxf5/RAyQg8GA"
 jne 20b
 .base64 "8w9/BCRIgcSQDwAASIPECInAMckx0jH2Mf9FMcBFMclFMdLF9EfJww=="
+.fill 194, 1, 0xcc
 .p2align 6"#,
         vg_rsa_pkcs1_decrypt_precomputed_shared = sym super::rsa::vg_rsa_pkcs1_decrypt_precomputed_shared::vg_rsa_pkcs1_decrypt_precomputed_shared,
         vg_rsa_private_checked_precomputed_ifma512 = sym super::rsa::vg_rsa_private_checked_precomputed_ifma512::vg_rsa_private_checked_precomputed_ifma512,
@@ -120,11 +123,14 @@ lea rax, [rip + {vg_hmac_sha256_init_scratch_shani}]
 lea rax, [rip + {vg_hmac_sha256_finalize_scratch_shani}]
 .base64 "SImEJLgAAAA="
 call {vg_rsa_pkcs1_decrypt_precomputed_shared}
-.base64 "SIHEyAAAAMX578DF8e/Jxenv0sXh79vF2e/kxdHv7cXJ7/bFwe//xEE578DEQTHvycRBKe/SxEEh79vEQRnv5MRBEe/txEEJ7/bEQQHv/2Kh/UDvwGKh9UDvyWKh7UDv0mKh5UDv22Kh3UDv5GKh1UDv7WKhzUDv9mKhxUDv/2IBvUDvwGIBtUDvyWIBrUDv0mIBpUDv22IBnUDv5GIBlUDv7WIBjUDv9mIBhUDv/0Ux20iD7AhMiRwkSIHskA8AALmADwAA"
+.base64 "SIHEyAAAAA=="
+call vg_scrub_zero_evex_bench
+.base64 "RTHbSIPsCEyJHCRIgeyQDwAAuYAPAAA="
 20:
 .base64 "xf5/RAzwxf5/RAzQxf5/RAywxf5/RAyQg8GA"
 jne 20b
 .base64 "8w9/BCRIgcSQDwAASIPECInAMckx0jH2Mf9FMcBFMclFMdLF9EfJww=="
+.fill 194, 1, 0xcc
 .p2align 6"#,
         vg_rsa_pkcs1_decrypt_precomputed_shared = sym super::rsa::vg_rsa_pkcs1_decrypt_precomputed_shared::vg_rsa_pkcs1_decrypt_precomputed_shared,
         vg_rsa_private_checked_precomputed_ifma = sym super::rsa::vg_rsa_private_checked_precomputed_ifma::vg_rsa_private_checked_precomputed_ifma,
@@ -186,11 +192,14 @@ lea rax, [rip + {vg_hmac_sha256_init_scratch_shani}]
 lea rax, [rip + {vg_hmac_sha256_finalize_scratch_shani}]
 .base64 "SImEJLgAAAA="
 call {vg_rsa_pkcs1_decrypt_precomputed_shared}
-.base64 "SIHEyAAAAMX578DF8e/Jxenv0sXh79vF2e/kxdHv7cXJ7/bFwe//xEE578DEQTHvycRBKe/SxEEh79vEQRnv5MRBEe/txEEJ7/bEQQHv/0Ux20iD7AhMiRwkSIHskA8AALmADwAA"
+.base64 "SIHEyAAAAA=="
+call vg_scrub_zero_avx_bench
+.base64 "RTHbSIPsCEyJHCRIgeyQDwAAuYAPAAA="
 20:
 .base64 "xf5/RAzwxf5/RAzQxf5/RAywxf5/RAyQg8GA"
 jne 20b
 .base64 "8w9/BCRIgcSQDwAASIPECInAMckx0jH2Mf9FMcBFMclFMdLD"
+.fill 70, 1, 0xcc
 .p2align 6"#,
         vg_rsa_pkcs1_decrypt_precomputed_shared = sym super::rsa::vg_rsa_pkcs1_decrypt_precomputed_shared::vg_rsa_pkcs1_decrypt_precomputed_shared,
         vg_rsa_private_checked_precomputed_adx = sym super::rsa::vg_rsa_private_checked_precomputed_adx::vg_rsa_private_checked_precomputed_adx,
@@ -252,11 +261,14 @@ lea rax, [rip + {vg_hmac_sha256_init_scratch_shani}]
 lea rax, [rip + {vg_hmac_sha256_finalize_scratch_shani}]
 .base64 "SImEJLgAAAA="
 call {vg_rsa_pkcs1_decrypt_precomputed_shared}
-.base64 "SIHEyAAAAGYP78BmD+/JZg/v0mYP79tmD+/kZg/v7WYP7/ZmD+//ZkUP78BmRQ/vyWZFD+/SZkUP79tmRQ/v5GZFD+/tZkUP7/ZmRQ/v/0Ux20iD7AhMiRwkSIHskA8AALmADwAA"
+.base64 "SIHEyAAAAA=="
+call vg_scrub_zero_sse_bench
+.base64 "RTHbSIPsCEyJHCRIgeyQDwAAuYAPAAA="
 20:
 .base64 "8w9/BAzzD39EDPDzD39EDODzD39EDNCD6UA="
 jne 20b
 .base64 "8w9/BCRIgcSQDwAASIPECInAMckx0jH2Mf9FMcBFMclFMdLD"
+.fill 71, 1, 0xcc
 .p2align 6"#,
         vg_rsa_pkcs1_decrypt_precomputed_shared = sym super::rsa::vg_rsa_pkcs1_decrypt_precomputed_shared::vg_rsa_pkcs1_decrypt_precomputed_shared,
         vg_rsa_private_checked_precomputed = sym super::rsa::vg_rsa_private_checked_precomputed::vg_rsa_private_checked_precomputed,
@@ -318,11 +330,14 @@ lea rax, [rip + {vg_hmac_sha256_init_scratch_avx2}]
 lea rax, [rip + {vg_hmac_sha256_finalize_scratch_avx2}]
 .base64 "SImEJLgAAAA="
 call {vg_rsa_pkcs1_decrypt_precomputed_shared}
-.base64 "SIHEyAAAAMX578DF8e/Jxenv0sXh79vF2e/kxdHv7cXJ7/bFwe//xEE578DEQTHvycRBKe/SxEEh79vEQRnv5MRBEe/txEEJ7/bEQQHv/2Kh/UDvwGKh9UDvyWKh7UDv0mKh5UDv22Kh3UDv5GKh1UDv7WKhzUDv9mKhxUDv/2IBvUDvwGIBtUDvyWIBrUDv0mIBpUDv22IBnUDv5GIBlUDv7WIBjUDv9mIBhUDv/0Ux20iD7AhMiRwkSIHskA8AALmADwAA"
+.base64 "SIHEyAAAAA=="
+call vg_scrub_zero_evex_bench
+.base64 "RTHbSIPsCEyJHCRIgeyQDwAAuYAPAAA="
 20:
 .base64 "xf5/RAzwxf5/RAzQxf5/RAywxf5/RAyQg8GA"
 jne 20b
 .base64 "8w9/BCRIgcSQDwAASIPECInAMckx0jH2Mf9FMcBFMclFMdLF9EfJww=="
+.fill 194, 1, 0xcc
 .p2align 6"#,
         vg_rsa_pkcs1_decrypt_precomputed_shared = sym super::rsa::vg_rsa_pkcs1_decrypt_precomputed_shared::vg_rsa_pkcs1_decrypt_precomputed_shared,
         vg_rsa_private_checked_precomputed_ifma512 = sym super::rsa::vg_rsa_private_checked_precomputed_ifma512::vg_rsa_private_checked_precomputed_ifma512,
@@ -384,11 +399,14 @@ lea rax, [rip + {vg_hmac_sha256_init_scratch_avx2}]
 lea rax, [rip + {vg_hmac_sha256_finalize_scratch_avx2}]
 .base64 "SImEJLgAAAA="
 call {vg_rsa_pkcs1_decrypt_precomputed_shared}
-.base64 "SIHEyAAAAMX578DF8e/Jxenv0sXh79vF2e/kxdHv7cXJ7/bFwe//xEE578DEQTHvycRBKe/SxEEh79vEQRnv5MRBEe/txEEJ7/bEQQHv/2Kh/UDvwGKh9UDvyWKh7UDv0mKh5UDv22Kh3UDv5GKh1UDv7WKhzUDv9mKhxUDv/2IBvUDvwGIBtUDvyWIBrUDv0mIBpUDv22IBnUDv5GIBlUDv7WIBjUDv9mIBhUDv/0Ux20iD7AhMiRwkSIHskA8AALmADwAA"
+.base64 "SIHEyAAAAA=="
+call vg_scrub_zero_evex_bench
+.base64 "RTHbSIPsCEyJHCRIgeyQDwAAuYAPAAA="
 20:
 .base64 "xf5/RAzwxf5/RAzQxf5/RAywxf5/RAyQg8GA"
 jne 20b
 .base64 "8w9/BCRIgcSQDwAASIPECInAMckx0jH2Mf9FMcBFMclFMdLF9EfJww=="
+.fill 194, 1, 0xcc
 .p2align 6"#,
         vg_rsa_pkcs1_decrypt_precomputed_shared = sym super::rsa::vg_rsa_pkcs1_decrypt_precomputed_shared::vg_rsa_pkcs1_decrypt_precomputed_shared,
         vg_rsa_private_checked_precomputed_ifma = sym super::rsa::vg_rsa_private_checked_precomputed_ifma::vg_rsa_private_checked_precomputed_ifma,
@@ -450,11 +468,14 @@ lea rax, [rip + {vg_hmac_sha256_init_scratch_avx2}]
 lea rax, [rip + {vg_hmac_sha256_finalize_scratch_avx2}]
 .base64 "SImEJLgAAAA="
 call {vg_rsa_pkcs1_decrypt_precomputed_shared}
-.base64 "SIHEyAAAAMX578DF8e/Jxenv0sXh79vF2e/kxdHv7cXJ7/bFwe//xEE578DEQTHvycRBKe/SxEEh79vEQRnv5MRBEe/txEEJ7/bEQQHv/0Ux20iD7AhMiRwkSIHskA8AALmADwAA"
+.base64 "SIHEyAAAAA=="
+call vg_scrub_zero_avx_bench
+.base64 "RTHbSIPsCEyJHCRIgeyQDwAAuYAPAAA="
 20:
 .base64 "xf5/RAzwxf5/RAzQxf5/RAywxf5/RAyQg8GA"
 jne 20b
 .base64 "8w9/BCRIgcSQDwAASIPECInAMckx0jH2Mf9FMcBFMclFMdLD"
+.fill 70, 1, 0xcc
 .p2align 6"#,
         vg_rsa_pkcs1_decrypt_precomputed_shared = sym super::rsa::vg_rsa_pkcs1_decrypt_precomputed_shared::vg_rsa_pkcs1_decrypt_precomputed_shared,
         vg_rsa_private_checked_precomputed_adx = sym super::rsa::vg_rsa_private_checked_precomputed_adx::vg_rsa_private_checked_precomputed_adx,
@@ -516,11 +537,14 @@ lea rax, [rip + {vg_hmac_sha256_init_scratch_avx2}]
 lea rax, [rip + {vg_hmac_sha256_finalize_scratch_avx2}]
 .base64 "SImEJLgAAAA="
 call {vg_rsa_pkcs1_decrypt_precomputed_shared}
-.base64 "SIHEyAAAAMX578DF8e/Jxenv0sXh79vF2e/kxdHv7cXJ7/bFwe//xEE578DEQTHvycRBKe/SxEEh79vEQRnv5MRBEe/txEEJ7/bEQQHv/0Ux20iD7AhMiRwkSIHskA8AALmADwAA"
+.base64 "SIHEyAAAAA=="
+call vg_scrub_zero_avx_bench
+.base64 "RTHbSIPsCEyJHCRIgeyQDwAAuYAPAAA="
 20:
 .base64 "xf5/RAzwxf5/RAzQxf5/RAywxf5/RAyQg8GA"
 jne 20b
 .base64 "8w9/BCRIgcSQDwAASIPECInAMckx0jH2Mf9FMcBFMclFMdLD"
+.fill 70, 1, 0xcc
 .p2align 6"#,
         vg_rsa_pkcs1_decrypt_precomputed_shared = sym super::rsa::vg_rsa_pkcs1_decrypt_precomputed_shared::vg_rsa_pkcs1_decrypt_precomputed_shared,
         vg_rsa_private_checked_precomputed = sym super::rsa::vg_rsa_private_checked_precomputed::vg_rsa_private_checked_precomputed,
@@ -582,11 +606,14 @@ lea rax, [rip + {vg_hmac_sha256_init_scratch}]
 lea rax, [rip + {vg_hmac_sha256_finalize_scratch}]
 .base64 "SImEJLgAAAA="
 call {vg_rsa_pkcs1_decrypt_precomputed_shared}
-.base64 "SIHEyAAAAMX578DF8e/Jxenv0sXh79vF2e/kxdHv7cXJ7/bFwe//xEE578DEQTHvycRBKe/SxEEh79vEQRnv5MRBEe/txEEJ7/bEQQHv/2Kh/UDvwGKh9UDvyWKh7UDv0mKh5UDv22Kh3UDv5GKh1UDv7WKhzUDv9mKhxUDv/2IBvUDvwGIBtUDvyWIBrUDv0mIBpUDv22IBnUDv5GIBlUDv7WIBjUDv9mIBhUDv/0Ux20iD7AhMiRwkSIHskA8AALmADwAA"
+.base64 "SIHEyAAAAA=="
+call vg_scrub_zero_evex_bench
+.base64 "RTHbSIPsCEyJHCRIgeyQDwAAuYAPAAA="
 20:
 .base64 "xf5/RAzwxf5/RAzQxf5/RAywxf5/RAyQg8GA"
 jne 20b
 .base64 "8w9/BCRIgcSQDwAASIPECInAMckx0jH2Mf9FMcBFMclFMdLF9EfJww=="
+.fill 194, 1, 0xcc
 .p2align 6"#,
         vg_rsa_pkcs1_decrypt_precomputed_shared = sym super::rsa::vg_rsa_pkcs1_decrypt_precomputed_shared::vg_rsa_pkcs1_decrypt_precomputed_shared,
         vg_rsa_private_checked_precomputed_ifma512 = sym super::rsa::vg_rsa_private_checked_precomputed_ifma512::vg_rsa_private_checked_precomputed_ifma512,
@@ -648,11 +675,14 @@ lea rax, [rip + {vg_hmac_sha256_init_scratch}]
 lea rax, [rip + {vg_hmac_sha256_finalize_scratch}]
 .base64 "SImEJLgAAAA="
 call {vg_rsa_pkcs1_decrypt_precomputed_shared}
-.base64 "SIHEyAAAAMX578DF8e/Jxenv0sXh79vF2e/kxdHv7cXJ7/bFwe//xEE578DEQTHvycRBKe/SxEEh79vEQRnv5MRBEe/txEEJ7/bEQQHv/2Kh/UDvwGKh9UDvyWKh7UDv0mKh5UDv22Kh3UDv5GKh1UDv7WKhzUDv9mKhxUDv/2IBvUDvwGIBtUDvyWIBrUDv0mIBpUDv22IBnUDv5GIBlUDv7WIBjUDv9mIBhUDv/0Ux20iD7AhMiRwkSIHskA8AALmADwAA"
+.base64 "SIHEyAAAAA=="
+call vg_scrub_zero_evex_bench
+.base64 "RTHbSIPsCEyJHCRIgeyQDwAAuYAPAAA="
 20:
 .base64 "xf5/RAzwxf5/RAzQxf5/RAywxf5/RAyQg8GA"
 jne 20b
 .base64 "8w9/BCRIgcSQDwAASIPECInAMckx0jH2Mf9FMcBFMclFMdLF9EfJww=="
+.fill 194, 1, 0xcc
 .p2align 6"#,
         vg_rsa_pkcs1_decrypt_precomputed_shared = sym super::rsa::vg_rsa_pkcs1_decrypt_precomputed_shared::vg_rsa_pkcs1_decrypt_precomputed_shared,
         vg_rsa_private_checked_precomputed_ifma = sym super::rsa::vg_rsa_private_checked_precomputed_ifma::vg_rsa_private_checked_precomputed_ifma,
@@ -714,11 +744,14 @@ lea rax, [rip + {vg_hmac_sha256_init_scratch}]
 lea rax, [rip + {vg_hmac_sha256_finalize_scratch}]
 .base64 "SImEJLgAAAA="
 call {vg_rsa_pkcs1_decrypt_precomputed_shared}
-.base64 "SIHEyAAAAMX578DF8e/Jxenv0sXh79vF2e/kxdHv7cXJ7/bFwe//xEE578DEQTHvycRBKe/SxEEh79vEQRnv5MRBEe/txEEJ7/bEQQHv/0Ux20iD7AhMiRwkSIHskA8AALmADwAA"
+.base64 "SIHEyAAAAA=="
+call vg_scrub_zero_avx_bench
+.base64 "RTHbSIPsCEyJHCRIgeyQDwAAuYAPAAA="
 20:
 .base64 "xf5/RAzwxf5/RAzQxf5/RAywxf5/RAyQg8GA"
 jne 20b
 .base64 "8w9/BCRIgcSQDwAASIPECInAMckx0jH2Mf9FMcBFMclFMdLD"
+.fill 70, 1, 0xcc
 .p2align 6"#,
         vg_rsa_pkcs1_decrypt_precomputed_shared = sym super::rsa::vg_rsa_pkcs1_decrypt_precomputed_shared::vg_rsa_pkcs1_decrypt_precomputed_shared,
         vg_rsa_private_checked_precomputed_adx = sym super::rsa::vg_rsa_private_checked_precomputed_adx::vg_rsa_private_checked_precomputed_adx,
@@ -776,11 +809,14 @@ lea rax, [rip + {vg_hmac_sha256_init_scratch}]
 lea rax, [rip + {vg_hmac_sha256_finalize_scratch}]
 .base64 "SImEJLgAAAA="
 call {vg_rsa_pkcs1_decrypt_precomputed_shared}
-.base64 "SIHEyAAAAGYP78BmD+/JZg/v0mYP79tmD+/kZg/v7WYP7/ZmD+//ZkUP78BmRQ/vyWZFD+/SZkUP79tmRQ/v5GZFD+/tZkUP7/ZmRQ/v/0Ux20iD7AhMiRwkSIHskA8AALmADwAA"
+.base64 "SIHEyAAAAA=="
+call vg_scrub_zero_sse_bench
+.base64 "RTHbSIPsCEyJHCRIgeyQDwAAuYAPAAA="
 20:
 .base64 "8w9/BAzzD39EDPDzD39EDODzD39EDNCD6UA="
 jne 20b
 .base64 "8w9/BCRIgcSQDwAASIPECInAMckx0jH2Mf9FMcBFMclFMdLD"
+.fill 71, 1, 0xcc
 .p2align 6"#,
         vg_rsa_pkcs1_decrypt_precomputed_shared = sym super::rsa::vg_rsa_pkcs1_decrypt_precomputed_shared::vg_rsa_pkcs1_decrypt_precomputed_shared,
         vg_rsa_private_checked_precomputed = sym super::rsa::vg_rsa_private_checked_precomputed::vg_rsa_private_checked_precomputed,
@@ -877,11 +913,14 @@ call {vg_rsa_pkcs1_encrypt_precomputed_ifma}
 jne 215b
 .base64 "RInY"
 28:
-.base64 "SIHEiAQAAMX578DF8e/Jxenv0sXh79vF2e/kxdHv7cXJ7/bFwe//xEE578DEQTHvycRBKe/SxEEh79vEQRnv5MRBEe/txEEJ7/bEQQHv/2Kh/UDvwGKh9UDvyWKh7UDv0mKh5UDv22Kh3UDv5GKh1UDv7WKhzUDv9mKhxUDv/2IBvUDvwGIBtUDvyWIBrUDv0mIBpUDv22IBnUDv5GIBlUDv7WIBjUDv9mIBhUDv/0Ux20iD7AhMiRwkSIHs8AgAALmACAAA"
+.base64 "SIHEiAQAAA=="
+call vg_scrub_zero_evex_bench
+.base64 "RTHbSIPsCEyJHCRIgezwCAAAuYAIAAA="
 216:
 .base64 "xf5/RAxQxf5/RAwwxf5/RAwQxf5/RAzwg8GA"
 jne 216b
 .base64 "xf5/RCRQxf5/RCQwxf5/RCQQ8w9/BCRIgcTwCAAASIPECInAMckx0jH2Mf9FMcBFMclFMdLD"
+.fill 186, 1, 0xcc
 .p2align 6"#,
         vg_rsa_pkcs1_encrypt_precomputed_ifma = sym super::rsa::vg_rsa_pkcs1_encrypt_precomputed_ifma::vg_rsa_pkcs1_encrypt_precomputed_ifma,
     )
@@ -973,11 +1012,14 @@ call {vg_rsa_pkcs1_encrypt_precomputed_adx}
 jne 215b
 .base64 "RInY"
 28:
-.base64 "SIHEiAQAAGYP78BmD+/JZg/v0mYP79tmD+/kZg/v7WYP7/ZmD+//ZkUP78BmRQ/vyWZFD+/SZkUP79tmRQ/v5GZFD+/tZkUP7/ZmRQ/v/0Ux20iD7AhMiRwkSIHs8AgAALnACAAA"
+.base64 "SIHEiAQAAA=="
+call vg_scrub_zero_sse_bench
+.base64 "RTHbSIPsCEyJHCRIgezwCAAAucAIAAA="
 216:
 .base64 "8w9/RAwg8w9/RAwQ8w9/BAzzD39EDPCD6UA="
 jne 216b
 .base64 "8w9/RCQg8w9/RCQQ8w9/BCRIgcTwCAAASIPECInAMckx0jH2Mf9FMcBFMclFMdLD"
+.fill 129, 1, 0xcc
 .p2align 6"#,
         vg_rsa_pkcs1_encrypt_precomputed_adx = sym super::rsa::vg_rsa_pkcs1_encrypt_precomputed_adx::vg_rsa_pkcs1_encrypt_precomputed_adx,
     )
@@ -1065,11 +1107,14 @@ call {vg_rsa_pkcs1_encrypt_precomputed}
 jne 215b
 .base64 "RInY"
 28:
-.base64 "SIHEiAQAAGYP78BmD+/JZg/v0mYP79tmD+/kZg/v7WYP7/ZmD+//ZkUP78BmRQ/vyWZFD+/SZkUP79tmRQ/v5GZFD+/tZkUP7/ZmRQ/v/0Ux20iD7AhMiRwkSIHs8AgAALnACAAA"
+.base64 "SIHEiAQAAA=="
+call vg_scrub_zero_sse_bench
+.base64 "RTHbSIPsCEyJHCRIgezwCAAAucAIAAA="
 216:
 .base64 "8w9/RAwg8w9/RAwQ8w9/BAzzD39EDPCD6UA="
 jne 216b
 .base64 "8w9/RCQg8w9/RCQQ8w9/BCRIgcTwCAAASIPECInAMckx0jH2Mf9FMcBFMclFMdLD"
+.fill 129, 1, 0xcc
 .p2align 6"#,
         vg_rsa_pkcs1_encrypt_precomputed = sym super::rsa::vg_rsa_pkcs1_encrypt_precomputed::vg_rsa_pkcs1_encrypt_precomputed,
     )
