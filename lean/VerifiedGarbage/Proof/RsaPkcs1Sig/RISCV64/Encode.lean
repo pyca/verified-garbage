@@ -7,6 +7,7 @@ public import VerifiedGarbage.Spec.Rsa.Contract
 import VerifiedGarbage.Proof.RsaPkcs1Sig.Mem
 import VerifiedGarbage.Proof.Framework.Block
 import VerifiedGarbage.Proof.Framework.PlainSimp
+import VerifiedGarbage.Proof.Framework.RISCV64.Call
 
 /-!
 # EMSA-PKCS1-v1_5 encoding on RISC-V: correctness
@@ -15,7 +16,8 @@ As on PPC64LE (`Proof/RsaPkcs1Sig/PPC64LE/Encode.lean`). `encode_ok`: from a
 state whose `a1` points to `k` writable bytes, `a4` to the hash value,
 which does not overlap them, `encode` returns 1 and writes the encoding of
 the value (`Spec.RsaPkcs1Sig.encode`) to the buffer if it exists, and
-returns 0 and leaves memory as it was if not. `compare_ok`: `compare` leaves
+returns 0 and leaves memory as it was if not, from `encodeBody_ok`, its
+body's run from the state the call enters it in. `compare_ok`: `compare` leaves
 in `t4` a value that is zero exactly when its two buffers are equal.
 `fill_ok` and `copy_ok` are its loops at any address.
 -/
@@ -324,9 +326,17 @@ def EOut (s₀ t : State) : Option (List Byte) → Prop
   | some em => t.gpr .a0 = 1 ∧ t.mem = writeBytes s₀.mem (s₀.gpr .a1) em
   | none => t.gpr .a0 = 0 ∧ t.mem = s₀.mem
 
+/-- The result of `encodeBody`. -/
+def EPostB (s₀ : State) (x : Nat) (k : Nat) (t : State) : Prop :=
+  Kept clob s₀ t ∧ EOut s₀ t (encodeId x (Spec.Rsa.bytesAt s₀.mem (s₀.gpr .a4) (s₀.gpr .a5).toNat) k)
+
+/-- The registers the call of `encode` writes: those of `encodeBody`, and
+the call's `ra` and `t0`–`t6`. -/
+def clobC : List Reg := [.ra, .t0, .t1, .t2, .t3, .t4, .t5, .t6, .a0, .a1, .a4, .a5]
+
 /-- The result of `encode`. -/
 def EPost (s₀ : State) (x : Nat) (k : Nat) (t : State) : Prop :=
-  Kept clob s₀ t ∧ EOut s₀ t (encodeId x (Spec.Rsa.bytesAt s₀.mem (s₀.gpr .a4) (s₀.gpr .a5).toNat) k)
+  Kept clobC s₀ t ∧ EOut s₀ t (encodeId x (Spec.Rsa.bytesAt s₀.mem (s₀.gpr .a4) (s₀.gpr .a5).toNat) k)
 
 theorem check1_ok (s : State) {L : Nat} (hL : L < 2 ^ 64) (h10 : s.gpr .t4 = BitVec.ofNat 64 L) :
     WP isa (.block [.sub .t5 .a5 .t4]) s fun t => Only [.t5] s t ∧
@@ -347,18 +357,18 @@ theorem check2_ok (s : State) {T k : Nat} (hT : T < 2 ^ 12) (h9 : s.gpr .t3 = Bi
         congr 1; apply BitVec.eq_of_toNat_eq; simp
       rw [eval_nonzero, e₃, e, borrow_ne (by omega_arith) (by omega_arith)]⟩
 
-theorem encode_ok {s₀ : State} {x : Nat} {k : Nat} (hp : EPre s₀ x k) :
-    WP isa Impl.RsaPkcs1Sig.RISCV64.encode s₀ (EPost s₀ x k) := by
+theorem encodeBody_ok {s₀ : State} {x : Nat} {k : Nat} (hp : EPre s₀ x k) :
+    WP isa Impl.RsaPkcs1Sig.RISCV64.encodeBody s₀ (EPostB s₀ x k) := by
   have hk := hp.hk
   have hkle := hp.kle
   let dl := (s₀.gpr .a5).toNat
   let H := Spec.Rsa.bytesAt s₀.mem (s₀.gpr .a4) dl
   have hHl : H.length = dl := bytesAt_length _ _ _
-  have hfail : ∀ u, Only [.t3, .t4, .t5] s₀ u → encodeId x H k = none → WP isa fail u (EPost s₀ x k) :=
+  have hfail : ∀ u, Only [.t3, .t4, .t5] s₀ u → encodeId x H k = none → WP isa fail u (EPostB s₀ x k) :=
     fun u hu hE => WP.mono (fail_ok u) fun t ⟨o, e⟩ => ⟨(hu.keep.trans o.keep).mono, by
       show EOut s₀ t (encodeId x H k)
       rw [hE]; exact ⟨e, o.mem.trans hu.mem⟩⟩
-  unfold Impl.RsaPkcs1Sig.RISCV64.encode
+  unfold Impl.RsaPkcs1Sig.RISCV64.encodeBody
   cases hid : Hash.ofId x with
   | none =>
     have hE : encodeId x H k = none := by simp [encodeId, hid]
@@ -437,6 +447,34 @@ theorem encode_ok {s₀ : State} {x : Nat} {k : Nat} (hp : EPre s₀ x k) :
         exact ⟨hax, hm⟩
     · refine WP.ite true (by rw [hz₂]; simp [dl] at hdl ⊢; omega_arith) (fun _ => hfail t₂ hO ?_) (by simp)
       simp [encodeId, hid, Spec.RsaPkcs1Sig.encode, hHl, hdl]
+
+/-- The call of `encodeBody`: it runs from the state the call enters it in,
+whose `ra` it keeps for the return. -/
+theorem encode_ok {s₀ : State} {x : Nat} {k : Nat} (hp : EPre s₀ x k) :
+    WP isa Impl.RsaPkcs1Sig.RISCV64.encode s₀ (EPost s₀ x k) := by
+  have g : ∀ r, r ∉ linkRegs → s₀.callEntry.gpr r = s₀.gpr r := fun r hr => State.callEntry_gpr s₀ hr
+  have hp' : EPre s₀.callEntry x k := by
+    refine ⟨by rw [g _ (by decide)]; exact hp.r6, by rw [g _ (by decide)]; exact hp.hk, hp.kle, fun i hi => ?_,
+      fun j hj => ?_, fun j hj i hi => ?_⟩
+    · rw [State.callEntry_wr, g _ (by decide)]; exact hp.buf i hi
+    · rw [g _ (by decide)] at hj ⊢; rw [State.callEntry_rd, State.callEntry_wr]; exact hp.rd j hj
+    · rw [g _ (by decide)] at hj; rw [g _ (by decide), g _ (by decide)]; exact hp.sep j hj i hi
+  obtain ⟨t, u, e, hK, hout⟩ := encodeBody_ok hp'
+  obtain hret : isa.ret s₀.callEntry u = some u := by
+    simp only [isa, ret]
+    exact ite_eq_left_of_eq_true _ _ (eq_true (hK.gpr .ra (by decide)))
+  refine ⟨_, u, Exec.call (call_callEntry s₀) e hret, ⟨fun r hr => ?_, ?_, ?_, ?_⟩, ?_⟩
+  · obtain hc : ∀ r ∈ clob, r ∈ clobC := by decide
+    obtain hlc : ∀ r ∈ linkRegs, r ∈ clobC := by decide
+    rw [hK.gpr r fun h => hr (hc r h), g r fun h => hr (hlc r h)]
+  · rw [hK.rd, State.callEntry_rd]
+  · rw [hK.wr, State.callEntry_wr]
+  · rw [hK.sp, State.callEntry_sp]
+  · rw [g _ (by decide), g _ (by decide), State.callEntry_mem] at hout
+    revert hout
+    cases encodeId x (Spec.Rsa.bytesAt s₀.mem (s₀.gpr .a4) (s₀.gpr .a5).toNat) k with
+    | none => exact id
+    | some em => exact fun h => ⟨h.1, by rw [h.2, g _ (by decide)]; rfl⟩
 
 /-! ## `compare` -/
 
