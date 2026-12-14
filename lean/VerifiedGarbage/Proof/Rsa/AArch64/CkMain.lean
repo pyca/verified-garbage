@@ -674,8 +674,8 @@ theorem ckModE_ok {I : CkIn} {m₀ : Mem} {s : State} {P : State → Prop}
       (keep_end he) (by decide)⟩
 
 theorem modChecks_eq (sX sXlen sDX sYlen : Nat) : modChecks sX sXlen sDX sYlen =
-    loadA aM sX sXlen ++ (([.block (decA aM)] : List (Prog isa)) ++ (loadA aX sDX sXlen ++ (ltA aX aM ++ (loadA aX sD sDlen ++
-      (mulE ++ (wmodOne (topD sYlen) lenD true ++ (loadA aX sDX sXlen ++ (mulE ++ [modE])))))))) := by
+    loadArrayC aM sX sXlen ++ (([.block (decA aM)] : List (Prog isa)) ++ (loadArrayC aX sDX sXlen ++ (ltA aX aM ++ (loadArrayC aX sD sDlen ++
+      (mulE ++ (wmodOne (topD sYlen) lenD true ++ (loadArrayC aX sDX sXlen ++ (mulE ++ [modE])))))))) := by
   simp only [modChecks, List.append_assoc]
 
 /-- The checks modulo `X - 1`, for the prime `X` (the bytes `xb`) and its
@@ -703,21 +703,21 @@ theorem phMod_ok {I : CkIn} {m₀ : Mem} {s : State} {c : Bool} (h : KS I m₀ c
   rw [modChecks_eq]
   -- `[aM] := X - 1`.
   obtain ⟨a1, a2, a3, -, -⟩ := hA s hs
-  refine wp_seqs_append (by simp [loadA]) (by simp) (WP.mono (ckLoad_ok hs (j := aM) (by decide) hsX hsL a1 a2 a3
+  refine wp_seqs_append (by simp [loadArrayC]) (by simp) (WP.mono (ckLoad_ok hs (j := aM) (by decide) hsX hsL a1 a2 a3
     hxb hxl1 (Nat.le_of_lt hxl2)) fun s₁ ⟨h₁, m₁, v₁, o₁⟩ => ?_)
-  refine wp_seqs_append (a := [.block (decA aM)]) (by simp) (by simp [loadA]) (WP.mono (ckDec_ok h₁)
+  refine wp_seqs_append (a := [.block (decA aM)]) (by simp) (by simp [loadArrayC]) (WP.mono (ckDec_ok h₁)
     fun s₂ ⟨h₂, m₂, v₂, o₂⟩ => ?_)
   rw [v₁] at v₂
   -- `dX < X - 1`.
   obtain ⟨-, b2, -, b4, b5⟩ := hA s₂ h₂
-  refine wp_seqs_append (by simp [loadA]) (by simp [ltA]) (WP.mono (ckLoad_ok h₂ (j := aX) (by decide) hsD hsL b4
+  refine wp_seqs_append (by simp [loadArrayC]) (by simp [ltA]) (WP.mono (ckLoad_ok h₂ (j := aX) (by decide) hsD hsL b4
     b2 b5 hdxb hxl1 (Nat.le_of_lt hxl2)) fun s₃ ⟨h₃, m₃, v₃, o₃⟩ => ?_)
   obtain M₃ : I.av s₃.mem aM = I.av s₂.mem aM := o₃ aM (by decide) (by decide)
-  refine wp_seqs_append (by simp [ltA]) (by simp [loadA]) (WP.mono (ckLt_ok h₃ (a := aX) (b := aM) (by decide)
+  refine wp_seqs_append (by simp [ltA]) (by simp [loadArrayC]) (WP.mono (ckLt_ok h₃ (a := aX) (b := aM) (by decide)
     (by decide) (m₃.trans (m₂.trans (m₁.trans hm)))) fun s₄ ⟨h₄, m₄, o₄⟩ => ?_)
   rw [v₃, M₃] at m₄
   -- `d e mod (X - 1) = 1`.
-  refine wp_seqs_append (by simp [loadA]) (by simp [mulE]) (WP.mono (ckLoad_ok h₄ (j := aX) (by decide) (by decide)
+  refine wp_seqs_append (by simp [loadArrayC]) (by simp [mulE]) (WP.mono (ckLoad_ok h₄ (j := aX) (by decide) (by decide)
     (by decide) h₄.args.d h₄.args.dl h₄.d L.dbl L.dl1 L.dl2) fun s₅ ⟨h₅, m₅, v₅, o₅⟩ => ?_)
   obtain E₅ : I.av s₅.mem aE = I.E := by
     rw [o₅ aE (by decide) (by decide), o₄ aE (by decide), o₃ aE (by decide) (by decide), o₂ aE (by decide) (by decide),
@@ -728,7 +728,7 @@ theorem phMod_ok {I : CkIn} {m₀ : Mem} {s : State} {c : Bool} (h : KS I m₀ c
   obtain O₆ : I.av s₆.mem aOne = 1 := by
     rw [o₆ aOne (by decide) (by decide), o₅ aOne (by decide) (by decide), o₄ aOne (by decide),
       o₃ aOne (by decide) (by decide), o₂ aOne (by decide) (by decide), o₁ aOne (by decide) (by decide), hO]
-  refine wp_seqs_append (by simp [wmodOne]) (by simp [loadA]) (WP.mono (ckWModOne_ok (sh := true) h₆ L
+  refine wp_seqs_append (by simp [wmodOne]) (by simp [loadArrayC]) (WP.mono (ckWModOne_ok (sh := true) h₆ L
     (m₆.trans (m₅.trans m₄)) O₆ (topD_ok hsY (hY _ h₆) (by have := L.cap2; have := L.k2; omega_arith)
       h₆.ws.h256) (by omega_arith)
     (by have := L.cap1; unfold wW wk; omega_arith) (ckLenD_ok (wW I.cap) (by rw [eW]; omega_arith))
@@ -738,7 +738,7 @@ theorem phMod_ok {I : CkIn} {m₀ : Mem} {s : State} {c : Bool} (h : KS I m₀ c
   rw [v₆, M₆] at hr₁
   -- `e dX mod (X - 1) = 1`.
   obtain ⟨-, -, -, c4, c5⟩ := hA s₇ h₇
-  refine wp_seqs_append (by simp [loadA]) (by simp [mulE]) (WP.mono (ckLoad_ok h₇ (j := aX) (by decide) hsD hsL c4
+  refine wp_seqs_append (by simp [loadArrayC]) (by simp [mulE]) (WP.mono (ckLoad_ok h₇ (j := aX) (by decide) hsD hsL c4
     ((hA s₇ h₇).2.1) c5 hdxb hxl1 (Nat.le_of_lt hxl2)) fun s₈ ⟨h₈, m₈, v₈, o₈⟩ => ?_)
   obtain E₈ : I.av s₈.mem aE = I.E := by
     rw [o₈ aE (by decide) (by decide), o₇ aE (by decide) (by decide) (by decide) (by decide), o₆ aE (by decide)
@@ -807,22 +807,22 @@ theorem phMod_ok {I : CkIn} {m₀ : Mem} {s : State} {c : Bool} (h : KS I m₀ c
 theorem phQIC_ok {I : CkIn} {m₀ : Mem} {s : State} {c : Bool} (h : KS I m₀ c s) (L : CkLens I)
     (hPg : I.Gd → I.P * I.Q = I.N →
       2 ^ (64 * (wk I.k / 2) - 1) ≤ I.P - 1 ∧ I.P < 2 ^ (64 * (wk I.k / 2))) :
-    WP isa (seqs (loadA aM sP sPlen ++ (loadA aX sQI sPlen ++ (ltA aX aM ++ (loadA aR sQ sQlen ++
+    WP isa (seqs (loadArrayC aM sP sPlen ++ (loadArrayC aX sQI sPlen ++ (ltA aX aM ++ (loadArrayC aR sQ sQlen ++
       (mulPQ ++ wmodOne CheckCrtKey.topQ lenQ)))))) s fun t => ∃ g : Bool, KS I m₀ (g && c) t ∧
       (0 < I.P → I.P * I.Q = I.N → g = (decide (I.QI < I.P) && decide (I.Q * I.QI % I.P = 1))) := by
   obtain ⟨hs, hm, hN, hE, hO⟩ := h
   obtain eW : wW I.cap = 2 * wk I.k + 2 := by rw [L.capk]
   have k2 := L.k2
   obtain hwk : wk I.k < 2 ^ 20 := by unfold wk; omega_arith
-  refine wp_seqs_append (by simp [loadA]) (by simp [loadA]) (WP.mono (ckLoad_ok hs (j := aM) (by decide) (by decide)
+  refine wp_seqs_append (by simp [loadArrayC]) (by simp [loadArrayC]) (WP.mono (ckLoad_ok hs (j := aM) (by decide) (by decide)
     (by decide) hs.args.p hs.args.pl hs.p L.pbl L.pl1 (Nat.le_of_lt L.pl2)) fun s₁ ⟨h₁, m₁, v₁, o₁⟩ => ?_)
-  refine wp_seqs_append (by simp [loadA]) (by simp [ltA]) (WP.mono (ckLoad_ok h₁ (j := aX) (by decide) (by decide)
+  refine wp_seqs_append (by simp [loadArrayC]) (by simp [ltA]) (WP.mono (ckLoad_ok h₁ (j := aX) (by decide) (by decide)
     (by decide) h₁.args.qi h₁.args.pl h₁.qi L.qibl L.pl1 (Nat.le_of_lt L.pl2)) fun s₂ ⟨h₂, m₂, v₂, o₂⟩ => ?_)
   obtain M₂ : I.av s₂.mem aM = I.P := by rw [o₂ aM (by decide) (by decide), v₁]
-  refine wp_seqs_append (by simp [ltA]) (by simp [loadA]) (WP.mono (ckLt_ok h₂ (a := aX) (b := aM) (by decide)
+  refine wp_seqs_append (by simp [ltA]) (by simp [loadArrayC]) (WP.mono (ckLt_ok h₂ (a := aX) (b := aM) (by decide)
     (by decide) (m₂.trans (m₁.trans hm))) fun s₃ ⟨h₃, m₃, o₃⟩ => ?_)
   rw [v₂, M₂] at m₃
-  refine wp_seqs_append (by simp [loadA]) (by simp [mulPQ]) (WP.mono (ckLoad_ok h₃ (j := aR) (by decide) (by decide)
+  refine wp_seqs_append (by simp [loadArrayC]) (by simp [mulPQ]) (WP.mono (ckLoad_ok h₃ (j := aR) (by decide) (by decide)
     (by decide) h₃.args.q h₃.args.ql h₃.q L.qbl L.ql1 (Nat.le_of_lt L.ql2)) fun s₄ ⟨h₄, m₄, v₄, o₄⟩ => ?_)
   obtain X₄ : I.av s₄.mem aX = I.QI := by rw [o₄ aX (by decide) (by decide), o₃ aX (by decide), v₂]
   refine wp_seqs_append (by simp [mulPQ]) (by simp [wmodOne]) (WP.mono (ckMulPQ_ok h₄ L
@@ -972,12 +972,12 @@ theorem ckHeadS_ok {I : CkIn} {s : State} (h : CkPre I s) (hc : I.cap = I.k) :
     h.n.congrK hi₁ k₁, h.e.congrK hi₁ k₁, h.d.congrK hi₁ k₁, h.p.congrK hi₁ k₁, h.q.congrK hi₁ k₁,
     h.dp.congrK hi₁ k₁, h.dq.congrK hi₁ k₁, h.qi.congrK hi₁ k₁, hi₁, k₁.wr.trans h.wr⟩
 
-theorem ckMain_eq : VG.Impl.Rsa.AArch64.CheckKey.main = seqs (([.block VG.Impl.Rsa.AArch64.CheckKey.head] : List (Prog isa)) ++ (loadA 0 Public.sN Public.sK ++
-    (loadA aE sE sElen ++ (([zeroA aOne, .block (setOneA aOne)] : List (Prog isa)) ++
-    ((loadA aX sD sDlen ++ ltA aX 0) ++
-    ((loadA aX sP sPlen ++ (loadA aR sQ sQlen ++ (mulPQ ++ (eqA aA 0 ++ ([.block andZero] : List (Prog isa)))))) ++
+theorem ckMain_eq : VG.Impl.Rsa.AArch64.CheckKey.main = seqs (([.block VG.Impl.Rsa.AArch64.CheckKey.head] : List (Prog isa)) ++ (loadArrayC 0 Public.sN Public.sK ++
+    (loadArrayC aE sE sElen ++ (([zeroA aOne, .block (setOneA aOne)] : List (Prog isa)) ++
+    ((loadArrayC aX sD sDlen ++ ltA aX 0) ++
+    ((loadArrayC aX sP sPlen ++ (loadArrayC aR sQ sQlen ++ (mulPQ ++ (eqA aA 0 ++ ([.block andZero] : List (Prog isa)))))) ++
     (modChecks sP sPlen sDP sQlen ++ (modChecks sQ sQlen sDQ sPlen ++
-    ((loadA aM sP sPlen ++ (loadA aX sQI sPlen ++ (ltA aX aM ++ (loadA aR sQ sQlen ++ (mulPQ ++ wmodOne CheckCrtKey.topQ lenQ))))) ++
+    ((loadArrayC aM sP sPlen ++ (loadArrayC aX sQI sPlen ++ (ltA aX aM ++ (loadArrayC aR sQ sQlen ++ (mulPQ ++ wmodOne CheckCrtKey.topQ lenQ))))) ++
     ([.block retMask] : List (Prog isa))))))))))) := by
   simp only [VG.Impl.Rsa.AArch64.CheckKey.main, List.append_assoc]
 
@@ -998,17 +998,17 @@ theorem ckMain_ok {I : CkIn} {s : State} (h : CkPre I s) (hv : Spec.Rsa.modulusV
   have hPn : I.P < I.N := Nat.lt_of_lt_of_le hPl (Nat.le_trans (Nat.pow_le_pow_right (by decide) (by have := L.pl2; omega_arith)) hlo)
   have hQn : I.Q < I.N := Nat.lt_of_lt_of_le hQl (Nat.le_trans (Nat.pow_le_pow_right (by decide) (by have := L.ql2; omega_arith)) hlo)
   rw [ckMain_eq]
-  refine wp_seqs_append (by simp) (by simp [loadA]) (WP.mono (ckHeadS_ok h hc) fun s₁ ⟨h₁, m₁⟩ => ?_)
-  refine wp_seqs_append (by simp [loadA]) (by simp [loadA]) (WP.mono (ckLoad_ok h₁ (j := 0) (by decide) (by decide)
+  refine wp_seqs_append (by simp) (by simp [loadArrayC]) (WP.mono (ckHeadS_ok h hc) fun s₁ ⟨h₁, m₁⟩ => ?_)
+  refine wp_seqs_append (by simp [loadArrayC]) (by simp [loadArrayC]) (WP.mono (ckLoad_ok h₁ (j := 0) (by decide) (by decide)
     (by decide) h₁.args.n h₁.args.k h₁.n L.nl (by omega_arith) (Nat.le_refl _)) fun s₂ ⟨h₂, m₂, v₂, o₂⟩ => ?_)
-  refine wp_seqs_append (by simp [loadA]) (by simp) (WP.mono (ckLoad_ok h₂ (j := aE) (by decide) (by decide)
+  refine wp_seqs_append (by simp [loadArrayC]) (by simp) (WP.mono (ckLoad_ok h₂ (j := aE) (by decide) (by decide)
     (by decide) h₂.args.e h₂.args.el h₂.e L.ebl L.el1 L.el2) fun s₃ ⟨h₃, m₃, v₃, o₃⟩ => ?_)
-  refine wp_seqs_append (by simp) (by simp [loadA]) (WP.mono (ckOne_ok h₃) fun s₄ ⟨h₄, m₄, v₄, o₄⟩ => ?_)
+  refine wp_seqs_append (by simp) (by simp [loadArrayC]) (WP.mono (ckOne_ok h₃) fun s₄ ⟨h₄, m₄, v₄, o₄⟩ => ?_)
   have k₄ : KS I s.mem true s₄ := ⟨h₄, by rw [m₄, m₃, m₂, m₁],
     by rw [o₄ 0 (by decide) (by decide), o₃ 0 (by decide) (by decide), v₂],
     by rw [o₄ aE (by decide) (by decide), v₃], v₄⟩
-  refine wp_seqs_append (by simp [loadA]) (by simp [loadA]) (WP.mono (phDN_ok k₄ L) fun s₅ k₅ => ?_)
-  refine wp_seqs_append (by simp [loadA]) (by simp [modChecks]) (WP.mono (phPQ_ok k₅ L) fun s₆ k₆ => ?_)
+  refine wp_seqs_append (by simp [loadArrayC]) (by simp [loadArrayC]) (WP.mono (phDN_ok k₄ L) fun s₅ k₅ => ?_)
+  refine wp_seqs_append (by simp [loadArrayC]) (by simp [modChecks]) (WP.mono (phPQ_ok k₅ L) fun s₆ k₆ => ?_)
   refine wp_seqs_append (by simp [modChecks]) (by simp [modChecks]) (WP.mono (phMod_ok k₆ L hE64
     (by decide) (by decide) (by decide) L.pl1 L.pl2 L.pcap L.pbl L.dpbl
     (fun t ht => ⟨ht.args.p, ht.args.pl, ht.p, ht.args.dp, ht.dp⟩)
@@ -1016,14 +1016,14 @@ theorem ckMain_ok {I : CkIn} {s : State} (h : CkPre I s) (hv : Spec.Rsa.modulusV
     (lt_w (by rw [L.qbl]))
     (by simp only [Spec.Rsa.exponentValid, Bool.and_eq_true, beq_iff_eq, decide_eq_true_eq] at he; exact he.2)
     (fun hG hpq => (ck_gd L hG hpq).1)) fun s₇ ⟨gP, k₇, hgP⟩ => ?_)
-  refine wp_seqs_append (by simp [modChecks]) (by simp [loadA]) (WP.mono (phMod_ok k₇ L hE64
+  refine wp_seqs_append (by simp [modChecks]) (by simp [loadArrayC]) (WP.mono (phMod_ok k₇ L hE64
     (by decide) (by decide) (by decide) L.ql1 L.ql2 L.qcap L.qbl L.dqbl
     (fun t ht => ⟨ht.args.q, ht.args.ql, ht.q, ht.args.dq, ht.dq⟩)
     (Y := I.P) (by decide) L.pcap (fun _ h => h.args.pl)
     (lt_w (by rw [L.pbl]))
     (by simp only [Spec.Rsa.exponentValid, Bool.and_eq_true, beq_iff_eq, decide_eq_true_eq] at he; exact he.2)
     (fun hG hpq => (ck_gd L hG (by rw [Nat.mul_comm]; exact hpq)).2)) fun s₈ ⟨gQ, k₈, hgQ⟩ => ?_)
-  refine wp_seqs_append (by simp [loadA]) (by simp) (WP.mono (phQIC_ok k₈ L (fun hG hpq => (ck_gd L hG hpq).1)) fun s₉ ⟨gQI, k₉, hgQI⟩ => ?_)
+  refine wp_seqs_append (by simp [loadArrayC]) (by simp) (WP.mono (phQIC_ok k₈ L (fun hG hpq => (ck_gd L hG hpq).1)) fun s₉ ⟨gQI, k₉, hgQI⟩ => ?_)
   obtain ⟨h₉, m₉, -⟩ := k₉
   refine WP.mono (cvExit_ok h₉.ws m₉) fun t ⟨⟨hx, _⟩, _⟩ => ?_
   rw [hx, ck_final hv he rfl rfl hPn hQn (factors_of hNo hlo hPl hQl L.pl2 L.ql2) hgP hgQ hgQI]

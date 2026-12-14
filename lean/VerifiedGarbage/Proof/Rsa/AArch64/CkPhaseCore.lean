@@ -335,15 +335,15 @@ theorem CkS.av_out {I : CkIn} {m₀ : Mem} {s : State} (h : CkS I m₀ s) {m m' 
     I.av m' i = I.av m i :=
   outside_arr o hL hij (by omega_arith) hi h.ws.hZ h.ws.scr.nowrap
 
-/-- `loadA j`: the bytes `bs` into array `j`. -/
+/-- `loadArrayC j`: the bytes `bs` into array `j`. -/
 theorem ckLoad_ok {I : CkIn} {m₀ : Mem} {s : State} (h : CkS I m₀ s) {j sPtr sLen len : Nat} {p : Addr}
     {bs : List Byte} (hj : j < 16) (hP : sPtr < 32) (hL : sLen < 32)
     (hp : word s.mem I.B (8 * sPtr) = p) (hl : word s.mem I.B (8 * sLen) = BitVec.ofNat 64 len)
     (hsrc : Src s I.B I.Z p bs) (hlen : bs.length = len) (hl1 : 1 ≤ len) (hlk : len ≤ I.k) :
-    WP isa (seqs (loadA j sPtr sLen)) s fun t =>
+    WP isa (seqs (loadArrayC j sPtr sLen)) s fun t =>
       CkS I m₀ t ∧ mword t.mem I.B = mword s.mem I.B ∧ I.av t.mem j = Spec.Rsa.os2ip bs ∧
       ∀ i < 16, i ≠ j → I.av t.mem i = I.av s.mem i :=
-  WP.mono (loadA_ok h.ws hj hP hL hp hl hsrc hlen hl1 (by have := h.fit; omega_arith)) fun _ ⟨hv, o, _, _, k⟩ =>
+  WP.mono (loadArrayC_ok h.ws hj hP hL hp hl hsrc hlen hl1 (by have := h.fit; omega_arith)) fun _ ⟨hv, o, _, _, k⟩ =>
     ⟨h.arr hj (Nat.le_refl _) o k (by decide), mword_arr o, hv, fun _ hi hij => h.av_out o (Nat.le_refl _) hi hij⟩
 
 /-- `ltA a b`: the mask of `[a] < [b]`. -/
@@ -497,9 +497,9 @@ def KS (I : CkIn) (m₀ : Mem) (c : Bool) (s : State) : Prop :=
 
 /-- `d < n`. -/
 theorem phDN_ok {I : CkIn} {m₀ : Mem} {s : State} {c : Bool} (h : KS I m₀ c s) (L : CkLens I) :
-    WP isa (seqs (loadA aX sD sDlen ++ ltA aX 0)) s (KS I m₀ (decide (I.D < I.N) && c)) := by
+    WP isa (seqs (loadArrayC aX sD sDlen ++ ltA aX 0)) s (KS I m₀ (decide (I.D < I.N) && c)) := by
   obtain ⟨hs, hm, hN, hE, hO⟩ := h
-  refine wp_seqs_append (by simp [loadA]) (by simp [ltA]) (WP.mono (ckLoad_ok hs (j := aX) (by decide) (by decide)
+  refine wp_seqs_append (by simp [loadArrayC]) (by simp [ltA]) (WP.mono (ckLoad_ok hs (j := aX) (by decide) (by decide)
     (by decide) hs.args.d hs.args.dl hs.d L.dbl L.dl1 L.dl2) fun s₁ ⟨h₁, m₁, v₁, o₁⟩ => ?_)
   refine WP.mono (ckLt_ok h₁ (a := aX) (b := 0) (by decide) (by decide) (m₁.trans hm)) fun t ⟨ht, mt, ot⟩ => ?_
   rw [v₁, o₁ 0 (by decide) (by decide), hN] at mt
@@ -508,12 +508,12 @@ theorem phDN_ok {I : CkIn} {m₀ : Mem} {s : State} {c : Bool} (h : KS I m₀ c 
 
 /-- `p q = n`. -/
 theorem phPQ_ok {I : CkIn} {m₀ : Mem} {s : State} {c : Bool} (h : KS I m₀ c s) (L : CkLens I) :
-    WP isa (seqs (loadA aX sP sPlen ++ (loadA aR sQ sQlen ++ (mulPQ ++ (eqA aA 0 ++ ([.block andZero] : List (Prog isa))))))) s
+    WP isa (seqs (loadArrayC aX sP sPlen ++ (loadArrayC aR sQ sQlen ++ (mulPQ ++ (eqA aA 0 ++ ([.block andZero] : List (Prog isa))))))) s
       (KS I m₀ (decide (I.P * I.Q = I.N) && c)) := by
   obtain ⟨hs, hm, hN, hE, hO⟩ := h
-  refine wp_seqs_append (by simp [loadA]) (by simp [loadA]) (WP.mono (ckLoad_ok hs (j := aX) (by decide) (by decide)
+  refine wp_seqs_append (by simp [loadArrayC]) (by simp [loadArrayC]) (WP.mono (ckLoad_ok hs (j := aX) (by decide) (by decide)
     (by decide) hs.args.p hs.args.pl hs.p L.pbl L.pl1 (Nat.le_of_lt L.pl2)) fun s₁ ⟨h₁, m₁, v₁, o₁⟩ => ?_)
-  refine wp_seqs_append (by simp [loadA]) (by simp [mulPQ]) (WP.mono (ckLoad_ok h₁ (j := aR) (by decide)
+  refine wp_seqs_append (by simp [loadArrayC]) (by simp [mulPQ]) (WP.mono (ckLoad_ok h₁ (j := aR) (by decide)
     (by decide) (by decide) h₁.args.q h₁.args.ql h₁.q L.qbl L.ql1 (Nat.le_of_lt L.ql2)) fun s₂ ⟨h₂, m₂, v₂, o₂⟩ => ?_)
   have x₂ : I.av s₂.mem aX = I.P := by rw [o₂ aX (by decide) (by decide), v₁]
   refine wp_seqs_append (by simp [mulPQ]) (by simp [eqA]) (WP.mono (ckMulPQ_ok h₂ L

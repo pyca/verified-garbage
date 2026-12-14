@@ -51,23 +51,23 @@ def modE : Prog isa := linked .v30 (.call "vg_rsa_check_dx" (seqs (wmodOne Check
 slots `sX` and `sXlen`) and its exponent `dX` (pointer in `sDX`):
 `dX < X - 1`, `d e ≡ 1` and `e dX ≡ 1`. -/
 def modChecks (sX sXlen sDX sYlen : Nat) : List (Prog isa) :=
-  loadA aM sX sXlen ++ [.block (decA aM)] ++
-  loadA aX sDX sXlen ++ ltA aX aM ++
-  loadA aX sD sDlen ++ mulE ++ wmodOne (topD sYlen) lenD true ++
-  loadA aX sDX sXlen ++ mulE ++ [modE]
+  loadArrayC aM sX sXlen ++ [.block (decA aM)] ++
+  loadArrayC aX sDX sXlen ++ ltA aX aM ++
+  loadArrayC aX sD sDlen ++ mulE ++ wmodOne (topD sYlen) lenD true ++
+  loadArrayC aX sDX sXlen ++ mulE ++ [modE]
 
 /-- The computation, once `n` and `e` are known valid. -/
 def main : Prog isa := seqs (
-  [.block head] ++ loadA 0 Public.sN Public.sK ++ loadA aE sE sElen ++ [zeroA aOne, .block (setOneA aOne)] ++
+  [.block head] ++ loadArrayC 0 Public.sN Public.sK ++ loadArrayC aE sE sElen ++ [zeroA aOne, .block (setOneA aOne)] ++
   -- `d < n`
-  loadA aX sD sDlen ++ ltA aX 0 ++
+  loadArrayC aX sD sDlen ++ ltA aX 0 ++
   -- `p q = n`
-  loadA aX sP sPlen ++ loadA aR sQ sQlen ++ mulPQ ++ eqA aA 0 ++ [.block andZero] ++
+  loadArrayC aX sP sPlen ++ loadArrayC aR sQ sQlen ++ mulPQ ++ eqA aA 0 ++ [.block andZero] ++
   -- modulo `p - 1` and `q - 1`
   modChecks sP sPlen sDP sQlen ++ modChecks sQ sQlen sDQ sPlen ++
   -- `qInv < p` and `q qInv ≡ 1 (mod p)`
-  loadA aM sP sPlen ++ loadA aX sQI sPlen ++ ltA aX aM ++
-  loadA aR sQ sQlen ++ mulPQ ++ wmodOne CheckCrtKey.topQ lenQ ++
+  loadArrayC aM sP sPlen ++ loadArrayC aX sQI sPlen ++ ltA aX aM ++
+  loadArrayC aR sQ sQlen ++ mulPQ ++ wmodOne CheckCrtKey.topQ lenQ ++
   [.block retMask])
 
 /-- `vg_rsa_check_key`. -/

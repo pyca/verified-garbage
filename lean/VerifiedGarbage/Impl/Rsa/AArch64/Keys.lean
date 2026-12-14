@@ -451,6 +451,20 @@ header slots `sPtr` and `sLen`. -/
 def loadA (j sPtr sLen : Nat) : List (Prog isa) :=
   [zeroA j, .block (ws ++ base j .x8 ++ [ldh .x1 sPtr, ldh .x2 sLen]), loadBE]
 
+/-- Words of the array at `x8` (`x12` words and two more, from `x7 = 0`) cleared, and the `x2` bytes
+at `x1` loaded into it. -/
+def loadIn : Prog isa := .seq zeroAcc loadBE
+
+/-- `loadIn`, called, the link register kept in the high half of `v30`. -/
+def loadCall : Prog isa := linked .v30 (.call "vg_rsa_load_array" loadIn) 1
+
+/-- `loadIn`'s arguments: `[j]` and the bytes of the header slots `sPtr` and `sLen`. -/
+def loadBlk (j sPtr sLen : Nat) : List Instr :=
+  ws ++ base j .x8 ++ [movi .x7 0, ldh .x1 sPtr, ldh .x2 sLen]
+
+/-- `loadA`, by a call. -/
+def loadArrayC (j sPtr sLen : Nat) : List (Prog isa) := [.block (loadBlk j sPtr sLen), loadCall]
+
 /-- `[j]` masked by the header slot `sMsk`, to the bytes whose pointer and
 length are in the header slots `sPtr` and `sLen`. -/
 def storeA (j sPtr sLen sMsk : Nat) : List (Prog isa) :=

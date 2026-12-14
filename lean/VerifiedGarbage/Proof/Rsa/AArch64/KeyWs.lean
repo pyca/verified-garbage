@@ -3,6 +3,9 @@ module
 import VerifiedGarbage.Proof.Rsa.AArch64.KeyLoops
 public import VerifiedGarbage.Proof.Bignum.AArch64.PubSetup
 public import VerifiedGarbage.Impl.Rsa.AArch64.Keys
+public import VerifiedGarbage.Proof.Bignum.AArch64.Called
+public import VerifiedGarbage.Proof.Framework.AArch64.CallInline
+import VerifiedGarbage.Proof.Framework.KernelRfl
 import VerifiedGarbage.Proof.Bignum.AArch64.Store
 import VerifiedGarbage.Proof.Rsa.Ranges
 import VerifiedGarbage.Proof.Bignum.AArch64.Copy
@@ -209,6 +212,72 @@ theorem loadA_ok {s : State} {B : Addr} {Z w : Nat} (h : Ws s B Z w) {j sPtr sLe
   rw [e, hv, wv_zero (n := w - (len + 7) / 8) fun q hq => by
       rw [o.word (by omega_using []) (by omega_using [hn, sj, hq]), Nat.add_assoc, ← Nat.mul_add]; exact hz' _ (by omega_using [hq])]
   simp
+
+/-- `loadIn`: the `len` bytes at `p` into the array at `x8`, over `w` words. -/
+theorem loadIn_ok {s : State} {B : Addr} {Z w d len : Nat} {p : Addr} {bs : List Byte} (hs : Scr s B Z)
+    (h8 : s.gpr .x8 = off B d) (h12 : s.gpr .x12 = BitVec.ofNat 64 w) (h7 : s.gpr .x7 = 0)
+    (h1 : s.gpr .x1 = p) (h2 : s.gpr .x2 = BitVec.ofNat 64 len) (hw2 : w < 2 ^ 24) (sj : d + 8 * (w + 2) ≤ Z)
+    (hsrc : Src s B Z p bs) (hlen : bs.length = len) (hl1 : 1 ≤ len) (hlw : len ≤ 8 * w) :
+    WP isa loadIn s fun t =>
+      (wv t.mem B d w = Spec.Rsa.os2ip bs ∧ Outside B d (8 * (w + 2)) s.mem t.mem) ∧
+        Keep [.x14, .x16, .x1, .x2, .x3, .x4, .x5, .x6] s t := by
+  have hn := hs.nowrap
+  refine WP.seq (WP.mono (zeroAcc_ok hs h8 h12 h7 (by omega_using [hw2]) sj) fun s₁ ⟨hz, o₁, k₁⟩ => ?_)
+  have hsrc₁ : Src s₁ B Z p bs := hsrc.congrK (fun x hx => o₁ x (Or.inr (by omega_using [sj, hx]))) k₁
+  refine WP.mono (loadBE_ok (w := (len + 7) / 8) (hs.congr k₁.wr) ((k₁.gpr .x1 (by decide)).trans h1)
+    ((k₁.gpr .x2 (by decide)).trans h2) ((k₁.gpr .x8 (by decide)).trans h8) hlen hl1 (by omega_using [hlw, hw2]) rfl
+    (by omega_using [hlw, sj]) (fun i hi => hsrc₁.rd i (by omega_using [hlen, hi])) (fun i hi => hsrc₁.val i (by omega_using [hlen, hi]))
+    (fun i hi => Or.inr (by have := hsrc₁.out i (by omega_using [hlen, hi]); omega_using [hlw, sj, this]))) fun t ⟨hv, o, k₂⟩ => ?_
+  refine ⟨⟨?_, fun x hx => by rw [o x (by omega_using [hlw, hx]), o₁ x hx]⟩, (k₁.trans k₂).mono (by decide)⟩
+  -- The words above the loaded ones are still zero.
+  have hz' : ∀ q < w + 2, word s₁.mem B (d + 8 * q) = 0 := (wv_eq_zero_iff _ _ _ _).mp hz
+  have e := wv_add t.mem B d ((len + 7) / 8) (w - (len + 7) / 8)
+  rw [show (len + 7) / 8 + (w - (len + 7) / 8) = w by omega_using [hlw]] at e
+  rw [e, hv, wv_zero (n := w - (len + 7) / 8) fun q hq => by
+      rw [o.word (by omega_using []) (by omega_using [hn, sj, hq]), Nat.add_assoc, ← Nat.mul_add]; exact hz' _ (by omega_using [hq])]
+  simp
+
+theorem loadCall_inl : loadCall.inl.nrm = loadIn.nrm := by kernel_rfl
+theorem loadCall_okK : Dirty.okK VG.Proof.Bignum.AArch64.lanes loadCall = true := by kernel_rfl
+
+/-- What `loadIn`'s arguments are. -/
+theorem loadArgs_ok {s : State} {B : Addr} {Z w : Nat} (h : Ws s B Z w) {j sPtr sLen len : Nat} {p : Addr}
+    (hP : sPtr < 32) (hL : sLen < 32)
+    (hp : word s.mem B (8 * sPtr) = p) (hl : word s.mem B (8 * sLen) = BitVec.ofNat 64 len) :
+    WP isa (.block (loadBlk j sPtr sLen)) s fun t =>
+      (t.gpr .x8 = off B (slot w j) ∧ t.gpr .x12 = BitVec.ofNat 64 w ∧ t.gpr .x11 = BitVec.ofNat 64 (8 * (w + 2)) ∧
+        t.gpr .x7 = 0 ∧ t.gpr .x1 = p ∧ t.gpr .x2 = BitVec.ofNat 64 len ∧ t.mem = s.mem) ∧
+        Keep [.x11, .x12, .x8, .x7, .x1, .x2] s t := by
+  refine WP.block_append_iff.mpr (WP.block_append_iff.mpr (WP.mono h.ws_ok fun s₂ ⟨⟨h12, h11, m₂, _⟩, k₂⟩ =>
+    WP.mono (base_ok j .x8 ((k₂.gpr .x0 (by decide)).trans h.x0) h11) fun s₃ ⟨⟨h8, m₃, _⟩, k₃⟩ =>
+      WP.mono (WP.keep [.x7, .x1, .x2] (Q := fun t => t.gpr .x7 = 0 ∧ t.gpr .x1 = p ∧ t.gpr .x2 = BitVec.ofNat 64 len ∧
+        t.mem = s₃.mem) (by
+          have h0₃ : s₃.gpr .x0 = B := ((k₂.trans k₃).gpr .x0 (by decide)).trans h.x0
+          have hs₃ := h.scr.congr (k₂.trans k₃).wr
+          have hl₃ : ∀ i < 32, InRegions (s₃.rd ++ s₃.wr) (off B (8 * i)) 8 := fun i hi =>
+            hs₃.ld (by have := h.h256; omega_using [hi, this])
+          brun [h0₃, hdr_enc hP, hdr_enc hL, m₃, m₂, hl₃ sPtr hP, hl₃ sLen hL, hp, hl])
+        rfl rfl rfl)
+      fun t ⟨⟨h7, h1, h2, m₄⟩, k₄⟩ => ?_))
+  exact ⟨⟨(k₄.gpr .x8 (by decide)).trans h8, ((k₃.trans k₄).gpr .x12 (by decide)).trans h12,
+    ((k₃.trans k₄).gpr .x11 (by decide)).trans h11, h7, h1, h2, m₄.trans (m₃.trans m₂)⟩, ((k₂.trans k₃).trans k₄).mono (by decide)⟩
+
+/-- `loadArrayC j sPtr sLen`: as `loadA_ok`. -/
+theorem loadArrayC_ok {s : State} {B : Addr} {Z w : Nat} (h : Ws s B Z w) {j sPtr sLen len : Nat} {p : Addr}
+    {bs : List Byte} (hj : j < 16) (hP : sPtr < 32) (hL : sLen < 32)
+    (hp : word s.mem B (8 * sPtr) = p) (hl : word s.mem B (8 * sLen) = BitVec.ofNat 64 len)
+    (hsrc : Src s B Z p bs) (hlen : bs.length = len) (hl1 : 1 ≤ len) (hlw : len ≤ 8 * w) :
+    WP isa (seqs (loadArrayC j sPtr sLen)) s fun t =>
+      wv t.mem B (slot w j) w = Spec.Rsa.os2ip bs ∧ Outside B (slot w j) (8 * (w + 2)) s.mem t.mem ∧
+        t.gpr .x12 = BitVec.ofNat 64 w ∧ t.gpr .x11 = BitVec.ofNat 64 (8 * (w + 2)) ∧
+        Keep [.x11, .x12, .x8, .x7, .x14, .x16, .x17, .x1, .x2, .x3, .x4, .x5, .x6] s t := by
+  refine WP.seq (WP.mono (loadArgs_ok h hP hL hp hl) fun s₁ ⟨⟨h8, h12, h11, h7, h1, h2, m₁⟩, k₁⟩ => ?_)
+  refine WP.mono (WP.of_inlK _ loadCall_inl loadCall_okK (loadIn_ok (h.scr.congr k₁.wr) h8 h12 h7 h1 h2 h.w2 (h.sl hj)
+    (hsrc.congrK (fun x _ => by rw [m₁]) k₁) hlen hl1 hlw)) fun t ⟨_, ⟨⟨hv, o⟩, k₂⟩, he, hx⟩ => ?_
+  rw [← he.mem] at hv o
+  have k := VG.Proof.Bignum.AArch64.keep_of_end he hx VG.Proof.Bignum.AArch64.lanes_free
+    (rs := [.x14, .x16, .x17, .x1, .x2, .x3, .x4, .x5, .x6]) (by simp) (by simp) (k₂.mono (by simp))
+  exact ⟨hv, m₁ ▸ o, (k.gpr .x12 (by decide)).trans h12, (k.gpr .x11 (by decide)).trans h11, (k₁.trans k).mono (by decide)⟩
 
 /-- `storeA j sPtr sLen sMsk`: the low `⌈len / 8⌉` words of `[j]`, masked by
 the slot `sMsk`, as `len` bytes at `out`. -/

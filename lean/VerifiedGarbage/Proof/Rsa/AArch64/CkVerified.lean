@@ -190,60 +190,65 @@ theorem GKb.ws {js : List Nat} {p : CkP} {s : State} (h : GKb js p s) : Ws s p.B
 theorem GKb.mono {js js' : List Nat} (h : ∀ j ∈ js', j ∈ js) {p : CkP} {s : State} (hb : GKb js p s) :
     GKb js' p s := ⟨hb.1, fun j hj => hb.2 j (h j hj)⟩
 
-theorem loadA_ckct {j sPtr sLen : Nat} (hj : j < 16) (hP : sPtr < 32) (hL : sLen < 32) {js : List Nat}
+/-- What the call that loads an array needs pinned. -/
+def loadVal (B base ptr : Addr) (w len : Nat) : Reg → BitVec 64
+  | .x12 => BitVec.ofNat 64 w
+  | r => ioVal B base ptr len r
+
+/-- `loadArrayC` leaks only the addresses and the length. -/
+theorem loadArrayC_trace {Φ : CkP → State → Prop} {j sPtr sLen : Nat} (hP : sPtr < 32) (hL : sLen < 32)
+    (ptr : CkP → Addr) (len : CkP → Nat)
+    (hA : ∀ p s, Φ p s → Ws s p.B p.Z (wW p.cap) ∧ word s.mem p.B (8 * sPtr) = ptr p ∧
+      word s.mem p.B (8 * sLen) = BitVec.ofNat 64 (len p))
+    {hc₁ : VG.Taint.Hint VG.AArch64.Taint.T}
+    (ht₁ : (taint.check (Taint.ofRegs [.x0]) (.block (loadBlk j sPtr sLen)) hc₁).isSome = true) :
+    RelCT isa (Two Φ) (seqs (loadArrayC j sPtr sLen)) fun _ _ => True := by
+  refine RelCT.seq (two_post (Ψ := fun p t => ∀ r ∈ [Reg.x0, .x8, .x12, .x1, .x2],
+      t.gpr r = loadVal p.B (off p.B (slot (wW p.cap) j)) (ptr p) (wW p.cap) (len p) r)
+    (two_taint [.x0] (fun p s t hs ht r hr => by
+      rw [List.mem_singleton.mp hr]; exact (hA p s hs).1.x0.trans (hA p t ht).1.x0.symm) ht₁) fun p s h => ?_)
+    (RelCT.of_inlK _ loadCall_inl loadCall_okK (two_taint [.x0, .x8, .x12, .x1, .x2]
+      (fun _ _ _ h₁ h₂ r hr => (h₁ r hr).trans (h₂ r hr).symm) (by taint_decide)))
+  obtain ⟨hw, hp, hl⟩ := hA p s h
+  refine WP.mono (loadArgs_ok hw hP hL hp hl) fun t ⟨⟨h8, h12, _, _, h1, h2, _⟩, k⟩ r hr => ?_
+  simp only [List.mem_cons, List.not_mem_nil, or_false] at hr
+  rcases hr with rfl | rfl | rfl | rfl | rfl
+  · exact (k.gpr .x0 (by decide)).trans hw.x0
+  · exact h8
+  · exact h12
+  · exact h1
+  · exact h2
+
+theorem loadArrayC_ckct {j sPtr sLen : Nat} (hj : j < 16) (hP : sPtr < 32) (hL : sLen < 32) {js : List Nat}
     (hjs : ∀ i ∈ js, i ≠ j ∧ i < 16) (ptr : CkP → Addr) (len : CkP → Nat)
     (hA : ∀ p s, GK p s → word s.mem p.B (8 * sPtr) = ptr p ∧ word s.mem p.B (8 * sLen) = BitVec.ofNat 64 (len p) ∧
       (∃ bs, Src s p.B p.Z (ptr p) bs ∧ bs.length = len p) ∧ 1 ≤ len p ∧ len p ≤ p.cap)
     {hc₁ : VG.Taint.Hint VG.AArch64.Taint.T}
-    (ht₁ : (taint.check (Taint.ofRegs [.x0, .x12, .x11]) (.seq (.block (base j .x8 ++ [movi .x7 0])) zeroAcc)
-      hc₁).isSome = true)
-    {hc₂ : VG.Taint.Hint VG.AArch64.Taint.T}
-    (ht₂ : (taint.check (Taint.ofRegs [.x0]) (.block (ws ++ base j .x8 ++ [ldh .x1 sPtr, ldh .x2 sLen]))
-      hc₂).isSome = true)
-    {hc₃ : VG.Taint.Hint VG.AArch64.Taint.T}
-    (ht₃ : (taint.check (Taint.ofRegs [.x0, .x8, .x1, .x2]) loadBE hc₃).isSome = true) :
-    RelCT isa (Two (GKb js)) (seqs (loadA j sPtr sLen)) (Two (GKb (j :: js))) := by
-  refine RelCT.assoc (pin_seq [.x0, .x8, .x1, .x2] (fun p => ioVal p.B (off p.B (slot (wW p.cap) j)) (ptr p) (len p))
-    (RelCT.seq ((zeroA_ckct hj ht₁).mono (fun _ _ h => two_mono (fun _ _ h => h.1) h) fun _ _ h => h)
-      (two_taint [.x0] pins_GK ht₂)) (fun p s h => ?_) ht₃ fun p s h => ?_)
-  · refine WP.seq (WP.mono (zeroA_ok h.ws hj) fun t ⟨_, o, _, _, _, k⟩ => ?_)
-    have ht := h.1.arr hj (Nat.le_refl _) o k (by decide)
-    obtain ⟨hp, hl, -⟩ := hA p t ht
-    exact loadBlk_ok ht.ws hP hL hp hl
+    (ht₁ : (taint.check (Taint.ofRegs [.x0]) (.block (loadBlk j sPtr sLen)) hc₁).isSome = true) :
+    RelCT isa (Two (GKb js)) (seqs (loadArrayC j sPtr sLen)) (Two (GKb (j :: js))) := by
+  refine two_post (loadArrayC_trace hP hL ptr len (fun p s h => let ⟨a, b, _⟩ := hA p s h.1; ⟨h.ws, a, b⟩) ht₁) fun p s h => ?_
   · obtain ⟨hp, hl, ⟨bs, hsrc, hbl⟩, hl1, hlk⟩ := hA p s h.1
     have hn := h.ws.scr.nowrap
     have hZ := h.ws.hZ
-    exact WP.assoc' (WP.mono (loadA_ok h.ws hj hP hL hp hl hsrc hbl hl1 (by simp only [wW, wk]; omega_arith))
+    exact (WP.mono (loadArrayC_ok h.ws hj hP hL hp hl hsrc hbl hl1 (by simp only [wW, wk]; omega_arith))
       fun _ ⟨hv, o, _, _, k⟩ => ⟨h.1.arr hj (Nat.le_refl _) o k (by decide), fun i hi => by
         rcases List.mem_cons.mp hi with rfl | hi
         · rw [hv]; exact lt_w (by rw [hbl]; exact hlk)
         · obtain ⟨hij, hi16⟩ := hjs i hi
           rw [outside_arr o (Nat.le_refl _) hij (by omega_arith) hi16 hZ hn]; exact h.2 i hi⟩)
 
-theorem loadA_wide_ckct {j sPtr sLen : Nat} (hj : j < 16) (hP : sPtr < 32) (hL : sLen < 32) {js : List Nat}
+theorem loadArrayC_wide_ckct {j sPtr sLen : Nat} (hj : j < 16) (hP : sPtr < 32) (hL : sLen < 32) {js : List Nat}
     (hjs : ∀ i ∈ js, i ≠ j ∧ i < 16) (ptr : CkP → Addr) (len : CkP → Nat)
     (hA : ∀ p s, GK p s → word s.mem p.B (8 * sPtr) = ptr p ∧ word s.mem p.B (8 * sLen) = BitVec.ofNat 64 (len p) ∧
       (∃ bs, Src s p.B p.Z (ptr p) bs ∧ bs.length = len p) ∧ 1 ≤ len p ∧ len p ≤ p.k)
     {hc₁ : VG.Taint.Hint VG.AArch64.Taint.T}
-    (ht₁ : (taint.check (Taint.ofRegs [.x0, .x12, .x11]) (.seq (.block (base j .x8 ++ [movi .x7 0])) zeroAcc)
-      hc₁).isSome = true)
-    {hc₂ : VG.Taint.Hint VG.AArch64.Taint.T}
-    (ht₂ : (taint.check (Taint.ofRegs [.x0]) (.block (ws ++ base j .x8 ++ [ldh .x1 sPtr, ldh .x2 sLen]))
-      hc₂).isSome = true)
-    {hc₃ : VG.Taint.Hint VG.AArch64.Taint.T}
-    (ht₃ : (taint.check (Taint.ofRegs [.x0, .x8, .x1, .x2]) loadBE hc₃).isSome = true) :
-    RelCT isa (Two (GKb js)) (seqs (loadA j sPtr sLen)) (Two (GKb js)) := by
-  refine RelCT.assoc (pin_seq [.x0, .x8, .x1, .x2] (fun p => ioVal p.B (off p.B (slot (wW p.cap) j)) (ptr p) (len p))
-    (RelCT.seq ((zeroA_ckct hj ht₁).mono (fun _ _ h => two_mono (fun _ _ h => h.1) h) fun _ _ h => h)
-      (two_taint [.x0] pins_GK ht₂)) (fun p s h => ?_) ht₃ fun p s h => ?_)
-  · refine WP.seq (WP.mono (zeroA_ok h.ws hj) fun t ⟨_, o, _, _, _, k⟩ => ?_)
-    have ht := h.1.arr hj (Nat.le_refl _) o k (by decide)
-    obtain ⟨hp, hl, -⟩ := hA p t ht
-    exact loadBlk_ok ht.ws hP hL hp hl
+    (ht₁ : (taint.check (Taint.ofRegs [.x0]) (.block (loadBlk j sPtr sLen)) hc₁).isSome = true) :
+    RelCT isa (Two (GKb js)) (seqs (loadArrayC j sPtr sLen)) (Two (GKb js)) := by
+  refine two_post (loadArrayC_trace hP hL ptr len (fun p s h => let ⟨a, b, _⟩ := hA p s h.1; ⟨h.ws, a, b⟩) ht₁) fun p s h => ?_
   · obtain ⟨hp, hl, ⟨bs, hsrc, hbl⟩, hl1, hlk⟩ := hA p s h.1
     have hn := h.ws.scr.nowrap
     have hZ := h.ws.hZ
-    exact WP.assoc' (WP.mono (loadA_ok h.ws hj hP hL hp hl hsrc hbl hl1 (by
+    exact (WP.mono (loadArrayC_ok h.ws hj hP hL hp hl hsrc hbl hl1 (by
       obtain ⟨I, m₀, c, rfl, hi, -⟩ := h.1
       have := hi.fit; exact Nat.le_trans hlk this))
       fun _ ⟨hv, o, _, _, k⟩ => ⟨h.1.arr hj (Nat.le_refl _) o k (by decide), fun i hi => by
@@ -404,17 +409,11 @@ theorem ld_ct {j sPtr sLen : Nat} (hj : j < 16) (hP : sPtr < 32) (hL : sLen < 32
       word s.mem I.B (8 * sLen) = BitVec.ofNat 64 (len I.pub) ∧
       (∃ bs, Src s I.B I.Z (ptr I.pub) bs ∧ bs.length = len I.pub) ∧ 1 ≤ len I.pub ∧ len I.pub ≤ I.cap)
     {hc₁ : VG.Taint.Hint VG.AArch64.Taint.T}
-    (ht₁ : (taint.check (Taint.ofRegs [.x0, .x12, .x11]) (.seq (.block (base j .x8 ++ [movi .x7 0])) zeroAcc)
-      hc₁).isSome = true)
-    {hc₂ : VG.Taint.Hint VG.AArch64.Taint.T}
-    (ht₂ : (taint.check (Taint.ofRegs [.x0]) (.block (ws ++ base j .x8 ++ [ldh .x1 sPtr, ldh .x2 sLen]))
-      hc₂).isSome = true)
-    {hc₃ : VG.Taint.Hint VG.AArch64.Taint.T}
-    (ht₃ : (taint.check (Taint.ofRegs [.x0, .x8, .x1, .x2]) loadBE hc₃).isSome = true) :
-    RelCT isa (Two (GKb js)) (seqs (loadA j sPtr sLen)) (Two (GKb (j :: js))) :=
-  loadA_ckct hj hP hL hjs ptr len (fun p s h => by
+    (ht₁ : (taint.check (Taint.ofRegs [.x0]) (.block (loadBlk j sPtr sLen)) hc₁).isSome = true) :
+    RelCT isa (Two (GKb js)) (seqs (loadArrayC j sPtr sLen)) (Two (GKb (j :: js))) :=
+  loadArrayC_ckct hj hP hL hjs ptr len (fun p s h => by
     obtain ⟨I, m₀, c, rfl, hs, L, -⟩ := h
-    exact hA I m₀ s hs L) ht₁ ht₂ ht₃
+    exact hA I m₀ s hs L) ht₁
 
 theorem ldWide_ct {j sPtr sLen : Nat} (hj : j < 16) (hP : sPtr < 32) (hL : sLen < 32) (ptr : CkP → Addr)
     (len : CkP → Nat) {js : List Nat} (hjs : ∀ i ∈ js, i ≠ j ∧ i < 16)
@@ -422,37 +421,31 @@ theorem ldWide_ct {j sPtr sLen : Nat} (hj : j < 16) (hP : sPtr < 32) (hL : sLen 
       word s.mem I.B (8 * sLen) = BitVec.ofNat 64 (len I.pub) ∧
       (∃ bs, Src s I.B I.Z (ptr I.pub) bs ∧ bs.length = len I.pub) ∧ 1 ≤ len I.pub ∧ len I.pub ≤ I.k)
     {hc₁ : VG.Taint.Hint VG.AArch64.Taint.T}
-    (ht₁ : (taint.check (Taint.ofRegs [.x0, .x12, .x11]) (.seq (.block (base j .x8 ++ [movi .x7 0])) zeroAcc)
-      hc₁).isSome = true)
-    {hc₂ : VG.Taint.Hint VG.AArch64.Taint.T}
-    (ht₂ : (taint.check (Taint.ofRegs [.x0]) (.block (ws ++ base j .x8 ++ [ldh .x1 sPtr, ldh .x2 sLen]))
-      hc₂).isSome = true)
-    {hc₃ : VG.Taint.Hint VG.AArch64.Taint.T}
-    (ht₃ : (taint.check (Taint.ofRegs [.x0, .x8, .x1, .x2]) loadBE hc₃).isSome = true) :
-    RelCT isa (Two (GKb js)) (seqs (loadA j sPtr sLen)) (Two (GKb js)) :=
-  loadA_wide_ckct hj hP hL hjs ptr len (fun p s h => by
+    (ht₁ : (taint.check (Taint.ofRegs [.x0]) (.block (loadBlk j sPtr sLen)) hc₁).isSome = true) :
+    RelCT isa (Two (GKb js)) (seqs (loadArrayC j sPtr sLen)) (Two (GKb js)) :=
+  loadArrayC_wide_ckct hj hP hL hjs ptr len (fun p s h => by
     obtain ⟨I, m₀, c, rfl, hs, L, -⟩ := h
-    exact hA I m₀ s hs L) ht₁ ht₂ ht₃
+    exact hA I m₀ s hs L) ht₁
 
 /-! ## The phases -/
 
-theorem ckPQ_ct : RelCT isa (Two GK) (seqs (loadA aX sP sPlen ++ (loadA aR sQ sQlen ++
+theorem ckPQ_ct : RelCT isa (Two GK) (seqs (loadArrayC aX sP sPlen ++ (loadArrayC aR sQ sQlen ++
     (mulPQ ++ (eqA aA 0 ++ ([.block andZero] : List (Prog isa))))))) (Two GK) := by
-  refine ofGK (ct_app (by simp [loadA]) (by simp [loadA]) (ld_ct (by decide) (by decide) (by decide) CkP.pP CkP.pl
+  refine ofGK (ct_app (by simp [loadArrayC]) (by simp [loadArrayC]) (ld_ct (by decide) (by decide) (by decide) CkP.pP CkP.pl
     (by simp) (fun I m₀ s hs L => ⟨hs.args.p, hs.args.pl, ⟨_, hs.p, L.pbl⟩, L.pl1, L.pcap⟩)
-    (by taint_decide) (by taint_decide) (by taint_decide)) (ct_app (by simp [loadA]) (by simp [mulPQ])
+    (by taint_decide)) (ct_app (by simp [loadArrayC]) (by simp [mulPQ])
     (ld_ct (by decide) (by decide) (by decide) CkP.pQ CkP.ql (by decide)
       (fun I m₀ s hs L => ⟨hs.args.q, hs.args.ql, ⟨_, hs.q, L.qbl⟩, L.ql1, L.qcap⟩)
-      (by taint_decide) (by taint_decide) (by taint_decide))
+      (by taint_decide))
     (ct_app (by simp [mulPQ]) (by simp [eqA]) (mulPQ_ckct (by taint_decide) |>.mono
       (fun _ _ h => two_mono (fun _ _ h => h.mono (by simp)) h) fun _ _ h => h)
       (ct_app (by simp [eqA]) (by simp) (eqA_ckct (by decide) (by decide) (by taint_decide))
         (ct_one andZero_ckct)))))
 
-theorem ckDN_ct : RelCT isa (Two GK) (seqs (loadA aX sD sDlen ++ ltA aX 0)) (Two GK) :=
-  toGK (ofGK (ct_app (by simp [loadA]) (by simp [ltA]) (ld_ct (by decide) (by decide) (by decide) CkP.pD CkP.dl
+theorem ckDN_ct : RelCT isa (Two GK) (seqs (loadArrayC aX sD sDlen ++ ltA aX 0)) (Two GK) :=
+  toGK (ofGK (ct_app (by simp [loadArrayC]) (by simp [ltA]) (ld_ct (by decide) (by decide) (by decide) CkP.pD CkP.dl
     (by decide) (fun I m₀ s hs L => ⟨hs.args.d, hs.args.dl, ⟨_, hs.d, L.dbl⟩, L.dl1, L.dcap⟩)
-    (by taint_decide) (by taint_decide) (by taint_decide))
+    (by taint_decide))
     (ltA_ckct (by decide) (by decide) (by decide) (by taint_decide))))
 
 theorem retMaskK_ct : RelCT isa (Two GK) (.block retMask) (Two fun (_ : CkP) (_ : State) => True) :=
@@ -733,19 +726,19 @@ open VG.Proof.Bignum VG.Proof.Bignum.AArch64
 open VG.Proof.MlKem.AArch64 (Keep)
 
 /-- `qInv < p` and `q qInv ≡ 1 (mod p)`. -/
-theorem ckQIC_ct : RelCT isa (Two GK) (seqs (loadA aM sP sPlen ++ (loadA aX sQI sPlen ++ (ltA aX aM ++
-    (loadA aR sQ sQlen ++ (mulPQ ++ wmodOne topQ lenQ)))))) (Two GK) :=
-  ct_app (by simp [loadA]) (by simp [loadA]) (toGK (ofGK (ld_ct (by decide) (by decide) (by decide) CkP.pP CkP.pl
+theorem ckQIC_ct : RelCT isa (Two GK) (seqs (loadArrayC aM sP sPlen ++ (loadArrayC aX sQI sPlen ++ (ltA aX aM ++
+    (loadArrayC aR sQ sQlen ++ (mulPQ ++ wmodOne topQ lenQ)))))) (Two GK) :=
+  ct_app (by simp [loadArrayC]) (by simp [loadArrayC]) (toGK (ofGK (ld_ct (by decide) (by decide) (by decide) CkP.pP CkP.pl
     (by decide) (fun I m₀ s hs L => ⟨hs.args.p, hs.args.pl, ⟨_, hs.p, L.pbl⟩, L.pl1, L.pcap⟩)
-    (by taint_decide) (by taint_decide) (by taint_decide))))
-  (ofGK (ct_app (by simp [loadA]) (by simp [ltA]) (ld_ct (by decide) (by decide) (by decide) CkP.pQi CkP.pl
+    (by taint_decide))))
+  (ofGK (ct_app (by simp [loadArrayC]) (by simp [ltA]) (ld_ct (by decide) (by decide) (by decide) CkP.pQi CkP.pl
     (by decide) (fun I m₀ s hs L => ⟨hs.args.qi, hs.args.pl, ⟨_, hs.qi, L.qibl⟩, L.pl1, L.pcap⟩)
-    (by taint_decide) (by taint_decide) (by taint_decide))
-  (ct_app (by simp [ltA]) (by simp [loadA]) (ltA_ckct (a := aX) (b := aM) (js := [aX]) (by decide) (by decide)
+    (by taint_decide))
+  (ct_app (by simp [ltA]) (by simp [loadArrayC]) (ltA_ckct (a := aX) (b := aM) (js := [aX]) (by decide) (by decide)
     (by decide) (by taint_decide))
-  (ct_app (by simp [loadA]) (by simp [mulPQ]) (toGKb (ld_ct (by decide) (by decide) (by decide) CkP.pQ CkP.ql
+  (ct_app (by simp [loadArrayC]) (by simp [mulPQ]) (toGKb (ld_ct (by decide) (by decide) (by decide) CkP.pQ CkP.ql
     (js := [aX]) (by decide) (fun I m₀ s hs L => ⟨hs.args.q, hs.args.ql, ⟨_, hs.q, L.qbl⟩, L.ql1, L.qcap⟩)
-    (by taint_decide) (by taint_decide) (by taint_decide)) (js' := [aX, aR]) (by decide))
+    (by taint_decide)) (js' := [aX, aR]) (by decide))
   (ct_app (by simp [mulPQ]) (by simp [wmodOne]) (mulPQ_ckct (by taint_decide))
     (wmodOne_ckct (sh := false) (fun p => (p.ql + 7) / 8) (fun p => (wW p.cap - 2) / 2) (fun p s h => by
         obtain ⟨I, m₀, c, rfl, hs, L, -⟩ := h
@@ -795,10 +788,10 @@ theorem ckMod_ct {sX sXlen sDX sYlen : Nat} (hsX : sX < 32) (hsL : sXlen < 32) (
       word s.mem I.B (8 * sXlen) = BitVec.ofNat 64 (xl I.pub) ∧
       (∃ bs, Src s I.B I.Z (pDX I.pub) bs ∧ bs.length = xl I.pub) ∧ 1 ≤ xl I.pub ∧ xl I.pub ≤ I.cap)
     {hc₁ : VG.Taint.Hint VG.AArch64.Taint.T}
-    (htX : (taint.check (Taint.ofRegs [.x0]) (.block (ws ++ base aM .x8 ++ [ldh .x1 sX, ldh .x2 sXlen]))
+    (htX : (taint.check (Taint.ofRegs [.x0]) (.block (loadBlk aM sX sXlen))
       hc₁).isSome = true)
     {hc₂ : VG.Taint.Hint VG.AArch64.Taint.T}
-    (htDX : (taint.check (Taint.ofRegs [.x0]) (.block (ws ++ base aX .x8 ++ [ldh .x1 sDX, ldh .x2 sXlen]))
+    (htDX : (taint.check (Taint.ofRegs [.x0]) (.block (loadBlk aX sDX sXlen))
       hc₂).isSome = true)
     (hsY : sYlen < 32) (yl : CkP → Nat)
     (hY : ∀ (I : CkIn) (m₀ : Mem) (s : State), CkS I m₀ s → CkLens I →
@@ -809,11 +802,11 @@ theorem ckMod_ct {sX sXlen sDX sYlen : Nat} (hsX : sX < 32) (hsL : sXlen < 32) (
     (tCnt : (taint.check (Taint.ofRegs [.x0]) (.block (ws ++ topD sYlen ++ CheckCrtKey.cntTail)) h₅).isSome = true) :
     RelCT isa (Two GK) (seqs (modChecks sX sXlen sDX sYlen)) (Two GK) := by
   rw [modChecks_eq]
-  have ldX := toGK (ofGK (ld_ct (j := aM) (by decide) hsX hsL pX xl (by decide) hX (by taint_decide) htX (by taint_decide)))
-  have ldDX := ofGK (ld_ct (j := aX) (by decide) hsD hsL pDX xl (by decide) hDX (by taint_decide) htDX (by taint_decide))
+  have ldX := toGK (ofGK (ld_ct (j := aM) (by decide) hsX hsL pX xl (by decide) hX htX))
+  have ldDX := ofGK (ld_ct (j := aX) (by decide) hsD hsL pDX xl (by decide) hDX htDX)
   have ldD := ofGK (ld_ct (j := aX) (by decide) (by decide) (by decide) CkP.pD CkP.dl (by decide)
     (fun I m₀ s hs L => ⟨hs.args.d, hs.args.dl, ⟨_, hs.d, L.dbl⟩, L.dl1, L.dcap⟩)
-    (by taint_decide) (by taint_decide) (by taint_decide))
+    (by taint_decide))
   have mE := mulE_ckct (by taint_decide) (by taint_decide)
   have rD : RelCT isa (Two GK) (seqs (wmodOne (topD sYlen) lenD true)) (Two GK) :=
     wmodOne_ckct (fun p => (yl p + 7) / 8 + 1) (fun p => wW p.cap / 2)
@@ -855,15 +848,15 @@ theorem ckMod_ct {sX sXlen sDX sYlen : Nat} (hsX : sX < 32) (hsL : sXlen < 32) (
         (by unfold wW; omega_arith) (ckLenE_ok (wW I.cap) (by rw [L.capk]; unfold wW wk; omega_arith) (by rw [L.capk]; unfold wW wk; omega_arith))
         (by rw [L.capk]; unfold wW wk; omega_using []) (by rw [L.capk]; unfold wW wk; omega_using []) (fun h => by cases h)) fun _ h => h.1)
         fun t ⟨t', ⟨_, ⟨r, _, mt⟩, _⟩, hm', ht⟩ => ⟨I, m₀, _, rfl, ht, L, by rw [hm']; exact mt⟩
-  exact ct_app (by simp [loadA]) (by simp) ldX (ct_app (a := [.block (decA aM)]) (by simp) (by simp [loadA])
+  exact ct_app (by simp [loadArrayC]) (by simp) ldX (ct_app (a := [.block (decA aM)]) (by simp) (by simp [loadArrayC])
     (ct_one (decA_ckct (by decide) (by taint_decide)))
-    (ct_app (by simp [loadA]) (by simp [ltA]) ldDX
-    (ct_app (by simp [ltA]) (by simp [loadA]) (toGK (ltA_ckct (a := aX) (b := aM) (js := [aX]) (by decide)
+    (ct_app (by simp [loadArrayC]) (by simp [ltA]) ldDX
+    (ct_app (by simp [ltA]) (by simp [loadArrayC]) (toGK (ltA_ckct (a := aX) (b := aM) (js := [aX]) (by decide)
       (by decide) (by decide) (by taint_decide)))
-    (ct_app (by simp [loadA]) (by simp [mulE]) ldD
+    (ct_app (by simp [loadArrayC]) (by simp [mulE]) ldD
     (ct_app (by simp [mulE]) (by simp [wmodOne]) mE
-    (ct_app (by simp [wmodOne]) (by simp [loadA]) rD
-    (ct_app (by simp [loadA]) (by simp [mulE]) ldDX
+    (ct_app (by simp [wmodOne]) (by simp [loadArrayC]) rD
+    (ct_app (by simp [loadArrayC]) (by simp [mulE]) ldDX
     (ct_app (by simp [mulE]) (by simp) mE rE))))))))
 
 /-! ## `main` -/
@@ -883,30 +876,30 @@ theorem ckHead_ct : RelCT isa (Two GKM) (.block VG.Impl.Rsa.AArch64.CheckKey.hea
 /-- `main` leaks the same in two runs with the same public data. -/
 theorem ckMain_ct : RelCT isa (Two GKM) VG.Impl.Rsa.AArch64.CheckKey.main fun _ _ => True := by
   rw [ckMain_eq]
-  refine (ct_app (by simp) (by simp [loadA]) (ct_one ckHead_ct)
-    (ct_app (by simp [loadA]) (by simp [loadA]) (toGK (ofGK (ldWide_ct (by decide) (by decide) (by decide) CkP.pN CkP.k
+  refine (ct_app (by simp) (by simp [loadArrayC]) (ct_one ckHead_ct)
+    (ct_app (by simp [loadArrayC]) (by simp [loadArrayC]) (toGK (ofGK (ldWide_ct (by decide) (by decide) (by decide) CkP.pN CkP.k
       (by decide) (fun I m₀ s hs L => ⟨hs.args.n, hs.args.k, ⟨_, hs.n, L.nl⟩, show 1 ≤ I.k by have := L.k1; omega_arith, Nat.le_refl _⟩)
-      (by taint_decide) (by taint_decide) (by taint_decide))))
-    (ct_app (by simp [loadA]) (by simp) (toGK (ofGK (ldWide_ct (by decide) (by decide) (by decide) CkP.pE CkP.el
+      (by taint_decide))))
+    (ct_app (by simp [loadArrayC]) (by simp) (toGK (ofGK (ldWide_ct (by decide) (by decide) (by decide) CkP.pE CkP.el
       (by decide) (fun I m₀ s hs L => ⟨hs.args.e, hs.args.el, ⟨_, hs.e, L.ebl⟩, L.el1, L.el2⟩)
-      (by taint_decide) (by taint_decide) (by taint_decide))))
-    (ct_app (by simp) (by simp [loadA]) (ct_cons (by simp) (zeroA_ckct (by decide) (by taint_decide))
+      (by taint_decide))))
+    (ct_app (by simp) (by simp [loadArrayC]) (ct_cons (by simp) (zeroA_ckct (by decide) (by taint_decide))
       (ct_one (setOneA_ckct (by decide) (by taint_decide))))
-    (ct_app (by simp [loadA]) (by simp [loadA]) ckDN_ct
-    (ct_app (by simp [loadA]) (by simp [modChecks]) ckPQ_ct
+    (ct_app (by simp [loadArrayC]) (by simp [loadArrayC]) ckDN_ct
+    (ct_app (by simp [loadArrayC]) (by simp [modChecks]) ckPQ_ct
     (ct_app (by simp [modChecks]) (by simp [modChecks]) (ckMod_ct (by decide) (by decide) (by decide) CkP.pP CkP.pDp
       CkP.pl (fun I m₀ s hs L => ⟨hs.args.p, hs.args.pl, ⟨_, hs.p, L.pbl⟩, L.pl1, L.pcap⟩)
       (fun I m₀ s hs L => ⟨hs.args.dp, hs.args.pl, ⟨_, hs.dp, L.dpbl⟩, L.pl1, L.pcap⟩)
       (by taint_decide) (by taint_decide)
       (by decide) CkP.ql (fun I m₀ s hs L => ⟨hs.args.ql, L.qcap⟩)
       (by taint_decide) (by taint_decide) (by taint_decide))
-    (ct_app (by simp [modChecks]) (by simp [loadA]) (ckMod_ct (by decide) (by decide) (by decide) CkP.pQ CkP.pDq
+    (ct_app (by simp [modChecks]) (by simp [loadArrayC]) (ckMod_ct (by decide) (by decide) (by decide) CkP.pQ CkP.pDq
       CkP.ql (fun I m₀ s hs L => ⟨hs.args.q, hs.args.ql, ⟨_, hs.q, L.qbl⟩, L.ql1, L.qcap⟩)
       (fun I m₀ s hs L => ⟨hs.args.dq, hs.args.ql, ⟨_, hs.dq, L.dqbl⟩, L.ql1, L.qcap⟩)
       (by taint_decide) (by taint_decide)
       (by decide) CkP.pl (fun I m₀ s hs L => ⟨hs.args.pl, L.pcap⟩)
       (by taint_decide) (by taint_decide) (by taint_decide))
-    (ct_app (by simp [loadA]) (by simp) ckQIC_ct (ct_one retMaskK_ct)))))))))).mono
+    (ct_app (by simp [loadArrayC]) (by simp) ckQIC_ct (ct_one retMaskK_ct)))))))))).mono
     (fun _ _ h => h) fun _ _ _ => trivial
 
 end VG.Proof.Rsa.AArch64
