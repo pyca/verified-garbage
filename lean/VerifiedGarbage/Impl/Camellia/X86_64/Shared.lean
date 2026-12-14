@@ -2,6 +2,7 @@ module
 
 public import VerifiedGarbage.Impl.Camellia.X86_64.Cbc
 public import VerifiedGarbage.Impl.Camellia.X86_64.FbFinal
+public import VerifiedGarbage.Impl.Camellia.X86_64.ExpandKey
 
 /-!
 # Camellia on x86-64, sharing the key setup, and ECB the rounds
@@ -12,6 +13,13 @@ eight blocks (`crypt8Call`), functions that they share, where the functions
 of `Ecb.lean`, `Cbc.lean`, `Ctr.lean`, `Fb.lean` and `FbFinal.lean`, which
 the proofs run, hold them inline. (The modes call `vg_camellia_crypt_prepared`,
 which holds the rounds inline: another call in it is measurably slower.)
+
+The key schedule as emitted calls, for each pair of rounds, its spread of a
+word into the planes, its F-function but the subkey and the Feistel XOR, and
+its gather of the planes back into a word, each twice, where `expandKey` of
+`ExpandKey.lean`, which the proofs run, holds them inline. `w` is how those
+parts are run: called (`callAs`), or, for the proofs, inline (`inline`),
+which is the code of `ExpandKey.lean` but for how it is cut into blocks.
 -/
 
 @[expose] public section
@@ -75,5 +83,54 @@ def cfbDecryptFinal : Prog isa := (core .encrypt).fbFinal .cfbDec ⟨.rdx, .rcx,
 
 /-- `vg_camellia_ofb_final`. -/
 def ofbFinal : Prog isa := (core .encrypt).fbFinal .ofb ⟨.rdx, .rcx, .r8, .r9⟩
+
+/-! ## The key schedule -/
+
+/-- `c`, called as the function `n`. -/
+def callAs (n : String) (c : Prog isa) : Prog isa := .call n c
+
+/-- `c`, inline. -/
+def inline (_ : String) (c : Prog isa) : Prog isa := c
+
+/-- `spread d` but its load: the word in `q 0` to all eight lanes, bitsliced. -/
+def spreadCode : Prog isa := .block (((List.range 7).map fun i => movR (q (i + 1)) (q 0)) ++ toBs)
+
+/-- A round's F-function but its subkey and its Feistel XOR. -/
+def fCode : Prog isa := .block (inSel ++ sboxCode ++ outSel ++ pLayer)
+
+/-- `pairPlain`, its spreads, F-functions and gathers run by `w`. -/
+def pair (w : String → Prog isa → Prog isa) : Prog isa :=
+  .seq (.block [.mov (q 0) (.mem (at_ .rdi 8))]) (.seq (w "vg_camellia_key_spread" spreadCode)
+  (.seq (.block (storeHalf d2Slot ++ [.mov (q 0) (.mem (at_ .rdi 0))])) (.seq (w "vg_camellia_key_spread" spreadCode)
+  (.seq (.block (storeHalf d1Slot ++ keyXor 0)) (.seq (w "vg_camellia_key_f" fCode)
+  (.seq (.block (feistel d2Slot ++ keyXor 8)) (.seq (w "vg_camellia_key_f" fCode)
+  (.seq (.block (feistel d1Slot)) (.seq (w "vg_camellia_key_gather" (.block fromBs))
+  (.seq (.block ([st wSlot (q 0)] ++ loadHalf d2Slot)) (.seq (w "vg_camellia_key_gather" (.block fromBs))
+  (.block [st (wSlot + 1) (q 0), .alu .add kp (.imm 128)]))))))))))))
+
+/-- `kaKb`, its pairs `pair w`. -/
+def kaKb (w : String → Prog isa → Prog isa) : Prog isa :=
+  .seq (.block (copyWords wSlot klSlot ++ xorWords wSlot krSlot ++ ([.movImm64 .r8 3, movR .rdi sb,
+      .alu .add .rdi (.imm (BitVec.ofNat 32 (8 * wSlot)))] : List Instr)))
+    (.loop (.seq (pair w)
+      (.seq (.block [.alu .cmp .r8 (.imm 2)])
+        (.seq (.ite .ae
+          (.seq (.block [.alu .cmp .r8 (.imm 3)])
+            (.ite .e (.block (xorWords wSlot klSlot))
+              (.block (copyWords kaSlot wSlot ++ xorWords wSlot krSlot))))
+          (.block (copyWords kbSlot wSlot)))
+          (.block [.alu .sub .r8 (.imm 1)])))) .ne)
+
+/-- `expandKey`, its pairs `pair w`. -/
+def expandKey (w : String → Prog isa → Prog isa) : Prog isa :=
+  .seq (.block ([movR .r9 .rcx] ++ saveRegs ++ setMasks layerMasks ++ [st dataSlot .rsi] ++
+      [movR .rsi sb, .alu .add .rsi (.imm (BitVec.ofNat 32 (8 * keySlot)))] ++
+      sigmas.flatMap sigmaOne ++ [movS .rsi dataSlot]))
+    (.seq loadKey
+      (.seq (.block [movR kp sb, .alu .add kp (.imm (BitVec.ofNat 32 (8 * keySlot)))])
+        (.seq (kaKb w)
+          (.seq (.block (loadValues ++ [movS t0 dataSlot, .alu .cmp t0 (.imm 16)]))
+            (.seq (.ite .e (.block (storeSubkeys subkeys128)) (.block (storeSubkeys subkeys256)))
+              (.block restoreRegs))))))
 
 end VG.Impl.Camellia.X86_64.Shared

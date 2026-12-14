@@ -3,6 +3,7 @@ module
 public import VerifiedGarbage.Impl.Camellia.X86_64.Shared
 public import VerifiedGarbage.Proof.Framework.X86_64.CallInlineN
 import VerifiedGarbage.Proof.Framework.KernelRfl
+public import VerifiedGarbage.Proof.Framework.Merge
 import VerifiedGarbage.Proof.Camellia.X86_64.FbFinalLit
 public import VerifiedGarbage.Proof.Camellia.X86_64.Lit
 import VerifiedGarbage.Proof.Camellia.X86_64.ModesLit
@@ -37,6 +38,9 @@ materialize_code Impl.Camellia.X86_64.Shared.cfbEncryptFinal
 materialize_code Impl.Camellia.X86_64.Shared.cfbDecryptFinal
 materialize_code Impl.Camellia.X86_64.Shared.ofbFinal
 
+materialize_code Impl.Camellia.X86_64.Shared.expandKeyCallCode := Impl.Camellia.X86_64.Shared.expandKey Impl.Camellia.X86_64.Shared.callAs
+materialize_code Impl.Camellia.X86_64.Shared.expandKeyInlineCode := Impl.Camellia.X86_64.Shared.expandKey Impl.Camellia.X86_64.Shared.inline
+
 end VG
 
 namespace VG.Proof.Camellia.X86_64.Shared
@@ -65,5 +69,11 @@ theorem cfbEncryptFinal_inlineAll : Shared.cfbEncryptFinal.inlineAll = cfbEncryp
 theorem cfbDecryptFinal_inlineAll : Shared.cfbDecryptFinal.inlineAll = cfbDecryptFinal.inlineAll := by kernel_rfl
 
 theorem ofbFinal_inlineAll : Shared.ofbFinal.inlineAll = ofbFinal.inlineAll := by kernel_rfl
+
+/-- The key schedule with its parts inline is the code proven, but for how it is cut into blocks. -/
+theorem expandKey_merge : (Shared.expandKey Shared.inline).merge = expandKey.merge := by kernel_rfl
+
+theorem expandKey_inlineAll :
+    (Shared.expandKey Shared.callAs).inlineAll = (Shared.expandKey Shared.inline).inlineAll := by kernel_rfl
 
 end VG.Proof.Camellia.X86_64.Shared

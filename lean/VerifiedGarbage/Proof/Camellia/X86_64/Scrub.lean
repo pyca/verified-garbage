@@ -318,6 +318,24 @@ theorem ofbFinal_framed :
     (by decide) (by decide) (by decide) (by decide) (Code.all_of_spTest (by lit_decide))
     (by lit_decide) (Proof.Camellia.ofbFinalPostOut_local _) ofbFinalFrameSat_pre
 
+/-- The key schedule as emitted, calling its parts (`Shared.expandKey Shared.callAs`), with its
+working space on the stack: inlined, it is the code proven but for how it is cut into blocks
+(`Shared.expandKey_inlineAll`, `Shared.expandKey_merge`), and the calls take the 8 bytes of
+their return address below the frame. -/
+theorem expandKey_framed :
+    Verified X86_64.target
+      (Impl.StackScratch.X86_64.withStackScratch 3216 .rcx (Shared.expandKey Shared.callAs))
+      (Spec.Camellia.expandKeyContract X86_64.abi 3224) :=
+  X86_64.Verified.stackScratchRecut (sig := Spec.Camellia.expandKeySig) (nm := "scratch") (e := .u64)
+    (n := 401) (pre := Spec.Camellia.expandKeyPre X86_64.abi.ptrBits)
+    (post := Spec.Camellia.expandKeyPost X86_64.abi.ptrBits) (wa := false) (stack := 0)
+    (bytes := 3216) (old := Shared.expandKey Shared.inline) (d := 0)
+    (by lit_decide) (by lit_decide) Shared.expandKey_inlineAll
+    (by rw [← Proof.Camellia.expandKeyScratchContract_eq]
+        exact Verified.of_merge Shared.expandKey_merge expandKey_verified)
+    (by decide) (by decide) (by decide) (by decide) (Code.all_of_spTest (by lit_decide))
+    (by lit_decide) (Proof.Camellia.expandKeyPostOut_local _) expandKeyFrameSat_pre
+
 end VG.Proof.Camellia.X86_64
 
 end
@@ -492,7 +510,7 @@ theorem len_le (x : BitVec 64) (k : Nat) : ((ArgWord.int abi.ptrBits).ofRaw x).t
 theorem len_le1 (x : BitVec 64) : ((ArgWord.int abi.ptrBits).ofRaw x).toNat ≤ x.toNat * Elem.u8.size :=
   Nat.le_of_eq (Nat.mul_one _).symm
 
-theorem expandKeyOut : PostOut (expandKeyContract X86_64.abi 3216) (expandKeySig.retBits 64) :=
+theorem expandKeyOut : PostOut (expandKeyContract X86_64.abi 3224) (expandKeySig.retBits 64) :=
   postOut_of_local (leak := none) ScrubAbi.plain (Proof.Camellia.expandKeyPostOut_local _)
 
 theorem ecbOut (d : Direction) (stack : Nat) : PostOut (ecbContract X86_64.abi d stack) (ecbSig.retBits 64) :=
@@ -625,7 +643,8 @@ theorem ctrFinalOut (stack : Nat) :
 
 /-- `vg_camellia_expand_key`'s code. -/
 abbrev expandKeyCode : Prog isa :=
-  Impl.StackScratch.X86_64.withStackScratch 3216 .rcx Impl.Camellia.X86_64.expandKey
+  Impl.StackScratch.X86_64.withStackScratch 3216 .rcx
+    (Impl.Camellia.X86_64.Shared.expandKey Impl.Camellia.X86_64.Shared.callAs)
 
 /-- `vg_camellia_ecb_encrypt`'s code. -/
 abbrev ecbEncryptCode : Prog isa :=
@@ -673,16 +692,17 @@ abbrev ctrCode : Prog isa :=
 
 /-! ## The functions as emitted -/
 
-theorem expandKey_codeSp : (Impl.StackScratch.X86_64.withStackScratch 3216 .rcx Impl.Camellia.X86_64.expandKey).all (fun i => !VG.X86_64.isa.writesSp i) = true := by
+theorem expandKey_codeSp : (Impl.StackScratch.X86_64.withStackScratch 3216 .rcx
+    (Impl.Camellia.X86_64.Shared.expandKey Impl.Camellia.X86_64.Shared.callAs)).all (fun i => !VG.X86_64.isa.writesSp i) = true := by
   sp_safe
 
 /-- `Spec.Camellia.expandKeyApi`'s function as emitted (`Impl.Camellia.X86_64.Fn.expandKey`) meets its contract in
 constant time and returns without secret residue. -/
 theorem expandKey_scrubbed :
-    VerifiedScrubbed target Impl.Camellia.X86_64.Fn.expandKey (Spec.Camellia.expandKeyApi.contract X86_64.abi 3216) 0 :=
+    VerifiedScrubbed target Impl.Camellia.X86_64.Fn.expandKey (Spec.Camellia.expandKeyApi.contract X86_64.abi 3224) 0 :=
   verifiedScrubbedAll (api := Spec.Camellia.expandKeyApi)
     { code := expandKeyCode
-      stack := 3216
+      stack := 3224
       verified := Proof.Camellia.X86_64.expandKey_framed
       spSafe := expandKey_codeSp }
     .sse expandKeyOut
