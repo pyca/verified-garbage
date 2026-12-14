@@ -6,6 +6,8 @@ public import VerifiedGarbage.Impl.Ed25519.X86_64.ScalarBasePrecomputed
 import VerifiedGarbage.Proof.X25519.X86_64.Adx.Lit
 public import VerifiedGarbage.Proof.X25519.X86_64.Lit
 import VerifiedGarbage.Proof.Framework.Lit
+public import VerifiedGarbage.Impl.Ed25519.X86_64.InvCall
+import VerifiedGarbage.Proof.X25519.X86_64.InvCallLit
 import VerifiedGarbage.Proof.Ed25519.X86_64.CombLit
 import VerifiedGarbage.Proof.Framework.Mem
 import VerifiedGarbage.Proof.Framework.RegionsSub
@@ -16,6 +18,8 @@ meta import VerifiedGarbage.Impl.Ed25519.X86_64.ScalarBasePrecomputed
 meta import VerifiedGarbage.Proof.X25519.X86_64.Adx.Lit
 meta import VerifiedGarbage.Proof.X25519.X86_64.Lit
 meta import VerifiedGarbage.Proof.Framework.Lit
+meta import VerifiedGarbage.Impl.Ed25519.X86_64.InvCall
+meta import VerifiedGarbage.Proof.X25519.X86_64.InvCallLit
 meta import VerifiedGarbage.Proof.Ed25519.X86_64.CombLit
 meta import VerifiedGarbage.Proof.Framework.Mem
 meta import VerifiedGarbage.Proof.Framework.RegionsSub
@@ -35,4 +39,6 @@ end VG.Proof.Ed25519.X86_64.Zmm
 namespace VG
 materialize_code scalarBase_ifmaLit := Impl.Ed25519.X86_64.scalarBase_ifma
 materialize_code x25519BaseIfmaLit := Impl.X25519.X86_64.Base.x25519BaseIfma
+materialize_code scalarBase_ifmaCLit := Impl.Ed25519.X86_64.scalarBase_ifmaC
+materialize_code x25519BaseIfmaCLit := Impl.X25519.X86_64.Base.x25519BaseIfmaC
 end VG

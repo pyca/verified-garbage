@@ -191,8 +191,8 @@ theorem publicKeyExpanded_ok {s : State} (h : pkLocalE.pre s) :
     (WP.mono (bodyFrom_ok hL (copy_ok hL rfl hc) hE)
       fun u ⟨hu, ho⟩ => ⟨hu.rsp.trans hc.rsp.symm, hu.wr.trans hc.wr.symm, fun m uk fm => ?_⟩)
   -- The pop loses the frame's 56 bytes, in the stack below `rsp`.
-  obtain hF : Region.Sub ⟨s.gpr .rsp - BitVec.ofNat 64 (8 * pushRs.length), 8 * pushRs.length⟩ (lay 64 s).STK :=
-    Offset.sub_below _ (by decide) (by decide)
+  obtain hF : Region.Sub ⟨s.gpr .rsp - BitVec.ofNat 64 (8 * pushRs.length), 8 * pushRs.length⟩ (lay 64 s).STK := by
+    rw [lay_stk]; exact Offset.sub_below _ (by decide) (by decide)
   dsimp only
   refine ⟨?_, ?_⟩
   · have hrsp : (popped .rax pushRs.length u).gpr .rsp = s.gpr .rsp := by
@@ -203,7 +203,7 @@ theorem publicKeyExpanded_ok {s : State} (h : pkLocalE.pre s) :
       · rw [popped_gpr _ _ _ hr' (ne_cs hr (by decide)), hu.cs r hr hr']
     · rw [fm.readW (r := (lay 64 s).RET) (by rw [Lay.RET, lay_ret]; exact Region.contains_self _ _) (fun r hr => by
         rw [List.mem_singleton.mp hr, Lay.RET, lay_ret]
-        exact (Offset.base_disjoint_below (s.gpr .rsp) (n := 72) (k := 8) (by decide)).sub_right hF) (by decide)]
+        exact (Offset.base_disjoint_below (s.gpr .rsp) (n := 80) (k := 8) (by decide)).sub_right (lay_stk 64 s ▸ hF)) (by decide)]
       refine hu.frame.readW (r := (lay 64 s).RET) ?_ ?_ (by decide)
       · rw [Lay.RET, lay_ret]; exact Region.contains_self _ _
       · intro r hr
@@ -211,7 +211,8 @@ theorem publicKeyExpanded_ok {s : State} (h : pkLocalE.pre s) :
         rcases hr with rfl | rfl | rfl
         · exact hL.ro
         · exact hL.rc
-        · exact Offset.disjoint_base _ (by omega_using []) (by omega_using [])
+        · show Region.Disjoint ⟨(lay 64 s).B + BitVec.ofNat 64 72, 8⟩ ⟨(lay 64 s).B - BitVec.ofNat 64 8, 80⟩
+          rw [PublicKey.off_low]; exact Offset.disjoint_base _ (by decide) (by decide)
   · intro seed' _ hE'
     show Spec.Ed25519.bytesAt m (lay 64 s).out 32 = _
     rw [bytes_lost fm (hL.ko.symm.sub_right hF), ho]
@@ -652,11 +653,11 @@ theorem pkArgs_ok {s t : State} (hc : Ctx s t) :
 
 variable (bs : Prog isa) [Proof.Ed25519.X86_64.EdBase bs] (fs : String)
 
-theorem pk_depth : (publicKeyExpanded bs fs).x86_64Depth ≤ 72 := by
+theorem pk_depth : (publicKeyExpanded bs fs).x86_64Depth ≤ 80 := by
   have h := x86_64Depth_noSp (PublicKey.base_nosp (bs := bs))
   have hd := PublicKey.base_depth (bs := bs)
   simp only [publicKeyExpanded, pkBodyFrom, pkCopyExpanded, Code.x86_64Depth, h]
-  show max 0 (max 0 (max 0 (max (8 * bs.depth + 8) 0))) + 56 ≤ 72
+  show max 0 (max 0 (max 0 (max (8 * bs.depth + 8) 0))) + 56 ≤ 80
   simp only [Nat.zero_max, Nat.max_zero]
   exact Nat.add_le_add_right (Nat.add_le_add_right (Nat.mul_le_mul_left 8 hd) 8) 56
 
@@ -686,7 +687,7 @@ theorem pk_pre {s t : State} (h : Pre s) (hc : Ctx s t) (hdi : t.gpr .rdi = s.gp
     State.withRegions_wr, State.withRegions_mem, ce_syms, ce_rsp hc,
     State.callEntry_gpr _ (show Reg.rdi ≠ .rsp by decide), State.callEntry_gpr _ (show Reg.rsi ≠ .rsp by decide),
     State.callEntry_gpr _ (show Reg.rdx ≠ .rsp by decide), hdi, hsi, hdx, hc.sym]
-  rw [off_sub _ (b := 72) (by decide) (by decide)]
+  rw [off_sub _ (b := 80) (by decide) (by decide)]
   have hret : Frame [⟨K s + BitVec.ofNat 64 1600, 8⟩] t.mem t.callEntry.mem := by
     rw [State.callEntry_mem, ← ret_eq hc]
     exact (Frame.refl _ _).writeW (List.mem_singleton_self _) _ (below_call _ (by decide) (by decide))

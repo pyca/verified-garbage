@@ -116,7 +116,7 @@ theorem reduce_step (hL : L.Ok) {t : State} (hc : Ctx L g mx m₀ t) (out : Nat)
     (hh : Spec.Sha512.bytesAt t.mem (L.B + BitVec.ofNat 64 144) 64 = digest) :
     WP isa (reduce out) t fun t' => Ctx L g mx m₀ t' ∧
       Spec.Ed25519.bytesAt t'.mem (L.B + BitVec.ofNat 64 (16 + out)) 32 = Spec.Ed25519.scalarReduce digest ∧
-      Frame (reduceWr L out ++ [⟨L.B, 16⟩]) t.mem t'.mem := by
+      Frame (reduceWr L out ++ [⟨L.B - BitVec.ofNat 64 8, 24⟩]) t.mem t'.mem := by
   refine WP.seq (WP.mono (reduceArgs_ok hc ho) fun u ⟨hu, hm, ha⟩ => ?_)
   exact WP.mono (reduce_call hL hu ha ho (hm ▸ hh)) fun w ⟨hw, h, hf⟩ => ⟨hw, h, hm ▸ hf⟩
 
@@ -124,7 +124,7 @@ theorem base_step (hL : L.Ok) {t : State} (hc : Ctx L g mx m₀ t) {scalar : Lis
     (hs : Spec.Ed25519.bytesAt t.mem (L.B + BitVec.ofNat 64 80) 32 = scalar) :
     WP isa (callWith baseArgs (scalarBaseName fs) bs) t fun t' => Ctx L g mx m₀ t' ∧
       Spec.Ed25519.bytesAt t'.mem L.out 32 = Spec.Ed25519.scalarBase scalar ∧
-      Frame (baseWr L ++ [⟨L.B, 16⟩]) t.mem t'.mem := by
+      Frame (baseWr L ++ [⟨L.B - BitVec.ofNat 64 8, 24⟩]) t.mem t'.mem := by
   refine WP.seq (WP.mono (baseArgs_ok hc) fun u ⟨hu, hm, ha⟩ => ?_)
   exact WP.mono (base_ok hL hu ha (hm ▸ hs)) fun w ⟨hw, h, hf⟩ => ⟨hw, h, hm ▸ hf⟩
 
@@ -134,7 +134,7 @@ theorem mul_step (hL : L.Ok) {t : State} (hc : Ctx L g mx m₀ t) :
         (Spec.Ed25519.bytesAt t.mem (L.B + BitVec.ofNat 64 80) 32)
         (Spec.Ed25519.bytesAt t.mem (L.B + BitVec.ofNat 64 112) 32)
         (Spec.Ed25519.bytesAt t.mem (L.B + BitVec.ofNat 64 16) 32) ∧
-      Frame (mulWr L ++ [⟨L.B, 16⟩]) t.mem t'.mem := by
+      Frame (mulWr L ++ [⟨L.B - BitVec.ofNat 64 8, 24⟩]) t.mem t'.mem := by
   refine WP.seq (WP.mono (mulArgs_ok hc) fun u ⟨hu, hm, ha⟩ => ?_)
   exact WP.mono (mul_call hL hu ha) fun w ⟨hw, h, hf⟩ => ⟨hw, hm ▸ h, hm ▸ hf⟩
 
@@ -247,7 +247,7 @@ theorem finish_ok (hL : L.Ok) {t : State} (hc : Ctx L g mx m₀ t) {E : List Byt
   have he := frame_bytes hfw L.OUT (by
     intro r hr
     simp only [List.mem_singleton] at hr; subst hr
-    exact (hL.ko.sub_left (Offset.sub_base L.B (d := 16) (n := 192) (by decide))).symm)
+    exact (hL.ko.sub_left (PublicKey.sub_low L.B (d := 16) (n := 192) (by decide))).symm)
     (by decide : 64 ≤ 2 ^ 64)
   exact he.trans hout
 
@@ -311,7 +311,7 @@ theorem Lay.Ok.message_bound {L : Lay} (h : L.Ok) : 64 + L.len.toNat < 2 ^ 64 :=
 /-- Complete signing's local contract, reading `n` bytes at `rsi` (the seed, or its digest),
 with the condition `key` on the cached values and the postcondition `post`. -/
 def signLocalWith (n : Nat) (key : State → Prop) (post : State → State → Prop) : Contract isa where
-  pre s := 264 ≤ (s.gpr .rsp).toNat ∧
+  pre s := 272 ≤ (s.gpr .rsp).toNat ∧
     s.rd = [⟨s.gpr .rsi, n⟩, ⟨s.gpr .rdx, 32⟩, ⟨s.gpr .rcx, (s.gpr .r8).toNat⟩,
       combRegion (s.syms Impl.Ed25519.X86_64.combSym)] ∧
     s.wr = [⟨s.gpr .rdi, 64⟩, ⟨s.gpr .r9, 8192⟩] ∧
@@ -319,19 +319,19 @@ def signLocalWith (n : Nat) (key : State → Prop) (post : State → State → P
     Region.Disjoint ⟨s.gpr .rdi, 64⟩ ⟨s.gpr .rdx, 32⟩ ∧
     Region.Disjoint ⟨s.gpr .rdi, 64⟩ ⟨s.gpr .rcx, (s.gpr .r8).toNat⟩ ∧
     Region.Disjoint ⟨s.gpr .rdi, 64⟩ ⟨s.gpr .r9, 8192⟩ ∧
-    Region.Disjoint ⟨s.gpr .rsp - BitVec.ofNat 64 264, 264⟩ ⟨s.gpr .rdi, 64⟩ ∧
+    Region.Disjoint ⟨s.gpr .rsp - BitVec.ofNat 64 272, 272⟩ ⟨s.gpr .rdi, 64⟩ ∧
     Region.Disjoint ⟨s.gpr .rsp, 8⟩ ⟨s.gpr .rdi, 64⟩ ∧
     (s.gpr .rdi).toNat + 64 ≤ 2 ^ 64 ∧
     Region.Disjoint ⟨s.gpr .rsi, n⟩ ⟨s.gpr .r9, 8192⟩ ∧
     Region.Disjoint ⟨s.gpr .rdx, 32⟩ ⟨s.gpr .r9, 8192⟩ ∧
     Region.Disjoint ⟨s.gpr .rcx, (s.gpr .r8).toNat⟩ ⟨s.gpr .r9, 8192⟩ ∧
-    Region.Disjoint ⟨s.gpr .rsp - BitVec.ofNat 64 264, 264⟩ ⟨s.gpr .rsi, n⟩ ∧
-    Region.Disjoint ⟨s.gpr .rsp - BitVec.ofNat 64 264, 264⟩ ⟨s.gpr .rdx, 32⟩ ∧
-    Region.Disjoint ⟨s.gpr .rsp - BitVec.ofNat 64 264, 264⟩ ⟨s.gpr .rcx, (s.gpr .r8).toNat⟩ ∧
+    Region.Disjoint ⟨s.gpr .rsp - BitVec.ofNat 64 272, 272⟩ ⟨s.gpr .rsi, n⟩ ∧
+    Region.Disjoint ⟨s.gpr .rsp - BitVec.ofNat 64 272, 272⟩ ⟨s.gpr .rdx, 32⟩ ∧
+    Region.Disjoint ⟨s.gpr .rsp - BitVec.ofNat 64 272, 272⟩ ⟨s.gpr .rcx, (s.gpr .r8).toNat⟩ ∧
     Region.Disjoint ⟨s.gpr .rsp, 8⟩ ⟨s.gpr .rsi, n⟩ ∧
     Region.Disjoint ⟨s.gpr .rsp, 8⟩ ⟨s.gpr .rdx, 32⟩ ∧
     Region.Disjoint ⟨s.gpr .rsp, 8⟩ ⟨s.gpr .rcx, (s.gpr .r8).toNat⟩ ∧
-    Region.Disjoint ⟨s.gpr .rsp - BitVec.ofNat 64 264, 264⟩ ⟨s.gpr .r9, 8192⟩ ∧
+    Region.Disjoint ⟨s.gpr .rsp - BitVec.ofNat 64 272, 272⟩ ⟨s.gpr .r9, 8192⟩ ∧
     Region.Disjoint ⟨s.gpr .rsp, 8⟩ ⟨s.gpr .r9, 8192⟩ ∧
     (s.gpr .rdx).toNat + 32 ≤ 2 ^ 64 ∧
     (s.gpr .rcx).toNat + (s.gpr .r8).toNat ≤ 2 ^ 64 ∧
@@ -339,7 +339,7 @@ def signLocalWith (n : Nat) (key : State → Prop) (post : State → State → P
     (s.gpr .r9).toNat + 8192 ≤ 2 ^ 64 ∧
     key s ∧
     CombHeld s [⟨s.gpr .rdi, 64⟩, ⟨s.gpr .r9, 8192⟩, ⟨s.gpr .rsp, 8⟩,
-      ⟨s.gpr .rsp - BitVec.ofNat 64 264, 264⟩]
+      ⟨s.gpr .rsp - BitVec.ofNat 64 272, 272⟩]
   post := post
   pub s t := s.gpr .rsp = t.gpr .rsp ∧ s.gpr .rdi = t.gpr .rdi ∧ s.gpr .rsi = t.gpr .rsi ∧
     s.gpr .rdx = t.gpr .rdx ∧ s.gpr .rcx = t.gpr .rcx ∧ s.gpr .r8 = t.gpr .r8 ∧ s.gpr .r9 = t.gpr .r9 ∧
@@ -354,6 +354,10 @@ theorem lay_ret (n : Nat) (s : State) : (lay n s).B + BitVec.ofNat 64 264 = s.gp
 
 variable {n : Nat} {key : State → Prop} {post : State → State → Prop}
 
+/-- The frame's stack region: the 272 bytes below the return address. -/
+theorem lay_stk (n : Nat) (s : State) : (lay n s).STK = ⟨s.gpr .rsp - BitVec.ofNat 64 272, 272⟩ := by
+  simp only [Lay.STK, lay]; congr 1; bv_omega
+
 theorem lay_ok {s : State} (h : (signLocalWith n key post).pre s) (hn : 32 ≤ n) : (lay n s).Ok := by
   obtain ⟨-, -, -, os, op, om, oc, ko, ro, no, sc, pc, mc, ks, kp, km, rs, rp, rm, kc, rc, np, nm, ns, nc, -,
     hh⟩ := h
@@ -361,9 +365,10 @@ theorem lay_ok {s : State} (h : (signLocalWith n key post).pre s) (hn : 32 ≤ n
   have hto := hd ⟨s.gpr .rdi, 64⟩ (by simp)
   have tc := hd ⟨s.gpr .r9, 8192⟩ (by simp)
   have tr := hd ⟨s.gpr .rsp, 8⟩ (by simp)
-  have tk := hd ⟨s.gpr .rsp - BitVec.ofNat 64 264, 264⟩ (by simp)
+  have tk := hd ⟨s.gpr .rsp - BitVec.ofNat 64 272, 272⟩ (by simp)
   have e : (lay n s).RET = ⟨s.gpr .rsp, 8⟩ := by simp only [Lay.RET, lay_ret]
-  refine ⟨?_, oc, ko, e ▸ ro, no, ?_, ?_, ?_, kc, e ▸ rc, np, nm, ns, nc, nt, hn⟩
+  have ek := lay_stk n s
+  refine ⟨?_, oc, ek ▸ ko, e ▸ ro, no, ?_, ?_, ?_, ek ▸ kc, e ▸ rc, np, nm, ns, nc, nt, hn⟩
   · intro r hr
     simp only [Lay.inputs, List.mem_cons, List.not_mem_nil, or_false] at hr
     rcases hr with rfl | rfl | rfl | rfl
@@ -380,6 +385,7 @@ theorem lay_ok {s : State} (h : (signLocalWith n key post).pre s) (hn : 32 ≤ n
     · exact tc
   · intro r hr
     simp only [Lay.inputs, List.mem_cons, List.not_mem_nil, or_false] at hr
+    rw [ek]
     rcases hr with rfl | rfl | rfl | rfl
     · exact ks
     · exact kp
@@ -421,7 +427,7 @@ theorem push_ctx {s : State} (h : (signLocalWith n key post).pre s) :
     refine ⟨(lay n s).STK, by simp, ?_⟩
     simp only [show pushRs.length = 31 from rfl]
     rw [push_base]
-    exact Offset.sub_base _ (by omega_using [])
+    exact PublicKey.sub_low _ (by omega_using [])
 
 end VG.Proof.Ed25519.X86_64.SignCached
 end
@@ -510,7 +516,7 @@ theorem two_call {n : String} {c : Prog isa} {k : Contract isa} {Φ : Lay → Me
 
 theorem two_callP {n : String} {c : Prog isa} {k : Contract isa} {Φ : Lay → Mem → State → Prop}
     (hv : ∀ s, k.pre s → ∃ t s', Exec isa c s t s' ∧ abiPreserved s s' ∧ k.post s s')
-    (hct : ConstantTime isa k.pre k.pub c) (hsp : NoSp c) (hd : c.depth ≤ 1) (rd wr : Lay → List Region)
+    (hct : ConstantTime isa k.pre k.pub c) (hsp : NoSp c) (hd : c.depth ≤ 2) (rd wr : Lay → List Region)
     (hpre : ∀ (L : Lay) g mx m₀ (t : State), L.Ok → Ctx L g mx m₀ t → Φ L m₀ t →
       k.pre (t.callEntry.withRegions (rd L) (wr L)))
     (hpub : ∀ L t₁ t₂ g₁ g₂ mx₁ mx₂ m₁ m₂, L.Ok →
@@ -636,7 +642,7 @@ theorem upd_ct (v : Compress) (count : Lay → BitVec 64) (p : Lay → Addr) (n 
     RelCT isa (Two fun L _ => UpdArgs L (count L) (p L) (n L))
       (.call ("vg_sha512_update_scratch" ++ v.suffix) (Impl.Sha512.X86_64.Stream.updateOwn v.callee))
       (Two fun _ _ _ => True) := by
-  exact two_callP (upd_verified v).1 (upd_verified v).2.1 (upd_nosp v) (upd_depth v)
+  exact two_callP (upd_verified v).1 (upd_verified v).2.1 (upd_nosp v) (Nat.le_succ_of_le (upd_depth v))
     (fun L => [⟨p L, (n L).toNat⟩]) updWr
     (fun L _ _ _ _ hL hc ha => upd_pre hL hc ha (hi L hL))
     (fun L t₁ t₂ _ _ _ _ _ _ _ c₁ c₂ a₁ a₂ => by
@@ -655,7 +661,7 @@ theorem finalize_ct (v : Compress) (prefixLen : Nat) (hp : prefixLen < 2 ^ 31) (
     two_blk ht fun _ _ _ _ _ _ hc _ =>
       WP.mono (finalizeArgs_ok hc prefixLen hp withMessage) fun _ ⟨hc', _, ha⟩ => ⟨hc', ha⟩
   have c := two_callP (n := "vg_sha512_finalize_scratch" ++ v.suffix) (Φ := fun L _ => FinArgs L (if withMessage then L.len + BitVec.ofNat 64 prefixLen else BitVec.ofNat 64 prefixLen))
-    (fin_verified v).1 (fin_verified v).2.1 (fin_nosp v) (fin_depth v) (fun _ => []) finWr
+    (fin_verified v).1 (fin_verified v).2.1 (fin_nosp v) (Nat.le_succ_of_le (fin_depth v)) (fun _ => []) finWr
     (fun _ _ _ _ _ hL hc ha => fin_pre hL hc ha)
     (fun L t₁ t₂ _ _ _ _ _ _ _ c₁ c₂ a₁ a₂ => by
       obtain ⟨d₁, s₁, x₁, c₁'⟩ := fin_regs a₁ [] (finWr L)
@@ -986,8 +992,8 @@ theorem signE_ok (v : Compress) {s : State} (h : signLocalE.pre s) :
     (WP.mono (bodyFrom_ok v hL (copy_ok hL rfl hc) hL.message_bound hE hpk)
       fun u ⟨hu, ho⟩ => ⟨hu.rsp.trans hc.rsp.symm, hu.wr.trans hc.wr.symm, fun m uk fm => ?_⟩)
   -- The pop loses the frame's 248 bytes, in the stack below `rsp`.
-  obtain hF : Region.Sub ⟨s.gpr .rsp - BitVec.ofNat 64 (8 * pushRs.length), 8 * pushRs.length⟩ (lay 64 s).STK :=
-    Offset.sub_below _ (by decide) (by decide)
+  obtain hF : Region.Sub ⟨s.gpr .rsp - BitVec.ofNat 64 (8 * pushRs.length), 8 * pushRs.length⟩ (lay 64 s).STK := by
+    rw [lay_stk]; exact Offset.sub_below _ (by decide) (by decide)
   dsimp only
   refine ⟨?_, ?_⟩
   · have hrsp : (popped .rax pushRs.length u).gpr .rsp = s.gpr .rsp := by
@@ -998,7 +1004,7 @@ theorem signE_ok (v : Compress) {s : State} (h : signLocalE.pre s) :
       · rw [popped_gpr _ _ _ hr' (ne_cs hr (by decide)), hu.cs r hr hr']
     · rw [fm.readW (r := (lay 64 s).RET) (by rw [Lay.RET, lay_ret]; exact Region.contains_self _ _) (fun r hr => by
         rw [List.mem_singleton.mp hr, Lay.RET, lay_ret]
-        exact (Offset.base_disjoint_below (s.gpr .rsp) (n := 264) (k := 8) (by decide)).sub_right hF) (by decide)]
+        exact (Offset.base_disjoint_below (s.gpr .rsp) (n := 272) (k := 8) (by decide)).sub_right (lay_stk 64 s ▸ hF)) (by decide)]
       refine hu.frame.readW (r := (lay 64 s).RET) ?_ ?_ (by decide)
       · rw [Lay.RET, lay_ret]; exact Region.contains_self _ _
       · intro r hr
@@ -1006,7 +1012,8 @@ theorem signE_ok (v : Compress) {s : State} (h : signLocalE.pre s) :
         rcases hr with rfl | rfl | rfl
         · exact hL.ro
         · exact hL.rc
-        · exact Offset.disjoint_base _ (by omega_using []) (by omega_using [])
+        · show Region.Disjoint ⟨(lay 64 s).B + BitVec.ofNat 64 264, 8⟩ ⟨(lay 64 s).B - BitVec.ofNat 64 8, 272⟩
+          rw [PublicKey.off_low]; exact Offset.disjoint_base _ (by decide) (by decide)
   · intro seed' _ hE'
     show Spec.Ed25519.bytesAt m (lay 64 s).out 64 = _
     rw [bytes_lost fm (hL.ko.symm.sub_right hF), ho]
@@ -1140,7 +1147,7 @@ theorem sat_localE : signLocalE.pre satStateTE := by
 
 /-- The shared contract's precondition, from `signLocalE`'s. -/
 theorem signE_spec_pre {s : State} (h : signLocalE.pre s) (hal : (s.syms Impl.Ed25519.X86_64.combSym).toNat % 64 = 0) :
-    (Spec.Ed25519.signExpandedContract (X86_64.abi.withConsts Impl.Ed25519.X86_64.combConsts) 264).pre s := by
+    (Spec.Ed25519.signExpandedContract (X86_64.abi.withConsts Impl.Ed25519.X86_64.combConsts) 272).pre s := by
   obtain ⟨h264, hrd, hw, o1, o2, o3, o4, k1, r1, n1, c1, c2, c3, k2, k3, k4, r2, r3, r4, k5, r5, n3, n4,
     n2, n5, pk, held, fit, hdw⟩ := h
   sig_pre [Spec.Ed25519.signExpandedContract, Spec.Ed25519.signExpandedSig,
@@ -1153,7 +1160,7 @@ theorem signE_spec_pre {s : State} (h : signLocalE.pre s) (hal : (s.syms Impl.Ed
 
 theorem impliesE :
     signLocalE.Implies
-      (Spec.Ed25519.signExpandedContract (X86_64.abi.withConsts Impl.Ed25519.X86_64.combConsts) 264) where
+      (Spec.Ed25519.signExpandedContract (X86_64.abi.withConsts Impl.Ed25519.X86_64.combConsts) 272) where
   pre s h := by
     sig_pre [Spec.Ed25519.signExpandedContract, Spec.Ed25519.signExpandedSig,
       Spec.Ed25519.scratchWords, X86_64.abi, X86_64.argRegs, Proof.Ed25519.X86_64.combConsts_eq,
@@ -1184,7 +1191,7 @@ theorem impliesE :
   sat := ⟨satStateTE, signE_spec_pre sat_localE (by decide)⟩
 
 theorem verifiedE (v : Compress) : Verified X86_64.target (codeExpanded bs fs v.callee v.suffix)
-    (Spec.Ed25519.signExpandedContract (X86_64.abi.withConsts Impl.Ed25519.X86_64.combConsts) 264) :=
+    (Spec.Ed25519.signExpandedContract (X86_64.abi.withConsts Impl.Ed25519.X86_64.combConsts) 272) :=
   Verified.of_correct (fun _ h => signE_ok v h) (signE_ct v) impliesE
 
 theorem spSafeE (v : Compress) :

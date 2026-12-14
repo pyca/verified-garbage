@@ -5,6 +5,7 @@ import VerifiedGarbage.Proof.Ed25519.X86_64.PointMulCTLit
 import VerifiedGarbage.Proof.X25519.X86_64.Adx.Lit
 public import VerifiedGarbage.Proof.X25519.X86_64.Lit
 import VerifiedGarbage.Proof.Framework.Lit
+import VerifiedGarbage.Proof.X25519.X86_64.InvCallLit
 import VerifiedGarbage.Proof.Ed25519.X86_64.CombLit
 import VerifiedGarbage.Proof.Framework.Mem
 import VerifiedGarbage.Proof.Framework.RegionsSub
@@ -14,6 +15,7 @@ meta import VerifiedGarbage.Proof.Ed25519.X86_64.PointMulCTLit
 meta import VerifiedGarbage.Proof.X25519.X86_64.Adx.Lit
 meta import VerifiedGarbage.Proof.X25519.X86_64.Lit
 meta import VerifiedGarbage.Proof.Framework.Lit
+meta import VerifiedGarbage.Proof.X25519.X86_64.InvCallLit
 meta import VerifiedGarbage.Proof.Ed25519.X86_64.CombLit
 meta import VerifiedGarbage.Proof.Framework.Mem
 meta import VerifiedGarbage.Proof.Framework.RegionsSub
@@ -30,4 +32,6 @@ open VG VG.Impl.X25519.X86_64
 materialize_code baseLit := (Base.x25519Base baseline)
 materialize_code baseAdxLit := (Base.x25519Base adx)
 materialize_code baseAdxYLit := Base.x25519BaseAdx
+materialize_code baseCLit := (Base.x25519BaseC baseline)
+materialize_code baseAdxYCLit := Base.x25519BaseAdxC
 end VG.Proof.X25519.X86_64.Base

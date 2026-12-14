@@ -12,6 +12,7 @@ import VerifiedGarbage.Proof.Ed25519.X86_64.SignCached.Expanded
 import VerifiedGarbage.Proof.Ed25519.X86_64.KeyPair
 import VerifiedGarbage.Proof.Ed25519.X86_64.VerifyMessage.EqCodes
 import VerifiedGarbage.Proof.Ed25519.X86_64.VerifyLit
+import VerifiedGarbage.Proof.X25519.X86_64.InvCallLit
 import VerifiedGarbage.Proof.Framework.Registration
 import VerifiedGarbage.Proof.Framework.X86_64.Scrub
 import VerifiedGarbage.Proof.Framework.X86_64.ScrubOr
@@ -89,13 +90,13 @@ def artifactsFor (c : Proof.Sha512.X86_64.Compress) : List (Artifact X86_64.targ
   [verifyWith c Impl.X25519.X86_64.adx
         Impl.Ed25519.X86_64.Ifma.windows "_ifma" Proof.Ed25519.X86_64.VerifyCode.ifma_eq .avx
         Proof.Ed25519.X86_64.Scrub.verify_stub_ifma,
-        signExpandedWith c Impl.Ed25519.X86_64.scalarBase_ifma "_ifma" .avx Proof.Ed25519.X86_64.Scrub.sign_stub_ifma,
-        keyPairWith c Impl.Ed25519.X86_64.scalarBase_ifma "_ifma" .avx Proof.Ed25519.X86_64.Scrub.keyPair_stub_ifma] ++
-      withField c Impl.X25519.X86_64.adx "_adx" Impl.Ed25519.X86_64.scalarBase_adx
+        signExpandedWith c Impl.Ed25519.X86_64.scalarBase_ifmaC "_ifma" .avx Proof.Ed25519.X86_64.Scrub.sign_stub_ifma,
+        keyPairWith c Impl.Ed25519.X86_64.scalarBase_ifmaC "_ifma" .avx Proof.Ed25519.X86_64.Scrub.keyPair_stub_ifma] ++
+      withField c Impl.X25519.X86_64.adx "_adx" Impl.Ed25519.X86_64.scalarBase_adxC
         Proof.Ed25519.X86_64.VerifyCode.adx_eq .sse .avx Proof.Ed25519.X86_64.Scrub.verify_stub_adx
         Proof.Ed25519.X86_64.Scrub.sign_stub_adx Proof.Ed25519.X86_64.Scrub.keyPair_stub_adx ++
       withField c Impl.X25519.X86_64.baseline ""
-        (Impl.Ed25519.X86_64.scalarBase_precomputed Impl.X25519.X86_64.baseline)
+        (Impl.Ed25519.X86_64.scalarBase_precomputedC Impl.X25519.X86_64.baseline)
         Proof.Ed25519.X86_64.VerifyCode.baseline_eq .sse .sse Proof.Ed25519.X86_64.Scrub.verify_stub_baseline
         Proof.Ed25519.X86_64.Scrub.sign_stub_baseline Proof.Ed25519.X86_64.Scrub.keyPair_stub_baseline
 
