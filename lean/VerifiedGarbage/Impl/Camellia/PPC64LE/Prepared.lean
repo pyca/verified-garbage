@@ -40,11 +40,13 @@ def prepareKeys : Prog isa :=
   .seq (.block ([movR sb .r6] ++ saveRegs ++ setSlots layerMasks ++ ([.subi t0 .r4 18] : List Instr)))
     (.seq (.ite (.zero .d .r5) (keys .encrypt) (keys .decrypt)) (.block restoreRegs))
 
-/-- `vg_camellia_crypt_prepared`: the eight blocks of the tail buffer. -/
-def cryptPrepared : Prog isa :=
-  .seq (.block ([.mflr .r5, movR sb .r4] ++ saveRegs ++ ([.subi t0 .r3 18] : List Instr)))
-    (.seq (.ite (.zero .d t0) (.block (endAddr 3)) (.block (endAddr 4)))
-      (.seq crypt8 (.block (restoreRegs ++ [.mtlr .r5]))))
+/-- `vg_camellia_crypt_prepared`'s body: the eight blocks of the tail buffer. -/
+def cryptPreparedBody : Prog isa :=
+  .seq (.block ([movR sb .r4] ++ saveRegs ++ ([.subi t0 .r3 18] : List Instr)))
+    (.seq (.ite (.zero .d t0) (.block (endAddr 3)) (.block (endAddr 4))) (.seq crypt8 (.block restoreRegs)))
+
+/-- `vg_camellia_crypt_prepared`, with the return address in `r5`. -/
+def cryptPrepared : Prog isa := .seq (.block [.mflr .r5]) (.seq cryptPreparedBody (.block [.mtlr .r5]))
 
 /-! ## The layout -/
 

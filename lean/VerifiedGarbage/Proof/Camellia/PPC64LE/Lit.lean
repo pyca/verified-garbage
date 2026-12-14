@@ -28,5 +28,6 @@ materialize_code expandKeyCode := Impl.Camellia.PPC64LE.expandKey
 materialize_code expandKeyBodyCode := Impl.Camellia.PPC64LE.expandKeyBody
 materialize_code prepareKeysCode := Impl.Camellia.PPC64LE.prepareKeys
 materialize_code cryptPreparedCode := Impl.Camellia.PPC64LE.cryptPrepared
+materialize_code cryptPreparedBodyCode := Impl.Camellia.PPC64LE.cryptPreparedBody
 
 end VG.Proof.Camellia.PPC64LE

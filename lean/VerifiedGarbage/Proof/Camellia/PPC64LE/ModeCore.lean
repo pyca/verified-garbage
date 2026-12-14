@@ -307,7 +307,7 @@ rounds in the order of `d`. -/
 theorem cryptBody_wp {s₀ : State} (hwr : (⟨s₀.gpr .r4, 8 * slots⟩ : Region) ∈ s₀.wr)
     (fitB : (s₀.gpr .r4).toNat + 8 * slots ≤ 2 ^ 64) (hR : (s₀.gpr .r3).toNat = 18 ∨ (s₀.gpr .r3).toNat = 24)
     {w : List (BitVec 64)} {d : Dir} (hr : ReadyAt d (s₀.gpr .r3).toNat s₀.mem (s₀.gpr .r4) w) :
-    WP isa cryptPrepared s₀ fun s' => (∀ i < 18, s'.gpr (sreg i) = s₀.gpr (sreg i)) ∧
+    WP isa cryptPreparedBody s₀ fun s' => (∀ i < 18, s'.gpr (sreg i) = s₀.gpr (sreg i)) ∧
       ReadyAt d (s₀.gpr .r3).toNat s'.mem (s₀.gpr .r4) w ∧
       Frame [⟨s₀.gpr .r4, 8 * keySlot⟩, ⟨s₀.gpr .r4 + BitVec.ofNat 64 (8 * savedSlot), 272⟩] s₀.mem s'.mem ∧
       s'.rd = s₀.rd ∧ s'.wr = s₀.wr ∧ s'.gpr sb = s₀.gpr .r4 ∧
@@ -543,6 +543,50 @@ theorem mask_byte {R : Nat} {m m' : Mem} {B : Addr} {w w' : List (BitVec 64)} {d
     simp only [preparedWord, hc, ↓reduceIte]
   rw [hm, hm]
 
+private theorem wp_keep_gpr {c : Prog isa} {s : State} {Q : State → Prop} {r : Reg} (hr : r ∉ linkRegs)
+    (hc : ∀ i ∈ instrs c, dstOf i ≠ some r) (h : WP isa c s Q) : WP isa c s fun s' => Q s' ∧ s'.gpr r = s.gpr r := by
+  obtain ⟨t, s', he, hq⟩ := h
+  exact ⟨t, s', he, hq, Exec.gpr hc he (.inr hr)⟩
+
+private theorem cryptBody_keeps :
+    (instrs cryptPreparedBody).all (fun i => dstOf i != some .r5 && dstOf i != some .r2) = true := by
+  rw [← Code.allInstrs_eq]; lit_decide
+
+/-- `vg_camellia_crypt_prepared`: its body (`cryptBody_wp`), with the return address in `r5`. -/
+theorem cryptPrepared_wp {s₀ : State} (hwr : (⟨s₀.gpr .r4, 8 * slots⟩ : Region) ∈ s₀.wr)
+    (fitB : (s₀.gpr .r4).toNat + 8 * slots ≤ 2 ^ 64) (hR : (s₀.gpr .r3).toNat = 18 ∨ (s₀.gpr .r3).toNat = 24)
+    {w : List (BitVec 64)} {d : Dir} (hr : ReadyAt d (s₀.gpr .r3).toNat s₀.mem (s₀.gpr .r4) w) :
+    WP isa cryptPrepared s₀ fun s' => (∀ i < 18, s'.gpr (sreg i) = s₀.gpr (sreg i)) ∧
+      ReadyAt d (s₀.gpr .r3).toNat s'.mem (s₀.gpr .r4) w ∧
+      Frame [⟨s₀.gpr .r4, 8 * keySlot⟩, ⟨s₀.gpr .r4 + BitVec.ofNat 64 (8 * savedSlot), 272⟩] s₀.mem s'.mem ∧
+      s'.rd = s₀.rd ∧ s'.wr = s₀.wr ∧ s'.gpr Impl.Aes.PPC64LE.sb = s₀.gpr .r4 ∧
+      (∀ j < 8, Spec.Camellia.blockAt s'.mem (s₀.gpr .r4 + BitVec.ofNat 64 (8 * tailSlot + 16 * j)) =
+        blockFn (Spec.Camellia.subkeysOfWords (s₀.gpr .r3).toNat w) (specDir d)
+          (Spec.Camellia.blockAt s₀.mem (s₀.gpr .r4 + BitVec.ofNat 64 (8 * tailSlot + 16 * j)))) ∧
+      s'.lr = s₀.lr ∧ s'.gpr .r2 = s₀.gpr .r2 := by
+  have hg : ∀ r, r ≠ .r5 → (s₀.write .r5 s₀.lr).gpr r = s₀.gpr r := fun r h => RegUpd.gpr_write_of_ne _ _ h
+  obtain hk : ∀ i ∈ instrs cryptPreparedBody, dstOf i ≠ some .r5 ∧ dstOf i ≠ some .r2 := fun i hi => by
+    simpa using List.all_eq_true.mp cryptBody_keeps i hi
+  refine WP.seq (WP.of_runBlock ⟨s₀.write .r5 s₀.lr, by
+    simp only [runBlock_cons, exec_mflr, runStep_some, runBlock_nil], ?_⟩)
+  have w := cryptBody_wp (s₀ := s₀.write .r5 s₀.lr) (w := w) (d := d)
+    (by rw [hg .r4 (by decide), RegUpd.wr_write]; exact hwr) (by rw [hg .r4 (by decide)]; exact fitB)
+    (by rw [hg .r3 (by decide)]; exact hR) (by rw [hg .r3 (by decide), hg .r4 (by decide), RegUpd.mem_write]; exact hr)
+  refine WP.seq (WP.mono (wp_keep_gpr (r := .r2) (by decide) (fun i hi => (hk i hi).2)
+    (wp_keep_gpr (r := .r5) (by decide) (fun i hi => (hk i hi).1) w)) fun s₁ h => ?_)
+  obtain ⟨⟨⟨h₁, hR', hF, hrd, hwr', hsb, hB⟩, h5⟩, h2⟩ := h
+  simp only [hg .r3 (by decide), hg .r4 (by decide), RegUpd.mem_write, RegUpd.rd_write, RegUpd.wr_write]
+    at hR' hF hrd hwr' hsb hB
+  refine WP.of_runBlock ⟨{ s₁ with lr := s₁.gpr .r5 }, by
+    simp only [runBlock_cons, exec_mtlr, runStep_some, runBlock_nil], fun i hi => ?_, hR', hF, hrd, hwr', hsb, hB,
+    ?_, ?_⟩
+  · show s₁.gpr (sreg i) = _
+    rw [h₁ i hi, hg _ ((by decide : ∀ i < 18, sreg i ≠ Reg.r5) i hi)]
+  · show s₁.gpr .r5 = s₀.lr
+    rw [h5, RegUpd.gpr_write_self]
+  · show s₁.gpr .r2 = _
+    rw [h2, hg _ (by decide)]
+
 theorem crypt_correct (s : State) (hs : cryptPPC64LE.pre s) :
     ∃ t s', Exec isa cryptPrepared s t s' ∧ abiPreserved s s' ∧ cryptPPC64LE.post s s' := by
   obtain ⟨-, hwr, fitW, hR, hsz, w₀, d₀, hH⟩ := hs
@@ -551,13 +595,13 @@ theorem crypt_correct (s : State) (hs : cryptPPC64LE.pre s) :
   have hwN : (⟨(narrow s (s.gpr .r4)).gpr .r4, 8 * slots⟩ : Region) ∈ (narrow s (s.gpr .r4)).wr := by simp
   have fitN : ((narrow s (s.gpr .r4)).gpr .r4).toNat + 8 * slots ≤ 2 ^ 64 := by
     show (s.gpr .r4).toNat + 8 * slots ≤ 2 ^ 64; omega_using [fitW, hsz]
-  have hn : cryptPrepared.noCalls = true := by lit_decide
-  obtain ⟨t, s', he, ⟨h₁, hRd, hF, -, -, -, -⟩, h₃⟩ := WP.keep bodyWrites
-    (cryptBody_wp hwN fitN hR (readyAt_of_words (words_of_holds hH))) (by lit_decide) hn
+  obtain ⟨t, s', he, h₁, hRd, hF, -, -, -, -, hlr, hr2⟩ :=
+    cryptPrepared_wp hwN fitN hR (readyAt_of_words (words_of_holds hH))
   have he' := exec_widen hwr hl he
-  refine ⟨t, s'.withRegions s.rd s.wr, he', helperAbi_of he' (Exec.lr he' hn (by lit_decide)) h₁ (h₃.gpr (by decide)),
+  refine ⟨t, s'.withRegions s.rd s.wr, he', helperAbi_of he' hlr h₁ hr2,
     fun w d hk => ?_, fun i hi hout => ?_⟩
-  · obtain ⟨t₂, s₂, he₂, -, -, -, -, -, -, hB₂⟩ := cryptBody_wp hwN fitN hR (readyAt_of_words (words_of_holds hk))
+  · obtain ⟨t₂, s₂, he₂, -, -, -, -, -, -, hB₂, -, -⟩ :=
+      cryptPrepared_wp hwN fitN hR (readyAt_of_words (words_of_holds hk))
     obtain ⟨-, rfl⟩ := Exec.det he he₂
     refine blocks_of _ fun j hj => ?_
     have := hB₂ j hj
