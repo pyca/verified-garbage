@@ -54,7 +54,7 @@ public import VerifiedGarbage.Proof.Ffdh.Arm.ExchangeMainCT
 public import VerifiedGarbage.Proof.Ffdh.Arm.SharedCheckPublicPower
 import VerifiedGarbage.Proof.Ffdh.Arm.ExchangeFinishCT
 import VerifiedGarbage.Proof.Ffdh.Arm.RangeCT
-import VerifiedGarbage.Proof.Bignum.Arm.TwoExpSharedCT
+import VerifiedGarbage.Proof.Bignum.Arm.WindowCall
 import VerifiedGarbage.Proof.Framework.Arm.Taint
 meta import VerifiedGarbage.Impl.Ffdh.Arm.SharedDerive
 meta import VerifiedGarbage.Proof.Framework.Arm.Taint
@@ -99,7 +99,7 @@ theorem tail_ok (backend : MontBackend) (s : State) {p : Inputs} {slots : List N
     (output : OutputBuffer p.output p.k s)
     (workspaceSep : Region.Disjoint ⟨State.addr p.base, 8 * p.len⟩ ⟨State.addr p.output, p.k⟩)
     (stackSep : Region.Disjoint ⟨State.addr s.sp, 72⟩ ⟨State.addr p.output, p.k⟩) :
-    WP isa (VG.Impl.Ffdh.Arm.SharedDerive.tail (VG.Impl.Bignum.Arm.MontCall.op backend.name backend.mul)) s
+    WP isa (VG.Impl.Ffdh.Arm.SharedDerive.tail (VG.Impl.Bignum.Arm.WindowCall.call backend.name backend.mul)) s
       fun t => t.gpr .r0 = (if sharedAccepted p (gOctets p) xb then 1 else 3) ∧
         Spec.Rsa.bytesAt t.mem (State.addr p.output) p.k =
           (if sharedAccepted p (gOctets p) xb then Spec.Rsa.i2osp (sharedValue p (gOctets p) xb) p.k
@@ -270,7 +270,7 @@ theorem power_finish (backend : MontBackend) (s : State) {p : Inputs} {slots : L
     (positive : 0 < xb.length) (fits : xb.length < 2 ^ 32)
     (count : p.slotValue 44 = BitVec.ofNat 32 xb.length) (odd : p.P % 2 = 1) :
     WP isa (VG.Impl.Ffdh.Arm.SharedCheckPublic.powerAt
-      (VG.Impl.Bignum.Arm.MontCall.op backend.name backend.mul) 56 40 44) s (ExchangePowered p slots) := by
+      (VG.Impl.Bignum.Arm.WindowCall.call backend.name backend.mul) 56 40 44) s (ExchangePowered p slots) := by
   refine WP.mono (sharedCheckPublicPower_ok backend s 56 40 44 h.context h.calls.toDomainCallMemory stable
     h56 h40 h44 h32 h.ready h.modulus odd h.r2 h.context.gBytes p.gLength h.scalar positive fits count
     h.calls.scalarBelow) ?_
@@ -287,14 +287,16 @@ theorem power_ct (backend : MontBackend) {p : Inputs} {slots : List Nat} {xb1 xb
     (odd : p.P % 2 = 1) :
     RelCT isa (fun s t => Prepared p slots xb1 s ∧ Prepared p slots xb2 t ∧ s.sp = t.sp)
       (VG.Impl.Ffdh.Arm.SharedCheckPublic.powerAt
-        (VG.Impl.Bignum.Arm.MontCall.op backend.name backend.mul) 56 40 44) (fun _ _ => True) := by
+        (VG.Impl.Bignum.Arm.WindowCall.call backend.name backend.mul) 56 40 44) (fun _ _ => True) := by
   intro s t tr1 tr2 u v h e1 e2
   let correct := fun o a b ho ha hb z input => backend.correct z (base := p.base) (len := p.len) (w := p.w)
     (o := o) (a := a) (b := b) input ho ha hb
   let K := TwoExp.sharedMontgomery p.base s.sp p.len p.w backend.name backend.mul correct backend.stackOk
-  have timing : TwoExp.MontgomeryTiming K :=
-    TwoExp.sharedMontgomeryTiming p.base s.sp p.len p.w backend.name backend.mul correct backend.stackOk
-      (fun _ _ _ ho ha hb => backend.rawCT ho ha hb)
+  have timing : WindowCall.PhaseCT p.base p.len p.w (TwoExp.CallReady p.base s.sp p.len)
+      [⟨State.addr p.base, 8 * p.len⟩, FrameStack.belowA s.sp 48]
+      (VG.Impl.Bignum.Arm.WindowCall.call backend.name backend.mul) :=
+    WindowCall.call_phaseCT backend.name backend.mul correct backend.stackOk
+      (fun _ _ _ ho ha hb => backend.rawCT ho ha hb) p.width.2.2.1
   have separate : ∀ r ∈ [⟨State.addr p.base, 8 * p.len⟩, FrameStack.belowA s.sp 48],
       Region.Disjoint ⟨State.addr (p.slotValue 40), xb1.length⟩ r := by
     intro r hr
@@ -320,7 +322,7 @@ theorem tail_ct (backend : MontBackend) {p : Inputs} {slots : List Nat} {xb1 xb2
     (count : p.slotValue 44 = BitVec.ofNat 32 xb1.length) (length : xb1.length = xb2.length)
     (odd : p.P % 2 = 1) :
     RelCT isa (fun s t => Prepared p slots xb1 s ∧ Prepared p slots xb2 t ∧ s.sp = t.sp)
-      (VG.Impl.Ffdh.Arm.SharedDerive.tail (VG.Impl.Bignum.Arm.MontCall.op backend.name backend.mul))
+      (VG.Impl.Ffdh.Arm.SharedDerive.tail (VG.Impl.Bignum.Arm.WindowCall.call backend.name backend.mul))
       (fun _ _ => True) := by
   have ranges := (inRange_ct (base := p.base) (len := p.len) (w := p.w)
     (by simp [Operand, Proof.Rsa.Mont.aAcc, Proof.Rsa.Mont.aTmp] : Operand 6) (by decide)).mono
@@ -394,7 +396,7 @@ theorem main_ok (backend : MontBackend) (s : State) {p : Inputs} {slots : List N
     (output : OutputBuffer p.output p.k s)
     (workspaceSep : Region.Disjoint ⟨State.addr p.base, 8 * p.len⟩ ⟨State.addr p.output, p.k⟩)
     (stackSep : Region.Disjoint ⟨State.addr s.sp, 72⟩ ⟨State.addr p.output, p.k⟩) :
-    WP isa (VG.Impl.Ffdh.Arm.SharedDerive.main (VG.Impl.Bignum.Arm.MontCall.op backend.name backend.mul) backend.dbl) s
+    WP isa (VG.Impl.Ffdh.Arm.SharedDerive.main (VG.Impl.Bignum.Arm.MontCall.op backend.name backend.mul) (VG.Impl.Bignum.Arm.WindowCall.call backend.name backend.mul) backend.dbl) s
       fun t => result p xb t ∧ Frame (SharedExchange.writes p s) s.mem t.mem := by
   obtain op0 : Operand 0 := by simp [Operand, Proof.Rsa.Mont.aAcc, Proof.Rsa.Mont.aTmp]
   obtain op4 : Operand 4 := by simp [Operand, Proof.Rsa.Mont.aAcc, Proof.Rsa.Mont.aTmp]
@@ -584,7 +586,7 @@ theorem body_ok (backend : MontBackend) (s : State) {p : Inputs} {slots : List N
     (workspaceSep : Region.Disjoint ⟨State.addr p.base, 8 * p.len⟩ ⟨State.addr p.output, p.k⟩)
     (stackSep : Region.Disjoint ⟨State.addr s.sp, 72⟩ ⟨State.addr p.output, p.k⟩) :
     WP isa (VG.Impl.Ffdh.Arm.Domain.head
-      (VG.Impl.Ffdh.Arm.SharedDerive.main (VG.Impl.Bignum.Arm.MontCall.op backend.name backend.mul) backend.dbl)) s fun t =>
+      (VG.Impl.Ffdh.Arm.SharedDerive.main (VG.Impl.Bignum.Arm.MontCall.op backend.name backend.mul) (VG.Impl.Bignum.Arm.WindowCall.call backend.name backend.mul) backend.dbl)) s fun t =>
       (Spec.Rsa.modulusValid p.P p.k = true → result p xb t) ∧
       Frame (SharedExchange.writes p s) s.mem t.mem := by
   unfold VG.Impl.Ffdh.Arm.Domain.head
@@ -645,7 +647,7 @@ theorem entered_ok (backend : MontBackend) (s : State) {p : Inputs} {xb : List B
     (stackSep : Region.Disjoint ⟨State.addr s.sp, 72⟩ ⟨State.addr p.output, p.k⟩) :
     WP isa (.seq (.block VG.Impl.Ffdh.Arm.SharedDerive.entry)
       (VG.Impl.Ffdh.Arm.Domain.head
-        (VG.Impl.Ffdh.Arm.SharedDerive.main (VG.Impl.Bignum.Arm.MontCall.op backend.name backend.mul) backend.dbl))) s
+        (VG.Impl.Ffdh.Arm.SharedDerive.main (VG.Impl.Bignum.Arm.MontCall.op backend.name backend.mul) (VG.Impl.Bignum.Arm.WindowCall.call backend.name backend.mul) backend.dbl))) s
       fun t => (Spec.Rsa.modulusValid p.P p.k = true → result p xb t) ∧
         Frame (SharedExchange.writes p s) s.mem t.mem := by
   rw [WP.seq_iff]
@@ -680,7 +682,7 @@ structure FnInput (p : Inputs) (xb : List Byte) (s : State) : Prop where
   saved : ∀ r ∈ SharedExchange.writes p (entered s), (⟨State.addr (pcPushed s).sp, 56⟩ : Region).Disjoint r
 
 theorem fn_ok (backend : MontBackend) (s : State) {p : Inputs} {xb : List Byte} (h : FnInput p xb s) :
-    WP isa (VG.Impl.Ffdh.Arm.SharedDerive.code (VG.Impl.Bignum.Arm.MontCall.op backend.name backend.mul) backend.dbl) s
+    WP isa (VG.Impl.Ffdh.Arm.SharedDerive.code (VG.Impl.Bignum.Arm.MontCall.op backend.name backend.mul) (VG.Impl.Bignum.Arm.WindowCall.call backend.name backend.mul) backend.dbl) s
       fun t => abiPreserved s t ∧ (Spec.Rsa.modulusValid p.P p.k = true → result p xb t) := by
   unfold VG.Impl.Ffdh.Arm.SharedDerive.code
   refine framed_of_separate _ s h.stackFits (SharedExchange.writes p (entered s))
@@ -928,7 +930,7 @@ theorem data (s : State) (pre : (Spec.Ffdh.derivePublicContract abi 176).pre s) 
 
 theorem correct (backend : MontBackend) (s : State) (pre : (Spec.Ffdh.derivePublicContract abi 176).pre s) :
     ∃ tr t, Exec isa (VG.Impl.Ffdh.Arm.SharedDerive.code
-        (VG.Impl.Bignum.Arm.MontCall.op backend.name backend.mul) backend.dbl) s tr t ∧
+        (VG.Impl.Bignum.Arm.MontCall.op backend.name backend.mul) (VG.Impl.Bignum.Arm.WindowCall.call backend.name backend.mul) backend.dbl) s tr t ∧
       abiPreserved s t ∧ (Spec.Ffdh.derivePublicContract abi 176).post s t := by
   obtain ⟨p, xb, _, out, domain, scalar, _, count, _, privateCount, domainBytes, scalarBytes, input⟩ :=
     data s pre
@@ -964,7 +966,7 @@ namespace VG.Proof.Ffdh.Arm.SharedDerive
 open VG VG.Arm VG.Impl.Bignum.Arm VG.Proof.Bignum.Arm
 
 def code (b : MontBackend) : Prog isa :=
-  VG.Impl.Ffdh.Arm.SharedDerive.code (MontCall.op b.name b.mul) b.dbl
+  VG.Impl.Ffdh.Arm.SharedDerive.code (MontCall.op b.name b.mul) (VG.Impl.Bignum.Arm.WindowCall.call b.name b.mul) b.dbl
 
 end VG.Proof.Ffdh.Arm.SharedDerive
 
@@ -1061,7 +1063,7 @@ theorem main_ct (backend : MontBackend) {p : Inputs} {slots : List Nat} {xb1 xb2
       (0 < Spec.Rsa.os2ip xb2 ∧ Spec.Rsa.os2ip xb2 < scalarBound p))
     (large : 1 < p.P) (odd : p.P % 2 = 1) (normalized : 2 ^ (64 * (p.w - 1)) ≤ p.P) :
     RelCT isa (fun s t => MainInput p slots xb1 s ∧ MainInput p slots xb2 t ∧ s.sp = t.sp)
-      (VG.Impl.Ffdh.Arm.SharedDerive.main (VG.Impl.Bignum.Arm.MontCall.op backend.name backend.mul) backend.dbl)
+      (VG.Impl.Ffdh.Arm.SharedDerive.main (VG.Impl.Bignum.Arm.MontCall.op backend.name backend.mul) (VG.Impl.Bignum.Arm.WindowCall.call backend.name backend.mul) backend.dbl)
       (fun _ _ => True) := by
   have fits : xb1.length < 2 ^ 32 := by have := p.maxLength; omega
   have prepare := (domainNormalizedPrepareAt24_ct backend stable h0 h24 h32 large odd normalized).mono
@@ -1078,7 +1080,7 @@ theorem main_ct (backend : MontBackend) {p : Inputs} {slots : List Nat} {xb1 xb2
     (fun _ _ h => h)
   have branches : RelCT isa (fun s t => Ranged p slots xb1 s ∧ Ranged p slots xb2 t ∧ s.sp = t.sp)
       (VG.Impl.Ffdh.Arm.Domain.ifFlag
-        (VG.Impl.Ffdh.Arm.SharedDerive.tail (VG.Impl.Bignum.Arm.MontCall.op backend.name backend.mul))
+        (VG.Impl.Ffdh.Arm.SharedDerive.tail (VG.Impl.Bignum.Arm.WindowCall.call backend.name backend.mul))
         VG.Impl.Ffdh.Arm.SharedDerive.fail) (fun _ _ => True) := by
     apply ifFlag_pair_ct (decide (0 < Spec.Rsa.os2ip xb1 ∧ Spec.Rsa.os2ip xb1 < scalarBound p))
       (fun _ h => by simpa only [scalarValidFlag, decide_eq_true_eq] using h.flag)
@@ -1146,7 +1148,7 @@ theorem body_ct (backend : MontBackend) {p : Inputs} {slots : List Nat} {xb1 xb2
       (0 < Spec.Rsa.os2ip xb2 ∧ Spec.Rsa.os2ip xb2 < scalarBound p)) :
     RelCT isa (fun s t => MainInput p slots xb1 s ∧ MainInput p slots xb2 t ∧ s.sp = t.sp)
       (VG.Impl.Ffdh.Arm.Domain.head
-        (VG.Impl.Ffdh.Arm.SharedDerive.main (VG.Impl.Bignum.Arm.MontCall.op backend.name backend.mul) backend.dbl))
+        (VG.Impl.Ffdh.Arm.SharedDerive.main (VG.Impl.Bignum.Arm.MontCall.op backend.name backend.mul) (VG.Impl.Bignum.Arm.WindowCall.call backend.name backend.mul) backend.dbl))
       (fun _ _ => True) := by
   let Q := fun (xb : List Byte) (s : State) => MainInput p (60 :: 56 :: slots) xb s ∧
     s.z = Spec.Rsa.modulusValid p.P p.k
@@ -1174,7 +1176,7 @@ theorem body_ct (backend : MontBackend) {p : Inputs} {slots : List Nat} {xb1 xb2
     · exact Or.inl (by decide)
     · exact saved d hd
   have branches : RelCT isa (fun s t => Q xb1 s ∧ Q xb2 t ∧ s.sp = t.sp)
-      (.ite .eq (VG.Impl.Ffdh.Arm.SharedDerive.main (VG.Impl.Bignum.Arm.MontCall.op backend.name backend.mul) backend.dbl)
+      (.ite .eq (VG.Impl.Ffdh.Arm.SharedDerive.main (VG.Impl.Bignum.Arm.MontCall.op backend.name backend.mul) (VG.Impl.Bignum.Arm.WindowCall.call backend.name backend.mul) backend.dbl)
         (VG.Impl.Ffdh.Arm.Domain.ret 0)) (fun _ _ => True) := by
     apply RelCT.ite (fun s t h => by change some s.z = some t.z; rw [h.1.2, h.2.1.2])
     · intro s t tr1 tr2 u v h e1 e2
@@ -1197,7 +1199,7 @@ theorem fn_ct (backend : MontBackend) {p : Inputs} {xb1 xb2 : List Byte} (length
     (classification : (0 < Spec.Rsa.os2ip xb1 ∧ Spec.Rsa.os2ip xb1 < scalarBound p) ↔
       (0 < Spec.Rsa.os2ip xb2 ∧ Spec.Rsa.os2ip xb2 < scalarBound p)) :
     RelCT isa (fun s t => FnInput p xb1 s ∧ FnInput p xb2 t ∧ s.sp = t.sp)
-      (VG.Impl.Ffdh.Arm.SharedDerive.code (VG.Impl.Bignum.Arm.MontCall.op backend.name backend.mul) backend.dbl)
+      (VG.Impl.Ffdh.Arm.SharedDerive.code (VG.Impl.Bignum.Arm.MontCall.op backend.name backend.mul) (VG.Impl.Bignum.Arm.WindowCall.call backend.name backend.mul) backend.dbl)
       (fun _ _ => True) := by
   let P := fun (xb : List Byte) (a : State) => ∃ s, FnInput p xb s ∧ a = entered s
   have entry := deriveEntry_ct.mono
@@ -1236,7 +1238,7 @@ open VG VG.Arm
 
 theorem contract_ct (backend : Bignum.Arm.MontBackend) : ConstantTime isa
     (Spec.Ffdh.derivePublicContract abi 176).pre (Spec.Ffdh.derivePublicContract abi 176).pub
-    (VG.Impl.Ffdh.Arm.SharedDerive.code (VG.Impl.Bignum.Arm.MontCall.op backend.name backend.mul) backend.dbl) := by
+    (VG.Impl.Ffdh.Arm.SharedDerive.code (VG.Impl.Bignum.Arm.MontCall.op backend.name backend.mul) (VG.Impl.Bignum.Arm.WindowCall.call backend.name backend.mul) backend.dbl) := by
   intro s t tr1 tr2 u v hs ht hp e1 e2
   obtain ⟨p, xb, base, out, domain, scalar, publicValue, count, capacity, privateCount,
     domainBytes, scalarBytes, inputS⟩ := data s hs
