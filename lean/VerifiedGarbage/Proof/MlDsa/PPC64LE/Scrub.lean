@@ -21,6 +21,9 @@ import VerifiedGarbage.Proof.MlDsa.PPC64LE.Deterministic
 import VerifiedGarbage.Proof.Framework.Offset
 import VerifiedGarbage.Proof.Framework.Lit
 import VerifiedGarbage.Proof.Sha3.PPC64LE.Stream.Lit
+import VerifiedGarbage.Proof.Framework.PPC64LE.CallLr
+import VerifiedGarbage.Proof.MlDsa.MessageLocal
+import VerifiedGarbage.Proof.Framework.Sig
 
 /-!
 # ML-DSA on PPC64LE, without secret residue
@@ -233,6 +236,111 @@ theorem preparedVerifyMessageOut :
 
 end
 
+theorem secret_congr {p : Params} {m₁ m₂ : Mem} {q : Addr}
+    (hw : ∀ i < preparedSecretKeyBytes p, m₂ (q + BitVec.ofNat 64 i) = m₁ (q + BitVec.ofNat 64 i))
+    (h : PreparedSecretKey p m₁ q) : PreparedSecretKey p m₂ q := by
+  have e := bytesAt_congr (n := p.skLen) (by simp [preparedSecretKeyBytes]) hw
+  intro i hi
+  rw [e]
+  exact polyStored_congr (N := preparedSecretKeyBytes p)
+    (by simp only [preparedSecretKeyBytes]
+        have := Nat.mul_le_mul_left (4 * n) (show i + 1 ≤ p.ℓ + 2 * p.k by omega_using [hi])
+        rw [Nat.mul_add, Nat.mul_one] at this; omega_using [this]) hw (h i hi)
+
+/-! ## Signing a message, a call of the shared code -/
+
+/-- `msSat` meets `signMessageContract`'s precondition with 288 bytes of stack. -/
+theorem msSat_pre288 {p : Params} (hp3 : p = mlDsa44 ∨ p = mlDsa65 ∨ p = mlDsa87) :
+    (Message.msgSK p false abi 288).pre (Message.msSat p) := by
+  simp only [Message.msgSK, Bool.false_eq_true, ↓reduceIte]
+  rcases hp3 with rfl | rfl | rfl
+  all_goals sig_sat_check [signMessageContract, signMessageSig, PPC64LE.abi, PPC64LE.argRegs, Message.msSat]
+
+/-- `pmsSat` meets `preparedSignMessageContract`'s precondition with 288
+bytes of stack, where `m` holds a prepared private key at `0x10000`. -/
+theorem pmsSat_pre288 {p : Params} (hp3 : p = mlDsa44 ∨ p = mlDsa65 ∨ p = mlDsa87) {m : Mem}
+    (hm : PreparedSecretKey p m 0x10000) : (Message.msgSK p true abi 288).pre (Message.pmsSat p m) := by
+  simp only [Message.msgSK, ↓reduceIte]
+  rcases hp3 with rfl | rfl | rfl
+  all_goals
+    sig_pre [preparedSignMessageContract, preparedSignMessageSig, PPC64LE.abi, PPC64LE.argRegs, Message.pmsSat]
+    sig_and_intros
+    all_goals first
+      | exact hm
+      | rfl
+      | decide
+      | exact Region.disjoint_of_sep (by decide)
+
+open VG.Proof.MlDsa.MessageLocal (post_entry post_out len_le leak_local bytesAt_in) in
+/-- The code of signing a message, verified with 240 bytes of stack, called
+in a frame that keeps the link register (`callLr`), as the hedged and the
+deterministic functions call it: verified with 288. -/
+theorem msgCall_verified {p : Params} (hp : p = mlDsa44 ∨ p = mlDsa65 ∨ p = mlDsa87) {pr : Bool}
+    {c : Prog isa} (hv : Verified target c (Message.msgSK p pr abi 240)) (hd : sdepth c ≤ 240) (name : String) :
+    Verified target (Impl.CallLr.PPC64LE.callLr name c) (Message.msgSK p pr abi 288) := by
+  have hl : p.skLen ≤ preparedSecretKeyBytes p := by simp only [preparedSecretKeyBytes]; omega_using []
+  cases pr
+  · simp only [Message.msgSK, Bool.false_eq_true, ↓reduceIte] at hv ⊢
+    exact Verified.callLr (stack := 240) hv (Nat.le_of_ble_eq_true rfl) rfl hd (by decide)
+      (fun vs _ _ hl' _ _ => by
+        match vs, hl' with
+        | [_, _, _, _, _, _, _, _], _ => trivial)
+      (fun vs m₁ m₂ m' r hl' hb h => by
+        match vs, hl' with
+        | [sk, msg, ml, ctx, cl, rnd, sig, sc], _ =>
+          simp only [signMessageSig, Sig.bufs, List.mem_cons, List.not_mem_nil, or_false, forall_eq_or_imp,
+            forall_eq, Elem.size, Nat.mul_one] at hb
+          exact post_entry p (bytesAt_in (Nat.le_refl _) hb.1) (bytesAt_in (len_le ml) hb.2.1)
+            (bytesAt_in (len_le cl) hb.2.2.1) (bytesAt_in (Nat.le_refl _) hb.2.2.2.1)
+            (bytesAt_in (Nat.le_refl _) hb.2.2.2.2.1) h)
+      (fun vs m m₁ m₂ r hl' hb h => by
+        match vs, hl' with
+        | [sk, msg, ml, ctx, cl, rnd, sig, sc], _ =>
+          simp only [signMessageSig, Sig.bufs, List.mem_cons, List.not_mem_nil, or_false, forall_eq_or_imp,
+            forall_eq, Elem.size, Nat.mul_one] at hb
+          exact post_out p (bytesAt_in (Nat.le_refl _) hb.2.2.2.2.1) h)
+      (by have := msSat_pre288 hp; simp only [Message.msgSK, Bool.false_eq_true, ↓reduceIte] at this
+          exact ⟨_, this⟩)
+      (fun vs m₁ m₂ hl' hb => by
+        match vs, hl' with
+        | [sk, msg, ml, ctx, cl, rnd, sig, sc], _ =>
+          simp only [signMessageSig, Sig.bufs, List.mem_cons, List.not_mem_nil, or_false, forall_eq_or_imp,
+            forall_eq, Elem.size, Nat.mul_one] at hb
+          exact leak_local p (bytesAt_in (Nat.le_refl _) hb.1) (bytesAt_in (len_le ml) hb.2.1)
+            (bytesAt_in (len_le cl) hb.2.2.1) (bytesAt_in (Nat.le_refl _) hb.2.2.2.1))
+  · simp only [Message.msgSK, ↓reduceIte] at hv ⊢
+    exact Verified.callLr (stack := 240) hv (Nat.le_of_ble_eq_true rfl) rfl hd (by decide)
+      (fun vs m₁ m₂ hl' hb h => by
+        match vs, hl' with
+        | [sk, msg, ml, ctx, cl, rnd, sig, sc], _ =>
+          simp only [preparedSignMessageSig, Sig.bufs, List.mem_cons, List.not_mem_nil, or_false,
+            forall_eq_or_imp, forall_eq, Elem.size, Nat.mul_one] at hb
+          exact secret_congr (agreeBuf (sec_bytes p hp) hb.1) h)
+      (fun vs m₁ m₂ m' r hl' hb h => by
+        match vs, hl' with
+        | [sk, msg, ml, ctx, cl, rnd, sig, sc], _ =>
+          simp only [preparedSignMessageSig, Sig.bufs, List.mem_cons, List.not_mem_nil, or_false,
+            forall_eq_or_imp, forall_eq, Elem.size, Nat.mul_one] at hb
+          exact post_entry p (bytesAt_in hl hb.1) (bytesAt_in (len_le ml) hb.2.1)
+            (bytesAt_in (len_le cl) hb.2.2.1) (bytesAt_in (Nat.le_refl _) hb.2.2.2.1)
+            (bytesAt_in (Nat.le_refl _) hb.2.2.2.2.1) h)
+      (fun vs m m₁ m₂ r hl' hb h => by
+        match vs, hl' with
+        | [sk, msg, ml, ctx, cl, rnd, sig, sc], _ =>
+          simp only [preparedSignMessageSig, Sig.bufs, List.mem_cons, List.not_mem_nil, or_false,
+            forall_eq_or_imp, forall_eq, Elem.size, Nat.mul_one] at hb
+          exact post_out p (bytesAt_in (Nat.le_refl _) hb.2.2.2.2.1) h)
+      (by obtain ⟨m, hm⟩ := PreparedKey.secret_mem hp
+          have := pmsSat_pre288 hp hm; simp only [Message.msgSK, ↓reduceIte] at this
+          exact ⟨_, this⟩)
+      (fun vs m₁ m₂ hl' hb => by
+        match vs, hl' with
+        | [sk, msg, ml, ctx, cl, rnd, sig, sc], _ =>
+          simp only [preparedSignMessageSig, Sig.bufs, List.mem_cons, List.not_mem_nil, or_false,
+            forall_eq_or_imp, forall_eq, Elem.size, Nat.mul_one] at hb
+          exact leak_local p (bytesAt_in hl hb.1) (bytesAt_in (len_le ml) hb.2.1)
+            (bytesAt_in (len_le cl) hb.2.2.1) (bytesAt_in (Nat.le_refl _) hb.2.2.2.1))
+
 /-- What the cleanups of the three parameter sets' functions need of their
 code (`verifiedScrubbedAll`), in one check: the functions share code, which
 the kernel then evaluates once. -/
@@ -243,8 +351,8 @@ theorem sides :
      scrubSide (Impl.MlDsa.PPC64LE.PreparedKey.prepareSecret Spec.MlDsa.mlDsa44) 144 0 ⟨true, true, [.r4, .r5, .r6, .r7, .r8, .r9, .r10, .r11, .r12], false, [.v0, .v1, .v2, .v3, .v4, .v5, .v6, .v7, .v8, .v9, .v10, .v11, .v12, .v13, .v14, .v15, .v16, .v17, .v18, .v19], []⟩ = true ∧
      scrubSide (Impl.MlDsa.PPC64LE.Sign.sign44) 192 32 ⟨true, true, [.r4, .r5, .r6, .r7, .r8, .r9, .r10, .r11, .r12], false, [.v0, .v1, .v2, .v3, .v4, .v5, .v6, .v7, .v8, .v9, .v10, .v11, .v12, .v13, .v14, .v15, .v16, .v17, .v18, .v19], [.vs0, .vs1, .vs2, .vs3, .vs4, .vs5, .vs6, .vs7, .vs8, .vs9, .vs10, .vs11, .vs12]⟩ = true ∧
      scrubSide (Impl.MlDsa.PPC64LE.Sign.signPrepared44) 192 32 ⟨true, true, [.r4, .r5, .r6, .r7, .r8, .r9, .r10, .r11, .r12], false, [.v0, .v1, .v2, .v3, .v4, .v5, .v6, .v7, .v8, .v9, .v10, .v11, .v12, .v13, .v14, .v15, .v16, .v17, .v18, .v19], [.vs0, .vs1, .vs2, .vs3, .vs4, .vs5, .vs6, .vs7, .vs8, .vs9, .vs10, .vs11, .vs12]⟩ = true ∧
-     scrubSide (Impl.MlDsa.PPC64LE.Message.signMessage (Spec.MlDsa.sign44Api.name ++ "_core") Impl.MlDsa.PPC64LE.Sign.sign44 Spec.MlDsa.mlDsa44) 192 32 ⟨true, true, [.r4, .r5, .r6, .r7, .r8, .r9, .r10, .r11, .r12], false, [.v0, .v1, .v2, .v3, .v4, .v5, .v6, .v7, .v8, .v9, .v10, .v11, .v12, .v13, .v14, .v15, .v16, .v17, .v18, .v19], [.vs0, .vs1, .vs2, .vs3, .vs4, .vs5, .vs6, .vs7, .vs8, .vs9, .vs10, .vs11, .vs12]⟩ = true ∧
-     scrubSide (Impl.MlDsa.PPC64LE.Message.signMessage (Proof.MlDsa.preparedSignName "mldsa44" ++ "_core") Impl.MlDsa.PPC64LE.Sign.signPrepared44 Spec.MlDsa.mlDsa44) 192 32 ⟨true, true, [.r4, .r5, .r6, .r7, .r8, .r9, .r10, .r11, .r12], false, [.v0, .v1, .v2, .v3, .v4, .v5, .v6, .v7, .v8, .v9, .v10, .v11, .v12, .v13, .v14, .v15, .v16, .v17, .v18, .v19], [.vs0, .vs1, .vs2, .vs3, .vs4, .vs5, .vs6, .vs7, .vs8, .vs9, .vs10, .vs11, .vs12]⟩ = true ∧
+     scrubSide (Impl.CallLr.PPC64LE.callLr "vg_mldsa44_sign_message_core" (Impl.MlDsa.PPC64LE.Message.signMessage (Spec.MlDsa.sign44Api.name ++ "_core") Impl.MlDsa.PPC64LE.Sign.sign44 Spec.MlDsa.mlDsa44)) 240 32 ⟨true, true, [.r4, .r5, .r6, .r7, .r8, .r9, .r10, .r11, .r12], false, [.v0, .v1, .v2, .v3, .v4, .v5, .v6, .v7, .v8, .v9, .v10, .v11, .v12, .v13, .v14, .v15, .v16, .v17, .v18, .v19], [.vs0, .vs1, .vs2, .vs3, .vs4, .vs5, .vs6, .vs7, .vs8, .vs9, .vs10, .vs11, .vs12]⟩ = true ∧
+     scrubSide (Impl.CallLr.PPC64LE.callLr "vg_mldsa44_sign_message_prepared_core" (Impl.MlDsa.PPC64LE.Message.signMessage (Proof.MlDsa.preparedSignName "mldsa44" ++ "_core") Impl.MlDsa.PPC64LE.Sign.signPrepared44 Spec.MlDsa.mlDsa44)) 240 32 ⟨true, true, [.r4, .r5, .r6, .r7, .r8, .r9, .r10, .r11, .r12], false, [.v0, .v1, .v2, .v3, .v4, .v5, .v6, .v7, .v8, .v9, .v10, .v11, .v12, .v13, .v14, .v15, .v16, .v17, .v18, .v19], [.vs0, .vs1, .vs2, .vs3, .vs4, .vs5, .vs6, .vs7, .vs8, .vs9, .vs10, .vs11, .vs12]⟩ = true ∧
      scrubSide (Impl.MlDsa.PPC64LE.Verify.verify44) 192 32 ⟨true, true, [.r4, .r5, .r6, .r7, .r8, .r9, .r10, .r11, .r12], false, [.v0, .v1, .v2, .v3, .v4, .v5, .v6, .v7, .v8, .v9, .v10, .v11, .v12, .v13, .v14, .v15, .v16, .v17, .v18, .v19], [.vs0, .vs1, .vs2, .vs3, .vs4, .vs5, .vs6, .vs7, .vs8, .vs9, .vs10, .vs11, .vs12]⟩ = true ∧
      scrubSide (Impl.MlDsa.PPC64LE.Verify.verifyPrepared44) 192 32 ⟨true, true, [.r4, .r5, .r6, .r7, .r8, .r9, .r10, .r11, .r12], false, [.v0, .v1, .v2, .v3, .v4, .v5, .v6, .v7, .v8, .v9, .v10, .v11, .v12, .v13, .v14, .v15, .v16, .v17, .v18, .v19], [.vs0, .vs1, .vs2, .vs3, .vs4, .vs5, .vs6, .vs7, .vs8, .vs9, .vs10, .vs11, .vs12]⟩ = true ∧
      scrubSide (Impl.MlDsa.PPC64LE.Message.verifyMessageCached (Spec.MlDsa.verify44Api.name ++ "_core") Impl.MlDsa.PPC64LE.Verify.verify44 Spec.MlDsa.mlDsa44) 192 32 ⟨true, true, [.r4, .r5, .r6, .r7, .r8, .r9, .r10, .r11, .r12], false, [.v0, .v1, .v2, .v3, .v4, .v5, .v6, .v7, .v8, .v9, .v10, .v11, .v12, .v13, .v14, .v15, .v16, .v17, .v18, .v19], [.vs0, .vs1, .vs2, .vs3, .vs4, .vs5, .vs6, .vs7, .vs8, .vs9, .vs10, .vs11, .vs12]⟩ = true ∧
@@ -255,8 +363,8 @@ theorem sides :
      scrubSide (Impl.MlDsa.PPC64LE.PreparedKey.prepareSecret Spec.MlDsa.mlDsa65) 144 0 ⟨true, true, [.r4, .r5, .r6, .r7, .r8, .r9, .r10, .r11, .r12], false, [.v0, .v1, .v2, .v3, .v4, .v5, .v6, .v7, .v8, .v9, .v10, .v11, .v12, .v13, .v14, .v15, .v16, .v17, .v18, .v19], []⟩ = true ∧
      scrubSide (Impl.MlDsa.PPC64LE.Sign.sign65) 192 32 ⟨true, true, [.r4, .r5, .r6, .r7, .r8, .r9, .r10, .r11, .r12], false, [.v0, .v1, .v2, .v3, .v4, .v5, .v6, .v7, .v8, .v9, .v10, .v11, .v12, .v13, .v14, .v15, .v16, .v17, .v18, .v19], [.vs0, .vs1, .vs2, .vs3, .vs4, .vs5, .vs6, .vs7, .vs8, .vs9, .vs10, .vs11, .vs12]⟩ = true ∧
      scrubSide (Impl.MlDsa.PPC64LE.Sign.signPrepared65) 192 32 ⟨true, true, [.r4, .r5, .r6, .r7, .r8, .r9, .r10, .r11, .r12], false, [.v0, .v1, .v2, .v3, .v4, .v5, .v6, .v7, .v8, .v9, .v10, .v11, .v12, .v13, .v14, .v15, .v16, .v17, .v18, .v19], [.vs0, .vs1, .vs2, .vs3, .vs4, .vs5, .vs6, .vs7, .vs8, .vs9, .vs10, .vs11, .vs12]⟩ = true ∧
-     scrubSide (Impl.MlDsa.PPC64LE.Message.signMessage (Spec.MlDsa.sign65Api.name ++ "_core") Impl.MlDsa.PPC64LE.Sign.sign65 Spec.MlDsa.mlDsa65) 192 32 ⟨true, true, [.r4, .r5, .r6, .r7, .r8, .r9, .r10, .r11, .r12], false, [.v0, .v1, .v2, .v3, .v4, .v5, .v6, .v7, .v8, .v9, .v10, .v11, .v12, .v13, .v14, .v15, .v16, .v17, .v18, .v19], [.vs0, .vs1, .vs2, .vs3, .vs4, .vs5, .vs6, .vs7, .vs8, .vs9, .vs10, .vs11, .vs12]⟩ = true ∧
-     scrubSide (Impl.MlDsa.PPC64LE.Message.signMessage (Proof.MlDsa.preparedSignName "mldsa65" ++ "_core") Impl.MlDsa.PPC64LE.Sign.signPrepared65 Spec.MlDsa.mlDsa65) 192 32 ⟨true, true, [.r4, .r5, .r6, .r7, .r8, .r9, .r10, .r11, .r12], false, [.v0, .v1, .v2, .v3, .v4, .v5, .v6, .v7, .v8, .v9, .v10, .v11, .v12, .v13, .v14, .v15, .v16, .v17, .v18, .v19], [.vs0, .vs1, .vs2, .vs3, .vs4, .vs5, .vs6, .vs7, .vs8, .vs9, .vs10, .vs11, .vs12]⟩ = true ∧
+     scrubSide (Impl.CallLr.PPC64LE.callLr "vg_mldsa65_sign_message_core" (Impl.MlDsa.PPC64LE.Message.signMessage (Spec.MlDsa.sign65Api.name ++ "_core") Impl.MlDsa.PPC64LE.Sign.sign65 Spec.MlDsa.mlDsa65)) 240 32 ⟨true, true, [.r4, .r5, .r6, .r7, .r8, .r9, .r10, .r11, .r12], false, [.v0, .v1, .v2, .v3, .v4, .v5, .v6, .v7, .v8, .v9, .v10, .v11, .v12, .v13, .v14, .v15, .v16, .v17, .v18, .v19], [.vs0, .vs1, .vs2, .vs3, .vs4, .vs5, .vs6, .vs7, .vs8, .vs9, .vs10, .vs11, .vs12]⟩ = true ∧
+     scrubSide (Impl.CallLr.PPC64LE.callLr "vg_mldsa65_sign_message_prepared_core" (Impl.MlDsa.PPC64LE.Message.signMessage (Proof.MlDsa.preparedSignName "mldsa65" ++ "_core") Impl.MlDsa.PPC64LE.Sign.signPrepared65 Spec.MlDsa.mlDsa65)) 240 32 ⟨true, true, [.r4, .r5, .r6, .r7, .r8, .r9, .r10, .r11, .r12], false, [.v0, .v1, .v2, .v3, .v4, .v5, .v6, .v7, .v8, .v9, .v10, .v11, .v12, .v13, .v14, .v15, .v16, .v17, .v18, .v19], [.vs0, .vs1, .vs2, .vs3, .vs4, .vs5, .vs6, .vs7, .vs8, .vs9, .vs10, .vs11, .vs12]⟩ = true ∧
      scrubSide (Impl.MlDsa.PPC64LE.Verify.verify65) 192 32 ⟨true, true, [.r4, .r5, .r6, .r7, .r8, .r9, .r10, .r11, .r12], false, [.v0, .v1, .v2, .v3, .v4, .v5, .v6, .v7, .v8, .v9, .v10, .v11, .v12, .v13, .v14, .v15, .v16, .v17, .v18, .v19], [.vs0, .vs1, .vs2, .vs3, .vs4, .vs5, .vs6, .vs7, .vs8, .vs9, .vs10, .vs11, .vs12]⟩ = true ∧
      scrubSide (Impl.MlDsa.PPC64LE.Verify.verifyPrepared65) 192 32 ⟨true, true, [.r4, .r5, .r6, .r7, .r8, .r9, .r10, .r11, .r12], false, [.v0, .v1, .v2, .v3, .v4, .v5, .v6, .v7, .v8, .v9, .v10, .v11, .v12, .v13, .v14, .v15, .v16, .v17, .v18, .v19], [.vs0, .vs1, .vs2, .vs3, .vs4, .vs5, .vs6, .vs7, .vs8, .vs9, .vs10, .vs11, .vs12]⟩ = true ∧
      scrubSide (Impl.MlDsa.PPC64LE.Message.verifyMessageCached (Spec.MlDsa.verify65Api.name ++ "_core") Impl.MlDsa.PPC64LE.Verify.verify65 Spec.MlDsa.mlDsa65) 192 32 ⟨true, true, [.r4, .r5, .r6, .r7, .r8, .r9, .r10, .r11, .r12], false, [.v0, .v1, .v2, .v3, .v4, .v5, .v6, .v7, .v8, .v9, .v10, .v11, .v12, .v13, .v14, .v15, .v16, .v17, .v18, .v19], [.vs0, .vs1, .vs2, .vs3, .vs4, .vs5, .vs6, .vs7, .vs8, .vs9, .vs10, .vs11, .vs12]⟩ = true ∧
@@ -267,8 +375,8 @@ theorem sides :
      scrubSide (Impl.MlDsa.PPC64LE.PreparedKey.prepareSecret Spec.MlDsa.mlDsa87) 144 0 ⟨true, true, [.r4, .r5, .r6, .r7, .r8, .r9, .r10, .r11, .r12], false, [.v0, .v1, .v2, .v3, .v4, .v5, .v6, .v7, .v8, .v9, .v10, .v11, .v12, .v13, .v14, .v15, .v16, .v17, .v18, .v19], []⟩ = true ∧
      scrubSide (Impl.MlDsa.PPC64LE.Sign.sign87) 192 32 ⟨true, true, [.r4, .r5, .r6, .r7, .r8, .r9, .r10, .r11, .r12], false, [.v0, .v1, .v2, .v3, .v4, .v5, .v6, .v7, .v8, .v9, .v10, .v11, .v12, .v13, .v14, .v15, .v16, .v17, .v18, .v19], [.vs0, .vs1, .vs2, .vs3, .vs4, .vs5, .vs6, .vs7, .vs8, .vs9, .vs10, .vs11, .vs12]⟩ = true ∧
      scrubSide (Impl.MlDsa.PPC64LE.Sign.signPrepared87) 192 32 ⟨true, true, [.r4, .r5, .r6, .r7, .r8, .r9, .r10, .r11, .r12], false, [.v0, .v1, .v2, .v3, .v4, .v5, .v6, .v7, .v8, .v9, .v10, .v11, .v12, .v13, .v14, .v15, .v16, .v17, .v18, .v19], [.vs0, .vs1, .vs2, .vs3, .vs4, .vs5, .vs6, .vs7, .vs8, .vs9, .vs10, .vs11, .vs12]⟩ = true ∧
-     scrubSide (Impl.MlDsa.PPC64LE.Message.signMessage (Spec.MlDsa.sign87Api.name ++ "_core") Impl.MlDsa.PPC64LE.Sign.sign87 Spec.MlDsa.mlDsa87) 192 32 ⟨true, true, [.r4, .r5, .r6, .r7, .r8, .r9, .r10, .r11, .r12], false, [.v0, .v1, .v2, .v3, .v4, .v5, .v6, .v7, .v8, .v9, .v10, .v11, .v12, .v13, .v14, .v15, .v16, .v17, .v18, .v19], [.vs0, .vs1, .vs2, .vs3, .vs4, .vs5, .vs6, .vs7, .vs8, .vs9, .vs10, .vs11, .vs12]⟩ = true ∧
-     scrubSide (Impl.MlDsa.PPC64LE.Message.signMessage (Proof.MlDsa.preparedSignName "mldsa87" ++ "_core") Impl.MlDsa.PPC64LE.Sign.signPrepared87 Spec.MlDsa.mlDsa87) 192 32 ⟨true, true, [.r4, .r5, .r6, .r7, .r8, .r9, .r10, .r11, .r12], false, [.v0, .v1, .v2, .v3, .v4, .v5, .v6, .v7, .v8, .v9, .v10, .v11, .v12, .v13, .v14, .v15, .v16, .v17, .v18, .v19], [.vs0, .vs1, .vs2, .vs3, .vs4, .vs5, .vs6, .vs7, .vs8, .vs9, .vs10, .vs11, .vs12]⟩ = true ∧
+     scrubSide (Impl.CallLr.PPC64LE.callLr "vg_mldsa87_sign_message_core" (Impl.MlDsa.PPC64LE.Message.signMessage (Spec.MlDsa.sign87Api.name ++ "_core") Impl.MlDsa.PPC64LE.Sign.sign87 Spec.MlDsa.mlDsa87)) 240 32 ⟨true, true, [.r4, .r5, .r6, .r7, .r8, .r9, .r10, .r11, .r12], false, [.v0, .v1, .v2, .v3, .v4, .v5, .v6, .v7, .v8, .v9, .v10, .v11, .v12, .v13, .v14, .v15, .v16, .v17, .v18, .v19], [.vs0, .vs1, .vs2, .vs3, .vs4, .vs5, .vs6, .vs7, .vs8, .vs9, .vs10, .vs11, .vs12]⟩ = true ∧
+     scrubSide (Impl.CallLr.PPC64LE.callLr "vg_mldsa87_sign_message_prepared_core" (Impl.MlDsa.PPC64LE.Message.signMessage (Proof.MlDsa.preparedSignName "mldsa87" ++ "_core") Impl.MlDsa.PPC64LE.Sign.signPrepared87 Spec.MlDsa.mlDsa87)) 240 32 ⟨true, true, [.r4, .r5, .r6, .r7, .r8, .r9, .r10, .r11, .r12], false, [.v0, .v1, .v2, .v3, .v4, .v5, .v6, .v7, .v8, .v9, .v10, .v11, .v12, .v13, .v14, .v15, .v16, .v17, .v18, .v19], [.vs0, .vs1, .vs2, .vs3, .vs4, .vs5, .vs6, .vs7, .vs8, .vs9, .vs10, .vs11, .vs12]⟩ = true ∧
      scrubSide (Impl.MlDsa.PPC64LE.Verify.verify87) 192 32 ⟨true, true, [.r4, .r5, .r6, .r7, .r8, .r9, .r10, .r11, .r12], false, [.v0, .v1, .v2, .v3, .v4, .v5, .v6, .v7, .v8, .v9, .v10, .v11, .v12, .v13, .v14, .v15, .v16, .v17, .v18, .v19], [.vs0, .vs1, .vs2, .vs3, .vs4, .vs5, .vs6, .vs7, .vs8, .vs9, .vs10, .vs11, .vs12]⟩ = true ∧
      scrubSide (Impl.MlDsa.PPC64LE.Verify.verifyPrepared87) 192 32 ⟨true, true, [.r4, .r5, .r6, .r7, .r8, .r9, .r10, .r11, .r12], false, [.v0, .v1, .v2, .v3, .v4, .v5, .v6, .v7, .v8, .v9, .v10, .v11, .v12, .v13, .v14, .v15, .v16, .v17, .v18, .v19], [.vs0, .vs1, .vs2, .vs3, .vs4, .vs5, .vs6, .vs7, .vs8, .vs9, .vs10, .vs11, .vs12]⟩ = true ∧
      scrubSide (Impl.MlDsa.PPC64LE.Message.verifyMessageCached (Spec.MlDsa.verify87Api.name ++ "_core") Impl.MlDsa.PPC64LE.Verify.verify87 Spec.MlDsa.mlDsa87) 192 32 ⟨true, true, [.r4, .r5, .r6, .r7, .r8, .r9, .r10, .r11, .r12], false, [.v0, .v1, .v2, .v3, .v4, .v5, .v6, .v7, .v8, .v9, .v10, .v11, .v12, .v13, .v14, .v15, .v16, .v17, .v18, .v19], [.vs0, .vs1, .vs2, .vs3, .vs4, .vs5, .vs6, .vs7, .vs8, .vs9, .vs10, .vs11, .vs12]⟩ = true ∧
@@ -366,13 +474,14 @@ theorem signPrepared44_scrubbed :
 and returns without secret residue. -/
 theorem signMessage44_scrubbed :
     VerifiedScrubbed PPC64LE.target Impl.MlDsa.PPC64LE.Fn.signMessage44
-      (Proof.MlDsa.PPC64LE.Message.msgSK Spec.MlDsa.mlDsa44 false PPC64LE.abi 240) 32 :=
+      (Proof.MlDsa.PPC64LE.Message.msgSK Spec.MlDsa.mlDsa44 false PPC64LE.abi 288) 32 :=
   verifiedScrubbedAll (api := Spec.MlDsa.signMessage44Api) {
-      code := Impl.MlDsa.PPC64LE.Message.signMessage (Spec.MlDsa.sign44Api.name ++ "_core")
-        Impl.MlDsa.PPC64LE.Sign.sign44 Spec.MlDsa.mlDsa44
-      verified := Message.signMessage_verified (.inl rfl) (by decide) Message.sign44Fn _
-        (Message.signMessage_sat (.inl rfl)) }
-    192 ⟨true, true, [.r4, .r5, .r6, .r7, .r8, .r9, .r10, .r11, .r12], false,
+      code := Impl.CallLr.PPC64LE.callLr "vg_mldsa44_sign_message_core"
+        (Impl.MlDsa.PPC64LE.Message.signMessage (Spec.MlDsa.sign44Api.name ++ "_core")
+          Impl.MlDsa.PPC64LE.Sign.sign44 Spec.MlDsa.mlDsa44)
+      verified := msgCall_verified (.inl rfl) (Message.signMessage_verified (.inl rfl) (by decide) Message.sign44Fn _
+        (Message.signMessage_sat (.inl rfl))) (by lit_decide) _ }
+    240 ⟨true, true, [.r4, .r5, .r6, .r7, .r8, .r9, .r10, .r11, .r12], false,
       [.v0, .v1, .v2, .v3, .v4, .v5, .v6, .v7, .v8, .v9, .v10, .v11, .v12, .v13, .v14, .v15, .v16,
        .v17, .v18, .v19], [.vs0, .vs1, .vs2, .vs3, .vs4, .vs5, .vs6, .vs7, .vs8, .vs9, .vs10, .vs11, .vs12]⟩
     (by exact signMessageOut Spec.MlDsa.mlDsa44 _)
@@ -382,13 +491,14 @@ theorem signMessage44_scrubbed :
 contract in constant time and returns without secret residue. -/
 theorem preparedSignMessage44_scrubbed :
     VerifiedScrubbed PPC64LE.target Impl.MlDsa.PPC64LE.Fn.preparedSignMessage44
-      (Message.msgSK mlDsa44 true abi 240) 32 :=
+      (Message.msgSK mlDsa44 true abi 288) 32 :=
   verifiedScrubbedAll (api := (Spec.MlDsa.preparedSignMessageApi Spec.MlDsa.mlDsa44 "mldsa44" "ML-DSA-44")) {
-      code := Impl.MlDsa.PPC64LE.Message.signMessage (Proof.MlDsa.preparedSignName "mldsa44" ++ "_core")
-        Impl.MlDsa.PPC64LE.Sign.signPrepared44 Spec.MlDsa.mlDsa44
-      verified := Message.signMessage_verified (.inl rfl) (by decide) Message.signPrepared44Fn _
-        (Message.preparedSignMessage_sat (.inl rfl)) }
-    192 ⟨true, true, [.r4, .r5, .r6, .r7, .r8, .r9, .r10, .r11, .r12], false,
+      code := Impl.CallLr.PPC64LE.callLr "vg_mldsa44_sign_message_prepared_core"
+        (Impl.MlDsa.PPC64LE.Message.signMessage (Proof.MlDsa.preparedSignName "mldsa44" ++ "_core")
+          Impl.MlDsa.PPC64LE.Sign.signPrepared44 Spec.MlDsa.mlDsa44)
+      verified := msgCall_verified (.inl rfl) (Message.signMessage_verified (.inl rfl) (by decide) Message.signPrepared44Fn _
+        (Message.preparedSignMessage_sat (.inl rfl))) (by lit_decide) _ }
+    240 ⟨true, true, [.r4, .r5, .r6, .r7, .r8, .r9, .r10, .r11, .r12], false,
       [.v0, .v1, .v2, .v3, .v4, .v5, .v6, .v7, .v8, .v9, .v10, .v11, .v12, .v13, .v14, .v15, .v16,
        .v17, .v18, .v19], [.vs0, .vs1, .vs2, .vs3, .vs4, .vs5, .vs6, .vs7, .vs8, .vs9, .vs10, .vs11, .vs12]⟩
     (by exact preparedSignMessageOut Spec.MlDsa.mlDsa44 _)
@@ -550,13 +660,14 @@ theorem signPrepared65_scrubbed :
 and returns without secret residue. -/
 theorem signMessage65_scrubbed :
     VerifiedScrubbed PPC64LE.target Impl.MlDsa.PPC64LE.Fn.signMessage65
-      (Proof.MlDsa.PPC64LE.Message.msgSK Spec.MlDsa.mlDsa65 false PPC64LE.abi 240) 32 :=
+      (Proof.MlDsa.PPC64LE.Message.msgSK Spec.MlDsa.mlDsa65 false PPC64LE.abi 288) 32 :=
   verifiedScrubbedAll (api := Spec.MlDsa.signMessage65Api) {
-      code := Impl.MlDsa.PPC64LE.Message.signMessage (Spec.MlDsa.sign65Api.name ++ "_core")
-        Impl.MlDsa.PPC64LE.Sign.sign65 Spec.MlDsa.mlDsa65
-      verified := Message.signMessage_verified (.inr (.inl rfl)) (by decide) Message.sign65Fn _
-        (Message.signMessage_sat (.inr (.inl rfl))) }
-    192 ⟨true, true, [.r4, .r5, .r6, .r7, .r8, .r9, .r10, .r11, .r12], false,
+      code := Impl.CallLr.PPC64LE.callLr "vg_mldsa65_sign_message_core"
+        (Impl.MlDsa.PPC64LE.Message.signMessage (Spec.MlDsa.sign65Api.name ++ "_core")
+          Impl.MlDsa.PPC64LE.Sign.sign65 Spec.MlDsa.mlDsa65)
+      verified := msgCall_verified (.inr (.inl rfl)) (Message.signMessage_verified (.inr (.inl rfl)) (by decide) Message.sign65Fn _
+        (Message.signMessage_sat (.inr (.inl rfl)))) (by lit_decide) _ }
+    240 ⟨true, true, [.r4, .r5, .r6, .r7, .r8, .r9, .r10, .r11, .r12], false,
       [.v0, .v1, .v2, .v3, .v4, .v5, .v6, .v7, .v8, .v9, .v10, .v11, .v12, .v13, .v14, .v15, .v16,
        .v17, .v18, .v19], [.vs0, .vs1, .vs2, .vs3, .vs4, .vs5, .vs6, .vs7, .vs8, .vs9, .vs10, .vs11, .vs12]⟩
     (by exact signMessageOut Spec.MlDsa.mlDsa65 _)
@@ -566,13 +677,14 @@ theorem signMessage65_scrubbed :
 contract in constant time and returns without secret residue. -/
 theorem preparedSignMessage65_scrubbed :
     VerifiedScrubbed PPC64LE.target Impl.MlDsa.PPC64LE.Fn.preparedSignMessage65
-      (Message.msgSK mlDsa65 true abi 240) 32 :=
+      (Message.msgSK mlDsa65 true abi 288) 32 :=
   verifiedScrubbedAll (api := (Spec.MlDsa.preparedSignMessageApi Spec.MlDsa.mlDsa65 "mldsa65" "ML-DSA-65")) {
-      code := Impl.MlDsa.PPC64LE.Message.signMessage (Proof.MlDsa.preparedSignName "mldsa65" ++ "_core")
-        Impl.MlDsa.PPC64LE.Sign.signPrepared65 Spec.MlDsa.mlDsa65
-      verified := Message.signMessage_verified (.inr (.inl rfl)) (by decide) Message.signPrepared65Fn _
-        (Message.preparedSignMessage_sat (.inr (.inl rfl))) }
-    192 ⟨true, true, [.r4, .r5, .r6, .r7, .r8, .r9, .r10, .r11, .r12], false,
+      code := Impl.CallLr.PPC64LE.callLr "vg_mldsa65_sign_message_prepared_core"
+        (Impl.MlDsa.PPC64LE.Message.signMessage (Proof.MlDsa.preparedSignName "mldsa65" ++ "_core")
+          Impl.MlDsa.PPC64LE.Sign.signPrepared65 Spec.MlDsa.mlDsa65)
+      verified := msgCall_verified (.inr (.inl rfl)) (Message.signMessage_verified (.inr (.inl rfl)) (by decide) Message.signPrepared65Fn _
+        (Message.preparedSignMessage_sat (.inr (.inl rfl)))) (by lit_decide) _ }
+    240 ⟨true, true, [.r4, .r5, .r6, .r7, .r8, .r9, .r10, .r11, .r12], false,
       [.v0, .v1, .v2, .v3, .v4, .v5, .v6, .v7, .v8, .v9, .v10, .v11, .v12, .v13, .v14, .v15, .v16,
        .v17, .v18, .v19], [.vs0, .vs1, .vs2, .vs3, .vs4, .vs5, .vs6, .vs7, .vs8, .vs9, .vs10, .vs11, .vs12]⟩
     (by exact preparedSignMessageOut Spec.MlDsa.mlDsa65 _)
@@ -734,13 +846,14 @@ theorem signPrepared87_scrubbed :
 and returns without secret residue. -/
 theorem signMessage87_scrubbed :
     VerifiedScrubbed PPC64LE.target Impl.MlDsa.PPC64LE.Fn.signMessage87
-      (Proof.MlDsa.PPC64LE.Message.msgSK Spec.MlDsa.mlDsa87 false PPC64LE.abi 240) 32 :=
+      (Proof.MlDsa.PPC64LE.Message.msgSK Spec.MlDsa.mlDsa87 false PPC64LE.abi 288) 32 :=
   verifiedScrubbedAll (api := Spec.MlDsa.signMessage87Api) {
-      code := Impl.MlDsa.PPC64LE.Message.signMessage (Spec.MlDsa.sign87Api.name ++ "_core")
-        Impl.MlDsa.PPC64LE.Sign.sign87 Spec.MlDsa.mlDsa87
-      verified := Message.signMessage_verified (.inr (.inr rfl)) (by decide) Message.sign87Fn _
-        (Message.signMessage_sat (.inr (.inr rfl))) }
-    192 ⟨true, true, [.r4, .r5, .r6, .r7, .r8, .r9, .r10, .r11, .r12], false,
+      code := Impl.CallLr.PPC64LE.callLr "vg_mldsa87_sign_message_core"
+        (Impl.MlDsa.PPC64LE.Message.signMessage (Spec.MlDsa.sign87Api.name ++ "_core")
+          Impl.MlDsa.PPC64LE.Sign.sign87 Spec.MlDsa.mlDsa87)
+      verified := msgCall_verified (.inr (.inr rfl)) (Message.signMessage_verified (.inr (.inr rfl)) (by decide) Message.sign87Fn _
+        (Message.signMessage_sat (.inr (.inr rfl)))) (by lit_decide) _ }
+    240 ⟨true, true, [.r4, .r5, .r6, .r7, .r8, .r9, .r10, .r11, .r12], false,
       [.v0, .v1, .v2, .v3, .v4, .v5, .v6, .v7, .v8, .v9, .v10, .v11, .v12, .v13, .v14, .v15, .v16,
        .v17, .v18, .v19], [.vs0, .vs1, .vs2, .vs3, .vs4, .vs5, .vs6, .vs7, .vs8, .vs9, .vs10, .vs11, .vs12]⟩
     (by exact signMessageOut Spec.MlDsa.mlDsa87 _)
@@ -750,13 +863,14 @@ theorem signMessage87_scrubbed :
 contract in constant time and returns without secret residue. -/
 theorem preparedSignMessage87_scrubbed :
     VerifiedScrubbed PPC64LE.target Impl.MlDsa.PPC64LE.Fn.preparedSignMessage87
-      (Message.msgSK mlDsa87 true abi 240) 32 :=
+      (Message.msgSK mlDsa87 true abi 288) 32 :=
   verifiedScrubbedAll (api := (Spec.MlDsa.preparedSignMessageApi Spec.MlDsa.mlDsa87 "mldsa87" "ML-DSA-87")) {
-      code := Impl.MlDsa.PPC64LE.Message.signMessage (Proof.MlDsa.preparedSignName "mldsa87" ++ "_core")
-        Impl.MlDsa.PPC64LE.Sign.signPrepared87 Spec.MlDsa.mlDsa87
-      verified := Message.signMessage_verified (.inr (.inr rfl)) (by decide) Message.signPrepared87Fn _
-        (Message.preparedSignMessage_sat (.inr (.inr rfl))) }
-    192 ⟨true, true, [.r4, .r5, .r6, .r7, .r8, .r9, .r10, .r11, .r12], false,
+      code := Impl.CallLr.PPC64LE.callLr "vg_mldsa87_sign_message_prepared_core"
+        (Impl.MlDsa.PPC64LE.Message.signMessage (Proof.MlDsa.preparedSignName "mldsa87" ++ "_core")
+          Impl.MlDsa.PPC64LE.Sign.signPrepared87 Spec.MlDsa.mlDsa87)
+      verified := msgCall_verified (.inr (.inr rfl)) (Message.signMessage_verified (.inr (.inr rfl)) (by decide) Message.signPrepared87Fn _
+        (Message.preparedSignMessage_sat (.inr (.inr rfl)))) (by lit_decide) _ }
+    240 ⟨true, true, [.r4, .r5, .r6, .r7, .r8, .r9, .r10, .r11, .r12], false,
       [.v0, .v1, .v2, .v3, .v4, .v5, .v6, .v7, .v8, .v9, .v10, .v11, .v12, .v13, .v14, .v15, .v16,
        .v17, .v18, .v19], [.vs0, .vs1, .vs2, .vs3, .vs4, .vs5, .vs6, .vs7, .vs8, .vs9, .vs10, .vs11, .vs12]⟩
     (by exact preparedSignMessageOut Spec.MlDsa.mlDsa87 _)
@@ -843,26 +957,15 @@ private def SignPost (p : Params) (sk msg ctx rnd sg sg' : List Byte) (r : BitVe
   | none => r = 2 ∧ sg' = sg
   | some M' => Outcome (fun b => signInternal p b sk M' rnd) r sg'
 
-theorem secret_congr {p : Params} {m₁ m₂ : Mem} {q : Addr}
-    (hw : ∀ i < preparedSecretKeyBytes p, m₂ (q + BitVec.ofNat 64 i) = m₁ (q + BitVec.ofNat 64 i))
-    (h : PreparedSecretKey p m₁ q) : PreparedSecretKey p m₂ q := by
-  have e := bytesAt_congr (n := p.skLen) (by simp [preparedSecretKeyBytes]) hw
-  intro i hi
-  rw [e]
-  exact polyStored_congr (N := preparedSecretKeyBytes p)
-    (by simp only [preparedSecretKeyBytes]
-        have := Nat.mul_le_mul_left (4 * n) (show i + 1 ≤ p.ℓ + 2 * p.k by omega_using [hi])
-        rw [Nat.mul_add, Nat.mul_one] at this; omega_using [this]) hw (h i hi)
-
 /-- The postcondition and leak of the hedged contract, with 32 zero bytes as
 `rnd`, are the deterministic one's. -/
 theorem detVerified {p : Params} {pr : Bool} {c : Prog isa}
-    (hv : Verified target c (Message.msgSK p pr abi 240))
-    (hsat : ∃ s, (if pr then preparedSignMessageDeterministicContract p (abi.withConsts [zeroRnd]) 240
-      else signMessageDeterministicContract p (abi.withConsts [zeroRnd]) 240).pre s) :
+    (hv : Verified target c (Message.msgSK p pr abi 288))
+    (hsat : ∃ s, (if pr then preparedSignMessageDeterministicContract p (abi.withConsts [zeroRnd]) 288
+      else signMessageDeterministicContract p (abi.withConsts [zeroRnd]) 288).pre s) :
     Verified target (.seq (.block Impl.MlDsa.PPC64LE.Deterministic.setup) c)
-      (if pr then preparedSignMessageDeterministicContract p (abi.withConsts [zeroRnd]) 240
-      else signMessageDeterministicContract p (abi.withConsts [zeroRnd]) 240) := by
+      (if pr then preparedSignMessageDeterministicContract p (abi.withConsts [zeroRnd]) 288
+      else signMessageDeterministicContract p (abi.withConsts [zeroRnd]) 288) := by
   have hpost : ∀ (vs : List (BitVec 64)) z m m' (r : BitVec 32), vs.length = 7 →
       (∀ i < 32, m (z + BitVec.ofNat 64 i) = 0) →
       SignPost p (Spec.Sha3.bytesAt m (vs.getD 0 0) p.skLen)
@@ -912,8 +1015,8 @@ theorem detVerified {p : Params} {pr : Bool} {c : Prog isa}
 
 /-- The deterministic contract can be met. -/
 theorem detSat {p : Params} (hp : p = mlDsa44 ∨ p = mlDsa65 ∨ p = mlDsa87) :
-    ∃ s, (signMessageDeterministicContract p (abi.withConsts [zeroRnd]) 240).pre s := by
-  have hs := Message.signMessage_pre hp
+    ∃ s, (signMessageDeterministicContract p (abi.withConsts [zeroRnd]) 288).pre s := by
+  have hs := msSat_pre288 hp
   simp only [Message.msgSK, Bool.false_eq_true, ↓reduceIte] at hs
   refine Proof.MlDsa.PPC64LE.Det.sat_of_hed (k := p.skLen) (L := p.sigLen) (W := messageScratchWords p) hs
     (by show (0xA000 : BitVec 64).toNat % 64 = 0; decide) ?_ (fun _ _ _ => trivial)
@@ -924,9 +1027,9 @@ theorem detSat {p : Params} (hp : p = mlDsa44 ∨ p = mlDsa65 ∨ p = mlDsa87) :
 
 /-- The prepared deterministic contract can be met. -/
 theorem detPreparedSat {p : Params} (hp : p = mlDsa44 ∨ p = mlDsa65 ∨ p = mlDsa87) :
-    ∃ s, (preparedSignMessageDeterministicContract p (abi.withConsts [zeroRnd]) 240).pre s := by
+    ∃ s, (preparedSignMessageDeterministicContract p (abi.withConsts [zeroRnd]) 288).pre s := by
   obtain ⟨m, hm⟩ := PreparedKey.secret_mem hp
-  have hs := Message.preparedSignMessage_pre hp hm
+  have hs := pmsSat_pre288 hp hm
   simp only [Message.msgSK, ↓reduceIte] at hs
   refine Proof.MlDsa.PPC64LE.Det.sat_of_hed (k := preparedSecretKeyBytes p) (L := p.sigLen)
     (W := messageScratchWords p) hs (by show (0xA000 : BitVec 64).toNat % 64 = 0; decide) ?_
@@ -973,22 +1076,22 @@ end
 
 /-- The scrub checks of the deterministic functions' code. -/
 theorem detSides :
-    scrubSide (.seq (.block Impl.MlDsa.PPC64LE.Deterministic.setup) (Impl.MlDsa.PPC64LE.Message.signMessage (Spec.MlDsa.sign44Api.name ++ "_core") Impl.MlDsa.PPC64LE.Sign.sign44 Spec.MlDsa.mlDsa44)) 192 32 ⟨true, true, [.r4, .r5, .r6, .r7, .r8, .r9, .r10, .r11, .r12], false,
+    scrubSide (.seq (.block Impl.MlDsa.PPC64LE.Deterministic.setup) (Impl.CallLr.PPC64LE.callLr "vg_mldsa44_sign_message_core" (Impl.MlDsa.PPC64LE.Message.signMessage (Spec.MlDsa.sign44Api.name ++ "_core") Impl.MlDsa.PPC64LE.Sign.sign44 Spec.MlDsa.mlDsa44))) 240 32 ⟨true, true, [.r4, .r5, .r6, .r7, .r8, .r9, .r10, .r11, .r12], false,
       [.v0, .v1, .v2, .v3, .v4, .v5, .v6, .v7, .v8, .v9, .v10, .v11, .v12, .v13, .v14, .v15, .v16,
        .v17, .v18, .v19], [.vs0, .vs1, .vs2, .vs3, .vs4, .vs5, .vs6, .vs7, .vs8, .vs9, .vs10, .vs11, .vs12]⟩ = true ∧
-    scrubSide (.seq (.block Impl.MlDsa.PPC64LE.Deterministic.setup) (Impl.MlDsa.PPC64LE.Message.signMessage (Proof.MlDsa.preparedSignName "mldsa44" ++ "_core") Impl.MlDsa.PPC64LE.Sign.signPrepared44 Spec.MlDsa.mlDsa44)) 192 32 ⟨true, true, [.r4, .r5, .r6, .r7, .r8, .r9, .r10, .r11, .r12], false,
+    scrubSide (.seq (.block Impl.MlDsa.PPC64LE.Deterministic.setup) (Impl.CallLr.PPC64LE.callLr "vg_mldsa44_sign_message_prepared_core" (Impl.MlDsa.PPC64LE.Message.signMessage (Proof.MlDsa.preparedSignName "mldsa44" ++ "_core") Impl.MlDsa.PPC64LE.Sign.signPrepared44 Spec.MlDsa.mlDsa44))) 240 32 ⟨true, true, [.r4, .r5, .r6, .r7, .r8, .r9, .r10, .r11, .r12], false,
       [.v0, .v1, .v2, .v3, .v4, .v5, .v6, .v7, .v8, .v9, .v10, .v11, .v12, .v13, .v14, .v15, .v16,
        .v17, .v18, .v19], [.vs0, .vs1, .vs2, .vs3, .vs4, .vs5, .vs6, .vs7, .vs8, .vs9, .vs10, .vs11, .vs12]⟩ = true ∧
-    scrubSide (.seq (.block Impl.MlDsa.PPC64LE.Deterministic.setup) (Impl.MlDsa.PPC64LE.Message.signMessage (Spec.MlDsa.sign65Api.name ++ "_core") Impl.MlDsa.PPC64LE.Sign.sign65 Spec.MlDsa.mlDsa65)) 192 32 ⟨true, true, [.r4, .r5, .r6, .r7, .r8, .r9, .r10, .r11, .r12], false,
+    scrubSide (.seq (.block Impl.MlDsa.PPC64LE.Deterministic.setup) (Impl.CallLr.PPC64LE.callLr "vg_mldsa65_sign_message_core" (Impl.MlDsa.PPC64LE.Message.signMessage (Spec.MlDsa.sign65Api.name ++ "_core") Impl.MlDsa.PPC64LE.Sign.sign65 Spec.MlDsa.mlDsa65))) 240 32 ⟨true, true, [.r4, .r5, .r6, .r7, .r8, .r9, .r10, .r11, .r12], false,
       [.v0, .v1, .v2, .v3, .v4, .v5, .v6, .v7, .v8, .v9, .v10, .v11, .v12, .v13, .v14, .v15, .v16,
        .v17, .v18, .v19], [.vs0, .vs1, .vs2, .vs3, .vs4, .vs5, .vs6, .vs7, .vs8, .vs9, .vs10, .vs11, .vs12]⟩ = true ∧
-    scrubSide (.seq (.block Impl.MlDsa.PPC64LE.Deterministic.setup) (Impl.MlDsa.PPC64LE.Message.signMessage (Proof.MlDsa.preparedSignName "mldsa65" ++ "_core") Impl.MlDsa.PPC64LE.Sign.signPrepared65 Spec.MlDsa.mlDsa65)) 192 32 ⟨true, true, [.r4, .r5, .r6, .r7, .r8, .r9, .r10, .r11, .r12], false,
+    scrubSide (.seq (.block Impl.MlDsa.PPC64LE.Deterministic.setup) (Impl.CallLr.PPC64LE.callLr "vg_mldsa65_sign_message_prepared_core" (Impl.MlDsa.PPC64LE.Message.signMessage (Proof.MlDsa.preparedSignName "mldsa65" ++ "_core") Impl.MlDsa.PPC64LE.Sign.signPrepared65 Spec.MlDsa.mlDsa65))) 240 32 ⟨true, true, [.r4, .r5, .r6, .r7, .r8, .r9, .r10, .r11, .r12], false,
       [.v0, .v1, .v2, .v3, .v4, .v5, .v6, .v7, .v8, .v9, .v10, .v11, .v12, .v13, .v14, .v15, .v16,
        .v17, .v18, .v19], [.vs0, .vs1, .vs2, .vs3, .vs4, .vs5, .vs6, .vs7, .vs8, .vs9, .vs10, .vs11, .vs12]⟩ = true ∧
-    scrubSide (.seq (.block Impl.MlDsa.PPC64LE.Deterministic.setup) (Impl.MlDsa.PPC64LE.Message.signMessage (Spec.MlDsa.sign87Api.name ++ "_core") Impl.MlDsa.PPC64LE.Sign.sign87 Spec.MlDsa.mlDsa87)) 192 32 ⟨true, true, [.r4, .r5, .r6, .r7, .r8, .r9, .r10, .r11, .r12], false,
+    scrubSide (.seq (.block Impl.MlDsa.PPC64LE.Deterministic.setup) (Impl.CallLr.PPC64LE.callLr "vg_mldsa87_sign_message_core" (Impl.MlDsa.PPC64LE.Message.signMessage (Spec.MlDsa.sign87Api.name ++ "_core") Impl.MlDsa.PPC64LE.Sign.sign87 Spec.MlDsa.mlDsa87))) 240 32 ⟨true, true, [.r4, .r5, .r6, .r7, .r8, .r9, .r10, .r11, .r12], false,
       [.v0, .v1, .v2, .v3, .v4, .v5, .v6, .v7, .v8, .v9, .v10, .v11, .v12, .v13, .v14, .v15, .v16,
        .v17, .v18, .v19], [.vs0, .vs1, .vs2, .vs3, .vs4, .vs5, .vs6, .vs7, .vs8, .vs9, .vs10, .vs11, .vs12]⟩ = true ∧
-    scrubSide (.seq (.block Impl.MlDsa.PPC64LE.Deterministic.setup) (Impl.MlDsa.PPC64LE.Message.signMessage (Proof.MlDsa.preparedSignName "mldsa87" ++ "_core") Impl.MlDsa.PPC64LE.Sign.signPrepared87 Spec.MlDsa.mlDsa87)) 192 32 ⟨true, true, [.r4, .r5, .r6, .r7, .r8, .r9, .r10, .r11, .r12], false,
+    scrubSide (.seq (.block Impl.MlDsa.PPC64LE.Deterministic.setup) (Impl.CallLr.PPC64LE.callLr "vg_mldsa87_sign_message_prepared_core" (Impl.MlDsa.PPC64LE.Message.signMessage (Proof.MlDsa.preparedSignName "mldsa87" ++ "_core") Impl.MlDsa.PPC64LE.Sign.signPrepared87 Spec.MlDsa.mlDsa87))) 240 32 ⟨true, true, [.r4, .r5, .r6, .r7, .r8, .r9, .r10, .r11, .r12], false,
       [.v0, .v1, .v2, .v3, .v4, .v5, .v6, .v7, .v8, .v9, .v10, .v11, .v12, .v13, .v14, .v15, .v16,
        .v17, .v18, .v19], [.vs0, .vs1, .vs2, .vs3, .vs4, .vs5, .vs6, .vs7, .vs8, .vs9, .vs10, .vs11, .vs12]⟩ = true := by
   lit_decide
@@ -997,14 +1100,14 @@ theorem detSides :
 constant time and returns without secret residue. -/
 theorem signMessageDeterministic44_scrubbed :
     VerifiedScrubbed PPC64LE.target Impl.MlDsa.PPC64LE.Deterministic.signMessage44
-      (signMessageDeterministicContract mlDsa44 (abi.withConsts [zeroRnd]) 240) 32 :=
+      (signMessageDeterministicContract mlDsa44 (abi.withConsts [zeroRnd]) 288) 32 :=
   verifiedScrubbedAll (api := Spec.MlDsa.signMessageDeterministic44Api) {
       code := .seq (.block Impl.MlDsa.PPC64LE.Deterministic.setup)
-        (Impl.MlDsa.PPC64LE.Message.signMessage (Spec.MlDsa.sign44Api.name ++ "_core")
-          Impl.MlDsa.PPC64LE.Sign.sign44 Spec.MlDsa.mlDsa44)
-      verified := detVerified (pr := false) (Message.signMessage_verified (.inl rfl) (by decide) Message.sign44Fn _
-        (Message.signMessage_sat (.inl rfl))) (detSat (.inl rfl)) }
-    192 ⟨true, true, [.r4, .r5, .r6, .r7, .r8, .r9, .r10, .r11, .r12], false,
+        (Impl.CallLr.PPC64LE.callLr "vg_mldsa44_sign_message_core" (Impl.MlDsa.PPC64LE.Message.signMessage (Spec.MlDsa.sign44Api.name ++ "_core")
+          Impl.MlDsa.PPC64LE.Sign.sign44 Spec.MlDsa.mlDsa44))
+      verified := detVerified (pr := false) (msgCall_verified (.inl rfl) (Message.signMessage_verified (.inl rfl) (by decide) Message.sign44Fn _
+        (Message.signMessage_sat (.inl rfl))) (by lit_decide) _) (detSat (.inl rfl)) }
+    240 ⟨true, true, [.r4, .r5, .r6, .r7, .r8, .r9, .r10, .r11, .r12], false,
       [.v0, .v1, .v2, .v3, .v4, .v5, .v6, .v7, .v8, .v9, .v10, .v11, .v12, .v13, .v14, .v15, .v16,
        .v17, .v18, .v19], [.vs0, .vs1, .vs2, .vs3, .vs4, .vs5, .vs6, .vs7, .vs8, .vs9, .vs10, .vs11, .vs12]⟩
     (by exact detSignMessageOut mlDsa44 _)
@@ -1014,14 +1117,14 @@ theorem signMessageDeterministic44_scrubbed :
 contract in constant time and returns without secret residue. -/
 theorem preparedSignMessageDeterministic44_scrubbed :
     VerifiedScrubbed PPC64LE.target Impl.MlDsa.PPC64LE.Deterministic.preparedSignMessage44
-      (preparedSignMessageDeterministicContract mlDsa44 (abi.withConsts [zeroRnd]) 240) 32 :=
+      (preparedSignMessageDeterministicContract mlDsa44 (abi.withConsts [zeroRnd]) 288) 32 :=
   verifiedScrubbedAll (api := Spec.MlDsa.preparedSignMessageDeterministic44Api) {
       code := .seq (.block Impl.MlDsa.PPC64LE.Deterministic.setup)
-        (Impl.MlDsa.PPC64LE.Message.signMessage (Proof.MlDsa.preparedSignName "mldsa44" ++ "_core")
-          Impl.MlDsa.PPC64LE.Sign.signPrepared44 Spec.MlDsa.mlDsa44)
-      verified := detVerified (pr := true) (Message.signMessage_verified (.inl rfl) (by decide)
-        Message.signPrepared44Fn _ (Message.preparedSignMessage_sat (.inl rfl))) (detPreparedSat (.inl rfl)) }
-    192 ⟨true, true, [.r4, .r5, .r6, .r7, .r8, .r9, .r10, .r11, .r12], false,
+        (Impl.CallLr.PPC64LE.callLr "vg_mldsa44_sign_message_prepared_core" (Impl.MlDsa.PPC64LE.Message.signMessage (Proof.MlDsa.preparedSignName "mldsa44" ++ "_core")
+          Impl.MlDsa.PPC64LE.Sign.signPrepared44 Spec.MlDsa.mlDsa44))
+      verified := detVerified (pr := true) (msgCall_verified (.inl rfl) (Message.signMessage_verified (.inl rfl) (by decide)
+        Message.signPrepared44Fn _ (Message.preparedSignMessage_sat (.inl rfl))) (by lit_decide) _) (detPreparedSat (.inl rfl)) }
+    240 ⟨true, true, [.r4, .r5, .r6, .r7, .r8, .r9, .r10, .r11, .r12], false,
       [.v0, .v1, .v2, .v3, .v4, .v5, .v6, .v7, .v8, .v9, .v10, .v11, .v12, .v13, .v14, .v15, .v16,
        .v17, .v18, .v19], [.vs0, .vs1, .vs2, .vs3, .vs4, .vs5, .vs6, .vs7, .vs8, .vs9, .vs10, .vs11, .vs12]⟩
     (by exact detPreparedSignMessageOut mlDsa44 _)
@@ -1031,14 +1134,14 @@ theorem preparedSignMessageDeterministic44_scrubbed :
 constant time and returns without secret residue. -/
 theorem signMessageDeterministic65_scrubbed :
     VerifiedScrubbed PPC64LE.target Impl.MlDsa.PPC64LE.Deterministic.signMessage65
-      (signMessageDeterministicContract mlDsa65 (abi.withConsts [zeroRnd]) 240) 32 :=
+      (signMessageDeterministicContract mlDsa65 (abi.withConsts [zeroRnd]) 288) 32 :=
   verifiedScrubbedAll (api := Spec.MlDsa.signMessageDeterministic65Api) {
       code := .seq (.block Impl.MlDsa.PPC64LE.Deterministic.setup)
-        (Impl.MlDsa.PPC64LE.Message.signMessage (Spec.MlDsa.sign65Api.name ++ "_core")
-          Impl.MlDsa.PPC64LE.Sign.sign65 Spec.MlDsa.mlDsa65)
-      verified := detVerified (pr := false) (Message.signMessage_verified (.inr (.inl rfl)) (by decide) Message.sign65Fn _
-        (Message.signMessage_sat (.inr (.inl rfl)))) (detSat (.inr (.inl rfl))) }
-    192 ⟨true, true, [.r4, .r5, .r6, .r7, .r8, .r9, .r10, .r11, .r12], false,
+        (Impl.CallLr.PPC64LE.callLr "vg_mldsa65_sign_message_core" (Impl.MlDsa.PPC64LE.Message.signMessage (Spec.MlDsa.sign65Api.name ++ "_core")
+          Impl.MlDsa.PPC64LE.Sign.sign65 Spec.MlDsa.mlDsa65))
+      verified := detVerified (pr := false) (msgCall_verified (.inr (.inl rfl)) (Message.signMessage_verified (.inr (.inl rfl)) (by decide) Message.sign65Fn _
+        (Message.signMessage_sat (.inr (.inl rfl)))) (by lit_decide) _) (detSat (.inr (.inl rfl))) }
+    240 ⟨true, true, [.r4, .r5, .r6, .r7, .r8, .r9, .r10, .r11, .r12], false,
       [.v0, .v1, .v2, .v3, .v4, .v5, .v6, .v7, .v8, .v9, .v10, .v11, .v12, .v13, .v14, .v15, .v16,
        .v17, .v18, .v19], [.vs0, .vs1, .vs2, .vs3, .vs4, .vs5, .vs6, .vs7, .vs8, .vs9, .vs10, .vs11, .vs12]⟩
     (by exact detSignMessageOut mlDsa65 _)
@@ -1048,14 +1151,14 @@ theorem signMessageDeterministic65_scrubbed :
 contract in constant time and returns without secret residue. -/
 theorem preparedSignMessageDeterministic65_scrubbed :
     VerifiedScrubbed PPC64LE.target Impl.MlDsa.PPC64LE.Deterministic.preparedSignMessage65
-      (preparedSignMessageDeterministicContract mlDsa65 (abi.withConsts [zeroRnd]) 240) 32 :=
+      (preparedSignMessageDeterministicContract mlDsa65 (abi.withConsts [zeroRnd]) 288) 32 :=
   verifiedScrubbedAll (api := Spec.MlDsa.preparedSignMessageDeterministic65Api) {
       code := .seq (.block Impl.MlDsa.PPC64LE.Deterministic.setup)
-        (Impl.MlDsa.PPC64LE.Message.signMessage (Proof.MlDsa.preparedSignName "mldsa65" ++ "_core")
-          Impl.MlDsa.PPC64LE.Sign.signPrepared65 Spec.MlDsa.mlDsa65)
-      verified := detVerified (pr := true) (Message.signMessage_verified (.inr (.inl rfl)) (by decide)
-        Message.signPrepared65Fn _ (Message.preparedSignMessage_sat (.inr (.inl rfl)))) (detPreparedSat (.inr (.inl rfl))) }
-    192 ⟨true, true, [.r4, .r5, .r6, .r7, .r8, .r9, .r10, .r11, .r12], false,
+        (Impl.CallLr.PPC64LE.callLr "vg_mldsa65_sign_message_prepared_core" (Impl.MlDsa.PPC64LE.Message.signMessage (Proof.MlDsa.preparedSignName "mldsa65" ++ "_core")
+          Impl.MlDsa.PPC64LE.Sign.signPrepared65 Spec.MlDsa.mlDsa65))
+      verified := detVerified (pr := true) (msgCall_verified (.inr (.inl rfl)) (Message.signMessage_verified (.inr (.inl rfl)) (by decide)
+        Message.signPrepared65Fn _ (Message.preparedSignMessage_sat (.inr (.inl rfl)))) (by lit_decide) _) (detPreparedSat (.inr (.inl rfl))) }
+    240 ⟨true, true, [.r4, .r5, .r6, .r7, .r8, .r9, .r10, .r11, .r12], false,
       [.v0, .v1, .v2, .v3, .v4, .v5, .v6, .v7, .v8, .v9, .v10, .v11, .v12, .v13, .v14, .v15, .v16,
        .v17, .v18, .v19], [.vs0, .vs1, .vs2, .vs3, .vs4, .vs5, .vs6, .vs7, .vs8, .vs9, .vs10, .vs11, .vs12]⟩
     (by exact detPreparedSignMessageOut mlDsa65 _)
@@ -1065,14 +1168,14 @@ theorem preparedSignMessageDeterministic65_scrubbed :
 constant time and returns without secret residue. -/
 theorem signMessageDeterministic87_scrubbed :
     VerifiedScrubbed PPC64LE.target Impl.MlDsa.PPC64LE.Deterministic.signMessage87
-      (signMessageDeterministicContract mlDsa87 (abi.withConsts [zeroRnd]) 240) 32 :=
+      (signMessageDeterministicContract mlDsa87 (abi.withConsts [zeroRnd]) 288) 32 :=
   verifiedScrubbedAll (api := Spec.MlDsa.signMessageDeterministic87Api) {
       code := .seq (.block Impl.MlDsa.PPC64LE.Deterministic.setup)
-        (Impl.MlDsa.PPC64LE.Message.signMessage (Spec.MlDsa.sign87Api.name ++ "_core")
-          Impl.MlDsa.PPC64LE.Sign.sign87 Spec.MlDsa.mlDsa87)
-      verified := detVerified (pr := false) (Message.signMessage_verified (.inr (.inr rfl)) (by decide) Message.sign87Fn _
-        (Message.signMessage_sat (.inr (.inr rfl)))) (detSat (.inr (.inr rfl))) }
-    192 ⟨true, true, [.r4, .r5, .r6, .r7, .r8, .r9, .r10, .r11, .r12], false,
+        (Impl.CallLr.PPC64LE.callLr "vg_mldsa87_sign_message_core" (Impl.MlDsa.PPC64LE.Message.signMessage (Spec.MlDsa.sign87Api.name ++ "_core")
+          Impl.MlDsa.PPC64LE.Sign.sign87 Spec.MlDsa.mlDsa87))
+      verified := detVerified (pr := false) (msgCall_verified (.inr (.inr rfl)) (Message.signMessage_verified (.inr (.inr rfl)) (by decide) Message.sign87Fn _
+        (Message.signMessage_sat (.inr (.inr rfl)))) (by lit_decide) _) (detSat (.inr (.inr rfl))) }
+    240 ⟨true, true, [.r4, .r5, .r6, .r7, .r8, .r9, .r10, .r11, .r12], false,
       [.v0, .v1, .v2, .v3, .v4, .v5, .v6, .v7, .v8, .v9, .v10, .v11, .v12, .v13, .v14, .v15, .v16,
        .v17, .v18, .v19], [.vs0, .vs1, .vs2, .vs3, .vs4, .vs5, .vs6, .vs7, .vs8, .vs9, .vs10, .vs11, .vs12]⟩
     (by exact detSignMessageOut mlDsa87 _)
@@ -1082,14 +1185,14 @@ theorem signMessageDeterministic87_scrubbed :
 contract in constant time and returns without secret residue. -/
 theorem preparedSignMessageDeterministic87_scrubbed :
     VerifiedScrubbed PPC64LE.target Impl.MlDsa.PPC64LE.Deterministic.preparedSignMessage87
-      (preparedSignMessageDeterministicContract mlDsa87 (abi.withConsts [zeroRnd]) 240) 32 :=
+      (preparedSignMessageDeterministicContract mlDsa87 (abi.withConsts [zeroRnd]) 288) 32 :=
   verifiedScrubbedAll (api := Spec.MlDsa.preparedSignMessageDeterministic87Api) {
       code := .seq (.block Impl.MlDsa.PPC64LE.Deterministic.setup)
-        (Impl.MlDsa.PPC64LE.Message.signMessage (Proof.MlDsa.preparedSignName "mldsa87" ++ "_core")
-          Impl.MlDsa.PPC64LE.Sign.signPrepared87 Spec.MlDsa.mlDsa87)
-      verified := detVerified (pr := true) (Message.signMessage_verified (.inr (.inr rfl)) (by decide)
-        Message.signPrepared87Fn _ (Message.preparedSignMessage_sat (.inr (.inr rfl)))) (detPreparedSat (.inr (.inr rfl))) }
-    192 ⟨true, true, [.r4, .r5, .r6, .r7, .r8, .r9, .r10, .r11, .r12], false,
+        (Impl.CallLr.PPC64LE.callLr "vg_mldsa87_sign_message_prepared_core" (Impl.MlDsa.PPC64LE.Message.signMessage (Proof.MlDsa.preparedSignName "mldsa87" ++ "_core")
+          Impl.MlDsa.PPC64LE.Sign.signPrepared87 Spec.MlDsa.mlDsa87))
+      verified := detVerified (pr := true) (msgCall_verified (.inr (.inr rfl)) (Message.signMessage_verified (.inr (.inr rfl)) (by decide)
+        Message.signPrepared87Fn _ (Message.preparedSignMessage_sat (.inr (.inr rfl)))) (by lit_decide) _) (detPreparedSat (.inr (.inr rfl))) }
+    240 ⟨true, true, [.r4, .r5, .r6, .r7, .r8, .r9, .r10, .r11, .r12], false,
       [.v0, .v1, .v2, .v3, .v4, .v5, .v6, .v7, .v8, .v9, .v10, .v11, .v12, .v13, .v14, .v15, .v16,
        .v17, .v18, .v19], [.vs0, .vs1, .vs2, .vs3, .vs4, .vs5, .vs6, .vs7, .vs8, .vs9, .vs10, .vs11, .vs12]⟩
     (by exact detPreparedSignMessageOut mlDsa87 _)
