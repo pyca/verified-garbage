@@ -1163,6 +1163,7 @@ vg_rsa_pss_verify_precomputed_rsa_ifma:
 	xor r9d, r9d
 	xor r10d, r10d
 	ret
+	.fill 174, 1, 0xcc
 	.p2align 6
 
 vg_rsa_pss_verify_precomputed_rsa_adx:
@@ -1353,6 +1354,7 @@ vg_rsa_pss_verify_precomputed_rsa_adx:
 	xor r9d, r9d
 	xor r10d, r10d
 	ret
+	.fill 381, 1, 0xcc
 	.p2align 6
 
 vg_rsa_pss_verify_precomputed:
@@ -1543,4 +1545,5 @@ vg_rsa_pss_verify_precomputed:
 	xor r9d, r9d
 	xor r10d, r10d
 	ret
+	.fill 381, 1, 0xcc
 	.p2align 6

@@ -272,6 +272,7 @@ call {vg_ed448_verify_equation_adx}
 .base64 "8w9/BAzzD39EDPDzD39EDODzD39EDNCD6UA="
 jne 22b
 .base64 "8w9/BCRIgcQQAQAASIPECInAMckx0jH2Mf9FMcBFMclFMdLD"
+.fill 90, 1, 0xcc
 .p2align 6"#,
         vg_keccak_absorb_scratch = sym super::ed448::vg_keccak_absorb_scratch::vg_keccak_absorb_scratch,
         vg_keccak_pad_scratch = sym super::ed448::vg_keccak_pad_scratch::vg_keccak_pad_scratch,
@@ -328,6 +329,7 @@ call {vg_ed448_verify_equation}
 .base64 "8w9/BAzzD39EDPDzD39EDODzD39EDNCD6UA="
 jne 22b
 .base64 "8w9/BCRIgcQQAQAASIPECInAMckx0jH2Mf9FMcBFMclFMdLD"
+.fill 90, 1, 0xcc
 .p2align 6"#,
         vg_keccak_absorb_scratch = sym super::ed448::vg_keccak_absorb_scratch::vg_keccak_absorb_scratch,
         vg_keccak_pad_scratch = sym super::ed448::vg_keccak_pad_scratch::vg_keccak_pad_scratch,

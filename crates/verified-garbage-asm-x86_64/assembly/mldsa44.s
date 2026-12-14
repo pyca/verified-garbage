@@ -1443,6 +1443,7 @@ vg_mldsa44_sign_message_avx512:
 	xor r10d, r10d
 	kxorw k1, k1, k1
 	ret
+	.fill 29, 1, 0xcc
 	.p2align 6
 
 vg_mldsa44_sign_message_prepared_avx512:
@@ -1511,6 +1512,7 @@ vg_mldsa44_sign_message_prepared_avx512:
 	xor r10d, r10d
 	kxorw k1, k1, k1
 	ret
+	.fill 29, 1, 0xcc
 	.p2align 6
 
 vg_mldsa44_sign_message_avx2:
@@ -1562,6 +1564,7 @@ vg_mldsa44_sign_message_avx2:
 	xor r9d, r9d
 	xor r10d, r10d
 	ret
+	.fill 29, 1, 0xcc
 	.p2align 6
 
 vg_mldsa44_sign_message_prepared_avx2:
@@ -1613,6 +1616,7 @@ vg_mldsa44_sign_message_prepared_avx2:
 	xor r9d, r9d
 	xor r10d, r10d
 	ret
+	.fill 29, 1, 0xcc
 	.p2align 6
 
 vg_mldsa44_sign_message:
@@ -1665,6 +1669,7 @@ vg_mldsa44_sign_message:
 	xor r9d, r9d
 	xor r10d, r10d
 	ret
+	.fill 92, 1, 0xcc
 	.p2align 6
 
 vg_mldsa44_sign_message_prepared:
@@ -1717,6 +1722,7 @@ vg_mldsa44_sign_message_prepared:
 	xor r9d, r9d
 	xor r10d, r10d
 	ret
+	.fill 92, 1, 0xcc
 	.p2align 6
 
 vg_mldsa44_sign_message_deterministic_avx512:
@@ -1785,6 +1791,7 @@ vg_mldsa44_sign_message_deterministic_avx512:
 	xor r10d, r10d
 	kxorw k1, k1, k1
 	ret
+	.fill 29, 1, 0xcc
 	.p2align 6
 
 vg_mldsa44_sign_message_prepared_deterministic_avx512:
@@ -1853,6 +1860,7 @@ vg_mldsa44_sign_message_prepared_deterministic_avx512:
 	xor r10d, r10d
 	kxorw k1, k1, k1
 	ret
+	.fill 29, 1, 0xcc
 	.p2align 6
 
 vg_mldsa44_sign_message_deterministic_avx2:
@@ -1904,6 +1912,7 @@ vg_mldsa44_sign_message_deterministic_avx2:
 	xor r9d, r9d
 	xor r10d, r10d
 	ret
+	.fill 29, 1, 0xcc
 	.p2align 6
 
 vg_mldsa44_sign_message_prepared_deterministic_avx2:
@@ -1955,6 +1964,7 @@ vg_mldsa44_sign_message_prepared_deterministic_avx2:
 	xor r9d, r9d
 	xor r10d, r10d
 	ret
+	.fill 29, 1, 0xcc
 	.p2align 6
 
 vg_mldsa44_sign_message_deterministic:
@@ -2007,6 +2017,7 @@ vg_mldsa44_sign_message_deterministic:
 	xor r9d, r9d
 	xor r10d, r10d
 	ret
+	.fill 92, 1, 0xcc
 	.p2align 6
 
 vg_mldsa44_sign_message_prepared_deterministic:
@@ -2059,6 +2070,7 @@ vg_mldsa44_sign_message_prepared_deterministic:
 	xor r9d, r9d
 	xor r10d, r10d
 	ret
+	.fill 92, 1, 0xcc
 	.p2align 6
 
 vg_mldsa44_verify_avx512:
@@ -2609,6 +2621,7 @@ vg_mldsa44_verify_message_cached_avx512:
 	xor r10d, r10d
 	kxorw k1, k1, k1
 	ret
+	.fill 35, 1, 0xcc
 	.p2align 6
 
 vg_mldsa44_verify_message_prepared_avx512:
@@ -2703,6 +2716,7 @@ vg_mldsa44_verify_message_prepared_avx512:
 	xor r10d, r10d
 	kxorw k1, k1, k1
 	ret
+	.fill 35, 1, 0xcc
 	.p2align 6
 
 vg_mldsa44_verify_message_cached_avx2:
@@ -2780,6 +2794,7 @@ vg_mldsa44_verify_message_cached_avx2:
 	xor r9d, r9d
 	xor r10d, r10d
 	ret
+	.fill 35, 1, 0xcc
 	.p2align 6
 
 vg_mldsa44_verify_message_prepared_avx2:
@@ -2857,6 +2872,7 @@ vg_mldsa44_verify_message_prepared_avx2:
 	xor r9d, r9d
 	xor r10d, r10d
 	ret
+	.fill 35, 1, 0xcc
 	.p2align 6
 
 vg_mldsa44_verify_message_cached:
@@ -2933,6 +2949,7 @@ vg_mldsa44_verify_message_cached:
 	xor r9d, r9d
 	xor r10d, r10d
 	ret
+	.fill 128, 1, 0xcc
 	.p2align 6
 
 vg_mldsa44_verify_message_prepared:
@@ -3009,4 +3026,5 @@ vg_mldsa44_verify_message_prepared:
 	xor r9d, r9d
 	xor r10d, r10d
 	ret
+	.fill 128, 1, 0xcc
 	.p2align 6

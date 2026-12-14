@@ -156,6 +156,7 @@ jne 227b
 .base64 "8w9/RAzw8w9/RAzg8w9/RAzQ8w9/RAzAg+lA"
 jne 228b
 .base64 "SIHEQAEAAEiDxAiJwDHJMdIx9jH/RTHARTHJRTHSww=="
+.fill 121, 1, 0xcc
 .p2align 6"#,
         vg_dsa_sign_prevalidated_adx = sym super::dsa::vg_dsa_sign_prevalidated_adx::vg_dsa_sign_prevalidated_adx,
     )
@@ -367,6 +368,7 @@ jne 223b
 .base64 "8w9/RAzw8w9/RAzg8w9/RAzQ8w9/RAzAg+lA"
 jne 224b
 .base64 "SIHEQAEAAEiDxAiJwDHJMdIx9jH/RTHARTHJRTHSww=="
+.fill 121, 1, 0xcc
 .p2align 6"#,
         vg_dsa_check_parameters_adx = sym super::dsa::vg_dsa_check_parameters_adx::vg_dsa_check_parameters_adx,
         vg_dsa_derive_key_checked_adx = sym super::dsa::vg_dsa_derive_key_checked_adx::vg_dsa_derive_key_checked_adx,
@@ -520,6 +522,7 @@ jne 227b
 .base64 "8w9/RAzw8w9/RAzg8w9/RAzQ8w9/RAzAg+lA"
 jne 228b
 .base64 "SIHEQAEAAEiDxAiJwDHJMdIx9jH/RTHARTHJRTHSww=="
+.fill 121, 1, 0xcc
 .p2align 6"#,
         vg_dsa_sign_prevalidated = sym super::dsa::vg_dsa_sign_prevalidated::vg_dsa_sign_prevalidated,
     )
@@ -715,6 +718,7 @@ jne 223b
 .base64 "8w9/RAzw8w9/RAzg8w9/RAzQ8w9/RAzAg+lA"
 jne 224b
 .base64 "SIHEQAEAAEiDxAiJwDHJMdIx9jH/RTHARTHJRTHSww=="
+.fill 121, 1, 0xcc
 .p2align 6"#,
         vg_dsa_check_parameters = sym super::dsa::vg_dsa_check_parameters::vg_dsa_check_parameters,
         vg_dsa_derive_key_checked = sym super::dsa::vg_dsa_derive_key_checked::vg_dsa_derive_key_checked,

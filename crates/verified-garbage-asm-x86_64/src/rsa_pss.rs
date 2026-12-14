@@ -597,6 +597,7 @@ jmp 21f
 .base64 "xf5/BAzF/n9EDODF/n9EDMDF/n9EDKCDwYA="
 jne 216b
 .base64 "xf5/BCRIgcQgAwAASIPECInAMckx0jH2Mf9FMcBFMclFMdLD"
+.fill 174, 1, 0xcc
 .p2align 6"#,
         vg_rsa_public_precomputed_checked_ifma = sym super::rsa::vg_rsa_public_precomputed_checked_ifma::vg_rsa_public_precomputed_checked_ifma,
         vg_rsa_pss_sha512_256_check_encoding = sym super::rsa_pss::vg_rsa_pss_sha512_256_check_encoding::vg_rsa_pss_sha512_256_check_encoding,
@@ -704,6 +705,7 @@ jmp 21f
 .base64 "8w9/RAwQ8w9/BAzzD39EDPDzD39EDOCD6UA="
 jne 216b
 .base64 "8w9/RCQQ8w9/BCRIgcQgAwAASIPECInAMckx0jH2Mf9FMcBFMclFMdLD"
+.fill 381, 1, 0xcc
 .p2align 6"#,
         vg_rsa_public_precomputed_checked_adx = sym super::rsa::vg_rsa_public_precomputed_checked_adx::vg_rsa_public_precomputed_checked_adx,
         vg_rsa_pss_sha512_256_check_encoding = sym super::rsa_pss::vg_rsa_pss_sha512_256_check_encoding::vg_rsa_pss_sha512_256_check_encoding,
@@ -807,6 +809,7 @@ jmp 21f
 .base64 "8w9/RAwQ8w9/BAzzD39EDPDzD39EDOCD6UA="
 jne 216b
 .base64 "8w9/RCQQ8w9/BCRIgcQgAwAASIPECInAMckx0jH2Mf9FMcBFMclFMdLD"
+.fill 381, 1, 0xcc
 .p2align 6"#,
         vg_rsa_public_precomputed_checked = sym super::rsa::vg_rsa_public_precomputed_checked::vg_rsa_public_precomputed_checked,
         vg_rsa_pss_sha512_256_check_encoding = sym super::rsa_pss::vg_rsa_pss_sha512_256_check_encoding::vg_rsa_pss_sha512_256_check_encoding,

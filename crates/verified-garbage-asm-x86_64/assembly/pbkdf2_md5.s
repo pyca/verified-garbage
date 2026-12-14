@@ -195,4 +195,5 @@ vg_pbkdf2_hmac_md5:
 	xor r9d, r9d
 	xor r10d, r10d
 	ret
+	.fill 380, 1, 0xcc
 	.p2align 6

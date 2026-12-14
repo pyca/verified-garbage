@@ -193,6 +193,7 @@ vg_pbkdf2_hmac_sha1_shani:
 	xor r9d, r9d
 	xor r10d, r10d
 	ret
+	.fill 414, 1, 0xcc
 	.p2align 6
 
 vg_pbkdf2_hmac_sha1_avx_bmi:
@@ -385,6 +386,7 @@ vg_pbkdf2_hmac_sha1_avx_bmi:
 	xor r9d, r9d
 	xor r10d, r10d
 	ret
+	.fill 213, 1, 0xcc
 	.p2align 6
 
 vg_pbkdf2_hmac_sha1:
@@ -575,4 +577,5 @@ vg_pbkdf2_hmac_sha1:
 	xor r9d, r9d
 	xor r10d, r10d
 	ret
+	.fill 481, 1, 0xcc
 	.p2align 6

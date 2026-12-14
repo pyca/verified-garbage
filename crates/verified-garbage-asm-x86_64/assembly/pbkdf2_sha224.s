@@ -196,6 +196,7 @@ vg_pbkdf2_hmac_sha224_shani:
 	xor r9d, r9d
 	xor r10d, r10d
 	ret
+	.fill 455, 1, 0xcc
 	.p2align 6
 
 vg_pbkdf2_hmac_sha224_avx2:

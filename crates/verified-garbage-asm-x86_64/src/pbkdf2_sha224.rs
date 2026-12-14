@@ -80,6 +80,7 @@ jne 24b
 .base64 "8w9/RAwo8w9/RAwY8w9/RAwI8w9/RAz4g+lA"
 jne 210b
 .base64 "8w9/RCQo8w9/RCQY8w9/RCQITIkcJEiBxLgDAABIg8QIMcAxyTHSMfYx/0UxwEUxyUUx0sM="
+.fill 455, 1, 0xcc
 .p2align 6"#,
         vg_sha224_init_core = sym super::ecdsa_brainpoolp224r1::vg_sha224_init_core::vg_sha224_init_core,
         vg_sha256_update_scratch_shani = sym super::sha256::vg_sha256_update_scratch_shani::vg_sha256_update_scratch_shani,

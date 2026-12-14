@@ -76,6 +76,7 @@ jne 24b
 .base64 "8w9/RAwY8w9/RAwI8w9/RAz48w9/RAzog+lA"
 jne 210b
 .base64 "8w9/RCQY8w9/RCQITIkcJEiBxCgDAABIg8QIMcAxyTHSMfYx/0UxwEUxyUUx0sM="
+.fill 380, 1, 0xcc
 .p2align 6"#,
         vg_md5_init_core = sym super::md5::vg_md5_init_core::vg_md5_init_core,
         vg_md5_update_scratch = sym super::md5::vg_md5_update_scratch::vg_md5_update_scratch,

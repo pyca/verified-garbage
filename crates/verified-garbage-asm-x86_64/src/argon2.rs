@@ -48,6 +48,7 @@ call {vg_argon2_shared}
 .base64 "xf5/RAxAxf5/RAwgxf5/BAzF/n9EDOCDwYA="
 jne 20b
 .base64 "xf5/RCRAxf5/RCQgxf5/BCRIgcTgAQAASIPECDHAMckx0jH2Mf9FMcBFMclFMdLD"
+.fill 72, 1, 0xcc
 .p2align 6"#,
         vg_argon2_shared = sym super::argon2::vg_argon2_shared::vg_argon2_shared,
         vg_argon2_compress_avx512 = sym super::argon2::vg_argon2_compress_avx512::vg_argon2_compress_avx512,
@@ -102,6 +103,7 @@ call {vg_argon2_shared}
 .base64 "xf5/RAxAxf5/RAwgxf5/BAzF/n9EDOCDwYA="
 jne 20b
 .base64 "xf5/RCRAxf5/RCQgxf5/BCRIgcTgAQAASIPECDHAMckx0jH2Mf9FMcBFMclFMdLD"
+.fill 72, 1, 0xcc
 .p2align 6"#,
         vg_argon2_shared = sym super::argon2::vg_argon2_shared::vg_argon2_shared,
         vg_argon2_compress_avx512 = sym super::argon2::vg_argon2_compress_avx512::vg_argon2_compress_avx512,
@@ -156,6 +158,7 @@ call {vg_argon2_shared}
 .base64 "xf5/RAxAxf5/RAwgxf5/BAzF/n9EDOCDwYA="
 jne 20b
 .base64 "xf5/RCRAxf5/RCQgxf5/BCRIgcTgAQAASIPECDHAMckx0jH2Mf9FMcBFMclFMdLD"
+.fill 72, 1, 0xcc
 .p2align 6"#,
         vg_argon2_shared = sym super::argon2::vg_argon2_shared::vg_argon2_shared,
         vg_argon2_compress_avx2 = sym super::argon2::vg_argon2_compress_avx2::vg_argon2_compress_avx2,
@@ -206,6 +209,7 @@ call {vg_argon2_shared}
 .base64 "8w9/RAwQ8w9/BAzzD39EDPDzD39EDOCD6UA="
 jne 20b
 .base64 "8w9/RCQQ8w9/BCRIgcTgAQAASIPECDHAMckx0jH2Mf9FMcBFMclFMdLD"
+.fill 201, 1, 0xcc
 .p2align 6"#,
         vg_argon2_shared = sym super::argon2::vg_argon2_shared::vg_argon2_shared,
         vg_argon2_compress = sym super::argon2::vg_argon2_compress::vg_argon2_compress,

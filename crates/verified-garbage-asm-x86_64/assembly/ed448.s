@@ -1463,6 +1463,7 @@ vg_ed448_verify_adx:
 	xor r9d, r9d
 	xor r10d, r10d
 	ret
+	.fill 90, 1, 0xcc
 	.p2align 6
 
 vg_ed448_verify:
@@ -1686,4 +1687,5 @@ vg_ed448_verify:
 	xor r9d, r9d
 	xor r10d, r10d
 	ret
+	.fill 90, 1, 0xcc
 	.p2align 6

@@ -373,6 +373,7 @@ vg_dsa_sign_random_prevalidated_adx:
 	xor r9d, r9d
 	xor r10d, r10d
 	ret
+	.fill 121, 1, 0xcc
 	.p2align 6
 
 vg_dsa_validate_private_key_adx:
@@ -786,6 +787,7 @@ vg_dsa_generate_key_adx:
 	xor r9d, r9d
 	xor r10d, r10d
 	ret
+	.fill 121, 1, 0xcc
 	.p2align 6
 
 vg_dsa_derive_key_adx:
@@ -1125,6 +1127,7 @@ vg_dsa_sign_random_prevalidated:
 	xor r9d, r9d
 	xor r10d, r10d
 	ret
+	.fill 121, 1, 0xcc
 	.p2align 6
 
 vg_dsa_validate_private_key:
@@ -1538,6 +1541,7 @@ vg_dsa_generate_key:
 	xor r9d, r9d
 	xor r10d, r10d
 	ret
+	.fill 121, 1, 0xcc
 	.p2align 6
 
 vg_dsa_derive_key:

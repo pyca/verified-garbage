@@ -733,6 +733,7 @@ call {vg_mldsa44_sign_message_core_avx512}
 .base64 "xf5/RAwIxf5/RAzoxf5/RAzIxf5/RAyog8GA"
 jne 20b
 .base64 "xf5/RCQITIkcJEiBxCgBAABIg8QIicAxyTHSMfYx/0UxwEUxyUUx0sX0R8nD"
+.fill 29, 1, 0xcc
 .p2align 6"#,
         vg_mldsa44_sign_message_core_avx512 = sym super::mldsa44::vg_mldsa44_sign_message_core_avx512::vg_mldsa44_sign_message_core_avx512,
     )
@@ -772,6 +773,7 @@ call {vg_mldsa44_sign_message_prepared_core_avx512}
 .base64 "xf5/RAwIxf5/RAzoxf5/RAzIxf5/RAyog8GA"
 jne 20b
 .base64 "xf5/RCQITIkcJEiBxCgBAABIg8QIicAxyTHSMfYx/0UxwEUxyUUx0sX0R8nD"
+.fill 29, 1, 0xcc
 .p2align 6"#,
         vg_mldsa44_sign_message_prepared_core_avx512 = sym super::mldsa44::vg_mldsa44_sign_message_prepared_core_avx512::vg_mldsa44_sign_message_prepared_core_avx512,
     )
@@ -810,6 +812,7 @@ call {vg_mldsa44_sign_message_core_avx2}
 .base64 "xf5/RAwIxf5/RAzoxf5/RAzIxf5/RAyog8GA"
 jne 20b
 .base64 "xf5/RCQITIkcJEiBxCgBAABIg8QIicAxyTHSMfYx/0UxwEUxyUUx0sM="
+.fill 29, 1, 0xcc
 .p2align 6"#,
         vg_mldsa44_sign_message_core_avx2 = sym super::mldsa44::vg_mldsa44_sign_message_core_avx2::vg_mldsa44_sign_message_core_avx2,
     )
@@ -849,6 +852,7 @@ call {vg_mldsa44_sign_message_prepared_core_avx2}
 .base64 "xf5/RAwIxf5/RAzoxf5/RAzIxf5/RAyog8GA"
 jne 20b
 .base64 "xf5/RCQITIkcJEiBxCgBAABIg8QIicAxyTHSMfYx/0UxwEUxyUUx0sM="
+.fill 29, 1, 0xcc
 .p2align 6"#,
         vg_mldsa44_sign_message_prepared_core_avx2 = sym super::mldsa44::vg_mldsa44_sign_message_prepared_core_avx2::vg_mldsa44_sign_message_prepared_core_avx2,
     )
@@ -883,6 +887,7 @@ call {vg_mldsa44_sign_message_core}
 .base64 "8w9/RAwY8w9/RAwI8w9/RAz48w9/RAzog+lA"
 jne 20b
 .base64 "8w9/RCQY8w9/RCQITIkcJEiBxCgBAABIg8QIicAxyTHSMfYx/0UxwEUxyUUx0sM="
+.fill 92, 1, 0xcc
 .p2align 6"#,
         vg_mldsa44_sign_message_core = sym super::mldsa44::vg_mldsa44_sign_message_core::vg_mldsa44_sign_message_core,
     )
@@ -918,6 +923,7 @@ call {vg_mldsa44_sign_message_prepared_core}
 .base64 "8w9/RAwY8w9/RAwI8w9/RAz48w9/RAzog+lA"
 jne 20b
 .base64 "8w9/RCQY8w9/RCQITIkcJEiBxCgBAABIg8QIicAxyTHSMfYx/0UxwEUxyUUx0sM="
+.fill 92, 1, 0xcc
 .p2align 6"#,
         vg_mldsa44_sign_message_prepared_core = sym super::mldsa44::vg_mldsa44_sign_message_prepared_core::vg_mldsa44_sign_message_prepared_core,
     )
@@ -955,6 +961,7 @@ call {vg_mldsa44_sign_message_core_avx512}
 .base64 "xf5/RAwIxf5/RAzoxf5/RAzIxf5/RAyog8GA"
 jne 20b
 .base64 "xf5/RCQITIkcJEiBxCgBAABIg8QIicAxyTHSMfYx/0UxwEUxyUUx0sX0R8nD"
+.fill 29, 1, 0xcc
 .p2align 6"#,
         vg_mldsa44_sign_message_core_avx512 = sym super::mldsa44::vg_mldsa44_sign_message_core_avx512::vg_mldsa44_sign_message_core_avx512,
         VG_MLDSA_ZERO_RND = sym super::consts::VG_MLDSA_ZERO_RND,
@@ -994,6 +1001,7 @@ call {vg_mldsa44_sign_message_prepared_core_avx512}
 .base64 "xf5/RAwIxf5/RAzoxf5/RAzIxf5/RAyog8GA"
 jne 20b
 .base64 "xf5/RCQITIkcJEiBxCgBAABIg8QIicAxyTHSMfYx/0UxwEUxyUUx0sX0R8nD"
+.fill 29, 1, 0xcc
 .p2align 6"#,
         vg_mldsa44_sign_message_prepared_core_avx512 = sym super::mldsa44::vg_mldsa44_sign_message_prepared_core_avx512::vg_mldsa44_sign_message_prepared_core_avx512,
         VG_MLDSA_ZERO_RND = sym super::consts::VG_MLDSA_ZERO_RND,
@@ -1032,6 +1040,7 @@ call {vg_mldsa44_sign_message_core_avx2}
 .base64 "xf5/RAwIxf5/RAzoxf5/RAzIxf5/RAyog8GA"
 jne 20b
 .base64 "xf5/RCQITIkcJEiBxCgBAABIg8QIicAxyTHSMfYx/0UxwEUxyUUx0sM="
+.fill 29, 1, 0xcc
 .p2align 6"#,
         vg_mldsa44_sign_message_core_avx2 = sym super::mldsa44::vg_mldsa44_sign_message_core_avx2::vg_mldsa44_sign_message_core_avx2,
         VG_MLDSA_ZERO_RND = sym super::consts::VG_MLDSA_ZERO_RND,
@@ -1071,6 +1080,7 @@ call {vg_mldsa44_sign_message_prepared_core_avx2}
 .base64 "xf5/RAwIxf5/RAzoxf5/RAzIxf5/RAyog8GA"
 jne 20b
 .base64 "xf5/RCQITIkcJEiBxCgBAABIg8QIicAxyTHSMfYx/0UxwEUxyUUx0sM="
+.fill 29, 1, 0xcc
 .p2align 6"#,
         vg_mldsa44_sign_message_prepared_core_avx2 = sym super::mldsa44::vg_mldsa44_sign_message_prepared_core_avx2::vg_mldsa44_sign_message_prepared_core_avx2,
         VG_MLDSA_ZERO_RND = sym super::consts::VG_MLDSA_ZERO_RND,
@@ -1105,6 +1115,7 @@ call {vg_mldsa44_sign_message_core}
 .base64 "8w9/RAwY8w9/RAwI8w9/RAz48w9/RAzog+lA"
 jne 20b
 .base64 "8w9/RCQY8w9/RCQITIkcJEiBxCgBAABIg8QIicAxyTHSMfYx/0UxwEUxyUUx0sM="
+.fill 92, 1, 0xcc
 .p2align 6"#,
         vg_mldsa44_sign_message_core = sym super::mldsa44::vg_mldsa44_sign_message_core::vg_mldsa44_sign_message_core,
         VG_MLDSA_ZERO_RND = sym super::consts::VG_MLDSA_ZERO_RND,
@@ -1140,6 +1151,7 @@ call {vg_mldsa44_sign_message_prepared_core}
 .base64 "8w9/RAwY8w9/RAwI8w9/RAz48w9/RAzog+lA"
 jne 20b
 .base64 "8w9/RCQY8w9/RCQITIkcJEiBxCgBAABIg8QIicAxyTHSMfYx/0UxwEUxyUUx0sM="
+.fill 92, 1, 0xcc
 .p2align 6"#,
         vg_mldsa44_sign_message_prepared_core = sym super::mldsa44::vg_mldsa44_sign_message_prepared_core::vg_mldsa44_sign_message_prepared_core,
         VG_MLDSA_ZERO_RND = sym super::consts::VG_MLDSA_ZERO_RND,
@@ -1593,6 +1605,7 @@ call {vg_mldsa44_verify_message_cached_shared}
 .base64 "xf5/RAxIxf5/RAwoxf5/RAwIxf5/RAzog8GA"
 jne 20b
 .base64 "xf5/RCRIxf5/RCQoxf5/RCQITIkcJEiBxGgBAABIg8QIicAxyTHSMfYx/0UxwEUxyUUx0sX0R8nD"
+.fill 35, 1, 0xcc
 .p2align 6"#,
         vg_mldsa44_verify_message_cached_shared = sym super::mldsa44::vg_mldsa44_verify_message_cached_shared::vg_mldsa44_verify_message_cached_shared,
         vg_mldsa_ntt_avx512 = sym super::mldsa44::vg_mldsa_ntt_avx512::vg_mldsa_ntt_avx512,
@@ -1667,6 +1680,7 @@ call {vg_mldsa44_verify_message_prepared_shared}
 .base64 "xf5/RAxIxf5/RAwoxf5/RAwIxf5/RAzog8GA"
 jne 20b
 .base64 "xf5/RCRIxf5/RCQoxf5/RCQITIkcJEiBxGgBAABIg8QIicAxyTHSMfYx/0UxwEUxyUUx0sX0R8nD"
+.fill 35, 1, 0xcc
 .p2align 6"#,
         vg_mldsa44_verify_message_prepared_shared = sym super::mldsa44::vg_mldsa44_verify_message_prepared_shared::vg_mldsa44_verify_message_prepared_shared,
         vg_mldsa_ntt_avx512 = sym super::mldsa44::vg_mldsa_ntt_avx512::vg_mldsa_ntt_avx512,
@@ -1740,6 +1754,7 @@ call {vg_mldsa44_verify_message_cached_shared}
 .base64 "xf5/RAxIxf5/RAwoxf5/RAwIxf5/RAzog8GA"
 jne 20b
 .base64 "xf5/RCRIxf5/RCQoxf5/RCQITIkcJEiBxGgBAABIg8QIicAxyTHSMfYx/0UxwEUxyUUx0sM="
+.fill 35, 1, 0xcc
 .p2align 6"#,
         vg_mldsa44_verify_message_cached_shared = sym super::mldsa44::vg_mldsa44_verify_message_cached_shared::vg_mldsa44_verify_message_cached_shared,
         vg_mldsa_ntt_avx2 = sym super::mldsa44::vg_mldsa_ntt_avx2::vg_mldsa_ntt_avx2,
@@ -1814,6 +1829,7 @@ call {vg_mldsa44_verify_message_prepared_shared}
 .base64 "xf5/RAxIxf5/RAwoxf5/RAwIxf5/RAzog8GA"
 jne 20b
 .base64 "xf5/RCRIxf5/RCQoxf5/RCQITIkcJEiBxGgBAABIg8QIicAxyTHSMfYx/0UxwEUxyUUx0sM="
+.fill 35, 1, 0xcc
 .p2align 6"#,
         vg_mldsa44_verify_message_prepared_shared = sym super::mldsa44::vg_mldsa44_verify_message_prepared_shared::vg_mldsa44_verify_message_prepared_shared,
         vg_mldsa_ntt_avx2 = sym super::mldsa44::vg_mldsa_ntt_avx2::vg_mldsa_ntt_avx2,
@@ -1883,6 +1899,7 @@ call {vg_mldsa44_verify_message_cached_shared}
 .base64 "8w9/RAwY8w9/RAwI8w9/RAz48w9/RAzog+lA"
 jne 20b
 .base64 "8w9/RCQY8w9/RCQITIkcJEiBxGgBAABIg8QIicAxyTHSMfYx/0UxwEUxyUUx0sM="
+.fill 128, 1, 0xcc
 .p2align 6"#,
         vg_mldsa44_verify_message_cached_shared = sym super::mldsa44::vg_mldsa44_verify_message_cached_shared::vg_mldsa44_verify_message_cached_shared,
         vg_mldsa_ntt = sym super::mldsa44::vg_mldsa_ntt::vg_mldsa_ntt,
@@ -1953,6 +1970,7 @@ call {vg_mldsa44_verify_message_prepared_shared}
 .base64 "8w9/RAwY8w9/RAwI8w9/RAz48w9/RAzog+lA"
 jne 20b
 .base64 "8w9/RCQY8w9/RCQITIkcJEiBxGgBAABIg8QIicAxyTHSMfYx/0UxwEUxyUUx0sM="
+.fill 128, 1, 0xcc
 .p2align 6"#,
         vg_mldsa44_verify_message_prepared_shared = sym super::mldsa44::vg_mldsa44_verify_message_prepared_shared::vg_mldsa44_verify_message_prepared_shared,
         vg_mldsa_ntt = sym super::mldsa44::vg_mldsa_ntt::vg_mldsa_ntt,

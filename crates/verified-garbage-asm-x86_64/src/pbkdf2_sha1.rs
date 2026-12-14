@@ -80,6 +80,7 @@ jne 24b
 .base64 "8w9/BAzzD39EDPDzD39EDODzD39EDNCD6UA="
 jne 210b
 .base64 "8w9/BCRIgcRQAwAASIPECDHAMckx0jH2Mf9FMcBFMclFMdLD"
+.fill 414, 1, 0xcc
 .p2align 6"#,
         vg_sha1_init_core = sym super::sha1::vg_sha1_init_core::vg_sha1_init_core,
         vg_sha1_update_scratch_shani = sym super::sha1::vg_sha1_update_scratch_shani::vg_sha1_update_scratch_shani,
@@ -167,6 +168,7 @@ jne 24b
 .base64 "xf5/RAwgxf5/BAzF/n9EDODF/n9EDMCDwYA="
 jne 210b
 .base64 "xf5/RCQgxf5/BCRIgcTAAwAASIPECDHAMckx0jH2Mf9FMcBFMclFMdLD"
+.fill 213, 1, 0xcc
 .p2align 6"#,
         vg_sha1_init_core = sym super::sha1::vg_sha1_init_core::vg_sha1_init_core,
         vg_sha1_update_scratch_avx_bmi = sym super::sha1::vg_sha1_update_scratch_avx_bmi::vg_sha1_update_scratch_avx_bmi,
@@ -250,6 +252,7 @@ jne 24b
 .base64 "8w9/RAzw8w9/RAzg8w9/RAzQ8w9/RAzAg+lA"
 jne 210b
 .base64 "SIHEwAMAAEiDxAgxwDHJMdIx9jH/RTHARTHJRTHSww=="
+.fill 481, 1, 0xcc
 .p2align 6"#,
         vg_sha1_init_core = sym super::sha1::vg_sha1_init_core::vg_sha1_init_core,
         vg_sha1_update_scratch = sym super::sha1::vg_sha1_update_scratch::vg_sha1_update_scratch,
