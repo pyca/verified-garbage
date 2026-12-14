@@ -22,7 +22,7 @@ if its index in its tree, `⌊capBase / 2^z⌋ + i`, is the sibling's
 namespace VG.Proof.SlhDsa.PPC64LE.Levels
 
 open VG VG.PPC64LE VG.Proof.SlhDsa.PPC64LE.Blocks
-open VG.Proof.X25519.PPC64LE (Upd Mupd WP.cons wp_add wp_sub wp_xor wp_and wp_li wp_addi wp_subi wp_lsl wp_lsr)
+open VG.Proof.X25519.PPC64LE (wp_add wp_sub wp_xor wp_and wp_li wp_addi wp_subi wp_lsr)
 open VG.Spec.SlhDsa
 open VG.Spec.Sha3 (bytesAt)
 open VG.Impl.SlhDsa.PPC64LE
