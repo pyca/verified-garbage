@@ -255,7 +255,14 @@ theorem signBody_tr {n : String} {c : Prog isa} (hS : SignFn p prepared c) (hp :
       hL.kKey.sub_right w.sub⟩
     rw [BitVec.toNat_add, BitVec.toNat_ofNat, Nat.mod_eq_of_lt (a := 64) (by decide), Nat.mod_eq_of_lt (by omega_arith)]
     omega_arith
-  have mh := muHash_tr (I := signI p) (Φ := fun L m _ => SOk p prepared L m) (tr := .slotOff fKey 64) (by decide) rfl
+  have sideR : ∀ L : Lay, L.Ok →
+      Region.Disjoint ⟨State.addr (L.key + BitVec.ofNat 32 64), 64⟩ ⟨L.X + BitVec.ofNat 64 948, 4⟩ := fun L hL => by
+    have := hL.hKey
+    have := hL.nKey
+    have w : Within ⟨State.addr (L.key + BitVec.ofNat 32 64), 64⟩ L.KEY := by
+      rw [addr_add (by omega_arith)]; exact within_off _ (by omega_arith)
+    exact (hL.xKey.symm.sub_left w.sub).sub_right (hL.sub_sc (by decide : 948 + 4 ≤ 1024))
+  have mh := muHash_tr (I := signI p) (Φ := fun L m _ => SOk p prepared L m) (tr := .slotOff fKey 64) (by decide)
     (fun L => L.key + BitVec.ofNat 32 64) (fun L g m t hL hc => hc.slotOffV hL 64) side
   have mh' := two_wp (I := signI p) (Φ := fun L m _ => SOk p prepared L m) (Ψ := fun L m t => SOk p prepared L m ∧ MuOk L m t) mh
     fun L g m₀ t hL hc hφ => by
@@ -264,8 +271,8 @@ theorem signBody_tr {n : String} {c : Prog isa} (hS : SignFn p prepared c) (hp :
       have w : Within ⟨State.addr (L.key + BitVec.ofNat 32 64), 64⟩ L.KEY := by
         rw [addr_add (by omega_arith)]; exact within_off _ (by omega_arith)
       obtain ⟨a, b, c, d, e⟩ := side L hL
-      refine WP.mono (muHash_ok hL hc (tr := .slotOff fKey 64) (by decide) rfl (fun t' hc' => hc'.slotOffV hL 64)
-        a b c d e) fun t' ⟨hc', hμ⟩ => ⟨hc', hφ, ?_⟩
+      refine WP.mono (muHash_ok hL hc (tr := .slotOff fKey 64) (by decide) (fun t' hc' => hc'.slotOffV hL 64)
+        a b c d e (sideR L hL)) fun t' ⟨hc', hμ⟩ => ⟨hc', hφ, ?_⟩
       unfold MuOk
       rw [hμ, hc.bytesAt_eq (hL.xKey.sub_right w.sub) (hL.kKey.sub_right w.sub) (by decide)]
   refine RelCT.postDep (F := fun x x' => x'.gpr .r7 = x.gpr .r7 ∧ x'.sp = x.sp)
@@ -277,8 +284,8 @@ theorem signBody_tr {n : String} {c : Prog isa} (hS : SignFn p prepared c) (hp :
       have hφ' := hφ
       obtain ⟨σ, hσ, h8, rfl, -⟩ := hφ
       obtain ⟨a, b, c, d, e⟩ := side _ hL
-      refine WP.seq (WP.mono (muHash_ok hL hc (tr := .slotOff fKey 64) (by decide) rfl
-        (fun t' hc' => hc'.slotOffV hL 64) a b c d e) fun t₁ ⟨hc₁, _⟩ => ?_)
+      refine WP.seq (WP.mono (muHash_ok hL hc (tr := .slotOff fKey 64) (by decide)
+        (fun t' hc' => hc'.slotOffV hL 64) a b c d e (sideR _ hL)) fun t₁ ⟨hc₁, _⟩ => ?_)
       exact WP.mono (signCall_ok hS hp hσ h8 hc₁ (hφ'.keyOk hL hc₁)) fun s' ⟨hf, _⟩ =>
         ⟨hf.r7.trans hc.r7.symm, hf.sp.trans hc.sp.symm⟩
     obtain ⟨L, _, _, _, _, hL, _, c₁, c₂, φ₁, φ₂⟩ := hxy

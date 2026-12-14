@@ -295,8 +295,8 @@ theorem muHashC_ok {L : Lay} (hL : L.Ok) {g : Reg → BitVec 32} {m₀ : Mem} {t
       bytesAt t'.mem L.MU 64 = Spec.MlDsa.H (bytesAt m₀ (State.addr L.rnd) 64 ++ hdrBytes L ++
         bytesAt m₀ (State.addr L.ctx) L.ctxLen.toNat ++ bytesAt m₀ (State.addr L.msg) L.len.toNat) 64 := by
   obtain ⟨a, b, c, d, e⟩ := hT.side hL
-  refine WP.mono (muHash_ok hL hc (tr := .slot fRnd) (trp := L.rnd) (by decide) rfl
-    (fun t' hc' => hc'.trV hL) a b c d e) fun t' ⟨hc', hμ⟩ => ⟨hc', ?_⟩
+  refine WP.mono (muHash_ok hL hc (tr := .slot fRnd) (trp := L.rnd) (by decide)
+    (fun t' hc' => hc'.trV hL) a b c d e (hT.x.symm.sub_right (hL.sub_sc (by decide)))) fun t' ⟨hc', hμ⟩ => ⟨hc', ?_⟩
   rw [hμ, hc.bytesAt_eq hT.x hT.k (by decide)]
 
 theorem verifyMessageCached_wp {p : Params} {prepared : Bool} {n : String} {c : Prog isa}
