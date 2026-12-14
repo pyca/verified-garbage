@@ -40,9 +40,9 @@ jne 21b
 .base64 "g+4BifgB8A+2gOABAACJ8wHbAdsB2wH7icKD4gGIkwgSAACJwtHqg+IBiJMJEgAAicLB6gKD4gGIkwoSAACJwsHqA4PiAYiTCxIAAInCweoEg+IBiJMMEgAAicLB6gWD4gGIkw0SAACJwsHqBoPiAYiTDhIAAInCweoHg+IBiJMPEgAAhfY="
 jne 22b
 call {vg_brainpoolp224r1_comb}
-.base64 "uAHBSeGJhyAHAAC4O5/DwomHJAcAALh71f7RiYcoBwAAuL3g2/CJhywHAAC4IDDPYYmHMAcAALgWMFlyiYc0BwAAuARBdGuJhzgHAAC4jFFqoYmHPAcAALgAAAAAiYdABwAAuMQhBbyJh0QHAAC4ebTbxYmHSAcAALiZJsO/iYdMBwAAuGanAhSJh1AHAAC4DwC/t4mHVAcAALiBJc+6iYdYBwAAuB3jVjaJh1wHAAC4AAAAAImHYAcAAA=="
+.base64 "uAHBSeGJh2AHAAC4O5/DwomHZAcAALh71f7RiYdoBwAAuL3g2/CJh2wHAAC4IDDPYYmHcAcAALgWMFlyiYd0BwAAuARBdGuJh3gHAAC4jFFqoYmHfAcAALgAAAAAiYeABwAAuMQhBbyJh4QHAAC4ebTbxYmHiAcAALiZJsO/iYeMBwAAuGanAhSJh5AHAAC4DwC/t4mHlAcAALiBJc+6iYeYBwAAuB3jVjaJh5wHAAC4AAAAAImHoAcAAA=="
 call {vg_inv256_mod_p}
-.base64 "uGgGAAC5KAYAALrgAwAAUFFSVw=="
+.base64 "uKgGAAC5aAYAALrgAwAAUFFSVw=="
 call {vg_brainpoolp224r1_mul_mod_p}
 .base64 "WFhYWLjgAwAAuQACAAC6gAQAAFBRUlc="
 call {vg_brainpoolp224r1_mul_mod_p}
@@ -80,6 +80,10 @@ pub(crate) mod vg_brainpoolp224r1_mul_mod_p;
 #[rustfmt::skip]
 #[path = "internal/vg_brainpoolp224r1_sub_mod_p.rs"]
 pub(crate) mod vg_brainpoolp224r1_sub_mod_p;
+
+#[rustfmt::skip]
+#[path = "internal/vg_inv256.rs"]
+pub(crate) mod vg_inv256;
 
 #[rustfmt::skip]
 #[path = "internal/vg_inv256_mod_p.rs"]

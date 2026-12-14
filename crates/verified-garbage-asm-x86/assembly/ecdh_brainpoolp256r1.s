@@ -831,42 +831,42 @@ vg_ecdh_brainpoolp256r1:
 	mov DWORD PTR [edi+1468], eax
 	call {vg_brainpoolp256r1_window}
 	mov eax, -822244935
-	mov DWORD PTR [edi+1824], eax
-	mov eax, -143891673
-	mov DWORD PTR [edi+1828], eax
-	mov eax, -1795210147
-	mov DWORD PTR [edi+1832], eax
-	mov eax, 959843720
-	mov DWORD PTR [edi+1836], eax
-	mov eax, -1632119320
-	mov DWORD PTR [edi+1840], eax
-	mov eax, 1434779515
-	mov DWORD PTR [edi+1844], eax
-	mov eax, -1257620988
-	mov DWORD PTR [edi+1848], eax
-	mov eax, -1804634945
-	mov DWORD PTR [edi+1852], eax
-	mov eax, -2134865331
-	mov DWORD PTR [edi+1856], eax
-	mov eax, 671215696
-	mov DWORD PTR [edi+1860], eax
-	mov eax, -1961622593
-	mov DWORD PTR [edi+1864], eax
-	mov eax, -1678765409
-	mov DWORD PTR [edi+1868], eax
-	mov eax, -813424581
-	mov DWORD PTR [edi+1872], eax
-	mov eax, 1207864822
-	mov DWORD PTR [edi+1876], eax
-	mov eax, -1990471540
-	mov DWORD PTR [edi+1880], eax
-	mov eax, 226440444
-	mov DWORD PTR [edi+1884], eax
-	mov eax, 691719566
 	mov DWORD PTR [edi+1888], eax
+	mov eax, -143891673
+	mov DWORD PTR [edi+1892], eax
+	mov eax, -1795210147
+	mov DWORD PTR [edi+1896], eax
+	mov eax, 959843720
+	mov DWORD PTR [edi+1900], eax
+	mov eax, -1632119320
+	mov DWORD PTR [edi+1904], eax
+	mov eax, 1434779515
+	mov DWORD PTR [edi+1908], eax
+	mov eax, -1257620988
+	mov DWORD PTR [edi+1912], eax
+	mov eax, -1804634945
+	mov DWORD PTR [edi+1916], eax
+	mov eax, -2134865331
+	mov DWORD PTR [edi+1920], eax
+	mov eax, 671215696
+	mov DWORD PTR [edi+1924], eax
+	mov eax, -1961622593
+	mov DWORD PTR [edi+1928], eax
+	mov eax, -1678765409
+	mov DWORD PTR [edi+1932], eax
+	mov eax, -813424581
+	mov DWORD PTR [edi+1936], eax
+	mov eax, 1207864822
+	mov DWORD PTR [edi+1940], eax
+	mov eax, -1990471540
+	mov DWORD PTR [edi+1944], eax
+	mov eax, 226440444
+	mov DWORD PTR [edi+1948], eax
+	mov eax, 691719566
+	mov DWORD PTR [edi+1952], eax
 	call {vg_inv256_mod_p}
-	mov eax, 1640
-	mov ecx, 1576
+	mov eax, 1704
+	mov ecx, 1640
 	mov edx, 992
 	push eax
 	push ecx
