@@ -36,7 +36,7 @@ open VG.Impl.Hmac.Stream.RISCV64 (Hash)
 open VG.Proof.Hmac.Stream.RISCV64 (HashOK)
 open VG.Proof.RsaOaep.RISCV64 (Base Fits off fr OkS BT BT.b B.spS Base.spA HashCT init_ct upd_ct fin_ct UpdArgs
   FinArgs sc_cov sdis hfits offs twA_taint twB_taint)
-open VG.Proof.RsaPkcs1Sig.RISCV64 (Only Two Pins two_post wp_ld wp_addSp wp_nil)
+open VG.Proof.RsaPkcs1Sig.RISCV64 (Only Two Pins two_post two_taint wp_ld wp_addSp wp_nil)
 open VG.Proof.MdHashTable.RISCV64 (digestK)
 open VG.Impl.MdHashTable.RISCV64 (digest)
 
@@ -89,6 +89,73 @@ theorem twordM_two {Φ : α → State → Prop} (hb : ∀ x t, Φ x t → BT S v
       (fun u₂ o₂ e₂ => wp_nil fun sy₂ => ⟨t, h, (o.trans o₂).mono fun r hr => by
         simp only [List.mem_append, List.mem_singleton, or_self] at hr ⊢; exact hr, sy₂.trans sy, by
           rw [e₂, o.mem, b.readW_apart (T.tK k hk) (T.tS k hk), hv P p]⟩) (by omega_using [hk]))
+
+include X A in
+/-- The load of the table's word 5 into `t5`, then the code for its hash
+function's family (`byFam`), in both runs: `c`, if every family of `H`'s
+shape runs `c`. The two runs' indices may differ, but name the same family. -/
+theorem famSel_two {Φ : α → State → Prop} (hb : ∀ x t, Φ x t → BT S vf Pre Pub (an x) t)
+    {b : Nat → Prog isa} {c : Prog isa}
+    (hbc : ∀ I < 8, H.b = (ofIdx (famOf I)).b → H.N = (ofIdx (famOf I)).N → M.be = beOf (famOf I) →
+      b (famOf I) = c)
+    {R : State → State → Prop}
+    (hc : RelCT isa (Two fun x u => ∃ t, Φ x t ∧ Only [.t5, .t4] t u ∧ u.syms = t.syms) c R) :
+    RelCT isa (Two Φ) (.seq (.block (tword .t5 j 5)) (byFam b)) R := by
+  by_cases hex : ∃ I, I < 8 ∧ H.b = (ofIdx (famOf I)).b ∧ H.N = (ofIdx (famOf I)).N ∧ M.be = beOf (famOf I)
+  swap
+  · exact RelCT.of_false fun _ _ ⟨x, h, _⟩ => by
+      obtain ⟨s, P, _⟩ := hb x _ h
+      obtain ⟨I, hI, _, eb, eN, ebe⟩ := (A.tab P).fam
+      exact hex ⟨I, hI, eb, eN, ebe⟩
+  obtain ⟨I₀, hI₀, b₀, n₀, e₀⟩ := hex
+  let Ψ₁ := fun (x : α) u => ∃ t, Φ x t ∧ Only [.t5] t u ∧ u.syms = t.syms ∧ u.gpr .t5 = stackArg (an x) j
+  let Ψ := fun (x : α) u => (∃ t, Φ x t ∧ Only [.t5, .t4] t u ∧ u.syms = t.syms) ∧
+    ∃ I < 8, u.gpr .t5 = BitVec.ofNat 64 I ∧ famOf I = famOf I₀
+  have spE : ∀ x t₁ t₂, Φ x t₁ → Φ x t₂ → t₁.sp = t₂.sp := fun x t₁ t₂ h₁ h₂ =>
+    ((hb x t₁ h₁).b.spS X).trans ((hb x t₂ h₂).b.spS X).symm
+  obtain ⟨_, cA⟩ : ∃ hc, (taint.check (VG.RISCV64.Taint.ofRegs [])
+      (.block [.addSp .t5 (frameBytes + 8 * j), .load .d .t5 .t5 0]) hc).isSome = true :=
+    ⟨_, Proof.RsaOaep.RISCV64.isSome_check_of_zImm (c' := .block [.addSp .t5 0, .load .d .t5 .t5 0]) (by rfl)
+      (by taint_decide)⟩
+  obtain ⟨_, cB⟩ : ∃ hc, (taint.check (VG.RISCV64.Taint.ofRegs [.t5]) (.block [.load .d .t5 .t5 40]) hc).isSome =
+      true := ⟨_, by taint_decide⟩
+  refine RelCT.seq (two_post (Ψ := Ψ) ?_ ?_) ?_
+  · show RelCT isa _ (.block ([.addSp .t5 (frameBytes + 8 * j), .load .d .t5 .t5 0] ++ [.load .d .t5 .t5 40])) _
+    refine RelCT.block_append (RelCT.seq (two_post (Ψ := Ψ₁) (two_taint [] (fun x t₁ t₂ h₁ h₂ =>
+        ⟨spE x t₁ t₂ h₁ h₂, fun _ h => nomatch h⟩) cA) fun x t h => ?_)
+      (two_taint [.t5] (fun x u₁ u₂ ⟨t₁, h₁, o₁, _, e₁⟩ ⟨t₂, h₂, o₂, _, e₂⟩ =>
+        ⟨by rw [o₁.sp, o₂.sp]; exact spE x t₁ t₂ h₁ h₂, fun r hr => by
+          rw [List.mem_singleton.mp hr, e₁, e₂]⟩) cB))
+    obtain ⟨s, P, p, b, _⟩ := hb x t h
+    have T := A.tab P
+    refine WP.of_syms (wp_addSp (h := T.jo) fun u₁ o₁ e₁ => wp_ld (a := stackArgAddr s j)
+      (by rw [e₁, b.sp, ← Proof.RsaOaep.RISCV64.stackArgAddr_fb]; simp) T.argA
+      (by rw [o₁.rd, b.rd]; exact let ⟨R, hR, hc⟩ := T.argR; ⟨R, List.mem_append_left _ hR, hc⟩)
+      (fun u₂ o₂ e₂ => wp_nil fun sy₂ => ⟨t, h, (o₁.trans o₂).mono fun r hr => by
+        simp only [List.mem_append, List.mem_singleton, or_self] at hr ⊢; exact hr, sy₂, by
+          rw [e₂, o₁.mem, b.readW_apart T.argK T.argS, ← A.arg p]; rfl⟩))
+  · intro x t h
+    obtain ⟨s, P, p, b, sy₀⟩ := hb x t h
+    have T := A.tab P
+    obtain ⟨I, hI, h5, eb, eN, _⟩ := T.fam
+    rw [show (tword .t5 j 5 : List Instr) = [.addSp .t5 (frameBytes + 8 * j), .load .d .t5 .t5 0] ++
+      [.load .d .t5 .t5 (8 * 5)] from rfl, WP.block_append_iff]
+    refine WP.of_syms (wp_addSp (h := T.jo) fun u₁ o₁ e₁ => wp_ld (a := stackArgAddr s j)
+      (by rw [e₁, b.sp, ← Proof.RsaOaep.RISCV64.stackArgAddr_fb]; simp) T.argA
+      (by rw [o₁.rd, b.rd]; exact let ⟨R, hR, hc⟩ := T.argR; ⟨R, List.mem_append_left _ hR, hc⟩)
+      (fun u₂ o₂ e₂ => wp_nil fun sy₂ => ?_))
+    refine WP.of_syms (wp_ld (a := stackArg s j + BitVec.ofNat 64 (8 * 5))
+      (by rw [e₂, o₁.mem, b.readW_apart T.argK T.argS]; rfl) (T.wA (by decide))
+      (by rw [o₂.rd, o₁.rd, b.rd]; exact let ⟨R, hR, hc⟩ := T.tR 5 (by decide); ⟨R, List.mem_append_left _ hR, hc⟩)
+      (fun u₃ o₃ e₃ => wp_nil fun sy₃ => ⟨⟨t, h, (o₁.trans (o₂.trans o₃)).mono, sy₃.trans sy₂⟩,
+        I, hI, by rw [e₃, o₂.mem, o₁.mem, b.readW_apart (T.tK 5 (by decide)) (T.tS 5 (by decide))]; exact h5,
+        fam_shape I hI I₀ hI₀ (eb.symm.trans b₀) (eN.symm.trans n₀)⟩) (by decide))
+  · refine byFam_ct2 (fm := famOf I₀) (fun x u h => h.2)
+      (fun x u₁ u₂ ⟨⟨t₁, h₁, o₁, _⟩, _⟩ ⟨⟨t₂, h₂, o₂, _⟩, _⟩ => by rw [o₁.sp, o₂.sp]; exact spE x t₁ t₂ h₁ h₂)
+      (fun x u u' ⟨⟨t, h, o, y⟩, I, hI, e, hf⟩ o' y' => ⟨⟨t, h, (o.trans o').mono, y'.trans y⟩, I, hI,
+        by rw [o'.get .t5, e], hf⟩) ?_
+    rw [hbc I₀ hI₀ b₀ n₀ e₀]
+    exact hc.mono (fun _ _ ⟨x, h₁, h₂⟩ => ⟨x, h₁.1, h₂.1⟩) fun _ _ h => h
 
 include X A in
 /-- The call of the table's function `k`, among `ts`, which reaches `n` in

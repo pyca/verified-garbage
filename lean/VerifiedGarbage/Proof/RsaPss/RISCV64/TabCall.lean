@@ -3,6 +3,7 @@ module
 public import VerifiedGarbage.Proof.RsaOaep.RISCV64.MgfT
 public import VerifiedGarbage.Proof.RsaPss.RISCV64.MdL
 public import VerifiedGarbage.Impl.RsaPss.RISCV64
+public import VerifiedGarbage.Proof.RsaPss.RISCV64.ByFam
 import VerifiedGarbage.Proof.Framework.ICall
 import VerifiedGarbage.Proof.Framework.Offset
 import VerifiedGarbage.Proof.Framework.RISCV64.Syms
@@ -17,7 +18,9 @@ a table of `MdHash` (`Proof/RsaOaep/RISCV64/MgfT.lean`), for a table of
 the hash function `H` (`TabM`: what the table holds on entry, where nothing
 we write reaches it, and that an indirect call of each of its first five
 functions reaches `H`'s, its compression function and its digest of a hash
-value `dN`): its words, read through the stack argument (`wp_twordM`); each
+value `dN`, and that its word 5 is the index of a hash function whose family
+has `H`'s shape): its words, read through the stack argument (`wp_twordM`),
+and the code for its hash function's family (`famSel_ok`); each
 call through it (`tcallM_ok`) as `H`'s `init`, `update` and `finalize`
 (`initM_ok`, `updM_ok`, `finM_ok`), its compression function of blocks in our
 part of the working space (`compM_ok`), and its digest of the hash value at
@@ -78,6 +81,8 @@ structure TabM {H : Hash} {hH : HashOK H} (M : MdL H hH) (dN : String) (f : MdFn
   tS : ∀ k < 7, Region.Disjoint ⟨p + BitVec.ofNat 64 (8 * k), 8⟩ (SC S s)
   mem : TabMemM H M.compN dN s.syms p s.mem
   len : s.mem.readW (p + BitVec.ofNat 64 (8 * 6)) 64 = BitVec.ofNat 64 H.D
+  fam : ∃ I, I < 8 ∧ s.mem.readW (p + BitVec.ofNat 64 (8 * 5)) 64 = BitVec.ofNat 64 I ∧
+    H.b = (ofIdx (famOf I)).b ∧ H.N = (ofIdx (famOf I)).N ∧ M.be = beOf (famOf I)
   ok : TabOKM H M.compN M.compC dN (digest M.out) f s.syms
 
 /-- `TabM` of a state with `s`'s stack pointer, regions, statics' addresses
@@ -98,7 +103,7 @@ theorem TabM.transfer {H : Hash} {hH : HashOK H} {M : MdL H hH} {dN : String} {f
   refine ⟨T.jo, ?_, by rw [eA]; exact T.argA, by rw [hrd, eA]; exact T.argR, by rw [eA, eK]; exact T.argK,
     by rw [eA, hS]; exact T.argS, T.pA, T.pw, fun k hk => by rw [hrd]; exact T.tR k hk,
     fun k hk => by rw [eK]; exact T.tK k hk, fun k hk => by rw [hS]; exact T.tS k hk, ⟨?_, ?_, ?_, ?_, ?_⟩,
-    by rw [rd 6 (by decide)]; exact T.len, by rw [hsy]; exact T.ok⟩
+    by rw [rd 6 (by decide)]; exact T.len, by rw [rd 5 (by decide)]; exact T.fam, by rw [hsy]; exact T.ok⟩
   · rw [eA, hm.readW (w := 64) (Region.contains_self _ _) ha (by decide)]; exact T.arg
   · rw [hsy, r0]; exact m0
   · rw [hsy, rd 1 (by decide)]; exact m1
@@ -138,6 +143,20 @@ theorem wp_twordM {t : State} (h : Base S vf s t) {k : Nat} (hk : k < 7) {d : Re
       (fun u₃ o₃ e₃ => kk u₃ ((o₁.trans (o₂.trans o₃)).mono fun r hr => by
         simp only [List.mem_append, List.mem_singleton, or_self] at hr ⊢; exact hr) (by
         rw [e₃, o₂.mem, o₁.mem, h.readW_apart (T.tK k hk) (T.tS k hk)])) (by omega_using [hk]))
+
+/-- The table's word 5 into `t5`, then the code for its hash function's
+family (`byFam`): `c`, if every family of `H`'s shape runs `c`. -/
+theorem famSel_ok {t : State} (h : Base S vf s t) {b : Nat → Prog isa} {c : Prog isa}
+    (hb : ∀ I < 8, H.b = (ofIdx (famOf I)).b → H.N = (ofIdx (famOf I)).N → M.be = beOf (famOf I) →
+      b (famOf I) = c)
+    {Q : State → Prop} (k : ∀ t', Only [.t5, .t4] t t' → t'.syms = t.syms → WP isa c t' Q) :
+    WP isa (.seq (.block (tword .t5 j 5)) (byFam b)) t Q := by
+  obtain ⟨I, hI, h5, eb, eN, ebe⟩ := T.fam
+  rw [← List.append_nil (tword .t5 j 5)]
+  refine WP.seq (WP.of_syms (wp_twordM T h (k := 5) (by decide) (is := []) fun t₁ o₁ e₁ => wp_nil fun y₁ => ?_))
+  refine byFam_ok (I := I) hI (F := fun u => Only [.t5, .t4] t u ∧ u.syms = t.syms ∧ u.gpr .t5 = BitVec.ofNat 64 I)
+    (fun _ h => h.2.2) (fun u u' ⟨o, y, e⟩ o' y' => ⟨(o.trans o').mono, y'.trans y, by rw [o'.get .t5, e]⟩)
+    (fun u ⟨o, y, _⟩ => by rw [hb I hI eb eN ebe]; exact k u o y) t₁ ⟨o₁.mono, y₁, by rw [e₁, h5]⟩
 
 /-- The call of the table's function `k`, among `ts`, which reaches `n`, as
 the call of `n` from the state the load of its address leaves. -/
