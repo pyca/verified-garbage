@@ -171,14 +171,14 @@ variable {sig : Sig} {pre : Curry (sig.words abi.ptrBits) (Mem → Prop)} {post 
   {x : String} {xs : List String}
 
 /-- `verifiedScrubbedAllFns`, under the calling convention with the table of zero bytes. -/
-theorem verifiedScrubbedAllFnsC {c : Prog isa} (v : VecLevel) {rb : Nat}
+theorem verifiedScrubbedAllFnsC {lm : Nat} {c : Prog isa} (v : VecLevel) {rb : Nat}
     (h : Verified target c (sig.contract ((abi.withConsts K0).withFns (x :: xs)) pre post wa stack leak))
     (hpost : PostOut (sig.contract ((abi.withConsts K0).withFns (x :: xs)) pre post wa stack leak) rb)
     (hsp : c.all (fun i => !isa.writesSp i) = true) (hd : c.x86_64Depth ≤ stack)
     (hlv : c.allInstrs (fun i => decide (i.vecLevelR ≤ v.level)) = true) (hmx : MxSame c)
     (hin : ∀ n ∈ UpperLock.inames c, n ∈ x :: xs)
     (hb : sig.retBits 64 = rb := by rfl) (hl : litSide stack rb = true := by decide) :
-    VerifiedScrubbed target (scrubAll v rb stack c) (sig.contract ((abi.withConsts K0).withFns (x :: xs)) pre post wa stack leak)
+    VerifiedScrubbed target (scrubAll v rb stack c (lm := lm)) (sig.contract ((abi.withConsts K0).withFns (x :: xs)) pre post wa stack leak)
       rb := by
   subst hb
   have hl' := hl
@@ -207,7 +207,7 @@ theorem verifiedScrubbedAllFnsC {c : Prog isa} (v : VecLevel) {rb : Nat}
   have hgk : ∀ q ∈ scratchRegs, q ∉ gsAll ks → q ∉ psOf ks → ∀ i ∈ instrs c,
       Taint.clobbers i q = false := fun q hq hg hp =>
     ((gsAll_cover ks q hq).elim (fun h => absurd h hg) (fun h => absurd h hp))
-  have key := Verified.scrubM (f := .avx) (scrubAbi_fnsC x xs) h (SpSafe.of_all hsp) hd
+  have key := Verified.scrubM (f := .avx) (lm := lm) (scrubAbi_fnsC x xs) h (SpSafe.of_all hsp) hd
     hcs hst hcv' hlv' (fun _ => hmx) hrb hpost hres ht (.inl mem_xregs)
     (fun _ => mem_xregs) (fun _ _ e => absurd e (by decide)) hgk
   exact VerifiedScrubbed.kSeq key.1 (key.2 fun s₁ s₂ hp n hn => (contract_pub hp).2 n (hin n hn))

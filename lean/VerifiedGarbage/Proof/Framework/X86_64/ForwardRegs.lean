@@ -475,7 +475,7 @@ theorem Verified.forwardR {name x : String} {xs : List String} {body : Prog isa}
 open Scrub VG.Impl.Scrub.X86_64 in
 /-- `verifiedScrubbedSlotted` for a function whose arguments are all in
 registers. -/
-theorem verifiedScrubbedSlottedR {name x : String} {xs : List String} {c c' : Prog isa} (v : VecLevel) {rb : Nat}
+theorem verifiedScrubbedSlottedR {lm : Nat} {name x : String} {xs : List String} {c c' : Prog isa} (v : VecLevel) {rb : Nat}
     (h : Verified target c (sig.contract abi pre post wa stack leak))
     (hc : Slotted (slotOffs j (x :: xs)) 0 c c')
     (hsp : c.all (fun i => !isa.writesSp i) = true) (hside : calleeSide c v.level stack = true)
@@ -498,7 +498,7 @@ theorem verifiedScrubbedSlottedR {name x : String} {xs : List String} {c c' : Pr
     (hsat : ∃ s, (sig.contract abi pre post wa (stack + bytes + 8) leak).pre s)
     (hleak : LeakLocalP pre leak)
     (hrb : sig.retBits 64 = rb := by rfl) (hl : litSide (stack + bytes + 8) rb = true := by decide) :
-    VerifiedScrubbed target (scrubAll v rb (stack + bytes + 8) (Impl.ForwardCall.X86_64.forwardAt bytes j (x :: xs) name c'))
+    VerifiedScrubbed target (scrubAll v rb (stack + bytes + 8) (Impl.ForwardCall.X86_64.forwardAt bytes j (x :: xs) name c') (lm := lm))
       (sig.contract (abi.withFns (x :: xs)) pre post wa (stack + bytes + 8) leak) rb := by
   subst hrb
   simp only [calleeSide_eq, lvAll_eq, Bool.and_eq_true, decide_eq_true_eq, List.isEmpty_iff] at hside

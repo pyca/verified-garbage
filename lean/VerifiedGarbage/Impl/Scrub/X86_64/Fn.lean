@@ -61,16 +61,19 @@ def gsAll (ks : List Nat) : List Reg := if ks = [] then scratchRegs else scratch
 /-- `c`, then the clearing of every vector register at the level `v`, of
 the granules `ks` of the `n` bytes below the stack pointer (`chunksA n`),
 of every caller-saved register but the `rb` bits of the result, and of
-every opmask register `c` may write (`kRegsOf`, zeroed last: `kSeq`). -/
-def scrubKs (v : VecLevel) (rb n : Nat) (ks : List Nat) (c : Prog isa) : Prog isa :=
-  kSeq (scrubWith v rb xregs (psOf ks) (gsAll ks) ks (chunksA n) c .avx) (kRegsOf c)
+every opmask register `c` may write (`kRegsOf`, zeroed last: `kSeq`).
+Runs of at least `lm` granules are zeroed by a loop (`loopMin`, unless the
+`Fn` definition passes `loopMinCold`). -/
+def scrubKs (v : VecLevel) (rb n : Nat) (ks : List Nat) (c : Prog isa) (lm : Nat := loopMin) : Prog isa :=
+  kSeq (scrubWith v rb xregs (psOf ks) (gsAll ks) ks (chunksA n) c .avx lm) (kRegsOf c)
 
 /-- `scrubKs`, wiping only the runs of granules `rs`. -/
-def scrubSel (v : VecLevel) (rb n : Nat) (rs : List (Nat × Nat)) (c : Prog isa) : Prog isa :=
-  scrubKs v rb n (runKs rs) c
+def scrubSel (v : VecLevel) (rb n : Nat) (rs : List (Nat × Nat)) (c : Prog isa) (lm : Nat := loopMin) :
+    Prog isa :=
+  scrubKs v rb n (runKs rs) c lm
 
 /-- `scrubKs`, wiping every granule of the `n` bytes. -/
-def scrubAll (v : VecLevel) (rb n : Nat) (c : Prog isa) : Prog isa :=
-  scrubKs v rb n (wipeKs (chunksA n)) c
+def scrubAll (v : VecLevel) (rb n : Nat) (c : Prog isa) (lm : Nat := loopMin) : Prog isa :=
+  scrubKs v rb n (wipeKs (chunksA n)) c lm
 
 end VG.Impl.Scrub.X86_64

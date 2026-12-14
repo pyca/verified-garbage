@@ -27,7 +27,7 @@ plus a constant.
 namespace VG.Impl.MlDsa.X86_64.Deterministic
 
 open VG.X86_64
-open VG.Impl.Scrub.X86_64 (VecLevel scrubAll)
+open VG.Impl.Scrub.X86_64 (VecLevel scrubAll loopMin loopMinCold)
 
 /-- `[rsp + d]`. -/
 def stk (d : Nat) : MemOp := { base := .rsp, disp := d }
@@ -42,6 +42,15 @@ function: this function's, `rnd` 32 zero bytes. -/
 def wrap (name : String) (body : Prog isa) : Prog isa :=
   .frame (.subRsp 24) (.seq (.block setup) (.call name body)) (.addRsp 24)
 
+/-- The fewest granules a loop of `signMessage`'s cleanup zeroes:
+`loopMinCold`, but `loopMin` for ML-DSA-87's unprepared one over AVX-512
+(level `evex`), whose `mldsa87_sign_deterministic` was 1.43% slower with it
+on a Xeon 6973P (Benchmarks run 49358053940, `avx,avx2,avx512bw,avx512f,avx512vl`). -/
+def signLm (p : Spec.MlDsa.Params) (v : VecLevel) (flag : Nat) : Nat :=
+  match p.k, v, flag with
+  | 8, .evex, 0 => loopMin
+  | _, _, _ => loopMinCold
+
 /-- `vg_mldsa*_sign_message_deterministic` (`flag = 0`) or
 `vg_mldsa*_sign_message_prepared_deterministic` (`flag = 1`) as emitted: a
 call by `wrap` of the message signing as the internal function `d`, as the
@@ -51,5 +60,6 @@ function's. -/
 def signMessage (v : VecLevel) (d n b : String) (P : Sign.Prims) (p : Spec.MlDsa.Params) (flag : Nat) :
     Prog isa :=
   scrubAll v 32 304 (wrap d (Message.signMessage n (Fn.signShared b P p) p flag))
+    (lm := signLm p v flag)
 
 end VG.Impl.MlDsa.X86_64.Deterministic

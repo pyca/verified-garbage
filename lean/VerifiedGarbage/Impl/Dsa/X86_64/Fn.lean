@@ -22,7 +22,7 @@ bits of the result cleared, and the `n` bytes of stack its frames use zeroed.
 namespace VG.Impl.Dsa.X86_64.Fn
 
 open VG.X86_64
-open VG.Impl.Scrub.X86_64 (VecLevel scrubAll)
+open VG.Impl.Scrub.X86_64 (VecLevel scrubAll loopMinCold)
 
 /-- `Spec.Dsa.parameterInitApi`'s function as emitted. -/
 def parameterInit : Prog isa := scrubAll .sse 32 0 ParameterSearch.init
@@ -100,12 +100,13 @@ def deriveCheckedS (nm ns : String) (bm bs : Prog isa) : Prog isa :=
 /-- `Spec.Dsa.randomSignPrevalidatedApi`'s function as emitted, calling its
 signer (`signerS`) as `name`, its cleanup at the level `v`. -/
 def randomSignPrevalidatedS (v : VecLevel) (name nm ns : String) (bm bs : Prog isa) : Prog isa :=
-  scrubAll v 32 328 (RandomSign.code name (signerS nm ns bm bs))
+  scrubAll v 32 328 (RandomSign.code name (signerS nm ns bm bs)) (lm := loopMinCold)
 
 /-- `Spec.Dsa.generateKeyApi`'s function as emitted, calling its checks of
 the parameters (`checkS`) as `check` and its derivation (`deriveCheckedS`) as
 `derive`. -/
 def generateKeyS (v : VecLevel) (check derive nm ns : String) (bm bs : Prog isa) : Prog isa :=
   scrubAll v 32 328 (GenerateKey.code check derive (checkS nm ns bm bs) (deriveCheckedS nm ns bm bs))
+    (lm := loopMinCold)
 
 end VG.Impl.Dsa.X86_64.Fn

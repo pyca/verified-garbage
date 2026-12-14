@@ -121,7 +121,7 @@ theorem sign_scrubbed {api : Api} {R : RfcCurve} {tries : Nat} {vs : List Proof.
     (hv : ∀ w ∈ vs, HmacUp w) (hs : SignStub R tries)
     (hn : r.stack = stackT R.xs := by rfl) (hb : retBitsOf r = 32 := by rfl) :
     VerifiedScrubbed target (Impl.Ecdsa.Rfc6979.X86_64.Fn.sign (cfgT R tries vs)) r.contract 32 := by
-  have h := verifiedScrubbedAllUpFill r hpost (hc ▸ sign_tfill R tries vs hv hs.2) (fun _ => hmac_tables ht) hn hb hs.1
+  have h := verifiedScrubbedAllUpFill (lm := Impl.Scrub.X86_64.loopMin) r hpost (hc ▸ sign_tfill R tries vs hv hs.2) (fun _ => hmac_tables ht) hn hb hs.1
     (litSide_stackT R)
   rw [hc] at h
   exact h
@@ -150,7 +150,7 @@ theorem signV_scrubbed {api : Api} {R : RfcCurve} {tries : Nat} {vs : List Proof
   obtain ⟨hlv, hmx⟩ := allInstrs_level (v := v) (Nat.le_refl _) (hf.all (fun c h => by
     simp only [upCallee, Bool.and_eq_true, lvAll_eq] at h
     exact side_mono hv1 h.1.1.2) h1.2)
-  have h := verifiedScrubbedAllF r v hpost (by rw [hc, hn]; exact Nat.le_trans hf.depth_le h1.1) (by rw [hc]; exact hlv)
+  have h := verifiedScrubbedAllF (lm := Impl.Scrub.X86_64.loopMin) r v hpost (by rw [hc, hn]; exact Nat.le_trans hf.depth_le h1.1) (by rw [hc]; exact hlv)
     (by rw [hc]; exact mxSame_of_noLoad hmx) (by
       rw [hc]
       exact List.all_eq_true.mpr fun f h => decide_eq_true (hmac_tables ht (hf.inames f h))) (by rw [hn, hb]; exact litSide_stackT R) hn hb

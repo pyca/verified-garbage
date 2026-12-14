@@ -25,7 +25,7 @@ zeroed.
 namespace VG.Impl.MlDsa.X86_64.Fn
 
 open VG.X86_64
-open VG.Impl.Scrub.X86_64 (VecLevel scrubAll)
+open VG.Impl.Scrub.X86_64 (VecLevel scrubAll loopMin loopMinCold)
 
 /-- `Spec.MlDsa.keyGenApi p`'s function as emitted, over the arithmetic `B`
 and the Keccak-f[1600] permutation `K`: it stores the addresses of their
@@ -51,6 +51,37 @@ emitted, calling the signing over the functions `P` as `n`, whose body is `b`. -
 def signEntry (v : VecLevel) (n b : String) (P : Sign.Prims) (p : Spec.MlDsa.Params) (flag : Nat) : Prog isa :=
   scrubAll v 32 200 (Sign.entry n (signShared b P p) flag)
 
+/-- The fewest granules a loop of `signMessage`'s cleanup zeroes, for the
+parameters `p`, the level `v` and `flag` (1 for the prepared key):
+`loopMinCold`, but `loopMin` for the variants that were more than 1% slower
+with it (Benchmarks run 49358053940): ML-DSA-44's over AVX2 (level `avx`), `mldsa44_sign`
++1.70% and `mldsa44_sign_prepared` +1.52% on a Xeon Platinum 85xx
+(`VG_CPU_FEATURES=avx,avx2,avx512f`); ML-DSA-65's over AVX2, `mldsa65_sign`
++1.01% on a Xeon 6975P (`avx,avx2,bmi1,bmi2,adx`); ML-DSA-87's over AVX-512
+(level `evex`), `mldsa87_sign` +1.95% and `mldsa87_sign_prepared` +2.31% on a
+Xeon 6973P (`avx,avx2,avx512bw,avx512f,avx512vl`); and ML-DSA-87's baseline
+prepared one, `mldsa87_sign_prepared` +1.36% on an EPYC 7763 (`none`). -/
+def signLm (p : Spec.MlDsa.Params) (v : VecLevel) (flag : Nat) : Nat :=
+  match p.k, v, flag with
+  | 4, .avx, _ => loopMin
+  | 6, .avx, 0 => loopMin
+  | 8, .evex, _ => loopMin
+  | 8, .sse, 1 => loopMin
+  | _, _, _ => loopMinCold
+
+/-- The fewest granules a loop of `verifyMessage`'s cleanup zeroes:
+`loopMinCold`, but `loopMin` for the variants that were more than 1% slower
+with it (Benchmarks run 49358053940): ML-DSA-44's over AVX2, `mldsa44_verify` +2.08% and
+`mldsa44_verify_prepared` +2.21% on a Xeon Platinum 85xx
+(`avx,avx2,avx512f`); ML-DSA-87's over AVX-512, `mldsa87_verify` +1.16% and
+`mldsa87_verify_prepared` +2.90% on a Xeon 6973P
+(`avx,avx2,avx512bw,avx512f,avx512vl`). -/
+def verifyLm (p : Spec.MlDsa.Params) (v : VecLevel) : Nat :=
+  match p.k, v with
+  | 4, .avx => loopMin
+  | 8, .evex => loopMin
+  | _, _ => loopMinCold
+
 /-- `vg_mldsa*_sign_message` or `vg_mldsa*_sign_message_prepared` as emitted:
 a call, which forwards its two stack arguments (`ForwardCall.X86_64.forward`),
 of the message signing (`Message.signMessage`) as the internal function `d`,
@@ -59,6 +90,7 @@ Its frame (24 bytes), its call (8) and `d` (272) use 304 bytes of stack. -/
 def signMessage (v : VecLevel) (d n b : String) (P : Sign.Prims) (p : Spec.MlDsa.Params) (flag : Nat) :
     Prog isa :=
   scrubAll v 32 304 (ForwardCall.X86_64.forward 24 2 d (Message.signMessage n (signShared b P p) p flag))
+    (lm := signLm p v flag)
 
 /-- The verification over the functions `P`, called through slots: 104 bytes
 above `rsp` on entry, which is where both the entry on `μ` (`verifyEntry`)
@@ -81,7 +113,7 @@ a frame of 120 bytes. -/
 def verifyMessage (e n : String) (v : VecLevel) (P : Verify.Prims) (p : Spec.MlDsa.Params) (flag : Nat) :
     Prog isa :=
   scrubAll v 32 368 (ForwardCall.X86_64.forwardS 120 2 (Verify.slotNames P p) e
-    (Message.verifyMessageCached n (verifyShared P p) p flag))
+    (Message.verifyMessageCached n (verifyShared P p) p flag)) (lm := verifyLm p v)
 
 /-- `vg_mldsa*_prepare_verifying_key` as emitted. -/
 def preparePublic (v : VecLevel) (P : Verify.Prims) (p : Spec.MlDsa.Params) : Prog isa :=
