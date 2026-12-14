@@ -45,20 +45,20 @@ structure CrtImpl where
   `crtContractP`. -/
   nameP : String
   codeP : Prog isa
-  depthP : codeP.depth ≤ 2
-  okP : ∀ s, (crtContractP.clearN 2).pre s → ∃ t s', Exec isa codeP s t s' ∧ abiPreserved s s' ∧ crtContractP.post s s'
-  ctP : ConstantTime isa (crtContractP.clearN 2).pre crtContractP.pub codeP
+  depthP : codeP.depth ≤ 3
+  okP : ∀ s, (crtContractP.clearN 3).pre s → ∃ t s', Exec isa codeP s t s' ∧ abiPreserved s s' ∧ crtContractP.post s s'
+  ctP : ConstantTime isa (crtContractP.clearN 3).pre crtContractP.pub codeP
   nospP : NoSp codeP
   spSafeP : codeP.all (fun i => !isa.writesSp i) = true
   /-- The level of `codeP`'s vector instructions. -/
   level : Impl.Scrub.X86_64.VecLevel
   /-- What the cleanup of a function that calls `codeP` needs of it, at that
-  level, with its 16 bytes of stack (`X86_64.Scrub.calleeSide`), evaluated
+  level, with its 24 bytes of stack (`X86_64.Scrub.calleeSide`), evaluated
   here, once. -/
-  sideP : X86_64.Scrub.calleeSide codeP level.level 16 = true
+  sideP : X86_64.Scrub.calleeSide codeP level.level 24 = true
   /-- At the level `sse`, what the cleanup at that level of a caller that
   runs AVX functions through tables needs of `codeP` (`X86_64.Scrub.upCallee`). -/
-  upP : level = .sse → X86_64.Scrub.upCallee codeP 16 = true
+  upP : level = .sse → X86_64.Scrub.upCallee codeP 24 = true
   /-- The CPU features it is chosen only with, besides those its code
   requires (`Registration.extra` of the functions that call it). -/
   extra : List String := []

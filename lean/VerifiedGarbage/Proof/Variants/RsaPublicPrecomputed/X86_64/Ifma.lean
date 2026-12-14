@@ -74,21 +74,22 @@ def code : Prog isa := Impl.Rsa.X86_64.PubIfma.checked
   (Impl.Bignum.X86_64.MontFn.call "vg_rsa_mont_mul_adx" Impl.Bignum.X86_64.MontFn.mulAdx)
   Impl.Rsa.X86_64.PubIfma.ammCall Impl.Rsa.X86_64.PubIfma.to52Call
 
-theorem inlined : code.inline = Impl.Rsa.X86_64.PubIfma.checked Mont.fnAdx.mm := by
+theorem inlined : code.inlineAll = Impl.Rsa.X86_64.PubIfma.checked Mont.fnAdx.mm := by
   unfold code; kernel_rfl
 
 /-- The tests of the code's instructions, in one walk. -/
-theorem code_bits : code.InlineOkB (bMx + bSp + bNs) = true ∧ code.depth ≤ 1 ∧ code.x86_64Depth ≤ 8 ∧
-    (UpperLock.inames code).isEmpty = true := by
+theorem code_bits : code.allInstrs (hasBits (bMx + bSp + bNs)) = true ∧ code.depth ≤ 2 ∧
+    code.x86_64Depth ≤ 16 ∧ (UpperLock.inames code).isEmpty = true ∧ code.InlineOkN 2 = true := by
   unfold code; lit_decide
 
-theorem ok : ∀ s, pdContract.clear.pre s → ∃ t s', Exec isa code s t s' ∧ abiPreserved s s' ∧ pdChkContract.post s s' :=
-  ok_of_inline (k := ⟨pdContract.pre, pdChkContract.post, pdContract.pub, none⟩) (Code.inlineOk_of_B code_bits.1)
-    (inlined ▸ Ifma.Pub.checked_correct Mont.fnAdx (by decide +kernel)) pdChk_patch
+theorem ok : ∀ s, (pdContract.clearN 2).pre s → ∃ t s', Exec isa code s t s' ∧ abiPreserved s s' ∧
+    pdChkContract.post s s' :=
+  ok_of_inlineAll (k := ⟨pdContract.pre, pdChkContract.post, pdContract.pub, none⟩) code_bits.2.2.2.2 (by decide)
+    (inlined ▸ Ifma.Pub.checked_correct Mont.fnAdx (by lit_decide)) pdChk_patchN
 
-theorem ct : ConstantTime isa pdContract.clear.pre pdContract.pub code :=
-  ct_of_inline (k := pdContract) (Code.inlineOk_of_B code_bits.1)
-    (fun s h => let ⟨t, s', e, _⟩ := Ifma.Pub.checked_correct Mont.fnAdx (by decide +kernel) s h
+theorem ct : ConstantTime isa (pdContract.clearN 2).pre pdContract.pub code :=
+  ct_of_inlineAll (k := pdContract) code_bits.2.2.2.2 (by decide)
+    (fun s h => let ⟨t, s', e, _⟩ := Ifma.Pub.checked_correct Mont.fnAdx (by lit_decide) s h
       ⟨t, s', inlined ▸ e⟩)
     (fun _ _ h => h.1 .rsp (by simp))
     (inlined ▸ Ifma.Pub.checked_ct _ Mont.fnAdx_final_ct)
@@ -98,12 +99,11 @@ def variant : PublicImpl where
   code := code
   ok := ok
   ct := ct
-  nosp := noSp_of (Code.noRsp_of_bits rfl (Code.allInstrs_of_inlineOkB code_bits.1))
+  nosp := noSp_of (Code.noRsp_of_bits rfl code_bits.1)
   depth := code_bits.2.1
-  spSafe := Code.spSafe_of_bits rfl (Code.allInstrs_of_inlineOkB code_bits.1)
+  spSafe := Code.spSafe_of_bits rfl code_bits.1
   level := .evex
-  side := X86_64.Scrub.calleeSide_evex code_bits.2.2.1
-    (Code.noMx_of_bits rfl (Code.allInstrs_of_inlineOkB code_bits.1)) code_bits.2.2.2
+  side := X86_64.Scrub.calleeSide_evex code_bits.2.2.1 (Code.noMx_of_bits rfl code_bits.1) code_bits.2.2.2.1
   up := fun h => by cases h
   suffix := "_ifma"
   features := ["avx", "avx512f", "avx512ifma", "avx512vl", "bmi2", "adx"]

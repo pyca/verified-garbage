@@ -129,7 +129,7 @@ theorem codeP_bits :
   lit_decide
 
 theorem codeP_inlineOk :
-    (CrtIfma.codeP CrtIfma.lay2048 CallMont.adx.mm Impl.Rsa.X86_64.CrtIfma.wideCall Impl.Rsa.X86_64.CrtIfma.twoCall Impl.Rsa.X86_64.CrtIfma.restCall).InlineOkN 2 = true ∧ (CrtIfma.codeP CrtIfma.lay2048z CallMont.adx.mm Impl.Rsa.X86_64.CrtIfma.wideCall Impl.Rsa.X86_64.CrtIfma.twoCall Impl.Rsa.X86_64.CrtIfma.restCall).InlineOkN 2 = true := by
+    (CrtIfma.codeP CrtIfma.lay2048 CallMont.adx.mm Impl.Rsa.X86_64.CrtIfma.wideCall Impl.Rsa.X86_64.CrtIfma.twoCall Impl.Rsa.X86_64.CrtIfma.restCall).InlineOkN 3 = true ∧ (CrtIfma.codeP CrtIfma.lay2048z CallMont.adx.mm Impl.Rsa.X86_64.CrtIfma.wideCall Impl.Rsa.X86_64.CrtIfma.twoCall Impl.Rsa.X86_64.CrtIfma.restCall).InlineOkN 3 = true := by
   lit_decide
 
 /-- No instruction of the code that `Mont.fnAdx`'s is inlined in loads MXCSR:
@@ -164,8 +164,8 @@ def variant : CrtImpl where
   nameP := "vg_rsa_private_crt_precomputed" ++ "_ifma"
   codeP := Impl.Rsa.X86_64.CrtIfma.codeP Impl.Rsa.X86_64.CrtIfma.lay2048 CallMont.adx.mm Impl.Rsa.X86_64.CrtIfma.wideCall Impl.Rsa.X86_64.CrtIfma.twoCall Impl.Rsa.X86_64.CrtIfma.restCall
   depthP := by lit_decide
-  okP := crtP_callN_ok codeP_inlineOk.1 (inline2048 ▸ (codeP_inlined (.inl rfl)).1)
-  ctP := crtP_callN_ct codeP_inlineOk.1 (inline2048 ▸ (codeP_inlined (.inl rfl)).1)
+  okP := crtP_callD_ok codeP_inlineOk.1 (by decide) (inline2048 ▸ (codeP_inlined (.inl rfl)).1)
+  ctP := crtP_callD_ct codeP_inlineOk.1 (by decide) (inline2048 ▸ (codeP_inlined (.inl rfl)).1)
     (inline2048 ▸ (codeP_inlined (.inl rfl)).2)
   nospP := noSp_of (Code.noRsp_of_bits rfl codeP_bits.1)
   spSafeP := Code.spSafe_of_bits rfl codeP_bits.1
@@ -183,8 +183,8 @@ def variant512 : CrtImpl where
   nameP := "vg_rsa_private_crt_precomputed" ++ "_ifma512"
   codeP := Impl.Rsa.X86_64.CrtIfma.codeP Impl.Rsa.X86_64.CrtIfma.lay2048z CallMont.adx.mm Impl.Rsa.X86_64.CrtIfma.wideCall Impl.Rsa.X86_64.CrtIfma.twoCall Impl.Rsa.X86_64.CrtIfma.restCall
   depthP := by lit_decide
-  okP := crtP_callN_ok codeP_inlineOk.2 (inline2048z ▸ (codeP_inlined (.inr rfl)).1)
-  ctP := crtP_callN_ct codeP_inlineOk.2 (inline2048z ▸ (codeP_inlined (.inr rfl)).1)
+  okP := crtP_callD_ok codeP_inlineOk.2 (by decide) (inline2048z ▸ (codeP_inlined (.inr rfl)).1)
+  ctP := crtP_callD_ct codeP_inlineOk.2 (by decide) (inline2048z ▸ (codeP_inlined (.inr rfl)).1)
     (inline2048z ▸ (codeP_inlined (.inr rfl)).2)
   nospP := noSp_of (Code.noRsp_of_bits rfl codeP_bits.2)
   spSafeP := Code.spSafe_of_bits rfl codeP_bits.2

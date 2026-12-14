@@ -1,6 +1,7 @@
 module
 
 import VerifiedGarbage.Proof.Framework.Lit
+import VerifiedGarbage.Proof.Framework.KernelRfl
 public import VerifiedGarbage.Proof.Variants.RsaPublicPrecomputed.X86_64.Adx
 public import VerifiedGarbage.Proof.Rsa.X86_64.PrivImpl
 public import VerifiedGarbage.Proof.Bignum.X86_64.Ifma.CTMain
@@ -117,20 +118,35 @@ namespace VG.Proof.Variants.RsaPrivateCrt.X86_64.Adx
 
 open VG.X86_64 VG.Proof.Bignum VG.Proof.Bignum.X86_64 VG.Proof.Rsa.X86_64
 
+/-- The code: the multiplications and the squarings are calls. -/
+def code : Prog isa :=
+  Impl.Rsa.X86_64.Crt.codeP CallMont.adx.mm
+    (Impl.Rsa.X86_64.Crt.expLoop5S CallMont.lazyAdx CallMont.adx.mm Impl.Rsa.X86_64.Crt.tabSelectV)
+
+theorem inlined : code.inlineAll = Impl.Rsa.X86_64.Crt.codeP Mont.fnAdx.mm
+    (CrtExpL.w5S Mont.fnAdx MontS.fnLazyAdx).code := by
+  unfold code; kernel_rfl
+
+/-- The tests of the code's instructions, in one walk. -/
+theorem code_checks : code.InlineOkN 2 = true ∧ code.depth ≤ 3 ∧
+    code.allInstrs (fun i => !Taint.clobbers i .rsp) = true ∧ code.all (fun i => !isa.writesSp i) = true := by
+  unfold code; lit_decide
+
+theorem correct : ∀ s, crtContractP.pre s → ∃ t s', Exec isa code.inlineAll s t s' ∧ abiPreserved s s' ∧
+    crtContractP.post s s' :=
+  inlined ▸ crtCodeP_correct Mont.fnAdx (CrtExpL.w5S Mont.fnAdx MontS.fnLazyAdx) (by lit_decide)
+
 def variant : CrtImpl where
   pubOp := VG.Proof.Variants.RsaPublicPrecomputed.X86_64.Adx.variant
   nameP := "vg_rsa_private_crt_precomputed" ++ "_adx"
-  codeP := Impl.Rsa.X86_64.Crt.codeP CallMont.adx.mm
-    (Impl.Rsa.X86_64.Crt.expLoop5S CallMont.lazyAdx CallMont.adx.mm Impl.Rsa.X86_64.Crt.tabSelectV)
-  depthP := by decide +kernel
-  okP := crtP_call_ok2 (by decide +kernel)
-    (crtCodeP_correct Mont.fnAdx (CrtExpL.w5S Mont.fnAdx MontS.fnLazyAdx) (by decide +kernel))
-  ctP := crtP_call_ct2 (by decide +kernel)
-    (crtCodeP_correct Mont.fnAdx (CrtExpL.w5S Mont.fnAdx MontS.fnLazyAdx) (by decide +kernel))
-    (crtCodeP_constantTime Mont.fnAdx (CrtExpL.w5S Mont.fnAdx MontS.fnLazyAdx)
+  codeP := code
+  depthP := code_checks.2.1
+  okP := crtP_callN_ok code_checks.1 correct
+  ctP := crtP_callN_ct code_checks.1 correct
+    (inlined ▸ crtCodeP_constantTime Mont.fnAdx (CrtExpL.w5S Mont.fnAdx MontS.fnLazyAdx)
       (CrtExpL.w5S_ct Mont.fnAdx MontS.fnLazyAdx))
-  nospP := noSp_of (by decide +kernel)
-  spSafeP := Code.all_of_spTest (by decide +kernel)
+  nospP := noSp_of code_checks.2.2.1
+  spSafeP := code_checks.2.2.2
   level := .avx
   sideP := by lit_decide
   upP := fun h => by cases h

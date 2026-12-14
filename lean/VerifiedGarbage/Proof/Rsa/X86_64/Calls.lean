@@ -138,9 +138,9 @@ theorem crtP_patch (s b : State) (hv : Mem) (u : Nat → BitVec 64) (hs : crtCon
     (hc : Clear (hole (s.gpr .rsp)) s) (hp : crtContractP.post s b) :
     crtContractP.post s (b.patch (hole (s.gpr .rsp)) hv u) := crtP_patchR s b hv u hs hc hp
 
-theorem crtP_patchN (s b : State) (hv : Mem) (u : Nat → BitVec 64) (hs : crtContractP.pre s)
-    (hc : Clear (holeN (s.gpr .rsp) 2) s) (hp : crtContractP.post s b) :
-    crtContractP.post s (b.patch (holeN (s.gpr .rsp) 2) hv u) := crtP_patchR s b hv u hs hc hp
+theorem crtP_patchN {d : Nat} (s b : State) (hv : Mem) (u : Nat → BitVec 64) (hs : crtContractP.pre s)
+    (hc : Clear (holeN (s.gpr .rsp) d) s) (hp : crtContractP.post s b) :
+    crtContractP.post s (b.patch (holeN (s.gpr .rsp) d) hv u) := crtP_patchR s b hv u hs hc hp
 
 end VG.Proof.Bignum.X86_64
 
@@ -201,26 +201,40 @@ theorem clear_of_clearN {s : State} (h : Clear (holeN (s.gpr .rsp) 2) s) : Clear
 
 theorem crtP_call_ok2 {c : Prog isa} (hc : c.InlineOk = true)
     (hcor : ∀ s, crtContractP.pre s → ∃ t s', Exec isa c.inline s t s' ∧ abiPreserved s s' ∧ crtContractP.post s s') :
-    ∀ s, (crtContractP.clearN 2).pre s → ∃ t s', Exec isa c s t s' ∧ abiPreserved s s' ∧ crtContractP.post s s' :=
-  fun s h => crtP_call_ok hc hcor s ⟨h.1, clear_of_clearN h.2⟩
+    ∀ s, (crtContractP.clearN 3).pre s → ∃ t s', Exec isa c s t s' ∧ abiPreserved s s' ∧ crtContractP.post s s' :=
+  fun s h => crtP_call_ok hc hcor s ⟨h.1, clear_of_clearN h.2.holeN2_of3⟩
 
 theorem crtP_call_ct2 {c : Prog isa} (hc : c.InlineOk = true)
     (hcor : ∀ s, crtContractP.pre s → ∃ t s', Exec isa c.inline s t s' ∧ abiPreserved s s' ∧ crtContractP.post s s')
     (hct : ConstantTime isa crtContractP.pre crtContractP.pub c.inline) :
-    ConstantTime isa (crtContractP.clearN 2).pre crtContractP.pub c :=
-  fun _ _ _ _ _ _ h₁ h₂ => crtP_call_ct hc hcor hct _ _ _ _ _ _ ⟨h₁.1, clear_of_clearN h₁.2⟩
-    ⟨h₂.1, clear_of_clearN h₂.2⟩
+    ConstantTime isa (crtContractP.clearN 3).pre crtContractP.pub c :=
+  fun _ _ _ _ _ _ h₁ h₂ => crtP_call_ct hc hcor hct _ _ _ _ _ _ ⟨h₁.1, clear_of_clearN h₁.2.holeN2_of3⟩
+    ⟨h₂.1, clear_of_clearN h₂.2.holeN2_of3⟩
 
+/-- For code whose calls nest `d` deep. -/
+theorem crtP_callD_ok {c : Prog isa} {d : Nat} (hc : c.InlineOkN d = true) (hD : 8 * d < 2 ^ 64)
+    (hcor : ∀ s, crtContractP.pre s → ∃ t s', Exec isa c.inlineAll s t s' ∧ abiPreserved s s' ∧ crtContractP.post s s') :
+    ∀ s, (crtContractP.clearN d).pre s → ∃ t s', Exec isa c s t s' ∧ abiPreserved s s' ∧ crtContractP.post s s' :=
+  ok_of_inlineAll hc hD hcor (fun s b hv u hs hcl hp => crtP_patchN s b hv u hs hcl hp)
+
+theorem crtP_callD_ct {c : Prog isa} {d : Nat} (hc : c.InlineOkN d = true) (hD : 8 * d < 2 ^ 64)
+    (hcor : ∀ s, crtContractP.pre s → ∃ t s', Exec isa c.inlineAll s t s' ∧ abiPreserved s s' ∧ crtContractP.post s s')
+    (hct : ConstantTime isa crtContractP.pre crtContractP.pub c.inlineAll) :
+    ConstantTime isa (crtContractP.clearN d).pre crtContractP.pub c :=
+  ct_of_inlineAll hc hD (fun s h => let ⟨t, s', e, _⟩ := hcor s h; ⟨t, s', e⟩)
+    (fun _ _ h => h.1.1 .rsp (by simp)) hct
+
+/-- For code whose calls nest two deep, for callers that allow three. -/
 theorem crtP_callN_ok {c : Prog isa} (hc : c.InlineOkN 2 = true)
     (hcor : ∀ s, crtContractP.pre s → ∃ t s', Exec isa c.inlineAll s t s' ∧ abiPreserved s s' ∧ crtContractP.post s s') :
-    ∀ s, (crtContractP.clearN 2).pre s → ∃ t s', Exec isa c s t s' ∧ abiPreserved s s' ∧ crtContractP.post s s' :=
-  ok_of_inlineAll hc (by decide) hcor crtP_patchN
+    ∀ s, (crtContractP.clearN 3).pre s → ∃ t s', Exec isa c s t s' ∧ abiPreserved s s' ∧ crtContractP.post s s' :=
+  fun s h => crtP_callD_ok hc (by decide) hcor s ⟨h.1, h.2.holeN2_of3⟩
 
 theorem crtP_callN_ct {c : Prog isa} (hc : c.InlineOkN 2 = true)
     (hcor : ∀ s, crtContractP.pre s → ∃ t s', Exec isa c.inlineAll s t s' ∧ abiPreserved s s' ∧ crtContractP.post s s')
     (hct : ConstantTime isa crtContractP.pre crtContractP.pub c.inlineAll) :
-    ConstantTime isa (crtContractP.clearN 2).pre crtContractP.pub c :=
-  ct_of_inlineAll hc (by decide) (fun s h => let ⟨t, s', e, _⟩ := hcor s h; ⟨t, s', e⟩)
-    (fun _ _ h => h.1.1 .rsp (by simp)) hct
+    ConstantTime isa (crtContractP.clearN 3).pre crtContractP.pub c :=
+  fun _ _ _ _ _ _ h₁ h₂ => crtP_callD_ct hc (by decide) hcor hct _ _ _ _ _ _ ⟨h₁.1, h₁.2.holeN2_of3⟩
+    ⟨h₂.1, h₂.2.holeN2_of3⟩
 
 end VG.Proof.Rsa.X86_64
