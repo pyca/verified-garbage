@@ -93,7 +93,7 @@ theorem scrubbed (hI : InvSounds) (adx : Bool) :
     VerifiedScrubbed target (Impl.EcKey.Compressed.X86_64.Fn.compress (Inverse.cfg adx))
       (Spec.EcKey.P256.inst.compressPublicKeyApi.contract abi 8) 32 := by
   cases adx <;>
-  exact X86_64.Scrub.verifiedScrubbedAll (api := Spec.EcKey.P256.inst.compressPublicKeyApi)
+  exact X86_64.Scrub.verifiedScrubbedAll (cn := false) (api := Spec.EcKey.P256.inst.compressPublicKeyApi)
     { code := code _
       verified := verified hI _
       stack := 8

@@ -38,21 +38,21 @@ public def artifacts : List (Artifact X86_64.target) := [
       fun (s : Proof.Pbkdf2.Md.X86_64.StreamFns Spec.Sha1.updateApi Spec.Sha1.finalizeApi Spec.Sha1.digestApi) => [
       Spec.Sha1.updateApi.artifact X86_64.target {
         suffix := s.suffix
-        code := Impl.Scrub.X86_64.scrubSel s.update.sel.level s.update.f.retBits s.update.f.stack s.update.sel.runs
+        code := Impl.Sha1.X86_64.Fn.update s.update.sel.level s.update.f.retBits s.update.f.stack s.update.sel.runs
           s.update.f.code
-        verified := Proof.Pbkdf2.Md.X86_64.StreamFnS.scrubbed s.update
+        verified := Proof.Pbkdf2.Md.X86_64.StreamFnS.scrubbedInline s.update
         spSafe := Proof.Pbkdf2.Md.X86_64.StreamFnS.spSafeFn s.update },
       Spec.Sha1.finalizeApi.artifact X86_64.target {
         suffix := s.suffix
-        code := Impl.Scrub.X86_64.scrubSel s.finalize.sel.level s.finalize.f.retBits s.finalize.f.stack s.finalize.sel.runs
+        code := Impl.Sha1.X86_64.Fn.finalize s.finalize.sel.level s.finalize.f.retBits s.finalize.f.stack s.finalize.sel.runs
           s.finalize.f.code
         verified := Proof.Pbkdf2.Md.X86_64.StreamFnS.scrubbed s.finalize
         spSafe := Proof.Pbkdf2.Md.X86_64.StreamFnS.spSafeFn s.finalize },
       Spec.Sha1.digestApi.artifact X86_64.target {
         suffix := s.suffix
-        code := Impl.Scrub.X86_64.scrubSel s.digest.sel.level s.digest.f.retBits s.digest.f.stack s.digest.sel.runs
+        code := Impl.Sha1.X86_64.Fn.digest s.digest.sel.level s.digest.f.retBits s.digest.f.stack s.digest.sel.runs
           s.digest.f.code
-        verified := Proof.Pbkdf2.Md.X86_64.StreamFnS.scrubbed s.digest
+        verified := Proof.Pbkdf2.Md.X86_64.StreamFnS.scrubbedInline s.digest
         spSafe := Proof.Pbkdf2.Md.X86_64.StreamFnS.spSafeFn s.digest }])
 
 spec_apis artifacts

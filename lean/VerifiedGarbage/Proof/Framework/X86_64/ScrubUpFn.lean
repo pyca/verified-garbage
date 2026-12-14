@@ -37,8 +37,9 @@ theorem verifiedScrubbedAllUp {api : Api} (r : Unscrubbed api target) {n rb : Na
     (hl1 : r.code.allInstrs (fun i => decide (i.vecLevel ≤ 1)) = true)
     (hup : UpperLock.up r.code true = true) (hic : tablesCall r.code r.tables = true)
     (hl : litSide r.stack (retBitsOf r) = true := by decide)
-    (hn : r.stack = n := by rfl) (hb : retBitsOf r = rb := by rfl) :
-    VerifiedScrubbed target (scrubAll .sse rb n r.code) r.contract rb := by
+    (hn : r.stack = n := by rfl) (hb : retBitsOf r = rb := by rfl)
+    (cn : Bool := decide (8 ≤ n)) (hcn : cn = true → 8 ≤ n := by first | exact of_decide_eq_true | exact nofun | exact fun _ => by decide) :
+    VerifiedScrubbed target (scrubAll .sse rb n r.code cn) r.contract rb := by
   subst hn hb
   simp only [litSide, Bool.and_eq_true, Bool.or_eq_true, decide_eq_true_eq, beq_iff_eq] at hl
   obtain ⟨⟨⟨hst, hcs⟩, hcv⟩, hrb⟩ := hl
@@ -70,11 +71,12 @@ theorem verifiedScrubbedAllUp {api : Api} (r : Unscrubbed api target) {n rb : Na
   have hr := hres
   unfold retBitsOf at hrb' hp ht ⊢
   rw [e] at hv hp hr ⊢
-  have key := Verified.scrubU (ScrubAbi.of r.consts api.sig r.tables) hv (SpSafe.of_all r.spSafe) hd
-    hcs hst hcv' (fun _ => hl1')
+  have key := Verified.scrubUB cn (ScrubAbi.of r.consts api.sig r.tables) hv
+    (SpSafe.of_all r.spSafe) hd hcs hst hcn hcv' (fun _ => hl1')
     (upperOk_lock hv.2.1 (fun s₁ s₂ h f hf => tables_pub_syms h f (hnames f hf)) hup)
     hrb' hp hr ht (.inl mem_xregs) (fun e => absurd e (by decide)) (fun _ _ e => absurd e (by decide)) hgk
     (fun s₁ s₂ h f hf => tables_pub_syms (contract_pub h) f (hnames f hf))
+  rw [scrubWithB_mx _ _ _ _ _ _ _ _ _ (f := .sse) (f' := .avx) rfl] at key
   exact VerifiedScrubbed.kSeq key.1 key.2 (fun ty _ h => by cases ty <;> cases h) hp
 
 end VG.X86_64.Scrub

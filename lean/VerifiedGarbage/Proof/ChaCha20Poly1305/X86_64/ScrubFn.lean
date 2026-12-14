@@ -275,7 +275,7 @@ and returns without secret residue. -/
 theorem seal_scrubbed (v : XorImpl) :
     VerifiedScrubbed target (Fn.seal (cpLevel v) v.callee v.poly)
       (Spec.ChaCha20Poly1305.sealApi.contract X86_64.abi 1768) 0 :=
-  verifiedScrubbedAllFillM (sealPlain v) (cpLevel v) (sealOut _)
+  verifiedScrubbedAllFillM (cn := false) (sealPlain v) (cpLevel v) (sealOut _)
     (seal_fill v.callee.name v.callee.code _ _ _ v.callee.vl v.poly (side_cp v) v.fold_poly)
     (poly_le v) (Nat.le_refl _)
     (ha := seal_stub _ _ _ v.callee.vl v.poly v.fold_poly)
@@ -358,7 +358,7 @@ and returns without secret residue. -/
 theorem open_scrubbed (v : XorImpl) :
     VerifiedScrubbed target (Fn.open (cpLevel v) v.callee v.poly)
       (Spec.ChaCha20Poly1305.openZeroApi.contract X86_64.abi 1784) 32 :=
-  verifiedScrubbedAllFillM (openPlain v) (cpLevel v) (openOut _)
+  verifiedScrubbedAllFillM (cn := false) (openPlain v) (cpLevel v) (openOut _)
     (open_fill v.callee.name v.callee.code _ _ _ v.callee.vl v.poly (side_cp v) v.fold_poly)
     (poly_le v) (Nat.le_refl _)
     (ha := open_stub _ _ _ v.callee.vl v.poly v.fold_poly)
@@ -441,7 +441,7 @@ and returns without secret residue. -/
 theorem openTo_scrubbed (v : XorImpl) :
     VerifiedScrubbed target (Fn.openTo (cpLevel v) v.callee v.poly)
       (Spec.ChaCha20Poly1305.openToApi.contract X86_64.abi 1800) 32 :=
-  verifiedScrubbedAllFillM (openToPlain v) (cpLevel v) (openToOut _)
+  verifiedScrubbedAllFillM (cn := false) (openToPlain v) (cpLevel v) (openToOut _)
     (openTo_fill v.callee.name v.callee.code _ _ _ v.callee.vl v.poly (side_cp v) v.fold_poly)
     (poly_le v) (Nat.le_refl _)
     (ha := openTo_stub _ _ _ v.callee.vl v.poly v.fold_poly)
@@ -560,12 +560,12 @@ theorem gather_scrubbed (v : XorImpl) :
     exact gather_fill v.callee.name v.callee.code (sealName v) (splitName v) _ _ _ v.callee.vl v.poly
       (side_cp v) v.fold_poly
   have e : Fn.sealGather (cpLevel v) (sealName v) (splitName v) v.callee v.poly =
-      scrubAll (cpLevel v) 0 1880 (gatherPlain v).code := by
+      scrubAll (cpLevel v) 0 1880 (gatherPlain v).code false := by
     unfold Fn.sealGather
     rw [← gatherCode_eq]
     rfl
   rw [e]
-  exact verifiedScrubbedAllFillM (gatherPlain v) (cpLevel v) (gatherOut _) hf
+  exact verifiedScrubbedAllFillM (cn := false) (gatherPlain v) (cpLevel v) (gatherOut _) hf
     (poly_le v) (Nat.le_refl _) (ha := gather_stub _ _ _ v.callee.vl v.poly v.fold_poly)
 
 theorem gather_spSafeFn (v : XorImpl) :

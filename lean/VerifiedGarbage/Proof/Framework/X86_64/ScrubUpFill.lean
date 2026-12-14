@@ -227,15 +227,16 @@ theorem verifiedScrubbedOrUpFill {api : Api} (r : Unscrubbed api target) (v : Ve
     (hσc : v ≠ .sse → ∀ f g d, σ f = some (g, d) → calleeSide (.call g d) v.level (n f) = true)
     (hn : r.stack = stack := by rfl) (hb : retBitsOf r = rb := by rfl)
     (ha : upStubT a n stack = true := by rw [upStubT]; lit_decide)
-    (hl : litSide stack rb = true := by decide) :
-    VerifiedScrubbed target (scrubAll v rb stack r.code) r.contract rb := by
+    (hl : litSide stack rb = true := by decide)
+    (cn : Bool := decide (8 ≤ stack)) (hcn : cn = true → 8 ≤ stack := by first | exact of_decide_eq_true | exact nofun | exact fun _ => by decide) :
+    VerifiedScrubbed target (scrubAll v rb stack r.code cn) r.contract rb := by
   simp only [upStubT, Bool.and_eq_true, ble_depthGK, decide_eq_true_eq] at ha
   obtain ⟨⟨hd, hl1⟩, hup⟩ := ha
   have hic : tablesCall r.code r.tables = true := by
     unfold tablesCall
     exact List.all_eq_true.mpr fun f hf' => decide_eq_true (hN f (hf.inames f hf'))
   have side (hv : 1 ≤ v.level) (hσ : ∀ f g d, σ f = some (g, d) → calleeSide (.call g d) v.level (n f) = true) :
-      VerifiedScrubbed target (scrubAll v rb stack r.code) r.contract rb := by
+      VerifiedScrubbed target (scrubAll v rb stack r.code cn) r.contract rb := by
     have hg : FillG v.level n a (fillCallsG σ a) := fillG_of hσ a
     rw [lvAll_eq] at hl1
     obtain ⟨hlv, hmx⟩ := allInstrs_level (Nat.le_refl _) (hf.all (fun c h => by
@@ -243,7 +244,7 @@ theorem verifiedScrubbedOrUpFill {api : Api} (r : Unscrubbed api target) (v : Ve
       exact side_mono hv h.1.1.2) (hg.side (side_mono hv hl1)))
     subst hn hb
     exact verifiedScrubbedAllF r v hpost (Nat.le_trans hf.depth_le (Nat.le_trans hg.depth_le hd)) hlv
-      (mxSame_of_noLoad hmx) hic hl rfl rfl
+      (mxSame_of_noLoad hmx) hic hl rfl rfl cn hcn
   cases v with
   | sse =>
     have hσ := hσu rfl
@@ -260,7 +261,7 @@ theorem verifiedScrubbedOrUpFill {api : Api} (r : Unscrubbed api target) (v : Ve
       (Nat.le_trans hf.depth_le (Nat.le_trans (fillCallsG_depth (fun f g d h => (hσ' f g d h).1) a) hd))
       (hf.all (fun c h => (TFill.upCallee_parts h).2.1)
         (fillCallsG_allInstrs _ (fun f g d h => (hσ' f g d h).2.1) a hl1))
-      (hf.up true (fillCallsG_up (fun f g d h => (hσ' f g d h).2.2) a true hup)) hic hl
+      (hf.up true (fillCallsG_up (fun f g d h => (hσ' f g d h).2.2) a true hup)) hic hl rfl rfl cn hcn
   | avx => exact side (Nat.le_refl _) (hσc (by decide))
   | evex => exact side (by decide) (hσc (by decide))
 

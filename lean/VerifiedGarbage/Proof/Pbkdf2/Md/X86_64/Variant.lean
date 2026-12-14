@@ -1282,16 +1282,25 @@ structure StreamFnS (api : Api) where
 
 /-- `s`'s code as emitted, its code and then its cleanup, meets `api`'s
 contract in constant time and returns without secret residue. -/
-theorem StreamFnS.scrubbed {api : Api} (s : StreamFnS api) :
+theorem StreamFnS.scrubbed {api : Api} (s : StreamFnS api) (cn : Bool := decide (8 ≤ s.f.stack))
+    (hcn : cn = true → 8 ≤ s.f.stack := by first | exact of_decide_eq_true | exact nofun) :
     VerifiedScrubbed X86_64.target
-      (Impl.Scrub.X86_64.scrubSel s.sel.level s.f.retBits s.f.stack s.sel.runs s.f.code)
+      (Impl.Scrub.X86_64.scrubSel s.sel.level s.f.retBits s.f.stack s.sel.runs s.f.code cn)
       (api.contract X86_64.abi s.f.stack) (api.sig.retBits 64) := by
   obtain ⟨f, post, sel, rfl⟩ := s
-  exact f.ofApi ▸ X86_64.Scrub.SelScrub.scrubbed f.unscrubbed sel post
+  exact f.ofApi ▸ X86_64.Scrub.SelScrub.scrubbed f.unscrubbed sel post rfl rfl rfl cn hcn
+
+/-- `StreamFnS.scrubbed`, for a function whose cleanup zeroes the vector
+registers inline (`Impl.Sha256.X86_64.Fn.update`, …). -/
+theorem StreamFnS.scrubbedInline {api : Api} (s : StreamFnS api) :
+    VerifiedScrubbed X86_64.target
+      (Impl.Scrub.X86_64.scrubSel s.sel.level s.f.retBits s.f.stack s.sel.runs s.f.code false)
+      (api.contract X86_64.abi s.f.stack) (api.sig.retBits 64) :=
+  s.scrubbed false nofun
 
 /-- No instruction of `s`'s code as emitted writes `rsp`. -/
-theorem StreamFnS.spSafeFn {api : Api} (s : StreamFnS api) :
-    (Impl.Scrub.X86_64.scrubSel s.sel.level s.f.retBits s.f.stack s.sel.runs s.f.code).all
+theorem StreamFnS.spSafeFn {api : Api} (s : StreamFnS api) {cn : Bool} :
+    (Impl.Scrub.X86_64.scrubSel s.sel.level s.f.retBits s.f.stack s.sel.runs s.f.code cn).all
       (fun i => !X86_64.target.isa.writesSp i) = true :=
   X86_64.Scrub.scrubKs_spSafe s.f.spSafe
 

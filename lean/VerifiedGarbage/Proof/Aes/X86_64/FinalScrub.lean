@@ -112,7 +112,7 @@ its code over a stub, with `v`'s where it calls it (`Fill`). -/
 theorem ctr_scrubbed (v : Ctr32Impl) :
     VerifiedScrubbed target (Impl.AesCtr.X86_64.Fn.ctr v.level v.callee)
       (Spec.Ctr.aesApi.contract X86_64.abi 8) 0 :=
-  verifiedScrubbedAllFill (api := Spec.Ctr.aesApi) (ks := 0) (n := fun _ => 0) (a := Impl.AesCtr.X86_64.crypt ⟨"", .block [], v.callee.scrOff⟩)
+  verifiedScrubbedAllFill (cn := false) (api := Spec.Ctr.aesApi) (ks := 0) (n := fun _ => 0) (a := Impl.AesCtr.X86_64.crypt ⟨"", .block [], v.callee.scrOff⟩)
     { suffix := v.suffix
       code := Impl.AesCtr.X86_64.crypt v.callee
       stack := 8

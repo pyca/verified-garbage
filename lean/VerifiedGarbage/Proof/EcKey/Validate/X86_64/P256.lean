@@ -91,7 +91,7 @@ theorem scrubbed (hI : InvSounds) (adx : Bool) :
     VerifiedScrubbed target (Impl.EcKey.Validate.X86_64.Fn.validate (Inverse.cfg adx))
       (Spec.EcKey.P256.inst.validatePublicKeyApi.contract abi 8) 32 := by
   cases adx <;>
-  exact X86_64.Scrub.verifiedScrubbedAll (api := Spec.EcKey.P256.inst.validatePublicKeyApi)
+  exact X86_64.Scrub.verifiedScrubbedAll (cn := false) (api := Spec.EcKey.P256.inst.validatePublicKeyApi)
     { code := code _
       verified := verified hI _
       stack := 8

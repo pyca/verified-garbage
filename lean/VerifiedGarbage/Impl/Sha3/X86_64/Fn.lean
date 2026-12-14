@@ -24,67 +24,67 @@ open VG.Impl.Scrub.X86_64 (scrubSel scrubAll)
 
 /-- `Spec.Sha3.finalizeShake128Api`'s function as emitted. -/
 def finalizeShake128 (c : Impl.Sha3.X86_64.Stream.Callee) (rs : List (Nat × Nat)) : Prog isa :=
-  scrubSel c.vec 0 656 rs
+  scrubSel (cn := false) c.vec 0 656 rs
     (Impl.Sha3.X86_64.Instances.xofFinalize c Spec.Sha3.xofShake128.rate)
 
 /-- `Spec.Sha3.squeezeShake128Api`'s function as emitted. -/
 def squeezeShake128 (c : Impl.Sha3.X86_64.Stream.Callee) : Prog isa :=
-  scrubSel c.vec 64 656 [(8, 41)]
+  scrubSel (cn := false) c.vec 64 656 [(8, 41)]
     (Impl.Sha3.X86_64.Instances.xofSqueeze c Spec.Sha3.xofShake128.rate)
 
 /-- `Spec.Sha3.finalizeShake256Api`'s function as emitted. -/
 def finalizeShake256 (c : Impl.Sha3.X86_64.Stream.Callee) (rs : List (Nat × Nat)) : Prog isa :=
-  scrubSel c.vec 0 656 rs
+  scrubSel (cn := false) c.vec 0 656 rs
     (Impl.Sha3.X86_64.Instances.xofFinalize c Spec.Sha3.xofShake256.rate)
 
 /-- `Spec.Sha3.squeezeShake256Api`'s function as emitted. -/
 def squeezeShake256 (c : Impl.Sha3.X86_64.Stream.Callee) : Prog isa :=
-  scrubSel c.vec 64 656 [(8, 41)]
+  scrubSel (cn := false) c.vec 64 656 [(8, 41)]
     (Impl.Sha3.X86_64.Instances.xofSqueeze c Spec.Sha3.xofShake256.rate)
 
 /-- `Spec.Sha3.finalizeSha3_224Api`'s function as emitted. -/
 def finalizeSha3_224 (c : Impl.Sha3.X86_64.Stream.Callee) : Prog isa :=
-  scrubAll c.vec 0 680
+  scrubAll (cn := false) c.vec 0 680
     (Impl.Sha3.X86_64.Instances.finalize c Spec.Sha3.hashSha3_224.rate Spec.Sha3.hashSha3_224.len)
 
 /-- `Spec.Sha3.finalizeSha3_256Api`'s function as emitted. -/
 def finalizeSha3_256 (c : Impl.Sha3.X86_64.Stream.Callee) : Prog isa :=
-  scrubAll c.vec 0 680
+  scrubAll (cn := false) c.vec 0 680
     (Impl.Sha3.X86_64.Instances.finalize c Spec.Sha3.hashSha3_256.rate Spec.Sha3.hashSha3_256.len)
 
 /-- `Spec.Sha3.finalizeSha3_384Api`'s function as emitted. -/
 def finalizeSha3_384 (c : Impl.Sha3.X86_64.Stream.Callee) : Prog isa :=
-  scrubAll c.vec 0 680
+  scrubAll (cn := false) c.vec 0 680
     (Impl.Sha3.X86_64.Instances.finalize c Spec.Sha3.hashSha3_384.rate Spec.Sha3.hashSha3_384.len)
 
 /-- `Spec.Sha3.finalizeSha3_512Api`'s function as emitted. -/
 def finalizeSha3_512 (c : Impl.Sha3.X86_64.Stream.Callee) : Prog isa :=
-  scrubAll c.vec 0 680
+  scrubAll (cn := false) c.vec 0 680
     (Impl.Sha3.X86_64.Instances.finalize c Spec.Sha3.hashSha3_512.rate Spec.Sha3.hashSha3_512.len)
 
 /-- `Spec.Sha3.updateSha3_224Api`'s function as emitted. -/
 def absorbSha3_224 (c : Impl.Sha3.X86_64.Stream.Callee) : Prog isa :=
-  scrubSel c.vec 64 656 [(8, 41)]
+  scrubSel (cn := false) c.vec 64 656 [(8, 41)]
     (Impl.Sha3.X86_64.Instances.absorb c Spec.Sha3.hashSha3_224.rate)
 
 /-- `Spec.Sha3.updateSha3_256Api`'s function as emitted. -/
 def absorbSha3_256 (c : Impl.Sha3.X86_64.Stream.Callee) : Prog isa :=
-  scrubSel c.vec 64 656 [(8, 41)]
+  scrubSel (cn := false) c.vec 64 656 [(8, 41)]
     (Impl.Sha3.X86_64.Instances.absorb c Spec.Sha3.hashSha3_256.rate)
 
 /-- `Spec.Sha3.updateSha3_384Api`'s function as emitted. -/
 def absorbSha3_384 (c : Impl.Sha3.X86_64.Stream.Callee) : Prog isa :=
-  scrubSel c.vec 64 656 [(8, 41)]
+  scrubSel (cn := false) c.vec 64 656 [(8, 41)]
     (Impl.Sha3.X86_64.Instances.absorb c Spec.Sha3.hashSha3_384.rate)
 
 /-- `Spec.Sha3.updateSha3_512Api`'s function as emitted. -/
 def absorbSha3_512 (c : Impl.Sha3.X86_64.Stream.Callee) : Prog isa :=
-  scrubSel c.vec 64 656 [(8, 41)]
+  scrubSel (cn := false) c.vec 64 656 [(8, 41)]
     (Impl.Sha3.X86_64.Instances.absorb c Spec.Sha3.hashSha3_512.rate)
 
 /-- `Spec.Sha3.updateShake128Api`'s function as emitted. -/
 def absorbShake128 (c : Impl.Sha3.X86_64.Stream.Callee) : Prog isa :=
-  scrubSel c.vec 64 656 [(8, 41)]
+  scrubSel (cn := false) c.vec 64 656 [(8, 41)]
     (Impl.Sha3.X86_64.Instances.absorb c Spec.Sha3.xofShake128.rate)
 
 end VG.Impl.Sha3.X86_64.Fn

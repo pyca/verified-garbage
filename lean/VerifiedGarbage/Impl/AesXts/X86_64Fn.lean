@@ -19,7 +19,7 @@ open VG.Impl.Scrub.X86_64 (VecLevel scrubAll)
 namespace VG.Impl.AesXts.X86_64Unit.Fn
 
 /-- `vg_aes_xts_encrypt_unit`, as emitted. -/
-def encrypt (v : VecLevel) (x : Xts) : Prog isa := scrubAll v 0 16 (X86_64Unit.encrypt x)
+def encrypt (v : VecLevel) (x : Xts) : Prog isa := scrubAll (cn := false) v 0 16 (X86_64Unit.encrypt x)
 
 /-- `vg_aes_xts_decrypt_unit`, as emitted. -/
 def decrypt (v : VecLevel) (x : Xts) : Prog isa := scrubAll v 0 16 (X86_64Unit.decrypt x)
@@ -30,7 +30,7 @@ namespace VG.Impl.AesXts.X86_64UnitTo.Fn
 
 /-- `vg_aes_xts_encrypt_unit_to`, as emitted. -/
 def encrypt (v : VecLevel) (x : X86_64Unit.Xts) (y : XtsTo) : Prog isa :=
-  scrubAll v 0 24 (X86_64UnitTo.encrypt x y)
+  scrubAll (cn := false) v 0 24 (X86_64UnitTo.encrypt x y)
 
 /-- `vg_aes_xts_decrypt_unit_to`, as emitted. -/
 def decrypt (v : VecLevel) (x : X86_64Unit.Xts) (y : XtsTo) : Prog isa :=

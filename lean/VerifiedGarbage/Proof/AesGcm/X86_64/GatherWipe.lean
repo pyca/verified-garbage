@@ -386,9 +386,9 @@ theorem tail_refines (f : AlignedWipe.Frame) {s t : State} {l : List Leak}
     (by intro b hb; simp at hb; rcases hb with e|e <;> subst b <;> cases f <;> decide)
     (tail_bound f run) nofun run)
 theorem complete_refines (f : AlignedWipe.Frame) {c : Prog isa} (safe : SpSafe c) {s t : State} {o : List Leak}
-    (old : Exec isa (scrubAll .evex 0 f.bytes c) s o t) :
+    (old : Exec isa (scrubAll .evex 0 f.bytes c false) s o t) :
     ∃ l u, Exec isa c s l u ∧ Exec isa (AlignedWipe.scrub f c) s (l ++ wipeTrace f (s.gpr .rsp)) t := by
-  have same : scrubAll .evex 0 f.bytes c =
+  have same : scrubAll .evex 0 f.bytes c false =
       kSeq (.seq c (scrubTail .evex 0 xregs (psOf (ks f)) (gsAll (ks f)) (ks f) [8,f.inner] .avx)) (kRegsOf c) := by
     cases f <;> rfl
   rw [same] at old
@@ -401,10 +401,10 @@ theorem complete_refines (f : AlignedWipe.Frame) {c : Prog isa} (safe : SpSafe c
 theorem verified (f : AlignedWipe.Frame) {c : Prog isa} {k : Contract isa} (safe : SpSafe c)
     (hp : ∀ s t : State, k.pub s t → s.gpr .rsp=t.gpr .rsp)
     (ct : ConstantTime isa k.pre k.pub c)
-    (old : VerifiedScrubbed target (scrubAll .evex 0 f.bytes c) k 0) :
+    (old : VerifiedScrubbed target (scrubAll .evex 0 f.bytes c false) k 0) :
     VerifiedScrubbed target (AlignedWipe.scrub f c) k 0 := by
   have simulate {s : State} {n : List Leak} {v : State} (hs : k.pre s) (e : Exec isa (AlignedWipe.scrub f c) s n v) :
-      ∃ o l u, Exec isa (scrubAll .evex 0 f.bytes c) s o v ∧ Exec isa c s l u ∧ n=l++wipeTrace f (s.gpr .rsp) := by
+      ∃ o l u, Exec isa (scrubAll .evex 0 f.bytes c false) s o v ∧ Exec isa c s l u ∧ n=l++wipeTrace f (s.gpr .rsp) := by
     obtain ⟨o,w,original,_,_⟩ := old.verified.1 s hs
     obtain ⟨l,u,raw,new⟩ := complete_refines f safe original
     obtain ⟨ht,hs'⟩ := Exec.det e new

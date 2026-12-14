@@ -244,8 +244,9 @@ theorem verifiedScrubbedAllUpFill {api : Api} (r : Unscrubbed api target) {a : P
     (hN : ∀ f ∈ N, f ∈ tableFns r.tables)
     (hn : r.stack = stack := by rfl) (hb : retBitsOf r = rb := by rfl)
     (ha : stubUp a stack = true := by lit_decide)
-    (hl : litSide stack rb = true := by decide) :
-    VerifiedScrubbed target (scrubAll .sse rb stack r.code) r.contract rb := by
+    (hl : litSide stack rb = true := by decide)
+    (cn : Bool := decide (8 ≤ stack)) (hcn : cn = true → 8 ≤ stack := by first | exact of_decide_eq_true | exact nofun | exact fun _ => by decide) :
+    VerifiedScrubbed target (scrubAll .sse rb stack r.code cn) r.contract rb := by
   subst hn hb
   simp only [stubUp, lvAll_one, Bool.and_eq_true, decide_eq_true_eq] at ha
   obtain ⟨⟨hd, hl1⟩, hup⟩ := ha
@@ -254,7 +255,7 @@ theorem verifiedScrubbedAllUpFill {api : Api} (r : Unscrubbed api target) {a : P
     unfold tablesCall
     exact List.all_eq_true.mpr fun f hf' => decide_eq_true (hN f (hf.inames f hf'))
   exact verifiedScrubbedAllUp r hpost (Nat.le_trans hf.depth_le hd)
-    (hf.all (fun c h => (TFill.upCallee_parts h).2.1) hl1) (hf.up true hup) hic hl
+    (hf.all (fun c h => (TFill.upCallee_parts h).2.1) hl1) (hf.up true hup) hic hl rfl rfl cn hcn
 
 /-- Proves `TFill m N a b` of a function's code with stubs (`a`) and with
 implementations (`b`), from hypotheses of each list of implementations

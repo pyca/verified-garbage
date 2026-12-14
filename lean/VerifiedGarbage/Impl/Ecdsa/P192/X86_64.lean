@@ -22,6 +22,7 @@ def p192 : Cfg where
   -- `p = -1` modulo `2^64`, as P-256's, whose function reads the modulus.
   decFn := some "vg_p256_mul_p"
   checkPoint := some Impl.Weierstrass.CheckPoint.p192
+  scrubCall := false
 
 def signP192 : Prog isa := p192.sign
 

@@ -85,8 +85,9 @@ theorem verifiedScrubbedAllFns {c : Prog isa} (v : VecLevel) {rb : Nat}
     (hsp : c.all (fun i => !isa.writesSp i) = true) (hd : c.x86_64Depth ≤ stack)
     (hlv : c.allInstrs (fun i => decide (i.vecLevelR ≤ v.level)) = true) (hmx : MxSame c)
     (hin : ∀ n ∈ UpperLock.inames c, n ∈ x :: xs)
-    (hb : sig.retBits 64 = rb := by rfl) (hl : litSide stack rb = true := by decide) :
-    VerifiedScrubbed target (scrubAll v rb stack c) (sig.contract (abi.withFns (x :: xs)) pre post wa stack leak)
+    (hb : sig.retBits 64 = rb := by rfl) (hl : litSide stack rb = true := by decide)
+    (cn : Bool := decide (8 ≤ stack)) (hcn : cn = true → 8 ≤ stack := by first | exact of_decide_eq_true | exact nofun | exact fun _ => by decide) :
+    VerifiedScrubbed target (scrubAll v rb stack c cn) (sig.contract (abi.withFns (x :: xs)) pre post wa stack leak)
       rb := by
   subst hb
   have hl' := hl
@@ -115,8 +116,8 @@ theorem verifiedScrubbedAllFns {c : Prog isa} (v : VecLevel) {rb : Nat}
   have hgk : ∀ q ∈ scratchRegs, q ∉ gsAll ks → q ∉ psOf ks → ∀ i ∈ instrs c,
       Taint.clobbers i q = false := fun q hq hg hp =>
     ((gsAll_cover ks q hq).elim (fun h => absurd h hg) (fun h => absurd h hp))
-  have key := Verified.scrubM (f := .avx) (scrubAbi_fns x xs) h (SpSafe.of_all hsp) hd
-    hcs hst hcv' hlv' (fun _ => hmx) hrb hpost hres ht (.inl mem_xregs)
+  have key := Verified.scrubMB cn (f := .avx) (scrubAbi_fns x xs) h (SpSafe.of_all hsp) hd
+    hcs hst hcn hcv' hlv' (fun _ => hmx) hrb hpost hres ht (.inl mem_xregs)
     (fun _ => mem_xregs) (fun _ _ e => absurd e (by decide)) hgk
   exact VerifiedScrubbed.kSeq key.1 (key.2 fun s₁ s₂ hp n hn => fns_pub hp n (hin n hn))
     (fun ty _ h => by cases ty <;> cases h) hpost

@@ -83,7 +83,7 @@ abbrev expandKeyCode : Prog isa :=
 
 theorem expandKey_scrubbed :
     VerifiedScrubbed target Impl.Aes.X86_64.Fn.expandKey (Spec.Aes.expandKeyApi.contract X86_64.abi 520) 0 :=
-  verifiedScrubbedSel (api := Spec.Aes.expandKeyApi)
+  verifiedScrubbedSel (cn := false) (api := Spec.Aes.expandKeyApi)
     { code := expandKeyCode
       stack := 520
       verified := Proof.Aes.X86_64.scalar_expandKey_framed }

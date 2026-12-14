@@ -179,7 +179,7 @@ def one (c : Callees) (vec wide prepared : Bool) (kernel : Prog isa) : Prog isa 
 
 /-- A preallocated record using bitsliced AES for both payload and tag masks. -/
 def preparedMasks (level : Impl.Scrub.X86_64.VecLevel) (c : Callees) (ctr : Fn) : Prog isa :=
-  Impl.Scrub.X86_64.scrubAll level 0 2640 (framed (softwareBody c ctr maskAES))
+  Impl.Scrub.X86_64.scrubAll (cn := false) level 0 2640 (framed (softwareBody c ctr maskAES))
 
 /-- One entry per CPU variant. The prepared flag selects whether the key
 already holds enough powers of the hash subkey. Buffer layout has no effect
@@ -196,6 +196,6 @@ def prepared (level : Impl.Scrub.X86_64.VecLevel) (defer wide : Bool) (threshold
     (c : Callees) (ctr : Fn) (blocks : Option Fn) : Prog isa :=
   let raw := selected defer wide threshold c ctr blocks
   if wide = true ∧ level = .evex then DirectGather.AlignedWipe.scrub .contiguous raw
-  else Impl.Scrub.X86_64.scrubAll level 0 2640 raw
+  else Impl.Scrub.X86_64.scrubAll (cn := false) level 0 2640 raw
 
 end VG.Impl.AesGcm.X86_64.Contiguous

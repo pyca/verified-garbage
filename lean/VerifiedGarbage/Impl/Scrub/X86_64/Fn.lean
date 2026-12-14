@@ -21,6 +21,10 @@ stores are aligned. Neither writes MXCSR: the
 code they follow leaves it as two runs found it. `scrubAll` wipes every
 granule of the `n` bytes; `scrubSel` only the runs the residue analysis
 (`X86_64.RTaint`) finds may differ between two runs.
+
+Code with stack (`8 ≤ n`, room for a return address) zeroes its vector
+registers by a call of the shared function of its level (`scrubTailC`, `cn`);
+code without, inline.
 -/
 
 @[expose] public section
@@ -62,15 +66,17 @@ def gsAll (ks : List Nat) : List Reg := if ks = [] then scratchRegs else scratch
 the granules `ks` of the `n` bytes below the stack pointer (`chunksA n`),
 of every caller-saved register but the `rb` bits of the result, and of
 every opmask register `c` may write (`kRegsOf`, zeroed last: `kSeq`). -/
-def scrubKs (v : VecLevel) (rb n : Nat) (ks : List Nat) (c : Prog isa) : Prog isa :=
-  kSeq (scrubWith v rb xregs (psOf ks) (gsAll ks) ks (chunksA n) c .avx) (kRegsOf c)
+def scrubKs (v : VecLevel) (rb n : Nat) (ks : List Nat) (c : Prog isa) (cn : Bool := decide (8 ≤ n)) :
+    Prog isa :=
+  kSeq (scrubWithB cn v rb xregs (psOf ks) (gsAll ks) ks (chunksA n) c .avx) (kRegsOf c)
 
 /-- `scrubKs`, wiping only the runs of granules `rs`. -/
-def scrubSel (v : VecLevel) (rb n : Nat) (rs : List (Nat × Nat)) (c : Prog isa) : Prog isa :=
-  scrubKs v rb n (runKs rs) c
+def scrubSel (v : VecLevel) (rb n : Nat) (rs : List (Nat × Nat)) (c : Prog isa)
+    (cn : Bool := decide (8 ≤ n)) : Prog isa :=
+  scrubKs v rb n (runKs rs) c cn
 
 /-- `scrubKs`, wiping every granule of the `n` bytes. -/
-def scrubAll (v : VecLevel) (rb n : Nat) (c : Prog isa) : Prog isa :=
-  scrubKs v rb n (wipeKs (chunksA n)) c
+def scrubAll (v : VecLevel) (rb n : Nat) (c : Prog isa) (cn : Bool := decide (8 ≤ n)) : Prog isa :=
+  scrubKs v rb n (wipeKs (chunksA n)) c cn
 
 end VG.Impl.Scrub.X86_64

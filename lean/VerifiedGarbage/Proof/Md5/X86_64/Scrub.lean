@@ -89,7 +89,7 @@ theorem update_codeSp : (Impl.StackScratch.X86_64.withStackScratch 56 .r8 Impl.M
 constant time and returns without secret residue. -/
 theorem update_scrubbed :
     VerifiedScrubbed target Impl.Md5.X86_64.Fn.update (Spec.Md5.updateApi.contract X86_64.abi 64) 0 :=
-  verifiedScrubbedSel (api := Spec.Md5.updateApi)
+  verifiedScrubbedSel (cn := false) (api := Spec.Md5.updateApi)
     { code := updateCode
       stack := 8 + 56
       verified := Shared.update
@@ -106,7 +106,7 @@ theorem finalize_codeSp : (Impl.StackScratch.X86_64.withStackScratch 56 .rcx Imp
 constant time and returns without secret residue. -/
 theorem finalize_scrubbed :
     VerifiedScrubbed target Impl.Md5.X86_64.Fn.finalize (Spec.Md5.finalizeApi.contract X86_64.abi 64) 0 :=
-  verifiedScrubbedSel (api := Spec.Md5.finalizeApi)
+  verifiedScrubbedSel (cn := false) (api := Spec.Md5.finalizeApi)
     { code := finalizeCode
       stack := 8 + 56
       verified := Shared.finalize

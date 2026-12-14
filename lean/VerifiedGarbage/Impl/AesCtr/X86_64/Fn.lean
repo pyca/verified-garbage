@@ -24,7 +24,7 @@ open VG.Impl.Scrub.X86_64 (VecLevel scrubAll)
 
 /-- `Spec.Ctr.aesApi`'s function as emitted, its cleanup at the level `v`. -/
 def ctr (v : VecLevel) (callee : Impl.Aes.X86_64.Ctr32) : Prog isa :=
-  scrubAll v 0 8 (Impl.AesCtr.X86_64.crypt callee)
+  scrubAll (cn := false) v 0 8 (Impl.AesCtr.X86_64.crypt callee)
 
 /-- `Spec.Ctr.aesFinalApi`'s function as emitted, its cleanup at the level `v`. -/
 def ctrFinal (v : VecLevel) (callee : Impl.Aes.X86_64.Ctr32) (suffix : String) : Prog isa :=

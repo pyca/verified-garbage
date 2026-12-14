@@ -274,6 +274,12 @@ structure Cfg where
   fails for, each with its `[k]G`, affine, which `vg_<curve>_mul_base` sets after it
   (`hfixOne`). -/
   hfix : List (Nat × Nat × Nat) := []
+  /-- Whether the cleanups of `vg_ec_<curve>_validate_public_key` and
+  `vg_ec_<curve>_compress_public_key` zero the vector registers by a call of
+  the shared function of their level (`Impl.Scrub.X86_64.scrubTailC`); not
+  for the curves where a benchmark of either would spend more than 0.5% of
+  its time in that call at the measured 0.97 ns per call (P-192 and P-256). -/
+  scrubCall : Bool := true
 
 namespace Cfg
 

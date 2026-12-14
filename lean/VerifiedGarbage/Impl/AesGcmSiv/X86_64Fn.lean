@@ -69,26 +69,26 @@ def openAvx2Code (c : Callees) (e : Fn) (w : Bool) (lp : Option Loops) : Prog is
 
 /-- `Spec.GcmSiv.sealApi`'s function in registers, as emitted. -/
 def sealReg (v : VecLevel) (lp : Option Loops) : Prog isa :=
-  scrubAll v 0 784 (withStackArgScratch 776 2 (regSealCode lp))
+  scrubAll (cn := false) v 0 784 (withStackArgScratch 776 2 (regSealCode lp))
 
 /-- `Spec.GcmSiv.openApi`'s function in registers, as emitted. -/
 def openReg (v : VecLevel) (lp : Option Loops) : Prog isa :=
-  scrubAll v 32 784 (withStackArgScratch 776 2 (regOpenCode lp))
+  scrubAll (cn := false) v 32 784 (withStackArgScratch 776 2 (regOpenCode lp))
 
 /-- `Spec.GcmSiv.sealApi`'s function over `c` and `e`, as emitted. -/
 def sealSoft (v : VecLevel) (c : Callees) (e : Fn) (wide : Bool) (lp : Option Loops) : Prog isa :=
-  scrubAll v 0 3856 (withStackArgScratch 3848 2 (sealCode c e wide lp))
+  scrubAll (cn := false) v 0 3856 (withStackArgScratch 3848 2 (sealCode c e wide lp))
 
 /-- `Spec.GcmSiv.openApi`'s function over `c` and `e`, as emitted. -/
 def openSoft (v : VecLevel) (c : Callees) (e : Fn) (wide : Bool) (lp : Option Loops) : Prog isa :=
-  scrubAll v 32 3856 (withStackArgScratch 3848 2 (openCode c e wide lp))
+  scrubAll (cn := false) v 32 3856 (withStackArgScratch 3848 2 (openCode c e wide lp))
 
 /-- `Spec.GcmSiv.sealApi`'s function with the AVX2 copies, as emitted. -/
 def sealAvx2 (v : VecLevel) (c : Callees) (e : Fn) (w : Bool) (lp : Option Loops) : Prog isa :=
-  scrubAll v 0 3856 (sealAvx2Code c e w lp)
+  scrubAll (cn := false) v 0 3856 (sealAvx2Code c e w lp)
 
 /-- `Spec.GcmSiv.openApi`'s function with the AVX2 copies, as emitted. -/
 def openAvx2 (v : VecLevel) (c : Callees) (e : Fn) (w : Bool) (lp : Option Loops) : Prog isa :=
-  scrubAll v 32 3856 (openAvx2Code c e w lp)
+  scrubAll (cn := false) v 32 3856 (openAvx2Code c e w lp)
 
 end VG.Impl.AesGcmSiv.X86_64.Fn

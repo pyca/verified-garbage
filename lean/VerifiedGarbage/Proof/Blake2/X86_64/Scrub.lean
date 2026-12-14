@@ -85,7 +85,7 @@ returns without secret residue, from what `v` proves of its code
 theorem updateB_scrubbed (v : Backend) :
     VerifiedScrubbed target (Impl.Blake2.X86_64.Fn.update Spec.Blake2.b v.updScrub.level v.updScrub.runs v.hashCallee)
       (Spec.Blake2.updateBApi.contract X86_64.abi (8 + 584)) 0 :=
-  Scrub.SelScrub.scrubbed (updateBPlain v) v.updScrub (updateBOut _)
+  Scrub.SelScrub.scrubbed (cn := false) (updateBPlain v) v.updScrub (updateBOut _)
 
 theorem updateB_spSafe (v : Backend) :
     (Impl.Blake2.X86_64.Fn.update Spec.Blake2.b v.updScrub.level v.updScrub.runs v.hashCallee).all
@@ -108,7 +108,7 @@ returns without secret residue, from what `v` proves of its code
 theorem finalizeB_scrubbed (v : Backend) :
     VerifiedScrubbed target (Impl.Blake2.X86_64.Fn.finalize Spec.Blake2.b v.finScrub.level v.finScrub.runs v.hashCallee)
       (Spec.Blake2.finalizeBApi.contract X86_64.abi (8 + 584)) 0 :=
-  Scrub.SelScrub.scrubbed (finalizeBPlain v) v.finScrub (finalizeBOut _)
+  Scrub.SelScrub.scrubbed (cn := false) (finalizeBPlain v) v.finScrub (finalizeBOut _)
 
 theorem finalizeB_spSafe (v : Backend) :
     (Impl.Blake2.X86_64.Fn.finalize Spec.Blake2.b v.finScrub.level v.finScrub.runs v.hashCallee).all
@@ -131,7 +131,7 @@ returns without secret residue, from what `v` proves of its code
 theorem updateS_scrubbed (v : BackendS) :
     VerifiedScrubbed target (Impl.Blake2.X86_64.Fn.update Spec.Blake2.s v.updScrub.level v.updScrub.runs v.hashCallee)
       (Spec.Blake2.updateSApi.contract X86_64.abi (8 + 584)) 0 :=
-  Scrub.SelScrub.scrubbed (updateSPlain v) v.updScrub (updateSOut _)
+  Scrub.SelScrub.scrubbed (cn := false) (updateSPlain v) v.updScrub (updateSOut _)
 
 theorem updateS_spSafe (v : BackendS) :
     (Impl.Blake2.X86_64.Fn.update Spec.Blake2.s v.updScrub.level v.updScrub.runs v.hashCallee).all
@@ -154,7 +154,7 @@ returns without secret residue, from what `v` proves of its code
 theorem finalizeS_scrubbed (v : BackendS) :
     VerifiedScrubbed target (Impl.Blake2.X86_64.Fn.finalize Spec.Blake2.s v.finScrub.level v.finScrub.runs v.hashCallee)
       (Spec.Blake2.finalizeSApi.contract X86_64.abi (8 + 584)) 0 :=
-  Scrub.SelScrub.scrubbed (finalizeSPlain v) v.finScrub (finalizeSOut _)
+  Scrub.SelScrub.scrubbed (cn := false) (finalizeSPlain v) v.finScrub (finalizeSOut _)
 
 theorem finalizeS_spSafe (v : BackendS) :
     (Impl.Blake2.X86_64.Fn.finalize Spec.Blake2.s v.finScrub.level v.finScrub.runs v.hashCallee).all

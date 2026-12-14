@@ -212,14 +212,15 @@ theorem verifiedScrubbedAllFill {api : Api} (r : Unscrubbed api target) (v : Vec
     (hks : ks ≤ k) (hk : k ≤ v.level) (ts : List (String × List FnTable) := [])
     (hn : r.stack = stack := by rfl) (hb : retBitsOf r = rb := by rfl) (htb : r.tables = ts := by rfl)
     (ha : stubSide a ks n stack ts = true := by lit_decide)
-    (hl : litSide stack rb = true := by decide) :
-    VerifiedScrubbed target (scrubAll v rb stack r.code) r.contract rb := by
+    (hl : litSide stack rb = true := by decide)
+    (cn : Bool := decide (8 ≤ stack)) (hcn : cn = true → 8 ≤ stack := by first | exact of_decide_eq_true | exact nofun | exact fun _ => by decide) :
+    VerifiedScrubbed target (scrubAll v rb stack r.code cn) r.contract rb := by
   subst hn hb htb
   simp only [stubSide, lvAll_eq, Bool.and_eq_true, decide_eq_true_eq] at ha
   obtain ⟨⟨hd, hs⟩, ht⟩ := ha
   obtain ⟨hlv, hmx⟩ := allInstrs_level hk (hf.side (side_mono hks hs))
   have hic : tablesCall r.code r.tables = true := by rw [tablesCall, hf.inames_eq]; exact ht
-  exact verifiedScrubbedAllF r v hpost (Nat.le_trans hf.depth_leH hd) hlv (mxSame_of_noLoad hmx) hic hl rfl rfl
+  exact verifiedScrubbedAllF r v hpost (Nat.le_trans hf.depth_leH hd) hlv (mxSame_of_noLoad hmx) hic hl rfl rfl cn hcn
 
 /-- `r`'s code, an implementation's alone (`calleeSide` of it at the level
 `k`, which it proves where it is defined), followed by `scrubAll v rb
@@ -228,8 +229,9 @@ residue. -/
 theorem verifiedScrubbedAllSide {api : Api} (r : Unscrubbed api target) (v : VecLevel) {k stack rb : Nat}
     (hpost : PostOut r.contract (retBitsOf r)) (hs : calleeSide r.code k stack = true) (hk : k ≤ v.level)
     (hn : r.stack = stack := by rfl) (hb : retBitsOf r = rb := by rfl) (htb : r.tables = [] := by rfl)
-    (hl : litSide stack rb = true := by decide) :
-    VerifiedScrubbed target (scrubAll v rb stack r.code) r.contract rb := by
+    (hl : litSide stack rb = true := by decide)
+    (cn : Bool := decide (8 ≤ stack)) (hcn : cn = true → 8 ≤ stack := by first | exact of_decide_eq_true | exact nofun | exact fun _ => by decide) :
+    VerifiedScrubbed target (scrubAll v rb stack r.code cn) r.contract rb := by
   subst hn hb
   simp only [calleeSide_eq, lvAll_eq, Bool.and_eq_true, decide_eq_true_eq] at hs
   obtain ⟨⟨hd, hi⟩, hn⟩ := hs
@@ -237,7 +239,7 @@ theorem verifiedScrubbedAllSide {api : Api} (r : Unscrubbed api target) (v : Vec
   have hic : tablesCall r.code r.tables = true := by
     rw [htb]; unfold tablesCall
     simp only [List.isEmpty_iff] at hn; simp [hn]
-  exact verifiedScrubbedAllF r v hpost hd hlv (mxSame_of_noLoad hmx) hic hl rfl rfl
+  exact verifiedScrubbedAllF r v hpost hd hlv (mxSame_of_noLoad hmx) hic hl rfl rfl cn hcn
 
 /-- Proves `Fill k n a b` of a function's code with a stub (`a`) and with
 implementations (`b`), from hypotheses `calleeSide c k n = true` of each

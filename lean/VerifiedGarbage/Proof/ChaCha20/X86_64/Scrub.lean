@@ -68,7 +68,7 @@ returns without secret residue: its code is its code over a stub, with
 theorem apply_scrubbed (v : XorImpl) :
     VerifiedScrubbed target (Impl.ChaCha20.X86_64.Fn.apply v.level v.callee)
       (Spec.ChaCha20.applyApi.contract X86_64.abi 24) 32 :=
-  verifiedScrubbedAllFill (api := Spec.ChaCha20.applyApi) (ks := 0) (n := fun _ => 16)
+  verifiedScrubbedAllFill (cn := false) (api := Spec.ChaCha20.applyApi) (ks := 0) (n := fun _ => 16)
     (a := Impl.ChaCha20.X86_64.Stream.apply ⟨"", .block [], 0, 0, 0, false⟩)
     { suffix := v.suffix
       code := Impl.ChaCha20.X86_64.Stream.apply v.callee

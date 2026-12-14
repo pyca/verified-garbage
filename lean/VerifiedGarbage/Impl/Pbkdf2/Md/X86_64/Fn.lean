@@ -32,15 +32,15 @@ bytes, as emitted: for a key of at most a block, HMAC's `init` with
 `init` for any key with `H.W + H.S` words, which the cleanup wipes. -/
 def hmacInit (lv : VecLevel) (B : Nat) (H : Hash) : Prog isa :=
   Impl.Pbkdf2.Md.X86_64.initEntry B
-    (Impl.Scrub.X86_64.scrubAll lv 0 (16 + (8 + 8 * (H.stream.W + 6)))
+    (Impl.Scrub.X86_64.scrubAll (cn := false) lv 0 (16 + (8 + 8 * (H.stream.W + 6)))
       (Impl.StackScratch.X86_64.withStackScratch (8 + 8 * (H.stream.W + 6)) .r8 H.hmacInit))
-    (Impl.Scrub.X86_64.scrubAll lv 0 (24 + (8 + 8 * (H.W + H.S)))
+    (Impl.Scrub.X86_64.scrubAll (cn := false) lv 0 (24 + (8 + 8 * (H.W + H.S)))
       (Impl.StackScratch.X86_64.withStackScratch (8 + 8 * (H.W + H.S)) .r8 H.hmacInitAny))
 
 /-- `vg_hmac_<hash>_finalize` over `H`, as emitted: HMAC's `finalize` with
 `H.W` words of working space. -/
 def hmacFinalize (lv : VecLevel) (runs : List (Nat × Nat)) (H : Hash) : Prog isa :=
-  Impl.Scrub.X86_64.scrubSel lv 0 (16 + (8 + 8 * H.W)) runs
+  Impl.Scrub.X86_64.scrubSel (cn := false) lv 0 (16 + (8 + 8 * H.W)) runs
     (Impl.StackScratch.X86_64.withStackScratch (8 + 8 * H.W) .r8 H.hmacFin)
 
 /-- `vg_pbkdf2_hmac_<hash>` over `H`, as emitted: PBKDF2 with `H.W + H.S`

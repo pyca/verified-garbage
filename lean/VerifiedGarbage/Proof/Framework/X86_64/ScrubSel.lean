@@ -37,8 +37,9 @@ theorem verifiedScrubbedSel {api : Api} (r : Unscrubbed api target) (v : VecLeve
       (gsAll (runKs rs)) r.tables = true := by
       (try dsimp only [VG.X86_64.Scrub.retBitsOf]); lit_decide)
     (hfit : RScrub.pubsFit api.sig pubs = true := by decide)
-    (hcode : r.code = code := by rfl) (hn : r.stack = n := by rfl) (hb : retBitsOf r = rb := by rfl) :
-    VerifiedScrubbed target (scrubSel v rb n rs code) r.contract rb := by
+    (hcode : r.code = code := by rfl) (hn : r.stack = n := by rfl) (hb : retBitsOf r = rb := by rfl)
+    (cn : Bool := decide (8 ≤ n)) (hcn : cn = true → 8 ≤ n := by first | exact of_decide_eq_true | exact nofun | exact fun _ => by decide) :
+    VerifiedScrubbed target (scrubSel v rb n rs code cn) r.contract rb := by
   subst hcode hn
   obtain ⟨hcs, -⟩ := scrubSideG_cs hs
   have hres : ResOk r.code r.contract r.stack (runKs rs) (chunksA r.stack) := by
@@ -47,7 +48,7 @@ theorem verifiedScrubbedSel {api : Api} (r : Unscrubbed api target) (v : VecLeve
     have hp := hpub
     rw [e] at hv hp ⊢
     exact RScrub.resOk_of_check (ScrubAbi.of r.consts api.sig r.tables) hv hcs hfit hp (RScrub.any_resOkB hc)
-  exact verifiedScrubbedKs r v _ hpost hres hs rfl hb
+  exact verifiedScrubbedKs r v _ hpost hres hs rfl hb cn hcn
 
 /-- What the cleanup `scrubSel level rb stack runs` of `code` needs of it,
 for code generic over an implementation it calls (a variant), whose analysis
@@ -79,8 +80,9 @@ theorem SelScrub.ok_of {sig : Sig} {stack : Nat} {code : Prog isa} (runs : List 
 implementation it calls proves of it (`a`). -/
 theorem SelScrub.scrubbed {api : Api} (r : Unscrubbed api target) {n rb : Nat}
     (a : SelScrub api.sig n rb r.code) (hpost : PostOut r.contract (retBitsOf r))
-    (hn : r.stack = n := by rfl) (hb : retBitsOf r = rb := by rfl) (ht : r.tables = [] := by rfl) :
-    VerifiedScrubbed target (scrubSel a.level rb n a.runs r.code) r.contract rb := by
+    (hn : r.stack = n := by rfl) (hb : retBitsOf r = rb := by rfl) (ht : r.tables = [] := by rfl)
+    (cn : Bool := decide (8 ≤ n)) (hcn : cn = true → 8 ≤ n := by first | exact of_decide_eq_true | exact nofun | exact fun _ => by decide) :
+    VerifiedScrubbed target (scrubSel a.level rb n a.runs r.code cn) r.contract rb := by
   subst hn hb
   have hs := a.side
   rw [← ht] at hs
@@ -92,7 +94,7 @@ theorem SelScrub.scrubbed {api : Api} (r : Unscrubbed api target) {n rb : Nat}
     have hp : RScrub.PubOk r.contract [] := RScrub.pubOk_nil _
     rw [e] at hv hp ⊢
     exact RScrub.resOk_of_check (ScrubAbi.of r.consts api.sig r.tables) hv hcs rfl hp hc
-  exact verifiedScrubbedKs r a.level _ hpost hres hs rfl rfl
+  exact verifiedScrubbedKs r a.level _ hpost hres hs rfl rfl cn hcn
 
 end VG.X86_64.Scrub
 

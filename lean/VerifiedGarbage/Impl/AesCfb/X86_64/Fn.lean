@@ -24,11 +24,11 @@ open VG.Impl.Scrub.X86_64 (VecLevel scrubAll)
 
 /-- `Spec.Cfb.aesEncryptApi`'s function as emitted, its cleanup at the level `v`. -/
 def cfbEncrypt (v : VecLevel) (enc : Impl.Aes.X86_64.Blocks) : Prog isa :=
-  scrubAll v 0 8 (Impl.AesCfb.X86_64.encrypt enc)
+  scrubAll (cn := false) v 0 8 (Impl.AesCfb.X86_64.encrypt enc)
 
 /-- `Spec.Cfb.aesDecryptApi`'s function as emitted, its cleanup at the level `v`. -/
 def cfbDecrypt (v : VecLevel) (enc : Impl.Aes.X86_64.Blocks) : Prog isa :=
-  scrubAll v 0 8 (Impl.AesCfb.X86_64.decrypt enc)
+  scrubAll (cn := false) v 0 8 (Impl.AesCfb.X86_64.decrypt enc)
 
 /-- `Spec.Cfb.aesEncryptFinalApi`'s function as emitted, its cleanup at the level `v`. -/
 def cfbEncryptFinal (v : VecLevel) (enc : Impl.Aes.X86_64.Blocks) (suffix : String) : Prog isa :=
