@@ -9,7 +9,11 @@
 //! Signing's timing may depend on the signature and the message digest it
 //! signs, both public once the signature is.
 
-#![cfg(any(target_arch = "x86_64", target_arch = "aarch64"))]
+#![cfg(any(
+    target_arch = "x86_64",
+    target_arch = "aarch64",
+    all(target_arch = "powerpc64", target_endian = "little")
+))]
 
 crate::slhdsa_common::slh_dsa! {
     name: "SLH-DSA-SHAKE-128s",

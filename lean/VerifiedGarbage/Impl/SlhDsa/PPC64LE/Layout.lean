@@ -110,10 +110,12 @@ end Layout
 
 /-! ## Code to build code -/
 
-/-- Save the registers `rs` (callee-saved) in the slots `o`, `o + 8`, … of
-`scratch` in `b`, and the return address after them, through `r0`. -/
+/-- Save the return address, through `r0`, after the slots of the
+registers `rs` (callee-saved), and them in the slots `o`, `o + 8`, … of
+`scratch` in `b`: the return address first, so that `mflr` reads it as the
+function was entered. -/
 def saveRegsAt (o : Nat) (b : Reg) (rs : List Reg) : List Instr :=
-  rs.zipIdx.map (fun (r, i) => .store .d r b (o + 8 * i)) ++ [.mflr .r0, .store .d .r0 b (o + 8 * rs.length)]
+  [.mflr .r0, .store .d .r0 b (o + 8 * rs.length)] ++ rs.zipIdx.map (fun (r, i) => .store .d r b (o + 8 * i))
 
 /-- Restore the return address and them from `scratch` in `r19` (`r19`,
 the base, last, if it is one of them). -/

@@ -77,7 +77,11 @@ pub mod openssl_slhdsa {
 macro_rules! slhdsa_bench {
     ($name:literal, $module:ident, $SigningKey:ident, $VerifyingKey:ident, $ossl:literal, $sig:literal) => {
         super::slhdsa::slhdsa_bench!(
-            cfg(any(target_arch = "x86_64", target_arch = "aarch64"));
+            cfg(any(
+                target_arch = "x86_64",
+                target_arch = "aarch64",
+                all(target_arch = "powerpc64", target_endian = "little")
+            ));
             $name, $module, $SigningKey, $VerifyingKey, $ossl, $sig
         );
     };

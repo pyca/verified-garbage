@@ -7,7 +7,11 @@
 //! pure SLH-DSA with the external interface: HashSLH-DSA and the internal
 //! interface (`M′` given) are not provided.
 
-#![cfg(any(target_arch = "x86_64", target_arch = "aarch64"))]
+#![cfg(any(
+    target_arch = "x86_64",
+    target_arch = "aarch64",
+    all(target_arch = "powerpc64", target_endian = "little")
+))]
 
 use crate::json_struct;
 
