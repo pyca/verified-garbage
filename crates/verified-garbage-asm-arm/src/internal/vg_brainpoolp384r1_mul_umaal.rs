@@ -809,6 +809,8 @@ movw r2, #832
 movw r3, #208
 bl {vg_brainpoolp384r1_add_mod_p_umaal}
 mov lr, r10
+add r11, r11, #131072
+23:
 mov r10, lr
 mov r0, r12
 movw r1, #1168
@@ -1159,356 +1161,10 @@ movw r2, #928
 movw r3, #1264
 bl {vg_brainpoolp384r1_sub_mod_p_umaal}
 mov lr, r10
-mov r10, lr
-mov r0, r12
-movw r1, #1168
-movw r2, #880
-movw r3, #880
-bl {vg_brainpoolp384r1_mul_mod_p_umaal}
-mov lr, r10
-mov r10, lr
-mov r0, r12
-movw r1, #1216
-movw r2, #928
-movw r3, #928
-bl {vg_brainpoolp384r1_mul_mod_p_umaal}
-mov lr, r10
-mov r10, lr
-mov r0, r12
-movw r1, #1264
-movw r2, #1216
-movw r3, #1216
-bl {vg_brainpoolp384r1_mul_mod_p_umaal}
-mov lr, r10
-mov r10, lr
-mov r0, r12
-movw r1, #1312
-movw r2, #880
-movw r3, #1216
-bl {vg_brainpoolp384r1_add_mod_p_umaal}
-mov lr, r10
-mov r10, lr
-mov r0, r12
-movw r1, #1312
-movw r2, #1312
-movw r3, #1312
-bl {vg_brainpoolp384r1_mul_mod_p_umaal}
-mov lr, r10
-mov r10, lr
-mov r0, r12
-movw r1, #1312
-movw r2, #1312
-movw r3, #1168
-bl {vg_brainpoolp384r1_sub_mod_p_umaal}
-mov lr, r10
-mov r10, lr
-mov r0, r12
-movw r1, #1312
-movw r2, #1312
-movw r3, #1264
-bl {vg_brainpoolp384r1_sub_mod_p_umaal}
-mov lr, r10
-mov r10, lr
-mov r0, r12
-movw r1, #1312
-movw r2, #1312
-movw r3, #1312
-bl {vg_brainpoolp384r1_add_mod_p_umaal}
-mov lr, r10
-mov r10, lr
-mov r0, r12
-movw r1, #1360
-movw r2, #976
-movw r3, #976
-bl {vg_brainpoolp384r1_mul_mod_p_umaal}
-mov lr, r10
-mov r10, lr
-mov r0, r12
-movw r1, #1360
-movw r2, #1360
-movw r3, #1360
-bl {vg_brainpoolp384r1_mul_mod_p_umaal}
-mov lr, r10
-mov r10, lr
-mov r0, r12
-movw r1, #1360
-movw r2, #352
-movw r3, #1360
-bl {vg_brainpoolp384r1_mul_mod_p_umaal}
-mov lr, r10
-mov r10, lr
-mov r0, r12
-movw r1, #1408
-movw r2, #1168
-movw r3, #1168
-bl {vg_brainpoolp384r1_add_mod_p_umaal}
-mov lr, r10
-mov r10, lr
-mov r0, r12
-movw r1, #1408
-movw r2, #1408
-movw r3, #1168
-bl {vg_brainpoolp384r1_add_mod_p_umaal}
-mov lr, r10
-mov r10, lr
-mov r0, r12
-movw r1, #1360
-movw r2, #1360
-movw r3, #1408
-bl {vg_brainpoolp384r1_add_mod_p_umaal}
-mov lr, r10
-mov r10, lr
-mov r0, r12
-movw r1, #1120
-movw r2, #928
-movw r3, #976
-bl {vg_brainpoolp384r1_mul_mod_p_umaal}
-mov lr, r10
-mov r10, lr
-mov r0, r12
-movw r1, #1120
-movw r2, #1120
-movw r3, #1120
-bl {vg_brainpoolp384r1_add_mod_p_umaal}
-mov lr, r10
-mov r10, lr
-mov r0, r12
-movw r1, #1024
-movw r2, #1360
-movw r3, #1360
-bl {vg_brainpoolp384r1_mul_mod_p_umaal}
-mov lr, r10
-mov r10, lr
-mov r0, r12
-movw r1, #1024
-movw r2, #1024
-movw r3, #1312
-bl {vg_brainpoolp384r1_sub_mod_p_umaal}
-mov lr, r10
-mov r10, lr
-mov r0, r12
-movw r1, #1024
-movw r2, #1024
-movw r3, #1312
-bl {vg_brainpoolp384r1_sub_mod_p_umaal}
-mov lr, r10
-mov r10, lr
-mov r0, r12
-movw r1, #1072
-movw r2, #1312
-movw r3, #1024
-bl {vg_brainpoolp384r1_sub_mod_p_umaal}
-mov lr, r10
-mov r10, lr
-mov r0, r12
-movw r1, #1072
-movw r2, #1360
-movw r3, #1072
-bl {vg_brainpoolp384r1_mul_mod_p_umaal}
-mov lr, r10
-mov r10, lr
-mov r0, r12
-movw r1, #1264
-movw r2, #1264
-movw r3, #1264
-bl {vg_brainpoolp384r1_add_mod_p_umaal}
-mov lr, r10
-mov r10, lr
-mov r0, r12
-movw r1, #1264
-movw r2, #1264
-movw r3, #1264
-bl {vg_brainpoolp384r1_add_mod_p_umaal}
-mov lr, r10
-mov r10, lr
-mov r0, r12
-movw r1, #1264
-movw r2, #1264
-movw r3, #1264
-bl {vg_brainpoolp384r1_add_mod_p_umaal}
-mov lr, r10
-mov r10, lr
-mov r0, r12
-movw r1, #1072
-movw r2, #1072
-movw r3, #1264
-bl {vg_brainpoolp384r1_sub_mod_p_umaal}
-mov lr, r10
-mov r10, lr
-mov r0, r12
-movw r1, #1168
-movw r2, #1024
-movw r3, #1024
-bl {vg_brainpoolp384r1_mul_mod_p_umaal}
-mov lr, r10
-mov r10, lr
-mov r0, r12
-movw r1, #1216
-movw r2, #1072
-movw r3, #1072
-bl {vg_brainpoolp384r1_mul_mod_p_umaal}
-mov lr, r10
-mov r10, lr
-mov r0, r12
-movw r1, #1264
-movw r2, #1216
-movw r3, #1216
-bl {vg_brainpoolp384r1_mul_mod_p_umaal}
-mov lr, r10
-mov r10, lr
-mov r0, r12
-movw r1, #1312
-movw r2, #1024
-movw r3, #1216
-bl {vg_brainpoolp384r1_add_mod_p_umaal}
-mov lr, r10
-mov r10, lr
-mov r0, r12
-movw r1, #1312
-movw r2, #1312
-movw r3, #1312
-bl {vg_brainpoolp384r1_mul_mod_p_umaal}
-mov lr, r10
-mov r10, lr
-mov r0, r12
-movw r1, #1312
-movw r2, #1312
-movw r3, #1168
-bl {vg_brainpoolp384r1_sub_mod_p_umaal}
-mov lr, r10
-mov r10, lr
-mov r0, r12
-movw r1, #1312
-movw r2, #1312
-movw r3, #1264
-bl {vg_brainpoolp384r1_sub_mod_p_umaal}
-mov lr, r10
-mov r10, lr
-mov r0, r12
-movw r1, #1312
-movw r2, #1312
-movw r3, #1312
-bl {vg_brainpoolp384r1_add_mod_p_umaal}
-mov lr, r10
-mov r10, lr
-mov r0, r12
-movw r1, #1360
-movw r2, #1120
-movw r3, #1120
-bl {vg_brainpoolp384r1_mul_mod_p_umaal}
-mov lr, r10
-mov r10, lr
-mov r0, r12
-movw r1, #1360
-movw r2, #1360
-movw r3, #1360
-bl {vg_brainpoolp384r1_mul_mod_p_umaal}
-mov lr, r10
-mov r10, lr
-mov r0, r12
-movw r1, #1360
-movw r2, #352
-movw r3, #1360
-bl {vg_brainpoolp384r1_mul_mod_p_umaal}
-mov lr, r10
-mov r10, lr
-mov r0, r12
-movw r1, #1408
-movw r2, #1168
-movw r3, #1168
-bl {vg_brainpoolp384r1_add_mod_p_umaal}
-mov lr, r10
-mov r10, lr
-mov r0, r12
-movw r1, #1408
-movw r2, #1408
-movw r3, #1168
-bl {vg_brainpoolp384r1_add_mod_p_umaal}
-mov lr, r10
-mov r10, lr
-mov r0, r12
-movw r1, #1360
-movw r2, #1360
-movw r3, #1408
-bl {vg_brainpoolp384r1_add_mod_p_umaal}
-mov lr, r10
-mov r10, lr
-mov r0, r12
-movw r1, #976
-movw r2, #1072
-movw r3, #1120
-bl {vg_brainpoolp384r1_mul_mod_p_umaal}
-mov lr, r10
-mov r10, lr
-mov r0, r12
-movw r1, #976
-movw r2, #976
-movw r3, #976
-bl {vg_brainpoolp384r1_add_mod_p_umaal}
-mov lr, r10
-mov r10, lr
-mov r0, r12
-movw r1, #880
-movw r2, #1360
-movw r3, #1360
-bl {vg_brainpoolp384r1_mul_mod_p_umaal}
-mov lr, r10
-mov r10, lr
-mov r0, r12
-movw r1, #880
-movw r2, #880
-movw r3, #1312
-bl {vg_brainpoolp384r1_sub_mod_p_umaal}
-mov lr, r10
-mov r10, lr
-mov r0, r12
-movw r1, #880
-movw r2, #880
-movw r3, #1312
-bl {vg_brainpoolp384r1_sub_mod_p_umaal}
-mov lr, r10
-mov r10, lr
-mov r0, r12
-movw r1, #928
-movw r2, #1312
-movw r3, #880
-bl {vg_brainpoolp384r1_sub_mod_p_umaal}
-mov lr, r10
-mov r10, lr
-mov r0, r12
-movw r1, #928
-movw r2, #1360
-movw r3, #928
-bl {vg_brainpoolp384r1_mul_mod_p_umaal}
-mov lr, r10
-mov r10, lr
-mov r0, r12
-movw r1, #1264
-movw r2, #1264
-movw r3, #1264
-bl {vg_brainpoolp384r1_add_mod_p_umaal}
-mov lr, r10
-mov r10, lr
-mov r0, r12
-movw r1, #1264
-movw r2, #1264
-movw r3, #1264
-bl {vg_brainpoolp384r1_add_mod_p_umaal}
-mov lr, r10
-mov r10, lr
-mov r0, r12
-movw r1, #1264
-movw r2, #1264
-movw r3, #1264
-bl {vg_brainpoolp384r1_add_mod_p_umaal}
-mov lr, r10
-mov r10, lr
-mov r0, r12
-movw r1, #928
-movw r2, #928
-movw r3, #1264
-bl {vg_brainpoolp384r1_sub_mod_p_umaal}
-mov lr, r10
+sub r11, r11, #65536
+lsr r4, r11, #16
+cmp r4, #0
+bne 23b
 mov r10, lr
 mov r0, r12
 movw r1, #736
@@ -1644,7 +1300,7 @@ mul r4, r4, r11
 add r4, r12, r4
 add r4, r4, #4096
 cmp r11, #95
-beq 23f
+beq 24f
 mov r9, #0
 add r9, r9, r9
 ldrb r5, [r4, #3]
@@ -1658,26 +1314,26 @@ add r9, r9, r5
 add r9, r9, r9
 ldrb r5, [r4, #0]
 add r9, r9, r5
-b 24f
-23:
-mov r9, #0
-add r9, r9, r9
-ldrb r5, [r4, #3]
-add r9, r9, r5
-add r9, r9, r9
-ldrb r5, [r4, #2]
-add r9, r9, r5
-add r9, r9, r9
-ldrb r5, [r4, #1]
-add r9, r9, r5
-add r9, r9, r9
-ldrb r5, [r4, #0]
-add r9, r9, r5
+b 25f
 24:
+mov r9, #0
+add r9, r9, r9
+ldrb r5, [r4, #3]
+add r9, r9, r5
+add r9, r9, r9
+ldrb r5, [r4, #2]
+add r9, r9, r5
+add r9, r9, r9
+ldrb r5, [r4, #1]
+add r9, r9, r5
+add r9, r9, r9
+ldrb r5, [r4, #0]
+add r9, r9, r5
+25:
 movw r8, #5248
 add r8, r12, r8
 mov r7, #0
-25:
+26:
 eor r10, r9, r7
 sub r10, r10, #1
 lsr r10, r10, #31
@@ -1902,7 +1558,7 @@ str r4, [r12, #1164]
 add r8, r8, #144
 add r7, r7, #1
 cmp r7, #16
-bne 25b
+bne 26b
 mov r10, lr
 mov r0, r12
 movw r1, #1168

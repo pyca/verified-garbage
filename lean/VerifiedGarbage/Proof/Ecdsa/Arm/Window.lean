@@ -57,7 +57,7 @@ namespace VG.Proof.Ecdsa.Arm
 open VG VG.Arm VG.Impl.Mont.Arm VG.Impl.Mont VG.Impl.Weierstrass.Arm VG.Impl.Weierstrass
 open VG.Impl.Ecdsa.Arm
 open VG.Proof.Mont.Arm VG.Proof.Mont VG.Proof.Weierstrass.Arm VG.Proof.Weierstrass Spec.Weierstrass
-open VG.Proof.X25519.Arm (Rest Upd wp_mov wp_dp wp_cmp op2_imm op2_reg dpVal)
+open VG.Proof.X25519.Arm (Rest Upd wp_mov wp_dp wp_cmp op2_imm op2_reg op2_lsr dpVal)
 
 variable {c : Cfg}
 
@@ -73,6 +73,10 @@ theorem mul_zero_pt (P : Point C) : Spec.Weierstrass.mul 0 P = .infinity := by
 def dblPt (Q : Point C) : Nat → Point C
   | 0 => Q
   | k + 1 => dblPt (Spec.Weierstrass.add Q Q) k
+
+theorem dblPt_add : ∀ (a : Nat) (Q : Point C) (b : Nat), dblPt Q (a + b) = dblPt (dblPt Q a) b
+  | 0, Q, b => by rw [Nat.zero_add, dblPt.eq_1]
+  | a + 1, Q, b => by rw [Nat.add_right_comm a 1 b, dblPt.eq_2, dblPt.eq_2, dblPt_add a]
 
 theorem onCurve_dblPt (hC : Law C) : ∀ (k : Nat) {Q : Point C}, onCurve C Q = true → onCurve C (dblPt Q k) = true
   | 0, _, h => h
@@ -449,6 +453,38 @@ theorem CoreCtx.lt_zero {base : Addr} {s : State} (h : CoreCtx c base s) (hc : C
   simp only [List.mem_cons, List.not_mem_nil, or_false, or_self] at hi
   rw [hi]; exact h.lt hc _ (by decide)
 
+/-- Code that keeps `r12` and the memory keeps what the windows keep. -/
+theorem WinCtx.same {base : Addr} {k : Nat} {s s' : State} (h : WinCtx c base k s) (hc : CfgOk c)
+    {rs : List Reg} (hr : Rest rs s s') (h12 : .r12 ∉ rs) (hm : s'.mem = s.mem) : WinCtx c base k s' :=
+  h.next hc hr h12 (W := []) (by rw [hm]; exact Unch.refl _ _ _) (fun _ h => nomatch h)
+
+theorem winW_cases (c : Cfg) : c.winW = 4 ∨ c.winW = 3 := by
+  unfold Cfg.winW; split
+  · exact Or.inl rfl
+  · exact Or.inr rfl
+
+/-- A doubling from the Jacobian point in `D` (`b`) or `T` into the other. -/
+theorem winDbl1_ok (hc : CfgOk c) (hC : Law c.C) {base : Addr} {kk : Nat} (b : Bool) {s : State}
+    {Q : Point c.C} (ctx : WinCtx c base kk s) (hQ : onCurve c.C Q = true)
+    (hlt : ∀ i ∈ [(wpt b).1, (wpt b).2.1, (wpt b).2.2], sv c base s i < c.C.p)
+    (hJ : InvJ c.C (fv c base s (wpt b).1) (fv c base s (wpt b).2.1) (fv c base s (wpt b).2.2) Q) :
+    WP isa (fprog c.SP (c.winDbl c.rcbSlots (c.pt (wpt b).1 (wpt b).2.1 (wpt b).2.2)
+        (c.pt (wpt !b).1 (wpt !b).2.1 (wpt !b).2.2)) c.umaal) s fun s' =>
+      Rest Mont.callClob s s' ∧ Unch base (pW c winWr) s.mem s'.mem ∧
+      (∀ i ∈ [(wpt !b).1, (wpt !b).2.1, (wpt !b).2.2], sv c base s' i < c.C.p) ∧
+      InvJ c.C (fv c base s' (wpt !b).1) (fv c base s' (wpt !b).2.1) (fv c base s' (wpt !b).2.2)
+        (Spec.Weierstrass.add Q Q) := by
+  obtain ⟨N, hN, he, hd⟩ := winDbl_ok (c := c) hC
+  rw [he]
+  refine WP.mono (ptOp_ok hc hN (by cases b <;> decide) (by cases b <;> decide)
+    (by cases b <;> decide) ctx.scr ctx.far ctx.mp (ctx.lt8 hc hlt hlt)) fun s₁ ⟨K₁, U₁, L₁, V₁⟩ => ?_
+  refine ⟨K₁, U₁.mono (pW_mono (by cases b <;> decide)), L₁, ?_⟩
+  have := hd (fun y => tmv c.C c.n base s (rcbσ c.rcbSlots (c.pt (wpt b).1 (wpt b).2.1 (wpt b).2.2)
+    (c.pt (wpt b).1 (wpt b).2.1 (wpt b).2.2) (c.pt (wpt !b).1 (wpt !b).2.1 (wpt !b).2.2) y)) hQ
+    (ctx.fv_ap hc) hJ
+  simp only [Prod.mk.injEq] at V₁
+  rw [V₁.1, V₁.2.1, V₁.2.2]; exact this
+
 /-- `k` doublings from the Jacobian point in `D` (`b`) or `T`, and back to
 projective coordinates: `R` holds `(XZ : Y : Z³)` for a Jacobian triple of
 `2^k Q`. -/
@@ -474,29 +510,132 @@ theorem winDbls_ok (hc : CfgOk c) (hC : Law c.C) {base : Addr} {kk : Nat} :
     show fv c base s (wpt b).2.1 + fv c base s ZERO = _
     rw [ctx.fv_zero]; grind
   | k + 1, b, s, Q, ctx, hQ, hlt, hJ => by
-    obtain ⟨N, hN, he, hd⟩ := winDbl_ok (c := c) hC
-    rw [Cfg.winDbls, he]
-    refine WP.seq (WP.mono (ptOp_ok hc hN (by cases b <;> decide) (by cases b <;> decide)
-      (by cases b <;> decide) ctx.scr ctx.far ctx.mp (ctx.lt8 hc hlt hlt)) fun s₁ ⟨K₁, U₁, L₁, V₁⟩ => ?_)
-    obtain ctx₁ := ctx.next hc K₁ (by decide) U₁ (winW_pW hc.n10 (by cases b <;> decide))
-    obtain J₁ : InvJ c.C (fv c base s₁ (wpt !b).1) (fv c base s₁ (wpt !b).2.1) (fv c base s₁ (wpt !b).2.2)
-        (Spec.Weierstrass.add Q Q) := by
-      have := hd (fun y => tmv c.C c.n base s (rcbσ c.rcbSlots (c.pt (wpt b).1 (wpt b).2.1 (wpt b).2.2)
-        (c.pt (wpt b).1 (wpt b).2.1 (wpt b).2.2) (c.pt (wpt !b).1 (wpt !b).2.1 (wpt !b).2.2) y)) hQ
-        (ctx.fv_ap hc) hJ
-      simp only [Prod.mk.injEq] at V₁
-      rw [V₁.1, V₁.2.1, V₁.2.2]; exact this
+    rw [Cfg.winDbls]
+    refine WP.seq (WP.mono (winDbl1_ok hc hC b ctx hQ hlt hJ) fun s₁ ⟨K₁, U₁, L₁, J₁⟩ => ?_)
+    obtain ctx₁ := ctx.next hc K₁ (by decide) U₁ (winW_winWr hc.n10)
     have ih := winDbls_ok hc hC k (!b) ctx₁ (hC.onCurve_add hQ hQ) L₁ J₁
     rw [Bool.not_not] at ih
-    refine WP.mono ih fun s₂ ⟨K₂, U₂, L₂, R₂⟩ => ⟨K₁.trans K₂, ?_, L₂, R₂⟩
-    exact (U₁.trans U₂).mono fun w hw => by
-      rcases List.mem_append.mp hw with hw | hw
-      · exact pW_mono (by cases b <;> decide) w hw
-      · exact hw
+    exact WP.mono ih fun s₂ ⟨K₂, U₂, L₂, R₂⟩ =>
+      ⟨K₁.trans K₂, (U₁.trans U₂).mono fun _ hw => (List.mem_append.mp hw).elim id id, L₂, R₂⟩
+
+theorem sv_of_mem {base : Addr} {s t : State} (h : t.mem = s.mem) (i : Nat) : sv c base t i = sv c base s i := by
+  show wordsVal t.mem _ _ _ = _; rw [h]
+
+theorem fv_of_mem {base : Addr} {s t : State} (h : t.mem = s.mem) (i : Nat) : fv c base t i = fv c base s i := by
+  show toM _ _ (sv c base t i) = toM _ _ (sv c base s i); rw [sv_of_mem h]
+
+/-- `r11` with `m` pairs of doublings left, above the window's index `j`. -/
+theorem shr_pairs {j m : Nat} (hj : j < 65536) (hm : m < 65536) :
+    BitVec.ofNat 32 (j + m * Cfg.pairOne) >>> 16 = BitVec.ofNat 32 m := by
+  apply BitVec.eq_of_toNat_eq
+  simp only [BitVec.toNat_ushiftRight, BitVec.toNat_ofNat, Nat.shiftRight_eq_div_pow, Cfg.pairOne]
+  omega_using [hj, hm]
+
+/-- What `winDblsL`'s loop keeps with `m` pairs of doublings left, from `s₀`:
+`r11 = j + 2^16 m`, and `D` holds a Jacobian triple of `2^(2 (winW / 2 - m)) Q`. -/
+structure PairInv (c : Cfg) (base : Addr) (kk j : Nat) (Q : Point c.C) (s₀ s : State) (m : Nat) : Prop where
+  ctx : WinCtx c base kk s
+  r11 : s.gpr .r11 = BitVec.ofNat 32 (j + m * Cfg.pairOne)
+  keep : Rest (.r11 :: Mont.callClob) s₀ s
+  unch : Unch base (pW c winWr) s₀.mem s.mem
+  lt : ∀ i ∈ [DX, DY, DZ], sv c base s i < c.C.p
+  inv : InvJ c.C (fv c base s DX) (fv c base s DY) (fv c base s DZ) (dblPt Q (2 * (c.winW / 2 - m)))
+
+/-- A pair of doublings, `D` to `T` and back, and one pair fewer. -/
+theorem winPair_ok (hc : CfgOk c) (hC : Law c.C) {base : Addr} {kk j : Nat} (hj : j < 65536)
+    {Q : Point c.C} (hQ : onCurve c.C Q = true) {s₀ s : State} {m : Nat} (h1 : 1 ≤ m)
+    (hm : m ≤ c.winW / 2) (I : PairInv c base kk j Q s₀ s m) :
+    WP isa c.winPair s fun s' => PairInv c base kk j Q s₀ s' (m - 1) ∧ s'.z = decide (m - 1 = 0) := by
+  have hw : c.winW / 2 ≤ 2 := by rcases winW_cases c with h | h <;> rw [h] <;> decide
+  obtain hQm := onCurve_dblPt hC (2 * (c.winW / 2 - m)) hQ
+  rw [Cfg.winPair]
+  refine WP.seq (WP.mono (winDbl1_ok hc hC true I.ctx hQm I.lt I.inv) fun s₁ ⟨K₁, U₁, L₁, J₁⟩ => ?_)
+  obtain ctx₁ := I.ctx.next hc K₁ (by decide) U₁ (winW_winWr hc.n10)
+  refine WP.seq (WP.mono (winDbl1_ok hc hC false ctx₁ (hC.onCurve_add hQm hQm) L₁ J₁)
+    fun s₂ ⟨K₂, U₂, L₂, J₂⟩ => ?_)
+  obtain ctx₂ := ctx₁.next hc K₂ (by decide) U₂ (winW_winWr hc.n10)
+  obtain g₂ : s₂.gpr .r11 = BitVec.ofNat 32 (j + m * Cfg.pairOne) := by
+    rw [K₂.gpr _ r11_not_clob, K₁.gpr _ r11_not_clob, I.r11]
+  obtain e : j + m * Cfg.pairOne = (j + (m - 1) * Cfg.pairOne) + Cfg.pairOne := by
+    unfold Cfg.pairOne; omega_using [h1]
+  refine wp_dp (op2_imm (by decide)) fun s₃ u₃ => ?_
+  rw [dpVal, g₂, e, ← BitVec.ofNat_add_ofNat, BitVec.add_sub_cancel] at u₃
+  refine wp_mov (op2_lsr (by decide)) fun s₄ u₄ => ?_
+  rw [u₃.gpr, shr_pairs hj (by omega_using [hm, hw])] at u₄
+  refine wp_cmp (op2_imm (by decide)) fun s₅ f₅ z₅ => WP.block_nil ⟨⟨?_, ?_, ?_, ?_, ?_, ?_⟩, ?_⟩
+  · exact ctx₂.same hc (((u₃.rest (ws := [.r4, .r11]) (by decide)).trans (u₄.rest (by decide))).trans
+      (f₅.rest _)) (by decide) (by rw [f₅.mem, u₄.mem, u₃.mem])
+  · rw [f₅.gpr, u₄.other _ (by decide), u₃.gpr]
+  · exact ((((I.keep.trans (K₁.mono fun _ h => List.mem_cons_of_mem _ h)).trans
+      (K₂.mono fun _ h => List.mem_cons_of_mem _ h)).trans (u₃.rest (by decide))).trans
+      (u₄.rest (by decide))).trans (f₅.rest _)
+  · rw [f₅.mem, u₄.mem, u₃.mem]
+    exact (I.unch.trans ((U₁.trans U₂).mono fun _ hw => (List.mem_append.mp hw).elim id id)).mono
+      fun _ hw => (List.mem_append.mp hw).elim id id
+  · intro i hi
+    rw [sv_of_mem (f₅.mem.trans (u₄.mem.trans u₃.mem))]
+    exact L₂ i hi
+  · rw [fv_of_mem (f₅.mem.trans (u₄.mem.trans u₃.mem)), fv_of_mem (f₅.mem.trans (u₄.mem.trans u₃.mem)),
+      fv_of_mem (f₅.mem.trans (u₄.mem.trans u₃.mem)),
+      show 2 * (c.winW / 2 - (m - 1)) = 2 * (c.winW / 2 - m) + 2 by omega_using [h1, hm], dblPt_add,
+      dblPt.eq_2, dblPt.eq_2, dblPt.eq_1]
+    exact J₂
+  · rw [z₅, u₄.gpr, show BitVec.ofNat 32 (m - 1) - 0 = BitVec.ofNat 32 (m - 1) from BitVec.sub_zero _,
+      VG.Proof.X25519.Arm.ofNat_beq_zero (by omega_using [hm, hw])]
+
+/-- `winDblsL`: `winDbls winW` from `D`, by the loop over pairs, from
+`r11 = j < 2^16`, which it leaves. -/
+theorem winDblsL_ok (hc : CfgOk c) (hC : Law c.C) {base : Addr} {kk : Nat} {s : State} {Q : Point c.C}
+    (ctx : WinCtx c base kk s) (hQ : onCurve c.C Q = true)
+    (hlt : ∀ i ∈ [DX, DY, DZ], sv c base s i < c.C.p)
+    (hJ : InvJ c.C (fv c base s DX) (fv c base s DY) (fv c base s DZ) Q)
+    {j : Nat} (hj : j < 65536) (h11 : s.gpr .r11 = BitVec.ofNat 32 j) :
+    WP isa c.winDblsL s fun s' => Rest Mont.callClob s s' ∧ Unch base (pW c winWr) s.mem s'.mem ∧
+      (∀ i ∈ [RX, RY, RZ], sv c base s' i < c.C.p) ∧
+      ∃ X Y Z : Fe c.C, InvJ c.C X Y Z (dblPt Q c.winW) ∧ fv c base s' RX = X * Z ∧ fv c base s' RY = Y ∧
+        fv c base s' RZ = Z * Z * Z := by
+  obtain ⟨hn1, hn2⟩ : 1 ≤ c.winW / 2 ∧ c.winW / 2 ≤ 2 := by
+    rcases winW_cases c with h | h <;> rw [h] <;> decide
+  rw [Cfg.winDblsL]
+  refine WP.seq (wp_dp (op2_imm ((by decide : ∀ x < 3, encodable (BitVec.ofNat 32 (x * Cfg.pairOne)) = true)
+    _ (by omega_using [hn2]))) fun s₁ u₁ => WP.block_nil ?_)
+  rw [dpVal, h11, BitVec.ofNat_add_ofNat] at u₁
+  refine WP.seq (countLoop_ok (Inv := fun m t => PairInv c base kk j Q s t m) (n := c.winW / 2)
+    (fun m t h1 h2 I => winPair_ok hc hC hj hQ h1 h2 I) (fun t I => ?_) hn1
+    ⟨ctx.same hc (u₁.rest (ws := [.r11]) (by decide)) (by decide) u₁.mem, u₁.gpr,
+      u₁.rest (by decide), by rw [u₁.mem]; exact Unch.refl _ _ _,
+      fun i hi => by rw [sv_of_mem u₁.mem]; exact hlt i hi, by
+        rw [fv_of_mem u₁.mem, fv_of_mem u₁.mem, fv_of_mem u₁.mem, Nat.sub_self, Nat.mul_zero, dblPt.eq_1]
+        exact hJ⟩)
+  refine WP.mono (winDbls_ok hc hC (c.winW % 2) true I.ctx (onCurve_dblPt hC _ hQ) I.lt I.inv)
+    fun s' ⟨K, U, L, X, Y, Z, J, ex, ey, ez⟩ => ⟨?_, ?_, L, X, Y, Z, ?_, ex, ey, ez⟩
+  · obtain K' : Rest (.r11 :: Mont.callClob) s s' := I.keep.trans (K.mono fun _ h => List.mem_cons_of_mem _ h)
+    refine ⟨fun r hr => ?_, K'.rd, K'.wr, K'.sp⟩
+    by_cases h : r = .r11
+    · rw [h, K.gpr _ r11_not_clob, I.r11, Nat.zero_mul, Nat.add_zero, h11]
+    · exact K'.gpr r (by simp only [List.mem_cons, h, hr, or_self, not_false_eq_true])
+  · exact (I.unch.trans U).mono fun _ hw => (List.mem_append.mp hw).elim id id
+  · rwa [Nat.sub_zero, ← dblPt_add, Nat.div_add_mod] at J
+
+/-- `winDblsW`: the doublings, inline or by the loop over pairs. -/
+theorem winDblsW_ok (hc : CfgOk c) (hC : Law c.C) {base : Addr} {kk : Nat} {s : State} {Q : Point c.C}
+    (ctx : WinCtx c base kk s) (hQ : onCurve c.C Q = true)
+    (hlt : ∀ i ∈ [DX, DY, DZ], sv c base s i < c.C.p)
+    (hJ : InvJ c.C (fv c base s DX) (fv c base s DY) (fv c base s DZ) Q)
+    {j : Nat} (hj : j < 65536) (h11 : s.gpr .r11 = BitVec.ofNat 32 j) :
+    WP isa c.winDblsW s fun s' => Rest Mont.callClob s s' ∧ Unch base (pW c winWr) s.mem s'.mem ∧
+      (∀ i ∈ [RX, RY, RZ], sv c base s' i < c.C.p) ∧
+      ∃ X Y Z : Fe c.C, InvJ c.C X Y Z (dblPt Q c.winW) ∧ fv c base s' RX = X * Z ∧ fv c base s' RY = Y ∧
+        fv c base s' RZ = Z * Z * Z := by
+  unfold Cfg.winDblsW
+  split
+  · exact winDblsL_ok hc hC ctx hQ hlt hJ hj h11
+  · exact winDbls_ok hc hC c.winW true ctx hQ hlt hJ
 
 /-- `winQuad`: `R = 2^w R`, the point at infinity as `(0 : 1 : 0)`. -/
 theorem winQuad_ok (hc : CfgOk c) (hC : Law c.C) {base : Addr} {kk : Nat} {s : State}
-    (ctx : WinCtx c base kk s) {Q : Point c.C} (hQ : onCurve c.C Q = true)
+    (ctx : WinCtx c base kk s) {j : Nat} (hj : j < 65536) (h11 : s.gpr .r11 = BitVec.ofNat 32 j)
+    {Q : Point c.C} (hQ : onCurve c.C Q = true)
     (hlt : ∀ i ∈ [RX, RY, RZ], sv c base s i < c.C.p)
     (hR : Rep c.C (fv c base s RX) (fv c base s RY) (fv c base s RZ) Q) :
     WP isa c.winQuad s fun s' => Rest Mont.callClob s s' ∧ Unch base (pW c winWr) s.mem s'.mem ∧
@@ -514,7 +653,7 @@ theorem winQuad_ok (hc : CfgOk c) (hC : Law c.C) {base : Addr} {kk : Nat} {s : S
   obtain J₁ : InvJ c.C (fv c base s₁ DX) (fv c base s₁ DY) (fv c base s₁ DZ) Q :=
     InvJ.of_toJ hC hR ctx.fv_zero (V₁.trans (toJN_run _))
   -- The doublings, and back.
-  refine WP.seq (WP.mono (winDbls_ok hc hC c.winW true ctx₁ hQ L₁ J₁)
+  refine WP.seq (WP.mono (winDblsW_ok hc hC ctx₁ hQ L₁ J₁ hj (by rw [K₁.gpr _ r11_not_clob, h11]))
     fun s₂ ⟨K₂, U₂, L₂, X, Y, Z, J₂, rx₂, ry₂, rz₂⟩ => ?_)
   obtain ctx₂ := ctx₁.next hc K₂ (by decide) U₂ (winW_winWr h7)
   have hs₂ := ctx₂.scr
@@ -585,11 +724,6 @@ theorem winQuad_ok (hc : CfgOk c) (hC : Law c.C) {base : Addr} {kk : Nat} {s : S
     exact hout
 
 /-! ## The windows and the table: sizes -/
-
-theorem winW_cases (c : Cfg) : c.winW = 4 ∨ c.winW = 3 := by
-  unfold Cfg.winW; split
-  · exact Or.inl rfl
-  · exact Or.inr rfl
 
 /-- The windows cover the encoded scalar's bits, the last one in part. -/
 theorem winJ_bounds (hc : CfgOk c) : 1 ≤ c.winJ ∧ c.winJ < 256 ∧ c.winW * (c.winJ - 1) ≤ 8 * c.C.len ∧
@@ -802,11 +936,6 @@ theorem winScan_ok (hc : CfgOk c) {base : Addr} {kk : Nat} {s : State} (ctx : Wi
 /-! ## A window -/
 
 
-/-- Code that keeps `r12` and the memory keeps what the windows keep. -/
-theorem WinCtx.same {base : Addr} {k : Nat} {s s' : State} (h : WinCtx c base k s) (hc : CfgOk c)
-    {rs : List Reg} (hr : Rest rs s s') (h12 : .r12 ∉ rs) (hm : s'.mem = s.mem) : WinCtx c base k s' :=
-  h.next hc hr h12 (W := []) (by rw [hm]; exact Unch.refl _ _ _) (fun _ h => nomatch h)
-
 theorem unch_winWr_slW {base : Addr} {m m' : Mem} {l : List Nat} (hl : ∀ i ∈ l, i ∈ winWr)
     (h : Unch base (slW c l) m m') : Unch base (pW c winWr) m m' :=
   h.mono fun w hw => by
@@ -853,7 +982,7 @@ theorem winStep_ok (hc : CfgOk c) (hC : Law c.C) {base : Addr} {P : Point c.C} (
   obtain k₁ : Rest [.r11] s s₁ := u₁.rest (by simp)
   obtain ctx₁ := I.ctx.same hc k₁ (by decide) u₁.mem
   -- `R = 2^w R`.
-  refine WP.seq (WP.mono (winQuad_ok hc hC ctx₁ hQ
+  refine WP.seq (WP.mono (winQuad_ok hc hC ctx₁ (by omega_using [hjn, hJ]) u₁.gpr hQ
     (fun i hi => by show wordsVal s₁.mem _ _ _ < _; rw [u₁.mem]; exact I.lt i hi)
     (by show Rep _ (toM _ _ (wordsVal s₁.mem _ _ _)) (toM _ _ (wordsVal s₁.mem _ _ _))
           (toM _ _ (wordsVal s₁.mem _ _ _)) _
