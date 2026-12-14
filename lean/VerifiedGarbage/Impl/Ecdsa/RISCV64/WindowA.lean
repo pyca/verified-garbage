@@ -137,6 +137,24 @@ def mulFn : Prog isa :=
   .seq (body c dbl) (.block (ldAt .ra .s0 (c.mulSave + 16) ++ ldAt .s1 .s0 (c.mulSave + 8) ++
     ldAt .s0 .s0 c.mulSave))
 
+/-- `n4` times `ori t0, t0, 0` (4 bytes) and `n2` times `addi t0, t0, 0` (2 bytes, compressed):
+padding that changes nothing, to place the code after it. -/
+def pad (n4 n2 : Nat) : List Instr :=
+  List.replicate n4 (.logicImm .or .t0 .t0 0) ++ List.replicate n2 (.addi .t0 .t0 0)
+
+/-- `bodyA`, the windows' loop `4 n4 + 2 n2` bytes past the 64-byte boundary (`pad`). -/
+def bodyP (n4 n2 : Nat) : Prog isa :=
+  .seq (build c) <|
+  .seq (.block (copyPt c (c.pt RX RY RZ) (c.pt ZERO ONEP ZERO) ++ [.li ctr (windows c)]))
+    (.seq (.block [.align 6]) (.seq (.block (pad n4 n2)) (.loop (step c dbl) more)))
+
+/-- `mulFn` with `bodyP`. -/
+def mulFnP (n4 n2 : Nat) : Prog isa :=
+  .seq (.block (sdAt .s0 .a0 c.mulSave ++ sdAt .s1 .a0 (c.mulSave + 8) ++ sdAt .ra .a0 (c.mulSave + 16) ++
+    [.addi .s0 .a0 0])) <|
+  .seq (bodyP c dbl n4 n2) (.block (ldAt .ra .s0 (c.mulSave + 16) ++ ldAt .s1 .s0 (c.mulSave + 8) ++
+    ldAt .s0 .s0 c.mulSave))
+
 /-- `mulFn` with the windows' loop aligned (`bodyA`). -/
 def mulFnA : Prog isa :=
   .seq (.block (sdAt .s0 .a0 c.mulSave ++ sdAt .s1 .a0 (c.mulSave + 8) ++ sdAt .ra .a0 (c.mulSave + 16) ++

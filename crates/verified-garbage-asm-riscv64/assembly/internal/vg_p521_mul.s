@@ -720,6 +720,9 @@ vg_p521_mul:
 	sd t0, 1280(s0)
 	addi s1, zero, 144
 	.p2align 6
+	ori t0, t0, 0
+	ori t0, t0, 0
+	addi t0, t0, 0
 21:
 	addi s1, s1, -1
 	srli t0, s1, 4

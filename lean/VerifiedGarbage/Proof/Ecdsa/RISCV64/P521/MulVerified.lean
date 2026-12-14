@@ -851,6 +851,8 @@ theorem body_ok (hL : Law W) {base : Addr} {s : State} (hp : WPre base s) :
     · show Tight (wordsVal _ _ (c.sl RY) 9); rw [ry]; exact hK₁.to
     · show Tight (wordsVal _ _ (c.sl RZ) 9); rw [rz]; exact tight_zero
   rw [wp_align]
+  refine WP.seq (WP.mono (wp_nops (WindowA.Cfg.pad 2 1) (by decide) s₃) fun s₃' (e₃' : s₃' = s₃) => ?_)
+  subst s₃'
   refine countLoop_ok (Inv := fun j s' => WInv base s₃ s' (qOf base s) (wordsVal s.mem base (c.sl K) 9) j)
     (n := 144) (fun j s' hi => hi.ctr) (fun j s' h1 h2 hi => step_ok hL hP h1 h2 hi) (fun s' hi => ?_)
     (by decide) (by decide) hI

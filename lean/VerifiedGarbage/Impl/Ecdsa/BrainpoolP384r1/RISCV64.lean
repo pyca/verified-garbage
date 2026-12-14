@@ -35,7 +35,7 @@ def brainpoolp384r1 : Cfg :=
 
 /-- `vg_brainpoolp384r1_mul`, by four-bit windows with the Jacobian doubling for
 any `a` (`Impl/Ecdsa/RISCV64/WindowA.lean`), the table's additions in a loop and the
-windows' loop aligned to 64 bytes (`mulFnA`). -/
-def mulBrainpoolP384r1 : Prog isa := WindowA.Cfg.mulFnA brainpoolp384r1 Impl.Weierstrass.dblJa
+windows' loop 42 bytes past a 64-byte boundary (`mulFnP`), where it was when they were unrolled. -/
+def mulBrainpoolP384r1 : Prog isa := WindowA.Cfg.mulFnP brainpoolp384r1 Impl.Weierstrass.dblJa 10 1
 
 end VG.Impl.Ecdsa.RISCV64

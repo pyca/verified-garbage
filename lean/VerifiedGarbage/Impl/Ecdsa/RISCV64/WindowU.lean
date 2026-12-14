@@ -92,12 +92,12 @@ def step : Prog isa :=
   .seq (addPt (c.pt RX RY RZ) (c.pt c.EX c.EY c.EZ) (c.pt TX TY TZ))
     (.block (copyPt c (c.pt RX RY RZ) (c.pt TX TY TZ)))
 
-/-- The body: the table, `R = O`, then the windows, their loop aligned to 64 bytes
-(`.p2align 6`), which the table's loop moves. -/
+/-- The body: the table, `R = O`, then the windows, their loop 10 bytes past a 64-byte boundary
+(`.p2align 6`, then `WindowA.Cfg.pad 2 1`), where it was when the table's additions were unrolled. -/
 def body : Prog isa :=
   .seq build <|
   .seq (.block (copyPt c (c.pt RX RY RZ) (c.pt ZERO UONE ZERO) ++ [.li ctr (windows c)]))
-    (.seq (.block [.align 6]) (.loop step more))
+    (.seq (.block [.align 6]) (.seq (.block (WindowA.Cfg.pad 2 1)) (.loop step more)))
 
 /-- `UC = v 2⁶⁴ʲ`, for `v < 2¹¹`: zero copied in, then the word `j`. -/
 def setC (j : Nat) (v : List Instr) : List Instr :=

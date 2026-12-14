@@ -4,6 +4,9 @@ public import VerifiedGarbage.TCB.Registration
 public import VerifiedGarbage.TCB.RISCV64.Target
 public import VerifiedGarbage.Proof.Framework.Semantics
 public import VerifiedGarbage.Proof.Framework.RelCT
+import VerifiedGarbage.Proof.Framework.RISCV64.Steps
+import VerifiedGarbage.Proof.Framework.RISCV64.Exec
+import VerifiedGarbage.Proof.Framework.RISCV64.ByteLoad
 
 /-! # Alignment padding before code (RISC-V)
 
@@ -75,5 +78,19 @@ theorem publicOut_align {A : Abi isa} {sig : Sig} {o : PublicOut sig} {c : Prog 
   unfold PublicOut.Of at *
   rw [exec_align_seq]
   exact h
+
+/-- Padding of `ori t0, t0, 0` (4 bytes) and `addi t0, t0, 0` (2 bytes, compressed) leaves the
+state as it is. -/
+theorem wp_nops : ∀ (l : List Instr), (∀ i ∈ l, i = .logicImm .or .t0 .t0 0 ∨ i = .addi .t0 .t0 0) →
+    ∀ s, WP isa (.block l) s (· = s)
+  | [], _, s => WP.block_nil rfl
+  | i :: l, h, s => by
+    rcases h i List.mem_cons_self with rfl | rfl
+    · refine Steps.WP.cons (exec_logicImm (by decide)) ?_
+      simp only [BitVec.ofInt_ofNat, BitVec.or_zero, ByteLoad.write_self]
+      exact wp_nops l (fun j hj => h j (List.mem_cons_of_mem _ hj)) s
+    · refine Steps.WP.cons (exec_addi (by decide)) ?_
+      simp only [BitVec.ofInt_ofNat, BitVec.add_zero, ByteLoad.write_self]
+      exact wp_nops l (fun j hj => h j (List.mem_cons_of_mem _ hj)) s
 
 end VG.RISCV64

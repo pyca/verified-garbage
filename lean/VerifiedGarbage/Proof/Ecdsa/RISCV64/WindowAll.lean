@@ -1212,6 +1212,23 @@ theorem bodyA_ok (Kt : Kit) (hL : Law Kt.c.C) {base : Addr} {s : State} (hp : WP
     | seq h3 h4 =>
       exact ⟨_, _, .seq h1 (.seq h3 ((congrFun (congrFun (congrFun exec_align_seq _) _) _).mpr h4)), hq⟩
 
+/-- `body_ok`, the windows' loop placed by `.p2align 6` and the padding `Cfg.pad n4 n2`. -/
+theorem bodyP_ok (Kt : Kit) (hL : Law Kt.c.C) {base : Addr} {s : State} (hp : WPre Kt.c base s) (n4 n2 : Nat) :
+    WP isa (Cfg.bodyP Kt.c Kt.dbl n4 n2) s fun s' => Kc s s' ∧ Unch base (bodyW Kt.c) s.mem s'.mem ∧
+      PtOk Kt.c base s' (Kt.c.pt RX RY RZ) (mul (wordsVal s.mem base (Kt.c.sl K) Kt.c.n) (qOf Kt.c base s)) := by
+  obtain ⟨t, s', he, hq⟩ := Kt.body_ok hL hp
+  rw [Cfg.body, Cfg.bodyOf] at he
+  cases he with
+  | seq h1 h2 =>
+    cases h2 with
+    | seq h3 h4 =>
+      obtain ⟨tp, sp, hpd, rfl⟩ := wp_nops (Cfg.pad n4 n2) (fun i hi => by
+        simp only [Cfg.pad, List.mem_append, List.mem_replicate] at hi
+        rcases hi with ⟨-, rfl⟩ | ⟨-, rfl⟩
+        · exact .inl rfl
+        · exact .inr rfl) _
+      exact ⟨_, _, .seq h1 (.seq h3 ((congrFun (congrFun (congrFun exec_align_seq _) _) _).mpr (.seq hpd h4))), hq⟩
+
 /-- `body_ok`, the table's additions unrolled. -/
 theorem bodyU_ok (Kt : Kit) (hL : Law Kt.c.C) {base : Addr} {s : State} (hp : WPre Kt.c base s) :
     WP isa (Cfg.bodyU Kt.c Kt.dbl) s fun s' => Kc s s' ∧ Unch base (bodyW Kt.c) s.mem s'.mem ∧

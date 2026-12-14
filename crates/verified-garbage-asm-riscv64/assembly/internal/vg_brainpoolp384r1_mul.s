@@ -453,6 +453,17 @@ vg_brainpoolp384r1_mul:
 	sd t0, 872(s0)
 	addi s1, zero, 96
 	.p2align 6
+	ori t0, t0, 0
+	ori t0, t0, 0
+	ori t0, t0, 0
+	ori t0, t0, 0
+	ori t0, t0, 0
+	ori t0, t0, 0
+	ori t0, t0, 0
+	ori t0, t0, 0
+	ori t0, t0, 0
+	ori t0, t0, 0
+	addi t0, t0, 0
 21:
 	addi s1, s1, -1
 	srli t0, s1, 4
