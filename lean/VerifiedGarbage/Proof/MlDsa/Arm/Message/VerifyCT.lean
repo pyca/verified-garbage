@@ -168,7 +168,7 @@ theorem cachedBody_tr {n : String} {c : Prog isa} (hV : VerifyFn p prepared c) :
       (.seq (muHash (.slot fRnd)) (.seq (.block (setArgs verifyArgs)) (.call n c)))
       fun a b => a.gpr .r7 = b.gpr .r7 ∧ a.sp = b.sp := by
   have mh := muHash_tr_of (I := verifyI p) (Φ := fun L m _ => COk p prepared L m) (G := TrSide) (tr := .slot fRnd)
-    (fun _ _ _ h => h.trSide) (by decide) rfl (fun L => L.rnd) (fun _ _ _ _ hL hc => hc.trV hL)
+    (fun _ _ _ h => h.trSide) (by decide) (fun L => L.rnd) (fun _ _ _ _ hL hc => hc.trV hL)
     fun _ hL h => h.side hL
   have mh' := two_wp (I := verifyI p) (Φ := fun L m _ => COk p prepared L m)
     (Ψ := fun L m t => COk p prepared L m ∧ VMuOk p L m t) mh fun L g m₀ t hL hc hφ =>

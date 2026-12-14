@@ -66,9 +66,16 @@ theorem block_r7_tr {is : List Instr} (h : ∀ i ∈ is, R7Only i) {P : State �
 
 theorem arg_r7 (d : Reg) (hd : d ≠ .r7) (a : Arg) : ∀ i ∈ a.mov d, R7Only i := by
   intro i hi
-  cases a <;> simp only [Arg.mov, List.mem_cons, List.not_mem_nil, or_false] at hi <;>
-    (try rcases hi with rfl | rfl) <;> (try subst hi) <;>
-    exact ⟨fun s₁ s₂ h => by simp [addrs, h], by simpa [clobbers, dstOf] using hd⟩
+  cases a with
+  | r3 =>
+    by_cases h3 : d = .r3
+    · subst h3; simp [Arg.mov] at hi
+    · rw [Arg.mov_r3 h3, List.mem_singleton] at hi; subst hi
+      exact ⟨fun s₁ s₂ _ => by simp [addrs], by simpa [clobbers, dstOf] using hd⟩
+  | _ =>
+    simp only [Arg.mov, List.mem_cons, List.not_mem_nil, or_false] at hi <;>
+      (try rcases hi with rfl | rfl) <;> (try subst hi) <;>
+      exact ⟨fun s₁ s₂ h => by simp [addrs, h], by simpa [clobbers, dstOf] using hd⟩
 
 theorem setArgs_r7 {as : List (Reg × Arg)} (h : argsOk as = true) : ∀ i ∈ setArgs as, R7Only i := by
   induction as with
@@ -347,6 +354,27 @@ theorem ksqz_tr {Φ : Lay → Mem → State → Prop} : RelCT isa (Two I Φ) ksq
 
 /-! ## `μ` and `tr` -/
 
+/-- A call of code whose runs from the states it is called in leak the same. -/
+theorem call_of_tr {n : String} {c : Prog isa} {P P' : State → State → Prop}
+    (ct : RelCT isa P' c (fun _ _ => True)) (hp : ∀ s t, P s t → P' s.callEntry t.callEntry) :
+    RelCT isa P (.call n c) (fun _ _ => True) := by
+  intro s t tr1 tr2 u v h e1 e2
+  cases e1 with
+  | call p1 b1 q1 =>
+    cases e2 with
+    | call p2 b2 q2 =>
+      rw [call_callEntry, Option.some.injEq] at p1 p2
+      subst p1 p2
+      obtain ⟨trace, _⟩ := ct _ _ _ _ _ _ (hp _ _ h) b1 b2
+      exact ⟨by simpa only [isa, List.map_nil, List.nil_append, List.append_nil] using trace, trivial⟩
+
+/-- The store and the load of the return address of `muBody`'s call. -/
+theorem raStr_r7 : ∀ i ∈ ([.str .lr .r7 oRA] : List Instr), R7Only i := fun i hi => by
+  rw [List.mem_singleton] at hi; subst hi; exact ⟨fun s₁ s₂ h => by simp [addrs, h], by simp [clobbers, dstOf]⟩
+
+theorem raLdr_r7 : ∀ i ∈ ([.ldr .lr .r7 oRA] : List Instr), R7Only i := fun i hi => by
+  rw [List.mem_singleton] at hi; subst hi; exact ⟨fun s₁ s₂ h => by simp [addrs, h], by simp [clobbers, dstOf]⟩
+
 /-- The position after the context string. -/
 abbrev qCtx (L : Lay) : Nat := (66 + L.ctxLen.toNat) % 136
 /-- The position after the message. -/
@@ -355,7 +383,7 @@ abbrev qMsg (L : Lay) : Nat := (qCtx L + L.len.toNat) % 136
 /-- `muHash`, with where `tr` is following from a property `G` of the layout
 that the runs have (a cached `tr` in an argument). -/
 theorem muHash_tr_of {Φ : Lay → Mem → State → Prop} {G : Lay → Prop} {tr : Arg}
-    (hG : ∀ L m t, Φ L m t → G L) (hok : tr.ok = true) (hret : tr.isRet = false) (trp : Lay → BitVec 32)
+    (hG : ∀ L m t, Φ L m t → G L) (hok : tr.ok = true) (trp : Lay → BitVec 32)
     (htr : ∀ (L : Lay) g m (t : State), L.Ok → Ctx L g m t → tr.val t = trp L)
     (hs : ∀ L : Lay, L.Ok → G L → (trp L).toNat + 64 ≤ 2 ^ 32 ∧
       (∃ R ∈ L.rd ++ L.wr, Within ⟨State.addr (trp L), 64⟩ R) ∧
@@ -364,17 +392,41 @@ theorem muHash_tr_of {Φ : Lay → Mem → State → Prop} {G : Lay → Prop} {t
     RelCT isa (Two I Φ) (muHash tr) fun _ _ => True := by
   -- The relation keeps only the position in `r0`.
   let Ψ : (Lay → Nat) → Lay → Mem → State → Prop := fun q L _ t => (t.gpr .r0).toNat = q L
-  have z := two_wp (I := I) (Φ := Φ) (Ψ := fun L _ _ => G L) zeroSt_tr
-    fun L g m₀ t hL hc hφ => WP.mono (zeroSt_ok hL hc) fun t' ⟨hc', _⟩ => ⟨hc', hG L m₀ t hφ⟩
-  have a1 := two_wp (I := I) (Ψ := Ψ fun _ => 64)
-    (kabs_tr_of (Φ := fun L _ _ => G L) (absOk hok rfl rfl hret rfl) trp (fun _ => 64)
-      (fun _ => 0) (fun L g m t hL hc _ => ⟨htr L g m t hL hc, rfl, rfl⟩)
-      fun L _ _ hL hg => ⟨by decide, by decide, (hs L hL hg).1, (hs L hL hg).2.1, (hs L hL hg).2.2.1,
-        (hs L hL hg).2.2.2.1, (hs L hL hg).2.2.2.2⟩)
-    fun L g m₀ t hL hc hg => by
-      obtain ⟨a, b, c, d, e⟩ := hs L hL hg
-      exact WP.mono (kabs_ok hL hc (src := tr) (len := .imm 64) (pos := .imm 0) (n := 64) (q := 0)
-        (absOk hok rfl rfl hret rfl) (htr L g m₀ t hL hc) rfl rfl (by decide)
+  -- `tr` in `r3`.
+  let T : Lay → Mem → State → Prop := fun L _ t => G L ∧ t.gpr .r3 = trp L
+  have mv := two_wp (I := I) (Φ := Φ) (Ψ := T) (block_r7_tr (arg_r7 .r3 (by decide) tr) fun _ _ h => h.r7.1)
+    fun L g m₀ t hL hc hφ => WP.mono (Arg.mov_ok .r3 (by decide) tr hok t (hc.xOk hL)) fun t1 ⟨e1, o1⟩ =>
+      ⟨hc.regs o1.rd o1.wr o1.sp o1.mem fun r hr hl => o1.gpr r (not_pres hr hl _), hG L m₀ t hφ,
+        by rw [e1, htr L g m₀ t hL hc]⟩
+  refine RelCT.seq mv (call_of_tr (P' := Two I T) ?_ fun a b h => ?_)
+  rotate_left
+  · obtain ⟨L, g₁, g₂, m₁, m₂, hL, hi, c₁, c₂, φ₁, φ₂⟩ := h
+    have ce : ∀ {g m} {t : State}, Ctx L g m t → Ctx L g m t.callEntry := fun hc =>
+      hc.regs rfl rfl rfl rfl fun r hr hl => State.callEntry_gpr _ (not_pres hr hl _ (by decide))
+    exact ⟨L, g₁, g₂, m₁, m₂, hL, hi, ce c₁, ce c₂,
+      ⟨φ₁.1, by rw [State.callEntry_gpr _ (by decide)]; exact φ₁.2⟩,
+      ⟨φ₂.1, by rw [State.callEntry_gpr _ (by decide)]; exact φ₂.2⟩⟩
+  -- The return address to `X + 948`.
+  have sv := two_wp (I := I) (Φ := T) (Ψ := T) (block_r7_tr raStr_r7 fun _ _ h => h.r7.1)
+    fun L g m₀ t hL hc hφ => by
+      have hra : State.addr (t.gpr .r7 + BitVec.ofNat 32 oRA) = L.X + BitVec.ofNat 64 948 := by
+        rw [hc.r7]; exact hL.xo (by decide)
+      refine wp_str (by decide) (by rw [hra, hc.wr]; exact hL.inW (by decide)) fun t0 m0 => wp_nil ?_
+      rw [hra] at m0
+      exact ⟨hc.keepRA hL m0.rd m0.wr m0.sp (fun r _ _ => by rw [m0.gpr]) (by
+          rw [m0.mem]; exact (Frame.refl _ _).writeW (List.mem_singleton_self _) _ (Region.contains_self _ _)),
+        hφ.1, by rw [m0.gpr]; exact hφ.2⟩
+  have z := two_wp (I := I) (Φ := T) (Ψ := T) zeroSt_tr fun L g m₀ t hL hc hφ =>
+    WP.mono (zeroSt_ok hL hc) fun t' ⟨hc', _, _, e3⟩ => ⟨hc', hφ.1, by rw [e3]; exact hφ.2⟩
+  have a1 := two_wp (I := I) (Φ := T) (Ψ := Ψ fun _ => 64)
+    (kabs_tr_of (Φ := T) (src := .r3) (len := .imm 64) (pos := .imm 0) (absOk rfl rfl rfl rfl rfl rfl) trp
+      (fun _ => 64) (fun _ => 0) (fun L g m t hL hc hφ => ⟨hφ.2, rfl, rfl⟩)
+      fun L _ _ hL hφ => ⟨by decide, by decide, (hs L hL hφ.1).1, (hs L hL hφ.1).2.1, (hs L hL hφ.1).2.2.1,
+        (hs L hL hφ.1).2.2.2.1, (hs L hL hφ.1).2.2.2.2⟩)
+    fun L g m₀ t hL hc hφ => by
+      obtain ⟨a, b, c, d, e⟩ := hs L hL hφ.1
+      exact WP.mono (kabs_ok hL hc (src := .r3) (len := .imm 64) (pos := .imm 0) (n := 64) (q := 0)
+        (absOk rfl rfl rfl rfl rfl rfl) hφ.2 rfl rfl (by decide)
         (by decide) a b c d e) fun t' ⟨hc', _, _, hx⟩ => ⟨hc', hx⟩
   have hdr : ∀ L : Lay, L.Ok → 64 < 136 ∧ 2 < 2 ^ 32 ∧ (L.X32 + BitVec.ofNat 32 944).toNat + 2 ≤ 2 ^ 32 ∧
       (∃ R ∈ L.rd ++ L.wr, Within ⟨State.addr (L.X32 + BitVec.ofNat 32 944), 2⟩ R) ∧
@@ -388,13 +440,13 @@ theorem muHash_tr_of {Φ : Lay → Mem → State → Prop} {G : Lay → Prop} {t
       Offset.disjoint L.X (d := 944) (n := 2) (e := 200) (k := 640) (by omega_arith) (by omega_arith) (by omega_arith),
       hL.stk_x (by omega_arith)⟩
   have a2 := two_wp (I := I) (Φ := Ψ fun _ => 64) (Ψ := Ψ fun _ => 66)
-    (kabs_tr (src := .off oHdr) (len := .imm 2) (pos := .imm 64) (absOk rfl rfl rfl rfl rfl)
+    (kabs_tr (src := .off oHdr) (len := .imm 2) (pos := .imm 64) (absOk rfl rfl rfl rfl rfl rfl)
       (fun L => L.X32 + BitVec.ofNat 32 944) (fun _ => 2) (fun _ => 64)
       (fun L g m t _ hc _ => ⟨by rw [hc.off]; rfl, rfl, rfl⟩) hdr)
     fun L g m₀ t hL hc _ => by
       obtain ⟨a, b, c, d, e, f, k⟩ := hdr L hL
       exact WP.mono (kabs_ok hL hc (src := .off oHdr) (len := .imm 2) (pos := .imm 64) (n := 2) (q := 64)
-        (absOk rfl rfl rfl rfl rfl) (by rw [hc.off]; rfl) rfl rfl a b c d e f k)
+        (absOk rfl rfl rfl rfl rfl rfl) (by rw [hc.off]; rfl) rfl rfl a b c d e f k)
         fun t' ⟨hc', _, _, hx⟩ => ⟨hc', hx⟩
   have ctxS : ∀ L : Lay, L.Ok → 66 < 136 ∧ L.ctxLen.toNat < 2 ^ 32 ∧ L.ctx.toNat + L.ctxLen.toNat ≤ 2 ^ 32 ∧
       (∃ R ∈ L.rd ++ L.wr, Within ⟨State.addr L.ctx, L.ctxLen.toNat⟩ R) ∧
@@ -405,14 +457,14 @@ theorem muHash_tr_of {Φ : Lay → Mem → State → Prop} {G : Lay → Prop} {t
       by have := hL.x_r hL.xCtx (e := 0) (k := 200) (by decide); simpa only [x0] using this.symm,
       (hL.x_r hL.xCtx (e := 200) (k := 640) (by decide)).symm, hL.kCtx⟩
   have a3 := two_wp (I := I) (Φ := Ψ fun _ => 66) (Ψ := Ψ qCtx)
-    (kabs_tr (src := .slot fCtx) (len := .slot fCtxLen) (pos := .imm 66) (absOk rfl rfl rfl rfl rfl)
+    (kabs_tr (src := .slot fCtx) (len := .slot fCtxLen) (pos := .imm 66) (absOk rfl rfl rfl rfl rfl rfl)
       (fun L => L.ctx) (fun L => L.ctxLen.toNat) (fun _ => 66)
       (fun L g m t hL hc _ => ⟨by rw [hc.slotV hL (f := fCtx) (j := 3) rfl (by omega_arith)]; rfl,
         by rw [hc.slotV hL (f := fCtxLen) (j := 4) rfl (by omega_arith), ofNat_toNat32]; rfl, rfl⟩) ctxS)
     fun L g m₀ t hL hc _ => by
       obtain ⟨a, b, c, d, e, f, k⟩ := ctxS L hL
       exact WP.mono (kabs_ok hL hc (src := .slot fCtx) (len := .slot fCtxLen) (pos := .imm 66) (q := 66)
-        (absOk rfl rfl rfl rfl rfl) (by rw [hc.slotV hL (f := fCtx) (j := 3) rfl (by omega_arith)]; rfl)
+        (absOk rfl rfl rfl rfl rfl rfl) (by rw [hc.slotV hL (f := fCtx) (j := 3) rfl (by omega_arith)]; rfl)
         (by rw [hc.slotV hL (f := fCtxLen) (j := 4) rfl (by omega_arith), ofNat_toNat32]; rfl) rfl a b c d e f k)
         fun t' ⟨hc', _, _, hx⟩ => ⟨hc', hx⟩
   have msgS : ∀ L : Lay, L.Ok → qCtx L < 136 ∧ L.len.toNat < 2 ^ 32 ∧ L.msg.toNat + L.len.toNat ≤ 2 ^ 32 ∧
@@ -424,14 +476,14 @@ theorem muHash_tr_of {Φ : Lay → Mem → State → Prop} {G : Lay → Prop} {t
       by have := hL.x_r hL.xMsg (e := 0) (k := 200) (by decide); simpa only [x0] using this.symm,
       (hL.x_r hL.xMsg (e := 200) (k := 640) (by decide)).symm, hL.kMsg⟩
   have a4 := two_wp (I := I) (Φ := Ψ qCtx) (Ψ := Ψ qMsg)
-    (kabs_tr (src := .slot fMsg) (len := .slot fLen) (pos := .ret) (absOk rfl rfl rfl rfl rfl)
+    (kabs_tr (src := .slot fMsg) (len := .slot fLen) (pos := .ret) (absOk rfl rfl rfl rfl rfl rfl)
       (fun L => L.msg) (fun L => L.len.toNat) qCtx
       (fun L g m t hL hc hφ => ⟨by rw [hc.slotV hL (f := fMsg) (j := 1) rfl (by omega_arith)]; rfl,
         by rw [hc.slotV hL (f := fLen) (j := 2) rfl (by omega_arith), ofNat_toNat32]; rfl, ofNat_toNat_eq32 hφ⟩) msgS)
     fun L g m₀ t hL hc hφ => by
       obtain ⟨a, b, c, d, e, f, k⟩ := msgS L hL
       exact WP.mono (kabs_ok hL hc (src := .slot fMsg) (len := .slot fLen) (pos := .ret)
-        (absOk rfl rfl rfl rfl rfl) (by rw [hc.slotV hL (f := fMsg) (j := 1) rfl (by omega_arith)]; rfl)
+        (absOk rfl rfl rfl rfl rfl rfl) (by rw [hc.slotV hL (f := fMsg) (j := 1) rfl (by omega_arith)]; rfl)
         (by rw [hc.slotV hL (f := fLen) (j := 2) rfl (by omega_arith), ofNat_toNat32]; rfl) (ofNat_toNat_eq32 hφ)
         a b c d e f k) fun t' ⟨hc', _, _, hx⟩ => ⟨hc', hx⟩
   have pd := kpad_tr (I := I) (Φ := Ψ qMsg) (pos := .ret) (padOk rfl) qMsg
@@ -439,16 +491,21 @@ theorem muHash_tr_of {Φ : Lay → Mem → State → Prop} {G : Lay → Prop} {t
   have pd' := two_wp (I := I) (Φ := Ψ qMsg) (Ψ := fun _ _ _ => True) pd
     fun L g m₀ t hL hc hφ => WP.mono (kpad_ok hL hc (pos := .ret) (padOk rfl) (ofNat_toNat_eq32 hφ)
       (Nat.mod_lt _ (by decide))) fun t' ⟨hc', _⟩ => ⟨hc', trivial⟩
-  exact RelCT.seq z (a1.seq (a2.seq (a3.seq (a4.seq (pd'.seq ksqz_tr)))))
+  have sq := two_wp (I := I) (Φ := fun _ _ _ => True) (Ψ := fun _ _ _ => True) ksqz_tr
+    fun L g m₀ t hL hc _ => WP.mono (ksqz_ok hL hc) fun t' ⟨hc', _⟩ => ⟨hc', trivial⟩
+  have ld : RelCT isa (Two I fun _ _ _ => True) (.block [.ldr .lr .r7 oRA]) fun _ _ => True :=
+    block_r7_tr raLdr_r7 fun _ _ h => h.r7.1
+  unfold muBody
+  exact RelCT.seq sv (RelCT.seq z (a1.seq (a2.seq (a3.seq (a4.seq (pd'.seq (sq.seq ld)))))))
 
 theorem muHash_tr {Φ : Lay → Mem → State → Prop} {tr : Arg}
-    (hok : tr.ok = true) (hret : tr.isRet = false) (trp : Lay → BitVec 32)
+    (hok : tr.ok = true) (trp : Lay → BitVec 32)
     (htr : ∀ (L : Lay) g m (t : State), L.Ok → Ctx L g m t → tr.val t = trp L)
     (hs : ∀ L : Lay, L.Ok → (trp L).toNat + 64 ≤ 2 ^ 32 ∧ (∃ R ∈ L.rd ++ L.wr, Within ⟨State.addr (trp L), 64⟩ R) ∧
       Region.Disjoint ⟨State.addr (trp L), 64⟩ ⟨L.ST, 200⟩ ∧ Region.Disjoint ⟨State.addr (trp L), 64⟩ ⟨L.KS, 640⟩ ∧
       L.STK.Disjoint ⟨State.addr (trp L), 64⟩) :
     RelCT isa (Two I Φ) (muHash tr) fun _ _ => True :=
-  muHash_tr_of (G := fun _ => True) (fun _ _ _ _ => trivial) hok hret trp htr fun L hL _ => hs L hL
+  muHash_tr_of (G := fun _ => True) (fun _ _ _ _ => trivial) hok trp htr fun L hL _ => hs L hL
 
 end
 

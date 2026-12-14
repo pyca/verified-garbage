@@ -183,6 +183,7 @@ def _root_.VG.Impl.MlDsa.Arm.Message.Arg.val (s : State) : Arg → BitVec 32
   | .off o => s.gpr .r7 + BitVec.ofNat 32 o
   | .imm v => BitVec.ofNat 32 v
   | .ret => s.gpr .r0
+  | .r3 => s.gpr .r3
 
 /-- A slot within the 1 KiB, an offset or an immediate the instructions take. -/
 def _root_.VG.Impl.MlDsa.Arm.Message.Arg.ok : Arg → Bool
@@ -191,10 +192,18 @@ def _root_.VG.Impl.MlDsa.Arm.Message.Arg.ok : Arg → Bool
   | .off o => decide (o < 65536)
   | .imm v => decide (v < 65536)
   | .ret => true
+  | .r3 => true
 
 def _root_.VG.Impl.MlDsa.Arm.Message.Arg.isRet : Arg → Bool
   | .ret => true
   | _ => false
+
+def _root_.VG.Impl.MlDsa.Arm.Message.Arg.isR3 : Arg → Bool
+  | .r3 => true
+  | _ => false
+
+theorem Arg.mov_r3 {d : Reg} (hd : d ≠ .r3) : Arg.mov d .r3 = [.mov d (.reg .r3)] := by
+  cases d <;> first | rfl | exact absurd rfl hd
 
 /-- The slots of the 1 KiB are readable. -/
 abbrev XOk (s : State) : Prop :=
@@ -225,24 +234,32 @@ theorem Arg.mov_ok (d : Reg) (hd : d ≠ .r7) (a : Arg) (ha : a.ok = true) (s : 
     simp only [Arg.ok, decide_eq_true_eq] at ha
     exact wp_movw fun s1 o1 e1 => wp_nil ⟨by rw [e1, setWidth_ofNat16 ha]; rfl, o1⟩
   | ret => exact wp_movReg fun s1 o1 e1 => wp_nil ⟨e1, o1⟩
+  | r3 =>
+    by_cases h3 : d = .r3
+    · subst h3; exact wp_nil ⟨rfl, Only.refl _ _⟩
+    · rw [Arg.mov_r3 h3]; exact wp_movReg fun s1 o1 e1 => wp_nil ⟨e1, o1⟩
 
 /-- Distinct registers but `r7`, each argument fit for its instructions,
-and `r0` read only before it is written. -/
+and `r0` and `r3` read only before they are written. -/
 def argsOk : List (Reg × Arg) → Bool
   | [] => true
   | (d, a) :: as => a.ok && d != .r7 &&
-      as.all (fun da => da.1 != d && (d != .r0 || !da.2.isRet)) && argsOk as
+      as.all (fun da => da.1 != d && (d != .r0 || !da.2.isRet) && (d != .r3 || !da.2.isR3)) && argsOk as
 
 /-- The value of an argument is the same after a move into another register
-(not `r7`, and not `r0` if the argument is `r0`). -/
+(not `r7`, and not `r0` or `r3` if the argument is that register). -/
 theorem Arg.val_only {d : Reg} (hd : d ≠ .r7) {s s1 : State} (o : Only [d] s s1) (a : Arg)
-    (ha : d ≠ .r0 ∨ a.isRet = false) : a.val s1 = a.val s := by
+    (ha : d ≠ .r0 ∨ a.isRet = false) (hb : d ≠ .r3 ∨ a.isR3 = false) : a.val s1 = a.val s := by
   have h7 : s1.gpr .r7 = s.gpr .r7 := o.gpr _ (by simp only [List.mem_singleton]; exact fun h => hd h.symm)
   cases a with
   | ret =>
     simp only [Arg.isRet, Bool.true_eq_false, or_false] at ha
     simp only [Arg.val]
     exact o.gpr _ (by simp only [List.mem_singleton]; exact fun h => ha h.symm)
+  | r3 =>
+    simp only [Arg.isR3, Bool.true_eq_false, or_false] at hb
+    simp only [Arg.val]
+    exact o.gpr _ (by simp only [List.mem_singleton]; exact fun h => hb h.symm)
   | _ => simp only [Arg.val, h7, o.mem]
 
 theorem XOk.only {d : Reg} (hd : d ≠ .r7) {s s1 : State} (o : Only [d] s s1) (h : XOk s) : XOk s1 := by
@@ -265,8 +282,9 @@ theorem setArgs_ok : ∀ (as : List (Reg × Arg)), argsOk as = true → ∀ s : 
     · rcases List.mem_cons.mp hda with rfl | hda
       · rw [o2.gpr _ (fun hm => by
           obtain ⟨x, hx', hx''⟩ := List.mem_map.mp hm
-          exact (hall x hx').1 hx''), h1]
-      · rw [h2 da hda, Arg.val_only hd o1 da.2 ((hall da hda).2.elim .inl fun h' => .inr h')]
+          exact (hall x hx').1.1 hx''), h1]
+      · rw [h2 da hda, Arg.val_only hd o1 da.2 ((hall da hda).1.2.elim .inl fun h' => .inr h')
+          ((hall da hda).2.elim .inl fun h' => .inr h')]
     · exact (o1.mono fun r hr => by simp only [List.mem_singleton] at hr; simp [hr]).trans
         (o2.mono fun r hr => by simp only [List.map_cons]; exact List.mem_cons_of_mem _ hr)
 
@@ -378,7 +396,7 @@ theorem Ctx.kept {t t' : State} (hc : Ctx L g m₀ t) (hL : L.Ok) {rs : List Reg
 
 theorem zeroSt_ok (hL : L.Ok) {t : State} (hc : Ctx L g m₀ t) :
     WP isa (.block zeroSt) t fun t' => Ctx L g m₀ t' ∧ Frame [⟨L.ST, 200⟩] t.mem t'.mem ∧
-      stateAt t'.mem L.ST = Spec.Sha3.zero := by
+      stateAt t'.mem L.ST = Spec.Sha3.zero ∧ t'.gpr .r3 = t.gpr .r3 := by
   rw [zeroSt, Impl.MlKem.Arm.zeroState, ← List.singleton_append, WP.block_append_iff]
   refine wp_movImm (d := .r12) (v := 0) (by decide) fun t1 o1 e1 => wp_nil ?_
   have e7 : t1.gpr .r7 = L.X32 := by rw [o1.get .r7, hc.r7]
@@ -391,7 +409,7 @@ theorem zeroSt_ok (hL : L.Ok) {t : State} (hc : Ctx L g m₀ t) :
   rw [o1.mem] at hf
   refine ⟨hc1.keep hL h₂.rd h₂.wr h₂.sp (fun r _ _ => by rw [h₂.gpr]) (by rwa [o1.mem])
     (fun r hr => by simp only [List.mem_singleton] at hr; subst hr; exact .inl w_st), hf,
-    Proof.MlKem.Arm.Sample.stateAt_zero hz⟩
+    Proof.MlKem.Arm.Sample.stateAt_zero hz, by rw [h₂.gpr, o1.get .r3]⟩
 
 /-! ## Absorbing -/
 
