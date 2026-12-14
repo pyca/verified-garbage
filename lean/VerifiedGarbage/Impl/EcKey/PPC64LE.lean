@@ -11,7 +11,7 @@ signature (`Impl/Ecdsa/PPC64LE.lean`), as on 32-bit ARM
 (`Impl/EcKey/Arm.lean`):
 
 1. the signature's code up to `Z^(p-2)`, with its setup reading `k`, `d`
-   and the hash all from `d` (`Args.publicKey`): its tables of bits,
+   and the hash all from `d` (`Args.publicKey`): its table of bits,
    `Q = [d]G` by its ladder, and its power;
 2. `x = X Z^(p-2)` and `y = Y Z^(p-2)`, each left Montgomery's form by a
    multiplication by 1;
@@ -52,8 +52,6 @@ and `R = [d]G` by `generator`. -/
 def upToPowWith (generator : Prog isa) : Prog isa :=
   .seq (c.setupWith Args.publicKey) <|
   .seq (bits (c.sl K) (bitsAt c.n 0) (8 * c.n)) <|
-  .seq (bits (c.sl EXPP) (bitsAt c.n 1) (8 * c.n)) <|
-  .seq (bits (c.sl EXPN) (bitsAt c.n 2) (8 * c.n)) <|
   .seq generator <|
   .seq c.invP (.block [])
 

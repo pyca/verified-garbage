@@ -245,72 +245,6 @@ vg_ecdsa_p192_verify:
 	stb %r6, 4103(%r5)
 	cmpldi %cr0, %r31, 0
 	bne %cr0, 25b
-	li %r31, 24
-26:
-	addi %r31, %r31, -1
-	add %r4, %r3, %r31
-	lbz %r4, 352(%r4)
-	rldicr %r5, %r31, 3, 60
-	add %r5, %r3, %r5
-	li %r7, 1
-	and %r6, %r4, %r7
-	stb %r6, 4288(%r5)
-	rldicl %r6, %r4, 63, 1
-	and %r6, %r6, %r7
-	stb %r6, 4289(%r5)
-	rldicl %r6, %r4, 62, 2
-	and %r6, %r6, %r7
-	stb %r6, 4290(%r5)
-	rldicl %r6, %r4, 61, 3
-	and %r6, %r6, %r7
-	stb %r6, 4291(%r5)
-	rldicl %r6, %r4, 60, 4
-	and %r6, %r6, %r7
-	stb %r6, 4292(%r5)
-	rldicl %r6, %r4, 59, 5
-	and %r6, %r6, %r7
-	stb %r6, 4293(%r5)
-	rldicl %r6, %r4, 58, 6
-	and %r6, %r6, %r7
-	stb %r6, 4294(%r5)
-	rldicl %r6, %r4, 57, 7
-	and %r6, %r6, %r7
-	stb %r6, 4295(%r5)
-	cmpldi %cr0, %r31, 0
-	bne %cr0, 26b
-	li %r31, 24
-27:
-	addi %r31, %r31, -1
-	add %r4, %r3, %r31
-	lbz %r4, 376(%r4)
-	rldicr %r5, %r31, 3, 60
-	add %r5, %r3, %r5
-	li %r7, 1
-	and %r6, %r4, %r7
-	stb %r6, 4480(%r5)
-	rldicl %r6, %r4, 63, 1
-	and %r6, %r6, %r7
-	stb %r6, 4481(%r5)
-	rldicl %r6, %r4, 62, 2
-	and %r6, %r6, %r7
-	stb %r6, 4482(%r5)
-	rldicl %r6, %r4, 61, 3
-	and %r6, %r6, %r7
-	stb %r6, 4483(%r5)
-	rldicl %r6, %r4, 60, 4
-	and %r6, %r6, %r7
-	stb %r6, 4484(%r5)
-	rldicl %r6, %r4, 59, 5
-	and %r6, %r6, %r7
-	stb %r6, 4485(%r5)
-	rldicl %r6, %r4, 58, 6
-	and %r6, %r6, %r7
-	stb %r6, 4486(%r5)
-	rldicl %r6, %r4, 57, 7
-	and %r6, %r6, %r7
-	stb %r6, 4487(%r5)
-	cmpldi %cr0, %r31, 0
-	bne %cr0, 27b
 	addi %r6, %r12, 24
 	li %r9, 16
 	ldbrx %r8, %r6, %r9
@@ -620,7 +554,7 @@ vg_ecdsa_p192_verify:
 	li %r6, 160
 	bl {vg_p192_mul_mod_n}
 	li %r31, 24
-28:
+26:
 	addi %r31, %r31, -1
 	add %r4, %r3, %r31
 	lbz %r4, 880(%r4)
@@ -651,9 +585,9 @@ vg_ecdsa_p192_verify:
 	and %r6, %r6, %r7
 	stb %r6, 4103(%r5)
 	cmpldi %cr0, %r31, 0
-	bne %cr0, 28b
+	bne %cr0, 26b
 	li %r31, 24
-29:
+27:
 	addi %r31, %r31, -1
 	add %r4, %r3, %r31
 	lbz %r4, 904(%r4)
@@ -684,7 +618,7 @@ vg_ecdsa_p192_verify:
 	and %r6, %r6, %r7
 	stb %r6, 4679(%r5)
 	cmpldi %cr0, %r31, 0
-	bne %cr0, 29b
+	bne %cr0, 27b
 	ld %r4, 208(%r3)
 	std %r4, 3648(%r3)
 	ld %r4, 216(%r3)
@@ -807,7 +741,7 @@ vg_ecdsa_p192_verify:
 	ori %r11, %r11, 0
 	stw %r11, 468(%r3)
 	li %r31, 192
-210:
+28:
 	addi %r31, %r31, -1
 	ld %r4, 400(%r3)
 	std %r4, 3504(%r3)
@@ -1036,7 +970,7 @@ vg_ecdsa_p192_verify:
 	ld %r4, 3496(%r3)
 	std %r4, 464(%r3)
 	cmpldi %cr0, %r31, 0
-	bne %cr0, 210b
+	bne %cr0, 28b
 	bl {vg_p192_inv_mod_p}
 	li %r4, 880
 	li %r5, 400
