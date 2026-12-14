@@ -2,4 +2,11 @@
 
 #![cfg(target_arch = "x86_64")]
 
-super::slhdsa::slhdsa_tests!("SLH-DSA-SHAKE-128f", slhdsa_shake_128f, 16, true);
+super::slhdsa::slhdsa_tests!(
+    "SLH-DSA-SHAKE-128f",
+    slhdsa_shake_128f,
+    SigningKey128f,
+    VerifyingKey128f,
+    16,
+    true
+);

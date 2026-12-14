@@ -86,13 +86,14 @@ pub fn groups<T: crate::json::FromJson>(name: &str, json: &str) -> Vec<Group<T>>
 
 /// Defines the tests of the parameter set named `$name`
 /// (`"SLH-DSA-SHAKE-128s"`), of the module `$module`
-/// (`verified_garbage::slhdsa_shake_128s`, …), whose seeds are `$n` bytes;
-/// `$fast` says whether it is a fast-signing (`f`) set.
+/// (`verified_garbage::slhdsa_shake_128s`, …) and its keys `$SigningKey` and
+/// `$VerifyingKey`, whose seeds are `$n` bytes; `$fast` says whether it is a
+/// fast-signing (`f`) set.
 macro_rules! slhdsa_tests {
-    ($name:literal, $module:ident, $n:literal, $fast:literal) => {
+    ($name:literal, $module:ident, $SigningKey:ident, $VerifyingKey:ident, $n:literal, $fast:literal) => {
         use super::slhdsa::{KeyGen, SigGen, SigVer, groups};
         use verified_garbage::error::{InvalidSignature, SlhDsaError};
-        use verified_garbage::$module::{SigningKey, VerifyingKey};
+        use verified_garbage::$module::{$SigningKey as SigningKey, $VerifyingKey as VerifyingKey};
 
         use verified_garbage_test_vectors::unhex;
 
@@ -128,7 +129,7 @@ macro_rules! slhdsa_tests {
                         key.sign_deterministic(&msg, &ctx).unwrap()
                     } else {
                         let addrnd: [u8; $n] = unhex(&t.addrnd).try_into().unwrap();
-                        key.sign_with_randomness(&msg, &ctx, &addrnd).unwrap()
+                        key.sign_internal(&msg, &ctx, &addrnd).unwrap()
                     };
                     assert_eq!(sig[..], unhex(&t.signature)[..]);
                     assert_eq!(key.verifying_key().verify(&msg, &ctx, &sig), Ok(()));
@@ -147,7 +148,12 @@ macro_rules! slhdsa_tests {
             for g in groups::<SigVer>($name, &json) {
                 for t in &g.tests {
                     let pk = VerifyingKey::from_bytes(&unhex(&t.pk)[..].try_into().unwrap());
-                    let r = pk.verify(&unhex(&t.message), &unhex(&t.context), &unhex(&t.signature));
+                    // A signature of the wrong length is not one: `verify`
+                    // takes only those of the right length.
+                    let r = match unhex(&t.signature)[..].try_into() {
+                        Ok(sig) => pk.verify(&unhex(&t.message), &unhex(&t.context), sig),
+                        Err(_) => Err(InvalidSignature),
+                    };
                     let expected = if t.passed {
                         Ok(())
                     } else {
@@ -184,8 +190,7 @@ macro_rules! slhdsa_tests {
         }
 
         /// Signing, hedged and deterministic, gives signatures that verify;
-        /// context strings longer than 255 bytes, and signatures of the
-        /// wrong length, are refused.
+        /// context strings longer than 255 bytes are refused.
         #[test]
         fn sign_verify() {
             let key = SigningKey::generate().unwrap();
@@ -194,10 +199,6 @@ macro_rules! slhdsa_tests {
             assert_eq!(pk.verify(b"message", b"context", &sig), Ok(()));
             assert_eq!(pk.verify(b"message", b"other", &sig), Err(InvalidSignature));
             assert_eq!(pk.verify(b"other", b"context", &sig), Err(InvalidSignature));
-            assert_eq!(
-                pk.verify(b"message", b"context", &sig[1..]),
-                Err(InvalidSignature)
-            );
             let det = key.sign_deterministic(b"message", b"").unwrap();
             assert_eq!(det, key.sign_deterministic(b"message", b"").unwrap());
             assert_eq!(pk.verify(b"message", b"", &det), Ok(()));
@@ -211,22 +212,21 @@ macro_rules! slhdsa_tests {
                 Err(SlhDsaError::ContextTooLong)
             );
             assert_eq!(
-                key.sign_with_randomness(b"message", &long, &[0; $n]),
+                key.sign_internal(b"message", &long, &[0; $n]),
                 Err(SlhDsaError::ContextTooLong)
             );
             assert_eq!(pk.verify(b"message", &long, &sig), Err(InvalidSignature));
             // Keys are their bytes.
-            assert_eq!(VerifyingKey::from_bytes(pk.as_bytes()), pk);
-            assert_eq!(
-                SigningKey::from_bytes(key.as_bytes()).as_bytes(),
-                key.as_bytes()
-            );
+            assert_eq!(&VerifyingKey::from_bytes(pk.as_bytes()), pk);
+            let copy = SigningKey::from_bytes(key.as_bytes());
+            assert_eq!(copy.as_bytes(), key.as_bytes());
+            assert_eq!(copy.verifying_key(), pk);
             assert_eq!(VerifyingKey::SIZE, 2 * $n);
             assert_eq!(VerifyingKey::SIGNATURE_SIZE, sig.len());
             assert_eq!(SigningKey::SIZE, 4 * $n);
             assert_eq!(SigningKey::SEED_SIZE, $n);
-            assert!(format!("{key:?}").starts_with("SigningKey"));
-            assert!(format!("{pk:?}").starts_with("VerifyingKey"));
+            assert!(format!("{key:?}").starts_with(stringify!($SigningKey)));
+            assert!(format!("{pk:?}").starts_with(stringify!($VerifyingKey)));
         }
     };
 }
