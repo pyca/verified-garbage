@@ -8,7 +8,7 @@ import VerifiedGarbage.Proof.Framework.Offset
 # X25519 on RISCV64: the inversion's slots
 
 The slots the inversion reads and writes (`IQ`: `z` at `Z2`, the result at
-`R`), and the branches of its square-and-multiply resolved (`iteT`, `iteF`).
+`B`), and the branches of its square-and-multiply resolved (`iteT`, `iteF`).
 -/
 
 @[expose] public section
@@ -32,7 +32,7 @@ variable {b : Addr}
 /-! ## The inversion -/
 
 /-- The slots of the inversion. -/
-def IQ : List Nat := [Z2, R, X2]
+def IQ : List Nat := [Z2, B, X2]
 
 end
 
