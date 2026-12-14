@@ -129,12 +129,12 @@ def PSeedReady (H : Spec.Mgf1.Hash) (k j : Nat) (p : PHashPublic) (s : State) : 
     s.gpr .x0 = BitVec.ofNat 64 (p.plan.offset + j)
 
 theorem seedInputArgs_ready {k j : Nat} {H : Spec.Mgf1.Hash} {p : PHashPublic} {s : State}
-    (hj : j < 4096) (h : PHashBefore H k p s) :
-    WP isa (.block (Impl.Dsa.AArch64.Generation.seedInputArgs j)) s (PSeedReady H k j p) := by
+    (h19 : s.gpr .x19 = BitVec.ofNat 64 j) (h : PHashBefore H k p s) :
+    WP isa (.block Impl.Dsa.AArch64.Generation.seedInputArgs) s (PSeedReady H k j p) := by
   obtain ⟨W, hw, h⟩ := h
   let q := p.plan.withWords W hw
   obtain ⟨V, R⟩ := h.rep
-  refine WP.mono (seedInputArgs_ok hj h.layout R q.seed_slot q.wrapped_slot
+  refine WP.mono (seedInputArgs_ok h19 h.layout R q.seed_slot q.wrapped_slot
     q.offset_slot) fun t ⟨hsi, hdi, hax, hm, hk⟩ => ?_
   refine ⟨⟨W, hw, ?_⟩, hsi, hdi, hax⟩
   refine ⟨h.layout.congr hk.sp hk.wr (by rw [hm]),
@@ -144,12 +144,6 @@ theorem seedInputArgs_ready {k j : Nat} {H : Spec.Mgf1.Hash} {p : PHashPublic} {
   · intro i hi; rw [hk.wr]; exact h.outputWrite i hi
   · rw [hm]; exact h.seed
   · intro i hi; rw [hm]; exact h.hashes i hi
-
-theorem seedInputArgs_ct (H : Spec.Mgf1.Hash) (k j : Nat) (hj : j < 4096) :
-    RelCT isa (Two (PHashBefore H k)) (.block (Impl.Dsa.AArch64.Generation.seedInputArgs j))
-      (Two (PSeedReady H k j)) := by
-  refine two_post (two_taint [] (by intro _ _ _ _ _ _ h; cases h) (hc := .block []) (by rfl))
-    (fun _ _ h => seedInputArgs_ready hj h)
 
 theorem wrappedSeed_label {k j : Nat} {H : Spec.Mgf1.Hash} {p : PHashPublic} {s : State}
     (hj : j ≤ p.plan.count) (h : PSeedReady H k j p s) :
@@ -200,14 +194,17 @@ def ContributionReady (H : Spec.Mgf1.Hash) (k len count j : Nat)
     (p : PHashPublic) (s : State) : Prop :=
   PSeedReady H k j p s ∧ p.plan.len = len ∧ p.plan.count = count
 
-theorem contributionArgs_ct (H : Spec.Mgf1.Hash) (k len count j : Nat) (hj : j < 4096) :
-    RelCT isa (Two (ContributionBefore H k len count))
-      (.block (Impl.Dsa.AArch64.Generation.seedInputArgs j))
-      (Two (ContributionReady H k len count j)) := by
-  refine two_post ((seedInputArgs_ct H k j hj).mono
-    (fun _ _ => two_mono fun _ _ h => h.1) (fun _ _ _ => True.intro)) ?_
+/-- The state before the contribution `k`, which `x19` counts. -/
+def Counted (H : Spec.Mgf1.Hash) (k len count : Nat) (p : PHashPublic) (s : State) : Prop :=
+  ContributionBefore H k len count p s ∧ s.gpr .x19 = BitVec.ofNat 64 k
+
+theorem contributionArgs_ct (H : Spec.Mgf1.Hash) (k len count : Nat) :
+    RelCT isa (Two (Counted H k len count))
+      (.block Impl.Dsa.AArch64.Generation.seedInputArgs)
+      (Two (ContributionReady H k len count k)) := by
+  refine two_post (two_taint [] (by intro _ _ _ _ _ _ h; cases h) (hc := .block []) (by rfl)) ?_
   intro p s h
-  exact WP.mono (seedInputArgs_ready hj h.1) fun _ ht => ⟨ht, h.2⟩
+  exact WP.mono (seedInputArgs_ready h.2 h.1.1) fun _ ht => ⟨ht, h.1.2⟩
 
 theorem contributionWrap_ct (H : Spec.Mgf1.Hash) (k len count j : Nat)
     (hlen : len = 20 ∨ len = 32) (hj : j ≤ count) :
@@ -231,12 +228,12 @@ theorem contributionWrap_ct (H : Spec.Mgf1.Hash) (k len count j : Nat)
   exact hw
 
 theorem pSeedHash_ct {G : Impl.Pbkdf2.Md.AArch64.Hash} (hG : Calls.StreamOK G.stream)
-    (H : Spec.Mgf1.Hash) (k len count j : Nat)
-    (hlen : len = 20 ∨ len = 32) (hj : j ≤ count) (hj' : j < 4096) :
-    RelCT isa (Two (ContributionBefore H k len count))
-      (Impl.Dsa.AArch64.Generation.pSeedHash G len j) (fun _ _ => True) := by
-  refine RelCT.seq (contributionArgs_ct H k len count j hj')
-    (RelCT.seq (contributionWrap_ct H k len count j hlen hj) ?_)
+    (H : Spec.Mgf1.Hash) (k len count : Nat)
+    (hlen : len = 20 ∨ len = 32) (hk : k ≤ count) :
+    RelCT isa (Two (Counted H k len count))
+      (Impl.Dsa.AArch64.Generation.pSeedHash G len) (fun _ _ => True) := by
+  refine RelCT.seq (contributionArgs_ct H k len count)
+    (RelCT.seq (contributionWrap_ct H k len count k hlen hk) ?_)
   intro s t tr1 tr2 u v hp e1 e2
   obtain ⟨p, hs, ht, _⟩ := hp
   obtain ⟨Vs, Ws, Ls, Rs, As⟩ := hs

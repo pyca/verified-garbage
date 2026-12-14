@@ -44,7 +44,7 @@ theorem pSeedHash_ok {G : Impl.Pbkdf2.Md.AArch64.Hash} (hG : Calls.StreamOK G.st
     {Hs : Spec.Mgf1.Hash} (hHh : ∀ x, Hs.hash x = hG.SH.H.hash x)
     (hsize : ∀ bytes, (Hs.hash bytes).length = G.D)
     {s : State} {F S rp op : Addr} {len offset j : Nat}
-    (hlen : len < 4096) (hj : j < 4096) (hc : offset + j < 2 ^ 32)
+    (hlen : len < 4096) (h19 : s.gpr .x19 = BitVec.ofNat 64 j) (hc : offset + j < 2 ^ 32)
     (L : Lay s F S) {V : Nat → Byte} {W : Nat → BitVec 64}
     (R : Rep s.mem F S V W) (A : LabAt s F S W op len)
     (hrp : W 1 = rp) (hop : W 3 = op) (hoff : W 2 = BitVec.ofNat 64 offset)
@@ -52,14 +52,14 @@ theorem pSeedHash_ok {G : Impl.Pbkdf2.Md.AArch64.Hash} (hG : Calls.StreamOK G.st
     (hwr : ∀ i < len, InRegions s.wr (off op i) 1)
     (hsep : ∀ i < len, ∀ k < len, off rp i ≠ off op k)
     (hbuf : HashBufferSeparate F S op len) :
-    WP isa (Impl.Dsa.AArch64.Generation.pSeedHash G len j) s fun t =>
+    WP isa (Impl.Dsa.AArch64.Generation.pSeedHash G len) s fun t =>
       Lay t F S ∧ Step F S [⟨op, len⟩] s t ∧
       Frame [⟨op, len⟩, ⟨S, oRsa⟩, retR F] s.mem t.mem ∧
       (∃ V', Rep t.mem F S V' W) ∧
       Spec.Rsa.bytesAt t.mem (off S oDig) G.D =
         Hs.hash (Spec.Dsa.encodeBE len (Spec.Dsa.decodeBE (Spec.Rsa.bytesAt s.mem rp len) + (offset + j))) := by
   unfold Impl.Dsa.AArch64.Generation.pSeedHash
-  refine WP.seq (WP.mono (seedInputArgs_ok hj L R hrp hop hoff) fun u ⟨hu1, hu2, hu0, hm, ku⟩ => ?_)
+  refine WP.seq (WP.mono (seedInputArgs_ok h19 L R hrp hop hoff) fun u ⟨hu1, hu2, hu0, hm, ku⟩ => ?_)
   let bs := Spec.Rsa.bytesAt s.mem rp len
   have hbl : bs.length = len := VG.Proof.Bignum.bytesAt_length _ _ _
   have hread : ∀ i < bs.length, InRegions (u.rd ++ u.wr) (off rp i) 1 := by
@@ -125,7 +125,7 @@ theorem pHashOne_ok {G : Impl.Pbkdf2.Md.AArch64.Hash} (hG : Calls.StreamOK G.str
     (hsize : ∀ bytes, (Hs.hash bytes).length = G.D)
     {s : State} {F S rp op hp dp : Addr} {len offset count j : Nat}
     (hlen : len = 20 ∨ len = 32) (hd : G.D = len) (hcount : count ≤ 11) (hj : j ≤ count)
-    (hc : offset + j < 2 ^ 32) (hdp : off hp ((count - j) * len) = dp)
+    (h19 : s.gpr .x19 = BitVec.ofNat 64 j) (hc : offset + j < 2 ^ 32) (hdp : off hp ((count - j) * len) = dp)
     (L : Lay s F S) {V : Nat → Byte} {W : Nat → BitVec 64}
     (R : Rep s.mem F S V W) (A : LabAt s F S W op len)
     (hrp : W 1 = rp) (hop : W 3 = op) (hhp : W 4 = hp) (hoff : W 2 = BitVec.ofNat 64 offset)
@@ -134,16 +134,16 @@ theorem pHashOne_ok {G : Impl.Pbkdf2.Md.AArch64.Hash} (hG : Calls.StreamOK G.str
     (hwd : ∀ i < len, InRegions s.wr (off dp i) 1)
     (hsep : ∀ i < len, ∀ k < len, off rp i ≠ off op k)
     (hbuf : HashBufferSeparate F S op len) (hdbuf : HashBufferSeparate F S dp len) :
-    WP isa (Impl.Dsa.AArch64.Generation.pHashOne G len count j) s fun t =>
+    WP isa (Impl.Dsa.AArch64.Generation.pHashOne G len count) s fun t =>
       Lay t F S ∧ Step F S [⟨dp, len⟩, ⟨op, len⟩] s t ∧
       Frame [⟨dp, len⟩, ⟨op, len⟩, ⟨S, oRsa⟩, retR F] s.mem t.mem ∧
       (∃ V', Rep t.mem F S V' W) ∧
       Spec.Rsa.bytesAt t.mem dp len =
         Hs.hash (Spec.Dsa.encodeBE len (Spec.Dsa.decodeBE (Spec.Rsa.bytesAt s.mem rp len) + (offset + j))) := by
   unfold Impl.Dsa.AArch64.Generation.pHashOne
-  refine WP.seq (WP.mono (pSeedHash_ok hG hHh hsize (by omega_using [hlen]) (by omega_using [hcount, hj]) hc L R A hrp hop hoff hrd hwr hsep hbuf)
+  refine WP.seq (WP.mono (pSeedHash_ok hG hHh hsize (by omega_using [hlen]) h19 hc L R A hrp hop hoff hrd hwr hsep hbuf)
     fun u ⟨Lu, step, hfu, ⟨V', Ru⟩, hb⟩ => ?_)
-  refine WP.seq (WP.mono (hashCopyArgs_ok hlen hcount Lu Ru hhp) fun v ⟨hsi, hdi, hcx, hm, kv⟩ => ?_)
+  refine WP.seq (WP.mono (hashCopyArgs_ok hlen hcount hj ((step.cs .x19 (by decide) (by decide)).trans h19) Lu Ru hhp) fun v ⟨hsi, hdi, hcx, hm, kv⟩ => ?_)
   rw [hdp] at hdi
   let digest := Hs.hash (Spec.Dsa.encodeBE len (Spec.Dsa.decodeBE (Spec.Rsa.bytesAt s.mem rp len) + (offset + j)))
   have hdl : digest.length = len := (hsize _).trans hd
@@ -218,8 +218,8 @@ theorem hashStep_ok {G : Impl.Pbkdf2.Md.AArch64.Hash} (hG : Calls.StreamOK G.str
     {Hs : Spec.Mgf1.Hash} (hHh : ∀ x, Hs.hash x = hG.SH.H.hash x)
     (hsize : ∀ bytes, (Hs.hash bytes).length = G.D)
     {p : HashPlan} (hd : G.D = p.len) {s : State} {k : Nat} (hk : k ≤ p.count)
-    (hs : HashState p Hs k s) :
-    WP isa (Impl.Dsa.AArch64.Generation.pHashOne G p.len p.count k) s fun t =>
+    (hs : HashState p Hs k s) (h19 : s.gpr .x19 = BitVec.ofNat 64 k) :
+    WP isa (Impl.Dsa.AArch64.Generation.pHashOne G p.len p.count) s fun t =>
       HashState p Hs (k + 1) t ∧ Step p.F p.S [⟨p.output, (p.count + 1) * p.len⟩, ⟨p.wrapped, p.len⟩] s t ∧
       Frame p.changed s.mem t.mem := by
   have hls := p.size.2.1
@@ -236,7 +236,7 @@ theorem hashStep_ok {G : Impl.Pbkdf2.Md.AArch64.Hash} (hG : Calls.StreamOK G.str
     have ha : Region.Contains ⟨p.seedPtr, p.len⟩ (off p.seedPtr i) 1 := Offset.contains_base _ (by omega_using [hi]) (by omega_using [hls, hi])
     have hb : Region.Contains ⟨p.wrapped, p.len⟩ (off p.wrapped j) 1 := Offset.contains_base _ (by omega_using [hj]) (by omega_using [hls, hj])
     exact p.seed_wrap _ (he ▸ ha) hb
-  refine WP.mono (pHashOne_ok hG hHh hsize p.width hd p.count_le hk
+  refine WP.mono (pHashOne_ok hG hHh hsize p.width hd p.count_le hk h19
     (by omega_using [p.carry, hk]) rfl hs.layout R hs.hashArgs
     p.seed_slot p.wrapped_slot p.output_slot p.offset_slot hs.seedRead hs.wrappedWrite hw hsep
     p.wrapped_sep (p.dest_sep k)) fun t ⟨Lt, step, hf, Rt, hout⟩ => ?_
@@ -294,35 +294,68 @@ open VG VG.AArch64 VG.Proof.MlKem.AArch64 VG.Proof.Bignum.AArch64
 open VG.Proof.RsaOaep.AArch64
 open VG.Proof.Pbkdf2.Md.AArch64
 
-theorem hashPrefix_ok {G : Impl.Pbkdf2.Md.AArch64.Hash} (hG : Calls.StreamOK G.stream)
+/-- A state that differs in registers alone. -/
+theorem HashState.keep {p : HashPlan} {H : Spec.Mgf1.Hash} {k : Nat} {s t : State} {rs : List Reg}
+    (h : HashState p H k s) (hm : t.mem = s.mem) (hk : Keep rs s t) : HashState p H k t := by
+  obtain ⟨V, R⟩ := h.rep
+  refine ⟨h.layout.congr hk.sp hk.wr (by rw [hm]), ⟨V, hm ▸ R⟩, h.hashArgs.congr hk.rd hk.wr rfl rfl, ?_, ?_, ?_, ?_, ?_⟩
+  · intro i hi; rw [hk.rd, hk.wr]; exact h.seedRead i hi
+  · intro i hi; rw [hk.wr]; exact h.wrappedWrite i hi
+  · intro i hi; rw [hk.wr]; exact h.outputWrite i hi
+  · rw [hm]; exact h.seed
+  · intro i hi; rw [hm]; exact h.hashes i hi
+
+theorem pHashNext_ok {s : State} {count k : Nat} (hc : count ≤ 11) (hk : k ≤ count)
+    (h19 : s.gpr .x19 = BitVec.ofNat 64 k) :
+    WP isa (.block (Impl.Dsa.AArch64.Generation.pHashNext count)) s fun t =>
+      t.gpr .x19 = BitVec.ofNat 64 (k + 1) ∧ ((t.gpr .x9).toNat ≠ 0 ↔ k + 1 ≠ count + 1) ∧ t.mem = s.mem ∧
+        Keep [.x19, .x9] s t := by
+  refine WP.mono (WP.keep [.x19, .x9] (Q := fun t => t.gpr .x19 = BitVec.ofNat 64 (k + 1) ∧
+    t.gpr .x9 = BitVec.ofNat 64 (k + 1) - BitVec.ofNat 64 (count + 1) ∧ t.mem = s.mem) ?_ rfl rfl rfl)
+    fun t ⟨⟨a, b, c⟩, kt⟩ => ⟨a, ?_, c, kt⟩
+  · unfold Impl.Dsa.AArch64.Generation.pHashNext
+    brun [exec_subImm_x' (show count + 1 < 4096 by omega_using [hc]), h19, BitVec.ofNat_add]
+  · rw [b, show ∀ c < 12, ∀ j < 12, (BitVec.ofNat 64 (j + 1) - BitVec.ofNat 64 (c + 1)).toNat ≠ 0 ↔ j + 1 ≠ c + 1 from
+      by decide]
+    all_goals omega_using [hc, hk]
+
+/-- What the sequence of contributions leaves. -/
+structure Hashed (p : HashPlan) (Hs : Spec.Mgf1.Hash) (k : Nat) (s t : State) : Prop where
+  state : HashState p Hs k t
+  count : t.gpr .x19 = BitVec.ofNat 64 k
+  rd : t.rd = s.rd
+  wr : t.wr = s.wr
+  frame : Frame p.changed s.mem t.mem
+
+/-- A contribution and the count of the next. -/
+theorem hashIter_ok {G : Impl.Pbkdf2.Md.AArch64.Hash} (hG : Calls.StreamOK G.stream)
     {Hs : Spec.Mgf1.Hash} (hHh : ∀ x, Hs.hash x = hG.SH.H.hash x)
     (hsize : ∀ bytes, (Hs.hash bytes).length = G.D)
-    {p : HashPlan} (hd : G.D = p.len) (k : Nat) (hk : k ≤ p.count + 1)
-    {s : State} (hs : HashState p Hs 0 s) :
-    WP isa (Impl.Dsa.AArch64.Generation.pHashPrefix G p.len p.count k) s fun t =>
-      HashState p Hs k t ∧ Step p.F p.S [⟨p.output, (p.count + 1) * p.len⟩, ⟨p.wrapped, p.len⟩] s t ∧
-      Frame p.changed s.mem t.mem := by
-  induction k generalizing s with
-  | zero =>
-    unfold Impl.Dsa.AArch64.Generation.pHashPrefix
-    have he : WP isa (.block []) s (fun t => t = s) := by brun
-    exact WP.mono he fun t h => by
-      subst t
-      exact ⟨hs, Step.refl _ _ _ _, Frame.refl _ _⟩
-  | succ k ih =>
-    unfold Impl.Dsa.AArch64.Generation.pHashPrefix
-    refine WP.seq (WP.mono (ih (by omega_using [hk]) hs) fun u ⟨hu, su, hfu⟩ => ?_)
-    refine WP.mono (hashStep_ok hG hHh hsize hd (by omega_using [hk]) hu) fun t ⟨ht, st, hft⟩ => ?_
-    exact ⟨ht, su.trans st, hfu.trans hft⟩
+    {p : HashPlan} (hd : G.D = p.len) {k : Nat} (hk : k ≤ p.count) {s : State}
+    (hs : HashState p Hs k s) (h19 : s.gpr .x19 = BitVec.ofNat 64 k) :
+    WP isa (.seq (Impl.Dsa.AArch64.Generation.pHashOne G p.len p.count)
+      (.block (Impl.Dsa.AArch64.Generation.pHashNext p.count))) s fun t =>
+      Hashed p Hs (k + 1) s t ∧ ((t.gpr .x9).toNat ≠ 0 ↔ k + 1 ≠ p.count + 1) := by
+  refine WP.seq (WP.mono (hashStep_ok hG hHh hsize hd hk hs h19) fun u ⟨hu, su, hfu⟩ => ?_)
+  refine WP.mono (pHashNext_ok p.count_le hk ((su.cs .x19 (by decide) (by decide)).trans h19))
+    fun t ⟨ht, h9, hm, kt⟩ => ?_
+  exact ⟨⟨hu.keep hm kt, ht, kt.rd.trans su.rd, kt.wr.trans su.wr, hm ▸ hfu⟩, h9⟩
+
+theorem hashStart_ok {p : HashPlan} {H : Spec.Mgf1.Hash} {s : State} (hs : HashState p H 0 s) :
+    WP isa (.block [Impl.Bignum.AArch64.movi .x19 0]) s (Hashed p H 0 s) := by
+  refine WP.mono (WP.keep [.x19] (Q := fun t => t.gpr .x19 = BitVec.ofNat 64 0 ∧ t.mem = s.mem) ?_ rfl rfl rfl)
+    fun t ⟨⟨a, hm⟩, hk⟩ => ⟨hs.keep hm hk, a, hk.rd, hk.wr, hm ▸ Frame.refl _ _⟩
+  brun
 
 theorem pHashes_ok {G : Impl.Pbkdf2.Md.AArch64.Hash} (hG : Calls.StreamOK G.stream)
     {Hs : Spec.Mgf1.Hash} (hHh : ∀ x, Hs.hash x = hG.SH.H.hash x)
     (hsize : ∀ bytes, (Hs.hash bytes).length = G.D)
     {p : HashPlan} (hd : G.D = p.len) {s : State} (hs : HashState p Hs 0 s) :
-    WP isa (Impl.Dsa.AArch64.Generation.pHashes G p.len p.count) s fun t =>
-      HashState p Hs (p.count + 1) t ∧ Step p.F p.S [⟨p.output, (p.count + 1) * p.len⟩, ⟨p.wrapped, p.len⟩] s t ∧
-      Frame p.changed s.mem t.mem :=
-  hashPrefix_ok hG hHh hsize hd _ (Nat.le_refl _) hs
+    WP isa (Impl.Dsa.AArch64.Generation.pHashes G p.len p.count) s (Hashed p Hs (p.count + 1) s) := by
+  refine WP.seq (WP.mono (hashStart_ok hs) fun u hu => ?_)
+  refine count_loop (Nat.succ_pos _) (Hashed p Hs · s) (fun k hk v hv => ?_) hu
+  exact WP.mono (hashIter_ok hG hHh hsize hd (Nat.le_of_lt_succ hk) hv.state hv.count) fun t ⟨ht, h9⟩ =>
+    ⟨⟨ht.state, ht.count, ht.rd.trans hv.rd, ht.wr.trans hv.wr, hv.frame.trans ht.frame⟩, h9⟩
 
 end VG.Proof.Dsa.AArch64.Generation
 
@@ -435,10 +468,11 @@ theorem pBuild_ok {G : Impl.Pbkdf2.Md.AArch64.Hash} (hG : Calls.StreamOK G.strea
       (x % 2 = 1 ∧ 2 ^ (8 * plen - 1) ≤ x ∧ x < 2 ^ (8 * plen)) ∧
       Lay t p.F p.S ∧ (∃ V, Rep t.mem p.F p.S V p.W) ∧
       t.rd = s.rd ∧ t.wr = s.wr ∧
-      Step p.F p.S [⟨op, plen⟩, ⟨p.output, (p.count + 1) * p.len⟩, ⟨p.wrapped, p.len⟩] s t ∧
       Frame (⟨op, plen⟩ :: p.changed) s.mem t.mem := by
   refine WP.seq (WP.mono (pHashes_ok hG hHh hsize hd hs)
-    fun u ⟨hu, su, hfu⟩ => ?_)
+    fun u su => ?_)
+  have hu := su.state
+  have hfu := su.frame
   refine WP.mono (pShape_ok hu hl hlmax hroom hcount hhash hseedsize hop
     (fun i hi => su.wr ▸ hout i hi) hsep q) fun t ⟨hx, hb, hf, hk⟩ => ?_
   obtain ⟨V, R⟩ := hu.rep
@@ -449,15 +483,6 @@ theorem pBuild_ok {G : Impl.Pbkdf2.Md.AArch64.Hash} (hG : Calls.StreamOK G.strea
       Offset.contains_base op (by omega_using [hi]) (by omega_using [hlmax, hi])))]
     exact hfu a (fun r hr => ha r (List.mem_cons_of_mem _ hr))
   refine ⟨hx, hb, lay_of_rep hu.layout R Rt rfl hk.sp hk.wr,
-    ⟨V, Rt⟩, hk.rd.trans su.rd, hk.wr.trans su.wr,
-    ⟨hk.rd.trans su.rd, hk.wr.trans su.wr, hk.sp.trans su.sp, ?_,
-      (fun r hr => (hk.vcs r hr).trans (su.vec r hr)),
-      hframe.mono (by simp [HashPlan.changed])⟩, hframe⟩
-  intro r hr h30
-  rw [hk.gpr r (by
-        simp only [preserved, List.mem_cons, List.not_mem_nil, or_false] at hr
-        rcases hr with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl
-        all_goals first | decide | exact (h30 rfl).elim)]
-  exact su.cs r hr h30
+    ⟨V, Rt⟩, hk.rd.trans su.rd, hk.wr.trans su.wr, hframe⟩
 
 end VG.Proof.Dsa.AArch64.Generation
