@@ -143,8 +143,8 @@ def pointsWith (generator : Prog isa) : Prog isa :=
 
 /-- Everything after the checks of the key. -/
 def backWith (generator : Prog isa) : Prog isa :=
-  .seq (scalars c) <| .seq (pow c.powN c.SN c.umaal) <| .seq (uv c) <| .seq (pointsWith c generator) <|
-  .seq (pow c.powP c.SP c.umaal) (final c)
+  .seq (scalars c) <| .seq (c.inv c.powN c.SN) <| .seq (uv c) <| .seq (pointsWith c generator) <|
+  .seq (c.inv c.powP c.SP) (final c)
 
 /-- `vg_ecdsa_<curve>_verify`. -/
 def verifyWith (generator : Prog isa) : Prog isa :=

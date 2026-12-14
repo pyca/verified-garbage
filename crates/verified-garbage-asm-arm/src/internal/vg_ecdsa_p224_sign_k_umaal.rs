@@ -132,94 +132,10 @@ mov r10, lr
 mov r0, r12
 bl {vg_p224_mul_g_umaal}
 mov lr, r10
-ldr r4, [r12, #224]
-str r4, [r12, #992]
-ldr r4, [r12, #228]
-str r4, [r12, #996]
-ldr r4, [r12, #232]
-str r4, [r12, #1000]
-ldr r4, [r12, #236]
-str r4, [r12, #1004]
-ldr r4, [r12, #240]
-str r4, [r12, #1008]
-ldr r4, [r12, #244]
-str r4, [r12, #1012]
-ldr r4, [r12, #248]
-str r4, [r12, #1016]
-ldr r4, [r12, #252]
-str r4, [r12, #1020]
-mov r11, #256
-21:
-sub r11, r11, #1
 mov r10, lr
 mov r0, r12
-movw r1, #992
-movw r2, #992
-movw r3, #992
-bl {vg_p224_mul_mod_p_umaal}
+bl {vg_p224_inv_mod_p_umaal}
 mov lr, r10
-mov r10, lr
-mov r0, r12
-movw r1, #1024
-movw r2, #992
-movw r3, #576
-bl {vg_p224_mul_mod_p_umaal}
-mov lr, r10
-add r4, r12, r11
-add r4, r4, #4096
-ldrb r4, [r4, #256]
-mov r5, #0
-sub r10, r5, r4
-ldr r4, [r12, #992]
-ldr r5, [r12, #1024]
-eor r5, r5, r4
-and r5, r5, r10
-eor r4, r4, r5
-str r4, [r12, #992]
-ldr r4, [r12, #996]
-ldr r5, [r12, #1028]
-eor r5, r5, r4
-and r5, r5, r10
-eor r4, r4, r5
-str r4, [r12, #996]
-ldr r4, [r12, #1000]
-ldr r5, [r12, #1032]
-eor r5, r5, r4
-and r5, r5, r10
-eor r4, r4, r5
-str r4, [r12, #1000]
-ldr r4, [r12, #1004]
-ldr r5, [r12, #1036]
-eor r5, r5, r4
-and r5, r5, r10
-eor r4, r4, r5
-str r4, [r12, #1004]
-ldr r4, [r12, #1008]
-ldr r5, [r12, #1040]
-eor r5, r5, r4
-and r5, r5, r10
-eor r4, r4, r5
-str r4, [r12, #1008]
-ldr r4, [r12, #1012]
-ldr r5, [r12, #1044]
-eor r5, r5, r4
-and r5, r5, r10
-eor r4, r4, r5
-str r4, [r12, #1012]
-ldr r4, [r12, #1016]
-ldr r5, [r12, #1048]
-eor r5, r5, r4
-and r5, r5, r10
-eor r4, r4, r5
-str r4, [r12, #1016]
-ldr r4, [r12, #1020]
-ldr r5, [r12, #1052]
-eor r5, r5, r4
-and r5, r5, r10
-eor r4, r4, r5
-str r4, [r12, #1020]
-cmp r11, #0
-bne 21b
 mov r10, lr
 mov r0, r12
 movw r1, #1152
@@ -280,94 +196,10 @@ sub r5, r5, r4
 ldr r4, [r12, #1472]
 and r4, r4, r5
 str r4, [r12, #1472]
-ldr r4, [r12, #416]
-str r4, [r12, #992]
-ldr r4, [r12, #420]
-str r4, [r12, #996]
-ldr r4, [r12, #424]
-str r4, [r12, #1000]
-ldr r4, [r12, #428]
-str r4, [r12, #1004]
-ldr r4, [r12, #432]
-str r4, [r12, #1008]
-ldr r4, [r12, #436]
-str r4, [r12, #1012]
-ldr r4, [r12, #440]
-str r4, [r12, #1016]
-ldr r4, [r12, #444]
-str r4, [r12, #1020]
-mov r11, #256
-22:
-sub r11, r11, #1
 mov r10, lr
 mov r0, r12
-movw r1, #992
-movw r2, #992
-movw r3, #992
-bl {vg_p224_mul_mod_n_umaal}
+bl {vg_p224_inv_mod_n_umaal}
 mov lr, r10
-mov r10, lr
-mov r0, r12
-movw r1, #1024
-movw r2, #992
-movw r3, #1248
-bl {vg_p224_mul_mod_n_umaal}
-mov lr, r10
-add r4, r12, r11
-add r4, r4, #4096
-ldrb r4, [r4, #512]
-mov r5, #0
-sub r10, r5, r4
-ldr r4, [r12, #992]
-ldr r5, [r12, #1024]
-eor r5, r5, r4
-and r5, r5, r10
-eor r4, r4, r5
-str r4, [r12, #992]
-ldr r4, [r12, #996]
-ldr r5, [r12, #1028]
-eor r5, r5, r4
-and r5, r5, r10
-eor r4, r4, r5
-str r4, [r12, #996]
-ldr r4, [r12, #1000]
-ldr r5, [r12, #1032]
-eor r5, r5, r4
-and r5, r5, r10
-eor r4, r4, r5
-str r4, [r12, #1000]
-ldr r4, [r12, #1004]
-ldr r5, [r12, #1036]
-eor r5, r5, r4
-and r5, r5, r10
-eor r4, r4, r5
-str r4, [r12, #1004]
-ldr r4, [r12, #1008]
-ldr r5, [r12, #1040]
-eor r5, r5, r4
-and r5, r5, r10
-eor r4, r4, r5
-str r4, [r12, #1008]
-ldr r4, [r12, #1012]
-ldr r5, [r12, #1044]
-eor r5, r5, r4
-and r5, r5, r10
-eor r4, r4, r5
-str r4, [r12, #1012]
-ldr r4, [r12, #1016]
-ldr r5, [r12, #1048]
-eor r5, r5, r4
-and r5, r5, r10
-eor r4, r4, r5
-str r4, [r12, #1016]
-ldr r4, [r12, #1020]
-ldr r5, [r12, #1052]
-eor r5, r5, r4
-and r5, r5, r10
-eor r4, r4, r5
-str r4, [r12, #1020]
-cmp r11, #0
-bne 22b
 mov r10, lr
 mov r0, r12
 movw r1, #1280
@@ -512,11 +344,13 @@ bx lr
 .p2align 6",
         vg_ec256_bit_tables = sym crate::ec_brainpoolp224r1::vg_ec256_bit_tables::vg_ec256_bit_tables,
         vg_p224_mul_g_umaal = sym crate::ec_p224::vg_p224_mul_g_umaal::vg_p224_mul_g_umaal,
+        vg_p224_inv_mod_p_umaal = sym crate::ec_p224::vg_p224_inv_mod_p_umaal::vg_p224_inv_mod_p_umaal,
         vg_p224_mul_mod_p_umaal = sym crate::ec_p224::vg_p224_mul_mod_p_umaal::vg_p224_mul_mod_p_umaal,
         vg_p224_add_mod_n_umaal = sym crate::ecdsa_p224::vg_p224_add_mod_n_umaal::vg_p224_add_mod_n_umaal,
         vg_p224_mul_mod_n_umaal = sym crate::ecdsa_p224::vg_p224_mul_mod_n_umaal::vg_p224_mul_mod_n_umaal,
         vg_ec256_check_range_d = sym crate::ec_brainpoolp224r1::vg_ec256_check_range_d::vg_ec256_check_range_d,
         vg_ec256_check_range_k = sym crate::ecdsa_brainpoolp224r1::vg_ec256_check_range_k::vg_ec256_check_range_k,
+        vg_p224_inv_mod_n_umaal = sym crate::ecdsa_p224::vg_p224_inv_mod_n_umaal::vg_p224_inv_mod_n_umaal,
         VG_P224_FRAME_CONSTS = sym crate::consts::VG_P224_FRAME_CONSTS,
     )
 }

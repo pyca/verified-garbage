@@ -110,14 +110,14 @@ theorem Eqv.relCT {p q : Prog isa} (h : Eqv p q) {P Q : State → State → Prop
 def verifyHead (c : Cfg) (generator : Prog isa) : Prog isa :=
   seqs [Impl.Ecdsa.Verify.Arm.Cfg.prefix' c, .block (Impl.Ecdsa.Verify.Arm.Cfg.loadS c),
     Impl.Ecdh.Arm.Cfg.peerAt c .r0, Impl.Ecdh.Arm.Cfg.validate c,
-    Impl.Ecdsa.Verify.Arm.Cfg.scalars c, pow c.powN c.SN c.umaal, Impl.Ecdsa.Verify.Arm.Cfg.uv c,
+    Impl.Ecdsa.Verify.Arm.Cfg.scalars c, c.inv c.powN c.SN, Impl.Ecdsa.Verify.Arm.Cfg.uv c,
     Impl.Ecdsa.Verify.Arm.Cfg.scalarAt c U, generator, .block (Impl.Ecdsa.Verify.Arm.Cfg.save c),
     Impl.Ecdsa.Verify.Arm.Cfg.scalarAt c V] (.block (c.callMulArgs PX PY))
 
 /-- `verifyWith` after the call. -/
 def verifyTail (c : Cfg) : Prog isa :=
   .seq (.block [.mov .lr (.reg .r10)]) <| .seq (Impl.Ecdsa.Verify.Arm.Cfg.sum c) <|
-  .seq (pow c.powP c.SP c.umaal) (Impl.Ecdsa.Verify.Arm.Cfg.final c)
+  .seq (c.inv c.powP c.SP) (Impl.Ecdsa.Verify.Arm.Cfg.final c)
 
 /-- `vg_<curve>_mul_public`'s name. -/
 def pubName (c : Cfg) (C : Impl.Weierstrass.Mul.Curve) : String :=
@@ -130,13 +130,13 @@ theorem verifyWith_eqv {C : Impl.Weierstrass.Mul.Curve} (hm : c.mul = some C) (g
   have e : Impl.Ecdsa.Verify.Arm.Cfg.verifyWith c generator =
       seqs [Impl.Ecdsa.Verify.Arm.Cfg.prefix' c, .block (Impl.Ecdsa.Verify.Arm.Cfg.loadS c),
         Impl.Ecdh.Arm.Cfg.peerAt c .r0, Impl.Ecdh.Arm.Cfg.validate c,
-        Impl.Ecdsa.Verify.Arm.Cfg.scalars c, pow c.powN c.SN c.umaal, Impl.Ecdsa.Verify.Arm.Cfg.uv c]
+        Impl.Ecdsa.Verify.Arm.Cfg.scalars c, c.inv c.powN c.SN, Impl.Ecdsa.Verify.Arm.Cfg.uv c]
         (.seq (seqs [Impl.Ecdsa.Verify.Arm.Cfg.scalarAt c U, generator,
             .block (Impl.Ecdsa.Verify.Arm.Cfg.save c), Impl.Ecdsa.Verify.Arm.Cfg.scalarAt c V]
           (.seq (.seq (.block (c.callMulArgs PX PY))
             (.seq (.call (pubName c C) c.pubFn) (.block [.mov .lr (.reg .r10)])))
             (Impl.Ecdsa.Verify.Arm.Cfg.sum c)))
-          (.seq (pow c.powP c.SP c.umaal) (Impl.Ecdsa.Verify.Arm.Cfg.final c))) := by
+          (.seq (c.inv c.powP c.SP) (Impl.Ecdsa.Verify.Arm.Cfg.final c))) := by
     unfold Impl.Ecdsa.Verify.Arm.Cfg.verifyWith Impl.Ecdsa.Verify.Arm.Cfg.backWith
       Impl.Ecdsa.Verify.Arm.Cfg.pointsWith Cfg.qMulPub Cfg.qMulWith
     rw [hm]
@@ -145,7 +145,7 @@ theorem verifyWith_eqv {C : Impl.Weierstrass.Mul.Curve} (hm : c.mul = some C) (g
   refine (Eqv.seqs_right _ ((Eqv.seqs_left _ _ _).trans (Eqv.seqs_right _ ?_))).trans
     ((Eqv.seqs_pre [Impl.Ecdsa.Verify.Arm.Cfg.prefix' c, .block (Impl.Ecdsa.Verify.Arm.Cfg.loadS c),
       Impl.Ecdh.Arm.Cfg.peerAt c .r0, Impl.Ecdh.Arm.Cfg.validate c,
-      Impl.Ecdsa.Verify.Arm.Cfg.scalars c, pow c.powN c.SN c.umaal, Impl.Ecdsa.Verify.Arm.Cfg.uv c,
+      Impl.Ecdsa.Verify.Arm.Cfg.scalars c, c.inv c.powN c.SN, Impl.Ecdsa.Verify.Arm.Cfg.uv c,
       Impl.Ecdsa.Verify.Arm.Cfg.scalarAt c U, generator, .block (Impl.Ecdsa.Verify.Arm.Cfg.save c),
       Impl.Ecdsa.Verify.Arm.Cfg.scalarAt c V] (.block (c.callMulArgs PX PY))
       (.seq (.call (pubName c C) c.pubFn) (verifyTail c))).trans (Eqv.assoc _ _ _).symm)
@@ -169,7 +169,7 @@ theorem verifyHead_ok (hc : CfgOk c) (hC : Law c.C) {s₀ : State} {extra : List
         (fun j X Y Z => Rep c.C X Y Z (mul (sv c (ptr s₀ .r3) s U >>> j) (G c.C))) s.syms a0₁) :
     WP isa (verifyHead c generator) s₀ (HeadPost c s₀) := by
   have setupRun := front_ok hc hp (rest := .seq (Impl.Ecdsa.Verify.Arm.Cfg.scalars c)
-    (.seq (pow c.powN c.SN c.umaal) (.seq (Impl.Ecdsa.Verify.Arm.Cfg.uv c) (.block []))))
+    (.seq (c.inv c.powN c.SN) (.seq (Impl.Ecdsa.Verify.Arm.Cfg.uv c) (.block []))))
     (Q := fun s => Mid c s₀ (ptr s₀ .r3) s)
     (fun _ F => mid_ok hc F fun _ M => WP.block_nil M)
   have finish : ∀ s₂, Mid c s₀ (ptr s₀ .r3) s₂ → s₂.syms=s₀.syms →

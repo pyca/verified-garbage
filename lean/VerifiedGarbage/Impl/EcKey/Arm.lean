@@ -51,7 +51,7 @@ variable (c : Impl.Ecdsa.Arm.Cfg)
 def upToPowWith (generator : Prog isa) : Prog isa :=
   .seq (c.setupTables Args.publicKey) <|
   .seq generator <|
-  .seq (pow c.powP c.SP c.umaal) (.block [])
+  .seq (c.inv c.powP c.SP) (.block [])
 
 /-- `04 ‖ x ‖ y` (or zeros) to `out` (in `lr`), the flag's low bit to `r0`,
 and the callee-saved registers restored. -/
