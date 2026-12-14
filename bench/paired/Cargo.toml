@@ -1,0 +1,17 @@
+# Two builds of the library in one binary, for ci/bench_paired.py, which
+# writes `base` and `head` to point at the two checkouts (and gives base's
+# crates another version, as Cargo takes one path for a name and version).
+[package]
+name = "bench-paired"
+version = "0.0.0"
+edition = "2024"
+publish = false
+
+[workspace]
+
+[dependencies]
+vg_base = { package = "verified-garbage", path = "@BASE@", features = ["cpu-features-env", "internal-bench"] }
+vg_head = { package = "verified-garbage", path = "@HEAD@", features = ["cpu-features-env", "internal-bench"] }
+
+[profile.release.package."*"]
+opt-level = 3

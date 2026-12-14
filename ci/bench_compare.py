@@ -594,6 +594,23 @@ def main():
                    help="a field of the run in the results file (repeatable)")
     args = p.parse_args()
     meta = bench_report.parse_meta(args.meta)
+    # On this branch: the paired comparison that bench/paired/run.json asks for.
+    paired = args.head.resolve() / "bench/paired/run.json"
+    if paired.exists():
+        import bench_paired
+        config = json.loads(paired.read_text())
+        raw = pathlib.Path("paired.json")
+        argv = [str(args.base), str(args.head), "--mode", config["mode"], "--rows", *config["rows"], "--json", str(raw)]
+        if args.summary:
+            argv += ["--summary", str(args.summary)]
+        sys.argv[1:] = argv
+        code = bench_paired.main()
+        if args.json:
+            context = {"arch": args.arch or bench_report.arch_name(), "cpu": bench_run.cpu_model(), "cpu_features": "",
+                       "os": platform.system(), "shard": None, "rounds": 1,
+                       "date": time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime()), **meta}
+            args.json.write_text(json.dumps({**bench_report.document(context, []), "paired": json.loads(raw.read_text())}))
+        return code
     shard, shards = map(int, (args.shard or "1/1").split("/"))
     if not 1 <= shard <= shards:
         p.error("--shard must be i/n with 1 <= i <= n")

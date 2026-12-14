@@ -1,0 +1,1 @@
+{"mode": "validate", "rows": ["argon2i/16384", "argon2id/1024", "slhdsa_shake_256s_verify", "slhdsa_shake_128f_sign_deterministic", "mlkem768_decaps", "mlkem768_encaps"]}
