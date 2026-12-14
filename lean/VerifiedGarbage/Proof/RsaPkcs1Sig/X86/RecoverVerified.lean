@@ -223,16 +223,28 @@ theorem afterPub_ok {g : Geometry} {bs : Fin 4 → List Byte} {s : State} (h : C
   have next : Spec.Rsa.bytesAt c.mem (byteAddr g.em1) g.length =
       Spec.Rsa.bytesAt b.mem (byteAddr g.em1) g.length :=
     VG.Proof.Rsa.rsa_bytes_frame Fc (by have := h.valid.maxLength; omega_using [this])
-      (by intro r hr; obtain rfl := List.mem_singleton.mp hr; exact h.encodingsSeparate)
+      (by intro r hr
+          simp only [List.mem_cons, List.not_mem_nil, or_false] at hr
+          rcases hr with rfl | rfl
+          · exact h.encodingsSeparate
+          · exact (h.valid.calleeInner.sub_right h.em1Sub).symm)
   have digestFirst : digestBytes g a = digestBytes g s :=
     VG.Proof.Rsa.rsa_bytes_frame Fa (by have := h.valid.outputBound; omega_using [this])
       (by intro r hr; obtain rfl := List.mem_singleton.mp hr; exact h.em1Status.sub_left h.valid.digestSub)
   have digestNext : digestBytes g c = digestBytes g b :=
     VG.Proof.Rsa.rsa_bytes_frame Fc (by have := h.valid.outputBound; omega_using [this])
-      (by intro r hr; obtain rfl := List.mem_singleton.mp hr; exact h.encodingsSeparate.sub_left h.valid.digestSub)
+      (by intro r hr
+          simp only [List.mem_cons, List.not_mem_nil, or_false] at hr
+          rcases hr with rfl | rfl
+          · exact h.encodingsSeparate.sub_left h.valid.digestSub
+          · exact (h.valid.calleeInner.sub_right (fun x hx => h.em1Sub x (h.valid.digestSub x hx))).symm)
   have status : savedStatus g c = savedStatus g b :=
     Fc.readW (r := localRegion g statusOffset 4) (Region.contains_self _ _)
-      (by intro r hr; obtain rfl := List.mem_singleton.mp hr; exact h.statusEm2) (by decide)
+      (by intro r hr
+          simp only [List.mem_cons, List.not_mem_nil, or_false] at hr
+          rcases hr with rfl | rfl
+          · exact h.statusEm2
+          · exact (h.valid.calleeInner.sub_right (localSub (by decide))).symm) (by decide)
   have statusS : savedStatus g c = s.gpr .eax := by
     rw [status, savedStatus, Mb]
     exact saved
@@ -253,8 +265,12 @@ theorem afterPub_ok {g : Geometry} {bs : Fin 4 → List Byte} {s : State} (h : C
   have fc : Frame (bodyWrites g) a.mem c.mem := by
     rw [Mb] at Fc
     apply Fc.sub
-    intro r hr; obtain rfl := List.mem_singleton.mp hr
-    exact ⟨g.innerRegion, by simp [bodyWrites], h.em2Sub⟩
+    intro r hr
+    obtain ⟨R, hR, hs⟩ := h.encodingWritesSub r hr
+    simp only [List.mem_cons, List.not_mem_nil, or_false] at hR
+    rcases hR with rfl | rfl
+    · exact ⟨_, by simp [bodyWrites], hs⟩
+    · exact ⟨_, by simp [bodyWrites], hs⟩
   exact fa.trans (fc.trans Ft)
 
 end VG.Proof.RsaPkcs1Sig.X86.Rcv
@@ -1311,12 +1327,13 @@ theorem encodeReady_agree {g : Geometry} {bs : Fin 4 → List Byte} {s t : State
   apply agree_regs
   intro r hr
   simp only [List.mem_cons, List.not_mem_nil, or_false] at hr
-  rcases hr with rfl | rfl | rfl | rfl | rfl
+  rcases hr with rfl | rfl | rfl | rfl | rfl | rfl
   · exact hs.dst.trans ht.dst.symm
   · exact hs.len.trans ht.len.symm
   · exact hs.hash.trans ht.hash.symm
   · exact hs.src.trans ht.src.symm
   · exact hs.count.trans ht.count.symm
+  · exact hs.context.sp.trans ht.context.sp.symm
 
 theorem afterPub_relCT {g : Geometry} {bs : Fin 4 → List Byte} :
     RelCT isa (fun s t => Context g bs s ∧ Context g bs t) afterPub (fun _ _ => True) := by

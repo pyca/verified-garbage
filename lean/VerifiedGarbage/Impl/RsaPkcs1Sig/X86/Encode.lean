@@ -73,7 +73,10 @@ def checked : Prog isa :=
 
 /-- The hash function's lengths, chosen by its number, then one copy of the
 checks and the encoding, whose prefix alone is chosen again. -/
-def encode : Prog isa := .seq (dispatch (fun _ h => lens h) noLens hashes 0) checked
+def encodeBody : Prog isa := .seq (dispatch (fun _ h => lens h) noLens hashes 0) checked
+
+/-- `encodeBody` as one function that signing, verification and recovery call. -/
+def encode : Prog isa := .call "vg_rsa_pkcs1_encode" encodeBody
 
 /-- OR all byte differences into EBP, using the core's verified byte loop. -/
 def compare : Prog isa :=

@@ -161,12 +161,13 @@ theorem encodeReady_agree {g : Geometry} {bs1 bs2 : Fin 8 → List Byte} {s t : 
   apply agree_regs
   intro r hr
   simp only [List.mem_cons, List.not_mem_nil, or_false] at hr
-  rcases hr with rfl | rfl | rfl | rfl | rfl
+  rcases hr with rfl | rfl | rfl | rfl | rfl | rfl
   · exact hs.dst.trans ht.dst.symm
   · exact hs.len.trans ht.len.symm
   · exact hs.hash.trans ht.hash.symm
   · exact hs.src.trans ht.src.symm
   · exact hs.count.trans ht.count.symm
+  · exact hs.context.sp.trans ht.context.sp.symm
 
 theorem body_relCT (v : CrtImpl) {g : Geometry} {bs1 bs2 : Fin 8 → List Byte}
     (nb : bs1 0 = bs2 0) (eb : bs1 1 = bs2 1) :
