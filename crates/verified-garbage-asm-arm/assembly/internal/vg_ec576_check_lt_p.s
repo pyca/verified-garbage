@@ -1,14 +1,14 @@
-// The functions of `src/internal/vg_ec512_check_lt_p_y.rs` of `verified-garbage-asm-arm`, as text: generated from
+// The functions of `src/internal/vg_ec576_check_lt_p.rs` of `verified-garbage-asm-arm`, as text: generated from
 // Lean (`lean/VerifiedGarbage/TCB/Rust.lean`) with them, and not compiled.
 // Each instruction the printer encodes is here as its text, and in
 // `src/` as its machine code, which `lean/VerifiedGarbage/TCB/<ISA>/Encode.lean`
 // gives.
 
-vg_ec512_check_lt_p_y:
+vg_ec576_check_lt_p:
 	mov r12, r0
 	movw r6, #65535
 	mov r3, #1
-	ldr r7, [r12, #2368]
+	ldr r7, [r9, #2440]
 	ldr r8, [r12, #64]
 	and r4, r7, r6
 	and r5, r8, r6
@@ -22,7 +22,7 @@ vg_ec512_check_lt_p_y:
 	sub r4, r4, r5
 	add r4, r4, r3
 	lsr r3, r4, #16
-	ldr r7, [r12, #2372]
+	ldr r7, [r9, #2444]
 	ldr r8, [r12, #68]
 	and r4, r7, r6
 	and r5, r8, r6
@@ -36,7 +36,7 @@ vg_ec512_check_lt_p_y:
 	sub r4, r4, r5
 	add r4, r4, r3
 	lsr r3, r4, #16
-	ldr r7, [r12, #2376]
+	ldr r7, [r9, #2448]
 	ldr r8, [r12, #72]
 	and r4, r7, r6
 	and r5, r8, r6
@@ -50,7 +50,7 @@ vg_ec512_check_lt_p_y:
 	sub r4, r4, r5
 	add r4, r4, r3
 	lsr r3, r4, #16
-	ldr r7, [r12, #2380]
+	ldr r7, [r9, #2452]
 	ldr r8, [r12, #76]
 	and r4, r7, r6
 	and r5, r8, r6
@@ -64,7 +64,7 @@ vg_ec512_check_lt_p_y:
 	sub r4, r4, r5
 	add r4, r4, r3
 	lsr r3, r4, #16
-	ldr r7, [r12, #2384]
+	ldr r7, [r9, #2456]
 	ldr r8, [r12, #80]
 	and r4, r7, r6
 	and r5, r8, r6
@@ -78,7 +78,7 @@ vg_ec512_check_lt_p_y:
 	sub r4, r4, r5
 	add r4, r4, r3
 	lsr r3, r4, #16
-	ldr r7, [r12, #2388]
+	ldr r7, [r9, #2460]
 	ldr r8, [r12, #84]
 	and r4, r7, r6
 	and r5, r8, r6
@@ -92,7 +92,7 @@ vg_ec512_check_lt_p_y:
 	sub r4, r4, r5
 	add r4, r4, r3
 	lsr r3, r4, #16
-	ldr r7, [r12, #2392]
+	ldr r7, [r9, #2464]
 	ldr r8, [r12, #88]
 	and r4, r7, r6
 	and r5, r8, r6
@@ -106,7 +106,7 @@ vg_ec512_check_lt_p_y:
 	sub r4, r4, r5
 	add r4, r4, r3
 	lsr r3, r4, #16
-	ldr r7, [r12, #2396]
+	ldr r7, [r9, #2468]
 	ldr r8, [r12, #92]
 	and r4, r7, r6
 	and r5, r8, r6
@@ -120,7 +120,7 @@ vg_ec512_check_lt_p_y:
 	sub r4, r4, r5
 	add r4, r4, r3
 	lsr r3, r4, #16
-	ldr r7, [r12, #2400]
+	ldr r7, [r9, #2472]
 	ldr r8, [r12, #96]
 	and r4, r7, r6
 	and r5, r8, r6
@@ -134,7 +134,7 @@ vg_ec512_check_lt_p_y:
 	sub r4, r4, r5
 	add r4, r4, r3
 	lsr r3, r4, #16
-	ldr r7, [r12, #2404]
+	ldr r7, [r9, #2476]
 	ldr r8, [r12, #100]
 	and r4, r7, r6
 	and r5, r8, r6
@@ -148,7 +148,7 @@ vg_ec512_check_lt_p_y:
 	sub r4, r4, r5
 	add r4, r4, r3
 	lsr r3, r4, #16
-	ldr r7, [r12, #2408]
+	ldr r7, [r9, #2480]
 	ldr r8, [r12, #104]
 	and r4, r7, r6
 	and r5, r8, r6
@@ -162,7 +162,7 @@ vg_ec512_check_lt_p_y:
 	sub r4, r4, r5
 	add r4, r4, r3
 	lsr r3, r4, #16
-	ldr r7, [r12, #2412]
+	ldr r7, [r9, #2484]
 	ldr r8, [r12, #108]
 	and r4, r7, r6
 	and r5, r8, r6
@@ -176,7 +176,7 @@ vg_ec512_check_lt_p_y:
 	sub r4, r4, r5
 	add r4, r4, r3
 	lsr r3, r4, #16
-	ldr r7, [r12, #2416]
+	ldr r7, [r9, #2488]
 	ldr r8, [r12, #112]
 	and r4, r7, r6
 	and r5, r8, r6
@@ -190,7 +190,7 @@ vg_ec512_check_lt_p_y:
 	sub r4, r4, r5
 	add r4, r4, r3
 	lsr r3, r4, #16
-	ldr r7, [r12, #2420]
+	ldr r7, [r9, #2492]
 	ldr r8, [r12, #116]
 	and r4, r7, r6
 	and r5, r8, r6
@@ -204,7 +204,7 @@ vg_ec512_check_lt_p_y:
 	sub r4, r4, r5
 	add r4, r4, r3
 	lsr r3, r4, #16
-	ldr r7, [r12, #2424]
+	ldr r7, [r9, #2496]
 	ldr r8, [r12, #120]
 	and r4, r7, r6
 	and r5, r8, r6
@@ -218,7 +218,7 @@ vg_ec512_check_lt_p_y:
 	sub r4, r4, r5
 	add r4, r4, r3
 	lsr r3, r4, #16
-	ldr r7, [r12, #2428]
+	ldr r7, [r9, #2500]
 	ldr r8, [r12, #124]
 	and r4, r7, r6
 	and r5, r8, r6
@@ -232,9 +232,37 @@ vg_ec512_check_lt_p_y:
 	sub r4, r4, r5
 	add r4, r4, r3
 	lsr r3, r4, #16
+	ldr r7, [r9, #2504]
+	ldr r8, [r12, #128]
+	and r4, r7, r6
+	and r5, r8, r6
+	add r4, r4, r6
+	sub r4, r4, r5
+	add r4, r4, r3
+	lsr r3, r4, #16
+	lsr r4, r7, #16
+	lsr r5, r8, #16
+	add r4, r4, r6
+	sub r4, r4, r5
+	add r4, r4, r3
+	lsr r3, r4, #16
+	ldr r7, [r9, #2508]
+	ldr r8, [r12, #132]
+	and r4, r7, r6
+	and r5, r8, r6
+	add r4, r4, r6
+	sub r4, r4, r5
+	add r4, r4, r3
+	lsr r3, r4, #16
+	lsr r4, r7, #16
+	lsr r5, r8, #16
+	add r4, r4, r6
+	sub r4, r4, r5
+	add r4, r4, r3
+	lsr r3, r4, #16
 	sub r5, r3, #1
-	ldr r4, [r12, #2880]
+	ldr r4, [r12, #3232]
 	and r4, r4, r5
-	str r4, [r12, #2880]
+	str r4, [r12, #3232]
 	bx lr
 	.p2align 6

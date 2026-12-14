@@ -277,13 +277,15 @@ vg_ecdh_brainpoolp320r1:
 	ldr r4, [r12, #1824]
 	and r4, r4, r5
 	str r4, [r12, #1824]
+	add r9, r12, #0
 	mov r10, lr
 	mov r0, r12
-	bl {vg_ec320_check_lt_p_x}
+	bl {vg_ec320_check_lt_p}
 	mov lr, r10
+	add r9, r12, #120
 	mov r10, lr
 	mov r0, r12
-	bl {vg_ec320_check_lt_p_y}
+	bl {vg_ec320_check_lt_p}
 	mov lr, r10
 	mov r10, lr
 	mov r0, r12
@@ -1026,13 +1028,15 @@ vg_ecdh_brainpoolp320r1_umaal:
 	ldr r4, [r12, #1824]
 	and r4, r4, r5
 	str r4, [r12, #1824]
+	add r9, r12, #0
 	mov r10, lr
 	mov r0, r12
-	bl {vg_ec320_check_lt_p_x}
+	bl {vg_ec320_check_lt_p}
 	mov lr, r10
+	add r9, r12, #120
 	mov r10, lr
 	mov r0, r12
-	bl {vg_ec320_check_lt_p_y}
+	bl {vg_ec320_check_lt_p}
 	mov lr, r10
 	mov r10, lr
 	mov r0, r12

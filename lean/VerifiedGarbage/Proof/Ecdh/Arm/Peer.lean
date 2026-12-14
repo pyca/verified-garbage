@@ -56,22 +56,153 @@ theorem checkLtP_writes (c : Cfg) (a : Nat) :
   simp [writesOnly, instrs, Impl.Ecdh.Arm.Cfg.checkLtP, Cfg.ltM, Cfg.ltDigit, Cfg.andFlag, mask16, half,
     dsts, dstOf, List.all_flatMap, -List.all_eq_true] <;> simp
 
-/-- `checkLtPC a`: `checkLtP a`, called. -/
-theorem checkLtPC_ok (c : Cfg) {s : State} {base : Addr} {size : Nat} (hs : Scr s base size) {tag : String}
-    {a : Nat} (ha : a + 8 * c.n ≤ size) (hm : c.sl MP + 8 * c.n ≤ size) (hf : c.sl FLAG + 4 ≤ size) :
-    WP isa (Impl.Ecdh.Arm.Cfg.checkLtPC c tag a) s fun s' =>
+/-- The distance from `E` to `QY`, `24 n` bytes, an immediate. -/
+theorem encQY (c : Cfg) (hn : c.n < 10) : encodable (BitVec.ofNat 32 (c.sl Impl.Ecdh.Arm.QY - c.sl E)) = true := by
+  have h : ∀ n < 10, encodable (BitVec.ofNat 32 (24 * n)) = true := by decide
+  rw [show c.sl Impl.Ecdh.Arm.QY - c.sl E = 24 * c.n by rw [sl_eq, sl_eq]; simp only [Impl.Ecdh.Arm.QY, RR, E]; omega_arith]
+  exact h _ hn
+
+/-- The carry of the first `k` words of `[K + a] - [m]`, with `[K + a]` read through `r9`, the
+working space plus `K` (as `ltK_ok`). -/
+theorem ltKR_ok {s : State} {base : Addr} {size : Nat} (hs : Scr s base size) {K a m : Nat}
+    (h9 : s.gpr .r9 = s.gpr .r12 + BitVec.ofNat 32 K)
+    (h6 : s.gpr .r6 = VG.Proof.X25519.Arm.mask16) (hc : (s.gpr .r3).toNat ≤ 1) :
+    ∀ k, K + a + 4 * k ≤ size → a + 4 * k ≤ 4096 → m + 4 * k ≤ size →
+    WP isa (.block ((List.range k).flatMap (Impl.Ecdh.Arm.Cfg.ltWordR a m))) s fun u =>
+      (u.gpr .r3).toNat ≤ 1 ∧
+      (∃ T, T < 2 ^ (32 * k) ∧ T + 2 ^ (32 * k) * (u.gpr .r3).toNat + val32 s.mem base m k + 1 =
+        val32 s.mem base (K + a) k + 2 ^ (32 * k) + (s.gpr .r3).toNat) ∧
+      Rest [.r3, .r4, .r5, .r7, .r8] s u ∧ u.mem = s.mem
+  | 0, _, _, _ => WP.block_nil ⟨hc, ⟨0, by decide, by simp only [val32, Nat.mul_zero, Nat.pow_zero]; omega_arith⟩,
+      Rest.refl _ _, rfl⟩
+  | k + 1, ha, ha', hm => by
+    have hn := hs.nowrap
+    rw [List.range_succ, List.flatMap_append, List.flatMap_singleton]
+    refine VG.Proof.X25519.Arm.WP.append (ltKR_ok hs h9 h6 hc k (by omega_arith) (by omega_arith) (by omega_arith))
+      fun s₁ ⟨C₁, ⟨T, hT, V₁⟩, K₁, m₁⟩ => ?_
+    obtain hs₁ := hs.of_rest K₁ (by decide)
+    obtain h9₁ : s₁.gpr .r9 = s₁.gpr .r12 + BitVec.ofNat 32 K := by
+      rw [K₁.gpr _ (by decide), K₁.gpr _ (by decide)]; exact h9
+    simp only [Impl.Ecdh.Arm.Cfg.ltWordR, List.cons_append, List.append_assoc]
+    refine VG.Proof.X25519.Arm.wp_ldr (by omega_arith) (hs₁.ea_off h9₁ (d := a + 4 * k) (by omega_arith))
+      (hs₁.read (d := K + (a + 4 * k)) (n := 4) (by omega_arith)) fun s₂ u₂ => ?_
+    obtain hs₂ := hs₁.of_rest (u₂.rest (ws := [.r7]) (by simp)) (by decide)
+    refine VG.Proof.X25519.Arm.wp_ldr (hs.off_lt (by omega_arith)) (hs₂.ea (by omega_arith))
+      (hs₂.read (d := m + 4 * k) (n := 4) (by omega_arith)) fun s₃ u₃ => ?_
+    obtain K₃ : Rest [.r3, .r4, .r5, .r7, .r8] s s₃ := K₁.trans ((u₂.rest (by simp)).trans (u₃.rest (by simp)))
+    refine ltDigit_ok (j := 2 * k) (by rw [K₃.gpr _ (by decide)]; exact h6)
+      (by rw [u₃.other _ (by decide), u₂.other _ (by decide)]; exact C₁) fun s₄ c₄ K₄ m₄ => ?_
+    obtain h6₄ : s₄.gpr .r6 = VG.Proof.X25519.Arm.mask16 := by
+      rw [K₄.gpr _ (by decide), K₃.gpr _ (by decide)]; exact h6
+    obtain hwa : (s₂.gpr .r7).toNat = w32 s.mem base (K + a + 4 * k) := by rw [u₂.gpr, m₁, Nat.add_assoc]
+    obtain hwm : (s₃.gpr .r8).toNat = w32 s.mem base (m + 4 * k) := by rw [u₃.gpr, u₂.mem, m₁]
+    obtain r7₃ : s₃.gpr .r7 = s₂.gpr .r7 := u₃.other _ (by decide)
+    obtain r3₃ : s₃.gpr .r3 = s₁.gpr .r3 := by rw [u₃.other _ (by decide), u₂.other _ (by decide)]
+    rw [r7₃, hwa, hwm, r3₃, show 2 * k % 2 = 0 by omega_arith] at c₄
+    obtain hd0 := hdig_lt (w32 s.mem base (K + a + 4 * k)) 0
+    obtain hn0 := hdig_lt (w32 s.mem base (m + 4 * k)) 0
+    refine ltDigit_ok (j := 2 * k + 1) h6₄ (by rw [c₄]; omega_arith) fun u c₅ K₅ m₅ => WP.block_nil ?_
+    rw [K₄.gpr _ (by decide), K₄.gpr _ (by decide), r7₃, hwa, hwm, show (2 * k + 1) % 2 = 1 by omega_arith] at c₅
+    obtain hd1 := hdig_lt (w32 s.mem base (K + a + 4 * k)) 1
+    obtain hn1 := hdig_lt (w32 s.mem base (m + 4 * k)) 1
+    obtain ea := word_digits (w32 s.mem base (K + a + 4 * k)) (BitVec.isLt _)
+    obtain em := word_digits (w32 s.mem base (m + 4 * k)) (BitVec.isLt _)
+    refine ⟨by rw [c₅]; omega_arith, ?_, K₃.trans ((K₄.mono (by simp)).trans (K₅.mono (by simp))),
+      by rw [m₅, m₄, u₃.mem, u₂.mem, m₁]⟩
+    generalize hdig (w32 s.mem base (K + a + 4 * k)) 0 = a0 at *
+    generalize hdig (w32 s.mem base (K + a + 4 * k)) 1 = a1 at *
+    generalize hdig (w32 s.mem base (m + 4 * k)) 0 = n0 at *
+    generalize hdig (w32 s.mem base (m + 4 * k)) 1 = n1 at *
+    generalize ex0 : a0 + (2 ^ 16 - 1 - n0) + (s₁.gpr .r3).toNat = x0 at c₄
+    generalize ex1 : a1 + (2 ^ 16 - 1 - n1) + (s₄.gpr .r3).toNat = x1 at c₅
+    obtain h0 : x0 % 2 ^ 16 + 2 ^ 16 * (s₄.gpr .r3).toNat = a0 + (2 ^ 16 - 1 - n0) + (s₁.gpr .r3).toNat := by
+      rw [c₄, ex0]; omega_arith
+    obtain h1 : x1 % 2 ^ 16 + 2 ^ 16 * (u.gpr .r3).toNat = a1 + (2 ^ 16 - 1 - n1) + (s₄.gpr .r3).toNat := by
+      rw [c₅, ex1]; omega_arith
+    obtain ⟨hlt, heq⟩ := lt_word_step (P := 2 ^ (32 * k)) hT (Nat.mod_lt _ (by decide)) (Nat.mod_lt _ (by decide))
+      hn0 hn1 V₁ h0 h1
+    refine ⟨_, by rw [show 32 * (k + 1) = 32 * k + 32 by omega_arith, Nat.pow_add]; exact hlt, ?_⟩
+    rw [val32_append _ _ _ k 1, val32_append _ _ _ k 1, show 32 * (k + 1) = 32 * k + 32 by omega_arith, Nat.pow_add]
+    simp only [val32, Nat.mul_zero, Nat.add_zero]
+    rw [ea, em, Nat.mul_comm a1, Nat.mul_comm n1]
+    exact heq
+
+/-- `checkLtPR`: the flag `&=` the mask of `[K + E] < [MP]`, with `r9` the working space plus `K`
+(as `ltM_ok`, then `andFlag_ok`). -/
+theorem checkLtPR_ok (c : Cfg) {s : State} {base : Addr} {size : Nat} (hs : Scr s base size) {K : Nat}
+    (h9 : s.gpr .r9 = s.gpr .r12 + BitVec.ofNat 32 K)
+    (ha : K + c.sl E + 8 * c.n ≤ size) (ha' : c.sl E + 8 * c.n ≤ 4096) (hm : c.sl MP + 8 * c.n ≤ size)
+    (hf : c.sl FLAG + 4 ≤ size) :
+    WP isa (.block (Impl.Ecdh.Arm.Cfg.checkLtPR c)) s fun s' =>
       flagW c base s' = flagW c base s &&&
-        mask32 (wordsVal s.mem base a c.n < wordsVal s.mem base (c.sl MP) c.n) ∧
-      Rest [.r0, .r3, .r4, .r5, .r6, .r7, .r8, .r10] s s' ∧ Outside base (c.sl FLAG) 4 s.mem s'.mem :=
-  wp_chkCall (checkLtP_writes c a) fun u R M =>
-    WP.mono (checkLtP_ok c (hs.of_rest R (by decide)) ha hm hf) fun t ⟨F, k, O⟩ t' k' m' hl => by
-      obtain L : Rest [.r0, .r3, .r4, .r5, .r6, .r7, .r8, .r10, .lr] s t' :=
-        (R.mono (by simp)).trans ((k.mono (by simp)).trans (k'.mono (by simp)))
-      refine ⟨?_, ⟨fun r hr => ?_, L.rd, L.wr, L.sp⟩, by rw [m', ← M]; exact O⟩
+        mask32 (wordsVal s.mem base (K + c.sl E) c.n < wordsVal s.mem base (c.sl MP) c.n) ∧
+      Rest [.r3, .r4, .r5, .r6, .r7, .r8] s s' ∧ Outside base (c.sl FLAG) 4 s.mem s'.mem := by
+  simp only [Impl.Ecdh.Arm.Cfg.checkLtPR, List.cons_append, List.nil_append, List.append_assoc]
+  refine VG.Proof.X25519.Arm.wp_movw fun s₁ u₁ => ?_
+  refine wp_mov (op2_imm (by decide)) fun s₂ u₂ => ?_
+  obtain K₂ : Rest [.r3, .r4, .r5, .r6, .r7, .r8] s s₂ := (u₁.rest (by simp)).trans (u₂.rest (by simp))
+  obtain hs₂ := hs.of_rest K₂ (by decide)
+  obtain c₂ : (s₂.gpr .r3).toNat = 1 := by rw [u₂.gpr]; rfl
+  obtain h9₂ : s₂.gpr .r9 = s₂.gpr .r12 + BitVec.ofNat 32 K := by
+    rw [K₂.gpr _ (by decide), K₂.gpr _ (by decide)]; exact h9
+  refine VG.Proof.X25519.Arm.WP.append (ltKR_ok hs₂ h9₂ (a := c.sl E) (m := c.sl MP)
+    (by rw [u₂.other _ (by decide), u₁.gpr]) (by omega_arith) (2 * c.n) (by omega_arith) (by omega_arith)
+    (by omega_arith)) fun s₃ ⟨C₃, ⟨T, hT, V₃⟩, K₃, m₃⟩ => ?_
+  obtain mem₂ : s₂.mem = s.mem := by rw [u₂.mem, u₁.mem]
+  rw [c₂, mem₂] at V₃
+  refine wp_dp (op2_imm (by decide)) fun s₄ u₄ => ?_
+  obtain K₄ : Rest [.r3, .r4, .r5, .r6, .r7, .r8] s s₄ :=
+    K₂.trans ((K₃.mono (by simp)).trans (u₄.rest (by simp)))
+  obtain m₄ : s₄.mem = s.mem := by rw [u₄.mem, m₃, mem₂]
+  obtain r5₄ : s₄.gpr .r5 =
+      mask32 (wordsVal s.mem base (K + c.sl E) c.n < wordsVal s.mem base (c.sl MP) c.n) := by
+    obtain hA := val32_lt s.mem base (K + c.sl E) (2 * c.n)
+    obtain hN := val32_lt s.mem base (c.sl MP) (2 * c.n)
+    rw [u₄.gpr, dpVal, wordsVal_eq_val32, wordsVal_eq_val32]
+    generalize 2 ^ (32 * (2 * c.n)) = P at *
+    obtain hr3 : s₃.gpr .r3 =
+        if val32 s.mem base (K + c.sl E) (2 * c.n) < val32 s.mem base (c.sl MP) (2 * c.n) then 0 else 1 := by
+      apply BitVec.eq_of_toNat_eq
+      obtain h | h : (s₃.gpr .r3).toNat = 0 ∨ (s₃.gpr .r3).toNat = 1 := by omega_arith
+      · rw [h, Nat.mul_zero] at V₃
+        rw [h, ite_eq_left (by omega_arith)]; rfl
+      · rw [h, Nat.mul_one] at V₃
+        rw [h, ite_eq_right (by omega_arith)]; rfl
+    rw [hr3]
+    split <;> decide
+  refine WP.mono (andFlag_ok c (hs.of_rest K₄ (by decide)) hf) fun s₅ ⟨e₅, k₅, O₅⟩ =>
+    ⟨by rw [e₅, flagW, flagW, m₄, r5₄], K₄.trans (k₅.mono (by simp)), by rw [← m₄]; exact O₅⟩
+
+theorem checkLtPR_writes (c : Cfg) : writesOnly chkRegs (.block (Impl.Ecdh.Arm.Cfg.checkLtPR c)) = true := by
+  simp [writesOnly, instrs, Impl.Ecdh.Arm.Cfg.checkLtPR, Impl.Ecdh.Arm.Cfg.ltWordR, Cfg.ltDigit, Cfg.andFlag, mask16,
+    half, dsts, dstOf, List.all_flatMap, -List.all_eq_true] <;> simp
+
+/-- `checkLtPC off`: `r9` set to the working space plus `off`, and `checkLtPR`, called. -/
+theorem checkLtPC_ok (c : Cfg) {s : State} {base : Addr} {size : Nat} (hs : Scr s base size) {off : Nat}
+    (henc : encodable (BitVec.ofNat 32 off) = true)
+    (ha : off + c.sl E + 8 * c.n ≤ size) (ha' : c.sl E + 8 * c.n ≤ 4096) (hm : c.sl MP + 8 * c.n ≤ size)
+    (hf : c.sl FLAG + 4 ≤ size) :
+    WP isa (Impl.Ecdh.Arm.Cfg.checkLtPC c off) s fun s' =>
+      flagW c base s' = flagW c base s &&&
+        mask32 (wordsVal s.mem base (off + c.sl E) c.n < wordsVal s.mem base (c.sl MP) c.n) ∧
+      Rest [.r0, .r3, .r4, .r5, .r6, .r7, .r8, .r9, .r10] s s' ∧ Outside base (c.sl FLAG) 4 s.mem s'.mem := by
+  refine WP.seq (wp_dp (op2_imm henc) fun s₀ u₀ => WP.block_nil ?_)
+  obtain K₀ : Rest [.r9] s s₀ := u₀.rest (by simp)
+  obtain hs₀ := hs.of_rest K₀ (by decide)
+  obtain h9₀ : s₀.gpr .r9 = s₀.gpr .r12 + BitVec.ofNat 32 off := by
+    rw [u₀.gpr, u₀.other _ (by decide)]; rfl
+  obtain m₀ : s₀.mem = s.mem := u₀.mem
+  refine wp_chkCall (checkLtPR_writes c) fun u R M =>
+    WP.mono (checkLtPR_ok c (hs₀.of_rest R (by decide))
+      (by rw [R.gpr _ (by decide), R.gpr _ (by decide)]; exact h9₀) ha ha' hm hf)
+      fun t ⟨F, k, O⟩ t' k' m' hl => by
+      obtain L : Rest [.r0, .r3, .r4, .r5, .r6, .r7, .r8, .r9, .r10, .lr] s t' :=
+        (K₀.mono (by simp)).trans ((R.mono (by simp)).trans ((k.mono (by simp)).trans (k'.mono (by simp))))
+      refine ⟨?_, ⟨fun r hr => ?_, L.rd, L.wr, L.sp⟩, by rw [m', ← m₀, ← M]; exact O⟩
       · simp only [flagW] at F ⊢
-        rw [m', F, M]
+        rw [m', F, M, m₀]
       · by_cases hlr : r = .lr
-        · subst hlr; exact hl
+        · subst hlr; exact hl.trans (u₀.other _ (by decide))
         · exact L.gpr r (by revert hr hlr; cases r <;> decide)
 
 /-! ## Zero -/
@@ -170,7 +301,7 @@ theorem peer_ok (hc : CfgOk c) {base : Addr} {s : State} (hs : Scr s base size) 
     (hin : (⟨State.addr (s.gpr q), 1 + 2 * c.C.len⟩ : Region) ∈ s.rd ++ s.wr)
     (hd : Region.Disjoint ⟨State.addr (s.gpr q), 1 + 2 * c.C.len⟩ ⟨base, size⟩) (hmp : sv c base s MP = c.C.p) :
     WP isa (Impl.Ecdh.Arm.Cfg.peerAt c q) s fun s' =>
-      Scr s' base size ∧ Rest [.r0, .r3, .r4, .r5, .r6, .r7, .r8, .r10] s s' ∧
+      Scr s' base size ∧ Rest [.r0, .r3, .r4, .r5, .r6, .r7, .r8, .r9, .r10] s s' ∧
       Unch base (slW c [R2P, BP, E, QY] ++ [(c.sl FLAG, 4)]) s.mem s'.mem ∧
       sv c base s' R2P = c.R * c.R % c.C.p ∧ sv c base s' BP = c.mont c.C.b ∧
       sv c base s' E = ofBytes (Spec.Ecdsa.bytesAt s.mem (State.addr (s.gpr q) + BitVec.ofNat 64 1) c.C.len) ∧
@@ -261,10 +392,17 @@ theorem peer_ok (hc : CfgOk c) {base : Addr} {s : State} (hs : Scr s base size) 
   rw [hq₆] at f₇
   obtain hs₇ := hs₆.of_rest k₇ (by decide)
   -- `x < p`
-  refine WP.seq (WP.mono (checkLtPC_ok c hs₇ hE hM hF) fun s₈ ⟨f₈, k₈, O₈⟩ => ?_)
+  obtain hE4 : c.sl E + 8 * c.n ≤ 4096 := by have := hs.small; omega_arith
+  refine WP.seq (WP.mono (checkLtPC_ok c hs₇ (off := 0) (by decide) (by omega_arith) hE4 hM hF)
+    fun s₈ ⟨f₈, k₈, O₈⟩ => ?_)
+  rw [Nat.zero_add] at f₈
   obtain hs₈ := hs₇.of_rest k₈ (by decide)
   -- `y < p`
-  refine WP.mono (checkLtPC_ok c hs₈ hY hM hF) fun s₉ ⟨f₉, k₉, O₉⟩ => ?_
+  obtain hQE : c.sl QY - c.sl E + c.sl E = c.sl QY := by
+    have := sl_lt c (i := E) (j := QY) (by decide); omega_arith
+  refine WP.mono (checkLtPC_ok c hs₈ (off := c.sl QY - c.sl E) (encQY c h7) (by rw [hQE]; omega_arith) hE4 hM hF)
+    fun s₉ ⟨f₉, k₉, O₉⟩ => ?_
+  rw [hQE] at f₉
   -- The slots.
   obtain v₆ : ∀ {i}, i < 45 → i ≠ R2P → i ≠ BP → i ≠ E → i ≠ QY →
       wordsVal s₆.mem base (c.sl i) c.n = wordsVal s.mem base (c.sl i) c.n :=

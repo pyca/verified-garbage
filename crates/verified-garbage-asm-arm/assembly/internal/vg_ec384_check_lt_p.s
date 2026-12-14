@@ -1,14 +1,14 @@
-// The functions of `src/internal/vg_ec320_check_lt_p_x.rs` of `verified-garbage-asm-arm`, as text: generated from
+// The functions of `src/internal/vg_ec384_check_lt_p.rs` of `verified-garbage-asm-arm`, as text: generated from
 // Lean (`lean/VerifiedGarbage/TCB/Rust.lean`) with them, and not compiled.
 // Each instruction the printer encodes is here as its text, and in
 // `src/` as its machine code, which `lean/VerifiedGarbage/TCB/<ISA>/Encode.lean`
 // gives.
 
-vg_ec320_check_lt_p_x:
+vg_ec384_check_lt_p:
 	mov r12, r0
 	movw r6, #65535
 	mov r3, #1
-	ldr r7, [r12, #1384]
+	ldr r7, [r9, #1648]
 	ldr r8, [r12, #64]
 	and r4, r7, r6
 	and r5, r8, r6
@@ -22,7 +22,7 @@ vg_ec320_check_lt_p_x:
 	sub r4, r4, r5
 	add r4, r4, r3
 	lsr r3, r4, #16
-	ldr r7, [r12, #1388]
+	ldr r7, [r9, #1652]
 	ldr r8, [r12, #68]
 	and r4, r7, r6
 	and r5, r8, r6
@@ -36,7 +36,7 @@ vg_ec320_check_lt_p_x:
 	sub r4, r4, r5
 	add r4, r4, r3
 	lsr r3, r4, #16
-	ldr r7, [r12, #1392]
+	ldr r7, [r9, #1656]
 	ldr r8, [r12, #72]
 	and r4, r7, r6
 	and r5, r8, r6
@@ -50,7 +50,7 @@ vg_ec320_check_lt_p_x:
 	sub r4, r4, r5
 	add r4, r4, r3
 	lsr r3, r4, #16
-	ldr r7, [r12, #1396]
+	ldr r7, [r9, #1660]
 	ldr r8, [r12, #76]
 	and r4, r7, r6
 	and r5, r8, r6
@@ -64,7 +64,7 @@ vg_ec320_check_lt_p_x:
 	sub r4, r4, r5
 	add r4, r4, r3
 	lsr r3, r4, #16
-	ldr r7, [r12, #1400]
+	ldr r7, [r9, #1664]
 	ldr r8, [r12, #80]
 	and r4, r7, r6
 	and r5, r8, r6
@@ -78,7 +78,7 @@ vg_ec320_check_lt_p_x:
 	sub r4, r4, r5
 	add r4, r4, r3
 	lsr r3, r4, #16
-	ldr r7, [r12, #1404]
+	ldr r7, [r9, #1668]
 	ldr r8, [r12, #84]
 	and r4, r7, r6
 	and r5, r8, r6
@@ -92,7 +92,7 @@ vg_ec320_check_lt_p_x:
 	sub r4, r4, r5
 	add r4, r4, r3
 	lsr r3, r4, #16
-	ldr r7, [r12, #1408]
+	ldr r7, [r9, #1672]
 	ldr r8, [r12, #88]
 	and r4, r7, r6
 	and r5, r8, r6
@@ -106,7 +106,7 @@ vg_ec320_check_lt_p_x:
 	sub r4, r4, r5
 	add r4, r4, r3
 	lsr r3, r4, #16
-	ldr r7, [r12, #1412]
+	ldr r7, [r9, #1676]
 	ldr r8, [r12, #92]
 	and r4, r7, r6
 	and r5, r8, r6
@@ -120,7 +120,7 @@ vg_ec320_check_lt_p_x:
 	sub r4, r4, r5
 	add r4, r4, r3
 	lsr r3, r4, #16
-	ldr r7, [r12, #1416]
+	ldr r7, [r9, #1680]
 	ldr r8, [r12, #96]
 	and r4, r7, r6
 	and r5, r8, r6
@@ -134,7 +134,7 @@ vg_ec320_check_lt_p_x:
 	sub r4, r4, r5
 	add r4, r4, r3
 	lsr r3, r4, #16
-	ldr r7, [r12, #1420]
+	ldr r7, [r9, #1684]
 	ldr r8, [r12, #100]
 	and r4, r7, r6
 	and r5, r8, r6
@@ -148,9 +148,37 @@ vg_ec320_check_lt_p_x:
 	sub r4, r4, r5
 	add r4, r4, r3
 	lsr r3, r4, #16
+	ldr r7, [r9, #1688]
+	ldr r8, [r12, #104]
+	and r4, r7, r6
+	and r5, r8, r6
+	add r4, r4, r6
+	sub r4, r4, r5
+	add r4, r4, r3
+	lsr r3, r4, #16
+	lsr r4, r7, #16
+	lsr r5, r8, #16
+	add r4, r4, r6
+	sub r4, r4, r5
+	add r4, r4, r3
+	lsr r3, r4, #16
+	ldr r7, [r9, #1692]
+	ldr r8, [r12, #108]
+	and r4, r7, r6
+	and r5, r8, r6
+	add r4, r4, r6
+	sub r4, r4, r5
+	add r4, r4, r3
+	lsr r3, r4, #16
+	lsr r4, r7, #16
+	lsr r5, r8, #16
+	add r4, r4, r6
+	sub r4, r4, r5
+	add r4, r4, r3
+	lsr r3, r4, #16
 	sub r5, r3, #1
-	ldr r4, [r12, #1824]
+	ldr r4, [r12, #2176]
 	and r4, r4, r5
-	str r4, [r12, #1824]
+	str r4, [r12, #2176]
 	bx lr
 	.p2align 6

@@ -431,13 +431,15 @@ sub r5, r5, r4
 ldr r4, [r12, #2880]
 and r4, r4, r5
 str r4, [r12, #2880]
+add r9, r12, #0
 mov r10, lr
 mov r0, r12
-bl {vg_ec512_check_lt_p_x}
+bl {vg_ec512_check_lt_p}
 mov lr, r10
+add r9, r12, #192
 mov r10, lr
 mov r0, r12
-bl {vg_ec512_check_lt_p_y}
+bl {vg_ec512_check_lt_p}
 mov lr, r10
 mov r10, lr
 mov r0, r12
@@ -1099,8 +1101,7 @@ cmp r2, r2
 bx lr
 .p2align 6",
         vg_ec512_bit_tables = sym super::ec_brainpoolp512r1::vg_ec512_bit_tables::vg_ec512_bit_tables,
-        vg_ec512_check_lt_p_x = sym super::ec_brainpoolp512r1_compressed::vg_ec512_check_lt_p_x::vg_ec512_check_lt_p_x,
-        vg_ec512_check_lt_p_y = sym super::ec_brainpoolp512r1_compressed::vg_ec512_check_lt_p_y::vg_ec512_check_lt_p_y,
+        vg_ec512_check_lt_p = sym super::ec_brainpoolp512r1_compressed::vg_ec512_check_lt_p::vg_ec512_check_lt_p,
         vg_brainpoolp512r1_mul_mod_p = sym super::ec_brainpoolp512r1::vg_brainpoolp512r1_mul_mod_p::vg_brainpoolp512r1_mul_mod_p,
         vg_brainpoolp512r1_add_mod_p = sym super::ec_brainpoolp512r1::vg_brainpoolp512r1_add_mod_p::vg_brainpoolp512r1_add_mod_p,
         vg_brainpoolp512r1_sub_mod_p = sym super::ec_brainpoolp512r1::vg_brainpoolp512r1_sub_mod_p::vg_brainpoolp512r1_sub_mod_p,
@@ -1544,13 +1545,15 @@ sub r5, r5, r4
 ldr r4, [r12, #2880]
 and r4, r4, r5
 str r4, [r12, #2880]
+add r9, r12, #0
 mov r10, lr
 mov r0, r12
-bl {vg_ec512_check_lt_p_x}
+bl {vg_ec512_check_lt_p}
 mov lr, r10
+add r9, r12, #192
 mov r10, lr
 mov r0, r12
-bl {vg_ec512_check_lt_p_y}
+bl {vg_ec512_check_lt_p}
 mov lr, r10
 mov r10, lr
 mov r0, r12
@@ -2212,8 +2215,7 @@ cmp r2, r2
 bx lr
 .p2align 6",
         vg_ec512_bit_tables = sym super::ec_brainpoolp512r1::vg_ec512_bit_tables::vg_ec512_bit_tables,
-        vg_ec512_check_lt_p_x = sym super::ec_brainpoolp512r1_compressed::vg_ec512_check_lt_p_x::vg_ec512_check_lt_p_x,
-        vg_ec512_check_lt_p_y = sym super::ec_brainpoolp512r1_compressed::vg_ec512_check_lt_p_y::vg_ec512_check_lt_p_y,
+        vg_ec512_check_lt_p = sym super::ec_brainpoolp512r1_compressed::vg_ec512_check_lt_p::vg_ec512_check_lt_p,
         vg_brainpoolp512r1_mul_mod_p_umaal = sym super::ec_brainpoolp512r1::vg_brainpoolp512r1_mul_mod_p_umaal::vg_brainpoolp512r1_mul_mod_p_umaal,
         vg_brainpoolp512r1_add_mod_p_umaal = sym super::ec_brainpoolp512r1::vg_brainpoolp512r1_add_mod_p_umaal::vg_brainpoolp512r1_add_mod_p_umaal,
         vg_brainpoolp512r1_sub_mod_p_umaal = sym super::ec_brainpoolp512r1::vg_brainpoolp512r1_sub_mod_p_umaal::vg_brainpoolp512r1_sub_mod_p_umaal,
