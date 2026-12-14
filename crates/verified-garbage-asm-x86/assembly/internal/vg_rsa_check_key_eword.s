@@ -9,14 +9,14 @@ vg_rsa_check_key_eword:
 	add edx, 7
 	and edx, -8
 	add edx, 8
-	imul ebp, edx, 17
+	imul ebp, edx, 12
 	add ebp, edi
 	add ebp, 160
 	mov edx, DWORD PTR [esp+12]
 	add edx, 7
 	and edx, -8
 	add edx, 8
-	imul ebx, edx, 14
+	imul ebx, edx, 15
 	add ebx, edi
 	add ebx, 160
 	mov edx, DWORD PTR [esp+12]
@@ -99,7 +99,7 @@ vg_rsa_check_key_eword:
 	add edx, 7
 	and edx, -8
 	add edx, 8
-	imul esi, edx, 17
+	imul esi, edx, 12
 	add esi, edi
 	add esi, 160
 	mov edi, DWORD PTR [esp+12]
@@ -130,7 +130,7 @@ vg_rsa_check_key_eword:
 	add ecx, 7
 	and ecx, -8
 	add ecx, 8
-	imul ebx, ecx, 14
+	imul ebx, ecx, 15
 	add ebx, edi
 	add ebx, 160
 	mov ecx, DWORD PTR [esp+36]
@@ -350,7 +350,7 @@ vg_rsa_check_key_eword:
 	add edx, 7
 	and edx, -8
 	add edx, 8
-	imul ebx, edx, 14
+	imul ebx, edx, 15
 	add ebx, edi
 	add ebx, 160
 	mov edx, DWORD PTR [esp+12]
@@ -412,7 +412,7 @@ vg_rsa_check_key_eword:
 	add edx, 7
 	and edx, -8
 	add edx, 8
-	imul ebx, edx, 14
+	imul ebx, edx, 15
 	add ebx, edi
 	add ebx, 160
 	mov edx, DWORD PTR [esp+12]

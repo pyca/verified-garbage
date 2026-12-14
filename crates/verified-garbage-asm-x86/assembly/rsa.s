@@ -11014,7 +11014,7 @@ vg_rsa_check_key:
 	add edx, 7
 	and edx, -8
 	add edx, 8
-	imul ebx, edx, 17
+	imul ebx, edx, 12
 	add ebx, edi
 	add ebx, 160
 	mov edi, DWORD PTR [esp+8]
@@ -11068,7 +11068,7 @@ vg_rsa_check_key:
 	add edx, 7
 	and edx, -8
 	add edx, 8
-	imul ebx, edx, 14
+	imul ebx, edx, 15
 	add ebx, edi
 	add ebx, 160
 	mov edi, DWORD PTR [esp+8]
@@ -11123,7 +11123,7 @@ vg_rsa_check_key:
 	add edx, 7
 	and edx, -8
 	add edx, 8
-	imul ebx, edx, 17
+	imul ebx, edx, 12
 	add ebx, edi
 	add ebx, 160
 	mov edi, DWORD PTR [esp+8]
@@ -11177,7 +11177,7 @@ vg_rsa_check_key:
 	add edx, 7
 	and edx, -8
 	add edx, 8
-	imul ebx, edx, 14
+	imul ebx, edx, 15
 	add ebx, edi
 	add ebx, 160
 	mov edi, DWORD PTR [esp+8]
@@ -11817,7 +11817,7 @@ vg_rsa_check_key:
 	add edx, 7
 	and edx, -8
 	add edx, 8
-	imul ebx, edx, 14
+	imul ebx, edx, 15
 	add ebx, edi
 	add ebx, 160
 	mov edi, DWORD PTR [esp+8]
@@ -11871,7 +11871,7 @@ vg_rsa_check_key:
 	add edx, 7
 	and edx, -8
 	add edx, 8
-	imul ebx, edx, 17
+	imul ebx, edx, 12
 	add ebx, edi
 	add ebx, 160
 	mov edi, DWORD PTR [esp+8]
@@ -11926,7 +11926,7 @@ vg_rsa_check_key:
 	add edx, 7
 	and edx, -8
 	add edx, 8
-	imul ebx, edx, 14
+	imul ebx, edx, 15
 	add ebx, edi
 	add ebx, 160
 	mov edi, DWORD PTR [esp+8]
@@ -11980,7 +11980,7 @@ vg_rsa_check_key:
 	add edx, 7
 	and edx, -8
 	add edx, 8
-	imul ebx, edx, 17
+	imul ebx, edx, 12
 	add ebx, edi
 	add ebx, 160
 	mov edi, DWORD PTR [esp+8]
