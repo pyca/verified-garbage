@@ -23,6 +23,9 @@ As on AArch64 and x86-64 (`Impl/Camellia/X86_64/ExpandKey.lean`):
   byte-swapped (`ldbrx` and `stdbrx`, indexed by `r12`), in the order of
   `Spec.Camellia.scheduleWords`.
 
+The return address waits in `r10`, which nothing else writes, since the
+transposes are calls (`toBsCall`, `fromBsCall`).
+
 Only `r3` (the key, then the running value's slots), `r4` (the table, then
 the round key's entry), `r5`, `r6` (the key's length), `r7` (the pairs
 left), `r8`, `r12` and the branches' tests hold public values; no address and no
@@ -60,6 +63,9 @@ def loadKey : Prog isa :=
 def spread (d : Nat) : List Instr :=
   ([.load .d (q 0) .r3 d] : List Instr) ++ ((List.range 7).map fun i => movR (q (i + 1)) (q 0))
 
+/-- `spread d`, bitsliced by a call of `toBs`. -/
+def spreadBs (d : Nat) : Prog isa := .seq (.block (spread d)) toBsCall
+
 /-- `w := w ^ x`, for the two words at slots `w` and `x`. -/
 def xorWords (w x : Nat) : List Instr :=
   [ldS t0 x, ldS t1 w, xorR t0 t0 t1, stS w t0, ldS t0 (x + 1), ldS t1 (w + 1), xorR t0 t0 t1,
@@ -71,10 +77,10 @@ def copyWords (w x : Nat) : List Instr :=
 
 /-- Two rounds on the running value (at `r3`), with the next two entries of the table. -/
 def pairPlain : Prog isa :=
-  .seq (.block (spread 8)) (.seq toBsCall (.seq (.block (storeHalf d2Slot ++ spread 0)) (.seq toBsCall
+  .seq (spreadBs 8) (.seq (.block (storeHalf d2Slot)) (.seq (spreadBs 0)
     (.seq (.block (storeHalf d1Slot ++ round 0 d2Slot ++ round 8 d1Slot)) (.seq fromBsCall
       (.seq (.block ([stS wSlot (q 0)] ++ loadHalf d2Slot)) (.seq fromBsCall
-        (.block [stS (wSlot + 1) (q 0), .addi kp kp 128]))))))))
+        (.block [stS (wSlot + 1) (q 0), .addi kp kp 128])))))))
 
 /-- `KA` and `KB`: the running value starts as `KL ^ KR`; after the first
 pair `KL` is XORed in, after the second it is `KA`, and `KA ^ KR` goes on;
@@ -110,14 +116,18 @@ def subkey (i v r : Nat) (hi : Bool) : List Instr :=
 def storeSubkeys (ks : List (Nat × Nat × Bool)) : List Instr :=
   ks.zipIdx.flatMap fun ((v, r, hi), i) => subkey i v r hi
 
-def expandKey : Prog isa :=
-  .seq (.block ([movR sb .r6, movR .r6 .r4] ++ saveLr ++ saveRegs ++ setSlots layerMasks ++ tableSetup ++
+/-- The key schedule, between the moves of the return address. -/
+def expandKeyBody : Prog isa :=
+  .seq (.block ([movR sb .r6, movR .r6 .r4] ++ saveRegs ++ setSlots layerMasks ++ tableSetup ++
       sigmas.flatMap sigmaOne))
     (.seq loadKey
       (.seq (.block tableSetup)
         (.seq kaKb
           (.seq (.block (loadValues ++ ([.subi t0 .r6 16] : List Instr)))
             (.seq (.ite (.zero .d t0) (.block (storeSubkeys subkeys128)) (.block (storeSubkeys subkeys256)))
-              (.block (restoreRegs ++ loadLr)))))))
+              (.block restoreRegs))))))
+
+/-- `vg_camellia_expand_key`: the return address waits in `r10`. -/
+def expandKey : Prog isa := .seq (.block [.mflr .r10]) (.seq expandKeyBody (.block [.mtlr .r10]))
 
 end VG.Impl.Camellia.PPC64LE

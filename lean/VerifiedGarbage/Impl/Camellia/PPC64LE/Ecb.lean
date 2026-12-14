@@ -80,14 +80,6 @@ def whiten : List Instr :=
   ((List.range 8).flatMap fun j =>
     [ldS t0 (d2Slot + j), .load .d u7 kp (8 * (8 + j)), xorR t0 t0 u7, stS (d2Slot + j) t0])
 
-/-- The slot of the return address, after the tail buffer: the functions
-that call the transposes save `LR` there first (`saveLr`) and restore it
-last (`loadLr`). -/
-def lrSlot : Nat := tailSlot + 16
-
-def saveLr : List Instr := [.mflr .r0, stS lrSlot .r0]
-def loadLr : List Instr := [ldS .r0 lrSlot, .mtlr .r0]
-
 /-- Calls of the one copy of `toBs` and of `fromBs`, which lose `LR`, `r0`,
 `r11` and `r12`. -/
 def toBsCall : Prog isa := .call "vg_camellia_to_bs" (.block toBs)

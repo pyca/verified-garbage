@@ -50,16 +50,19 @@ def kaIns : List (Nat × Nat) := (List.range 16).map fun j => (d1Slot + j, 2 + j
 
 def kaEnv : Env (Nat × Nat) := linEnvG [] kaIns layerMasks
 
-/-- `spread d`: the running value's word at `[r3 + d]` in all lanes,
+/-- Plane `j`, bit `p`, after `spread d`: bit `p` of the word at `[r3 + d]`. -/
+def spreadG (d _j p : Nat) : List Nat := [64 * (d / 8) + p]
+
+/-- `spread d`: the running value's word at `[r3 + d]` in every plane,
 keeping the masks and both halves' slots. -/
 theorem spread0_check :
     check (lanes 64 11) (keyCfg 2) (linExt 0) (spread 0) kaEnv
-      (linPostG 11 (qOuts (keyBsG 0)) [] (maskSlots ++ kaIns.map (·.1)) kaEnv) = true := by
+      (linPostG 11 (qOuts (spreadG 0)) [] (maskSlots ++ kaIns.map (·.1)) kaEnv) = true := by
   decide +kernel
 
 theorem spread8_check :
     check (lanes 64 11) (keyCfg 2) (linExt 0) (spread 8) kaEnv
-      (linPostG 11 (qOuts (keyBsG 8)) [] (maskSlots ++ kaIns.map (·.1)) kaEnv) = true := by
+      (linPostG 11 (qOuts (spreadG 8)) [] (maskSlots ++ kaIns.map (·.1)) kaEnv) = true := by
   decide +kernel
 
 /-- The stores of `sigmaOne x`, before `kp` steps on. -/
@@ -109,8 +112,9 @@ theorem wSlot_eq : wSlot = 390 := rfl
 /-- `spread d`: the half at `[r3 + d]`, a word of `wSlot`, in every lane. -/
 theorem spread_step {s₀ s : State} {nk : Nat} {E : Nat → BitVec 64} (hp : KeyCtx s₀ nk E) (hc : Ctx s₀ s)
     {d : Nat} (hd : d = 0 ∨ d = 8) (hr3 : s.gpr .r3 = s₀.gpr sb + BitVec.ofNat 64 (8 * wSlot))
-    {H : BitVec 64} (hw : WordOf (slotW s (wSlot + d / 8)) H) :
-    ∃ s', runBlock isa (spread d) s = some s' ∧ Ctx s₀ s' ∧ s'.gpr kp = s.gpr kp ∧
+    {H : BitVec 64} (hw : WordOf (slotW s (wSlot + d / 8)) H) {m : Nat} (hk : AtEntry s (s₀.gpr sb) m)
+    (hm34 : m + 2 ≤ 34) :
+    WP isa (spreadBs d) s fun s' => Ctx s₀ s' ∧ s'.gpr kp = s.gpr kp ∧
       s'.gpr .r3 = s.gpr .r3 ∧ HalfRel (Qs s') (fun _ => H) ∧
       (∀ j < 16, slotW s' (d1Slot + j) = slotW s (d1Slot + j)) ∧
       (∀ k, keySlot ≤ k → k < 2 ^ 58 → slotW s' k = slotW s k) := by
@@ -132,7 +136,7 @@ theorem spread_step {s₀ s : State} {nk : Nat} {E : Nat → BitVec 64} (hp : Ke
         simp only [keyCfg, keySlot_eq] at hk hj ⊢
         rw [hrw]; exact slot_sep _ (by omega_arith) (by rw [wSlot_eq]; omega_arith) (by rw [wSlot_eq]; omega_arith) }
   obtain hchk : check (lanes 64 11) (keyCfg 2) (linExt 0) (spread d) kaEnv
-      (linPostG 11 (qOuts (keyBsG d)) [] (maskSlots ++ kaIns.map (·.1)) kaEnv) = true := by
+      (linPostG 11 (qOuts (spreadG d)) [] (maskSlots ++ kaIns.map (·.1)) kaEnv) = true := by
     rcases hd with rfl | rfl
     · exact spread0_check
     · exact spread8_check
@@ -159,22 +163,29 @@ theorem spread_step {s₀ s : State} {nk : Nat} {E : Nat → BitVec 64} (hp : Ke
   obtain f'' : Frame [⟨s₀.gpr sb, 8 * keySlot⟩] s.mem s'.mem := by
     refine f'.mono fun r hr => ?_
     simp only [slotRegion, List.mem_singleton] at hr; subst hr; simp [hb]
-  refine ⟨s', h', hc.step rd' wr' (fun r hr _ _ => hkeep r hr) f'' (fun kv hkv => ?_), hkeep _ (by decide),
-    hkeep _ (by decide), ?_, fun j hj => ?_, fun k hk hk' => slotW_above hc (hkeep _ (by decide)) f'' hk hk'⟩
-  · show s'.mem.readW (wordAddr (s'.gpr sb) kv.1) 64 = kv.2
+  obtain c₁ : Ctx s₀ s' := hc.step rd' wr' (fun r hr _ _ => hkeep r hr) f'' (fun kv hkv => by
+    show s'.mem.readW (wordAddr (s'.gpr sb) kv.1) 64 = kv.2
     rw [hb', hkp kv.1 (List.mem_append_left _ (List.mem_map_of_mem hkv)) (mask_lt hkv)]
-    exact hc.masks kv hkv
-  · refine Camellia.half_of_words (W := fun _ => slotW s (wSlot + d / 8)) (fun j hj p hp => ?_)
-      (wordOf_iff_rel.mp hw)
-    have := Camellia.pos_lt (show p / 8 < 8 by omega_arith)
-    rw [Qs, ho (q j) (keyBsG d j) (by simp only [qOuts, List.mem_map, List.mem_range]; exact ⟨j, hj, rfl⟩)
-      p hp, keyBsG, xorBits_cons, xorBits_nil, Bool.xor_false, Nat.add_assoc, bitOf_word _ _ _ (by omega_arith)]
+    exact hc.masks kv hkv)
+  obtain hq₁ : ∀ j < 8, Qs s' j = slotW s (wSlot + d / 8) := fun j hj => BitVec.eq_of_getLsbD_eq fun p hp => by
+    rw [Qs, ho (q j) (spreadG d j) (by simp only [qOuts, List.mem_map, List.mem_range]; exact ⟨j, hj, rfl⟩)
+      p hp, spreadG, xorBits_cons, xorBits_nil, Bool.xor_false, bitOf_word _ _ _ hp]
     simp only [W, show d / 8 < 2 by omega_arith, ↓reduceIte, hrw]
-  · show s'.mem.readW (wordAddr (s'.gpr sb) _) 64 = _
+  obtain d₁ : ∀ j < 16, slotW s' (d1Slot + j) = slotW s (d1Slot + j) := fun j hj => by
+    show s'.mem.readW (wordAddr (s'.gpr sb) _) 64 = _
     rw [hb']
     exact hkp _ (List.mem_append_right _ (by
       simp only [kaIns, List.map_map, List.mem_map, List.mem_range]; exact ⟨j, hj, rfl⟩))
       (by simp only [d1Slot, keySlot]; omega_arith)
+  obtain k₁ : s'.gpr kp = s.gpr kp := hkeep _ (by decide)
+  refine WP.seq (WP.of_runBlock ⟨s', h', ?_⟩)
+  refine WP.mono (linCall_step hp c₁ (by rw [AtEntry, k₁]; exact hk) hm34 toBs_check (by decide +kernel)
+    (by decide +kernel)) fun s₂ hh => ?_
+  obtain ⟨c₂, k₂, r₂, q₂, d₂, -, a₂⟩ := hh
+  refine ⟨c₂, k₂.trans k₁, r₂.trans (hkeep _ (by decide)),
+    toBs_rel q₂ fun b hb i hi j hj => by rw [hq₁ b hb]; exact hw i hi j hj,
+    fun j hj => (d₂ j hj).trans (d₁ j hj),
+    fun k hk hk' => (a₂ k hk hk').trans (slotW_above hc (hkeep _ (by decide)) f'' hk hk')⟩
 
 /-! ## Slots of the key schedule -/
 
@@ -239,7 +250,7 @@ theorem pairPlain_ok {s : State} {nk : Nat} {E : Nat → BitVec 64} (hp : KeyCtx
     {m : Nat} (hk : AtEntry s (s.gpr sb) m) (hm : m + 1 < nk)
     (hr3 : s.gpr .r3 = s.gpr sb + BitVec.ofNat 64 (8 * wSlot))
     {H1 H2 : BitVec 64} (hw1 : WordOf (slotW s wSlot) H1) (hw2 : WordOf (slotW s (wSlot + 1)) H2) :
-    ∃ s', runBlock isa pairPlain s = some s' ∧ KeyCtx s' nk E ∧ AtEntry s' (s.gpr sb) (m + 2) ∧
+    WP isa pairPlain s fun s' => KeyCtx s' nk E ∧ AtEntry s' (s.gpr sb) (m + 2) ∧
       (∀ r, r ∉ sboxWrites → r ≠ kp → r ≠ .r3 → s'.gpr r = s.gpr r) ∧ s'.gpr .r3 = s.gpr .r3 ∧
       WordOf (slotW s' wSlot) (pair (E m) (E (m + 1)) (H1, H2)).1 ∧
       WordOf (slotW s' (wSlot + 1)) (pair (E m) (E (m + 1)) (H1, H2)).2 ∧
@@ -250,13 +261,17 @@ theorem pairPlain_ok {s : State} {nk : Nat} {E : Nat → BitVec 64} (hp : KeyCtx
   rw [slots_eq] at hfit
   obtain h58 : ∀ k, k < slots → k < 2 ^ 58 := fun k hk => by rw [slots_eq] at hk; omega_arith
   -- The value, bitsliced: `D2` from the second word, `D1` from the first.
-  obtain ⟨s₁, e₁, c₁, kp₁, x₁, q₁, -, a₁⟩ := spread_step hp (Ctx.refl hp.masks) (d := 8) (Or.inr rfl) hr3 hw2
+  refine WP.seq (WP.mono (spread_step hp (Ctx.refl hp.masks) (d := 8) (Or.inr rfl) hr3 hw2 hk hm34) fun s₁ hh => ?_)
+  obtain ⟨c₁, kp₁, x₁, q₁, -, a₁⟩ := hh
   obtain hk₁ : AtEntry s₁ (s.gpr sb) m := by rw [AtEntry, kp₁]; exact hk
   obtain ⟨s₂, e₂, c₂, kp₂, x₂, -, h₂, -, a₂⟩ := storeHalf_step hp c₁ (Or.inr rfl) storeHalf2_check hk₁ hm34
   obtain hk₂ : AtEntry s₂ (s.gpr sb) m := by rw [AtEntry, kp₂]; exact hk₁
   obtain hD2 : HalfRel (fun j => slotW s₂ (d2Slot + j)) (fun _ => H2) := q₁.congr fun j hj => h₂ j hj
-  obtain ⟨s₃, e₃, c₃, kp₃, x₃, q₃, o₃, a₃⟩ := spread_step hp c₂ (d := 0) (Or.inl rfl)
+  refine WP.seq (WP.of_runBlock ⟨s₂, e₂, ?_⟩)
+  refine WP.seq (WP.mono (spread_step hp c₂ (d := 0) (Or.inl rfl)
     (by rw [x₂, x₁, hr3]) (hw1.congr (by rw [a₂ _ (by decide) (by decide), a₁ _ (by decide) (by decide)]; rfl))
+    hk₂ hm34) fun s₃ hh => ?_)
+  obtain ⟨c₃, kp₃, x₃, q₃, o₃, a₃⟩ := hh
   obtain hk₃ : AtEntry s₃ (s.gpr sb) m := by rw [AtEntry, kp₃]; exact hk₂
   obtain ⟨s₄, e₄, c₄, kp₄, x₄, q₄, h₄, o₄, a₄⟩ := storeHalf_step hp c₃ (Or.inl rfl) storeHalf1_check hk₃ hm34
   obtain hk₄ : AtEntry s₄ (s.gpr sb) m := by rw [AtEntry, kp₄]; exact hk₃
@@ -279,7 +294,11 @@ theorem pairPlain_ok {s : State} {nk : Nat} {E : Nat → BitVec 64} (hp : KeyCtx
       rw [show d1Slot + (8 + j) = d2Slot + j by simp [d1Slot, d2Slot]; omega_arith] at this
       exact this
   -- The first word.
-  obtain ⟨s₇, e₇, c₇, kp₇, x₇, q₇, d₇, -, a₇⟩ := lin_step hp c₆ hk₆ hm34 fromBs_check (by decide +kernel)
+  refine WP.seq (WP.of_runBlock ⟨s₆, by
+    rw [runBlock_append', runBlock_append', e₄, Option.bind_some, e₅, Option.bind_some]; exact e₆, ?_⟩)
+  refine WP.seq (WP.mono (linCall_step hp c₆ hk₆ hm34 fromBs_check (by decide +kernel) (by decide +kernel))
+    fun s₇ hh => ?_)
+  obtain ⟨c₇, kp₇, x₇, q₇, d₇, -, a₇⟩ := hh
   obtain hW1 : WordRel (Qs s₇) (fun _ => (pair (E m) (E (m + 1)) (H1, H2)).1) := fromBs_rel q₇ q₆
   obtain ⟨s₈, e₈, m₈, g₈, rd₈, wr₈, hp₈⟩ := stQ_step hp c₇ (k := wSlot) (by decide) (by decide)
   obtain hb₈ : s₈.gpr sb = s.gpr sb := by rw [g₈, c₇.base]
@@ -293,7 +312,10 @@ theorem pairPlain_ok {s : State} {nk : Nat} {E : Nat → BitVec 64} (hp : KeyCtx
     rw [q₉ j hj, slotW_store m₈ g₈ (by simp only [d2Slot, slots_eq]; omega_arith) (by decide),
       ite_eq_right (show ¬ d2Slot + j = wSlot by simp only [d2Slot, wSlot_eq]; omega_arith), this]
   obtain hk₉ : AtEntry s₉ (s₈.gpr sb) m := by rw [AtEntry, kp₉]; exact hk₈
-  obtain ⟨s₁₀, e₁₀, c₁₀, kp₁₀, x₁₀, q₁₀, -, -, a₁₀⟩ := lin_step hp₈ c₉ hk₉ hm34 fromBs_check (by decide +kernel)
+  refine WP.seq (WP.of_runBlock ⟨s₉, by rw [runBlock_append', e₈, Option.bind_some]; exact e₉, ?_⟩)
+  refine WP.seq (WP.mono (linCall_step hp₈ c₉ hk₉ hm34 fromBs_check (by decide +kernel) (by decide +kernel))
+    fun s₁₀ hh => ?_)
+  obtain ⟨c₁₀, kp₁₀, x₁₀, q₁₀, -, -, a₁₀⟩ := hh
   obtain hW2 : WordRel (Qs s₁₀) (fun _ => (pair (E m) (E (m + 1)) (H1, H2)).2) := fromBs_rel q₁₀ hD2'
   obtain ⟨s₁₁, e₁₁, m₁₁, g₁₁, rd₁₁, wr₁₁, hp₁₁⟩ := stQ_step hp₈ c₁₀ (k := wSlot + 1) (by decide) (by decide)
   obtain ⟨s₁₂, e₁₂, kp₁₂, o₁₂, m₁₂, rd₁₂, wr₁₂⟩ := addKp_ok s₁₁ 128 (by decide)
@@ -305,17 +327,10 @@ theorem pairPlain_ok {s : State} {nk : Nat} {E : Nat → BitVec 64} (hp : KeyCtx
       a₅ k h1 (h58 k h2), a₄ k h1 (h58 k h2), a₃ k h1 (h58 k h2), a₂ k h1 (h58 k h2), a₁ k h1 (h58 k h2)]
   obtain hhi : ∀ k, keySlot ≤ k → k < slots → k ≠ wSlot + 1 → slotW s₁₂ k = slotW s₈ k := fun k h1 h2 h3 => by
     rw [hsl k, slotW_store m₁₁ g₁₁ h2 (by decide), ite_eq_right h3, a₁₀ k h1 (h58 k h2), a₉ k h1 (h58 k h2)]
-  refine ⟨s₁₂, ?_, ?_, ?_, fun r h1 h2 h3 => ?_, ?_, ?_, ?_, fun k h1 h2 h3 h4 => ?_, ?_, ?_, ?_⟩
-  · unfold pairPlain
+  refine WP.of_runBlock ⟨s₁₂, by
     rw [show ([stS (wSlot + 1) (q 0), .addi kp kp 128] : List Instr) =
-        [stS (wSlot + 1) (q 0)] ++ [.addi kp kp 128] from rfl]
-    simp only [List.append_assoc]
-    rw [runBlock_append', e₁, Option.bind_some, runBlock_append', e₂, Option.bind_some,
-      runBlock_append', e₃, Option.bind_some, runBlock_append', e₄, Option.bind_some,
-      runBlock_append', e₅, Option.bind_some, runBlock_append', e₆, Option.bind_some,
-      runBlock_append', e₇, Option.bind_some, runBlock_append', e₈, Option.bind_some,
-      runBlock_append', e₉, Option.bind_some, runBlock_append', e₁₀, Option.bind_some,
-      runBlock_append', e₁₁, Option.bind_some, e₁₂]
+        [stS (wSlot + 1) (q 0)] ++ [.addi kp kp 128] from rfl, runBlock_append', e₁₁, Option.bind_some]
+    exact e₁₂, ?_, ?_, fun r h1 h2 h3 => ?_, ?_, ?_, ?_, fun k h1 h2 h3 h4 => ?_, ?_, ?_, ?_⟩
   · refine hp₁₁.transfer (o₁₂ sb (by decide)) wr₁₂ (fun kv hkv => ?_) (fun i hi j hj => by rw [m₁₂])
     show s₁₂.mem.readW (wordAddr (s₁₂.gpr sb) kv.1) 64 = kv.2
     rw [m₁₂, o₁₂ sb (by decide)]; exact hp₁₁.masks kv hkv
@@ -881,23 +896,23 @@ theorem KaInv.regs1 {s₀ s s' : State} {KL KR : BitVec 64 × BitVec 64} {m i c 
 /-- A pair of rounds. -/
 theorem KaInv.pair_ok {s₀ s : State} {KL KR : BitVec 64 × BitVec 64} {i c : Nat} {W : BitVec 64 × BitVec 64}
     (h : KaInv s₀ KL KR (2 * i) i c W s) (hi : i < 3) :
-    ∃ s', runBlock isa pairPlain s = some s' ∧
-      KaInv s₀ KL KR (2 * i + 2) i c (pair (sigE (2 * i)) (sigE (2 * i + 1)) W) s' := by
+    WP isa pairPlain s (KaInv s₀ KL KR (2 * i + 2) i c (pair (sigE (2 * i)) (sigE (2 * i + 1)) W)) := by
   obtain ⟨-, -, hW, hA, hB, -, hK, hS⟩ := kaKb_slots
-  obtain ⟨s', e, ctx', kp', regs', r3', w1, w2, keep', frame', rd', wr'⟩ :=
-    pairPlain_ok h.ctx (by rw [h.base]; exact h.ent) (by omega_arith) (by rw [h.r3, h.base]) h.w.1 h.w.2
+  refine WP.mono (pairPlain_ok h.ctx (by rw [h.base]; exact h.ent) (by omega_arith) (by rw [h.r3, h.base])
+    h.w.1 h.w.2) fun s' hh => ?_
+  obtain ⟨ctx', kp', regs', r3', w1, w2, keep', frame', rd', wr'⟩ := hh
   have hr : ∀ r, r ∉ sboxWrites → r ≠ kp → r ≠ .r3 → s'.gpr r = s.gpr r := regs'
   obtain hk : ∀ k, keySlot ≤ k → k < slots → (k < wSlot ∨ kbSlot + 2 ≤ k ∨ k = kaSlot ∨ k = kaSlot + 1 ∨
       k = kbSlot ∨ k = kbSlot + 1) → slotW s' k = slotW s k := fun k h1 h2 h3 =>
     keep' k h1 h2 (by omega_arith) (by omega_arith)
-  refine ⟨s', e, ⟨ctx', (hr _ (by decide) (by decide) (by decide)).trans h.base,
+  refine ⟨ctx', (hr _ (by decide) (by decide) (by decide)).trans h.base,
     by rw [h.base] at kp'; exact kp',
     r3'.trans h.r3, (hr _ (by decide) (by decide) (by decide)).trans h.cnt, ⟨w1, w2⟩,
     fun hi => (h.ka hi).congr (hk _ (by omega_arith) (by omega_arith) (by omega_arith)) (hk _ (by omega_arith) (by omega_arith) (by omega_arith)),
     fun hi => (h.kb hi).congr (hk _ (by omega_arith) (by omega_arith) (by omega_arith)) (hk _ (by omega_arith) (by omega_arith) (by omega_arith)),
     fun k h1 h2 h3 => (hk k h1 h2 (by omega_arith)).trans (h.keep k h1 h2 h3),
     fun r h1 h2 h3 h4 => (hr r h1 h2 h3).trans (h.regs r h1 h2 h3 h4),
-    h.frame.trans (by rw [h.base] at frame'; exact frame'), rd'.trans h.rd, wr'.trans h.wr⟩⟩
+    h.frame.trans (by rw [h.base] at frame'; exact frame'), rd'.trans h.rd, wr'.trans h.wr⟩
 
 /-- `KL ^ KR` to the running value's slots, `r7 := 3`, `r3` at them. -/
 theorem kaPrefix_ok {s₀ : State} {KL KR : BitVec 64 × BitVec 64} (hp : KaPre s₀ KL KR) :
@@ -943,7 +958,7 @@ theorem kaKb_wp {s₀ : State} {KL KR : BitVec 64 × BitVec 64} (hp : KaPre s₀
     (fun n s => ∃ i, n = 3 - i ∧ i < 3 ∧ KaInv s₀ KL KR (2 * i) i (3 - i) (kaW KL KR i) s)
     (fun n s hs => ?_) 3 s ⟨0, rfl, by decide, h⟩
   obtain ⟨i, rfl, hi, hI⟩ := hs
-  obtain ⟨s₁, e₁, h₁⟩ := hI.pair_ok hi
+  refine WP.seq (WP.mono (hI.pair_ok hi) fun s₁ h₁ => ?_)
   -- `t1 := r7 >>> 1`.
   let s₂ := s₁.write t1 (s₁.gpr .r7 >>> 1)
   obtain e₂ : runBlock isa [shrI t1 .r7 1] s₁ = some s₂ := by
@@ -952,7 +967,7 @@ theorem kaKb_wp {s₀ : State} {KL KR : BitVec 64 × BitVec 64} (hp : KaPre s₀
     rw [RegUpd.gpr_write_self, h₁.cnt]
   obtain h₂ := h₁.regs1 (s' := s₂) (r₀ := t1) (by simp) (fun r hr => RegUpd.gpr_write_of_ne _ _ hr) rfl rfl rfl
     ((RegUpd.gpr_write_of_ne s₁ (s₁.gpr .r7 >>> 1) (show Reg.r7 ≠ t1 by decide)).trans h₁.cnt)
-  refine WP.seq (WP.of_runBlock ⟨s₂, by rw [runBlock_append', e₁, Option.bind_some, e₂], ?_⟩)
+  refine WP.seq (WP.of_runBlock ⟨s₂, e₂, ?_⟩)
   refine WP.seq (WP.mono (Q := KaInv s₀ KL KR (2 * i + 2) (i + 1) (3 - i) (kaW KL KR (i + 1))) ?_
     fun s₃ h₃ => ?_)
   · have ht : (s₂.gpr t1 == 0) = decide (2 ≤ i) := by
@@ -1613,8 +1628,8 @@ theorem stores_wp {s₈ : State} {S : Addr} {len : Nat} {key : List Byte} {ks : 
       simp only [List.mem_singleton] at hr; subst hr
       exact VG.Offset.sub_base S (by omega_using [hks])⟩
 
-theorem expandKey_wp {s₀ : State} (hp : expandKeyPPC64LE.pre s₀) :
-    WP isa expandKey s₀ fun s' => (∀ i < 18, s'.gpr (sreg i) = s₀.gpr (sreg i)) ∧
+theorem expandKeyBody_wp {s₀ : State} (hp : expandKeyPPC64LE.pre s₀) :
+    WP isa expandKeyBody s₀ fun s' => (∀ i < 18, s'.gpr (sreg i) = s₀.gpr (sreg i)) ∧
       expandKeyPPC64LE.post s₀ s' := by
   obtain ⟨hrd, hwr, dKS, dKB, dSB, fitK, fitS, fitB, hlen⟩ := hp
   obtain ⟨hl', hr', hW, hA, hB, hE, hK, hS⟩ := kaKb_slots
@@ -1623,7 +1638,7 @@ theorem expandKey_wp {s₀ : State} (hp : expandKeyPPC64LE.pre s₀) :
   obtain hwB : (⟨s₀.gpr .r6, 8 * slots⟩ : Region) ∈ s₀.wr := by rw [hwr]; simp
   obtain hwS : (⟨s₀.gpr .r5, 272⟩ : Region) ∈ s₀.wr := by rw [hwr]; simp
   obtain hrK : (⟨s₀.gpr .r3, (s₀.gpr .r4).toNat⟩ : Region) ∈ s₀.rd := by rw [hrd]; simp
-  unfold expandKey
+  unfold expandKeyBody
   -- The prologue.
   obtain ⟨s₁, e₁, b₁, r6₁, g₁, sv₁, mk₁, ent₁, f₁, rd₁, wr₁⟩ := ekPrologue_ok (b := s₀.gpr .r6) rfl hwB fitB
   refine WP.seq (WP.of_runBlock ⟨s₁, e₁, ?_⟩)
@@ -1747,6 +1762,42 @@ theorem expandKey_wp {s₀ : State} (hp : expandKeyPPC64LE.pre s₀) :
   show Spec.Camellia.bytesAt s₁₀.mem (s₀.gpr .r5) _ = _
   rw [hkey, m₁₀, ← h₉.bytes]
 
+/-- The body, and with it what it does not write. -/
+private theorem body_keeps : (instrs expandKeyBody).all (fun i => dstOf i != some .r10 && dstOf i != some .r2) = true := by
+  rw [← Code.allInstrs_eq]; lit_decide
+
+private theorem wp_keep_gpr {c : Prog isa} {s : State} {Q : State → Prop} {r : Reg} (hr : r ∉ linkRegs)
+    (hc : ∀ i ∈ instrs c, dstOf i ≠ some r) (h : WP isa c s Q) : WP isa c s fun s' => Q s' ∧ s'.gpr r = s.gpr r := by
+  obtain ⟨t, s', he, hq⟩ := h
+  exact ⟨t, s', he, hq, Exec.gpr hc he (.inr hr)⟩
+
+/-- `vg_camellia_expand_key`: the body, with the return address in `r10`. -/
+theorem expandKey_wp {s₀ : State} (hp : expandKeyPPC64LE.pre s₀) :
+    WP isa expandKey s₀ fun s' => (∀ i < 18, s'.gpr (sreg i) = s₀.gpr (sreg i)) ∧
+      expandKeyPPC64LE.post s₀ s' ∧ s'.lr = s₀.lr ∧ s'.gpr .r2 = s₀.gpr .r2 := by
+  have hg : ∀ r, r ≠ .r10 → (s₀.write .r10 s₀.lr).gpr r = s₀.gpr r := fun r h => RegUpd.gpr_write_of_ne _ _ h
+  have hp' : expandKeyPPC64LE.pre (s₀.write .r10 s₀.lr) := by
+    simpa only [expandKeyPPC64LE, RegUpd.rd_write, RegUpd.wr_write, hg .r3 (by decide), hg .r4 (by decide),
+      hg .r5 (by decide), hg .r6 (by decide)] using hp
+  obtain hk : ∀ i ∈ instrs expandKeyBody, dstOf i ≠ some .r10 ∧ dstOf i ≠ some .r2 := fun i hi => by
+    simpa using List.all_eq_true.mp body_keeps i hi
+  refine WP.seq (WP.of_runBlock ⟨s₀.write .r10 s₀.lr, by
+    simp only [runBlock_cons, exec_mflr, runStep_some, runBlock_nil], ?_⟩)
+  refine WP.seq (WP.mono (wp_keep_gpr (r := .r2) (by decide) (fun i hi => (hk i hi).2)
+    (wp_keep_gpr (r := .r10) (by decide) (fun i hi => (hk i hi).1) (expandKeyBody_wp hp'))) fun s₁ h => ?_)
+  obtain ⟨⟨⟨h₁, h₂⟩, h10⟩, h2⟩ := h
+  refine WP.of_runBlock ⟨{ s₁ with lr := s₁.gpr .r10 }, by
+    simp only [runBlock_cons, exec_mtlr, runStep_some, runBlock_nil], fun i hi => ?_, ?_, ?_, ?_⟩
+  · show s₁.gpr (sreg i) = _
+    rw [h₁ i hi, hg _ ((by decide : ∀ i < 18, sreg i ≠ Reg.r10) i hi)]
+  · show Spec.Camellia.bytesAt s₁.mem _ _ = _
+    simpa only [expandKeyPPC64LE, RegUpd.mem_write, hg .r3 (by decide), hg .r4 (by decide),
+      hg .r5 (by decide)] using h₂
+  · show s₁.gpr .r10 = s₀.lr
+    rw [h10, RegUpd.gpr_write_self]
+  · show s₁.gpr .r2 = _
+    rw [h2, hg _ (by decide)]
+
 end VG.Proof.Camellia.PPC64LE
 
 end
@@ -1776,13 +1827,12 @@ def expandKeyWrites : List Reg :=
 
 theorem expandKey_correct (s : State) (hs : expandKeyPPC64LE.pre s) :
     ∃ t s', Exec isa expandKey s t s' ∧ abiPreserved s s' ∧ expandKeyPPC64LE.post s s' := by
-  obtain hn : expandKey.noCalls = true := by lit_decide
-  obtain ⟨t, s', he, ⟨h₁, h₂⟩, hk⟩ := WP.keep expandKeyWrites (expandKey_wp hs) (by lit_decide) hn
-  refine ⟨t, s', he, ⟨fun r hr => ?_, Exec.sp he, Exec.lr he hn (by lit_decide)⟩, h₂⟩
+  obtain ⟨t, s', he, h₁, h₂, hlr, hr2⟩ := expandKey_wp hs
+  refine ⟨t, s', he, ⟨fun r hr => ?_, Exec.sp he, hlr⟩, h₂⟩
   simp only [preserved, List.mem_cons, List.not_mem_nil, or_false] at hr
   rcases hr with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl |
     rfl | rfl | rfl | rfl
-  · exact hk.gpr (by decide)
+  · exact hr2
   · exact h₁ 0 (by omega_using [])
   · exact h₁ 1 (by omega_using [])
   · exact h₁ 2 (by omega_using [])
