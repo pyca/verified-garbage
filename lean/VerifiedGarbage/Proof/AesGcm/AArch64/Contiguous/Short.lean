@@ -89,7 +89,7 @@ structure Ready (o t : State) : Prop extends Header o t (len o) where
 
 theorem ready {o s : State} (c : Caller o) (iv : NL o = 12) (hn : len o ≤ 96)
     (h : Header o s (len o)) (input : Spec.Aes.bytesAt s.mem (ghBase o) 128 = layout o) :
-    WP isa (.seq (Impl.Gcm.AArch64.Stitch.byRounds (shortKeys streamO)) (.block directPointers)) s (Ready o) := by
+    WP isa (.seq (shortKeysShared streamO) (.block directPointers)) s (Ready o) := by
   have hc : count o ≤ 6 := by unfold count; omega
   refine WP.seq ((shortKeysPhaseFor o s c.rounds ?_ ?_ (BoundedArgs.scratchApart DirectGather.size _ c _ (by simp [externalRegions]))
     (BoundedArgs.scratchApart DirectGather.size _ c _ (by simp [externalRegions])) h.toLocalMem iv h.x19 h.x21 h.x22 h.x23).mono ?_)

@@ -966,9 +966,8 @@ open VG.Spec.Aes (addRoundKey roundKey cipher)
 
 abbrev storeLane := VG.Impl.AesGcm.AArch64.DirectGather.CounterBatch.storeLane
 
-def lastCode (base nr : Nat) : List Instr :=
-  [.ldrq .v30 .x21 (16*(nr-1))] ++ aese7 ++ [.ldrq .v30 .x21 (16*nr)] ++
-    (List.range 7).flatMap (storeLane base)
+def lastAes (nr : Nat) : List Instr :=
+  [.ldrq .v30 .x21 (16*(nr-1))] ++ aese7 ++ [.ldrq .v30 .x21 (16*nr)]
 
 structure BatchOut (base : Nat) (s t : State) (byteAt : Nat → Nat → Byte) : Prop where
   bytes : ∀ j < 7, ∀ k < 16, t.mem (blockAddr s base j + BitVec.ofNat 64 k) = byteAt j k
@@ -979,18 +978,17 @@ structure BatchOut (base : Nat) (s t : State) (byteAt : Nat → Nat → Byte) : 
   rd : t.rd = s.rd
   wr : t.wr = s.wr
 
-theorem lastCode_ok {base nr : Nat} (hn : nr ≤ 14) {s₀ s : State} (hk : CanLoadKeys nr s₀)
-    (hb : base % 16 = 0) (hm : base + 112 ≤ 65536)
-    (hw : ∀ i < 7, InRegions s₀.wr (blockAddr s₀ base i) 16)
+/-- The last round without its stores: each lane XORed with `v30` is the lane's block encrypted. -/
+theorem lastAes_ok {nr : Nat} (hn : nr ≤ 14) {s₀ s : State} (hk : CanLoadKeys nr s₀)
     (hf : VFrame roundVecs s₀ s) {x : VReg → Spec.Aes.State}
     (hI : RInv lanes (sch nr s₀) x (nr-1) s) :
-    WP isa (.block (lastCode base nr)) s fun t =>
-      BatchOut base s₀ t (fun j k => (cipher nr (sch nr s₀) (x (breg j))).getD k 0) := by
+    WP isa (.block (lastAes nr)) s fun t => VFrame roundVecs s₀ t ∧
+      ∀ j < 7, ∀ k < 16, vbyte (t.v (VG.Impl.AesGcm.AArch64.DirectGather.CounterBatch.lane j) ^^^ t.v .v30) k = (cipher nr (sch nr s₀) (x (breg j))).getD k 0 := by
   have hin {u : State} (hf : VFrame roundVecs s₀ u) (i : Nat) (hi : i ≤ nr) :
       InRegions (u.rd ++ u.wr) (u.gpr .x21 + BitVec.ofNat 64 (16*i)) 16 := by
     rw [hf.rd,hf.wr,hf.gpr]; exact hk i hi
-  unfold lastCode
-  rw [List.append_assoc, List.append_assoc, List.singleton_append, WP.block_cons_iff]
+  unfold lastAes
+  rw [List.append_assoc, List.singleton_append, WP.block_cons_iff]
   refine ⟨_, exec_ldrq (by omega) (hin hf _ (by omega)), ?_⟩
   let K₁ := s.mem.readW (s.gpr .x21 + BitVec.ofNat 64 (16*(nr-1))) 128
   have key₁ : KeyIs K₁ (roundKey (sch nr s₀) (nr-1)) := by
@@ -998,24 +996,14 @@ theorem lastCode_ok {base nr : Nat} (hn : nr ≤ 14) {s₀ s : State} (hk : CanL
   rw [WP.block_append_iff]
   refine (aese7_ok (s.setV .v30 K₁)).mono fun u ⟨ea,fa⟩ => ?_
   have fu := (hf.trans (load_frame s K₁)).trans (fa.mono (fun _ h => List.mem_cons_of_mem .v30 h))
-  rw [List.singleton_append, WP.block_cons_iff]
-  refine ⟨_, exec_ldrq (by omega) (hin fu _ (Nat.le_refl _)), ?_⟩
+  rw [WP.block_cons_iff]
+  refine ⟨_, exec_ldrq (by omega) (hin fu _ (Nat.le_refl _)), WP.block_nil ?_⟩
   let K₂ := u.mem.readW (u.gpr .x21 + BitVec.ofNat 64 (16*nr)) 128
   have key₂ : KeyIs K₂ (roundKey (sch nr s₀) nr) := by
     dsimp [K₂]; rw [fu.gpr,fu.mem]; exact keyIs_readW _ _ (by omega)
-  have ff := fu.trans (load_frame u K₂)
-  refine (CounterBatch.stores_ok (n:=7) (by decide) (u.setV .v30 K₂) hb hm (fun i hi => by
-    unfold blockAddr; rw [ff.wr,ff.gpr]; exact hw i hi)).mono fun t h => ?_
-  have ba : blockAddr (u.setV .v30 K₂) base = blockAddr s₀ base := by unfold blockAddr; rw [ff.gpr]
-  refine ⟨fun j hj k hkt => ?_, by rw [← ba,← ff.mem]; exact h.frame,
-    fun r hr => (h.vecs r (fun hm => hr (List.mem_cons_of_mem _ hm))).trans (ff.v _ hr),
-    h.gpr.trans ff.gpr,h.sp.trans ff.sp,h.rd.trans ff.rd,h.wr.trans ff.wr⟩
-  have hh := h.bytes j hj k hkt
-  rw [CounterBatch.lane_seven j hj] at hh
-  rw [ba, setV_v_self, setV_v_of_ne _ _ (breg_ne_K j), ea _ (lane_mem hj),
-    setV_v_self, setV_v_of_ne _ _ (breg_ne_K j), ← getD_st _ hkt,
-    last_st key₁ key₂ (hI _ (lane_mem hj))] at hh
-  exact hh
+  refine ⟨fu.trans (load_frame u K₂), fun j hj k hkt => ?_⟩
+  rw [CounterBatch.lane_seven j hj, setV_v_self, setV_v_of_ne _ _ (breg_ne_K j), ea _ (lane_mem hj),
+    setV_v_self, setV_v_of_ne _ _ (breg_ne_K j), ← getD_st _ hkt, last_st key₁ key₂ (hI _ (lane_mem hj))]
 
 abbrev seedCode := VG.Impl.AesGcm.AArch64.DirectGather.CounterBatch.seedCode
 
@@ -1107,20 +1095,23 @@ structure KeysOut (base nr : Nat) (s t : State) : Prop where
   bytes : ∀ j < 7, ∀ k < 16, t.mem (blockAddr s base j + BitVec.ofNat 64 k) =
     (cipher nr (sch nr s) (Proof.Aes.ctrState (jZero s) j)).getD k 0
   frame : Frame [⟨blockAddr s base 0,112⟩] s.mem t.mem
-  gpr : ∀ r ∉ seedRegs, t.gpr r = s.gpr r
+  gpr : ∀ r ∉ seedRegs ++ [.x13, .x14], t.gpr r = s.gpr r
   vecs : ∀ r ∉ VReg.v31 :: roundVecs, t.v r = s.v r
   sp : t.sp = s.sp
   rd : t.rd = s.rd
   wr : t.wr = s.wr
 
-theorem shortKeys_ok {base nr : Nat} (s : State) (hn : nr ≤ 14)
+theorem shortKeysShared_ok {base R : Nat} (s : State) (hR : R = 10 ∨ R = 12 ∨ R = 14)
+    (hx22 : s.gpr .x22 = BitVec.ofNat 64 R)
     (h₀ : InRegions (s.rd ++ s.wr) (s.gpr .x23 + BitVec.ofNat 64 0) 8)
     (h₈ : InRegions (s.rd ++ s.wr) (s.gpr .x23 + BitVec.ofNat 64 8) 4)
-    (hk : CanLoadKeys nr s) (hb : base % 16 = 0) (hm : base + 112 ≤ 65536)
+    (hk : CanLoadKeys R s) (hb : base % 16 = 0) (hm : base + 112 ≤ 65536)
     (hw : ∀ i < 7, InRegions s.wr (blockAddr s base i) 16) :
-    WP isa (Impl.AesGcm.AArch64.DirectGather.shortKeys base nr) s (KeysOut base nr s) := by
-  change WP isa (.block (seedCode ++ (List.range 7).flatMap countCode ++
-    (List.range (nr-1)).flatMap roundCode ++ lastCode base nr)) s _
+    WP isa (Impl.AesGcm.AArch64.DirectGather.shortKeysShared base) s (KeysOut base R s) := by
+  have hn : R ≤ 14 := by omega
+  unfold Impl.AesGcm.AArch64.DirectGather.shortKeysShared
+  refine WP.seq ?_
+  change WP isa (.block (seedCode ++ (List.range 7).flatMap countCode ++ (List.range 9).flatMap roundCode)) s _
   simp only [List.append_assoc]
   rw [WP.block_append_iff]
   refine (seed_ok s h₀ h₈).mono fun u ⟨seed,fs⟩ => ?_
@@ -1132,24 +1123,51 @@ theorem shortKeys_ok {base nr : Nat} (s : State) (hn : nr ≤ 14)
     intro j hj
     dsimp [x]
     rw [lanesReady _ hj, seed, count_state _ (by omega : j < 15)]
-  have keys : CanLoadKeys nr v := fun i hi => by
+  have keys : CanLoadKeys R v := fun i hi => by
     rw [f.rd,f.wr,f.gpr _ (by decide : Reg.x21 ∉ seedRegs)]; exact hk _ hi
-  have hsch : sch nr v = sch nr s := by unfold Proof.Gcm.AArch64.Stitch.sch Proof.Gcm.AArch64.Stitch.kp; rw [f.mem, f.gpr _ (by decide)]
-  have ba : blockAddr v base = blockAddr s base := by unfold blockAddr; rw [f.gpr _ (by decide)]
+  have hsch : sch R v = sch R s := by unfold Proof.Gcm.AArch64.Stitch.sch Proof.Gcm.AArch64.Stitch.kp; rw [f.mem, f.gpr _ (by decide)]
+  refine (wp_range_flatMap (M := isa) (fun i t => RInv lanes (sch R v) x i t ∧ VFrame roundVecs v t)
+    (fun i t hi ⟨h, ft⟩ => roundCode_ok hn (by omega) keys ft h) 9 (Nat.le_refl _) v
+    ⟨fun _ _ => rfl, VFrame.refl _ _⟩).mono fun t ⟨h9, ft⟩ => ?_
+  have x22t : t.gpr .x22 = BitVec.ofNat 64 R := by rw [ft.gpr, f.gpr _ (by decide)]; exact hx22
+  refine WP.seq (Proof.AesGcm.AArch64.Stitch.byRoundsG_ok hR x22t fun w gw mw vw spw rdw wrw => ?_)
+  -- From here the state `w`, with `x13` and `x14` set for the choice.
+  have keysw : CanLoadKeys R w := fun i hi => by
+    rw [rdw, wrw, gw _ (by decide) (by decide), ft.rd, ft.wr, ft.gpr]; exact keys i hi
+  have hschw : sch R w = sch R v := by
+    unfold Proof.Gcm.AArch64.Stitch.sch Proof.Gcm.AArch64.Stitch.kp
+    rw [mw, gw _ (by decide) (by decide), ft.mem, ft.gpr]
+  have h9w : RInv lanes (sch R w) x 9 w := fun b hb => by rw [hschw, vw]; exact h9 b hb
+  unfold Impl.AesGcm.AArch64.DirectGather.shortKeysMid
+  change WP isa (.block ((List.range (R - 10)).flatMap (fun i => roundCode (9 + i)) ++ lastAes R)) w _
   rw [WP.block_append_iff]
-  refine (rounds_ok hn keys x (fun _ _ => rfl)).mono fun t ⟨hi,ft⟩ => ?_
-  refine (lastCode_ok hn keys hb hm (fun i hi => by rw [f.wr,ba]; exact hw i hi) ft hi).mono fun z hz => ?_
-  refine ⟨fun j hj k hkt => ?_, ?_, fun r hr => ?_, fun r hr => ?_, hz.sp.trans f.sp, hz.rd.trans f.rd,
-    hz.wr.trans f.wr⟩
-  · rw [← ba,hz.bytes j hj k hkt,hx j hj,hsch]
-  · rw [← f.mem,← ba]; exact hz.frame
-  · rw [hz.gpr,f.gpr r hr]
-  · have hrv : r ∉ roundVecs := fun h => hr (List.mem_cons_of_mem _ h)
-    have hrs : r ∉ seedVecs := fun h => by
-      rcases List.mem_cons.mp h with e | hl
+  refine (wp_range_flatMap (M := isa) (fun i t => RInv lanes (sch R w) x (9 + i) t ∧ VFrame roundVecs w t)
+    (fun i t hi ⟨h, ft'⟩ => roundCode_ok hn (by show 9 + i < R; omega) keysw ft' h) (R - 10) (Nat.le_refl _) w
+    ⟨h9w, VFrame.refl _ _⟩).mono fun y ⟨hy, fy⟩ => ?_
+  rw [show 9 + (R - 10) = R - 1 by omega] at hy
+  refine (lastAes_ok hn keysw fy hy).mono fun z ⟨fz, hz⟩ => ?_
+  have ba : blockAddr z base = blockAddr s base := by
+    unfold blockAddr; rw [fz.gpr, gw _ (by decide) (by decide), ft.gpr, f.gpr _ (by decide)]
+  refine (CounterBatch.stores_ok (n := 7) (by decide) z hb hm (fun i hi => by
+    rw [ba, fz.wr, wrw, ft.wr, f.wr]; exact hw i hi)).mono fun t' h => ?_
+  have mz : z.mem = s.mem := by rw [fz.mem, mw, ft.mem, f.mem]
+  refine ⟨fun j hj k hkt => ?_, ?_, fun r hr => ?_, fun r hr => ?_, ?_, ?_, ?_⟩
+  · rw [← ba, h.bytes j hj k hkt, hz j hj k hkt, hschw, hsch, hx j hj]
+  · rw [← mz, ← ba]; exact h.frame
+  · have h13 : r ≠ .x13 := fun e => hr (by rw [e]; decide)
+    have h14 : r ≠ .x14 := fun e => hr (by rw [e]; decide)
+    have hs : r ∉ seedRegs := fun c => hr (List.mem_append_left _ c)
+    rw [h.gpr, fz.gpr, gw r h13 h14, ft.gpr, f.gpr r hs]
+  · have hrv : r ∉ roundVecs := fun c => hr (List.mem_cons_of_mem _ c)
+    have hrs : r ∉ seedVecs := fun c => by
+      rcases List.mem_cons.mp c with e | hl
       · exact hr (List.mem_cons.mpr (.inl e))
       · exact hrv (List.mem_cons_of_mem _ hl)
-    rw [hz.vecs _ hrv,f.v _ hrs]
+    have hl7 : r ∉ VG.Impl.AesGcm.AArch64.DirectGather.CounterBatch.lanes 7 := fun c => hrv (List.mem_cons_of_mem _ c)
+    rw [h.vecs r hl7, fz.v r hrv, vw, ft.v r hrv, f.v r hrs]
+  · rw [h.sp, fz.sp, spw, ft.sp, f.sp]
+  · rw [h.rd, fz.rd, rdw, ft.rd, f.rd]
+  · rw [h.wr, fz.wr, wrw, ft.wr, f.wr]
 
 open VG.Spec.Gcm (aesWith toBytes blockAt inc32)
 open VG.Proof.Gcm (ksByte)
@@ -1208,54 +1226,51 @@ theorem shortKeysPhaseFor (o s : State) (rounds : VG.Proof.AesGcm.AArch64.rounds
     (bn : (scratch o).Disjoint (nR o)) (bk : (scratch o).Disjoint (kR .plain o)) (m : LocalMem o s) (hn : NL o = 12)
     (x19 : s.gpr .x19 = base o) (x21 : s.gpr .x21 = K o) (x22 : s.gpr .x22 = o.gpr .x1)
     (x23 : s.gpr .x23 = Nn o) :
-    WP isa (Impl.Gcm.AArch64.Stitch.byRounds (shortKeys streamO)) s (KeysPhaseOut o s) := by
+    WP isa (shortKeysShared streamO) s (KeysPhaseOut o s) := by
   let N := (o.gpr .x1).toNat
   have hN : N ≤ 14 := by rcases rounds with e|e|e <;> simp [N,e]
-  refine Stitch.byRoundsG_ok rounds (by simpa using x22) ?_
-  intro u ug um _ usp urd uwr
-  have k : u.gpr .x21 = K o := (ug _ (by decide) (by decide)).trans x21
-  have n : u.gpr .x23 = Nn o := (ug _ (by decide) (by decide)).trans x23
-  have w : u.gpr .x19 = base o := (ug _ (by decide) (by decide)).trans x19
-  have nc : Covers [⟨Nn o,12⟩] (u.rd ++ u.wr) := by
-    rw [urd,uwr,← hn]; exact readNonce.trans m.read
-  have kc : Covers [⟨K o,256⟩] (u.rd ++ u.wr) := by
-    rw [urd,uwr]; exact readKeys.trans m.read
-  have wc : Covers [scratch o] u.wr := uwr ▸ m.scratchWr
-  have keys : Counters.CanLoadKeys N u := by
+  have hR : N = 10 ∨ N = 12 ∨ N = 14 := by rcases rounds with e|e|e <;> simp [N,e]
+  have x22' : s.gpr .x22 = BitVec.ofNat 64 N := by rw [x22]; simp [N]
+  have k : s.gpr .x21 = K o := x21
+  have n : s.gpr .x23 = Nn o := x23
+  have w : s.gpr .x19 = base o := x19
+  have nc : Covers [⟨Nn o,12⟩] (s.rd ++ s.wr) := by
+    rw [← hn]; exact readNonce.trans m.read
+  have kc : Covers [⟨K o,256⟩] (s.rd ++ s.wr) := readKeys.trans m.read
+  have wc : Covers [scratch o] s.wr := m.scratchWr
+  have keys : Counters.CanLoadKeys N s := by
     intro i hi; rw [k]; exact in_off kc (by omega) (by decide)
-  have kw (j : Nat) : Counters.blockAddr u streamO j = base o + BitVec.ofNat 64 (16*j) := by
+  have kw (j : Nat) : Counters.blockAddr s streamO j = base o + BitVec.ofNat 64 (16*j) := by
     simp only [Counters.blockAddr,w,streamO,Nat.zero_add]
-  refine (Counters.shortKeys_ok u hN (by rw [n]; exact in_off nc (by decide) (by decide))
+  refine (Counters.shortKeysShared_ok s hR x22' (by rw [n]; exact in_off nc (by decide) (by decide))
     (by rw [n]; exact in_off nc (by decide) (by decide)) keys (by decide) (by decide)
     (fun i hi => by rw [kw]; exact in_off wc (by change 16*i+16 ≤ 368; omega) (by decide))).mono ?_
   intro t h
   have kSub : Region.Sub ⟨K o,16*(N+1)⟩ (kR .plain o) := by
     intro x hx; change (x-K o).toNat+1 ≤ 256; change (x-K o).toNat+1 ≤ 16*(N+1) at hx; omega
-  have ks : aesWith N (sch N u) = shortCipher o := by
+  have ks : aesWith N (sch N s) = shortCipher o := by
     unfold sch kp
-    rw [um,k,bytesAt_frame m.frame (by
+    rw [k,bytesAt_frame m.frame (by
       simpa only [List.mem_singleton, forall_eq] using (bk.symm.sub_left kSub))
       (by omega)]
     rfl
-  have ns : Counters.jZero u = shortJ0 o := by
+  have ns : Counters.jZero s = shortJ0 o := by
     unfold Counters.jZero Counters.nonce shortJ0
-    rw [um,n,Proof.Gcm.j0_12 _ (by rw [Proof.Cmac.bytesAt_length,hn]), ← hn]
+    rw [n,Proof.Gcm.j0_12 _ (by rw [Proof.Cmac.bytesAt_length,hn]), ← hn]
     rw [bytesAt_frame m.frame (by
       simpa only [List.mem_singleton, forall_eq] using bn.symm)
       (Nat.le_of_lt (o.gpr .x3).isLt)]
   have wf : Frame [⟨base o,112⟩] s.mem t.mem := by
-    simpa only [kw, Nat.mul_zero, BitVec.add_zero, um] using h.frame
+    simpa only [kw, Nat.mul_zero, BitVec.add_zero] using h.frame
   have allW : Frame [scratch o] s.mem t.mem := wf.sub fun r hr => by
     obtain rfl := List.mem_singleton.mp hr
     exact ⟨_, List.mem_singleton_self _, fun a ha => by
       change (a-base o).toNat+1 ≤ 368; change (a-base o).toNat+1 ≤ 112 at ha; omega⟩
-  refine ⟨?_, ?_, wf, ⟨m.frame.trans allW, h.rd.trans (urd.trans m.rd), h.wr.trans (uwr.trans m.wr)⟩, ?_, h.sp.trans usp⟩
+  refine ⟨?_, ?_, wf, ⟨m.frame.trans allW, h.rd.trans m.rd, h.wr.trans m.wr⟩, ?_, h.sp⟩
   · simpa only [kw,Nat.mul_zero,BitVec.add_zero,ks,ns] using h.mask
   · intro j hj; simpa only [kw,ks,ns] using h.stream hj
   · intro r hr
-    have hs : r ∉ Counters.seedRegs := fun e => hr (by simpa [Counters.seedRegs] using
-      (List.mem_append_left [.x13,.x14] e))
-    exact (h.gpr _ hs).trans (ug _ (fun e => hr (by simp [e])) (fun e => hr (by simp [e])))
+    exact h.gpr _ (by simpa [Counters.seedRegs] using hr)
 
 end VG.Proof.AesGcm.AArch64.DirectGather
 

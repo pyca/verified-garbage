@@ -120,16 +120,24 @@ def kernel (n base : Nat) : Prog isa :=
 
 end CounterBatch
 
-/-- Generate seven AES counter blocks for a short record. One supplies the
-tag mask and the remaining blocks supply the keystream. -/
-def shortKeys (base nr : Nat) : Prog isa := Id.run do
+/-- Seven AES counter blocks for a short record, one for the tag mask and six of keystream, for the number of
+rounds in `x22`: what the three numbers of rounds share runs once, the counters and the first nine rounds before
+the choice (`byRounds`), and the stores after it. -/
+def shortKeysHead : List Instr :=
   let lanes := CounterBatch.lanes 7
-  let counters := (List.range 7).flatMap CounterBatch.countCode
-  let rounds := (List.range (nr - 1)).flatMap fun i =>
-    .ldrq .v30 .x21 (16 * i) :: lanes.flatMap fun r => [Instr.vop (.aese r .v30), .vop (.aesmc r r)]
-  let last := [.ldrq .v30 .x21 (16 * (nr - 1))] ++ lanes.map (fun r => Instr.vop (.aese r .v30)) ++
-    [.ldrq .v30 .x21 (16 * nr)] ++ (List.range 7).flatMap (CounterBatch.storeLane base)
-  return .block (CounterBatch.seedCode ++ counters ++ rounds ++ last)
+  CounterBatch.seedCode ++ (List.range 7).flatMap CounterBatch.countCode ++
+    (List.range 9).flatMap fun i =>
+      .ldrq .v30 .x21 (16 * i) :: lanes.flatMap fun r => [Instr.vop (.aese r .v30), .vop (.aesmc r r)]
+
+def shortKeysMid (nr : Nat) : Prog isa :=
+  let lanes := CounterBatch.lanes 7
+  .block ((List.range (nr - 10)).flatMap (fun i =>
+      .ldrq .v30 .x21 (16 * (9 + i)) :: lanes.flatMap fun r => [Instr.vop (.aese r .v30), .vop (.aesmc r r)]) ++
+    ([.ldrq .v30 .x21 (16 * (nr - 1))] ++ lanes.map (fun r => Instr.vop (.aese r .v30)) ++ [.ldrq .v30 .x21 (16 * nr)]))
+
+def shortKeysShared (base : Nat) : Prog isa :=
+  .seq (.block shortKeysHead) <|
+  .seq (VG.Impl.Gcm.AArch64.Stitch.byRounds shortKeysMid) (.block ((List.range 7).flatMap (CounterBatch.storeLane base)))
 
 /-- Load both ends before storing either one, since the two words may
 overlap when the whole fragment is shorter than twice the word width. -/
