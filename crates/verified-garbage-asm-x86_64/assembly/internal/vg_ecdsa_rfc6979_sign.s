@@ -1,10 +1,10 @@
-// The functions of `src/internal/vg_ecdsa_rfc6979_sign_q28.rs` of `verified-garbage-asm-x86_64`, as text: generated from
+// The functions of `src/internal/vg_ecdsa_rfc6979_sign.rs` of `verified-garbage-asm-x86_64`, as text: generated from
 // Lean (`lean/VerifiedGarbage/TCB/Rust.lean`) with them, and not compiled.
 // Each instruction the printer encodes is here as its text, and in
 // `src/` as its machine code, which `lean/VerifiedGarbage/TCB/<ISA>/Encode.lean`
 // gives.
 
-vg_ecdsa_rfc6979_sign_q28:
+vg_ecdsa_rfc6979_sign:
 	mov rcx, r8
 	mov r10, QWORD PTR [r9+32]
 	mov r11, QWORD PTR [r9+40]
@@ -85,29 +85,23 @@ vg_ecdsa_rfc6979_sign_q28:
 	push rax
 	push rax
 	xor eax, eax
+	mov QWORD PTR [rsp+312], rax
 	mov QWORD PTR [rsp+320], rax
-	xor eax, eax
 	mov QWORD PTR [rsp+328], rax
-	xor eax, eax
 	mov QWORD PTR [rsp+336], rax
-	xor eax, eax
 	mov QWORD PTR [rsp+344], rax
-	xor eax, eax
 	mov QWORD PTR [rsp+352], rax
-	xor eax, eax
 	mov QWORD PTR [rsp+360], rax
-	xor eax, eax
 	mov QWORD PTR [rsp+368], rax
-	xor eax, eax
 	mov QWORD PTR [rsp+376], rax
-	xor eax, eax
 	mov QWORD PTR [rsp+384], rax
 	mov rcx, QWORD PTR [rsp+216]
-	mov eax, 28
+	mov rax, QWORD PTR [rsp+632]
 	cmp rcx, rax
 	cmovae rcx, rax
 	mov rdi, rsp
-	add rdi, 348
+	add rdi, 320
+	add rdi, rax
 	sub rdi, rcx
 	mov rsi, QWORD PTR [rsp+192]
 	xor r8d, r8d
@@ -117,61 +111,42 @@ vg_ecdsa_rfc6979_sign_q28:
 	add r8, 1
 	cmp r8, rcx
 	jne 20b
+	mov rcx, QWORD PTR [rsp+632]
+	add rcx, 7
+	shr rcx, 3
 	mov rsi, rsp
-	add rsi, 320
-	mov rax, QWORD PTR [rsi+20]
+	add rsi, 312
+	add rsi, QWORD PTR [rsp+632]
+	xor r10d, r10d
+	xor r8d, r8d
+21:
+	mov rax, QWORD PTR [rsi]
 	bswap rax
-	mov QWORD PTR [rsp+64], rax
-	mov rdx, QWORD PTR [rsp+632]
-	sub rax, rdx
-	mov QWORD PTR [rsp], rax
-	mov rax, QWORD PTR [rsi+12]
+	mov QWORD PTR [rsp+r8*8+64], rax
+	add r10, r10
+	sbb rax, QWORD PTR [rsp+r8*8+640]
+	sbb r10, r10
+	mov QWORD PTR [rsp+r8*8], rax
+	sub rsi, 8
+	add r8, 1
+	cmp r8, rcx
+	jne 21b
+	mov rdi, rsp
+	add rdi, 240
+	add rdi, QWORD PTR [rsp+632]
+	xor r8d, r8d
+22:
+	mov rax, QWORD PTR [rsp+r8*8+64]
+	mov rdx, QWORD PTR [rsp+r8*8]
+	xor rax, rdx
+	and rax, r10
+	xor rax, rdx
 	bswap rax
-	mov QWORD PTR [rsp+72], rax
-	mov rdx, QWORD PTR [rsp+640]
-	sbb rax, rdx
-	mov QWORD PTR [rsp+8], rax
-	mov rax, QWORD PTR [rsi+4]
-	bswap rax
-	mov QWORD PTR [rsp+80], rax
-	mov rdx, QWORD PTR [rsp+648]
-	sbb rax, rdx
-	mov QWORD PTR [rsp+16], rax
-	mov eax, DWORD PTR [rsi]
-	bswap eax
-	mov QWORD PTR [rsp+88], rax
-	mov rdx, QWORD PTR [rsp+656]
-	sbb rax, rdx
-	mov QWORD PTR [rsp+24], rax
-	sbb rdx, rdx
-	mov rax, QWORD PTR [rsp+64]
-	mov rcx, QWORD PTR [rsp]
-	xor rax, rcx
-	and rax, rdx
-	xor rax, rcx
-	bswap rax
-	mov QWORD PTR [rsp+268], rax
-	mov rax, QWORD PTR [rsp+72]
-	mov rcx, QWORD PTR [rsp+8]
-	xor rax, rcx
-	and rax, rdx
-	xor rax, rcx
-	bswap rax
-	mov QWORD PTR [rsp+260], rax
-	mov rax, QWORD PTR [rsp+80]
-	mov rcx, QWORD PTR [rsp+16]
-	xor rax, rcx
-	and rax, rdx
-	xor rax, rcx
-	bswap rax
-	mov QWORD PTR [rsp+252], rax
-	mov rax, QWORD PTR [rsp+88]
-	mov rcx, QWORD PTR [rsp+24]
-	xor rax, rcx
-	and rax, rdx
-	xor rax, rcx
-	bswap rax
-	mov QWORD PTR [rsp+244], rax
+	mov QWORD PTR [rdi], rax
+	sub rdi, 8
+	add r8, 1
+	cmp r8, rcx
+	jne 22b
 	movabs rax, 72340172838076673
 	xor ecx, ecx
 	mov QWORD PTR [rsp+64], rax
@@ -194,22 +169,25 @@ vg_ecdsa_rfc6979_sign_q28:
 	mov rsi, QWORD PTR [rsp+200]
 	mov eax, 0
 	mov BYTE PTR [rdi+3488], al
-	mov rax, QWORD PTR [rsi]
-	mov QWORD PTR [rdi+3489], rax
-	mov rax, QWORD PTR [rsi+8]
-	mov QWORD PTR [rdi+3497], rax
-	mov rax, QWORD PTR [rsi+16]
-	mov QWORD PTR [rdi+3505], rax
-	mov rax, QWORD PTR [rsi+20]
-	mov QWORD PTR [rdi+3509], rax
-	mov rax, QWORD PTR [rsp+248]
-	mov QWORD PTR [rdi+3517], rax
-	mov rax, QWORD PTR [rsp+256]
-	mov QWORD PTR [rdi+3525], rax
-	mov rax, QWORD PTR [rsp+264]
-	mov QWORD PTR [rdi+3533], rax
-	mov rax, QWORD PTR [rsp+268]
-	mov QWORD PTR [rdi+3537], rax
+	add rdi, 3489
+	mov rcx, QWORD PTR [rsp+632]
+	xor r8d, r8d
+23:
+	movzx eax, BYTE PTR [rsi+r8*1]
+	mov BYTE PTR [rdi+r8*1], al
+	add r8, 1
+	cmp r8, rcx
+	jne 23b
+	mov rsi, rsp
+	add rsi, 248
+	add rdi, rcx
+	xor r8d, r8d
+24:
+	movzx eax, BYTE PTR [rsi+r8*1]
+	mov BYTE PTR [rdi+r8*1], al
+	add r8, 1
+	cmp r8, rcx
+	jne 24b
 	mov rdi, QWORD PTR [rsp+184]
 	add rdi, 0
 	mov rsi, QWORD PTR [rsp+184]
@@ -239,7 +217,9 @@ vg_ecdsa_rfc6979_sign_q28:
 	add rsi, QWORD PTR [rsp+216]
 	mov rdx, QWORD PTR [rsp+184]
 	add rdx, 3488
-	mov ecx, 57
+	mov rcx, QWORD PTR [rsp+632]
+	add rcx, rcx
+	add rcx, 1
 	mov r8, QWORD PTR [rsp+184]
 	add r8, 384
 	mov r11, QWORD PTR [rsp+600]
@@ -251,7 +231,9 @@ vg_ecdsa_rfc6979_sign_q28:
 	add rsi, 192
 	mov rdx, QWORD PTR [rsp+224]
 	add rdx, QWORD PTR [rsp+216]
-	add rdx, 57
+	add rdx, QWORD PTR [rsp+632]
+	add rdx, QWORD PTR [rsp+632]
+	add rdx, 1
 	mov rcx, rsp
 	add rcx, 0
 	mov r8, QWORD PTR [rsp+184]
@@ -302,22 +284,25 @@ vg_ecdsa_rfc6979_sign_q28:
 	mov rsi, QWORD PTR [rsp+200]
 	mov eax, 1
 	mov BYTE PTR [rdi+3488], al
-	mov rax, QWORD PTR [rsi]
-	mov QWORD PTR [rdi+3489], rax
-	mov rax, QWORD PTR [rsi+8]
-	mov QWORD PTR [rdi+3497], rax
-	mov rax, QWORD PTR [rsi+16]
-	mov QWORD PTR [rdi+3505], rax
-	mov rax, QWORD PTR [rsi+20]
-	mov QWORD PTR [rdi+3509], rax
-	mov rax, QWORD PTR [rsp+248]
-	mov QWORD PTR [rdi+3517], rax
-	mov rax, QWORD PTR [rsp+256]
-	mov QWORD PTR [rdi+3525], rax
-	mov rax, QWORD PTR [rsp+264]
-	mov QWORD PTR [rdi+3533], rax
-	mov rax, QWORD PTR [rsp+268]
-	mov QWORD PTR [rdi+3537], rax
+	add rdi, 3489
+	mov rcx, QWORD PTR [rsp+632]
+	xor r8d, r8d
+25:
+	movzx eax, BYTE PTR [rsi+r8*1]
+	mov BYTE PTR [rdi+r8*1], al
+	add r8, 1
+	cmp r8, rcx
+	jne 25b
+	mov rsi, rsp
+	add rsi, 248
+	add rdi, rcx
+	xor r8d, r8d
+26:
+	movzx eax, BYTE PTR [rsi+r8*1]
+	mov BYTE PTR [rdi+r8*1], al
+	add r8, 1
+	cmp r8, rcx
+	jne 26b
 	mov rdi, QWORD PTR [rsp+184]
 	call {vg_rfc6979_restore}
 	mov rdi, QWORD PTR [rsp+184]
@@ -337,7 +322,9 @@ vg_ecdsa_rfc6979_sign_q28:
 	add rsi, QWORD PTR [rsp+216]
 	mov rdx, QWORD PTR [rsp+184]
 	add rdx, 3488
-	mov ecx, 57
+	mov rcx, QWORD PTR [rsp+632]
+	add rcx, rcx
+	add rcx, 1
 	mov r8, QWORD PTR [rsp+184]
 	add r8, 384
 	mov r11, QWORD PTR [rsp+600]
@@ -349,7 +336,9 @@ vg_ecdsa_rfc6979_sign_q28:
 	add rsi, 192
 	mov rdx, QWORD PTR [rsp+224]
 	add rdx, QWORD PTR [rsp+216]
-	add rdx, 57
+	add rdx, QWORD PTR [rsp+632]
+	add rdx, QWORD PTR [rsp+632]
+	add rdx, 1
 	mov rcx, rsp
 	add rcx, 0
 	mov r8, QWORD PTR [rsp+184]
@@ -398,10 +387,10 @@ vg_ecdsa_rfc6979_sign_q28:
 	call r11
 	mov rax, QWORD PTR [rsp+624]
 	mov QWORD PTR [rsp+176], rax
-21:
+27:
 	xor eax, eax
 	mov QWORD PTR [rsp+128], rax
-22:
+28:
 	mov rdi, QWORD PTR [rsp+184]
 	call {vg_rfc6979_restore}
 	mov rdi, QWORD PTR [rsp+184]
@@ -436,17 +425,17 @@ vg_ecdsa_rfc6979_sign_q28:
 	add rdi, QWORD PTR [rsp+128]
 	mov rcx, QWORD PTR [rsp+216]
 	xor r8d, r8d
-23:
+29:
 	movzx eax, BYTE PTR [rsi+r8*1]
 	mov BYTE PTR [rdi+r8*1], al
 	add r8, 1
 	cmp r8, rcx
-	jne 23b
+	jne 29b
 	mov rax, QWORD PTR [rsp+128]
 	add rax, QWORD PTR [rsp+216]
 	mov QWORD PTR [rsp+128], rax
-	cmp rax, 28
-	jb 22b
+	cmp rax, QWORD PTR [rsp+632]
+	jb 28b
 	mov rdi, QWORD PTR [rsp+208]
 	mov rsi, QWORD PTR [rsp+200]
 	mov rdx, rsp
@@ -462,10 +451,10 @@ vg_ecdsa_rfc6979_sign_q28:
 	sbb rdx, rdx
 	and rdx, rcx
 	test rdx, rdx
-	jne 24f
+	jne 210f
 	xor edx, edx
-	jmp 25f
-24:
+	jmp 211f
+210:
 	mov rdi, QWORD PTR [rsp+184]
 	mov rsi, QWORD PTR [rsp+200]
 	mov eax, 0
@@ -560,8 +549,8 @@ vg_ecdsa_rfc6979_sign_q28:
 	call r11
 	mov edx, 1
 	test rdx, rdx
-25:
-	jne 21b
+211:
+	jne 27b
 	xor ecx, ecx
 	mov QWORD PTR [rsp], rcx
 	mov QWORD PTR [rsp+8], rcx
