@@ -119,7 +119,7 @@ pub fn bench(c: &mut Criterion) {
     // verified-garbage and aws-lc-rs check the key as they load it (with the
     // checks of BoringSSL's `RSA_check_key`); OpenSSL's
     // `Rsa::from_private_components` checks nothing.
-    for bits in [2048, 3072, 4096] {
+    for bits in [512, 2048, 3072, 4096] {
         let key = Rsa::generate(bits).unwrap();
         let v = [
             key.n(),
@@ -181,7 +181,7 @@ pub fn bench(c: &mut Criterion) {
 
     let mut g = c.benchmark_group("rsa_from_primes");
     // The same sizes: the CRT values of `(n, e, d, p, q)` and the key.
-    for bits in [2048, 3072, 4096] {
+    for bits in [512, 2048, 3072, 4096] {
         let key = Rsa::generate(bits).unwrap();
         let (n, e, d) = (key.n().to_vec(), key.e().to_vec(), key.d().to_vec());
         let (p, q) = (key.p().unwrap().to_vec(), key.q().unwrap().to_vec());
@@ -217,7 +217,7 @@ pub fn bench(c: &mut Criterion) {
     // The recovery's time is that of the candidates it tries, so each size
     // takes a key whose first candidate, 2, finds the primes (as most do):
     // the time is then the same for every run's random key.
-    for bits in [2048, 3072, 4096] {
+    for bits in [512, 2048, 3072, 4096] {
         let key = loop {
             let key = Rsa::generate(bits).unwrap();
             if openssl_recover_with(key.n(), key.e(), key.d()).1 == 2 {
