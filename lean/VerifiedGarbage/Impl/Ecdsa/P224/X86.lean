@@ -17,5 +17,6 @@ def p224 : Cfg where
   SP := Impl.Weierstrass.Mont.p224p
   SN := Impl.Weierstrass.Mont.p224n
   mul := some Impl.Weierstrass.Mul.p224
+  winCall := true
 
 end VG.Impl.Ecdsa.X86

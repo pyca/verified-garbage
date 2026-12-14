@@ -34,6 +34,8 @@ def allW (K : JacWinCfg) (wk : Nat) : List (Nat × Nat) := loopW K wk ++ [(K.tbl
 structure Layout (K : JacWinCfg) (size wk : Nat) : Prop where
   n : K.M.n=4
   size_le : size≤8192
+  /-- The working space is all the field arithmetic's (`Mont.outW` past it). -/
+  size_ge : 8192≤size
   lay : Lay K.M size (·∈slots K)
   nd : (work K).Nodup
   readonly : ∀ x∈ro K,x∉work K
@@ -111,12 +113,11 @@ theorem scanPart_ok (K : TCombCfg) {s : State} {base : Addr} {size tbl a : Nat}
     {dd : Nat} (hs : Scr s base size dd) (hn : 1≤K.M.n ∧ K.M.n≤6) (hH : K.H=16)
     (ha : a≤16) (hb : s.gpr .ebx=BitVec.ofNat 32 a)
     (ht : tbl+16*K.M.n*16≤size) (ho : K.E.x+16*K.M.n≤size) :
-    WP isa (.block (JacWinCfg.tablePtr tbl ++ K.selPass)) s fun t =>
+    WP isa (.seq (.block (JacWinCfg.tablePtr tbl)) K.selPassP) s fun t =>
       (∀ c<K.M.n,t.mem.readW (off base (K.E.x+16*c)) 128=
         accVal s.mem (off base tbl) K.M.n a 16 c) ∧
-      Outside base K.E.x (16*K.M.n) s.mem t.mem ∧ KeepRegs [.ecx,.edx] s t := by
-  rw [WP.block_append_iff]
-  refine WP.mono (tablePtr_ok hs (by omega_arith)) fun u ⟨pu,ku⟩ => ?_
+      Unch base [(K.E.x,16*K.M.n),(size,2^64-size)] s.mem t.mem ∧ KeepRegs [.ecx,.edx] s t := by
+  refine WP.seq (WP.mono (tablePtr_ok hs (by omega_arith)) fun u ⟨pu,ku⟩ => ?_)
   have hu := hs.of_keeps ku.keeps (by decide)
   have hb' : u.gpr .ebx=BitVec.ofNat 32 a := (ku.1 _ (by decide)).trans hb
   have hr : ∀ e<K.H,∀ c<K.M.n,InRegions (u.rd++u.wr)
@@ -132,13 +133,18 @@ theorem scanPart_ok (K : TCombCfg) {s : State} {base : Addr} {size tbl a : Nat}
   have hbNat : (off base tbl).toNat=base.toNat+tbl := by
     simp only [off,BitVec.toNat_add,BitVec.toNat_ofNat]
     omega_arith
-  refine WP.mono (selPass_ok K hu (Nat.le_trans hn.2 (by decide)) (by rw [hH]; decide) (by omega_arith) hb' pu hr
-    (by rw [hbNat,hH]; omega_arith) ho (fun h => absurd h (by omega_using [hn]))) fun t ⟨et,ot,kt⟩ => ?_
+  refine WP.mono (selPassP_ok K hu (Nat.le_trans hn.2 (by decide)) (by rw [hH]; decide) (by omega_arith) hb' pu hr
+    (by rw [hbNat,hH]; omega_arith) ho (fun h => absurd h (by omega_using [hn]))
+    (fun d hd => selRegs_ws hu (by
+      rw [hH] at hd
+      rw [off,Offset.add_add,ofs_off0 base (by omega_arith)]
+      omega_arith))) fun t ⟨et,ot,kt⟩ => ?_
   refine ⟨?_,?_,⟨fun r h => ?_,kt.rd.trans ku.2.2.1,kt.wr.trans ku.2.2.2⟩⟩
   · intro c hc
     rw [et c hc,ku.2.1,hH]
-  · rw [ku.2.1] at ot
-    exact ot
+  · have U := OutsideR.unch hu ot
+    rw [ku.2.1] at U
+    exact U
   · rw [kt.gpr r (by simp only [List.mem_cons,not_or] at h; simpa using h.1),
       ku.1 r (by simp only [List.mem_cons,not_or] at h; simpa using h.2)]
 
@@ -170,14 +176,14 @@ theorem scan_coord {mem mem' : Mem} {base : Addr} {tbl o n a c : Nat} (ha : a≤
 theorem selectPart_ok {K : JacWinCfg} {s : State} {base : Addr} {size a : Nat} (cache : Bool)
     {dd : Nat} (hs : Scr s base size dd) (ha : a≤16) (hb : s.gpr .ebx=BitVec.ofNat 32 a)
     (ht : K.tbl+2560≤size) (ho : K.T+160≤size) :
-    WP isa (.block (K.selectPart cache)) s fun t =>
+    WP isa (K.selectPartP cache) s fun t =>
       (∀ c<(if cache then 2 else 3),
         wordsVal t.mem base (K.T+(if cache then 96 else 0)+32*c) 4=
           if 1≤a then wordsVal s.mem base
             (K.tbl+(if cache then 1536 else 0)+(if cache then 64 else 96)*(a-1)+32*c) 4 else 0) ∧
-      Outside base (K.T+(if cache then 96 else 0)) (if cache then 64 else 96) s.mem t.mem ∧
+      Unch base [(K.T+(if cache then 96 else 0),if cache then 64 else 96),(size,2^64-size)] s.mem t.mem ∧
       KeepRegs [.ecx,.edx] s t := by
-  rw [JacWinCfg.selectPart]
+  rw [JacWinCfg.selectPartP]
   have hn : 1≤(K.scan cache).M.n ∧ (K.scan cache).M.n≤6 := by
     cases cache <;> simp [JacWinCfg.scan]
   have hH : (K.scan cache).H=16 := by cases cache <;> rfl
@@ -207,30 +213,48 @@ open VG.Proof.Mont VG.Proof.Mont.X86
 theorem select_ok {K : JacWinCfg} {s : State} {base : Addr} {size a : Nat}
     {dd : Nat} (hs : Scr s base size dd) (ha : a≤16) (hb : s.gpr .ebx=BitVec.ofNat 32 a)
     (ht : K.tbl+2560≤size) (ho : K.T+160≤size) (hsep : K.T+160≤K.tbl) :
-    WP isa (.block K.select) s fun t =>
+    WP isa K.selectP s fun t =>
       (∀ c<5,wordsVal t.mem base (K.T+32*c) 4=
         if 1≤a then wordsVal s.mem base (K.entry (a-1) c) 4 else 0) ∧
-      Outside base K.T 160 s.mem t.mem ∧ KeepRegs [.ecx,.edx] s t := by
-  rw [JacWinCfg.select,WP.block_append_iff]
-  refine WP.mono (selectPart_ok false hs ha hb ht ho) fun u ⟨eu,ou,ku⟩ => ?_
+      Unch base [(K.T,160),(size,2^64-size)] s.mem t.mem ∧ KeepRegs [.ecx,.edx] s t := by
+  rw [JacWinCfg.selectP]
+  refine WP.seq (WP.mono (selectPart_ok false hs ha hb ht ho) fun u ⟨eu,ou,ku⟩ => ?_)
   simp only [Bool.false_eq_true,ite_false,Nat.add_zero] at eu ou
   have hu := hs.of_keepRegs ku (by decide)
   refine WP.mono (selectPart_ok true hu ha ((ku.gpr _ (by decide)).trans hb) ht ho)
     fun t ⟨et,ot,kt⟩ => ?_
   simp only [ite_true] at et ot
   have hn := hs.nowrap
+  have hsz := hs.nowrap
   refine ⟨fun c hc => ?_,
-    (ou.mono (Nat.le_refl _) (by omega_arith)).trans (ot.mono (by omega_arith) (by omega_arith)),
+    (ou.trans ot).cover fun w hw => by
+      simp only [List.mem_append,List.mem_cons,List.not_mem_nil,or_false] at hw
+      rcases hw with (rfl|rfl)|(rfl|rfl)
+      · exact ⟨_,List.mem_cons_self ..,Nat.le_refl _,by dsimp only; omega_arith⟩
+      · exact ⟨_,List.mem_cons_of_mem _ (List.mem_singleton_self _),Nat.le_refl _,Nat.le_refl _⟩
+      · exact ⟨_,List.mem_cons_self ..,by dsimp only; omega_arith,by dsimp only; omega_arith⟩
+      · exact ⟨_,List.mem_cons_of_mem _ (List.mem_singleton_self _),Nat.le_refl _,Nat.le_refl _⟩,
     ⟨fun r hr => (kt.gpr r hr).trans (ku.gpr r hr),kt.rd.trans ku.rd,kt.wr.trans ku.wr⟩⟩
+  have apart : ∀ d, d+32≤size → (d+32≤K.T+96 ∨ K.T+160≤d) →
+      ∀ w∈[(K.T+96,64),(size,2^64-size)], d+8*4≤w.1 ∨ w.1+w.2≤d := by
+    intro d hd hd' w hw
+    simp only [List.mem_cons,List.not_mem_nil,or_false] at hw
+    rcases hw with rfl|rfl
+    · dsimp only; omega_arith
+    · dsimp only; omega_arith
   by_cases h3 : c<3
-  · rw [ot.wordsVal (by omega_arith) (by omega_arith),eu c h3]
+  · rw [ot.wordsVal (apart _ (by omega_arith) (Or.inl (by omega_arith))) (by omega_arith),eu c h3]
     simp only [JacWinCfg.entry,h3,ite_true]
   · have e := et (c-3) (by omega_arith)
     rw [show K.T+96+32*(c-3)=K.T+32*c by omega_arith] at e
     rw [e]
     by_cases h1 : 1≤a
     · simp only [h1,ite_true,JacWinCfg.entry,h3,ite_false]
-      exact ou.wordsVal (by omega_arith) (by omega_arith)
+      refine ou.wordsVal (fun w hw => ?_) (by omega_arith)
+      simp only [List.mem_cons,List.not_mem_nil,or_false] at hw
+      rcases hw with rfl|rfl
+      · dsimp only; omega_arith
+      · dsimp only; omega_arith
     · simp only [h1,ite_false]
 
 end VG.Proof.Weierstrass.X86.JWin

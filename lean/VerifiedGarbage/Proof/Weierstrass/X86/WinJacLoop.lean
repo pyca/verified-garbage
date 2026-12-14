@@ -1149,14 +1149,24 @@ theorem Cached.entry {K : JacWinCfg} {C : Curve} {base : Addr} {s : State} {Q : 
   · rw [hn]; exact h.z2
   · rw [hn]; exact h.z3
 
-theorem selected_keep {K : JacWinCfg} {base : Addr} {wk : Nat} {s t : State} (hn : K.M.n=4)
-    (hu : Outside base K.T 160 s.mem t.mem) (hk : KeepRegs [.ecx,.edx] s t) :
+theorem selected_keep {K : JacWinCfg} {base : Addr} {size wk : Nat} {s t : State} (hn : K.M.n=4)
+    (hsz : 8192≤size) (hu : Unch base [(K.T,160),(size,2^64-size)] s.mem t.mem)
+    (hk : KeepRegs [.ecx,.edx] s t) :
     ProgKeep K.M base wk (coords K) s t := by
   refine ⟨fun r hr => hk.gpr r (fun he => hr (by
     simp only [List.mem_cons,List.not_mem_nil,or_false] at he
     rcases he with rfl|rfl <;> simp [clob])),hk.rd,hk.wr,?_⟩
   intro x hx
-  apply hu
+  refine hu x fun w hw => ?_
+  simp only [List.mem_cons,List.not_mem_nil,or_false] at hw
+  rcases hw with rfl|rfl
+  swap
+  · have := hx Mont.outW (List.mem_append_right _ (by simp))
+    dsimp only [Mont.outW] at this ⊢
+    have hl := (x-base).isLt
+    simp only [ofs] at this ⊢
+    omega_arith
+  dsimp only
   have hc (o : Nat) (ho : o∈coords K) := hx (o,8*K.M.n)
     (List.mem_append_left _ (List.mem_map.mpr ⟨o,ho,rfl⟩))
   obtain h0 := hc K.E.x (by simp [coords])
@@ -1170,14 +1180,14 @@ theorem selected_keep {K : JacWinCfg} {base : Addr} {wk : Nat} {s t : State} (hn
 theorem select_entry_ok {K : JacWinCfg} {C : Curve} {base : Addr} {size wk a : Nat}
     (hL : Layout K size wk) {s : State} (hs : Scr s base size) (ha : a≤16)
     (hb : s.gpr .ebx=BitVec.ofNat 32 a) {P : Point C} (ht : Table K C base P 16 s) :
-    WP isa (.block K.select) s fun t => Entry K C base (mul a P) t ∧
+    WP isa K.selectP s fun t => Entry K C base (mul a P) t ∧
       ProgKeep K.M base wk (coords K) s t := by
   obtain hT : K.T+160≤K.tbl := by
     have := hL.low K.z3 (by simp [slots,work])
     simp only [JacWinCfg.z3] at this
     omega_arith
   refine WP.mono (select_ok hs ha hb hL.table (by have := hL.table; omega_arith) hT)
-    fun t ⟨et,ot,kt⟩ => ⟨?_,selected_keep hL.n ot kt⟩
+    fun t ⟨et,ot,kt⟩ => ⟨?_,selected_keep hL.n hL.size_ge ot kt⟩
   by_cases h1 : 1≤a
   · exact ((ht a h1 ha).congr (fun c hc => by simpa only [h1,ite_true] using et c hc)).entry hL.n
   · have az : a=0 := by omega_arith
@@ -1827,15 +1837,15 @@ theorem read_fields_ok {K : JacWinCfg} {C : Curve} {base : Addr} {size wk v j : 
     (ht : Table K C base P 16 s)
     (hj : j<52) (hc : s.gpr .esi=BitVec.ofNat 32 j)
     (hb : ∀ i<260,s₀.mem (off base (K.bits+i))=if v.testBit i then 1 else 0) :
-    WP isa (.block (K.tc.digit++K.select)) s fun t =>
+    WP isa K.digitSelect s fun t =>
       Entry K C base (mul (magH 16 (Window5.nib v j)) P) t ∧
       ProgKeep K.M base wk (coords K) s t ∧ t.gpr .esi=BitVec.ofNat 32 j := by
   obtain hs : K.bits+260≤size := by have := hL.bits; have := hL.table; omega_arith
   obtain bits : ∀ i<260,s.mem (off base (K.bits+i))=if v.testBit i then 1 else 0 := by
     intro i hi; rw [h.bits hL hi]; exact hb i hi
-  rw [WP.block_append_iff]
-  refine WP.mono (digit_ok K.tc h.scr (k:=v) (N:=260) (by change 1≤5; decide) (by change 5<9; decide)
-    (by change 5*j+5≤260; omega_using [hj]) hs hc bits) fun a ⟨_,ma,ka⟩ => ?_
+  unfold JacWinCfg.digitSelect
+  refine WP.seq (WP.mono (digit_ok K.tc h.scr (k:=v) (N:=260) (by change 1≤5; decide) (by change 5<9; decide)
+    (by change 5*j+5≤260; omega_using [hj]) hs hc bits) fun a ⟨_,ma,ka⟩ => ?_)
   obtain kp : ProgKeep K.M base wk [] s a := keep_of_ckeeps (ka.mono (by decide))
   obtain ac := h.field hL hW kp (by simp)
   obtain ea : a.gpr .ebx=BitVec.ofNat 32 (magH 16 (Window5.nib v j)) := by
@@ -1883,9 +1893,8 @@ theorem first_ok {K : JacWinCfg} {C : Curve} {base : Addr} {size wk k v : Nat}
     WP isa K.first s fun t => Accum K C base size wk P k s₀ (Window5.winE v K.J (K.J-1)) t ∧
       t.gpr .esi=BitVec.ofNat 32 (K.J-1) := by
   unfold JacWinCfg.first
+  refine WP.seq (WP.mono (mov_counter_ok s (K.J-1)) fun a ⟨ca,ka⟩ => ?_)
   apply WP.seq
-  rw [List.append_assoc,WP.block_append_iff]
-  refine WP.mono (mov_counter_ok s (K.J-1)) fun a ⟨ca,ka⟩ => ?_
   obtain fa := hf.keeps ka
   obtain ta : Table K C base P 16 a := fun m h1 hm => (ht m h1 hm).congr fun _ _ => by rw [ka.2.1]
   obtain hj : K.J-1<52 := by have := hL.J; omega_arith

@@ -75,3 +75,11 @@ call {vg_brainpoolp512r1_mul_mod_p}
 #[rustfmt::skip]
 #[path = "internal/vg_brainpoolp512r1_window.rs"]
 pub(crate) mod vg_brainpoolp512r1_window;
+
+#[rustfmt::skip]
+#[path = "internal/vg_sel_s192_o0_c6_h8.rs"]
+pub(crate) mod vg_sel_s192_o0_c6_h8;
+
+#[rustfmt::skip]
+#[path = "internal/vg_sel_s192_o96_c6_h8.rs"]
+pub(crate) mod vg_sel_s192_o96_c6_h8;

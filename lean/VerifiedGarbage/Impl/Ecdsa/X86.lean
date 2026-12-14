@@ -222,6 +222,9 @@ structure Cfg where
   them call (`vg_<curve>_setup`, `vg_<curve>_inv_mod_p`,
   `vg_<curve>_check_key`), rather than code of their own in each. -/
   calls : Bool := false
+  /-- Whether the windows' scans of their table are calls of shared functions
+  (`Cfg.winSelP`). -/
+  winCall : Bool := false
 
 namespace Cfg
 

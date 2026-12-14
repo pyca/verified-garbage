@@ -110,6 +110,7 @@ def winScan : TCombCfg where
   J := c.winJ
   start := (0, 0)
   one := 0
+  selFn := c.winCall
 
 /-- The window `esi` of the scalar, plus one, into `ebx`: of the bits the
 scalar has, for the top one (the test of the counter is public). -/
@@ -130,6 +131,15 @@ def winPasses : Nat → Nat → List Instr
 
 /-- The entry `ebx - 1` of the table into `T`. -/
 def winSel : List Instr := c.winTblPtr ++ c.winPasses ((c.winPc + 5) / 6) 0
+
+/-- `winPasses`, each scan a call of a shared function where `winCall` (`TCombCfg.selPassAtP`). -/
+def winPassesP : Nat → Nat → Prog isa
+  | 0, _ => .block []
+  | k + 1, i => .seq (c.winScan.selPassAtP (6 * i) (min 6 (c.winPc - 6 * i))) (winPassesP k (i + 1))
+
+/-- `winSel`, its scans calls where `winCall`. -/
+def winSelP : Prog isa :=
+  if c.winCall then .seq (.block c.winTblPtr) (c.winPassesP ((c.winPc + 5) / 6) 0) else .block c.winSel
 
 /-- `edx` = the address of entry `esi` of the table, through `eax` and
 `ecx`. -/
@@ -162,7 +172,7 @@ def winQuad : Prog isa := c.winQuadN c.winW
 `R = R + T`. -/
 def winStep : Prog isa :=
   .seq (.block [decCounter]) <| .seq c.winQuad <| .seq c.winDigit <|
-  .seq (.block c.winSel) <|
+  .seq c.winSelP <|
   .seq (fprog c.SP (c.winAdd c.rcbSlots (c.pt RX RY RZ) (c.pt TX TY TZ) (c.pt DX DY DZ)))
     (.block (copyPt c.n (c.pt RX RY RZ) (c.pt DX DY DZ) ++ [testCounter]))
 
@@ -246,14 +256,14 @@ def swinNeg : Prog isa :=
 `R = R + T`. -/
 def swinStep : Prog isa :=
   .seq (.block [decCounter]) <| .seq (c.winQuadN 4) <| .seq c.swinDigit <|
-  .seq (.block c.winSel) <| .seq (.block c.swinZero) <| .seq c.swinNeg <|
+  .seq c.winSelP <| .seq (.block c.swinZero) <| .seq c.swinNeg <|
   .seq (fprog c.SP (c.winAdd c.rcbSlots (c.pt RX RY RZ) (c.pt TX TY TZ) (c.pt DX DY DZ)))
     (.block (copyPt c.n (c.pt RX RY RZ) (c.pt DX DY DZ) ++ [testCounter]))
 
 /-- `8P = 7P + P`, stored as entry 0 of the table. -/
 def swinTop (px py : Nat) : Prog isa :=
-  .seq (.block (([.mov .ebx (.imm 8)] : List Instr) ++ c.winSel ++
-    copyPt c.n (c.pt DX DY DZ) (c.pt TX TY TZ))) <|
+  .seq (.block [.mov .ebx (.imm 8)]) <| .seq c.winSelP <|
+  .seq (.block (copyPt c.n (c.pt DX DY DZ) (c.pt TX TY TZ))) <|
   .seq (fprog c.SP (c.winAddM c.rcbSlots (c.pt DX DY DZ) (c.pt px py ONEP) (c.pt TX TY TZ)))
     (.block (([.mov .esi (.imm 0)] : List Instr) ++ c.winStore))
 

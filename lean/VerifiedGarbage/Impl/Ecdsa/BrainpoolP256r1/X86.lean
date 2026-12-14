@@ -17,5 +17,6 @@ def brainpoolp256r1 : Cfg where
   SP := Impl.Weierstrass.Mont.brainpoolp256r1p
   SN := Impl.Weierstrass.Mont.brainpoolp256r1n
   divsteps := true
+  winCall := true
 
 end VG.Impl.Ecdsa.X86
