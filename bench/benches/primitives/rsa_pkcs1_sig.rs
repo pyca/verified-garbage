@@ -325,6 +325,91 @@ pub fn bench(c: &mut Criterion) {
         }
         g.finish();
     }
+
+    // BENCH ONLY: the fastest public operations, with e = 3 and small moduli.
+    let fast: Vec<_> = [512, 1024, 2048]
+        .into_iter()
+        .map(|bits| {
+            let key = Rsa::generate_with_e(bits, &BigNum::from_u32(3).unwrap()).unwrap();
+            let private = PrivateKey::from_crt(
+                BigUint::from_be_bytes(&key.n().to_vec()),
+                BigUint::from_be_bytes(&key.e().to_vec()),
+                BigUint::from_be_bytes(&key.d().to_vec()),
+                BigUint::from_be_bytes(&key.p().unwrap().to_vec()),
+                BigUint::from_be_bytes(&key.q().unwrap().to_vec()),
+                BigUint::from_be_bytes(&key.dmp1().unwrap().to_vec()),
+                BigUint::from_be_bytes(&key.dmq1().unwrap().to_vec()),
+                BigUint::from_be_bytes(&key.iqmp().unwrap().to_vec()),
+            )
+            .unwrap();
+            let public = PublicKey::new(
+                BigUint::from_be_bytes(&key.n().to_vec()),
+                BigUint::from_be_bytes(&key.e().to_vec()),
+            )
+            .unwrap();
+            let sha1 = verified_garbage::rsa::pss::Hash::Sha1;
+            let sig = private.sign_pkcs1v15(&digest, Hash::Sha256).unwrap();
+            let pss = private.sign_pss(&digest[..20], sha1, sha1, 20).unwrap();
+            ((bits / 8) as usize, public, sig, pss)
+        })
+        .collect();
+    let mut g = c.benchmark_group("rsa_fast_e3_pkcs1_verify");
+    for (k, public, sig, _) in &fast {
+        g.bench(BenchmarkId::new(VG, k), |b| {
+            b.iter(|| {
+                black_box(public)
+                    .verify_pkcs1v15(black_box(sig), &digest, Hash::Sha256)
+                    .unwrap()
+            })
+        });
+    }
+    g.finish();
+    use verified_garbage::rsa::pss::SaltLength;
+    for (name, any) in [
+        ("rsa_fast_e3_pss_verify", false),
+        ("rsa_fast_e3_pss_verify_any", true),
+    ] {
+        let mut g = c.benchmark_group(name);
+        for (k, public, _, pss) in &fast {
+            g.bench(BenchmarkId::new(VG, k), |b| {
+                b.iter(|| {
+                    let sha1 = verified_garbage::rsa::pss::Hash::Sha1;
+                    let salt = if any {
+                        SaltLength::Any
+                    } else {
+                        SaltLength::Len(20)
+                    };
+                    black_box(public)
+                        .verify_pss(black_box(pss), &digest[..20], sha1, sha1, salt)
+                        .unwrap()
+                })
+            });
+        }
+        g.finish();
+    }
+    let mut g = c.benchmark_group("rsa_fast_e3_pkcs1_encrypt");
+    for (k, public, _, _) in &fast {
+        g.bench(BenchmarkId::new(VG, k), |b| {
+            b.iter(|| {
+                black_box(public)
+                    .encrypt_pkcs1v15(black_box(&digest[..16]))
+                    .unwrap()
+            })
+        });
+    }
+    g.finish();
+    let mut g = c.benchmark_group("rsa_fast_e3_oaep_encrypt");
+    for (k, public, _, _) in &fast {
+        g.bench(BenchmarkId::new(VG, k), |b| {
+            b.iter(|| {
+                let sha1 = verified_garbage::rsa::oaep::Hash::Sha1;
+                black_box(public)
+                    .encrypt_oaep(black_box(&digest[..16]), sha1, sha1, b"")
+                    .unwrap()
+            })
+        });
+    }
+    g.finish();
 }
 
 #[cfg(not(any(
