@@ -357,59 +357,103 @@ def scheduleArg (s : State) : BitVec 32 := s.mem.readW (wordAddr (s.gpr .esp) 3)
 def keyAddr (s : State) (offset : Nat) : BitVec 64 :=
   (keyArg s + BitVec.ofNat 32 offset).setWidth 64
 
-theorem readKey_ok (s : State) (offset : Nat)
-    (harg : InRegions (s.rd ++ s.wr) (wordAddr (s.gpr .esp) 1) 4)
+theorem ptr_counter_sep (s : State) (fit : (s.gpr .ebp).toNat + 512 ≤ 2 ^ 32) :
+    Mem.Sep (wordAddr (s.gpr .ebp) 4) 4 (wordAddr (s.gpr .ebp) 5) 4 := by
+  change Mem.Sep (addr (s.gpr .ebp) 16) 4 (addr (s.gpr .ebp) 20) 4
+  rw [addr_eq (by omega_using [fit]), addr_eq (by omega_using [fit])]
+  exact Offset.sep _ (by decide) (by decide) (by decide)
+
+theorem done_eq {S : BitVec 32} {c : Nat} (hc : c ≤ 3) :
+    (S + BitVec.ofNat 32 (128 * c) - S) >>> 4 = BitVec.ofNat 32 (8 * c) := by
+  rw [BitVec.add_comm S, BitVec.add_sub_cancel]
+  apply BitVec.eq_of_toNat_eq
+  rw [BitVec.toNat_ushiftRight, BitVec.toNat_ofNat, BitVec.toNat_ofNat, Nat.shiftRight_eq_div_pow,
+    Nat.mod_eq_of_lt (by omega_using [hc]), Nat.mod_eq_of_lt (by omega_using [hc])]
+  omega_using []
+
+theorem keyOffset_eq {S K : BitVec 32} {c : Nat} (hc : c < 3) :
+    (S + BitVec.ofNat 32 (128 * c) - S) >>> 4 + K = K + BitVec.ofNat 32 (8 * c) := by
+  rw [done_eq (by omega_using [hc]), BitVec.add_comm]
+
+/-- The key's address of the component the round-key pointer starts, `key + 8c`, into `edx`. -/
+theorem keyPtr_ok (s : State) (c : Nat) (hc : c < 3) (hok : Ok sboxCfg s)
+    (hptr : roundKeyPtr s = scheduleArg s + BitVec.ofNat 32 (128 * c))
+    (harg : ∀ i ∈ [1, 3], InRegions (s.rd ++ s.wr) (wordAddr (s.gpr .esp) i) 4) :
+    ∃ s', runBlock isa Impl.TripleDes.X86.Key.keyPtr s = some s' ∧
+      s'.gpr .edx = keyArg s + BitVec.ofNat 32 (8 * c) ∧ Keep [.edx] s s' := by
+  obtain hw4 := hok.slotIn 4 (by decide)
+  obtain h1 := harg 1 (by decide)
+  obtain h3 := harg 3 (by decide)
+  obtain hn : 1 ≤ 4 ∧ 4 ≤ 31 := by decide
+  replace hw4 : InRegions (s.rd ++ s.wr) (wordAddr (s.gpr .ebp) 4) 4 := by
+    obtain ⟨r, hr, hcon⟩ := hw4; exact ⟨r, List.mem_append_right _ hr, hcon⟩
+  obtain hv := keyOffset_eq (S := scheduleArg s) (K := keyArg s) hc
+  rw [← hptr] at hv
+  simp only [roundKeyPtr, scheduleArg, keyArg, wordAddr, addr, Nat.reduceMul] at hw4 h1 h3 hv
+  refine ⟨_, by
+    simp only [Impl.TripleDes.X86.Key.keyPtr, runBlock_cons, runStep_some, runBlock_nil,
+      reduceExec, execAlu, execShift, readSrc, State.load32, State.ea, memOp, hw4, h1, h3, hn, and_self, ite_true,
+      Option.bind_some, Option.map_some, gpr_setReg, gpr_arithFlags, gpr_setFlags, mem_setReg,
+      mem_arithFlags, mem_setFlags, rd_setReg, rd_arithFlags, rd_setFlags, wr_setReg, wr_arithFlags,
+      wr_setFlags, reduceCtorEq, ite_false]
+    rfl, ?_, ?_⟩
+  · simp only [gpr_setReg, gpr_arithFlags, gpr_setFlags, ite_true]
+    exact hv
+  · refine ⟨?_, ?_, ?_, ?_⟩
+    · intro r hr
+      simp only [List.mem_cons, List.not_mem_nil, or_false] at hr
+      simp only [gpr_setReg, gpr_arithFlags, gpr_setFlags, hr, ite_false]
+    · simp only [mem_setReg, mem_arithFlags, mem_setFlags]
+    · simp only [rd_setReg, rd_arithFlags, rd_setFlags]
+    · simp only [wr_setReg, wr_arithFlags, wr_setFlags]
+
+theorem readKey_ok (s : State) (offset : Nat) (hedx : s.gpr .edx = keyArg s + BitVec.ofNat 32 offset)
     (hr : ∀ t < 2, InRegions (s.rd ++ s.wr) (keyAddr s (offset + 4 * t)) 4) :
-    ∃ s', runBlock isa (Impl.TripleDes.X86.Key.loadHead offset) s = some s' ∧
+    ∃ s', runBlock isa Impl.TripleDes.X86.Key.readKey s = some s' ∧
       s'.gpr .edi = bswap (s.mem.readW (keyAddr s offset) 32) ∧
       s'.gpr .esi = bswap (s.mem.readW (keyAddr s (offset + 4)) 32) ∧
-      Keep [.edi, .esi, .edx] s s' := by
+      Keep [.edi, .esi] s s' := by
+  obtain e0 : (s.gpr .edx + BitVec.ofNat 32 0).setWidth 64 = keyAddr s offset := by
+    rw [hedx, BitVec.add_zero]; rfl
+  obtain e4 : (s.gpr .edx + BitVec.ofNat 32 4).setWidth 64 = keyAddr s (offset + 4) := by
+    rw [hedx, BitVec.add_assoc, ← BitVec.ofNat_add]; rfl
   obtain h0 := hr 0 (by decide)
   obtain h1 := hr 1 (by decide)
-  simp only [Nat.mul_zero, Nat.add_zero, keyAddr, keyArg, wordAddr, addr] at h0
-  simp only [Nat.mul_one, keyAddr, keyArg, wordAddr, addr] at h1
-  simp only [wordAddr, addr] at harg
+  simp only [Nat.mul_zero, Nat.add_zero, Nat.mul_one] at h0 h1
   refine ⟨_, by
-    simp only [Impl.TripleDes.X86.Key.loadHead, runBlock_cons, runStep_some, runBlock_nil,
-      exec, readSrc, State.load32, State.ea, memOp, harg, h0, h1, ite_true,
-      Option.map_some, gpr_setReg, mem_setReg, rd_setReg,
-      wr_setReg, reduceCtorEq, ite_false]
+    simp only [Impl.TripleDes.X86.Key.readKey, runBlock_cons, runStep_some, runBlock_nil,
+      reduceExec, readSrc, State.load32, State.ea, memOp, gpr_setReg, mem_setReg, rd_setReg,
+      wr_setReg, reduceCtorEq, ite_false, e0, e4, h0, h1, ite_true, Option.map_some]
     rfl, ?_, ?_, ?_⟩
   · rfl
   · rfl
   · refine ⟨?_, rfl, rfl, rfl⟩
     intro r hr
     simp only [List.mem_cons, List.not_mem_nil, or_false, not_or] at hr
-    simp only [gpr_setReg, hr.1, hr.2.1, hr.2.2, ite_false]
+    simp only [gpr_setReg, hr.1, hr.2, ite_false]
 
-def loadMem (s : State) (component : Nat) : Mem :=
-  (s.mem.writeW (wordAddr (s.gpr .ebp) 5) (0 : BitVec 32)).writeW
-    (wordAddr (s.gpr .ebp) 4) (scheduleArg s + BitVec.ofNat 32 (128 * component))
+def loadMem (s : State) : Mem := s.mem.writeW (wordAddr (s.gpr .ebp) 5) (0 : BitVec 32)
 
-theorem loadTail_ok (s : State) (component : Nat) (hok : Ok sboxCfg s)
-    (hr : InRegions (s.rd ++ s.wr) (wordAddr (s.gpr .esp) 3) 4) :
-    ∃ s', runBlock isa (Impl.TripleDes.X86.Key.loadTail component) s = some s' ∧
+theorem loadTail_ok (s : State) (hok : Ok sboxCfg s) :
+    ∃ s', runBlock isa Impl.TripleDes.X86.Key.loadTail s = some s' ∧
       s'.gpr .esi = s.gpr .ebx ∧ s'.gpr .edi = s.gpr .eax ∧
-      s'.mem = loadMem s component ∧ s'.rd = s.rd ∧ s'.wr = s.wr ∧
-      (∀ r, r ≠ .eax → r ≠ .edx → r ≠ .esi → r ≠ .edi → s'.gpr r = s.gpr r) := by
-  obtain hw4 := hok.slotIn 4 (by decide)
+      s'.mem = loadMem s ∧ s'.rd = s.rd ∧ s'.wr = s.wr ∧
+      (∀ r, r ≠ .eax → r ≠ .esi → r ≠ .edi → s'.gpr r = s.gpr r) := by
   obtain hw5 := hok.slotIn 5 (by decide)
-  simp only [wordAddr, addr, sboxCfg] at hw4 hw5
-  simp only [wordAddr, addr] at hr
+  simp only [wordAddr, addr, sboxCfg, Nat.reduceMul] at hw5
   refine ⟨_, by
     simp only [Impl.TripleDes.X86.Key.loadTail, rr, imm, runBlock_cons, runStep_some,
-      runBlock_nil, exec, execAlu, readSrc, State.load32, State.store32, State.ea,
-      memOp, hw4, hw5, hr, ite_true, Option.bind_some, Option.map_some, gpr_setReg,
-      gpr_arithFlags, mem_setReg, mem_arithFlags, rd_setReg, rd_arithFlags,
-      wr_setReg, wr_arithFlags, reduceCtorEq, ite_false]
+      runBlock_nil, reduceExec, readSrc, State.store32, State.ea,
+      memOp, hw5, ite_true, Option.map_some, gpr_setReg,
+      mem_setReg, rd_setReg, wr_setReg, reduceCtorEq, ite_false]
     rfl, ?_, ?_, ?_, ?_, ?_, ?_⟩
   · rfl
   · rfl
   · rfl
   · rfl
   · rfl
-  · intro r ha hd hs hi
-    simp only [gpr_setReg, gpr_arithFlags, ha, hd, hs, hi, ite_false]
+  · intro r ha hs hi
+    simp only [gpr_setReg, ha, hs, hi, ite_false]
 
 structure LoadPost (x : BitVec 56) (component : Nat) (s s' : State) : Prop where
   c : s'.gpr .esi = ((x >>> 28).setWidth 28).setWidth 32
@@ -422,39 +466,47 @@ structure LoadPost (x : BitVec 56) (component : Nat) (s s' : State) : Prop where
   sp : s'.gpr .esp = s.gpr .esp
   frame : Frame [workRegion s] s.mem s'.mem
 
-theorem loadMem_frame (s : State) (component : Nat)
-    (fit : (s.gpr .ebp).toNat + 512 ≤ 2 ^ 32) :
-    Frame [workRegion s] s.mem (loadMem s component) := by
-  obtain h4 : (workRegion s).Contains (wordAddr (s.gpr .ebp) 4) 4 := by
-    change (workRegion s).Contains (addr (s.gpr .ebp) 16) 4
-    rw [addr_eq (by omega_arith)]
-    exact Offset.contains _ (by decide) (by decide) (by decide)
+theorem loadMem_frame (s : State) (fit : (s.gpr .ebp).toNat + 512 ≤ 2 ^ 32) :
+    Frame [workRegion s] s.mem (loadMem s) := by
   obtain h5 : (workRegion s).Contains (wordAddr (s.gpr .ebp) 5) 4 := by
     change (workRegion s).Contains (addr (s.gpr .ebp) 20) 4
     rw [addr_eq (by omega_arith)]
     exact Offset.contains _ (by decide) (by decide) (by decide)
-  exact ((Frame.refl [workRegion s] s.mem).writeW (List.mem_singleton_self _) _ h5).writeW
-    (List.mem_singleton_self _) _ h4
+  exact (Frame.refl [workRegion s] s.mem).writeW (List.mem_singleton_self _) _ h5
 
-theorem load_ok (s : State) (offset component : Nat) (hok : Ok sboxCfg s)
-    (fit : (keyArg s).toNat + offset + 8 ≤ 2 ^ 32)
+theorem load_ok (s : State) (c : Nat) (hc : c < 3) (hok : Ok sboxCfg s)
+    (hptr : roundKeyPtr s = scheduleArg s + BitVec.ofNat 32 (128 * c))
+    (fit : (keyArg s).toNat + 8 * c + 8 ≤ 2 ^ 32)
     (harg : ∀ i ∈ [1, 3], InRegions (s.rd ++ s.wr) (wordAddr (s.gpr .esp) i) 4)
-    (hr : ∀ t < 2, InRegions (s.rd ++ s.wr) (keyAddr s (offset + 4 * t)) 4) :
-    WP isa (.block (Impl.TripleDes.X86.Key.load offset component)) s
+    (hr : ∀ t < 2, InRegions (s.rd ++ s.wr) (keyAddr s (8 * c + 4 * t)) 4) :
+    WP isa (.block Impl.TripleDes.X86.Key.load) s
       (LoadPost (Spec.TripleDes.permute Spec.TripleDes.pc1 (Spec.TripleDes.decodeBlock
-        (Spec.TripleDes.blockAt s.mem (keyAddr s offset)))) component s) := by
-  rw [Impl.TripleDes.X86.Key.load, WP.block_append_iff, WP.block_append_iff]
-  obtain ⟨s₁, run₁, hi₁, lo₁, keep₁⟩ := readKey_ok s offset (harg 1 (by decide)) hr
-  refine WP.of_runBlock ⟨s₁, run₁, ?_⟩
-  obtain ⟨s₂, run₂, lo₂, hi₂, rd₂, wr₂, sp₂, mem₂, reg₂⟩ := pc1_ok s₁
+        (Spec.TripleDes.blockAt s.mem (keyAddr s (8 * c))))) c s) := by
+  rw [Impl.TripleDes.X86.Key.load, Impl.TripleDes.X86.Key.loadHead, WP.block_append_iff, WP.block_append_iff,
+    WP.block_append_iff]
+  obtain ⟨s₀, run₀, edx₀, keep₀⟩ := keyPtr_ok s c hc hok hptr harg
+  refine WP.of_runBlock ⟨s₀, run₀, ?_⟩
+  obtain key₀ : keyArg s₀ = keyArg s := by unfold keyArg; rw [keep₀.mem, keep₀.reg .esp (by decide)]
+  obtain kaddr : ∀ o, keyAddr s₀ o = keyAddr s o := fun o => by unfold keyAddr; rw [key₀]
+  obtain ⟨s₁', run₁, hi₁, lo₁, keep₁'⟩ := readKey_ok s₀ (8 * c) (by rw [edx₀, key₀])
+    (fun t ht => by rw [kaddr, keep₀.rd, keep₀.wr]; exact hr t ht)
+  simp only [kaddr, keep₀.mem] at hi₁ lo₁
+  refine WP.of_runBlock ⟨s₁', run₁, ?_⟩
+  obtain keep₁ : Keep [.edi, .esi, .edx] s s₁' :=
+    ⟨fun r hr => by
+      simp only [List.mem_cons, List.not_mem_nil, or_false, not_or] at hr
+      rw [keep₁'.reg r (by simp only [List.mem_cons, List.not_mem_nil, or_false, not_or]; exact ⟨hr.1, hr.2.1⟩),
+        keep₀.reg r (by simp only [List.mem_cons, List.not_mem_nil, or_false]; exact hr.2.2)],
+      keep₁'.mem.trans keep₀.mem, keep₁'.rd.trans keep₀.rd, keep₁'.wr.trans keep₀.wr⟩
+  obtain ⟨s₂, run₂, lo₂, hi₂, rd₂, wr₂, sp₂, mem₂, reg₂⟩ := pc1_ok s₁'
   refine WP.of_runBlock ⟨s₂, run₂, ?_⟩
-  obtain key₁ : packedInput 64 32 (s₁.gpr .esi) (s₁.gpr .edi) =
-      Spec.TripleDes.decodeBlock (Spec.TripleDes.blockAt s.mem (keyAddr s offset)) := by
+  obtain key₁ : packedInput 64 32 (s₁'.gpr .esi) (s₁'.gpr .edi) =
+      Spec.TripleDes.decodeBlock (Spec.TripleDes.blockAt s.mem (keyAddr s (8 * c))) := by
     rw [packedInput, lo₁, hi₁, decodeBlock_readW]
     simp only [BitVec.setWidth_eq]
-    obtain ha : keyAddr s (offset + 4) = keyAddr s offset + 4 := by
-      change VG.Proof.Rc2.X86.addr32 (keyArg s + BitVec.ofNat 32 (offset + 4)) =
-        VG.Proof.Rc2.X86.addr32 (keyArg s + BitVec.ofNat 32 offset) + 4
+    obtain ha : keyAddr s (8 * c + 4) = keyAddr s (8 * c) + 4 := by
+      change VG.Proof.Rc2.X86.addr32 (keyArg s + BitVec.ofNat 32 (8 * c + 4)) =
+        VG.Proof.Rc2.X86.addr32 (keyArg s + BitVec.ofNat 32 (8 * c)) + 4
       rw [VG.Proof.Rc2.X86.addr_add (by omega_arith), VG.Proof.Rc2.X86.addr_add (by omega_arith)]
       rw [← VG.Offset.add_ofNat_add_ofNat]
       rfl
@@ -464,29 +516,21 @@ theorem load_ok (s : State) (offset component : Nat) (hok : Ok sboxCfg s)
     (reg₂ .ebp (by decide +kernel)).trans (keep₁.reg .ebp (by decide))
   obtain sp₂' : s₂.gpr .esp = s.gpr .esp := sp₂.trans (keep₁.reg .esp (by decide))
   obtain hok₂ : Ok sboxCfg s₂ := hok.congr base₂ base₂ (rd₂.trans keep₁.rd) (wr₂.trans keep₁.wr)
-  obtain hr₂ : InRegions (s₂.rd ++ s₂.wr) (wordAddr (s₂.gpr .esp) 3) 4 := by
-    rw [sp₂', rd₂, wr₂, keep₁.rd, keep₁.wr]
-    exact harg 3 (by decide)
-  obtain ⟨s₃, run₃, c₃, d₃, mem₃, rd₃, wr₃, reg₃⟩ := loadTail_ok s₂ component hok₂ hr₂
-  obtain base₃ : s₃.gpr .ebp = s.gpr .ebp := (reg₃ .ebp (by decide) (by decide)
-    (by decide) (by decide)).trans base₂
-  obtain sp₃ : s₃.gpr .esp = s.gpr .esp := (reg₃ .esp (by decide) (by decide)
-    (by decide) (by decide)).trans sp₂'
-  obtain sched₂ : scheduleArg s₂ = scheduleArg s := by
-    unfold scheduleArg
-    rw [sp₂', mem₂, keep₁.mem]
-  obtain hm : s₃.mem = loadMem s component := by
-    rw [mem₃, loadMem, base₂, sched₂, mem₂, keep₁.mem]
+  obtain ⟨s₃, run₃, c₃, d₃, mem₃, rd₃, wr₃, reg₃⟩ := loadTail_ok s₂ hok₂
+  obtain base₃ : s₃.gpr .ebp = s.gpr .ebp := (reg₃ .ebp (by decide) (by decide) (by decide)).trans base₂
+  obtain sp₃ : s₃.gpr .esp = s.gpr .esp := (reg₃ .esp (by decide) (by decide) (by decide)).trans sp₂'
+  obtain hm : s₃.mem = loadMem s := by
+    rw [mem₃, loadMem, base₂, mem₂, keep₁.mem]
     rfl
   refine WP.of_runBlock ⟨s₃, run₃, ⟨c₃.trans hi₂, d₃.trans lo₂, ?_, ?_,
     rd₃.trans (rd₂.trans keep₁.rd), wr₃.trans (wr₂.trans keep₁.wr), base₃, sp₃, ?_⟩⟩
   · unfold roundCount
-    rw [base₃, hm, loadMem, Mem.readW_writeW_sep (counter_ptr_sep s hok.fit) (by decide),
-      Mem.readW_writeW_self32]
-  · unfold roundKeyPtr
     rw [base₃, hm, loadMem, Mem.readW_writeW_self32]
+  · unfold roundKeyPtr
+    rw [base₃, hm, loadMem, Mem.readW_writeW_sep (ptr_counter_sep s hok.fit) (by decide)]
+    exact hptr
   · rw [hm]
-    exact loadMem_frame s component hok.fit
+    exact loadMem_frame s hok.fit
 
 end VG.Proof.TripleDes.X86.Key
 
@@ -821,22 +865,24 @@ structure ComponentPost (keys : Spec.TripleDes.DesSchedule) (base : BitVec 32) (
   bp : s'.gpr .ebp = s.gpr .ebp
   sp : s'.gpr .esp = s.gpr .esp
   frame : Frame [scheduleRegion base, workRegion s] s.mem s'.mem
+  ptr : roundKeyPtr s' = base + BitVec.ofNat 32 128
 
-theorem component_ok (s : State) (offset component : Nat) (hok : Ok sboxCfg s)
-    (keyFit : (keyArg s).toNat + offset + 8 ≤ 2 ^ 32)
+theorem component_ok (s : State) (component : Nat) (hc : component < 3) (hok : Ok sboxCfg s)
+    (hptr : roundKeyPtr s = scheduleArg s + BitVec.ofNat 32 (128 * component))
+    (keyFit : (keyArg s).toNat + 8 * component + 8 ≤ 2 ^ 32)
     (scheduleFit : (scheduleArg s + BitVec.ofNat 32 (128 * component)).toNat + 128 ≤ 2 ^ 32)
     (harg : ∀ i ∈ [1, 3], InRegions (s.rd ++ s.wr) (wordAddr (s.gpr .esp) i) 4)
-    (hr : ∀ t < 2, InRegions (s.rd ++ s.wr) (keyAddr s (offset + 4 * t)) 4)
+    (hr : ∀ t < 2, InRegions (s.rd ++ s.wr) (keyAddr s (8 * component + 4 * t)) 4)
     (hw : ∀ j < 16, ∀ t < 2, InRegions s.wr
       (addr32 (scheduleArg s + BitVec.ofNat 32 (128 * component)) + BitVec.ofNat 64 (8 * j + 4 * t)) 4)
     (hdis : (scheduleRegion (scheduleArg s + BitVec.ofNat 32 (128 * component))).Disjoint (workRegion s)) :
-    WP isa (Impl.TripleDes.X86.Key.component offset component) s
+    WP isa Impl.TripleDes.X86.Key.component s
       (ComponentPost (Spec.TripleDes.expandDesKey (Spec.TripleDes.decodeBlock
-        (Spec.TripleDes.blockAt s.mem (keyAddr s offset))))
+        (Spec.TripleDes.blockAt s.mem (keyAddr s (8 * component)))))
         (scheduleArg s + BitVec.ofNat 32 (128 * component)) s) := by
   rw [Impl.TripleDes.X86.Key.component]
   apply WP.seq
-  apply WP.mono (load_ok s offset component hok keyFit harg hr)
+  apply WP.mono (load_ok s component hc hok hptr keyFit harg hr)
   intro s₁ h₁
   obtain hok₁ : Ok sboxCfg s₁ := hok.congr h₁.base h₁.base h₁.rd h₁.wr
   obtain writes : ∀ j < 16, ∀ t < 2, InRegions s₁.wr
@@ -848,13 +894,14 @@ theorem component_ok (s : State) (offset component : Nat) (hok : Ok sboxCfg s)
   apply WP.mono (loop_ok _ _ s₁ scheduleFit hok₁ writes dis₁ h₁.c h₁.d h₁.counter h₁.ptr)
   intro s₂ h₂
   refine ⟨?_, h₂.rd.trans h₁.rd, h₂.wr.trans h₁.wr, h₂.bp.trans h₁.base,
-    h₂.sp.trans h₁.sp, ?_⟩
+    h₂.sp.trans h₁.sp, ?_, ?_⟩
   · intro i hi
     rw [VG.Proof.TripleDes.expandDesKey_prefix, VG.Proof.TripleDes.vector_getD _ i hi 0]
     exact h₂.keys i hi hi
   · have hf := h₂.frame
     rw [work₁] at hf
     exact (h₁.frame.mono (by intro r hr; obtain rfl := List.mem_singleton.mp hr; simp)).trans hf
+  · exact h₂.pointer
 
 end VG.Proof.TripleDes.X86.Key
 
@@ -1096,8 +1143,10 @@ theorem Permissions.congr {s t : State} (hp : Permissions s)
 
 theorem componentStep_ok (origin s : State) (c : Nat) (hc : c < 3)
     (hp : Permissions origin) (hs : Components origin s c)
-    (hoff : componentOffset (keyLength origin) c = 8 * c) :
-    WP isa (Impl.TripleDes.X86.Key.component (8 * c) c) s (Components origin · (c + 1)) := by
+    (hoff : componentOffset (keyLength origin) c = 8 * c)
+    (hptr : roundKeyPtr s = Key.scheduleArg origin + BitVec.ofNat 32 (128 * c)) :
+    WP isa Impl.TripleDes.X86.Key.component s (fun t => Components origin t (c + 1) ∧
+      roundKeyPtr t = Key.scheduleArg origin + BitVec.ofNat 32 (128 * (c + 1))) := by
   obtain offBound := VG.Proof.TripleDes.componentOffset_bound _ c hp.valid hc
   rw [hoff] at offBound
   obtain hok : Ok sboxCfg s := hp.ok.congr hs.bp hs.bp hs.rd hs.wr
@@ -1127,7 +1176,7 @@ theorem componentStep_ok (origin s : State) (c : Nat) (hc : c < 3)
   obtain work : workRegion s = workRegion origin := by unfold workRegion; rw [hs.bp]
   obtain dis : (scheduleRegion (scheduleArg s + BitVec.ofNat 32 (128 * c))).Disjoint (workRegion s) := by
     rw [work]; exact hp.outputWork.sub_left componentSub
-  apply WP.mono (component_ok s (8 * c) c hok kfit sfit args reads writes dis)
+  apply WP.mono (component_ok s c hc hok (by rw [hs.scheduleArg]; exact hptr) kfit sfit args reads writes dis)
   intro t ht
   obtain frame : Frame [⟨addr32 (Key.scheduleArg origin) + BitVec.ofNat 64 (128 * c), 128⟩,
       workRegion origin] s.mem t.mem := by
@@ -1154,8 +1203,8 @@ theorem componentStep_ok (origin s : State) (c : Nat) (hc : c < 3)
     · exact hp.keyOutput.sub_left (Offset.sub_base _ offBound)
     · obtain rfl := List.mem_singleton.mp hr
       exact hp.keyWork.sub_left (Offset.sub_base _ offBound)
-  refine ⟨?_, ht.rd.trans hs.rd, ht.wr.trans hs.wr, ht.bp.trans hs.bp, ht.sp.trans hs.sp,
-    fun i hi => (targs i hi).trans (hs.args i hi), hs.frame.trans (ht.frame.sub ?_)⟩
+  refine ⟨⟨?_, ht.rd.trans hs.rd, ht.wr.trans hs.wr, ht.bp.trans hs.bp, ht.sp.trans hs.sp,
+    fun i hi => (targs i hi).trans (hs.args i hi), hs.frame.trans (ht.frame.sub ?_)⟩, ?_⟩
   · intro k hk j hj
     by_cases he : k = c
     · subst k
@@ -1182,6 +1231,7 @@ theorem componentStep_ok (origin s : State) (c : Nat) (hc : c < 3)
     · exact ⟨outputR origin, by simp, componentSub⟩
     · obtain rfl := List.mem_singleton.mp hr
       exact ⟨workRegion origin, by simp, by rw [work]; exact fun _ h => h⟩
+  · rw [ht.ptr, hs.scheduleArg, BitVec.add_assoc, ← BitVec.ofNat_add, Nat.mul_succ]
 
 theorem copyThirdStep_ok (origin s : State) (hp : Permissions origin)
     (hs : Components origin s 2) (hn : keyLength origin = 16) :
@@ -1309,41 +1359,183 @@ theorem Components.keep {origin s t : State} {n : Nat} (hs : Components origin s
     exact hs.args i hi
   · rw [ht.mem]; exact hs.frame
 
+theorem Components.keep2 {origin s t : State} {n : Nat} (hs : Components origin s n)
+    (ht : Keep [.eax, .edx] s t) : Components origin t n := by
+  obtain sp : t.gpr .esp = s.gpr .esp := ht.reg .esp (by decide)
+  refine ⟨fun c hc j hj => by rw [ht.mem]; exact hs.keys c hc j hj,
+    ht.rd.trans hs.rd, ht.wr.trans hs.wr,
+    (ht.reg .ebp (by decide)).trans hs.bp, sp.trans hs.sp, ?_, ?_⟩
+  · intro i hi
+    unfold arg argAddr
+    rw [sp, ht.mem]
+    exact hs.args i hi
+  · rw [ht.mem]; exact hs.frame
+
+theorem start_run (s : State) (hok : Ok sboxCfg s)
+    (hr : InRegions (s.rd ++ s.wr) (wordAddr (s.gpr .esp) 3) 4) :
+    ∃ s', runBlock isa Impl.TripleDes.X86.Key.start s = some s' ∧
+      s'.mem = s.mem.writeW (wordAddr (s.gpr .ebp) 4) (scheduleArg s) ∧ s'.rd = s.rd ∧ s'.wr = s.wr ∧
+      (∀ r, r ≠ .edx → s'.gpr r = s.gpr r) := by
+  obtain hw4 := hok.slotIn 4 (by decide)
+  simp only [wordAddr, addr, sboxCfg, Nat.reduceMul] at hw4 hr
+  refine ⟨_, by
+    simp only [Impl.TripleDes.X86.Key.start, runBlock_cons, runStep_some, runBlock_nil, reduceExec,
+      readSrc, State.load32, State.store32, State.ea, memOp, hw4, hr, ite_true, Option.map_some,
+      gpr_setReg, mem_setReg, rd_setReg, wr_setReg, reduceCtorEq, ite_false]
+    rfl, ?_, ?_, ?_, ?_⟩
+  · rfl
+  · rfl
+  · rfl
+  · intro r hd
+    simp only [gpr_setReg, hd, ite_false]
+
+theorem start_ok (origin s : State) (hp : Permissions origin) (hs : Components origin s 0) :
+    WP isa (.block Impl.TripleDes.X86.Key.start) s (fun t => Components origin t 0 ∧
+      roundKeyPtr t = Key.scheduleArg origin + BitVec.ofNat 32 (128 * 0)) := by
+  obtain hok : Ok sboxCfg s := hp.ok.congr hs.bp hs.bp hs.rd hs.wr
+  obtain ⟨t, run, mem, rd, wr, reg⟩ := start_run s hok
+    (by rw [hs.rd, hs.wr, hs.sp]; exact hp.argRead 3 (by decide))
+  refine WP.of_runBlock ⟨t, run, ?_⟩
+  obtain work : workRegion s = workRegion origin := by unfold workRegion; rw [hs.bp]
+  obtain F : Frame [workRegion origin] s.mem t.mem := by
+    obtain h4 : (workRegion s).Contains (wordAddr (s.gpr .ebp) 4) 4 := by
+      change (workRegion s).Contains (addr (s.gpr .ebp) 16) 4
+      obtain fit : (s.gpr .ebp).toNat + 512 ≤ 2 ^ 32 := hok.fit
+      rw [addr_eq (by omega_arith)]
+      exact Offset.contains _ (by decide) (by decide) (by decide)
+    rw [mem, ← work]
+    exact (Frame.refl [workRegion s] s.mem).writeW (List.mem_singleton_self _) _ h4
+  obtain sp : t.gpr .esp = s.gpr .esp := reg .esp (by decide)
+  obtain targs := VG.Proof.Rc2.X86.arguments_frame 4 F sp (by rw [hs.sp]; exact hp.spFit) (by
+    intro r hr; obtain rfl := List.mem_singleton.mp hr
+    obtain a : argAddr s 0 = argAddr origin 0 := by unfold argAddr; rw [hs.sp]
+    rw [a]; exact hp.argWork)
+  refine ⟨⟨fun c hc => absurd hc (Nat.not_lt_zero _), rd.trans hs.rd, wr.trans hs.wr,
+    (reg .ebp (by decide)).trans hs.bp, sp.trans hs.sp, fun i hi => (targs i hi).trans (hs.args i hi),
+    hs.frame.trans (F.sub fun r hr => by
+      obtain rfl := List.mem_singleton.mp hr
+      exact ⟨workRegion origin, by simp, fun _ h => h⟩)⟩, ?_⟩
+  unfold roundKeyPtr
+  rw [reg .ebp (by decide), mem, Mem.readW_writeW_self32, Nat.mul_zero, BitVec.add_zero]
+  exact hs.scheduleArg
+
+theorem doneCompare (x : BitVec 32) (k : Nat) (hk : k ≤ 3) :
+    ((x - BitVec.ofNat 32 (8 * k)) == 0) = decide (x.toNat = 8 * k) := by
+  apply Bool.eq_iff_iff.mpr
+  simp only [beq_iff_eq, decide_eq_true_eq]
+  constructor
+  · intro h
+    obtain h' : x = BitVec.ofNat 32 (8 * k) := by bv_omega_using [h]
+    rw [h', BitVec.toNat_ofNat, Nat.mod_eq_of_lt (by omega_using [hk])]
+  · intro h
+    obtain h' : x = BitVec.ofNat 32 (8 * k) := by
+      apply BitVec.eq_of_toNat_eq; rw [h, BitVec.toNat_ofNat, Nat.mod_eq_of_lt (by omega_using [hk])]
+    rw [h', BitVec.sub_self]
+    rfl
+
+theorem more_ok (s : State) (k : Nat) (hk : k ≤ 3) (hok : Ok sboxCfg s)
+    (hptr : roundKeyPtr s = scheduleArg s + BitVec.ofNat 32 (128 * k))
+    (harg : ∀ i ∈ [2, 3], InRegions (s.rd ++ s.wr) (wordAddr (s.gpr .esp) i) 4) :
+    ∃ s', runBlock isa Impl.TripleDes.X86.Key.more s = some s' ∧
+      isa.eval .ne s' = some (!decide (keyLength s = 8 * k)) ∧ Keep [.eax, .edx] s s' := by
+  obtain hw4 := hok.slotIn 4 (by decide)
+  obtain h2 := harg 2 (by decide)
+  obtain h3 := harg 3 (by decide)
+  obtain hn : 1 ≤ 4 ∧ 4 ≤ 31 := by decide
+  replace hw4 : InRegions (s.rd ++ s.wr) (wordAddr (s.gpr .ebp) 4) 4 := by
+    obtain ⟨r, hr, hcon⟩ := hw4; exact ⟨r, List.mem_append_right _ hr, hcon⟩
+  obtain hv := done_eq (S := scheduleArg s) hk
+  rw [← hptr] at hv
+  have hv0 := hv
+  simp only [roundKeyPtr, scheduleArg, wordAddr, addr, Nat.reduceMul] at hw4 h2 h3 hv
+  refine ⟨_, by
+    simp only [Impl.TripleDes.X86.Key.more, runBlock_cons, runStep_some, runBlock_nil,
+      reduceExec, execAlu, execShift, readSrc, State.load32, State.ea, memOp, hw4, h2, h3, hn, and_self, ite_true,
+      Option.bind_some, Option.map_some, gpr_setReg, gpr_arithFlags, gpr_setFlags, mem_setReg,
+      rd_setReg, wr_setReg, reduceCtorEq, ite_false]
+    rfl, ?_, ?_⟩
+  · change Option.map (fun b => !b) (some ((s.mem.readW (wordAddr (s.gpr .esp) 2) 32 -
+      (roundKeyPtr s - scheduleArg s) >>> 4) == 0)) = _
+    rw [hv0, ← argument_word s 1, doneCompare _ k hk]
+    rfl
+  · refine ⟨?_, ?_, ?_, ?_⟩
+    · intro r hr
+      simp only [List.mem_cons, List.not_mem_nil, or_false, not_or] at hr
+      simp only [gpr_setReg, gpr_arithFlags, gpr_setFlags, hr.1, hr.2, ite_false]
+    · simp only [mem_setReg, mem_arithFlags, mem_setFlags]
+    · simp only [rd_setReg, rd_arithFlags, rd_setFlags]
+    · simp only [wr_setReg, wr_arithFlags, wr_setFlags]
+
 theorem body_ok (origin s : State) (hp : Permissions origin) (hs : Components origin s 0)
     (lenRead : InRegions (origin.rd ++ origin.wr) (wordAddr (origin.gpr .esp) 2) 4)
     (Q : State → Prop)
     (finish : ∀ t, Components origin t 3 → WP isa (.block Impl.TripleDes.X86.Key.restore) t Q) :
-    WP isa (.seq (Impl.TripleDes.X86.Key.component 0 0)
-      (.seq (Impl.TripleDes.X86.Key.component 8 1)
+    WP isa (.seq (.block Impl.TripleDes.X86.Key.start)
+      (.seq (.loop (.seq Impl.TripleDes.X86.Key.component (.block Impl.TripleDes.X86.Key.more)) .ne)
         (.seq (.block [.mov .eax (.mem (memOp .esp 8)), .alu .cmp .eax (.imm 16)])
-          (.seq (.ite .e (.block Impl.TripleDes.X86.Key.copyThird)
-            (Impl.TripleDes.X86.Key.component 16 2)) (.block Impl.TripleDes.X86.Key.restore))))) s Q := by
+          (.seq (.ite .e (.block Impl.TripleDes.X86.Key.copyThird) (.block []))
+            (.block Impl.TripleDes.X86.Key.restore))))) s Q := by
+  obtain hval := hp.valid
+  unfold Spec.TripleDes.validKey at hval
   apply WP.seq
-  apply WP.mono (componentStep_ok origin s 0 (by decide) hp hs (by rfl))
-  intro s₁ hs₁
+  apply WP.mono (start_ok origin s hp hs)
+  intro s₀ ⟨hs₀, p₀⟩
   apply WP.seq
-  apply WP.mono (componentStep_ok origin s₁ 1 (by decide) hp hs₁ (by rfl))
-  intro s₂ hs₂
+  apply WP.mono (Q := fun t => Components origin t (keyLength origin / 8)) ?_
+  · intro s₂ hs₂
+    apply WP.seq
+    obtain ⟨s₃, run₃, flag₃, keep₃⟩ := cmpLength_ok s₂
+      (by rw [hs₂.rd, hs₂.wr, hs₂.sp]; exact lenRead)
+    refine WP.of_runBlock ⟨s₃, run₃, ?_⟩
+    obtain hs₃ := hs₂.keep keep₃
+    apply WP.seq
+    apply WP.mono (Q := (Components origin · 3)) ?_
+    · intro t ht; exact finish t ht
+    obtain flag : isa.eval .e s₃ = some (decide (keyLength origin = 16)) := by
+      rw [flag₃, keyLength, hs₂.args 1 (by decide)]
+      rfl
+    by_cases h16 : keyLength origin = 16
+    · apply WP.ite true (by simpa only [h16, decide_true] using flag)
+      · intro _
+        rw [h16] at hs₃
+        exact copyThirdStep_ok origin s₃ hp hs₃ h16
+      · simp
+    · apply WP.ite false (by simpa only [h16, decide_false] using flag)
+      · simp
+      · intro _
+        rw [show keyLength origin / 8 = 3 by omega_using [hval, h16]] at hs₃
+        exact WP.block_nil hs₃
+  refine WP.loop (M := isa) (fun m t => ∃ c, m = keyLength origin / 8 - c ∧ c < keyLength origin / 8 ∧
+      Components origin t c ∧ roundKeyPtr t = Key.scheduleArg origin + BitVec.ofNat 32 (128 * c)) ?_
+    (keyLength origin / 8) s₀ ⟨0, by omega_using [], by omega_using [hval], hs₀, p₀⟩
+  rintro m t ⟨c, rfl, hc, hsc, pc⟩
+  obtain hc3 : c < 3 := by omega_using [hval, hc]
   apply WP.seq
-  obtain ⟨s₃, run₃, flag₃, keep₃⟩ := cmpLength_ok s₂
-    (by rw [hs₂.rd, hs₂.wr, hs₂.sp]; exact lenRead)
-  refine WP.of_runBlock ⟨s₃, run₃, ?_⟩
-  obtain hs₃ := hs₂.keep keep₃
-  apply WP.seq
-  apply WP.mono (Q := (Components origin · 3)) ?_
-  · intro t ht; exact finish t ht
-  obtain flag : isa.eval .e s₃ = some (decide (keyLength origin = 16)) := by
-    rw [flag₃, keyLength, hs₂.args 1 (by decide)]
-    rfl
-  by_cases h16 : keyLength origin = 16
-  · apply WP.ite true (by simpa only [h16, decide_true] using flag)
-    · intro _; exact copyThirdStep_ok origin s₃ hp hs₃ h16
-    · simp
-  · apply WP.ite false (by simpa only [h16, decide_false] using flag)
-    · simp
-    · intro _
-      exact componentStep_ok origin s₃ 2 (by decide) hp hs₃
-        (by simp only [VG.Proof.TripleDes.componentOffset, h16, and_false, ite_false])
+  apply WP.mono (componentStep_ok origin t c hc3 hp hsc (by
+    simp only [VG.Proof.TripleDes.componentOffset]
+    split
+    · rename_i h; omega_using [hc, h]
+    · rfl) pc)
+  intro t₁ ⟨hs₁, p₁⟩
+  obtain hok₁ : Ok sboxCfg t₁ := hp.ok.congr hs₁.bp hs₁.bp hs₁.rd hs₁.wr
+  obtain ⟨t₂, run₂, ev₂, keep₂⟩ := more_ok t₁ (c + 1) (by omega_using [hc3]) hok₁
+    (by rw [hs₁.scheduleArg]; exact p₁) (by
+      intro i hi
+      rw [hs₁.rd, hs₁.wr, hs₁.sp]
+      rcases List.mem_cons.mp hi with rfl | hi
+      · exact lenRead
+      · obtain rfl := List.mem_singleton.mp hi; exact hp.argRead 3 (by decide))
+  refine WP.of_runBlock ⟨t₂, run₂, ?_⟩
+  obtain hs₂ := hs₁.keep2 keep₂
+  obtain len₁ : keyLength t₁ = keyLength origin := by unfold keyLength; rw [hs₁.args 1 (by decide)]
+  rw [len₁] at ev₂
+  by_cases he : keyLength origin = 8 * (c + 1)
+  · exact .inl ⟨by rw [ev₂, he]; simp, by rw [he, show 8 * (c + 1) / 8 = c + 1 by omega_using []]; exact hs₂⟩
+  · refine .inr ⟨by rw [ev₂]; simp [he], keyLength origin / 8 - (c + 1), by omega_using [hc], c + 1, rfl,
+      by omega_using [hval, he, hc], hs₂, ?_⟩
+    unfold roundKeyPtr
+    rw [keep₂.mem, keep₂.reg .ebp (by decide)]
+    exact p₁
 
 end VG.Proof.TripleDes.X86.Key
 
