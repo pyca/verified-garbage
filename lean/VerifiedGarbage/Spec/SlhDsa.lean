@@ -184,13 +184,13 @@ def xmssSigLen : Nat := (p.len + p.hp) * p.n
 (Algorithm 20, line 1; §9.2, Figure 17). -/
 def sigLen : Nat := (1 + p.k * (1 + p.a) + p.h + p.d * p.len) * p.n
 
-/-- `⌈k·a / 8⌉`, the length of `md` (Algorithm 19, line 7). -/
+/-- `⌈k·a / 8⌉`, the length of `md` (Algorithm 19, line 6). -/
 def mdLen : Nat := (p.k * p.a + 7) / 8
 
-/-- `⌈(h - h/d) / 8⌉`, the length of `tmp_idx_tree` (Algorithm 19, line 8). -/
+/-- `⌈(h - h/d) / 8⌉`, the length of `tmp_idx_tree` (Algorithm 19, line 7). -/
 def treeIdxLen : Nat := (p.h - p.h / p.d + 7) / 8
 
-/-- `⌈h / 8d⌉`, the length of `tmp_idx_leaf` (Algorithm 19, line 9). -/
+/-- `⌈h / 8d⌉`, the length of `tmp_idx_leaf` (Algorithm 19, line 8). -/
 def leafIdxLen : Nat := (p.h + 8 * p.d - 1) / (8 * p.d)
 
 end Params
@@ -342,7 +342,7 @@ variable (p : Params)
 def chain (X : List Byte) (i s : Nat) (pkSeed : List Byte) (adrs : Adrs) : List Byte :=
   (List.range s).foldl (fun tmp j => F p pkSeed (setHashAddress adrs (i + j)) tmp) X
 
-/-- `skADRS` of Algorithms 6 and 7 (lines 1–3): `ADRS` with the type
+/-- `skADRS` of Algorithms 6 (lines 1–3) and 7 (lines 8–10): `ADRS` with the type
 `WOTS_PRF` and its key pair address. -/
 def wotsSkAdrs (adrs : Adrs) : Adrs :=
   setKeyPairAddress (setTypeAndClear adrs WOTS_PRF) (getKeyPairAddress adrs)
@@ -534,7 +534,7 @@ def keyGenInternal (skSeed skPrf pkSeed : List Byte) : List Byte × List Byte :=
   let pkRoot := xmssNode p skSeed 0 p.hp pkSeed adrs
   (skSeed ++ skPrf ++ pkSeed ++ pkRoot, pkSeed ++ pkRoot)
 
-/-- Lines 7–12 of Algorithm 19 (lines 6–11 of Algorithm 20): the message
+/-- Lines 6–10 of Algorithm 19 (lines 9–13 of Algorithm 20): the message
 digest `md`, and the indices `idx_tree` (mod `2^(h - h/d)`) and `idx_leaf`
 (mod `2^(h/d)`) of the digest. -/
 def splitDigest (digest : List Byte) : List Byte × Nat × Nat :=
@@ -545,7 +545,7 @@ def splitDigest (digest : List Byte) : List Byte × Nat × Nat :=
   let idxLeaf := toInt tmpIdxLeaf p.leafIdxLen % 2 ^ (p.h / p.d)
   (md, idxTree, idxLeaf)
 
-/-- The digest of Algorithm 19, line 6, for the private key `sk` and the
+/-- The digest of Algorithm 19, line 5, for the private key `sk` and the
 randomness `opt_rand`: `H_msg(R, PK.seed, PK.root, M)` with
 `R = PRF_msg(SK.prf, opt_rand, M)` (line 3). -/
 def signDigest (M sk optRand : List Byte) : List Byte :=
@@ -597,7 +597,8 @@ def formatMessage (ctx M : List Byte) : Option (List Byte) :=
   else some (toByte 0 1 ++ toByte ctx.length 1 ++ ctx ++ M)
 
 /-- Algorithm 22, `slh_sign(M, ctx, SK)`, on the randomness `addrnd`
-(line 5; `PK.seed` for the deterministic variant, line 6): the signature
+(line 4; the deterministic variant skips lines 4–7 and signs with
+`opt_rand = PK.seed`, Algorithm 19, line 2): the signature
 of the formatted message, or `none` (`⊥`) if `ctx` is too long. -/
 def sign (M ctx sk addrnd : List Byte) : Option (List Byte) :=
   (formatMessage ctx M).map fun M' => signInternal p M' sk addrnd

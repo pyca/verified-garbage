@@ -20,7 +20,8 @@ Algorithm 21, is this on `3n` fresh random bytes from an approved RBG,
 §3.1). Signing and verification are the pure `slh_sign` and `slh_verify`
 (Algorithms 22 and 24): they format the message with its context string
 themselves, and signing takes the randomness `addrnd` from the caller
-(Algorithm 22, line 5), or `PK.seed` for the deterministic variant (line 6),
+(Algorithm 22, line 4), or `PK.seed` for the deterministic variant (which
+skips lines 4–7: `opt_rand ← PK.seed`, Algorithm 19, line 2),
 which the caller passes by pointing `addrnd` at bytes `2n` to `3n - 1` of
 the private key. A context string longer than 255 bytes makes signing return
 2, the error indication `⊥` of Algorithm 22, lines 1–3, and verification
@@ -30,7 +31,7 @@ length is.
 Everything is secret in key generation and signing but what the contracts
 declare they may leak (`Sig.contract`'s `leak`): the public key; and, in
 signing, the message digest `H_msg(R, PK.seed, PK.root, M′)` (Algorithm 19,
-line 6), from which the FORS indices, `idx_tree`, `idx_leaf` and the WOTS⁺
+line 5), from which the FORS indices, `idx_tree`, `idx_leaf` and the WOTS⁺
 digits of every layer follow, and the signature, which contains `R` and
 every value the verifier recomputes (`signLeak`). The contents of the
 message and the context string are otherwise secret, and only their lengths
@@ -188,7 +189,7 @@ def signApi (p : Params) (module name : String) : Api where
   writeArgs := true
   contracts := some fun A stack => signContract p A stack
   summary := s!"{name} signing, `slh_sign(M, ctx, SK)` (FIPS 205 Algorithm 22) on the \
-    randomness `*addrnd` (line 5): with the private key `*sk`, the `msg_len` bytes of the \
+    randomness `*addrnd` (line 4): with the private key `*sk`, the `msg_len` bytes of the \
     message at `msg` and the `ctx_len` bytes of the context string at `ctx`, writes the \
     signature of the formatted message `M′ = 0 ‖ ctx_len ‖ ctx ‖ M` (line 8), \
     `slh_sign_internal(M′, SK, addrnd)` (Algorithm 19), to `*sig`, and returns 1. Returns 2 if \
