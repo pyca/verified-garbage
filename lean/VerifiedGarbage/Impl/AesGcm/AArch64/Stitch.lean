@@ -185,14 +185,16 @@ less for more; `openShort`, which the model put below it, ran 50–150 more
 instructions for these, measured 1.5–8% slower on Neoverse N2 (#2865). -/
 def shortMin : List Instr := [.addImm .x .x9 .x7 15, .lsr .x .x9 .x9 5]
 
-/-- `x9` nonzero exactly when the text's length `x7` is from 17 to
-`shortMax` bytes, with `x10` scratch: `shortMin`'s `x9` masked by
-`(⌊(x7 + 31) / 128⌋ − 1) >> 57`, which is 127 when `x7 ≤ shortMax` and 0
-otherwise. One test, so that `open` has one copy of `Fast.lean`'s path for
-the records on either side of the short ones. -/
-def shortSel : List Instr :=
-  shortMin ++ [.addImm .x .x10 .x7 (127 - shortMax), .lsr .x .x10 .x10 7, .subImm .x .x10 .x10 1,
-    .lsr .x .x10 .x10 57, .logic .and .x .x9 .x9 .x10]
+/-- `x9 = 1` if the text's length `x7`, at most `shortMax`, is below 17,
+and 0 otherwise. -/
+def shortLow : List Instr := [.subImm .x .x9 .x7 17, .lsr .x .x9 .x9 63]
+
+/-- `x9` zero exactly when the text's length `x7` is from 17 to `shortMax`
+bytes: `shortThr`, then `shortLow` if it is at most `shortMax`. One test of
+`x9` then chooses the short path, so that `open` has one copy of
+`Fast.lean`'s path for the records on either side of the short ones, and
+longer records pay what `shortThr` alone cost. -/
+def shortSel : Prog isa := .seq (.block shortThr) (.ite (.nonzero .x .x9) (.block []) (.block shortLow))
 
 /-- The length in `x26`, the text in `x27`, the additional data's length in
 `x24` (`tb` may write `x5`), and `x25 = 16 n`: every length and pointer the
@@ -341,9 +343,8 @@ def openWithSG (to : Bool) (w : Nat) (tb : List Instr) (cl : Prog isa) (sh : Boo
   .seq (.block (openEntryG to w))
     (.seq cond (.ite (.zero .x .x10)
       (if sh then
-        .seq (.block shortSel) (.ite (.zero .x .x9)
-          (.seq (.block thr) (.ite (.zero .x .x9) (openFastPG c to cl) (openFastSG c to tb cl)))
-          (openShortFG to tb))
+        .seq shortSel (.ite (.zero .x .x9) (openShortFG to tb)
+          (.seq (.block thr) (.ite (.zero .x .x9) (openFastPG c to cl) (openFastSG c to tb cl))))
       else .seq (.block thr) (.ite (.zero .x .x9) (openFastPG c to cl) (openFastSG c to tb cl)))
       (openRestG c to)))
 

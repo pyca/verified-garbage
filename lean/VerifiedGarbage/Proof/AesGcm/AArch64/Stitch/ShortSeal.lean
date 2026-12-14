@@ -1157,27 +1157,31 @@ theorem shortMin_ok {n : Nat} (s : State) (h7 : s.gpr .x7 = BitVec.ofNat 64 n) (
   simp only [gpr_write, ite_true, h7, State.read, BitVec.setWidth_eq, Size.bits]
   rw [BitVec.ofNat_add_ofNat, ofNat_lsr hn]
 
-/-- `shortSel`: `x9` is `⌊(n + 15) / 32⌋` when `n ≤ shortMax` and 0
-otherwise, so nonzero exactly when `17 ≤ n ≤ shortMax`. -/
-theorem shortSel_ok {n : Nat} (s : State) (h7 : s.gpr .x7 = BitVec.ofNat 64 n) (hn : n + 31 < 2 ^ 64) :
-    WP isa (.block Impl.AesGcm.AArch64.Stitch.shortSel) s fun s' =>
-      s'.gpr .x9 = BitVec.ofNat 64 (if n ≤ 96 then (n + 15) / 32 else 0) ∧ Regs [.x9, .x10] s s' := by
-  refine WP.of_runBlock ⟨_, by arun [Impl.AesGcm.AArch64.Stitch.shortSel, Impl.AesGcm.AArch64.Stitch.shortMin,
-    Impl.AesGcm.AArch64.Stitch.shortMax], ?_⟩
+/-- `shortLow`, for `n ≤ shortMax`: `x9 = 1` if `n < 17`, else 0. -/
+theorem shortLow_ok {n : Nat} (s : State) (h7 : s.gpr .x7 = BitVec.ofNat 64 n) (h96 : n ≤ 96) :
+    WP isa (.block Impl.AesGcm.AArch64.Stitch.shortLow) s fun s' =>
+      s'.gpr .x9 = BitVec.ofNat 64 (if n < 17 then 1 else 0) ∧ Regs [.x9] s s' := by
+  refine WP.of_runBlock ⟨_, by arun [Impl.AesGcm.AArch64.Stitch.shortLow], ?_⟩
   refine ⟨?_, by others_tac, rfl, rfl, rfl, rfl⟩
   simp only [gpr_write, ite_true, h7, State.read, BitVec.setWidth_eq, Size.bits]
-  rw [BitVec.ofNat_add_ofNat, BitVec.ofNat_add_ofNat, ofNat_lsr (by omega), ofNat_lsr hn]
-  by_cases h : n ≤ 96
-  · rw [ite_eq_left h, Nat.div_eq_of_lt (by omega : n + 31 < 2 ^ 7),
-      (by decide : (BitVec.ofNat 64 0 - 1#64) >>> 57 = BitVec.ofNat 64 (2 ^ 7 - 1))]
-    apply BitVec.eq_of_toNat_eq
-    rw [BitVec.toNat_and, BitVec.toNat_ofNat, BitVec.toNat_ofNat, Nat.mod_eq_of_lt (by omega : (n + 15) / 2 ^ 5 < 2 ^ 64),
-      Nat.mod_eq_of_lt (by decide : 2 ^ 7 - 1 < 2 ^ 64), Nat.and_two_pow_sub_one_eq_mod]
-    omega
-  · rw [ite_eq_right h, Offset.ofNat_sub_ofNat (by omega_arith : 1 ≤ (n + 31) / 2 ^ 7),
-      ofNat_lsr (by omega_arith : (n + 31) / 2 ^ 7 - 1 < 2 ^ 64),
-      Nat.div_eq_of_lt (by omega_arith : (n + 31) / 2 ^ 7 - 1 < 2 ^ 57)]
-    exact BitVec.and_zero
+  exact (by decide : ∀ k < 97, (BitVec.ofNat 64 k - BitVec.ofNat 64 17) >>> 63 =
+    BitVec.ofNat 64 (if k < 17 then 1 else 0)) n (by omega)
+
+/-- `shortSel`: `x9` is zero exactly when `17 ≤ n ≤ shortMax`. -/
+theorem shortSel_ok {n : Nat} (s : State) (h7 : s.gpr .x7 = BitVec.ofNat 64 n) (hn : n + 31 < 2 ^ 64) :
+    WP isa Impl.AesGcm.AArch64.Stitch.shortSel s fun s' =>
+      s'.gpr .x9 = BitVec.ofNat 64 (if n ≤ 96 then (if n < 17 then 1 else 0) else (n + 31) / 128) ∧
+        Regs [.x9, .x10] s s' := by
+  unfold Impl.AesGcm.AArch64.Stitch.shortSel
+  refine WP.seq (WP.mono (shortThr_ok s h7 hn) fun t ⟨x9t, rt⟩ => ?_)
+  refine WP.ite _ (eval_nonzero x9t (by omega_arith)) (fun hz => ?_) (fun hz => ?_)
+  · obtain h96 : ¬ n ≤ 96 := fun h => by
+      rw [Bool.not_eq_true', decide_eq_false_iff_not] at hz; exact hz (by omega_arith)
+    exact WP.block_nil ⟨by rw [x9t, ite_eq_right h96], rt⟩
+  · obtain h96 : n ≤ 96 := by
+      rw [Bool.not_eq_false', decide_eq_true_eq] at hz; omega_arith
+    refine WP.mono (shortLow_ok t (by rw [rt.others _ (by decide), h7]) h96) fun u ⟨x9u, ru⟩ => ⟨?_, rt.trans ru⟩
+    rw [x9u, ite_eq_left h96]
 
 /-- A region apart from the 2560 bytes of the working space, neither wrapping
 around, is at most `2⁶⁴ − 2560` bytes long. -/

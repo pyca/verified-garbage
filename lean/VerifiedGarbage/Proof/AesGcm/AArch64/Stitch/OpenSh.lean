@@ -730,10 +730,9 @@ theorem failG_ok {Wn : Nat} {to : Bool} {Ctx W SP Np A D O Tg : Addr} {R nl al n
 def openSelS (c : Callees) (to : Bool) (tb : List Instr) (cl : Prog isa) (sh : Bool) : Prog isa :=
   .seq Impl.AesGcm.AArch64.Fast.cond (.ite (.zero .x .x10)
       (if sh then
-        .seq (.block Impl.AesGcm.AArch64.Stitch.shortSel) (.ite (.zero .x .x9)
+        .seq Impl.AesGcm.AArch64.Stitch.shortSel (.ite (.zero .x .x9) (Impl.AesGcm.AArch64.Stitch.openShortFG to tb)
           (.seq (.block Impl.AesGcm.AArch64.Stitch.thr) (.ite (.zero .x .x9)
-            (Impl.AesGcm.AArch64.Fast.openFastPG c to cl) (Impl.AesGcm.AArch64.Stitch.openFastSG c to tb cl)))
-          (Impl.AesGcm.AArch64.Stitch.openShortFG to tb))
+            (Impl.AesGcm.AArch64.Fast.openFastPG c to cl) (Impl.AesGcm.AArch64.Stitch.openFastSG c to tb cl))))
       else .seq (.block Impl.AesGcm.AArch64.Stitch.thr) (.ite (.zero .x .x9)
         (Impl.AesGcm.AArch64.Fast.openFastPG c to cl) (Impl.AesGcm.AArch64.Stitch.openFastSG c to tb cl)))
       (openRestG c to))
@@ -832,7 +831,15 @@ theorem openSelS_wp {Wn : Nat} (v : GcmImpl) (cl : Prog isa) (hMK : Proof.Gcm.AA
       obtain x12₃ : s₃.gpr .x12 = Tg := by rw [r₃.others _ (by decide), x12₂]
       obtain hx₃ : ∀ r ∈ [Reg.x4, .x5, .x6, .x7], s₃.gpr r = s.gpr r := fun r hr => by
         rw [r₃.others r (by simp at hr; rcases hr with rfl | rfl | rfl | rfl <;> decide), hx₂ r hr]
-      refine WP.ite _ (eval_zero x9₃ (by split <;> omega_using [])) (fun _ => ?_) (fun hz => ?_)
+      refine WP.ite _ (eval_zero x9₃ (by split <;> [split <;> decide; omega_arith])) (fun hz => ?_) (fun _ => ?_)
+      · unfold Impl.AesGcm.AArch64.Stitch.openShortFG
+        refine rest o₃ x12₃ hx₃ fun o' hT hok hx => ?_
+        obtain h96 : (s.gpr .x7).toNat ≤ 96 := Classical.byContradiction fun hh => by
+          rw [ite_eq_right hh] at hz; have := of_decide_eq_true hz; omega_arith
+        rw [hc.2] at o' ⊢
+        exact openShort_post gh o' (hx .x4 (by simp)) (by rw [hx .x5 (by simp), ofNat_toNat'])
+          (hx .x6 (by simp)) (by rw [hx .x7 (by simp), ofNat_toNat']) hc.1 h96 hT hok
+          fun u he hrd hwr hf => htb u he hrd hwr hf
       · refine WP.seq (WP.mono (Stitch.thr_ok s₃) fun s₄ ⟨_, r₄⟩ => ?_)
         obtain o₄ := o₃.of_regs r₄
         obtain x12₄ : s₄.gpr .x12 = Tg := by rw [r₄.others _ (by decide), x12₃]
@@ -840,14 +847,6 @@ theorem openSelS_wp {Wn : Nat} (v : GcmImpl) (cl : Prog isa) (hMK : Proof.Gcm.AA
           rw [r₄.others r (by simp at hr; rcases hr with rfl | rfl | rfl | rfl <;> decide), hx₃ r hr]
         refine WP.ite _ (eval_zero (a := (s₄.gpr .x9).toNat) (by rw [ofNat_toNat']) (s₄.gpr .x9).isLt)
           (fun _ => fastP o₄ x12₄ hx₄) (fun _ => fastS o₄ x12₄ hx₄)
-      · unfold Impl.AesGcm.AArch64.Stitch.openShortFG
-        refine rest o₃ x12₃ hx₃ fun o' hT hok hx => ?_
-        obtain h96 : (s.gpr .x7).toNat ≤ 96 := Classical.byContradiction fun hh => by
-          rw [decide_eq_false_iff_not, ite_eq_right hh] at hz; exact hz rfl
-        rw [hc.2] at o' ⊢
-        exact openShort_post gh o' (hx .x4 (by simp)) (by rw [hx .x5 (by simp), ofNat_toNat'])
-          (hx .x6 (by simp)) (by rw [hx .x7 (by simp), ofNat_toNat']) hc.1 h96 hT hok
-          fun u he hrd hwr hf => htb u he hrd hwr hf
     | false =>
       simp only [Bool.false_eq_true, ↓reduceIte]
       refine WP.seq (WP.mono (Stitch.thr_ok s₂) fun s₄ ⟨_, r₄⟩ => ?_)

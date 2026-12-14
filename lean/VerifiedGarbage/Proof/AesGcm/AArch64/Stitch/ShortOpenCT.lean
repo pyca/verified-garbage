@@ -408,9 +408,10 @@ theorem openSelS_rel {Wn : Nat} (v : GcmImpl) (cl : Prog isa) (hMK : MulKey) (gh
       rw [s₁'.others r (by simp at hr; rcases hr with rfl | rfl | rfl | rfl <;> decide), kk₁ r hr]
     obtain kk₂ : ∀ r ∈ [Reg.x4, .x5, .x6, .x7], w₂.gpr r = σ₁.gpr r := fun r hr => by
       rw [s₂'.others r (by simp at hr; rcases hr with rfl | rfl | rfl | rfl <;> decide), kk₂ r hr]
-    refine rel_ite (eval_zero y9₁ (by split <;> omega_using [])) (eval_zero y9₂ (by split <;> omega_using []))
-      (fun _ => ?_) (fun hz => short hc (Classical.byContradiction fun hh => by
-        rw [decide_eq_false_iff_not, ite_eq_right hh] at hz; exact hz rfl) v₁ v₂ y12₁ y12₂ kk₁ kk₂)
+    refine rel_ite (eval_zero y9₁ (by split <;> [split <;> decide; omega_arith]))
+      (eval_zero y9₂ (by split <;> [split <;> decide; omega_arith]))
+      (fun hz => short hc (Classical.byContradiction fun hh => by
+        rw [ite_eq_right hh] at hz; have := of_decide_eq_true hz; omega_arith) v₁ v₂ y12₁ y12₂ kk₁ kk₂) (fun _ => ?_)
     -- `thr`, on the length, which is public.
     refine rel_seq (rel_taint [.x7] (by rw [v₁.env.sp, v₂.env.sp])
         (by agree_tac [kk₁ .x7 (by simp), kk₂ .x7 (by simp)]) ⟨_, by taint_decide⟩)
