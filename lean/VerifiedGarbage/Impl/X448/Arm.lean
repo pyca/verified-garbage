@@ -1,6 +1,7 @@
 module
 
 public import VerifiedGarbage.TCB.Arm.Isa
+public import VerifiedGarbage.Impl.Words.Arm
 
 /-!
 # X448: ARMv7 implementation
@@ -347,12 +348,17 @@ def bits : Prog isa :=
     .block [.mov .r3 (.imm 0), .strb .r3 .r0 BITS, .strb .r3 .r0 (BITS + 1),
       .mov .r3 (.imm 1), .strb .r3 .r0 (BITS + 447)]
 
+/-- The `8 n` words from `o` zeroed by a loop, eight an iteration (`r2`, `r3`
+and `r4` clobbered, `r3` left zero). -/
+def zeroRun (o n : Nat) : Prog isa :=
+  .seq (.block [.dp .add .r2 .r0 (.imm (BitVec.ofNat 32 o))]) (Impl.Words.Arm.zeroLoop .r3 .r2 .r4 8 n)
+
+/-- The slots from `X2` on zeroed, but the decoded coordinate's copy in `X3`. -/
+def zeroSlots : Prog isa := .seq (zeroRun X2 8) (zeroRun Z3 72)
+
 /-- Initialize the other slots, retaining the decoded coordinate. -/
-def initSlots : List Instr :=
-  [.mov .r3 (.imm 0)] ++
-  (List.range 64).map (fun i => st .r3 (X2 + 4 * i)) ++
-  (List.range 576).map (fun i => st .r3 (Z3 + 4 * i)) ++
-  [st .r3 SWAP, .mov .r3 (.imm 1), st .r3 X2, st .r3 Z3]
+def initSlots : Prog isa :=
+  .seq zeroSlots (.block [st .r3 SWAP, .mov .r3 (.imm 1), st .r3 X2, st .r3 Z3])
 
 def saved : List Reg := [.r4, .r5, .r6, .r7, .r8, .r9, .r10, .r11]
 
@@ -361,10 +367,10 @@ in `r10`'s place, since it writes no `r10`, which its callers may use for the
 address of the field's multiplication. -/
 def savedL : List Reg := [.r4, .r5, .r6, .r7, .r8, .r9, .lr, .r11]
 
-def setup : List Instr :=
-  (List.range 8).map (fun i => .str (savedL[i]!) .r3 (4 * i)) ++
-  [.mov .r8 (.reg .r0), .mov .r0 (.reg .r3), .movw .r6 65535] ++
-  (List.range 28).flatMap decodeLimb ++ initSlots
+def setup : Prog isa :=
+  .seq (.block ((List.range 8).map (fun i => .str (savedL[i]!) .r3 (4 * i)) ++
+    [.mov .r8 (.reg .r0), .mov .r0 (.reg .r3), .movw .r6 65535] ++
+    (List.range 28).flatMap decodeLimb)) initSlots
 
 /-- Add `1 + 2^224`, then select the carried result when the carry is one. -/
 def freeze : List Instr :=
@@ -407,6 +413,6 @@ def finishL (u : Bool) : Prog isa :=
 def afterSetup (u : Bool) : Prog isa :=
   .seq bits <| .seq (ladder u) <| .seq (.block lastSwap) <| .seq (invert u) (finishL u)
 
-def x448 (u : Bool) : Prog isa := .seq (.block setup) (afterSetup u)
+def x448 (u : Bool) : Prog isa := .seq setup (afterSetup u)
 
 end VG.Impl.X448.Arm

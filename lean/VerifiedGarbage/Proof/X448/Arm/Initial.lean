@@ -4,6 +4,9 @@ public import VerifiedGarbage.Proof.X448.Arm.Env
 import VerifiedGarbage.Proof.X448.Arm.Fill
 import VerifiedGarbage.Proof.X448.Arm.Carry
 import VerifiedGarbage.Proof.Framework.Block
+import VerifiedGarbage.Proof.Framework.Arm.ZeroLoop
+import VerifiedGarbage.Proof.Framework.Offset
+import VerifiedGarbage.Proof.Framework.AddrArith
 import VerifiedGarbage.Proof.Framework.Lit
 import VerifiedGarbage.Proof.Framework.PlainSimp
 
@@ -20,23 +23,54 @@ namespace VG.Proof.X448.Arm
 
 open VG VG.Arm VG.Impl.X448.Arm VG.Proof.X448.Radix16
 
-def zeroSlots : List Instr :=
-  [.mov .r3 (.imm 0)] ++ (List.range 64).map (fun i => st .r3 (X2 + 4 * i)) ++
-    (List.range 576).map (fun i => st .r3 (Z3 + 4 * i))
+/-- `zeroRun o n`: the `8 n` words from `o` zeroed. -/
+theorem zeroRun_ok {s : State} {base : Addr} (hs : Scr s base) {o n : Nat} (ho : o + 4 * (8 * n) ≤ 4096)
+    (hn : 0 < n) (he : encodable (BitVec.ofNat 32 o) = true) (hne : encodable (BitVec.ofNat 32 n) = true) :
+    WP isa (zeroRun o n) s fun t =>
+      (∀ i < 8 * n, limbs t.mem base o i = 0) ∧ Outside base o (4 * (8 * n)) s.mem t.mem ∧
+      Keeps [.r2, .r3, .r4] s t ∧ t.gpr .r3 = 0 := by
+  have hnw := hs.nowrap
+  unfold zeroRun
+  refine WP.seq (VG.Proof.X25519.Arm.wp_dp (VG.Proof.X25519.Arm.op2_imm he) fun s₁ u₁ => WP.block_nil ?_)
+  obtain e2 : s₁.gpr .r2 = s.gpr .r0 + BitVec.ofNat 32 o := u₁.gpr
+  obtain ea : State.addr (s₁.gpr .r2) = off base o := by rw [e2]; exact hs.ea (by omega_using [ho])
+  have hs₁ := hs.of_upd u₁ (by decide) (by decide)
+  refine (VG.Arm.ZeroLoop.zeroLoop_ok (z := .r3) (p := .r2) (c := .r4) (w := 8) (n := n)
+    (by decide) (by decide) (by decide) (by decide) (by decide) (by decide) hn hne ?_ fun j hj => ?_).mono
+    fun t ⟨tz, kt, rdt, wrt, _, _, ft, zt⟩ => ⟨fun i hi => ?_, fun x hx => ?_, ⟨fun r hr => ?_, rdt.trans u₁.rd,
+      wrt.trans u₁.wr⟩, tz⟩
+  · rw [e2, BitVec.toNat_add, BitVec.toNat_ofNat, Nat.mod_eq_of_lt (a := o) (by omega_using [ho]),
+      Nat.mod_eq_of_lt (by omega_using [ho, hnw])]
+    omega_using [ho, hnw]
+  · rw [ea, Offset.add_ofNat_add_ofNat]
+    exact hs₁.write (by omega_using [ho, hj])
+  · show (t.mem.readW (off base (o + 4 * i)) 32).toNat = 0
+    rw [show off base (o + 4 * i) = State.addr (s₁.gpr .r2) + BitVec.ofNat 64 (4 * i) by
+      rw [ea]; exact (Offset.add_ofNat_add_ofNat base o (4 * i)).symm, zt i hi]; rfl
+  · rw [← u₁.mem]
+    refine ft x fun r hr => ?_
+    simp only [List.mem_singleton] at hr; subst hr
+    intro hc
+    rw [ea] at hc
+    simp only [Region.Contains, off] at hc
+    have h2 := (Offset.lt_iff x base (d := o) (n := 4 * (8 * n)) (by omega_using [ho])).mp
+      (by omega_using [hc])
+    simp only [ofs] at hx
+    omega_using [hx, h2]
+  · simp only [List.mem_cons, List.not_mem_nil, or_false, not_or] at hr
+    rw [kt r hr.2.1 hr.1 hr.2.2, u₁.other _ hr.1]
 
 theorem zeroSlots_ok {s : State} {base : Addr} (hs : Scr s base) :
-    WP isa (.block zeroSlots) s fun t =>
+    WP isa zeroSlots s fun t =>
       (∀ i : Index, ∀ j < 28, limbs t.mem base (slot i.val) j =
         if i = 0 ∨ i = 3 then limbs s.mem base (slot i.val) j else 0) ∧
-      t.gpr .r3 = 0 ∧ Outside base X2 2688 s.mem t.mem ∧ Keeps [.r3] s t := by
-  rw [zeroSlots, List.append_assoc, WP.block_append_iff]
-  refine WP.mono (zeroR3_ok s) fun t ⟨tz, tm, tk⟩ => ?_
-  have ts := hs.of_keeps tk (by decide)
-  rw [WP.block_append_iff]
-  refine WP.mono (fill_ok ts (by decide : X2 + 4 * 64 ≤ 4096) tz) fun u ⟨uf, um, uk⟩ => ?_
-  refine WP.mono (fill_ok (ts.of_keeps uk (by decide)) (by decide : Z3 + 4 * 576 ≤ 4096)
-    ((uk.1 _ (by decide)).trans tz)) fun v ⟨vf, vm, vk⟩ => ?_
-  refine ⟨?_, (vk.1 _ (by decide)).trans ((uk.1 _ (by decide)).trans tz), ?_, ?_⟩
+      t.gpr .r3 = 0 ∧ Outside base X2 2688 s.mem t.mem ∧ Keeps [.r2, .r3, .r4] s t := by
+  unfold zeroSlots
+  refine WP.seq (WP.mono (zeroRun_ok hs (o := X2) (n := 8) (by decide) (by decide) (by decide) (by decide))
+    fun u ⟨uf, um, uk, _⟩ => ?_)
+  refine WP.mono (zeroRun_ok (hs.of_keeps uk (by decide)) (o := Z3) (n := 72) (by decide) (by decide) (by decide)
+    (by decide)) fun v ⟨vf, vm, vk, vz⟩ => ?_
+  refine ⟨?_, vz, ?_, uk.trans vk⟩
   · intro i j hj
     have il := i.isLt
     by_cases h0 : i = 0
@@ -44,14 +78,14 @@ theorem zeroSlots_ok {s : State} {base : Addr} (hs : Scr s base) :
       rw [ite_eq_left (Or.inl rfl)]
       change (word v.mem base (64 + 4 * j)).toNat = _
       rw [vm.word (by change 64 + 4 * j + 4 ≤ 576 ∨ _; omega_using [hj]) (by omega_using [hj]),
-        um.word (by change 64 + 4 * j + 4 ≤ 192 ∨ _; omega_using [hj]) (by omega_using [hj]), tm]
+        um.word (by change 64 + 4 * j + 4 ≤ 192 ∨ _; omega_using [hj]) (by omega_using [hj])]
       rfl
     · by_cases h3 : i = 3
       · subst i
         rw [ite_eq_left (Or.inr rfl)]
         change (word v.mem base (448 + 4 * j)).toNat = _
         rw [vm.word (by change 448 + 4 * j + 4 ≤ 576 ∨ _; omega_using [hj]) (by omega_using [hj]),
-          um.word (by change _ ∨ 192 + 4 * 64 ≤ 448 + 4 * j; omega_using []) (by omega_using [hj]), tm]
+          um.word (by change _ ∨ 192 + 4 * 64 ≤ 448 + 4 * j; omega_using []) (by omega_using [hj])]
         rfl
       · rw [ite_eq_right (not_or_intro h0 h3)]
         have i0 : i.val ≠ 0 := fun h => h0 (Fin.ext h)
@@ -67,9 +101,7 @@ theorem zeroSlots_ok {s : State} {base : Addr} (hs : Scr s base) :
           change (word v.mem base (slot i.val + 4 * j)).toNat = 0
           rw [index]
           exact vf _ (by omega_using [hj])
-  · rw [← tm]
-    exact (um.mono (by omega_using []) (by omega_using [])).trans (vm.mono (by decide) (by decide))
-  · exact tk.trans ((uk.trans vk).mono (fun _ hr => False.elim (List.not_mem_nil hr)))
+  · exact (um.mono (by omega_using []) (by omega_using [])).trans (vm.mono (by decide) (by decide))
 
 def initialMem (m : Mem) (base : Addr) : Mem :=
   ((m.writeW (off base SWAP) (0 : BitVec 32)).writeW (off base X2) (1 : BitVec 32)).writeW
@@ -124,14 +156,12 @@ theorem initialMem_outside (m : Mem) (base : Addr) : Outside base 32 2848 m (ini
 
 theorem initSlots_ok {s : State} {base : Addr} (hs : Scr s base)
     (h0 : Bounded s.mem base X1) (h3 : Bounded s.mem base X3) :
-    WP isa (.block initSlots) s fun t =>
+    WP isa initSlots s fun t =>
       BoundedEnv t.mem base ∧ E t.mem base 0 = E s.mem base 0 ∧ E t.mem base 1 = 1 ∧
       E t.mem base 2 = 0 ∧ E t.mem base 3 = E s.mem base 3 ∧ E t.mem base 4 = 1 ∧
-      word t.mem base SWAP = 0 ∧ Outside base 32 2848 s.mem t.mem ∧ Keeps [.r3] s t := by
-  change WP isa (.block (zeroSlots ++ [st .r3 SWAP, .mov .r3 (.imm 1),
-    st .r3 X2, st .r3 Z3])) s _
-  rw [WP.block_append_iff]
-  refine WP.mono (zeroSlots_ok hs) fun t ⟨tf, tz, tm, tk⟩ => ?_
+      word t.mem base SWAP = 0 ∧ Outside base 32 2848 s.mem t.mem ∧ Keeps [.r2, .r3, .r4] s t := by
+  unfold initSlots
+  refine WP.seq (WP.mono (zeroSlots_ok hs) fun t ⟨tf, tz, tm, tk⟩ => ?_)
   refine WP.mono (initialStores_ok (hs.of_keeps tk (by decide)) tz) fun u ⟨um, uk⟩ => ?_
   have lf : ∀ i : Index, ∀ j < 28, limbs u.mem base (slot i.val) j =
       if (i = 1 ∨ i = 4) ∧ j = 0 then 1 else
@@ -165,7 +195,7 @@ theorem initSlots_ok {s : State} {base : Addr} (hs : Scr s base)
     have h := lf (⟨4, by decide⟩ : Index) j hj
     dsimp only [Z3]
     simpa (config := {decide := true}) only [or_true, true_and, ite_false] using h
-  refine ⟨?_, congrArg toFe (valN_congr l0), ?_, ?_, congrArg toFe (valN_congr l3), ?_, ?_, ?_, tk.trans uk⟩
+  refine ⟨?_, congrArg toFe (valN_congr l0), ?_, ?_, congrArg toFe (valN_congr l3), ?_, ?_, ?_, tk.trans (uk.mono (by decide))⟩
   · intro i j hj
     rw [lf i j hj]
     split
