@@ -564,7 +564,7 @@ theorem stP_ok (b : Bool) {s : State} {base : Addr} {i : Nat} {q : Reg} {f : Nat
 def compProg : Prog isa :=
   .seq (.block (saveCode .a2)) <|
   .seq (.seq (E.ldP CX .a1 1) (.seq (E.ldP CY .a1 (1 + E.L))
-    (.block (leadMask .a1 ++ sdAt .a7 wb (E.c.sl FLAG) ++ constCode E.c)))) <|
+    (.seq (.block (leadMask .a1 ++ sdAt .a7 wb (E.c.sl FLAG))) (constsP E.c E.call)))) <|
   .seq (wsCall E.checkN E.checkC) <|
   .seq (.block (ldAt .a7 wb (E.c.sl FLAG) ++ ldAt .t0 wb (E.c.sl CY) ++ [.logicImm .and .t0 .t0 1, .addi .t0 .t0 2,
       .logic .and .t0 .t0 .a7, .store .b .t0 .s2 0])) <|
@@ -610,13 +610,13 @@ theorem peer_lo : ∀ w ∈ E.peerW, 40 ≤ w.1 := by
 
 /-- The point read from `[q]` (`x` and `y` to the check's slots, by `ldP`),
 the flag set to the mask of its first byte being `04`, and the constants:
-`peerLoad_ok`, the numbers by `ldP`. -/
+`peerLoadC_ok`, the numbers by `ldP`. -/
 theorem compLoad_ok {s : State} {base : Addr} {q : Reg} (hw : WsReg s base) (hq : q ∉ Reg.a7 :: ldRegs)
     (hrd : (⟨s.gpr q, 1 + 2 * E.L⟩ : Region) ∈ s.rd ++ s.wr)
     (hdis : (⟨s.gpr q, 1 + 2 * E.L⟩ : Region).Disjoint ⟨base, 8192⟩)
     (hfit : (s.gpr q).toNat + (1 + 2 * E.L) ≤ 2 ^ 64) :
     WP isa (.seq (E.ldP CX q 1) (.seq (E.ldP CY q (1 + E.L))
-      (.block (leadMask q ++ sdAt .a7 wb (E.c.sl FLAG) ++ constCode E.c)))) s fun s' =>
+      (.seq (.block (leadMask q ++ sdAt .a7 wb (E.c.sl FLAG))) (constsP E.c E.call)))) s fun s' =>
       WsReg s' base ∧ Rest (.a7 :: ldRegs) s s' ∧ Unch base E.peerW s.mem s'.mem ∧
       sv E.c base s' CX = ofBytes (bytesAt s.mem (s.gpr q + BitVec.ofNat 64 1) E.L) ∧
       sv E.c base s' CY = ofBytes (bytesAt s.mem (s.gpr q + BitVec.ofNat 64 (1 + E.L)) E.L) ∧
@@ -640,7 +640,7 @@ theorem compLoad_ok {s : State} {base : Addr} {q : Reg} (hw : WsReg s base) (hq 
   obtain hw₄ := hw₃.of_rest r₄
   obtain r₃₄ := r₃.trans r₄
   obtain q₄ : s₄.gpr q = s.gpr q := r₃₄.gpr _ hql
-  simp only [List.append_assoc]
+  refine WP.seq ?_
   -- The first byte, and the flag.
   refine WP.block_append (WP.mono (leadMask_ok (s := s₄) (q := q) (by
       rw [r₃₄.rd, r₃₄.wr, q₄]
@@ -648,11 +648,11 @@ theorem compLoad_ok {s : State} {base : Addr} {q : Reg} (hw : WsReg s base) (hq 
       exact ⟨_, hrd, by simpa using this⟩))
     fun s₅ ⟨r₅, m₅, g₅⟩ => ?_)
   obtain hw₅ := hw₄.of_rest r₅
-  refine sdAt_ws hw₅ (by decide) (d := E.c.sl FLAG) (by kit_slots E) (sl8 _ _) fun s₆ u₆ => ?_
+  rw [← List.append_nil (sdAt _ _ _)]
+  refine sdAt_ws hw₅ (by decide) (d := E.c.sl FLAG) (by kit_slots E) (sl8 _ _) fun s₆ u₆ => WP.block_nil ?_
   obtain hw₆ := hw₅.of_kp (Kp.of_mupd u₆)
-  -- The constants.
-  rw [constCode_eq]
-  refine WP.mono (TKit.consts_ok E.c E.n9 _ hw₆ (TKit.consts_le E.c) (consts_nodup E.c)) fun s₇ ⟨r₇, U₇, e₇⟩ => ?_
+  -- The constants, by `constsP`.
+  refine WP.mono (TKit.constsP_ok E.c E.n9 E.call hw₆) fun s₇ ⟨_, r₇, U₇, e₇⟩ => ?_
   obtain O₆ : Outside base (E.c.sl FLAG) 8 s₅.mem s₆.mem := by
     rw [u₆.mem]; exact writeW_outside _ _ _ (by kit_slots E)
   obtain m₄₆ : Unch base [(E.c.sl FLAG, 8)] s₄.mem s₆.mem := by rw [← m₅]; exact O₆.unch

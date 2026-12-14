@@ -183,11 +183,12 @@ def sameMask (a : Nat) : List Instr :=
     .addi .a7 .t0 (-1)]
 
 /-- `vg_ec_<curve>_compress_public_key(out = a0, public = a1, scratch = a2)`,
-the numbers by `ldP c call` and `stP c call`. -/
+the numbers by `ldP c call` and `stP c call`, the constants by
+`constsP c call`. -/
 def compressFn (checkName : String) (checkCode : Prog isa) (call : Bool := true) : Prog isa :=
   .seq (.block (saveCode .a2)) <|
   .seq (.seq (ldP c call (c.sl CX) .a1 1) (.seq (ldP c call (c.sl CY) .a1 (1 + c.C.len))
-    (.block (leadMask .a1 ++ sdAt .a7 wb (c.sl FLAG) ++ constCode c)))) <|
+    (.seq (.block (leadMask .a1 ++ sdAt .a7 wb (c.sl FLAG))) (constsP c call)))) <|
   .seq (wsCall checkName checkCode) <|
   .seq (.block (ldAt .a7 wb (c.sl FLAG) ++ ldAt .t0 wb (c.sl CY) ++ [.logicImm .and .t0 .t0 1, .addi .t0 .t0 2,
       .logic .and .t0 .t0 .a7, .store .b .t0 .s2 0])) <|
