@@ -27,14 +27,13 @@ pub fn bench(c: &mut Criterion) {
     // the search on x86-64 with `VG_CPU_FEATURES=none`; the search reads the
     // same candidates from a tape on every target. OpenSSL cannot be given
     // its tape, and draws from its own generator.
-    let mut group = c.benchmark_group("dsa_generate_parameters");
-    group.sample_size(10);
+    // Bench-only (bench/x86-dsa-7733): one group per size, so that the
+    // workflow's `groups` input can run each size in its own job, from fresh
+    // copies (ci/bench_compare.py's FRESH_COPIES); without OpenSSL's check of
+    // its sizes, which ran in the setup of every copy.
     for (bits, seed) in [(1024, 1027), (2048, 2050), (3072, 3075)] {
-        // The legacy API used by rust-openssl chooses 160/256-bit q, unlike
-        // the provider's default. Verify the comparison sizes before timing.
-        let check = Dsa::generate_params(bits as u32).unwrap();
-        assert_eq!(check.p().num_bits(), bits as i32);
-        assert_eq!(check.q().num_bits(), if bits == 1024 { 160 } else { 256 });
+        let mut group = c.benchmark_group(format!("dsa_generate_parameters_{bits}"));
+        group.sample_size(10);
         group.bench(BenchmarkId::new(VG, bits), |b| {
             b.iter(|| {
                 let mut tape = fixed_tape(seed);
@@ -48,8 +47,8 @@ pub fn bench(c: &mut Criterion) {
         group.bench(BenchmarkId::new(OPENSSL, bits), |b| {
             b.iter(|| Dsa::generate_params(black_box(bits as u32)).unwrap())
         });
+        group.finish();
     }
-    group.finish();
 }
 
 #[cfg(not(any(
