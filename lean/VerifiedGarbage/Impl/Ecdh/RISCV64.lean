@@ -210,6 +210,15 @@ def consts : List (Nat × Nat) :=
 
 def constCode : List Instr := (consts c).flatMap fun (i, x) => setConst c.n (c.sl i) x
 
+/-- The function of `constCode`, `vg_<curve>_consts`, on the working space in
+`s0`. -/
+def constsName : String := s!"vg_{c.FP.S.curve}_consts"
+
+/-- The constants: where `call`, by a call of their function (`constsName`),
+which ECDH, the public key and decompression share; else in place. -/
+def constsP (call : Bool) : Prog isa :=
+  bif call then .call (constsName c) (.block (constCode c)) else .block (constCode c)
+
 /-- The saves, at `[a]`, and `out` (`a0`) to `s2`, the working space to `s0`
 and `s3`. -/
 def saveCode (a : Reg) : List Instr :=
@@ -270,20 +279,23 @@ def pointOut (xo yo : Nat) : List Instr :=
   [.li .t0 4, .logic .and .t0 .t0 .a7, .store .b .t0 .s2 0] ++ storeLen c.C.len (c.sl xo) .s2 1 ++
     storeLen c.C.len (c.sl yo) .s2 (1 + c.C.len) ++ retCode c
 
-/-- `vg_ecdh_<curve>(out = a0, d = a1, peer = a2, scratch = a3)`. -/
-def ecdhFn (checkName mulName : String) (checkCode mulCode : Prog isa) : Prog isa :=
+/-- `vg_ecdh_<curve>(out = a0, d = a1, peer = a2, scratch = a3)`, the
+constants by `constsP c call`. -/
+def ecdhFn (checkName mulName : String) (checkCode mulCode : Prog isa) (call : Bool := true) : Prog isa :=
   .seq (.block (saveCode .a3 ++ loadLen c.C.len (c.sl K) .a1 0 ++ loadLen c.C.len (c.sl CX) .a2 1 ++
-    loadLen c.C.len (c.sl CY) .a2 (1 + c.C.len) ++ leadMask .a2 ++ sdAt .a7 wb (c.sl FLAG) ++ constCode c)) <|
+    loadLen c.C.len (c.sl CY) .a2 (1 + c.C.len) ++ leadMask .a2 ++ sdAt .a7 wb (c.sl FLAG))) <|
+  .seq (constsP c call) <|
   .seq (wsCall checkName checkCode) <|
   .seq (.block (copy c.n (c.sl RX) (c.sl CPX) ++ copy c.n (c.sl RY) (c.sl CPY))) <|
   .seq (tail c mulName mulCode) <|
   .block (zCode c ++ storeLen c.C.len (c.sl XO) .s2 0 ++ retCode c)
 
-/-- `vg_ec_<curve>_public_key(out = a0, d = a1, scratch = a2)`. -/
-def publicKeyFn (mulName : String) (mulCode : Prog isa) : Prog isa :=
-  .seq (.block (saveCode .a2 ++ loadLen c.C.len (c.sl K) .a1 0 ++
-    [.li .t0 0, .addi .t0 .t0 (-1)] ++ sdAt .t0 wb (c.sl FLAG) ++ constCode c ++
-    copy c.n (c.sl RX) (c.sl GX) ++ copy c.n (c.sl RY) (c.sl GY))) <|
+/-- `vg_ec_<curve>_public_key(out = a0, d = a1, scratch = a2)`, the
+constants by `constsP c call`. -/
+def publicKeyFn (mulName : String) (mulCode : Prog isa) (call : Bool := true) : Prog isa :=
+  .seq (.seq (.block (saveCode .a2 ++ loadLen c.C.len (c.sl K) .a1 0 ++
+    [.li .t0 0, .addi .t0 .t0 (-1)] ++ sdAt .t0 wb (c.sl FLAG)))
+    (.seq (constsP c call) (.block (copy c.n (c.sl RX) (c.sl GX) ++ copy c.n (c.sl RY) (c.sl GY))))) <|
   .seq (tail c mulName mulCode) <|
   .seq (affineCoord c YM YO RY) <|
   .block (zCode c ++ pointOut c XO YO)

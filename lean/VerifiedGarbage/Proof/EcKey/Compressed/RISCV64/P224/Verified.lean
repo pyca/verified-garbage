@@ -156,12 +156,13 @@ structure DPost (s s' : State) : Prop where
   far : ∀ x, 8192 ≤ ofs (s.gpr .a2) x → s'.mem x = s.mem x
 
 theorem dsetup_ok {s : State} (hs : DPre s) :
-    WP isa (.block (saveCode .a2 ++ loadNum4 3 (p224.sl CX) .a1 1 ++ Cfg.parCode p224 .a1 ++
-      Cfg.tagMask .a1 ++ sdAt .a7 wb (p224.sl FLAG) ++ constCode p224 ++ ltMask 4 (p224.sl CX) (p224.sl MP) ++
-      andFlag p224)) s fun s' => DPost s s' := by
+    WP isa (.seq (.block (saveCode .a2 ++ loadNum4 3 (p224.sl CX) .a1 1 ++ Cfg.parCode p224 .a1 ++
+      Cfg.tagMask .a1 ++ sdAt .a7 wb (p224.sl FLAG))) (.seq (constsP p224 true) (.block (ltMask 4 (p224.sl CX)
+      (p224.sl MP) ++ andFlag p224)))) s fun s' => DPost s s' := by
   obtain ⟨hrd, hwr, hpo, hpw, how, hfo, hfp, hfs, hal, -⟩ := hs
   generalize hb : s.gpr .a2 = base at hwr hpw how hfs hal
   obtain hwr' : (⟨base, 8192⟩ : Region) ∈ s.wr := by rw [hwr]; simp
+  refine WP.seq ?_
   simp only [List.append_assoc]
   refine WP.block_append (WP.mono (save_ok hb hwr' hfs hal)
     fun s₁ ⟨hw₁, h3₁, o₁, g₁, rd₁, wr₁, sp₁, U₁, w0, w1, w2, w3, w4⟩ => ?_)
@@ -197,11 +198,11 @@ theorem dsetup_ok {s : State} (hs : DPre s) :
       rw [a1₄, u₄.rd, u₄.wr, u₃a.rd, u₃a.wr, u₃.rd, u₃.wr]; exact in₂))
     fun s₅ ⟨r₅, m₅, g₅⟩ => ?_)
   obtain hw₅ := hw₄.of_rest r₅
-  refine sdAt_ws hw₅ (by decide) (d := p224.sl FLAG) (by decide) (by decide) fun s₆ u₆ => ?_
+  rw [← List.append_nil (sdAt _ _ _)]
+  refine sdAt_ws hw₅ (by decide) (d := p224.sl FLAG) (by decide) (by decide) fun s₆ u₆ => WP.block_nil ?_
   obtain hw₆ := hw₅.of_kp (Kp.of_mupd u₆)
-  -- The constants and the root's exponent.
-  rw [constCode_eq]
-  refine WP.block_append (WP.mono (consts_ok _ hw₆ consts_slots consts_nodup) fun s₇ ⟨r₇, U₇, e₇⟩ => ?_)
+  -- The constants, by their function.
+  refine WP.seq (WP.mono (Ecdh.RISCV64.TKit.constsP_ok p224 (by decide) true hw₆) fun s₇ ⟨_, r₇, U₇, e₇⟩ => ?_)
   obtain hw₈ := hw₆.of_rest r₇
   -- `x < p`.
   refine WP.block_append (WP.mono (ltMask_ok hw₈ (n := 4) (a := p224.sl CX) (m := p224.sl MP) (by decide)
@@ -222,7 +223,7 @@ theorem dsetup_ok {s : State} (hs : DPre s) :
   obtain hp4 : ∀ x ∈ preserved, x ∉ [Reg.t0] := by decide
   obtain hp5 : ∀ x ∈ preserved, x ≠ .t0 := by decide
   obtain gp : ∀ x ∈ preserved, s₁₀.gpr x = s₁.gpr x := fun x hx => by
-    rw [r₁₀.gpr _ (hp4 x hx), r₉.gpr _ (hp3 x hx), r₇.gpr _ (hp2 x hx), u₆.gpr,
+    rw [r₁₀.gpr _ (hp4 x hx), r₉.gpr _ (hp3 x hx), r₇.gpr _ (preserved_not_link x hx), u₆.gpr,
       r₅.gpr _ (hp1 x hx), u₄.gpr, u₃a.other _ (hp5 x hx), u₃.other _ (hp5 x hx), r₂.gpr _ (hp2 x hx)]
   obtain b₂ : s₂.mem (s.gpr .a1) = s.mem (s.gpr .a1) := by
     obtain h1 := bytesAt_unch (U₁.trans O₂.unch) (q := s.gpr .a1) (n := 1) (by decide)
@@ -234,7 +235,8 @@ theorem dsetup_ok {s : State} (hs : DPre s) :
     show wordsVal _ _ _ _ = _
     rw [e₂, a1, bytesAt_unch U₁ (by decide) (sep_at' hpw hfp (off := 1) (k := 28) (by omega_using []))]
   obtain cs₇ : ∀ e ∈ consts p224, sv base s₇ e.1 = e.2 := fun e he => by
-    rw [e₇ e he, Nat.mod_eq_of_lt (consts_lt e he)]
+    show wordsVal _ _ _ _ = _
+    exact (e₇ e he).trans (Nat.mod_eq_of_lt (consts_lt e he))
   obtain hap : ∀ e ∈ consts p224, ∀ w ∈ [(FL, 8)], p224.sl e.1 + 32 ≤ w.1 ∨ w.1 + w.2 ≤ p224.sl e.1 := by decide
   obtain csl : ∀ e ∈ consts p224, e.1 < 100 := fun e he => by have := consts_slots e he; omega_using [this]
   subst hb

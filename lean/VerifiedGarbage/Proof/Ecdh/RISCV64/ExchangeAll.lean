@@ -151,6 +151,9 @@ structure Kit extends TKit where
   chainP_ok : ChainOkR (chainP c) (c.C.p - 2)
   /-- The constants are below `2^(64 n)`. -/
   consts_lt : ∀ e ∈ consts c, e.2 < 2 ^ (64 * c.n)
+  /-- Whether ECDH, the public key and decompression set the constants by a
+  call of their function (`constsP`). -/
+  call : Bool := true
 
 namespace Kit
 
@@ -307,6 +310,72 @@ theorem peerLoad_ok {s : State} {base : Addr} {q : Reg} (hw : WsReg s base) (hq 
   · intro e he
     rw [e₇ e he, Nat.mod_eq_of_lt (E.consts_lt e he)]
 
+/-- `peerLoad_ok`, the constants by `constsP` (in place or by their
+function's call). -/
+theorem peerLoadC_ok {s : State} {base : Addr} {q : Reg} (hw : WsReg s base) (hq : q ∉ [Reg.t0, .t1, .a7])
+    (hrd : (⟨s.gpr q, 1 + 2 * E.L⟩ : Region) ∈ s.rd ++ s.wr)
+    (hdis : (⟨s.gpr q, 1 + 2 * E.L⟩ : Region).Disjoint ⟨base, 8192⟩)
+    (hfit : (s.gpr q).toNat + (1 + 2 * E.L) ≤ 2 ^ 64) :
+    WP isa (.seq (.block (E.load (E.c.sl CX) q 1 ++ E.load (E.c.sl CY) q (1 + E.L) ++
+      leadMask q ++ sdAt .a7 wb (E.c.sl FLAG))) (constsP E.c E.call)) s fun s' =>
+      WsReg s' base ∧ Rest (.a7 :: linkRegs) s s' ∧ Unch base E.peerW s.mem s'.mem ∧
+      sv E.c base s' CX = ofBytes (bytesAt s.mem (s.gpr q + BitVec.ofNat 64 1) E.L) ∧
+      sv E.c base s' CY = ofBytes (bytesAt s.mem (s.gpr q + BitVec.ofNat 64 (1 + E.L)) E.L) ∧
+      word s'.mem base (E.c.sl FLAG) = maskOf (decide (s.mem (s.gpr q) = 4)) ∧
+      ∀ e ∈ consts E.c, sv E.c base s' e.1 = e.2 := by
+  simp only [List.mem_cons, List.not_mem_nil, or_false, not_or] at hq
+  obtain hq2 : q ∉ [Reg.t0, .t1] := by simp [hq.1, hq.2.1]
+  obtain hL := E.Ln
+  obtain h9 := E.n9
+  refine WP.seq ?_
+  simp only [List.append_assoc]
+  refine WP.block_append (WP.mono (E.load_ok (i := CX) (p := q) (off := 1) (R := 1 + 2 * E.L) hw (by decide) hq2
+    (by omega_using []) (by omega_using [hL, h9]) hrd
+    (fun j hj => out_of_disj hdis hfit (by omega_using [hj])))
+    fun s₃ ⟨r₃, O₃, e₃⟩ => ?_)
+  obtain hw₃ := hw.of_rest r₃
+  obtain q₃ : s₃.gpr q = s.gpr q := r₃.gpr _ hq2
+  refine WP.block_append (WP.mono (E.load_ok (i := CY) (p := q) (off := 1 + E.L) (R := 1 + 2 * E.L) hw₃ (by decide)
+    hq2 (by omega_using []) (by omega_using [hL, h9]) (by rw [q₃, r₃.rd, r₃.wr]; exact hrd)
+    (fun j hj => by rw [q₃]; exact out_of_disj hdis hfit (by omega_using [hj])))
+    fun s₄ ⟨r₄, O₄, e₄⟩ => ?_)
+  obtain hw₄ := hw₃.of_rest r₄
+  obtain r₃₄ := r₃.trans r₄
+  obtain q₄ : s₄.gpr q = s.gpr q := r₃₄.gpr _ hq2
+  -- The first byte, and the flag.
+  refine WP.block_append (WP.mono (leadMask_ok (s := s₄) (q := q) (by
+      rw [r₃₄.rd, r₃₄.wr, q₄]
+      have := Offset.contains_base (s.gpr q) (d := 0) (n := 1) (k := 1 + 2 * E.L) (by omega_using []) (by decide)
+      exact ⟨_, hrd, by simpa using this⟩))
+    fun s₅ ⟨r₅, m₅, g₅⟩ => ?_)
+  obtain hw₅ := hw₄.of_rest r₅
+  rw [← List.append_nil (sdAt _ _ _)]
+  refine sdAt_ws hw₅ (by decide) (d := E.c.sl FLAG) (by kit_slots E) (sl8 _ _) fun s₆ u₆ => WP.block_nil ?_
+  obtain hw₆ := hw₅.of_kp (Kp.of_mupd u₆)
+  -- The constants.
+  refine WP.mono (TKit.constsP_ok E.c E.n9 E.call hw₆) fun s₇ ⟨_, r₇, U₇, e₇⟩ => ?_
+  obtain O₆ : Outside base (E.c.sl FLAG) 8 s₅.mem s₆.mem := by
+    rw [u₆.mem]; exact writeW_outside _ _ _ (by kit_slots E)
+  obtain m₄₆ : Unch base [(E.c.sl FLAG, 8)] s₄.mem s₆.mem := by rw [← m₅]; exact O₆.unch
+  obtain U₄₇ := m₄₆.trans U₇
+  obtain U₃₇ := O₄.unch.trans U₄₇
+  obtain r₇' : Rest (.a7 :: linkRegs) s s₇ :=
+    ((r₃₄.mono (by decide)).trans (r₅.mono (by decide))).trans ((u₆.rest _).trans (r₇.mono (by decide)))
+  refine ⟨hw₆.of_rest r₇, r₇', ((O₃.unch.trans O₄.unch).trans m₄₆).trans U₇, ?_, ?_, ?_, ?_⟩
+  · show wordsVal _ _ _ _ = _
+    rw [U₃₇.wordsVal (by kit_apart) (by kit_slots E), e₃]
+  · show wordsVal _ _ _ _ = _
+    rw [U₄₇.wordsVal (by kit_apart) (by kit_slots E), e₄, q₃,
+      bytesAt_unch O₃.unch (all_one (by kit_slots E)) (sep_at' hdis hfit (off := 1 + E.L) (k := E.L) (by omega_using []))]
+  · rw [U₇.word (flag_consts _) (by kit_slots E), u₆.mem, word_writeW_self, g₅, q₄]
+    obtain h1 := bytesAt_unch (O₃.unch.trans O₄.unch) (q := s.gpr q) (n := 1) (by kit_ranges kit_slots E)
+      (by simpa using sep_at' hdis hfit (off := 0) (k := 1) (by omega_using []))
+    simp only [bytesAt, List.range_one, List.map_cons, List.map_nil, List.cons.injEq, and_true] at h1
+    simp only [BitVec.add_zero] at h1
+    rw [h1]
+  · intro e he
+    rw [e₇ e he, Nat.mod_eq_of_lt (E.consts_lt e he)]
+
 /-- What the contract gives, by register. -/
 structure EPre (E : Kit) (s : State) : Prop where
   rd : s.rd = [⟨s.gpr .a1, E.L⟩, ⟨s.gpr .a2, 1 + 2 * E.L⟩]
@@ -341,11 +410,12 @@ structure SetupPost (E : Kit) (s s' : State) : Prop where
   consts : ∀ e ∈ consts E.c, sv E.c (s.gpr .a3) s' e.1 = e.2
 
 theorem setup_ok {s : State} (hs : E.EPre s) :
-    WP isa (.block (saveCode .a3 ++ E.load (E.c.sl K) .a1 0 ++ E.load (E.c.sl CX) .a2 1 ++
-      E.load (E.c.sl CY) .a2 (1 + E.L) ++ leadMask .a2 ++ sdAt .a7 wb (E.c.sl FLAG) ++
-      constCode E.c)) s fun s' => E.SetupPost s s' := by
+    WP isa (.seq (.block (saveCode .a3 ++ E.load (E.c.sl K) .a1 0 ++ E.load (E.c.sl CX) .a2 1 ++
+      E.load (E.c.sl CY) .a2 (1 + E.L) ++ leadMask .a2 ++ sdAt .a7 wb (E.c.sl FLAG))) (constsP E.c E.call)) s
+      fun s' => E.SetupPost s s' := by
   obtain hL := E.Ln
   obtain h9 := E.n9
+  rw [WP.seq_iff]
   generalize hb : s.gpr .a3 = base
   obtain hwr : (⟨base, 8192⟩ : Region) ∈ s.wr := by rw [hs.wr, ← hb]; simp
   simp only [List.append_assoc]
@@ -364,11 +434,12 @@ theorem setup_ok {s : State} (hs : E.EPre s) :
   obtain a2' : s₂.gpr .a2 = s.gpr .a2 := by rw [r₂.gpr _ (by decide), a2]
   -- The peer's point, the flag and the constants.
   simp only [← List.append_assoc]
-  refine WP.mono (E.peerLoad_ok hw₂ (q := .a2) (by decide) (by rw [r₂.rd, r₂.wr, a2']; exact rd2)
-    (by rw [a2']; exact hb ▸ hs.peer) (by rw [a2']; exact hs.fp)) fun s₇ ⟨hw₇, r₇, U₂₇, x₇, y₇, f₇, c₇⟩ => ?_
+  refine WP.mono (WP.seq_iff.mp (E.peerLoadC_ok hw₂ (q := .a2) (by decide) (by rw [r₂.rd, r₂.wr, a2']; exact rd2)
+    (by rw [a2']; exact hb ▸ hs.peer) (by rw [a2']; exact hs.fp))) fun _ h => WP.mono h
+    fun s₇ ⟨hw₇, r₇, U₂₇, x₇, y₇, f₇, c₇⟩ => ?_
   obtain U₁₇ := O₂.unch.trans U₂₇
   obtain m₂₁ : Unch base _ s.mem s₂.mem := U₁.trans O₂.unch
-  obtain hpres : ∀ x ∈ preserved, x ∉ [Reg.t0, .t1, .a7] := by decide
+  obtain hpres : ∀ x ∈ preserved, x ∉ Reg.a7 :: linkRegs := by decide
   obtain hpres2 : ∀ x ∈ preserved, x ∉ [Reg.t0, .t1] := by decide
   obtain gp : ∀ x ∈ preserved, s₇.gpr x = s₁.gpr x := fun x hx => by
     rw [r₇.gpr _ (hpres x hx), r₂.gpr _ (hpres2 x hx)]
@@ -543,7 +614,8 @@ theorem fin_ok {s : State} {base out : Addr} (hw : WsReg s base) (h2 : s.gpr .s2
 /-- `vg_ecdh_<curve>`, as the kit reads and writes its numbers. -/
 def prog : Prog isa :=
   .seq (.block (saveCode .a3 ++ E.load (E.c.sl K) .a1 0 ++ E.load (E.c.sl CX) .a2 1 ++
-    E.load (E.c.sl CY) .a2 (1 + E.L) ++ leadMask .a2 ++ sdAt .a7 wb (E.c.sl FLAG) ++ constCode E.c)) <|
+    E.load (E.c.sl CY) .a2 (1 + E.L) ++ leadMask .a2 ++ sdAt .a7 wb (E.c.sl FLAG))) <|
+  .seq (constsP E.c E.call) <|
   .seq (wsCall E.checkN E.checkC) <|
   .seq (.block (copy E.c.n (E.c.sl RX) (E.c.sl CPX) ++ copy E.c.n (E.c.sl RY) (E.c.sl CPY))) <|
   .seq (tail E.c E.mulN E.mulC) <|
@@ -562,7 +634,7 @@ theorem ecdh_ok (hL : Law E.c.C) {s : State} (hs : E.EPre s) :
   obtain h9 := E.n9
   obtain hLn := E.Ln
   rw [prog]
-  refine WP.seq (WP.mono (E.setup_ok hs) fun s₁ S => ?_)
+  refine WP.seq (WP.mono (WP.seq_iff.mp (E.setup_ok hs)) fun _ h => WP.seq (WP.mono h fun s₁ S => ?_))
   obtain ⟨hw₁, S2, S3, Sregs, Srd, Swr, Ssp, Ssv0, Ssv1, Ssv2, Ssv3, Ssv4, Sk, Sx, Sy, Sflag, Scs⟩ := S
   generalize hb : s.gpr .a3 = base at hw₁ S3 Ssv0 Ssv1 Ssv2 Ssv3 Ssv4 Sk Sx Sy Sflag Scs
   -- The check.
