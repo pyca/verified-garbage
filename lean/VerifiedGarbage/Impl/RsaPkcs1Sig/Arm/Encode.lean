@@ -9,16 +9,18 @@ public import VerifiedGarbage.Spec.RsaPkcs1Sig
 `encode` writes EMSA-PKCS1-v1_5-ENCODE (RFC 8017 §9.2) of a hash value to
 a buffer, as on AArch64 (`Impl/RsaPkcs1Sig/AArch64/Encode.lean`):
 `0x00 0x01`, the bytes `0xff` of `PS`, `0x00`, the hash's `DigestInfo`
-prefix (`Spec.RsaPkcs1Sig.Hash.prefix`) and the value. It is inlined into
-`vg_rsa_pkcs1_sign`, `vg_rsa_pkcs1_verify_precomputed` and
-`vg_rsa_pkcs1_recover_precomputed`.
+prefix (`Spec.RsaPkcs1Sig.Hash.prefix`) and the value. It is a function,
+`vg_rsa_pkcs1_encode`, that signing, verification and recovery call
+(`encode`), once per operation, as on AArch64 and RISC-V.
 
 Registers: the buffer in `r0`, the hash value in `r1`, the hash function's
 number (`Hash.ofId`) in `r2`, the buffer's length `k` in `r3` and the hash
-value's in `lr`. It sets `r3` to 1 and writes the `k` bytes of the encoding
+value's in `r4`. It sets `r3` to 1 and writes the `k` bytes of the encoding
 if the number names a hash function, the value is as long as its values and
 `k` is at least 11 bytes more than its `DigestInfo`; it sets `r3` to 0 and
-writes nothing otherwise. It writes `r0` to `r3` and `lr`.
+writes nothing otherwise. It writes `r0` to `r3`, and the call `r12`, `lr`
+and the flags. The body keeps the return address in `r12` (`encodeBody`),
+since `Bignum.Arm.copyBytes` counts in `lr`.
 
 The number is compared with each hash function's (`dispatch`), and each has
 code of its own (`encodeH`), with its lengths and prefix as immediates: the
@@ -76,7 +78,7 @@ def write (h : Hash) : Prog isa :=
 /-- The encoding with the hash function `h`: the checks of the lengths, then
 `write`. -/
 def encodeH (h : Hash) : Prog isa :=
-  .seq (.block [.cmp .lr (.imm (BitVec.ofNat 32 h.len))])
+  .seq (.block [.cmp .r4 (.imm (BitVec.ofNat 32 h.len))])
     (.ite .ne fail (.seq (.block [.dp .sub .r2 .r3 (.imm (BitVec.ofNat 32 (tLen h + 11))),
       .mov .r2 (.shifted .r2 .lsr 31), .cmp .r2 (.imm 0)]) (.ite .ne fail (write h))))
 
@@ -86,7 +88,13 @@ def dispatch : List Hash → Nat → Prog isa
   | [], _ => fail
   | h :: hs, i => .seq (.block [.cmp .r2 (.imm (BitVec.ofNat 32 i))]) (.ite .eq (encodeH h) (dispatch hs (i + 1)))
 
-/-- EMSA-PKCS1-v1_5-ENCODE to the buffer at `r0`. -/
-def encode : Prog isa := dispatch hashes 0
+/-- EMSA-PKCS1-v1_5-ENCODE to the buffer at `r0`, with the return address
+kept in `r12` while `lr` counts the hash value's bytes. -/
+def encodeBody : Prog isa :=
+  .seq (.block [.mov .r12 (.reg .lr)]) (.seq (dispatch hashes 0) (.block [.mov .lr (.reg .r12)]))
+
+/-- `encodeBody`, called: one function that signing, verification and
+recovery share, `vg_rsa_pkcs1_encode`. -/
+def encode : Prog isa := .call "vg_rsa_pkcs1_encode" encodeBody
 
 end VG.Impl.RsaPkcs1Sig.Arm

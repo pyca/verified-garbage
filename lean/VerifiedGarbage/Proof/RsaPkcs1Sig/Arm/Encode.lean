@@ -10,6 +10,7 @@ import VerifiedGarbage.Proof.Framework.Covers
 import VerifiedGarbage.Proof.Framework.Arm.Exec
 import VerifiedGarbage.Proof.Framework.Offset
 import VerifiedGarbage.Proof.Framework.AddrArith
+import VerifiedGarbage.Proof.Framework.Arm.CallBody
 
 /-!
 # EMSA-PKCS1-v1_5 encoding on ARMv7: correctness
@@ -18,7 +19,9 @@ import VerifiedGarbage.Proof.Framework.AddrArith
 function's number and the lengths in its registers (`EncIn`), `encode`
 writes the encoding (`encOut`) to the buffer and sets `r3` to 1, or sets it
 to 0 if there is none, changing memory only in the buffer and only the
-registers `r0`–`r3` and `lr`.
+registers `r0`–`r3`, and the call's `r12` and `lr`: `dispatch_ok` runs the
+body's dispatch, and `encode_ok` the call, whose body keeps the return
+address in `r12`.
 -/
 
 @[expose] public section
@@ -41,7 +44,7 @@ structure EncIn (s : State) (dst src id : BitVec 32) (k dl : Nat) : Prop where
   r1 : s.gpr .r1 = src
   r2 : s.gpr .r2 = id
   r3 : s.gpr .r3 = BitVec.ofNat 32 k
-  lr : s.gpr .lr = BitVec.ofNat 32 dl
+  r4 : s.gpr .r4 = BitVec.ofNat 32 dl
   k64 : 64 ≤ k
   k1024 : k ≤ 1024
   dl32 : dl < 2 ^ 32
@@ -51,9 +54,16 @@ structure EncIn (s : State) (dst src id : BitVec 32) (k dl : Nat) : Prop where
   read : InRegions (s.rd ++ s.wr) (State.addr src) dl
   sep : Region.Disjoint ⟨State.addr src, dl⟩ ⟨State.addr dst, k⟩
 
-/-- What `encode` leaves. -/
+/-- What `dispatch` leaves. -/
 def EncPost (s : State) (dst src id : BitVec 32) (k dl : Nat) (t : State) : Prop :=
   Frame [⟨State.addr dst, k⟩] s.mem t.mem ∧ Rest [.r0, .r1, .r2, .r3, .lr] s t ∧
+    match encOut id.toNat (Spec.Rsa.bytesAt s.mem (State.addr src) dl) k with
+    | some em => t.gpr .r3 = 1 ∧ Spec.Rsa.bytesAt t.mem (State.addr dst) k = em
+    | none => t.gpr .r3 = 0
+
+/-- What the call of `encode` leaves. -/
+def EncPostC (s : State) (dst src id : BitVec 32) (k dl : Nat) (t : State) : Prop :=
+  Frame [⟨State.addr dst, k⟩] s.mem t.mem ∧ Rest [.r0, .r1, .r2, .r3, .r12, .lr] s t ∧
     match encOut id.toNat (Spec.Rsa.bytesAt s.mem (State.addr src) dl) k with
     | some em => t.gpr .r3 = 1 ∧ Spec.Rsa.bytesAt t.mem (State.addr dst) k = em
     | none => t.gpr .r3 = 0
@@ -378,11 +388,11 @@ theorem encodeH_ok {h : Hash} {s : State} (hin : EncIn s dst src id k dl) (hh : 
   refine wp_cmp (op2_imm (encodable_of_lt (by rw [BitVec.toNat_ofNat]; omega_arith))) fun t1 u1 z1 => WP.block_nil ?_
   refine WP.ite _ (by rw [eval_ne]) (fun hb => ?_) (fun hb => ?_)
   · have hne : dl ≠ h.len := by
-      rw [z1, hin.lr, cmp_eq hin.dl32 (by omega_arith)] at hb; simpa using hb
+      rw [z1, hin.r4, cmp_eq hin.dl32 (by omega_arith)] at hb; simpa using hb
     refine WP.mono fail_ok fun t ht => fail_post ?_ ⟨by rw [ht.1, u1.mem], (u1.rest _).trans ht.2.1, ht.2.2⟩
     rw [he, encode_eq, bytesAt_length]; simp [hne]
   · have heq : dl = h.len := by
-      rw [z1, hin.lr, cmp_eq hin.dl32 (by omega_arith)] at hb; simpa using hb
+      rw [z1, hin.r4, cmp_eq hin.dl32 (by omega_arith)] at hb; simpa using hb
     rw [WP.seq_iff]
     refine wp_dp (op2_imm (encodable_of_lt (by rw [BitVec.toNat_ofNat]; simp only [tLen]; omega_arith))) fun t2 u2 => ?_
     refine wp_mov (op2_lsr (by decide)) fun t3 u3 => ?_
@@ -402,7 +412,7 @@ theorem encodeH_ok {h : Hash} {s : State} (hin : EncIn s dst src id k dl) (hh : 
       obtain mm : t4.mem = s.mem := by rw [u4.mem, u3.mem, u2.mem, u1.mem]
       obtain hin4 : EncIn t4 dst src (t4.gpr .r2) k dl :=
         ⟨by rw [rest.gpr _ (by decide), hin.r0], by rw [rest.gpr _ (by decide), hin.r1],
-          rfl, by rw [rest.gpr _ (by decide), hin.r3], by rw [rest.gpr _ (by decide), hin.lr], hin.k64,
+          rfl, by rw [rest.gpr _ (by decide), hin.r3], by rw [rest.gpr _ (by decide), hin.r4], hin.k64,
           hin.k1024, hin.dl32, hin.dstFit, hin.srcFit, by rw [rest.wr]; exact hin.write,
           by rw [rest.rd, rest.wr]; exact hin.read, hin.sep⟩
       refine WP.mono (write_ok hin4 heq hge) fun t ⟨fr, rt, hby, r3⟩ => ⟨by rw [← mm]; exact fr,
@@ -424,7 +434,7 @@ theorem ofId_ge (j : Nat) : Hash.ofId (j + 12) = none := rfl
 theorem EncIn.fupd {s t : State} (hin : EncIn s dst src id k dl) (u : Proof.X25519.Arm.Fupd s t) :
     EncIn t dst src id k dl :=
   ⟨by rw [u.gpr]; exact hin.r0, by rw [u.gpr]; exact hin.r1, by rw [u.gpr]; exact hin.r2,
-    by rw [u.gpr]; exact hin.r3, by rw [u.gpr]; exact hin.lr, hin.k64, hin.k1024, hin.dl32, hin.dstFit,
+    by rw [u.gpr]; exact hin.r3, by rw [u.gpr]; exact hin.r4, hin.k64, hin.k1024, hin.dl32, hin.dstFit,
     hin.srcFit, by rw [u.wr]; exact hin.write, by rw [u.rd, u.wr]; exact hin.read, hin.sep⟩
 
 theorem EncPost.fupd {s t u : State} (f : Proof.X25519.Arm.Fupd s t) (h : EncPost t dst src id k dl u) :
@@ -468,10 +478,41 @@ theorem dispatch_ok {s : State} (hin : EncIn s dst src id k dl) :
       refine WP.mono (dispatch_ok hin1 hs (i + 1) ?_ (by omega_arith)) fun t ht => ht.fupd u1
       rw [← List.drop_drop, hd]; rfl
 
-/-- EMSA-PKCS1-v1_5-ENCODE to the buffer. -/
+/-- EMSA-PKCS1-v1_5-ENCODE to the buffer: the call of `encodeBody`, which
+keeps the return address in `r12` while it runs `dispatch`. -/
 theorem encode_ok {s : State} (hin : EncIn s dst src id k dl) :
-    WP isa encode s (EncPost s dst src id k dl) :=
-  dispatch_ok hin hashes 0 rfl (Nat.zero_le _)
+    WP isa encode s (EncPostC s dst src id k dl) := by
+  refine WP.callBody ?_
+  unfold encodeBody
+  rw [WP.seq_iff]
+  refine wp_mov (op2_reg _ _) fun t1 u1 => WP.block_nil ?_
+  obtain g : ∀ r, r ∉ [Reg.r12, .lr] → t1.gpr r = s.gpr r := fun r hr => by
+    rw [u1.other r fun e => hr (by rw [e]; decide), State.callEntry_gpr s hr]
+  obtain hin1 : EncIn t1 dst src id k dl :=
+    ⟨by rw [g _ (by decide)]; exact hin.r0, by rw [g _ (by decide)]; exact hin.r1,
+      by rw [g _ (by decide)]; exact hin.r2, by rw [g _ (by decide)]; exact hin.r3,
+      by rw [g _ (by decide)]; exact hin.r4, hin.k64, hin.k1024, hin.dl32, hin.dstFit, hin.srcFit,
+      by rw [u1.wr]; exact hin.write, by rw [u1.rd, u1.wr]; exact hin.read, hin.sep⟩
+  rw [WP.seq_iff]
+  refine WP.mono (dispatch_ok hin1 hashes 0 rfl (Nat.zero_le _)) fun t2 ⟨fr, rt, res⟩ => ?_
+  refine wp_mov (op2_reg _ _) fun t3 u3 => WP.block_nil ⟨?_, ?_, ?_, ?_⟩
+  · rw [u3.gpr, rt.gpr _ (by decide), u1.gpr]
+  · rw [u1.mem, State.callEntry_mem] at fr; rw [u3.mem]; exact fr
+  · refine ⟨fun r hr => ?_, by rw [u3.rd, rt.rd, u1.rd]; rfl, by rw [u3.wr, rt.wr, u1.wr]; rfl,
+      by rw [u3.sp, rt.sp, u1.sp]; rfl⟩
+    obtain h1 : r ∉ [Reg.r0, .r1, .r2, .r3, .lr] := fun h => hr (by
+      simp only [List.mem_cons, List.not_mem_nil, or_false] at h
+      rcases h with rfl | rfl | rfl | rfl | rfl <;> decide)
+    obtain h2 : r ∉ [Reg.r12, .lr] := fun h => hr (by
+      simp only [List.mem_cons, List.not_mem_nil, or_false] at h
+      rcases h with rfl | rfl <;> decide)
+    obtain h3 : r ≠ .lr := fun h => hr (by rw [h]; decide)
+    rw [u3.other r h3, rt.gpr r h1, g r h2]
+  · rw [u1.mem, State.callEntry_mem] at res
+    revert res
+    cases encOut id.toNat (Spec.Rsa.bytesAt s.mem (State.addr src) dl) k with
+    | none => exact fun h => by rw [u3.other _ (by decide)]; exact h
+    | some em => exact fun h => ⟨by rw [u3.other _ (by decide)]; exact h.1, by rw [u3.mem]; exact h.2⟩
 
 end
 
