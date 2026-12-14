@@ -843,10 +843,6 @@ pub(crate) mod vg_mlkem768_encaps_h_body_avx512;
 pub(crate) mod vg_mlkem768_encaps_h_body_vbmi2;
 
 #[rustfmt::skip]
-#[path = "internal/vg_mlkem768_encrypt_mul.rs"]
-pub(crate) mod vg_mlkem768_encrypt_mul;
-
-#[rustfmt::skip]
 #[path = "internal/vg_mlkem768_keygen_body.rs"]
 pub(crate) mod vg_mlkem768_keygen_body;
 

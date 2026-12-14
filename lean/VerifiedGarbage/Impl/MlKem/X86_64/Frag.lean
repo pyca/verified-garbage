@@ -213,7 +213,7 @@ structure Arith extends Prims where
   /-- The code `vg_mlkem*_{keygen,encrypt,decrypt}_mul` inline, and the suffix of their names. -/
   bodies : Bodies
   sfx : String
-  /-- `vg_mlkem*_encrypt_mul` and `vg_mlkem*_decrypt_mul` of rank `k`. -/
+  /-- `vg_mlkem_encrypt_mul` and `vg_mlkem_decrypt_mul`, of the rank `k` they are given. -/
   encMul : Nat → Prog isa
   decMul : Nat → Prog isa
 
@@ -228,7 +228,7 @@ def Arith.sse : Arith where
   cbd16 := cbd2_16
   bodies := .sse
   sfx := ""
-  encMul := encryptMul .sse
+  encMul := fun _ => encryptMul .sse
   decMul := fun _ => decryptMul .sse
 
 /-- The baseline, but for `vg_mlkem16_cbd2_avx2`: what the implementations

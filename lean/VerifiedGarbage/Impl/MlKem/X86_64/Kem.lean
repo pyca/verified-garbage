@@ -95,10 +95,11 @@ def decMulAt (A : Arith) (w s u z : Ptr) : Prog isa :=
 /-- `NTT⁻¹(Â^⊺ ∘ NTT(y))` and `NTT⁻¹(t̂^⊺ ∘ NTT(y))` to the `k + 1`
 polynomials from `u`, for the `k²` polynomials of `Â` from `a` and the `k`
 of `t̂` from `t` and of `y` from `y`, with the working space `z` (4096
-bytes): `vg_mlkem*_encrypt_mul`, with the arithmetic of `A`. -/
+bytes): `vg_mlkem_encrypt_mul` of rank `k` (in `r9`), with the arithmetic of `A`. -/
 def encMulAt (A : Arith) (u a t y z : Ptr) : Prog isa :=
-  .seq (.block (lea .rdi u ++ lea .rsi a ++ lea .rdx t ++ lea .rcx y ++ lea .r8 z))
-    (.call (L.p.fn "encrypt_mul" ++ A.sfx) (A.encMul L.k))
+  .seq (.block (lea .rdi u ++ lea .rsi a ++ lea .rdx t ++ lea .rcx y ++ lea .r8 z ++
+      [.mov32 .r9 (.imm (BitVec.ofNat 32 L.k))]))
+    (.call ("vg_mlkem_encrypt_mul" ++ A.sfx) (A.encMul L.k))
 
 /-- `ŝ = NTT(s)` in place and `t̂ = Â ∘ ŝ + NTT(e)` to the `k` polynomials
 from `t`, for the `k` polynomials of `s` from `s` and of `e` from `e` and

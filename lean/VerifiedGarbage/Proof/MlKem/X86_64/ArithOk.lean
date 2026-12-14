@@ -100,13 +100,18 @@ structure ArithOk (A : Arith) : Prop extends PrimsOk A.toPrims where
   cbd : CalleeOk cbd2K A.cbd
   cbd16 : CalleeOk Cbd16.cbd2_16K A.cbd16
   dm : ∀ k, k = 3 ∨ k = 4 → CalleeOk (decMulRK k) (A.decMul k)
-  em : ∀ k, k = 3 ∨ k = 4 → CalleeOk (encMulK k) (A.encMul k)
+  em : ∀ k, k = 3 ∨ k = 4 → CalleeOk (encMulRK k) (A.encMul k)
   km : ∀ k, k = 3 ∨ k = 4 → CalleeOk (kgMulK k) (keygenMul A.bodies k)
 
 /-- The facts about the code of `vg_mlkem_decrypt_mul`, which is the same for every rank. -/
 theorem decMulSse_nosp : NoSp (decryptMul .sse) := nosp_of (by lit_decide)
 theorem decMulSse_depth : (decryptMul .sse).depth = 0 := by lit_decide
 theorem decMulSse_sp : (decryptMul .sse).all (fun i => !isa.writesSp i) = true := Code.all_of_spTest (by lit_decide)
+
+/-- The same for `vg_mlkem_encrypt_mul`. -/
+theorem encMulSse_nosp : NoSp (encryptMul .sse) := nosp_of (by lit_decide)
+theorem encMulSse_depth : (encryptMul .sse).depth = 0 := by lit_decide
+theorem encMulSse_sp : (encryptMul .sse).all (fun i => !isa.writesSp i) = true := Code.all_of_spTest (by lit_decide)
 
 theorem ArithOk.sse : ArithOk .sse where
   nttInv := ⟨nttInv_correct, nttInv_ct, nosp_of (by lit_decide), by lit_decide, by lit_decide,
@@ -124,12 +129,7 @@ theorem ArithOk.sse : ArithOk .sse where
   enc12 := ⟨encode12_correct, encode12_ct, nosp_of (by lit_decide), by lit_decide, by lit_decide,
     Code.all_of_spTest (by lit_decide)⟩
   dm k hk := ⟨decMulSse_correct hk, decMulSse_ct k, decMulSse_nosp, decMulSse_depth, decMulSse_ctl, decMulSse_sp⟩
-  em k hk := by
-    rcases hk with rfl | rfl
-    · exact ⟨encMulSse3_correct, encMulSse3_ct, nosp_of (by lit_decide), by lit_decide, encMulSse3_ctl,
-        Code.all_of_spTest (by lit_decide)⟩
-    · exact ⟨encMulSse4_correct, encMulSse4_ct, nosp_of (by lit_decide), by lit_decide, encMulSse4_ctl,
-        Code.all_of_spTest (by lit_decide)⟩
+  em k hk := ⟨encMulSse_correct hk, encMulSse_ct k, encMulSse_nosp, encMulSse_depth, encMulSse_ctl, encMulSse_sp⟩
   km k hk := by
     rcases hk with rfl | rfl
     · exact ⟨kgMulSse3_correct, kgMulSse3_ct, nosp_of (by lit_decide), by lit_decide, kgMulSse3_ctl,
@@ -167,11 +167,11 @@ theorem ArithOk.dm_ctl {A : Arith} (hA : ArithOk A) {n : String} {k : Nat} (hk :
 theorem ArithOk.dm_sp {A : Arith} (hA : ArithOk A) {n : String} {k : Nat} (hk : k = 3 ∨ k = 4 := by decide) :
     (Code.call n (A.decMul k) : Prog isa).all (fun i => !isa.writesSp i) = true := (hA.dm k hk).sp
 
-/-- A call of `vg_mlkem*_encrypt_mul` keeps MXCSR's control bits. -/
+/-- A call of `vg_mlkem_encrypt_mul` keeps MXCSR's control bits. -/
 theorem ArithOk.em_ctl {A : Arith} (hA : ArithOk A) {n : String} {k : Nat} (hk : k = 3 ∨ k = 4 := by decide) :
     ctlOk (.call n (A.encMul k)) = true := (hA.em k hk).ctl
 
-/-- A call of `vg_mlkem*_encrypt_mul` never writes the stack pointer. -/
+/-- A call of `vg_mlkem_encrypt_mul` never writes the stack pointer. -/
 theorem ArithOk.em_sp {A : Arith} (hA : ArithOk A) {n : String} {k : Nat} (hk : k = 3 ∨ k = 4 := by decide) :
     (Code.call n (A.encMul k) : Prog isa).all (fun i => !isa.writesSp i) = true := (hA.em k hk).sp
 

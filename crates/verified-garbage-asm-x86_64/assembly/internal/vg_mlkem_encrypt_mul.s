@@ -1,10 +1,10 @@
-// The functions of `src/internal/vg_mlkem1024_encrypt_mul.rs` of `verified-garbage-asm-x86_64`, as text: generated from
+// The functions of `src/internal/vg_mlkem_encrypt_mul.rs` of `verified-garbage-asm-x86_64`, as text: generated from
 // Lean (`lean/VerifiedGarbage/TCB/Rust.lean`) with them, and not compiled.
 // Each instruction the printer encodes is here as its text, and in
 // `src/` as its machine code, which `lean/VerifiedGarbage/TCB/<ISA>/Encode.lean`
 // gives.
 
-vg_mlkem1024_encrypt_mul:
+vg_mlkem_encrypt_mul:
 	mov QWORD PTR [r8+3072], rbp
 	mov QWORD PTR [r8+3080], r12
 	mov QWORD PTR [r8+3088], r13
@@ -16,19 +16,17 @@ vg_mlkem1024_encrypt_mul:
 	mov r12, rsi
 	mov r13, rcx
 	mov r15, rdx
-	mov r14d, 1024
+	mov r14, r9
+	shl r14, 8
+	add r14, r9
+	shl r14, 8
 	mov rcx, rbx
-	mov rdi, rbp
-	add rdi, 0
-	pxor xmm0, xmm0
-	mov ecx, 64
+	mov rax, r14
+	shr rax, 16
+	add rax, 1
+	add r14, rax
 20:
-	movdqu XMMWORD PTR [rdi], xmm0
-	add rdi, 16
-	sub rcx, 1
-	jne 20b
 	mov rdi, rbp
-	add rdi, 1024
 	pxor xmm0, xmm0
 	mov ecx, 64
 21:
@@ -36,34 +34,16 @@ vg_mlkem1024_encrypt_mul:
 	add rdi, 16
 	sub rcx, 1
 	jne 21b
-	mov rdi, rbp
-	add rdi, 2048
-	pxor xmm0, xmm0
-	mov ecx, 64
+	add rbp, 1024
+	sub r14, 1
+	test r14, 255
+	jne 20b
+	mov rax, r14
+	shr rax, 16
+	add rax, 1
+	shl rax, 10
+	sub rbp, rax
 22:
-	movdqu XMMWORD PTR [rdi], xmm0
-	add rdi, 16
-	sub rcx, 1
-	jne 22b
-	mov rdi, rbp
-	add rdi, 3072
-	pxor xmm0, xmm0
-	mov ecx, 64
-23:
-	movdqu XMMWORD PTR [rdi], xmm0
-	add rdi, 16
-	sub rcx, 1
-	jne 23b
-	mov rdi, rbp
-	add rdi, 4096
-	pxor xmm0, xmm0
-	mov ecx, 64
-24:
-	movdqu XMMWORD PTR [rdi], xmm0
-	add rdi, 16
-	sub rcx, 1
-	jne 24b
-25:
 	mov rdi, r13
 	mov rsi, rbx
 	mov r10, rbx
@@ -142,7 +122,7 @@ vg_mlkem1024_encrypt_mul:
 	mov rdx, rsi
 	add rdx, 256
 	mov ecx, 32
-26:
+23:
 	movdqu xmm0, XMMWORD PTR [r9]
 	movdqu xmm1, XMMWORD PTR [r9+16]
 	packssdw xmm0, xmm1
@@ -150,19 +130,19 @@ vg_mlkem1024_encrypt_mul:
 	add r9, 32
 	add rdx, 16
 	sub rcx, 1
-	jne 26b
+	jne 23b
 	mov rdx, rsi
 	add rdx, 256
 	mov r8, rsi
 	add r8, 2
 	mov eax, 1
-27:
+24:
 	movdqu xmm13, XMMWORD PTR [r8]
 	punpcklwd xmm13, xmm13
 	pshufd xmm13, xmm13, 0
 	add r8, 2
 	mov ecx, 16
-28:
+25:
 	movdqu xmm0, XMMWORD PTR [rdx]
 	movdqu xmm1, XMMWORD PTR [rdx+256]
 	movdqa xmm2, xmm1
@@ -191,22 +171,22 @@ vg_mlkem1024_encrypt_mul:
 	movdqu XMMWORD PTR [rdx+256], xmm3
 	add rdx, 16
 	sub rcx, 1
-	jne 28b
+	jne 25b
 	add rdx, 256
 	sub rax, 1
-	jne 27b
+	jne 24b
 	mov rdx, rsi
 	add rdx, 256
 	mov r8, rsi
 	add r8, 4
 	mov eax, 2
-29:
+26:
 	movdqu xmm13, XMMWORD PTR [r8]
 	punpcklwd xmm13, xmm13
 	pshufd xmm13, xmm13, 0
 	add r8, 2
 	mov ecx, 8
-210:
+27:
 	movdqu xmm0, XMMWORD PTR [rdx]
 	movdqu xmm1, XMMWORD PTR [rdx+128]
 	movdqa xmm2, xmm1
@@ -235,22 +215,22 @@ vg_mlkem1024_encrypt_mul:
 	movdqu XMMWORD PTR [rdx+128], xmm3
 	add rdx, 16
 	sub rcx, 1
-	jne 210b
+	jne 27b
 	add rdx, 128
 	sub rax, 1
-	jne 29b
+	jne 26b
 	mov rdx, rsi
 	add rdx, 256
 	mov r8, rsi
 	add r8, 8
 	mov eax, 4
-211:
+28:
 	movdqu xmm13, XMMWORD PTR [r8]
 	punpcklwd xmm13, xmm13
 	pshufd xmm13, xmm13, 0
 	add r8, 2
 	mov ecx, 4
-212:
+29:
 	movdqu xmm0, XMMWORD PTR [rdx]
 	movdqu xmm1, XMMWORD PTR [rdx+64]
 	movdqa xmm2, xmm1
@@ -279,22 +259,22 @@ vg_mlkem1024_encrypt_mul:
 	movdqu XMMWORD PTR [rdx+64], xmm3
 	add rdx, 16
 	sub rcx, 1
-	jne 212b
+	jne 29b
 	add rdx, 64
 	sub rax, 1
-	jne 211b
+	jne 28b
 	mov rdx, rsi
 	add rdx, 256
 	mov r8, rsi
 	add r8, 16
 	mov eax, 8
-213:
+210:
 	movdqu xmm13, XMMWORD PTR [r8]
 	punpcklwd xmm13, xmm13
 	pshufd xmm13, xmm13, 0
 	add r8, 2
 	mov ecx, 2
-214:
+211:
 	movdqu xmm0, XMMWORD PTR [rdx]
 	movdqu xmm1, XMMWORD PTR [rdx+32]
 	movdqa xmm2, xmm1
@@ -323,22 +303,22 @@ vg_mlkem1024_encrypt_mul:
 	movdqu XMMWORD PTR [rdx+32], xmm3
 	add rdx, 16
 	sub rcx, 1
-	jne 214b
+	jne 211b
 	add rdx, 32
 	sub rax, 1
-	jne 213b
+	jne 210b
 	mov rdx, rsi
 	add rdx, 256
 	mov r8, rsi
 	add r8, 32
 	mov eax, 16
-215:
+212:
 	movdqu xmm13, XMMWORD PTR [r8]
 	punpcklwd xmm13, xmm13
 	pshufd xmm13, xmm13, 0
 	add r8, 2
 	mov ecx, 1
-216:
+213:
 	movdqu xmm0, XMMWORD PTR [rdx]
 	movdqu xmm1, XMMWORD PTR [rdx+16]
 	movdqa xmm2, xmm1
@@ -367,16 +347,16 @@ vg_mlkem1024_encrypt_mul:
 	movdqu XMMWORD PTR [rdx+16], xmm3
 	add rdx, 16
 	sub rcx, 1
-	jne 216b
+	jne 213b
 	add rdx, 16
 	sub rax, 1
-	jne 215b
+	jne 212b
 	mov rdx, rsi
 	add rdx, 256
 	mov r8, rsi
 	add r8, 64
 	mov ecx, 16
-217:
+214:
 	movdqu xmm0, XMMWORD PTR [rdx]
 	movdqu xmm1, XMMWORD PTR [rdx+16]
 	movdqu xmm13, XMMWORD PTR [r8]
@@ -416,13 +396,13 @@ vg_mlkem1024_encrypt_mul:
 	movdqu XMMWORD PTR [rdx+16], xmm1
 	add rdx, 32
 	sub rcx, 1
-	jne 217b
+	jne 214b
 	mov rdx, rsi
 	add rdx, 256
 	mov r8, rsi
 	add r8, 128
 	mov ecx, 16
-218:
+215:
 	movdqu xmm0, XMMWORD PTR [rdx]
 	movdqu xmm2, XMMWORD PTR [rdx+16]
 	movdqu xmm13, XMMWORD PTR [r8]
@@ -463,14 +443,14 @@ vg_mlkem1024_encrypt_mul:
 	movdqu XMMWORD PTR [rdx+16], xmm1
 	add rdx, 32
 	sub rcx, 1
-	jne 218b
+	jne 215b
 	mov rdi, r10
 	mov r9, rdi
 	mov rdx, rsi
 	add rdx, 256
 	pxor xmm4, xmm4
 	mov ecx, 32
-219:
+216:
 	movdqu xmm0, XMMWORD PTR [rdx]
 	movdqa xmm1, xmm0
 	punpcklwd xmm0, xmm4
@@ -480,9 +460,11 @@ vg_mlkem1024_encrypt_mul:
 	add r9, 32
 	add rdx, 16
 	sub rcx, 1
-	jne 219b
-	add r14, 4
-220:
+	jne 216b
+	mov rax, r14
+	shr rax, 16
+	add r14, rax
+217:
 	mov rdi, rbp
 	add rdi, 0
 	mov rsi, r12
@@ -567,7 +549,7 @@ vg_mlkem1024_encrypt_mul:
 	pshufd xmm12, xmm12, 0
 	mov r8, r10
 	mov ecx, 16
-221:
+218:
 	movdqu xmm0, XMMWORD PTR [rsi]
 	movdqu xmm1, XMMWORD PTR [rsi+16]
 	movdqu xmm2, XMMWORD PTR [rsi+32]
@@ -675,7 +657,7 @@ vg_mlkem1024_encrypt_mul:
 	add rdi, 64
 	add r8, 16
 	sub rcx, 1
-	jne 221b
+	jne 218b
 	mov rdi, rbp
 	add rdi, 0
 	mov rsi, rbx
@@ -684,7 +666,7 @@ vg_mlkem1024_encrypt_mul:
 	movq xmm15, rax
 	pshufd xmm15, xmm15, 0
 	mov ecx, 64
-222:
+219:
 	movdqu xmm0, XMMWORD PTR [rdi]
 	movdqu xmm1, XMMWORD PTR [rsi]
 	paddd xmm0, xmm1
@@ -697,12 +679,12 @@ vg_mlkem1024_encrypt_mul:
 	add rdi, 16
 	add rsi, 16
 	sub rcx, 1
-	jne 222b
+	jne 219b
 	add rbp, 1024
 	add r12, 1024
 	sub r14, 1
 	test r14, 255
-	jne 220b
+	jne 217b
 	mov rdi, rbp
 	add rdi, 0
 	mov rsi, r15
@@ -787,7 +769,7 @@ vg_mlkem1024_encrypt_mul:
 	pshufd xmm12, xmm12, 0
 	mov r8, r10
 	mov ecx, 16
-223:
+220:
 	movdqu xmm0, XMMWORD PTR [rsi]
 	movdqu xmm1, XMMWORD PTR [rsi+16]
 	movdqu xmm2, XMMWORD PTR [rsi+32]
@@ -895,7 +877,7 @@ vg_mlkem1024_encrypt_mul:
 	add rdi, 64
 	add r8, 16
 	sub rcx, 1
-	jne 223b
+	jne 220b
 	mov rdi, rbp
 	add rdi, 0
 	mov rsi, rbx
@@ -904,7 +886,7 @@ vg_mlkem1024_encrypt_mul:
 	movq xmm15, rax
 	pshufd xmm15, xmm15, 0
 	mov ecx, 64
-224:
+221:
 	movdqu xmm0, XMMWORD PTR [rdi]
 	movdqu xmm1, XMMWORD PTR [rsi]
 	paddd xmm0, xmm1
@@ -917,14 +899,23 @@ vg_mlkem1024_encrypt_mul:
 	add rdi, 16
 	add rsi, 16
 	sub rcx, 1
-	jne 224b
-	sub rbp, 4096
+	jne 221b
+	mov rax, r14
+	shr rax, 16
+	shl rax, 10
+	sub rbp, rax
 	add r13, 1024
 	add r15, 1024
 	sub r14, 256
-	jne 25b
-	mov r15d, 5
-225:
+	mov rax, r14
+	shr rax, 16
+	shl rax, 16
+	cmp r14, rax
+	jne 22b
+	mov r15, r14
+	shr r15, 16
+	add r15, 1
+222:
 	mov rdi, rbp
 	mov rsi, rbx
 	movabs r9, 510045414021073133
@@ -1001,7 +992,7 @@ vg_mlkem1024_encrypt_mul:
 	mov rdx, rsi
 	add rdx, 256
 	mov ecx, 32
-226:
+223:
 	movdqu xmm0, XMMWORD PTR [r9]
 	movdqu xmm1, XMMWORD PTR [r9+16]
 	packssdw xmm0, xmm1
@@ -1009,13 +1000,13 @@ vg_mlkem1024_encrypt_mul:
 	add r9, 32
 	add rdx, 16
 	sub rcx, 1
-	jne 226b
+	jne 223b
 	mov rdx, rsi
 	add rdx, 256
 	mov r8, rsi
 	add r8, 248
 	mov ecx, 16
-227:
+224:
 	movdqu xmm0, XMMWORD PTR [rdx]
 	movdqu xmm2, XMMWORD PTR [rdx+16]
 	movdqu xmm13, XMMWORD PTR [r8]
@@ -1052,13 +1043,13 @@ vg_mlkem1024_encrypt_mul:
 	movdqu XMMWORD PTR [rdx+16], xmm1
 	add rdx, 32
 	sub rcx, 1
-	jne 227b
+	jne 224b
 	mov rdx, rsi
 	add rdx, 256
 	mov r8, rsi
 	add r8, 124
 	mov ecx, 16
-228:
+225:
 	movdqu xmm0, XMMWORD PTR [rdx]
 	movdqu xmm1, XMMWORD PTR [rdx+16]
 	movdqu xmm13, XMMWORD PTR [r8]
@@ -1094,19 +1085,19 @@ vg_mlkem1024_encrypt_mul:
 	movdqu XMMWORD PTR [rdx+16], xmm1
 	add rdx, 32
 	sub rcx, 1
-	jne 228b
+	jne 225b
 	mov rdx, rsi
 	add rdx, 256
 	mov r8, rsi
 	add r8, 62
 	mov eax, 16
-229:
+226:
 	movdqu xmm13, XMMWORD PTR [r8]
 	punpcklwd xmm13, xmm13
 	pshufd xmm13, xmm13, 0
 	add r8, -2
 	mov ecx, 1
-230:
+227:
 	movdqu xmm0, XMMWORD PTR [rdx]
 	movdqu xmm1, XMMWORD PTR [rdx+16]
 	movdqa xmm3, xmm1
@@ -1131,22 +1122,22 @@ vg_mlkem1024_encrypt_mul:
 	movdqu XMMWORD PTR [rdx+16], xmm3
 	add rdx, 16
 	sub rcx, 1
-	jne 230b
+	jne 227b
 	add rdx, 16
 	sub rax, 1
-	jne 229b
+	jne 226b
 	mov rdx, rsi
 	add rdx, 256
 	mov r8, rsi
 	add r8, 30
 	mov eax, 8
-231:
+228:
 	movdqu xmm13, XMMWORD PTR [r8]
 	punpcklwd xmm13, xmm13
 	pshufd xmm13, xmm13, 0
 	add r8, -2
 	mov ecx, 2
-232:
+229:
 	movdqu xmm0, XMMWORD PTR [rdx]
 	movdqu xmm1, XMMWORD PTR [rdx+32]
 	movdqa xmm3, xmm1
@@ -1171,22 +1162,22 @@ vg_mlkem1024_encrypt_mul:
 	movdqu XMMWORD PTR [rdx+32], xmm3
 	add rdx, 16
 	sub rcx, 1
-	jne 232b
+	jne 229b
 	add rdx, 32
 	sub rax, 1
-	jne 231b
+	jne 228b
 	mov rdx, rsi
 	add rdx, 256
 	mov r8, rsi
 	add r8, 14
 	mov eax, 4
-233:
+230:
 	movdqu xmm13, XMMWORD PTR [r8]
 	punpcklwd xmm13, xmm13
 	pshufd xmm13, xmm13, 0
 	add r8, -2
 	mov ecx, 4
-234:
+231:
 	movdqu xmm0, XMMWORD PTR [rdx]
 	movdqu xmm1, XMMWORD PTR [rdx+64]
 	movdqa xmm3, xmm1
@@ -1211,22 +1202,22 @@ vg_mlkem1024_encrypt_mul:
 	movdqu XMMWORD PTR [rdx+64], xmm3
 	add rdx, 16
 	sub rcx, 1
-	jne 234b
+	jne 231b
 	add rdx, 64
 	sub rax, 1
-	jne 233b
+	jne 230b
 	mov rdx, rsi
 	add rdx, 256
 	mov r8, rsi
 	add r8, 6
 	mov eax, 2
-235:
+232:
 	movdqu xmm13, XMMWORD PTR [r8]
 	punpcklwd xmm13, xmm13
 	pshufd xmm13, xmm13, 0
 	add r8, -2
 	mov ecx, 8
-236:
+233:
 	movdqu xmm0, XMMWORD PTR [rdx]
 	movdqu xmm1, XMMWORD PTR [rdx+128]
 	movdqa xmm3, xmm1
@@ -1251,22 +1242,22 @@ vg_mlkem1024_encrypt_mul:
 	movdqu XMMWORD PTR [rdx+128], xmm3
 	add rdx, 16
 	sub rcx, 1
-	jne 236b
+	jne 233b
 	add rdx, 128
 	sub rax, 1
-	jne 235b
+	jne 232b
 	mov rdx, rsi
 	add rdx, 256
 	mov r8, rsi
 	add r8, 2
 	mov eax, 1
-237:
+234:
 	movdqu xmm13, XMMWORD PTR [r8]
 	punpcklwd xmm13, xmm13
 	pshufd xmm13, xmm13, 0
 	add r8, -2
 	mov ecx, 16
-238:
+235:
 	movdqu xmm0, XMMWORD PTR [rdx]
 	movdqu xmm1, XMMWORD PTR [rdx+256]
 	movdqa xmm3, xmm1
@@ -1291,17 +1282,17 @@ vg_mlkem1024_encrypt_mul:
 	movdqu XMMWORD PTR [rdx+256], xmm3
 	add rdx, 16
 	sub rcx, 1
-	jne 238b
+	jne 235b
 	add rdx, 256
 	sub rax, 1
-	jne 237b
+	jne 234b
 	mov rdx, rsi
 	add rdx, 256
 	mov eax, 33554944
 	movq xmm13, rax
 	pshufd xmm13, xmm13, 0
 	mov ecx, 32
-239:
+236:
 	movdqu xmm3, XMMWORD PTR [rdx]
 	movdqa xmm2, xmm3
 	pmullw xmm2, xmm13
@@ -1316,13 +1307,13 @@ vg_mlkem1024_encrypt_mul:
 	movdqu XMMWORD PTR [rdx], xmm3
 	add rdx, 16
 	sub rcx, 1
-	jne 239b
+	jne 236b
 	mov r9, rdi
 	mov rdx, rsi
 	add rdx, 256
 	pxor xmm4, xmm4
 	mov ecx, 32
-240:
+237:
 	movdqu xmm0, XMMWORD PTR [rdx]
 	movdqa xmm1, xmm0
 	punpcklwd xmm0, xmm4
@@ -1332,10 +1323,10 @@ vg_mlkem1024_encrypt_mul:
 	add r9, 32
 	add rdx, 16
 	sub rcx, 1
-	jne 240b
+	jne 237b
 	add rbp, 1024
 	sub r15, 1
-	jne 225b
+	jne 222b
 	mov rbp, QWORD PTR [rbx+3072]
 	mov r12, QWORD PTR [rbx+3080]
 	mov r13, QWORD PTR [rbx+3088]

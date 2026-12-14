@@ -821,7 +821,8 @@ vg_mlkem768_encaps_body:
 	add rcx, 4096
 	mov r8, rbx
 	add r8, 25600
-	call {vg_mlkem768_encrypt_mul}
+	mov r9d, 3
+	call {vg_mlkem_encrypt_mul}
 	mov rdi, rbx
 	add rdi, 24960
 	mov rsi, rbx

@@ -154,17 +154,21 @@ def innerStep (B : Bodies) : Prog isa :=
     (.block [.alu .add .rbp (.imm 1024), .alu .add .r12 (.imm 1024), .alu .sub .r14 (.imm 1),
       .alu .test .r14 (.imm 255)])
 
+/-- `rax = k`, from the bits of `r14` from 16 on. -/
+def kOf : List Instr := [.mov .rax (.reg .r14), .shift .shr .rax 16]
+
 /-- The terms `j`: `ŷ[j] = NTT(y[j])` to `scratch + 1024`, those of the `k`
-sums of `Â^⊺ ∘ ŷ`, counted in the low byte of `r14` (whose bits from 8 on
-count the outer loop), which leaves `rbp` at the accumulator of the last sum
-and `r12` at the next row of `Â`, and that of `t̂^⊺ ∘ ŷ` (`t̂[j]` at `r15`);
-then the next `j`. -/
-def termE (B : Bodies) (k : Nat) : Prog isa :=
+sums of `Â^⊺ ∘ ŷ`, counted in the low byte of `r14` (whose bits from 8 to 15
+count the outer loop, and from 16 on hold `k`), which leaves `rbp` at the
+accumulator of the last sum and `r12` at the next row of `Â`, and that of
+`t̂^⊺ ∘ ŷ` (`t̂[j]` at `r15`); then the next `j`. -/
+def termE (B : Bodies) : Prog isa :=
   .seq (.block [.mov .rdi (.reg .r13), .mov .rsi (.reg .rbx), .mov .r10 (.reg .rbx), .alu .add .r10 (.imm 1024)])
-    (.seq B.nttO (.seq (.block [.alu .add .r14 (.imm (BitVec.ofNat 32 k))])
+    (.seq B.nttO (.seq (.block (kOf ++ [.alu .add .r14 (.reg .rax)]))
       (.seq (.loop (innerStep B) .ne) (.seq (prodAcc B [.mov .rsi (.reg .r15)] 0)
-      (.block [.alu .sub .rbp (.imm (BitVec.ofNat 32 (1024 * k))), .alu .add .r13 (.imm 1024),
-        .alu .add .r15 (.imm 1024), .alu .sub .r14 (.imm 256)])))))
+      (.block (kOf ++ [.shift .shl .rax 10, .alu .sub .rbp (.reg .rax), .alu .add .r13 (.imm 1024),
+        .alu .add .r15 (.imm 1024), .alu .sub .r14 (.imm 256)] ++ kOf ++
+        [.shift .shl .rax 16, .alu .cmp .r14 (.reg .rax)]))))))
 
 /-- `NTT⁻¹` of each of the `k + 1` sums. -/
 def invE (B : Bodies) : Prog isa :=
@@ -174,15 +178,18 @@ def invE (B : Bodies) : Prog isa :=
 /-- Save the callee-saved registers through `r8` (`scratch`). -/
 def saveE : List Instr := slots.map fun p => .store (at_ .r8 p.2) p.1
 
-/-- The accumulators of `u[i], …, u[i + n - 1]` (at `rbp + 1024 i`, …) zeroed. -/
-def zeroE (B : Bodies) : Nat → Nat → Prog isa
-  | _, 0 => .block []
-  | i, n + 1 => .seq (.seq (.block [.mov .rdi (.reg .rbp), .alu .add .rdi (.imm (BitVec.ofNat 32 (1024 * i)))])
-    B.zero) (zeroE B (i + 1) n)
+/-- An accumulator zeroed (at `rbp`), then the next: `rbp` past it, and the
+low byte of `r14` counting down. -/
+def zeroStep (B : Bodies) : Prog isa :=
+  .seq (.seq (.block [.mov .rdi (.reg .rbp)]) B.zero)
+    (.block [.alu .add .rbp (.imm 1024), .alu .sub .r14 (.imm 1), .alu .test .r14 (.imm 255)])
 
-/-- The table of the products, and the `k + 1` accumulators zeroed. -/
-def startE (B : Bodies) (k : Nat) : Prog isa :=
-  .seq (.block ([.mov .rcx (.reg .rbx)] ++ B.tab)) (zeroE B 0 (k + 1))
+/-- The table of the products, and the `k + 1` accumulators zeroed (`k` in
+the bits of `r14` from 16 on), `rbp` back at the first. -/
+def startE (B : Bodies) : Prog isa :=
+  .seq (.block ([.mov .rcx (.reg .rbx)] ++ B.tab ++ kOf ++ [.alu .add .rax (.imm 1), .alu .add .r14 (.reg .rax)]))
+    (.seq (.loop (zeroStep B) .ne)
+      (.block (kOf ++ [.alu .add .rax (.imm 1), .shift .shl .rax 10, .alu .sub .rbp (.reg .rax)])))
 
 /-! ### `vg_mlkem*_keygen_mul` -/
 
@@ -346,12 +353,14 @@ def decryptMul (B : Bodies) : Prog isa :=
     (.block restore))
 
 open KpkeMul in
-/-- `vg_mlkem*_encrypt_mul` of rank `k`, with the code of `B`. -/
-def encryptMul (B : Bodies) (k : Nat) : Prog isa :=
+/-- `vg_mlkem_encrypt_mul`, with the code of `B`, of the rank `k` in `r9`:
+`r14 = 65536 k + 256 k` counts the outer loop in its bits from 8 to 15. -/
+def encryptMul (B : Bodies) : Prog isa :=
   .seq (.block (saveE ++ [.mov .rbx (.reg .r8), .mov .rbp (.reg .rdi), .mov .r12 (.reg .rsi), .mov .r13 (.reg .rcx),
-      .mov .r15 (.reg .rdx), .mov32 .r14 (.imm (BitVec.ofNat 32 (256 * k)))]))
-    (.seq (.seq (startE B k) (.seq (.loop (termE B k) .ne)
-      (.seq (.block [.mov32 .r15 (.imm (BitVec.ofNat 32 (k + 1)))]) (.loop (invE B) .ne))))
+      .mov .r15 (.reg .rdx), .mov .r14 (.reg .r9), .shift .shl .r14 8, .alu .add .r14 (.reg .r9),
+      .shift .shl .r14 8]))
+    (.seq (.seq (startE B) (.seq (.loop (termE B) .ne)
+      (.seq (.block [.mov .r15 (.reg .r14), .shift .shr .r15 16, .alu .add .r15 (.imm 1)]) (.loop (invE B) .ne))))
     (.block restore))
 
 end VG.Impl.MlKem.X86_64

@@ -161,8 +161,8 @@ call {vg_mlkem_decode12}
 call {vg_mlkem_decode12}
 .base64 "SInvSIHHgAcAAEiJ3kiBxgAkAAA="
 call {vg_mlkem_decode12}
-.base64 "SInfSIHHAFAAAEiJ3kiBxgAoAABIidpIgcIAHAAASInZSIHBABAAAEmJ2EmBwABkAAA="
-call {vg_mlkem768_encrypt_mul}
+.base64 "SInfSIHHAFAAAEiJ3kiBxgAoAABIidpIgcIAHAAASInZSIHBABAAAEmJ2EmBwABkAABBuQMAAAA="
+call {vg_mlkem_encrypt_mul}
 .base64 "SInfSIHHgGEAAEiJ3kiBxgBMAAA="
 call {vg_mlkem_cbd2}
 .base64 "SInfSIHHAFAAAEiJ3kiBxgBMAAA="
@@ -213,7 +213,7 @@ jne 212b
         vg_mlkem_sample_ntt4 = sym crate::mlkem1024::vg_mlkem_sample_ntt4::vg_mlkem_sample_ntt4,
         vg_mlkem_sample_ntt = sym crate::mlkem1024::vg_mlkem_sample_ntt::vg_mlkem_sample_ntt,
         vg_mlkem_cbd2 = sym crate::mlkem1024::vg_mlkem_cbd2::vg_mlkem_cbd2,
-        vg_mlkem768_encrypt_mul = sym crate::mlkem768::vg_mlkem768_encrypt_mul::vg_mlkem768_encrypt_mul,
+        vg_mlkem_encrypt_mul = sym crate::mlkem1024::vg_mlkem_encrypt_mul::vg_mlkem_encrypt_mul,
         vg_mlkem_add = sym crate::mlkem1024::vg_mlkem_add::vg_mlkem_add,
     )
 }
