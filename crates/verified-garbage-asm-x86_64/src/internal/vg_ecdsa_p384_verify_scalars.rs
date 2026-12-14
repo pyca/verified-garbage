@@ -12,12 +12,6 @@
 pub(crate) unsafe extern "sysv64" fn vg_ecdsa_p384_verify_scalars() {
     core::arch::naked_asm!(
         vg_cfi!(".cfi_startproc"),
-        vg_cfi!(".cfi_undefined 3"),
-        vg_cfi!(".cfi_undefined 6"),
-        vg_cfi!(".cfi_undefined 12"),
-        vg_cfi!(".cfi_undefined 13"),
-        vg_cfi!(".cfi_undefined 14"),
-        vg_cfi!(".cfi_undefined 15"),
         r#".base64 "SIuXEAYAAEgrV3BIi5cYBgAASBtXeEiLlyAGAABIG5eAAAAASIuXKAYAAEgbl4gAAABIi5cwBgAASBuXkAAAAEiLlzgGAABIG5eYAAAASBnASInFSIuXEAYAAEgLlxgGAABIC5cgBgAASAuXKAYAAEgLlzAGAABIC5c4BgAAMclIKdFIGdJIIepIi4eACAAASCHQSImHgAgAAEiLl+AFAABIK1dwSIuX6AUAAEgbV3hIi5fwBQAASBuXgAAAAEiLl/gFAABIG5eIAAAASIuXAAYAAEgbl5AAAABIi5cIBgAASBuXmAAAAEgZwEiJxUiLl+AFAABIC5foBQAASAuX8AUAAEgLl/gFAABIC5cABgAASAuXCAYAADHJSCnRSBnSSCHqSIuHgAgAAEgh0EiJh4AIAABJifS+MAcAALrgBQAAuSACAAA="
 call {vg_p384_mul_mod_n}
 .base64 "TInmww==""#,

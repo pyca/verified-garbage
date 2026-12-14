@@ -6,12 +6,6 @@
 
 vg_brainpoolp224r1_check_point:
 	.cfi_startproc
-	.cfi_undefined 3
-	.cfi_undefined 6
-	.cfi_undefined 12
-	.cfi_undefined 13
-	.cfi_undefined 14
-	.cfi_undefined 15
 	movq xmm0, rbx
 	movq xmm1, rbp
 	movq xmm2, r12

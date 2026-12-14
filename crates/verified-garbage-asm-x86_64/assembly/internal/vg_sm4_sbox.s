@@ -6,12 +6,6 @@
 
 vg_sm4_sbox:
 	.cfi_startproc
-	.cfi_undefined 3
-	.cfi_undefined 6
-	.cfi_undefined 12
-	.cfi_undefined 13
-	.cfi_undefined 14
-	.cfi_undefined 15
 	mov r14, -1
 	mov QWORD PTR [r9], r14
 	mov r14, r10

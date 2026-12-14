@@ -6,12 +6,6 @@
 
 vg_blake2b_finalize_scratch_avx512:
 	.cfi_startproc
-	.cfi_undefined 3
-	.cfi_undefined 6
-	.cfi_undefined 12
-	.cfi_undefined 13
-	.cfi_undefined 14
-	.cfi_undefined 15
 	mov QWORD PTR [rcx+512], rbx
 	mov QWORD PTR [rcx+520], rbp
 	mov QWORD PTR [rcx+528], r12

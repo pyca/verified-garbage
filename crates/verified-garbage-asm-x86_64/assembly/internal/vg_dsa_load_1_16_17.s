@@ -6,10 +6,6 @@
 
 vg_dsa_load_1_16_17:
 	.cfi_startproc
-	.cfi_undefined 3
-	.cfi_undefined 6
-	.cfi_undefined 12
-	.cfi_undefined 14
 	mov r8, QWORD PTR [rdi+72]
 	mov r12, QWORD PTR [rdi+48]
 	xor eax, eax

@@ -12,12 +12,6 @@
 pub(crate) unsafe extern "sysv64" fn vg_rsa_private_crt_precomputed_ifma512() {
     core::arch::naked_asm!(
         vg_cfi!(".cfi_startproc"),
-        vg_cfi!(".cfi_undefined 3"),
-        vg_cfi!(".cfi_undefined 6"),
-        vg_cfi!(".cfi_undefined 12"),
-        vg_cfi!(".cfi_undefined 13"),
-        vg_cfi!(".cfi_undefined 14"),
-        vg_cfi!(".cfi_undefined 15"),
         r#".base64 "TItcJFhJiRtJiWsITYljEE2JaxhNiXMgTYl7KEmJu4AAAABJiZOIAAAASYmLkAAAAE2Jg6gAAABIi0QkCEmJg5gAAABIi0QkEEmJg6AAAABIi0QkGEmJg7gAAABIi0QkIEmJg8AAAABIi0QkKEmJg8gAAABIi0QkOEmJg9gAAABIi0QkSEmJg+AAAABMid9Ii5eIAAAASIuPkAAAAA+2AkiD+AFIGe0PtkQK/0iD4AFIg/gBSBn2SAn1SInOSIPuQEjBzjgPtgJIAcZIgf6AAAAASBn2SAn1SIXt"
 jne 20f
 .base64 "SIuPkAAAAEmJzEmDxAdJwewDTIlnMEyJ4EiDwAJIAcBIAcBIAcBIifpIgcIAAQAASIlXQEgBwkiJV0hIAcJIiVdQSAHCSIlXWEgBwkiJV2BIAcJIiVdoSAHCSIlXcEgBwkiJV3hIAcJIi7eIAAAASItfQDHASInKSYn2"

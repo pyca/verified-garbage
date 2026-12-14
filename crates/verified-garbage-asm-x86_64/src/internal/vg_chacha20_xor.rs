@@ -12,12 +12,6 @@
 pub(crate) unsafe extern "sysv64" fn vg_chacha20_xor() {
     core::arch::naked_asm!(
         vg_cfi!(".cfi_startproc"),
-        vg_cfi!(".cfi_undefined 3"),
-        vg_cfi!(".cfi_undefined 6"),
-        vg_cfi!(".cfi_undefined 12"),
-        vg_cfi!(".cfi_undefined 13"),
-        vg_cfi!(".cfi_undefined 14"),
-        vg_cfi!(".cfi_undefined 15"),
         r#".base64 "SImZAAEAAEiJqQgBAABMiaEQAQAATImpGAEAAEiJ+0iJ9UmJ1E2JxUiJzk2F5A=="
 je 20f
 21:

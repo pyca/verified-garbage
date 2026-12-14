@@ -12,11 +12,6 @@
 pub(crate) unsafe extern "sysv64" fn vg_rsa_divide_2_3_9_8() {
     core::arch::naked_asm!(
         vg_cfi!(".cfi_startproc"),
-        vg_cfi!(".cfi_undefined 3"),
-        vg_cfi!(".cfi_undefined 6"),
-        vg_cfi!(".cfi_undefined 12"),
-        vg_cfi!(".cfi_undefined 13"),
-        vg_cfi!(".cfi_undefined 14"),
         r#"20:
 .base64 "Me1MictIAdtIAftIgcMAAQAARTH2"
 21:

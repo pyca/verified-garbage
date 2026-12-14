@@ -6,8 +6,6 @@
 
 vg_rsa_load_be:
 	.cfi_startproc
-	.cfi_undefined 6
-	.cfi_undefined 14
 	xor eax, eax
 	mov rdx, rcx
 	mov r14, rsi

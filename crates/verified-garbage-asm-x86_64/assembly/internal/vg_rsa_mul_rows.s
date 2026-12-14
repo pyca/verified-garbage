@@ -6,9 +6,6 @@
 
 vg_rsa_mul_rows:
 	.cfi_startproc
-	.cfi_undefined 6
-	.cfi_undefined 13
-	.cfi_undefined 14
 	xor r13d, r13d
 20:
 	mov rcx, QWORD PTR [r11+r13*8]

@@ -6,11 +6,6 @@
 
 vg_p256_comb_dbl_adx:
 	.cfi_startproc
-	.cfi_undefined 6
-	.cfi_undefined 12
-	.cfi_undefined 13
-	.cfi_undefined 14
-	.cfi_undefined 15
 	mov r8, QWORD PTR [rdi+544]
 	mov r9, QWORD PTR [rdi+552]
 	mov r10, QWORD PTR [rdi+560]

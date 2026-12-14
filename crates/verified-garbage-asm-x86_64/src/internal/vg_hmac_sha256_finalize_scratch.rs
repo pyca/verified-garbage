@@ -12,12 +12,6 @@
 pub(crate) unsafe extern "sysv64" fn vg_hmac_sha256_finalize_scratch() {
     core::arch::naked_asm!(
         vg_cfi!(".cfi_startproc"),
-        vg_cfi!(".cfi_undefined 3"),
-        vg_cfi!(".cfi_undefined 6"),
-        vg_cfi!(".cfi_undefined 12"),
-        vg_cfi!(".cfi_undefined 13"),
-        vg_cfi!(".cfi_undefined 14"),
-        vg_cfi!(".cfi_undefined 15"),
         r#".base64 "SYmYoAAAAEmJqKgAAABNiaCwAAAATYmouAAAAE2JsMAAAABNibjIAAAASIn7SYn0SYnNTYnHSInWTIn6SIHC0AAAAEyJ+Q=="
 call {vg_sha256_finalize_scratch}
 .base64 "QYsEJIkDQYtEJASJQwRBi0QkCIlDCEGLRCQMiUMMQYtEJBCJQxBBi0QkFIlDFEGLRCQYiUMYQYtEJByJQxxBi4fQAAAAiUMgQYuH1AAAAIlDJEGLh9gAAACJQyhBi4fcAAAAiUMsQYuH4AAAAIlDMEGLh+QAAACJQzRBi4foAAAAiUM4QYuH7AAAAIlDPEiJ3UiDxSC4gAAAAIlFIDHAiUUkiUUoiUUsiUUwiUU0QbxgAAAATIngSAHASAHASAHASA/ISIlDWEiJ7kiJ37oBAAAATIn5"

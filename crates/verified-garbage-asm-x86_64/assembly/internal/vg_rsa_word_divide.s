@@ -6,12 +6,6 @@
 
 vg_rsa_word_divide:
 	.cfi_startproc
-	.cfi_undefined 3
-	.cfi_undefined 6
-	.cfi_undefined 12
-	.cfi_undefined 13
-	.cfi_undefined 14
-	.cfi_undefined 15
 	call {vg_rsa_normalize}
 	call {vg_rsa_zero_3}
 	mov r12, QWORD PTR [rdi+48]

@@ -12,12 +12,6 @@
 pub(crate) unsafe extern "sysv64" fn vg_ed448_r64_point_add_affine() {
     core::arch::naked_asm!(
         vg_cfi!(".cfi_startproc"),
-        vg_cfi!(".cfi_undefined 3"),
-        vg_cfi!(".cfi_undefined 6"),
-        vg_cfi!(".cfi_undefined 12"),
-        vg_cfi!(".cfi_undefined 13"),
-        vg_cfi!(".cfi_undefined 14"),
-        vg_cfi!(".cfi_undefined 15"),
         r#".base64 "ZkgPbsVmSQ9uzGZJD27VZkkPbt5mSQ9u52ZID27zZkgPbv5Iif5IgcbAAAAA"
 call {vg_gf448_r64_sqr}
 .base64 "TImHgAMAAEyJj4gDAABMiZeQAwAATImfmAMAAEyJp6ADAABMia+oAwAATIm3sAMAAEiJ/kiDxkBIiflIgcFAAgAA"

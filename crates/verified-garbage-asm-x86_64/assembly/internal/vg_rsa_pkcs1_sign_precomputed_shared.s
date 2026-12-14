@@ -6,12 +6,6 @@
 
 vg_rsa_pkcs1_sign_precomputed_shared:
 	.cfi_startproc
-	.cfi_undefined 3
-	.cfi_undefined 6
-	.cfi_undefined 12
-	.cfi_undefined 13
-	.cfi_undefined 14
-	.cfi_undefined 15
 	sub rsp, 1192
 	.cfi_def_cfa_offset 1200
 	mov QWORD PTR [rsp+112], rdi

@@ -6,10 +6,6 @@
 
 vg_brainpoolp512r1_add_complete:
 	.cfi_startproc
-	.cfi_undefined 12
-	.cfi_undefined 13
-	.cfi_undefined 14
-	.cfi_undefined 15
 	mov r12, 960
 	mov r13, 1344
 	mov r14, 1536

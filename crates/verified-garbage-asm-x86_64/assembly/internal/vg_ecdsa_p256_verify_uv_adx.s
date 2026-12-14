@@ -6,11 +6,6 @@
 
 vg_ecdsa_p256_verify_uv_adx:
 	.cfi_startproc
-	.cfi_undefined 6
-	.cfi_undefined 12
-	.cfi_undefined 13
-	.cfi_undefined 14
-	.cfi_undefined 15
 	mov r14, 1088
 	mov r15, 384
 	call {vg_p256_mul_n}

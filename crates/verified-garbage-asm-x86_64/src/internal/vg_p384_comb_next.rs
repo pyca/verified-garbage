@@ -12,7 +12,6 @@
 pub(crate) unsafe extern "sysv64" fn vg_p384_comb_next() {
     core::arch::naked_asm!(
         vg_cfi!(".cfi_startproc"),
-        vg_cfi!(".cfi_undefined 3"),
         r#".base64 "SImf6AcAAEiJ2EiD6AFIg9AASInDSInYuQYAAABI9+FIicExwEgBwA+2lA+0CAAASAHQSAHAD7aUD7MIAABIAdBIAcAPtpQPsggAAEgB0EgBwA+2lA+xCAAASAHQSAHAD7aUD7AIAABIAdAPtpQPtQgAAEiD6gFIg+IfSDHQSIPAAUmJwEiJ2EiD6BBID0LDSInBSIPoEEgPQsFIicFIg+gQSA9CwbkADAAASPfh"
 lea rdx, [rip + {VG_P384_HCOMB64}]
 .base64 "SAHCSImX0AcAALgBAAAAZkwPbuC4AgAAAGZMD27oZkUPcPUAZkUPYuVmRQ9w5FDzRA9/p9gHAABmTQ9u+GZFD3D/AGYP78BmD+/JZg/v0mYP79tmD+/kZg/v7WYP7/ZmD+//ZkUP78BmRQ/vyWZFD+/SZkUP79tIi5/oBwAAww==""#,

@@ -6,7 +6,6 @@
 
 vg_aes_gcm_seal_blocks_prepared16_aesni_pclmul_avx:
 	.cfi_startproc
-	.cfi_undefined 3
 	test r9, 3
 	je 20f
 	cmp r9, 5

@@ -12,12 +12,6 @@
 pub(crate) unsafe extern "sysv64" fn vg_rsa_keygen_candidate_shared() {
     core::arch::naked_asm!(
         vg_cfi!(".cfi_startproc"),
-        vg_cfi!(".cfi_undefined 3"),
-        vg_cfi!(".cfi_undefined 6"),
-        vg_cfi!(".cfi_undefined 12"),
-        vg_cfi!(".cfi_undefined 13"),
-        vg_cfi!(".cfi_undefined 14"),
-        vg_cfi!(".cfi_undefined 15"),
         r#".base64 "TItcJCBJiRtJiWsITYljEE2JaxhNiXMgTYl7KEmJu4AAAABJibOIAAAASYmTkAAAAEmJi5gAAABNiYOgAAAATYmLqAAAAEiLRCQISYmDsAAAAEiLRCQQSYmDuAAAAEiLRCQYSYmDwAAAAEyJ30iLt4AAAABIi4+IAAAAMcA="
 20:
 .base64 "iAZIg8YBSIPpAQ=="

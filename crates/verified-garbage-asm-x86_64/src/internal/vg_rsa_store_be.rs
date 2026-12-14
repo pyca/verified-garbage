@@ -12,8 +12,6 @@
 pub(crate) unsafe extern "sysv64" fn vg_rsa_store_be() {
     core::arch::naked_asm!(
         vg_cfi!(".cfi_startproc"),
-        vg_cfi!(".cfi_undefined 6"),
-        vg_cfi!(".cfi_undefined 14"),
         r#".base64 "MdJJifZJAc4="
 20:
 .base64 "SInVSIPlBw=="

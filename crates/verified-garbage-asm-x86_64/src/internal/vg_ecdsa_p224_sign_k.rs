@@ -12,12 +12,6 @@
 pub(crate) unsafe extern "sysv64" fn vg_ecdsa_p224_sign_k() {
     core::arch::naked_asm!(
         vg_cfi!(".cfi_startproc"),
-        vg_cfi!(".cfi_undefined 3"),
-        vg_cfi!(".cfi_undefined 6"),
-        vg_cfi!(".cfi_undefined 12"),
-        vg_cfi!(".cfi_undefined 13"),
-        vg_cfi!(".cfi_undefined 14"),
-        vg_cfi!(".cfi_undefined 15"),
         r#"call {vg_p224_setup}
 call {vg_p224_mul_base}
 .base64 "SItHQEiJh2ACAABIi0dISImHaAIAAEiLR1BIiYdwAgAASItHWEiJh3gCAABIi4dAAgAASImHgAIAAEiLh0gCAABIiYeIAgAASIuHUAIAAEiJh5ACAABIi4dYAgAASImHmAIAAEjHwP////9IiYeAAAAAuAEAAABIiYcABAAASLgAAPz//v8DAEiJhwgEAABIuAAAAAAAAAQASImHEAQAALgAAPj/SImHGAQAAA=="

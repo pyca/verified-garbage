@@ -12,12 +12,6 @@
 pub(crate) unsafe extern "sysv64" fn vg_ed448_scalar_mul_add() {
     core::arch::naked_asm!(
         vg_cfi!(".cfi_startproc"),
-        vg_cfi!(".cfi_undefined 3"),
-        vg_cfi!(".cfi_undefined 6"),
-        vg_cfi!(".cfi_undefined 12"),
-        vg_cfi!(".cfi_undefined 13"),
-        vg_cfi!(".cfi_undefined 14"),
-        vg_cfi!(".cfi_undefined 15"),
         r#".base64 "SYkYSYloCE2JYBBNiWgYTYlwIE2JeChJiXgwSYlwOEmJUEBJiUhITInHSbgNu6dUbT2H3Em5qnA6co09k95Jum/JKVG2JLE7SbsW3DWDAAAAAEnHxAAAAABJx8UAAAAASb4AAAAAAAAAwEyJh4AAAABMiY+IAAAATImXkAAAAEyJn5gAAABMiaegAAAATImvqAAAAEyJt7AAAABIi3dARA+2RjhFMclFMdJFMdtFMeRFMe1FMfa7OAAAAA=="
 20:
 .base64 "SIPrCEiLBB5MielIwek+TIn1SMHNPkgB6Ui9/////////z9JIe1Nie5NieVNidxNidNNicpNicFJicAx7Ui4DbunVG09h9xI9+FIAehIg9IASQHASIPSAEiJ1Ui4qnA6co09k95I9+FIAehIg9IASQHBSIPSAEiJ1Ui4b8kpUbYksTtI9+FIAehIg9IASQHCSIPSAEiJ1Ui4Ftw1gwAAAABI9+FIAehIg9IASQHDSIPSAEiJ1UkB7EmD1QBJg9YATImHwAAAAEyJj8gAAABMiZfQAAAATImf2AAAAEyJp+AAAABMia/oAAAATIm38AAAAEwDh4AAAABME4+IAAAATBOXkAAAAEwTn5gAAABME6egAAAATBOvqAAAAEwTt7AAAABNGf9Ii4fAAAAASTHATSH4STHASIuHyAAAAEkxwU0h+UkxwUiLh9AAAABJMcJNIfpJMcJIi4fYAAAASTHDTSH7STHDSIuH4AAAAEkxxE0h/EkxxEiLh+gAAABJMcVNIf1JMcVIi4fwAAAASTHGTSH+STHGSIXb"

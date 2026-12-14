@@ -12,12 +12,6 @@
 pub(crate) unsafe extern "sysv64" fn vg_brainpoolp512r1_inv_mod_p() {
     core::arch::naked_asm!(
         vg_cfi!(".cfi_startproc"),
-        vg_cfi!(".cfi_undefined 3"),
-        vg_cfi!(".cfi_undefined 6"),
-        vg_cfi!(".cfi_undefined 12"),
-        vg_cfi!(".cfi_undefined 13"),
-        vg_cfi!(".cfi_undefined 14"),
-        vg_cfi!(".cfi_undefined 15"),
         r#".base64 "SImfwAcAAEiJr8gHAABMiafQBwAATImv2AcAAEyJt+AHAABMib/oBwAAuwEAAABBvhQAAABIi0dASImHmBEAAEiLR0hIiYegEQAASItHUEiJh6gRAABIi0dYSImHsBEAAEiLR2BIiYe4EQAASItHaEiJh8ARAABIi0dwSImHyBEAAEiLR3hIiYfQEQAARTHATImH2BEAAEiLh0AEAABIiYfgEQAASIuHSAQAAEiJh+gRAABIi4dQBAAASImH8BEAAEiLh1gEAABIiYf4EQAASIuHYAQAAEiJhwASAABIi4doBAAASImHCBIAAEiLh3AEAABIiYcQEgAASIuHeAQAAEiJhxgSAABFMcBMiYcgEgAARTHATImHKBIAAEyJhzASAABMiYc4EgAATImHQBIAAEyJh0gSAABMiYdQEgAATImHWBIAAEyJh2ASAABMiYdoEgAARTHATImHcBIAAEyJh3gSAABMiYeAEgAATImHiBIAAEyJh5ASAABMiYeYEgAATImHoBIAAEyJh6gSAABMiYewEgAAQbgBAAAATImHcBIAAA=="
 20:
 .base64 "SIuHmBEAAEiJh0gTAABIi4fgEQAASImHUBMAAEiD8/9Mi4dIEwAASYHg/38AAEi4AAAAgAAAAABJAcBMi69QEwAASYHl/38AAEi4AAAAAACAAABJAcU="

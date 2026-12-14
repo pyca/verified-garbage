@@ -12,12 +12,6 @@
 pub(crate) unsafe extern "sysv64" fn vg_ed448_verify_equation() {
     core::arch::naked_asm!(
         vg_cfi!(".cfi_startproc"),
-        vg_cfi!(".cfi_undefined 3"),
-        vg_cfi!(".cfi_undefined 6"),
-        vg_cfi!(".cfi_undefined 12"),
-        vg_cfi!(".cfi_undefined 13"),
-        vg_cfi!(".cfi_undefined 14"),
-        vg_cfi!(".cfi_undefined 15"),
         r#".base64 "SIkZSIlpCEyJYRBMiWkYTIlxIEyJeShJifhJifFIic9IidYx2w=="
 20:
 .base64 "D7YEHkiJwkiD4gGIlN8ACgAASInCSNHqSIPiAYiU3wEKAABIicJIweoCSIPiAYiU3wIKAABIicJIweoDSIPiAYiU3wMKAABIicJIweoESIPiAYiU3wQKAABIicJIweoFSIPiAYiU3wUKAABIicJIweoGSIPiAYiU3wYKAABIicJIweoHSIPiAYiU3wcKAABIg8MBSIP7OQ=="

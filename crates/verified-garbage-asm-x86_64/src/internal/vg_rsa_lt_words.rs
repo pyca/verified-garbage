@@ -12,8 +12,6 @@
 pub(crate) unsafe extern "sysv64" fn vg_rsa_lt_words() {
     core::arch::naked_asm!(
         vg_cfi!(".cfi_startproc"),
-        vg_cfi!(".cfi_undefined 6"),
-        vg_cfi!(".cfi_undefined 14"),
         r#".base64 "RTH2"
 20:
 .base64 "SAHtSosE80sbBPJIGe1Jg8YBTTnm"

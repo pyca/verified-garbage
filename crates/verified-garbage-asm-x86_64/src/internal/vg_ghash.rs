@@ -12,12 +12,6 @@
 pub(crate) unsafe extern "sysv64" fn vg_ghash() {
     core::arch::naked_asm!(
         vg_cfi!(".cfi_startproc"),
-        vg_cfi!(".cfi_undefined 3"),
-        vg_cfi!(".cfi_undefined 6"),
-        vg_cfi!(".cfi_undefined 12"),
-        vg_cfi!(".cfi_undefined 13"),
-        vg_cfi!(".cfi_undefined 14"),
-        vg_cfi!(".cfi_undefined 15"),
         r#".base64 "SYmYmAAAAEmJqKAAAABNiaCoAAAATYmosAAAAE2JsLgAAABNibjAAAAASYnXTIsPTItXCEiJz0kPyUkPyk2Jy0nB6z9NidZJwe4/SdHhTTHxSdHiTTHaScHjOU0x2UnB4wVNMdlJ0eNNMdlNictNMdNIuCGEEEIIIYQQTCHQSYkASLhCCCGEEEIIIUwh0EmJQAhIuIQQQgghhBBCTCHQSYlAEEi4CCGEEEIIIYRMIdBJiUAYSLgQQgghhBBCCEwh0EmJQCBIuCGEEEIIIYQQTCHISYlAKEi4QgghhBBCCCFMIchJiUAwSLiEEEIIIYQQQkwhyEmJQDhIuAghhBBCCCGETCHISYlAQEi4EEIIIYQQQghMIchJiUBISLghhBBCCCGEEEwh2EmJQFBIuEIIIYQQQgghTCHYSYlAWEi4hBBCCCGEEEJMIdhJiUBgSLgIIYQQQgghhEwh2EmJQGhIuBBCCCGEEEIITCHYSYlAcEyLDkyLVghJD8lJD8pNiYjIAAAATYmQ0AAAAEiF/w=="
 je 20f
 21:

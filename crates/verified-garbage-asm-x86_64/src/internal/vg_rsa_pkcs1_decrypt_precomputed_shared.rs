@@ -12,12 +12,6 @@
 pub(crate) unsafe extern "sysv64" fn vg_rsa_pkcs1_decrypt_precomputed_shared() {
     core::arch::naked_asm!(
         vg_cfi!(".cfi_startproc"),
-        vg_cfi!(".cfi_undefined 3"),
-        vg_cfi!(".cfi_undefined 6"),
-        vg_cfi!(".cfi_undefined 12"),
-        vg_cfi!(".cfi_undefined 13"),
-        vg_cfi!(".cfi_undefined 14"),
-        vg_cfi!(".cfi_undefined 15"),
         r#".base64 "SIHsKAEAAA==""#,
         vg_cfi!(".cfi_def_cfa_offset 304"),
         r#".base64 "SIuEJDABAABIiQQkSIuEJDgBAABIiUQkCEiLhCRAAQAASIlEJBBIi4QkSAEAAEiJRCQYSIuEJFABAABIiUQkIEiLhCRYAQAASIlEJChIi4QkYAEAAEiJRCQwSIuEJGgBAABIiUQkOEiLhCRwAQAASIlEJEBIi4QkeAEAAEiJRCRISIuEJIABAABIiUQkUEiLhCSIAQAASIlEJFhIi4QkkAEAAEiJRCRgSIuEJJgBAABIiUQkaEiLhCSgAQAASIlEJHBIi4QkqAEAAEiJRCR4SIuEJLABAABIiYQkgAAAAEiLhCS4AQAASImEJIgAAABIi4QkwAEAAEiJhCSQAAAASIm8JKgAAABIibQkuAAAAEiJlCToAAAA"

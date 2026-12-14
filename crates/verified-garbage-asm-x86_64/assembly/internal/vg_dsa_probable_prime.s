@@ -6,12 +6,6 @@
 
 vg_dsa_probable_prime:
 	.cfi_startproc
-	.cfi_undefined 3
-	.cfi_undefined 6
-	.cfi_undefined 12
-	.cfi_undefined 13
-	.cfi_undefined 14
-	.cfi_undefined 15
 	sub rsp, 56
 	.cfi_def_cfa_offset 64
 	mov QWORD PTR [rsp], rbx

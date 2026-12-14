@@ -12,12 +12,6 @@
 pub(crate) unsafe extern "sysv64" fn vg_rsa_private_checked_precomputed_adx() {
     core::arch::naked_asm!(
         vg_cfi!(".cfi_startproc"),
-        vg_cfi!(".cfi_undefined 3"),
-        vg_cfi!(".cfi_undefined 6"),
-        vg_cfi!(".cfi_undefined 12"),
-        vg_cfi!(".cfi_undefined 13"),
-        vg_cfi!(".cfi_undefined 14"),
-        vg_cfi!(".cfi_undefined 15"),
         r#".base64 "SIHsmAwAAA==""#,
         vg_cfi!(".cfi_def_cfa_offset 3232"),
         r#".base64 "SIl8JHBIiVQkeEiJjCSAAAAATImEJIgAAABMiYwkkAAAAEiLhCSwDAAASIkEJEiLhCS4DAAASIlEJAhIi4QkwAwAAEiJRCQQSIuEJMgMAABIiUQkGEiLhCTQDAAASIlEJCBIi4Qk2AwAAEiJRCQoSIuEJOAMAABIiUQkMEiLhCToDAAASIlEJDhIi4Qk8AwAAEiJRCRASIuEJPgMAABIiUQkSEiLhCQADQAASIlEJFBIi4QkCA0AAEiJRCRYSInnSIHHqAAAAEiJzkyLhCSgDAAASYnJSIuEJBANAABIiUQkYEiLhCQYDQAASIlEJGg="

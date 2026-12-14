@@ -12,11 +12,6 @@
 pub(crate) unsafe extern "sysv64" fn vg_dsa_range_mask_above_one() {
     core::arch::naked_asm!(
         vg_cfi!(".cfi_startproc"),
-        vg_cfi!(".cfi_undefined 3"),
-        vg_cfi!(".cfi_undefined 6"),
-        vg_cfi!(".cfi_undefined 12"),
-        vg_cfi!(".cfi_undefined 14"),
-        vg_cfi!(".cfi_undefined 15"),
         r#".base64 "TItnMEiLX0hMi1dAMe1FMfY="
 20:
 .base64 "SAHtSosE80sbBPJIGe1Jg8YBTTnm"

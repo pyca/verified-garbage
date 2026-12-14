@@ -12,12 +12,6 @@
 pub(crate) unsafe extern "sysv64" fn vg_hmac_sha224_finalize_scratch_avx2() {
     core::arch::naked_asm!(
         vg_cfi!(".cfi_startproc"),
-        vg_cfi!(".cfi_undefined 3"),
-        vg_cfi!(".cfi_undefined 6"),
-        vg_cfi!(".cfi_undefined 12"),
-        vg_cfi!(".cfi_undefined 13"),
-        vg_cfi!(".cfi_undefined 14"),
-        vg_cfi!(".cfi_undefined 15"),
         r#".base64 "SYmYYAIAAEmJqGgCAABNiaBwAgAATYmoeAIAAE2JsIACAABNibiIAgAASIn7SYn0SYnNTYnHSInWTIn6SIHCkAIAAEyJ+Q=="
 call {vg_sha256_finalize_scratch_avx2}
 .base64 "QYsEJIkDQYtEJASJQwRBi0QkCIlDCEGLRCQMiUMMQYtEJBCJQxBBi0QkFIlDFEGLRCQYiUMYQYtEJByJQxxBi4eQAgAAiUMgQYuHlAIAAIlDJEGLh5gCAACJQyhBi4ecAgAAiUMsQYuHoAIAAIlDMEGLh6QCAACJQzRBi4eoAgAAiUM4SIndSIPFILiAAAAAiUUcMcCJRSCJRSSJRSiJRSyJRTCJRTRBvFwAAABMieBIAcBIAcBIAcBID8hIiUNYSInuSInfugEAAABMifk="

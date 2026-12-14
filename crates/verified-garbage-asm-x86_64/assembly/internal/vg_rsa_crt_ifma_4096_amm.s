@@ -6,7 +6,6 @@
 
 vg_rsa_crt_ifma_4096_amm:
 	.cfi_startproc
-	.cfi_undefined 12
 	mov r10, rbx
 	mov ecx, 4
 	vpxorq ymm0, ymm0, ymm0

@@ -6,8 +6,6 @@
 
 vg_dsa_small_7_1:
 	.cfi_startproc
-	.cfi_undefined 12
-	.cfi_undefined 14
 	mov r12, QWORD PTR [rdi+48]
 	mov edx, 1
 	xor ecx, ecx

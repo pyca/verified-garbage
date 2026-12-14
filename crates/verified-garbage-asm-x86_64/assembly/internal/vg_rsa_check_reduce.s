@@ -6,10 +6,6 @@
 
 vg_rsa_check_reduce:
 	.cfi_startproc
-	.cfi_undefined 6
-	.cfi_undefined 13
-	.cfi_undefined 14
-	.cfi_undefined 15
 20:
 	sub r13, 1
 	mov r15, QWORD PTR [r9+r13*8]

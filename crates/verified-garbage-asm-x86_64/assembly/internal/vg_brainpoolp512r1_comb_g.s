@@ -6,11 +6,6 @@
 
 vg_brainpoolp512r1_comb_g:
 	.cfi_startproc
-	.cfi_undefined 3
-	.cfi_undefined 12
-	.cfi_undefined 13
-	.cfi_undefined 14
-	.cfi_undefined 15
 	movq xmm8, rsi
 	mov esi, 1
 20:

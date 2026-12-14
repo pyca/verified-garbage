@@ -6,8 +6,6 @@
 
 vg_rsa_zero_arr_3:
 	.cfi_startproc
-	.cfi_undefined 12
-	.cfi_undefined 14
 	mov r8, QWORD PTR [rdi+88]
 	mov r12, QWORD PTR [rdi+48]
 	xor eax, eax

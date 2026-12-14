@@ -6,12 +6,6 @@
 
 vg_bignum_r2_steps:
 	.cfi_startproc
-	.cfi_undefined 3
-	.cfi_undefined 6
-	.cfi_undefined 12
-	.cfi_undefined 13
-	.cfi_undefined 14
-	.cfi_undefined 15
 	mov QWORD PTR [rdi+208], rcx
 20:
 	mov rbx, QWORD PTR [rdi+96]

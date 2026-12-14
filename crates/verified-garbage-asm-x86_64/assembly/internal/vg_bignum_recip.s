@@ -6,9 +6,6 @@
 
 vg_bignum_recip:
 	.cfi_startproc
-	.cfi_undefined 13
-	.cfi_undefined 14
-	.cfi_undefined 15
 	mov rsi, QWORD PTR [r10+r12*8-8]
 	mov rdx, rsi
 	xor rdx, -1

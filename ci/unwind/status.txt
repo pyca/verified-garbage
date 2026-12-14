@@ -861,9 +861,9 @@ x86_64 vg_triple_des_ofb_final: 3 6 12 13 14 15
 x86_64 vg_x25519_base: 3 6 12 13 14 15
 x86_64 vg_x25519_base_adx: 3 6 12 13 14 15
 x86_64 vg_x25519_base_ifma: 3 6 12 13 14 15
-x86_64 vg_x25519_exchange: 3 6 12 13 14 15
-x86_64 vg_x25519_exchange_adx: 3 6 12 13 14 15
-x86_64 vg_x25519_exchange_ifma: 3 6 12 13 14 15
+x86_64 vg_x25519_exchange: 3 12 13 14 15
+x86_64 vg_x25519_exchange_adx: 3 12 13 14 15
+x86_64 vg_x25519_exchange_ifma: 3 12 13 14 15
 x86_64 vg_x448_base: 3 6 12 13 14 15
 x86_64 vg_x448_base_adx: 3 6 12 13 14 15
 x86_64 vg_x448_exchange: 3 6 12 13 14 15

@@ -12,7 +12,6 @@
 pub(crate) unsafe extern "sysv64" fn vg_blowfish_mode_decrypt() {
     core::arch::naked_asm!(
         vg_cfi!(".cfi_startproc"),
-        vg_cfi!(".cfi_undefined 14"),
         r#".base64 "Zk0Pfv5MicpMic5MiclIg8EISbsBAAEAAQABAGZND27rSbsBAAEAAQABAGZND27jZkUPbOxJuxAAEAAQABAAZk0PbvNJuxAAEAAQABAAZk0PbuNmRQ9s9Em7/wD/AP8A/wBmTQ9u+0m7/wD/AP8A/wBmTQ9u42ZFD2z8RIseQQ/LZkkPbsNEi14EQQ/LZkkPbsu4RAAAAEG6EAAAAA=="
 20:
 .base64 "RIucBwAQAABmTQ9u42ZBD+/EZg9v2GYPcvMAZg9y0xhmD2HbZg9w2wBJuwAAAgAEAAYAZkkPbuNJuwgACgAMAA4AZk0PbuNmQQ9s5GZFD+/AZkUP78lmRQ/v0mZFD+/bRTHAQbkQAAAA"

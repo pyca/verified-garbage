@@ -6,7 +6,6 @@
 
 vg_aes_gcm_decrypt_blocks_to_prepared16_aesni_pclmul_avx:
 	.cfi_startproc
-	.cfi_undefined 3
 	mov r11, QWORD PTR [rsp+24]
 	mov r10, QWORD PTR [rsp+8]
 	mov QWORD PTR [r11], rdi

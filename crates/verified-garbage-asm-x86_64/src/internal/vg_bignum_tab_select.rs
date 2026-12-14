@@ -12,12 +12,6 @@
 pub(crate) unsafe extern "sysv64" fn vg_bignum_tab_select() {
     core::arch::naked_asm!(
         vg_cfi!(".cfi_startproc"),
-        vg_cfi!(".cfi_undefined 3"),
-        vg_cfi!(".cfi_undefined 6"),
-        vg_cfi!(".cfi_undefined 12"),
-        vg_cfi!(".cfi_undefined 13"),
-        vg_cfi!(".cfi_undefined 14"),
-        vg_cfi!(".cfi_undefined 15"),
         r#"20:
 .base64 "TIu/4AAAAEiLj9AAAABMi2cwTYnjSYPDAk0B200B200B202J5UmDxQFJ0e1NAe1Ii19oTYn+SYPGAEwzt9gAAABJg/4BTRn2Zk0PbsZmRQ9swE2J/kmDxgFMM7fYAAAASYP+AU0Z9mZND27OZkUPbMlNif5Jg8YCTDO32AAAAEmD/gFNGfZmTQ9u1mZFD2zSTYn+SYPGA0wzt9gAAABJg/4BTRn2Zk0Pbt5mRQ9s202J/kmDxgRMM7fYAAAASYP+AU0Z9mZND27mZkUPbORNif5Jg8YFTDO32AAAAEmD/gFNGfZmTQ9u7mZFD2ztTYn+SYPGBkwzt9gAAABJg/4BTRn2Zk0PbvZmRQ9s9k2J/kmDxgdMM7fYAAAASYP+AU0Z9mZND27+ZkUPbP9Nif5Jg8YASYP2CEmD/gFNGfZmSQ9u/mYPbP9IicpMAdpIidZMAd5IifVMAd1JiehNAdhNicFNAdlNicpNAdpMidBMAdhFMfY="
 21:

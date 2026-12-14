@@ -6,12 +6,6 @@
 
 vg_chacha20_poly1305_seal_avx512_core:
 	.cfi_startproc
-	.cfi_undefined 3
-	.cfi_undefined 6
-	.cfi_undefined 12
-	.cfi_undefined 13
-	.cfi_undefined 14
-	.cfi_undefined 15
 	mov eax, 0
 	mov rax, r9
 	mov r10, r9

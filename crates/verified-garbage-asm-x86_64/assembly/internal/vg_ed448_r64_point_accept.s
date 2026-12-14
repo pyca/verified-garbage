@@ -6,9 +6,6 @@
 
 vg_ed448_r64_point_accept:
 	.cfi_startproc
-	.cfi_undefined 12
-	.cfi_undefined 13
-	.cfi_undefined 14
 	mov r8, QWORD PTR [rdi+256]
 	mov r9, QWORD PTR [rdi+264]
 	mov r10, QWORD PTR [rdi+272]

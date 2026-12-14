@@ -12,8 +12,6 @@
 pub(crate) unsafe extern "sysv64" fn vg_chacha20_poly1305_enter() {
     core::arch::naked_asm!(
         vg_cfi!(".cfi_startproc"),
-        vg_cfi!(".cfi_undefined 3"),
-        vg_cfi!(".cfi_undefined 6"),
         r#".base64 "TImhiAEAAEyJqZABAABMibGYAQAASImRoAEAAEi4AgMAAQYHBAVIiYGAAAAASLgKCwgJDg8MDUiJgYgAAABIuAIDAAEGBwQFSImBkAAAAEi4CgsICQ4PDA1IiYGYAAAASLgDAAECBwQFBkiJgaAAAABIuAsICQoPDA0OSImBqAAAAEi4AwABAgcEBQZIiYGwAAAASLgLCAkKDwwNDkiJgbgAAABIuAAAAAABAAAASImBwAAAAEi4AgAAAAMAAABIiYHIAAAASLgEAAAABQAAAEiJgdAAAABIuAYAAAAHAAAASImB2AAAAEiJz0iBx0ABAABIuP///w/8//8PTItHGEkhwEi4/P//D/z//w9Mi08gSSHBTYnKScHqAk0BykyLH0iLXwhIi28QSInPSIPvQMM=""#,
         vg_cfi!(".cfi_endproc"),
         r".p2align 6",

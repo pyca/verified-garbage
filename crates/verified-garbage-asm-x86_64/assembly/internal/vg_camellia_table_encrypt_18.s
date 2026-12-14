@@ -6,12 +6,6 @@
 
 vg_camellia_table_encrypt_18:
 	.cfi_startproc
-	.cfi_undefined 3
-	.cfi_undefined 6
-	.cfi_undefined 12
-	.cfi_undefined 13
-	.cfi_undefined 14
-	.cfi_undefined 15
 	mov rsi, r9
 	add rsi, 768
 	mov r15, 26

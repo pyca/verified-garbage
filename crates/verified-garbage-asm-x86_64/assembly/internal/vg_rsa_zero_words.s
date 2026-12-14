@@ -6,7 +6,6 @@
 
 vg_rsa_zero_words:
 	.cfi_startproc
-	.cfi_undefined 14
 	xor eax, eax
 	xor r14d, r14d
 20:

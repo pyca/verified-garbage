@@ -6,12 +6,6 @@
 
 vg_dsa_generation_check_parameters:
 	.cfi_startproc
-	.cfi_undefined 3
-	.cfi_undefined 6
-	.cfi_undefined 12
-	.cfi_undefined 13
-	.cfi_undefined 14
-	.cfi_undefined 15
 	mov r11, r8
 	mov QWORD PTR [r11], rbx
 	mov QWORD PTR [r11+8], rbp

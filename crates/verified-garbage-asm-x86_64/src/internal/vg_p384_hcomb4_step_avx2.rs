@@ -12,8 +12,6 @@
 pub(crate) unsafe extern "sysv64" fn vg_p384_hcomb4_step_avx2() {
     core::arch::naked_asm!(
         vg_cfi!(".cfi_startproc"),
-        vg_cfi!(".cfi_undefined 3"),
-        vg_cfi!(".cfi_undefined 12"),
         r#".base64 "SIPrEA=="
 call {vg_p384_hcomb_point_avx2}
 .base64 "SIPDEMV+b4fACAAAxX5/hwATAADFfm+H4AgAAMV+f4cgEwAAxX5vhwAJAADFfn+HQBMAAMV+b4cgCQAAxX5/h2ATAADFfm+HQAkAAMV+f4eAEwAAxX5vh2AJAADFfn+HoBMAAMV+b4eACQAAxX5/h8ATAADFfm+HoAkAAMV+f4fgEwAA"

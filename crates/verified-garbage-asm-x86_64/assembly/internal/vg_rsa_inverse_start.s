@@ -6,11 +6,6 @@
 
 vg_rsa_inverse_start:
 	.cfi_startproc
-	.cfi_undefined 3
-	.cfi_undefined 6
-	.cfi_undefined 12
-	.cfi_undefined 14
-	.cfi_undefined 15
 	mov r12, r9
 	shr r12, 3
 	sub r12, 2

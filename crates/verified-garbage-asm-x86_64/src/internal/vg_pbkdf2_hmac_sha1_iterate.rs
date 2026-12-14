@@ -12,12 +12,6 @@
 pub(crate) unsafe extern "sysv64" fn vg_pbkdf2_hmac_sha1_iterate() {
     core::arch::naked_asm!(
         vg_cfi!(".cfi_startproc"),
-        vg_cfi!(".cfi_undefined 3"),
-        vg_cfi!(".cfi_undefined 6"),
-        vg_cfi!(".cfi_undefined 12"),
-        vg_cfi!(".cfi_undefined 13"),
-        vg_cfi!(".cfi_undefined 14"),
-        vg_cfi!(".cfi_undefined 15"),
         r#".base64 "SYlYcEmJaHhNiaCAAAAATYmoiAAAAE2JsJAAAABNibiYAAAATYnHSYn8SYnNQYnWTInDSIHDoAAAAEyJxUiBxbQAAACLBolFAItGBIlFBItGCIlFCItGDIlFDItGEIlFELiAAAAAiUUUMcCJRRiJRRyJRSCJRSSJRSiJRSyJRTCJRTRBvFQAAABMieBIAcBIAcBIAcBID8hIiUNMSYn8TYX2"
 je 20f
 21:

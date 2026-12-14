@@ -6,10 +6,6 @@
 
 vg_rsa_inverse_abs:
 	.cfi_startproc
-	.cfi_undefined 3
-	.cfi_undefined 6
-	.cfi_undefined 12
-	.cfi_undefined 14
 	call {vg_rsa_clear_21}
 	mov r12, r13
 	add r12, 1

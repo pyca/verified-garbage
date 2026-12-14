@@ -6,12 +6,6 @@
 
 vg_keccak_absorb_scratch:
 	.cfi_startproc
-	.cfi_undefined 3
-	.cfi_undefined 6
-	.cfi_undefined 12
-	.cfi_undefined 13
-	.cfi_undefined 14
-	.cfi_undefined 15
 	mov QWORD PTR [r9+512], rbx
 	mov QWORD PTR [r9+520], rbp
 	mov QWORD PTR [r9+528], r12

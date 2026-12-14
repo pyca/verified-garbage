@@ -12,12 +12,6 @@
 pub(crate) unsafe extern "sysv64" fn vg_chacha20_poly1305_rounds3_one() {
     core::arch::naked_asm!(
         vg_cfi!(".cfi_startproc"),
-        vg_cfi!(".cfi_undefined 3"),
-        vg_cfi!(".cfi_undefined 6"),
-        vg_cfi!(".cfi_undefined 12"),
-        vg_cfi!(".cfi_undefined 13"),
-        vg_cfi!(".cfi_undefined 14"),
-        vg_cfi!(".cfi_undefined 15"),
         r#"20:
 .base64 "xf3+wcXl79jEwmUA2MXt/tPF9e/Kxa1y8QzF9XLRFMWt68nF/f7BxeXv2MTCZQDZxe3+08X178rFrXLxB8X1ctEZxa3ryUwDHkgTXghIg9UBTInYSffgSYnESYnVSInYSffiSQHESRHVTInYSffhSYnGSYnXSInYSffgSQHGSRHXSInoSffiSQHGSRHXSInoSffgTQHuSRHHTYnjTInzTIn9SIPlA0yJ+Egp6EnB7wJMAfhJAcNIg9MASIPVAMX9cMk5xf1w0k7F/XDbk8X9/sHF5e/YxMJlANjF7f7TxfXvysWtcvEMxfVy0RTFrevJTANeEEgTXhhIg9UBTInYSffgSYnESYnVSInYSffiSQHESRHVTInYSffhSYnGSYnXSInYSffgSQHGSRHXSInoSffiSQHGSRHXSInoSffgTQHuSRHHTYnjTInzTIn9SIPlA0yJ+Egp6EnB7wJMAfhJAcNIg9MASIPVAMX9/sHF5e/YxMJlANnF7f7TxfXvysWtcvEHxfVy0RnFrevJTANeIEgTXihIg9UBTInYSffgSYnESYnVSInYSffiSQHESRHVTInYSffhSYnGSYnXSInYSffgSQHGSRHXSInoSffiSQHGSRHXSInoSffgTQHuSRHHTYnjTInzTIn9SIPlA0yJ+Egp6EnB7wJMAfhJAcNIg9MASIPVAMX9cMmTxf1w0k7F/XDbOUiDxjBIg+8B"
 jne 20b

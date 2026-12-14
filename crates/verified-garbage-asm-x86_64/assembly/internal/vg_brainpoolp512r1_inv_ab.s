@@ -6,8 +6,6 @@
 
 vg_brainpoolp512r1_inv_ab:
 	.cfi_startproc
-	.cfi_undefined 6
-	.cfi_undefined 13
 	mov rax, r11
 	shr rax, 63
 	xor edx, edx

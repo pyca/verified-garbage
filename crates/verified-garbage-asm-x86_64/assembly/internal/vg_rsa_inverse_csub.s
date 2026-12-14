@@ -6,8 +6,6 @@
 
 vg_rsa_inverse_csub:
 	.cfi_startproc
-	.cfi_undefined 6
-	.cfi_undefined 14
 	xor ebp, ebp
 	mov r8, r9
 	add r8, r8

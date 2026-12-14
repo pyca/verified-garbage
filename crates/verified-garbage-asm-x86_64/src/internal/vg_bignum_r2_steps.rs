@@ -12,12 +12,6 @@
 pub(crate) unsafe extern "sysv64" fn vg_bignum_r2_steps() {
     core::arch::naked_asm!(
         vg_cfi!(".cfi_startproc"),
-        vg_cfi!(".cfi_undefined 3"),
-        vg_cfi!(".cfi_undefined 6"),
-        vg_cfi!(".cfi_undefined 12"),
-        vg_cfi!(".cfi_undefined 13"),
-        vg_cfi!(".cfi_undefined 14"),
-        vg_cfi!(".cfi_undefined 15"),
         r#".base64 "SImP0AAAAA=="
 20:
 .base64 "SItfYEyLV0BMi0dQTItnMEiLb1hLi3Ti+EqLVOP4SotE4/BJifFJKdFJg/kBTRnJTYnLSYPz/0wh2kmJxkmJ1UiLRQBJ9+VMAfBMEepIidFIg8EBSYnFSInISPfmSSnGTTn1TRn/TAH5SSH3TQH+SYn3SYPvAU0590iD0QBMCclLi0Ti8Ej34UmJwUmJ00uLROL4SPfhTAHYSIPSAE6LbOPoTSnNTot04/BJGcZOi3zj+EkZ102J+00B200Z20wB2UuLROLwTCHYS4tU4vhMIdpJAcVJEdZJg9cATYn7TQHbTRnbTAHZS4tE4vBMIdhLi1Ti+Ewh2kkBxUkR1kmD1wBJiwJI9+FJidEx0kgpwkmJEEgZ7UG+AQAAAA=="

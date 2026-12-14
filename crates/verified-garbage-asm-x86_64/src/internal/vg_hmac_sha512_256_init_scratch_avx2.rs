@@ -12,12 +12,6 @@
 pub(crate) unsafe extern "sysv64" fn vg_hmac_sha512_256_init_scratch_avx2() {
     core::arch::naked_asm!(
         vg_cfi!(".cfi_startproc"),
-        vg_cfi!(".cfi_undefined 3"),
-        vg_cfi!(".cfi_undefined 6"),
-        vg_cfi!(".cfi_undefined 12"),
-        vg_cfi!(".cfi_undefined 13"),
-        vg_cfi!(".cfi_undefined 14"),
-        vg_cfi!(".cfi_undefined 15"),
         r#".base64 "SYmYYAUAAEmJqGgFAABNiaBwBQAATYmoeAUAAE2JsIAFAABNibiIBQAASIn7SYn0TYnHSInVSYnNSInf"
 call {vg_sha512_256_init_core}
 .base64 "TInn"

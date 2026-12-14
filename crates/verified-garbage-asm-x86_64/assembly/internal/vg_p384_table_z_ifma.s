@@ -6,10 +6,6 @@
 
 vg_p384_table_z_ifma:
 	.cfi_startproc
-	.cfi_undefined 6
-	.cfi_undefined 12
-	.cfi_undefined 13
-	.cfi_undefined 14
 	vmovdqu64 ymm0, YMMWORD PTR [rdi+2496]
 	vpermq ymm0, ymm0, 255
 	vmovdqu64 ymm1, YMMWORD PTR [rdi+2528]

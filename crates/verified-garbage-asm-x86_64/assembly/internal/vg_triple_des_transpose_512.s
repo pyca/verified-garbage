@@ -6,7 +6,6 @@
 
 vg_triple_des_transpose_512:
 	.cfi_startproc
-	.cfi_undefined 3
 	mov r11, 8
 20:
 	movabs rbx, 4294967295

@@ -6,12 +6,6 @@
 
 vg_aes_gcm_open_prepared_vaes_vpclmul_avx512_core:
 	.cfi_startproc
-	.cfi_undefined 3
-	.cfi_undefined 6
-	.cfi_undefined 12
-	.cfi_undefined 13
-	.cfi_undefined 14
-	.cfi_undefined 15
 	mov rax, QWORD PTR [rdi+1024]
 	cmp rax, 48
 	jae 20f

@@ -12,12 +12,6 @@
 pub(crate) unsafe extern "sysv64" fn vg_rsa_recover_prod() {
     core::arch::naked_asm!(
         vg_cfi!(".cfi_startproc"),
-        vg_cfi!(".cfi_undefined 3"),
-        vg_cfi!(".cfi_undefined 6"),
-        vg_cfi!(".cfi_undefined 12"),
-        vg_cfi!(".cfi_undefined 13"),
-        vg_cfi!(".cfi_undefined 14"),
-        vg_cfi!(".cfi_undefined 15"),
         r#"call {vg_rsa_zero_10}
 call {vg_rsa_zero_11}
 .base64 "TItnMEyLj+AAAABMictIAdtIAdtIAdtIAftIgcMAAQAATYnKTQHSTQHSTQHKTQHSSQH6SYHCAAEAAE2Jz00B/00B/00B/00Bz0kB/0mBxwABAABMi5+gAAAASYPDB0nB6wNFMe0="

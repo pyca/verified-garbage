@@ -6,12 +6,6 @@
 
 vg_hmac_sha224_init_scratch_shani:
 	.cfi_startproc
-	.cfi_undefined 3
-	.cfi_undefined 6
-	.cfi_undefined 12
-	.cfi_undefined 13
-	.cfi_undefined 14
-	.cfi_undefined 15
 	mov QWORD PTR [r8+48], rbx
 	mov QWORD PTR [r8+56], rbp
 	mov QWORD PTR [r8+64], r12

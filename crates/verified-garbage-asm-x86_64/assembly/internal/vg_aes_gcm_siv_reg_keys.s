@@ -6,7 +6,6 @@
 
 vg_aes_gcm_siv_reg_keys:
 	.cfi_startproc
-	.cfi_undefined 3
 	mov rdi, r13
 	mov rsi, QWORD PTR [r15+200]
 	mov r10, rsi

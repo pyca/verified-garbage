@@ -6,9 +6,6 @@
 
 vg_ed25519_comb_ifma:
 	.cfi_startproc
-	.cfi_undefined 3
-	.cfi_undefined 6
-	.cfi_undefined 12
 	movabs r8, 3330543494210916119
 	movabs r9, 1902264825305813167
 	movabs r10, -3748029775530025619

@@ -6,12 +6,6 @@
 
 vg_aes_gcm_open_split_prepared_vaes_vpclmul_avx512:
 	.cfi_startproc
-	.cfi_undefined 3
-	.cfi_undefined 6
-	.cfi_undefined 12
-	.cfi_undefined 13
-	.cfi_undefined 14
-	.cfi_undefined 15
 	mov rax, QWORD PTR [rsp+56]
 	mov QWORD PTR [rax+128], rbx
 	mov QWORD PTR [rax+136], rbp

@@ -6,11 +6,6 @@
 
 vg_brainpoolp320r1_window:
 	.cfi_startproc
-	.cfi_undefined 3
-	.cfi_undefined 6
-	.cfi_undefined 12
-	.cfi_undefined 13
-	.cfi_undefined 14
 	mov rax, QWORD PTR [rdi+1584]
 	mov QWORD PTR [rdi+3424], rax
 	mov rax, QWORD PTR [rdi+1592]

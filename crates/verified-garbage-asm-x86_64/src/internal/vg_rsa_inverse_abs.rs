@@ -12,10 +12,6 @@
 pub(crate) unsafe extern "sysv64" fn vg_rsa_inverse_abs() {
     core::arch::naked_asm!(
         vg_cfi!(".cfi_startproc"),
-        vg_cfi!(".cfi_undefined 3"),
-        vg_cfi!(".cfi_undefined 6"),
-        vg_cfi!(".cfi_undefined 12"),
-        vg_cfi!(".cfi_undefined 14"),
         r#"call {vg_rsa_clear_21}
 .base64 "TYnsSYPEATHtTYnITQHATQHATQHITQHATQHATQHISQH4SYHAAAEAAE2Jyk0B0k0B0k0B0k0Byk0B0k0BykkB+kmBwgABAABMic5IAfZMAc5IAfZIAfZIAfZIAf5IgcYAAQAA"
 call {vg_rsa_sub_words}

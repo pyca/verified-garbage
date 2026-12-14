@@ -12,12 +12,6 @@
 pub(crate) unsafe extern "sysv64" fn vg_rsa_pss_sha512_224_check_encoding() {
     core::arch::naked_asm!(
         vg_cfi!(".cfi_startproc"),
-        vg_cfi!(".cfi_undefined 3"),
-        vg_cfi!(".cfi_undefined 6"),
-        vg_cfi!(".cfi_undefined 12"),
-        vg_cfi!(".cfi_undefined 13"),
-        vg_cfi!(".cfi_undefined 14"),
-        vg_cfi!(".cfi_undefined 15"),
         r#".base64 "SIHsiAEAAA==""#,
         vg_cfi!(".cfi_def_cfa_offset 400"),
         r#".base64 "SImcJEgBAABIiawkUAEAAEyJpCRYAQAASIm8JCgBAABIibQkMAEAAEiJlCSIAAAATImEJCABAABIi4QkkAEAAEiJhCSoAAAASIuEJIgAAABIweADSCnISInBuP8AAABI0+hIiYQkyAAAADHASImEJNAAAABMi5wkoAEAAEmLA0iJRCRASYtDGEiJRCRISYtDIEiJRCRQTIucJKgBAABJiwNIiUQkWEmLQwhIiUQkYEmLQxBIiUQkaEmLQzBIiUQkcEiLjCSoAAAASIHBAAoAAEiLtCQwAQAATIuUJIgAAABFMcA="

@@ -12,9 +12,6 @@
 pub(crate) unsafe extern "sysv64" fn vg_rsa_mul_rows() {
     core::arch::naked_asm!(
         vg_cfi!(".cfi_startproc"),
-        vg_cfi!(".cfi_undefined 6"),
-        vg_cfi!(".cfi_undefined 13"),
-        vg_cfi!(".cfi_undefined 14"),
         r#".base64 "RTHt"
 20:
 .base64 "S4sM6zHtRTH2"

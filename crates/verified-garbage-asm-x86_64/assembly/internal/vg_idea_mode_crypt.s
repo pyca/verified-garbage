@@ -6,7 +6,6 @@
 
 vg_idea_mode_crypt:
 	.cfi_startproc
-	.cfi_undefined 3
 	mov rcx, r9
 	mov rdi, r9
 	add rdi, 8

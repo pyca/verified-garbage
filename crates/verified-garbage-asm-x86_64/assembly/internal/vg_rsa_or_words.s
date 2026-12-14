@@ -6,8 +6,6 @@
 
 vg_rsa_or_words:
 	.cfi_startproc
-	.cfi_undefined 6
-	.cfi_undefined 14
 	xor r14d, r14d
 20:
 	mov rax, QWORD PTR [rbx+r14*8]

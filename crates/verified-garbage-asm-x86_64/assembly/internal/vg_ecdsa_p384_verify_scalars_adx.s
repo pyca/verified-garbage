@@ -6,12 +6,6 @@
 
 vg_ecdsa_p384_verify_scalars_adx:
 	.cfi_startproc
-	.cfi_undefined 3
-	.cfi_undefined 6
-	.cfi_undefined 12
-	.cfi_undefined 13
-	.cfi_undefined 14
-	.cfi_undefined 15
 	mov rdx, QWORD PTR [rdi+1552]
 	sub rdx, QWORD PTR [rdi+112]
 	mov rdx, QWORD PTR [rdi+1560]

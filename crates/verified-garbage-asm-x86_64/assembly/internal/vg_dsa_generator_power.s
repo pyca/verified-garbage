@@ -6,12 +6,6 @@
 
 vg_dsa_generator_power:
 	.cfi_startproc
-	.cfi_undefined 3
-	.cfi_undefined 6
-	.cfi_undefined 12
-	.cfi_undefined 13
-	.cfi_undefined 14
-	.cfi_undefined 15
 	mov rax, QWORD PTR [rdi+272]
 	mov QWORD PTR [rdi+128], rax
 	mov rax, QWORD PTR [rdi+328]

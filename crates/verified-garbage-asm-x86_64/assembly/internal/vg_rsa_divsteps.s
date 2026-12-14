@@ -6,11 +6,6 @@
 
 vg_rsa_divsteps:
 	.cfi_startproc
-	.cfi_undefined 3
-	.cfi_undefined 6
-	.cfi_undefined 12
-	.cfi_undefined 13
-	.cfi_undefined 14
 	mov rax, rdi
 	add rax, r9
 	add rax, r9

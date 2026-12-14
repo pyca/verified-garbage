@@ -6,12 +6,6 @@
 
 vg_ecdsa_p521_verify_tail:
 	.cfi_startproc
-	.cfi_undefined 3
-	.cfi_undefined 6
-	.cfi_undefined 12
-	.cfi_undefined 13
-	.cfi_undefined 14
-	.cfi_undefined 15
 	mov r12, rsi
 	mov esi, 1216
 	mov edx, 1216

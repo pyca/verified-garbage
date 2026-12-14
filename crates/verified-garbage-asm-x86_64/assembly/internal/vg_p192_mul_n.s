@@ -6,9 +6,6 @@
 
 vg_p192_mul_n:
 	.cfi_startproc
-	.cfi_undefined 6
-	.cfi_undefined 12
-	.cfi_undefined 13
 	mov rcx, QWORD PTR [rdi+r14*1]
 	mov rax, QWORD PTR [rdi+r15*1]
 	mul rcx

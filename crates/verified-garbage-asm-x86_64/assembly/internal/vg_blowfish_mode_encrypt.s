@@ -6,7 +6,6 @@
 
 vg_blowfish_mode_encrypt:
 	.cfi_startproc
-	.cfi_undefined 14
 	movq r14, xmm15
 	mov rdx, r9
 	mov rsi, r9

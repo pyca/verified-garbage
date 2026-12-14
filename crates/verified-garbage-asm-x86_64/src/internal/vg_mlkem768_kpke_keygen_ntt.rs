@@ -12,12 +12,6 @@
 pub(crate) unsafe extern "sysv64" fn vg_mlkem768_kpke_keygen_ntt() {
     core::arch::naked_asm!(
         vg_cfi!(".cfi_startproc"),
-        vg_cfi!(".cfi_undefined 3"),
-        vg_cfi!(".cfi_undefined 6"),
-        vg_cfi!(".cfi_undefined 12"),
-        vg_cfi!(".cfi_undefined 13"),
-        vg_cfi!(".cfi_undefined 14"),
-        vg_cfi!(".cfi_undefined 15"),
         r#".base64 "SYmoAAwAAE2JoAgMAABNiagQDAAATYmwGAwAAE2JuCAMAABJiZgoDAAATInDSYn9SYn0SInVSYnPTIn6SIPCAE2J4UmDwQBmD+/kuSAAAAA="
 20:
 .base64 "8w9vAmYPb8hmD2HEZg9pzPNBD38B80EPf0kQSYPBIEiDwhBIg+kB"

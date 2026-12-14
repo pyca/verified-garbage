@@ -6,11 +6,6 @@
 
 vg_secp256k1_add0:
 	.cfi_startproc
-	.cfi_undefined 6
-	.cfi_undefined 12
-	.cfi_undefined 13
-	.cfi_undefined 14
-	.cfi_undefined 15
 	mov r14, 512
 	mov r15, 704
 	call {vg_secp256k1_mul_p}

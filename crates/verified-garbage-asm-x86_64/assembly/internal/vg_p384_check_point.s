@@ -6,12 +6,6 @@
 
 vg_p384_check_point:
 	.cfi_startproc
-	.cfi_undefined 3
-	.cfi_undefined 6
-	.cfi_undefined 12
-	.cfi_undefined 13
-	.cfi_undefined 14
-	.cfi_undefined 15
 	mov rdx, QWORD PTR [rdi+1648]
 	sub rdx, QWORD PTR [rdi+64]
 	mov rdx, QWORD PTR [rdi+1656]

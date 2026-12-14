@@ -6,11 +6,6 @@
 
 vg_p256_comb_maddp_adx:
 	.cfi_startproc
-	.cfi_undefined 6
-	.cfi_undefined 12
-	.cfi_undefined 13
-	.cfi_undefined 14
-	.cfi_undefined 15
 	mov rdx, QWORD PTR [rdi+704]
 	xor ebp, ebp
 	mulx r9, r8, QWORD PTR [rdi+576]

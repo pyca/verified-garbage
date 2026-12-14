@@ -6,8 +6,6 @@
 
 vg_p521_hcomb_point_avx2:
 	.cfi_startproc
-	.cfi_undefined 3
-	.cfi_undefined 12
 	mov eax, 87
 	sub rax, rbx
 	mov rbx, rax

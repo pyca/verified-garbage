@@ -6,12 +6,6 @@
 
 vg_pbkdf2_hmac_sha512_256_iterate:
 	.cfi_startproc
-	.cfi_undefined 3
-	.cfi_undefined 6
-	.cfi_undefined 12
-	.cfi_undefined 13
-	.cfi_undefined 14
-	.cfi_undefined 15
 	mov QWORD PTR [r8+192], rbx
 	mov QWORD PTR [r8+200], rbp
 	mov QWORD PTR [r8+208], r12

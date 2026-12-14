@@ -12,12 +12,6 @@
 pub(crate) unsafe extern "sysv64" fn vg_rsa_inverse_fg_row() {
     core::arch::naked_asm!(
         vg_cfi!(".cfi_startproc"),
-        vg_cfi!(".cfi_undefined 3"),
-        vg_cfi!(".cfi_undefined 6"),
-        vg_cfi!(".cfi_undefined 12"),
-        vg_cfi!(".cfi_undefined 13"),
-        vg_cfi!(".cfi_undefined 14"),
-        vg_cfi!(".cfi_undefined 15"),
         r#".base64 "SYn4TQHITQHITQHISYPHAUnB5wNNAcdIi08gTIt3KEyLVyBMI1dASItHKEgjR0hJAcJFMdtMi2cwTCMnSItHOEgjRwhJAcRFMe1JiwBIM0dASPfhSQHCSRHTS4sECEgzR0hJ9+ZJAcJJEdNJiwBIMwdIi1cwSPfiSQHESRHVS4sECEgzRwhIi1c4SPfiSQHESRHVTInTTYnaRTHbTInlTYnsRTHtSYPACA=="
 20:
 .base64 "SYsASDNHQEj34UkBwkkR00uLBAhIM0dISffmSQHCSRHTSYsASDMHSItXMEj34kkBxEkR1UuLBAhIM0cISItXOEj34kkBxEkR1UiJ2EjB6DtMidNJweIFTAHQSYlA+E2J2kUx20iJ6EjB6DtMieVJweQFTAHgS4lECPhNiexFMe1Jg8AITTn4"

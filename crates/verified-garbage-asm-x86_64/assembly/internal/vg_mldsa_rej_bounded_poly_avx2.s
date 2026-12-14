@@ -6,12 +6,6 @@
 
 vg_mldsa_rej_bounded_poly_avx2:
 	.cfi_startproc
-	.cfi_undefined 3
-	.cfi_undefined 6
-	.cfi_undefined 12
-	.cfi_undefined 13
-	.cfi_undefined 14
-	.cfi_undefined 15
 	cmp esi, 2
 	je 20f
 	cmp r8d, 0

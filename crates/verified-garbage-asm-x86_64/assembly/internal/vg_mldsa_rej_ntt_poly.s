@@ -6,12 +6,6 @@
 
 vg_mldsa_rej_ntt_poly:
 	.cfi_startproc
-	.cfi_undefined 3
-	.cfi_undefined 6
-	.cfi_undefined 12
-	.cfi_undefined 13
-	.cfi_undefined 14
-	.cfi_undefined 15
 	mov QWORD PTR [rdx+2024], rbx
 	mov QWORD PTR [rdx+2032], rbp
 	mov QWORD PTR [rdx+2040], r12

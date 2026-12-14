@@ -6,7 +6,6 @@
 
 vg_ifma_to52_1536:
 	.cfi_startproc
-	.cfi_undefined 6
 	mov rax, QWORD PTR [rsi]
 	and rax, r12
 	mov QWORD PTR [r11], rax

@@ -6,11 +6,6 @@
 
 vg_secp256k1_jac_add_affine:
 	.cfi_startproc
-	.cfi_undefined 6
-	.cfi_undefined 12
-	.cfi_undefined 13
-	.cfi_undefined 14
-	.cfi_undefined 15
 	movq xmm8, rbp
 	movq xmm9, r12
 	movq xmm10, r13

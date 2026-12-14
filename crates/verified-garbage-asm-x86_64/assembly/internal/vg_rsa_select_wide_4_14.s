@@ -6,9 +6,6 @@
 
 vg_rsa_select_wide_4_14:
 	.cfi_startproc
-	.cfi_undefined 6
-	.cfi_undefined 12
-	.cfi_undefined 14
 	mov r12, QWORD PTR [rdi+48]
 	mov r9, QWORD PTR [rdi+224]
 	add r12, r12

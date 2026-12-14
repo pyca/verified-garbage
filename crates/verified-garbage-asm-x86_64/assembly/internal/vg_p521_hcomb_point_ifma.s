@@ -6,7 +6,6 @@
 
 vg_p521_hcomb_point_ifma:
 	.cfi_startproc
-	.cfi_undefined 12
 	mov rax, rbx
 	sub rax, 44
 	sbb rcx, rcx

@@ -6,7 +6,6 @@
 
 vg_p521_table_entry_avx2:
 	.cfi_startproc
-	.cfi_undefined 3
 	sub rbx, 1
 	mov rax, rbx
 	shl rax, 5

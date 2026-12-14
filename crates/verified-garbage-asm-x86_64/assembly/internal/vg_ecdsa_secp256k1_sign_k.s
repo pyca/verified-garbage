@@ -6,12 +6,6 @@
 
 vg_ecdsa_secp256k1_sign_k:
 	.cfi_startproc
-	.cfi_undefined 3
-	.cfi_undefined 6
-	.cfi_undefined 12
-	.cfi_undefined 13
-	.cfi_undefined 14
-	.cfi_undefined 15
 	call {vg_secp256k1_setup}
 	mov rax, QWORD PTR [rdi+320]
 	mov QWORD PTR [rdi+512], rax

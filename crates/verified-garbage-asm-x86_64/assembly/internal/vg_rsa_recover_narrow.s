@@ -6,7 +6,6 @@
 
 vg_rsa_recover_narrow:
 	.cfi_startproc
-	.cfi_undefined 12
 	mov r12, QWORD PTR [rdi+144]
 	add r12, 7
 	shr r12, 3

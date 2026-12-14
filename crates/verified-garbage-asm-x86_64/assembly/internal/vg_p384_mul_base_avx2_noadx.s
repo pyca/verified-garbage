@@ -6,12 +6,6 @@
 
 vg_p384_mul_base_avx2_noadx:
 	.cfi_startproc
-	.cfi_undefined 3
-	.cfi_undefined 6
-	.cfi_undefined 12
-	.cfi_undefined 13
-	.cfi_undefined 14
-	.cfi_undefined 15
 	mov QWORD PTR [rdi+6080], rbx
 	mov QWORD PTR [rdi+6088], rbp
 	mov QWORD PTR [rdi+6096], r12

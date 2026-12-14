@@ -12,12 +12,6 @@
 pub(crate) unsafe extern "sysv64" fn vg_p521_check_point_adx() {
     core::arch::naked_asm!(
         vg_cfi!(".cfi_startproc"),
-        vg_cfi!(".cfi_undefined 3"),
-        vg_cfi!(".cfi_undefined 6"),
-        vg_cfi!(".cfi_undefined 12"),
-        vg_cfi!(".cfi_undefined 13"),
-        vg_cfi!(".cfi_undefined 14"),
-        vg_cfi!(".cfi_undefined 15"),
         r#".base64 "SIuXiAkAAEgrV0BIi5eQCQAASBtXSEiLl5gJAABIG1dQSIuXoAkAAEgbV1hIi5eoCQAASBtXYEiLl7AJAABIG1doSIuXuAkAAEgbV3BIi5fACQAASBtXeEiLl8gJAABIG5eAAAAASBnASInCSIuHoAwAAEgh0EiJh6AMAABIi5dgCgAASCtXQEiLl2gKAABIG1dISIuXcAoAAEgbV1BIi5d4CgAASBtXWEiLl4AKAABIG1dgSIuXiAoAAEgbV2hIi5eQCgAASBtXcEiLl5gKAABIG1d4SIuXoAoAAEgbl4AAAABIGcBIicJIi4egDAAASCHQSImHoAwAAEmJ9L7QCQAAuogJAAC5OAsAAA=="
 call {vg_p521_mul_mod_p_adx}
 .base64 "TInmSYn0vhgKAAC6YAoAALk4CwAA"

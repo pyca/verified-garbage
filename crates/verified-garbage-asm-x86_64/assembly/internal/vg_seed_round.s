@@ -6,12 +6,6 @@
 
 vg_seed_round:
 	.cfi_startproc
-	.cfi_undefined 3
-	.cfi_undefined 6
-	.cfi_undefined 12
-	.cfi_undefined 13
-	.cfi_undefined 14
-	.cfi_undefined 15
 	mov eax, DWORD PTR [r9+872]
 	xor eax, r11d
 	mov DWORD PTR [r9+552], eax

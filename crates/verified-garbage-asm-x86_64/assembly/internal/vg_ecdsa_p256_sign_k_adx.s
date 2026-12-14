@@ -6,12 +6,6 @@
 
 vg_ecdsa_p256_sign_k_adx:
 	.cfi_startproc
-	.cfi_undefined 3
-	.cfi_undefined 6
-	.cfi_undefined 12
-	.cfi_undefined 13
-	.cfi_undefined 14
-	.cfi_undefined 15
 	call {vg_p256_setup}
 	call {vg_p256_mul_base_adx}
 	mov rax, QWORD PTR [rdi+64]

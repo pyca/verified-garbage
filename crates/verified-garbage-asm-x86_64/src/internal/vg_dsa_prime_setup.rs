@@ -12,12 +12,6 @@
 pub(crate) unsafe extern "sysv64" fn vg_dsa_prime_setup() {
     core::arch::naked_asm!(
         vg_cfi!(".cfi_startproc"),
-        vg_cfi!(".cfi_undefined 3"),
-        vg_cfi!(".cfi_undefined 6"),
-        vg_cfi!(".cfi_undefined 12"),
-        vg_cfi!(".cfi_undefined 13"),
-        vg_cfi!(".cfi_undefined 14"),
-        vg_cfi!(".cfi_undefined 15"),
         r#".base64 "TItXQEyLZzBJixpIidlIidhI9+G+AgAAAEgpxkiJyEj35kiJwUiJ2Ej34b4CAAAASCnGSInISPfmSInBSInYSPfhvgIAAABIKcZIichI9+ZIicFIidhI9+G+AgAAAEgpxkiJyEj35kiJwUiJ2Ej34b4CAAAASCnGSInISPfmSInBRTH/SSnPTIl/OLoBAAAAMclMi2cwugEAAAAxyUyLR3gxwEUx9g=="
 20:
 .base64 "S4kE8EmDxgFNOeY="

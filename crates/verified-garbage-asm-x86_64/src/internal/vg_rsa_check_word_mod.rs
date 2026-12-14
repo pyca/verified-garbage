@@ -12,12 +12,6 @@
 pub(crate) unsafe extern "sysv64" fn vg_rsa_check_word_mod() {
     core::arch::naked_asm!(
         vg_cfi!(".cfi_startproc"),
-        vg_cfi!(".cfi_undefined 3"),
-        vg_cfi!(".cfi_undefined 6"),
-        vg_cfi!(".cfi_undefined 12"),
-        vg_cfi!(".cfi_undefined 13"),
-        vg_cfi!(".cfi_undefined 14"),
-        vg_cfi!(".cfi_undefined 15"),
         r#".base64 "TItnMEiLX0hMi1dgMe0="
 call {vg_rsa_lt_words}
 .base64 "SCOvsAAAAEiJr7AAAABMi2cwTIuP4AAAAEyJzkgB9kgB9kgB/kiBxgABAABMictIAdtIAdtIAdtMActIAftIgcMAAQAA"

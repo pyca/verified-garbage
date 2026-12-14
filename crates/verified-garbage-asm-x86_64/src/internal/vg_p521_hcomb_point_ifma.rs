@@ -12,7 +12,6 @@
 pub(crate) unsafe extern "sysv64" fn vg_p521_hcomb_point_ifma() {
     core::arch::naked_asm!(
         vg_cfi!(".cfi_startproc"),
-        vg_cfi!(".cfi_undefined 12"),
         r#".base64 "SInYSIPoLEgZyUiJykiDwgFIg+EsSAHISInBSNHhSAHBSMHhAkgB0UiJykjB6gNIAfpIi4LQCwAASIPhB0jT6EglVQUAAEiJwkjR6kgJ0EglMwMAAEiJwkjB6gJICdBIJQ8PAABIicJIweoESAnQSCX/AAAASInCSMHqBUiD6gFJidFIg+IfSIPgH0gx0EiDwAFJicBJg+gBTRnkSInYSIPoLEgZyUiD4SxIAci5ABIAAEj34Q=="
 lea rdx, [rip + {VG_P521_HCOMB6}]
 .base64 "SAHCTInASMHgP0jB6D8xyUgpwcRh+W7RYlL9SFnSTInASMHgPkjB6D8xyUgpwcRh+W7ZYlL9SFnbTInASMHgPUjB6D8xyUgpwcRh+W7hYlL9SFnkTInASMHgPEjB6D8xyUgpwcRh+W7pYlL9SFntTInASMHgO0jB6D8xyUgpwcRh+W7xYlL9SFn2SYn7SYHDQBwAALkJAAAA"

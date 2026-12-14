@@ -6,9 +6,6 @@
 
 vg_ffdh_ifma_to64_4096:
 	.cfi_startproc
-	.cfi_undefined 3
-	.cfi_undefined 6
-	.cfi_undefined 12
 	mov r11, QWORD PTR [rdi+232]
 	add r11, 672
 	mov r8, QWORD PTR [rdi+80]

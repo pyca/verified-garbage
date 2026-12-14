@@ -12,9 +12,6 @@
 pub(crate) unsafe extern "sysv64" fn vg_brainpoolp512r1_affine_x() {
     core::arch::naked_asm!(
         vg_cfi!(".cfi_startproc"),
-        vg_cfi!(".cfi_undefined 12"),
-        vg_cfi!(".cfi_undefined 13"),
-        vg_cfi!(".cfi_undefined 14"),
         r#".base64 "ScfEwAMAAEnHxYAHAABJx8bACAAA"
 call {vg_brainpoolp512r1_mul_p}
 .base64 "ScfEwAgAAEnHxUABAABJx8YACQAA"

@@ -6,7 +6,6 @@
 
 vg_rsa_recip_setup:
 	.cfi_startproc
-	.cfi_undefined 12
 	mov r12, QWORD PTR [rdi+48]
 	mov r9, QWORD PTR [rdi+224]
 	mov r10, r9

@@ -12,8 +12,6 @@
 pub(crate) unsafe extern "sysv64" fn vg_sha512_state_digest() {
     core::arch::naked_asm!(
         vg_cfi!(".cfi_startproc"),
-        vg_cfi!(".cfi_undefined 3"),
-        vg_cfi!(".cfi_undefined 6"),
         r#".base64 "SYnYSYnpSIn7SIn1SIsDSA/ISIlFAEiLQwhID8hIiUUISItDEEgPyEiJRRBIi0MYSA/ISIlFGEiLQyBID8hIiUUgSItDKEgPyEiJRShIi0MwSA/ISIlFMEiLQzhID8hIiUU4TInDTInNww==""#,
         vg_cfi!(".cfi_endproc"),
         r".p2align 6",

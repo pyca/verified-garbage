@@ -6,11 +6,6 @@
 
 vg_triple_des_transpose_64:
 	.cfi_startproc
-	.cfi_undefined 3
-	.cfi_undefined 6
-	.cfi_undefined 13
-	.cfi_undefined 14
-	.cfi_undefined 15
 	movabs r13, 4294967295
 	movabs r14, 281470681808895
 	movabs r15, 71777214294589695

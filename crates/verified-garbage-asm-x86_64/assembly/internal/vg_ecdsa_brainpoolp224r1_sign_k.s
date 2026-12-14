@@ -6,12 +6,6 @@
 
 vg_ecdsa_brainpoolp224r1_sign_k:
 	.cfi_startproc
-	.cfi_undefined 3
-	.cfi_undefined 6
-	.cfi_undefined 12
-	.cfi_undefined 13
-	.cfi_undefined 14
-	.cfi_undefined 15
 	call {vg_brainpoolp224r1_setup}
 	movabs rax, 5264885733850363440
 	mov QWORD PTR [rdi+2336], rax

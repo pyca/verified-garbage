@@ -12,12 +12,6 @@
 pub(crate) unsafe extern "sysv64" fn vg_ed448_r64_point_double_adx() {
     core::arch::naked_asm!(
         vg_cfi!(".cfi_startproc"),
-        vg_cfi!(".cfi_undefined 3"),
-        vg_cfi!(".cfi_undefined 6"),
-        vg_cfi!(".cfi_undefined 12"),
-        vg_cfi!(".cfi_undefined 13"),
-        vg_cfi!(".cfi_undefined 14"),
-        vg_cfi!(".cfi_undefined 15"),
         r#".base64 "ZkgPbsVmSQ9uzGZJD27VZkkPbt5mSQ9u52ZID27zZkgPbv5Mi0dATItPSEyLV1BMi19YTItnYEyLb2hMi3dwTAOHgAAAAEwTj4gAAABME5eQAAAATBOfmAAAAEwTp6AAAABME6+oAAAATBO3sAAAAEG/AAAAAEmD1wBMifhIwcggTQH4SYPRAEmD0gBJEcNJg9QASYPVAEmD1gBBvwAAAABJg9cATIn4SMHIIE0B+EmD0QBJg9IASRHDSYPUAEmD1QBJg9YATImHQAMAAEyJj0gDAABMiZdQAwAATImfWAMAAEyJp2ADAABMia9oAwAATIm3cAMAAEiJ/kiBxkADAAA="
 call {vg_gf448_r64_sqr_adx}
 .base64 "TImHQAMAAEyJj0gDAABMiZdQAwAATImfWAMAAEyJp2ADAABMia9oAwAATIm3cAMAAEiJ/kiDxkA="

@@ -6,12 +6,6 @@
 
 vg_x25519:
 	.cfi_startproc
-	.cfi_undefined 3
-	.cfi_undefined 6
-	.cfi_undefined 12
-	.cfi_undefined 13
-	.cfi_undefined 14
-	.cfi_undefined 15
 	mov r8, QWORD PTR [rdx]
 	mov r9, QWORD PTR [rdx+8]
 	mov r10, QWORD PTR [rdx+16]

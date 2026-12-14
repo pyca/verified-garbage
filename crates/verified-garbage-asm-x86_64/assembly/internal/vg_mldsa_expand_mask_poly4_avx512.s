@@ -6,11 +6,6 @@
 
 vg_mldsa_expand_mask_poly4_avx512:
 	.cfi_startproc
-	.cfi_undefined 3
-	.cfi_undefined 6
-	.cfi_undefined 12
-	.cfi_undefined 13
-	.cfi_undefined 14
 	mov QWORD PTR [rcx+5088], rbx
 	mov QWORD PTR [rcx+5096], rbp
 	mov QWORD PTR [rcx+5104], r12

@@ -12,12 +12,6 @@
 pub(crate) unsafe extern "sysv64" fn vg_seed_decrypt_blocks() {
     core::arch::naked_asm!(
         vg_cfi!(".cfi_startproc"),
-        vg_cfi!(".cfi_undefined 3"),
-        vg_cfi!(".cfi_undefined 6"),
-        vg_cfi!(".cfi_undefined 12"),
-        vg_cfi!(".cfi_undefined 13"),
-        vg_cfi!(".cfi_undefined 14"),
-        vg_cfi!(".cfi_undefined 15"),
         r#".base64 "SYnJSYmZ6AMAAEmJqfADAABNiaH4AwAATYmpAAQAAE2JsQgEAABNibkQBAAASb5VVVVVVVVVVU2JsYABAABJvjMzMzMzMzMzTYmxiAEAAEm+Dw8PDw8PDw9NibGQAQAASb4A/wD/AP8A/02JsZgBAABJvv8AAAD/AAAATYmxoAEAAEm+AP8AAAD/AABNibGoAQAASb7/AP8A/wD/AE2JsbABAABJvv//AAD//wAATYmxuAEAAEm+K+cr5yvnK+dNibHAAQAASIPHeEiD+gA="
 je 20f
 21:

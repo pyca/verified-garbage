@@ -6,12 +6,6 @@
 
 vg_triple_des_ecb_encrypt_avx512_core:
 	.cfi_startproc
-	.cfi_undefined 3
-	.cfi_undefined 6
-	.cfi_undefined 12
-	.cfi_undefined 13
-	.cfi_undefined 14
-	.cfi_undefined 15
 	sub rsp, 1032
 	.cfi_def_cfa_offset 1040
 	mov rcx, rsp

@@ -12,11 +12,6 @@
 pub(crate) unsafe extern "sysv64" fn vg_secp256k1_dbl0() {
     core::arch::naked_asm!(
         vg_cfi!(".cfi_startproc"),
-        vg_cfi!(".cfi_undefined 6"),
-        vg_cfi!(".cfi_undefined 12"),
-        vg_cfi!(".cfi_undefined 13"),
-        vg_cfi!(".cfi_undefined 14"),
-        vg_cfi!(".cfi_undefined 15"),
         r#".base64 "ScfGIAIAAEnHxyACAAA="
 call {vg_secp256k1_mul_p}
 .base64 "TImnIAMAAEyJrygDAABMiYcwAwAATImPOAMAAEyLhyADAABMi48oAwAATIuXMAMAAEyLnzgDAABFMeRMA4cgAwAATBOPKAMAAEwTlzADAABME584AwAASYPUAEyJwEgrR0BMiclIG09ITInSSBtXUEyJ3Ugbb1hJg9wATA9DwEwPQ8lMD0PSTA9D3UyJh6ACAABMiY+oAgAATImXsAIAAEyJn7gCAABMi4egAgAATIuPqAIAAEyLl7ACAABMi5+4AgAARTHkTAOHoAIAAEwTj6gCAABME5ewAgAATBOfuAIAAEmD1ABMicBIK0dATInJSBtPSEyJ0kgbV1BMid1IG29YSYPcAEwPQ8BMD0PJTA9D0kwPQ91MiYegAgAATImPqAIAAEyJl7ACAABMiZ+4AgAATIuHoAIAAEyLj6gCAABMi5ewAgAATIufuAIAAEUx5EwDh6ACAABME4+oAgAATBOXsAIAAEwTn7gCAABJg9QATInASCtHQEyJyUgbT0hMidJIG1dQTIndSBtvWEmD3ABMD0PATA9DyUwPQ9JMD0PdTImHoAIAAEyJj6gCAABMiZewAgAATImfuAIAAEnHxiACAABJx8dAAgAA"

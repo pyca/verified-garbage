@@ -12,10 +12,6 @@
 pub(crate) unsafe extern "sysv64" fn vg_dsa_load_5_18_19() {
     core::arch::naked_asm!(
         vg_cfi!(".cfi_startproc"),
-        vg_cfi!(".cfi_undefined 3"),
-        vg_cfi!(".cfi_undefined 6"),
-        vg_cfi!(".cfi_undefined 12"),
-        vg_cfi!(".cfi_undefined 14"),
         r#".base64 "TItHaEyLZzAxwEUx9g=="
 20:
 .base64 "S4kE8EmDxgFNOeY="

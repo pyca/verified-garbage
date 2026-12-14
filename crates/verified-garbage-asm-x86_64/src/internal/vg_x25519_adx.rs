@@ -12,12 +12,6 @@
 pub(crate) unsafe extern "sysv64" fn vg_x25519_adx() {
     core::arch::naked_asm!(
         vg_cfi!(".cfi_startproc"),
-        vg_cfi!(".cfi_undefined 3"),
-        vg_cfi!(".cfi_undefined 6"),
-        vg_cfi!(".cfi_undefined 12"),
-        vg_cfi!(".cfi_undefined 13"),
-        vg_cfi!(".cfi_undefined 14"),
-        vg_cfi!(".cfi_undefined 15"),
         r#".base64 "TIsCTItKCEyLUhBMi1oYSLj/////////f0khw0iJGUiJaQhMiWEQTIlpGEyJcSBMiXkoSYn8SInPTIlHQEyJT0hMiVdQTIlfWEyJh6AAAABMiY+oAAAATImXsAAAAEyJn7gAAAAxwLoBAAAASIlXYEiJR2hIiUdwSIlHeEiJh4AAAABIiYeIAAAASImHkAAAAEiJh5gAAABIiZfAAAAASImHyAAAAEiJh9AAAABIiYfYAAAASImHgAIAADHb"
 20:
 .base64 "D7YEHkiJwkiD4gGIlN8AAwAASInCSNHqSIPiAYiU3wEDAABIicJIweoCSIPiAYiU3wIDAABIicJIweoDSIPiAYiU3wMDAABIicJIweoESIPiAYiU3wQDAABIicJIweoFSIPiAYiU3wUDAABIicJIweoGSIPiAYiU3wYDAABIicJIweoHSIPiAYiU3wcDAABIg8MBSIP7IA=="

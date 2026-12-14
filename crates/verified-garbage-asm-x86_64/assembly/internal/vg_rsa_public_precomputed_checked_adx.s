@@ -6,12 +6,6 @@
 
 vg_rsa_public_precomputed_checked_adx:
 	.cfi_startproc
-	.cfi_undefined 3
-	.cfi_undefined 6
-	.cfi_undefined 12
-	.cfi_undefined 13
-	.cfi_undefined 14
-	.cfi_undefined 15
 	xor r11d, r11d
 	xor r10d, r10d
 20:

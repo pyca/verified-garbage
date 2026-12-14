@@ -12,12 +12,6 @@
 pub(crate) unsafe extern "sysv64" fn vg_p384_jac_add_cached() {
     core::arch::naked_asm!(
         vg_cfi!(".cfi_startproc"),
-        vg_cfi!(".cfi_undefined 3"),
-        vg_cfi!(".cfi_undefined 6"),
-        vg_cfi!(".cfi_undefined 12"),
-        vg_cfi!(".cfi_undefined 13"),
-        vg_cfi!(".cfi_undefined 14"),
-        vg_cfi!(".cfi_undefined 15"),
         r#".base64 "ZkwPbsVmTQ9uzGZND27VZk0Pbt5mTQ9u50iLl0ADAABIC5dIAwAASAuXUAMAAEgLl1gDAABIC5dgAwAASAuXaAMAAEiF0g=="
 je 20f
 .base64 "SIuXYAQAAEgLl2gEAABIC5dwBAAASAuXeAQAAEgLl4AEAABIC5eIBAAASIXS"

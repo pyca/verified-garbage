@@ -12,12 +12,6 @@
 pub(crate) unsafe extern "sysv64" fn vg_ed25519_verify_equation_ifma() {
     core::arch::naked_asm!(
         vg_cfi!(".cfi_startproc"),
-        vg_cfi!(".cfi_undefined 3"),
-        vg_cfi!(".cfi_undefined 6"),
-        vg_cfi!(".cfi_undefined 12"),
-        vg_cfi!(".cfi_undefined 13"),
-        vg_cfi!(".cfi_undefined 14"),
-        vg_cfi!(".cfi_undefined 15"),
         r#".base64 "SInQSInKSIkaSIlqCEyJYhBMiWoYTIlyIEyJeihIiboAHwAASImyCB8AAEiJghAfAABIidc="
 lea rax, [rip + {VG_ED25519_VERIFY_BASE}]
 .base64 "SImHGB8AAEiLlwgfAABIg8IgTIsCTItKCEyLUhBMi1oYTYnETYnNTYnWTYnfSLnt0/VcGmMSWEkpyEi51pz3ot753hRJGclJg9oASLkAAAAAAAAAEEkZyw=="

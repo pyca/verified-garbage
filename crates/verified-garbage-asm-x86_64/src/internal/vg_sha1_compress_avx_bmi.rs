@@ -12,12 +12,6 @@
 pub(crate) unsafe extern "sysv64" fn vg_sha1_compress_avx_bmi() {
     core::arch::naked_asm!(
         vg_cfi!(".cfi_startproc"),
-        vg_cfi!(".cfi_undefined 3"),
-        vg_cfi!(".cfi_undefined 6"),
-        vg_cfi!(".cfi_undefined 12"),
-        vg_cfi!(".cfi_undefined 13"),
-        vg_cfi!(".cfi_undefined 14"),
-        vg_cfi!(".cfi_undefined 15"),
         r#".base64 "SIlZQEiJaUhMiWFQTIlpWEyJcWBMiXloSLgDAgEABwYFBMTh+W7wSLgLCgkIDw4NDMTh+W74xcls90i4mXmCWpl5glrEYfluwEi4mXmCWpl5glrE4flu+MU5bMdIuKHr2W6h69luxGH5bshIuKHr2W6h69luxOH5bvjFMWzPSLjcvBuP3Lwbj8Rh+W7QSLjcvBuP3Lwbj8Th+W74xSls10i41sFiytbBYsrEYflu2Ei41sFiytbBYsrE4flu+MUhbN9IhdI="
 je 20f
 21:

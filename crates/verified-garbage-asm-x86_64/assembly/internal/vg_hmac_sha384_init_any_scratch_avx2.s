@@ -6,12 +6,6 @@
 
 vg_hmac_sha384_init_any_scratch_avx2:
 	.cfi_startproc
-	.cfi_undefined 3
-	.cfi_undefined 6
-	.cfi_undefined 12
-	.cfi_undefined 13
-	.cfi_undefined 14
-	.cfi_undefined 15
 	mov QWORD PTR [r8+1568], rbx
 	mov QWORD PTR [r8+1576], rbp
 	mov QWORD PTR [r8+1584], r12

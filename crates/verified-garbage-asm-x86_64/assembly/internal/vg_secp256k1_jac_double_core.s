@@ -6,9 +6,6 @@
 
 vg_secp256k1_jac_double_core:
 	.cfi_startproc
-	.cfi_undefined 6
-	.cfi_undefined 12
-	.cfi_undefined 13
 	xor r8d, r8d
 	xor r9d, r9d
 	xor r10d, r10d

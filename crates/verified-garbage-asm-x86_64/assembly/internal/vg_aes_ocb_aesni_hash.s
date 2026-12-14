@@ -6,9 +6,6 @@
 
 vg_aes_ocb_aesni_hash:
 	.cfi_startproc
-	.cfi_undefined 3
-	.cfi_undefined 12
-	.cfi_undefined 13
 	mov r11, QWORD PTR [r15+240]
 	mov r12, QWORD PTR [r15+248]
 	shr r12, 4

@@ -6,12 +6,6 @@
 
 vg_sm4_expand_key_core:
 	.cfi_startproc
-	.cfi_undefined 3
-	.cfi_undefined 6
-	.cfi_undefined 12
-	.cfi_undefined 13
-	.cfi_undefined 14
-	.cfi_undefined 15
 	sub rsp, 3144
 	.cfi_def_cfa_offset 3152
 	mov rdx, rsp

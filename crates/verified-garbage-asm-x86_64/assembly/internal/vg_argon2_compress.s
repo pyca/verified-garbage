@@ -6,7 +6,6 @@
 
 vg_argon2_compress:
 	.cfi_startproc
-	.cfi_undefined 12
 	mov r9, 16
 20:
 	mov rax, QWORD PTR [rdi]

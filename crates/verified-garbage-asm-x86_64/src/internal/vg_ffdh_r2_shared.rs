@@ -12,12 +12,6 @@
 pub(crate) unsafe extern "sysv64" fn vg_ffdh_r2_shared() {
     core::arch::naked_asm!(
         vg_cfi!(".cfi_startproc"),
-        vg_cfi!(".cfi_undefined 3"),
-        vg_cfi!(".cfi_undefined 6"),
-        vg_cfi!(".cfi_undefined 12"),
-        vg_cfi!(".cfi_undefined 13"),
-        vg_cfi!(".cfi_undefined 14"),
-        vg_cfi!(".cfi_undefined 15"),
         r#".base64 "TItnMEyLV0BLi0Ti+EjB6D9Ig/ABTInhSIPhA0gJyA=="
 je 20f
 .base64 "S4tE4vi6AQAAALlAAAAASIP4AQ=="

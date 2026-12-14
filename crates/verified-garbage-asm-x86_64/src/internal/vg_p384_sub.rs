@@ -12,9 +12,6 @@
 pub(crate) unsafe extern "sysv64" fn vg_p384_sub() {
     core::arch::naked_asm!(
         vg_cfi!(".cfi_startproc"),
-        vg_cfi!(".cfi_undefined 6"),
-        vg_cfi!(".cfi_undefined 12"),
-        vg_cfi!(".cfi_undefined 13"),
         r#".base64 "TIsEN0yLTDcITItUNxBMi1w3GEyLZDcgTItsNyhMKwQfTBtMHwhMG1QfEEwbXB8YTBtkHyBMG2wfKEgZwInBSInCSMHiIEiJxUjR5UkByEkR0UkR6kkRw0kRxEkRxU6JBD9OiUw/CE6JVD8QTolcPxhOiWQ/IE6JbD8oww==""#,
         vg_cfi!(".cfi_endproc"),
         r".p2align 6",

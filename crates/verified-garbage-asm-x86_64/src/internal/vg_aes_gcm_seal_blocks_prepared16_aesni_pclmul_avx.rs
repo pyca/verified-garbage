@@ -12,7 +12,6 @@
 pub(crate) unsafe extern "sysv64" fn vg_aes_gcm_seal_blocks_prepared16_aesni_pclmul_avx() {
     core::arch::naked_asm!(
         vg_cfi!(".cfi_startproc"),
-        vg_cfi!(".cfi_undefined 3"),
         r#".base64 "SffBAwAAAA=="
 je 20f
 .base64 "SYP5BQ=="

@@ -6,7 +6,6 @@
 
 vg_rsa_cswap_words:
 	.cfi_startproc
-	.cfi_undefined 14
 	xor r14d, r14d
 20:
 	mov rax, QWORD PTR [rbx+r14*8]

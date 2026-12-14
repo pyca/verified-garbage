@@ -6,10 +6,6 @@
 
 vg_rc2_encrypt_block:
 	.cfi_startproc
-	.cfi_undefined 12
-	.cfi_undefined 13
-	.cfi_undefined 14
-	.cfi_undefined 15
 	mov QWORD PTR [rdx], r12
 	mov QWORD PTR [rdx+8], r13
 	mov QWORD PTR [rdx+16], r14

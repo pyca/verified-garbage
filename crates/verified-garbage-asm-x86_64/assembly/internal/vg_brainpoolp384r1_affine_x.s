@@ -6,12 +6,6 @@
 
 vg_brainpoolp384r1_affine_x:
 	.cfi_startproc
-	.cfi_undefined 3
-	.cfi_undefined 6
-	.cfi_undefined 12
-	.cfi_undefined 13
-	.cfi_undefined 14
-	.cfi_undefined 15
 	mov r8, 736
 	mov r9, 1456
 	call {vg_brainpoolp384r1_mul_p}

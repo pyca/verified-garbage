@@ -6,12 +6,6 @@
 
 vg_camellia_crypt_prepared:
 	.cfi_startproc
-	.cfi_undefined 3
-	.cfi_undefined 6
-	.cfi_undefined 12
-	.cfi_undefined 13
-	.cfi_undefined 14
-	.cfi_undefined 15
 	mov r9, rsi
 	mov QWORD PTR [r9+2968], rbx
 	mov QWORD PTR [r9+2976], rbp

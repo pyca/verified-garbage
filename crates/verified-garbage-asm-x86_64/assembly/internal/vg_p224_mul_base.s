@@ -6,12 +6,6 @@
 
 vg_p224_mul_base:
 	.cfi_startproc
-	.cfi_undefined 3
-	.cfi_undefined 6
-	.cfi_undefined 12
-	.cfi_undefined 13
-	.cfi_undefined 14
-	.cfi_undefined 15
 	mov QWORD PTR [rdi+992], rbx
 	mov QWORD PTR [rdi+1000], rbp
 	mov QWORD PTR [rdi+1008], r12

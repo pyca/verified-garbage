@@ -6,12 +6,6 @@
 
 vg_chacha20_poly1305_seal_split_avx512vl:
 	.cfi_startproc
-	.cfi_undefined 3
-	.cfi_undefined 6
-	.cfi_undefined 12
-	.cfi_undefined 13
-	.cfi_undefined 14
-	.cfi_undefined 15
 	sub rsp, 1736
 	.cfi_def_cfa_offset 1744
 	mov rax, QWORD PTR [rsp+1744]

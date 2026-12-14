@@ -12,9 +12,6 @@
 pub(crate) unsafe extern "sysv64" fn vg_aes_gcm_siv_reg_crypt() {
     core::arch::naked_asm!(
         vg_cfi!(".cfi_startproc"),
-        vg_cfi!(".cfi_undefined 3"),
-        vg_cfi!(".cfi_undefined 6"),
-        vg_cfi!(".cfi_undefined 12"),
         r#"je 20f
 .base64 "SIP7BA=="
 jb 21f

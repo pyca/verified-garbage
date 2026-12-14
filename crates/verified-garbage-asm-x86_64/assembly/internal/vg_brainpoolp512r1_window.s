@@ -6,11 +6,6 @@
 
 vg_brainpoolp512r1_window:
 	.cfi_startproc
-	.cfi_undefined 3
-	.cfi_undefined 12
-	.cfi_undefined 13
-	.cfi_undefined 14
-	.cfi_undefined 15
 	mov rax, QWORD PTR [rdi+2496]
 	mov QWORD PTR [rdi+5440], rax
 	mov rax, QWORD PTR [rdi+2504]

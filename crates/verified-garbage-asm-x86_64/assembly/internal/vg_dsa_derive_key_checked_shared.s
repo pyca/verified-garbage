@@ -6,12 +6,6 @@
 
 vg_dsa_derive_key_checked_shared:
 	.cfi_startproc
-	.cfi_undefined 3
-	.cfi_undefined 6
-	.cfi_undefined 12
-	.cfi_undefined 13
-	.cfi_undefined 14
-	.cfi_undefined 15
 	mov r11, QWORD PTR [rsp+16]
 	mov QWORD PTR [r11], rbx
 	mov QWORD PTR [r11+8], rbp

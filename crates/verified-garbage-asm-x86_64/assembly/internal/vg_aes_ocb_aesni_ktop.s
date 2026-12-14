@@ -6,8 +6,6 @@
 
 vg_aes_ocb_aesni_ktop:
 	.cfi_startproc
-	.cfi_undefined 3
-	.cfi_undefined 12
 	mov rsi, QWORD PTR [r15+232]
 	mov r10, rsi
 	add r10, r10

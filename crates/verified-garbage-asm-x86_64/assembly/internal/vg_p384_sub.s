@@ -6,9 +6,6 @@
 
 vg_p384_sub:
 	.cfi_startproc
-	.cfi_undefined 6
-	.cfi_undefined 12
-	.cfi_undefined 13
 	mov r8, QWORD PTR [rdi+rsi*1]
 	mov r9, QWORD PTR [rdi+rsi*1+8]
 	mov r10, QWORD PTR [rdi+rsi*1+16]

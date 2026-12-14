@@ -6,11 +6,6 @@
 
 vg_brainpoolp320r1_comb_g:
 	.cfi_startproc
-	.cfi_undefined 3
-	.cfi_undefined 6
-	.cfi_undefined 12
-	.cfi_undefined 13
-	.cfi_undefined 14
 	movq xmm8, rsi
 	mov esi, 1
 20:

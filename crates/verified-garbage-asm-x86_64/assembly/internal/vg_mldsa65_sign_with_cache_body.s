@@ -6,12 +6,6 @@
 
 vg_mldsa65_sign_with_cache_body:
 	.cfi_startproc
-	.cfi_undefined 3
-	.cfi_undefined 6
-	.cfi_undefined 12
-	.cfi_undefined 13
-	.cfi_undefined 14
-	.cfi_undefined 15
 	mov QWORD PTR [r8+840], rbx
 	mov QWORD PTR [r8+848], rbp
 	mov QWORD PTR [r8+856], r12

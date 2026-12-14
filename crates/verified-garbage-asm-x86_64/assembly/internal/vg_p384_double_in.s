@@ -6,11 +6,6 @@
 
 vg_p384_double_in:
 	.cfi_startproc
-	.cfi_undefined 6
-	.cfi_undefined 12
-	.cfi_undefined 13
-	.cfi_undefined 14
-	.cfi_undefined 15
 	mov rcx, QWORD PTR [rdi+832]
 	xor r8d, r8d
 	xor r9d, r9d

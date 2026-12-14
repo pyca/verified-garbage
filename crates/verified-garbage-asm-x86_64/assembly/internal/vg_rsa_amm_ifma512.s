@@ -6,7 +6,6 @@
 
 vg_rsa_amm_ifma512:
 	.cfi_startproc
-	.cfi_undefined 12
 	mov r10, rbx
 	mov ecx, 3
 	movabs rax, 4503599627370495

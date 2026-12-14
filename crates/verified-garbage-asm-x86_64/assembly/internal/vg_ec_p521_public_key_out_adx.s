@@ -6,12 +6,6 @@
 
 vg_ec_p521_public_key_out_adx:
 	.cfi_startproc
-	.cfi_undefined 3
-	.cfi_undefined 6
-	.cfi_undefined 12
-	.cfi_undefined 13
-	.cfi_undefined 14
-	.cfi_undefined 15
 	mov r12, rsi
 	mov esi, 2512
 	mov edx, 1072

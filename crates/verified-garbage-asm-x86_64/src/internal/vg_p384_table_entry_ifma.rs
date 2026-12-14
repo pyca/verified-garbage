@@ -12,11 +12,6 @@
 pub(crate) unsafe extern "sysv64" fn vg_p384_table_entry_ifma() {
     core::arch::naked_asm!(
         vg_cfi!(".cfi_startproc"),
-        vg_cfi!(".cfi_undefined 3"),
-        vg_cfi!(".cfi_undefined 6"),
-        vg_cfi!(".cfi_undefined 12"),
-        vg_cfi!(".cfi_undefined 13"),
-        vg_cfi!(".cfi_undefined 14"),
         r#".base64 "SIPrAUmJ+kmBwuAMAABIidpIweIISAH6SIHCABAAAGLh/ihvMmLh/ih/d15i4f4ob3IBYuH+KH93X2Lh/ihvcgJi4f4of3dgYuH+KG9yA2Lh/ih/d2Fi4f4ob3IEYuH+KH93YmLh/ihvcgVi4f4of3djYuH+KG9yBmLh/ih/d2Ri4f4ob3IHYuH+KH93ZWJB/ihvqpAAAABi8f4ob0dGxOP9AMAAYnH+KG9HXmIT/Sglxdhi8f4ob09HxOP9AMkAYnH+KG9PX2IT9Sglzdhi8f4ob1dIxOP9ANIAYnH+KG9XYGIT7Sgl1dhi8f4ob19JxOP9ANsAYnH+KG9fYWIT5Sgl3dhi8f4ob2dKxOP9AOQAYnH+KG9nYmIT3Sgl5dhi8f4ob29LxOP9AO0AYnH+KG9vY2IT1Sgl7dhi8f4ob3dMxOP9APYAYnH+KG93ZGITzSgl9dhi8f4ob39NxOP9AP8AYnH+KG9/ZWITxSgl/dg="
 call {vg_p384_mul4_ifma}
 .base64 "YkH+KG+qkAAAAGLj/SgAwKpi4f4of0dGYuH+KG9PXsRj/QDAAGKT9SAlxdhi4/0oAMGqYuH+KH9HR2Lh/ihvT1/EY/0AyQBik/UgJc3YYuP9KADCqmLh/ih/R0hi4f4ob09gxGP9ANIAYpP1ICXV2GLj/SgAw6pi4f4of0dJYuH+KG9PYcRj/QDbAGKT9SAl3dhi4/0oAMSqYuH+KH9HSmLh/ihvT2LEY/0A5ABik/UgJeXYYuP9KADFqmLh/ih/R0ti4f4ob09jxGP9AO0AYpP1ICXt2GLj/SgAxqpi4f4of0dMYuH+KG9PZMRj/QD2AGKT9SAl9dhi4/0oAMeqYuH+KH9HTWLh/ihvT2XEY/0A/wBik/UgJf3Y"

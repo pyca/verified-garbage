@@ -6,12 +6,6 @@
 
 vg_sha1_finalize_scratch_avx_bmi:
 	.cfi_startproc
-	.cfi_undefined 3
-	.cfi_undefined 6
-	.cfi_undefined 12
-	.cfi_undefined 13
-	.cfi_undefined 14
-	.cfi_undefined 15
 	mov QWORD PTR [rcx+112], rbx
 	mov QWORD PTR [rcx+120], rbp
 	mov QWORD PTR [rcx+128], r12

@@ -12,12 +12,6 @@
 pub(crate) unsafe extern "sysv64" fn vg_cast5_mode_encrypt() {
     core::arch::naked_asm!(
         vg_cfi!(".cfi_startproc"),
-        vg_cfi!(".cfi_undefined 3"),
-        vg_cfi!(".cfi_undefined 6"),
-        vg_cfi!(".cfi_undefined 12"),
-        vg_cfi!(".cfi_undefined 13"),
-        vg_cfi!(".cfi_undefined 14"),
-        vg_cfi!(".cfi_undefined 15"),
         r#".base64 "ZkwPfvlNichNiWAYTYloIEyJykiDwhBMic9Ig8coixoPy4tqBA/NSYn8SYn1ScHtAkmDxQFIg/4Q"
 20:
 .base64 "QYsEJAHoRYtMJEBFic5Bg+YBQYPuAUGJx0HBzx9EMfhEIfBEMfhB0elFic5Bg+YBQYPuAUGJx0HBzx5EMfhEIfBEMfhB0elFic5Bg+YBQYPuAUGJx0HBzxxEMfhEIfBEMfhB0elFic5Bg+YBQYPuAUGJx0HBzxhEMfhEIfBEMfhB0elFic5Bg+YBQYPuAUGJx0HBzxBEMfhEIfBEMfhBicFBgeH/AAAAQYnGQcHuCEGB5v8AAABJweYgTQnxZkkPbsFBicFBwekQQYHh/wAAAEGJxkHB7hhJweYgTQnxZkkPbuFmD2zE"

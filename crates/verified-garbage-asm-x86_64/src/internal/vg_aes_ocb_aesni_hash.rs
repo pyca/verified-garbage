@@ -12,9 +12,6 @@
 pub(crate) unsafe extern "sysv64" fn vg_aes_ocb_aesni_hash() {
     core::arch::naked_asm!(
         vg_cfi!(".cfi_startproc"),
-        vg_cfi!(".cfi_undefined 3"),
-        vg_cfi!(".cfi_undefined 12"),
-        vg_cfi!(".cfi_undefined 13"),
         r#".base64 "TYuf8AAAAE2Lp/gAAABJwewEZkUP7+RmRQ/v0kUx7UmD/Ag="
 jb 20f
 21:

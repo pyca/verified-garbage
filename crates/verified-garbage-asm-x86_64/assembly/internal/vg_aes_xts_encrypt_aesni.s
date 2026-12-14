@@ -6,12 +6,6 @@
 
 vg_aes_xts_encrypt_aesni:
 	.cfi_startproc
-	.cfi_undefined 3
-	.cfi_undefined 6
-	.cfi_undefined 12
-	.cfi_undefined 13
-	.cfi_undefined 14
-	.cfi_undefined 15
 	mov QWORD PTR [r9+2064], rbx
 	mov QWORD PTR [r9+2072], rbp
 	mov QWORD PTR [r9+2080], r12

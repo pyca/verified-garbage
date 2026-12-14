@@ -20,32 +20,37 @@ pub const VG_X25519_EXCHANGE_IFMA_FEATURES: verified_garbage_cpu::Features = ver
 /// * `scratch` must be valid for reads and writes of 4096 bytes.
 /// * The contents of `scratch` on return are unspecified and may contain secrets; the caller must destroy them after use.
 /// * `out` and `scratch` must not overlap each other, `scalar` or `point` (distinct Rust objects never do).
-/// * None of `out`, `scalar`, `point` and `scratch` may overlap the return address on the stack or the 24 bytes of stack below it, or wrap around the end of the address space (no Rust object does).
+/// * None of `out`, `scalar`, `point` and `scratch` may overlap the return address on the stack or the 32 bytes of stack below it, or wrap around the end of the address space (no Rust object does).
 /// * The CPU must support the `avx`, `avx512f`, `avx2`, `avx512ifma`, `avx512vl`, `bmi2` and `adx` target features.
 #[unsafe(naked)]
 pub(crate) unsafe extern "sysv64" fn vg_x25519_exchange_ifma(out: *mut [u8; 32], scalar: *const [u8; 32], point: *const [u8; 32], scratch: *mut [u64; 512]) -> u32 {
     core::arch::naked_asm!(
         vg_cfi!(".cfi_startproc"),
         vg_cfi!(".cfi_undefined 3"),
-        vg_cfi!(".cfi_undefined 6"),
         vg_cfi!(".cfi_undefined 12"),
         vg_cfi!(".cfi_undefined 13"),
         vg_cfi!(".cfi_undefined 14"),
         vg_cfi!(".cfi_undefined 15"),
-        r#".base64 "Vw==""#,
+        r#".base64 "VQ==""#,
         vg_cfi!(".cfi_def_cfa_offset 16"),
+        vg_cfi!(".cfi_offset 6, -16"),
+        r#".base64 "Vw==""#,
+        vg_cfi!(".cfi_def_cfa_offset 24"),
         r#"call {vg_x25519_ifma}
 .base64 "Wg==""#,
-        vg_cfi!(".cfi_def_cfa_offset 8"),
+        vg_cfi!(".cfi_def_cfa_offset 16"),
         r#".base64 "SMfBAAAAAA+2AkgJwQ+2QgFICcEPtkICSAnBD7ZCA0gJwQ+2QgRICcEPtkIFSAnBD7ZCBkgJwQ+2QgdICcEPtkIISAnBD7ZCCUgJwQ+2QgpICcEPtkILSAnBD7ZCDEgJwQ+2Qg1ICcEPtkIOSAnBD7ZCD0gJwQ+2QhBICcEPtkIRSAnBD7ZCEkgJwQ+2QhNICcEPtkIUSAnBD7ZCFUgJwQ+2QhZICcEPtkIXSAnBD7ZCGEgJwQ+2QhlICcEPtkIaSAnBD7ZCG0gJwQ+2QhxICcEPtkIdSAnBD7ZCHkgJwQ+2Qh9ICcFIg+kBSMHpP0iD8QFIicjF+e/AxfHvycXp79LF4e/bxdnv5MXR7+3Fye/2xcHv/8RBOe/AxEEx78nEQSnv0sRBIe/bxEEZ7+TEQRHv7cRBCe/2xEEB7/9iof1A78BiofVA78lioe1A79JioeVA79tiod1A7+RiodVA7+1ioc1A7/ZiocVA7/9iAb1A78BiAbVA78liAa1A79JiAaVA79tiAZ1A7+RiAZVA7+1iAY1A7/ZiAYVA7/9FMdtIg+wI""#,
-        vg_cfi!(".cfi_def_cfa_offset 16"),
+        vg_cfi!(".cfi_def_cfa_offset 24"),
         r#".base64 "TIkcJEiD7BA=""#,
-        vg_cfi!(".cfi_def_cfa_offset 32"),
+        vg_cfi!(".cfi_def_cfa_offset 40"),
         r#".base64 "8w9/BCRIg8QQ""#,
-        vg_cfi!(".cfi_def_cfa_offset 16"),
+        vg_cfi!(".cfi_def_cfa_offset 24"),
         r#".base64 "SIPECA==""#,
+        vg_cfi!(".cfi_def_cfa_offset 16"),
+        r#".base64 "icAxyTHSMfYx/0UxwEUxyUUx0l0=""#,
         vg_cfi!(".cfi_def_cfa_offset 8"),
-        r#".base64 "icAxyTHSMfYx/0UxwEUxyUUx0sM=""#,
+        vg_cfi!(".cfi_same_value 6"),
+        r#".base64 "ww==""#,
         vg_cfi!(".cfi_endproc"),
         r".p2align 6",
         vg_x25519_ifma = sym super::x25519::vg_x25519_ifma::vg_x25519_ifma,
@@ -69,32 +74,37 @@ pub const VG_X25519_EXCHANGE_ADX_FEATURES: verified_garbage_cpu::Features = veri
 /// * `scratch` must be valid for reads and writes of 4096 bytes.
 /// * The contents of `scratch` on return are unspecified and may contain secrets; the caller must destroy them after use.
 /// * `out` and `scratch` must not overlap each other, `scalar` or `point` (distinct Rust objects never do).
-/// * None of `out`, `scalar`, `point` and `scratch` may overlap the return address on the stack or the 24 bytes of stack below it, or wrap around the end of the address space (no Rust object does).
+/// * None of `out`, `scalar`, `point` and `scratch` may overlap the return address on the stack or the 32 bytes of stack below it, or wrap around the end of the address space (no Rust object does).
 /// * The CPU must support the `bmi2` and `adx` target features.
 #[unsafe(naked)]
 pub(crate) unsafe extern "sysv64" fn vg_x25519_exchange_adx(out: *mut [u8; 32], scalar: *const [u8; 32], point: *const [u8; 32], scratch: *mut [u64; 512]) -> u32 {
     core::arch::naked_asm!(
         vg_cfi!(".cfi_startproc"),
         vg_cfi!(".cfi_undefined 3"),
-        vg_cfi!(".cfi_undefined 6"),
         vg_cfi!(".cfi_undefined 12"),
         vg_cfi!(".cfi_undefined 13"),
         vg_cfi!(".cfi_undefined 14"),
         vg_cfi!(".cfi_undefined 15"),
-        r#".base64 "Vw==""#,
+        r#".base64 "VQ==""#,
         vg_cfi!(".cfi_def_cfa_offset 16"),
+        vg_cfi!(".cfi_offset 6, -16"),
+        r#".base64 "Vw==""#,
+        vg_cfi!(".cfi_def_cfa_offset 24"),
         r#"call {vg_x25519_adx}
 .base64 "Wg==""#,
-        vg_cfi!(".cfi_def_cfa_offset 8"),
+        vg_cfi!(".cfi_def_cfa_offset 16"),
         r#".base64 "SMfBAAAAAA+2AkgJwQ+2QgFICcEPtkICSAnBD7ZCA0gJwQ+2QgRICcEPtkIFSAnBD7ZCBkgJwQ+2QgdICcEPtkIISAnBD7ZCCUgJwQ+2QgpICcEPtkILSAnBD7ZCDEgJwQ+2Qg1ICcEPtkIOSAnBD7ZCD0gJwQ+2QhBICcEPtkIRSAnBD7ZCEkgJwQ+2QhNICcEPtkIUSAnBD7ZCFUgJwQ+2QhZICcEPtkIXSAnBD7ZCGEgJwQ+2QhlICcEPtkIaSAnBD7ZCG0gJwQ+2QhxICcEPtkIdSAnBD7ZCHkgJwQ+2Qh9ICcFIg+kBSMHpP0iD8QFIichmD+/AZg/vyWYP79JmD+/bZg/v5GYP7+1mD+/2Zg/v/2ZFD+/AZkUP78lmRQ/v0mZFD+/bZkUP7+RmRQ/v7WZFD+/2ZkUP7/9FMdtIg+wI""#,
-        vg_cfi!(".cfi_def_cfa_offset 16"),
+        vg_cfi!(".cfi_def_cfa_offset 24"),
         r#".base64 "TIkcJEiD7BA=""#,
-        vg_cfi!(".cfi_def_cfa_offset 32"),
+        vg_cfi!(".cfi_def_cfa_offset 40"),
         r#".base64 "8w9/BCRIg8QQ""#,
-        vg_cfi!(".cfi_def_cfa_offset 16"),
+        vg_cfi!(".cfi_def_cfa_offset 24"),
         r#".base64 "SIPECA==""#,
+        vg_cfi!(".cfi_def_cfa_offset 16"),
+        r#".base64 "icAxyTHSMfYx/0UxwEUxyUUx0l0=""#,
         vg_cfi!(".cfi_def_cfa_offset 8"),
-        r#".base64 "icAxyTHSMfYx/0UxwEUxyUUx0sM=""#,
+        vg_cfi!(".cfi_same_value 6"),
+        r#".base64 "ww==""#,
         vg_cfi!(".cfi_endproc"),
         r".p2align 6",
         vg_x25519_adx = sym super::x25519::vg_x25519_adx::vg_x25519_adx,
@@ -115,31 +125,36 @@ pub(crate) unsafe extern "sysv64" fn vg_x25519_exchange_adx(out: *mut [u8; 32], 
 /// * `scratch` must be valid for reads and writes of 4096 bytes.
 /// * The contents of `scratch` on return are unspecified and may contain secrets; the caller must destroy them after use.
 /// * `out` and `scratch` must not overlap each other, `scalar` or `point` (distinct Rust objects never do).
-/// * None of `out`, `scalar`, `point` and `scratch` may overlap the return address on the stack or the 24 bytes of stack below it, or wrap around the end of the address space (no Rust object does).
+/// * None of `out`, `scalar`, `point` and `scratch` may overlap the return address on the stack or the 32 bytes of stack below it, or wrap around the end of the address space (no Rust object does).
 #[unsafe(naked)]
 pub(crate) unsafe extern "sysv64" fn vg_x25519_exchange(out: *mut [u8; 32], scalar: *const [u8; 32], point: *const [u8; 32], scratch: *mut [u64; 512]) -> u32 {
     core::arch::naked_asm!(
         vg_cfi!(".cfi_startproc"),
         vg_cfi!(".cfi_undefined 3"),
-        vg_cfi!(".cfi_undefined 6"),
         vg_cfi!(".cfi_undefined 12"),
         vg_cfi!(".cfi_undefined 13"),
         vg_cfi!(".cfi_undefined 14"),
         vg_cfi!(".cfi_undefined 15"),
-        r#".base64 "Vw==""#,
+        r#".base64 "VQ==""#,
         vg_cfi!(".cfi_def_cfa_offset 16"),
+        vg_cfi!(".cfi_offset 6, -16"),
+        r#".base64 "Vw==""#,
+        vg_cfi!(".cfi_def_cfa_offset 24"),
         r#"call {vg_x25519}
 .base64 "Wg==""#,
-        vg_cfi!(".cfi_def_cfa_offset 8"),
+        vg_cfi!(".cfi_def_cfa_offset 16"),
         r#".base64 "SMfBAAAAAA+2AkgJwQ+2QgFICcEPtkICSAnBD7ZCA0gJwQ+2QgRICcEPtkIFSAnBD7ZCBkgJwQ+2QgdICcEPtkIISAnBD7ZCCUgJwQ+2QgpICcEPtkILSAnBD7ZCDEgJwQ+2Qg1ICcEPtkIOSAnBD7ZCD0gJwQ+2QhBICcEPtkIRSAnBD7ZCEkgJwQ+2QhNICcEPtkIUSAnBD7ZCFUgJwQ+2QhZICcEPtkIXSAnBD7ZCGEgJwQ+2QhlICcEPtkIaSAnBD7ZCG0gJwQ+2QhxICcEPtkIdSAnBD7ZCHkgJwQ+2Qh9ICcFIg+kBSMHpP0iD8QFIichmD+/AZg/vyWYP79JmD+/bZg/v5GYP7+1mD+/2Zg/v/2ZFD+/AZkUP78lmRQ/v0mZFD+/bZkUP7+RmRQ/v7WZFD+/2ZkUP7/9FMdtIg+wI""#,
-        vg_cfi!(".cfi_def_cfa_offset 16"),
+        vg_cfi!(".cfi_def_cfa_offset 24"),
         r#".base64 "TIkcJEiD7BA=""#,
-        vg_cfi!(".cfi_def_cfa_offset 32"),
+        vg_cfi!(".cfi_def_cfa_offset 40"),
         r#".base64 "8w9/BCRIg8QQ""#,
-        vg_cfi!(".cfi_def_cfa_offset 16"),
+        vg_cfi!(".cfi_def_cfa_offset 24"),
         r#".base64 "SIPECA==""#,
+        vg_cfi!(".cfi_def_cfa_offset 16"),
+        r#".base64 "icAxyTHSMfYx/0UxwEUxyUUx0l0=""#,
         vg_cfi!(".cfi_def_cfa_offset 8"),
-        r#".base64 "icAxyTHSMfYx/0UxwEUxyUUx0sM=""#,
+        vg_cfi!(".cfi_same_value 6"),
+        r#".base64 "ww==""#,
         vg_cfi!(".cfi_endproc"),
         r".p2align 6",
         vg_x25519 = sym super::x25519::vg_x25519::vg_x25519,

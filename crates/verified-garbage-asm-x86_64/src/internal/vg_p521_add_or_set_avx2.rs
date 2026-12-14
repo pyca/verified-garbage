@@ -12,7 +12,6 @@
 pub(crate) unsafe extern "sysv64" fn vg_p521_add_or_set_avx2() {
     core::arch::naked_asm!(
         vg_cfi!(".cfi_startproc"),
-        vg_cfi!(".cfi_undefined 15"),
         r#".base64 "TYX/"
 je 20f
 call {vg_p521_add_avx2}

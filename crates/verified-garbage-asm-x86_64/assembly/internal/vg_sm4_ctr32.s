@@ -6,12 +6,6 @@
 
 vg_sm4_ctr32:
 	.cfi_startproc
-	.cfi_undefined 3
-	.cfi_undefined 6
-	.cfi_undefined 12
-	.cfi_undefined 13
-	.cfi_undefined 14
-	.cfi_undefined 15
 	sub rsp, 3208
 	.cfi_def_cfa_offset 3216
 	mov r8, rsp

@@ -12,9 +12,6 @@
 pub(crate) unsafe extern "sysv64" fn vg_aes_gcm_bounded_seal_avx512() {
     core::arch::naked_asm!(
         vg_cfi!(".cfi_startproc"),
-        vg_cfi!(".cfi_undefined 3"),
-        vg_cfi!(".cfi_undefined 6"),
-        vg_cfi!(".cfi_undefined 12"),
         r#".base64 "QYsEJEGLTCQEQYtUJAi+AAAAAUGJBkGJTgRBiVYIQYl2DEmLj7gAAABIg8EPSMHpBEmJjxABAABJi5fQAAAASIPCD0jB6gRJiZcYAQAASInISAHQSIPAAUmJwEmDwANJwegCScHgAk2JhyABAABJKcBNiYcoAQAATInVTYnc"
 lea rax, [rip + {VG_GCM_CONSTS}]
 .base64 "8w9vAA=="

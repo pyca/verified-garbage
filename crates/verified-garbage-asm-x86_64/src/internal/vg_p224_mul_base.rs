@@ -12,12 +12,6 @@
 pub(crate) unsafe extern "sysv64" fn vg_p224_mul_base() {
     core::arch::naked_asm!(
         vg_cfi!(".cfi_startproc"),
-        vg_cfi!(".cfi_undefined 3"),
-        vg_cfi!(".cfi_undefined 6"),
-        vg_cfi!(".cfi_undefined 12"),
-        vg_cfi!(".cfi_undefined 13"),
-        vg_cfi!(".cfi_undefined 14"),
-        vg_cfi!(".cfi_undefined 15"),
         r#".base64 "SImf4AMAAEiJr+gDAABMiafwAwAATImv+AMAAEyJt2AFAABMib9oBQAASLjh6tFRXWsR9kiJh2ACAABIuOCHo4+udAAASImHaAIAADHASImHcAIAAEiJh3gCAABIiYeAAgAATIuHYAIAAEwDhyAEAABMiYdgAgAATIuHaAIAAEwThygEAABMiYdoAgAATIuHcAIAAEwThzAEAABMiYdwAgAATIuHeAIAAEwThzgEAABMiYd4AgAATIuHgAIAAEmD0ABMiYeAAgAAMds="
 20:
 .base64 "D7aEH2ACAABIicJIg+IBiJTf4AUAAEiJwkjR6kiD4gGIlN/hBQAASInCSMHqAkiD4gGIlN/iBQAASInCSMHqA0iD4gGIlN/jBQAASInCSMHqBEiD4gGIlN/kBQAASInCSMHqBUiD4gGIlN/lBQAASInCSMHqBkiD4gGIlN/mBQAASInCSMHqB0iD4gGIlN/nBQAASIPDAUiD+yA="

@@ -12,12 +12,6 @@
 pub(crate) unsafe extern "sysv64" fn vg_p521_mul_base_avx2_noadx() {
     core::arch::naked_asm!(
         vg_cfi!(".cfi_startproc"),
-        vg_cfi!(".cfi_undefined 3"),
-        vg_cfi!(".cfi_undefined 6"),
-        vg_cfi!(".cfi_undefined 12"),
-        vg_cfi!(".cfi_undefined 13"),
-        vg_cfi!(".cfi_undefined 14"),
-        vg_cfi!(".cfi_undefined 15"),
         r#".base64 "SImfaAgAAEiJr3AIAABMiad4CAAATImvgAgAAEyJt4gIAABMib+QCAAASLj7zWO3cCRIokiJh9ALAABIuCjcMbsjGyXiSImH2AsAAEi4Fy17hFv/GUBIiYfgCwAASLjKNGggPrw810iJh+gLAAC4AgAAAEiJh/ALAAAxwEiJh/gLAABIiYcADAAASImHCAwAALgAfwAASImHEAwAADHASImHGAwAAEyLh9ALAABMA4f4CAAATImH0AsAAEyLh9gLAABME4cACQAATImH2AsAAEyLh+ALAABME4cICQAATImH4AsAAEyLh+gLAABME4cQCQAATImH6AsAAEyLh/ALAABME4cYCQAATImH8AsAAEyLh/gLAABME4cgCQAATImH+AsAAEyLhwAMAABME4coCQAATImHAAwAAEyLhwgMAABME4cwCQAATImHCAwAAEyLhxAMAABME4c4CQAATImHEAwAAEyLhxgMAABJg9AATImHGAwAALj///8fSImHAAoAAEiJhwgKAABIiYcQCgAASImHGAoAAEi44P///////39IiYcgCgAASImHKAoAAEiJhzAKAABIiYc4CgAASLjA////////f0iJh0AKAABIiYdICgAASImHUAoAAEiJh1gKAABIuAAAAAAAAAAgSImHYAoAAEiJh2gKAABIiYdwCgAASImHeAoAALj///8PSImHgAoAAEiJh4gKAABIiYeQCgAASImHmAoAADHASImHoAoAAEiJh6gKAABIiYewCgAASImHuAoAAEmJ+kmBwgAKAAAx20iDwys="
 call {vg_p521_hcomb_point_avx2}
 .base64 "xX5vlwANAADFfn+XABcAAMV+b5cgDQAAxX5/lyAXAADFfm+XQA0AAMV+f5dAFwAAxX5vl2ANAADFfn+XYBcAAMV+b5eADQAAxX5/l4AXAADFfm+XoA0AAMV+f5egFwAAxX5vl8ANAADFfn+XwBcAAMV+b5fgDQAAxX5/l+AXAADFfm+XAA4AAMV+f5cAGAAASIPDLA=="

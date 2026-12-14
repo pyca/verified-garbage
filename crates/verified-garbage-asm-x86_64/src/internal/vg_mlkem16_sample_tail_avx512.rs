@@ -12,11 +12,6 @@
 pub(crate) unsafe extern "sysv64" fn vg_mlkem16_sample_tail_avx512() {
     core::arch::naked_asm!(
         vg_cfi!(".cfi_startproc"),
-        vg_cfi!(".cfi_undefined 3"),
-        vg_cfi!(".cfi_undefined 6"),
-        vg_cfi!(".cfi_undefined 12"),
-        vg_cfi!(".cfi_undefined 13"),
-        vg_cfi!(".cfi_undefined 14"),
         r#"lea r11, [rip + {VG_MLKEM_SAMPLE_TBL}]
 .base64 "SIneSIHGQAkAADH/TIntSIPFAEG6CgAAAMRBfm+DABAAAMRBfm+LIBAAAMRBfm+TQBAAAMRBfm+jYBgAAMRBfm+rgBgAAGJTHUhD5UTEQX5vq6AYAABiUxVIQ+0AYlM9SEPYAGJTNUhDyQBiUy1IQ9IA"
 20:

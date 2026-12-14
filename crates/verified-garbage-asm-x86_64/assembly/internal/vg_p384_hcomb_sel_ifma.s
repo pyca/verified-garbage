@@ -6,7 +6,6 @@
 
 vg_p384_hcomb_sel_ifma:
 	.cfi_startproc
-	.cfi_undefined 12
 	mov rax, rbx
 	mov ecx, 24
 	mul rcx

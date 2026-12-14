@@ -6,8 +6,6 @@
 
 vg_p384_hcomb4_step_avx2:
 	.cfi_startproc
-	.cfi_undefined 3
-	.cfi_undefined 12
 	sub rbx, 16
 	call {vg_p384_hcomb_point_avx2}
 	add rbx, 16

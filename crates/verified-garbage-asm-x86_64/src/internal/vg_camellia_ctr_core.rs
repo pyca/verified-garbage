@@ -12,12 +12,6 @@
 pub(crate) unsafe extern "sysv64" fn vg_camellia_ctr_core() {
     core::arch::naked_asm!(
         vg_cfi!(".cfi_startproc"),
-        vg_cfi!(".cfi_undefined 3"),
-        vg_cfi!(".cfi_undefined 6"),
-        vg_cfi!(".cfi_undefined 12"),
-        vg_cfi!(".cfi_undefined 13"),
-        vg_cfi!(".cfi_undefined 14"),
-        vg_cfi!(".cfi_undefined 15"),
         r#".base64 "SIHs0AwAAA==""#,
         vg_cfi!(".cfi_def_cfa_offset 3288"),
         r#".base64 "SYnhSYPBCE2JyUmJmYgMAABJiamQDAAATYmhmAwAAE2JqaAMAABNibGoDAAATYm5sAwAAEiLAkgPyEiLWghID8tJiYG4DAAASYmZwAwAAEwBw0iD0ABID8hID8tIiVoISIkCSInKTYnASb7/AP8A/wD/AE2JsYABAABJvgD/AP8A/wD/TYmxiAEAAEm+AAAAAAD//wBNibGQAQAAScfGAP//AE2JsZgBAABJvgAAAP//AAAATYmxoAEAAEiD/hI="

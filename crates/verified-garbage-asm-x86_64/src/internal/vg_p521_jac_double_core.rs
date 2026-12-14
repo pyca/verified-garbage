@@ -12,12 +12,6 @@
 pub(crate) unsafe extern "sysv64" fn vg_p521_jac_double_core() {
     core::arch::naked_asm!(
         vg_cfi!(".cfi_startproc"),
-        vg_cfi!(".cfi_undefined 3"),
-        vg_cfi!(".cfi_undefined 6"),
-        vg_cfi!(".cfi_undefined 12"),
-        vg_cfi!(".cfi_undefined 13"),
-        vg_cfi!(".cfi_undefined 14"),
-        vg_cfi!(".cfi_undefined 15"),
         r#".base64 "SYn0vrgGAAC6wAQAALnABAAA"
 call {vg_p521_mul_mod_p}
 .base64 "TInmSYn0vgAHAAC6eAQAALl4BAAA"

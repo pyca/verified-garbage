@@ -6,12 +6,6 @@
 
 vg_poly1305_blocks_avx512:
 	.cfi_startproc
-	.cfi_undefined 3
-	.cfi_undefined 6
-	.cfi_undefined 12
-	.cfi_undefined 13
-	.cfi_undefined 14
-	.cfi_undefined 15
 	cmp rdx, 40
 	jb 20f
 	mov r9, rdx

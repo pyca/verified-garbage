@@ -6,12 +6,6 @@
 
 vg_triple_des_ecb_encrypt_scratch:
 	.cfi_startproc
-	.cfi_undefined 3
-	.cfi_undefined 6
-	.cfi_undefined 12
-	.cfi_undefined 13
-	.cfi_undefined 14
-	.cfi_undefined 15
 	cmp rdx, 128
 	jb 20f
 	mov QWORD PTR [rcx+1016], rbx

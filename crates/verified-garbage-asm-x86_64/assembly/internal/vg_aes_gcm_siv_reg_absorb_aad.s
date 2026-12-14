@@ -6,8 +6,6 @@
 
 vg_aes_gcm_siv_reg_absorb_aad:
 	.cfi_startproc
-	.cfi_undefined 3
-	.cfi_undefined 12
 	mov rbx, rbp
 	shr rbx, 4
 	test rbx, rbx

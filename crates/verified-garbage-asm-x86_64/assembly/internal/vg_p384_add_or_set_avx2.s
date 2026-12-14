@@ -6,7 +6,6 @@
 
 vg_p384_add_or_set_avx2:
 	.cfi_startproc
-	.cfi_undefined 15
 	test r15, r15
 	je 20f
 	call {vg_p384_add_avx2}

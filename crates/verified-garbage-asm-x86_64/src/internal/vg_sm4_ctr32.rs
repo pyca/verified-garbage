@@ -12,12 +12,6 @@
 pub(crate) unsafe extern "sysv64" fn vg_sm4_ctr32() {
     core::arch::naked_asm!(
         vg_cfi!(".cfi_startproc"),
-        vg_cfi!(".cfi_undefined 3"),
-        vg_cfi!(".cfi_undefined 6"),
-        vg_cfi!(".cfi_undefined 12"),
-        vg_cfi!(".cfi_undefined 13"),
-        vg_cfi!(".cfi_undefined 14"),
-        vg_cfi!(".cfi_undefined 15"),
         r#".base64 "SIHsiAwAAA==""#,
         vg_cfi!(".cfi_def_cfa_offset 3216"),
         r#".base64 "SYngSYPACE2JwUmJmUAMAABJialIDAAATYmhUAwAAE2JqVgMAABNibFgDAAATYm5aAwAAEiLBkgPyEiLXghID8tJiYFwDAAASYmZeAwAAInYAchIwesgSMHjIEgBw0mLgXAMAABID8hID8tIiV4ISIkGSInSSYnISb7/AP8A/wD/AE2JsYABAABJvgD/AP8A/wD/TYmxiAEAAEm+//8AAP//AABNibGQAQAA"

@@ -6,7 +6,6 @@
 
 vg_rsa_amm_ifma:
 	.cfi_startproc
-	.cfi_undefined 12
 	mov r10, rbx
 	vpxorq ymm0, ymm0, ymm0
 	vpxorq ymm1, ymm1, ymm1

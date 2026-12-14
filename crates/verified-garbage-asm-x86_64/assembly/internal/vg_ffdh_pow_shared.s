@@ -6,12 +6,6 @@
 
 vg_ffdh_pow_shared:
 	.cfi_startproc
-	.cfi_undefined 3
-	.cfi_undefined 6
-	.cfi_undefined 12
-	.cfi_undefined 13
-	.cfi_undefined 14
-	.cfi_undefined 15
 	mov edx, 6
 	mov ecx, 4
 	mov r8d, 7

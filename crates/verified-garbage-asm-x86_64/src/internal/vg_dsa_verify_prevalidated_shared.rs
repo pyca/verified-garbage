@@ -12,12 +12,6 @@
 pub(crate) unsafe extern "sysv64" fn vg_dsa_verify_prevalidated_shared() {
     core::arch::naked_asm!(
         vg_cfi!(".cfi_startproc"),
-        vg_cfi!(".cfi_undefined 3"),
-        vg_cfi!(".cfi_undefined 6"),
-        vg_cfi!(".cfi_undefined 12"),
-        vg_cfi!(".cfi_undefined 13"),
-        vg_cfi!(".cfi_undefined 14"),
-        vg_cfi!(".cfi_undefined 15"),
         r#".base64 "TItcJBhJiRtJiWsITYljEE2JaxhNiXMgTYl7KDHASYmDQAEAAEmJgzABAABJibsAAQAASYmTSAEAAEmJi1ABAABNiYMoAQAASItEJAhJiYM4AQAASItEJBBJiYNYAQAASYuDAAEAAEkDg0gBAABJiYMIAQAASQODUAEAAEmJgxABAABJA4NIAQAASYmDGAEAAEkDg0gBAABJiYMgAQAATInf"
 call {vg_dsa_domain_shape}
 je 20f

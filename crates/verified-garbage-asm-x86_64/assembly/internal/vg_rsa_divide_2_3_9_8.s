@@ -6,11 +6,6 @@
 
 vg_rsa_divide_2_3_9_8:
 	.cfi_startproc
-	.cfi_undefined 3
-	.cfi_undefined 6
-	.cfi_undefined 12
-	.cfi_undefined 13
-	.cfi_undefined 14
 20:
 	xor ebp, ebp
 	mov rbx, r9

@@ -6,8 +6,6 @@
 
 vg_p384_hcomb_point_avx2:
 	.cfi_startproc
-	.cfi_undefined 3
-	.cfi_undefined 12
 	xor rbx, 63
 	mov rax, rbx
 	mov ecx, 24

@@ -12,12 +12,6 @@
 pub(crate) unsafe extern "sysv64" fn vg_p384_mul_base_avx2_noadx() {
     core::arch::naked_asm!(
         vg_cfi!(".cfi_startproc"),
-        vg_cfi!(".cfi_undefined 3"),
-        vg_cfi!(".cfi_undefined 6"),
-        vg_cfi!(".cfi_undefined 12"),
-        vg_cfi!(".cfi_undefined 13"),
-        vg_cfi!(".cfi_undefined 14"),
-        vg_cfi!(".cfi_undefined 15"),
         r#".base64 "SImfwBcAAEiJr8gXAABMiafQFwAATImv2BcAAEyJt+AXAABMib/oFwAASLhGa52ZSvOJiUiJh8AOAABIuEKsp9sm+fJTSImHyA4AAEi4EGnkBT9ZThxIiYfQDgAAMcBIiYfYDgAASImH4A4AAEiJh+gOAABIiYfwDgAATIuHwA4AAEwDhxAGAABMiYfADgAATIuHyA4AAEwThxgGAABMiYfIDgAATIuH0A4AAEwThyAGAABMiYfQDgAATIuH2A4AAEwThygGAABMiYfYDgAATIuH4A4AAEwThzAGAABMiYfgDgAATIuH6A4AAEwThzgGAABMiYfoDgAATIuH8A4AAEmD0ABMiYfwDgAAMds="
 20:
 .base64 "D7aEH8AOAABIicJIg+IBiJTfgBgAAEiJwkjR6kiD4gGIlN+BGAAASInCSMHqAkiD4gGIlN+CGAAASInCSMHqA0iD4gGIlN+DGAAASInCSMHqBEiD4gGIlN+EGAAASInCSMHqBUiD4gGIlN+FGAAASInCSMHqBkiD4gGIlN+GGAAASInCSMHqB0iD4gGIlN+HGAAASIPDAUiD+zg="

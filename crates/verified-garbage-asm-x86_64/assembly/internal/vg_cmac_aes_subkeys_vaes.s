@@ -6,8 +6,6 @@
 
 vg_cmac_aes_subkeys_vaes:
 	.cfi_startproc
-	.cfi_undefined 3
-	.cfi_undefined 6
 	mov QWORD PTR [rcx+2064], rbx
 	mov QWORD PTR [rcx+2072], rbp
 	mov rbx, rdx

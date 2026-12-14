@@ -12,12 +12,6 @@
 pub(crate) unsafe extern "sysv64" fn vg_mldsa_rej_ntt_poly8_avx512() {
     core::arch::naked_asm!(
         vg_cfi!(".cfi_startproc"),
-        vg_cfi!(".cfi_undefined 3"),
-        vg_cfi!(".cfi_undefined 6"),
-        vg_cfi!(".cfi_undefined 12"),
-        vg_cfi!(".cfi_undefined 13"),
-        vg_cfi!(".cfi_undefined 14"),
-        vg_cfi!(".cfi_undefined 15"),
         r#".base64 "SImagCMAAEyJoogjAABMiaqQIwAATImymCMAAEiJ00mJ/EmJ9UG+AQAAAEyJ50iDxwBIid5Ig8YASInaSIHCQBoAAA=="
 call {vg_shake128_34x8_avx512}
 .base64 "SInfSIPHAEyJ7kiDxgA="

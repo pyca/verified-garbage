@@ -6,7 +6,6 @@
 
 vg_mldsa_rej_ntt_parse:
 	.cfi_startproc
-	.cfi_undefined 6
 	mov r9, rbp
 	mov rbp, rsi
 	mov rsi, rdi

@@ -12,12 +12,6 @@
 pub(crate) unsafe extern "sysv64" fn vg_mldsa_expand_mask_poly() {
     core::arch::naked_asm!(
         vg_cfi!(".cfi_startproc"),
-        vg_cfi!(".cfi_undefined 3"),
-        vg_cfi!(".cfi_undefined 6"),
-        vg_cfi!(".cfi_undefined 12"),
-        vg_cfi!(".cfi_undefined 13"),
-        vg_cfi!(".cfi_undefined 14"),
-        vg_cfi!(".cfi_undefined 15"),
         r#".base64 "SImZ6AcAAEiJqfAHAABMiaH4BwAASInLSInVQYn0SIn5ScfAQgAAADHASIkDSIlDCEiJQxBIiUMYSIlDIEiJQyhIiUMwSIlDOEiJQ0BIiUNISIlDUEiJQ1hIiUNgSIlDaEiJQ3BIiUN4SImDgAAAAEiJg4gAAABIiYOQAAAASImDmAAAAEiJg6AAAABIiYOoAAAASImDsAAAAEiJg7gAAABIiYPAAAAASInfvogAAAAx0kmJ2UmBwcgAAAA="
 call {vg_keccak_absorb_scratch}
 .base64 "SInfvogAAABIicK5HwAAAEmJ2EmBwMgAAAA="

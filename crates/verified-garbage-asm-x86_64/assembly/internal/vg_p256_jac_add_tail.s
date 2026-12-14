@@ -6,11 +6,6 @@
 
 vg_p256_jac_add_tail:
 	.cfi_startproc
-	.cfi_undefined 6
-	.cfi_undefined 12
-	.cfi_undefined 13
-	.cfi_undefined 14
-	.cfi_undefined 15
 	mov rdx, QWORD PTR [rdi+896]
 	or rdx, QWORD PTR [rdi+904]
 	or rdx, QWORD PTR [rdi+912]

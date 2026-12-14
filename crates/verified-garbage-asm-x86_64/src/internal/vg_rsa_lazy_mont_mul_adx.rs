@@ -12,12 +12,6 @@
 pub(crate) unsafe extern "sysv64" fn vg_rsa_lazy_mont_mul_adx() {
     core::arch::naked_asm!(
         vg_cfi!(".cfi_startproc"),
-        vg_cfi!(".cfi_undefined 3"),
-        vg_cfi!(".cfi_undefined 6"),
-        vg_cfi!(".cfi_undefined 12"),
-        vg_cfi!(".cfi_undefined 13"),
-        vg_cfi!(".cfi_undefined 14"),
-        vg_cfi!(".cfi_undefined 15"),
         r#".base64 "idKJyUWJwGZMD27DZkwPbs1mTQ9u1GZND27dZk0PbuZmTQ9u7/MPb5+AAAAA8w9vp5AAAADzD2+voAAAAPMPb7fgAAAA8w9vv/AAAABIi0TXQEiJh4AAAABIi0TPQEiJh4gAAABKi0THQEiJh5AAAABIi0cwSIPoCEjByANIwegb"
 je 20f
 .base64 "SItc10BMi1zPQE6LTMdATItXQEyLR1BMi2cwTIt/OEiLd1gxwEUx9g=="

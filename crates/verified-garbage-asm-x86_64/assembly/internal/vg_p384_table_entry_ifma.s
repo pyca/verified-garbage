@@ -6,11 +6,6 @@
 
 vg_p384_table_entry_ifma:
 	.cfi_startproc
-	.cfi_undefined 3
-	.cfi_undefined 6
-	.cfi_undefined 12
-	.cfi_undefined 13
-	.cfi_undefined 14
 	sub rbx, 1
 	mov r10, rdi
 	add r10, 3296

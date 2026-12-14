@@ -6,9 +6,6 @@
 
 vg_rsa_crt_inverse_load:
 	.cfi_startproc
-	.cfi_undefined 3
-	.cfi_undefined 12
-	.cfi_undefined 14
 	call {vg_rsa_clear_19}
 	call {vg_rsa_clear_20}
 	call {vg_rsa_clear_21}

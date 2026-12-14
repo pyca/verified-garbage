@@ -6,9 +6,6 @@
 
 vg_aes_gcm_siv_reg_crypt:
 	.cfi_startproc
-	.cfi_undefined 3
-	.cfi_undefined 6
-	.cfi_undefined 12
 	je 20f
 	cmp rbx, 4
 	jb 21f

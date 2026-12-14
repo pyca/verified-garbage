@@ -12,7 +12,6 @@
 pub(crate) unsafe extern "sysv64" fn vg_mldsa_rej_ntt_parse_avx512() {
     core::arch::naked_asm!(
         vg_cfi!(".cfi_startproc"),
-        vg_cfi!(".cfi_undefined 6"),
         r#".base64 "SYnpSIn1SIn+vwAAAABBuhAAAAA="
 lea r11, [rip + {VG_MLDSA_PARSE16_TBL}]
 .base64 "YtF+SG8rYtF+SG9zAWLzTUhD1gBi801IQ95VYvNNSEPmqmLzTUhD9v8="

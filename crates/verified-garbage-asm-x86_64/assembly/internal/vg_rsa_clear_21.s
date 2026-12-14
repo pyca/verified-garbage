@@ -6,8 +6,6 @@
 
 vg_rsa_clear_21:
 	.cfi_startproc
-	.cfi_undefined 12
-	.cfi_undefined 14
 	mov r12, r9
 	shr r12, 3
 	sub r12, 2

@@ -6,9 +6,6 @@
 
 vg_ed448_r64_table_store:
 	.cfi_startproc
-	.cfi_undefined 12
-	.cfi_undefined 13
-	.cfi_undefined 14
 	mov r8, QWORD PTR [rdi+64]
 	mov r9, QWORD PTR [rdi+72]
 	mov r10, QWORD PTR [rdi+80]

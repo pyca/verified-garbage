@@ -6,7 +6,6 @@
 
 vg_chacha20_poly1305_setup_three:
 	.cfi_startproc
-	.cfi_undefined 12
 	mov rax, 0
 	mov QWORD PTR [rcx+224], rax
 	mov rax, 0

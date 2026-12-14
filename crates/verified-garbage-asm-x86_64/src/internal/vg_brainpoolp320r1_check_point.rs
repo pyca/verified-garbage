@@ -12,12 +12,6 @@
 pub(crate) unsafe extern "sysv64" fn vg_brainpoolp320r1_check_point() {
     core::arch::naked_asm!(
         vg_cfi!(".cfi_startproc"),
-        vg_cfi!(".cfi_undefined 3"),
-        vg_cfi!(".cfi_undefined 6"),
-        vg_cfi!(".cfi_undefined 12"),
-        vg_cfi!(".cfi_undefined 13"),
-        vg_cfi!(".cfi_undefined 14"),
-        vg_cfi!(".cfi_undefined 15"),
         r#".base64 "ZkgPbsNmSA9uzWZJD27UZkkPbt1mSQ9u5mZJD27vSIuXaAUAAEgrV0BIi5dwBQAASBtXSEiLl3gFAABIG1dQSIuXgAUAAEgbV1hIi5eIBQAASBtXYEgZwEiJwkiLhyAHAABIIdBIiYcgBwAASIuX4AUAAEgrV0BIi5foBQAASBtXSEiLl/AFAABIG1dQSIuX+AUAAEgbV1hIi5cABgAASBtXYEgZwEiJwkiLhyAHAABIIdBIiYcgBwAAScfAaAUAAEnHwVgGAAA="
 call {vg_brainpoolp320r1_mul_p}
 .base64 "TImvkAUAAEyJt5gFAABMiYegBQAATImPqAUAAEyJl7AFAABJx8DgBQAAScfBWAYAAA=="

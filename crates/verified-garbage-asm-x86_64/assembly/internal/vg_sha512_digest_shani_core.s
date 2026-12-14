@@ -6,12 +6,6 @@
 
 vg_sha512_digest_shani_core:
 	.cfi_startproc
-	.cfi_undefined 3
-	.cfi_undefined 6
-	.cfi_undefined 12
-	.cfi_undefined 13
-	.cfi_undefined 14
-	.cfi_undefined 15
 	sub rsp, 1592
 	.cfi_def_cfa_offset 1600
 	mov rcx, rsp

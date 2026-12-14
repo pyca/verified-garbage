@@ -12,10 +12,6 @@
 pub(crate) unsafe extern "sysv64" fn vg_rsa_check_reduce() {
     core::arch::naked_asm!(
         vg_cfi!(".cfi_startproc"),
-        vg_cfi!(".cfi_undefined 6"),
-        vg_cfi!(".cfi_undefined 13"),
-        vg_cfi!(".cfi_undefined 14"),
-        vg_cfi!(".cfi_undefined 15"),
         r#"20:
 .base64 "SYPtAU+LPOlBu0AAAAA="
 21:

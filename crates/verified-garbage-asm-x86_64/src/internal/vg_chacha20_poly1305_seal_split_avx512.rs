@@ -12,12 +12,6 @@
 pub(crate) unsafe extern "sysv64" fn vg_chacha20_poly1305_seal_split_avx512() {
     core::arch::naked_asm!(
         vg_cfi!(".cfi_startproc"),
-        vg_cfi!(".cfi_undefined 3"),
-        vg_cfi!(".cfi_undefined 6"),
-        vg_cfi!(".cfi_undefined 12"),
-        vg_cfi!(".cfi_undefined 13"),
-        vg_cfi!(".cfi_undefined 14"),
-        vg_cfi!(".cfi_undefined 15"),
         r#".base64 "SIHsyAYAAA==""#,
         vg_cfi!(".cfi_def_cfa_offset 1744"),
         r#".base64 "SIuEJNAGAABIiUQkCEiLhCTYBgAASIlEJBBIi4Qk4AYAAEiJRCQYSIngSIPAKEiJRCQgSItEJCBIiThIiXAISIlIEEyJQBhMi1QkEEyJ0UiB4f8DAABIg8E/SIPhwL8AAAAASIH5wQMAAEgPQ89JgfrBAwAASQ9Cykk5yUkPQslMicZIi3wkCEiB+YAAAAA="

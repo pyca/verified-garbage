@@ -12,12 +12,6 @@
 pub(crate) unsafe extern "sysv64" fn vg_mldsa44_keygen_shared() {
     core::arch::naked_asm!(
         vg_cfi!(".cfi_startproc"),
-        vg_cfi!(".cfi_undefined 3"),
-        vg_cfi!(".cfi_undefined 6"),
-        vg_cfi!(".cfi_undefined 12"),
-        vg_cfi!(".cfi_undefined 13"),
-        vg_cfi!(".cfi_undefined 14"),
-        vg_cfi!(".cfi_undefined 15"),
         r#".base64 "SImZSAMAAEiJqVADAABMiaFYAwAATImpYAMAAEyJsWgDAABMiblwAwAASInLSIn9SYn0SYnVQb8BAAAAuAQAAACIg4ADAAC4BAAAAIiDgQMAADHASIkDSIlDCEiJQxBIiUMYSIlDIEiJQyhIiUMwSIlDOEiJQ0BIiUNISIlDUEiJQ1hIiUNgSIlDaEiJQ3BIiUN4SImDgAAAAEiJg4gAAABIiYOQAAAASImDmAAAAEiJg6AAAABIiYOoAAAASImDsAAAAEiJg7gAAABIiYPAAAAASInfSIPHAL6IAAAAMdJIielIg8EAQbggAAAASYnZSYHByAAAAEyLXCRIQf/TSInfSIPHAL6IAAAAuiAAAABIidlIgcGAAwAAQbgCAAAASYnZSYHByAAAAEyLXCRIQf/TSInfSIPHAL6IAAAAuiIAAAC5HwAAAEmJ2EmBwMgAAABMi1wkUEH/00iJ30iDxwC+iAAAADHSSInZSIHBAAQAAEG4gAAAAEmJ2UmBwcgAAABMi1wkWEH/00iJ30iBx8AEAABIid5IgcYgBAAAuQgAAAA="
 20:
 .base64 "SIsGSIkHSIPHCEiDxghIg+kB"

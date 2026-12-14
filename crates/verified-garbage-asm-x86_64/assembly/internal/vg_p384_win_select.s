@@ -6,7 +6,6 @@
 
 vg_p384_win_select:
 	.cfi_startproc
-	.cfi_undefined 3
 	sub rbx, 1
 	mov rax, rbx
 	mov ecx, 5

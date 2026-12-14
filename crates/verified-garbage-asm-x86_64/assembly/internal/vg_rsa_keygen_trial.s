@@ -6,12 +6,6 @@
 
 vg_rsa_keygen_trial:
 	.cfi_startproc
-	.cfi_undefined 3
-	.cfi_undefined 6
-	.cfi_undefined 12
-	.cfi_undefined 13
-	.cfi_undefined 14
-	.cfi_undefined 15
 	mov rax, QWORD PTR [rdi+48]
 	add rax, 2
 	add rax, rax

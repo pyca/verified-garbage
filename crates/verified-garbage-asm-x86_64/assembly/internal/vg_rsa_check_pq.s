@@ -6,11 +6,6 @@
 
 vg_rsa_check_pq:
 	.cfi_startproc
-	.cfi_undefined 3
-	.cfi_undefined 6
-	.cfi_undefined 12
-	.cfi_undefined 13
-	.cfi_undefined 14
 	call {vg_rsa_zero_arr_6}
 	mov rsi, QWORD PTR [rdi+200]
 	mov rcx, QWORD PTR [rdi+208]

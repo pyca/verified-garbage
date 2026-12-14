@@ -12,7 +12,6 @@
 pub(crate) unsafe extern "sysv64" fn vg_triple_des_transpose_256() {
     core::arch::naked_asm!(
         vg_cfi!(".cfi_startproc"),
-        vg_cfi!(".cfi_undefined 3"),
         r#".base64 "ScfDCAAAAA=="
 20:
 .base64 "SLv/////AAAAAMRh+W7rxEJ9We1Iu///AAD//wAAxGH5bvPEQn1Z9ki7/wD/AP8A/wDEYflu+8RCfVn/xf5vBsX+b44AAQAAxf5vlgACAADF/m+eAAMAAMX+b6YABAAAxf5vrgAFAADF/m+2AAYAAMX+b74ABwAAxb1z0CDFPe/ExEE928XFve/kxME9c/Agxb3vwMW9c9EgxT3vxcRBPdvFxb3v7cTBPXPwIMW978nFvXPSIMU978bEQT3bxcW97/bEwT1z8CDFve/Sxb1z0yDFPe/HxEE928XFve//xME9c/Agxb3v28W9c9AQxT3vwsRBPdvGxb3v0sTBPXPwEMW978DFvXPREMU978PEQT3bxsW979vEwT1z8BDFve/Jxb1z1BDFPe/GxEE928bFve/2xME9c/AQxb3v5MW9c9UQxT3vx8RBPdvGxb3v/8TBPXPwEMW97+3FvXPQCMU978HEQT3bx8W978nEwT1z8AjFve/Axb1z0gjFPe/DxEE928fFve/bxME9c/AIxb3v0sW9c9QIxT3vxcRBPdvHxb3v7cTBPXPwCMW97+TFvXPWCMU978fEQT3bx8W97//EwT1z8AjFve/2xf5/BsX+f44AAQAAxf5/lgACAADF/n+eAAMAAMX+f6YABAAAxf5/rgAFAADF/n+2AAYAAMX+f74ABwAASIPGIEmD6wE="

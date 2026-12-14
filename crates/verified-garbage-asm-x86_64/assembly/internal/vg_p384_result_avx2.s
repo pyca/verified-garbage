@@ -6,10 +6,6 @@
 
 vg_p384_result_avx2:
 	.cfi_startproc
-	.cfi_undefined 6
-	.cfi_undefined 12
-	.cfi_undefined 13
-	.cfi_undefined 14
 	vpxor ymm15, ymm15, ymm15
 	vpbroadcastq ymm0, QWORD PTR [rdi+2496]
 	vpbroadcastq ymm9, QWORD PTR [rdi+2520]

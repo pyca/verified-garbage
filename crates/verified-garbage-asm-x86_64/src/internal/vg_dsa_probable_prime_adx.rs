@@ -12,12 +12,6 @@
 pub(crate) unsafe extern "sysv64" fn vg_dsa_probable_prime_adx() {
     core::arch::naked_asm!(
         vg_cfi!(".cfi_startproc"),
-        vg_cfi!(".cfi_undefined 3"),
-        vg_cfi!(".cfi_undefined 6"),
-        vg_cfi!(".cfi_undefined 12"),
-        vg_cfi!(".cfi_undefined 13"),
-        vg_cfi!(".cfi_undefined 14"),
-        vg_cfi!(".cfi_undefined 15"),
         r#".base64 "SIPsOA==""#,
         vg_cfi!(".cfi_def_cfa_offset 64"),
         r#".base64 "SIkcJEiJbCQITIlkJBBMiWwkGEyJdCQgTIl8JChMiUQkME2JyEmJ0UiJ/kiBxwBwAABNicRJwewGuAQAAABJgfgBAQAATA9C4EyJZzAxwEiJRzhMieBIg8ACSAHASAHASAHASIn6SIHCAAEAAEiJV0BIAcJIiVdISAHCSIlXUEgBwkiJV1hIAcJIiVdgSAHCSIlXaEgBwkiJV3BIAcJIiVd4SAHCTIngSIPAAkjB4ANIiYfgAAAASInwSAUAaAAASImHgAAAAEyJwkjB6gNIidBBuhgAAABJgfigAAAASQ9EwkiJh4gAAABIiZeQAAAAuEAAAAC6gAAAAEmB+AEIAABID0PCSImHmAAAALiAYwAAukBjAABJgfgBAQAASA9CwkiJ8kgBwkiJl6AAAABMiY+4AAAASImPwAAAADHASImHyAAAAEyLR0BMi2cwMcBFMfY="

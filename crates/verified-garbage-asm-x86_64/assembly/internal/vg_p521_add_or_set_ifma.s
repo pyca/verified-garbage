@@ -6,7 +6,6 @@
 
 vg_p521_add_or_set_ifma:
 	.cfi_startproc
-	.cfi_undefined 15
 	test r15, r15
 	je 20f
 	call {vg_p521_add_ifma}

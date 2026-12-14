@@ -6,8 +6,6 @@
 
 vg_rsa_mul_add_row:
 	.cfi_startproc
-	.cfi_undefined 6
-	.cfi_undefined 14
 	xor ebp, ebp
 	xor r14d, r14d
 20:

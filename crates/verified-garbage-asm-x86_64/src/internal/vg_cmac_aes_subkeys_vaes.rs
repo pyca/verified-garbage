@@ -12,8 +12,6 @@
 pub(crate) unsafe extern "sysv64" fn vg_cmac_aes_subkeys_vaes() {
     core::arch::naked_asm!(
         vg_cfi!(".cfi_startproc"),
-        vg_cfi!(".cfi_undefined 3"),
-        vg_cfi!(".cfi_undefined 6"),
         r#".base64 "SImZEAgAAEiJqRgIAABIidNIic0xwEiJgQAIAABIiYEICAAASIkCSIlCCEmJ6UiJ6kiBwgAIAABIidlBuAEAAAA="
 call {vg_aes_ctr32_vaes}
 .base64 "SIsDSA/ISItTCEgPykiJwUjB6T9FMcBJKchJgeCHAAAASInRSMHpP0gBwEgJyEgB0kwxwkgPyEgPykiJA0iJUwhIiwNID8hIi1MISA/KSInBSMHpP0UxwEkpyEmB4IcAAABIidFIwek/SAHASAnISAHSTDHCSA/ISA/KSIlDEEiJUxhIi50QCAAASIutGAgAAMM=""#,

@@ -6,12 +6,6 @@
 
 vg_rsa_pss_sha512_encode:
 	.cfi_startproc
-	.cfi_undefined 3
-	.cfi_undefined 6
-	.cfi_undefined 12
-	.cfi_undefined 13
-	.cfi_undefined 14
-	.cfi_undefined 15
 	sub rsp, 392
 	.cfi_def_cfa_offset 400
 	mov QWORD PTR [rsp+328], rbx

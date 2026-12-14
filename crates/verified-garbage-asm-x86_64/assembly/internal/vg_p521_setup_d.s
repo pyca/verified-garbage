@@ -6,7 +6,6 @@
 
 vg_p521_setup_d:
 	.cfi_startproc
-	.cfi_undefined 14
 	mov QWORD PTR [r8], rbx
 	mov QWORD PTR [r8+8], rbp
 	mov QWORD PTR [r8+16], r12

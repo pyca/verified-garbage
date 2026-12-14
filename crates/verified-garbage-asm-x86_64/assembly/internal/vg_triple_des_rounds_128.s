@@ -6,9 +6,6 @@
 
 vg_triple_des_rounds_128:
 	.cfi_startproc
-	.cfi_undefined 3
-	.cfi_undefined 12
-	.cfi_undefined 13
 20:
 	mov rax, QWORD PTR [r8]
 	add r8, r9

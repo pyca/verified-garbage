@@ -6,11 +6,6 @@
 
 vg_p521_words_avx2:
 	.cfi_startproc
-	.cfi_undefined 3
-	.cfi_undefined 6
-	.cfi_undefined 12
-	.cfi_undefined 13
-	.cfi_undefined 14
 	vmovdqu ymm15, YMMWORD PTR [r10]
 	vpaddq ymm0, ymm0, YMMWORD PTR [r10+64]
 	vpsrlq ymm13, ymm0, 58
