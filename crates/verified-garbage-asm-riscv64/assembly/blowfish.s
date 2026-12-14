@@ -89,7 +89,7 @@ vg_blowfish_expand_key:
 	addi a1, a1, 2
 	addi a0, zero, 9
 210:
-	call {vg_blowfish_cipher_encrypt}
+	call {vg_blowfish_cipher}
 	sw a3, 0(a1)
 	sw a4, 4(a1)
 	addi a1, a1, 8
@@ -98,7 +98,7 @@ vg_blowfish_expand_key:
 	addi a1, a7, 0
 	addi a0, zero, 512
 211:
-	call {vg_blowfish_cipher_encrypt}
+	call {vg_blowfish_cipher}
 	sb a3, 0(a1)
 	srliw t4, a3, 8
 	sb t4, 256(a1)
@@ -291,7 +291,7 @@ vg_blowfish_ecb_encrypt:
 	or s2, s2, t4
 	lbu t4, 15(a1)
 	or s2, s2, t4
-	call {vg_blowfish_cipher2_encrypt}
+	call {vg_blowfish_cipher2}
 	srli t4, a3, 24
 	sb t4, 0(a1)
 	srli t4, a3, 16
@@ -350,7 +350,7 @@ vg_blowfish_ecb_encrypt:
 	or a4, a4, t4
 	lbu t4, 7(a1)
 	or a4, a4, t4
-	call {vg_blowfish_cipher_encrypt}
+	call {vg_blowfish_cipher}
 	srli t4, a3, 24
 	sb t4, 0(a1)
 	srli t4, a3, 16
@@ -501,6 +501,45 @@ vg_blowfish_ecb_decrypt:
 	addi t0, t0, 1
 	addi t4, t4, -1
 	bnez t4, 21b
+	addi t1, a7, 2047
+	addi t1, t1, 2047
+	addi t1, t1, 2
+	lwu t2, 0(t1)
+	lwu t3, 68(t1)
+	sw t3, 0(t1)
+	sw t2, 68(t1)
+	lwu t2, 4(t1)
+	lwu t3, 64(t1)
+	sw t3, 4(t1)
+	sw t2, 64(t1)
+	lwu t2, 8(t1)
+	lwu t3, 60(t1)
+	sw t3, 8(t1)
+	sw t2, 60(t1)
+	lwu t2, 12(t1)
+	lwu t3, 56(t1)
+	sw t3, 12(t1)
+	sw t2, 56(t1)
+	lwu t2, 16(t1)
+	lwu t3, 52(t1)
+	sw t3, 16(t1)
+	sw t2, 52(t1)
+	lwu t2, 20(t1)
+	lwu t3, 48(t1)
+	sw t3, 20(t1)
+	sw t2, 48(t1)
+	lwu t2, 24(t1)
+	lwu t3, 44(t1)
+	sw t3, 24(t1)
+	sw t2, 44(t1)
+	lwu t2, 28(t1)
+	lwu t3, 40(t1)
+	sw t3, 28(t1)
+	sw t2, 40(t1)
+	lwu t2, 32(t1)
+	lwu t3, 36(t1)
+	sw t3, 32(t1)
+	sw t2, 36(t1)
 	addi a0, ra, 0
 	srli t1, a2, 1
 	beqz t1, 22f
@@ -545,7 +584,7 @@ vg_blowfish_ecb_decrypt:
 	or s2, s2, t4
 	lbu t4, 15(a1)
 	or s2, s2, t4
-	call {vg_blowfish_cipher2_decrypt}
+	call {vg_blowfish_cipher2}
 	srli t4, a3, 24
 	sb t4, 0(a1)
 	srli t4, a3, 16
@@ -604,7 +643,7 @@ vg_blowfish_ecb_decrypt:
 	or a4, a4, t4
 	lbu t4, 7(a1)
 	or a4, a4, t4
-	call {vg_blowfish_cipher_decrypt}
+	call {vg_blowfish_cipher}
 	srli t4, a3, 24
 	sb t4, 0(a1)
 	srli t4, a3, 16

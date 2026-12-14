@@ -1,10 +1,10 @@
-// The functions of `src/internal/vg_blowfish_cipher_encrypt.rs` of `verified-garbage-asm-riscv64`, as text: generated from
+// The functions of `src/internal/vg_blowfish_cipher.rs` of `verified-garbage-asm-riscv64`, as text: generated from
 // Lean (`lean/VerifiedGarbage/TCB/Rust.lean`) with them, and not compiled.
 // Each instruction the printer encodes is here as its text, and in
 // `src/` as its machine code, which `lean/VerifiedGarbage/TCB/<ISA>/Encode.lean`
 // gives.
 
-vg_blowfish_cipher_encrypt:
+vg_blowfish_cipher:
 	.option push
 	.option arch, +m, +c
 	addi a6, a7, 2047

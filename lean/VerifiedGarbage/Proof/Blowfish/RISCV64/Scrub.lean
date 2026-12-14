@@ -492,7 +492,7 @@ theorem ord_true : ord true = id := rfl
 /-- The encryption of the last output. -/
 theorem enc_cipher {key : List Byte} {S : Addr} {s₀ : State} (E : EncEnv S s₀) {j : Nat} {u : State}
     (I : EncInv key S s₀ j u) :
-    WP isa (cipherCall true) u fun u' =>
+    WP isa cipherCall u fun u' =>
       (lo (u'.gpr .a3), lo (u'.gpr .a4)) =
         encryptWords (ksIter key j).1 (ksIter key j).2.1 (ksIter key j).2.2 ∧
         Keep cRegsC u u' ∧ u'.mem = u.mem := by
@@ -505,7 +505,7 @@ theorem enc_cipher {key : List Byte} {S : Addr} {s₀ : State} (E : EncEnv S s�
     · rw [I.keep.gpr (by decide), E.sch, I.keep.2.1, I.keep.2.2]
       obtain ⟨r, hr, hc⟩ := E.wS o 8 ho (by omega_arith)
       exact ⟨r, List.mem_append_right _ hr, hc⟩
-  refine WP.mono (cipherCall_run LE true) fun u' ⟨h, k, m⟩ => ⟨?_, k, m⟩
+  refine WP.mono (cipherCall_run LE) fun u' ⟨h, k, m⟩ => ⟨?_, k, m⟩
   obtain e1 := congrArg Prod.fst I.halves
   obtain e2 := congrArg Prod.snd I.halves
   simp only at e1 e2
@@ -544,7 +544,7 @@ structure PInv (key : List Byte) (S : Addr) (s₀ : State) (j : Nat) (u : State)
 
 theorem encP_step {key : List Byte} {S : Addr} {s₀ : State} (E : EncEnv S s₀) {j : Nat} (hj : j < 9)
     {u : State} (I : PInv key S s₀ j u) :
-    WP isa (.seq (cipherCall true) (.block storeP)) u fun u' =>
+    WP isa (.seq cipherCall (.block storeP)) u fun u' =>
       PInv key S s₀ (j + 1) u' ∧ u'.gpr .a0 = BitVec.ofNat 64 (9 - (j + 1)) := by
   apply WP.seq
   refine WP.mono (enc_cipher E I.toEncInv) fun v ⟨hv, kv, mv⟩ => ?_
@@ -718,7 +718,7 @@ structure SInv (key : List Byte) (S : Addr) (s₀ : State) (j : Nat) (u : State)
 
 theorem encS_step {key : List Byte} {S : Addr} {s₀ : State} (E : EncEnv S s₀) {j : Nat} (hj : j < 521)
     {u : State} (I : SInv key S s₀ j u) :
-    WP isa (.seq (cipherCall true) storeS) u fun u' =>
+    WP isa (.seq cipherCall storeS) u fun u' =>
       SInv key S s₀ (j + 1) u' ∧ u'.gpr .a0 = BitVec.ofNat 64 (521 - (j + 1)) := by
   have h9 := I.ge
   obtain hq := sOff_lt h9 hj

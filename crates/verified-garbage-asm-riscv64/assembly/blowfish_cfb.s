@@ -63,7 +63,7 @@ vg_blowfish_cfb64_encrypt:
 	addi t6, t6, 2032
 	addi t6, t6, 160
 	sd ra, 0(t6)
-	call {vg_blowfish_modes_crypt_encrypt}
+	call {vg_blowfish_modes_crypt}
 	addi t6, s4, 2032
 	addi t6, t6, 2032
 	addi t6, t6, 160
@@ -144,7 +144,7 @@ vg_blowfish_cfb64_encrypt:
 	addi t6, t6, 2032
 	addi t6, t6, 160
 	sd ra, 0(t6)
-	call {vg_blowfish_modes_crypt_encrypt}
+	call {vg_blowfish_modes_crypt}
 	addi t6, s4, 2032
 	addi t6, t6, 2032
 	addi t6, t6, 160
@@ -363,7 +363,7 @@ vg_blowfish_cfb64_decrypt:
 	addi t6, t6, 2032
 	addi t6, t6, 256
 	sd ra, 0(t6)
-	call {vg_blowfish_modes_crypt2_encrypt}
+	call {vg_blowfish_modes_crypt2}
 	addi t6, s4, 2032
 	addi t6, t6, 2032
 	addi t6, t6, 256
@@ -451,7 +451,7 @@ vg_blowfish_cfb64_decrypt:
 	addi t6, t6, 2032
 	addi t6, t6, 256
 	sd ra, 0(t6)
-	call {vg_blowfish_modes_crypt2_encrypt}
+	call {vg_blowfish_modes_crypt2}
 	addi t6, s4, 2032
 	addi t6, t6, 2032
 	addi t6, t6, 256
@@ -523,7 +523,7 @@ vg_blowfish_cfb64_decrypt:
 	addi t6, t6, 2032
 	addi t6, t6, 256
 	sd ra, 0(t6)
-	call {vg_blowfish_modes_crypt2_encrypt}
+	call {vg_blowfish_modes_crypt2}
 	addi t6, s4, 2032
 	addi t6, t6, 2032
 	addi t6, t6, 256
@@ -563,7 +563,7 @@ vg_blowfish_cfb64_decrypt:
 	addi t6, t6, 2032
 	addi t6, t6, 256
 	sd ra, 0(t6)
-	call {vg_blowfish_modes_crypt2_encrypt}
+	call {vg_blowfish_modes_crypt2}
 	addi t6, s4, 2032
 	addi t6, t6, 2032
 	addi t6, t6, 256
@@ -751,7 +751,7 @@ vg_blowfish_cfb64_encrypt_final:
 	addi t6, t6, 2032
 	addi t6, t6, 160
 	sd ra, 0(t6)
-	call {vg_blowfish_modes_crypt_encrypt}
+	call {vg_blowfish_modes_crypt}
 	addi t6, s4, 2032
 	addi t6, t6, 2032
 	addi t6, t6, 160
@@ -851,7 +851,7 @@ vg_blowfish_cfb64_encrypt_final:
 	addi t6, t6, 2032
 	addi t6, t6, 160
 	sd ra, 0(t6)
-	call {vg_blowfish_modes_crypt_encrypt}
+	call {vg_blowfish_modes_crypt}
 	addi t6, s4, 2032
 	addi t6, t6, 2032
 	addi t6, t6, 160
@@ -1058,7 +1058,7 @@ vg_blowfish_cfb64_decrypt_final:
 	addi t6, t6, 2032
 	addi t6, t6, 160
 	sd ra, 0(t6)
-	call {vg_blowfish_modes_crypt_encrypt}
+	call {vg_blowfish_modes_crypt}
 	addi t6, s4, 2032
 	addi t6, t6, 2032
 	addi t6, t6, 160
@@ -1158,7 +1158,7 @@ vg_blowfish_cfb64_decrypt_final:
 	addi t6, t6, 2032
 	addi t6, t6, 160
 	sd ra, 0(t6)
-	call {vg_blowfish_modes_crypt_encrypt}
+	call {vg_blowfish_modes_crypt}
 	addi t6, s4, 2032
 	addi t6, t6, 2032
 	addi t6, t6, 160

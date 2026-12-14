@@ -1,10 +1,10 @@
-// The functions of `src/internal/vg_blowfish_modes_crypt2_encrypt.rs` of `verified-garbage-asm-riscv64`, as text: generated from
+// The functions of `src/internal/vg_blowfish_modes_crypt2.rs` of `verified-garbage-asm-riscv64`, as text: generated from
 // Lean (`lean/VerifiedGarbage/TCB/Rust.lean`) with them, and not compiled.
 // Each instruction the printer encodes is here as its text, and in
 // `src/` as its machine code, which `lean/VerifiedGarbage/TCB/<ISA>/Encode.lean`
 // gives.
 
-vg_blowfish_modes_crypt2_encrypt:
+vg_blowfish_modes_crypt2:
 	.option push
 	.option arch, +m, +c
 	addi a7, s4, 64
@@ -64,7 +64,7 @@ vg_blowfish_modes_crypt2_encrypt:
 	or s2, s2, t4
 	lbu t4, 15(a1)
 	or s2, s2, t4
-	call {vg_blowfish_cipher2_encrypt}
+	call {vg_blowfish_cipher2}
 	addi s3, a2, 0
 	srli t4, a3, 24
 	sb t4, 0(a1)
