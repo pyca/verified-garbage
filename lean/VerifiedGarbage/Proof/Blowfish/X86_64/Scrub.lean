@@ -1504,9 +1504,9 @@ theorem expandKey_framed :
   X86_64.Verified.stackScratchWipedRecut (sig := Spec.Blowfish.expandKeySig) (nm := "scratch") (e := .u64)
     (n := 4) (pre := Spec.Blowfish.expandKeyPre X86_64.abi.ptrBits)
     (post := Spec.Blowfish.expandKeyPost X86_64.abi.ptrBits) (wa := false) (stack := 0)
-    (bytes := 40) (old := Impl.Blowfish.X86_64.expandKey) (d := 0) (by decide +kernel) (by decide +kernel)
+    (bytes := 40) (old := Impl.Blowfish.X86_64.expandKey) (d := 0) (by lit_decide) (by lit_decide)
     Shared.expandKey_inlineAll expandKey_verified (by decide) (by decide) (by decide) (by decide)
-    (Code.all_of_spTest (by decide +kernel)) (by decide +kernel) (by decide)
+    (Code.all_of_spTest (by lit_decide)) (by lit_decide) (by decide)
     (Proof.Blowfish.expandKeyPostOut_local _) expandKeyFrameSat_pre
 
 /-- An implementation `c` of ECB in the direction `d`, proved with its

@@ -33,6 +33,12 @@ materialize_code Impl.Blowfish.X86_64.Shared.cfbDecrypt
 materialize_code Impl.Blowfish.X86_64.Shared.cfbEncryptFinal
 materialize_code Impl.Blowfish.X86_64.Shared.cfbDecryptFinal
 materialize_code Impl.Blowfish.X86_64.Shared.ofbFinal
+materialize_code Impl.Blowfish.X86_64.Shared.keyCrypt
+materialize_code Impl.Blowfish.X86_64.Shared.encryptP
+materialize_code Impl.Blowfish.X86_64.Shared.encryptS
+materialize_code Impl.Blowfish.X86_64.encryptP
+materialize_code Impl.Blowfish.X86_64.encryptS
+materialize_code Impl.Blowfish.X86_64.keyP
 
 end VG
 
