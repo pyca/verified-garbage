@@ -79,7 +79,7 @@ def squeeze (sha3 : Bool) (via : Bool := false) : Prog isa :=
 def reject (buf out : Nat) (flag : Reg) (w16 : Bool := false) : Prog isa :=
  .seq (.block (ptrTo .x3 .x27 out ++ [.addImm .x .x2 .x19 buf,.movz .x .x4 256 0,
  .movz .x .x5 168 0,.movz .x .x9 3329 0,.movz .x .x10 15 0]))
- (.seq (rejLoop w16) (.block [mov flag .x0]))
+ (.seq (rejCall w16) (.block [mov flag .x0]))
 /-- The first three blocks' rejection of a pair's two streams, a loop over
 them: buffers at `x20` (400) and 904, outputs at `x21` (the second waiting in
 `x23`), cursors saved at `x1` (1680) and 1696, until `x1` reaches 1712; `x6`
@@ -116,7 +116,7 @@ def fullSample (sha3 : Bool) (L : KemLay) (kg : Bool) (a : Nat) (w16 : Bool := f
    [.addImm .x .x20 .x20 168,.subImm .x .x22 .x22 1]))) (.nonzero .x .x22),
  .block (rejConsts ++ [.movz .x .x9 0 0,.str .x .x9 .x19 1240] ++ ptrTo .x3 .x27 (off+1024*a) ++
  [.addImm .x .x2 .x19 400,.movz .x .x4 256 0,.movz .x .x5 280 0,.movz .x .x9 3329 0,.movz .x .x10 15 0]),
- rejLoop w16,
+ rejCall w16,
  .block [.logic .and .x .x24 .x24 .x0],
  .ite (.zero .x .x4) (.block [])
   (.loop (.block [.movz .x .x13 0 0,.str .w .x13 .x3 0,.addImm .x .x3 .x3 (if w16 then 2 else 4),.subImm .x .x4 .x4 1]) (.nonzero .x .x4)),
@@ -129,7 +129,7 @@ def extraReject (w16 : Bool := false) : Prog isa :=
  seqs [.block [.ldr .x .x3 .x1 0,.ldr .x .x4 .x1 8],
  .ite (.zero .x .x4) (.block [.movz .x .x0 1 0])
   (seqs [.block [mov .x2 .x20,.movz .x .x5 56 0,.movz .x .x9 3329 0,.movz .x .x10 15 0],
-   rejLoop w16,.block [.str .x .x3 .x1 0,.str .x .x4 .x1 8]])]
+   rejCall w16,.block [.str .x .x3 .x1 0,.str .x .x4 .x1 8]])]
 /-- `extraReject` for both streams (buffers at 400 and 904, cursors at 1680
 and 1696), as a loop counted by `x23`; `x6` is 1 when both are complete. -/
 def extraBoth (w16 : Bool := false) : Prog isa :=

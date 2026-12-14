@@ -343,6 +343,7 @@ structure GPrepared (w16 : Bool) (B : List Byte) (p seed out table : Addr) (a k 
   constants : Rej8.Constants t
   pointer : t.gpr .x19 = p
   tablePtr : t.gpr .x16 = table
+  tabSym : t.gpr .x16 = t.syms "VG_MLKEM_REJ_SHUFFLE"
   saved : Noise.Saved p s t.mem
   context : SingleContext p out table t
   seed : seedBytes t.mem seed a k = B
@@ -399,7 +400,7 @@ theorem gPrep_ok (L : Impl.MlKem.AArch64.KemLay) {w16 : Bool} {s : State} {p see
     rw [bytesAt_frame fv (by
       simp only [List.mem_singleton, forall_eq]
       exact hsep.sub_right (Offset.sub_base p (by decide))) (by decide)]
-  exact ⟨hu.keep.trans kv, env, cv, v19, v16, svv, ctv, seedV⟩
+  exact ⟨hu.keep.trans kv, env, cv, v19, v16, by rw [tv, syv], svv, ctv, seedV⟩
 
 /-- After the singleton's rejection: what the full sampler needs. -/
 structure GRejected (B : List Byte) (p seed out table : Addr) (a k : Nat) (s t : State) : Prop where
@@ -493,6 +494,7 @@ theorem lastG_relCT (L : Impl.MlKem.AArch64.KemLay) {s₁ s₂ : State} {p seed 
     obtain ⟨htr, r1, r2⟩ := reject_relCT (by decide) hoff ⟨by decide, by decide⟩ e1 e2
       h1.constants h2.constants (h1.keep.sp.trans (sp.trans h2.keep.sp.symm))
       (h1.pointer.trans h2.pointer.symm) (t28.trans v28.symm) (h1.tablePtr.trans h2.tablePtr.symm)
+      h1.tabSym h2.tabSym
       t v tr ur t' v' ⟨rfl, rfl⟩ et ev
     rw [t28, hout] at r1
     rw [v28, hout] at r2

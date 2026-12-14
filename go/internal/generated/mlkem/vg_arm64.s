@@ -3149,156 +3149,10 @@ L20:
 	WORD $0xd2800705	// movz x5, #56, lsl #0
 	WORD $0xd281a029	// movz x9, #3329, lsl #0
 	WORD $0xd28001ea	// movz x10, #15, lsl #0
-L23:
-	WORD $0xd1002086	// sub x6, x4, #8
-	WORD $0xd37ffcc6	// lsr x6, x6, #63
-	CBZ R6, L24
-	WORD $0x39400046	// ldrb w6, [x2, #0]
-	WORD $0x39400447	// ldrb w7, [x2, #1]
-	WORD $0x39400848	// ldrb w8, [x2, #2]
-	WORD $0x91000c42	// add x2, x2, #3
-	WORD $0xd10004a5	// sub x5, x5, #1
-	WORD $0x8a0a00eb	// and x11, x7, x10
-	WORD $0xd378dd6b	// lsl x11, x11, #8
-	WORD $0x8b06016b	// add x11, x11, x6
-	WORD $0xd344fcec	// lsr x12, x7, #4
-	WORD $0xd37ced0d	// lsl x13, x8, #4
-	WORD $0x8b0d018c	// add x12, x12, x13
-	CBZ R4, L26
-	WORD $0xcb09016d	// sub x13, x11, x9
-	WORD $0xd37ffdae	// lsr x14, x13, #63
-	WORD $0xb900006b	// str w11, [x3, #0]
-	WORD $0xd37ff9cf	// lsl x15, x14, #1
-	WORD $0x8b0f0063	// add x3, x3, x15
-	WORD $0xcb0e0084	// sub x4, x4, x14
-	CBZ R4, L27
-	WORD $0xcb09018d	// sub x13, x12, x9
-	WORD $0xd37ffdae	// lsr x14, x13, #63
-	WORD $0xb900006c	// str w12, [x3, #0]
-	WORD $0xd37ff9cf	// lsl x15, x14, #1
-	WORD $0x8b0f0063	// add x3, x3, x15
-	WORD $0xcb0e0084	// sub x4, x4, x14
-L27:
-L26:
-	WORD $0x39400046	// ldrb w6, [x2, #0]
-	WORD $0x39400447	// ldrb w7, [x2, #1]
-	WORD $0x39400848	// ldrb w8, [x2, #2]
-	WORD $0x91000c42	// add x2, x2, #3
-	WORD $0xd10004a5	// sub x5, x5, #1
-	WORD $0x8a0a00eb	// and x11, x7, x10
-	WORD $0xd378dd6b	// lsl x11, x11, #8
-	WORD $0x8b06016b	// add x11, x11, x6
-	WORD $0xd344fcec	// lsr x12, x7, #4
-	WORD $0xd37ced0d	// lsl x13, x8, #4
-	WORD $0x8b0d018c	// add x12, x12, x13
-	CBZ R4, L28
-	WORD $0xcb09016d	// sub x13, x11, x9
-	WORD $0xd37ffdae	// lsr x14, x13, #63
-	WORD $0xb900006b	// str w11, [x3, #0]
-	WORD $0xd37ff9cf	// lsl x15, x14, #1
-	WORD $0x8b0f0063	// add x3, x3, x15
-	WORD $0xcb0e0084	// sub x4, x4, x14
-	CBZ R4, L29
-	WORD $0xcb09018d	// sub x13, x12, x9
-	WORD $0xd37ffdae	// lsr x14, x13, #63
-	WORD $0xb900006c	// str w12, [x3, #0]
-	WORD $0xd37ff9cf	// lsl x15, x14, #1
-	WORD $0x8b0f0063	// add x3, x3, x15
-	WORD $0xcb0e0084	// sub x4, x4, x14
-L29:
-L28:
-	WORD $0x39400046	// ldrb w6, [x2, #0]
-	WORD $0x39400447	// ldrb w7, [x2, #1]
-	WORD $0x39400848	// ldrb w8, [x2, #2]
-	WORD $0x91000c42	// add x2, x2, #3
-	WORD $0xd10004a5	// sub x5, x5, #1
-	WORD $0x8a0a00eb	// and x11, x7, x10
-	WORD $0xd378dd6b	// lsl x11, x11, #8
-	WORD $0x8b06016b	// add x11, x11, x6
-	WORD $0xd344fcec	// lsr x12, x7, #4
-	WORD $0xd37ced0d	// lsl x13, x8, #4
-	WORD $0x8b0d018c	// add x12, x12, x13
-	CBZ R4, L210
-	WORD $0xcb09016d	// sub x13, x11, x9
-	WORD $0xd37ffdae	// lsr x14, x13, #63
-	WORD $0xb900006b	// str w11, [x3, #0]
-	WORD $0xd37ff9cf	// lsl x15, x14, #1
-	WORD $0x8b0f0063	// add x3, x3, x15
-	WORD $0xcb0e0084	// sub x4, x4, x14
-	CBZ R4, L211
-	WORD $0xcb09018d	// sub x13, x12, x9
-	WORD $0xd37ffdae	// lsr x14, x13, #63
-	WORD $0xb900006c	// str w12, [x3, #0]
-	WORD $0xd37ff9cf	// lsl x15, x14, #1
-	WORD $0x8b0f0063	// add x3, x3, x15
-	WORD $0xcb0e0084	// sub x4, x4, x14
-L211:
-L210:
-	WORD $0x39400046	// ldrb w6, [x2, #0]
-	WORD $0x39400447	// ldrb w7, [x2, #1]
-	WORD $0x39400848	// ldrb w8, [x2, #2]
-	WORD $0x91000c42	// add x2, x2, #3
-	WORD $0xd10004a5	// sub x5, x5, #1
-	WORD $0x8a0a00eb	// and x11, x7, x10
-	WORD $0xd378dd6b	// lsl x11, x11, #8
-	WORD $0x8b06016b	// add x11, x11, x6
-	WORD $0xd344fcec	// lsr x12, x7, #4
-	WORD $0xd37ced0d	// lsl x13, x8, #4
-	WORD $0x8b0d018c	// add x12, x12, x13
-	CBZ R4, L212
-	WORD $0xcb09016d	// sub x13, x11, x9
-	WORD $0xd37ffdae	// lsr x14, x13, #63
-	WORD $0xb900006b	// str w11, [x3, #0]
-	WORD $0xd37ff9cf	// lsl x15, x14, #1
-	WORD $0x8b0f0063	// add x3, x3, x15
-	WORD $0xcb0e0084	// sub x4, x4, x14
-	CBZ R4, L213
-	WORD $0xcb09018d	// sub x13, x12, x9
-	WORD $0xd37ffdae	// lsr x14, x13, #63
-	WORD $0xb900006c	// str w12, [x3, #0]
-	WORD $0xd37ff9cf	// lsl x15, x14, #1
-	WORD $0x8b0f0063	// add x3, x3, x15
-	WORD $0xcb0e0084	// sub x4, x4, x14
-L213:
-L212:
-	CBZ R4, L214
-	JMP L215
-L214:
-	WORD $0xd2800005	// movz x5, #0, lsl #0
-L215:
-	JMP L25
-L24:
-	WORD $0x3dc00040	// ldr q0, [x2, #0]
-	WORD $0x4e100000	// tbl v0.16b, {v0.16b}, v16.16b
-	WORD $0x6f1c0401	// ushr v1.8h, v0.8h, #4
-	WORD $0x6ef11c20	// bif v0.16b, v1.16b, v17.16b
-	WORD $0x6e603661	// cmhi v1.8h, v19.8h, v0.8h
-	WORD $0x4e341c21	// and v1.16b, v1.16b, v20.16b
-	WORD $0x4e71b821	// addv h1, v1.8h
-	WORD $0x0e043c26	// umov w6, v1.s[0]
-	WORD $0xd2801fe7	// movz x7, #255, lsl #0
-	WORD $0x8a0700c7	// and x7, x6, x7
-	WORD $0xd37cece7	// lsl x7, x7, #4
-	WORD $0x8b070207	// add x7, x16, x7
-	WORD $0x3dc000e2	// ldr q2, [x7, #0]
-	WORD $0x4e020000	// tbl v0.16b, {v0.16b}, v2.16b
-	WORD $0x3d800060	// str q0, [x3, #0]
-	WORD $0xd348fcc6	// lsr x6, x6, #8
-	WORD $0xd28001e7	// movz x7, #15, lsl #0
-	WORD $0x8a0700c6	// and x6, x6, x7
-	WORD $0xcb060084	// sub x4, x4, x6
-	WORD $0xd37ff8c6	// lsl x6, x6, #1
-	WORD $0x8b060063	// add x3, x3, x6
-	WORD $0x91003042	// add x2, x2, #12
-	WORD $0xd10010a5	// sub x5, x5, #4
-L25:
-	CBNZ R5, L23
-	CBZ R4, L216
-	WORD $0xd280000d	// movz x13, #0, lsl #0
-	WORD $0xb900006d	// str w13, [x3, #0]
-L216:
-	WORD $0xd1000480	// sub x0, x4, #1
-	WORD $0xd37ffc00	// lsr x0, x0, #63
+	WORD $0x4e080fd6	// dup v22.2d, x30
+	BL vg_mlkem_reject_one_w16<>(SB)
+	WORD $0x4e083ede	// umov x30, v22.d[0]
+	MOVD $VG_MLKEM_REJ_SHUFFLE<>(SB), R16
 	WORD $0xf9000023	// str x3, [x1, #0]
 	WORD $0xf9000424	// str x4, [x1, #8]
 	JMP L22
@@ -3311,9 +3165,9 @@ L22:
 	WORD $0xd10006f7	// sub x23, x23, #1
 	CBNZ R23, L20
 	WORD $0x910002c6	// add x6, x22, #0
-	CBZ R6, L217
-	JMP L218
-L217:
+	CBZ R6, L23
+	JMP L24
+L23:
 	WORD $0x91064274	// add x20, x19, #400
 	WORD $0x910e2275	// add x21, x19, #904
 	WORD $0x910c0261	// add x1, x19, #768
@@ -3443,198 +3297,52 @@ L217:
 	WORD $0x911a4261	// add x1, x19, #1680
 	WORD $0xd2800036	// movz x22, #1, lsl #0
 	WORD $0xd2800057	// movz x23, #2, lsl #0
-L219:
+L25:
 	WORD $0xf9400023	// ldr x3, [x1, #0]
 	WORD $0xf9400424	// ldr x4, [x1, #8]
-	CBZ R4, L220
+	CBZ R4, L26
 	WORD $0x91000282	// add x2, x20, #0
 	WORD $0xd2800705	// movz x5, #56, lsl #0
 	WORD $0xd281a029	// movz x9, #3329, lsl #0
 	WORD $0xd28001ea	// movz x10, #15, lsl #0
-L222:
-	WORD $0xd1002086	// sub x6, x4, #8
-	WORD $0xd37ffcc6	// lsr x6, x6, #63
-	CBZ R6, L223
-	WORD $0x39400046	// ldrb w6, [x2, #0]
-	WORD $0x39400447	// ldrb w7, [x2, #1]
-	WORD $0x39400848	// ldrb w8, [x2, #2]
-	WORD $0x91000c42	// add x2, x2, #3
-	WORD $0xd10004a5	// sub x5, x5, #1
-	WORD $0x8a0a00eb	// and x11, x7, x10
-	WORD $0xd378dd6b	// lsl x11, x11, #8
-	WORD $0x8b06016b	// add x11, x11, x6
-	WORD $0xd344fcec	// lsr x12, x7, #4
-	WORD $0xd37ced0d	// lsl x13, x8, #4
-	WORD $0x8b0d018c	// add x12, x12, x13
-	CBZ R4, L225
-	WORD $0xcb09016d	// sub x13, x11, x9
-	WORD $0xd37ffdae	// lsr x14, x13, #63
-	WORD $0xb900006b	// str w11, [x3, #0]
-	WORD $0xd37ff9cf	// lsl x15, x14, #1
-	WORD $0x8b0f0063	// add x3, x3, x15
-	WORD $0xcb0e0084	// sub x4, x4, x14
-	CBZ R4, L226
-	WORD $0xcb09018d	// sub x13, x12, x9
-	WORD $0xd37ffdae	// lsr x14, x13, #63
-	WORD $0xb900006c	// str w12, [x3, #0]
-	WORD $0xd37ff9cf	// lsl x15, x14, #1
-	WORD $0x8b0f0063	// add x3, x3, x15
-	WORD $0xcb0e0084	// sub x4, x4, x14
-L226:
-L225:
-	WORD $0x39400046	// ldrb w6, [x2, #0]
-	WORD $0x39400447	// ldrb w7, [x2, #1]
-	WORD $0x39400848	// ldrb w8, [x2, #2]
-	WORD $0x91000c42	// add x2, x2, #3
-	WORD $0xd10004a5	// sub x5, x5, #1
-	WORD $0x8a0a00eb	// and x11, x7, x10
-	WORD $0xd378dd6b	// lsl x11, x11, #8
-	WORD $0x8b06016b	// add x11, x11, x6
-	WORD $0xd344fcec	// lsr x12, x7, #4
-	WORD $0xd37ced0d	// lsl x13, x8, #4
-	WORD $0x8b0d018c	// add x12, x12, x13
-	CBZ R4, L227
-	WORD $0xcb09016d	// sub x13, x11, x9
-	WORD $0xd37ffdae	// lsr x14, x13, #63
-	WORD $0xb900006b	// str w11, [x3, #0]
-	WORD $0xd37ff9cf	// lsl x15, x14, #1
-	WORD $0x8b0f0063	// add x3, x3, x15
-	WORD $0xcb0e0084	// sub x4, x4, x14
-	CBZ R4, L228
-	WORD $0xcb09018d	// sub x13, x12, x9
-	WORD $0xd37ffdae	// lsr x14, x13, #63
-	WORD $0xb900006c	// str w12, [x3, #0]
-	WORD $0xd37ff9cf	// lsl x15, x14, #1
-	WORD $0x8b0f0063	// add x3, x3, x15
-	WORD $0xcb0e0084	// sub x4, x4, x14
-L228:
-L227:
-	WORD $0x39400046	// ldrb w6, [x2, #0]
-	WORD $0x39400447	// ldrb w7, [x2, #1]
-	WORD $0x39400848	// ldrb w8, [x2, #2]
-	WORD $0x91000c42	// add x2, x2, #3
-	WORD $0xd10004a5	// sub x5, x5, #1
-	WORD $0x8a0a00eb	// and x11, x7, x10
-	WORD $0xd378dd6b	// lsl x11, x11, #8
-	WORD $0x8b06016b	// add x11, x11, x6
-	WORD $0xd344fcec	// lsr x12, x7, #4
-	WORD $0xd37ced0d	// lsl x13, x8, #4
-	WORD $0x8b0d018c	// add x12, x12, x13
-	CBZ R4, L229
-	WORD $0xcb09016d	// sub x13, x11, x9
-	WORD $0xd37ffdae	// lsr x14, x13, #63
-	WORD $0xb900006b	// str w11, [x3, #0]
-	WORD $0xd37ff9cf	// lsl x15, x14, #1
-	WORD $0x8b0f0063	// add x3, x3, x15
-	WORD $0xcb0e0084	// sub x4, x4, x14
-	CBZ R4, L230
-	WORD $0xcb09018d	// sub x13, x12, x9
-	WORD $0xd37ffdae	// lsr x14, x13, #63
-	WORD $0xb900006c	// str w12, [x3, #0]
-	WORD $0xd37ff9cf	// lsl x15, x14, #1
-	WORD $0x8b0f0063	// add x3, x3, x15
-	WORD $0xcb0e0084	// sub x4, x4, x14
-L230:
-L229:
-	WORD $0x39400046	// ldrb w6, [x2, #0]
-	WORD $0x39400447	// ldrb w7, [x2, #1]
-	WORD $0x39400848	// ldrb w8, [x2, #2]
-	WORD $0x91000c42	// add x2, x2, #3
-	WORD $0xd10004a5	// sub x5, x5, #1
-	WORD $0x8a0a00eb	// and x11, x7, x10
-	WORD $0xd378dd6b	// lsl x11, x11, #8
-	WORD $0x8b06016b	// add x11, x11, x6
-	WORD $0xd344fcec	// lsr x12, x7, #4
-	WORD $0xd37ced0d	// lsl x13, x8, #4
-	WORD $0x8b0d018c	// add x12, x12, x13
-	CBZ R4, L231
-	WORD $0xcb09016d	// sub x13, x11, x9
-	WORD $0xd37ffdae	// lsr x14, x13, #63
-	WORD $0xb900006b	// str w11, [x3, #0]
-	WORD $0xd37ff9cf	// lsl x15, x14, #1
-	WORD $0x8b0f0063	// add x3, x3, x15
-	WORD $0xcb0e0084	// sub x4, x4, x14
-	CBZ R4, L232
-	WORD $0xcb09018d	// sub x13, x12, x9
-	WORD $0xd37ffdae	// lsr x14, x13, #63
-	WORD $0xb900006c	// str w12, [x3, #0]
-	WORD $0xd37ff9cf	// lsl x15, x14, #1
-	WORD $0x8b0f0063	// add x3, x3, x15
-	WORD $0xcb0e0084	// sub x4, x4, x14
-L232:
-L231:
-	CBZ R4, L233
-	JMP L234
-L233:
-	WORD $0xd2800005	// movz x5, #0, lsl #0
-L234:
-	JMP L224
-L223:
-	WORD $0x3dc00040	// ldr q0, [x2, #0]
-	WORD $0x4e100000	// tbl v0.16b, {v0.16b}, v16.16b
-	WORD $0x6f1c0401	// ushr v1.8h, v0.8h, #4
-	WORD $0x6ef11c20	// bif v0.16b, v1.16b, v17.16b
-	WORD $0x6e603661	// cmhi v1.8h, v19.8h, v0.8h
-	WORD $0x4e341c21	// and v1.16b, v1.16b, v20.16b
-	WORD $0x4e71b821	// addv h1, v1.8h
-	WORD $0x0e043c26	// umov w6, v1.s[0]
-	WORD $0xd2801fe7	// movz x7, #255, lsl #0
-	WORD $0x8a0700c7	// and x7, x6, x7
-	WORD $0xd37cece7	// lsl x7, x7, #4
-	WORD $0x8b070207	// add x7, x16, x7
-	WORD $0x3dc000e2	// ldr q2, [x7, #0]
-	WORD $0x4e020000	// tbl v0.16b, {v0.16b}, v2.16b
-	WORD $0x3d800060	// str q0, [x3, #0]
-	WORD $0xd348fcc6	// lsr x6, x6, #8
-	WORD $0xd28001e7	// movz x7, #15, lsl #0
-	WORD $0x8a0700c6	// and x6, x6, x7
-	WORD $0xcb060084	// sub x4, x4, x6
-	WORD $0xd37ff8c6	// lsl x6, x6, #1
-	WORD $0x8b060063	// add x3, x3, x6
-	WORD $0x91003042	// add x2, x2, #12
-	WORD $0xd10010a5	// sub x5, x5, #4
-L224:
-	CBNZ R5, L222
-	CBZ R4, L235
-	WORD $0xd280000d	// movz x13, #0, lsl #0
-	WORD $0xb900006d	// str w13, [x3, #0]
-L235:
-	WORD $0xd1000480	// sub x0, x4, #1
-	WORD $0xd37ffc00	// lsr x0, x0, #63
+	WORD $0x4e080fd6	// dup v22.2d, x30
+	BL vg_mlkem_reject_one_w16<>(SB)
+	WORD $0x4e083ede	// umov x30, v22.d[0]
+	MOVD $VG_MLKEM_REJ_SHUFFLE<>(SB), R16
 	WORD $0xf9000023	// str x3, [x1, #0]
 	WORD $0xf9000424	// str x4, [x1, #8]
-	JMP L221
-L220:
+	JMP L27
+L26:
 	WORD $0xd2800020	// movz x0, #1, lsl #0
-L221:
+L27:
 	WORD $0x8a0002d6	// and x22, x22, x0
 	WORD $0x9107e294	// add x20, x20, #504
 	WORD $0x91004021	// add x1, x1, #16
 	WORD $0xd10006f7	// sub x23, x23, #1
-	CBNZ R23, L219
+	CBNZ R23, L25
 	WORD $0x910002c6	// add x6, x22, #0
-L218:
+L24:
 	WORD $0x8a060318	// and x24, x24, x6
 	WORD $0xf9434a63	// ldr x3, [x19, #1680]
 	WORD $0xf9434e64	// ldr x4, [x19, #1688]
-	CBZ R4, L236
-L237:
+	CBZ R4, L28
+L29:
 	WORD $0xd280000d	// movz x13, #0, lsl #0
 	WORD $0xb900006d	// str w13, [x3, #0]
 	WORD $0x91000863	// add x3, x3, #2
 	WORD $0xd1000484	// sub x4, x4, #1
-	CBNZ R4, L237
-L236:
+	CBNZ R4, L29
+L28:
 	WORD $0xf9435263	// ldr x3, [x19, #1696]
 	WORD $0xf9435664	// ldr x4, [x19, #1704]
-	CBZ R4, L238
-L239:
+	CBZ R4, L210
+L211:
 	WORD $0xd280000d	// movz x13, #0, lsl #0
 	WORD $0xb900006d	// str w13, [x3, #0]
 	WORD $0x91000863	// add x3, x3, #2
 	WORD $0xd1000484	// sub x4, x4, #1
-	CBNZ R4, L239
-L238:
+	CBNZ R4, L211
+L210:
 	RET
 
 TEXT vg_keccak_f1600_x2_sha3<>(SB), NOSPLIT|NOFRAME|TOPFRAME, $0-0
@@ -3918,6 +3626,161 @@ L20:
 	WORD $0x3dc0142d	// ldr q13, [x1, #80]
 	WORD $0x3dc0182e	// ldr q14, [x1, #96]
 	WORD $0x3dc01c2f	// ldr q15, [x1, #112]
+	RET
+
+TEXT vg_mlkem_reject_one_w16<>(SB), NOSPLIT|NOFRAME|TOPFRAME, $0-0
+	PCALIGN $64
+	MOVD $VG_MLKEM_REJ_SHUFFLE<>(SB), R16
+L20:
+	WORD $0xd1002086	// sub x6, x4, #8
+	WORD $0xd37ffcc6	// lsr x6, x6, #63
+	CBZ R6, L21
+	WORD $0x39400046	// ldrb w6, [x2, #0]
+	WORD $0x39400447	// ldrb w7, [x2, #1]
+	WORD $0x39400848	// ldrb w8, [x2, #2]
+	WORD $0x91000c42	// add x2, x2, #3
+	WORD $0xd10004a5	// sub x5, x5, #1
+	WORD $0x8a0a00eb	// and x11, x7, x10
+	WORD $0xd378dd6b	// lsl x11, x11, #8
+	WORD $0x8b06016b	// add x11, x11, x6
+	WORD $0xd344fcec	// lsr x12, x7, #4
+	WORD $0xd37ced0d	// lsl x13, x8, #4
+	WORD $0x8b0d018c	// add x12, x12, x13
+	CBZ R4, L23
+	WORD $0xcb09016d	// sub x13, x11, x9
+	WORD $0xd37ffdae	// lsr x14, x13, #63
+	WORD $0xb900006b	// str w11, [x3, #0]
+	WORD $0xd37ff9cf	// lsl x15, x14, #1
+	WORD $0x8b0f0063	// add x3, x3, x15
+	WORD $0xcb0e0084	// sub x4, x4, x14
+	CBZ R4, L24
+	WORD $0xcb09018d	// sub x13, x12, x9
+	WORD $0xd37ffdae	// lsr x14, x13, #63
+	WORD $0xb900006c	// str w12, [x3, #0]
+	WORD $0xd37ff9cf	// lsl x15, x14, #1
+	WORD $0x8b0f0063	// add x3, x3, x15
+	WORD $0xcb0e0084	// sub x4, x4, x14
+L24:
+L23:
+	WORD $0x39400046	// ldrb w6, [x2, #0]
+	WORD $0x39400447	// ldrb w7, [x2, #1]
+	WORD $0x39400848	// ldrb w8, [x2, #2]
+	WORD $0x91000c42	// add x2, x2, #3
+	WORD $0xd10004a5	// sub x5, x5, #1
+	WORD $0x8a0a00eb	// and x11, x7, x10
+	WORD $0xd378dd6b	// lsl x11, x11, #8
+	WORD $0x8b06016b	// add x11, x11, x6
+	WORD $0xd344fcec	// lsr x12, x7, #4
+	WORD $0xd37ced0d	// lsl x13, x8, #4
+	WORD $0x8b0d018c	// add x12, x12, x13
+	CBZ R4, L25
+	WORD $0xcb09016d	// sub x13, x11, x9
+	WORD $0xd37ffdae	// lsr x14, x13, #63
+	WORD $0xb900006b	// str w11, [x3, #0]
+	WORD $0xd37ff9cf	// lsl x15, x14, #1
+	WORD $0x8b0f0063	// add x3, x3, x15
+	WORD $0xcb0e0084	// sub x4, x4, x14
+	CBZ R4, L26
+	WORD $0xcb09018d	// sub x13, x12, x9
+	WORD $0xd37ffdae	// lsr x14, x13, #63
+	WORD $0xb900006c	// str w12, [x3, #0]
+	WORD $0xd37ff9cf	// lsl x15, x14, #1
+	WORD $0x8b0f0063	// add x3, x3, x15
+	WORD $0xcb0e0084	// sub x4, x4, x14
+L26:
+L25:
+	WORD $0x39400046	// ldrb w6, [x2, #0]
+	WORD $0x39400447	// ldrb w7, [x2, #1]
+	WORD $0x39400848	// ldrb w8, [x2, #2]
+	WORD $0x91000c42	// add x2, x2, #3
+	WORD $0xd10004a5	// sub x5, x5, #1
+	WORD $0x8a0a00eb	// and x11, x7, x10
+	WORD $0xd378dd6b	// lsl x11, x11, #8
+	WORD $0x8b06016b	// add x11, x11, x6
+	WORD $0xd344fcec	// lsr x12, x7, #4
+	WORD $0xd37ced0d	// lsl x13, x8, #4
+	WORD $0x8b0d018c	// add x12, x12, x13
+	CBZ R4, L27
+	WORD $0xcb09016d	// sub x13, x11, x9
+	WORD $0xd37ffdae	// lsr x14, x13, #63
+	WORD $0xb900006b	// str w11, [x3, #0]
+	WORD $0xd37ff9cf	// lsl x15, x14, #1
+	WORD $0x8b0f0063	// add x3, x3, x15
+	WORD $0xcb0e0084	// sub x4, x4, x14
+	CBZ R4, L28
+	WORD $0xcb09018d	// sub x13, x12, x9
+	WORD $0xd37ffdae	// lsr x14, x13, #63
+	WORD $0xb900006c	// str w12, [x3, #0]
+	WORD $0xd37ff9cf	// lsl x15, x14, #1
+	WORD $0x8b0f0063	// add x3, x3, x15
+	WORD $0xcb0e0084	// sub x4, x4, x14
+L28:
+L27:
+	WORD $0x39400046	// ldrb w6, [x2, #0]
+	WORD $0x39400447	// ldrb w7, [x2, #1]
+	WORD $0x39400848	// ldrb w8, [x2, #2]
+	WORD $0x91000c42	// add x2, x2, #3
+	WORD $0xd10004a5	// sub x5, x5, #1
+	WORD $0x8a0a00eb	// and x11, x7, x10
+	WORD $0xd378dd6b	// lsl x11, x11, #8
+	WORD $0x8b06016b	// add x11, x11, x6
+	WORD $0xd344fcec	// lsr x12, x7, #4
+	WORD $0xd37ced0d	// lsl x13, x8, #4
+	WORD $0x8b0d018c	// add x12, x12, x13
+	CBZ R4, L29
+	WORD $0xcb09016d	// sub x13, x11, x9
+	WORD $0xd37ffdae	// lsr x14, x13, #63
+	WORD $0xb900006b	// str w11, [x3, #0]
+	WORD $0xd37ff9cf	// lsl x15, x14, #1
+	WORD $0x8b0f0063	// add x3, x3, x15
+	WORD $0xcb0e0084	// sub x4, x4, x14
+	CBZ R4, L210
+	WORD $0xcb09018d	// sub x13, x12, x9
+	WORD $0xd37ffdae	// lsr x14, x13, #63
+	WORD $0xb900006c	// str w12, [x3, #0]
+	WORD $0xd37ff9cf	// lsl x15, x14, #1
+	WORD $0x8b0f0063	// add x3, x3, x15
+	WORD $0xcb0e0084	// sub x4, x4, x14
+L210:
+L29:
+	CBZ R4, L211
+	JMP L212
+L211:
+	WORD $0xd2800005	// movz x5, #0, lsl #0
+L212:
+	JMP L22
+L21:
+	WORD $0x3dc00040	// ldr q0, [x2, #0]
+	WORD $0x4e100000	// tbl v0.16b, {v0.16b}, v16.16b
+	WORD $0x6f1c0401	// ushr v1.8h, v0.8h, #4
+	WORD $0x6ef11c20	// bif v0.16b, v1.16b, v17.16b
+	WORD $0x6e603661	// cmhi v1.8h, v19.8h, v0.8h
+	WORD $0x4e341c21	// and v1.16b, v1.16b, v20.16b
+	WORD $0x4e71b821	// addv h1, v1.8h
+	WORD $0x0e043c26	// umov w6, v1.s[0]
+	WORD $0xd2801fe7	// movz x7, #255, lsl #0
+	WORD $0x8a0700c7	// and x7, x6, x7
+	WORD $0xd37cece7	// lsl x7, x7, #4
+	WORD $0x8b070207	// add x7, x16, x7
+	WORD $0x3dc000e2	// ldr q2, [x7, #0]
+	WORD $0x4e020000	// tbl v0.16b, {v0.16b}, v2.16b
+	WORD $0x3d800060	// str q0, [x3, #0]
+	WORD $0xd348fcc6	// lsr x6, x6, #8
+	WORD $0xd28001e7	// movz x7, #15, lsl #0
+	WORD $0x8a0700c6	// and x6, x6, x7
+	WORD $0xcb060084	// sub x4, x4, x6
+	WORD $0xd37ff8c6	// lsl x6, x6, #1
+	WORD $0x8b060063	// add x3, x3, x6
+	WORD $0x91003042	// add x2, x2, #12
+	WORD $0xd10010a5	// sub x5, x5, #4
+L22:
+	CBNZ R5, L20
+	CBZ R4, L213
+	WORD $0xd280000d	// movz x13, #0, lsl #0
+	WORD $0xb900006d	// str w13, [x3, #0]
+L213:
+	WORD $0xd1000480	// sub x0, x4, #1
+	WORD $0xd37ffc00	// lsr x0, x0, #63
 	RET
 
 TEXT vg_mlkem768_last_g_6_0<>(SB), NOSPLIT|NOFRAME|TOPFRAME, $0-0
@@ -4247,160 +4110,14 @@ TEXT vg_mlkem768_last_g_6_0<>(SB), NOSPLIT|NOFRAME|TOPFRAME, $0-0
 	WORD $0xd2801505	// movz x5, #168, lsl #0
 	WORD $0xd281a029	// movz x9, #3329, lsl #0
 	WORD $0xd28001ea	// movz x10, #15, lsl #0
-L20:
-	WORD $0xd1002086	// sub x6, x4, #8
-	WORD $0xd37ffcc6	// lsr x6, x6, #63
-	CBZ R6, L21
-	WORD $0x39400046	// ldrb w6, [x2, #0]
-	WORD $0x39400447	// ldrb w7, [x2, #1]
-	WORD $0x39400848	// ldrb w8, [x2, #2]
-	WORD $0x91000c42	// add x2, x2, #3
-	WORD $0xd10004a5	// sub x5, x5, #1
-	WORD $0x8a0a00eb	// and x11, x7, x10
-	WORD $0xd378dd6b	// lsl x11, x11, #8
-	WORD $0x8b06016b	// add x11, x11, x6
-	WORD $0xd344fcec	// lsr x12, x7, #4
-	WORD $0xd37ced0d	// lsl x13, x8, #4
-	WORD $0x8b0d018c	// add x12, x12, x13
-	CBZ R4, L23
-	WORD $0xcb09016d	// sub x13, x11, x9
-	WORD $0xd37ffdae	// lsr x14, x13, #63
-	WORD $0xb900006b	// str w11, [x3, #0]
-	WORD $0xd37ff9cf	// lsl x15, x14, #1
-	WORD $0x8b0f0063	// add x3, x3, x15
-	WORD $0xcb0e0084	// sub x4, x4, x14
-	CBZ R4, L24
-	WORD $0xcb09018d	// sub x13, x12, x9
-	WORD $0xd37ffdae	// lsr x14, x13, #63
-	WORD $0xb900006c	// str w12, [x3, #0]
-	WORD $0xd37ff9cf	// lsl x15, x14, #1
-	WORD $0x8b0f0063	// add x3, x3, x15
-	WORD $0xcb0e0084	// sub x4, x4, x14
-L24:
-L23:
-	WORD $0x39400046	// ldrb w6, [x2, #0]
-	WORD $0x39400447	// ldrb w7, [x2, #1]
-	WORD $0x39400848	// ldrb w8, [x2, #2]
-	WORD $0x91000c42	// add x2, x2, #3
-	WORD $0xd10004a5	// sub x5, x5, #1
-	WORD $0x8a0a00eb	// and x11, x7, x10
-	WORD $0xd378dd6b	// lsl x11, x11, #8
-	WORD $0x8b06016b	// add x11, x11, x6
-	WORD $0xd344fcec	// lsr x12, x7, #4
-	WORD $0xd37ced0d	// lsl x13, x8, #4
-	WORD $0x8b0d018c	// add x12, x12, x13
-	CBZ R4, L25
-	WORD $0xcb09016d	// sub x13, x11, x9
-	WORD $0xd37ffdae	// lsr x14, x13, #63
-	WORD $0xb900006b	// str w11, [x3, #0]
-	WORD $0xd37ff9cf	// lsl x15, x14, #1
-	WORD $0x8b0f0063	// add x3, x3, x15
-	WORD $0xcb0e0084	// sub x4, x4, x14
-	CBZ R4, L26
-	WORD $0xcb09018d	// sub x13, x12, x9
-	WORD $0xd37ffdae	// lsr x14, x13, #63
-	WORD $0xb900006c	// str w12, [x3, #0]
-	WORD $0xd37ff9cf	// lsl x15, x14, #1
-	WORD $0x8b0f0063	// add x3, x3, x15
-	WORD $0xcb0e0084	// sub x4, x4, x14
-L26:
-L25:
-	WORD $0x39400046	// ldrb w6, [x2, #0]
-	WORD $0x39400447	// ldrb w7, [x2, #1]
-	WORD $0x39400848	// ldrb w8, [x2, #2]
-	WORD $0x91000c42	// add x2, x2, #3
-	WORD $0xd10004a5	// sub x5, x5, #1
-	WORD $0x8a0a00eb	// and x11, x7, x10
-	WORD $0xd378dd6b	// lsl x11, x11, #8
-	WORD $0x8b06016b	// add x11, x11, x6
-	WORD $0xd344fcec	// lsr x12, x7, #4
-	WORD $0xd37ced0d	// lsl x13, x8, #4
-	WORD $0x8b0d018c	// add x12, x12, x13
-	CBZ R4, L27
-	WORD $0xcb09016d	// sub x13, x11, x9
-	WORD $0xd37ffdae	// lsr x14, x13, #63
-	WORD $0xb900006b	// str w11, [x3, #0]
-	WORD $0xd37ff9cf	// lsl x15, x14, #1
-	WORD $0x8b0f0063	// add x3, x3, x15
-	WORD $0xcb0e0084	// sub x4, x4, x14
-	CBZ R4, L28
-	WORD $0xcb09018d	// sub x13, x12, x9
-	WORD $0xd37ffdae	// lsr x14, x13, #63
-	WORD $0xb900006c	// str w12, [x3, #0]
-	WORD $0xd37ff9cf	// lsl x15, x14, #1
-	WORD $0x8b0f0063	// add x3, x3, x15
-	WORD $0xcb0e0084	// sub x4, x4, x14
-L28:
-L27:
-	WORD $0x39400046	// ldrb w6, [x2, #0]
-	WORD $0x39400447	// ldrb w7, [x2, #1]
-	WORD $0x39400848	// ldrb w8, [x2, #2]
-	WORD $0x91000c42	// add x2, x2, #3
-	WORD $0xd10004a5	// sub x5, x5, #1
-	WORD $0x8a0a00eb	// and x11, x7, x10
-	WORD $0xd378dd6b	// lsl x11, x11, #8
-	WORD $0x8b06016b	// add x11, x11, x6
-	WORD $0xd344fcec	// lsr x12, x7, #4
-	WORD $0xd37ced0d	// lsl x13, x8, #4
-	WORD $0x8b0d018c	// add x12, x12, x13
-	CBZ R4, L29
-	WORD $0xcb09016d	// sub x13, x11, x9
-	WORD $0xd37ffdae	// lsr x14, x13, #63
-	WORD $0xb900006b	// str w11, [x3, #0]
-	WORD $0xd37ff9cf	// lsl x15, x14, #1
-	WORD $0x8b0f0063	// add x3, x3, x15
-	WORD $0xcb0e0084	// sub x4, x4, x14
-	CBZ R4, L210
-	WORD $0xcb09018d	// sub x13, x12, x9
-	WORD $0xd37ffdae	// lsr x14, x13, #63
-	WORD $0xb900006c	// str w12, [x3, #0]
-	WORD $0xd37ff9cf	// lsl x15, x14, #1
-	WORD $0x8b0f0063	// add x3, x3, x15
-	WORD $0xcb0e0084	// sub x4, x4, x14
-L210:
-L29:
-	CBZ R4, L211
-	JMP L212
-L211:
-	WORD $0xd2800005	// movz x5, #0, lsl #0
-L212:
-	JMP L22
-L21:
-	WORD $0x3dc00040	// ldr q0, [x2, #0]
-	WORD $0x4e100000	// tbl v0.16b, {v0.16b}, v16.16b
-	WORD $0x6f1c0401	// ushr v1.8h, v0.8h, #4
-	WORD $0x6ef11c20	// bif v0.16b, v1.16b, v17.16b
-	WORD $0x6e603661	// cmhi v1.8h, v19.8h, v0.8h
-	WORD $0x4e341c21	// and v1.16b, v1.16b, v20.16b
-	WORD $0x4e71b821	// addv h1, v1.8h
-	WORD $0x0e043c26	// umov w6, v1.s[0]
-	WORD $0xd2801fe7	// movz x7, #255, lsl #0
-	WORD $0x8a0700c7	// and x7, x6, x7
-	WORD $0xd37cece7	// lsl x7, x7, #4
-	WORD $0x8b070207	// add x7, x16, x7
-	WORD $0x3dc000e2	// ldr q2, [x7, #0]
-	WORD $0x4e020000	// tbl v0.16b, {v0.16b}, v2.16b
-	WORD $0x3d800060	// str q0, [x3, #0]
-	WORD $0xd348fcc6	// lsr x6, x6, #8
-	WORD $0xd28001e7	// movz x7, #15, lsl #0
-	WORD $0x8a0700c6	// and x6, x6, x7
-	WORD $0xcb060084	// sub x4, x4, x6
-	WORD $0xd37ff8c6	// lsl x6, x6, #1
-	WORD $0x8b060063	// add x3, x3, x6
-	WORD $0x91003042	// add x2, x2, #12
-	WORD $0xd10010a5	// sub x5, x5, #4
-L22:
-	CBNZ R5, L20
-	CBZ R4, L213
-	WORD $0xd280000d	// movz x13, #0, lsl #0
-	WORD $0xb900006d	// str w13, [x3, #0]
-L213:
-	WORD $0xd1000480	// sub x0, x4, #1
-	WORD $0xd37ffc00	// lsr x0, x0, #63
+	WORD $0x4e080fd6	// dup v22.2d, x30
+	BL vg_mlkem_reject_one_w16<>(SB)
+	WORD $0x4e083ede	// umov x30, v22.d[0]
+	MOVD $VG_MLKEM_REJ_SHUFFLE<>(SB), R16
 	WORD $0x91000016	// add x22, x0, #0
-	CBZ R22, L214
-	JMP L215
-L214:
+	CBZ R22, L20
+	JMP L21
+L20:
 	WORD $0xf9039e76	// str x22, [x19, #1848]
 	WORD $0xf903a277	// str x23, [x19, #1856]
 	WORD $0x91126362	// add x2, x27, #1176
@@ -4457,7 +4174,7 @@ L214:
 	WORD $0x910e2275	// add x21, x19, #904
 	WORD $0xd2800076	// movz x22, #3, lsl #0
 	WORD $0xd28000b6	// movz x22, #5, lsl #0
-L216:
+L22:
 	WORD $0x910c0261	// add x1, x19, #768
 	WORD $0x910c0021	// add x1, x1, #768
 	WORD $0xf900403e	// str x30, [x1, #128]
@@ -4509,7 +4226,7 @@ L216:
 	WORD $0xf9005286	// str x6, [x20, #160]
 	WORD $0x9102a294	// add x20, x20, #168
 	WORD $0xd10006d6	// sub x22, x22, #1
-	CBNZ R22, L216
+	CBNZ R22, L22
 	WORD $0xd2802009	// movz x9, #256, lsl #0
 	WORD $0xf2a04029	// movk x9, #513, lsl #16
 	WORD $0xf2c08069	// movk x9, #1027, lsl #32
@@ -4551,168 +4268,22 @@ L216:
 	WORD $0xd2802305	// movz x5, #280, lsl #0
 	WORD $0xd281a029	// movz x9, #3329, lsl #0
 	WORD $0xd28001ea	// movz x10, #15, lsl #0
-L217:
-	WORD $0xd1002086	// sub x6, x4, #8
-	WORD $0xd37ffcc6	// lsr x6, x6, #63
-	CBZ R6, L218
-	WORD $0x39400046	// ldrb w6, [x2, #0]
-	WORD $0x39400447	// ldrb w7, [x2, #1]
-	WORD $0x39400848	// ldrb w8, [x2, #2]
-	WORD $0x91000c42	// add x2, x2, #3
-	WORD $0xd10004a5	// sub x5, x5, #1
-	WORD $0x8a0a00eb	// and x11, x7, x10
-	WORD $0xd378dd6b	// lsl x11, x11, #8
-	WORD $0x8b06016b	// add x11, x11, x6
-	WORD $0xd344fcec	// lsr x12, x7, #4
-	WORD $0xd37ced0d	// lsl x13, x8, #4
-	WORD $0x8b0d018c	// add x12, x12, x13
-	CBZ R4, L220
-	WORD $0xcb09016d	// sub x13, x11, x9
-	WORD $0xd37ffdae	// lsr x14, x13, #63
-	WORD $0xb900006b	// str w11, [x3, #0]
-	WORD $0xd37ff9cf	// lsl x15, x14, #1
-	WORD $0x8b0f0063	// add x3, x3, x15
-	WORD $0xcb0e0084	// sub x4, x4, x14
-	CBZ R4, L221
-	WORD $0xcb09018d	// sub x13, x12, x9
-	WORD $0xd37ffdae	// lsr x14, x13, #63
-	WORD $0xb900006c	// str w12, [x3, #0]
-	WORD $0xd37ff9cf	// lsl x15, x14, #1
-	WORD $0x8b0f0063	// add x3, x3, x15
-	WORD $0xcb0e0084	// sub x4, x4, x14
-L221:
-L220:
-	WORD $0x39400046	// ldrb w6, [x2, #0]
-	WORD $0x39400447	// ldrb w7, [x2, #1]
-	WORD $0x39400848	// ldrb w8, [x2, #2]
-	WORD $0x91000c42	// add x2, x2, #3
-	WORD $0xd10004a5	// sub x5, x5, #1
-	WORD $0x8a0a00eb	// and x11, x7, x10
-	WORD $0xd378dd6b	// lsl x11, x11, #8
-	WORD $0x8b06016b	// add x11, x11, x6
-	WORD $0xd344fcec	// lsr x12, x7, #4
-	WORD $0xd37ced0d	// lsl x13, x8, #4
-	WORD $0x8b0d018c	// add x12, x12, x13
-	CBZ R4, L222
-	WORD $0xcb09016d	// sub x13, x11, x9
-	WORD $0xd37ffdae	// lsr x14, x13, #63
-	WORD $0xb900006b	// str w11, [x3, #0]
-	WORD $0xd37ff9cf	// lsl x15, x14, #1
-	WORD $0x8b0f0063	// add x3, x3, x15
-	WORD $0xcb0e0084	// sub x4, x4, x14
-	CBZ R4, L223
-	WORD $0xcb09018d	// sub x13, x12, x9
-	WORD $0xd37ffdae	// lsr x14, x13, #63
-	WORD $0xb900006c	// str w12, [x3, #0]
-	WORD $0xd37ff9cf	// lsl x15, x14, #1
-	WORD $0x8b0f0063	// add x3, x3, x15
-	WORD $0xcb0e0084	// sub x4, x4, x14
-L223:
-L222:
-	WORD $0x39400046	// ldrb w6, [x2, #0]
-	WORD $0x39400447	// ldrb w7, [x2, #1]
-	WORD $0x39400848	// ldrb w8, [x2, #2]
-	WORD $0x91000c42	// add x2, x2, #3
-	WORD $0xd10004a5	// sub x5, x5, #1
-	WORD $0x8a0a00eb	// and x11, x7, x10
-	WORD $0xd378dd6b	// lsl x11, x11, #8
-	WORD $0x8b06016b	// add x11, x11, x6
-	WORD $0xd344fcec	// lsr x12, x7, #4
-	WORD $0xd37ced0d	// lsl x13, x8, #4
-	WORD $0x8b0d018c	// add x12, x12, x13
-	CBZ R4, L224
-	WORD $0xcb09016d	// sub x13, x11, x9
-	WORD $0xd37ffdae	// lsr x14, x13, #63
-	WORD $0xb900006b	// str w11, [x3, #0]
-	WORD $0xd37ff9cf	// lsl x15, x14, #1
-	WORD $0x8b0f0063	// add x3, x3, x15
-	WORD $0xcb0e0084	// sub x4, x4, x14
-	CBZ R4, L225
-	WORD $0xcb09018d	// sub x13, x12, x9
-	WORD $0xd37ffdae	// lsr x14, x13, #63
-	WORD $0xb900006c	// str w12, [x3, #0]
-	WORD $0xd37ff9cf	// lsl x15, x14, #1
-	WORD $0x8b0f0063	// add x3, x3, x15
-	WORD $0xcb0e0084	// sub x4, x4, x14
-L225:
-L224:
-	WORD $0x39400046	// ldrb w6, [x2, #0]
-	WORD $0x39400447	// ldrb w7, [x2, #1]
-	WORD $0x39400848	// ldrb w8, [x2, #2]
-	WORD $0x91000c42	// add x2, x2, #3
-	WORD $0xd10004a5	// sub x5, x5, #1
-	WORD $0x8a0a00eb	// and x11, x7, x10
-	WORD $0xd378dd6b	// lsl x11, x11, #8
-	WORD $0x8b06016b	// add x11, x11, x6
-	WORD $0xd344fcec	// lsr x12, x7, #4
-	WORD $0xd37ced0d	// lsl x13, x8, #4
-	WORD $0x8b0d018c	// add x12, x12, x13
-	CBZ R4, L226
-	WORD $0xcb09016d	// sub x13, x11, x9
-	WORD $0xd37ffdae	// lsr x14, x13, #63
-	WORD $0xb900006b	// str w11, [x3, #0]
-	WORD $0xd37ff9cf	// lsl x15, x14, #1
-	WORD $0x8b0f0063	// add x3, x3, x15
-	WORD $0xcb0e0084	// sub x4, x4, x14
-	CBZ R4, L227
-	WORD $0xcb09018d	// sub x13, x12, x9
-	WORD $0xd37ffdae	// lsr x14, x13, #63
-	WORD $0xb900006c	// str w12, [x3, #0]
-	WORD $0xd37ff9cf	// lsl x15, x14, #1
-	WORD $0x8b0f0063	// add x3, x3, x15
-	WORD $0xcb0e0084	// sub x4, x4, x14
-L227:
-L226:
-	CBZ R4, L228
-	JMP L229
-L228:
-	WORD $0xd2800005	// movz x5, #0, lsl #0
-L229:
-	JMP L219
-L218:
-	WORD $0x3dc00040	// ldr q0, [x2, #0]
-	WORD $0x4e100000	// tbl v0.16b, {v0.16b}, v16.16b
-	WORD $0x6f1c0401	// ushr v1.8h, v0.8h, #4
-	WORD $0x6ef11c20	// bif v0.16b, v1.16b, v17.16b
-	WORD $0x6e603661	// cmhi v1.8h, v19.8h, v0.8h
-	WORD $0x4e341c21	// and v1.16b, v1.16b, v20.16b
-	WORD $0x4e71b821	// addv h1, v1.8h
-	WORD $0x0e043c26	// umov w6, v1.s[0]
-	WORD $0xd2801fe7	// movz x7, #255, lsl #0
-	WORD $0x8a0700c7	// and x7, x6, x7
-	WORD $0xd37cece7	// lsl x7, x7, #4
-	WORD $0x8b070207	// add x7, x16, x7
-	WORD $0x3dc000e2	// ldr q2, [x7, #0]
-	WORD $0x4e020000	// tbl v0.16b, {v0.16b}, v2.16b
-	WORD $0x3d800060	// str q0, [x3, #0]
-	WORD $0xd348fcc6	// lsr x6, x6, #8
-	WORD $0xd28001e7	// movz x7, #15, lsl #0
-	WORD $0x8a0700c6	// and x6, x6, x7
-	WORD $0xcb060084	// sub x4, x4, x6
-	WORD $0xd37ff8c6	// lsl x6, x6, #1
-	WORD $0x8b060063	// add x3, x3, x6
-	WORD $0x91003042	// add x2, x2, #12
-	WORD $0xd10010a5	// sub x5, x5, #4
-L219:
-	CBNZ R5, L217
-	CBZ R4, L230
-	WORD $0xd280000d	// movz x13, #0, lsl #0
-	WORD $0xb900006d	// str w13, [x3, #0]
-L230:
-	WORD $0xd1000480	// sub x0, x4, #1
-	WORD $0xd37ffc00	// lsr x0, x0, #63
+	WORD $0x4e080fd6	// dup v22.2d, x30
+	BL vg_mlkem_reject_one_w16<>(SB)
+	WORD $0x4e083ede	// umov x30, v22.d[0]
+	MOVD $VG_MLKEM_REJ_SHUFFLE<>(SB), R16
 	WORD $0x8a000318	// and x24, x24, x0
-	CBZ R4, L231
-L232:
+	CBZ R4, L23
+L24:
 	WORD $0xd280000d	// movz x13, #0, lsl #0
 	WORD $0xb900006d	// str w13, [x3, #0]
 	WORD $0x91000863	// add x3, x3, #2
 	WORD $0xd1000484	// sub x4, x4, #1
-	CBNZ R4, L232
-L231:
+	CBNZ R4, L24
+L23:
 	WORD $0xf9439e76	// ldr x22, [x19, #1848]
 	WORD $0xf943a277	// ldr x23, [x19, #1856]
-L215:
+L21:
 	WORD $0xf9439a7e	// ldr x30, [x19, #1840]
 	WORD $0xf9439677	// ldr x23, [x19, #1832]
 	WORD $0xf9439276	// ldr x22, [x19, #1824]
@@ -9586,160 +9157,14 @@ L219:
 	WORD $0xd2801505	// movz x5, #168, lsl #0
 	WORD $0xd281a029	// movz x9, #3329, lsl #0
 	WORD $0xd28001ea	// movz x10, #15, lsl #0
-L220:
-	WORD $0xd1002086	// sub x6, x4, #8
-	WORD $0xd37ffcc6	// lsr x6, x6, #63
-	CBZ R6, L221
-	WORD $0x39400046	// ldrb w6, [x2, #0]
-	WORD $0x39400447	// ldrb w7, [x2, #1]
-	WORD $0x39400848	// ldrb w8, [x2, #2]
-	WORD $0x91000c42	// add x2, x2, #3
-	WORD $0xd10004a5	// sub x5, x5, #1
-	WORD $0x8a0a00eb	// and x11, x7, x10
-	WORD $0xd378dd6b	// lsl x11, x11, #8
-	WORD $0x8b06016b	// add x11, x11, x6
-	WORD $0xd344fcec	// lsr x12, x7, #4
-	WORD $0xd37ced0d	// lsl x13, x8, #4
-	WORD $0x8b0d018c	// add x12, x12, x13
-	CBZ R4, L223
-	WORD $0xcb09016d	// sub x13, x11, x9
-	WORD $0xd37ffdae	// lsr x14, x13, #63
-	WORD $0xb900006b	// str w11, [x3, #0]
-	WORD $0xd37ff9cf	// lsl x15, x14, #1
-	WORD $0x8b0f0063	// add x3, x3, x15
-	WORD $0xcb0e0084	// sub x4, x4, x14
-	CBZ R4, L224
-	WORD $0xcb09018d	// sub x13, x12, x9
-	WORD $0xd37ffdae	// lsr x14, x13, #63
-	WORD $0xb900006c	// str w12, [x3, #0]
-	WORD $0xd37ff9cf	// lsl x15, x14, #1
-	WORD $0x8b0f0063	// add x3, x3, x15
-	WORD $0xcb0e0084	// sub x4, x4, x14
-L224:
-L223:
-	WORD $0x39400046	// ldrb w6, [x2, #0]
-	WORD $0x39400447	// ldrb w7, [x2, #1]
-	WORD $0x39400848	// ldrb w8, [x2, #2]
-	WORD $0x91000c42	// add x2, x2, #3
-	WORD $0xd10004a5	// sub x5, x5, #1
-	WORD $0x8a0a00eb	// and x11, x7, x10
-	WORD $0xd378dd6b	// lsl x11, x11, #8
-	WORD $0x8b06016b	// add x11, x11, x6
-	WORD $0xd344fcec	// lsr x12, x7, #4
-	WORD $0xd37ced0d	// lsl x13, x8, #4
-	WORD $0x8b0d018c	// add x12, x12, x13
-	CBZ R4, L225
-	WORD $0xcb09016d	// sub x13, x11, x9
-	WORD $0xd37ffdae	// lsr x14, x13, #63
-	WORD $0xb900006b	// str w11, [x3, #0]
-	WORD $0xd37ff9cf	// lsl x15, x14, #1
-	WORD $0x8b0f0063	// add x3, x3, x15
-	WORD $0xcb0e0084	// sub x4, x4, x14
-	CBZ R4, L226
-	WORD $0xcb09018d	// sub x13, x12, x9
-	WORD $0xd37ffdae	// lsr x14, x13, #63
-	WORD $0xb900006c	// str w12, [x3, #0]
-	WORD $0xd37ff9cf	// lsl x15, x14, #1
-	WORD $0x8b0f0063	// add x3, x3, x15
-	WORD $0xcb0e0084	// sub x4, x4, x14
-L226:
-L225:
-	WORD $0x39400046	// ldrb w6, [x2, #0]
-	WORD $0x39400447	// ldrb w7, [x2, #1]
-	WORD $0x39400848	// ldrb w8, [x2, #2]
-	WORD $0x91000c42	// add x2, x2, #3
-	WORD $0xd10004a5	// sub x5, x5, #1
-	WORD $0x8a0a00eb	// and x11, x7, x10
-	WORD $0xd378dd6b	// lsl x11, x11, #8
-	WORD $0x8b06016b	// add x11, x11, x6
-	WORD $0xd344fcec	// lsr x12, x7, #4
-	WORD $0xd37ced0d	// lsl x13, x8, #4
-	WORD $0x8b0d018c	// add x12, x12, x13
-	CBZ R4, L227
-	WORD $0xcb09016d	// sub x13, x11, x9
-	WORD $0xd37ffdae	// lsr x14, x13, #63
-	WORD $0xb900006b	// str w11, [x3, #0]
-	WORD $0xd37ff9cf	// lsl x15, x14, #1
-	WORD $0x8b0f0063	// add x3, x3, x15
-	WORD $0xcb0e0084	// sub x4, x4, x14
-	CBZ R4, L228
-	WORD $0xcb09018d	// sub x13, x12, x9
-	WORD $0xd37ffdae	// lsr x14, x13, #63
-	WORD $0xb900006c	// str w12, [x3, #0]
-	WORD $0xd37ff9cf	// lsl x15, x14, #1
-	WORD $0x8b0f0063	// add x3, x3, x15
-	WORD $0xcb0e0084	// sub x4, x4, x14
-L228:
-L227:
-	WORD $0x39400046	// ldrb w6, [x2, #0]
-	WORD $0x39400447	// ldrb w7, [x2, #1]
-	WORD $0x39400848	// ldrb w8, [x2, #2]
-	WORD $0x91000c42	// add x2, x2, #3
-	WORD $0xd10004a5	// sub x5, x5, #1
-	WORD $0x8a0a00eb	// and x11, x7, x10
-	WORD $0xd378dd6b	// lsl x11, x11, #8
-	WORD $0x8b06016b	// add x11, x11, x6
-	WORD $0xd344fcec	// lsr x12, x7, #4
-	WORD $0xd37ced0d	// lsl x13, x8, #4
-	WORD $0x8b0d018c	// add x12, x12, x13
-	CBZ R4, L229
-	WORD $0xcb09016d	// sub x13, x11, x9
-	WORD $0xd37ffdae	// lsr x14, x13, #63
-	WORD $0xb900006b	// str w11, [x3, #0]
-	WORD $0xd37ff9cf	// lsl x15, x14, #1
-	WORD $0x8b0f0063	// add x3, x3, x15
-	WORD $0xcb0e0084	// sub x4, x4, x14
-	CBZ R4, L230
-	WORD $0xcb09018d	// sub x13, x12, x9
-	WORD $0xd37ffdae	// lsr x14, x13, #63
-	WORD $0xb900006c	// str w12, [x3, #0]
-	WORD $0xd37ff9cf	// lsl x15, x14, #1
-	WORD $0x8b0f0063	// add x3, x3, x15
-	WORD $0xcb0e0084	// sub x4, x4, x14
-L230:
-L229:
-	CBZ R4, L231
-	JMP L232
-L231:
-	WORD $0xd2800005	// movz x5, #0, lsl #0
-L232:
-	JMP L222
-L221:
-	WORD $0x3dc00040	// ldr q0, [x2, #0]
-	WORD $0x4e100000	// tbl v0.16b, {v0.16b}, v16.16b
-	WORD $0x6f1c0401	// ushr v1.8h, v0.8h, #4
-	WORD $0x6ef11c20	// bif v0.16b, v1.16b, v17.16b
-	WORD $0x6e603661	// cmhi v1.8h, v19.8h, v0.8h
-	WORD $0x4e341c21	// and v1.16b, v1.16b, v20.16b
-	WORD $0x4e71b821	// addv h1, v1.8h
-	WORD $0x0e043c26	// umov w6, v1.s[0]
-	WORD $0xd2801fe7	// movz x7, #255, lsl #0
-	WORD $0x8a0700c7	// and x7, x6, x7
-	WORD $0xd37cece7	// lsl x7, x7, #4
-	WORD $0x8b070207	// add x7, x16, x7
-	WORD $0x3dc000e2	// ldr q2, [x7, #0]
-	WORD $0x4e020000	// tbl v0.16b, {v0.16b}, v2.16b
-	WORD $0x3d800060	// str q0, [x3, #0]
-	WORD $0xd348fcc6	// lsr x6, x6, #8
-	WORD $0xd28001e7	// movz x7, #15, lsl #0
-	WORD $0x8a0700c6	// and x6, x6, x7
-	WORD $0xcb060084	// sub x4, x4, x6
-	WORD $0xd37ff8c6	// lsl x6, x6, #1
-	WORD $0x8b060063	// add x3, x3, x6
-	WORD $0x91003042	// add x2, x2, #12
-	WORD $0xd10010a5	// sub x5, x5, #4
-L222:
-	CBNZ R5, L220
-	CBZ R4, L233
-	WORD $0xd280000d	// movz x13, #0, lsl #0
-	WORD $0xb900006d	// str w13, [x3, #0]
-L233:
-	WORD $0xd1000480	// sub x0, x4, #1
-	WORD $0xd37ffc00	// lsr x0, x0, #63
+	WORD $0x4e080fd6	// dup v22.2d, x30
+	BL vg_mlkem_reject_one_w16<>(SB)
+	WORD $0x4e083ede	// umov x30, v22.d[0]
+	MOVD $VG_MLKEM_REJ_SHUFFLE<>(SB), R16
 	WORD $0x91000016	// add x22, x0, #0
-	CBZ R22, L234
-	JMP L235
-L234:
+	CBZ R22, L220
+	JMP L221
+L220:
 	WORD $0xf9039e76	// str x22, [x19, #1848]
 	WORD $0xf903a277	// str x23, [x19, #1856]
 	WORD $0x91108362	// add x2, x27, #1056
@@ -9796,7 +9221,7 @@ L234:
 	WORD $0x910e2275	// add x21, x19, #904
 	WORD $0xd2800076	// movz x22, #3, lsl #0
 	WORD $0xd28000b6	// movz x22, #5, lsl #0
-L236:
+L222:
 	WORD $0x910c0261	// add x1, x19, #768
 	WORD $0x910c0021	// add x1, x1, #768
 	WORD $0xf900403e	// str x30, [x1, #128]
@@ -9848,7 +9273,7 @@ L236:
 	WORD $0xf9005286	// str x6, [x20, #160]
 	WORD $0x9102a294	// add x20, x20, #168
 	WORD $0xd10006d6	// sub x22, x22, #1
-	CBNZ R22, L236
+	CBNZ R22, L222
 	WORD $0xd2802009	// movz x9, #256, lsl #0
 	WORD $0xf2a04029	// movk x9, #513, lsl #16
 	WORD $0xf2c08069	// movk x9, #1027, lsl #32
@@ -9890,168 +9315,22 @@ L236:
 	WORD $0xd2802305	// movz x5, #280, lsl #0
 	WORD $0xd281a029	// movz x9, #3329, lsl #0
 	WORD $0xd28001ea	// movz x10, #15, lsl #0
-L237:
-	WORD $0xd1002086	// sub x6, x4, #8
-	WORD $0xd37ffcc6	// lsr x6, x6, #63
-	CBZ R6, L238
-	WORD $0x39400046	// ldrb w6, [x2, #0]
-	WORD $0x39400447	// ldrb w7, [x2, #1]
-	WORD $0x39400848	// ldrb w8, [x2, #2]
-	WORD $0x91000c42	// add x2, x2, #3
-	WORD $0xd10004a5	// sub x5, x5, #1
-	WORD $0x8a0a00eb	// and x11, x7, x10
-	WORD $0xd378dd6b	// lsl x11, x11, #8
-	WORD $0x8b06016b	// add x11, x11, x6
-	WORD $0xd344fcec	// lsr x12, x7, #4
-	WORD $0xd37ced0d	// lsl x13, x8, #4
-	WORD $0x8b0d018c	// add x12, x12, x13
-	CBZ R4, L240
-	WORD $0xcb09016d	// sub x13, x11, x9
-	WORD $0xd37ffdae	// lsr x14, x13, #63
-	WORD $0xb900006b	// str w11, [x3, #0]
-	WORD $0xd37ff9cf	// lsl x15, x14, #1
-	WORD $0x8b0f0063	// add x3, x3, x15
-	WORD $0xcb0e0084	// sub x4, x4, x14
-	CBZ R4, L241
-	WORD $0xcb09018d	// sub x13, x12, x9
-	WORD $0xd37ffdae	// lsr x14, x13, #63
-	WORD $0xb900006c	// str w12, [x3, #0]
-	WORD $0xd37ff9cf	// lsl x15, x14, #1
-	WORD $0x8b0f0063	// add x3, x3, x15
-	WORD $0xcb0e0084	// sub x4, x4, x14
-L241:
-L240:
-	WORD $0x39400046	// ldrb w6, [x2, #0]
-	WORD $0x39400447	// ldrb w7, [x2, #1]
-	WORD $0x39400848	// ldrb w8, [x2, #2]
-	WORD $0x91000c42	// add x2, x2, #3
-	WORD $0xd10004a5	// sub x5, x5, #1
-	WORD $0x8a0a00eb	// and x11, x7, x10
-	WORD $0xd378dd6b	// lsl x11, x11, #8
-	WORD $0x8b06016b	// add x11, x11, x6
-	WORD $0xd344fcec	// lsr x12, x7, #4
-	WORD $0xd37ced0d	// lsl x13, x8, #4
-	WORD $0x8b0d018c	// add x12, x12, x13
-	CBZ R4, L242
-	WORD $0xcb09016d	// sub x13, x11, x9
-	WORD $0xd37ffdae	// lsr x14, x13, #63
-	WORD $0xb900006b	// str w11, [x3, #0]
-	WORD $0xd37ff9cf	// lsl x15, x14, #1
-	WORD $0x8b0f0063	// add x3, x3, x15
-	WORD $0xcb0e0084	// sub x4, x4, x14
-	CBZ R4, L243
-	WORD $0xcb09018d	// sub x13, x12, x9
-	WORD $0xd37ffdae	// lsr x14, x13, #63
-	WORD $0xb900006c	// str w12, [x3, #0]
-	WORD $0xd37ff9cf	// lsl x15, x14, #1
-	WORD $0x8b0f0063	// add x3, x3, x15
-	WORD $0xcb0e0084	// sub x4, x4, x14
-L243:
-L242:
-	WORD $0x39400046	// ldrb w6, [x2, #0]
-	WORD $0x39400447	// ldrb w7, [x2, #1]
-	WORD $0x39400848	// ldrb w8, [x2, #2]
-	WORD $0x91000c42	// add x2, x2, #3
-	WORD $0xd10004a5	// sub x5, x5, #1
-	WORD $0x8a0a00eb	// and x11, x7, x10
-	WORD $0xd378dd6b	// lsl x11, x11, #8
-	WORD $0x8b06016b	// add x11, x11, x6
-	WORD $0xd344fcec	// lsr x12, x7, #4
-	WORD $0xd37ced0d	// lsl x13, x8, #4
-	WORD $0x8b0d018c	// add x12, x12, x13
-	CBZ R4, L244
-	WORD $0xcb09016d	// sub x13, x11, x9
-	WORD $0xd37ffdae	// lsr x14, x13, #63
-	WORD $0xb900006b	// str w11, [x3, #0]
-	WORD $0xd37ff9cf	// lsl x15, x14, #1
-	WORD $0x8b0f0063	// add x3, x3, x15
-	WORD $0xcb0e0084	// sub x4, x4, x14
-	CBZ R4, L245
-	WORD $0xcb09018d	// sub x13, x12, x9
-	WORD $0xd37ffdae	// lsr x14, x13, #63
-	WORD $0xb900006c	// str w12, [x3, #0]
-	WORD $0xd37ff9cf	// lsl x15, x14, #1
-	WORD $0x8b0f0063	// add x3, x3, x15
-	WORD $0xcb0e0084	// sub x4, x4, x14
-L245:
-L244:
-	WORD $0x39400046	// ldrb w6, [x2, #0]
-	WORD $0x39400447	// ldrb w7, [x2, #1]
-	WORD $0x39400848	// ldrb w8, [x2, #2]
-	WORD $0x91000c42	// add x2, x2, #3
-	WORD $0xd10004a5	// sub x5, x5, #1
-	WORD $0x8a0a00eb	// and x11, x7, x10
-	WORD $0xd378dd6b	// lsl x11, x11, #8
-	WORD $0x8b06016b	// add x11, x11, x6
-	WORD $0xd344fcec	// lsr x12, x7, #4
-	WORD $0xd37ced0d	// lsl x13, x8, #4
-	WORD $0x8b0d018c	// add x12, x12, x13
-	CBZ R4, L246
-	WORD $0xcb09016d	// sub x13, x11, x9
-	WORD $0xd37ffdae	// lsr x14, x13, #63
-	WORD $0xb900006b	// str w11, [x3, #0]
-	WORD $0xd37ff9cf	// lsl x15, x14, #1
-	WORD $0x8b0f0063	// add x3, x3, x15
-	WORD $0xcb0e0084	// sub x4, x4, x14
-	CBZ R4, L247
-	WORD $0xcb09018d	// sub x13, x12, x9
-	WORD $0xd37ffdae	// lsr x14, x13, #63
-	WORD $0xb900006c	// str w12, [x3, #0]
-	WORD $0xd37ff9cf	// lsl x15, x14, #1
-	WORD $0x8b0f0063	// add x3, x3, x15
-	WORD $0xcb0e0084	// sub x4, x4, x14
-L247:
-L246:
-	CBZ R4, L248
-	JMP L249
-L248:
-	WORD $0xd2800005	// movz x5, #0, lsl #0
-L249:
-	JMP L239
-L238:
-	WORD $0x3dc00040	// ldr q0, [x2, #0]
-	WORD $0x4e100000	// tbl v0.16b, {v0.16b}, v16.16b
-	WORD $0x6f1c0401	// ushr v1.8h, v0.8h, #4
-	WORD $0x6ef11c20	// bif v0.16b, v1.16b, v17.16b
-	WORD $0x6e603661	// cmhi v1.8h, v19.8h, v0.8h
-	WORD $0x4e341c21	// and v1.16b, v1.16b, v20.16b
-	WORD $0x4e71b821	// addv h1, v1.8h
-	WORD $0x0e043c26	// umov w6, v1.s[0]
-	WORD $0xd2801fe7	// movz x7, #255, lsl #0
-	WORD $0x8a0700c7	// and x7, x6, x7
-	WORD $0xd37cece7	// lsl x7, x7, #4
-	WORD $0x8b070207	// add x7, x16, x7
-	WORD $0x3dc000e2	// ldr q2, [x7, #0]
-	WORD $0x4e020000	// tbl v0.16b, {v0.16b}, v2.16b
-	WORD $0x3d800060	// str q0, [x3, #0]
-	WORD $0xd348fcc6	// lsr x6, x6, #8
-	WORD $0xd28001e7	// movz x7, #15, lsl #0
-	WORD $0x8a0700c6	// and x6, x6, x7
-	WORD $0xcb060084	// sub x4, x4, x6
-	WORD $0xd37ff8c6	// lsl x6, x6, #1
-	WORD $0x8b060063	// add x3, x3, x6
-	WORD $0x91003042	// add x2, x2, #12
-	WORD $0xd10010a5	// sub x5, x5, #4
-L239:
-	CBNZ R5, L237
-	CBZ R4, L250
-	WORD $0xd280000d	// movz x13, #0, lsl #0
-	WORD $0xb900006d	// str w13, [x3, #0]
-L250:
-	WORD $0xd1000480	// sub x0, x4, #1
-	WORD $0xd37ffc00	// lsr x0, x0, #63
+	WORD $0x4e080fd6	// dup v22.2d, x30
+	BL vg_mlkem_reject_one_w16<>(SB)
+	WORD $0x4e083ede	// umov x30, v22.d[0]
+	MOVD $VG_MLKEM_REJ_SHUFFLE<>(SB), R16
 	WORD $0x8a000318	// and x24, x24, x0
-	CBZ R4, L251
-L252:
+	CBZ R4, L223
+L224:
 	WORD $0xd280000d	// movz x13, #0, lsl #0
 	WORD $0xb900006d	// str w13, [x3, #0]
 	WORD $0x91000863	// add x3, x3, #2
 	WORD $0xd1000484	// sub x4, x4, #1
-	CBNZ R4, L252
-L251:
+	CBNZ R4, L224
+L223:
 	WORD $0xf9439e76	// ldr x22, [x19, #1848]
 	WORD $0xf943a277	// ldr x23, [x19, #1856]
-L235:
+L221:
 	WORD $0xf9439a7e	// ldr x30, [x19, #1840]
 	WORD $0xf9439677	// ldr x23, [x19, #1832]
 	WORD $0xf9439276	// ldr x22, [x19, #1824]
@@ -10068,7 +9347,7 @@ L235:
 	MOVD $VG_MLKEM_GAMMA<>(SB), R3
 	WORD $0xd280020b	// movz x11, #16, lsl #0
 	WORD $0xd280000c	// movz x12, #0, lsl #0
-L253:
+L225:
 	WORD $0x6f00e415	// movi v21.2d, #0
 	WORD $0x6f00e416	// movi v22.2d, #0
 	WORD $0x6f00e417	// movi v23.2d, #0
@@ -10175,7 +9454,7 @@ L253:
 	WORD $0x91008063	// add x3, x3, #32
 	WORD $0x9100818c	// add x12, x12, #32
 	WORD $0xd100056b	// sub x11, x11, #1
-	CBNZ R11, L253
+	CBNZ R11, L225
 	WORD $0xd2888400	// movz x0, #17440, lsl #0
 	WORD $0x8b000360	// add x0, x27, x0
 	WORD $0xd28f8001	// movz x1, #31744, lsl #0
@@ -10183,7 +9462,7 @@ L253:
 	WORD $0xd281a029	// movz x9, #3329, lsl #0
 	WORD $0x4e020d30	// dup v16.8h, w9
 	WORD $0xd280040b	// movz x11, #32, lsl #0
-L254:
+L226:
 	WORD $0x3dc00000	// ldr q0, [x0, #0]
 	WORD $0x3dc00021	// ldr q1, [x1, #0]
 	WORD $0x4e618402	// add v2.8h, v0.8h, v1.8h
@@ -10194,7 +9473,7 @@ L254:
 	WORD $0x91004000	// add x0, x0, #16
 	WORD $0x91004021	// add x1, x1, #16
 	WORD $0xd100056b	// sub x11, x11, #1
-	CBNZ R11, L254
+	CBNZ R11, L226
 	WORD $0xd2888400	// movz x0, #17440, lsl #0
 	WORD $0x8b000360	// add x0, x27, x0
 	WORD $0x910c0341	// add x1, x26, #768
@@ -10210,7 +9489,7 @@ L254:
 	WORD $0x4e181d30	// mov v16.d[1], x9
 	WORD $0x6f00e411	// movi v17.2d, #0
 	WORD $0xd280040b	// movz x11, #32, lsl #0
-L255:
+L227:
 	WORD $0x3dc00004	// ldr q4, [x0, #0]
 	WORD $0x4e513880	// zip1 v0.8h, v4.8h, v17.8h
 	WORD $0x4e517881	// zip2 v1.8h, v4.8h, v17.8h
@@ -10226,7 +9505,7 @@ L255:
 	WORD $0x91004000	// add x0, x0, #16
 	WORD $0x91003021	// add x1, x1, #12
 	WORD $0xd100056b	// sub x11, x11, #1
-	CBNZ R11, L255
+	CBNZ R11, L227
 	WORD $0xf9662761	// ldr x1, [x27, #19528]
 	WORD $0xd2888400	// movz x0, #17440, lsl #0
 	WORD $0x8b000360	// add x0, x27, x0
@@ -10243,7 +9522,7 @@ L255:
 	WORD $0x4e181d30	// mov v16.d[1], x9
 	WORD $0x6f00e411	// movi v17.2d, #0
 	WORD $0xd280040b	// movz x11, #32, lsl #0
-L256:
+L228:
 	WORD $0x3dc00004	// ldr q4, [x0, #0]
 	WORD $0x4e513880	// zip1 v0.8h, v4.8h, v17.8h
 	WORD $0x4e517881	// zip2 v1.8h, v4.8h, v17.8h
@@ -10259,7 +9538,7 @@ L256:
 	WORD $0x91004000	// add x0, x0, #16
 	WORD $0x91003021	// add x1, x1, #12
 	WORD $0xd100056b	// sub x11, x11, #1
-	CBNZ R11, L256
+	CBNZ R11, L228
 	WORD $0xf966276a	// ldr x10, [x27, #19528]
 	WORD $0xf941a769	// ldr x9, [x27, #840]
 	WORD $0xf9024349	// str x9, [x26, #1152]
@@ -10571,113 +9850,113 @@ L256:
 	WORD $0xf9401f29	// ldr x9, [x25, #56]
 	WORD $0xf904ad49	// str x9, [x10, #2392]
 	WORD $0xf9662763	// ldr x3, [x27, #19528]
-	CBZ R24, L257
+	CBZ R24, L229
 	WORD $0x91258060	// add x0, x3, #2400
 	WORD $0xd2820401	// movz x1, #4128, lsl #0
 	WORD $0x8b010361	// add x1, x27, x1
 	WORD $0xd2800402	// movz x2, #32, lsl #0
-L258:
+L230:
 	WORD $0x3dc00020	// ldr q0, [x1, #0]
 	WORD $0x3d800000	// str q0, [x0, #0]
 	WORD $0x91004000	// add x0, x0, #16
 	WORD $0x91004021	// add x1, x1, #16
 	WORD $0xd1000442	// sub x2, x2, #1
-	CBNZ R2, L258
+	CBNZ R2, L230
 	WORD $0x912d8060	// add x0, x3, #2912
 	WORD $0xd2828401	// movz x1, #5152, lsl #0
 	WORD $0x8b010361	// add x1, x27, x1
 	WORD $0xd2800402	// movz x2, #32, lsl #0
-L259:
+L231:
 	WORD $0x3dc00020	// ldr q0, [x1, #0]
 	WORD $0x3d800000	// str q0, [x0, #0]
 	WORD $0x91004000	// add x0, x0, #16
 	WORD $0x91004021	// add x1, x1, #16
 	WORD $0xd1000442	// sub x2, x2, #1
-	CBNZ R2, L259
+	CBNZ R2, L231
 	WORD $0x91358060	// add x0, x3, #3424
 	WORD $0xd2830401	// movz x1, #6176, lsl #0
 	WORD $0x8b010361	// add x1, x27, x1
 	WORD $0xd2800402	// movz x2, #32, lsl #0
-L260:
+L232:
 	WORD $0x3dc00020	// ldr q0, [x1, #0]
 	WORD $0x3d800000	// str q0, [x0, #0]
 	WORD $0x91004000	// add x0, x0, #16
 	WORD $0x91004021	// add x1, x1, #16
 	WORD $0xd1000442	// sub x2, x2, #1
-	CBNZ R2, L260
+	CBNZ R2, L232
 	WORD $0x913d8060	// add x0, x3, #3936
 	WORD $0xd2838401	// movz x1, #7200, lsl #0
 	WORD $0x8b010361	// add x1, x27, x1
 	WORD $0xd2800402	// movz x2, #32, lsl #0
-L261:
+L233:
 	WORD $0x3dc00020	// ldr q0, [x1, #0]
 	WORD $0x3d800000	// str q0, [x0, #0]
 	WORD $0x91004000	// add x0, x0, #16
 	WORD $0x91004021	// add x1, x1, #16
 	WORD $0xd1000442	// sub x2, x2, #1
-	CBNZ R2, L261
+	CBNZ R2, L233
 	WORD $0xd2822c00	// movz x0, #4448, lsl #0
 	WORD $0x8b000060	// add x0, x3, x0
 	WORD $0xd2840401	// movz x1, #8224, lsl #0
 	WORD $0x8b010361	// add x1, x27, x1
 	WORD $0xd2800402	// movz x2, #32, lsl #0
-L262:
+L234:
 	WORD $0x3dc00020	// ldr q0, [x1, #0]
 	WORD $0x3d800000	// str q0, [x0, #0]
 	WORD $0x91004000	// add x0, x0, #16
 	WORD $0x91004021	// add x1, x1, #16
 	WORD $0xd1000442	// sub x2, x2, #1
-	CBNZ R2, L262
+	CBNZ R2, L234
 	WORD $0xd2826c00	// movz x0, #4960, lsl #0
 	WORD $0x8b000060	// add x0, x3, x0
 	WORD $0xd2848401	// movz x1, #9248, lsl #0
 	WORD $0x8b010361	// add x1, x27, x1
 	WORD $0xd2800402	// movz x2, #32, lsl #0
-L263:
+L235:
 	WORD $0x3dc00020	// ldr q0, [x1, #0]
 	WORD $0x3d800000	// str q0, [x0, #0]
 	WORD $0x91004000	// add x0, x0, #16
 	WORD $0x91004021	// add x1, x1, #16
 	WORD $0xd1000442	// sub x2, x2, #1
-	CBNZ R2, L263
+	CBNZ R2, L235
 	WORD $0xd282ac00	// movz x0, #5472, lsl #0
 	WORD $0x8b000060	// add x0, x3, x0
 	WORD $0xd2850401	// movz x1, #10272, lsl #0
 	WORD $0x8b010361	// add x1, x27, x1
 	WORD $0xd2800402	// movz x2, #32, lsl #0
-L264:
+L236:
 	WORD $0x3dc00020	// ldr q0, [x1, #0]
 	WORD $0x3d800000	// str q0, [x0, #0]
 	WORD $0x91004000	// add x0, x0, #16
 	WORD $0x91004021	// add x1, x1, #16
 	WORD $0xd1000442	// sub x2, x2, #1
-	CBNZ R2, L264
+	CBNZ R2, L236
 	WORD $0xd282ec00	// movz x0, #5984, lsl #0
 	WORD $0x8b000060	// add x0, x3, x0
 	WORD $0xd2858401	// movz x1, #11296, lsl #0
 	WORD $0x8b010361	// add x1, x27, x1
 	WORD $0xd2800402	// movz x2, #32, lsl #0
-L265:
+L237:
 	WORD $0x3dc00020	// ldr q0, [x1, #0]
 	WORD $0x3d800000	// str q0, [x0, #0]
 	WORD $0x91004000	// add x0, x0, #16
 	WORD $0x91004021	// add x1, x1, #16
 	WORD $0xd1000442	// sub x2, x2, #1
-	CBNZ R2, L265
+	CBNZ R2, L237
 	WORD $0xd2832c00	// movz x0, #6496, lsl #0
 	WORD $0x8b000060	// add x0, x3, x0
 	WORD $0xd2860401	// movz x1, #12320, lsl #0
 	WORD $0x8b010361	// add x1, x27, x1
 	WORD $0xd2800402	// movz x2, #32, lsl #0
-L266:
+L238:
 	WORD $0x3dc00020	// ldr q0, [x1, #0]
 	WORD $0x3d800000	// str q0, [x0, #0]
 	WORD $0x91004000	// add x0, x0, #16
 	WORD $0x91004021	// add x1, x1, #16
 	WORD $0xd1000442	// sub x2, x2, #1
-	CBNZ R2, L266
+	CBNZ R2, L238
 	WORD $0xf90db078	// str x24, [x3, #7008]
-L257:
+L229:
 	WORD $0x91000300	// add x0, x24, #0
 	WORD $0xf966237e	// ldr x30, [x27, #19520]
 	WORD $0xf9661378	// ldr x24, [x27, #19488]
@@ -15292,160 +14571,14 @@ TEXT vg_mlkem768_last_prf_3<>(SB), NOSPLIT|NOFRAME|TOPFRAME, $0-0
 	WORD $0xd2801505	// movz x5, #168, lsl #0
 	WORD $0xd281a029	// movz x9, #3329, lsl #0
 	WORD $0xd28001ea	// movz x10, #15, lsl #0
-L20:
-	WORD $0xd1002086	// sub x6, x4, #8
-	WORD $0xd37ffcc6	// lsr x6, x6, #63
-	CBZ R6, L21
-	WORD $0x39400046	// ldrb w6, [x2, #0]
-	WORD $0x39400447	// ldrb w7, [x2, #1]
-	WORD $0x39400848	// ldrb w8, [x2, #2]
-	WORD $0x91000c42	// add x2, x2, #3
-	WORD $0xd10004a5	// sub x5, x5, #1
-	WORD $0x8a0a00eb	// and x11, x7, x10
-	WORD $0xd378dd6b	// lsl x11, x11, #8
-	WORD $0x8b06016b	// add x11, x11, x6
-	WORD $0xd344fcec	// lsr x12, x7, #4
-	WORD $0xd37ced0d	// lsl x13, x8, #4
-	WORD $0x8b0d018c	// add x12, x12, x13
-	CBZ R4, L23
-	WORD $0xcb09016d	// sub x13, x11, x9
-	WORD $0xd37ffdae	// lsr x14, x13, #63
-	WORD $0xb900006b	// str w11, [x3, #0]
-	WORD $0xd37ff9cf	// lsl x15, x14, #1
-	WORD $0x8b0f0063	// add x3, x3, x15
-	WORD $0xcb0e0084	// sub x4, x4, x14
-	CBZ R4, L24
-	WORD $0xcb09018d	// sub x13, x12, x9
-	WORD $0xd37ffdae	// lsr x14, x13, #63
-	WORD $0xb900006c	// str w12, [x3, #0]
-	WORD $0xd37ff9cf	// lsl x15, x14, #1
-	WORD $0x8b0f0063	// add x3, x3, x15
-	WORD $0xcb0e0084	// sub x4, x4, x14
-L24:
-L23:
-	WORD $0x39400046	// ldrb w6, [x2, #0]
-	WORD $0x39400447	// ldrb w7, [x2, #1]
-	WORD $0x39400848	// ldrb w8, [x2, #2]
-	WORD $0x91000c42	// add x2, x2, #3
-	WORD $0xd10004a5	// sub x5, x5, #1
-	WORD $0x8a0a00eb	// and x11, x7, x10
-	WORD $0xd378dd6b	// lsl x11, x11, #8
-	WORD $0x8b06016b	// add x11, x11, x6
-	WORD $0xd344fcec	// lsr x12, x7, #4
-	WORD $0xd37ced0d	// lsl x13, x8, #4
-	WORD $0x8b0d018c	// add x12, x12, x13
-	CBZ R4, L25
-	WORD $0xcb09016d	// sub x13, x11, x9
-	WORD $0xd37ffdae	// lsr x14, x13, #63
-	WORD $0xb900006b	// str w11, [x3, #0]
-	WORD $0xd37ff9cf	// lsl x15, x14, #1
-	WORD $0x8b0f0063	// add x3, x3, x15
-	WORD $0xcb0e0084	// sub x4, x4, x14
-	CBZ R4, L26
-	WORD $0xcb09018d	// sub x13, x12, x9
-	WORD $0xd37ffdae	// lsr x14, x13, #63
-	WORD $0xb900006c	// str w12, [x3, #0]
-	WORD $0xd37ff9cf	// lsl x15, x14, #1
-	WORD $0x8b0f0063	// add x3, x3, x15
-	WORD $0xcb0e0084	// sub x4, x4, x14
-L26:
-L25:
-	WORD $0x39400046	// ldrb w6, [x2, #0]
-	WORD $0x39400447	// ldrb w7, [x2, #1]
-	WORD $0x39400848	// ldrb w8, [x2, #2]
-	WORD $0x91000c42	// add x2, x2, #3
-	WORD $0xd10004a5	// sub x5, x5, #1
-	WORD $0x8a0a00eb	// and x11, x7, x10
-	WORD $0xd378dd6b	// lsl x11, x11, #8
-	WORD $0x8b06016b	// add x11, x11, x6
-	WORD $0xd344fcec	// lsr x12, x7, #4
-	WORD $0xd37ced0d	// lsl x13, x8, #4
-	WORD $0x8b0d018c	// add x12, x12, x13
-	CBZ R4, L27
-	WORD $0xcb09016d	// sub x13, x11, x9
-	WORD $0xd37ffdae	// lsr x14, x13, #63
-	WORD $0xb900006b	// str w11, [x3, #0]
-	WORD $0xd37ff9cf	// lsl x15, x14, #1
-	WORD $0x8b0f0063	// add x3, x3, x15
-	WORD $0xcb0e0084	// sub x4, x4, x14
-	CBZ R4, L28
-	WORD $0xcb09018d	// sub x13, x12, x9
-	WORD $0xd37ffdae	// lsr x14, x13, #63
-	WORD $0xb900006c	// str w12, [x3, #0]
-	WORD $0xd37ff9cf	// lsl x15, x14, #1
-	WORD $0x8b0f0063	// add x3, x3, x15
-	WORD $0xcb0e0084	// sub x4, x4, x14
-L28:
-L27:
-	WORD $0x39400046	// ldrb w6, [x2, #0]
-	WORD $0x39400447	// ldrb w7, [x2, #1]
-	WORD $0x39400848	// ldrb w8, [x2, #2]
-	WORD $0x91000c42	// add x2, x2, #3
-	WORD $0xd10004a5	// sub x5, x5, #1
-	WORD $0x8a0a00eb	// and x11, x7, x10
-	WORD $0xd378dd6b	// lsl x11, x11, #8
-	WORD $0x8b06016b	// add x11, x11, x6
-	WORD $0xd344fcec	// lsr x12, x7, #4
-	WORD $0xd37ced0d	// lsl x13, x8, #4
-	WORD $0x8b0d018c	// add x12, x12, x13
-	CBZ R4, L29
-	WORD $0xcb09016d	// sub x13, x11, x9
-	WORD $0xd37ffdae	// lsr x14, x13, #63
-	WORD $0xb900006b	// str w11, [x3, #0]
-	WORD $0xd37ff9cf	// lsl x15, x14, #1
-	WORD $0x8b0f0063	// add x3, x3, x15
-	WORD $0xcb0e0084	// sub x4, x4, x14
-	CBZ R4, L210
-	WORD $0xcb09018d	// sub x13, x12, x9
-	WORD $0xd37ffdae	// lsr x14, x13, #63
-	WORD $0xb900006c	// str w12, [x3, #0]
-	WORD $0xd37ff9cf	// lsl x15, x14, #1
-	WORD $0x8b0f0063	// add x3, x3, x15
-	WORD $0xcb0e0084	// sub x4, x4, x14
-L210:
-L29:
-	CBZ R4, L211
-	JMP L212
-L211:
-	WORD $0xd2800005	// movz x5, #0, lsl #0
-L212:
-	JMP L22
-L21:
-	WORD $0x3dc00040	// ldr q0, [x2, #0]
-	WORD $0x4e100000	// tbl v0.16b, {v0.16b}, v16.16b
-	WORD $0x6f1c0401	// ushr v1.8h, v0.8h, #4
-	WORD $0x6ef11c20	// bif v0.16b, v1.16b, v17.16b
-	WORD $0x6e603661	// cmhi v1.8h, v19.8h, v0.8h
-	WORD $0x4e341c21	// and v1.16b, v1.16b, v20.16b
-	WORD $0x4e71b821	// addv h1, v1.8h
-	WORD $0x0e043c26	// umov w6, v1.s[0]
-	WORD $0xd2801fe7	// movz x7, #255, lsl #0
-	WORD $0x8a0700c7	// and x7, x6, x7
-	WORD $0xd37cece7	// lsl x7, x7, #4
-	WORD $0x8b070207	// add x7, x16, x7
-	WORD $0x3dc000e2	// ldr q2, [x7, #0]
-	WORD $0x4e020000	// tbl v0.16b, {v0.16b}, v2.16b
-	WORD $0x3d800060	// str q0, [x3, #0]
-	WORD $0xd348fcc6	// lsr x6, x6, #8
-	WORD $0xd28001e7	// movz x7, #15, lsl #0
-	WORD $0x8a0700c6	// and x6, x6, x7
-	WORD $0xcb060084	// sub x4, x4, x6
-	WORD $0xd37ff8c6	// lsl x6, x6, #1
-	WORD $0x8b060063	// add x3, x3, x6
-	WORD $0x91003042	// add x2, x2, #12
-	WORD $0xd10010a5	// sub x5, x5, #4
-L22:
-	CBNZ R5, L20
-	CBZ R4, L213
-	WORD $0xd280000d	// movz x13, #0, lsl #0
-	WORD $0xb900006d	// str w13, [x3, #0]
-L213:
-	WORD $0xd1000480	// sub x0, x4, #1
-	WORD $0xd37ffc00	// lsr x0, x0, #63
+	WORD $0x4e080fd6	// dup v22.2d, x30
+	BL vg_mlkem_reject_one_w16<>(SB)
+	WORD $0x4e083ede	// umov x30, v22.d[0]
+	MOVD $VG_MLKEM_REJ_SHUFFLE<>(SB), R16
 	WORD $0x91000016	// add x22, x0, #0
-	CBZ R22, L214
-	JMP L215
-L214:
+	CBZ R22, L20
+	JMP L21
+L20:
 	WORD $0xf9039e76	// str x22, [x19, #1848]
 	WORD $0xf903a277	// str x23, [x19, #1856]
 	WORD $0x91126362	// add x2, x27, #1176
@@ -15502,7 +14635,7 @@ L214:
 	WORD $0x910e2275	// add x21, x19, #904
 	WORD $0xd2800076	// movz x22, #3, lsl #0
 	WORD $0xd28000b6	// movz x22, #5, lsl #0
-L216:
+L22:
 	WORD $0x910c0261	// add x1, x19, #768
 	WORD $0x910c0021	// add x1, x1, #768
 	WORD $0xf900403e	// str x30, [x1, #128]
@@ -15554,7 +14687,7 @@ L216:
 	WORD $0xf9005286	// str x6, [x20, #160]
 	WORD $0x9102a294	// add x20, x20, #168
 	WORD $0xd10006d6	// sub x22, x22, #1
-	CBNZ R22, L216
+	CBNZ R22, L22
 	WORD $0xd2802009	// movz x9, #256, lsl #0
 	WORD $0xf2a04029	// movk x9, #513, lsl #16
 	WORD $0xf2c08069	// movk x9, #1027, lsl #32
@@ -15596,168 +14729,22 @@ L216:
 	WORD $0xd2802305	// movz x5, #280, lsl #0
 	WORD $0xd281a029	// movz x9, #3329, lsl #0
 	WORD $0xd28001ea	// movz x10, #15, lsl #0
-L217:
-	WORD $0xd1002086	// sub x6, x4, #8
-	WORD $0xd37ffcc6	// lsr x6, x6, #63
-	CBZ R6, L218
-	WORD $0x39400046	// ldrb w6, [x2, #0]
-	WORD $0x39400447	// ldrb w7, [x2, #1]
-	WORD $0x39400848	// ldrb w8, [x2, #2]
-	WORD $0x91000c42	// add x2, x2, #3
-	WORD $0xd10004a5	// sub x5, x5, #1
-	WORD $0x8a0a00eb	// and x11, x7, x10
-	WORD $0xd378dd6b	// lsl x11, x11, #8
-	WORD $0x8b06016b	// add x11, x11, x6
-	WORD $0xd344fcec	// lsr x12, x7, #4
-	WORD $0xd37ced0d	// lsl x13, x8, #4
-	WORD $0x8b0d018c	// add x12, x12, x13
-	CBZ R4, L220
-	WORD $0xcb09016d	// sub x13, x11, x9
-	WORD $0xd37ffdae	// lsr x14, x13, #63
-	WORD $0xb900006b	// str w11, [x3, #0]
-	WORD $0xd37ff9cf	// lsl x15, x14, #1
-	WORD $0x8b0f0063	// add x3, x3, x15
-	WORD $0xcb0e0084	// sub x4, x4, x14
-	CBZ R4, L221
-	WORD $0xcb09018d	// sub x13, x12, x9
-	WORD $0xd37ffdae	// lsr x14, x13, #63
-	WORD $0xb900006c	// str w12, [x3, #0]
-	WORD $0xd37ff9cf	// lsl x15, x14, #1
-	WORD $0x8b0f0063	// add x3, x3, x15
-	WORD $0xcb0e0084	// sub x4, x4, x14
-L221:
-L220:
-	WORD $0x39400046	// ldrb w6, [x2, #0]
-	WORD $0x39400447	// ldrb w7, [x2, #1]
-	WORD $0x39400848	// ldrb w8, [x2, #2]
-	WORD $0x91000c42	// add x2, x2, #3
-	WORD $0xd10004a5	// sub x5, x5, #1
-	WORD $0x8a0a00eb	// and x11, x7, x10
-	WORD $0xd378dd6b	// lsl x11, x11, #8
-	WORD $0x8b06016b	// add x11, x11, x6
-	WORD $0xd344fcec	// lsr x12, x7, #4
-	WORD $0xd37ced0d	// lsl x13, x8, #4
-	WORD $0x8b0d018c	// add x12, x12, x13
-	CBZ R4, L222
-	WORD $0xcb09016d	// sub x13, x11, x9
-	WORD $0xd37ffdae	// lsr x14, x13, #63
-	WORD $0xb900006b	// str w11, [x3, #0]
-	WORD $0xd37ff9cf	// lsl x15, x14, #1
-	WORD $0x8b0f0063	// add x3, x3, x15
-	WORD $0xcb0e0084	// sub x4, x4, x14
-	CBZ R4, L223
-	WORD $0xcb09018d	// sub x13, x12, x9
-	WORD $0xd37ffdae	// lsr x14, x13, #63
-	WORD $0xb900006c	// str w12, [x3, #0]
-	WORD $0xd37ff9cf	// lsl x15, x14, #1
-	WORD $0x8b0f0063	// add x3, x3, x15
-	WORD $0xcb0e0084	// sub x4, x4, x14
-L223:
-L222:
-	WORD $0x39400046	// ldrb w6, [x2, #0]
-	WORD $0x39400447	// ldrb w7, [x2, #1]
-	WORD $0x39400848	// ldrb w8, [x2, #2]
-	WORD $0x91000c42	// add x2, x2, #3
-	WORD $0xd10004a5	// sub x5, x5, #1
-	WORD $0x8a0a00eb	// and x11, x7, x10
-	WORD $0xd378dd6b	// lsl x11, x11, #8
-	WORD $0x8b06016b	// add x11, x11, x6
-	WORD $0xd344fcec	// lsr x12, x7, #4
-	WORD $0xd37ced0d	// lsl x13, x8, #4
-	WORD $0x8b0d018c	// add x12, x12, x13
-	CBZ R4, L224
-	WORD $0xcb09016d	// sub x13, x11, x9
-	WORD $0xd37ffdae	// lsr x14, x13, #63
-	WORD $0xb900006b	// str w11, [x3, #0]
-	WORD $0xd37ff9cf	// lsl x15, x14, #1
-	WORD $0x8b0f0063	// add x3, x3, x15
-	WORD $0xcb0e0084	// sub x4, x4, x14
-	CBZ R4, L225
-	WORD $0xcb09018d	// sub x13, x12, x9
-	WORD $0xd37ffdae	// lsr x14, x13, #63
-	WORD $0xb900006c	// str w12, [x3, #0]
-	WORD $0xd37ff9cf	// lsl x15, x14, #1
-	WORD $0x8b0f0063	// add x3, x3, x15
-	WORD $0xcb0e0084	// sub x4, x4, x14
-L225:
-L224:
-	WORD $0x39400046	// ldrb w6, [x2, #0]
-	WORD $0x39400447	// ldrb w7, [x2, #1]
-	WORD $0x39400848	// ldrb w8, [x2, #2]
-	WORD $0x91000c42	// add x2, x2, #3
-	WORD $0xd10004a5	// sub x5, x5, #1
-	WORD $0x8a0a00eb	// and x11, x7, x10
-	WORD $0xd378dd6b	// lsl x11, x11, #8
-	WORD $0x8b06016b	// add x11, x11, x6
-	WORD $0xd344fcec	// lsr x12, x7, #4
-	WORD $0xd37ced0d	// lsl x13, x8, #4
-	WORD $0x8b0d018c	// add x12, x12, x13
-	CBZ R4, L226
-	WORD $0xcb09016d	// sub x13, x11, x9
-	WORD $0xd37ffdae	// lsr x14, x13, #63
-	WORD $0xb900006b	// str w11, [x3, #0]
-	WORD $0xd37ff9cf	// lsl x15, x14, #1
-	WORD $0x8b0f0063	// add x3, x3, x15
-	WORD $0xcb0e0084	// sub x4, x4, x14
-	CBZ R4, L227
-	WORD $0xcb09018d	// sub x13, x12, x9
-	WORD $0xd37ffdae	// lsr x14, x13, #63
-	WORD $0xb900006c	// str w12, [x3, #0]
-	WORD $0xd37ff9cf	// lsl x15, x14, #1
-	WORD $0x8b0f0063	// add x3, x3, x15
-	WORD $0xcb0e0084	// sub x4, x4, x14
-L227:
-L226:
-	CBZ R4, L228
-	JMP L229
-L228:
-	WORD $0xd2800005	// movz x5, #0, lsl #0
-L229:
-	JMP L219
-L218:
-	WORD $0x3dc00040	// ldr q0, [x2, #0]
-	WORD $0x4e100000	// tbl v0.16b, {v0.16b}, v16.16b
-	WORD $0x6f1c0401	// ushr v1.8h, v0.8h, #4
-	WORD $0x6ef11c20	// bif v0.16b, v1.16b, v17.16b
-	WORD $0x6e603661	// cmhi v1.8h, v19.8h, v0.8h
-	WORD $0x4e341c21	// and v1.16b, v1.16b, v20.16b
-	WORD $0x4e71b821	// addv h1, v1.8h
-	WORD $0x0e043c26	// umov w6, v1.s[0]
-	WORD $0xd2801fe7	// movz x7, #255, lsl #0
-	WORD $0x8a0700c7	// and x7, x6, x7
-	WORD $0xd37cece7	// lsl x7, x7, #4
-	WORD $0x8b070207	// add x7, x16, x7
-	WORD $0x3dc000e2	// ldr q2, [x7, #0]
-	WORD $0x4e020000	// tbl v0.16b, {v0.16b}, v2.16b
-	WORD $0x3d800060	// str q0, [x3, #0]
-	WORD $0xd348fcc6	// lsr x6, x6, #8
-	WORD $0xd28001e7	// movz x7, #15, lsl #0
-	WORD $0x8a0700c6	// and x6, x6, x7
-	WORD $0xcb060084	// sub x4, x4, x6
-	WORD $0xd37ff8c6	// lsl x6, x6, #1
-	WORD $0x8b060063	// add x3, x3, x6
-	WORD $0x91003042	// add x2, x2, #12
-	WORD $0xd10010a5	// sub x5, x5, #4
-L219:
-	CBNZ R5, L217
-	CBZ R4, L230
-	WORD $0xd280000d	// movz x13, #0, lsl #0
-	WORD $0xb900006d	// str w13, [x3, #0]
-L230:
-	WORD $0xd1000480	// sub x0, x4, #1
-	WORD $0xd37ffc00	// lsr x0, x0, #63
+	WORD $0x4e080fd6	// dup v22.2d, x30
+	BL vg_mlkem_reject_one_w16<>(SB)
+	WORD $0x4e083ede	// umov x30, v22.d[0]
+	MOVD $VG_MLKEM_REJ_SHUFFLE<>(SB), R16
 	WORD $0x8a000318	// and x24, x24, x0
-	CBZ R4, L231
-L232:
+	CBZ R4, L23
+L24:
 	WORD $0xd280000d	// movz x13, #0, lsl #0
 	WORD $0xb900006d	// str w13, [x3, #0]
 	WORD $0x91000863	// add x3, x3, #2
 	WORD $0xd1000484	// sub x4, x4, #1
-	CBNZ R4, L232
-L231:
+	CBNZ R4, L24
+L23:
 	WORD $0xf9439e76	// ldr x22, [x19, #1848]
 	WORD $0xf943a277	// ldr x23, [x19, #1856]
-L215:
+L21:
 	WORD $0xf9439a7e	// ldr x30, [x19, #1840]
 	WORD $0xf9439677	// ldr x23, [x19, #1832]
 	WORD $0xf9439276	// ldr x22, [x19, #1824]

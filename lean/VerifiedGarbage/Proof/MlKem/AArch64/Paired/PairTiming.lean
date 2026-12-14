@@ -298,33 +298,37 @@ structure ResumeW (w16 : Bool) (L : List Zq) (B : Nat→Byte) (aP : Addr) (s : S
   coeffs : Rej8.Scalar.CoeffsW w16 s.mem aP L
   x3 : s.gpr .x3=cAddr w16 aP L.length
   x4 : (s.gpr .x4).toNat=256-L.length
+  tab : s.gpr .x16=s.syms "VG_MLKEM_REJ_SHUFFLE"
 
 theorem continue_relCT {w16 : Bool} {s u : State}
     {B : Nat→Byte} {L : List Zq} {aP : Addr} (ps : ResumeW w16 L B aP s) (pu : ResumeW w16 L B aP u)
     (hsp : s.sp=u.sp) (h20 : s.gpr .x20=u.gpr .x20) (h1 : s.gpr .x1=u.gpr .x1)
     (h16 : s.gpr .x16=u.gpr .x16) :
     RelCT isa (fun a b=>a=s ∧ b=u)
-      (.seq (.block (continueEntry)) (Impl.MlKem.AArch64.Rej8.rejLoop w16))
+      (.seq (.block (continueEntry)) (Impl.MlKem.AArch64.Rej8.rejCall w16))
       (fun a b=>a.sp=b.sp ∧ a.gpr .x1=b.gpr .x1) := by
   have start : RelCT isa (fun a b=>a=s ∧ b=u) (.block (continueEntry))
       (fun a b=>Rej8.EntryW w16 L 56 B (s.gpr .x20) aP a ∧
-        Rej8.EntryW w16 L 56 B (s.gpr .x20) aP b ∧ a.sp=b.sp ∧ a.gpr .x16=b.gpr .x16) := by
+        Rej8.EntryW w16 L 56 B (s.gpr .x20) aP b ∧ a.sp=b.sp ∧ a.gpr .x16=b.gpr .x16 ∧
+        a.gpr .x16=a.syms "VG_MLKEM_REJ_SHUFFLE" ∧ b.gpr .x16=b.syms "VG_MLKEM_REJ_SHUFFLE") := by
     intro a b tr ur a' b' h ea eb
     rcases h with ⟨ha,hb'⟩
     subst a; subst b
     obtain ⟨ka,ha⟩ := exec_post (continueEntry_ok s ps.env ps.constants ps.len ps.coeffs ps.x3 ps.x4) ea
     obtain ⟨kb,hb'⟩ := exec_post (continueEntry_ok u pu.env pu.constants pu.len pu.coeffs pu.x3 pu.x4) eb
     refine ⟨continueEntry_ct s u tr ur a' b' trivial trivial (agree_of hsp (by simp)) ea eb,
-      ha,?_,ka.sp.trans (hsp.trans kb.sp.symm),?_⟩
+      ha,?_,ka.sp.trans (hsp.trans kb.sp.symm),?_,?_,?_⟩
     · simpa only [h20] using hb'
     · rw [ka.get .x16,kb.get .x16,h16]
-  have trace := RelCT.seq start (segment_entry_relCT L 56 B _ aP (by decide) (by decide))
+    · rw [ka.get .x16,ps.tab,Exec.syms ea]
+    · rw [kb.get .x16,pu.tab,Exec.syms eb]
+  have trace := RelCT.seq start (segmentCall_entry_relCT L 56 B _ aP (by decide) (by decide))
   intro a b tr ur a' b' h ea eb
   rcases h with ⟨ha,hb'⟩
   subst a; subst b
   obtain ⟨ht,hsp'⟩ := trace s u tr ur a' b' ⟨rfl,rfl⟩ ea eb
-  have hs := exec_post (continue_ok s ps.env ps.constants ps.len ps.coeffs ps.x3 ps.x4) ea
-  have hu := exec_post (continue_ok u pu.env pu.constants pu.len pu.coeffs pu.x3 pu.x4) eb
+  have hs := exec_post (continue_ok s ps.env ps.constants ps.len ps.coeffs ps.x3 ps.x4 ps.tab) ea
+  have hu := exec_post (continue_ok u pu.env pu.constants pu.len pu.coeffs pu.x3 pu.x4 pu.tab) eb
   exact ⟨ht,hsp',by rw [hs.1.get .x1,hu.1.get .x1,h1]⟩
 
 end VG.Proof.MlKem.AArch64.Paired
@@ -345,9 +349,9 @@ theorem load_resume {w16 : Bool} {s : State} {L : List Zq} {B : Nat→Byte} {aP 
     WP isa (.block [.ldr .x .x3 .x1 0,.ldr .x .x4 .x1 8]) s fun t =>
       Only [.x3,.x4] s t ∧ ResumeW w16 L B aP t := by
   have h0 : InRegions s.wr (s.gpr .x1+BitVec.ofNat 64 0) 8 := by rw [ptr_zero]; exact h.out0
-  refine WP.mono (load_checkpoint s (r:=.x1) (slot:=0) (by decide) (by decide) (in_rd_wr h0)
-    (in_rd_wr h.out1)) fun t ⟨kt,hv,t3,t4⟩ => ?_
-  refine ⟨kt,?_,?_,h.len,?_,?_,?_⟩
+  refine WP.mono_syms (load_checkpoint s (r:=.x1) (slot:=0) (by decide) (by decide) (in_rd_wr h0)
+    (in_rd_wr h.out1)) fun t ⟨kt,hv,t3,t4⟩ sy => ?_
+  refine ⟨kt,?_,?_,h.len,?_,?_,?_,by rw [kt.get .x16,h.tab,sy]⟩
   · rw [kt.get .x20]
     exact h.env.transfer kt.mem kt.rd kt.wr (kt.get .x16)
   · exact ⟨by rw [hv]; exact hc.index,by rw [hv]; exact hc.mask,
@@ -401,8 +405,8 @@ theorem extra_relCT {w16 : Bool} {s u : State} {B : Nat→Byte} {L : List Zq} {a
   rcases h with ⟨ha',hb'⟩
   subst a; subst b
   exact ⟨(trace s u tr ur a' b' ⟨rfl,rfl⟩ ea eb).1,
-    exec_post (extra_ok s ps.env cs ps.len ps.coeffs ps.saved ps.out0 ps.out1 ps.apart) ea,
-    exec_post (extra_ok u pu.env cu pu.len pu.coeffs pu.saved pu.out0 pu.out1 pu.apart) eb⟩
+    exec_post (extra_ok s ps.env cs ps.len ps.coeffs ps.saved ps.out0 ps.out1 ps.apart ps.tab) ea,
+    exec_post (extra_ok u pu.env cu pu.len pu.coeffs pu.saved pu.out0 pu.out1 pu.apart pu.tab) eb⟩
 
 end VG.Proof.MlKem.AArch64.Paired
 end
@@ -544,9 +548,9 @@ theorem nextBlock_ready {w16 : Bool} {s : State} {A B : Spec.Sha3.State} {L M : 
  have iw {o l : Nat} (ho : o+l≤2048) := Noise.inScratch cu.scratch ho (by decide)
  refine ⟨ku,ux,up,cu.scratch,cu.farA,cu.farB,cu.apart,?_,?_,?_,cs⟩
  · exact ⟨ea,hl,ua,usa,iw (o:=1680) (by decide),by rw [BitVec.add_assoc]; exact iw (o:=1688) (by decide),
-     cu.farA.symm.sub_right (Offset.sub_base p (by decide))⟩
+     cu.farA.symm.sub_right (Offset.sub_base p (by decide)),by rw [ut,hsym]⟩
  · exact ⟨eb,hm,ub,usb,iw (o:=1696) (by decide),by rw [BitVec.add_assoc]; exact iw (o:=1704) (by decide),
-     cu.farB.symm.sub_right (Offset.sub_base p (by decide))⟩
+     cu.farB.symm.sub_right (Offset.sub_base p (by decide)),by rw [ut,hsym]⟩
  · intro mask hm; rw [ux]; exact cu.tableScratch.sub_left (Rej8.table_sub c hm)
 theorem extraStep_relCT {w16 : Bool} {s u : State} {A B : Spec.Sha3.State} {L M : List Zq} {p a b c : Addr}
  (hs : StepReadyW w16 A B L M p a b c s) (hu : StepReadyW w16 A B L M p a b c u)

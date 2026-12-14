@@ -4,6 +4,7 @@ public import VerifiedGarbage.Impl.MlKem.AArch64.Paired
 public import VerifiedGarbage.Proof.MlKem.AArch64.Rej8Segment
 public import VerifiedGarbage.Proof.Sha3.AArch64.Sums
 import VerifiedGarbage.Proof.MlKem.AArch64.HashProof
+import VerifiedGarbage.Proof.Framework.AArch64.Syms
 
 /-! # Reject the first three paired SHAKE128 blocks -/
 
@@ -51,7 +52,7 @@ theorem rejectEntry_ok {w16 : Bool} (s : State) {buf out : Nat} (hb : buf<4096) 
   · simpa only [List.length_nil,cAddr,Nat.mul_zero,ptr_zero] using x3
 
 structure RejectPostW (w16 : Bool) (B : Nat → Byte) (aP : Addr) (flag : Reg) (s u : State) : Prop where
-  keep : Keep (flag::[.x0,.x2,.x3,.x4,.x5,.x6,.x7,.x8,.x9,.x10,.x11,.x12,.x13,.x14,.x15]) s u
+  keep : Keep (flag::[.x0,.x2,.x3,.x4,.x5,.x6,.x7,.x8,.x9,.x10,.x11,.x12,.x13,.x14,.x15,.x17]) s u
   frame : Frame [polyRegion aP] s.mem u.mem
   coeffs : Rej8.Scalar.CoeffsW w16 u.mem aP (sampleAfter [] B 168)
   x3 : u.gpr .x3=cAddr w16 aP (sampleAfter [] B 168).length
@@ -61,11 +62,12 @@ structure RejectPostW (w16 : Bool) (B : Nat → Byte) (aP : Addr) (flag : Reg) (
 theorem reject_ok {w16 : Bool} (s : State) {buf out : Nat} (hb : buf<4096) (ho : out<65536)
     {flag : Reg} (hf : flag≠.x3 ∧ flag≠.x4)
     {B : Nat → Byte} (hp : Rej8.EnvW w16 168 B (s.gpr .x19+BitVec.ofNat 64 buf)
-      (s.gpr .x27+BitVec.ofNat 64 out) s) (hc : Rej8.Constants s) :
+      (s.gpr .x27+BitVec.ofNat 64 out) s) (hc : Rej8.Constants s)
+    (h16 : s.gpr .x16=s.syms "VG_MLKEM_REJ_SHUFFLE") :
     WP isa (Impl.MlKem.AArch64.Paired.reject buf out flag w16) s
       (RejectPostW w16 B (s.gpr .x27+BitVec.ofNat 64 out) flag s) := by
-  refine WP.seq (WP.mono (rejectEntry_ok s hb ho hp hc) fun a ⟨ha,he⟩ => ?_)
-  refine WP.seq (WP.mono (Rej8.segment_ok he (by decide) (by decide)) fun b hb => ?_)
+  refine WP.seq (WP.mono_syms (rejectEntry_ok s hb ho hp hc) fun a ⟨ha,he⟩ sy => ?_)
+  refine WP.seq (WP.mono (Rej8.segmentCall_ok he (by rw [ha.get .x16,h16,sy]) (by decide) (by decide)) fun b hb => ?_)
   refine wp_mov fun u hu eu => wp_nil ?_
   refine ⟨((ha.keep.trans hb.keep).trans hu.keep).mono (by simp),?_,?_,?_,?_,?_⟩
   · rw [hu.mem,←ha.mem]; exact hb.acc.frame

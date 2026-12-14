@@ -100,6 +100,7 @@ structure LastPreparedP (w16 : Bool) (B : Nat → Byte) (p out table : Addr) (s 
   constants : Rej8.Constants t
   pointer : t.gpr .x19 = p
   tablePtr : t.gpr .x16 = table
+  tabSym : t.gpr .x16 = t.syms "VG_MLKEM_REJ_SHUFFLE"
 
 theorem lastPrepP_ok (L : Impl.MlKem.AArch64.KemLay) {w16 : Bool} {s : State}
     {p seed out table R B₀ : Addr} {sb ss a off N₀ : Nat}
@@ -141,7 +142,7 @@ theorem lastPrepP_ok (L : Impl.MlKem.AArch64.KemLay) {w16 : Bool} {s : State}
   have env := Paired.rejection_envW (w16 := w16) (off := 400) (N := 168) (by decide) (by decide)
     ctv.scratch ctv.output ctv.apart stream (fun _ hm => ready.read hm)
     (fun _ hm => ready.artifact.vector hm) (fun _ hm => ready.disjoint hm)
-  exact ⟨ku.trans kv, env, cv, v19, v16⟩
+  exact ⟨ku.trans kv, env, cv, v19, v16, by rw [tv, syv]⟩
 
 /-- The singleton's start and rejection (`lastStartP`). -/
 theorem lastStartP_relCT (L : Impl.MlKem.AArch64.KemLay) {w16 : Bool} {s u : State}
@@ -185,7 +186,7 @@ theorem lastStartP_relCT (L : Impl.MlKem.AArch64.KemLay) {w16 : Bool} {s u : Sta
       (by rw [h.2.pointer, hv28, pu.outPtr]; rw [seedEq]; exact h.2.env)
       h.1.constants h.2.constants
       (h.1.keep.sp.trans (sp.trans h.2.keep.sp.symm)) (h.1.pointer.trans h.2.pointer.symm)
-      (by rw [ht28, hv28, base]) (h.1.tablePtr.trans h.2.tablePtr.symm)
+      (by rw [ht28, hv28, base]) (h.1.tablePtr.trans h.2.tablePtr.symm) h.1.tabSym h.2.tabSym
       t v tr ur t' v' ⟨rfl, rfl⟩ et ev
     exact ⟨rr.1, trivial⟩
   have trace : RelCT isa (fun t v => t = s ∧ v = u)

@@ -1,5 +1,6 @@
 module
 public import VerifiedGarbage.Proof.MlKem.AArch64.Rej8Segment
+import VerifiedGarbage.Proof.Framework.AArch64.Syms
 public import VerifiedGarbage.Proof.Sha3.AArch64.Sums
 
 
@@ -44,16 +45,17 @@ theorem continue_ok {w16 : Bool} (s : State)
     {B : Nat → Byte} {L : List Zq} {aP : Addr}
     (hp : Rej8.EnvW w16 56 B (s.gpr .x20) aP s) (hc : Rej8.Constants s)
     (hl : L.length≤256) (hcoeff : Rej8.Scalar.CoeffsW w16 s.mem aP L)
-    (h3 : s.gpr .x3=cAddr w16 aP L.length) (h4 : (s.gpr .x4).toNat=256-L.length) :
-    WP isa (.seq (.block (continueEntry)) (Impl.MlKem.AArch64.Rej8.rejLoop w16)) s fun u =>
-      Keep [.x0,.x2,.x3,.x4,.x5,.x6,.x7,.x8,.x9,.x10,.x11,.x12,.x13,.x14,.x15] s u ∧
+    (h3 : s.gpr .x3=cAddr w16 aP L.length) (h4 : (s.gpr .x4).toNat=256-L.length)
+    (h16 : s.gpr .x16=s.syms "VG_MLKEM_REJ_SHUFFLE") :
+    WP isa (.seq (.block (continueEntry)) (Impl.MlKem.AArch64.Rej8.rejCall w16)) s fun u =>
+      Keep [.x0,.x2,.x3,.x4,.x5,.x6,.x7,.x8,.x9,.x10,.x11,.x12,.x13,.x14,.x15,.x17] s u ∧
       Frame [polyRegion aP] s.mem u.mem ∧
       Rej8.Scalar.CoeffsW w16 u.mem aP (sampleAfter L B 56) ∧
       u.gpr .x3=cAddr w16 aP (sampleAfter L B 56).length ∧
       (u.gpr .x4).toNat=256-(sampleAfter L B 56).length ∧
       (u.gpr .x0).toNat=if (sampleAfter L B 56).length=256 then 1 else 0 := by
-  refine WP.seq (WP.mono (continueEntry_ok s hp hc hl hcoeff h3 h4) fun a ⟨ha,he⟩ => ?_)
-  refine WP.mono (Rej8.segment_ok he (by decide) (by decide)) fun u hu => ?_
+  refine WP.seq (WP.mono_syms (continueEntry_ok s hp hc hl hcoeff h3 h4) fun a ⟨ha,he⟩ sy => ?_)
+  refine WP.mono (Rej8.segmentCall_ok he (by rw [ha.get .x16,h16,sy]) (by decide) (by decide)) fun u hu => ?_
   exact ⟨(ha.keep.trans hu.keep).mono (by decide),by rw [←ha.mem]; exact hu.acc.frame,
     hu.acc.coeffs,hu.acc.x3,hu.acc.x4,hu.status⟩
 

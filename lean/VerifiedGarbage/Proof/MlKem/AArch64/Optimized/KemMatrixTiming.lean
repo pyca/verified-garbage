@@ -133,11 +133,12 @@ theorem fullSuffix_ct (w16 : Bool) : ConstantTime isa (fun _=>True)
 
 theorem fullFinish_entry_relCT {w16 : Bool} {s u : State} {B : Nat→Byte} {p out : Addr}
     (ps : Rej8.EntryW w16 [] 280 B (p+400) out s) (pu : Rej8.EntryW w16 [] 280 B (p+400) out u)
-    (sp : s.sp=u.sp) (p19 : s.gpr .x19=u.gpr .x19) (t16 : s.gpr .x16=u.gpr .x16) :
+    (sp : s.sp=u.sp) (p19 : s.gpr .x19=u.gpr .x19) (t16 : s.gpr .x16=u.gpr .x16)
+    (s16 : s.gpr .x16=s.syms "VG_MLKEM_REJ_SHUFFLE") (u16 : u.gpr .x16=u.syms "VG_MLKEM_REJ_SHUFFLE") :
     RelCT isa (fun t v=>t=s ∧ v=u) (fullFinish w16) (fun _ _=>True) := by
-  let R := fun t v : State=>Rej8.PostW w16 [] 280 B out s t ∧ Rej8.PostW w16 [] 280 B out u v
-  have parse : RelCT isa (fun t v=>t=s ∧ v=u) (Impl.MlKem.AArch64.Rej8.rejLoop w16) R :=
-    Rej8.segment_relCT ps pu sp t16 (by decide) (by decide)
+  let R := fun t v : State=>Rej8.PostCW w16 [] 280 B out s t ∧ Rej8.PostCW w16 [] 280 B out u v
+  have parse : RelCT isa (fun t v=>t=s ∧ v=u) (Impl.MlKem.AArch64.Rej8.rejCall w16) R :=
+    Rej8.segmentCall_relCT ps pu sp t16 s16 u16 (by decide) (by decide)
   refine RelCT.seq parse ?_
   intro t v tr ur t' v' h et ev
   have hsp := h.1.keep.sp.trans (sp.trans h.2.keep.sp.symm)
@@ -188,7 +189,8 @@ theorem fullSampleCode_relCT {w16 : Bool} {s u initialS initialU : State} {p see
       rw [h.1.tablePtr,h.2.1.tablePtr,ps.symbol,pu.symbol]
     exact fullFinish_entry_relCT h.1.entry (by rw [seedEq]; exact h.2.1.entry)
       (h.1.keep.sp.trans (sp.trans h.2.1.keep.sp.symm)) (h.1.pointer.trans h.2.1.pointer.symm)
-      t16 t v tr ur t' v' ⟨rfl,rfl⟩ et ev
+      t16 (h.1.tablePtr.trans (by rw [h.2.2.1])) (h.2.1.tablePtr.trans (by rw [h.2.2.2]))
+      t v tr ur t' v' ⟨rfl,rfl⟩ et ev
   have trace : RelCT isa (fun t v=>t=s ∧ v=u) (fullSampleCode sha3 sb ss off a k w16) (fun _ _=>True) :=
     RelCT.assoc (RelCT.assoc grouped)
   intro t v tr ur t' v' h et ev
@@ -225,6 +227,7 @@ structure LastPreparedW (w16 : Bool) (B : Nat→Byte) (p out table : Addr) (s t 
  constants : Rej8.Constants t
  pointer : t.gpr .x19=p
  tablePtr : t.gpr .x16=table
+ tabSym : t.gpr .x16=t.syms "VG_MLKEM_REJ_SHUFFLE"
 
 theorem lastPrepare_ok {w16 : Bool} {s : State} {p seed out table : Addr} {sb ss off a k : Nat}
     (hss : ss<65536) (hsb : sb+32≤32768) (h8 : sb%8=0) (hk : 0<k) (hk256 : k≤256)
@@ -258,7 +261,7 @@ theorem lastPrepare_ok {w16 : Bool} {s : State} {p seed out table : Addr} {sb ss
   have env := rejection_envW (w16 := w16) (off := 400) (N := 168) (by decide) (by decide)
     ctv.scratch ctv.output ctv.apart stream (fun _ hm => ready.read hm)
     (fun _ hm => ready.artifact.vector hm) (fun _ hm => ready.disjoint hm)
-  exact ⟨ku.trans kv,env,cv,v19,v16⟩
+  exact ⟨ku.trans kv,env,cv,v19,v16,by rw [tv,syv]⟩
 
 end VG.Proof.MlKem.AArch64.Paired
 end
@@ -315,7 +318,7 @@ theorem lastStart_relCT {w16 : Bool} {s u : State} {p seed out table : Addr} {sb
       (by rw [h.2.pointer,hv28,pu.outPtr]; rw [seedEq]; exact h.2.env)
       h.1.constants h.2.constants
       (h.1.keep.sp.trans (sp.trans h.2.keep.sp.symm)) (h.1.pointer.trans h.2.pointer.symm)
-      (by rw [ht28,hv28,base]) (h.1.tablePtr.trans h.2.tablePtr.symm)
+      (by rw [ht28,hv28,base]) (h.1.tablePtr.trans h.2.tablePtr.symm) h.1.tabSym h.2.tabSym
       t v tr ur t' v' ⟨rfl,rfl⟩ et ev
     exact ⟨rr.1,trivial⟩
   have trace : RelCT isa (fun t v=>t=s ∧ v=u) (lastStartCode sha3 sb ss a k off w16) (fun _ _=>True) :=

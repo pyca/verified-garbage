@@ -1,5 +1,15 @@
 module
 
+import VerifiedGarbage.Proof.Framework.AArch64.Syms
+import VerifiedGarbage.Proof.Framework.AArch64.CallLink
+import VerifiedGarbage.Proof.Framework.AArch64.RegUpd
+import VerifiedGarbage.Proof.Framework.AArch64.VecPreserved
+public import VerifiedGarbage.Proof.Framework.AArch64.Call
+import VerifiedGarbage.Proof.Framework.AArch64.Exec
+import VerifiedGarbage.Proof.Framework.Semantics
+import VerifiedGarbage.Proof.Framework.AArch64.Lit
+meta import VerifiedGarbage.Proof.Framework.AArch64.Lit
+meta import VerifiedGarbage.Impl.MlKem.AArch64.Rej8
 public import VerifiedGarbage.Proof.Framework.RelCT
 import VerifiedGarbage.Proof.Framework.Offset
 meta import VerifiedGarbage.Proof.Framework.Offset
@@ -801,5 +811,123 @@ theorem segment_relCT {w16 : Bool} {initial : List Zq} {N : Nat} {B : Nat → By
   RelCT.mono (loop_relCT hs.env hu.env hsp htab hN hm)
     (by intro a b h; rcases h with ⟨rfl,rfl⟩; exact ⟨hs.inv,hu.inv,hs.constants,hu.constants⟩)
     (fun _ _ h => h)
+
+/-! ## The loop as a function -/
+
+/-- What `rejCall` leaves: `PostW`, but for the registers a call may change. -/
+structure PostCW (w16 : Bool) (initial : List Zq) (N : Nat) (B : Nat → Byte) (aP : Addr) (s₀ u : State) :
+    Prop where
+  acc : Scalar.AccW w16 aP s₀ (Scalar.LA initial B N) u
+  keep : Keep (.x0::.x17::Scalar.lRegs) s₀ u
+  status : (u.gpr .x0).toNat=if (Scalar.LA initial B N).length=256 then 1 else 0
+
+theorem EntryW.transfer {w16 : Bool} {initial : List Zq} {N : Nat} {B : Nat → Byte} {bP aP : Addr} {s u : State}
+    (h : EntryW w16 initial N B bP aP s) (hg : ∀ r∉([.x17,.x30] : List Reg),u.gpr r=s.gpr r) (hm : u.mem=s.mem)
+    (hr : u.rd=s.rd) (hw : u.wr=s.wr) (hv : ∀ v≠VReg.v22,u.v v=s.v v) : EntryW w16 initial N B bP aP u := by
+  have hc := h.constants
+  refine ⟨h.env.transfer hm hr hw (hg _ (by decide)),⟨?_,?_,?_,?_,?_⟩,h.len,by rw [hm]; exact h.coeffs,
+    (hg _ (by decide)).trans h.x2,(hg _ (by decide)).trans h.x3,by rw [hg _ (by decide)]; exact h.x4,
+    by rw [hg _ (by decide)]; exact h.x5,by rw [hg _ (by decide)]; exact h.x9,by rw [hg _ (by decide)]; exact h.x10⟩
+  · rw [hv _ (by decide)]; exact hc.index
+  · rw [hv _ (by decide)]; exact hc.mask
+  · rw [hv _ (by decide)]; exact hc.q
+  · rw [hv _ (by decide)]; exact hc.weights
+  · rw [hv _ (by decide)]; exact hc.zero
+
+/-- The state in which `rejLoop` starts, called from `s`. -/
+def calledFrom (s : State) : State :=
+  let a := (s.setV .v22 (ofVDwords (s.gpr .x30) (s.gpr .x30))).callEntry
+  a.write .x .x16 (a.syms "VG_MLKEM_REJ_SHUFFLE")
+
+theorem calledFrom_v (s : State) : (calledFrom s).v=(s.setV .v22 (ofVDwords (s.gpr .x30) (s.gpr .x30))).v := rfl
+
+theorem calledFrom_gpr {s : State} (h16 : s.gpr .x16=s.syms "VG_MLKEM_REJ_SHUFFLE") :
+    ∀ r∉([.x17,.x30] : List Reg),(calledFrom s).gpr r=s.gpr r := by
+  intro r hr
+  by_cases h : r=.x16
+  · subst h; rw [calledFrom,RegUpd.gpr_write_self,BitVec.setWidth_eq]; exact h16.symm
+  · rw [calledFrom,RegUpd.gpr_write_of_ne _ _ _ h,State.callEntry_gpr _ (by
+      simp only [linkRegs,List.mem_cons,List.not_mem_nil,or_false,not_or] at hr ⊢
+      exact ⟨by first | exact h | exact hr.1 | exact hr.2,by first | exact h | exact hr.1 | exact hr.2,
+        by first | exact h | exact hr.1 | exact hr.2⟩)]
+    rfl
+
+theorem EntryW.called {w16 : Bool} {initial : List Zq} {N : Nat} {B : Nat → Byte} {bP aP : Addr} {s : State}
+    (h : EntryW w16 initial N B bP aP s) (h16 : s.gpr .x16=s.syms "VG_MLKEM_REJ_SHUFFLE") :
+    EntryW w16 initial N B bP aP (calledFrom s) :=
+  h.transfer (calledFrom_gpr h16) rfl rfl rfl fun _ hv => RegUpd.v_setV_of_ne s _ hv
+
+theorem rejLoop_v22 (w16 : Bool) :
+    (instrs (Impl.MlKem.AArch64.Rej8.rejLoop w16)).all (fun i => !vclobbers i .v22)=true := by
+  cases w16 <;> (rw [← Code.allInstrs_eq]; lit_decide)
+
+/-- The state `rejCall` ends in, where `rejLoop` ended in `t`. -/
+def returnedTo (s t : State) : State :=
+  (t.write .x .x30 (s.gpr .x30)).write .x .x16 (t.syms "VG_MLKEM_REJ_SHUFFLE")
+
+/-- A run of `rejCall` is one of `rejLoop` from `calledFrom`. -/
+theorem rejCall_exec {w16 : Bool} {s t : State} {l : List Leak}
+    (e : Exec isa (Impl.MlKem.AArch64.Rej8.rejLoop w16) (calledFrom s) l t)
+    (h30 : t.gpr .x30=(calledFrom s).gpr .x30) :
+    Exec isa (Impl.MlKem.AArch64.Rej8.rejCall w16) s l (returnedTo s t) := by
+  have kv : t.v .v22=ofVDwords (s.gpr .x30) (s.gpr .x30) :=
+    (Exec.vec (fun i hi => by simpa using List.all_eq_true.mp (rejLoop_v22 w16) i hi) e).trans
+      ((congrFun (calledFrom_v s) .v22).trans (RegUpd.v_setV_self s _ _))
+  have dup : Exec isa (.block [.vop (.dup .d2 .v22 .x30)]) s []
+      (s.setV .v22 (ofVDwords (s.gpr .x30) (s.gpr .x30))) := Exec.block rfl
+  have adr : Exec isa (.block [.adrSym .x16 "VG_MLKEM_REJ_SHUFFLE"])
+      (s.setV .v22 (ofVDwords (s.gpr .x30) (s.gpr .x30))).callEntry [] (calledFrom s) := Exec.block rfl
+  have umov : Exec isa (.block [.umov .x .x30 .v22 0,.adrSym .x16 "VG_MLKEM_REJ_SHUFFLE"]) t [] (returnedTo s t) := by
+    have h : (t.write .x .x30 ((t.v .v22).extractLsb' 0 64)).write .x .x16 (t.syms "VG_MLKEM_REJ_SHUFFLE")=
+        returnedTo s t := by rw [kv,CallLink.ofVDwords_low]; rfl
+    rw [← h]; exact Exec.block rfl
+  have ret : isa.ret (s.setV .v22 (ofVDwords (s.gpr .x30) (s.gpr .x30))).callEntry t=some t := by
+    have h : t.gpr .x30=(s.setV .v22 (ofVDwords (s.gpr .x30) (s.gpr .x30))).callEntry.gpr .x30 := h30.trans
+      (RegUpd.gpr_write_of_ne _ _ _ (by decide))
+    simp only [isa,VG.AArch64.ret,h,↓reduceIte]
+  have r := Exec.seq dup (Exec.seq (Exec.call (name := "vg_mlkem_reject_one" ++ if w16 then "_w16" else "")
+    (call_callEntry _) (Exec.seq adr e) ret) umov)
+  simp only [List.map_nil,List.nil_append,List.append_nil] at r
+  exact r
+
+theorem PostW.called {w16 : Bool} {initial : List Zq} {N : Nat} {B : Nat → Byte} {aP : Addr} {s t : State}
+    (h16 : s.gpr .x16=s.syms "VG_MLKEM_REJ_SHUFFLE") (hy : t.syms=s.syms) (h : PostW w16 initial N B aP (calledFrom s) t) :
+    PostCW w16 initial N B aP s (returnedTo s t) := by
+  have g : ∀ r≠Reg.x30,r≠.x16 → (returnedTo s t).gpr r=t.gpr r := fun r h3 h1 =>
+    (RegUpd.gpr_write_of_ne _ _ _ h1).trans (RegUpd.gpr_write_of_ne _ _ _ h3)
+  refine ⟨⟨h.acc.rd,h.acc.wr,h.acc.sp,h.acc.len,(g _ (by decide) (by decide)).trans h.acc.x3,
+    by rw [g _ (by decide) (by decide)]; exact h.acc.x4,
+    by rw [g _ (by decide) (by decide)]; exact h.acc.x9,h.acc.coeffs,h.acc.frame⟩,⟨fun r hr => ?_,h.keep.rd,h.keep.wr,h.keep.sp,
+    fun v hv => (h.keep.vcs v hv).trans (by
+      rw [show (calledFrom s).v v=s.v v from RegUpd.v_setV_of_ne s _ (by intro e; subst e; revert hv; decide)])⟩,
+    by rw [g _ (by decide) (by decide)]; exact h.status⟩
+  simp only [List.mem_cons,not_or] at hr
+  by_cases h1 : r=.x16
+  · subst h1; rw [returnedTo,RegUpd.gpr_write_self,BitVec.setWidth_eq,hy]; exact h16.symm
+  by_cases h3 : r=.x30
+  · subst h3; rw [returnedTo,RegUpd.gpr_write_of_ne _ _ _ (by decide),RegUpd.gpr_write_self,BitVec.setWidth_eq]
+  · rw [g r h3 h1,h.keep.gpr r (by simp only [List.mem_cons,not_or]; exact ⟨hr.1,hr.2.2⟩),
+      calledFrom_gpr h16 r (by simp only [List.mem_cons,List.not_mem_nil,or_false,not_or]; exact ⟨hr.2.1,h3⟩)]
+
+theorem segmentCall_ok {w16 : Bool} {initial : List Zq} {N : Nat} {B : Nat → Byte} {bP aP : Addr} {s : State}
+    (h : EntryW w16 initial N B bP aP s) (h16 : s.gpr .x16=s.syms "VG_MLKEM_REJ_SHUFFLE") (hN : 0<N) (hm : N%4=0) :
+    WP isa (Impl.MlKem.AArch64.Rej8.rejCall w16) s (PostCW w16 initial N B aP s) := by
+  obtain ⟨l,t,e,ht⟩ := segment_ok (h.called h16) hN hm
+  exact ⟨l,_,rejCall_exec e (ht.keep.gpr .x30 (by decide)),ht.called h16 ((Exec.syms e).trans rfl)⟩
+
+theorem segmentCall_relCT {w16 : Bool} {initial : List Zq} {N : Nat} {B : Nat → Byte} {bP aP : Addr}
+    {s u : State} (hs : EntryW w16 initial N B bP aP s) (hu : EntryW w16 initial N B bP aP u)
+    (hsp : s.sp=u.sp) (htab : s.gpr .x16=u.gpr .x16) (s16 : s.gpr .x16=s.syms "VG_MLKEM_REJ_SHUFFLE")
+    (u16 : u.gpr .x16=u.syms "VG_MLKEM_REJ_SHUFFLE") (hN : 0<N) (hm : N%4=0) :
+    RelCT isa (fun a b => a=s ∧ b=u) (Impl.MlKem.AArch64.Rej8.rejCall w16)
+      (fun a b => PostCW w16 initial N B aP s a ∧ PostCW w16 initial N B aP u b) := by
+  rintro a b tr ur a' b' ⟨rfl,rfl⟩ ea eb
+  obtain ⟨l,t,e,ht⟩ := segment_ok (hs.called s16) hN hm
+  obtain ⟨l',t',e',ht'⟩ := segment_ok (hu.called u16) hN hm
+  obtain ⟨rfl,rfl⟩ := Exec.det ea (rejCall_exec e (ht.keep.gpr .x30 (by decide)))
+  obtain ⟨rfl,rfl⟩ := Exec.det eb (rejCall_exec e' (ht'.keep.gpr .x30 (by decide)))
+  refine ⟨(segment_relCT (hs.called s16) (hu.called u16) hsp ?_ hN hm _ _ _ _ _ _ ⟨rfl,rfl⟩ e e').1,
+    ht.called s16 ((Exec.syms e).trans rfl),ht'.called u16 ((Exec.syms e').trans rfl)⟩
+  rw [calledFrom_gpr s16 .x16 (by decide),calledFrom_gpr u16 .x16 (by decide)]; exact htab
 
 end VG.Proof.MlKem.AArch64.Rej8

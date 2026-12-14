@@ -74,4 +74,13 @@ def rejLoop (w16 : Bool := false) : Prog isa :=
  (.seq (.ite (.zero .x .x4) (.block []) (.block [.movz .x .x13 0 0,.str .w .x13 .x3 0]))
  (.block [.subImm .x .x0 .x4 1,.lsr .x .x0 .x0 63]))
 
+/-- `rejLoop` as a function, for the samplers that run it once or rarely: with its constants set (`rejConsts`) but
+the table's address, which it takes itself, as a call may change `x16`. It calls nothing. -/
+def rejOne (w16 : Bool := false) : Prog isa := .seq (.block [.adrSym .x16 "VG_MLKEM_REJ_SHUFFLE"]) (rejLoop w16)
+
+/-- The call of `rejOne`, `x30` in `v22`, which it does not write, and the table's address in `x16` again. -/
+def rejCall (w16 : Bool := false) : Prog isa :=
+ .seq (.block [.vop (.dup .d2 .v22 .x30)]) (.seq (.call ("vg_mlkem_reject_one" ++ if w16 then "_w16" else "") (rejOne w16))
+  (.block [.umov .x .x30 .v22 0,.adrSym .x16 "VG_MLKEM_REJ_SHUFFLE"]))
+
 end VG.Impl.MlKem.AArch64.Rej8

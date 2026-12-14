@@ -101,7 +101,7 @@ theorem lastTail_ok (L : Impl.MlKem.AArch64.KemLay) {w16 : Bool} {s u : State}
     simp only [List.mem_singleton, forall_eq]
     exact Offset.disjoint p (by decide) (by decide) (by decide))
   refine WP.seq (WP.mono_syms (Paired.reject_ok v (by decide) hoff (by decide)
-    (by rw [v19, v28, hout]; exact env) cv) fun w h syw => ?_)
+    (by rw [v19, v28, hout]; exact env) cv (by rw [tv, syv])) fun w h syw => ?_)
   obtain fw : Frame [polyRegion out] v.mem w.mem := by rw [v28, hout] at h; exact h.frame
   obtain fwBig := fw.mono (rs' := fullWrites p out v.sp) (by simp [fullWrites])
   obtain svw := svv.frame fw (by

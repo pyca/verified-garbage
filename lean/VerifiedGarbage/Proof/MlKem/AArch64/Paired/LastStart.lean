@@ -85,11 +85,11 @@ theorem fullEntry_ok {w16 : Bool} (s : State) {buf out : Nat} (hb : buf<4096) (h
       by simpa only [hv] using hc.zero⟩
   · simpa only [List.length_nil,cAddr,Nat.mul_zero,ptr_zero] using x3
 
-def fullFinish (w16 : Bool := false) : Prog isa := seqs [Impl.MlKem.AArch64.Rej8.rejLoop w16,
+def fullFinish (w16 : Bool := false) : Prog isa := seqs [Impl.MlKem.AArch64.Rej8.rejCall w16,
   .block [.logic .and .x .x24 .x24 .x0],Rej8.zeroSuffix w16,
   .block [.ldr .x .x22 .x19 1848,.ldr .x .x23 .x19 1856]]
 
-def fullFinishRegs : List Reg := [.x0,.x2,.x3,.x4,.x5,.x6,.x7,.x8,.x9,.x10,.x11,.x12,.x13,.x14,.x15,.x22,.x23,.x24]
+def fullFinishRegs : List Reg := [.x0,.x2,.x3,.x4,.x5,.x6,.x7,.x8,.x9,.x10,.x11,.x12,.x13,.x14,.x15,.x17,.x22,.x23,.x24]
 
 structure FullFinishPostW (w16 : Bool) (B : Nat → Byte) (out : Addr) (flags s u : State) : Prop where
   keep : Keep fullFinishRegs s u
@@ -106,9 +106,10 @@ theorem fullFinish_ok {w16 : Bool} {s flags : State} {p out : Addr} {B : Nat →
     (hp : s.gpr .x19=p) (hf : Flags p flags s.mem)
     (hd : (flagR p).Disjoint (polyRegion out))
     (hr0 : InRegions (s.rd++s.wr) (p+1848) 8)
-    (hr1 : InRegions (s.rd++s.wr) (p+1856) 8) :
+    (hr1 : InRegions (s.rd++s.wr) (p+1856) 8)
+    (h16 : s.gpr .x16=s.syms "VG_MLKEM_REJ_SHUFFLE") :
     WP isa (fullFinish w16) s (FullFinishPostW w16 B out flags s) := by
-  refine WP.seq (WP.mono (Rej8.segment_ok he (by decide) (by decide)) fun a ha => ?_)
+  refine WP.seq (WP.mono (Rej8.segmentCall_ok he h16 (by decide) (by decide)) fun a ha => ?_)
   refine WP.seq (wp_and fun b hb eb => wp_nil ?_)
   refine WP.seq (WP.mono (Rej8.zeroSuffix_prefix (aP := out) (L := sampleAfter [] B 280)
     (by intro i hi; rw [hb.wr,ha.keep.wr]; exact he.env.ina i hi)
@@ -453,11 +454,11 @@ theorem fullSampleCode_ok {w16 : Bool} {s initial : State} {p seed out : Addr} {
     (R := fun b => WP isa (.seq (.block (fullPrep off)) (fullFinish w16)) b
       (FullPostW w16 (xofByte (seedBytes s.mem seed a k)) p out initial s))
     (fun b ⟨kb,fb,svb,flagsb,b19,_,_,blocks⟩ sy => by
-      refine WP.seq (WP.mono (fullPrep_ok (w16 := w16) hoff b19
+      refine WP.seq (WP.mono_syms (fullPrep_ok (w16 := w16) hoff b19
         (by rw [kb.get .x27]; exact hout) (by rw [kb.wr]; exact hc) (by rw [kb.wr]; exact ho) hd
         (fun i hi => blocks.xof hk hk256 hi)
         (by rw [sy]; exact tab.frame fb (by simpa using ⟨ts, tk⟩))
-        (by rw [sy,kb.rd,kb.wr]; exact tr) (by rw [sy]; exact ts) (by rw [sy]; exact to)) fun c ⟨kc,fc,entry,_⟩ => ?_)
+        (by rw [sy,kb.rd,kb.wr]; exact tr) (by rw [sy]; exact ts) (by rw [sy]; exact to)) fun c ⟨kc,fc,entry,c16⟩ syc => ?_)
       have prepSub : ∀r∈prepWrites p,Region.Sub r ⟨p,2048⟩ := by
         intro r hr; simp only [prepWrites,List.mem_cons,List.not_mem_nil,or_false] at hr
         rcases hr with rfl | rfl <;> exact Offset.sub_base p (by decide)
@@ -478,7 +479,7 @@ theorem fullSampleCode_ok {w16 : Bool} {s initial : State} {p seed out : Addr} {
         obtain ⟨r,hr,hh⟩ := Noise.inScratch hc fit (by decide)
         exact ⟨r,List.mem_append_right _ hr,hh⟩
       refine WP.mono (fullFinish_ok entry (by rw [kc.get .x19,b19]) cf flagOut
-        (read (by decide)) (read (by decide))) fun u hu => ?_
+        (read (by decide)) (read (by decide)) (c16.trans (by rw [syc]))) fun u hu => ?_
       refine ⟨?_,?_,cs.frame hu.frame (by simpa using savedOut),hu.coeffs,hu.reduced,?_,hu.flag22,hu.flag23,?_⟩
       · exact ((kb.trans kc).trans hu.keep).mono (by simp [fullRegs,List.append_assoc])
       · have first : Frame (fullWrites p out s.sp) s.mem b.mem := fb.mono (by simp [fullWrites])
@@ -531,7 +532,7 @@ def lastStartCode (sha3 : Bool) (sb ss a k off : Nat) (w16 : Bool := false) : Pr
    (.seq (.block Impl.MlKem.AArch64.Rej8.rejConsts) (Impl.MlKem.AArch64.Paired.reject 400 off .x22 w16)))
 
 def lastStartRegs : List Reg := startRegs++[.x9,.x16]++
- [.x22,.x0,.x2,.x3,.x4,.x5,.x6,.x7,.x8,.x9,.x10,.x11,.x12,.x13,.x14,.x15]
+ [.x22,.x0,.x2,.x3,.x4,.x5,.x6,.x7,.x8,.x9,.x10,.x11,.x12,.x13,.x14,.x15,.x17]
 
 structure LastStartPostW (w16 : Bool) (B : Nat→Byte) (p out table : Addr) (s t : State) : Prop where
  keep : Keep lastStartRegs s t
@@ -586,7 +587,7 @@ theorem lastStart_ok {w16 : Bool} {s : State} {p seed out table : Addr} {sb ss a
         simp only [List.mem_singleton,forall_eq]
         exact Offset.disjoint p (by decide) (by decide) (by decide))
       refine WP.mono (reject_ok v (by decide) hoff (by decide)
-        (by rw [v19,v28,hout]; exact env) cv) fun t h => ?_
+        (by rw [v19,v28,hout]; exact env) cv (by rw [v16,syv,sy,ht])) fun t h => ?_
       have ft : Frame [polyRegion out] v.mem t.mem := by rw [v28,hout] at h; exact h.frame
       have ftBig := ft.mono (rs' := fullWrites p out v.sp) (by simp [fullWrites])
       have svt := svv.frame ft (by simp only [List.mem_singleton,forall_eq]; exact ctx.apart.sub_left (Offset.sub_base p (by decide)))

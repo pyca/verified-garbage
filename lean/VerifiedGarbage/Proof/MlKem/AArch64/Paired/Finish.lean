@@ -49,7 +49,7 @@ namespace VG.Proof.MlKem.AArch64.Paired
 open VG VG.AArch64 VG.Proof.MlKem.AArch64 VG.Spec.MlKem VG.Proof.MlKem
 
 structure ExtraPostW (w16 : Bool) (L : List Zq) (B : Nat → Byte) (aP p : Addr) (s u : State) : Prop where
-  keep : Keep [.x0,.x2,.x3,.x4,.x5,.x6,.x7,.x8,.x9,.x10,.x11,.x12,.x13,.x14,.x15] s u
+  keep : Keep [.x0,.x2,.x3,.x4,.x5,.x6,.x7,.x8,.x9,.x10,.x11,.x12,.x13,.x14,.x15,.x17] s u
   frame : Frame [polyRegion aP,⟨p,16⟩] s.mem u.mem
   coeffs : Rej8.Scalar.CoeffsW w16 u.mem aP (sampleAfter L B 56)
   checkpoint : checkpointW w16 p aP (sampleAfter L B 56) u.mem
@@ -65,14 +65,14 @@ theorem extra_ok {w16 : Bool} (s : State)
     (hcp : checkpointW w16 (s.gpr .x1) aP L s.mem)
     (h0 : InRegions s.wr (s.gpr .x1) 8)
     (h1 : InRegions s.wr (s.gpr .x1+8) 8)
-    (hd : (polyRegion aP).Disjoint ⟨s.gpr .x1,16⟩) :
+    (hd : (polyRegion aP).Disjoint ⟨s.gpr .x1,16⟩) (h16 : s.gpr .x16=s.syms "VG_MLKEM_REJ_SHUFFLE") :
     WP isa (Impl.MlKem.AArch64.Paired.extraReject w16) s
       (ExtraPostW w16 L B aP (s.gpr .x1) s) := by
   have z0 : ∀ x : Addr, x+BitVec.ofNat 64 0=x := ptr_zero
   have h0' : InRegions s.wr (s.gpr .x1+BitVec.ofNat 64 0) 8 := by rw [z0]; exact h0
   have h1' : InRegions s.wr (s.gpr .x1+BitVec.ofNat 64 (0+8)) 8 := h1
-  refine WP.seq (WP.mono (load_checkpoint s (r:=.x1) (slot:=0) (by decide) (by decide) (in_rd_wr h0')
-    (in_rd_wr h1')) fun a ⟨ha,hv,h3,h4⟩ => ?_)
+  refine WP.seq (WP.mono_syms (load_checkpoint s (r:=.x1) (slot:=0) (by decide) (by decide) (in_rd_wr h0')
+    (in_rd_wr h1')) fun a ⟨ha,hv,h3,h4⟩ sy => ?_)
   have a3 : a.gpr .x3=cAddr w16 aP L.length := by rw [h3,z0]; exact hcp.1
   have a4 : (a.gpr .x4).toNat=256-L.length := by rw [h4]; exact hcp.2
   have ac : Rej8.Constants a := ⟨by rw [hv]; exact hc.index,by rw [hv]; exact hc.mask,
@@ -93,8 +93,9 @@ theorem extra_ok {w16 : Bool} (s : State)
     · rw [eqL,hu.get .x4,a4]
     · rw [eqL,eu,ite_eq_left full]; rfl
   · have hrun := continue_ok a ap ac hl (by rw [ha.mem]; exact hcoeff) a3 a4
+      (by rw [ha.get .x16,h16,sy])
     change WP isa (.seq (.block continueEntry)
-      (.seq (Impl.MlKem.AArch64.Rej8.rejLoop w16) (.block _))) a _
+      (.seq (Impl.MlKem.AArch64.Rej8.rejCall w16) (.block _))) a _
     apply WP.assoc
     refine WP.seq (WP.mono hrun fun b ⟨kb,fb,cb,b3,b4,b0⟩ => ?_)
     have b1 : b.gpr .x1=s.gpr .x1 := (kb.get .x1).trans (ha.get .x1)
@@ -129,7 +130,7 @@ open VG VG.AArch64 VG.Spec.MlKem VG.Proof.MlKem
 def bothWrites (p a b : Addr) : List Region :=
   [polyRegion a,polyRegion b,⟨p+1680,16⟩,⟨p+1696,16⟩]
 def bothRegs : List Reg :=
-  [.x0,.x1,.x2,.x3,.x4,.x5,.x6,.x7,.x8,.x9,.x10,.x11,.x12,.x13,.x14,.x15,.x20,.x22,.x23]
+  [.x0,.x1,.x2,.x3,.x4,.x5,.x6,.x7,.x8,.x9,.x10,.x11,.x12,.x13,.x14,.x15,.x17,.x20,.x22,.x23]
 
 /-- 1 when `L` is complete. -/
 def fullFlag (L : List Zq) : BitVec 64 := if L.length=256 then 1 else 0
@@ -144,6 +145,7 @@ structure ReadyW (w16 : Bool) (L : List Zq) (B : Nat→Byte) (buf cur aP : Addr)
   out0 : InRegions s.wr cur 8
   out1 : InRegions s.wr (cur+8) 8
   apart : (polyRegion aP).Disjoint ⟨cur,16⟩
+  tab : s.gpr .x16=s.syms "VG_MLKEM_REJ_SHUFFLE"
 
 /-- An iteration of `extraBoth`. -/
 def bothBody (w16 : Bool := false) : Prog isa :=
@@ -161,11 +163,13 @@ structure BodyPostW (w16 : Bool) (L : List Zq) (B : Nat→Byte) (cur aP : Addr) 
   x1 : u.gpr .x1=t.gpr .x1+BitVec.ofNat 64 16
   x23 : u.gpr .x23=t.gpr .x23-BitVec.ofNat 64 1
   constants : Rej8.Constants u
+  syms : u.syms=t.syms
 
 theorem bothBody_ok {w16 : Bool} {t : State} {L : List Zq} {B : Nat→Byte} {aP : Addr}
     (h : ReadyW w16 L B (t.gpr .x20) (t.gpr .x1) aP t) (hc : Rej8.Constants t) :
     WP isa (bothBody w16) t (BodyPostW w16 L B (t.gpr .x1) aP t) := by
-  have run := Rej8.WP.constants (extra_ok t h.env hc h.len h.coeffs h.saved h.out0 h.out1 h.apart) hc
+  refine WP.of_syms ?_
+  have run := Rej8.WP.constants (extra_ok t h.env hc h.len h.coeffs h.saved h.out0 h.out1 h.apart h.tab) hc
     (by cases w16 <;> rfl)
   refine WP.seq (WP.mono run fun m ⟨hm,_⟩ => ?_)
   have blk : WP isa (.block [.logic .and .x .x22 .x22 .x0,.addImm .x .x20 .x20 504,.addImm .x .x1 .x1 16,
@@ -179,13 +183,13 @@ theorem bothBody_ok {w16 : Bool} {t : State} {L : List Zq} {B : Nat→Byte} {aP 
           by rw [ku.get .x20,kc.get .x20,eb,ka.get .x20],
           by rw [ku.get .x1,ec,kb.get .x1,ka.get .x1],
           by rw [eu,kc.get .x23,kb.get .x23,ka.get .x23]⟩
-  refine WP.mono (WP.keepV (by rfl) blk) fun u ⟨⟨ku,e22,e20,e1,e23⟩,vu⟩ => ?_
+  refine WP.mono (WP.keepV (by rfl) blk) fun u ⟨⟨ku,e22,e20,e1,e23⟩,vu⟩ sy => ?_
   have cm := ‹Rej8.Constants m›
   have m0 : m.gpr .x0=fullFlag (sampleAfter L B 56) := by
     apply BitVec.eq_of_toNat_eq
     rw [hm.flagValue,fullFlag]
     split <;> rfl
-  refine ⟨(hm.keep.trans ku.keep).mono,?_,?_,?_,?_,?_,?_,?_,?_⟩
+  refine ⟨(hm.keep.trans ku.keep).mono,?_,?_,?_,?_,?_,?_,?_,?_,sy⟩
   · rw [ku.mem]; exact hm.frame
   · rw [ku.mem]; exact hm.coeffs
   · rw [ku.mem]; exact hm.checkpoint
@@ -219,9 +223,9 @@ structure BothReadyW (w16 : Bool) (L M : List Zq) (A B : Nat→Byte) (p a b : Ad
   constants : Rej8.Constants s
 
 theorem ReadyW.only {w16 : Bool} {L : List Zq} {B : Nat→Byte} {buf cur aP : Addr} {s u : State}
-    {rs : List Reg} (h : ReadyW w16 L B buf cur aP s) (k : Only rs s u) (h16 : .x16 ∉ rs := by decide) :
+    {rs : List Reg} (h : ReadyW w16 L B buf cur aP s) (k : Only rs s u) (sy : u.syms=s.syms) (h16 : .x16 ∉ rs := by decide) :
     ReadyW w16 L B buf cur aP u := by
-  refine ⟨h.env.transfer k.mem k.rd k.wr (k.get .x16 h16),h.len,?_,?_,?_,?_,h.apart⟩
+  refine ⟨h.env.transfer k.mem k.rd k.wr (k.get .x16 h16),h.len,?_,?_,?_,?_,h.apart,by rw [k.get .x16 h16,h.tab,sy]⟩
   · rw [k.mem]; exact h.coeffs
   · rw [k.mem]; exact h.saved
   · rw [k.wr]; exact h.out0
@@ -229,13 +233,13 @@ theorem ReadyW.only {w16 : Bool} {L : List Zq} {B : Nat→Byte} {buf cur aP : Ad
 
 theorem ReadyW.frame {w16 : Bool} {L : List Zq} {B : Nat→Byte} {buf cur aP : Addr} {t u : State}
     {rs : List Reg} {ws : List Region} (h : ReadyW w16 L B buf cur aP t) (k : Keep rs t u)
-    (hf : Frame ws t.mem u.mem) (h16 : .x16 ∉ rs := by decide)
+    (hf : Frame ws t.mem u.mem) (sy : u.syms=t.syms) (h16 : .x16 ∉ rs := by decide)
     (db : ∀r∈ws,(Region.mk buf (3*56+4)).Disjoint r) (dp : ∀r∈ws,(polyRegion aP).Disjoint r)
     (dc : ∀r∈ws,(Region.mk cur 16).Disjoint r)
     (dt : ∀mask<256,∀r∈ws,(Region.mk (t.gpr .x16+BitVec.ofNat 64 (16*mask)) 16).Disjoint r) :
     ReadyW w16 L B buf cur aP u := by
   refine ⟨h.env.frame k.rd k.wr (k.get .x16 h16) hf db dt,h.len,coeffs_frame h.coeffs h.len hf dp,
-    checkpoint_frame h.saved hf dc,?_,?_,h.apart⟩
+    checkpoint_frame h.saved hf dc,?_,?_,h.apart,by rw [k.get .x16 h16,h.tab,sy]⟩
   · rw [k.wr]; exact h.out0
   · rw [k.wr]; exact h.out1
 
@@ -268,7 +272,7 @@ theorem bothStep0_ok {w16 : Bool} {s t : State} {p a b : Addr} {L M : List Zq} {
   refine WP.mono (bothBody_ok (by rw [t20,t1]; exact ra) ct) fun u hu => ?_
   rw [t1] at hu
   have rb' : ReadyW w16 M B (p+904) (p+1696) b u := by
-    refine rb.frame hu.keep hu.frame (by decide) ?_ ?_ ?_ ?_
+    refine rb.frame hu.keep hu.frame hu.syms (by decide) ?_ ?_ ?_ ?_
     all_goals simp only [List.mem_cons,List.not_mem_nil,or_false,forall_eq_or_imp,forall_eq]
     · exact ⟨h.farA.sub_left (Offset.sub_base p (by decide)),Offset.disjoint p (by decide) (by decide) (by decide)⟩
     · exact ⟨h.apart.symm,h.farB.symm.sub_right sA⟩
@@ -316,8 +320,8 @@ theorem bothStart_ok {w16 : Bool} {s : State} {p a b : Addr} {L M : List Zq} {A 
         by rw [k₄.get .x1,k₃.get .x1,e₂,k₁.get .x19,hp]; rfl,
         by rw [e₄]; rfl,
         by rw [k₄.get .x22,e₃]; rfl⟩
-  refine WP.mono (Rej8.WP.constants blk h.constants (by rfl)) fun t ⟨⟨kt,t20,t1,t23,t22⟩,ct⟩ => ?_
-  exact ⟨kt.keep.mono,by rw [kt.mem]; exact Frame.refl _ _,ct,t20,t1,t23,t22,h.left.only kt,h.right.only kt⟩
+  refine WP.mono_syms (Rej8.WP.constants blk h.constants (by rfl)) fun t ⟨⟨kt,t20,t1,t23,t22⟩,ct⟩ sy => ?_
+  exact ⟨kt.keep.mono,by rw [kt.mem]; exact Frame.refl _ _,ct,t20,t1,t23,t22,h.left.only kt sy,h.right.only kt sy⟩
 
 theorem extraBoth_ok {w16 : Bool} {s : State} {p a b : Addr} {L M : List Zq} {A B : Nat→Byte}
     (h : BothReadyW w16 L M A B p a b s) :
@@ -411,9 +415,9 @@ theorem extraStep_ok {w16 : Bool} {s : State} {p a b c : Addr} {A B : Spec.Sha3.
       (Proof.Sha3.byteOf (Spec.Sha3.keccakF B)) p a b u :=
     ⟨up,cu.scratch,cu.farA,cu.farB,cu.apart,
       ⟨ea,hl,ua,usa,iw (o:=1680) (by decide),by rw [BitVec.add_assoc]; exact iw (o:=1688) (by decide),
-        cu.farA.symm.sub_right (Offset.sub_base p (by decide))⟩,
+        cu.farA.symm.sub_right (Offset.sub_base p (by decide)),by rw [ut,hsym]⟩,
       ⟨eb,hm,ub,usb,iw (o:=1696) (by decide),by rw [BitVec.add_assoc]; exact iw (o:=1704) (by decide),
-        cu.farB.symm.sub_right (Offset.sub_base p (by decide))⟩,
+        cu.farB.symm.sub_right (Offset.sub_base p (by decide)),by rw [ut,hsym]⟩,
       by intro mask hmask; rw [ux]; exact cu.tableScratch.sub_left (Rej8.table_sub c hmask),cs⟩
   refine WP.mono (extraBoth_ok ready) fun t ht => ?_
   have ft : Frame (stepWrites p a b u.sp) u.mem t.mem := ht.frame.sub (by

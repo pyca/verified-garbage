@@ -368,7 +368,7 @@ theorem lastStartP_ok (L : Impl.MlKem.AArch64.KemLay) {w16 : Bool} {s : State}
         simp only [List.mem_singleton, forall_eq]
         exact (ap.lay.sub_left (Offset.sub_base p (by decide))).symm)
       refine WP.mono (Paired.reject_ok v (by decide) hoff (by decide)
-        (by rw [v19, v28, hout]; exact env) cv) fun t h => ?_
+        (by rw [v19, v28, hout]; exact env) cv (by rw [tv, syv])) fun t h => ?_
       obtain ft : Frame [polyRegion out] v.mem t.mem := by rw [v28, hout] at h; exact h.frame
       obtain ftBig := ft.mono (rs' := fullWritesP p out B₀ v.sp) (by simp [fullWritesP, fullWrites])
       have us : u.sp = s.sp := ku.sp
