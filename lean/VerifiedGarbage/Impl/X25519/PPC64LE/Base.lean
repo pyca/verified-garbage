@@ -40,7 +40,7 @@ def combClamped : Prog isa := .seq (.block combCopy) (.seq (.block clampCopy) co
 def uOps : List FieldOp := [.add 0 2 1, .sub 2 2 1]
 
 /-- The u-coordinate `(Z + Y) / (Z - Y)`, frozen at `FR`. -/
-def uEncode : Prog isa := .seq (fieldCode uOps) (.seq pointAffine (.block (Impl.Ed25519.PPC64LE.freeze 0)))
+def uEncode : Prog isa := .seq (fieldCode uOps) (.seq pointAffine (Impl.Ed25519.PPC64LE.freeze 0))
 
 def engine : Prog isa := .seq initFields (.seq combClamped uEncode)
 

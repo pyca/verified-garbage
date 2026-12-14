@@ -5,6 +5,7 @@ public import VerifiedGarbage.Proof.Ed25519.PPC64LE.PointPowers
 public import VerifiedGarbage.Proof.Ed25519.PPC64LE.Packed
 public import VerifiedGarbage.Proof.X25519.Invert
 import VerifiedGarbage.Proof.Framework.PPC64LE.Call
+import VerifiedGarbage.Proof.Framework.PPC64LE.CallOf
 public import VerifiedGarbage.Proof.X25519.PPC64LE.Field
 import VerifiedGarbage.Proof.Framework.PPC64LE.Inline
 import VerifiedGarbage.Proof.Framework.Offset
@@ -131,8 +132,8 @@ theorem freezeSelect_ok {s0 : State} (hc : Ctx b s0) {sw : Nat} (hsw : sw ≤ 1)
 
 /-- **The element of slot `a` modulo `p`**, its limbs `frR` at `FR`. -/
 theorem freeze_ok {s : State} (hc : Ctx b s) (a : Slot) :
-    WP isa (.block (freeze a)) s fun t =>
-      Rest [.r4, .r5, .r7, .r8, .r11] s t ∧ Frame [⟨b + BitVec.ofNat 64 FR, 64⟩] s.mem t.mem ∧
+    WP isa (freeze a) s fun t =>
+      Rest [.r0, .r4, .r5, .r7, .r8, .r11, .r12] s t ∧ Frame [⟨b + BitVec.ofNat 64 FR, 64⟩] s.mem t.mem ∧
       (∀ k < 8, limb t.mem b FR k = frR (limb s.mem b (offset a)) k) ∧
       V t.mem b FR = V s.mem b (offset a) % P := by
   have hX := FR_eq
@@ -140,9 +141,18 @@ theorem freeze_ok {s : State} (hc : Ctx b s) (a : Slot) :
   obtain hl : ∀ k < 8, limb s.mem b (offset a) k < 2 ^ 32 := fun k _ => limb_lt _ _ _ _
   obtain ⟨tA, tY, hS, hR, hv⟩ := freeze_facts hl
   obtain ⟨-, -, lm, c1⟩ := mask31_facts hl
-  unfold freeze freezeCore
+  unfold freeze freezeCall
+  refine WP.seq (WP.mono (freezeCopy_ok hc a) fun s0' ⟨r0', f0', l0'⟩ => ?_)
+  -- The call of `vg_ed25519_freeze`: its code from the call's entry, which keeps the link register.
+  refine WP.callOf (WP.keepLr (by decide) ?_)
+  obtain re : Rest [.r0, .r11, .r12] s0' s0'.callEntry :=
+    ⟨fun r hr => State.callEntry_gpr _ hr, rfl, rfl, rfl⟩
+  generalize hs0 : s0'.callEntry = s0 at re
+  obtain r0 : Rest [.r0, .r7, .r11, .r12] s s0 := (r0'.mono (by decide)).trans (re.mono (by decide))
+  obtain f0 : Frame [⟨b + BitVec.ofNat 64 FR, 32⟩] s.mem s0.mem := by rw [← hs0]; exact f0'
+  obtain l0 : ∀ k < 8, limb s0.mem b FR k = limb s.mem b (offset a) k := by rw [← hs0]; exact l0'
+  unfold freezeCore
   simp only [List.append_assoc, List.cons_append, List.nil_append]
-  refine WP.append (freezeCopy_ok hc a) fun s0 ⟨r0, f0, l0⟩ => ?_
   obtain hc0 : Ctx b s0 := hc.of_rest r0 (by decide)
   obtain hl0 : limb s0.mem b FR = fun k => if k < 8 then limb s.mem b (offset a) k else limb s0.mem b FR k := by
     funext k; split
@@ -480,12 +490,11 @@ theorem pointEncode_ok {s : State} (hc : Ctx8 b s) :
   unfold pointEncode
   refine WP.seq (WP.mono (pointAffine_ok hc) fun t1 ⟨k1, e0, e1⟩ => ?_)
   have hc1 : Ctx b t1 := (hc.of_keep k1).ctx
-  simp only [List.append_assoc]
-  refine WP.append (freeze_ok hc1 0) fun t2 ⟨r2, f2, _, v2⟩ => ?_
+  refine WP.seq (WP.mono (freeze_ok hc1 0) fun t2 ⟨r2, f2, _, v2⟩ => ?_)
   have hc2 : Ctx b t2 := hc1.of_rest r2 (by decide)
-  refine WP.append (pointSign_ok hc2) fun t3 ⟨r3, m3, e17⟩ => ?_
+  refine WP.seq (WP.mono (pointSign_ok hc2) fun t3 ⟨r3, m3, e17⟩ => ?_)
   have hc3 : Ctx b t3 := hc2.of_rest r3 (by decide)
-  refine WP.append (freeze_ok hc3 1) fun t4 ⟨r4, f4, _, v4⟩ => ?_
+  refine WP.seq (WP.mono (freeze_ok hc3 1) fun t4 ⟨r4, f4, _, v4⟩ => ?_)
   have hc4 : Ctx b t4 := hc3.of_rest r4 (by decide)
   obtain ⟨y, hy⟩ : ∃ y, y = (point (env s.mem b) 0 1 2 3).Y * Spec.X25519.pow (point (env s.mem b) 0 1 2 3).Z (P - 2) :=
     ⟨_, rfl⟩
