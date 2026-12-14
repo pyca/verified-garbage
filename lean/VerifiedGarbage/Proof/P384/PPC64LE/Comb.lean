@@ -170,7 +170,7 @@ set_option exponentiation.threshold 512 in
 tables, from the table's words at `T`, apart from the working space. -/
 theorem comb_generator_ok (hC : Law Spec.P384.curve) {A : Args} {s₀ : State}
     {base : Addr} {F : BitVec 64}
-    {s : State} (S : St₁ p384 A s₀ base F s) {T : Addr} (ht : TableMem s T p384CombWords)
+    {s : State} (S : St₀ p384 A s₀ base F s) {T : Addr} (ht : TableMem s T p384CombWords)
     (sym : s.syms p384Comb.tsym = T) (hd : Region.Disjoint ⟨T, 8 * p384CombWords.length⟩ ⟨base, 8192⟩) :
     WP isa mulGeneratorP384 s (GeneratorPost p384 base (kv p384 A s₀) (G Spec.P384.curve) s) := by
   have eC : p384.C = Spec.P384.curve := rfl

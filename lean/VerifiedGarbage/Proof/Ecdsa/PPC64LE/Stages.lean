@@ -370,7 +370,8 @@ theorem stage₀ (hc : CfgOk c) {s₀ : State} (hp : SetupPre c A s₀) :
 /-- The table of the bits of `k`. -/
 theorem tables_ok (hc : CfgOk c) {s₀ : State} {base : Addr} {F : BitVec 64} {s : State}
     (S : St₀ c A s₀ base F s) {rest : Prog isa} {Q : State → Prop}
-    (h : ∀ s', St₁ c A s₀ base F s' → Kp bitsClob s s' → WP isa rest s' Q) :
+    (h : ∀ s', St₁ c A s₀ base F s' → Kp bitsClob s s' →
+      Unch base [(bitsAt c.n 0, 64 * c.n)] s.mem s'.mem → WP isa rest s' Q) :
     WP isa (.seq (bits (c.sl K) (bitsAt c.n 0) (8 * c.n)) rest) s Q := by
   have h0 := hc.n0
   have h7 := hc.n10
@@ -378,7 +379,7 @@ theorem tables_ok (hc : CfgOk c) {s₀ : State} {base : Addr} {F : BitVec 64} {s
   have hbl : ∀ w ∈ [(bitsAt c.n 0, 64 * c.n)], w.1 + w.2 ≤ size := fun w hw => by
     rw [List.mem_singleton.mp hw]; exact bitsAt_le c h7 (by decide)
   refine WP.seq (WP.mono (tbl_bits_ok hc S.ws (i := K) (j := 0) (by decide) (by decide))
-    fun s₂ ⟨b₂, k₂, O₂⟩ => h s₂ ?_ k₂)
+    fun s₂ ⟨b₂, k₂, O₂⟩ => h s₂ ?_ k₂ O₂.unch)
   have u₂ := O₂.unch
   have K₂ := S.toKeep.step h7 (k₂.rk (rs' := bitsClob)) (hU := u₂) (hW := fixedOk_tbl h7 0) (hWs := hbl)
   have v₂ : ∀ {i}, i < 45 → sv c base s₂ i = sv c base s i := fun hi =>
@@ -399,7 +400,7 @@ theorem tables_ok (hc : CfgOk c) {s₀ : State} {base : Addr} {F : BitVec 64} {s
 theorem stage₁ (hc : CfgOk c) {s₀ : State} (hp : SetupPre c A s₀) {rest : Prog isa} {Q : State → Prop}
     (h : ∀ s, St₁ c A s₀ (s₀.gpr A.sc) (BitVec.allOnes 64) s → WP isa rest s Q) :
     WP isa (.seq (c.setupWith A) (.seq (bits (c.sl K) (bitsAt c.n 0) (8 * c.n)) rest)) s₀ Q :=
-  WP.seq (WP.mono (stage₀ hc hp) fun _ S => tables_ok hc S fun s' S' _ => h s' S')
+  WP.seq (WP.mono (stage₀ hc hp) fun _ S => tables_ok hc S fun s' S' _ _ => h s' S')
 
 /-! ## `[k]P` and `Z^(p-2)` -/
 
