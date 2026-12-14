@@ -9,7 +9,7 @@ use std::time::{Duration, Instant};
 /// A batch is at least this long, and a row runs for `ROW_TIME`, in at least
 /// `MIN_QUADS` quads.
 const BATCH: Duration = Duration::from_millis(2);
-const ROW_TIME: Duration = Duration::from_millis(1500);
+const ROW_TIME: Duration = Duration::from_millis(1000);
 const MIN_QUADS: usize = 11;
 
 macro_rules! side {

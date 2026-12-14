@@ -1,1 +1,1 @@
-{"mode": "validate", "rows": ["argon2i/16384", "argon2id/1024", "slhdsa_shake_256s_verify", "slhdsa_shake_128f_sign_deterministic", "mlkem768_decaps", "mlkem768_encaps"]}
+{"mode": "both", "rows": ["mlkem768_keygen", "mlkem768_encaps", "mlkem768_encaps_from_bytes", "mlkem768_decaps", "mlkem1024_keygen", "mlkem1024_encaps", "mlkem1024_encaps_from_bytes", "mlkem1024_decaps"]}
