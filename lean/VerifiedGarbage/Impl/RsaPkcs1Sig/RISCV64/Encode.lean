@@ -11,8 +11,9 @@ a buffer, as on PPC64LE (`Impl/RsaPkcs1Sig/PPC64LE/Encode.lean`): `0x00 0x01`,
 the bytes `0xff` of `PS`, `0x00`, the hash's `DigestInfo` prefix
 (`Spec.RsaPkcs1Sig.Hash.prefix`) and the value.
 
-It is a function, `vg_rsa_pkcs1_encode`, that signing, verification and
-recovery call (`encode`), once per operation.
+It is a function, `vg_rsa_pkcs1_encode`, that signing and verification
+call (`encode`), once per operation; recovery runs its body (`encodeBody`)
+inline.
 
 Registers: the buffer in `a1`, its length `k` in `a2`, the hash function's
 number (`Hash.ofId`, zero-extended) in `a3`, the hash value in `a4` and its
@@ -100,8 +101,8 @@ def encodeBody : Prog isa :=
         (.seq (.block [.addi .t5 .t3 11, .sub .t5 .a2 .t5, .shift .srl .d .t5 .t5 63])
           (.ite (.nonzero .t5) fail write))))
 
-/-- `encodeBody`, called: one function that signing, verification and
-recovery share, `vg_rsa_pkcs1_encode`. The call also leaves `ra` and
+/-- `encodeBody`, called: one function that signing and verification
+share, `vg_rsa_pkcs1_encode`. The call also leaves `ra` and
 `t0`–`t6` unknown. -/
 def encode : Prog isa := .call "vg_rsa_pkcs1_encode" encodeBody
 
