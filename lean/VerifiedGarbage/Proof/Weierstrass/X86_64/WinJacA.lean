@@ -1375,29 +1375,28 @@ theorem jfirstA_ok (hL : JacWinLay K size) (hC : Law C) {base : Addr} {P : Point
     (hP : onCurve C P = true) {s₀ s : State} {k : Nat} (hF : JacWinFixed K C base s₀ P k)
     (hpn : C.p < 2 ^ (64 * K.M.n)) (hone_lt : K.one < C.p)
     (hkJ : k + JacWinCfg.offset K.J < 32 ^ K.J) (hf : JFrame K C base size s₀ s) (hT : JTblOk K C base P 16 s)
-    (hO : JTblOne K base s) :
-    WP isa (.block K.firstA) s fun t => JInv K C base size P s₀ k (K.J - 1) t ∧
+    (hO : JTblOne K base s) (fn : String) :
+    WP isa (K.firstA fn).inline s fun t => JInv K C base size P s₀ k (K.J - 1) t ∧
       Unch base (jwLoopW K) s.mem t.mem := by
   have hn := hf.scr.nowrap
   have hJ := hL.J
   have hbl := hL.bits
   obtain ⟨tx, ty, tz, -, -⟩ := hL.TS_eq
   obtain ⟨mx, my, mz, -, -⟩ := hL.T_mem
-  rw [show K.firstA = [.mov32 .rbx (.imm (BitVec.ofNat 32 (K.J - 1)))] ++
-      ((K.tc.digit ++ K.selectA) ++ (K.tc.negY ++ (copyPt K.M.n K.R K.E ++
+  rw [show (K.firstA fn).inline = .seq (.block [.mov32 .rbx (.imm (BitVec.ofNat 32 (K.J - 1)))])
+      (.seq (.block ((K.tc.digit ++ K.selectA) ++ K.tc.negY)) (.block (copyPt K.M.n K.R K.E ++
         (K.tc.digit ++ (eqMask 0 ++ sel K.M.n K.R.z K.R.z K.zero))))) by
-    simp only [JacWinCfg.firstA, List.append_assoc], WP.block_append_iff]
-  refine WP.mono (mov32Rbx_ok s (j := K.J - 1) (by omega_arith)) fun s₁ ⟨b₁, k₁⟩ => ?_
+    simp only [JacWinCfg.firstA, JacWinCfg.entryA, Code.inline, List.append_assoc]]
+  refine WP.seq (WP.mono (mov32Rbx_ok s (j := K.J - 1) (by omega_arith)) fun s₁ ⟨b₁, k₁⟩ => ?_)
   have hs₁ := hf.scr.of_keeps k₁ (by decide)
   have m₁ : s₁.mem = s.mem := k₁.2.1
   have F₁ := hf.next hL hs₁ ((Keeps.regs k₁).mono (sub_powClob (by decide))) (W := [])
     (by rw [m₁]; exact Unch.refl _ _ _) (by simp)
   have T₁ : JTblOk K C base P 16 s₁ := fun m h1 hm => (hT m h1 hm).congr fun c _ => by rw [m₁]
   have O₁ : JTblOne K base s₁ := fun m h1 hm => by rw [m₁]; exact hO m h1 hm
-  rw [WP.block_append_iff]
-  refine WP.mono (jentryA_ok hL hF hpn hone_lt (j := K.J - 1) (by omega_arith) F₁ T₁ O₁ b₁) fun s₂ h₂ => ?_
-  rw [WP.block_append_iff]
-  refine WP.mono h₂ fun s₃ E₃ => ?_
+  refine WP.seq (WP.block_append_iff.mpr
+    (WP.mono (jentryA_ok hL hF hpn hone_lt (j := K.J - 1) (by omega_arith) F₁ T₁ O₁ b₁) fun s₂ h₂ =>
+      WP.mono h₂ fun s₃ E₃ => ?_))
   -- `R = T`.
   have hR : ∀ x ∈ [K.R.x, K.R.y, K.R.z], x ∈ jwOther K := by
     intro x hx; simp only [List.mem_cons, List.not_mem_nil, or_false] at hx
@@ -1519,8 +1518,8 @@ theorem jstepA_ok (hL : JacWinLay K size) (hp : UnitMod C.p (2 ^ (64 * K.M.n))) 
     (hP : onCurve C P = true) (hP0 : P ≠ .infinity) (hn17 : 17 ≤ C.n % 32) (hn64 : 64 ≤ C.n)
     (hpn : C.p < 2 ^ (64 * K.M.n)) (hone_lt : K.one < C.p) (hone : toM C.p (2 ^ (64 * K.M.n)) K.one = 1)
     {base : Addr} {s₀ : State} {k : Nat} (hF : JacWinFixed K C base s₀ P k) {j : Nat}
-    (hj1 : 1 ≤ j) (hjJ : j ≤ K.J) {s : State} (hI : JInvA K C base size P s₀ k j s) :
-    WP isa (K.stepA dbl).inline s fun s' => JInvA K C base size P s₀ k (j - 1) s' ∧
+    (hj1 : 1 ≤ j) (hjJ : j ≤ K.J) {s : State} (hI : JInvA K C base size P s₀ k j s) (fn : String) :
+    WP isa (K.stepA dbl fn).inline s fun s' => JInvA K C base size P s₀ k (j - 1) s' ∧
       s'.zf = some (decide (j - 1 = 0)) := by
   obtain ⟨hI, hO1⟩ := hI
   obtain ⟨Q, hQ, hQe, R₀⟩ := hI.st
@@ -1529,7 +1528,7 @@ theorem jstepA_ok (hL : JacWinLay K size) (hp : UnitMod C.p (2 ^ (64 * K.M.n))) 
   obtain ⟨tx, ty, tz, -, -⟩ := hL.TS_eq
   obtain ⟨mx, my, mz, -, -⟩ := hL.T_mem
   rw [JacWinCfg.stepA]
-  simp only [Code.inline]
+  simp only [JacWinCfg.entryA, Code.inline]
   refine WP.seq (WP.mono (decRbx_ok s hj1 (by omega_arith) hI.rbx) fun s₁ ⟨b₁, k₁⟩ => ?_)
   obtain R₁ := R₀.rbxKeeps hL k₁
   have m₁ : s₁.mem = s.mem := k₁.2.1
@@ -1537,8 +1536,9 @@ theorem jstepA_ok (hL : JacWinLay K size) (hp : UnitMod C.p (2 ^ (64 * K.M.n))) 
   refine WP.seq (WP.mono (dbls_ok hL hC hD hQ (j := j - 1) (by omega_arith) b₁ R₁) fun s₂ ⟨R₂, b₂, U₂⟩ => ?_)
   obtain O₂ : JTblOne K base s₂ := (show JTblOne K base s₁ from fun m h1 h16 => by
     rw [m₁]; exact hO1 m h1 h16).loopW hL U₂ hn
-  refine WP.seq (WP.mono (jentryA_ok hL hF hpn hone_lt (j := j - 1) (by omega_arith) R₂.fr R₂.tbl O₂ b₂) fun s₃ h₃ =>
-    WP.seq (WP.mono h₃ fun s₄ E₄ => ?_))
+  refine WP.seq (WP.block_append_iff.mpr
+    (WP.mono (jentryA_ok hL hF hpn hone_lt (j := j - 1) (by omega_arith) R₂.fr R₂.tbl O₂ b₂) fun s₃ h₃ =>
+      WP.mono h₃ fun s₄ E₄ => ?_))
   -- `R` is not written by the entry.
   obtain hRe : ∀ x ∈ [K.R.x, K.R.y, K.R.z], wordsVal s₄.mem base x K.M.n = wordsVal s₂.mem base x K.M.n := by
     intro x hx
@@ -1728,8 +1728,9 @@ theorem winJacA_ok (hL : JacWinLay K size) (hp : UnitMod C.p (2 ^ (64 * K.M.n)))
     (hn17 : 17 ≤ C.n % 32) (hn64 : 64 ≤ C.n) {P : Point C} (hP : onCurve C P = true) {k : Nat}
     (hkJ : k + JacWinCfg.offset K.J < 32 ^ K.J) {inv : Prog isa} {IW : List (Nat × Nat)} {base : Addr}
     (hI : InvSpecJ K C base size inv IW) {s₀ : State}
-    (hs₀ : Scr s₀ base size) (hM₀ : ModOkW K.M size C.p s₀.mem base) (hF₀ : JacWinFixed K C base s₀ P k) :
-    WP isa (K.windowA inv dbl).inline s₀ fun s' => KeepRegs (invClob K.M.n) s₀ s' ∧
+    (hs₀ : Scr s₀ base size) (hM₀ : ModOkW K.M size C.p s₀.mem base) (hF₀ : JacWinFixed K C base s₀ P k)
+    (fn : String) :
+    WP isa (K.windowA inv dbl fn).inline s₀ fun s' => KeepRegs (invClob K.M.n) s₀ s' ∧
       Unch base (jwW K ++ IW) s₀.mem s'.mem ∧ ModOkW K.M size C.p s'.mem base ∧
       (∀ x ∈ [K.R.x, K.R.y, K.R.z], wordsVal s'.mem base x K.M.n < C.p) ∧
       (k < C.n → Rep C (tmv C K.M.n base s' K.R.x) (tmv C K.M.n base s' K.R.y)
@@ -1751,10 +1752,10 @@ theorem winJacA_ok (hL : JacWinLay K size) (hp : UnitMod C.p (2 ^ (64 * K.M.n)))
     simp only [List.mem_append] at hw ⊢; rcases hw with hw | hw | hw <;> simp [hw]
   obtain hF : JacWinFixed K C base s P k := hF₀.unchA hL hI U₀ hn
   obtain K₀ : KeepRegs (invClob K.M.n) s₀ s := (F₁.keep.mono pc).trans Kn
-  refine WP.seq (WP.mono (jfirstA_ok hL hC hP hF hpn hone_lt hkJ (JFrame.refl hs hM) T₂ O₂) fun s₂ ⟨I₂, U₂⟩ => ?_)
+  refine WP.seq (WP.mono (jfirstA_ok hL hC hP hF hpn hone_lt hkJ (JFrame.refl hs hM) T₂ O₂ fn) fun s₂ ⟨I₂, U₂⟩ => ?_)
   refine WP.seq (WP.mono (countLoop_ok (Q := fun t => JInvA K C base size P s k 0 t)
     (Inv := fun j t => JInvA K C base size P s k j t) (n := K.J - 1)
-    (fun j t h1 h2 hi => jstepA_ok hL hp hC hM3 hO hD hP hP0 hn17 hn64 hpn hone_lt hone hF h1 (by omega_arith) hi)
+    (fun j t h1 h2 hi => jstepA_ok hL hp hC hM3 hO hD hP hP0 hn17 hn64 hpn hone_lt hone hF h1 (by omega_arith) hi fn)
     (fun _ h => h) (by omega_arith) ⟨I₂, O₂.loopW hL U₂ hn⟩) fun s₃ ⟨I₃, _⟩ => ?_)
   obtain ⟨Q, -, hQe, R₃⟩ := I₃.st
   rw [Window5.winE_zero'] at hQe

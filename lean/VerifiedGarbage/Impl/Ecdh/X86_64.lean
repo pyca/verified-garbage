@@ -298,10 +298,18 @@ inversion functions (`Cfg.inverse`), else written out. -/
 def invJAProg : Prog isa :=
   if c.n = 6 ∧ c.inverse.isSome then invJACall c else InvCfg.inv (invJA c)
 
+/-- The function of the digit's entry of `mulQJA` (`JacWinCfg.entryA`):
+`vg_<curve>_ecdh_entry` (the curve of `checkPoint`), with `fnSuffix`. -/
+def entryFn : String :=
+  (match c.checkPoint with
+    | some C => s!"vg_{C.curve}_ecdh_entry"
+    | none => "vg_ecdh_entry") ++ c.fnSuffix
+
 /-- `[d]P` into `R` by the Jacobian window method with the table made affine
-(`JacWinCfg.windowA`), `dbl` doubling a point in place. -/
+(`JacWinCfg.windowA`), `dbl` doubling a point in place, each digit's entry a
+call of `entryFn`. -/
 def mulQJA (dbl : Pt → Prog isa) : Prog isa :=
-  .seq (.block (maskK c)) (.seq (jwinPrep c) ((jwinCfg c).windowA (invJAProg c) dbl))
+  .seq (.block (maskK c)) (.seq (jwinPrep c) ((jwinCfg c).windowA (invJAProg c) dbl (entryFn c)))
 
 /-! ## Windows of 4 bits in Jacobian coordinates, for a curve of prime order
 

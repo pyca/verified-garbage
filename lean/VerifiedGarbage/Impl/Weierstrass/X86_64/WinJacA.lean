@@ -95,31 +95,39 @@ def selectA : List Instr :=
   else selPassAt K.T 16 K.st K.M.n (16 * ·)) ++
   setConst K.M.n K.E.z K.one
 
-/-- `rbx = J - 1` and the top digit's affine entry into `R`: `selectA` and
-`negY`, `R = T`, then `R`'s `Z` zero (`O`) for the digit zero, whose `T` is
+/-- The digit of window `rbx`, its affine entry into `T` (`selectA`), and `T`
+negated for a negative digit (`negY`), as a call of the function `fn`, which
+the first digit and the iterations share. -/
+def entryA (fn : String) : Prog isa :=
+  .call fn (.block ((K.tc.digit ++ K.selectA) ++ K.tc.negY))
+
+/-- `rbx = J - 1` and the top digit's affine entry into `R`: `entryA` (a call
+of `fn`), `R = T`, then `R`'s `Z` zero (`O`) for the digit zero, whose `T` is
 `(0, 0, 1)`. The selection of `X` and `Y` alone is shorter code than `first`'s
 of the entry's five coordinates. -/
-def firstA : List Instr :=
-  [.mov32 .rbx (.imm (BitVec.ofNat 32 (K.J - 1)))] ++ K.tc.digit ++ K.selectA ++ K.tc.negY ++
-    copyPt K.M.n K.R K.E ++ K.tc.digit ++ eqMask 0 ++ sel K.M.n K.R.z K.R.z K.zero
+def firstA (fn : String) : Prog isa :=
+  .seq (.block [.mov32 .rbx (.imm (BitVec.ofNat 32 (K.J - 1)))]) <|
+  .seq (K.entryA fn) <|
+  .block (copyPt K.M.n K.R K.E ++ K.tc.digit ++ eqMask 0 ++ sel K.M.n K.R.z K.R.z K.zero)
 
 /-- Iteration `j = rbx - 1` (with `rbx` counting down from `J - 1`):
-`R = 32 R + [d_j]P`, adding the affine entry by the mixed addition, whose
-products are calls where `opProg` makes them (`fprogB`): written out, they
-made the function 17 KB longer, for no speed measured. -/
-def stepA (dbl : Pt → Prog isa) : Prog isa :=
+`R = 32 R + [d_j]P`, the entry by `entryA` (a call of `fn`), adding the affine
+entry by the mixed addition, whose products are calls where `opProg` makes
+them (`fprogB`): written out, they made the function 17 KB longer, for no
+speed measured. -/
+def stepA (dbl : Pt → Prog isa) (fn : String) : Prog isa :=
   .seq (.block [.alu .sub .rbx (.imm 1)]) <|
   .seq (K.dbls dbl) <|
-  .seq (.block (K.tc.digit ++ K.selectA)) <|
-  .seq (.block K.tc.negY) <|
+  .seq (K.entryA fn) <|
   .seq (fprogB K.M (maddJ K.S K.R K.E K.D)) <|
   .block (nzMask K.M.n K.R.z ++ selPt K.M.n K.D K.E K.D ++
     K.tc.digit ++ eqMask 0 ++ selPt K.M.n K.R K.D K.R ++ [.alu .test .rbx (.reg .rbx)])
 
 /-- `[k]P` into `R`, in projective coordinates, for the table of the bits of
-`k + offset J` at `K.bits`, with `inv` leaving `R.z^(p-2)` in `E.x`. -/
-def windowA (inv : Prog isa) (dbl : Pt → Prog isa) : Prog isa :=
-  .seq K.build <| .seq (K.normA inv) <| .seq (.block K.firstA) <| .seq (.loop (K.stepA dbl) .ne) <|
+`k + offset J` at `K.bits`, with `inv` leaving `R.z^(p-2)` in `E.x`, and the
+entry of each digit a call of `fn` (`entryA`). -/
+def windowA (inv : Prog isa) (dbl : Pt → Prog isa) (fn : String) : Prog isa :=
+  .seq K.build <| .seq (K.normA inv) <| .seq (K.firstA fn) <| .seq (.loop (K.stepA dbl fn) .ne) <|
   .seq (.block K.tc.outFix) (ForwardField.programB K.M K.tc.outOps)
 
 end JacWinCfg

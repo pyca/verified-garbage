@@ -423,7 +423,7 @@ theorem mulQJA_ok (hc : CfgOk c) (h46 : c.n = 4 ∨ c.n = 6) (hC : Law c.C) (hO 
       exact b₃ t (by omega_arith)
   refine WP.mono (winJacA_ok (jwLayQ hc h46) hpR hC hc.am3 hO hD hc.p_lt (hmont 1)
     (show toM c.C.p (2 ^ (64 * c.n)) (c.mont 1) = 1 by rw [toM_cmont hc]; rfl) hn17 hn64 hP
-    (by rw [hJ]; exact hrec) (invSpecJAP hc h46) hs₃ hM₃ hF) fun s₄ ⟨K₄, U₄', M₄, L₄, R₄⟩ => ?_
+    (by rw [hJ]; exact hrec) (invSpecJAP hc h46) hs₃ hM₃ hF _) fun s₄ ⟨K₄, U₄', M₄, L₄, R₄⟩ => ?_
   obtain U₄ : Unch base (winXJ c ++ slW c (otherJ ++ gridJ ++ [TMP]) ++ pwW c) s₃.mem s₄.mem :=
     U₄'.cover (invJAP_w h46)
   obtain hs₄ := hs₃.of_keepRegs K₄ (rdi_not_invClob _)
