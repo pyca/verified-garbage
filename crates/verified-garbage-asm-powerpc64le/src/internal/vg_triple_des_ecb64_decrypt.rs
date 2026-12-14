@@ -13,16 +13,15 @@ pub(crate) unsafe extern "C" fn vg_triple_des_ecb64_decrypt() {
     core::arch::naked_asm!(
         r#".base64 "MAJG+DgCxvlAAub5SAIG+lACJvpYAkb6YAJm+mgChvpwAqb6eALG+oAC5vqIAgb7kAIm+5gCRvugAmb7qAKG+7ACpvu4Asb7wALm+3gzynx4G2d8eCuofP//YD3//2thAACAPQAAjGHGB4x5//+MZf//jGEAAor5AACAPf//jGHGB4x5AACMZf//jGEIAor5/wCAPf8AjGHGB4x5/wCMZf8AjGEQAor5Dw+APQ8PjGHGB4x5Dw+MZQ8PjGEYAor5MzOAPTMzjGHGB4x5MzOMZTMzjGEgAor5VVWAPVVVjGHGB4x5VVWMZVVVjGEoAor5pgIIfMgCCvgAAAToAAAK+AgABOgIAAr4EAAE6BAACvgYAAToGAAK+CAABOggAAr4KAAE6CgACvgwAAToMAAK+DgABOg4AAr4QAAE6EAACvhIAAToSAAK+FAABOhQAAr4WAAE6FgACvhgAAToYAAK+GgABOhoAAr4cAAE6HAACvh4AAToeAAK+IAABOiAAAr4iAAE6IgACviQAATokAAK+JgABOiYAAr4oAAE6KAACvioAAToqAAK+LAABOiwAAr4uAAE6LgACvjAAATowAAK+MgABOjIAAr40AAE6NAACvjYAATo2AAK+OAABOjgAAr46AAE6OgACvjwAATo8AAK+PgABOj4AAr4AAEE6AABCvgIAQToCAEK+BABBOgQAQr4GAEE6BgBCvggAQToIAEK+CgBBOgoAQr4MAEE6DABCvg4AQToOAEK+EABBOhAAQr4SAEE6EgBCvhQAQToUAEK+FgBBOhYAQr4YAEE6GABCvhoAQToaAEK+HABBOhwAQr4eAEE6HgBCviAAQTogAEK+IgBBOiIAQr4kAEE6JABCviYAQTomAEK+KABBOigAQr4qAEE6KgBCviwAQTosAEK+LgBBOi4AQr4wAEE6MABCvjIAQToyAEK+NABBOjQAQr42AEE6NgBCvjgAQTo4AEK+OgBBOjoAQr48AEE6PABCvj4AQTo+AEK+A=="
 bl {vg_triple_des_transpose}
-.base64 "eAFnOA=="
-bl {vg_triple_des_pass_decrypt}
-.base64 "gABnOA=="
-bl {vg_triple_des_pass_encrypt}
-.base64 "eABnOA=="
-bl {vg_triple_des_pass_decrypt}
+.base64 "eAFnOPn/yzs="
+bl {vg_triple_des_pass}
+.base64 "gABnOAgAwDs="
+bl {vg_triple_des_pass}
+.base64 "eABnOPn/yzs="
+bl {vg_triple_des_pass}
 bl {vg_triple_des_transpose}
 .base64 "AAAK6AAABPgIAAroCAAE+BAACugQAAT4GAAK6BgABPggAAroIAAE+CgACugoAAT4MAAK6DAABPg4AAroOAAE+EAACuhAAAT4SAAK6EgABPhQAAroUAAE+FgACuhYAAT4YAAK6GAABPhoAAroaAAE+HAACuhwAAT4eAAK6HgABPiAAArogAAE+IgACuiIAAT4kAAK6JAABPiYAAromAAE+KAACuigAAT4qAAK6KgABPiwAArosAAE+LgACui4AAT4wAAK6MAABPjIAAroyAAE+NAACujQAAT42AAK6NgABPjgAAro4AAE+OgACujoAAT48AAK6PAABPj4AAro+AAE+AABCugAAQT4CAEK6AgBBPgQAQroEAEE+BgBCugYAQT4IAEK6CABBPgoAQroKAEE+DABCugwAQT4OAEK6DgBBPhAAQroQAEE+EgBCuhIAQT4UAEK6FABBPhYAQroWAEE+GABCuhgAQT4aAEK6GgBBPhwAQrocAEE+HgBCuh4AQT4gAEK6IABBPiIAQroiAEE+JABCuiQAQT4mAEK6JgBBPigAQrooAEE+KgBCuioAQT4sAEK6LABBPi4AQrouAEE+MABCujAAQT4yAEK6MgBBPjQAQro0AEE+NgBCujYAQT44AEK6OABBPjoAQro6AEE+PABCujwAQT4+AEK6PgBBPgwAkroOALK6UAC6ulIAgrqUAIq6lgCSupgAmrqaAKK6nACqup4AsrqgALq6ogCCuuQAirrmAJK66ACauuoAorrsAKq67gCyuvAAurryAIK6KYDCHwgAIBO""#,
         vg_triple_des_transpose = sym crate::triple_des::vg_triple_des_transpose::vg_triple_des_transpose,
-        vg_triple_des_pass_decrypt = sym crate::triple_des::vg_triple_des_pass_decrypt::vg_triple_des_pass_decrypt,
-        vg_triple_des_pass_encrypt = sym crate::triple_des::vg_triple_des_pass_encrypt::vg_triple_des_pass_encrypt,
+        vg_triple_des_pass = sym crate::triple_des::vg_triple_des_pass::vg_triple_des_pass,
     )
 }

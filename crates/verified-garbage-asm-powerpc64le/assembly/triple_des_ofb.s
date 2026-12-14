@@ -30,7 +30,8 @@ vg_triple_des_ofb:
 	lwz %r8, 556(%r5)
 	stw %r8, 516(%r5)
 	addi %r4, %r5, 512
-	bl {vg_triple_des_encrypt_block}
+	li %r6, 0
+	bl {vg_triple_des_block}
 	lwz %r8, 512(%r5)
 	stw %r8, 552(%r5)
 	lwz %r8, 516(%r5)
@@ -145,7 +146,8 @@ vg_triple_des_ofb_final:
 	lwz %r8, 556(%r5)
 	stw %r8, 516(%r5)
 	addi %r4, %r5, 512
-	bl {vg_triple_des_encrypt_block}
+	li %r6, 0
+	bl {vg_triple_des_block}
 	rldicl %r8, %r30, 61, 3
 	cmpldi %cr0, %r8, 0
 	beq %cr0, 22f

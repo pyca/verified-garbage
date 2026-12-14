@@ -34,7 +34,8 @@ vg_triple_des_cbc_encrypt_chained:
 	xor %r8, %r8, %r9
 	stw %r8, 516(%r5)
 	addi %r4, %r5, 512
-	bl {vg_triple_des_encrypt_block}
+	li %r6, 0
+	bl {vg_triple_des_block}
 	lwz %r8, 512(%r5)
 	stw %r8, 552(%r5)
 	lwz %r8, 516(%r5)
@@ -2700,7 +2701,8 @@ vg_triple_des_cbc_decrypt_chained:
 	lwz %r8, 4(%r31)
 	stw %r8, 1028(%r5)
 	addi %r4, %r5, 1024
-	bl {vg_triple_des_decrypt_block}
+	li %r6, 376
+	bl {vg_triple_des_block}
 	lwz %r8, 1024(%r5)
 	lwz %r9, 1568(%r5)
 	xor %r8, %r8, %r9

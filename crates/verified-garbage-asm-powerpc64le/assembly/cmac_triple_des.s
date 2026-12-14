@@ -22,7 +22,8 @@ vg_cmac_triple_des_stream_init:
 	addi %r4, %r30, 512
 	li %r0, 0
 	std %r0, 0(%r4)
-	bl {vg_triple_des_encrypt_block}
+	li %r6, 0
+	bl {vg_triple_des_block}
 	li %r6, 0
 	ldbrx %r7, %r4, %r6
 	rldicl %r8, %r7, 1, 63
@@ -176,7 +177,8 @@ vg_cmac_triple_des_absorb:
 	xor %r7, %r7, %r9
 	std %r7, 512(%r5)
 	addi %r4, %r5, 512
-	bl {vg_triple_des_encrypt_block}
+	li %r6, 0
+	bl {vg_triple_des_block}
 	cmpldi %cr0, %r30, 0
 	beq %cr0, 28f
 29:
@@ -186,7 +188,8 @@ vg_cmac_triple_des_absorb:
 	std %r7, 512(%r5)
 	addi %r29, %r29, 8
 	addi %r30, %r30, -1
-	bl {vg_triple_des_encrypt_block}
+	li %r6, 0
+	bl {vg_triple_des_block}
 	cmpldi %cr0, %r30, 0
 	bne %cr0, 29b
 28:
@@ -329,7 +332,8 @@ vg_cmac_triple_des_finish:
 	std %r7, 512(%r5)
 23:
 	addi %r4, %r5, 512
-	bl {vg_triple_des_encrypt_block}
+	li %r6, 0
+	bl {vg_triple_des_block}
 	ld %r7, 512(%r5)
 	std %r7, 0(%r31)
 	ld %r0, 528(%r5)

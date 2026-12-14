@@ -30,7 +30,8 @@ vg_triple_des_cfb64_encrypt:
 	lwz %r8, 556(%r5)
 	stw %r8, 516(%r5)
 	addi %r4, %r5, 512
-	bl {vg_triple_des_encrypt_block}
+	li %r6, 0
+	bl {vg_triple_des_block}
 	lwz %r8, 0(%r31)
 	lwz %r9, 512(%r5)
 	xor %r8, %r8, %r9
@@ -2208,7 +2209,8 @@ vg_triple_des_cfb64_decrypt:
 	lwz %r8, 4(%r31)
 	stw %r8, 1572(%r5)
 	addi %r4, %r5, 1024
-	bl {vg_triple_des_encrypt_block}
+	li %r6, 0
+	bl {vg_triple_des_block}
 	lwz %r8, 0(%r31)
 	lwz %r9, 1024(%r5)
 	xor %r8, %r8, %r9
@@ -2336,7 +2338,8 @@ vg_triple_des_cfb64_encrypt_final:
 	lwz %r8, 556(%r5)
 	stw %r8, 516(%r5)
 	addi %r4, %r5, 512
-	bl {vg_triple_des_encrypt_block}
+	li %r6, 0
+	bl {vg_triple_des_block}
 	rldicl %r8, %r30, 61, 3
 	cmpldi %cr0, %r8, 0
 	beq %cr0, 22f
@@ -2472,7 +2475,8 @@ vg_triple_des_cfb64_decrypt_final:
 	lwz %r8, 556(%r5)
 	stw %r8, 516(%r5)
 	addi %r4, %r5, 512
-	bl {vg_triple_des_encrypt_block}
+	li %r6, 0
+	bl {vg_triple_des_block}
 	rldicl %r8, %r30, 61, 3
 	cmpldi %cr0, %r8, 0
 	beq %cr0, 22f

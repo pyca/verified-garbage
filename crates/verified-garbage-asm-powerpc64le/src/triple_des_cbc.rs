@@ -22,13 +22,13 @@ pub(crate) unsafe extern "C" fn vg_triple_des_cbc_encrypt_chained(schedule: *con
         r#".base64 "of0h+CAA4TimAgh8IAIH+AgCp/sQAsf7GALn+3gjnXx4M958eCOffHgrpnx4O+V8AAAfgSgCBZEEAB+BLAIFkXgz33wAAD4o"
 beq %cr0, 20f
 21:
-.base64 "AAAfgSgCJYF4Sgh9AAIFkQQAH4EsAiWBeEoIfQQCBZEAAoU4"
-bl {vg_triple_des_encrypt_block}
+.base64 "AAAfgSgCJYF4Sgh9AAIFkQQAH4EsAiWBeEoIfQQCBZEAAoU4AADAOA=="
+bl {vg_triple_des_block}
 .base64 "AAIFgSgCBZEEAgWBLAIFkQACBYEAAB+RBAIFgQQAH5EIAP87///eOwAAPig="
 bne %cr0, 21b
 20:
 .base64 "eOu/fygCBYEAAB+RLAIFgQQAH5EIAqXrEALF6xgC5esgAgXopgMIfCAAgTkAAAA4AAAM+AgADPgQAAz4GAAM+CAADPgoAAz4MAAM+DgADPhAAAz4SAAM+FAADPhYAAz4YAAM+GgADPhwAAz4eAAM+IAAjDnsBwx8gACMOewHDHyAAIw57AcMfAAADPgIAAz4EAAM+BgADPggAAz4KAAM+DAADPg4AAz4QAAM+EgADPhQAAz4WAAM+GAADPhoAAz4cAAM+HgADPiAAAz4iAAM+JAADPiYAAz4oAAM+KgADPiwAAz4uAAM+GACITgAAAA4AACAOAAAoDgAAMA4AADgOAAAADkAACA5AABAOQAAYDkAAIA5IACATg==""#,
-        vg_triple_des_encrypt_block = sym super::triple_des::vg_triple_des_encrypt_block::vg_triple_des_encrypt_block,
+        vg_triple_des_block = sym super::triple_des::vg_triple_des_block::vg_triple_des_block,
     )
 }
 
@@ -91,13 +91,13 @@ bne %cr0, 29b
 .base64 "AAA+KA=="
 beq %cr0, 210f
 211:
-.base64 "AAAfgQAEBZEEAB+BBAQFkQAEhTg="
-bl {vg_triple_des_decrypt_block}
+.base64 "AAAfgQAEBZEEAB+BBAQFkQAEhTh4AcA4"
+bl {vg_triple_des_block}
 .base64 "AAQFgSAGJYF4Sgh9AAQFkQQEBYEkBiWBeEoIfQQEBZEAAB+BIAYFkQQAH4EkBgWRAAQFgQAAH5EEBAWBBAAfkQgA/zv//947AAA+KA=="
 bne %cr0, 211b
 210:
 .base64 "eOu/fyAGBYEAAB+RJAYFgQQAH5EABqXrCAbF6xAG5esYBgXopgMIfCAAgTkAAAA4AAAM+AgADPgQAAz4GAAM+CAADPgoAAz4MAAM+DgADPhAAAz4SAAM+FAADPhYAAz4YAAM+GgADPhwAAz4eAAM+IAAjDnsBwx8gACMOewHDHyAAIw57AcMfIAAjDnsBwx8gACMOewHDHyAAIw57AcMfIAAjDnsBwx8gACMOewHDHyAAIw57AcMfIAAjDnsBwx8gACMOewHDHwAAAz4CAAM+BAADPgYAAz4IAAM+CgADPgwAAz4OAAM+EAADPhIAAz4UAAM+FgADPhgAAz4aAAM+HAADPh4AAz4gAAM+IgADPiQAAz4mAAM+KAADPioAAz4sAAM+LgADPhgBiE4AAAAOAAAYDgAAIA4AACgOAAAwDgAAOA4AAAAOQAAIDkAAEA5AABgOQAAgDkgAIBO""#,
         vg_triple_des_ecb64_decrypt = sym super::triple_des::vg_triple_des_ecb64_decrypt::vg_triple_des_ecb64_decrypt,
-        vg_triple_des_decrypt_block = sym super::triple_des::vg_triple_des_decrypt_block::vg_triple_des_decrypt_block,
+        vg_triple_des_block = sym super::triple_des::vg_triple_des_block::vg_triple_des_block,
     )
 }

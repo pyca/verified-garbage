@@ -30,7 +30,8 @@ vg_triple_des_cfb8_encrypt:
 	lwz %r8, 556(%r5)
 	stw %r8, 516(%r5)
 	addi %r4, %r5, 512
-	bl {vg_triple_des_encrypt_block}
+	li %r6, 0
+	bl {vg_triple_des_block}
 	lbz %r8, 0(%r31)
 	lbz %r9, 512(%r5)
 	xor %r8, %r8, %r9
@@ -153,7 +154,8 @@ vg_triple_des_cfb8_decrypt:
 	lwz %r8, 556(%r5)
 	stw %r8, 516(%r5)
 	addi %r4, %r5, 512
-	bl {vg_triple_des_encrypt_block}
+	li %r6, 0
+	bl {vg_triple_des_block}
 	lbz %r8, 553(%r5)
 	stb %r8, 552(%r5)
 	lbz %r8, 554(%r5)

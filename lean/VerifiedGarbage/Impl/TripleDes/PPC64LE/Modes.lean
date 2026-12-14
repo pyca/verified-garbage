@@ -8,8 +8,8 @@ public import VerifiedGarbage.Impl.TripleDes.PPC64LE.Bitsliced
 /-!
 # Triple DES's modes on PPC64LE
 
-`dirCore d`: the verified block function of the direction `d`, called one
-block at a time, as a core for the modes (`Impl/Modes/PPC64LE/Seq.lean`).
+`dirCore d`: the verified block function, called with the direction `d`
+one block at a time, as a core for the modes (`Impl/Modes/PPC64LE/Seq.lean`).
 Its slots: the block function's 512-byte working space (slots 0 to 63, at
 `sb`, which is `r5`, the block function's working-space argument) and the
 buffer's one block (slot 64). `crypt` points `r4` at the buffer and calls
@@ -81,7 +81,7 @@ def wideCore (d : Direction) : Modes.PPC64LE.Core where
   G := 64
   bw := 2
 
-/-- The block function of the direction `d` on the wide core's first block. -/
+/-- The block function in the direction `d` on the wide core's first block. -/
 def wideOne (d : Direction) : Prog isa := .seq (.block [.addi .r4 sb (8 * wideBuf)]) (Ecb.blockCall d)
 
 /-- The groups of the wide modes, `2 ^ lg` blocks for each `lg` in turn. -/

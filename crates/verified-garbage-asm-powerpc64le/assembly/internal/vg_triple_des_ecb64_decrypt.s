@@ -197,11 +197,14 @@ vg_triple_des_ecb64_decrypt:
 	std %r0, 504(%r10)
 	bl {vg_triple_des_transpose}
 	addi %r3, %r7, 376
-	bl {vg_triple_des_pass_decrypt}
+	addi %r30, %r11, -7
+	bl {vg_triple_des_pass}
 	addi %r3, %r7, 128
-	bl {vg_triple_des_pass_encrypt}
+	li %r30, 8
+	bl {vg_triple_des_pass}
 	addi %r3, %r7, 120
-	bl {vg_triple_des_pass_decrypt}
+	addi %r30, %r11, -7
+	bl {vg_triple_des_pass}
 	bl {vg_triple_des_transpose}
 	ld %r0, 0(%r10)
 	std %r0, 0(%r4)

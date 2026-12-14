@@ -504,7 +504,8 @@ theorem feistel_ok (s : State) (h : FeiReady s) (l r : BitVec 32)
 /-! ## The round -/
 
 /-- The registers the half swap keeps. -/
-def roundOuterKept : List Reg := [.r2, .r3, .r4, .r5, .r16, .r17, .r18, .r19, .r29, .r30, .r31]
+def roundOuterKept : List Reg :=
+  [.r2, .r3, .r4, .r5, .r16, .r17, .r18, .r19, .r26, .r27, .r29, .r30, .r31]
 
 theorem swapHalves_ok (s : State) :
     ∃ s', runBlock isa swapHalves s = some s' ∧
@@ -569,7 +570,7 @@ namespace VG.Proof.TripleDes.PPC64LE
 open VG VG.PPC64LE VG.PPC64LE.StraightK VG.Impl.TripleDes.PPC64LE
 
 /-- The registers a round and the step to the next keep. -/
-def roundStepKept : List Reg := [.r2, .r3, .r4, .r5, .r18, .r19, .r29, .r30, .r31]
+def roundStepKept : List Reg := [.r2, .r3, .r4, .r5, .r18, .r19, .r26, .r27, .r29, .r30, .r31]
 
 theorem countDown_rules : ∀ n < 17, 1 ≤ n →
     (BitVec.ofNat 64 n - 1 = BitVec.ofNat 64 (n - 1)) ∧
@@ -787,43 +788,89 @@ open VG.Spec.TripleDes (Direction)
 def passOffset (component : Nat) (direction : Direction) : Nat :=
   128 * component + if direction = .encrypt then 0 else 120
 
-theorem passOffset_bound : ∀ c < 3, ∀ d : Direction, passOffset c d < 2 ^ 15 := by
-  intro c hc d
-  cases d <;> simp only [passOffset, reduceCtorEq, ite_true, ite_false] <;> omega_using [hc]
+/-- What `dirSetup` leaves: the first pass's first key in `r26` and its step in `r27`. -/
+theorem dirSetup_ok (d : Direction) (s : State) (h6 : s.gpr .r6 = BitVec.ofNat 64 (dirOff d)) :
+    ∃ s', runBlock isa dirSetup s = some s' ∧
+      s'.gpr .r26 = s.gpr .r3 + BitVec.ofNat 64 (dirOff d) ∧ s'.gpr .r27 = stepVal d ∧
+      s'.mem = s.mem ∧ s'.rd = s.rd ∧ s'.wr = s.wr ∧
+      (∀ r, r ≠ .r26 → r ≠ .r27 → r ≠ .r28 → s'.gpr r = s.gpr r) := by
+  let s₁ := s.write .r26 (s.gpr .r3 + s.gpr .r6)
+  let s₂ := s₁.write .r28 (s₁.gpr .r6 >>> 8)
+  let s₃ := s₂.write .r28 (s₂.gpr .r28 <<< 4)
+  let s₄ := s₃.write .r27 (BitVec.ofNat 64 8)
+  let s₅ := s₄.write .r27 (s₄.gpr .r27 - s₄.gpr .r28)
+  refine ⟨s₅, ?_, ?_, ?_, rfl, rfl, rfl, ?_⟩
+  · rw [dirSetup, runBlock_cons, exec_add, runStep_some, runBlock_cons, exec_lsr_d (by decide),
+      runStep_some, runBlock_cons, exec_lsl (by decide), runStep_some, runBlock_cons, imm,
+      exec_li (by decide), runStep_some, runBlock_cons, exec_sub, runStep_some, runBlock_nil]
+  · simp only [s₅, s₄, s₃, s₂, s₁, gpr_write, reduceCtorEq, ite_true, ite_false, h6]
+  · simp only [s₅, s₄, s₃, s₂, s₁, gpr_write, reduceCtorEq, ite_true, ite_false, h6]
+    cases d <;> decide
+  · intro r h26 h27 h28
+    simp only [s₅, s₄, s₃, s₂, s₁, gpr_write, h26, h27, h28, ite_false]
 
-theorem passStart_ok (component : Nat) (hc : component < 3) (direction : Direction)
-    (s : State) :
-    ∃ s', runBlock isa (passStart component direction) s = some s' ∧
-      s'.gpr .r17 = s.gpr .r3 + BitVec.ofNat 64 (passOffset component direction) ∧
+/-- Each pass's start from `dirSetup`'s first key and step: the first key and step of the
+pass with `p` passes left. -/
+theorem passStart_ok (d : Direction) {p : Nat} (hp : 1 ≤ p ∧ p ≤ 3) (s : State)
+    (h26 : s.gpr .r26 = s.gpr .r3 + BitVec.ofNat 64 (dirOff d)) (h27 : s.gpr .r27 = stepVal d) :
+    ∃ s', runBlock isa (passStart p) s = some s' ∧
+      s'.gpr .r17 = s.gpr .r3 + BitVec.ofNat 64 (passOffset (passOf d p).1 (passOf d p).2) ∧
       s'.gpr .r16 = BitVec.ofNat 64 16 ∧ s'.mem = s.mem ∧
-      s'.gpr .r18 = stepVal direction ∧
+      s'.gpr .r18 = stepVal (passOf d p).2 ∧
       s'.rd = s.rd ∧ s'.wr = s.wr ∧
-      (∀ r, r ≠ .r16 → r ≠ .r17 → r ≠ .r18 → s'.gpr r = s.gpr r) := by
-  have hb := passOffset_bound component hc direction
-  let s₁ := s.write .r17 (s.gpr .r3 + BitVec.ofNat 64 (passOffset component direction))
-  let s₂ := s₁.write .r16 (BitVec.ofNat 64 16)
-  let s₃ := s₂.write .r18 (BitVec.ofNat 64 0)
-  let s₄ := s₃.write .r18 (stepVal direction)
-  have e₄ : exec (if direction = .encrypt then .addi .r18 .r18 8 else .subi .r18 .r18 8) s₃ =
-      some s₄ := by
-    cases direction
-    · rw [ite_eq_left rfl, exec_addi (by decide) (by decide)]
-      simp only [s₄, s₃, gpr_write, ite_true, stepVal]
-      rfl
-    · rw [ite_eq_right (by decide), exec_subi (by decide) (by decide)]
-      simp only [s₄, s₃, gpr_write, ite_true, stepVal, reduceCtorEq, ite_false]
-      rfl
-  refine ⟨s₄, ?_, ?_, ?_, rfl, ?_, rfl, rfl, ?_⟩
-  · rw [passStart, runBlock_cons, show (128 * component + if direction = .encrypt then 0 else 120)
-        = passOffset component direction from rfl,
-      exec_addi (by decide) hb, runStep_some, runBlock_cons, imm, exec_li (by decide),
-      runStep_some, runBlock_cons, imm, exec_li (by decide), runStep_some, runBlock_cons, e₄,
-      runStep_some, runBlock_nil]
-  · simp only [s₄, s₃, s₂, s₁, gpr_write, reduceCtorEq, ite_true, ite_false]
-  · simp only [s₄, s₃, s₂, s₁, gpr_write, reduceCtorEq, ite_true, ite_false]
-  · simp only [s₄, gpr_write, ite_true]
-  · intro r h16 h17 h18
-    simp only [s₄, s₃, s₂, s₁, gpr_write, h16, h17, h18, ite_false]
+      (∀ r, r ≠ .r16 → r ≠ .r17 → r ≠ .r18 → r ≠ .r20 → s'.gpr r = s.gpr r) := by
+  have hp' : p = 1 ∨ p = 2 ∨ p = 3 := by omega_using [hp]
+  rcases hp' with rfl | rfl | rfl
+  · let s₁ := s.write .r20 (s.gpr .r27 <<< 5)
+    let s₂ := s₁.write .r17 (s₁.gpr .r26 + s₁.gpr .r20)
+    let s₃ := s₂.write .r18 (s₂.gpr .r27 ||| s₂.gpr .r27)
+    let s₄ := s₃.write .r16 (BitVec.ofNat 64 16)
+    refine ⟨s₄, ?_, ?_, ?_, rfl, ?_, rfl, rfl, ?_⟩
+    · rw [show passStart 1 = [.lsl .r20 .r27 5, .add .r17 .r26 .r20, rr .r18 .r27, imm .r16 16] from rfl,
+        rr, imm, runBlock_cons, exec_lsl (by decide), runStep_some, runBlock_cons, exec_add,
+        runStep_some, runBlock_cons, exec_logic, runStep_some, runBlock_cons, exec_li (by decide),
+        runStep_some, runBlock_nil]
+    · simp only [s₄, s₃, s₂, s₁, gpr_write, reduceCtorEq, ite_true, ite_false, h26, h27,
+        BitVec.add_assoc]
+      exact congrArg (s.gpr .r3 + ·) (by cases d <;> decide)
+    · simp only [s₄, gpr_write, ite_true]
+    · simp only [s₄, s₃, s₂, s₁, gpr_write, reduceCtorEq, ite_true, ite_false, h27, BitVec.or_self]
+      cases d <;> rfl
+    · intro r h16 h17 h18 h20
+      simp only [s₄, s₃, s₂, s₁, gpr_write, h16, h17, h18, h20, ite_false]
+  · let s₁ := s.write .r20 (s.gpr .r27 <<< 5)
+    let s₂ := s₁.write .r18 (s₁.gpr .r20 - s₁.gpr .r27)
+    let s₃ := s₂.write .r17 (s₂.gpr .r26 + s₂.gpr .r18)
+    let s₄ := s₃.write .r18 (s₃.gpr .r18 - s₃.gpr .r20)
+    let s₅ := s₄.write .r16 (BitVec.ofNat 64 16)
+    refine ⟨s₅, ?_, ?_, ?_, rfl, ?_, rfl, rfl, ?_⟩
+    · rw [show passStart 2 = [.lsl .r20 .r27 5, .sub .r18 .r20 .r27, .add .r17 .r26 .r18,
+          .sub .r18 .r18 .r20, imm .r16 16] from rfl,
+        imm, runBlock_cons, exec_lsl (by decide), runStep_some, runBlock_cons, exec_sub,
+        runStep_some, runBlock_cons, exec_add, runStep_some, runBlock_cons, exec_sub, runStep_some,
+        runBlock_cons, exec_li (by decide), runStep_some, runBlock_nil]
+    · simp only [s₅, s₄, s₃, s₂, s₁, gpr_write, reduceCtorEq, ite_true, ite_false, h26, h27,
+        BitVec.add_assoc]
+      exact congrArg (s.gpr .r3 + ·) (by cases d <;> decide)
+    · simp only [s₅, gpr_write, ite_true]
+    · simp only [s₅, s₄, s₃, s₂, s₁, gpr_write, reduceCtorEq, ite_true, ite_false, h27]
+      cases d <;> decide
+    · intro r h16 h17 h18 h20
+      simp only [s₅, s₄, s₃, s₂, s₁, gpr_write, h16, h17, h18, h20, ite_false]
+  · let s₁ := s.write .r17 (s.gpr .r26 ||| s.gpr .r26)
+    let s₂ := s₁.write .r18 (s₁.gpr .r27 ||| s₁.gpr .r27)
+    let s₃ := s₂.write .r16 (BitVec.ofNat 64 16)
+    refine ⟨s₃, ?_, ?_, ?_, rfl, ?_, rfl, rfl, ?_⟩
+    · rw [show passStart 3 = [rr .r17 .r26, rr .r18 .r27, imm .r16 16] from rfl,
+        rr, rr, imm, runBlock_cons, exec_logic, runStep_some, runBlock_cons, exec_logic,
+        runStep_some, runBlock_cons, exec_li (by decide), runStep_some, runBlock_nil]
+    · simp only [s₃, s₂, s₁, gpr_write, reduceCtorEq, ite_true, ite_false, h26, BitVec.or_self]
+      exact congrArg (s.gpr .r3 + ·) (by cases d <;> decide)
+    · simp only [s₃, gpr_write, ite_true]
+    · simp only [s₃, s₂, s₁, gpr_write, reduceCtorEq, ite_true, ite_false, h27, BitVec.or_self]
+      cases d <;> rfl
+    · intro r h16 h17 h18 _
+      simp only [s₃, s₂, s₁, gpr_write, h16, h17, h18, ite_false]
 
 end VG.Proof.TripleDes.PPC64LE
 
@@ -861,20 +908,22 @@ theorem subi_zero (x : BitVec 64) (p k : Nat) (hx : x = BitVec.ofNat 64 p) (hp :
     rcases k with _ | _ | _ | _ | k <;> first | omega | decide
 
 theorem select_ok (d : Direction) {p : Nat} (hp : 1 ≤ p ∧ p ≤ 3) (s : State)
-    (hpasses : s.gpr .r19 = BitVec.ofNat 64 p) :
-    WP isa (passSelect d) s (StartPost (passOf d p).1 (passOf d p).2 s) := by
+    (hpasses : s.gpr .r19 = BitVec.ofNat 64 p)
+    (h26 : s.gpr .r26 = s.gpr .r3 + BitVec.ofNat 64 (dirOff d)) (h27 : s.gpr .r27 = stepVal d) :
+    WP isa passSelect s (StartPost (passOf d p).1 (passOf d p).2 s) := by
   have branch : ∀ (t : State) (q : Nat), q = p → t.mem = s.mem → t.rd = s.rd →
       t.wr = s.wr → (∀ r, r ≠ .r20 → t.gpr r = s.gpr r) →
-      WP isa (.block (passStart (passOf d q).1 (passOf d q).2)) t
+      WP isa (.block (passStart q)) t
         (StartPost (passOf d p).1 (passOf d p).2 s) := by
     intro t q hq hm hrd hwr hg
     subst hq
-    obtain ⟨u, run, ptr, count, mem, step, rd, wr, regs⟩ := passStart_ok (passOf d q).1
-      (passOf_lt d q) (passOf d q).2 t
+    obtain ⟨u, run, ptr, count, mem, step, rd, wr, regs⟩ := passStart_ok d hp t
+      (by rw [hg .r26 (by decide), hg .r3 (by decide)]; exact h26)
+      (by rw [hg .r27 (by decide)]; exact h27)
     refine WP.of_runBlock ⟨u, run, ?_, count, mem.trans hm, step, rd.trans hrd, wr.trans hwr, ?_⟩
     · rw [ptr, hg .r3 (by decide)]
     · intro r h16 h17 h18 h20
-      exact (regs r h16 h17 h18).trans (hg r h20)
+      exact (regs r h16 h17 h18 h20).trans (hg r h20)
   let t₁ := s.write .r20 (s.gpr .r19 - BitVec.ofNat 64 3)
   have hg₁ : ∀ r, r ≠ .r20 → t₁.gpr r = s.gpr r := fun r h => gpr_write_of_ne _ _ h
   apply WP.seq
@@ -907,7 +956,7 @@ theorem select_ok (d : Direction) {p : Nat} (hp : 1 ≤ p ∧ p ≤ 3) (s : Stat
       exact branch t₂ 1 (by omega_using [hp, hp3, hp2]) rfl rfl rfl hg₂
 
 /-- The registers a pass keeps. -/
-def passKept : List Reg := [.r2, .r3, .r4, .r5, .r29, .r30, .r31]
+def passKept : List Reg := [.r2, .r3, .r4, .r5, .r26, .r27, .r29, .r30, .r31]
 
 structure PassPost (keys : DesSchedule) (direction : Direction)
     (origin : State) (v : BitVec 32 × BitVec 32) (n : Nat) (s : State) : Prop where
@@ -935,15 +984,17 @@ theorem pass_ok (d : Direction) {p : Nat} (hp : 1 ≤ p ∧ p ≤ 3)
     (hok : Ok scratchCfg origin) (hc : ConstsAt origin)
     (hl : origin.gpr .r14 = v.1.setWidth 64) (hr : origin.gpr .r15 = v.2.setWidth 64)
     (hpasses : origin.gpr .r19 = BitVec.ofNat 64 p)
+    (h26 : origin.gpr .r26 = origin.gpr .r3 + BitVec.ofNat 64 (dirOff d))
+    (h27 : origin.gpr .r27 = stepVal d)
     (hptr : origin.gpr .r3 + BitVec.ofNat 64 (passOffset (passOf d p).1 (passOf d p).2) =
       keyAddr base (passOf d p).2 0)
     (hread : ∀ j < 16, InRegions (origin.rd ++ origin.wr) (keyAddr base (passOf d p).2 j) 8)
     (hsep : ∀ j < 16, (⟨keyAddr base (passOf d p).2 j, 8⟩ : Region).Disjoint (spillRegion origin))
     (hkeys : ∀ j < 16, (origin.mem.readW (keyAddr base (passOf d p).2 j) 64).setWidth 48 =
       roundKey keys (passOf d p).2 j) :
-    WP isa (pass d) origin (PassPost keys (passOf d p).2 origin v p) := by
+    WP isa pass origin (PassPost keys (passOf d p).2 origin v p) := by
   apply WP.seq
-  refine WP.mono (select_ok d hp origin hpasses) fun s hs => ?_
+  refine WP.mono (select_ok d hp origin hpasses h26 h27) fun s hs => ?_
   generalize (passOf d p).2 = dir at hs hptr hread hsep hkeys ⊢
   have hbase : s.gpr .r5 = origin.gpr .r5 := hs.regs .r5 (by decide) (by decide) (by decide)
     (by decide)
@@ -1101,8 +1152,9 @@ theorem Stable.trans {s t u : State} (hs : Stable s t) (ht : Stable t u) : Stabl
 theorem pass_word_ok (keys : Nat → DesSchedule) (base : Addr) (s : State) (x : BitVec 64)
     (d : Direction) {p : Nat} (hp : 1 ≤ p ∧ p ≤ 3)
     (hready : Ready keys base s) (hword : WordState x s)
-    (hpasses : s.gpr .r19 = BitVec.ofNat 64 p) :
-    WP isa (pass d) s (fun t =>
+    (hpasses : s.gpr .r19 = BitVec.ofNat 64 p)
+    (h26 : s.gpr .r26 = s.gpr .r3 + BitVec.ofNat 64 (dirOff d)) (h27 : s.gpr .r27 = stepVal d) :
+    WP isa pass s (fun t =>
       WordState (VG.Proof.TripleDes.desCore (keys (passOf d p).1) (passOf d p).2 x) t ∧
       Ready keys base t ∧ Stable s t ∧
       t.gpr .r19 = BitVec.ofNat 64 (p - 1) ∧
@@ -1114,7 +1166,7 @@ theorem pass_word_ok (keys : Nat → DesSchedule) (base : Addr) (s : State) (x :
     exact passPointer base _ _
   apply WP.mono (pass_ok d hp (keys (passOf d p).1) (componentBase base (passOf d p).1) s
     ((x >>> 32).setWidth 32, x.setWidth 32) hready.scratch hready.consts hword.left hword.right
-    hpasses hptr (hready.read _ hc _) (hready.separate _ hc _) (hready.values _ hc _))
+    hpasses h26 h27 hptr (hready.read _ hc _) (hready.separate _ hc _) (hready.values _ hc _))
   intro t ht
   exact ⟨ht.wordState,
     hready.congr (ht.regs .r5 (by decide)) (ht.regs .r3 (by decide)) ht.rd ht.wr ht.frame,
@@ -1286,6 +1338,11 @@ open VG VG.PPC64LE VG.Impl.TripleDes.PPC64LE
 /-- The registers the block's load and store keep. -/
 def loadKept : List Reg := passKept
 
+/-- The registers the block keeps, all through: `passKept` but `dirSetup`'s. -/
+def argKept : List Reg := [.r2, .r3, .r4, .r5, .r29, .r30, .r31]
+
+theorem argKept_sub : ∀ q ∈ argKept, q ∈ loadKept := by decide
+
 theorem readData_ok (s : State)
     (hread : InRegions (s.rd ++ s.wr) (s.gpr .r4) 8) :
     ∃ s', runBlock isa [.li .r6 0, .loadRev .d .r7 .r4 .r6] s = some s' ∧
@@ -1423,15 +1480,18 @@ structure HeadPre (keys : Nat → DesSchedule) (base : Addr) (s : State) : Prop 
   values : ∀ c < 3, ∀ d : Direction, ∀ j < 16,
     (s.mem.readW (keyAddr (componentBase base c) d j) 64).setWidth 48 = roundKey (keys c) d j
 
-structure HeadPost (keys : Nat → DesSchedule) (base : Addr) (original s : State) : Prop where
+structure HeadPost (keys : Nat → DesSchedule) (base : Addr) (d : Direction) (original s : State) :
+    Prop where
   word : WordState (Spec.TripleDes.permute Spec.TripleDes.ip
     (Spec.TripleDes.decodeBlock (Spec.TripleDes.blockAt original.mem (original.gpr .r4)))) s
   ready : Ready keys base s
   saved : Saved original s
   rd : s.rd = original.rd
   wr : s.wr = original.wr
-  regs : ∀ q ∈ loadKept, s.gpr q = original.gpr q
+  regs : ∀ q ∈ argKept, s.gpr q = original.gpr q
   frame : Frame [saveRegion original] original.mem s.mem
+  dirBase : s.gpr .r26 = original.gpr .r3 + BitVec.ofNat 64 (dirOff d)
+  dirStep : s.gpr .r27 = stepVal d
 
 /-! ## The constants -/
 
@@ -1569,34 +1629,49 @@ theorem ready_afterSave {keys : Nat → DesSchedule} {base : Addr} {s t : State}
       (by decide)
     exact (congrArg (BitVec.setWidth 48) hmem).trans (hp.values c hc d j hj)
 
-theorem blockHead_ok (keys : Nat → DesSchedule) (base : Addr) (s : State)
-    (hp : HeadPre keys base s) :
-    WP isa (.block (blockSave ++ storeConsts roundConsts constOff ++ blockLoad)) s
-      (HeadPost keys base s) := by
-  rw [WP.block_append_iff, WP.block_append_iff]
+theorem blockHead_ok (keys : Nat → DesSchedule) (base : Addr) (d : Direction) (s : State)
+    (hp : HeadPre keys base s) (h6 : s.gpr .r6 = BitVec.ofNat 64 (dirOff d)) :
+    WP isa (.block (blockSave ++ dirSetup ++ storeConsts roundConsts constOff ++ blockLoad)) s
+      (HeadPost keys base d s) := by
+  rw [WP.block_append_iff, WP.block_append_iff, WP.block_append_iff]
   apply WP.mono (blockSave_ok s fun i hi => hp.saveWrite i (by omega_using [hi]))
-  intro s₁ hs₁
-  have hb₁ : s₁.gpr .r5 = s.gpr .r5 := congrFun hs₁.gpr .r5
+  intro s₀ hs₀
+  obtain ⟨s₁, run₁, b₁, st₁, m₁, rd₁₀, wr₁₀, g₁⟩ :=
+    dirSetup_ok d s₀ (by rw [congrFun hs₀.gpr .r6]; exact h6)
+  refine WP.of_runBlock ⟨s₁, run₁, ?_⟩
+  have gs₁ : ∀ r, r ≠ .r26 → r ≠ .r27 → r ≠ .r28 → s₁.gpr r = s.gpr r := fun r a b c =>
+    (g₁ r a b c).trans (congrFun hs₀.gpr r)
+  have hb₁ : s₁.gpr .r5 = s.gpr .r5 := gs₁ _ (by decide) (by decide) (by decide)
+  have rd₁ : s₁.rd = s.rd := rd₁₀.trans hs₀.rd
+  have wr₁ : s₁.wr = s.wr := wr₁₀.trans hs₀.wr
+  have saved₁ : Saved s s₁ := fun i hi => by
+    rw [m₁, g₁ _ (by decide) (by decide) (by decide)]; exact hs₀.saved i hi
+  have frame₁ : Frame [⟨s.gpr .r5, 120⟩] s.mem s₁.mem := by rw [m₁]; exact hs₀.frame
+  have base₁ : s₁.gpr .r26 = s.gpr .r3 + BitVec.ofNat 64 (dirOff d) := by
+    rw [b₁, congrFun hs₀.gpr .r3]
   refine storeConsts_wp roundConsts constOff s₁ _ (by decide) (by rw [roundConsts_length]; decide)
     (fun c hc => by
-      rw [hs₁.wr, hb₁, show constOff + 8 * c = 8 * (15 + c) by unfold constOff; omega_using []]
+      rw [wr₁, hb₁, show constOff + 8 * c = 8 * (15 + c) by unfold constOff; omega_using []]
       exact hp.saveWrite _ (by rw [roundConsts_length] at hc; omega_using [hc])) ?_
   intro s₂ m₂ rd₂ wr₂ g₂
   have hb₂ : s₂.gpr .r5 = s₁.gpr .r5 := g₂ _ (by decide)
   have hframe₂ : Frame [saveRegion s] s.mem s₂.mem := by
-    refine hs₁.frame.sub (fun r hr => ?_) |>.trans ?_
+    refine frame₁.sub (fun r hr => ?_) |>.trans ?_
     · obtain rfl := List.mem_singleton.mp hr
       exact ⟨_, List.mem_singleton_self _, Region.sub_prefix (by decide)⟩
     · rw [m₂, show saveRegion s = saveRegion s₁ by simp only [saveRegion, hb₁]]
       exact consts_frame s₁
-  have hready := ready_afterSave hp (hb₂.trans hb₁) ((g₂ _ (by decide)).trans (congrFun hs₁.gpr .r3))
-    (rd₂.trans hs₁.rd) (wr₂.trans hs₁.wr) (consts_ready hb₂ m₂) hframe₂
-  have hsaved₂ := consts_saved hs₁.saved hb₂ m₂
+  have hready := ready_afterSave hp (hb₂.trans hb₁)
+    ((g₂ _ (by decide)).trans (gs₁ _ (by decide) (by decide) (by decide)))
+    (rd₂.trans rd₁) (wr₂.trans wr₁) (consts_ready hb₂ m₂) hframe₂
+  have hsaved₂ := consts_saved saved₁ hb₂ m₂
+  have r4₂ : s₂.gpr .r4 = s.gpr .r4 :=
+    (g₂ _ (by decide)).trans (gs₁ _ (by decide) (by decide) (by decide))
   have hread₂ : InRegions (s₂.rd ++ s₂.wr) (s₂.gpr .r4) 8 := by
-    rw [rd₂, wr₂, hs₁.rd, hs₁.wr, g₂ _ (by decide), hs₁.gpr]; exact hp.dataRead
+    rw [rd₂, wr₂, rd₁, wr₁, r4₂]; exact hp.dataRead
   have hdata : Spec.TripleDes.blockAt s₂.mem (s₂.gpr .r4) =
       Spec.TripleDes.blockAt s.mem (s.gpr .r4) := by
-    rw [g₂ _ (by decide), hs₁.gpr]
+    rw [r4₂]
     exact VG.Proof.TripleDes.blockAt_eq_of_frame _ hframe₂
       (fun q hq => by obtain rfl := List.mem_singleton.mp hq; exact hp.dataSeparate)
   obtain ⟨s₃, run₃, left₃, right₃, mem₃, rd₃, wr₃, regs₃⟩ := blockLoad_ok s₂ hread₂
@@ -1606,16 +1681,18 @@ theorem blockHead_ok (keys : Nat → DesSchedule) (base : Addr) (s : State)
     (Spec.TripleDes.decodeBlock b)) hdata
   apply WP.of_runBlock
   refine ⟨s₃, run₃, ?_, hready.congr (regs₃ .r5 (by decide)) (regs₃ .r3 (by decide)) rd₃ wr₃ hframe,
-    ?_, rd₃.trans (rd₂.trans hs₁.rd), wr₃.trans (wr₂.trans hs₁.wr), ?_, ?_⟩
+    ?_, rd₃.trans (rd₂.trans rd₁), wr₃.trans (wr₂.trans wr₁), ?_, ?_, ?_, ?_⟩
   · exact ⟨left₃.trans (congrArg (fun x : BitVec 64 => ((x >>> 32).setWidth 32).setWidth 64) hinput),
       right₃.trans (congrArg (fun x : BitVec 64 => (x.setWidth 32).setWidth 64) hinput)⟩
   · intro i hi
     rw [regs₃ .r5 (by decide), mem₃]
     exact hsaved₂ i hi
   · intro q hq
-    have hne : q ≠ .r6 := by revert hq; decide +revert
-    exact (regs₃ q hq).trans ((g₂ q hne).trans (congrFun hs₁.gpr q))
+    have hne : q ≠ .r6 ∧ q ≠ .r26 ∧ q ≠ .r27 ∧ q ≠ .r28 := by revert hq; decide +revert
+    exact (regs₃ q (argKept_sub q hq)).trans ((g₂ q hne.1).trans (gs₁ q hne.2.1 hne.2.2.1 hne.2.2.2))
   · rw [mem₃]; exact hframe₂
+  · rw [regs₃ .r26 (by decide), g₂ _ (by decide)]; exact base₁
+  · rw [regs₃ .r27 (by decide), g₂ _ (by decide)]; exact st₁
 
 end VG.Proof.TripleDes.PPC64LE
 
@@ -1662,8 +1739,10 @@ structure BodyInv (keys : Nat → DesSchedule) (base : Addr) (direction : Direct
   stable : Stable origin s
 
 theorem blockBody_ok (keys : Nat → DesSchedule) (base : Addr) (s : State) (x : BitVec 64)
-    (direction : Direction) (hready : Ready keys base s) (hword : WordState x s) :
-    WP isa (blockBody direction) s
+    (direction : Direction) (hready : Ready keys base s) (hword : WordState x s)
+    (h26 : s.gpr .r26 = s.gpr .r3 + BitVec.ofNat 64 (dirOff direction))
+    (h27 : s.gpr .r27 = stepVal direction) :
+    WP isa blockBody s
       (fun t => WordState (blockCore keys direction x) t ∧ Ready keys base t ∧ Stable s t) := by
   let s₁ := s.write .r19 (BitVec.ofNat 64 3)
   have hregs : ∀ r, r ≠ .r19 → s₁.gpr r = s.gpr r := fun r h => gpr_write_of_ne _ _ h
@@ -1677,7 +1756,9 @@ theorem blockBody_ok (keys : Nat → DesSchedule) (base : Addr) (s : State) (x :
     ⟨by decide, by decide, gpr_write_self _ _ _, ?_,
       hready.congr (hregs .r5 (by decide)) (hregs .r3 (by decide)) rfl rfl hframe, hstable⟩
   · rintro m t ⟨hpos, hle, hpasses, hw, hr, hst⟩
-    refine WP.mono (pass_word_ok keys base t _ direction ⟨hpos, hle⟩ hr hw hpasses)
+    refine WP.mono (pass_word_ok keys base t _ direction ⟨hpos, hle⟩ hr hw hpasses
+      (by rw [hst.regs .r26 (by decide), hst.regs .r3 (by decide)]; exact h26)
+      (by rw [hst.regs .r27 (by decide)]; exact h27))
       fun u ⟨hwu, hru, hsu, hpu, hzu⟩ => ?_
     have hdone : desCore (keys (passOf direction m).1) (passOf direction m).2
         (passesDone keys direction x (3 - m)) = passesDone keys direction x (3 - (m - 1)) := by
@@ -1810,7 +1891,7 @@ structure TailPost (original origin : State) (x : BitVec 64) (s : State) : Prop 
   saved : ∀ r ∈ savedRegs, s.gpr r = original.gpr r
   rd : s.rd = origin.rd
   wr : s.wr = origin.wr
-  regs : ∀ q ∈ loadKept, s.gpr q = origin.gpr q
+  regs : ∀ q ∈ argKept, s.gpr q = origin.gpr q
   frame : Frame [⟨origin.gpr .r4, 8⟩] origin.mem s.mem
 
 theorem blockTail_ok (original s : State) (x : BitVec 64)
@@ -1839,10 +1920,10 @@ theorem blockTail_ok (original s : State) (x : BitVec 64)
   refine ⟨s₁, run₁, ?_⟩
   apply WP.mono (blockRestore_ok original s₁ saved₁ savedRead₁)
   intro s₂ hs₂
-  have hregs₂ : ∀ q ∈ loadKept, s₂.gpr q = s.gpr q := by
+  have hregs₂ : ∀ q ∈ argKept, s₂.gpr q = s.gpr q := by
     intro q hq
     have hn : q ∉ savedRegs := by revert hq; cases q <;> decide
-    exact (hs₂.keep.gpr hn).trans (regs₁ q hq)
+    exact (hs₂.keep.gpr hn).trans (regs₁ q (argKept_sub q hq))
   refine ⟨?_, hs₂.saved, hs₂.keep.2.1.trans rd₁, hs₂.keep.2.2.trans wr₁, hregs₂, ?_⟩
   · rw [hs₂.mem, mem₁, VG.Proof.TripleDes.halves_append x]
     exact blockAt_writeW s.mem (s.gpr .r4) (Spec.TripleDes.permute Spec.TripleDes.fp x)
@@ -1885,22 +1966,23 @@ structure BlockPost (keys : Schedule) (direction : Direction) (original s : Stat
   saved : ∀ r ∈ savedRegs, s.gpr r = original.gpr r
   rd : s.rd = original.rd
   wr : s.wr = original.wr
-  regs : ∀ q ∈ loadKept, s.gpr q = original.gpr q
+  regs : ∀ q ∈ argKept, s.gpr q = original.gpr q
   frame : Frame (blockRegions original) original.mem s.mem
 
 theorem block_ok (keys : Schedule) (base : Addr) (direction : Direction) (s : State)
     (hp : HeadPre (Spec.TripleDes.componentSchedule keys) base s)
-    (hwrite : InRegions s.wr (s.gpr .r4) 8) :
-    WP isa (block direction) s (BlockPost keys direction s) := by
+    (hwrite : InRegions s.wr (s.gpr .r4) 8) (h6 : s.gpr .r6 = BitVec.ofNat 64 (dirOff direction)) :
+    WP isa block s (BlockPost keys direction s) := by
   apply WP.seq
-  apply WP.mono (blockHead_ok (Spec.TripleDes.componentSchedule keys) base s hp)
+  apply WP.mono (blockHead_ok (Spec.TripleDes.componentSchedule keys) base direction s hp h6)
   intro s₁ hs₁
   apply WP.seq
-  apply WP.mono (blockBody_ok (Spec.TripleDes.componentSchedule keys) base s₁ _ direction hs₁.ready hs₁.word)
+  apply WP.mono (blockBody_ok (Spec.TripleDes.componentSchedule keys) base s₁ _ direction hs₁.ready
+    hs₁.word (by rw [hs₁.dirBase, hs₁.regs .r3 (by decide)]) hs₁.dirStep)
   intro s₂ hs₂
-  have hregs₂ : ∀ q ∈ loadKept, s₂.gpr q = s.gpr q := by
+  have hregs₂ : ∀ q ∈ argKept, s₂.gpr q = s.gpr q := by
     intro q hq
-    exact (hs₂.2.2.regs q hq).trans (hs₁.regs q hq)
+    exact (hs₂.2.2.regs q (argKept_sub q hq)).trans (hs₁.regs q hq)
   have saved₂ := hs₁.saved.congr (hs₂.2.2.regs .r5 (by decide)) hs₂.2.2.frame
   have savedRead₂ : ∀ i < 15, InRegions (s₂.rd ++ s₂.wr) (s₂.gpr .r5 + BitVec.ofNat 64 (8 * i)) 8 := by
     rw [hs₂.2.2.rd, hs₂.2.2.wr, hs₁.rd, hs₁.wr, hregs₂ .r5 (by decide)]
@@ -1960,10 +2042,11 @@ def blockContract (d : Direction) : Contract isa where
     let key : Region := ⟨s.gpr .r3, 384⟩
     let data : Region := ⟨s.gpr .r4, 8⟩
     let scratch : Region := ⟨s.gpr .r5, 512⟩
-    s.rd = [key] ∧ s.wr = [data, scratch] ∧ key.Disjoint scratch ∧ data.Disjoint scratch
+    s.rd = [key] ∧ s.wr = [data, scratch] ∧ key.Disjoint scratch ∧ data.Disjoint scratch ∧
+      s.gpr .r6 = BitVec.ofNat 64 (dirOff d)
   post s s' := Spec.TripleDes.blockAt s'.mem (s.gpr .r4) =
     blockResult (Spec.TripleDes.scheduleAt s.mem (s.gpr .r3)) d (Spec.TripleDes.blockAt s.mem (s.gpr .r4))
-  pub := PublicRegs [.r3, .r4, .r5]
+  pub := PublicRegs [.r3, .r4, .r5, .r6]
 
 def selectedRound (d : Direction) (j : Nat) : Nat := if d = .encrypt then j else 15 - j
 
@@ -2018,7 +2101,7 @@ theorem headPre_of (s : State)
 theorem headPre_of_contract (d : Direction) (s : State) (hs : (blockContract d).pre s) :
     HeadPre (Spec.TripleDes.componentSchedule (Spec.TripleDes.scheduleAt s.mem (s.gpr .r3)))
       (s.gpr .r3) s := by
-  obtain ⟨hrd, hwr, keySep, dataSep⟩ := hs
+  obtain ⟨hrd, hwr, keySep, dataSep, -⟩ := hs
   refine headPre_of s (fun i hi => ?_) (fun i hi => ?_) ?_ keySep dataSep
   · rw [hwr]
     exact ⟨⟨s.gpr .r5, 512⟩, by simp, Offset.contains_base _ (by omega_using [hi]) (by omega_using [hi])⟩
@@ -2051,33 +2134,26 @@ def callContract (d : Spec.TripleDes.Direction) : Contract isa :=
     post := fun s s' => (blockContract d).post s s' ∧ ∀ r ∈ kept, s'.gpr r = s.gpr r }
 
 theorem block_correct' (d : Spec.TripleDes.Direction) (s : State) (hs : (callContract d).pre s) :
-    ∃ t s', Exec isa (block d) s t s' ∧ abiPreserved s s' ∧ (callContract d).post s s' := by
+    ∃ t s', Exec isa block s t s' ∧ abiPreserved s s' ∧ (callContract d).post s s' := by
   have hp := headPre_of_contract d s hs
   have hwrite : InRegions s.wr (s.gpr .r4) 8 := by
     rw [hs.2.1]
     exact ⟨⟨s.gpr .r4, 8⟩, by simp, Region.contains_self _ _⟩
   obtain ⟨t, s', he, post⟩ := block_ok (Spec.TripleDes.scheduleAt s.mem (s.gpr .r3))
-    (s.gpr .r3) d s hp hwrite
-  have hlr : s'.lr = s.lr := by
-    cases d
-    · exact Exec.lr (c := encryptBlock) he (by lit_decide) (by lit_decide)
-    · exact Exec.lr (c := decryptBlock) he (by lit_decide) (by lit_decide)
+    (s.gpr .r3) d s hp hwrite hs.2.2.2.2
+  have hlr : s'.lr = s.lr := Exec.lr (c := block) he (by lit_decide) (by lit_decide)
   refine ⟨t, s', he, ⟨?_, Exec.sp he, hlr⟩, post.result, ?_⟩
   · intro r hr
-    have hkeep : ∀ q ∈ preserved, q ∈ savedRegs ∨ q ∈ loadKept := by decide
+    have hkeep : ∀ q ∈ preserved, q ∈ savedRegs ∨ q ∈ argKept := by decide
     rcases hkeep r hr with h | h
     · exact post.saved r h
     · exact post.regs r h
   · intro r hr
     exact post.regs r (by revert hr; decide +revert)
 
-/-- The name of the block function of the direction `d`. -/
-def blockName : Spec.TripleDes.Direction → String
-  | .encrypt => "vg_triple_des_encrypt_block"
-  | .decrypt => "vg_triple_des_decrypt_block"
-
 theorem blockCall_eq (d : Spec.TripleDes.Direction) :
-    Impl.TripleDes.PPC64LE.Ecb.blockCall d = .call (blockName d) (block d) := by cases d <;> rfl
+    Impl.TripleDes.PPC64LE.Ecb.blockCall d =
+      .seq (.block [.li .r6 (dirOff d)]) (.call "vg_triple_des_block" block) := rfl
 
 structure CallPre (s : State) : Prop where
   reads : Covers [⟨s.gpr .r3, 384⟩, ⟨s.gpr .r4, 8⟩, ⟨s.gpr .r5, 512⟩] (s.rd ++ s.wr)
@@ -2095,19 +2171,21 @@ structure CallPost (d : Spec.TripleDes.Direction) (s s' : State) : Prop where
     blockResult (Spec.TripleDes.scheduleAt s.mem (s.gpr .r3)) d
       (Spec.TripleDes.blockAt s.mem (s.gpr .r4))
 
-theorem call_ok (d : Spec.TripleDes.Direction) (s : State) (hp : CallPre s) :
-    WP isa (Impl.TripleDes.PPC64LE.Ecb.blockCall d) s (CallPost d s) := by
-  rw [blockCall_eq]
+/-- The call itself, with the direction already in `r6`. -/
+theorem callBlock_ok (d : Spec.TripleDes.Direction) (s : State) (hp : CallPre s)
+    (h6 : s.gpr .r6 = BitVec.ofNat 64 (dirOff d)) :
+    WP isa (.call "vg_triple_des_block" block) s (CallPost d s) := by
   have c3 := State.callEntry_gpr s (r := .r3) (by decide)
   have c4 := State.callEntry_gpr s (r := .r4) (by decide)
   have c5 := State.callEntry_gpr s (r := .r5) (by decide)
+  have c6 := State.callEntry_gpr s (r := .r6) (by decide)
   refine WP.call (k := callContract d) (block_correct' d)
     (rd := [⟨s.gpr .r3, 384⟩])
     (wr := [⟨s.gpr .r4, 8⟩, ⟨s.gpr .r5, 512⟩])
-    ?_ hp.reads hp.writes ?_ (by cases d <;> rfl)
+    ?_ hp.reads hp.writes ?_ (by lit_decide)
   · simp only [callContract, blockContract, State.withRegions_gpr, State.withRegions_rd,
-      State.withRegions_wr, c3, c4, c5]
-    exact ⟨trivial, trivial, hp.keyScratch, hp.dataScratch⟩
+      State.withRegions_wr, c3, c4, c5, c6]
+    exact ⟨trivial, trivial, hp.keyScratch, hp.dataScratch, h6⟩
   · intro s' rd wr _ frame callee _ out
     refine ⟨?_, callee, rd, wr, frame, ?_⟩
     · intro r hr
@@ -2120,5 +2198,28 @@ theorem call_ok (d : Spec.TripleDes.Direction) (s : State) (hp : CallPre s) :
       change Spec.TripleDes.blockAt s'.mem _ = blockResult _ d _ at h
       simp only [State.withRegions_gpr, State.withRegions_mem, State.callEntry_mem, c3, c4] at h
       exact h
+
+theorem call_ok (d : Spec.TripleDes.Direction) (s : State) (hp : CallPre s) :
+    WP isa (Impl.TripleDes.PPC64LE.Ecb.blockCall d) s (CallPost d s) := by
+  rw [blockCall_eq]
+  apply WP.seq
+  let s₁ := s.write .r6 (BitVec.ofNat 64 (dirOff d))
+  refine WP.of_runBlock ⟨s₁, by
+    rw [runBlock_cons, exec_li (by cases d <;> decide), runStep_some, runBlock_nil], ?_⟩
+  have g : ∀ r, r ≠ .r6 → s₁.gpr r = s.gpr r := fun r h => gpr_write_of_ne _ _ h
+  have g3 := g .r3 (by decide)
+  have g4 := g .r4 (by decide)
+  have g5 := g .r5 (by decide)
+  have hm : s₁.mem = s.mem := rfl
+  have hp₁ : CallPre s₁ := by
+    obtain ⟨r, w, k, d'⟩ := hp
+    exact ⟨by rw [g3, g4, g5]; exact r, by rw [g4, g5]; exact w, by rw [g3, g5]; exact k,
+      by rw [g4, g5]; exact d'⟩
+  refine WP.mono (callBlock_ok d s₁ hp₁ (gpr_write_self _ _ _)) fun s' h => ?_
+  refine ⟨fun r hr => ?_, fun r hr => ?_, h.rd, h.wr, ?_, ?_⟩
+  · rw [h.reg r hr, g r (by revert hr; decide +revert)]
+  · rw [h.callee r hr, g r (by revert hr; decide +revert)]
+  · have f := h.mem; rw [g4, g5, hm] at f; exact f
+  · have o := h.output; rw [g3, g4, hm] at o; exact o
 
 end VG.Proof.TripleDes.PPC64LE.Ecb

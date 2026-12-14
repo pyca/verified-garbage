@@ -1,6 +1,6 @@
 module
 
-public import VerifiedGarbage.Impl.TripleDes.PPC64LE.Block
+public import VerifiedGarbage.Impl.TripleDes.PPC64LE.Ecb
 public import VerifiedGarbage.Impl.TripleDes.PPC64LE.ExpandKey
 public import VerifiedGarbage.Impl.TripleDes.PPC64LE.Fn
 
@@ -9,7 +9,7 @@ public import VerifiedGarbage.Impl.TripleDes.PPC64LE.Fn
 
 The streaming functions over the verified Triple DES key expansion
 (`vg_triple_des_expand_key`) and block encryption
-(`vg_triple_des_encrypt_block`), which they call, with the streaming state's
+(`vg_triple_des_block`), which they call, with the streaming state's
 layout of `Spec.Cmac.tdesRepr`: the key schedule at 0, the subkeys at 384
 and 392, the chaining value at 400 and the bytes held back at 408.
 
@@ -53,9 +53,9 @@ def r29Off : Nat := 536
 def r30Off : Nat := 544
 def r31Off : Nat := 552
 
-/-- A call of the block function, with the schedule at `r3`, the block at
-`r4` and its working space at `r5`. -/
-def encCall : Prog isa := .call "vg_triple_des_encrypt_block" Impl.TripleDes.PPC64LE.encryptBlock
+/-- A call of the block function to encrypt, with the schedule at `r3`, the
+block at `r4` and its working space at `r5`. -/
+def encCall : Prog isa := Impl.TripleDes.PPC64LE.Ecb.blockCall .encrypt
 
 /-- A call of the key expansion, with the key at `r3`, its length in `r4` and
 the schedule's address in `r5`: of `vg_triple_des_expand_key` as emitted, its

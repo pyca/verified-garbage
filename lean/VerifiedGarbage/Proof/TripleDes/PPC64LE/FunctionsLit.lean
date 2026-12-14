@@ -25,8 +25,7 @@ materialize_value Impl.TripleDes.PPC64LE.blockStore
 
 /-! The functions. -/
 
-materialize_code Impl.TripleDes.PPC64LE.encryptBlock
-materialize_code Impl.TripleDes.PPC64LE.decryptBlock
+materialize_code Impl.TripleDes.PPC64LE.block
 materialize_code Impl.TripleDes.PPC64LE.Key.expandKey
 
 end VG
