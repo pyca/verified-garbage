@@ -267,11 +267,20 @@ instance : Coe EmitTarget EmitTarget.WithUnwind := ⟨fun T => { toEmitTarget :=
 
 /-- The lines of a function of the target whose code is `c`: its printer's
 (`Printer.function`), with its unwind rules' directives if it has them
-(`Unwind.function`). -/
+(`Unwind.function`), those of a function called from outside the library. -/
 def EmitTarget.WithUnwind.function (T : EmitTarget.WithUnwind) (c : Prog T.isa) : List Line :=
   match T.unwind with
   | none => T.printer.function c
-  | some u => Unwind.function T.printer u.spec c
+  | some u => Unwind.function T.printer u.spec true c
+
+/-- `EmitTarget.WithUnwind.function` of an internal function, which only the
+library's verified code calls: the rules say nothing of a register it does
+not preserve (`Unwind.function`). Its lines differ from `function`'s only by
+the `.cfi_undefined` directives that `function` adds after the first line. -/
+def EmitTarget.WithUnwind.internalFunction (T : EmitTarget.WithUnwind) (c : Prog T.isa) : List Line :=
+  match T.unwind with
+  | none => T.printer.function c
+  | some u => Unwind.function T.printer u.spec false c
 
 /-- What an artifact is emitted for (`EmitArtifact`). -/
 structure EmitFor where
@@ -1103,7 +1112,7 @@ structure Internal (T : EmitTarget.WithUnwind) where
   features : List String
   tables : List (String × List (BitVec 64))
   syms : List String
-  lines_eq : lines = T.function code
+  lines_eq : lines = T.internalFunction code
   features_eq : features = Code.requiresDedup T.isa code tabled.contains
   tables_eq : tables = T.printer.codeTables code
   syms_eq : syms = dedup (lines.filterMap fun | .sym _ _ n => some n | _ => none)
@@ -1218,10 +1227,14 @@ def Linked.internal? {T : EmitTarget.WithUnwind} (l : Linked T) (n : String) : O
 def Linked.isFn {T : EmitTarget.WithUnwind} (l : Linked T) (n : String) : Bool :=
   (l.art? n).isSome || (l.internal? n).isSome
 
-/-- The function named `n` as emitted: an artifact, or else an internal function. -/
-def Linked.printed? {T : EmitTarget.WithUnwind} (l : Linked T) (n : String) : Option (Printed T.function) :=
+/-- The function named `n` as emitted: an artifact, or else an internal function. Both
+are compared with the code of a call by their lines as an internal function's
+(`EmitTarget.WithUnwind.internalFunction`): an artifact's own lines differ from those
+only by the `.cfi_undefined` directives after the first, which its code decides. -/
+def Linked.printed? {T : EmitTarget.WithUnwind} (l : Linked T) (n : String) :
+    Option (Printed T.internalFunction) :=
   match l.art? n with
-  | some p => some ⟨(p.own.code, p.lines), p.lines_eq⟩
+  | some p => some ⟨(p.own.code, T.internalFunction p.own.code), rfl⟩
   | none => (l.internal? n).map fun h => ⟨(h.code, h.lines), h.lines_eq⟩
 
 /-- An internal function's name is a Rust function's starting with `vg_`:
@@ -1284,7 +1297,7 @@ function (`internalsOf`), whose printed code is that of the called
 code (`badCall`). -/
 def checkCalls {T : EmitTarget.WithUnwind} (l : Linked T) : Except String Unit :=
   discard <| l.ps.foldlM (init := ({} : ByName (Prog T.isa))) fun seen p =>
-    match badCall T.function l.printed? p.own.code seen with
+    match badCall T.internalFunction l.printed? p.own.code seen with
     | .ok seen => return seen
     | .error (n, false) =>
       throw s!"{T.name}: {p.own.name} calls {n}, which is neither an artifact nor an internal function"

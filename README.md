@@ -3229,14 +3229,19 @@ algorithms it does part of the cryptography:
 * **Stack unwinding.** On x86-64, outside Windows, the verified functions
   carry DWARF unwind information (`.cfi_*`, in `.eh_frame`), proven at every
   instruction (`lean/VerifiedGarbage/TCB/Unwind.lean`): where the caller's
-  stack pointer and return address are, and that each callee-saved register
-  no instruction of the function (or of what it calls) writes keeps its
-  value. It says that every other callee-saved register's value is not known
-  (`.cfi_undefined`): a stack walk finds the callers, but not those
+  stack pointer and return address are, and where each callee-saved
+  register is that the function (or what it calls) writes only inside a
+  frame that saves it, or that no instruction writes. A function the Rust
+  code calls says that every other callee-saved register's value is not
+  known (`.cfi_undefined`): a stack walk finds the callers, but not those
   registers' values in them. libunwind (the nongnu one) ends a walk at a
   frame whose `rbp` is not known, so a walk from inside a function that
-  writes `rbp` stops there, without a wrong caller. CI checks it with
-  libunwind (`ci/unwind/run.py`). The other platforms' functions carry none: no DWARF
+  writes `rbp` without saving it stops there, without a wrong caller
+  (`ci/unwind/status.txt` lists those functions). A function only the
+  verified functions call says nothing of the registers it writes, as a
+  compiler says nothing of a caller-saved register: a walk goes on through
+  it, and the values it gives for those registers in its callers are not
+  proven. CI checks it with libunwind (`ci/unwind/run.py`). The other platforms' functions carry none: no DWARF
   CFI, no ARM EHABI tables, no Apple compact unwind, and no
   `.pdata`/`.xdata` on Windows, where many functions save callee-saved
   registers and the return address in caller-provided scratch buffers,

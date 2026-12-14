@@ -8,6 +8,8 @@ import VerifiedGarbage.Proof.X25519.X86_64.Base.Ifma
 import VerifiedGarbage.Proof.X25519.X86_64.Base.Adx
 public import VerifiedGarbage.Proof.X25519.X86_64.Base.Verified
 import VerifiedGarbage.Proof.X25519.X86_64.Exchange
+import VerifiedGarbage.Proof.X25519.X86_64.Verified
+import VerifiedGarbage.Proof.Framework.X86_64.Save
 public import VerifiedGarbage.Impl.Xdh.X86_64
 public import VerifiedGarbage.Impl.X25519.X86_64.Base
 public import VerifiedGarbage.TCB.Registration
@@ -175,5 +177,62 @@ theorem base_scrubbed [VG.Proof.X25519.X86_64.DivstepInv] :
 theorem base_spSafe : (Impl.X25519.X86_64.Base.Fn.x25519Base).all (fun i => !VG.X86_64.isa.writesSp i) = true :=
   X86_64.Scrub.scrubKs_spSafe base_codeSp
 
+
+/-! ## The exchanges in a frame that saves `rbp`
+
+Each exchange as emitted saves `rbp`, which its callee writes, in a frame
+(`Impl.Xdh.X86_64.Fn.exchangeSaved`): its unwind rules then say where the
+caller's is at every instruction, so that a stack walk from inside it, or
+from inside the functions it calls, goes on to its caller. -/
+
+theorem exchangeSaveSat : ∃ s, (Spec.X25519.exchangeContract X86_64.abi (24 + 8 * 1)).pre s := by
+  implies_sat [Spec.X25519.exchangeContract, Spec.X25519.exchangeSig, X86_64.abi, X86_64.argRegs]
+    [Proof.X25519.X86_64.satState] using Proof.X25519.X86_64.satState
+
+/-- `vg_x25519_exchange_ifma` as emitted (`Impl.Xdh.X86_64.Fn.exchangeEvexSaved`), its
+cleanup and the frame that saves `rbp` included, meets its contract in constant time and
+returns without secret residue. -/
+theorem exchangeIfmaSaved_scrubbed [VG.Proof.X25519.X86_64.DivstepInv] :
+    VerifiedScrubbed X86_64.target
+      (Impl.Xdh.X86_64.Fn.exchangeEvexSaved "vg_x25519_ifma" Impl.X25519.X86_64.x25519Ifma 32)
+      (Spec.X25519.exchangeApi.contract X86_64.abi (24 + 8 * 1)) 32 :=
+  VerifiedScrubbed.withSaveRegs (sig := Spec.X25519.exchangeSig) (stack := 24) saveRegs_rbp
+    exchangeIfma_scrubbed (by decide) (by decide) exchangeIfma_spSafe (by lit_decide) (by lit_decide)
+    (exchangeOut [] _) exchangeSaveSat
+
+theorem exchangeIfmaSaved_spSafe :
+    (Impl.Xdh.X86_64.Fn.exchangeEvexSaved "vg_x25519_ifma" Impl.X25519.X86_64.x25519Ifma 32).all
+      (fun i => !VG.X86_64.isa.writesSp i) = true :=
+  withSave_spSafe _ exchangeIfma_spSafe
+
+/-- `vg_x25519_exchange_adx` as emitted (`Impl.Xdh.X86_64.Fn.exchangeSaved`), as
+`exchangeIfmaSaved_scrubbed`. -/
+theorem exchangeAdxSaved_scrubbed [VG.Proof.X25519.X86_64.DivstepInv] :
+    VerifiedScrubbed X86_64.target
+      (Impl.Xdh.X86_64.Fn.exchangeSaved "vg_x25519_adx" Impl.X25519.X86_64.x25519Adx 32)
+      (Spec.X25519.exchangeApi.contract X86_64.abi (24 + 8 * 1)) 32 :=
+  VerifiedScrubbed.withSaveRegs (sig := Spec.X25519.exchangeSig) (stack := 24) saveRegs_rbp
+    exchangeAdx_scrubbed (by decide) (by decide) exchangeAdx_spSafe (by lit_decide) (by lit_decide)
+    (exchangeOut [] _) exchangeSaveSat
+
+theorem exchangeAdxSaved_spSafe :
+    (Impl.Xdh.X86_64.Fn.exchangeSaved "vg_x25519_adx" Impl.X25519.X86_64.x25519Adx 32).all
+      (fun i => !VG.X86_64.isa.writesSp i) = true :=
+  withSave_spSafe _ exchangeAdx_spSafe
+
+/-- `vg_x25519_exchange` as emitted (`Impl.Xdh.X86_64.Fn.exchangeSaved`), as
+`exchangeIfmaSaved_scrubbed`. -/
+theorem exchangeSaved_scrubbed [VG.Proof.X25519.X86_64.DivstepInv] :
+    VerifiedScrubbed X86_64.target
+      (Impl.Xdh.X86_64.Fn.exchangeSaved "vg_x25519" Impl.X25519.X86_64.x25519 32)
+      (Spec.X25519.exchangeApi.contract X86_64.abi (24 + 8 * 1)) 32 :=
+  VerifiedScrubbed.withSaveRegs (sig := Spec.X25519.exchangeSig) (stack := 24) saveRegs_rbp
+    exchange_scrubbed (by decide) (by decide) exchange_spSafe (by lit_decide) (by lit_decide)
+    (exchangeOut [] _) exchangeSaveSat
+
+theorem exchangeSaved_spSafe :
+    (Impl.Xdh.X86_64.Fn.exchangeSaved "vg_x25519" Impl.X25519.X86_64.x25519 32).all
+      (fun i => !VG.X86_64.isa.writesSp i) = true :=
+  withSave_spSafe _ exchange_spSafe
 
 end VG.Proof.X25519.X86_64.Scrub

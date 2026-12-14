@@ -20,8 +20,9 @@ every thread of the test harness) with the filter given after `--`; it fails if 
 fails, a test fails, or no verified function was checked.
 
 libunwind ends a walk at a frame whose rules say `rbp` is not known (as those
-of every function that writes it do), which the checker counts but does not
-fail. `--without-rbp-rule` checks the rest at those points: it removes that
+of every function called from outside that writes it and does not save it in
+a frame do; an internal function's rules say nothing of the registers it
+writes), which the checker counts but does not fail. `--without-rbp-rule` checks the rest at those points: it removes that
 rule (`.cfi_undefined 6`) from the generated code while it builds the tests,
 and the checker does not check `rbp` (`-R`), whose rule that leaves wrong, so
 that the walk goes on to the caller.
@@ -91,12 +92,26 @@ def recovering():
     return full
 
 
+# An internal function, which only the verified functions call: its module is
+# `internal` (`Rust.Internal`).
+INTERNAL = re.compile(r"^verified_garbage_asm_x86_64::internal::")
+
+
 def mark_strict(syms):
+    """`syms` with the flags of each function: "strict" if its rules recover
+    every callee-saved register, "internal" if it is an internal function, whose
+    rules leave the registers it writes as in its caller (`TCB/Unwind.lean`)."""
     full = recovering()
     out = []
     for line in syms:
-        m = VERIFIED.match(line.split(maxsplit=2)[2].strip())
-        out.append(line.rstrip("\n") + " strict\n" if m and m.group(1) in full else line)
+        name = line.split(maxsplit=2)[2].strip()
+        m = VERIFIED.match(name)
+        flags = ""
+        if m and m.group(1) in full:
+            flags += " strict"
+        if INTERNAL.match(name):
+            flags += " internal"
+        out.append(line.rstrip("\n") + flags + "\n" if flags else line)
     return out
 
 
@@ -114,15 +129,19 @@ def self_test(checker, out):
     subprocess.run(["cc", "-O0", "-fuse-ld=bfd", "-o", exe, os.path.join(HERE, "selftest.c")],
                    check=True)
     syms = symbols(exe, lambda n: n.startswith("vg_"))
+    # The caller's registers are not checked in a call of an internal function.
+    internal = [line.rstrip("\n") + " internal\n" if line.split()[2] == "vg_bad_reg" else line
+                for line in syms]
     cases = [
-        ("g", True, None),
-        ("c", False, "vg_bad_cfa"),
-        ("r", False, "the caller's rbx"),
-        ("p", True, "(at 4 the walk stopped, rbp unknown)"),
+        ("g", True, None, syms),
+        ("c", False, "vg_bad_cfa", syms),
+        ("r", False, "the caller's rbx", syms),
+        ("r", True, None, internal),
+        ("p", True, "(at 4 the walk stopped, rbp unknown)", syms),
     ]
     ok = True
-    for arg, good, needle in cases:
-        code, text = run_checker(checker, exe, syms, [arg], out)
+    for arg, good, needle, case_syms in cases:
+        code, text = run_checker(checker, exe, case_syms, [arg], out)
         sys.stdout.write(text)
         if good != (code == 0) or (needle and needle not in text):
             print(f"self-test {arg!r}: expected {'success' if good else 'a failure'}"

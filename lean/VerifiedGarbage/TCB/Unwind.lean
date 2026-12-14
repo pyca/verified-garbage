@@ -59,7 +59,10 @@ uses), at every point,
   directives say where (`.cfi_offset` after the frame's push of it,
   `.cfi_same_value` after its pop: the rule it had in the caller, "same
   value"), and say of every other callee-saved register that its value is
-  not known (`.cfi_undefined`);
+  not known (`.cfi_undefined`), in a function called from outside the
+  library: an internal function, which only the library's verified code
+  calls, says nothing of it, which a walk reads as "same value", an
+  unproven value (see `function`);
 
 and every function the code calls is entered in a state that satisfies
 `u.entryOk` for its code (`Enters`), so that its own unwind information holds
@@ -314,12 +317,29 @@ def undefined (u : Spec M) (c : Prog M) : List Nat := u.saved.filter (!u.preserv
 unwind information (the CFA `callBytes` above the stack pointer, the return
 address at the CFA less `callBytes`, every other register as in the caller:
 the target's initial rules), each register it does not preserve as not
-known, the lines `lower` gives for the registers it preserves and some
-frame of it saves (the rule of any other is the initial one throughout),
-the return and the cold branches' code, and the directive closing it. -/
-def function (P : Printer M) (u : Spec M) (c : Prog M) : List Line :=
+known if the function is called by code outside the library (`api`), the
+lines `lower` gives for the registers it preserves and some frame of it
+saves (the rule of any other is the initial one throughout), the return and
+the cold branches' code, and the directive closing it.
+
+A function only the library's verified code calls (not `api`, an internal
+function) writes no directive for a register it does not preserve: a stack
+walk then takes the register's value in the caller to be its value in the
+function ("same value", the rule a compiler leaves a register its convention
+makes caller-saved), which may not be the value the caller holds (the
+function may keep it elsewhere, as its contract says, where the rules cannot
+say). So the registers a walk gives for the frames of internal functions are
+not what `Sound` claims, but those it preserves; it claims every register at
+the boundary of a function called from outside (`api`), whose rules say
+where its callers' callee-saved registers are, or that they are not known.
+A walk only stops where the rule of the frame pointer is "not known"
+(libunwind's x86-64 `unw_step`): this way it goes on through the frames of
+internal functions, whatever registers they write, to the function called
+from outside, whose rules decide whether it reaches its caller. -/
+def function (P : Printer M) (u : Spec M) (api : Bool) (c : Prog M) : List Line :=
   let (l, k, _) := lower P u (u.saved.filter fun n => u.preserves n c && u.savesSome n c) c 0 0 []
-  [.text ".cfi_startproc"] ++ (undefined u c).map (fun n => .text s!".cfi_undefined {n}") ++
+  [.text ".cfi_startproc"] ++
+    (if api then (undefined u c).map (fun n => .text s!".cfi_undefined {n}") else []) ++
     l ++ P.ret ++ k ++ [.text ".cfi_endproc"]
 
 /-- Why the rules cannot be written for `c` as `function` writes them, if

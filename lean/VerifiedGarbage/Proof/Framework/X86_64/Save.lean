@@ -880,6 +880,10 @@ theorem withSave_spSafe (rs : List Reg) {c : Prog isa} (h : c.all (fun i => !isa
 
 theorem saveRegs_saved : SaveRegs saved := ⟨List.cons_ne_nil _ _, by decide, fun _ h => h⟩
 
+/-- `rbp` alone: the frame a function called from outside needs, whatever else
+it writes, so that a stack walk goes on to its caller (`TCB/Unwind.lean`). -/
+theorem saveRegs_rbp : SaveRegs [.rbp] := ⟨List.cons_ne_nil _ _, by decide, by decide⟩
+
 
 /-! ## Contracts of the calling convention -/
 

@@ -18,7 +18,11 @@
  *     before it is in the listed functions;
  *   - every callee-saved register (rbx, rbp, r12-r15) whose value libunwind
  *     gives for that frame holds its value at entry (a register the
- *     information says is not known, `.cfi_undefined`, has none);
+ *     information says is not known, `.cfi_undefined`, has none), but in a
+ *     call of an internal function, whose rules leave the registers it
+ *     writes as in its caller ("same value", `TCB/Unwind.lean`): those
+ *     calls' callers' registers are checked by the calls of the functions
+ *     called from outside around them, from the same points;
  *   - the unwind never stops inside the listed functions.
  *
  * x86-64 Linux only.
@@ -26,9 +30,11 @@
  * Usage: vg_unwind_check [-R] [-c calls] [-s steps] [-n steps] SYMFILE -- PROGRAM [ARGS...]
  *
  * SYMFILE lists one function a line, "<hex address> <hex size> <name>", the
- * address as the symbol table gives it (`nm -S`), then "strict" for a
- * function whose rules recover every callee-saved register: a walk from
- * inside a call of it that stops fails. `-c` is the number of calls
+ * address as the symbol table gives it (`nm -S`), then any of the words
+ * "strict", for a function whose rules recover every callee-saved register:
+ * a walk from inside a call of it that stops fails; and "internal", for a
+ * function only the verified functions call, whose callers' registers are
+ * not checked. `-c` is the number of calls
  * of each function to check (default 2), `-s` the most instructions to step
  * through in one call (default 100000), `-n` the most in a row that reach no
  * instruction not checked before (default 20000: a long loop, whose
@@ -68,6 +74,7 @@ struct fn {
   int armed;
   long orig;    /* the byte at `start` before the breakpoint */
   int strict;   /* a walk from inside a call of it must not stop */
+  int internal; /* only verified functions call it: its caller's registers are not checked */
   long stops;   /* walks from inside its calls that stopped */
 };
 
@@ -322,7 +329,7 @@ static void check(void *ui, const struct entry *e, uint64_t rip) {
       if (sp != e->sp + 8)
         fail(e, rip, "the caller's stack pointer is 0x%" PRIx64 ", not 0x%" PRIx64,
              (uint64_t)sp, e->sp + 8);
-      for (int i = skip_rbp; i < 6; i++) {
+      for (int i = skip_rbp; i < 6 && !e->f->internal; i++) {
         unw_word_t v;
         if (unw_get_reg(&c, saved_regs[i], &v) == 0 && v != e->saved[i])
           fail(e, rip, "the caller's %s is 0x%" PRIx64 ", not 0x%" PRIx64, saved_names[i],
@@ -500,16 +507,26 @@ static void read_syms(const char *path) {
   size_t cap = 0;
   while (fgets(line, sizeof line, f)) {
     uint64_t a, n;
-    char name[4000], flag[16] = "";
-    int k = sscanf(line, "%" SCNx64 " %" SCNx64 " %3999s %15s", &a, &n, name, flag);
+    char name[4000];
+    int at = 0;
+    int k = sscanf(line, "%" SCNx64 " %" SCNx64 " %3999s%n", &a, &n, name, &at);
     if (k < 3 || n == 0) continue;
+    int strict = 0, internal = 0;
+    for (char *w = strtok(line + at, " \t\n"); w; w = strtok(NULL, " \t\n")) {
+      if (strcmp(w, "strict") == 0) strict = 1;
+      else if (strcmp(w, "internal") == 0) internal = 1;
+      else {
+        fprintf(stderr, "vg_unwind_check: %s: unknown flag %s\n", path, w);
+        exit(2);
+      }
+    }
     if (nfns == cap) {
       cap = cap ? 2 * cap : 256;
       fns = realloc(fns, cap * sizeof *fns);
       if (!fns) die("realloc");
     }
     fns[nfns++] = (struct fn){.start = a, .end = a + n, .name = strdup(name),
-                              .strict = strcmp(flag, "strict") == 0};
+                              .strict = strict, .internal = internal};
   }
   fclose(f);
   qsort(fns, nfns, sizeof *fns, by_start);
