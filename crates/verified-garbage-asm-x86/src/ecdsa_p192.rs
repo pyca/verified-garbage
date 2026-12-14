@@ -61,7 +61,10 @@ call {vg_p192_add_mod_p}
 call {vg_p192_add_mod_p}
 .base64 "WFhYWLgwBAAAubgDAAC6GAQAAFBRUlc="
 call {vg_p192_sub_mod_p}
-.base64 "WFhYWIuXGAQAAAuXHAQAAAuXIAQAAAuXJAQAAAuXKAQAAAuXLAQAALkAAAAAKdEZ0oPy/4uHYAQAACHQiYdgBAAAi49gBAAAi4cAAQAAi5dwAwAAMcIhyjHQiYfQAwAAi4cEAQAAi5d0AwAAMcIhyjHQiYfUAwAAi4cIAQAAi5d4AwAAMcIhyjHQiYfYAwAAi4cMAQAAi5d8AwAAMcIhyjHQiYfcAwAAi4cQAQAAi5eAAwAAMcIhyjHQiYfgAwAAi4cUAQAAi5eEAwAAMcIhyjHQiYfkAwAAi4cYAQAAi5eIAwAAMcIhyjHQiYdIBAAAi4ccAQAAi5eMAwAAMcIhyjHQiYdMBAAAi4cgAQAAi5eQAwAAMcIhyjHQiYdQBAAAi4ckAQAAi5eUAwAAMcIhyjHQiYdUBAAAi4coAQAAi5eYAwAAMcIhyjHQiYdYBAAAi4csAQAAi5ecAwAAMcIhyjHQiYdcBAAAi5coAwAAK1dYi5csAwAAG1dci5cwAwAAG1dgi5c0AwAAG1dki5c4AwAAG1doi5c8AwAAG1dsGcCJw4uXKAMAAAuXLAMAAAuXMAMAAAuXNAMAAAuXOAMAAAuXPAMAALkAAAAAKdEZ0iHai4dgBAAAIdCJh2AEAACLlxADAAArV1iLlxQDAAAbV1yLlxgDAAAbV2CLlxwDAAAbV2SLlyADAAAbV2iLlyQDAAAbV2wZwInDi5cQAwAAC5cUAwAAC5cYAwAAC5ccAwAAC5cgAwAAC5ckAwAAuQAAAAAp0RnSIdqLh2AEAAAh0ImHYAQAALgwAQAAuRADAAC6uAMAAFBRUlc="
+.base64 "WFhYWIuXGAQAAAuXHAQAAAuXIAQAAAuXJAQAAAuXKAQAAAuXLAQAALkAAAAAKdEZ0oPy/4uHYAQAACHQiYdgBAAAi49gBAAAi4cAAQAAi5dwAwAAMcIhyjHQiYfQAwAAi4cEAQAAi5d0AwAAMcIhyjHQiYfUAwAAi4cIAQAAi5d4AwAAMcIhyjHQiYfYAwAAi4cMAQAAi5d8AwAAMcIhyjHQiYfcAwAAi4cQAQAAi5eAAwAAMcIhyjHQiYfgAwAAi4cUAQAAi5eEAwAAMcIhyjHQiYfkAwAAi4cYAQAAi5eIAwAAMcIhyjHQiYdIBAAAi4ccAQAAi5eMAwAAMcIhyjHQiYdMBAAAi4cgAQAAi5eQAwAAMcIhyjHQiYdQBAAAi4ckAQAAi5eUAwAAMcIhyjHQiYdUBAAAi4coAQAAi5eYAwAAMcIhyjHQiYdYBAAAi4csAQAAi5ecAwAAMcIhyjHQiYdcBAAA"
+call {vg_ec3_check_k}
+call {vg_ec3_check_pt}
+.base64 "uDABAAC5EAMAALq4AwAAUFFSVw=="
 call {vg_p192_mul_mod_n}
 .base64 "WFhYWIuHuAMAAImH+AIAAIuHvAMAAImH/AIAAIuHwAMAAImHAAMAAIuHxAMAAImHBAMAAIuHyAMAAImHCAMAAIuHzAMAAImHDAMAAIuHuAMAAImHEAMAAIuHvAMAAImHFAMAAIuHwAMAAImHGAMAAIuHxAMAAImHHAMAAIuHyAMAAImHIAMAAIuHzAMAAImHJAMAAIuH+AIAAImHYAEAAIuH/AIAAImHZAEAAIuHAAMAAImHaAEAAIuHBAMAAImHbAEAAIuHCAMAAImHcAEAAIuHDAMAAImHdAEAAL4BAAAA"
 24:
@@ -547,6 +550,8 @@ call {vg_p192_sub_mod_p}
         vg_p192_mul_mod_p = sym super::ec_p192::vg_p192_mul_mod_p::vg_p192_mul_mod_p,
         vg_p192_add_mod_p = sym super::ec_p192::vg_p192_add_mod_p::vg_p192_add_mod_p,
         vg_p192_sub_mod_p = sym super::ec_p192::vg_p192_sub_mod_p::vg_p192_sub_mod_p,
+        vg_ec3_check_k = sym super::ecdsa_p192::vg_ec3_check_k::vg_ec3_check_k,
+        vg_ec3_check_pt = sym super::ecdsa_p192::vg_ec3_check_pt::vg_ec3_check_pt,
         vg_p192_mul_mod_n = sym super::ecdsa_p192::vg_p192_mul_mod_n::vg_p192_mul_mod_n,
         vg_p192_comb = sym super::ec_p192::vg_p192_comb::vg_p192_comb,
         vg_p192_window = sym super::ecdh_p192::vg_p192_window::vg_p192_window,
@@ -627,6 +632,14 @@ jne 24b
         vg_ecdsa_p192_sign_k = sym super::ecdsa_p192::vg_ecdsa_p192_sign_k::vg_ecdsa_p192_sign_k,
     )
 }
+
+#[rustfmt::skip]
+#[path = "internal/vg_ec3_check_k.rs"]
+pub(crate) mod vg_ec3_check_k;
+
+#[rustfmt::skip]
+#[path = "internal/vg_ec3_check_pt.rs"]
+pub(crate) mod vg_ec3_check_pt;
 
 #[rustfmt::skip]
 #[path = "internal/vg_ecdsa_p192_sign_k.rs"]

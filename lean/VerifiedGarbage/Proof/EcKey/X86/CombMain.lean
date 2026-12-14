@@ -137,11 +137,12 @@ abbrev pkOps (c : Cfg) : Prog isa :=
 theorem middle_split (c : Cfg) : Impl.EcKey.X86.Cfg.middle c =
     [Mont.mulCall c.SP (c.sl XM) (c.sl RX) (c.sl ACC), Mont.mulCall c.SP (c.sl X) (c.sl XM) (c.sl ONE),
     Mont.mulCall c.SP (c.sl YM) (c.sl RY) (c.sl ACC)].foldr .seq (.seq (Mont.mulCall c.SP (c.sl Y) (c.sl YM) (c.sl ONE))
-    (.block (c.checkRange (c.sl D) ++ c.checkNonzero (c.sl RZ) ++ Impl.EcKey.X86.Cfg.finish c))) := rfl
+    (.seq (c.rangeCall "d" (c.sl D)) (.block (c.checkNonzero (c.sl RZ) ++ Impl.EcKey.X86.Cfg.finish c)))) := rfl
 
 /-- `x`, `y`, the checks and the result, from a state the stages keep. -/
 theorem middle_ok (hc : CfgOk c) {s₀ : State} {base : Addr} {s : State} (K : Keep c s₀ base s)
     (hacc : sv c base s ACC < c.C.p) (hflag : flagW c base s = BitVec.allOnes 32) (hsp : SpOk (pkOps c) c.stk)
+    (hst : ∀ r ∈ s₀.wr, Region.Disjoint (below (s₀.gpr .esp) c.stk) r)
     (hin : InRegions (s₀.rd ++ s₀.wr) (argAddr s₀ 0) 4)
     (hdarg : ∀ r ∈ s₀.wr ++ [below (s₀.gpr .esp) c.stk], Region.Disjoint ⟨argAddr s₀ 0, 4⟩ r)
     (hofit : (arg s₀ 0).toNat + (1 + 2 * c.C.len) ≤ 2 ^ 32)
@@ -171,29 +172,35 @@ theorem middle_ok (hc : CfgOk c) {s₀ : State} {base : Addr} {s : State} (K : K
   obtain F₄ := F.unch h7 hn (fixedOk_slWk (l := [XM, X, YM, Y, TMP]) (by decide)) Op.unch
   obtain e₄ : ∀ {i}, i < 45 → i ∉ [XM, X, YM, Y, TMP] → sv c base s₄ i = sv c base s i := fun hi hl =>
     sv_unch Op.unch h7 hn hi (apart_slWk hi hl)
-  rw [List.append_assoc, WP.block_append_iff]
-  refine WP.mono (checkRange_ok c Op.scr h0 (sl_le c h7 (i := D) (by decide)) (sl_le c h7 (i := MN) (by decide))
-    hf) fun s₅ ⟨f₅, k₅, O₅⟩ => ?_
+  obtain esp₄ : s₄.gpr .esp = s.gpr .esp := Op.gpr _ (by decide)
+  obtain hsp24 := K.sp24
+  refine WP.seq (WP.mono (WP.spFrame (rangeCall_spOk c "d" (c.sl D)) (by rw [esp₄]; omega_arith)
+    (rangeCall_ok hc Op.scr (i := D) (by decide) (by rw [Op.wr, esp₄]; exact K.stack24 hst)
+      (by rw [esp₄]; exact hsp24))) fun s₅ ⟨⟨f₅, k₅, O₅⟩, fr₅⟩ => ?_)
   obtain hs₅ := Op.scr.of_keeps k₅ (by decide)
   rw [WP.block_append_iff]
   refine WP.mono (checkNonzero_ok c hs₅ h0 (sl_le c h7 (i := RZ) (by decide)) hf) fun s₆ ⟨f₆, k₆, O₆⟩ => ?_
   obtain hs₆ := hs₅.of_keeps k₆ (by decide)
-  obtain F₆ := (F₄.unch h7 hn fixedOk_flag O₅.unch).unch h7 hn fixedOk_flag O₆.unch
+  obtain F₆ := (F₄.unch h7 hn (fixedOk_flag.append (fixedOk_wk h7)) O₅).unch h7 hn fixedOk_flag O₆.unch
   obtain e₆ : ∀ {i}, i < 45 → i ≠ FLAG → sv c base s₆ i = sv c base s₄ i := fun hi hif =>
-    (sv_flag O₆ h0 h7 hn hi hif).trans (sv_flag O₅ h0 h7 hn hi hif)
+    (sv_flag O₆ h0 h7 hn hi hif).trans (sv_unch O₅ h7 hn hi (apart_append (apart_flag h0 hif) (apart_wk hi h7)))
   obtain hflag₆ : flagW c base s₆ = mask32 (ok c base s = true) := by
-    have hMN : wordsVal s₄.mem base (c.sl MN) c.n = c.C.n := F₄.mn
+    have hMN : sv c base s₄ MN = c.C.n := F₄.mn
     obtain z₄ : wordsVal s₄.mem base (c.sl RZ) c.n = sv c base s RZ := e₄ (by decide) (by decide)
-    obtain d₄ : wordsVal s₄.mem base (c.sl D) c.n = sv c base s D := e₄ (by decide) (by decide)
+    obtain d₄ : sv c base s₄ D = sv c base s D := e₄ (by decide) (by decide)
     rw [f₆, f₅, flagW, flag_unch Op.unch h7 h0 hn (by decide), ← flagW, hflag,
-      sv_flag O₅ h0 h7 hn (i := RZ) (by decide) (by decide), hMN, z₄, d₄, BitVec.allOnes_and, mask32_and]
+      sv_unch O₅ h7 hn (i := RZ) (by decide) (apart_append (apart_flag h0 (by decide)) (apart_wk (by decide) h7)),
+      hMN, z₄, d₄, BitVec.allOnes_and, mask32_and]
     simp only [mask32, decide_eq_true_eq]
   obtain hsc : (⟨base, size⟩ : Region) ∈ s₀.wr ++ [below (s₀.gpr .esp) c.stk] :=
     List.mem_append_left _ (by rw [← K.wr]; exact hs.wr)
   obtain hfl : ∀ w ∈ [(c.sl FLAG, 4)], w.1 + w.2 ≤ size := fun w hw => by
     rw [List.mem_singleton.mp hw]; dsimp only; omega_arith
   obtain W₆ : Frame (s₀.wr ++ [below (s₀.gpr .esp) c.stk]) s₀.mem s₆.mem :=
-    (w₄.trans (frame_of_unch O₅.unch hfl hsc)).trans (frame_of_unch O₆.unch hfl hsc)
+    (w₄.trans (by
+      rw [Op.wr, K.wr, esp₄, K.esp] at fr₅
+      exact Frame.below_mono fr₅ (by have := Cfg.stk_ge24d c; omega_arith) K.sp_lo)).trans
+      (frame_of_unch O₆.unch hfl hsc)
   obtain hesp₆ : s₆.gpr .esp = s₀.gpr .esp := by
     rw [k₆.1 _ (by decide), k₅.1 _ (by decide), Op.gpr _ (by decide), K.esp]
   obtain hrd₆ : s₆.rd = s₀.rd := by rw [k₆.2.1, k₅.2.1, Op.rd, K.rd]
@@ -334,7 +341,7 @@ theorem publicKey_ok (hc : CfgOk c) (hC : Law c.C) (hcomb : c.comb = none)
   rw [publicKey_eq']
   refine WP.seq (stage₁ hc hp.setup fun _ S₁ => stage₂ hc hC hcomb hu0 S₁ ⟨rfl, rfl, rfl⟩ hp.stk_wr H.ladder H.pPow fun s₂ S₂ => WP.block_nil ?_)
   obtain h3 : (s₀.gpr .esp).toNat + 4 + 4 * 3 ≤ 2 ^ 32 := by have := hp.sp_fit; omega_arith
-  refine WP.mono (middle_ok hc S₂.toKeep S₂.acc_lt S₂.flag H.ops
+  refine WP.mono (middle_ok hc S₂.toKeep S₂.acc_lt S₂.flag H.ops hp.stk_wr
     ⟨_, by rw [hp.rd]; simp, arg_containsN h3 (by decide)⟩ (pkArgs_disj hp)
     hp.out_fit (by rw [hp.wr]; simp) hp.out_sc)
     fun s' ⟨xv, yv, hxl, hx, hyl, hy, bytes, rax, saved, esp, frame⟩ => ⟨⟨saved, esp, frame⟩, ?_⟩
@@ -400,7 +407,7 @@ theorem publicKeyCombBody_ok (hc : CfgOk c) (hC : Law c.C) (hT : CombTbls c)
   refine WP.seq (WP.mono (prep_wp hc hp.setup hp.stk_wr hsp₀) fun s₁ S₁ => ?_)
   refine stage₂Comb hc hC hT hCo S₁ ⟨rfl, rfl, rfl⟩ hTb hp.stk_wr hsp₁ hsp₂ fun s₂ S₂ => ?_
   have h3 : (s₀.gpr .esp).toNat + 4 + 4 * 3 ≤ 2 ^ 32 := by have := hp.sp_fit; omega_using [this]
-  refine WP.mono (middle_ok hc S₂.toKeep S₂.acc_lt S₂.flag hsp₃
+  refine WP.mono (middle_ok hc S₂.toKeep S₂.acc_lt S₂.flag hsp₃ hp.stk_wr
     ⟨_, by rw [hp.rd]; simp, arg_containsN h3 (by decide)⟩ (pkArgs_disj hp)
     hp.out_fit (by rw [hp.wr]; simp) hp.out_sc)
     fun s' ⟨xv, yv, hxl, hx, hyl, hy, bytes, rax, saved, esp, frame⟩ => ⟨⟨saved, esp, frame⟩, ?_⟩

@@ -33,7 +33,10 @@ call {vg_brainpoolp224r1_mul_mod_p}
 call {vg_brainpoolp224r1_add_mod_n}
 .base64 "WFhYWLiAAQAAuSAEAAC64AQAAFBRUlc="
 call {vg_brainpoolp224r1_mul_mod_n}
-.base64 "WFhYWIuXQAQAACtXYIuXRAQAABtXZIuXSAQAABtXaIuXTAQAABtXbIuXUAQAABtXcIuXVAQAABtXdIuXWAQAABtXeIuXXAQAABtXfBnAicOLl0AEAAALl0QEAAALl0gEAAALl0wEAAALl1AEAAALl1QEAAALl1gEAAALl1wEAAC5AAAAACnRGdIh2ouHwAUAACHQiYfABQAAi5cgBAAAK1dgi5ckBAAAG1dki5coBAAAG1doi5csBAAAG1dsi5cwBAAAG1dwi5c0BAAAG1d0i5c4BAAAG1d4i5c8BAAAG1d8GcCJw4uXIAQAAAuXJAQAAAuXKAQAAAuXLAQAAAuXMAQAAAuXNAQAAAuXOAQAAAuXPAQAALkAAAAAKdEZ0iHai4fABQAAIdCJh8AFAACLl8AEAAALl8QEAAALl8gEAAALl8wEAAALl9AEAAALl9QEAAALl9gEAAALl9wEAAC5AAAAACnRGdKLh8AFAAAh0ImHwAUAALihN/tsiYdABwAAuKsOQRqJh0QHAAC4Zp6zR4mHSAcAALjdKJ3tiYdMBwAAuFtydkmJh1AHAAC4AZsOGomHVAcAALgBb1EjiYdYBwAAuDYEmxCJh1wHAAC4AAAAAImHYAcAALj0hGaLiYdkBwAAuD0eKyaJh2gHAAC4bpN544mHbAcAALg8iVosiYdwBwAAuCSVCRCJh3QHAAC4hffxAomHeAcAALh0MCbHiYd8BwAAuAAAAACJh4AHAAA="
+.base64 "WFhYWA=="
+call {vg_ec4_check_d}
+call {vg_ec4_check_k}
+.base64 "i5fABAAAC5fEBAAAC5fIBAAAC5fMBAAAC5fQBAAAC5fUBAAAC5fYBAAAC5fcBAAAuQAAAAAp0RnSi4fABQAAIdCJh8AFAAC4oTf7bImHQAcAALirDkEaiYdEBwAAuGaes0eJh0gHAAC43Sid7YmHTAcAALhbcnZJiYdQBwAAuAGbDhqJh1QHAAC4AW9RI4mHWAcAALg2BJsQiYdcBwAAuAAAAACJh2AHAAC49IRmi4mHZAcAALg9HismiYdoBwAAuG6TeeOJh2wHAAC4PIlaLImHcAcAALgklQkQiYd0BwAAuIX38QKJh3gHAAC4dDAmx4mHfAcAALgAAAAAiYeABwAA"
 call {vg_inv256_mod_n}
 .base64 "uIgGAAC5SAYAALrgAwAAUFFSVw=="
 call {vg_brainpoolp224r1_mul_mod_n}
@@ -58,6 +61,8 @@ call {vg_brainpoolp224r1_mul_mod_n}
         vg_brainpoolp224r1_mul_mod_p = sym crate::ec_brainpoolp224r1::vg_brainpoolp224r1_mul_mod_p::vg_brainpoolp224r1_mul_mod_p,
         vg_brainpoolp224r1_add_mod_n = sym crate::ecdsa_brainpoolp224r1::vg_brainpoolp224r1_add_mod_n::vg_brainpoolp224r1_add_mod_n,
         vg_brainpoolp224r1_mul_mod_n = sym crate::ecdsa_brainpoolp224r1::vg_brainpoolp224r1_mul_mod_n::vg_brainpoolp224r1_mul_mod_n,
+        vg_ec4_check_d = sym crate::ec_brainpoolp224r1::vg_ec4_check_d::vg_ec4_check_d,
+        vg_ec4_check_k = sym crate::ecdsa_brainpoolp224r1::vg_ec4_check_k::vg_ec4_check_k,
         vg_inv256_mod_n = sym crate::ecdsa_brainpoolp224r1::vg_inv256_mod_n::vg_inv256_mod_n,
         VG_BRAINPOOLP224R1_COMB = sym crate::consts::VG_BRAINPOOLP224R1_COMB,
     )

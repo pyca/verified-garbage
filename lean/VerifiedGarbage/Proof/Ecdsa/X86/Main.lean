@@ -1096,11 +1096,13 @@ theorem stage₃ (hc : CfgOk c) {s₀ : State} {base : Addr} {s : State} (hS : S
   refine midOps_ok hc hS.scr (modP_of hc F.mp) (modN_of hc F.mn) hS.acc_lt F.one F.zero F.r2n
     fun s₇ Mp => ?_
   obtain F₇ := F.unch h7 hn (fixedOk_slWk (l := [XM, X, RR, KM, TMP]) (by decide)) Mp.unch
-  refine WP.mono (checks_ok hc Mp.scr F₇.mn) fun s₈ ⟨f₈, k₈, O₈⟩ w₈ => ?_
+  obtain esp₇ : s₇.gpr .esp = s.gpr .esp := Mp.gpr _ (by decide)
+  refine WP.mono (checks_ok hc Mp.scr F₇.mn (by rw [Mp.wr, esp₇]; exact hS.stack24 hst)
+    (by rw [esp₇]; exact hS.sp24)) fun s₈ ⟨f₈, k₈, O₈⟩ w₈ => ?_
   obtain hs₈ := Mp.scr.of_keeps k₈ (by decide)
-  obtain F₈ := F₇.unch h7 hn fixedOk_flag O₈.unch
+  obtain F₈ := F₇.unch h7 hn (fixedOk_flag.append (fixedOk_wk h7)) O₈
   obtain e₈ : ∀ {i}, i < 45 → i ≠ FLAG → sv c base s₈ i = sv c base s₇ i := fun hi hf =>
-    sv_flag O₈ h0 h7 hn hi hf
+    sv_unch O₈ h7 hn hi (apart_append (apart_flag h0 hf) (apart_wk hi h7))
   obtain e₇ : ∀ {i}, i < 45 → i ∉ [XM, X, RR, KM, TMP] → sv c base s₇ i = sv c base s i := fun hi hl =>
     sv_unch Mp.unch h7 hn hi (apart_slWk hi hl)
   obtain K₈ : Keep c s₀ base s₈ := ⟨hs₈, by rw [k₈.1 _ (by decide), Mp.gpr _ (by decide), hS.esp],
@@ -1109,7 +1111,8 @@ theorem stage₃ (hc : CfgOk c) {s₀ : State} {base : Addr} {s : State} (hS : S
     (modN_of hc F₈.mn) (lt_of_eq_of_lt (e₈ (i := KM) (by decide) (by decide)) Mp.km_lt) F₈.onen
     (fun hr t ht => by
       show s₈.mem (off base (bitsAt c.n 2 + t)) = _
-      rw [tbl_unch O₈.unch h7 (j := 2) (by decide) ht (tbl_apart_flag h0 2 t),
+      rw [tbl_unch O₈ h7 (j := 2) (by decide) ht
+        (apart_append (tbl_apart_flag h0 2 t) (tbl_apart_wk (by decide) ht h7)),
         tbl_unch Mp.unch h7 (j := 2) (by decide) ht (tbl_apart_slWk (by decide) (by decide) ht)]
       exact hS.t₂ (tab₂_of hA hr) t ht)
     (show c.C.n - 2 < 2 ^ (64 * c.n) by have := hc.n_lt; omega_arith)) fun s₉ ⟨K₉, U₉, lt₉, v₉⟩ w₉ => h s₉ ?_))

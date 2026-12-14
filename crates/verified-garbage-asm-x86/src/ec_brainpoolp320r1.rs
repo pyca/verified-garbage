@@ -52,10 +52,13 @@ call {vg_brainpoolp320r1_mul_mod_p}
 call {vg_brainpoolp320r1_mul_mod_p}
 .base64 "WFhYWLjgAAAAuTAGAAC6+AYAAFBRUlc="
 call {vg_brainpoolp320r1_mul_mod_p}
-.base64 "WFhYWIuXQAUAACtXaIuXRAUAABtXbIuXSAUAABtXcIuXTAUAABtXdIuXUAUAABtXeIuXVAUAABtXfIuXWAUAABuXgAAAAIuXXAUAABuXhAAAAIuXYAUAABuXiAAAAIuXZAUAABuXjAAAABnAicOLl0AFAAALl0QFAAALl0gFAAALl0wFAAALl1AFAAALl1QFAAALl1gFAAALl1wFAAALl2AFAAALl2QFAAC5AAAAACnRGdIh2ouHIAcAACHQiYcgBwAAi5fAAgAAC5fEAgAAC5fIAgAAC5fMAgAAC5fQAgAAC5fUAgAAC5fYAgAAC5fcAgAAC5fgAgAAC5fkAgAAuQAAAAAp0RnSi4cgBwAAIdCJhyAHAACLjyAHAACLXCQEuAQAAAAhyIgDi4e4BQAAIcgPyIlDJYuHvAUAACHID8iJQyGLh8AFAAAhyA/IiUMdi4fEBQAAIcgPyIlDGYuHyAUAACHID8iJQxWLh8wFAAAhyA/IiUMRi4fQBQAAIcgPyIlDDYuH1AUAACHID8iJQwmLh9gFAAAhyA/IiUMFi4fcBQAAIcgPyIlDAYuH+AYAACHID8iJQ02Lh/wGAAAhyA/IiUNJi4cABwAAIcgPyIlDRYuHBAcAACHID8iJQ0GLhwgHAAAhyA/IiUM9i4cMBwAAIcgPyIlDOYuHEAcAACHID8iJQzWLhxQHAAAhyA/IiUMxi4cYBwAAIcgPyIlDLYuHHAcAACHID8iJQymJyIPgAYn6ixqLcgSLagyLeghmD+/AuQAAAACNZCTo8w9/BCSJTCQQiUwkFI1kJBi6AAAAADHJZg/vwGYP78lmD+/SZg/v22YP7+RmD+/tZg/v9mYP7//D"
+.base64 "WFhYWA=="
+call {vg_ec5_check_d}
+.base64 "i5fAAgAAC5fEAgAAC5fIAgAAC5fMAgAAC5fQAgAAC5fUAgAAC5fYAgAAC5fcAgAAC5fgAgAAC5fkAgAAuQAAAAAp0RnSi4cgBwAAIdCJhyAHAACLjyAHAACLXCQEuAQAAAAhyIgDi4e4BQAAIcgPyIlDJYuHvAUAACHID8iJQyGLh8AFAAAhyA/IiUMdi4fEBQAAIcgPyIlDGYuHyAUAACHID8iJQxWLh8wFAAAhyA/IiUMRi4fQBQAAIcgPyIlDDYuH1AUAACHID8iJQwmLh9gFAAAhyA/IiUMFi4fcBQAAIcgPyIlDAYuH+AYAACHID8iJQ02Lh/wGAAAhyA/IiUNJi4cABwAAIcgPyIlDRYuHBAcAACHID8iJQ0GLhwgHAAAhyA/IiUM9i4cMBwAAIcgPyIlDOYuHEAcAACHID8iJQzWLhxQHAAAhyA/IiUMxi4cYBwAAIcgPyIlDLYuHHAcAACHID8iJQymJyIPgAYn6ixqLcgSLagyLeghmD+/AuQAAAACNZCTo8w9/BCSJTCQQiUwkFI1kJBi6AAAAADHJZg/vwGYP78lmD+/SZg/v22YP7+RmD+/tZg/v9mYP7//D"
 .p2align 6"#,
         vg_brainpoolp320r1_comb = sym super::ec_brainpoolp320r1::vg_brainpoolp320r1_comb::vg_brainpoolp320r1_comb,
         vg_brainpoolp320r1_mul_mod_p = sym super::ec_brainpoolp320r1::vg_brainpoolp320r1_mul_mod_p::vg_brainpoolp320r1_mul_mod_p,
+        vg_ec5_check_d = sym super::ec_brainpoolp320r1::vg_ec5_check_d::vg_ec5_check_d,
         VG_BRAINPOOLP320R1_COMB = sym super::consts::VG_BRAINPOOLP320R1_COMB,
     )
 }
@@ -75,3 +78,7 @@ pub(crate) mod vg_brainpoolp320r1_mul_mod_p;
 #[rustfmt::skip]
 #[path = "internal/vg_brainpoolp320r1_sub_mod_p.rs"]
 pub(crate) mod vg_brainpoolp320r1_sub_mod_p;
+
+#[rustfmt::skip]
+#[path = "internal/vg_ec5_check_d.rs"]
+pub(crate) mod vg_ec5_check_d;

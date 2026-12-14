@@ -174,7 +174,7 @@ of `d` and `Z`, and the result. -/
 def middle : Prog isa :=
   progs [Mont.mulCall c.SP (c.sl XM) (c.sl RX) (c.sl ACC),
     Mont.mulCall c.SP (c.sl X) (c.sl XM) (c.sl ONE),
-    .block (c.checkRange (c.sl D) ++ c.checkNonzero (c.sl RZ) ++ finish c)]
+    c.rangeCall "d" (c.sl D), .block (c.checkNonzero (c.sl RZ) ++ finish c)]
 
 /-- `vg_ecdh_<curve>`. -/
 def exchange : Prog isa :=
