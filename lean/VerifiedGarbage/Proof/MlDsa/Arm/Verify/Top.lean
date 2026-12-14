@@ -510,13 +510,10 @@ include hP hF hS
 theorem compute_piece : VPiece p STK (KX p STK 0 false 0) (KE p STK) (compute P p) := by
   unfold compute
   refine Piece.seq (J := KX p STK p.ℓ false 0) ?_ ((nttC_piece hP hF hS).seq
-    (Piece.seq (J := KX p STK p.ℓ true p.k) ?_ ((vhash_piece hF).seq (cmp_piece hF))))
-  · refine Piece.mono (Piece.seqR (I := fun j => KX p STK j false 0) p.ℓ 0
-      fun j _ hj => nttZ_piece hP hF hS (by omega_using [hj])) (fun _ _ _ h => h) fun _ _ _ h => ?_
-    simpa using h
-  · refine Piece.mono (Piece.seqR (I := fun r => KX p STK p.ℓ true r) p.k 0
-      fun r _ hr => row_piece hP hF hS (by omega_using [hr])) (fun _ _ _ h => h) fun _ _ _ h => ?_
-    simpa using h
+    ((rowsW_piece hP hF hS).seq ((vhash_piece hF).seq (cmp_piece hF))))
+  refine Piece.mono (Piece.seqR (I := fun j => KX p STK j false 0) p.ℓ 0
+    fun j _ hj => nttZ_piece hP hF hS (by omega_using [hj])) (fun _ _ _ h => h) fun _ _ _ h => ?_
+  simpa using h
 
 end
 

@@ -186,6 +186,89 @@ theorem glueSt_arg (s : State) {d : Reg} {a : Arg} :
         simp only [argOk, Bool.or_eq_true, beq_iff_eq, e] at ha hd'
         rcases hd' with (((h | h) | h) | h) | h <;> subst h <;> simp at ha
 
+/-! ## A pointer moved by a multiple of an index -/
+
+theorem addIx_noMem (d i : Reg) (shs : List Nat) : (addIx d i shs).all noMem = true := by
+  rw [addIx, List.all_map]; exact List.all_eq_true.mpr fun _ _ => rfl
+
+theorem setReg_self (s : State) (d : Reg) : s.setReg d (s.gpr d) = s := by
+  show { s with gpr := _ } = s
+  congr 1
+  funext r
+  split
+  · next e => rw [e]
+  · rfl
+
+theorem setReg_comm (s : State) {d e : Reg} (h : d ≠ e) (x y : BitVec 32) :
+    (s.setReg d x).setReg e y = (s.setReg e y).setReg d x := by
+  simp only [State.setReg]
+  congr 1
+  funext r
+  by_cases h1 : r = e
+  · subst h1; rw [ite_eq_left rfl, ite_eq_right h.symm, ite_eq_left rfl]
+  · rw [ite_eq_right h1, ite_eq_right h1]
+
+theorem ofNat_shl (n k : Nat) : BitVec.ofNat 32 n <<< k = BitVec.ofNat 32 (2 ^ k * n) := by
+  apply BitVec.eq_of_toNat_eq
+  rw [BitVec.toNat_shiftLeft, BitVec.toNat_ofNat, BitVec.toNat_ofNat, Nat.shiftLeft_eq, Nat.mod_mul_mod, Nat.mul_comm]
+
+/-- `addIx`, for an index `n`. -/
+theorem addIx_ok {d i : Reg} (hd : d ≠ i) {n : Nat} : ∀ {shs : List Nat}, (∀ s ∈ shs, 1 ≤ s ∧ s ≤ 31) →
+    ∀ {s : State}, s.gpr i = BitVec.ofNat 32 n → WP isa (.block (addIx d i shs)) s
+      (· = s.setReg d (s.gpr d + BitVec.ofNat 32 ((shs.map (2 ^ ·)).sum * n)))
+  | [], _, s, _ => WP.block_nil (by
+      rw [List.map_nil, List.sum_nil, Nat.zero_mul, BitVec.add_zero, setReg_self])
+  | k :: shs, hs, s, hi => by
+    have hk := hs k (List.mem_cons_self ..)
+    rw [show addIx d i (k :: shs) = [.dp .add d d (.shifted i .lsl k)] ++ addIx d i shs from rfl, WP.block_append_iff]
+    refine WP.mono (Q := fun s₁ => s₁ = s.setReg d (s.gpr d + BitVec.ofNat 32 (2 ^ k * n))) (by
+      apply WP.of_runBlock
+      simp only [runBlock_cons, runStep_some, runBlock_nil, isa, exec, Op2.eval, hk, and_self, ite_true, hi, ofNat_shl,
+        Option.map_some, Option.some.injEq, exists_eq_left']) fun s₁ e₁ => ?_
+    subst e₁
+    refine WP.mono (addIx_ok hd (fun s h => hs s (List.mem_cons_of_mem _ h)) (by
+      rw [gpr_setReg_of_ne _ _ hd.symm]; exact hi)) fun s₂ e₂ => ?_
+    rw [e₂, gpr_setReg_self, setReg_setReg, BitVec.add_assoc, ← BitVec.ofNat_add, ← Nat.add_mul, List.map_cons,
+      List.sum_cons]
+
+/-- A register no argument uses, set before or after the moves. -/
+theorem glueSt_setReg {d : Reg} (x : BitVec 32) (hd : d = .r0 ∨ d = .r1 ∨ d = .r2 ∨ d = .r3 ∨ d = .r12) :
+    ∀ (s : State) {as : List (Reg × Arg)}, glueOk as = true → d ∉ as.map Prod.fst →
+      glueSt (s.setReg d x) as = (glueSt s as).setReg d x
+  | _, [], _, _ => rfl
+  | s, (e, a) :: as, hg, hm => by
+    simp only [glueOk, List.all_cons, Bool.and_eq_true] at hg
+    simp only [List.map_cons, List.mem_cons, not_or] at hm
+    have ha : argVal (s.setReg d x) a = argVal s a := by
+      cases a with
+      | imm v => rfl
+      | ptr q =>
+        have h1 := hg.1.2
+        simp only [argOk, Bool.or_eq_true, beq_iff_eq] at h1
+        simp only [argVal]
+        rw [gpr_setReg_of_ne]
+        rcases h1 with ((h | h) | h) | h <;> rw [h] <;> rcases hd with rfl | rfl | rfl | rfl | rfl <;> decide
+    rw [glueSt, glueSt, ha, setReg_comm _ hm.1, glueSt_setReg x hd _ (as := as) hg.2 hm.2]
+
+/-- The pointer of one argument moved by `m` after the moves, or before them. -/
+theorem glueSt_move {d b : Reg} {o : Nat} {post : List (Reg × Arg)} :
+    ∀ (s : State) (pre : List (Reg × Arg)), d ∉ post.map Prod.fst →
+      glueOk (pre ++ (d, .ptr (b, o)) :: post) = true → ∀ m : Nat,
+      (glueSt s (pre ++ (d, .ptr (b, o)) :: post)).setReg d
+        ((glueSt s (pre ++ (d, .ptr (b, o)) :: post)).gpr d + BitVec.ofNat 32 m) =
+      glueSt s (pre ++ (d, .ptr (b, o + m)) :: post)
+  | s, (e, a) :: pre, hm, hg, m => by
+    simp only [glueOk, List.cons_append, List.all_cons, Bool.and_eq_true] at hg
+    rw [List.cons_append, List.cons_append, glueSt, glueSt]
+    exact glueSt_move _ pre hm hg.2 m
+  | s, [], hm, hg, m => by
+    simp only [glueOk, List.nil_append, List.all_cons, Bool.and_eq_true, Bool.or_eq_true, beq_iff_eq] at hg
+    have hd : d = .r0 ∨ d = .r1 ∨ d = .r2 ∨ d = .r3 ∨ d = .r12 := by
+      rcases hg.1.1 with (((h | h) | h) | h) | h <;> simp only [h, true_or, or_true]
+    rw [List.nil_append, List.nil_append, glueSt, glueSt, glueSt_gpr' _ hm, gpr_setReg_self,
+      glueSt_setReg _ hd s hg.2 hm, glueSt_setReg _ hd s hg.2 hm, setReg_setReg]
+    simp only [argVal, BitVec.add_assoc, BitVec.ofNat_add]
+
 /-! ## Calls -/
 
 /-- A call, after the moves of its arguments. -/
