@@ -88,10 +88,6 @@ structure PInvL (k : Nat) (s₀ : State) (R : AccRep) (T : TabRep) (i j : Nat) (
 
 theorem sx0 : BitVec.signExtend 64 (0#32) = 0#64 := by decide
 
-theorem NInv.setFlags {k : Nat} {s₀ : State} {Ev : List Poly} {se j : Nat} {s : State}
-    (h : NInv k s₀ Ev se j s) (a b c d : Option Bool) : NInv k s₀ Ev se j (s.setFlags a b c d) :=
-  ⟨⟨h.rbx, h.rsp, h.rd, h.wr, h.frame, h.saved⟩, h.r12, h.r15, h.rbp, h.r13, h.sdone, h.srest, h.tdone⟩
-
 section
 variable {k : Nat} {s₀ : State} (hp : (kgMulK k).pre s₀) (hk : k ≤ 4) {B : Bodies} {R : AccRep} {T : TabRep}
   (hB : BodiesOk B R T)

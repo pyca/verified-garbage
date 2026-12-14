@@ -199,8 +199,22 @@ def nttKg (B : Bodies) (nttE : Prog isa) (se : BitVec 32) : Prog isa :=
 /-- `nttKg` of `e` as `u32`s. -/
 def nttK (B : Bodies) : Prog isa := nttKg B B.nttO 1024
 
-/-- `nttKg` with AVX2, of `e` as `u16`s. -/
-def nttK16 : Prog isa := nttKg Bodies.avx2 (nttR16 NttR.passBsR10) 512
+/-- Half of a step of `nttKg` with AVX2, of `e` as `u16`s, run `2k` times
+(`r14 = 2k - t` at run `t`): for even `r14`, `NTT(s[j])` in place (pass A of
+`u32`s at `r12`), for odd `r14`, `NTT(e[j])` to `t[j]` (pass A of `u16`s at
+`r15`, to `rbp`); then the one pass B of both, and after `e[j]`, the next
+`j`. -/
+def nttK16 : Prog isa :=
+  .seq (.block [.alu .test .r14 (.imm 1)])
+    (.seq (.ite .ne
+        (.block ([.mov .rdi (.reg .r15), .mov .rsi (.reg .rbx), .mov .r10 (.reg .rbp)] ++ NttR.pro ++ NttR.passA16))
+        (.block ([.mov .rdi (.reg .r12), .mov .rsi (.reg .rbx), .mov .r10 (.reg .r12)] ++ NttR.pro ++ NttR.passA)))
+      (.seq (.block (NttR.passBsR10 ++ [.vop .vzeroupper]))
+        (.seq (.block [.alu .test .r14 (.imm 1)])
+          (.seq (.ite .ne
+              (.block [.alu .add .r12 (.imm 1024), .alu .add .r15 (.imm 512), .alu .add .rbp (.imm 1024)])
+              (.block []))
+            (.block [.alu .sub .r14 (.imm 1)])))))
 
 /-- Term `j` of row `i`: `Â[i, j] ×_T ŝ[j]`, with row `i` of `Â` at `r13` and
 `ŝ` at `r12`, added to the accumulator at `rbp`. -/
@@ -295,10 +309,10 @@ def encryptMul16Y (k : Nat) : Prog isa := encryptMulYg nttTermY16 (rowAY16 k) k
 
 open KpkeMul in
 /-- `vg_mlkem*_keygen_mul` of rank `k`, with the code of `B`, the `NTT`s of
-`s` and `e` by `term` and the rows `row`. -/
+`s` and `e` by `term` (run `2k` times, `nttK16`) and the rows `row`. -/
 def keygenMulg (term row : Prog isa) (B : Bodies) (k : Nat) : Prog isa :=
   .seq (.block (saveE ++ [.mov .rbx (.reg .r8), .mov .rbp (.reg .rdi), .mov .r12 (.reg .rsi), .mov .r13 (.reg .rdx),
-      .mov .r15 (.reg .rcx), .mov32 .r14 (.imm (BitVec.ofNat 32 k))]))
+      .mov .r15 (.reg .rcx), .mov32 .r14 (.imm (BitVec.ofNat 32 (2 * k)))]))
     (.seq (.seq (.loop term .ne) (.seq (.block (midK B k)) (.loop row .ne)))
     (.block restore))
 
