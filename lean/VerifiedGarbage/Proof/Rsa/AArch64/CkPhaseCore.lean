@@ -7,6 +7,9 @@ import VerifiedGarbage.Impl.Rsa.AArch64.CheckKey
 import VerifiedGarbage.Proof.Rsa.AArch64.CvMain
 import VerifiedGarbage.Proof.Bignum.Octets
 import VerifiedGarbage.Proof.Framework.AArch64.Call
+public import VerifiedGarbage.Proof.Bignum.AArch64.Called
+import VerifiedGarbage.Proof.Framework.KernelRfl
+public import VerifiedGarbage.Proof.Framework.AArch64.CallInline
 public import VerifiedGarbage.Impl.Rsa.AArch64.CheckKeyCore
 public import VerifiedGarbage.Proof.Rsa.AArch64.KeyWs
 import VerifiedGarbage.Proof.Bignum.AArch64.CrtWs
@@ -368,6 +371,9 @@ theorem ckEq_ok {I : CkIn} {m₀ : Mem} {s : State} (h : CkS I m₀ s) {a b : Na
 
 theorem CkLens.w1 {I : CkIn} (L : CkLens I) : 1 ≤ wk I.cap := by have := L.cap1; simp only [wk]; omega_arith
 
+theorem mulE_inl : (seqs mulE).inl.nrm = (seqs mulEIn).nrm := by kernel_rfl
+theorem mulE_okK : Dirty.okK VG.Proof.Bignum.AArch64.lanes (seqs mulE) = true := by kernel_rfl
+
 /-- `mulE`: `[aA] := [aX] e`, `e` the low word of `[aE]`. -/
 theorem ckMulE_ok {I : CkIn} {m₀ : Mem} {s : State} (h : CkS I m₀ s) (L : CkLens I)
     (hX : I.av s.mem aX < 2 ^ (64 * wk I.cap)) :
@@ -375,8 +381,11 @@ theorem ckMulE_ok {I : CkIn} {m₀ : Mem} {s : State} (h : CkS I m₀ s) (L : Ck
       CkS I m₀ t ∧ mword t.mem I.B = mword s.mem I.B ∧
       I.av t.mem aA = I.av s.mem aX * (word s.mem I.B (slot (wW I.cap) aE)).toNat ∧
       ∀ i < 16, i ≠ aA → I.av t.mem i = I.av s.mem i :=
-  WP.mono (mulE_ok h.ws L.w1 rfl hX) fun _ ⟨hv, o, k⟩ =>
-    ⟨h.arr (by decide) (Nat.le_refl _) o k (by decide), mword_arr o, hv,
+  WP.mono (WP.of_inlK _ mulE_inl mulE_okK (mulE_ok h.ws L.w1 rfl hX)) fun t ⟨_, ⟨hv, o, k⟩, he, hx⟩ => by
+    rw [← he.mem] at hv o
+    obtain k := VG.Proof.Bignum.AArch64.keep_of_end he hx VG.Proof.Bignum.AArch64.lanes_free (rs := .x16 :: .x17 :: ckRegs)
+      (by simp) (by simp) (k.mono fun r hr => by simp [hr])
+    exact ⟨h.arr (by decide) (Nat.le_refl _) o k (by decide), mword_arr o, hv,
       fun _ hi hij => h.av_out o (Nat.le_refl _) hi hij⟩
 
 /-- `mulPQ`: `[aA] := [aX] [aR]`, for `[aX] < 256^p_len` and `[aR] < 256^q_len`. -/

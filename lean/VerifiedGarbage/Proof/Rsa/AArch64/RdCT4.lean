@@ -613,7 +613,7 @@ macro "taints8" : tactic => `(tactic| (intro k hk; rcases k with _|_|_|_|_|_|_|_
 theorem dstage_ct {w : Nat → Nat} (wide : Bool) {j : Nat} (hj : j < 16) {k : Nat} (hk : k < 8)
     (h1 : ∃ hc, (taint.check (Taint.ofRegs [.x0]) (.block (wGuard wide k)) hc).isSome = true)
     (h2 : ∃ hc, (taint.check (Taint.ofRegs [.x0]) (.block (wHeadU wide j sCnt false k)) hc).isSome = true)
-    (h3 : ∃ hc, (taint.check (Taint.ofRegs [.x0, .x13, .x16, .x17]) (wRest true k) hc).isSome = true) :
+    (h3 : ∃ hc, (taint.check (Taint.ofRegs [.x0, .x13, .x14, .x16, .x17]) (wRest true) hc).isSome = true) :
     CTW (GC w fun a s => XS sCnt bV a s ∧ True) (GC vk fun a s => XS sCnt bV a s ∧ True)
       (wstage j wide true sCnt false k) := by
   obtain ⟨_, h1⟩ := h1
@@ -696,7 +696,7 @@ theorem divBP_rel : RelCT isa (Two (GC Wk XO)) (seqs divBP) fun _ _ => True := b
     obtain hg : ∀ k < 8, ∃ hc, (taint.check (Taint.ofRegs [.x0]) (.block (wGuard true k)) hc).isSome = true := by taints8
     obtain hg2 : ∀ k < 8, ∃ hc, (taint.check (Taint.ofRegs [.x0]) (.block (wHeadU true wM sCnt false k)) hc).isSome =
       true := by taints8
-    obtain hr : ∀ k < 8, ∃ hc, (taint.check (Taint.ofRegs [.x0, .x13, .x16, .x17]) (wRest true k) hc).isSome = true := by
+    obtain hr : ∀ k < 8, ∃ hc, (taint.check (Taint.ofRegs [.x0, .x13, .x14, .x16, .x17]) (wRest true) hc).isSome = true := by
       taints8
     exact CTW.pairs (by decide) (fun m hm => dstage_ct false (by decide) hm (hf m hm) (hf2 m hm) (hr m hm))
       fun m hm => dstage_ct true (by decide) hm (hg m hm) (hg2 m hm) (hr m hm)

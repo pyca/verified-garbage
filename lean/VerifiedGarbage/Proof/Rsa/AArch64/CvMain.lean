@@ -12,6 +12,7 @@ import VerifiedGarbage.Proof.Framework.AArch64.RegUpd
 import VerifiedGarbage.Proof.Framework.AArch64.Exec
 import VerifiedGarbage.Proof.Bignum.AArch64.MontMul
 import VerifiedGarbage.Proof.Bignum.AArch64.Run
+import VerifiedGarbage.Proof.Bignum.AArch64.Called
 
 /-!
 # `vg_rsa_crt_values` on AArch64: `main`
@@ -149,52 +150,56 @@ theorem cvWordChoice_ok {I : CvIn} {m₀ : Mem} {s : State} (h : CvS I m₀ s) (
     have := hf he
     rcases hX with e | e <;> rw [e] <;> omega_arith
   unfold wordChoice
-  refine WP.seq (WP.mono (wordGuard_ok (b := s.mem.read I.pN 1) h.ws.scr h.ws.x0 h256 (by decide) (by decide)
-    h.args.k h.args.pl h.args.ql h.args.n rfl (by simpa using h.n.rd 0 hn0)) fun s₁ ⟨⟨h9, m₁⟩, k₁⟩ => ?_)
-  obtain h₁ := h.step (rs := []) (by rw [m₁]; exact Frm.refl _ _ _) (by simp) (by simp) k₁ (by decide)
-  obtain e₁ : ∀ i, wv s₁.mem I.B (slot (wk I.k) i) (wk I.k) = wv s.mem I.B (slot (wk I.k) i) (wk I.k) := fun i => by
-    rw [m₁]
+  -- The divisor.
+  refine wp_seqs_append (by simp [divisor]) (by simp) (WP.mono (cvDivisor_ok h L hj) fun s₂ ⟨h₂, m₂, c₂, u₂, f₂⟩ => ?_)
+  simp only [seqs]
+  obtain back₂ : ∀ i, i < 16 → i ≠ aC → i ≠ aU →
+      wv s₂.mem I.B (slot (wk I.k) i) (wk I.k) = wv s.mem I.B (slot (wk I.k) i) (wk I.k) := fun i hi h1 h2 =>
+    f₂.wv_eq (fun r hr => by
+      simp only [List.mem_cons, List.not_mem_nil, or_false] at hr
+      rcases hr with rfl | rfl <;> dsimp only
+      · have := slot_sep (w := wk I.k) h1; omega_arith
+      · have := slot_sep (w := wk I.k) h2; omega_arith) (by have := h.ws.sl hi; omega_arith)
+  -- The guard.
+  refine WP.seq (WP.mono (wordGuard_ok (b := s₂.mem.read I.pN 1) h₂.ws.scr h₂.ws.x0 h₂.ws.h256 (by decide) (by decide)
+    h₂.args.k h₂.args.pl h₂.args.ql h₂.args.n rfl (by simpa using h₂.n.rd 0 hn0)) fun s₁ ⟨⟨h9, m₁⟩, k₁⟩ => ?_)
+  obtain h₁ := h₂.step (rs := []) (by rw [m₁]; exact Frm.refl _ _ _) (by simp) (by simp) k₁ (by decide)
   refine WP.ite (s₁.gpr .x9 == 0) (VG.Proof.MlKem.AArch64.eval_zero _ _) (fun hb => ?_) (fun _ => ?_)
   · -- The guard passes: `wdiv`.
-    obtain hg : guardVal I.k I.pl I.ql (s.mem.read I.pN 1) = 0 := by
+    obtain hg : guardVal I.k I.pl I.ql (s₂.mem.read I.pN 1) = 0 := by
       rw [← h9]; simpa using hb
     obtain ⟨g16, g2, gpq, gb⟩ := guard_zero (by omega_arith) (by omega_arith) (by omega_arith) hg
     obtain hb0 : 128 ≤ (I.nb[0]'hn0).toNat := by
-      rw [read_one, show I.pN = I.pN + BitVec.ofNat 64 0 by simp, h.n.val 0 hn0] at gb; exact gb
+      rw [read_one, show I.pN = I.pN + BitVec.ofNat 64 0 by simp, h₂.n.val 0 hn0] at gb; exact gb
     obtain hw8 : 8 ≤ wk I.k := by unfold wk; omega_arith
     obtain hwk : wk I.k = I.k / 8 := by unfold wk; omega_arith
-    refine wp_seqs_append (by simp [divisor]) (by simp) (WP.mono (cvDivisor_ok h₁ L hj) fun s₂ ⟨h₂, m₂, c₂, _, f₂⟩ => ?_)
-    simp only [seqs]
     obtain hwm := cvWm_ok (wk I.k) (by unfold wk; omega_arith)
     obtain hL := cvLen_ok (wk I.k)
     obtain hxb := cvXb_ok I.B (wk I.k) (by unfold wk; omega_arith) (by unfold wk; omega_arith)
-    refine WP.mono (wdiv_ok h₂.ws (iX := aD) (iM := aC) (iR := aV) (iT := aT) (by decide) (by decide) (by decide)
-      (by decide) (by decide) (by decide) (by decide) (by decide) (by decide) hwm hL hxb (by omega_arith)
-      (by omega_arith) (by omega_arith) (by omega_arith)) fun t ⟨_, ft, kt, hval⟩ => ?_
-    obtain ht := h₂.step ft (fun r hr => by
+    refine WP.mono (WP.of_inlK cvLanes wdivDC_inl wdivDC_okK (wdiv_ok h₁.ws (iX := aD) (iM := aC) (iR := aV) (iT := aT)
+      (by decide) (by decide) (by decide) (by decide) (by decide) (by decide) (by decide) (by decide) (by decide) hwm hL
+      hxb (by omega_arith) (by omega_arith) (by omega_arith) (by omega_arith))) fun t ⟨t', ⟨_, ft, kt, hval⟩, he, hx⟩ => ?_
+    rw [← he.mem] at ft hval
+    replace kt := keep_of_end he hx cvLanes_free (by decide) (by decide) kt
+    obtain ht := h₁.step ft (fun r hr => by
       simp only [ar, List.mem_cons, List.not_mem_nil, or_false] at hr
       rcases hr with rfl | rfl <;> exact Mut.ofSlot _ _ _) (fun r hr => by
       simp only [ar, List.mem_cons, List.not_mem_nil, or_false] at hr
       rcases hr with rfl | rfl <;> dsimp only <;> exact h.ws.sl (by decide)) kt (by decide)
+    rw [m₁] at ft hval
     obtain fA : ∀ i, i < 16 → i ≠ aC → i ≠ aV → i ≠ aT → i ≠ aU →
         wv t.mem I.B (slot (wk I.k) i) (wk I.k) = wv s.mem I.B (slot (wk I.k) i) (wk I.k) := fun i hi h1 h2 h3 h4 => by
       rw [ft.wv_eq (fun r hr => by
         simp only [ar, List.mem_cons, List.not_mem_nil, or_false] at hr
         rcases hr with rfl | rfl <;> dsimp only
         · have := slot_sep (w := wk I.k) h2; omega_arith
-        · have := slot_sep (w := wk I.k) h3; omega_arith) (by have := h.ws.sl hi; omega_arith),
-        f₂.wv_eq (fun r hr => by
-        simp only [List.mem_cons, List.not_mem_nil, or_false] at hr
-        rcases hr with rfl | rfl <;> dsimp only
-        · have := slot_sep (w := wk I.k) h1; omega_arith
-        · have := slot_sep (w := wk I.k) h4; omega_arith) (by have := h.ws.sl hi; omega_arith), e₁]
+        · have := slot_sep (w := wk I.k) h3; omega_arith) (by have := h.ws.sl hi; omega_arith), back₂ i hi h1 h4]
     refine ⟨ht, ?_, fun he => ?_, fun i hi => ?_⟩
     · show word t.mem I.B (8 * Public.sMask) = word s.mem I.B (8 * Public.sMask)
       rw [ft.word_eq (fun r hr => by
         simp only [ar, List.mem_cons, List.not_mem_nil, or_false] at hr
         rcases hr with rfl | rfl <;> dsimp only <;>
-          exact .inl (hdr_lt_slot _ _ (show Public.sMask < 32 by decide))) (by unfold Public.sMask sFn; omega_arith),
-        ← m₁]
+          exact .inl (hdr_lt_slot _ _ (show Public.sMask < 32 by decide))) (by unfold Public.sMask sFn; omega_arith)]
       exact m₂
     · -- `[aC] = X - 1` with its top bit set.
       obtain ⟨fp, fq⟩ := guard_factors L.nl (by omega_arith) L.pbl L.qbl g16 g2 gpq hb0 he
@@ -202,8 +207,7 @@ theorem cvWordChoice_ok {I : CvIn} {m₀ : Mem} {s : State} (h : CvS I m₀ s) (
           wv s.mem I.B (slot (wk I.k) j) (wk I.k) < 2 ^ (64 * (wk I.k / 2)) := by
         rcases hX with e | e <;> rw [e]
         exacts [fp, fq]
-      obtain hC₂ := c₂ (by rw [e₁]; exact (hXo he).1)
-      rw [e₁] at hC₂
+      obtain hC₂ := c₂ (hXo he).1
       obtain hC₂m : wv s₂.mem I.B (slot (wk I.k) aC) (wk I.k / 2) = wv s.mem I.B (slot (wk I.k) j) (wk I.k) - 1 := by
         obtain hb : wv s₂.mem I.B (slot (wk I.k) aC) (wk I.k) < 2 ^ (64 * (wk I.k / 2)) := by
           rw [hC₂]; exact Nat.lt_of_le_of_lt (Nat.sub_le _ _) hXf.2
@@ -212,15 +216,7 @@ theorem cvWordChoice_ok {I : CvIn} {m₀ : Mem} {s : State} (h : CvS I m₀ s) (
         rw [word_of_wv _ _ _ (wk I.k / 2) (by omega_arith), hC₂m]
         exact top_word_of (by omega_arith) hXf.1 (by omega_arith)
       obtain hval := hval htop
-      rw [hC₂m] at hval
-      obtain pDC := slot_sep (w := wk I.k) (show aD ≠ aC by decide)
-      obtain pDU := slot_sep (w := wk I.k) (show aD ≠ aU by decide)
-      obtain sD := h.ws.sl (j := aD) (by decide)
-      obtain hD₂ : wv s₂.mem I.B (slot (wk I.k) aD) (wk I.k) = wv s.mem I.B (slot (wk I.k) aD) (wk I.k) := by
-        rw [f₂.wv_eq (fun r hr => by
-          simp only [List.mem_cons, List.not_mem_nil, or_false] at hr
-          rcases hr with rfl | rfl <;> dsimp only <;> omega_arith) (by omega_arith), e₁]
-      rw [hD₂] at hval
+      rw [hC₂m, back₂ aD (by decide) (by decide) (by decide)] at hval
       obtain hX0 : 0 < wv s.mem I.B (slot (wk I.k) j) (wk I.k) - 1 := by
         have := Nat.two_pow_pos (64 * (wk I.k / 2) - 1); omega_arith
       obtain hle : 2 ^ (64 * (wk I.k / 2)) ≤ 2 ^ (64 * (wk I.k + 1)) := Nat.pow_le_pow_right (by decide) (by omega_arith)
@@ -233,10 +229,14 @@ theorem cvWordChoice_ok {I : CvIn} {m₀ : Mem} {s : State} (h : CvS I m₀ s) (
         (by rcases hi with rfl | rfl | rfl | rfl | rfl <;> decide) (by rcases hi with rfl | rfl | rfl | rfl | rfl <;> decide)
         (by rcases hi with rfl | rfl | rfl | rfl | rfl <;> decide)
   · -- `divmod`.
-    refine WP.mono (cvDivPart_ok h₁ L hj) fun t ⟨ht, mt, vt, pt⟩ => ⟨ht, by rw [mt, m₁], fun he => ?_, fun i hi => by
-      rw [pt i hi, e₁]⟩
-    obtain ⟨o, g⟩ := hXo he
-    rw [vt (by rw [e₁]; exact o) (by rw [e₁]; exact g), e₁, e₁]
+    refine WP.mono (cvDivmodC_ok h₁) fun t ⟨ht, mt, vt, pt⟩ => ⟨ht, by rw [mt, m₁]; exact m₂, fun he => ?_, fun i hi => ?_⟩
+    · obtain ⟨o, g⟩ := hXo he
+      rw [vt (by rw [m₁, c₂ o]; omega_arith), m₁, u₂, c₂ o]
+    · have hi16 : i < 16 := by rcases hi with rfl | rfl | rfl | rfl | rfl <;> decide
+      rw [pt i hi16 (by rcases hi with rfl | rfl | rfl | rfl | rfl <;> decide)
+        (by rcases hi with rfl | rfl | rfl | rfl | rfl <;> decide) (by rcases hi with rfl | rfl | rfl | rfl | rfl <;> decide),
+        m₁, back₂ i hi16 (by rcases hi with rfl | rfl | rfl | rfl | rfl <;> decide)
+        (by rcases hi with rfl | rfl | rfl | rfl | rfl <;> decide)]
 
 /-- `main`, from a valid modulus. -/
 theorem cvMain_ok [InvLaw] {I : CvIn} {s : State} (h : CvPre I s) (hv : Spec.Rsa.modulusValid I.N I.k = true) :

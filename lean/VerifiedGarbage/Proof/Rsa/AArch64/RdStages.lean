@@ -636,6 +636,38 @@ theorem stageMask_ok {s : State} {B : Addr} {Z T sl : Nat} (hs : Scr s B Z) (h0 
     simp only [stBit, BitVec.toNat_ushiftRight, BitVec.toNat_ofNat, Nat.shiftRight_eq_div_pow, Nat.mod_eq_of_lt hT']
     rfl
 
+/-- A word stage's mask from its count: `x10 := ⌊T / 2^k⌋` (`words`: of `⌊T / 64⌋`), `x14 := 2^k`, and
+`x15 :=` the mask of `x10`'s bit 0. -/
+theorem stageMaskW_ok {s : State} {B : Addr} {Z T sl : Nat} (hs : Scr s B Z) (h0 : s.gpr .x0 = B) (hsl : sl < 32)
+    (hZ : 8 * 32 ≤ Z) (hT : word s.mem B (8 * sl) = BitVec.ofNat 64 T) (hT' : T < 2 ^ 64) (words : Bool) {k : Nat}
+    (hk : k < 9) :
+    WP isa (.block (countW sl words k ++ mask0)) s fun t =>
+      (t.gpr .x15 = mask (stBit T words k) ∧ t.gpr .x7 = 0 ∧ t.gpr .x14 = BitVec.ofNat 64 (2 ^ k) ∧
+        t.mem = s.mem) ∧ Keep [.x3, .x4, .x7, .x10, .x14, .x15] s t := by
+  refine WP.keep [.x3, .x4, .x7, .x10, .x14, .x15] ?_
+    (by cases words <;> simp [countW, mask0, writesOnly, Code.allInstrs, dsts, dstOf, Option.toList, ldh, movi])
+    (by cases words <;> rfl) (by cases words <;> rfl)
+  obtain hp : 2 ^ k < 2 ^ 16 := Nat.pow_lt_pow_right (by decide) (by omega_using [hk])
+  obtain h14 : BitVec.setWidth 64 (BitVec.ofNat 16 (2 ^ k)) = BitVec.ofNat 64 (2 ^ k) := by
+    apply BitVec.eq_of_toNat_eq
+    simp only [BitVec.toNat_setWidth, BitVec.toNat_ofNat]
+    rw [Nat.mod_eq_of_lt hp, Nat.mod_eq_of_lt (Nat.lt_trans hp (by decide))]
+  cases words
+  · brun [countW, mask0, h0, hdr_enc hsl, hs.ld (d := 8 * sl) (by omega_using [hsl, hZ]), hT,
+      show 0 + k < 64 by omega_using [hk]]
+    refine ⟨?_, h14⟩
+    rw [mask_low']; congr 1
+    simp only [stBit, BitVec.toNat_ushiftRight, BitVec.toNat_ofNat, Nat.shiftRight_eq_div_pow, Nat.mod_eq_of_lt hT',
+      Nat.zero_add]
+    rfl
+  · brun [countW, mask0, h0, hdr_enc hsl, hs.ld (d := 8 * sl) (by omega_using [hsl, hZ]), hT,
+      show 6 + k < 64 by omega_using [hk]]
+    refine ⟨?_, h14⟩
+    rw [mask_low']; congr 1
+    simp only [stBit, BitVec.toNat_ushiftRight, BitVec.toNat_ofNat, Nat.shiftRight_eq_div_pow, Nat.mod_eq_of_lt hT',
+      Nat.pow_add, ← Nat.div_div_eq_div_mul]
+    rfl
+
 /-- The scan's mask of a word `y ≠ 0`, from the carry of `0 - y`. -/
 theorem nz_mask (y : BitVec 64) :
     0 + 0 + BitVec.ofNat 64 (decide (2 ^ 64 ≤ BitVec.toNat (0 : BitVec 64) + (~~~y).toNat + true.toNat)).toNat - 1#64 =
@@ -711,6 +743,27 @@ theorem pre_ok {I : RpIn} {m₀ : Mem} {w : Nat} {c : Bool} {s : State} (h : G I
       by rw [k₃.gpr r (by rcases hr with rfl | rfl <;> decide), hr₂], h15, h7⟩,
     ((k₁.trans k₂).trans k₃).mono (by rcases hr with rfl | rfl <;> decide)⟩
 
+/-- A word stage's prefix: the context, the base of array `j` into `x8`, its count, `2^k` and its mask. -/
+theorem preW_ok {I : RpIn} {m₀ : Mem} {w : Nat} {c : Bool} {s : State} (h : G I m₀ w c s) (L : RpLens I) (wide : Bool)
+    (hw : wide = false → w = vk I.k) {j : Nat} {sl T : Nat} (hsl : 16 ≤ sl) (hsl' : sl < 32)
+    (hslS : sl ≠ sStride) (hT : word s.mem I.B (8 * sl) = BitVec.ofNat 64 T) (hT' : T < 2 ^ 64) (words : Bool)
+    {k : Nat} (hk : k < 9) {N : Nat} (hN : nw I.k wide = N) :
+    WP isa (.block (ctxOf wide ++ base j .x8 ++ countW sl words k ++ mask0)) s fun t =>
+      (G I m₀ N c t ∧ Frm I.B hdrW s.mem t.mem ∧ t.gpr .x12 = BitVec.ofNat 64 N ∧
+        t.gpr .x8 = off I.B (slot N j) ∧ t.gpr .x15 = mask (stBit T words k) ∧ t.gpr .x7 = 0 ∧
+        t.gpr .x14 = BitVec.ofNat 64 (2 ^ k)) ∧
+      Keep [.x3, .x4, .x7, .x10, .x11, .x12, .x14, .x15, .x8] s t := by
+  rw [List.append_assoc, List.append_assoc, WP.block_append_iff]
+  refine WP.mono (ctx_ok h L wide hw hN) fun t₁ ⟨⟨h₁, f₁, h12, h11⟩, k₁⟩ => ?_
+  rw [WP.block_append_iff]
+  refine WP.mono (base_ok j .x8 h₁.ws.x0 h11) fun t₂ ⟨⟨hr₂, m₂, _⟩, k₂⟩ => ?_
+  obtain h₂ := h₁.same m₂ k₂ (by decide)
+  refine WP.mono (stageMaskW_ok h₂.ws.scr h₂.ws.x0 hsl' h₂.ws.h256 (by rw [m₂, hdrW_word f₁ hsl hsl' hslS]; exact hT)
+    hT' words hk) fun t ⟨⟨h15, h7, h14, m₃⟩, k₃⟩ => ⟨⟨h₂.same m₃ k₃ (by decide), by rw [m₃, m₂]; exact f₁,
+      by rw [k₃.gpr .x12 (by decide), k₂.gpr .x12 (by decide), h12],
+      by rw [k₃.gpr .x8 (by decide), hr₂], h15, h7, h14⟩,
+    ((k₁.trans k₂).trans k₃).mono (by decide)⟩
+
 theorem off_top (B : Addr) {e N : Nat} (hN : 1 ≤ N) (hN' : N < 2 ^ 32) :
     off B e + BitVec.ofNat 64 N <<< 3 - 8#64 = off B (e + 8 * N - 8) := by
   apply BitVec.eq_of_toNat_eq
@@ -740,48 +793,58 @@ theorem guardT_ok {s : State} {N k : Nat} (h12 : s.gpr .x12 = BitVec.ofNat 64 N)
   simp only [BitVec.toNat_ushiftRight, BitVec.toNat_sub, BitVec.toNat_ofNat, Nat.shiftRight_eq_div_pow, e1,
     Nat.mod_eq_of_lt e2]
 
+theorem shl3W {n : Nat} (hn : n < 2 ^ 32) : BitVec.ofNat 64 n <<< 3 = BitVec.ofNat 64 (8 * n) := by
+  apply BitVec.eq_of_toNat_eq
+  simp only [BitVec.toNat_shiftLeft, BitVec.toNat_ofNat, Nat.shiftLeft_eq]
+  omega_arith
+
 /-- The pointers of a word stage up: `x16` at the top word, `x17` `2^k` words below, `x13 := N - 2^k`. -/
 theorem tailWU_ok {s : State} {B : Addr} {N e k : Nat} (h12 : s.gpr .x12 = BitVec.ofNat 64 N)
-    (h8 : s.gpr .x8 = off B e) (hd : 2 ^ k < N) (hN' : N < 2 ^ 32) (hk : k < 9) :
-    WP isa (.block [.lsl .x .x3 .x12 3, .add .x .x16 .x8 .x3, .subImm .x .x16 .x16 8,
-        .subImm .x .x17 .x16 (8 * 2 ^ k), .subImm .x .x13 .x12 (2 ^ k)]) s fun t =>
+    (h8 : s.gpr .x8 = off B e) (h14 : s.gpr .x14 = BitVec.ofNat 64 (2 ^ k)) (hd : 2 ^ k < N) (hN' : N < 2 ^ 32)
+    (hk : k < 9) :
+    WP isa (.block (wPtrs true)) s fun t =>
       (t.gpr .x16 = off B (e + 8 * N - 8) ∧ t.gpr .x17 = off B (e + 8 * N - 8 - 8 * 2 ^ k) ∧
         t.gpr .x13 = BitVec.ofNat 64 (N - 2 ^ k) ∧ t.mem = s.mem) ∧ Keep [.x3, .x13, .x16, .x17] s t := by
-  refine WP.keep [.x3, .x13, .x16, .x17] ?_ (by simp [writesOnly, Code.allInstrs, dsts, dstOf, Option.toList]) rfl rfl
+  refine WP.keep [.x3, .x13, .x16, .x17] ?_ (by simp [wPtrs, writesOnly, Code.allInstrs, dsts, dstOf, Option.toList]) rfl rfl
   have : 2 ^ k ≤ 2 ^ 8 := Nat.pow_le_pow_right (by decide) (by omega_using [hk])
   have := Nat.two_pow_pos k
-  brun [h12, h8, show 8 * 2 ^ k < 4096 by omega_arith, show 2 ^ k < 4096 by omega_arith]
-  rw [off_top B (by omega_using [hd, this]) hN', off_sub B (by omega_using [hd]), ofNat_sub_ofNat (by omega_using [hd]) (by omega_using [hN'])]
+  brun [wPtrs, h12, h8, h14]
+  rw [off_top B (by omega_using [hd, this]) hN', shl3W (show 2 ^ k < 2 ^ 32 by omega_arith), off_sub B (by omega_using [hd]),
+    ofNat_sub_ofNat (by omega_using [hd]) (by omega_using [hN'])]
   exact ⟨rfl, rfl, rfl⟩
 
-/-- The pointers of a word stage down: `x17` `2^k` words above `x16`, `x13 := N - 2^k`. -/
+/-- The pointers of a word stage down: `x16` at the base in `x8`, `x17` `2^k` words above it,
+`x13 := N - 2^k`. -/
 theorem tailWD_ok {s : State} {B : Addr} {N e k : Nat} (h12 : s.gpr .x12 = BitVec.ofNat 64 N)
-    (h16 : s.gpr .x16 = off B e) (hd : 2 ^ k < N) (hN' : N < 2 ^ 32) (hk : k < 9) :
-    WP isa (.block [.addImm .x .x17 .x16 (8 * 2 ^ k), .subImm .x .x13 .x12 (2 ^ k)]) s fun t =>
-      (t.gpr .x17 = off B (e + 8 * 2 ^ k) ∧ t.gpr .x13 = BitVec.ofNat 64 (N - 2 ^ k) ∧ t.mem = s.mem) ∧
-        Keep [.x13, .x17] s t := by
-  refine WP.keep [.x13, .x17] ?_ (by simp [writesOnly, Code.allInstrs, dsts, dstOf, Option.toList]) rfl rfl
+    (h8 : s.gpr .x8 = off B e) (h14 : s.gpr .x14 = BitVec.ofNat 64 (2 ^ k)) (hd : 2 ^ k < N) (hN' : N < 2 ^ 32)
+    (hk : k < 9) :
+    WP isa (.block (wPtrs false)) s fun t =>
+      (t.gpr .x16 = off B e ∧ t.gpr .x17 = off B (e + 8 * 2 ^ k) ∧ t.gpr .x13 = BitVec.ofNat 64 (N - 2 ^ k) ∧
+        t.mem = s.mem) ∧ Keep [.x3, .x13, .x16, .x17] s t := by
+  refine WP.keep [.x3, .x13, .x16, .x17] ?_ (by simp [wPtrs, writesOnly, Code.allInstrs, dsts, dstOf, Option.toList, mov]) rfl rfl
   have : 2 ^ k ≤ 2 ^ 8 := Nat.pow_le_pow_right (by decide) (by omega_using [hk])
-  brun [h12, h16, show 8 * 2 ^ k < 4096 by omega_using [this], show 2 ^ k < 4096 by omega_using [this]]
-  exact ofNat_sub_ofNat (by omega_using [hd]) (by omega_using [hN'])
+  brun [wPtrs, h12, h8, h14]
+  rw [shl3W (show 2 ^ k < 2 ^ 32 by omega_arith), off_add, ofNat_sub_ofNat (by omega_using [hd]) (by omega_using [hN'])]
+  exact ⟨rfl, rfl⟩
 
-/-- The start of a bit stage down: `x16` at the top word, `x14 := N`, `x2 := 0`. -/
+/-- The start of a bit stage down: `x16` at the top word (from the base in `x8`), `x14 := N`, `x2 := 0`. -/
 theorem tailBD_ok {s : State} {B : Addr} {N e : Nat} (h12 : s.gpr .x12 = BitVec.ofNat 64 N)
-    (h16 : s.gpr .x16 = off B e) (hN : 1 ≤ N) (hN' : N < 2 ^ 32) :
-    WP isa (.block [.lsl .x .x3 .x12 3, .add .x .x16 .x16 .x3, .subImm .x .x16 .x16 8, mov .x14 .x12, movi .x2 0]) s
+    (h8 : s.gpr .x8 = off B e) (hN : 1 ≤ N) (hN' : N < 2 ^ 32) :
+    WP isa (.block [.lsl .x .x3 .x12 3, .add .x .x16 .x8 .x3, .subImm .x .x16 .x16 8, mov .x14 .x12, movi .x2 0]) s
       fun t => (t.gpr .x16 = off B (e + 8 * N - 8) ∧ t.gpr .x14 = BitVec.ofNat 64 N ∧ t.gpr .x2 = 0 ∧
         t.mem = s.mem) ∧ Keep [.x2, .x3, .x14, .x16] s t := by
   refine WP.keep [.x2, .x3, .x14, .x16] ?_ (by simp [writesOnly, Code.allInstrs, dsts, dstOf, Option.toList, mov, movi])
     rfl rfl
-  brun [h12, h16]
+  brun [h12, h8]
   exact off_top B hN hN'
 
-/-- The start of a bit stage up: `x14 := N`, `x2 := 0`. -/
-theorem tailBU_ok {s : State} {N : Nat} (h12 : s.gpr .x12 = BitVec.ofNat 64 N) :
-    WP isa (.block [mov .x14 .x12, movi .x2 0]) s
-      fun t => (t.gpr .x14 = BitVec.ofNat 64 N ∧ t.gpr .x2 = 0 ∧ t.mem = s.mem) ∧ Keep [.x2, .x14] s t := by
-  refine WP.keep [.x2, .x14] ?_ (by simp [writesOnly, Code.allInstrs, dsts, dstOf, Option.toList, mov, movi]) rfl rfl
-  brun [h12]
+/-- The start of a bit stage up: `x16` at the base in `x8`, `x14 := N`, `x2 := 0`. -/
+theorem tailBU_ok {s : State} {N : Nat} {v : BitVec 64} (h12 : s.gpr .x12 = BitVec.ofNat 64 N) (h8 : s.gpr .x8 = v) :
+    WP isa (.block [mov .x16 .x8, mov .x14 .x12, movi .x2 0]) s
+      fun t => (t.gpr .x16 = v ∧ t.gpr .x14 = BitVec.ofNat 64 N ∧ t.gpr .x2 = 0 ∧ t.mem = s.mem) ∧
+        Keep [.x2, .x14, .x16] s t := by
+  refine WP.keep [.x2, .x14, .x16] ?_ (by simp [writesOnly, Code.allInstrs, dsts, dstOf, Option.toList, mov, movi]) rfl rfl
+  brun [h12, h8]
 
 /-! ## Word stages -/
 
@@ -838,6 +901,11 @@ theorem movK_ok (s : State) (r : Reg) {k : Nat} (hk : k < 16) :
   have : 2 ^ k < 2 ^ 16 := Nat.pow_lt_pow_right (by decide) hk
   simp only [BitVec.toNat_setWidth, BitVec.toNat_ofNat]
   rw [Nat.mod_eq_of_lt this, Nat.mod_eq_of_lt (Nat.lt_trans this (by decide))]
+
+theorem mov13_ok (s : State) {v : BitVec 64} (h14 : s.gpr .x14 = v) :
+    WP isa (.block [mov .x13 .x14]) s fun t => (t.gpr .x13 = v ∧ t.mem = s.mem) ∧ Keep [.x13] s t := by
+  refine WP.keep [.x13] ?_ (by simp [writesOnly, Code.allInstrs, dsts, dstOf, Option.toList, mov]) rfl rfl
+  brun [h14]
 
 /-- The value of array `j` after a stage, by what changed in its words. -/
 def stVal (V : Nat) (b up : Bool) (d N : Nat) : Nat :=
@@ -897,20 +965,20 @@ theorem wstage_ok {I : RpIn} {m₀ : Mem} {w : Nat} {c : Bool} {s : State} (h : 
     generalize hb : stBit T words k = b
     cases up
     · -- Down.
-      simp only [Bool.false_eq_true, ↓reduceIte, seqs]
+      simp only [seqs]
       refine WP.seq ?_
       rw [WP.block_append_iff]
-      refine WP.mono (pre_ok g₂ L wide hw₂ .x16 (.inr rfl) hsl hsl' hslS hT₂ hT' words (by omega_using [hk]) hN)
-        fun t₃ ⟨⟨g₃, f₃, h12₃, h16₃, h15₃, _⟩, k₃⟩ => ?_
+      refine WP.mono (preW_ok g₂ L wide hw₂ hsl hsl' hslS hT₂ hT' words hk hN)
+        fun t₃ ⟨⟨g₃, f₃, h12₃, h8₃, h15₃, _, h14₃⟩, k₃⟩ => ?_
       rw [hb] at h15₃
-      refine WP.mono (tailWD_ok h12₃ h16₃ hd (by omega_using [hNl]) hk) fun t₄ ⟨⟨h17₄, h13₄, m₄⟩, k₄⟩ => ?_
+      refine WP.mono (tailWD_ok h12₃ h8₃ h14₃ hd (by omega_using [hNl]) hk) fun t₄ ⟨⟨h16₄, h17₄, h13₄, m₄⟩, k₄⟩ => ?_
       obtain g₄ := g₃.same m₄ k₄ (by decide)
       obtain h15₄ : t₄.gpr .x15 = mask b := (k₄.gpr .x15 (by decide)).trans h15₃
-      obtain h16₄ : t₄.gpr .x16 = off I.B (slot N j) := (k₄.gpr .x16 (by decide)).trans h16₃
       refine WP.seq (WP.mono (mvDn_ok (N := N) g₄.ws.scr h15₄ h16₄ h17₄ h13₄ hd (by omega_using [hNl]) (by omega_using [hZ]))
         fun t₅ ⟨v₅, o₅, k₅, h16₅⟩ => ?_)
       obtain g₅ := g₄.out hj (n := 8 * N) (by omega_using []) (o₅.mono (by omega_using []) (by omega_using [hp0])) k₅ (by decide)
-      refine WP.seq (WP.mono (movK_ok t₅ .x13 (k := k) (by omega_using [hk])) fun t₆ ⟨⟨h13₆, m₆⟩, k₆⟩ => ?_)
+      refine WP.seq (WP.mono (mov13_ok t₅ ((k₅.gpr .x14 (by decide)).trans ((k₄.gpr .x14 (by decide)).trans h14₃)))
+        fun t₆ ⟨⟨h13₆, m₆⟩, k₆⟩ => ?_)
       obtain g₆ := g₅.same m₆ k₆ (by decide)
       obtain h15₆ : t₆.gpr .x15 = mask b := (k₆.gpr .x15 (by decide)).trans ((k₅.gpr .x15 (by decide)).trans h15₄)
       obtain h16₆ := (k₆.gpr .x16 (by decide)).trans h16₅
@@ -943,19 +1011,20 @@ theorem wstage_ok {I : RpIn} {m₀ : Mem} {w : Nat} {c : Bool} {s : State} (h : 
       · exact ((((((((k₀.trans k₁).trans k₂).trans k₃).trans k₄).trans k₅).trans k₆).trans k₇).trans kk).mono
           (by decide)
     · -- Up.
-      simp only [↓reduceIte, seqs]
+      simp only [seqs]
       refine WP.seq ?_
       rw [WP.block_append_iff]
-      refine WP.mono (pre_ok g₂ L wide hw₂ .x8 (.inl rfl) hsl hsl' hslS hT₂ hT' words (by omega_using [hk]) hN)
-        fun t₃ ⟨⟨g₃, f₃, h12₃, h8₃, h15₃, _⟩, k₃⟩ => ?_
+      refine WP.mono (preW_ok g₂ L wide hw₂ hsl hsl' hslS hT₂ hT' words hk hN)
+        fun t₃ ⟨⟨g₃, f₃, h12₃, h8₃, h15₃, _, h14₃⟩, k₃⟩ => ?_
       rw [hb] at h15₃
-      refine WP.mono (tailWU_ok h12₃ h8₃ hd (by omega_using [hNl]) hk) fun t₄ ⟨⟨h16₄, h17₄, h13₄, m₄⟩, k₄⟩ => ?_
+      refine WP.mono (tailWU_ok h12₃ h8₃ h14₃ hd (by omega_using [hNl]) hk) fun t₄ ⟨⟨h16₄, h17₄, h13₄, m₄⟩, k₄⟩ => ?_
       obtain g₄ := g₃.same m₄ k₄ (by decide)
       obtain h15₄ : t₄.gpr .x15 = mask b := (k₄.gpr .x15 (by decide)).trans h15₃
       refine WP.seq (WP.mono (mvUp_ok (N := N) g₄.ws.scr h15₄ h16₄ h17₄ h13₄ hd (by omega_using [hNl]) (by omega_using [hZ]) (by omega_using [he8]))
         fun t₅ ⟨v₅, o₅, k₅, h16₅⟩ => ?_)
       obtain g₅ := g₄.out hj (n := 8 * N) (by omega_using []) (o₅.mono (by omega_using []) (by omega_using [hd])) k₅ (by decide)
-      refine WP.seq (WP.mono (movK_ok t₅ .x13 (k := k) (by omega_using [hk])) fun t₆ ⟨⟨h13₆, m₆⟩, k₆⟩ => ?_)
+      refine WP.seq (WP.mono (mov13_ok t₅ ((k₅.gpr .x14 (by decide)).trans ((k₄.gpr .x14 (by decide)).trans h14₃)))
+        fun t₆ ⟨⟨h13₆, m₆⟩, k₆⟩ => ?_)
       obtain g₆ := g₅.same m₆ k₆ (by decide)
       obtain h15₆ : t₆.gpr .x15 = mask b := (k₆.gpr .x15 (by decide)).trans ((k₅.gpr .x15 (by decide)).trans h15₄)
       obtain h16₆ := (k₆.gpr .x16 (by decide)).trans h16₅
@@ -1015,12 +1084,12 @@ theorem bstage_ok {I : RpIn} {m₀ : Mem} {c : Bool} {s : State} (h : G I m₀ (
     sh_inl
     refine WP.seq ?_
     rw [WP.block_append_iff]
-    refine WP.mono (pre_ok h L wide (fun _ => rfl) .x16 (.inr rfl) hsl hsl' hslS hT hT' false (by omega_using [hk]) hN)
-      fun t₃ ⟨⟨g₃, f₃, h12₃, h16₃, h15₃, _⟩, k₃⟩ => ?_
+    refine WP.mono (pre_ok h L wide (fun _ => rfl) .x8 (.inl rfl) hsl hsl' hslS hT hT' false (by omega_using [hk]) hN)
+      fun t₃ ⟨⟨g₃, f₃, h12₃, h8₃, h15₃, _⟩, k₃⟩ => ?_
     rw [hb] at h15₃
     have hn := g₃.ws.scr.nowrap
     obtain hZ := g₃.ws.sl hj
-    refine WP.mono (tailBD_ok h12₃ h16₃ (by omega_using [hN2]) (by omega_using [hNl])) fun t₄ ⟨⟨h16₄, h14₄, h2₄, m₄⟩, k₄⟩ => ?_
+    refine WP.mono (tailBD_ok h12₃ h8₃ (by omega_using [hN2]) (by omega_using [hNl])) fun t₄ ⟨⟨h16₄, h14₄, h2₄, m₄⟩, k₄⟩ => ?_
     obtain g₄ := g₃.same m₄ k₄ (by decide)
     obtain h15₄ : t₄.gpr .x15 = mask b := (k₄.gpr .x15 (by decide)).trans h15₃
     refine WP.seq (WP.mono (bDn_ok g₄.ws.scr hk h15₄ h16₄ h14₄ h2₄ (by omega_using [hN2]) (by omega_using [hNl]) (by omega_using [hZ]) (by omega_using [he8]))
@@ -1036,15 +1105,14 @@ theorem bstage_ok {I : RpIn} {m₀ : Mem} {c : Bool} {s : State} (h : G I m₀ (
     sh_inl
     refine WP.seq ?_
     rw [WP.block_append_iff]
-    refine WP.mono (pre_ok h L wide (fun _ => rfl) .x16 (.inr rfl) hsl hsl' hslS hT hT' false (by omega_using [hk]) hN)
-      fun t₃ ⟨⟨g₃, f₃, h12₃, h16₃, h15₃, _⟩, k₃⟩ => ?_
+    refine WP.mono (pre_ok h L wide (fun _ => rfl) .x8 (.inl rfl) hsl hsl' hslS hT hT' false (by omega_using [hk]) hN)
+      fun t₃ ⟨⟨g₃, f₃, h12₃, h8₃, h15₃, _⟩, k₃⟩ => ?_
     rw [hb] at h15₃
     have hn := g₃.ws.scr.nowrap
     obtain hZ := g₃.ws.sl hj
-    refine WP.mono (tailBU_ok h12₃) fun t₄ ⟨⟨h14₄, h2₄, m₄⟩, k₄⟩ => ?_
+    refine WP.mono (tailBU_ok h12₃ h8₃) fun t₄ ⟨⟨h16₄, h14₄, h2₄, m₄⟩, k₄⟩ => ?_
     obtain g₄ := g₃.same m₄ k₄ (by decide)
     obtain h15₄ : t₄.gpr .x15 = mask b := (k₄.gpr .x15 (by decide)).trans h15₃
-    obtain h16₄ : t₄.gpr .x16 = off I.B (slot N j) := (k₄.gpr .x16 (by decide)).trans h16₃
     refine WP.seq (WP.mono (bUp_ok g₄.ws.scr hk h15₄ h16₄ h14₄ h2₄ (by omega_using [hN2]) (by omega_using [hNl]) (by omega_using [hZ]))
       fun t₅ ⟨v₅, o₅, k₅⟩ => ?_)
     obtain g₅ := g₄.out hj (n := 8 * N) (by omega_using []) o₅ k₅ (by decide)

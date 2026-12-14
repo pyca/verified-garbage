@@ -291,19 +291,26 @@ theorem mulE_ckct {hc₁ : VG.Taint.Hint VG.AArch64.Taint.T}
     (ht₂ : (taint.check (Taint.ofRegs [.x0, .x12, .x11]) (.seq (.block (base aE .x1 ++ base aX .x9 ++ base aA .x8 ++
       [ld .x1 .x1] ++ VG.Impl.Rsa.AArch64.CheckKey.narrow ++ [movi .x7 0])) mulAddRow) hc₂).isSome = true) :
     RelCT isa (Two (GKb [aX])) (seqs mulE) (Two GK) := by
-  have e : seqs mulE = .seq (zeroA aA) (.seq (.block (ws ++ (base aE .x1 ++ base aX .x9 ++ base aA .x8 ++
-      [ld .x1 .x1] ++ VG.Impl.Rsa.AArch64.CheckKey.narrow ++ [movi .x7 0]))) mulAddRow) := by
-    simp only [mulE, seqs, List.append_assoc]
-  rw [e]
-  refine ct_carry (Θ := GKb [aX]) (Ψ := GK)
-    ((zeroA_ckct (by decide) ht₁).mono (fun _ _ h => two_mono (fun _ _ h => h.1) h) fun _ _ _ => trivial)
-    (fun _ _ h => zeroA_okb (by decide) (by decide) h)
-    ((ws_ct (Ψ := fun _ _ => True) CkP.B CkP.Z (fun p => wW p.cap) (fun _ _ h => h.1.ws) ht₂ fun _ _ h =>
-      WP.mono h.2 fun _ _ => trivial).mono (fun _ _ h => h) fun _ _ _ => trivial) fun p s h => ?_
-  rw [← e]
+  obtain hin : RelCT isa (Two (GKb [aX])) (seqs mulEIn) (Two GK) := by
+    have e : seqs mulEIn = .seq (zeroA aA) (.seq (.block (ws ++ (base aE .x1 ++ base aX .x9 ++ base aA .x8 ++
+        [ld .x1 .x1] ++ VG.Impl.Rsa.AArch64.CheckKey.narrow ++ [movi .x7 0]))) mulAddRow) := by
+      simp only [mulEIn, seqs, List.append_assoc]
+    rw [e]
+    refine ct_carry (Θ := GKb [aX]) (Ψ := GK)
+      ((zeroA_ckct (by decide) ht₁).mono (fun _ _ h => two_mono (fun _ _ h => h.1) h) fun _ _ _ => trivial)
+      (fun _ _ h => zeroA_okb (by decide) (by decide) h)
+      ((ws_ct (Ψ := fun _ _ => True) CkP.B CkP.Z (fun p => wW p.cap) (fun _ _ h => h.1.ws) ht₂ fun _ _ h =>
+        WP.mono h.2 fun _ _ => trivial).mono (fun _ _ h => h) fun _ _ _ => trivial) fun p s h => ?_
+    rw [← e]
+    obtain ⟨⟨I, m₀, c, rfl, h', L, hmw⟩, hb⟩ := h
+    exact WP.mono (mulE_ok h'.ws L.w1 rfl (hb aX (by simp))) fun _ ⟨_, o, k⟩ =>
+      GK.arr ⟨I, m₀, c, rfl, h', L, hmw⟩ (by decide) (Nat.le_refl _) o k (by decide)
+  refine two_post (RelCT.of_inlK _ mulE_inl mulE_okK (hin.mono (fun _ _ h => h) fun _ _ _ => trivial)) fun p s h => ?_
   obtain ⟨⟨I, m₀, c, rfl, h', L, hmw⟩, hb⟩ := h
-  exact WP.mono (mulE_ok h'.ws L.w1 rfl (hb aX (by simp))) fun _ ⟨_, o, k⟩ =>
-    GK.arr ⟨I, m₀, c, rfl, h', L, hmw⟩ (by decide) (Nat.le_refl _) o k (by decide)
+  exact WP.mono (WP.of_inlK _ mulE_inl mulE_okK (mulE_ok h'.ws L.w1 rfl (hb aX (by simp)))) fun t ⟨_, ⟨_, o, k⟩, he, hx⟩ =>
+    GK.arr ⟨I, m₀, c, rfl, h', L, hmw⟩ (by decide) (Nat.le_refl _) (he.mem ▸ o)
+      (VG.Proof.Bignum.AArch64.keep_of_end he hx VG.Proof.Bignum.AArch64.lanes_free (rs := .x16 :: .x17 :: ckRegs)
+        (by simp) (by simp) (k.mono fun r hr => by simp [hr])) (by decide)
 
 /-- The registers `mulPQ`'s rows need pinned. -/
 def ckPqVal (p : CkP) : Reg → BitVec 64

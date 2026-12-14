@@ -2,6 +2,7 @@ module
 
 public import VerifiedGarbage.Impl.Rsa.AArch64.Keys
 public import VerifiedGarbage.Impl.Rsa.AArch64.Crt
+public import VerifiedGarbage.Impl.AArch64Sh
 
 /-!
 # Shared RSA key-validation operations on AArch64
@@ -105,10 +106,14 @@ def ltA (a b : Nat) : List (Prog isa) := [
   .block (borrowMask ++ [ldh .x3 Public.sMask, .logic .and .x .x15 .x15 .x3, sth .x15 Public.sMask])]
 
 /-- `[aA] := [aX] e` over `w` words (`e` the low word of `[aE]`). -/
-def mulE : List (Prog isa) := [
+def mulEIn : List (Prog isa) := [
   zeroA aA,
   .block (ws ++ base aE .x1 ++ base aX .x9 ++ base aA .x8 ++ [ld .x1 .x1] ++ narrow ++ [movi .x7 0]),
   mulAddRow]
+
+/-- `mulEIn`, a function (the checks modulo `p - 1` and `q - 1` run it twice each), the link kept
+in the high half of `v30`. -/
+def mulE : List (Prog isa) := [linked .v30 (.call "vg_rsa_check_mul_e" (seqs mulEIn)) 1]
 
 /-- `[aA] := [aX] [aR]` for `[aX] < 256^p_len` and `[aR] < 256^q_len`: `⌈p_len / 8⌉` rows of
 `⌈q_len / 8⌉` words. -/

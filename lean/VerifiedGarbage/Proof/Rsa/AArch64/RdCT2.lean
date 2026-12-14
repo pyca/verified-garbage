@@ -480,6 +480,7 @@ def fG (wide : Bool) (k : Nat) (a : Pub) (r : Reg) : BitVec 64 :=
 /-- The pins of a word stage's moves. -/
 def fW (wide up : Bool) (j k : Nat) (a : Pub) (r : Reg) : BitVec 64 :=
   if r = .x0 then a.1.B else if r = .x13 then BitVec.ofNat 64 (nw a.1.k wide - 2 ^ k)
+  else if r = .x14 then BitVec.ofNat 64 (2 ^ k)
   else if r = .x16 then (if up then off a.1.B (slot (nw a.1.k wide) j + 8 * nw a.1.k wide - 8)
     else off a.1.B (slot (nw a.1.k wide) j))
   else if up then off a.1.B (slot (nw a.1.k wide) j + 8 * nw a.1.k wide - 8 - 8 * 2 ^ k)
@@ -522,21 +523,19 @@ theorem wGuard_rel {w : Nat → Nat} {sl : Nat} {bnd : DP → Nat} {Φ : Pub →
 
 /-- A word stage's moves' head, up. -/
 abbrev wHeadU (wide : Bool) (j sl : Nat) (words : Bool) (k : Nat) : List Instr :=
-  ctxOf wide ++ base j .x8 ++ stageMask sl words k ++
-    [.lsl .x .x3 .x12 3, .add .x .x16 .x8 .x3, .subImm .x .x16 .x16 8, .subImm .x .x17 .x16 (8 * 2 ^ k),
-      .subImm .x .x13 .x12 (2 ^ k)]
+  ctxOf wide ++ base j .x8 ++ countW sl words k ++ mask0 ++ wPtrs true
 
 /-- A word stage's moves' head, down. -/
 abbrev wHeadD (wide : Bool) (j sl : Nat) (words : Bool) (k : Nat) : List Instr :=
-  ctxOf wide ++ base j .x16 ++ stageMask sl words k ++ [.addImm .x .x17 .x16 (8 * 2 ^ k), .subImm .x .x13 .x12 (2 ^ k)]
+  ctxOf wide ++ base j .x8 ++ countW sl words k ++ mask0 ++ wPtrs false
 
 /-- A word stage's moves after the head. -/
-abbrev wRest (up : Bool) (k : Nat) : Prog isa :=
-  seqs [countLoop .x13 (wMove up), .block [movi .x13 (2 ^ k)], countLoop .x13 (wClear up), .block setNar]
+abbrev wRest (up : Bool) : Prog isa :=
+  seqs [countLoop .x13 (wMove up), .block [mov .x13 .x14], countLoop .x13 (wClear up), .block setNar]
 
 theorem wstage_eq (j : Nat) (wide up : Bool) (sl : Nat) (words : Bool) (k : Nat) :
     wstage j wide up sl words k = .seq (.block (wGuard wide k)) (.ite (.zero .x .x3) (.block setNar)
-      (.seq (.block (if up then wHeadU wide j sl words k else wHeadD wide j sl words k)) (wRest up k))) := by
+      (.seq (.block (if up then wHeadU wide j sl words k else wHeadD wide j sl words k)) (wRest up))) := by
   cases up <;> simp [wstage, seqs, flatParts, Part.flat, List.append_assoc]
 
 theorem wstage_rel {w : Nat → Nat} {sl : Nat} {bnd : DP → Nat} {Φ : Pub → State → Prop}
@@ -546,13 +545,13 @@ theorem wstage_rel {w : Nat → Nat} {sl : Nat} {bnd : DP → Nat} {Φ : Pub →
     (h1 : (taint.check (Taint.ofRegs [.x0]) (.block (wGuard wide k)) hc₁).isSome = true)
     (h2 : (taint.check (Taint.ofRegs [.x0])
       (.block (if up then wHeadU wide j sl words k else wHeadD wide j sl words k)) hc₂).isSome = true)
-    (h3 : (taint.check (Taint.ofRegs [.x0, .x13, .x16, .x17]) (wRest up k) hc₃).isSome = true) :
+    (h3 : (taint.check (Taint.ofRegs [.x0, .x13, .x14, .x16, .x17]) (wRest up) hc₃).isSome = true) :
     RelCT isa (Two Φ) (wstage j wide up sl words k) fun _ _ => True := by
   rw [wstage_eq]
   refine wGuard_rel hΦ wide hsl hsl' hslS hk h1 (two_ite (fun a s₁ s₂ h₁ h₂ => by
     rw [eval_zero, eval_zero, h₁.2 .x3 (by simp), h₂.2 .x3 (by simp)]) ?_ ?_)
   · exact two_taint [.x0] (fun a s₁ s₂ h₁ h₂ => pins_GC a s₁ s₂ h₁.1.1 h₂.1.1) (by taint_decide)
-  refine rel_pin (Ψ := fun _ _ => True) [.x0, .x13, .x16, .x17] (fW wide up j k)
+  refine rel_pin (Ψ := fun _ _ => True) [.x0, .x13, .x14, .x16, .x17] (fW wide up j k)
     (fun a s₁ s₂ h₁ h₂ => pins_GC a s₁ s₂ h₁.1.1 h₂.1.1) h2 (fun ⟨P, i⟩ s ⟨⟨h, hp⟩, hz⟩ => h.elim
       fun I m₀ c e g L ⟨T, hT, hTb, hT'⟩ => ?_) (two_taint _ pins_of h3)
   subst e
@@ -571,25 +570,28 @@ theorem wstage_rel {w : Nat → Nat} {sl : Nat} {bnd : DP → Nat} {Φ : Pub →
   cases up
   · simp only [Bool.false_eq_true, ↓reduceIte]
     rw [WP.block_append_iff]
-    refine WP.mono (pre_ok g L.1 wide (fun hw => by rw [hw]; rfl) .x16 (.inr rfl) hsl hsl' hslS hT hT' words
-      (by omega_using [hk]) rfl) fun t₃ ⟨⟨g₃, f₃, h12₃, h16₃, _, _⟩, k₃⟩ => ?_
-    refine WP.mono (tailWD_ok h12₃ h16₃ hd (by omega_using [hNl]) hk) fun t₄ ⟨⟨h17₄, h13₄, _⟩, k₄⟩ => ⟨trivial, fun r hr => ?_⟩
+    refine WP.mono (preW_ok g L.1 wide (fun hw => by rw [hw]; rfl) hsl hsl' hslS hT hT' words hk rfl)
+      fun t₃ ⟨⟨g₃, f₃, h12₃, h8₃, _, _, h14₃⟩, k₃⟩ => ?_
+    refine WP.mono (tailWD_ok h12₃ h8₃ h14₃ hd (by omega_using [hNl]) hk) fun t₄ ⟨⟨h16₄, h17₄, h13₄, _⟩, k₄⟩ =>
+      ⟨trivial, fun r hr => ?_⟩
     simp only [List.mem_cons, List.not_mem_nil, or_false] at hr
-    rcases hr with rfl | rfl | rfl | rfl
+    rcases hr with rfl | rfl | rfl | rfl | rfl
     · rw [k₄.get .x0, k₃.get .x0, x0]; rfl
     · rw [h13₄]; rfl
-    · rw [k₄.get .x16, h16₃]; rfl
+    · rw [k₄.get .x14, h14₃]; rfl
+    · rw [h16₄]; rfl
     · rw [h17₄]; rfl
   · simp only [↓reduceIte]
     rw [WP.block_append_iff]
-    refine WP.mono (pre_ok g L.1 wide (fun hw => by rw [hw]; rfl) .x8 (.inl rfl) hsl hsl' hslS hT hT' words
-      (by omega_using [hk]) rfl) fun t₃ ⟨⟨g₃, f₃, h12₃, h8₃, _, _⟩, k₃⟩ => ?_
-    refine WP.mono (tailWU_ok h12₃ h8₃ hd (by omega_using [hNl]) hk) fun t₄ ⟨⟨h16₄, h17₄, h13₄, _⟩, k₄⟩ =>
+    refine WP.mono (preW_ok g L.1 wide (fun hw => by rw [hw]; rfl) hsl hsl' hslS hT hT' words hk rfl)
+      fun t₃ ⟨⟨g₃, f₃, h12₃, h8₃, _, _, h14₃⟩, k₃⟩ => ?_
+    refine WP.mono (tailWU_ok h12₃ h8₃ h14₃ hd (by omega_using [hNl]) hk) fun t₄ ⟨⟨h16₄, h17₄, h13₄, _⟩, k₄⟩ =>
       ⟨trivial, fun r hr => ?_⟩
     simp only [List.mem_cons, List.not_mem_nil, or_false] at hr
-    rcases hr with rfl | rfl | rfl | rfl
+    rcases hr with rfl | rfl | rfl | rfl | rfl
     · rw [k₄.get .x0, k₃.get .x0, x0]; rfl
     · rw [h13₄]; rfl
+    · rw [k₄.get .x14, h14₃]; rfl
     · rw [h16₄]; rfl
     · rw [h17₄]; rfl
 
@@ -607,7 +609,7 @@ theorem wstage_ct {w : Nat → Nat} {sl : Nat} {bnd : DP → Nat} {E : Pub → S
     (h1 : (taint.check (Taint.ofRegs [.x0]) (.block (wGuard wide k)) hc₁).isSome = true)
     (h2 : (taint.check (Taint.ofRegs [.x0])
       (.block (if up then wHeadU wide j sl words k else wHeadD wide j sl words k)) hc₂).isSome = true)
-    (h3 : (taint.check (Taint.ofRegs [.x0, .x13, .x16, .x17]) (wRest up k) hc₃).isSome = true) :
+    (h3 : (taint.check (Taint.ofRegs [.x0, .x13, .x14, .x16, .x17]) (wRest up) hc₃).isSome = true) :
     CTW (GC w fun a s => XS sl bnd a s ∧ E a s) (GC vk fun a s => XS sl bnd a s ∧ E a s)
       (wstage j wide up sl words k) :=
   ⟨wstage_rel (fun a s h => h.elim fun I m₀ c e g L x => ⟨I, m₀, c, e, g, L, x.1⟩) wide up hsl hsl' hslS words hk
@@ -624,9 +626,9 @@ def fB (wide up : Bool) (j : Nat) (a : Pub) (r : Reg) : BitVec 64 :=
 
 /-- A bit stage's head. -/
 abbrev bHead (wide up : Bool) (j sl k : Nat) : List Instr :=
-  ctxOf wide ++ base j .x16 ++ stageMask sl false k ++
-    (if up then [mov .x14 .x12, movi .x2 0]
-      else [.lsl .x .x3 .x12 3, .add .x .x16 .x16 .x3, .subImm .x .x16 .x16 8, mov .x14 .x12, movi .x2 0])
+  ctxOf wide ++ base j .x8 ++ stageMask sl false k ++
+    (if up then [mov .x16 .x8, mov .x14 .x12, movi .x2 0]
+      else [.lsl .x .x3 .x12 3, .add .x .x16 .x8 .x3, .subImm .x .x16 .x16 8, mov .x14 .x12, movi .x2 0])
 
 /-- A bit stage after its head. -/
 abbrev bRest (up : Bool) (k : Nat) : Prog isa := seqs [countLoop .x14 (bWord up k), .block setNar]
@@ -655,11 +657,11 @@ theorem bstage_ct {sl : Nat} {bnd : DP → Nat} {E : Pub → State → Prop} (wi
       cases wide <;> simp only [nw, Wk, vk, Bool.false_eq_true, ↓reduceIte] <;> omega_using [hk2]
     have x0 : s.gpr .x0 = I.B := g.ws.x0
     rw [bHead, WP.block_append_iff]
-    refine WP.mono (pre_ok g L.1 wide (fun _ => rfl) .x16 (.inr rfl) hsl hsl' hslS hT hT' false (by omega_using [hk]) rfl)
-      fun t₃ ⟨⟨_, _, h12₃, h16₃, _, _⟩, k₃⟩ => ?_
+    refine WP.mono (pre_ok g L.1 wide (fun _ => rfl) .x8 (.inl rfl) hsl hsl' hslS hT hT' false (by omega_using [hk]) rfl)
+      fun t₃ ⟨⟨_, _, h12₃, h8₃, _, _⟩, k₃⟩ => ?_
     cases up
     · simp only [Bool.false_eq_true, ↓reduceIte]
-      refine WP.mono (tailBD_ok h12₃ h16₃ (by omega_using [hN2]) (by omega_using [hNl])) fun t₄ ⟨⟨h16₄, h14₄, _, _⟩, k₄⟩ =>
+      refine WP.mono (tailBD_ok h12₃ h8₃ (by omega_using [hN2]) (by omega_using [hNl])) fun t₄ ⟨⟨h16₄, h14₄, _, _⟩, k₄⟩ =>
         ⟨trivial, fun r hr => ?_⟩
       simp only [List.mem_cons, List.not_mem_nil, or_false] at hr
       rcases hr with rfl | rfl | rfl
@@ -667,12 +669,12 @@ theorem bstage_ct {sl : Nat} {bnd : DP → Nat} {E : Pub → State → Prop} (wi
       · rw [h14₄]; rfl
       · rw [h16₄]; rfl
     · simp only [↓reduceIte]
-      refine WP.mono (tailBU_ok h12₃) fun t₄ ⟨⟨h14₄, _, _⟩, k₄⟩ => ⟨trivial, fun r hr => ?_⟩
+      refine WP.mono (tailBU_ok h12₃ h8₃) fun t₄ ⟨⟨h16₄, h14₄, _, _⟩, k₄⟩ => ⟨trivial, fun r hr => ?_⟩
       simp only [List.mem_cons, List.not_mem_nil, or_false] at hr
       rcases hr with rfl | rfl | rfl
       · rw [k₄.get .x0, k₃.get .x0, x0]; rfl
       · rw [h14₄]; rfl
-      · rw [k₄.get .x16, h16₃]; rfl
+      · rw [h16₄]; rfl
   · subst e
     exact WP.mono (bstage_ok g L.1 wide up hj hsl hsl' hslS hT hT' hk rfl)
       fun t ⟨g', f, _, _⟩ => ⟨I, m₀, c, rfl, g', L, ⟨T, (stage_word f hsl hsl' hslS).trans hT, hTb, hT'⟩,
@@ -697,7 +699,7 @@ theorem shiftBy_ct {w : Nat → Nat} {sl : Nat} {bnd : DP → Nat} {E : Pub → 
     (hG : ∀ k < 9, ∃ hc, (taint.check (Taint.ofRegs [.x0]) (.block (wGuard wide k)) hc).isSome = true)
     (hH : ∀ k < 9, ∃ hc, (taint.check (Taint.ofRegs [.x0])
       (.block (if up then wHeadU wide j sl true k else wHeadD wide j sl true k)) hc).isSome = true)
-    (hR : ∀ k < 9, ∃ hc, (taint.check (Taint.ofRegs [.x0, .x13, .x16, .x17]) (wRest up k) hc).isSome = true)
+    (hR : ∀ k < 9, ∃ hc, (taint.check (Taint.ofRegs [.x0, .x13, .x14, .x16, .x17]) (wRest up) hc).isSome = true)
     (hBH : ∀ k < 6, ∃ hc, (taint.check (Taint.ofRegs [.x0]) (.block (bHead wide up j sl k)) hc).isSome = true)
     (hBR : ∀ k < 6, ∃ hc, (taint.check (Taint.ofRegs [.x0, .x14, .x16]) (bRest up k) hc).isSome = true) :
     CTW (GC w fun a s => XS sl bnd a s ∧ E a s) (GC vk fun a s => XS sl bnd a s ∧ E a s)

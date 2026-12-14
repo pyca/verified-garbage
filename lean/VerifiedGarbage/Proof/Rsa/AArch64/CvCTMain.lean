@@ -17,6 +17,8 @@ public import VerifiedGarbage.Proof.Rsa.AArch64.CvTail
 import VerifiedGarbage.Proof.Bignum.CrtFrame
 import VerifiedGarbage.Proof.Bignum.AArch64.Copy
 import VerifiedGarbage.Proof.Bignum.AArch64.MontMul
+import VerifiedGarbage.Proof.Bignum.AArch64.Called
+import VerifiedGarbage.Proof.Framework.AArch64.CallInline
 meta import VerifiedGarbage.Proof.Rsa.AArch64.CvTail
 meta import VerifiedGarbage.Proof.Bignum.CrtFrame
 meta import VerifiedGarbage.Proof.Bignum.AArch64.Copy
@@ -354,39 +356,53 @@ theorem wordChoice_ct {j : Nat} (hj : j = aP ∨ j = aQ) : RelCT isa (Two GA) (w
     · exact divisor_ct (by decide) (by decide) (by taint_decide)
     · exact divisor_ct (by decide) (by decide) (by taint_decide)
   unfold wordChoice
-  refine RelCT.seq guard_ct (two_ite (fun p s₁ s₂ h₁ h₂ => by
+  refine ct_app (by simp [divisor]) (by simp) hdiv (ct_one (RelCT.seq guard_ct (two_ite (fun p s₁ s₂ h₁ h₂ => by
     obtain ⟨-, e₁⟩ := h₁
     obtain ⟨-, e₂⟩ := h₂
-    rw [eval_zero, eval_zero, e₁, e₂]) ?_ ?_)
+    rw [eval_zero, eval_zero, e₁, e₂]) ?_ ?_)))
   · -- The guard passes: `wdiv`.
-    obtain hd' : RelCT isa (Two fun p s => GW p s ∧ isa.eval (.zero .x .x9) s = some true) (seqs (divisor j))
-        (Two fun p s => GA p s ∧ GPass p) :=
-      two_post (hdiv.mono (fun _ _ h => two_mono (fun _ _ h => h.1.1) h) fun _ _ _ => trivial) fun p s ⟨⟨h, h9⟩, he⟩ => by
-        obtain ⟨I, m₀, c, rfl, h', L, O, hm⟩ := id h
-        obtain hg : GPass I.pub := by
-          rw [eval_zero, h9] at he; simpa [GPass] using he
-        exact WP.mono (cvDivisor_ok h' L hj) fun t ⟨ht, mt, _, _, _⟩ => ⟨⟨I, m₀, c, rfl, ht, L, O, mt.trans hm⟩, hg⟩
-    refine ct_app (by simp [divisor]) (by simp) hd' (ct_one (wdiv_ct CvP.B CvP.Z (fun p => wk p.k)
-      (fun _ _ h => h.1.ws) (by taint_decide) fun p s ⟨h, hg⟩ => ?_))
-    obtain ⟨I, m₀, c, rfl, h', L, O, hm⟩ := id h
-    have hk1 := L.k1
-    have hk2 := L.k2
-    have pl2 := L.pl2
-    have ql2 := L.ql2
-    obtain ⟨g16, -, -, -⟩ := guard_zero (k := I.k) (pl := I.pl) (ql := I.ql) (by omega_using [hk2]) (by omega_using [hk2, pl2]) (by omega_using [hk2, ql2]) hg
-    exact WP.mono (wdiv_ok h'.ws (iX := aD) (iM := aC) (iR := aV) (iT := aT) (by decide) (by decide) (by decide)
-      (by decide) (by decide) (by decide) (by decide) (by decide) (by decide)
-      (cvWm_ok (wk I.k) (by unfold wk; omega_using [hk2])) (cvLen_ok (wk I.k))
-      (cvXb_ok I.B (wk I.k) (by unfold wk; omega_using [g16]) (by unfold wk; omega_using [hk2])) (by unfold wk; omega_using [hk1]) (by omega_using []) (by omega_using [])
-      (by omega_using [])) fun t ⟨_, ft, kt, _⟩ => h.frm ft (fun r hr => by
+    -- `wdivD` in place, from `GA` and the guard passed, to what it keeps.
+    obtain hw : ∀ p s, GA p s ∧ GPass p → WP isa wdivD s fun t => t.gpr .x0 = p.B ∧
+        Frm p.B [ar (wk p.k) aV, ar (wk p.k) aT] s.mem t.mem ∧ Keep wdRegs s t := fun p s ⟨h, hg⟩ => by
+      obtain ⟨I, m₀, c, rfl, h', L, O, hm⟩ := id h
+      have hk1 := L.k1
+      have hk2 := L.k2
+      have pl2 := L.pl2
+      have ql2 := L.ql2
+      obtain ⟨g16, -, -, -⟩ := guard_zero (k := I.k) (pl := I.pl) (ql := I.ql) (by omega_using [hk2]) (by omega_using [hk2, pl2]) (by omega_using [hk2, ql2]) hg
+      exact WP.mono (wdiv_ok h'.ws (iX := aD) (iM := aC) (iR := aV) (iT := aT) (by decide) (by decide) (by decide)
+        (by decide) (by decide) (by decide) (by decide) (by decide) (by decide)
+        (cvWm_ok (wk I.k) (by unfold wk; omega_using [hk2])) (cvLen_ok (wk I.k))
+        (cvXb_ok I.B (wk I.k) (by unfold wk; omega_using [g16]) (by unfold wk; omega_using [hk2])) (by unfold wk; omega_using [hk1]) (by omega_using []) (by omega_using [])
+        (by omega_using [])) fun t ⟨h0, ft, kt, _⟩ => ⟨h0, ft, kt⟩
+    obtain hga : ∀ p s t, GA p s → Frm p.B [ar (wk p.k) aV, ar (wk p.k) aT] s.mem t.mem → Keep wdRegs s t → GA p t :=
+      fun p s t h ft kt => h.frm ft (fun r hr => by
         simp only [ar, List.mem_cons, List.not_mem_nil, or_false] at hr
         rcases hr with rfl | rfl
         · exact ⟨aV, by decide, .inl rfl⟩
         · exact ⟨aT, by decide, .inl rfl⟩) kt (by decide)
+    refine (two_post (RelCT.of_inlK cvLanes wdivDC_inl wdivDC_okK
+      ((wdiv_ct CvP.B CvP.Z (fun p => wk p.k) (Ψ := fun _ _ => True) (fun _ _ h => h.1.ws) (by taint_decide)
+        fun p s h => WP.mono (hw p s h) fun _ _ => trivial).mono (fun _ _ h => h) fun _ _ _ => trivial))
+      fun p s h => WP.mono (WP.of_inlK cvLanes wdivDC_inl wdivDC_okK (hw p s h)) fun t ⟨t', ⟨_, ft, kt⟩, he, hx⟩ =>
+        hga p s t h.1 (he.mem ▸ ft) (keep_of_end he hx cvLanes_free (by decide) (by decide) kt)).mono
+      (fun _ _ h => two_mono (fun p s ⟨⟨h, h9⟩, he⟩ => ⟨h, by rw [eval_zero, h9] at he; simpa [GPass] using he⟩) h)
+      fun _ _ h => h
   · -- `divmod`.
-    exact (ct_app (by simp [divisor]) (by simp) hdiv (ct_one (divmod_ct (by decide) (by decide) (by decide)
+    obtain hdm : ∀ p s, GA p s → WP isa divmodC s (GA p) := fun p s h =>
+      WP.mono (WP.of_inlK cvLanes divmodC_inl divmodC_okK (divmod_ok h.ws (iQ := aU) (iR := aV) (iD := aC) (iT := aT)
+        (by decide) (by decide) (by decide) (by decide) (by decide) (by decide) (by decide) (by decide) (by decide)
+        (by decide))) fun t ⟨t', ⟨_, f, k, _⟩, he, hx⟩ => h.frm (he.mem ▸ f) (fun r hr => by
+          simp only [List.mem_cons, List.not_mem_nil, or_false] at hr
+          rcases hr with rfl | rfl | rfl
+          · exact ⟨aU, by decide, .inl rfl⟩
+          · exact ⟨aV, by decide, .inl rfl⟩
+          · exact ⟨aT, by decide, .inl rfl⟩) (keep_of_end he hx cvLanes_free (by decide) (by decide) k) (by decide)
+    exact (two_post (RelCT.of_inlK cvLanes divmodC_inl divmodC_okK
+      ((divmod_ct (by decide) (by decide) (by decide)
       (by decide) (by decide) (by decide) (by decide) (by decide) (by decide) (by decide) (by taint_decide)
-      (by taint_decide)))).mono (fun _ _ h => two_mono (fun _ _ h => h.1.1) h) fun _ _ h => h
+      (by taint_decide)).mono (fun _ _ h => h) fun _ _ _ => trivial)) hdm).mono
+      (fun _ _ h => two_mono (fun _ _ h => h.1.1) h) fun _ _ h => h
 
 /-! ## `qInv`: the inverse, the check of `gcd(q, p) = 1` and the tail -/
 

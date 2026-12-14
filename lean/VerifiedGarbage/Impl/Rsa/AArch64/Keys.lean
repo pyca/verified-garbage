@@ -643,13 +643,20 @@ def invPart : List (Prog isa) := invGcd ++ [guarded (seqs qTail) (.block [])]
 def divisor (j : Nat) : List (Prog isa) :=
   [zeroA aC, copyA aC j, .block (decA aC), zeroA aU, copyA aU aD]
 
-/-- `dX = d mod ([j] - 1)` into `aV`: by `wdiv` (with `w / 2` words of
-`[j] - 1` and the `w` of `d`) if `wordGuard` passes, by `divmod` otherwise. -/
+/-- `d mod [aC]` into `aV` by `wdiv`, with `w / 2` words of `[aC]` and the `w` of `d`. -/
+def wdivD : Prog isa :=
+  wdiv aD aC aV aT [.lsr .x .x12 .x12 1] [mov .x13 .x12] [.lsl .x .x16 .x12 5, .addImm .x .x16 .x16 24, .add .x .x16 .x11 .x16]
+
+/-- `wdivD`, called (both `dX` call it), the link kept in the high half of `v31` (as `batches` does). -/
+def wdivDC : Prog isa := linked .v31 (.call "vg_rsa_crt_wdiv" wdivD) 1
+
+/-- `divmod aU aV aC aT`, called likewise. -/
+def divmodC : Prog isa := linked .v31 (.call "vg_rsa_crt_divmod" (divmod aU aV aC aT)) 1
+
+/-- `dX = d mod ([j] - 1)` into `aV`: the divisor (`divisor j`), then by
+`wdiv` (`wdivDC`) if `wordGuard` passes, by `divmod` (`divmodC`) otherwise. -/
 def wordChoice (j : Nat) : Prog isa :=
-  .seq (.block (wordGuard sPl sQl)) (.ite (.zero .x .x9)
-    (seqs (divisor j ++ [wdiv aD aC aV aT [.lsr .x .x12 .x12 1] [mov .x13 .x12]
-      [.lsl .x .x16 .x12 5, .addImm .x .x16 .x16 24, .add .x .x16 .x11 .x16]]))
-    (seqs (divisor j ++ [divmod aU aV aC aT])))
+  seqs (divisor j ++ [.seq (.block (wordGuard sPl sQl)) (.ite (.zero .x .x9) wdivDC divmodC)])
 
 /-- The computation, once `n` is known valid. -/
 def main : Prog isa := seqs ([

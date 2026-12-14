@@ -100,7 +100,7 @@ theorem wv_prod {m₀ m : Mem} {B : Addr} {W n : Nat} (hn : n ≤ W) (hz : wv m�
 
 theorem mulE_ok {s : State} {B : Addr} {Z w : Nat} (h : Ws s B Z (2 * w + 2)) (hw1 : 1 ≤ w) {X : Nat}
     (hX : wv s.mem B (slot (2 * w + 2) aX) (2 * w + 2) = X) (hXl : X < 2 ^ (64 * w)) :
-    WP isa (seqs mulE) s fun t =>
+    WP isa (seqs mulEIn) s fun t =>
       wv t.mem B (slot (2 * w + 2) aA) (2 * w + 2) = X * (word s.mem B (slot (2 * w + 2) aE)).toNat ∧
       Outside B (slot (2 * w + 2) aA) (8 * (2 * w + 2 + 2)) s.mem t.mem ∧ Keep ckRegs s t := by
   have hn := h.scr.nowrap
@@ -110,7 +110,7 @@ theorem mulE_ok {s : State} {B : Addr} {Z w : Nat} (h : Ws s B Z (2 * w + 2)) (h
   obtain sE := h.sl (j := aE) (by decide)
   obtain pAX := slot_sep (w := 2 * w + 2) (show aA ≠ aX by decide)
   obtain pAE := slot_sep (w := 2 * w + 2) (show aA ≠ aE by decide)
-  simp only [mulE, seqs]
+  simp only [mulEIn, seqs]
   refine WP.seq (WP.mono (zeroAA_ok h) fun s₁ ⟨h₁, hz, o₁, k₁⟩ => ?_)
   obtain eX : wv s₁.mem B (slot (2 * w + 2) aX) (2 * w + 2) = X := by rw [o₁.wv (by omega_arith) (by omega_arith), hX]
   obtain eE : word s₁.mem B (slot (2 * w + 2) aE) = word s.mem B (slot (2 * w + 2) aE) :=

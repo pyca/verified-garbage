@@ -191,6 +191,25 @@ def stageMask (sl : Nat) (words : Bool) (k : Nat) : List Instr :=
   [ldh .x10 sl] ++ (if words then [.lsr .x .x10 .x10 6] else []) ++
     [.lsr .x .x3 .x10 k, movi .x4 1, .logic .and .x .x3 .x3 .x4, movi .x7 0, .sub .x .x15 .x7 .x3]
 
+/-- The count of word stage `k` from slot `sl`: `x10 := ⌊T / 2^k⌋` for the shift `T` in words
+(`words`: `T`'s bits' `⌊/ 64⌋`), and `x14 := 2^k`. -/
+def countW (sl : Nat) (words : Bool) (k : Nat) : List Instr :=
+  [ldh .x10 sl, .lsr .x .x10 .x10 ((if words then 6 else 0) + k), movi .x14 (2 ^ k)]
+
+/-- `x15 :=` the mask of bit 0 of `x10`, and `x7 := 0`. -/
+def mask0 : List Instr := [movi .x4 1, .logic .and .x .x3 .x10 .x4, movi .x7 0, .sub .x .x15 .x7 .x3]
+
+/-- A word stage's pointers, from the base in `x8` and `2^k` in `x14`: up (`up`), `x16` at the top
+word and `x17` `2^k` words below it, or down, `x16` at the base and `x17` `2^k` words above it; and
+`x13 := N - 2^k`. -/
+def wPtrs (up : Bool) : List Instr :=
+  if up then [.lsl .x .x3 .x12 3, .add .x .x16 .x8 .x3, .subImm .x .x16 .x16 8, .lsl .x .x3 .x14 3,
+    .sub .x .x17 .x16 .x3, .sub .x .x13 .x12 .x14]
+  else [.lsl .x .x3 .x14 3, .add .x .x17 .x8 .x3, mov .x16 .x8, .sub .x .x13 .x12 .x14]
+
+/-- `stageMask` after the load of the count into `x10`: the mask of its bit `k`. -/
+def maskK (k : Nat) : List Instr := [.lsr .x .x3 .x10 k, movi .x4 1, .logic .and .x .x3 .x3 .x4, movi .x7 0, .sub .x .x15 .x7 .x3]
+
 /-- A word of a masked move: `[x16] := mask ? [x17] : [x16]`; then both pointers down (`up`) or up. -/
 def wMove (up : Bool) : List Instr :=
   [ld .x3 .x17, ld .x4 .x16, .logic .eor .x .x3 .x3 .x4, .logic .and .x .x3 .x3 .x15, .logic .eor .x .x4 .x4 .x3,
@@ -214,35 +233,69 @@ def bWord (up : Bool) (k : Nat) : List Instr :=
 below `v` words. -/
 def wstage (j : Nat) (wide up : Bool) (sl : Nat) (words : Bool) (k : Nat) (sh : Sh := .inl) : Prog isa :=
   .seq (sh.blk narP [ctxP wide, .code [.subImm .x .x3 .x12 1, .lsr .x .x3 .x3 k]])
-    (.ite (.zero .x .x3) (narS sh) (seqs (if up then [
-      sh.blk (ctxP wide) [.code (base j .x8), .code (stageMask sl words k), .code
-        [.lsl .x .x3 .x12 3, .add .x .x16 .x8 .x3, .subImm .x .x16 .x16 8,
-          .subImm .x .x17 .x16 (8 * 2 ^ k), .subImm .x .x13 .x12 (2 ^ k)]],
-      countLoop .x13 (wMove true),
-      .block [movi .x13 (2 ^ k)],
-      countLoop .x13 (wClear true),
-      narS sh] else [
-      sh.blk (ctxP wide) [.code (base j .x16), .code (stageMask sl words k), .code
-        [.addImm .x .x17 .x16 (8 * 2 ^ k), .subImm .x .x13 .x12 (2 ^ k)]],
-      countLoop .x13 (wMove false),
-      .block [movi .x13 (2 ^ k)],
-      countLoop .x13 (wClear false),
-      narS sh])))
+    (.ite (.zero .x .x3) (narS sh) (seqs [
+      sh.blk (ctxP wide) [.code (base j .x8), .code (countW sl words k), .code mask0, .code (wPtrs up)],
+      countLoop .x13 (wMove up),
+      .block [mov .x13 .x14],
+      countLoop .x13 (wClear up),
+      narS sh]))
 
 /-- Bit stage `k < 6` of a shift of `[j]` by the bits of slot `sl` (mod 64), up (`up`) or down by `2^k`
 bits where its bit `k` is set, by masks: a pass with the bits shifted out carried to the next word. -/
 def bstage (j : Nat) (wide up : Bool) (sl : Nat) (k : Nat) (sh : Sh := .inl) : Prog isa := seqs (if up then [
-    sh.blk (ctxP wide) [.code (base j .x16), .code (stageMask sl false k), .code [mov .x14 .x12, movi .x2 0]],
+    sh.blk (ctxP wide) [.code (base j .x8), .code (stageMask sl false k), .code [mov .x16 .x8, mov .x14 .x12, movi .x2 0]],
     countLoop .x14 (bWord true k),
     narS sh] else [
-    sh.blk (ctxP wide) [.code (base j .x16), .code (stageMask sl false k), .code
-      [.lsl .x .x3 .x12 3, .add .x .x16 .x16 .x3, .subImm .x .x16 .x16 8, mov .x14 .x12, movi .x2 0]],
+    sh.blk (ctxP wide) [.code (base j .x8), .code (stageMask sl false k), .code
+      [.lsl .x .x3 .x12 3, .add .x .x16 .x8 .x3, .subImm .x .x16 .x16 8, mov .x14 .x12, movi .x2 0]],
     countLoop .x14 (bWord false k),
     narS sh])
 
 /-- `[j] := ⌊[j] / 2^t⌋` (`up`: `[j] 2^t` modulo its width) for `t < 64 v` in slot `sl`. -/
 def shiftBy (j : Nat) (wide up : Bool) (sl : Nat) (sh : Sh := .inl) : List (Prog isa) :=
   (List.range 9).map (wstage j wide up sl true · sh) ++ (List.range 6).map (bstage j wide up sl · sh)
+
+/-! ### The stages, their bodies called
+
+A stage's body after the base of `[j]` (in `x8`) and its count (in `x10`) depends only on its
+direction (a word stage's, with `2^k` in `x14`) and, for a bit stage, on `k`: one function each, which
+every shift calls (`shiftByC`). With its pieces in
+place it is `wstage` or `bstage` (`Proof/Rsa/AArch64/Fn.lean`). -/
+
+/-- The name of the function of the word stages, up (`up`) or down. -/
+def wName (up : Bool) : String := if up then "vg_rsa_shl_words" else "vg_rsa_shr_words"
+
+/-- The name of the function of bit stage `k`, up (`up`) or down. -/
+def bName (up : Bool) (k : Nat) : String := (if up then "vg_rsa_shl_bits_" else "vg_rsa_shr_bits_") ++ num k
+
+/-- The body of a word stage, from the base in `x8`, the count in `x10` and `2^k` in `x14`. -/
+def wBody (up : Bool) : Prog isa :=
+  seqs [.block (mask0 ++ wPtrs up), countLoop .x13 (wMove up), .block [mov .x13 .x14], countLoop .x13 (wClear up)]
+
+/-- The body of bit stage `k`, from the base in `x8` and the bits in `x10`. -/
+def bBody (up : Bool) (k : Nat) : Prog isa := seqs (if up then [
+    .block (maskK k ++ [mov .x16 .x8, mov .x14 .x12, movi .x2 0]),
+    countLoop .x14 (bWord true k)] else [
+    .block (maskK k ++ [.lsl .x .x3 .x12 3, .add .x .x16 .x8 .x3, .subImm .x .x16 .x16 8, mov .x14 .x12, movi .x2 0]),
+    countLoop .x14 (bWord false k)])
+
+/-- `wstage`, its body called. -/
+def wstageC (j : Nat) (wide up : Bool) (sl : Nat) (words : Bool) (k : Nat) (_ : Sh) : Prog isa :=
+  .seq (Sh.call.blk narP [ctxP wide, .code [.subImm .x .x3 .x12 1, .lsr .x .x3 .x3 k]])
+    (.ite (.zero .x .x3) (narS .call) (seqs [
+      Sh.call.blk (ctxP wide) [.code (base j .x8), .code (countW sl words k)],
+      .call (wName up) (wBody up),
+      narS .call]))
+
+/-- `bstage`, its body called. -/
+def bstageC (j : Nat) (wide up : Bool) (sl : Nat) (k : Nat) : Prog isa := seqs [
+  Sh.call.blk (ctxP wide) [.code (base j .x8), .code [ldh .x10 sl]],
+  .call (bName up k) (bBody up k),
+  narS .call]
+
+/-- `shiftBy`, its stages' bodies called. -/
+def shiftByC (j : Nat) (wide up : Bool) (sl : Nat) (_ : Sh) : List (Prog isa) :=
+  (List.range 9).map (wstageC j wide up sl true · .call) ++ (List.range 6).map (bstageC j wide up sl ·)
 
 /-! ## The halvings
 
@@ -275,9 +328,10 @@ def ctzOr (A B sl : Nat) (sh : Sh := .inl) : Prog isa := seqs [
 /-- The halvings: `t₁ = tz(u ∨ x)`, `t₂ = tz(u)`; `u := u / 2^t₂`, `x := x / 2^t₁` and the wide
 `X := X 2^t₁`, which `64 v` steps of halving `u` while even, and `x` (doubling `X`) while both are,
 give. -/
-def twos (sh : Sh := .inl) : Prog isa := seqs ([narS sh] ++ oneA nOne sh ++
+def twos (sh : Sh := .inl) (sb : Nat → Bool → Bool → Nat → Sh → List (Prog isa) := @shiftBy) : Prog isa :=
+  seqs ([narS sh] ++ oneA nOne sh ++
   [zeroS nU sh, subA nU aN nOne, zeroS nXn sh, copyA nXn (2 * wX), ctzOr nU nXn sT1 sh, ctzOr nU nU sT2 sh] ++
-  shiftBy nU false false sT2 sh ++ shiftBy nXn false false sT1 sh ++ shiftBy wX true true sT1 sh ++ [narS sh])
+  sb nU false false sT2 sh ++ sb nXn false false sT1 sh ++ sb wX true true sT1 sh ++ [narS sh])
 
 /-! ## The GCD -/
 
@@ -401,14 +455,15 @@ def hiScan : List Instr :=
 
 /-- `m + 1` and `n - r`, their quotient into 3 and remainder into 4, and the
 remainder zero and'ed into the mask. -/
-def divB (sh : Sh := .inl) : Prog isa := seqs ([sh.blk narP [.code ones], zeroS nM1 sh, addA nM1 (2 * wA) nOne, zeroS nD sh,
+def divB (sh : Sh := .inl) (wst : Nat → Bool → Bool → Nat → Bool → Nat → Sh → Prog isa := @wstage) : Prog isa :=
+  seqs ([sh.blk narP [.code ones], zeroS nM1 sh, addA nM1 (2 * wA) nOne, zeroS nD sh,
   subA nD aN (2 * wX),
   -- The divisor's leading zero words `z` (`x10`), and both shifted up by them.
   .block (ws ++ base nM1 .x16 ++ [movi .x7 0, movi .x5 0, movi .x6 0, mov .x14 .x12]),
   countLoop .x14 hiScan,
   .block [.sub .x .x10 .x12 .x5, .subImm .x .x10 .x10 1, sth .x10 sCnt],
   widS sh, zeroS wM sh, zeroS wT sh, narS sh, copyA (2 * wM) nD] ++
-  (List.range 8).flatMap (fun k => [wstage nM1 false true sCnt false k sh, wstage wM true true sCnt false k sh]) ++
+  (List.range 8).flatMap (fun k => [wst nM1 false true sCnt false k sh, wst wM true true sCnt false k sh]) ++
   [sh.blk narP [.code ws, .code (topAt nM1 .x16), .code [.subImm .x .x16 .x16 8, ld .x3 .x16, movi .x4 1, movi .x7 0,
     .subs .x .x5 .x3 .x4, .adc .x .x5 .x7 .x7, .add .x .x3 .x3 .x4, .sub .x .x3 .x3 .x5, st .x3 .x16]],
   zeroS nRem sh,
@@ -456,7 +511,8 @@ def sS0 : Nat := sFn 14
 /-- `X`'s top nonzero word and its index, and whether `X ≠ 0`, by a scan of every word; then
 `c₂ = 2 ⌊clz(X) / 2⌋` (0 where `X = 0`) into `sT1`, `c = c₂ / 2` into `sC`, the mask of `X = 0` into
 `sZ`; and `X := X 2^c₂`. -/
-def norm (sh : Sh := .inl) : Prog isa := seqs ([
+def norm (sh : Sh := .inl) (sb : Nat → Bool → Bool → Nat → Sh → List (Prog isa) := @shiftBy) : Prog isa :=
+  seqs ([
   sh.blk widP [.code ws, .code (base wX4 .x16),
     .code [movi .x7 0, movi .x5 0, movi .x6 0, movi .x8 0, movi .x9 0, mov .x14 .x12]],
   countLoop .x14 [ld .x3 .x16, .subs .x .x4 .x7 .x3, .adc .x .x4 .x7 .x7, .subImm .x .x4 .x4 1,
@@ -466,7 +522,7 @@ def norm (sh : Sh := .inl) : Prog isa := seqs ([
   .block [.clz .x .x3 .x6, .sub .x .x4 .x12 .x5, .subImm .x .x4 .x4 1, .lsl .x .x4 .x4 6, .add .x .x4 .x4 .x3,
     .lsr .x .x4 .x4 1, .lsl .x .x4 .x4 1, .logic .and .x .x4 .x4 .x9, sth .x4 sT1, .lsr .x .x3 .x4 1, sth .x3 sC,
     .subImm .x .x13 .x7 1, .logic .eor .x .x13 .x13 .x9, sth .x13 sZ]] ++
-  shiftBy wX4 true true sT1 sh)
+  sb wX4 true true sT1 sh)
 
 /-- A step of the first digit's square root by bit pairs of `T` (`x2:x3`): root `x1`, remainder
 `x4:x5`. -/
@@ -553,12 +609,13 @@ def digit (sh : Sh := .inl) : Prog isa := seqs [
 def digits (sh : Sh := .inl) : Prog isa := .seq (sqBasesS [movi .x3 1, sth .x3 sCnt] sh) (.loop (digit sh) (.nonzero .x .x3))
 
 /-- The square root: `y = ⌊√X⌋` into narrow 4 (0 where `X = 0`), and `y² = X` and'ed into the mask. -/
-def sqrt (sh : Sh := .inl) : Prog isa := seqs ([widS sh, zeroS wS sh, norm sh, first sh, digits sh,
+def sqrt (sh : Sh := .inl) (sb : Nat → Bool → Bool → Nat → Sh → List (Prog isa) := @shiftBy) : Prog isa :=
+  seqs ([widS sh, zeroS wS sh, norm sh sb, first sh, digits sh,
   sqBasesS [mov .x16 .x10, movi .x9 0, mov .x14 .x12] sh,
   countLoop .x14 [ld .x3 .x16, .logic .orr .x .x9 .x9 .x3, next .x16],
   .block ([ldh .x3 sZ, movi .x4 0, .subImm .x .x4 .x4 1, .logic .eor .x .x3 .x3 .x4, .logic .and .x .x9 .x9 .x3] ++
     andZero)] ++
-  shiftBy wS true false sC sh ++
+  sb wS true false sC sh ++
   [narS sh, zeroS nY sh, copyA nY (2 * wS),
    .block (ws ++ base nY .x16 ++ [ldh .x15 sZ, movi .x4 0, .subImm .x .x4 .x4 1, .logic .eor .x .x15 .x15 .x4,
      mov .x14 .x12]),
@@ -589,9 +646,10 @@ def prodS (sh : Sh := .inl) : List (Prog isa) :=
     sh.fn "vg_rsa_mul_rows" Crt.mulRows]
 
 /-- The computation, once `n` is known valid. -/
-def mainW (sh : Sh) : Prog isa := seqs ([sh.blk (.code Keys.head) [narP]] ++ loadS aN sN sK sh ++ loadS aE sE sElen sh ++
+def mainW (sh : Sh) (sb : Nat → Bool → Bool → Nat → Sh → List (Prog isa) := @shiftBy)
+    (wst : Nat → Bool → Bool → Nat → Bool → Nat → Sh → Prog isa := @wstage) : Prog isa := seqs ([sh.blk (.code Keys.head) [narP]] ++ loadS aN sN sK sh ++ loadS aE sE sElen sh ++
   loadS aD sD sDl sh ++ prodS sh ++
-  [deMinus sh, twos sh, gcd sh, aProd sh, divA sh, divB sh, square sh, minus4n sh, sqrt sh] ++ factors sh)
+  [deMinus sh, twos sh sb, gcd sh, aProd sh, divA sh, divB sh wst, square sh, minus4n sh, sqrt sh sb] ++ factors sh)
 
 /-- `mainW`, its pieces in place. -/
 def main : Prog isa := mainW .inl
@@ -600,7 +658,7 @@ def main : Prog isa := mainW .inl
 def code (m : Prog isa := main) : Prog isa := .seq (.block (entry ++ invalid)) (.ite (.zero .x .x9) fail m)
 
 /-- `mainW`, its pieces called. -/
-def mainCall : Prog isa := mainW .call
+def mainCall : Prog isa := mainW .call shiftByC wstageC
 
 /-- `vg_rsa_recover_primes_det` as emitted: its pieces called. -/
 def codeCall : Prog isa := linked .v27 (code mainCall)

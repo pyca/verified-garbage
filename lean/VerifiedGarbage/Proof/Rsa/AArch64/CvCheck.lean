@@ -2,6 +2,9 @@ module
 
 public import VerifiedGarbage.Proof.Rsa.AArch64.CvLoad
 import VerifiedGarbage.Proof.Framework.Contract
+public import VerifiedGarbage.Proof.Framework.AArch64.CallInline
+import VerifiedGarbage.Proof.Bignum.AArch64.Called
+import VerifiedGarbage.Proof.Framework.KernelRfl
 import VerifiedGarbage.Proof.Rsa.AArch64.Inv
 public import VerifiedGarbage.Proof.Rsa.AArch64.InvLaw
 public import VerifiedGarbage.Proof.Rsa.AArch64.CvTail
@@ -873,62 +876,54 @@ theorem cvDivisor_ok {I : CvIn} {m₀ : Mem} {s : State} (h : CvS I m₀ s) (L :
   · exact (((((fr (.inl rfl) o₁ (Nat.le_refl _)).trans (fr (.inl rfl) o₂ (by omega_arith))).trans
       (fr (.inl rfl) o₃ (by omega_arith))).trans (fr (.inr rfl) o₄ (Nat.le_refl _))).trans (fr (.inr rfl) o₅ (by omega_arith)))
 
-/-- `divisor j ++ [divmod]`: `[aV] := d mod ([j] - 1)`, for an odd `[j]`. -/
-theorem cvDivPart_ok {I : CvIn} {m₀ : Mem} {s : State} (h : CvS I m₀ s) (L : CvLens I) {j : Nat} (hj : j = aP ∨ j = aQ) :
-    WP isa (seqs (divisor j ++ [divmod aU aV aC aT])) s fun t =>
-      CvS I m₀ t ∧ mword t.mem I.B = mword s.mem I.B ∧
-      (wv s.mem I.B (slot (wk I.k) j) (wk I.k) % 2 = 1 → 1 < wv s.mem I.B (slot (wk I.k) j) (wk I.k) →
+/-! ## The divisions, called -/
+
+/-- Where `vg_rsa_crt_values` keeps the link register while it calls its divisions. -/
+abbrev cvLanes : List Dirty.Lane := [(.v31, 1)]
+
+theorem cvLanes_free : ∀ w ∈ preservedV, (w, 0) ∉ cvLanes := by decide
+
+theorem wdivDC_inl : wdivDC.inl.nrm = wdivD.nrm := by kernel_rfl
+theorem wdivDC_okK : Dirty.okK cvLanes wdivDC = true := by kernel_rfl
+theorem divmodC_inl : divmodC.inl.nrm = (divmod aU aV aC aT).nrm := by kernel_rfl
+theorem divmodC_okK : Dirty.okK cvLanes divmodC = true := by kernel_rfl
+
+/-- `divmodC`: `[aV] := [aU] mod [aC]`; only `aU`, `aV` and `aT` change. -/
+theorem cvDivmodC_ok {I : CvIn} {m₀ : Mem} {s₅ : State} (h₅ : CvS I m₀ s₅) :
+    WP isa divmodC s₅ fun t =>
+      CvS I m₀ t ∧ mword t.mem I.B = mword s₅.mem I.B ∧
+      (0 < wv s₅.mem I.B (slot (wk I.k) aC) (wk I.k) →
         wv t.mem I.B (slot (wk I.k) aV) (wk I.k + 1) =
-          wv s.mem I.B (slot (wk I.k) aD) (wk I.k) % (wv s.mem I.B (slot (wk I.k) j) (wk I.k) - 1)) ∧
-      ∀ i, i = aP ∨ i = aQ ∨ i = aD ∨ i = aX₁ ∨ i = aX₂ →
-        wv t.mem I.B (slot (wk I.k) i) (wk I.k) = wv s.mem I.B (slot (wk I.k) i) (wk I.k) := by
-  have hn := h.ws.scr.nowrap
-  have hZ := h.ws.hZ
-  have h256 := h.ws.h256
+          wv s₅.mem I.B (slot (wk I.k) aU) (wk I.k) % wv s₅.mem I.B (slot (wk I.k) aC) (wk I.k)) ∧
+      ∀ i, i < 16 → i ≠ aU → i ≠ aV → i ≠ aT →
+        wv t.mem I.B (slot (wk I.k) i) (wk I.k) = wv s₅.mem I.B (slot (wk I.k) i) (wk I.k) := by
+  have hn := h₅.ws.scr.nowrap
+  have hZ := h₅.ws.hZ
+  have h256 := h₅.ws.h256
   have eM : Public.sMask = 22 := rfl
-  refine wp_seqs_append (by simp [divisor]) (by simp) (WP.mono (cvDivisor_ok h L hj) fun s₅ ⟨h₅, m₅, c₅, u₅, f₅⟩ => ?_)
-  obtain back : ∀ i, i < 16 → i ≠ aC → i ≠ aU →
-      wv s₅.mem I.B (slot (wk I.k) i) (wk I.k) = wv s.mem I.B (slot (wk I.k) i) (wk I.k) := fun i hi h1 h2 =>
-    f₅.wv_eq (fun r hr => by
-      simp only [List.mem_cons, List.not_mem_nil, or_false] at hr
-      rcases hr with rfl | rfl <;> dsimp only
-      · have := slot_sep (w := wk I.k) h1; omega_arith
-      · have := slot_sep (w := wk I.k) h2; omega_arith) (by have := h.ws.sl hi; omega_arith)
-  -- `divmod`.
-  simp only [seqs]
-  refine WP.mono (divmod_ok h₅.ws
+  refine WP.mono (WP.of_inlK cvLanes divmodC_inl divmodC_okK (divmod_ok h₅.ws
     (iQ := aU) (iR := aV) (iD := aC) (iT := aT) (by decide) (by decide) (by decide) (by decide) (by decide)
-    (by decide) (by decide) (by decide) (by decide) (by decide)) fun t ⟨_, f₆, k₆, hv₆⟩ => ?_
+    (by decide) (by decide) (by decide) (by decide) (by decide))) fun t ⟨t', ⟨_, f₆, k₆, hv₆⟩, he, hx⟩ => ?_
+  rw [← he.mem] at f₆ hv₆
+  replace k₆ := keep_of_end he hx cvLanes_free (by decide) (by decide) k₆
   obtain ht := h₅.step f₆ (fun r hr => by
     simp only [List.mem_cons, List.not_mem_nil, or_false] at hr
     rcases hr with rfl | rfl | rfl <;> exact Mut.ofSlot _ _ _) (fun r hr => by
     simp only [List.mem_cons, List.not_mem_nil, or_false] at hr
-    rcases hr with rfl | rfl | rfl <;> dsimp only <;> exact h.ws.sl (by decide)) k₆ (by decide)
-  obtain f6 : ∀ i, i < 16 → i ≠ aU → i ≠ aV → i ≠ aT →
-      wv t.mem I.B (slot (wk I.k) i) (wk I.k) = wv s₅.mem I.B (slot (wk I.k) i) (wk I.k) := fun i hi h1 h2 h3 =>
-    f₆.wv_eq (fun r hr => by
-      simp only [List.mem_cons, List.not_mem_nil, or_false] at hr
-      rcases hr with rfl | rfl | rfl <;> dsimp only
-      · have := slot_sep (w := wk I.k) h1; omega_arith
-      · have := slot_sep (w := wk I.k) h2; omega_arith
-      · have := slot_sep (w := wk I.k) h3; omega_arith) (by have := h.ws.sl hi; omega_arith)
-  refine ⟨ht, ?_, fun ho h1 => ?_, fun i hi => ?_⟩
-  · have e6 : mword t.mem I.B = mword s₅.mem I.B := f₆.word_eq (fun r hr => by
+    rcases hr with rfl | rfl | rfl <;> dsimp only <;> exact h₅.ws.sl (by decide)) k₆ (by decide)
+  refine ⟨ht, f₆.word_eq (fun r hr => by
       simp only [List.mem_cons, List.not_mem_nil, or_false] at hr
       rcases hr with rfl | rfl | rfl <;> dsimp only
       · have := hdr_lt_slot (wk I.k) aU (show Public.sMask < 32 by decide); omega_arith
       · have := hdr_lt_slot (wk I.k) aV (show Public.sMask < 32 by decide); omega_arith
-      · have := hdr_lt_slot (wk I.k) aT (show Public.sMask < 32 by decide); omega_arith) (by omega_arith)
-    exact e6.trans m₅
-  · have hC : wv s₅.mem I.B (slot (wk I.k) aC) (wk I.k) = wv s.mem I.B (slot (wk I.k) j) (wk I.k) - 1 := c₅ ho
-    have hU : wv s₅.mem I.B (slot (wk I.k) aU) (wk I.k) = wv s.mem I.B (slot (wk I.k) aD) (wk I.k) := u₅
-    obtain hpos : 0 < wv s₅.mem I.B (slot (wk I.k) aC) (wk I.k) := by
-      rw [hC]; omega_arith
-    rw [(hv₆ hpos).1, hU, hC]
-  · have hi16 : i < 16 := by rcases hi with rfl | rfl | rfl | rfl | rfl <;> decide
-    rw [f6 i hi16 (by rcases hi with rfl | rfl | rfl | rfl | rfl <;> decide) (by rcases hi with rfl | rfl | rfl | rfl | rfl <;> decide)
-      (by rcases hi with rfl | rfl | rfl | rfl | rfl <;> decide),
-      back i hi16 (by rcases hi with rfl | rfl | rfl | rfl | rfl <;> decide) (by rcases hi with rfl | rfl | rfl | rfl | rfl <;> decide)]
+      · have := hdr_lt_slot (wk I.k) aT (show Public.sMask < 32 by decide); omega_arith) (by omega_arith),
+    fun hpos => (hv₆ hpos).1, fun i hi h1 h2 h3 => ?_⟩
+  exact f₆.wv_eq (fun r hr => by
+    simp only [List.mem_cons, List.not_mem_nil, or_false] at hr
+    rcases hr with rfl | rfl | rfl <;> dsimp only
+    · have := slot_sep (w := wk I.k) h1; omega_arith
+    · have := slot_sep (w := wk I.k) h2; omega_arith
+    · have := slot_sep (w := wk I.k) h3; omega_arith) (by have := h₅.ws.sl hi; omega_arith)
 
 /-- `invPart`: `qInv` into `aX₂` and `gcd(q, p) = 1` and'ed into `sMask`,
 for a mask that is set only if `p` is odd and above 1, and, when the guard
