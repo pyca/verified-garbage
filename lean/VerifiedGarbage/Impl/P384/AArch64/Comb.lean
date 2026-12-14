@@ -46,7 +46,7 @@ def c0 : Nat := (2 ^ (NC * NT * NS) - 1 - Spec.P384.curve.n) / 2
 
 /-- `B = k + c₀` for `k` in slot 10, and the digits' words. -/
 def digits : Prog isa :=
-  Impl.Weierstrass.AArch64.HambDigits.progS [.x1, .x2, .x3, .x4, .x5, .x6, .x7] .x8 .x9 .x10 .x13 .x14 6 480 c0 NC NT NS DW ord
+  Impl.Weierstrass.AArch64.HambDigits.prog [.x1, .x2, .x3, .x4, .x5, .x6, .x7] .x8 .x9 .x10 .x13 .x14 6 480 c0 NC NT NS DW ord
 
 /-- For the count `c` in `x2`, the place in its round of digit `n - c`, `(n - c) mod 7`, in `x16`: the quotient by a
 product and a shift, exact below `59`. -/
