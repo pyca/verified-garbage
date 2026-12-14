@@ -65,6 +65,27 @@ theorem setB_ok {q : Ptr} (pq : PtrIn L q 1) (hw : ix q.1 ∈ Wb) (ho : q.2 < 40
   · rw [show ∀ (m : Mem) (a : Addr), bytesAt m a 1 = [m a] from fun _ _ => by simp [bytesAt], VG.WriteBytes.writeW8_apply,
       ite_eq_left rfl, byte16 v]
 
+/-- The byte `v` in the register `src` stored by `strb`. -/
+theorem setBR_ok {q : Ptr} (pq : PtrIn L q 1) (hw : ix q.1 ∈ Wb) (ho : q.2 < 4096) {src : Reg} {v : Nat}
+    (hsrc : s.gpr src = BitVec.ofNat 32 v) :
+    WP isa (.block [.strb src q.1 q.2]) s fun s' =>
+      Kept (L.RL [tri q 1]) s s' ∧ bytesAt s'.mem (lpa L q) 1 = [BitVec.ofNat 8 v] := by
+  have gb := hs.val pq.1
+  simp only [argVal] at gb
+  have ea := hs.addrE pq (by decide)
+  have hi : InRegions s.wr (State.addr (s.gpr q.1 + BitVec.ofNat 32 q.2)) 1 := by
+    rw [gb, ea]; exact hs.cwE pq hw _ _ ⟨_, List.mem_singleton_self _, Region.contains_self _ _⟩
+  rw [gb, ea] at hi
+  run_block [hi, ho, gb, ea, hsrc]
+  refine ⟨⟨fun r hr hl => rfl, rfl, rfl, rfl, ?_⟩, ?_⟩
+  · exact (Frame.refl _ _).writeW (List.mem_singleton_self _) _ (Region.contains_self _ _)
+  · rw [show ∀ (m : Mem) (a : Addr), bytesAt m a 1 = [m a] from fun _ _ => by simp [bytesAt], VG.WriteBytes.writeW8_apply,
+      ite_eq_left rfl]
+    congr 1
+    apply BitVec.eq_of_toNat_eq
+    simp only [BitVec.toNat_setWidth, BitVec.toNat_ofNat]
+    omega_using []
+
 omit hs in
 /-- A register of the layout is callee-saved (and not `lr`). -/
 theorem base_pres {r : Reg} (h : argOk (.ptr (r, 0)) = true) : r ∈ preserved ∧ r ≠ .lr := by
@@ -357,6 +378,34 @@ theorem Piece.seqR {f : Nat → Prog isa} {I : Nat → State → State → Prop}
     have h1 := Piece.seqR (I := I) n (a + 1) fun k h₁ h₂ => h k (by omega_using [h₁]) (by omega_using [h₂])
     rw [show a + (n + 1) = a + 1 + n by omega_using []]
     exact (h a (Nat.le_refl _) (by omega_using [])).seq (c₂ := VG.Impl.MlDsa.Arm.KeyGen.seqR f (a + 1) n) h1
+
+/-- A loop of `N` iterations whose iteration `i` is a piece from `I i` to
+`I (i + 1)`, with `Z` set exactly after the last. -/
+theorem Piece.loopN {body : Prog isa} {I : Nat → State → State → Prop} (N : Nat) (hN : 0 < N)
+    (h : ∀ i < N, Piece Pre Pub (I i) (fun σ s => I (i + 1) σ s ∧ s.z = decide (i + 1 = N)) body) :
+    Piece Pre Pub (I 0) (I N) (.loop body .ne) := by
+  refine ⟨fun σ s hp hs => VG.Proof.MlKem.Arm.wp_loop_ne (fun i s => I i σ s) hN (fun i hi s hs => (h i hi).ok σ s hp hs)
+    (fun _ h => h) hs, ?_⟩
+  refine RelCT.mono (RelCT.loop (M := isa) (body := body) (c := .ne) (Q := Rel2 Pre Pub (I N))
+    (fun n a b => ∃ i, i < N ∧ n = N - i ∧ Rel2 Pre Pub (I i) a b) (fun n => ?_) N)
+    (fun a b hab => ⟨0, hN, rfl, hab⟩) fun _ _ _ => trivial
+  refine RelCT.mono (P := fun a b => ∃ i, i < N ∧ n = N - i ∧ Rel2 Pre Pub (I i) a b)
+    (RelCT.exists_ fun i => ?_) (fun _ _ hab => hab) (fun _ _ h => h)
+  by_cases hi : i < N
+  · by_cases hn : n = N - i
+    · refine RelCT.mono (P := Rel2 Pre Pub (I i)) (relInv (h i hi).ok (h i hi).tr) (fun _ _ hab => hab.2.2)
+        fun a b ⟨σ₁, σ₂, p₁, p₂, pub, ⟨i₁, z₁⟩, ⟨i₂, z₂⟩⟩ => ⟨?_, fun e => ?_, fun e => ?_⟩
+      · show some (!a.z) = some (!b.z); rw [z₁, z₂]
+      · have : i + 1 = N := by
+          have e' : (!a.z) = false := Option.some.inj e
+          rw [z₁] at e'; simpa using e'
+        rw [this] at i₁ i₂; exact ⟨σ₁, σ₂, p₁, p₂, pub, i₁, i₂⟩
+      · have : i + 1 ≠ N := by
+          have e' : (!a.z) = true := Option.some.inj e
+          rw [z₁] at e'; simpa using e'
+        exact ⟨N - (i + 1), by omega_using [hi, hn], i + 1, by omega_using [hi, this], rfl, σ₁, σ₂, p₁, p₂, pub, i₁, i₂⟩
+    · exact RelCT.of_false fun _ _ hab => hn hab.2.1
+  · exact RelCT.of_false fun _ _ hab => hi hab.1
 
 /-- A piece's constant time, from a relation implied by the invariants of two runs. -/
 theorem rel_of {c : Prog isa} {Q : State → State → Prop} (htr : RelCT isa Q c fun _ _ => True)

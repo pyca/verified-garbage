@@ -759,6 +759,81 @@ theorem rn_tr {c : Prog isa} (hc : Callee c (fun stk => rejNTTZContract Arm.abi 
   rw [gx0, gy0, view_glue_mem, view_glue_mem, hx.addrE m.ps (by decide)]
   exact hl
 
+/-! ### With the output's address already in `r1`
+
+A loop computes the address of the polynomial it samples to in `r1`, and
+moves only the other two arguments (`rnArgsK`). -/
+
+abbrev rnArgsK (sd w : Ptr) : List (Reg × Arg) := [(.r0, .ptr sd), (.r2, .ptr w)]
+
+theorem RnOk.hgK (m : RnOk L Wb sd a w) : glueOk (rnArgsK sd w) = true := by
+  simp [glueOk, m.ps.1, m.pw.1]
+
+theorem rnArgsK_nodup : ((rnArgsK sd w).map Prod.fst).Nodup := by
+  simp only [List.map_cons, List.map_nil]; decide
+
+theorem rnGK {s : State} (hs : Site L Wb STK s) (m : RnOk L Wb sd a w)
+    (h1 : s.gpr .r1 = L.ptr (ix a.1) + BitVec.ofNat 32 a.2) (rd wr : List Region) :
+    (view (glueSt s (rnArgsK sd w)) rd wr).gpr .r0 = L.ptr (ix sd.1) + BitVec.ofNat 32 sd.2 ∧
+    (view (glueSt s (rnArgsK sd w)) rd wr).gpr .r1 = L.ptr (ix a.1) + BitVec.ofNat 32 a.2 ∧
+    (view (glueSt s (rnArgsK sd w)) rd wr).gpr .r2 = L.ptr (ix w.1) + BitVec.ofNat 32 w.2 :=
+  ⟨by rw [view_r0, hs.gE m.hgK rnArgsK_nodup (by simp) m.ps.1],
+    by rw [view_r1, glueSt_gpr' _ (by simp), h1],
+    by rw [view_r2, hs.gE m.hgK rnArgsK_nodup (by simp) m.pw.1]⟩
+
+theorem rnK_preS {s : State} (hs : Site L Wb STK s) {stk : Nat} (hstk : stk ≤ STK) (m : RnOk L Wb sd a w)
+    (h1 : s.gpr .r1 = L.ptr (ix a.1) + BitVec.ofNat 32 a.2) :
+    (rejNTTZContract Arm.abi stk).pre (view (glueSt s (rnArgsK sd w)) (rnRd L sd) (rnWr L a w)) := by
+  have hsp := view_glue_sp s (rnArgsK sd w) (rnRd L sd) (rnWr L a w)
+  obtain ⟨g0, g1, g2⟩ := rnGK hs m h1 (rnRd L sd) (rnWr L a w)
+  refine rejNtt_pre g0 g1 g2 (by rw [State.withRegions_rd, hs.regE m.ps (by decide)])
+    (by rw [State.withRegions_wr, hs.regE m.pa (by decide), hs.regE m.pw (by decide)])
+    (by rw [hsp]; exact Nat.le_trans hstk hs.spk) ?_ ?_ ?_ ?_ ?_ ?_
+    (hs.fitE m.ps (by decide)) (hs.fitE m.pa (by decide)) (hs.fitE m.pw (by decide))
+  · rw [hs.regE m.ps (by decide), hs.regE m.pa (by decide)]; exact hs.dE m.d1 (.inr m.wa)
+  · rw [hs.regE m.ps (by decide), hs.regE m.pw (by decide)]; exact hs.dE m.d2 (.inr m.ww)
+  · rw [hs.regE m.pa (by decide), hs.regE m.pw (by decide)]; exact hs.dE m.d3 (.inl m.wa)
+  · rw [hs.regE m.ps (by decide)]; exact hs.kE m.ps hstk hsp
+  · rw [hs.regE m.pa (by decide)]; exact hs.kE m.pa hstk hsp
+  · rw [hs.regE m.pw (by decide)]; exact hs.kE m.pw hstk hsp
+
+theorem rnK_ok {c : Prog isa} (hc : Callee c (fun stk => rejNTTZContract Arm.abi stk) S) {s : State}
+    (hs : Site L Wb STK s) (hS : S ≤ STK) {name : String} (m : RnOk L Wb sd a w)
+    (h1 : s.gpr .r1 = L.ptr (ix a.1) + BitVec.ofNat 32 a.2) {Q : State → Prop}
+    (hQ : ∀ s', Kept (L.RL [tri a 1024, tri w 2048, (1, 0, STK)]) s s' →
+      (s'.gpr .r0 = 1 → Reduced s'.mem (lpa L a)) →
+      Outcome (fun b => rejNTTPoly b.rejNTT (bytesAt s.mem (lpa L sd) 34)) (s'.gpr .r0) (polyAt s'.mem (lpa L a)) →
+      (s'.gpr .r0 = 0 → ∀ i < 256, coeffAt s'.mem (lpa L a) i = 0) → Q s') :
+    WP isa (callAt name c (rnArgsK sd w)) s Q := by
+  obtain ⟨stk, hstk, hver⟩ := hc.verified
+  obtain ⟨c1, c2⟩ := rn_cov hs m
+  refine callV hver.1 m.hgK (rnK_preS hs (Nat.le_trans hstk hS) m h1) c1 c2
+    (by have := hs.spk; have := hc.stack; omega_arith) fun s' hk hp =>
+      hQ s' (hs.keptW [tri a 1024, tri w 2048] (Nat.le_trans hc.stack hS) hk) ?_ ?_ ?_
+  all_goals
+    obtain ⟨g0, g1, -⟩ := rnGK hs m h1 (rnRd L sd) (rnWr L a w)
+    have := rejNtt_post hp
+    rw [State.withRegions_mem, State.withRegions_gpr, g0, g1, hs.addrE m.ps (by decide),
+      hs.addrE m.pa (by decide), view_glue_mem] at this
+  exacts [this.1, this.2.1, this.2.2]
+
+theorem rnK_tr {c : Prog isa} (hc : Callee c (fun stk => rejNTTZContract Arm.abi stk) S) (hS : S ≤ STK)
+    {name : String} (m : RnOk L Wb sd a w) {P : State → State → Prop}
+    (hP : ∀ x y, P x y → Site L Wb STK x ∧ Site L Wb STK y ∧ x.sp = y.sp ∧
+      x.gpr .r1 = L.ptr (ix a.1) + BitVec.ofNat 32 a.2 ∧ y.gpr .r1 = L.ptr (ix a.1) + BitVec.ofNat 32 a.2 ∧
+      bytesAt x.mem (lpa L sd) 34 = bytesAt y.mem (lpa L sd) 34) :
+    RelCT isa P (callAt name c (rnArgsK sd w)) fun _ _ => True := by
+  obtain ⟨stk, hstk, hver⟩ := hc.verified
+  refine callV_tr hver.1 hver.2.1 m.hgK fun x y hxy => ?_
+  obtain ⟨hx, hy, hsp, hx1, hy1, hl⟩ := hP x y hxy
+  obtain ⟨gx0, gx1, gx2⟩ := rnGK hx m hx1 (rnRd L sd) (rnWr L a w)
+  obtain ⟨gy0, gy1, gy2⟩ := rnGK hy m hy1 (rnRd L sd) (rnWr L a w)
+  refine ⟨rnRd L sd, rnWr L a w, rnK_preS hx (Nat.le_trans hstk hS) m hx1, rnK_preS hy (Nat.le_trans hstk hS) m hy1,
+    rejNtt_pub (by rw [view_glue_sp, view_glue_sp, hsp]) (by rw [gx0, gy0]) (by rw [gx1, gy1]) (by rw [gx2, gy2]) ?_,
+    (rn_cov hx m).1, (rn_cov hx m).2, (rn_cov hy m).1, (rn_cov hy m).2⟩
+  rw [gx0, gy0, view_glue_mem, view_glue_mem, hx.addrE m.ps (by decide)]
+  exact hl
+
 end
 
 /-! ## `vg_mldsa_rej_bounded_poly` -/
