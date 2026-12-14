@@ -65,7 +65,7 @@ call {vg_keccak_pad_scratch}
 call {vg_keccak_squeeze_scratch}
 .base64 "WFhYWFhY"
 call {vg_mlkem768_encrypt}
-.base64 "ifKBwgAwAAC4AAAAALkyAAAA"
+.base64 "ugAAAACJ0onSifKBwgAwAAC4AAAAALkyAAAA"
 218:
 .base64 "iQKDwgSD6QE="
 jne 218b

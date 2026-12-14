@@ -75,7 +75,7 @@ call {vg_keccak_pad_scratch}
 call {vg_keccak_squeeze_scratch}
 .base64 "WFhYWFhY"
 call {vg_mlkem1024_encrypt}
-.base64 "ifKBwgA0AAC4AAAAALkyAAAA"
+.base64 "ugAAAAC6AAAAALoAAAAAugAAAAC6AAAAALoAAAAAidKJ8oHCADQAALgAAAAAuTIAAAA="
 227:
 .base64 "iQKDwgSD6QE="
 jne 227b

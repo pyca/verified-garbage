@@ -6,7 +6,7 @@
 #[unsafe(naked)]
 pub(crate) unsafe extern "C" fn vg_mlkem1024_encrypt() {
     core::arch::naked_asm!(
-        r#".base64 "uAEAAACJhsg3AAC4AAAAAIiGUD4AAInygcIANAAAuAAAAAC5MgAAAA=="
+        r#".base64 "uAAAAAC4AAAAALgAAAAAuAAAAAC4AAAAALgAAAAAuAAAAAC4AAAAALgAAAAAicC4AQAAAImGyDcAALgAAAAAiIZQPgAAifKBwgA0AAC4AAAAALkyAAAA"
 24:
 .base64 "iQKDwgSD6QE="
 jne 24b

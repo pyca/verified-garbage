@@ -43,7 +43,7 @@ call {vg_keccak_pad_scratch}
 call {vg_keccak_squeeze_scratch}
 .base64 "WFhYWFhY"
 call {vg_mlkem1024_encrypt}
-.base64 "ifeBxxA+AACLbCQcg8UAuQgAAAA="
+.base64 "vwAAAAC/AAAAAL8AAAAAvwAAAAC/AAAAAL8AAAAAif+J94HHED4AAItsJByDxQC5CAAAAA=="
 229:
 .base64 "iweJRQCDxwSDxQSD6QE="
 jne 229b
