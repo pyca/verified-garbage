@@ -73,33 +73,33 @@ def ofbFinal : Prog isa :=
 
 /-- `Spec.TripleDes.ecbEncryptApi`'s function (`_avx512`) as emitted. -/
 def ecbEncryptAvx512 : Prog isa :=
-  scrubSel .avx 0 1048 [(16, 1)]
-    (Impl.StackScratch.X86_64.withStackScratchWiped 1032 .rcx 128 (Impl.TripleDes.X86_64.EcbCall.avx512 .encrypt))
+  scrubSel .avx 0 1048 [(16, 40), (672, 24)]
+    (Impl.StackScratch.X86_64.withStackScratch 1032 .rcx (Impl.TripleDes.X86_64.EcbCall.avx512 .encrypt))
 
 /-- `Spec.TripleDes.ecbEncryptApi`'s function (`_avx2`) as emitted. -/
 def ecbEncryptAvx2 : Prog isa :=
-  scrubSel .avx 0 1048 [(16, 1)]
-    (Impl.StackScratch.X86_64.withStackScratchWiped 1032 .rcx 128 (Impl.TripleDes.X86_64.EcbCall.avx2 .encrypt))
+  scrubSel .avx 0 1048 [(16, 40), (672, 24)]
+    (Impl.StackScratch.X86_64.withStackScratch 1032 .rcx (Impl.TripleDes.X86_64.EcbCall.avx2 .encrypt))
 
 /-- `Spec.TripleDes.ecbEncryptApi`'s function as emitted. -/
 def ecbEncryptSse : Prog isa :=
-  scrubSel .sse 0 1048 [(16, 1)]
-    (Impl.StackScratch.X86_64.withStackScratchWiped 1032 .rcx 128 (Impl.TripleDes.X86_64.EcbCall.sse .encrypt))
+  scrubSel .sse 0 1048 [(16, 40), (672, 24)]
+    (Impl.StackScratch.X86_64.withStackScratch 1032 .rcx (Impl.TripleDes.X86_64.EcbCall.sse .encrypt))
 
 /-- `Spec.TripleDes.ecbDecryptApi`'s function (`_avx512`) as emitted. -/
 def ecbDecryptAvx512 : Prog isa :=
-  scrubSel .avx 0 1048 [(16, 1)]
-    (Impl.StackScratch.X86_64.withStackScratchWiped 1032 .rcx 128 (Impl.TripleDes.X86_64.EcbCall.avx512 .decrypt))
+  scrubSel .avx 0 1048 [(16, 40), (672, 24)]
+    (Impl.StackScratch.X86_64.withStackScratch 1032 .rcx (Impl.TripleDes.X86_64.EcbCall.avx512 .decrypt))
 
 /-- `Spec.TripleDes.ecbDecryptApi`'s function (`_avx2`) as emitted. -/
 def ecbDecryptAvx2 : Prog isa :=
-  scrubSel .avx 0 1048 [(16, 1)]
-    (Impl.StackScratch.X86_64.withStackScratchWiped 1032 .rcx 128 (Impl.TripleDes.X86_64.EcbCall.avx2 .decrypt))
+  scrubSel .avx 0 1048 [(16, 40), (672, 24)]
+    (Impl.StackScratch.X86_64.withStackScratch 1032 .rcx (Impl.TripleDes.X86_64.EcbCall.avx2 .decrypt))
 
 /-- `Spec.TripleDes.ecbDecryptApi`'s function as emitted. -/
 def ecbDecryptSse : Prog isa :=
-  scrubSel .sse 0 1048 [(16, 1)]
-    (Impl.StackScratch.X86_64.withStackScratchWiped 1032 .rcx 128 (Impl.TripleDes.X86_64.EcbCall.sse .decrypt))
+  scrubSel .sse 0 1048 [(16, 40), (672, 24)]
+    (Impl.StackScratch.X86_64.withStackScratch 1032 .rcx (Impl.TripleDes.X86_64.EcbCall.sse .decrypt))
 
 /-- `Spec.TripleDes.cbcDecryptChainedApi`'s function as emitted, over the
 ECB function `code` of the name `name`, at the level `v` of its vector
