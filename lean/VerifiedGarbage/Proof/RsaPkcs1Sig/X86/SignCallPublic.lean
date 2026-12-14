@@ -2,6 +2,7 @@ module
 
 public import VerifiedGarbage.Proof.RsaPkcs1Sig.X86.SignPrivateCall
 import VerifiedGarbage.Proof.Framework.Sig
+import VerifiedGarbage.Proof.RsaPkcs1Sig.X86.SignEncoding
 public import VerifiedGarbage.Proof.Rsa.Contract
 
 /-! # Public nested-call observations agree for the same public RSA key -/

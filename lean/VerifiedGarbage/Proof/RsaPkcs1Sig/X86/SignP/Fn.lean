@@ -210,9 +210,7 @@ theorem bodyP_ok (v : CrtImpl) (w : CrtPImpl) {g : Geometry} {bs : Fin 8 → Lis
   rintro b ⟨hb, Fb, Kb, enc⟩
   have frame : Frame (bodyWrites g) s.mem b.mem := by
     rw [M] at Fb
-    apply Fb.sub
-    intro r hr; obtain rfl := List.mem_singleton.mp hr
-    exact ⟨_, by simp [bodyWrites], fun _ hx => hx⟩
+    exact Fb.sub (encodingWrites_sub g)
   refine WP.mono (afterEncP_ok v w hb (H.after frame (rs := clobbers) ((K.mono (by decide)).trans (Kb.mono (by decide)))) enc) ?_
   rintro t ⟨_, out, Ft, Kt⟩
   exact ⟨out, frame.trans Ft, (K.mono (by decide)).trans ((Kb.mono (by decide)).trans Kt)⟩

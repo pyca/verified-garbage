@@ -175,46 +175,65 @@ def Encoded (g : Geometry) (bs : Fin 5 → List Byte) (s : State) : Prop :=
   | none => s.gpr .eax = 0
   | some em => s.gpr .eax = 1 ∧ Spec.Rsa.bytesAt s.mem (byteAddr g.em2) g.length = em
 
+theorem Context.retSub {g : Geometry} {bs : Fin 5 → List Byte} {s : State}
+    (h : Context g bs s) : (⟨(g.stack - 4).setWidth 64, 4⟩ : Region).Sub g.calleeRegion :=
+  VG.X86.below_sub (by decide : 4 ≤ 100) h.valid.stackLow
+
+/-- What the encoder's call writes is part of the frame. -/
+theorem Context.encodingWritesSub {g : Geometry} {bs : Fin 5 → List Byte} {s : State}
+    (h : Context g bs s) : ∀ r ∈ [⟨byteAddr g.em2, g.length⟩, g.calleeRegion],
+      ∃ R ∈ [g.innerRegion, g.calleeRegion], Region.Sub r R := by
+  intro r hr
+  simp only [List.mem_cons, List.not_mem_nil, or_false] at hr
+  rcases hr with rfl | rfl
+  · exact ⟨g.innerRegion, by simp, h.em2Sub⟩
+  · exact ⟨g.calleeRegion, by simp, fun _ hx => hx⟩
+
 theorem encoding_ok {g : Geometry} {bs : Fin 5 → List Byte} {s : State}
     (h : Context g bs s) (dst : s.gpr .edi = g.em2)
     (len : s.gpr .ecx = BitVec.ofNat 32 g.length) (hash : s.gpr .edx = g.hash)
     (src : s.gpr .esi = g.sources 2) (count : s.gpr .ebp = BitVec.ofNat 32 g.digestLength) :
     WP isa VG.Impl.RsaPkcs1Sig.X86.encode s fun t => Context g bs t ∧
-      Frame [⟨byteAddr g.em2, g.length⟩] s.mem t.mem ∧ Keeps clob s t ∧ Encoded g bs t := by
-  refine WP.mono (encode_ok (encoding_pre h dst len hash src count)) ?_
+      Frame [⟨byteAddr g.em2, g.length⟩, g.calleeRegion] s.mem t.mem ∧ Keeps clob s t ∧
+        Encoded g bs t := by
+  have sep : (⟨(s.gpr .esp - 4).setWidth 64, 4⟩ : Region).Disjoint ⟨byteAddr (s.gpr .edi), g.length⟩ := by
+    rw [h.sp, dst]
+    exact (h.valid.calleeInner.sub_left h.retSub).sub_right h.em2Sub
+  refine WP.mono (encode_ok (encoding_pre h dst len hash src count) sep) ?_
   intro t post
   obtain ⟨K, out⟩ := post
   have df := h.valid.digestBound
   rw [src, count, BitVec.toNat_ofNat, Nat.mod_eq_of_lt df] at out
-  have digestBytes : Spec.Rsa.bytesAt s.mem (byteAddr (g.sources 2)) g.digestLength = bs 2 := (h.sources 2).bytes
+  have digestBytes : Spec.Rsa.bytesAt s.callEntry.mem (byteAddr (g.sources 2)) g.digestLength = bs 2 :=
+    h.callBytes 2
   rw [digestBytes] at out
+  have C : Frame [⟨byteAddr g.em2, g.length⟩, g.calleeRegion] s.mem s.callEntry.mem :=
+    h.callFrame.mono (by simp)
+  have sub : ∀ r ∈ [⟨byteAddr g.em2, g.length⟩, g.calleeRegion], ∃ R ∈ bodyWrites g, Region.Sub r R := by
+    intro r hr
+    obtain ⟨R, hR, hs⟩ := h.encodingWritesSub r hr
+    simp only [List.mem_cons, List.not_mem_nil, or_false] at hR
+    rcases hR with rfl | rfl
+    · exact ⟨_, by simp [bodyWrites], hs⟩
+    · exact ⟨_, by simp [bodyWrites], hs⟩
   cases result : encodeId g.hash (bs 2) g.length with
   | none =>
     rw [result] at out
-    have F : Frame [⟨byteAddr g.em2, g.length⟩] s.mem t.mem := by
-      rw [out.2]
-      exact Frame.refl _ _
-    refine ⟨h.after (F.sub ?_) K (K.1 .esp (by decide)), F, K, ?_⟩
-    · intro r hr; obtain rfl := List.mem_singleton.mp hr
-      exact ⟨g.innerRegion, by simp [bodyWrites], h.em2Sub⟩
-    · simp only [Encoded, result]; exact out.1
+    have F : Frame [⟨byteAddr g.em2, g.length⟩, g.calleeRegion] s.mem t.mem := by rw [out.2]; exact C
+    refine ⟨h.after (F.sub sub) K (K.1 .esp (by decide)), F, K, ?_⟩
+    simp only [Encoded, result]; exact out.1
   | some em =>
     rw [result] at out
-    have length : em.length = g.length := by
-      unfold encodeId at result
-      cases hh : Spec.RsaPkcs1Sig.Hash.ofId g.hash.toNat with
-      | none => simp [hh] at result
-      | some hv => simp only [hh, Option.bind_some] at result; exact encode_length result
-    have F : Frame [⟨byteAddr g.em2, g.length⟩] s.mem t.mem := by
-      rw [out.2, dst]
-      exact writeBytes_frame _ _ _ (by rw [length]; exact Region.contains_self _ _)
-    refine ⟨h.after (F.sub ?_) K (K.1 .esp (by decide)), F, K, ?_⟩
-    · intro r hr; obtain rfl := List.mem_singleton.mp hr
-      exact ⟨g.innerRegion, by simp [bodyWrites], h.em2Sub⟩
-    · simp only [Encoded, result]
-      refine ⟨out.1, ?_⟩
-      rw [out.2, dst, ← length]
-      exact bytesAt_writeBytes _ _ _ (by rw [length]; have := h.valid.maxLength; omega_using [this])
+    have length : em.length = g.length := encodeId_length result
+    have F : Frame [⟨byteAddr g.em2, g.length⟩, g.calleeRegion] s.mem t.mem := by
+      rw [out.2, State.callEntry_gpr s (by decide), dst]
+      exact C.trans ((WriteBytes.writeBytes_frame (R := ⟨byteAddr g.em2, g.length⟩) _ _ _
+        (by rw [length]; exact Region.contains_self _ _)).mono (by simp))
+    refine ⟨h.after (F.sub sub) K (K.1 .esp (by decide)), F, K, ?_⟩
+    simp only [Encoded, result]
+    refine ⟨out.1, ?_⟩
+    rw [out.2, State.callEntry_gpr s (by decide), dst, ← length]
+    exact bytesAt_writeBytes _ _ _ (by rw [length]; have := h.valid.maxLength; omega_using [this])
 
 end VG.Proof.RsaPkcs1Sig.X86.Ver
 
@@ -357,7 +376,7 @@ theorem Context.statusEm2 {g : Geometry} {bs : Fin 5 → List Byte} {s : State} 
 
 theorem afterPub_ok {g : Geometry} {bs : Fin 5 → List Byte} {s : State} (h : Context g bs s) :
     WP isa afterPub s fun t => Context g bs t ∧ t.gpr .eax = checkedResult g bs s ∧
-      Frame [g.innerRegion] s.mem t.mem ∧ Keeps clobbers s t := by
+      Frame [g.innerRegion, g.calleeRegion] s.mem t.mem ∧ Keeps clobbers s t := by
   unfold afterPub
   refine WP.seq (WP.mono (save_ok h) ?_)
   rintro a ⟨ha, saved, Fa, Ka⟩
@@ -374,10 +393,18 @@ theorem afterPub_ok {g : Geometry} {bs : Fin 5 → List Byte} {s : State} (h : C
   have next : Spec.Rsa.bytesAt c.mem (byteAddr g.em1) g.length =
       Spec.Rsa.bytesAt b.mem (byteAddr g.em1) g.length :=
     VG.Proof.Rsa.rsa_bytes_frame Fc (by have := h.valid.maxLength; omega_using [this])
-      (by intro r hr; obtain rfl := List.mem_singleton.mp hr; exact h.encodingsSeparate)
+      (by intro r hr
+          simp only [List.mem_cons, List.not_mem_nil, or_false] at hr
+          rcases hr with rfl | rfl
+          · exact h.encodingsSeparate
+          · exact (h.valid.calleeInner.sub_right h.em1Sub).symm)
   have status : savedStatus g c = savedStatus g b :=
     Fc.readW (r := localRegion g statusOffset 4) (Region.contains_self _ _)
-      (by intro r hr; obtain rfl := List.mem_singleton.mp hr; exact h.statusEm2) (by decide)
+      (by intro r hr
+          simp only [List.mem_cons, List.not_mem_nil, or_false] at hr
+          rcases hr with rfl | rfl
+          · exact h.statusEm2
+          · exact (h.valid.calleeInner.sub_right (localSub (by decide))).symm) (by decide)
   have statusS : savedStatus g c = s.gpr .eax := by
     rw [status, savedStatus, Mb]
     exact saved
@@ -391,14 +418,11 @@ theorem afterPub_ok {g : Geometry} {bs : Fin 5 → List Byte} {s : State} (h : C
   · have fa : Frame [g.innerRegion] s.mem a.mem := Fa.sub (by
       intro r hr; obtain rfl := List.mem_singleton.mp hr
       exact ⟨_, List.mem_singleton_self _, localSub (by decide)⟩)
-    have fc : Frame [g.innerRegion] a.mem c.mem := by
+    have fc : Frame [g.innerRegion, g.calleeRegion] a.mem c.mem := by
       rw [Mb] at Fc
-      apply Fc.sub
-      intro r hr
-      obtain rfl := List.mem_singleton.mp hr
-      exact ⟨_, List.mem_singleton_self _, h.em2Sub⟩
+      exact Fc.sub h.encodingWritesSub
     rw [Mt]
-    exact fa.trans fc
+    exact (fa.mono (by simp)).trans fc
 
 end VG.Proof.RsaPkcs1Sig.X86.Ver
 
@@ -613,8 +637,11 @@ theorem body_ok (v : PublicImpl) {g : Geometry} {bs : Fin 5 → List Byte} {s : 
     refine ⟨ht, Fargs.trans ((calleeFrame h Fb).trans (Ft.sub ?_)),
       (Kc.mono (by decide)).trans ((Ka.mono (by decide)).trans
         ((Kb.mono (by decide)).trans Kt)), ?_⟩
-    · intro r hr; obtain rfl := List.mem_singleton.mp hr
-      exact ⟨_, by simp [bodyWrites], fun _ hx => hx⟩
+    · intro r hr
+      simp only [List.mem_cons, List.not_mem_nil, or_false] at hr
+      rcases hr with rfl | rfl
+      · exact ⟨_, by simp [bodyWrites], fun _ hx => hx⟩
+      · exact ⟨_, by simp [bodyWrites], fun _ hx => hx⟩
     · intro cache
       have words : Spec.Rsa.wordsAt a.mem (byteAddr (g.sources 4)) g.preLength =
           Spec.Rsa.wordsAt s.mem (byteAddr (g.sources 4)) g.preLength :=
@@ -1400,12 +1427,13 @@ theorem encodeReady_agree {g : Geometry} {bs : Fin 5 → List Byte} {s t : State
   apply agree_regs
   intro r hr
   simp only [List.mem_cons, List.not_mem_nil, or_false] at hr
-  rcases hr with rfl | rfl | rfl | rfl | rfl
+  rcases hr with rfl | rfl | rfl | rfl | rfl | rfl
   · exact hs.dst.trans ht.dst.symm
   · exact hs.len.trans ht.len.symm
   · exact hs.hash.trans ht.hash.symm
   · exact hs.src.trans ht.src.symm
   · exact hs.count.trans ht.count.symm
+  · exact hs.context.sp.trans ht.context.sp.symm
 
 theorem afterPub_relCT {g : Geometry} {bs : Fin 5 → List Byte} :
     RelCT isa (fun s t => Context g bs s ∧ Context g bs t) afterPub (fun _ _ => True) := by
