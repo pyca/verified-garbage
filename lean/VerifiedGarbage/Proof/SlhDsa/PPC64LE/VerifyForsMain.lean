@@ -99,7 +99,7 @@ theorem pkFields_ok (hn32 : p.n ≤ 32) {S : Addr} {t : State} {is : List Instr}
   rw [hb₁] at e₂
   rw [hb₂] at e₃
   rw [hb₃] at e₄
-  refine K t₄ ((((FieldPost.keep f₁).cat (FieldPost.keep f₂)).cat ((FieldPost.keep f₃).cat
+  refine K t₄ ((((FieldPost.keep f₁).vcat (FieldPost.keep f₂)).vcat ((FieldPost.keep f₃).vcat
     (FieldPost.keep f₄))).mono (by decide)) ?_ ?_
   · have b₁ := f₁.bytes
     have b₂ := f₂.bytes

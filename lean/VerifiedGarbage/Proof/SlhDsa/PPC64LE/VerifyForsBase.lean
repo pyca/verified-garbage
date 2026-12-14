@@ -51,11 +51,11 @@ theorem _root_.VG.Proof.SlhDsa.PPC64LE.Only.vg {rs : List Reg} {s s' : State} (h
 theorem _root_.VG.Proof.X25519.PPC64LE.Rest.vg {rs : List Reg} {s s' : State} (h : Rest rs s s') (r : Reg)
     (hr : r ∉ rs := by decide) : s'.gpr r = s.gpr r := h.gpr r hr
 
-theorem _root_.VG.Proof.SlhDsa.PPC64LE.Only.cat {rs₁ rs₂ : List Reg} {s₁ s₂ s₃ : State} (h₁ : Only rs₁ s₁ s₂)
+theorem _root_.VG.Proof.SlhDsa.PPC64LE.Only.vcat {rs₁ rs₂ : List Reg} {s₁ s₂ s₃ : State} (h₁ : Only rs₁ s₁ s₂)
     (h₂ : Only rs₂ s₂ s₃) : Only (rs₁ ++ rs₂) s₁ s₃ :=
   (h₁.mono fun _ h => List.mem_append_left _ h).trans (h₂.mono fun _ h => List.mem_append_right _ h)
 
-theorem _root_.VG.Proof.X25519.PPC64LE.Rest.cat {rs₁ rs₂ : List Reg} {s₁ s₂ s₃ : State} (h₁ : Rest rs₁ s₁ s₂)
+theorem _root_.VG.Proof.X25519.PPC64LE.Rest.vcat {rs₁ rs₂ : List Reg} {s₁ s₂ s₃ : State} (h₁ : Rest rs₁ s₁ s₂)
     (h₂ : Rest rs₂ s₂ s₃) : Rest (rs₁ ++ rs₂) s₁ s₃ :=
   (h₁.mono fun _ h => List.mem_append_left _ h).trans (h₂.mono fun _ h => List.mem_append_right _ h)
 
@@ -701,7 +701,7 @@ theorem treeT_ok (hF : FP p) {k' t₀ : Nat} (hk' : k' < 4) (ht : t₀ < 2 ^ 32)
     rw [e₇, e₆, o₆.vg .r8, o₅.vg .r8, r8_4]
   have r7_7 : s₇.gpr .r7 = BitVec.ofNat 64 (t₀ + k') - BitVec.ofNat 64 (p.k - 1) := by
     rw [o₇.vg .r7, o₆.vg .r7, e₅, v₄]
-  refine K s₉ ((o₁.cat (o₂.cat (o₃.cat (o₄.cat (o₅.cat (o₆.cat (o₇.cat (o₈.cat o₉)))))))).mono (by decide)) ?_
+  refine K s₉ ((o₁.vcat (o₂.vcat (o₃.vcat (o₄.vcat (o₅.vcat (o₆.vcat (o₇.vcat (o₈.vcat o₉)))))))).mono (by decide)) ?_
   rw [e₉, e₈, r10_8, r6_7, r7_7]
   exact clamp_eq (c₀ := t₀ + k') (L := p.k - 1) (by omega) (by omega)
 
@@ -715,7 +715,7 @@ theorem treeSig_ok {t : Nat} (hF : FP p) {s : State} {sig : Addr}
   have han : (p.a + 1) * p.n ≤ 15 * 32 := Nat.mul_le_mul (by omega) hn
   simp only [Impl.SlhDsa.PPC64LE.Verify.treeSig, List.append_assoc, List.cons_append, List.nil_append]
   refine movV_ok (by omega) fun s₁ o₁ e₁ => wo_mul fun s₂ o₂ e₂ =>
-    wo_add fun s₃ o₃ e₃ => K s₃ ((o₁.cat (o₂.cat o₃)).mono (by decide)) ?_
+    wo_add fun s₃ o₃ e₃ => K s₃ ((o₁.vcat (o₂.vcat o₃)).mono (by decide)) ?_
   rw [e₃, o₂.vg .r21, o₁.vg .r21, h21, e₂, o₁.vg .r10, h10, e₁, BitVec.ofNat_mul_ofNat, BitVec.add_comm, sigOff,
     Nat.mul_comm (p.a + 1) p.n, Nat.mul_left_comm]
 

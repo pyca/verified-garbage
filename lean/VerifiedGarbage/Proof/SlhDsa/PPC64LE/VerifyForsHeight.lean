@@ -109,7 +109,7 @@ theorem forsUp_ok (hF : FP p) {σ : State} {S sig : Addr} (c : Ctx p σ S sig) {
   have hm : t₇.mem = t₅.mem := by rw [o₇.mem, o₆.mem]
   have fk₅ := h₄.fk.acall hF hc
   have h23₅ : t₅.gpr .r23 = BitVec.ofNat 64 z := by rw [hc.cs _ (by decide), h₄.r23]
-  refine ⟨⟨fk₅.keep hF ((o₆.cat o₇).keep) (by decide) (by rw [hm]; exact Frame.refl _ _),
+  refine ⟨⟨fk₅.keep hF ((o₆.vcat o₇).keep) (by decide) (by rw [hm]; exact Frame.refl _ _),
       by rw [o₇.vg .r22, o₆.vg .r22, hc.cs _ (by decide), h₄.r22],
     fun k' hk' => ⟨?_, ?_, ?_⟩, by rw [hm]; exact h₄.frame.trans (by rw [← h₄.fk.sp]; exact hc.frame.sub (t4ch_gw hF S _))⟩,
     ?_, ?_⟩

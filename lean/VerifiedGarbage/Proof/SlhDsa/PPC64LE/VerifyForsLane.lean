@@ -163,7 +163,7 @@ theorem leafLane_ok (hF : FP p) {σ : State} {S sig : Addr} (c : Ctx p σ S sig)
   have h10₆ : t₆.gpr .r10 = BitVec.ofNat 64 T := by
     rw [o₆.vg .r10 (by rcases k4 hk' with rfl | rfl | rfl | rfl <;> decide),
       o₅.vg .r10, u₄.other .r10 (by decide), o₃.vg .r10, o₂.vg .r10, e₁]
-  have O₆ : Only (laneRegs k') t t₆ := ((o₁.cat (o₂.cat (o₃.cat ((Only.ofUpd u₄).cat (o₅.cat o₆)))))).mono (by
+  have O₆ : Only (laneRegs k') t t₆ := ((o₁.vcat (o₂.vcat (o₃.vcat ((Only.ofUpd u₄).vcat (o₅.vcat o₆)))))).mono (by
     rcases k4 hk' with rfl | rfl | rfl | rfl <;> decide)
   have hg₆ : ∀ r ∈ [Reg.r19, .r20, .r21], t₆.gpr r = t.gpr r := by
     have hn : ∀ r ∈ [Reg.r19, .r20, .r21], r ∉ laneRegs k' := by
@@ -247,8 +247,8 @@ theorem leafLane_ok (hF : FP p) {σ : State} {S sig : Addr} (c : Ctx p σ S sig)
       (e₉.sub (st 20 4 (by omega) (by omega)))).trans (e₁₀.sub (st 24 4 (by omega) (by omega)))).trans
       (e₁₁.sub (st 28 4 (by omega) (by omega)))).trans (f₁₂.sub (st 32 p.n (by omega) (by omega)))
   refine K t₁₂ ?_ hT16 ⟨?_, ?_, ?_⟩
-  · exact ((O₆.keep.cat o₇.keep).cat ((((FieldPost.keep f₈).cat (FieldPost.keep f₉)).cat
-      ((FieldPost.keep f₁₀).cat (FieldPost.keep f₁₁))).cat k₁₂)).mono (by
+  · exact ((O₆.keep.vcat o₇.keep).vcat ((((FieldPost.keep f₈).vcat (FieldPost.keep f₉)).vcat
+      ((FieldPost.keep f₁₀).vcat (FieldPost.keep f₁₁))).vcat k₁₂)).mono (by
       rcases k4 hk' with rfl | rfl | rfl | rfl <;> decide)
   · rw [k₁₂.gpr _ (fun h => hcs.2 (by simp only [List.mem_singleton] at h; rw [h]; decide)),
       f₁₁.gpr _ hi9, hx₁₀]
@@ -273,7 +273,7 @@ theorem targs_wp (L : Layout) {o st len : Nat} (ho : o < 2 ^ 15) (hst : st < 2 ^
   refine wo_addi (by decide) ho fun t₁ o₁ e₁ => wo_li hst fun t₂ o₂ e₂ => wo_li hlen fun t₃ o₃ e₃ =>
     wo_addi (by decide) (by simp only [Layout.msgOff]; omega) fun t₄ o₄ e₄ =>
       wo_addi (by decide) (by decide) fun t₅ o₅ e₅ => WP.block_nil ?_
-  refine ⟨?_, ?_, ?_, ?_, ?_, (o₁.cat (o₂.cat (o₃.cat (o₄.cat o₅)))).mono (by decide)⟩
+  refine ⟨?_, ?_, ?_, ?_, ?_, (o₁.vcat (o₂.vcat (o₃.vcat (o₄.vcat o₅)))).mono (by decide)⟩
   · rw [o₅.vg .r3, o₄.vg .r3, o₃.vg .r3, o₂.vg .r3, e₁, h19]
   · rw [o₅.vg .r4, o₄.vg .r4, o₃.vg .r4, e₂]
   · rw [o₅.vg .r5, o₄.vg .r5, e₃]

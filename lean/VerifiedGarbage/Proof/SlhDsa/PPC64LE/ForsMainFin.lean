@@ -134,7 +134,7 @@ theorem front_ok (hA : As p) (hz : Sz p) {σ : State} {S SG : Addr} {pk a16 : Li
       by rw [wsp, ← hL]; exact hR.stk_out⟩, g20,
     fun r hr hs => g r (by revert r; decide), wsp, by rw [k₆.rd, hv.rd, k₄.rd, k₁.rd],
     hw, fun i h => by rw [hsv i (by have : i < 8 := h; omega)]; exact sv₁ i h,
-    by rw [hsv 8 (by decide)]; exact lr₁, Fr⟩,
+    by rw [hsv Impl.SlhDsa.PPC64LE.Fors.saved.length (by decide)]; exact lr₁, Fr⟩,
     ⟨fun _ _ _ _ _ _ _ _ => rfl, h23, by rw [g24, Nat.zero_mul, BitVec.add_zero], by rw [h27, Nat.zero_mul], rfl, rfl,
       rfl, env_keep hn32 hE Fr fun r hr k hk => ⟨hlow (.inr (by rw [laneA_eq]; omega))
         (.inr (by rw [laneA_eq]; omega)) (by rw [laneA_eq]; omega) r hr, hlow (.inr (by rw [laneB_eq]; omega))
@@ -176,7 +176,7 @@ theorem sig_eq (hn32 : p.n ≤ 32) {m : Mem} {SG : Addr} {md sk pk a16 : List By
     bytesAt_addA m, bytesAt_flatA]
   congr 1
   · rw [forsSkGen, X86_64.Fors.sk_adrs h16 kp hkp]
-    refine bytesAt_eq_of (Proof.SlhDsa.prf_length hn32 _ _ _) fun j hj => ?_
+    refine bytesAt_eq (Proof.SlhDsa.prf_length hn32 _ _ _) fun j hj => ?_
     rw [addr_add, show p.n + p.a * p.n = tsl p by simp only [tsl]; rw [Nat.add_mul, Nat.one_mul, Nat.add_comm],
       skp i hi j hj]
     rfl
@@ -365,7 +365,7 @@ theorem fin_ok (hA : As p) (hz : Sz p) (T : Thash4Impl p.family p.n) (name : Str
     · obtain ⟨i, hi, e⟩ := List.mem_iff_getElem.mp hs
       rw [← e]; exact hg i hi
     · exact hcs r hr hs
-  · rw [l'', h19', hsv 8 (by decide)]; exact F.lr
+  · rw [l'', h19', hsv Impl.SlhDsa.PPC64LE.Fors.saved.length (by decide)]; exact F.lr
   -- the postcondition
   intro pk' a' sk' hE' hsk'
   simp only [hS] at hE' hsk' ⊢

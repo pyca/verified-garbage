@@ -158,7 +158,7 @@ theorem rootLane_ok (hF : FP p) {k' t₀ : Nat} (hk' : k' < 4) (ht₀ : t₀ < 2
   refine treeT_ok hF hk' ht₀ h22 fun u₁ o₁ e₁ => wo_mov (by decide) fun u₂ o₂ e₂ => ?_
   rw [e₁] at e₂
   refine wo_mulN hF.nv (r := .r11) (tmp := .r8) (by decide) e₂ fun u₃ o₃ e₃ => wo_add fun u₄ o₄ e₄ => ?_
-  have o₁₄ : Only [.r6, .r7, .r8, .r10, .r11] u u₄ := (o₁.cat (o₂.cat (o₃.cat o₄))).mono (by decide)
+  have o₁₄ : Only [.r6, .r7, .r8, .r10, .r11] u u₄ := (o₁.vcat (o₂.vcat (o₃.vcat o₄))).mono (by decide)
   have hb₄ : u₄.gpr .r19 = S := by rw [o₁₄.vg .r19, h19]
   have hd₄ : u₄.gpr .r11 + BitVec.ofNat 64 (Layout.laneB 0 + (p.n + 32)) = rootAt p S (tOf p t₀ k') := by
     rw [e₄, e₃, o₃.vg .r19, o₂.vg .r19, o₁.vg .r19, h19, BitVec.add_comm _ S, BitVec.add_assoc,
@@ -175,7 +175,7 @@ theorem rootLane_ok (hF : FP p) {k' t₀ : Nat} (hk' : k' < 4) (ht₀ : t₀ < 2
   rw [hd₄, e8] at f₁ c₁
   rw [hb₄, show Layout.laneA k' + (p.n + 32) = Layout.laneA k' + p.n + 32 by omega, o₁₄.mem] at c₁
   rw [o₁₄.mem] at f₁
-  exact K u' ((o₁₄.keep.cat k₁).mono (by decide)) f₁ c₁
+  exact K u' ((o₁₄.keep.vcat k₁).mono (by decide)) f₁ c₁
 
 theorem gwL_roots (hF : FP p) (S : Addr) {sp : Addr} (hstk : (below sp t4Stack).Disjoint ⟨S, 65536⟩) :
     ∀ r ∈ gwL p S sp, Region.Disjoint ⟨at' S (Layout.laneB 0 + p.n + 32), p.k * p.n⟩ r := by
@@ -247,7 +247,7 @@ theorem roots_ok (hF : FP p) {σ : State} {S sig : Addr} (c : Ctx p σ S sig) {p
       exact e (by rw [h', show k'' = j by omega])
   · refine wo_addi (by decide) (by decide) fun v₁ o₁ e₁ => wo_subi (by decide) (by omega) fun v₂ o₂ e₂ =>
       wo_lsr (by decide) fun v₃ o₃ e₃ => WP.block_nil ?_
-    have o₁₃ : Only [.r22, .r9] v v₃ := (o₁.cat (o₂.cat o₃)).mono (by decide)
+    have o₁₃ : Only [.r22, .r9] v v₃ := (o₁.vcat (o₂.vcat o₃)).mono (by decide)
     have h22' : v₁.gpr .r22 = BitVec.ofNat 64 (t₀ + 4) := by rw [e₁, kv.vg .r22, h22, BitVec.ofNat_add_ofNat]
     refine ⟨hv.keep hF o₁₃.keep (by decide) (by rw [o₁₃.mem]; exact Frame.refl _ _),
       by rw [o₃.vg .r22, o₂.vg .r22, h22'], by rw [e₃, e₂, h22', lt_bit (by omega) (by omega)], fun c' hc h => ?_⟩

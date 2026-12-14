@@ -106,12 +106,12 @@ theorem upLane_ok (hF : FP p) {σ : State} {S sig : Addr} (c : Ctx p σ S sig) {
   refine wo_add fun t₅ o₅ e₅ => wo_addi (by decide) (by omega) fun t₆ o₆ e₆ =>
     wo_li (by decide) fun t₇ o₇ e₇ => wo_and fun t₈ o₈ e₈ => WP.block_nil ?_
   have o₁₈ : Only [.r6, .r7, .r8, .r9, .r10, .r12] t t₈ :=
-    (o₁.cat (o₂.cat (o₃.cat (o₄.cat (o₅.cat (o₆.cat (o₇.cat o₈))))))).mono (by decide)
+    (o₁.vcat (o₂.vcat (o₃.vcat (o₄.vcat (o₅.vcat (o₆.vcat (o₇.vcat o₈))))))).mono (by decide)
   have hx₈ : t₈.gpr (idxReg k') = BitVec.ofNat 64 (lOf p I t₀ k' / 2 ^ z) := by
     rw [o₁₈.gpr _ hi6, hl.idx]
   have hb₉ : t₈.gpr .r9 = BitVec.ofNat 64 (lOf p I t₀ k' / 2 ^ z % 2) := by
     have o₁₇ : Only [.r6, .r7, .r8, .r9, .r10, .r12] t t₇ :=
-      (o₁.cat (o₂.cat (o₃.cat (o₄.cat (o₅.cat (o₆.cat o₇)))))).mono (by decide)
+      (o₁.vcat (o₂.vcat (o₃.vcat (o₄.vcat (o₅.vcat (o₆.vcat o₇)))))).mono (by decide)
     rw [e₈, e₇, o₁₇.gpr _ hi6, hl.idx, and1]
   have h12 : t₈.gpr .r12 = sig + BitVec.ofNat 64 (sigOff p T + p.n + z * p.n) := by
     rw [o₈.vg .r12, o₇.vg .r12, e₆, e₅, o₄.vg .r12, o₃.vg .r12, e₂, e₄, BitVec.add_assoc, BitVec.add_assoc,
@@ -221,8 +221,8 @@ theorem upLane_ok (hF : FP p) {σ : State} {S sig : Addr} (c : Ctx p σ S sig) {
     have st' : ∀ r ∈ [(⟨at' S (Layout.laneA k' + p.n + 32), 2 * p.n⟩ : Region)], ∃ R ∈ [tailA p S k'],
         Region.Sub r R := sub1 S (by omega) (by simp only [Layout.strideA]; omega)
     refine ⟨?_, ?_, hidx₄, ?_, ?_⟩
-    · exact ((((o₁₈.keep.cat ku).cat o₁'.keep).cat o₂'.keep).cat
-        ((FieldPost.keep f₃).cat (FieldPost.keep f₄))).mono (by
+    · exact ((((o₁₈.keep.vcat ku).vcat o₁'.keep).vcat o₂'.keep).vcat
+        ((FieldPost.keep f₃).vcat (FieldPost.keep f₄))).mono (by
         rcases k4 hk' with rfl | rfl | rfl | rfl <;> decide)
     · rw [hm₈] at fu
       exact ((fu.sub st').trans (e₃.sub (st 24 4 (by omega) (by omega)))).trans (e₄.sub (st 28 4 (by omega) (by omega)))
