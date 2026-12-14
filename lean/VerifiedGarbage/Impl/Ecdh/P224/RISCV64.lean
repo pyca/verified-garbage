@@ -32,7 +32,8 @@ def pointOut224 (xo yo : Nat) : List Instr :=
 /-- `vg_ecdh_p224(out = a0, d = a1, peer = a2, scratch = a3)`. -/
 def ecdhP224 : Prog isa :=
   .seq (.block (Cfg.saveCode .a3 ++ loadNum4 3 (p224.sl K) .a1 0 ++ loadNum4 3 (p224.sl CX) .a2 1 ++
-    loadNum4 3 (p224.sl CY) .a2 29 ++ leadMask .a2 ++ sdAt .a7 wb (p224.sl FLAG) ++ Cfg.constCode p224)) <|
+    loadNum4 3 (p224.sl CY) .a2 29 ++ leadMask .a2 ++ sdAt .a7 wb (p224.sl FLAG))) <|
+  .seq (Cfg.constsP p224 true) <|
   .seq (Cfg.wsCall "vg_p224_check_point" checkP224) <|
   .seq (.block (copy 4 (p224.sl RX) (p224.sl CPX) ++ copy 4 (p224.sl RY) (p224.sl CPY))) <|
   .seq (Cfg.tail p224 "vg_p224_mul" mulP224) <|
@@ -41,9 +42,9 @@ def ecdhP224 : Prog isa :=
 /-- `vg_ec_p224_public_key(out = a0, d = a1, scratch = a2)`, with `[d]G` by
 the comb, `vg_p224_mul_g`. -/
 def publicKeyP224 : Prog isa :=
-  .seq (.block (Cfg.saveCode .a2 ++ loadNum4 3 (p224.sl K) .a1 0 ++
-    [.li .t0 0, .addi .t0 .t0 (-1)] ++ sdAt .t0 wb (p224.sl FLAG) ++ Cfg.constCode p224 ++
-    copy 4 (p224.sl RX) (p224.sl GX) ++ copy 4 (p224.sl RY) (p224.sl GY))) <|
+  .seq (.seq (.block (Cfg.saveCode .a2 ++ loadNum4 3 (p224.sl K) .a1 0 ++
+    [.li .t0 0, .addi .t0 .t0 (-1)] ++ sdAt .t0 wb (p224.sl FLAG)))
+    (.seq (Cfg.constsP p224 true) (.block (copy 4 (p224.sl RX) (p224.sl GX) ++ copy 4 (p224.sl RY) (p224.sl GY))))) <|
   .seq (Cfg.tail p224 Ecdsa.RISCV64.Comb.mulGP224Name Ecdsa.RISCV64.Comb.mulGP224) <|
   .seq (Cfg.affineCoord p224 YM YO RY) <|
   .block (Cfg.zCode p224 ++ pointOut224 XO YO)

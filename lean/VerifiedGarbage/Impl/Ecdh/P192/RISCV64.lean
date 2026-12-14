@@ -32,7 +32,8 @@ def pointOut192 (xo yo : Nat) : List Instr :=
 /-- `vg_ecdh_p192(out = a0, d = a1, peer = a2, scratch = a3)`. -/
 def ecdhP192 : Prog isa :=
   .seq (.block (Cfg.saveCode .a3 ++ loadNum0 3 (p192.sl K) .a1 0 ++ loadNum0 3 (p192.sl CX) .a2 1 ++
-    loadNum0 3 (p192.sl CY) .a2 25 ++ leadMask .a2 ++ sdAt .a7 wb (p192.sl FLAG) ++ Cfg.constCode p192)) <|
+    loadNum0 3 (p192.sl CY) .a2 25 ++ leadMask .a2 ++ sdAt .a7 wb (p192.sl FLAG))) <|
+  .seq (Cfg.constsP p192 true) <|
   .seq (Cfg.wsCall "vg_p192_check_point" checkP192) <|
   .seq (.block (copy 4 (p192.sl RX) (p192.sl CPX) ++ copy 4 (p192.sl RY) (p192.sl CPY))) <|
   .seq (Cfg.tail p192 "vg_p192_mul" mulP192) <|
@@ -41,9 +42,9 @@ def ecdhP192 : Prog isa :=
 /-- `vg_ec_p192_public_key(out = a0, d = a1, scratch = a2)`, with `[d]G` by
 the ladder, `vg_p192_mul`. -/
 def publicKeyP192 : Prog isa :=
-  .seq (.block (Cfg.saveCode .a2 ++ loadNum0 3 (p192.sl K) .a1 0 ++
-    [.li .t0 0, .addi .t0 .t0 (-1)] ++ sdAt .t0 wb (p192.sl FLAG) ++ Cfg.constCode p192 ++
-    copy 4 (p192.sl RX) (p192.sl GX) ++ copy 4 (p192.sl RY) (p192.sl GY))) <|
+  .seq (.seq (.block (Cfg.saveCode .a2 ++ loadNum0 3 (p192.sl K) .a1 0 ++
+    [.li .t0 0, .addi .t0 .t0 (-1)] ++ sdAt .t0 wb (p192.sl FLAG)))
+    (.seq (Cfg.constsP p192 true) (.block (copy 4 (p192.sl RX) (p192.sl GX) ++ copy 4 (p192.sl RY) (p192.sl GY))))) <|
   .seq (Cfg.tail p192 "vg_p192_mul" mulP192) <|
   .seq (Cfg.affineCoord p192 YM YO RY) <|
   .block (Cfg.zCode p192 ++ pointOut192 XO YO)

@@ -16,7 +16,7 @@ open VG.RISCV64 VG.Impl.Ecdsa.RISCV64 VG.Impl.Ecdh.RISCV64
 def compressP256 : Prog isa := Cfg.compressFn p256 "vg_p256_check_point" checkP256
 
 /-- `vg_ec_p256_decompress_public_key`. -/
-def decompressP256 : Prog isa := Cfg.decompressFn p256
+def decompressP256 : Prog isa := Cfg.decompressFn p256 false
 
 end VG.Impl.EcKey.Compressed.RISCV64
 
