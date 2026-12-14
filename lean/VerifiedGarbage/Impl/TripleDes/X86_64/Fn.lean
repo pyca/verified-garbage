@@ -28,8 +28,8 @@ open VG.Impl.Scrub.X86_64 (scrubSel scrubAll)
 
 /-- `Spec.TripleDes.expandKeyApi`'s function as emitted. -/
 def expandKey : Prog isa :=
-  scrubSel .sse 0 520 [(0, 1)]
-    (Impl.StackScratch.X86_64.withStackScratchWiped 520 .rcx 64 Impl.TripleDes.X86_64.Key.expandKey)
+  scrubSel .sse 0 528 [(8, 1)]
+    (Impl.StackScratch.X86_64.withStackScratchWiped 520 .rcx 64 Impl.TripleDes.X86_64.Key.expandKeyCall)
 
 /-- `Spec.TripleDes.cbcEncryptChainedApi`'s function as emitted. -/
 def cbcEncrypt : Prog isa :=

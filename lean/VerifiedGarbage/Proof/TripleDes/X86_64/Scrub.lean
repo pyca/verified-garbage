@@ -95,7 +95,7 @@ open VG.X86_64 VG.X86_64.Scrub
 
 /-! ## Postconditions -/
 
-theorem expandKeyOut : PostOut (Spec.TripleDes.expandKeyContract X86_64.abi 520) (Spec.TripleDes.expandKeySig.retBits 64) :=
+theorem expandKeyOut : PostOut (Spec.TripleDes.expandKeyContract X86_64.abi 528) (Spec.TripleDes.expandKeySig.retBits 64) :=
   postOut_of_local (leak := none) ScrubAbi.plain (Proof.TripleDes.expandKeyPostOut_local _)
 
 theorem cbcEncryptOut : PostOut (Spec.TripleDes.cbcEncryptChainedContract X86_64.abi 984) (Spec.TripleDes.cbcChainedSig.retBits 64) :=
@@ -130,7 +130,7 @@ theorem ecbOut (d : Spec.TripleDes.Direction) :
 
 /-- `vg_triple_des_expand_key`'s code. -/
 abbrev expandKeyCode : Prog isa :=
-  Impl.StackScratch.X86_64.withStackScratchWiped 520 .rcx 64 Impl.TripleDes.X86_64.Key.expandKey
+  Impl.StackScratch.X86_64.withStackScratchWiped 520 .rcx 64 Impl.TripleDes.X86_64.Key.expandKeyCall
 
 /-- `vg_triple_des_cbc_encrypt_chained`'s code. -/
 abbrev cbcEncryptCode : Prog isa :=
@@ -184,13 +184,13 @@ abbrev ecbDecryptSseCode : Prog isa := Batch.framed Impl.TripleDes.X86_64.EcbCal
 
 /-! ## The functions as emitted -/
 
-theorem expandKey_codeSp : (Impl.StackScratch.X86_64.withStackScratchWiped 520 .rcx 64 Impl.TripleDes.X86_64.Key.expandKey).all (fun i => !VG.X86_64.isa.writesSp i) = true := by
+theorem expandKey_codeSp : (Impl.StackScratch.X86_64.withStackScratchWiped 520 .rcx 64 Impl.TripleDes.X86_64.Key.expandKeyCall).all (fun i => !VG.X86_64.isa.writesSp i) = true := by
   sp_safe
 
 /-- The residue analyses of the functions' code, in one kernel evaluation
 (`taint_decide_sels`), which analyses the code they share once. -/
 theorem residue :
-    SelResidue Spec.TripleDes.expandKeyApi.sig 520 [] [(0, 1)] expandKeyCode ∧
+    SelResidue Spec.TripleDes.expandKeyApi.sig 528 [] [(8, 1)] expandKeyCode ∧
     SelResidue Spec.TripleDes.cbcEncryptChainedApi.sig 984 [] [(0, 1)] cbcEncryptCode ∧
     SelResidue Spec.TripleDes.cfbEncryptApi.sig 984 [] [(0, 1)] cfbEncryptCode ∧
     SelResidue Spec.TripleDes.cfbEncryptFinalApi.sig 984 [] [(0, 1)] cfbEncryptFinalCode ∧
@@ -210,13 +210,13 @@ theorem residue :
 /-- `Spec.TripleDes.expandKeyApi`'s function as emitted (`Impl.TripleDes.X86_64.Fn.expandKey`) meets its contract in
 constant time and returns without secret residue. -/
 theorem expandKey_scrubbed :
-    VerifiedScrubbed target Impl.TripleDes.X86_64.Fn.expandKey (Spec.TripleDes.expandKeyApi.contract X86_64.abi 520) 0 :=
+    VerifiedScrubbed target Impl.TripleDes.X86_64.Fn.expandKey (Spec.TripleDes.expandKeyApi.contract X86_64.abi 528) 0 :=
   verifiedScrubbedSel (api := Spec.TripleDes.expandKeyApi)
     { code := expandKeyCode
-      stack := 520
+      stack := 528
       verified := Proof.TripleDes.X86_64.expandKey_framed
       spSafe := expandKey_codeSp }
-    .sse [(0, 1)] expandKeyOut (RScrub.pubOk_nil _) residue.1.choose_spec
+    .sse [(8, 1)] expandKeyOut (RScrub.pubOk_nil _) residue.1.choose_spec
 
 theorem expandKey_spSafe : Impl.TripleDes.X86_64.Fn.expandKey.all (fun i => !VG.X86_64.isa.writesSp i) = true :=
   scrubKs_spSafe expandKey_codeSp
