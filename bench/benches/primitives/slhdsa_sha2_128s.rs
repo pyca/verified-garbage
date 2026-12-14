@@ -411,7 +411,7 @@ pub fn bench(c: &mut criterion::Criterion) {
     let data = vec![0x5au8; 64 * 64];
     let mut sa = [1u32; 8];
     let mut sb = [2u32; 8];
-    for blocks in [2usize, 3, 64] {
+    for blocks in [1usize, 2, 3, 64] {
         let mut g = c.benchmark_group("proto-sha256-blocks");
         g.bench(
             BenchmarkId::new(format!("{VG}-1way-2x{blocks}"), 2 * blocks),
