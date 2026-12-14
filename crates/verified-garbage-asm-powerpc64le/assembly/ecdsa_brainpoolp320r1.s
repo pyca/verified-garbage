@@ -266,39 +266,6 @@ vg_ecdsa_brainpoolp320r1_verify:
 	addi %r4, %r4, -1
 	std %r4, 1824(%r3)
 	or %r12, %r5, %r5
-	li %r31, 40
-25:
-	addi %r31, %r31, -1
-	add %r4, %r3, %r31
-	lbz %r4, 1304(%r4)
-	rldicr %r5, %r31, 3, 60
-	add %r5, %r3, %r5
-	li %r7, 1
-	and %r6, %r4, %r7
-	stb %r6, 4096(%r5)
-	rldicl %r6, %r4, 63, 1
-	and %r6, %r6, %r7
-	stb %r6, 4097(%r5)
-	rldicl %r6, %r4, 62, 2
-	and %r6, %r6, %r7
-	stb %r6, 4098(%r5)
-	rldicl %r6, %r4, 61, 3
-	and %r6, %r6, %r7
-	stb %r6, 4099(%r5)
-	rldicl %r6, %r4, 60, 4
-	and %r6, %r6, %r7
-	stb %r6, 4100(%r5)
-	rldicl %r6, %r4, 59, 5
-	and %r6, %r6, %r7
-	stb %r6, 4101(%r5)
-	rldicl %r6, %r4, 58, 6
-	and %r6, %r6, %r7
-	stb %r6, 4102(%r5)
-	rldicl %r6, %r4, 57, 7
-	and %r6, %r6, %r7
-	stb %r6, 4103(%r5)
-	cmpldi %cr0, %r31, 0
-	bne %cr0, 25b
 	addi %r6, %r12, 40
 	li %r9, 32
 	ldbrx %r8, %r6, %r9
@@ -442,7 +409,7 @@ vg_ecdsa_brainpoolp320r1_verify:
 	li %r6, 224
 	bl {vg_brainpoolp320r1_mul_mod_n}
 	li %r31, 40
-26:
+25:
 	addi %r31, %r31, -1
 	add %r4, %r3, %r31
 	lbz %r4, 1424(%r4)
@@ -473,7 +440,7 @@ vg_ecdsa_brainpoolp320r1_verify:
 	and %r6, %r6, %r7
 	stb %r6, 4103(%r5)
 	cmpldi %cr0, %r31, 0
-	bne %cr0, 26b
+	bne %cr0, 25b
 	lis %r11, -16399
 	ori %r11, %r11, 56090
 	stw %r11, 1664(%r3)
@@ -632,7 +599,7 @@ vg_ecdsa_brainpoolp320r1_verify:
 	addze %r11, %r11
 	std %r11, 1264(%r3)
 	li %r31, 48
-27:
+26:
 	addi %r31, %r31, -1
 	add %r4, %r3, %r31
 	lbz %r4, 1224(%r4)
@@ -663,7 +630,7 @@ vg_ecdsa_brainpoolp320r1_verify:
 	and %r6, %r6, %r7
 	stb %r6, 751(%r5)
 	cmpldi %cr0, %r31, 0
-	bne %cr0, 27b
+	bne %cr0, 26b
 	bl {vg_brainpoolp320r1_mul_g}
 	ld %r4, 624(%r3)
 	std %r4, 1704(%r3)
@@ -786,7 +753,7 @@ vg_ecdsa_brainpoolp320r1_verify:
 	ori %r11, %r11, 0
 	stw %r11, 740(%r3)
 	li %r31, 40
-28:
+27:
 	addi %r31, %r31, -1
 	add %r4, %r3, %r31
 	lbz %r4, 1464(%r4)
@@ -817,7 +784,7 @@ vg_ecdsa_brainpoolp320r1_verify:
 	and %r6, %r6, %r7
 	stb %r6, 4103(%r5)
 	cmpldi %cr0, %r31, 0
-	bne %cr0, 28b
+	bne %cr0, 27b
 	bl {vg_brainpoolp320r1_windows}
 	li %r4, 984
 	li %r5, 1704

@@ -12,7 +12,7 @@ ECDSA's signature (`Impl/Ecdsa/PPC64LE.lean`) and of ECDH
 (`Impl/Ecdh/PPC64LE.lean`), whose layout of the working space it uses, as on
 32-bit ARM (`Impl/Ecdsa/Verify/Arm.lean`):
 
-1. the signature's setup and table of bits, with the setup reading the
+1. the signature's setup, with the setup reading the
    working space from `scratch` (`r6`), `k` from `sig` (so `r` is read into
    the slot of `k`) and `d` and the hash from `digest` (`Args.verify`), `d`
    shifted right by the bits of the digest that are not `e`'s, keeping
@@ -78,10 +78,9 @@ namespace Cfg
 variable (c : Impl.Ecdsa.PPC64LE.Cfg)
 
 /-- The signature's setup, with verification's arguments, keeping `sig` in
-`r12`, and the table of bits. -/
-def prefix' : Prog isa :=
-  .seq (.seq (c.setupWith Args.verify) (.block [mov .r12 .r5])) <|
-  .seq (bits (c.sl K) (bitsAt c.n 0) (8 * c.n)) (.block [])
+`r12` (no table of bits: the multiplications write those of `u` and `v`
+before they read one). -/
+def prefix' : Prog isa := .seq (c.setupWith Args.verify) (.block [mov .r12 .r5])
 
 /-- `s`, from `sig + len` through `r6`, into `PT`. -/
 def loadS : List Instr :=

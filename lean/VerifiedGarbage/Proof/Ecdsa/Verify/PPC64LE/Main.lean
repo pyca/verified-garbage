@@ -143,32 +143,24 @@ theorem flag_le (h7 : c.n < 10) : ∀ w ∈ [(c.sl FLAG, 8)], w.1 + w.2 ≤ size
   have hsz : size = 8192 := rfl
   rw [List.mem_singleton.mp hw]; have := sl_le c h7 (i := FLAG) (by decide); dsimp only; omega_arith
 
-theorem prefix_eq (c : Cfg) : Impl.Ecdsa.Verify.PPC64LE.Cfg.prefix' c =
-    .seq (.seq (c.setupWith Args.verify) (.block [mov .r12 .r5]))
-      (.seq (bits (c.sl K) (bitsAt c.n 0) (8 * c.n)) (.block [])) := rfl
-
 theorem loadS_eq (c : Cfg) : Impl.Ecdsa.Verify.PPC64LE.Cfg.loadS c =
     .addi .r6 .r12 c.C.len :: loadBytes c.C.len c.n (c.sl PT) .r6 := rfl
 
-/-- The setup, `sig` to `r12`, and the table of bits. -/
+/-- The setup, and `sig` to `r12`. -/
 theorem prefix_ok (hc : CfgOk c) {s₀ : State} {extra : List Region} (hp : VPre c s₀ extra) :
     WP isa (Impl.Ecdsa.Verify.PPC64LE.Cfg.prefix' c) s₀ fun s =>
-      St₁ c Args.verify s₀ (s₀.gpr .r6) (BitVec.allOnes 64) s ∧ s.gpr .r12 = s₀.gpr .r5 := by
+      St₀ c Args.verify s₀ (s₀.gpr .r6) (BitVec.allOnes 64) s ∧ s.gpr .r12 = s₀.gpr .r5 := by
   have h7 := hc.n10
-  rw [prefix_eq]
-  refine WP.seq (WP.seq (WP.mono (stage₀' hc hp.setup) fun s₁ ⟨S₁, kp₁⟩ =>
-    wp_step exec_mov (WP.block_nil ?_)))
+  refine WP.seq (WP.mono (stage₀' hc hp.setup) fun s₁ ⟨S₁, kp₁⟩ =>
+    wp_step exec_mov (WP.block_nil ?_))
   replace S₁ : St₀ c Args.verify s₀ (s₀.gpr .r6) (BitVec.allOnes 64) s₁ := S₁
   obtain kw : Kp [.r12] s₁ (s₁.write .r12 (s₁.gpr .r5)) := Kp.write _ _ (by decide)
-  obtain S₁' : St₀ c Args.verify s₀ (s₀.gpr .r6) (BitVec.allOnes 64) (s₁.write .r12 (s₁.gpr .r5)) :=
-    ⟨S₁.toKeep.step h7 (kw.rk (rs' := [.r12])) (W := []) (hU := Unch.refl _ _ _)
+  refine ⟨⟨S₁.toKeep.step h7 (kw.rk (rs' := [.r12])) (W := []) (hU := Unch.refl _ _ _)
       (hW := fun _ h => absurd h List.not_mem_nil) (hWs := fun _ h => absurd h List.not_mem_nil),
-      S₁.k, S₁.d, S₁.e, S₁.rx, S₁.ry, S₁.rz, S₁.expp, S₁.expn, S₁.flag⟩
-  obtain r12₁ : (s₁.write .r12 (s₁.gpr .r5)).gpr .r12 = s₀.gpr .r5 := by
-    simp only [write_gpr, ite_true]; exact kp₁.gpr _ (by decide)
-  exact tables_ok hc S₁' fun s₂ S₂ kb => WP.block_nil ⟨S₂, by rw [kb.gpr _ (by decide), r12₁]⟩
+      S₁.k, S₁.d, S₁.e, S₁.rx, S₁.ry, S₁.rz, S₁.expp, S₁.expn, S₁.flag⟩, ?_⟩
+  simp only [write_gpr, ite_true]; exact kp₁.gpr _ (by decide)
 
-/-- The setup and tables, `s`, and the checks of the key. -/
+/-- The setup, `s`, and the checks of the key. -/
 theorem front_ok (hc : CfgOk c) {s₀ : State} {extra : List Region} (hp : VPre c s₀ extra) {rest : Prog isa}
     {Q : State → Prop} (h : ∀ s, Front c s₀ (s₀.gpr .r6) s → WP isa rest s Q) :
     WP isa (.seq (Impl.Ecdsa.Verify.PPC64LE.Cfg.prefix' c) (.seq (.block (Impl.Ecdsa.Verify.PPC64LE.Cfg.loadS c))
