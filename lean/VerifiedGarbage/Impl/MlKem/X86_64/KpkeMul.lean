@@ -146,20 +146,25 @@ def prodAcc (B : Bodies) (fs : List Instr) (o : Nat) : Prog isa :=
   .seq (.block ([.mov .rdi (.reg .rbp), .alu .add .rdi (.imm (BitVec.ofNat 32 (1024 * o)))] ++ fs ++
       [.mov .rdx (.reg .rbx), .alu .add .rdx (.imm 1024), .mov .rcx (.reg .rbx)])) (B.mulAcc o)
 
-/-- The terms `j` of the sums `i, …, i + n - 1` of `Â^⊺ ∘ ŷ`: `Â[j, i] ×_T ŷ[j]`, with row `j` of `Â`
-at `r12`. -/
-def innerE (B : Bodies) : Nat → Nat → Prog isa
-  | _, 0 => .block []
-  | i, n + 1 => .seq (prodAcc B [.mov .rsi (.reg .r12), .alu .add .rsi (.imm (BitVec.ofNat 32 (1024 * i)))] i)
-    (innerE B (i + 1) n)
+/-- A term `j` of a sum of `Â^⊺ ∘ ŷ`: `Â[j, i] ×_T ŷ[j]`, with `Â[j, i]` at `r12`,
+added to the accumulator at `rbp`; then the next `i`: `rbp` and `r12` past
+them, and the low byte of `r14` (the sums left) counting down. -/
+def innerStep (B : Bodies) : Prog isa :=
+  .seq (prodAcc B [.mov .rsi (.reg .r12)] 0)
+    (.block [.alu .add .rbp (.imm 1024), .alu .add .r12 (.imm 1024), .alu .sub .r14 (.imm 1),
+      .alu .test .r14 (.imm 255)])
 
 /-- The terms `j`: `ŷ[j] = NTT(y[j])` to `scratch + 1024`, those of the `k`
-sums of `Â^⊺ ∘ ŷ`, and that of `t̂^⊺ ∘ ŷ` (`t̂[j]` at `r15`); then the next `j`. -/
+sums of `Â^⊺ ∘ ŷ`, counted in the low byte of `r14` (whose bits from 8 on
+count the outer loop), which leaves `rbp` at the accumulator of the last sum
+and `r12` at the next row of `Â`, and that of `t̂^⊺ ∘ ŷ` (`t̂[j]` at `r15`);
+then the next `j`. -/
 def termE (B : Bodies) (k : Nat) : Prog isa :=
   .seq (.block [.mov .rdi (.reg .r13), .mov .rsi (.reg .rbx), .mov .r10 (.reg .rbx), .alu .add .r10 (.imm 1024)])
-    (.seq B.nttO (.seq (innerE B 0 k) (.seq (prodAcc B [.mov .rsi (.reg .r15)] k)
-      (.block [.alu .add .r12 (.imm (BitVec.ofNat 32 (1024 * k))), .alu .add .r13 (.imm 1024),
-        .alu .add .r15 (.imm 1024), .alu .sub .r14 (.imm 1)]))))
+    (.seq B.nttO (.seq (.block [.alu .add .r14 (.imm (BitVec.ofNat 32 k))])
+      (.seq (.loop (innerStep B) .ne) (.seq (prodAcc B [.mov .rsi (.reg .r15)] 0)
+      (.block [.alu .sub .rbp (.imm (BitVec.ofNat 32 (1024 * k))), .alu .add .r13 (.imm 1024),
+        .alu .add .r15 (.imm 1024), .alu .sub .r14 (.imm 256)])))))
 
 /-- `NTT⁻¹` of each of the `k + 1` sums. -/
 def invE (B : Bodies) : Prog isa :=
@@ -344,7 +349,7 @@ open KpkeMul in
 /-- `vg_mlkem*_encrypt_mul` of rank `k`, with the code of `B`. -/
 def encryptMul (B : Bodies) (k : Nat) : Prog isa :=
   .seq (.block (saveE ++ [.mov .rbx (.reg .r8), .mov .rbp (.reg .rdi), .mov .r12 (.reg .rsi), .mov .r13 (.reg .rcx),
-      .mov .r15 (.reg .rdx), .mov32 .r14 (.imm (BitVec.ofNat 32 k))]))
+      .mov .r15 (.reg .rdx), .mov32 .r14 (.imm (BitVec.ofNat 32 (256 * k)))]))
     (.seq (.seq (startE B k) (.seq (.loop (termE B k) .ne)
       (.seq (.block [.mov32 .r15 (.imm (BitVec.ofNat 32 (k + 1)))]) (.loop (invE B) .ne))))
     (.block restore))

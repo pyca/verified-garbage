@@ -16,7 +16,7 @@ vg_mlkem1024_encrypt_mul:
 	mov r12, rsi
 	mov r13, rcx
 	mov r15, rdx
-	mov r14d, 4
+	mov r14d, 1024
 	mov rcx, rbx
 	mov rdi, rbp
 	add rdi, 0
@@ -481,10 +481,11 @@ vg_mlkem1024_encrypt_mul:
 	add rdx, 16
 	sub rcx, 1
 	jne 219b
+	add r14, 4
+220:
 	mov rdi, rbp
 	add rdi, 0
 	mov rsi, r12
-	add rsi, 0
 	mov rdx, rbx
 	add rdx, 1024
 	mov rcx, rbx
@@ -566,7 +567,7 @@ vg_mlkem1024_encrypt_mul:
 	pshufd xmm12, xmm12, 0
 	mov r8, r10
 	mov ecx, 16
-220:
+221:
 	movdqu xmm0, XMMWORD PTR [rsi]
 	movdqu xmm1, XMMWORD PTR [rsi+16]
 	movdqu xmm2, XMMWORD PTR [rsi+32]
@@ -673,680 +674,37 @@ vg_mlkem1024_encrypt_mul:
 	add rdx, 64
 	add rdi, 64
 	add r8, 16
-	sub rcx, 1
-	jne 220b
-	mov rdi, rbp
-	add rdi, 0
-	mov rsi, rbx
-	add rsi, 2048
-	mov eax, 3329
-	movq xmm15, rax
-	pshufd xmm15, xmm15, 0
-	mov ecx, 64
-221:
-	movdqu xmm0, XMMWORD PTR [rdi]
-	movdqu xmm1, XMMWORD PTR [rsi]
-	paddd xmm0, xmm1
-	psubd xmm0, xmm15
-	movdqa xmm1, xmm0
-	psrad xmm1, 31
-	pand xmm1, xmm15
-	paddd xmm0, xmm1
-	movdqu XMMWORD PTR [rdi], xmm0
-	add rdi, 16
-	add rsi, 16
 	sub rcx, 1
 	jne 221b
 	mov rdi, rbp
-	add rdi, 1024
-	mov rsi, r12
-	add rsi, 1024
-	mov rdx, rbx
-	add rdx, 1024
-	mov rcx, rbx
-	mov rdi, rcx
-	add rdi, 2048
-	mov r10, rcx
-	movabs r9, 815997804392417458
-	mov QWORD PTR [r10], r9
-	movabs r9, 699750412941918763
-	mov QWORD PTR [r10+8], r9
-	movabs r9, 691869233753294878
-	mov QWORD PTR [r10+16], r9
-	movabs r9, 907475776003311118
-	mov QWORD PTR [r10+24], r9
-	movabs r9, 771806907476935078
-	mov QWORD PTR [r10+32], r9
-	movabs r9, 66159908362387633
-	mov QWORD PTR [r10+40], r9
-	movabs r9, 129490811567147998
-	mov QWORD PTR [r10+48], r9
-	movabs r9, 471759160663016998
-	mov QWORD PTR [r10+56], r9
-	movabs r9, 718046007089564683
-	mov QWORD PTR [r10+64], r9
-	movabs r9, 41390488304616583
-	mov QWORD PTR [r10+72], r9
-	movabs r9, 519609176495294968
-	mov QWORD PTR [r10+80], r9
-	movabs r9, 622064504638409383
-	mov QWORD PTR [r10+88], r9
-	movabs r9, 755763078531253963
-	mov QWORD PTR [r10+96], r9
-	movabs r9, 838796929598491033
-	mov QWORD PTR [r10+104], r9
-	movabs r9, 844426343366984098
-	mov QWORD PTR [r10+112], r9
-	movabs r9, 21124599087107173
-	mov QWORD PTR [r10+120], r9
-	movabs r9, 628256859761935153
-	mov QWORD PTR [r10+128], r9
-	movabs r9, 765333081784975963
-	mov QWORD PTR [r10+136], r9
-	movabs r9, 361704124117878058
-	mov QWORD PTR [r10+144], r9
-	movabs r9, 828945455776335688
-	mov QWORD PTR [r10+152], r9
-	movabs r9, 38294310742853698
-	mov QWORD PTR [r10+160], r9
-	movabs r9, 375777658211861698
-	mov QWORD PTR [r10+168], r9
-	movabs r9, 875106647543515543
-	mov QWORD PTR [r10+176], r9
-	movabs r9, 466974159036155998
-	mov QWORD PTR [r10+184], r9
-	movabs r9, 430664441091131488
-	mov QWORD PTR [r10+192], r9
-	movabs r9, 713542476249303043
-	mov QWORD PTR [r10+200], r9
-	movabs r9, 240390260253919003
-	mov QWORD PTR [r10+208], r9
-	movabs r9, 802487211653466523
-	mov QWORD PTR [r10+216], r9
-	movabs r9, 86707267930164373
-	mov QWORD PTR [r10+224], r9
-	movabs r9, 658092752015000548
-	mov QWORD PTR [r10+232], r9
-	movabs r9, 410961493446820798
-	mov QWORD PTR [r10+240], r9
-	movabs r9, 478795927710008818
-	mov QWORD PTR [r10+248], r9
-	mov eax, 218172673
+	add rdi, 0
+	mov rsi, rbx
+	add rsi, 2048
+	mov eax, 3329
 	movq xmm15, rax
 	pshufd xmm15, xmm15, 0
-	mov eax, -217976063
-	movq xmm14, rax
-	pshufd xmm14, xmm14, 0
-	mov eax, 88671561
-	movq xmm12, rax
-	pshufd xmm12, xmm12, 0
-	mov r8, r10
-	mov ecx, 16
+	mov ecx, 64
 222:
-	movdqu xmm0, XMMWORD PTR [rsi]
-	movdqu xmm1, XMMWORD PTR [rsi+16]
-	movdqu xmm2, XMMWORD PTR [rsi+32]
-	movdqu xmm3, XMMWORD PTR [rsi+48]
-	pshufd xmm0, xmm0, 216
-	pshufd xmm1, xmm1, 216
-	pshufd xmm2, xmm2, 216
-	pshufd xmm3, xmm3, 216
-	movdqa xmm4, xmm0
-	punpcklqdq xmm0, xmm1
-	punpckhqdq xmm4, xmm1
-	movdqa xmm5, xmm2
-	punpcklqdq xmm2, xmm3
-	punpckhqdq xmm5, xmm3
-	packssdw xmm0, xmm2
-	packssdw xmm4, xmm5
-	movdqu xmm6, XMMWORD PTR [rdx]
-	movdqu xmm7, XMMWORD PTR [rdx+16]
-	movdqu xmm8, XMMWORD PTR [rdx+32]
-	movdqu xmm9, XMMWORD PTR [rdx+48]
-	pshufd xmm6, xmm6, 216
-	pshufd xmm7, xmm7, 216
-	pshufd xmm8, xmm8, 216
-	pshufd xmm9, xmm9, 216
-	movdqa xmm10, xmm6
-	punpcklqdq xmm6, xmm7
-	punpckhqdq xmm10, xmm7
-	movdqa xmm11, xmm8
-	punpcklqdq xmm8, xmm9
-	punpckhqdq xmm11, xmm9
-	packssdw xmm6, xmm8
-	packssdw xmm10, xmm11
-	movdqu xmm13, XMMWORD PTR [r8]
-	movdqa xmm1, xmm4
-	movdqa xmm2, xmm1
-	pmullw xmm2, xmm10
-	pmullw xmm2, xmm14
-	pmulhw xmm1, xmm10
-	pmulhw xmm2, xmm15
-	psubw xmm1, xmm2
-	movdqa xmm2, xmm1
-	pmullw xmm2, xmm13
-	pmullw xmm2, xmm14
-	pmulhw xmm1, xmm13
-	pmulhw xmm2, xmm15
-	psubw xmm1, xmm2
-	movdqa xmm2, xmm0
-	movdqa xmm3, xmm2
-	pmullw xmm3, xmm6
-	pmullw xmm3, xmm14
-	pmulhw xmm2, xmm6
-	pmulhw xmm3, xmm15
-	psubw xmm2, xmm3
-	paddw xmm1, xmm2
-	movdqa xmm2, xmm0
-	movdqa xmm3, xmm2
-	pmullw xmm3, xmm10
-	pmullw xmm3, xmm14
-	pmulhw xmm2, xmm10
-	pmulhw xmm3, xmm15
-	psubw xmm2, xmm3
-	movdqa xmm3, xmm4
-	pmullw xmm3, xmm6
-	pmullw xmm3, xmm14
-	pmulhw xmm4, xmm6
-	pmulhw xmm3, xmm15
-	psubw xmm4, xmm3
-	paddw xmm2, xmm4
-	movdqa xmm3, xmm1
-	pmullw xmm3, xmm12
-	pmullw xmm3, xmm14
-	pmulhw xmm1, xmm12
-	pmulhw xmm3, xmm15
-	psubw xmm1, xmm3
-	movdqa xmm3, xmm1
-	psraw xmm3, 15
-	pand xmm3, xmm15
-	paddw xmm1, xmm3
-	movdqa xmm3, xmm2
-	pmullw xmm3, xmm12
-	pmullw xmm3, xmm14
-	pmulhw xmm2, xmm12
-	pmulhw xmm3, xmm15
-	psubw xmm2, xmm3
-	movdqa xmm3, xmm2
-	psraw xmm3, 15
-	pand xmm3, xmm15
-	paddw xmm2, xmm3
-	movdqa xmm3, xmm1
-	punpcklwd xmm1, xmm2
-	punpckhwd xmm3, xmm2
-	pxor xmm4, xmm4
-	movdqa xmm5, xmm1
-	punpcklwd xmm1, xmm4
-	punpckhwd xmm5, xmm4
-	movdqa xmm6, xmm3
-	punpcklwd xmm3, xmm4
-	punpckhwd xmm6, xmm4
-	movdqu XMMWORD PTR [rdi], xmm1
-	movdqu XMMWORD PTR [rdi+16], xmm5
-	movdqu XMMWORD PTR [rdi+32], xmm3
-	movdqu XMMWORD PTR [rdi+48], xmm6
-	add rsi, 64
-	add rdx, 64
-	add rdi, 64
-	add r8, 16
+	movdqu xmm0, XMMWORD PTR [rdi]
+	movdqu xmm1, XMMWORD PTR [rsi]
+	paddd xmm0, xmm1
+	psubd xmm0, xmm15
+	movdqa xmm1, xmm0
+	psrad xmm1, 31
+	pand xmm1, xmm15
+	paddd xmm0, xmm1
+	movdqu XMMWORD PTR [rdi], xmm0
+	add rdi, 16
+	add rsi, 16
 	sub rcx, 1
 	jne 222b
+	add rbp, 1024
+	add r12, 1024
+	sub r14, 1
+	test r14, 255
+	jne 220b
 	mov rdi, rbp
-	add rdi, 1024
-	mov rsi, rbx
-	add rsi, 2048
-	mov eax, 3329
-	movq xmm15, rax
-	pshufd xmm15, xmm15, 0
-	mov ecx, 64
-223:
-	movdqu xmm0, XMMWORD PTR [rdi]
-	movdqu xmm1, XMMWORD PTR [rsi]
-	paddd xmm0, xmm1
-	psubd xmm0, xmm15
-	movdqa xmm1, xmm0
-	psrad xmm1, 31
-	pand xmm1, xmm15
-	paddd xmm0, xmm1
-	movdqu XMMWORD PTR [rdi], xmm0
-	add rdi, 16
-	add rsi, 16
-	sub rcx, 1
-	jne 223b
-	mov rdi, rbp
-	add rdi, 2048
-	mov rsi, r12
-	add rsi, 2048
-	mov rdx, rbx
-	add rdx, 1024
-	mov rcx, rbx
-	mov rdi, rcx
-	add rdi, 2048
-	mov r10, rcx
-	movabs r9, 815997804392417458
-	mov QWORD PTR [r10], r9
-	movabs r9, 699750412941918763
-	mov QWORD PTR [r10+8], r9
-	movabs r9, 691869233753294878
-	mov QWORD PTR [r10+16], r9
-	movabs r9, 907475776003311118
-	mov QWORD PTR [r10+24], r9
-	movabs r9, 771806907476935078
-	mov QWORD PTR [r10+32], r9
-	movabs r9, 66159908362387633
-	mov QWORD PTR [r10+40], r9
-	movabs r9, 129490811567147998
-	mov QWORD PTR [r10+48], r9
-	movabs r9, 471759160663016998
-	mov QWORD PTR [r10+56], r9
-	movabs r9, 718046007089564683
-	mov QWORD PTR [r10+64], r9
-	movabs r9, 41390488304616583
-	mov QWORD PTR [r10+72], r9
-	movabs r9, 519609176495294968
-	mov QWORD PTR [r10+80], r9
-	movabs r9, 622064504638409383
-	mov QWORD PTR [r10+88], r9
-	movabs r9, 755763078531253963
-	mov QWORD PTR [r10+96], r9
-	movabs r9, 838796929598491033
-	mov QWORD PTR [r10+104], r9
-	movabs r9, 844426343366984098
-	mov QWORD PTR [r10+112], r9
-	movabs r9, 21124599087107173
-	mov QWORD PTR [r10+120], r9
-	movabs r9, 628256859761935153
-	mov QWORD PTR [r10+128], r9
-	movabs r9, 765333081784975963
-	mov QWORD PTR [r10+136], r9
-	movabs r9, 361704124117878058
-	mov QWORD PTR [r10+144], r9
-	movabs r9, 828945455776335688
-	mov QWORD PTR [r10+152], r9
-	movabs r9, 38294310742853698
-	mov QWORD PTR [r10+160], r9
-	movabs r9, 375777658211861698
-	mov QWORD PTR [r10+168], r9
-	movabs r9, 875106647543515543
-	mov QWORD PTR [r10+176], r9
-	movabs r9, 466974159036155998
-	mov QWORD PTR [r10+184], r9
-	movabs r9, 430664441091131488
-	mov QWORD PTR [r10+192], r9
-	movabs r9, 713542476249303043
-	mov QWORD PTR [r10+200], r9
-	movabs r9, 240390260253919003
-	mov QWORD PTR [r10+208], r9
-	movabs r9, 802487211653466523
-	mov QWORD PTR [r10+216], r9
-	movabs r9, 86707267930164373
-	mov QWORD PTR [r10+224], r9
-	movabs r9, 658092752015000548
-	mov QWORD PTR [r10+232], r9
-	movabs r9, 410961493446820798
-	mov QWORD PTR [r10+240], r9
-	movabs r9, 478795927710008818
-	mov QWORD PTR [r10+248], r9
-	mov eax, 218172673
-	movq xmm15, rax
-	pshufd xmm15, xmm15, 0
-	mov eax, -217976063
-	movq xmm14, rax
-	pshufd xmm14, xmm14, 0
-	mov eax, 88671561
-	movq xmm12, rax
-	pshufd xmm12, xmm12, 0
-	mov r8, r10
-	mov ecx, 16
-224:
-	movdqu xmm0, XMMWORD PTR [rsi]
-	movdqu xmm1, XMMWORD PTR [rsi+16]
-	movdqu xmm2, XMMWORD PTR [rsi+32]
-	movdqu xmm3, XMMWORD PTR [rsi+48]
-	pshufd xmm0, xmm0, 216
-	pshufd xmm1, xmm1, 216
-	pshufd xmm2, xmm2, 216
-	pshufd xmm3, xmm3, 216
-	movdqa xmm4, xmm0
-	punpcklqdq xmm0, xmm1
-	punpckhqdq xmm4, xmm1
-	movdqa xmm5, xmm2
-	punpcklqdq xmm2, xmm3
-	punpckhqdq xmm5, xmm3
-	packssdw xmm0, xmm2
-	packssdw xmm4, xmm5
-	movdqu xmm6, XMMWORD PTR [rdx]
-	movdqu xmm7, XMMWORD PTR [rdx+16]
-	movdqu xmm8, XMMWORD PTR [rdx+32]
-	movdqu xmm9, XMMWORD PTR [rdx+48]
-	pshufd xmm6, xmm6, 216
-	pshufd xmm7, xmm7, 216
-	pshufd xmm8, xmm8, 216
-	pshufd xmm9, xmm9, 216
-	movdqa xmm10, xmm6
-	punpcklqdq xmm6, xmm7
-	punpckhqdq xmm10, xmm7
-	movdqa xmm11, xmm8
-	punpcklqdq xmm8, xmm9
-	punpckhqdq xmm11, xmm9
-	packssdw xmm6, xmm8
-	packssdw xmm10, xmm11
-	movdqu xmm13, XMMWORD PTR [r8]
-	movdqa xmm1, xmm4
-	movdqa xmm2, xmm1
-	pmullw xmm2, xmm10
-	pmullw xmm2, xmm14
-	pmulhw xmm1, xmm10
-	pmulhw xmm2, xmm15
-	psubw xmm1, xmm2
-	movdqa xmm2, xmm1
-	pmullw xmm2, xmm13
-	pmullw xmm2, xmm14
-	pmulhw xmm1, xmm13
-	pmulhw xmm2, xmm15
-	psubw xmm1, xmm2
-	movdqa xmm2, xmm0
-	movdqa xmm3, xmm2
-	pmullw xmm3, xmm6
-	pmullw xmm3, xmm14
-	pmulhw xmm2, xmm6
-	pmulhw xmm3, xmm15
-	psubw xmm2, xmm3
-	paddw xmm1, xmm2
-	movdqa xmm2, xmm0
-	movdqa xmm3, xmm2
-	pmullw xmm3, xmm10
-	pmullw xmm3, xmm14
-	pmulhw xmm2, xmm10
-	pmulhw xmm3, xmm15
-	psubw xmm2, xmm3
-	movdqa xmm3, xmm4
-	pmullw xmm3, xmm6
-	pmullw xmm3, xmm14
-	pmulhw xmm4, xmm6
-	pmulhw xmm3, xmm15
-	psubw xmm4, xmm3
-	paddw xmm2, xmm4
-	movdqa xmm3, xmm1
-	pmullw xmm3, xmm12
-	pmullw xmm3, xmm14
-	pmulhw xmm1, xmm12
-	pmulhw xmm3, xmm15
-	psubw xmm1, xmm3
-	movdqa xmm3, xmm1
-	psraw xmm3, 15
-	pand xmm3, xmm15
-	paddw xmm1, xmm3
-	movdqa xmm3, xmm2
-	pmullw xmm3, xmm12
-	pmullw xmm3, xmm14
-	pmulhw xmm2, xmm12
-	pmulhw xmm3, xmm15
-	psubw xmm2, xmm3
-	movdqa xmm3, xmm2
-	psraw xmm3, 15
-	pand xmm3, xmm15
-	paddw xmm2, xmm3
-	movdqa xmm3, xmm1
-	punpcklwd xmm1, xmm2
-	punpckhwd xmm3, xmm2
-	pxor xmm4, xmm4
-	movdqa xmm5, xmm1
-	punpcklwd xmm1, xmm4
-	punpckhwd xmm5, xmm4
-	movdqa xmm6, xmm3
-	punpcklwd xmm3, xmm4
-	punpckhwd xmm6, xmm4
-	movdqu XMMWORD PTR [rdi], xmm1
-	movdqu XMMWORD PTR [rdi+16], xmm5
-	movdqu XMMWORD PTR [rdi+32], xmm3
-	movdqu XMMWORD PTR [rdi+48], xmm6
-	add rsi, 64
-	add rdx, 64
-	add rdi, 64
-	add r8, 16
-	sub rcx, 1
-	jne 224b
-	mov rdi, rbp
-	add rdi, 2048
-	mov rsi, rbx
-	add rsi, 2048
-	mov eax, 3329
-	movq xmm15, rax
-	pshufd xmm15, xmm15, 0
-	mov ecx, 64
-225:
-	movdqu xmm0, XMMWORD PTR [rdi]
-	movdqu xmm1, XMMWORD PTR [rsi]
-	paddd xmm0, xmm1
-	psubd xmm0, xmm15
-	movdqa xmm1, xmm0
-	psrad xmm1, 31
-	pand xmm1, xmm15
-	paddd xmm0, xmm1
-	movdqu XMMWORD PTR [rdi], xmm0
-	add rdi, 16
-	add rsi, 16
-	sub rcx, 1
-	jne 225b
-	mov rdi, rbp
-	add rdi, 3072
-	mov rsi, r12
-	add rsi, 3072
-	mov rdx, rbx
-	add rdx, 1024
-	mov rcx, rbx
-	mov rdi, rcx
-	add rdi, 2048
-	mov r10, rcx
-	movabs r9, 815997804392417458
-	mov QWORD PTR [r10], r9
-	movabs r9, 699750412941918763
-	mov QWORD PTR [r10+8], r9
-	movabs r9, 691869233753294878
-	mov QWORD PTR [r10+16], r9
-	movabs r9, 907475776003311118
-	mov QWORD PTR [r10+24], r9
-	movabs r9, 771806907476935078
-	mov QWORD PTR [r10+32], r9
-	movabs r9, 66159908362387633
-	mov QWORD PTR [r10+40], r9
-	movabs r9, 129490811567147998
-	mov QWORD PTR [r10+48], r9
-	movabs r9, 471759160663016998
-	mov QWORD PTR [r10+56], r9
-	movabs r9, 718046007089564683
-	mov QWORD PTR [r10+64], r9
-	movabs r9, 41390488304616583
-	mov QWORD PTR [r10+72], r9
-	movabs r9, 519609176495294968
-	mov QWORD PTR [r10+80], r9
-	movabs r9, 622064504638409383
-	mov QWORD PTR [r10+88], r9
-	movabs r9, 755763078531253963
-	mov QWORD PTR [r10+96], r9
-	movabs r9, 838796929598491033
-	mov QWORD PTR [r10+104], r9
-	movabs r9, 844426343366984098
-	mov QWORD PTR [r10+112], r9
-	movabs r9, 21124599087107173
-	mov QWORD PTR [r10+120], r9
-	movabs r9, 628256859761935153
-	mov QWORD PTR [r10+128], r9
-	movabs r9, 765333081784975963
-	mov QWORD PTR [r10+136], r9
-	movabs r9, 361704124117878058
-	mov QWORD PTR [r10+144], r9
-	movabs r9, 828945455776335688
-	mov QWORD PTR [r10+152], r9
-	movabs r9, 38294310742853698
-	mov QWORD PTR [r10+160], r9
-	movabs r9, 375777658211861698
-	mov QWORD PTR [r10+168], r9
-	movabs r9, 875106647543515543
-	mov QWORD PTR [r10+176], r9
-	movabs r9, 466974159036155998
-	mov QWORD PTR [r10+184], r9
-	movabs r9, 430664441091131488
-	mov QWORD PTR [r10+192], r9
-	movabs r9, 713542476249303043
-	mov QWORD PTR [r10+200], r9
-	movabs r9, 240390260253919003
-	mov QWORD PTR [r10+208], r9
-	movabs r9, 802487211653466523
-	mov QWORD PTR [r10+216], r9
-	movabs r9, 86707267930164373
-	mov QWORD PTR [r10+224], r9
-	movabs r9, 658092752015000548
-	mov QWORD PTR [r10+232], r9
-	movabs r9, 410961493446820798
-	mov QWORD PTR [r10+240], r9
-	movabs r9, 478795927710008818
-	mov QWORD PTR [r10+248], r9
-	mov eax, 218172673
-	movq xmm15, rax
-	pshufd xmm15, xmm15, 0
-	mov eax, -217976063
-	movq xmm14, rax
-	pshufd xmm14, xmm14, 0
-	mov eax, 88671561
-	movq xmm12, rax
-	pshufd xmm12, xmm12, 0
-	mov r8, r10
-	mov ecx, 16
-226:
-	movdqu xmm0, XMMWORD PTR [rsi]
-	movdqu xmm1, XMMWORD PTR [rsi+16]
-	movdqu xmm2, XMMWORD PTR [rsi+32]
-	movdqu xmm3, XMMWORD PTR [rsi+48]
-	pshufd xmm0, xmm0, 216
-	pshufd xmm1, xmm1, 216
-	pshufd xmm2, xmm2, 216
-	pshufd xmm3, xmm3, 216
-	movdqa xmm4, xmm0
-	punpcklqdq xmm0, xmm1
-	punpckhqdq xmm4, xmm1
-	movdqa xmm5, xmm2
-	punpcklqdq xmm2, xmm3
-	punpckhqdq xmm5, xmm3
-	packssdw xmm0, xmm2
-	packssdw xmm4, xmm5
-	movdqu xmm6, XMMWORD PTR [rdx]
-	movdqu xmm7, XMMWORD PTR [rdx+16]
-	movdqu xmm8, XMMWORD PTR [rdx+32]
-	movdqu xmm9, XMMWORD PTR [rdx+48]
-	pshufd xmm6, xmm6, 216
-	pshufd xmm7, xmm7, 216
-	pshufd xmm8, xmm8, 216
-	pshufd xmm9, xmm9, 216
-	movdqa xmm10, xmm6
-	punpcklqdq xmm6, xmm7
-	punpckhqdq xmm10, xmm7
-	movdqa xmm11, xmm8
-	punpcklqdq xmm8, xmm9
-	punpckhqdq xmm11, xmm9
-	packssdw xmm6, xmm8
-	packssdw xmm10, xmm11
-	movdqu xmm13, XMMWORD PTR [r8]
-	movdqa xmm1, xmm4
-	movdqa xmm2, xmm1
-	pmullw xmm2, xmm10
-	pmullw xmm2, xmm14
-	pmulhw xmm1, xmm10
-	pmulhw xmm2, xmm15
-	psubw xmm1, xmm2
-	movdqa xmm2, xmm1
-	pmullw xmm2, xmm13
-	pmullw xmm2, xmm14
-	pmulhw xmm1, xmm13
-	pmulhw xmm2, xmm15
-	psubw xmm1, xmm2
-	movdqa xmm2, xmm0
-	movdqa xmm3, xmm2
-	pmullw xmm3, xmm6
-	pmullw xmm3, xmm14
-	pmulhw xmm2, xmm6
-	pmulhw xmm3, xmm15
-	psubw xmm2, xmm3
-	paddw xmm1, xmm2
-	movdqa xmm2, xmm0
-	movdqa xmm3, xmm2
-	pmullw xmm3, xmm10
-	pmullw xmm3, xmm14
-	pmulhw xmm2, xmm10
-	pmulhw xmm3, xmm15
-	psubw xmm2, xmm3
-	movdqa xmm3, xmm4
-	pmullw xmm3, xmm6
-	pmullw xmm3, xmm14
-	pmulhw xmm4, xmm6
-	pmulhw xmm3, xmm15
-	psubw xmm4, xmm3
-	paddw xmm2, xmm4
-	movdqa xmm3, xmm1
-	pmullw xmm3, xmm12
-	pmullw xmm3, xmm14
-	pmulhw xmm1, xmm12
-	pmulhw xmm3, xmm15
-	psubw xmm1, xmm3
-	movdqa xmm3, xmm1
-	psraw xmm3, 15
-	pand xmm3, xmm15
-	paddw xmm1, xmm3
-	movdqa xmm3, xmm2
-	pmullw xmm3, xmm12
-	pmullw xmm3, xmm14
-	pmulhw xmm2, xmm12
-	pmulhw xmm3, xmm15
-	psubw xmm2, xmm3
-	movdqa xmm3, xmm2
-	psraw xmm3, 15
-	pand xmm3, xmm15
-	paddw xmm2, xmm3
-	movdqa xmm3, xmm1
-	punpcklwd xmm1, xmm2
-	punpckhwd xmm3, xmm2
-	pxor xmm4, xmm4
-	movdqa xmm5, xmm1
-	punpcklwd xmm1, xmm4
-	punpckhwd xmm5, xmm4
-	movdqa xmm6, xmm3
-	punpcklwd xmm3, xmm4
-	punpckhwd xmm6, xmm4
-	movdqu XMMWORD PTR [rdi], xmm1
-	movdqu XMMWORD PTR [rdi+16], xmm5
-	movdqu XMMWORD PTR [rdi+32], xmm3
-	movdqu XMMWORD PTR [rdi+48], xmm6
-	add rsi, 64
-	add rdx, 64
-	add rdi, 64
-	add r8, 16
-	sub rcx, 1
-	jne 226b
-	mov rdi, rbp
-	add rdi, 3072
-	mov rsi, rbx
-	add rsi, 2048
-	mov eax, 3329
-	movq xmm15, rax
-	pshufd xmm15, xmm15, 0
-	mov ecx, 64
-227:
-	movdqu xmm0, XMMWORD PTR [rdi]
-	movdqu xmm1, XMMWORD PTR [rsi]
-	paddd xmm0, xmm1
-	psubd xmm0, xmm15
-	movdqa xmm1, xmm0
-	psrad xmm1, 31
-	pand xmm1, xmm15
-	paddd xmm0, xmm1
-	movdqu XMMWORD PTR [rdi], xmm0
-	add rdi, 16
-	add rsi, 16
-	sub rcx, 1
-	jne 227b
-	mov rdi, rbp
-	add rdi, 4096
+	add rdi, 0
 	mov rsi, r15
 	mov rdx, rbx
 	add rdx, 1024
@@ -1429,7 +787,7 @@ vg_mlkem1024_encrypt_mul:
 	pshufd xmm12, xmm12, 0
 	mov r8, r10
 	mov ecx, 16
-228:
+223:
 	movdqu xmm0, XMMWORD PTR [rsi]
 	movdqu xmm1, XMMWORD PTR [rsi+16]
 	movdqu xmm2, XMMWORD PTR [rsi+32]
@@ -1537,16 +895,16 @@ vg_mlkem1024_encrypt_mul:
 	add rdi, 64
 	add r8, 16
 	sub rcx, 1
-	jne 228b
+	jne 223b
 	mov rdi, rbp
-	add rdi, 4096
+	add rdi, 0
 	mov rsi, rbx
 	add rsi, 2048
 	mov eax, 3329
 	movq xmm15, rax
 	pshufd xmm15, xmm15, 0
 	mov ecx, 64
-229:
+224:
 	movdqu xmm0, XMMWORD PTR [rdi]
 	movdqu xmm1, XMMWORD PTR [rsi]
 	paddd xmm0, xmm1
@@ -1559,14 +917,14 @@ vg_mlkem1024_encrypt_mul:
 	add rdi, 16
 	add rsi, 16
 	sub rcx, 1
-	jne 229b
-	add r12, 4096
+	jne 224b
+	sub rbp, 4096
 	add r13, 1024
 	add r15, 1024
-	sub r14, 1
+	sub r14, 256
 	jne 25b
 	mov r15d, 5
-230:
+225:
 	mov rdi, rbp
 	mov rsi, rbx
 	movabs r9, 510045414021073133
@@ -1643,7 +1001,7 @@ vg_mlkem1024_encrypt_mul:
 	mov rdx, rsi
 	add rdx, 256
 	mov ecx, 32
-231:
+226:
 	movdqu xmm0, XMMWORD PTR [r9]
 	movdqu xmm1, XMMWORD PTR [r9+16]
 	packssdw xmm0, xmm1
@@ -1651,13 +1009,13 @@ vg_mlkem1024_encrypt_mul:
 	add r9, 32
 	add rdx, 16
 	sub rcx, 1
-	jne 231b
+	jne 226b
 	mov rdx, rsi
 	add rdx, 256
 	mov r8, rsi
 	add r8, 248
 	mov ecx, 16
-232:
+227:
 	movdqu xmm0, XMMWORD PTR [rdx]
 	movdqu xmm2, XMMWORD PTR [rdx+16]
 	movdqu xmm13, XMMWORD PTR [r8]
@@ -1694,13 +1052,13 @@ vg_mlkem1024_encrypt_mul:
 	movdqu XMMWORD PTR [rdx+16], xmm1
 	add rdx, 32
 	sub rcx, 1
-	jne 232b
+	jne 227b
 	mov rdx, rsi
 	add rdx, 256
 	mov r8, rsi
 	add r8, 124
 	mov ecx, 16
-233:
+228:
 	movdqu xmm0, XMMWORD PTR [rdx]
 	movdqu xmm1, XMMWORD PTR [rdx+16]
 	movdqu xmm13, XMMWORD PTR [r8]
@@ -1736,19 +1094,19 @@ vg_mlkem1024_encrypt_mul:
 	movdqu XMMWORD PTR [rdx+16], xmm1
 	add rdx, 32
 	sub rcx, 1
-	jne 233b
+	jne 228b
 	mov rdx, rsi
 	add rdx, 256
 	mov r8, rsi
 	add r8, 62
 	mov eax, 16
-234:
+229:
 	movdqu xmm13, XMMWORD PTR [r8]
 	punpcklwd xmm13, xmm13
 	pshufd xmm13, xmm13, 0
 	add r8, -2
 	mov ecx, 1
-235:
+230:
 	movdqu xmm0, XMMWORD PTR [rdx]
 	movdqu xmm1, XMMWORD PTR [rdx+16]
 	movdqa xmm3, xmm1
@@ -1773,22 +1131,22 @@ vg_mlkem1024_encrypt_mul:
 	movdqu XMMWORD PTR [rdx+16], xmm3
 	add rdx, 16
 	sub rcx, 1
-	jne 235b
+	jne 230b
 	add rdx, 16
 	sub rax, 1
-	jne 234b
+	jne 229b
 	mov rdx, rsi
 	add rdx, 256
 	mov r8, rsi
 	add r8, 30
 	mov eax, 8
-236:
+231:
 	movdqu xmm13, XMMWORD PTR [r8]
 	punpcklwd xmm13, xmm13
 	pshufd xmm13, xmm13, 0
 	add r8, -2
 	mov ecx, 2
-237:
+232:
 	movdqu xmm0, XMMWORD PTR [rdx]
 	movdqu xmm1, XMMWORD PTR [rdx+32]
 	movdqa xmm3, xmm1
@@ -1813,22 +1171,22 @@ vg_mlkem1024_encrypt_mul:
 	movdqu XMMWORD PTR [rdx+32], xmm3
 	add rdx, 16
 	sub rcx, 1
-	jne 237b
+	jne 232b
 	add rdx, 32
 	sub rax, 1
-	jne 236b
+	jne 231b
 	mov rdx, rsi
 	add rdx, 256
 	mov r8, rsi
 	add r8, 14
 	mov eax, 4
-238:
+233:
 	movdqu xmm13, XMMWORD PTR [r8]
 	punpcklwd xmm13, xmm13
 	pshufd xmm13, xmm13, 0
 	add r8, -2
 	mov ecx, 4
-239:
+234:
 	movdqu xmm0, XMMWORD PTR [rdx]
 	movdqu xmm1, XMMWORD PTR [rdx+64]
 	movdqa xmm3, xmm1
@@ -1853,22 +1211,22 @@ vg_mlkem1024_encrypt_mul:
 	movdqu XMMWORD PTR [rdx+64], xmm3
 	add rdx, 16
 	sub rcx, 1
-	jne 239b
+	jne 234b
 	add rdx, 64
 	sub rax, 1
-	jne 238b
+	jne 233b
 	mov rdx, rsi
 	add rdx, 256
 	mov r8, rsi
 	add r8, 6
 	mov eax, 2
-240:
+235:
 	movdqu xmm13, XMMWORD PTR [r8]
 	punpcklwd xmm13, xmm13
 	pshufd xmm13, xmm13, 0
 	add r8, -2
 	mov ecx, 8
-241:
+236:
 	movdqu xmm0, XMMWORD PTR [rdx]
 	movdqu xmm1, XMMWORD PTR [rdx+128]
 	movdqa xmm3, xmm1
@@ -1893,22 +1251,22 @@ vg_mlkem1024_encrypt_mul:
 	movdqu XMMWORD PTR [rdx+128], xmm3
 	add rdx, 16
 	sub rcx, 1
-	jne 241b
+	jne 236b
 	add rdx, 128
 	sub rax, 1
-	jne 240b
+	jne 235b
 	mov rdx, rsi
 	add rdx, 256
 	mov r8, rsi
 	add r8, 2
 	mov eax, 1
-242:
+237:
 	movdqu xmm13, XMMWORD PTR [r8]
 	punpcklwd xmm13, xmm13
 	pshufd xmm13, xmm13, 0
 	add r8, -2
 	mov ecx, 16
-243:
+238:
 	movdqu xmm0, XMMWORD PTR [rdx]
 	movdqu xmm1, XMMWORD PTR [rdx+256]
 	movdqa xmm3, xmm1
@@ -1933,17 +1291,17 @@ vg_mlkem1024_encrypt_mul:
 	movdqu XMMWORD PTR [rdx+256], xmm3
 	add rdx, 16
 	sub rcx, 1
-	jne 243b
+	jne 238b
 	add rdx, 256
 	sub rax, 1
-	jne 242b
+	jne 237b
 	mov rdx, rsi
 	add rdx, 256
 	mov eax, 33554944
 	movq xmm13, rax
 	pshufd xmm13, xmm13, 0
 	mov ecx, 32
-244:
+239:
 	movdqu xmm3, XMMWORD PTR [rdx]
 	movdqa xmm2, xmm3
 	pmullw xmm2, xmm13
@@ -1958,13 +1316,13 @@ vg_mlkem1024_encrypt_mul:
 	movdqu XMMWORD PTR [rdx], xmm3
 	add rdx, 16
 	sub rcx, 1
-	jne 244b
+	jne 239b
 	mov r9, rdi
 	mov rdx, rsi
 	add rdx, 256
 	pxor xmm4, xmm4
 	mov ecx, 32
-245:
+240:
 	movdqu xmm0, XMMWORD PTR [rdx]
 	movdqa xmm1, xmm0
 	punpcklwd xmm0, xmm4
@@ -1974,10 +1332,10 @@ vg_mlkem1024_encrypt_mul:
 	add r9, 32
 	add rdx, 16
 	sub rcx, 1
-	jne 245b
+	jne 240b
 	add rbp, 1024
 	sub r15, 1
-	jne 230b
+	jne 225b
 	mov rbp, QWORD PTR [rbx+3072]
 	mov r12, QWORD PTR [rbx+3080]
 	mov r13, QWORD PTR [rbx+3088]
