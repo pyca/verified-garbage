@@ -797,10 +797,19 @@ open VG.Impl.EcKey.Compressed.X86_64 (rootQ)
 open VG.Proof.Ecdsa.X86_64 VG.Proof.Mont VG.Proof.Mont.X86_64
 open VG.Proof.Weierstrass VG.Proof.Weierstrass.X86_64
 
-abbrev tonelliPowerWrites (c : Cfg) :=
-  rootPowerWrites c 1 ++ slW c [T5] ++ rootPowerWrites c 2
+open VG.Impl.Weierstrass (FOp)
 
-theorem tonelliPowers_ok {c : Cfg} (hc : BaseCfgOk c) (hn9 : c.n ≠ 9)
+abbrev tonelliPowerWrites (c : Cfg) :=
+  rootPowerWrites c 1 ++ slW c [T5, ACC, TMP]
+
+/-- The products after the power: `x a` and `x (x a)`. -/
+abbrev tonelliOps : List FOp := [.mul T5 ACC W2, .mul ACC ACC T5]
+
+theorem tonelliOps_rename (c : Cfg) :
+    [FOp.mul (c.sl T5) (c.sl ACC) (c.sl W2), .mul (c.sl ACC) (c.sl ACC) (c.sl T5)] =
+      tonelliOps.map (FOp.rename c.sl) := rfl
+
+theorem tonelliPowers_ok {c : Cfg} (hc : BaseCfgOk c) (hn9 : c.n ≠ 9) (hodd : rootQ c % 2 = 1)
     {base : Addr} {s : State} (hs : Scr s base size)
     (hM : ModOkW c.MP' size c.C.p s.mem base) (hB : sv c base s W2 < c.C.p)
     (hO : sv c base s ONEP = 2 ^ (64 * c.n) % c.C.p) :
@@ -813,42 +822,74 @@ theorem tonelliPowers_ok {c : Cfg} (hc : BaseCfgOk c) (hn9 : c.n ≠ 9)
         toM c.C.p (2 ^ (64 * c.n)) (sv c base s W2) ^ ((rootQ c + 1) / 2) := by
   have h7 := hc.n10
   have hn := hs.nowrap
-  obtain hq : rootQ c ≤ c.C.p - 1 := Nat.div_le_self _ _
   have hp := hc.p_ge
-  obtain he : (rootQ c + 1) / 2 < 2 ^ (64 * c.n) := by have := hc.p_lt; omega
-  obtain hqR : rootQ c < 2 ^ (64 * c.n) := by have := hc.p_lt; omega
-  change WP isa (.seq (Impl.EcKey.Compressed.X86_64.rootPower c ((rootQ c + 1) / 2) 1).inline
-    (.seq (.block (copy c.n (c.sl T5) (c.sl ACC)))
-      (Impl.EcKey.Compressed.X86_64.rootPower c (rootQ c) 2).inline)) s _
+  obtain he : (rootQ c - 1) / 2 < 2 ^ (64 * c.n) := by
+    have := hc.p_lt; have : rootQ c ≤ c.C.p - 1 := Nat.div_le_self _ _; omega
+  change WP isa (.seq (Impl.EcKey.Compressed.X86_64.rootPower c ((rootQ c - 1) / 2) 1).inline
+    (coldFB c.decFn c.MP' [.mul (c.sl T5) (c.sl ACC) (c.sl W2), .mul (c.sl ACC) (c.sl ACC) (c.sl T5)]).inline) s _
   refine WP.seq (WP.mono (rootPower_ok hc (by decide) (.inr hn9) he hs hM hB hO)
     fun s₁ ⟨k₁, U₁, lt₁, v₁⟩ => ?_)
   obtain hs₁ := hs.of_keepRegs k₁ (rdi_not_powClob _)
   have e₁ {i : Nat} (hi : i < 45) (hw : i ∉ [EXPP, ACC, PT, TMP]) :
       sv c base s₁ i = sv c base s i := sv_unch U₁ h7 hn hi (rootPower_apart hi hw)
-  refine WP.seq (WP.mono (copy_ok c.n hs₁ (sl_le c h7 (by decide)) (sl_le c h7 (by decide))
-    (by have := sl_apart c (i := T5) (j := ACC) (by decide); omega)) fun s₂ ⟨v₂, k₂, O₂⟩ => ?_)
-  obtain hs₂ := hs₁.of_keepRegs k₂ (by decide)
-  have e₂ {i : Nat} (hi : i < 45) (hw : i ≠ T5) : sv c base s₂ i = sv c base s₁ i :=
-    O₂.wordsVal (sl_apart c hw) (by have := sl_le c h7 hi; omega)
-  obtain M₂ : ModOkW c.MP' size c.C.p s₂.mem base := modP_of hc (by
-    change sv c base s₂ MP = _
-    rw [e₂ (by decide) (by decide), e₁ (by decide) (by decide)]; exact hM.val)
-  refine WP.mono (rootPower_ok hc (by decide) (.inl (by decide)) hqR hs₂ M₂
-    (by rw [e₂ (by decide) (by decide), e₁ (by decide) (by decide)]; exact hB)
-    (by rw [e₂ (by decide) (by decide), e₁ (by decide) (by decide)]; exact hO))
-    fun t ⟨kt, Ut, ltt, vt⟩ => ?_
-  obtain et : sv c base t T5 = sv c base s₂ T5 :=
-    sv_unch Ut h7 hn (by decide) (rootPower_apart (by decide) (by decide))
-  refine ⟨(k₁.trans (k₂.mono (by
-    intro r hr; obtain rfl := List.mem_singleton.mp hr; simp [powClob, clob]))).trans kt,
-    (U₁.trans O₂.unch).trans Ut, ltt, ?_, ?_, ?_⟩
-  · rw [et]
-    change wordsVal s₂.mem base (c.sl T5) c.n < _
-    rw [v₂]; exact lt₁
-  · rw [vt, e₂ (by decide) (by decide), e₁ (by decide) (by decide)]
-  · rw [et]
-    change toM c.C.p (2 ^ (64 * c.n)) (wordsVal s₂.mem base (c.sl T5) c.n) = _
-    rw [v₂]; exact v₁
+  obtain M₁ : ModOkW c.MP' size c.C.p s₁.mem base := modP_of hc (by
+    change sv c base s₁ MP = _
+    rw [e₁ (by decide) (by decide)]; exact hM.val)
+  obtain hL : Lay c.MP' size (· ∈ [T5, ACC, W2].map c.sl) := lay_map hc rfl rfl rfl (by decide)
+  obtain I : Inv c.MP' base size c.C.p (· ∈ [T5, ACC, W2].map c.sl) ([ACC, W2].map c.sl)
+      (tmv c.C c.n base s₁) s₁ := by
+    refine ⟨hs₁, M₁, fun x hx => ?_, fun x hx => ?_, fun _ _ => rfl⟩
+    · obtain ⟨i, hi, rfl⟩ := List.mem_map.mp hx
+      exact List.mem_map_of_mem ((by decide : ∀ i ∈ [ACC, W2], i ∈ [T5, ACC, W2]) i hi)
+    · obtain ⟨i, hi, rfl⟩ := List.mem_map.mp hx
+      simp only [List.mem_cons, List.not_mem_nil, or_false] at hi
+      rcases hi with rfl | rfl
+      · exact lt₁
+      · change sv c base s₁ W2 < _
+        rw [e₁ (by decide) (by decide)]; exact hB
+  obtain reads : readsOk [FOp.mul (c.sl T5) (c.sl ACC) (c.sl W2), .mul (c.sl ACC) (c.sl ACC) (c.sl T5)]
+      ([ACC, W2].map c.sl) = true := by
+    rw [tonelliOps_rename]; exact readsOk_rename c.sl (by decide)
+  refine WP.mono (coldFB_ok hL (unitMod_pow_two hc.p_odd _) _ I ?_ reads) fun t ⟨kt, It⟩ => ?_
+  · intro op hop x hx
+    simp only [List.mem_cons, List.not_mem_nil, or_false] at hop
+    rcases hop with rfl | rfl
+    all_goals
+      simp only [FOp.out, FOp.ins, List.mem_cons, List.not_mem_nil, or_false] at hx
+      rcases hx with rfl | rfl | rfl <;> exact List.mem_map_of_mem (by decide)
+  obtain H := runOps_rename c.sl tonelliOps (tmv c.C c.n base s₁) (fun _ _ _ h => sl_inj c hc.n0 h)
+  rw [← tonelliOps_rename] at H
+  obtain rT := congrFun H T5
+  obtain rA := congrFun H ACC
+  obtain vT : c.sl T5 ∈ validAfter [FOp.mul (c.sl T5) (c.sl ACC) (c.sl W2), .mul (c.sl ACC) (c.sl ACC) (c.sl T5)]
+      ([ACC, W2].map c.sl) := by simp [mem_validAfter, FOp.out]
+  obtain vA : c.sl ACC ∈ validAfter [FOp.mul (c.sl T5) (c.sl ACC) (c.sl W2), .mul (c.sl ACC) (c.sl ACC) (c.sl T5)]
+      ([ACC, W2].map c.sl) := by simp [mem_validAfter, FOp.out]
+  obtain w₁ : tmv c.C c.n base s₁ (c.sl W2) = toM c.C.p (2 ^ (64 * c.n)) (sv c base s W2) := by
+    show toM _ _ (sv c base s₁ W2) = _
+    rw [e₁ (by decide) (by decide)]
+  have a₁ : tmv c.C c.n base s₁ (c.sl ACC) =
+      toM c.C.p (2 ^ (64 * c.n)) (sv c base s W2) ^ ((rootQ c - 1) / 2) := v₁
+  obtain hk : (rootQ c + 1) / 2 = (rootQ c - 1) / 2 + 1 := by omega
+  obtain hq : rootQ c = (rootQ c - 1) / 2 + ((rootQ c - 1) / 2 + 1) := by omega
+  refine ⟨k₁.trans ⟨fun r hr => kt.gpr r (fun h => hr (mem_powClob_of_clob h)), kt.rd, kt.wr⟩,
+    U₁.trans (kt.unch.mono ?_), It.lt _ vA, It.lt _ vT, ?_, ?_⟩
+  · intro w hw
+    simp only [List.map_cons, List.map_nil, List.mem_append, List.mem_cons, List.not_mem_nil,
+      or_false] at hw
+    simp only [slW, List.map_cons, List.map_nil, List.mem_cons, List.not_mem_nil, or_false]
+    rcases hw with (rfl | rfl) | rfl
+    · exact Or.inl rfl
+    · exact Or.inr (Or.inl rfl)
+    · exact Or.inr (Or.inr rfl)
+  · show toM c.C.p (2 ^ (64 * c.MP'.n)) (wordsVal t.mem base (c.sl ACC) c.MP'.n) = _
+    rw [It.val _ vA, rA]
+    show tmv c.C c.n base s₁ (c.sl ACC) * (tmv c.C c.n base s₁ (c.sl ACC) * tmv c.C c.n base s₁ (c.sl W2)) = _
+    rw [a₁, w₁, ← Lean.Grind.Semiring.pow_succ, ← Lean.Grind.Semiring.pow_add, ← hq]
+  · show toM c.C.p (2 ^ (64 * c.MP'.n)) (wordsVal t.mem base (c.sl T5) c.MP'.n) = _
+    rw [It.val _ vT, rT]
+    show tmv c.C c.n base s₁ (c.sl ACC) * tmv c.C c.n base s₁ (c.sl W2) = _
+    rw [a₁, w₁, ← Lean.Grind.Semiring.pow_succ, ← hk]
 
 end VG.Proof.EcKey.Compressed.X86_64
 end
@@ -938,7 +979,7 @@ private theorem power_writes_subset (c : Cfg) {j : Nat} (hj : j = 1 ∨ j = 2) :
     exact List.mem_map_of_mem ((by decide : ∀ i ∈ [ACC, PT, TMP], i ∈ candidateSlots) i hi)
 
 theorem candidateTonelli_correct {c : Cfg} (hc : BaseCfgOk c) (hp : c.C.p % 4 ≠ 3)
-    (hn9 : c.n ≠ 9) (hq : 0 < rootQ c) :
+    (hn9 : c.n ≠ 9) (hq : 0 < rootQ c) (hodd : rootQ c % 2 = 1) :
     CandidateCorrect c (fun a => Impl.EcKey.Compressed.rootTonelli a (rootQ c) 96 (Fin.ofNat c.C.p 11)) := by
   intro base s hs hM hB hO
   have h7 := hc.n10
@@ -947,7 +988,7 @@ theorem candidateTonelli_correct {c : Cfg} (hc : BaseCfgOk c) (hp : c.C.p % 4 �
   change WP isa (.seq (Impl.EcKey.Compressed.X86_64.tonelliPowers c).inline
     (.seq (.block (Impl.EcKey.Compressed.X86_64.tonelliSetup c))
       (.loop (Impl.EcKey.Compressed.X86_64.descentRound c).inline .ne))) s _
-  refine WP.seq (WP.mono (tonelliPowers_ok hc hn9 hs hM hB hO)
+  refine WP.seq (WP.mono (tonelliPowers_ok hc hn9 hodd hs hM hB hO)
     fun s₁ ⟨k₁, U₁, lt₁, ltR₁, t₁, r₁⟩ => ?_)
   obtain hs₁ := hs.of_keepRegs k₁ (rdi_not_powClob _)
   refine WP.seq (WP.mono (tonelliSetup_ok hc hs₁ ltR₁ lt₁)
@@ -957,12 +998,10 @@ theorem candidateTonelli_correct {c : Cfg} (hc : BaseCfgOk c) (hp : c.C.p % 4 �
     unch_same (U₁.mono (by
       intro w hw
       rcases List.mem_append.mp hw with hw | hw
-      · rcases List.mem_append.mp hw with hw | hw
-        · exact power_writes_subset c (.inl rfl) w hw
-        · obtain ⟨i, hi, rfl⟩ := List.mem_map.mp hw
-          exact List.mem_append_left _ (List.mem_map_of_mem
-            ((by decide : ∀ i ∈ [T5], i ∈ candidateSlots) i hi))
-      · exact power_writes_subset c (.inr rfl) w hw))
+      · exact power_writes_subset c (.inl rfl) w hw
+      · obtain ⟨i, hi, rfl⟩ := List.mem_map.mp hw
+        exact List.mem_append_left _ (List.mem_map_of_mem
+          ((by decide : ∀ i ∈ [T5, ACC, TMP], i ∈ candidateSlots) i hi))))
       (U₂.mono (by
         intro w hw
         obtain ⟨i, hi, rfl⟩ := List.mem_map.mp hw
@@ -1044,13 +1083,15 @@ theorem verified (hL : Law Spec.P224.curve) (hI : InvSounds) (adx : Bool) :
   obtain hn9 : (Inverse.cfg adx).n ≠ 9 := by cases adx <;> decide
   obtain hq : 0 < Impl.EcKey.Compressed.X86_64.rootQ (Inverse.cfg adx) := by
     cases adx <;> decide +kernel
+  obtain hodd : Impl.EcKey.Compressed.X86_64.rootQ (Inverse.cfg adx) % 2 = 1 := by
+    cases adx <;> decide +kernel
   obtain hf := VG.Proof.P224.rootFacts hL
   obtain himp := decompress_implies Spec.EcKey.P224.inst _ hf sat
   refine Verified.of_inline_ct (inlineOk adx)
     (by
       cases adx
-      · exact decompress_correct _ hc _ (candidateTonelli_correct hc hp hn9 hq) (inlineOk false) (hmx false)
-      · exact decompress_correct _ hc _ (candidateTonelli_correct hc hp hn9 hq) (inlineOk true) (hmx true))
+      · exact decompress_correct _ hc _ (candidateTonelli_correct hc hp hn9 hq hodd) (inlineOk false) (hmx false)
+      · exact decompress_correct _ hc _ (candidateTonelli_correct hc hp hn9 hq hodd) (inlineOk true) (hmx true))
     (ct adx) himp (fun _ hs => Sig.clear_of_pre hs) ?_
   intro s b hv u hs hp
   exact decompress_post_patch _ _ s b hv u (himp.pre s hs) (Sig.clear_of_pre hs) hp

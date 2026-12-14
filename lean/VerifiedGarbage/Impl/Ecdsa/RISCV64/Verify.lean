@@ -138,6 +138,43 @@ def build : Prog isa :=
   .seq (addPt c (qPt c 2) (qPt c 1) (qPt c 3)) <| .seq (.block (storePt c 3 (qPt c 3))) <|
   progs ((List.range 3).flatMap fun a => (List.range 3).map fun b => mixed c (a + 1) (b + 1))
 
+/-- `[s0 + a] = [a6 + o]`, `k` 64-bit words, through `t0`. -/
+def copyFrom : Nat → Nat → Nat → List Instr
+  | 0, _, _ => []
+  | k + 1, o, a => (ldAt .t0 .a6 o ++ sdAt .t0 wb a) ++ copyFrom k (o + 8) (a + 8)
+
+/-- `a6` at the entry the register `r` numbers: `s0 + jt + jb r`, through `t1`. -/
+def entAt (r : Reg) : List Instr :=
+  [.li .t1 (jb c : Int), .mul .t1 .t1 r] ++ addAt .a6 wb c.jt ++ [.add .a6 .a6 .t1]
+
+/-- The entry at `a6` to the point `p` in slots. -/
+def loadAt (p : Pt) : List Instr :=
+  copyFrom c.n 0 p.x ++ copyFrom c.n (8 * c.n) p.y ++ copyFrom c.n (16 * c.n) p.z
+
+/-- Entry `e = s1 + 4 = 4 a + b` (`b ≠ 0`): entries `4 a` and `b` to the slots
+of `2G` and `2Q`, which the table no longer needs, their sum to `T`, stored. -/
+def mixedAt : Prog isa :=
+  .seq (.block ([.addi .t2 ctr 4, .logicImm .and .t3 .t2 (-4)] ++ entAt c .t3 ++ loadAt c (gPt c 2) ++
+    [.addi .t2 ctr 4, .logicImm .and .t3 .t2 3] ++ entAt c .t3 ++ loadAt c (qPt c 2))) <|
+  .seq (addPt c (gPt c 2) (qPt c 2) (c.pt TX TY TZ))
+    (.block ([.addi .t2 ctr 4] ++ entAt c .t2 ++ Window.Cfg.storeAt c (c.pt TX TY TZ)))
+
+/-- One step of the mixed entries' loop, for `s1 = j`: entry `j + 4` unless
+it is a multiple of 4, then `s1 = j - 1`. -/
+def mixStep : Prog isa :=
+  .seq (.block [.addi .t2 ctr 4, .logicImm .and .t2 .t2 3])
+    (.seq (.ite (.zero .t2) (.block []) (mixedAt c)) (.block [decCounter]))
+
+/-- `build` with the nine entries of both by a loop over `s1 = 11 … 1`
+(`mixStep`): entries `15 … 5` but `12` and `8`. -/
+def buildL : Prog isa :=
+  .seq (.block (storePt c 0 (c.pt ZERO ONEP ZERO) ++ storePt c 4 (gPt c 1) ++ storePt c 1 (qPt c 1))) <|
+  .seq (addPt c (gPt c 1) (gPt c 1) (gPt c 2)) <| .seq (.block (storePt c 8 (gPt c 2))) <|
+  .seq (addPt c (gPt c 2) (gPt c 1) (gPt c 3)) <| .seq (.block (storePt c 12 (gPt c 3))) <|
+  .seq (addPt c (qPt c 1) (qPt c 1) (qPt c 2)) <| .seq (.block (storePt c 2 (qPt c 2))) <|
+  .seq (addPt c (qPt c 2) (qPt c 1) (qPt c 3)) <| .seq (.block (storePt c 3 (qPt c 3))) <|
+  .seq (.block [.li ctr 11]) (.loop (mixStep c) more)
+
 /-- The window's entry number `4 u_j + v_j` into `t2`, for `j` in `s1`: the
 two bits `2j`, `2j + 1` of `u` and of `v`, from their words `j >>> 5`. -/
 def window : List Instr :=

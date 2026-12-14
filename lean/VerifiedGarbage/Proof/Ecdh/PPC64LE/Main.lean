@@ -1062,22 +1062,19 @@ theorem peer_bytes (m : Mem) (p : Addr) (L : Nat) :
 
 theorem exchangeWith_eq' (c : Cfg) (mul : Prog isa) : Impl.Ecdh.PPC64LE.Cfg.exchangeWith c mul =
     .seq (.seq (c.setupWith Impl.Ecdh.PPC64LE.Args.ecdh) (.block [mov .r12 .r5]))
-      (.seq (bits (c.sl K) (bitsAt c.n 0) (8 * c.n)) (.seq (bits (c.sl EXPP) (bitsAt c.n 1) (8 * c.n))
-      (.seq (bits (c.sl EXPN) (bitsAt c.n 2) (8 * c.n))
+      (.seq (bits (c.sl K) (bitsAt c.n 0) (8 * c.n))
       (.seq (.block (Impl.Ecdh.PPC64LE.Cfg.peerAt c .r12)) (.seq (Impl.Ecdh.PPC64LE.Cfg.valCall c)
-      (.seq mul (.seq c.invP (Impl.Ecdh.PPC64LE.Cfg.middle c)))))))) :=
+      (.seq mul (.seq c.invP (Impl.Ecdh.PPC64LE.Cfg.middle c)))))) :=
   rfl
 
 /-- What a multiplication `[d]P`, followed by the power `Z^(p-2)`, may assume
 of the state after the checks of the peer's key (`s`, from `s₀`): what the
-stages keep, `R = O`, `d` at `K`'s slot and in the table of bits, the table
-of `p - 2`'s bits, `b R mod p` at `BP`, and `P`, on the curve, at `PX`,
+stages keep, `R = O`, `d` at `K`'s slot and in the table of bits, `b R mod p` at `BP`, and `P`, on the curve, at `PX`,
 `PY` and `ONEP`; and what it leaves (`LadPost`). -/
 def MulPowOk (c : Cfg) (s₀ : State) (mul : Prog isa) : Prop :=
   ∀ {base : Addr} {s : State}, Keep c s₀ base s → sv c base s RX = 0 → sv c base s RY = c.mont 1 →
     sv c base s RZ = 0 → sv c base s K = dk c s₀ →
     (∀ t < 64 * c.n, s.mem (off base (bitsAt c.n 0 + t)) = if (dk c s₀).testBit t then 1 else 0) →
-    (∀ t < 64 * c.n, s.mem (off base (bitsAt c.n 1 + t)) = if (c.C.p - 2).testBit t then 1 else 0) →
     sv c base s BP = c.mont c.C.b → ∀ {P : Point c.C}, onCurve c.C P = true →
     Rep c.C (tmv c.C c.n base s (c.sl PX)) (tmv c.C c.n base s (c.sl PY)) (tmv c.C c.n base s (c.sl ONEP)) P →
     sv c base s PX < c.C.p → sv c base s PY < c.C.p →
@@ -1087,7 +1084,7 @@ def MulPowOk (c : Cfg) (s₀ : State) (mul : Prog isa) : Prop :=
 /-- The ladder (`qMul`) meets `MulPowOk`. -/
 theorem qMul_mulPowOk (hc : CfgOk c) (h3 : 3 ≤ c.n) (hC : Law c.C) (s₀ : State) :
     MulPowOk c s₀ (c.qMul PX PY) := by
-  intro base s K hrx hry hrz hk ht₀ _ _ P hP hG hlx hly rest Q h
+  intro base s K hrx hry hrz hk ht₀ _ P hP hG hlx hly rest Q h
   exact ladPow_ok hc h3 hC (gx := PX) (gy := PY) (by decide) (by decide) (by decide) (by decide) K
     (ofBytes_bytesAt_lt _ _ _) hrx hry hrz (fun _ => hk) ht₀ hP hG hlx hly h
 
@@ -1119,7 +1116,7 @@ theorem exchangeWith_ok (hc : CfgOk c) (hC : Law c.C) {s₀ : State} {extra : Li
       S₁.k, S₁.d, S₁.e, S₁.rx, S₁.ry, S₁.rz, S₁.expp, S₁.expn, S₁.flag⟩
   obtain r12₁ : (s₁.write .r12 (s₁.gpr .r5)).gpr .r12 = s₀.gpr .r5 := by
     simp only [write_gpr, ite_true]; exact kp₁.gpr _ (by decide)
-  -- The tables of bits.
+  -- The table of bits.
   refine tables_ok hc S₁' fun s₂ S₂ kb => ?_
   obtain r12₂ : s₂.gpr .r12 = s₀.gpr .r5 := by rw [kb.gpr _ (by decide), r12₁]
   obtain W₂ : Outside base 0 size s₀.mem s₂.mem :=
@@ -1170,7 +1167,6 @@ theorem exchangeWith_ok (hc : CfgOk c) (hC : Law c.C) {s₀ : State} {extra : Li
     (by rw [r₄ (by simp)]; exact S₂.rz)
     (by rw [e₄ (by decide) (by decide) (by decide), e₃ (by decide) (by decide) (by decide), S₂.k, hkv])
     (fun t ht => by rw [t₄ (j := 0) (by decide) t ht, S₂.t₀ t ht, hkv])
-    (fun t ht => by rw [t₄ (j := 1) (by decide) t ht, S₂.t₁ t ht])
     (by rw [e₄ (by decide) (by decide) (by decide)]; exact bp₃)
     (peerPt_onCurve hc _ _ _)
     (peerPt_rep hC _ _ _ px py |> fun h => by

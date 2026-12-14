@@ -167,7 +167,8 @@ theorem vtail_ok (hc : CfgOk c) {s₀ : State} {base : Addr}
     · obtain ⟨i, hi, rfl⟩ := List.mem_map.mp hw
       exact ⟨(c.sl i, 8 * c.n), List.mem_append_left _ (List.mem_map_of_mem (hl i hi)),
         Nat.le_refl _, Nat.le_refl _⟩
-    · exact ⟨w, List.mem_append_right _ (List.mem_cons_of_mem _ hw), Nat.le_refl _, Nat.le_refl _⟩
+    · exact ⟨w, List.mem_append_right _ (List.mem_cons_of_mem _ (List.mem_cons_of_mem _ hw)),
+        Nat.le_refl _, Nat.le_refl _⟩
   obtain cv1 : ∀ w ∈ pwW c, ∃ w' ∈ pwW c finW, w'.1 ≤ w.1 ∧ w.1 + w.2 ≤ w'.1 + w'.2 := fun w hw => by
     rcases List.mem_append.mp hw with hw | hw
     · obtain ⟨i, hi, rfl⟩ := List.mem_map.mp hw

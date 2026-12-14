@@ -130,7 +130,7 @@ open VG.Impl.Mont VG.Impl.Weierstrass.PPC64LE VG.Proof.Mont VG.Proof.Mont.PPC64L
 /-- The windows, then the addition chain, meet `MulPowOk`. -/
 theorem win_mulPowOk (hL : Weierstrass.Law Spec.BrainpoolP512r1.curve) (s₀ : State) :
     MulPowOk brainpoolp512r1 s₀ (brainpoolp512r1.winCall (WindowA.Cfg.mul3top brainpoolp512r1 PX PY B3P)) := by
-  intro base s K hrx hry hrz _ ht₀ _ _ P hP hG hlx hly rest Q h
+  intro base s K hrx hry hrz _ ht₀ _ P hP hG hlx hly rest Q h
   have F' := K.fixed
   have hpre : Proof.Ecdsa.PPC64LE.Window.BrainpoolP512r1.MPre base s P (dk brainpoolp512r1 s₀) :=
     ⟨K.ws, ⟨F'.ap, F'.b3p, F'.zero, F'.onep⟩,

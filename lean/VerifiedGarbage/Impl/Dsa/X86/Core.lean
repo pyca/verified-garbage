@@ -57,11 +57,12 @@ def loadPower2 (n len expLen : Nat) (modulus : Field) (a e a2 e2 : Pointer) : Pr
   .seq (loadPower n len expLen modulus a e)
     (.seq (load n len (slot n 7) a2) (load n expLen (Pow.exp2 n) e2))
 
-/-- `a^e · a2^e2 mod m`, in one pass over both exponents (`Pow.core2`). -/
+/-- `a^e · a2^e2 mod m`, in one pass over both exponents, by a call of the
+width's function (`Pow.call2`). -/
 def power2 (len expLen : Nat) (modulus : Field) (a e a2 e2 : Pointer) (output : Nat) : Prog isa :=
   let n := (len + 7) / 8
   .seq (loadPower2 n len expLen modulus a e a2 e2)
-    (.seq (Pow.core2 n ((expLen + 3) / 4)) (store len output))
+    (.seq (Pow.call2 n ((expLen + 3) / 4)) (store len output))
 
 /-- `a b mod m` by a call of the width's shared product (`Arith.mulCall`). -/
 def productMod (len : Nat) (modulus : Field) (a b : Pointer) (output : Nat) : Prog isa :=

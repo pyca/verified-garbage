@@ -7,6 +7,7 @@ public import VerifiedGarbage.Proof.Ed448.Comb
 public import VerifiedGarbage.Proof.Ed448.Group.Projective
 import VerifiedGarbage.Proof.Ed448.PPC64LE.BaseInit
 import VerifiedGarbage.Proof.Framework.PPC64LE.Call
+import VerifiedGarbage.Proof.Framework.PPC64LE.CallOf
 public import VerifiedGarbage.Proof.Framework.PPC64LE.Exec
 import VerifiedGarbage.Proof.Framework.Range
 import VerifiedGarbage.Proof.Framework.Offset
@@ -26,8 +27,10 @@ The base-point multiplication of `Impl/Ed448/PPC64LE/ScalarBase.lean`
   `Proof.Ed448.double` (`dbl_vals`) and of RFC 8032's addition with `Z₂ = 1`
   (`add_vals`, `addAffine_eq`). Each is a function the loop calls
   (`call_ops`): it starts with the link register and `r0`, `r11` and `r12`
-  unknown, which X448's operations never read, and returns with the slots
-  updated, having written only the registers of `work` and the field area.
+  unknown, which X448's operations never read, keeps the return address in
+  `r12` around its products, calls of `vg_x448_mul_core`, and returns with
+  the slots updated, having written only the registers of `work` and the
+  field area.
 * `tabBuild` stores the sixteen entries of `Impl/Ed448/Comb.lean` at
   `CTAB` with `constField` (`tabBuild_ok`), entry `i`'s `x` at
   `CTAB + 112 i` and its `y` 56 bytes on (`TabOk`).
@@ -63,10 +66,11 @@ def toF : COp → FOp
   | .add o x y => .add o x y
   | .sub o x y => .sub o x y
 
-theorem opsProg_eq : ∀ ops : List COp, opsProg ops = opsCode (ops.map toF) (.block [])
+theorem opsProg_eq : ∀ ops : List COp,
+    opsProg ops = opsCodeW Impl.X448.PPC64LE.mulC (ops.map toF) (.block [])
   | [] => rfl
   | op :: ops => by
-    rw [opsProg, List.map_cons, opsCode, opsProg_eq ops]
+    rw [opsProg, List.map_cons, opsCodeW, opsProg_eq ops]
     cases op <;> rfl
 
 /-- RFC 8032's addition of `p` and `(x : y : 1)`, with `A = Z₁`. -/
@@ -122,44 +126,43 @@ theorem add_vals (v : Nat → Fe) (hd : v DK = Spec.Ed448.d) :
 
 /-! ## The calls -/
 
-theorem op_noCalls (op : FOp) : op.code.noCalls = true := by cases op <;> rfl
-
-theorem ops_noCalls : ∀ ops : List FOp, (opsCode ops (.block [] : Prog isa)).noCalls = true
-  | [] => rfl
-  | op :: ops => by
-    show (op.code.noCalls && (opsCode ops (.block [] : Prog isa)).noCalls) = true
-    rw [op_noCalls, ops_noCalls ops]; rfl
-
 section
 variable {b : Addr}
 
-/-- A function of field operations, called: from the slots `qs` holding `v`,
-it returns with the slots `outsQ ops qs` holding `runOps ops v`, having
-written only the registers of `work` and the field area. -/
+/-- A function of field operations, called (`lrKept`): from the slots `qs`
+holding `v`, it returns with the slots `outsQ ops qs` holding `runOps ops v`,
+having written only the registers of `work` and the field area. Its products
+are calls of `vg_x448_mul_core` (`mulC`), which change the link register but
+give `r12` back, and its other operations do not write `r12`: so the return
+address waits in `r12` from its `mflr` to its `mtlr`. -/
 theorem call_ops {name : String} {ops : List FOp} {qs : List Nat} {v : Nat → Fe}
-    (hok : opsOk ops qs = true)
-    (hlr : (instrs (opsCode ops (.block []) : Prog isa)).all (fun i => !i.writesLr) = true)
-    {s : State} (hc : Ctx b s) (hS : SlotsOk s.mem b qs v) {Q : State → Prop}
+    (hok : opsOk ops qs = true) {s : State} (hc : Ctx b s) (hS : SlotsOk s.mem b qs v) {Q : State → Prop}
     (k : ∀ s', Stp b s s' → SlotsOk s'.mem b (outsQ ops qs) (runOps ops v) → Q s') :
-    WP isa (.call name (opsCode ops (.block []))) s Q := by
-  obtain hcE : Ctx b s.callEntry :=
-    ⟨by rw [State.callEntry_gpr s (by decide)]; exact hc.r6, by rw [State.callEntry_wr]; exact hc.wr⟩
-  obtain C0 : Cur b s.callEntry (s.callEntry.gpr .r0) (s.callEntry.gpr .r12) qs v s.callEntry :=
-    ⟨hcE, Stp.refl _ _, rfl, rfl, by rw [State.callEntry_mem]; exact hS⟩
-  obtain ⟨tr, s3, he, h3⟩ := ops_ok (k := .block [])
-    (Q := Cur b s.callEntry (s.callEntry.gpr .r0) (s.callEntry.gpr .r12) (outsQ ops qs) (runOps ops v))
-    ops qs v _ hok C0 fun s' h => WP.block_nil h
-  obtain hl3 : s3.lr = s.callEntry.lr := Exec.lr he (ops_noCalls ops) hlr
-  obtain hret : isa.ret s.callEntry s3 = some s3 := by
-    simp only [isa, ret]
-    exact ite_eq_left_of_eq_true _ _ (eq_true hl3)
-  refine ⟨_, s3, Exec.call (call_callEntry s) he hret, k s3 ⟨⟨fun r hr => ?_, ?_, ?_, ?_⟩, ?_⟩ h3.slots⟩
-  · rw [h3.stp.rest.gpr r hr,
+    WP isa (.call name (lrKept (opsCodeW Impl.X448.PPC64LE.mulC ops (.block [])))) s Q := by
+  refine WP.callOf ?_
+  unfold lrKept
+  refine WP.seq (WP.cons exec_mflr (WP.block_nil ?_))
+  generalize hs1 : s.callEntry.write .r12 s.callEntry.lr = s1
+  obtain u1 : Upd s.callEntry s1 .r12 s.callEntry.lr := hs1 ▸ Upd.write _ _ _
+  obtain hc1 : Ctx b s1 :=
+    ⟨by rw [u1.other _ (by decide), State.callEntry_gpr s (by decide)]; exact hc.r6,
+      by rw [u1.wr, State.callEntry_wr]; exact hc.wr⟩
+  obtain C0 : Cur b s1 (s1.gpr .r0) (s1.gpr .r12) qs v s1 :=
+    ⟨hc1, Stp.refl _ _, rfl, rfl, by rw [u1.mem, State.callEntry_mem]; exact hS⟩
+  refine WP.seq (ops_okW (by decide) mulCur_mulC ops qs v s1 hok C0 fun s3 h3 => WP.block_nil ?_)
+  refine WP.cons exec_mtlr (WP.block_nil ⟨by show s3.gpr .r12 = _; rw [h3.r12, u1.gpr],
+    k _ ⟨⟨fun r hr => ?_, ?_, ?_, ?_⟩, ?_⟩ h3.slots⟩)
+  · show s3.gpr r = s.gpr r
+    rw [h3.stp.rest.gpr r hr, u1.other _ (fun e => hr (by rw [e]; decide)),
       State.callEntry_gpr s fun hl => hr ((by decide : ∀ x ∈ linkRegs, x ∈ work) r hl)]
-  · rw [h3.stp.rest.rd, State.callEntry_rd]
-  · rw [h3.stp.rest.wr, State.callEntry_wr]
-  · rw [h3.stp.rest.sp, State.callEntry_sp]
-  · have := h3.stp.frame; rwa [State.callEntry_mem] at this
+  · show s3.rd = s.rd
+    rw [h3.stp.rest.rd, u1.rd, State.callEntry_rd]
+  · show s3.wr = s.wr
+    rw [h3.stp.rest.wr, u1.wr, State.callEntry_wr]
+  · show s3.sp = s.sp
+    rw [h3.stp.rest.sp, u1.sp, State.callEntry_sp]
+  · show Frame [FA b] s.mem s3.mem
+    have := h3.stp.frame; rwa [u1.mem, State.callEntry_mem] at this
 
 end
 
@@ -524,14 +527,6 @@ theorem sel_x {m : Mem} {d : Nat} (hd : d < 16) (htab : TabOk b m)
 
 end
 
-theorem dbl_lr : (instrs (opsCode (combDblOps.map toF) (.block []) : Prog isa)).all
-    (fun i => !i.writesLr) = true := by
-  rw [← Code.allInstrs_eq]; decide +kernel
-
-theorem add_lr : (instrs (opsCode (combAddOps.map toF) (.block []) : Prog isa)).all
-    (fun i => !i.writesLr) = true := by
-  rw [← Code.allInstrs_eq]; decide +kernel
-
 /-! ## The loop -/
 
 /-- The registers the loop writes: X448's and the counter `r3`. -/
@@ -594,7 +589,7 @@ theorem step_ok {k : Nat} {s0 : State} (hfx : Fixed b k s0) {t : Nat} (ht : t < 
     h.stp.trans ⟨u1.rest (by decide), by rw [u1.mem]; exact Frame.refl _ _⟩
   obtain hc1 : Ctx b s1 := hc.of_rest (u1.rest (ws := [.r3]) (by decide)) (by decide)
   rw [opsProg_eq, opsProg_eq]
-  refine WP.seq (call_ops (v := FS s1.mem b) dbl_ok dbl_lr hc1 (fun _ _ => rfl) fun s2 st2 sl2 => ?_)
+  refine WP.seq (call_ops (v := FS s1.mem b) dbl_ok hc1 (fun _ _ => rfl) fun s2 st2 sl2 => ?_)
   obtain hst2 : CStp b s0 s2 := hst1.trans (CStp.of_stp st2)
   obtain hc2 : Ctx b s2 := hc1.of_rest st2.rest (by decide)
   obtain e2 : s2.gpr .r3 = BitVec.ofNat 64 t := by rw [st2.rest.gpr _ (by decide), e1]
@@ -627,7 +622,7 @@ theorem step_ok {k : Nat} {s0 : State} (hfx : Fixed b k s0) {t : Nat} (ht : t < 
   obtain d4 : FS s4.mem b DK = Spec.Ed448.d := by
     rw [keep DK (by decide), sl2 DK (dbl_sub DK (by decide)), (dbl_vals _).2, u1.mem]
     exact h.d
-  refine call_ops (v := FS s4.mem b) add_ok add_lr hc4 (fun _ _ => rfl) fun s5 st5 sl5 => ?_
+  refine call_ops (v := FS s4.mem b) add_ok hc4 (fun _ _ => rfl) fun s5 st5 sl5 => ?_
   obtain p5 : ptOf (FS s5.mem b) = ptOf (runOps (combAddOps.map toF) (FS s4.mem b)) := by
     simp only [ptOf]
     rw [sl5 RX (by decide), sl5 RY (by decide), sl5 RZ (by decide)]

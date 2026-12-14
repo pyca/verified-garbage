@@ -32,5 +32,6 @@ materialize_value Impl.TripleDes.X86_64.blockStore
 materialize_code Impl.TripleDes.X86_64.encryptBlock
 materialize_code Impl.TripleDes.X86_64.decryptBlock
 materialize_code Impl.TripleDes.X86_64.Key.expandKey
+materialize_code Impl.TripleDes.X86_64.Key.expandKeyCall
 
 end VG

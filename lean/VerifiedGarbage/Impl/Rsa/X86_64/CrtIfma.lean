@@ -607,10 +607,21 @@ def arrSel (p : Nat) : List (Nat × Nat) → Prog isa
   | (j, o) :: ps => .seq (.block [.alu .cmp .r8 (.imm (BitVec.ofNat 32 (ps.length + 1)))])
       (.ite .e (.block (arrPtrs l p j o)) (arrSel p ps))
 
-/-- `arrs` into region `p`, by one `to52` in a loop. -/
-def arrLoop (p : Nat) : Prog isa :=
+/-- The conversion's function, by the words of the modulus. -/
+def to52Name : String :=
+  if l.W = 16 then "vg_ifma_to52_1024" else if l.W = 24 then "vg_ifma_to52_1536"
+  else if l.W = 32 then "vg_ifma_to52_2048" else if l.W = 48 then "vg_ifma_to52_3072"
+  else "vg_ifma_to52_4096"
+
+/-- The conversion into limbs (`to52`), as a function: its code depends only
+on `W` and `R`, so each layout of one-lane `PubIfma` and the layouts here of
+the same `W` and `R` call the same one. -/
+def to52Call : Prog isa := .call (to52Name l) (.block (to52 l))
+
+/-- `arrs` into region `p`, by one `to52` (`cv`, or a call of it) in a loop. -/
+def arrLoop (p : Nat) (cv : Prog isa := .block (to52 l)) : Prog isa :=
   .seq (.block [.mov32 .r8 (.imm 5)])
-    (.loop (.seq (arrSel l p (arrs l)) (.block (to52 l ++ ([.alu .sub .r8 (.imm 1)] : List Instr)))) .ne)
+    (.loop (.seq (arrSel l p (arrs l)) (.seq cv (.block [.alu .sub .r8 (.imm 1)]))) .ne)
 
 /-- `k₀` (the low 52 bits of the inverse) in each quadword of `oK0`, `r11`
 the region (`r12` holds `2⁵² - 1`). -/
@@ -657,8 +668,8 @@ def recode (p : Nat) : List (Prog isa) :=
 /-- A prime's region (`p` 0 or 1): the modulus, `2^(104 S - 64 W) mod X`,
 `x R_X` as `X`, `R_X` as `Y`, the last multiplier, `k₀`, the padded
 exponent and, with windows of more than 4 bits, its digits. -/
-def region (p slotPtr slotLen : Nat) : List (Prog isa) :=
-  k1 l ++ [arrLoop l p] ++
+def region (p slotPtr slotLen : Nat) (cv : Prog isa := .block (to52 l)) : List (Prog isa) :=
+  k1 l ++ [arrLoop l p cv] ++
     [.block (k0St l p), .block (eZero l)] ++
     (if p = 0 then [] else [.block (finOne l)]) ++ eCopy l slotPtr slotLen ++ (if l.w = 4 then [] else recode l p)
 
@@ -834,6 +845,17 @@ def ifma (am : Prog isa := ammMul l) (ac : Prog isa := ammCore l) : List (Prog i
   [.block [.mov .rbx (.mem (hdr sIfma))], vec l am ac] ++
   result l 1 ++ [.block [leave, enterP]] ++ result l 0 ++ [.block [leave]]
 
+/-- `ifma` with its conversions into limbs by `cv` (`to52Call`), and the
+first block of `p`'s result (lane 0) by `r0` of it (a call of it): with the
+calls inlined, `ifma`. -/
+def ifmaC (am ac cv : Prog isa) (r0 : Prog isa → Prog isa) : List (Prog isa) :=
+  [.block (([.mov .rdx (.mem (hdr sWsQ))] : List Instr) ++ wsEndT ++ ([.mov .rdx (.mem (hdr sWsP)), .store (ws .rdx sIfma) .rax,
+      .mov .rdx (.mem (hdr sWsQ)), .store (ws .rdx sIfma) .rax, enterP] : List Instr))] ++
+  region l 0 sDp sPlen cv ++ [.block [leave, enterQ]] ++ region l 1 sDq sQlen cv ++
+  [.block [.mov .rbx (.mem (hdr sIfma))], vec l am ac] ++
+  result l 1 ++ [.block [leave, enterP]] ++ (match result l 0 with | b :: r => r0 b :: r | [] => []) ++
+  [.block [leave]]
+
 /-! ## With the key's precomputed values
 
 `vg_rsa_private_crt_ifma_precomputed` (`mainP`) copies each prime's `R_X²
@@ -908,10 +930,16 @@ def anySizes : Prog isa :=
 /-- The complete conversion, exponentiation and result for a large key. -/
 def widePhase (_name : String) (l : Lay) : Prog isa := seqs (ifma l)
 
+/-- The first block of `p`'s result (`result`), by a call of FFDH's for
+the 2048-bit group, whose code it is where `W = 32` and `R = 10` (`lay4096`'s
+primes). -/
+def resultCall (l : Lay) (b : Prog isa) : Prog isa :=
+  if l.W = 32 then .call "vg_ffdh_ifma_to64_2048" b else b
+
 /-- Share each large-key phase between the IFMA implementations, and its
-multiplications. -/
+multiplications and conversions. -/
 def wideCall (name : String) (l : Lay) : Prog isa :=
-  .call name (seqs (ifma l (.call (name ++ "_amm") (ammMul l))))
+  .call name (seqs (ifmaC l (.call (name ++ "_amm") (ammMul l)) (ammCore l) (to52Call l) (resultCall l)))
 
 /-- `ammMul` and `ammCore`, by calls of functions named after the layout: they use no stack, so that
 calls of them run as their code inlined would. -/
@@ -920,7 +948,8 @@ def ammCoreCall (name : String) (l : Lay) : Prog isa := .call ("vg_rsa_amm_core_
 
 /-- The 2048-bit phase of a layout, its multiplications by calls. -/
 def twoCall (l : Lay) : Prog isa :=
-  if l.z then seqs (ifma l (ammCall "ifma512" l) (ammCoreCall "ifma512" l)) else seqs (ifma l (ammCall "ifma" l))
+  if l.z then seqs (ifma l (ammCall "ifma512" l) (ammCoreCall "ifma512" l))
+  else seqs (ifmaC l (ammCall "ifma" l) (ammCore l) (to52Call l) id)
 
 /-- The exponentiations of keys of other sizes, shared by the IFMA implementations. -/
 def restCall (c : Prog isa) : Prog isa := .call "vg_rsa_crt_ifma_rest" c

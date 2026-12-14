@@ -765,202 +765,6 @@ theorem sqnD_ok {n : Nat} (hD : D ∈ qs) (hn : 2 ≤ n) (hn' : n ≤ 255) {s : 
 
 theorem sqnD_lrSafe : lrSafe sqnD = true := by decide
 
-/-- `[x]` squared `n` times into `[D]` by a call of `vg_x25519_fe51_sqn`, the slots then `qs'` with the
-elements `w`. A call changes `r0` and `r12`. -/
-theorem chainSqnC {x n : Nat} {qs' : List Nat} {w : Nat → Fe} (hx : x ∈ qs) (hT : ∀ q ∈ qs, q ≠ T)
-    (hn : 2 ≤ n) (hn' : n ≤ 255) (hqs : ∀ q ∈ qs', q ∈ D :: qs)
-    (hw : ∀ q ∈ qs', upd v D (VG.Proof.X25519.sqn (v x) n) q = w q) {s : State} (h : Cur b s0 a c qs v s) :
-    WP isa (sqnC x n) s fun s' => ∃ a' c', Cur b s0 a' c' qs' w s' := by
-  unfold sqnC
-  refine WP.seq ?_
-  rw [WP.block_append_iff]
-  refine WP.mono (h.copy (o := D) (by decide) hx) fun s1 h1 => ?_
-  refine wp_li (imm := n - 1) (by omega_using [hn']) fun s2 u2 => ?_
-  have hc2 : Ctx b s2 := h1.ctx.of_rest (u2.rest (ws := [.r4]) (by decide)) (by decide)
-  refine sd0_ok hc2 (d := CNT) (by decide) (by decide) fun s3 u3 => WP.block_nil ?_
-  have hf3 : Frame [⟨b + BitVec.ofNat 64 CNT, 8⟩] s2.mem s3.mem := by
-    rw [u3.mem]
-    exact (Frame.refl _ _).writeW (List.mem_singleton_self _) _ (Region.contains_self _ _)
-  have hr3 : Rest [.r4] s1 s3 := (u2.rest (by decide)).trans ⟨fun r _ => by rw [u3.gpr], u3.rd, u3.wr, u3.sp⟩
-  have hf3' : Frame [⟨b + BitVec.ofNat 64 CNT, 8⟩] s1.mem s3.mem := by rw [← u2.mem]; exact hf3
-  have hS3 : SlotsOk s3.mem b (D :: qs) (upd v D (v x)) := fun q hq => by
-    obtain ⟨sq, tq, fq⟩ := h1.slots q hq
-    have hqT : q ≠ T := by
-      rcases List.mem_cons.mp hq with rfl | hq'
-      · decide
-      · exact hT q hq'
-    have l1 := isSlot_le sq
-    have l3 := isSlot_sep (show isSlot T = true by decide) sq hqT
-    have e : ∀ k < 5, lw s3.mem b q k = lw s1.mem b q k := fun k hk =>
-      dw_frame hf3' fun r hr => by
-        rw [List.mem_singleton.mp hr]
-        exact Offset.disjoint _ (by simp only [CNT, T] at l3 ⊢; omega_using [l3, hk])
-          (by omega_using [l1, hk]) (by simp only [CNT, T]; omega_using [])
-    exact ⟨sq, fun k hk => by rw [e k hk]; exact tq k hk, by rw [FS, V5, val5_congr e]; exact fq⟩
-  have h3 : Cur b s0 a c (D :: qs) (upd v D (v x)) s3 :=
-    ⟨h1.ctx.of_rest hr3 (by decide),
-      h1.stp.trans ⟨hr3.mono (by decide), hf3'.sub fun r hr => ⟨_, List.mem_singleton_self _, by
-        rw [List.mem_singleton.mp hr]; exact Offset.sub _ (by simp only [CNT, T]; omega_using [])
-          (by simp only [CNT, T]; omega_using [])⟩⟩,
-      by rw [hr3.gpr _ (by decide), h1.r0], by rw [hr3.gpr _ (by decide), h1.r12], hS3⟩
-  have hcnt : s3.mem.readW (b + BitVec.ofNat 64 CNT) 64 = BitVec.ofNat 64 (n - 1) := by
-    rw [u3.mem, Mem.readW_writeW_self64, u2.gpr]
-  refine WP.callSafe sqnD_lrSafe ?_
-  have hce : Cur b s0 (s3.callEntry.gpr .r0) (s3.callEntry.gpr .r12) (D :: qs) (upd v D (v x)) s3.callEntry :=
-    ⟨⟨by rw [State.callEntry_gpr _ (by decide)]; exact h3.ctx.r6, by rw [State.callEntry_wr]; exact h3.ctx.wr⟩,
-      h3.stp.trans ⟨(⟨fun r hr => State.callEntry_gpr _ (by revert hr; cases r <;> decide), rfl, rfl, rfl⟩ :
-        Rest work s3 s3.callEntry), by rw [State.callEntry_mem]; exact Frame.refl _ _⟩,
-      rfl, rfl, by rw [State.callEntry_mem]; exact h3.slots⟩
-  refine WP.mono (sqnD_ok (by simp) hn hn' hce (by rw [State.callEntry_mem]; exact hcnt))
-    fun t ⟨c', ht⟩ => ⟨_, c', ht.congr (fun q hq => List.mem_cons_of_mem _ (hqs q hq)) fun q hq => ?_⟩
-  rw [← hw q hq, upd_self]
-  by_cases hqD : q = D
-  · subst hqD; rw [upd_self, upd_self]
-  · rw [upd_of_ne _ _ hqD, upd_of_ne _ _ hqD, upd_of_ne _ _ hqD]
-/-- The chain's slots: `z` at `Z2`, `x2` at `X2` and `t0`–`t3` at `A`–`D`. -/
-def cv (z x2 t0 t1 t2 t3 : Fe) (q : Nat) : Fe :=
-  if q = Z2 then z else if q = X2 then x2 else if q = A then t0 else if q = B then t1 else if q = C then t2
-  else t3
-
-/-- The slots of the inversion. -/
-def IQ : List Nat := [Z2, R, X2]
-
-/-- **The inversion**: `[R] = [Z2]^(p-2)` by ref10's chain (`VG.Proof.X25519.invert`). -/
-theorem invert_ok {a : BitVec 64} {v : Nat → Fe} {s : State} (hc : Ctx b s)
-    (hS : SlotsOk s.mem b [Z2, X2] v) (h0 : s.gpr .r0 = a) :
-    WP isa Impl.X25519.PPC64LE.Fe51.invert s fun s' => Stp b s s' ∧ Ctx b s' ∧
-      SlotsOk s'.mem b IQ (upd v R (VG.Proof.X25519.pw (v Z2) (P - 2))) := by
-  let z := v Z2
-  let x2 := v X2
-  have h : Cur b s a (s.gpr .r12) [Z2, X2] (cv z x2 0 0 0 0) s :=
-    ⟨hc, Stp.refl _ _, h0, rfl, hS.congr fun q hq => by
-      simp only [List.mem_cons, List.not_mem_nil, or_false] at hq
-      rcases hq with rfl | rfl <;> rfl⟩
-  unfold Impl.X25519.PPC64LE.Fe51.invert
-  let t0 := z * z
-  refine WP.seq (WP.mono (chainSqr (o := A) (x := Z2) (qs' := [A, Z2, X2]) (w := cv z x2 t0 0 0 0)
-    (by decide) (by decide) (by decide) (by
-      intro q hq; simp only [List.mem_cons, List.not_mem_nil, or_false] at hq
-      rcases hq with rfl | rfl | rfl <;> rfl) h) fun s1 h1 => ?_)
-  let t1a := t0 * t0
-  refine WP.seq (WP.mono (chainSqr (o := B) (x := A) (qs' := [B, A, Z2, X2]) (w := cv z x2 t0 t1a 0 0)
-    (by decide) (by decide) (by decide) (by
-      intro q hq; simp only [List.mem_cons, List.not_mem_nil, or_false] at hq
-      rcases hq with rfl | rfl | rfl | rfl <;> rfl) h1) fun s2 h2 => ?_)
-  let t1b := t1a * t1a
-  refine WP.seq (WP.mono (chainSqr (o := B) (x := B) (qs' := [B, A, Z2, X2]) (w := cv z x2 t0 t1b 0 0)
-    (by decide) (by decide) (by decide) (by
-      intro q hq; simp only [List.mem_cons, List.not_mem_nil, or_false] at hq
-      rcases hq with rfl | rfl | rfl | rfl <;> rfl) h2) fun s3 h3 => ?_)
-  let t1c := z * t1b
-  refine WP.seq (WP.mono (chainMul (o := B) (x := Z2) (y := B) (qs' := [B, A, Z2, X2]) (w := cv z x2 t0 t1c 0 0)
-    (by decide) (by decide) (by decide) (by decide) (by
-      intro q hq; simp only [List.mem_cons, List.not_mem_nil, or_false] at hq
-      rcases hq with rfl | rfl | rfl | rfl <;> rfl) h3) fun s4 h4 => ?_)
-  let t0' := t0 * t1c
-  refine WP.seq (WP.mono (chainMul (o := A) (x := A) (y := B) (qs' := [B, A, Z2, X2]) (w := cv z x2 t0' t1c 0 0)
-    (by decide) (by decide) (by decide) (by decide) (by
-      intro q hq; simp only [List.mem_cons, List.not_mem_nil, or_false] at hq
-      rcases hq with rfl | rfl | rfl | rfl <;> rfl) h4) fun s5 h5 => ?_)
-  let t2a := t0' * t0'
-  refine WP.seq (WP.mono (chainSqr (o := C) (x := A) (qs' := [C, B, A, Z2, X2]) (w := cv z x2 t0' t1c t2a 0)
-    (by decide) (by decide) (by decide) (by
-      intro q hq; simp only [List.mem_cons, List.not_mem_nil, or_false] at hq
-      rcases hq with rfl | rfl | rfl | rfl | rfl <;> rfl) h5) fun s6 h6 => ?_)
-  let t1d := t1c * t2a
-  refine WP.seq (WP.mono (chainMul (o := B) (x := B) (y := C) (qs' := [C, B, A, Z2, X2]) (w := cv z x2 t0' t1d t2a 0)
-    (by decide) (by decide) (by decide) (by decide) (by
-      intro q hq; simp only [List.mem_cons, List.not_mem_nil, or_false] at hq
-      rcases hq with rfl | rfl | rfl | rfl | rfl <;> rfl) h6) fun s7 h7 => ?_)
-  let t2b := VG.Proof.X25519.sqn t1d 5
-  refine WP.seq (WP.mono (chainSqnC (x := B) (n := 5) (qs' := [D, C, B, A, Z2, X2]) (w := cv z x2 t0' t1d t2a t2b)
-    (by decide) (by decide) (by decide) (by decide) (by decide) (by
-      intro q hq; simp only [List.mem_cons, List.not_mem_nil, or_false] at hq
-      rcases hq with rfl | rfl | rfl | rfl | rfl | rfl <;> rfl) h7) fun s8 ⟨_, _, h8⟩ => ?_)
-  let t1e := t2b * t1d
-  refine WP.seq (WP.mono (chainMul (o := B) (x := D) (y := B) (qs' := [D, C, B, A, Z2, X2]) (w := cv z x2 t0' t1e t2a t2b)
-    (by decide) (by decide) (by decide) (by decide) (by
-      intro q hq; simp only [List.mem_cons, List.not_mem_nil, or_false] at hq
-      rcases hq with rfl | rfl | rfl | rfl | rfl | rfl <;> rfl) h8) fun s9 h9 => ?_)
-  let t2c := VG.Proof.X25519.sqn t1e 10
-  refine WP.seq (WP.mono (chainSqnC (x := B) (n := 10) (qs' := [D, C, B, A, Z2, X2]) (w := cv z x2 t0' t1e t2a t2c)
-    (by decide) (by decide) (by decide) (by decide) (by decide) (by
-      intro q hq; simp only [List.mem_cons, List.not_mem_nil, or_false] at hq
-      rcases hq with rfl | rfl | rfl | rfl | rfl | rfl <;> rfl) h9) fun s10 ⟨_, _, h10⟩ => ?_)
-  let t2d := t2c * t1e
-  refine WP.seq (WP.mono (chainMul (o := C) (x := D) (y := B) (qs' := [D, C, B, A, Z2, X2]) (w := cv z x2 t0' t1e t2d t2c)
-    (by decide) (by decide) (by decide) (by decide) (by
-      intro q hq; simp only [List.mem_cons, List.not_mem_nil, or_false] at hq
-      rcases hq with rfl | rfl | rfl | rfl | rfl | rfl <;> rfl) h10) fun s11 h11 => ?_)
-  let t3a := VG.Proof.X25519.sqn t2d 20
-  refine WP.seq (WP.mono (chainSqnC (x := C) (n := 20) (qs' := [D, C, B, A, Z2, X2]) (w := cv z x2 t0' t1e t2d t3a)
-    (by decide) (by decide) (by decide) (by decide) (by decide) (by
-      intro q hq; simp only [List.mem_cons, List.not_mem_nil, or_false] at hq
-      rcases hq with rfl | rfl | rfl | rfl | rfl | rfl <;> rfl) h11) fun s12 ⟨_, _, h12⟩ => ?_)
-  let t2e := t3a * t2d
-  refine WP.seq (WP.mono (chainMul (o := C) (x := D) (y := C) (qs' := [D, C, B, A, Z2, X2]) (w := cv z x2 t0' t1e t2e t3a)
-    (by decide) (by decide) (by decide) (by decide) (by
-      intro q hq; simp only [List.mem_cons, List.not_mem_nil, or_false] at hq
-      rcases hq with rfl | rfl | rfl | rfl | rfl | rfl <;> rfl) h12) fun s13 h13 => ?_)
-  let t2f := VG.Proof.X25519.sqn t2e 10
-  refine WP.seq (WP.mono (chainSqnC (x := C) (n := 10) (qs' := [D, C, B, A, Z2, X2]) (w := cv z x2 t0' t1e t2e t2f)
-    (by decide) (by decide) (by decide) (by decide) (by decide) (by
-      intro q hq; simp only [List.mem_cons, List.not_mem_nil, or_false] at hq
-      rcases hq with rfl | rfl | rfl | rfl | rfl | rfl <;> rfl) h13) fun s14 ⟨_, _, h14⟩ => ?_)
-  let t1f := t2f * t1e
-  refine WP.seq (WP.mono (chainMul (o := B) (x := D) (y := B) (qs' := [D, C, B, A, Z2, X2]) (w := cv z x2 t0' t1f t2e t2f)
-    (by decide) (by decide) (by decide) (by decide) (by
-      intro q hq; simp only [List.mem_cons, List.not_mem_nil, or_false] at hq
-      rcases hq with rfl | rfl | rfl | rfl | rfl | rfl <;> rfl) h14) fun s15 h15 => ?_)
-  let t2g := VG.Proof.X25519.sqn t1f 50
-  refine WP.seq (WP.mono (chainSqnC (x := B) (n := 50) (qs' := [D, C, B, A, Z2, X2]) (w := cv z x2 t0' t1f t2e t2g)
-    (by decide) (by decide) (by decide) (by decide) (by decide) (by
-      intro q hq; simp only [List.mem_cons, List.not_mem_nil, or_false] at hq
-      rcases hq with rfl | rfl | rfl | rfl | rfl | rfl <;> rfl) h15) fun s16 ⟨_, _, h16⟩ => ?_)
-  let t2h := t2g * t1f
-  refine WP.seq (WP.mono (chainMul (o := C) (x := D) (y := B) (qs' := [D, C, B, A, Z2, X2]) (w := cv z x2 t0' t1f t2h t2g)
-    (by decide) (by decide) (by decide) (by decide) (by
-      intro q hq; simp only [List.mem_cons, List.not_mem_nil, or_false] at hq
-      rcases hq with rfl | rfl | rfl | rfl | rfl | rfl <;> rfl) h16) fun s17 h17 => ?_)
-  let t3b := VG.Proof.X25519.sqn t2h 100
-  refine WP.seq (WP.mono (chainSqnC (x := C) (n := 100) (qs' := [D, C, B, A, Z2, X2]) (w := cv z x2 t0' t1f t2h t3b)
-    (by decide) (by decide) (by decide) (by decide) (by decide) (by
-      intro q hq; simp only [List.mem_cons, List.not_mem_nil, or_false] at hq
-      rcases hq with rfl | rfl | rfl | rfl | rfl | rfl <;> rfl) h17) fun s18 ⟨_, _, h18⟩ => ?_)
-  let t2i := t3b * t2h
-  refine WP.seq (WP.mono (chainMul (o := C) (x := D) (y := C) (qs' := [D, C, B, A, Z2, X2]) (w := cv z x2 t0' t1f t2i t3b)
-    (by decide) (by decide) (by decide) (by decide) (by
-      intro q hq; simp only [List.mem_cons, List.not_mem_nil, or_false] at hq
-      rcases hq with rfl | rfl | rfl | rfl | rfl | rfl <;> rfl) h18) fun s19 h19 => ?_)
-  let t2j := VG.Proof.X25519.sqn t2i 50
-  refine WP.seq (WP.mono (chainSqnC (x := C) (n := 50) (qs' := [D, C, B, A, Z2, X2]) (w := cv z x2 t0' t1f t2i t2j)
-    (by decide) (by decide) (by decide) (by decide) (by decide) (by
-      intro q hq; simp only [List.mem_cons, List.not_mem_nil, or_false] at hq
-      rcases hq with rfl | rfl | rfl | rfl | rfl | rfl <;> rfl) h19) fun s20 ⟨_, _, h20⟩ => ?_)
-  let t1g := t2j * t1f
-  refine WP.seq (WP.mono (chainMul (o := B) (x := D) (y := B) (qs' := [D, C, B, A, Z2, X2]) (w := cv z x2 t0' t1g t2i t2j)
-    (by decide) (by decide) (by decide) (by decide) (by
-      intro q hq; simp only [List.mem_cons, List.not_mem_nil, or_false] at hq
-      rcases hq with rfl | rfl | rfl | rfl | rfl | rfl <;> rfl) h20) fun s21 h21 => ?_)
-  let t1h := VG.Proof.X25519.sqn t1g 5
-  refine WP.seq (WP.mono (chainSqnC (x := B) (n := 5) (qs' := [D, C, B, A, Z2, X2]) (w := cv z x2 t0' t1g t2i t1h)
-    (by decide) (by decide) (by decide) (by decide) (by decide) (by
-      intro q hq; simp only [List.mem_cons, List.not_mem_nil, or_false] at hq
-      rcases hq with rfl | rfl | rfl | rfl | rfl | rfl <;> rfl) h21) fun s22 ⟨_, _, h22⟩ => ?_)
-  have hinv : t1h * t0' = VG.Proof.X25519.pw (v Z2) (P - 2) := by
-    rw [← VG.Proof.X25519.pow_pw, ← VG.Proof.X25519.invert_eq]
-    rfl
-  refine WP.mono (chainMul (o := R) (x := D) (y := A) (qs' := IQ) (w := upd v R (VG.Proof.X25519.pw (v Z2) (P - 2)))
-    (by decide) (by decide) (by decide) (by decide) ?_ h22) fun s' h' =>
-    ⟨h'.stp, h'.ctx, h'.slots⟩
-  intro q hq
-  simp only [IQ, List.mem_cons, List.not_mem_nil, or_false] at hq
-  rcases hq with rfl | rfl | rfl
-  · rw [upd_of_ne _ _ (by decide), upd_of_ne _ _ (by decide)]; rfl
-  · rw [upd_self, upd_self]; exact hinv
-  · rw [upd_of_ne _ _ (by decide), upd_of_ne _ _ (by decide)]; rfl
-
-
 /-- A write apart from the elements' block keeps the elements. -/
 theorem SlotsOk.frame_out {qs : List Nat} {v : Nat → Fe} {m m' : Mem} {rs : List Region}
     (hS : SlotsOk m b qs v) (hf : Frame rs m m') (hd : ∀ r ∈ rs, (FB b).Disjoint r) : SlotsOk m' b qs v :=
@@ -971,11 +775,527 @@ theorem SlotsOk.frame_out {qs : List Nat} {v : Nat → Fe} {m m' : Mem} {rs : Li
       dw_frame hf fun r hr => (hd r hr).sub_left (Offset.sub _ (by omega_using [l1, hk]) (by omega_using [l1, hk]))
     exact ⟨sq, fun k hk => by rw [e k hk]; exact tq k hk, by rw [FS, V5, val5_congr e]; exact fq⟩
 
+/-! ### The chain's loop
+
+Each step reads its byte of `chainWord` from the word at `PRM` (`cw j` before step `j`): `cN j`
+squarings of `[B]` into `[D]` by the call, the product by its multiplier `[cM j]`, and the slot
+`cS j` its result is copied to. -/
+
+/-- Step `j`'s byte. -/
+def cb (j : Nat) : Nat := chainWord / 2 ^ (8 * j) % 256
+
+/-- Step `j`'s multiplier. -/
+def cM (j : Nat) : Nat := 40 * (cb j / 32 % 4) + A
+
+/-- The slot step `j` copies its result to. -/
+def cS (j : Nat) : Nat := 40 * (cb j / 128 % 2) + C
+
+/-- Step `j`'s squarings. -/
+def cN (j : Nat) : Nat := 5 * (cb j % 32)
+
+/-- The word before step `j`. -/
+def cw (j : Nat) : BitVec 64 := BitVec.ofNat 64 (chainWord / 2 ^ (8 * j))
+
+/-- The elements after step `j` from `v`. -/
+def stepV (j : Nat) (v : Nat → Fe) : Nat → Fe :=
+  upd (upd (upd v D (VG.Proof.X25519.sqn (v B) (cN j))) B (VG.Proof.X25519.sqn (v B) (cN j) * v (cM j)))
+    (cS j) (VG.Proof.X25519.sqn (v B) (cN j) * v (cM j))
+
+/-- The elements after the first `j` steps from `v`. -/
+def runV (v : Nat → Fe) : Nat → Nat → Fe
+  | 0 => v
+  | j + 1 => stepV j (runV v j)
+
+/-- The loop's slots. -/
+abbrev CQ : List Nat := [B, C, A, Z2, X2]
+
+/-- What the steps read of their bytes. -/
+theorem chain_facts : ∀ j < 8,
+    ((cw j <<< 59 >>> 59) + (cw j <<< 59 >>> 59) <<< 2) - BitVec.ofNat 64 1 = BitVec.ofNat 64 (cN j - 1) ∧
+    ((cw j <<< 57 >>> 62) <<< 3) + (cw j <<< 57 >>> 62) <<< 5 = BitVec.ofNat 64 (40 * (cb j / 32 % 4)) ∧
+    ((cw j <<< 56 >>> 63) <<< 3) + (cw j <<< 56 >>> 63) <<< 5 = BitVec.ofNat 64 (40 * (cb j / 128 % 2)) ∧
+    cw j >>> 8 = cw (j + 1) ∧ (cw (j + 1) != 0) = decide (j + 1 < 8) ∧
+    2 ≤ cN j ∧ cN j ≤ 255 ∧ cM j ∈ CQ ∧ cM j ≠ D ∧ isSlot (cM j) = true ∧ cS j ∈ D :: CQ ∧
+    isSlot (cS j) = true := by
+  decide
+
+theorem cw_zero :
+    ((((BitVec.ofNat 16 (chainWord / 2 ^ 48) ++ (0 : BitVec 16)).signExtend 64 |||
+      (BitVec.ofNat 16 (chainWord / 2 ^ 32)).setWidth 64) <<< 32) |||
+      (BitVec.ofNat 16 (chainWord / 2 ^ 16)).setWidth 64 <<< 16) |||
+      (BitVec.ofNat 16 chainWord).setWidth 64 = cw 0 := by
+  decide
+
+/-- `ld t, off(n)`. -/
+theorem wp_ldP {is : List Instr} {s : State} {Q : State → Prop} {t n : Reg} {off : Nat} {a : Addr}
+    (hn : n ≠ .r0) (ho : off < 2 ^ 15 ∧ off % 4 = 0) (ha : s.gpr n + BitVec.ofNat 64 off = a)
+    (hin : InRegions (s.rd ++ s.wr) a 8)
+    (k : ∀ s', Upd s s' t (s.mem.readW a 64) → WP isa (.block is) s' Q) :
+    WP isa (.block (.load .d t n off :: is)) s Q := by
+  subst ha
+  exact WP.cons (exec_load_d hn ho hin) (k _ (Upd.write _ _ _))
+
+/-- `std t, off(n)`. -/
+theorem wp_stdP {is : List Instr} {s : State} {Q : State → Prop} {t n : Reg} {off : Nat} {a : Addr}
+    (hn : n ≠ .r0) (ho : off < 2 ^ 15 ∧ off % 4 = 0) (ha : s.gpr n + BitVec.ofNat 64 off = a)
+    (hout : InRegions s.wr a 8)
+    (k : ∀ s', Mupd s s' (s.mem.writeW a (s.gpr t)) → WP isa (.block is) s' Q) :
+    WP isa (.block (.store .d t n off :: is)) s Q := by
+  subst ha
+  exact WP.cons (exec_store_d hn ho hout) (k _ ⟨rfl, rfl, rfl, rfl, rfl⟩)
+
+/-- `ldVP p rs a` from `p = b + d`: the limbs of `[d + a]` in `rs`. -/
+theorem ldVP_ok {p : Reg} (hp : p ≠ .r0) {rs : Nat → Reg} (hrs : OpRegs rs) (hpr : p ∉ regs5 rs) {d a : Nat}
+    (ha : d + a + 40 ≤ 4096) (ha' : a + 40 ≤ 2 ^ 15) (ha4 : a % 4 = 0) {s : State} (hc : Ctx b s)
+    (hps : s.gpr p = b + BitVec.ofNat 64 d) :
+    WP isa (.block (ldVP p rs a)) s fun s' =>
+      (∀ k < 5, (s'.gpr (rs k)).toNat = lw s.mem b (d + a) k) ∧ Rest (regs5 rs) s s' ∧ s'.mem = s.mem := by
+  rw [show ldVP p rs a = (List.range 5).flatMap fun k => [.load .d (rs k) p (a + 8 * k)] from rfl]
+  refine WP.mono (limbs_ok (rs := rs) (rs' := rs) (tmp := []) (ws := regs5 rs) (val := lw s.mem b (d + a))
+    (val' := lw s.mem b (d + a)) (fun k hk r hr => by
+      simp only [List.mem_cons, List.not_mem_nil, or_false, or_self] at hr; rw [hr]; exact (hrs.2 k hk).1)
+    (fun j hj k hk hjk => by
+      simp only [List.mem_cons, List.not_mem_nil, or_false, or_self, and_self]; exact hrs.1 j hj k hk hjk)
+    fun k hk t hr hm => ?_) fun s' ⟨hv, hr, hm⟩ => ⟨fun k hk => (hv k hk).1, hr, hm⟩
+  have hct : Ctx b t := hc.of_rest hr fun h => by
+    simp only [List.mem_cons, List.not_mem_nil, or_false] at h
+    rcases h with h | h | h | h | h
+    · exact (hrs.2 0 (by decide)).2.1 h.symm
+    · exact (hrs.2 1 (by decide)).2.1 h.symm
+    · exact (hrs.2 2 (by decide)).2.1 h.symm
+    · exact (hrs.2 3 (by decide)).2.1 h.symm
+    · exact (hrs.2 4 (by decide)).2.1 h.symm
+  have hpt : t.gpr p + BitVec.ofNat 64 (a + 8 * k) = b + BitVec.ofNat 64 (d + a + 8 * k) := by
+    rw [hr.gpr _ hpr, hps, BitVec.add_assoc, ← BitVec.ofNat_add, Nat.add_assoc]
+  refine wp_ldP hp ⟨by omega_using [ha', hk], by omega_using [ha4]⟩ hpt (hct.inR (by omega_using [ha, hk]))
+    fun t1 u1 => WP.block_nil ?_
+  have e : (t1.gpr (rs k)).toNat = lw s.mem b (d + a) k := by rw [u1.gpr, hm]; rfl
+  exact ⟨e, e, u1.rest (by simp), u1.mem⟩
+
+/-- `storesP p rs o` to `p = b + d`: the limbs in `rs` at `d + o`. -/
+theorem storesP_ok {p : Reg} (hp : p ≠ .r0) (rs : Nat → Reg) {d o : Nat} (ho : d + o + 40 ≤ 4096)
+    (ho' : o + 40 ≤ 2 ^ 15) (ho4 : o % 4 = 0) {s : State} (hc : Ctx b s)
+    (hps : s.gpr p = b + BitVec.ofNat 64 d) :
+    WP isa (.block (storesP p rs o)) s fun s' =>
+      (∀ k < 5, lw s'.mem b (d + o) k = (s.gpr (rs k)).toNat) ∧
+      Frame [⟨b + BitVec.ofNat 64 (d + o), 40⟩] s.mem s'.mem ∧ Rest [] s s' := by
+  have ha : ∀ k, s.gpr p + BitVec.ofNat 64 (o + k) = b + BitVec.ofNat 64 (d + o + k) := fun k => by
+    rw [hps, BitVec.add_assoc, ← BitVec.ofNat_add, Nat.add_assoc]
+  have ha0 : s.gpr p + BitVec.ofNat 64 o = b + BitVec.ofNat 64 (d + o) := by simpa using ha 0
+  simp only [storesP, List.range_succ, List.range_zero, List.nil_append, List.map_cons, List.map_nil,
+    List.cons_append, Nat.mul_zero, Nat.add_zero, Nat.mul_one, Nat.reduceMul]
+  refine wp_stdP hp ⟨by omega_using [ho'], ho4⟩ ha0 (hc.inW (by omega_using [ho])) fun s1 u1 => ?_
+  refine wp_stdP (a := b + BitVec.ofNat 64 (d + o + 8)) hp ⟨by omega_using [ho'], by omega_using [ho4]⟩ (by rw [u1.gpr]; exact ha 8)
+    (by rw [u1.wr]; exact hc.inW (by omega_using [ho])) fun s2 u2 => ?_
+  refine wp_stdP (a := b + BitVec.ofNat 64 (d + o + 16)) hp ⟨by omega_using [ho'], by omega_using [ho4]⟩ (by rw [u2.gpr, u1.gpr]; exact ha 16)
+    (by rw [u2.wr, u1.wr]; exact hc.inW (by omega_using [ho])) fun s3 u3 => ?_
+  refine wp_stdP (a := b + BitVec.ofNat 64 (d + o + 24)) hp ⟨by omega_using [ho'], by omega_using [ho4]⟩ (by rw [u3.gpr, u2.gpr, u1.gpr]; exact ha 24)
+    (by rw [u3.wr, u2.wr, u1.wr]; exact hc.inW (by omega_using [ho])) fun s4 u4 => ?_
+  refine wp_stdP (a := b + BitVec.ofNat 64 (d + o + 32)) hp ⟨by omega_using [ho'], by omega_using [ho4]⟩
+    (by rw [u4.gpr, u3.gpr, u2.gpr, u1.gpr]; exact ha 32)
+    (by rw [u4.wr, u3.wr, u2.wr, u1.wr]; exact hc.inW (by omega_using [ho])) fun s5 u5 => WP.block_nil ⟨?_, ?_, ?_⟩
+  · have g4 : s4.gpr = s.gpr := by rw [u4.gpr, u3.gpr, u2.gpr, u1.gpr]
+    have g3 : s3.gpr = s.gpr := by rw [u3.gpr, u2.gpr, u1.gpr]
+    have g2 : s2.gpr = s.gpr := by rw [u2.gpr, u1.gpr]
+    have g1 : s1.gpr = s.gpr := u1.gpr
+    have hl : d + o + 40 ≤ 2 ^ 64 := by omega_using [ho]
+    rw [u5.mem, u4.mem, u3.mem, u2.mem, u1.mem, g4, g3, g2, g1]
+    intro k hk
+    have : k = 0 ∨ k = 1 ∨ k = 2 ∨ k = 3 ∨ k = 4 := by omega_using [hk]
+    simp only [lw]
+    rcases this with rfl | rfl | rfl | rfl | rfl <;> simp only [Nat.mul_zero, Nat.add_zero, Nat.mul_one, Nat.reduceMul]
+    · rw [dw_write_other _ _ _ (by omega_using []) (by omega_using [hl]) (by omega_using [hl]),
+        dw_write_other _ _ _ (by omega_using []) (by omega_using [hl]) (by omega_using [hl]),
+        dw_write_other _ _ _ (by omega_using []) (by omega_using [hl]) (by omega_using [hl]),
+        dw_write_other _ _ _ (by omega_using []) (by omega_using [hl]) (by omega_using [hl]), dw_write_self]
+    · rw [dw_write_other _ _ _ (by omega_using []) (by omega_using [hl]) (by omega_using [hl]),
+        dw_write_other _ _ _ (by omega_using []) (by omega_using [hl]) (by omega_using [hl]),
+        dw_write_other _ _ _ (by omega_using []) (by omega_using [hl]) (by omega_using [hl]), dw_write_self]
+    · rw [dw_write_other _ _ _ (by omega_using []) (by omega_using [hl]) (by omega_using [hl]),
+        dw_write_other _ _ _ (by omega_using []) (by omega_using [hl]) (by omega_using [hl]), dw_write_self]
+    · rw [dw_write_other _ _ _ (by omega_using []) (by omega_using [hl]) (by omega_using [hl]), dw_write_self]
+    · rw [dw_write_self]
+  · rw [u5.mem, u4.mem, u3.mem, u2.mem, u1.mem]
+    exact ((((Frame.refl _ _).writeW (List.mem_singleton_self _) _
+      (Offset.contains _ (by omega_using []) (by omega_using []) (by omega_using [ho]))).writeW (List.mem_singleton_self _) _
+      (Offset.contains _ (by omega_using []) (by omega_using []) (by omega_using [ho]))).writeW (List.mem_singleton_self _) _
+      (Offset.contains _ (by omega_using []) (by omega_using []) (by omega_using [ho])) |>.writeW (List.mem_singleton_self _) _
+      (Offset.contains _ (by omega_using []) (by omega_using []) (by omega_using [ho]))).writeW (List.mem_singleton_self _) _
+      (Offset.contains _ (by omega_using []) (by omega_using []) (by omega_using [ho]))
+  · exact ⟨fun r _ => by rw [u5.gpr, u4.gpr, u3.gpr, u2.gpr, u1.gpr], by rw [u5.rd, u4.rd, u3.rd, u2.rd, u1.rd],
+      by rw [u5.wr, u4.wr, u3.wr, u2.wr, u1.wr], by rw [u5.sp, u4.sp, u3.sp, u2.sp, u1.sp]⟩
+
+/-- The word of steps is apart from the elements. -/
+theorem prm_frame {m m' : Mem} (hf : Frame [FB b] m m') :
+    m'.readW (b + BitVec.ofNat 64 PRM) 64 = m.readW (b + BitVec.ofNat 64 PRM) 64 :=
+  hf.readW (Region.contains_self _ _) (fun r hr => by
+    rw [List.mem_singleton.mp hr]
+    exact Offset.disjoint _ (.inr (by simp only [PRM, LRS]; omega_using [])) (by simp only [PRM, LRS]; omega_using [])
+      (by omega_using [])) (by decide)
+
+/-- The squarings of step `j`: `[B]` copied to `[D]`, the count stored, and the call of
+`vg_x25519_fe51_sqn`. -/
+theorem chainSq_ok {j : Nat} (hj : j < 8) {s0 : State} {a c : BitVec 64} {qs : List Nat} {v : Nat → Fe}
+    (hB : B ∈ qs) (hT : ∀ q ∈ qs, q ≠ T) {s : State} (h : Cur b s0 a c qs v s)
+    (hp : s0.mem.readW (b + BitVec.ofNat 64 PRM) 64 = cw j) :
+    WP isa (.seq (.block chainHead) (.call "vg_x25519_fe51_sqn" sqnD)) s fun s' =>
+      ∃ a' c', Cur b s0 a' c' (D :: qs) (upd v D (VG.Proof.X25519.sqn (v B) (cN j))) s' := by
+  obtain ⟨f1, -, -, -, -, fN1, fN2, -⟩ := chain_facts j hj
+  unfold chainHead
+  refine WP.seq ?_
+  rw [WP.block_append_iff]
+  refine WP.mono (h.copy (o := D) (by decide) hB) fun s1 h1 => ?_
+  have hp1 : s1.mem.readW (b + BitVec.ofNat 64 PRM) 64 = cw j := by rw [prm_frame h1.stp.frame, hp]
+  refine ld0_ok h1.ctx (d := PRM) (by decide) (by decide) fun s2 u2 => ?_
+  rw [hp1] at u2
+  refine wp_lsl (by decide) fun s3 u3 => wp_lsr (by decide) fun s4 u4 => wp_lsl (by decide) fun s5 u5 =>
+    wp_add fun s6 u6 => wp_subi (by decide) (by decide) fun s7 u7 => ?_
+  have hr7 : Rest [.r4, .r5, .r7] s1 s7 :=
+    (u2.rest (by decide)).trans ((u3.rest (by decide)).trans ((u4.rest (by decide)).trans
+      ((u5.rest (by decide)).trans ((u6.rest (by decide)).trans (u7.rest (by decide))))))
+  have hm7 : s7.mem = s1.mem := by rw [u7.mem, u6.mem, u5.mem, u4.mem, u3.mem, u2.mem]
+  have e7 : s7.gpr .r5 = BitVec.ofNat 64 (cN j - 1) := by
+    rw [u7.gpr, u6.gpr, u5.other _ (by decide), u5.gpr, u4.gpr, u3.gpr, u2.gpr, f1]
+  have hc7 : Ctx b s7 := h1.ctx.of_rest hr7 (by decide)
+  refine sd0_ok hc7 (d := CNT) (by decide) (by decide) fun s8 u8 => WP.block_nil ?_
+  have hf8 : Frame [⟨b + BitVec.ofNat 64 CNT, 8⟩] s1.mem s8.mem := by
+    rw [u8.mem, hm7]
+    exact (Frame.refl _ _).writeW (List.mem_singleton_self _) _ (Region.contains_self _ _)
+  have hr8 : Rest [.r4, .r5, .r7] s1 s8 := hr7.trans ⟨fun r _ => by rw [u8.gpr], u8.rd, u8.wr, u8.sp⟩
+  have hS8 : SlotsOk s8.mem b (D :: qs) (upd v D (v B)) := fun q hq => by
+    obtain ⟨sq, tq, fq⟩ := h1.slots q hq
+    have hqT : q ≠ T := by
+      rcases List.mem_cons.mp hq with rfl | hq'
+      · decide
+      · exact hT q hq'
+    have l1 := isSlot_le sq
+    have l3 := isSlot_sep (show isSlot T = true by decide) sq hqT
+    have e : ∀ k < 5, lw s8.mem b q k = lw s1.mem b q k := fun k hk =>
+      dw_frame hf8 fun r hr => by
+        rw [List.mem_singleton.mp hr]
+        exact Offset.disjoint _ (by simp only [CNT, T] at l3 ⊢; omega_using [l3, hk])
+          (by omega_using [l1, hk]) (by simp only [CNT, T]; omega_using [])
+    exact ⟨sq, fun k hk => by rw [e k hk]; exact tq k hk, by rw [FS, V5, val5_congr e]; exact fq⟩
+  have h8 : Cur b s0 a c (D :: qs) (upd v D (v B)) s8 :=
+    ⟨h1.ctx.of_rest hr8 (by decide),
+      h1.stp.trans ⟨hr8.mono (by decide), hf8.sub fun r hr => ⟨_, List.mem_singleton_self _, by
+        rw [List.mem_singleton.mp hr]; exact Offset.sub _ (by simp only [CNT, T]; omega_using [])
+          (by simp only [CNT, T]; omega_using [])⟩⟩,
+      by rw [hr8.gpr _ (by decide), h1.r0], by rw [hr8.gpr _ (by decide), h1.r12], hS8⟩
+  have hcnt : s8.mem.readW (b + BitVec.ofNat 64 CNT) 64 = BitVec.ofNat 64 (cN j - 1) := by
+    rw [u8.mem, Mem.readW_writeW_self64, e7]
+  refine WP.callSafe sqnD_lrSafe ?_
+  have hce : Cur b s0 (s8.callEntry.gpr .r0) (s8.callEntry.gpr .r12) (D :: qs) (upd v D (v B)) s8.callEntry :=
+    ⟨⟨by rw [State.callEntry_gpr _ (by decide)]; exact h8.ctx.r6, by rw [State.callEntry_wr]; exact h8.ctx.wr⟩,
+      h8.stp.trans ⟨(⟨fun r hr => State.callEntry_gpr _ (by revert hr; cases r <;> decide), rfl, rfl, rfl⟩ :
+        Rest work s8 s8.callEntry), by rw [State.callEntry_mem]; exact Frame.refl _ _⟩,
+      rfl, rfl, by rw [State.callEntry_mem]; exact h8.slots⟩
+  refine WP.mono (sqnD_ok (by simp) fN1 fN2 hce (by rw [State.callEntry_mem]; exact hcnt))
+    fun t ⟨c', ht⟩ => ⟨_, c', ht.congr (fun q hq => List.mem_cons_of_mem _ hq) fun q _ => ?_⟩
+  by_cases hqD : q = D
+  · subst hqD; rw [upd_self, upd_self, upd_self]
+  · rw [upd_of_ne _ _ hqD, upd_of_ne _ _ hqD, upd_of_ne _ _ hqD]
+
+/-- The product of step `j`: `[B] = [D] · [cM j]`. -/
+theorem chainProd_ok {j : Nat} (hj : j < 8) {s0 : State} {a c : BitVec 64} {qs : List Nat} {v : Nat → Fe}
+    (hD : D ∈ qs) (hM : cM j ∈ qs) {s : State} (h : Cur b s0 a c qs v s)
+    (hp : s0.mem.readW (b + BitVec.ofNat 64 PRM) 64 = cw j) :
+    WP isa (.block chainProd) s fun s' =>
+      Cur b s0 a c (B :: qs) (upd v B (v D * v (cM j))) s' ∧ LoOk b B s' := by
+  obtain ⟨-, f2, -⟩ := chain_facts j hj
+  obtain ⟨sD, tD, fD⟩ := h.slots D hD
+  obtain ⟨sM, tM, fM⟩ := h.slots (cM j) hM
+  have lM := isSlot_le sM
+  have hpS : s.mem.readW (b + BitVec.ofNat 64 PRM) 64 = cw j := by rw [prm_frame h.stp.frame, hp]
+  have hM' : 40 * (cb j / 32 % 4) + A = cM j := rfl
+  have hpre : WP isa (.block ([.load .d .r4 .r6 PRM, .lsl .r11 .r4 57, .lsr .d .r11 .r11 62] ++ ptr40 .r11 ++
+      ldV ra D ++ ldVP .r11 rb A)) s fun s1 => (∀ i < 5, (s1.gpr (ra i)).toNat = lw s.mem b D i) ∧
+        (∀ i < 5, (s1.gpr (rb i)).toNat = lw s.mem b (cM j) i) ∧
+        Rest ([.r4, .r11, .r5] ++ regs5 ra ++ regs5 rb) s s1 ∧ s1.mem = s.mem := by
+    have hptr : WP isa (.block ([.load .d .r4 .r6 PRM, .lsl .r11 .r4 57, .lsr .d .r11 .r11 62] ++ ptr40 .r11)) s
+        fun t => Ctx b t ∧ t.gpr .r11 = b + BitVec.ofNat 64 (40 * (cb j / 32 % 4)) ∧ Rest [.r4, .r11, .r5] s t ∧
+          t.mem = s.mem := by
+      simp only [ptr40, List.cons_append, List.nil_append]
+      refine ld0_ok h.ctx (d := PRM) (by decide) (by decide) fun t1 u1 => wp_lsl (by decide) fun t2 u2 =>
+        wp_lsr (by decide) fun t3 u3 => wp_lsl (by decide) fun t4 u4 => wp_lsl (by decide) fun t5 u5 =>
+        wp_add fun t6 u6 => wp_add fun t7 u7 => WP.block_nil ?_
+      have hr : Rest [.r4, .r11, .r5] s t7 :=
+        (u1.rest (by decide)).trans ((u2.rest (by decide)).trans ((u3.rest (by decide)).trans
+          ((u4.rest (by decide)).trans ((u5.rest (by decide)).trans ((u6.rest (by decide)).trans
+            (u7.rest (by decide)))))))
+      refine ⟨h.ctx.of_rest hr (by decide), ?_, hr, by rw [u7.mem, u6.mem, u5.mem, u4.mem, u3.mem, u2.mem, u1.mem]⟩
+      rw [u7.gpr, u6.other _ (by decide), u5.other _ (by decide), u4.other _ (by decide), u3.other _ (by decide),
+        u2.other _ (by decide), u1.other _ (by decide), h.ctx.r6, u6.gpr, u5.gpr, u5.other _ (by decide),
+        u4.other _ (by decide), u4.gpr, u3.gpr, u2.gpr, u1.gpr, hpS, f2]
+    rw [WP.block_append_iff, WP.block_append_iff]
+    refine WP.mono hptr fun s1 ⟨hc1, ht1, hr1, hm1⟩ => ?_
+    refine WP.mono (ldV_ok opRegs_ra (a := D) (by decide) (by decide) hc1) fun s2 ⟨v2, r2, m2⟩ => ?_
+    have hc2 : Ctx b s2 := hc1.of_rest r2 (by decide)
+    refine WP.mono (ldVP_ok (p := .r11) (d := 40 * (cb j / 32 % 4)) (a := A) (by decide) opRegs_rb (by decide)
+      (by rw [hM']; omega_using [lM]) (by decide) (by decide) hc2 (by rw [r2.gpr _ (by decide), ht1]))
+      fun s3 ⟨v3, r3, m3⟩ => ⟨fun i hi => ?_, fun i hi => ?_, ?_, by rw [m3, m2, hm1]⟩
+    · rw [r3.gpr _ (by revert i; decide), v2 i hi, hm1]
+    · rw [v3 i hi, m2, hm1, hM']
+    · exact (hr1.mono (by decide)).trans ((r2.mono (by decide)).trans (r3.mono (by decide)))
+  have hw := mulOp_ok (b := b) (o := B) (ws := [.r4, .r11, .r5] ++ regs5 ra ++ regs5 rb)
+    (by decide) (by decide) h.ctx (by decide) hpre tD.lt53 tM.lt53
+  have hw' : WP isa (.block chainProd) s (OpPost b B (v D * v (cM j)) s) := by
+    rw [← fD, ← fM]; exact hw
+  exact h.op (by decide) hw'
+
+/-- The region of the word of steps. -/
+abbrev PR (b : Addr) : Region := ⟨b + BitVec.ofNat 64 PRM, 8⟩
+
+theorem FB_PR (b : Addr) : (FB b).Disjoint (PR b) :=
+  Offset.disjoint _ (.inl (by simp only [PRM, LRS]; omega_using [])) (by omega_using [])
+    (by simp only [PRM, LRS]; omega_using [])
+
+/-- The end of step `j`: `[B]`, which `lo` holds, copied to `[cS j]`, and the word of steps
+shifted to step `j + 1`'s. -/
+theorem chainTail_ok {j : Nat} (hj : j < 8) {s0 : State} {a c : BitVec 64} {qs : List Nat} {v : Nat → Fe}
+    (hB : B ∈ qs) (hS : cS j ∈ qs) {s : State} (h : Cur b s0 a c qs v s) (hl : LoOk b B s)
+    (hp : s0.mem.readW (b + BitVec.ofNat 64 PRM) 64 = cw j) :
+    WP isa (.block chainTail) s fun s' => Rest work s s' ∧ Frame [FB b, PR b] s.mem s'.mem ∧ Ctx b s' ∧
+      SlotsOk s'.mem b qs (upd v (cS j) (v B)) ∧ s'.mem.readW (b + BitVec.ofNat 64 PRM) 64 = cw (j + 1) ∧
+      s'.gpr .r4 = cw (j + 1) := by
+  obtain ⟨-, -, f3, f4, -⟩ := chain_facts j hj
+  obtain ⟨-, tB, fB⟩ := h.slots B hB
+  obtain ⟨sS, -, -⟩ := h.slots (cS j) hS
+  have lS := isSlot_le sS
+  have hpS : s.mem.readW (b + BitVec.ofNat 64 PRM) 64 = cw j := by rw [prm_frame h.stp.frame, hp]
+  have hS' : 40 * (cb j / 128 % 2) + C = cS j := rfl
+  unfold chainTail
+  simp only [ptr40, List.cons_append, List.nil_append]
+  refine ld0_ok h.ctx (d := PRM) (by decide) (by decide) fun t1 u1 => wp_lsl (by decide) fun t2 u2 =>
+    wp_lsr (by decide) fun t3 u3 => wp_lsl (by decide) fun t4 u4 => wp_lsl (by decide) fun t5 u5 =>
+    wp_add fun t6 u6 => wp_add fun t7 u7 => ?_
+  have hr7 : Rest [.r4, .r12, .r5] s t7 :=
+    (u1.rest (by decide)).trans ((u2.rest (by decide)).trans ((u3.rest (by decide)).trans
+      ((u4.rest (by decide)).trans ((u5.rest (by decide)).trans ((u6.rest (by decide)).trans
+        (u7.rest (by decide)))))))
+  have hm7 : t7.mem = s.mem := by rw [u7.mem, u6.mem, u5.mem, u4.mem, u3.mem, u2.mem, u1.mem]
+  have hc7 : Ctx b t7 := h.ctx.of_rest hr7 (by decide)
+  have e4 : t7.gpr .r4 = cw j := by
+    rw [u7.other _ (by decide), u6.other _ (by decide), u5.other _ (by decide), u4.other _ (by decide),
+      u3.other _ (by decide), u2.other _ (by decide), u1.gpr, hpS]
+  have e12 : t7.gpr .r12 = b + BitVec.ofNat 64 (40 * (cb j / 128 % 2)) := by
+    rw [u7.gpr, u6.other _ (by decide), u5.other _ (by decide), u4.other _ (by decide), u3.other _ (by decide),
+      u2.other _ (by decide), u1.other _ (by decide), h.ctx.r6, u6.gpr, u5.gpr, u5.other _ (by decide),
+      u4.other _ (by decide), u4.gpr, u3.gpr, u2.gpr, u1.gpr, hpS, f3]
+  rw [WP.block_append_iff]
+  refine WP.mono (storesP_ok (p := .r12) (d := 40 * (cb j / 128 % 2)) (o := C) (by decide) lo
+    (by rw [hS']; omega_using [lS]) (by decide) (by decide) hc7 e12) fun t8 ⟨v8, f8, r8⟩ => ?_
+  rw [hS'] at v8 f8
+  have hc8 : Ctx b t8 := hc7.of_rest r8 (by decide)
+  refine wp_lsr (by decide) fun t9 u9 => sd0_ok (hc8.of_rest (u9.rest (ws := [.r4]) (by decide)) (by decide))
+    (d := PRM) (by decide) (by decide) fun t10 u10 => WP.block_nil ?_
+  have e9 : t9.gpr .r4 = cw (j + 1) := by rw [u9.gpr, r8.gpr _ (by decide), e4, f4]
+  have hf10 : Frame [PR b] t9.mem t10.mem := by
+    rw [u10.mem]; exact (Frame.refl _ _).writeW (List.mem_singleton_self _) _ (Region.contains_self _ _)
+  have hr10 : Rest [.r4, .r12, .r5] s t10 :=
+    hr7.trans ((r8.mono (by decide)).trans ((u9.rest (by decide)).trans (u10.rest _)))
+  have e : ∀ k < 5, lw t8.mem b (cS j) k = lw s.mem b B k := fun k hk => by
+    rw [v8 k hk, hr7.gpr _ (by revert k; decide), hl k hk]
+  have hS8 : SlotsOk t8.mem b (cS j :: qs) (upd v (cS j) (v B)) :=
+    SlotsOk.write (m := t7.mem) sS (by rw [hm7]; exact h.slots) f8
+      (fun k hk => by rw [e k hk]; exact tB k hk) (by rw [FS, V5, val5_congr e]; exact fB)
+  have e' : ∀ k < 5, lw t8.mem b (cS j) k = lw s.mem b B k := e
+  refine ⟨hr10.mono (by decide), ?_, hc8.of_rest ((u9.rest (ws := [.r4]) (by decide)).trans (u10.rest _))
+    (by decide), ?_, ?_, by rw [u10.gpr, e9]⟩
+  · rw [← hm7]
+    exact ((frame_FB sS f8).mono (by simp)).trans ((u9.mem ▸ hf10).mono (by simp))
+  · have := (hS8.mono fun q hq => List.mem_cons_of_mem _ hq).frame_out (u9.mem ▸ hf10)
+      (fun r hr => by rw [List.mem_singleton.mp hr]; exact FB_PR b)
+    exact this
+  · rw [u10.mem, Mem.readW_writeW_self64, e9]
+
+/-- Before step `j` of the loop, from `s0`. -/
+structure LInv (b : Addr) (s0 : State) (v : Nat → Fe) (j : Nat) (s : State) : Prop where
+  rest : Rest work s0 s
+  frame : Frame [FB b, PR b] s0.mem s.mem
+  ctx : Ctx b s
+  slots : SlotsOk s.mem b CQ (runV v j)
+  prm : s.mem.readW (b + BitVec.ofNat 64 PRM) 64 = cw j
+
+/-- Step `j` of the loop. -/
+theorem chainStep_ok {j : Nat} (hj : j < 8) {s0 : State} {v : Nat → Fe} {s : State} (h : LInv b s0 v j s) :
+    WP isa chainStep s fun s' => LInv b s0 v (j + 1) s' ∧ s'.gpr .r4 = cw (j + 1) := by
+  obtain ⟨-, -, -, -, -, -, -, fM, fMD, -, fS, -⟩ := chain_facts j hj
+  have h0 : Cur b s (s.gpr .r0) (s.gpr .r12) CQ (runV v j) s := ⟨h.ctx, Stp.refl _ _, rfl, rfl, h.slots⟩
+  unfold chainStep
+  refine WP.seq (WP.mono (chainSq_ok hj (by decide) (by decide) h0 h.prm) fun s1 ⟨a1, c1, h1⟩ => ?_)
+  refine WP.seq (WP.mono (chainProd_ok hj (by simp) (List.mem_cons_of_mem _ fM) h1 h.prm)
+    fun s2 ⟨h2, l2⟩ => ?_)
+  refine WP.mono (chainTail_ok hj (by simp) (List.mem_cons_of_mem _ fS) h2 l2 h.prm)
+    fun s3 ⟨r3, f3, c3, S3, p3, e3⟩ => ⟨⟨h.rest.trans (h2.stp.rest.trans r3),
+      h.frame.trans ((h2.stp.frame.mono (by simp)).trans f3), c3,
+      (S3.mono fun q hq => List.mem_cons_of_mem _ (List.mem_cons_of_mem _ hq)).congr fun q _ => ?_, p3⟩, e3⟩
+  have eD : upd (runV v j) D (VG.Proof.X25519.sqn (runV v j B) (cN j)) (cM j) = runV v j (cM j) :=
+    upd_of_ne _ _ fMD
+  have eB : upd (runV v j) D (VG.Proof.X25519.sqn (runV v j B) (cN j)) D =
+      VG.Proof.X25519.sqn (runV v j B) (cN j) := upd_self _ _ _
+  simp only [runV, stepV]
+  rw [eD, eB]
+  by_cases hS : q = cS j
+  · rw [hS, upd_self, upd_self, upd_self]
+  · rw [upd_of_ne _ _ hS, upd_of_ne _ _ hS]
+
+/-- The loop: the eight steps. -/
+theorem chainLoop_ok {s0 : State} {v : Nat → Fe} {s : State} (h : LInv b s0 v 0 s) :
+    WP isa (.loop chainStep (.nonzero .d .r4)) s (LInv b s0 v 8) := by
+  refine WP.loop (M := isa) (fun m t => 1 ≤ m ∧ m ≤ 8 ∧ LInv b s0 v (8 - m) t)
+    ?_ 8 s ⟨by decide, Nat.le_refl _, by rw [Nat.sub_self]; exact h⟩
+  rintro m t ⟨hm1, hm, ht⟩
+  have hj : 8 - m < 8 := by omega_using [hm1]
+  refine WP.mono (chainStep_ok hj ht) fun t' ⟨h', e'⟩ => ?_
+  obtain ⟨-, -, -, -, f5, -⟩ := chain_facts (8 - m) hj
+  rw [eval_nonzero, e', f5]
+  by_cases hm0 : m = 1
+  · subst hm0
+    exact .inl ⟨rfl, h'⟩
+  · refine .inr ⟨by simp only [decide_eq_true_eq, Option.some.injEq]; omega_using [hm1, hm0], m - 1,
+      by omega_using [hm1], by omega_using [hm1, hm0], by omega_using [hm], ?_⟩
+    rw [show 8 - (m - 1) = 8 - m + 1 by omega_using [hm1, hm0, hm]]
+    exact h'
+
+theorem wp_orisC {is : List Instr} {s : State} {Q : State → Prop} {d n : Reg} {imm : BitVec 16}
+    (k : ∀ s', Upd s s' d (s.gpr n ||| imm.setWidth 64 <<< 16) → WP isa (.block is) s' Q) :
+    WP isa (.block (.oris d n imm :: is)) s Q :=
+  WP.cons exec_oris (k _ (Upd.write _ _ _))
+
+/-- `chainInit`: the word of steps at `PRM`. -/
+theorem chainInit_ok {s : State} (hc : Ctx b s) :
+    WP isa (.block chainInit) s fun s' => Rest [.r4] s s' ∧ Frame [PR b] s.mem s'.mem ∧ Ctx b s' ∧
+      s'.mem.readW (b + BitVec.ofNat 64 PRM) 64 = cw 0 := by
+  unfold chainInit
+  refine wp_lis fun s1 u1 => wp_ori fun s2 u2 => wp_lsl (by decide) fun s3 u3 => wp_orisC fun s4 u4 =>
+    wp_ori fun s5 u5 => ?_
+  have hr5 : Rest [.r4] s s5 := (u1.rest (by decide)).trans ((u2.rest (by decide)).trans
+    ((u3.rest (by decide)).trans ((u4.rest (by decide)).trans (u5.rest (by decide)))))
+  have hm5 : s5.mem = s.mem := by rw [u5.mem, u4.mem, u3.mem, u2.mem, u1.mem]
+  have hc5 : Ctx b s5 := hc.of_rest hr5 (by decide)
+  refine sd0_ok hc5 (d := PRM) (by decide) (by decide) fun s6 u6 => WP.block_nil ⟨hr5.trans (u6.rest _), ?_,
+    hc5.of_rest (u6.rest []) (by decide), ?_⟩
+  · rw [u6.mem, hm5]; exact (Frame.refl _ _).writeW (List.mem_singleton_self _) _ (Region.contains_self _ _)
+  · rw [u6.mem, Mem.readW_writeW_self64, u5.gpr, u4.gpr, u3.gpr, u2.gpr, u1.gpr, cw_zero]
+
+theorem chain_params : cM 0 = B ∧ cS 0 = C ∧ cN 0 = 5 ∧ cM 1 = B ∧ cS 1 = D ∧ cN 1 = 10 ∧
+    cM 2 = B ∧ cS 2 = D ∧ cN 2 = 20 ∧ cM 3 = C ∧ cS 3 = C ∧ cN 3 = 10 ∧ cM 4 = B ∧ cS 4 = D ∧
+    cN 4 = 50 ∧ cM 5 = B ∧ cS 5 = D ∧ cN 5 = 100 ∧ cM 6 = C ∧ cS 6 = D ∧ cN 6 = 50 ∧ cM 7 = A ∧
+    cS 7 = D ∧ cN 7 = 5 := by
+  decide
+
+/-- The loop leaves the slots other than `B`, `C` and `D`. -/
+theorem runV_other (v : Nat → Fe) {q : Nat} (h2 : q ≠ B) (h3 : q ≠ C) (h4 : q ≠ D) :
+    ∀ j, runV v j q = v q
+  | 0 => rfl
+  | j + 1 => by
+    have hS : q ≠ cS j := by
+      have hC : C = 1608 := rfl
+      have hD : D = 1648 := rfl
+      simp only [cS]
+      omega_using [h3, h4, hC, hD]
+    simp only [runV, stepV]
+    rw [upd_of_ne _ _ hS, upd_of_ne _ _ h2, upd_of_ne _ _ h4]
+    exact runV_other v h2 h3 h4 j
+
+/-- The loop's result: ref10's chain from `z^(2^5 - 1)` at `B`, with `z^11` at `A`. -/
+theorem runV_B (v : Nat → Fe) : runV v 8 B =
+    let x10 := VG.Proof.X25519.sqn (v B) 5 * v B
+    let x20 := VG.Proof.X25519.sqn x10 10 * x10
+    let x40 := VG.Proof.X25519.sqn x20 20 * x20
+    let x50 := VG.Proof.X25519.sqn x40 10 * x10
+    let x100 := VG.Proof.X25519.sqn x50 50 * x50
+    let x200 := VG.Proof.X25519.sqn x100 100 * x100
+    let x250 := VG.Proof.X25519.sqn x200 50 * x50
+    VG.Proof.X25519.sqn x250 5 * v A := by
+  obtain ⟨m0, s0, n0, m1, s1, n1, m2, s2, n2, m3, s3, n3, m4, s4, n4, m5, s5, n5, m6, s6, n6, m7, s7, n7⟩ :=
+    chain_params
+  simp only [runV, stepV, m0, s0, n0, m1, s1, n1, m2, s2, n2, m3, s3, n3, m4, s4, n4, m5, s5, n5, m6, s6, n6,
+    m7, s7, n7, upd, A, B, C, D, Nat.reduceEqDiff, ↓reduceIte]
+
+
+/-- The chain's slots: `z` at `Z2`, `x2` at `X2` and `t0`–`t3` at `A`–`D`. -/
+def chv (z x2 t0 t1 t2 t3 : Fe) (q : Nat) : Fe :=
+  if q = Z2 then z else if q = X2 then x2 else if q = A then t0 else if q = B then t1 else if q = C then t2
+  else t3
+
+/-- The slots of the inversion. -/
+def IQ : List Nat := [Z2, B, X2]
+
+/-- **The inversion**: `[B] = [Z2]^(p-2)` by ref10's chain (`VG.Proof.X25519.invert`). -/
+theorem invert_ok {a : BitVec 64} {v : Nat → Fe} {s : State} (hc : Ctx b s)
+    (hS : SlotsOk s.mem b [Z2, X2] v) (h0 : s.gpr .r0 = a) :
+    WP isa Impl.X25519.PPC64LE.Fe51.invert s fun s' => Rest work s s' ∧ Frame [FB b, PR b] s.mem s'.mem ∧
+      Ctx b s' ∧ SlotsOk s'.mem b IQ (upd v B (VG.Proof.X25519.pw (v Z2) (P - 2))) := by
+  let z := v Z2
+  let x2 := v X2
+  have h : Cur b s a (s.gpr .r12) [Z2, X2] (chv z x2 0 0 0 0) s :=
+    ⟨hc, Stp.refl _ _, h0, rfl, hS.congr fun q hq => by
+      simp only [List.mem_cons, List.not_mem_nil, or_false] at hq
+      rcases hq with rfl | rfl <;> rfl⟩
+  unfold Impl.X25519.PPC64LE.Fe51.invert
+  let t0 := z * z
+  refine WP.seq (WP.mono (chainSqr (o := A) (x := Z2) (qs' := [A, Z2, X2]) (w := chv z x2 t0 0 0 0)
+    (by decide) (by decide) (by decide) (by
+      intro q hq; simp only [List.mem_cons, List.not_mem_nil, or_false] at hq
+      rcases hq with rfl | rfl | rfl <;> rfl) h) fun s1 h1 => ?_)
+  let t1a := t0 * t0
+  refine WP.seq (WP.mono (chainSqr (o := B) (x := A) (qs' := [B, A, Z2, X2]) (w := chv z x2 t0 t1a 0 0)
+    (by decide) (by decide) (by decide) (by
+      intro q hq; simp only [List.mem_cons, List.not_mem_nil, or_false] at hq
+      rcases hq with rfl | rfl | rfl | rfl <;> rfl) h1) fun s2 h2 => ?_)
+  let t1b := t1a * t1a
+  refine WP.seq (WP.mono (chainSqr (o := B) (x := B) (qs' := [B, A, Z2, X2]) (w := chv z x2 t0 t1b 0 0)
+    (by decide) (by decide) (by decide) (by
+      intro q hq; simp only [List.mem_cons, List.not_mem_nil, or_false] at hq
+      rcases hq with rfl | rfl | rfl | rfl <;> rfl) h2) fun s3 h3 => ?_)
+  let t1c := z * t1b
+  refine WP.seq (WP.mono (chainMul (o := B) (x := Z2) (y := B) (qs' := [B, A, Z2, X2]) (w := chv z x2 t0 t1c 0 0)
+    (by decide) (by decide) (by decide) (by decide) (by
+      intro q hq; simp only [List.mem_cons, List.not_mem_nil, or_false] at hq
+      rcases hq with rfl | rfl | rfl | rfl <;> rfl) h3) fun s4 h4 => ?_)
+  let t0' := t0 * t1c
+  refine WP.seq (WP.mono (chainMul (o := A) (x := A) (y := B) (qs' := [B, A, Z2, X2]) (w := chv z x2 t0' t1c 0 0)
+    (by decide) (by decide) (by decide) (by decide) (by
+      intro q hq; simp only [List.mem_cons, List.not_mem_nil, or_false] at hq
+      rcases hq with rfl | rfl | rfl | rfl <;> rfl) h4) fun s5 h5 => ?_)
+  let t2a := t0' * t0'
+  refine WP.seq (WP.mono (chainSqr (o := C) (x := A) (qs' := [C, B, A, Z2, X2]) (w := chv z x2 t0' t1c t2a 0)
+    (by decide) (by decide) (by decide) (by
+      intro q hq; simp only [List.mem_cons, List.not_mem_nil, or_false] at hq
+      rcases hq with rfl | rfl | rfl | rfl | rfl <;> rfl) h5) fun s6 h6 => ?_)
+  let t1d := t1c * t2a
+  refine WP.seq (WP.mono (chainMul (o := B) (x := B) (y := C) (qs' := [C, B, A, Z2, X2]) (w := chv z x2 t0' t1d t2a 0)
+    (by decide) (by decide) (by decide) (by decide) (by
+      intro q hq; simp only [List.mem_cons, List.not_mem_nil, or_false] at hq
+      rcases hq with rfl | rfl | rfl | rfl | rfl <;> rfl) h6) fun s7 h7 => ?_)
+  refine WP.seq (WP.mono (chainInit_ok h7.ctx) fun s8 ⟨r8, f8, c8, p8⟩ => ?_)
+  let v0 := chv z x2 t0' t1d t2a 0
+  have h8 : LInv b s7 v0 0 s8 := ⟨r8.mono (by decide), f8.mono (by simp), c8,
+    (h7.slots.mono fun q hq => by simp only [CQ, List.mem_cons, List.not_mem_nil, or_false] at hq ⊢; omega_using [hq]).frame_out
+      f8 (fun r hr => by rw [List.mem_singleton.mp hr]; exact FB_PR b), p8⟩
+  refine WP.mono (chainLoop_ok h8) fun s' h' => ⟨h7.stp.rest.trans h'.rest,
+    (h7.stp.frame.mono (by simp)).trans h'.frame, h'.ctx, ?_⟩
+  have hinv : runV v0 8 B = VG.Proof.X25519.pw (v Z2) (P - 2) := by
+    rw [runV_B, ← VG.Proof.X25519.pow_pw, ← VG.Proof.X25519.invert_eq]
+    rfl
+  have hZ : runV v0 8 Z2 = v Z2 := by
+    rw [runV_other v0 (by decide) (by decide) (by decide)]; rfl
+  have hX : runV v0 8 X2 = v X2 := by
+    rw [runV_other v0 (by decide) (by decide) (by decide)]; rfl
+  intro q hq
+  simp only [IQ, List.mem_cons, List.not_mem_nil, or_false] at hq
+  rcases hq with rfl | rfl | rfl
+  · rw [upd_of_ne _ _ (by decide), ← hZ]; exact h'.slots _ (by decide)
+  · rw [upd_self, ← hinv]; exact h'.slots _ (by decide)
+  · rw [upd_of_ne _ _ (by decide), ← hX]; exact h'.slots _ (by decide)
+
 /-- **The inversion, keeping the link register**: its calls write it, so it is kept at `LRS`, above
 the elements. -/
 theorem invertLr_ok {v : Nat → Fe} {s : State} (hc : Ctx b s) (hS : SlotsOk s.mem b [Z2, X2] v) :
-    WP isa invertLr s fun s' => Rest work s s' ∧ Frame [FB b, ⟨b + BitVec.ofNat 64 LRS, 8⟩] s.mem s'.mem ∧
-      Ctx b s' ∧ SlotsOk s'.mem b IQ (upd v R (VG.Proof.X25519.pw (v Z2) (P - 2))) ∧ s'.lr = s.lr := by
+    WP isa invertLr s fun s' => Rest work s s' ∧ Frame [FB b, ⟨b + BitVec.ofNat 64 LRS, 16⟩] s.mem s'.mem ∧
+      Ctx b s' ∧ SlotsOk s'.mem b IQ (upd v B (VG.Proof.X25519.pw (v Z2) (P - 2))) ∧ s'.lr = s.lr := by
   unfold invertLr
   refine WP.seq (WP.cons exec_mflr ?_)
   have u1 : Upd s (s.write .r0 s.lr) .r0 s.lr := Upd.write _ _ _
@@ -990,19 +1310,31 @@ theorem invertLr_ok {v : Nat → Fe} {s : State} (hc : Ctx b s) (hS : SlotsOk s.
     rw [List.mem_singleton.mp hr]
     exact Offset.disjoint _ (.inl (by simp only [LRS]; omega_using [])) (by omega_using [])
       (by simp only [LRS]; omega_using [])
-  refine WP.seq (WP.mono (invert_ok hc2 hS2 rfl) fun s3 ⟨hst3, hc3, hS3⟩ => ?_)
+  refine WP.seq (WP.mono (invert_ok hc2 hS2 rfl) fun s3 ⟨hr3, hf3, hc3, hS3⟩ => ?_)
   refine ld0_ok hc3 (d := LRS) (by decide) (by decide) fun s4 u4 => WP.cons exec_mtlr (WP.block_nil ?_)
   have hlr : s4.gpr .r0 = s.lr := by
-    rw [u4.gpr, hst3.frame.readW (Region.contains_self _ _) (fun r hr => by
-      rw [List.mem_singleton.mp hr]
-      exact Offset.disjoint _ (.inr (by simp only [LRS]; omega_using [])) (by simp only [LRS]; omega_using [])
-        (by omega_using [])) (by decide), u2.mem, Mem.readW_writeW_self64, u1.gpr]
-  refine ⟨(hr2.mono (by decide)).trans (hst3.rest.trans ⟨fun r hr => u4.other r fun e => hr (e ▸ by decide),
+    rw [u4.gpr, hf3.readW (Region.contains_self _ _) (fun r hr => by
+      simp only [List.mem_cons, List.not_mem_nil, or_false] at hr
+      rcases hr with rfl | rfl
+      · exact Offset.disjoint _ (.inr (by simp only [LRS]; omega_using [])) (by simp only [LRS]; omega_using [])
+          (by omega_using [])
+      · exact Offset.disjoint _ (.inl (by simp only [PRM, LRS]; omega_using [])) (by simp only [LRS]; omega_using [])
+          (by simp only [PRM, LRS]; omega_using [])) (by decide), u2.mem, Mem.readW_writeW_self64, u1.gpr]
+  refine ⟨(hr2.mono (by decide)).trans (hr3.trans ⟨fun r hr => u4.other r fun e => hr (e ▸ by decide),
       u4.rd, u4.wr, u4.sp⟩), ?_, ⟨by rw [← hc3.r6]; exact u4.other _ (by decide), by rw [u4.wr]; exact hc3.wr⟩,
     by show SlotsOk s4.mem _ _ _; rw [u4.mem]; exact hS3, hlr⟩
   show Frame _ s.mem s4.mem
   rw [u4.mem]
-  exact (hf2.mono (by simp)).trans (hst3.frame.mono (by simp))
+  have hL : (⟨b + BitVec.ofNat 64 LRS, 8⟩ : Region).Sub ⟨b + BitVec.ofNat 64 LRS, 16⟩ :=
+    Offset.sub _ (by omega_using []) (by omega_using [])
+  have hP : (PR b).Sub ⟨b + BitVec.ofNat 64 LRS, 16⟩ :=
+    Offset.sub _ (by simp only [PRM, LRS]; omega_using []) (by simp only [PRM, LRS]; omega_using [])
+  refine (hf2.sub fun r hr => ⟨_, List.mem_cons_of_mem _ (List.mem_singleton_self _), by
+    rw [List.mem_singleton.mp hr]; exact hL⟩).trans (hf3.sub fun r hr => ?_)
+  simp only [List.mem_cons, List.not_mem_nil, or_false] at hr
+  rcases hr with rfl | rfl
+  · exact ⟨_, List.mem_cons_self, Region.sub_prefix (Nat.le_refl _)⟩
+  · exact ⟨_, List.mem_cons_of_mem _ (List.mem_singleton_self _), hP⟩
 
 end
 

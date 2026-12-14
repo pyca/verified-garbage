@@ -11,7 +11,7 @@ import VerifiedGarbage.Proof.Framework.Contract
 import VerifiedGarbage.Proof.Framework.Lit
 public import VerifiedGarbage.Proof.Ed25519.RootPower
 public import VerifiedGarbage.Impl.Ed25519.X86.Power
-import VerifiedGarbage.Proof.X25519.X86.Field32.Call
+public import VerifiedGarbage.Proof.X25519.X86.Field32.Call
 import VerifiedGarbage.Proof.X25519.X86.Field32.Lit
 
 /-! ### `Ed25519.X86.PointEncodeSign`, which the modules that import this one used -/
@@ -35,14 +35,37 @@ open VG.Proof.X25519 (pw pw_mul pw_one sqn_pw pow_pw)
 theorem power250_ok {s : State} {base : BitVec 32} (hs : Ctx base s) :
     WP isa power250 s fun t => IKeep base s t ∧
       env t.mem base 15 = pw (env s.mem base 2) (2 ^ 250 - 1) ∧
-      env t.mem base 14 = pw (env s.mem base 2) 11 ∧
+      env t.mem base 14 = pw (env s.mem base 2) 11 ∧ env t.mem base 18 = env s.mem base 2 ∧
       ∀ i : Slot, i.val < 14 → env t.mem base i = env s.mem base i := by
   have hfit := hs.fit
-  refine WP.mono (VG.Proof.X25519.X86.Field32.pow250Call_ok hs) fun t ⟨hk, hf, h1, h0⟩ =>
-    ⟨⟨hk.edi, hk.esp, hk.rd, hk.wr, frameWidenS hf hfit (by decide) (by decide) (by decide)⟩, h1, h0,
+  refine WP.mono (VG.Proof.X25519.X86.Field32.powCall_ok hs) fun t ⟨hk, hf, h1, h0, ha⟩ =>
+    ⟨⟨hk.edi, hk.esp, hk.rd, hk.wr, frameWidenS hf hfit (by decide) (by decide) (by decide)⟩, h1, h0, ha,
       fun i hi => ?_⟩
   apply congrArg VG.Proof.X25519.toFe
   exact fe_frame1s hs hf (by decide) (by simp only [offset]; omega_using []) (.inl (by simp only [offset]; omega_using [hi]))
+
+/-- Code of the chain's slots (`Field32.SSpec`), from Ed25519's working space: what `IKeep`
+keeps, and the slots below 14 as they were. -/
+theorem ofSSpec {s : State} {base : BitVec 32} (hs : Ctx base s) {c : Prog isa}
+    {f : VG.Proof.X25519.X86.Field32.CEnv → VG.Proof.X25519.X86.Field32.CEnv}
+    (h : VG.Proof.X25519.X86.Field32.SSpec 8192 base c f) :
+    WP isa c s fun t => IKeep base s t ∧
+      VG.Proof.X25519.X86.Field32.cenv t.mem base = f (VG.Proof.X25519.X86.Field32.cenv s.mem base) ∧
+      ∀ i : Slot, i.val < 14 → env t.mem base i = env s.mem base i := by
+  have hfit := hs.fit
+  obtain ⟨hE, dis⟩ := hs.stk rfl (Nat.le_refl _)
+  have b48 : Region.Sub (below (s.gpr .esp) 4) (callStk s) := below_sub (by decide) hE
+  refine WP.mono (h s hs (by omega_using [hE]) ((dis.sub_left (Region.sub_prefix (by decide))).sub_right b48))
+    fun t ⟨kt, et⟩ => ?_
+  have f' : Frame [sub base 512 512, callStk s] s.mem t.mem := kt.frame.sub fun r hr => by
+    simp only [List.mem_cons, List.not_mem_nil, or_false] at hr
+    rcases hr with rfl | rfl
+    · exact ⟨_, List.mem_cons_self .., fun _ h => h⟩
+    · exact ⟨_, List.mem_cons_of_mem _ List.mem_cons_self, b48⟩
+  refine ⟨⟨kt.keep.edi, kt.keep.esp, kt.keep.rd, kt.keep.wr,
+    frameWidenS f' hfit (by decide) (by decide) (by decide)⟩, et, fun i hi => ?_⟩
+  apply congrArg VG.Proof.X25519.toFe
+  exact fe_frame1s hs f' (by decide) (by simp only [offset]; omega_using []) (.inl (by simp only [offset]; omega_using [hi]))
 
 /-- The chain's tail for the inversion: five squarings, and `z^11`. -/
 theorem invert_tail (z : Spec.X25519.Fe) :
@@ -58,37 +81,35 @@ theorem root_tail (z : Spec.X25519.Fe) :
   rw [VG.Proof.Ed25519.rootPower_eq, pow_pw, sqn_pw, e]
   exact congrArg (pw z) (by decide)
 
+open VG.Proof.X25519.X86.Field32 (csqnS cmulS) in
 theorem invert_ok {s : State} {base : BitVec 32} (hs : Ctx base s) :
     WP isa invert s fun t => IKeep base s t ∧
       env t.mem base 15 = VG.Proof.X25519.invert (env s.mem base 2) ∧
       ∀ i : Slot, i.val < 14 → env t.mem base i = env s.mem base i := by
-  refine WP.seq (WP.mono (power250_ok hs) fun t ⟨kt, h15, h14, hlow⟩ => ?_)
-  have h : ISpec base _ _ := (sqnI base 15 ⟨by decide, by decide⟩ 5 (by decide) (by decide)).seq
-    (mulI base 15 15 14 ⟨by decide, by decide⟩)
-  refine WP.mono (h t (kt.ctx hs)) fun u ⟨ku, eu⟩ => ⟨kt.trans ku, ?_, fun i hi => ?_⟩
-  · rw [eu]
-    simp only [opMul, opSqn, Fun.update_self, Fun.update_of_ne (show (14 : Slot) ≠ 15 by decide)]
-    rw [h15, h14, invert_tail]
-  · have h15 : i ≠ 15 := fun h => by subst h; exact absurd hi (by decide)
-    rw [eu]
-    simp only [opMul, opSqn, Fun.update_of_ne h15]
-    exact hlow i hi
+  refine WP.seq (WP.mono (power250_ok hs) fun t ⟨kt, h15, h14, _, hlow⟩ => ?_)
+  refine WP.mono (ofSSpec (kt.ctx hs) ((csqnS base 1 1 5 (by decide) (by decide)).seq (cmulS base 1 1 0)))
+    fun u ⟨ku, eu, ul⟩ => ⟨kt.trans ku, ?_, fun i hi => (ul i hi).trans (hlow i hi)⟩
+  change VG.Proof.X25519.X86.Field32.cenv u.mem base 1 = _
+  rw [eu]
+  simp only [VG.Proof.X25519.X86.Field32.opMul, VG.Proof.X25519.X86.Field32.opSqn, Fun.update_self,
+    Fun.update_of_ne (show (0 : VG.Proof.X25519.X86.Field32.Cs) ≠ 1 by decide)]
+  change VG.Proof.X25519.sqn (env t.mem base 15) 5 * env t.mem base 14 = _
+  rw [h15, h14, invert_tail]
 
+open VG.Proof.X25519.X86.Field32 (csqnS cmulS) in
 theorem rootPower_ok {s : State} {base : BitVec 32} (hs : Ctx base s) :
     WP isa Impl.Ed25519.X86.rootPower s fun t => IKeep base s t ∧
       env t.mem base 15 = VG.Proof.Ed25519.rootPower (env s.mem base 2) ∧
       ∀ i : Slot, i.val < 14 → env t.mem base i = env s.mem base i := by
-  refine WP.seq (WP.mono (power250_ok hs) fun t ⟨kt, h15, _, hlow⟩ => ?_)
-  have h : ISpec base _ _ := (sqnI base 15 ⟨by decide, by decide⟩ 2 (by decide) (by decide)).seq
-    (mulI base 15 15 2 ⟨by decide, by decide⟩)
-  refine WP.mono (h t (kt.ctx hs)) fun u ⟨ku, eu⟩ => ⟨kt.trans ku, ?_, fun i hi => ?_⟩
-  · rw [eu]
-    simp only [opMul, opSqn, Fun.update_self, Fun.update_of_ne (show (2 : Slot) ≠ 15 by decide)]
-    rw [h15, hlow 2 (by decide), root_tail]
-  · have h15 : i ≠ 15 := fun h => by subst h; exact absurd hi (by decide)
-    rw [eu]
-    simp only [opMul, opSqn, Fun.update_of_ne h15]
-    exact hlow i hi
+  refine WP.seq (WP.mono (power250_ok hs) fun t ⟨kt, h15, _, h18, hlow⟩ => ?_)
+  refine WP.mono (ofSSpec (kt.ctx hs) ((csqnS base 1 1 2 (by decide) (by decide)).seq (cmulS base 1 1 4)))
+    fun u ⟨ku, eu, ul⟩ => ⟨kt.trans ku, ?_, fun i hi => (ul i hi).trans (hlow i hi)⟩
+  change VG.Proof.X25519.X86.Field32.cenv u.mem base 1 = _
+  rw [eu]
+  simp only [VG.Proof.X25519.X86.Field32.opMul, VG.Proof.X25519.X86.Field32.opSqn, Fun.update_self,
+    Fun.update_of_ne (show (4 : VG.Proof.X25519.X86.Field32.Cs) ≠ 1 by decide)]
+  change VG.Proof.X25519.sqn (env t.mem base 15) 2 * env t.mem base 18 = _
+  rw [h15, h18, root_tail]
 
 /-- A product by a call of `vg_gf25519_r32_mul` (`cmul`), through the slots
 19 and 20 (`OpA`, `OpB`), of slots below them: the slots below 19 as the
@@ -105,7 +126,7 @@ theorem cmulE {s : State} {base : BitVec 32} (hs : Ctx base s) (o a b : Slot) (h
   obtain c₂ := k₂.ctx (k₁.ctx hs)
   obtain sp₂ : t₂.gpr .esp = s.gpr .esp := k₂.keep.esp.trans k₁.keep.esp
   refine WP.seq (WP.mono (VG.Proof.X25519.X86.Field32.mulCall_ok c₂ (by rw [sp₂]; omega_using [hE])
-    (by rw [sp₂]; exact (dis.sub_left (Region.sub_prefix (by decide))).sub_right b48)) fun t₃ ⟨k₃, f₃, u₃⟩ => ?_)
+    (by rw [sp₂]; exact (dis.sub_left (Region.sub_prefix (by decide))).sub_right b48)) fun t₃ ⟨k₃, f₃, u₃, _⟩ => ?_)
   obtain c₃ := k₃.ctx c₂
   refine WP.mono (fieldOp_ok c₃ (.copy o 19)) fun t ⟨k₄, e₄⟩ => ⟨?_, fun i hi => ?_⟩
   · have f₃' : Frame [sub base 512 512, callStk s] t₂.mem t₃.mem := f₃.sub fun r hr => by

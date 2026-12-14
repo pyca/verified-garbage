@@ -276,7 +276,7 @@ theorem WinW.apart_bits {W : List (Nat × Nat)} (hW : WinW c W) (h7 : c.n < 10) 
 theorem WinW.fixedOk {W : List (Nat × Nat)} (hW : WinW c W) (h7 : c.n < 10) : FixedOk c W := by
   intro w hw
   rcases hW w hw with h | ⟨h, -⟩ | h
-  · exact Or.inl h
+  · exact Or.inl (Or.inl h)
   · exact Or.inr h
   · have := sl_below_wk c (i := 12) (by decide)
     have := wk_eq c

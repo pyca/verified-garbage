@@ -473,9 +473,9 @@ theorem mulCall_kit {F : Field} (hF : FieldOk F) {k p : Nat} (hk : F.S.k = k) (h
 /-- `chainPow_ok`, for a field of `k` words modulo `p`. -/
 theorem chainPow_kit {F : Field} {P : ChainCfg} (hF : FieldOk F) {k p : Nat} [NeZero p] (hk : F.S.k = k)
     (hm : F.S.m = p) (hL : ChainLayR P k) (hU : UnitMod p (2 ^ (64 * k)))
-    {base : Addr} {s : State} {e one : Nat} (hs : WsReg s base) (hone : one + 8 * k ≤ own k)
+    {base : Addr} {s : State} {e one : Nat} {loops : Bool} (hs : WsReg s base) (hone : one + 8 * k ≤ own k)
     (hone' : one < 4095) (hO : wordsVal s.mem base one k = 2 ^ (64 * k) % p) (hC : ChainOkR P e) :
-    WP isa (chainPow P one F) s fun s' => Kc s s' ∧ Unch base (chainWx P k) s.mem s'.mem ∧
+    WP isa (chainPow P one F loops) s fun s' => Kc s s' ∧ Unch base (chainWx P k) s.mem s'.mem ∧
       wordsVal s'.mem base P.acc k < p ∧
       toM p (2 ^ (64 * k)) (wordsVal s'.mem base P.acc k) =
         toM p (2 ^ (64 * k)) (wordsVal s.mem base P.base k) ^ e := by
@@ -484,11 +484,11 @@ theorem chainPow_kit {F : Field} {P : ChainCfg} (hF : FieldOk F) {k p : Nat} [Ne
 /-- `chainCall_ok`, for a field of `k` words modulo `p`. -/
 theorem chainCall_kit {F : Field} {P : ChainCfg} (hF : FieldOk F) {k p : Nat} [NeZero p] (hk : F.S.k = k)
     (hm : F.S.m = p) (hL : ChainLayR P k) (hU : UnitMod p (2 ^ (64 * k))) {name : String}
-    {base : Addr} {s : State} {e one sv : Nat} (hs : WsReg s base) (hone : one + 8 * k ≤ own k)
+    {base : Addr} {s : State} {e one sv : Nat} {loops : Bool} (hs : WsReg s base) (hone : one + 8 * k ≤ own k)
     (hone' : one < 4095) (hO : wordsVal s.mem base one k = 2 ^ (64 * k) % p) (hC : ChainOkR P e)
     (hsv : sv < 4095) (hsv8 : sv % 8 = 0) (hsW : ∀ w ∈ chainWx P k, sv + 8 ≤ w.1 ∨ w.1 + w.2 ≤ sv)
     (hsb : sv + 8 ≤ P.base ∨ P.base + 8 * k ≤ sv) (hso : sv + 8 ≤ one ∨ one + 8 * k ≤ sv) :
-    WP isa (chainCall name P one F sv) s fun s' => Kc s s' ∧ Unch base ((sv, 8) :: chainWx P k) s.mem s'.mem ∧
+    WP isa (chainCall name P one F sv loops) s fun s' => Kc s s' ∧ Unch base ((sv, 8) :: chainWx P k) s.mem s'.mem ∧
       wordsVal s'.mem base P.acc k < p ∧
       toM p (2 ^ (64 * k)) (wordsVal s'.mem base P.acc k) =
         toM p (2 ^ (64 * k)) (wordsVal s.mem base P.base k) ^ e := by

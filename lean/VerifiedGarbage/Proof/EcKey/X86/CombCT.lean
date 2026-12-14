@@ -145,7 +145,8 @@ theorem pkCombBody_rel (hc : CfgOk c) (hC : Law c.C)
     (hp : PkPre c s₀ extra₁) (hq : PkPre c t₀ extra₂)
     (ht₁ : PkCombTables c d s₀) (ht₂ : PkCombTables c d t₀)
     (he : s₀.gpr .esp = t₀.gpr .esp) (ha : ∀ j < 3, arg s₀ j = arg t₀ j)
-    (hg : s₀.gpr .eax = t₀.gpr .eax) (hspG : SpOk c.gMul c.stk) :
+    (hg : s₀.gpr .eax = t₀.gpr .eax) (hspP : SpOk (c.prepareWith Args.publicKey) c.stk)
+    (hspG : SpOk c.gMul c.stk) :
     RelCT isa (fun s t => s = s₀ ∧ t = t₀) (.seq (c.prepareWith Args.publicKey) (.seq c.gMul
       (.seq c.pPow (Impl.EcKey.X86.Cfg.middle c)))) (fun _ _ => True) := by
   have hspG' : SpOk c.gMul c.stk := hspG
@@ -166,8 +167,7 @@ theorem pkCombBody_rel (hc : CfgOk c) (hC : Law c.C)
     (F₂ := fun t => St₁ c Args.publicKey t₀ (ptr t₀ 2) t)
     (fun _ _ h => by
       rcases h with ⟨rfl, rfl⟩
-      exact ⟨stage₁ hc hp.setup (fun _ h => WP.block_nil h),
-        stage₁ hc hq.setup (fun _ h => WP.block_nil h)⟩)
+      exact ⟨prep_wp hc hp.setup hp.stk_wr hspP, prep_wp hc hq.setup hq.stk_wr hspP⟩)
   have hCo : ∀ d', c.comb = some d' → CombOk c d' := by
     intro d' h
     have e : d = d' := Option.some.inj (hcd.symm.trans h)
@@ -262,6 +262,7 @@ theorem pkPrefixTables {s t : State} (hcd : c.comb = some d) (hp : PkCombPre c s
 
 /-- The stack of the parts of the public key with a comb. -/
 structure PkCombSp (c : Cfg) : Prop where
+  pr : SpOk (c.prepareWith Args.publicKey) c.stk
   g : SpOk c.gMul c.stk
   p : SpOk c.pPow c.stk
   o : SpOk (pkOps c) c.stk
@@ -271,7 +272,7 @@ theorem PkCombSp.of (h : SpOk (Impl.EcKey.X86.Cfg.publicKeyComb c) c.stk) :
     PkCombSp c := by
   have hb : SpOk (.seq c.gMul (.seq c.pPow (Impl.EcKey.X86.Cfg.middle c))) c.stk :=
     (SpOk.right (a := c.tableAddr) h).right
-  refine ⟨hb.left, hb.right.left, ?_⟩
+  refine ⟨(SpOk.right (a := c.tableAddr) h).left, hb.left, hb.right.left, ?_⟩
   have h := hb.right.right
   rw [middle_split] at h
   exact (SpOk.split _ _ _ h).1
@@ -289,7 +290,7 @@ theorem publicKeyComb_ok (hc : CfgOk c) (hC : Law c.C) (hT : CombTbls c) (hcd : 
   have ht := pkPrefixTables hcd hp P
   refine WP.mono (publicKeyCombBody_ok hc hC hT hCo hp₁
     (fun d' hd' => by have e : d = d' := Option.some.inj (hcd.symm.trans hd'); subst d'; exact ht)
-    hsp.g hsp.p hsp.o) fun s₂ ⟨K, post⟩ => ?_
+    hsp.pr hsp.g hsp.p hsp.o) fun s₂ ⟨K, post⟩ => ?_
   have ha := K.abi hp₁
   have he := P.gpr .esp (by decide)
   refine ⟨⟨fun r hr => (ha.1 r hr).trans (P.gpr r (by
@@ -307,7 +308,7 @@ def PkCombPub (d : CombData) (s t : State) : Prop :=
   s.gpr .esp = t.gpr .esp ∧ (∀ j < 3, arg s j = arg t j) ∧ s.syms d.tsym = t.syms d.tsym
 
 theorem publicKeyComb_ct (hc : CfgOk c) (hC : Law c.C) (hT : CombTbls c) (hcd : c.comb = some d)
-    (hd : CombOk c d) (hG : GMulRel c d true) (ct : PkStagesCT c) (hspG : SpOk c.gMul c.stk) :
+    (hd : CombOk c d) (hG : GMulRel c d true) (ct : PkStagesCT c) (hsp : PkCombSp c) :
     ConstantTime isa (PkCombPre c) (PkCombPub d) (Impl.EcKey.X86.Cfg.publicKeyComb c) := by
   apply RelCT.constantTime (Q := fun _ _ => True)
   unfold Impl.EcKey.X86.Cfg.publicKeyComb
@@ -329,7 +330,7 @@ theorem publicKeyComb_ct (hc : CfgOk c) (hC : Law c.C) (hT : CombTbls c) (hcd : 
     rw [P.arg hp.sp4 (by have := hp.sp_fit; omega_using [hj, this]), Q.arg hq.sp4 (by have := hq.sp_fit; omega_using [hj, this]), ha j hj]
   exact pkCombBody_rel hc hC hT hcd hd hG ct
     (hp.toPkPre.symAddr P hp.sp4) (hq.toPkPre.symAddr Q hq.sp4)
-    (pkPrefixTables hcd hp P) (pkPrefixTables hcd hq Q) he' ha' (by rw [P.addr, Q.addr, hg]) hspG
+    (pkPrefixTables hcd hp P) (pkPrefixTables hcd hq Q) he' ha' (by rw [P.addr, Q.addr, hg]) hsp.pr hsp.g
     _ _ _ _ _ _ ⟨rfl, rfl⟩ e₁ e₂
 
 end VG.Proof.EcKey.X86

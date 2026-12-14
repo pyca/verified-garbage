@@ -113,7 +113,7 @@ theorem oExp_eq {σ : State} (h : smv P σ = false) (i : Nat) (hi : i < 7) : oEx
       List.getD_cons_zero, List.getD_cons_succ]
 
 /-- The body after the entry. -/
-theorem body_vp [VG.Proof.Rsa.Arm.Keys.InvLaw] : VP (fun σ s => In P σ ∧ Bk P σ s) body (Res P) := by
+theorem body_vp [VG.Proof.Rsa.Arm.Keys.InvLaw] {um : Bool} : VP (fun σ s => In P σ ∧ Bk P σ s) (body um) (Res P) := by
   simp only [body, seqs]
   refine loads_vp.seq (primes_vp.seq (lcm_vp.seq (eFlags_vp.seq (dPart_vp.seq
     ((small_vp (E := In P) fun _ e => e).seq ?_)))))
@@ -350,8 +350,8 @@ theorem CIn.xCovers (h : CIn s) : Covers (xRegs s) (pcPushed s).wr := by
   · show cS s ∈ _; simp
 
 /-- The body's run, widened to the caller's regions. -/
-theorem body_wide [VG.Proof.Rsa.Arm.Keys.InvLaw] (h : CIn s) :
-    ∃ tr v, Exec isa body (sx s) tr v ∧ Exec isa body (pcPushed s) tr (v.withRegions s.rd (pcPushed s).wr) ∧
+theorem body_wide [VG.Proof.Rsa.Arm.Keys.InvLaw] {um : Bool} (h : CIn s) :
+    ∃ tr v, Exec isa (body um) (sx s) tr v ∧ Exec isa (body um) (pcPushed s) tr (v.withRegions s.rd (pcPushed s).wr) ∧
       Res (mkP s) (sx s) v := by
   have pre := in_k h
   obtain ⟨tr, v, run, res⟩ := body_vp.wp _ _ ⟨pre, pre, rfl, rfl, rfl, Frame.refl _ _⟩
@@ -362,7 +362,7 @@ theorem body_wide [VG.Proof.Rsa.Arm.Keys.InvLaw] (h : CIn s) :
   exact ⟨tr, v, run, run', res⟩
 
 /-- A call's result. -/
-theorem key_ok [VG.Proof.Rsa.Arm.Keys.InvLaw] (h : CIn s) : WP isa code s fun t => abiPreserved s t ∧ KPost s t := by
+theorem key_ok [VG.Proof.Rsa.Arm.Keys.InvLaw] {um : Bool} (h : CIn s) : WP isa (code um) s fun t => abiPreserved s t ∧ KPost s t := by
   have spLo := h.spLo; have spHi := h.spHi
   have spN : (s.sp - BitVec.ofNat 32 56).toNat = s.sp.toNat - 56 := FrameStack.sub_toNat' spLo
   unfold Impl.RsaKeyGen.Arm.Key.code
@@ -448,7 +448,8 @@ open VG VG.Arm VG.Proof.Mont VG.Impl.Rsa.Arm.Keys VG.Proof.Rsa.Arm.Keys VG.Proof
 open VG.Impl.RsaKeyGen.Arm.Key (code body)
 
 /-- Two calls with the same public parameters. -/
-theorem key_ct [VG.Proof.Rsa.Arm.Keys.InvLaw] : RelCT isa (fun s t => CIn s ∧ CIn t ∧ s.sp = t.sp ∧ mkP s = mkP t) code (fun _ _ => True) := by
+theorem key_ct [VG.Proof.Rsa.Arm.Keys.InvLaw] {um : Bool} :
+    RelCT isa (fun s t => CIn s ∧ CIn t ∧ s.sp = t.sp ∧ mkP s = mkP t) (code um) (fun _ _ => True) := by
   unfold Impl.RsaKeyGen.Arm.Key.code
   apply RelCT.frame (fun _ _ h => h.2.2.1)
   intro s t tr1 tr2 u v hp e1 e2
@@ -523,8 +524,9 @@ theorem resv_ok {P : KP} {σ : State} {ys : List (List Byte)} (h : resv P σ = .
 
 end
 
-theorem key_contract_correct [VG.Proof.Rsa.Arm.Keys.InvLaw] (s : State) (h : (Proof.RsaKeyGen.keyContract abi 56).pre s) :
-    ∃ tr t, Exec isa code s tr t ∧ abiPreserved s t ∧ (Proof.RsaKeyGen.keyContract abi 56).post s t := by
+theorem key_contract_correct [VG.Proof.Rsa.Arm.Keys.InvLaw] {um : Bool} (s : State)
+    (h : (Proof.RsaKeyGen.keyContract abi 56).pre s) :
+    ∃ tr t, Exec isa (code um) s tr t ∧ abiPreserved s t ∧ (Proof.RsaKeyGen.keyContract abi 56).post s t := by
   have hc := cin_of_pre s h
   obtain ⟨tr, t, run, preserved, r0, outs⟩ := key_ok hc
   refine ⟨tr, t, run, preserved, ?_⟩
@@ -569,8 +571,8 @@ theorem mkP_eq {s t : State} (sp : s.sp = t.sp) (p0 : s.gpr .r0 = t.gpr .r0) (p2
   unfold mkP
   rw [hst, he, sp, p0, p2, a0, a1, a2, a4, a6, a8, a10, a11, a12, a13]
 
-theorem key_contract_ct [VG.Proof.Rsa.Arm.Keys.InvLaw] : ConstantTime isa (Proof.RsaKeyGen.keyContract abi 56).pre
-    (Proof.RsaKeyGen.keyContract abi 56).pub code := by
+theorem key_contract_ct [VG.Proof.Rsa.Arm.Keys.InvLaw] {um : Bool} : ConstantTime isa (Proof.RsaKeyGen.keyContract abi 56).pre
+    (Proof.RsaKeyGen.keyContract abi 56).pub (code um) := by
   intro s t tr1 tr2 u v hs ht hp e1 e2
   have is := cin_of_pre s hs
   have it := cin_of_pre t ht
@@ -609,8 +611,9 @@ theorem key_contract_sat : ∃ s, (Proof.RsaKeyGen.keyContract abi 56).pre s := 
     [keySatState, stackArg, stackArgAddr, Mem.readW, Mem.read, Spec.RsaKeyGen.primeLenValid, Spec.Rsa.scratchWords]
     using keySatState
 
-/-- `vg_rsa_keygen_key`. -/
-theorem key_verified [VG.Proof.Rsa.Arm.Keys.InvLaw] : Verified target code (Proof.RsaKeyGen.keyContract abi 56) :=
+/-- `vg_rsa_keygen_key` (`vg_rsa_keygen_key_umaal` where `um`). -/
+theorem key_verified [VG.Proof.Rsa.Arm.Keys.InvLaw] {um : Bool} :
+    Verified target (code um) (Proof.RsaKeyGen.keyContract abi 56) :=
   ⟨key_contract_correct, key_contract_ct, key_contract_sat⟩
 
 end VG.Proof.RsaKeyGen.Arm.Key

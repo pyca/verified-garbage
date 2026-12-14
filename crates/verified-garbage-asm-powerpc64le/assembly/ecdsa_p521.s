@@ -845,72 +845,6 @@ vg_ecdsa_p521_verify:
 	stb %r6, 4103(%r5)
 	cmpldi %cr0, %r31, 0
 	bne %cr0, 25b
-	li %r31, 72
-26:
-	addi %r31, %r31, -1
-	add %r4, %r3, %r31
-	lbz %r4, 928(%r4)
-	rldicr %r5, %r31, 3, 60
-	add %r5, %r3, %r5
-	li %r7, 1
-	and %r6, %r4, %r7
-	stb %r6, 4672(%r5)
-	rldicl %r6, %r4, 63, 1
-	and %r6, %r6, %r7
-	stb %r6, 4673(%r5)
-	rldicl %r6, %r4, 62, 2
-	and %r6, %r6, %r7
-	stb %r6, 4674(%r5)
-	rldicl %r6, %r4, 61, 3
-	and %r6, %r6, %r7
-	stb %r6, 4675(%r5)
-	rldicl %r6, %r4, 60, 4
-	and %r6, %r6, %r7
-	stb %r6, 4676(%r5)
-	rldicl %r6, %r4, 59, 5
-	and %r6, %r6, %r7
-	stb %r6, 4677(%r5)
-	rldicl %r6, %r4, 58, 6
-	and %r6, %r6, %r7
-	stb %r6, 4678(%r5)
-	rldicl %r6, %r4, 57, 7
-	and %r6, %r6, %r7
-	stb %r6, 4679(%r5)
-	cmpldi %cr0, %r31, 0
-	bne %cr0, 26b
-	li %r31, 72
-27:
-	addi %r31, %r31, -1
-	add %r4, %r3, %r31
-	lbz %r4, 1000(%r4)
-	rldicr %r5, %r31, 3, 60
-	add %r5, %r3, %r5
-	li %r7, 1
-	and %r6, %r4, %r7
-	stb %r6, 5248(%r5)
-	rldicl %r6, %r4, 63, 1
-	and %r6, %r6, %r7
-	stb %r6, 5249(%r5)
-	rldicl %r6, %r4, 62, 2
-	and %r6, %r6, %r7
-	stb %r6, 5250(%r5)
-	rldicl %r6, %r4, 61, 3
-	and %r6, %r6, %r7
-	stb %r6, 5251(%r5)
-	rldicl %r6, %r4, 60, 4
-	and %r6, %r6, %r7
-	stb %r6, 5252(%r5)
-	rldicl %r6, %r4, 59, 5
-	and %r6, %r6, %r7
-	stb %r6, 5253(%r5)
-	rldicl %r6, %r4, 58, 6
-	and %r6, %r6, %r7
-	stb %r6, 5254(%r5)
-	rldicl %r6, %r4, 57, 7
-	and %r6, %r6, %r7
-	stb %r6, 5255(%r5)
-	cmpldi %cr0, %r31, 0
-	bne %cr0, 27b
 	addi %r6, %r12, 66
 	li %r9, 58
 	ldbrx %r8, %r6, %r9
@@ -1661,7 +1595,7 @@ vg_ecdsa_p521_verify:
 	li %r6, 352
 	bl {vg_p521_mul_mod_n}
 	li %r31, 72
-28:
+26:
 	addi %r31, %r31, -1
 	add %r4, %r3, %r31
 	lbz %r4, 2512(%r4)
@@ -1692,7 +1626,7 @@ vg_ecdsa_p521_verify:
 	and %r6, %r6, %r7
 	stb %r6, 4103(%r5)
 	cmpldi %cr0, %r31, 0
-	bne %cr0, 28b
+	bne %cr0, 26b
 	lis %r11, -20904
 	ori %r11, %r11, 25479
 	stw %r11, 2944(%r3)
@@ -1983,7 +1917,7 @@ vg_ecdsa_p521_verify:
 	ori %r11, %r11, 0
 	stw %r11, 1284(%r3)
 	li %r31, 72
-29:
+27:
 	addi %r31, %r31, -1
 	add %r4, %r3, %r31
 	lbz %r4, 2584(%r4)
@@ -2014,7 +1948,7 @@ vg_ecdsa_p521_verify:
 	and %r6, %r6, %r7
 	stb %r6, 4103(%r5)
 	cmpldi %cr0, %r31, 0
-	bne %cr0, 29b
+	bne %cr0, 27b
 	bl {vg_p521_windows}
 	li %r4, 1720
 	li %r5, 3016

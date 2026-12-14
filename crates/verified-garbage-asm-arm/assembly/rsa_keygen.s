@@ -202,7 +202,7 @@ vg_rsa_generate_umaal:
 	str r12, [lr, #48]
 	ldr r12, [lr, #104]
 	str r12, [lr, #52]
-	bl {vg_rsa_keygen_key}
+	bl {vg_rsa_keygen_key_umaal}
 	add sp, sp, #56
 	cmp r0, #1
 	beq 211f

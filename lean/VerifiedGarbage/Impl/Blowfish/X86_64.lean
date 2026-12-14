@@ -20,10 +20,13 @@ bytes.
 Registers: `xmm0`, `xmm1` the halves, `xmm2` F, `xmm3` the index in every
 lane, `xmm4` the even entries' numbers in the current row, `xmm6` the combined byte mask and
 `xmm7` the shifted odd mask, `xmm8`–`xmm11` the planes' accumulators,
-`xmm5` and `xmm12` temporaries, and the constants 1, 16 and `0x00FF` in
-every word in `xmm13`–`xmm15`. The schedule is at `sch`; `rax` holds the
-offset of the next P-array entry, `r8` the row's offset and `r9` the rows
-left, `r10` the rounds left, and `r11` is a temporary.
+`xmm12` a temporary, and the constants 1, 16 and `0x00FF` in every word in
+`xmm13`–`xmm15`. The schedule is at `sch`; `rax` holds the offset of the
+next P-array entry, `r8` the row's offset and `r9` the rows left, `r10` the
+rounds left, and `r11` is a temporary. The block code of ECB and the modes
+serves both directions: `xmm5`'s low quadword holds the step from one
+P-array entry to the next, 4 or -4 (`dirReg`), and its caller points `rax`
+at the first.
 -/
 
 @[expose] public section
@@ -45,7 +48,6 @@ def xR : XReg := .xmm1
 def fReg : XReg := .xmm2
 def idxReg : XReg := .xmm3
 def kReg : XReg := .xmm4
-def tmp2 : XReg := .xmm5
 def mEven : XReg := .xmm6
 def mOdd : XReg := .xmm7
 def accReg (b : Nat) : XReg := [.xmm8, .xmm9, .xmm10, .xmm11].getD b .xmm8
@@ -143,13 +145,30 @@ def f (sch : Reg) : Prog isa :=
 def loadP (sch : Reg) : List Instr :=
   [.mov32 .r11 (.mem { base := sch, index := some .rax, disp := Int.ofNat pOff }), .xop (.movq tmp .r11)]
 
-/-- `xL ^= P` (the entry at `rax`), `xR ^= F(xL)`, the halves swapped; `rax`
-moves to the next entry (`up`) or the previous one; `r10` counts down. -/
-def round (sch : Reg) (up : Bool) : Prog isa :=
+/-- `xL ^= P` (the entry at `rax`), `xR ^= F(xL)`, the halves swapped; `step`
+moves `rax` to the next entry; `r10` counts down. -/
+def roundWith (sch : Reg) (step : List Instr) : Prog isa :=
   .seq (.block (loadP sch ++ [bin .pxor xL tmp]))
     (.seq (f sch)
-      (.block [bin .pxor xR fReg, bin .movdqa tmp xL, bin .movdqa xL xR, bin .movdqa xR tmp,
-        if up then .alu .add .rax (.imm 4) else .alu .sub .rax (.imm 4), .alu .sub .r10 (.imm 1)]))
+      (.block ([bin .pxor xR fReg, bin .movdqa tmp xL, bin .movdqa xL xR, bin .movdqa xR tmp] ++ step ++
+        ([.alu .sub .r10 (.imm 1)] : List Instr))))
+
+/-- A round whose `rax` moves to the next entry (`up`) or the previous one. -/
+def round (sch : Reg) (up : Bool) : Prog isa :=
+  roundWith sch [if up then .alu .add .rax (.imm 4) else .alu .sub .rax (.imm 4)]
+
+/-- The register whose low quadword is the step from one P-array entry to
+the next in the block code for both directions. -/
+def dirReg : XReg := .xmm5
+
+/-- The step to the next P-array entry, 4 (`up`) or -4, into `dirReg`, and
+`rax` at the first, 0 or 68. -/
+def dirSet (up : Bool) : List Instr :=
+  [.mov .r11 (.imm (if up then 4 else -4)), .xop (.movq dirReg .r11),
+   .mov32 .rax (.imm (if up then 0 else 68))]
+
+/-- `rax` to the next P-array entry, by the step in `dirReg`. -/
+def dirStep : List Instr := [.movqR .r11 dirReg, .alu .add .rax (.reg .r11)]
 
 /-- The sixteen rounds, then the last swap undone: xL (in `xR`) ^= P₁₈ and
 xR (in `xL`) ^= P₁₇ when encrypting, P₁ and P₂ when decrypting. -/
@@ -160,6 +179,15 @@ def cipher (sch : Reg) (up : Bool) : Prog isa :=
           bin .pxor xL tmp,
           .mov32 .r11 (.mem (mem sch (pOff + 4 * (if up then 17 else 0)))), .xop (.movq tmp .r11),
           bin .pxor xR tmp] : List Instr)))
+
+/-- `cipher` in the direction `dirReg` and `rax` give (`dirSet`): the last
+two entries are those after the sixteen rounds', and `rax` ends where it
+started (`xor` with 68 maps 68 to 0, and 0 to 68). -/
+def cipherR (sch : Reg) : Prog isa :=
+  .seq (.block [.mov32 .r10 (.imm 16)])
+    (.seq (.loop (roundWith sch dirStep) .ne)
+      (.block (loadP sch ++ ([bin .pxor xL tmp] : List Instr) ++ dirStep ++ loadP sch ++
+        ([bin .pxor xR tmp, .alu32 .xor .rax (.imm 68)] : List Instr))))
 
 /-! ## ECB
 
@@ -180,12 +208,15 @@ def storeBlock : List Instr :=
    .movdquStore (mem .rcx 0) xL, .mov32 .r11 (.mem (mem .rcx 0)), .bswap32 .r11,
    .store32 (mem .rsi 4) .r11]
 
-def ecb (up : Bool) : Prog isa :=
+/-- The blocks, in the direction `dirSet` set. -/
+def ecbBlocks : Prog isa :=
   .seq (.block constants)
     (.seq (.block [.alu .test .rdx (.reg .rdx)])
       (.ite .e (.block [])
-        (.loop (.seq (.block loadBlock) (.seq (cipher .rdi up)
+        (.loop (.seq (.block loadBlock) (.seq (cipherR .rdi)
             (.block (storeBlock ++ ([.alu .add .rsi (.imm 8), .alu .sub .rdx (.imm 1)] : List Instr))))) .ne)))
+
+def ecb (up : Bool) : Prog isa := .seq (.block (dirSet up)) ecbBlocks
 
 def encrypt : Prog isa := ecb true
 def decrypt : Prog isa := ecb false

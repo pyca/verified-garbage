@@ -252,10 +252,27 @@ def stage(checkout, bench=None):
     return STAGE / "bench"
 
 
+# The benchmark crate's features to build with (`--features`).
+FEATURES = []
+
+
+def declared(features, crate):
+    """The `features` that the benchmark crate at `crate` declares, comma-
+    separated: a base that predates one (`openssl-slhdsa`) would otherwise
+    fail to build."""
+    if not features:
+        return ""
+    import tomllib
+    known = tomllib.loads((crate / "Cargo.toml").read_text()).get("features", {})
+    return ",".join(f for f in features if f in known)
+
+
 def build(checkout, bench=None):
     """Builds `checkout`'s library with the benchmark crate `bench`
-    (`checkout`'s own by default) at `STAGE`, returning the binary's path."""
-    built = bench_run.build(stage(checkout, bench), {**os.environ, "CARGO_TARGET_DIR": str(TARGET)})
+    (`checkout`'s own by default) at `STAGE`, with those of `FEATURES` it
+    declares, returning the binary's path."""
+    crate = stage(checkout, bench)
+    built = bench_run.build(crate, {**os.environ, "CARGO_TARGET_DIR": str(TARGET)}, declared(FEATURES, crate))
     # A copy, which the next build can't overwrite.
     binary = TARGET / f"primitives-{len(list(TARGET.glob('primitives-*')))}"
     shutil.copy2(built, binary)
@@ -561,6 +578,9 @@ def main():
                    help="run them from the copies too, keeping the fastest, as head's: for comparing the libraries")
     p.add_argument("--openssl-with-features", action="store_true",
                    help="run them even under VG_CPU_FEATURES (with --openssl, or without a base)")
+    p.add_argument("--features", default="",
+                   help="the benchmark crate's features, comma-separated, for comparisons that need a newer"
+                        " OpenSSL (`openssl-slhdsa`, ...); each side builds with those its crate declares")
     p.add_argument("--work-dir", type=pathlib.Path, default=pathlib.Path("bench-compare"))
     p.add_argument("--modules", default="", help="space-separated; only benchmark these modules")
     p.add_argument("--groups", default="",
@@ -578,6 +598,7 @@ def main():
     if not 1 <= shard <= shards:
         p.error("--shard must be i/n with 1 <= i <= n")
 
+    FEATURES[:] = [f for f in args.features.split(",") if f]
     base, head = args.base.resolve(), args.head.resolve()
     modules = {"head": selected_modules(head, args.modules), "base": selected_modules(base, args.modules)}
     if modules["head"] is None or (args.modules and set(modules["head"].split()) != set(args.modules.split())):

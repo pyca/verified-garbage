@@ -21,7 +21,8 @@ ARM (`Impl/Ecdsa/Arm.lean`):
    are read big-endian into slots, and the constants (the moduli, `a`, `3b`,
    `G` and Montgomery's ones in Montgomery form, `R² mod n`, and the
    exponents `p - 2` and `n - 2`) are stored as immediates;
-2. the bits of `k`, `p - 2` and `n - 2` are expanded into tables;
+2. the bits of `k` are expanded into a table (the inverses are addition
+   chains, which read no table of their exponent's bits);
 3. `R = [k]G` by the ladder from `R = O = (0 : 1 : 0)` (`ladderP`: by calls of
    the point functions for coordinates of at most 6 words), then
    `x = X Z^(p-2)` (Montgomery's form left by a multiplication by 1) and
@@ -104,8 +105,9 @@ def FLAG := 44
 /-- The number of slots. -/
 def nslots := 45
 
-/-- The table of the bits of `k` (`j = 0`), `p - 2` (1) and `n - 2` (2), of
-`64 n` bytes each: after the field arithmetic's own working space. -/
+/-- The tables of bits, of `64 n` bytes each, after the field arithmetic's own
+working space: `k`'s (`j = 0`), and the tables other code keeps there (`j >
+0`). -/
 def bitsAt (n j : Nat) : Nat := 4096 + 64 * n * j
 
 /-- The registers holding the arguments the setup reads: `k`, `d` and the
@@ -312,8 +314,6 @@ def scalar : Prog isa :=
 def signWith (generator : Prog isa) : Prog isa :=
   .seq c.setup <|
   .seq (bits (c.sl K) (bitsAt c.n 0) (8 * c.n)) <|
-  .seq (bits (c.sl EXPP) (bitsAt c.n 1) (8 * c.n)) <|
-  .seq (bits (c.sl EXPN) (bitsAt c.n 2) (8 * c.n)) <|
   .seq generator <|
   .seq c.invP <|
   .seq c.middle <|

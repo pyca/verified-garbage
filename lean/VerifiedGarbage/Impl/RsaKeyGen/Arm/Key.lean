@@ -254,13 +254,13 @@ def halving : Prog isa :=
 
 /-- `inverse`'s start for `[a]` modulo `[m]` (copied into `aM`): `(u, v, x₁,
 x₂) = (a, m, 1, 0)` and the negated modulus, then a call of `inverse`
-(`vg_rsa_inverse`). -/
-def invOf (a m : Nat) : Prog isa :=
-  seqs [copy aM m, copy 0 a, copy 1 aM, copy 2 aOne, copy 3 aZero, sub3 aNM aZero aM, inverseCall]
+(`vg_rsa_inverse`, or its `umaal` variant where `um`). -/
+def invOf (um : Bool) (a m : Nat) : Prog isa :=
+  seqs [copy aM m, copy 0 a, copy 1 aM, copy 2 aOne, copy 3 aZero, sub3 aNM aZero aM, inverseCall um]
 
 /-- `v` odd by a swap, `[aG] := gcd(u, v)` (1 for `v < 2`). -/
-def gcdUV : Prog isa := seqs ([.block (bitOf sVe aV ++ notS sVe sVe), sel aU2 aU aV sVe, sel aV2 aV aU sVe] ++
-  ltS sV2 aV2 aTwo ++ [sel aTmp2 aV2 aThree sV2, invOf aU2 aTmp2, sel aG 1 aOne sV2])
+def gcdUV (um : Bool) : Prog isa := seqs ([.block (bitOf sVe aV ++ notS sVe sVe), sel aU2 aU aV sVe, sel aV2 aV aU sVe] ++
+  ltS sV2 aV2 aTwo ++ [sel aTmp2 aV2 aThree sV2, invOf um aU2 aTmp2, sel aG 1 aOne sV2])
 
 /-- `[q] := [q] / [d]` (`[aDr] := [q] mod [d]`), and the context. -/
 def divBy (q d : Nat) : Prog isa :=
@@ -268,7 +268,7 @@ def divBy (q d : Nat) : Prog isa :=
     .block ctxW]
 
 /-- `[aL] := lcm(p − 1, q − 1)`. -/
-def lcmPart : Prog isa := seqs [halving, gcdUV, copy aL aF, divBy aL aG]
+def lcmPart (um : Bool) : Prog isa := seqs [halving, gcdUV um, copy aL aF, divBy aL aG]
 
 /-! ## `d = e⁻¹ mod L` -/
 
@@ -282,25 +282,25 @@ def dZero : List Instr := [.mov .r1 (.imm 0), .str .r1 .r8 sOk]
 def dOne : Prog isa := seqs [eqS sG aL aOne aTmp, .block (notS sOk sG), copy aD aOne]
 
 /-- `e` odd, at least 3: `x = L⁻¹ mod e`, `t = e − x`, `d = (L t + 1) / e`. -/
-def dOdd : Prog isa := seqs ([invOf aL aE, eqS sG 1 aOne aTmp] ++ ltS sL2 aL aTwo ++
+def dOdd (um : Bool) : Prog isa := seqs ([invOf um aL aE, eqS sG 1 aOne aTmp] ++ ltS sL2 aL aTwo ++
   [.block (andNotS sOk sL2 sG), sub3 aTt aE 3, mulFrom aQd aL aTt aOne [.mov .r6 (.imm 64)], divBy aQd aE,
     copy aD aQd])
 
 /-- `e` even: `d = e⁻¹ mod L` for an odd `L ≥ 3`. -/
-def dEven : Prog isa := seqs ([.block (bitOf sLo aL)] ++ ltS sL3 aL aThree ++
-  [.block (andNotS sGood sL3 sLo), sel aTmp2 aThree aL sGood, invOf aE aTmp2, eqS sG 1 aOne aTmp,
+def dEven (um : Bool) : Prog isa := seqs ([.block (bitOf sLo aL)] ++ ltS sL3 aL aThree ++
+  [.block (andNotS sGood sL3 sLo), sel aTmp2 aThree aL sGood, invOf um aE aTmp2, eqS sG 1 aOne aTmp,
     .block (andS sOk sGood sG), copy aD 3])
 
 /-- Z iff the slot `d` holds 1. -/
 def isOne (d : Nat) : List Instr := [.ldr .r1 .r8 d, .cmp .r1 (.imm 1)]
 
 /-- `d` and `sOk`, by `e`. -/
-def dPart : Prog isa :=
+def dPart (um : Bool) : Prog isa :=
   .seq (.block (isOne sE0))
     (.ite .eq (.block dZero)
       (.seq (.block (isOne sE1))
         (.ite .eq dOne
-          (.seq (.block (isOne sEo)) (.ite .eq dOdd dEven)))))
+          (.seq (.block (isOne sEo)) (.ite .eq (dOdd um) (dEven um))))))
 
 /-- Z iff `sOk` and `d ≤ 2^(8 p_len)`. -/
 def smallPart : Prog isa := seqs ([copy aC aOne, .block (setHi aC 1 8 1)] ++ ltS sSm aD aC ++
@@ -318,8 +318,8 @@ def zeros : Prog isa := seqs [zeroOut aoN aoNl, zeroOut aoD aoNl, zeroOut aoP ao
 
 /-- `qInv` into `aQi` (modulo `p`, or 3 for a `p` even or below 3), and
 `sGq` the flag of `gcd(q, p) = 1`. -/
-def qinvPart : Prog isa := seqs ([.block (bitOf sPo aP)] ++ ltS sP3 aP aThree ++
-  [.block (andNotS sQg sP3 sPo), sel aTmp2 aThree aP sQg, invOf aQ aTmp2, eqS sGq 1 aOne aTmp, copy aQi 3])
+def qinvPart (um : Bool) : Prog isa := seqs ([.block (bitOf sPo aP)] ++ ltS sP3 aP aThree ++
+  [.block (andNotS sQg sP3 sPo), sel aTmp2 aThree aP sQg, invOf um aQ aTmp2, eqS sGq 1 aOne aTmp, copy aQi 3])
 
 /-- `[aTmp2] := [j]`, or 1 for `[j] = 0`. -/
 def divisorOf (j : Nat) : Prog isa := seqs [eqS sZ j aZero aTmp, sel aTmp2 j aOne sZ]
@@ -345,13 +345,18 @@ def stores : Prog isa := seqs (storeTo aoN aoNl aN ++ storeTo aoD aoNl aD ++ sto
   [.block [.ldr .r0 .r8 sMask]])
 
 /-- Once `d` is not too small, or does not exist. -/
-def keyPart : Prog isa := seqs [qinvPart, crtPart, nPart, maskPart, stores]
+def keyPart (um : Bool) : Prog isa := seqs [qinvPart um, crtPart, nPart, maskPart, stores]
 
-def body : Prog isa := seqs [loads, primes, lcmPart, eFlags, dPart, smallPart, .ite .eq zeros keyPart]
+def body (um : Bool) : Prog isa :=
+  seqs [loads, primes, lcmPart um, eFlags, dPart um, smallPart, .ite .eq zeros (keyPart um)]
 
-/-- `vg_rsa_keygen_key`. -/
-def code : Prog isa :=
+/-- `vg_rsa_keygen_key`, calling `vg_rsa_inverse`, or `vg_rsa_keygen_key_umaal`, calling its `umaal`
+variant, where `um` (`Proof/Variants/RsaInverse/Arm.lean`). -/
+def code (um : Bool) : Prog isa :=
   .frame (.push [.r0, .r1, .r2, .r3, .r4, .r5, .r6, .r7, .r8, .r9, .r10, .r11, .r12, .lr])
-    (.seq body (.block PcFn.restore)) (.pop .r12 56)
+    (.seq (body um) (.block PcFn.restore)) (.pop .r12 56)
+
+/-- The name of `code um`. -/
+def name (um : Bool) : String := if um then "vg_rsa_keygen_key_umaal" else "vg_rsa_keygen_key"
 
 end VG.Impl.RsaKeyGen.Arm.Key

@@ -272,72 +272,6 @@ vg_ecdsa_brainpoolp256r1_verify:
 	stb %r6, 4103(%r5)
 	cmpldi %cr0, %r31, 0
 	bne %cr0, 25b
-	li %r31, 32
-26:
-	addi %r31, %r31, -1
-	add %r4, %r3, %r31
-	lbz %r4, 448(%r4)
-	rldicr %r5, %r31, 3, 60
-	add %r5, %r3, %r5
-	li %r7, 1
-	and %r6, %r4, %r7
-	stb %r6, 4352(%r5)
-	rldicl %r6, %r4, 63, 1
-	and %r6, %r6, %r7
-	stb %r6, 4353(%r5)
-	rldicl %r6, %r4, 62, 2
-	and %r6, %r6, %r7
-	stb %r6, 4354(%r5)
-	rldicl %r6, %r4, 61, 3
-	and %r6, %r6, %r7
-	stb %r6, 4355(%r5)
-	rldicl %r6, %r4, 60, 4
-	and %r6, %r6, %r7
-	stb %r6, 4356(%r5)
-	rldicl %r6, %r4, 59, 5
-	and %r6, %r6, %r7
-	stb %r6, 4357(%r5)
-	rldicl %r6, %r4, 58, 6
-	and %r6, %r6, %r7
-	stb %r6, 4358(%r5)
-	rldicl %r6, %r4, 57, 7
-	and %r6, %r6, %r7
-	stb %r6, 4359(%r5)
-	cmpldi %cr0, %r31, 0
-	bne %cr0, 26b
-	li %r31, 32
-27:
-	addi %r31, %r31, -1
-	add %r4, %r3, %r31
-	lbz %r4, 480(%r4)
-	rldicr %r5, %r31, 3, 60
-	add %r5, %r3, %r5
-	li %r7, 1
-	and %r6, %r4, %r7
-	stb %r6, 4608(%r5)
-	rldicl %r6, %r4, 63, 1
-	and %r6, %r6, %r7
-	stb %r6, 4609(%r5)
-	rldicl %r6, %r4, 62, 2
-	and %r6, %r6, %r7
-	stb %r6, 4610(%r5)
-	rldicl %r6, %r4, 61, 3
-	and %r6, %r6, %r7
-	stb %r6, 4611(%r5)
-	rldicl %r6, %r4, 60, 4
-	and %r6, %r6, %r7
-	stb %r6, 4612(%r5)
-	rldicl %r6, %r4, 59, 5
-	and %r6, %r6, %r7
-	stb %r6, 4613(%r5)
-	rldicl %r6, %r4, 58, 6
-	and %r6, %r6, %r7
-	stb %r6, 4614(%r5)
-	rldicl %r6, %r4, 57, 7
-	and %r6, %r6, %r7
-	stb %r6, 4615(%r5)
-	cmpldi %cr0, %r31, 0
-	bne %cr0, 27b
 	addi %r6, %r12, 32
 	li %r9, 24
 	ldbrx %r8, %r6, %r9
@@ -720,7 +654,7 @@ vg_ecdsa_brainpoolp256r1_verify:
 	li %r6, 192
 	bl {vg_brainpoolp256r1_mul_mod_n}
 	li %r31, 32
-28:
+26:
 	addi %r31, %r31, -1
 	add %r4, %r3, %r31
 	lbz %r4, 1152(%r4)
@@ -751,7 +685,7 @@ vg_ecdsa_brainpoolp256r1_verify:
 	and %r6, %r6, %r7
 	stb %r6, 4103(%r5)
 	cmpldi %cr0, %r31, 0
-	bne %cr0, 28b
+	bne %cr0, 26b
 	lis %r11, -16192
 	ori %r11, %r11, 62319
 	stw %r11, 1344(%r3)
@@ -882,7 +816,7 @@ vg_ecdsa_brainpoolp256r1_verify:
 	addze %r11, %r11
 	std %r11, 1024(%r3)
 	li %r31, 40
-29:
+27:
 	addi %r31, %r31, -1
 	add %r4, %r3, %r31
 	lbz %r4, 992(%r4)
@@ -913,7 +847,7 @@ vg_ecdsa_brainpoolp256r1_verify:
 	and %r6, %r6, %r7
 	stb %r6, 615(%r5)
 	cmpldi %cr0, %r31, 0
-	bne %cr0, 29b
+	bne %cr0, 27b
 	bl {vg_brainpoolp256r1_mul_g}
 	ld %r4, 512(%r3)
 	std %r4, 1376(%r3)
@@ -1012,7 +946,7 @@ vg_ecdsa_brainpoolp256r1_verify:
 	ori %r11, %r11, 0
 	stw %r11, 604(%r3)
 	li %r31, 32
-210:
+28:
 	addi %r31, %r31, -1
 	add %r4, %r3, %r31
 	lbz %r4, 1184(%r4)
@@ -1043,7 +977,7 @@ vg_ecdsa_brainpoolp256r1_verify:
 	and %r6, %r6, %r7
 	stb %r6, 4103(%r5)
 	cmpldi %cr0, %r31, 0
-	bne %cr0, 210b
+	bne %cr0, 28b
 	bl {vg_brainpoolp256r1_windows}
 	li %r4, 800
 	li %r5, 1376

@@ -10,7 +10,8 @@ import VerifiedGarbage.Proof.Framework.Offset
 
 The contract (`kpkeDecK`), what holds throughout the function (`KT`: the
 pointers to `scratch` and `m`, the saved registers, the inputs), and the
-steps: the prologue, each polynomial primitive inline (`KT.step` keeps `KT`
+steps: the prologue, `u'` and `v'` by one inline `Decompress∘ByteDecode` in a
+loop of `k + 1` (`uv_ok`, `UV`), each polynomial primitive inline (`KT.step` keeps `KT`
 across one that writes only below the saved registers), the product (the
 code of `vg_mlkem*_decrypt_mul` but its restore, `DmOk`, run with the
 permissions of its contract, `WP.narrowIn`), and the epilogue.
@@ -288,39 +289,159 @@ theorem inC' {s : State} (h : KT L σ s) {o n : Nat} (ho : o + n ≤ kScr) :
   obtain ⟨r, hr, hc⟩ := inC hp h ho
   exact ⟨r, List.mem_append_right _ hr, hc⟩
 
-theorem u_ok {A : Prims} {wc wd : List Nat} (K : KemCalls L wc wd) (W : KdWf L)
-    (hn : (L.dd A.codecs).noCalls = true) {i : Nat} (hi : i < L.k) {s : State} (h : DR L σ i 0 s) :
-    WP isa (uHat L A i) s (DR L σ (i + 1) 0) := by
+/-- A polynomial of `u'` or `v'`: `Decompress_d(ByteDecode_d(·))` of the `32 d`
+bytes at offset `ob` of the ciphertext (`r12`) to polynomial `j` (at `f`). -/
+theorem dd_ok {A : Prims} {wc wd : List Nat} (K : KemCalls L wc wd) (hn : (L.dd A.codecs).noCalls = true)
+    {d ob j : Nat} {f : Ptr} (hf : NA f) (hoff : f.2 < 2 ^ 31) (hd : d ∈ wd) (hd0 : 0 < d) (hd11 : d ≤ 11) (hj : j < 10)
+    (hbd : ob + 32 * d ≤ L.ctLen) {s : State} (hkt : KT L σ s)
+    (h12 : s.gpr .r12 = σ.gpr .rdx + BitVec.ofNat 64 ob) (hfj : pa s f = σ.gpr .rcx + BitVec.ofNat 64 (oQ j)) :
+    WP isa (.seq (.block (lea .rdi (.r12, 0) ++ ([.mov32 .rsi (.imm (BitVec.ofNat 32 (32 * d))),
+        .mov32 .rdx (.imm (BitVec.ofNat 32 d))] : List Instr) ++ lea .rcx f)) (L.dd A.codecs)) s fun s' =>
+      IPost s s' [pR (σ.gpr .rcx + BitVec.ofNat 64 (oQ j))] ∧
+      PolyIs s'.mem (σ.gpr .rcx + BitVec.ofNat 64 (oQ j)) (decodeDecompress d (((cB L σ).drop ob).take (32 * d))) := by
   obtain ⟨_, _, _, _, _, _, d5, _, _, r3, r4, _, _, _, _⟩ := id hp
-  have hkt := h.kt
-  obtain hk4 : L.k ≤ 4 := by rcases W.k34 with e | e <;> omega_arith
-  obtain bnd := Decaps.uSlice_le L hi
-  have hct := W.ct
-  have hdu := W.du
-  obtain e1 := pa_r13 s h.r13 (32 * L.du * i)
-  obtain e2 := pa_q s hkt i
-  obtain H : DDHi wd (.r13, 32 * L.du * i) (qP i) L.du s :=
-    { off := ⟨by omega_arith, by simp only [oQ]; omega_arith⟩
-      dw := K.du.2
-      dj := by rw [e1, e2]; exact (d5.sub_left (Offset.sub_base _ bnd)).sub_right (qScr (by omega_arith))
-      rB := by rw [retR_eq hkt, e1]; exact r3.sub_right (Offset.sub_base _ bnd)
-      rF := by rw [retR_eq hkt, e2]; exact r4.sub_right (qScr (by omega_arith))
+  have hct := L.ctLen
+  obtain e1 : pa s ((.r12, 0) : Ptr) = σ.gpr .rdx + BitVec.ofNat 64 ob := by
+    simp only [pa, h12, add_ofNat_zero]
+  obtain H : DDHi wd (.r12, 0) f d s :=
+    { off := ⟨by decide, hoff⟩
+      dw := hd
+      dj := by rw [e1, hfj]; exact (d5.sub_left (Offset.sub_base _ hbd)).sub_right (qScr hj)
+      rB := by rw [retR_eq hkt, e1]; exact r3.sub_right (Offset.sub_base _ hbd)
+      rF := by rw [retR_eq hkt, hfj]; exact r4.sub_right (qScr hj)
       c := by
-        rw [e1, e2]
-        exact covers_append (covers_one (inT hp hkt bnd (by omega_arith)))
+        rw [e1, hfj]
+        exact covers_append (covers_one (inT hp hkt hbd (by omega_arith)))
           (covers_one (inC' hp hkt (by simp only [oQ, kScr]; omega_arith)))
-      w := by rw [e2]; exact covers_one (inC hp hkt (by simp only [oQ, kScr]; omega_arith)) }
-  refine WP.mono (ddIn_ok (K.dd A.codecs) hn (na_rbx _) H) fun s' ⟨hP, hq⟩ => ?_
-  rw [e2] at hP hq
-  obtain ⟨kt', hbp', h13', hu, _⟩ := h.keep hp (i := i) (by omega_arith) hk4 hP (.inl (Nat.le_refl _)) (by omega_arith)
-  refine ⟨kt', hbp', h13', fun j hj => ?_, fun j hj => absurd hj (Nat.not_lt_zero _)⟩
-  rcases (by omega_arith : j < i ∨ j = i) with hj' | rfl
-  · exact hu j hj'
-  · rw [e1, ← bytesAt_slice _ _ bnd, hkt.bT] at hq
-    exact hq
+      w := by rw [hfj]; exact covers_one (inC hp hkt (by simp only [oQ, kScr]; omega_arith)) }
+  refine WP.mono (ddIn_ok (K.dd A.codecs) hn hf H) fun s' ⟨hP, hq⟩ => ?_
+  rw [hfj] at hP hq
+  rw [e1, ← bytesAt_slice _ _ hbd, hkt.bT] at hq
+  exact ⟨hP, hq⟩
+
+omit hp in
+/-- `DR` across code that changes only registers other than those it reads. -/
+theorem DR.regs {nu ns : Nat} {s s' : State} (h : DR L σ nu ns s) (hm : s'.mem = s.mem) (hrd : s'.rd = s.rd)
+    (hwr : s'.wr = s.wr) (hg : ∀ r ∈ [Reg.rsp, .rbx, .r15, .rbp, .r13], s'.gpr r = s.gpr r) : DR L σ nu ns s' :=
+  ⟨⟨hrd.trans h.kt.rd, hwr.trans h.kt.wr, (hg .rsp (by simp)).trans h.kt.rsp, (hg .rbx (by simp)).trans h.kt.rbx,
+    (hg .r15 (by simp)).trans h.kt.r15, fun i hi => by rw [hm]; exact h.kt.saved i hi, by rw [hm]; exact h.kt.ret,
+    by rw [hm]; exact h.kt.bS, by rw [hm]; exact h.kt.bT⟩, (hg .rbp (by simp)).trans h.rbp,
+    (hg .r13 (by simp)).trans h.r13, fun i hi => by rw [hm]; exact h.u i hi, fun i hi => by rw [hm]; exact h.sh i hi⟩
+
+/-- `v'`, from the ciphertext. -/
+abbrev vV (L : Kem) (σ : State) : Poly := decodeDecompress L.dv (((cB L σ).drop (32 * L.du * L.k)).take (32 * L.dv))
+
+/-- After `i ≤ k + 1` runs of `uvStep`: `u'[0..min i k)`, and `v'` once `i = k + 1`; `r12` at the bytes of
+polynomial `i` and `r14` at polynomial `i`. -/
+structure UV (L : Kem) (σ : State) (i : Nat) (s : State) : Prop where
+  dr : DR L σ (min i L.k) 0 s
+  r12 : s.gpr .r12 = σ.gpr .rdx + BitVec.ofNat 64 (32 * L.du * i)
+  r14 : s.gpr .r14 = σ.gpr .rcx + BitVec.ofNat 64 (oQ i)
+  v : L.k < i → PolyIs s.mem (σ.gpr .rcx + BitVec.ofNat 64 (oQ (2 * L.k + 1))) (vV L σ)
+
+omit hp in
+theorem q_beq {a b : Nat} (ha : a < 2 ^ 32) (hb : b < 2 ^ 32) :
+    (σ.gpr .rcx + BitVec.ofNat 64 (oQ a) - (σ.gpr .rcx + BitVec.ofNat 64 (oQ b)) == 0) = decide (a = b) := by
+  rw [Offset.add_sub_add_left]
+  apply Bool.eq_iff_iff.mpr
+  simp only [beq_iff_eq, decide_eq_true_eq]
+  constructor
+  · intro he
+    have := congrArg BitVec.toNat he
+    rw [BitVec.toNat_sub, BitVec.toNat_ofNat, BitVec.toNat_ofNat, show (0 : BitVec 64).toNat = 0 from rfl] at this
+    simp only [oQ] at this
+    omega_arith
+  · rintro rfl; simp
+
+set_option linter.unusedSimpArgs false in
+/-- A run of `uvStep`: polynomial `i` of `u'` (`i < k`) or `v'` (`i = k`). -/
+theorem uv_ok {A : Prims} {wc wd : List Nat} (K : KemCalls L wc wd) (W : KdWf L)
+    (hn : (L.dd A.codecs).noCalls = true) {i : Nat} (hi : i < L.k + 1) {s : State} (h : UV L σ i s) :
+    WP isa (uvStep L A) s fun s' => UV L σ (i + 1) s' ∧ s'.zf = some (decide (i + 1 = L.k + 1)) := by
+  obtain hk4 : L.k ≤ 4 := by rcases W.k34 with e | e <;> omega_arith
+  have hdu := W.du
+  have hdv := W.dv
+  obtain hrbx : s.gpr .rbx = σ.gpr .rcx := h.dr.kt.rbx
+  unfold uvStep
+  refine WP.seq (WP.mono (Q := fun (s0 : State) => DR L σ (min i L.k) 0 s0 ∧ s0.gpr .r12 = s.gpr .r12 ∧
+      s0.gpr .r14 = s.gpr .r14 ∧ s0.mem = s.mem ∧ s0.zf = some (decide (i = L.k))) (by
+        unfold lea
+        vrunm [hrbx, sx_ofNat (show oQ L.k < 2 ^ 31 by simp only [oQ]; omega_arith)]
+        refine ⟨h.dr.regs (by simp only [RegUpd.mem_setReg, RegUpd.mem_setFlags])
+          (by simp only [RegUpd.rd_setReg, RegUpd.rd_setFlags]) (by simp only [RegUpd.wr_setReg, RegUpd.wr_setFlags])
+          (fun r hr => by
+            simp only [List.mem_cons, List.not_mem_nil, or_false] at hr
+            rcases hr with rfl | rfl | rfl | rfl | rfl <;>
+              simp only [RegUpd.gpr_setReg, RegUpd.gpr_setFlags, ite_false, reduceCtorEq]), ?_⟩
+        rw [h.r14, q_beq (by omega_arith) (by omega_arith)]) fun s0 ⟨h0, h012, h014, hm0, hz⟩ => ?_)
+  -- the polynomial, `u'[i]` or `v'`, by the one inline `Decompress∘ByteDecode`
+  refine WP.seq (WP.mono (Q := fun s1 => WP isa (L.dd A.codecs) s1 fun s2 =>
+      IPost s0 s2 [pR (σ.gpr .rcx + BitVec.ofNat 64 (oQ (if i < L.k then i else 2 * L.k + 1)))] ∧
+      PolyIs s2.mem (σ.gpr .rcx + BitVec.ofNat 64 (oQ (if i < L.k then i else 2 * L.k + 1)))
+        (if i < L.k then KPke.dcU L.p (cB L σ) i else vV L σ))
+    (WP.ite (decide (i = L.k)) hz (fun hb => ?_) (fun hb => ?_)) fun s1 h1 =>
+      WP.seq (WP.mono h1 fun s2 ⟨hP2, hq2⟩ => ?_))
+  · -- `v'`
+    obtain rfl : i = L.k := by simpa using hb
+    have hdd := dd_ok hp K hn (d := L.dv) (ob := 32 * L.du * L.k) (j := 2 * L.k + 1) (f := qP (2 * L.k + 1))
+      (na_rbx _) (by simp only [oQ]; omega_arith) K.dv.2 hdv.1 hdv.2 (by omega_arith)
+      (by simp only [Kem.ctLen, Params.ctLen, Kem.du, Kem.dv, Kem.k]; rw [Nat.mul_add, ← Nat.mul_assoc])
+      h0.kt (by rw [h012, h.r12]) (pa_q s0 h0.kt _)
+    refine WP.mono (WP.seq_iff.mp hdd) fun s1 h1 => WP.mono h1 fun s2 ⟨hP2, hq2⟩ => ?_
+    simp only [Nat.lt_irrefl, ite_false]
+    exact ⟨hP2, hq2⟩
+  · -- `u'[i]`
+    obtain hik : i < L.k := by
+      have : i ≠ L.k := by simpa using hb
+      omega_arith
+    have hdd := dd_ok hp K hn (d := L.du) (ob := 32 * L.du * i) (j := i) (f := (.r14, 0))
+      (by simp [NA, argRegs]) (by decide) K.du.2 hdu.1 hdu.2 (by omega_arith) (Decaps.uSlice_le L hik)
+      h0.kt (by rw [h012, h.r12]) (by simp only [pa, h014, h.r14, add_ofNat_zero])
+    refine WP.mono (WP.seq_iff.mp hdd) fun s1 h1 => WP.mono h1 fun s2 ⟨hP2, hq2⟩ => ?_
+    simp only [hik, ite_true]
+    exact ⟨hP2, hq2⟩
+  -- the next `i`
+  obtain hj10 : (if i < L.k then i else 2 * L.k + 1) < 10 := by split <;> omega_arith
+  obtain ⟨kt2, hbp2, h132, hu2, _⟩ := h0.keep hp hj10 hk4 hP2
+    (.inl (by split <;> omega_arith)) (by omega_arith)
+  obtain h2_12 : s2.gpr .r12 = σ.gpr .rdx + BitVec.ofNat 64 (32 * L.du * i) := by
+    rw [hP2.cs .r12 (by decide), h012, h.r12]
+  obtain h2_14 : s2.gpr .r14 = σ.gpr .rcx + BitVec.ofNat 64 (oQ i) := by
+    rw [hP2.cs .r14 (by decide), h014, h.r14]
+  obtain dr2 : DR L σ (min (i + 1) L.k) 0 s2 :=
+    ⟨kt2, hbp2, h132, fun j hj => by
+      rcases (by omega_arith : j < min i L.k ∨ (j = i ∧ i < L.k)) with hj' | ⟨rfl, hik⟩
+      · exact hu2 j hj'
+      · simpa only [hik, ite_true] using hq2, fun _ h => absurd h (Nat.not_lt_zero _)⟩
+  refine WP.mono (Q := fun (s3 : State) => s3.mem = s2.mem ∧ s3.rd = s2.rd ∧ s3.wr = s2.wr ∧
+      (∀ r ∈ [Reg.rsp, .rbx, .r15, .rbp, .r13], s3.gpr r = s2.gpr r) ∧
+      s3.gpr .r12 = σ.gpr .rdx + BitVec.ofNat 64 (32 * L.du * i) + BitVec.ofNat 64 (32 * L.du) ∧
+      s3.gpr .r14 = σ.gpr .rcx + BitVec.ofNat 64 (oQ i) + BitVec.ofNat 64 1024 ∧
+      s3.zf = some (σ.gpr .rcx + BitVec.ofNat 64 (oQ i) + BitVec.ofNat 64 1024 -
+        (σ.gpr .rcx + BitVec.ofNat 64 (oQ (L.k + 1))) == 0)) (by
+      unfold lea
+      vrunm [h2_12, h2_14, kt2.rbx, DecMul.sx1024, sx_ofNat (show 32 * L.du < 2 ^ 31 by omega_arith),
+        sx_ofNat (show oQ (L.k + 1) < 2 ^ 31 by simp only [oQ]; omega_arith)]
+      intro r hr
+      simp only [List.mem_cons, List.not_mem_nil, or_false] at hr
+      rcases hr with rfl | rfl | rfl | rfl | rfl <;>
+        simp only [RegUpd.gpr_setReg, RegUpd.gpr_setFlags, ite_false, reduceCtorEq])
+    fun s3 ⟨hm3, hrd3, hwr3, hg3, h3_12, h3_14, hz3⟩ => ⟨⟨dr2.regs hm3 hrd3 hwr3 hg3, ?_, ?_, fun hki => ?_⟩, ?_⟩
+  · rw [h3_12, BitVec.add_assoc, BitVec.ofNat_add_ofNat, Nat.mul_succ]
+  · rw [h3_14, BitVec.add_assoc, BitVec.ofNat_add_ofNat]
+    simp only [oQ]
+    exact congrArg (σ.gpr .rcx + BitVec.ofNat 64 ·) (by omega_arith)
+  · obtain rfl : i = L.k := by omega_arith
+    simp only [Nat.lt_irrefl, ↓reduceIte] at hq2
+    rw [hm3]; exact hq2
+  · rw [hz3, BitVec.add_assoc, BitVec.ofNat_add_ofNat, show oQ i + 1024 = oQ (i + 1) by simp only [oQ]; omega_arith,
+      q_beq (by omega_arith) (by omega_arith)]
 
 theorem s_ok {A : Prims} (hA : PrimsOk A) (W : KdWf L) (hn : A.dec12.noCalls = true) {i : Nat} (hi : i < L.k)
-    {s : State} (h : DR L σ L.k i s) : WP isa (sHat L A i) s (DR L σ L.k (i + 1)) := by
+    {s : State} (hv : DR L σ L.k i s ∧ PolyIs s.mem (σ.gpr .rcx + BitVec.ofNat 64 (oQ (2 * L.k + 1))) (vV L σ)) :
+    WP isa (sHat L A i) s fun s' => DR L σ L.k (i + 1) s' ∧
+      PolyIs s'.mem (σ.gpr .rcx + BitVec.ofNat 64 (oQ (2 * L.k + 1))) (vV L σ) := by
+  obtain ⟨h, hvv⟩ := hv
   obtain ⟨_, _, _, _, _, d4, _, _, r2, _, r4, _, _, _, _⟩ := id hp
   have hkt := h.kt
   obtain hk4 : L.k ≤ 4 := by rcases W.k34 with e | e <;> omega_arith
@@ -341,7 +462,8 @@ theorem s_ok {A : Prims} (hA : PrimsOk A) (W : KdWf L) (hn : A.dec12.noCalls = t
   rw [e2] at hP hq
   obtain ⟨kt', hbp', h13', hu, hs⟩ := h.keep hp (i := L.k + i) (by omega_arith) hk4 hP
     (.inr ⟨by omega_arith, by omega_arith, Nat.le_refl _⟩) (by omega_arith)
-  refine ⟨kt', hbp', h13', hu, fun j hj => ?_⟩
+  refine ⟨⟨kt', hbp', h13', hu, fun j hj => ?_⟩, polyIs_frame hP.frame (fun r hr => by
+    rw [List.mem_singleton] at hr; subst hr; exact qDisj (by omega_arith) (by omega_arith) (by omega_arith)) hvv⟩
   rcases (by omega_arith : j < i ∨ j = i) with hj' | rfl
   · exact hs j hj' (by omega_arith)
   · rw [e1, ← bytesAt_slice _ _ bnd, hkt.bS] at hq
@@ -403,14 +525,15 @@ section
 variable {L : Kem} {σ : State} (hp : (kpkeDecK L).pre σ)
 include hp
 
-/-- The rest of the function: `v'`, the product, `w` and `m`. -/
+/-- The rest of the function: the product, `w` and `m`. -/
 abbrev tail (L : Kem) (A : Prims) (inner : Nat → Prog isa) : Prog isa :=
-  .seq (vHat L A) (.seq (prod L inner) (.seq (wSub L A) (mOut L A)))
+  .seq (prod L inner) (.seq (wSub L A) (mOut L A))
 
-theorem tail_ok {A : Prims} (hA : PrimsOk A) {wc wd : List Nat} (K : KemCalls L wc wd) (W : KdWf L)
-    {inner : Nat → Prog isa} (D : DmOk inner) (hnD : (L.dd A.codecs).noCalls = true) (hnS : A.sub.noCalls = true)
-    (hnC : A.codecs.ce.noCalls = true) {s : State} (h : DR L σ L.k L.k s) :
-    WP isa (tail L A inner) s fun s' => KT L σ s' ∧
+theorem tail_ok {A : Prims} (hA : PrimsOk A) (W : KdWf L)
+    {inner : Nat → Prog isa} (D : DmOk inner) (hnS : A.sub.noCalls = true)
+    (hnC : A.codecs.ce.noCalls = true) {s₁ : State} (h : DR L σ L.k L.k s₁)
+    (hq₁ : PolyIs s₁.mem (σ.gpr .rcx + BitVec.ofNat 64 (oQ (2 * L.k + 1))) (vV L σ)) :
+    WP isa (tail L A inner) s₁ fun s' => KT L σ s' ∧
       bytesAt s'.mem (σ.gpr .rdi) 32 = kpkeDecrypt L.p (dB L σ) (cB L σ) := by
   obtain ⟨_, _, _, _, d3, _, d5, r1, _, r3, r4, _, _, _, _⟩ := id hp
   have hkt := h.kt
@@ -425,26 +548,10 @@ theorem tail_ok {A : Prims} (hA : PrimsOk A) {wc wd : List Nat} (K : KemCalls L 
   obtain od : ∀ {a n b m : Nat}, a + n ≤ b ∨ b + m ≤ a → a + n ≤ 2 ^ 64 → b + m ≤ 2 ^ 64 →
       Region.Disjoint ⟨σ.gpr .rcx + BitVec.ofNat 64 a, n⟩ ⟨σ.gpr .rcx + BitVec.ofNat 64 b, m⟩ :=
     fun h1 h2 h3 => Offset.disjoint _ h1 h2 h3
-  -- `v'`
-  obtain bv : 32 * L.du * L.k + 32 * L.dv ≤ L.ctLen := by
-    simp only [Kem.ctLen, Params.ctLen, Kem.du, Kem.dv, Kem.k]; rw [Nat.mul_add, ← Nat.mul_assoc]
-  obtain eB := pa_r13 s h.r13 (32 * L.du * L.k)
-  obtain eV := pa_q s hkt (2 * L.k + 1)
-  obtain HV : DDHi wd (.r13, 32 * L.du * L.k) (qP (2 * L.k + 1)) L.dv s :=
-    { off := ⟨by omega_arith, by simp only [oQ]; omega_arith⟩
-      dw := K.dv.2
-      dj := by rw [eB, eV]; exact (d5.sub_left (Offset.sub_base _ bv)).sub_right (qScr (by omega_arith))
-      rB := by rw [retR_eq hkt, eB]; exact r3.sub_right (Offset.sub_base _ bv)
-      rF := by rw [retR_eq hkt, eV]; exact r4.sub_right (qScr (by omega_arith))
-      c := by
-        rw [eB, eV]
-        exact covers_append (covers_one (inT hp hkt bv (by omega_arith)))
-          (covers_one (inC' hp hkt (hq9 _ (by omega_arith))))
-      w := by rw [eV]; exact covers_one (inC hp hkt (hq9 _ (by omega_arith))) }
-  refine WP.seq (WP.mono (ddIn_ok (K.dd A.codecs) hnD (na_rbx _) HV) fun s₁ ⟨hP₁, hq₁⟩ => ?_)
-  rw [eV] at hP₁ hq₁
-  rw [eB, ← bytesAt_slice _ _ bv, hkt.bT] at hq₁
-  obtain ⟨kt₁, _, _, hu₁, hs₁⟩ := h.keep hp (i := 2 * L.k + 1) (by omega_arith) hk4 hP₁ (.inl (by omega_arith)) (by omega_arith)
+  obtain kt₁ := h.kt
+  obtain hu₁ := h.u
+  obtain hs₁ : ∀ j < L.k, j + L.k ≠ 2 * L.k + 1 →
+      PolyIs s₁.mem (σ.gpr .rcx + BitVec.ofNat 64 (oQ (L.k + j))) (dcS (dB L σ) j) := fun j hj _ => h.sh j hj
   -- the product
   obtain eW := pa_q s₁ kt₁ (2 * L.k)
   obtain eS := pa_q s₁ kt₁ L.k
@@ -572,6 +679,22 @@ end
 
 /-! ## The function -/
 
+/-- A loop whose body sets ZF exactly after its last run (`EncMul.loop_until`). -/
+private theorem uvLoop_ok {body : Prog isa} {N : Nat} (hN0 : 0 < N) (Inv : Nat → State → Prop) {Q : State → Prop}
+    (hbody : ∀ i < N, ∀ s, Inv i s → WP isa body s fun s' => Inv (i + 1) s' ∧ s'.zf = some (decide (i + 1 = N)))
+    (hQ : ∀ s, Inv N s → Q s) {s : State} (h0 : Inv 0 s) :
+    WP isa (.loop body .ne) s Q := by
+  refine WP.loop (M := isa) (fun n s => ∃ i, n = N - i ∧ i < N ∧ Inv i s) ?_ N s ⟨0, rfl, hN0, h0⟩
+  rintro n s ⟨i, rfl, hi, hI⟩
+  refine WP.mono (hbody i hi s hI) fun s' ⟨hI', hz'⟩ => ?_
+  have hev : isa.eval .ne s' = some (!decide (i + 1 = N)) := by simp only [eval, hz', Option.map_some]
+  by_cases he : i + 1 = N
+  · subst he
+    exact .inl ⟨by rw [hev]; simp, hQ s' hI'⟩
+  · exact .inr ⟨by rw [hev]; simp [he], N - (i + 1), by omega_using [hi], i + 1, rfl,
+      by omega_using [hi, he], hI'⟩
+
+set_option linter.unusedSimpArgs false in
 theorem kpkeDec_wp {L : Kem} {A : Prims} (hA : PrimsOk A) {wc wd : List Nat} (K : KemCalls L wc wd)
     (W : KdWf L) {inner : Nat → Prog isa} (D : DmOk inner) (hnD : (L.dd A.codecs).noCalls = true)
     (hn12 : A.dec12.noCalls = true) (hnS : A.sub.noCalls = true) (hnC : A.codecs.ce.noCalls = true)
@@ -581,15 +704,29 @@ theorem kpkeDec_wp {L : Kem} {A : Prims} (hA : PrimsOk A) {wc wd : List Nat} (K 
   obtain d₀ : DR L σ 0 0 s₁ :=
     ⟨h₁, hbp, h13, fun _ h => absurd h (Nat.not_lt_zero _), fun _ h => absurd h (Nat.not_lt_zero _)⟩
   refine WP.seq ?_
-  unfold decBody
-  refine WP.seq (WP.mono (seqR_ok (I := fun i s => DR L σ i 0 s) L.k 0
-    (fun i _ hi s h => u_ok hp K W hnD (by omega_arith) h) s₁ d₀) fun s₂ h₂ => ?_)
-  rw [Nat.zero_add] at h₂
-  have d₂ : DR L σ L.k 0 s₂ := h₂
-  refine WP.seq (WP.mono (seqR_ok (I := fun i s => DR L σ L.k i s) L.k 0
+  unfold decBody uvLoop
+  have hb : WP isa (.block ([.mov .r12 (.reg .r13)] ++ lea .r14 (qP 0))) s₁ (UV L σ 0) := by
+    unfold lea
+    vrunm [h₁.rbx, h13, sx_ofNat (show oQ 0 < 2 ^ 31 by decide)]
+    refine ⟨d₀.regs (by simp only [RegUpd.mem_setReg, RegUpd.mem_setFlags])
+        (by simp only [RegUpd.rd_setReg, RegUpd.rd_setFlags]) (by simp only [RegUpd.wr_setReg, RegUpd.wr_setFlags])
+        (fun r hr => by
+          simp only [List.mem_cons, List.not_mem_nil, or_false] at hr
+          rcases hr with rfl | rfl | rfl | rfl | rfl <;>
+            simp only [RegUpd.gpr_setReg, RegUpd.gpr_setFlags, ite_false, reduceCtorEq]),
+      ?_, ?_, fun h => absurd h (Nat.not_lt_zero _)⟩
+    · simp only [RegUpd.gpr_setReg, RegUpd.gpr_setFlags, ite_true, ite_false, reduceCtorEq, Nat.mul_zero,
+        add_ofNat_zero]
+    · simp only [RegUpd.gpr_setReg, RegUpd.gpr_setFlags, ite_true, ite_false, reduceCtorEq]
+  refine WP.seq (WP.mono (WP.seq (WP.mono hb fun s h => uvLoop_ok (N := L.k + 1) (Q := UV L σ (L.k + 1))
+    (by omega_arith) (UV L σ) (fun i hi s h => uv_ok hp K W hnD hi h) (fun s h => h) h)) fun s₂ h₂ => ?_)
+  obtain d₂ : DR L σ L.k 0 s₂ ∧ PolyIs s₂.mem (σ.gpr .rcx + BitVec.ofNat 64 (oQ (2 * L.k + 1))) (vV L σ) :=
+    ⟨by simpa only [Nat.min_eq_right (Nat.le_succ L.k)] using h₂.dr, h₂.v (Nat.lt_succ_self _)⟩
+  refine WP.seq (WP.mono (seqR_ok (I := fun i s => DR L σ L.k i s ∧
+      PolyIs s.mem (σ.gpr .rcx + BitVec.ofNat 64 (oQ (2 * L.k + 1))) (vV L σ)) L.k 0
     (fun i _ hi s h => s_ok hp hA W hn12 (by omega_arith) h) s₂ d₂) fun s₃ h₃ => ?_)
   rw [Nat.zero_add] at h₃
-  exact WP.mono (tail_ok hp hA K W D hnD hnS hnC h₃) fun s₄ ⟨kt₄, hm₄⟩ =>
+  exact WP.mono (tail_ok hp hA W D hnS hnC h₃.1 h₃.2) fun s₄ ⟨kt₄, hm₄⟩ =>
     WP.mono (epi_ok hp kt₄) fun s₅ ⟨hg, hm⟩ => ⟨hg, by show bytesAt _ _ _ = _; rw [hm]; exact hm₄⟩
 
 theorem kpkeDec_correct {L : Kem} {A : Prims} (hA : PrimsOk A) {wc wd : List Nat} (K : KemCalls L wc wd)

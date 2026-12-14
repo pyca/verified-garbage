@@ -63,3 +63,7 @@ pub(crate) mod vg_rc2_encrypt_block;
 #[rustfmt::skip]
 #[path = "internal/vg_rc2_expand_key.rs"]
 pub(crate) mod vg_rc2_expand_key;
+
+#[rustfmt::skip]
+#[path = "internal/vg_rc2_pi_loop.rs"]
+pub(crate) mod vg_rc2_pi_loop;

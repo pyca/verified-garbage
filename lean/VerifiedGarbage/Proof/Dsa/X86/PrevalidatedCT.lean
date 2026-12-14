@@ -372,7 +372,7 @@ theorem prevalidatedSized_spec {base : Addr} {size pLen qLen p q g y total rv sv
     rw [VG.Proof.Dsa.validatePublicKeyBytes_eq widths keyLen keyValue] at valid
     exact of_decide_eq_true valid
   unfold Prevalidated.sized
-  refine WP.seq (WP.mono (shapeModuli_ok scr extent widths P Q hp hq) fun t ⟨F, Z, Mt, K, O⟩ => ?_)
+  refine WP.seq (WP.mono (shapeCalls_ok scr extent widths P Q hp hq) fun t ⟨F, Z, Mt, K, O⟩ => ?_)
   by_cases shape : shapeValid p q
   · refine WP.ite false (by simp only [eval, Z, shape, decide_true, Bool.not_true])
       (fun h => Bool.noConfusion h) (fun _ => ?_)
@@ -381,30 +381,30 @@ theorem prevalidatedSized_spec {base : Addr} {size pLen qLen p q g y total rv sv
     have hP : pointerValue base t (.input .digestPrefixLen) =
         BitVec.ofNat 32 (min total (Spec.Dsa.bitLength q / 8)) :=
       BitVec.eq_of_toNat_eq (by rw [Dp, BitVec.toNat_ofNat]; have B := shape_digest_width shape; omega_using [hd])
-    have Dt := D.keep_shape O K (by decide) (by decide)
-    have Db := D.bytes_keep_shape O K (by decide) (by decide) bound
+    have Dt := D.keep_shapeS O K (by decide) (by decide)
+    have Db := D.bytes_keep_shapeS O K (by decide) (by decide) bound
     have digestValue : operandValue t base (.input .digest)
         (min total (Spec.Dsa.bitLength q / 8)) = Spec.Dsa.decodeBE (digest.take (Spec.Dsa.bitLength q / 8)) := by
       unfold operandValue
       rw [bytesAt_prefix, Db, hD]
     refine WP.mono (prevalidatedBody_spec M
-      (G.keep_shape O K (by decide) (by decide))
-      (Y.keep_shape O K (by decide) (by decide))
-      (R.keep_shape O K (by decide) (by decide))
-      (S.keep_shape O K (by decide) (by decide))
+      (G.keep_shapeS O K (by decide) (by decide))
+      (Y.keep_shapeS O K (by decide) (by decide))
+      (R.keep_shapeS O K (by decide) (by decide))
+      (S.keep_shapeS O K (by decide) (by decide))
       (Dt.prefix (Nat.min_le_left _ _))
       (by have B := shape_digest_width shape; omega_using [B]) hP
-      ((G.value_keep_shape O K (by decide) (by decide) bound).trans hg)
-      ((Y.value_keep_shape O K (by decide) (by decide) bound).trans hy)
-      ((R.value_keep_shape O K (by decide) (by decide) bound).trans hr)
-      ((S.value_keep_shape O K (by decide) (by decide) bound).trans hs)
+      ((G.value_keep_shapeS O K (by decide) (by decide) bound).trans hg)
+      ((Y.value_keep_shapeS O K (by decide) (by decide) bound).trans hy)
+      ((R.value_keep_shapeS O K (by decide) (by decide) bound).trans hr)
+      ((S.value_keep_shapeS O K (by decide) (by decide) bound).trans hs)
       digestValue (by simpa only [flagW, mask32, shape, decide_true, ite_true] using F) shape checks.2
       keyLen sigLen keyValue rValue sValue (shape_digest_width shape).1)
       fun sf ⟨V, E⟩ => ?_
     exact ⟨V, (K.mono (by decide)).trans E.keeps,
       (fun a ha hstack => ((execution_outside E) a ha (by rw [K.1 .esp (by decide)]; exact hstack)).trans
-        ((shapeFrame_outside O) a (.inr (by change 15712 ≤ ofs base a at ha; omega_using [ha])))),
-      fun regs saved => E.saved (shapeFrame_saved O saved)⟩
+        (shapeFrameS_outside O ha hstack)),
+      fun regs saved => E.saved (shapeFrameS_saved O saved)⟩
   · exact absurd checks.1 shape
 
 theorem prevalidatedInstalled_spec {s t : State} (A : VerifyingABI s)
@@ -720,7 +720,7 @@ theorem prevalidatedSized_relCT (L : CallLayout) (digestLen : Nat)
     RelCT isa (fun s t => ShapeCallReady L digestLen s ∧ ShapeCallReady L digestLen t)
       (Prevalidated.sized L.pLen L.qLen) (VG.X86.Taint.Agree (workspaceTaint false)) := by
   unfold Prevalidated.sized
-  refine RelCT.seq (shapeCall_relCT L digestLen P Q stable hd)
+  refine RelCT.seq (shapeCalls_relCT L digestLen P Q stable hd)
     (fixedChoice_relCT (!decide (shapeValid L.p L.q)) ?_)
   by_cases valid : shapeValid L.p L.q
   · simp only [valid, decide_true, Bool.not_true, Bool.false_eq_true, ite_false]

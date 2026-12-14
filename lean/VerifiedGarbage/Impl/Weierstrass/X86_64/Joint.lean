@@ -59,6 +59,10 @@ structure Cfg where
   its cache in a loop (`Naf.cacheTable`) are calls (`Mont.callOf`) where the
   rest of the loop's are written out (`Mod.inl`): they run once. -/
   coldTable : Bool := false
+  /-- The function of the products modulo `p` of the table by calls
+  (`tableCall`) that run once, `E`'s `Z²` and `Z³` (`cacheE`), if any: in
+  general arithmetic (`coldFB`). -/
+  coldFn : Option String := none
 
 /-- The scalars' digits for width nine, by the recoding without branches on the scalars' bits. -/
 def prepB (c : Cfg) (u v : Nat) : Prog isa :=
@@ -139,12 +143,13 @@ def tableCallStep (c : Cfg) (C : Impl.Weierstrass.PointOps.Curve) : Prog isa :=
 /-- The table of `Q`'s odd multiples `Naf.table` builds, by calls of `C`'s
 functions: `R = 2Q` (a call of `jac_double`), copied to `E`, with its `Z²`
 and `Z³` (`cacheE`), and to the table's ninth entry; then `Q` in the first
-entry and `R`, and seven steps `R = R + E` (`tableCallStep`). -/
+entry and `R`, and seven steps `R = R + E` (`tableCallStep`). `E`'s `Z²` and
+`Z³` are calls of `coldFn`, if any. -/
 def tableCall (c : Cfg) (C : Impl.Weierstrass.PointOps.Curve) : Prog isa :=
   .seq (.block (copyPt c.K.M.n c.K.R c.K.P)) <|
   .seq (PointOps.doubleCall C c.K c.dbl c.flat) <|
   .seq (.block (copyPt c.K.M.n c.K.E c.K.R ++ copyPt c.K.M.n (Naf.twice c.K) c.K.R)) <|
-  .seq (fprogB c.K.M (cacheE c)) <|
+  .seq (coldFB c.coldFn c.K.M (cacheE c)) <|
   .seq (.block (copyPt c.K.M.n (c.K.tblPt 1) c.K.P ++ copyPt c.K.M.n c.K.R c.K.P ++
     [.mov32 .rbx (.imm 1)])) <|
   .loop (tableCallStep c C) .b

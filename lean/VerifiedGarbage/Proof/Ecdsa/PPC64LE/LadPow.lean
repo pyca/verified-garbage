@@ -768,8 +768,7 @@ theorem stage₂ (hc : CfgOk c) (h3 : 3 ≤ c.n) (hC : Law c.C) {gx gy : Nat} (h
   ladPow_ok hc h3 hC hgx hgy hgw hgw' S.toKeep (Nat.lt_of_le_of_lt (Nat.shiftRight_le _ _) (ofBytes_bytesAt_lt _ _ _))
     S.rx S.ry S.rz (fun _ => S.k) S.t₀ hP hG hlx hly fun s' L => h s'
       ⟨L.toKeep, by rw [L.same (by decide) (by decide), S.k], by rw [L.same (by decide) (by decide), S.d],
-        by rw [L.same (by decide) (by decide), S.e], by rw [L.flag, S.flag],
-        fun t ht => by rw [L.t₂ t ht, S.t₂ t ht], L.rep, L.rx_lt, L.ry_lt, L.rz_lt, L.acc_lt, L.acc⟩
+        by rw [L.same (by decide) (by decide), S.e], by rw [L.flag, S.flag], L.rep, L.rx_lt, L.ry_lt, L.rz_lt, L.acc_lt, L.acc⟩
 
 /-- `[k]P` by any `generator` meeting `GeneratorPost`, and `Z^(p-2)`, after
 the setup and the tables. -/
@@ -780,7 +779,6 @@ theorem stage₂With (hc : CfgOk c) (h3 : 3 ≤ c.n) {s₀ : State} {base : Addr
     WP isa (.seq generator (.seq c.invP rest)) s Q :=
   ladPowWith_ok hc h3 S.toKeep hMul fun s' L => h s'
       ⟨L.toKeep, by rw [L.same (by decide) (by decide), S.k], by rw [L.same (by decide) (by decide), S.d],
-        by rw [L.same (by decide) (by decide), S.e], by rw [L.flag, S.flag],
-        fun t ht => by rw [L.t₂ t ht, S.t₂ t ht], L.rep, L.rx_lt, L.ry_lt, L.rz_lt, L.acc_lt, L.acc⟩
+        by rw [L.same (by decide) (by decide), S.e], by rw [L.flag, S.flag], L.rep, L.rx_lt, L.ry_lt, L.rz_lt, L.acc_lt, L.acc⟩
 
 end VG.Proof.Ecdsa.PPC64LE

@@ -408,6 +408,10 @@ pub(crate) mod vg_p521_madd58_neon_head;
 pub(crate) mod vg_p521_madd58_neon_tail;
 
 #[rustfmt::skip]
+#[path = "internal/vg_p521_mul58_neon_core.rs"]
+pub(crate) mod vg_p521_mul58_neon_core;
+
+#[rustfmt::skip]
 #[path = "internal/vg_p521_tback58.rs"]
 pub(crate) mod vg_p521_tback58;
 

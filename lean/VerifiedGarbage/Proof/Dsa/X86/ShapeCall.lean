@@ -1,7 +1,18 @@
 module
 
 public import VerifiedGarbage.Proof.Dsa.X86.CallTiming
-import VerifiedGarbage.Proof.Dsa.X86.ShapeModuli
+public import VerifiedGarbage.Proof.Dsa.X86.ShapeModuli
+import VerifiedGarbage.Proof.Dsa.X86.PowCallFrame
+import VerifiedGarbage.Proof.Dsa.X86.RunBytes
+public import VerifiedGarbage.Proof.Framework.X86.Call
+import VerifiedGarbage.Proof.Framework.X86.RegUpd
+public import VerifiedGarbage.Proof.Framework.X86.Spill
+public import VerifiedGarbage.Impl.Dsa.X86.Entry
+import VerifiedGarbage.Proof.Dsa.X86.SavedFrame
+import VerifiedGarbage.Proof.Framework.X86.CallBody
+import VerifiedGarbage.Proof.Dsa.SizeBounds
+import VerifiedGarbage.Proof.Mont.X86.Instr
+import VerifiedGarbage.Proof.Framework.X86.Wp
 public import VerifiedGarbage.Proof.Dsa.X86.DispatchTiming
 public import VerifiedGarbage.Proof.Dsa.Accepted
 public import VerifiedGarbage.Proof.Dsa.X86.Checks
@@ -207,6 +218,426 @@ theorem shapeCall_ok {L : CallLayout} {digestLen : Nat} {s : State}
     exact (R.buffers input hi).keep_shape O K (by decide) (stable input hi)
   · intro input hi
     exact (shapeFrame_pointer O K (by decide) (stable input hi)).trans (R.pointers input hi)
+  · apply BitVec.eq_of_toNat_eq
+    have := (pointerValue L.base t (.input .digestPrefixLen)).isLt
+    rw [Pre, BitVec.toNat_ofNat, hd, Nat.mod_eq_of_lt (by omega_using [Pre])]
+  · simpa only [mask32, valid, ite_true] using F
+
+end VG.Proof.Dsa.X86
+
+/-! # The shape check as two calls
+
+`Shape.checkCalls` calls `vg_dsa_shape_p_{pLen}` (`inspectP`) and
+`vg_dsa_shape_q_{qLen}` (`checkQ`). A call stores its return address in the 108
+bytes below `esp`, apart from the working space and the caller's buffers
+(`Pow.Room`, `CallerBuffer.stack`), so each call keeps what `shape_ok` reads
+and leaves the memory as its body does but for those bytes (`StackOuts`). -/
+
+@[expose] public section
+namespace VG.Proof.Dsa.X86
+open VG VG.X86 VG.Proof.Mont VG.Proof.Mont.X86 VG.Proof.Mont.X86.Dynamic
+open VG.Impl.Mont.X86.Dynamic VG.Impl.Dsa.Layout VG.Impl.Dsa.X86 VG.Proof.Ecdsa.X86
+
+/-- The return address's bytes lie in the 108 bytes below `sp`, past the working space. -/
+theorem ret_bytes {sp : BitVec 32} {base : Addr} {size : Nat} (room : Pow.Room sp base size)
+    (nw : base.toNat + size ≤ 2 ^ 32) {x : Addr} (hx : (below sp 4).Contains x 1) :
+    (callStack sp).Contains x 1 ∧ size ≤ ofs base x := by
+  have h : (below sp 108).Contains x 1 := VG.X86.below_sub (by decide) room.1 x hx
+  exact ⟨h, Pow.zone_ofs' room nw (by decide) h⟩
+
+/-- A call's entry changes only the return address's bytes. -/
+theorem shapeEntry_frame (s : State) (h4 : 4 ≤ (s.gpr .esp).toNat) :
+    Frame [below (s.gpr .esp) 4] s.mem s.callEntry.mem := by
+  rw [State.callEntry_mem]
+  exact (Frame.refl _ _).writeW List.mem_cons_self _ (below_top (k := 4) (b := 4) (n := 32 / 8)
+    (by decide) h4 (by decide))
+
+/-- What a call's entry keeps: the working space, and what is apart from the stack below `esp`. -/
+theorem shapeEntry_keeps {s : State} {base : Addr} {size : Nat} (room : Pow.Room (s.gpr .esp) base size)
+    (nw : base.toNat + size ≤ 2 ^ 32) {x : Addr}
+    (hx : ofs base x < size ∨ ¬ (callStack (s.gpr .esp)).Contains x 1) : s.callEntry.mem x = s.mem x :=
+  shapeEntry_frame s (by have := room.1; omega) x fun r hr hc => by
+    obtain rfl := List.mem_singleton.mp hr
+    obtain ⟨c, o⟩ := ret_bytes room nw hc
+    rcases hx with h | h
+    · omega
+    · exact h c
+
+theorem shapeEntry_stackOuts {s : State} {base : Addr} {size : Nat} (room : Pow.Room (s.gpr .esp) base size)
+    (nw : base.toNat + size ≤ 2 ^ 32) (hu : usedBytes ≤ size) (rs : List (Nat × Nat)) :
+    StackOuts base (s.gpr .esp) rs s.mem s.callEntry.mem := fun _ _ hx =>
+  shapeEntry_keeps room nw (hx.imp (fun h => by change 15712 ≤ size at hu; change _ < 15712 at h; omega) id)
+
+/-- A word of the working space, at a call's entry. -/
+theorem shapeEntry_word {s : State} {base : Addr} {size : Nat} (room : Pow.Room (s.gpr .esp) base size)
+    (nw : base.toNat + size ≤ 2 ^ 32) {d : Nat} (hd : d + 4 ≤ size) :
+    s.callEntry.mem.readW (off base d) 32 = s.mem.readW (off base d) 32 :=
+  Mem.readW_congr fun i hi => shapeEntry_keeps room nw (.inl (by
+    rw [ofs_off base (by omega)]; change i < 4 at hi; omega))
+
+theorem shapeEntry_pointer {s : State} {base : Addr} {size : Nat} (room : Pow.Room (s.gpr .esp) base size)
+    (nw : base.toNat + size ≤ 2 ^ 32) (hz : 8256 ≤ size) (p : Pointer) :
+    pointerValue base s.callEntry p = pointerValue base s p := by
+  have field (f : Field) : s.callEntry.mem.readW (off base (Layout.field f)) 32 =
+      s.mem.readW (off base (Layout.field f)) 32 := by
+    have ub : Layout.field f + 4 ≤ 8256 := (VG.Proof.Dsa.X86.Layout.field_bounds f).2
+    exact shapeEntry_word room nw (by omega)
+  cases p with
+  | input f => exact field f
+  | «local» offset => simp only [pointerValue, State.callEntry_gpr s (show Reg.edi ≠ .esp by decide)]
+  | signatureS => simp only [pointerValue, field]
+
+theorem shapeEntry_scr {s : State} {base : Addr} {size : Nat} (hs : Scr s base size)
+    (room : Pow.Room (s.gpr .esp) base size) : Scr s.callEntry base size := by
+  obtain ⟨h108, hz⟩ := id room
+  have e : (s.gpr .esp - 4).toNat = (s.gpr .esp).toNat - 4 := VG.X86.sub_toNat (by omega)
+  refine ⟨by rw [State.callEntry_gpr s (show Reg.edi ≠ .esp by decide)]; exact hs.edi,
+    by rw [State.callEntry_wr]; exact hs.wr, hs.nowrap, ?_⟩
+  change 20 ≤ (s.callEntry.gpr .esp).toNat ∧ ((s.callEntry.gpr .esp).toNat ≤ base.toNat ∨
+    base.toNat + size + 20 ≤ (s.callEntry.gpr .esp).toNat)
+  rw [State.callEntry_esp, e]
+  omega
+
+theorem CallerBuffer.shapeEntry_ready {s : State} {base : Addr} {size n len : Nat} {p : Pointer}
+    (B : CallerBuffer s base size p len) (nw : base.toNat + size ≤ 2 ^ 32) (hz : 8256 ≤ size)
+    (hn : contextBytes n ≤ size) : OperandReady s.callEntry base n p len := by
+  have R := B.ready hn
+  have P := shapeEntry_pointer B.room nw hz p
+  exact ⟨⟨by rw [P]; exact R.fits, by rw [P, State.callEntry_rd, State.callEntry_wr]; exact R.reads⟩,
+    by rw [P]; exact R.apart⟩
+
+theorem CallerBuffer.shapeEntry_bytes {s : State} {base : Addr} {size len : Nat} {p : Pointer}
+    (B : CallerBuffer s base size p len) (nw : base.toNat + size ≤ 2 ^ 32) (hz : 8256 ≤ size) :
+    Spec.Rsa.bytesAt s.callEntry.mem ((pointerValue base s.callEntry p).setWidth 64) len =
+      Spec.Rsa.bytesAt s.mem ((pointerValue base s p).setWidth 64) len := by
+  rw [shapeEntry_pointer B.room nw hz p]
+  have hl := B.fits
+  unfold Spec.Rsa.bytesAt
+  apply List.map_congr_left
+  intro i hi
+  have hilt := List.mem_range.mp hi
+  exact shapeEntry_keeps B.room nw (.inr (B.stack _
+    (Offset.contains_base _ (by omega_using [hilt]) (by omega_using [hl, hilt]))))
+
+/-- A call of code that keeps `esp` (not among `regs`) and writes only the
+ranges `rs` of the working space: the state on return is the callee's with
+`esp` restored. -/
+theorem wp_callWs {name : String} {body : Prog isa} {s : State} {base : Addr} {size : Nat}
+    {rs : List (Nat × Nat)} {regs : List Reg} {Q : State → Prop}
+    (room : Pow.Room (s.gpr .esp) base size) (nw : base.toNat + size ≤ 2 ^ 32) (hu : usedBytes ≤ size)
+    (hrs : ∀ r ∈ rs, r.1 + r.2 ≤ size) (hesp : Reg.esp ∉ regs)
+    (h : WP isa body s.callEntry fun u => Keeps regs s.callEntry u ∧ Outs base rs s.callEntry.mem u.mem ∧
+      (Keeps regs s (u.setReg .esp (s.gpr .esp)) →
+        StackOuts base (s.gpr .esp) rs s.mem (u.setReg .esp (s.gpr .esp)).mem →
+        Q (u.setReg .esp (s.gpr .esp)))) :
+    WP isa (.call name body) s Q := by
+  refine WP.callBody (WP.mono h fun u ⟨K, O, k⟩ => ⟨?_, ?_, k ?_ ?_⟩)
+  · rw [K.1 _ hesp, State.callEntry_esp]
+  · have hr : u.mem.readW ((s.gpr .esp - 4).setWidth 64) 32 =
+        s.callEntry.mem.readW ((s.gpr .esp - 4).setWidth 64) 32 :=
+      Mem.readW_congr fun i hi => O _ fun r hr => .inr (by
+        have c : (below (s.gpr .esp) 4).Contains ((s.gpr .esp - 4).setWidth 64 + BitVec.ofNat 64 i) 1 :=
+          Offset.contains_base _ (by change i < 4 at hi; omega) (by change i < 4 at hi; omega)
+        have h₁ := (ret_bytes room nw c).2
+        have h₂ := hrs r hr
+        omega)
+    rw [hr, State.callEntry_mem]
+    exact Mem.readW_writeW_self32 _ _ _
+  · refine ⟨fun r hr => ?_, ?_, ?_⟩
+    · by_cases hre : r = .esp
+      · subst hre; rw [VG.X86.RegUpd.gpr_setReg_self]
+      · rw [VG.X86.RegUpd.gpr_setReg_of_ne _ _ hre, K.1 _ hr, State.callEntry_gpr s hre]
+    · rw [VG.X86.RegUpd.rd_setReg, K.2.1, State.callEntry_rd]
+    · rw [VG.X86.RegUpd.wr_setReg, K.2.2, State.callEntry_wr]
+  · rw [VG.X86.RegUpd.mem_setReg]
+    exact (shapeEntry_stackOuts room nw hu rs).trans (StackOuts.of_outs O)
+
+/-! ## The shape check's memory, as `StackOuts` -/
+
+theorem shapeFrameS_field {s t : State} {base : Addr} {sp : BitVec 32} {f : Field}
+    (O : StackOuts base sp shapeRanges s.mem t.mem) (hf : f ≠ .mask ∧ f ≠ .digestPrefixLen) :
+    pointerValue base t (.input f) = pointerValue base s (.input f) := by
+  have B := VG.Proof.Dsa.X86.Layout.field_bounds f
+  have high : Layout.field f + 4 ≤ 8240 := by cases f <;> simp_all [Layout.field]
+  have H : val32 t.mem base (Layout.field f) 1 = val32 s.mem base (Layout.field f) 1 := by
+    apply O.val32
+    · intro pair hp
+      simp only [shapeRanges, List.mem_cons, List.not_mem_nil, or_false] at hp
+      rcases hp with rfl | rfl
+      · change Layout.field f + 4 ≤ 0 ∨ 7048 ≤ Layout.field f; omega_using [B]
+      · change Layout.field f + 4 ≤ 8240 ∨ 8248 ≤ Layout.field f; omega_using [high]
+    · change _ ≤ 15712; omega_using [high]
+  apply BitVec.eq_of_toNat_eq
+  simpa only [val32, w32, pointerValue, Nat.mul_zero, Nat.add_zero] using H
+
+theorem shapeFrameS_pointer {s t : State} {base : Addr} {sp : BitVec 32} {p : Pointer} {regs : List Reg}
+    (O : StackOuts base sp shapeRanges s.mem t.mem) (K : Keeps regs s t) (hd : .edi ∉ regs) (hp : ShapePointer p) :
+    pointerValue base t p = pointerValue base s p := by
+  cases p with
+  | input f => exact shapeFrameS_field O hp
+  | «local» offset => simp only [pointerValue, K.1 _ hd]
+  | signatureS =>
+    have S := shapeFrameS_field (f := .signature) O (by decide)
+    have Q := shapeFrameS_field (f := .qLen) O (by decide)
+    change pointerValue base t (.input .signature) + pointerValue base t (.input .qLen) = _
+    rw [S, Q]; rfl
+
+theorem CallerBuffer.keep_shapeS {s t : State} {base : Addr} {size len : Nat} {p : Pointer} {regs : List Reg}
+    (B : CallerBuffer s base size p len) (O : StackOuts base (s.gpr .esp) shapeRanges s.mem t.mem)
+    (K : Keeps regs s t) (hd : .edi ∉ regs) (hp : ShapePointer p) (hsp : .esp ∉ regs := by decide) :
+    CallerBuffer t base size p len := by
+  have P := shapeFrameS_pointer O K hd hp
+  exact ⟨by rw [K.1 _ hsp]; exact B.room, by rw [P]; exact B.fits,
+    by rw [P, K.2.1, K.2.2]; exact B.read, by rw [P]; exact B.apart,
+    by rw [P, K.1 _ hsp]; exact B.stack⟩
+
+theorem CallerBuffer.bytes_keep_shapeS {s t : State} {base : Addr} {size len : Nat} {p : Pointer} {regs : List Reg}
+    (B : CallerBuffer s base size p len) (O : StackOuts base (s.gpr .esp) shapeRanges s.mem t.mem)
+    (K : Keeps regs s t) (hd : .edi ∉ regs) (hp : ShapePointer p) (hz : 8248 ≤ size) :
+    Spec.Rsa.bytesAt t.mem ((pointerValue base t p).setWidth 64) len =
+      Spec.Rsa.bytesAt s.mem ((pointerValue base s p).setWidth 64) len := by
+  rw [shapeFrameS_pointer O K hd hp]
+  apply stackOuts_bytes O (by have := B.fits; omega_using [this]) (fun x hx => .inr (B.stack x hx))
+  · intro pair hr
+    simp only [shapeRanges, List.mem_cons, List.not_mem_nil, or_false] at hr
+    rcases hr with rfl | rfl <;> decide
+  · intro pair hr
+    apply B.apart.sub_right
+    apply Offset.sub_base
+    simp only [shapeRanges, List.mem_cons, List.not_mem_nil, or_false] at hr
+    rcases hr with rfl | rfl
+    · change 7048 ≤ size; omega_using [hz]
+    · change 8248 ≤ size; omega_using [hz]
+
+theorem CallerBuffer.value_keep_shapeS {s t : State} {base : Addr} {size len : Nat} {p : Pointer} {regs : List Reg}
+    (B : CallerBuffer s base size p len) (O : StackOuts base (s.gpr .esp) shapeRanges s.mem t.mem)
+    (K : Keeps regs s t) (hd : .edi ∉ regs) (hp : ShapePointer p) (hz : 8248 ≤ size) :
+    operandValue t base p len = operandValue s base p len := by
+  unfold operandValue
+  rw [B.bytes_keep_shapeS O K hd hp hz]
+
+theorem shapeFrameS_saved {base : Addr} {sp : BitVec 32} {m m' : Mem} {regs : Reg → BitVec 32}
+    (O : StackOuts base sp shapeRanges m m') (S : VG.X86.Spill.Saved m (off base) regs Entry.savedRegisters) :
+    VG.X86.Spill.Saved m' (off base) regs Entry.savedRegisters := by
+  intro pair hp
+  have B := saved_bounds hp
+  have H := O.val32 (d := pair.2) (k := 1) (fun r hr => by
+    simp only [shapeRanges, List.mem_cons, List.not_mem_nil, or_false] at hr
+    rcases hr with rfl | rfl
+    · change _ ≤ 0 ∨ 7048 ≤ pair.2; omega_using [B]
+    · change _ ≤ 8240 ∨ 8248 ≤ pair.2; omega_using [B]) (by change _ ≤ 15712; omega_using [B])
+  have V : m'.readW (off base pair.2) 32 = m.readW (off base pair.2) 32 := by
+    apply BitVec.eq_of_toNat_eq
+    simpa only [val32, w32, Nat.mul_zero, Nat.add_zero] using H
+  exact V.trans (S pair hp)
+
+/-- Memory past the working space's used bytes, apart from the stack below `esp`. -/
+theorem shapeFrameS_outside {base : Addr} {sp : BitVec 32} {m m' : Mem}
+    (O : StackOuts base sp shapeRanges m m') {a : Addr} (ha : usedBytes ≤ ofs base a)
+    (hs : ¬ (callStack sp).Contains a 1) : m' a = m a := by
+  refine O a (fun r hr => ?_) (.inr hs)
+  change 15712 ≤ ofs base a at ha
+  simp only [shapeRanges, List.mem_cons, List.not_mem_nil, or_false] at hr
+  rcases hr with rfl | rfl
+  · change _ < 0 ∨ 0 + 7048 ≤ ofs base a; omega
+  · change _ < 8240 ∨ 8240 + 8 ≤ ofs base a; omega
+
+/-! ## The two calls -/
+
+/-- `shape_ok`'s q part, after `inspectP`: `checkQ`. -/
+theorem checkQ_ok {s : State} {base : Addr} {size len p q : Nat}
+    (hs : Scr s base size) (hz : VG.Impl.Dsa.X86.Layout.saved ≤ size) (h4 : 4 ≤ len) (hmax : len ≤ 384)
+    (hw4 : len % 4 = 0) (R : OperandReady s base 48 (.input .q) len)
+    (hq : Spec.Dsa.decodeBE (Spec.Rsa.bytesAt s.mem ((pointerValue base s (.input .q)).setWidth 64) len) = q)
+    (P1 : shapeWord s base 32 = mask32 (Spec.Dsa.bitLength p = 1024))
+    (P2 : shapeWord s base 36 = mask32 (Spec.Dsa.bitLength p = 2048))
+    (P3 : shapeWord s base 40 = mask32 (Spec.Dsa.bitLength p = 3072))
+    (Po : (shapeWord s base 56).toNat % 2 = p % 2) :
+    WP isa (Shape.checkQ len) s fun t =>
+      shapeWord t base (Layout.field .mask) = mask32 (shapeValid p q) ∧
+      t.zf = some (!decide (shapeValid p q)) ∧
+      (shapeValid p q → (shapeWord t base (Layout.field .digestPrefixLen)).toNat =
+        min (shapeWord s base (Layout.field .digestLen)).toNat (Spec.Dsa.bitLength q / 8)) ∧
+      Keeps shapeClob s t ∧
+      Outs base [(0, contextBytes 48), (Layout.field .digestPrefixLen, 8)] s.mem t.mem := by
+  have hsaved : 8256 ≤ size := hz
+  unfold Shape.checkQ Core.sequence
+  dsimp only [List.foldr]
+  refine WP.seq (WP.mono (inspectQ_ok hs hz h4 hmax hw4 R hq P1 P2 P3 Po)
+    fun v ⟨Vv, Q1, Q2, Q3, Kv, Ov⟩ => ?_)
+  have Dv : shapeWord v base (Layout.field .digestLen) = shapeWord s base (Layout.field .digestLen) := by
+    apply BitVec.eq_of_toNat_eq
+    have H : val32 v.mem base (Layout.field .digestLen) 1 = val32 s.mem base (Layout.field .digestLen) 1 := by
+      apply Ov.val32
+      · intro r hr
+        simp only [List.mem_cons, List.not_mem_nil, or_false] at hr
+        rcases hr with rfl | rfl <;> decide
+      · decide
+    simpa only [val32, Nat.mul_zero, Nat.add_zero] using H
+  refine WP.seq (WP.mono (digestPrefix_raw (hs.of_keeps Kv (by decide)) hsaved)
+    fun w ⟨Dw, Kw, Ow⟩ => ?_)
+  rw [Dv, Q1, Q2, Q3] at Dw
+  have Vw : shapeWord w base (Layout.field .mask) = mask32 (shapeValid p q) := by
+    rw [outside_shapeWord Ow (by decide) (.inr (by decide))]
+    exact Vv
+  have DP : shapeValid p q → (shapeWord w base (Layout.field .digestPrefixLen)).toNat =
+      min (shapeWord s base (Layout.field .digestLen)).toNat (Spec.Dsa.bitLength q / 8) := by
+    intro hv
+    have widths : Spec.Dsa.bitLength q = 160 ∨ Spec.Dsa.bitLength q = 224 ∨ Spec.Dsa.bitLength q = 256 := by
+      have H := hv.1
+      unfold Spec.Dsa.supportedSizes at H
+      omega_using [H]
+    rw [Dw, digestWidth_value widths]
+  have Ksw := Kv.widen Kw
+  refine WP.seq (wp_movS (readSrc_sc (hs.of_keeps Ksw (by decide))
+    (d := Layout.field .mask) (by change 8248 ≤ size; omega_using [hsaved])) fun x ux _ => ?_)
+  refine wp_cmpS rfl fun y uy Zy => WP.block_nil ?_
+  refine WP.block_nil ⟨?_, ?_, ?_, (Ksw.widen ux.keeps).widen (uy.keeps []), ?_⟩
+  · simpa only [shapeWord, uy.mem, ux.mem] using Vw
+  · rw [Zy, ux.gpr]
+    change some (shapeWord w base (Layout.field .mask) - 0 == 0) = _
+    rw [Vw]
+    by_cases hv : shapeValid p q <;> simp only [mask32, hv, ite_true, ite_false, decide_true, decide_false] <;> rfl
+  · intro hv
+    simpa only [shapeWord, uy.mem, ux.mem] using DP hv
+  · have Ov' : Outs base [(0, contextBytes 48), (Layout.field .digestPrefixLen, 8)] s.mem v.mem := by
+      intro a ha
+      apply Ov a
+      intro r hr
+      simp only [List.mem_cons, List.not_mem_nil, or_false] at hr
+      rcases hr with rfl | rfl
+      · exact ha _ (by simp)
+      · have H := ha (Layout.field .digestPrefixLen, 8) (by simp)
+        change ofs base a < 8240 ∨ 8248 ≤ ofs base a at H
+        change ofs base a < 8244 ∨ 8248 ≤ ofs base a
+        omega_using [H]
+    rw [uy.mem, ux.mem]
+    exact Ov'.trans (Outs.of_outside (Ow.mono (n' := 8) (Nat.le_refl _) (by omega_using [])) (by simp))
+
+/-- The call of `inspectP`. -/
+theorem shapeCallP_ok {s : State} {base : Addr} {size len p : Nat} (name : String)
+    (hs : Scr s base size) (hu : usedBytes ≤ size) (h4 : 4 ≤ len) (hmax : len ≤ 384) (hw4 : len % 4 = 0)
+    (B : CallerBuffer s base size (.input .p) len) (hp : operandValue s base (.input .p) len = p) :
+    WP isa (.call name (Shape.inspectP len)) s fun t =>
+      shapeWord t base 32 = mask32 (Spec.Dsa.bitLength p = 1024) ∧
+      shapeWord t base 36 = mask32 (Spec.Dsa.bitLength p = 2048) ∧
+      shapeWord t base 40 = mask32 (Spec.Dsa.bitLength p = 3072) ∧
+      (shapeWord t base 56).toNat % 2 = p % 2 ∧
+      Keeps shapeClob s t ∧ StackOuts base (s.gpr .esp) [(0, contextBytes 48)] s.mem t.mem := by
+  have nw := hs.nowrap
+  have sz : 15712 ≤ size := hu
+  refine wp_callWs B.room nw hu (rs := [(0, contextBytes 48)]) (regs := shapeClob)
+    (fun r hr => by obtain rfl := List.mem_singleton.mp hr; change 7048 ≤ size; omega) (by decide) ?_
+  refine WP.mono (inspectP_ok (shapeEntry_scr hs B.room) (by change 8256 ≤ size; omega) h4 hmax hw4
+    (B.shapeEntry_ready nw (by omega) (by change 7048 ≤ size; omega))
+    (by rw [B.shapeEntry_bytes nw (by omega)]; exact hp))
+    fun u ⟨P1, P2, P3, Po, K, O⟩ => ⟨K, Outs.of_outside O List.mem_cons_self, fun K' S' =>
+      ⟨P1, P2, P3, Po, K', S'⟩⟩
+
+/-- The call of `checkQ`. -/
+theorem shapeCallQ_ok {s : State} {base : Addr} {size len p q : Nat} (name : String)
+    (hs : Scr s base size) (hu : usedBytes ≤ size) (h4 : 4 ≤ len) (hmax : len ≤ 384) (hw4 : len % 4 = 0)
+    (B : CallerBuffer s base size (.input .q) len) (hq : operandValue s base (.input .q) len = q)
+    (P1 : shapeWord s base 32 = mask32 (Spec.Dsa.bitLength p = 1024))
+    (P2 : shapeWord s base 36 = mask32 (Spec.Dsa.bitLength p = 2048))
+    (P3 : shapeWord s base 40 = mask32 (Spec.Dsa.bitLength p = 3072))
+    (Po : (shapeWord s base 56).toNat % 2 = p % 2) :
+    WP isa (.call name (Shape.checkQ len)) s fun t =>
+      shapeWord t base (Layout.field .mask) = mask32 (shapeValid p q) ∧
+      t.zf = some (!decide (shapeValid p q)) ∧
+      (shapeValid p q → (shapeWord t base (Layout.field .digestPrefixLen)).toNat =
+        min (shapeWord s base (Layout.field .digestLen)).toNat (Spec.Dsa.bitLength q / 8)) ∧
+      Keeps shapeClob s t ∧
+      StackOuts base (s.gpr .esp) [(0, contextBytes 48), (Layout.field .digestPrefixLen, 8)] s.mem t.mem := by
+  have nw := hs.nowrap
+  have sz : 15712 ≤ size := hu
+  have w (d : Nat) (hd : d + 4 ≤ 8256) : shapeWord s.callEntry base d = shapeWord s base d :=
+    shapeEntry_word B.room nw (by omega)
+  refine wp_callWs B.room nw hu (rs := [(0, contextBytes 48), (Layout.field .digestPrefixLen, 8)])
+    (regs := shapeClob) (fun r hr => by
+      simp only [List.mem_cons, List.not_mem_nil, or_false] at hr
+      rcases hr with rfl | rfl
+      · change 7048 ≤ size; omega
+      · change 8248 ≤ size; omega) (by decide) ?_
+  refine WP.mono (checkQ_ok (p := p) (shapeEntry_scr hs B.room) (by change 8256 ≤ size; omega) h4 hmax hw4
+    (B.shapeEntry_ready nw (by omega) (by change 7048 ≤ size; omega))
+    (by rw [B.shapeEntry_bytes nw (by omega)]; exact hq)
+    (by rw [w 32 (by decide)]; exact P1) (by rw [w 36 (by decide)]; exact P2)
+    (by rw [w 40 (by decide)]; exact P3) (by rw [w 56 (by decide)]; exact Po))
+    fun u ⟨V, Z, D, K, O⟩ => ⟨K, O, fun K' S' =>
+      ⟨V, Z, fun hv => by rw [← w (Layout.field .digestLen) (by decide)]; exact D hv, K', S'⟩⟩
+
+/-- `shapeModuli_ok`, for the shape check as two calls. -/
+theorem shapeCalls_ok {s : State} {base : Addr} {size pLen qLen p q : Nat}
+    (hs : Scr s base size) (extent : usedBytes ≤ size) (widths : Spec.Dsa.lengthsValid pLen qLen)
+    (P : CallerBuffer s base size (.input .p) pLen) (Q : CallerBuffer s base size (.input .q) qLen)
+    (hp : operandValue s base (.input .p) pLen = p) (hq : operandValue s base (.input .q) qLen = q) :
+    WP isa (Shape.checkCalls pLen qLen) s fun t =>
+      flagW base (Layout.field .mask) t = mask32 (shapeValid p q) ∧
+      t.zf = some (!decide (shapeValid p q)) ∧
+      (shapeValid p q → Moduli base size pLen qLen p q t ∧
+        (pointerValue base t (.input .digestPrefixLen)).toNat =
+          min (pointerValue base s (.input .digestLen)).toNat (Spec.Dsa.bitLength q / 8)) ∧
+      Keeps shapeClob s t ∧ StackOuts base (s.gpr .esp) shapeRanges s.mem t.mem := by
+  have L : 128 ≤ pLen ∧ pLen ≤ 384 ∧ 20 ≤ qLen ∧ qLen ≤ 32 := by
+    unfold Spec.Dsa.lengthsValid at widths
+    omega_using [widths]
+  have sz : 15712 ≤ size := extent
+  have A : pLen % 4 = 0 ∧ qLen % 4 = 0 := by
+    unfold Spec.Dsa.lengthsValid at widths
+    omega_using [widths]
+  unfold Shape.checkCalls
+  refine WP.seq (WP.mono (shapeCallP_ok _ hs extent (by omega) (by omega) A.1 P hp)
+    fun u ⟨P1, P2, P3, Po, Ku, Ou⟩ => ?_)
+  have Ou' : StackOuts base (s.gpr .esp) shapeRanges s.mem u.mem :=
+    Ou.mono fun r hr => ⟨r, by obtain rfl := List.mem_singleton.mp hr; simp [shapeRanges],
+      Nat.le_refl _, Nat.le_refl _⟩
+  have uesp : u.gpr .esp = s.gpr .esp := Ku.1 _ (by decide)
+  have Qu := Q.keep_shapeS Ou' Ku (by decide) (by decide)
+  refine WP.mono (shapeCallQ_ok (p := p) _ (hs.of_keeps Ku (by decide)) extent (by omega) (by omega) A.2 Qu
+    ((Q.value_keep_shapeS Ou' Ku (by decide) (by decide) (by omega)).trans hq) P1 P2 P3 Po)
+    fun t ⟨F, Z, D, Kt, Ot⟩ => ?_
+  rw [uesp] at Ot
+  have O : StackOuts base (s.gpr .esp) shapeRanges s.mem t.mem :=
+    Ou'.trans (Ot.mono fun r hr => ⟨r, by
+      simp only [List.mem_cons, List.not_mem_nil, or_false] at hr
+      rcases hr with rfl | rfl <;> simp [shapeRanges], Nat.le_refl _, Nat.le_refl _⟩)
+  have K := Ku.trans Kt
+  refine ⟨F, Z, ?_, K, O⟩
+  intro valid
+  have B := VG.Proof.Dsa.supported_bounds valid.1
+  have Dl : shapeWord u base (Layout.field .digestLen) = pointerValue base s (.input .digestLen) :=
+    shapeFrameS_field Ou' (f := .digestLen) (by decide)
+  refine ⟨⟨hs.of_keeps K (by decide), extent, widths,
+    P.keep_shapeS O K (by decide) (by decide), Q.keep_shapeS O K (by decide) (by decide),
+    (P.value_keep_shapeS O K (by decide) (by decide) (by omega_using [sz])).trans hp,
+    (Q.value_keep_shapeS O K (by decide) (by decide) (by omega_using [sz])).trans hq,
+    B.1, B.2.1, valid.2.2, valid.2.1⟩, ?_⟩
+  rw [← Dl]
+  exact D valid
+
+/-- `shapeCall_ok`, for the shape check as two calls. -/
+theorem shapeCalls_call_ok {L : CallLayout} {digestLen : Nat} {s : State}
+    (R : ShapeCallReady L digestLen s)
+    (P : (.input .p, L.pLen) ∈ L.inputs) (Q : (.input .q, L.qLen) ∈ L.inputs)
+    (stable : ∀ input ∈ L.inputs, ShapePointer input.1)
+    (hd : L.digestPrefix = min digestLen (Spec.Dsa.bitLength L.q / 8)) :
+    WP isa (Shape.checkCalls L.pLen L.qLen) s fun t =>
+      t.zf = some (!decide (shapeValid L.p L.q)) ∧
+      (shapeValid L.p L.q → ShapedCall L digestLen t) ∧
+      Keeps shapeClob s t ∧ StackOuts L.base (s.gpr .esp) shapeRanges s.mem t.mem := by
+  refine WP.mono (shapeCalls_ok R.scr L.extent L.widths (R.buffers _ P) (R.buffers _ Q)
+    R.pValue R.qValue) fun t ⟨F, Z, M, K, O⟩ => ?_
+  refine ⟨Z, ?_, K, O⟩
+  intro valid
+  obtain ⟨Mt, D⟩ := M valid
+  have Pre : (pointerValue L.base t (.input .digestPrefixLen)).toNat = min digestLen (Spec.Dsa.bitLength L.q / 8) := by
+    simpa only [R.digest] using D
+  refine ⟨⟨(K.1 .esp (by decide)).trans R.sp, Mt, ?_, ?_, ?_⟩, ?_, Pre⟩
+  · intro input hi
+    exact (R.buffers input hi).keep_shapeS O K (by decide) (stable input hi)
+  · intro input hi
+    exact (shapeFrameS_pointer O K (by decide) (stable input hi)).trans (R.pointers input hi)
   · apply BitVec.eq_of_toNat_eq
     have := (pointerValue L.base t (.input .digestPrefixLen)).isLt
     rw [Pre, BitVec.toNat_ofNat, hd, Nat.mod_eq_of_lt (by omega_using [Pre])]

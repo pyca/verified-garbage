@@ -514,27 +514,26 @@ theorem power2Head_relCT (base : Addr) (size len bl : Nat) (modulus : Field) (a 
 /-- The product of two powers and the store of its result, for two runs with
 the same modulus. -/
 theorem power2Tail_relCT (base : Addr) (size n len e output : Nat)
-    (hz : contextBytes n ≤ size) (hn : 6 ≤ n) (hn48 : n ≤ 48) (he : 0 < e) (hen : e ≤ 2 * n) :
+    (hz : contextBytes n ≤ size) (hu : usedBytes ≤ size) (hn : 6 ≤ n) (hn48 : n ≤ 48) (he : 0 < e)
+    (hen : e ≤ 2 * n) :
     RelCT isa (fun s t => PowerPair base size n s t ∧
         wordsVal s.mem base (slot n 0) n = wordsVal t.mem base (slot n 0) n)
-      (.seq (Pow.core2 n e) (Core.store len output)) (VG.X86.Taint.Agree (workspaceTaint true)) := by
+      (.seq (Pow.call2 n e) (Core.store len output)) (VG.X86.Taint.Agree (workspaceTaint true)) := by
   refine RelCT.seq ?_ (coreStore_workspace_relCT len output)
   intro s t tr ur sf tf ⟨⟨S, T, SP⟩, hm⟩ E F
   have DI : s.gpr .edi = t.gpr .edi := BitVec.eq_of_toNat_eq (S.scr.edi_toNat.trans T.scr.edi_toNat.symm)
-  have RS := S.room.callRoom S.scr.nowrap
-  have RT := T.room.callRoom T.scr.nowrap
-  have CT := (Pow.core2_relCT (base := base) (sp := s.gpr .esp) (size := size)
-    (m := wordsVal s.mem base (slot n 0) n) hn hn48 he hen) _ _ _ _ _ _
-    ⟨⟨S.scr, RS, rfl, hz, rfl, S.large, S.odd⟩, ⟨T.scr, SP ▸ RT, SP.symm, hz, hm.symm, S.large, S.odd⟩⟩ E F
-  obtain ⟨_, _, K⟩ := wp_result (Pow.core2_ok S.scr RS hz hn hn48 he hen rfl S.large S.odd) E
-  obtain ⟨_, _, L⟩ := wp_result (Pow.core2_ok T.scr RT hz hn hn48 he hen rfl T.large T.odd) F
+  have CT := (Pow.call2_relCT n e size (wordsVal s.mem base (slot n 0) n) hn hn48 he hen) _ _ _ _ _ _
+    ⟨SP, DI, ⟨base, S.scr, S.room, hz, rfl, S.large, S.odd⟩,
+      ⟨base, T.scr, T.room, hz, hm.symm, S.large, S.odd⟩⟩ E F
+  obtain ⟨_, _, K⟩ := wp_result (Pow.call2_ok S.scr S.room hz hu hn hn48 he hen rfl S.large S.odd) E
+  obtain ⟨_, _, L⟩ := wp_result (Pow.call2_ok T.scr T.room hz hu hn hn48 he hen rfl T.large T.odd) F
   refine ⟨CT.1, agree_regs (rs := [.edi]) ?_⟩
   intro r hr
   obtain rfl := List.mem_singleton.mp hr
   rw [K.1 .edi (by decide), L.1 .edi (by decide), DI]
 
 theorem corePower2_relCT (base : Addr) (size len expLen output : Nat) (modulus : Field) (a b a2 b2 : Pointer)
-    (hz : Layout.saved ≤ size) (h4 : 48 ≤ len) (hmax : len ≤ 384)
+    (hz : Layout.saved ≤ size) (hu : usedBytes ≤ size) (h4 : 48 ≤ len) (hmax : len ≤ 384)
     (hw4 : len % 4 = 0) (he : 8 ≤ expLen) (hel : expLen ≤ len) (hew : expLen % 4 = 0) :
     RelCT isa (Power2Agree base size len expLen modulus a b a2 b2)
       (Core.power2 len expLen modulus a b a2 b2 output) (VG.X86.Taint.Agree (workspaceTaint true)) := by
@@ -543,7 +542,7 @@ theorem corePower2_relCT (base : Addr) (size len expLen output : Nat) (modulus :
   have sz : 8256 ≤ size := hz
   unfold Core.power2
   dsimp only
-  refine RelCT.seq ?_ (power2Tail_relCT base size _ len _ output (by omega_using [cb, sz]) (by omega_using [h4]) hn
+  refine RelCT.seq ?_ (power2Tail_relCT base size _ len _ output (by omega_using [cb, sz]) hu (by omega_using [h4]) hn
     (by omega_using [he]) (by omega_using [hel]))
   have H := power2Head_relCT base size len expLen modulus a b a2 b2 hz (by omega_using [h4]) hmax hw4 he hel hew
   refine (H.wpDep (F := fun (s t : State) => (PowerReady base size ((len + 7) / 8) t ∧ Keeps loadClob s t) ∧

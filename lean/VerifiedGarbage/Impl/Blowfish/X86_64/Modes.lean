@@ -9,7 +9,7 @@ public import VerifiedGarbage.Impl.Modes.X86_64.CbcChained
 `cbcEncryptChained`, `cbcDecryptChained`, `ofb`, `cfbEncrypt` and `cfbDecrypt`
 (schedule = rdi, iv = rsi, data = rdx, n = rcx, scratch = r8): the modes'
 generic CBC that updates the chaining value, OFB and CFB
-(`Impl/Modes/X86_64/CbcChained.lean`, `Fb.lean`) over the block code of `vg_blowfish_ecb_{en,de}crypt` (`cipher`),
+(`Impl/Modes/X86_64/CbcChained.lean`, `Fb.lean`) over the block code of `vg_blowfish_ecb_{en,de}crypt` (`cipherR`),
 one 8-byte block at a time, with the working space in the scratch buffer,
 which the artifact allocates on the stack.
 
@@ -49,9 +49,12 @@ def setup : List Instr :=
 /-- The halves back to the buffer, and `sb` back from `rdx`. -/
 def finish : List Instr := storeBlock ++ ([movR sb .rdx] : List Instr)
 
+/-- The block code on the buffer, in the direction `dirSet` set. -/
+def cryptBlock : Prog isa :=
+  .seq (.block saveIv) (.seq (.block setup) (.seq (cipherR .rdi) (.seq (.block finish) (.block restoreIv))))
+
 /-- The block code on the buffer, in the direction `up`. -/
-def cryptCode (up : Bool) : Prog isa :=
-  .seq (.block saveIv) (.seq (.block setup) (.seq (cipher .rdi up) (.seq (.block finish) (.block restoreIv))))
+def cryptCode (up : Bool) : Prog isa := .seq (.block (dirSet up)) cryptBlock
 
 /-- Blowfish's core for the modes, in the direction `up`. -/
 def dirCore (up : Bool) : Impl.Modes.X86_64.Core where

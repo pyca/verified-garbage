@@ -39,7 +39,7 @@ open VG VG.PPC64LE VG.Impl.Ed448.PPC64LE VG.Proof.X448.PPC64LE
 open VG.Proof.X25519.PPC64LE hiding V FS V_lt pass_ok limb_frame
 open VG.Proof.Ed448 (Rep baseAff pointAdd_rep double_rep dZ)
 open VG.Proof.Ed448.PPC64LE.Comb (toF opsProg_eq ptOf DQ AQ dbl_ok add_ok dbl_sub add_sub dbl_vals add_vals
-  addAffine_eq call_ops dbl_lr add_lr)
+  addAffine_eq call_ops)
 open VG.Impl.Ed448.WnafWide (digitAt residual)
 open VG.Impl.X448.PPC64LE (ACC)
 open VG.Spec.X448 (Fe)
@@ -250,10 +250,6 @@ theorem addV_P (r p : Point) : addV r p PX = p.X ∧ addV r p PY = p.Y ∧ addV 
     Impl.Ed448.PPC64LE.PZ, DK, TX, TY, TZ, TA, TC, TD, TF, TG, TH, Impl.X448.PPC64LE.X2, Impl.X448.PPC64LE.Z2,
     Impl.X448.PPC64LE.R, Nat.reduceEqDiff, ↓reduceIte, and_self]
 
-theorem proj_lr : (instrs (opsCode (projOps.map toF) (.block []) : Prog isa)).all
-    (fun i => !i.writesLr) = true := by
-  rw [← Code.allInstrs_eq]; decide +kernel
-
 theorem proj_run (r p : Point) : runOps (projOps.map toF) (ptV r p) = addV r p := by
   rw [projOps_eq, runOps_append]; rfl
 
@@ -318,7 +314,7 @@ theorem callDbl_ok {sL s : State} {n : Nat} (h : JS b sL n s) :
       FS t.mem b DK = FS s.mem b DK := by
   unfold callDbl
   rw [opsProg_eq]
-  refine call_ops (v := FS s.mem b) dbl_ok dbl_lr h.ctx.ctx (fun _ _ => rfl) fun t st S =>
+  refine call_ops (v := FS s.mem b) dbl_ok h.ctx.ctx (fun _ _ => rfl) fun t st S =>
     ⟨h.stp st, ?_, ?_⟩
   · simp only [ptOf]
     rw [S RX (dbl_sub RX (by decide)), S RY (dbl_sub RY (by decide)), S RZ (dbl_sub RZ (by decide))]
@@ -332,7 +328,7 @@ theorem callAdd_ok {sL s : State} {n : Nat} (h : JS b sL n s) (hd : FS s.mem b D
       FS t.mem b DK = FS s.mem b DK := by
   unfold callAdd
   rw [opsProg_eq]
-  refine call_ops (v := FS s.mem b) add_ok add_lr h.ctx.ctx (fun _ _ => rfl) fun t st S =>
+  refine call_ops (v := FS s.mem b) add_ok h.ctx.ctx (fun _ _ => rfl) fun t st S =>
     ⟨h.stp st, ?_, ?_⟩
   · simp only [ptOf]
     rw [S RX (add_sub RX (by decide)), S RY (add_sub RY (by decide)), S RZ (add_sub RZ (by decide)),
@@ -359,7 +355,7 @@ theorem callProj_ok {sL s : State} {n : Nat} (h : JS b sL n s) (hd : FS s.mem b 
     · simp only [ptV, RX, RY, RZ, PX, PY, Impl.Ed448.PPC64LE.PZ, DK, Impl.X448.PPC64LE.X2, Impl.X448.PPC64LE.Z2, Nat.reduceEqDiff,
         ↓reduceIte]
       exact hd
-  refine call_ops proj_ok proj_lr h.ctx.ctx hS fun t st S => ⟨h.stp st, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩ <;>
+  refine call_ops proj_ok h.ctx.ctx hS fun t st S => ⟨h.stp st, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩ <;>
     rw [proj_run] at S
   · rw [S TX (proj_sub TX (by decide))]; exact (addV_vals _ _).2.2.2.2.1
   · rw [S TY (proj_sub TY (by decide))]; exact (addV_vals _ _).2.2.2.2.2.1

@@ -596,7 +596,7 @@ add r0, r0, #4
 add r12, r12, #4
 subs lr, lr, #1
 bne 234b
-bl {vg_rsa_inverse}
+bl {vg_rsa_inverse_umaal}
 add r0, r8, r7
 add r0, r0, #160
 mov r1, #56
@@ -1755,7 +1755,7 @@ ldr lr, [sp, #52]
 ldr r12, [sp], #56
 bx lr
 .p2align 6",
-        vg_rsa_inverse = sym crate::rsa::vg_rsa_inverse::vg_rsa_inverse,
+        vg_rsa_inverse_umaal = sym crate::rsa::vg_rsa_inverse_umaal::vg_rsa_inverse_umaal,
         vg_bignum_precompute_inverse = sym crate::dsa::vg_bignum_precompute_inverse::vg_bignum_precompute_inverse,
         vg_rsa_mont_double_umaal = sym crate::rsa::vg_rsa_mont_double_umaal::vg_rsa_mont_double_umaal,
         vg_rsa_mont_mul_umaal = sym crate::rsa::vg_rsa_mont_mul_umaal::vg_rsa_mont_mul_umaal,

@@ -87,6 +87,9 @@ structure Cfg where
   `ld`'s offsets, slots free when they are used. -/
   q3 : Nat := 55
   ve : Nat := 58
+  /-- Whether `vg_<curve>_inv_mod_p` makes runs of equal steps of its chain
+  by a loop each (`chainPow`'s `loops`, `ChainR.stepsRuns`). -/
+  invLoops : Bool := false
 
 namespace Cfg
 

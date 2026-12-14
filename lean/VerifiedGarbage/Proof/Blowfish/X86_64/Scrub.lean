@@ -1467,7 +1467,8 @@ argument, in a frame that allocates it and zeroes the bytes the code uses
 after the code (`Verified.stackScratchWiped`), since they hold the key
 schedule's intermediate blocks and the data: 40 bytes for key expansion (32
 of working space) and 264 for ECB (256, of which it uses 16), with 8 more to
-keep `rsp` aligned. The code uses no other stack.
+keep `rsp` aligned. Each calls the code it shares with another function,
+whose return address takes 8 more bytes below the frame.
 -/
 
 @[expose] public section
@@ -1509,18 +1510,21 @@ theorem expandKey_framed :
     (Code.all_of_spTest (by lit_decide)) (by lit_decide) (by decide)
     (Proof.Blowfish.expandKeyPostOut_local _) expandKeyFrameSat_pre
 
-/-- An implementation `c` of ECB in the direction `d`, proved with its
-working space as an argument and no stack, in its frame. -/
-theorem ecb_framed {c : Prog isa} {d : Spec.Blowfish.Direction}
-    (h : Verified X86_64.target c (Proof.Blowfish.ecbScratchContract X86_64.abi d 0))
+/-- ECB as emitted (`c`), calling the code of the blocks, in its frame: once
+inlined, it is `old`, the code proven with its working space as an argument
+and no stack (`Shared.ecbEncrypt_inlineAll`), and the call takes the 8 bytes
+of its return address below the frame. -/
+theorem ecb_framed {c old : Prog isa} {d : Spec.Blowfish.Direction} (he : c.inlineAll = old.inlineAll)
+    (h : Verified X86_64.target old (Proof.Blowfish.ecbScratchContract X86_64.abi d 0))
+    (ho : old.InlineOkN 1 = true := by lit_decide) (hc : c.InlineOkN 1 = true := by lit_decide)
     (hsp : c.all (fun i => !isa.writesSp i) = true := by exact Code.all_of_spTest (by lit_decide))
-    (hd : c.x86_64Depth ≤ 0 := by lit_decide) :
+    (hd : c.x86_64Depth ≤ 8 := by lit_decide) :
     Verified X86_64.target (Impl.StackScratch.X86_64.withStackScratchWiped 264 .rcx 2 c)
-      (Spec.Blowfish.ecbContract X86_64.abi d 264) :=
-  X86_64.Verified.stackScratchWiped (sig := Spec.Blowfish.ecbSig) (nm := "scratch") (e := .u64)
+      (Spec.Blowfish.ecbContract X86_64.abi d 272) :=
+  X86_64.Verified.stackScratchWipedRecut (sig := Spec.Blowfish.ecbSig) (nm := "scratch") (e := .u64)
     (n := 32) (post := Spec.Blowfish.ecbPost d X86_64.abi.ptrBits) (wa := true) (stack := 0)
-    (bytes := 264) h (by decide) (by decide) (by decide) hsp hd (by decide)
-    (Proof.Blowfish.ecbPostOut_local _ d)
+    (bytes := 264) (old := old) (d := 0) ho hc he h (by decide) (by decide) (by decide) (by decide) hsp hd
+    (by decide) (Proof.Blowfish.ecbPostOut_local _ d)
     (X86_64.sat_regs (by decide) (by decide) (by decide +kernel) (by rw [Curry.apply_const]; trivial))
 
 end VG.Proof.Blowfish.X86_64
@@ -1720,11 +1724,11 @@ abbrev expandKeyCode : Prog isa :=
 
 /-- `vg_blowfish_ecb_encrypt`'s code. -/
 abbrev ecbEncryptCode : Prog isa :=
-  Impl.StackScratch.X86_64.withStackScratchWiped 264 .rcx 2 Impl.Blowfish.X86_64.encrypt
+  Impl.StackScratch.X86_64.withStackScratchWiped 264 .rcx 2 Impl.Blowfish.X86_64.Shared.ecbEncrypt
 
 /-- `vg_blowfish_ecb_decrypt`'s code. -/
 abbrev ecbDecryptCode : Prog isa :=
-  Impl.StackScratch.X86_64.withStackScratchWiped 264 .rcx 2 Impl.Blowfish.X86_64.decrypt
+  Impl.StackScratch.X86_64.withStackScratchWiped 264 .rcx 2 Impl.Blowfish.X86_64.Shared.ecbDecrypt
 
 /-- `vg_blowfish_cbc_encrypt_chained`'s code. -/
 abbrev cbcEncryptCode : Prog isa :=
@@ -1767,8 +1771,8 @@ theorem expandKey_codeSp : (Impl.StackScratch.X86_64.withStackScratchWiped 40 .r
 (`taint_decide_sels`), which analyses the code they share once. -/
 theorem residue :
     SelResidue Spec.Blowfish.expandKeyApi.sig 48 [] [(8, 1)] expandKeyCode ∧
-    SelResidue Spec.Blowfish.ecbEncryptApi.sig 264 [] [(0, 17)] ecbEncryptCode ∧
-    SelResidue Spec.Blowfish.ecbDecryptApi.sig 264 [] [(0, 17)] ecbDecryptCode ∧
+    SelResidue Spec.Blowfish.ecbEncryptApi.sig 272 [] [(8, 17)] ecbEncryptCode ∧
+    SelResidue Spec.Blowfish.ecbDecryptApi.sig 272 [] [(8, 17)] ecbDecryptCode ∧
     SelResidue Spec.Blowfish.cbcEncryptChainedApi.sig 104 [] [(0, 1)] cbcEncryptCode ∧
     SelResidue Spec.Blowfish.cbcDecryptChainedApi.sig 104 [] [(0, 1)] cbcDecryptCode ∧
     SelResidue Spec.Blowfish.cfbEncryptApi.sig 104 [] [(0, 1)] cfbEncryptCode ∧
@@ -1793,36 +1797,36 @@ theorem expandKey_scrubbed :
 theorem expandKey_spSafe : Impl.Blowfish.X86_64.Fn.expandKey.all (fun i => !VG.X86_64.isa.writesSp i) = true :=
   scrubKs_spSafe expandKey_codeSp
 
-theorem ecbEncrypt_codeSp : (Impl.StackScratch.X86_64.withStackScratchWiped 264 .rcx 2 Impl.Blowfish.X86_64.encrypt).all (fun i => !VG.X86_64.isa.writesSp i) = true := by
+theorem ecbEncrypt_codeSp : (Impl.StackScratch.X86_64.withStackScratchWiped 264 .rcx 2 Impl.Blowfish.X86_64.Shared.ecbEncrypt).all (fun i => !VG.X86_64.isa.writesSp i) = true := by
   sp_safe
 
 /-- `Spec.Blowfish.ecbEncryptApi`'s function as emitted (`Impl.Blowfish.X86_64.Fn.ecbEncrypt`) meets its contract in
 constant time and returns without secret residue. -/
 theorem ecbEncrypt_scrubbed :
-    VerifiedScrubbed target Impl.Blowfish.X86_64.Fn.ecbEncrypt (Spec.Blowfish.ecbEncryptApi.contract X86_64.abi 264) 0 :=
+    VerifiedScrubbed target Impl.Blowfish.X86_64.Fn.ecbEncrypt (Spec.Blowfish.ecbEncryptApi.contract X86_64.abi 272) 0 :=
   verifiedScrubbedSel (api := Spec.Blowfish.ecbEncryptApi)
     { code := ecbEncryptCode
-      stack := 264
-      verified := Proof.Blowfish.X86_64.ecb_framed Proof.Blowfish.X86_64.encrypt_verified
+      stack := 272
+      verified := Proof.Blowfish.X86_64.ecb_framed Shared.ecbEncrypt_inlineAll Proof.Blowfish.X86_64.encrypt_verified
       spSafe := ecbEncrypt_codeSp }
-    .sse [(0, 17)] (ecbOut .encrypt _) (RScrub.pubOk_nil _) residue.2.1.choose_spec
+    .sse [(8, 17)] (ecbOut .encrypt _) (RScrub.pubOk_nil _) residue.2.1.choose_spec
 
 theorem ecbEncrypt_spSafe : Impl.Blowfish.X86_64.Fn.ecbEncrypt.all (fun i => !VG.X86_64.isa.writesSp i) = true :=
   scrubKs_spSafe ecbEncrypt_codeSp
 
-theorem ecbDecrypt_codeSp : (Impl.StackScratch.X86_64.withStackScratchWiped 264 .rcx 2 Impl.Blowfish.X86_64.decrypt).all (fun i => !VG.X86_64.isa.writesSp i) = true := by
+theorem ecbDecrypt_codeSp : (Impl.StackScratch.X86_64.withStackScratchWiped 264 .rcx 2 Impl.Blowfish.X86_64.Shared.ecbDecrypt).all (fun i => !VG.X86_64.isa.writesSp i) = true := by
   sp_safe
 
 /-- `Spec.Blowfish.ecbDecryptApi`'s function as emitted (`Impl.Blowfish.X86_64.Fn.ecbDecrypt`) meets its contract in
 constant time and returns without secret residue. -/
 theorem ecbDecrypt_scrubbed :
-    VerifiedScrubbed target Impl.Blowfish.X86_64.Fn.ecbDecrypt (Spec.Blowfish.ecbDecryptApi.contract X86_64.abi 264) 0 :=
+    VerifiedScrubbed target Impl.Blowfish.X86_64.Fn.ecbDecrypt (Spec.Blowfish.ecbDecryptApi.contract X86_64.abi 272) 0 :=
   verifiedScrubbedSel (api := Spec.Blowfish.ecbDecryptApi)
     { code := ecbDecryptCode
-      stack := 264
-      verified := Proof.Blowfish.X86_64.ecb_framed Proof.Blowfish.X86_64.decrypt_verified
+      stack := 272
+      verified := Proof.Blowfish.X86_64.ecb_framed Shared.ecbDecrypt_inlineAll Proof.Blowfish.X86_64.decrypt_verified
       spSafe := ecbDecrypt_codeSp }
-    .sse [(0, 17)] (ecbOut .decrypt _) (RScrub.pubOk_nil _) residue.2.2.1.choose_spec
+    .sse [(8, 17)] (ecbOut .decrypt _) (RScrub.pubOk_nil _) residue.2.2.1.choose_spec
 
 theorem ecbDecrypt_spSafe : Impl.Blowfish.X86_64.Fn.ecbDecrypt.all (fun i => !VG.X86_64.isa.writesSp i) = true :=
   scrubKs_spSafe ecbDecrypt_codeSp

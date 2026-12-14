@@ -307,7 +307,7 @@ open VG.Proof.Ecdsa.X86_64 VG.Proof.Ecdsa.X86_64.Secp256k1 VG.Proof.Weierstrass 
 open VG.Proof.Weierstrass.X86_64 (InvSounds)
 
 theorem secp256k1v_ok (hI : InvSounds) : BaseCfgOk secp256k1v :=
-  baseCfgOk_pubVerify_gtab (secp256k1_ok hI) rfl true _
+  baseCfgOk_pubVerify_gtab (secp256k1_ok hI) rfl true _ _
 
 theorem pre_of {s : State} (h : verifyX86_64.pre s) : VPre secp256k1v s := by
   obtain ⟨h1, h2, h3, h4, h5, -, h7, held, fit, hdw⟩ := h

@@ -28,8 +28,9 @@ meta import VerifiedGarbage.Proof.MlKem.MatrixRead
 /-!
 # ML-KEM on AArch64: decapsulation with `Â` from `dk`
 
-`Kem16P.decapsMat` (`Impl/MlKem/AArch64/Matrix.lean`): the PRF outputs the
-matrix's pairs would have computed, two by each call of the three-state
+The branch of `Kem16P.decapsM` (`Impl/MlKem/AArch64/Matrix.lean`) for `Â`
+after the key, from the start it shares with `decaps` (`decapsMatRest_ok`):
+the PRF outputs the matrix's pairs would have computed, two by each call of the three-state
 permutation that absorbs a block of `z ‖ c` (`jPrfs_ok`), the rest of
 `J(z ‖ c)` by the single-state permutation (`jTopFrom_ok`), then
 `Kem16P.decaps`'s re-encryption, reading `Â` after the key (`dkM`), and
@@ -1037,16 +1038,14 @@ theorem matBase_key {s₀ : State} (hp : Pre P (deL P) s₀) :
       show 384 * P.k + (384 * P.k + 96 + 512 * (P.k * i + j)) = 768 * P.k + 96 + 512 * (P.k * i + j) by omega]
     rfl
 
-/-- The decapsulation with `Â` from after the key, up to the load of the key's pointer, and the rest:
-`decapsMat_correct`. -/
-theorem decapsMat_correct' (sha3 : Bool) (hash : FixedHash.HashFn) (v : Proof.Sha3.AArch64.Permutation)
+/-- The branch for `Â` after the key, after `z ‖ c`'s copy: from any state `JT` describes, with its tables, their
+stack apart, `Â` unchanged and the entry's symbols. -/
+theorem decapsMatRest_ok (sha3 : Bool) (v : Proof.Sha3.AArch64.Permutation)
     (valid : PrfValidW P (deL P) prf v.callee.name)
-    (hG : FixedHash.HashCorrect hash v.callee.name .x27 KEM.ST KEM.WK 72 6
-      [⟨.x27,KEM.MB,32⟩,⟨.x25,768*P.k+32,32⟩] [⟨.x27,KEM.KP,32⟩,⟨.x27,KEM.RB,32⟩])
     {s₀ : State} (hp : Pre P (deL P) s₀) (hk : Stk128 P (deL P) s₀)
     (hs : SrcOk (Impl.MlKem.AArch64.Kem16.jSrc P))
     (ho : HashOk P (Impl.MlKem.AArch64.Kem16.jSrc P)) (h8 : 8 * (P.ctLen / 8) = P.ctLen)
-    (hr : Noise.Room P) (hc : Calls P) (tables : Optimized.Tables s₀) (ts : TStk s₀)
+    (hr : Noise.Room P) (hc : Calls P)
     (ht : TailPre P s₀) {a : Nat → Nat → Poly}
     (ha : ∀ e < P.k * P.k, PolyIsW 16 s₀.mem (tE P s₀ e) (a (e / P.k) (e % P.k)))
     (hk1 : 1 ≤ P.k * P.k)
@@ -1056,7 +1055,6 @@ theorem decapsMat_correct' (sha3 : Bool) (hash : FixedHash.HashFn) (v : Proof.Sh
       (Impl.MlKem.AArch64.Hybrid.hashPairs (Impl.MlKem.AArch64.Kem16.jSrc P)) + 1) / 2),
       N < 256 ∧ Impl.MlKem.AArch64.Kem16P.bufOff (TP P) N + 128 ≤ SV P ∧
       Impl.MlKem.AArch64.Kem16P.bufOff (TP P) N < 65536)
-    (depthA : (Impl.MlKem.AArch64.FixedHashDecaps.deStartUsing hash P).aarch64Depth ≤ 3)
     (hjp : ∀ b < (Impl.MlKem.AArch64.Kem16P.placed P
         (Impl.MlKem.AArch64.Hybrid.hashPairs (Impl.MlKem.AArch64.Kem16.jSrc P)) + 1) / 2,
       136 * b + 136 ≤ 32 + P.ctLen ∧ 2 * b + 0x1f00 < 65536 ∧
@@ -1070,37 +1068,24 @@ theorem decapsMat_correct' (sha3 : Bool) (hash : FixedHash.HashFn) (v : Proof.Sh
         (Impl.MlKem.AArch64.Kem16P.jPrf sha3 P))).aarch64Depth ≤ 8)
     (depthJ : (Impl.MlKem.AArch64.Kem16P.jTopFrom v.callee P ((Impl.MlKem.AArch64.Kem16P.placed P
       (Impl.MlKem.AArch64.Hybrid.hashPairs (Impl.MlKem.AArch64.Kem16.jSrc P)) + 1) / 2)).aarch64Depth ≤ 8)
-    (h8d : Proof.Sha3.AArch64.D8 v.callee.name s₀) :
-    WPs [Impl.MlKem.AArch64.FixedHashDecaps.deStartUsing hash P, .block (Impl.MlKem.AArch64.Kem16.startJ P),
-      Impl.MlKem.AArch64.seqs ((List.range (((Impl.MlKem.AArch64.Kem16P.placed P (Impl.MlKem.AArch64.Hybrid.hashPairs (Impl.MlKem.AArch64.Kem16.jSrc P))) + 1) / 2)).map (Impl.MlKem.AArch64.Kem16P.jPrf sha3 P)),
-      Impl.MlKem.AArch64.Kem16P.jTopFrom v.callee P (((Impl.MlKem.AArch64.Kem16P.placed P (Impl.MlKem.AArch64.Hybrid.hashPairs (Impl.MlKem.AArch64.Kem16.jSrc P))) + 1) / 2), .block Impl.MlKem.AArch64.Kem16.tailJ] s₀
+    (h8d : Proof.Sha3.AArch64.D8 v.callee.name s₀)
+    {sJ : State} (j0 : JT P s₀ 0 sJ) (tj : Optimized.Tables sJ) (tsJ : TStk sJ)
+    (tJ : TailAt P s₀ s₀.mem sJ.mem) (syJ : sJ.syms = s₀.syms) :
+    WPs [Impl.MlKem.AArch64.seqs ((List.range (((Impl.MlKem.AArch64.Kem16P.placed P (Impl.MlKem.AArch64.Hybrid.hashPairs (Impl.MlKem.AArch64.Kem16.jSrc P))) + 1) / 2)).map (Impl.MlKem.AArch64.Kem16P.jPrf sha3 P)),
+      Impl.MlKem.AArch64.Kem16P.jTopFrom v.callee P (((Impl.MlKem.AArch64.Kem16P.placed P (Impl.MlKem.AArch64.Hybrid.hashPairs (Impl.MlKem.AArch64.Kem16.jSrc P))) + 1) / 2), .block Impl.MlKem.AArch64.Kem16.tailJ] sJ
       fun u => WP isa (Impl.MlKem.AArch64.Kem16P.encryptRestCall prf P (Impl.MlKem.AArch64.Kem16P.placed P (Impl.MlKem.AArch64.Hybrid.hashPairs (Impl.MlKem.AArch64.Kem16.jSrc P))) .x25 (384 * P.k) .x27 (CB P) .key) u
         fun d => WP isa P.deCmp d fun e => KB P (deL P) s₀ e ∧
           WP isa (.seq (Impl.MlKem.AArch64.keyTo14 P) (.block (deSel ++ P.kemEpilogue))) e fun t =>
             abiPreserved s₀ t ∧ ∃ mB : Mem, (∀ i < P.k, ∀ j < P.k, aMW true (dkM P s₀) mB i j = a i j) ∧
               DoneW P s₀ (dkM P s₀) mB 1 t := by
   have hw := hp.wf
-  have scratch0 : Covers [⟨kA s₀ (deL P).sc,P.scl⟩] s₀.wr := by
-    have hh := cov_w₀ hp (b:=(deL P).sc) (o:=0) (l:=P.scl) ⟨hp.scw,hp.scb⟩
-      (by rw [hp.scl]; omega_using [])
-    simpa only [R,ptr_zero] using hh
-  -- `m'`, `G` and `z ‖ c`
-  refine WPs.cons (WP.mono_syms (WP.tail ht (Optimized.WP.tablesDepth (start_using_ok hash hG hp hc
-    tables.transforms tables.gamma tables.gammaRead (Optimized.apart_of_covers tables.gammaApart scratch0) h8d)
-    tables depthA) (by omega_using [depthA]) rfl rfl fun _ _ => rfl) fun uA ⟨⟨hA, ta⟩, tA⟩ syA => ?_)
-  have tsA : TStk uA := ts.of syA (by rw [hA.kb.sp])
-  refine WPs.cons (WP.mono_syms (WP.tail ht (Optimized.WP.tablesDepth (Hybrid.startJ_ok hp h8 hA) ta
-    (Nat.zero_le _)) (Nat.zero_le _) hA.kb.wr hA.kb.sp tA) fun sJ ⟨⟨hJ, tj⟩, tJ⟩ syJ => ?_)
-  have tsJ : TStk sJ := tsA.of syJ (by rw [hJ.a.kb.sp, hA.kb.sp])
-  have j0 : JT P s₀ 0 sJ := ⟨hJ.a.kb, hJ.a.x24, hJ.a.rho, hJ.a.kp, hJ.a.r, hJ.a.m, hJ.msg,
-    by rw [Hybrid.hstate_zero]; exact hJ.zero⟩
   -- the first blocks of `z ‖ c`, with the PRF outputs
   refine WPs.cons (WP.mono_syms (WP.tail ht (WP.tables128 (jPrfs_ok (sha3 := sha3) v hp hk
     (by
       have k1 : 1 ≤ P.k := Nat.one_le_iff_ne_zero.mpr fun h => by rw [h] at hk1; exact absurd hk1 (by decide)
-      omega_using [hpl, k1]) hjp j0 (h8d.of hJ.a.kb.vcs (syJ.trans syA))) tj tsJ depthP) depthP
-    hJ.a.kb.wr hJ.a.kb.sp tJ) fun u ⟨⟨⟨hU, pU, dU⟩, tu⟩, tlU⟩ syU => ?_)
-  have tsU : TStk u := tsJ.of syU (by rw [hU.kb.sp, hJ.a.kb.sp])
+      omega_using [hpl, k1]) hjp j0 (h8d.of j0.kb.vcs syJ)) tj tsJ depthP) depthP
+    j0.kb.wr j0.kb.sp tJ) fun u ⟨⟨⟨hU, pU, dU⟩, tu⟩, tlU⟩ syU => ?_)
+  have tsU : TStk u := tsJ.of syU (by rw [hU.kb.sp, j0.kb.sp])
   -- the rest of `J(z ‖ c)`
   refine WPs.cons (WP.mono_syms (WP.tail ht (WP.tables128 (jTopFrom_ok v hp hk hs ho hjb
     (fun N hN => ⟨Nat.le_trans (by lom : 712 ≤ TP P) (Nat.le_add_right _ _),
@@ -1119,56 +1104,13 @@ theorem decapsMat_correct' (sha3 : Bool) (hash : FixedHash.HashFn) (v : Proof.Sh
   refine WP.mono (fused_c_P_ok' valid hp hr hc hpl (matBase_key hp) t₂.transforms h₂.kb
     (matOk_key hp ht h₂.kb) (fun hi hj => (red _ (ij_lt hi hj)).1) h₂.d t₂.gamma t₂.gammaRead t₂.gammaApart
     t₂.gammaStack (fun N hN => h₂.prf N (Nat.lt_of_lt_of_le hN (Nat.min_le_left _ _)))
-    (h8d.of h₂.kb.vcs (sy₂.trans (syU'.trans (syU.trans (syJ.trans syA))))))
+    (h8d.of h₂.kb.vcs (sy₂.trans (syU'.trans (syU.trans syJ)))))
     fun _ hd => WP.mono hd fun _ he => ⟨he.1, WP.mono he.2
       fun t ht' => ⟨ht'.abi, u₂.mem, fun i hi j hj => ?_, by rw [h₂.x24] at ht'; exact ht'⟩⟩
   obtain ⟨e1, e2⟩ := ij_div (i := i) hj
   have r := (red _ (ij_lt hi hj)).2
   rw [e1, e2] at r
   exact r
-
-/-- **The decapsulation with `Â` from after the key is correct**: it leaves
-`decaps`'s result, re-encrypting with the matrix `a` that `dk` is followed by. -/
-theorem decapsMat_correct (sha3 : Bool) (hash : FixedHash.HashFn) (v : Proof.Sha3.AArch64.Permutation)
-    (valid : PrfValidW P (deL P) prf v.callee.name)
-    (hG : FixedHash.HashCorrect hash v.callee.name .x27 KEM.ST KEM.WK 72 6
-      [⟨.x27,KEM.MB,32⟩,⟨.x25,768*P.k+32,32⟩] [⟨.x27,KEM.KP,32⟩,⟨.x27,KEM.RB,32⟩])
-    {s₀ : State} (hp : Pre P (deL P) s₀) (hk : Stk128 P (deL P) s₀)
-    (hs : SrcOk (Impl.MlKem.AArch64.Kem16.jSrc P))
-    (ho : HashOk P (Impl.MlKem.AArch64.Kem16.jSrc P)) (h8 : 8 * (P.ctLen / 8) = P.ctLen)
-    (hr : Noise.Room P) (hc : Calls P) (tables : Optimized.Tables s₀) (ts : TStk s₀)
-    (ht : TailPre P s₀) {a : Nat → Nat → Poly}
-    (ha : ∀ e < P.k * P.k, PolyIsW 16 s₀.mem (tE P s₀ e) (a (e / P.k) (e % P.k)))
-    (hk1 : 1 ≤ P.k * P.k)
-    (hpl : 2 * P.k ≤ Impl.MlKem.AArch64.Kem16P.placed P
-      (Impl.MlKem.AArch64.Hybrid.hashPairs (Impl.MlKem.AArch64.Kem16.jSrc P)))
-    (hroom : ∀ N < 2 * ((Impl.MlKem.AArch64.Kem16P.placed P
-      (Impl.MlKem.AArch64.Hybrid.hashPairs (Impl.MlKem.AArch64.Kem16.jSrc P)) + 1) / 2),
-      N < 256 ∧ Impl.MlKem.AArch64.Kem16P.bufOff (TP P) N + 128 ≤ SV P ∧
-      Impl.MlKem.AArch64.Kem16P.bufOff (TP P) N < 65536)
-    (depthA : (Impl.MlKem.AArch64.FixedHashDecaps.deStartUsing hash P).aarch64Depth ≤ 3)
-    (hjp : ∀ b < (Impl.MlKem.AArch64.Kem16P.placed P
-        (Impl.MlKem.AArch64.Hybrid.hashPairs (Impl.MlKem.AArch64.Kem16.jSrc P)) + 1) / 2,
-      136 * b + 136 ≤ 32 + P.ctLen ∧ 2 * b + 0x1f00 < 65536 ∧
-      Impl.MlKem.AArch64.Kem16P.bufOff (TP P) (2 * b) + 296 ≤ CB P - 32 ∧
-      Impl.MlKem.AArch64.Kem16P.bufOff (TP P) (2 * b) < 65536 ∧ CB P - 32 + 136 * b < 65536)
-    (hjb : (Impl.MlKem.AArch64.Kem16P.placed P
-      (Impl.MlKem.AArch64.Hybrid.hashPairs (Impl.MlKem.AArch64.Kem16.jSrc P)) + 1) / 2 <
-        Impl.MlKem.AArch64.Hybrid.blocks (Impl.MlKem.AArch64.Kem16.jSrc P))
-    (depthP : (Impl.MlKem.AArch64.seqs ((List.range ((Impl.MlKem.AArch64.Kem16P.placed P
-      (Impl.MlKem.AArch64.Hybrid.hashPairs (Impl.MlKem.AArch64.Kem16.jSrc P)) + 1) / 2)).map
-        (Impl.MlKem.AArch64.Kem16P.jPrf sha3 P))).aarch64Depth ≤ 8)
-    (depthJ : (Impl.MlKem.AArch64.Kem16P.jTopFrom v.callee P ((Impl.MlKem.AArch64.Kem16P.placed P
-      (Impl.MlKem.AArch64.Hybrid.hashPairs (Impl.MlKem.AArch64.Kem16.jSrc P)) + 1) / 2)).aarch64Depth ≤ 8)
-    (h8d : Proof.Sha3.AArch64.D8 v.callee.name s₀) :
-    WP isa (Impl.MlKem.AArch64.Kem16P.decapsMat sha3 hash prf v.callee P) s₀ fun t =>
-      abiPreserved s₀ t ∧ ∃ mB : Mem, (∀ i < P.k, ∀ j < P.k, aMW true (dkM P s₀) mB i j = a i j) ∧
-        DoneW P s₀ (dkM P s₀) mB 1 t := by
-  have h := decapsMat_correct' sha3 hash v valid hG hp hk hs ho h8 hr hc tables ts ht ha hk1 hpl hroom depthA hjp hjb depthP depthJ h8d
-  unfold Impl.MlKem.AArch64.Kem16P.decapsMat
-  refine WPs.seqs (List.cons_ne_nil _ _) ?_
-  exact WP.mono h fun _ h => WP.mono h fun _ h => WP.mono h fun _ h => WP.mono h fun _ h => WP.mono h fun _ h =>
-    WP.seq (WP.mono h fun _ h => WP.seq (WP.mono h fun _ h => h.2))
 
 end VG.Proof.MlKem.AArch64.Kem16P
 

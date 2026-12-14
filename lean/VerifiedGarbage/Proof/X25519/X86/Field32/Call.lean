@@ -6,6 +6,7 @@ public import VerifiedGarbage.Proof.X25519.X86.Ops
 public import VerifiedGarbage.TCB.X86.Target
 public import VerifiedGarbage.Impl.X25519.X86.Field32
 import VerifiedGarbage.Proof.Framework.X86.CallWith
+import VerifiedGarbage.Proof.Framework.X86.Inline
 import VerifiedGarbage.Proof.X25519.X86.Field32.Lit
 import VerifiedGarbage.Proof.Framework.Contract
 import VerifiedGarbage.Proof.Framework.Offset
@@ -20,9 +21,7 @@ section
 # Curve25519's field on x86 (32-bit): the addition chain's slots
 
 The chain runs on five slots of the working space from byte 512 (`coff`):
-`E0`, `E1`, `E2`, `E3` and `AC`, the copy of `a`. Inline, a multiplication
-and a run of squarings change one of them (`mulC`, `sqnC`), and memory only
-in bytes 512 to 927, the slots and X25519's product (`CKeep`). The chain
+`E0`, `E1`, `E2`, `E3` and `AC`, the copy of `a`. The chain
 takes the slots' values `e` to `chainEnv e` (`Field32/Call`'s `chain_spec`),
 in which `E1` holds `a^(2^250 - 1)` and `E0` holds `a^11`
 (`chainEnv_eval`).
@@ -76,112 +75,8 @@ theorem CKeep.of_counter {x : BitVec 32} {s t : State} {v : BitVec 32} (h : Wp.U
     CKeep x s t :=
   ⟨h.other _ (by decide), h.other _ (by decide), h.rd, h.wr, by rw [h.mem]; exact Frame.refl _ _⟩
 
-/-- `c` takes the slots' values `e` to `f e`, keeping what `CKeep` keeps. -/
-def CSpec (x : BitVec 32) (c : Prog isa) (f : CEnv → CEnv) : Prop :=
-  ∀ s, Ctx 4096 x s → WP isa c s fun t => CKeep x s t ∧ cenv t.mem x = f (cenv s.mem x)
-
-theorem CSpec.seq {x : BitVec 32} {c d : Prog isa} {f g : CEnv → CEnv}
-    (h : CSpec x c f) (k : CSpec x d g) : CSpec x (.seq c d) (fun e => g (f e)) :=
-  fun s hc => WP.seq (WP.mono (h s hc) fun t ⟨ht, et⟩ =>
-    WP.mono (k t (ht.ctx hc)) fun u ⟨hu, eu⟩ => ⟨ht.trans hu, by rw [eu, et]⟩)
-
-theorem CSpec.append {x : BitVec 32} {c d : List Instr} {f g : CEnv → CEnv}
-    (h : CSpec x (.block c) f) (k : CSpec x (.block d) g) :
-    CSpec x (.block (c ++ d)) (fun e => g (f e)) := fun s hc => by
-  rw [WP.block_append_iff]
-  exact WP.mono (h s hc) fun t ⟨ht, et⟩ =>
-    WP.mono (k t (ht.ctx hc)) fun u ⟨hu, eu⟩ => ⟨ht.trans hu, by rw [eu, et]⟩
-
 def opMul (o a b : Cs) (e : CEnv) : CEnv := Fun.update e o (e a * e b)
 def opSqn (o a : Cs) (n : Nat) (e : CEnv) : CEnv := Fun.update e o (sqn (e a) n)
-
-/-- A multiplication of slots, with what it keeps. -/
-theorem mul_keep {x : BitVec 32} {s : State} (hc : Ctx 4096 x s) (o a b : Cs) :
-    WP isa (.block (mul (coff o) (coff a) (coff b))) s fun t =>
-      Keep s t ∧ CKeep x s t ∧ cenv t.mem x = opMul o a b (cenv s.mem x) := by
-  have hv : opValid 512 (.mul (coff o) (coff a) (coff b)) = true := by
-    simp only [opValid, opOut, opIns, coff_slot, List.all_cons, List.all_nil, Bool.and_self]
-  refine WP.mono (op_ok hc (.mul (coff o) (coff a) (coff b)) hv) fun t ⟨k, f, e⟩ =>
-    ⟨k, ⟨k.edi, k.esp, k.rd, k.wr, f⟩, funext fun i => ?_⟩
-  rw [cenv, e (coff i) (coff_slot i)]
-  simp only [opOut, opVal, opMul]
-  by_cases hi : i = o
-  · subst hi; rw [Fun.update_self, Fun.update_self]; rfl
-  · rw [Fun.update_of_ne (fun h => hi (coff_inj h)), Fun.update_of_ne hi]; rfl
-
-theorem mulC (x : BitVec 32) (o a b : Cs) :
-    CSpec x (.block (mul (coff o) (coff a) (coff b))) (opMul o a b) := fun _ hc =>
-  WP.mono (mul_keep hc o a b) fun _ ⟨_, k, e⟩ => ⟨k, e⟩
-
-theorem opMul_update (o : Cs) (e : CEnv) (v : Fe) :
-    opMul o o o (Fun.update e o v) = Fun.update e o (v * v) := by
-  simp only [opMul, Fun.update_self, Fun.update_idem]
-
-theorem sqLoop_ok {x : BitVec 32} {s₀ : State} (hc₀ : Ctx 4096 x s₀) (o : Cs) (v : Fe) (n : Nat)
-    (hn : n < 2 ^ 32) :
-    ∀ m s, 1 ≤ m → m ≤ n → CKeep x s₀ s → s.gpr .esi = BitVec.ofNat 32 m →
-      cenv s.mem x = Fun.update (cenv s₀.mem x) o (sqn v (n - m)) →
-      WP isa (.loop (.block (mul (coff o) (coff o) (coff o) ++
-        ([.alu .sub .esi (.imm 1)] : List Instr))) .ne) s fun t =>
-        CKeep x s₀ t ∧ cenv t.mem x = Fun.update (cenv s₀.mem x) o (sqn v n) := by
-  intro m s h1 h2 hk hb he
-  refine WP.loop (M := isa) (Inv := fun m (s : State) => 1 ≤ m ∧ m ≤ n ∧ CKeep x s₀ s ∧
-    s.gpr .esi = BitVec.ofNat 32 m ∧
-    cenv s.mem x = Fun.update (cenv s₀.mem x) o (sqn v (n - m))) ?_ m s ⟨h1, h2, hk, hb, he⟩
-  intro m s ⟨h1, h2, hk, hb, he⟩
-  rw [WP.block_append_iff]
-  refine WP.mono (mul_keep (hk.ctx hc₀) o o o) fun t ⟨kt, ht, et⟩ => ?_
-  refine Wp.wp_subi fun u hu _ hz => WP.block_nil ?_
-  have ku := hk.trans (ht.trans (CKeep.of_counter hu))
-  have bu : u.gpr .esi = BitVec.ofNat 32 (m - 1) := by
-    rw [hu.gpr, kt.esi, hb]; exact Wp.ofNat_pred h1
-  have eu : cenv u.mem x = Fun.update (cenv s₀.mem x) o (sqn v (n - (m - 1))) := by
-    rw [hu.mem, et, he, opMul_update, show n - (m - 1) = (n - m) + 1 by omega_using [h1, h2]]
-    rfl
-  have ev : isa.eval .ne u = some (!decide (m - 1 = 0)) := by
-    show u.zf.map (!·) = _
-    rw [hz, kt.esi, hb, Wp.ofNat_pred h1, Wp.ofNat_beq_zero (by omega_using [h2, hn])]
-    rfl
-  by_cases hm : m = 1
-  · subst m
-    exact .inl ⟨by rw [ev]; rfl, ku, by simpa only [Nat.sub_self, Nat.sub_zero] using eu⟩
-  · exact .inr ⟨by rw [ev]; simp only [show m - 1 ≠ 0 by omega_using [h1, hm], decide_false]; rfl,
-      m - 1, by omega_using [h1], by omega_using [h1, hm], by omega_using [h2], ku, bu, eu⟩
-
-/-- `a` copied to `o`, unless they are the same slot. -/
-theorem copyC {x : BitVec 32} {s : State} (hc : Ctx 4096 x s) (o a : Cs) :
-    WP isa (.block (if coff o = coff a then [] else copy (coff o) (coff a))) s fun t =>
-      CKeep x s t ∧ cenv t.mem x = Fun.update (cenv s.mem x) o (cenv s.mem x a) := by
-  by_cases h : o = a
-  · subst h
-    simp only [↓reduceIte]
-    exact WP.block_nil ⟨CKeep.refl x s, (Fun.update_eq_self o _).symm⟩
-  · have hfit := hc.fit
-    have ho := coff_slot o
-    have hb : 512 ≤ coff o ∧ coff o + 32 ≤ 928 := (by decide : ∀ i : Cs, 512 ≤ coff i ∧ coff i + 32 ≤ 928) o
-    simp only [show (coff o = coff a) = False from eq_false fun e => h (coff_inj e), ↓reduceIte]
-    refine WP.mono (copy_ok hc (slot_below ho) (slot_below (coff_slot a))
-      (slot_apart ho (coff_slot a))) fun t ⟨k, f, e⟩ =>
-      ⟨⟨k.edi, k.esp, k.rd, k.wr, frameWiden f hfit hb.1 (by omega_using [hb]) (by omega_using [hb])⟩,
-        funext fun i => ?_⟩
-    by_cases hi : i = o
-    · subst hi; rw [Fun.update_self]; exact congrArg toFe e
-    · rw [Fun.update_of_ne hi]
-      have hib : coff i + 32 ≤ 928 := (by decide : ∀ i : Cs, coff i + 32 ≤ 928) i
-      exact congrArg toFe (fe_frame1 f hfit (by omega_using [hb]) (by omega_using [hib])
-        (slot_ne ho (coff_slot i) fun e => hi (coff_inj e)))
-
-theorem sqnC (x : BitVec 32) (o a : Cs) (n : Nat) (hn : 1 ≤ n) (hn' : n < 2 ^ 32) :
-    CSpec x (Impl.X25519.X86.Field32.sqn (coff o) (coff a) n) (opSqn o a n) := by
-  intro s hc
-  refine WP.seq ?_
-  rw [WP.block_append_iff]
-  refine WP.mono (copyC hc o a) fun t ⟨ht, et⟩ => ?_
-  refine Wp.wp_movi fun u hu => WP.block_nil ?_
-  refine sqLoop_ok hc o (cenv s.mem x a) n hn' n u hn (Nat.le_refl _)
-    (ht.trans (CKeep.of_counter hu)) hu.gpr ?_
-  rw [hu.mem, et, Nat.sub_self]
-  rfl
 
 /-- The slots after the chain. -/
 def chainEnv (e : CEnv) : CEnv :=
@@ -436,9 +331,11 @@ memory only in bytes 512 to 1023 and the 4 bytes below `esp` of its return
 address, and sets `OpA` as the function does (`mulCall_ok`, `sqnCall_ok`).
 With their copies, `cmul` and `csqn` are a product and a run of squarings of
 the chain's slots (`cmulS`, `csqnS`, as `SSpec`s), so the chain takes the
-slots' values `e` to `chainEnv e` (`chain_spec`). `pow250Call_ok'`: `a`
+slots' values `e` to `chainEnv e` (`chain_spec`). `pow250Body_ok`: `a`
 copied to `AC` and the chain, from a working space of `W` bytes apart from
-the 8 bytes of stack below `esp`.
+the 4 bytes of stack below `esp`; `powCall_ok'`: a call of it,
+`vg_gf25519_r32_pow250`, with the 8 bytes below `esp`, which keeps the
+callee-saved registers as the chain's calls do (`SKeep`).
 -/
 
 @[expose] public section
@@ -491,7 +388,7 @@ theorem fieldCall_ok {W : Nat} {x : BitVec 32} {s : State} {c : Bool} (hc : Ctx 
       t.rd = (callee x s).rd ∧ t.wr = (callee x s).wr ∧ Frame [sub x 512 512] (callee x s).mem t.mem ∧
       Upd1 (callee x s).mem t.mem x OpA v) :
     WP isa (.call n body) s fun t => Keep s t ∧ Frame [sub x 512 512, below (s.gpr .esp) 4] s.mem t.mem ∧
-      Upd1 s.mem t.mem x OpA v := by
+      Upd1 s.mem t.mem x OpA v ∧ t.gpr .ebx = s.gpr .ebx ∧ t.gpr .ebp = s.gpr .ebp := by
   have hfit : x.toNat + 4096 ≤ 2 ^ 32 := hc.fit4
   let K : Contract isa :=
     { pre := fun t => t = callee x s
@@ -514,7 +411,8 @@ theorem fieldCall_ok {W : Nat} {x : BitVec 32} {s : State} {c : Bool} (hc : Ctx 
     (cov _ (List.mem_append_right _ hc.wr)) (cov _ hc.wr)
     fun s' hrd hwr hcs _ _ ⟨s₂, hm2, _, hf2, hu2⟩ => ?_
   rw [← hm2]
-  refine ⟨⟨hcs .esi (by decide), hcs .edi (by decide), hcs .esp (by decide), hrd, hwr⟩, ?_, fun q hq => ?_⟩
+  refine ⟨⟨hcs .esi (by decide), hcs .edi (by decide), hcs .esp (by decide), hrd, hwr⟩, ?_, fun q hq => ?_,
+    hcs .ebx (by decide), hcs .ebp (by decide)⟩
   · exact ((callee_frame hE).mono fun r hr => by
       rw [List.mem_singleton.mp hr]; simp).trans (hf2.mono fun r hr => by
       rw [List.mem_singleton.mp hr]; exact List.mem_cons_self ..)
@@ -529,7 +427,8 @@ theorem fieldCall_ok {W : Nat} {x : BitVec 32} {s : State} {c : Bool} (hc : Ctx 
 theorem mulCall_ok {W : Nat} {x : BitVec 32} {s : State} {c : Bool} (hc : Ctx W x s c)
     (hE : 4 ≤ (s.gpr .esp).toNat) (dis : (scR 4096 x).Disjoint (below (s.gpr .esp) 4)) :
     WP isa mulCall s fun t => Keep s t ∧ Frame [sub x 512 512, below (s.gpr .esp) 4] s.mem t.mem ∧
-      Upd1 s.mem t.mem x OpA (F s.mem x OpA * F s.mem x OpB) := by
+      Upd1 s.mem t.mem x OpA (F s.mem x OpA * F s.mem x OpB) ∧ t.gpr .ebx = s.gpr .ebx ∧
+      t.gpr .ebp = s.gpr .ebp := by
   have h := fieldCall_ok (n := "vg_gf25519_r32_mul") hc hE dis mulFn_noSp mulFn_stack (mulFn_ok (callee_ctx hc))
   rwa [F_callee hc hE dis (by decide), F_callee hc hE dis (q := OpB) (by decide)] at h
 
@@ -537,7 +436,8 @@ theorem sqnCall_ok {W : Nat} {x : BitVec 32} {s : State} {c : Bool} (hc : Ctx W 
     (hE : 4 ≤ (s.gpr .esp).toNat) (dis : (scR 4096 x).Disjoint (below (s.gpr .esp) 4)) {n : Nat}
     (hn : s.gpr .eax = BitVec.ofNat 32 n) (h1 : 1 ≤ n) (h2 : n < 2 ^ 32) :
     WP isa sqnCall s fun t => Keep s t ∧ Frame [sub x 512 512, below (s.gpr .esp) 4] s.mem t.mem ∧
-      Upd1 s.mem t.mem x OpA (sqn (F s.mem x OpA) n) := by
+      Upd1 s.mem t.mem x OpA (sqn (F s.mem x OpA) n) ∧ t.gpr .ebx = s.gpr .ebx ∧
+      t.gpr .ebp = s.gpr .ebp := by
   have hn' : (callee x s).gpr .eax = BitVec.ofNat 32 n := by
     rw [State.withRegions_gpr, State.callEntry_gpr _ (by decide)]; exact hn
   have h := fieldCall_ok (n := "vg_gf25519_r32_sqn") hc hE dis sqnFn_noSp sqnFn_stack
@@ -550,14 +450,28 @@ stack below `esp`. -/
 structure SKeep (x : BitVec 32) (s t : State) : Prop where
   keep : Keep s t
   frame : Frame [sub x 512 512, below (s.gpr .esp) 4] s.mem t.mem
+  ebx : t.gpr .ebx = s.gpr .ebx
+  ebp : t.gpr .ebp = s.gpr .ebp
 
 theorem SKeep.trans {x : BitVec 32} {s t u : State} (h : SKeep x s t) (k : SKeep x t u) : SKeep x s u :=
-  ⟨h.keep.trans k.keep, h.frame.trans (by rw [← h.keep.esp]; exact k.frame)⟩
+  ⟨h.keep.trans k.keep, h.frame.trans (by rw [← h.keep.esp]; exact k.frame), k.ebx.trans h.ebx,
+    k.ebp.trans h.ebp⟩
 
 theorem SKeep.of_keep {x : BitVec 32} {s t : State} (k : Keep s t) (f : Frame [sub x 512 416] s.mem t.mem)
-    (hfit : x.toNat + 4096 ≤ 2 ^ 32) : SKeep x s t :=
+    (hfit : x.toNat + 4096 ≤ 2 ^ 32) (hb : t.gpr .ebx = s.gpr .ebx) (hp : t.gpr .ebp = s.gpr .ebp) :
+    SKeep x s t :=
   ⟨k, f.sub fun r hr => ⟨_, List.mem_cons_self .., by
-    rw [List.mem_singleton.mp hr]; exact sub_sub hfit (Nat.le_refl _) (by decide) (by decide)⟩⟩
+    rw [List.mem_singleton.mp hr]; exact sub_sub hfit (Nat.le_refl _) (by decide) (by decide)⟩, hb, hp⟩
+
+/-- A copy writes neither `ebx` nor `ebp`. -/
+theorem copy_regs {o a : Nat} {s : State} {Q : State → Prop} (h : WP isa (.block (copy o a)) s Q) :
+    WP isa (.block (copy o a)) s fun t => Q t ∧ t.gpr .ebx = s.gpr .ebx ∧ t.gpr .ebp = s.gpr .ebp := by
+  obtain ⟨tr, t, e, q⟩ := h
+  have hc : ∀ r, r = .ebx ∨ r = .ebp → ∀ i ∈ instrs (.block (copy o a) : Prog isa), Taint.clobbers i r = false := by
+    intro r hr i hi
+    simp only [instrs, copy, List.mem_flatMap, List.mem_range, List.mem_cons, List.not_mem_nil, or_false] at hi
+    obtain ⟨_, _, rfl | rfl⟩ := hi <;> rcases hr with rfl | rfl <;> rfl
+  exact ⟨tr, t, e, q, Exec.gpr (hc _ (.inl rfl)) e, Exec.gpr (hc _ (.inr rfl)) e⟩
 
 /-- `c` takes the slots' values `e` to `f e`, keeping what `SKeep` keeps,
 from a working space of `W` bytes apart from the 4 bytes of stack below
@@ -594,19 +508,19 @@ theorem cmulS {W : Nat} (x : BitVec 32) (o a b : Cs) :
   have hfit := hc.fit4
   refine WP.seq ?_
   rw [WP.block_append_iff]
-  refine WP.mono (copyS hc OpA_slot (coff_slot a)) fun t₁ ⟨k₁, f₁, p₁, a₁⟩ => ?_
+  refine WP.mono (copy_regs (copyS hc OpA_slot (coff_slot a))) fun t₁ ⟨⟨k₁, f₁, p₁, a₁⟩, b₁, e₁⟩ => ?_
   obtain c₁ := k₁.ctx hc
-  refine WP.mono (copyS c₁ OpB_slot (coff_slot b)) fun t₂ ⟨k₂, f₂, q₂, a₂⟩ => ?_
+  refine WP.mono (copy_regs (copyS c₁ OpB_slot (coff_slot b))) fun t₂ ⟨⟨k₂, f₂, q₂, a₂⟩, b₂, e₂⟩ => ?_
   obtain c₂ := k₂.ctx c₁
   obtain sp₂ : t₂.gpr .esp = s.gpr .esp := k₂.esp.trans k₁.esp
-  refine WP.seq (WP.mono (mulCall_ok c₂ (by rw [sp₂]; exact hE) (by rw [sp₂]; exact hd)) fun t₃ ⟨k₃, f₃, e₃⟩ => ?_)
+  refine WP.seq (WP.mono (mulCall_ok c₂ (by rw [sp₂]; exact hE) (by rw [sp₂]; exact hd)) fun t₃ ⟨k₃, f₃, e₃, b₃, g₃⟩ => ?_)
   obtain c₃ := k₃.ctx c₂
-  refine WP.mono (copyS c₃ (coff_slot o) OpA_slot) fun t₄ ⟨k₄, f₄, o₄, a₄⟩ => ?_
+  refine WP.mono (copy_regs (copyS c₃ (coff_slot o) OpA_slot)) fun t₄ ⟨⟨k₄, f₄, o₄, a₄⟩, b₄, g₄⟩ => ?_
   obtain p₃ : F t₃.mem x OpA = F t₂.mem x OpA * F t₂.mem x OpB := by rw [e₃ OpA OpA_slot]; exact Fun.update_self ..
   obtain a₃ : ∀ q, isSlot 512 q = true → q ≠ OpA → F t₃.mem x q = F t₂.mem x q := fun q hq h => by
     rw [e₃ q hq]; exact Fun.update_of_ne h ..
-  refine ⟨((SKeep.of_keep k₁ f₁ hfit).trans (SKeep.of_keep k₂ f₂ hfit)).trans
-    ((⟨k₃, f₃⟩ : SKeep x t₂ t₃).trans (SKeep.of_keep k₄ f₄ hfit)), funext fun i => ?_⟩
+  refine ⟨((SKeep.of_keep k₁ f₁ hfit b₁ e₁).trans (SKeep.of_keep k₂ f₂ hfit b₂ e₂)).trans
+    ((⟨k₃, f₃, b₃, g₃⟩ : SKeep x t₂ t₃).trans (SKeep.of_keep k₄ f₄ hfit b₄ g₄)), funext fun i => ?_⟩
   show F t₄.mem x (coff i) = opMul o a b (cenv s.mem x) i
   by_cases h : i = o
   · subst h
@@ -624,21 +538,22 @@ theorem csqnS {W : Nat} (x : BitVec 32) (o a : Cs) (n : Nat) (h1 : 1 ≤ n) (h2 
   have hfit := hc.fit4
   refine WP.seq ?_
   rw [WP.block_append_iff]
-  refine WP.mono (copyS hc OpA_slot (coff_slot a)) fun t₁ ⟨k₁, f₁, p₁, a₁⟩ => ?_
+  refine WP.mono (copy_regs (copyS hc OpA_slot (coff_slot a))) fun t₁ ⟨⟨k₁, f₁, p₁, a₁⟩, b₁, e₁⟩ => ?_
   refine Wp.wp_movi fun t₂ u₂ => WP.block_nil ?_
   obtain k₂ : Keep t₁ t₂ := ⟨u₂.other _ (by decide), u₂.other _ (by decide), u₂.other _ (by decide), u₂.rd, u₂.wr⟩
   obtain c₂ := k₂.ctx (k₁.ctx hc)
   obtain sp₂ : t₂.gpr .esp = s.gpr .esp := k₂.esp.trans k₁.esp
   refine WP.seq (WP.mono (sqnCall_ok c₂ (by rw [sp₂]; exact hE) (by rw [sp₂]; exact hd) u₂.gpr h1 h2)
-    fun t₃ ⟨k₃, f₃, e₃⟩ => ?_)
+    fun t₃ ⟨k₃, f₃, e₃, b₃, g₃⟩ => ?_)
   obtain c₃ := k₃.ctx c₂
-  refine WP.mono (copyS c₃ (coff_slot o) OpA_slot) fun t₄ ⟨k₄, f₄, o₄, a₄⟩ => ?_
+  refine WP.mono (copy_regs (copyS c₃ (coff_slot o) OpA_slot)) fun t₄ ⟨⟨k₄, f₄, o₄, a₄⟩, b₄, g₄⟩ => ?_
   obtain p₃ : F t₃.mem x OpA = sqn (F t₂.mem x OpA) n := by rw [e₃ OpA OpA_slot]; exact Fun.update_self ..
   obtain a₃ : ∀ q, isSlot 512 q = true → q ≠ OpA → F t₃.mem x q = F t₂.mem x q := fun q hq h => by
     rw [e₃ q hq]; exact Fun.update_of_ne h ..
   obtain f₂ : Frame [sub x 512 416] t₁.mem t₂.mem := by rw [u₂.mem]; exact Frame.refl _ _
-  refine ⟨((SKeep.of_keep k₁ f₁ hfit).trans (SKeep.of_keep k₂ f₂ hfit)).trans
-    ((⟨k₃, f₃⟩ : SKeep x t₂ t₃).trans (SKeep.of_keep k₄ f₄ hfit)), funext fun i => ?_⟩
+  refine ⟨((SKeep.of_keep k₁ f₁ hfit b₁ e₁).trans
+    (SKeep.of_keep k₂ f₂ hfit (u₂.other _ (by decide)) (u₂.other _ (by decide)))).trans
+    ((⟨k₃, f₃, b₃, g₃⟩ : SKeep x t₂ t₃).trans (SKeep.of_keep k₄ f₄ hfit b₄ g₄)), funext fun i => ?_⟩
   show F t₄.mem x (coff i) = opSqn o a n (cenv s.mem x) i
   by_cases h : i = o
   · subst h
@@ -682,44 +597,116 @@ theorem chain_spec {W : Nat} (x : BitVec 32) : SSpec W x chain chainEnv := by
     (csqnS x 2 2 50 (by decide) (by decide)).seq <| (cmulS x 1 2 1)
   exact h
 
-/-- The chain from a working space of `W` bytes, the 4096 it uses apart
-from the 8 bytes of stack below `esp`. -/
-theorem pow250Call_ok' {W : Nat} {x : BitVec 32} {s : State} (hc : Ctx W x s) (hE : 8 ≤ (s.gpr .esp).toNat)
-    (dis4 : (scR 4096 x).Disjoint (callStk s)) :
-    WP isa pow250Call s fun t => Keep s t ∧ Frame [sub x 512 512, callStk s] s.mem t.mem ∧
+theorem chainEnv_four (e : CEnv) : chainEnv e 4 = e 4 := by
+  simp only [chainEnv, opMul, opSqn, Fun.update_apply]
+  simp only [↓reduceIte, Fin.isValue, Fin.reduceEq]
+
+/-- The chain from a working space of `W` bytes, the 4096 it uses apart from the 4 bytes of
+stack below `esp`: what `SKeep` keeps, and `a^(2^250 - 1)` in `E1`, `a^11` in `E0` and `a` in
+`AC`. -/
+theorem pow250Body_ok {W : Nat} {x : BitVec 32} {s : State} (hc : Ctx W x s) (hE : 4 ≤ (s.gpr .esp).toNat)
+    (dis : (scR 4096 x).Disjoint (below (s.gpr .esp) 4)) :
+    WP isa pow250Call s fun t => SKeep x s t ∧
       F t.mem x E1 = pw (F s.mem x Impl.X25519.X86.Field32.aAt) (2 ^ 250 - 1) ∧
-      F t.mem x E0 = pw (F s.mem x Impl.X25519.X86.Field32.aAt) 11 := by
+      F t.mem x E0 = pw (F s.mem x Impl.X25519.X86.Field32.aAt) 11 ∧
+      F t.mem x AC = F s.mem x Impl.X25519.X86.Field32.aAt := by
   have hfit := hc.fit4
-  have b48 : Region.Sub (below (s.gpr .esp) 4) (callStk s) := below_sub (by decide) hE
-  refine WP.seq (WP.mono (copy_ok hc below_AC below_aAt (.inr (.inl (by decide)))) fun t ⟨k, ft, et⟩ => ?_)
+  refine WP.seq (WP.mono (copy_regs (copy_ok hc below_AC below_aAt (.inr (.inl (by decide)))))
+    fun t ⟨⟨k, ft, et⟩, bt, pt⟩ => ?_)
   have sp : t.gpr .esp = s.gpr .esp := k.esp
-  refine WP.mono (chain_spec x t (k.ctx hc) (by rw [sp]; omega_using [hE]) (by rw [sp]; exact dis4.sub_right b48))
+  refine WP.mono (chain_spec x t (k.ctx hc) (by rw [sp]; exact hE) (by rw [sp]; exact dis))
     fun u ⟨ku, eu⟩ => ?_
   obtain ⟨v1, v0⟩ := chainEnv_eval (cenv t.mem x)
   have hz : cenv t.mem x 4 = F s.mem x Impl.X25519.X86.Field32.aAt := by
     show VG.Proof.X25519.toFe (fe t.mem x AC) = _
     rw [et]; rfl
-  have fu := ku.frame
-  rw [sp] at fu
-  refine ⟨k.trans ku.keep, ?_, ?_, ?_⟩
-  · exact (ft.sub fun r hr => ⟨_, List.mem_cons_self .., by
-      rw [List.mem_singleton.mp hr]; exact sub_sub hfit (by decide) (by decide) (by decide)⟩).trans
-      (fu.sub fun r hr => by
-        simp only [List.mem_cons, List.not_mem_nil, or_false] at hr
-        rcases hr with rfl | rfl
-        · exact ⟨_, List.mem_cons_self .., fun _ h => h⟩
-        · exact ⟨_, List.mem_cons_of_mem _ List.mem_cons_self, b48⟩)
+  have kt : SKeep x s t := ⟨k, ft.sub fun r hr => ⟨_, List.mem_cons_self .., by
+    rw [List.mem_singleton.mp hr]; exact sub_sub hfit (by decide) (by decide) (by decide)⟩, bt, pt⟩
+  refine ⟨kt.trans ku, ?_, ?_, ?_⟩
   · change cenv u.mem x 1 = _
     rw [eu, v1, hz, chainF_eq]
   · change cenv u.mem x 0 = _
     rw [eu, v0, hz, chainF_eq]
+  · change cenv u.mem x 4 = _
+    rw [eu, chainEnv_four, hz]
 
-theorem pow250Call_ok {x : BitVec 32} {s : State} (hc : Ctx 8192 x s) :
-    WP isa pow250Call s fun t => Keep s t ∧ Frame [sub x 512 512, callStk s] s.mem t.mem ∧
+theorem pow250Call_stack : stackUse pow250Call = 4 := by decide
+theorem pow250Call_noSp : NoSp pow250Call := NoSp.of_all (by lit_decide)
+
+/-- A call of `vg_gf25519_r32_pow250` (`powCall`) from a working space of `W` bytes, the 4096 it
+uses apart from the 8 bytes of stack below `esp`: `a^(2^250 - 1)` in `E1`, `a^11` in `E0` and `a`
+in `AC`. -/
+theorem powCall_ok' {W : Nat} {x : BitVec 32} {s : State} (hc : Ctx W x s) (hE : 8 ≤ (s.gpr .esp).toNat)
+    (dis : (scR 4096 x).Disjoint (callStk s)) :
+    WP isa powCall s fun t => Keep s t ∧ Frame [sub x 512 512, callStk s] s.mem t.mem ∧
       F t.mem x E1 = pw (F s.mem x Impl.X25519.X86.Field32.aAt) (2 ^ 250 - 1) ∧
-      F t.mem x E0 = pw (F s.mem x Impl.X25519.X86.Field32.aAt) 11 :=
+      F t.mem x E0 = pw (F s.mem x Impl.X25519.X86.Field32.aAt) 11 ∧
+      F t.mem x AC = F s.mem x Impl.X25519.X86.Field32.aAt := by
+  have hfit : x.toNat + 4096 ≤ 2 ^ 32 := hc.fit4
+  have hE4 : 4 ≤ (s.gpr .esp).toNat := by omega_using [hE]
+  have cesp : (callee x s).gpr .esp = s.gpr .esp - BitVec.ofNat 32 4 := by
+    rw [State.withRegions_gpr, State.callEntry_esp]; rfl
+  have c4 : ((callee x s).gpr .esp).toNat = (s.gpr .esp).toNat - 4 := by rw [cesp, sub_toNat hE4]
+  have b4 : Region.Sub (below (s.gpr .esp) 4) (callStk s) := below_sub (by decide) hE
+  have bi : Region.Sub (below ((callee x s).gpr .esp) 4) (callStk s) := by
+    rw [cesp]; exact below_inner (by decide) hE
+  have dis4 : (scR 4096 x).Disjoint (below (s.gpr .esp) 4) := dis.sub_right b4
+  have ret : (Region.mk (((callee x s).gpr .esp).setWidth 64) 4).Disjoint
+      (below ((callee x s).gpr .esp) 4) := by
+    show (Region.mk _ 4).Disjoint ⟨((callee x s).gpr .esp - BitVec.ofNat 32 4).setWidth 64, 4⟩
+    rw [Taint.sub_setWidth (by omega_using [c4, hE])]
+    exact Offset.base_disjoint_below _ (by decide)
+  have rs : Region.Sub (Region.mk (((callee x s).gpr .esp).setWidth 64) 4) (below (s.gpr .esp) 4) := by
+    rw [cesp]; exact fun _ h => h
+  let a := F s.mem x Impl.X25519.X86.Field32.aAt
+  let K : Contract isa :=
+    { pre := fun t => t = callee x s
+      post := fun t t' => Frame [sub x 512 512, below (t.gpr .esp) 4] t.mem t'.mem ∧
+        F t'.mem x E1 = pw a (2 ^ 250 - 1) ∧ F t'.mem x E0 = pw a 11 ∧ F t'.mem x AC = a
+      pub := fun _ _ => True }
+  have ha : F (callee x s).mem x Impl.X25519.X86.Field32.aAt = a := F_callee hc hE4 dis4 (by decide)
+  have hK : ∀ t, K.pre t → ∃ tr t', Exec isa pow250Call t tr t' ∧ abiPreserved t t' ∧ K.post t t' := by
+    intro t ht
+    change t = callee x s at ht
+    subst ht
+    obtain ⟨tr, t', ex, ⟨kk, hf, hb, hp⟩, h1, h0, hac⟩ :=
+      pow250Body_ok (callee_ctx hc) (by omega_using [c4, hE]) (dis.sub_right bi)
+    rw [ha] at h1 h0 hac
+    refine ⟨tr, t', ex, ⟨fun r hr => ?_, ?_⟩, hf, h1, h0, hac⟩
+    · simp only [calleeSaved, List.mem_cons, List.not_mem_nil, or_false] at hr
+      rcases hr with rfl | rfl | rfl | rfl | rfl
+      exacts [hb, kk.esi, kk.edi, hp, kk.esp]
+    · refine hf.readW (Region.contains_self _ _) (fun r hr => ?_) (by decide)
+      simp only [List.mem_cons, List.not_mem_nil, or_false] at hr
+      rcases hr with rfl | rfl
+      · refine (dis4.symm.sub_left rs).sub_right ?_
+        rw [scR_eq]; exact sub_sub hfit (by decide) (by decide) (by decide)
+      · exact ret
+  have cov : ∀ ts : List Region, scR W x ∈ ts → Covers [scR 4096 x] ts := fun ts h =>
+    Covers.of_sub fun r hr => ⟨scR W x, h, 0, by
+      rw [List.mem_singleton.mp hr]; exact (BitVec.add_zero _).symm, by
+      rw [List.mem_singleton.mp hr]; show 0 + 4096 ≤ W; omega_using [hc.room]⟩
+  refine WP.call (k := K) (rd := []) (wr := [scR 4096 x]) hK pow250Call_noSp
+    (by rw [pow250Call_stack]; exact hE) rfl
+    (cov _ (List.mem_append_right _ hc.wr)) (cov _ hc.wr)
+    fun s' hrd hwr hcs _ _ ⟨s₂, hm2, _, hf2, h1, h0, hac⟩ => ?_
+  rw [← hm2]
+  refine ⟨⟨hcs .esi (by decide), hcs .edi (by decide), hcs .esp (by decide), hrd, hwr⟩, ?_, h1, h0, hac⟩
+  refine ((callee_frame hE4).sub fun r hr => ?_).trans (hf2.sub fun r hr => ?_)
+  · rw [List.mem_singleton.mp hr]; exact ⟨_, List.mem_cons_of_mem _ List.mem_cons_self, b4⟩
+  · simp only [List.mem_cons, List.not_mem_nil, or_false] at hr
+    rcases hr with rfl | rfl
+    · exact ⟨_, List.mem_cons_self .., fun _ h => h⟩
+    · exact ⟨_, List.mem_cons_of_mem _ List.mem_cons_self, bi⟩
+
+/-- `powCall_ok'` from Ed25519's working space of 8192 bytes. -/
+theorem powCall_ok {x : BitVec 32} {s : State} (hc : Ctx 8192 x s) :
+    WP isa powCall s fun t => Keep s t ∧ Frame [sub x 512 512, callStk s] s.mem t.mem ∧
+      F t.mem x E1 = pw (F s.mem x Impl.X25519.X86.Field32.aAt) (2 ^ 250 - 1) ∧
+      F t.mem x E0 = pw (F s.mem x Impl.X25519.X86.Field32.aAt) 11 ∧
+      F t.mem x AC = F s.mem x Impl.X25519.X86.Field32.aAt :=
   have h := hc.stk rfl (Nat.le_refl _)
-  pow250Call_ok' hc h.1 (h.2.sub_left (Region.sub_prefix (by decide)))
+  powCall_ok' hc h.1 (h.2.sub_left (Region.sub_prefix (by decide)))
 
 end VG.Proof.X25519.X86.Field32
 

@@ -10,6 +10,7 @@ import VerifiedGarbage.Proof.Rc2.X86_64.Cbc.Chained
 import VerifiedGarbage.Proof.Rc2.X86_64.Scrub
 import VerifiedGarbage.Proof.Framework.Registration
 import VerifiedGarbage.Proof.Rc2.X86_64.Stream.Lit
+import VerifiedGarbage.Proof.Rc2.X86_64.SharedLit
 import VerifiedGarbage.Proof.Framework.SpecApis
 
 /-! # RC2 on x86-64 -/

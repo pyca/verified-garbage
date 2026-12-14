@@ -12,8 +12,8 @@ uses, as on 32-bit ARM (`Impl/Ecdh/Arm.lean`):
 
 1. the signature's setup, reading the working space from `scratch` (`r6`)
    and `k`, `d` and the hash all from `d` (`Args.ecdh`), and `peer` (`r5`)
-   to `r12`, which the setup and the tables keep;
-2. the signature's tables of bits;
+   to `r12`, which the setup and the table keep;
+2. the signature's table of bits;
 3. `R² mod p` and `b R mod p` to slots of their own, the peer's `x` (at
    `peer + 1`) to the hash's slot and its `y` to another, and into the flag
    the masks of the peer's first byte being `04`, `x < p` and `y < p`;
@@ -98,7 +98,7 @@ def peerAt (q : Reg) : List Instr :=
   checkLead c q ++ checkLtP c (c.sl E) ++ checkLtP c (c.sl QY)
 
 /-- The setup, keeping the peer's key's pointer (`r5`) in `r12`, which the
-setup and the tables of bits keep. -/
+setup and the table of bits keep. -/
 def setup : Prog isa := .seq (c.setupWith Args.ecdh) (.block [mov .r12 .r5])
 
 /-- `y² - (x³ + a x + b)`, from `x R` and `y R`, to `W1`. -/
@@ -143,8 +143,6 @@ def middle : Prog isa :=
 def exchangeWith (mul : Prog isa) : Prog isa :=
   .seq (setup c) <|
   .seq (bits (c.sl K) (bitsAt c.n 0) (8 * c.n)) <|
-  .seq (bits (c.sl EXPP) (bitsAt c.n 1) (8 * c.n)) <|
-  .seq (bits (c.sl EXPN) (bitsAt c.n 2) (8 * c.n)) <|
   .seq (.block (peerAt c .r12)) <|
   .seq (valCall c) <|
   .seq mul <| .seq c.invP (middle c)

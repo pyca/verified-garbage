@@ -2,6 +2,7 @@ module
 
 public import VerifiedGarbage.Proof.Rc2.Arm.KeySteps
 import VerifiedGarbage.Proof.Framework.Arm.Syms
+import VerifiedGarbage.Proof.Framework.Arm.Call
 import VerifiedGarbage.Proof.Framework.Arm.Exec
 import VerifiedGarbage.Proof.Framework.Offset
 import VerifiedGarbage.Proof.Framework.AddrArith
@@ -21,13 +22,14 @@ section
 # RC2 on ARMv7: the lookups in PITABLE
 
 `piLookup` visits the 256 bytes of the static `VG_RC2_PITABLE` as 32 rows of
-two words, and leaves in `r12` PITABLE's byte at the low byte of `r12`
+two words, and leaves in `r3` PITABLE's byte at the low byte of `r3`
 (`piLookup_ok`), given the table at the static's address (`PiAt`). Each
 row's words are multiplied by a bit that is 1 exactly when the index is one
 of the row's eight entries (`rowBit`) and added to their columns' registers,
 which then hold the two words of the index's row (`piRows_ok`); the index's
 word of the two, and its byte of that word, are then chosen by bits of the
-index (`pick_shift`).
+index (`pick_shift`). The lookup keeps `lr`, so that, as the function
+`vg_rc2_pi_lookup`, it returns to its caller (`piCall_ok`).
 -/
 
 @[expose] public section
@@ -51,21 +53,25 @@ theorem PiTab.keep {T : BitVec 32} {rs : List Reg} {s s' : State} (h : PiTab T s
     PiTab T s' := ⟨h.fit, by rw [k.rd]; exact h.rd, by rw [k.mem]; exact h.held⟩
 
 /-- The registers a lookup writes. -/
-def piRegs : List Reg := [.r12, .r3, .r9, .r10, .r11, .lr]
+def piRegs : List Reg := [.r3, .r12, .r2, .r9, .r10, .r11]
+
+/-- The registers a call of the lookup writes: those the call leaves unknown
+too. -/
+def piCallRegs : List Reg := [.r3, .r12, .r2, .r9, .r10, .r11, .lr]
 
 /-- The registers the rows of a lookup write. -/
-def piRowRegs : List Reg := [.r3, .r9, .r10, .r11]
+def piRowRegs : List Reg := [.r12, .r9, .r10, .r11]
 
 /-- A row: each column's register gains the row's word of the column times
 the row's bit. -/
 theorem piRow_ok (s : State) {n r : Nat} (hn : n < 256) (hr : r < 32)
-    (h12 : s.gpr .r12 = BitVec.ofNat 32 n)
-    (hin0 : InRegions (s.rd ++ s.wr) (State.addr (s.gpr .lr + BitVec.ofNat 32 (8 * r))) 4)
-    (hin1 : InRegions (s.rd ++ s.wr) (State.addr (s.gpr .lr + BitVec.ofNat 32 (8 * r + 4))) 4) :
+    (h3 : s.gpr .r3 = BitVec.ofNat 32 n)
+    (hin0 : InRegions (s.rd ++ s.wr) (State.addr (s.gpr .r2 + BitVec.ofNat 32 (8 * r))) 4)
+    (hin1 : InRegions (s.rd ++ s.wr) (State.addr (s.gpr .r2 + BitVec.ofNat 32 (8 * r + 4))) 4) :
     ∃ s', runBlock isa (piRow r) s = some s' ∧
-      s'.gpr .r9 = s.mem.readW (State.addr (s.gpr .lr + BitVec.ofNat 32 (8 * r))) 32 *
+      s'.gpr .r9 = s.mem.readW (State.addr (s.gpr .r2 + BitVec.ofNat 32 (8 * r))) 32 *
         (if n / 8 = r then 1 else 0 : BitVec 32) + s.gpr .r9 ∧
-      s'.gpr .r10 = s.mem.readW (State.addr (s.gpr .lr + BitVec.ofNat 32 (8 * r + 4))) 32 *
+      s'.gpr .r10 = s.mem.readW (State.addr (s.gpr .r2 + BitVec.ofNat 32 (8 * r + 4))) 32 *
         (if n / 8 = r then 1 else 0 : BitVec 32) + s.gpr .r10 ∧
       Keep piRowRegs s s' := by
   have er := encodable_row hr
@@ -79,14 +85,14 @@ theorem piRow_ok (s : State) {n r : Nat} (hn : n < 256) (hr : r < 32)
     rfl, ?_⟩
   refine ⟨?_, ?_, ?_⟩
   · simp only [gpr_setReg, reduceCtorEq, ite_true, ite_false]
-    rw [h12, bit]
+    rw [h3, bit]
   · simp only [gpr_setReg, reduceCtorEq, ite_true, ite_false]
-    rw [h12, bit]
+    rw [h3, bit]
   · constructor
     · intro q hq
       simp only [piRowRegs, List.mem_cons, List.not_mem_nil, or_false, not_or] at hq
-      obtain ⟨h3, h9, h10, h11⟩ := hq
-      simp only [gpr_setReg, h3, h9, h10, h11, ite_false]
+      obtain ⟨h12, h9, h10, h11⟩ := hq
+      simp only [gpr_setReg, h12, h9, h10, h11, ite_false]
     · rfl
     · rfl
     · rfl
@@ -96,8 +102,8 @@ def tw (m : Mem) (T : BitVec 32) (d r : Nat) : BitVec 32 := m.readW (State.addr 
 
 /-- The state of the lookup from `s₀` with the rows before `k` visited. -/
 structure PiScanAt (s₀ : State) (T : BitVec 32) (n k : Nat) (s : State) : Prop where
-  r12 : s.gpr .r12 = BitVec.ofNat 32 n
-  lr : s.gpr .lr = T
+  r3 : s.gpr .r3 = BitVec.ofNat 32 n
+  r2 : s.gpr .r2 = T
   r9 : s.gpr .r9 = if n / 8 < k then tw s₀.mem T 0 (n / 8) else 0
   r10 : s.gpr .r10 = if n / 8 < k then tw s₀.mem T 4 (n / 8) else 0
   keep : Keep piRowRegs s₀ s
@@ -113,18 +119,18 @@ theorem piRows_ok {s₀ : State} {T : BitVec 32} {n : Nat} (hn : n < 256) (hT : 
     rw [flatMap_succ, WP.block_append_iff]
     refine WP.mono (ih (by omega_arith) s hs) fun t ht => ?_
     have fit := hT.fit
-    have ea : ∀ d < 8, State.addr (t.gpr .lr + BitVec.ofNat 32 (8 * k + d)) =
+    have ea : ∀ d < 8, State.addr (t.gpr .r2 + BitVec.ofNat 32 (8 * k + d)) =
         State.addr T + BitVec.ofNat 64 (8 * k + d) := fun d hd => by
-      rw [ht.lr, addr_add (k := 8 * k + d) (by omega_arith)]
-    have hin : ∀ d ≤ 4, InRegions (t.rd ++ t.wr) (State.addr (t.gpr .lr + BitVec.ofNat 32 (8 * k + d))) 4 :=
+      rw [ht.r2, addr_add (k := 8 * k + d) (by omega_arith)]
+    have hin : ∀ d ≤ 4, InRegions (t.rd ++ t.wr) (State.addr (t.gpr .r2 + BitVec.ofNat 32 (8 * k + d))) 4 :=
       fun d hd => by
         rw [ht.keep.rd, ht.keep.wr, ea d (by omega_arith)]
         exact ⟨_, List.mem_append_left _ hT.rd, Offset.contains_base _ (by omega_arith) (by omega_arith)⟩
-    obtain ⟨u, run, u9, u10, uk⟩ := piRow_ok t (r := k) hn (by omega_arith) ht.r12 (hin 0 (by decide))
+    obtain ⟨u, run, u9, u10, uk⟩ := piRow_ok t (r := k) hn (by omega_arith) ht.r3 (hin 0 (by decide))
       (hin 4 (by decide))
     refine WP.of_runBlock ⟨u, run, ?_, ?_, ?_, ?_, ht.keep.trans uk⟩
-    · rw [uk.reg .r12 (by decide), ht.r12]
-    · rw [uk.reg .lr (by decide), ht.lr]
+    · rw [uk.reg .r3 (by decide), ht.r3]
+    · rw [uk.reg .r2 (by decide), ht.r2]
     · have e0 := ea 0 (by decide)
       rw [Nat.add_zero] at e0
       rw [u9, ht.r9, ht.keep.mem, e0]
@@ -157,11 +163,11 @@ theorem byte_ofNat (x : Byte) : x.setWidth 32 = BitVec.ofNat 32 x.toNat := by
   apply BitVec.eq_of_toNat_eq
   rw [BitVec.toNat_setWidth, BitVec.toNat_ofNat]
 
-/-- The lookup: `r12 := PITABLE[r12 & 255]`; only `piRegs` are written. -/
+/-- The lookup: `r3 := PITABLE[r3 & 255]`; only `piRegs` are written. -/
 theorem piLookup_ok (s : State) {T : BitVec 32} (hT : PiAt T s) :
     WP isa piLookup s (fun s' =>
-      s'.gpr .r12 = (Spec.Rc2.pi ((s.gpr .r12).setWidth 8)).setWidth 32 ∧ Keep piRegs s s') := by
-  obtain ⟨x, hx⟩ : ∃ x, (s.gpr .r12).setWidth 8 = x := ⟨_, rfl⟩
+      s'.gpr .r3 = (Spec.Rc2.pi ((s.gpr .r3).setWidth 8)).setWidth 32 ∧ Keep piRegs s s') := by
+  obtain ⟨x, hx⟩ : ∃ x, (s.gpr .r3).setWidth 8 = x := ⟨_, rfl⟩
   have hn := x.isLt
   obtain ⟨b2, b1, b0⟩ := idxBits hn
   rw [hx]
@@ -183,8 +189,8 @@ theorem piLookup_ok (s : State) {T : BitVec 32} (hT : PiAt T s) :
     · constructor
       · intro r hr
         simp only [piRegs, List.mem_cons, List.not_mem_nil, or_false, not_or] at hr
-        obtain ⟨h12, _, h9, h10, _, hl⟩ := hr
-        simp only [gpr_setReg, h12, h9, h10, hl, ite_false]
+        obtain ⟨h3, _, h2, h9, h10, _⟩ := hr
+        simp only [gpr_setReg, h3, h2, h9, h10, ite_false]
       · rfl
       · rfl
       · rfl
@@ -199,7 +205,7 @@ theorem piLookup_ok (s : State) {T : BitVec 32} (hT : PiAt T s) :
   · have hq : x.toNat / 8 < 32 := by omega_arith
     have hk : x.toNat % 4 < 4 := Nat.mod_lt _ (by decide)
     simp only [gpr_setReg, reduceCtorEq, ite_true, ite_false]
-    rw [hv.r12, hv.r9, hv.r10, ite_eq_left hq, ite_eq_left hq, b2, b1, b0, sub_select, sub_select, sub_select,
+    rw [hv.r3, hv.r9, hv.r10, ite_eq_left hq, ite_eq_left hq, b2, b1, b0, sub_select, sub_select, sub_select,
       pick_shift, shift_and_255]
     refine congrArg (BitVec.setWidth 32) ?_
     have hw : (if x.toNat / 4 % 2 = 1 then tw s₁.mem T 4 (x.toNat / 8) else tw s₁.mem T 0 (x.toNat / 8)) =
@@ -214,8 +220,33 @@ theorem piLookup_ok (s : State) {T : BitVec 32} (hT : PiAt T s) :
       intro r hr; simp only [piRowRegs, List.mem_cons, List.not_mem_nil, or_false] at hr
       rcases hr with h | h | h | h <;> subst h <;> decide))).trans ⟨fun r hr => ?_, rfl, rfl, rfl⟩
     simp only [piRegs, List.mem_cons, List.not_mem_nil, or_false, not_or] at hr
-    obtain ⟨h12, h3, h9, h10, _, _⟩ := hr
+    obtain ⟨h3, h12, _, h9, h10, _⟩ := hr
     simp only [gpr_setReg, h12, h3, h9, h10, ite_false]
+
+/-- A call of the lookup, `vg_rc2_pi_lookup`: `r3 := PITABLE[r3 & 255]`; only
+`piCallRegs` are written. The lookup keeps `lr`, the return address the call
+left. -/
+theorem piCall_ok (s : State) {T : BitVec 32} (hT : PiAt T s) :
+    WP isa piCall s (fun s' =>
+      s'.gpr .r3 = (Spec.Rc2.pi ((s.gpr .r3).setWidth 8)).setWidth 32 ∧ Keep piCallRegs s s') := by
+  obtain ⟨t, s', he, h3, k⟩ := piLookup_ok s.callEntry (T := T)
+    ⟨⟨hT.fit, by rw [State.callEntry_rd]; exact hT.rd, by rw [State.callEntry_mem]; exact hT.held⟩,
+      hT.syms⟩
+  refine ⟨_, s', .call (call_callEntry s) he (by
+    show (if _ then _ else _) = _; rw [ite_eq_left (k.reg .lr (by decide))]), ?_, ?_⟩
+  · rw [h3, State.callEntry_gpr s (by decide)]
+  · refine ⟨fun r hr => ?_, by rw [k.mem, State.callEntry_mem], by rw [k.rd, State.callEntry_rd],
+      by rw [k.wr, State.callEntry_wr]⟩
+    simp only [piCallRegs, List.mem_cons, List.not_mem_nil, or_false, not_or] at hr
+    obtain ⟨h3, h12, h2, h9, h10, h11, hl⟩ := hr
+    have hp : r ∉ piRegs := by
+      simp only [piRegs, List.mem_cons, List.not_mem_nil, or_false, not_or]
+      exact ⟨h3, h12, h2, h9, h10, h11⟩
+    have hk : r ∉ linkRegs := by
+      simp only [linkRegs, List.mem_cons, List.not_mem_nil, or_false, not_or]
+      exact ⟨h12, hl⟩
+    rw [k.reg r hp]
+    exact State.callEntry_gpr s hk
 
 end VG.Proof.Rc2.Arm
 
@@ -262,7 +293,7 @@ theorem fillKey_ok (s : State) {T : BitVec 32} (hT : PiAt T s)
   obtain ⟨s₁, run₁, out₁, keep₁⟩ := fillInput_ok s readLo readHi
   refine WP.seq (WP.of_runBlock ⟨s₁, run₁, ?_⟩)
   apply WP.seq
-  apply WP.mono (piLookup_ok s₁ (hT.run run₁ keep₁))
+  apply WP.mono (piCall_ok s₁ (hT.run run₁ keep₁))
   intro s₂ h₂
   have k₁ : Keep keyTemps s s₁ := keep₁.weaken (by
     intro r hr
@@ -270,8 +301,8 @@ theorem fillKey_ok (s : State) {T : BitVec 32} (hT : PiAt T s)
     rcases hr with h | h | h | h <;> subst r <;> decide)
   have k₂ : Keep keyTemps s₁ s₂ := h₂.2.weaken (by
     intro r hr
-    simp only [piRegs, List.mem_cons, List.not_mem_nil, or_false] at hr
-    rcases hr with h | h | h | h | h | h <;> subst r <;> decide)
+    simp only [piCallRegs, List.mem_cons, List.not_mem_nil, or_false] at hr
+    rcases hr with h | h | h | h | h | h | h <;> subst r <;> decide)
   have keep := k₁.trans k₂
   have ptr := keep.reg .r6 (by decide)
   have index := (keep₁.reg .r0 (by decide)).trans rfl
@@ -291,12 +322,12 @@ theorem fillKey_ok (s : State) {T : BitVec 32} (hT : PiAt T s)
 
 theorem piStore_ok (s : State) {T : BitVec 32} (hT : PiAt T s)
     (writable : InRegions s.wr (State.addr (s.gpr .r6 + s.gpr .r0)) 1) :
-    WP isa (.seq piLookup (.block storeKey)) s (fun s' =>
+    WP isa (.seq piCall (.block storeKey)) s (fun s' =>
       s'.gpr .r0 = s.gpr .r0 ∧
       Keep keyTemps {s with
-        mem := s.mem.writeW (State.addr (s.gpr .r6 + s.gpr .r0)) (Spec.Rc2.pi ((s.gpr .r12).setWidth 8))} s') := by
+        mem := s.mem.writeW (State.addr (s.gpr .r6 + s.gpr .r0)) (Spec.Rc2.pi ((s.gpr .r3).setWidth 8))} s') := by
   apply WP.seq
-  apply WP.mono (piLookup_ok s hT)
+  apply WP.mono (piCall_ok s hT)
   intro s₁ h₁
   have ptr := h₁.2.reg .r6 (by decide)
   have index := h₁.2.reg .r0 (by decide)
@@ -308,8 +339,8 @@ theorem piStore_ok (s : State) {T : BitVec 32} (hT : PiAt T s)
   · intro r hr
     rw [keep₂.reg r (by intro hm; simp only [List.mem_singleton] at hm; subst r; exact hr (by decide))]
     exact h₁.2.reg r (fun hm => hr (by
-      simp only [piRegs, List.mem_cons, List.not_mem_nil, or_false] at hm
-      rcases hm with h | h | h | h | h | h <;> subst r <;> decide))
+      simp only [piCallRegs, List.mem_cons, List.not_mem_nil, or_false] at hm
+      rcases hm with h | h | h | h | h | h | h <;> subst r <;> decide))
   · rw [keep₂.mem, h₁.2.mem, ptr, index, h₁.1]
     simp
   · exact keep₂.rd.trans h₁.2.rd
@@ -337,7 +368,7 @@ theorem reduceKey_ok (s : State) {T : BitVec 32} (hT : PiAt T s)
     exact (h₂.2.reg r hr).trans (keep₁.reg r (by
       intro hm
       simp only [List.mem_cons, List.not_mem_nil, or_false] at hm
-      rcases hm with h | h <;> subst r <;> exact hr (by decide)))
+      rcases hm with h | h | h <;> subst r <;> exact hr (by decide)))
   · rw [h₂.2.mem, keep₁.mem, ptr, index, out₁]
     simp
   · exact h₂.2.rd.trans keep₁.rd

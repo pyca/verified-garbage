@@ -123,10 +123,18 @@ def setCursor : List Instr := [ldh .x17 sOut, ldh .x4 sW, .lsl .x .x4 .x4 4, .ad
 /-- The prime whose workspace's base is in `n`'s slot `sl`: `R_X² mod X`
 (`r2X`), its `w_X` words and-ed with the mask (`n`'s `sMask`) to `pre` at
 the cursor, which is advanced past them. -/
-def phase (mul : Nat → Nat → Nat → Prog isa) (sl : Nat) : List (Prog isa) :=
-  [.block [ldh .x0 sl]] ++ r2X mul ++
+def phaseBody (mul : Nat → Nat → Nat → Prog isa) : List (Prog isa) :=
+  r2X mul ++
   [.block [ldh .x5 sLink, ldw .x17 .x5 sD, ldw .x15 .x5 sMask, ldh .x12 sW, ldh .x16 (sArr aY)], maskCopy,
     .block [ldh .x5 sLink, stw .x17 .x5 sD, leave]]
+
+/-- `phaseBody` as a function, which both primes' phases call, our link kept in lane 0 of `v28`, which the
+function does not write. -/
+def phaseCall (mul : Nat → Nat → Nat → Prog isa) : Prog isa :=
+  linked .v28 (.call "vg_rsa_private_r2_phase" (seqs (phaseBody mul)))
+
+def phase (mul : Nat → Nat → Nat → Prog isa) (sl : Nat) : List (Prog isa) :=
+  [.block [ldh .x0 sl], phaseCall mul]
 
 /-- `R_p² mod p` to `pre + 16 w`, then `R_q² mod q` after it. -/
 def primes (mul : Nat → Nat → Nat → Prog isa) : List (Prog isa) :=

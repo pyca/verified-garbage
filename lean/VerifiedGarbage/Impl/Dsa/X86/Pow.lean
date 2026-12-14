@@ -101,7 +101,9 @@ their top bits down: each iteration squares the result and multiplies it by
 one of `1`, `g`, `y` and `g y` (in Montgomery form), the entry of the two
 bits, read by masked selections of every entry: `32 e` squarings and as
 many multiplications, where two exponentiations take `128 e`. Its context
-is `core`'s (`setup2`). The caller
+is `core`'s (`setup2`). It takes the exponents'
+length from its caller, as the window's pass does (below), and is a function
+of its own for each width, `vg_dsa_pow2_{n}` (`call2`). The caller
 loads `g` into slot 5, `y` into slot 7, `u` into slot 8 and `v` after it
 (`exp2`). Slot 6 is the result and slot 7 the selected entry; the entries
 are `R` and `g y R` in slot 3, which only the setup uses (`cellR`,
@@ -126,13 +128,6 @@ def table2 (n : Nat) : Prog isa :=
   .seq (mul n 4 5 7) <|
   .seq (copyWords n (slot n 4) (cellGY n)) (copyWords n (slot n 7) (slot n 4))
 
-/-- The entry's index, the top bit of `u` and twice the top bit of `v`, in
-the header's window word. -/
-def digit2 (n e : Nat) : List Instr :=
-  [.mov .eax (.mem (sc (exp2 n + 4 * (e - 1)))), .shift .shr .eax 31, .alu .add .eax (.reg .eax),
-   .mov .ecx (.mem (sc (slot n 8 + 4 * (e - 1)))), .shift .shr .ecx 31, .alu .add .eax (.reg .ecx),
-   .store (sc windowOffset) .eax]
-
 /-- Slot 7 = the entry at `o` where the window is `j`. -/
 def pick (n j o : Nat) : Prog isa :=
   .seq (.block (windowMask j)) (selectsW (2 * n) (slot n 7) o (slot n 7))
@@ -142,18 +137,6 @@ mask. -/
 def select2 (n : Nat) : Prog isa :=
   .seq (copyWords n (cellR n) (slot n 7)) <|
   .seq (pick n 1 (slot n 5)) (.seq (pick n 2 (slot n 4)) (pick n 3 (cellGY n)))
-
-/-- An iteration: the result squared, times the entry of the exponents' top
-bits; the exponents shifted up, the count decremented. -/
-def step2 (n e : Nat) : Prog isa :=
-  .seq (mul n 6 6 6) <| .seq (.block (digit2 n e)) <| .seq (select2 n) <| .seq (mul n 6 6 7) <|
-  .seq (Comb.shiftOne e (slot n 8)) <| .seq (Comb.shiftOne e (exp2 n))
-    (.block [.alu .sub .esi (.imm 1), .alu .cmp .esi (.imm 0)])
-
-def core2 (n e : Nat) : Prog isa :=
-  .seq (setup2 n) <| .seq (table2 n) <|
-  .seq (.block [.mov .esi (.imm (BitVec.ofNat 32 (32 * e)))]) <|
-  .seq (.loop (step2 n e) .ne) (finish n)
 
 /-! ## The power by a window of two bits
 
@@ -212,6 +195,33 @@ def startW : List Instr := [.mov .esi expBytes, .alu .add .esi (.reg .esi), .alu
 def coreW (n : Nat) : Prog isa :=
   .seq (setup2 n) <| .seq (tableW n) <| .seq (.block startW) <| .seq (.loop (stepW n) .ne) (finish n)
 
+/-! ## The product of two powers, its exponents' length from the caller
+
+`core2` reads the exponents' length, `4 e` bytes, from its second argument
+(`expBytes`), as `coreW` does, so that one function of each width serves
+every exponent length. -/
+
+/-- The entry's index, the top bit of `u` and twice the top bit of `v`, from
+their top words, at `4 e` bytes into each, in the header's window word. -/
+def digit2 (n : Nat) : List Instr :=
+  [.mov .eax expBytes, .alu .add .eax (.reg .edi),
+   .mov .ecx (.mem (at_ .eax (slot n 8 - 4))), .shift .shr .ecx 31,
+   .mov .eax (.mem (at_ .eax (exp2 n - 4))), .shift .shr .eax 31, .alu .add .eax (.reg .eax),
+   .alu .add .eax (.reg .ecx), .store (sc windowOffset) .eax]
+
+/-- An iteration: the result squared, times the entry of the exponents' top
+bits; the exponents shifted up, the count decremented. -/
+def step2 (n : Nat) : Prog isa :=
+  .seq (mul n 6 6 6) <| .seq (.block (digit2 n)) <| .seq (select2 n) <| .seq (mul n 6 6 7) <|
+  .seq (shiftOneE (slot n 8)) <| .seq (shiftOneE (exp2 n))
+    (.block [.alu .sub .esi (.imm 1), .alu .cmp .esi (.imm 0)])
+
+/-- The count of iterations, `32 e`, eight times the exponents' bytes. -/
+def start2 : List Instr := startW ++ [.alu .add .esi (.reg .esi)]
+
+def core2 (n : Nat) : Prog isa :=
+  .seq (setup2 n) <| .seq (table2 n) <| .seq (.block start2) <| .seq (.loop (step2 n) .ne) (finish n)
+
 /-- `[slot 6] = [slot 5]^[slot 8] mod [slot 0]`, the exponent of `e` 32-bit
 words: by the window from 6 words of modulus, whose code does not depend on
 `e`. -/
@@ -246,5 +256,18 @@ def arg2 (n e : Nat) : Nat := if 6 ≤ n then 4 * e else contextBytes n / 8
 def call (n e : Nat) : Prog isa :=
   .seq (.block [.mov .eax (.imm (BitVec.ofNat 32 (arg2 n e)))])
     (.frame (.push [.eax, .edi]) (.call (name n e) (body n e)) (.pop .eax 2))
+
+/-- `[slot 6] = [slot 5]^[slot 8] [slot 7]^[exp2] mod [slot 0]`, the
+exponents of `e` words each, the second argument their length in bytes. -/
+def body2 (n : Nat) : Prog isa := .seq (.block save) (.seq (core2 n) (.block restore))
+
+/-- One function per width, which serves every exponent length. -/
+def name2 (n : Nat) : String := s!"vg_dsa_pow2_{n}"
+
+/-- The call of the product of two powers, for a width from 6 words, whose
+second argument, `arg2 n e`, is the exponents' length in bytes. -/
+def call2 (n e : Nat) : Prog isa :=
+  .seq (.block [.mov .eax (.imm (BitVec.ofNat 32 (arg2 n e)))])
+    (.frame (.push [.eax, .edi]) (.call (name2 n) (body2 n)) (.pop .eax 2))
 
 end VG.Impl.Dsa.X86.Pow

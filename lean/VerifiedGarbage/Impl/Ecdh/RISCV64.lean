@@ -247,7 +247,7 @@ def affineCoord (t o a : Nat) : Prog isa :=
 def invSave : Nat := c.mulSave
 
 /-- `Z^(p-2)`, by a call of `vg_<curve>_inv_mod_p`, the chain of `p - 2`. -/
-def invP : Prog isa := chainCall (c.FP.S.fn "inv") (chainP c) (c.sl ONEP) c.FP (invSave c)
+def invP : Prog isa := chainCall (c.FP.S.fn "inv") (chainP c) (c.sl ONEP) c.FP (invSave c) c.invLoops
 
 /-- What follows the point's setup: the range of `d`, `R = [d]P` (`mul`, its
 code `mulCode`), `Z^(p-2)` (`invP`), and `x`. -/

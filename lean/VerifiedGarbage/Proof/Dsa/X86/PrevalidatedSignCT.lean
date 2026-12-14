@@ -283,7 +283,7 @@ theorem prevalidatedSignSized_spec {base : Addr} {size pLen qLen p q g y x k tot
   have sz : 8272 ≤ size := by have H : 15712 ≤ size := extent; omega_using [H]
   have L : 20 ≤ qLen ∧ qLen ≤ 32 := by unfold Spec.Dsa.lengthsValid at widths; omega_using [widths]
   unfold PrevalidatedSign.sized
-  refine WP.seq (WP.mono (shapeModuli_ok scr extent widths P Q hp hq) fun t ⟨F, Z, Mt, K, O⟩ => ?_)
+  refine WP.seq (WP.mono (shapeCalls_ok scr extent widths P Q hp hq) fun t ⟨F, Z, Mt, K, O⟩ => ?_)
   by_cases shape : shapeValid p q
   · refine WP.ite false (by simp only [eval, Z, shape, decide_true, Bool.not_true])
       (fun h => Bool.noConfusion h) (fun _ => ?_)
@@ -295,47 +295,46 @@ theorem prevalidatedSignSized_spec {base : Addr} {size pLen qLen p q g y x k tot
     have hP : pointerValue base t (.input .digestPrefixLen) =
         BitVec.ofNat 32 (min total (Spec.Dsa.bitLength q / 8)) :=
       BitVec.eq_of_toNat_eq (by rw [Dp, BitVec.toNat_ofNat]; omega_using [hd])
-    have Dt := D.keep_shape O K (by decide) (by decide)
-    have Db := D.bytes_keep_shape O K (by decide) (by decide) bound
+    have Dt := D.keep_shapeS O K (by decide) (by decide)
+    have Db := D.bytes_keep_shapeS O K (by decide) (by decide) bound
     have digestValue : operandValue t base (.input .digest)
         (min total (Spec.Dsa.bitLength q / 8)) =
           Spec.Dsa.decodeBE (digest.take (Spec.Dsa.bitLength q / 8)) := by
       unfold operandValue
       rw [bytesAt_prefix, Db, hD]
     refine WP.mono (prevalidatedSignBody_spec M
-      (G.keep_shape O K (by decide) (by decide))
-      (X.keep_shape O K (by decide) (by decide))
-      (N.keep_shape O K (by decide) (by decide))
+      (G.keep_shapeS O K (by decide) (by decide))
+      (X.keep_shapeS O K (by decide) (by decide))
+      (N.keep_shapeS O K (by decide) (by decide))
       (Dt.prefix (Nat.min_le_left _ _))
       (by omega_using [Bw]) hP
-      ((G.value_keep_shape O K (by decide) (by decide) bound).trans hg)
-      ((X.value_keep_shape O K (by decide) (by decide) bound).trans hx)
-      ((N.value_keep_shape O K (by decide) (by decide) bound).trans hk)
-      digestValue mask ((shapeFrame_field O (by decide)).trans ho) hf
+      ((G.value_keep_shapeS O K (by decide) (by decide) bound).trans hg)
+      ((X.value_keep_shapeS O K (by decide) (by decide) bound).trans hx)
+      ((N.value_keep_shapeS O K (by decide) (by decide) bound).trans hk)
+      digestValue mask ((shapeFrameS_field O (by decide)).trans ho) hf
       (by intro e k he; rw [K.2.2]; exact hw e k he) ha
       shape keyLen nonceLen keyValue nonceValue Bw.1 valid)
       fun sf ⟨V, B, Kf, F, Saved⟩ => ?_
-    refine ⟨V, B, (K.mono (by decide)).trans Kf, ?_, fun regs saved => Saved regs (shapeFrame_saved O saved)⟩
+    refine ⟨V, B, (K.mono (by decide)).trans Kf, ?_, fun regs saved => Saved regs (shapeFrameS_saved O saved)⟩
     intro a hbase hout hstack
     exact (F a hbase hout (by rw [K.1 .esp (by decide)]; exact hstack)).trans
-      (shapeFrame_outside O a (.inr (by change 15712 ≤ ofs base a at hbase; omega_using [hbase])))
+      (shapeFrameS_outside O hbase hstack)
   · refine WP.ite true (by simp only [eval, Z, shape, decide_false, Bool.not_false])
       (fun _ => ?_) (fun h => Bool.noConfusion h)
     have rejected : Spec.Dsa.signBytes pLen qLen key nonce digest = none :=
       signBytes_invalid_shape (by simpa only [keyValue] using shape)
     refine WP.mono (signFailure_ok (scr.of_keeps K (by decide)) (by change 8256 ≤ size; omega_using [sz])
-      (by omega_using [L]) L.2 ((shapeFrame_field O (by decide)).trans ho)
-      ((shapeFrame_field O (by decide)).trans hc) hf
+      (by omega_using [L]) L.2 ((shapeFrameS_field O (by decide)).trans ho)
+      ((shapeFrameS_field O (by decide)).trans hc) hf
       (by intro i hi; rw [K.2.2]; exact hw i 1 (by omega_using [hi]))) fun sf ⟨B, V, Of, Kf⟩ => ?_
     have F : OutputFrame base (out.setWidth 64) 0 (2 * qLen) t.mem sf.mem :=
       fun a _ hb => Of a (.inr (by omega_using [hb]))
     refine ⟨by rw [V, rejected]; rfl, by rw [rejected]; exact B,
       (K.mono (by decide)).trans (Kf.mono (by decide)), ?_, ?_⟩
     · intro a hbase hout hstack
-      exact (F a (by omega_using []) hout).trans
-        (shapeFrame_outside O a (.inr (by change 15712 ≤ ofs base a at hbase; omega_using [hbase])))
+      exact (F a (by omega_using []) hout).trans (shapeFrameS_outside O hbase hstack)
     · intro regs saved
-      exact F.saved ha (by decide) sz (by have := scr.nowrap; omega_using [this]) (shapeFrame_saved O saved)
+      exact F.saved ha (by decide) sz (by have := scr.nowrap; omega_using [this]) (shapeFrameS_saved O saved)
 
 theorem prevalidatedSigningInstalled_spec {s t : State} (A : SigningABI s)
     (I : Installed (argumentPointer s 9) ((arg s 10).toNat * 8) Entry.signArguments 2 4 6 s t)
@@ -523,7 +522,7 @@ theorem prevalidatedSignSized_relCT (L : CallLayout) (digestLen : Nat) (out : Bi
       OutputCallReady L out s ∧ OutputCallReady L out t)
       (PrevalidatedSign.sized L.pLen L.qLen) (VG.X86.Taint.Agree (workspaceTaint false)) := by
   unfold PrevalidatedSign.sized
-  refine RelCT.seq (signingShape_relCT L digestLen out P Q stable hd)
+  refine RelCT.seq (signingShapeCalls_relCT L digestLen out P Q stable hd)
     (fixedChoice_relCT (!decide (shapeValid L.p L.q)) ?_)
   by_cases valid : shapeValid L.p L.q
   · simp only [valid, decide_true, Bool.not_true, Bool.false_eq_true, ite_false]

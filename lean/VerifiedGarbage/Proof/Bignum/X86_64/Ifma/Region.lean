@@ -979,8 +979,7 @@ theorem arrLoop_ok (hl : AmmOk l) {s₁ : State} {B : Addr} {Z o a p : Nat} {mx 
   obtain A := arrA_ok hl hs hdi hH hia hoa haZ hp (t := s') (j := arrJ l i) (c := arrC l i) hj.2 hj.1
     (by rw [hm']; exact f) (by rw [hwr]; exact w) (by rw [hg]; exact d)
   rw [arr52, WP.block_append_iff] at A
-  refine WP.mono A fun u hu => ?_
-  rw [WP.block_append_iff]
+  refine WP.mono A fun u hu => WP.seq ?_
   refine WP.mono hu fun v ⟨lv, fv, ev, wv', dv, kv, h12v⟩ => ?_
   refine WP.mono (subR8_ok v) fun x ⟨x8, xz, kx, xm, _⟩ => ?_
   obtain v8 : v.gpr .r8 = t.gpr .r8 := by rw [kv.gpr (by decide), hg]

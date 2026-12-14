@@ -28,7 +28,7 @@ def body (pLen qLen : Nat) : Prog isa :=
   .seq (compute pLen qLen) (.block SignVerify.result)
 
 def sized (pLen qLen : Nat) : Prog isa :=
-  .seq (Shape.check pLen qLen) (.ite .e (Entry.failure false) (body pLen qLen))
+  .seq (Shape.checkCalls pLen qLen) (.ite .e (Entry.failure false) (body pLen qLen))
 
 def verify : Prog isa := Core.sequence [
   .block Entry.verifyEntry,

@@ -514,13 +514,13 @@ theorem covC {s : State} {K KL E O S : BitVec 32} (h : KeyPre s K KL E O S) :
   · exact (Covers.of_mem fun x hx => by simp only [List.mem_singleton] at hx; subst hx; simp).trans c
   · exact (Covers.of_mem fun x hx => by simp only [List.mem_singleton] at hx; subst hx; simp).trans c
 
-theorem key_noCalls : expandKey.noCalls = true := by decide +kernel
+theorem key_noFrames : expandKey.noFrames = true := by lit_decide
 
 theorem key_call {s : State} {K KL E O S : BitVec 32} (h : KeyPre s K KL E O S) :
     WP isa Stream.keyCall s (KeyPost s K KL E O S) := by
   refine WP.frame (rs := [.r12, .lr]) (r := .r12) rfl (by simpa using h.hsp) (by simp) ?_
-  refine WP.call (k := keyContractC) key_correct (rd := keyRdC s K KL) (wr := keyWr O S) h.pre
-    (covC h) (covW h.writes) ?_ key_noCalls
+  refine WP.callCalls (k := keyContractC) key_correct (rd := keyRdC s K KL) (wr := keyWr O S) h.pre
+    (covC h) (covW h.writes) ?_ key_noFrames
   intro s₂ hrd₂ hwr₂ hsp₂ hf hcs _ hpost ml ul hfl
   have hfl' : Frame [below s] s₂.mem ml := by rw [e8, hA h.hsp] at hfl; exact hfl
   have bytesK : Spec.Rc2.bytesAt (pushed [.r12, .lr] s).mem (State.addr K) KL.toNat =

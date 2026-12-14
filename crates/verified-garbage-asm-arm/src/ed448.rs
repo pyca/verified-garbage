@@ -2644,6 +2644,10 @@ pub(crate) mod vg_ed448_verify_equation;
 pub(crate) mod vg_gf448_r16_add;
 
 #[rustfmt::skip]
+#[path = "internal/vg_gf448_r16_freeze.rs"]
+pub(crate) mod vg_gf448_r16_freeze;
+
+#[rustfmt::skip]
 #[path = "internal/vg_gf448_r16_mul.rs"]
 pub(crate) mod vg_gf448_r16_mul;
 

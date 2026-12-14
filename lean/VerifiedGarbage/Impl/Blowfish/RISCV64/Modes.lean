@@ -15,7 +15,8 @@ for the modes
 in its buffer in place. Its slots: the buffer's one block (slot 6), and a
 copy of the schedule after it (from slot 7), which `prepare` makes a byte
 at a time, since the contracts state no alignment for the schedule and the
-block function reads it a word at a time. 528 slots in all, with the
+block function reads it a word at a time, and then, to decrypt, reverses
+its P-array (`revP`), so that the block function, which encrypts, decrypts. 528 slots in all, with the
 modes', which the mode zeroes before it frees them. The block function
 writes only temporaries and argument registers but `a0`–`a2`, so it keeps
 the modes' state in `s1`–`s4` and the schedule's argument; the core's
@@ -66,20 +67,20 @@ def bufOff : Nat := 8 * bufSlot
 def schOff : Nat := bufOff + 8
 
 /-- The schedule (at `a0`, through `t2`, which the copy advances) to its
-copy in the frame. -/
-def modePrepare : Prog isa :=
-  .seq (.block ([.addi rowPtr sb schOff, .addi .t2 .a0 0] ++ li4168)) (copyLoop .t1 .t2 rowPtr tmp)
+copy in the frame, its P-array reversed if decrypting (not `up`). -/
+def modePrepare (up : Bool) : Prog isa :=
+  .seq (.block ([.addi rowPtr sb schOff, .addi .t2 .a0 0] ++ li4168))
+    (.seq (copyLoop .t1 .t2 rowPtr tmp) (.block (revP up sb schOff)))
 
-/-- The buffer's block encrypted (`up`) or decrypted in place under the
-schedule's copy. -/
-def modeCrypt (up : Bool) : Prog isa :=
+/-- The buffer's block enciphered in place under the schedule's copy. -/
+def modeCrypt : Prog isa :=
   .seq (.block [.addi sch sb schOff, .addi ptr sb bufOff, mov .a2 .ra])
-    (.seq (.block loadBlock) (.seq (cipherCall up) (.block (mov .ra .a2 :: storeBlock))))
+    (.seq (.block loadBlock) (.seq cipherCall (.block (mov .ra .a2 :: storeBlock))))
 
 /-- Blowfish's core for the modes, encrypting (`up`) or decrypting. -/
 def inlineCore (up : Bool) : Modes.RISCV64.Core where
-  prepare := modePrepare
-  crypt := modeCrypt up
+  prepare := modePrepare up
+  crypt := modeCrypt
   total := 528
   buf := bufSlot
   G := 1
@@ -90,9 +91,11 @@ def inlineCore (up : Bool) : Modes.RISCV64.Core where
 /-- The schedule's copy for two blocks, after the buffer's two. -/
 def schOff2 : Nat := bufOff + 16
 
-/-- The schedule (at `a0`) to its copy at `schOff2`. -/
-def modePrepare2 : Prog isa :=
-  .seq (.block ([.addi rowPtr sb schOff2, .addi .t2 .a0 0] ++ li4168)) (copyLoop .t1 .t2 rowPtr tmp)
+/-- The schedule (at `a0`) to its copy at `schOff2`, its P-array reversed
+if decrypting (not `up`). -/
+def modePrepare2 (up : Bool) : Prog isa :=
+  .seq (.block ([.addi rowPtr sb schOff2, .addi .t2 .a0 0] ++ li4168))
+    (.seq (copyLoop .t1 .t2 rowPtr tmp) (.block (revP up sb schOff2)))
 
 /-- The registers the two-block core saves, and their offsets from `t0`. -/
 def saved2 : List (Reg × Nat) :=
@@ -108,18 +111,18 @@ def unpark2 : List Instr := [mov .s1 .s0, mov .s2 .s11, .addi sb sch (-(schOff2 
 /-- `t0` at the saved registers' slots, from the copy's address in `sch`. -/
 def slotBase : List Instr := [.addi rowPtr sch 2047, .addi rowPtr rowPtr 2047, .addi rowPtr rowPtr 74]
 
-/-- The buffer's two blocks encrypted (`up`) or decrypted in place under the
-schedule's copy, the registers saved and the modes' state parked around it. -/
-def modeCrypt2 (up : Bool) : Prog isa :=
+/-- The buffer's two blocks enciphered in place under the schedule's copy,
+the registers saved and the modes' state parked around it. -/
+def modeCrypt2 : Prog isa :=
   .seq (.block ([.addi sch sb schOff2, .addi ptr sb bufOff] ++ slotBase ++
       saved2.map (fun (r, d) => .store .d r rowPtr d) ++ park2))
-    (.seq (.block loadBlock2) (.seq (cipher2Call up)
+    (.seq (.block loadBlock2) (.seq cipher2Call
       (.block (mov .s3 .a2 :: storeBlock2 ++ unpark2 ++ slotBase ++ saved2.map fun (r, d) => .load .d r rowPtr d))))
 
 /-- Blowfish's core for the modes, two blocks at a time. -/
 def inlineCore2 (up : Bool) : Modes.RISCV64.Core where
-  prepare := modePrepare2
-  crypt := modeCrypt2 up
+  prepare := modePrepare2 up
+  crypt := modeCrypt2
   total := 540
   buf := bufSlot
   G := 2
@@ -127,13 +130,13 @@ def inlineCore2 (up : Bool) : Modes.RISCV64.Core where
 
 /-- Shared key preparation and batch encryption, with a saved return address. -/
 def dirCore (up : Bool) : Modes.RISCV64.Core :=
-  (inlineCore up).shared "vg_blowfish_modes_prepare"
-    (("vg_blowfish_modes_crypt_" ++ (if up then "encrypt" else "decrypt")))
+  (inlineCore up).shared (if up then "vg_blowfish_modes_prepare" else "vg_blowfish_modes_prepare_decrypt")
+    "vg_blowfish_modes_crypt"
 
 /-- The two-block core shared by wide and tail paths. -/
 def dirCore2 (up : Bool) : Modes.RISCV64.Core :=
-  (inlineCore2 up).shared "vg_blowfish_modes_prepare2"
-    ("vg_blowfish_modes_crypt2_" ++ (if up then "encrypt" else "decrypt"))
+  (inlineCore2 up).shared (if up then "vg_blowfish_modes_prepare2" else "vg_blowfish_modes_prepare2_decrypt")
+    "vg_blowfish_modes_crypt2"
 
 /-- `vg_blowfish_cbc_encrypt_chained`. -/
 def cbcEncryptChained : Prog isa := (dirCore true).seq (Modes.Mode.cbcEncChained 2)

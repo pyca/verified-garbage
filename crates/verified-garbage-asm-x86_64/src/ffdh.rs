@@ -5192,18 +5192,6 @@ pub(crate) mod vg_ffdh_generate_key_search_cached_shared;
 pub(crate) mod vg_ffdh_generate_parameters_shared;
 
 #[rustfmt::skip]
-#[path = "internal/vg_ffdh_ifma_to52_2048.rs"]
-pub(crate) mod vg_ffdh_ifma_to52_2048;
-
-#[rustfmt::skip]
-#[path = "internal/vg_ffdh_ifma_to52_3072.rs"]
-pub(crate) mod vg_ffdh_ifma_to52_3072;
-
-#[rustfmt::skip]
-#[path = "internal/vg_ffdh_ifma_to52_4096.rs"]
-pub(crate) mod vg_ffdh_ifma_to52_4096;
-
-#[rustfmt::skip]
 #[path = "internal/vg_ffdh_ifma_to64_2048.rs"]
 pub(crate) mod vg_ffdh_ifma_to64_2048;
 

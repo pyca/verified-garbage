@@ -1082,23 +1082,25 @@ open VG.Proof.MillerRabin.Arm (RoundImpl)
 open VG.Impl.RsaKeyGen.Arm.Generate
 
 /-- The key's 56 bytes: its push, and no frame inside it. -/
-theorem key_stack : FrameStack.armStack Impl.RsaKeyGen.Arm.Key.code ≤ 56 := by decide +kernel
+theorem key_stack (um : Bool) : FrameStack.armStack (Impl.RsaKeyGen.Arm.Key.code um) ≤ 56 := by
+  cases um <;> decide +kernel
 
-/-- The controller, calling the prime search over the round `v` and the key. -/
-abbrev genCode [VG.Proof.Rsa.Arm.Keys.InvLaw] (v : RoundImpl) : Prog isa :=
-  code (.call ("vg_rsa_prime_search" ++ v.suffix) (Search.searchCode v))
-    (.call "vg_rsa_keygen_key" Impl.RsaKeyGen.Arm.Key.code)
+/-- The controller, calling the prime search over the round `v` and the key,
+both calling `inverse`'s `umaal` variant where `um`. -/
+abbrev genCode [VG.Proof.Rsa.Arm.Keys.InvLaw] (v : RoundImpl) (um : Bool) : Prog isa :=
+  code (.call ("vg_rsa_prime_search" ++ v.suffix) (Search.searchCode v um))
+    (.call (Impl.RsaKeyGen.Arm.Key.name um) (Impl.RsaKeyGen.Arm.Key.code um))
 
-theorem gen_correct [VG.Proof.Rsa.Arm.Keys.InvLaw] (v : RoundImpl) (s : State) (h : genContract.pre s) :
-    ∃ tr t, Exec isa (genCode v) s tr t ∧ abiPreserved s t ∧ genContract.post s t := by
-  obtain ⟨tr, t, he, hp, ha⟩ := gen_correct_ok _ (Search.Cand.ofRound v) _ Key.key_verified key_stack h
+theorem gen_correct [VG.Proof.Rsa.Arm.Keys.InvLaw] (v : RoundImpl) (um : Bool) (s : State) (h : genContract.pre s) :
+    ∃ tr t, Exec isa (genCode v um) s tr t ∧ abiPreserved s t ∧ genContract.post s t := by
+  obtain ⟨tr, t, he, hp, ha⟩ := gen_correct_ok _ (Search.Cand.ofRound v um) _ Key.key_verified (key_stack um) h
   exact ⟨tr, t, he, ha, hp⟩
 
 /-- The controller, given the inverse's law (`InvLaw`, whose instance the
 registration file imports). -/
-theorem gen_verified [VG.Proof.Rsa.Arm.Keys.InvLaw] (v : RoundImpl) :
-    Verified target (genCode v) (Proof.RsaKeyGen.keySearchAskedContract (abi.withConsts trialConsts) stackUse) :=
-  Verified.of_correct (gen_correct v)
-    (gen_constantTime _ (Search.Cand.ofRound v) _ Key.key_verified key_stack) gen_implies
+theorem gen_verified [VG.Proof.Rsa.Arm.Keys.InvLaw] (v : RoundImpl) (um : Bool) :
+    Verified target (genCode v um) (Proof.RsaKeyGen.keySearchAskedContract (abi.withConsts trialConsts) stackUse) :=
+  Verified.of_correct (gen_correct v um)
+    (gen_constantTime _ (Search.Cand.ofRound v um) _ Key.key_verified (key_stack um)) gen_implies
 
 end VG.Proof.RsaKeyGen.Arm.Generate

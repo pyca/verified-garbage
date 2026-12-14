@@ -5,6 +5,7 @@ public import VerifiedGarbage.Proof.Bignum.AArch64.SquareEightCtRows
 public import VerifiedGarbage.Impl.Bignum.AArch64.SquareEightDispatch
 import VerifiedGarbage.Proof.Bignum.AArch64.BlockedRedcMont
 import VerifiedGarbage.Proof.Bignum.AArch64.SquareEightCT
+import VerifiedGarbage.Proof.Bignum.AArch64.SquareEightGuard
 import VerifiedGarbage.Proof.Framework.Offset
 import VerifiedGarbage.Proof.Framework.RegionsSub
 import VerifiedGarbage.Proof.Framework.TaintBatch
@@ -44,15 +45,17 @@ theorem guarded_ct {o a : Nat} (ho : o < 8) (ha : a < 8)
       (fun _ _ => True) := by
   unfold VG.Impl.Bignum.AArch64.SquareEightDispatch.guarded
   refine RelCT.seq (two_piece _ pins_goodW (by taint_decide) guard_ctx) ?_
-  refine two_ite (Φ := GuardCtx) ?_ ?_ ?_
+  refine RelCT.seq (two_piece [.x0, .x4] (fun L s₁ s₂ h₁ h₂ r hr => by
+      simp only [List.mem_cons, List.not_mem_nil, or_false] at hr
+      rcases hr with rfl | rfl
+      · exact pins_goodW L s₁ s₂ h₁.good h₂.good .x0 (List.mem_singleton_self _)
+      · exact h₁.rem.trans h₂.rem.symm)
+    (by taint_decide) oneTest_ctx) ?_
+  refine two_ite (Φ := GuardOne) ?_ ?_ ?_
   · intro L s t hs ht
-    rw [eval_nonzero, eval_nonzero, hs.width, ht.width]
-  · refine two_ite ?_ ?_ ?_
-    · intro L s t hs ht
-      rw [eval_zero, eval_zero, hs.1.rem, ht.1.rem]
-    · exact two_map id (fun _ _ h => ⟨h.1.1.good, guard_width h.1.1 h.1.2,
-        guard_rem h.1.1 h.2⟩) (SquareEight.square_ct ho ha ha1 ha2 hS hP hT hH hF hE hV)
-    · exact two_map id (fun _ _ h => h.1.1.good) (Mont.blocked.ct hu)
+    rw [eval_nonzero, eval_nonzero, hs.one, ht.one]
+  · exact two_map id (fun _ _ h => ⟨h.1.good, (guard_one h.1 h.2).1, (guard_one h.1 h.2).2⟩)
+      (SquareEight.square_ct ho ha ha1 ha2 hS hP hT hH hF hE hV)
   · exact two_map id (fun _ _ h => h.1.good) (Mont.blocked.ct hu)
 
 end VG.Proof.Bignum.AArch64.SquareEightDispatch

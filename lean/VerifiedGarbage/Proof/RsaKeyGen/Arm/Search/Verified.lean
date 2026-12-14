@@ -1151,8 +1151,8 @@ open VG.Impl.RsaKeyGen.Arm.Candidate (trialSym trialConsts)
 open VG.Proof.MillerRabin.Arm (RoundImpl)
 
 /-- The candidate's frame, 56 bytes, above the round's 56. -/
-theorem cand_stack (v : RoundImpl) :
-    FrameStack.armStack (Impl.RsaKeyGen.Arm.Candidate.code v.name v.code v.mont.callOp.op v.mont.dbl) ≤ 160 := by
+theorem cand_stack (v : RoundImpl) (um : Bool) :
+    FrameStack.armStack (Impl.RsaKeyGen.Arm.Candidate.code v.name v.code v.mont.callOp.op v.mont.dbl um) ≤ 160 := by
   have h1 := v.stack
   have h2 := v.mont.stackOk
   have h3 := v.mont.dblOk.1
@@ -1247,20 +1247,21 @@ theorem search_verified_of (c : Cand) :
       (Proof.RsaKeyGen.primeSearchContract (abi.withConsts trialConsts) stackUse) :=
   Verified.of_correct (search_correct c) (search_constantTime c) search_implies
 
-/-- `vg_rsa_keygen_candidate` calling the shared round `v`, as the search
-calls it. -/
-def Cand.ofRound [VG.Proof.Rsa.Arm.Keys.InvLaw] (v : RoundImpl) : Cand where
+/-- `vg_rsa_keygen_candidate` calling the shared round `v`, and `inverse`'s
+`umaal` variant where `um` (`Proof/Variants/RsaInverse/Arm.lean`), as the
+search calls it. -/
+def Cand.ofRound [VG.Proof.Rsa.Arm.Keys.InvLaw] (v : RoundImpl) (um : Bool) : Cand where
   name := "vg_rsa_keygen_candidate" ++ v.suffix
-  code := Impl.RsaKeyGen.Arm.Candidate.code v.name v.code v.mont.callOp.op v.mont.dbl
-  verified := Proof.RsaKeyGen.Arm.Cand.cand_verified v v.mont.callOp v.mont.callDbl
-  stack := cand_stack v
+  code := Impl.RsaKeyGen.Arm.Candidate.code v.name v.code v.mont.callOp.op v.mont.dbl um
+  verified := Proof.RsaKeyGen.Arm.Cand.cand_verified v v.mont.callOp v.mont.callDbl um
+  stack := cand_stack v um
 
 /-- The search calling it. -/
-abbrev searchCode [VG.Proof.Rsa.Arm.Keys.InvLaw] (v : RoundImpl) : Prog isa :=
-  Impl.RsaKeyGen.Arm.Search.code (Cand.ofRound v).call
+abbrev searchCode [VG.Proof.Rsa.Arm.Keys.InvLaw] (v : RoundImpl) (um : Bool) : Prog isa :=
+  Impl.RsaKeyGen.Arm.Search.code (Cand.ofRound v um).call
 
-theorem search_verified [VG.Proof.Rsa.Arm.Keys.InvLaw] (v : RoundImpl) :
-    Verified target (searchCode v) (Proof.RsaKeyGen.primeSearchContract (abi.withConsts trialConsts) stackUse) :=
-  search_verified_of (Cand.ofRound v)
+theorem search_verified [VG.Proof.Rsa.Arm.Keys.InvLaw] (v : RoundImpl) (um : Bool) :
+    Verified target (searchCode v um) (Proof.RsaKeyGen.primeSearchContract (abi.withConsts trialConsts) stackUse) :=
+  search_verified_of (Cand.ofRound v um)
 
 end VG.Proof.RsaKeyGen.Arm.Search

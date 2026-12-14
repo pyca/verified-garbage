@@ -66,4 +66,16 @@ def check (pLen qLen : Nat) : Prog isa := Core.sequence [
   inspectP pLen, inspectQ qLen, digestPrefix,
   .block [.mov .eax (.mem (sc (Layout.field .mask))), .alu .cmp .eax (.imm 0)]]
 
+/-- The q part of the check: `inspectQ`, the digest prefix and the mask's
+zero flag, which the caller's branch reads. -/
+def checkQ (qLen : Nat) : Prog isa := Core.sequence [
+  inspectQ qLen, digestPrefix,
+  .block [.mov .eax (.mem (sc (Layout.field .mask))), .alu .cmp .eax (.imm 0)]]
+
+/-- `check`, its p part and its q part each a call of a function of its width
+(`vg_dsa_shape_p_{pLen}`, `vg_dsa_shape_q_{qLen}`), which the signer and the
+verifier share. -/
+def checkCalls (pLen qLen : Nat) : Prog isa :=
+  .seq (.call s!"vg_dsa_shape_p_{pLen}" (inspectP pLen)) (.call s!"vg_dsa_shape_q_{qLen}" (checkQ qLen))
+
 end VG.Impl.Dsa.X86.Shape

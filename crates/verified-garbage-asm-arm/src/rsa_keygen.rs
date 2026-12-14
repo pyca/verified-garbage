@@ -245,7 +245,7 @@ ldr r12, [lr, #100]
 str r12, [lr, #48]
 ldr r12, [lr, #104]
 str r12, [lr, #52]
-bl {vg_rsa_keygen_key}
+bl {vg_rsa_keygen_key_umaal}
 add sp, sp, #56
 cmp r0, #1
 beq 211f
@@ -406,7 +406,7 @@ cmp r2, r2
 bx lr
 .p2align 6",
         vg_rsa_prime_search_umaal = sym super::rsa::vg_rsa_prime_search_umaal::vg_rsa_prime_search_umaal,
-        vg_rsa_keygen_key = sym super::rsa_keygen::vg_rsa_keygen_key::vg_rsa_keygen_key,
+        vg_rsa_keygen_key_umaal = sym super::rsa_keygen::vg_rsa_keygen_key_umaal::vg_rsa_keygen_key_umaal,
     )
 }
 
@@ -718,3 +718,7 @@ pub(crate) mod vg_rsa_keygen_candidate_umaal;
 #[rustfmt::skip]
 #[path = "internal/vg_rsa_keygen_key.rs"]
 pub(crate) mod vg_rsa_keygen_key;
+
+#[rustfmt::skip]
+#[path = "internal/vg_rsa_keygen_key_umaal.rs"]
+pub(crate) mod vg_rsa_keygen_key_umaal;

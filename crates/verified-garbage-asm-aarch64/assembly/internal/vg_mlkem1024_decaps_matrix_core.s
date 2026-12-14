@@ -5,8 +5,6 @@
 // gives.
 
 vg_mlkem1024_decaps_matrix_core:
-	ldr x9, [x0, #11360]
-	cbz x9, 20f
 	str x24, [x3, #30392]
 	str x30, [x3, #30400]
 	str x25, [x3, #30408]
@@ -28,7 +26,7 @@ vg_mlkem1024_decaps_matrix_core:
 	movz x1, #20632, lsl #0
 	add x1, x27, x1
 	movz x10, #32, lsl #0
-22:
+20:
 	ldr q0, [x0, #0]
 	ldr q1, [x0, #16]
 	uzp1 v2.8h, v0.8h, v1.8h
@@ -36,7 +34,7 @@ vg_mlkem1024_decaps_matrix_core:
 	add x0, x0, #32
 	add x1, x1, #16
 	sub x10, x10, #1
-	cbnz x10, 22b
+	cbnz x10, 20b
 	movz x0, #20632, lsl #0
 	add x0, x27, x0
 	bl {vg_mlkem16_ntt}
@@ -51,7 +49,7 @@ vg_mlkem1024_decaps_matrix_core:
 	movz x1, #21656, lsl #0
 	add x1, x27, x1
 	movz x10, #32, lsl #0
-23:
+21:
 	ldr q0, [x0, #0]
 	ldr q1, [x0, #16]
 	uzp1 v2.8h, v0.8h, v1.8h
@@ -59,7 +57,7 @@ vg_mlkem1024_decaps_matrix_core:
 	add x0, x0, #32
 	add x1, x1, #16
 	sub x10, x10, #1
-	cbnz x10, 23b
+	cbnz x10, 21b
 	movz x0, #21656, lsl #0
 	add x0, x27, x0
 	bl {vg_mlkem16_ntt}
@@ -74,7 +72,7 @@ vg_mlkem1024_decaps_matrix_core:
 	movz x1, #22680, lsl #0
 	add x1, x27, x1
 	movz x10, #32, lsl #0
-24:
+22:
 	ldr q0, [x0, #0]
 	ldr q1, [x0, #16]
 	uzp1 v2.8h, v0.8h, v1.8h
@@ -82,7 +80,7 @@ vg_mlkem1024_decaps_matrix_core:
 	add x0, x0, #32
 	add x1, x1, #16
 	sub x10, x10, #1
-	cbnz x10, 24b
+	cbnz x10, 22b
 	movz x0, #22680, lsl #0
 	add x0, x27, x0
 	bl {vg_mlkem16_ntt}
@@ -97,7 +95,7 @@ vg_mlkem1024_decaps_matrix_core:
 	movz x1, #23704, lsl #0
 	add x1, x27, x1
 	movz x10, #32, lsl #0
-25:
+23:
 	ldr q0, [x0, #0]
 	ldr q1, [x0, #16]
 	uzp1 v2.8h, v0.8h, v1.8h
@@ -105,12 +103,88 @@ vg_mlkem1024_decaps_matrix_core:
 	add x0, x0, #32
 	add x1, x1, #16
 	sub x10, x10, #1
-	cbnz x10, 25b
+	cbnz x10, 23b
 	movz x0, #23704, lsl #0
 	add x0, x27, x0
 	bl {vg_mlkem16_ntt}
 	add x0, x25, #0
 	movz x1, #4248, lsl #0
+	add x1, x27, x1
+	movz x9, #256, lsl #0
+	movk x9, #65282, lsl #16
+	movk x9, #1027, lsl #32
+	movk x9, #65285, lsl #48
+	dup v16.2d, x9
+	movz x9, #1798, lsl #0
+	movk x9, #65288, lsl #16
+	movk x9, #2569, lsl #32
+	movk x9, #65291, lsl #48
+	mov v16.d[1], x9
+	movz x9, #4095, lsl #0
+	dup v17.4s, w9
+	movz x9, #3329, lsl #0
+	dup v18.4s, w9
+	movz x11, #32, lsl #0
+24:
+	ldr x9, [x0, #0]
+	ldr w10, [x0, #8]
+	dup v0.2d, x9
+	mov v0.d[1], x10
+	tbl v1.16b, {v0.16b}, v16.16b
+	and v2.16b, v1.16b, v17.16b
+	ushr v3.4s, v1.4s, #12
+	sub v4.4s, v2.4s, v18.4s
+	umin v2.4s, v2.4s, v4.4s
+	sub v4.4s, v3.4s, v18.4s
+	umin v3.4s, v3.4s, v4.4s
+	zip1 v0.4s, v2.4s, v3.4s
+	zip2 v1.4s, v2.4s, v3.4s
+	uzp1 v0.8h, v0.8h, v1.8h
+	str q0, [x1, #0]
+	add x0, x0, #12
+	add x1, x1, #16
+	sub x11, x11, #1
+	cbnz x11, 24b
+	add x0, x25, #384
+	movz x1, #5272, lsl #0
+	add x1, x27, x1
+	movz x9, #256, lsl #0
+	movk x9, #65282, lsl #16
+	movk x9, #1027, lsl #32
+	movk x9, #65285, lsl #48
+	dup v16.2d, x9
+	movz x9, #1798, lsl #0
+	movk x9, #65288, lsl #16
+	movk x9, #2569, lsl #32
+	movk x9, #65291, lsl #48
+	mov v16.d[1], x9
+	movz x9, #4095, lsl #0
+	dup v17.4s, w9
+	movz x9, #3329, lsl #0
+	dup v18.4s, w9
+	movz x11, #32, lsl #0
+25:
+	ldr x9, [x0, #0]
+	ldr w10, [x0, #8]
+	dup v0.2d, x9
+	mov v0.d[1], x10
+	tbl v1.16b, {v0.16b}, v16.16b
+	and v2.16b, v1.16b, v17.16b
+	ushr v3.4s, v1.4s, #12
+	sub v4.4s, v2.4s, v18.4s
+	umin v2.4s, v2.4s, v4.4s
+	sub v4.4s, v3.4s, v18.4s
+	umin v3.4s, v3.4s, v4.4s
+	zip1 v0.4s, v2.4s, v3.4s
+	zip2 v1.4s, v2.4s, v3.4s
+	uzp1 v0.8h, v0.8h, v1.8h
+	str q0, [x1, #0]
+	add x0, x0, #12
+	add x1, x1, #16
+	sub x11, x11, #1
+	cbnz x11, 25b
+	add x0, x25, #768
+	movz x1, #6296, lsl #0
 	add x1, x27, x1
 	movz x9, #256, lsl #0
 	movk x9, #65282, lsl #16
@@ -147,8 +221,8 @@ vg_mlkem1024_decaps_matrix_core:
 	add x1, x1, #16
 	sub x11, x11, #1
 	cbnz x11, 26b
-	add x0, x25, #384
-	movz x1, #5272, lsl #0
+	add x0, x25, #1152
+	movz x1, #7320, lsl #0
 	add x1, x27, x1
 	movz x9, #256, lsl #0
 	movk x9, #65282, lsl #16
@@ -185,82 +259,6 @@ vg_mlkem1024_decaps_matrix_core:
 	add x1, x1, #16
 	sub x11, x11, #1
 	cbnz x11, 27b
-	add x0, x25, #768
-	movz x1, #6296, lsl #0
-	add x1, x27, x1
-	movz x9, #256, lsl #0
-	movk x9, #65282, lsl #16
-	movk x9, #1027, lsl #32
-	movk x9, #65285, lsl #48
-	dup v16.2d, x9
-	movz x9, #1798, lsl #0
-	movk x9, #65288, lsl #16
-	movk x9, #2569, lsl #32
-	movk x9, #65291, lsl #48
-	mov v16.d[1], x9
-	movz x9, #4095, lsl #0
-	dup v17.4s, w9
-	movz x9, #3329, lsl #0
-	dup v18.4s, w9
-	movz x11, #32, lsl #0
-28:
-	ldr x9, [x0, #0]
-	ldr w10, [x0, #8]
-	dup v0.2d, x9
-	mov v0.d[1], x10
-	tbl v1.16b, {v0.16b}, v16.16b
-	and v2.16b, v1.16b, v17.16b
-	ushr v3.4s, v1.4s, #12
-	sub v4.4s, v2.4s, v18.4s
-	umin v2.4s, v2.4s, v4.4s
-	sub v4.4s, v3.4s, v18.4s
-	umin v3.4s, v3.4s, v4.4s
-	zip1 v0.4s, v2.4s, v3.4s
-	zip2 v1.4s, v2.4s, v3.4s
-	uzp1 v0.8h, v0.8h, v1.8h
-	str q0, [x1, #0]
-	add x0, x0, #12
-	add x1, x1, #16
-	sub x11, x11, #1
-	cbnz x11, 28b
-	add x0, x25, #1152
-	movz x1, #7320, lsl #0
-	add x1, x27, x1
-	movz x9, #256, lsl #0
-	movk x9, #65282, lsl #16
-	movk x9, #1027, lsl #32
-	movk x9, #65285, lsl #48
-	dup v16.2d, x9
-	movz x9, #1798, lsl #0
-	movk x9, #65288, lsl #16
-	movk x9, #2569, lsl #32
-	movk x9, #65291, lsl #48
-	mov v16.d[1], x9
-	movz x9, #4095, lsl #0
-	dup v17.4s, w9
-	movz x9, #3329, lsl #0
-	dup v18.4s, w9
-	movz x11, #32, lsl #0
-29:
-	ldr x9, [x0, #0]
-	ldr w10, [x0, #8]
-	dup v0.2d, x9
-	mov v0.d[1], x10
-	tbl v1.16b, {v0.16b}, v16.16b
-	and v2.16b, v1.16b, v17.16b
-	ushr v3.4s, v1.4s, #12
-	sub v4.4s, v2.4s, v18.4s
-	umin v2.4s, v2.4s, v4.4s
-	sub v4.4s, v3.4s, v18.4s
-	umin v3.4s, v3.4s, v4.4s
-	zip1 v0.4s, v2.4s, v3.4s
-	zip2 v1.4s, v2.4s, v3.4s
-	uzp1 v0.8h, v0.8h, v1.8h
-	str q0, [x1, #0]
-	add x0, x0, #12
-	add x1, x1, #16
-	sub x11, x11, #1
-	cbnz x11, 29b
 	movz x0, #25752, lsl #0
 	add x0, x27, x0
 	movz x9, #3329, lsl #0
@@ -272,7 +270,7 @@ vg_mlkem1024_decaps_matrix_core:
 	add x3, x3, {VG_MLKEM_GAMMA}
 	movz x11, #16, lsl #0
 	movz x12, #0, lsl #0
-210:
+28:
 	movi v21.2d, #0
 	movi v22.2d, #0
 	movi v23.2d, #0
@@ -401,7 +399,7 @@ vg_mlkem1024_decaps_matrix_core:
 	add x3, x3, #32
 	add x12, x12, #32
 	sub x11, x11, #1
-	cbnz x11, 210b
+	cbnz x11, 28b
 	movz x0, #25752, lsl #0
 	add x0, x27, x0
 	bl {vg_mlkem16_inv_ntt}
@@ -411,7 +409,7 @@ vg_mlkem1024_decaps_matrix_core:
 	add x1, x27, x1
 	movz x10, #32, lsl #0
 	movi v29.2d, #0
-211:
+29:
 	ldr q0, [x0, #0]
 	zip1 v1.8h, v0.8h, v29.8h
 	zip2 v2.8h, v0.8h, v29.8h
@@ -420,7 +418,7 @@ vg_mlkem1024_decaps_matrix_core:
 	add x0, x0, #16
 	add x1, x1, #32
 	sub x10, x10, #1
-	cbnz x10, 211b
+	cbnz x10, 29b
 	add x0, x26, #1408
 	movz x1, #160, lsl #0
 	movz x2, #5, lsl #0
@@ -954,6 +952,8 @@ vg_mlkem1024_decaps_matrix_core:
 	str x9, [x27, #30376]
 	ldr x9, [x26, #1560]
 	str x9, [x27, #30384]
+	ldr x9, [x25, #11360]
+	cbz x9, 210f
 	add x0, x27, #1176
 	add x1, x27, #944
 	movz x2, #7936, lsl #0
@@ -1162,956 +1162,9 @@ vg_mlkem1024_decaps_matrix_core:
 	ldr x25, [x27, #30408]
 	ldr x26, [x27, #30416]
 	ldr x27, [x27, #30424]
-21:
+211:
 	ret
-20:
-	str x24, [x3, #30392]
-	str x30, [x3, #30400]
-	str x25, [x3, #30408]
-	str x26, [x3, #30416]
-	str x27, [x3, #30424]
-	str x2, [x3, #30432]
-	add x25, x0, #0
-	add x26, x1, #0
-	add x27, x3, #0
-	movz x24, #1, lsl #0
-	add x0, x26, #0
-	movz x1, #352, lsl #0
-	movz x2, #11, lsl #0
-	movz x3, #26776, lsl #0
-	add x3, x27, x3
-	bl {vg_mlkem1024_decode_decompress}
-	movz x0, #26776, lsl #0
-	add x0, x27, x0
-	movz x1, #20632, lsl #0
-	add x1, x27, x1
-	movz x10, #32, lsl #0
-213:
-	ldr q0, [x0, #0]
-	ldr q1, [x0, #16]
-	uzp1 v2.8h, v0.8h, v1.8h
-	str q2, [x1, #0]
-	add x0, x0, #32
-	add x1, x1, #16
-	sub x10, x10, #1
-	cbnz x10, 213b
-	movz x0, #20632, lsl #0
-	add x0, x27, x0
-	bl {vg_mlkem16_ntt}
-	add x0, x26, #352
-	movz x1, #352, lsl #0
-	movz x2, #11, lsl #0
-	movz x3, #26776, lsl #0
-	add x3, x27, x3
-	bl {vg_mlkem1024_decode_decompress}
-	movz x0, #26776, lsl #0
-	add x0, x27, x0
-	movz x1, #21656, lsl #0
-	add x1, x27, x1
-	movz x10, #32, lsl #0
-214:
-	ldr q0, [x0, #0]
-	ldr q1, [x0, #16]
-	uzp1 v2.8h, v0.8h, v1.8h
-	str q2, [x1, #0]
-	add x0, x0, #32
-	add x1, x1, #16
-	sub x10, x10, #1
-	cbnz x10, 214b
-	movz x0, #21656, lsl #0
-	add x0, x27, x0
-	bl {vg_mlkem16_ntt}
-	add x0, x26, #704
-	movz x1, #352, lsl #0
-	movz x2, #11, lsl #0
-	movz x3, #26776, lsl #0
-	add x3, x27, x3
-	bl {vg_mlkem1024_decode_decompress}
-	movz x0, #26776, lsl #0
-	add x0, x27, x0
-	movz x1, #22680, lsl #0
-	add x1, x27, x1
-	movz x10, #32, lsl #0
-215:
-	ldr q0, [x0, #0]
-	ldr q1, [x0, #16]
-	uzp1 v2.8h, v0.8h, v1.8h
-	str q2, [x1, #0]
-	add x0, x0, #32
-	add x1, x1, #16
-	sub x10, x10, #1
-	cbnz x10, 215b
-	movz x0, #22680, lsl #0
-	add x0, x27, x0
-	bl {vg_mlkem16_ntt}
-	add x0, x26, #1056
-	movz x1, #352, lsl #0
-	movz x2, #11, lsl #0
-	movz x3, #26776, lsl #0
-	add x3, x27, x3
-	bl {vg_mlkem1024_decode_decompress}
-	movz x0, #26776, lsl #0
-	add x0, x27, x0
-	movz x1, #23704, lsl #0
-	add x1, x27, x1
-	movz x10, #32, lsl #0
-216:
-	ldr q0, [x0, #0]
-	ldr q1, [x0, #16]
-	uzp1 v2.8h, v0.8h, v1.8h
-	str q2, [x1, #0]
-	add x0, x0, #32
-	add x1, x1, #16
-	sub x10, x10, #1
-	cbnz x10, 216b
-	movz x0, #23704, lsl #0
-	add x0, x27, x0
-	bl {vg_mlkem16_ntt}
-	add x0, x25, #0
-	movz x1, #4248, lsl #0
-	add x1, x27, x1
-	movz x9, #256, lsl #0
-	movk x9, #65282, lsl #16
-	movk x9, #1027, lsl #32
-	movk x9, #65285, lsl #48
-	dup v16.2d, x9
-	movz x9, #1798, lsl #0
-	movk x9, #65288, lsl #16
-	movk x9, #2569, lsl #32
-	movk x9, #65291, lsl #48
-	mov v16.d[1], x9
-	movz x9, #4095, lsl #0
-	dup v17.4s, w9
-	movz x9, #3329, lsl #0
-	dup v18.4s, w9
-	movz x11, #32, lsl #0
-217:
-	ldr x9, [x0, #0]
-	ldr w10, [x0, #8]
-	dup v0.2d, x9
-	mov v0.d[1], x10
-	tbl v1.16b, {v0.16b}, v16.16b
-	and v2.16b, v1.16b, v17.16b
-	ushr v3.4s, v1.4s, #12
-	sub v4.4s, v2.4s, v18.4s
-	umin v2.4s, v2.4s, v4.4s
-	sub v4.4s, v3.4s, v18.4s
-	umin v3.4s, v3.4s, v4.4s
-	zip1 v0.4s, v2.4s, v3.4s
-	zip2 v1.4s, v2.4s, v3.4s
-	uzp1 v0.8h, v0.8h, v1.8h
-	str q0, [x1, #0]
-	add x0, x0, #12
-	add x1, x1, #16
-	sub x11, x11, #1
-	cbnz x11, 217b
-	add x0, x25, #384
-	movz x1, #5272, lsl #0
-	add x1, x27, x1
-	movz x9, #256, lsl #0
-	movk x9, #65282, lsl #16
-	movk x9, #1027, lsl #32
-	movk x9, #65285, lsl #48
-	dup v16.2d, x9
-	movz x9, #1798, lsl #0
-	movk x9, #65288, lsl #16
-	movk x9, #2569, lsl #32
-	movk x9, #65291, lsl #48
-	mov v16.d[1], x9
-	movz x9, #4095, lsl #0
-	dup v17.4s, w9
-	movz x9, #3329, lsl #0
-	dup v18.4s, w9
-	movz x11, #32, lsl #0
-218:
-	ldr x9, [x0, #0]
-	ldr w10, [x0, #8]
-	dup v0.2d, x9
-	mov v0.d[1], x10
-	tbl v1.16b, {v0.16b}, v16.16b
-	and v2.16b, v1.16b, v17.16b
-	ushr v3.4s, v1.4s, #12
-	sub v4.4s, v2.4s, v18.4s
-	umin v2.4s, v2.4s, v4.4s
-	sub v4.4s, v3.4s, v18.4s
-	umin v3.4s, v3.4s, v4.4s
-	zip1 v0.4s, v2.4s, v3.4s
-	zip2 v1.4s, v2.4s, v3.4s
-	uzp1 v0.8h, v0.8h, v1.8h
-	str q0, [x1, #0]
-	add x0, x0, #12
-	add x1, x1, #16
-	sub x11, x11, #1
-	cbnz x11, 218b
-	add x0, x25, #768
-	movz x1, #6296, lsl #0
-	add x1, x27, x1
-	movz x9, #256, lsl #0
-	movk x9, #65282, lsl #16
-	movk x9, #1027, lsl #32
-	movk x9, #65285, lsl #48
-	dup v16.2d, x9
-	movz x9, #1798, lsl #0
-	movk x9, #65288, lsl #16
-	movk x9, #2569, lsl #32
-	movk x9, #65291, lsl #48
-	mov v16.d[1], x9
-	movz x9, #4095, lsl #0
-	dup v17.4s, w9
-	movz x9, #3329, lsl #0
-	dup v18.4s, w9
-	movz x11, #32, lsl #0
-219:
-	ldr x9, [x0, #0]
-	ldr w10, [x0, #8]
-	dup v0.2d, x9
-	mov v0.d[1], x10
-	tbl v1.16b, {v0.16b}, v16.16b
-	and v2.16b, v1.16b, v17.16b
-	ushr v3.4s, v1.4s, #12
-	sub v4.4s, v2.4s, v18.4s
-	umin v2.4s, v2.4s, v4.4s
-	sub v4.4s, v3.4s, v18.4s
-	umin v3.4s, v3.4s, v4.4s
-	zip1 v0.4s, v2.4s, v3.4s
-	zip2 v1.4s, v2.4s, v3.4s
-	uzp1 v0.8h, v0.8h, v1.8h
-	str q0, [x1, #0]
-	add x0, x0, #12
-	add x1, x1, #16
-	sub x11, x11, #1
-	cbnz x11, 219b
-	add x0, x25, #1152
-	movz x1, #7320, lsl #0
-	add x1, x27, x1
-	movz x9, #256, lsl #0
-	movk x9, #65282, lsl #16
-	movk x9, #1027, lsl #32
-	movk x9, #65285, lsl #48
-	dup v16.2d, x9
-	movz x9, #1798, lsl #0
-	movk x9, #65288, lsl #16
-	movk x9, #2569, lsl #32
-	movk x9, #65291, lsl #48
-	mov v16.d[1], x9
-	movz x9, #4095, lsl #0
-	dup v17.4s, w9
-	movz x9, #3329, lsl #0
-	dup v18.4s, w9
-	movz x11, #32, lsl #0
-220:
-	ldr x9, [x0, #0]
-	ldr w10, [x0, #8]
-	dup v0.2d, x9
-	mov v0.d[1], x10
-	tbl v1.16b, {v0.16b}, v16.16b
-	and v2.16b, v1.16b, v17.16b
-	ushr v3.4s, v1.4s, #12
-	sub v4.4s, v2.4s, v18.4s
-	umin v2.4s, v2.4s, v4.4s
-	sub v4.4s, v3.4s, v18.4s
-	umin v3.4s, v3.4s, v4.4s
-	zip1 v0.4s, v2.4s, v3.4s
-	zip2 v1.4s, v2.4s, v3.4s
-	uzp1 v0.8h, v0.8h, v1.8h
-	str q0, [x1, #0]
-	add x0, x0, #12
-	add x1, x1, #16
-	sub x11, x11, #1
-	cbnz x11, 220b
-	movz x0, #25752, lsl #0
-	add x0, x27, x0
-	movz x9, #3329, lsl #0
-	movz x10, #55259, lsl #0
-	movk x10, #9, lsl #16
-	dup v16.4s, w9
-	dup v17.4s, w10
-	adrp x3, {VG_MLKEM_GAMMA}
-	add x3, x3, {VG_MLKEM_GAMMA}
-	movz x11, #16, lsl #0
-	movz x12, #0, lsl #0
-221:
-	movi v21.2d, #0
-	movi v22.2d, #0
-	movi v23.2d, #0
-	movi v25.2d, #0
-	movi v26.2d, #0
-	movi v27.2d, #0
-	movz x1, #4248, lsl #0
-	add x1, x27, x1
-	movz x2, #20632, lsl #0
-	add x2, x27, x2
-	add x1, x1, x12
-	add x2, x2, x12
-	ldr q0, [x1, #0]
-	ldr q1, [x1, #16]
-	ldr q4, [x2, #0]
-	ldr q5, [x2, #16]
-	uzp1 v6.8h, v0.8h, v1.8h
-	uzp2 v7.8h, v0.8h, v1.8h
-	uzp1 v19.8h, v4.8h, v5.8h
-	uzp2 v20.8h, v4.8h, v5.8h
-	umlal v21.4s, v6.4h, v19.4h
-	umlal2 v25.4s, v6.8h, v19.8h
-	umlal v22.4s, v7.4h, v20.4h
-	umlal2 v26.4s, v7.8h, v20.8h
-	umlal v23.4s, v6.4h, v20.4h
-	umlal2 v27.4s, v6.8h, v20.8h
-	umlal v23.4s, v7.4h, v19.4h
-	umlal2 v27.4s, v7.8h, v19.8h
-	movz x1, #5272, lsl #0
-	add x1, x27, x1
-	movz x2, #21656, lsl #0
-	add x2, x27, x2
-	add x1, x1, x12
-	add x2, x2, x12
-	ldr q0, [x1, #0]
-	ldr q1, [x1, #16]
-	ldr q4, [x2, #0]
-	ldr q5, [x2, #16]
-	uzp1 v6.8h, v0.8h, v1.8h
-	uzp2 v7.8h, v0.8h, v1.8h
-	uzp1 v19.8h, v4.8h, v5.8h
-	uzp2 v20.8h, v4.8h, v5.8h
-	umlal v21.4s, v6.4h, v19.4h
-	umlal2 v25.4s, v6.8h, v19.8h
-	umlal v22.4s, v7.4h, v20.4h
-	umlal2 v26.4s, v7.8h, v20.8h
-	umlal v23.4s, v6.4h, v20.4h
-	umlal2 v27.4s, v6.8h, v20.8h
-	umlal v23.4s, v7.4h, v19.4h
-	umlal2 v27.4s, v7.8h, v19.8h
-	movz x1, #6296, lsl #0
-	add x1, x27, x1
-	movz x2, #22680, lsl #0
-	add x2, x27, x2
-	add x1, x1, x12
-	add x2, x2, x12
-	ldr q0, [x1, #0]
-	ldr q1, [x1, #16]
-	ldr q4, [x2, #0]
-	ldr q5, [x2, #16]
-	uzp1 v6.8h, v0.8h, v1.8h
-	uzp2 v7.8h, v0.8h, v1.8h
-	uzp1 v19.8h, v4.8h, v5.8h
-	uzp2 v20.8h, v4.8h, v5.8h
-	umlal v21.4s, v6.4h, v19.4h
-	umlal2 v25.4s, v6.8h, v19.8h
-	umlal v22.4s, v7.4h, v20.4h
-	umlal2 v26.4s, v7.8h, v20.8h
-	umlal v23.4s, v6.4h, v20.4h
-	umlal2 v27.4s, v6.8h, v20.8h
-	umlal v23.4s, v7.4h, v19.4h
-	umlal2 v27.4s, v7.8h, v19.8h
-	movz x1, #7320, lsl #0
-	add x1, x27, x1
-	movz x2, #23704, lsl #0
-	add x2, x27, x2
-	add x1, x1, x12
-	add x2, x2, x12
-	ldr q0, [x1, #0]
-	ldr q1, [x1, #16]
-	ldr q4, [x2, #0]
-	ldr q5, [x2, #16]
-	uzp1 v6.8h, v0.8h, v1.8h
-	uzp2 v7.8h, v0.8h, v1.8h
-	uzp1 v19.8h, v4.8h, v5.8h
-	uzp2 v20.8h, v4.8h, v5.8h
-	umlal v21.4s, v6.4h, v19.4h
-	umlal2 v25.4s, v6.8h, v19.8h
-	umlal v22.4s, v7.4h, v20.4h
-	umlal2 v26.4s, v7.8h, v20.8h
-	umlal v23.4s, v6.4h, v20.4h
-	umlal2 v27.4s, v6.8h, v20.8h
-	umlal v23.4s, v7.4h, v19.4h
-	umlal2 v27.4s, v7.8h, v19.8h
-	ldr q18, [x3, #0]
-	ldr q28, [x3, #16]
-	sqdmulh v24.4s, v22.4s, v17.4s
-	mls v22.4s, v24.4s, v16.4s
-	mla v21.4s, v22.4s, v18.4s
-	sqdmulh v24.4s, v21.4s, v17.4s
-	mls v21.4s, v24.4s, v16.4s
-	sub v24.4s, v21.4s, v16.4s
-	umin v21.4s, v21.4s, v24.4s
-	sqdmulh v24.4s, v23.4s, v17.4s
-	mls v23.4s, v24.4s, v16.4s
-	sub v24.4s, v23.4s, v16.4s
-	umin v23.4s, v23.4s, v24.4s
-	sqdmulh v24.4s, v26.4s, v17.4s
-	mls v26.4s, v24.4s, v16.4s
-	mla v25.4s, v26.4s, v28.4s
-	sqdmulh v24.4s, v25.4s, v17.4s
-	mls v25.4s, v24.4s, v16.4s
-	sub v24.4s, v25.4s, v16.4s
-	umin v25.4s, v25.4s, v24.4s
-	sqdmulh v24.4s, v27.4s, v17.4s
-	mls v27.4s, v24.4s, v16.4s
-	sub v24.4s, v27.4s, v16.4s
-	umin v27.4s, v27.4s, v24.4s
-	uzp1 v0.8h, v21.8h, v25.8h
-	uzp1 v1.8h, v23.8h, v27.8h
-	zip1 v2.8h, v0.8h, v1.8h
-	zip2 v3.8h, v0.8h, v1.8h
-	str q2, [x0, #0]
-	str q3, [x0, #16]
-	add x0, x0, #32
-	add x3, x3, #32
-	add x12, x12, #32
-	sub x11, x11, #1
-	cbnz x11, 221b
-	movz x0, #25752, lsl #0
-	add x0, x27, x0
-	bl {vg_mlkem16_inv_ntt}
-	movz x0, #25752, lsl #0
-	add x0, x27, x0
-	movz x1, #26776, lsl #0
-	add x1, x27, x1
-	movz x10, #32, lsl #0
-	movi v29.2d, #0
-222:
-	ldr q0, [x0, #0]
-	zip1 v1.8h, v0.8h, v29.8h
-	zip2 v2.8h, v0.8h, v29.8h
-	str q1, [x1, #0]
-	str q2, [x1, #16]
-	add x0, x0, #16
-	add x1, x1, #32
-	sub x10, x10, #1
-	cbnz x10, 222b
-	add x0, x26, #1408
-	movz x1, #160, lsl #0
-	movz x2, #5, lsl #0
-	movz x3, #24728, lsl #0
-	add x3, x27, x3
-	bl {vg_mlkem1024_decode_decompress}
-	movz x0, #24728, lsl #0
-	add x0, x27, x0
-	movz x1, #26776, lsl #0
-	add x1, x27, x1
-	bl {vg_mlkem_sub}
-	movz x0, #24728, lsl #0
-	add x0, x27, x0
-	movz x1, #1, lsl #0
-	add x2, x27, #912
-	movz x3, #32, lsl #0
-	bl {vg_mlkem_compress_encode}
-	add x0, x27, #0
-	movz x9, #0, lsl #0
-	stp x9, x9, [x0, #0]
-	stp x9, x9, [x0, #16]
-	stp x9, x9, [x0, #32]
-	stp x9, x9, [x0, #48]
-	stp x9, x9, [x0, #64]
-	stp x9, x9, [x0, #80]
-	stp x9, x9, [x0, #96]
-	stp x9, x9, [x0, #112]
-	stp x9, x9, [x0, #128]
-	stp x9, x9, [x0, #144]
-	stp x9, x9, [x0, #160]
-	stp x9, x9, [x0, #176]
-	str x9, [x0, #192]
-	str x30, [x27, #800]
-	add x2, x27, #912
-	ldr x9, [x2, #0]
-	ldr x10, [x27, #0]
-	eor x9, x9, x10
-	str x9, [x27, #0]
-	add x2, x27, #920
-	ldr x9, [x2, #0]
-	ldr x10, [x27, #8]
-	eor x9, x9, x10
-	str x9, [x27, #8]
-	add x2, x27, #928
-	ldr x9, [x2, #0]
-	ldr x10, [x27, #16]
-	eor x9, x9, x10
-	str x9, [x27, #16]
-	add x2, x27, #936
-	ldr x9, [x2, #0]
-	ldr x10, [x27, #24]
-	eor x9, x9, x10
-	str x9, [x27, #24]
-	add x2, x25, #3104
-	ldr x9, [x2, #0]
-	ldr x10, [x27, #32]
-	eor x9, x9, x10
-	str x9, [x27, #32]
-	add x2, x25, #3112
-	ldr x9, [x2, #0]
-	ldr x10, [x27, #40]
-	eor x9, x9, x10
-	str x9, [x27, #40]
-	add x2, x25, #3120
-	ldr x9, [x2, #0]
-	ldr x10, [x27, #48]
-	eor x9, x9, x10
-	str x9, [x27, #48]
-	add x2, x25, #3128
-	ldr x9, [x2, #0]
-	ldr x10, [x27, #56]
-	eor x9, x9, x10
-	str x9, [x27, #56]
-	ldrb w9, [x27, #64]
-	movz x10, #6, lsl #0
-	eor x9, x9, x10
-	strb w9, [x27, #64]
-	ldrb w9, [x27, #71]
-	movz x10, #128, lsl #0
-	eor x9, x9, x10
-	strb w9, [x27, #71]
-	add x0, x27, #0
-	add x1, x27, #200
-	umov x16, v8.d[0]
-	blr x16
-	ldr x9, [x27, #0]
-	add x2, x27, #984
-	str x9, [x2, #0]
-	ldr x9, [x27, #8]
-	add x2, x27, #992
-	str x9, [x2, #0]
-	ldr x9, [x27, #16]
-	add x2, x27, #1000
-	str x9, [x2, #0]
-	ldr x9, [x27, #24]
-	add x2, x27, #1008
-	str x9, [x2, #0]
-	ldr x9, [x27, #32]
-	add x2, x27, #944
-	str x9, [x2, #0]
-	ldr x9, [x27, #40]
-	add x2, x27, #952
-	str x9, [x2, #0]
-	ldr x9, [x27, #48]
-	add x2, x27, #960
-	str x9, [x2, #0]
-	ldr x9, [x27, #56]
-	add x2, x27, #968
-	str x9, [x2, #0]
-	ldr x30, [x27, #800]
-	ldr x9, [x25, #3072]
-	str x9, [x27, #840]
-	ldr x9, [x25, #3080]
-	str x9, [x27, #848]
-	ldr x9, [x25, #3088]
-	str x9, [x27, #856]
-	ldr x9, [x25, #3096]
-	str x9, [x27, #864]
-	add x0, x27, #0
-	movz x9, #0, lsl #0
-	stp x9, x9, [x0, #0]
-	stp x9, x9, [x0, #16]
-	stp x9, x9, [x0, #32]
-	stp x9, x9, [x0, #48]
-	stp x9, x9, [x0, #64]
-	stp x9, x9, [x0, #80]
-	stp x9, x9, [x0, #96]
-	stp x9, x9, [x0, #112]
-	stp x9, x9, [x0, #128]
-	stp x9, x9, [x0, #144]
-	stp x9, x9, [x0, #160]
-	stp x9, x9, [x0, #176]
-	str x9, [x0, #192]
-	ldr x9, [x25, #3136]
-	str x9, [x27, #28792]
-	ldr x9, [x25, #3144]
-	str x9, [x27, #28800]
-	ldr x9, [x25, #3152]
-	str x9, [x27, #28808]
-	ldr x9, [x25, #3160]
-	str x9, [x27, #28816]
-	ldr x9, [x26, #0]
-	str x9, [x27, #28824]
-	ldr x9, [x26, #8]
-	str x9, [x27, #28832]
-	ldr x9, [x26, #16]
-	str x9, [x27, #28840]
-	ldr x9, [x26, #24]
-	str x9, [x27, #28848]
-	ldr x9, [x26, #32]
-	str x9, [x27, #28856]
-	ldr x9, [x26, #40]
-	str x9, [x27, #28864]
-	ldr x9, [x26, #48]
-	str x9, [x27, #28872]
-	ldr x9, [x26, #56]
-	str x9, [x27, #28880]
-	ldr x9, [x26, #64]
-	str x9, [x27, #28888]
-	ldr x9, [x26, #72]
-	str x9, [x27, #28896]
-	ldr x9, [x26, #80]
-	str x9, [x27, #28904]
-	ldr x9, [x26, #88]
-	str x9, [x27, #28912]
-	ldr x9, [x26, #96]
-	str x9, [x27, #28920]
-	ldr x9, [x26, #104]
-	str x9, [x27, #28928]
-	ldr x9, [x26, #112]
-	str x9, [x27, #28936]
-	ldr x9, [x26, #120]
-	str x9, [x27, #28944]
-	ldr x9, [x26, #128]
-	str x9, [x27, #28952]
-	ldr x9, [x26, #136]
-	str x9, [x27, #28960]
-	ldr x9, [x26, #144]
-	str x9, [x27, #28968]
-	ldr x9, [x26, #152]
-	str x9, [x27, #28976]
-	ldr x9, [x26, #160]
-	str x9, [x27, #28984]
-	ldr x9, [x26, #168]
-	str x9, [x27, #28992]
-	ldr x9, [x26, #176]
-	str x9, [x27, #29000]
-	ldr x9, [x26, #184]
-	str x9, [x27, #29008]
-	ldr x9, [x26, #192]
-	str x9, [x27, #29016]
-	ldr x9, [x26, #200]
-	str x9, [x27, #29024]
-	ldr x9, [x26, #208]
-	str x9, [x27, #29032]
-	ldr x9, [x26, #216]
-	str x9, [x27, #29040]
-	ldr x9, [x26, #224]
-	str x9, [x27, #29048]
-	ldr x9, [x26, #232]
-	str x9, [x27, #29056]
-	ldr x9, [x26, #240]
-	str x9, [x27, #29064]
-	ldr x9, [x26, #248]
-	str x9, [x27, #29072]
-	ldr x9, [x26, #256]
-	str x9, [x27, #29080]
-	ldr x9, [x26, #264]
-	str x9, [x27, #29088]
-	ldr x9, [x26, #272]
-	str x9, [x27, #29096]
-	ldr x9, [x26, #280]
-	str x9, [x27, #29104]
-	ldr x9, [x26, #288]
-	str x9, [x27, #29112]
-	ldr x9, [x26, #296]
-	str x9, [x27, #29120]
-	ldr x9, [x26, #304]
-	str x9, [x27, #29128]
-	ldr x9, [x26, #312]
-	str x9, [x27, #29136]
-	ldr x9, [x26, #320]
-	str x9, [x27, #29144]
-	ldr x9, [x26, #328]
-	str x9, [x27, #29152]
-	ldr x9, [x26, #336]
-	str x9, [x27, #29160]
-	ldr x9, [x26, #344]
-	str x9, [x27, #29168]
-	ldr x9, [x26, #352]
-	str x9, [x27, #29176]
-	ldr x9, [x26, #360]
-	str x9, [x27, #29184]
-	ldr x9, [x26, #368]
-	str x9, [x27, #29192]
-	ldr x9, [x26, #376]
-	str x9, [x27, #29200]
-	ldr x9, [x26, #384]
-	str x9, [x27, #29208]
-	ldr x9, [x26, #392]
-	str x9, [x27, #29216]
-	ldr x9, [x26, #400]
-	str x9, [x27, #29224]
-	ldr x9, [x26, #408]
-	str x9, [x27, #29232]
-	ldr x9, [x26, #416]
-	str x9, [x27, #29240]
-	ldr x9, [x26, #424]
-	str x9, [x27, #29248]
-	ldr x9, [x26, #432]
-	str x9, [x27, #29256]
-	ldr x9, [x26, #440]
-	str x9, [x27, #29264]
-	ldr x9, [x26, #448]
-	str x9, [x27, #29272]
-	ldr x9, [x26, #456]
-	str x9, [x27, #29280]
-	ldr x9, [x26, #464]
-	str x9, [x27, #29288]
-	ldr x9, [x26, #472]
-	str x9, [x27, #29296]
-	ldr x9, [x26, #480]
-	str x9, [x27, #29304]
-	ldr x9, [x26, #488]
-	str x9, [x27, #29312]
-	ldr x9, [x26, #496]
-	str x9, [x27, #29320]
-	ldr x9, [x26, #504]
-	str x9, [x27, #29328]
-	ldr x9, [x26, #512]
-	str x9, [x27, #29336]
-	ldr x9, [x26, #520]
-	str x9, [x27, #29344]
-	ldr x9, [x26, #528]
-	str x9, [x27, #29352]
-	ldr x9, [x26, #536]
-	str x9, [x27, #29360]
-	ldr x9, [x26, #544]
-	str x9, [x27, #29368]
-	ldr x9, [x26, #552]
-	str x9, [x27, #29376]
-	ldr x9, [x26, #560]
-	str x9, [x27, #29384]
-	ldr x9, [x26, #568]
-	str x9, [x27, #29392]
-	ldr x9, [x26, #576]
-	str x9, [x27, #29400]
-	ldr x9, [x26, #584]
-	str x9, [x27, #29408]
-	ldr x9, [x26, #592]
-	str x9, [x27, #29416]
-	ldr x9, [x26, #600]
-	str x9, [x27, #29424]
-	ldr x9, [x26, #608]
-	str x9, [x27, #29432]
-	ldr x9, [x26, #616]
-	str x9, [x27, #29440]
-	ldr x9, [x26, #624]
-	str x9, [x27, #29448]
-	ldr x9, [x26, #632]
-	str x9, [x27, #29456]
-	ldr x9, [x26, #640]
-	str x9, [x27, #29464]
-	ldr x9, [x26, #648]
-	str x9, [x27, #29472]
-	ldr x9, [x26, #656]
-	str x9, [x27, #29480]
-	ldr x9, [x26, #664]
-	str x9, [x27, #29488]
-	ldr x9, [x26, #672]
-	str x9, [x27, #29496]
-	ldr x9, [x26, #680]
-	str x9, [x27, #29504]
-	ldr x9, [x26, #688]
-	str x9, [x27, #29512]
-	ldr x9, [x26, #696]
-	str x9, [x27, #29520]
-	ldr x9, [x26, #704]
-	str x9, [x27, #29528]
-	ldr x9, [x26, #712]
-	str x9, [x27, #29536]
-	ldr x9, [x26, #720]
-	str x9, [x27, #29544]
-	ldr x9, [x26, #728]
-	str x9, [x27, #29552]
-	ldr x9, [x26, #736]
-	str x9, [x27, #29560]
-	ldr x9, [x26, #744]
-	str x9, [x27, #29568]
-	ldr x9, [x26, #752]
-	str x9, [x27, #29576]
-	ldr x9, [x26, #760]
-	str x9, [x27, #29584]
-	ldr x9, [x26, #768]
-	str x9, [x27, #29592]
-	ldr x9, [x26, #776]
-	str x9, [x27, #29600]
-	ldr x9, [x26, #784]
-	str x9, [x27, #29608]
-	ldr x9, [x26, #792]
-	str x9, [x27, #29616]
-	ldr x9, [x26, #800]
-	str x9, [x27, #29624]
-	ldr x9, [x26, #808]
-	str x9, [x27, #29632]
-	ldr x9, [x26, #816]
-	str x9, [x27, #29640]
-	ldr x9, [x26, #824]
-	str x9, [x27, #29648]
-	ldr x9, [x26, #832]
-	str x9, [x27, #29656]
-	ldr x9, [x26, #840]
-	str x9, [x27, #29664]
-	ldr x9, [x26, #848]
-	str x9, [x27, #29672]
-	ldr x9, [x26, #856]
-	str x9, [x27, #29680]
-	ldr x9, [x26, #864]
-	str x9, [x27, #29688]
-	ldr x9, [x26, #872]
-	str x9, [x27, #29696]
-	ldr x9, [x26, #880]
-	str x9, [x27, #29704]
-	ldr x9, [x26, #888]
-	str x9, [x27, #29712]
-	ldr x9, [x26, #896]
-	str x9, [x27, #29720]
-	ldr x9, [x26, #904]
-	str x9, [x27, #29728]
-	ldr x9, [x26, #912]
-	str x9, [x27, #29736]
-	ldr x9, [x26, #920]
-	str x9, [x27, #29744]
-	ldr x9, [x26, #928]
-	str x9, [x27, #29752]
-	ldr x9, [x26, #936]
-	str x9, [x27, #29760]
-	ldr x9, [x26, #944]
-	str x9, [x27, #29768]
-	ldr x9, [x26, #952]
-	str x9, [x27, #29776]
-	ldr x9, [x26, #960]
-	str x9, [x27, #29784]
-	ldr x9, [x26, #968]
-	str x9, [x27, #29792]
-	ldr x9, [x26, #976]
-	str x9, [x27, #29800]
-	ldr x9, [x26, #984]
-	str x9, [x27, #29808]
-	ldr x9, [x26, #992]
-	str x9, [x27, #29816]
-	ldr x9, [x26, #1000]
-	str x9, [x27, #29824]
-	ldr x9, [x26, #1008]
-	str x9, [x27, #29832]
-	ldr x9, [x26, #1016]
-	str x9, [x27, #29840]
-	ldr x9, [x26, #1024]
-	str x9, [x27, #29848]
-	ldr x9, [x26, #1032]
-	str x9, [x27, #29856]
-	ldr x9, [x26, #1040]
-	str x9, [x27, #29864]
-	ldr x9, [x26, #1048]
-	str x9, [x27, #29872]
-	ldr x9, [x26, #1056]
-	str x9, [x27, #29880]
-	ldr x9, [x26, #1064]
-	str x9, [x27, #29888]
-	ldr x9, [x26, #1072]
-	str x9, [x27, #29896]
-	ldr x9, [x26, #1080]
-	str x9, [x27, #29904]
-	ldr x9, [x26, #1088]
-	str x9, [x27, #29912]
-	ldr x9, [x26, #1096]
-	str x9, [x27, #29920]
-	ldr x9, [x26, #1104]
-	str x9, [x27, #29928]
-	ldr x9, [x26, #1112]
-	str x9, [x27, #29936]
-	ldr x9, [x26, #1120]
-	str x9, [x27, #29944]
-	ldr x9, [x26, #1128]
-	str x9, [x27, #29952]
-	ldr x9, [x26, #1136]
-	str x9, [x27, #29960]
-	ldr x9, [x26, #1144]
-	str x9, [x27, #29968]
-	ldr x9, [x26, #1152]
-	str x9, [x27, #29976]
-	ldr x9, [x26, #1160]
-	str x9, [x27, #29984]
-	ldr x9, [x26, #1168]
-	str x9, [x27, #29992]
-	ldr x9, [x26, #1176]
-	str x9, [x27, #30000]
-	ldr x9, [x26, #1184]
-	str x9, [x27, #30008]
-	ldr x9, [x26, #1192]
-	str x9, [x27, #30016]
-	ldr x9, [x26, #1200]
-	str x9, [x27, #30024]
-	ldr x9, [x26, #1208]
-	str x9, [x27, #30032]
-	ldr x9, [x26, #1216]
-	str x9, [x27, #30040]
-	ldr x9, [x26, #1224]
-	str x9, [x27, #30048]
-	ldr x9, [x26, #1232]
-	str x9, [x27, #30056]
-	ldr x9, [x26, #1240]
-	str x9, [x27, #30064]
-	ldr x9, [x26, #1248]
-	str x9, [x27, #30072]
-	ldr x9, [x26, #1256]
-	str x9, [x27, #30080]
-	ldr x9, [x26, #1264]
-	str x9, [x27, #30088]
-	ldr x9, [x26, #1272]
-	str x9, [x27, #30096]
-	ldr x9, [x26, #1280]
-	str x9, [x27, #30104]
-	ldr x9, [x26, #1288]
-	str x9, [x27, #30112]
-	ldr x9, [x26, #1296]
-	str x9, [x27, #30120]
-	ldr x9, [x26, #1304]
-	str x9, [x27, #30128]
-	ldr x9, [x26, #1312]
-	str x9, [x27, #30136]
-	ldr x9, [x26, #1320]
-	str x9, [x27, #30144]
-	ldr x9, [x26, #1328]
-	str x9, [x27, #30152]
-	ldr x9, [x26, #1336]
-	str x9, [x27, #30160]
-	ldr x9, [x26, #1344]
-	str x9, [x27, #30168]
-	ldr x9, [x26, #1352]
-	str x9, [x27, #30176]
-	ldr x9, [x26, #1360]
-	str x9, [x27, #30184]
-	ldr x9, [x26, #1368]
-	str x9, [x27, #30192]
-	ldr x9, [x26, #1376]
-	str x9, [x27, #30200]
-	ldr x9, [x26, #1384]
-	str x9, [x27, #30208]
-	ldr x9, [x26, #1392]
-	str x9, [x27, #30216]
-	ldr x9, [x26, #1400]
-	str x9, [x27, #30224]
-	ldr x9, [x26, #1408]
-	str x9, [x27, #30232]
-	ldr x9, [x26, #1416]
-	str x9, [x27, #30240]
-	ldr x9, [x26, #1424]
-	str x9, [x27, #30248]
-	ldr x9, [x26, #1432]
-	str x9, [x27, #30256]
-	ldr x9, [x26, #1440]
-	str x9, [x27, #30264]
-	ldr x9, [x26, #1448]
-	str x9, [x27, #30272]
-	ldr x9, [x26, #1456]
-	str x9, [x27, #30280]
-	ldr x9, [x26, #1464]
-	str x9, [x27, #30288]
-	ldr x9, [x26, #1472]
-	str x9, [x27, #30296]
-	ldr x9, [x26, #1480]
-	str x9, [x27, #30304]
-	ldr x9, [x26, #1488]
-	str x9, [x27, #30312]
-	ldr x9, [x26, #1496]
-	str x9, [x27, #30320]
-	ldr x9, [x26, #1504]
-	str x9, [x27, #30328]
-	ldr x9, [x26, #1512]
-	str x9, [x27, #30336]
-	ldr x9, [x26, #1520]
-	str x9, [x27, #30344]
-	ldr x9, [x26, #1528]
-	str x9, [x27, #30352]
-	ldr x9, [x26, #1536]
-	str x9, [x27, #30360]
-	ldr x9, [x26, #1544]
-	str x9, [x27, #30368]
-	ldr x9, [x26, #1552]
-	str x9, [x27, #30376]
-	ldr x9, [x26, #1560]
-	str x9, [x27, #30384]
+210:
 	add x2, x27, #1176
 	str x19, [x2, #1800]
 	str x20, [x2, #1808]
@@ -2181,11 +1234,11 @@ vg_mlkem1024_decaps_matrix_core:
 	str x30, [x19, #1664]
 	bl {vg_mlkem_reject_both_w16}
 	ldr x30, [x19, #1664]
-	cbz x6, 223f
-	b 224f
-223:
+	cbz x6, 213f
+	b 214f
+213:
 	bl {vg_mlkem_extra_pair_w16}
-224:
+214:
 	ldr x30, [x19, #1840]
 	ldr x23, [x19, #1832]
 	ldr x22, [x19, #1824]
@@ -2261,11 +1314,11 @@ vg_mlkem1024_decaps_matrix_core:
 	str x30, [x19, #1664]
 	bl {vg_mlkem_reject_both_w16}
 	ldr x30, [x19, #1664]
-	cbz x6, 225f
-	b 226f
-225:
+	cbz x6, 215f
+	b 216f
+215:
 	bl {vg_mlkem_extra_pair_w16}
-226:
+216:
 	ldr x30, [x19, #1840]
 	ldr x23, [x19, #1832]
 	ldr x22, [x19, #1824]
@@ -2341,11 +1394,11 @@ vg_mlkem1024_decaps_matrix_core:
 	str x30, [x19, #1664]
 	bl {vg_mlkem_reject_both_w16}
 	ldr x30, [x19, #1664]
-	cbz x6, 227f
-	b 228f
-227:
+	cbz x6, 217f
+	b 218f
+217:
 	bl {vg_mlkem_extra_pair_w16}
-228:
+218:
 	ldr x30, [x19, #1840]
 	ldr x23, [x19, #1832]
 	ldr x22, [x19, #1824]
@@ -2476,11 +1529,11 @@ vg_mlkem1024_decaps_matrix_core:
 	str x30, [x19, #1664]
 	bl {vg_mlkem_reject_both_w16}
 	ldr x30, [x19, #1664]
-	cbz x6, 229f
-	b 230f
-229:
+	cbz x6, 219f
+	b 220f
+219:
 	bl {vg_mlkem_extra_pair_w16}
-230:
+220:
 	ldr x30, [x19, #1840]
 	ldr x23, [x19, #1832]
 	ldr x22, [x19, #1824]
@@ -2508,7 +1561,7 @@ vg_mlkem1024_decaps_matrix_core:
 	add x1, x27, x1
 	movz x2, #196, lsl #0
 	movz x10, #0, lsl #0
-231:
+221:
 	ldr x9, [x0, #0]
 	ldr x11, [x1, #0]
 	eor x9, x9, x11
@@ -2516,7 +1569,7 @@ vg_mlkem1024_decaps_matrix_core:
 	add x0, x0, #8
 	add x1, x1, #8
 	sub x2, x2, #1
-	cbnz x2, 231b
+	cbnz x2, 221b
 	movz x11, #0, lsl #0
 	sub x11, x11, x10
 	orr x10, x10, x11
@@ -2553,5 +1606,5 @@ vg_mlkem1024_decaps_matrix_core:
 	ldr x25, [x27, #30408]
 	ldr x26, [x27, #30416]
 	ldr x27, [x27, #30424]
-	b 21b
+	b 211b
 	.p2align 6

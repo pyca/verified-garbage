@@ -28,7 +28,8 @@ result in `R`.
    * the nibble into `r9` (`nibble`: its four bits from the table of bits,
      at `4 j` from it, by Horner's rule), and every entry `e` scanned
      (`scan`): `D = entry e` under the mask of `k_j = e` (`eqMask`), so that
-     `D` holds entry `k_j`;
+     `D` holds entry `k_j`; this selection is a function of its own
+     (`selectCall`), which every curve with as many words calls;
    * `T = R + D` by the complete addition, copied to `R`.
 
 The field operations are calls of the functions of `p`
@@ -148,12 +149,28 @@ def scanEntry (e : Nat) : List Instr := eqMask e ++ selPt c.n (dPt c) (dPt c) (e
 /-- Entry `k_j` to `D`: the nibble, then the sixteen entries scanned. -/
 def select : List Instr := nibble c ++ (List.range 16).flatMap (scanEntry c)
 
+/-- The name of `select` as a function of its own: its code depends only on
+the number of words `n` (the layout of the working space is every curve's),
+so the curves with as many words call one function. Each name is a literal,
+which the kernel compares without evaluating a string's construction. -/
+def selectName : String :=
+  match c.n with
+  | 3 => "vg_ec_window_select_n3"
+  | 4 => "vg_ec_window_select_n4"
+  | 5 => "vg_ec_window_select_n5"
+  | 6 => "vg_ec_window_select_n6"
+  | 7 => "vg_ec_window_select_n7"
+  | _ => "vg_ec_window_select"
+
+/-- `select`, called. -/
+def selectCall : Prog isa := .call (selectName c) (.block (select c))
+
 /-- One window: `r31 -= 1`, `R = 16 R`, the entry `D` of the nibble, and
 `R = R + D` (through `T`). -/
 def step (bp : Nat) : Prog isa :=
   .seq (.block [decCounter]) <|
   .seq (quad c bp) <|
-  .seq (.block (select c)) <|
+  .seq (selectCall c) <|
   .seq (fprog c.SP (rcb3 (slots c bp) (rPt c) (dPt c) (tPt c))) (.block (copyPt c (rPt c) (tPt c)))
 
 /-- The number of windows of `k`. -/

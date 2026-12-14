@@ -83,4 +83,76 @@ theorem ptr_ok {s : State} {B : Addr} {Z w N : Nat} (h : Ws s B Z w N) {r : Reg}
     h.r31, hdr_eq, ptr_val]
   exact k
 
+/-! ## The base moved up by `k` arrays
+
+The internal functions of the divisions (`Div.callAt`, `KeyDiv.divWCall`)
+run on arrays 0, 1, … of the base `B + k S`: those are arrays `k`, `k + 1`, …
+of `B`. -/
+
+theorem off_up (B : Addr) (c d : Nat) : off (B + BitVec.ofNat 64 c) d = off B (c + d) := by
+  simp only [off, BitVec.add_assoc, BitVec.ofNat_add]
+
+theorem w32_up (m : Mem) (B : Addr) (c d : Nat) : w32 m (B + BitVec.ofNat 64 c) d = w32 m B (c + d) := by
+  simp only [w32, off_up]
+
+theorem val32_up (m : Mem) (B : Addr) (c : Nat) :
+    ∀ (k d : Nat), val32 m (B + BitVec.ofNat 64 c) d k = val32 m B (c + d) k
+  | 0, _ => rfl
+  | k + 1, d => by
+    rw [val32, val32, w32_up, val32_up m B c k (d + 4), Nat.add_assoc]
+
+theorem arr_up (w k j : Nat) : k * S w + arr w j = arr w (k + j) := by
+  simp only [arr, Nat.add_mul]; omega_arith
+
+theorem num_up (m : Mem) (B : Addr) (w k j : Nat) :
+    num m (B + BitVec.ofNat 64 (k * S w)) w j = num m B w (k + j) := by
+  show val32 _ _ _ _ = val32 _ _ _ _
+  rw [val32_up, arr_up]
+
+theorem val32_up' (m : Mem) (B : Addr) (w k j n : Nat) :
+    val32 m (B + BitVec.ofNat 64 (k * S w)) (arr w j) n = val32 m B (arr w (k + j)) n := by
+  rw [val32_up, arr_up]
+
+/-- A frame of arrays of the moved base is one of `B`'s. -/
+theorem Keep_up {B : Addr} {w k : Nat} {js : List Nat} {m m' : Mem}
+    (h : KeyWorkspace.Keep (B + BitVec.ofNat 64 (k * S w)) w js [] m m')
+    (hb : ∀ j ∈ js, arr w (k + j) + S w ≤ 2 ^ 64) :
+    KeyWorkspace.Keep B w (js.map (k + ·)) [] m m' := by
+  intro x hx
+  refine h x fun r hr => ?_
+  simp only [KeyWorkspace.ranges, List.map_nil, List.append_nil, List.mem_map] at hr
+  obtain ⟨j, hj, rfl⟩ := hr
+  have hxj := hx (arr w (k + j), S w) (by
+    simp only [KeyWorkspace.ranges, List.map_nil, List.append_nil, List.mem_map, List.map_map]
+    exact ⟨j, hj, rfl⟩)
+  have hbj := hb j hj
+  have e := arr_up w k j
+  have hS : 0 < S w := by simp only [S]; omega_arith
+  have hc : k * S w < 2 ^ 64 := by omega_arith
+  have hofs : ofs (B + BitVec.ofNat 64 (k * S w)) x = (2 ^ 64 - k * S w + ofs B x) % 2 ^ 64 := by
+    simp only [ofs, BitVec.toNat_sub, BitVec.toNat_add, BitVec.toNat_ofNat, Nat.mod_eq_of_lt hc]
+    have := x.isLt
+    have := B.isLt
+    omega_arith
+  have hx64 : ofs B x < 2 ^ 64 := (x - B).isLt
+  simp only at hxj ⊢
+  rw [hofs]
+  omega_arith
+
+/-- The working space of the moved base: its arrays 0 … `N' - 1`. -/
+theorem Ws.up {s t : State} {B : Addr} {Z w N k N' : Nat} (h : Ws s B Z w N) (hk : arr w (k + N') ≤ Z)
+    (h29 : t.gpr .r29 = s.gpr .r29) (h30 : t.gpr .r30 = s.gpr .r30)
+    (h31 : t.gpr .r31 = B + BitVec.ofNat 64 (k * S w)) (hwr : t.wr = s.wr) :
+    Ws t (B + BitVec.ofNat 64 (k * S w)) (Z - k * S w) w N' := by
+  have e := arr_up w k N'
+  have hkZ : k * S w ≤ Z := by omega_arith
+  have nw := h.nowrap
+  obtain ⟨⟨B₀, o, L, hm, hb, hL, hL'⟩, _⟩ := h.scr
+  refine ⟨⟨⟨B₀, o + k * S w, L, hwr ▸ hm, ?_, by omega_arith, hL'⟩, ?_⟩, by omega_arith, h.wpos, h.wle,
+    h29.trans h.r29, h30.trans h.r30, h31⟩
+  · rw [hb]; exact off_up B₀ o (k * S w)
+  · rw [BitVec.toNat_add, BitVec.toNat_ofNat]
+    have := B.isLt
+    omega_arith
+
 end VG.Proof.Rsa.PPC64LE.Keys

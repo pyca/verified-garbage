@@ -211,7 +211,7 @@ theorem mulW_le (K : WAll.Kit c) : ∀ w ∈ mulWS c K.E, w.1 + w.2 ≤ size := 
 arithmetic reads it, and a scalar of no more bits than the windows'. -/
 theorem mulPowOk (K : WAll.Kit c) (hb : (K.bs = BP ∧ K.bK = c.C.b) ∨ (K.bs = B3P ∧ K.bK = 3 * c.C.b))
     (hnw : 8 * c.C.len ≤ K.wb * K.nw) (hL : Law c.C) (s₀ : State) : MulPowOk c s₀ (c.winCall K.mulP) := by
-  intro base s S hrx hry hrz _ ht₀ _ hbp P hP hG hlx hly rest Q h
+  intro base s S hrx hry hrz _ ht₀ hbp P hP hG hlx hly rest Q h
   have F' := S.fixed
   have hkc : WAll.KC c K.bs K.bK base s := by
     refine ⟨F'.ap, ?_, F'.zero, F'.onep⟩

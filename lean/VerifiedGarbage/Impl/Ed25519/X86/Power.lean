@@ -8,17 +8,21 @@ public import VerifiedGarbage.Impl.X25519.X86.Field32
 
 namespace VG.Impl.Ed25519.X86
 open VG.X86
-open VG.Impl.X25519.X86 (mul)
 
 def Z2 : Nat := 128
 def T0 : Nat := 512
 def T1 : Nat := 544
-/-- From z in Z2, leave z^(2^250 - 1) in T1 and z^11 in T0: the addition
-chain (`Field32.pow250Call`), which keeps them at these offsets. -/
-def power250 : Prog isa := VG.Impl.X25519.X86.Field32.pow250Call
+/-- From z in Z2, leave z^(2^250 - 1) in T1 and z^11 in T0: a call of
+`vg_gf25519_r32_pow250` (`Field32.powCall`), which keeps them at these offsets. -/
+def power250 : Prog isa := VG.Impl.X25519.X86.Field32.powCall
 
-def invert : Prog isa := .seq power250 (.seq (VG.Impl.X25519.X86.Field32.sqn T1 T1 5) (.block (mul T1 T1 T0)))
+/-- `z^(p-2)` in T1 (`Field32.invert`). -/
+def invert : Prog isa := VG.Impl.X25519.X86.Field32.invert
 
-def rootPower : Prog isa := .seq power250 (.seq (VG.Impl.X25519.X86.Field32.sqn T1 T1 2) (.block (mul T1 T1 Z2)))
+/-- `z^((p-5)/8)` in T1: the chain, two squarings, and the product by `z`, which the chain
+leaves in its copy (`AC`); the squarings and the product by calls. -/
+def rootPower : Prog isa :=
+  .seq power250 (.seq (VG.Impl.X25519.X86.Field32.csqn T1 T1 2)
+    (VG.Impl.X25519.X86.Field32.cmul T1 T1 VG.Impl.X25519.X86.Field32.AC))
 
 end VG.Impl.Ed25519.X86

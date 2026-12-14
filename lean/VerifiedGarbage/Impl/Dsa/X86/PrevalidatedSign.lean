@@ -55,7 +55,7 @@ def body (pLen qLen : Nat) : Prog isa :=
       (.seq (SignVerify.writeScalar qLen s true) (.block SignVerify.result)))
 
 def sized (pLen qLen : Nat) : Prog isa :=
-  .seq (Shape.check pLen qLen) (.ite .e (Entry.failure true) (body pLen qLen))
+  .seq (Shape.checkCalls pLen qLen) (.ite .e (Entry.failure true) (body pLen qLen))
 
 /-- `vg_dsa_sign_prevalidated`: `vg_dsa_sign`'s arguments. -/
 def sign : Prog isa := Core.sequence [

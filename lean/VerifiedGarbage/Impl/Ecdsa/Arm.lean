@@ -157,6 +157,10 @@ structure Cfg where
   /-- The name of the table of constants the setup copies (`constTbl`,
   `copyTbl`), which the functions' contracts list. -/
   constSym : String
+  /-- Whether `vg_<curve>_mul`'s `R = 2^winW R` runs its doublings as a
+  loop over pairs of them (`winDblsL`), one pair's code for all of them,
+  rather than inline (`winDbls`). -/
+  dblLoop : Bool := false
 
 namespace Cfg
 
@@ -378,15 +382,15 @@ first two slots and the number `k` at `K`'s slot, in windows of `winW` bits:
    `R = 2^winW R + [k_j]Q`:
    * `R = 2^winW R` (`winQuad`): `R` in Jacobian coordinates, `winW`
      doublings by the Jacobian formulas for the curve's `a` (`winDbl`)
-     between `D` and `T`, back in projective coordinates, and `Y = 1` where
-     `Z = 0`;
+     between `D` and `T` (inline, or with `dblLoop` in a loop over pairs
+     of them), back in projective coordinates, and `Y = 1` where `Z = 0`;
    * the window `k_j` from the table of bits (`winDigit`, the comb's code),
      and its entry by a scan of the whole table into `T` (`scan`);
    * `D = R + T` by the complete addition of the curve (`winAdd`), copied
      to `R`.
 
-The counters are `r11` (which the field arithmetic keeps) and, in the scan,
-`r7`; every address is `r12` plus a constant or a multiple of a counter.
+The counters are `r11` (which the field arithmetic keeps; its bits from 16
+on count the pairs of doublings) and, in the scan, `r7`; every address is `r12` plus a constant or a multiple of a counter.
 The function keeps the callee-saved registers `r4`–`r9`, `r11` and `lr`
 past the numbered slots (slot 45's place, the start of the contract's tail,
 below the field arithmetic's own working space), and `r10` in `lr`, which
@@ -445,11 +449,36 @@ def winDbls : Nat → Pt → Pt → Prog isa
   | 0, p, _ => fprog c.SP (fromJ c.rcbSlots p c.zeroPt (c.pt RX RY RZ)) c.umaal
   | k + 1, p, q => .seq (fprog c.SP (c.winDbl c.rcbSlots p q) c.umaal) (winDbls k q p)
 
+/-- One in `r11` past its bits from 16 on, which count the pairs of
+doublings left (`winDblsL`) above the window's index, below `2^16`. -/
+def pairOne : Nat := 2 ^ 16
+
+/-- A pair of doublings, from the Jacobian `D` into `T` and back, then one
+pair fewer: `r11 -= 2^16`, and `Z` set once `r11`'s bits from 16 on are
+zero. -/
+def winPair : Prog isa :=
+  .seq (fprog c.SP (c.winDbl c.rcbSlots (c.pt DX DY DZ) (c.pt TX TY TZ)) c.umaal) <|
+  .seq (fprog c.SP (c.winDbl c.rcbSlots (c.pt TX TY TZ) (c.pt DX DY DZ)) c.umaal) <|
+    .block [.dp .sub .r11 .r11 (.imm (BitVec.ofNat 32 pairOne)), .mov .r4 (.shifted .r11 .lsr 16),
+      .cmp .r4 (.imm 0)]
+
+/-- `winDbls winW` from `D` as a loop: `winW / 2` pairs of doublings
+(`winPair`), counted in `r11`'s bits from 16 on, then `winDbls` of the
+rest. -/
+def winDblsL : Prog isa :=
+  .seq (.block [.dp .add .r11 .r11 (.imm (BitVec.ofNat 32 (c.winW / 2 * pairOne)))]) <|
+  .seq (.loop c.winPair .ne) (c.winDbls (c.winW % 2) (c.pt DX DY DZ) (c.pt TX TY TZ))
+
+/-- The `winW` doublings from the Jacobian `D`, then `R` in projective
+coordinates: by `winDblsL` if `dblLoop`, else inline. -/
+def winDblsW : Prog isa :=
+  if c.dblLoop then c.winDblsL else c.winDbls c.winW (c.pt DX DY DZ) (c.pt TX TY TZ)
+
 /-- `R = 2^winW R`: to Jacobian coordinates in `D`, the doublings between `D`
 and `T`, back to `R`, then `Y = 1` where `Z` is zero. -/
 def winQuad : Prog isa :=
   .seq (fprog c.SP (toJ c.rcbSlots (c.pt RX RY RZ) c.zeroPt (c.pt DX DY DZ)) c.umaal) <|
-  .seq (c.winDbls c.winW (c.pt DX DY DZ) (c.pt TX TY TZ))
+  .seq c.winDblsW
     (.block (c.nonzero (c.sl RZ) ++ ([.mov .r10 (.reg .r5)] : List Instr) ++
       sel (2 * c.n) (c.sl RY) (c.sl ONEP) (c.sl RY)))
 

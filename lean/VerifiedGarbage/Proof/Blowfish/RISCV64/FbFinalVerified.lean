@@ -36,7 +36,7 @@ meta import VerifiedGarbage.Proof.Framework.RISCV64.Taint
 meta import VerifiedGarbage.Impl.Blowfish.RISCV64.Modes
 public import VerifiedGarbage.Proof.Modes.RISCV64.Shared
 public import VerifiedGarbage.Proof.Blowfish.ModeBytes
-import VerifiedGarbage.Proof.Blowfish.RISCV64.Ecb
+public import VerifiedGarbage.Proof.Blowfish.RISCV64.Ecb
 import VerifiedGarbage.Proof.Blowfish.RISCV64.Cipher
 import VerifiedGarbage.Proof.Blowfish.Schedule
 import VerifiedGarbage.Proof.Framework.RISCV64.Keep
@@ -102,9 +102,10 @@ abbrev keyR (s : State) : Region := ⟨s.gpr .a0, 4168⟩
 def KeyArgs (s : State) (rs : List Region) (k : Schedule) : Prop :=
   scheduleAt s.mem (s.gpr .a0) = k ∧ keyR s ∈ s.rd ++ s.wr ∧ ∀ r ∈ rs, (keyR s).Disjoint r
 
-/-- The schedule's copy in the frame at `B` is `k`. -/
-def Ready (s : State) (B : Addr) (_ws : List Region) (k : Schedule) : Prop :=
-  scheduleAt s.mem (B + BitVec.ofNat 64 schOff) = k ∧ B.toNat + 8 * 528 ≤ 2 ^ 64
+/-- The schedule's copy in the frame at `B` is the schedule the block
+function runs under to encrypt (`up`) or decrypt under `k` (`keyFor`). -/
+def Ready (up : Bool) (s : State) (B : Addr) (_ws : List Region) (k : Schedule) : Prop :=
+  scheduleAt s.mem (B + BitVec.ofNat 64 schOff) = keyFor up k ∧ B.toNat + 8 * 528 ≤ 2 ^ 64
 
 theorem keyArgs_congr {s s' : State} {rs : List Region} {k : Schedule} (h : KeyArgs s rs k)
     (e : s'.gpr .a0 = s.gpr .a0) (hrd : s'.rd = s.rd) (hwr : ∃ ws, s'.wr = ws ++ s.wr)
@@ -129,9 +130,9 @@ theorem copy_blk (up : Bool) (B : Addr) :
     (by cases up <;> simp only [inlineCore, bufSlot] <;> omega_using [])
 
 theorem ready_frame (up : Bool) {s s' : State} {B : Addr} {ws : List Region} {k : Schedule}
-    {rs : List Region} (h : Ready s B ws k) (hf : Frame rs s.mem s'.mem)
+    {rs : List Region} (h : Ready up s B ws k) (hf : Frame rs s.mem s'.mem)
     (hc : ∀ r ∈ rs, Region.Disjoint (coreRegion (inlineCore up) B) r ∨ Region.Sub r (blkRegion (inlineCore up) B)) :
-    Ready s' B ws k := by
+    Ready up s' B ws k := by
   obtain ⟨hk, hfit⟩ := h
   refine ⟨?_, hfit⟩
   rw [scheduleAt_eq_of_frame _ hf fun r hr => ?_, hk]
@@ -146,14 +147,14 @@ theorem inlineLayout (up : Bool) : Layout (inlineCore up) :=
 theorem prepare_wp (up : Bool) {s : State} {B : Addr} {rs : List Region} {k : Schedule}
     (hB : s.gpr sb = B) (hS : ScrIn s B (inlineCore up).total) (hm : (⟨B, 8 * (inlineCore up).total⟩ : Region) ∈ rs)
     (hk : KeyArgs s rs k) :
-    WP isa (inlineCore up).prepare s fun s' => Ready s' B rs k ∧ s'.gpr sb = B ∧
+    WP isa (inlineCore up).prepare s fun s' => Ready up s' B rs k ∧ s'.gpr sb = B ∧
       (∀ r ∈ kept, s'.gpr r = s.gpr r) ∧ Frame [coreRegion (inlineCore up) B] s.mem s'.mem ∧
       s'.rd = s.rd ∧ s'.wr = s.wr := by
   have hfit : B.toNat + 8 * 528 ≤ 2 ^ 64 := hS.fit
   have hB' : s.gpr .s4 = B := hB
   obtain ⟨hkk, hin, hd⟩ := hk
   obtain dK : (keyR s).Disjoint ⟨B, 8 * 528⟩ := hd _ hm
-  show WP isa modePrepare s _
+  show WP isa (modePrepare up) s _
   unfold modePrepare
   apply WP.seq
   refine WP.mono (WP.keep [.t0, .t2, .t4] (Q := fun t => t.gpr .t0 = B + BitVec.ofNat 64 schOff ∧
@@ -161,6 +162,7 @@ theorem prepare_wp (up : Bool) {s : State} {B : Addr} {rs : List Region} {k : Sc
     unfold li4168
     brun [hB', shl_4168, schOff, bufOff, bufSlot, sb]
     all_goals rfl) (by decide) rfl) fun a ⟨⟨a0, a2, a4, am⟩, ak⟩ => ?_
+  apply WP.seq
   refine WP.mono (copyLoop_ok (tmp := .t1) (src := .t2) (dst := .t0) (cnt := .t4) (by decide) (by decide)
     (by decide) (by decide) (by decide) (by decide) a (N := 4168) (by decide) (by decide) a4
     (fun i hi => by
@@ -180,11 +182,21 @@ theorem prepare_wp (up : Bool) {s : State} {B : Addr} {rs : List Region} {k : Sc
   rw [a0, a2, am] at tc
   rw [a0, am] at tf
   obtain K : Keep [.t0, .t2, .t4, .t1, .t2, .t0, .t4] s t := ak.trans tk
-  obtain nk : ∀ r ∈ kept, r ∉ [Reg.t0, .t2, .t4, .t1, .t2, .t0, .t4] := by decide
-  refine ⟨⟨by rw [scheduleAt_copy tc, hkk], hfit⟩, by rw [show sb = .s4 from rfl, K.gpr (by decide)]; exact hB',
-    fun r hr => K.gpr (nk r hr), tf.sub fun r hr => ?_, K.2.1, K.2.2⟩
-  simp only [List.mem_singleton] at hr; subst hr
-  exact ⟨_, List.mem_singleton_self _, copy_sub up B⟩
+  obtain t4' : t.gpr .s4 = B := by rw [K.gpr (by decide)]; exact hB'
+  -- The copy's P-array reversed, if decrypting.
+  refine WP.mono (revP_run t up (b := .s4) (o := schOff) (S := B + BitVec.ofNat 64 schOff) (by decide)
+    (by rw [t4']) (al_add (by have := hS.al; omega_using [this]) (by decide) (by decide)) (fun i hi => by
+      rw [K.2.2, Offset.add_add]
+      exact hS.wr _ _ (by decide) (by cases up <;> simp only [inlineCore, schOff, bufOff, bufSlot] <;> omega_using [hi])
+        (by simp only [schOff, bufOff, bufSlot]; omega_using [hi]))) fun v ⟨vK, vk, vF⟩ => ?_
+  obtain K' : Keep [.t0, .t2, .t4, .t1, .t2, .t0, .t4, .t1, .t2, .t3] s v := K.trans vk
+  obtain nk : ∀ r ∈ kept, r ∉ [Reg.t0, .t2, .t4, .t1, .t2, .t0, .t4, .t1, .t2, .t3] := by decide
+  refine ⟨⟨by rw [vK, scheduleAt_copy tc, hkk], hfit⟩, by rw [show sb = .s4 from rfl, K'.gpr (by decide)]; exact hB',
+    fun r hr => K'.gpr (nk r hr), (tf.trans (vF.sub fun r hr => ?_)).sub fun r hr => ?_, K'.2.1, K'.2.2⟩
+  · simp only [List.mem_singleton] at hr; subst hr
+    exact ⟨_, List.mem_singleton_self _, Offset.sub_base _ (by decide)⟩
+  · simp only [List.mem_singleton] at hr; subst hr
+    exact ⟨_, List.mem_singleton_self _, copy_sub up B⟩
 
 /-- The registers the core writes. -/
 def cryptRegs : List Reg := [.a1, .a2, .a3, .a4, .a5, .a6, .a7, .t0, .t1, .t2, .t3, .t4, .t5, .t6]
@@ -193,9 +205,9 @@ theorem blkAddr_eq (up : Bool) (B : Addr) : blkAddr (inlineCore up) B 0 = B + Bi
   simp only [blkAddr, slotA, inlineCore, bufSlot, Nat.mul_zero, BitVec.add_zero]
 
 theorem crypt_wp (up : Bool) {s : State} {B : Addr} {ws : List Region} {k : Schedule}
-    (hB : s.gpr sb = B) (hS : ScrIn s B (inlineCore up).total) (hR : Ready s B ws k) :
+    (hB : s.gpr sb = B) (hS : ScrIn s B (inlineCore up).total) (hR : Ready up s B ws k) :
     WP isa (inlineCore up).crypt s fun s' => s'.gpr sb = B ∧ (∀ r ∈ kept, s'.gpr r = s.gpr r) ∧
-      Ready s' B ws k ∧ Frame [coreRegion (inlineCore up) B] s.mem s'.mem ∧
+      Ready up s' B ws k ∧ Frame [coreRegion (inlineCore up) B] s.mem s'.mem ∧
       (∀ j < (inlineCore up).G, Spec.Aes.bytesAt s'.mem (blkAddr (inlineCore up) B j) (4 * (inlineCore up).bw) =
         dirCipher up k (Spec.Aes.bytesAt s.mem (blkAddr (inlineCore up) B j) (4 * (inlineCore up).bw))) ∧
       s'.rd = s.rd ∧ s'.wr = s.wr := by
@@ -207,7 +219,7 @@ theorem crypt_wp (up : Bool) {s : State} {B : Addr} {ws : List Region} {k : Sche
     hS.low _ _ (by cases up <;> decide)
   obtain blkR : InRegions (s.rd ++ s.wr) (B + BitVec.ofNat 64 48) 8 :=
     let ⟨r, hr, hc⟩ := blkW; ⟨r, List.mem_append_right _ hr, hc⟩
-  show WP isa (modeCrypt up) s _
+  show WP isa modeCrypt s _
   unfold modeCrypt
   apply WP.seq
   refine WP.mono (WP.keep [.a7, .a1, .a2] (Q := fun t => t.gpr .a7 = B + BitVec.ofNat 64 schOff ∧
@@ -234,11 +246,11 @@ theorem crypt_wp (up : Bool) {s : State} {B : Addr} {ws : List Region} {k : Sche
       simp only [schOff, bufOff, bufSlot]
       omega_using [hal]
   apply WP.seq
-  refine WP.mono (cipherCall_run E up) fun u₂₀ ⟨c₂₀, k₂, m₂₀⟩ => ?_
+  refine WP.mono (cipherCall_run E) fun u₂₀ ⟨c₂₀, k₂, m₂₀⟩ => ?_
   -- `ra` back.
   refine RISCV64.Steps.wp_mv (d := .ra) (n := .a2) fun u₂ w => ?_
   obtain c₂ : (lo (u₂.gpr .a3), lo (u₂.gpr .a4)) =
-      feistel (scheduleAt u₁.mem (u₁.gpr .a7)) (ord up) (lo (u₁.gpr .a3)) (lo (u₁.gpr .a4)) := by
+      feistel (scheduleAt u₁.mem (u₁.gpr .a7)) (ord true) (lo (u₁.gpr .a3)) (lo (u₁.gpr .a4)) := by
     rw [w.other _ (by decide), w.other _ (by decide)]; exact c₂₀
   obtain m₂ : u₂.mem = u₁.mem := w.mem.trans m₂₀
   obtain K₂ : Keep cryptRegs s u₂ := ⟨fun r hr => by
@@ -257,7 +269,7 @@ theorem crypt_wp (up : Bool) {s : State} {B : Addr} {ws : List Region} {k : Sche
   obtain dB : Region.Disjoint ⟨B + BitVec.ofNat 64 schOff, 4168⟩ ⟨B + BitVec.ofNat 64 48, 8⟩ := by
     have := copy_blk up B
     simpa [blkRegion, slotA, inlineCore, bufSlot] using this
-  obtain hK : scheduleAt u₃.mem (B + BitVec.ofNat 64 schOff) = k := by
+  obtain hK : scheduleAt u₃.mem (B + BitVec.ofNat 64 schOff) = keyFor up k := by
     rw [scheduleAt_eq_of_frame _ F₃ fun r hr => by simp only [List.mem_singleton] at hr; subst hr; exact dB, hk]
   refine ⟨by rw [show sb = .s4 from rfl, K₃.gpr (by decide)]; exact hB', fun r hr => K₃.gpr (nk r hr),
     ⟨hK, hfit⟩, F₃.sub fun r hr => ?_, fun j hj => ?_, K₃.2.1, K₃.2.2⟩
@@ -268,7 +280,7 @@ theorem crypt_wp (up : Bool) {s : State} {B : Addr} {ws : List Region} {k : Sche
     obtain e2 := congrArg Prod.snd c₂
     simp only at e1 e2
     rw [blkAddr_eq, show 4 * (inlineCore up).bw = 8 from rfl, bytesAt_eq, m₃, stored_block, e1, e2, l₁, h₁, m₁, am,
-      k₁.gpr (show Reg.a7 ∉ [Reg.a3, .a4, .t4] by decide), a7, hk, ← blockOut_eq, dirCipher_bytes]
+      k₁.gpr (show Reg.a7 ∉ [Reg.a3, .a4, .t4] by decide), a7, hk, ← blockOut_eq, blockOut_keyFor, dirCipher_bytes]
     cases up <;> rfl
 
 /-- Blowfish's core in the direction `up` meets what the modes need. -/
@@ -276,7 +288,7 @@ def inlineCoreSpec (up : Bool) : CoreSpec (inlineCore up) where
   Key := Schedule
   cipher := dirCipher up
   KeyArgs := KeyArgs
-  Ready := Ready
+  Ready := Ready up
   cipher_len k b := dirCipher_len up k b
   layout := inlineLayout up
   keyArgs_congr h e r w _ f := keyArgs_congr h e.a0 r w f
@@ -286,9 +298,9 @@ def inlineCoreSpec (up : Bool) : CoreSpec (inlineCore up) where
 
 /-! ## Two blocks a step -/
 
-/-- The schedule's copy for two blocks in the frame at `B` is `k`. -/
-def Ready2 (s : State) (B : Addr) (_ws : List Region) (k : Schedule) : Prop :=
-  scheduleAt s.mem (B + BitVec.ofNat 64 schOff2) = k ∧ B.toNat + 8 * 540 ≤ 2 ^ 64
+/-- The schedule's copy for two blocks in the frame at `B` is `keyFor up k`. -/
+def Ready2 (up : Bool) (s : State) (B : Addr) (_ws : List Region) (k : Schedule) : Prop :=
+  scheduleAt s.mem (B + BitVec.ofNat 64 schOff2) = keyFor up k ∧ B.toNat + 8 * 540 ≤ 2 ^ 64
 
 theorem copy2_sub (up : Bool) (B : Addr) :
     Region.Sub ⟨B + BitVec.ofNat 64 schOff2, 4168⟩ (coreRegion (inlineCore2 up) B) :=
@@ -300,9 +312,9 @@ theorem copy2_blk (up : Bool) (B : Addr) :
     (by cases up <;> simp only [inlineCore2, bufSlot] <;> omega_using [])
 
 theorem ready2_frame (up : Bool) {s s' : State} {B : Addr} {ws : List Region} {k : Schedule}
-    {rs : List Region} (h : Ready2 s B ws k) (hf : Frame rs s.mem s'.mem)
+    {rs : List Region} (h : Ready2 up s B ws k) (hf : Frame rs s.mem s'.mem)
     (hc : ∀ r ∈ rs, Region.Disjoint (coreRegion (inlineCore2 up) B) r ∨ Region.Sub r (blkRegion (inlineCore2 up) B)) :
-    Ready2 s' B ws k := by
+    Ready2 up s' B ws k := by
   obtain ⟨hk, hfit⟩ := h
   refine ⟨?_, hfit⟩
   rw [scheduleAt_eq_of_frame _ hf fun r hr => ?_, hk]
@@ -317,14 +329,14 @@ theorem inlineLayout2 (up : Bool) : Layout (inlineCore2 up) :=
 theorem prepare2_wp (up : Bool) {s : State} {B : Addr} {rs : List Region} {k : Schedule}
     (hB : s.gpr sb = B) (hS : ScrIn s B (inlineCore2 up).total) (hm : (⟨B, 8 * (inlineCore2 up).total⟩ : Region) ∈ rs)
     (hk : KeyArgs s rs k) :
-    WP isa (inlineCore2 up).prepare s fun s' => Ready2 s' B rs k ∧ s'.gpr sb = B ∧
+    WP isa (inlineCore2 up).prepare s fun s' => Ready2 up s' B rs k ∧ s'.gpr sb = B ∧
       (∀ r ∈ kept, s'.gpr r = s.gpr r) ∧ Frame [coreRegion (inlineCore2 up) B] s.mem s'.mem ∧
       s'.rd = s.rd ∧ s'.wr = s.wr := by
   have hfit : B.toNat + 8 * 540 ≤ 2 ^ 64 := hS.fit
   have hB' : s.gpr .s4 = B := hB
   obtain ⟨hkk, hin, hd⟩ := hk
   obtain dK : (keyR s).Disjoint ⟨B, 8 * 540⟩ := hd _ hm
-  show WP isa modePrepare2 s _
+  show WP isa (modePrepare2 up) s _
   unfold modePrepare2
   apply WP.seq
   refine WP.mono (WP.keep [.t0, .t2, .t4] (Q := fun t => t.gpr .t0 = B + BitVec.ofNat 64 schOff2 ∧
@@ -332,6 +344,7 @@ theorem prepare2_wp (up : Bool) {s : State} {B : Addr} {rs : List Region} {k : S
     unfold li4168
     brun [hB', shl_4168, schOff2, bufOff, bufSlot, sb]
     all_goals rfl) (by decide) rfl) fun a ⟨⟨a0, a2, a4, am⟩, ak⟩ => ?_
+  apply WP.seq
   refine WP.mono (copyLoop_ok (tmp := .t1) (src := .t2) (dst := .t0) (cnt := .t4) (by decide) (by decide)
     (by decide) (by decide) (by decide) (by decide) a (N := 4168) (by decide) (by decide) a4
     (fun i hi => by
@@ -351,11 +364,21 @@ theorem prepare2_wp (up : Bool) {s : State} {B : Addr} {rs : List Region} {k : S
   rw [a0, a2, am] at tc
   rw [a0, am] at tf
   obtain K : Keep [.t0, .t2, .t4, .t1, .t2, .t0, .t4] s t := ak.trans tk
-  obtain nk : ∀ r ∈ kept, r ∉ [Reg.t0, .t2, .t4, .t1, .t2, .t0, .t4] := by decide
-  refine ⟨⟨by rw [scheduleAt_copy tc, hkk], hfit⟩, by rw [show sb = .s4 from rfl, K.gpr (by decide)]; exact hB',
-    fun r hr => K.gpr (nk r hr), tf.sub fun r hr => ?_, K.2.1, K.2.2⟩
-  simp only [List.mem_singleton] at hr; subst hr
-  exact ⟨_, List.mem_singleton_self _, copy2_sub up B⟩
+  obtain t4' : t.gpr .s4 = B := by rw [K.gpr (by decide)]; exact hB'
+  -- The copy's P-array reversed, if decrypting.
+  refine WP.mono (revP_run t up (b := .s4) (o := schOff2) (S := B + BitVec.ofNat 64 schOff2) (by decide)
+    (by rw [t4']) (al_add (by have := hS.al; omega_using [this]) (by decide) (by decide)) (fun i hi => by
+      rw [K.2.2, Offset.add_add]
+      exact hS.wr _ _ (by decide) (by cases up <;> simp only [inlineCore2, schOff2, bufOff, bufSlot] <;> omega_using [hi])
+        (by simp only [schOff2, bufOff, bufSlot]; omega_using [hi]))) fun v ⟨vK, vk, vF⟩ => ?_
+  obtain K' : Keep [.t0, .t2, .t4, .t1, .t2, .t0, .t4, .t1, .t2, .t3] s v := K.trans vk
+  obtain nk : ∀ r ∈ kept, r ∉ [Reg.t0, .t2, .t4, .t1, .t2, .t0, .t4, .t1, .t2, .t3] := by decide
+  refine ⟨⟨by rw [vK, scheduleAt_copy tc, hkk], hfit⟩, by rw [show sb = .s4 from rfl, K'.gpr (by decide)]; exact hB',
+    fun r hr => K'.gpr (nk r hr), (tf.trans (vF.sub fun r hr => ?_)).sub fun r hr => ?_, K'.2.1, K'.2.2⟩
+  · simp only [List.mem_singleton] at hr; subst hr
+    exact ⟨_, List.mem_singleton_self _, Offset.sub_base _ (by decide)⟩
+  · simp only [List.mem_singleton] at hr; subst hr
+    exact ⟨_, List.mem_singleton_self _, copy2_sub up B⟩
 
 theorem crypt2_save_eq : (([.addi sch sb schOff2, .addi ptr sb bufOff] : List Instr) ++ slotBase ++
     saved2.map (fun (r, d) => Instr.store .d r rowPtr d) ++ park2) =
@@ -386,9 +409,9 @@ theorem blkAddr2_eq (up : Bool) (B : Addr) (j : Nat) :
   rw [Offset.add_add]
 
 theorem crypt2_wp (up : Bool) {s : State} {B : Addr} {ws : List Region} {k : Schedule}
-    (hB : s.gpr sb = B) (hS : ScrIn s B (inlineCore2 up).total) (hR : Ready2 s B ws k) :
+    (hB : s.gpr sb = B) (hS : ScrIn s B (inlineCore2 up).total) (hR : Ready2 up s B ws k) :
     WP isa (inlineCore2 up).crypt s fun s' => s'.gpr sb = B ∧ (∀ r ∈ kept, s'.gpr r = s.gpr r) ∧
-      Ready2 s' B ws k ∧ Frame [coreRegion (inlineCore2 up) B] s.mem s'.mem ∧
+      Ready2 up s' B ws k ∧ Frame [coreRegion (inlineCore2 up) B] s.mem s'.mem ∧
       (∀ j < (inlineCore2 up).G, Spec.Aes.bytesAt s'.mem (blkAddr (inlineCore2 up) B j) (4 * (inlineCore2 up).bw) =
         dirCipher up k (Spec.Aes.bytesAt s.mem (blkAddr (inlineCore2 up) B j) (4 * (inlineCore2 up).bw))) ∧
       s'.rd = s.rd ∧ s'.wr = s.wr := by
@@ -420,7 +443,7 @@ theorem crypt2_wp (up : Bool) {s : State} {B : Addr} {ws : List Region} {k : Sch
     exact Offset.disjoint _ (.inr (by decide)) (by omega_using []) (by omega_using [])
   obtain dCq : (⟨B + BitVec.ofNat 64 schOff2, 4168⟩ : Region).Disjoint ⟨q, 16⟩ := by
     rw [e64]; exact Offset.disjoint _ (.inr (by decide)) (by omega_using []) (by omega_using [])
-  show WP isa (modeCrypt2 up) s _
+  show WP isa modeCrypt2 s _
   unfold modeCrypt2
   apply WP.seq
   rw [crypt2_save_eq, WP.block_append_iff]
@@ -458,7 +481,7 @@ theorem crypt2_wp (up : Bool) {s : State} {B : Addr} {ws : List Region} {k : Sch
     fun o ho => blockAt_frame fs fun r hr => by
       simp only [List.mem_singleton] at hr; subst hr
       exact (dSq0.sub_right (r₂' := ⟨q + BitVec.ofNat 64 o, 8⟩) (Offset.sub_base _ (by omega_using [ho]))).symm
-  obtain hbk : scheduleAt Ms (B + BitVec.ofNat 64 schOff2) = k := by
+  obtain hbk : scheduleAt Ms (B + BitVec.ofNat 64 schOff2) = keyFor up k := by
     rw [scheduleAt_eq_of_frame _ fs fun r hr => by
       simp only [List.mem_singleton] at hr; subst hr
       have := dSC _ (List.mem_singleton_self _); rw [BitVec.add_zero] at this; exact this.symm, hk]
@@ -486,14 +509,14 @@ theorem crypt2_wp (up : Bool) {s : State} {B : Addr} {ws : List Region} {k : Sch
       simp only [schOff2, bufOff, bufSlot]
       omega_using [hal]
   apply WP.seq
-  refine WP.mono (cipher2Call_run E up) fun u₂₀ ⟨c₂₀, c₂₀', k₂, m₂₀⟩ => ?_
+  refine WP.mono (cipher2Call_run E) fun u₂₀ ⟨c₂₀, c₂₀', k₂, m₂₀⟩ => ?_
   -- The modes' `s3` back first: the stores write `a2`.
   refine RISCV64.Steps.wp_mv (d := .s3) (n := .a2) fun u₂ w => ?_
   obtain c₂ : (lo (u₂.gpr .a3), lo (u₂.gpr .a4)) =
-      feistel (scheduleAt u₁.mem (u₁.gpr .a7)) (ord up) (lo (u₁.gpr .a3)) (lo (u₁.gpr .a4)) := by
+      feistel (scheduleAt u₁.mem (u₁.gpr .a7)) (ord true) (lo (u₁.gpr .a3)) (lo (u₁.gpr .a4)) := by
     rw [w.other _ (by decide), w.other _ (by decide)]; exact c₂₀
   obtain c₂' : (lo (u₂.gpr .s1), lo (u₂.gpr .s2)) =
-      feistel (scheduleAt u₁.mem (u₁.gpr .a7)) (ord up) (lo (u₁.gpr .s1)) (lo (u₁.gpr .s2)) := by
+      feistel (scheduleAt u₁.mem (u₁.gpr .a7)) (ord true) (lo (u₁.gpr .s1)) (lo (u₁.gpr .s2)) := by
     rw [w.other _ (by decide), w.other _ (by decide)]; exact c₂₀'
   obtain m₂ : u₂.mem = u₁.mem := w.mem.trans m₂₀
   obtain K₂ : Keep crypt2Regs s u₂ :=
@@ -563,7 +586,7 @@ theorem crypt2_wp (up : Bool) {s : State} {B : Addr} {ws : List Region} {k : Sch
         · exact v3
         · exact v4.trans hB'.symm
       · exact Kt.gpr (kept_out r hr hm hq)
-  obtain hK4 : scheduleAt u₄.mem (B + BitVec.ofNat 64 schOff2) = k := by
+  obtain hK4 : scheduleAt u₄.mem (B + BitVec.ofNat 64 schOff2) = keyFor up k := by
     rw [mem₄, scheduleAt_eq_of_frame _ f₂ fun r hr => ?_, scheduleAt_eq_of_frame _ f₁ fun r hr => ?_, hbk]
     · simp only [List.mem_singleton] at hr; subst hr
       exact dCq.sub_right (Region.sub_prefix (by decide))
@@ -593,7 +616,7 @@ theorem crypt2_wp (up : Bool) {s : State} {B : Addr} {ws : List Region} {k : Sch
       rw [ea, bytesAt_eq, mem₄, blockAt_frame f₂ fun r hr => by
           simp only [List.mem_singleton] at hr; subst hr
           rw [e8]; exact Offset.disjoint _ (.inl (by decide)) (by omega_using []) (by omega_using []),
-        stored_block, e1, e2, l₁, h₁, m₁, pm, u17, hbk, ← blockOut_eq, h0, dirCipher_bytes]
+        stored_block, e1, e2, l₁, h₁, m₁, pm, u17, hbk, ← blockOut_eq, blockOut_keyFor, h0, dirCipher_bytes]
       cases up <;> rfl
     · have e1 := congrArg Prod.fst c₂'
       obtain e2 := congrArg Prod.snd c₂'
@@ -601,7 +624,7 @@ theorem crypt2_wp (up : Bool) {s : State} {B : Addr} {ws : List Region} {k : Sch
       obtain ea : blkAddr (inlineCore2 up) B 1 = q + 8#64 := by rw [blkAddr2_eq, e8]
       obtain h8 := hbq 8 (by decide)
       rw [show q + BitVec.ofNat 64 8 = q + 8#64 from rfl] at h8
-      rw [ea, bytesAt_eq, mem₄, stored_block, e1, e2, l₁', h₁', m₁, pm, u17, hbk, ← blockOut_eq, h8,
+      rw [ea, bytesAt_eq, mem₄, stored_block, e1, e2, l₁', h₁', m₁, pm, u17, hbk, ← blockOut_eq, blockOut_keyFor, h8,
         dirCipher_bytes]
       cases up <;> rfl
 
@@ -610,7 +633,7 @@ def inlineCoreSpec2 (up : Bool) : CoreSpec (inlineCore2 up) where
   Key := Schedule
   cipher := dirCipher up
   KeyArgs := KeyArgs
-  Ready := Ready2
+  Ready := Ready2 up
   cipher_len k b := dirCipher_len up k b
   layout := inlineLayout2 up
   keyArgs_congr h e r w _ f := keyArgs_congr h e.a0 r w f

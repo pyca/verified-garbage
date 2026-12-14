@@ -28,7 +28,7 @@ beqz t0, 20f
 beqz s3, 22f
 23:
 .base64 "g2IKAiMoWgKDYkoCIypaApMPCn+Tjw9/k48PCiOwHwA="
-call {vg_blowfish_modes_crypt_encrypt}
+call {vg_blowfish_modes_crypt}
 .base64 "kw8Kf5OPD3+Tjw8Kg7APAINCCQCDQxkAogOz4nIAg0MpAMIDs+JyAINDOQDiA7PicgADYwoDs8JiACMAWQCT04IAowB5AJPTAgEjAXkAk9OCAaMBeQCDQkkAg0NZAKIDs+JyAINDaQDCA7PicgCDQ3kA4gOz4nIAA2NKA7PCYgAjAlkAk9OCAKMCeQCT0wIBIwN5AJPTggGjA3kAg0IJAINDGQCiA7PicgCDQykAwgOz4nIAg0M5AOIDs+JyACMgWgKDQkkAg0NZAKIDs+JyAINDaQDCA7PicgCDQ3kA4gOz4nIAIyJaAiEJ/Rk="
 bnez s3, 23b
 22:
@@ -37,7 +37,7 @@ j 21f
 beqz s3, 24f
 25:
 .base64 "g2IKAiMoWgKDYkoCIypaApMPCn+Tjw9/k48PCiOwHwA="
-call {vg_blowfish_modes_crypt_encrypt}
+call {vg_blowfish_modes_crypt}
 .base64 "kw8Kf5OPD3+Tjw8Kg7APAINiCQADYwoDs8JiACMgWQCDYkkAA2NKA7PCYgAjIlkAg2IJACMgWgKDYkkAIyJaAiEJ/Rk="
 bnez s3, 25b
 24:
@@ -62,7 +62,7 @@ bnez t2, 29b
 .p2align 6
 .option pop"#,
         vg_blowfish_modes_prepare = sym super::blowfish::vg_blowfish_modes_prepare::vg_blowfish_modes_prepare,
-        vg_blowfish_modes_crypt_encrypt = sym super::blowfish::vg_blowfish_modes_crypt_encrypt::vg_blowfish_modes_crypt_encrypt,
+        vg_blowfish_modes_crypt = sym super::blowfish::vg_blowfish_modes_crypt::vg_blowfish_modes_crypt,
     )
 }
 
@@ -96,7 +96,7 @@ beqz t0, 22f
 .base64 "g2IKAiMgXgCDYkoCIyJeAIPCDgCDwx4AogOz4nIAg8MuAMIDs+JyAIPDPgDiA7PicgAjIFoCg8JOAIPDXgCiA7PicgCDw24AwgOz4nIAg8N+AOIDs+JyACMiWgIhDqEOfR8="
 bnez t5, 24b
 .base64 "kw8Kf5OPD3+Tjw8QI7AfAA=="
-call {vg_blowfish_modes_crypt2_encrypt}
+call {vg_blowfish_modes_crypt2}
 .base64 "kw8Kf5OPD3+Tjw8Qg7APABMOCgPKjglP"
 25:
 .base64 "g8IOAIPDHgCiA7PicgCDwy4AwgOz4nIAg8M+AOIDs+JyAANjDgCzwmIAI4BeAJPTggCjgH4Ak9MCASOBfgCT04IBo4F+AIPCTgCDw14AogOz4nIAg8NuAMIDs+JyAIPDfgDiA7PicgADY04As8JiACOCXgCT04IAo4J+AJPTAgEjg34Ak9OCAaODfgAhDqEOfR8="
@@ -107,7 +107,7 @@ bnez t0, 23b
 beqz s3, 26f
 27:
 .base64 "g2IKAiMoWgKDYkoCIypaAoNCCQCDQxkAogOz4nIAg0MpAMIDs+JyAINDOQDiA7PicgAjIFoCg0JJAINDWQCiA7PicgCDQ2kAwgOz4nIAg0N5AOIDs+JyACMiWgKTDwp/k48Pf5OPDxAjsB8A"
-call {vg_blowfish_modes_crypt2_encrypt}
+call {vg_blowfish_modes_crypt2}
 .base64 "kw8Kf5OPD3+Tjw8Qg7APAINCCQCDQxkAogOz4nIAg0MpAMIDs+JyAINDOQDiA7PicgADYwoDs8JiACMAWQCT04IAowB5AJPTAgEjAXkAk9OCAaMBeQCDQkkAg0NZAKIDs+JyAINDaQDCA7PicgCDQ3kA4gOz4nIAA2NKA7PCYgAjAlkAk9OCAKMCeQCT0wIBIwN5AJPTggGjA3kAIQn9GQ=="
 bnez s3, 27b
 26:
@@ -121,7 +121,7 @@ beqz t0, 28f
 .base64 "g2IKAiMgXgCDYkoCIyJeAIPiDgAjIFoCg+JOACMiWgIhDqEOfR8="
 bnez t5, 210b
 .base64 "kw8Kf5OPD3+Tjw8QI7AfAA=="
-call {vg_blowfish_modes_crypt2_encrypt}
+call {vg_blowfish_modes_crypt2}
 .base64 "kw8Kf5OPD3+Tjw8Qg7APABMOCgPKjglP"
 211:
 .base64 "g+IOAANjDgCzwmIAI6BeAIPiTgADY04As8JiACOiXgAhDqEOfR8="
@@ -132,7 +132,7 @@ bnez t0, 29b
 beqz s3, 212f
 213:
 .base64 "g2IKAiMoWgKDYkoCIypaAoNiCQAjIFoCg2JJACMiWgKTDwp/k48Pf5OPDxAjsB8A"
-call {vg_blowfish_modes_crypt2_encrypt}
+call {vg_blowfish_modes_crypt2}
 .base64 "kw8Kf5OPD3+Tjw8Qg7APAINiCQADYwoDs8JiACMgWQCDYkkAA2NKA7PCYgAjIlkAIQn9GQ=="
 bnez s3, 213b
 212:
@@ -157,7 +157,7 @@ bnez t2, 217b
 .p2align 6
 .option pop"#,
         vg_blowfish_modes_prepare2 = sym super::blowfish::vg_blowfish_modes_prepare2::vg_blowfish_modes_prepare2,
-        vg_blowfish_modes_crypt2_encrypt = sym super::blowfish::vg_blowfish_modes_crypt2_encrypt::vg_blowfish_modes_crypt2_encrypt,
+        vg_blowfish_modes_crypt2 = sym super::blowfish::vg_blowfish_modes_crypt2::vg_blowfish_modes_crypt2,
     )
 }
 
@@ -186,7 +186,7 @@ beqz t0, 20f
 beqz s3, 22f
 23:
 .base64 "g2IKAiMoWgKDYkoCIypaApMPCn+Tjw9/k48PCiOwHwA="
-call {vg_blowfish_modes_crypt_encrypt}
+call {vg_blowfish_modes_crypt}
 .base64 "kw8Kf5OPD3+Tjw8Kg7APAKFC"
 bltu s3, t0, 24f
 .base64 "g0IJAINDGQCiA7PicgCDQykAwgOz4nIAg0M5AOIDs+JyAANjCgOzwmIAIwBZAJPTggCjAHkAk9MCASMBeQCT04IBowF5AINCSQCDQ1kAogOz4nIAg0NpAMIDs+JyAINDeQDiA7PicgADY0oDs8JiACMCWQCT04IAowJ5AJPTAgEjA3kAk9OCAaMDeQCDQgkAg0MZAKIDs+JyAINDKQDCA7PicgCDQzkA4gOz4nIAIyBaAoNCSQCDQ1kAogOz4nIAg0NpAMIDs+JyAINDeQDiA7PicgAjIloCIQnhGQ=="
@@ -204,7 +204,7 @@ j 21f
 beqz s3, 27f
 28:
 .base64 "g2IKAiMoWgKDYkoCIypaApMPCn+Tjw9/k48PCiOwHwA="
-call {vg_blowfish_modes_crypt_encrypt}
+call {vg_blowfish_modes_crypt}
 .base64 "kw8Kf5OPD3+Tjw8Kg7APAKFC"
 bltu s3, t0, 29f
 .base64 "g2IJAANjCgOzwmIAIyBZAINiSQADY0oDs8JiACMiWQCDYgkAIyBaAoNiSQAjIloCIQnhGQ=="
@@ -238,7 +238,7 @@ bnez t2, 215b
 .p2align 6
 .option pop"#,
         vg_blowfish_modes_prepare = sym super::blowfish::vg_blowfish_modes_prepare::vg_blowfish_modes_prepare,
-        vg_blowfish_modes_crypt_encrypt = sym super::blowfish::vg_blowfish_modes_crypt_encrypt::vg_blowfish_modes_crypt_encrypt,
+        vg_blowfish_modes_crypt = sym super::blowfish::vg_blowfish_modes_crypt::vg_blowfish_modes_crypt,
     )
 }
 
@@ -267,7 +267,7 @@ beqz t0, 20f
 beqz s3, 22f
 23:
 .base64 "g2IKAiMoWgKDYkoCIypaApMPCn+Tjw9/k48PCiOwHwA="
-call {vg_blowfish_modes_crypt_encrypt}
+call {vg_blowfish_modes_crypt}
 .base64 "kw8Kf5OPD3+Tjw8Kg7APAKFC"
 bltu s3, t0, 24f
 .base64 "g0IJAINDGQCiA7PicgCDQykAwgOz4nIAg0M5AOIDs+JyACMgWgKDQkkAg0NZAKIDs+JyAINDaQDCA7PicgCDQ3kA4gOz4nIAIyJaAoNCCQCDQxkAogOz4nIAg0MpAMIDs+JyAINDOQDiA7PicgADYwoDs8JiACMAWQCT04IAowB5AJPTAgEjAXkAk9OCAaMBeQCDQkkAg0NZAKIDs+JyAINDaQDCA7PicgCDQ3kA4gOz4nIAA2NKA7PCYgAjAlkAk9OCAKMCeQCT0wIBIwN5AJPTggGjA3kAIQnhGQ=="
@@ -285,7 +285,7 @@ j 21f
 beqz s3, 27f
 28:
 .base64 "g2IKAiMoWgKDYkoCIypaApMPCn+Tjw9/k48PCiOwHwA="
-call {vg_blowfish_modes_crypt_encrypt}
+call {vg_blowfish_modes_crypt}
 .base64 "kw8Kf5OPD3+Tjw8Kg7APAKFC"
 bltu s3, t0, 29f
 .base64 "g2IJACMgWgKDYkkAIyJaAoNiCQADYwoDs8JiACMgWQCDYkkAA2NKA7PCYgAjIlkAIQnhGQ=="
@@ -319,6 +319,6 @@ bnez t2, 215b
 .p2align 6
 .option pop"#,
         vg_blowfish_modes_prepare = sym super::blowfish::vg_blowfish_modes_prepare::vg_blowfish_modes_prepare,
-        vg_blowfish_modes_crypt_encrypt = sym super::blowfish::vg_blowfish_modes_crypt_encrypt::vg_blowfish_modes_crypt_encrypt,
+        vg_blowfish_modes_crypt = sym super::blowfish::vg_blowfish_modes_crypt::vg_blowfish_modes_crypt,
     )
 }

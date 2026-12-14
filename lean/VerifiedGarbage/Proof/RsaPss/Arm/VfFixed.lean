@@ -505,10 +505,6 @@ theorem tabD_vp {g : RsaOaep.Arm.OHash} {f : MdFns} {fg : Impl.RsaOaep.Arm.Fns} 
     VP F (.block (.ldr r r 24 :: rest)) G :=
   tabW_vp h (by decide) cert hF (fun σ s hs => (Q.ht σ (hF σ s hs).2.1.htabT).m6) wp
 
-/-- The class of the hash function of index `i`, as `byClass` chooses it:
-the index of its class's representative in `ofIdx`. -/
-def clsOf (i : Nat) : Nat := if i = 0 then 0 else if i = 1 then 1 else if i < 4 then 3 else 5
-
 /-- `byClass`: the code of the class of `h`'s hash function, from the table's
 index. The stage before it must not depend on the registers or flags. -/
 theorem byClass_vp {g : RsaOaep.Arm.OHash} {f : MdFns} {fg : Impl.RsaOaep.Arm.Fns} {dn : String} {P : EP}
@@ -592,45 +588,6 @@ theorem byClass_vp {g : RsaOaep.Arm.OHash} {f : MdFns} {fg : Impl.RsaOaep.Arm.Fn
         unfold clsOf; rw [ite_eq_right (by omega_arith), ite_eq_right (by omega_arith), ite_eq_right (by omega_arith)]
       rw [e] at hb
       exact hb.mono (fun σ s ⟨⟨⟨⟨hs, _⟩, _⟩, _⟩, _⟩ => hs) fun _ _ h' => h'
-
-theorem relCT_assoc_r {P Q : State → State → Prop} {a b c d : Prog isa}
-    (h : RelCT isa P (.seq a (.seq (.seq b c) d)) Q) : RelCT isa P (.seq a (.seq b (.seq c d))) Q := by
-  intro s₁ s₂ t₁ t₂ s₁' s₂' hp e₁ e₂
-  cases e₁ with
-  | seq a₁ e₁ =>
-    cases e₁ with
-    | seq b₁ e₁ =>
-      cases e₁ with
-      | seq c₁ d₁ =>
-        cases e₂ with
-        | seq a₂ e₂ =>
-          cases e₂ with
-          | seq b₂ e₂ =>
-            cases e₂ with
-            | seq c₂ d₂ =>
-              obtain ⟨ht, hq⟩ := h _ _ _ _ _ _ hp (.seq a₁ (.seq (.seq b₁ c₁) d₁)) (.seq a₂ (.seq (.seq b₂ c₂) d₂))
-              simp only [List.append_assoc] at ht
-              exact ⟨ht, hq⟩
-
-/-- A piece of three, then `d`. -/
-theorem VP.seq3 {F G H : State → State → Prop} {a b c d : Prog isa} (h : VP F (.seq a (.seq b c)) G)
-    (k : VP G d H) : VP F (.seq a (.seq b (.seq c d))) H :=
-  have h' := VP.assoc (h.seq k)
-  ⟨fun σ s hs => WP.seq (WP.mono (WP.seq_iff.mp (h'.wp σ s hs)) fun _ q => VG.WP.assoc q), relCT_assoc_r h'.ct⟩
-
-/-- A class's code is its members' when it depends only on what they share. -/
-theorem ofIdx_cls {β : Type} (b : Sh → β) (h2 : b (ofIdx 3) = b (ofIdx 2)) (h4 : b (ofIdx 5) = b (ofIdx 4))
-    (h6 : b (ofIdx 5) = b (ofIdx 6)) (h7 : b (ofIdx 5) = b (ofIdx 7)) {i : Nat} (hi : i < 8) :
-    b (ofIdx (clsOf i)) = b (ofIdx i) :=
-  match i, hi with
-  | 0, _ => rfl
-  | 1, _ => rfl
-  | 2, _ => h2
-  | 3, _ => rfl
-  | 4, _ => h4
-  | 5, _ => rfl
-  | 6, _ => h6
-  | 7, _ => h7
 
 /-- After `verifyChk`, before the digest length's load. -/
 abbrev C0h (P : EP) (σ s : State) : Prop :=

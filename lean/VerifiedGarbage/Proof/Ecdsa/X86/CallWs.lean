@@ -93,6 +93,24 @@ theorem callEntry_ws {s : State} {base : Addr} {dd e : Nat} (hs : Scr s base siz
         rwa [VG.X86.Taint.sub_setWidth (by omega_using [hesp, hsp24])] at this)⟩,
     by omega_using [hesp, hsp24], fr, U₀, s20, s4⟩
 
+/-- The state a call leaves, from 4 bytes of stack below `esp` apart from
+the working space: memory changed only past the working space's byte 8192. -/
+theorem callEntry_unch {s : State} {base : Addr}
+    (hws : Region.Disjoint (below (s.gpr .esp) 4) ⟨base, size⟩) (h4 : 4 ≤ (s.gpr .esp).toNat) :
+    Unch base [Mont.outW] s.mem s.callEntry.mem := by
+  obtain e4 : (s.gpr .esp - 4 : BitVec 32) = s.gpr .esp - BitVec.ofNat 32 4 := rfl
+  obtain fr : Frame [below (s.gpr .esp) 4] s.mem s.callEntry.mem :=
+    Frame.writeW (Frame.refl _ _) (List.mem_singleton_self _) _
+      (by rw [e4]; exact below_top (k := 4) (Nat.le_refl _) h4 (Nat.le_refl _))
+  exact fun x hx => fr x fun r hr hcx => by
+    rw [List.mem_singleton.mp hr] at hcx
+    have hx' := hx Mont.outW (List.mem_singleton_self _)
+    have hlt : ofs base x < size := by
+      have := (x - base).isLt
+      have e : size = 8192 := rfl
+      simp only [ofs] at hx' ⊢; omega_using [hx', this, e]
+    exact hws x hcx (by simp only [Region.Contains]; simp only [ofs] at hlt; omega_using [hlt])
+
 /-- A call of code that keeps the registers but `powClob` and uses 20 bytes
 of stack: it returns, with `esp` where it was and the other registers as the
 code leaves them, in the state `Q` takes. -/
@@ -117,6 +135,36 @@ theorem WP.callWs {name : String} {body : Prog isa} {s : State} {base : Addr} {d
       rcases List.mem_append.mp hr with hr | hr
       · exact (hst r hr).sub_left s4
       · rw [List.mem_singleton.mp hr, State.callEntry_esp, e4]; exact ret_below_disjoint hsp24
+    rw [fu.readW hc4 hd4 (by decide), State.callEntry_mem, Mem.readW_writeW_self32]
+  · by_cases he : r = .esp
+    · subst he; exact RegUpd.gpr_setReg_self _ _ _
+    · rw [RegUpd.gpr_setReg_of_ne _ _ he, K.1 r hr, State.callEntry_gpr _ he]
+
+/-- A call of code that keeps the registers but `powClob` and uses no stack
+of its own: as `WP.callWs`, from 4 bytes of stack below `esp` apart from
+the writable regions, for its return address. -/
+theorem WP.callLeaf {name : String} {body : Prog isa} {s : State}
+    (hst : ∀ r ∈ s.wr, Region.Disjoint (below (s.gpr .esp) 4) r)
+    (hsp4 : 4 ≤ (s.gpr .esp).toNat) (hsp : NoSp body) (h0 : stackUse body = 0) {Q : State → Prop}
+    (h : WP isa body s.callEntry fun u => Keeps powClob s.callEntry u ∧ Q (u.setReg .esp (s.gpr .esp))) :
+    WP isa (.call name body) s fun s' => Keeps powClob s s' ∧ Q s' := by
+  obtain e4 : (s.gpr .esp - 4 : BitVec 32) = s.gpr .esp - BitVec.ofNat 32 4 := rfl
+  refine WP.callBody (WP.mono (WP.withFrame (n := 0) hsp (Nat.le_of_eq h0) (Nat.zero_le _) h) fun u ⟨⟨K, q⟩, fu⟩ => ?_)
+  obtain huesp : u.gpr .esp = s.gpr .esp - 4 := by
+    rw [K.1 .esp (by decide), State.callEntry_esp]
+  refine ⟨huesp, ?_, ⟨fun r hr => ?_, by rw [RegUpd.rd_setReg, K.2.1]; rfl,
+    by rw [RegUpd.wr_setReg, K.2.2]; rfl⟩, q⟩
+  · obtain hc4 : (below (s.gpr .esp) 4).Contains ((s.gpr .esp - 4).setWidth 64) (32 / 8) := by
+      rw [e4]; exact below_top (k := 4) (Nat.le_refl _) hsp4 (by decide)
+    obtain hd4 : ∀ r ∈ s.callEntry.wr ++ [below (s.callEntry.gpr .esp) 0],
+        (below (s.gpr .esp) 4).Disjoint r := fun r hr => by
+      rw [State.callEntry_wr] at hr
+      rcases List.mem_append.mp hr with hr | hr
+      · exact hst r hr
+      · rw [List.mem_singleton.mp hr]
+        intro a _ h
+        simp only [Region.Contains] at h
+        omega_using [h]
     rw [fu.readW hc4 hd4 (by decide), State.callEntry_mem, Mem.readW_writeW_self32]
   · by_cases he : r = .esp
     · subst he; exact RegUpd.gpr_setReg_self _ _ _

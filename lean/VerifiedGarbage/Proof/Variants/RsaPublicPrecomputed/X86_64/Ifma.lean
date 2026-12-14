@@ -72,7 +72,7 @@ open VG.X86_64 VG.Proof.Bignum VG.Proof.Bignum.X86_64 VG.Proof.Rsa.X86_64
 /-- The code: the multiplications and the conversions of the vector code and the ADX exponentiation are calls. -/
 def code : Prog isa := Impl.Rsa.X86_64.PubIfma.checked
   (Impl.Bignum.X86_64.MontFn.call "vg_rsa_mont_mul_adx" Impl.Bignum.X86_64.MontFn.mulAdx)
-  Impl.Rsa.X86_64.PubIfma.ammCall Impl.Rsa.X86_64.PubIfma.to52Call
+  Impl.Rsa.X86_64.PubIfma.ammCall Impl.Rsa.X86_64.CrtIfma.to52Call
 
 theorem inlined : code.inline = Impl.Rsa.X86_64.PubIfma.checked Mont.fnAdx.mm := by
   unfold code; kernel_rfl

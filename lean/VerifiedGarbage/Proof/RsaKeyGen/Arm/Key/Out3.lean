@@ -326,7 +326,7 @@ abbrev S3 (P : KP) (E : State → Prop) : State → State → Prop :=
 section
 variable {P : KP}
 
-theorem gcdUV_vp [VG.Proof.Rsa.Arm.Keys.InvLaw] {E : State → Prop} : VP (S2 P E) gcdUV
+theorem gcdUV_vp [VG.Proof.Rsa.Arm.Keys.InvLaw] {um : Bool} {E : State → Prop} : VP (S2 P E) (gcdUV um)
     (St P E (fun σ => upd (AH P σ (8 * P.K)) aG (gv P σ)) (aG :: LH) (fun _ _ => 0) []) := by
   simp only [gcdUV, List.cons_append, List.nil_append]
   refine VP.seq (VP.block_append (St.pbitOf bitVe_taint (by simp) (by decide))
@@ -382,7 +382,7 @@ theorem gv_pos [VG.Proof.Rsa.Arm.Keys.InvLaw] (P : KP) (σ : State) : 0 < gv P �
     exact Nat.gcd_pos_of_pos_right _ (by omega_using [h])
 
 /-- `L = lcm(p − 1, q − 1)`. -/
-theorem lcm_vp [VG.Proof.Rsa.Arm.Keys.InvLaw] {E : State → Prop} : VP (S1 P E) lcmPart (S3 P E) := by
+theorem lcm_vp [VG.Proof.Rsa.Arm.Keys.InvLaw] {um : Bool} {E : State → Prop} : VP (S1 P E) (lcmPart um) (S3 P E) := by
   simp only [lcmPart, seqs]
   refine VP.seq halving_vp (VP.seq gcdUV_vp (VP.seq (St.pcopy lF_taint (by decide) (by simp) (by decide)) ?_))
   refine (St.pdivBy dvG_taint hdrL_taint (by decide) (by simp) (by simp) (by decide) fun σ _ => ?_).mono
@@ -541,7 +541,8 @@ variable {P : KP}
 /-- `e` odd, at least 3. -/
 abbrev EOdd (P : KP) (E : State → Prop) (σ : State) : Prop := E σ ∧ P.e ≠ 0 ∧ P.e ≠ 1 ∧ P.e % 2 = 1
 
-theorem dOdd_vp [VG.Proof.Rsa.Arm.Keys.InvLaw] {E : State → Prop} : VP (SE P (EOdd P E)) dOdd (G4 P (EOdd P E)) := by
+theorem dOdd_vp [VG.Proof.Rsa.Arm.Keys.InvLaw] {um : Bool} {E : State → Prop} :
+    VP (SE P (EOdd P E)) (dOdd um) (G4 P (EOdd P E)) := by
   simp only [dOdd, seqs, List.cons_append, List.nil_append]
   refine VP.seq (St.pinv mE_taint l0_taint (by simp) (by simp) (by simp) (by simp) (by intro j hj; mem_cases <;> decide)
     (by decide) fun σ ⟨_, e0, e1, eo⟩ => ⟨AS3_zero, AS3_one, by rw [AS3_e]; exact eo, by rw [AS3_e]; omega_using [e0, e1]⟩) ?_
@@ -608,7 +609,8 @@ theorem mE_eq (P : KP) (σ : State) :
   unfold mE
   by_cases h3 : lv P σ < 3 <;> by_cases ho : lv P σ % 2 = 1 <;> simp [h3, ho, b2n]
 
-theorem dEven_vp [VG.Proof.Rsa.Arm.Keys.InvLaw] {E : State → Prop} : VP (SE P (EEven P E)) dEven (G4 P (EEven P E)) := by
+theorem dEven_vp [VG.Proof.Rsa.Arm.Keys.InvLaw] {um : Bool} {E : State → Prop} :
+    VP (SE P (EEven P E)) (dEven um) (G4 P (EEven P E)) := by
   simp only [dEven, List.cons_append, List.nil_append]
   refine VP.seq (St.pbitOf bitLo_taint (by simp) (by decide)) ?_
   refine VP.assoc (VP.seq (St.pltS ltL3_taint (by simp) (by simp) (by decide) (by decide) (by decide)) ?_)
@@ -679,7 +681,7 @@ theorem b2n_zero {p : Prop} [Decidable p] {z : Bool} (hz : z = decide (b2n (deci
   cases z <;> simp_all [b2n]
 
 /-- `d` and its flag, by `e`'s case. -/
-theorem dPart_vp [VG.Proof.Rsa.Arm.Keys.InvLaw] {E : State → Prop} : VP (SE P E) dPart (G4 P E) := by
+theorem dPart_vp [VG.Proof.Rsa.Arm.Keys.InvLaw] {um : Bool} {E : State → Prop} : VP (SE P E) (dPart um) (G4 P E) := by
   unfold dPart
   refine VP.seq (St.pisOne isE0_taint (by simp) fun _ _ => by rw [VE_0]; exact b2n_le' _) ?_
   refine VP.ite (fun σ₁ σ₂ s₁ s₂ h₁ h₂ => by rw [isa_eq, isa_eq, h₁.2, h₂.2]) ?_ ?_
@@ -783,7 +785,7 @@ theorem qM_eq (P : KP) (σ : State) :
   unfold qM VG.Proof.RsaKeyGen.qModP
   by_cases h3 : pv P σ < 3 <;> by_cases ho : pv P σ % 2 = 1 <;> simp [h3, ho, b2n]
 
-theorem qinv_vp [VG.Proof.Rsa.Arm.Keys.InvLaw] {E : State → Prop} : VP (G5 P E) qinvPart (KQ P E) := by
+theorem qinv_vp [VG.Proof.Rsa.Arm.Keys.InvLaw] {um : Bool} {E : State → Prop} : VP (G5 P E) (qinvPart um) (KQ P E) := by
   simp only [qinvPart, List.cons_append, List.nil_append]
   refine VP.seq (St.pbitOf bitPo_taint (by simp) (by decide)) ?_
   refine VP.assoc (VP.seq (St.pltS ltP3_taint (by simp) (by simp) (by decide) (by decide) (by decide)) ?_)

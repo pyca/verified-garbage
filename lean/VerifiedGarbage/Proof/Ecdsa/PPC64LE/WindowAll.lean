@@ -15,6 +15,7 @@ import VerifiedGarbage.Proof.Weierstrass.JacDblA
 import VerifiedGarbage.Proof.Weierstrass.PPC64LE.Copy
 import VerifiedGarbage.Proof.Framework.Omega
 import VerifiedGarbage.Proof.Framework.PPC64LE.Exec
+import VerifiedGarbage.Proof.Framework.PPC64LE.CallOf
 import VerifiedGarbage.Proof.Mont.PPC64LE.Step
 import VerifiedGarbage.Proof.Weierstrass.PPC64LE.Pow
 import VerifiedGarbage.Proof.Framework.PPC64LE.Step
@@ -1325,6 +1326,9 @@ structure Kit extends AKit c where
   /-- Whether the table's additions are unrolled (`Cfg.buildU`) rather than a
   loop (`Cfg.buildWith`). -/
   unroll : Bool := false
+  /-- The name of the function the selection of the window's entry is, if it
+  is one (`Cfg.selectCall`), rather than code in the window's. -/
+  selName : Option String := none
 
 /-- Four-bit windows, for at most seven words: sixteen entries, `16 n`
 windows of four doublings. -/
@@ -1348,6 +1352,7 @@ def Kit.w4 (A : AKit c) (n7 : c.n ≤ 7) : Kit c where
   quad_ok := quad4_ok A
   nibP := Cfg.nibble c
   nib_ok := nibble_ok (n_le A.ok) (nw := Cfg.windows c) (by show 4 * (16 * c.n) ≤ 64 * c.n; omega_using [])
+  selName := some (Cfg.selectName c)
 
 /-- Three-bit windows: eight entries, `nw` windows of three doublings, of
 bits within the table of bits. -/
@@ -1381,10 +1386,16 @@ def Kit.buildP (K : Kit c) : Prog isa :=
 /-- Entry `k_j` to `D`: the window's bits, then the entries scanned. -/
 def Kit.selP (K : Kit c) : List Instr := K.nibP ++ (List.range K.E).flatMap (Cfg.scanEntry c)
 
+/-- The selection: `selP`, called as the function `selName` if it is one. -/
+def Kit.selProg (K : Kit c) : Prog isa :=
+  match K.selName with
+  | none => .block K.selP
+  | some n => .call n (.block K.selP)
+
 /-- One window: `r31 -= 1`, `R = 2^wb R`, the entry `D` of the window's
 bits, and `R = R + D` (through `T`). -/
 def Kit.stepP (K : Kit c) : Prog isa :=
-  .seq (.block [decCounter]) (.seq K.quadP (.seq (.block K.selP) (.seq
+  .seq (.block [decCounter]) (.seq K.quadP (.seq K.selProg (.seq
     (fprog c.SP (K.addF (Cfg.slots c K.bs) (Cfg.rPt c) (Cfg.dPt c) (Cfg.tPt c)))
     (.block (Cfg.copyPt c (Cfg.rPt c) (Cfg.tPt c))))))
 
@@ -1862,8 +1873,8 @@ theorem build_ok (K : Kit c) (hL : Law c.C) {base : Addr} {Q : Point c.C} {s : S
 
 /-! ## The windows -/
 
-/-- The window's entry `[k_j]Q` to `D`. -/
-theorem select_ok (K : Kit c) {s : State} {base : Addr} (hw : WsReg s base) {k j : Nat} (hj : j < K.nw)
+/-- The window's entry `[k_j]Q` to `D`, by `selP`. -/
+theorem selBlock_ok (K : Kit c) {s : State} {base : Addr} (hw : WsReg s base) {k j : Nat} (hj : j < K.nw)
     (h31 : s.gpr .r31 = BitVec.ofNat 64 j) (ht : Bits c base s k)
     {Q : Point c.C} (hT : TabTo c base s Q (K.E - 1)) :
     WP isa (.block K.selP) s fun s' =>
@@ -1878,6 +1889,24 @@ theorem select_ok (K : Kit c) {s : State} {base : Addr} (hw : WsReg s base) {k j
   obtain pe := hT ((k >>> (K.wb * j)) % K.E) (by omega_using [ha])
   rw [m₁] at v₂
   exact pe.move (v₂ ha 0 (by decide)) (v₂ ha 1 (by decide)) (v₂ ha 2 (by decide))
+
+/-- The window's entry `[k_j]Q` to `D`, by the selection, called or not: a
+call changes `linkRegs` too, and the link register. -/
+theorem select_ok (K : Kit c) {s : State} {base : Addr} (hw : WsReg s base) {k j : Nat} (hj : j < K.nw)
+    (h31 : s.gpr .r31 = BitVec.ofNat 64 j) (ht : Bits c base s k)
+    {Q : Point c.C} (hT : TabTo c base s Q (K.E - 1)) :
+    WP isa K.selProg s fun s' =>
+      PtOk c base s' (Cfg.dPt c) (mul ((k >>> (K.wb * j)) % K.E) Q) ∧
+        Rk [.r0, .r4, .r5, .r9, .r10, .r11, .r12] s s' ∧ Unch base [(σ[17], 24 * c.n)] s.mem s'.mem := by
+  unfold Kit.selProg
+  cases K.selName with
+  | none => exact WP.mono (selBlock_ok K hw hj h31 ht hT) fun _ ⟨p, k, u⟩ => ⟨p, k.rk, u⟩
+  | some n =>
+    obtain ke : Rk [.r0, .r11, .r12] s s.callEntry :=
+      ⟨fun r hr => State.callEntry_gpr s hr, rfl, rfl, rfl⟩
+    exact WP.callOf (WP.mono (selBlock_ok K (hw.of_rk ke) hj (by rw [ke.gpr _ (by decide)]; exact h31) ht
+      (hT.of_eq (E := K.E) (fun _ _ _ => rfl) (by have := K.E_ge; omega_using [this])))
+      fun _ ⟨p, k, u⟩ => ⟨k.lr, p, (ke.mono).trans k.rk, u⟩)
 
 /-- What the windows read and keep, from `s₀`. -/
 structure WFix (K : Kit c) (base : Addr) (s₀ : State) (Q : Point c.C) (k : Nat) : Prop where
@@ -1945,7 +1974,7 @@ theorem step_ok (K : Kit c) (hL : Law c.C) {base : Addr} {s₀ : State} {Q : Poi
   -- The entry.
   refine WP.seq (WP.mono (select_ok K hw₂ (j := j - 1) (by omega_using [hj, hj1])
     (by rw [K₂.gpr _ (by decide)]; exact c₁) hB₂ hT₂) fun s₃ ⟨pE, k₃, U₃⟩ => ?_)
-  obtain hw₃ := hw₂.of_kp k₃
+  obtain hw₃ := hw₂.of_rk k₃
   obtain pR₃ : PtOk c base s₃ (Cfg.rPt c) (K.dq (mul (k >>> (K.wb * j)) Q)) :=
     pR₂.of_eq (U₃.wordsVal (by wk_dec) (by wk_dec)) (U₃.wordsVal (by wk_dec) (by wk_dec))
       (U₃.wordsVal (by wk_dec) (by wk_dec))
@@ -1964,7 +1993,7 @@ theorem step_ok (K : Kit c) (hL : Law c.C) {base : Addr} {s₀ : State} {Q : Poi
     (by wk_dec) (by wk_dec)) fun s₅ ⟨x₅, y₅, z₅, k₅, U₅⟩ => ?_
   refine ⟨hw₄.of_kp k₅, ?_, ?_, ?_, ?_⟩
   · rw [k₅.gpr _ (by decide), K₄.gpr _ (by decide), k₃.gpr _ (by decide), K₂.gpr _ (by decide), c₁]
-  · exact ((((hI.keep.trans (rk_of_kp k₁)).trans (rk_mono K₂)).trans (rk_of_kp k₃)).trans (rk_mono K₄)).trans
+  · exact ((((hI.keep.trans (rk_of_kp k₁)).trans (rk_mono K₂)).trans (rk_mono k₃)).trans (rk_mono K₄)).trans
       (rk_of_kp k₅)
   · have U₁ : Unch base [] s.mem s₁.mem := fun x _ => by rw [m₁]
     exact (((((hI.unch.trans U₁).trans U₂).trans U₃).trans U₄).trans U₅).cover (by wk_dec)

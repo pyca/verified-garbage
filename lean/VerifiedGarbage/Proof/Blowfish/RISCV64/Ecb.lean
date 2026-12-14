@@ -6,6 +6,7 @@ public import VerifiedGarbage.Proof.Framework.RISCV64.Spill
 public import VerifiedGarbage.Proof.Framework.WriteBytes
 import VerifiedGarbage.Proof.Blowfish.Blocks
 import VerifiedGarbage.Proof.Blowfish.Schedule
+import VerifiedGarbage.Proof.Blowfish.F
 import VerifiedGarbage.Proof.Framework.Offset
 import VerifiedGarbage.Proof.Framework.AddrArith
 public import VerifiedGarbage.Proof.Framework.RISCV64.ByteLoad
@@ -431,14 +432,14 @@ private theorem keep_callEntry2 (s : State) : Keep linkRegs s s.callEntry :=
   ⟨fun _ hr => State.callEntry_gpr s hr, rfl, rfl⟩
 
 /-- A call of the two-block function (`cipher2Call`). -/
-theorem cipher2Call_run {s : State} (E : LookEnv s) (up : Bool) :
-    WP isa (cipher2Call up) s fun t =>
+theorem cipher2Call_run {s : State} (E : LookEnv s) :
+    WP isa cipher2Call s fun t =>
       (lo (t.gpr .a3), lo (t.gpr .a4)) =
-        feistel (scheduleAt s.mem (s.gpr .a7)) (ord up) (lo (s.gpr .a3)) (lo (s.gpr .a4)) ∧
+        feistel (scheduleAt s.mem (s.gpr .a7)) (ord true) (lo (s.gpr .a3)) (lo (s.gpr .a4)) ∧
       (lo (t.gpr .s1), lo (t.gpr .s2)) =
-        feistel (scheduleAt s.mem (s.gpr .a7)) (ord up) (lo (s.gpr .s1)) (lo (s.gpr .s2)) ∧
+        feistel (scheduleAt s.mem (s.gpr .a7)) (ord true) (lo (s.gpr .s1)) (lo (s.gpr .s2)) ∧
       Keep cRegs2C s t ∧ t.mem = s.mem := by
-  obtain ⟨tr, t, et, ht, ht2, hk, hm⟩ := cipher2_run (E.keep (keep_callEntry2 s) (by decide)) up
+  obtain ⟨tr, t, et, ht, ht2, hk, hm⟩ := cipher2_run (E.keep (keep_callEntry2 s) (by decide)) true
   have hret : isa.ret s.callEntry t = some t := by
     simp only [isa, RISCV64.ret]; exact ite_eq_left (hk.gpr (r := .ra) (by decide))
   have g : ∀ r, r ∉ linkRegs → s.callEntry.gpr r = s.gpr r := fun r hr => State.callEntry_gpr s hr
@@ -597,10 +598,10 @@ structure EInv (S D : Addr) (n : Nat) (up : Bool) (s₀ : State) (k : Nat) (u : 
   rest : ∀ b, k ≤ b → b < n → blockAt u.mem (wAt D b) = blockAt s₀.mem (wAt D b)
   frame : Frame [⟨D, 8 * n⟩] s₀.mem u.mem
 
-theorem ecb_step {S D : Addr} {n : Nat} {up : Bool} {s₀ : State} (L : LoopEnv S D n s₀) {k : Nat}
-    (hk : k < n) {u : State} (I : EInv S D n up s₀ k u) :
-    WP isa (.seq (.block loadBlock) (.seq (cipherCall up) (.block storeBlock))) u
-      (fun u' => EInv S D n up s₀ (k + 1) u' ∧ u'.gpr .a2 = BitVec.ofNat 64 (n - (k + 1))) := by
+theorem ecb_step {S D : Addr} {n : Nat} {s₀ : State} (L : LoopEnv S D n s₀) {k : Nat}
+    (hk : k < n) {u : State} (I : EInv S D n true s₀ k u) :
+    WP isa (.seq (.block loadBlock) (.seq cipherCall (.block storeBlock))) u
+      (fun u' => EInv S D n true s₀ (k + 1) u' ∧ u'.gpr .a2 = BitVec.ofNat 64 (n - (k + 1))) := by
   have fit := L.fit
   obtain hrd : u.rd ++ u.wr = s₀.rd ++ s₀.wr := by rw [I.keep.2.1, I.keep.2.2]
   obtain dR : (⟨D, 8 * n⟩ : Region) ∈ u.wr := by rw [I.keep.2.2]; exact L.data
@@ -622,7 +623,7 @@ theorem ecb_step {S D : Addr} {n : Nat} {up : Bool} {s₀ : State} (L : LoopEnv 
     · rw [Ku₁.gpr (by decide), L.a7, Ku₁.2.1, Ku₁.2.2]
       exact L.key8 o ha ho
   apply WP.seq
-  refine WP.mono (cipherCall_run E up) fun u₂ ⟨c₂, k₂, m₂⟩ => ?_
+  refine WP.mono (cipherCall_run E) fun u₂ ⟨c₂, k₂, m₂⟩ => ?_
   obtain Ku₂ : Keep loopRegs s₀ u₂ := (Ku₁.trans k₂).mono (by decide)
   obtain wr₂ : u₂.wr = u.wr := by rw [k₂.2.2, k₁.2.2]
   obtain p₂ : u₂.gpr .a1 = wAt D k := by rw [k₂.gpr (by decide), k₁.gpr (by decide), I.ptr]
@@ -787,13 +788,13 @@ theorem pairsLeft_run (u : State) {k : Nat} (hk : k < 2 ^ 64) (h : u.gpr .a2 = B
   brun [h, e]
 
 /-- The body of the pairs' loop. -/
-abbrev pairBody (up : Bool) : Prog isa :=
-  .seq (.block loadBlock2) (.seq (cipher2Call up) (.block (storeBlock2 ++ [pairsLeft])))
+abbrev pairBody : Prog isa :=
+  .seq (.block loadBlock2) (.seq cipher2Call (.block (storeBlock2 ++ [pairsLeft])))
 
-theorem pair_step {S D : Addr} {n : Nat} {up : Bool} {s₀ : State} (L : LoopEnv S D n s₀) {k : Nat}
-    (hk : k + 2 ≤ n) {u : State} (I : EInv S D n up s₀ k u) :
-    WP isa (pairBody up) u
-      (fun u' => EInv S D n up s₀ (k + 2) u' ∧ u'.gpr .t1 = BitVec.ofNat 64 ((n - (k + 2)) / 2)) := by
+theorem pair_step {S D : Addr} {n : Nat} {s₀ : State} (L : LoopEnv S D n s₀) {k : Nat}
+    (hk : k + 2 ≤ n) {u : State} (I : EInv S D n true s₀ k u) :
+    WP isa pairBody u
+      (fun u' => EInv S D n true s₀ (k + 2) u' ∧ u'.gpr .t1 = BitVec.ofNat 64 ((n - (k + 2)) / 2)) := by
   have fit := L.fit
   obtain hrd : u.rd ++ u.wr = s₀.rd ++ s₀.wr := by rw [I.keep.2.1, I.keep.2.2]
   obtain dR : (⟨D, 8 * n⟩ : Region) ∈ u.wr := by rw [I.keep.2.2]; exact L.data
@@ -817,7 +818,7 @@ theorem pair_step {S D : Addr} {n : Nat} {up : Bool} {s₀ : State} (L : LoopEnv
     · rw [Ku₁.gpr (by decide), L.a7, Ku₁.2.1, Ku₁.2.2]
       exact L.key8 o ha ho
   apply WP.seq
-  refine WP.mono (cipher2Call_run E up) fun u₂ ⟨c₂, c₂', k₂, m₂⟩ => ?_
+  refine WP.mono (cipher2Call_run E) fun u₂ ⟨c₂, c₂', k₂, m₂⟩ => ?_
   obtain Ku₂ : Keep loopRegs s₀ u₂ := (Ku₁.trans k₂).mono (by decide)
   obtain wr₂ : u₂.wr = u.wr := by rw [k₂.2.2, k₁.2.2]
   obtain p₂ : u₂.gpr .a1 = wAt D k := by rw [k₂.gpr (by decide), k₁.gpr (by decide), I.ptr]
@@ -876,10 +877,10 @@ theorem pair_step {S D : Addr} {n : Nat} {up : Bool} {s₀ : State} (L : LoopEnv
     · simp only [List.mem_singleton] at hr; subst hr; exact ⟨_, List.mem_cons_self, subK'⟩
 
 /-- The pairs, while two blocks are left. -/
-theorem pairs_run {S D : Addr} {n : Nat} {up : Bool} {s₀ : State} (L : LoopEnv S D n s₀)
-    {u : State} (I : EInv S D n up s₀ 0 u) (h1 : u.gpr .t1 = BitVec.ofNat 64 (n / 2)) :
-    WP isa (.ite (.zero .t1) (.block []) (.loop (pairBody up) (.nonzero .t1))) u
-      (fun v => ∃ k, n - k < 2 ∧ EInv S D n up s₀ k v) := by
+theorem pairs_run {S D : Addr} {n : Nat} {s₀ : State} (L : LoopEnv S D n s₀)
+    {u : State} (I : EInv S D n true s₀ 0 u) (h1 : u.gpr .t1 = BitVec.ofNat 64 (n / 2)) :
+    WP isa (.ite (.zero .t1) (.block []) (.loop pairBody (.nonzero .t1))) u
+      (fun v => ∃ k, n - k < 2 ∧ EInv S D n true s₀ k v) := by
   obtain hn64 : n < 2 ^ 64 := by have := L.fit; omega_using [this]
   refine WP.ite (u.gpr .t1 == 0) (by rw [Steps.eval_zero]) (fun hz => WP.block_nil ⟨0, ?_, I⟩) (fun hz => ?_)
   · rw [h1, Steps.ofNat_beq_zero (by omega_using [hn64])] at hz
@@ -887,8 +888,8 @@ theorem pairs_run {S D : Addr} {n : Nat} {up : Bool} {s₀ : State} (L : LoopEnv
     omega_using [this]
   rw [h1, Steps.ofNat_beq_zero (by omega_using [hn64])] at hz
   obtain hz' := of_decide_eq_false hz
-  refine WP.loop (M := isa) (Q := fun v => ∃ k, n - k < 2 ∧ EInv S D n up s₀ k v)
-    (fun m v => ∃ k, k + 2 ≤ n ∧ m = (n - k) / 2 ∧ EInv S D n up s₀ k v) ?_ (n / 2) u
+  refine WP.loop (M := isa) (Q := fun v => ∃ k, n - k < 2 ∧ EInv S D n true s₀ k v)
+    (fun m v => ∃ k, k + 2 ≤ n ∧ m = (n - k) / 2 ∧ EInv S D n true s₀ k v) ?_ (n / 2) u
     ⟨0, by omega_using [hz'], by omega_using [], I⟩
   intro m v ⟨k, hk, hm, J⟩
   refine WP.mono (pair_step L hk J) fun v' ⟨J', hz⟩ => ?_
@@ -900,10 +901,10 @@ theorem pairs_run {S D : Addr} {n : Nat} {up : Bool} {s₀ : State} (L : LoopEnv
     exact ⟨by simp [e], (n - (k + 2)) / 2, by omega_using [hk, hm], k + 2, by omega_using [e], rfl, J'⟩
 
 /-- The last block, if one is left. -/
-theorem last_run {S D : Addr} {n : Nat} {up : Bool} {s₀ : State} (L : LoopEnv S D n s₀) {k : Nat}
-    (hk : n - k < 2) {u : State} (I : EInv S D n up s₀ k u) :
-    WP isa (.ite (.zero cnt) (.block []) (.seq (.block loadBlock) (.seq (cipherCall up) (.block storeBlock)))) u
-      (EInv S D n up s₀ n) := by
+theorem last_run {S D : Addr} {n : Nat} {s₀ : State} (L : LoopEnv S D n s₀) {k : Nat}
+    (hk : n - k < 2) {u : State} (I : EInv S D n true s₀ k u) :
+    WP isa (.ite (.zero cnt) (.block []) (.seq (.block loadBlock) (.seq cipherCall (.block storeBlock)))) u
+      (EInv S D n true s₀ n) := by
   obtain hn64 : n < 2 ^ 64 := by have := L.fit; omega_using [this]
   refine WP.ite (u.gpr .a2 == 0) (by rw [cnt, Steps.eval_zero]) (fun hz => WP.block_nil ?_) (fun hz => ?_)
   · rw [I.cnt, Steps.ofNat_beq_zero (by omega_using [hk])] at hz
@@ -914,6 +915,192 @@ theorem last_run {S D : Addr} {n : Nat} {up : Bool} {s₀ : State} (L : LoopEnv 
     have := of_decide_eq_false hz
     obtain e : k + 1 = n := by have := I.le; omega_arith
     exact WP.mono (ecb_step L (by omega_using [this]) I) fun v ⟨J, _⟩ => e ▸ J
+
+/-! ## Decryption's P-array
+
+Decryption is encryption under the schedule with its P-array reversed
+(`feistel_keyFor`), which `revP` makes in place: its first nine words
+exchanged with its last nine (`revP_run`). -/
+
+/-- `K` with its first `n` P-array entries exchanged with its last `n`. -/
+def partRev (n : Nat) (K : Schedule) : Schedule :=
+  Vector.ofFn fun i => if i.val < 18 ∧ (i.val < n ∨ 17 - n < i.val) then K.getD (17 - i.val) 0 else K[i]
+
+/-- The schedule the block functions, which encrypt, run under to encrypt
+(`up`) or decrypt under `K`. -/
+def keyFor (up : Bool) (K : Schedule) : Schedule := if up then K else partRev 9 K
+
+theorem getD_eq_get (K : Schedule) {i : Nat} (h : i < 1042) : K.getD i 0 = K[i] := by
+  simp [Vector.getD, Array.getD, h]
+
+theorem getD_partRev_of_ge (n : Nat) (K : Schedule) {i : Nat} (hi : 18 ≤ i) :
+    (partRev n K).getD i 0 = K.getD i 0 := by
+  by_cases h : i < 1042
+  · rw [partRev, getD_ofFn _ h, ite_eq_right (fun hc => absurd hc.1 (show ¬ i < 18 by omega_using [hi])),
+      getD_eq_get _ h]
+    rfl
+  · simp [Vector.getD, Array.getD, h]
+
+theorem pEntry_partRev (K : Schedule) {i : Nat} (hi : i < 18) : pEntry (partRev 9 K) i = pEntry K (17 - i) := by
+  rw [pEntry, partRev, getD_ofFn _ (by omega_using [hi]), ite_eq_left ⟨hi, by omega_using [hi]⟩, pEntry]
+
+theorem f_partRev (n : Nat) (K : Schedule) (x : Word) : Spec.Blowfish.f (partRev n K) x = Spec.Blowfish.f K x := by
+  have hs : ∀ j, ∀ y : Byte, sEntry (partRev n K) j y = sEntry K j y := fun j y =>
+    getD_partRev_of_ge n K (by omega_using [])
+  simp only [Spec.Blowfish.f, hs]
+
+theorem iter_partRev (K : Schedule) {m : Nat} (hm : m ≤ 16) (st : Word × Word) :
+    iter (partRev 9 K) id m st = iter K (17 - ·) m st := by
+  induction m with
+  | zero => simp only [iter, List.range_zero, List.foldl_nil]
+  | succ m ih =>
+    rw [iter_succ, iter_succ, ih (by omega_using [hm]), roundStep, roundStep, id_eq,
+      pEntry_partRev K (show m < 18 by omega_using [hm]), f_partRev]
+
+/-- Encryption under `keyFor up K` is encryption (`up`) or decryption under `K`. -/
+theorem feistel_keyFor (up : Bool) (K : Schedule) (xL xR : Word) :
+    feistel (keyFor up K) (ord true) xL xR = feistel K (ord up) xL xR := by
+  cases up
+  · rw [keyFor, ite_eq_right Bool.false_ne_true, feistel_eq, feistel_eq]
+    have e1 : ord true = id := rfl
+    have e2 : ord false = (17 - ·) := rfl
+    rw [e1, e2, iter_partRev K (Nat.le_refl 16), id, id, pEntry_partRev K (show 16 < 18 by decide),
+      pEntry_partRev K (show 17 < 18 by decide)]
+  · rfl
+
+theorem blockOut_keyFor (up : Bool) (K : Schedule) (b : Block) : blockOut (keyFor up K) true b = blockOut K up b := by
+  rw [blockOut_eq, blockOut_eq, feistel_keyFor]
+
+/-- Words `k` and `17 - k` of the P-array at `t1` exchanged. -/
+theorem swapP_run (u : State) {P : Addr} {k : Nat} (hk : k < 9) (hp : u.gpr .t1 = P) (hal : P.toNat % 4 = 0)
+    (hw : ∀ i < 18, InRegions u.wr (P + BitVec.ofNat 64 (4 * i)) 4) :
+    WP isa (.block (swapP k)) u fun t =>
+      t.mem = (u.mem.writeW (P + BitVec.ofNat 64 (4 * k)) (u.mem.readW (P + BitVec.ofNat 64 (4 * (17 - k))) 32)).writeW
+        (P + BitVec.ofNat 64 (4 * (17 - k))) (u.mem.readW (P + BitVec.ofNat 64 (4 * k)) 32) ∧
+      Keep [.t2, .t3] u t := by
+  have ha : (P + BitVec.ofNat 64 (4 * k)).toNat % 4 = 0 := al_add hal (by omega_using []) (by omega_using [hk])
+  have hb : (P + BitVec.ofNat 64 (4 * (17 - k))).toNat % 4 = 0 := al_add hal (by omega_using []) (by omega_using [hk])
+  have wa := hw k (by omega_using [hk])
+  have wb := hw (17 - k) (by omega_using [hk])
+  have rd : ∀ {a : Addr}, InRegions u.wr a 4 → InRegions (u.rd ++ u.wr) a 4 := fun ⟨r, hr, hc⟩ =>
+    ⟨r, List.mem_append_right _ hr, hc⟩
+  unfold swapP
+  refine RISCV64.Steps.wp_lwu (by omega_using [hk]) (by rw [hp]) ha (rd wa) fun u₁ U₁ => ?_
+  refine RISCV64.Steps.wp_lwu (by omega_using [hk]) (by rw [U₁.other _ (by decide), hp])
+    hb (by rw [U₁.rd, U₁.wr]; exact rd wb) fun u₂ U₂ => ?_
+  refine RISCV64.Steps.wp_sw (by omega_using [hk]) (by rw [U₂.other _ (by decide), U₁.other _ (by decide), hp])
+    ha (by rw [U₂.wr, U₁.wr]; exact wa) fun u₃ U₃ => ?_
+  refine RISCV64.Steps.wp_sw (by omega_using [hk])
+    (by rw [U₃.gpr, U₂.other _ (by decide), U₁.other _ (by decide), hp])
+    hb (by rw [U₃.wr, U₂.wr, U₁.wr]; exact wb) fun u₄ U₄ => WP.block_nil ?_
+  refine ⟨?_, fun r hr => ?_, by rw [U₄.rd, U₃.rd, U₂.rd, U₁.rd], by rw [U₄.wr, U₃.wr, U₂.wr, U₁.wr]⟩
+  · rw [U₄.mem, U₃.mem, U₃.gpr, U₂.gpr, U₂.mem, U₁.mem, U₂.other _ (by decide), U₁.gpr,
+      BitVec.setWidth_setWidth_of_le _ (by decide), BitVec.setWidth_setWidth_of_le _ (by decide),
+      BitVec.setWidth_eq, BitVec.setWidth_eq]
+  · simp only [List.mem_cons, List.not_mem_nil, or_false, not_or] at hr
+    rw [U₄.gpr, U₃.gpr, U₂.other _ hr.2, U₁.other _ hr.1]
+
+theorem partRev_get (n : Nat) (K : Schedule) {i : Nat} (hi : i < 1042) :
+    (partRev n K)[i] = if i < 18 ∧ (i < n ∨ 17 - n < i) then K.getD (17 - i) 0 else K.getD i 0 := by
+  simp only [partRev, Vector.getElem_ofFn, getD_eq_get _ hi]
+  rfl
+
+theorem partRev_zero (K : Schedule) : partRev 0 K = K := by
+  apply Vector.ext; intro i hi
+  rw [partRev_get _ _ hi, ite_eq_right (fun h => by omega_using [h.1, h.2]), getD_eq_get _ hi]
+
+/-- One more pair of entries exchanged. -/
+theorem partRev_swap (K : Schedule) {k : Nat} (hk : k < 9) :
+    ((partRev k K).set k (pEntry (partRev k K) (17 - k)) (by omega_using [hk])).set (17 - k)
+      (pEntry (partRev k K) k) (by omega_using [hk]) = partRev (k + 1) K := by
+  apply Vector.ext; intro i hi
+  rw [pEntry, pEntry, getD_eq_get _ (by omega_using [hk]), getD_eq_get _ (by omega_using [hk]),
+    partRev_get _ _ (by omega_using [hk]), partRev_get _ _ (by omega_using [hk]), partRev_get _ _ hi]
+  simp only [Vector.getElem_set]
+  by_cases h1 : 17 - k = i
+  · rw [ite_eq_left h1, ite_eq_right (fun h => by omega_using [h.2, hk]), ite_eq_left (by omega_using [hk, h1])]
+    congr 1; omega_using [hk, h1]
+  · rw [ite_eq_right h1]
+    by_cases h2 : k = i
+    · rw [ite_eq_left h2, ite_eq_right (fun h => by omega_using [h.2, hk]), ite_eq_left (by omega_using [hk, h2])]
+      congr 1; omega_using [hk, h2]
+    · rw [ite_eq_right h2, partRev_get _ _ hi]
+      by_cases h3 : i < 18 ∧ (i < k ∨ 17 - k < i)
+      · rw [ite_eq_left h3, ite_eq_left (by omega_using [h3.1, h3.2])]
+      · rw [ite_eq_right h3, ite_eq_right (by omega_using [h1, h2, h3])]
+
+/-- A swap's memory, as schedules: the entries exchanged. -/
+theorem scheduleAt_swap (m : Mem) (S : Addr) {k n : Nat} (hk : k = n) (hn : n < 9) (K : Schedule)
+    (hK : scheduleAt m S = partRev n K) :
+    scheduleAt ((m.writeW (S + BitVec.ofNat 64 4096 + BitVec.ofNat 64 (4 * k))
+        (m.readW (S + BitVec.ofNat 64 4096 + BitVec.ofNat 64 (4 * (17 - k))) 32)).writeW
+        (S + BitVec.ofNat 64 4096 + BitVec.ofNat 64 (4 * (17 - k)))
+        (m.readW (S + BitVec.ofNat 64 4096 + BitVec.ofNat 64 (4 * k)) 32)) S = partRev (n + 1) K := by
+  subst hk
+  rw [Offset.add_add, Offset.add_add, scheduleAt_writeW_P _ _ (by omega_using [hn]),
+    scheduleAt_writeW_P _ _ (by omega_using [hn]), ← pEntry_read _ _ (by omega_using [hn]),
+    ← pEntry_read _ _ (by omega_using [hn]), hK, partRev_swap K hn]
+
+/-- The P-array of the schedule at `S` reversed, if decrypting. -/
+theorem revP_run (u : State) (up : Bool) {b : Reg} {o : Nat} {S : Addr} (ho : o + 2 < 2048)
+    (hS : u.gpr b + BitVec.ofNat 64 o = S) (hal : S.toNat % 4 = 0)
+    (hw : ∀ i < 18, InRegions u.wr (S + BitVec.ofNat 64 (4096 + 4 * i)) 4) :
+    WP isa (.block (revP up b o)) u fun t =>
+      scheduleAt t.mem S = keyFor up (scheduleAt u.mem S) ∧ Keep [.t1, .t2, .t3] u t ∧
+        Frame [⟨S + BitVec.ofNat 64 4096, 72⟩] u.mem t.mem := by
+  cases up
+  · simp only [revP, keyFor, Bool.false_eq_true, ite_false]
+    rw [WP.block_append_iff]
+    have hP : (S + BitVec.ofNat 64 4096).toNat % 4 = 0 := al_add hal (by decide) (by decide)
+    refine RISCV64.Steps.wp_addi (by decide) fun a₁ A₁ => ?_
+    refine RISCV64.Steps.wp_addi (by decide) fun a₂ A₂ => ?_
+    refine RISCV64.Steps.wp_addi (show o + pOff - 4094 < 2048 by simp only [pOff]; omega_using [ho])
+      fun a A₃ => WP.block_nil ?_
+    have a1 : a.gpr .t1 = S + BitVec.ofNat 64 4096 := by
+      rw [A₃.gpr, A₂.gpr, A₁.gpr, ← hS, Offset.add_add _ 2047 2047, Offset.add_add _ (2047 + 2047),
+        Offset.add_add _ o 4096]
+      exact congrArg (fun z => u.gpr b + BitVec.ofNat 64 z) (by simp only [pOff]; omega_using [ho])
+    have am : a.mem = u.mem := by rw [A₃.mem, A₂.mem, A₁.mem]
+    have ak : Keep [.t1] u a := ⟨fun r hr => by
+        have hr' : r ≠ .t1 := fun h => hr (h ▸ List.mem_singleton_self _)
+        rw [A₃.other _ hr', A₂.other _ hr', A₁.other _ hr'],
+      by rw [A₃.rd, A₂.rd, A₁.rd], by rw [A₃.wr, A₂.wr, A₁.wr]⟩
+    have inv : ∀ n ≤ 9, ∀ v : State, v.gpr .t1 = S + BitVec.ofNat 64 4096 → v.wr = u.wr →
+        scheduleAt v.mem S = partRev (9 - n) (scheduleAt u.mem S) →
+        Frame [⟨S + BitVec.ofNat 64 4096, 72⟩] u.mem v.mem →
+        WP isa (.block ((List.range' (9 - n) n).flatMap swapP)) v fun t =>
+          scheduleAt t.mem S = partRev 9 (scheduleAt u.mem S) ∧ Keep [.t2, .t3] v t ∧
+            Frame [⟨S + BitVec.ofNat 64 4096, 72⟩] u.mem t.mem := by
+      intro n
+      induction n with
+      | zero =>
+        intro _ v _ _ hK hF
+        exact WP.block_nil ⟨by rw [hK], Keep.refl _ _, hF⟩
+      | succ n ih =>
+        intro hn v v1 vw hK hF
+        rw [List.range'_succ, List.flatMap_cons, WP.block_append_iff]
+        have hw' : ∀ i < 18, InRegions v.wr (S + BitVec.ofNat 64 4096 + BitVec.ofNat 64 (4 * i)) 4 := fun i hi => by
+          rw [vw, Offset.add_add]; exact hw i hi
+        refine WP.mono (swapP_run v (k := 9 - (n + 1)) (by omega_using [hn]) v1 hP hw')
+          fun w ⟨wm, wk⟩ => ?_
+        have hw2 : scheduleAt w.mem S = partRev (9 - n) (scheduleAt u.mem S) := by
+          rw [wm, show 9 - n = 9 - (n + 1) + 1 by omega_using [hn]]
+          exact scheduleAt_swap _ _ rfl (by omega_using [hn]) _ hK
+        have hfw : Frame [⟨S + BitVec.ofNat 64 4096, 72⟩] v.mem w.mem := by
+          rw [wm]
+          exact ((Frame.refl _ _).writeW (List.mem_singleton_self _) _
+            (Offset.contains_base _ (by omega_using [hn]) (by omega_using [hn]))).writeW
+            (List.mem_singleton_self _) _ (Offset.contains_base _ (by omega_using [hn]) (by omega_using [hn]))
+        rw [show 9 - (n + 1) + 1 = 9 - n by omega_using [hn]]
+        refine WP.mono (ih (by omega_using [hn]) w (by rw [wk.gpr (by decide), v1]) (by rw [wk.2.2, vw]) hw2
+          (hF.trans hfw)) fun t ⟨tK, tk, tF⟩ => ⟨tK, (wk.trans tk).mono (by decide), tF⟩
+    have h9 := inv 9 (Nat.le_refl 9) a a1 (by rw [ak.2.2]) (by rw [am, Nat.sub_self, partRev_zero])
+      (by rw [am]; exact Frame.refl _ _)
+    rw [Nat.sub_self] at h9
+    rw [List.range_eq_range']
+    refine WP.mono h9 fun t ⟨tK, tk, tF⟩ => ⟨tK, (ak.trans tk).mono (by decide), tF⟩
+  · simp only [revP, keyFor, ite_true]
+    exact WP.block_nil ⟨rfl, Keep.refl _ _, Frame.refl _ _⟩
 
 /-! ## The frame holding the schedule -/
 
@@ -982,19 +1169,32 @@ theorem main_wp (up : Bool) {s : State} (h : MainPre s) (hn : 0 < (s.gpr .a2).to
       intro x hx hy
       obtain hx' : (x - (s.sp - BitVec.ofNat 64 4176)).toNat < 4176 := by rw [← frameBase_eq]; omega
       exact sep_of_disjoint h.stackKey x hx' hy))
-    fun c ⟨cc, cf, ck⟩ => ?_
+    fun c₁ ⟨cc, cf₁, ck⟩ => ?_
   rw [a0, ag .a0 (by decide), am] at cc
-  rw [a0, am] at cf
-  obtain cg : ∀ r, r ∉ [Reg.t1, .a0, .t0, .t4] → r ∉ [Reg.a7, .t0, .t4] → c.gpr r = s.gpr r :=
-    fun r h1 h2 => (ck.gpr h1).trans (ag r h2)
-  obtain c7 : c.gpr .a7 = (frameBase s) := (ck.gpr (by decide)).trans a7
-  obtain cwr : c.wr = (inner s).wr := ck.2.2.trans awr
+  rw [a0, am] at cf₁
+  obtain c₁7 : c₁.gpr .a7 = (frameBase s) := (ck.gpr (by decide)).trans a7
+  obtain c₁wr : c₁.wr = (inner s).wr := ck.2.2.trans awr
+  -- The copy's P-array reversed, if decrypting.
+  apply WP.seq
+  rw [WP.block_append_iff]
+  refine WP.mono (revP_run c₁ up (b := .a7) (o := 0) (S := frameBase s) (by decide)
+    (by rw [c₁7]; exact BitVec.add_zero _) (by omega) (fun i hi => by
+      rw [c₁wr]; exact frame_in s (by omega) (by omega))) fun c ⟨rK, rk, rF⟩ => ?_
+  obtain cg : ∀ r, r ∉ [Reg.t1, .a0, .t0, .t4, .t1, .t2, .t3] → r ∉ [Reg.a7, .t0, .t4] → c.gpr r = s.gpr r :=
+    fun r h1 h2 => ((ck.trans rk).gpr h1).trans (ag r h2)
+  obtain c7 : c.gpr .a7 = (frameBase s) := (rk.gpr (by decide)).trans c₁7
+  obtain cwr : c.wr = (inner s).wr := rk.2.2.trans c₁wr
+  obtain cf : Frame [⟨frameBase s, 4168⟩] s.mem c.mem :=
+    cf₁.trans (rF.sub fun r hr => by
+      simp only [List.mem_singleton] at hr; subst hr
+      exact ⟨_, List.mem_singleton_self _, Offset.sub_base _ (by decide)⟩)
   obtain hdata : ∀ b < n, blockAt c.mem (wAt D b) = blockAt s.mem (wAt D b) := fun b hb =>
     blockAt_frame cf fun r hr => by
       simp only [List.mem_singleton] at hr; subst hr
       exact ((h.stackData.sub_left (r₁' := ⟨(frameBase s), 4168⟩) (by rw [hF]; exact Region.sub_prefix (by decide))).sub_right
         (r₂' := ⟨wAt D b, 8⟩) (Offset.sub_base _ (by omega))).symm
-  obtain hK : scheduleAt c.mem (frameBase s) = scheduleAt s.mem (s.gpr .a0) := scheduleAt_copy cc
+  obtain hK : scheduleAt c.mem (frameBase s) = keyFor up (scheduleAt s.mem (s.gpr .a0)) := by
+    rw [rK, scheduleAt_copy cc]
   -- The blocks.
   obtain L : LoopEnv (frameBase s) D n c := by
     refine ⟨c7, by omega, by omega, fun o ha ho => ?_, fun o ha ho => ?_, ?_, ?_, fit⟩
@@ -1004,12 +1204,11 @@ theorem main_wp (up : Bool) {s : State} (h : MainPre s) (hn : 0 < (s.gpr .a2).to
       exact ⟨r, List.mem_append_right _ (by rw [cwr]; exact hr), hc⟩
     · rw [cwr, inner_wr]; simp only [List.mem_cons]; exact .inr (.inr (.inr h.wr))
     · rw [hF]; exact h.stackData.sub_left (Region.sub_prefix (by decide))
-  obtain I0 : EInv (frameBase s) D n up c 0 c :=
+  obtain I0 : EInv (frameBase s) D n true c 0 c :=
     ⟨by omega, by rw [cg .a1 (by decide) (by decide)]; simp [wAt, D],
       by rw [cg .a2 (by decide) (by decide)]; simp [n], Keep.refl _ _,
       fun b hb => absurd hb (by omega), fun _ _ _ => rfl, Frame.refl _ _⟩
   obtain hn64 : n < 2 ^ 64 := by omega
-  apply WP.seq
   -- `ra` to `a0` while the block functions are called.
   refine RISCV64.Steps.wp_mv (d := .a0) (n := .ra) fun c₀ u₀ => ?_
   obtain k₀ : Keep [.a0] c c₀ := ⟨fun r hr => u₀.other r (by simpa using hr), u₀.rd, u₀.wr⟩
@@ -1025,7 +1224,7 @@ theorem main_wp (up : Bool) {s : State} (h : MainPre s) (hn : 0 < (s.gpr .a2).to
     · rw [keep_reads ck']; exact L.key
     · rw [keep_reads ck']; exact L.key8
     · rw [ck'.2.2]; exact L.data
-  obtain I0' : EInv (frameBase s) D n up c' 0 c' :=
+  obtain I0' : EInv (frameBase s) D n true c' 0 c' :=
     ⟨by omega, by rw [ck'.gpr (by decide)]; exact I0.ptr, by rw [ck'.gpr (by decide)]; exact I0.cnt,
       Keep.refl _ _, fun b hb => absurd hb (by omega), fun _ _ _ => rfl, Frame.refl _ _⟩
   apply WP.seq
@@ -1060,7 +1259,7 @@ theorem main_wp (up : Bool) {s : State} (h : MainPre s) (hn : 0 < (s.gpr .a2).to
         simp only [List.mem_singleton] at hr; subst hr
         exact ((h.stackData.sub_left (r₁' := ⟨(frameBase s), 8 * 522⟩) (by rw [hF]; exact Region.sub_prefix (by decide))).sub_right
           (r₂' := ⟨wAt D b, 8⟩) (Offset.sub_base _ (by omega))).symm,
-      em, E.done b hb, cm, hK, hdata b hb]
+      em, E.done b hb, cm, hK, blockOut_keyFor, hdata b hb]
   · rw [f0, fm] at tf
     rw [← cm] at cf
     show Frame _ s.mem m

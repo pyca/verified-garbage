@@ -373,17 +373,14 @@ theorem peer_bytes (m : Mem) (p : Addr) (L : Nat) :
   rfl
 
 theorem exchange_eq' (c : Cfg) : Impl.Ecdh.X86.Cfg.exchange c =
-    .seq (.seq (.block (c.setupWith Args.ecdh))
-      (.seq (bits (c.sl K) (bitsAt c.n 0) (8 * c.n)) (.seq (bits (c.sl EXPP) (bitsAt c.n 1) (8 * c.n))
-      (.seq (bits (c.sl EXPN) (bitsAt c.n 2) (8 * c.n)) (.block [])))))
-    (.seq (.block (Impl.Ecdh.X86.Cfg.peer c)) (.seq (Impl.Ecdh.X86.Cfg.validate c)
-    (.seq (c.ecdhMul PX PY) (.seq c.pPow
-      (Impl.Ecdh.X86.Cfg.middle c))))) :=
+    .seq (c.prepareWith Args.ecdh) (.seq (Impl.Ecdh.X86.Cfg.checkKey c 2)
+    (.seq (c.ecdhMul PX PY) (.seq c.pPow (Impl.Ecdh.X86.Cfg.middle c)))) :=
   rfl
 
 /-- The stack the parts of `exchange` use. -/
 structure ESp (c : Cfg) : Prop where
-  validate : SpOk (Impl.Ecdh.X86.Cfg.validate c) c.stk
+  prep : SpOk (c.prepareWith Args.ecdh) (24 + c.dep)
+  check : SpOk (Impl.Ecdh.X86.Cfg.checkKey c 2) (24 + c.dep)
   ladder : SpOk (c.ecdhMul PX PY) (24 + c.dep)
   pPow : SpOk c.pPow c.stk
   ops : SpOk (ecOps c) c.stk
@@ -393,16 +390,18 @@ the windows. -/
 theorem ESp.of (h : SpOk (Impl.Ecdh.X86.Cfg.exchange c) (24 + c.dep)) : ESp c := by
   rw [exchange_eq'] at h
   have h₁ := h.right.right
-  have h₂ := h₁.right.right.right
+  have h₂ := h₁.right.right
   rw [middle_split] at h₂
   have hs := Cfg.stk_ge24d c
-  exact ⟨h₁.left.le hs, h₁.right.left, h₁.right.right.left.le hs, (SpOk.split _ _ _ h₂).1.le hs⟩
+  exact ⟨h.left, h.right.left, h₁.left, h₁.right.left.le hs, (SpOk.split _ _ _ h₂).1.le hs⟩
 
 /-- `vg_ecdh_<curve>` computes the specification's shared secret and restores
 the callee-saved registers. -/
 theorem exchange_ok (hc : CfgOk c) (hC : Law c.C)
     (hsp : SpOk (Impl.Ecdh.X86.Cfg.exchange c) (24 + c.dep))
-    {s₀ : State} (hp : EPre c s₀) :
+    {s₀ : State} (hp : EPre c s₀)
+    (hpk : c.calls = true → Region.Disjoint ⟨ptr s₀ 2, 1 + 2 * c.C.len⟩ (below (s₀.gpr .esp) 4) := by
+      intro h; exact absurd h (by decide)) :
     WP isa (Impl.Ecdh.X86.Cfg.exchange c) s₀ fun s' => EKeep c s₀ s' ∧ EPost c s₀ s' := by
   obtain H := ESp.of hsp
   have h0 := hc.n0
@@ -414,54 +413,58 @@ theorem exchange_ok (hc : CfgOk c) (hC : Law c.C)
   have hp3 := hc.p_ge
   obtain h4 : (s₀.gpr .esp).toNat + 4 + 4 * 4 ≤ 2 ^ 32 := by have := hp.sp_fit; omega_arith
   rw [exchange_eq']
-  refine WP.seq (stage₁ hc hp.setup fun s₂ S₂ => WP.block_nil ?_)
+  refine prep_ok hc hp.setup hp.stk_wr (H.prep.le (Cfg.stk_ge24d c)) fun s₂ S₂ => ?_
   have hn := S₂.scr.nowrap
-  have W₂ : Outside (ptr s₀ 3) 0 size s₀.mem s₂.mem := S₂.ws
+  obtain W₂ : Frame (⟨ptr s₀ 3, size⟩ :: c.retR s₀) s₀.mem s₂.mem := S₂.ws
+  obtain hrA : ∀ r ∈ c.retR s₀, r = below (s₀.gpr .esp) 4 ∧ c.calls = true := fun r hr => by
+    unfold Cfg.retR at hr
+    split at hr
+    · exact ⟨List.mem_singleton.mp hr, by assumption⟩
+    · exact absurd hr List.not_mem_nil
   obtain hq : ∀ t : State, t.gpr .esp = s₂.gpr .esp → t.rd ++ t.wr = s₂.rd ++ s₂.wr →
       Outside (ptr s₀ 3) 0 size s₂.mem t.mem → readSrc t (.mem (Cfg.argOp 2)) = some (arg s₀ 2) :=
-    fun t he hrw ho => argLoad_ok (i := 2) ⟨_, by rw [hp.rd]; simp, arg_containsN h4 (by decide)⟩
-      (hp.args_sc.sub_left (arg_subN h4 (by decide))) (he.trans S₂.esp)
-      (hrw.trans (by rw [S₂.rd, S₂.wr])) (W₂.trans ho)
-  -- The peer's key.
-  refine WP.seq (WP.mono (peer_ok hc S₂.scr hq hp.peer_fit (by rw [S₂.rd, S₂.wr, hp.rd]; simp) hp.peer_sc
-    S₂.fixed.mp) fun s₃ ⟨hs₃, k₃, U₃, r2₃, bp₃, x₃, y₃, f₃⟩ => ?_)
-  obtain F₃ := S₂.fixed.unch h7 hn ((fixedOk_slW (l := [R2P, BP, E, QY]) (by decide)).append fixedOk_flag) U₃
-  obtain e₃ : ∀ {i}, i < 45 → i ∉ [R2P, BP, E, QY] → i ≠ FLAG →
-      sv c (ptr s₀ 3) s₃ i = sv c (ptr s₀ 3) s₂ i := fun hi hl hf =>
-    sv_unch U₃ h7 hn hi (apart_append (apart_slW hl) (apart_flag h0 hf))
+    fun t he hrw ho => argLoad_frame (i := 2) ⟨_, by rw [hp.rd]; simp, arg_containsN h4 (by decide)⟩
+      (fun r hr => by
+        rcases List.mem_cons.mp hr with rfl | hr
+        · exact hp.args_sc.sub_left (arg_subN h4 (by decide))
+        · rw [(hrA r hr).1]
+          exact arg_below4 (by have := hp.sp_fit; omega_arith)
+            (by have := hp.sp_lo; have := Cfg.stk_ge24 c; omega_arith))
+      (he.trans S₂.esp) (hrw.trans (by rw [S₂.rd, S₂.wr])) (W₂.trans (frame_of_outside ho List.mem_cons_self))
+  obtain hpd : ∀ r ∈ (⟨ptr s₀ 3, size⟩ :: c.retR s₀), Region.Disjoint ⟨ptr s₀ 2, 1 + 2 * c.C.len⟩ r :=
+    fun r hr => by
+      rcases List.mem_cons.mp hr with rfl | hr
+      · exact hp.peer_sc
+      · rw [(hrA r hr).1]; exact hpk (hrA r hr).2
   obtain hq0 : s₂.mem (ptr s₀ 2) = s₀.mem (ptr s₀ 2) := by
-    have := keep_of_disjoint' W₂ hp.peer_sc (by omega_arith) (i := 0) (by omega_arith) (by omega_arith)
+    have := W₂.bytes hpd (show 1 + 2 * c.C.len ≤ 2 ^ 64 by omega_arith) (i := 0)
+      (show 0 < 1 + 2 * c.C.len by omega_arith)
     rwa [BitVec.add_zero] at this
-  -- What the code checks of the peer's key so far.
-  obtain hf₃ : flagW c (ptr s₀ 3) s₃ = mask32 (((s₀.mem (ptr s₀ 2) = 4 ∧
-      sv c (ptr s₀ 3) s₃ E < c.C.p) ∧ sv c (ptr s₀ 3) s₃ QY < c.C.p)) := by
-    rw [f₃, S₂.flag, BitVec.allOnes_and, mask32_and, mask32_and]
-    simp only [hq0]
-  obtain hsc : (⟨ptr s₀ 3, size⟩ : Region) ∈ s₀.wr ++ [below (s₀.gpr .esp) c.stk] :=
-    List.mem_append_left _ (by rw [hp.wr]; simp)
-  obtain K₃ : Keep c s₀ (ptr s₀ 3) s₃ := ⟨hs₃, by rw [k₃.1 _ (by decide), S₂.esp], by rw [k₃.2.1, S₂.rd],
-    by rw [k₃.2.2, S₂.wr], F₃,
-    S₂.whole.trans (frame_of_unch U₃ (le_append (slW_le h7 (by decide)) (flag_le h0 h7)) hsc), S₂.sp_lo⟩
-  refine WP.seq (K₃.withSp H.validate (WP.mono (validate_ok hc hs₃ F₃ r2₃ bp₃ hf₃)
-    fun s₄ ⟨hs₄, g₄, rd₄, wr₄, U₄, f₄, px_lt, py_lt, px, py⟩ w₄ => ?_))
-  obtain F₄ := F₃.unch h7 hn ((fixedOk_slWk (l := [QXM, QYM, TMP, W0, W1, W2, W3, PY]) (by decide)).append
-    fixedOk_flag) U₄
-  obtain e₄ : ∀ {i}, i < 45 → i ∉ [QXM, QYM, TMP, W0, W1, W2, W3, PY] → i ≠ FLAG →
-      sv c (ptr s₀ 3) s₄ i = sv c (ptr s₀ 3) s₃ i := fun hi hl hf =>
-    sv_unch U₄ h7 hn hi (apart_append (apart_slWk hi hl) (apart_flag h0 hf))
+  -- The peer's key, its checks, and the point multiplied.
+  refine WP.seq (S₂.toKeep.withSp (H.check.le (Cfg.stk_ge24d c)) (WP.mono (checkKey_ok hc S₂.scr S₂.fixed hq
+    hp.peer_fit (by rw [S₂.rd, S₂.wr, hp.rd]; simp) hp.peer_sc S₂.flag
+    (fun r hr => by rw [S₂.wr] at hr; rw [S₂.esp]; exact hp.stk_wr r hr) (by rw [S₂.esp]; exact hp.sp_lo)
+    (H.check.le (Cfg.stk_ge24d c))) fun s₄ ⟨hs₄, g₄, rd₄, wr₄, U₄, x₄, y₄, f₄', px_lt, py_lt, px, py⟩ w₄ => ?_))
+  rw [hq0] at f₄' px py
+  obtain F₄ := S₂.fixed.unch h7 hn (((fixedOk_slW (l := [R2P, BP, E, QY]) (by decide)).append fixedOk_flag).append
+    ((fixedOk_slWk (l := [QXM, QYM, TMP, W0, W1, W2, W3, PY]) (by decide)).append fixedOk_flag)) U₄
+  obtain e₄ : ∀ {i}, i < 45 → i ∉ [R2P, BP, E, QY] → i ∉ [QXM, QYM, TMP, W0, W1, W2, W3, PY] → i ≠ FLAG →
+      sv c (ptr s₀ 3) s₄ i = sv c (ptr s₀ 3) s₂ i := fun hi h₁ h₂ hf =>
+    sv_unch U₄ h7 hn hi (apart_append (apart_append (apart_slW h₁) (apart_flag h0 hf))
+      (apart_append (apart_slWk hi h₂) (apart_flag h0 hf)))
   obtain t₄ : ∀ {j}, j < 3 → ∀ t < 64 * c.n,
       s₄.mem (off (ptr s₀ 3) (bitsAt c.n j + t)) = s₂.mem (off (ptr s₀ 3) (bitsAt c.n j + t)) :=
-    fun hj t ht => by
-      rw [tbl_unch U₄ h7 hj ht (apart_append (tbl_apart_slWk (by decide) hj ht) (tbl_apart_flag h0 _ t)),
-        tbl_unch U₃ h7 hj ht (apart_append (tbl_apart_slW (by decide) _ t) (tbl_apart_flag h0 _ t))]
+    fun hj t ht => tbl_unch U₄ h7 hj ht (apart_append
+      (apart_append (tbl_apart_slW (by decide) _ t) (tbl_apart_flag h0 _ t))
+      (apart_append (tbl_apart_slWk (by decide) hj ht) (tbl_apart_flag h0 _ t)))
   obtain hk : sv c (ptr s₀ 3) s₂ K = dk c s₀ := by rw [S₂.k, kv_eq (A := Args.ecdh) rfl]
   obtain hpk : sv c (ptr s₀ 3) s₂ K < 2 ^ (8 * c.C.len) := by
     rw [hk]
     have := VG.Proof.Weierstrass.ofBytes_lt (Spec.Ecdsa.bytesAt s₀.mem (ptr s₀ 1) c.C.len)
     rwa [length_bytesAt, show 256 = 2 ^ 8 from rfl, ← Nat.pow_mul] at this
   -- `[d]P`, then `Z^(p-2)`.
-  obtain K₄ : Keep c s₀ (ptr s₀ 3) s₄ := ⟨hs₄, by rw [g₄ _ (by decide), K₃.esp], by rw [rd₄, K₃.rd],
-    by rw [wr₄, K₃.wr], F₄, w₄, S₂.sp_lo⟩
+  obtain K₄ : Keep c s₀ (ptr s₀ 3) s₄ := ⟨hs₄, by rw [g₄ _ (by decide), S₂.esp], by rw [rd₄, S₂.rd],
+    by rw [wr₄, S₂.wr], F₄, w₄, S₂.sp_lo⟩
   refine ladPow_ok hc hC K₄ hp.stk_wr H.ladder H.pPow (peerPt_onCurve hc _ _ _) hpk px_lt py_lt
     (peerPt_rep hC _ _ _ px py)
     (fun t ht => by rw [t₄ (j := 0) (by decide) t ht, S₂.t₀ t ht, S₂.k])
@@ -470,8 +473,8 @@ theorem exchange_ok (hc : CfgOk c) (hC : Law c.C)
   obtain F₅ := F₄.unch h7 hn (((winW_winTW h7).fixedOk h7).append fixedOk_pwW) L.unch
   obtain e₅ : ∀ {i}, i < 45 → i ∉ winWr → i ∉ [ACC, PT, TMP] → sv c (ptr s₀ 3) s₅ i = sv c (ptr s₀ 3) s₄ i :=
     fun hi h₁ h₂ => sv_unch L.unch h7 hn hi (apart_append (apart_winTW h7 hi h₁) (apart_pwW hi h₂))
-  obtain hflag₅ : flagW c (ptr s₀ 3) s₅ = mask32 (PeerOk c (ptr s₀ 3) s₃ ((s₀.mem (ptr s₀ 2) = 4 ∧
-      sv c (ptr s₀ 3) s₃ E < c.C.p) ∧ sv c (ptr s₀ 3) s₃ QY < c.C.p)) := by
+  obtain hflag₅ : flagW c (ptr s₀ 3) s₅ = mask32 (PeerOk c (ptr s₀ 3) s₄ ((s₀.mem (ptr s₀ 2) = 4 ∧
+      sv c (ptr s₀ 3) s₄ E < c.C.p) ∧ sv c (ptr s₀ 3) s₄ QY < c.C.p)) := by
     obtain hFl := sl_le c h7 (i := FLAG) (by decide)
     obtain ap : ∀ w ∈ winTW c ++ pwW c, c.sl FLAG + 4 ≤ w.1 ∨ w.1 + w.2 ≤ c.sl FLAG := by
       intro w hw
@@ -480,7 +483,7 @@ theorem exchange_ok (hc : CfgOk c) (hC : Law c.C)
       · exact Or.inl (by omega_arith)
       · exact Or.inr h
     rw [flagW, Unch.readW32 L.unch ap (by omega_arith), ← flagW]
-    exact f₄
+    exact f₄'
   obtain K₅ : Keep c s₀ (ptr s₀ 3) s₅ := ⟨hs₅, by rw [L.gpr _ (by decide), K₄.esp], by rw [L.rd, K₄.rd],
     by rw [L.wr, K₄.wr], F₅, w₅, S₂.sp_lo⟩
   refine WP.mono (middle_ok hc K₅ L.acc_lt hflag₅ H.ops ⟨_, by rw [hp.rd]; simp, arg_containsN h4 (by decide)⟩
@@ -492,15 +495,15 @@ theorem exchange_ok (hc : CfgOk c) (hC : Law c.C)
   obtain hb0 : (Spec.Ecdsa.bytesAt s₀.mem (ptr s₀ 2) (1 + 2 * c.C.len)).head? = some (s₀.mem (ptr s₀ 2)) := by
     rw [peer_bytes]; rfl
   obtain hxs : ofBytes (((Spec.Ecdsa.bytesAt s₀.mem (ptr s₀ 2) (1 + 2 * c.C.len)).drop 1).take c.C.len) =
-      sv c (ptr s₀ 3) s₃ E := by
-    rw [peer_bytes, List.drop_one, List.tail_cons, List.take_left' (length_bytesAt _ _ _), x₃,
-      bytesAt_keep W₂ (hp.peer_sc.sub_left (Offset.sub_base _ (by omega_arith))) (by omega_arith) (by omega_arith)]
+      sv c (ptr s₀ 3) s₄ E := by
+    rw [peer_bytes, List.drop_one, List.tail_cons, List.take_left' (length_bytesAt _ _ _), x₄,
+      bytesAt_frame W₂ (fun r hr => (hpd r hr).sub_left (Offset.sub_base _ (by omega_arith))) (by omega_arith)]
   obtain hys : ofBytes ((Spec.Ecdsa.bytesAt s₀.mem (ptr s₀ 2) (1 + 2 * c.C.len)).drop (c.C.len + 1)) =
-      sv c (ptr s₀ 3) s₃ QY := by
-    rw [peer_bytes, List.drop_succ_cons, List.drop_left' (length_bytesAt _ _ _), y₃,
-      bytesAt_keep W₂ (hp.peer_sc.sub_left (Offset.sub_base _ (by omega_arith))) (by omega_arith) (by omega_arith)]
-  obtain hP' : ∀ h : Ecdh.Valid c.C (s₀.mem (ptr s₀ 2)) (sv c (ptr s₀ 3) s₃ E) (sv c (ptr s₀ 3) s₃ QY),
-      peerPt c (s₀.mem (ptr s₀ 2) = 4) (sv c (ptr s₀ 3) s₃ E) (sv c (ptr s₀ 3) s₃ QY) =
+      sv c (ptr s₀ 3) s₄ QY := by
+    rw [peer_bytes, List.drop_succ_cons, List.drop_left' (length_bytesAt _ _ _), y₄,
+      bytesAt_frame W₂ (fun r hr => (hpd r hr).sub_left (Offset.sub_base _ (by omega_arith))) (by omega_arith)]
+  obtain hP' : ∀ h : Ecdh.Valid c.C (s₀.mem (ptr s₀ 2)) (sv c (ptr s₀ 3) s₄ E) (sv c (ptr s₀ 3) s₄ QY),
+      peerPt c (s₀.mem (ptr s₀ 2) = 4) (sv c (ptr s₀ 3) s₄ E) (sv c (ptr s₀ 3) s₄ QY) =
         .affine ⟨_, h.2.1⟩ ⟨_, h.2.2.1⟩ := fun h => by
     unfold peerPt; rw [dite_eq_left ⟨⟨⟨h.1, h.2.1⟩, h.2.2.1⟩, h.2.2.2⟩]
   have hR := L.q
@@ -509,25 +512,25 @@ theorem exchange_ok (hc : CfgOk c) (hC : Law c.C)
       tmv c.C c.n (ptr s₀ 3) s₅ (c.sl RZ) ^ (c.C.p - 2) := by rw [hxv, L.acc]
   obtain hspec := exchange_eq hC hlen hb0 hxs hys hP' hR hxl hxoX
   obtain hD₅ : sv c (ptr s₀ 3) s₅ D = dk c s₀ := by
-    rw [e₅ (by decide) (by decide) (by decide), e₄ (by decide) (by decide) (by decide),
-      e₃ (by decide) (by decide) (by decide), S₂.d, dv_eq (A := Args.ecdh) rfl]
+    rw [e₅ (by decide) (by decide) (by decide), e₄ (by decide) (by decide) (by decide) (by decide),
+      S₂.d, dv_eq (A := Args.ecdh) rfl]
   obtain hz : tmv c.C c.n (ptr s₀ 3) s₅ (c.sl RZ) ≠ 0 ↔ sv c (ptr s₀ 3) s₅ RZ ≠ 0 :=
     not_congr (toM_eq_zero_iff hpR L.rz_lt)
   unfold EPost
   rw [hspec]
   by_cases hcond : (1 ≤ dk c s₀ ∧ dk c s₀ < c.C.n) ∧
-      Ecdh.Valid c.C (s₀.mem (ptr s₀ 2)) (sv c (ptr s₀ 3) s₃ E) (sv c (ptr s₀ 3) s₃ QY) ∧
+      Ecdh.Valid c.C (s₀.mem (ptr s₀ 2)) (sv c (ptr s₀ 3) s₄ E) (sv c (ptr s₀ 3) s₄ QY) ∧
       tmv c.C c.n (ptr s₀ 3) s₅ (c.sl RZ) ≠ 0
-  · have hok : ok c (ptr s₀ 3) s₅ (PeerOk c (ptr s₀ 3) s₃ ((s₀.mem (ptr s₀ 2) = 4 ∧
-        sv c (ptr s₀ 3) s₃ E < c.C.p) ∧ sv c (ptr s₀ 3) s₃ QY < c.C.p)) = true := by
+  · have hok : ok c (ptr s₀ 3) s₅ (PeerOk c (ptr s₀ 3) s₄ ((s₀.mem (ptr s₀ 2) = 4 ∧
+        sv c (ptr s₀ 3) s₄ E < c.C.p) ∧ sv c (ptr s₀ 3) s₄ QY < c.C.p)) = true := by
       refine decide_eq_true ⟨⟨⟨⟨⟨hcond.2.1.1, hcond.2.1.2.1⟩, hcond.2.1.2.2.1⟩, hcond.2.1.2.2.2⟩, ?_, ?_⟩,
         hz.mp hcond.2.2⟩
       · rw [hD₅]; exact hcond.1.1
       · rw [hD₅]; exact hcond.1.2
     rw [ite_eq_left hcond]
     exact ⟨by rw [ret, hok]; rfl, by rw [bytes, hok]; rfl⟩
-  · have hok : ok c (ptr s₀ 3) s₅ (PeerOk c (ptr s₀ 3) s₃ ((s₀.mem (ptr s₀ 2) = 4 ∧
-        sv c (ptr s₀ 3) s₃ E < c.C.p) ∧ sv c (ptr s₀ 3) s₃ QY < c.C.p)) = false := by
+  · have hok : ok c (ptr s₀ 3) s₅ (PeerOk c (ptr s₀ 3) s₄ ((s₀.mem (ptr s₀ 2) = 4 ∧
+        sv c (ptr s₀ 3) s₄ E < c.C.p) ∧ sv c (ptr s₀ 3) s₄ QY < c.C.p)) = false := by
       refine decide_eq_false fun h => hcond ⟨⟨?_, ?_⟩, ⟨h.1.1.1.1.1, h.1.1.1.1.2, h.1.1.1.2, h.1.1.2⟩,
         hz.mpr h.2⟩
       · rw [← hD₅]; exact h.1.2.1

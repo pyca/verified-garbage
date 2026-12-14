@@ -9,6 +9,8 @@ import VerifiedGarbage.Proof.Bignum.AArch64.PubOut
 import VerifiedGarbage.Proof.Bignum.AArch64.CrtWs
 import VerifiedGarbage.Proof.Bignum.PrimeR2
 import VerifiedGarbage.Proof.Framework.Omega
+import VerifiedGarbage.Proof.Bignum.AArch64.Called
+import VerifiedGarbage.Proof.Framework.KernelRfl
 import VerifiedGarbage.Proof.Framework.AArch64.RegUpd
 import VerifiedGarbage.Proof.Framework.AArch64.Exec
 
@@ -65,6 +67,14 @@ theorem pfrm_pre {m m' : Mem} {B op : Addr} {rs : List (Nat × Nat)} {Z c l e k 
     rw [ho] at this
     omega_using [hek, hi, hb, this]
 
+/-- A phase's body writes no `v28`, which keeps our link while it runs. -/
+theorem phaseBody_noV28 (M : Mont) : (seqs (phaseBody M.mm)).allInstrs (fun i => !vclobbers i .v28) = true := by
+  simp only [phaseBody, r2X, Impl.Rsa.AArch64.Crt.redc, Impl.Rsa.AArch64.Crt.copyArr, zBody, r2Body,
+    ai_seqs', List.all_append, List.all_cons, List.all_nil, ai_seq, ai_ite, ai_loop, M.noV28,
+    Bool.true_and, Bool.and_true, Bool.and_eq_true]
+  repeat' apply And.intro
+  all_goals kernel_rfl
+
 /-- A prime's `phase`. -/
 theorem phase_ok (MM : Mont) {s : State} {B : Addr} {Z w : Nat} {minv mx : BitVec 64} {X o wx sl : Nat} {M : Bool}
     {op : Addr} {cur : Nat}
@@ -87,12 +97,31 @@ theorem phase_ok (MM : Mont) {s : State} {B : Addr} {Z w : Nat} {minv mx : BitVe
   obtain ho64 : o < 2 ^ 64 := by omega_arith
   obtain hoL : o + slot wx 8 ≤ 2 ^ 64 := by omega_arith
   unfold phase
-  simp only [List.append_assoc]
+  simp only [seqs]
   -- Into the prime's workspace.
-  refine wp_seqs_append (by simp) (by simp [r2X, Impl.Rsa.AArch64.Crt.redc]) ?_
-  refine WP.mono (WP.keep [.x0] (Q := fun t => t.gpr .x0 = off B o ∧ t.mem = s.mem)
+  refine WP.seq (WP.mono (WP.keep [.x0] (Q := fun t => t.gpr .x0 = off B o ∧ t.mem = s.mem)
     (by brun [hg.x0, hdr_enc hsl, hs.ld (d := 8 * sl) (by omega_arith), hslv])
-    rfl rfl rfl) fun s₁ ⟨⟨h0₁, hm₁⟩, k₁⟩ => ?_
+    rfl rfl rfl) fun s₀ ⟨⟨h0₀, hm₀⟩, k₀⟩ => ?_)
+  unfold phaseCall
+  -- The rest, a function that keeps our link in `v28`.
+  refine WP.mono (wp_opaque (phaseBody_noV28 MM) (rs := .x0 :: mmRegs) (by decide)
+    (P := fun t => Good t B Z w minv ∧ WsAt t.mem B o wx mx ∧ XVals t B o wx mx X ∧
+      wv t.mem op cur wx = (if M then 2 ^ (128 * wx) % X else 0) ∧
+      word t.mem B (8 * Crt.sD) = off op (cur + 8 * wx) ∧
+      PFrm B [xRange o wx, (8 * Crt.sD, 8)] op cur wx s.mem t.mem)
+    (fun t t' k m ⟨g, h2, h3, h4, h5, h6⟩ => ⟨⟨g.scr.congr k.wr, (k.gpr .x0 (by decide)).trans g.x0, m ▸ g.hdr⟩, by rw [m]; exact h2,
+      ⟨by rw [m]; exact h3.n, by rw [m]; exact h3.inv, by rw [m]; exact h3.one⟩, by rw [m]; exact h4,
+      by rw [m]; exact h5, fun x hx hp => by rw [m]; exact h6 x hx hp⟩) fun s₁ e => ?_)
+    fun t ⟨⟨g, h2, h3, h4, h5, h6⟩, kt⟩ => ⟨g, h2, h3, h4, h5, h6, ⟨fun r hr => ?_, kt.rd.trans k₀.rd,
+      kt.wr.trans k₀.wr, kt.sp.trans k₀.sp, fun r hr => (kt.vcs r hr).trans (k₀.vcs r hr)⟩⟩
+  case refine_2 =>
+    by_cases h : r = .x0
+    · subst h; rw [g.x0, hg.x0]
+    · rw [kt.gpr r (by revert hr h; cases r <;> decide), k₀.gpr r (by revert h; cases r <;> decide)]
+  obtain h0₁ : s₁.gpr .x0 = off B o := (e.1.gpr .x0 (by decide)).trans h0₀
+  obtain hm₁ : s₁.mem = s.mem := e.2.trans hm₀
+  obtain k₁ : Keep ([.x0] ++ [.x16, .x17, .x30]) s s₁ := k₀.trans e.1
+  unfold phaseBody
   obtain hc₁ : SubCtx s₁ B Z o w wx mx :=
     SubCtx.mk' (hs.congr k₁.wr) (by rw [hm₁]; exact hg.hdr) (by rw [hm₁]; exact hws) h0₁ hlo
       (by have := tabBytes_le_wsTab wx; omega_arith)
@@ -174,8 +203,8 @@ theorem phase_ok (MM : Mont) {s : State} {B : Addr} {Z w : Nat} {minv mx : BitVe
   obtain hN := slot_le (w := wx) (show Public.aN < 8 by decide)
   obtain hO := slot_le (w := wx) (show Public.aOne < 8 by decide)
   have hnw : (off B o).toNat + slot wx 8 ≤ 2 ^ 64 := hc₁.good.scr.nowrap
-  refine ⟨⟨hs.congr kall.wr, h0, hH⟩, hc₂.ws.of_words fun i hi => hxw _ (by unfold slot hdrBytes; omega_using [hi]), ⟨?_, ?_, ?_⟩,
-    ?_, by rw [hm, word_writeW_self], ?_, ?_⟩
+  refine ⟨⟨⟨hs.congr kall.wr, h0, hH⟩, hc₂.ws.of_words fun i hi => hxw _ (by unfold slot hdrBytes; omega_using [hi]), ⟨?_, ?_, ?_⟩,
+    ?_, by rw [hm, word_writeW_self], ?_⟩, ?_⟩
   · rw [hxv _ _ (by omega_arith)]; exact hX₂.n
   · rw [hxw _ (by omega_arith)]; exact hX₂.inv
   · rw [hxv _ _ (by omega_arith)]; exact hX₂.one
@@ -196,10 +225,7 @@ theorem phase_ok (MM : Mont) {s : State} {B : Addr} {Z w : Nat} {minv mx : BitVe
     rw [hm, writeW_outside s₄.mem B _ (by unfold Crt.sD sFn; omega_using []) x
       (hx _ (List.mem_cons_of_mem _ (List.mem_singleton_self _))), ho₄ x hp, hm₃,
       fx₂ x (fun r hr => hx r (by rw [List.mem_singleton.mp hr]; exact List.mem_cons_self)), hm₁]
-  · refine ⟨fun r hr => ?_, kall.rd, kall.wr, kall.sp, kall.vcs⟩
-    by_cases h : r = .x0
-    · subst h; rw [h0, hg.x0]
-    · exact kall.gpr r (by revert hr h; cases r <;> decide)
+  · exact (((k₂.trans k₃).trans k₄).trans k').mono (by decide)
 
 /-! ## `n`'s values -/
 

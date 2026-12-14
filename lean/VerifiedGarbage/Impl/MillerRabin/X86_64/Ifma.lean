@@ -40,7 +40,7 @@ namespace VG.Impl.MillerRabin.X86_64.Ifma
 
 open VG VG.X86_64 VG.Impl.Bignum.X86_64 VG.Impl.Bignum.X86_64.Public VG.Impl.Rsa.X86_64
   VG.Impl.Rsa.X86_64.CrtIfma VG.Impl.RsaKeyGen.X86_64.Candidate
-open VG.Impl.Rsa.X86_64.PubIfma (arr base setOps ammCall to52Call)
+open VG.Impl.Rsa.X86_64.PubIfma (arr base setOps ammCall)
 
 variable (l : Lay)
 

@@ -52,7 +52,7 @@ section
 # `vg_brainpoolp256r1_mul` by four-bit windows on RISC-V: the body
 
 The curve's kit for `Proof/Ecdsa/RISCV64/WindowAll.lean`, and what that proof
-gives of `vg_brainpoolp256r1_mul`'s body: `WindowA.Cfg.bodyU brainpoolp256r1 dblJa` leaves in `R` a
+gives of `vg_brainpoolp256r1_mul`'s body: `WindowA.Cfg.bodyA brainpoolp256r1 dblJa` leaves in `R` a
 representative of `[k]Q` (`body_ok`), for `k` at `K`'s slot and `Q` affine in
 `R`'s first two. What stays here is what the kit takes of the curve: the
 steps of `R = 16 R` on the field's programs (`toJStep_ok`, the doubling's
@@ -205,9 +205,9 @@ abbrev bodyW : List (Nat × Nat) := [(512, 480), (1920, 96), (2048, 1536), (3840
 
 /-- `R = [k]Q`, for `k` at `K`'s slot and `Q` affine in `R`'s first two. -/
 theorem body_ok (hL : Law W) {base : Addr} {s : State} (hp : WPre base s) :
-    WP isa (Cfg.bodyU c dblJa) s fun s' => Kc s s' ∧ Unch base bodyW s.mem s'.mem ∧
+    WP isa (Cfg.bodyA c dblJa) s fun s' => Kc s s' ∧ Unch base bodyW s.mem s'.mem ∧
       PtOk base s' (c.pt RX RY RZ) (mul (wordsVal s.mem base (c.sl K) 4) (qOf base s)) :=
-  WP.mono (kit.bodyU_ok hL ⟨hp.ws, ⟨hp.kc.ap, hp.kc.bp, hp.kc.zero, hp.kc.onep⟩, hp.x, hp.y, hp.on⟩)
+  WP.mono (kit.bodyA_ok hL ⟨hp.ws, ⟨hp.kc.ap, hp.kc.bp, hp.kc.zero, hp.kc.onep⟩, hp.x, hp.y, hp.on⟩)
     fun _ ⟨k, u, p⟩ => ⟨k, u, ⟨p.rep, p.x, p.y, p.z⟩⟩
 
 end VG.Proof.Ecdsa.RISCV64.BrainpoolP256r1.Window
@@ -295,7 +295,7 @@ theorem mul_rv (hL : VG.Proof.Weierstrass.Law W) (s : State) (hs : mulRVc.pre s)
   -- The saves and `s0 = a0`.
   suffices h : WP isa mulBrainpoolP256r1 s fun s' => abiPreserved s s' ∧ mulRVc.post s s' by
     obtain ⟨t, s', he, h⟩ := h; exact ⟨t, s', he, h⟩
-  rw [mulBrainpoolP256r1, WindowA.Cfg.mulFnU, show brainpoolp256r1.mulSave = 1504 from rfl]
+  rw [mulBrainpoolP256r1, WindowA.Cfg.mulFnA, show brainpoolp256r1.mulSave = 1504 from rfl]
   refine WP.seq (sd_a0 hb hwr' hal (d := 1504) (by decide) (by decide) fun s₁ u₁ => ?_)
   refine sd_a0 (by rw [u₁.gpr]; exact hb) (by rw [u₁.wr]; exact hwr') hal (d := 1512) (by decide)
     (by decide) fun s₂ u₂ => ?_

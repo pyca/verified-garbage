@@ -67,7 +67,7 @@ theorem pk_ok (hC : Weierstrass.Law Spec.P384.curve) {s₀ : State}
 theorem pk_ct (hC : Weierstrass.Law Spec.P384.curve) :
     ConstantTime isa (PkCombPre p384Comb) (PkCombPub p384d) publicKeyP384 :=
   publicKeyComb_ct (d := p384d) (p384Comb_ok) hC (p384Comb_tables hC) rfl p384Comb_shape
-    (p384Comb_gMul hC) pkCT (PkCombSp.of pk_sp).g
+    (p384Comb_gMul hC) pkCT (PkCombSp.of pk_sp)
 
 abbrev pkSpec : Contract isa :=
   Spec.EcKey.P384.inst.publicKeyContract (X86.abi.withConsts p384Comb.combConsts) 24

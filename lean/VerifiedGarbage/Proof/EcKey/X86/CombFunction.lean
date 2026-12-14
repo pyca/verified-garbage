@@ -45,6 +45,9 @@ theorem pkComb_sp : SpOk pkCombCode p256Comb.stk := ⟨NoSp.of_all (by lit_decid
 theorem pkComb_body_sp : SpOk (.seq p256Comb.gMul (.seq p256Comb.pPow (Impl.EcKey.X86.Cfg.middle p256Comb))) 24 :=
   (SpOk.right (a := p256Comb.tableAddr) pkComb_sp).right
 
+theorem pkComb_spPr : SpOk (p256Comb.prepareWith Impl.EcKey.X86.Args.publicKey) p256Comb.stk :=
+  (SpOk.right (a := p256Comb.tableAddr) pkComb_sp).left
+
 theorem pkComb_spG : SpOk p256Comb.gMul 24 := pkComb_body_sp.left
 
 theorem pkComb_spP : SpOk p256Comb.pPow p256Comb.stk := pkComb_body_sp.right.left
@@ -57,11 +60,11 @@ theorem pkComb_spO : SpOk (pkOps p256Comb) p256Comb.stk := by
 theorem pkComb_ok (hC : Weierstrass.Law Spec.P256.curve) (hI : Weierstrass.X86.Inv.InvSounds) {s₀ : State} (hp : PkCombPre p256Comb s₀) :
     WP isa pkCombCode s₀ fun s' => abiPreserved s₀ s' ∧ PkPost p256Comb s₀ s' :=
   publicKeyComb_ok (d := p256d) (p256Comb_ok hI) hC (p256Comb_tables hC) rfl p256Comb_shape
-    ⟨pkComb_spG, pkComb_spP, pkComb_spO⟩ hp
+    ⟨pkComb_spPr, pkComb_spG, pkComb_spP, pkComb_spO⟩ hp
 
 theorem pkComb_ct (hC : Weierstrass.Law Spec.P256.curve) (hI : Weierstrass.X86.Inv.InvSounds) :
     ConstantTime isa (PkCombPre p256Comb) (PkCombPub p256d) pkCombCode :=
   publicKeyComb_ct (d := p256d) (p256Comb_ok hI) hC (p256Comb_tables hC) rfl p256Comb_shape
-    (p256Comb_gMul hC hI) p256PkCT pkComb_spG
+    (p256Comb_gMul hC hI) p256PkCT ⟨pkComb_spPr, pkComb_spG, pkComb_spP, pkComb_spO⟩
 
 end VG.Proof.EcKey.X86

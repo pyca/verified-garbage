@@ -658,8 +658,8 @@ theorem winStepJ_ok {K : WinCfg} {C : Curve} {base : Addr} {size k : Nat} (hL : 
   obtain hbits₅ : ∀ t < 4 * K.J, s₅'.mem (off base (K.bits + t)) = if k.testBit t then 1 else 0 := by
     rw [k₅.2.1]; exact hbits₅
   refine WP.seq (WP.ite false (by show s₅'.zf = some false; rw [z₅]; simp; omega_using [hj]) (fun h => absurd h (by decide)) fun _ => ?_)
-  refine WP.seq (WP.mono (winEntryR_ok hL hX (RepA.infinity hC) RepA.negY (P := P) hpn hone_lt hone
-    S₅.scr S₅.mod (i := j - 1) (by omega_using [hjn, hJ]) hx₅ hbits₅ hz₅ S₅.tbl) fun s₆ h₆ => WP.seq (WP.mono h₆
+  refine WP.seq (WP.block_append_iff.mpr (WP.mono (winEntryR_ok hL hX (RepA.infinity hC) RepA.negY (P := P) hpn hone_lt hone
+    S₅.scr S₅.mod (i := j - 1) (by omega_using [hjn, hJ]) hx₅ hbits₅ hz₅ S₅.tbl) fun s₆ h₆ => WP.mono h₆
       fun s₇ E₇ => ?_))
   have hn := S₅.scr.nowrap
   obtain S₇ := S₅.next hL E₇.scr (E₇.keep.mono clob_powClob) (E₇.unch.mono (entryW_loopW K))
@@ -907,8 +907,8 @@ theorem stepLast_ok {K : WinCfg} {C : Curve} {base : Addr} {size k : Nat} (hL : 
       have := hL.bits
       rw [S₅.unch.byte (fun w hw => by have := hL.bits_w w hw; omega_arith) (by have := S₅.scr.nowrap; omega_arith)]
       exact hF.bits t ht
-  refine WP.seq (WP.mono (winEntryR_ok hL hX (RepA.infinity hC) RepA.negY (P := P) hpn hone_lt hone
-    S₅.scr S₅.mod (i := 0) (by omega_arith) hx₅ hbits₅ hz₅ S₅.tbl) fun s₆ h₆ => WP.seq (WP.mono h₆
+  refine WP.seq (WP.block_append_iff.mpr (WP.mono (winEntryR_ok hL hX (RepA.infinity hC) RepA.negY (P := P) hpn hone_lt hone
+    S₅.scr S₅.mod (i := 0) (by omega_arith) hx₅ hbits₅ hz₅ S₅.tbl) fun s₆ h₆ => WP.mono h₆
       fun s₇ E₇ => ?_))
   have hn := S₅.scr.nowrap
   obtain S₇ := S₅.next hL E₇.scr (E₇.keep.mono clob_powClob) (E₇.unch.mono (entryW_loopW K))

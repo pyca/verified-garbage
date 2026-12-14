@@ -180,7 +180,7 @@ elements, fully reduced (`eqSlots_ok`).
 namespace VG.Proof.Ed448.Arm
 
 open VG VG.Arm VG.Impl.Ed448.Arm VG.Proof.X448.Arm VG.Proof.X448.Radix16
-open VG.Impl.X448.Arm (slot X2 ACC TMP ld copy freeze)
+open VG.Impl.X448.Arm (slot X2 ACC TMP ld copy)
 
 /-! ## The accumulated word -/
 
@@ -301,7 +301,7 @@ element; slot `a` holds the same element, fully reduced, and slot 1 is
 overwritten. -/
 theorem eqSlots_ok {s : State} {base : Addr} (hs : Scr s base) (hb : BoundedEnv s.mem base) (a b : Index)
     (ha1 : a ≠ 1) (hb1 : b ≠ 1) (hab : a ≠ b) :
-    WP isa (.block (eqSlots (slot a.val) (slot b.val))) s fun t =>
+    WP isa (eqSlots (slot a.val) (slot b.val)) s fun t =>
       CKeep base s t ∧ BoundedEnv t.mem base ∧ (∀ i : Index, i ≠ 1 → E t.mem base i = E s.mem base i) ∧
         BadUpd (E s.mem base a = E s.mem base b) (s.gpr .r10) (t.gpr .r10) ∧
         Keeps (.r10 :: workRegs) s t := by
@@ -314,20 +314,19 @@ theorem eqSlots_ok {s : State} {base : Addr} (hs : Scr s base) (hb : BoundedEnv 
   obtain s1b : slot b.val + 112 ≤ X2 ∨ X2 + 112 ≤ slot b.val := by rw [hX2]; exact slot_sep hb1
   obtain sab := slot_sep hab
   unfold eqSlots
-  simp only [List.append_assoc]
   -- slot 1 = slot a
-  refine VG.Proof.X25519.Arm.WP.append (copy_ok hs (o := X2) (a := slot a.val) (by decide) (by omega_using [sa])
-    (Or.inr (by omega_using [s1a]))) fun s1 ⟨f1, m1, k1⟩ => ?_
+  refine WP.seq (WP.mono (copy_ok hs (o := X2) (a := slot a.val) (by decide) (by omega_using [sa])
+    (Or.inr (by omega_using [s1a]))) fun s1 ⟨f1, m1, k1⟩ => ?_)
   obtain hs1 := hs.of_keeps k1 (by decide)
   obtain bd1 : Bounded s1.mem base X2 := fun i hi => by rw [f1 i hi]; exact hb a i hi
-  refine VG.Proof.X25519.Arm.WP.append (freeze_ok hs1 bd1) fun s2 ⟨b2, v2, m2, k2⟩ => ?_
+  refine WP.seq (WP.mono (freezeCall_ok hs1 bd1) fun s2 ⟨b2, v2, m2, k2⟩ => ?_)
   obtain hs2 := hs1.of_keeps k2 (by decide)
   -- slot a = slot 1
-  refine VG.Proof.X25519.Arm.WP.append (copy_ok hs2 (o := slot a.val) (a := X2) (by omega_using [sa]) (by decide)
-    (Or.inr (by omega_using [s1a]))) fun s3 ⟨f3, m3, k3⟩ => ?_
+  refine WP.seq (VG.Proof.X25519.Arm.WP.append (copy_ok hs2 (o := slot a.val) (a := X2) (by omega_using [sa])
+    (by decide) (Or.inr (by omega_using [s1a]))) fun s3 ⟨f3, m3, k3⟩ => ?_)
   obtain hs3 := hs2.of_keeps k3 (by decide)
   -- slot 1 = slot b
-  refine VG.Proof.X25519.Arm.WP.append (copy_ok hs3 (o := X2) (a := slot b.val) (by decide) (by omega_using [sb])
+  refine WP.mono (copy_ok hs3 (o := X2) (a := slot b.val) (by decide) (by omega_using [sb])
     (Or.inr (by omega_using [s1b]))) fun s4 ⟨f4, m4, k4⟩ => ?_
   obtain hs4 := hs3.of_keeps k4 (by decide)
   -- what each stage leaves
@@ -336,7 +335,7 @@ theorem eqSlots_ok {s : State} {base : Addr} (hs : Scr s base) (hb : BoundedEnv 
     rw [m3.limbs (by omega_using [sab]) (by omega_using [sb]) hi, m2.limbs s1b (by omega_using [sb, hA]) hi,
       m1.limbs (by omega_using [s1b]) (by omega_using [sb]) hi]
   obtain bd4 : Bounded s4.mem base X2 := fun i hi => by rw [f4 i hi, lb3 i hi]; exact hb b i hi
-  refine VG.Proof.X25519.Arm.WP.append (freeze_ok hs4 bd4) fun s5 ⟨b5, v5, m5, k5⟩ => ?_
+  refine WP.seq (WP.mono (freezeCall_ok hs4 bd4) fun s5 ⟨b5, v5, m5, k5⟩ => ?_)
   obtain hs5 := hs4.of_keeps k5 (by decide)
   obtain la5 : ∀ i < 28, limbs s5.mem base (slot a.val) i = limbs s2.mem base X2 i := by
     intro i hi

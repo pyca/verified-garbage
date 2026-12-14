@@ -235,11 +235,159 @@ theorem runBlock_savedOk {S : List (Reg × Nat × List VReg)} {is : List Instr} 
     exact fun r hr' => k r (List.contains_iff_mem.mp (List.all_eq_true.mp h6 r hr'))
   · cases h7
 
+/-! ## Saves and restores around calls -/
+
+/-- What a call adds to a footprint: the link and veneer registers, and the flags. -/
+def callFp : Fp := { Fp.empty with gw := 2 ^ Reg.x30.ctorIdx ||| 2 ^ Reg.x16.ctorIdx ||| 2 ^ Reg.x17.ctorIdx, cw := true }
+
+/-- The footprint of code of blocks, sequences and calls. -/
+def progFp (xb : Reg) : Prog isa → Option Fp
+  | .block is => blockFp xb is
+  | .seq a b => (progFp xb a).bind fun A => (progFp xb b).map fun B => A.union B
+  | .call _ b => (progFp xb b).map fun B => B.union callFp
+  | _ => none
+
+/-- `s'` has the base `xb` of `s`, and its memory but for the bytes at `[xb, #o]` that `F` writes. -/
+structure Kept (xb : Reg) (F : Fp) (s s' : State) : Prop where
+  base : s'.gpr xb = s.gpr xb
+  mem : ∀ x, (∀ o, F.mw.testBit o → x ≠ s.gpr xb + BitVec.ofNat 64 o) → s'.mem x = s.mem x
+
+theorem Kept.mono {F A : Fp} {s s' : State} (h : ∀ o, F.mw.testBit o → A.mw.testBit o) (k : Kept xb F s s') : Kept xb A s s' :=
+  ⟨k.base, fun x hx => k.mem x fun o ho => hx o (h o ho)⟩
+
+theorem Kept.trans {F : Fp} {s s₁ s₂ : State} (k₁ : Kept xb F s s₁) (k₂ : Kept xb F s₁ s₂) : Kept xb F s s₂ :=
+  ⟨k₂.base.trans k₁.base, fun x hx => (k₂.mem x (by rw [k₁.base]; exact hx)).trans (k₁.mem x hx)⟩
+
+theorem union_mw_l {A B : Fp} (o : Nat) (h : A.mw.testBit o) : (A.union B).mw.testBit o := by
+  simp only [Fp.union, Nat.testBit_or, h, Bool.true_or]
+
+theorem union_mw_r {A B : Fp} (o : Nat) (h : B.mw.testBit o) : (A.union B).mw.testBit o := by
+  simp only [Fp.union, Nat.testBit_or, h, Bool.or_true]
+
+/-- Code with a footprint that does not write the base keeps it, and the memory it does not write. -/
+theorem Exec.kept {c : Prog isa} {s s' : State} {t : List Leak} (h : Exec isa c s t s') :
+    ∀ {F : Fp}, progFp xb c = some F → F.gw.testBit xb.ctorIdx = false → Kept xb F s s' := by
+  induction h with
+  | block h =>
+    intro F hF hb
+    have f := frame_block hF hb (runBlock_of_execBlock h)
+    exact ⟨f.gpr xb hb, f.mem⟩
+  | seq _ _ ih₁ ih₂ =>
+    intro F hF hb
+    simp only [progFp, Option.bind_eq_some_iff, Option.map_eq_some_iff] at hF
+    obtain ⟨A, hA, B, hB, rfl⟩ := hF
+    simp only [Fp.union, Nat.testBit_or, Bool.or_eq_false_iff] at hb
+    exact ((ih₁ hA hb.1).mono union_mw_l).trans ((ih₂ hB hb.2).mono union_mw_r)
+  | call hc _ hr ih =>
+    intro F hF hb
+    simp only [progFp, Option.map_eq_some_iff] at hF
+    obtain ⟨B, hB, rfl⟩ := hF
+    simp only [Fp.union, Nat.testBit_or, Bool.or_eq_false_iff] at hb
+    have k := ih hB hb.1
+    obtain rfl := ret_eq hr
+    have h2 := hb.2
+    have n30 : xb ≠ .x30 := by rintro rfl; revert h2; decide
+    have n16 : xb ≠ .x16 := by rintro rfl; revert h2; decide
+    have n17 : xb ≠ .x17 := by rintro rfl; revert h2; decide
+    simp only [isa, call, Option.some.injEq] at hc
+    subst hc
+    refine ⟨k.base.trans (by simp only [n30, n16, n17, ite_false]), fun x hx => (k.mem x ?_).trans rfl⟩
+    simp only [n30, n16, n17, ite_false]
+    exact fun o ho => hx o (union_mw_l o ho)
+  | iteT _ _ _ => intro F hF; simp only [progFp, reduceCtorEq] at hF
+  | iteF _ _ _ => intro F hF; simp only [progFp, reduceCtorEq] at hF
+  | loopExit _ _ _ => intro F hF; simp only [progFp, reduceCtorEq] at hF
+  | loopNext _ _ _ _ _ => intro F hF; simp only [progFp, reduceCtorEq] at hF
+  | frame _ _ _ _ => intro F hF; simp only [progFp, reduceCtorEq] at hF
+  | icall _ _ _ _ _ => intro F hF; simp only [progFp, reduceCtorEq] at hF
+  | icallNext _ _ _ _ => intro F hF; simp only [progFp, reduceCtorEq] at hF
+
+theorem bytes_kept {F : Fp} {s s' : State} (f : Kept xb F s s') {o n : Nat} (hm : F.mw &&& range o n = 0)
+    (hw : F.mw >>> 65536 = 0) (hn : o + n ≤ 65536) :
+    ∀ k, o ≤ k → k < o + n → s'.mem (s.gpr xb + BitVec.ofNat 64 k) = s.mem (s.gpr xb + BitVec.ofNat 64 k) := by
+  intro k h1 h2
+  refine f.mem _ fun o' ho' e => ?_
+  have hk : (range o n).testBit k = true := by simp [testBit_range]; omega
+  have ho : o' < 2 ^ 64 := lt_pow hw ho'
+  have hne : k ≠ o' := fun e' => by
+    subst e'
+    have := and_zero hm ho'
+    rw [hk] at this; cases this
+  exact addr_ne hne (by omega) ho e
+
+/-- A block that saves `vs`, which hold `v8`–`v15`, at `[xb, #o]` (`saveQ`), code whose footprint (`progFp`, calls
+included) writes neither `xb` nor those bytes, and a block that restores them (`restoreQ`): in one of the ways `S`
+names. -/
+def savedSeq (S : List (Reg × Nat × List VReg)) : Prog isa → Bool
+  | .seq (.block is₁) (.seq mid (.block is₂)) => S.any fun x =>
+    is₁.take x.2.2.length == saveQ x.1 x.2.1 x.2.2 && is₂.drop (is₂.length - x.2.2.length) == restoreQ x.1 x.2.1 x.2.2 &&
+    decide (x.2.2.length ≤ is₂.length) && decide (x.2.1 + 16 * x.2.2.length ≤ 65536) && decide x.2.2.Nodup &&
+    preservedV.all x.2.2.contains &&
+    match progFp x.1 (.seq (.block (is₁.drop x.2.2.length)) (.seq mid (.block (is₂.take (is₂.length - x.2.2.length))))) with
+    | some F => !F.gw.testBit x.1.ctorIdx && F.mw &&& range x.2.1 (16 * x.2.2.length) == 0 && F.mw >>> 65536 == 0
+    | none => false
+  | _ => false
+
+theorem Exec.savedSeq_ok {S : List (Reg × Nat × List VReg)} {c : Prog isa} {s s' : State} {t : List Leak}
+    (h : Exec isa c s t s') (hc : savedSeq S c = true) : ∀ r ∈ VG.AArch64.preservedV, s'.v r = s.v r := by
+  unfold savedSeq at hc
+  split at hc
+  case h_2 => cases hc
+  rename_i is₁ mid is₂
+  obtain ⟨⟨xb, o, vs⟩, -, hc⟩ := List.any_eq_true.mp hc
+  dsimp only at hc
+  simp only [Bool.and_eq_true, beq_iff_eq, decide_eq_true_eq] at hc
+  obtain ⟨⟨⟨⟨⟨⟨h1, h2⟩, h3⟩, h4⟩, h5⟩, h6⟩, h7⟩ := hc
+  split at h7
+  case h_2 => cases h7
+  rename_i F hF
+  simp only [Bool.and_eq_true, Bool.not_eq_true', beq_iff_eq] at h7
+  obtain ⟨⟨hb, hw⟩, hm⟩ := h7
+  simp only [progFp, Option.bind_eq_some_iff, Option.map_eq_some_iff] at hF
+  obtain ⟨FA, hA, FMB, ⟨FM, hM, FB, hB, rfl⟩, rfl⟩ := hF
+  simp only [Fp.union, Nat.testBit_or, Bool.or_eq_false_iff] at hb
+  cases h with
+  | @seq _ _ _ s₂ _ _ _ e1 h' =>
+  cases h' with
+  | @seq _ _ _ s₃ _ _ _ em e2 =>
+  cases e1 with
+  | block e1 =>
+  cases e2 with
+  | block e2 =>
+  have r1 := runBlock_of_execBlock e1
+  have r2 := runBlock_of_execBlock e2
+  rw [← List.take_append_drop vs.length is₁, h1, runBlock_append] at r1
+  rw [← List.take_append_drop (is₂.length - vs.length) is₂, h2, runBlock_append] at r2
+  cases ea : runBlock isa (saveQ xb o vs) s with
+  | none => rw [ea] at r1; cases r1
+  | some s₁ =>
+  rw [ea, Option.bind_some] at r1
+  cases eb : runBlock isa (is₂.take (is₂.length - vs.length)) s₃ with
+  | none => rw [eb] at r2; cases r2
+  | some s₄ =>
+  rw [eb, Option.bind_some] at r2
+  obtain ⟨g₁, -, -, h₁⟩ := save_ok h4 ea
+  have fa := frame_block hA hb.1 r1
+  have km := Exec.kept em hM hb.2.1
+  have fb := frame_block hB hb.2.2 eb
+  have k : Kept xb (FA.union (FM.union FB)) s₁ s₄ :=
+    ((⟨fa.gpr xb hb.1, fa.mem⟩ : Kept xb FA s₁ s₂).mono union_mw_l).trans
+      ((km.mono fun o ho => union_mw_r o (union_mw_l o ho)).trans
+        ((⟨fb.gpr xb hb.2.2, fb.mem⟩ : Kept xb FB s₃ s₄).mono fun o ho => union_mw_r o (union_mw_r o ho)))
+  have g₄ : s₄.gpr xb = s.gpr xb := k.base.trans (congrFun g₁ xb)
+  have h₄ : Held (s₄.gpr xb) s.v s₄.mem o vs := by
+    rw [g₄]
+    refine Held.congr h4 (fun j j1 j2 => ?_) h₁
+    have := bytes_kept k hw hm h4 j j1 j2
+    rwa [congrFun g₁ xb] at this
+  have := (restore_ok h5 h₄ r2).1
+  exact fun r hr => this r (List.contains_iff_mem.mp (List.all_eq_true.mp h6 r hr))
+
 /-- Every block keeps `v8`–`v15` (`keepsV`), or saves and restores them as `S` names (`savedOk`), and every other
 instruction keeps them. -/
 def keepsVS (S : List (Reg × Nat × List VReg)) : Prog isa → Bool
   | .block is => is.all keepsV || savedOk S is
-  | .seq a b => keepsVS S a && keepsVS S b
+  | .seq a b => keepsVS S a && keepsVS S b || savedSeq S (.seq a b)
   | .ite _ t e => keepsVS S t && keepsVS S e
   | .loop b _ => keepsVS S b
   | .call _ b => keepsVS S b
@@ -255,9 +403,11 @@ theorem Exec.preservedV_saved {S : List (Reg × Nat × List VReg)} {c : Prog isa
     rcases hc with hc | hc
     · exact fun r hr => execBlock_vec (fun i hi => keepsV_ne (List.all_eq_true.mp hc i hi) hr) h
     · exact runBlock_savedOk hc (runBlock_of_execBlock h)
-  | seq _ _ ih₁ ih₂ =>
-    simp only [keepsVS, Bool.and_eq_true] at hc
-    exact fun r hr => (ih₂ hc.2 r hr).trans (ih₁ hc.1 r hr)
+  | seq h₁ h₂ ih₁ ih₂ =>
+    simp only [keepsVS, Bool.or_eq_true, Bool.and_eq_true] at hc
+    rcases hc with hc | hc
+    · exact fun r hr => (ih₂ hc.2 r hr).trans (ih₁ hc.1 r hr)
+    · exact Exec.savedSeq_ok (Exec.seq h₁ h₂) hc
   | iteT _ _ ih =>
     simp only [keepsVS, Bool.and_eq_true] at hc
     exact ih hc.1

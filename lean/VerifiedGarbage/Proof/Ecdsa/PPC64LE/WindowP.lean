@@ -924,7 +924,7 @@ open VG.Proof.Ecdh.PPC64LE (MulPowOk) in
 /-- `[d]P` by `vg_p192_windows`, then `Z^(p-2)`, meet ECDH's `MulPowOk`. -/
 theorem mulPowOk (hL : Law C) (s₀ : State) :
     MulPowOk p192 s₀ (WindowP.Cfg.mulAt p192 Impl.Ecdh.PPC64LE.PX Impl.Ecdh.PPC64LE.PY) := by
-  intro base s K _ _ _ _ ht₀ _ _ P hP hG hlx hly rest Q h
+  intro base s K _ _ _ _ ht₀ _ P hP hG hlx hly rest Q h
   have hp0 : 0 < C.p := WAll.p0 p192
   exact Proof.Ecdsa.PPC64LE.ladPowWith_ok p192_ok (by decide) K
     (mulAtPost_ok hL (.inr ⟨rfl, rfl⟩) K.ws K.fixed ⟨hG, hlx, hly, lt_of_eq_of_lt K.fixed.onep (Nat.mod_lt _ hp0)⟩ hP

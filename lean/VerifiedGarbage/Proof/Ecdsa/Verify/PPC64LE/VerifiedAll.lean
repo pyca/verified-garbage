@@ -215,25 +215,15 @@ theorem pts_okU (hc : CfgOk c) (h3 : 3 ≤ c.n) (hC : Law c.C) {E : Nat}
       ((sl U₃ (by decide) (apL (by decide) (by decide))).trans
       ((sl O₂.unch (by decide) (apart_slW (l := [EM]) (by decide))).trans
       (sl O₁.unch (by decide) (apart_tbl h7 (by decide) 0)))))))
-  refine ⟨K₇, fun t ht => ?_, ?_, by rw [rm₇]; exact hM.rm_lt, by rw [rm₇]; exact hM.rm, rz₇,
+  refine ⟨K₇, ?_, by rw [rm₇]; exact hM.rm_lt, by rw [rm₇]; exact hM.rm, rz₇,
     Rep.add hC (hC.onCurve_mul hc.onG _) (hC.onCurve_mul hP _) hU1 R₆.rep
       (by have e := t₇; rw [ha, hb] at e; exact e.symm)⟩
-  · rw [tbl_unch U₇ h7 (j := 1) (by decide) ht
-        (apart_append (tbl_apart_slW h7 (by decide) 1 t) (tbl_apart_own h7 1 t)),
-      tbl_unch U₆ h7 (j := 1) (by decide) ht (tbl_apart_mulW h7 E ht),
-      tbl_unch O₅.unch h7 (j := 1) (by decide) ht (tbl_apart_tbl (by decide) ht),
-      tbl_unch U₄ h7 (j := 1) (by decide) ht (tbl_apart_slW h7 (by decide) 1 t),
-      tbl_unch U₃ h7 (j := 1) (by decide) ht
-        (apart_append (tbl_apart_ladWp h3 h7 _ _ _ _) (tbl_apart_genX h7 (by decide) (by decide) ht)),
-      tbl_unch O₂.unch h7 (j := 1) (by decide) ht (tbl_apart_slW (c := c) (l := [EM]) h7 (by decide) 1 t),
-      tbl_unch O₁.unch h7 (j := 1) (by decide) ht (tbl_apart_tbl (by decide) ht)]
-    exact hM.t₁ t ht
-  · simp only [flagW]
-    rw [fl U₇ (apart_append (apart_slW (by decide)) (apart_own h7 (by decide))),
-      fl U₆ (apM (by decide) (by decide)), fl O₅.unch (apart_tbl h7 (by decide) 0),
-      fl U₄ (apart_slW (by decide)), fl U₃ (apL (by decide) (by decide)),
-      fl O₂.unch (apart_slW (l := [EM]) (by decide)), fl O₁.unch (apart_tbl h7 (by decide) 0)]
-    exact hM.flag
+  simp only [flagW]
+  rw [fl U₇ (apart_append (apart_slW (by decide)) (apart_own h7 (by decide))),
+    fl U₆ (apM (by decide) (by decide)), fl O₅.unch (apart_tbl h7 (by decide) 0),
+    fl U₄ (apart_slW (by decide)), fl U₃ (apL (by decide) (by decide)),
+    fl O₂.unch (apart_slW (l := [EM]) (by decide)), fl O₁.unch (apart_tbl h7 (by decide) 0)]
+  exact hM.flag
 
 /-- `pts_okU` for a generator from the table of `u`'s bits alone. -/
 theorem pts_ok (hc : CfgOk c) (h3 : 3 ≤ c.n) (hC : Law c.C) {E : Nat}

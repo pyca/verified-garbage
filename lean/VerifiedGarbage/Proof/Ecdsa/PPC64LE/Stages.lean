@@ -261,11 +261,11 @@ end
 end
 
 /-!
-# ECDSA on PPC64LE: the setup, the tables of bits, `[k]G` and `Z^(p-2)`
+# ECDSA on PPC64LE: the setup, the table of bits, `[k]G` and `Z^(p-2)`
 
 The stages the signature, the public key and ECDH share, as on 32-bit ARM
 (`Proof/Ecdsa/Arm/Main.lean`, `Main.lean`): the setup (`stage₁`, to
-`St₀`), the tables of bits of `k`, `p - 2` and `n - 2` (`tables_ok`, to
+`St₀`), the table of `k`'s bits (`tables_ok`, to
 `St₁`), and `[k]P` by the ladder over the point functions and `Z^(p-2)`
 (`stage₂`, to `St₂`), for the point `P` the ladder's `G` slots hold. What
 every stage keeps is `Keep`.
@@ -330,7 +330,7 @@ structure St₀ (c : Cfg) (A : Args) (s₀ : State) (base : Addr) (F : BitVec 64
   expn : sv c base s EXPN = c.C.n - 2
   flag : flagW c base s = F
 
-/-- After the setup and the tables. -/
+/-- After the setup and the table of `k`'s bits. -/
 structure St₁ (c : Cfg) (A : Args) (s₀ : State) (base : Addr) (F : BitVec 64) (s : State) : Prop
     extends Keep c s₀ base s where
   k : sv c base s K = kv c A s₀
@@ -341,8 +341,6 @@ structure St₁ (c : Cfg) (A : Args) (s₀ : State) (base : Addr) (F : BitVec 64
   rz : sv c base s RZ = 0
   flag : flagW c base s = F
   t₀ : ∀ t < 64 * c.n, s.mem (off base (bitsAt c.n 0 + t)) = if (kv c A s₀).testBit t then 1 else 0
-  t₁ : ∀ t < 64 * c.n, s.mem (off base (bitsAt c.n 1 + t)) = if (c.C.p - 2).testBit t then 1 else 0
-  t₂ : ∀ t < 64 * c.n, s.mem (off base (bitsAt c.n 2 + t)) = if (c.C.n - 2).testBit t then 1 else 0
 
 /-- The setup. -/
 theorem stage₀' (hc : CfgOk c) {s₀ : State} (hp : SetupPre c A s₀) :
@@ -369,64 +367,38 @@ theorem stage₀ (hc : CfgOk c) {s₀ : State} (hp : SetupPre c A s₀) :
     WP isa (c.setupWith A) s₀ (St₀ c A s₀ (s₀.gpr A.sc) (BitVec.allOnes 64)) :=
   WP.mono (stage₀' hc hp) fun _ h => h.1
 
-/-- The tables of bits of `k`, `p - 2` and `n - 2`. -/
+/-- The table of the bits of `k`. -/
 theorem tables_ok (hc : CfgOk c) {s₀ : State} {base : Addr} {F : BitVec 64} {s : State}
     (S : St₀ c A s₀ base F s) {rest : Prog isa} {Q : State → Prop}
     (h : ∀ s', St₁ c A s₀ base F s' → Kp bitsClob s s' → WP isa rest s' Q) :
-    WP isa (.seq (bits (c.sl K) (bitsAt c.n 0) (8 * c.n)) (.seq (bits (c.sl EXPP) (bitsAt c.n 1) (8 * c.n))
-      (.seq (bits (c.sl EXPN) (bitsAt c.n 2) (8 * c.n)) rest))) s Q := by
+    WP isa (.seq (bits (c.sl K) (bitsAt c.n 0) (8 * c.n)) rest) s Q := by
   have h0 := hc.n0
   have h7 := hc.n10
   have hn := S.ws.nowrap
-  have hbl : ∀ j < 3, ∀ w ∈ [(bitsAt c.n j, 64 * c.n)], w.1 + w.2 ≤ size := fun j hj w hw => by
-    rw [List.mem_singleton.mp hw]; exact bitsAt_le c h7 hj
-  -- The table of `k`.
+  have hbl : ∀ w ∈ [(bitsAt c.n 0, 64 * c.n)], w.1 + w.2 ≤ size := fun w hw => by
+    rw [List.mem_singleton.mp hw]; exact bitsAt_le c h7 (by decide)
   refine WP.seq (WP.mono (tbl_bits_ok hc S.ws (i := K) (j := 0) (by decide) (by decide))
-    fun s₂ ⟨b₂, k₂, O₂⟩ => ?_)
+    fun s₂ ⟨b₂, k₂, O₂⟩ => h s₂ ?_ k₂)
   have u₂ := O₂.unch
-  have K₂ := S.toKeep.step h7 (k₂.rk (rs' := bitsClob)) (hU := u₂) (hW := fixedOk_tbl h7 0) (hWs := hbl 0 (by decide))
+  have K₂ := S.toKeep.step h7 (k₂.rk (rs' := bitsClob)) (hU := u₂) (hW := fixedOk_tbl h7 0) (hWs := hbl)
   have v₂ : ∀ {i}, i < 45 → sv c base s₂ i = sv c base s i := fun hi =>
     sv_unch u₂ h7 hn hi (apart_tbl h7 hi 0)
-  -- The table of `p - 2`.
-  refine WP.seq (WP.mono (tbl_bits_ok hc K₂.ws (i := EXPP) (j := 1) (by decide) (by decide))
-    fun s₃ ⟨b₃, k₃, O₃⟩ => ?_)
-  have u₃ := O₃.unch
-  have K₃ := K₂.step h7 (k₃.rk (rs' := bitsClob)) (hU := u₃) (hW := fixedOk_tbl h7 1) (hWs := hbl 1 (by decide))
-  have v₃ : ∀ {i}, i < 45 → sv c base s₃ i = sv c base s i := fun hi =>
-    (sv_unch u₃ h7 hn hi (apart_tbl h7 hi 1)).trans (v₂ hi)
-  -- The table of `n - 2`.
-  refine WP.seq (WP.mono (tbl_bits_ok hc K₃.ws (i := EXPN) (j := 2) (by decide) (by decide))
-    fun s₄ ⟨b₄, k₄, O₄⟩ => h s₄ ?_ ((k₂.trans k₃).trans k₄))
-  have u₄ := O₄.unch
-  have K₄ := K₃.step h7 (k₄.rk (rs' := bitsClob)) (hU := u₄) (hW := fixedOk_tbl h7 2) (hWs := hbl 2 (by decide))
-  have v₄ : ∀ {i}, i < 45 → sv c base s₄ i = sv c base s i := fun hi =>
-    (sv_unch u₄ h7 hn hi (apart_tbl h7 hi 2)).trans (v₃ hi)
   have hF := sl_le c h7 (i := FLAG) (by decide)
-  have apF : ∀ j, ∀ w ∈ [(bitsAt c.n j, 64 * c.n)], c.sl FLAG + 8 ≤ w.1 ∨ w.1 + w.2 ≤ c.sl FLAG :=
-    fun j w hw => by
+  have apF : ∀ w ∈ [(bitsAt c.n 0, 64 * c.n)], c.sl FLAG + 8 ≤ w.1 ∨ w.1 + w.2 ≤ c.sl FLAG :=
+    fun w hw => by
       rw [List.mem_singleton.mp hw]
-      have := sl_below_bits c h7 (i := FLAG) (by decide) j 0
+      have := sl_below_bits c h7 (i := FLAG) (by decide) 0 0
       exact Or.inl (by dsimp only; omega_arith)
-  refine ⟨K₄, by rw [v₄ (by decide), S.k], by rw [v₄ (by decide), S.d], by rw [v₄ (by decide), S.e],
-    by rw [v₄ (by decide), S.rx], by rw [v₄ (by decide), S.ry], by rw [v₄ (by decide), S.rz], ?_, ?_, ?_, ?_⟩
-  · rw [flagW, u₄.word (apF 2) (by omega_arith), u₃.word (apF 1) (by omega_arith), u₂.word (apF 0) (by omega_arith), ← flagW,
-      S.flag]
+  refine ⟨K₂, by rw [v₂ (by decide), S.k], by rw [v₂ (by decide), S.d], by rw [v₂ (by decide), S.e],
+    by rw [v₂ (by decide), S.rx], by rw [v₂ (by decide), S.ry], by rw [v₂ (by decide), S.rz], ?_, ?_⟩
+  · rw [flagW, u₂.word apF (by omega_arith), ← flagW, S.flag]
   · intro t ht
-    rw [tbl_unch u₄ h7 (j := 0) (by decide) ht (tbl_apart_tbl (by decide) ht),
-      tbl_unch u₃ h7 (j := 0) (by decide) ht (tbl_apart_tbl (by decide) ht), b₂ t ht,
-      show wordsVal s.mem base (c.sl K) c.n = kv c A s₀ from S.k]
-  · intro t ht
-    rw [tbl_unch u₄ h7 (j := 1) (by decide) ht (tbl_apart_tbl (by decide) ht), b₃ t ht,
-      show wordsVal s₂.mem base (c.sl EXPP) c.n = c.C.p - 2 from (v₂ (by decide)).trans S.expp]
-  · intro t ht
-    rw [b₄ t ht, show wordsVal s₃.mem base (c.sl EXPN) c.n = c.C.n - 2 from (v₃ (by decide)).trans S.expn]
+    rw [b₂ t ht, show wordsVal s.mem base (c.sl K) c.n = kv c A s₀ from S.k]
 
-/-- The setup, then the three tables. -/
+/-- The setup, then the table of `k`'s bits. -/
 theorem stage₁ (hc : CfgOk c) {s₀ : State} (hp : SetupPre c A s₀) {rest : Prog isa} {Q : State → Prop}
     (h : ∀ s, St₁ c A s₀ (s₀.gpr A.sc) (BitVec.allOnes 64) s → WP isa rest s Q) :
-    WP isa (.seq (c.setupWith A) (.seq (bits (c.sl K) (bitsAt c.n 0) (8 * c.n))
-      (.seq (bits (c.sl EXPP) (bitsAt c.n 1) (8 * c.n))
-      (.seq (bits (c.sl EXPN) (bitsAt c.n 2) (8 * c.n)) rest)))) s₀ Q :=
+    WP isa (.seq (c.setupWith A) (.seq (bits (c.sl K) (bitsAt c.n 0) (8 * c.n)) rest)) s₀ Q :=
   WP.seq (WP.mono (stage₀ hc hp) fun _ S => tables_ok hc S fun s' S' _ => h s' S')
 
 /-! ## `[k]P` and `Z^(p-2)` -/
@@ -660,7 +632,6 @@ structure St₂ (c : Cfg) (A : Args) (s₀ : State) (base : Addr) (F : BitVec 64
   d : sv c base s D = dv c A s₀
   e : sv c base s E = ev c A s₀
   flag : flagW c base s = F
-  t₂ : ∀ t < 64 * c.n, s.mem (off base (bitsAt c.n 2 + t)) = if (c.C.n - 2).testBit t then 1 else 0
   rep : Rep c.C (tmv c.C c.n base s (c.sl RX)) (tmv c.C c.n base s (c.sl RY))
     (tmv c.C c.n base s (c.sl RZ)) (mul (kv c A s₀) P)
   rx_lt : sv c base s RX < c.C.p

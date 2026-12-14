@@ -26,17 +26,6 @@ def loadGroup : List Instr :=
   ([ldh .x3 Crt.sExp, ldh .x4 Crt.sI, .add .x .x3 .x3 .x4, movi .x4 0] : List Instr) ++
     groupBytes 5 ++ [sth .x4 Crt.sV]
 
-def wsEndT32 : List Instr :=
-  VG.Impl.Rsa.AArch64.Crt.wsEnd ++ ([.lsl .x .x6 .x6 5, .add .x .x4 .x4 .x6] : List Instr)
-
-open VG.Impl.Rsa.AArch64.Crt VG.Impl.Bignum.Public VG.Impl.Bignum.Crt in
-/-- Reserve all 32 entries before placing the second prime workspace. -/
-def primesSetup : List (Prog isa) :=
-  [.block ([mov .x5 .x0] ++ wsEnd), .block (wsNew sWsP sPlen), .block ([ldh .x5 sWsP] ++ wsEndT32),
-    .block (wsNew sWsQ sQlen), .block [enterP]] ++
-  loadArr aN sP sPlen ++ loadArr aChunk sQinv sPlen ++ [.block [leave, enterQ]] ++
-  loadArr aN sQ sQlen ++ [.block [leave]]
-
 /-- Scalar fallback: scan all 32 entries regardless of the selected digit. -/
 def tabSelect32 : List (Prog isa) :=
   [.block [ldh .x3 Crt.sTab, sth .x3 Crt.sEnt, movi .x3 0, sth .x3 Crt.sJ],

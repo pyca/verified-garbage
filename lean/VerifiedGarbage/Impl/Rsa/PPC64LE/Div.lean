@@ -141,4 +141,38 @@ def setWd : List Instr :=
 def divP (q r d t : Nat) : Prog isa :=
   .seq (.block setWd) (.ite (.zero .d .r0) (divN q r d t) (div q r d t))
 
+/-! ## As functions
+
+The divisions as internal functions, one copy for every caller: on arrays
+0–3 of a base `r31` that the caller moves up to its quotient's array `j`
+(whose remainder, divisor and temporary are `j + 1`, `j + 2` and `j + 3`)
+and back. The caller keeps the link register in the first doubleword of its
+array `L`, which neither division writes (a call may change `r0`, `r11` and
+`r12`, and the divisions change every other volatile register they could use). -/
+
+/-- `vg_rsa_key_div`: `div` on arrays 0–3. -/
+def divFn : Prog isa := div 0 1 2 3
+
+/-- `vg_rsa_key_div_n`: `divN` on arrays 0–3, the divisor's width `wd` (which a call
+may not keep in `r12`) from `r6`. -/
+def divNFn : Prog isa := .seq (.block [.addi .r12 .r6 0]) (divN 0 1 2 3)
+
+/-- A call of `name`, whose code is `body`, with `r31` moved up by `j` arrays
+around it (through `r0`) and the link register kept in array `L` (through
+`r0` and `r5`). -/
+def callAt (name : String) (body : Prog isa) (j L : Nat) : Prog isa :=
+  .seq (.block (.mflr .r0 :: ptr .r5 L ++ [.store .d .r0 .r5 0, .li .r0 j, .mul .r0 .r0 .r30, .add .r31 .r31 .r0])) <|
+  .seq (.call name body)
+    (.block ([.li .r0 j, .mul .r0 .r0 .r30, .sub .r31 .r31 .r0] ++ ptr .r5 L ++ [.load .d .r0 .r5 0, .mtlr .r0]))
+
+/-- `div j (j + 1) (j + 2) (j + 3)`, by a call of `vg_rsa_key_div`, the link register in array `L`. -/
+def divCall (j L : Nat) : Prog isa := callAt "vg_rsa_key_div" divFn j L
+
+/-- `divN j (j + 1) (j + 2) (j + 3)`, by a call of `vg_rsa_key_div_n`. -/
+def divNCall (j L : Nat) : Prog isa :=
+  .seq (.block [.addi .r6 .r12 0]) (callAt "vg_rsa_key_div_n" divNFn j L)
+
+/-- `divP j (j + 1) (j + 2) (j + 3)`, by the calls. -/
+def divPCall (j L : Nat) : Prog isa := .seq (.block setWd) (.ite (.zero .d .r0) (divNCall j L) (divCall j L))
+
 end VG.Impl.Rsa.PPC64LE.Div

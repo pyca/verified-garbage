@@ -277,7 +277,7 @@ def lastSwap : List Instr := Impl.X25519.PPC64LE.mask ++ cswap X2 X3 ++ cswap Z2
 
 /-! ## Inversion
 
-`[R] = [Z2]^(p-2)` by ref10's addition chain (254 squarings and 11
+`[B] = [Z2]^(p-2)` by ref10's addition chain (254 squarings and 11
 multiplications; `Proof/X25519/Chain250.lean`'s `chainF`, then five squarings
 and `z^11`). -/
 
@@ -300,25 +300,64 @@ def sqnD : Prog isa :=
   .seq (.block (.load .d .r12 .r6 CNT :: sqr D D))
     (.loop (.block (sqrL D ++ [.subi .r12 .r12 1])) (.nonzero .d .r12))
 
-/-- `[a]` squared `n` times into `[D]` (`2 ≤ n`): `[a]` copied to `[D]`, the count stored, and a call
-of `vg_x25519_fe51_sqn`. -/
-def sqnC (a n : Nat) : Prog isa :=
-  .seq (.block (ldV ra a ++ stores ra D ++ [.li .r4 (n - 1), .store .d .r4 .r6 CNT]))
-    (.call "vg_x25519_fe51_sqn" sqnD)
+/-- Where the inversion's loop keeps the bytes of its steps: past `LRS`, apart from the elements. -/
+abbrev PRM : Nat := LRS + 8
 
-/-- ref10's chain, each run of squarings into `[D]` by `sqnC`. -/
+/-- The steps of ref10's chain from `z^(2^5 - 1)`, one byte each: `[B]` becomes
+`[B]^(2^(5 m)) · [M]` and is then copied to `C` or to `D`, for the byte `m + 32 c + 128 d`,
+`M` the slot `A + 40 c` (`A`, `B` or `C`) and `C + 40 d` the copy's. `C` keeps
+`z^(2^10 - 1)` from the first step and `z^(2^50 - 1)` from the fourth. -/
+def chainBytes : List Nat := [33, 162, 164, 66, 170, 180, 202, 129]
+
+/-- The bytes in a word, the first step's lowest. -/
+def chainWord : Nat := (chainBytes.zipIdx.map fun (c, k) => c * 2 ^ (8 * k)).sum
+
+/-- `chainWord` stored at `PRM`, through `r4`. -/
+def chainInit : List Instr :=
+  [.lis .r4 (BitVec.ofNat 16 (chainWord / 2 ^ 48)), .ori .r4 .r4 (BitVec.ofNat 16 (chainWord / 2 ^ 32)),
+    .lsl .r4 .r4 32, .oris .r4 .r4 (BitVec.ofNat 16 (chainWord / 2 ^ 16)),
+    .ori .r4 .r4 (BitVec.ofNat 16 chainWord), .store .d .r4 .r6 PRM]
+
+/-- The limbs at `[p + a]` into `rs`. -/
+def ldVP (p : Reg) (rs : Nat → Reg) (a : Nat) : List Instr :=
+  (List.range 5).map fun k => .load .d (rs k) p (a + 8 * k)
+
+/-- The limbs in `rs` stored at `[p + o]`. -/
+def storesP (p : Reg) (rs : Nat → Reg) (o : Nat) : List Instr :=
+  (List.range 5).map fun k => .store .d (rs k) p (o + 8 * k)
+
+/-- `r6 + 40 p` into `p`, through `r5`. -/
+def ptr40 (p : Reg) : List Instr := [.lsl .r5 p 5, .lsl p p 3, .add p p .r5, .add p .r6 p]
+
+/-- The start of a step, for the low byte `m + 32 c + 128 d` of `[PRM]`: `[B]` copied to `[D]`, and
+`5 m - 1` stored at `CNT`. -/
+def chainHead : List Instr :=
+  ldV ra B ++ stores ra D ++ [.load .d .r4 .r6 PRM, .lsl .r5 .r4 59, .lsr .d .r5 .r5 59, .lsl .r7 .r5 2,
+    .add .r5 .r5 .r7, .subi .r5 .r5 1, .store .d .r5 .r6 CNT]
+
+/-- The product of a step: `[B] = [D] · [A + 40 c]`, the multiplier through the pointer `r11`. -/
+def chainProd : List Instr :=
+  [.load .d .r4 .r6 PRM, .lsl .r11 .r4 57, .lsr .d .r11 .r11 62] ++ ptr40 .r11 ++ ldV ra D ++
+    ldVP .r11 rb A ++ mulCore B
+
+/-- The end of a step: `[B]`, which `lo` holds, copied to `[C + 40 d]` through the pointer `r12`, and
+the word shifted to the next byte. -/
+def chainTail : List Instr :=
+  [.load .d .r4 .r6 PRM, .lsl .r12 .r4 56, .lsr .d .r12 .r12 63] ++ ptr40 .r12 ++ storesP .r12 lo C ++
+    [.lsr .d .r4 .r4 8, .store .d .r4 .r6 PRM]
+
+/-- A step: `[B]` squared `5 m` times into `[D]` by a call of `vg_x25519_fe51_sqn`, then the product
+and the copy. -/
+def chainStep : Prog isa :=
+  .seq (.seq (.block chainHead) (.call "vg_x25519_fe51_sqn" sqnD)) <| .seq (.block chainProd) (.block chainTail)
+
+/-- `[B] = [Z2]^(p-2)` by ref10's chain: its first products, then its steps from `z^(2^5 - 1)` in a
+loop over `chainBytes`, until the word is 0. -/
 def invert : Prog isa :=
   .seq (.block (sqr A Z2)) <| .seq (.block (sqr B A)) <| .seq (.block (sqr B B)) <|
   .seq (.block (mul B Z2 B)) <| .seq (.block (mul A A B)) <| .seq (.block (sqr C A)) <|
   .seq (.block (mul B B C)) <|
-  .seq (sqnC B 5) <| .seq (.block (mul B D B)) <|
-  .seq (sqnC B 10) <| .seq (.block (mul C D B)) <|
-  .seq (sqnC C 20) <| .seq (.block (mul C D C)) <|
-  .seq (sqnC C 10) <| .seq (.block (mul B D B)) <|
-  .seq (sqnC B 50) <| .seq (.block (mul C D B)) <|
-  .seq (sqnC C 100) <| .seq (.block (mul C D C)) <|
-  .seq (sqnC C 50) <| .seq (.block (mul B D B)) <|
-  .seq (sqnC B 5) (.block (mul R D A))
+  .seq (.block chainInit) (.loop chainStep (.nonzero .d .r4))
 
 /-- The inversion, the link register kept at `LRS` across its calls. -/
 def invertLr : Prog isa :=
@@ -374,6 +413,6 @@ def restoreNV : List Instr := (List.range 18).map fun k => .load .d (nvR k) .r6 
 def x25519 : Prog isa :=
   .seq (.block Impl.X25519.PPC64LE.setup) <| .seq Impl.X25519.PPC64LE.bits <| .seq (.block saveNV) <|
   .seq (.block unpack) <| .seq ladder <| .seq (.block lastSwap) <| .seq invertLr <|
-  .seq (.block (mul X2 X2 R)) <| .seq (.block pack) (.block (restoreNV ++ Impl.X25519.PPC64LE.freeze))
+  .seq (.block (mul X2 X2 B)) <| .seq (.block pack) (.block (restoreNV ++ Impl.X25519.PPC64LE.freeze))
 
 end VG.Impl.X25519.PPC64LE.Fe51

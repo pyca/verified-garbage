@@ -63,7 +63,7 @@ vg_blowfish_ofb:
 	addi t6, t6, 2032
 	addi t6, t6, 160
 	sd ra, 0(t6)
-	call {vg_blowfish_modes_crypt_encrypt}
+	call {vg_blowfish_modes_crypt}
 	addi t6, s4, 2032
 	addi t6, t6, 2032
 	addi t6, t6, 160
@@ -126,7 +126,7 @@ vg_blowfish_ofb:
 	addi t6, t6, 2032
 	addi t6, t6, 160
 	sd ra, 0(t6)
-	call {vg_blowfish_modes_crypt_encrypt}
+	call {vg_blowfish_modes_crypt}
 	addi t6, s4, 2032
 	addi t6, t6, 2032
 	addi t6, t6, 160
@@ -314,7 +314,7 @@ vg_blowfish_ofb_final:
 	addi t6, t6, 2032
 	addi t6, t6, 160
 	sd ra, 0(t6)
-	call {vg_blowfish_modes_crypt_encrypt}
+	call {vg_blowfish_modes_crypt}
 	addi t6, s4, 2032
 	addi t6, t6, 2032
 	addi t6, t6, 160
@@ -396,7 +396,7 @@ vg_blowfish_ofb_final:
 	addi t6, t6, 2032
 	addi t6, t6, 160
 	sd ra, 0(t6)
-	call {vg_blowfish_modes_crypt_encrypt}
+	call {vg_blowfish_modes_crypt}
 	addi t6, s4, 2032
 	addi t6, t6, 2032
 	addi t6, t6, 160

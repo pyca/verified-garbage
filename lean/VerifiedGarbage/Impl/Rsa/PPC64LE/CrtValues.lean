@@ -204,9 +204,11 @@ remainder in `[r]`: `[a]` copied to `aDD`, its top word made not zero
 def divW (a r : Nat) : List (Prog isa) :=
   [copy aDD a, .block (clrLow aDD), .block (KeyDiv.fixTop aDD), KeyDiv.divW aD r aDD aDT aDQ]
 
-/-- The same, bit-serial, `[a]`'s length in bytes in `len`. -/
+/-- The same, bit-serial, `[a]`'s length in bytes in `len`: by the calls of
+`Div.divPCall` (the return address kept in `aDR3`), the remainder copied from
+`aDR`. -/
 def divB (len : Reg) (a r : Nat) : List (Prog isa) :=
-  [copy aDQ aD, copy aDD a, .block (clrLow aDD ++ [.addi .r12 len 0]), divP aDQ r aDD aDT]
+  [copy aDQ aD, copy aDD a, .block (clrLow aDD ++ [.addi .r12 len 0]), divPCall aDQ aDR3, copy r aDR]
 
 /-- A call of `vg_rsa_inv_batch` (`InvBatch.inverseFn`), `n` from `r11` in
 `r10`: the call writes the link register, which it keeps in the first
