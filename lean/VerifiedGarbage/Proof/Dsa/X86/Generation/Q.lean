@@ -15,6 +15,7 @@ import Mathlib.Tactic.Set
 public import VerifiedGarbage.Proof.Bignum.X86.ReverseBytes
 import VerifiedGarbage.Proof.Bignum.X86.CopyRead
 import VerifiedGarbage.Proof.Mont.X86.WordOps
+import VerifiedGarbage.Proof.Mont.X86.Instr
 public import VerifiedGarbage.Proof.Framework.Block
 public import VerifiedGarbage.Spec.Rsa
 public import VerifiedGarbage.Spec.Rsa.Contract
@@ -180,7 +181,13 @@ theorem Base.keep {E : Env} (v : E.Valid) {s t : State} (B : Base E s) {os : Lis
   refine ⟨Scr.of_eq B.scr edi sp wr, sp.trans B.sp, rd ▸ B.tapes, rd ▸ B.table, wr ▸ B.out, wr ▸ B.usedW,
     wr ▸ B.stW, sy ▸ B.syms, ?_, witEq.trans B.wit, (word fOut (.inl rfl)).trans B.outW,
     (word fUsedP (.inr (by decide))).trans B.usedPW, (word fStP (.inr (by decide))).trans B.stPW,
-    (word fWit (.inr (by decide))).trans B.witW, (word fWitLen (.inr (by decide))).trans B.witLenW⟩
+    (word fWit (.inr (by decide))).trans B.witW, (word fWitLen (.inr (by decide))).trans B.witLenW,
+    fun hd i hi => ⟨by rw [rd, wr]; exact (B.args hd i hi).1, by
+      rw [← (B.args hd i hi).2]
+      have := v.argsFit hd
+      exact Frame.readW F (r := E.argRegion) (Offset.contains_base _ (by omega_arith) (by omega_arith))
+        (Env.far_all (v.argsFar hd) (v.argsStack hd) hos) (by decide)⟩,
+    fun hd => by rw [wr]; exact B.argsWr hd⟩
   intro c hc i hi
   have h := B.held c hc i hi
   simp only [VG.Impl.RsaKeyGen.TrialTable32.consts, List.mem_singleton] at hc
@@ -201,7 +208,8 @@ theorem Base.regs {E : Env} {s t : State} (B : Base E s) (hm : t.mem = s.mem) (e
   refine ⟨Scr.of_eq B.scr edi sp wr, by rw [sp, B.sp], by rw [rd]; exact B.tapes, by rw [rd]; exact B.table,
     by rw [wr]; exact B.out, by rw [wr]; exact B.usedW, by rw [wr]; exact B.stW, by rw [sy]; exact B.syms,
     by rw [hm, sy]; exact B.held, by rw [hm]; exact B.wit, by rw [hm]; exact B.outW, by rw [hm]; exact B.usedPW,
-    by rw [hm]; exact B.stPW, by rw [hm]; exact B.witW, by rw [hm]; exact B.witLenW⟩
+    by rw [hm]; exact B.stPW, by rw [hm]; exact B.witW, by rw [hm]; exact B.witLenW,
+    by rw [hm, rd, wr]; exact B.args, by rw [wr]; exact B.argsWr⟩
 
 /-- The words of `scratch` apart from every range of a change. -/
 theorem Env.Chg.val32 {E : Env} (v : E.Valid) {os : List (Nat × Nat)} {m m' : Mem} (h : E.Chg os m m')
@@ -229,28 +237,29 @@ theorem Env.Valid.window {E : Env} (v : E.Valid) {u : Nat} (hu : u ≤ E.witLen)
   have := v.witFit
   exact ⟨v.lengths, v.room, v.scratchFit, v.outFit, v.witFit, v.seedsIn, by simp only [Env.window]; omega_using [hu], v.low,
     v.stackScratch, v.outScratch, v.witFar, v.outStack, v.scratchStack, v.tableFit, v.outPtr, v.witPtr, v.witLen32,
-    v.tableFar, v.tableAligned, v.usedFit, v.stFit, v.usedFar, v.stFar, v.k0le⟩
+    v.tableFar, v.tableAligned, v.usedFit, v.stFit, v.usedFar, v.stFar, v.k0le, v.argsFit, v.argsFar, v.dynP,
+    v.argsOut⟩
 
 theorem Env.Valid.atSeed {E : Env} (v : E.Valid) {c : Nat} (hc : c + E.qLen ≤ E.witLen) : (E.atSeed c).Valid :=
   ⟨v.lengths, v.room, v.scratchFit, v.outFit, v.witFit, hc, v.hsIn, v.low, v.stackScratch, v.outScratch, v.witFar,
     v.outStack, v.scratchStack, v.tableFit, v.outPtr, v.witPtr, v.witLen32, v.tableFar, v.tableAligned, v.usedFit,
-    v.stFit, v.usedFar, v.stFar, v.k0le⟩
+    v.stFit, v.usedFar, v.stFar, v.k0le, v.argsFit, v.argsFar, v.dynP, v.argsOut⟩
 
 theorem Base.toWindow {E : Env} {s : State} (B : Base E s) (u : Nat) : Base (E.window u) s :=
   ⟨B.scr, B.sp, B.tapes, B.table, B.out, B.usedW, B.stW, B.syms, B.held, B.wit, B.outW, B.usedPW, B.stPW, B.witW,
-    B.witLenW⟩
+    B.witLenW, B.args, B.argsWr⟩
 
 theorem Base.ofWindow {E : Env} {s : State} {u : Nat} (B : Base (E.window u) s) : Base E s :=
   ⟨B.scr, B.sp, B.tapes, B.table, B.out, B.usedW, B.stW, B.syms, B.held, B.wit, B.outW, B.usedPW, B.stPW, B.witW,
-    B.witLenW⟩
+    B.witLenW, B.args, B.argsWr⟩
 
 theorem Base.toSeed {E : Env} {s : State} (B : Base E s) (c : Nat) : Base (E.atSeed c) s :=
   ⟨B.scr, B.sp, B.tapes, B.table, B.out, B.usedW, B.stW, B.syms, B.held, B.wit, B.outW, B.usedPW, B.stPW, B.witW,
-    B.witLenW⟩
+    B.witLenW, B.args, B.argsWr⟩
 
 theorem Base.ofSeed {E : Env} {s : State} {c : Nat} (B : Base (E.atSeed c) s) : Base E s :=
   ⟨B.scr, B.sp, B.tapes, B.table, B.out, B.usedW, B.stW, B.syms, B.held, B.wit, B.outW, B.usedPW, B.stPW, B.witW,
-    B.witLenW⟩
+    B.witLenW, B.args, B.argsWr⟩
 
 end VG.Proof.Dsa.X86.Generation
 
@@ -286,7 +295,6 @@ structure TestPost (E : Env) (bits used c : Nat) (s t : State) : Prop where
     BitVec.ofNat 32 (nextUsed E.witLen used (Spec.Dsa.probablePrime c (E.witT.drop used)))
   chg : E.Chg [(sPP, VG.Impl.Dsa.X86.ProbablePrime.scratchBytes (VG.Impl.Dsa.X86.ProbablePrime.width bits)),
     (fRes, 4), (fUsed, 4), (fUsedOut, 8)] s.mem t.mem
-  esi : t.gpr .esi = s.gpr .esi
   rd : t.rd = s.rd
   wr : t.wr = s.wr
   syms : t.syms = s.syms
@@ -307,7 +315,7 @@ theorem readW_low (m : Mem) (a : Addr) : m.readW a 32 = (m.readW a 64).setWidth 
 word for `used`, and the stack. -/
 theorem call_chg {E : Env} (v : E.Valid) {bits : Nat} {t w u : State} (hsp : t.gpr .esp = E.sp)
     (Fm : Frame [below E.sp 24] t.mem w.mem)
-    {k : Nat} (hk : k ≤ 200) (Fu : Frame (testWr E t ++ [below (t.gpr .esp) k]) t.mem u.mem)
+    {k : Nat} (hk : k ≤ 196) (Fu : Frame (testWr E t ++ [below (t.gpr .esp) k]) t.mem u.mem)
     {m₂ : Mem} (M : Frame [below E.sp 20] m₂ u.mem)
     (K : Proof.Dsa.ModPow.Keeps (off E.base sPP) ppWords
       [(0, VG.Impl.Dsa.X86.ProbablePrime.scratchBytes (VG.Impl.Dsa.X86.ProbablePrime.width bits))] w.mem m₂) :
@@ -320,7 +328,7 @@ theorem call_chg {E : Env} (v : E.Valid) {bits : Nat} {t w u : State} (hsp : t.g
   simp only [List.map_cons, List.map_nil, List.cons_append, List.nil_append, List.mem_cons, List.not_mem_nil,
     or_false, forall_eq_or_imp, forall_eq] at hx
   obtain ⟨hPP, hUO, hS⟩ := hx
-  obtain hS' : ∀ k ≤ 200, ¬ (below E.sp k).Contains x 1 := fun k hk h => hS (below_sub hk (by omega_arith) x h)
+  obtain hS' : ∀ k ≤ 196, ¬ (below E.sp k).Contains x 1 := fun k hk h => hS (below_sub hk (by omega_arith) x h)
   by_cases hw : (⟨off E.base sPP, 8 * ppWords⟩ : Region).Contains x 1
   · -- In the working space but not its scratch: the test kept it.
     obtain hi : (x - off E.base sPP).toNat < 8 * ppWords := by simp only [Region.Contains] at hw; omega_arith
@@ -351,7 +359,6 @@ structure TestRet (E : Env) (bits used c : Nat) (s u : State) : Prop where
   eax : u.gpr .eax = BitVec.ofNat 32 (Proof.Dsa.ProbablePrime.status (Spec.Dsa.probablePrime c (E.witT.drop used)))
   edi : u.gpr .edi = s.gpr .edi
   esp : u.gpr .esp = E.sp
-  esi : u.gpr .esi = s.gpr .esi
   rd : u.rd = s.rd
   wr : u.wr = s.wr
   syms : u.syms = s.syms
@@ -371,10 +378,10 @@ theorem testCallPre {bits : Nat} {E : Env} (v : E.Valid) {s t : State} (B : Base
     CallPre (ppContract bits) testRegs (testRd E used) (testWr E t) t := by
   have sz := v.size_ge
   obtain spT : t.gpr .esp = E.sp := by
-    rw [A.other _ (by decide) (by decide) (by decide) (by decide) (by decide), B.sp]
+    rw [A.other _ (by decide) (by decide) (by decide) (by decide) (by decide) (by decide), B.sp]
   have low := v.low
   obtain hsT : Scr t E.base E.size := Scr.of_eq B.scr (A.other _ (by decide) (by decide) (by decide) (by decide)
-    (by decide)) (by rw [spT, B.sp]) A.wr
+    (by decide) (by decide)) (by rw [spT, B.sp]) A.wr
   refine ⟨test_pre v B A hu lay (by rw [A.mem]; exact odd) (by rw [A.mem]; exact len), ?_, ?_⟩
   · refine Covers.of_sub fun r hr => ?_
     simp only [testRd, testWr, List.cons_append, List.nil_append, List.mem_cons, List.not_mem_nil,
@@ -419,7 +426,7 @@ theorem testEntry_facts {bits : Nat} {E : Env} (v : E.Valid) {s t : State} (B : 
       Spec.Rsa.bytesAt (testEntry E used t).mem (randAddr E used) (E.witLen - used) = E.witT.drop used := by
   have sz := v.size_ge
   obtain spT : t.gpr .esp = E.sp := by
-    rw [A.other _ (by decide) (by decide) (by decide) (by decide) (by decide), B.sp]
+    rw [A.other _ (by decide) (by decide) (by decide) (by decide) (by decide) (by decide), B.sp]
   have low := v.low
   obtain fitT : 24 ≤ (t.gpr .esp).toNat := by rw [spT]; omega_arith
   obtain ⟨e0, e1, e2, e3, e4⟩ := testEntry_arg (E := E) (used := used) fitT
@@ -462,7 +469,7 @@ theorem testCall_ok {bits : Nat} {name : String} {callee : Prog isa}
       (Proof.Dsa.ProbablePrime.candidateAt (VG.Impl.Dsa.X86.ProbablePrime.layout bits) s.mem (off E.base sPP)) s) := by
   have sz := v.size_ge
   obtain spT : t.gpr .esp = E.sp := by
-    rw [A.other _ (by decide) (by decide) (by decide) (by decide) (by decide), B.sp]
+    rw [A.other _ (by decide) (by decide) (by decide) (by decide) (by decide) (by decide), B.sp]
   have low := v.low
   obtain cp := testCallPre v B A hu lay odd len
   obtain fitT : 24 ≤ (t.gpr .esp).toNat := by rw [spT]; omega_arith
@@ -499,13 +506,12 @@ theorem testCall_ok {bits : Nat} {name : String} {callee : Prog isa}
   simp only [wsW, uoW, randPtr_wide v hu, lenN, ppN, cw, rw'] at post
   obtain ⟨P1, P2, P3⟩ := post
   obtain m₂ : Frame [below E.sp 20] s₂.mem u.mem := by rw [spT] at m₂; exact m₂
-  obtain tdi : t.gpr .edi = s.gpr .edi := A.other _ (by decide) (by decide) (by decide) (by decide) (by decide)
+  obtain tdi : t.gpr .edi = s.gpr .edi := A.other _ (by decide) (by decide) (by decide) (by decide) (by decide) (by decide)
   generalize hres : Spec.Dsa.probablePrime (Proof.Dsa.ProbablePrime.candidateAt
     (VG.Impl.Dsa.X86.ProbablePrime.layout bits) s.mem (off E.base sPP)) (E.witT.drop used) = res at P1 P3 ⊢
   obtain stLt : Proof.Dsa.ProbablePrime.status res < 2 ^ 32 := by
     unfold Proof.Dsa.ProbablePrime.status; split <;> decide
   refine ⟨?_, (csu .edi (by decide)).trans tdi, (csu .esp (by decide)).trans spT,
-    (csu .esi (by decide)).trans (A.other _ (by decide) (by decide) (by decide) (by decide) (by decide)),
     rdu.trans A.rd, wru.trans A.wr, usy.trans A.syms, ?_, ?_⟩
   · rw [hres, ← ax₂]; exact BitVec.eq_of_toNat_eq (by rw [P1, BitVec.toNat_ofNat, Nat.mod_eq_of_lt stLt])
   · rw [← A.mem]
@@ -528,22 +534,36 @@ theorem testCall_ok {bits : Nat} {name : String} {callee : Prog isa}
     simp only [BitVec.toNat_setWidth, BitVec.toNat_ofNat]
     omega_arith
 
-theorem test_ok {bits : Nat} {name : String} {callee : Prog isa}
-    (verified : Verified target callee (ppContract bits)) (noSp : NoSp callee) (stack : stackUse callee ≤ 152)
+theorem seq_block_append {l₁ l₂ : List Instr} {c r : Prog isa} {s : State} {Q : State → Prop}
+    (h : WP isa (.seq (.block l₁) (.seq (.seq (.block l₂) c) r)) s Q) :
+    WP isa (.seq (.block (l₁ ++ l₂)) (.seq c r)) s Q := by
+  rw [WP.seq_iff] at h ⊢
+  rw [WP.block_append_iff]
+  refine WP.mono h fun t ht => ?_
+  rw [WP.seq_iff, WP.seq_iff] at ht
+  exact WP.mono ht fun _ hv => WP.seq hv
+
+theorem testBy_shape {b₁ i c r : Prog isa} {X pre : List Instr} {s : State} {Q : State → Prop}
+    (h : WP isa (.seq b₁ (.seq i (.seq (.block X) (.seq (.seq (.block pre) c) r)))) s Q) :
+    WP isa (.seq b₁ (.seq i (.seq (.block (X ++ pre)) (.seq c r)))) s Q :=
+  WP.seq (WP.mono (WP.seq_iff.mp h) fun _ h => WP.seq (WP.mono (WP.seq_iff.mp h) fun _ h => seq_block_append h))
+
+/-- A test whose call, `pre` and then `call`, leaves what a test's call
+leaves. -/
+theorem testBy_ok {bits : Nat} {pre : List Instr} {call : Prog isa}
     {E : Env} (v : E.Valid) {s : State} (B : Base E s) {used : Nat}
     (hU : s.mem.readW (off E.base fUsed) 32 = BitVec.ofNat 32 used) (hu : used ≤ E.witLen)
     (lay : (VG.Impl.Dsa.X86.ProbablePrime.layout bits).size ≤ 8 * ppWords)
-    (odd : Proof.Dsa.ProbablePrime.candidateAt (VG.Impl.Dsa.X86.ProbablePrime.layout bits) s.mem
-      (off E.base sPP) % 2 = 1)
-    (len : Spec.Dsa.bitLength (Proof.Dsa.ProbablePrime.candidateAt (VG.Impl.Dsa.X86.ProbablePrime.layout bits)
-      s.mem (off E.base sPP)) = bits) :
-    WP isa (test name callee) s (TestPost E bits used
+    (hcall : ∀ t, TestArgs E.base (E.wit.setWidth 32) E.witLen used s t →
+      WP isa (.seq (.block pre) call) t (TestRet E bits used
+        (Proof.Dsa.ProbablePrime.candidateAt (VG.Impl.Dsa.X86.ProbablePrime.layout bits) s.mem (off E.base sPP)) s)) :
+    WP isa (testBy pre call) s (TestPost E bits used
       (Proof.Dsa.ProbablePrime.candidateAt (VG.Impl.Dsa.X86.ProbablePrime.layout bits) s.mem (off E.base sPP)) s) := by
   have sz := v.size_ge
-  unfold test
+  unfold testBy
   simp only [seqs]
-  refine testArgs_ok B.scr (by simp only [sPP]; omega_arith) B.witW B.witLenW hU hu v.witLen32 fun t A =>
-    WP.seq (WP.mono (testCall_ok verified noSp stack v B A hu lay odd len) fun u R => ?_)
+  refine testBy_shape (testArgs_ok B.scr (by simp only [sPP]; omega_arith) B.witW B.witLenW hU hu v.witLen32 fun t A =>
+    WP.seq (WP.mono (hcall t A) fun u R => ?_))
   obtain hsU : Scr u E.base E.size := Scr.of_eq B.scr R.edi (R.esp.trans B.sp.symm) R.wr
   generalize hres : Spec.Dsa.probablePrime (Proof.Dsa.ProbablePrime.candidateAt
     (VG.Impl.Dsa.X86.ProbablePrime.layout bits) s.mem (off E.base sPP)) (E.witT.drop used) = res
@@ -580,7 +600,7 @@ theorem test_ok {bits : Nat} {name : String} {callee : Prog isa}
   obtain CHX : E.Chg [(sPP, VG.Impl.Dsa.X86.ProbablePrime.scratchBytes (VG.Impl.Dsa.X86.ProbablePrime.width bits)),
       (fRes, 4), (fUsed, 4), (fUsedOut, 8)] s.mem x₂.mem := by
     rw [m₂']; exact CH'.store (d := fRes) (n := 4) (.tail _ (.head _)) (by decide) _
-  obtain post : ∀ y : State, y.gpr .edi = s.gpr .edi → y.gpr .esp = E.sp → y.gpr .esi = s.gpr .esi →
+  obtain post : ∀ y : State, y.gpr .edi = s.gpr .edi → y.gpr .esp = E.sp →
       y.rd = s.rd → y.wr = s.wr → y.syms = s.syms →
       E.Chg [(sPP, VG.Impl.Dsa.X86.ProbablePrime.scratchBytes (VG.Impl.Dsa.X86.ProbablePrime.width bits)),
         (fRes, 4), (fUsed, 4), (fUsedOut, 8)] s.mem y.mem →
@@ -588,8 +608,8 @@ theorem test_ok {bits : Nat} {name : String} {callee : Prog isa}
       y.mem.readW (off E.base fUsed) 32 = BitVec.ofNat 32 (nextUsed E.witLen used res) →
       TestPost E bits used (Proof.Dsa.ProbablePrime.candidateAt (VG.Impl.Dsa.X86.ProbablePrime.layout bits) s.mem
         (off E.base sPP)) s y := by
-    intro y yd ysp ysi yrd ywr ysy yc yr yu
-    refine ⟨B.keep v yc Apt yd (ysp.trans B.sp.symm) yrd ywr ysy, ?_, ?_, yc, ysi, yrd, ywr, ysy⟩
+    intro y yd ysp yrd ywr ysy yc yr yu
+    refine ⟨B.keep v yc Apt yd (ysp.trans B.sp.symm) yrd ywr ysy, ?_, ?_, yc, yrd, ywr, ysy⟩
     · rw [yr, hres]
     · rw [yu, hres]
   obtain xrd : x₂.rd = s.rd := by rw [F₂.rd, M₁.rd, R.rd]
@@ -598,7 +618,7 @@ theorem test_ok {bits : Nat} {name : String} {callee : Prog isa}
   cases res with
   | none =>
     refine WP.ite true (by change x₂.zf = _; rw [z₂, M₁.gpr, uax]; rfl) (fun _ => WP.block_nil ?_) (fun h => by cases h)
-    exact post x₂ (by rw [g₂, R.edi]) (by rw [g₂, R.esp]) (by rw [g₂, R.esi]) xrd xwr xsy CHX resX usedX
+    exact post x₂ (by rw [g₂, R.edi]) (by rw [g₂, R.esp]) xrd xwr xsy CHX resX usedX
   | some p =>
     obtain ⟨b, rest⟩ := p
     refine WP.ite false (by
@@ -626,12 +646,30 @@ theorem test_ok {bits : Nat} {name : String} {callee : Prog isa}
     obtain g₅ : ∀ r, r ≠ .eax → x₅.gpr r = u.gpr r := fun r h => by
       rw [M₅.gpr, u₄.other r h, u₃.other r h, g₂]
     refine post x₅ (by rw [g₅ _ (by decide), R.edi]) (by rw [g₅ _ (by decide), R.esp])
-      (by rw [g₅ _ (by decide), R.esi]) (by rw [M₅.rd, u₄.rd, u₃.rd, xrd]) (by rw [M₅.wr, u₄.wr, u₃.wr, xwr])
+      (by rw [M₅.rd, u₄.rd, u₃.rd, xrd]) (by rw [M₅.wr, u₄.wr, u₃.wr, xwr])
       (by rw [M₅.syms, u₄.syms, u₃.syms, xsy]) ?_ ?_ ?_
     · rw [val]; exact CHX.store (d := fUsed) (n := 4) (.tail _ (.tail _ (.head _))) (by decide) _
     · rw [val, word_store_other v _ (by simp only [fRes, hdr]; omega_arith) (by simp only [fUsed, hdr]; omega_arith)
         (by simp only [fUsed, fRes, hdr]; omega_arith), resX]
     · rw [val, Mem.readW_writeW_self32]; rfl
+
+theorem test_eq (name : String) (callee : Prog isa) :
+    test name callee = testBy [] (testCall name callee) := by
+  unfold test testBy testCall; rw [List.append_nil]
+
+theorem test_ok {bits : Nat} {name : String} {callee : Prog isa}
+    (verified : Verified target callee (ppContract bits)) (noSp : NoSp callee) (stack : stackUse callee ≤ 152)
+    {E : Env} (v : E.Valid) {s : State} (B : Base E s) {used : Nat}
+    (hU : s.mem.readW (off E.base fUsed) 32 = BitVec.ofNat 32 used) (hu : used ≤ E.witLen)
+    (lay : (VG.Impl.Dsa.X86.ProbablePrime.layout bits).size ≤ 8 * ppWords)
+    (odd : Proof.Dsa.ProbablePrime.candidateAt (VG.Impl.Dsa.X86.ProbablePrime.layout bits) s.mem
+      (off E.base sPP) % 2 = 1)
+    (len : Spec.Dsa.bitLength (Proof.Dsa.ProbablePrime.candidateAt (VG.Impl.Dsa.X86.ProbablePrime.layout bits)
+      s.mem (off E.base sPP)) = bits) :
+    WP isa (test name callee) s (TestPost E bits used
+      (Proof.Dsa.ProbablePrime.candidateAt (VG.Impl.Dsa.X86.ProbablePrime.layout bits) s.mem (off E.base sPP)) s) := by
+  rw [test_eq]
+  exact testBy_ok v B hU hu lay fun t A => WP.seq (WP.block_nil (testCall_ok verified noSp stack v B A hu lay odd len))
 
 end VG.Proof.Dsa.X86.Generation
 
@@ -674,6 +712,74 @@ theorem copyS_ok {s : State} {base : Addr} {size : Nat} (hs : Scr s base size) {
   refine scr_ok fun s₁ e₁ g₁ m₁ rd₁ wr₁ _ => scr_ok fun s₂ e₂ g₂ m₂ rd₂ wr₂ _ => wp_movi fun s₃ u₃ =>
     WP.block_nil ?_
   have edi₂ : s₂.gpr .edi = s.gpr .edi := by rw [g₂ _ (by decide), g₁ _ (by decide)]
+  have srcW := Scr.wide hs (d := src) (by omega_using [hn, hsrc])
+  have dstW := Scr.wide hs (d := dst) (by omega_using [hn, hd])
+  have srcN := Scr.toNat_add hs (d := src) (by omega_using [hn, hsrc])
+  have dstN := Scr.toNat_add hs (d := dst) (by omega_using [hn, hd])
+  refine WP.mono (VG.Proof.Bignum.X86.copyBuffers_ok (src := s.gpr .edi + BitVec.ofNat 32 src)
+    (dst := s.gpr .edi + BitVec.ofNat 32 dst) hn (by omega_using [hd, hsrc, apart, nw]) (by rw [srcN]; omega_using [hsrc, nw]) (by rw [dstN]; omega_using [hd, nw])
+    ?_ ?_ ?_ ?_ ?_ ?_) fun t ⟨R, _, _, F, K⟩ => ?_
+  · simp only [byteAddr, srcW, u₃.rd, u₃.wr, rd₂, wr₂, rd₁, wr₁]; exact hs.read (by omega_using [hsrc])
+  · simp only [byteAddr, dstW, u₃.wr, wr₂, wr₁]; exact hs.write (by omega_using [hd])
+  · simp only [byteAddr, srcW, dstW]; exact Offset.disjoint base (by omega_using [apart]) (by omega_using [hsrc, nw]) (by omega_using [hd, nw])
+  · rw [u₃.other _ (by decide), g₂ _ (by decide), e₁]
+  · rw [u₃.other _ (by decide), e₂, g₁ _ (by decide)]
+  · rw [u₃.gpr]
+  simp only [byteAddr, srcW, dstW, u₃.mem, m₂, m₁] at R F
+  refine ⟨bytesAt_of_read R, F, ?_⟩
+  refine ⟨fun r hr => ?_, by rw [K.2.1, u₃.rd, rd₂, rd₁], by rw [K.2.2, u₃.wr, wr₂, wr₁]⟩
+  rw [K.1 r hr, u₃.other r (by simp_all), g₂ r (by simp_all), g₁ r (by simp_all)]
+
+/-- `copyS_ok`, the source a size (`Impl.Dsa.X86.Generation.sz`) that `h` reads. -/
+theorem copySS_ok {s : State} {base : Addr} {size : Nat} (hs : Scr s base size) {dst src n : Nat} {dyn : Bool} {i : Nat}
+    (h : readSrc s (sz dyn i src) = some (BitVec.ofNat 32 src))
+    (hn : 0 < n) (hd : dst + n ≤ size) (hsrc : src + n ≤ size) (apart : dst + n ≤ src ∨ src + n ≤ dst) :
+    WP isa (copyTo (scrS dyn .esi i src) dst n) s fun t =>
+      Spec.Rsa.bytesAt t.mem (off base dst) n = Spec.Rsa.bytesAt s.mem (off base src) n ∧
+      Frame [⟨off base dst, n⟩] s.mem t.mem ∧ Keeps [.eax, .ebx, .esi, .ecx] s t := by
+  have nw := hs.nowrap
+  have sl := hs.size_lt
+  unfold copyTo
+  refine WP.seq ?_
+  simp only [List.append_assoc]
+  refine scrS_ok (by decide) h fun s₁ e₁ g₁ m₁ rd₁ wr₁ _ => scr_ok fun s₂ e₂ g₂ m₂ rd₂ wr₂ _ => wp_movi fun s₃ u₃ =>
+    WP.block_nil ?_
+  have edi₂ : s₂.gpr .edi = s.gpr .edi := by rw [g₂ _ (by decide), g₁ _ (by decide)]
+  have srcW := Scr.wide hs (d := src) (by omega_using [hn, hsrc])
+  have dstW := Scr.wide hs (d := dst) (by omega_using [hn, hd])
+  have srcN := Scr.toNat_add hs (d := src) (by omega_using [hn, hsrc])
+  have dstN := Scr.toNat_add hs (d := dst) (by omega_using [hn, hd])
+  refine WP.mono (VG.Proof.Bignum.X86.copyBuffers_ok (src := s.gpr .edi + BitVec.ofNat 32 src)
+    (dst := s.gpr .edi + BitVec.ofNat 32 dst) hn (by omega_using [hd, hsrc, apart, nw]) (by rw [srcN]; omega_using [hsrc, nw]) (by rw [dstN]; omega_using [hd, nw])
+    ?_ ?_ ?_ ?_ ?_ ?_) fun t ⟨R, _, _, F, K⟩ => ?_
+  · simp only [byteAddr, srcW, u₃.rd, u₃.wr, rd₂, wr₂, rd₁, wr₁]; exact hs.read (by omega_using [hsrc])
+  · simp only [byteAddr, dstW, u₃.wr, wr₂, wr₁]; exact hs.write (by omega_using [hd])
+  · simp only [byteAddr, srcW, dstW]; exact Offset.disjoint base (by omega_using [apart]) (by omega_using [hsrc, nw]) (by omega_using [hd, nw])
+  · rw [u₃.other _ (by decide), g₂ _ (by decide), e₁]
+  · rw [u₃.other _ (by decide), e₂, g₁ _ (by decide)]
+  · rw [u₃.gpr]
+  simp only [byteAddr, srcW, dstW, u₃.mem, m₂, m₁] at R F
+  refine ⟨bytesAt_of_read R, F, ?_⟩
+  refine ⟨fun r hr => ?_, by rw [K.2.1, u₃.rd, rd₂, rd₁], by rw [K.2.2, u₃.wr, wr₂, wr₁]⟩
+  rw [K.1 r hr, u₃.other r (by simp_all), g₂ r (by simp_all), g₁ r (by simp_all)]
+
+/-- `copyS_ok`, the destination and the count sizes (`Impl.Dsa.X86.Generation.sz`)
+that `hd'` and `hn'` read. -/
+theorem copyDyn_ok {s : State} {base : Addr} {size : Nat} (hs : Scr s base size) {dst src n : Nat} {dyn : Bool}
+    {i j : Nat} (hd' : readSrc s (sz dyn i dst) = some (BitVec.ofNat 32 dst))
+    (hn' : readSrc s (sz dyn j n) = some (BitVec.ofNat 32 n))
+    (hn : 0 < n) (hd : dst + n ≤ size) (hsrc : src + n ≤ size) (apart : dst + n ≤ src ∨ src + n ≤ dst) :
+    WP isa (.seq (.block (scr .esi src ++ scrS dyn .ebx i dst ++ ([.mov .ecx (sz dyn j n)] : List Instr))) VG.Impl.Bignum.X86.copyBytes) s fun t =>
+      Spec.Rsa.bytesAt t.mem (off base dst) n = Spec.Rsa.bytesAt s.mem (off base src) n ∧
+      Frame [⟨off base dst, n⟩] s.mem t.mem ∧ Keeps [.eax, .ebx, .esi, .ecx] s t := by
+  have nw := hs.nowrap
+  have sl := hs.size_lt
+  refine WP.seq ?_
+  simp only [List.append_assoc]
+  refine scr_ok fun s₁ e₁ g₁ m₁ rd₁ wr₁ _ => scrS_ok (by decide)
+    ((readSrc_sz_congr (g₁ _ (by decide)) m₁ rd₁ wr₁).trans hd') fun s₂ e₂ g₂ m₂ rd₂ wr₂ _ =>
+    wp_movS ((readSrc_sz_congr (by rw [g₂ _ (by decide), g₁ _ (by decide)]) (m₂.trans m₁) (rd₂.trans rd₁)
+      (wr₂.trans wr₁)).trans hn') fun s₃ u₃ _ => WP.block_nil ?_
   have srcW := Scr.wide hs (d := src) (by omega_using [hn, hsrc])
   have dstW := Scr.wide hs (d := dst) (by omega_using [hn, hd])
   have srcN := Scr.toNat_add hs (d := src) (by omega_using [hn, hsrc])
@@ -863,6 +969,11 @@ theorem QAt.step {g : Geo} (G : GeoOk g) {E : Env} (v : E.Valid) {s t u : State}
     (rd : u.rd = t.rd) (wr : u.wr = t.wr) (sy : u.syms = t.syms) : QAt E g s u :=
   ⟨Q.base.keep v C (qPre_apart G v) edi sp rd wr sy, Q.chg.trans C, rd.trans Q.rd, wr.trans Q.wr, sy.trans Q.syms⟩
 
+/-- A part of `scratch` is apart from the shared body's arguments. -/
+theorem argsFar_scr {E : Env} (v : E.Valid) (hd : E.dyn = true) {d n : Nat} (h : d + n ≤ E.size) :
+    E.argRegion.Disjoint ⟨off E.base d, n⟩ :=
+  (v.argsFar hd).sub_right (Offset.sub_base _ h)
+
 /-- The seed in the block. -/
 theorem q1_ok {g : Geo} (G : GeoOk g) {E : Env} (v : E.Valid) (hq : E.qLen = g.qLen)
     {s : State} (B : Base E s) {k : Nat} (hk : (k + 1) * E.qLen ≤ E.seedsLen)
@@ -880,9 +991,10 @@ theorem q1_ok {g : Geo} (G : GeoOk g) {E : Env} (v : E.Valid) (hq : E.qLen = g.q
     (K₁.1 _ (by decide)) (K₁.1 _ (by decide)) K₁.2.1 K₁.2.2 sy₁
 
 /-- The seed's hash, into p||q||g. -/
-theorem q2_ok {g : Geo} (G : GeoOk g) {E : Env} (v : E.Valid) {s t₁ : State} (Q₁ : QAt E g s t₁) {k : Nat}
+theorem q2_ok {g : Geo} (G : GeoOk g) {E : Env} (v : E.Valid) (hp : E.pLen = g.pLen) {S : Sel}
+    (hS : S.isSome = E.dyn) {s t₁ : State} (Q₁ : QAt E g s t₁) {k : Nat}
     (S₁ : Spec.Rsa.bytesAt t₁.mem (off E.base (sState + g.H.N)) g.qLen = chunk E k) :
-    WP isa (hash g.H g.iv g.qLen (sPk + g.pLen)) t₁ fun t => QAt E g s t ∧
+    WP isa (hashTo g.H g.iv g.qLen (scrS S.isSome .eax iQ (sPk + g.pLen))) t₁ fun t => QAt E g s t ∧
       Spec.Rsa.bytesAt t.mem (off E.base (sPk + g.pLen)) g.H.N = Spec.Dsa.seedHash (8 * g.qLen) (chunk E k) := by
   have sz := v.size_ge
   have nl := G.hash.N_le
@@ -892,11 +1004,23 @@ theorem q2_ok {g : Geo} (G : GeoOk g) {E : Env} (v : E.Valid) {s t₁ : State} (
   have sW := G.hash.ok.sizes.W
   have B₁ := Q₁.base
   have low := v.low
-  rw [← hN]
-  refine VG.X86.WP.mono_syms (hash_ok G.hash B₁.scr (dst := sPk + g.pLen)
+  rw [← hN, hS]
+  refine VG.X86.WP.mono_syms (hashTo_ok G.hash B₁.scr (dst := sPk + g.pLen)
     (by simp only [sHScr]; omega_arith) (by simp only [sHScr]; omega_arith) (by simp only [sPk]; omega_arith)
     (by simp only [sState, sPk]; omega_arith) (by simp only [sHScr, sPk]; omega_arith) (by rw [B₁.sp]; omega_arith)
-    (v.scratchStack.symm.sub_left (stk_sub v B₁))) fun t₂ ⟨H₂, F₂, G₂, rd₂, wr₂⟩ sy₂ => ⟨?_, ?_⟩
+    (v.scratchStack.symm.sub_left (stk_sub v B₁)) fun w we Fw rdw wrw rest Qr kr => ?_)
+    fun t₂ ⟨H₂, F₂, G₂, rd₂, wr₂⟩ sy₂ => ⟨?_, ?_⟩
+  · have Aw : ArgsAt E w := B₁.argsAt.ofFrame v Fw (fun hd r hr => by
+        simp only [List.mem_cons, List.not_mem_nil, or_false] at hr
+        rcases hr with rfl | rfl | rfl
+        · exact argsFar_scr v hd (by simp only [sState]; omega_arith)
+        · exact argsFar_scr v hd (by simp only [sHScr]; omega_arith)
+        · exact (v.argsStack hd).sub_right (stk_sub v B₁))
+      (we _ (by decide) (by decide) (by decide) (by decide) (by decide))
+      (we _ (by decide) (by decide) (by decide) (by decide) (by decide)) rdw wrw
+    refine scrS_ok (by decide) (Aw.szRead v (by decide) fun _ => by simp only [Env.argVal, hp, iQ])
+      fun w' e' g' m' rd' wr' _ => kr w' ?_ g' m' rd' wr'
+    rw [e', we _ (by decide) (by decide) (by decide) (by decide) (by decide)]
   · refine Q₁.step G v (Env.Chg.of_frame F₂ fun r hr => ?_)
       (G₂ _ (by decide) (by decide) (by decide) (by decide) (by decide))
       (G₂ _ (by decide) (by decide) (by decide) (by decide) (by decide)) rd₂ wr₂ sy₂
@@ -914,9 +1038,10 @@ theorem q2_ok {g : Geo} (G : GeoOk g) {E : Env} (v : E.Valid) {s t₁ : State} (
     exact H₂
 
 /-- q's top and low bits. -/
-theorem q3_ok {g : Geo} (G : GeoOk g) {E : Env} (v : E.Valid) {s t₂ : State} (Q₂ : QAt E g s t₂) {k : Nat}
+theorem q3_ok {g : Geo} (G : GeoOk g) {E : Env} (v : E.Valid) (hp : E.pLen = g.pLen) {S : Sel}
+    (hS : S.isSome = E.dyn) {s t₂ : State} (Q₂ : QAt E g s t₂) {k : Nat}
     (H₂ : Spec.Rsa.bytesAt t₂.mem (off E.base (sPk + g.pLen)) g.H.N = Spec.Dsa.seedHash (8 * g.qLen) (chunk E k)) :
-    WP isa (.block (orByte (sPk + g.pLen) 0x80 ++ orByte (sPk + g.pLen + g.qLen - 1) 1)) t₂ fun t => QAt E g s t ∧
+    WP isa (.block (g.qShape S)) t₂ fun t => QAt E g s t ∧
       Spec.Rsa.bytesAt t.mem (off E.base (sPk + g.pLen)) g.H.N =
         VG.Proof.Ffdh.ParameterCandidate.shapedOctets (Spec.Dsa.seedHash (8 * g.qLen) (chunk E k)) 7 := by
   have sz := v.size_ge
@@ -925,12 +1050,43 @@ theorem q3_ok {g : Geo} (G : GeoOk g) {E : Env} (v : E.Valid) {s t₂ : State} (
   obtain q20 : 20 ≤ g.qLen := by rcases G.lengths with ⟨_, h⟩ | ⟨_, h⟩ | ⟨_, h⟩ <;> omega_arith
   have hN := G.N
   have B₂ := Q₂.base
-  rw [show orByte (sPk + g.pLen + g.qLen - 1) 1 = orByte (sPk + g.pLen + g.H.N - 1) 1 ++ [] by
-    rw [hN, List.append_nil]]
-  refine orByte_ok B₂.scr (by simp only [sPk]; omega_arith) (by decide) fun t₃' g₃' rd₃' wr₃' sy₃' m₃' =>
-    orByte_ok (Scr.of_eq B₂.scr (g₃' _ (by decide)) (g₃' _ (by decide)) wr₃') (by simp only [sPk]; omega_arith)
-      (by decide) fun t₃ g₃ rd₃ wr₃ sy₃ m₃ => WP.block_nil ?_
-  rw [m₃'] at m₃
+  -- Both forms OR the same two bytes, `edi + sPk + pLen` and its `qLen - 1`-th.
+  suffices key : ∀ (t₃ : State), (∀ r, r ≠ .eax → r ≠ .edx → t₃.gpr r = t₂.gpr r) → t₃.rd = t₂.rd →
+      t₃.wr = t₂.wr → t₃.syms = t₂.syms →
+      t₃.mem = (t₂.mem.writeW (off E.base (sPk + g.pLen)) (t₂.mem (off E.base (sPk + g.pLen)) ||| BitVec.ofNat 8 0x80)).writeW
+        (off E.base (sPk + g.pLen + g.H.N - 1))
+        ((t₂.mem.writeW (off E.base (sPk + g.pLen)) (t₂.mem (off E.base (sPk + g.pLen)) ||| BitVec.ofNat 8 0x80))
+          (off E.base (sPk + g.pLen + g.H.N - 1)) ||| BitVec.ofNat 8 1) →
+      QAt E g s t₃ ∧ Spec.Rsa.bytesAt t₃.mem (off E.base (sPk + g.pLen)) g.H.N =
+        VG.Proof.Ffdh.ParameterCandidate.shapedOctets (Spec.Dsa.seedHash (8 * g.qLen) (chunk E k)) 7 by
+    unfold Geo.qShape
+    rw [hS]
+    cases h : E.dyn
+    · simp only [Bool.false_eq_true, ↓reduceIte]
+      rw [show orByte (sPk + g.pLen + g.qLen - 1) 1 = orByte (sPk + g.pLen + g.H.N - 1) 1 ++ [] by
+        rw [hN, List.append_nil]]
+      refine orByte_ok B₂.scr (by simp only [sPk]; omega_arith) (by decide) fun t₃' g₃' rd₃' wr₃' sy₃' m₃' =>
+        orByte_ok (Scr.of_eq B₂.scr (g₃' _ (by decide)) (g₃' _ (by decide)) wr₃') (by simp only [sPk]; omega_arith)
+          (by decide) fun t₃ g₃ rd₃ wr₃ sy₃ m₃ => WP.block_nil (key t₃ (fun r h _ => by rw [g₃ r h, g₃' r h])
+            (by rw [rd₃, rd₃']) (by rw [wr₃, wr₃']) (by rw [sy₃, sy₃']) (by rw [m₃, m₃']))
+    · simp only [↓reduceIte, List.append_assoc]
+      refine scrS_ok (by decide) (by
+          have r := B₂.argsAt.szRead v (i := iQ) (w := sPk + g.pLen) (by decide) fun _ => by
+            simp only [Env.argVal, hp, iQ]
+          rwa [h] at r) fun u e' g' m' rd' wr' sy' => ?_
+      have hu := Scr.of_eq B₂.scr (g' _ (by decide)) (g' _ (by decide)) wr'
+      refine orAt_ok (d := sPk + g.pLen) hu (by rw [e', g' .edi (by decide)]) (by decide) (by simp only [sPk]; omega_arith)
+        (by decide) fun t₃' g₃' rd₃' wr₃' sy₃' m₃' => ?_
+      have hu' := Scr.of_eq hu (g₃' _ (by decide)) (g₃' _ (by decide)) wr₃'
+      rw [show orAt .edx (g.qLen - 1) 1 = orAt .edx (g.qLen - 1) 1 ++ [] from (List.append_nil _).symm]
+      refine orAt_ok (d := sPk + g.pLen) hu' (by rw [g₃' .edx (by decide), g₃' .edi (by decide), e', g' .edi (by decide)]) (by decide)
+        (by simp only [sPk]; omega_arith) (by decide) fun t₃ g₃ rd₃ wr₃ sy₃ m₃ => WP.block_nil (key t₃
+          (fun r h h' => by rw [g₃ r h, g₃' r h, g' r h']) (by rw [rd₃, rd₃', rd']) (by rw [wr₃, wr₃', wr'])
+          (by rw [sy₃, sy₃', sy']) ?_)
+      rw [m₃, m₃', m']
+      simp only [show sPk + g.pLen + 0 = sPk + g.pLen by omega_arith,
+        show sPk + g.pLen + (g.qLen - 1) = sPk + g.pLen + g.H.N - 1 by omega_arith]
+  intro t₃ g₃ rd₃ wr₃ sy₃ m₃
   have nw := v.scratchFit
   obtain aEq : off E.base (sPk + g.pLen + g.H.N - 1) = off E.base (sPk + g.pLen) + BitVec.ofNat 64 (g.H.N - 1) := by
     simp only [off, VG.Offset.add_add]; congr 2; omega_arith
@@ -938,8 +1094,8 @@ theorem q3_ok {g : Geo} (G : GeoOk g) {E : Env} (v : E.Valid) {s t₂ : State} (
   set D := Spec.Dsa.seedHash (8 * g.qLen) (chunk E k) with hD
   obtain Dl : D.length = g.H.N := by rw [hD, ← G.seedHash]; exact G.hash.hash_length _
   obtain qPk : (sPk + g.pLen, g.qLen) ∈ qPre g := by simp [qPre]
-  refine ⟨Q₂.step G v ?_ (by rw [g₃ _ (by decide), g₃' _ (by decide)]) (by rw [g₃ _ (by decide), g₃' _ (by decide)])
-    (by rw [rd₃, rd₃']) (by rw [wr₃, wr₃']) (by rw [sy₃, sy₃']), ?_⟩
+  refine ⟨Q₂.step G v ?_ (g₃ _ (by decide) (by decide)) (g₃ _ (by decide) (by decide))
+    rd₃ wr₃ sy₃, ?_⟩
   · rw [m₃]
     obtain h1 := (Env.Chg.refl (E := E) (qPre g) t₂.mem).byte qPk (i := 0) (by omega_arith) (by omega_arith)
       (t₂.mem (off E.base (sPk + g.pLen)) ||| 128#8)
@@ -953,10 +1109,11 @@ theorem q3_ok {g : Geo} (G : GeoOk g) {E : Env} (v : E.Valid) {s t₂ : State} (
     rw [this, List.getD_eq_getElem?_getD]
 
 /-- q into the test's working space. -/
-theorem q4_ok {g : Geo} (G : GeoOk g) {E : Env} (v : E.Valid) {s t₃ : State} (Q₃ : QAt E g s t₃) {k : Nat}
+theorem q4_ok {g : Geo} (G : GeoOk g) {E : Env} (v : E.Valid) (hp : E.pLen = g.pLen) {S : Sel}
+    (hS : S.isSome = E.dyn) {s t₃ : State} (Q₃ : QAt E g s t₃) {k : Nat}
     (shaped : Spec.Rsa.bytesAt t₃.mem (off E.base (sPk + g.pLen)) g.H.N =
       VG.Proof.Ffdh.ParameterCandidate.shapedOctets (Spec.Dsa.seedHash (8 * g.qLen) (chunk E k)) 7) :
-    WP isa (copyS (sPP + (VG.Impl.Dsa.X86.ProbablePrime.layout (8 * g.qLen)).candidate) (sPk + g.pLen) g.qLen) t₃
+    WP isa (copyTo (scrS S.isSome .esi iQ (sPk + g.pLen)) (sPP + (VG.Impl.Dsa.X86.ProbablePrime.layout (8 * g.qLen)).candidate) g.qLen) t₃
       fun t => QAt E g s t ∧
         Proof.Dsa.ProbablePrime.candidateAt (VG.Impl.Dsa.X86.ProbablePrime.layout (8 * g.qLen)) t.mem
           (off E.base sPP) = Spec.Dsa.qCandidate (8 * g.qLen) (chunk E k) ∧
@@ -976,7 +1133,8 @@ theorem q4_ok {g : Geo} (G : GeoOk g) {E : Env} (v : E.Valid) {s t₃ : State} (
     simp only [VG.Impl.Dsa.X86.ProbablePrime.layout]; omega_arith
   obtain candLay : (VG.Impl.Dsa.X86.ProbablePrime.layout (8 * g.qLen)).size ≤ 1632 := by
     rcases G.lengths with ⟨_, h⟩ | ⟨_, h⟩ | ⟨_, h⟩ <;> rw [h] <;> decide
-  refine VG.X86.WP.mono_syms (copyS_ok B₃.scr
+  rw [hS]
+  refine VG.X86.WP.mono_syms (copySS_ok B₃.scr (B₃.argsAt.szRead v (by decide) fun _ => by simp only [Env.argVal, hp, iQ])
     (dst := sPP + (VG.Impl.Dsa.X86.ProbablePrime.layout (8 * g.qLen)).candidate) (src := sPk + g.pLen) (n := g.qLen)
     (by omega_arith) (by simp only [sPP]; omega_arith) (by simp only [sPk]; omega_arith)
     (by simp only [sPP, sPk]; omega_arith)) fun t₄ ⟨R₄, F₄, K₄⟩ sy₄ => ⟨?_, ?_, ?_⟩
@@ -999,10 +1157,10 @@ theorem q4_ok {g : Geo} (G : GeoOk g) {E : Env} (v : E.Valid) {s t₃ : State} (
       ← hN, shaped, qval, hN]
 
 theorem qPart_ok {g : Geo} (G : GeoOk g) {E : Env} (v : E.Valid) (hp : E.pLen = g.pLen) (hq : E.qLen = g.qLen)
-    {s : State} (B : Base E s) {k used : Nat} (hk : (k + 1) * E.qLen ≤ E.seedsLen)
+    {S : Sel} (hSel : S.isSome = E.dyn) {s : State} (B : Base E s) {k used : Nat} (hk : (k + 1) * E.qLen ≤ E.seedsLen)
     (hS : s.mem.readW (off E.base fSeed) 32 = (E.seeds + BitVec.ofNat 64 (k * E.qLen)).setWidth 32)
     (hU : s.mem.readW (off E.base fUsed) 32 = BitVec.ofNat 32 used) (hu : used ≤ E.witLen) :
-    WP isa g.qPart s (QPost E g k used s) := by
+    WP isa (g.qPart S) s (QPost E g k used s) := by
   have sz := v.size_ge
   obtain q20 : 20 ≤ g.qLen := by rcases G.lengths with ⟨_, h⟩ | ⟨_, h⟩ | ⟨_, h⟩ <;> omega
   obtain q32 : g.qLen ≤ 32 := by rcases G.lengths with ⟨_, h⟩ | ⟨_, h⟩ | ⟨_, h⟩ <;> omega
@@ -1011,11 +1169,11 @@ theorem qPart_ok {g : Geo} (G : GeoOk g) {E : Env} (v : E.Valid) (hp : E.pLen = 
   simp only [seqs]
   refine WP.seq (WP.mono (q1_ok G v hq B hk hS) fun t₁ h₁ => ?_)
   obtain ⟨Q₁, S₁⟩ := h₁
-  refine WP.seq (WP.mono (q2_ok G v Q₁ S₁) fun t₂ h₂ => ?_)
+  refine WP.seq (WP.mono (q2_ok G v hp hSel Q₁ S₁) fun t₂ h₂ => ?_)
   obtain ⟨Q₂, H₂⟩ := h₂
-  refine WP.seq (WP.mono (q3_ok G v Q₂ H₂) fun t₃ h₃ => ?_)
+  refine WP.seq (WP.mono (q3_ok G v hp hSel Q₂ H₂) fun t₃ h₃ => ?_)
   obtain ⟨Q₃, shaped⟩ := h₃
-  refine WP.seq (WP.mono (q4_ok G v Q₃ shaped) fun t₄ h₄ => ?_)
+  refine WP.seq (WP.mono (q4_ok G v hp hSel Q₃ shaped) fun t₄ h₄ => ?_)
   obtain ⟨Q₄, cval, qval⟩ := h₄
   obtain lay : (VG.Impl.Dsa.X86.ProbablePrime.layout (8 * g.qLen)).size ≤ 8 * ppWords := by
     rcases G.lengths with ⟨_, h⟩ | ⟨_, h⟩ | ⟨_, h⟩ <;> rw [h] <;> decide

@@ -7,6 +7,7 @@ public import VerifiedGarbage.Proof.Dsa.X86.Generation.SearchCT
 import VerifiedGarbage.Proof.Dsa.X86.Generation.Geo
 import VerifiedGarbage.Proof.Dsa.X86.Generation.Q
 import VerifiedGarbage.Proof.Framework.KernelRfl
+public import VerifiedGarbage.Proof.Framework.QualifiedName
 import VerifiedGarbage.Proof.Framework.RelCTAssoc
 import VerifiedGarbage.Proof.Framework.Offset
 import VerifiedGarbage.Proof.Framework.Sig
@@ -15,6 +16,7 @@ import VerifiedGarbage.Proof.Dsa.X86.ProbablePrime.ABIEntry
 public import VerifiedGarbage.Impl.Dsa.X86.Generation
 public import VerifiedGarbage.Proof.Framework.X86.Call
 import VerifiedGarbage.Proof.Framework.X86.CallWith
+import VerifiedGarbage.Proof.Framework.X86.CallBody
 import VerifiedGarbage.Proof.Dsa.X86.PowCallFrame
 import VerifiedGarbage.Proof.RsaKeyGen.X86.KeyNoSpBase
 public import VerifiedGarbage.Proof.Variants.Sha1.X86
@@ -44,10 +46,23 @@ def outPins (E : Env) (src : Reg) (n : Nat) (r : Reg) : BitVec 32 :=
   else if r = .eax then 0
   else baseVal E r
 
-theorem outPart_ct {g : Geo} {E : Env} (v : E.Valid) :
-    RelCT isa (Both fun (o : COut) t => Base E t ∧ SRes E g t.mem o) g.outPart fun _ _ => True := by
+/-- A part of one geometry's code whose trace depends on `esp` and `edi`, and in the shared
+body on its arguments. -/
+theorem both_S {α : Type} {Φ : α → State → Prop} {E : Env} (v : E.Valid) (hb : ∀ a s, Φ a s → Base E s)
+    {S : Sel} (hSel : S.isSome = E.dyn) {c : Prog isa}
+    (hc : RelCT isa (VG.X86.Taint.Agree (τS S.isSome [.esp, .edi])) c fun _ _ => True) :
+    RelCT isa (Both Φ) c fun _ _ => True :=
+  both_agreeS v (fun a s h => (hb a s h).argsOk) [.esp, .edi] (fun _ => baseVal E) (fun a s h => base_pins (hb a s h))
+    (by rw [← hSel]; exact hc)
+
+theorem outPart_ct {g : Geo} (_G : GeoOk g) {E : Env} (v : E.Valid) (hp : E.pLen = g.pLen) (hq : E.qLen = g.qLen)
+    {S : Sel} (hSel : S.isSome = E.dyn) :
+    RelCT isa (Both fun (o : COut) t => Base E t ∧ SRes E g t.mem o) (g.outPart S) fun _ _ => True := by
   have sz := v.size_ge
   obtain hb : ∀ (o : COut) t, Base E t ∧ SRes E g t.mem o → Base E t := fun _ _ h => h.1
+  obtain rs : ∀ x, Base E x → readSrc x (VG.Impl.Dsa.X86.Generation.sz S.isSome iOut (2 * g.pLen + g.qLen)) =
+      some (BitVec.ofNat 32 (2 * g.pLen + g.qLen)) := fun x B => by
+    rw [hSel]; exact B.szRead v (by decide) fun hd => (argVals v hp hq hd).out
   unfold Geo.outPart
   simp only [seqs]
   refine cmpF_ct (o := fStatus) (v := 1) (by simp only [fStatus, hdr]; omega_using [sz]) (by decide) stOf hb
@@ -55,13 +70,17 @@ theorem outPart_ct {g : Geo} {E : Env} (v : E.Valid) :
   · -- p||q||g out.
     refine RelCT.seq (both_post (Ψ := fun _ t => ∀ r ∈ [Reg.esp, .edi, .ebx, .esi, .ecx],
         t.gpr r = outPins E .esi (2 * g.pLen + g.qLen) r)
-      (both_agree [.esp, .edi] (fun _ => baseVal E) (fun _ _ h => base_pins (h.1.base hb))
-        (tcheckE _ _ (.block ([.mov .ebx (.mem (sc 0))] ++ scr .esi 0 ++ [.mov .ecx (.imm 0)])) (by kernel_rfl)
-          (by decide +kernel) (by decide +kernel))) fun R t h => ?_)
+      (both_S v (fun _ _ h => h.1.base hb) hSel (by
+        cases S
+        · exact tcheckE _ _ (.block ([.mov .ebx (.mem (sc 0))] ++ scr .esi 0 ++ [.mov .ecx (.imm 0)])) (by kernel_rfl)
+            (by decide +kernel) (by decide +kernel)
+        · exact tcheckEA _ _ (.block ([.mov .ebx (.mem (sc 0))] ++ scr .esi 0 ++ [.mov .ecx (VG.Impl.Dsa.X86.Generation.sz true iOut 0)]))
+            (by kernel_rfl) (by decide +kernel) (by decide +kernel))) fun R t h => ?_)
       (both_agree _ _ (fun _ _ h => h) (tcheck _ _ (by decide +kernel)))
     obtain B := h.1.base hb
     refine ld_ok B.scr (r := .ebx) (d := fOut) (by simp only [fOut, hdr]; omega_using [sz]) fun t₂ u₂ =>
-      scr_ok fun t₃ e₃ g₃ m₃ _ _ _ => wp_movi fun t₄ u₄ => WP.block_nil ?_
+      scr_ok fun t₃ e₃ g₃ m₃ rd₃ wr₃ _ => wp_movS ((readSrc_sz_congr (by rw [g₃ _ (by decide), u₂.other _ (by decide)])
+        (by rw [m₃, u₂.mem]) (by rw [rd₃, u₂.rd]) (by rw [wr₃, u₂.wr])).trans (rs t B)) fun t₄ u₄ _ => WP.block_nil ?_
     obtain pins := base_pins B
     intro r hr
     simp only [List.mem_cons, List.not_mem_nil, or_false] at hr
@@ -74,13 +93,17 @@ theorem outPart_ct {g : Geo} {E : Env} (v : E.Valid) :
   · -- Zeros out.
     refine RelCT.seq (both_post (Ψ := fun _ t => ∀ r ∈ [Reg.esp, .edi, .esi, .ecx, .eax],
         t.gpr r = outPins E .edx (2 * g.pLen + g.qLen) r)
-      (both_agree [.esp, .edi] (fun _ => baseVal E) (fun _ _ h => base_pins (h.1.base hb))
-        (tcheckE _ _ (.block [.mov .esi (.mem (sc 0)), .mov .ecx (.imm 0), .mov .eax (.imm 0)]) (by kernel_rfl)
-          (by decide +kernel) (by decide +kernel))) fun R t h => ?_)
+      (both_S v (fun _ _ h => h.1.base hb) hSel (by
+        cases S
+        · exact tcheckE _ _ (.block [.mov .esi (.mem (sc 0)), .mov .ecx (.imm 0), .mov .eax (.imm 0)]) (by kernel_rfl)
+            (by decide +kernel) (by decide +kernel)
+        · exact tcheckEA _ _ (.block [.mov .esi (.mem (sc 0)), .mov .ecx (VG.Impl.Dsa.X86.Generation.sz true iOut 0), .mov .eax (.imm 0)])
+            (by kernel_rfl) (by decide +kernel) (by decide +kernel))) fun R t h => ?_)
       (both_agree _ _ (fun _ _ h => h) (tcheck _ _ (by decide +kernel)))
     obtain B := h.1.base hb
     refine ld_ok B.scr (r := .esi) (d := fOut) (by simp only [fOut, hdr]; omega_using [sz]) fun t₂ u₂ =>
-      wp_movi fun t₃ u₃ => wp_movi fun t₄ u₄ => WP.block_nil ?_
+      wp_movS ((readSrc_sz_congr (u₂.other _ (by decide)) u₂.mem u₂.rd u₂.wr).trans (rs t B)) fun t₃ u₃ _ =>
+        wp_movi fun t₄ u₄ => WP.block_nil ?_
     obtain pins := base_pins B
     intro r hr
     simp only [List.mem_cons, List.not_mem_nil, or_false] at hr
@@ -143,7 +166,8 @@ theorem results_ct {E : Env} (v : E.Valid) {α : Type} {Φ : α → State → Pr
       rw [M₆.gpr, M₅.gpr, u₄.other _ (by decide), M₃.gpr, M₂.gpr]
     obtain B₆ := B.frame v F₆ (fun r hr => by
       obtain rfl := List.mem_singleton.mp hr
-      exact ⟨(v.stFar _ List.mem_cons_self).symm, (v.stFar _ (by simp)).symm, (v.stFar _ (by simp)).symm⟩) edi₆ esp₆
+      exact ⟨(v.stFar _ List.mem_cons_self).symm, (v.stFar _ (by simp)).symm, (v.stFar _ (by simp)).symm⟩)
+      (fun hd r hr => by obtain rfl := List.mem_singleton.mp hr; exact B.argsWr hd _ B.stW) edi₆ esp₆
       (by rw [M₆.rd, M₅.rd, u₄.rd, M₃.rd, M₂.rd]) (by rw [M₆.wr, M₅.wr, u₄.wr, M₃.wr, M₂.wr])
       (by rw [M₆.syms, M₅.syms, u₄.syms, M₃.syms, M₂.syms])
     refine ld_ok B₆.scr (r := .ebx) (d := fUsedP) (by simp only [fUsedP, hdr]; omega_using [sz]) fun t₇ u₇ => WP.block_nil ?_
@@ -169,24 +193,33 @@ theorem zeroResults_ct {E : Env} (v : E.Valid) {α : Type} {Φ : α → State �
       (by rw [u₂.rd, u₁.rd]) (by rw [u₂.wr, u₁.wr]) (by rw [u₂.syms, u₁.syms]))) (results_ct v (fun _ _ h => h) u val)
 
 /-- The request after `rand` ran out: its branches are on the octets left. -/
-theorem ranOut_ct {g : Geo} (G : GeoOk g) {E : Env} (v : E.Valid) :
+theorem ranOut_ct {g : Geo} (G : GeoOk g) {E : Env} (v : E.Valid) (hp : E.pLen = g.pLen) (hq : E.qLen = g.qLen)
+    {S : Sel} (hSel : S.isSome = E.dyn) :
     RelCT isa (Both fun (a : Nat × Nat) t => Base E t ∧
-      t.mem.readW (off E.base fC) 32 = BitVec.ofNat 32 a.2 ∧ a.2 ≤ E.witLen) g.ranOut fun _ _ => True := by
+      t.mem.readW (off E.base fC) 32 = BitVec.ofNat 32 a.2 ∧ a.2 ≤ E.witLen) (g.ranOut S) fun _ _ => True := by
   have sz := v.size_ge
   have bd := G.bounds
   have wl := v.witLen32
   obtain budget : g.budget < 2 ^ 32 := by simp only [Geo.budget]; omega_using [bd]
   obtain lb : 256 * g.pLen < 2 ^ 32 := by omega_using [bd]
+  obtain rsz : ∀ {i w : Nat}, i < 14 → (E.dyn = true → E.argVal i = w) → ∀ x, Base E x →
+      readSrc x (VG.Impl.Dsa.X86.Generation.sz S.isSome i w) = some (BitVec.ofNat 32 w) :=
+    fun hi hw x B => by rw [hSel]; exact B.szRead v hi hw
+  obtain rMin := rsz (i := iMin) (w := 256 * g.pLen) (by decide) (fun hd => (argVals v hp hq hd).min)
+  obtain rBud := rsz (i := iBud) (w := g.budget) (by decide) (fun hd => (argVals v hp hq hd).bud)
   unfold Geo.ranOut
   simp only [seqs]
   -- The octets left, compared with the budget.
   refine RelCT.seq (both_post (Ψ := fun (a : Nat × Nat) t => Base E t ∧
       t.gpr .eax = BitVec.ofNat 32 (E.witLen - a.2) ∧ isa.eval .b t = some (decide (E.witLen - a.2 < g.budget)))
-    (both_agree [.esp, .edi] (fun _ => baseVal E) (fun a t h => base_pins h.1) ?_) fun a t h => ?_) ?_
-  · rcases G.lengths with ⟨h₁, _⟩ | ⟨h₁, _⟩ | ⟨h₁, _⟩ <;> simp only [Geo.budget, h₁] <;>
-      exact tcheck _ _ (by decide +kernel)
+    (both_S v (fun a t h => h.1) hSel ?_) fun a t h => ?_) ?_
+  · cases S
+    · rcases G.lengths with ⟨h₁, _⟩ | ⟨h₁, _⟩ | ⟨h₁, _⟩ <;> simp only [Geo.budget, h₁] <;>
+        exact tcheck _ _ (by decide +kernel)
+    · exact tcheckEA _ _ (.block (Geo.avail ++ [.alu .cmp .eax (VG.Impl.Dsa.X86.Generation.sz true iBud 0)])) (by kernel_rfl)
+        (by decide +kernel) (by decide +kernel)
   · rw [← List.append_nil (Geo.avail ++ _), List.append_assoc]
-    exact availCmp_ok v h.1 h.2.1 h.2.2 budget fun t' g' m' rd' wr' sy' e' c' =>
+    exact availCmpS_ok v h.1 h.2.1 h.2.2 budget (rBud _ h.1) fun t' g' m' rd' wr' sy' e' c' =>
       WP.block_nil ⟨h.1.regs m' (g' _ (by decide) (by decide)) (g' _ (by decide) (by decide)) rd' wr' sy', e', c'⟩
   refine both_ite (fun a => decide (E.witLen - a.2 < g.budget)) (fun a t h => h.2.2) ?_
     (zeroResults_ct v (fun a t h => h.1.1) _ _)
@@ -194,32 +227,43 @@ theorem ranOut_ct {g : Geo} (G : GeoOk g) {E : Env} (v : E.Valid) :
   refine RelCT.seq (both_post (Ψ := fun (a : Nat × Nat) t => Base E t ∧
       t.gpr .eax = BitVec.ofNat 32 (E.witLen - a.2) ∧ E.witLen - a.2 < g.budget ∧
       isa.eval .b t = some (decide (E.witLen - a.2 < 256 * g.pLen)))
-    (both_agree [.esp, .edi] (fun _ => baseVal E) (fun a t h => base_pins h.1.1) ?_) fun a t h => ?_) ?_
-  · rcases G.lengths with ⟨h₁, _⟩ | ⟨h₁, _⟩ | ⟨h₁, _⟩ <;> simp only [h₁] <;> exact tcheck _ _ (by decide +kernel)
+    (both_S v (fun a t h => h.1.1) hSel ?_) fun a t h => ?_) ?_
+  · cases S
+    · rcases G.lengths with ⟨h₁, _⟩ | ⟨h₁, _⟩ | ⟨h₁, _⟩ <;> simp only [h₁] <;> exact tcheck _ _ (by decide +kernel)
+    · exact tcheckEA _ _ (.block [.alu .cmp .eax (VG.Impl.Dsa.X86.Generation.sz true iMin 0)]) (by kernel_rfl) (by decide +kernel)
+        (by decide +kernel)
   · have lt : E.witLen - a.2 < g.budget := of_decide_eq_true h.2
-    refine wp_cmpi fun t₁ f₁ c₁ _ => WP.block_nil ⟨h.1.1.regs f₁.mem (by rw [f₁.gpr]) (by rw [f₁.gpr]) f₁.rd f₁.wr
-      f₁.syms, by rw [f₁.gpr]; exact h.1.2.1, lt, ?_⟩
+    refine wp_cmpSb (rMin _ h.1.1) fun t₁ f₁ c₁ => WP.block_nil ⟨h.1.1.regs f₁.mem (by rw [f₁.gpr]) (by rw [f₁.gpr])
+      f₁.rd f₁.wr f₁.syms, by rw [f₁.gpr]; exact h.1.2.1, lt, ?_⟩
     show t₁.cf = _
     rw [c₁, h.1.2.1, toNat_ofNat_lt (by omega_using [wl]), toNat_ofNat_lt lb]
   refine RelCT.seq (both_post (Ψ := fun (a : Nat × Nat) t => Base E t ∧
       t.gpr .eax = BitVec.ofNat 32 (max (E.witLen - a.2) (256 * g.pLen)) ∧ E.witLen - a.2 < g.budget)
     (both_ite (fun a => decide (E.witLen - a.2 < 256 * g.pLen)) (fun a t h => h.2.2.2)
-      (both_agree [.esp, .edi] (fun _ => baseVal E) (fun a t h => base_pins h.1.1)
-        (tcheckE _ _ (.block [.mov .eax (.imm 0)]) (by kernel_rfl) (by decide +kernel) (by decide +kernel)))
+      (both_S v (fun a t h => h.1.1) hSel (by
+        cases S
+        · exact tcheckE _ _ (.block [.mov .eax (.imm 0)]) (by kernel_rfl) (by decide +kernel) (by decide +kernel)
+        · exact tcheckEA _ _ (.block [.mov .eax (VG.Impl.Dsa.X86.Generation.sz true iMin 0)]) (by kernel_rfl) (by decide +kernel)
+            (by decide +kernel)))
       (RelCT.block_nil fun _ _ _ => trivial)) fun a t h => ?_) ?_
-  · refine WP.ite _ h.2.2.2 (fun hl => wp_movi fun t₁ u₁ => WP.block_nil ⟨h.1.regs u₁.mem (u₁.other _ (by decide))
-      (u₁.other _ (by decide)) u₁.rd u₁.wr u₁.syms, ?_, h.2.2.1⟩) (fun hl => WP.block_nil ⟨h.1, ?_, h.2.2.1⟩)
+  · refine WP.ite _ h.2.2.2 (fun hl => wp_movS (rMin _ h.1) fun t₁ u₁ _ => WP.block_nil ⟨h.1.regs u₁.mem
+      (u₁.other _ (by decide)) (u₁.other _ (by decide)) u₁.rd u₁.wr u₁.syms, ?_, h.2.2.1⟩)
+      (fun hl => WP.block_nil ⟨h.1, ?_, h.2.2.1⟩)
     · rw [u₁.gpr, Nat.max_eq_right (by have := of_decide_eq_true hl; omega_using [this])]
     · rw [h.2.1, Nat.max_eq_left (by have := of_decide_eq_false hl; omega_using [this])]
   -- Twice, at most the budget.
   refine RelCT.seq (both_post (Ψ := fun (a : Nat × Nat) t => Base E t ∧
       isa.eval .b t = some (decide (2 * max (E.witLen - a.2) (256 * g.pLen) < g.budget)))
-    (both_agree [.esp, .edi] (fun _ => baseVal E) (fun a t h => base_pins h.1) ?_) fun a t h => ?_) ?_
-  · rcases G.lengths with ⟨h₁, _⟩ | ⟨h₁, _⟩ | ⟨h₁, _⟩ <;> simp only [Geo.budget, h₁] <;>
-      exact tcheck _ _ (by decide +kernel)
+    (both_S v (fun a t h => h.1) hSel ?_) fun a t h => ?_) ?_
+  · cases S
+    · rcases G.lengths with ⟨h₁, _⟩ | ⟨h₁, _⟩ | ⟨h₁, _⟩ <;> simp only [Geo.budget, h₁] <;>
+        exact tcheck _ _ (by decide +kernel)
+    · exact tcheckEA _ _ (.block [.alu .add .eax (.reg .eax), .alu .cmp .eax (VG.Impl.Dsa.X86.Generation.sz true iBud 0)]) (by kernel_rfl)
+        (by decide +kernel) (by decide +kernel)
   · have mx : max (E.witLen - a.2) (256 * g.pLen) < 2 ^ 31 := by
       have := h.2.2; simp only [Geo.budget] at this; omega_using [bd, this]
-    refine wp_add fun t₁ u₁ _ => wp_cmpi fun t₂ f₂ c₂ _ => WP.block_nil ⟨h.1.regs (by rw [f₂.mem, u₁.mem])
+    refine wp_add fun t₁ u₁ _ => wp_cmpSb (rBud _ (h.1.regs u₁.mem (u₁.other _ (by decide)) (u₁.other _ (by decide))
+      u₁.rd u₁.wr u₁.syms)) fun t₂ f₂ c₂ => WP.block_nil ⟨h.1.regs (by rw [f₂.mem, u₁.mem])
       (by rw [f₂.gpr, u₁.other _ (by decide)]) (by rw [f₂.gpr, u₁.other _ (by decide)]) (by rw [f₂.rd, u₁.rd])
       (by rw [f₂.wr, u₁.wr]) (by rw [f₂.syms, u₁.syms]), ?_⟩
     show t₂.cf = _
@@ -229,11 +273,14 @@ theorem ranOut_ct {g : Geo} (G : GeoOk g) {E : Env} (v : E.Valid) :
   refine RelCT.seq (both_post (Ψ := fun _ t => Base E t)
     (both_ite (fun a => decide (2 * max (E.witLen - a.2) (256 * g.pLen) < g.budget)) (fun a t h => h.2)
       (RelCT.block_nil fun _ _ _ => trivial)
-      (both_agree [.esp, .edi] (fun _ => baseVal E) (fun a t h => base_pins h.1.1)
-        (tcheckE _ _ (.block [.mov .eax (.imm 0)]) (by kernel_rfl) (by decide +kernel) (by decide +kernel))))
+      (both_S v (fun a t h => h.1.1) hSel (by
+        cases S
+        · exact tcheckE _ _ (.block [.mov .eax (.imm 0)]) (by kernel_rfl) (by decide +kernel) (by decide +kernel)
+        · exact tcheckEA _ _ (.block [.mov .eax (VG.Impl.Dsa.X86.Generation.sz true iBud 0)]) (by kernel_rfl) (by decide +kernel)
+            (by decide +kernel))))
     fun a t h => ?_) ?_
-  · exact WP.ite _ h.2 (fun _ => WP.block_nil h.1) (fun _ => wp_movi fun t₁ u₁ => WP.block_nil (h.1.regs u₁.mem
-      (u₁.other _ (by decide)) (u₁.other _ (by decide)) u₁.rd u₁.wr u₁.syms))
+  · exact WP.ite _ h.2 (fun _ => WP.block_nil h.1) (fun _ => wp_movS (rBud _ h.1) fun t₁ u₁ _ => WP.block_nil
+      (h.1.regs u₁.mem (u₁.other _ (by decide)) (u₁.other _ (by decide)) u₁.rd u₁.wr u₁.syms))
   -- The seeds left, then the words.
   refine RelCT.seq (both_post (Ψ := fun _ t => Base E t)
     (both_agree [.esp, .edi] (fun _ => baseVal E) (fun a t h => base_pins h) (tcheck _ _ (by decide +kernel)))
@@ -250,17 +297,19 @@ def cOf : COut → Nat
   | .noSeeds c => c
   | .ranOut _ c => c
 
-theorem finish_ct {g : Geo} (G : GeoOk g) {E : Env} (v : E.Valid) (hp : E.pLen = g.pLen) (hq : E.qLen = g.qLen) :
-    RelCT isa (Both fun (o : COut) t => Base E t ∧ SRes E g t.mem o) g.finish fun _ _ => True := by
+theorem finish_ct {g : Geo} (G : GeoOk g) {E : Env} (v : E.Valid) (hp : E.pLen = g.pLen) (hq : E.qLen = g.qLen)
+    {S : Sel} (hSel : S.isSome = E.dyn) :
+    RelCT isa (Both fun (o : COut) t => Base E t ∧ SRes E g t.mem o) (g.finish S) fun _ _ => True := by
   have sz := v.size_ge
   obtain stLt : ∀ o : COut, stOf o < 2 ^ 32 := fun o => by rcases o with _ | _ | _ <;> simp [stOf]
   unfold Geo.finish
   simp only [seqs]
-  refine RelCT.seq (both_post (Ψ := fun o t => Base E t ∧ SRes E g t.mem o) (outPart_ct v) fun o t h =>
-    WP.mono (outPart_ok G v hp hq h.1 h.2) fun u ⟨_, F, e, p, r, w, y⟩ =>
+  refine RelCT.seq (both_post (Ψ := fun o t => Base E t ∧ SRes E g t.mem o) (outPart_ct G v hp hq hSel) fun o t h =>
+    WP.mono (outPart_ok G v hp hq hSel h.1 h.2) fun u ⟨_, F, e, p, r, w, y⟩ =>
       ⟨h.1.frame v F (fun r hr => by
         obtain rfl := List.mem_singleton.mp hr
-        exact ⟨v.outScratch.symm, v.witFar.2.1, v.tableFar.2.1⟩) e p r w y,
+        exact ⟨v.outScratch.symm, v.witFar.2.1, v.tableFar.2.1⟩)
+        (fun hd r hr => by obtain rfl := List.mem_singleton.mp hr; exact v.argsOut hd) e p r w y,
         h.2.frame G v F fun r hr => by obtain rfl := List.mem_singleton.mp hr; exact v.outScratch.symm⟩) ?_
   obtain hb : ∀ (o : COut) t, Base E t ∧ SRes E g t.mem o → Base E t := fun _ _ h => h.1
   refine cmpF_ct (o := fStatus) (v := 1) (by simp only [fStatus, hdr]; omega_using [sz]) (by decide) stOf hb
@@ -270,7 +319,7 @@ theorem finish_ct {g : Geo} (G : GeoOk g) {E : Env} (v : E.Valid) (hp : E.pLen =
   refine cmpF_ct (o := fStatus) (v := 2) (by simp only [fStatus, hdr]; omega_using [sz]) (by decide) stOf hb₁
     (fun o t h => by obtain ⟨s, ⟨-, R⟩, m, -⟩ := h.1.elim; rw [m]; exact R.status) stLt ?_
     (zeroResults_ct v (fun o t h => h.1.base hb₁) _ _)
-  refine both_map (fun o => (0, cOf o)) (fun o t h => ?_) (ranOut_ct G v)
+  refine both_map (fun o => (0, cOf o)) (fun o t h => ?_) (ranOut_ct G v hp hq hSel)
   obtain ⟨C, h2⟩ := h
   obtain ⟨s₁, ⟨C₁, -⟩, m₁, e₁, p₁, r₁, w₁, y₁⟩ := C.elim
   obtain ⟨s, ⟨B, R⟩, m, e, p, r, w, y⟩ := C₁.elim
@@ -280,12 +329,13 @@ theorem finish_ct {g : Geo} (G : GeoOk g) {E : Env} (v : E.Valid) (hp : E.pLen =
   · simp [stOf] at h2
   · exact ⟨by rw [m₁, m]; exact R.2.1, R.2.2.2.1⟩
 
-theorem generate_ct {g : Geo} (G : GeoOk g) {E : Env} (v : E.Valid) (hp : E.pLen = g.pLen) (hq : E.qLen = g.qLen) :
-    RelCT isa (Both fun (_ : Unit) => SIn E) g.generate fun _ _ => True := by
+theorem generate_ct {g : Geo} (G : GeoOk g) {E : Env} (v : E.Valid) (hp : E.pLen = g.pLen) (hq : E.qLen = g.qLen)
+    {S : Sel} (hSel : S.isSome = E.dyn) (hSS : SelOk g S) :
+    RelCT isa (Both fun (_ : Unit) => SIn E) (g.generate S) fun _ _ => True := by
   unfold Geo.generate
-  refine RelCT.seq (both_post (Ψ := fun _ t => Base E t ∧ SRes E g t.mem (sOut E E.k0 0)) (search_ct G v hp hq)
-    fun _ s ⟨B, hL, hC, hst⟩ => WP.mono (search_ok G v hp hq B hL hC hst) fun t ⟨K, R, _⟩ => ⟨K.base, R⟩) ?_
-  exact both_map (fun _ => sOut E E.k0 0) (fun _ _ h => h) (finish_ct G v hp hq)
+  refine RelCT.seq (both_post (Ψ := fun _ t => Base E t ∧ SRes E g t.mem (sOut E E.k0 0)) (search_ct G v hp hq hSel hSS)
+    fun _ s ⟨B, hL, hC, hst⟩ => WP.mono (search_ok G v hp hq hSel hSS B hL hC hst) fun t ⟨K, R, _⟩ => ⟨K.base, R⟩) ?_
+  exact both_map (fun _ => sOut E E.k0 0) (fun _ _ h => h) (finish_ct G v hp hq hSel)
 
 end VG.Proof.Dsa.X86.Generation
 
@@ -364,7 +414,7 @@ def TPtr (E : Env) (t : State) : Prop := ∃ s t₀, callEnv s = E ∧ CallFacts
 /-- After `state`'s reads, then the comparison of its width with `c`. -/
 def TCmp (c : Nat) (E : Env) (t : State) : Prop :=
   ∃ s, callEnv s = E ∧ CallFacts s ∧ SIn E t ∧ t.gpr .eax = BitVec.ofNat 32 E.pLen ∧
-    isa.eval .e t = some (decide (E.pLen = c))
+    isa.eval .e t = some (decide (E.pLen = c)) ∧ t.wr = below (s.gpr .esp) 16 :: s.wr
 
 theorem TCmp.pins {c : Nat} {E : Env} {t : State} (h : TCmp c E t) : ∀ r ∈ [Reg.esp], t.gpr r = baseVal E r := by
   obtain ⟨s, rfl, F, ⟨B, _⟩, _⟩ := h
@@ -373,24 +423,181 @@ theorem TCmp.pins {c : Nat} {E : Env} {t : State} (h : TCmp c E t) : ∀ r ∈ [
   subst hr
   exact B.sp
 
-/-- One geometry, chosen by `state[1]`. -/
+/-- The 1024-bit geometry, chosen by `state[1]`. -/
 theorem run_ct {g : Geo} (G : GeoOk g) {c : Nat} {Φ : Env → State → Prop} (hd : ∀ E t, Φ E t → TCmp c E t)
-    (hpl : ∀ E t, Φ E t → E.pLen = g.pLen) : RelCT isa (Both Φ) g.generate fun _ _ => True := by
-  refine both_exists fun E => relct_of_fact (P := E.Valid ∧ E.pLen = g.pLen ∧ E.qLen = g.qLen)
-    (fun s t h => ?_) fun ⟨v, hp, hq⟩ =>
-      (generate_ct G v hp hq).mono (fun s t h => ⟨(), by obtain ⟨_, _, _, I, _⟩ := hd _ _ h.1; exact I,
-        by obtain ⟨_, _, _, I, _⟩ := hd _ _ h.2; exact I⟩) fun _ _ h => h
+    (hpl : ∀ E t, Φ E t → E.pLen = g.pLen) : RelCT isa (Both Φ) (g.generate none) fun _ _ => True := by
+  refine both_exists fun E => relct_of_fact (P := E.Valid ∧ E.pLen = g.pLen ∧ E.qLen = g.qLen ∧ E.dyn = false)
+    (fun s t h => ?_) fun ⟨v, hp, hq, hdyn⟩ =>
+      (generate_ct G v hp hq (S := none) hdyn.symm trivial).mono (fun s t h => ⟨(), by
+        obtain ⟨_, _, _, I, _⟩ := hd _ _ h.1; exact I, by obtain ⟨_, _, _, I, _⟩ := hd _ _ h.2; exact I⟩)
+        fun _ _ h => h
   obtain hp := hpl _ _ h.1
   obtain ⟨s', rfl, F, _⟩ := hd _ _ h.1
-  refine ⟨F.valid, hp, ?_⟩
+  refine ⟨F.valid, hp, ?_, rfl⟩
   have := G.lengths
   change pLenOf s' = _ at hp
   change (if pLenOf s' = 128 then 20 else 32) = _
   split <;> omega
 
-theorem dispatch_ct {g1 g2 g3 : Geo} (G1 : GeoOk g1) (G2 : GeoOk g2) (G3 : GeoOk g3) (h1 : g1.pLen = 128)
-    (h2 : g2.pLen = 256) (h3 : g3.pLen = 384) :
-    RelCT isa (Both TEnt) (dispatch g1 g2 g3) fun _ _ => True := by
+/-- A related pair of runs from states whose regions narrowed, from which the code runs. -/
+theorem relct_narrow {c : Prog isa} {P R : State → State → Prop} (h : RelCT isa R c fun _ _ => True)
+    (hx : ∀ s t, P s t → ∃ rd₁ wr₁ rd₂ wr₂, Covers (rd₁ ++ wr₁) (s.rd ++ s.wr) ∧ Covers wr₁ s.wr ∧
+      Covers (rd₂ ++ wr₂) (t.rd ++ t.wr) ∧ Covers wr₂ t.wr ∧
+      (∃ tr s', Exec isa c (s.withRegions rd₁ wr₁) tr s') ∧ (∃ tr t', Exec isa c (t.withRegions rd₂ wr₂) tr t') ∧
+      R (s.withRegions rd₁ wr₁) (t.withRegions rd₂ wr₂)) :
+    RelCT isa P c fun _ _ => True := by
+  intro s t ts tt s' t' hp es et
+  obtain ⟨rd₁, wr₁, rd₂, wr₂, c₁, w₁, c₂, w₂, ⟨tr₁, s₁, e₁⟩, ⟨tr₂, t₁, e₂⟩, hR⟩ := hx s t hp
+  have e₁' := Exec.widen e₁ (rd := s.rd) (wr := s.wr) (by simpa using c₁) (by simpa using w₁)
+  have e₂' := Exec.widen e₂ (rd := t.rd) (wr := t.wr) (by simpa using c₂) (by simpa using w₂)
+  simp only [State.withRegions_withRegions, State.withRegions_self] at e₁' e₂'
+  obtain ⟨rfl, -⟩ := Exec.det es e₁'
+  obtain ⟨rfl, -⟩ := Exec.det et e₂'
+  exact ⟨(h _ _ _ _ _ _ hR e₁ e₂).1, trivial⟩
+
+/-- `Both`, after a frame's push. -/
+theorem both_pushed {α : Type} {Φ : α → State → Prop} {rs : List Reg} {body : Prog isa}
+    {R : State → State → Prop} (h : RelCT isa (Both fun a x => ∃ y, Φ a y ∧ x = pushed rs y) body R) :
+    RelCT isa (fun a b => ∃ s₁ s₂, Both Φ s₁ s₂ ∧ a = pushed rs s₁ ∧ b = pushed rs s₂) body R :=
+  h.mono (fun _ _ ⟨s₁, s₂, ⟨e, h₁, h₂⟩, ha, hb⟩ => ⟨e, ⟨s₁, h₁, ha⟩, ⟨s₂, h₂, hb⟩⟩) fun _ _ h => h
+
+theorem sharedEnv_congr {s₁ s₂ : State} (h : callEnv s₁ = callEnv s₂) : sharedEnv s₁ = sharedEnv s₂ := by
+  have e : s₁.gpr .esp = s₂.gpr .esp := by
+    have := congrArg (fun E => E.sp + BitVec.ofNat 32 16) h
+    change s₁.gpr .esp - BitVec.ofNat 32 16 + BitVec.ofNat 32 16 = s₂.gpr .esp - BitVec.ofNat 32 16 + BitVec.ofNat 32 16
+      at this
+    simpa only [BitVec.sub_add_cancel] using this
+  show envAt s₁ 76 true = envAt s₂ 76 true
+  unfold envAt
+  rw [h, e]
+
+/-- At the shared body's call: the dispatch's state `t₅`, from the call's state `s`. -/
+def SF (E : Env) (s t₅ : State) : Prop :=
+  callEnv s = E ∧ CallFacts s ∧ pLenOf s ≠ 128 ∧ SIn E t₅ ∧ t₅.gpr .eax = BitVec.ofNat 32 (pLenOf s) ∧
+    t₅.wr = below (s.gpr .esp) 16 :: s.wr
+
+/-- The shared body's call: its arguments are functions of `p_len` and `scratch`, the same in
+both runs, and so is everything its search reads of them. -/
+theorem callShared_ct {a b : Geo} (Ga : GeoOk a) (Gb : GeoOk b) (h2 : a.pLen = 256) (h3 : b.pLen = 384)
+    (hshare : a.generate (some (a, b)) = b.generate (some (a, b))) {name : String} :
+    RelCT isa (Both fun E t => TCmp 128 E t ∧ decide (E.pLen = 128) = false)
+      (callShared name (a.generate (some (a, b)))) fun _ _ => True := by
+  obtain hab : a.pLen ≠ b.pLen := by rw [h2, h3]; decide
+  obtain ha : a.pLen < 2 ^ 32 := by rw [h2]; decide
+  obtain reg : ∀ {α : Type} {Φ : α → State → Prop} (is : List Instr),
+      (VG.Taint.check taint (τr []) (.block is) (VG.Taint.hintOf taint (τr []) (.block is))).isSome = true →
+      RelCT isa (Both Φ) (.block is) fun _ _ => True := fun is h =>
+    (tcheck [] _ h).mono (fun _ _ _ => agree_regs fun r hr => by simp at hr) fun _ _ h => h
+  obtain pl : ∀ {s : State}, CallFacts s → pLenOf s ≤ 384 := fun F => by rcases F.pLens with h | h | h <;> omega
+  obtain baseOf : ∀ {E s t₅}, SF E s t₅ → Base (callEnv s) t₅ := fun hS => by rw [hS.1]; exact hS.2.2.2.1.1
+  -- The call, from each run's state after the pushes, its regions narrowed.
+  obtain callN : ∀ {E s t₅ y z w}, SF E s t₅ → Y1 s t₅ y → Y2 s (pushed rsA y) z → Y3 s (pushed rsA z) w →
+      Covers ((argRegs s ++ t₅.rd) ++ t₅.wr) ((pushed rsB w).rd ++ (pushed rsB w).wr) ∧
+      Covers t₅.wr (pushed rsB w).wr ∧
+      SIn (sharedEnv s) ((pushed rsB w).withRegions (argRegs s ++ t₅.rd) t₅.wr).callEntry ∧
+      ∃ tr s', Exec isa (.call name (a.generate (some (a, b))))
+        ((pushed rsB w).withRegions (argRegs s ++ t₅.rd) t₅.wr) tr s' := by
+    intro E s t₅ y z w hS Y Z W
+    obtain B := baseOf hS
+    obtain ⟨hE, F, n, I, ax, hw⟩ := hS
+    subst hE
+    have qOf : ∀ {g : Geo}, GeoOk g → g.pLen ≠ 128 → (callEnv s).qLen = g.qLen := fun G hg => by
+      have := G.lengths
+      change (if pLenOf s = 128 then 20 else 32) = _
+      simp only [n, ↓reduceIte]; omega
+    rcases (by rcases F.pLens with h | h | h <;> omega : pLenOf s = 256 ∨ pLenOf s = 384) with h256 | h384
+    · obtain hp : (callEnv s).pLen = a.pLen := by rw [h2]; exact h256
+      obtain N := callN_ok Ga (.inl rfl) hab ha F hp (qOf Ga (by rw [h2]; decide)) n B hw ax I.2.1 I.2.2.1 I.2.2.2 Y Z W
+      obtain ⟨tr, s', e, _⟩ := N.wp
+      exact ⟨N.cov, N.covw, ⟨N.base, N.left, N.cur, N.status⟩, tr, s', e⟩
+    · obtain hp : (callEnv s).pLen = b.pLen := by rw [h3]; exact h384
+      obtain N := callN_ok Gb (.inr rfl) hab ha F hp (qOf Gb (by rw [h3]; decide)) n B hw ax I.2.1 I.2.2.1 I.2.2.2 Y Z W
+      obtain ⟨tr, s', e, _⟩ := N.wp
+      rw [hshare]
+      exact ⟨N.cov, N.covw, ⟨N.base, N.left, N.cur, N.status⟩, tr, s', e⟩
+  unfold callShared
+  -- The first frame's words.
+  refine RelCT.seq (both_post (Ψ := fun E y => ∃ s t₅, SF E s t₅ ∧ Y1 s t₅ y) (reg _ (by decide +kernel))
+    fun E t h => by
+      obtain ⟨⟨s, hE, F, I, ax, _, hw⟩, n⟩ := h
+      subst hE
+      exact WP.mono (block1_ok (pl F) ax) fun y Y => ⟨s, t, ⟨rfl, F, of_decide_eq_false n, I, ax, hw⟩, Y⟩) ?_
+  obtain espY : ∀ {E s t₅ y}, SF E s t₅ → Y1 s t₅ y → y.gpr .esp = E.sp := fun hS Y => by
+    rw [Y.other _ (by decide) (by decide) (by decide) (by decide) (by decide)]; exact hS.2.2.2.1.1.sp
+  refine RelCT.frame (R := fun _ _ => True)
+    (fun y₁ y₂ ⟨E, ⟨_, _, h₁, Y₁⟩, ⟨_, _, h₂, Y₂⟩⟩ => (espY h₁ Y₁).trans (espY h₂ Y₂).symm) (both_pushed ?_)
+  -- The second's.
+  refine RelCT.seq (both_post (Ψ := fun E z => ∃ s t₅ y, SF E s t₅ ∧ Y1 s t₅ y ∧ Y2 s (pushed rsA y) z)
+    (reg _ (by decide +kernel)) fun E x h => by
+      obtain ⟨y, ⟨s, t₅, hS, Y⟩, rfl⟩ := h
+      obtain eaxZ : (pushed rsA y).gpr .eax = BitVec.ofNat 32 (pLenOf s) := by
+        rw [pushed_gpr _ _ (by decide), Y.other _ (by decide) (by decide) (by decide) (by decide) (by decide)]
+        exact hS.2.2.2.2.1
+      exact WP.mono (block2_ok (pl hS.2.1) eaxZ) fun z Z => ⟨s, t₅, y, hS, Y, Z⟩) ?_
+  obtain espZ : ∀ {E s t₅ y z}, SF E s t₅ → Y1 s t₅ y → Y2 s (pushed rsA y) z →
+      z.gpr .esp = E.sp - BitVec.ofNat 32 20 := fun hS Y Z => by
+    rw [Z.other _ (by decide) (by decide) (by decide) (by decide) (by decide), pushed_esp, espY hS Y]
+    simp only [List.length_cons, List.length_nil, Nat.reduceAdd, Nat.reduceMul]
+  refine RelCT.frame (R := fun _ _ => True) (fun z₁ z₂ ⟨E, ⟨_, _, _, h₁, Y₁, Z₁⟩, ⟨_, _, _, h₂, Y₂, Z₂⟩⟩ =>
+    (espZ h₁ Y₁ Z₁).trans (espZ h₂ Y₂ Z₂).symm) (both_pushed ?_)
+  -- The third's.
+  refine RelCT.seq (both_post (Ψ := fun E w => ∃ s t₅ y z, SF E s t₅ ∧ Y1 s t₅ y ∧ Y2 s (pushed rsA y) z ∧
+      Y3 s (pushed rsA z) w) (reg _ (by decide +kernel)) fun E x h => by
+      obtain ⟨z, ⟨s, t₅, y, hS, Y, Z⟩, rfl⟩ := h
+      obtain B := baseOf hS
+      obtain F := hS.2.1
+      have v := F.valid
+      obtain eaxW : (pushed rsA z).gpr .eax = BitVec.ofNat 32 (pLenOf s) := by
+        rw [pushed_gpr _ _ (by decide), Z.other _ (by decide) (by decide) (by decide) (by decide) (by decide),
+          pushed_gpr _ _ (by decide), Y.other _ (by decide) (by decide) (by decide) (by decide) (by decide)]
+        exact hS.2.2.2.2.1
+      obtain ediW : ((pushed rsA z).gpr .edi).setWidth 64 = (callEnv s).base := by
+        rw [pushed_gpr _ _ (by decide), Z.other _ (by decide) (by decide) (by decide) (by decide) (by decide),
+          pushed_gpr _ _ (by decide), Y.other _ (by decide) (by decide) (by decide) (by decide) (by decide)]
+        exact B.scr.edi
+      obtain bp : (callEnv s).base.toNat + pLenOf s + 4 < 2 ^ 32 := by
+        have := v.scratchFit; have := v.room; change 512 * pLenOf s + 8192 ≤ _ at this; omega
+      exact WP.mono (block3_ok (pl F) eaxW ediW bp) fun w W => ⟨s, t₅, y, z, hS, Y, Z, W⟩) ?_
+  obtain espW : ∀ {E s t₅ y z w}, SF E s t₅ → Y1 s t₅ y → Y2 s (pushed rsA y) z → Y3 s (pushed rsA z) w →
+      w.gpr .esp = E.sp - BitVec.ofNat 32 40 := fun hS Y Z W => by
+    rw [(entry_frame hS.2.1 (baseOf hS) Y Z W).espW, hS.1]
+  refine RelCT.frame (R := fun _ _ => True) (fun w₁ w₂ ⟨E, ⟨_, _, _, _, h₁, Y₁, Z₁, W₁⟩, ⟨_, _, _, _, h₂, Y₂, Z₂, W₂⟩⟩ =>
+    (espW h₁ Y₁ Z₁ W₁).trans (espW h₂ Y₂ Z₂ W₂).symm) (both_pushed ?_)
+  -- The call, of the body that serves both widths.
+  let CE : Env → State → Prop := fun E' e => SIn E' e ∧ ∃ s, sharedEnv s = E' ∧ CallFacts s ∧ pLenOf s ≠ 128
+  refine relct_narrow (R := fun x y => Both CE x.callEntry y.callEntry) ?_ fun x y h => ?_
+  · refine RelCT.callBody (R := Both CE) ?_ (fun _ _ h => h) fun x y ⟨E', h₁, h₂⟩ => ?_
+    · refine both_exists fun E' => relct_of_fact (fun x y h => h.1.2) fun ⟨s, hE', F, n⟩ => ?_
+      subst hE'
+      have v' : (sharedEnv s).Valid := F.validAt ⟨by decide, Nat.le_refl _⟩ fun _ => ⟨rfl, n⟩
+      have qOf : ∀ {g : Geo}, GeoOk g → g.pLen ≠ 128 → (sharedEnv s).qLen = g.qLen := fun G hg => by
+        have := G.lengths
+        change (if pLenOf s = 128 then 20 else 32) = _
+        simp only [n, ↓reduceIte]; omega
+      rcases (by rcases F.pLens with h | h | h <;> omega : pLenOf s = 256 ∨ pLenOf s = 384) with h256 | h384
+      · obtain hp : (sharedEnv s).pLen = a.pLen := by rw [h2]; exact h256
+        exact (generate_ct Ga v' hp (qOf Ga (by rw [h2]; decide)) (S := some (a, b)) rfl ⟨ha, hab, .inl rfl⟩).mono
+          (fun x y h => ⟨(), h.1.1, h.2.1⟩) fun _ _ h => h
+      · obtain hp : (sharedEnv s).pLen = b.pLen := by rw [h3]; exact h384
+        rw [hshare]
+        exact (generate_ct Gb v' hp (qOf Gb (by rw [h3]; decide)) (S := some (a, b)) rfl ⟨ha, hab, .inr rfl⟩).mono
+          (fun x y h => ⟨(), h.1.1, h.2.1⟩) fun _ _ h => h
+    · have a₁ := h₁.1.1.sp
+      have a₂ := h₂.1.1.sp
+      rw [State.callEntry_esp] at a₁ a₂
+      have := congrArg (· + 4) (a₁.trans a₂.symm)
+      simpa only [BitVec.sub_add_cancel] using this
+  obtain ⟨E, ⟨w₁, ⟨s₁, t₁, y₁, z₁, h₁, Y₁, Z₁, W₁⟩, rfl⟩, ⟨w₂, ⟨s₂, t₂, y₂, z₂, h₂, Y₂, Z₂, W₂⟩, rfl⟩⟩ := h
+  obtain ⟨c₁, cw₁, I₁, ex₁⟩ := callN h₁ Y₁ Z₁ W₁
+  obtain ⟨c₂, cw₂, I₂, ex₂⟩ := callN h₂ Y₂ Z₂ W₂
+  obtain eS : sharedEnv s₂ = sharedEnv s₁ := sharedEnv_congr (h₂.1.trans h₁.1.symm)
+  exact ⟨_, _, _, _, c₁, cw₁, c₂, cw₂, ex₁, ex₂, sharedEnv s₁, ⟨I₁, s₁, rfl, h₁.2.1, h₁.2.2.1⟩,
+    ⟨eS ▸ I₂, s₂, eS, h₂.2.1, h₂.2.2.1⟩⟩
+
+theorem dispatch_ct {g1 a b : Geo} (G1 : GeoOk g1) (Ga : GeoOk a) (Gb : GeoOk b) (h1 : g1.pLen = 128)
+    (h2 : a.pLen = 256) (h3 : b.pLen = 384) (hshare : a.generate (some (a, b)) = b.generate (some (a, b)))
+    {name : String} :
+    RelCT isa (Both TEnt) (dispatch name g1 a b) fun _ _ => True := by
   unfold dispatch
   simp only [seqs]
   refine RelCT.seq (both_post (Ψ := TPtr)
@@ -412,50 +619,32 @@ theorem dispatch_ct {g1 g2 g3 : Geo} (G1 : GeoOk g1) (G2 : GeoOk g2) (G3 : GeoOk
     · rw [D.edi]; exact P.base.edi
     · rw [D.ebx]; exact (narrow _).symm
   · obtain ⟨s, t₀, rfl, F, P, D⟩ := h
-    exact WP.mono (dRead_ok F P D) fun t₅ R => ⟨s, rfl, F, ⟨R.base, R.left, R.cur, R.status⟩, R.eax, R.zf⟩
-  refine both_ite (fun E => decide (E.pLen = 128)) (fun E t h => by obtain ⟨_, _, _, _, _, z⟩ := h; exact z)
-    (run_ct G1 (fun _ _ h => h.1) fun E t h => by rw [h1]; exact of_decide_eq_true h.2) ?_
-  refine RelCT.seq (both_post (Ψ := fun E t => TCmp 256 E t ∧ decide (E.pLen = 128) = false)
-    (both_agree [.esp] (fun E => baseVal E) (fun E t h => h.1.pins) (tcheck _ _ (by decide +kernel)))
-    fun E t h => ?_) ?_
-  · obtain ⟨⟨s, rfl, F, I, ax, _⟩, n⟩ := h
-    obtain p32 : pLenOf s < 2 ^ 32 := by rcases F.pLens with h | h | h <;> rw [h] <;> decide
-    refine wp_cmpi fun t₃ f₃ _ z₃ => WP.block_nil ⟨⟨s, rfl, F, ⟨I.1.regs f₃.mem (by rw [f₃.gpr]) (by rw [f₃.gpr])
-      f₃.rd f₃.wr f₃.syms, by rw [f₃.mem]; exact I.2.1, by rw [f₃.mem]; exact I.2.2.1, by rw [f₃.mem]; exact I.2.2.2⟩,
-      by rw [f₃.gpr, ax], ?_⟩, n⟩
-    show t₃.zf = _
-    rw [z₃, ax]
-    exact congrArg some (sub_beq (b := 256) p32 (by decide))
-  refine both_ite (fun E => decide (E.pLen = 256))
-    (fun E t h => by obtain ⟨⟨_, _, _, _, _, z⟩, _⟩ := h; exact z)
-    (run_ct G2 (fun _ _ h => h.1.1) fun E t h => by rw [h2]; exact of_decide_eq_true h.2)
-    (run_ct G3 (fun _ _ h => h.1.1) fun E t h => ?_)
-  obtain ⟨⟨⟨s, rfl, F, _⟩, n128⟩, n256⟩ := h
-  obtain a := of_decide_eq_false n128
-  obtain b := of_decide_eq_false n256
-  rw [h3]
-  change ¬ pLenOf s = 128 at a
-  change ¬ pLenOf s = 256 at b
-  change pLenOf s = 384
-  rcases F.pLens with c | c | c <;> omega_arith
+    exact WP.mono (dRead_ok F P D) fun t₅ R =>
+      ⟨s, rfl, F, ⟨R.base, R.left, R.cur, R.status⟩, R.eax, R.zf, R.wr.trans P.inv.wr⟩
+  exact both_ite (fun E => decide (E.pLen = 128)) (fun E t h => by obtain ⟨_, _, _, _, _, z, _⟩ := h; exact z)
+    (run_ct G1 (fun _ _ h => h.1) fun E t h => by rw [h1]; exact of_decide_eq_true h.2)
+    (callShared_ct Ga Gb h2 h3 hshare)
 
 /-- Two runs from inputs the contract makes public leak the same. -/
-theorem constantTime {g1 g2 g3 : Geo} (G1 : GeoOk g1) (G2 : GeoOk g2) (G3 : GeoOk g3) (h1 : g1.pLen = 128)
-    (h2 : g2.pLen = 256) (h3 : g3.pLen = 384) :
-    ConstantTime isa genContract.pre genContract.pub (code g1 g2 g3) := by
+theorem constantTime {g1 a b : Geo} (G1 : GeoOk g1) (Ga : GeoOk a) (Gb : GeoOk b) (h1 : g1.pLen = 128)
+    (h2 : a.pLen = 256) (h3 : b.pLen = 384) (hshare : a.generate (some (a, b)) = b.generate (some (a, b)))
+    {name : String} (hns : NoSp (callShared name (a.generate (some (a, b)))))
+    (hsu : stackUse (a.generate (some (a, b))) ≤ 196) :
+    ConstantTime isa genContract.pre genContract.pub (code name g1 a b) := by
   refine RelCT.constantTime (Q := fun _ _ => True) ?_
   unfold code
   refine RelCT.frame (R := fun _ _ => True) (fun s₁ s₂ h => (pub_env h.2.2).2) ?_
   refine RelCT.seq (R := VG.X86.Taint.Agree (τr [.esp])) ?_ (tcheck [.esp] _ (by decide +kernel))
   obtain body := RelCT.seq (both_post (Ψ := TEnt) entry_ct
-    fun E t ⟨s, hE, F, ht⟩ => ht ▸ WP.mono (entry_ok F) fun u P => ⟨s, hE, F, P⟩) (dispatch_ct G1 G2 G3 h1 h2 h3)
+    fun E t ⟨s, hE, F, ht⟩ => ht ▸ WP.mono (entry_ok F) fun u P => ⟨s, hE, F, P⟩)
+    (dispatch_ct G1 Ga Gb h1 h2 h3 hshare (name := name))
   refine ((body.mono (fun a b ⟨s₁, s₂, ⟨p₁, p₂, pb⟩, ha, hb⟩ => ⟨callEnv s₁, ⟨s₁, rfl, call_facts p₁, ha⟩,
       ⟨s₂, (pub_env pb).1.symm, call_facts p₂, hb⟩⟩) fun _ _ h => h).wpDep
     (F := fun (σ u : State) => u.gpr .esp = σ.gpr .esp) fun a b h => ?_).mono (fun _ _ h => h)
     fun a' b' ⟨_, σ₁, σ₂, H, e₁, e₂⟩ => agree_regs fun r hr => ?_
   · obtain ⟨s₁, s₂, ⟨p₁, p₂, _⟩, rfl, rfl⟩ := h
-    exact ⟨WP.mono (body_ok G1 G2 G3 h1 h2 h3 (call_facts p₁)) fun t ⟨_, _, K⟩ => K.1 .esp (by decide),
-      WP.mono (body_ok G1 G2 G3 h1 h2 h3 (call_facts p₂)) fun t ⟨_, _, K⟩ => K.1 .esp (by decide)⟩
+    exact ⟨WP.mono (body_ok G1 Ga Gb h1 h2 h3 hshare hns hsu (call_facts p₁)) fun t ⟨_, _, K⟩ => K.1 .esp (by decide),
+      WP.mono (body_ok G1 Ga Gb h1 h2 h3 hshare hns hsu (call_facts p₂)) fun t ⟨_, _, K⟩ => K.1 .esp (by decide)⟩
   · simp only [List.mem_cons, List.not_mem_nil, or_false] at hr
     subst hr
     obtain ⟨s₁, s₂, ⟨_, _, pb⟩, rfl, rfl⟩ := H
@@ -624,25 +813,9 @@ theorem storeW_mem {dst : Reg} {o : Nat} {xs : List Byte} {n : Nat} {i : Instr}
   simp only [List.mem_cons, List.not_mem_nil, or_false] at hk
   rcases hk with rfl | rfl <;> rfl
 
-theorem hash_noSp (H : Impl.Pbkdf2.Md.X86.Hash) (iv : List (BitVec 32)) (n dst : Nat) (hc : NoSp H.compC)
-    (hout : ∀ i ∈ H.out, Taint.clobbers i .esp = false) : NoSp (hash H iv n dst) := by
-  unfold VG.Impl.Dsa.X86.Generation.hash VG.Impl.Dsa.X86.Generation.hashTo
-  simp only [seqs]
-  refine nosp_seq ?_ (nosp_seq ?_ ?_)
-  · intro i hi
-    simp only [instrs, ivStore, scr, List.mem_append, List.mem_cons, List.not_mem_nil, or_false] at hi
-    rcases hi with (((((rfl | rfl) | h) | h) | (rfl | rfl)) | (rfl | rfl))
-    all_goals first | rfl | exact storeW_mem h
-  · apply NoSp.of_all
-    simp only [Impl.MdStream.X86.compressAt, Impl.MdStream.X86.compressWith, Code.allInstrs, checked hc]
-    rfl
-  · intro i hi
-    simp only [instrs, scr, List.mem_append, List.mem_cons, List.not_mem_nil, or_false] at hi
-    rcases hi with ((rfl | rfl) | (rfl | rfl)) | h
-    all_goals first | rfl | exact hout i h
-
 theorem hashTo_noSp (H : Impl.Pbkdf2.Md.X86.Hash) (iv : List (BitVec 32)) (n : Nat) (hc : NoSp H.compC)
-    (hout : ∀ i ∈ H.out, Taint.clobbers i .esp = false) : NoSp (hashTo H iv n [.mov .eax (.reg .esi)]) := by
+    (hout : ∀ i ∈ H.out, Taint.clobbers i .esp = false) {dst : List Instr}
+    (hd : ∀ i ∈ dst, Taint.clobbers i .esp = false) : NoSp (hashTo H iv n dst) := by
   unfold VG.Impl.Dsa.X86.Generation.hashTo
   simp only [seqs]
   refine nosp_seq ?_ (nosp_seq ?_ ?_)
@@ -655,29 +828,38 @@ theorem hashTo_noSp (H : Impl.Pbkdf2.Md.X86.Hash) (iv : List (BitVec 32)) (n : N
     rfl
   · intro i hi
     simp only [instrs, scr, List.mem_append, List.mem_cons, List.not_mem_nil, or_false] at hi
-    rcases hi with ((rfl | rfl) | rfl) | h
-    all_goals first | rfl | exact hout i h
+    rcases hi with ((rfl | rfl) | h) | h
+    all_goals first | rfl | exact hd i h | exact hout i h
+
+theorem scrS_noSp (dyn : Bool) (d : Reg) (hd : d ≠ .esp) (i v : Nat) :
+    ∀ x ∈ scrS dyn d i v, Taint.clobbers x .esp = false := by
+  intro x hx
+  simp only [scrS, List.mem_cons, List.not_mem_nil, or_false] at hx
+  rcases hx with rfl | rfl <;> cases d <;> first | rfl | exact absurd rfl hd
 
 theorem test_noSp (name : String) {callee : Prog isa} (C : NoSp callee) : NoSp (test name callee) := by
   apply NoSp.of_all
   simp only [test, seqs, Code.allInstrs, checked C]
   rfl
 
-theorem check_call_noSp (pLen qLen chkWords : Nat) (name : String) {callee : Prog isa} (C : NoSp callee) :
-    NoSp (check pLen qLen chkWords name callee) := by
+theorem check_call_noSp (dyn : Bool) (pLen qLen chkWords : Nat) (name : String) {callee : Prog isa} (C : NoSp callee) :
+    NoSp (check dyn pLen qLen chkWords name callee) := by
   apply NoSp.of_all
-  simp only [check, seqs, Code.allInstrs, checked C]
-  rfl
+  cases dyn <;> simp only [check, seqs, Code.allInstrs, checked C] <;> rfl
 
-theorem pArith_noSp (pLen qLen : Nat) : NoSp (pArith pLen qLen) := by
+theorem pArith_noSp (dyn : Bool) (pLen qLen : Nat) : NoSp (pArith dyn pLen qLen) := by
   apply NoSp.of_all
-  simp only [pArith, seqs, Code.allInstrs, checked (VG.Proof.RsaKeyGen.X86.KeyNoSp.constant _ _ _)]
-  rfl
+  cases dyn <;> rfl
 
 theorem pow_noSp (n e : Nat) : NoSp (Impl.Dsa.X86.Pow.call n e) := by
   apply NoSp.of_all
   simp only [Impl.Dsa.X86.Pow.call, Code.allInstrs, checked (Proof.Dsa.X86.Pow.body_noSp n e)]
   rfl
+
+/-- What the shared body calls of its two geometries. -/
+def SNoSp : Sel → Prop
+  | none => True
+  | some (a, b) => NoSp a.pCode ∧ NoSp b.pCode
 
 namespace Geo
 variable {g : Geo} (hc : NoSp g.H.compC) (hout : ∀ i ∈ g.H.out, Taint.clobbers i .esp = false)
@@ -687,56 +869,94 @@ include hc hout
 omit hc hout in
 theorem seedIn_noSp' (g : Geo) : NoSp g.seedIn := NoSp.of_all (by rfl)
 
-theorem qPart_noSp (hq : NoSp g.qCode) : NoSp g.qPart := by
+theorem qPart_noSp (hq : NoSp g.qCode) (S : Sel) : NoSp (g.qPart S) := by
   apply NoSp.of_all
-  simp only [Geo.qPart, seqs, Code.allInstrs, checked (seedIn_noSp' g), checked (hash_noSp _ _ _ _ hc hout),
-    checked (test_noSp _ hq)]
-  rfl
+  cases S <;> simp only [Geo.qPart, Geo.qShape, seqs, Code.allInstrs, checked (seedIn_noSp' g),
+    checked (hashTo_noSp _ _ _ hc hout (scrS_noSp _ .eax (by decide) _ _)), checked (test_noSp _ hq)] <;> rfl
 
 theorem pHash_noSp : NoSp g.pHash := by
   apply NoSp.of_all
-  simp only [Geo.pHash, seqs, Code.allInstrs, checked (seedIn_noSp' g), checked (hashTo_noSp _ _ _ hc hout)]
+  simp only [Geo.pHash, seqs, Code.allInstrs, checked (seedIn_noSp' g),
+    checked (hashTo_noSp _ _ _ hc hout (dst := [.mov .eax (.reg .esi)]) (by decide))]
   rfl
 
-theorem pX_noSp : NoSp g.pX := by
+theorem pX_noSp (S : Sel) : NoSp (g.pX S) := by
   apply NoSp.of_all
-  simp only [Geo.pX, seqs, Code.allInstrs, checked (pHash_noSp hc hout)]
-  rfl
+  cases S <;> simp only [Geo.pX, Geo.xLow, Geo.pNext, seqs, Code.allInstrs, checked (pHash_noSp hc hout)] <;> rfl
 
-theorem pAttempt_noSp (hp : NoSp g.pCode) : NoSp g.pAttempt := by
+theorem pAttempt_noSp (hp : NoSp g.pCode) {S : Sel} (hS : SNoSp S) : NoSp (g.pAttempt S) := by
   apply NoSp.of_all
-  simp only [Geo.pAttempt, seqs, Code.allInstrs, checked (pX_noSp hc hout), checked (pArith_noSp _ _),
-    checked (test_noSp _ hp)]
-  rfl
+  cases S with
+  | none =>
+    simp only [Geo.pAttempt, Geo.pTest, seqs, Code.allInstrs, checked (pX_noSp hc hout _), checked (pArith_noSp _ _ _),
+      checked (test_noSp _ hp)]
+    rfl
+  | some ab =>
+    obtain ⟨a, b⟩ := ab
+    obtain ⟨ha, hb⟩ := hS
+    simp only [Geo.pAttempt, Geo.pTest, testBy, testCall, seqs, Code.allInstrs, checked (pX_noSp hc hout _),
+      checked (pArith_noSp _ _ _), checked ha, checked hb]
+    rfl
 
-theorem pPart_noSp (hp : NoSp g.pCode) : NoSp g.pPart := by
+theorem pPart_noSp (hp : NoSp g.pCode) {S : Sel} (hS : SNoSp S) : NoSp (g.pPart S) := by
   apply NoSp.of_all
-  simp only [Geo.pPart, seqs, Code.allInstrs, checked (pAttempt_noSp hc hout hp)]
-  rfl
+  cases S <;> simp only [Geo.pPart, Geo.pAdvance, seqs, Code.allInstrs, checked (pAttempt_noSp hc hout hp hS)] <;> rfl
 
 omit hc hout in
-theorem gStep_noSp (g : Geo) : NoSp g.gStep := by
+theorem gStep_noSp (g : Geo) (S : Sel) : NoSp (g.gStep S) := by
   apply NoSp.of_all
-  simp only [Geo.gStep, seqs, Code.allInstrs, checked (pow_noSp _ _)]
-  rfl
+  cases S with
+  | none => simp only [Geo.gStep, Geo.gPowS, Geo.gPow, seqs, Code.allInstrs, checked (pow_noSp _ _)]; rfl
+  | some ab =>
+    obtain ⟨a, b⟩ := ab
+    simp only [Geo.gStep, Geo.gPowS, Geo.gPow, seqs, Code.allInstrs, checked (pow_noSp _ _)]
+    rfl
 
 omit hc hout in
-theorem gPart_noSp (g : Geo) : NoSp g.gPart := by
+theorem gPart_noSp (g : Geo) (S : Sel) : NoSp (g.gPart S) := by
   apply NoSp.of_all
-  simp only [Geo.gPart, seqs, Code.allInstrs, checked (gStep_noSp g)]
-  rfl
+  cases S <;> simp only [Geo.gPart, seqs, Code.allInstrs, checked (gStep_noSp g _)] <;> rfl
 
-theorem attempt_noSp (hq : NoSp g.qCode) (hp : NoSp g.pCode) (hk : NoSp g.checkCode) : NoSp g.attempt := by
+theorem attempt_noSp (hq : NoSp g.qCode) (hp : NoSp g.pCode) (hk : NoSp g.checkCode) {S : Sel} (hS : SNoSp S) :
+    NoSp (g.attempt S) := by
   apply NoSp.of_all
-  simp only [Geo.attempt, Geo.gWindow, Geo.gShort, seqs, Code.allInstrs, checked (qPart_noSp hc hout hq),
-    checked (pPart_noSp hc hout hp), checked (gPart_noSp g), checked (check_call_noSp _ _ _ _ hk)]
-  rfl
+  cases S <;> simp only [Geo.attempt, Geo.gWindow, Geo.gShort, seqs, Code.allInstrs, checked (qPart_noSp hc hout hq _),
+    checked (pPart_noSp hc hout hp hS), checked (gPart_noSp g _), checked (check_call_noSp _ _ _ _ _ hk)] <;> rfl
 
-theorem generate_noSp (hq : NoSp g.qCode) (hp : NoSp g.pCode) (hk : NoSp g.checkCode) : NoSp g.generate := by
+theorem generate_noSp (hq : NoSp g.qCode) (hp : NoSp g.pCode) (hk : NoSp g.checkCode) {S : Sel} (hS : SNoSp S) :
+    NoSp (g.generate S) := by
   apply NoSp.of_all
-  simp only [Geo.generate, Geo.search, Geo.finish, Geo.outPart, Geo.ranOut, Geo.accepted, Geo.exhausted,
-    Geo.results, seqs, Code.allInstrs, checked (attempt_noSp hc hout hq hp hk)]
-  rfl
+  cases S <;> simp only [Geo.generate, Geo.search, Geo.finish, Geo.outPart, Geo.ranOut, Geo.accepted, Geo.exhausted,
+    Geo.results, seqs, Code.allInstrs, checked (attempt_noSp hc hout hq hp hk hS)] <;> rfl
+
+omit hc hout in
+/-- The stack the search uses below its entry: at most a probable-prime test's. -/
+theorem generate_stack (hq : stackUse g.qCode ≤ 152) (hp : stackUse g.pCode ≤ 152) (hk : stackUse g.checkCode ≤ 108)
+    (hc : stackUse g.H.compC = 0) {S : Sel}
+    (hS : ∀ a b, S = some (a, b) → stackUse a.pCode ≤ 152 ∧ stackUse b.pCode ≤ 152) :
+    stackUse (g.generate S) ≤ 196 := by
+  have w₁ := Proof.Dsa.X86.Pow.body_stackUse g.n64 g.e
+  cases S with
+  | none =>
+    simp only [Geo.generate, Geo.search, Geo.attempt, Geo.qPart, Geo.seedIn, copyTo, hashTo, test, Geo.pPart,
+      Geo.pAttempt, Geo.pX, Geo.pHash, Geo.pTest, Geo.gWindow, Geo.gPart, Geo.gStep, Geo.gPowS, Geo.gPow,
+      Impl.Dsa.X86.Pow.call, check, Geo.gShort, Geo.finish, Geo.outPart, Geo.ranOut, Geo.accepted, Geo.exhausted,
+      Geo.results, Impl.MdStream.X86.compressAt, Impl.MdStream.X86.compressWith, seqs, stackUse, hc,
+      Nat.max_le, frameBytes, List.length_cons, List.length_nil, Nat.zero_le, true_and, and_true]
+    repeat' apply And.intro
+    all_goals first | omega | exact Nat.le_trans (Nat.le_of_eq (rfl : _ = 0)) (Nat.zero_le _)
+  | some ab =>
+    obtain ⟨a, b⟩ := ab
+    obtain ⟨ha, hb⟩ := hS a b rfl
+    have w₂ := Proof.Dsa.X86.Pow.body_stackUse a.n64 a.e
+    have w₃ := Proof.Dsa.X86.Pow.body_stackUse b.n64 b.e
+    simp only [Geo.generate, Geo.search, Geo.attempt, Geo.qPart, Geo.seedIn, copyTo, hashTo, test, Geo.pPart,
+      Geo.pAttempt, Geo.pX, Geo.pHash, Geo.pTest, testBy, testCall, Geo.gWindow, Geo.gPart, Geo.gStep, Geo.gPowS,
+      Geo.gPow, Impl.Dsa.X86.Pow.call, check, Geo.gShort, Geo.finish, Geo.outPart, Geo.ranOut, Geo.accepted,
+      Geo.exhausted, Geo.results, Impl.MdStream.X86.compressAt, Impl.MdStream.X86.compressWith, seqs, stackUse, hc,
+      Nat.max_le, frameBytes, List.length_cons, List.length_nil, Nat.zero_le, true_and, and_true]
+    repeat' apply And.intro
+    all_goals first | omega | exact Nat.le_trans (Nat.le_of_eq (rfl : _ = 0)) (Nat.zero_le _)
 
 end Geo
 
@@ -757,36 +977,62 @@ namespace VG.Proof.Dsa.X86.Generation
 open VG VG.X86 VG.Proof.MillerRabin.X86
 open VG.Impl.Dsa.X86.Generation
 
-theorem body_noSp {g1 g2 g3 : Geo} (n1 : NoSp g1.generate) (n2 : NoSp g2.generate) (n3 : NoSp g3.generate) :
-    NoSp (.seq (.seq (.block entry) (dispatch g1 g2 g3)) (.block VG.Impl.Mont.X86.Compact.restoreRegs)) := by
+theorem body_noSp {g1 a b : Geo} {name : String} (n1 : NoSp (g1.generate none))
+    (n2 : NoSp (a.generate (some (a, b)))) :
+    NoSp (.seq (.seq (.block entry) (dispatch name g1 a b)) (.block VG.Impl.Mont.X86.Compact.restoreRegs)) := by
   apply NoSp.of_all
-  simp only [dispatch, seqs, Code.allInstrs, checked n1, checked n2, checked n3]
+  simp only [dispatch, callShared, seqs, Code.allInstrs, checked n1, checked n2]
   rfl
 
-theorem generate1_noSp (v1 : Proof.Sha1.X86.Variants.Backend) (v : RoundImpl) : NoSp (geo1 v1 v).generate :=
-  Geo.generate_noSp v1.cmpSp sha1_outNoSp (geo1Ok v1 v).qNoSp (geo1Ok v1 v).pNoSp (geo1Ok v1 v).cNoSp
+theorem callShared_noSp {a b : Geo} {name : String} (n2 : NoSp (a.generate (some (a, b)))) :
+    NoSp (callShared name (a.generate (some (a, b)))) := by
+  apply NoSp.of_all
+  simp only [callShared, Code.allInstrs, checked n2]
+  rfl
 
-theorem generate256_noSp (pLen : Nat) (v256 : Proof.Sha256.X86.Variants.Backend) (v : RoundImpl) :
-    NoSp (geo256 pLen v256 v).generate :=
-  Geo.generate_noSp v256.cmpSp sha256_outNoSp (ProbablePrime.code_noSp compact_noSp v.noSp _ _ _)
-    (ProbablePrime.code_noSp compact_noSp v.noSp _ _ _) Proof.Dsa.X86.Comb.check_noSp
+/-- The name of the body that serves both 256-bit-q geometries. -/
+def sharedName (v256 : Proof.Sha256.X86.Variants.Backend) (v : RoundImpl) : String :=
+  qualifiedName "vg_dsa_parameter_search_q256" [("sha256", v256.suffix), ("mr", v.suffix)]
+
+/-- The geometries' codes: 1024/160's, and the body that serves 2048/256 and 3072/256. -/
+abbrev sel256 (v256 : Proof.Sha256.X86.Variants.Backend) (v : RoundImpl) : Sel :=
+  some (geo256 256 v256 v, geo256 384 v256 v)
+
+theorem generate1_noSp (v1 : Proof.Sha1.X86.Variants.Backend) (v : RoundImpl) : NoSp ((geo1 v1 v).generate none) :=
+  Geo.generate_noSp v1.cmpSp sha1_outNoSp (geo1Ok v1 v).qNoSp (geo1Ok v1 v).pNoSp (geo1Ok v1 v).cNoSp trivial
+
+theorem generate256_noSp (v256 : Proof.Sha256.X86.Variants.Backend) (v : RoundImpl) :
+    NoSp ((geo256 256 v256 v).generate (sel256 v256 v)) :=
+  Geo.generate_noSp v256.cmpSp sha256_outNoSp (geo2Ok v256 v).qNoSp (geo2Ok v256 v).pNoSp (geo2Ok v256 v).cNoSp
+    ⟨(geo2Ok v256 v).pNoSp, (geo3Ok v256 v).pNoSp⟩
+
+theorem generate256_stack (v256 : Proof.Sha256.X86.Variants.Backend) (v : RoundImpl) :
+    stackUse ((geo256 256 v256 v).generate (sel256 v256 v)) ≤ 196 :=
+  Geo.generate_stack (geo2Ok v256 v).qStack (geo2Ok v256 v).pStack (geo2Ok v256 v).cStack v256.cmpStack
+    fun a b h => by cases h; exact ⟨(geo2Ok v256 v).pStack, (geo3Ok v256 v).pStack⟩
+
+theorem share256 (v256 : Proof.Sha256.X86.Variants.Backend) (v : RoundImpl) :
+    (geo256 256 v256 v).generate (sel256 v256 v) = (geo256 384 v256 v).generate (sel256 v256 v) := by
+  kernel_rfl
 
 theorem verified (v1 : Proof.Sha1.X86.Variants.Backend) (v256 : Proof.Sha256.X86.Variants.Backend) (v : RoundImpl) :
-    Verified target (code (geo1 v1 v) (geo256 256 v256 v) (geo256 384 v256 v)) genContract :=
-  ⟨correct (geo1Ok v1 v) (geo2Ok v256 v) (geo3Ok v256 v) rfl rfl rfl
-      (body_noSp (generate1_noSp v1 v) (generate256_noSp 256 v256 v) (generate256_noSp 384 v256 v)),
-    constantTime (geo1Ok v1 v) (geo2Ok v256 v) (geo3Ok v256 v) rfl rfl rfl, satisfiable⟩
+    Verified target (code (sharedName v256 v) (geo1 v1 v) (geo256 256 v256 v) (geo256 384 v256 v)) genContract :=
+  ⟨correct (geo1Ok v1 v) (geo2Ok v256 v) (geo3Ok v256 v) rfl rfl rfl (share256 v256 v)
+      (body_noSp (generate1_noSp v1 v) (generate256_noSp v256 v)) (generate256_stack v256 v),
+    constantTime (geo1Ok v1 v) (geo2Ok v256 v) (geo3Ok v256 v) rfl rfl rfl (share256 v256 v)
+      (callShared_noSp (generate256_noSp v256 v)) (generate256_stack v256 v), satisfiable⟩
 
 theorem writesSp_false {i : Instr} (h : VG.X86.Taint.clobbers i .esp = false) : isa.writesSp i = false := by
   cases i <;> simp_all [VG.X86.Taint.clobbers, VG.X86.Taint.dst, Instr.dst]
 
 theorem code_all (v1 : Proof.Sha1.X86.Variants.Backend) (v256 : Proof.Sha256.X86.Variants.Backend) (v : RoundImpl) :
-    (code (geo1 v1 v) (geo256 256 v256 v) (geo256 384 v256 v)).all (fun i => !isa.writesSp i) = true := by
-  obtain hb := body_noSp (generate1_noSp v1 v) (generate256_noSp 256 v256 v) (generate256_noSp 384 v256 v)
+    (code (sharedName v256 v) (geo1 v1 v) (geo256 256 v256 v) (geo256 384 v256 v)).all
+      (fun i => !isa.writesSp i) = true := by
+  obtain hb := body_noSp (name := sharedName v256 v) (generate1_noSp v1 v) (generate256_noSp v256 v)
   refine Code.all_of_allInstrs ?_
   simp only [code, Code.allInstrs]
   obtain inner : Code.allInstrs (fun i => !isa.writesSp i)
-      (.seq (.seq (.block entry) (dispatch (geo1 v1 v) (geo256 256 v256 v) (geo256 384 v256 v)))
+      (.seq (.seq (.block entry) (dispatch (sharedName v256 v) (geo1 v1 v) (geo256 256 v256 v) (geo256 384 v256 v)))
         (.block VG.Impl.Mont.X86.Compact.restoreRegs)) = true := by
     rw [Code.allInstrs_eq, List.all_eq_true]
     intro i hi

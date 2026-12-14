@@ -301,7 +301,7 @@ def geoStub (pLen qLen : Nat) (H : Impl.Pbkdf2.Md.X86.Hash) (iv : List (BitVec 3
 /-- `vg_dsa_parameter_search` with holes for SHA-1's and SHA-256's
 compression functions (no stack) and the Miller–Rabin round (96 bytes). -/
 def searchStub : Prog isa :=
-  Impl.Dsa.X86.Generation.code
+  Impl.Dsa.X86.Generation.code ""
     (geoStub 128 20 (Proof.Sha1.X86.Variants.mdHash "" "" (holeStub 0) (.block []) (.block []))
       Spec.Sha1.H0.toList (holeStub 96))
     (geoStub 256 32 (Proof.Sha256.X86.Variants.mdHash "" "" (holeStub 0) (.block []) (.block []))
@@ -310,7 +310,7 @@ def searchStub : Prog isa :=
       Spec.Sha256.H0.toList (holeStub 96))
 
 -- The stub as a literal, for the kernel's evaluation.
-theorem search_side : scrubFSide searchStub [] 216 = true := by lit_decide
+theorem search_side : scrubFSide searchStub [] 272 = true := by lit_decide
 
 /-- `FillB` of a sequence, from `FillB` of its elements. -/
 theorem fillB_seqs : ∀ {l l' : List (Prog isa)}, List.Forall₂ FillB l l' →
@@ -326,8 +326,8 @@ theorem forall₂_map_append {f f' : Nat → Prog isa} {x x' : Prog isa} (h : �
 
 /-- `FillB` of the hashes of p's candidate (`Geo.pX`), from `FillB` of their loop's hash. -/
 theorem pX_fill {g g' : Geo} (hc : g.count = g'.count) (hl : g.pLen = g'.pLen) (hq : g.qLen = g'.qLen)
-    (hh : FillB g.pHash g'.pHash) : FillB g.pX g'.pX := by
-  unfold Impl.Dsa.X86.Generation.Geo.pX Impl.Dsa.X86.Generation.Geo.pNext
+    (hh : FillB g.pHash g'.pHash) {S : Impl.Dsa.X86.Generation.Sel} : FillB (g.pX S) (g'.pX S) := by
+  unfold Impl.Dsa.X86.Generation.Geo.pX Impl.Dsa.X86.Generation.Geo.pNext Impl.Dsa.X86.Generation.Geo.xLow
   rw [hc, hl, hq]
   exact FillB.seq (FillB.refl _) (FillB.seq (FillB.loop _ (FillB.seq hh (FillB.refl _))) (FillB.refl _))
 
@@ -343,7 +343,7 @@ once, over any geometry, so that the kernel compares only the code that
 differs. -/
 theorem generate_fill (g : Geo) {cN qN pN : String} {cC qC pC : Prog isa} {st : Impl.Pbkdf2.Stream.X86.Hash}
     (hc : FillB g.H.compC cC) (hq : FillB g.qCode qC) (hp : FillB g.pCode pC) :
-    FillB g.generate (fillGeo g cN cC st qN qC pN pC).generate := by
+    FillB (g.generate none) ((fillGeo g cN cC st qN qC pN pC).generate none) := by
   unfold Impl.Dsa.X86.Generation.Geo.generate
   repeat' (first
     | with_reducible exact FillB.refl _
@@ -368,12 +368,45 @@ theorem generate_fill (g : Geo) {cN qN pN : String} {cC qC pC : Prog isa} {st : 
     | refine FillB.frame _ _ ?_
     | exact FillB.refl _)
 
+
+/-- The body that serves two geometries, whatever the implementations it calls. -/
+theorem generate_fillS (a b : Geo) {cN qNa pNa qNb pNb : String} {cC qCa pCa qCb pCb : Prog isa}
+    {st : Impl.Pbkdf2.Stream.X86.Hash} (hc : FillB a.H.compC cC) (hq : FillB a.qCode qCa) (hpa : FillB a.pCode pCa)
+    (hpb : FillB b.pCode pCb) :
+    FillB (a.generate (some (a, b))) ((fillGeo a cN cC st qNa qCa pNa pCa).generate
+      (some (fillGeo a cN cC st qNa qCa pNa pCa, fillGeo b cN cC st qNb qCb pNb pCb))) := by
+  unfold Impl.Dsa.X86.Generation.Geo.generate
+  repeat' (first
+    | with_reducible exact FillB.refl _
+    | exact hc
+    | exact hq
+    | exact hpa
+    | exact hpb
+    | exact pX_fill rfl rfl rfl (by
+        unfold Impl.Dsa.X86.Generation.Geo.pHash
+        repeat' (first
+          | with_reducible exact FillB.refl _
+          | exact hc
+          | refine FillB.seq ?_ ?_
+          | refine FillB.ite _ ?_ ?_
+          | refine FillB.loop _ ?_
+          | refine FillB.call _ _ ?_
+          | refine FillB.frame _ _ ?_
+          | exact FillB.refl _))
+    | refine FillB.seq ?_ ?_
+    | refine FillB.ite _ ?_ ?_
+    | refine FillB.loop _ ?_
+    | refine FillB.call _ _ ?_
+    | refine FillB.frame _ _ ?_
+    | exact FillB.refl _)
+
+
 /-- The search, from the search of each geometry. -/
-theorem code_fill {g1 g2 g3 g1' g2' g3' : Geo} (h1 : FillB g1.generate g1'.generate)
-    (h2 : FillB g2.generate g2'.generate) (h3 : FillB g3.generate g3'.generate) :
-    FillB (Impl.Dsa.X86.Generation.code g1 g2 g3) (Impl.Dsa.X86.Generation.code g1' g2' g3') :=
-  .frame _ _ (.seq (.seq (.refl _) (.seq (.refl _) (.seq (.refl _) (.ite _ h1 (.seq (.refl _) (.ite _ h2 h3))))))
-    (.refl _))
+theorem code_fill {g1 a b g1' a' b' : Geo} {n n' : String} (h1 : FillB (g1.generate none) (g1'.generate none))
+    (h2 : FillB (a.generate (some (a, b))) (a'.generate (some (a', b')))) :
+    FillB (Impl.Dsa.X86.Generation.code n g1 a b) (Impl.Dsa.X86.Generation.code n' g1' a' b') :=
+  .frame _ _ (.seq (.seq (.refl _) (.seq (.refl _) (.seq (.refl _) (.ite _ h1 (.seq (.refl _) (.frame _ _ (.seq (.refl _)
+    (.frame _ _ (.seq (.refl _) (.frame _ _ (.call _ _ h2))))))))))) (.refl _))
 
 /-- A probable-prime test, whatever the Miller–Rabin round it calls. -/
 theorem probablePrime_fill (bits : Nat) (mN : String) (mC : Prog isa) {rN rN' : String} {r r' : Prog isa}
@@ -393,21 +426,23 @@ theorem probablePrime_fill (bits : Nat) (mN : String) (mC : Prog isa) {rN rN' : 
 theorem search_fill (v1 : Proof.Sha1.X86.Variants.Backend) (v256 : Proof.Sha256.X86.Variants.Backend)
     (v : RoundImpl) (h1 : calleeSide v1.cmpC 0 = true) (h256 : calleeSide v256.cmpC 0 = true)
     (hr : calleeSide v.code 96 = true) :
-    FillB searchStub (Impl.Dsa.X86.Generation.code (geo1 v1 v) (geo256 256 v256 v) (geo256 384 v256 v)) := by
+    FillB searchStub (Impl.Dsa.X86.Generation.code (Proof.Dsa.X86.Generation.sharedName v256 v) (geo1 v1 v)
+      (geo256 256 v256 v) (geo256 384 v256 v)) := by
   obtain hr' : FillB (holeStub 96) v.code := .hole hr
   exact code_fill
     (generate_fill (cN := v1.cmpN) (st := (geo1 v1 v).H.st) (qN := (geo1 v1 v).qName) (pN := (geo1 v1 v).pName)
       _ (.hole h1) (probablePrime_fill _ _ _ hr') (probablePrime_fill _ _ _ hr'))
-    (generate_fill (cN := v256.cmpN) (st := (geo256 256 v256 v).H.st) (qN := (geo256 256 v256 v).qName)
-      (pN := (geo256 256 v256 v).pName) _ (.hole h256) (probablePrime_fill _ _ _ hr') (probablePrime_fill _ _ _ hr'))
-    (generate_fill (cN := v256.cmpN) (st := (geo256 384 v256 v).H.st) (qN := (geo256 384 v256 v).qName)
-      (pN := (geo256 384 v256 v).pName) _ (.hole h256) (probablePrime_fill _ _ _ hr') (probablePrime_fill _ _ _ hr'))
+    (generate_fillS (cN := v256.cmpN) (st := (geo256 256 v256 v).H.st) (qNa := (geo256 256 v256 v).qName)
+      (pNa := (geo256 256 v256 v).pName) (qNb := (geo256 384 v256 v).qName) (pNb := (geo256 384 v256 v).pName)
+      (qCb := (geo256 384 v256 v).qCode) _ _ (.hole h256) (probablePrime_fill _ _ _ hr') (probablePrime_fill _ _ _ hr')
+      (probablePrime_fill _ _ _ hr'))
 
 /-- `scrubFSide` of `vg_dsa_parameter_search`, whatever the implementations
 of SHA-1, SHA-256 and the Miller–Rabin round. -/
 theorem search_scrub (v1 : Proof.Sha1.X86.Variants.Backend) (v256 : Proof.Sha256.X86.Variants.Backend)
     (v : RoundImpl) :
-    scrubFSide (Impl.Dsa.X86.Generation.code (geo1 v1 v) (geo256 256 v256 v) (geo256 384 v256 v)) [] 216 = true :=
+    scrubFSide (Impl.Dsa.X86.Generation.code (Proof.Dsa.X86.Generation.sharedName v256 v) (geo1 v1 v) (geo256 256 v256 v)
+      (geo256 384 v256 v)) [] 272 = true :=
   scrubFSide_of_fillB (search_fill v1 v256 v (calleeSide_of_eq v1.cmpStack v1.cmpScrub)
     (calleeSide_of_eq v256.cmpStack v256.cmpScrub) (calleeSide_of_le v.stack v.scrub)) search_side
 
@@ -417,32 +452,37 @@ residue, whatever the implementations `v1` of SHA-1, `v256` of SHA-256 and
 theorem parameterSearch_asked (v1 : Proof.Sha1.X86.Variants.Backend)
     (v256 : Proof.Sha256.X86.Variants.Backend) (v : RoundImpl) :
     VerifiedScrubbed target
-      (Impl.Dsa.X86.Fn.parameterSearch (geo1 v1 v) (geo256 256 v256 v) (geo256 384 v256 v))
+      (Impl.Dsa.X86.Fn.parameterSearch (Proof.Dsa.X86.Generation.sharedName v256 v) (geo1 v1 v) (geo256 256 v256 v)
+        (geo256 384 v256 v))
       Proof.Dsa.X86.Generation.genContract 32 :=
   verifiedScrubbedAll (api := Proof.Dsa.parameterSearchAskedApi)
-    { code := Impl.Dsa.X86.Generation.code (geo1 v1 v) (geo256 256 v256 v) (geo256 384 v256 v)
+    { code := Impl.Dsa.X86.Generation.code (Proof.Dsa.X86.Generation.sharedName v256 v) (geo1 v1 v)
+        (geo256 256 v256 v) (geo256 384 v256 v)
       verified := Proof.Dsa.X86.Generation.verified v1 v256 v
       spSafe := Proof.Dsa.X86.Generation.code_all v1 v256 v }
-    (parameterSearchOut (ScrubAbi.consts Impl.RsaKeyGen.TrialTable32.consts) 216) (hs := search_scrub v1 v256 v)
+    (parameterSearchOut (ScrubAbi.consts Impl.RsaKeyGen.TrialTable32.consts) 272) (hs := search_scrub v1 v256 v)
 
 theorem parameterSearch_scrubbed (v1 : Proof.Sha1.X86.Variants.Backend)
     (v256 : Proof.Sha256.X86.Variants.Backend) (v : RoundImpl) :
     VerifiedScrubbed target
-      (Impl.Dsa.X86.Fn.parameterSearch (geo1 v1 v) (geo256 256 v256 v) (geo256 384 v256 v))
-      (Spec.Dsa.parameterSearchContract (abi.withConsts Impl.RsaKeyGen.TrialTable32.consts) 216) 32 :=
+      (Impl.Dsa.X86.Fn.parameterSearch (Proof.Dsa.X86.Generation.sharedName v256 v) (geo1 v1 v) (geo256 256 v256 v)
+        (geo256 384 v256 v))
+      (Spec.Dsa.parameterSearchContract (abi.withConsts Impl.RsaKeyGen.TrialTable32.consts) 272) 32 :=
   Proof.Dsa.parameterSearch_imp (parameterSearch_asked v1 v256 v) id
 
 theorem parameterSearch_public (v1 : Proof.Sha1.X86.Variants.Backend)
     (v256 : Proof.Sha256.X86.Variants.Backend) (v : RoundImpl) :
     Spec.Dsa.parameterSearchOut.Of abi
-      (Impl.Dsa.X86.Fn.parameterSearch (geo1 v1 v) (geo256 256 v256 v) (geo256 384 v256 v))
-      (Spec.Dsa.parameterSearchContract (abi.withConsts Impl.RsaKeyGen.TrialTable32.consts) 216) :=
+      (Impl.Dsa.X86.Fn.parameterSearch (Proof.Dsa.X86.Generation.sharedName v256 v) (geo1 v1 v) (geo256 256 v256 v)
+        (geo256 384 v256 v))
+      (Spec.Dsa.parameterSearchContract (abi.withConsts Impl.RsaKeyGen.TrialTable32.consts) 272) :=
   Proof.Dsa.parameterSearch_public (parameterSearch_asked v1 v256 v)
 
 /-- `vg_dsa_parameter_search`, with its cleanup, writes `esp` only by its frames. -/
 theorem parameterSearch_spSafe (v1 : Proof.Sha1.X86.Variants.Backend)
     (v256 : Proof.Sha256.X86.Variants.Backend) (v : RoundImpl) :
-    (Impl.Dsa.X86.Fn.parameterSearch (geo1 v1 v) (geo256 256 v256 v) (geo256 384 v256 v)).all
+    (Impl.Dsa.X86.Fn.parameterSearch (Proof.Dsa.X86.Generation.sharedName v256 v) (geo1 v1 v) (geo256 256 v256 v)
+        (geo256 384 v256 v)).all
       (fun i => !isa.writesSp i) = true :=
   scrubAll_spSafe (Proof.Dsa.X86.Generation.code_all v1 v256 v)
 

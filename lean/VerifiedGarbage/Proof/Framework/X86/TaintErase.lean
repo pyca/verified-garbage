@@ -109,7 +109,7 @@ theorem stepKD_erase (h : τ.bases = []) (ha : τ.argBases = []) (i : Instr) :
   | mov d s => simp only [Instr.erase, stepKD, stepKDFn, srcOkK_erase, srcPub_erase, loadPubK_erase h,
       movBasesK_erase h ha]
   | store m r => simp only [Instr.erase, stepKD, stepKDFn, storeStepKD_erase h]
-  | alu op d s => simp only [Instr.erase, stepKD, stepKDFn, srcOkK_erase, srcPub_erase]
+  | alu op d s => simp only [Instr.erase, stepKD, stepKDFn, srcOkK_erase, srcPub_erase, loadPubK_erase h]
   | movzx8 d m => simp only [Instr.erase, stepKD, stepKDFn, MemOp.erase_base]
   | store8 m r => simp only [Instr.erase, stepKD, stepKDFn, storeStepKD_erase h]
   | _ => rfl

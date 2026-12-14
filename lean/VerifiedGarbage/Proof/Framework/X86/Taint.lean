@@ -358,7 +358,7 @@ def step (τ : T) : Instr → Option T
   | .store m r => storeStep τ m 4 (pub τ r) (regBases τ r)
   | .alu op d src =>
     if d != .esp && srcOk τ src then
-      let p := pub τ d && srcPub τ src && (!usesCarry op || τ.flags)
+      let p := pub τ d && (srcPub τ src || loadPub τ src) && (!usesCarry op || τ.flags)
       some { τ with regs := if writes op then set τ d p else τ.regs, flags := p, bases := kill τ d }
     else none
   -- The result is a function of the old value of `d`, and so are the
@@ -864,10 +864,10 @@ theorem not_pub_set {τ : T} {d : Reg} {p : Bool} (hp : ¬ p = true) :
 
 theorem alu_sound {τ : T} {op : AluOp} {d : Reg} {src : Src} {s₁ s₂ : State}
     {b₁ b₂ : BitVec 32} {out₁ out₂ : BitVec 32 × Bool × Bool}
-    (ha : AgreeRF τ.regs τ.flags s₁ s₂) (hb : srcPub τ src = true → b₁ = b₂)
+    (ha : AgreeRF τ.regs τ.flags s₁ s₂) (hb : srcPub τ src = true ∨ loadPub τ src = true → b₁ = b₂)
     (ho₁ : aluOut op (s₁.gpr d) b₁ s₁.cf = some out₁)
     (ho₂ : aluOut op (s₂.gpr d) b₂ s₂.cf = some out₂) :
-    let p := pub τ d && srcPub τ src && (!usesCarry op || τ.flags)
+    let p := pub τ d && (srcPub τ src || loadPub τ src) && (!usesCarry op || τ.flags)
     AgreeRF (if writes op then set τ d p else τ.regs) p
       (if writes op then (arithFlags s₁ out₁.1 out₁.2.1 out₁.2.2).setReg d out₁.1
         else arithFlags s₁ out₁.1 out₁.2.1 out₁.2.2)
@@ -1097,6 +1097,26 @@ theorem Agree.readSrc {τ : T} {s₁ s₂ : State} (h : Agree τ s₁ s₂) {src
     rw [← e₁, ← e₂]
   | mem m => simp [srcPub] at hs
 
+/-- A source operand is the same in both runs if it is public or a public word
+of memory. -/
+theorem Agree.readSrcL {τ : T} {s₁ s₂ : State} (h : Agree τ s₁ s₂) {src : Src}
+    (hs : srcPub τ src = true ∨ loadPub τ src = true) {v₁ v₂ : BitVec 32}
+    (e₁ : X86.readSrc s₁ src = some v₁) (e₂ : X86.readSrc s₂ src = some v₂) : v₁ = v₂ := by
+  rcases hs with hs | hs
+  · exact h.readSrc hs e₁ e₂
+  · cases src with
+    | mem m =>
+      simp only [loadPub, Bool.or_eq_true] at hs
+      simp only [X86.readSrc, State.load32] at e₁ e₂
+      split at e₁ <;> [skip; cases e₁]
+      split at e₂ <;> [skip; cases e₂]
+      cases e₁; cases e₂
+      rcases hs with hs | hs
+      · exact h.readW hs
+      · exact h.readArg hs
+    | reg _ => simp [loadPub] at hs
+    | imm _ => simp [loadPub] at hs
+
 theorem regBases_ok {τ : T} {s : State} (hw : Wf τ s) {m : MemOp} {r : Reg} :
     ∀ i ∈ regBases τ r, 4 ≤ 32 / 8 ∧
       addr ((s.mem.writeW (s.ea m) (s.gpr r)).readW (s.ea m) 32) 0 = (region s i).base := by
@@ -1167,7 +1187,7 @@ theorem step_sound {τ τ' : T} {i : Instr} {s₁ s₂ s₁' s₂' : State} (ha 
     refine ⟨ha.srcAddrs hok, ha.write rfl hd e₁ e₂ ?_ rfl rfl rfl rfl rfl fun _ h => h⟩
     simp only [reduceExec, execAlu_eq, Option.bind_eq_some_iff, Option.map_eq_some_iff] at e₁ e₂
     obtain ⟨b₁, hb₁, out₁, ho₁, rfl⟩ := e₁; obtain ⟨b₂, hb₂, out₂, ho₂, rfl⟩ := e₂
-    exact alu_sound ha.rf (fun hp => ha.readSrc hp hb₁ hb₂) ho₁ ho₂
+    exact alu_sound ha.rf (fun hp => ha.readSrcL hp hb₁ hb₂) ho₁ ho₂
   | shift op d n =>
     simp only [step] at hs
     split at hs <;> [skip; cases hs]
@@ -2583,7 +2603,7 @@ def stepK (τ : T) : Instr → Option T
   | .store m r => storeStepK τ m 4 (pub τ r) (regBasesK τ r)
   | .alu op d src =>
     bif !regEq d .esp && srcOkK τ src then
-      let p := pub τ d && srcPub τ src && (!usesCarry op || τ.flags)
+      let p := pub τ d && (srcPub τ src || loadPubK τ src) && (!usesCarry op || τ.flags)
       some { τ with regs := bif writes op then setK τ d p else τ.regs, flags := p, bases := killK τ d }
     else none
   | .shift _ d _ =>
@@ -2787,7 +2807,7 @@ def stepKDFn : Instr → Step
   | .alu op d src => ⟨fun τ => match τ with
     | ⟨rg, f, l, _, s, w, al, ab, st, ro⟩ =>
     bif !regEq d .esp && srcOkK τ src then
-      let p := pub τ d && srcPub τ src && (!usesCarry op || f)
+      let p := pub τ d && (srcPub τ src || loadPubK τ src) && (!usesCarry op || f)
       some ⟨bif writes op then setK τ d p else rg, p, l, killK τ d, s, w, al, ab, st, ro⟩
     else none⟩
   | .shift _ d _ => ⟨fun τ => match τ with
@@ -2986,7 +3006,7 @@ def stepKeepFn : Instr → Step
     match τ with
     | ⟨rg, f, l, b, s, w, al, ab, st, ro⟩ =>
       bif !regEq d .esp && srcOkK τ src then
-        let p := pub τ d && srcPub τ src && (!usesCarry op || f)
+        let p := pub τ d && (srcPub τ src || loadPubK τ src) && (!usesCarry op || f)
         keepKill τ b d fun b' => ⟨bif writes op then setK τ d p else rg, p, l, b', s, w, al, ab, st, ro⟩
       else none⟩
   | .shift _ d _ => ⟨fun τ =>

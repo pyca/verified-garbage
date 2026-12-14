@@ -204,10 +204,11 @@ theorem step_upd (hr : τ.regs.subset r = true) (hf : τ.flags = true → f = tr
     cases hs
     simp only [Bool.and_eq_true] at hok
     rw [ite_t (by simp only [Bool.and_eq_true]; exact ⟨hok.1, srcOk_upd hr hok.2⟩)]
-    have hp : (pub τ d && srcPub τ src && (!usesCarry op || τ.flags)) = true →
-        (pub (upd τ r f sl) d && srcPub (upd τ r f sl) src && (!usesCarry op || f)) = true := fun hp => by
+    have hp : (pub τ d && (srcPub τ src || loadPub τ src) && (!usesCarry op || τ.flags)) = true →
+        (pub (upd τ r f sl) d && (srcPub (upd τ r f sl) src || loadPub (upd τ r f sl) src) &&
+          (!usesCarry op || f)) = true := fun hp => by
       simp only [Bool.and_eq_true, Bool.or_eq_true, Bool.not_eq_true'] at hp ⊢
-      exact ⟨⟨pub_upd hr hp.1.1, srcPub_upd hr hp.1.2⟩, hp.2.imp id hf⟩
+      exact ⟨⟨pub_upd hr hp.1.1, hp.1.2.imp (srcPub_upd hr) (loadPub_upd hsl)⟩, hp.2.imp id hf⟩
     refine ⟨_, rfl, ⟨?_, hp, hsl, rfl⟩⟩
     cases writes op
     · exact hr

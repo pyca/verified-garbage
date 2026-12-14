@@ -141,6 +141,47 @@ def aP : Nat := arr 10
 /-- `d := edi + o`. -/
 def scr (d : Reg) (o : Nat) : List Instr := [.mov d (.reg .edi), .alu .add d (.imm (BitVec.ofNat 32 o))]
 
+/-! ## Sizes
+
+The body that serves both 256-bit-q geometries, 2048 and 3072 bits (`callShared`),
+reads each size that depends on `p_len` from its arguments, which its caller pushes;
+one geometry's own code has them as immediates. -/
+
+/-- Argument `i` of the shared body: `esp + 4 + 4 i`. -/
+def argOp (i : Nat) : MemOp := at_ .esp (4 + 4 * i)
+
+/-- The size `v`: an immediate, or (`dyn`) argument `i`. -/
+def sz (dyn : Bool) (i v : Nat) : Src := if dyn then .mem (argOp i) else .imm (BitVec.ofNat 32 v)
+
+/-- `d := edi + v`. -/
+def scrS (dyn : Bool) (d : Reg) (i v : Nat) : List Instr := [.mov d (.reg .edi), .alu .add d (sz dyn i v)]
+
+/-- The arguments, by index: `p_len`, the ends `scratch + p_len` and `scratch + p_len + 4`
+of the loops over p's words and one more, `8 p_len`, `(L − 1) / N + 1`, `4 L` counters,
+`generatorAttempts` candidates' octets, p||q||g's length, `vg_dsa_check_parameters`' scratch
+words, the entropy budget, the least request, and the places of q, of `X`'s top hash and of
+p's candidate for its test. -/
+def iP : Nat := 0
+def iEnd : Nat := 1
+def iEnd4 : Nat := 2
+def iBits : Nat := 3
+def iCnt : Nat := 4
+def iCtr : Nat := 5
+def iWin : Nat := 6
+def iOut : Nat := 7
+def iChk : Nat := 8
+def iBud : Nat := 9
+def iMin : Nat := 10
+def iQ : Nat := 11
+def iXT : Nat := 12
+def iCand : Nat := 13
+
+/-- A loop over the words below `scratch + v`'s test that `ebp` reached its end: `edx :=
+edi + v`, or (`dyn`) argument `i`, which holds it. -/
+def loopEnd (dyn : Bool) (i v : Nat) : List Instr :=
+  if dyn then [.alu .cmp .ebp (.mem (argOp i))]
+  else [.mov .edx (.reg .edi), .alu .add .edx (.imm (BitVec.ofNat 32 v)), .alu .cmp .ebp (.reg .edx)]
+
 /-- `n > 0` bytes from `esi` (set by `src`) to `scratch + dst`. -/
 def copyTo (src : List Instr) (dst n : Nat) : Prog isa :=
   .seq (.block (src ++ scr .ebx dst ++ [.mov .ecx (.imm (BitVec.ofNat 32 n))])) copyBytes
@@ -168,6 +209,10 @@ def addBE (n : Nat) : Prog isa :=
 /-- The byte at `scratch + o` ORed with `v`. -/
 def orByte (o v : Nat) : List Instr :=
   [.movzx8 .eax (sc o), .alu .or .eax (.imm (BitVec.ofNat 32 v)), .store8 (sc o) .al]
+
+/-- The byte at `r + o` ORed with `v`. -/
+def orAt (r : Reg) (o v : Nat) : List Instr :=
+  [.movzx8 .eax (at_ r o), .alu .or .eax (.imm (BitVec.ofNat 32 v)), .store8 (at_ r o) .al]
 
 /-! ## Hashes -/
 
@@ -214,40 +259,115 @@ def test (name : String) (callee : Prog isa) : Prog isa := seqs [
   .ite .e (.block [])
     (.block [.mov .eax (.mem (sc fUsedOut)), .alu .add .eax (.mem (sc fUsed)), .store (sc fUsed) .eax])]
 
+/-- The probable-prime test's call. -/
+def testCall (name : String) (callee : Prog isa) : Prog isa :=
+  .frame (.push [.ebp, .ebx, .edx, .ecx, .eax]) (.call name callee) (.pop .ecx 5)
+
+/-- `test`, with `pre` after its arguments and `call` for its call. -/
+def testBy (pre : List Instr) (call : Prog isa) : Prog isa := seqs [
+  .block [.mov .ecx (.mem (sc fUsed)), .mov .edx (.mem (sc fWit)), .alu .add .edx (.reg .ecx),
+    .mov .ebx (.mem (sc fWitLen)), .alu .sub .ebx (.reg .ecx)],
+  .ite .e (.block [.mov .edx (.mem (sc fWit))]) (.block []),
+  .block (scr .eax sPP ++ [.mov .ecx (.imm (BitVec.ofNat 32 ppWords))] ++ scr .ebp fUsedOut ++ pre),
+  call,
+  .block [.store (sc fRes) .eax, .alu .cmp .eax (.imm 0)],
+  .ite .e (.block [])
+    (.block [.mov .eax (.mem (sc fUsedOut)), .alu .add .eax (.mem (sc fUsed)), .store (sc fUsed) .eax])]
+
 /-- `vg_dsa_check_parameters` of p||q||g: `fStatus` := 1 if it passes. -/
-def check (pLen qLen chkWords : Nat) (name : String) (callee : Prog isa) : Prog isa := seqs [
-  .block (scr .eax sPk ++ [.mov .ecx (.imm (BitVec.ofNat 32 (2 * pLen + qLen))),
-    .mov .edx (.imm (BitVec.ofNat 32 pLen)), .mov .ebx (.imm (BitVec.ofNat 32 qLen))] ++ scr .esi sChk ++
-    [.mov .ebp (.imm (BitVec.ofNat 32 chkWords))]),
+def check (dyn : Bool) (pLen qLen chkWords : Nat) (name : String) (callee : Prog isa) : Prog isa := seqs [
+  .block (scr .eax sPk ++ [.mov .ecx (sz dyn iOut (2 * pLen + qLen)),
+    .mov .edx (sz dyn iP pLen), .mov .ebx (.imm (BitVec.ofNat 32 qLen))] ++ scr .esi sChk ++
+    [.mov .ebp (sz dyn iChk chkWords)]),
   .frame (.push [.ebp, .esi, .ebx, .edx, .ecx, .eax]) (.call name callee) (.pop .ecx 6),
   .block [.alu .cmp .eax (.imm 1)],
   .ite .e (.block (stImm fStatus 1)) (.block [])]
 
-/-! ## Arithmetic -/
+/-! ## Loops over words, to a bound that is an operand
 
-/-- Array `o` := the `len` big-endian bytes at `scratch + src`, as `2 k`
-words. -/
-def loadS (k o src len : Nat) : Prog isa :=
-  .seq (.block (scr .esi src ++ [.mov .ecx (.imm (BitVec.ofNat 32 len))])) (loadBE k o)
+`Impl.Mont.X86.Dynamic`'s loops, and RSA's division (`Impl.Rsa.X86.Div`), with the
+bound `4 k` of each loop over `k` words an operand: an immediate, or an argument of the
+shared body. -/
+
+/-- `body` with `ebp = edi + 4 j`, until `b`, a `loopEnd`, finds `ebp` at the end. -/
+def wordLoopS (b : List Instr) (body : List Instr) : Prog isa :=
+  .seq (.block [.mov .ebp (.reg .edi)]) (.loop (.block (body ++ .alu .add .ebp (.imm 4) :: b)) .ne)
+
+/-- `[o] = 0`, to `b`. -/
+def zerosWS (o : Nat) (b : List Instr) : Prog isa :=
+  .seq (.block [.mov .eax (.imm 0)]) (wordLoopS b [.store (at_ .ebp o) .eax])
+
+/-- `[o] = [x] op [y]`, to `b`, the carry (or borrow) of `op'` left as a mask in `ecx`. -/
+def chainWS (op' : AluOp) (b : List Instr) (o x y : Nat) : Prog isa :=
+  .seq (.block [.mov .ecx (.imm 0)]) (wordLoopS b ([.mov .eax (.mem (at_ .ebp x))] ++ restore ++
+    [.alu op' .eax (.mem (at_ .ebp y)), .store (at_ .ebp o) .eax, .alu .sbb .ecx (.reg .ecx)]))
+
+/-- `[o] = [tmp]` where the mask `ecx` is all ones, else `[src]`, to `b`. -/
+def selectsWS (b : List Instr) (src tmp o : Nat) : Prog isa :=
+  wordLoopS b [.mov .eax (.mem (at_ .ebp src)), .mov .edx (.mem (at_ .ebp tmp)),
+    .alu .xor .edx (.reg .eax), .alu .and .edx (.reg .ecx), .alu .xor .eax (.reg .edx),
+    .store (at_ .ebp o) .eax]
+
+/-- `loadBE` to the bound `b`. -/
+def loadBES (b : List Instr) (out : Nat) : Prog isa :=
+  .seq (zerosWS out b) (.seq (.block (loadBEArgs out)) reverseBytes)
+
+/-- RSA's division (`Rsa.X86.Div.code`), its loops over `n` words to `k`, over `n + 1`
+to `k1`, and its count of steps `bits`. -/
+def copyWordsS (k : List Instr) (src dst : Nat) : Prog isa :=
+  .seq (.block [.mov .ecx (.imm 0)]) (selectsWS k src src dst)
+
+def shiftS (k : List Instr) (dst tmp : Nat) (saveCarry : Bool) : Prog isa :=
+  .seq (chainWS .adc k tmp dst dst)
+    (.seq (.block (if saveCarry then [.mov .ebx (.reg .ecx), .alu .and .ebx (.imm 1)] else []))
+      (copyWordsS k tmp dst))
+
+def reduceS (k1 : List Instr) (rem divisor tmp : Nat) : Prog isa :=
+  .seq (chainWS .sbb k1 tmp rem divisor)
+    (.seq (.block Rsa.X86.Div.selectMask) (selectsWS k1 rem tmp rem))
+
+def shiftArraysS (k k1 : List Instr) (quotient rem tmp : Nat) : Prog isa :=
+  .seq (shiftS k quotient tmp true)
+    (.seq (shiftS k1 rem tmp false) (.block (Rsa.X86.Div.insertBit rem)))
+
+def stepS (k k1 : List Instr) (quotient rem divisor tmp : Nat) : Prog isa :=
+  .seq (shiftArraysS k k1 quotient rem tmp)
+    (.seq (reduceS k1 rem divisor tmp)
+      (.block (Rsa.X86.Div.insertBit quotient ++ [.alu .sub .esi (.imm 1), .alu .cmp .esi (.imm 0)])))
+
+def divS (k k1 : List Instr) (bits : Src) (quotient rem divisor tmp : Nat) : Prog isa :=
+  .seq (.seq (zerosWS rem k1) (.block [.mov .esi bits]))
+    (.loop (stepS k k1 quotient rem divisor tmp) .ne)
+
+/-! ## Arithmetic -/
 
 /-- The `len` big-endian bytes at `scratch + dst` := array `o`. -/
 def storeS (o dst len : Nat) : Prog isa :=
   .seq (.block (scr .ebx dst ++ [.mov .ecx (.imm (BitVec.ofNat 32 len))])) (storeBE o)
 
-/-- `p` and `(p − 1) / q` from `X` and `q` (`n` words of `p`): `p − 1` and
+/-- The word above q's in its array := 0. -/
+def qTop (dyn : Bool) (pLen : Nat) : List Instr :=
+  if dyn then [.mov .eax (.imm 0)] ++ scrS true .edx iP pLen ++ [.store (at_ .edx aTmp) .eax]
+  else [.mov .eax (.imm 0), .store (sc (aTmp + pLen)) .eax]
+
+/-- `p` and `(p − 1) / q` from `X` and `q` (`pLen / 4` words of `p`): `p − 1` and
 `(p − 1) / q` in their arrays, `p` in its array and in p||q||g. -/
-def pArith (pLen qLen : Nat) : Prog isa :=
-  let n := pLen / 4
+def pArith (dyn : Bool) (pLen qLen : Nat) : Prog isa :=
+  let P := sz dyn iP pLen
+  let E := loopEnd dyn iEnd pLen
+  let E4 := loopEnd dyn iEnd4 (pLen + 4)
   seqs [
-    loadS (pLen / 8) aQt sX pLen, loadS (pLen / 8) aX sX pLen,
-    loadS (pLen / 8) aTmp (sPk + pLen) qLen, .block [.mov .eax (.imm 0), .store (sc (aTmp + 4 * n)) .eax],
-    chainW .adc (n + 1) aDv aTmp aTmp,
-    Rsa.X86.Div.code n aQt aRm aDv aDt,
-    chainW .sbb n aPm1 aX aRm,
-    chainW .adc n aE aQt aQt,
-    setConstW n aOne 1,
-    chainW .adc n aP aPm1 aOne,
-    storeS aP sPk pLen]
+    .seq (.block (scr .esi sX ++ [.mov .ecx P])) (loadBES E aQt),
+    .seq (.block (scr .esi sX ++ [.mov .ecx P])) (loadBES E aX),
+    .seq (.block (scrS dyn .esi iQ (sPk + pLen) ++ [.mov .ecx (.imm (BitVec.ofNat 32 qLen))])) (loadBES E aTmp),
+    .block (qTop dyn pLen),
+    chainWS .adc E4 aDv aTmp aTmp,
+    divS E E4 (sz dyn iBits (8 * pLen)) aQt aRm aDv aDt,
+    chainWS .sbb E aPm1 aX aRm,
+    chainWS .adc E aE aQt aQt,
+    .seq (zerosWS aOne E) (.block [.mov .eax (.imm 1), .store (sc aOne) .eax]),
+    chainWS .adc E aP aPm1 aOne,
+    .seq (.block (scr .ebx sPk ++ [.mov .ecx P])) (storeBE aP)]
 
 /-! ## The search -/
 
@@ -267,8 +387,12 @@ structure Geo where
   checkName : String
   checkCode : Prog isa
 
+/-- What a geometry's code reads its sizes from: `none`, its own immediates; `some (a, b)`,
+the arguments of the body that serves both `a` (2048/256) and `b` (3072/256). -/
+abbrev Sel := Option (Geo × Geo)
+
 namespace Geo
-variable (g : Geo)
+variable (g : Geo) (S : Sel)
 
 /-- `(L − 1) / N`. -/
 def count : Nat := (8 * g.pLen - 1) / (8 * g.qLen)
@@ -282,12 +406,17 @@ def n32 : Nat := g.pLen / 4
 /-- The seed into the block. -/
 def seedIn : Prog isa := copyTo [.mov .esi (.mem (sc fSeed))] (sState + g.H.N) g.qLen
 
+/-- q's top and low bits set, in p||q||g. -/
+def qShape : List Instr :=
+  if S.isSome then scrS true .edx iQ (sPk + g.pLen) ++ orAt .edx 0 0x80 ++ orAt .edx (g.qLen - 1) 1
+  else orByte (sPk + g.pLen) 0x80 ++ orByte (sPk + g.pLen + g.qLen - 1) 1
+
 /-- q from the seed: hashed, shaped into p||q||g, and tested. -/
 def qPart : Prog isa := seqs [
   g.seedIn,
-  hash g.H g.iv g.qLen (sPk + g.pLen),
-  .block (orByte (sPk + g.pLen) 0x80 ++ orByte (sPk + g.pLen + g.qLen - 1) 1),
-  copyS (sPP + (ProbablePrime.layout (8 * g.qLen)).candidate) (sPk + g.pLen) g.qLen,
+  hashTo g.H g.iv g.qLen (scrS S.isSome .eax iQ (sPk + g.pLen)),
+  .block (g.qShape S),
+  copyTo (scrS S.isSome .esi iQ (sPk + g.pLen)) (sPP + (ProbablePrime.layout (8 * g.qLen)).candidate) g.qLen,
   test g.qName g.qCode]
 
 /-- The hash of `seed + offset + j`, for the `j` in `fJ`, to where `fDst`
@@ -305,48 +434,55 @@ def pHash : Prog isa := seqs [
 def pNext : List Instr :=
   [.mov .eax (.mem (sc fDst)), .alu .sub .eax (.imm (BitVec.ofNat 32 g.qLen)), .store (sc fDst) .eax,
     .mov .eax (.mem (sc fJ)), .alu .add .eax (.imm 1), .store (sc fJ) .eax,
-    .alu .cmp .eax (.imm (BitVec.ofNat 32 (g.count + 1)))]
+    .alu .cmp .eax (sz S.isSome iCnt (g.count + 1))]
+
+/-- `X`'s low bit set. -/
+def xLow : List Instr :=
+  if S.isSome then scrS true .edx iP g.pLen ++ orAt .edx (sX - 1) 1 else orByte (sX + g.pLen - 1) 1
 
 /-- `X`: the hashes, the last at its top, in a loop over `j`, then the top
 bit set, and the low bit, which the reduction modulo `2 q` discards, as q's
 shaping does. -/
 def pX : Prog isa := seqs [
-  .block (scr .eax (sX + g.pLen - g.qLen) ++ [.store (sc fDst) .eax, .mov .eax (.imm 0), .store (sc fJ) .eax]),
-  .loop (.seq g.pHash (.block g.pNext)) .ne,
-  .block (orByte sX 0x80 ++ orByte (sX + g.pLen - 1) 1)]
+  .block (scrS S.isSome .eax iXT (sX + g.pLen - g.qLen) ++ [.store (sc fDst) .eax, .mov .eax (.imm 0), .store (sc fJ) .eax]),
+  .loop (.seq g.pHash (.block (g.pNext S))) .ne,
+  .block (orByte sX 0x80 ++ g.xLow S)]
+
+/-- p's candidate tested: by `g.pName`, or by `a`'s or `b`'s by its width. -/
+def pTest : Prog isa :=
+  match S with
+  | none => test g.pName g.pCode
+  | some (a, b) => testBy [.mov .esi (.mem (argOp iP)), .alu .cmp .esi (.imm (BitVec.ofNat 32 a.pLen))]
+      (.ite .e (testCall a.pName a.pCode) (testCall b.pName b.pCode))
 
 /-- A counter's candidate: `fP` := 0 if the witnesses ran out, 1 if it is a
 probable prime, else as it was. -/
 def pAttempt : Prog isa := seqs [
-  g.pX, pArith g.pLen g.qLen,
+  g.pX S, pArith S.isSome g.pLen g.qLen,
   .block [.movzx8 .eax (sc sPk), .alu .and .eax (.imm 0x80), .alu .cmp .eax (.imm 0)],
   .ite .e (.block [])
-    (seqs [copyS (sPP + (ProbablePrime.layout (8 * g.pLen)).candidate) sPk g.pLen, test g.pName g.pCode,
+    (seqs [.seq (.block (scr .esi sPk ++ scrS S.isSome .ebx iCand (sPP + (ProbablePrime.layout (8 * g.pLen)).candidate) ++
+        [.mov .ecx (sz S.isSome iP g.pLen)])) copyBytes, g.pTest S,
       .block (cmpF fRes 0), .ite .e (.block (stImm fP 0))
         (seqs [.block (cmpF fRes 1), .ite .e (.block (stImm fP 1)) (.block [])])])]
 
 /-- The next counter: 2 when the `4 L` are done. -/
 def pAdvance : List Instr :=
   [.mov .eax (.mem (sc fCounter)), .alu .add .eax (.imm 1), .store (sc fCounter) .eax,
-    .mov .ecx (.mem (sc fOffset)), .alu .add .ecx (.imm (BitVec.ofNat 32 (g.count + 1))),
-    .store (sc fOffset) .ecx, .alu .cmp .eax (.imm (BitVec.ofNat 32 (32 * g.pLen)))]
+    .mov .ecx (.mem (sc fOffset)), .alu .add .ecx (sz S.isSome iCnt (g.count + 1)),
+    .store (sc fOffset) .ecx, .alu .cmp .eax (sz S.isSome iCtr (32 * g.pLen))]
 
 /-- p: `fP` := 0, 1 or 2 (none found). -/
 def pPart : Prog isa := seqs [
   .block (stImm fCounter 0 ++ stImm fOffset 1 ++ stImm fP 4),
-  .loop (seqs [g.pAttempt, .block (cmpF fP 4),
-    .ite .e (seqs [.block g.pAdvance, .ite .e (.block (stImm fP 2)) (.block [])]) (.block []),
+  .loop (seqs [g.pAttempt S, .block (cmpF fP 4),
+    .ite .e (seqs [.block (g.pAdvance S), .ite .e (.block (stImm fP 2)) (.block [])]) (.block []),
     .block (cmpF fP 4)]) .e]
 
-/-- An `h`: `fG` := 1 with `g` in p||q||g if `1 < h < p − 1` and `g > 1`. -/
-def gStep : Prog isa := seqs [
-  .block [.mov .esi (.mem (sc fH)), .mov .ecx (.imm (BitVec.ofNat 32 g.pLen))],
-  loadBE g.n64 aH,
-  chainW .sbb g.n32 aTmp aOne aH, .block [.store (sc fLo) .ecx],
-  chainW .sbb g.n32 aTmp aH aPm1,
-  .block [.alu .and .ecx (.mem (sc fLo)), .alu .cmp .ecx (.imm 0)],
-  .ite .e (.block [])
-    (seqs [.block [.mov .ecx (.imm 0)], selectsW g.n32 aP aP (Pow.layout g.n64 g.e).modulus,
+/-- With `1 < h < p − 1`: `g = h^((p−1)/q) mod p`, and `fG` := 1 with `g` in p||q||g if
+`g > 1`, at `g`'s sizes. -/
+def gPow : Prog isa :=
+  seqs [.block [.mov .ecx (.imm 0)], selectsW g.n32 aP aP (Pow.layout g.n64 g.e).modulus,
       .block [.mov .ecx (.imm 0)], selectsW g.n32 aH aH (Pow.layout g.n64 g.e).base,
       .block [.mov .ecx (.imm 0)], selectsW g.e aE aE (Pow.layout g.n64 g.e).exponent,
       Pow.call g.n64 g.e,
@@ -354,25 +490,41 @@ def gStep : Prog isa := seqs [
       .block [.alu .cmp .ecx (.imm 0)],
       .ite .e (.block [])
         (seqs [storeS (Pow.layout g.n64 g.e).result (sPk + g.pLen + g.qLen) g.pLen,
-          .block (stImm fG 1)])])]
+          .block (stImm fG 1)])]
+
+/-- `gPow`, at `g`'s sizes, or `a`'s or `b`'s by the width. -/
+def gPowS : Prog isa :=
+  match S with
+  | none => g.gPow
+  | some (a, b) => .seq (.block [.mov .eax (.mem (argOp iP)), .alu .cmp .eax (.imm (BitVec.ofNat 32 a.pLen))])
+      (.ite .e a.gPow b.gPow)
+
+/-- An `h`: `fG` := 1 with `g` in p||q||g if `1 < h < p − 1` and `g > 1`. -/
+def gStep : Prog isa := seqs [
+  .block [.mov .esi (.mem (sc fH)), .mov .ecx (sz S.isSome iP g.pLen)],
+  loadBES (loopEnd S.isSome iEnd g.pLen) aH,
+  chainWS .sbb (loopEnd S.isSome iEnd g.pLen) aTmp aOne aH, .block [.store (sc fLo) .ecx],
+  chainWS .sbb (loopEnd S.isSome iEnd g.pLen) aTmp aH aPm1,
+  .block [.alu .and .ecx (.mem (sc fLo)), .alu .cmp .ecx (.imm 0)],
+  .ite .e (.block []) (g.gPowS S)]
 
 /-- The window of `h` candidates: `rand` after the octets read (`fHs`), and
 at most `generatorAttempts` candidates' octets of it (`fHsLen`). -/
 def gWindow : Prog isa :=
   .seq (.block [.mov .ecx (.mem (sc fUsed)), .mov .eax (.mem (sc fWit)), .alu .add .eax (.reg .ecx),
       .store (sc fHs) .eax, .mov .eax (.mem (sc fWitLen)), .alu .sub .eax (.reg .ecx), .store (sc fHsLen) .eax,
-      .alu .cmp .eax (.imm (BitVec.ofNat 32 (128 * g.pLen)))])
-    (.ite .b (.block []) (.block (stImm fHsLen (128 * g.pLen))))
+      .alu .cmp .eax (sz S.isSome iWin (128 * g.pLen))])
+    (.ite .b (.block []) (.block [.mov .eax (sz S.isSome iWin (128 * g.pLen)), .store (sc fHsLen) .eax]))
 
 /-- g over the window: `fG` := 1, or 2 if no `h` gives one, with at least
 `p_len` octets left before each. -/
 def gPart : Prog isa := seqs [
   .block [.mov .eax (.mem (sc fHs)), .store (sc fH) .eax, .mov .eax (.mem (sc fHsLen)),
     .store (sc fHLeft) .eax, .mov .eax (.imm 4), .store (sc fG) .eax],
-  .loop (seqs [.block (cmpF fHLeft g.pLen),
+  .loop (seqs [.block [.mov .eax (.mem (sc fHLeft)), .alu .cmp .eax (sz S.isSome iP g.pLen)],
     .ite .b (.block (stImm fG 2))
-      (seqs [g.gStep, .block [.mov .eax (.mem (sc fH)), .alu .add .eax (.imm (BitVec.ofNat 32 g.pLen)),
-        .store (sc fH) .eax, .mov .eax (.mem (sc fHLeft)), .alu .sub .eax (.imm (BitVec.ofNat 32 g.pLen)),
+      (seqs [g.gStep S, .block [.mov .eax (.mem (sc fH)), .alu .add .eax (sz S.isSome iP g.pLen),
+        .store (sc fH) .eax, .mov .eax (.mem (sc fHLeft)), .alu .sub .eax (sz S.isSome iP g.pLen),
         .store (sc fHLeft) .eax]]),
     .block (cmpF fG 4)]) .e]
 
@@ -382,20 +534,21 @@ def gUsed : List Instr :=
 
 /-- Without a g, a window shorter than `generatorAttempts` candidates ran out. -/
 def gShort : Prog isa :=
-  .seq (.block (cmpF fHsLen (128 * g.pLen))) (.ite .b (.block (stImm fStatus 2)) (.block []))
+  .seq (.block [.mov .eax (.mem (sc fHsLen)), .alu .cmp .eax (sz S.isSome iWin (128 * g.pLen))])
+    (.ite .b (.block (stImm fStatus 2)) (.block []))
 
 /-- A seed: `fStatus` := 2 if `rand` ran out, 1 if the domain passes, else as
 it was (0). -/
 def attempt : Prog isa := seqs [
-  g.qPart, .block (cmpF fRes 0),
+  g.qPart S, .block (cmpF fRes 0),
   .ite .e (.block (stImm fStatus 2))
     (seqs [.block (cmpF fRes 1),
       .ite .e
-        (seqs [g.pPart, .block (cmpF fP 0),
+        (seqs [g.pPart S, .block (cmpF fP 0),
           .ite .e (.block (stImm fStatus 2))
             (seqs [.block (cmpF fP 1),
-              .ite .e (seqs [g.gWindow, g.gPart, .block gUsed, .block (cmpF fG 1),
-                  .ite .e (check g.pLen g.qLen (16 * g.pLen) g.checkName g.checkCode) g.gShort])
+              .ite .e (seqs [g.gWindow S, g.gPart S, .block gUsed, .block (cmpF fG 1),
+                  .ite .e (check S.isSome g.pLen g.qLen (16 * g.pLen) g.checkName g.checkCode) (g.gShort S)])
                 (.block [])])])
         (.block [])])]
 
@@ -419,7 +572,7 @@ def search : Prog isa :=
     .ite .e (.block (stImm fStatus 3))
       (seqs [.block (avail ++ [.alu .cmp .eax (.imm (BitVec.ofNat 32 g.qLen))]),
         .ite .b (.block (stImm fStatus 2))
-          (seqs [.block g.seedStart, g.attempt, .block (cmpF fStatus 0),
+          (seqs [.block g.seedStart, g.attempt S, .block (cmpF fStatus 0),
             .ite .e (.block rejected) (.block [])])]),
     .block (cmpF fStatus 0)]) .e
 
@@ -431,8 +584,8 @@ def outPart : Prog isa := seqs [
   .block (cmpF fStatus 1),
   .ite .e
     (seqs [.block ([.mov .ebx (.mem (sc fOut))] ++ scr .esi sPk ++
-        [.mov .ecx (.imm (BitVec.ofNat 32 (2 * g.pLen + g.qLen)))]), copyBytes])
-    (seqs [.block [.mov .esi (.mem (sc fOut)), .mov .ecx (.imm (BitVec.ofNat 32 (2 * g.pLen + g.qLen))),
+        [.mov .ecx (sz S.isSome iOut (2 * g.pLen + g.qLen))]), copyBytes])
+    (seqs [.block [.mov .esi (.mem (sc fOut)), .mov .ecx (sz S.isSome iOut (2 * g.pLen + g.qLen)),
         .mov .eax (.imm 0)],
       .loop (.block PublicFn.clearStep) .ne])]
 
@@ -456,24 +609,24 @@ def exhausted : Prog isa := .seq (.block [.mov .edx (.imm 0), .mov .ecx (.imm 0)
 budget; else the seeds left, and the next tape's length, twice the octets
 left, at least `256 p_len` and at most the budget. -/
 def ranOut : Prog isa := seqs [
-  .block (avail ++ [.alu .cmp .eax (.imm (BitVec.ofNat 32 g.budget))]),
+  .block (avail ++ [.alu .cmp .eax (sz S.isSome iBud g.budget)]),
   .ite .b
-    (seqs [.block [.alu .cmp .eax (.imm (BitVec.ofNat 32 (256 * g.pLen)))],
-      .ite .b (.block [.mov .eax (.imm (BitVec.ofNat 32 (256 * g.pLen)))]) (.block []),
-      .block [.alu .add .eax (.reg .eax), .alu .cmp .eax (.imm (BitVec.ofNat 32 g.budget))],
-      .ite .b (.block []) (.block [.mov .eax (.imm (BitVec.ofNat 32 g.budget))]),
+    (seqs [.block [.alu .cmp .eax (sz S.isSome iMin (256 * g.pLen))],
+      .ite .b (.block [.mov .eax (sz S.isSome iMin (256 * g.pLen))]) (.block []),
+      .block [.alu .add .eax (.reg .eax), .alu .cmp .eax (sz S.isSome iBud g.budget)],
+      .ite .b (.block []) (.block [.mov .eax (sz S.isSome iBud g.budget)]),
       .block [.mov .ecx (.reg .eax), .mov .edx (.mem (sc fSeedLeft))],
       results fC 0])
     exhausted]
 
 /-- The result: `out`, then `used` and `state`, and the status. -/
 def finish : Prog isa := seqs [
-  g.outPart,
+  g.outPart S,
   .block (cmpF fStatus 1),
   .ite .e accepted
-    (seqs [.block (cmpF fStatus 2), .ite .e g.ranOut exhausted])]
+    (seqs [.block (cmpF fStatus 2), .ite .e (g.ranOut S) exhausted])]
 
-def generate : Prog isa := .seq g.search g.finish
+def generate : Prog isa := .seq (g.search S) (g.finish S)
 
 end Geo
 
@@ -488,19 +641,37 @@ def entry : List Instr :=
   [.mov .edi (.mem (Compact.arg 5))] ++ copyArg 0 fOut ++ copyArg 2 fUsedP ++ copyArg 3 fWit ++
     copyArg 4 fWitLen ++ copyArg 7 fStP ++ stImm fC 0 ++ stImm fStatus 0
 
-/-- `state[0]` (the seeds left) into `fSeedLeft`, and the three geometries, by
-the modulus's width, `state[1]`. The pointer to `state` is loaded in a block
-of its own, before the block that reads through it. -/
-def dispatch (g1 g2 g3 : Geo) : Prog isa := seqs [
+/-- From `eax` = `p_len`: the shared body's arguments (`iP` …), pushed in three frames,
+and its call. -/
+def callShared (name : String) (body : Prog isa) : Prog isa :=
+  .seq (.block [.imul3 .ebp .eax 28, .alu .add .ebp (.imm (BitVec.ofNat 32 (sPP + 704))),
+      .mov .esi (.reg .eax), .alu .add .esi (.imm (BitVec.ofNat 32 (sX - 32))),
+      .mov .edx (.reg .eax), .alu .add .edx (.imm (BitVec.ofNat 32 sPk)),
+      .imul3 .ecx .eax 256, .imul3 .ebx .eax 32769])
+    (.frame (.push [.ebp, .esi, .edx, .ecx, .ebx])
+      (.seq (.block [.imul3 .ebp .eax 16, .imul3 .esi .eax 2, .alu .add .esi (.imm 32),
+          .imul3 .edx .eax 128, .imul3 .ecx .eax 32, .mov .ebx (.reg .eax), .shift .shr .ebx 5])
+        (.frame (.push [.ebp, .esi, .edx, .ecx, .ebx])
+          (.seq (.block [.imul3 .ecx .eax 8, .mov .ebx (.reg .edi), .alu .add .ebx (.reg .eax),
+              .alu .add .ebx (.imm 4), .mov .edx (.reg .edi), .alu .add .edx (.reg .eax)])
+            (.frame (.push [.ecx, .ebx, .edx, .eax]) (.call name body) (.pop .ecx 4)))
+          (.pop .ecx 5)))
+      (.pop .ecx 5))
+
+/-- `state[0]` (the seeds left) into `fSeedLeft`, and the modulus's width, `state[1]`:
+`g1`'s search for 1024 bits, else the shared body `name` of `a` (2048) and `b` (3072).
+The pointer to `state` is loaded in a block of its own, before the block that reads
+through it. -/
+def dispatch (name : String) (g1 a b : Geo) : Prog isa := seqs [
   .block [.mov .ebx (.mem (Compact.arg 7))],
   .block [.mov .eax (.mem (at_ .ebx 0)), .store (sc fSeedLeft) .eax, .mov .eax (.mem (at_ .ebx 8)),
     .alu .cmp .eax (.imm 128)],
-  .ite .e g1.generate (.seq (.block [.alu .cmp .eax (.imm 0x100)]) (.ite .e g2.generate g3.generate))]
+  .ite .e (g1.generate none) (callShared name (a.generate (some (a, b))))]
 
 /-- `vg_dsa_parameter_search`. -/
-def code (g1 g2 g3 : Geo) : Prog isa :=
+def code (name : String) (g1 a b : Geo) : Prog isa :=
   .frame (.push [.ebx, .ebp, .esi, .edi])
-    (.seq (.seq (.block entry) (dispatch g1 g2 g3)) (.block Compact.restoreRegs)) (.pop .ebx 4)
+    (.seq (.seq (.block entry) (dispatch name g1 a b)) (.block Compact.restoreRegs)) (.pop .ebx 4)
 
 /-! ## `vg_dsa_parameter_search_init` -/
 

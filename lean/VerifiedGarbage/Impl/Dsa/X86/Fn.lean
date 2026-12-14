@@ -47,8 +47,8 @@ emitted. -/
 def parameterInit : Prog isa := Impl.Scrub.X86.scrub 32 Generation.init
 
 /-- `vg_dsa_parameter_search`, with the geometries `g1` (1024/160), `g2`
-(2048/256) and `g3` (3072/256), as emitted. -/
-def parameterSearch (g1 g2 g3 : Generation.Geo) : Prog isa :=
-  Impl.Scrub.X86.scrubAll 32 216 (Generation.code g1 g2 g3)
+(2048/256) and `g3` (3072/256), the last two by one body, `name`, as emitted. -/
+def parameterSearch (name : String) (g1 g2 g3 : Generation.Geo) : Prog isa :=
+  Impl.Scrub.X86.scrubAll 32 272 (Generation.code name g1 g2 g3)
 
 end VG.Impl.Dsa.X86.Fn

@@ -24,9 +24,11 @@ public import VerifiedGarbage.Proof.Framework.X86.Wp
 public import VerifiedGarbage.Proof.Framework.WriteBytes
 public import VerifiedGarbage.Impl.Pbkdf2.Md.X86
 public import VerifiedGarbage.Proof.Mont.Words
+import VerifiedGarbage.Proof.Mont.Words32
 public import VerifiedGarbage.Spec.Sha256
 public import VerifiedGarbage.TCB.X86.Isa
 import VerifiedGarbage.Proof.Framework.X86.Exec
+import VerifiedGarbage.Proof.Mont.X86.Instr
 public import VerifiedGarbage.Proof.Framework.Covers
 public import VerifiedGarbage.Proof.Framework.X86.Call
 public import VerifiedGarbage.Spec.Dsa.Generate
@@ -79,6 +81,9 @@ structure Env where
   table : Addr
   /-- `rand`'s bytes. -/
   witT : List Byte
+  /-- The search runs as the body that serves both 256-bit-q geometries, which reads its
+  sizes from its arguments above `sp` (`Impl.Dsa.X86.Generation.sz`). -/
+  dyn : Bool := false
 
 namespace Env
 variable (E : Env)
@@ -97,9 +102,33 @@ def seedsRegion : Region := ⟨E.seeds, E.seedsLen⟩
 def hsRegion : Region := ⟨E.hs, E.hsLen⟩
 def witRegion : Region := ⟨E.wit, E.witLen⟩
 /-- The stack below the saved registers that the calls use. -/
-def stackRegion : Region := below E.sp 200
+def stackRegion : Region := below E.sp 196
 
 def tableRegion : Region := ⟨E.table, 8192⟩
+
+/-- The shared body's return address and its 14 arguments, at `sp`. -/
+def argRegion : Region := ⟨E.sp.setWidth 64, 60⟩
+
+/-- Argument `i`'s address (`Impl.Dsa.X86.Generation.argOp`). -/
+def argAddr (i : Nat) : Addr := off (E.sp.setWidth 64) (4 + 4 * i)
+
+/-- Argument `i`'s value, by `Impl.Dsa.X86.Generation.iP` … `iCand`. -/
+def argVal : Nat → Nat
+  | 0 => E.pLen
+  | 1 => E.base.toNat + E.pLen
+  | 2 => E.base.toNat + E.pLen + 4
+  | 3 => 8 * E.pLen
+  | 4 => E.pLen / 32
+  | 5 => 32 * E.pLen
+  | 6 => 128 * E.pLen
+  | 7 => 2 * E.pLen + 32
+  | 8 => 16 * E.pLen
+  | 9 => 32769 * E.pLen
+  | 10 => 256 * E.pLen
+  | 11 => sPk + E.pLen
+  | 12 => sX - 32 + E.pLen
+  | 13 => sPP + 704 + 28 * E.pLen
+  | _ => 0
 
 /-- The seed of `qLen` octets at the cursor `c`. -/
 def atSeed (c : Nat) : Env := { E with seedsOff := c, seedsLen := E.qLen }
@@ -127,8 +156,8 @@ structure Env.Valid (E : Env) : Prop where
   witFit : E.wit.toNat + E.witLen ≤ 2 ^ 32
   seedsIn : E.seedsOff + E.seedsLen ≤ E.witLen
   hsIn : E.hsOff + E.hsLen ≤ E.witLen
-  low : 200 ≤ E.sp.toNat
-  stackScratch : E.sp.toNat ≤ E.base.toNat ∨ E.base.toNat + E.size + 200 ≤ E.sp.toNat
+  low : 196 ≤ E.sp.toNat
+  stackScratch : E.sp.toNat ≤ E.base.toNat ∨ E.base.toNat + E.size + 196 ≤ E.sp.toNat
   outScratch : E.outRegion.Disjoint E.scratchRegion
   witFar : E.witRegion.Disjoint E.scratchRegion ∧ E.witRegion.Disjoint E.outRegion ∧
     E.witRegion.Disjoint E.stackRegion
@@ -147,6 +176,13 @@ structure Env.Valid (E : Env) : Prop where
     E.usedRegion.Disjoint r
   stFar : ∀ r ∈ [E.scratchRegion, E.outRegion, E.stackRegion, E.witRegion, E.tableRegion], E.stRegion.Disjoint r
   k0le : E.k0 ≤ Spec.Dsa.parameterSeeds
+  /-- The shared body's arguments fit below `2³²`, apart from `scratch`. -/
+  argsFit : E.dyn = true → E.sp.toNat + 60 ≤ 2 ^ 32
+  argsFar : E.dyn = true → E.argRegion.Disjoint E.scratchRegion
+  /-- The shared body serves the 2048- and 3072-bit moduli. -/
+  dynP : E.dyn = true → E.pLen ≠ 128
+  /-- The result's writes to `out` keep the arguments. -/
+  argsOut : E.dyn = true → E.argRegion.Disjoint E.outRegion
 
 namespace Env.Valid
 variable {E : Env} (v : E.Valid)
@@ -184,6 +220,18 @@ theorem tapesFar : ∀ r ∈ [E.seedsRegion, E.hsRegion, E.witRegion],
 
 end Env.Valid
 
+/-- The shared body's arguments are above the stack its calls use. -/
+theorem Env.Valid.argsStack {E : Env} (v : E.Valid) (hd : E.dyn = true) : E.argRegion.Disjoint E.stackRegion := by
+  have := v.low; have := v.argsFit hd
+  refine (Offset.disjoint_of_le ?_ ?_).symm
+  · simp only [Env.stackRegion, Env.argRegion, below, BitVec.toNat_setWidth]
+    rw [Nat.mod_eq_of_lt (Nat.lt_trans (BitVec.isLt _) (by decide)), Nat.mod_eq_of_lt (Nat.lt_trans (BitVec.isLt _) (by decide)),
+      sub_toNat (by omega_arith)]
+    omega_arith
+  · simp only [Env.argRegion, BitVec.toNat_setWidth]
+    rw [Nat.mod_eq_of_lt (Nat.lt_trans (BitVec.isLt _) (by decide))]
+    omega_arith
+
 theorem Env.Valid.pLen_ge {E : Env} (v : E.Valid) : 128 ≤ E.pLen := by
   rcases v.lengths with ⟨h, _⟩ | ⟨h, _⟩ | ⟨h, _⟩ <;> omega_using [h]
 
@@ -212,6 +260,117 @@ structure Base (E : Env) (s : State) : Prop where
   stPW : s.mem.readW (off E.base fStP) 32 = E.stP.setWidth 32
   witW : s.mem.readW (off E.base fWit) 32 = E.wit.setWidth 32
   witLenW : s.mem.readW (off E.base fWitLen) 32 = BitVec.ofNat 32 E.witLen
+  /-- The shared body's arguments, readable. -/
+  args : E.dyn = true → ∀ i < 14, InRegions (s.rd ++ s.wr) (E.argAddr i) 4 ∧
+    s.mem.readW (E.argAddr i) 32 = BitVec.ofNat 32 (E.argVal i)
+  /-- Nothing the search may write holds the shared body's arguments. -/
+  argsWr : E.dyn = true → ∀ r ∈ s.wr, E.argRegion.Disjoint r
+
+/-- The shared body's argument `i`, read. -/
+theorem Base.arg {E : Env} {s : State} (B : Base E s) (v : E.Valid) (hd : E.dyn = true) {i : Nat}
+    (hi : i < 14) : readSrc s (.mem (argOp i)) = some (BitVec.ofNat 32 (E.argVal i)) := by
+  obtain ⟨hin, hw⟩ := B.args hd i hi
+  have fit := v.argsFit hd
+  show s.load32 (s.ea (argOp i)) = _
+  have ea : s.ea (argOp i) = E.argAddr i := by
+    rw [show argOp i = ⟨.esp, 4 + 4 * i⟩ from rfl, ea_mk, B.sp, addr_eq (by omega_arith)]; rfl
+  rw [ea]; simp only [State.load32, hin, ↓reduceIte, hw]
+
+/-- A size, read: its immediate, or the shared body's argument that holds it. -/
+theorem Base.szRead {E : Env} {s : State} (B : Base E s) (v : E.Valid) {i w : Nat} (hi : i < 14)
+    (hw : E.dyn = true → E.argVal i = w) : readSrc s (VG.Impl.Dsa.X86.Generation.sz E.dyn i w) = some (BitVec.ofNat 32 w) := by
+  unfold VG.Impl.Dsa.X86.Generation.sz
+  cases h : E.dyn
+  · rfl
+  · simp only [↓reduceIte]; rw [B.arg v h hi, hw h]
+
+/-- What the search's loops need: `esp` and `edi`, and the shared body's arguments. -/
+def ArgsAt (E : Env) (t : State) : Prop :=
+  t.gpr .esp = E.sp ∧ (t.gpr .edi).setWidth 64 = E.base ∧
+    (E.dyn = true → ∀ i < 14, InRegions (t.rd ++ t.wr) (E.argAddr i) 4 ∧
+      t.mem.readW (E.argAddr i) 32 = BitVec.ofNat 32 (E.argVal i))
+
+theorem Base.argsAt {E : Env} {s : State} (B : Base E s) : ArgsAt E s := ⟨B.sp, B.scr.edi, B.args⟩
+
+
+/-- A byte of the shared body's arguments is outside `scratch`. -/
+theorem arg_outside {E : Env} (v : E.Valid) (hd : E.dyn = true) {i j : Nat} (hi : i < 14) (hj : j < 4) :
+    E.size ≤ ofs E.base (E.argAddr i + BitVec.ofNat 64 j) := by
+  have far := v.argsFar hd
+  have fit := v.argsFit hd
+  have hc : E.argRegion.Contains (E.argAddr i + BitVec.ofNat 64 j) 1 := by
+    simp only [Env.argAddr, Env.argRegion, off]
+    rw [VG.Offset.add_add]
+    exact Offset.contains_base _ (by omega_arith) (by omega_arith)
+  have hn := far _ hc
+  simp only [Env.scratchRegion, Region.Contains] at hn
+  simp only [ofs]
+  omega_arith
+
+/-- The shared body's argument `i`, read. -/
+theorem ArgsAt.arg {E : Env} {t : State} (A : ArgsAt E t) (v : E.Valid) (hd : E.dyn = true) {i : Nat}
+    (hi : i < 14) : readSrc t (.mem (argOp i)) = some (BitVec.ofNat 32 (E.argVal i)) := by
+  obtain ⟨sp, -, a⟩ := A
+  obtain ⟨hin, hw⟩ := a hd i hi
+  have fit := v.argsFit hd
+  show t.load32 (t.ea (argOp i)) = _
+  have ea : t.ea (argOp i) = E.argAddr i := by
+    rw [show argOp i = ⟨.esp, 4 + 4 * i⟩ from rfl, ea_mk, sp, addr_eq (by omega_arith)]; rfl
+  rw [ea]; simp only [State.load32, hin, ↓reduceIte, hw]
+
+theorem edi_add {E : Env} {t : State} (edi : (t.gpr .edi).setWidth 64 = E.base) {d : Nat}
+    (h : E.base.toNat + d < 2 ^ 32) :
+    t.gpr .edi + BitVec.ofNat 32 d = BitVec.ofNat 32 (E.base.toNat + d) := by
+  have e : (t.gpr .edi).toNat = E.base.toNat := by
+    rw [← edi, BitVec.toNat_setWidth, Nat.mod_eq_of_lt (Nat.lt_trans (t.gpr .edi).isLt (by decide))]
+  apply BitVec.eq_of_toNat_eq
+  rw [BitVec.toNat_add, BitVec.toNat_ofNat, BitVec.toNat_ofNat, e, Nat.mod_eq_of_lt (a := d) (by omega_arith),
+    Nat.mod_eq_of_lt h]
+
+/-- A size, read: its immediate, or the shared body's argument that holds it. -/
+theorem ArgsAt.szRead {E : Env} {t : State} (A : ArgsAt E t) (v : E.Valid) {i w : Nat} (hi : i < 14)
+    (hw : E.dyn = true → E.argVal i = w) :
+    readSrc t (VG.Impl.Dsa.X86.Generation.sz E.dyn i w) = some (BitVec.ofNat 32 w) := by
+  unfold VG.Impl.Dsa.X86.Generation.sz
+  cases h : E.dyn
+  · rfl
+  · simp only [↓reduceIte]; rw [A.arg v h hi, hw h]
+
+/-- A change within regions apart from the arguments keeps them. -/
+theorem ArgsAt.ofFrame {E : Env} {s t : State} (A : ArgsAt E s) (v : E.Valid) {rs : List Region}
+    (F : Frame rs s.mem t.mem) (far : E.dyn = true → ∀ r ∈ rs, E.argRegion.Disjoint r)
+    (sp : t.gpr .esp = s.gpr .esp) (edi : t.gpr .edi = s.gpr .edi) (rd : t.rd = s.rd) (wr : t.wr = s.wr) :
+    ArgsAt E t := by
+  refine ⟨sp.trans A.1, edi ▸ A.2.1, fun hd i hi => ⟨by rw [rd, wr]; exact (A.2.2 hd i hi).1, ?_⟩⟩
+  rw [← (A.2.2 hd i hi).2]
+  have := v.argsFit hd
+  exact Frame.readW F (r := E.argRegion) (Offset.contains_base _ (by omega_arith) (by omega_arith)) (far hd) (by decide)
+
+/-- The shared body's sizes: q of 256 bits, p of 2048 or 3072. -/
+theorem Env.Valid.dynLens {E : Env} (v : E.Valid) (hd : E.dyn = true) :
+    (E.pLen = 256 ∨ E.pLen = 384) ∧ E.qLen = 32 := by
+  have := v.dynP hd
+  rcases v.lengths with ⟨h, _⟩ | ⟨h, h'⟩ | ⟨h, h'⟩
+  · exact absurd h this
+  · exact ⟨.inl h, h'⟩
+  · exact ⟨.inr h, h'⟩
+
+/-- A store of a word into `scratch` changes nothing outside it. -/
+theorem outside_write {E : Env} (v : E.Valid) (m : Mem) {d : Nat} (x : BitVec 32)
+    (hd : d + 4 ≤ E.size) : VG.Proof.Mont.Outside E.base 0 E.size m (m.writeW (off E.base d) x) :=
+  have := v.scratchFit
+  (VG.Proof.Mont.writeW32_outside m E.base x (by omega_arith)).mono (Nat.zero_le _) (by omega_arith)
+
+/-- A store of a byte into `scratch` changes nothing outside it. -/
+theorem outside_write8 {E : Env} (v : E.Valid) (m : Mem) {d : Nat} (x : BitVec 8)
+    (hd : d + 1 ≤ E.size) : VG.Proof.Mont.Outside E.base 0 E.size m (m.writeW (off E.base d) x) := by
+  intro a ha
+  have := v.scratchFit
+  simp only [Mem.writeW]
+  apply Mem.write_apply
+  rw [Offset.lt_iff a E.base (by omega_arith)]
+  simp only [VG.Proof.Mont.ofs] at ha
+  omega_arith
 
 /-- The bytes of a part of `rand`. -/
 theorem Base.part {E : Env} {s : State} (B : Base E s) {o n : Nat} (h : o + n ≤ E.witLen) :
@@ -248,7 +407,7 @@ space that `edi` holds (`[edi + d]`, `sc d`). -/
 namespace VG.Proof.Dsa.X86.Generation
 open VG VG.X86 VG.X86.Wp VG.Proof.Mont VG.Proof.Mont.X86
 open VG.Impl.Mont.X86 (sc)
-open VG.Impl.Dsa.X86.Generation (scr orByte)
+open VG.Impl.Dsa.X86.Generation (scr orByte orAt)
 
 theorem Scr.addr {s : State} {base : Addr} {size : Nat} (hs : Scr s base size) {d : Nat} (hd : d < size) :
     VG.X86.addr (s.gpr .edi) d = off base d :=
@@ -363,6 +522,94 @@ theorem orByte_ok {o v : Nat} (hs : Scr s base size) (ho : o + 1 ≤ size) (hv :
   rw [M₃.mem, u₂.mem, u₁.mem]
   simp only [Reg8.reg, u₂.gpr, u₁.gpr]
   rw [or_byte _ _ hv]
+
+/-- `edi + d + o`, the address `d + o` bytes into the working space. -/
+theorem Scr.addrR {s : State} {base : Addr} {size : Nat} (hs : Scr s base size) {r : Reg} {d o : Nat}
+    (hr : s.gpr r = s.gpr .edi + BitVec.ofNat 32 d) (ho : d + o < size) :
+    VG.X86.addr (s.gpr r) o = off base (d + o) := by
+  rw [hr, show VG.X86.addr (s.gpr .edi + BitVec.ofNat 32 d) o = VG.X86.addr (s.gpr .edi) (d + o) by
+    simp only [VG.X86.addr, BitVec.add_assoc, BitVec.ofNat_add]]
+  exact hs.ea ho
+
+/-- `movzx q, byte [r + o]`, with `r = edi + d`. -/
+theorem ld8r_ok {r q : Reg} {d o : Nat} (hs : Scr s base size) (hr : s.gpr r = s.gpr .edi + BitVec.ofNat 32 d)
+    (ho : d + o + 1 ≤ size)
+    (k : ∀ s', Upd s s' q ((s.mem (off base (d + o))).setWidth 32) → WP isa (.block is) s' Q) :
+    WP isa (.block (.movzx8 q (VG.Impl.Mont.X86.at_ r o) :: is)) s Q := by
+  have e := Scr.addrR hs hr (o := o) (by omega_using [ho])
+  refine cons (s' := s.setReg q ((s.mem (off base (d + o))).setWidth 32)) ?_ (k _ (Upd.setReg _ _ _))
+  have hin := hs.read (d := d + o) (n := 1) ho
+  simp only [exec, State.load8, VG.Impl.Mont.X86.at_, ea_mk, e, hin, ↓reduceIte, Option.map_some]
+
+/-- `mov byte [r + o], q8`, with `r = edi + d`. -/
+theorem st8r_ok {r : Reg} {q : Reg8} {d o : Nat} (hs : Scr s base size) (hr : s.gpr r = s.gpr .edi + BitVec.ofNat 32 d)
+    (ho : d + o + 1 ≤ size)
+    (k : ∀ s', Mupd s s' (s.mem.writeW (off base (d + o)) ((s.gpr q.reg).setWidth 8)) → WP isa (.block is) s' Q) :
+    WP isa (.block (.store8 (VG.Impl.Mont.X86.at_ r o) q :: is)) s Q := by
+  have e := Scr.addrR hs hr (o := o) (by omega_using [ho])
+  refine cons (s' := { s with mem := s.mem.writeW (off base (d + o)) ((s.gpr q.reg).setWidth 8) }) ?_
+    (k _ ⟨rfl, rfl, rfl, rfl, rfl, rfl, rfl⟩)
+  have hout := hs.write (d := d + o) (n := 1) ho
+  simp only [exec, State.store8, VG.Impl.Mont.X86.at_, ea_mk, e, hout, ↓reduceIte]
+
+/-- `mov [r + o], q`, with `r = edi + d`. -/
+theorem str_ok {r q : Reg} {d o : Nat} (hs : Scr s base size) (hr : s.gpr r = s.gpr .edi + BitVec.ofNat 32 d)
+    (ho : d + o + 4 ≤ size)
+    (k : ∀ s', Mupd s s' (s.mem.writeW (off base (d + o)) (s.gpr q)) → WP isa (.block is) s' Q) :
+    WP isa (.block (.store (VG.Impl.Mont.X86.at_ r o) q :: is)) s Q := by
+  have e := Scr.addrR hs hr (o := o) (by omega_using [ho])
+  exact wp_stm (B := s.gpr r) rfl (by rw [e]; exact hs.write ho) fun s' u => by rw [e] at u; exact k s' u
+
+/-- The byte at `r + o`, `r = edi + d`, ORed with `v`. -/
+theorem orAt_ok {r : Reg} {d o v : Nat} (hs : Scr s base size) (hr : s.gpr r = s.gpr .edi + BitVec.ofNat 32 d)
+    (hra : r ≠ .eax) (ho : d + o + 1 ≤ size) (hv : v < 256)
+    (k : ∀ s', (∀ r, r ≠ .eax → s'.gpr r = s.gpr r) → s'.rd = s.rd → s'.wr = s.wr → s'.syms = s.syms →
+      s'.mem = s.mem.writeW (off base (d + o)) (s.mem (off base (d + o)) ||| BitVec.ofNat 8 v) →
+      WP isa (.block is) s' Q) :
+    WP isa (.block (orAt r o v ++ is)) s Q := by
+  simp only [orAt, List.cons_append, List.nil_append]
+  refine ld8r_ok hs hr ho fun s₁ u₁ => wp_ori fun s₂ u₂ =>
+    st8r_ok (Scr.of_eq hs (by rw [u₂.other _ (by decide), u₁.other _ (by decide)])
+      (by rw [u₂.other _ (by decide), u₁.other _ (by decide)]) (by rw [u₂.wr, u₁.wr]))
+      (by rw [u₂.other _ hra, u₁.other _ hra, u₂.other _ (by decide), u₁.other _ (by decide)]; exact hr) ho
+      fun s₃ M₃ => ?_
+  refine k s₃ (fun r hr => by rw [M₃.gpr, u₂.other r hr, u₁.other r hr]) (by rw [M₃.rd, u₂.rd, u₁.rd])
+    (by rw [M₃.wr, u₂.wr, u₁.wr]) (by rw [M₃.syms, u₂.syms, u₁.syms]) ?_
+  rw [M₃.mem, u₂.mem, u₁.mem]
+  simp only [Reg8.reg, u₂.gpr, u₁.gpr]
+  rw [or_byte _ _ hv]
+
+/-- A size reads the same in a state with the same `esp`, memory and permissions. -/
+theorem readSrc_sz_congr {s t : State} {dyn : Bool} {i v : Nat} (hsp : t.gpr .esp = s.gpr .esp)
+    (hm : t.mem = s.mem) (hrd : t.rd = s.rd) (hwr : t.wr = s.wr) :
+    readSrc t (VG.Impl.Dsa.X86.Generation.sz dyn i v) = readSrc s (VG.Impl.Dsa.X86.Generation.sz dyn i v) := by
+  unfold VG.Impl.Dsa.X86.Generation.sz
+  split
+  · show t.load32 (t.ea _) = s.load32 (s.ea _)
+    simp only [State.load32, State.ea, VG.Impl.Dsa.X86.Generation.argOp, VG.Impl.Mont.X86.at_, hsp, hm, hrd, hwr]
+    rfl
+  · rfl
+
+/-- `d := edi + v`, `v` a size (`Impl.Dsa.X86.Generation.sz`) that `src` reads. -/
+theorem scrS_ok {dyn : Bool} {d : Reg} {i v : Nat} (hd : d ≠ .esp)
+    (h : readSrc s (VG.Impl.Dsa.X86.Generation.sz dyn i v) = some (BitVec.ofNat 32 v))
+    (k : ∀ s', s'.gpr d = s.gpr .edi + BitVec.ofNat 32 v → (∀ r, r ≠ d → s'.gpr r = s.gpr r) →
+      s'.mem = s.mem → s'.rd = s.rd → s'.wr = s.wr → s'.syms = s.syms → WP isa (.block is) s' Q) :
+    WP isa (.block (VG.Impl.Dsa.X86.Generation.scrS dyn d i v ++ is)) s Q := by
+  simp only [VG.Impl.Dsa.X86.Generation.scrS, List.cons_append, List.nil_append]
+  refine wp_mov fun s₁ u₁ => ?_
+  have h₁ : readSrc s₁ (VG.Impl.Dsa.X86.Generation.sz dyn i v) = some (BitVec.ofNat 32 v) := by
+    rw [← h]
+    unfold VG.Impl.Dsa.X86.Generation.sz
+    split
+    · show s₁.load32 (s₁.ea _) = s.load32 (s.ea _)
+      simp only [State.load32, State.ea, VG.Impl.Dsa.X86.Generation.argOp, VG.Impl.Mont.X86.at_,
+        u₁.other _ (Ne.symm hd), u₁.mem, u₁.rd, u₁.wr]
+      rfl
+    · rfl
+  refine wp_addS h₁ fun s₂ u₂ _ => k s₂ (by rw [u₂.gpr, u₁.gpr])
+    (fun r hr => by rw [u₂.other r hr, u₁.other r hr]) (by rw [u₂.mem, u₁.mem]) (by rw [u₂.rd, u₁.rd])
+    (by rw [u₂.wr, u₁.wr]) (by rw [u₂.syms, u₁.syms])
 
 end
 
@@ -542,6 +789,61 @@ private theorem calleeSaved_of_ne (r : Reg) (a : r ≠ .eax) (b : r ≠ .ebx) (c
     (e : r ≠ .ebp) : r ∈ calleeSaved := by
   cases r <;> simp_all [calleeSaved]
 
+/-- The hash's first block and its compression: only the block, the compression's scratch
+space and the stack below `esp` change. -/
+theorem hashPre_ok {s : State} {base : Addr} {size : Nat} (hs : Scr s base size)
+    (hsz : sHScr + H.so ≤ size) (hsC : sHScr < size) (h48 : 48 ≤ (s.gpr .esp).toNat)
+    (hstk : (stk s).Disjoint ⟨base, size⟩) :
+    WP isa (.seq (.block (scr .ebx sState ++ ivStore iv ++
+      Impl.Pbkdf2.Md.X86.storeW .ebx (H.N + H.N) (padBytes H.N) ((64 - H.N) / 4) ++
+      ([.mov .eax (.reg .ebx), .alu .add .eax (.imm (BitVec.ofNat 32 H.N))] : List Instr) ++ scr .ebp sHScr))
+      (Impl.MdStream.X86.compressAt H.compN H.compC .ebx .ebp)) s fun u =>
+      (∀ r, r ≠ .eax → r ≠ .ebx → r ≠ .ecx → r ≠ .edx → r ≠ .ebp → u.gpr r = s.gpr r) ∧
+      Frame [⟨off base sState, H.N + 64⟩, ⟨off base sHScr, H.so⟩, stk s] s.mem u.mem ∧ u.rd = s.rd ∧ u.wr = s.wr := by
+  obtain nl := F.N_le; have n4 := F.N4; have ivl := F.ivLen
+  obtain hB := F.B
+  have nw := hs.nowrap
+  obtain hso : sState + H.N + 64 ≤ sHScr := by simp only [sState, sHScr]; omega_arith
+  obtain hsS : sState < size := by simp only [sState, sHScr] at hsz hso ⊢; omega_arith
+  let Y := off base sState
+  obtain yNat := Scr.toNat_add hs hsS
+  obtain yW := Scr.wide hs hsS
+  obtain cNat := Scr.toNat_add hs hsC
+  obtain cW := Scr.wide hs hsC
+  refine WP.seq (prep_ok F hs (by omega_arith) fun t eb ea ep g rd wr m => ?_)
+  obtain tsp : t.gpr .esp = s.gpr .esp := g _ (by decide) (by decide) (by decide) (by decide)
+  obtain tdi : t.gpr .edi = s.gpr .edi := g _ (by decide) (by decide) (by decide) (by decide)
+  obtain cargs : CmpArgs H.N H.B H.so t (s.gpr .edi + BitVec.ofNat 32 sState) (s.gpr .edi + BitVec.ofNat 32 sHScr) :=
+    { ebx := eb, eax := ea, ebp := ep, sp48 := by rw [tsp]; exact h48
+      cst := by rw [yW, wr]; exact Scr.covers hs (by rw [hB]; omega_arith)
+      csc := by rw [cW, wr]; exact Scr.covers hs (by omega_arith)
+      st_sc := by rw [yW, cW]; exact Offset.disjoint base (by rw [hB]; omega_arith) (by omega_arith) (by omega_arith)
+      b_st := by
+        rw [stk, tsp, yW]
+        exact hstk.sub_right (Offset.sub_base base (by rw [hB]; omega_arith))
+      b_sc := by
+        rw [stk, tsp, cW]
+        exact hstk.sub_right (Offset.sub_base base (by omega_arith))
+      nst := by rw [yNat, hB]; omega_arith
+      nsc := by rw [cNat]; omega_arith }
+  refine cmp_ok F.ok.comp (by rw [hB]; decide) cargs fun u au _ => ?_
+  obtain pl := padBytes_length (n := H.N) (by omega_arith)
+  have f₁ : Frame [⟨Y, H.N + 64⟩] s.mem t.mem := by
+    rw [m]
+    exact (writeBytes_frame _ _ _ (by rw [ivBytes_length]; exact contains_start _ (by omega_arith))).trans
+      (writeBytes_frame _ _ _ (by rw [pl]; exact Offset.contains_base Y (by omega_arith) (by omega_arith)))
+  have f₂ := au.frame
+  rw [yW, cW, stk, tsp] at f₂
+  obtain s₂ : Region.Sub ⟨off base sState, H.N⟩ ⟨off base sState, H.N + 64⟩ := Region.sub_prefix (by omega_arith)
+  refine ⟨fun r a b c d e => by rw [au.cs r (calleeSaved_of_ne r a b c d e), g r a b c e],
+    (f₁.mono fun r hr => by simp only [List.mem_singleton] at hr; subst hr; exact .head _).trans
+      (f₂.sub fun r hr => by
+        simp only [List.cons_append, List.nil_append, List.mem_cons, List.not_mem_nil, or_false] at hr
+        rcases hr with rfl | rfl | rfl
+        · exact ⟨_, .head _, s₂⟩
+        · exact ⟨_, .tail _ (.head _), fun _ h => h⟩
+        · exact ⟨_, .tail _ (.tail _ (.head _)), fun _ h => h⟩), au.rd.trans rd, au.wr.trans wr⟩
+
 /-- `hashTo` with `dsts`, which points `eax` at `scratch + dst` from a
 state whose memory differs from the one on entry only where the hash's
 value, block and scratch are and on the stack. -/
@@ -719,7 +1021,7 @@ structure TestArgs (base : Addr) (W : BitVec 32) (witLen used : Nat) (s t : Stat
   edx : t.gpr .edx = randPtr W witLen used
   ebx : t.gpr .ebx = BitVec.ofNat 32 (witLen - used)
   ebp : t.gpr .ebp = s.gpr .edi + BitVec.ofNat 32 fUsedOut
-  other : ∀ r, r ≠ .eax → r ≠ .ebx → r ≠ .ecx → r ≠ .edx → r ≠ .ebp → t.gpr r = s.gpr r
+  other : ∀ r, r ≠ .eax → r ≠ .ebx → r ≠ .ecx → r ≠ .edx → r ≠ .ebp → r ≠ .esi → t.gpr r = s.gpr r
   mem : t.mem = s.mem
   rd : t.rd = s.rd
   wr : t.wr = s.wr
@@ -795,7 +1097,7 @@ theorem testMid_ok {s : State} {base : Addr} {size : Nat} (hs : Scr s base size)
     · rw [g₈ _ (by decide), u₇.other _ (by decide), g₆ _ (by decide), xdx]
     · rw [g₈ _ (by decide), u₇.other _ (by decide), g₆ _ (by decide), xbx]
     · rw [e₈, u₇.other _ (by decide), g₆ _ (by decide), xd]
-    · intro r a b c d e
+    · intro r a b c d e _
       rw [g₈ r e, u₇.other r c, g₆ r a, xo r a b c d e]
     · rw [m₈, u₇.mem, m₆, xm]
     · rw [rd₈, u₇.rd, rd₆, xrd]
@@ -939,7 +1241,7 @@ theorem testEntry_mem {E : Env} {used : Nat} {s : State} (fit : 24 ≤ (s.gpr .e
 
 /-- A test's candidate keeps its value through writes to the stack. -/
 theorem cand_frame {E : Env} (v : E.Valid) {bits : Nat}
-    (lay : (VG.Impl.Dsa.X86.ProbablePrime.layout bits).size ≤ 8 * ppWords) {k : Nat} (hk : k ≤ 200)
+    (lay : (VG.Impl.Dsa.X86.ProbablePrime.layout bits).size ≤ 8 * ppWords) {k : Nat} (hk : k ≤ 196)
     {m m' : Mem} (F : Frame [below E.sp k] m m') :
     Proof.Dsa.ProbablePrime.candidateAt (VG.Impl.Dsa.X86.ProbablePrime.layout bits) m' (off E.base sPP) =
       Proof.Dsa.ProbablePrime.candidateAt (VG.Impl.Dsa.X86.ProbablePrime.layout bits) m (off E.base sPP) := by
@@ -973,7 +1275,7 @@ theorem test_pre {bits : Nat} {E : Env} (v : E.Valid) {s₀ s : State} (B : Base
       s.mem (off E.base sPP)) = bits) :
     (ppContract bits).pre (testEntry E used s) := by
   have sp := B.sp
-  obtain spU : s.gpr .esp = E.sp := by rw [A.other _ (by decide) (by decide) (by decide) (by decide) (by decide), sp]
+  obtain spU : s.gpr .esp = E.sp := by rw [A.other _ (by decide) (by decide) (by decide) (by decide) (by decide) (by decide), sp]
   have low := v.low
   have spLt := E.sp.isLt
   have nw := v.scratchFit
@@ -1115,6 +1417,11 @@ and the verified probable-prime tests and domain check it calls. -/
 namespace VG.Proof.Dsa.X86.Generation
 open VG VG.X86 VG.Impl.Dsa.X86.Generation
 
+/-- The taint state in which the registers `rs` are public, and in the shared body (`d`) its
+return address and its 14 arguments at `esp`. -/
+def τS (d : Bool) (rs : List Reg) : VG.X86.Taint.T :=
+  { regs := .ofList rs, flags := false, argLen := if d then 60 else 0 }
+
 structure GeoOk (g : Geo) where
   lengths : (g.pLen = 128 ∧ g.qLen = 20) ∨ (g.pLen = 256 ∧ g.qLen = 32) ∨ (g.pLen = 384 ∧ g.qLen = 32)
   hash : HashOk g.H g.iv
@@ -1141,6 +1448,9 @@ structure GeoOk (g : Geo) where
   /-- The same, with the digest's place in `esi`, which the compression keeps. -/
   outCtS : RelCT isa (VG.X86.Taint.Agree (τr [.esp, .edi, .esi]))
     (.block (scr .ebx sState ++ ([.mov .eax (.reg .esi)] : List Instr) ++ g.H.out)) fun _ _ => True
+  /-- The same, with the digest's place from the shared body's argument. -/
+  outCtA : RelCT isa (VG.X86.Taint.Agree (τS true [.esp, .edi]))
+    (.block (scr .ebx sState ++ scrS true .eax iQ 0 ++ g.H.out)) fun _ _ => True
   outNoSp : ∀ i ∈ g.H.out, Taint.clobbers i .esp = false
 
 theorem GeoOk.bounds {g : Geo} (G : GeoOk g) :
@@ -1150,3 +1460,39 @@ theorem GeoOk.bounds {g : Geo} (G : GeoOk g) :
   rcases G.lengths with ⟨h, h'⟩ | ⟨h, h'⟩ | ⟨h, h'⟩ <;> rw [h, h'] <;> decide
 
 end VG.Proof.Dsa.X86.Generation
+
+namespace VG.Proof.Dsa.X86.Generation
+open VG.Impl.Dsa.X86.Generation
+
+/-- The shared body's arguments, at `g`'s sizes. -/
+structure ArgVals (E : Env) (g : Geo) : Prop where
+  p : E.argVal iP = g.pLen
+  cnt : E.argVal iCnt = g.count + 1
+  ctr : E.argVal iCtr = 32 * g.pLen
+  win : E.argVal iWin = 128 * g.pLen
+  out : E.argVal iOut = 2 * g.pLen + g.qLen
+  chk : E.argVal iChk = 16 * g.pLen
+  bud : E.argVal iBud = g.budget
+  min : E.argVal iMin = 256 * g.pLen
+  q : E.argVal iQ = sPk + g.pLen
+  xt : E.argVal iXT = sX + g.pLen - g.qLen
+  cand : E.argVal iCand = sPP + (VG.Impl.Dsa.X86.ProbablePrime.layout (8 * g.pLen)).candidate
+  bits : E.argVal iBits = 8 * g.pLen
+
+theorem argVals {E : Env} (v : E.Valid) {g : Geo} (hp : E.pLen = g.pLen) (hq : E.qLen = g.qLen)
+    (hd : E.dyn = true) : ArgVals E g := by
+  obtain ⟨hl, hq'⟩ := v.dynLens hd
+  have g32 : g.qLen = 32 := hq ▸ hq'
+  rcases hl with h | h <;>
+    refine ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩ <;>
+    simp only [Env.argVal, iP, iCnt, iCtr, iWin, iOut, iChk, iBud, iMin, iQ, iXT, iCand, iBits, Geo.count,
+      Geo.budget, g32, ← hp, h] <;> decide
+
+/-- The geometries `S` passes sizes for, if any: `g` is one of them, and the
+body tells them apart by their lengths. -/
+def SelOk (g : Geo) : Sel → Prop
+  | none => True
+  | some (a, b) => a.pLen < 2 ^ 32 ∧ a.pLen ≠ b.pLen ∧ (g = a ∨ g = b)
+
+end VG.Proof.Dsa.X86.Generation
+

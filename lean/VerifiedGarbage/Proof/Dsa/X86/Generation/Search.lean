@@ -22,6 +22,7 @@ import VerifiedGarbage.Proof.Framework.X86.Syms
 import VerifiedGarbage.Proof.Framework.Offset
 public import VerifiedGarbage.Proof.Framework.X86.CallWith
 import VerifiedGarbage.Proof.Framework.X86.Wp
+import VerifiedGarbage.Proof.Mont.X86.Instr
 public import VerifiedGarbage.Proof.Dsa.Contract
 
 /-! ### `Dsa.X86.Generation.Attempt`, which this module and modules that import it used -/
@@ -70,14 +71,24 @@ structure ChkArgs (E : Env) (g : Geo) (s t : State) : Prop where
   wr : t.wr = s.wr
   syms : t.syms = s.syms
 
-theorem chkArgs_ok {E : Env} {g : Geo} {s : State} {rest : Prog isa} {Q : State → Prop}
+theorem chkArgs_ok {E : Env} {g : Geo} {s : State} {dyn : Bool} {rest : Prog isa} {Q : State → Prop}
+    (h₁ : readSrc s (sz dyn iOut (2 * g.pLen + g.qLen)) = some (BitVec.ofNat 32 (2 * g.pLen + g.qLen)))
+    (h₂ : readSrc s (sz dyn iP g.pLen) = some (BitVec.ofNat 32 g.pLen))
+    (h₃ : readSrc s (sz dyn iChk (16 * g.pLen)) = some (BitVec.ofNat 32 (16 * g.pLen)))
     (k : ∀ t, ChkArgs E g s t → WP isa rest t Q) :
-    WP isa (.seq (.block (scr .eax sPk ++ ([.mov .ecx (.imm (BitVec.ofNat 32 (2 * g.pLen + g.qLen))),
-      .mov .edx (.imm (BitVec.ofNat 32 g.pLen)), .mov .ebx (.imm (BitVec.ofNat 32 g.qLen))] : List Instr) ++ scr .esi sChk ++
-      ([.mov .ebp (.imm (BitVec.ofNat 32 (16 * g.pLen)))] : List Instr))) rest) s Q := by
+    WP isa (.seq (.block (scr .eax sPk ++ ([.mov .ecx (sz dyn iOut (2 * g.pLen + g.qLen)),
+      .mov .edx (sz dyn iP g.pLen), .mov .ebx (.imm (BitVec.ofNat 32 g.qLen))] : List Instr) ++ scr .esi sChk ++
+      ([.mov .ebp (sz dyn iChk (16 * g.pLen))] : List Instr))) rest) s Q := by
   simp only [List.append_assoc, List.cons_append, List.nil_append]
-  refine WP.seq (scr_ok fun s₁ e₁ g₁ m₁ rd₁ wr₁ sy₁ => wp_movi fun s₂ u₂ => wp_movi fun s₃ u₃ => wp_movi fun s₄ u₄ =>
-    scr_ok fun s₅ e₅ g₅ m₅ rd₅ wr₅ sy₅ => wp_movi fun s₆ u₆ => WP.block_nil (k s₆ ?_))
+  refine WP.seq (scr_ok fun s₁ e₁ g₁ m₁ rd₁ wr₁ sy₁ =>
+    wp_movS ((readSrc_sz_congr (g₁ _ (by decide)) m₁ rd₁ wr₁).trans h₁) fun s₂ u₂ _ =>
+    wp_movS ((readSrc_sz_congr (by rw [u₂.other _ (by decide), g₁ _ (by decide)]) (by rw [u₂.mem, m₁])
+      (by rw [u₂.rd, rd₁]) (by rw [u₂.wr, wr₁])).trans h₂) fun s₃ u₃ _ => wp_movi fun s₄ u₄ =>
+    scr_ok fun s₅ e₅ g₅ m₅ rd₅ wr₅ sy₅ =>
+    wp_movS ((readSrc_sz_congr
+      (by rw [g₅ _ (by decide), u₄.other _ (by decide), u₃.other _ (by decide), u₂.other _ (by decide), g₁ _ (by decide)])
+      (by rw [m₅, u₄.mem, u₃.mem, u₂.mem, m₁]) (by rw [rd₅, u₄.rd, u₃.rd, u₂.rd, rd₁])
+      (by rw [wr₅, u₄.wr, u₃.wr, u₂.wr, wr₁])).trans h₃) fun s₆ u₆ _ => WP.block_nil (k s₆ ?_))
   obtain edi₄ : s₄.gpr .edi = s.gpr .edi := by
     rw [u₄.other _ (by decide), u₃.other _ (by decide), u₂.other _ (by decide), g₁ _ (by decide)]
   refine ⟨?_, ?_, ?_, ?_, ?_, u₆.gpr, fun r h₁ h₂ h₃ h₄ h₅ h₆ => ?_, ?_, ?_, ?_, ?_⟩
@@ -218,12 +229,15 @@ structure ChkMid (E : Env) (g : Geo) (c : Bool) (s x : State) : Prop where
 
 /-- The domain check of p||q||g, up to the branch on its result. -/
 theorem checkMid_ok {g : Geo} (G : GeoOk g) {E : Env} (v : E.Valid) (hp : E.pLen = g.pLen) (hq : E.qLen = g.qLen)
-    {s : State} (B : Base E s) {P : Prog isa} {Q : State → Prop}
+    {s : State} (B : Base E s) {dyn : Bool}
+    (h₁ : readSrc s (sz dyn iOut (2 * g.pLen + g.qLen)) = some (BitVec.ofNat 32 (2 * g.pLen + g.qLen)))
+    (h₂ : readSrc s (sz dyn iP g.pLen) = some (BitVec.ofNat 32 g.pLen))
+    (h₃ : readSrc s (sz dyn iChk (16 * g.pLen)) = some (BitVec.ofNat 32 (16 * g.pLen))) {P : Prog isa} {Q : State → Prop}
     (k : ∀ x, ChkMid E g (Spec.Dsa.checkParametersBytes g.pLen g.qLen
       (Spec.Rsa.bytesAt s.mem (off E.base sPk) (2 * g.pLen + g.qLen))) s x → WP isa P x Q) :
-    WP isa (Prog.chain [.block (scr .eax sPk ++ ([.mov .ecx (.imm (BitVec.ofNat 32 (2 * g.pLen + g.qLen))),
-      .mov .edx (.imm (BitVec.ofNat 32 g.pLen)), .mov .ebx (.imm (BitVec.ofNat 32 g.qLen))] : List Instr) ++ scr .esi sChk ++
-      ([.mov .ebp (.imm (BitVec.ofNat 32 (16 * g.pLen)))] : List Instr)),
+    WP isa (Prog.chain [.block (scr .eax sPk ++ ([.mov .ecx (sz dyn iOut (2 * g.pLen + g.qLen)),
+      .mov .edx (sz dyn iP g.pLen), .mov .ebx (.imm (BitVec.ofNat 32 g.qLen))] : List Instr) ++ scr .esi sChk ++
+      ([.mov .ebp (sz dyn iChk (16 * g.pLen))] : List Instr)),
       .frame (.push [.ebp, .esi, .ebx, .edx, .ecx, .eax]) (.call g.checkName g.checkCode) (.pop .ecx 6),
       .block [.alu .cmp .eax (.imm 1)]] P) s Q := by
   have sz := v.size_ge
@@ -233,7 +247,7 @@ theorem checkMid_ok {g : Geo} (G : GeoOk g) {E : Env} (v : E.Valid) (hp : E.pLen
   have cs := G.cStack
   obtain room : 512 * g.pLen + 8192 ≤ E.size := hp ▸ v.room
   simp only [Prog.chain]
-  refine chkArgs_ok (E := E) fun t A => ?_
+  refine chkArgs_ok (E := E) h₁ h₂ h₃ fun t A => ?_
   obtain spT : t.gpr .esp = E.sp := by
     rw [A.other _ (by decide) (by decide) (by decide) (by decide) (by decide) (by decide), B.sp]
   obtain hsT : Scr t E.base E.size := Scr.of_eq B.scr (A.other _ (by decide) (by decide) (by decide) (by decide)
@@ -312,8 +326,8 @@ theorem checkMid_ok {g : Geo} (G : GeoOk g) {E : Env} (v : E.Valid) (hp : E.pLen
 
 /-- The domain check of p||q||g: `fStatus` := 1 if it passes. -/
 theorem check_ok {g : Geo} (G : GeoOk g) {E : Env} (v : E.Valid) (hp : E.pLen = g.pLen) (hq : E.qLen = g.qLen)
-    {s : State} (B : Base E s) :
-    WP isa (check g.pLen g.qLen (16 * g.pLen) g.checkName g.checkCode) s fun t =>
+    {S : Sel} (hSel : S.isSome = E.dyn) {s : State} (B : Base E s) :
+    WP isa (check S.isSome g.pLen g.qLen (16 * g.pLen) g.checkName g.checkCode) s fun t =>
       Base E t ∧ E.Chg [(sChk, 16 * g.pLen * 8), (fStatus, 4)] s.mem t.mem ∧
       t.rd = s.rd ∧ t.wr = s.wr ∧ t.syms = s.syms ∧
       t.mem.readW (off E.base fStatus) 32 =
@@ -329,7 +343,10 @@ theorem check_ok {g : Geo} (G : GeoOk g) {E : Env} (v : E.Valid) (hp : E.pLen = 
     rcases ho with rfl | rfl <;> simp only [sChk, fStatus, fOut, fWitLen, hdr] <;> omega_arith
   unfold check
   show WP isa (Prog.chain [_, _, _] (.ite .e _ _)) s _
-  refine checkMid_ok G v hp hq B fun x₁ M => ?_
+  refine checkMid_ok G v hp hq B
+    (by rw [hSel]; exact B.szRead v (by decide) fun hd => (argVals v hp hq hd).out)
+    (by rw [hSel]; exact B.szRead v (by decide) fun hd => (argVals v hp hq hd).p)
+    (by rw [hSel]; exact B.szRead v (by decide) fun hd => (argVals v hp hq hd).chk) fun x₁ M => ?_
   generalize Spec.Dsa.checkParametersBytes g.pLen g.qLen
     (Spec.Rsa.bytesAt s.mem (off E.base sPk) (2 * g.pLen + g.qLen)) = c at M ⊢
   refine WP.ite c M.zf (fun h1 => stImm_end M.base.scr (o := fStatus) (v := 1) (by simp only [fStatus, hdr]; omega_arith)
@@ -541,11 +558,12 @@ structure WinPost (E : Env) (g : Geo) (u : Nat) (s t : State) : Prop where
   cf : isa.eval .b t = some (decide (E.witLen - u < 128 * g.pLen))
 
 /-- The window's block. -/
-theorem gWinBlock_ok {g : Geo} (G : GeoOk g) {E : Env} (v : E.Valid) {s : State}
+theorem gWinBlock_ok {g : Geo} (G : GeoOk g) {E : Env} (v : E.Valid) (hp : E.pLen = g.pLen) (hq : E.qLen = g.qLen)
+    {S : Sel} (hSel : S.isSome = E.dyn) {s : State}
     (B : Base E s) {u : Nat} (hU : s.mem.readW (off E.base fUsed) 32 = BitVec.ofNat 32 u) (hu : u ≤ E.witLen) :
     WP isa (.block [.mov .ecx (.mem (sc fUsed)), .mov .eax (.mem (sc fWit)), .alu .add .eax (.reg .ecx),
       .store (sc fHs) .eax, .mov .eax (.mem (sc fWitLen)), .alu .sub .eax (.reg .ecx), .store (sc fHsLen) .eax,
-      .alu .cmp .eax (.imm (BitVec.ofNat 32 (128 * g.pLen)))]) s (WinPost E g u s) := by
+      .alu .cmp .eax (sz S.isSome iWin (128 * g.pLen))]) s (WinPost E g u s) := by
   have sz := v.size_ge
   have bd := G.bounds
   have wl := v.witLen32
@@ -572,11 +590,26 @@ theorem gWinBlock_ok {g : Geo} (G : GeoOk g) {E : Env} (v : E.Valid) {s : State}
     rw [u₆.gpr, u₅.gpr, u₅.other _ (by decide), M₄.gpr, ecx₃, M₄.mem, m₃,
       word_store_other v _ (by simp only [fWitLen, hdr]; omega_using [sz]) (by simp only [fHs, hdr]; omega_using [sz])
         (by simp only [fWitLen, fHs, hdr]; omega_using []), B.witLenW, sub_ofNat hu]
-  refine st_ok hs₆ (d := fHsLen) (by simp only [fHsLen, hdr]; omega_using [sz]) fun t₇ M₇ =>
-    wp_cmpi fun t₈ f₈ c₈ _ => WP.block_nil ?_
+  refine st_ok hs₆ (d := fHsLen) (by simp only [fHsLen, hdr]; omega_using [sz]) fun t₇ M₇ => ?_
+  obtain m₇ : t₇.mem = (s.mem.writeW (off E.base fHs) ((E.wit + BitVec.ofNat 64 u).setWidth 32)).writeW
+      (off E.base fHsLen) (BitVec.ofNat 32 (E.witLen - u)) := by
+    rw [M₇.mem, u₆.mem, u₅.mem, M₄.mem, eax₆, m₃, eax₃]
+  obtain C₇ : E.Chg [(fHs, 4), (fHsLen, 4)] s.mem t₇.mem := by
+    rw [m₇]
+    exact ((Env.Chg.refl _ _).store (d := fHs) (n := 4) (by simp) (by decide) _).store (d := fHsLen) (n := 4)
+      (by simp) (by decide) _
+  obtain B₇ : Base E t₇ := B.keep v C₇ ap
+    (by rw [M₇.gpr, u₆.other _ (by decide), u₅.other _ (by decide), M₄.gpr, u₃.other _ (by decide),
+      u₂.other _ (by decide), u₁.other _ (by decide)])
+    (by rw [M₇.gpr, u₆.other _ (by decide), u₅.other _ (by decide), M₄.gpr, u₃.other _ (by decide),
+      u₂.other _ (by decide), u₁.other _ (by decide)])
+    (by rw [M₇.rd, u₆.rd, u₅.rd, M₄.rd, u₃.rd, u₂.rd, u₁.rd]) (by rw [M₇.wr, u₆.wr, u₅.wr, M₄.wr, u₃.wr, u₂.wr, u₁.wr])
+    (by rw [M₇.syms, u₆.syms, u₅.syms, M₄.syms, u₃.syms, u₂.syms, u₁.syms])
+  refine wp_cmpSb (by rw [hSel]; exact B₇.szRead v (by decide) fun hd => (argVals v hp hq hd).win)
+    fun t₈ f₈ c₈ => WP.block_nil ?_
   obtain m₈ : t₈.mem = (s.mem.writeW (off E.base fHs) ((E.wit + BitVec.ofNat 64 u).setWidth 32)).writeW
       (off E.base fHsLen) (BitVec.ofNat 32 (E.witLen - u)) := by
-    rw [f₈.mem, M₇.mem, u₆.mem, u₅.mem, M₄.mem, eax₆, m₃, eax₃]
+    rw [f₈.mem, m₇]
   obtain C₈ : E.Chg [(fHs, 4), (fHsLen, 4)] s.mem t₈.mem := by
     rw [m₈]
     exact ((Env.Chg.refl _ _).store (d := fHs) (n := 4) (by simp) (by decide) _).store (d := fHsLen) (n := 4)
@@ -599,20 +632,22 @@ theorem gWinBlock_ok {g : Geo} (G : GeoOk g) {E : Env} (v : E.Valid) {s : State}
     rw [c₈, M₇.gpr, eax₆, toNat_ofNat_lt (by omega_using [wl]), toNat_ofNat_lt (by omega_using [bd])]
 
 /-- The window's words: `fHs` := `rand + u`, `fHsLen` := the window's length. -/
-theorem gWindow_ok {g : Geo} (G : GeoOk g) {E : Env} (v : E.Valid) (hp : E.pLen = g.pLen) {s : State}
+theorem gWindow_ok {g : Geo} (G : GeoOk g) {E : Env} (v : E.Valid) (hp : E.pLen = g.pLen) (hq : E.qLen = g.qLen)
+    {S : Sel} (hSel : S.isSome = E.dyn) {s : State}
     (B : Base E s) {u : Nat} (hU : s.mem.readW (off E.base fUsed) 32 = BitVec.ofNat 32 u) (hu : u ≤ E.witLen) :
-    WP isa g.gWindow s fun t => Base E t ∧ E.Chg [(fHs, 4), (fHsLen, 4)] s.mem t.mem ∧ t.rd = s.rd ∧
+    WP isa (g.gWindow S) s fun t => Base E t ∧ E.Chg [(fHs, 4), (fHsLen, 4)] s.mem t.mem ∧ t.rd = s.rd ∧
       t.wr = s.wr ∧ t.syms = s.syms ∧ t.mem.readW (off E.base fHs) 32 = (E.window u).hs.setWidth 32 ∧
       t.mem.readW (off E.base fHsLen) 32 = BitVec.ofNat 32 (E.window u).hsLen := by
   have sz := v.size_ge
   have bd := G.bounds
   unfold Geo.gWindow
-  refine WP.seq (WP.mono (gWinBlock_ok G v B hU hu) fun t₈ W => ?_)
+  refine WP.seq (WP.mono (gWinBlock_ok G v hp hq hSel B hU hu) fun t₈ W => ?_)
   refine WP.ite _ W.cf (fun h => WP.block_nil ⟨W.base, W.chg, W.rd, W.wr, W.syms, W.hs, ?_⟩) (fun h => ?_)
   · rw [W.len]
     simp only [Env.window, hp]
     rw [Nat.min_eq_left (by have := of_decide_eq_true h; omega_using [this])]
-  · refine stImm_end W.base.scr (o := fHsLen) (v := 128 * g.pLen) (by simp only [fHsLen, hdr]; omega_using [sz])
+  · refine stImmS_end W.base.scr (o := fHsLen) (v := 128 * g.pLen) (by simp only [fHsLen, hdr]; omega_using [sz])
+      (by rw [hSel]; exact W.base.szRead v (by decide) fun hd => (argVals v hp hq hd).win)
       fun t₉ g₉ m₉ rd₉ wr₉ sy₉ => ?_
     obtain C₉ : E.Chg [(fHs, 4), (fHsLen, 4)] s.mem t₉.mem := by
       rw [m₉]; exact W.chg.store (d := fHsLen) (n := 4) (by simp) (by decide) _
@@ -645,11 +680,11 @@ theorem gUsed_wp {E : Env} {s : State} (hs : Scr s E.base E.size) (hsz : 73728 �
       by rw [M₁₁.syms, u₁₀.syms, u₉.syms, u₈.syms]⟩
 
 theorem attempt_ok {g : Geo} (G : GeoOk g) {E : Env} (v : E.Valid) (hp : E.pLen = g.pLen) (hq : E.qLen = g.qLen)
-    {s : State} (B : Base E s) {k : Nat} (hk : (k + 1) * E.qLen ≤ E.seedsLen)
+    {S : Sel} (hSel : S.isSome = E.dyn) (hSS : SelOk g S) {s : State} (B : Base E s) {k : Nat} (hk : (k + 1) * E.qLen ≤ E.seedsLen)
     (hS : s.mem.readW (off E.base fSeed) 32 = (E.seeds + BitVec.ofNat 64 (k * E.qLen)).setWidth 32)
     {used : Nat} (hU : s.mem.readW (off E.base fUsed) 32 = BitVec.ofNat 32 used) (hu : used ≤ E.witLen)
     (hst : s.mem.readW (off E.base fStatus) 32 = BitVec.ofNat 32 0) :
-    WP isa g.attempt s fun t => AKeep E g s t ∧
+    WP isa (g.attempt S) s fun t => AKeep E g s t ∧
       ARes E g t.mem (refillAttempt g.pLen g.qLen (chunk E k) (E.witT.drop used)) := by
   have sz := v.size_ge
   have bd := G.bounds
@@ -659,7 +694,7 @@ theorem attempt_ok {g : Geo} (G : GeoOk g) {E : Env} (v : E.Valid) (hp : E.pLen 
   unfold Geo.attempt
   simp only [seqs]
   -- q.
-  refine WP.seq (WP.mono (qPart_ok G v hp hq B hk hS hU hu) fun t₁ Q₁ => ?_)
+  refine WP.seq (WP.mono (qPart_ok G v hp hq hSel B hk hS hU hu) fun t₁ Q₁ => ?_)
   obtain ⟨r, hr⟩ : ∃ r, Spec.Dsa.probablePrime (Spec.Dsa.qCandidate (8 * g.qLen) (chunk E k)) (E.witT.drop used) = r :=
     ⟨_, rfl⟩
   have res₁ := Q₁.res
@@ -715,7 +750,7 @@ theorem attempt_ok {g : Geo} (G : GeoOk g) {E : Env} (v : E.Valid) (hp : E.pLen 
       Spec.Dsa.qCandidate (8 * g.qLen) (chunk E k) := by rw [mem₃]; exact Q₁.q
   obtain hU₃ : t₃.mem.readW (off E.base fUsed) 32 = BitVec.ofNat 32 (E.witLen - rest.length) := by
     rw [mem₃, used₁]; rfl
-  refine WP.seq (WP.mono (pPart_ok G v hq K₃.base hk hS₃ hQ₃ (by omega_arith) hU₃ (by omega_arith)) fun t₄ ⟨P₄, R₄⟩ => ?_)
+  refine WP.seq (WP.mono (pPart_ok G v hp hq hSel hSS K₃.base hk hS₃ hQ₃ (by omega_arith) hU₃ (by omega_arith)) fun t₄ ⟨P₄, R₄⟩ => ?_)
   rw [cur] at R₄
   obtain K₄ : AKeep E g s t₄ := ⟨P₄.base, K₃.chg.trans (P₄.chg.widen fun o ho => ⟨o, by simp [atRanges, ho],
     Nat.le_refl _, Nat.le_refl _⟩), by rw [P₄.rd, K₃.rd], by rw [P₄.wr, K₃.wr], by rw [P₄.syms, K₃.syms]⟩
@@ -773,7 +808,7 @@ theorem attempt_ok {g : Geo} (G : GeoOk g) {E : Env} (v : E.Valid) (hp : E.pLen 
       have := Nat.pow_le_pow_right (n := 2) (by decide) ex
       omega_arith
     -- The window.
-    refine WP.seq (WP.mono (gWindow_ok G v hp K₆.base (u := u) (by rw [mem₆]; exact fu₄) hu')
+    refine WP.seq (WP.mono (gWindow_ok G v hp hq hSel K₆.base (u := u) (by rw [mem₆]; exact fu₄) hu')
       fun t₆' ⟨BW, CW, rdW, wrW, syW, hsW, hsLenW⟩ => ?_)
     obtain K₆' : AKeep E g s t₆' := ⟨BW, K₆.chg.trans (CW.widen fun o ho => ⟨o, by
         simp only [List.mem_cons, List.not_mem_nil, or_false] at ho
@@ -796,7 +831,7 @@ theorem attempt_ok {g : Geo} (G : GeoOk g) {E : Env} (v : E.Valid) (hp : E.pLen 
     have n32 : g.n32 = g.pLen / 4 := rfl
     obtain vW := v.window hu'
     have pW : (E.window u).pLen = g.pLen := hp
-    refine WP.seq (WP.mono (gPart_ok G vW pW (BW.toWindow u) hsW hsLenW (p := p)
+    refine WP.seq (WP.mono (gPart_ok G vW pW hSel hSS (BW.toWindow u) hsW hsLenW (p := p)
       (Q := Spec.Dsa.qCandidate (8 * g.qLen) (chunk E k))
       (x := (p - 1) / Spec.Dsa.qCandidate (8 * g.qLen) (chunk E k)) rfl
       (by rw [show (E.window u).base = E.base from rfl, wV _ (by simp only [aOne, arr, fHsLen, hdr]; omega_arith) (by simp only [aOne, arr]; omega_arith), mem₆];
@@ -940,11 +975,12 @@ theorem attempt_ok {g : Geo} (G : GeoOk g) {E : Env} (v : E.Valid) (hp : E.pLen 
       obtain wlen : (E.window u).hsLen = min (E.witLen - u) (128 * g.pLen) := by
         simp only [Env.window, hp]
       unfold Geo.gShort
-      refine WP.seq (cmpFb_end K₁₂.base.scr (o := fHsLen) (v := 128 * g.pLen) (w := (E.window u).hsLen)
+      refine WP.seq (cmpFbS_end K₁₂.base.scr (o := fHsLen) (v := 128 * g.pLen) (w := (E.window u).hsLen)
         (by simp only [fHsLen, hdr]; omega_arith)
         (by rw [m₁₂, w₁₁ fHsLen (.inr (by simp only [fUsed, fHsLen, hdr]; omega_arith))
           (by simp only [fHsLen, sState, hdr]; omega_arith)]; exact hsLen₇)
-        (by rw [wlen]; omega_arith) (by omega_arith) fun t₁₃ g₁₃ m₁₃ rd₁₃ wr₁₃ sy₁₃ c₁₃ => ?_)
+        (by rw [wlen]; omega_arith) (by omega_arith)
+        (by rw [hSel]; exact K₁₂.base.szRead v (by decide) fun hd => (argVals v hp hq hd).win) fun t₁₃ g₁₃ m₁₃ rd₁₃ wr₁₃ sy₁₃ c₁₃ => ?_)
       obtain K₁₃ := K₁₂.mem m₁₃ (g₁₃ _ (by decide)) (g₁₃ _ (by decide)) rd₁₃ wr₁₃ sy₁₃
       refine WP.ite _ c₁₃ (fun hs => stImm_end K₁₃.base.scr (o := fStatus) (v := 2)
         (by simp only [fStatus, hdr]; omega_arith) fun t₁₄ g₁₄ m₁₄ rd₁₄ wr₁₄ sy₁₄ => ?_) (fun hs => WP.block_nil ?_)
@@ -992,7 +1028,7 @@ theorem attempt_ok {g : Geo} (G : GeoOk g) {E : Env} (v : E.Valid) (hp : E.pLen 
         (pLen := g.pLen) (qLen := g.qLen)
         (by rcases G.lengths with ⟨h, h'⟩ | ⟨h, h'⟩ | ⟨h, h'⟩ <;> rw [h, h'] <;> decide)
         (by rw [e256]; exact phi) (by rw [e256]; exact qsh.2.2) (by show gv < 256 ^ g.pLen; rw [e256]; omega_arith)
-      refine WP.mono (check_ok G v hp hq K₁₂.base) fun t₉ ⟨B₉, C₉, rd₉, wr₉, sy₉, st₉⟩ => ?_
+      refine WP.mono (check_ok G v hp hq hSel K₁₂.base) fun t₉ ⟨B₉, C₉, rd₉, wr₉, sy₉, st₉⟩ => ?_
       rw [pq, ck] at st₉
       obtain K₉ : AKeep E g s t₉ := ⟨B₉, K₁₂.chg.trans (C₉.widen fun o ho => ⟨o, by
           simp only [List.mem_cons, List.not_mem_nil, or_false] at ho
@@ -1234,12 +1270,12 @@ theorem cursor_of {E : Env} (hl : E.witT.length = E.witLen) {u : Nat} (hu : u �
 
 /-- One seed: the loop exits with the search's end, or goes on to the next. -/
 theorem sBody_ok {g : Geo} (G : GeoOk g) {E : Env} (v : E.Valid) (hp : E.pLen = g.pLen) (hq : E.qLen = g.qLen)
-    {s : State} {j c : Nat} {t : State} (L : SLoop E g s j c t) :
+    {S : Sel} (hSel : S.isSome = E.dyn) (hSS : SelOk g S) {s : State} {j c : Nat} {t : State} (L : SLoop E g s j c t) :
     WP isa (seqs [.block (cmpF fSeedLeft 0),
       .ite .e (.block (stImm fStatus 3))
         (seqs [.block (Geo.avail ++ ([.alu .cmp .eax (.imm (BitVec.ofNat 32 g.qLen))] : List Instr)),
           .ite .b (.block (stImm fStatus 2))
-            (seqs [.block g.seedStart, g.attempt, .block (cmpF fStatus 0),
+            (seqs [.block g.seedStart, g.attempt S, .block (cmpF fStatus 0),
               .ite .e (.block Geo.rejected) (.block [])])]),
       .block (cmpF fStatus 0)]) t fun t' => t'.zf = some (sStep E j c).isSome ∧
       (sStep E j c = none → SKeep E g s t' ∧ SRes E g t'.mem (sOut E j c) ∧
@@ -1329,7 +1365,7 @@ theorem sBody_ok {g : Geo} (G : GeoOk g) {E : Env} (v : E.Valid) (hp : E.pLen = 
   obtain st₃ : t₃.mem.readW (off E.base fStatus) 32 = BitVec.ofNat 32 0 := by
     rw [w₃ fStatus (by simp only [fStatus, sState, hdr]; omega_using []) (.inr (by simp only [fSeed, fStatus, hdr]; omega_using []))
       (.inr (by simp only [fUsed, fStatus, hdr]; omega_using [])), L.status]
-  refine WP.seq (WP.mono (attempt_ok G v' hp hq (K₃.base.toSeed c) (k := 0)
+  refine WP.seq (WP.mono (attempt_ok G v' hp hq hSel hSS (K₃.base.toSeed c) (k := 0)
     (by simp only [Env.atSeed]; omega_using []) hS hU hcq st₃) fun t₄ ⟨AK, AR⟩ => ?_)
   obtain eR : refillAttempt g.pLen g.qLen (chunk (E.atSeed c) 0) ((E.atSeed c).witT.drop (c + E.qLen)) = sR E c := by
     simp only [chunk, Env.seedT, Env.atSeed, sR, hp, hq, Nat.zero_mul, List.drop_zero, List.take_take, Nat.min_self]
@@ -1432,17 +1468,17 @@ theorem sBody_ok {g : Geo} (G : GeoOk g) {E : Env} (v : E.Valid) (hp : E.pLen = 
 
 /-- The seeds from the cursor 0, with `state[0]` seeds left. -/
 theorem search_ok {g : Geo} (G : GeoOk g) {E : Env} (v : E.Valid) (hp : E.pLen = g.pLen) (hq : E.qLen = g.qLen)
-    {s : State} (B : Base E s)
+    {S : Sel} (hSel : S.isSome = E.dyn) (hSS : SelOk g S) {s : State} (B : Base E s)
     (hL : s.mem.readW (off E.base fSeedLeft) 32 = BitVec.ofNat 32 E.k0)
     (hC : s.mem.readW (off E.base fC) 32 = BitVec.ofNat 32 0)
     (hst : s.mem.readW (off E.base fStatus) 32 = BitVec.ofNat 32 0) :
-    WP isa g.search s fun t => SKeep E g s t ∧ SRes E g t.mem (sOut E E.k0 0) ∧
+    WP isa (g.search S) s fun t => SKeep E g s t ∧ SRes E g t.mem (sOut E E.k0 0) ∧
       cRes E (sOut E E.k0 0) = Spec.Dsa.parameterSearch E.pLen E.k0 E.witT := by
   obtain L₀ : SLoop E g s E.k0 0 s := ⟨⟨B, Env.Chg.refl _ _, rfl, rfl, rfl⟩, hL, hC, hst, Nat.zero_le _, v.k0le,
     by simp [Spec.Entropy.Result.consume], rfl⟩
   unfold Geo.search
   refine WP.loop (M := isa) (fun m t => ∃ j c, j < m ∧ SLoop E g s j c t)
-    (fun m t ⟨j, c, hm, L⟩ => WP.mono (sBody_ok G v hp hq L) fun t' ⟨z, hn, hs⟩ => ?_) (E.k0 + 1) s
+    (fun m t ⟨j, c, hm, L⟩ => WP.mono (sBody_ok G v hp hq hSel hSS L) fun t' ⟨z, hn, hs⟩ => ?_) (E.k0 + 1) s
     ⟨E.k0, 0, by omega_using [], L₀⟩
   rcases h : sStep E j c with _ | ⟨j', c'⟩
   · rw [h] at z

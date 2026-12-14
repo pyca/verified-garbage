@@ -179,7 +179,7 @@ def step (τ : T) : Instr → Option T
   | .store m r => storeStep τ m 4 (pub τ r) (regBases τ r)
   | .alu op d src =>
     if d != .esp && srcOk τ src then
-      let p := pub τ d && srcPub τ src && (!usesCarry op || τ.flags)
+      let p := pub τ d && (srcPub τ src || loadPub τ src) && (!usesCarry op || τ.flags)
       some { τ with regs := if writes op then set τ d p else τ.regs, flags := p, bases := kill τ d }
     else none
   -- The result is a function of the old value of `d`, and so are the

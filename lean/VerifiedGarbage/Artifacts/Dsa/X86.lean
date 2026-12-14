@@ -65,7 +65,8 @@ public def artifacts : List (Artifact X86.target) :=
     VG.Proof.Variants.MillerRabin.X86.variants.map fun (v : Proof.MillerRabin.X86.RoundImpl) =>
     Spec.Dsa.parameterSearchApi.artifact X86.target {
       suffix := qualifiedName "" [("sha1", v1.suffix), ("sha256", v256.suffix), ("mr", v.suffix)]
-      code := Impl.Dsa.X86.Fn.parameterSearch (geo1 v1 v) (geo256 256 v256 v) (geo256 384 v256 v)
+      code := Impl.Dsa.X86.Fn.parameterSearch (Proof.Dsa.X86.Generation.sharedName v256 v) (geo1 v1 v)
+        (geo256 256 v256 v) (geo256 384 v256 v)
       verified := Proof.Dsa.X86.Scrub.parameterSearch_scrubbed v1 v256 v
       publicOutOk := Proof.Dsa.X86.Scrub.parameterSearch_public v1 v256 v
       spSafe := Proof.Dsa.X86.Scrub.parameterSearch_spSafe v1 v256 v })
