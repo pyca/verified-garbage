@@ -121,7 +121,7 @@ theorem Verified.stackScratchWipedC {c : Prog isa}
       Frame [⟨s.sp - BitVec.ofNat 64 bytes, n * e.size⟩] s₃.mem s₄.mem ∧
       s₃.sp = s.sp - BitVec.ofNat 64 bytes ∧
       Exec isa (withStackScratchWiped bytes (scratchReg sig) words c) s
-        (t ++ wipeTrace s₃.sp words) (popState bytes s s₄) ∧
+        (t ++ wipeTraceAt s₃.sp words) (popState bytes s s₄) ∧
       abiPreserved s (popState bytes s s₄) ∧
       Frame [⟨s.sp - BitVec.ofNat 64 bytes, bytes⟩] s₄.mem (popState bytes s s₄).mem ∧
       (popState bytes s s₄).gpr .a0 = s₃.gpr .a0 := by
@@ -134,22 +134,23 @@ theorem Verified.stackScratchWipedC {c : Prog isa}
     have hsp₃ : s₃.sp = s.sp - BitVec.ofNat 64 bytes := ha.2.1.trans (narrow_sp s)
     have hwr₃ : s₃.wr = (narrow sig e n bytes s).wr := (Exec.rdwr he).2.1
     obtain ⟨u', hblk, hfr, hu', hsp', -⟩ := wipe_run ⟨s.sp - BitVec.ofNat 64 bytes, n * e.size⟩ s₃ words
-      (by rw [hwr₃, narrow_wr]; simp)
+      (by omega_using [hw, hb]) (by rw [hwr₃, narrow_wr]; simp)
       (by rw [hsp₃, toNat_sub_ofNat' hsb]; omega_using [hal, hb])
       (fun k hk' => by
         rw [hsp₃]; exact Offset.contains_base _ (by omega_using [hw, hk']) (by omega_using [hb, hw, hk']))
-    have he' := Exec.seq he (Exec.block hblk)
+    have he' := Exec.seq he hblk
     have ha' : abiPreserved (narrow sig e n bytes s) u' := by
       refine ⟨fun q hq => ?_, hsp'.trans ha.2.1, ?_⟩
-      · have h5 : q ≠ .t5 := by rintro rfl; simp [preserved] at hq
+      · have h4 : q ≠ .t4 := by rintro rfl; simp [preserved] at hq
+        have h5 : q ≠ .t5 := by rintro rfl; simp [preserved] at hq
         have h6 : q ≠ .t6 := by rintro rfl; simp [preserved] at hq
-        rw [hu' q h5 h6]
+        rw [hu' q h4 h5 h6]
         exact ha.1 q hq
-      · rw [hu' _ (by decide) (by decide)]
+      · rw [hu' _ (by decide) (by decide) (by decide)]
         exact ha.2.2
     obtain ⟨hex, habi, hm, hg⟩ := withStackScratch_runSp hk hb hsb he' ha'
     refine ⟨t, s₃, _, he, hq, hfr, hsp₃, hex, habi, hm, ?_⟩
-    rw [hg]; exact hu' _ (by decide) (by decide)
+    rw [hg]; exact hu' _ (by decide) (by decide) (by decide)
   refine ⟨fun s hs => ?_, fun s₁ s₂ t₁ t₂ s₁' s₂' h₁ h₂ hp e₁ e₂ => ?_, hsat⟩
   · obtain ⟨t, s₃, s₄, -, hq, hfr, -, hex, ha, hm, hr0⟩ := hrun s hs
     refine ⟨_, _, hex, ha, ?_⟩

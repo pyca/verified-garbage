@@ -45,7 +45,11 @@ bnez t0, 26f
 call {vg_rc2_expand_key}
 .base64 "AUWDsAsgg7uLIA=="
 26:
-.base64 "Co+BTyMw/wEjNP8BIzj/ASM8/wEjMP8DIzT/AyM4/wMjPP8DIzD/BSM0/wUjOP8FIzz/BSMw/wcjNP8HIzj/ByM8/wcjMP8JIzT/CSM4/wkjPP8JIzD/CyM0/wsjOP8LIzz/CyMw/w0jNP8NIzj/DSM8/w0jMP8PIzT/DyM4/w8jPP8PIzD/ESM0/xEjOP8RIzz/ESMw/xMjNP8TIzj/EyM8/xMjMP8VIzT/FSM4/xUjPP8VIzD/FyM0/xcjOP8XIzz/FyMw/xkjNP8ZIzj/GSM8/xkjMP8bIzT/GyM4/xsjPP8bIzD/HSM0/x0jOP8dIzz/HSMw/x8jNP8fIzj/HyM8/x8jMP8hIzT/ISM4/yEjPP8hIzD/IyM0/yMjOP8jIzz/IxMBASaBQhMBAdoKgyMwUyQjNFMkIzhTJCM8UyQTAQEmgUUBRoFGAUeBRwFIgUiBQgFDgUMBToFOAU+BTwElgoA="
+.base64 "Co+BT5MODyQ="
+27:
+.base64 "IzD/ASM0/wEjOP8BIzz/ASMw/wMjNP8DIzj/AyM8/wMTDw8E"
+bne t5, t4, 27b
+.base64 "EwEBJoFCEwEB2gqDIzBTJCM0UyQjOFMkIzxTJBMBASaBRQFGgUYBR4FHAUiBSIFCAUOBQwFOgU4BT4FPASWCgA=="
 .p2align 6
 .option pop"#,
         vg_rc2_expand_key = sym super::rc2::vg_rc2_expand_key::vg_rc2_expand_key,
