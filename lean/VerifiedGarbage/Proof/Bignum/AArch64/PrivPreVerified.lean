@@ -1,6 +1,7 @@
 module
 
 public import VerifiedGarbage.Proof.Framework.Contract
+import VerifiedGarbage.Proof.Bignum.AArch64.Called
 import VerifiedGarbage.Proof.Framework.GetElem
 import VerifiedGarbage.Proof.Framework.Lit
 public import VerifiedGarbage.Proof.Bignum.AArch64.CrtCTDefs
@@ -828,16 +829,21 @@ its entry (`by taint_decide` for a given `sl`). -/
 theorem phase_ct_of (M : Mont) {sl : Nat} {hc : VG.Taint.Hint VG.AArch64.Taint.T}
     (hT : (taint.check (Taint.ofRegs [.x0]) (.block [ldh .x0 sl]) hc).isSome = true) :
     RelCT isa (Two fun p s => p.sl = sl ∧ PhRel p s) (seqs (phase M.mm sl)) fun _ _ => True := by
-  show RelCT isa _ (seqs ([.block [ldh .x0 sl]] ++ (r2X M.mm ++
-    [.block [ldh .x5 sLink, Impl.Rsa.AArch64.Crt.ldw .x17 .x5 Crt.sD, Impl.Rsa.AArch64.Crt.ldw .x15 .x5 Public.sMask,
-        ldh .x12 sW, ldh .x16 (sArr Public.aY)], maskCopy,
-      .block [ldh .x5 sLink, Impl.Rsa.AArch64.Crt.stw .x17 .x5 Crt.sD, leave]]))) _
-  refine RelCT.seqs_append (by simp) (by simp [r2X, Impl.Rsa.AArch64.Crt.redc]) (RelCT.seq (two_piece (Ψ := PA) [.x0]
-    (pins_x0B (fun p : PhPub => p.B) fun _ _ ⟨_, _, _, _, _, hg, _⟩ => hg.x0) hT
-    fun p s ⟨hsl, h⟩ => hsl ▸ phEnter_ok h) ?_)
-  refine RelCT.seqs_append (by simp [r2X, Impl.Rsa.AArch64.Crt.redc]) (by simp) (RelCT.seq (ph_r2_ct M) ?_)
+  unfold phase phaseCall
   simp only [seqs]
-  exact RelCT.seq ph_load_ct ph_copyOut_ct
+  refine RelCT.seq (two_piece (Ψ := PA) [.x0]
+    (pins_x0B (fun p : PhPub => p.B) fun _ _ ⟨_, _, _, _, _, hg, _⟩ => hg.x0) hT
+    fun p s ⟨hsl, h⟩ => hsl ▸ phEnter_ok h) (two_opaque (fun a s u e h => ?_) ?_)
+  · obtain ⟨mx, X, hc, hx, h1, h2, h3, h4, h5, h6, h7, h8, h9, h10, h11, h12⟩ := h
+    have hm := e.2
+    exact ⟨mx, X, ⟨hc.scr.congr e.1.wr, (e.1.gpr .x0 (by decide)).trans hc.x0, hm ▸ hc.hdr, hm ▸ hc.link,
+        hm ▸ hc.nw, hm ▸ hc.narr, hc.lo, hc.hi⟩,
+      ⟨by rw [hm]; exact hx.n, by rw [hm]; exact hx.inv, by rw [hm]; exact hx.one⟩, h1, h2, h3, h4, h5, h6,
+      by rw [hm]; exact h7, h8, h9, h10, fun i hi => by rw [e.1.wr]; exact h11 i hi, h12⟩
+  · unfold phaseBody
+    refine RelCT.seqs_append (by simp [r2X, Impl.Rsa.AArch64.Crt.redc]) (by simp) (RelCT.seq (ph_r2_ct M) ?_)
+    simp only [seqs]
+    exact RelCT.seq ph_load_ct ph_copyOut_ct
 
 theorem phaseP_ct (M : Mont) :
     RelCT isa (Two fun p s => p.sl = sWsP ∧ PhRel p s) (seqs (phase M.mm sWsP)) fun _ _ => True :=
