@@ -11,12 +11,10 @@ namespace VG.Impl.Ecdsa.Arm
 open VG.Arm
 
 /-- brainpoolP320r1 as the code has it, its field multiplications by
-`vg_brainpoolp320r1_mul_mod_<p|n>_umaal` if `u`. Its window doublings stay
-inline (`dblLoop` off), unlike the other curves of `vg_<curve>_mul`'s loop
-over pairs of doublings. -/
+`vg_brainpoolp320r1_mul_mod_<p|n>_umaal` if `u`. -/
 def brainpoolp320r1With (u : Bool) : Cfg :=
   ⟨5, Spec.BrainpoolP320r1.curve, Impl.Weierstrass.Mont.brainpoolp320r1p, Impl.Weierstrass.Mont.brainpoolp320r1n,
-    some Impl.Weierstrass.Mul.brainpoolp320r1, u, "VG_BRAINPOOLP320R1_FRAME_CONSTS", false⟩
+    some Impl.Weierstrass.Mul.brainpoolp320r1, u, "VG_BRAINPOOLP320R1_FRAME_CONSTS", true⟩
 
 /-- brainpoolP320r1 as the code has it. -/
 def brainpoolp320r1 : Cfg := brainpoolp320r1With false
