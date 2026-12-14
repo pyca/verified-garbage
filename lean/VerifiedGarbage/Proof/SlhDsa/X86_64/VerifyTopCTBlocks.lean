@@ -89,7 +89,7 @@ theorem pushed_agree {L : VL} (hL : L.Ok) {g₁ g₂ : Reg → BitVec 64} {m₁ 
   have hba : ∀ {g m₀} {s : State}, Pushed L g m₀ s → ∀ k, X86_64.Taint.byteAddr s 0 k = L.SP + BitVec.ofNat 64 k :=
     fun hs k => by simp only [Taint.byteAddr, X86_64.Taint.region, hs.wr, List.getD_cons_zero]
   refine ⟨⟨fun r h => ?_, fun hf => by cases hf⟩, fun _ => by rw [ha.wr, hb.wr], wf ha, wf hb,
-    fun q hq => ?_, fun q hq k hk₁ hk₂ => ?_, X86_64.Taint.noLo, X86_64.Taint.noXr⟩
+    fun q hq => ?_, fun q hq k hk₁ hk₂ => ?_, X86_64.Taint.noLo, X86_64.Taint.noXr, X86_64.Taint.noKr⟩
   · rcases List.mem_cons.mp (RegSet.mem_ofList.mp h) with rfl | h
     · rw [ha.rsp, hb.rsp]
     · simp at h

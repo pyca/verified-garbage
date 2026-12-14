@@ -92,7 +92,7 @@ theorem agree₀ {s₁ s₂ : State} (h₁ : Thash4Pre n stk s₁) (h₂ : Thash
     (hpub : (thash4Contract n stk).pub s₁ s₂) : X86_64.Taint.Agree τ₀ s₁ s₂ := by
   obtain ⟨p1, p2, p3, p4, p5, p6⟩ := hpub
   refine ⟨⟨fun r hr => ?_, fun h => by cases h⟩, fun _ => ?_, wf₀ h₁, wf₀ h₂, ?_, ?_,
-    X86_64.Taint.noLo, X86_64.Taint.noXr⟩
+    X86_64.Taint.noLo, X86_64.Taint.noXr, X86_64.Taint.noKr⟩
   · simp only [τ₀, RegSet.mem_ofList, List.mem_cons, List.not_mem_nil, or_false] at hr
     rcases hr with rfl | rfl | rfl | rfl | rfl | rfl <;> with_reducible assumption
   · rw [h₁.wr, h₂.wr, p1, p2, p5]
