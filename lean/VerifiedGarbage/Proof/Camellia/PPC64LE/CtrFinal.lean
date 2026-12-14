@@ -187,11 +187,11 @@ theorem ctrFramed_ok : ∀ s, ctrF.pre s → ∃ t s', Exec isa ctrFramed s t s'
 /-- `vg_camellia_ctr` as emitted: its clearing keeps `ctrF`, whose
 postcondition reads only memory. -/
 theorem ctr_ok : ∀ s, ctrF.pre s → ∃ t s', Exec isa ctrFn s t s' ∧ abiPreserved s s' ∧ ctrF.post s s' :=
-  Scrub.scrubAll_ok ⟨by decide, by decide, by decide⟩ ctrFramed_ok fun _ _ _ h hm => by
+  Scrub.scrubAll_ok ⟨by decide, by decide, by decide, by decide⟩ ctrFramed_ok fun _ _ _ h hm => by
     simp only [ctrF, hm] at h ⊢; exact h
 
 theorem ctr_ct : ConstantTime isa ctrF.pre ctrF.pub ctrFn :=
-  Scrub.scrubAll_ct ⟨by decide, by decide, by decide⟩ (ctrFramed_sk.of_implies ctrF_implies).2.1
+  Scrub.scrubAll_ct ⟨by decide, by decide, by decide, by decide⟩ (ctrFramed_sk.of_implies ctrF_implies).2.1
 
 /-! ## The contract -/
 

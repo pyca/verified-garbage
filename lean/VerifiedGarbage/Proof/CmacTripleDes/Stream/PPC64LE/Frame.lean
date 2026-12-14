@@ -264,7 +264,7 @@ private theorem expandKeyFn_correct : ∀ s, Proof.TripleDes.PPC64LE.Key.contrac
     Exec isa Impl.TripleDes.PPC64LE.Fn.expandKey s t s' ∧ abiPreserved s s' ∧
       Proof.TripleDes.PPC64LE.Key.contract.post s s' := by
   unfold Impl.TripleDes.PPC64LE.Fn.expandKey
-  exact Scrub.scrubAll_ok ⟨by decide, by decide, by decide⟩ Proof.TripleDes.PPC64LE.Key.correct
+  exact Scrub.scrubAll_ok ⟨by decide, by decide, by decide, by decide⟩ Proof.TripleDes.PPC64LE.Key.correct
     fun _ _ _ h hm => by simp only [Proof.TripleDes.PPC64LE.Key.contract, hm] at h ⊢; exact h
 
 private theorem expandKeyFn_noFrames : Impl.TripleDes.PPC64LE.Fn.expandKey.noFrames = true := by lit_decide
