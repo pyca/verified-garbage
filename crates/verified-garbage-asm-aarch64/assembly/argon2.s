@@ -389,6 +389,8 @@ vg_argon2:
 	add x0, x0, x12
 	add x15, x0, #0
 	movz x8, #0, lsl #0
+	movz x9, #8, lsl #0
+215:
 	str x8, [x0, #0]
 	str x8, [x0, #8]
 	str x8, [x0, #16]
@@ -405,123 +407,17 @@ vg_argon2:
 	str x8, [x0, #104]
 	str x8, [x0, #112]
 	str x8, [x0, #120]
-	str x8, [x0, #128]
-	str x8, [x0, #136]
-	str x8, [x0, #144]
-	str x8, [x0, #152]
-	str x8, [x0, #160]
-	str x8, [x0, #168]
-	str x8, [x0, #176]
-	str x8, [x0, #184]
-	str x8, [x0, #192]
-	str x8, [x0, #200]
-	str x8, [x0, #208]
-	str x8, [x0, #216]
-	str x8, [x0, #224]
-	str x8, [x0, #232]
-	str x8, [x0, #240]
-	str x8, [x0, #248]
-	str x8, [x0, #256]
-	str x8, [x0, #264]
-	str x8, [x0, #272]
-	str x8, [x0, #280]
-	str x8, [x0, #288]
-	str x8, [x0, #296]
-	str x8, [x0, #304]
-	str x8, [x0, #312]
-	str x8, [x0, #320]
-	str x8, [x0, #328]
-	str x8, [x0, #336]
-	str x8, [x0, #344]
-	str x8, [x0, #352]
-	str x8, [x0, #360]
-	str x8, [x0, #368]
-	str x8, [x0, #376]
-	str x8, [x0, #384]
-	str x8, [x0, #392]
-	str x8, [x0, #400]
-	str x8, [x0, #408]
-	str x8, [x0, #416]
-	str x8, [x0, #424]
-	str x8, [x0, #432]
-	str x8, [x0, #440]
-	str x8, [x0, #448]
-	str x8, [x0, #456]
-	str x8, [x0, #464]
-	str x8, [x0, #472]
-	str x8, [x0, #480]
-	str x8, [x0, #488]
-	str x8, [x0, #496]
-	str x8, [x0, #504]
-	str x8, [x0, #512]
-	str x8, [x0, #520]
-	str x8, [x0, #528]
-	str x8, [x0, #536]
-	str x8, [x0, #544]
-	str x8, [x0, #552]
-	str x8, [x0, #560]
-	str x8, [x0, #568]
-	str x8, [x0, #576]
-	str x8, [x0, #584]
-	str x8, [x0, #592]
-	str x8, [x0, #600]
-	str x8, [x0, #608]
-	str x8, [x0, #616]
-	str x8, [x0, #624]
-	str x8, [x0, #632]
-	str x8, [x0, #640]
-	str x8, [x0, #648]
-	str x8, [x0, #656]
-	str x8, [x0, #664]
-	str x8, [x0, #672]
-	str x8, [x0, #680]
-	str x8, [x0, #688]
-	str x8, [x0, #696]
-	str x8, [x0, #704]
-	str x8, [x0, #712]
-	str x8, [x0, #720]
-	str x8, [x0, #728]
-	str x8, [x0, #736]
-	str x8, [x0, #744]
-	str x8, [x0, #752]
-	str x8, [x0, #760]
-	str x8, [x0, #768]
-	str x8, [x0, #776]
-	str x8, [x0, #784]
-	str x8, [x0, #792]
-	str x8, [x0, #800]
-	str x8, [x0, #808]
-	str x8, [x0, #816]
-	str x8, [x0, #824]
-	str x8, [x0, #832]
-	str x8, [x0, #840]
-	str x8, [x0, #848]
-	str x8, [x0, #856]
-	str x8, [x0, #864]
-	str x8, [x0, #872]
-	str x8, [x0, #880]
-	str x8, [x0, #888]
-	str x8, [x0, #896]
-	str x8, [x0, #904]
-	str x8, [x0, #912]
-	str x8, [x0, #920]
-	str x8, [x0, #928]
-	str x8, [x0, #936]
-	str x8, [x0, #944]
-	str x8, [x0, #952]
-	str x8, [x0, #960]
-	str x8, [x0, #968]
-	str x8, [x0, #976]
-	str x8, [x0, #984]
-	str x8, [x0, #992]
-	str x8, [x0, #1000]
-	str x8, [x0, #1008]
-	str x8, [x0, #1016]
+	add x0, x0, #128
+	sub x9, x9, #1
+	cbnz x9, 215b
+	sub x0, x0, #1024
 	ldr x0, [x19, #248]
 	movz x12, #7168, lsl #0
 	add x0, x0, x12
 	add x15, x0, #0
 	movz x8, #0, lsl #0
+	movz x9, #8, lsl #0
+216:
 	str x8, [x0, #0]
 	str x8, [x0, #8]
 	str x8, [x0, #16]
@@ -538,118 +434,10 @@ vg_argon2:
 	str x8, [x0, #104]
 	str x8, [x0, #112]
 	str x8, [x0, #120]
-	str x8, [x0, #128]
-	str x8, [x0, #136]
-	str x8, [x0, #144]
-	str x8, [x0, #152]
-	str x8, [x0, #160]
-	str x8, [x0, #168]
-	str x8, [x0, #176]
-	str x8, [x0, #184]
-	str x8, [x0, #192]
-	str x8, [x0, #200]
-	str x8, [x0, #208]
-	str x8, [x0, #216]
-	str x8, [x0, #224]
-	str x8, [x0, #232]
-	str x8, [x0, #240]
-	str x8, [x0, #248]
-	str x8, [x0, #256]
-	str x8, [x0, #264]
-	str x8, [x0, #272]
-	str x8, [x0, #280]
-	str x8, [x0, #288]
-	str x8, [x0, #296]
-	str x8, [x0, #304]
-	str x8, [x0, #312]
-	str x8, [x0, #320]
-	str x8, [x0, #328]
-	str x8, [x0, #336]
-	str x8, [x0, #344]
-	str x8, [x0, #352]
-	str x8, [x0, #360]
-	str x8, [x0, #368]
-	str x8, [x0, #376]
-	str x8, [x0, #384]
-	str x8, [x0, #392]
-	str x8, [x0, #400]
-	str x8, [x0, #408]
-	str x8, [x0, #416]
-	str x8, [x0, #424]
-	str x8, [x0, #432]
-	str x8, [x0, #440]
-	str x8, [x0, #448]
-	str x8, [x0, #456]
-	str x8, [x0, #464]
-	str x8, [x0, #472]
-	str x8, [x0, #480]
-	str x8, [x0, #488]
-	str x8, [x0, #496]
-	str x8, [x0, #504]
-	str x8, [x0, #512]
-	str x8, [x0, #520]
-	str x8, [x0, #528]
-	str x8, [x0, #536]
-	str x8, [x0, #544]
-	str x8, [x0, #552]
-	str x8, [x0, #560]
-	str x8, [x0, #568]
-	str x8, [x0, #576]
-	str x8, [x0, #584]
-	str x8, [x0, #592]
-	str x8, [x0, #600]
-	str x8, [x0, #608]
-	str x8, [x0, #616]
-	str x8, [x0, #624]
-	str x8, [x0, #632]
-	str x8, [x0, #640]
-	str x8, [x0, #648]
-	str x8, [x0, #656]
-	str x8, [x0, #664]
-	str x8, [x0, #672]
-	str x8, [x0, #680]
-	str x8, [x0, #688]
-	str x8, [x0, #696]
-	str x8, [x0, #704]
-	str x8, [x0, #712]
-	str x8, [x0, #720]
-	str x8, [x0, #728]
-	str x8, [x0, #736]
-	str x8, [x0, #744]
-	str x8, [x0, #752]
-	str x8, [x0, #760]
-	str x8, [x0, #768]
-	str x8, [x0, #776]
-	str x8, [x0, #784]
-	str x8, [x0, #792]
-	str x8, [x0, #800]
-	str x8, [x0, #808]
-	str x8, [x0, #816]
-	str x8, [x0, #824]
-	str x8, [x0, #832]
-	str x8, [x0, #840]
-	str x8, [x0, #848]
-	str x8, [x0, #856]
-	str x8, [x0, #864]
-	str x8, [x0, #872]
-	str x8, [x0, #880]
-	str x8, [x0, #888]
-	str x8, [x0, #896]
-	str x8, [x0, #904]
-	str x8, [x0, #912]
-	str x8, [x0, #920]
-	str x8, [x0, #928]
-	str x8, [x0, #936]
-	str x8, [x0, #944]
-	str x8, [x0, #952]
-	str x8, [x0, #960]
-	str x8, [x0, #968]
-	str x8, [x0, #976]
-	str x8, [x0, #984]
-	str x8, [x0, #992]
-	str x8, [x0, #1000]
-	str x8, [x0, #1008]
-	str x8, [x0, #1016]
+	add x0, x0, #128
+	sub x9, x9, #1
+	cbnz x9, 216b
+	sub x0, x0, #1024
 	ldr x0, [x19, #248]
 	movz x12, #5120, lsl #0
 	add x0, x0, x12
@@ -725,12 +513,12 @@ vg_argon2:
 	movz x13, #0, lsl #0
 	subs x15, x3, x13
 	lsr x14, x15, #63
-	cbz x15, 215f
+	cbz x15, 217f
 	add x0, x3, #0
-	b 216f
-215:
+	b 218f
+217:
 	add x0, x20, #0
-216:
+218:
 	movz x12, #1, lsl #0
 	subs x0, x0, x12
 	add x15, x0, #0
@@ -902,17 +690,17 @@ vg_argon2:
 	add x8, x5, #0
 	orr x8, x8, x22
 	add x15, x8, #0
-	cbz x15, 217f
-	b 218f
-217:
+	cbz x15, 219f
+	b 220f
+219:
 	add x4, x24, #0
-218:
+220:
 	add x0, x4, #0
 	add x1, x24, #0
 	movz x13, #0, lsl #0
 	subs x15, x5, x13
 	lsr x14, x15, #63
-	cbz x15, 219f
+	cbz x15, 221f
 	add x8, x22, #0
 	add x8, x8, #1
 	add x15, x8, #0
@@ -922,19 +710,19 @@ vg_argon2:
 	movz x13, #3, lsl #0
 	subs x15, x22, x13
 	lsr x14, x15, #63
-	cbz x15, 221f
+	cbz x15, 223f
+	b 224f
+223:
+	movz x6, #0, lsl #0
+224:
 	b 222f
 221:
 	movz x6, #0, lsl #0
 222:
-	b 220f
-219:
-	movz x6, #0, lsl #0
-220:
 	movz x13, #0, lsl #0
 	subs x15, x5, x13
 	lsr x14, x15, #63
-	cbz x15, 223f
+	cbz x15, 225f
 	add x8, x20, #0
 	subs x8, x8, x21
 	add x15, x8, #0
@@ -945,8 +733,8 @@ vg_argon2:
 	movz x12, #1, lsl #0
 	subs x2, x2, x12
 	add x15, x2, #0
-	b 224f
-223:
+	b 226f
+225:
 	add x8, x21, #0
 	umulh x2, x8, x22
 	mul x8, x8, x22
@@ -957,7 +745,7 @@ vg_argon2:
 	movz x12, #1, lsl #0
 	subs x2, x2, x12
 	add x15, x2, #0
-224:
+226:
 	add x4, x23, #0
 	movz x12, #1, lsl #0
 	subs x4, x4, x12
@@ -1026,12 +814,12 @@ vg_argon2:
 	movz x13, #0, lsl #0
 	subs x15, x3, x13
 	lsr x14, x15, #63
-	cbz x15, 225f
+	cbz x15, 227f
 	add x0, x3, #0
-	b 226f
-225:
+	b 228f
+227:
 	add x0, x20, #0
-226:
+228:
 	movz x12, #1, lsl #0
 	subs x0, x0, x12
 	add x15, x0, #0
@@ -1138,7 +926,7 @@ vg_argon2:
 	movz x13, #0, lsl #0
 	subs x15, x5, x13
 	lsr x14, x15, #63
-	cbz x15, 227f
+	cbz x15, 229f
 	ldr q0, [x1, #0]
 	ldr q1, [x0, #0]
 	eor v0.16b, v0.16b, v1.16b
@@ -1395,8 +1183,8 @@ vg_argon2:
 	ldr q1, [x0, #1008]
 	eor v0.16b, v0.16b, v1.16b
 	str q0, [x0, #1008]
-	b 228f
-227:
+	b 230f
+229:
 	ldr q0, [x1, #0]
 	str q0, [x0, #0]
 	ldr q0, [x1, #16]
@@ -1525,7 +1313,7 @@ vg_argon2:
 	str q0, [x0, #992]
 	ldr q0, [x1, #1008]
 	str q0, [x0, #1008]
-228:
+230:
 	add x23, x23, #1
 	add x15, x23, #0
 	subs x15, x23, x21
@@ -1556,7 +1344,7 @@ vg_argon2:
 	movz x24, #0, lsl #0
 	movz x8, #0, lsl #0
 	movz x9, #8, lsl #0
-229:
+231:
 	str x8, [x0, #0]
 	str x8, [x0, #8]
 	str x8, [x0, #16]
@@ -1575,9 +1363,9 @@ vg_argon2:
 	str x8, [x0, #120]
 	add x0, x0, #128
 	sub x9, x9, #1
-	cbnz x9, 229b
+	cbnz x9, 231b
 	sub x0, x0, #1024
-230:
+232:
 	ldr x4, [x19, #232]
 	add x8, x24, #0
 	add x3, x20, #0
@@ -1613,7 +1401,7 @@ vg_argon2:
 	add x1, x8, #0
 	add x0, x4, #0
 	movz x14, #16, lsl #0
-231:
+233:
 	ldr x8, [x1, #0]
 	ldr x13, [x0, #0]
 	eor x8, x8, x13
@@ -1649,7 +1437,7 @@ vg_argon2:
 	add x0, x0, #64
 	add x1, x1, #64
 	sub x14, x14, #1
-	cbnz x14, 231b
+	cbnz x14, 233b
 	sub x0, x0, #1024
 	sub x1, x1, #1024
 	add x24, x24, #1
@@ -1657,7 +1445,7 @@ vg_argon2:
 	ldr x13, [x19, #184]
 	subs x15, x24, x13
 	lsr x14, x15, #63
-	cbnz x14, 230b
+	cbnz x14, 232b
 	ldr x0, [x19, #232]
 	movz x1, #1024, lsl #0
 	ldr x2, [x19, #256]
@@ -1680,14 +1468,14 @@ vg_argon2:
 	movi v31.2d, #0
 	add x9, sp, #0
 	movz x10, #6, lsl #0
-232:
+234:
 	str q31, [x9, #0]
 	str q31, [x9, #16]
 	str q31, [x9, #32]
 	str q31, [x9, #48]
 	add x9, x9, #64
 	sub x10, x10, #1
-	cbnz x10, 232b
+	cbnz x10, 234b
 	str q31, [x9, #0]
 	add sp, sp, #400
 	ret

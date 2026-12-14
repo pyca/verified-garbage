@@ -15,15 +15,8 @@ open VG.Impl.Argon2.AArch64.Instructions
 
 def setup : List Instr := [load .x0 .x19 232, imm .x24 0].flatten
 
-def clearSetup : List Instr := [.movz .x .x8 0 0, .movz .x .x9 8 0]
-
-def clearAdvance : List Instr := [.addImm .x .x0 .x0 128, .subImm .x .x9 .x9 1]
-
-def clearBody : Prog isa := .seq (.block (ClearBlock.words 16)) (.block clearAdvance)
-
-def clear : Prog isa :=
-  .seq (.block clearSetup)
-    (.seq (.loop clearBody (.nonzero .x .x9)) (.block [.subImm .x .x0 .x0 1024]))
+/-- The accumulator cleared, as an address-generation block is (`ClearBlock.code`). -/
+def clear : Prog isa := ClearBlock.code
 
 def code : Prog isa := .seq (.block setup) clear
 
