@@ -37,7 +37,8 @@ loop computes each `NTT(y[j])` (or `NTT(u'[j])`) to an accumulator at
 `scratch + 1024 + 512 j` (`nttTermY`, with the next accumulator in `r9`);
 then each output, from a row of products of those accumulators with the
 polynomials of a column of `Â`, of `t̂` or of `ŝ` (`rowEY`), stored as an
-accumulator in the output, and `NTT⁻¹` of it in place (`rowInvY`).
+accumulator in the output, and `NTT⁻¹` of it in place (`rowInvY`;
+`encryptMulYg` runs `u` and `v` in one loop, `rowAllYg`).
 
 Every address and branch depends only on the pointers.
 -/
@@ -263,35 +264,41 @@ def rowInvYg (fs : List Instr) (row : Prog isa) : Prog isa :=
 /-- `rowInvYg` of the polynomials of `u32`s from `f`, `o` bytes apart. -/
 def rowInvY (fs : List Instr) (o k : Nat) : Prog isa := rowInvYg fs (rowEY o k)
 
-/-- Row `i < k` of `encrypt_mul` with the row of products `row`: `u[i]` (at
-`rbp`) from column `i` of `Â` (at `r12`, whose columns are `sa` bytes
-apart); then the next `i`. -/
-def rowAYg (row : Prog isa) (sa : BitVec 32) : Prog isa :=
-  .seq (rowInvYg [.mov .rsi (.reg .r12)] row)
-    (.block [.alu .add .rbp (.imm 1024), .alu .add .r12 (.imm sa), .alu .sub .r14 (.imm 1)])
+/-- Row `i ≤ k` of `encrypt_mul` (`r14 = k + 1 - i`): for `i < k`, `u[i]` (at
+`rbp`) from column `i` of `Â` (at `r12`, whose columns are `sa` bytes apart),
+its products by `rowA`; for `i = k` (`r14 = 1`), `v` from `t̂` (at `r15`), its
+products by `rowT`; then the one `NTT⁻¹` of both, and the next `i`. -/
+def rowAllYg (rowA rowT : Prog isa) (sa : BitVec 32) : Prog isa :=
+  .seq (.block [.alu .cmp .r14 (.imm 1)])
+    (.seq (.ite .e
+        (.seq (.block ([.mov .rdi (.reg .rbp)] ++ [.mov .rsi (.reg .r15)] ++ [.mov .rdx (.reg .rbx),
+          .alu .add .rdx (.imm 1024), .mov .rcx (.reg .rbx)])) rowT)
+        (.seq (.block ([.mov .rdi (.reg .rbp)] ++ [.mov .rsi (.reg .r12)] ++ [.mov .rdx (.reg .rbx),
+          .alu .add .rdx (.imm 1024), .mov .rcx (.reg .rbx)])) rowA))
+      (.seq (.seq (.block [.mov .rdi (.reg .rbp), .mov .rsi (.reg .rbx)]) nttInvAccY)
+        (.block [.alu .add .rbp (.imm 1024), .alu .add .r12 (.imm sa), .alu .sub .r14 (.imm 1)])))
 
-/-- `rowAYg` of `Â` as `u16`s. -/
-def rowAY16 (k : Nat) : Prog isa := rowAYg (rowEY16 (512 * k) k) 512
+/-- `rowAllYg` of `Â` as `u16`s and `t̂` as `u32`s. -/
+def rowAllY16 (k : Nat) : Prog isa := rowAllYg (rowEY16 (512 * k) k) (rowEY 1024 k) 512
 
 end KpkeMul
 
 open KpkeMul in
 /-- `encrypt_mul` with AVX2, with the `NTT`s of `y` computed by `term` and the
-rows of `Â` by `rowA`: `ŷ[j] = NTT(y[j])` to the accumulators at
+rows by `row`: `ŷ[j] = NTT(y[j])` to the accumulators at
 `scratch + 1024 + 512 j`, then each `u[i]`, and `v`, from them in one row of
-products and `NTT⁻¹`. -/
-def encryptMulYg (term rowA : Prog isa) (k : Nat) : Prog isa :=
+products and `NTT⁻¹` (`row`, run `k + 1` times). -/
+def encryptMulYg (term row : Prog isa) (k : Nat) : Prog isa :=
   .seq (.block (saveE ++ [.mov .rbx (.reg .r8), .mov .rbp (.reg .rdi), .mov .r12 (.reg .rsi), .mov .r13 (.reg .rcx),
       .mov .r15 (.reg .rdx), .mov32 .r14 (.imm (BitVec.ofNat 32 k))]))
     (.seq (.seq (.block startY) (.seq (.loop term .ne)
-      (.seq (.block [.mov32 .r14 (.imm (BitVec.ofNat 32 k))]) (.seq (.loop rowA .ne)
-        (rowInvY [.mov .rsi (.reg .r15)] 1024 k)))))
+      (.seq (.block [.mov32 .r14 (.imm (BitVec.ofNat 32 (k + 1)))]) (.loop row .ne))))
     (.block restore))
 
 open KpkeMul in
 /-- `encryptMulYg` reading `Â` as `k²` polynomials of `u16`s (`rowEY16`) and
 `y` as `k` of `u16`s (`nttTermY16`). -/
-def encryptMul16Y (k : Nat) : Prog isa := encryptMulYg nttTermY16 (rowAY16 k) k
+def encryptMul16Y (k : Nat) : Prog isa := encryptMulYg nttTermY16 (rowAllY16 k) k
 
 open KpkeMul in
 /-- `vg_mlkem*_keygen_mul` of rank `k`, with the code of `B`, the `NTT`s of

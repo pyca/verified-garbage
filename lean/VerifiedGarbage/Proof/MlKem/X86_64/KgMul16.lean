@@ -21,9 +21,10 @@ section
 `encryptMulYg` (`Impl/MlKem/X86_64/KpkeMul.lean`), as `encryptMul16Y k`
 inlines it in `vg_mlkem*_kpke_encrypt`, computes each
 `ŷ[j] = NTT(y[j])` to the accumulator at `scratch + 1024 + 512 j` (as
-`Kpke16.dmInnerY` does, `NInv`); then each `u[i]`, from column `i` of `Â`, and
-`v`, from `t̂`, in one row of products to an accumulator at `u[i]` and
-`NTT⁻¹` of it (`row_ok`, `RInv`). The prologue and epilogue are
+`Kpke16.dmInnerY` does, `NInv`); then, in one loop of `k + 1` rows
+(`rowAll16_ok`, `RInv`), each `u[i]`, from column `i` of `Â`, and `v`, from
+`t̂` (the last row, `r14 = 1`), in one row of products to an accumulator at
+`u[i]`, and the one `NTT⁻¹` of both (`row_ok`). The prologue and epilogue are
 `encryptMul`'s (`EncMul.lean`).
 -/
 
@@ -53,7 +54,12 @@ structure NInv (k : Nat) (s₀ : State) (Y : List Poly) (sy j : Nat) (s : State)
   tab : TabY s.mem (cP s₀)
   acc : ∀ i < j, Acc16 s.mem (yA (cP s₀) i) Y[i]!
 
-/-- After the first `i` rows, of the columns `aCol` of `Â` and `ŷ = Y`. -/
+/-- Sum `i` of `encrypt_mul`: of column `i` of `Â` for `i < k`, of `t̂` for `k`, with `ŷ = Y`. -/
+abbrev accF (Y : List Poly) (aCol : Nat → List Poly) (k : Nat) (s₀ : State) (i : Nat) : Poly :=
+  if i < k then dot (aCol i) Y else dot (tv k s₀) Y
+
+/-- After the first `i` rows (`u[i]` for `i < k`, `v` for `k`), of the columns `aCol` of `Â`, `t̂` and
+`ŷ = Y`. -/
 structure RInv (k : Nat) (s₀ : State) (Y : List Poly) (aCol : Nat → List Poly) (sa i : Nat) (s : State) : Prop
     extends Base k s₀ s where
   rbp : s.gpr .rbp = uP s₀ + BitVec.ofNat 64 (1024 * i)
@@ -61,7 +67,7 @@ structure RInv (k : Nat) (s₀ : State) (Y : List Poly) (aCol : Nat → List Pol
   r15 : s.gpr .r15 = tP s₀
   tab : TabY s.mem (cP s₀)
   acc : ∀ j < k, Acc16 s.mem (yA (cP s₀) j) Y[j]!
-  done : ∀ i' < i, PolyIs s.mem (uP s₀ + BitVec.ofNat 64 (1024 * i')) (nttInv (dot (aCol i') Y))
+  done : ∀ i' < i, PolyIs s.mem (uP s₀ + BitVec.ofNat 64 (1024 * i')) (nttInv (accF Y aCol k s₀ i'))
 
 theorem hi_dis_yA {C : Addr} {j : Nat} (hj : j < 4) : (hiR C).Disjoint (sR (yA C j)) := by
   rw [yA_eq]; exact Offset.disjoint C (.inr (by omega_arith)) (by omega_arith) (by omega_arith)
@@ -169,10 +175,6 @@ theorem row_ok {o : Nat} (FR : FRep o) {R : Reg} (hRr : R ≠ .rdi) {fs Y : List
   rw [← dotP_full hfl hYl]
   exact hpost4 _ hA3
 
-/-- Sum `i` of `encrypt_mul`: of column `i` of `Â` for `i < k`, of `t̂` for `k`, with `ŷ = Y`. -/
-abbrev accF (Y : List Poly) (aCol : Nat → List Poly) (k : Nat) (s₀ : State) (i : Nat) : Poly :=
-  if i < k then dot (aCol i) Y else dot (tv k s₀) Y
-
 omit hp hk in
 theorem mmtv_length (k : Nat) (M : List (List Poly)) (v : List Poly) :
     ((mulMatTVec k M v).map nttInv).length = k := by
@@ -183,26 +185,20 @@ theorem mmtv_getD (M : List (List Poly)) (v : List Poly) {k i : Nat} (hi : i < k
     ((mulMatTVec k M v).map nttInv).getD i zero = nttInv (dot (M.map fun row => row.getD i zero) v) := by
   simp [mulMatTVec, List.getD_eq_getElem?_getD, List.getElem?_map, List.getElem?_range hi]
 
-/-- The code inside the MXCSR region, with the `NTT`s of `y` computed by
-`term` and the rows of `Â` by `rowA`. -/
-abbrev innerYg (term rowA : Prog isa) (k : Nat) : Prog isa :=
-  .seq (.block KpkeMul.startY) (.seq (.loop term .ne)
-    (.seq (.block [.mov32 .r14 (.imm (BitVec.ofNat 32 k))]) (.seq (.loop rowA .ne)
-      (KpkeMul.rowInvY [.mov .rsi (.reg .r15)] 1024 k))))
-
-/-- `encryptMulYg term rowA k`, given that `term` computes the `NTT`s of `y`
-(`sy` bytes apart) and `rowA` the rows of `Â` (its columns `aCol`, `sa`
-bytes apart). -/
-theorem wp_allg (hk3 : k = 3 ∨ k = 4) {term rowA : Prog isa} {sy : Nat} {aCol : Nat → List Poly} {sa : Nat}
+/-- `encryptMulYg term row k`, given that `term` computes the `NTT`s of `y`
+(`sy` bytes apart) and `row` the rows of `Â` (its columns `aCol`, `sa`
+bytes apart) and then of `t̂`. -/
+theorem wp_allg (hk3 : k = 3 ∨ k = 4) {term row : Prog isa} {sy : Nat} {aCol : Nat → List Poly} {sa : Nat}
     (hYl : (yVec s₀.mem (yP s₀)).length = k)
     (hterm : ∀ j < k, ∀ s, NInv k s₀ ((yVec s₀.mem (yP s₀)).map ntt) sy j s → WP isa term s fun s' =>
       NInv k s₀ ((yVec s₀.mem (yP s₀)).map ntt) sy (j + 1) s' ∧ s'.gpr .r14 = s.gpr .r14 - 1 ∧
         s'.zf = some (s.gpr .r14 - 1 == 0))
     (hcol : ∀ i < k, aCol i = (aMat s₀.mem (aP s₀)).map fun row => row.getD i zero)
-    (hrowA : ∀ i < k, ∀ s, RInv k s₀ ((yVec s₀.mem (yP s₀)).map ntt) aCol sa i s → WP isa rowA s fun s' =>
+    (hrow : ∀ i < k + 1, ∀ s, RInv k s₀ ((yVec s₀.mem (yP s₀)).map ntt) aCol sa i s →
+      s.gpr .r14 = BitVec.ofNat 64 (k + 1 - i) → WP isa row s fun s' =>
       RInv k s₀ ((yVec s₀.mem (yP s₀)).map ntt) aCol sa (i + 1) s' ∧
       s'.gpr .r14 = s.gpr .r14 - 1 ∧ s'.zf = some (s.gpr .r14 - 1 == 0)) :
-    WP isa (encryptMulYg term rowA k) s₀ fun s' => gprPreserved s₀ s' ∧
+    WP isa (encryptMulYg term row k) s₀ fun s' => gprPreserved s₀ s' ∧
       (encMulKG k aR aRed aMat yR yRed yVec).post s₀ s' := by
   obtain hk0 : 0 < k := by omega_arith
   obtain hcw : cR (cP s₀) ∈ s₀.wr := by rw [hp.2.1]; simp
@@ -276,7 +272,7 @@ theorem wp_allg (hk3 : k = 3 ∨ k = 4) {term rowA : Prog isa} {sy : Nat} {aCol 
         by rw [e6 .r15 (by decide), g2 .r15 (by decide), h115], h6r9, by rw [hm6]; exact hT4,
         fun i hi => absurd hi (by omega_arith)⟩
       (by rw [e6 .r14 (by decide), g2 .r14 (by decide), h114]))
-    refine WP.seq (WP.mono (Q := fun (s7 : State) => s7.gpr .r14 = BitVec.ofNat 64 k ∧ s7.mem = u.mem ∧
+    refine WP.seq (WP.mono (Q := fun (s7 : State) => s7.gpr .r14 = BitVec.ofNat 64 (k + 1) ∧ s7.mem = u.mem ∧
         Keep [.r14] u s7) (by
           vrunm
           refine ⟨?_, fun r hr => ?_, rfl, rfl⟩
@@ -284,27 +280,15 @@ theorem wp_allg (hk3 : k = 3 ∨ k = 4) {term rowA : Prog isa} {sy : Nat} {aCol 
             rw [BitVec.toNat_setWidth, BitVec.toNat_ofNat, BitVec.toNat_ofNat]; omega_arith
           · simp only [List.mem_singleton] at hr
             simp only [RegUpd.gpr_setReg, hr, ite_false]) fun s7 ⟨h714, hm7, k7⟩ => ?_)
-    refine WP.seq (wp_countdown (cnt := .r14) (N := k) (by omega_arith) hk0 (RInv k s₀ ((yVec s₀.mem (yP s₀)).map ntt) aCol sa)
-      (fun i hi v hR _ => hrowA i hi v hR) (fun v hR => ?_)
+    refine wp_countdown (cnt := .r14) (N := k + 1) (by omega_arith) (by omega_arith)
+      (RInv k s₀ ((yVec s₀.mem (yP s₀)).map ntt) aCol sa)
+      (fun i hi v hR hc => hrow i hi v hR hc) (fun v hR => ⟨hR.toBase, hR.done⟩)
       ⟨⟨by rw [k7.gpr (by decide)]; exact hI.rbx, by rw [k7.gpr (by decide)]; exact hI.rsp,
         by rw [k7.2.1]; exact hI.rd, by rw [k7.2.2]; exact hI.wr, by rw [hm7]; exact hI.frame,
         by rw [hm7]; exact hI.saved⟩, by rw [k7.gpr (by decide), hI.rbp, Nat.mul_zero, add_ofNat_zero],
         by rw [k7.gpr (by decide), hI.r12, Nat.mul_zero, add_ofNat_zero], by rw [k7.gpr (by decide)]; exact hI.r15,
         by rw [hm7]; exact hI.tab, fun j hj => by rw [hm7]; exact hI.acc j hj, fun _ h => absurd h (Nat.not_lt_zero _)⟩
-      h714)
-    -- `v`, from `t̂`
-    refine WP.mono (row_ok hp hk (FRep.u32 1024) (R := .r15) (by decide) (fs := tv k s₀) (fB := tP s₀) (i := k)
-      (by omega_arith) (by omega_arith) (vecAt_length _ _ _) (by rw [List.length_map, hYl]) (fun hf j hj => by rw [vecAt_get _ _ hj]; exact t_frame hp hf hj)
-      (fun j hj => hp.2.2.2.1.sub_right (sub_v _ hj)) (fun j hj => by rw [hp.1]; exact ⟨_, by simp, in_vec _ (by omega_arith) hj⟩)
-      (rowEY_wo hk3 (.inl rfl)) hR.toBase hR.rbp hR.r15 hR.tab hR.acc) fun s' ⟨hb', _, hf', hP'⟩ => ⟨hb', fun i hi => ?_⟩
-    by_cases h : i < k
-    · simp only [accF, h, ↓reduceIte]
-      refine polyIs_frame hf' (fun r hr => ?_) (hR.done i h)
-      simp only [List.mem_cons, List.not_mem_nil, or_false] at hr
-      rcases hr with rfl | rfl
-      exacts [dUU hk (by omega_arith) (by omega_arith) (by omega_arith), ((dUC hp).sub_left (sub_v _ hi)).sub_right (sub_c0 _)]
-    · obtain rfl : i = k := by omega_arith
-      simp only [accF, Nat.lt_irrefl, ↓reduceIte]; exact hP'
+      h714
   · -- the epilogue
     obtain h5bx : s5.gpr .rbx = cP s₀ := by rw [k5.gpr (by decide), hb4.rbx]
     obtain hf : Frame [vR (uP s₀) (k + 1), cR (cP s₀)] s₀.mem s5.mem :=
@@ -480,29 +464,84 @@ theorem term16_ok {j : Nat} (hj : j < k) {s : State} (hI : NInv k s₀ (yv16 k s
       rw [vecAtW16_map_get _ _ hj, ← hY.2]
       exact hA2
 
+omit hp hk in
+theorem RInv.setFlags {Y : List Poly} {aCol : Nat → List Poly} {sa i : Nat} {s : State}
+    (h : RInv k s₀ Y aCol sa i s) (a b c d : Option Bool) : RInv k s₀ Y aCol sa i (s.setFlags a b c d) :=
+  ⟨⟨h.rbx, h.rsp, h.rd, h.wr, h.frame, h.saved⟩, h.rbp, h.r12, h.r15, h.tab, h.acc, h.done⟩
+
+omit hp hk in
+/-- `cmp r14, 1` with `r14 = n`: ZF says whether `n = 1`. -/
+theorem cnt_eq1 {n : Nat} (h : n < 2 ^ 64) : (BitVec.ofNat 64 n - 1 == 0) = (n == 1) := by
+  apply Bool.eq_iff_iff.mpr
+  simp only [beq_iff_eq]
+  constructor
+  · intro he
+    have := congrArg BitVec.toNat he
+    rw [BitVec.toNat_sub, BitVec.toNat_ofNat, show (1 : BitVec 64).toNat = 1 from rfl,
+      show (0 : BitVec 64).toNat = 0 from rfl] at this
+    omega_arith
+  · rintro rfl; decide
+
 set_option linter.unusedSimpArgs false in
-/-- Row `i < k`: `u[i]` from column `i` of `Â` of `u16`s. -/
-theorem rowA16_ok (hk3 : k = 3 ∨ k = 4) {i : Nat} (hi : i < k) {s : State}
-    (hR : RInv k s₀ (yv16 k s₀) (colW s₀.mem (aP s₀) k) 512 i s) :
-    WP isa (KpkeMul.rowAY16 k) s fun s' => RInv k s₀ (yv16 k s₀) (colW s₀.mem (aP s₀) k) 512 (i + 1) s' ∧
+/-- Row `i ≤ k`: `u[i]` from column `i` of `Â` of `u16`s for `i < k`, `v` from `t̂` for `i = k`. -/
+theorem rowAll16_ok (hk3 : k = 3 ∨ k = 4) {i : Nat} (hi : i < k + 1) {s : State}
+    (hR : RInv k s₀ (yv16 k s₀) (colW s₀.mem (aP s₀) k) 512 i s) (hc : s.gpr .r14 = BitVec.ofNat 64 (k + 1 - i)) :
+    WP isa (KpkeMul.rowAllY16 k) s fun s' => RInv k s₀ (yv16 k s₀) (colW s₀.mem (aP s₀) k) 512 (i + 1) s' ∧
       s'.gpr .r14 = s.gpr .r14 - 1 ∧
       s'.zf = some (s.gpr .r14 - 1 == 0) := by
   obtain hkk : k * k ≤ 64 := Nat.le_trans (Nat.mul_le_mul hk hk) (by decide)
-  obtain hrow : ∀ j < k, k * j + i < k * k := fun j hj => by
-    have := Nat.mul_le_mul_left k (show j + 1 ≤ k by omega_arith); rw [Nat.mul_succ] at this; omega_arith
-  unfold KpkeMul.rowAY16 KpkeMul.rowAYg
-  obtain hb : ∀ j < k, 512 * (k * j + i) + 512 ≤ 512 * (k * k) := fun j hj => by have := hrow j hj; omega_arith
-  refine WP.seq (WP.mono (row_ok hp hk (FRep.u16 (512 * k)) (R := .r12) (by decide)
-    (fs := colW s₀.mem (aP s₀) k i) (fB := aP s₀ + BitVec.ofNat 64 (512 * i)) (i := i) (by omega_arith) (by omega_arith)
-    (colW_length _ _ _ _) (by rw [List.length_map, vecAtW_length])
-    (fun hf j hj => by rw [colW_get _ _ hi hj, a16_addr]; exact a16_frame hp hf (hrow j hj))
-    (fun j hj => by rw [a16_addr]; exact hp.2.2.1.sub_right (Offset.sub_base _ (hb j hj)))
-    (fun j hj => by
-      rw [a16_addr, hp.1]; exact ⟨_, by simp, Offset.contains_base _ (hb j hj) (by have := hb j hj; omega_arith)⟩)
-    (rowEY16_wo hk3) hR.toBase hR.rbp hR.r12 hR.tab hR.acc) fun s1 ⟨hb1, cs1, hf1, hP1⟩ => ?_)
+  unfold KpkeMul.rowAllY16 KpkeMul.rowAllYg
+  refine WP.seq (WP.mono (Q := fun (s0 : State) => RInv k s₀ (yv16 k s₀) (colW s₀.mem (aP s₀) k) 512 i s0 ∧
+      s0.gpr .r14 = s.gpr .r14 ∧ s0.zf = some (i == k)) (by
+        vrunm
+        refine ⟨hR.setFlags _ _ _ _, ?_⟩
+        rw [hc, cnt_eq1 (by omega_arith)]
+        by_cases h : i = k
+        · subst h; simp
+        · rw [show (i == k) = false from by simpa using h]; simp only [beq_eq_false_iff_ne]; omega_arith)
+    fun s0 ⟨hR0, h14, hz⟩ => ?_)
+  -- the row of products, from `Â` or `t̂`, then its `NTT⁻¹`
+  refine WP.seq (WP.mono (Q := fun s1 => WP isa (.seq (.block [.mov .rdi (.reg .rbp), .mov .rsi (.reg .rbx)])
+      nttInvAccY) s1 fun s2 => Base k s₀ s2 ∧ (∀ r ∈ calleeSaved, s2.gpr r = s0.gpr r) ∧
+        Frame [pR (uP s₀ + BitVec.ofNat 64 (1024 * i)), pR (cP s₀)] s0.mem s2.mem ∧
+        PolyIs s2.mem (uP s₀ + BitVec.ofNat 64 (1024 * i))
+          (nttInv (accF (yv16 k s₀) (colW s₀.mem (aP s₀) k) k s₀ i)))
+    (WP.ite (i == k) hz (fun hb => ?_) (fun hb => ?_)) fun s1 h1 => WP.seq (WP.mono h1 fun s1 ⟨hb1, cs1, hf1, hP1⟩ => ?_))
+  · -- `v`, from `t̂`
+    obtain rfl : k = i := by have := hb; simp only [beq_iff_eq] at this; exact this.symm
+    have h := row_ok hp hk (FRep.u32 1024) (R := .r15) (by decide) (fs := tv k s₀) (fB := tP s₀) (i := k)
+      (by omega_arith) (by omega_arith) (vecAt_length _ _ _) (by rw [List.length_map, vecAtW_length])
+      (fun hf j hj => by rw [vecAt_get _ _ hj]; exact t_frame hp hf hj)
+      (fun j hj => hp.2.2.2.1.sub_right (sub_v _ hj)) (fun j hj => by rw [hp.1]; exact ⟨_, by simp, in_vec _ (by omega_arith) hj⟩)
+      (rowEY_wo hk3 (.inl rfl)) hR0.toBase hR0.rbp hR0.r15 hR0.tab hR0.acc
+    unfold KpkeMul.rowInvYg at h
+    refine WP.mono (WP.seq (WP.mono (WP.seq_iff.mp h) fun _ h' => WP.seq_iff.mp h')) fun s1 h1 => WP.mono h1 fun s2 ⟨hb2, cs2, hf2, hP2⟩ =>
+      ⟨hb2, cs2, hf2, ?_⟩
+    simpa only [accF, Nat.lt_irrefl, ite_false] using hP2
+  · -- `u[i]`, from column `i` of `Â`
+    obtain hik : i < k := by
+      have : i ≠ k := by simpa using hb
+      omega_arith
+    obtain hrow : ∀ j < k, k * j + i < k * k := fun j hj => by
+      have := Nat.mul_le_mul_left k (show j + 1 ≤ k by omega_arith); rw [Nat.mul_succ] at this; omega_arith
+    obtain hb' : ∀ j < k, 512 * (k * j + i) + 512 ≤ 512 * (k * k) := fun j hj => by have := hrow j hj; omega_arith
+    have h := row_ok hp hk (FRep.u16 (512 * k)) (R := .r12) (by decide)
+      (fs := colW s₀.mem (aP s₀) k i) (fB := aP s₀ + BitVec.ofNat 64 (512 * i)) (i := i) (by omega_arith) (by omega_arith)
+      (colW_length _ _ _ _) (by rw [List.length_map, vecAtW_length])
+      (fun hf j hj => by rw [colW_get _ _ hik hj, a16_addr]; exact a16_frame hp hf (hrow j hj))
+      (fun j hj => by rw [a16_addr]; exact hp.2.2.1.sub_right (Offset.sub_base _ (hb' j hj)))
+      (fun j hj => by
+        rw [a16_addr, hp.1]; exact ⟨_, by simp, Offset.contains_base _ (hb' j hj) (by have := hb' j hj; omega_arith)⟩)
+      (rowEY16_wo hk3) hR0.toBase hR0.rbp hR0.r12 hR0.tab hR0.acc
+    unfold KpkeMul.rowInvYg at h
+    refine WP.mono (WP.seq (WP.mono (WP.seq_iff.mp h) fun _ h' => WP.seq_iff.mp h')) fun s1 h1 => WP.mono h1 fun s2 ⟨hb2, cs2, hf2, hP2⟩ =>
+      ⟨hb2, cs2, hf2, ?_⟩
+    simpa only [accF, hik, ite_true] using hP2
+  -- the next `i`
   obtain fo : ∀ {p : Addr}, (∀ r ∈ [pR (uP s₀ + BitVec.ofNat 64 (1024 * i)), pR (cP s₀)], (sR p).Disjoint r) →
       ∀ r ∈ [pR (uP s₀ + BitVec.ofNat 64 (1024 * i)), pR (cP s₀)], (sR p).Disjoint r := fun h => h
-  vrunm [cs1 .rbp (by decide), cs1 .r12 (by decide), cs1 .r14 (by decide), cs1 .r15 (by decide), hR.rbp, hR.r12,
+  rw [← h14]
+  vrunm [cs1 .rbp (by decide), cs1 .r12 (by decide), cs1 .r14 (by decide), cs1 .r15 (by decide), hR0.rbp, hR0.r12,
     sx1024, sx512]
   refine ⟨⟨?_, ?_, ?_, ?_, ?_, ?_⟩, ?_, ?_, ?_, ?_, fun j hj => ?_, fun i' hi' => ?_⟩
   · simp only [RegUpd.gpr_setReg, RegUpd.gpr_setFlags, ite_false, reduceCtorEq]; exact hb1.rbx
@@ -516,15 +555,15 @@ theorem rowA16_ok (hk3 : k = 3 ∨ k = 4) {i : Nat} (hi : i < k) {s : State}
   · simp only [RegUpd.gpr_setReg, RegUpd.gpr_setFlags, ite_true, ite_false, reduceCtorEq]
     rw [BitVec.add_assoc, ← BitVec.ofNat_add, Nat.mul_succ]
   · simp only [RegUpd.gpr_setReg, RegUpd.gpr_setFlags, ite_false, reduceCtorEq]
-    rw [cs1 .r15 (by decide)]; exact hR.r15
+    rw [cs1 .r15 (by decide)]; exact hR0.r15
   · simp only [RegUpd.mem_setReg, RegUpd.mem_setFlags]
-    refine tabY.frame hf1 (fun r hr => ?_) hR.tab
+    refine tabY.frame hf1 (fun r hr => ?_) hR0.tab
     simp only [List.mem_cons, List.not_mem_nil, or_false] at hr
     rcases hr with rfl | rfl
     exacts [(((dUC hp).sub_left (sub_v _ (by omega_arith))).sub_right (sub_c (by decide))).symm,
       (DecMul.prod_dis (cP s₀)).2.2.2.1.symm]
   · simp only [RegUpd.mem_setReg, RegUpd.mem_setFlags]
-    refine acc16_frame hf1 (fun r hr => ?_) (hR.acc j hj)
+    refine acc16_frame hf1 (fun r hr => ?_) (hR0.acc j hj)
     simp only [List.mem_cons, List.not_mem_nil, or_false] at hr
     rcases hr with rfl | rfl
     exacts [(((dUC hp).sub_left (sub_v _ (by omega_arith))).sub_right (yA_sub (C := cP s₀) (j := j) (by omega_arith))).symm,
@@ -532,18 +571,15 @@ theorem rowA16_ok (hk3 : k = 3 ∨ k = 4) {i : Nat} (hi : i < k) {s : State}
   · simp only [RegUpd.mem_setReg, RegUpd.mem_setFlags]
     by_cases h : i' = i
     · subst h; exact hP1
-    · refine polyIs_frame hf1 (fun r hr => ?_) (hR.done i' (by omega_arith))
+    · refine polyIs_frame hf1 (fun r hr => ?_) (hR0.done i' (by omega_arith))
       simp only [List.mem_cons, List.not_mem_nil, or_false] at hr
       rcases hr with rfl | rfl
       exacts [dUU hk (by omega_arith) (by omega_arith) h, ((dUC hp).sub_left (sub_v _ (by omega_arith))).sub_right (sub_c0 _)]
 
-/-- The code inside the MXCSR region, with `Â` of `u16`s. -/
-abbrev innerY16 (k : Nat) : Prog isa := innerYg KpkeMul.nttTermY16 (KpkeMul.rowAY16 k) k
-
 theorem wp_all16 (hk3 : k = 3 ∨ k = 4) :
     WP isa (encryptMul16Y k) s₀ fun s' => gprPreserved s₀ s' ∧ (encMulK16 k).post s₀ s' :=
   wp_allg hp hk hk3 (aCol := colW s₀.mem (aP s₀) k) (sa := 512) (vecAtW_length _ _ _ _)
-    (fun _ hj _ hI => term16_ok hp hk hj hI) (fun _ _ => rfl) (fun _ hi _ hR => rowA16_ok hp hk hk3 hi hR)
+    (fun _ hj _ hI => term16_ok hp hk hj hI) (fun _ _ => rfl) (fun _ hi _ hR hc => rowAll16_ok hp hk hk3 hi hR hc)
 
 end
 
