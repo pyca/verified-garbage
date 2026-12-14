@@ -155,11 +155,11 @@ def copy (o a : Nat) : Prog isa :=
     (countLoop .t5 [.load .d .s0 .t4 0, .store .d .s0 .t3 0, .addi .t3 .t3 8, .addi .t4 .t4 8])
 
 /-- `R² mod m = 2^(128 w) mod m` into array 1 (at `a2`), for any `m`: 1 into
-array 1, then `128 w` of `x := 2 x mod m` (`doubleMod64`), counted by `a1`. -/
+array 1, then `128 w` of `x := 2 x mod m` (`doubleMod64`), counted by `a1`,
+by a call (`Precompute.doublingsCall`). -/
 def rrDbl : Prog isa :=
   .seq (.block [.addi .t3 .a2 0]) (.seq Precompute.zeroWords
-    (.seq (.block [.li .s0 1, .store .d .s0 .a2 0, .shift .sll .d .a1 .t0 7])
-      (.loop (.seq Precompute.doubleMod64 (.block [.addi .a1 .a1 (-1)])) (.nonzero .a1))))
+    (.seq (.block [.li .s0 1, .store .d .s0 .a2 0, .shift .sll .d .a1 .t0 7]) Precompute.doublingsCall))
 
 /-- `m`'s top word (word `w - 1` of array 0) into `s0`. -/
 def rrTop : List Instr :=

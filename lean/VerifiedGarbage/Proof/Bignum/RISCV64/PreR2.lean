@@ -8,6 +8,7 @@ public meta import VerifiedGarbage.Proof.Bignum.RISCV64.Run
 import VerifiedGarbage.Proof.Bignum.Math
 import VerifiedGarbage.Proof.Framework.Offset
 import VerifiedGarbage.Proof.Framework.Omega
+import VerifiedGarbage.Proof.Framework.RISCV64.Call
 
 /-!
 # The precomputed values of an RSA modulus on RISC-V: `R² mod n`
@@ -128,8 +129,114 @@ theorem r2Dbl_ok {s : State} {B : Addr} {Z w N a M : Nat} (hs : Scr s B Z)
   · rw [mem_write, d1, tx, n0, pow_mod_double, Nat.add_assoc]
   · gsimp; rw [kd.gpr (by decide)]
 
+theorem mul_pow_mod_double {x j N : Nat} : 2 * (x * 2 ^ j % N) % N = x * 2 ^ (j + 1) % N := by
+  rw [Nat.mul_mod, Nat.mod_mod, ← Nat.mul_mod, Nat.pow_succ, Nat.mul_left_comm, Nat.mul_comm 2 (2 ^ j)]
+
+/-- `M` doublings counted by `a1`, of `x < N` in array 1, for `N` in array
+0: `x := x 2^M mod N`, changing only arrays 1–3 (as `r2Dbl_ok`). -/
+theorem dblAny_ok {s : State} {B : Addr} {Z w N x M : Nat} (hs : Scr s B Z)
+    (h5 : s.gpr .a5 = off B (slot w 2)) (h6 : s.gpr .a6 = off B (slot w 3))
+    (h7 : s.gpr .a7 = off B (slot w 0)) (h2 : s.gpr .a2 = off B (slot w 1))
+    (ht0 : s.gpr .t0 = BitVec.ofNat 64 w) (hw : 1 ≤ w) (hw' : w < 2 ^ 31) (hZ : slot w 4 ≤ Z)
+    (hN : wordsVal s.mem B (slot w 0) w = N) (hx : wordsVal s.mem B (slot w 1) w = x) (hxN : x < N)
+    (h1 : s.gpr .a1 = BitVec.ofNat 64 M) (hM : 0 < M) (hM' : M < 2 ^ 64) :
+    WP isa doublings s fun t =>
+      wordsVal t.mem B (slot w 1) w = x * 2 ^ M % N ∧
+      Outside B (slot w 1) (24 * (w + 2)) s.mem t.mem ∧ Keep dblLoopRegs s t := by
+  have hnw := hs.nowrap
+  obtain e : ∀ j, slot w j = hdrBytes + j * (8 * (w + 2)) := fun _ => rfl
+  obtain e0 := e 0; have e1 := e 1; have e4 := e 4
+  have hh : hdrBytes = 256 := rfl
+  obtain hN0 : 0 < N := by omega_using [hxN]
+  let Inv : Nat → State → Prop := fun j t =>
+    wordsVal t.mem B (slot w 1) w = x * 2 ^ j % N ∧
+      Outside B (slot w 1) (24 * (w + 2)) s.mem t.mem ∧ Keep dblLoopRegs s t
+  refine wp_countdown (cnt := .a1) (N := M) hM' hM Inv (fun j _ t ⟨tx, to, tk⟩ _ => ?_)
+    ⟨by rw [Nat.pow_zero, Nat.mul_one, Nat.mod_eq_of_lt hxN]; exact hx, Outside.refl _ _ _ _, Keep.refl _ _⟩ h1
+  obtain n0 : wordsVal t.mem B (slot w 0) w = N := by rw [Outside.wordsVal to (by omega_using [e0, e1]) (by omega_using [hw', e0, hh]), hN]
+  refine WP.seq (WP.mono (doubleMod64_ok (hs.congr tk.2.2) ((tk.gpr (by decide)).trans h5)
+    ((tk.gpr (by decide)).trans h6) ((tk.gpr (by decide)).trans h7) ((tk.gpr (by decide)).trans h2)
+    ((tk.gpr (by decide)).trans ht0) hw hw' hZ (by rw [tx, n0]; exact Nat.mod_lt _ hN0))
+    fun t₁ ⟨d1, od, kd⟩ => ?_)
+  refine WP.mono (dec_ok t₁ .a1) fun t₂ e2 => ?_
+  subst e2
+  refine ⟨⟨?_, by rw [mem_write]; exact Outside.trans to od,
+    Keep.trans' tk ((kd.trans (Keep.write _ _ _)).mono (by decide))⟩, ?_⟩
+  · rw [mem_write, d1, tx, n0, mul_pow_mod_double]
+  · gsimp; rw [kd.gpr (by decide)]
+
+/-- A call's code run from the call's entry state, which leaves `ra` as it
+found it, returns. -/
+private theorem wp_callRet {name : String} {body : Prog isa} {s : State} {Q : State → Prop}
+    (h : WP isa body s.callEntry fun u => u.gpr .ra = s.callEntry.gpr .ra ∧ Q u) :
+    WP isa (.call name body) s Q := by
+  obtain ⟨t, u, he, hra, hq⟩ := h
+  have hret : isa.ret s.callEntry u = some u := by
+    simp only [isa, ret]; exact ite_eq_left_of_eq_true _ _ (eq_true hra)
+  exact ⟨_, u, Exec.call (call_callEntry s) he hret, hq⟩
+
+/-- The registers `doublingsCall` writes: the doublings', `ra`, `a3`, and
+`t2` and `t6`, which the call leaves unknown. -/
+def dblCallRegs : List Reg := [.ra, .a3, .t2, .t6] ++ dblLoopRegs
+
+/-- `doublingsCall`: `dblAny_ok`, by a call of `vg_bignum_doublings`, which
+leaves `t0` and `t1`. -/
+theorem doublingsCallX_ok {s : State} {B : Addr} {Z w N x M : Nat} (hs : Scr s B Z)
+    (h5 : s.gpr .a5 = off B (slot w 2)) (h6 : s.gpr .a6 = off B (slot w 3))
+    (h7 : s.gpr .a7 = off B (slot w 0)) (h2 : s.gpr .a2 = off B (slot w 1))
+    (ht0 : s.gpr .t0 = BitVec.ofNat 64 w) (hw : 1 ≤ w) (hw' : w < 2 ^ 31) (hZ : slot w 4 ≤ Z)
+    (hN : wordsVal s.mem B (slot w 0) w = N) (hx : wordsVal s.mem B (slot w 1) w = x) (hxN : x < N)
+    (h1 : s.gpr .a1 = BitVec.ofNat 64 M) (hM : 0 < M) (hM' : M < 2 ^ 64) :
+    WP isa doublingsCall s fun t =>
+      wordsVal t.mem B (slot w 1) w = x * 2 ^ M % N ∧
+      Outside B (slot w 1) (24 * (w + 2)) s.mem t.mem ∧ Keep dblCallRegs s t := by
+  unfold doublingsCall
+  refine WP.seq (WP.mono (WP.keep [.a0, .a3]
+    (Q := fun t => t.gpr .a0 = s.gpr .t0 ∧ t.gpr .a3 = s.gpr .t1 ∧ t.mem = s.mem) (by brun [BitVec.add_zero]) (by rfl))
+    fun s₁ ⟨⟨a0₁, a3₁, m₁⟩, k₁⟩ => ?_)
+  refine wp_callRet ?_
+  obtain ce : ∀ r, r ∉ linkRegs → s₁.callEntry.gpr r = s₁.gpr r := fun r hr => State.callEntry_gpr s₁ hr
+  unfold doublingsFn
+  refine WP.seq (WP.mono (WP.keep [.t0, .t1]
+    (Q := fun t => t.gpr .t0 = s.gpr .t0 ∧ t.gpr .t1 = s.gpr .t1 ∧ t.mem = s.mem)
+      (by brun [ce .a0 (by decide), ce .a3 (by decide), a0₁, a3₁, m₁, State.callEntry_mem, BitVec.add_zero]) (by rfl))
+    fun e ⟨⟨t0e, t1e, me⟩, ke⟩ => ?_)
+  obtain g : ∀ r, r ∉ [Reg.t0, .t1] → r ∉ linkRegs → r ∉ [Reg.a0, .a3] → e.gpr r = s.gpr r :=
+    fun r h1 h2 h3 => by rw [ke.gpr h1, ce r h2, k₁.gpr h3]
+  obtain hse : Scr e B Z := hs.congr (by rw [ke.2.2, State.callEntry_wr, k₁.2.2])
+  rw [← me] at hN hx ⊢
+  refine WP.mono (dblAny_ok (N := N) (x := x) (M := M) hse
+    (by rw [g _ (by decide) (by decide) (by decide)]; exact h5)
+    (by rw [g _ (by decide) (by decide) (by decide)]; exact h6)
+    (by rw [g _ (by decide) (by decide) (by decide)]; exact h7)
+    (by rw [g _ (by decide) (by decide) (by decide)]; exact h2)
+    (t0e.trans ht0) hw hw' hZ hN hx hxN
+    (by rw [g _ (by decide) (by decide) (by decide)]; exact h1) hM hM') fun t ⟨hx', ho, k⟩ => ⟨?_, hx', ho, ?_⟩
+  · rw [k.gpr (by decide), ke.gpr (by decide)]
+  · refine ⟨fun r hr => ?_, k.2.1.trans (ke.2.1.trans ((State.callEntry_rd s₁).trans k₁.2.1)),
+      k.2.2.trans (ke.2.2.trans ((State.callEntry_wr s₁).trans k₁.2.2))⟩
+    obtain key : r = .t0 ∨ r = .t1 ∨ (r ∉ dblLoopRegs ∧ r ∉ [Reg.t0, .t1] ∧ r ∉ linkRegs ∧ r ∉ [Reg.a0, .a3]) := by
+      cases r <;> simp [dblCallRegs, dblLoopRegs, dblRegs, linkRegs] at hr ⊢
+    rcases key with rfl | rfl | ⟨h1, h2, h3, h4⟩
+    · rw [k.gpr (by decide)]; exact t0e
+    · rw [k.gpr (by decide)]; exact t1e
+    · rw [k.gpr h1]; exact g r h2 h3 h4
+
+/-- `doublingsCallX_ok` from `x = 2^a mod N`: `x := 2^(a + M) mod N`. -/
+theorem doublingsCall_ok {s : State} {B : Addr} {Z w N a M : Nat} (hs : Scr s B Z)
+    (h5 : s.gpr .a5 = off B (slot w 2)) (h6 : s.gpr .a6 = off B (slot w 3))
+    (h7 : s.gpr .a7 = off B (slot w 0)) (h2 : s.gpr .a2 = off B (slot w 1))
+    (ht0 : s.gpr .t0 = BitVec.ofNat 64 w) (hw : 1 ≤ w) (hw' : w < 2 ^ 31) (hZ : slot w 4 ≤ Z)
+    (hN : wordsVal s.mem B (slot w 0) w = N) (hN0 : 0 < N) (hx : wordsVal s.mem B (slot w 1) w = 2 ^ a % N)
+    (h1 : s.gpr .a1 = BitVec.ofNat 64 M) (hM : 0 < M) (hM' : M < 2 ^ 64) :
+    WP isa doublingsCall s fun t =>
+      wordsVal t.mem B (slot w 1) w = 2 ^ (a + M) % N ∧
+      Outside B (slot w 1) (24 * (w + 2)) s.mem t.mem ∧ Keep dblCallRegs s t :=
+  WP.mono (doublingsCallX_ok hs h5 h6 h7 h2 ht0 hw hw' hZ hN hx (Nat.mod_lt _ hN0) h1 hM hM')
+    fun t ⟨tx, to, tk⟩ => ⟨by rw [tx, Nat.mod_mul_mod, ← Nat.pow_add], to, tk⟩
+
 /-- The registers `r2HiDbl` writes. -/
-def hiDblRegs : List Reg := [.a0, .a1, .t3, .t4, .t5, .s0, .s1, .s2, .s3, .s4]
+def hiDblRegs : List Reg := [.ra, .a0, .a1, .a3, .t2, .t3, .t4, .t5, .t6, .s0, .s1, .s2, .s3, .s4]
 
 /-- `r2HiDbl`, with `N` above `2^(64 (w - 1))` in array 0: `x := 2^w R mod N` in
 array 1, changing only arrays 1–3. -/
@@ -154,7 +261,7 @@ theorem r2HiDbl_ok {s : State} {B : Addr} {Z w N : Nat} (hs : Scr s B Z)
   have k12 := k1.trans k2
   have O2 : Outside B (slot w 1) (24 * (w + 2)) s.mem s₂.mem := by
     rw [m2]; exact Outside.mono o1 (Nat.le_refl _) (by omega_using [])
-  refine WP.mono (r2Dbl_ok (N := N) (a := 64 * (w - 1)) (M := w + 64) (hs.congr k12.2.2)
+  refine WP.mono (doublingsCall_ok (N := N) (a := 64 * (w - 1)) (M := w + 64) (hs.congr k12.2.2)
     ((k12.gpr (by decide)).trans h5) ((k12.gpr (by decide)).trans h6) ((k12.gpr (by decide)).trans h7)
     ((k12.gpr (by decide)).trans h2) ((k12.gpr (by decide)).trans ht0) (by omega_using [hw]) hw' hZ
     (by rw [Outside.wordsVal O2 (by omega_using [e0, e1]) (by omega_using [hw', e0, hh]), hN])

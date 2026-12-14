@@ -33,60 +33,33 @@ j 25f
 26:
 .base64 "IzCOACEOfR8="
 bnez t5, 26b
-.base64 "E54yADKeYR4FRCMwjgCThQIE"
-27:
-.base64 "Po6yjhaPAUo="
-28:
-.base64 "A7kOAJMZGQDSmRNa+QMjMD4BIQ6hDn0f"
-bnez t5, 28b
-.base64 "IzBOAT6Owo5GhRaPAUo="
-29:
-.base64 "AzkOAIM5BQAzNDkBMwk5QbM0SQEzCUlBM2qUACOwLgEhDqEOIQV9Hw=="
-bnez t5, 29b
-.base64 "AzkOADM0SQGBRDOKhEA+jsKOMoUWjw=="
-210:
-.base64 "A7kOAIM5DgCzySkBs/lJAbPJKQEjMDUBIQ6hDiEFfR8="
-bnez t5, 210b
-.base64 "/RU="
-bnez a1, 27b
+.base64 "E54yADKeYR4FRCMwjgCThQIEFoWahg=="
+call {vg_bignum_doublings}
 .base64 "mUs="
-211:
+27:
 .base64 "soYyhxaFmoU="
 call {vg_bignum_mont_tail}
 .base64 "/Rs="
-bnez s7, 211b
+bnez s7, 27b
 25:
 j 23f
 22:
 .base64 "Mo4WjwFE"
-212:
+28:
 .base64 "IzCOACEOfR8="
-bnez t5, 212b
-.base64 "BUQA4pOVcgA="
-213:
-.base64 "Po6yjhaPAUo="
-214:
-.base64 "A7kOAJMZGQDSmRNa+QMjMD4BIQ6hDn0f"
-bnez t5, 214b
-.base64 "IzBOAT6Owo5GhRaPAUo="
-215:
-.base64 "AzkOAIM5BQAzNDkBMwk5QbM0SQEzCUlBM2qUACOwLgEhDqEOIQV9Hw=="
-bnez t5, 215b
-.base64 "AzkOADM0SQGBRDOKhEA+jsKOMoUWjw=="
-216:
-.base64 "A7kOAIM5DgCzySkBs/lJAbPJKQEjMDUBIQ6hDiEFfR8="
-bnez t5, 216b
-.base64 "/RU="
-bnez a1, 213b
+bnez t5, 28b
+.base64 "BUQA4pOVcgAWhZqG"
+call {vg_bignum_doublings}
 23:
 .base64 "4oBGjlaeVp5WnlaeVp5WnlaeVp5WnlaeVp5WnlaeVp5WnlaeVp5WnlaeVp5WnlaeVp5WnsaO1p4TjyIA"
-217:
+29:
 .base64 "A7QOACMwjgAhDqEOfR8="
-bnez t5, 217b
+bnez t5, 29b
 .base64 "goA="
 .p2align 6
 .option pop"#,
         vg_bignum_r2_words = sym crate::dsa::vg_bignum_r2_words::vg_bignum_r2_words,
+        vg_bignum_doublings = sym crate::dsa::vg_bignum_doublings::vg_bignum_doublings,
         vg_bignum_mont_tail = sym crate::dsa::vg_bignum_mont_tail::vg_bignum_mont_tail,
     )
 }

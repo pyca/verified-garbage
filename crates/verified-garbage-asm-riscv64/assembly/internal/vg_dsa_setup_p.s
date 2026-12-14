@@ -101,143 +101,35 @@ vg_dsa_setup_p:
 	addi s0, zero, 1
 	sd s0, 0(t3)
 	addi a1, t0, 64
-27:
-	addi t3, a5, 0
-	addi t4, a2, 0
-	addi t5, t0, 0
-	addi s4, zero, 0
-28:
-	ld s2, 0(t4)
-	slli s3, s2, 1
-	add s3, s3, s4
-	srli s4, s2, 63
-	sd s3, 0(t3)
-	addi t3, t3, 8
-	addi t4, t4, 8
-	addi t5, t5, -1
-	bnez t5, 28b
-	sd s4, 0(t3)
-	addi t3, a5, 0
-	addi t4, a6, 0
-	addi a0, a7, 0
-	addi t5, t0, 0
-	addi s4, zero, 0
-29:
-	ld s2, 0(t3)
-	ld s3, 0(a0)
-	sltu s0, s2, s3
-	sub s2, s2, s3
-	sltu s1, s2, s4
-	sub s2, s2, s4
-	or s4, s0, s1
-	sd s2, 0(t4)
-	addi t3, t3, 8
-	addi t4, t4, 8
-	addi a0, a0, 8
-	addi t5, t5, -1
-	bnez t5, 29b
-	ld s2, 0(t3)
-	sltu s0, s2, s4
-	addi s1, zero, 0
-	sub s4, s1, s0
-	addi t3, a5, 0
-	addi t4, a6, 0
-	addi a0, a2, 0
-	addi t5, t0, 0
-210:
-	ld s2, 0(t4)
-	ld s3, 0(t3)
-	xor s3, s3, s2
-	and s3, s3, s4
-	xor s3, s3, s2
-	sd s3, 0(a0)
-	addi t3, t3, 8
-	addi t4, t4, 8
-	addi a0, a0, 8
-	addi t5, t5, -1
-	bnez t5, 210b
-	addi a1, a1, -1
-	bnez a1, 27b
+	addi a0, t0, 0
+	addi a3, t1, 0
+	call {vg_bignum_doublings}
 	addi s7, zero, 6
-211:
+27:
 	addi a3, a2, 0
 	addi a4, a2, 0
 	addi a0, t0, 0
 	addi a1, t1, 0
 	call {vg_bignum_mont_tail}
 	addi s7, s7, -1
-	bnez s7, 211b
+	bnez s7, 27b
 25:
 	j 23f
 22:
 	addi t3, a2, 0
 	addi t5, t0, 0
 	addi s0, zero, 0
-212:
+28:
 	sd s0, 0(t3)
 	addi t3, t3, 8
 	addi t5, t5, -1
-	bnez t5, 212b
+	bnez t5, 28b
 	addi s0, zero, 1
 	sd s0, 0(a2)
 	slli a1, t0, 7
-213:
-	addi t3, a5, 0
-	addi t4, a2, 0
-	addi t5, t0, 0
-	addi s4, zero, 0
-214:
-	ld s2, 0(t4)
-	slli s3, s2, 1
-	add s3, s3, s4
-	srli s4, s2, 63
-	sd s3, 0(t3)
-	addi t3, t3, 8
-	addi t4, t4, 8
-	addi t5, t5, -1
-	bnez t5, 214b
-	sd s4, 0(t3)
-	addi t3, a5, 0
-	addi t4, a6, 0
-	addi a0, a7, 0
-	addi t5, t0, 0
-	addi s4, zero, 0
-215:
-	ld s2, 0(t3)
-	ld s3, 0(a0)
-	sltu s0, s2, s3
-	sub s2, s2, s3
-	sltu s1, s2, s4
-	sub s2, s2, s4
-	or s4, s0, s1
-	sd s2, 0(t4)
-	addi t3, t3, 8
-	addi t4, t4, 8
-	addi a0, a0, 8
-	addi t5, t5, -1
-	bnez t5, 215b
-	ld s2, 0(t3)
-	sltu s0, s2, s4
-	addi s1, zero, 0
-	sub s4, s1, s0
-	addi t3, a5, 0
-	addi t4, a6, 0
-	addi a0, a2, 0
-	addi t5, t0, 0
-216:
-	ld s2, 0(t4)
-	ld s3, 0(t3)
-	xor s3, s3, s2
-	and s3, s3, s4
-	xor s3, s3, s2
-	sd s3, 0(a0)
-	addi t3, t3, 8
-	addi t4, t4, 8
-	addi a0, a0, 8
-	addi t5, t5, -1
-	bnez t5, 216b
-	addi a1, a1, -1
-	bnez a1, 213b
+	addi a0, t0, 0
+	addi a3, t1, 0
+	call {vg_bignum_doublings}
 23:
 	addi ra, s8, 0
 	addi t3, a7, 0
@@ -268,13 +160,13 @@ vg_dsa_setup_p:
 	addi t4, a7, 0
 	add t4, t4, s5
 	addi t5, t0, 2
-217:
+29:
 	ld s0, 0(t4)
 	sd s0, 0(t3)
 	addi t3, t3, 8
 	addi t4, t4, 8
 	addi t5, t5, -1
-	bnez t5, 217b
+	bnez t5, 29b
 	ret
 	.p2align 6
 	.option pop

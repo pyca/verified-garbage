@@ -175,63 +175,9 @@ vg_dsa_probable_prime:
 	addi s0, zero, 1
 	sd s0, 0(a2)
 	slli a1, t0, 7
-27:
-	addi t3, a5, 0
-	addi t4, a2, 0
-	addi t5, t0, 0
-	addi s4, zero, 0
-28:
-	ld s2, 0(t4)
-	slli s3, s2, 1
-	add s3, s3, s4
-	srli s4, s2, 63
-	sd s3, 0(t3)
-	addi t3, t3, 8
-	addi t4, t4, 8
-	addi t5, t5, -1
-	bnez t5, 28b
-	sd s4, 0(t3)
-	addi t3, a5, 0
-	addi t4, a6, 0
-	addi a0, a7, 0
-	addi t5, t0, 0
-	addi s4, zero, 0
-29:
-	ld s2, 0(t3)
-	ld s3, 0(a0)
-	sltu s0, s2, s3
-	sub s2, s2, s3
-	sltu s1, s2, s4
-	sub s2, s2, s4
-	or s4, s0, s1
-	sd s2, 0(t4)
-	addi t3, t3, 8
-	addi t4, t4, 8
-	addi a0, a0, 8
-	addi t5, t5, -1
-	bnez t5, 29b
-	ld s2, 0(t3)
-	sltu s0, s2, s4
-	addi s1, zero, 0
-	sub s4, s1, s0
-	addi t3, a5, 0
-	addi t4, a6, 0
-	addi a0, a2, 0
-	addi t5, t0, 0
-210:
-	ld s2, 0(t4)
-	ld s3, 0(t3)
-	xor s3, s3, s2
-	and s3, s3, s4
-	xor s3, s3, s2
-	sd s3, 0(a0)
-	addi t3, t3, 8
-	addi t4, t4, 8
-	addi a0, a0, 8
-	addi t5, t5, -1
-	bnez t5, 210b
-	addi a1, a1, -1
-	bnez a1, 27b
+	addi a0, t0, 0
+	addi a3, t1, 0
+	call {vg_bignum_doublings}
 	ld s3, 0(a7)
 	addi s0, s3, 0
 	mul s1, s3, s0
@@ -267,11 +213,11 @@ vg_dsa_probable_prime:
 	add t3, t3, s5
 	addi t5, t0, 0
 	addi s0, zero, 0
-211:
+27:
 	sd s0, 0(t3)
 	addi t3, t3, 8
 	addi t5, t5, -1
-	bnez t5, 211b
+	bnez t5, 27b
 	addi t3, a7, 0
 	add t3, t3, s5
 	add t3, t3, s5
@@ -334,7 +280,7 @@ vg_dsa_probable_prime:
 	addi a0, a7, 0
 	addi t5, t0, 0
 	addi s4, zero, 0
-212:
+28:
 	ld s2, 0(t3)
 	ld s3, 0(a0)
 	sltu s0, s2, s3
@@ -347,7 +293,7 @@ vg_dsa_probable_prime:
 	addi t4, t4, 8
 	addi a0, a0, 8
 	addi t5, t5, -1
-	bnez t5, 212b
+	bnez t5, 28b
 	ld s2, 0(t3)
 	sltu s0, s2, s4
 	addi s1, zero, 0
@@ -382,7 +328,7 @@ vg_dsa_probable_prime:
 	addi t4, a6, 0
 	addi a0, a2, 0
 	addi t5, t0, 0
-213:
+29:
 	ld s2, 0(t4)
 	ld s3, 0(t3)
 	xor s3, s3, s2
@@ -393,12 +339,12 @@ vg_dsa_probable_prime:
 	addi t4, t4, 8
 	addi a0, a0, 8
 	addi t5, t5, -1
-	bnez t5, 213b
+	bnez t5, 29b
 	addi t3, a7, 0
 	addi t5, t0, 0
 	addi s0, zero, 0
 	addi s1, zero, 1
-214:
+210:
 	ld s2, 0(t3)
 	xor s2, s2, s1
 	addi s1, zero, 0
@@ -409,7 +355,7 @@ vg_dsa_probable_prime:
 	or s0, s0, s2
 	addi t3, t3, 8
 	addi t5, t5, -1
-	bnez t5, 214b
+	bnez t5, 210b
 	addi t2, zero, 0
 	sub t2, t2, s0
 	and s0, s0, t2
@@ -477,7 +423,7 @@ vg_dsa_probable_prime:
 	ld s0, 0(t3)
 	addi t3, t3, 8
 	addi t5, t0, -1
-215:
+211:
 	ld s1, 0(t3)
 	slli s2, s1, 63
 	srli s4, s0, 1
@@ -490,7 +436,7 @@ vg_dsa_probable_prime:
 	addi t4, t4, 8
 	addi s0, s1, 0
 	addi t5, t5, -1
-	bnez t5, 215b
+	bnez t5, 211b
 	srli s4, s0, 1
 	xor s4, s4, s0
 	and s4, s4, s3
@@ -596,7 +542,7 @@ vg_dsa_probable_prime:
 	ld s0, 0(t3)
 	addi t3, t3, 8
 	addi t5, t0, -1
-216:
+212:
 	ld s1, 0(t3)
 	slli s2, s1, 63
 	srli s4, s0, 1
@@ -609,7 +555,7 @@ vg_dsa_probable_prime:
 	addi t4, t4, 8
 	addi s0, s1, 0
 	addi t5, t5, -1
-	bnez t5, 216b
+	bnez t5, 212b
 	srli s4, s0, 1
 	xor s4, s4, s0
 	and s4, s4, s3
@@ -715,7 +661,7 @@ vg_dsa_probable_prime:
 	ld s0, 0(t3)
 	addi t3, t3, 8
 	addi t5, t0, -1
-217:
+213:
 	ld s1, 0(t3)
 	slli s2, s1, 63
 	srli s4, s0, 1
@@ -728,7 +674,7 @@ vg_dsa_probable_prime:
 	addi t4, t4, 8
 	addi s0, s1, 0
 	addi t5, t5, -1
-	bnez t5, 217b
+	bnez t5, 213b
 	srli s4, s0, 1
 	xor s4, s4, s0
 	and s4, s4, s3
@@ -834,7 +780,7 @@ vg_dsa_probable_prime:
 	ld s0, 0(t3)
 	addi t3, t3, 8
 	addi t5, t0, -1
-218:
+214:
 	ld s1, 0(t3)
 	slli s2, s1, 63
 	srli s4, s0, 1
@@ -847,7 +793,7 @@ vg_dsa_probable_prime:
 	addi t4, t4, 8
 	addi s0, s1, 0
 	addi t5, t5, -1
-	bnez t5, 218b
+	bnez t5, 214b
 	srli s4, s0, 1
 	xor s4, s4, s0
 	and s4, s4, s3
@@ -858,13 +804,13 @@ vg_dsa_probable_prime:
 	sd t2, 32(s6)
 	addi t2, zero, 4
 	sd t2, 160(s6)
-219:
+215:
 	ld t2, 144(s6)
 	ld t3, 152(s6)
 	sub t2, t2, t3
 	ld t3, 216(s6)
 	sltu t4, t2, t3
-	bnez t4, 220f
+	bnez t4, 216f
 	ld s7, 136(s6)
 	ld t2, 152(s6)
 	add s7, s7, t2
@@ -879,22 +825,22 @@ vg_dsa_probable_prime:
 	addi t3, a7, 0
 	addi t5, t0, 0
 	addi s0, zero, 0
-222:
+218:
 	sd s0, 0(t3)
 	addi t3, t3, 8
 	addi t5, t5, -1
-	bnez t5, 222b
+	bnez t5, 218b
 	add t4, a7, s8
 	addi t4, t4, -1
 	addi a0, s7, 0
 	addi t5, s8, 0
-223:
+219:
 	lbu s0, 0(a0)
 	sb s0, 0(t4)
 	addi a0, a0, 1
 	addi t4, t4, -1
 	addi t5, t5, -1
-	bnez t5, 223b
+	bnez t5, 219b
 	addi a7, s6, 256
 	addi t3, a7, 0
 	add t3, t3, s5
@@ -916,12 +862,12 @@ vg_dsa_probable_prime:
 	srli a3, a3, 1
 	addi t3, t3, 8
 	addi t5, t0, -1
-224:
+220:
 	ld t2, 0(t3)
 	or a3, a3, t2
 	addi t3, t3, 8
 	addi t5, t5, -1
-	bnez t5, 224b
+	bnez t5, 220b
 	addi t3, a7, 0
 	add t3, t3, s5
 	add t3, t3, s5
@@ -932,13 +878,13 @@ vg_dsa_probable_prime:
 	add t4, t4, s5
 	add t4, t4, s5
 	addi t5, t0, 0
-225:
+221:
 	ld s0, 0(t4)
 	sd s0, 0(t3)
 	addi t3, t3, 8
 	addi t4, t4, 8
 	addi t5, t5, -1
-	bnez t5, 225b
+	bnez t5, 221b
 	addi t3, a7, 0
 	add t3, t3, s5
 	add t3, t3, s5
@@ -966,7 +912,7 @@ vg_dsa_probable_prime:
 	addi a0, a7, 0
 	addi t5, t0, 0
 	addi s4, zero, 0
-226:
+222:
 	ld s2, 0(t3)
 	ld s3, 0(a0)
 	sltu s0, s2, s3
@@ -979,18 +925,18 @@ vg_dsa_probable_prime:
 	addi t4, t4, 8
 	addi a0, a0, 8
 	addi t5, t5, -1
-	bnez t5, 226b
+	bnez t5, 222b
 	ld s2, 0(t3)
 	sltu s0, s2, s4
 	addi s1, zero, 0
 	sub s4, s1, s0
-	beqz a3, 227f
-	beqz s4, 229f
+	beqz a3, 223f
+	beqz s4, 225f
 	ld t2, 32(s6)
 	addi t2, t2, 1
 	sd t2, 32(s6)
-	j 230f
-229:
+	j 226f
+225:
 	addi t3, a7, 0
 	add t3, t3, s5
 	add t3, t3, s5
@@ -1011,9 +957,9 @@ vg_dsa_probable_prime:
 	ld t2, 0(t3)
 	and t2, t2, t4
 	sd t2, 0(t3)
-230:
-	j 228f
-227:
+226:
+	j 224f
+223:
 	addi t3, a7, 0
 	add t3, t3, s5
 	add t3, t3, s5
@@ -1034,7 +980,7 @@ vg_dsa_probable_prime:
 	ld t2, 0(t3)
 	and t2, t2, t4
 	sd t2, 0(t3)
-228:
+224:
 	addi a2, a7, 0
 	add a2, a2, s5
 	add a2, a2, s5
@@ -1066,7 +1012,7 @@ vg_dsa_probable_prime:
 	addi a7, s6, 256
 	ld t0, 48(s6)
 	ld t1, 56(s6)
-	beqz a0, 231f
+	beqz a0, 227f
 	ld t2, 176(s6)
 	addi t2, t2, 1
 	sd t2, 176(s6)
@@ -1083,19 +1029,19 @@ vg_dsa_probable_prime:
 	addi t3, zero, 4
 	sub t4, t3, t4
 	sd t4, 160(s6)
-	j 232f
-231:
+	j 228f
+227:
 	addi t2, zero, 2
 	sd t2, 160(s6)
-232:
-	j 221f
-220:
+228:
+	j 217f
+216:
 	addi t2, zero, 0
 	sd t2, 160(s6)
-221:
+217:
 	ld t2, 160(s6)
 	addi t2, t2, -4
-	beqz t2, 219b
+	beqz t2, 215b
 25:
 	ld a0, 160(s6)
 	ld t2, 152(s6)
@@ -1114,9 +1060,9 @@ vg_dsa_probable_prime:
 	ld s11, 472(t3)
 	ld ra, 480(t3)
 	ld a4, 488(t3)
-	beqz a0, 233f
+	beqz a0, 229f
 	sd t2, 0(a4)
-233:
+229:
 	ret
 	.p2align 6
 	.option pop

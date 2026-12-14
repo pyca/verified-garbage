@@ -402,7 +402,7 @@ theorem wordsVal_one {m : Mem} {B : Addr} {d : Nat} {w : Nat} (hw : 1 ≤ w) (h0
   rfl
 
 /-- The registers `rrDbl` writes. -/
-def rrDblRegs : List Reg := [.a0, .a1, .t3, .t4, .t5, .s0, .s1, .s2, .s3, .s4]
+def rrDblRegs : List Reg := [.ra, .a0, .a1, .a3, .t2, .t3, .t4, .t5, .t6, .s0, .s1, .s2, .s3, .s4]
 
 /-- The bases of arrays 1–3 (`rrDbl` and `rrHiC` work in them). -/
 structure Bases (s : State) (B : Addr) (w : Nat) : Prop where
@@ -461,7 +461,7 @@ theorem rrDbl_ok {s : State} {B : Addr} {Z w : Nat} (h : Env s B Z w) (hb : Base
     rw [m6, hw6.word (by omega_using []) (by omega_arith)]
     have := hz (i + 1) (by omega_using [hi])
     rwa [show slot w 1 + 8 * (i + 1) = slot w 1 + 8 + 8 * i by omega_using []] at this
-  refine WP.mono (r2Dbl_ok (a := 0) (M := 128 * w) (hs.congr k16.2.2) hB6.a5 hB6.a6 hE6.a7 hB6.a2 hE6.t0
+  refine WP.mono (doublingsCall_ok (a := 0) (M := 128 * w) (hs.congr k16.2.2) hB6.a5 hB6.a6 hE6.a7 hB6.a2 hE6.t0
     (by omega_using [hw2]) (by omega_using [hw48]) (by omega_using [hZ, e4, e28]) n6 (by omega_using [hN]) x6 a1 (by omega_using [hw2])
     (by omega_arith)) fun s₇ ⟨x7, out7, k7⟩ => ⟨⟨?_, ?_⟩, (k16.trans k7).mono (by decide)⟩
   · rw [x7, Nat.zero_add]
@@ -488,7 +488,7 @@ theorem rrCopy_ok {s₀ s : State} {B : Addr} {Z w : Nat} (h : Env s B Z w)
   · exact (out.mono (by omega_using []) (by omega_using [])).trans (out8.mono (by omega_using [e1, e24]) (by omega_using [e1, e24]))
 
 /-- The registers `rrAny` writes. -/
-def rrAnyRegs : List Reg := [.a0, .a1, .a2, .a5, .a6, .t3, .t4, .t5, .s0, .s1, .s2, .s3, .s4]
+def rrAnyRegs : List Reg := [.ra, .a0, .a1, .a2, .a3, .a5, .a6, .t2, .t3, .t4, .t5, .t6, .s0, .s1, .s2, .s3, .s4]
 
 /-- `rrAny`: `R² mod m = 2^(128 w) mod m` into arrays 1 and 24, for `m ≥ 2` in
 array 0, changing only arrays 1–24. -/

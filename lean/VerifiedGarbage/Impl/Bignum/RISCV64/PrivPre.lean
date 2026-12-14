@@ -114,9 +114,9 @@ def zStep : Prog isa :=
   .seq (PublicChecked.montOpCR 4 4 1)
     (.block [.sub .s10 .s10 .t0, .shift .sll .d .t2 .t0 1, .sub .t2 .t2 .s10, .shift .srl .d .t2 .t2 63])
 
-/-- `a1` doublings of array 1 modulo `p`. -/
-def dblLoop : Prog isa :=
-  .loop (.seq Precompute.doubleMod64 (.block [.addi .a1 .a1 (-1)])) (.nonzero .a1)
+/-- `a1` doublings of array 1 modulo `p`, by a call
+(`Precompute.doublingsCall`), then `ra := a7` again. -/
+def dblLoop : Prog isa := .seq Precompute.doublingsCall (.block [.addi .ra .a7 0])
 
 /-- `R² mod p` in array 1, for `p` in array 0, `-p⁻¹ mod 2⁶⁴` in `t1` and
 the bases of arrays 1–3 in `a2`, `a5` and `a6`, from `x = R² mod n` in

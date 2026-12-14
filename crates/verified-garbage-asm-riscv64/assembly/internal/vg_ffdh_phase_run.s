@@ -33,63 +33,9 @@ vg_ffdh_phase_run:
 	addi s0, zero, 1
 	sd s0, 0(a2)
 	slli a1, t0, 7
-21:
-	addi t3, a5, 0
-	addi t4, a2, 0
-	addi t5, t0, 0
-	addi s4, zero, 0
-22:
-	ld s2, 0(t4)
-	slli s3, s2, 1
-	add s3, s3, s4
-	srli s4, s2, 63
-	sd s3, 0(t3)
-	addi t3, t3, 8
-	addi t4, t4, 8
-	addi t5, t5, -1
-	bnez t5, 22b
-	sd s4, 0(t3)
-	addi t3, a5, 0
-	addi t4, a6, 0
-	addi a0, a7, 0
-	addi t5, t0, 0
-	addi s4, zero, 0
-23:
-	ld s2, 0(t3)
-	ld s3, 0(a0)
-	sltu s0, s2, s3
-	sub s2, s2, s3
-	sltu s1, s2, s4
-	sub s2, s2, s4
-	or s4, s0, s1
-	sd s2, 0(t4)
-	addi t3, t3, 8
-	addi t4, t4, 8
-	addi a0, a0, 8
-	addi t5, t5, -1
-	bnez t5, 23b
-	ld s2, 0(t3)
-	sltu s0, s2, s4
-	addi s1, zero, 0
-	sub s4, s1, s0
-	addi t3, a5, 0
-	addi t4, a6, 0
-	addi a0, a2, 0
-	addi t5, t0, 0
-24:
-	ld s2, 0(t4)
-	ld s3, 0(t3)
-	xor s3, s3, s2
-	and s3, s3, s4
-	xor s3, s3, s2
-	sd s3, 0(a0)
-	addi t3, t3, 8
-	addi t4, t4, 8
-	addi a0, a0, 8
-	addi t5, t5, -1
-	bnez t5, 24b
-	addi a1, a1, -1
-	bnez a1, 21b
+	addi a0, t0, 0
+	addi a3, t1, 0
+	call {vg_bignum_doublings}
 	ld s3, 0(a7)
 	addi s0, s3, 0
 	mul s1, s3, s0
@@ -125,11 +71,11 @@ vg_ffdh_phase_run:
 	add t3, t3, s5
 	addi t5, t0, 0
 	addi s0, zero, 0
-25:
+21:
 	sd s0, 0(t3)
 	addi t3, t3, 8
 	addi t5, t5, -1
-	bnez t5, 25b
+	bnez t5, 21b
 	addi t3, a7, 0
 	add t3, t3, s5
 	add t3, t3, s5
@@ -192,7 +138,7 @@ vg_ffdh_phase_run:
 	addi a0, a7, 0
 	addi t5, t0, 0
 	addi s4, zero, 0
-26:
+22:
 	ld s2, 0(t3)
 	ld s3, 0(a0)
 	sltu s0, s2, s3
@@ -205,7 +151,7 @@ vg_ffdh_phase_run:
 	addi t4, t4, 8
 	addi a0, a0, 8
 	addi t5, t5, -1
-	bnez t5, 26b
+	bnez t5, 22b
 	ld s2, 0(t3)
 	sltu s0, s2, s4
 	addi s1, zero, 0
@@ -240,7 +186,7 @@ vg_ffdh_phase_run:
 	addi t4, a6, 0
 	addi a0, a2, 0
 	addi t5, t0, 0
-27:
+23:
 	ld s2, 0(t4)
 	ld s3, 0(t3)
 	xor s3, s3, s2
@@ -251,12 +197,12 @@ vg_ffdh_phase_run:
 	addi t4, t4, 8
 	addi a0, a0, 8
 	addi t5, t5, -1
-	bnez t5, 27b
+	bnez t5, 23b
 	addi t3, a7, 0
 	addi t5, t0, 0
 	addi s0, zero, 0
 	addi s1, zero, 1
-28:
+24:
 	ld s2, 0(t3)
 	xor s2, s2, s1
 	addi s1, zero, 0
@@ -267,7 +213,7 @@ vg_ffdh_phase_run:
 	or s0, s0, s2
 	addi t3, t3, 8
 	addi t5, t5, -1
-	bnez t5, 28b
+	bnez t5, 24b
 	addi t2, zero, 0
 	sub t2, t2, s0
 	and s0, s0, t2
@@ -335,7 +281,7 @@ vg_ffdh_phase_run:
 	ld s0, 0(t3)
 	addi t3, t3, 8
 	addi t5, t0, -1
-29:
+25:
 	ld s1, 0(t3)
 	slli s2, s1, 63
 	srli s4, s0, 1
@@ -348,7 +294,7 @@ vg_ffdh_phase_run:
 	addi t4, t4, 8
 	addi s0, s1, 0
 	addi t5, t5, -1
-	bnez t5, 29b
+	bnez t5, 25b
 	srli s4, s0, 1
 	xor s4, s4, s0
 	and s4, s4, s3
@@ -454,7 +400,7 @@ vg_ffdh_phase_run:
 	ld s0, 0(t3)
 	addi t3, t3, 8
 	addi t5, t0, -1
-210:
+26:
 	ld s1, 0(t3)
 	slli s2, s1, 63
 	srli s4, s0, 1
@@ -467,7 +413,7 @@ vg_ffdh_phase_run:
 	addi t4, t4, 8
 	addi s0, s1, 0
 	addi t5, t5, -1
-	bnez t5, 210b
+	bnez t5, 26b
 	srli s4, s0, 1
 	xor s4, s4, s0
 	and s4, s4, s3
@@ -573,7 +519,7 @@ vg_ffdh_phase_run:
 	ld s0, 0(t3)
 	addi t3, t3, 8
 	addi t5, t0, -1
-211:
+27:
 	ld s1, 0(t3)
 	slli s2, s1, 63
 	srli s4, s0, 1
@@ -586,7 +532,7 @@ vg_ffdh_phase_run:
 	addi t4, t4, 8
 	addi s0, s1, 0
 	addi t5, t5, -1
-	bnez t5, 211b
+	bnez t5, 27b
 	srli s4, s0, 1
 	xor s4, s4, s0
 	and s4, s4, s3
@@ -692,7 +638,7 @@ vg_ffdh_phase_run:
 	ld s0, 0(t3)
 	addi t3, t3, 8
 	addi t5, t0, -1
-212:
+28:
 	ld s1, 0(t3)
 	slli s2, s1, 63
 	srli s4, s0, 1
@@ -705,7 +651,7 @@ vg_ffdh_phase_run:
 	addi t4, t4, 8
 	addi s0, s1, 0
 	addi t5, t5, -1
-	bnez t5, 212b
+	bnez t5, 28b
 	srli s4, s0, 1
 	xor s4, s4, s0
 	and s4, s4, s3
@@ -715,13 +661,13 @@ vg_ffdh_phase_run:
 	sd t2, 176(s6)
 	addi t2, zero, 4
 	sd t2, 160(s6)
-213:
+29:
 	ld t2, 144(s6)
 	ld t3, 152(s6)
 	sub t2, t2, t3
 	ld t3, 216(s6)
 	sltu t4, t2, t3
-	bnez t4, 214f
+	bnez t4, 210f
 	ld s7, 136(s6)
 	ld t2, 152(s6)
 	add s7, s7, t2
@@ -736,22 +682,22 @@ vg_ffdh_phase_run:
 	addi t3, a7, 0
 	addi t5, t0, 0
 	addi s0, zero, 0
-216:
+212:
 	sd s0, 0(t3)
 	addi t3, t3, 8
 	addi t5, t5, -1
-	bnez t5, 216b
+	bnez t5, 212b
 	add t4, a7, s8
 	addi t4, t4, -1
 	addi a0, s7, 0
 	addi t5, s8, 0
-217:
+213:
 	lbu s0, 0(a0)
 	sb s0, 0(t4)
 	addi a0, a0, 1
 	addi t4, t4, -1
 	addi t5, t5, -1
-	bnez t5, 217b
+	bnez t5, 213b
 	addi a7, s6, 256
 	addi t3, a7, 0
 	add t3, t3, s5
@@ -774,12 +720,12 @@ vg_ffdh_phase_run:
 	srli a3, a3, 1
 	addi t3, t3, 8
 	addi t5, t0, -1
-218:
+214:
 	ld t2, 0(t3)
 	or a3, a3, t2
 	addi t3, t3, 8
 	addi t5, t5, -1
-	bnez t5, 218b
+	bnez t5, 214b
 	addi t3, a7, 0
 	add t3, t3, s5
 	add t3, t3, s5
@@ -790,13 +736,13 @@ vg_ffdh_phase_run:
 	add t4, t4, s5
 	add t4, t4, s5
 	addi t5, t0, 0
-219:
+215:
 	ld s0, 0(t4)
 	sd s0, 0(t3)
 	addi t3, t3, 8
 	addi t4, t4, 8
 	addi t5, t5, -1
-	bnez t5, 219b
+	bnez t5, 215b
 	addi t3, a7, 0
 	add t3, t3, s5
 	add t3, t3, s5
@@ -824,7 +770,7 @@ vg_ffdh_phase_run:
 	addi a0, a7, 0
 	addi t5, t0, 0
 	addi s4, zero, 0
-220:
+216:
 	ld s2, 0(t3)
 	ld s3, 0(a0)
 	sltu s0, s2, s3
@@ -837,13 +783,13 @@ vg_ffdh_phase_run:
 	addi t4, t4, 8
 	addi a0, a0, 8
 	addi t5, t5, -1
-	bnez t5, 220b
+	bnez t5, 216b
 	ld s2, 0(t3)
 	sltu s0, s2, s4
 	addi s1, zero, 0
 	sub s4, s1, s0
-	beqz a3, 221f
-	beqz s4, 222f
+	beqz a3, 217f
+	beqz s4, 218f
 	addi a2, a7, 0
 	add a2, a2, s5
 	add a2, a2, s5
@@ -875,7 +821,7 @@ vg_ffdh_phase_run:
 	addi a7, s6, 256
 	ld t0, 48(s6)
 	ld t1, 56(s6)
-	beqz a0, 223f
+	beqz a0, 219f
 	ld t2, 176(s6)
 	ld t3, 168(s6)
 	addi t2, t2, 1
@@ -887,21 +833,21 @@ vg_ffdh_phase_run:
 	addi t4, zero, 4
 	sub t3, t4, t3
 	sd t3, 160(s6)
-	j 224f
-223:
+	j 220f
+219:
 	addi t2, zero, 2
 	sd t2, 160(s6)
-224:
-222:
-221:
-	j 215f
-214:
+220:
+218:
+217:
+	j 211f
+210:
 	addi t2, zero, 0
 	sd t2, 160(s6)
-215:
+211:
 	ld t2, 160(s6)
 	addi t2, t2, -4
-	beqz t2, 213b
+	beqz t2, 29b
 	ld t3, 0(s6)
 	slli t3, t3, 3
 	add t3, s6, t3

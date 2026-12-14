@@ -58,7 +58,7 @@ theorem r2Any_ok {s : State} {B : Addr} {Z w : Nat} (hs : Scr s B Z)
     WP isa r2Any s fun t =>
       (wordsVal t.mem B (slot w 1) w = 2 ^ (128 * w) % wordsVal s.mem B (slot w 0) w ∧
         ((word s.mem B (slot w 0)).toNat * (t.gpr .t1).toNat + 1) % 2 ^ 64 = 0) ∧
-      Outside B (slot w 1) (24 * (w + 2)) s.mem t.mem ∧ Keep r2Regs s t := by
+      Outside B (slot w 1) (24 * (w + 2)) s.mem t.mem ∧ Keep (.ra :: r2Regs) s t := by
   have hnw := hs.nowrap
   obtain e : ∀ j, slot w j = hdrBytes + j * (8 * (w + 2)) := fun _ => rfl
   obtain e0 := e 0; have e1 := e 1; have e4 := e 4; have e8 := e 8
@@ -106,7 +106,7 @@ theorem r2Any_ok {s : State} {B : Addr} {Z w : Nat} (hs : Scr s B Z)
     rw [hz]; rfl
   -- The doublings.
   obtain hs₃ := hs.congr k13.2.2
-  refine WP.seq (WP.mono (r2Dbl_ok hs₃ ((k13.gpr (by decide)).trans h5) ((k13.gpr (by decide)).trans h6)
+  refine WP.seq (WP.mono (doublingsCall_ok hs₃ ((k13.gpr (by decide)).trans h5) ((k13.gpr (by decide)).trans h6)
     ((k13.gpr (by decide)).trans h7) ((k13.gpr (by decide)).trans h2) ((k13.gpr (by decide)).trans ht0) (by omega)
     (by omega) (by omega) n3 (by omega) x3 a1 (by omega) (by omega)) fun s₄ ⟨x4, o4, k4⟩ => ?_)
   obtain k14 := k13.trans k4

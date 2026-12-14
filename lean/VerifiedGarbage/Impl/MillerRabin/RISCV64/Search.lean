@@ -41,7 +41,7 @@ namespace VG.Impl.MillerRabin.RISCV64.Search
 
 open VG.RISCV64 VG.Impl.Bignum VG.Impl.Bignum.RISCV64
 open VG.Impl.Bignum.RISCV64.PublicChecked (base montOpC tailCall r2C)
-open VG.Impl.Bignum.RISCV64.Precompute (loadN copyWords zeroWords doubleMod64)
+open VG.Impl.Bignum.RISCV64.Precompute (loadN copyWords zeroWords)
 
 /-! ## Header words -/
 
@@ -112,12 +112,12 @@ def oddPrimes256 : List Nat :=
 def r2Bases : List Instr := base .a2 1 ++ base .a5 2 ++ base .a6 3
 
 /-- `x := R² mod N = 2^(128 w) mod N` in array 1 from `x = 1`, by `128 w`
-modular doublings (counted by `a1`), and `t1 := −N⁻¹ mod 2⁶⁴`
+modular doublings (counted by `a1`, by a call), and `t1 := −N⁻¹ mod 2⁶⁴`
 (`Precompute.minv`): for any odd `N ≥ 3`. -/
 def r2Any : Prog isa :=
   .seq (.block [.addi .t3 .a2 0]) (.seq zeroWords
     (.seq (.block [.li .s0 1, .store .d .s0 .a2 0, .shift .sll .d .a1 .t0 7])
-      (.seq (.loop (.seq doubleMod64 (.block [.addi .a1 .a1 (-1)])) (.nonzero .a1)) (.block Precompute.minv))))
+      (.seq Precompute.doublingsCall (.block Precompute.minv))))
 
 /-- `−N⁻¹` and `R² mod N` into the header and array 1 (by `r2c`, which
 leaves `−N⁻¹` in `t1`), `R mod N` into array 6 (the product of `R² mod N`

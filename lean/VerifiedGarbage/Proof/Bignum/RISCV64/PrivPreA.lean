@@ -53,42 +53,6 @@ open VG.Impl.Bignum.RISCV64.PublicChecked (base montOp)
 
 /-! ## The doublings, of any value -/
 
-theorem mul_pow_mod_double {x j N : Nat} : 2 * (x * 2 ^ j % N) % N = x * 2 ^ (j + 1) % N := by
-  rw [Nat.mul_mod, Nat.mod_mod, ← Nat.mul_mod, Nat.pow_succ, Nat.mul_left_comm, Nat.mul_comm 2 (2 ^ j)]
-
-/-- `M` doublings counted by `a1`, of `x < N` in array 1, for `N` in array
-0: `x := x 2^M mod N`, changing only arrays 1–3 (as `r2Dbl_ok`). -/
-theorem dblAny_ok {s : State} {B : Addr} {Z w N x M : Nat} (hs : Scr s B Z)
-    (h5 : s.gpr .a5 = off B (slot w 2)) (h6 : s.gpr .a6 = off B (slot w 3))
-    (h7 : s.gpr .a7 = off B (slot w 0)) (h2 : s.gpr .a2 = off B (slot w 1))
-    (ht0 : s.gpr .t0 = BitVec.ofNat 64 w) (hw : 1 ≤ w) (hw' : w < 2 ^ 31) (hZ : slot w 4 ≤ Z)
-    (hN : wordsVal s.mem B (slot w 0) w = N) (hx : wordsVal s.mem B (slot w 1) w = x) (hxN : x < N)
-    (h1 : s.gpr .a1 = BitVec.ofNat 64 M) (hM : 0 < M) (hM' : M < 2 ^ 64) :
-    WP isa (.loop (.seq Precompute.doubleMod64 (.block [.addi .a1 .a1 (-1)])) (.nonzero .a1)) s fun t =>
-      wordsVal t.mem B (slot w 1) w = x * 2 ^ M % N ∧
-      Outside B (slot w 1) (24 * (w + 2)) s.mem t.mem ∧ Keep dblLoopRegs s t := by
-  have hnw := hs.nowrap
-  obtain e : ∀ j, slot w j = hdrBytes + j * (8 * (w + 2)) := fun _ => rfl
-  obtain e0 := e 0; have e1 := e 1; have e4 := e 4
-  have hh : hdrBytes = 256 := rfl
-  obtain hN0 : 0 < N := by omega_using [hxN]
-  let Inv : Nat → State → Prop := fun j t =>
-    wordsVal t.mem B (slot w 1) w = x * 2 ^ j % N ∧
-      Outside B (slot w 1) (24 * (w + 2)) s.mem t.mem ∧ Keep dblLoopRegs s t
-  refine wp_countdown (cnt := .a1) (N := M) hM' hM Inv (fun j _ t ⟨tx, to, tk⟩ _ => ?_)
-    ⟨by rw [Nat.pow_zero, Nat.mul_one, Nat.mod_eq_of_lt hxN]; exact hx, Outside.refl _ _ _ _, Keep.refl _ _⟩ h1
-  obtain n0 : wordsVal t.mem B (slot w 0) w = N := by rw [Outside.wordsVal to (by omega_using [e0, e1]) (by omega_using [hw', e0, hh]), hN]
-  refine WP.seq (WP.mono (doubleMod64_ok (hs.congr tk.2.2) ((tk.gpr (by decide)).trans h5)
-    ((tk.gpr (by decide)).trans h6) ((tk.gpr (by decide)).trans h7) ((tk.gpr (by decide)).trans h2)
-    ((tk.gpr (by decide)).trans ht0) hw hw' hZ (by rw [tx, n0]; exact Nat.mod_lt _ hN0))
-    fun t₁ ⟨d1, od, kd⟩ => ?_)
-  refine WP.mono (dec_ok t₁ .a1) fun t₂ e2 => ?_
-  subst e2
-  refine ⟨⟨?_, by rw [mem_write]; exact Outside.trans to od,
-    Keep.trans' tk ((kd.trans (Keep.write _ _ _)).mono (by decide))⟩, ?_⟩
-  · rw [mem_write, d1, tx, n0, mul_pow_mod_double]
-  · gsimp; rw [kd.gpr (by decide)]
-
 /-! ## `S := S - T mod p` -/
 
 /-- The registers `PrivPre.subST` writes. -/
@@ -720,12 +684,21 @@ theorem r2Tail_ok {s u : State} {B : Addr} {Z w N E : Nat} {G : Prop} (c : WCtx 
         A t.mem B w 1 = A t₈.mem B w 1 * 2 ^ M % N ∧
         (∀ j < 24, 7 < j → A t.mem B w j = A s.mem B w j) ∧ WinO B w s.mem t.mem) ∧ Keep r2FRegs s t := by
     intro v M cv mv kv d1 hM hM' v2 v5 v6 vra
-    refine WP.mono (dblAny_ok (x := A t₈.mem B w 1) cv.scr v5 v6 cv.a7 v2 cv.t0 (by omega_arith) hw'
+    refine WP.seq (WP.mono (doublingsCallX_ok (x := A t₈.mem B w 1) cv.scr v5 v6 cv.a7 v2 cv.t0 (by omega_arith) hw'
       (by have := sl 3 (by decide); have := slot_lt (w := w) (show 3 < 4 by decide); unfold slot at *; omega_arith)
-      cv.n (by rw [mv]) hl8 d1 hM hM') fun t ⟨x9, o9, k9⟩ => ?_
+      cv.n (by rw [mv]) hl8 d1 hM hM') fun t₉ ⟨x9, o9, k9'⟩ => ?_)
+    refine WP.mono (WP.keep [.ra] (Q := fun u => u.gpr .ra = t₉.gpr .a7 ∧ u.mem = t₉.mem)
+      (by brun [BitVec.add_zero]) (by rfl) (by rfl)) fun t ⟨⟨ra9, m9⟩, kr⟩ => ?_
+    rw [← m9] at x9 o9
+    obtain k9 := k9'.trans kr
     obtain O9 : WinO B w v.mem t.mem := o9.mono (Nat.le_refl _) (by omega_arith)
-    refine ⟨⟨cv.of k9 (by decide) O9, by rw [k9.gpr (by decide), vra], x9, fun j hj h7 => ?_,
-      by rw [← mv] at o8; exact o8.trans O9⟩, Keep.within kv k9 (by decide)⟩
+    obtain ra9' : t.gpr .ra = v.gpr .ra := by rw [ra9, k9'.gpr (by decide), cv.a7, vra]
+    obtain k9r : Keep (([.a3, .t2, .t6] : List Reg) ++ dblLoopRegs) v t := ⟨fun r hr => by
+        by_cases e : r = .ra
+        · subst e; exact ra9'
+        · exact k9.gpr (by revert e hr; cases r <;> decide), k9.2.1, k9.2.2⟩
+    refine ⟨⟨cv.of k9 (by decide) O9, by rw [ra9', vra], x9, fun j hj h7 => ?_,
+      by rw [← mv] at o8; exact o8.trans O9⟩, Keep.within kv k9r (by decide)⟩
     have := slot_lt (w := w) hj
     have es : slot w j = hdrBytes + j * (8 * (w + 2)) := rfl
     obtain es1 : slot w 1 = hdrBytes + 8 * (w + 2) := by unfold slot; omega_arith

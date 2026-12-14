@@ -105,17 +105,32 @@ def double64 : Prog isa :=
 `selectAcc64`, whose output is `x` (`a2`). -/
 def doubleMod64 : Prog isa := .seq double64 (.seq subMod64 selectAcc64)
 
+/-- `a1` doublings of `x` (array 1) modulo `n`: `doubleMod64`, counted by
+`a1`. -/
+def doublings : Prog isa := .loop (.seq doubleMod64 (.block [.addi .a1 .a1 (-1)])) (.nonzero .a1)
+
+/-- `vg_bignum_doublings`: `doublings` as a function of its own, which each
+`R²` by doublings calls once (`r2HiDbl`, DSA's `rrDbl`, the Miller–Rabin
+search's `r2Any`, the RSA private precompute's `r2Fast`). `w` and the
+caller's `t1` arrive in `a0` and `a3` (a call leaves `t0`–`t6` unknown), and
+it moves them to `t0` and `t1`, which `doublings` reads or leaves. -/
+def doublingsFn : Prog isa := .seq (.block [.addi .t0 .a0 0, .addi .t1 .a3 0]) doublings
+
+/-- A call of `vg_bignum_doublings`, `w` and `t1` passed from `t0` and `t1`:
+as `doublings`, but for `ra`, `a3`, `t2` and `t6`. -/
+def doublingsCall : Prog isa :=
+  .seq (.block [.addi .a0 .t0 0, .addi .a3 .t1 0]) (.call "vg_bignum_doublings" doublingsFn)
+
 /-- `x := 2^(64 (w - 1))`: array 1 (`a2`) zeroed, then its word `w - 1` := 1. -/
 def r2Top : Prog isa :=
   .seq (.block [.addi .t3 .a2 0]) (.seq zeroWords
     (.block [.shift .sll .d .t3 .t0 3, .add .t3 .t3 .a2, .addi .t3 .t3 (-8), .li .s0 1,
       .store .d .s0 .t3 0]))
 
-/-- `64 + w` doublings of `x = 2^(64 (w - 1))` (`r2Top`), counted by `a1`:
-`2^w R mod n`, for `n` above `2^(64 (w - 1))`. -/
+/-- `64 + w` doublings of `x = 2^(64 (w - 1))` (`r2Top`), counted by `a1`, by
+a call (`doublingsCall`): `2^w R mod n`, for `n` above `2^(64 (w - 1))`. -/
 def r2HiDbl : Prog isa :=
-  .seq r2Top (.seq (.block [.addi .a1 .t0 64])
-    (.loop (.seq doubleMod64 (.block [.addi .a1 .a1 (-1)])) (.nonzero .a1)))
+  .seq r2Top (.seq (.block [.addi .a1 .t0 64]) doublingsCall)
 
 /-- One step of Newton's iteration for the inverse `y` (`s0`) of `n₀` (`s3`)
 modulo a power of 2: `y := y (2 - n₀ y)`, which doubles the bits of `y`
