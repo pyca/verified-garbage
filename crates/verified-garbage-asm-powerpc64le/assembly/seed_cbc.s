@@ -45,7 +45,9 @@ vg_seed_cbc_encrypt_chained:
 	lwz %r9, 1148(%r5)
 	xor %r8, %r8, %r9
 	stw %r8, 1100(%r5)
-	bl {vg_seed_serial_encrypt}
+	li %r9, 8
+	bl {vg_seed_serial}
+	addi %r3, %r3, -120
 	lwz %r8, 1088(%r5)
 	stw %r8, 1136(%r5)
 	lwz %r8, 1092(%r5)
@@ -133,6 +135,7 @@ vg_seed_cbc_encrypt_chained:
 	std %r0, 120(%r12)
 	addi %r1, %r1, 1184
 	li %r0, 0
+	li %r3, 0
 	li %r4, 0
 	li %r5, 0
 	li %r6, 0
@@ -845,7 +848,10 @@ vg_seed_cbc_decrypt_chained:
 	stw %r8, 1096(%r5)
 	lwz %r8, 12(%r31)
 	stw %r8, 1100(%r5)
-	bl {vg_seed_serial_decrypt}
+	addi %r3, %r3, 120
+	li %r9, 0
+	addi %r9, %r9, -8
+	bl {vg_seed_serial}
 	lwz %r8, 1088(%r5)
 	lwz %r9, 1376(%r5)
 	xor %r8, %r8, %r9

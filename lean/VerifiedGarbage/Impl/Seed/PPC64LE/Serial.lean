@@ -31,15 +31,16 @@ index is a vector register's byte; no address or branch depends on the key
 or the data.
 
 The block's words (big-endian, `lwbrx`) are in `r4`, `r6`, `r7`, `r8`; the
-round keys are read from the schedule at `r3`; `F` works in `r9` and `r10`,
-`G` in `r0` and `r11`. The halves trade registers every round, which the
+round keys are read through the key pointer `r3`, which steps by `r9`
+after each round (`8` to encrypt, `-8` from the schedule's last key to
+decrypt, which the call sets up, `cryptCall`); `F` works in `r10` and `r11`,
+`G` in `r0` and its word's register. The halves trade registers every round, which the
 rounds, unrolled, follow. The tables are in `v8`–`v16`, loaded from the
 static `tableSym` (`lxvd2xTbl`, its address in `r10`). The core is a call of
-one function for each direction (`vg_seed_serial_encrypt`,
-`vg_seed_serial_decrypt`), shared by every mode, as SM4's is
-(`Impl/Sm4/PPC64LE/Serial.lean`). It writes only `r0`, `r4`, `r6`–`r12`,
-`v0`, `v1` and `v8`–`v16`, and keeps the link register in `r0` around
-`adrSym`. Its slots are those of the blocks
+one function for both directions (`vg_seed_serial`), shared by every mode,
+as SM4's is (`Impl/Sm4/PPC64LE/Serial.lean`). It writes only `r0`, `r3`,
+`r4`, `r6`–`r8`, `r10`–`r12`, `v0`, `v1` and `v8`–`v16`, and keeps the link
+register in `r0` around `adrSym`. Its slots are those of the blocks
 function's core on one block (`dirCore`, `Modes.lean`), so that the modes over either take
 the same scratch buffer (`[u64; 144]`).
 -/
@@ -109,17 +110,17 @@ def loadTables : List Instr :=
 
 /-! ## G -/
 
-/-- The nibbles of `x`'s low word: the low ones to `r0`, the high ones to `r11`. -/
-def nibbles (x : Reg) : List Instr := [.logic .and .r0 x .r12, .lsr .w .r11 x 4, .logic .and .r11 .r11 .r12]
+/-- The nibbles of `x`'s low word: the low ones to `r0`, the high ones to `x`. -/
+def nibbles (x : Reg) : List Instr := [.logic .and .r0 x .r12, .lsr .w x x 4, .logic .and x x .r12]
 
 /-- `x := G(x)`. -/
 def gFn (x : Reg) : List Instr :=
   nibbles x ++
-  [.mtvsrd .v0 .r0, .mtvsrd .v1 .r11,
+  [.mtvsrd .v0 .r0, .mtvsrd .v1 x,
    .vop (.perm .v0 .v8 .v8 .v0), .vop (.perm .v1 .v9 .v9 .v1), .vop (.logic .xor .v0 .v0 .v1),
    .vop (.sbox .v0 .v0), .mfvsrd x .v0] ++
   nibbles x ++
-  [.mtvsrd .v0 .r0, .mtvsrd .v1 .r11,
+  [.mtvsrd .v0 .r0, .mtvsrd .v1 x,
    .vop (.logic .or .v0 .v0 .v14), .vop (.logic .or .v1 .v1 .v14),
    .vop (.perm .v0 .v10 .v11 .v0), .vop (.perm .v1 .v12 .v13 .v1), .vop (.logic .xor .v0 .v0 .v1),
    .vop (.perm .v0 .v0 .v0 .v15), .vop (.logic .and .v0 .v0 .v16),
@@ -128,13 +129,17 @@ def gFn (x : Reg) : List Instr :=
 
 /-! ## A round -/
 
-/-- `L ^= F(K_j, R)`, the left half in `p0`, `p1` and the right in `q0`, `q1`,
-with the round key `j` of the schedule. -/
-def fRound (p0 p1 q0 q1 : Reg) (j : Nat) : List Instr :=
-  [.load .w .r9 .r3 (8 * j), .load .w .r10 .r3 (8 * j + 4),
-   .logic .xor .r9 .r9 q0, .logic .xor .r10 .r10 q1, .logic .xor .r10 .r9 .r10] ++
-  gFn .r10 ++ [.add .r9 .r10 .r9] ++ gFn .r9 ++ [.add .r10 .r9 .r10] ++ gFn .r10 ++
-  [.add .r9 .r10 .r9, .logic .xor p0 p0 .r9, .logic .xor p1 p1 .r10]
+/-- The key pointer `r3` advanced by the step in `r9`, if `adv`. -/
+def advance (adv : Bool) : List Instr := if adv then [.add .r3 .r3 .r9] else []
+
+/-- `L ^= F(K, R)`, the left half in `p0`, `p1` and the right in `q0`, `q1`,
+with the round key at `r3`, which then advances (`advance adv`), apart from
+the round function's path. -/
+def fRound (p0 p1 q0 q1 : Reg) (adv : Bool) : List Instr :=
+  [.load .w .r11 .r3 0, .load .w .r10 .r3 4] ++ advance adv ++
+  [.logic .xor .r11 .r11 q0, .logic .xor .r10 .r10 q1, .logic .xor .r10 .r11 .r10] ++
+  gFn .r10 ++ [.add .r11 .r10 .r11] ++ gFn .r11 ++ [.add .r10 .r11 .r10] ++ gFn .r10 ++
+  [.add .r11 .r10 .r11, .logic .xor p0 p0 .r11, .logic .xor p1 p1 .r10]
 
 /-- The round key of round `j` in the direction `d`: in order to encrypt,
 in reverse to decrypt (§2.4). -/
@@ -142,12 +147,13 @@ def keyIdx : Direction → Nat → Nat
   | .encrypt, j => j
   | .decrypt, j => 15 - j
 
-/-- Round `j`: the halves in `r4`, `r6` and `r7`, `r8` alternately. -/
-def round (d : Direction) (j : Nat) : List Instr :=
-  if j % 2 = 0 then fRound .r4 .r6 .r7 .r8 (keyIdx d j) else fRound .r7 .r8 .r4 .r6 (keyIdx d j)
+/-- Round `j`: the halves in `r4`, `r6` and `r7`, `r8` alternately; the key
+pointer advances after every round but the last. -/
+def round (j : Nat) : List Instr :=
+  if j % 2 = 0 then fRound .r4 .r6 .r7 .r8 (decide (j < 15)) else fRound .r7 .r8 .r4 .r6 (decide (j < 15))
 
 /-- The sixteen rounds. -/
-def rounds (d : Direction) : List Instr := (List.range 16).flatMap (round d)
+def rounds : List Instr := (List.range 16).flatMap round
 
 /-! ## The block -/
 
@@ -161,16 +167,28 @@ def storeBlock : List Instr :=
   [.li .r0 (8 * bufSlot), .storeRev .w .r7 sb .r0, .li .r0 (8 * bufSlot + 4), .storeRev .w .r8 sb .r0,
    .li .r0 (8 * bufSlot + 8), .storeRev .w .r4 sb .r0, .li .r0 (8 * bufSlot + 12), .storeRev .w .r6 sb .r0]
 
-/-- The code of the single-block core in the direction `d`, which keeps the
-link register. -/
-def body (d : Direction) : Prog isa :=
-  .seq (.block tableAddr) (.block (loadTables ++ loadBlock ++ rounds d ++ storeBlock))
+/-- The code of the single-block core, which keeps the link register: round
+`j` reads its key at `r3`, which advances by `r9` after each round but the
+last. -/
+def body : Prog isa :=
+  .seq (.block tableAddr) (.block (loadTables ++ loadBlock ++ rounds ++ storeBlock))
+
+/-- Before the call in the direction `d`: the first round's key to `r3` (the
+schedule's last to decrypt) and the step to `r9`, `8` or `-8`. -/
+def stepHead : Direction → List Instr
+  | .encrypt => [.li .r9 8]
+  | .decrypt => [.addi .r3 .r3 120, .li .r9 0, .subi .r9 .r9 8]
+
+/-- After the call in the direction `d`: the schedule back to `r3` from the
+last round's key. -/
+def stepTail : Direction → List Instr
+  | .encrypt => [.subi .r3 .r3 120]
+  | .decrypt => []
 
 /-- The call of the single-block core in the direction `d`: one function for
-each direction, shared by every mode. -/
-def cryptCall : Direction → Prog isa
-  | .encrypt => .call "vg_seed_serial_encrypt" (body .encrypt)
-  | .decrypt => .call "vg_seed_serial_decrypt" (body .decrypt)
+both directions, shared by every mode. -/
+def cryptCall (d : Direction) : Prog isa :=
+  .seq (.block (stepHead d)) (.seq (.call "vg_seed_serial" body) (.block (stepTail d)))
 
 /-- The single-block core in the direction `d`. -/
 def core (d : Direction) : Modes.PPC64LE.Core where

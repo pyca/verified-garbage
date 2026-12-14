@@ -37,7 +37,9 @@ vg_seed_ofb:
 	stw %r8, 1096(%r5)
 	lwz %r8, 1148(%r5)
 	stw %r8, 1100(%r5)
-	bl {vg_seed_serial_encrypt}
+	li %r9, 8
+	bl {vg_seed_serial}
+	addi %r3, %r3, -120
 	lwz %r8, 1088(%r5)
 	stw %r8, 1136(%r5)
 	lwz %r8, 1092(%r5)
@@ -133,6 +135,7 @@ vg_seed_ofb:
 	std %r0, 120(%r12)
 	addi %r1, %r1, 1184
 	li %r0, 0
+	li %r3, 0
 	li %r4, 0
 	li %r5, 0
 	li %r6, 0
@@ -188,7 +191,9 @@ vg_seed_ofb_final:
 	stw %r8, 1096(%r5)
 	lwz %r8, 1148(%r5)
 	stw %r8, 1100(%r5)
-	bl {vg_seed_serial_encrypt}
+	li %r9, 8
+	bl {vg_seed_serial}
+	addi %r3, %r3, -120
 	rldicl %r8, %r30, 60, 4
 	cmpldi %cr0, %r8, 0
 	beq %cr0, 22f
@@ -309,6 +314,7 @@ vg_seed_ofb_final:
 	std %r0, 120(%r12)
 	addi %r1, %r1, 1184
 	li %r0, 0
+	li %r3, 0
 	li %r4, 0
 	li %r5, 0
 	li %r6, 0

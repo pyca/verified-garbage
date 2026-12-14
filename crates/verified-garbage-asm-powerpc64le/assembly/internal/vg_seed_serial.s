@@ -1,10 +1,10 @@
-// The functions of `src/internal/vg_seed_serial_encrypt.rs` of `verified-garbage-asm-powerpc64le`, as text: generated from
+// The functions of `src/internal/vg_seed_serial.rs` of `verified-garbage-asm-powerpc64le`, as text: generated from
 // Lean (`lean/VerifiedGarbage/TCB/Rust.lean`) with them, and not compiled.
 // Each instruction the printer encodes is here as its text, and in
 // `src/` as its machine code, which `lean/VerifiedGarbage/TCB/<ISA>/Encode.lean`
 // gives.
 
-vg_seed_serial_encrypt:
+vg_seed_serial:
 	mflr %r0
 	bcl 20, 31, 2f
 2:
@@ -40,13 +40,42 @@ vg_seed_serial_encrypt:
 	lwbrx %r7, %r5, %r0
 	li %r0, 1100
 	lwbrx %r8, %r5, %r0
-	lwz %r9, 0(%r3)
+	lwz %r11, 0(%r3)
 	lwz %r10, 4(%r3)
-	xor %r9, %r9, %r7
+	add %r3, %r3, %r9
+	xor %r11, %r11, %r7
 	xor %r10, %r10, %r8
-	xor %r10, %r9, %r10
+	xor %r10, %r11, %r10
 	and %r0, %r10, %r12
-	rlwinm %r11, %r10, 28, 4, 31
+	rlwinm %r10, %r10, 28, 4, 31
+	and %r10, %r10, %r12
+	mtvsrd 32, %r0
+	mtvsrd 33, %r10
+	vperm %v0, %v8, %v8, %v0
+	vperm %v1, %v9, %v9, %v1
+	vxor %v0, %v0, %v1
+	vsbox %v0, %v0
+	mfvsrd %r10, 32
+	and %r0, %r10, %r12
+	rlwinm %r10, %r10, 28, 4, 31
+	and %r10, %r10, %r12
+	mtvsrd 32, %r0
+	mtvsrd 33, %r10
+	vor %v0, %v0, %v14
+	vor %v1, %v1, %v14
+	vperm %v0, %v10, %v11, %v0
+	vperm %v1, %v12, %v13, %v1
+	vxor %v0, %v0, %v1
+	vperm %v0, %v0, %v0, %v15
+	vand %v0, %v0, %v16
+	vsldoi %v1, %v0, %v0, 8
+	vxor %v0, %v0, %v1
+	vsldoi %v1, %v0, %v0, 4
+	vxor %v0, %v0, %v1
+	mfvsrd %r10, 32
+	add %r11, %r10, %r11
+	and %r0, %r11, %r12
+	rlwinm %r11, %r11, 28, 4, 31
 	and %r11, %r11, %r12
 	mtvsrd 32, %r0
 	mtvsrd 33, %r11
@@ -54,9 +83,9 @@ vg_seed_serial_encrypt:
 	vperm %v1, %v9, %v9, %v1
 	vxor %v0, %v0, %v1
 	vsbox %v0, %v0
-	mfvsrd %r10, 32
-	and %r0, %r10, %r12
-	rlwinm %r11, %r10, 28, 4, 31
+	mfvsrd %r11, 32
+	and %r0, %r11, %r12
+	rlwinm %r11, %r11, 28, 4, 31
 	and %r11, %r11, %r12
 	mtvsrd 32, %r0
 	mtvsrd 33, %r11
@@ -71,51 +100,23 @@ vg_seed_serial_encrypt:
 	vxor %v0, %v0, %v1
 	vsldoi %v1, %v0, %v0, 4
 	vxor %v0, %v0, %v1
-	mfvsrd %r10, 32
-	add %r9, %r10, %r9
-	and %r0, %r9, %r12
-	rlwinm %r11, %r9, 28, 4, 31
-	and %r11, %r11, %r12
-	mtvsrd 32, %r0
-	mtvsrd 33, %r11
-	vperm %v0, %v8, %v8, %v0
-	vperm %v1, %v9, %v9, %v1
-	vxor %v0, %v0, %v1
-	vsbox %v0, %v0
-	mfvsrd %r9, 32
-	and %r0, %r9, %r12
-	rlwinm %r11, %r9, 28, 4, 31
-	and %r11, %r11, %r12
-	mtvsrd 32, %r0
-	mtvsrd 33, %r11
-	vor %v0, %v0, %v14
-	vor %v1, %v1, %v14
-	vperm %v0, %v10, %v11, %v0
-	vperm %v1, %v12, %v13, %v1
-	vxor %v0, %v0, %v1
-	vperm %v0, %v0, %v0, %v15
-	vand %v0, %v0, %v16
-	vsldoi %v1, %v0, %v0, 8
-	vxor %v0, %v0, %v1
-	vsldoi %v1, %v0, %v0, 4
-	vxor %v0, %v0, %v1
-	mfvsrd %r9, 32
-	add %r10, %r9, %r10
+	mfvsrd %r11, 32
+	add %r10, %r11, %r10
 	and %r0, %r10, %r12
-	rlwinm %r11, %r10, 28, 4, 31
-	and %r11, %r11, %r12
+	rlwinm %r10, %r10, 28, 4, 31
+	and %r10, %r10, %r12
 	mtvsrd 32, %r0
-	mtvsrd 33, %r11
+	mtvsrd 33, %r10
 	vperm %v0, %v8, %v8, %v0
 	vperm %v1, %v9, %v9, %v1
 	vxor %v0, %v0, %v1
 	vsbox %v0, %v0
 	mfvsrd %r10, 32
 	and %r0, %r10, %r12
-	rlwinm %r11, %r10, 28, 4, 31
-	and %r11, %r11, %r12
+	rlwinm %r10, %r10, 28, 4, 31
+	and %r10, %r10, %r12
 	mtvsrd 32, %r0
-	mtvsrd 33, %r11
+	mtvsrd 33, %r10
 	vor %v0, %v0, %v14
 	vor %v1, %v1, %v14
 	vperm %v0, %v10, %v11, %v0
@@ -128,16 +129,45 @@ vg_seed_serial_encrypt:
 	vsldoi %v1, %v0, %v0, 4
 	vxor %v0, %v0, %v1
 	mfvsrd %r10, 32
-	add %r9, %r10, %r9
-	xor %r4, %r4, %r9
+	add %r11, %r10, %r11
+	xor %r4, %r4, %r11
 	xor %r6, %r6, %r10
-	lwz %r9, 8(%r3)
-	lwz %r10, 12(%r3)
-	xor %r9, %r9, %r4
+	lwz %r11, 0(%r3)
+	lwz %r10, 4(%r3)
+	add %r3, %r3, %r9
+	xor %r11, %r11, %r4
 	xor %r10, %r10, %r6
-	xor %r10, %r9, %r10
+	xor %r10, %r11, %r10
 	and %r0, %r10, %r12
-	rlwinm %r11, %r10, 28, 4, 31
+	rlwinm %r10, %r10, 28, 4, 31
+	and %r10, %r10, %r12
+	mtvsrd 32, %r0
+	mtvsrd 33, %r10
+	vperm %v0, %v8, %v8, %v0
+	vperm %v1, %v9, %v9, %v1
+	vxor %v0, %v0, %v1
+	vsbox %v0, %v0
+	mfvsrd %r10, 32
+	and %r0, %r10, %r12
+	rlwinm %r10, %r10, 28, 4, 31
+	and %r10, %r10, %r12
+	mtvsrd 32, %r0
+	mtvsrd 33, %r10
+	vor %v0, %v0, %v14
+	vor %v1, %v1, %v14
+	vperm %v0, %v10, %v11, %v0
+	vperm %v1, %v12, %v13, %v1
+	vxor %v0, %v0, %v1
+	vperm %v0, %v0, %v0, %v15
+	vand %v0, %v0, %v16
+	vsldoi %v1, %v0, %v0, 8
+	vxor %v0, %v0, %v1
+	vsldoi %v1, %v0, %v0, 4
+	vxor %v0, %v0, %v1
+	mfvsrd %r10, 32
+	add %r11, %r10, %r11
+	and %r0, %r11, %r12
+	rlwinm %r11, %r11, 28, 4, 31
 	and %r11, %r11, %r12
 	mtvsrd 32, %r0
 	mtvsrd 33, %r11
@@ -145,9 +175,9 @@ vg_seed_serial_encrypt:
 	vperm %v1, %v9, %v9, %v1
 	vxor %v0, %v0, %v1
 	vsbox %v0, %v0
-	mfvsrd %r10, 32
-	and %r0, %r10, %r12
-	rlwinm %r11, %r10, 28, 4, 31
+	mfvsrd %r11, 32
+	and %r0, %r11, %r12
+	rlwinm %r11, %r11, 28, 4, 31
 	and %r11, %r11, %r12
 	mtvsrd 32, %r0
 	mtvsrd 33, %r11
@@ -162,51 +192,23 @@ vg_seed_serial_encrypt:
 	vxor %v0, %v0, %v1
 	vsldoi %v1, %v0, %v0, 4
 	vxor %v0, %v0, %v1
-	mfvsrd %r10, 32
-	add %r9, %r10, %r9
-	and %r0, %r9, %r12
-	rlwinm %r11, %r9, 28, 4, 31
-	and %r11, %r11, %r12
-	mtvsrd 32, %r0
-	mtvsrd 33, %r11
-	vperm %v0, %v8, %v8, %v0
-	vperm %v1, %v9, %v9, %v1
-	vxor %v0, %v0, %v1
-	vsbox %v0, %v0
-	mfvsrd %r9, 32
-	and %r0, %r9, %r12
-	rlwinm %r11, %r9, 28, 4, 31
-	and %r11, %r11, %r12
-	mtvsrd 32, %r0
-	mtvsrd 33, %r11
-	vor %v0, %v0, %v14
-	vor %v1, %v1, %v14
-	vperm %v0, %v10, %v11, %v0
-	vperm %v1, %v12, %v13, %v1
-	vxor %v0, %v0, %v1
-	vperm %v0, %v0, %v0, %v15
-	vand %v0, %v0, %v16
-	vsldoi %v1, %v0, %v0, 8
-	vxor %v0, %v0, %v1
-	vsldoi %v1, %v0, %v0, 4
-	vxor %v0, %v0, %v1
-	mfvsrd %r9, 32
-	add %r10, %r9, %r10
+	mfvsrd %r11, 32
+	add %r10, %r11, %r10
 	and %r0, %r10, %r12
-	rlwinm %r11, %r10, 28, 4, 31
-	and %r11, %r11, %r12
+	rlwinm %r10, %r10, 28, 4, 31
+	and %r10, %r10, %r12
 	mtvsrd 32, %r0
-	mtvsrd 33, %r11
+	mtvsrd 33, %r10
 	vperm %v0, %v8, %v8, %v0
 	vperm %v1, %v9, %v9, %v1
 	vxor %v0, %v0, %v1
 	vsbox %v0, %v0
 	mfvsrd %r10, 32
 	and %r0, %r10, %r12
-	rlwinm %r11, %r10, 28, 4, 31
-	and %r11, %r11, %r12
+	rlwinm %r10, %r10, 28, 4, 31
+	and %r10, %r10, %r12
 	mtvsrd 32, %r0
-	mtvsrd 33, %r11
+	mtvsrd 33, %r10
 	vor %v0, %v0, %v14
 	vor %v1, %v1, %v14
 	vperm %v0, %v10, %v11, %v0
@@ -219,16 +221,45 @@ vg_seed_serial_encrypt:
 	vsldoi %v1, %v0, %v0, 4
 	vxor %v0, %v0, %v1
 	mfvsrd %r10, 32
-	add %r9, %r10, %r9
-	xor %r7, %r7, %r9
+	add %r11, %r10, %r11
+	xor %r7, %r7, %r11
 	xor %r8, %r8, %r10
-	lwz %r9, 16(%r3)
-	lwz %r10, 20(%r3)
-	xor %r9, %r9, %r7
+	lwz %r11, 0(%r3)
+	lwz %r10, 4(%r3)
+	add %r3, %r3, %r9
+	xor %r11, %r11, %r7
 	xor %r10, %r10, %r8
-	xor %r10, %r9, %r10
+	xor %r10, %r11, %r10
 	and %r0, %r10, %r12
-	rlwinm %r11, %r10, 28, 4, 31
+	rlwinm %r10, %r10, 28, 4, 31
+	and %r10, %r10, %r12
+	mtvsrd 32, %r0
+	mtvsrd 33, %r10
+	vperm %v0, %v8, %v8, %v0
+	vperm %v1, %v9, %v9, %v1
+	vxor %v0, %v0, %v1
+	vsbox %v0, %v0
+	mfvsrd %r10, 32
+	and %r0, %r10, %r12
+	rlwinm %r10, %r10, 28, 4, 31
+	and %r10, %r10, %r12
+	mtvsrd 32, %r0
+	mtvsrd 33, %r10
+	vor %v0, %v0, %v14
+	vor %v1, %v1, %v14
+	vperm %v0, %v10, %v11, %v0
+	vperm %v1, %v12, %v13, %v1
+	vxor %v0, %v0, %v1
+	vperm %v0, %v0, %v0, %v15
+	vand %v0, %v0, %v16
+	vsldoi %v1, %v0, %v0, 8
+	vxor %v0, %v0, %v1
+	vsldoi %v1, %v0, %v0, 4
+	vxor %v0, %v0, %v1
+	mfvsrd %r10, 32
+	add %r11, %r10, %r11
+	and %r0, %r11, %r12
+	rlwinm %r11, %r11, 28, 4, 31
 	and %r11, %r11, %r12
 	mtvsrd 32, %r0
 	mtvsrd 33, %r11
@@ -236,9 +267,9 @@ vg_seed_serial_encrypt:
 	vperm %v1, %v9, %v9, %v1
 	vxor %v0, %v0, %v1
 	vsbox %v0, %v0
-	mfvsrd %r10, 32
-	and %r0, %r10, %r12
-	rlwinm %r11, %r10, 28, 4, 31
+	mfvsrd %r11, 32
+	and %r0, %r11, %r12
+	rlwinm %r11, %r11, 28, 4, 31
 	and %r11, %r11, %r12
 	mtvsrd 32, %r0
 	mtvsrd 33, %r11
@@ -253,51 +284,23 @@ vg_seed_serial_encrypt:
 	vxor %v0, %v0, %v1
 	vsldoi %v1, %v0, %v0, 4
 	vxor %v0, %v0, %v1
-	mfvsrd %r10, 32
-	add %r9, %r10, %r9
-	and %r0, %r9, %r12
-	rlwinm %r11, %r9, 28, 4, 31
-	and %r11, %r11, %r12
-	mtvsrd 32, %r0
-	mtvsrd 33, %r11
-	vperm %v0, %v8, %v8, %v0
-	vperm %v1, %v9, %v9, %v1
-	vxor %v0, %v0, %v1
-	vsbox %v0, %v0
-	mfvsrd %r9, 32
-	and %r0, %r9, %r12
-	rlwinm %r11, %r9, 28, 4, 31
-	and %r11, %r11, %r12
-	mtvsrd 32, %r0
-	mtvsrd 33, %r11
-	vor %v0, %v0, %v14
-	vor %v1, %v1, %v14
-	vperm %v0, %v10, %v11, %v0
-	vperm %v1, %v12, %v13, %v1
-	vxor %v0, %v0, %v1
-	vperm %v0, %v0, %v0, %v15
-	vand %v0, %v0, %v16
-	vsldoi %v1, %v0, %v0, 8
-	vxor %v0, %v0, %v1
-	vsldoi %v1, %v0, %v0, 4
-	vxor %v0, %v0, %v1
-	mfvsrd %r9, 32
-	add %r10, %r9, %r10
+	mfvsrd %r11, 32
+	add %r10, %r11, %r10
 	and %r0, %r10, %r12
-	rlwinm %r11, %r10, 28, 4, 31
-	and %r11, %r11, %r12
+	rlwinm %r10, %r10, 28, 4, 31
+	and %r10, %r10, %r12
 	mtvsrd 32, %r0
-	mtvsrd 33, %r11
+	mtvsrd 33, %r10
 	vperm %v0, %v8, %v8, %v0
 	vperm %v1, %v9, %v9, %v1
 	vxor %v0, %v0, %v1
 	vsbox %v0, %v0
 	mfvsrd %r10, 32
 	and %r0, %r10, %r12
-	rlwinm %r11, %r10, 28, 4, 31
-	and %r11, %r11, %r12
+	rlwinm %r10, %r10, 28, 4, 31
+	and %r10, %r10, %r12
 	mtvsrd 32, %r0
-	mtvsrd 33, %r11
+	mtvsrd 33, %r10
 	vor %v0, %v0, %v14
 	vor %v1, %v1, %v14
 	vperm %v0, %v10, %v11, %v0
@@ -310,16 +313,45 @@ vg_seed_serial_encrypt:
 	vsldoi %v1, %v0, %v0, 4
 	vxor %v0, %v0, %v1
 	mfvsrd %r10, 32
-	add %r9, %r10, %r9
-	xor %r4, %r4, %r9
+	add %r11, %r10, %r11
+	xor %r4, %r4, %r11
 	xor %r6, %r6, %r10
-	lwz %r9, 24(%r3)
-	lwz %r10, 28(%r3)
-	xor %r9, %r9, %r4
+	lwz %r11, 0(%r3)
+	lwz %r10, 4(%r3)
+	add %r3, %r3, %r9
+	xor %r11, %r11, %r4
 	xor %r10, %r10, %r6
-	xor %r10, %r9, %r10
+	xor %r10, %r11, %r10
 	and %r0, %r10, %r12
-	rlwinm %r11, %r10, 28, 4, 31
+	rlwinm %r10, %r10, 28, 4, 31
+	and %r10, %r10, %r12
+	mtvsrd 32, %r0
+	mtvsrd 33, %r10
+	vperm %v0, %v8, %v8, %v0
+	vperm %v1, %v9, %v9, %v1
+	vxor %v0, %v0, %v1
+	vsbox %v0, %v0
+	mfvsrd %r10, 32
+	and %r0, %r10, %r12
+	rlwinm %r10, %r10, 28, 4, 31
+	and %r10, %r10, %r12
+	mtvsrd 32, %r0
+	mtvsrd 33, %r10
+	vor %v0, %v0, %v14
+	vor %v1, %v1, %v14
+	vperm %v0, %v10, %v11, %v0
+	vperm %v1, %v12, %v13, %v1
+	vxor %v0, %v0, %v1
+	vperm %v0, %v0, %v0, %v15
+	vand %v0, %v0, %v16
+	vsldoi %v1, %v0, %v0, 8
+	vxor %v0, %v0, %v1
+	vsldoi %v1, %v0, %v0, 4
+	vxor %v0, %v0, %v1
+	mfvsrd %r10, 32
+	add %r11, %r10, %r11
+	and %r0, %r11, %r12
+	rlwinm %r11, %r11, 28, 4, 31
 	and %r11, %r11, %r12
 	mtvsrd 32, %r0
 	mtvsrd 33, %r11
@@ -327,9 +359,9 @@ vg_seed_serial_encrypt:
 	vperm %v1, %v9, %v9, %v1
 	vxor %v0, %v0, %v1
 	vsbox %v0, %v0
-	mfvsrd %r10, 32
-	and %r0, %r10, %r12
-	rlwinm %r11, %r10, 28, 4, 31
+	mfvsrd %r11, 32
+	and %r0, %r11, %r12
+	rlwinm %r11, %r11, 28, 4, 31
 	and %r11, %r11, %r12
 	mtvsrd 32, %r0
 	mtvsrd 33, %r11
@@ -344,51 +376,23 @@ vg_seed_serial_encrypt:
 	vxor %v0, %v0, %v1
 	vsldoi %v1, %v0, %v0, 4
 	vxor %v0, %v0, %v1
-	mfvsrd %r10, 32
-	add %r9, %r10, %r9
-	and %r0, %r9, %r12
-	rlwinm %r11, %r9, 28, 4, 31
-	and %r11, %r11, %r12
-	mtvsrd 32, %r0
-	mtvsrd 33, %r11
-	vperm %v0, %v8, %v8, %v0
-	vperm %v1, %v9, %v9, %v1
-	vxor %v0, %v0, %v1
-	vsbox %v0, %v0
-	mfvsrd %r9, 32
-	and %r0, %r9, %r12
-	rlwinm %r11, %r9, 28, 4, 31
-	and %r11, %r11, %r12
-	mtvsrd 32, %r0
-	mtvsrd 33, %r11
-	vor %v0, %v0, %v14
-	vor %v1, %v1, %v14
-	vperm %v0, %v10, %v11, %v0
-	vperm %v1, %v12, %v13, %v1
-	vxor %v0, %v0, %v1
-	vperm %v0, %v0, %v0, %v15
-	vand %v0, %v0, %v16
-	vsldoi %v1, %v0, %v0, 8
-	vxor %v0, %v0, %v1
-	vsldoi %v1, %v0, %v0, 4
-	vxor %v0, %v0, %v1
-	mfvsrd %r9, 32
-	add %r10, %r9, %r10
+	mfvsrd %r11, 32
+	add %r10, %r11, %r10
 	and %r0, %r10, %r12
-	rlwinm %r11, %r10, 28, 4, 31
-	and %r11, %r11, %r12
+	rlwinm %r10, %r10, 28, 4, 31
+	and %r10, %r10, %r12
 	mtvsrd 32, %r0
-	mtvsrd 33, %r11
+	mtvsrd 33, %r10
 	vperm %v0, %v8, %v8, %v0
 	vperm %v1, %v9, %v9, %v1
 	vxor %v0, %v0, %v1
 	vsbox %v0, %v0
 	mfvsrd %r10, 32
 	and %r0, %r10, %r12
-	rlwinm %r11, %r10, 28, 4, 31
-	and %r11, %r11, %r12
+	rlwinm %r10, %r10, 28, 4, 31
+	and %r10, %r10, %r12
 	mtvsrd 32, %r0
-	mtvsrd 33, %r11
+	mtvsrd 33, %r10
 	vor %v0, %v0, %v14
 	vor %v1, %v1, %v14
 	vperm %v0, %v10, %v11, %v0
@@ -401,16 +405,45 @@ vg_seed_serial_encrypt:
 	vsldoi %v1, %v0, %v0, 4
 	vxor %v0, %v0, %v1
 	mfvsrd %r10, 32
-	add %r9, %r10, %r9
-	xor %r7, %r7, %r9
+	add %r11, %r10, %r11
+	xor %r7, %r7, %r11
 	xor %r8, %r8, %r10
-	lwz %r9, 32(%r3)
-	lwz %r10, 36(%r3)
-	xor %r9, %r9, %r7
+	lwz %r11, 0(%r3)
+	lwz %r10, 4(%r3)
+	add %r3, %r3, %r9
+	xor %r11, %r11, %r7
 	xor %r10, %r10, %r8
-	xor %r10, %r9, %r10
+	xor %r10, %r11, %r10
 	and %r0, %r10, %r12
-	rlwinm %r11, %r10, 28, 4, 31
+	rlwinm %r10, %r10, 28, 4, 31
+	and %r10, %r10, %r12
+	mtvsrd 32, %r0
+	mtvsrd 33, %r10
+	vperm %v0, %v8, %v8, %v0
+	vperm %v1, %v9, %v9, %v1
+	vxor %v0, %v0, %v1
+	vsbox %v0, %v0
+	mfvsrd %r10, 32
+	and %r0, %r10, %r12
+	rlwinm %r10, %r10, 28, 4, 31
+	and %r10, %r10, %r12
+	mtvsrd 32, %r0
+	mtvsrd 33, %r10
+	vor %v0, %v0, %v14
+	vor %v1, %v1, %v14
+	vperm %v0, %v10, %v11, %v0
+	vperm %v1, %v12, %v13, %v1
+	vxor %v0, %v0, %v1
+	vperm %v0, %v0, %v0, %v15
+	vand %v0, %v0, %v16
+	vsldoi %v1, %v0, %v0, 8
+	vxor %v0, %v0, %v1
+	vsldoi %v1, %v0, %v0, 4
+	vxor %v0, %v0, %v1
+	mfvsrd %r10, 32
+	add %r11, %r10, %r11
+	and %r0, %r11, %r12
+	rlwinm %r11, %r11, 28, 4, 31
 	and %r11, %r11, %r12
 	mtvsrd 32, %r0
 	mtvsrd 33, %r11
@@ -418,9 +451,9 @@ vg_seed_serial_encrypt:
 	vperm %v1, %v9, %v9, %v1
 	vxor %v0, %v0, %v1
 	vsbox %v0, %v0
-	mfvsrd %r10, 32
-	and %r0, %r10, %r12
-	rlwinm %r11, %r10, 28, 4, 31
+	mfvsrd %r11, 32
+	and %r0, %r11, %r12
+	rlwinm %r11, %r11, 28, 4, 31
 	and %r11, %r11, %r12
 	mtvsrd 32, %r0
 	mtvsrd 33, %r11
@@ -435,51 +468,23 @@ vg_seed_serial_encrypt:
 	vxor %v0, %v0, %v1
 	vsldoi %v1, %v0, %v0, 4
 	vxor %v0, %v0, %v1
-	mfvsrd %r10, 32
-	add %r9, %r10, %r9
-	and %r0, %r9, %r12
-	rlwinm %r11, %r9, 28, 4, 31
-	and %r11, %r11, %r12
-	mtvsrd 32, %r0
-	mtvsrd 33, %r11
-	vperm %v0, %v8, %v8, %v0
-	vperm %v1, %v9, %v9, %v1
-	vxor %v0, %v0, %v1
-	vsbox %v0, %v0
-	mfvsrd %r9, 32
-	and %r0, %r9, %r12
-	rlwinm %r11, %r9, 28, 4, 31
-	and %r11, %r11, %r12
-	mtvsrd 32, %r0
-	mtvsrd 33, %r11
-	vor %v0, %v0, %v14
-	vor %v1, %v1, %v14
-	vperm %v0, %v10, %v11, %v0
-	vperm %v1, %v12, %v13, %v1
-	vxor %v0, %v0, %v1
-	vperm %v0, %v0, %v0, %v15
-	vand %v0, %v0, %v16
-	vsldoi %v1, %v0, %v0, 8
-	vxor %v0, %v0, %v1
-	vsldoi %v1, %v0, %v0, 4
-	vxor %v0, %v0, %v1
-	mfvsrd %r9, 32
-	add %r10, %r9, %r10
+	mfvsrd %r11, 32
+	add %r10, %r11, %r10
 	and %r0, %r10, %r12
-	rlwinm %r11, %r10, 28, 4, 31
-	and %r11, %r11, %r12
+	rlwinm %r10, %r10, 28, 4, 31
+	and %r10, %r10, %r12
 	mtvsrd 32, %r0
-	mtvsrd 33, %r11
+	mtvsrd 33, %r10
 	vperm %v0, %v8, %v8, %v0
 	vperm %v1, %v9, %v9, %v1
 	vxor %v0, %v0, %v1
 	vsbox %v0, %v0
 	mfvsrd %r10, 32
 	and %r0, %r10, %r12
-	rlwinm %r11, %r10, 28, 4, 31
-	and %r11, %r11, %r12
+	rlwinm %r10, %r10, 28, 4, 31
+	and %r10, %r10, %r12
 	mtvsrd 32, %r0
-	mtvsrd 33, %r11
+	mtvsrd 33, %r10
 	vor %v0, %v0, %v14
 	vor %v1, %v1, %v14
 	vperm %v0, %v10, %v11, %v0
@@ -492,16 +497,45 @@ vg_seed_serial_encrypt:
 	vsldoi %v1, %v0, %v0, 4
 	vxor %v0, %v0, %v1
 	mfvsrd %r10, 32
-	add %r9, %r10, %r9
-	xor %r4, %r4, %r9
+	add %r11, %r10, %r11
+	xor %r4, %r4, %r11
 	xor %r6, %r6, %r10
-	lwz %r9, 40(%r3)
-	lwz %r10, 44(%r3)
-	xor %r9, %r9, %r4
+	lwz %r11, 0(%r3)
+	lwz %r10, 4(%r3)
+	add %r3, %r3, %r9
+	xor %r11, %r11, %r4
 	xor %r10, %r10, %r6
-	xor %r10, %r9, %r10
+	xor %r10, %r11, %r10
 	and %r0, %r10, %r12
-	rlwinm %r11, %r10, 28, 4, 31
+	rlwinm %r10, %r10, 28, 4, 31
+	and %r10, %r10, %r12
+	mtvsrd 32, %r0
+	mtvsrd 33, %r10
+	vperm %v0, %v8, %v8, %v0
+	vperm %v1, %v9, %v9, %v1
+	vxor %v0, %v0, %v1
+	vsbox %v0, %v0
+	mfvsrd %r10, 32
+	and %r0, %r10, %r12
+	rlwinm %r10, %r10, 28, 4, 31
+	and %r10, %r10, %r12
+	mtvsrd 32, %r0
+	mtvsrd 33, %r10
+	vor %v0, %v0, %v14
+	vor %v1, %v1, %v14
+	vperm %v0, %v10, %v11, %v0
+	vperm %v1, %v12, %v13, %v1
+	vxor %v0, %v0, %v1
+	vperm %v0, %v0, %v0, %v15
+	vand %v0, %v0, %v16
+	vsldoi %v1, %v0, %v0, 8
+	vxor %v0, %v0, %v1
+	vsldoi %v1, %v0, %v0, 4
+	vxor %v0, %v0, %v1
+	mfvsrd %r10, 32
+	add %r11, %r10, %r11
+	and %r0, %r11, %r12
+	rlwinm %r11, %r11, 28, 4, 31
 	and %r11, %r11, %r12
 	mtvsrd 32, %r0
 	mtvsrd 33, %r11
@@ -509,9 +543,9 @@ vg_seed_serial_encrypt:
 	vperm %v1, %v9, %v9, %v1
 	vxor %v0, %v0, %v1
 	vsbox %v0, %v0
-	mfvsrd %r10, 32
-	and %r0, %r10, %r12
-	rlwinm %r11, %r10, 28, 4, 31
+	mfvsrd %r11, 32
+	and %r0, %r11, %r12
+	rlwinm %r11, %r11, 28, 4, 31
 	and %r11, %r11, %r12
 	mtvsrd 32, %r0
 	mtvsrd 33, %r11
@@ -526,51 +560,23 @@ vg_seed_serial_encrypt:
 	vxor %v0, %v0, %v1
 	vsldoi %v1, %v0, %v0, 4
 	vxor %v0, %v0, %v1
-	mfvsrd %r10, 32
-	add %r9, %r10, %r9
-	and %r0, %r9, %r12
-	rlwinm %r11, %r9, 28, 4, 31
-	and %r11, %r11, %r12
-	mtvsrd 32, %r0
-	mtvsrd 33, %r11
-	vperm %v0, %v8, %v8, %v0
-	vperm %v1, %v9, %v9, %v1
-	vxor %v0, %v0, %v1
-	vsbox %v0, %v0
-	mfvsrd %r9, 32
-	and %r0, %r9, %r12
-	rlwinm %r11, %r9, 28, 4, 31
-	and %r11, %r11, %r12
-	mtvsrd 32, %r0
-	mtvsrd 33, %r11
-	vor %v0, %v0, %v14
-	vor %v1, %v1, %v14
-	vperm %v0, %v10, %v11, %v0
-	vperm %v1, %v12, %v13, %v1
-	vxor %v0, %v0, %v1
-	vperm %v0, %v0, %v0, %v15
-	vand %v0, %v0, %v16
-	vsldoi %v1, %v0, %v0, 8
-	vxor %v0, %v0, %v1
-	vsldoi %v1, %v0, %v0, 4
-	vxor %v0, %v0, %v1
-	mfvsrd %r9, 32
-	add %r10, %r9, %r10
+	mfvsrd %r11, 32
+	add %r10, %r11, %r10
 	and %r0, %r10, %r12
-	rlwinm %r11, %r10, 28, 4, 31
-	and %r11, %r11, %r12
+	rlwinm %r10, %r10, 28, 4, 31
+	and %r10, %r10, %r12
 	mtvsrd 32, %r0
-	mtvsrd 33, %r11
+	mtvsrd 33, %r10
 	vperm %v0, %v8, %v8, %v0
 	vperm %v1, %v9, %v9, %v1
 	vxor %v0, %v0, %v1
 	vsbox %v0, %v0
 	mfvsrd %r10, 32
 	and %r0, %r10, %r12
-	rlwinm %r11, %r10, 28, 4, 31
-	and %r11, %r11, %r12
+	rlwinm %r10, %r10, 28, 4, 31
+	and %r10, %r10, %r12
 	mtvsrd 32, %r0
-	mtvsrd 33, %r11
+	mtvsrd 33, %r10
 	vor %v0, %v0, %v14
 	vor %v1, %v1, %v14
 	vperm %v0, %v10, %v11, %v0
@@ -583,16 +589,45 @@ vg_seed_serial_encrypt:
 	vsldoi %v1, %v0, %v0, 4
 	vxor %v0, %v0, %v1
 	mfvsrd %r10, 32
-	add %r9, %r10, %r9
-	xor %r7, %r7, %r9
+	add %r11, %r10, %r11
+	xor %r7, %r7, %r11
 	xor %r8, %r8, %r10
-	lwz %r9, 48(%r3)
-	lwz %r10, 52(%r3)
-	xor %r9, %r9, %r7
+	lwz %r11, 0(%r3)
+	lwz %r10, 4(%r3)
+	add %r3, %r3, %r9
+	xor %r11, %r11, %r7
 	xor %r10, %r10, %r8
-	xor %r10, %r9, %r10
+	xor %r10, %r11, %r10
 	and %r0, %r10, %r12
-	rlwinm %r11, %r10, 28, 4, 31
+	rlwinm %r10, %r10, 28, 4, 31
+	and %r10, %r10, %r12
+	mtvsrd 32, %r0
+	mtvsrd 33, %r10
+	vperm %v0, %v8, %v8, %v0
+	vperm %v1, %v9, %v9, %v1
+	vxor %v0, %v0, %v1
+	vsbox %v0, %v0
+	mfvsrd %r10, 32
+	and %r0, %r10, %r12
+	rlwinm %r10, %r10, 28, 4, 31
+	and %r10, %r10, %r12
+	mtvsrd 32, %r0
+	mtvsrd 33, %r10
+	vor %v0, %v0, %v14
+	vor %v1, %v1, %v14
+	vperm %v0, %v10, %v11, %v0
+	vperm %v1, %v12, %v13, %v1
+	vxor %v0, %v0, %v1
+	vperm %v0, %v0, %v0, %v15
+	vand %v0, %v0, %v16
+	vsldoi %v1, %v0, %v0, 8
+	vxor %v0, %v0, %v1
+	vsldoi %v1, %v0, %v0, 4
+	vxor %v0, %v0, %v1
+	mfvsrd %r10, 32
+	add %r11, %r10, %r11
+	and %r0, %r11, %r12
+	rlwinm %r11, %r11, 28, 4, 31
 	and %r11, %r11, %r12
 	mtvsrd 32, %r0
 	mtvsrd 33, %r11
@@ -600,9 +635,9 @@ vg_seed_serial_encrypt:
 	vperm %v1, %v9, %v9, %v1
 	vxor %v0, %v0, %v1
 	vsbox %v0, %v0
-	mfvsrd %r10, 32
-	and %r0, %r10, %r12
-	rlwinm %r11, %r10, 28, 4, 31
+	mfvsrd %r11, 32
+	and %r0, %r11, %r12
+	rlwinm %r11, %r11, 28, 4, 31
 	and %r11, %r11, %r12
 	mtvsrd 32, %r0
 	mtvsrd 33, %r11
@@ -617,51 +652,23 @@ vg_seed_serial_encrypt:
 	vxor %v0, %v0, %v1
 	vsldoi %v1, %v0, %v0, 4
 	vxor %v0, %v0, %v1
-	mfvsrd %r10, 32
-	add %r9, %r10, %r9
-	and %r0, %r9, %r12
-	rlwinm %r11, %r9, 28, 4, 31
-	and %r11, %r11, %r12
-	mtvsrd 32, %r0
-	mtvsrd 33, %r11
-	vperm %v0, %v8, %v8, %v0
-	vperm %v1, %v9, %v9, %v1
-	vxor %v0, %v0, %v1
-	vsbox %v0, %v0
-	mfvsrd %r9, 32
-	and %r0, %r9, %r12
-	rlwinm %r11, %r9, 28, 4, 31
-	and %r11, %r11, %r12
-	mtvsrd 32, %r0
-	mtvsrd 33, %r11
-	vor %v0, %v0, %v14
-	vor %v1, %v1, %v14
-	vperm %v0, %v10, %v11, %v0
-	vperm %v1, %v12, %v13, %v1
-	vxor %v0, %v0, %v1
-	vperm %v0, %v0, %v0, %v15
-	vand %v0, %v0, %v16
-	vsldoi %v1, %v0, %v0, 8
-	vxor %v0, %v0, %v1
-	vsldoi %v1, %v0, %v0, 4
-	vxor %v0, %v0, %v1
-	mfvsrd %r9, 32
-	add %r10, %r9, %r10
+	mfvsrd %r11, 32
+	add %r10, %r11, %r10
 	and %r0, %r10, %r12
-	rlwinm %r11, %r10, 28, 4, 31
-	and %r11, %r11, %r12
+	rlwinm %r10, %r10, 28, 4, 31
+	and %r10, %r10, %r12
 	mtvsrd 32, %r0
-	mtvsrd 33, %r11
+	mtvsrd 33, %r10
 	vperm %v0, %v8, %v8, %v0
 	vperm %v1, %v9, %v9, %v1
 	vxor %v0, %v0, %v1
 	vsbox %v0, %v0
 	mfvsrd %r10, 32
 	and %r0, %r10, %r12
-	rlwinm %r11, %r10, 28, 4, 31
-	and %r11, %r11, %r12
+	rlwinm %r10, %r10, 28, 4, 31
+	and %r10, %r10, %r12
 	mtvsrd 32, %r0
-	mtvsrd 33, %r11
+	mtvsrd 33, %r10
 	vor %v0, %v0, %v14
 	vor %v1, %v1, %v14
 	vperm %v0, %v10, %v11, %v0
@@ -674,16 +681,45 @@ vg_seed_serial_encrypt:
 	vsldoi %v1, %v0, %v0, 4
 	vxor %v0, %v0, %v1
 	mfvsrd %r10, 32
-	add %r9, %r10, %r9
-	xor %r4, %r4, %r9
+	add %r11, %r10, %r11
+	xor %r4, %r4, %r11
 	xor %r6, %r6, %r10
-	lwz %r9, 56(%r3)
-	lwz %r10, 60(%r3)
-	xor %r9, %r9, %r4
+	lwz %r11, 0(%r3)
+	lwz %r10, 4(%r3)
+	add %r3, %r3, %r9
+	xor %r11, %r11, %r4
 	xor %r10, %r10, %r6
-	xor %r10, %r9, %r10
+	xor %r10, %r11, %r10
 	and %r0, %r10, %r12
-	rlwinm %r11, %r10, 28, 4, 31
+	rlwinm %r10, %r10, 28, 4, 31
+	and %r10, %r10, %r12
+	mtvsrd 32, %r0
+	mtvsrd 33, %r10
+	vperm %v0, %v8, %v8, %v0
+	vperm %v1, %v9, %v9, %v1
+	vxor %v0, %v0, %v1
+	vsbox %v0, %v0
+	mfvsrd %r10, 32
+	and %r0, %r10, %r12
+	rlwinm %r10, %r10, 28, 4, 31
+	and %r10, %r10, %r12
+	mtvsrd 32, %r0
+	mtvsrd 33, %r10
+	vor %v0, %v0, %v14
+	vor %v1, %v1, %v14
+	vperm %v0, %v10, %v11, %v0
+	vperm %v1, %v12, %v13, %v1
+	vxor %v0, %v0, %v1
+	vperm %v0, %v0, %v0, %v15
+	vand %v0, %v0, %v16
+	vsldoi %v1, %v0, %v0, 8
+	vxor %v0, %v0, %v1
+	vsldoi %v1, %v0, %v0, 4
+	vxor %v0, %v0, %v1
+	mfvsrd %r10, 32
+	add %r11, %r10, %r11
+	and %r0, %r11, %r12
+	rlwinm %r11, %r11, 28, 4, 31
 	and %r11, %r11, %r12
 	mtvsrd 32, %r0
 	mtvsrd 33, %r11
@@ -691,9 +727,9 @@ vg_seed_serial_encrypt:
 	vperm %v1, %v9, %v9, %v1
 	vxor %v0, %v0, %v1
 	vsbox %v0, %v0
-	mfvsrd %r10, 32
-	and %r0, %r10, %r12
-	rlwinm %r11, %r10, 28, 4, 31
+	mfvsrd %r11, 32
+	and %r0, %r11, %r12
+	rlwinm %r11, %r11, 28, 4, 31
 	and %r11, %r11, %r12
 	mtvsrd 32, %r0
 	mtvsrd 33, %r11
@@ -708,51 +744,23 @@ vg_seed_serial_encrypt:
 	vxor %v0, %v0, %v1
 	vsldoi %v1, %v0, %v0, 4
 	vxor %v0, %v0, %v1
-	mfvsrd %r10, 32
-	add %r9, %r10, %r9
-	and %r0, %r9, %r12
-	rlwinm %r11, %r9, 28, 4, 31
-	and %r11, %r11, %r12
-	mtvsrd 32, %r0
-	mtvsrd 33, %r11
-	vperm %v0, %v8, %v8, %v0
-	vperm %v1, %v9, %v9, %v1
-	vxor %v0, %v0, %v1
-	vsbox %v0, %v0
-	mfvsrd %r9, 32
-	and %r0, %r9, %r12
-	rlwinm %r11, %r9, 28, 4, 31
-	and %r11, %r11, %r12
-	mtvsrd 32, %r0
-	mtvsrd 33, %r11
-	vor %v0, %v0, %v14
-	vor %v1, %v1, %v14
-	vperm %v0, %v10, %v11, %v0
-	vperm %v1, %v12, %v13, %v1
-	vxor %v0, %v0, %v1
-	vperm %v0, %v0, %v0, %v15
-	vand %v0, %v0, %v16
-	vsldoi %v1, %v0, %v0, 8
-	vxor %v0, %v0, %v1
-	vsldoi %v1, %v0, %v0, 4
-	vxor %v0, %v0, %v1
-	mfvsrd %r9, 32
-	add %r10, %r9, %r10
+	mfvsrd %r11, 32
+	add %r10, %r11, %r10
 	and %r0, %r10, %r12
-	rlwinm %r11, %r10, 28, 4, 31
-	and %r11, %r11, %r12
+	rlwinm %r10, %r10, 28, 4, 31
+	and %r10, %r10, %r12
 	mtvsrd 32, %r0
-	mtvsrd 33, %r11
+	mtvsrd 33, %r10
 	vperm %v0, %v8, %v8, %v0
 	vperm %v1, %v9, %v9, %v1
 	vxor %v0, %v0, %v1
 	vsbox %v0, %v0
 	mfvsrd %r10, 32
 	and %r0, %r10, %r12
-	rlwinm %r11, %r10, 28, 4, 31
-	and %r11, %r11, %r12
+	rlwinm %r10, %r10, 28, 4, 31
+	and %r10, %r10, %r12
 	mtvsrd 32, %r0
-	mtvsrd 33, %r11
+	mtvsrd 33, %r10
 	vor %v0, %v0, %v14
 	vor %v1, %v1, %v14
 	vperm %v0, %v10, %v11, %v0
@@ -765,16 +773,45 @@ vg_seed_serial_encrypt:
 	vsldoi %v1, %v0, %v0, 4
 	vxor %v0, %v0, %v1
 	mfvsrd %r10, 32
-	add %r9, %r10, %r9
-	xor %r7, %r7, %r9
+	add %r11, %r10, %r11
+	xor %r7, %r7, %r11
 	xor %r8, %r8, %r10
-	lwz %r9, 64(%r3)
-	lwz %r10, 68(%r3)
-	xor %r9, %r9, %r7
+	lwz %r11, 0(%r3)
+	lwz %r10, 4(%r3)
+	add %r3, %r3, %r9
+	xor %r11, %r11, %r7
 	xor %r10, %r10, %r8
-	xor %r10, %r9, %r10
+	xor %r10, %r11, %r10
 	and %r0, %r10, %r12
-	rlwinm %r11, %r10, 28, 4, 31
+	rlwinm %r10, %r10, 28, 4, 31
+	and %r10, %r10, %r12
+	mtvsrd 32, %r0
+	mtvsrd 33, %r10
+	vperm %v0, %v8, %v8, %v0
+	vperm %v1, %v9, %v9, %v1
+	vxor %v0, %v0, %v1
+	vsbox %v0, %v0
+	mfvsrd %r10, 32
+	and %r0, %r10, %r12
+	rlwinm %r10, %r10, 28, 4, 31
+	and %r10, %r10, %r12
+	mtvsrd 32, %r0
+	mtvsrd 33, %r10
+	vor %v0, %v0, %v14
+	vor %v1, %v1, %v14
+	vperm %v0, %v10, %v11, %v0
+	vperm %v1, %v12, %v13, %v1
+	vxor %v0, %v0, %v1
+	vperm %v0, %v0, %v0, %v15
+	vand %v0, %v0, %v16
+	vsldoi %v1, %v0, %v0, 8
+	vxor %v0, %v0, %v1
+	vsldoi %v1, %v0, %v0, 4
+	vxor %v0, %v0, %v1
+	mfvsrd %r10, 32
+	add %r11, %r10, %r11
+	and %r0, %r11, %r12
+	rlwinm %r11, %r11, 28, 4, 31
 	and %r11, %r11, %r12
 	mtvsrd 32, %r0
 	mtvsrd 33, %r11
@@ -782,9 +819,9 @@ vg_seed_serial_encrypt:
 	vperm %v1, %v9, %v9, %v1
 	vxor %v0, %v0, %v1
 	vsbox %v0, %v0
-	mfvsrd %r10, 32
-	and %r0, %r10, %r12
-	rlwinm %r11, %r10, 28, 4, 31
+	mfvsrd %r11, 32
+	and %r0, %r11, %r12
+	rlwinm %r11, %r11, 28, 4, 31
 	and %r11, %r11, %r12
 	mtvsrd 32, %r0
 	mtvsrd 33, %r11
@@ -799,51 +836,23 @@ vg_seed_serial_encrypt:
 	vxor %v0, %v0, %v1
 	vsldoi %v1, %v0, %v0, 4
 	vxor %v0, %v0, %v1
-	mfvsrd %r10, 32
-	add %r9, %r10, %r9
-	and %r0, %r9, %r12
-	rlwinm %r11, %r9, 28, 4, 31
-	and %r11, %r11, %r12
-	mtvsrd 32, %r0
-	mtvsrd 33, %r11
-	vperm %v0, %v8, %v8, %v0
-	vperm %v1, %v9, %v9, %v1
-	vxor %v0, %v0, %v1
-	vsbox %v0, %v0
-	mfvsrd %r9, 32
-	and %r0, %r9, %r12
-	rlwinm %r11, %r9, 28, 4, 31
-	and %r11, %r11, %r12
-	mtvsrd 32, %r0
-	mtvsrd 33, %r11
-	vor %v0, %v0, %v14
-	vor %v1, %v1, %v14
-	vperm %v0, %v10, %v11, %v0
-	vperm %v1, %v12, %v13, %v1
-	vxor %v0, %v0, %v1
-	vperm %v0, %v0, %v0, %v15
-	vand %v0, %v0, %v16
-	vsldoi %v1, %v0, %v0, 8
-	vxor %v0, %v0, %v1
-	vsldoi %v1, %v0, %v0, 4
-	vxor %v0, %v0, %v1
-	mfvsrd %r9, 32
-	add %r10, %r9, %r10
+	mfvsrd %r11, 32
+	add %r10, %r11, %r10
 	and %r0, %r10, %r12
-	rlwinm %r11, %r10, 28, 4, 31
-	and %r11, %r11, %r12
+	rlwinm %r10, %r10, 28, 4, 31
+	and %r10, %r10, %r12
 	mtvsrd 32, %r0
-	mtvsrd 33, %r11
+	mtvsrd 33, %r10
 	vperm %v0, %v8, %v8, %v0
 	vperm %v1, %v9, %v9, %v1
 	vxor %v0, %v0, %v1
 	vsbox %v0, %v0
 	mfvsrd %r10, 32
 	and %r0, %r10, %r12
-	rlwinm %r11, %r10, 28, 4, 31
-	and %r11, %r11, %r12
+	rlwinm %r10, %r10, 28, 4, 31
+	and %r10, %r10, %r12
 	mtvsrd 32, %r0
-	mtvsrd 33, %r11
+	mtvsrd 33, %r10
 	vor %v0, %v0, %v14
 	vor %v1, %v1, %v14
 	vperm %v0, %v10, %v11, %v0
@@ -856,16 +865,45 @@ vg_seed_serial_encrypt:
 	vsldoi %v1, %v0, %v0, 4
 	vxor %v0, %v0, %v1
 	mfvsrd %r10, 32
-	add %r9, %r10, %r9
-	xor %r4, %r4, %r9
+	add %r11, %r10, %r11
+	xor %r4, %r4, %r11
 	xor %r6, %r6, %r10
-	lwz %r9, 72(%r3)
-	lwz %r10, 76(%r3)
-	xor %r9, %r9, %r4
+	lwz %r11, 0(%r3)
+	lwz %r10, 4(%r3)
+	add %r3, %r3, %r9
+	xor %r11, %r11, %r4
 	xor %r10, %r10, %r6
-	xor %r10, %r9, %r10
+	xor %r10, %r11, %r10
 	and %r0, %r10, %r12
-	rlwinm %r11, %r10, 28, 4, 31
+	rlwinm %r10, %r10, 28, 4, 31
+	and %r10, %r10, %r12
+	mtvsrd 32, %r0
+	mtvsrd 33, %r10
+	vperm %v0, %v8, %v8, %v0
+	vperm %v1, %v9, %v9, %v1
+	vxor %v0, %v0, %v1
+	vsbox %v0, %v0
+	mfvsrd %r10, 32
+	and %r0, %r10, %r12
+	rlwinm %r10, %r10, 28, 4, 31
+	and %r10, %r10, %r12
+	mtvsrd 32, %r0
+	mtvsrd 33, %r10
+	vor %v0, %v0, %v14
+	vor %v1, %v1, %v14
+	vperm %v0, %v10, %v11, %v0
+	vperm %v1, %v12, %v13, %v1
+	vxor %v0, %v0, %v1
+	vperm %v0, %v0, %v0, %v15
+	vand %v0, %v0, %v16
+	vsldoi %v1, %v0, %v0, 8
+	vxor %v0, %v0, %v1
+	vsldoi %v1, %v0, %v0, 4
+	vxor %v0, %v0, %v1
+	mfvsrd %r10, 32
+	add %r11, %r10, %r11
+	and %r0, %r11, %r12
+	rlwinm %r11, %r11, 28, 4, 31
 	and %r11, %r11, %r12
 	mtvsrd 32, %r0
 	mtvsrd 33, %r11
@@ -873,9 +911,9 @@ vg_seed_serial_encrypt:
 	vperm %v1, %v9, %v9, %v1
 	vxor %v0, %v0, %v1
 	vsbox %v0, %v0
-	mfvsrd %r10, 32
-	and %r0, %r10, %r12
-	rlwinm %r11, %r10, 28, 4, 31
+	mfvsrd %r11, 32
+	and %r0, %r11, %r12
+	rlwinm %r11, %r11, 28, 4, 31
 	and %r11, %r11, %r12
 	mtvsrd 32, %r0
 	mtvsrd 33, %r11
@@ -890,51 +928,23 @@ vg_seed_serial_encrypt:
 	vxor %v0, %v0, %v1
 	vsldoi %v1, %v0, %v0, 4
 	vxor %v0, %v0, %v1
-	mfvsrd %r10, 32
-	add %r9, %r10, %r9
-	and %r0, %r9, %r12
-	rlwinm %r11, %r9, 28, 4, 31
-	and %r11, %r11, %r12
-	mtvsrd 32, %r0
-	mtvsrd 33, %r11
-	vperm %v0, %v8, %v8, %v0
-	vperm %v1, %v9, %v9, %v1
-	vxor %v0, %v0, %v1
-	vsbox %v0, %v0
-	mfvsrd %r9, 32
-	and %r0, %r9, %r12
-	rlwinm %r11, %r9, 28, 4, 31
-	and %r11, %r11, %r12
-	mtvsrd 32, %r0
-	mtvsrd 33, %r11
-	vor %v0, %v0, %v14
-	vor %v1, %v1, %v14
-	vperm %v0, %v10, %v11, %v0
-	vperm %v1, %v12, %v13, %v1
-	vxor %v0, %v0, %v1
-	vperm %v0, %v0, %v0, %v15
-	vand %v0, %v0, %v16
-	vsldoi %v1, %v0, %v0, 8
-	vxor %v0, %v0, %v1
-	vsldoi %v1, %v0, %v0, 4
-	vxor %v0, %v0, %v1
-	mfvsrd %r9, 32
-	add %r10, %r9, %r10
+	mfvsrd %r11, 32
+	add %r10, %r11, %r10
 	and %r0, %r10, %r12
-	rlwinm %r11, %r10, 28, 4, 31
-	and %r11, %r11, %r12
+	rlwinm %r10, %r10, 28, 4, 31
+	and %r10, %r10, %r12
 	mtvsrd 32, %r0
-	mtvsrd 33, %r11
+	mtvsrd 33, %r10
 	vperm %v0, %v8, %v8, %v0
 	vperm %v1, %v9, %v9, %v1
 	vxor %v0, %v0, %v1
 	vsbox %v0, %v0
 	mfvsrd %r10, 32
 	and %r0, %r10, %r12
-	rlwinm %r11, %r10, 28, 4, 31
-	and %r11, %r11, %r12
+	rlwinm %r10, %r10, 28, 4, 31
+	and %r10, %r10, %r12
 	mtvsrd 32, %r0
-	mtvsrd 33, %r11
+	mtvsrd 33, %r10
 	vor %v0, %v0, %v14
 	vor %v1, %v1, %v14
 	vperm %v0, %v10, %v11, %v0
@@ -947,16 +957,45 @@ vg_seed_serial_encrypt:
 	vsldoi %v1, %v0, %v0, 4
 	vxor %v0, %v0, %v1
 	mfvsrd %r10, 32
-	add %r9, %r10, %r9
-	xor %r7, %r7, %r9
+	add %r11, %r10, %r11
+	xor %r7, %r7, %r11
 	xor %r8, %r8, %r10
-	lwz %r9, 80(%r3)
-	lwz %r10, 84(%r3)
-	xor %r9, %r9, %r7
+	lwz %r11, 0(%r3)
+	lwz %r10, 4(%r3)
+	add %r3, %r3, %r9
+	xor %r11, %r11, %r7
 	xor %r10, %r10, %r8
-	xor %r10, %r9, %r10
+	xor %r10, %r11, %r10
 	and %r0, %r10, %r12
-	rlwinm %r11, %r10, 28, 4, 31
+	rlwinm %r10, %r10, 28, 4, 31
+	and %r10, %r10, %r12
+	mtvsrd 32, %r0
+	mtvsrd 33, %r10
+	vperm %v0, %v8, %v8, %v0
+	vperm %v1, %v9, %v9, %v1
+	vxor %v0, %v0, %v1
+	vsbox %v0, %v0
+	mfvsrd %r10, 32
+	and %r0, %r10, %r12
+	rlwinm %r10, %r10, 28, 4, 31
+	and %r10, %r10, %r12
+	mtvsrd 32, %r0
+	mtvsrd 33, %r10
+	vor %v0, %v0, %v14
+	vor %v1, %v1, %v14
+	vperm %v0, %v10, %v11, %v0
+	vperm %v1, %v12, %v13, %v1
+	vxor %v0, %v0, %v1
+	vperm %v0, %v0, %v0, %v15
+	vand %v0, %v0, %v16
+	vsldoi %v1, %v0, %v0, 8
+	vxor %v0, %v0, %v1
+	vsldoi %v1, %v0, %v0, 4
+	vxor %v0, %v0, %v1
+	mfvsrd %r10, 32
+	add %r11, %r10, %r11
+	and %r0, %r11, %r12
+	rlwinm %r11, %r11, 28, 4, 31
 	and %r11, %r11, %r12
 	mtvsrd 32, %r0
 	mtvsrd 33, %r11
@@ -964,9 +1003,9 @@ vg_seed_serial_encrypt:
 	vperm %v1, %v9, %v9, %v1
 	vxor %v0, %v0, %v1
 	vsbox %v0, %v0
-	mfvsrd %r10, 32
-	and %r0, %r10, %r12
-	rlwinm %r11, %r10, 28, 4, 31
+	mfvsrd %r11, 32
+	and %r0, %r11, %r12
+	rlwinm %r11, %r11, 28, 4, 31
 	and %r11, %r11, %r12
 	mtvsrd 32, %r0
 	mtvsrd 33, %r11
@@ -981,51 +1020,23 @@ vg_seed_serial_encrypt:
 	vxor %v0, %v0, %v1
 	vsldoi %v1, %v0, %v0, 4
 	vxor %v0, %v0, %v1
-	mfvsrd %r10, 32
-	add %r9, %r10, %r9
-	and %r0, %r9, %r12
-	rlwinm %r11, %r9, 28, 4, 31
-	and %r11, %r11, %r12
-	mtvsrd 32, %r0
-	mtvsrd 33, %r11
-	vperm %v0, %v8, %v8, %v0
-	vperm %v1, %v9, %v9, %v1
-	vxor %v0, %v0, %v1
-	vsbox %v0, %v0
-	mfvsrd %r9, 32
-	and %r0, %r9, %r12
-	rlwinm %r11, %r9, 28, 4, 31
-	and %r11, %r11, %r12
-	mtvsrd 32, %r0
-	mtvsrd 33, %r11
-	vor %v0, %v0, %v14
-	vor %v1, %v1, %v14
-	vperm %v0, %v10, %v11, %v0
-	vperm %v1, %v12, %v13, %v1
-	vxor %v0, %v0, %v1
-	vperm %v0, %v0, %v0, %v15
-	vand %v0, %v0, %v16
-	vsldoi %v1, %v0, %v0, 8
-	vxor %v0, %v0, %v1
-	vsldoi %v1, %v0, %v0, 4
-	vxor %v0, %v0, %v1
-	mfvsrd %r9, 32
-	add %r10, %r9, %r10
+	mfvsrd %r11, 32
+	add %r10, %r11, %r10
 	and %r0, %r10, %r12
-	rlwinm %r11, %r10, 28, 4, 31
-	and %r11, %r11, %r12
+	rlwinm %r10, %r10, 28, 4, 31
+	and %r10, %r10, %r12
 	mtvsrd 32, %r0
-	mtvsrd 33, %r11
+	mtvsrd 33, %r10
 	vperm %v0, %v8, %v8, %v0
 	vperm %v1, %v9, %v9, %v1
 	vxor %v0, %v0, %v1
 	vsbox %v0, %v0
 	mfvsrd %r10, 32
 	and %r0, %r10, %r12
-	rlwinm %r11, %r10, 28, 4, 31
-	and %r11, %r11, %r12
+	rlwinm %r10, %r10, 28, 4, 31
+	and %r10, %r10, %r12
 	mtvsrd 32, %r0
-	mtvsrd 33, %r11
+	mtvsrd 33, %r10
 	vor %v0, %v0, %v14
 	vor %v1, %v1, %v14
 	vperm %v0, %v10, %v11, %v0
@@ -1038,16 +1049,45 @@ vg_seed_serial_encrypt:
 	vsldoi %v1, %v0, %v0, 4
 	vxor %v0, %v0, %v1
 	mfvsrd %r10, 32
-	add %r9, %r10, %r9
-	xor %r4, %r4, %r9
+	add %r11, %r10, %r11
+	xor %r4, %r4, %r11
 	xor %r6, %r6, %r10
-	lwz %r9, 88(%r3)
-	lwz %r10, 92(%r3)
-	xor %r9, %r9, %r4
+	lwz %r11, 0(%r3)
+	lwz %r10, 4(%r3)
+	add %r3, %r3, %r9
+	xor %r11, %r11, %r4
 	xor %r10, %r10, %r6
-	xor %r10, %r9, %r10
+	xor %r10, %r11, %r10
 	and %r0, %r10, %r12
-	rlwinm %r11, %r10, 28, 4, 31
+	rlwinm %r10, %r10, 28, 4, 31
+	and %r10, %r10, %r12
+	mtvsrd 32, %r0
+	mtvsrd 33, %r10
+	vperm %v0, %v8, %v8, %v0
+	vperm %v1, %v9, %v9, %v1
+	vxor %v0, %v0, %v1
+	vsbox %v0, %v0
+	mfvsrd %r10, 32
+	and %r0, %r10, %r12
+	rlwinm %r10, %r10, 28, 4, 31
+	and %r10, %r10, %r12
+	mtvsrd 32, %r0
+	mtvsrd 33, %r10
+	vor %v0, %v0, %v14
+	vor %v1, %v1, %v14
+	vperm %v0, %v10, %v11, %v0
+	vperm %v1, %v12, %v13, %v1
+	vxor %v0, %v0, %v1
+	vperm %v0, %v0, %v0, %v15
+	vand %v0, %v0, %v16
+	vsldoi %v1, %v0, %v0, 8
+	vxor %v0, %v0, %v1
+	vsldoi %v1, %v0, %v0, 4
+	vxor %v0, %v0, %v1
+	mfvsrd %r10, 32
+	add %r11, %r10, %r11
+	and %r0, %r11, %r12
+	rlwinm %r11, %r11, 28, 4, 31
 	and %r11, %r11, %r12
 	mtvsrd 32, %r0
 	mtvsrd 33, %r11
@@ -1055,9 +1095,9 @@ vg_seed_serial_encrypt:
 	vperm %v1, %v9, %v9, %v1
 	vxor %v0, %v0, %v1
 	vsbox %v0, %v0
-	mfvsrd %r10, 32
-	and %r0, %r10, %r12
-	rlwinm %r11, %r10, 28, 4, 31
+	mfvsrd %r11, 32
+	and %r0, %r11, %r12
+	rlwinm %r11, %r11, 28, 4, 31
 	and %r11, %r11, %r12
 	mtvsrd 32, %r0
 	mtvsrd 33, %r11
@@ -1072,51 +1112,23 @@ vg_seed_serial_encrypt:
 	vxor %v0, %v0, %v1
 	vsldoi %v1, %v0, %v0, 4
 	vxor %v0, %v0, %v1
-	mfvsrd %r10, 32
-	add %r9, %r10, %r9
-	and %r0, %r9, %r12
-	rlwinm %r11, %r9, 28, 4, 31
-	and %r11, %r11, %r12
-	mtvsrd 32, %r0
-	mtvsrd 33, %r11
-	vperm %v0, %v8, %v8, %v0
-	vperm %v1, %v9, %v9, %v1
-	vxor %v0, %v0, %v1
-	vsbox %v0, %v0
-	mfvsrd %r9, 32
-	and %r0, %r9, %r12
-	rlwinm %r11, %r9, 28, 4, 31
-	and %r11, %r11, %r12
-	mtvsrd 32, %r0
-	mtvsrd 33, %r11
-	vor %v0, %v0, %v14
-	vor %v1, %v1, %v14
-	vperm %v0, %v10, %v11, %v0
-	vperm %v1, %v12, %v13, %v1
-	vxor %v0, %v0, %v1
-	vperm %v0, %v0, %v0, %v15
-	vand %v0, %v0, %v16
-	vsldoi %v1, %v0, %v0, 8
-	vxor %v0, %v0, %v1
-	vsldoi %v1, %v0, %v0, 4
-	vxor %v0, %v0, %v1
-	mfvsrd %r9, 32
-	add %r10, %r9, %r10
+	mfvsrd %r11, 32
+	add %r10, %r11, %r10
 	and %r0, %r10, %r12
-	rlwinm %r11, %r10, 28, 4, 31
-	and %r11, %r11, %r12
+	rlwinm %r10, %r10, 28, 4, 31
+	and %r10, %r10, %r12
 	mtvsrd 32, %r0
-	mtvsrd 33, %r11
+	mtvsrd 33, %r10
 	vperm %v0, %v8, %v8, %v0
 	vperm %v1, %v9, %v9, %v1
 	vxor %v0, %v0, %v1
 	vsbox %v0, %v0
 	mfvsrd %r10, 32
 	and %r0, %r10, %r12
-	rlwinm %r11, %r10, 28, 4, 31
-	and %r11, %r11, %r12
+	rlwinm %r10, %r10, 28, 4, 31
+	and %r10, %r10, %r12
 	mtvsrd 32, %r0
-	mtvsrd 33, %r11
+	mtvsrd 33, %r10
 	vor %v0, %v0, %v14
 	vor %v1, %v1, %v14
 	vperm %v0, %v10, %v11, %v0
@@ -1129,16 +1141,45 @@ vg_seed_serial_encrypt:
 	vsldoi %v1, %v0, %v0, 4
 	vxor %v0, %v0, %v1
 	mfvsrd %r10, 32
-	add %r9, %r10, %r9
-	xor %r7, %r7, %r9
+	add %r11, %r10, %r11
+	xor %r7, %r7, %r11
 	xor %r8, %r8, %r10
-	lwz %r9, 96(%r3)
-	lwz %r10, 100(%r3)
-	xor %r9, %r9, %r7
+	lwz %r11, 0(%r3)
+	lwz %r10, 4(%r3)
+	add %r3, %r3, %r9
+	xor %r11, %r11, %r7
 	xor %r10, %r10, %r8
-	xor %r10, %r9, %r10
+	xor %r10, %r11, %r10
 	and %r0, %r10, %r12
-	rlwinm %r11, %r10, 28, 4, 31
+	rlwinm %r10, %r10, 28, 4, 31
+	and %r10, %r10, %r12
+	mtvsrd 32, %r0
+	mtvsrd 33, %r10
+	vperm %v0, %v8, %v8, %v0
+	vperm %v1, %v9, %v9, %v1
+	vxor %v0, %v0, %v1
+	vsbox %v0, %v0
+	mfvsrd %r10, 32
+	and %r0, %r10, %r12
+	rlwinm %r10, %r10, 28, 4, 31
+	and %r10, %r10, %r12
+	mtvsrd 32, %r0
+	mtvsrd 33, %r10
+	vor %v0, %v0, %v14
+	vor %v1, %v1, %v14
+	vperm %v0, %v10, %v11, %v0
+	vperm %v1, %v12, %v13, %v1
+	vxor %v0, %v0, %v1
+	vperm %v0, %v0, %v0, %v15
+	vand %v0, %v0, %v16
+	vsldoi %v1, %v0, %v0, 8
+	vxor %v0, %v0, %v1
+	vsldoi %v1, %v0, %v0, 4
+	vxor %v0, %v0, %v1
+	mfvsrd %r10, 32
+	add %r11, %r10, %r11
+	and %r0, %r11, %r12
+	rlwinm %r11, %r11, 28, 4, 31
 	and %r11, %r11, %r12
 	mtvsrd 32, %r0
 	mtvsrd 33, %r11
@@ -1146,9 +1187,9 @@ vg_seed_serial_encrypt:
 	vperm %v1, %v9, %v9, %v1
 	vxor %v0, %v0, %v1
 	vsbox %v0, %v0
-	mfvsrd %r10, 32
-	and %r0, %r10, %r12
-	rlwinm %r11, %r10, 28, 4, 31
+	mfvsrd %r11, 32
+	and %r0, %r11, %r12
+	rlwinm %r11, %r11, 28, 4, 31
 	and %r11, %r11, %r12
 	mtvsrd 32, %r0
 	mtvsrd 33, %r11
@@ -1163,51 +1204,23 @@ vg_seed_serial_encrypt:
 	vxor %v0, %v0, %v1
 	vsldoi %v1, %v0, %v0, 4
 	vxor %v0, %v0, %v1
-	mfvsrd %r10, 32
-	add %r9, %r10, %r9
-	and %r0, %r9, %r12
-	rlwinm %r11, %r9, 28, 4, 31
-	and %r11, %r11, %r12
-	mtvsrd 32, %r0
-	mtvsrd 33, %r11
-	vperm %v0, %v8, %v8, %v0
-	vperm %v1, %v9, %v9, %v1
-	vxor %v0, %v0, %v1
-	vsbox %v0, %v0
-	mfvsrd %r9, 32
-	and %r0, %r9, %r12
-	rlwinm %r11, %r9, 28, 4, 31
-	and %r11, %r11, %r12
-	mtvsrd 32, %r0
-	mtvsrd 33, %r11
-	vor %v0, %v0, %v14
-	vor %v1, %v1, %v14
-	vperm %v0, %v10, %v11, %v0
-	vperm %v1, %v12, %v13, %v1
-	vxor %v0, %v0, %v1
-	vperm %v0, %v0, %v0, %v15
-	vand %v0, %v0, %v16
-	vsldoi %v1, %v0, %v0, 8
-	vxor %v0, %v0, %v1
-	vsldoi %v1, %v0, %v0, 4
-	vxor %v0, %v0, %v1
-	mfvsrd %r9, 32
-	add %r10, %r9, %r10
+	mfvsrd %r11, 32
+	add %r10, %r11, %r10
 	and %r0, %r10, %r12
-	rlwinm %r11, %r10, 28, 4, 31
-	and %r11, %r11, %r12
+	rlwinm %r10, %r10, 28, 4, 31
+	and %r10, %r10, %r12
 	mtvsrd 32, %r0
-	mtvsrd 33, %r11
+	mtvsrd 33, %r10
 	vperm %v0, %v8, %v8, %v0
 	vperm %v1, %v9, %v9, %v1
 	vxor %v0, %v0, %v1
 	vsbox %v0, %v0
 	mfvsrd %r10, 32
 	and %r0, %r10, %r12
-	rlwinm %r11, %r10, 28, 4, 31
-	and %r11, %r11, %r12
+	rlwinm %r10, %r10, 28, 4, 31
+	and %r10, %r10, %r12
 	mtvsrd 32, %r0
-	mtvsrd 33, %r11
+	mtvsrd 33, %r10
 	vor %v0, %v0, %v14
 	vor %v1, %v1, %v14
 	vperm %v0, %v10, %v11, %v0
@@ -1220,16 +1233,45 @@ vg_seed_serial_encrypt:
 	vsldoi %v1, %v0, %v0, 4
 	vxor %v0, %v0, %v1
 	mfvsrd %r10, 32
-	add %r9, %r10, %r9
-	xor %r4, %r4, %r9
+	add %r11, %r10, %r11
+	xor %r4, %r4, %r11
 	xor %r6, %r6, %r10
-	lwz %r9, 104(%r3)
-	lwz %r10, 108(%r3)
-	xor %r9, %r9, %r4
+	lwz %r11, 0(%r3)
+	lwz %r10, 4(%r3)
+	add %r3, %r3, %r9
+	xor %r11, %r11, %r4
 	xor %r10, %r10, %r6
-	xor %r10, %r9, %r10
+	xor %r10, %r11, %r10
 	and %r0, %r10, %r12
-	rlwinm %r11, %r10, 28, 4, 31
+	rlwinm %r10, %r10, 28, 4, 31
+	and %r10, %r10, %r12
+	mtvsrd 32, %r0
+	mtvsrd 33, %r10
+	vperm %v0, %v8, %v8, %v0
+	vperm %v1, %v9, %v9, %v1
+	vxor %v0, %v0, %v1
+	vsbox %v0, %v0
+	mfvsrd %r10, 32
+	and %r0, %r10, %r12
+	rlwinm %r10, %r10, 28, 4, 31
+	and %r10, %r10, %r12
+	mtvsrd 32, %r0
+	mtvsrd 33, %r10
+	vor %v0, %v0, %v14
+	vor %v1, %v1, %v14
+	vperm %v0, %v10, %v11, %v0
+	vperm %v1, %v12, %v13, %v1
+	vxor %v0, %v0, %v1
+	vperm %v0, %v0, %v0, %v15
+	vand %v0, %v0, %v16
+	vsldoi %v1, %v0, %v0, 8
+	vxor %v0, %v0, %v1
+	vsldoi %v1, %v0, %v0, 4
+	vxor %v0, %v0, %v1
+	mfvsrd %r10, 32
+	add %r11, %r10, %r11
+	and %r0, %r11, %r12
+	rlwinm %r11, %r11, 28, 4, 31
 	and %r11, %r11, %r12
 	mtvsrd 32, %r0
 	mtvsrd 33, %r11
@@ -1237,9 +1279,9 @@ vg_seed_serial_encrypt:
 	vperm %v1, %v9, %v9, %v1
 	vxor %v0, %v0, %v1
 	vsbox %v0, %v0
-	mfvsrd %r10, 32
-	and %r0, %r10, %r12
-	rlwinm %r11, %r10, 28, 4, 31
+	mfvsrd %r11, 32
+	and %r0, %r11, %r12
+	rlwinm %r11, %r11, 28, 4, 31
 	and %r11, %r11, %r12
 	mtvsrd 32, %r0
 	mtvsrd 33, %r11
@@ -1254,51 +1296,23 @@ vg_seed_serial_encrypt:
 	vxor %v0, %v0, %v1
 	vsldoi %v1, %v0, %v0, 4
 	vxor %v0, %v0, %v1
-	mfvsrd %r10, 32
-	add %r9, %r10, %r9
-	and %r0, %r9, %r12
-	rlwinm %r11, %r9, 28, 4, 31
-	and %r11, %r11, %r12
-	mtvsrd 32, %r0
-	mtvsrd 33, %r11
-	vperm %v0, %v8, %v8, %v0
-	vperm %v1, %v9, %v9, %v1
-	vxor %v0, %v0, %v1
-	vsbox %v0, %v0
-	mfvsrd %r9, 32
-	and %r0, %r9, %r12
-	rlwinm %r11, %r9, 28, 4, 31
-	and %r11, %r11, %r12
-	mtvsrd 32, %r0
-	mtvsrd 33, %r11
-	vor %v0, %v0, %v14
-	vor %v1, %v1, %v14
-	vperm %v0, %v10, %v11, %v0
-	vperm %v1, %v12, %v13, %v1
-	vxor %v0, %v0, %v1
-	vperm %v0, %v0, %v0, %v15
-	vand %v0, %v0, %v16
-	vsldoi %v1, %v0, %v0, 8
-	vxor %v0, %v0, %v1
-	vsldoi %v1, %v0, %v0, 4
-	vxor %v0, %v0, %v1
-	mfvsrd %r9, 32
-	add %r10, %r9, %r10
+	mfvsrd %r11, 32
+	add %r10, %r11, %r10
 	and %r0, %r10, %r12
-	rlwinm %r11, %r10, 28, 4, 31
-	and %r11, %r11, %r12
+	rlwinm %r10, %r10, 28, 4, 31
+	and %r10, %r10, %r12
 	mtvsrd 32, %r0
-	mtvsrd 33, %r11
+	mtvsrd 33, %r10
 	vperm %v0, %v8, %v8, %v0
 	vperm %v1, %v9, %v9, %v1
 	vxor %v0, %v0, %v1
 	vsbox %v0, %v0
 	mfvsrd %r10, 32
 	and %r0, %r10, %r12
-	rlwinm %r11, %r10, 28, 4, 31
-	and %r11, %r11, %r12
+	rlwinm %r10, %r10, 28, 4, 31
+	and %r10, %r10, %r12
 	mtvsrd 32, %r0
-	mtvsrd 33, %r11
+	mtvsrd 33, %r10
 	vor %v0, %v0, %v14
 	vor %v1, %v1, %v14
 	vperm %v0, %v10, %v11, %v0
@@ -1311,16 +1325,45 @@ vg_seed_serial_encrypt:
 	vsldoi %v1, %v0, %v0, 4
 	vxor %v0, %v0, %v1
 	mfvsrd %r10, 32
-	add %r9, %r10, %r9
-	xor %r7, %r7, %r9
+	add %r11, %r10, %r11
+	xor %r7, %r7, %r11
 	xor %r8, %r8, %r10
-	lwz %r9, 112(%r3)
-	lwz %r10, 116(%r3)
-	xor %r9, %r9, %r7
+	lwz %r11, 0(%r3)
+	lwz %r10, 4(%r3)
+	add %r3, %r3, %r9
+	xor %r11, %r11, %r7
 	xor %r10, %r10, %r8
-	xor %r10, %r9, %r10
+	xor %r10, %r11, %r10
 	and %r0, %r10, %r12
-	rlwinm %r11, %r10, 28, 4, 31
+	rlwinm %r10, %r10, 28, 4, 31
+	and %r10, %r10, %r12
+	mtvsrd 32, %r0
+	mtvsrd 33, %r10
+	vperm %v0, %v8, %v8, %v0
+	vperm %v1, %v9, %v9, %v1
+	vxor %v0, %v0, %v1
+	vsbox %v0, %v0
+	mfvsrd %r10, 32
+	and %r0, %r10, %r12
+	rlwinm %r10, %r10, 28, 4, 31
+	and %r10, %r10, %r12
+	mtvsrd 32, %r0
+	mtvsrd 33, %r10
+	vor %v0, %v0, %v14
+	vor %v1, %v1, %v14
+	vperm %v0, %v10, %v11, %v0
+	vperm %v1, %v12, %v13, %v1
+	vxor %v0, %v0, %v1
+	vperm %v0, %v0, %v0, %v15
+	vand %v0, %v0, %v16
+	vsldoi %v1, %v0, %v0, 8
+	vxor %v0, %v0, %v1
+	vsldoi %v1, %v0, %v0, 4
+	vxor %v0, %v0, %v1
+	mfvsrd %r10, 32
+	add %r11, %r10, %r11
+	and %r0, %r11, %r12
+	rlwinm %r11, %r11, 28, 4, 31
 	and %r11, %r11, %r12
 	mtvsrd 32, %r0
 	mtvsrd 33, %r11
@@ -1328,9 +1371,9 @@ vg_seed_serial_encrypt:
 	vperm %v1, %v9, %v9, %v1
 	vxor %v0, %v0, %v1
 	vsbox %v0, %v0
-	mfvsrd %r10, 32
-	and %r0, %r10, %r12
-	rlwinm %r11, %r10, 28, 4, 31
+	mfvsrd %r11, 32
+	and %r0, %r11, %r12
+	rlwinm %r11, %r11, 28, 4, 31
 	and %r11, %r11, %r12
 	mtvsrd 32, %r0
 	mtvsrd 33, %r11
@@ -1345,51 +1388,23 @@ vg_seed_serial_encrypt:
 	vxor %v0, %v0, %v1
 	vsldoi %v1, %v0, %v0, 4
 	vxor %v0, %v0, %v1
-	mfvsrd %r10, 32
-	add %r9, %r10, %r9
-	and %r0, %r9, %r12
-	rlwinm %r11, %r9, 28, 4, 31
-	and %r11, %r11, %r12
-	mtvsrd 32, %r0
-	mtvsrd 33, %r11
-	vperm %v0, %v8, %v8, %v0
-	vperm %v1, %v9, %v9, %v1
-	vxor %v0, %v0, %v1
-	vsbox %v0, %v0
-	mfvsrd %r9, 32
-	and %r0, %r9, %r12
-	rlwinm %r11, %r9, 28, 4, 31
-	and %r11, %r11, %r12
-	mtvsrd 32, %r0
-	mtvsrd 33, %r11
-	vor %v0, %v0, %v14
-	vor %v1, %v1, %v14
-	vperm %v0, %v10, %v11, %v0
-	vperm %v1, %v12, %v13, %v1
-	vxor %v0, %v0, %v1
-	vperm %v0, %v0, %v0, %v15
-	vand %v0, %v0, %v16
-	vsldoi %v1, %v0, %v0, 8
-	vxor %v0, %v0, %v1
-	vsldoi %v1, %v0, %v0, 4
-	vxor %v0, %v0, %v1
-	mfvsrd %r9, 32
-	add %r10, %r9, %r10
+	mfvsrd %r11, 32
+	add %r10, %r11, %r10
 	and %r0, %r10, %r12
-	rlwinm %r11, %r10, 28, 4, 31
-	and %r11, %r11, %r12
+	rlwinm %r10, %r10, 28, 4, 31
+	and %r10, %r10, %r12
 	mtvsrd 32, %r0
-	mtvsrd 33, %r11
+	mtvsrd 33, %r10
 	vperm %v0, %v8, %v8, %v0
 	vperm %v1, %v9, %v9, %v1
 	vxor %v0, %v0, %v1
 	vsbox %v0, %v0
 	mfvsrd %r10, 32
 	and %r0, %r10, %r12
-	rlwinm %r11, %r10, 28, 4, 31
-	and %r11, %r11, %r12
+	rlwinm %r10, %r10, 28, 4, 31
+	and %r10, %r10, %r12
 	mtvsrd 32, %r0
-	mtvsrd 33, %r11
+	mtvsrd 33, %r10
 	vor %v0, %v0, %v14
 	vor %v1, %v1, %v14
 	vperm %v0, %v10, %v11, %v0
@@ -1402,16 +1417,44 @@ vg_seed_serial_encrypt:
 	vsldoi %v1, %v0, %v0, 4
 	vxor %v0, %v0, %v1
 	mfvsrd %r10, 32
-	add %r9, %r10, %r9
-	xor %r4, %r4, %r9
+	add %r11, %r10, %r11
+	xor %r4, %r4, %r11
 	xor %r6, %r6, %r10
-	lwz %r9, 120(%r3)
-	lwz %r10, 124(%r3)
-	xor %r9, %r9, %r4
+	lwz %r11, 0(%r3)
+	lwz %r10, 4(%r3)
+	xor %r11, %r11, %r4
 	xor %r10, %r10, %r6
-	xor %r10, %r9, %r10
+	xor %r10, %r11, %r10
 	and %r0, %r10, %r12
-	rlwinm %r11, %r10, 28, 4, 31
+	rlwinm %r10, %r10, 28, 4, 31
+	and %r10, %r10, %r12
+	mtvsrd 32, %r0
+	mtvsrd 33, %r10
+	vperm %v0, %v8, %v8, %v0
+	vperm %v1, %v9, %v9, %v1
+	vxor %v0, %v0, %v1
+	vsbox %v0, %v0
+	mfvsrd %r10, 32
+	and %r0, %r10, %r12
+	rlwinm %r10, %r10, 28, 4, 31
+	and %r10, %r10, %r12
+	mtvsrd 32, %r0
+	mtvsrd 33, %r10
+	vor %v0, %v0, %v14
+	vor %v1, %v1, %v14
+	vperm %v0, %v10, %v11, %v0
+	vperm %v1, %v12, %v13, %v1
+	vxor %v0, %v0, %v1
+	vperm %v0, %v0, %v0, %v15
+	vand %v0, %v0, %v16
+	vsldoi %v1, %v0, %v0, 8
+	vxor %v0, %v0, %v1
+	vsldoi %v1, %v0, %v0, 4
+	vxor %v0, %v0, %v1
+	mfvsrd %r10, 32
+	add %r11, %r10, %r11
+	and %r0, %r11, %r12
+	rlwinm %r11, %r11, 28, 4, 31
 	and %r11, %r11, %r12
 	mtvsrd 32, %r0
 	mtvsrd 33, %r11
@@ -1419,9 +1462,9 @@ vg_seed_serial_encrypt:
 	vperm %v1, %v9, %v9, %v1
 	vxor %v0, %v0, %v1
 	vsbox %v0, %v0
-	mfvsrd %r10, 32
-	and %r0, %r10, %r12
-	rlwinm %r11, %r10, 28, 4, 31
+	mfvsrd %r11, 32
+	and %r0, %r11, %r12
+	rlwinm %r11, %r11, 28, 4, 31
 	and %r11, %r11, %r12
 	mtvsrd 32, %r0
 	mtvsrd 33, %r11
@@ -1436,51 +1479,23 @@ vg_seed_serial_encrypt:
 	vxor %v0, %v0, %v1
 	vsldoi %v1, %v0, %v0, 4
 	vxor %v0, %v0, %v1
-	mfvsrd %r10, 32
-	add %r9, %r10, %r9
-	and %r0, %r9, %r12
-	rlwinm %r11, %r9, 28, 4, 31
-	and %r11, %r11, %r12
-	mtvsrd 32, %r0
-	mtvsrd 33, %r11
-	vperm %v0, %v8, %v8, %v0
-	vperm %v1, %v9, %v9, %v1
-	vxor %v0, %v0, %v1
-	vsbox %v0, %v0
-	mfvsrd %r9, 32
-	and %r0, %r9, %r12
-	rlwinm %r11, %r9, 28, 4, 31
-	and %r11, %r11, %r12
-	mtvsrd 32, %r0
-	mtvsrd 33, %r11
-	vor %v0, %v0, %v14
-	vor %v1, %v1, %v14
-	vperm %v0, %v10, %v11, %v0
-	vperm %v1, %v12, %v13, %v1
-	vxor %v0, %v0, %v1
-	vperm %v0, %v0, %v0, %v15
-	vand %v0, %v0, %v16
-	vsldoi %v1, %v0, %v0, 8
-	vxor %v0, %v0, %v1
-	vsldoi %v1, %v0, %v0, 4
-	vxor %v0, %v0, %v1
-	mfvsrd %r9, 32
-	add %r10, %r9, %r10
+	mfvsrd %r11, 32
+	add %r10, %r11, %r10
 	and %r0, %r10, %r12
-	rlwinm %r11, %r10, 28, 4, 31
-	and %r11, %r11, %r12
+	rlwinm %r10, %r10, 28, 4, 31
+	and %r10, %r10, %r12
 	mtvsrd 32, %r0
-	mtvsrd 33, %r11
+	mtvsrd 33, %r10
 	vperm %v0, %v8, %v8, %v0
 	vperm %v1, %v9, %v9, %v1
 	vxor %v0, %v0, %v1
 	vsbox %v0, %v0
 	mfvsrd %r10, 32
 	and %r0, %r10, %r12
-	rlwinm %r11, %r10, 28, 4, 31
-	and %r11, %r11, %r12
+	rlwinm %r10, %r10, 28, 4, 31
+	and %r10, %r10, %r12
 	mtvsrd 32, %r0
-	mtvsrd 33, %r11
+	mtvsrd 33, %r10
 	vor %v0, %v0, %v14
 	vor %v1, %v1, %v14
 	vperm %v0, %v10, %v11, %v0
@@ -1493,8 +1508,8 @@ vg_seed_serial_encrypt:
 	vsldoi %v1, %v0, %v0, 4
 	vxor %v0, %v0, %v1
 	mfvsrd %r10, 32
-	add %r9, %r10, %r9
-	xor %r7, %r7, %r9
+	add %r11, %r10, %r11
+	xor %r7, %r7, %r11
 	xor %r8, %r8, %r10
 	li %r0, 1088
 	stwbrx %r7, %r5, %r0

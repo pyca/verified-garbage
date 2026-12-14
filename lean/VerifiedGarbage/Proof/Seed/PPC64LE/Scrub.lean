@@ -124,7 +124,7 @@ theorem cbcEncryptChained_scrubbed :
       code := Impl.StackScratch.PPC64LE.withStackScratchWiped 1184 .r7 144 Impl.Seed.PPC64LE.cbcEncryptChained
       verified := Proof.Seed.PPC64LE.cbcEnc_framed Proof.Seed.PPC64LE.Modes.cbcEncryptChained_verified }
     1184 .r7 144 Impl.Seed.PPC64LE.cbcEncryptChained
-    ⟨true, false, [.r4, .r5, .r6, .r7, .r8, .r9, .r10, .r11, .r12], false,
+    ⟨true, true, [.r4, .r5, .r6, .r7, .r8, .r9, .r10, .r11, .r12], false,
       [.v0, .v1, .v8, .v9, .v10, .v11, .v12, .v13, .v14, .v15, .v16], []⟩ rfl (cbcEncryptOut _) (by dsimp only; lit_decide)
 
 /-- `vg_seed_cbc_decrypt_chained` as emitted
@@ -149,7 +149,7 @@ theorem cfbEncrypt_scrubbed :
       code := Impl.StackScratch.PPC64LE.withStackScratchWiped 1184 .r7 144 Impl.Seed.PPC64LE.cfbEncrypt
       verified := Proof.Seed.PPC64LE.cfbEnc_framed Proof.Seed.PPC64LE.Modes.cfbEncrypt_verified }
     1184 .r7 144 Impl.Seed.PPC64LE.cfbEncrypt
-    ⟨true, false, [.r4, .r5, .r6, .r7, .r8, .r9, .r10, .r11, .r12], false,
+    ⟨true, true, [.r4, .r5, .r6, .r7, .r8, .r9, .r10, .r11, .r12], false,
       [.v0, .v1, .v8, .v9, .v10, .v11, .v12, .v13, .v14, .v15, .v16], []⟩ rfl (cfbEncryptOut _) (by dsimp only; lit_decide)
 
 /-- `vg_seed_cfb128_decrypt` as emitted (`Impl.Seed.PPC64LE.Fn.cfbDecrypt`) meets
@@ -174,7 +174,7 @@ theorem cfbEncryptFinal_scrubbed :
       code := Impl.StackScratch.PPC64LE.withStackScratchWiped 1184 .r7 144 Impl.Seed.PPC64LE.cfbEncryptFinal
       verified := Proof.Seed.PPC64LE.FbFinal.cfbEncryptFinal_framed }
     1184 .r7 144 Impl.Seed.PPC64LE.cfbEncryptFinal
-    ⟨true, false, [.r4, .r5, .r6, .r7, .r8, .r9, .r10, .r11, .r12], false,
+    ⟨true, true, [.r4, .r5, .r6, .r7, .r8, .r9, .r10, .r11, .r12], false,
       [.v0, .v1, .v8, .v9, .v10, .v11, .v12, .v13, .v14, .v15, .v16], []⟩ rfl (cfbEncryptFinalOut _) (by dsimp only; lit_decide)
 
 /-- `vg_seed_cfb128_decrypt_final` as emitted
@@ -187,7 +187,7 @@ theorem cfbDecryptFinal_scrubbed :
       code := Impl.StackScratch.PPC64LE.withStackScratchWiped 1184 .r7 144 Impl.Seed.PPC64LE.cfbDecryptFinal
       verified := Proof.Seed.PPC64LE.FbFinal.cfbDecryptFinal_framed }
     1184 .r7 144 Impl.Seed.PPC64LE.cfbDecryptFinal
-    ⟨true, false, [.r4, .r5, .r6, .r7, .r8, .r9, .r10, .r11, .r12], false,
+    ⟨true, true, [.r4, .r5, .r6, .r7, .r8, .r9, .r10, .r11, .r12], false,
       [.v0, .v1, .v8, .v9, .v10, .v11, .v12, .v13, .v14, .v15, .v16], []⟩ rfl (cfbDecryptFinalOut _) (by dsimp only; lit_decide)
 
 /-- `vg_seed_ofb` as emitted (`Impl.Seed.PPC64LE.Fn.ofb`) meets its contract in
@@ -199,7 +199,7 @@ theorem ofb_scrubbed :
       code := Impl.StackScratch.PPC64LE.withStackScratchWiped 1184 .r7 144 Impl.Seed.PPC64LE.ofb
       verified := Proof.Seed.PPC64LE.ofb_framed Proof.Seed.PPC64LE.Modes.ofb_verified }
     1184 .r7 144 Impl.Seed.PPC64LE.ofb
-    ⟨true, false, [.r4, .r5, .r6, .r7, .r8, .r9, .r10, .r11, .r12], false,
+    ⟨true, true, [.r4, .r5, .r6, .r7, .r8, .r9, .r10, .r11, .r12], false,
       [.v0, .v1, .v8, .v9, .v10, .v11, .v12, .v13, .v14, .v15, .v16], []⟩ rfl (ofbOut _) (by dsimp only; lit_decide)
 
 /-- `vg_seed_ofb_final` as emitted (`Impl.Seed.PPC64LE.Fn.ofbFinal`) meets its
@@ -211,7 +211,7 @@ theorem ofbFinal_scrubbed :
       code := Impl.StackScratch.PPC64LE.withStackScratchWiped 1184 .r7 144 Impl.Seed.PPC64LE.ofbFinal
       verified := Proof.Seed.PPC64LE.FbFinal.ofbFinal_framed }
     1184 .r7 144 Impl.Seed.PPC64LE.ofbFinal
-    ⟨true, false, [.r4, .r5, .r6, .r7, .r8, .r9, .r10, .r11, .r12], false,
+    ⟨true, true, [.r4, .r5, .r6, .r7, .r8, .r9, .r10, .r11, .r12], false,
       [.v0, .v1, .v8, .v9, .v10, .v11, .v12, .v13, .v14, .v15, .v16], []⟩ rfl (ofbFinalOut _) (by dsimp only; lit_decide)
 
 end VG.Proof.Seed.PPC64LE.Scrub

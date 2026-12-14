@@ -37,7 +37,9 @@ vg_seed_cfb128_encrypt:
 	stw %r8, 1096(%r5)
 	lwz %r8, 1148(%r5)
 	stw %r8, 1100(%r5)
-	bl {vg_seed_serial_encrypt}
+	li %r9, 8
+	bl {vg_seed_serial}
+	addi %r3, %r3, -120
 	lwz %r8, 0(%r31)
 	lwz %r9, 1088(%r5)
 	xor %r8, %r8, %r9
@@ -133,6 +135,7 @@ vg_seed_cfb128_encrypt:
 	std %r0, 120(%r12)
 	addi %r1, %r1, 1184
 	li %r0, 0
+	li %r3, 0
 	li %r4, 0
 	li %r5, 0
 	li %r6, 0
@@ -725,7 +728,9 @@ vg_seed_cfb128_decrypt:
 	stw %r8, 1384(%r5)
 	lwz %r8, 12(%r31)
 	stw %r8, 1388(%r5)
-	bl {vg_seed_serial_encrypt}
+	li %r9, 8
+	bl {vg_seed_serial}
+	addi %r3, %r3, -120
 	lwz %r8, 0(%r31)
 	lwz %r9, 1088(%r5)
 	xor %r8, %r8, %r9
@@ -885,7 +890,9 @@ vg_seed_cfb128_encrypt_final:
 	stw %r8, 1096(%r5)
 	lwz %r8, 1148(%r5)
 	stw %r8, 1100(%r5)
-	bl {vg_seed_serial_encrypt}
+	li %r9, 8
+	bl {vg_seed_serial}
+	addi %r3, %r3, -120
 	rldicl %r8, %r30, 60, 4
 	cmpldi %cr0, %r8, 0
 	beq %cr0, 22f
@@ -1006,6 +1013,7 @@ vg_seed_cfb128_encrypt_final:
 	std %r0, 120(%r12)
 	addi %r1, %r1, 1184
 	li %r0, 0
+	li %r3, 0
 	li %r4, 0
 	li %r5, 0
 	li %r6, 0
@@ -1061,7 +1069,9 @@ vg_seed_cfb128_decrypt_final:
 	stw %r8, 1096(%r5)
 	lwz %r8, 1148(%r5)
 	stw %r8, 1100(%r5)
-	bl {vg_seed_serial_encrypt}
+	li %r9, 8
+	bl {vg_seed_serial}
+	addi %r3, %r3, -120
 	rldicl %r8, %r30, 60, 4
 	cmpldi %cr0, %r8, 0
 	beq %cr0, 22f
@@ -1182,6 +1192,7 @@ vg_seed_cfb128_decrypt_final:
 	std %r0, 120(%r12)
 	addi %r1, %r1, 1184
 	li %r0, 0
+	li %r3, 0
 	li %r4, 0
 	li %r5, 0
 	li %r6, 0
