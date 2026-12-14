@@ -172,7 +172,7 @@ theorem prefix_ok (hc : CfgOk c) {s₀ : State} {extra : List Region} (hp : VPre
 theorem front_ok (hc : CfgOk c) {s₀ : State} {extra : List Region} (hp : VPre c s₀ extra) {rest : Prog isa}
     {Q : State → Prop} (h : ∀ s, Front c s₀ (s₀.gpr .r6) s → WP isa rest s Q) :
     WP isa (.seq (Impl.Ecdsa.Verify.PPC64LE.Cfg.prefix' c) (.seq (.block (Impl.Ecdsa.Verify.PPC64LE.Cfg.loadS c))
-      (.seq (.block (Impl.Ecdh.PPC64LE.Cfg.peerAt c .r14)) (.seq (Impl.Ecdh.PPC64LE.Cfg.valCall c) rest)))) s₀ Q := by
+      (.seq (Impl.Ecdh.PPC64LE.Cfg.peerAt c .r14) (.seq (Impl.Ecdh.PPC64LE.Cfg.valCall c) rest)))) s₀ Q := by
   have h0 := hc.n0
   have h7 := hc.n10
   have hl8 := hc.len8
@@ -213,7 +213,7 @@ theorem front_ok (hc : CfgOk c) {s₀ : State} {extra : List Region} (hp : VPre 
     (by rw [hq₃, K₃.rk.rd, K₃.rk.wr, hp.rd]; simp) (by rw [hq₃]; exact hpk) K₃.fixed.mp)
     fun s₄ ⟨hw₄, k₄, U₄, r2₄, bp₄, x₄, y₄, f₄⟩ => ?_)
   rw [hq₃] at x₄ y₄ f₄
-  obtain K₄ := K₃.step h7 (k₄.rk (rs' := peerClob)) (hU := U₄)
+  obtain K₄ := K₃.step h7 k₄ (hU := U₄)
     (hW := (fixedOk_slW (by decide)).append fixedOk_flag) (hWs := le_append (slW_le h7 (by decide)) (flag_le h7))
   obtain e₄ : ∀ {i}, i < 45 → i ∉ [R2P, BP, E, QY] → i ≠ FLAG → sv c base s₄ i = sv c base s₃ i :=
     fun hi hl hf => sv_unch U₄ h7 hn hi (apart_append (apart_slW hl) (apart_flag h0 hf))
@@ -319,8 +319,8 @@ structure Mid (c : Cfg) (s₀ : State) (base : Addr) (s : State) : Prop extends 
     Fin.ofNat c.C.n (sigR c s₀) * Fin.ofNat c.C.n (sigS c s₀) ^ (c.C.n - 2)
 
 theorem scalars_eq (c : Cfg) : Impl.Ecdsa.Verify.PPC64LE.Cfg.scalars c =
-    .seq (.block (c.checkRange (c.sl K) ++ c.checkRange (c.sl PT)))
-      (mulCall c.SN (c.sl SM') (c.sl PT) (c.sl R2N)) := rfl
+    .seq (c.rangeCall K "k") (.seq (c.rangeCall PT "s")
+      (mulCall c.SN (c.sl SM') (c.sl PT) (c.sl R2N))) := rfl
 
 theorem uv_eq (c : Cfg) : Impl.Ecdsa.Verify.PPC64LE.Cfg.uv c =
     .seq (mulCall c.SN (c.sl EM') (c.sl D) (c.sl R2N))
@@ -363,13 +363,13 @@ theorem mid_ok (hc : CfgOk c) {s₀ : State} {base : Addr} {s : State}
   rw [scalars_eq]
   -- The checks.
   refine WP.seq (WP.seq ?_)
-  refine wp_append (WP.mono (checkRange_ok c hF.ws.ws hF.ws.at3 (sl_al c K) h0 (hl (by decide)) (hl (by decide)) hfl)
-    fun s₁ ⟨f₁, k₁, O₁⟩ => ?_)
-  obtain K₁ := hF.toKeep.step h7 (k₁.rk (rs' := [.r0, .r4, .r5, .r6, .r7, .r8, .r9])) (hU := O₁.unch)
+  refine WP.mono (rangeCall_ok c hF.ws.ws hF.ws.at3 "k" (sl_al c K) h0 (hl (by decide)) (hl (by decide)) hfl)
+    fun s₁ ⟨f₁, k₁, O₁⟩ => ?_
+  obtain K₁ := hF.toKeep.step h7 k₁ (hU := O₁.unch)
     (hW := fixedOk_flag) (hWs := flag_le h7)
-  refine WP.mono (checkRange_ok c K₁.ws.ws K₁.ws.at3 (sl_al c PT) h0 (hl (by decide)) (hl (by decide)) hfl)
-    fun s₂ ⟨f₂, k₂, O₂⟩ => ?_
-  obtain K₂ := K₁.step h7 (k₂.rk (rs' := [.r0, .r4, .r5, .r6, .r7, .r8, .r9])) (hU := O₂.unch)
+  refine WP.seq (WP.mono (rangeCall_ok c K₁.ws.ws K₁.ws.at3 "s" (sl_al c PT) h0 (hl (by decide)) (hl (by decide)) hfl)
+    fun s₂ ⟨f₂, k₂, O₂⟩ => ?_)
+  obtain K₂ := K₁.step h7 k₂ (hU := O₂.unch)
     (hW := fixedOk_flag) (hWs := flag_le h7)
   obtain v₂ : ∀ {i}, i < 45 → i ≠ FLAG → sv c base s₂ i = sv c base s i := fun hi hf =>
     (sv_unch O₂.unch h7 hn hi (apart_flag h0 hf)).trans (sv_unch O₁.unch h7 hn hi (apart_flag h0 hf))
@@ -1331,7 +1331,7 @@ structure VKeep (s₀ s' : State) : Prop where
 
 theorem verifyWith_eq (c : Cfg) (pts : Prog isa) : Impl.Ecdsa.Verify.PPC64LE.Cfg.verifyWith c pts =
     .seq (Impl.Ecdsa.Verify.PPC64LE.Cfg.prefix' c) (.seq (.block (Impl.Ecdsa.Verify.PPC64LE.Cfg.loadS c))
-      (.seq (.block (Impl.Ecdh.PPC64LE.Cfg.peerAt c .r14)) (.seq (Impl.Ecdh.PPC64LE.Cfg.valCall c)
+      (.seq (Impl.Ecdh.PPC64LE.Cfg.peerAt c .r14) (.seq (Impl.Ecdh.PPC64LE.Cfg.valCall c)
       (.seq (Impl.Ecdsa.Verify.PPC64LE.Cfg.scalars c) (.seq c.invN
       (.seq (Impl.Ecdsa.Verify.PPC64LE.Cfg.uv c) (.seq pts
       (.seq c.invP (Impl.Ecdsa.Verify.PPC64LE.Cfg.final c))))))))) := rfl

@@ -36,7 +36,9 @@ bl {vg_p384_mul_mod_p}
 bl {vg_p384_add_mod_n}
 .base64 "MAeAOBAGoDggAsA4"
 bl {vg_p384_mul_mod_n}
-.base64 "AAAAOP//AGD//wBkAQDAOEAG44BwAAOBFALnfFA46HwUMud8IgDmeEQG44B0AAOBFALnfFA46HwUMud8IgDmeEgG44B4AAOBFALnfFA46HwUMud8IgDmeEwG44B8AAOBFALnfFA46HwUMud8IgDmeFAG44CAAAOBFALnfFA46HwUMud8IgDmeFQG44CEAAOBFALnfFA46HwUMud8IgDmeFgG44CIAAOBFALnfFA46HwUMud8IgDmeFwG44CMAAOBFALnfFA46HwUMud8IgDmeGAG44CQAAOBFALnfFA46HwUMud8IgDmeGQG44CUAAOBFALnfFA46HwUMud8IgDmeGgG44CYAAOBFALnfFA46HwUMud8IgDmeGwG44CcAAOBFALnfFA46HwUMud8IgDmeP//pjh4K6l8QAaj6EgGg+h4I6V8UAaD6HgjpXxYBoPoeCOlfGAGg+h4I6V8aAaD6HgjpXwAAIA4UCCFfHgrhHzgD4R4AACgOFAopHw4SKV8gAiD6DgohHyACIP4AAAAOP//AGD//wBkAQDAOBAG44BwAAOBFALnfFA46HwUMud8IgDmeBQG44B0AAOBFALnfFA46HwUMud8IgDmeBgG44B4AAOBFALnfFA46HwUMud8IgDmeBwG44B8AAOBFALnfFA46HwUMud8IgDmeCAG44CAAAOBFALnfFA46HwUMud8IgDmeCQG44CEAAOBFALnfFA46HwUMud8IgDmeCgG44CIAAOBFALnfFA46HwUMud8IgDmeCwG44CMAAOBFALnfFA46HwUMud8IgDmeDAG44CQAAOBFALnfFA46HwUMud8IgDmeDQG44CUAAOBFALnfFA46HwUMud8IgDmeDgG44CYAAOBFALnfFA46HwUMud8IgDmeDwG44CcAAOBFALnfFA46HwUMud8IgDmeP//pjh4K6l8EAaj6BgGg+h4I6V8IAaD6HgjpXwoBoPoeCOlfDAGg+h4I6V8OAaD6HgjpXwAAIA4UCCFfHgrhHzgD4R4AACgOFAopHw4SKV8gAiD6DgohHyACIP4AAej6AgHg+h4I6V8EAeD6HgjpXwYB4PoeCOlfCAHg+h4I6V8KAeD6HgjpXwAAIA4UCCFfHgrhHzgD4R4AACgOFAopHyACIPoOCiEfIAIg/g="
+bl {vg_ec6_check_d}
+bl {vg_ec6_check_k}
+.base64 "AAej6AgHg+h4I6V8EAeD6HgjpXwYB4PoeCOlfCAHg+h4I6V8KAeD6HgjpXwAAIA4UCCFfHgrhHzgD4R4AACgOFAopHyACIPoOCiEfIAIg/g="
 bl {vg_p384_inv_mod_n}
 .base64 "YAeAOAAHoDggAsA4"
 bl {vg_p384_mul_mod_n}
@@ -58,6 +60,8 @@ bl {vg_p384_mul_mod_n}
         vg_p384_mul_mod_p = sym crate::ec_p384::vg_p384_mul_mod_p::vg_p384_mul_mod_p,
         vg_p384_add_mod_n = sym crate::ecdsa_p384::vg_p384_add_mod_n::vg_p384_add_mod_n,
         vg_p384_mul_mod_n = sym crate::ecdsa_p384::vg_p384_mul_mod_n::vg_p384_mul_mod_n,
+        vg_ec6_check_d = sym crate::ec_brainpoolp384r1::vg_ec6_check_d::vg_ec6_check_d,
+        vg_ec6_check_k = sym crate::ecdsa_brainpoolp384r1::vg_ec6_check_k::vg_ec6_check_k,
         vg_p384_inv_mod_n = sym crate::ecdsa_p384::vg_p384_inv_mod_n::vg_p384_inv_mod_n,
         VG_P384_FRAME_CONSTS = sym crate::consts::VG_P384_FRAME_CONSTS,
     )

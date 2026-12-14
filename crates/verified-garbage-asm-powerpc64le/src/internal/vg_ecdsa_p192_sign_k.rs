@@ -36,7 +36,9 @@ bl {vg_p192_mul_mod_p}
 bl {vg_p192_add_mod_n}
 .base64 "uAOAOCgDoDgwAcA4"
 bl {vg_p192_mul_mod_n}
-.base64 "AAAAOP//AGD//wBkAQDAOEAD44BYAAOBFALnfFA46HwUMud8IgDmeEQD44BcAAOBFALnfFA46HwUMud8IgDmeEgD44BgAAOBFALnfFA46HwUMud8IgDmeEwD44BkAAOBFALnfFA46HwUMud8IgDmeFAD44BoAAOBFALnfFA46HwUMud8IgDmeFQD44BsAAOBFALnfFA46HwUMud8IgDmeP//pjh4K6l8QAOj6EgDg+h4I6V8UAOD6HgjpXwAAIA4UCCFfHgrhHzgD4R4AACgOFAopHw4SKV8YASD6DgohHxgBIP4AAAAOP//AGD//wBkAQDAOCgD44BYAAOBFALnfFA46HwUMud8IgDmeCwD44BcAAOBFALnfFA46HwUMud8IgDmeDAD44BgAAOBFALnfFA46HwUMud8IgDmeDQD44BkAAOBFALnfFA46HwUMud8IgDmeDgD44BoAAOBFALnfFA46HwUMud8IgDmeDwD44BsAAOBFALnfFA46HwUMud8IgDmeP//pjh4K6l8KAOj6DADg+h4I6V8OAOD6HgjpXwAAIA4UCCFfHgrhHzgD4R4AACgOFAopHw4SKV8YASD6DgohHxgBIP4oAOj6KgDg+h4I6V8sAOD6HgjpXwAAIA4UCCFfHgrhHzgD4R4AACgOFAopHxgBIPoOCiEfGAEg/g="
+bl {vg_ec3_check_d}
+bl {vg_ec3_check_k}
+.base64 "oAOj6KgDg+h4I6V8sAOD6HgjpXwAAIA4UCCFfHgrhHzgD4R4AACgOFAopHxgBIPoOCiEfGAEg/g="
 bl {vg_p192_inv_mod_n}
 .base64 "0AOAOKADoDgwAcA4"
 bl {vg_p192_mul_mod_n}
@@ -58,6 +60,8 @@ bl {vg_p192_mul_mod_n}
         vg_p192_mul_mod_p = sym crate::ec_p192::vg_p192_mul_mod_p::vg_p192_mul_mod_p,
         vg_p192_add_mod_n = sym crate::ecdsa_p192::vg_p192_add_mod_n::vg_p192_add_mod_n,
         vg_p192_mul_mod_n = sym crate::ecdsa_p192::vg_p192_mul_mod_n::vg_p192_mul_mod_n,
+        vg_ec3_check_d = sym crate::ec_p192::vg_ec3_check_d::vg_ec3_check_d,
+        vg_ec3_check_k = sym crate::ecdsa_p192::vg_ec3_check_k::vg_ec3_check_k,
         vg_p192_inv_mod_n = sym crate::ecdsa_p192::vg_p192_inv_mod_n::vg_p192_inv_mod_n,
         VG_P192_FRAME_CONSTS = sym crate::consts::VG_P192_FRAME_CONSTS,
     )

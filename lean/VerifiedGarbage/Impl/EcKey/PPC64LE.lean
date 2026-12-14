@@ -75,7 +75,7 @@ def middle : Prog isa :=
     mulCall c.SP (c.sl X) (c.sl XM) (c.sl ONE),
     mulCall c.SP (c.sl YM) (c.sl RY) (c.sl ACC),
     mulCall c.SP (c.sl Y) (c.sl YM) (c.sl ONE),
-    .block (c.checkRange (c.sl D) ++ c.checkNonzero (c.sl RZ) ++ finish c)]
+    c.rangeCall D "d", .block (c.checkNonzero (c.sl RZ) ++ finish c)]
 
 /-- `vg_ec_<curve>_public_key`, with `R = [d]G` by `generator`. -/
 def publicKeyWith (generator : Prog isa) : Prog isa := .seq (upToPowWith c generator) (middle c)

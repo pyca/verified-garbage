@@ -47,7 +47,7 @@ theorem middle_eq (c : Cfg) : c.middle = .seq (mulCall c.SP (c.sl XM) (c.sl RX) 
     (.seq (mulCall c.SP (c.sl X) (c.sl XM) (c.sl ONE))
     (.seq (addCall c.SN (c.sl RR) (c.sl X) (c.sl ZERO))
     (.seq (mulCall c.SN (c.sl KM) (c.sl K) (c.sl R2N))
-    (.block (c.checkRange (c.sl D) ++ c.checkRange (c.sl K) ++ c.checkNonzero (c.sl RR)))))) := rfl
+    (.seq (c.rangeCall D "d") (.seq (c.rangeCall K "k") (.block (c.checkNonzero (c.sl RR)))))))) := rfl
 
 /-- What `middle`'s field operations leave. -/
 structure MidPost (c : Cfg) (s₀ : State) (base : Addr) (s s' : State) : Prop extends Keep c s₀ base s' where
@@ -160,15 +160,14 @@ theorem stage₃ (hc : CfgOk c) {A : Args} {s₀ : State} {base : Addr} {F : Bit
   refine WP.seq ?_
   rw [middle_eq]
   refine midOps_ok hc S.toKeep S.acc_lt fun s₄ Mp => ?_
-  rw [List.append_assoc]
   -- The checks.
-  refine wp_append (WP.mono (checkRange_ok c Mp.ws.ws Mp.ws.at3 (sl_al c D) h0 (hl (by decide)) (hl (by decide)) hfl)
+  refine WP.seq (WP.mono (rangeCall_ok c Mp.ws.ws Mp.ws.at3 "d" (sl_al c D) h0 (hl (by decide)) (hl (by decide)) hfl)
     fun s₅ ⟨f₅, k₅, O₅⟩ => ?_)
-  obtain K₅ := Mp.toKeep.step h7 (k₅.rk (rs' := [.r0, .r4, .r5, .r6, .r7, .r8, .r9])) (hU := O₅.unch)
+  obtain K₅ := Mp.toKeep.step h7 k₅ (hU := O₅.unch)
     (hW := fixedOk_flag) (hWs := flagWs)
-  refine wp_append (WP.mono (checkRange_ok c K₅.ws.ws K₅.ws.at3 (sl_al c K) h0 (hl (by decide)) (hl (by decide)) hfl)
+  refine WP.seq (WP.mono (rangeCall_ok c K₅.ws.ws K₅.ws.at3 "k" (sl_al c K) h0 (hl (by decide)) (hl (by decide)) hfl)
     fun s₆ ⟨f₆, k₆, O₆⟩ => ?_)
-  obtain K₆ := K₅.step h7 (k₆.rk (rs' := [.r0, .r4, .r5, .r6, .r7, .r8, .r9])) (hU := O₆.unch)
+  obtain K₆ := K₅.step h7 k₆ (hU := O₆.unch)
     (hW := fixedOk_flag) (hWs := flagWs)
   refine WP.mono (checkNonzero_ok c K₆.ws.ws K₆.ws.at3 (sl_al c RR) h0 (hl (by decide)) hfl)
     fun s₇ ⟨f₇, k₇, O₇⟩ => ?_

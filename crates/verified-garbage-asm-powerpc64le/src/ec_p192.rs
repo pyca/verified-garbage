@@ -45,13 +45,19 @@ bl {vg_p192_mul_mod_p}
 bl {vg_p192_mul_mod_p}
 .base64 "SASAONADoDigAMA4"
 bl {vg_p192_mul_mod_p}
-.base64 "AAAAOP//AGD//wBkAQDAOEAD44BYAAOBFALnfFA46HwUMud8IgDmeEQD44BcAAOBFALnfFA46HwUMud8IgDmeEgD44BgAAOBFALnfFA46HwUMud8IgDmeEwD44BkAAOBFALnfFA46HwUMud8IgDmeFAD44BoAAOBFALnfFA46HwUMud8IgDmeFQD44BsAAOBFALnfFA46HwUMud8IgDmeP//pjh4K6l8QAOj6EgDg+h4I6V8UAOD6HgjpXwAAIA4UCCFfHgrhHzgD4R4AACgOFAopHw4SKV8YASD6DgohHxgBIP4wAGj6MgBg+h4I6V80AGD6HgjpXwAAIA4UCCFfHgrhHzgD4R4AACgOFAopHxgBIPoOCiEfGAEg/hgBEPpBACAODhQhHwAAI6YiAOD6DhQhHwRAMA4KDWOfJADg+g4UIR8CQDAOCg1jnyYA4PoOFCEfAEAwDgoNY58SASD6DhQhHwpAMA4KDWOfFAEg+g4UIR8IQDAOCg1jnxYBIPoOFCEfBkAwDgoNY58AQCAODggRH0QAAPopgMIfAAAw+kIAOPreCODfAAAADjGB2N4IgBjeAAAgDgAAKA4AADAOAAA4DgAAAA5AAAgOQAAQDkAAGA5AACAORQAAHwgAIBO""#,
+bl {vg_ec3_check_d}
+.base64 "wAGj6MgBg+h4I6V80AGD6HgjpXwAAIA4UCCFfHgrhHzgD4R4AACgOFAopHxgBIPoOCiEfGAEg/hgBEPpBACAODhQhHwAAI6YiAOD6DhQhHwRAMA4KDWOfJADg+g4UIR8CQDAOCg1jnyYA4PoOFCEfAEAwDgoNY58SASD6DhQhHwpAMA4KDWOfFAEg+g4UIR8IQDAOCg1jnxYBIPoOFCEfBkAwDgoNY58AQCAODggRH0QAAPopgMIfAAAw+kIAOPreCODfAAAADjGB2N4IgBjeAAAgDgAAKA4AADAOAAA4DgAAAA5AAAgOQAAQDkAAGA5AACAORQAAHwgAIBO""#,
         vg_p192_windows = sym super::ec_p192::vg_p192_windows::vg_p192_windows,
         vg_p192_inv_mod_p = sym super::ec_p192::vg_p192_inv_mod_p::vg_p192_inv_mod_p,
         vg_p192_mul_mod_p = sym super::ec_p192::vg_p192_mul_mod_p::vg_p192_mul_mod_p,
+        vg_ec3_check_d = sym super::ec_p192::vg_ec3_check_d::vg_ec3_check_d,
         VG_P192_FRAME_CONSTS = sym super::consts::VG_P192_FRAME_CONSTS,
     )
 }
+
+#[rustfmt::skip]
+#[path = "internal/vg_ec3_check_d.rs"]
+pub(crate) mod vg_ec3_check_d;
 
 #[rustfmt::skip]
 #[path = "internal/vg_p192_add_mod_p.rs"]

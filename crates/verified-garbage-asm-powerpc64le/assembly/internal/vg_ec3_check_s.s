@@ -1,0 +1,65 @@
+// The functions of `src/internal/vg_ec3_check_s.rs` of `verified-garbage-asm-powerpc64le`, as text: generated from
+// Lean (`lean/VerifiedGarbage/TCB/Rust.lean`) with them, and not compiled.
+// Each instruction the printer encodes is here as its text, and in
+// `src/` as its machine code, which `lean/VerifiedGarbage/TCB/<ISA>/Encode.lean`
+// gives.
+
+vg_ec3_check_s:
+	li %r0, 0
+	ori %r0, %r0, 65535
+	oris %r0, %r0, 65535
+	li %r6, 1
+	lwz %r7, 784(%r3)
+	lwz %r8, 88(%r3)
+	add %r7, %r7, %r0
+	subf %r7, %r8, %r7
+	add %r7, %r7, %r6
+	rldicl %r6, %r7, 32, 32
+	lwz %r7, 788(%r3)
+	lwz %r8, 92(%r3)
+	add %r7, %r7, %r0
+	subf %r7, %r8, %r7
+	add %r7, %r7, %r6
+	rldicl %r6, %r7, 32, 32
+	lwz %r7, 792(%r3)
+	lwz %r8, 96(%r3)
+	add %r7, %r7, %r0
+	subf %r7, %r8, %r7
+	add %r7, %r7, %r6
+	rldicl %r6, %r7, 32, 32
+	lwz %r7, 796(%r3)
+	lwz %r8, 100(%r3)
+	add %r7, %r7, %r0
+	subf %r7, %r8, %r7
+	add %r7, %r7, %r6
+	rldicl %r6, %r7, 32, 32
+	lwz %r7, 800(%r3)
+	lwz %r8, 104(%r3)
+	add %r7, %r7, %r0
+	subf %r7, %r8, %r7
+	add %r7, %r7, %r6
+	rldicl %r6, %r7, 32, 32
+	lwz %r7, 804(%r3)
+	lwz %r8, 108(%r3)
+	add %r7, %r7, %r0
+	subf %r7, %r8, %r7
+	add %r7, %r7, %r6
+	rldicl %r6, %r7, 32, 32
+	addi %r5, %r6, -1
+	or %r9, %r5, %r5
+	ld %r5, 784(%r3)
+	ld %r4, 792(%r3)
+	or %r5, %r5, %r4
+	ld %r4, 800(%r3)
+	or %r5, %r5, %r4
+	li %r4, 0
+	subf %r4, %r5, %r4
+	or %r4, %r4, %r5
+	rldicl %r4, %r4, 1, 63
+	li %r5, 0
+	subf %r5, %r4, %r5
+	and %r5, %r5, %r9
+	ld %r4, 1120(%r3)
+	and %r4, %r4, %r5
+	std %r4, 1120(%r3)
+	blr
