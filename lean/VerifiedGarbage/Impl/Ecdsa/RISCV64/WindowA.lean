@@ -120,6 +120,12 @@ def bodyOf (bld : Prog isa) : Prog isa :=
 /-- The body: the table, `R = O`, then the windows. -/
 def body : Prog isa := bodyOf c dbl (build c)
 
+/-- `body`, the windows' loop aligned to 64 bytes (`.p2align 6`), which the table's loop moves. -/
+def bodyA : Prog isa :=
+  .seq (build c) <|
+  .seq (.block (copyPt c (c.pt RX RY RZ) (c.pt ZERO ONEP ZERO) ++ [.li ctr (windows c)]))
+    (.seq (.block [.align 6]) (.loop (step c dbl) more))
+
 /-- `body` with the table's additions unrolled (`buildU`). -/
 def bodyU : Prog isa := bodyOf c dbl (buildU c)
 
@@ -129,6 +135,13 @@ def mulFn : Prog isa :=
   .seq (.block (sdAt .s0 .a0 c.mulSave ++ sdAt .s1 .a0 (c.mulSave + 8) ++ sdAt .ra .a0 (c.mulSave + 16) ++
     [.addi .s0 .a0 0])) <|
   .seq (body c dbl) (.block (ldAt .ra .s0 (c.mulSave + 16) ++ ldAt .s1 .s0 (c.mulSave + 8) ++
+    ldAt .s0 .s0 c.mulSave))
+
+/-- `mulFn` with the windows' loop aligned (`bodyA`). -/
+def mulFnA : Prog isa :=
+  .seq (.block (sdAt .s0 .a0 c.mulSave ++ sdAt .s1 .a0 (c.mulSave + 8) ++ sdAt .ra .a0 (c.mulSave + 16) ++
+    [.addi .s0 .a0 0])) <|
+  .seq (bodyA c dbl) (.block (ldAt .ra .s0 (c.mulSave + 16) ++ ldAt .s1 .s0 (c.mulSave + 8) ++
     ldAt .s0 .s0 c.mulSave))
 
 /-- `mulFn` with the table's additions unrolled (`bodyU`). -/
