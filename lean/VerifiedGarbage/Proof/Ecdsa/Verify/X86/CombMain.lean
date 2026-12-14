@@ -108,6 +108,7 @@ theorem consts_tmv (hc : CfgOk c) {base : Addr} {g : Reg → BitVec 32} {s : Sta
 /-- `vg_ecdsa_<curve>_verify` returns whether the specification's
 verification holds, and restores the callee-saved registers. -/
 theorem verify_ok (hc : CfgOk c) (hC : Law c.C) (hcomb : c.comb = none)
+    (hnp : ¬(c.C.n < c.C.p ∧ c.C.p ≤ 2 * c.C.n))
     (hu0 : stackUse (Impl.Weierstrass.X86.Mont.mulFn c.SP.k c.SP.m) = 0)
     (hsp : SpOk (Impl.Ecdsa.Verify.X86.Cfg.verify c) c.stk)
     {s₀ : State} (hp : VPre c s₀) (hks : KeyStk c s₀ := by intro h; exact absurd h (by decide)) :
@@ -147,7 +148,7 @@ theorem verify_ok (hc : CfgOk c) (hC : Law c.C) (hcomb : c.comb = none)
     (step_rep' (L := Impl.Ecdh.X86.Cfg.ladderQ c) (base := ptr s₀ 3) (s := s₂) hC hPc ha hb hQ h0)
     (by rw [shiftRight_eq_zero hv, mul_zero_pt]; exact rep_infinity' hC) H.points
     fun s₃ hP => ?_
-  refine WP.mono (vtail_ok hc hP hp.stk_wr H.pPow H.final) fun s' ⟨saved, esp, frame, xo, hxo, hx, ret⟩ =>
+  refine WP.mono (vtail_ok hc hP hnp hp.stk_wr H.pPow H.final) fun s' ⟨saved, esp, frame, xo, hxo, hx, ret⟩ =>
     ⟨⟨saved, esp, frame⟩, ?_⟩
   obtain ⟨X1, Y1, Z1, X2, Y2, Z2, q1, q2, hsum⟩ := hP.pt
   have q1' : Rep c.C X1 Y1 Z1 (mul (sv c (ptr s₀ 3) s₂ U) (G c.C)) := by
@@ -572,7 +573,7 @@ theorem tail_dispatch_ok (hc : CfgOk c) (hC : Law c.C) {s₀ : State} {base : Ad
   · rw [ite_eq_left h] at hsp ⊢
     exact projectiveFinal_ok hc hC h.1 h.2 hP hk hsp
   · rw [ite_eq_right h] at hsp ⊢
-    exact vtail_ok hc hP hst hsp.left hsp.right
+    exact vtail_ok hc hP h hst hsp.left hsp.right
 
 end VG.Proof.Ecdsa.Verify.X86
 

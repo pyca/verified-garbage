@@ -358,50 +358,6 @@ vg_ec_p192_public_key:
 	mov BYTE PTR [ebx+4299], dl
 	test esi, esi
 	jne 21b
-	mov esi, 24
-22:
-	sub esi, 1
-	mov eax, edi
-	add eax, esi
-	movzx eax, BYTE PTR [eax+376]
-	mov ebx, esi
-	add ebx, ebx
-	add ebx, ebx
-	add ebx, ebx
-	add ebx, edi
-	mov edx, eax
-	and edx, 1
-	mov BYTE PTR [ebx+4488], dl
-	mov edx, eax
-	shr edx, 1
-	and edx, 1
-	mov BYTE PTR [ebx+4489], dl
-	mov edx, eax
-	shr edx, 2
-	and edx, 1
-	mov BYTE PTR [ebx+4490], dl
-	mov edx, eax
-	shr edx, 3
-	and edx, 1
-	mov BYTE PTR [ebx+4491], dl
-	mov edx, eax
-	shr edx, 4
-	and edx, 1
-	mov BYTE PTR [ebx+4492], dl
-	mov edx, eax
-	shr edx, 5
-	and edx, 1
-	mov BYTE PTR [ebx+4493], dl
-	mov edx, eax
-	shr edx, 6
-	and edx, 1
-	mov BYTE PTR [ebx+4494], dl
-	mov edx, eax
-	shr edx, 7
-	and edx, 1
-	mov BYTE PTR [ebx+4495], dl
-	test esi, esi
-	jne 22b
 	call {vg_p192_comb}
 	mov eax, DWORD PTR [edi+184]
 	mov DWORD PTR [edi+760], eax
@@ -416,7 +372,7 @@ vg_ec_p192_public_key:
 	mov eax, DWORD PTR [edi+204]
 	mov DWORD PTR [edi+780], eax
 	mov esi, 192
-23:
+22:
 	sub esi, 1
 	mov eax, 760
 	mov ecx, 760
@@ -484,7 +440,7 @@ vg_ec_p192_public_key:
 	xor eax, edx
 	mov DWORD PTR [edi+780], eax
 	test esi, esi
-	jne 23b
+	jne 22b
 	mov eax, 760
 	mov ecx, 400
 	mov edx, 880

@@ -17,12 +17,8 @@ pub(crate) unsafe extern "C" fn vg_p521_setup() {
 jne 20b
 .base64 "vkgAAAA="
 21:
-.base64 "g+4BifgB8A+2gKADAACJ8wHbAdsB2wH7icKD4gGIk0QSAACJwtHqg+IBiJNFEgAAicLB6gKD4gGIk0YSAACJwsHqA4PiAYiTRxIAAInCweoEg+IBiJNIEgAAicLB6gWD4gGIk0kSAACJwsHqBoPiAYiTShIAAInCweoHg+IBiJNLEgAAhfY="
-jne 21b
-.base64 "vkgAAAA="
-22:
 .base64 "g+4BifgB8A+2gOgDAACJ8wHbAdsB2wH7icKD4gGIk4gUAACJwtHqg+IBiJOJFAAAicLB6gKD4gGIk4oUAACJwsHqA4PiAYiTixQAAInCweoEg+IBiJOMFAAAicLB6gWD4gGIk40UAACJwsHqBoPiAYiTjhQAAInCweoHg+IBiJOPFAAAhfY="
-jne 22b
+jne 21b
 .base64 "ww=="
 .p2align 6"#,
     )

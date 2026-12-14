@@ -254,4 +254,16 @@ theorem bits_ok {s : State} {base : Addr} {size : Nat} {dd : Nat} (hs : Scr s ba
       VG.Proof.Weierstrass.testBit_byte s.mem base (a := src) (n := n) (by omega_arith) (Nat.mod_lt _ (by decide))]
     simp only [show (8 * (t / 8) + t % 8) / 8 = t / 8 by omega_arith, show (8 * (t / 8) + t % 8) % 8 = t % 8 by omega_arith]
 
+/-- `bits_ok` where `b`; otherwise nothing changes. -/
+theorem optBits_ok {b : Bool} {s : State} {base : Addr} {size : Nat} {dd : Nat} (hs : Scr s base size dd)
+    {n src dst : Nat} (hn0 : 0 < n) (hsrc : src + 8 * n ≤ size) (hdst : dst + 64 * n ≤ size)
+    (hsep : src + 8 * n ≤ dst ∨ dst + 64 * n ≤ src) :
+    WP isa (optBits b src dst (8 * n)) s fun s' =>
+      (b = true → ∀ t < 64 * n, s'.mem (off base (dst + t)) =
+        if (wordsVal s.mem base src n).testBit t then 1 else 0) ∧
+      Keeps [.eax, .ebx, .edx, .esi] s s' ∧ Outside base dst (64 * n) s.mem s'.mem := by
+  cases b
+  · exact WP.block_nil (And.intro (fun h => nomatch h) (And.intro (Keeps.refl _ _) fun _ _ => rfl))
+  · exact WP.mono (bits_ok hs hn0 hsrc hdst hsep) fun _ ⟨a, k, o⟩ => ⟨fun _ => a, k, o⟩
+
 end VG.Proof.Weierstrass.X86

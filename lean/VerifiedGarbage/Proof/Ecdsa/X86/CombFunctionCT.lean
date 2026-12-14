@@ -286,7 +286,7 @@ theorem signCombBody_rel (hc : CfgOk c) (hC : Law c.C)
     have T' := T
     rw [← hb] at T'
     exact hG S.scr T'.scr S.fixed T'.fixed
-      (S.k ▸ wordsVal_lt _ _ _ _) (T'.k ▸ wordsVal_lt _ _ _ _) S.t₀ T'.t₀ tb₁ tb₂ ht₁.2.1 ap₁ ap₂
+      (S.k ▸ wordsVal_lt _ _ _ _) (T'.k ▸ wordsVal_lt _ _ _ _) (S.t₀ rfl) (T'.t₀ rfl) tb₁ tb₂ ht₁.2.1 ap₁ ap₂
       (hstw hp S.toKeep) (hstw hq T.toKeep)
       (hsp20 hp S.toKeep) (hsp20 hq T.toKeep) hg
       (keepCombWf hp S.toKeep) (keepCombWf hq T.toKeep)
@@ -298,7 +298,7 @@ theorem signCombBody_rel (hc : CfgOk c) (hC : Law c.C)
       WP isa c.gMul u (Keep c u₀ (ptr u₀ 4)) := by
     intro u₀ u extra hp ht S
     refine S.toKeep.withSp hspG' (WP.mono (gMul_ok' hc hC hT hCo S.scr S.fixed
-      (S.k ▸ wordsVal_lt _ _ _ _) S.rx S.ry S.rz S.t₀ ?_ (hstw hp S.toKeep) (hsp20 hp S.toKeep) hspG)
+      (S.k ▸ wordsVal_lt _ _ _ _) S.rx S.ry S.rz (S.t₀ rfl) ?_ (hstw hp S.toKeep) (hsp20 hp S.toKeep) hspG)
       fun _ h f => S.toKeep.gMul hc h.1 h.2.1 f)
     intro d' h
     have e : d = d' := Option.some.inj (hcd.symm.trans h)

@@ -127,6 +127,11 @@ def bits (src dst nbytes : Nat) : Prog isa :=
       .alu .add .ebx (.reg .ebx), .alu .add .ebx (.reg .edi)] ++
     (List.range 8).flatMap (bitJ dst) ++ [testCounter])) .ne)
 
+/-- `bits` where `b`, else nothing: a table that only some of the functions
+sharing a layout read. -/
+def optBits (b : Bool) (src dst nbytes : Nat) : Prog isa :=
+  if b then bits src dst nbytes else .block []
+
 /-! ## Numbers as bytes -/
 
 /-- `[edi + o] = ` the `len`-byte big-endian number at `[src]`, in the `2 n`

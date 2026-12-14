@@ -39,7 +39,7 @@ theorem jwinPow_ok (hc : CfgOk c) (h4 : c.n = 4) (h0 : c.dep = 0) (hC : Law c.C)
     (hpx : sv c base s PX < c.C.p) (hpy : sv c base s PY < c.C.p)
     (hQ : Rep c.C (tmv c.C c.n base s (c.sl PX)) (tmv c.C c.n base s (c.sl PY))
       (tmv c.C c.n base s (c.sl ONEP)) P)
-    (ht₁ : ∀ t < 64 * c.n, s.mem (off base (bitsAt c.n 1 + t)) = if (c.C.p - 2).testBit t then 1 else 0)
+    (ht₁ : c.readsP = true → ∀ t < 64 * c.n, s.mem (off base (bitsAt c.n 1 + t)) = if (c.C.p - 2).testBit t then 1 else 0)
     {rest : Prog isa} {R : State → Prop}
     (h : ∀ s', JacPost c base (sv c base s K) P s s' →
       Frame (s₀.wr ++ [below (s₀.gpr .esp) c.stk]) s₀.mem s'.mem → WP isa rest s' R) :
@@ -57,11 +57,11 @@ theorem jwinPow_ok (hc : CfgOk c) (h4 : c.n = 4) (h0 : c.dep = 0) (hC : Law c.C)
   have rz₅ : wordsVal s₅.mem base (c.sl RZ) c.n < c.C.p :=
     L₅ (c.sl RZ) (List.mem_cons_of_mem _ (List.mem_cons_of_mem _ (List.mem_singleton_self _)))
   refine WP.seq (k₅.withSp hsp₂ (WP.mono (pPow_ok hc hs₅ (k₅.stack24 hst) k₅.sp24 hsp₂.1 M₅ rz₅
-    F₅.onep (fun t ht => by
+    F₅.onep (fun hr t ht => by
       change  t < 64 * c.n at ht
       change s₅.mem (off base (bitsAt c.n 1 + t)) = _
       rw [U₅.byte (jwinW_table h4 ht) (by rw [bitsAt_eq, h4]; rw [h4] at ht; omega_using [ht])]
-      exact ht₁ t ht)
+      exact ht₁ hr t ht)
     (show c.C.p - 2 < 2 ^ (64 * c.n) by have := hc.p_lt; omega_using [this])) fun s₆ ⟨K₆, U₆, lt₆, v₆⟩ f₆ => h s₆ ?_ f₆))
   have r₆ : ∀ {i}, i < 45 → i ∉ [ACC, PT, TMP] → sv c base s₆ i = sv c base s₅ i := fun hi h₁ =>
     sv_unch U₆ h7 hn hi (apart_pwW hi h₁)

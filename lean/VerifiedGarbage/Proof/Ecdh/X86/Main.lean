@@ -467,8 +467,8 @@ theorem exchange_ok (hc : CfgOk c) (hC : Law c.C)
     by rw [wr₄, S₂.wr], F₄, w₄, S₂.sp_lo⟩
   refine ladPow_ok hc hC K₄ hp.stk_wr H.ladder H.pPow (peerPt_onCurve hc _ _ _) hpk px_lt py_lt
     (peerPt_rep hC _ _ _ px py)
-    (fun t ht => by rw [t₄ (j := 0) (by decide) t ht, S₂.t₀ t ht, S₂.k])
-    (fun t ht => by rw [t₄ (j := 1) (by decide) t ht, S₂.t₁ t ht]) fun s₅ L w₅ => ?_
+    (fun t ht => by rw [t₄ (j := 0) (by decide) t ht, S₂.t₀ rfl t ht, S₂.k])
+    (fun h t ht => by rw [t₄ (j := 1) (by decide) t ht, S₂.t₁ (tab₁_of rfl rfl h) t ht]) fun s₅ L w₅ => ?_
   have hs₅ := L.scr
   obtain F₅ := F₄.unch h7 hn (((winW_winTW h7).fixedOk h7).append fixedOk_pwW) L.unch
   obtain e₅ : ∀ {i}, i < 45 → i ∉ winWr → i ∉ [ACC, PT, TMP] → sv c (ptr s₀ 3) s₅ i = sv c (ptr s₀ 3) s₄ i :=

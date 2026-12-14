@@ -218,12 +218,16 @@ theorem powField_stackUse (P : PowCfg) (F : Impl.Weierstrass.Mont.Modulus) (m : 
     · simp only [chainPower, powerChain, stackUse, Nat.max_le]; exact ⟨Nat.zero_le _, hch p521PowerOps⟩
     · simp only [pow, powBody, Mont.mulCall, stackUse, stackUse_callOp, Nat.max_le]; omega_arith
 
+theorem readsP_of (h : ¬(c.n = 4 ∧ c.divsteps = true)) (h₁ : c.C.p ≠ p256Prime)
+    (h₂ : c.C.p ≠ Impl.Weierstrass.X86.Mont.p521Prime) : c.readsP = true := by
+  simp only [Cfg.readsP, h, h₁, h₂, decide_false, Bool.not_false, Bool.and_self]
+
 theorem pPow_ok (hc : CfgOk c) {base : Addr} {s : State} (hs : Scr s base size c.dep)
     (hst : ∀ r ∈ s.wr, Region.Disjoint (below (s.gpr .esp) (24 + c.dep)) r)
     (hsp24 : 24 + c.dep ≤ (s.gpr .esp).toNat) (hsp : NoSp c.pPow)
     (hM : ModOkW c.MP' size c.C.p s.mem base) (hB : wordsVal s.mem base (c.sl RZ) c.n < c.C.p)
     (hO : wordsVal s.mem base (c.sl ONEP) c.n = 2 ^ (64 * c.n) % c.C.p)
-    (hbits : ∀ t < 64 * c.n, s.mem (off base (bitsAt c.n 1 + t)) = if (c.C.p - 2).testBit t then 1 else 0)
+    (hbits : c.readsP = true → ∀ t < 64 * c.n, s.mem (off base (bitsAt c.n 1 + t)) = if (c.C.p - 2).testBit t then 1 else 0)
     (he : c.C.p - 2 < 2 ^ (64 * c.n)) :
     WP isa c.pPow s fun z => Keeps powClob s z ∧ Unch base (pwW c) s.mem z.mem ∧
       wordsVal z.mem base (c.sl ACC) c.n < c.C.p ∧
@@ -276,7 +280,7 @@ theorem pPow_ok (hc : CfgOk c) {base : Addr} {s : State} (hs : Scr s base size c
         (WP.mono (powField_ok (P := c.powP) (powLayP hc) (powWkP hc) hR hsE hM'
           (by simp only [Cfg.powP, Cfg.MP']; rw [sv0 (by decide)]; exact hB)
           (by simp only [Cfg.powP, Cfg.MP']; rw [sv0 (by decide)]; exact hO)
-          (fun t ht => by simp only [Cfg.powP] at ht ⊢; rw [bt0 t ht]; exact hbits t ht) he)
+          (fun h₁ h₂ t ht => by simp only [Cfg.powP] at ht ⊢; rw [bt0 t ht]; exact hbits (readsP_of hslow h₁ h₂) t ht) he)
           fun u ⟨K, U, lt, v⟩ => ⟨K, ?_, lt, ?_⟩)) fun z ⟨K, q⟩ => ⟨K, q⟩
       · exact Unch.cover (U₀.trans U) fun w hw => by
           rcases List.mem_append.mp hw with hw | hw
@@ -284,7 +288,8 @@ theorem pPow_ok (hc : CfgOk c) {base : Addr} {s : State} (hs : Scr s base size c
             exact ⟨Mont.outW, by simp [pwW, wkW], Nat.le_refl _, Nat.le_refl _⟩
           · exact powW_pwW (powWxP_eq c) w hw
       · simp only [Cfg.powP, Cfg.MP'] at v; rw [sv0 (by decide)] at v; exact v
-    · exact WP.mono (powField_ok (P := c.powP) (powLayP hc) (powWkP hc) hR hs hM hB hO hbits he)
+    · exact WP.mono (powField_ok (P := c.powP) (powLayP hc) (powWkP hc) hR hs hM hB hO
+        (fun h₁ h₂ => hbits (readsP_of hslow h₁ h₂)) he)
         fun z ⟨K, U, lt, v⟩ => ⟨K.mono (by decide), Unch.cover U (powW_pwW (powWxP_eq c)), lt, v⟩
 
 theorem nPow_ok (hc : CfgOk c) {base : Addr} {s : State} (hs : Scr s base size c.dep)
@@ -292,7 +297,7 @@ theorem nPow_ok (hc : CfgOk c) {base : Addr} {s : State} (hs : Scr s base size c
     (hsp24 : 24 + c.dep ≤ (s.gpr .esp).toNat) (hsp : NoSp c.nPow)
     (hM : ModOkW c.MN' size c.C.n s.mem base) (hB : wordsVal s.mem base (c.sl KM) c.n < c.C.n)
     (hO : wordsVal s.mem base (c.sl ONEN) c.n = 2 ^ (64 * c.n) % c.C.n)
-    (hbits : ∀ t < 64 * c.n, s.mem (off base (bitsAt c.n 2 + t)) = if (c.C.n - 2).testBit t then 1 else 0)
+    (hbits : c.readsN = true → ∀ t < 64 * c.n, s.mem (off base (bitsAt c.n 2 + t)) = if (c.C.n - 2).testBit t then 1 else 0)
     (he : c.C.n - 2 < 2 ^ (64 * c.n)) :
     WP isa c.nPow s fun z => Keeps powClob s z ∧ Unch base (pwW c) s.mem z.mem ∧
       wordsVal z.mem base (c.sl ACC) c.n < c.C.n ∧
@@ -314,7 +319,9 @@ theorem nPow_ok (hc : CfgOk c) {base : Addr} {s : State} (hs : Scr s base size c
     refine WP.mono H fun z ⟨K, U, lt, v⟩ => ⟨K.mono (by decide), Unch.cover U (invW_pwW h4 rfl), ?_, ?_⟩
     · simpa only [h4, wordsVal_eq_val32, InvCfg.ofMod] using lt
     · simpa only [h4, wordsVal_eq_val32, InvCfg.ofMod] using v
-  · exact WP.mono (powScalar_ok (P := c.powN) (powLayN hc) (powWkN hc) hR (hs.mono hc.depN) hM hB hO hbits he)
+  · rename_i hslow
+    exact WP.mono (powScalar_ok (P := c.powN) (powLayN hc) (powWkN hc) hR (hs.mono hc.depN) hM hB hO
+      (hbits (by simp only [Cfg.readsN, hslow, decide_false, Bool.not_false])) he)
       fun z ⟨K, U, lt, v⟩ => ⟨K.mono (by decide), Unch.cover U (powW_pwW (powWxN_eq c)), lt, v⟩
 
 end VG.Proof.Ecdsa.X86

@@ -388,94 +388,6 @@ vg_ecdh_p256:
 	mov BYTE PTR [ebx+4103], dl
 	test esi, esi
 	jne 20b
-	mov esi, 32
-21:
-	sub esi, 1
-	mov eax, edi
-	add eax, esi
-	movzx eax, BYTE PTR [eax+448]
-	mov ebx, esi
-	add ebx, ebx
-	add ebx, ebx
-	add ebx, ebx
-	add ebx, edi
-	mov edx, eax
-	and edx, 1
-	mov BYTE PTR [ebx+4356], dl
-	mov edx, eax
-	shr edx, 1
-	and edx, 1
-	mov BYTE PTR [ebx+4357], dl
-	mov edx, eax
-	shr edx, 2
-	and edx, 1
-	mov BYTE PTR [ebx+4358], dl
-	mov edx, eax
-	shr edx, 3
-	and edx, 1
-	mov BYTE PTR [ebx+4359], dl
-	mov edx, eax
-	shr edx, 4
-	and edx, 1
-	mov BYTE PTR [ebx+4360], dl
-	mov edx, eax
-	shr edx, 5
-	and edx, 1
-	mov BYTE PTR [ebx+4361], dl
-	mov edx, eax
-	shr edx, 6
-	and edx, 1
-	mov BYTE PTR [ebx+4362], dl
-	mov edx, eax
-	shr edx, 7
-	and edx, 1
-	mov BYTE PTR [ebx+4363], dl
-	test esi, esi
-	jne 21b
-	mov esi, 32
-22:
-	sub esi, 1
-	mov eax, edi
-	add eax, esi
-	movzx eax, BYTE PTR [eax+480]
-	mov ebx, esi
-	add ebx, ebx
-	add ebx, ebx
-	add ebx, ebx
-	add ebx, edi
-	mov edx, eax
-	and edx, 1
-	mov BYTE PTR [ebx+4616], dl
-	mov edx, eax
-	shr edx, 1
-	and edx, 1
-	mov BYTE PTR [ebx+4617], dl
-	mov edx, eax
-	shr edx, 2
-	and edx, 1
-	mov BYTE PTR [ebx+4618], dl
-	mov edx, eax
-	shr edx, 3
-	and edx, 1
-	mov BYTE PTR [ebx+4619], dl
-	mov edx, eax
-	shr edx, 4
-	and edx, 1
-	mov BYTE PTR [ebx+4620], dl
-	mov edx, eax
-	shr edx, 5
-	and edx, 1
-	mov BYTE PTR [ebx+4621], dl
-	mov edx, eax
-	shr edx, 6
-	and edx, 1
-	mov BYTE PTR [ebx+4622], dl
-	mov edx, eax
-	shr edx, 7
-	and edx, 1
-	mov BYTE PTR [ebx+4623], dl
-	test esi, esi
-	jne 22b
 	mov eax, 3
 	mov DWORD PTR [edi+1312], eax
 	mov eax, 0
@@ -916,7 +828,7 @@ vg_ecdh_p256:
 	adc eax, DWORD PTR [edi+3596]
 	mov DWORD PTR [edi+3636], eax
 	mov esi, 40
-23:
+21:
 	sub esi, 1
 	mov eax, edi
 	add eax, esi
@@ -958,7 +870,7 @@ vg_ecdh_p256:
 	and edx, 1
 	mov BYTE PTR [ebx+4887], dl
 	test esi, esi
-	jne 23b
+	jne 21b
 	mov eax, DWORD PTR [edi+1280]
 	mov DWORD PTR [edi+2640], eax
 	mov eax, DWORD PTR [edi+1284]
@@ -1393,7 +1305,7 @@ vg_ecdh_p256:
 	movdqu XMMWORD PTR [edx+32], xmm2
 	movdqu xmm3, XMMWORD PTR [edi+2784]
 	movdqu XMMWORD PTR [edx+48], xmm3
-24:
+22:
 	add esi, 1
 	mov eax, 2640
 	mov ecx, 608
@@ -1622,7 +1534,7 @@ vg_ecdh_p256:
 	movdqu xmm3, XMMWORD PTR [edi+2784]
 	movdqu XMMWORD PTR [edx+48], xmm3
 	cmp esi, 16
-	jne 24b
+	jne 22b
 	mov esi, 51
 	mov eax, esi
 	mov ecx, 5
@@ -2465,10 +2377,10 @@ vg_ecdh_p256:
 	mov DWORD PTR [edi+600], eax
 	mov eax, DWORD PTR [edi+2732]
 	mov DWORD PTR [edi+604], eax
-25:
+23:
 	sub esi, 1
 	add esi, 20480
-26:
+24:
 	mov eax, 576
 	mov ecx, 576
 	mov edx, 800
@@ -2711,7 +2623,7 @@ vg_ecdh_p256:
 	pop eax
 	sub esi, 4096
 	cmp esi, 4096
-	jae 26b
+	jae 24b
 	mov eax, esi
 	mov ecx, 5
 	mul ecx
@@ -4090,7 +4002,7 @@ vg_ecdh_p256:
 	xor eax, edx
 	mov DWORD PTR [edi+604], eax
 	test esi, esi
-	jne 25b
+	jne 23b
 	mov eax, DWORD PTR [edi+576]
 	or eax, DWORD PTR [edi+580]
 	or eax, DWORD PTR [edi+584]

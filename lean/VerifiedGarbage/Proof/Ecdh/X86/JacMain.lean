@@ -26,8 +26,9 @@ variable {c : Cfg}
 
 theorem exchangeJacWindow_eq (c : Cfg) (hcall : c.calls = false) : Impl.Ecdh.X86.Cfg.exchangeJacWindow c =
     .seq (.seq (.block (c.setupWith Args.ecdh))
-      (.seq (bits (c.sl K) (bitsAt c.n 0) (8 * c.n)) (.seq (bits (c.sl EXPP) (bitsAt c.n 1) (8 * c.n))
-      (.seq (bits (c.sl EXPN) (bitsAt c.n 2) (8 * c.n)) (.block [])))))
+      (.seq (optBits Args.ecdh.t₀ (c.sl K) (bitsAt c.n 0) (8 * c.n))
+      (.seq (optBits (c.tab₁ Args.ecdh) (c.sl EXPP) (bitsAt c.n 1) (8 * c.n))
+      (.seq (optBits (c.tab₂ Args.ecdh) (c.sl EXPN) (bitsAt c.n 2) (8 * c.n)) (.block [])))))
       (.seq (.block (Impl.Ecdh.X86.Cfg.peer c)) (.seq (Impl.Ecdh.X86.Cfg.validate c)
       (.seq (Impl.Ecdh.X86.Cfg.jwinMul c) (.seq c.pPow (Impl.Ecdh.X86.Cfg.middle c))))) := by
   simp only [Impl.Ecdh.X86.Cfg.exchangeJacWindow, Impl.Ecdh.X86.Cfg.prefix', Cfg.prepareWith, hcall,
@@ -63,7 +64,7 @@ theorem exchangeJacWindow_ok (hc : CfgOk c) (hcall : c.calls = false) (hn4 : c.n
   have hp3 := hc.p_ge
   obtain h4 : (s₀.gpr .esp).toNat + 4 + 4 * 4 ≤ 2 ^ 32 := by have := hp.sp_fit; omega_using [this]
   rw [exchangeJacWindow_eq c hcall]
-  refine WP.seq (stage₁ hc hp.setup fun s₂ S₂ => WP.block_nil ?_)
+  refine WP.seq (stage₁G (fun h => h) (fun h => h) (fun h => h) hc hp.setup fun s₂ S₂ => WP.block_nil ?_)
   have hn := S₂.scr.nowrap
   have W₂ : Outside (ptr s₀ 3) 0 size s₀.mem s₂.mem := S₂.ws_out hcall
   obtain hq : ∀ t : State, t.gpr .esp = s₂.gpr .esp → t.rd ++ t.wr = s₂.rd ++ s₂.wr →
@@ -114,7 +115,7 @@ theorem exchangeJacWindow_ok (hc : CfgOk c) (hcall : c.calls = false) (hn4 : c.n
     by rw [wr₄, K₃.wr], F₄, w₄, S₂.sp_lo⟩
   refine jwinPow_ok hc hn4 hd0 hC ham3 hO hn17 hn64 K₄ hp.stk_wr H.window H.pPow (peerPt_onCurve hc _ _ _)
     (by unfold peerPt; split <;> intro he <;> cases he) px_lt py_lt hQ'
-    (fun t ht => by rw [t₄ (j := 1) (by decide) t ht, S₂.t₁ t ht]) fun s₅ L w₅ => ?_
+    (fun h t ht => by rw [t₄ (j := 1) (by decide) t ht, S₂.t₁ (tab₁_of rfl rfl h) t ht]) fun s₅ L w₅ => ?_
   have hs₅ := L.scr
   obtain F₅ := F₄.unch h7 hn ((jwinW_fixed hn4).append fixedOk_pwW)
     L.unch

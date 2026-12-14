@@ -74,7 +74,7 @@ def W : Nat := EM
 the signature's `r` (at `sig`), and `d` and the hash both `digest` (the
 key's `x` is read into the hash's slot after the setup), shifting the hash
 in `D`. -/
-abbrev Args.verify : Args := ⟨3, 2, 1, 1, some D⟩
+abbrev Args.verify : Args := { sc := 3, k := 2, d := 1, e := 1, hs := some D, t₀ := false, t₂ := false, proj := true }
 
 namespace Cfg
 

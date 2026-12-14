@@ -178,7 +178,7 @@ theorem pointsCombLadder_ok (hc : CfgOk c) (hC : Law c.C) (hne : c.C.n < 2 ^ (8 
   refine ⟨hs₆, by rw [wr₆, K₅.2.2, k₄.2.2, k₃.2.2, K₂.2.2, k₁.2.2, hM.wr],
     by rw [rd₆, K₅.2.1, k₄.2.1, k₃.2.1, K₂.2.1, k₁.2.1, hM.rd],
     by rw [g₆ _ (by decide), K₅.1 _ (by decide), k₄.1 _ (by decide), k₃.1 _ (by decide), K₂.1 _ (by decide),
-      k₁.1 _ (by decide), hM.esp], F₆, fun t ht => ?_,
+      k₁.1 _ (by decide), hM.esp], F₆, fun hb t ht => ?_,
     by rw [flag₆]; exact hM.flag,
     by rw [rm₆]; exact hM.rm_lt, by rw [rm₆]; exact hM.rm, rz₆,
     ⟨_, _, _, _, _, _, by simpa only [Nat.shiftRight_zero] using q₂ fun h => Nat.lt_trans hM.u_lt (combShort_n hCo h),
@@ -191,7 +191,7 @@ theorem pointsCombLadder_ok (hc : CfgOk c) (hC : Law c.C) (hne : c.C.n < 2 ^ (8 
       tbl_unch U₃ h7 (by decide) ht (tbl_apart_slW (by decide) 1 _),
       tbl_unch U₂ h7 (by decide) ht (tbl_apart_gW (Or.inl rfl) ht),
       tbl_unch U₁ h7 (by decide) ht (tbl_apart_tbl (by decide) ht)]
-    exact hM.t₁ t ht
+    exact hM.t₁ hb t ht
   · exact fun _ => (sv_unch U₆ h7 hn (i := K) (by decide) (apart_slWk (by decide) (by decide))).trans
       ((v₅ (by decide) (by decide)).trans ((v₄ (by decide)).trans
         ((W₃ (by decide) (by decide)).trans hM.k)))
@@ -395,7 +395,7 @@ theorem pointsWindow_ok (hc : CfgOk c) (hn4 : c.n = 4) (hC : Law c.C) (hT : Comb
   refine ⟨hs₆, by rw [wr₆, K₅.2.2, k₃.2.2, K₂.2.2, k₁.2.2, hM.wr],
     by rw [rd₆, K₅.2.1, k₃.2.1, K₂.2.1, k₁.2.1, hM.rd],
     by rw [g₆ _ (by decide), K₅.1 _ (by decide), k₃.1 _ (by decide), K₂.1 _ (by decide),
-      k₁.1 _ (by decide), hM.esp], F₆, fun t ht => ?_,
+      k₁.1 _ (by decide), hM.esp], F₆, fun hb t ht => ?_,
     by rw [flag₆]; exact hM.flag,
     by rw [rm₆]; exact hM.rm_lt, by rw [rm₆]; exact hM.rm, rz₆,
     ⟨_, _, _, _, _, _, by simpa only [Nat.shiftRight_zero] using q₂ fun h => Nat.lt_trans hM.u_lt (combShort_n hCo h), by simpa only [Nat.shiftRight_zero] using q₅, by
@@ -407,7 +407,7 @@ theorem pointsWindow_ok (hc : CfgOk c) (hn4 : c.n = 4) (hC : Law c.C) (hT : Comb
       tbl_unch U₃ h7 (by decide) ht (tbl_apart_slW (by decide) 1 _),
       tbl_unch U₂ h7 (by decide) ht (tbl_apart_gW (Or.inl rfl) ht),
       tbl_unch U₁ h7 (by decide) ht (tbl_apart_tbl (by decide) ht)]
-    exact hM.t₁ t ht
+    exact hM.t₁ hb t ht
   · exact fun _ => (sv_unch U₆ h7 hn (i := K) (by decide) (apart_slWk (by decide) (by decide))).trans
       ((v₅ (by decide) (by decide)).trans
         ((W₃ (by decide) (by decide)).trans hM.k))

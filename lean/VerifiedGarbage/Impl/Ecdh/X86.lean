@@ -66,7 +66,7 @@ def PY : Nat := SS
 
 /-- ECDH's arguments: `(out, d, peer, scratch)`, with `k` and the hash both
 `d` (the peer's `x` is read into the hash's slot after the setup). -/
-abbrev Args.ecdh : Args := ⟨3, 1, 1, 1, none⟩
+abbrev Args.ecdh : Args := { sc := 3, k := 1, d := 1, e := 1, hs := none, t₂ := false }
 
 namespace Cfg
 
