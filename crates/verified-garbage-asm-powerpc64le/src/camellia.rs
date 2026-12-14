@@ -189,5 +189,3 @@ pub(crate) mod vg_camellia_modes_prepare;
 #[rustfmt::skip]
 #[path = "internal/vg_camellia_serial_crypt.rs"]
 pub(crate) mod vg_camellia_serial_crypt;
-
-#[rustfmt::skip]
