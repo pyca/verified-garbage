@@ -178,17 +178,17 @@ beqz a2, 20f
 21:
 .base64 "A0MFACOAYgAFBYUC/R4="
 bnez t4, 21b
-.base64 "BoUTUxYA"
+.base64 "E4/4fxMP/38JD4NjDwADbk8EIyDPASMifwSDY08AA24PBCMizwEjIH8Eg2OPAANuzwMjJM8BIy5/AoNjzwADbo8DIybPASMsfwKDYw8BA25PAyMozwEjKn8Cg2NPAQNuDwMjKs8BIyh/AoNjjwEDbs8CIyzPASMmfwKDY88BA26PAiMuzwEjJH8Cg2MPAgNuTwIjIM8DIyJ/AgaFE1MWAA=="
 beqz t1, 22f
 23:
 .base64 "g8YFAOIGg84VAMIOs+bWAYPOJQCiDrPm1gGDzjUAs+bWAQPHRQBiB4POVQDCDjNn1wGDzmUAog4zZ9cBg851ADNn1wGDxIUA4gSDzpUAwg6z5NQBg86lAKIOs+TUAYPOtQCz5NQBA8nFAGIJg87VAMIOM2nZAYPO5QCiDjNp2QGDzvUAM2nZAQ=="
-call {vg_blowfish_cipher2_decrypt}
+call {vg_blowfish_cipher2_encrypt}
 .base64 "k96GASOA1QGT3gYBo4DVAZPehgAjgdUBk94GAKOB1QGTXocBI4LVAZNeBwGjgtUBk16HACOD1QGTXgcAo4PVAZPehAEjhNUBk94EAaOE1QGT3oQAI4XVAZPeBACjhdUBk16JASOG1QGTXgkBo4bVAZNeiQAjh9UBk14JAKOH1QHBBXkWE1MWAA=="
 bnez t1, 23b
 22:
 beqz a2, 24f
 .base64 "g8YFAOIGg84VAMIOs+bWAYPOJQCiDrPm1gGDzjUAs+bWAQPHRQBiB4POVQDCDjNn1wGDzmUAog4zZ9cBg851ADNn1wE="
-call {vg_blowfish_cipher_decrypt}
+call {vg_blowfish_cipher_encrypt}
 .base64 "k96GASOA1QGT3gYBo4DVAZPehgAjgdUBk94GAKOB1QGTXocBI4LVAZNeBwGjgtUBk16HACOD1QGTXgcAo4PVAaEFfRY="
 24:
 .base64 "qoABQ8aCkw6gIA=="
@@ -212,30 +212,18 @@ bnez t2, 28b
 .base64 "IzBTACM0UwAjOFMAIzxTAA1hQQETAQF/QQETAQF/AUWBRQFGgUYBR4FHAUiBSIFCAUOBQwFOgU4BT4FPgoA="
 .p2align 6
 .option pop"#,
-        vg_blowfish_cipher2_decrypt = sym super::blowfish::vg_blowfish_cipher2_decrypt::vg_blowfish_cipher2_decrypt,
-        vg_blowfish_cipher_decrypt = sym super::blowfish::vg_blowfish_cipher_decrypt::vg_blowfish_cipher_decrypt,
+        vg_blowfish_cipher2_encrypt = sym super::blowfish::vg_blowfish_cipher2_encrypt::vg_blowfish_cipher2_encrypt,
+        vg_blowfish_cipher_encrypt = sym super::blowfish::vg_blowfish_cipher_encrypt::vg_blowfish_cipher_encrypt,
     )
 }
-
-#[rustfmt::skip]
-#[path = "internal/vg_blowfish_cipher2_decrypt.rs"]
-pub(crate) mod vg_blowfish_cipher2_decrypt;
 
 #[rustfmt::skip]
 #[path = "internal/vg_blowfish_cipher2_encrypt.rs"]
 pub(crate) mod vg_blowfish_cipher2_encrypt;
 
 #[rustfmt::skip]
-#[path = "internal/vg_blowfish_cipher_decrypt.rs"]
-pub(crate) mod vg_blowfish_cipher_decrypt;
-
-#[rustfmt::skip]
 #[path = "internal/vg_blowfish_cipher_encrypt.rs"]
 pub(crate) mod vg_blowfish_cipher_encrypt;
-
-#[rustfmt::skip]
-#[path = "internal/vg_blowfish_modes_crypt2_decrypt.rs"]
-pub(crate) mod vg_blowfish_modes_crypt2_decrypt;
 
 #[rustfmt::skip]
 #[path = "internal/vg_blowfish_modes_crypt2_encrypt.rs"]
@@ -252,3 +240,7 @@ pub(crate) mod vg_blowfish_modes_prepare;
 #[rustfmt::skip]
 #[path = "internal/vg_blowfish_modes_prepare2.rs"]
 pub(crate) mod vg_blowfish_modes_prepare2;
+
+#[rustfmt::skip]
+#[path = "internal/vg_blowfish_modes_prepare2_decrypt.rs"]
+pub(crate) mod vg_blowfish_modes_prepare2_decrypt;
