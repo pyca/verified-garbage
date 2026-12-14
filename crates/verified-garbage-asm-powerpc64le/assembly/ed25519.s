@@ -26,7 +26,7 @@ vg_ed25519_key_pair:
 	mtlr %r0
 	addi %r1, %r1, 64
 	li %r0, 0
-	stdu %r1, -720(%r1)
+	stdu %r1, -768(%r1)
 	addi %r12, %r1, 32
 	std %r0, 0(%r12)
 	std %r0, 8(%r12)
@@ -74,7 +74,13 @@ vg_ed25519_key_pair:
 	std %r0, 152(%r12)
 	std %r0, 160(%r12)
 	std %r0, 168(%r12)
-	addi %r1, %r1, 720
+	std %r0, 176(%r12)
+	std %r0, 184(%r12)
+	std %r0, 192(%r12)
+	std %r0, 200(%r12)
+	std %r0, 208(%r12)
+	std %r0, 216(%r12)
+	addi %r1, %r1, 768
 	li %r3, 0
 	li %r4, 0
 	li %r5, 0
@@ -274,7 +280,7 @@ vg_ed25519_sign_expanded:
 	std %r0, 216(%r12)
 	addi %r1, %r1, 320
 	li %r0, 0
-	stdu %r1, -320(%r1)
+	stdu %r1, -368(%r1)
 	addi %r12, %r1, 32
 	std %r0, 0(%r12)
 	std %r0, 8(%r12)
@@ -312,7 +318,13 @@ vg_ed25519_sign_expanded:
 	std %r0, 264(%r12)
 	std %r0, 272(%r12)
 	std %r0, 280(%r12)
-	addi %r1, %r1, 320
+	std %r0, 288(%r12)
+	std %r0, 296(%r12)
+	std %r0, 304(%r12)
+	std %r0, 312(%r12)
+	std %r0, 320(%r12)
+	std %r0, 328(%r12)
+	addi %r1, %r1, 368
 	li %r3, 0
 	li %r4, 0
 	li %r5, 0
@@ -412,7 +424,7 @@ vg_ed25519_verify:
 	mtlr %r0
 	addi %r1, %r1, 224
 	li %r0, 0
-	stdu %r1, -224(%r1)
+	stdu %r1, -272(%r1)
 	addi %r12, %r1, 32
 	std %r0, 0(%r12)
 	std %r0, 8(%r12)
@@ -438,7 +450,13 @@ vg_ed25519_verify:
 	std %r0, 168(%r12)
 	std %r0, 176(%r12)
 	std %r0, 184(%r12)
-	addi %r1, %r1, 224
+	std %r0, 192(%r12)
+	std %r0, 200(%r12)
+	std %r0, 208(%r12)
+	std %r0, 216(%r12)
+	std %r0, 224(%r12)
+	std %r0, 232(%r12)
+	addi %r1, %r1, 272
 	rldicr %r3, %r3, 32, 31
 	rldicl %r3, %r3, 32, 32
 	li %r4, 0
