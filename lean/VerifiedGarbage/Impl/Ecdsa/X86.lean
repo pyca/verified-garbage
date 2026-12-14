@@ -221,6 +221,12 @@ structure Cfg where
   `vg_<curve>_check_key`), rather than code of their own in each. -/
   calls : Bool := false
 
+/-- The number of 64-bit words, as a name's digit (`Nat.repr` would not
+reduce where the code is evaluated as a literal), for the functions every
+curve of `n` words shares. -/
+def wordsTag : Nat → String
+  | 3 => "3" | 4 => "4" | 5 => "5" | 6 => "6" | 7 => "7" | 8 => "8" | 9 => "9" | _ => "n"
+
 namespace Cfg
 
 variable (c : Cfg)

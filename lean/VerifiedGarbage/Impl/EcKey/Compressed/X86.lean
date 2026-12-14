@@ -22,7 +22,7 @@ def compressFinish (c : Cfg) : List Instr :=
 
 def compress (c : Cfg) : Prog isa :=
   .seq (.block (c.setupWith args)) <|
-  .seq (.block (Ecdh.X86.Cfg.peerAt c 1)) <|
+  .seq (Ecdh.X86.Cfg.peerCall c 1) <|
   .seq (Ecdh.X86.Cfg.validate c) (.block (compressFinish c))
 
 end VG.Impl.EcKey.Compressed.X86
