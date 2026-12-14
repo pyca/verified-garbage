@@ -1357,12 +1357,13 @@ open VG.Proof.Mont VG.Proof.Mont.X86 VG.Proof.Weierstrass VG.Proof.Weierstrass.X
     A.ok, A.slots, A.sp, A.argMem⟩
 
  def conversionFront (c : Cfg) : Prog isa :=
-  .seq (.seq (c.setupP Impl.EcKey.Compressed.X86.args)
+  .seq (.seq (c.setupQ c.inlDecompress Impl.EcKey.Compressed.X86.args)
     (.block (Impl.EcKey.Compressed.X86.decompressPeer c)))
     (Impl.Weierstrass.X86.fprog c.SP (Impl.EcKey.Compressed.X86.rhsOps c))
 
  theorem conversionFront_ok {c : Cfg} (hc : CfgOk c) {s : State}
-    (hp : InputPre c (1 + c.C.len) s) (hspP : NoSp c.constsCall) :
+    (hp : InputPre c (1 + c.C.len) s) {n : Nat}
+    (hspP : SpOk (c.setupQ c.inlDecompress Impl.EcKey.Compressed.X86.args) n) :
     WP isa (conversionFront c) s (DecompressFront c s) := by
   have h := decompressFront_ok hc hp hspP (rest := .block []) (fun _ F => WP.block_nil F)
   simpa only [conversionFront, WP.seq_iff (M := isa), WP.block_nil_iff (M := isa)] using h
@@ -1404,8 +1405,8 @@ theorem rel_assoc_left {a b c : Prog isa} {P Q : State → State → Prop}
       fun _ _ _ _ _ _ ⟨hs, ht, hp⟩ es et => ⟨hfront _ _ _ _ _ _ hs ht hp es et, trivial⟩
     apply (H.wpDep (F := fun s t => DecompressFront c s t) (by
       rintro s t ⟨hs, ht, _⟩
-      exact ⟨conversionFront_ok hc (by simpa only [Nat.add_comm] using codec_input (c := c) hs) hsp.left.right.1,
-        conversionFront_ok hc (by simpa only [Nat.add_comm] using codec_input (c := c) ht) hsp.left.right.1⟩)).mono
+      exact ⟨conversionFront_ok hc (by simpa only [Nat.add_comm] using codec_input (c := c) hs) hsp.left,
+        conversionFront_ok hc (by simpa only [Nat.add_comm] using codec_input (c := c) ht) hsp.left⟩)).mono
     · exact fun _ _ h => h
     · rintro u v ⟨_, s, t, ⟨hs, ht, hp⟩, F, G⟩
       have hb : ptr s 2 = ptr t 2 := congrArg (BitVec.setWidth 64) hp.2.2.2
@@ -1426,11 +1427,11 @@ theorem rel_assoc_left {a b c : Prog isa} {P Q : State → State → Prop}
       Frame (s.wr ++ [below (s.gpr .esp) (28 + c.dep)]) s.mem t.mem) (by
     rintro s t ⟨hs, ht, _⟩
     exact ⟨WP.spFrame hbody hs.2.2.2.2.2.2.2.2.2.2.2.2.2.1 (decompressBody_ok hc hroot
-        (by simpa only [Nat.add_comm] using codec_input (c := c) hs) hsp.left.right.1),
+        (by simpa only [Nat.add_comm] using codec_input (c := c) hs) hsp.left),
       WP.spFrame hbody ht.2.2.2.2.2.2.2.2.2.2.2.2.2.1 (decompressBody_ok hc hroot
-        (by simpa only [Nat.add_comm] using codec_input (c := c) ht) hsp.left.right.1)⟩)
+        (by simpa only [Nat.add_comm] using codec_input (c := c) ht) hsp.left)⟩)
   apply RelCT.constantTime
-  change RelCT isa P ([c.setupP Impl.EcKey.Compressed.X86.args,
+  change RelCT isa P ([c.setupQ c.inlDecompress Impl.EcKey.Compressed.X86.args,
     .block (Impl.EcKey.Compressed.X86.decompressPeer c),
     Impl.Weierstrass.X86.fprog c.SP (Impl.EcKey.Compressed.X86.rhsOps c)].foldr .seq
     (.seq (Impl.EcKey.Compressed.X86.recoverCoordinate c)

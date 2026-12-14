@@ -161,9 +161,9 @@ open VG.Impl.Ecdh.X86 (QY R2P BP QXM QYM W0 W1 W2 W3 PY)
 
  theorem front_ok {c : Cfg} (hc : CfgOk c) {s₀ : State}
     (hp : InputPre c (1 + 2 * c.C.len) s₀) (hns : NoSp (.block (Impl.Ecdh.X86.Cfg.peerChecks c)))
-    (hspP : NoSp c.constsCall)
+    {n : Nat} (hspP : SpOk (c.setupQ c.inlCompress Impl.EcKey.Compressed.X86.args) n)
     {rest : Prog isa} {Q : State → Prop} (h : ∀ s, Front c s₀ s → WP isa rest s Q) :
-    WP isa (.seq (c.setupP Impl.EcKey.Compressed.X86.args)
+    WP isa (.seq (c.setupQ c.inlCompress Impl.EcKey.Compressed.X86.args)
       (.seq (Impl.Ecdh.X86.Cfg.peerCall c 1)
       (.seq (Impl.Ecdh.X86.Cfg.validate c) rest))) s₀ Q := by
   have h0 := hc.n0
@@ -171,7 +171,7 @@ open VG.Impl.Ecdh.X86 (QY R2P BP QXM QYM W0 W1 W2 W3 PY)
   have hlhi := hc.len_hi
   have hd : Region.Disjoint ⟨ptr s₀ 1, 1 + 2 * c.C.len⟩ ⟨ptr s₀ 2, size⟩ :=
     hp.disjoint
-  refine WP.seq (WP.mono (VG.Proof.Ecdsa.X86.setupP_ok hc (input_setup hp (by omega_using [])) hp.stk_wr hspP)
+  refine WP.seq (WP.mono (VG.Proof.Ecdsa.X86.setupQ_ok hc (input_setup hp (by omega_using [])) hp.stk_wr hspP)
     fun s₂ S => ?_)
   change SetupPost c Impl.EcKey.Compressed.X86.args s₀ (ptr s₀ 2) s₂ at S
   have F₂ := setup_fixed S
