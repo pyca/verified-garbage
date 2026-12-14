@@ -834,16 +834,14 @@ def updFn : StreamFn :=
     spSafe := X86_64.withStackScratch_spSafe (by decide)
       (Proof.Sha256.X86_64.Shared.update_spSafe v.spSafe) }
 
-/-- The streaming `finalize` made with `v`, likewise: a call of its code as
-`vg_sha256_finalize_scratch` with `v`'s suffix, which HMAC's functions call too. -/
+/-- The streaming `finalize` made with `v`, likewise. -/
 def finFn : StreamFn :=
   { api := Spec.Sha256.finalizeApi
-    code := Impl.StackScratch.X86_64.withStackScratch 616 .rcx
-      (.call ("vg_sha256_finalize_scratch" ++ v.suffix) (Impl.Sha256.X86_64.Stream.finalize v.callee))
-    contract := Spec.Sha256.finalizeContract X86_64.abi (8 + 8 + 616)
-    stack := 8 + 8 + 616
-    verified := Proof.Sha256.X86_64.Shared.finalize _ v.ok v.mxcsr v.spSafe v.noStack
-    spSafe := X86_64.withStackScratchCall_spSafe (by decide)
+    code := Impl.StackScratch.X86_64.withStackScratch 616 .rcx (Impl.Sha256.X86_64.Stream.finalize v.callee)
+    contract := Spec.Sha256.finalizeContract X86_64.abi (8 + 616)
+    stack := 8 + 616
+    verified := Proof.Sha256.X86_64.Shared.finalize v.ok v.mxcsr v.spSafe v.noStack
+    spSafe := X86_64.withStackScratch_spSafe (by decide)
       (Proof.Sha256.X86_64.Shared.finalize_spSafe v.spSafe) }
 
 /-- The one-shot `digest` made with `v`. -/

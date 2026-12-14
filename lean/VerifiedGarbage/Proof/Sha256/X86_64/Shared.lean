@@ -383,18 +383,16 @@ theorem update {f : Callee} (hf : f.Ok)
     (X86_64.sat_regs (by decide) (by decide) (by decide +kernel) (by rw [Curry.apply_const]; trivial))
 
 open VG.Impl.Sha256.X86_64.Stream (Callee) in
-/-- `finalize`: a call of `finalizeScratch`'s code, named `name`, with its working space
-in a frame of its own. -/
-theorem finalize {f : Callee} (name : String) (hf : f.Ok)
+/-- `finalize`: `finalizeScratch` with its working space in a frame of its own. -/
+theorem finalize {f : Callee} (hf : f.Ok)
     (hm : f.code.allInstrs (fun i => !X86_64.loadsMxcsr i) = true)
     (hs : f.code.all (fun i => !X86_64.isa.writesSp i) = true) (hd : f.code.x86_64Depth = 0) :
     Verified X86_64.target
-      (Impl.StackScratch.X86_64.withStackScratch 616 .rcx (.call name (Impl.Sha256.X86_64.Stream.finalize f)))
-      (Spec.Sha256.finalizeContract X86_64.abi (8 + 8 + 616)) :=
-  X86_64.Verified.stackScratchCall (nm := "scratch") (e := .u64) (n := 76) (stack := 8) (bytes := 616)
+      (Impl.StackScratch.X86_64.withStackScratch 616 .rcx (Impl.Sha256.X86_64.Stream.finalize f))
+      (Spec.Sha256.finalizeContract X86_64.abi (8 + 616)) :=
+  X86_64.Verified.stackScratch (nm := "scratch") (e := .u64) (n := 76) (stack := 8) (bytes := 616)
     (finalizeScratch hf hm) (by decide) (by decide) (by decide) (finalize_spSafe hs) (finalize_depth hd)
-    (fun _ _ _ _ _ _ => by simp only [Curry.apply_const])
-    (Proof.Sha256.finalizePost_local _) (Proof.Sha256.finalizePostOut_local _)
+    (Proof.Sha256.finalizePostOut_local _)
     (X86_64.sat_regs (by decide) (by decide) (by decide +kernel) (by rw [Curry.apply_const]; trivial))
 
 /-! ## SHA-224's digest
