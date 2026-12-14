@@ -165,9 +165,11 @@ def projectiveChecks : List Instr :=
 /-- Convert `r` to Montgomery form, by a call of the field's product, if it has one. -/
 def projectiveConvert : Prog isa := c.mulPPC (c.sl XM) (c.sl K) (c.sl XM)
 
-/-- P-224's function for products of four words, which the two differences call. -/
+/-- P-224's and secp256k1's functions for products of four words, which the two differences call. -/
 def projectiveMul : Option String :=
-  if c.C.p = Impl.Weierstrass.Mont.p224p.m then Mont.regsName c.n c.C.p else none
+  if c.C.p = Impl.Weierstrass.Mont.p224p.m ∨ c.C.p = Impl.Weierstrass.Mont.secp256k1p.m then
+    Mont.regsName c.n c.C.p
+  else none
 
 /-- The two differences: their products calls of `projectiveMul`, if it is given, the link in
 lane 0 of `v29`, else inline. -/
