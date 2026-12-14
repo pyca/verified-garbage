@@ -157,9 +157,9 @@ theorem digitByte_ok {s₀ : State} {S : Addr} {b : Nat} (hb : b < 32) {is : Lis
   refine ⟨by rw [hg _ (by decide) (by decide) (by decide), hI.r19],
     by rw [hg _ (by decide) (by decide) (by decide), hI.r11], ?_,
     ⟨fun r hr => by
-      simp only [DRegs, List.mem_cons, List.not_mem_nil, or_false, not_or] at hr
-      rw [hg r hr.2.1 hr.2.2.1 hr.2.2.2.2, hI.keep.gpr r (by simp only [DRegs, List.mem_cons, List.not_mem_nil,
-        or_false, not_or]; exact hr)],
+      have hr' := hr
+      simp only [DRegs, List.mem_cons, List.not_mem_nil, or_false, not_or] at hr'
+      rw [hg r hr'.2.1 hr'.2.2.1 hr'.2.2.2.2, hI.keep.gpr r hr],
      by rw [u₇.rd, u₆.rd, u₅.rd, u₄.rd, u₃.rd, u₂.rd, u₁.rd, hI.keep.rd],
      by rw [u₇.wr, u₆.wr, u₅.wr, u₄.wr, w3],
      by rw [u₇.sp, u₆.sp, u₅.sp, u₄.sp, u₃.sp, u₂.sp, u₁.sp, hI.keep.sp]⟩,
@@ -211,7 +211,6 @@ theorem tail_ok {s₀ : State} {S : Addr} {n : Nat} (hn : n ≤ 32) (hw : (⟨S,
   refine VG.Proof.X25519.PPC64LE.wp_li (by omega) fun s₁ u₁ => VG.Proof.X25519.PPC64LE.wp_sub fun s₂ u₂ => ?_
   have r2 : s₂.gpr .r8 = BitVec.ofNat 64 cs := by
     rw [u₂.gpr, u₁.gpr, u₁.other _ (by decide), hI.r12, hcs, ← sub_ofNat' (by omega) (by omega)]
-    congr 2; omega
   have g2 : ∀ r, r ≠ .r8 → s₂.gpr r = s.gpr r := fun r h => by rw [u₂.other _ h, u₁.other _ h]
   refine VG.Proof.X25519.PPC64LE.wp_lsr (by decide) fun s₃ u₃ => VG.Proof.X25519.PPC64LE.wp_and fun s₄ u₄ => ?_
   have a4 : s₄.gpr .r10 = BitVec.ofNat 64 (cs / 2 ^ 8 % 16) := by
@@ -369,5 +368,130 @@ theorem digits_ok (hz : Sz p) {s : State} {S : Addr} {is : List Instr} {Q : Stat
       rcases (show i - 2 * p.n = 0 ∨ i - 2 * p.n = 1 ∨ i - 2 * p.n = 2 by omega) with e | e | e <;>
         rw [e] <;> simp only [List.getD_cons_zero, List.getD_cons_succ] <;> omega
     omega
+
+/-! ## What holds throughout -/
+
+/-- The registers the code saves in frame 1, in its slots. -/
+abbrev xsaved : List Reg := Impl.SlhDsa.PPC64LE.Verify.xsaved
+
+/-- Slot `i` of frame 1 as the prologue fills it: the registers `xsaved`, then the return address. -/
+def svX (σ : State) (i : Nat) : BitVec 64 := if i < 8 then σ.gpr (xsaved.getD i .r19) else σ.lr
+
+/-- The callee-saved registers `xmssPk` does not use, which it keeps. -/
+abbrev xKR : List Reg := [.r2, .r14, .r15, .r16, .r17, .r18, .r27, .r28, .r29, .r30, .r31]
+
+theorem xpro_eq : Impl.SlhDsa.PPC64LE.Verify.xpro =
+    Impl.SlhDsa.PPC64LE.saveRegsAt 1152 .r3 xsaved ++
+      ([.addi .r19 .r3 0, .addi .r20 .r4 0, .addi .r21 .r5 0] : List Instr) :=
+  rfl
+
+theorem xsaved_get : ∀ i (h : i < 8), xsaved[i]'h = xsaved.getD i .r19 := by decide
+
+/-- What holds throughout `xmssPk`, from its entry state `σ`, with `scratch`
+at `S`, the signature at `sig`, and the digits `D`. -/
+structure XK (p : Params) (σ : State) (S sig : Addr) (pk a : List Byte) (D : List Nat) (t : State) : Prop where
+  r19 : t.gpr .r19 = S
+  r20 : t.gpr .r20 = σ.gpr .r4
+  r21 : t.gpr .r21 = sig
+  kept : ∀ r ∈ xKR, t.gpr r = σ.gpr r
+  sp : t.sp = σ.sp
+  rd : t.rd = σ.rd
+  wr : t.wr = σ.wr
+  env : Env p t.mem S pk a
+  saved : ∀ i < 9, t.mem.readW (at' S (1152 + 8 * i)) 64 = svX σ i
+  dig : ∀ i < p.len, digitAt t.mem S i = D.getD i 0
+  frame : Frame (changes p S ++ [below σ.sp t4Stack]) σ.mem t.mem
+  sp_le : t4Stack ≤ σ.sp.toNat
+  stk : (below σ.sp t4Stack).Disjoint ⟨S, 65536⟩
+
+theorem XK.spLe {σ t : State} {S sig : Addr} {pk a : List Byte} {D : List Nat} (hx : XK p σ S sig pk a D t) :
+    t4Stack ≤ t.sp.toNat := by rw [hx.sp]; exact hx.sp_le
+
+theorem XK.stkS {σ t : State} {S sig : Addr} {pk a : List Byte} {D : List Nat} (hx : XK p σ S sig pk a D t) :
+    (below t.sp t4Stack).Disjoint ⟨S, 65536⟩ := by rw [hx.sp]; exact hx.stk
+
+/-- The saved slots past a frame apart from them. -/
+theorem savedX_frame {σ : State} {S : Addr} {m m' : Mem} {rs : List Region}
+    (h : ∀ i < 9, m.readW (at' S (1152 + 8 * i)) 64 = svX σ i) (hf : Frame rs m m')
+    (hd : ∀ r ∈ rs, Region.Disjoint ⟨at' S 1152, 72⟩ r) :
+    ∀ i < 9, m'.readW (at' S (1152 + 8 * i)) 64 = svX σ i := fun i hi => by
+  rw [readW_frame hf fun r hr => (hd r hr).sub_left (by
+      rw [← TreeBase.at_add]; exact Offset.sub_base _ (by omega)), h i hi]
+
+/-- The prologue and the digits. -/
+theorem entry_ok (hz : Sz p) {σ : State} {S : Addr} (hS : σ.gpr .r3 = S)
+    (hR : Regions σ S [⟨σ.gpr .r5, p.xmssSigLen⟩] ⟨S, 0⟩) {pk a : List Byte} (hE : Env p σ.mem S pk a) :
+    WP isa (.block (Impl.SlhDsa.PPC64LE.Verify.xpro ++ Impl.SlhDsa.PPC64LE.Xmss.digits ⟨p.n, p.len⟩ ++
+      ([.li .r22 0] : List Instr))) σ fun t =>
+      XK p σ S (σ.gpr .r5) pk a (wotsDigits p (bytesAt σ.mem (at' S Layout.oMsg) p.n)) t ∧
+        t.gpr .r22 = BitVec.ofNat 64 0 := by
+  have hn32 := hz.n32
+  have hl := hz.len
+  have eD : Layout.oDigits = 1856 := rfl
+  have eM : Layout.oMsg = 1984 := rfl
+  have hwS := regions_scr hR
+  rw [xpro_eq, List.append_assoc, List.append_assoc]
+  refine saveRegsAt_ok (b := .r3) (o := 1152) (rs := xsaved) (by decide) ⟨by decide, by decide⟩ (by decide)
+    (by rw [hS]; exact in_scr hwS (by decide)) fun t₀ k₀ lr₀ sv₀ f₀ => ?_
+  rw [hS] at lr₀ sv₀ f₀
+  have hf₁ : Frame [⟨at' S 1152, 72⟩] σ.mem t₀.mem := f₀
+  have hsv : ∀ i < 9, t₀.mem.readW (at' S (1152 + 8 * i)) 64 = svX σ i := fun i hi => by
+    by_cases h8 : i < 8
+    · rw [sv₀ i h8, svX, ite_eq_left h8, xsaved_get i h8]
+    · have : i = 8 := by omega
+      subst this; rw [svX, ite_eq_right (by decide)]; exact lr₀
+  simp only [List.cons_append, List.nil_append]
+  refine wo_addi (by decide) (by decide) fun t₁ o₁ e₁ => wo_addi (by decide) (by decide) fun t₂ o₂ e₂ =>
+    wo_addi (by decide) (by decide) fun t₃ o₃ e₃ => ?_
+  have h19 : t₃.gpr .r19 = S := by rw [o₃.vg .r19, o₂.vg .r19, e₁, BitVec.add_zero, k₀.vg .r3]; exact hS
+  have hm₃ : t₃.mem = t₀.mem := by rw [o₃.mem, o₂.mem, o₁.mem]
+  have hw₃ : (⟨S, 65536⟩ : Region) ∈ t₃.wr := by rw [o₃.wr, o₂.wr, o₁.wr, k₀.wr]; exact hwS
+  refine digits_ok hz h19 hw₃ fun t₄ hdig hfd k₄ => ?_
+  refine wo_li (by decide) fun t₅ o₅ e₅ => WP.block_nil ?_
+  rw [hm₃] at hdig hfd
+  have hm₅ : t₅.mem = t₄.mem := o₅.mem
+  have hd₁ : ∀ {o l : Nat}, (o + l ≤ 1152 ∨ 1224 ≤ o) → o + l ≤ 65536 →
+      ∀ r ∈ [(⟨at' S 1152, 72⟩ : Region)], Region.Disjoint ⟨at' S o, l⟩ r := fun h₁ h₂ r hr => by
+    simp only [List.mem_singleton] at hr; subst hr
+    exact disj_scr S h₁ h₂ (by omega)
+  have hd₂ : ∀ {o l : Nat}, (o + l ≤ Layout.oDigits ∨ Layout.oDigits + p.len ≤ o) → o + l ≤ 65536 →
+      ∀ r ∈ [(⟨at' S Layout.oDigits, p.len⟩ : Region)], Region.Disjoint ⟨at' S o, l⟩ r := fun h₁ h₂ r hr => by
+    simp only [List.mem_singleton] at hr; subst hr
+    exact disj_scr S h₁ h₂ (by rw [eD, hl]; omega)
+  have hM : bytesAt t₀.mem (at' S Layout.oMsg) p.n = bytesAt σ.mem (at' S Layout.oMsg) p.n :=
+    bytesAt_frame hf₁ (hd₁ (by rw [eM]; omega) (by rw [eM]; omega)) (by omega)
+  have hF : Frame ([(⟨at' S 1152, 72⟩ : Region)] ++ [⟨at' S Layout.oDigits, p.len⟩]) σ.mem t₅.mem := by
+    rw [hm₅]
+    exact (hf₁.mono fun r hr => List.mem_append_left _ hr).trans (hfd.mono fun r hr => List.mem_append_right _ hr)
+  have hkeep : ∀ {o l : Nat}, (1224 ≤ o ∧ o + l ≤ Layout.oDigits) ∨ (Layout.oDigits + p.len ≤ o ∧ o + l ≤ 65536) →
+      ∀ r ∈ [(⟨at' S 1152, 72⟩ : Region)] ++ [⟨at' S Layout.oDigits, p.len⟩], Region.Disjoint ⟨at' S o, l⟩ r := by
+    intro o l ho r hr
+    rcases List.mem_append.mp hr with hr | hr
+    · exact hd₁ (by omega) (by rw [eD] at ho; omega) r hr
+    · exact hd₂ (by omega) (by rw [eD] at ho; omega) r hr
+  have nk : ∀ r ∈ xKR, r ∉ [Reg.r22] ∧ r ∉ DRegs ∧ r ∉ [Reg.r21] ∧ r ∉ [Reg.r20] ∧ r ∉ [Reg.r19] ∧
+      r ∉ [Reg.r0] := by decide
+  refine ⟨⟨?_, ?_, ?_, fun r hr => ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, hR.sp_le, hR.stk_scr⟩, ?_⟩
+  · rw [o₅.vg .r19, k₄.vg .r19, h19]
+  · rw [o₅.vg .r20, k₄.vg .r20, o₃.vg .r20, e₂, BitVec.add_zero, o₁.vg .r4, k₀.vg .r4]
+  · rw [o₅.vg .r21, k₄.vg .r21, e₃, BitVec.add_zero, o₂.vg .r5, o₁.vg .r5, k₀.vg .r5]
+  · obtain ⟨n₁, n₂, n₃, n₄, n₅, n₆⟩ := nk r hr
+    rw [o₅.gpr r n₁, k₄.gpr r n₂, o₃.gpr r n₃, o₂.gpr r n₄, o₁.gpr r n₅, k₀.gpr r n₆]
+  · rw [o₅.sp, k₄.sp, o₃.sp, o₂.sp, o₁.sp, k₀.sp]
+  · rw [o₅.rd, k₄.rd, o₃.rd, o₂.rd, o₁.rd, k₀.rd]
+  · rw [o₅.wr, k₄.wr, o₃.wr, o₂.wr, o₁.wr, k₀.wr]
+  · exact env_frame hn32 hE hF fun ho₁ ho₂ => hkeep (.inr ⟨by rw [eD, hl]; simp only [Layout.oA] at ho₁; omega,
+      by simp only [Layout.oN] at ho₂; omega⟩)
+  · rw [hm₅]
+    exact savedX_frame hsv hfd fun r hr => hd₂ (by rw [eD]; omega) (by omega) r hr
+  · intro i hi; simp only [digitAt]; rw [hm₅]; rw [← hM]; exact hdig i hi
+  · refine hF.sub fun r hr => ?_
+    simp only [List.mem_append, List.mem_singleton] at hr
+    rcases hr with rfl | rfl
+    · exact ⟨⟨at' S Layout.oVars, 4 * Layout.frameLen⟩, List.mem_append_left _ (by simp [changes]),
+        Offset.sub S (by simp [Layout.oVars]) (by simp [Layout.oVars, Layout.frameLen])⟩
+    · exact ⟨⟨at' S Layout.oDigits, 128⟩, List.mem_append_left _ (by simp [changes]),
+        Region.sub_prefix (by rw [hl]; omega)⟩
+  · rw [e₅]
 
 end VG.Proof.SlhDsa.PPC64LE.XmssPk
