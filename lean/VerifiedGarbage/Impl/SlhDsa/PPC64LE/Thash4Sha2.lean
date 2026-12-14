@@ -32,10 +32,13 @@ words of the hash value, big-endian (`stwbrx`), to its output.
 
 The compression function is `vg_sha256_compress(state = r3, blocks = r4,
 n = r5, scratch = r6)` (`Impl/Sha256/PPC64LE.lean`), with its scratch space
-at `work[SCR]`; it keeps `r14`–`r31`, which hold the code's variables: `r19`
-= `work`, `r20` = the lane's address, `r21` = `stride`, `r22` = `len`, `r23`
-= `nb`. Their caller's values, and the return address, which each call
-replaces, are saved in `work[SAVE]` and restored at the end. The only
+at `work[SCR]`; it keeps `r14`–`r31`, which hold the code's variables: `r24`
+= `work` (a register the compression function does not use, so that the
+analysis of its constant time, which sees it save and restore `r14`–`r17`
+and `r19`, still knows it as a pointer into `work` after a call), `r20` =
+the lane's address, `r21` = `stride`, `r22` = `len`, `r23` = `nb`. Their
+caller's values, and the return address, which each call replaces, are
+saved in `work[SAVE]` and restored at the end. The only
 branches are the loops' (on counters that depend only on `len`), and every
 address is a register that depends only on the pointers, `stride` and
 `len`, plus an immediate or an index register holding a constant.
@@ -63,47 +66,48 @@ def mov (d n : Reg) : Instr := .addi d n 0
 
 /-- The registers the code keeps its variables in, in their order in
 `work[SAVE]`, the return address after them. -/
-def saved : List Reg := [.r19, .r20, .r21, .r22, .r23]
+def saved : List Reg := [.r24, .r20, .r21, .r22, .r23]
 
-/-- Save them, with `work` in `r7`, and the return address. -/
+/-- Save the return address (first, as the function was entered) and them,
+with `work` in `r7`. -/
 def save : List Instr :=
-  (List.range 5).map (fun i => .store .d (saved.getD i .r19) .r7 (oSave + 8 * i)) ++
-    [.mflr .r0, .store .d .r0 .r7 (oSave + 40)]
+  [.mflr .r0, .store .d .r0 .r7 (oSave + 40)] ++
+    (List.range 5).map (fun i => .store .d (saved.getD i .r24) .r7 (oSave + 8 * i))
 
-/-- Restore the return address and them from `work` in `r19` (`r19`, the
+/-- Restore the return address and them from `work` in `r24` (`r24`, the
 base, last). -/
 def restore : List Instr :=
-  [.load .d .r0 .r19 (oSave + 40), .mtlr .r0] ++
-    (List.range 4).map (fun i => .load .d (saved.getD (i + 1) .r19) .r19 (oSave + 8 * (i + 1))) ++
-    [.load .d .r19 .r19 oSave]
+  [.load .d .r0 .r24 (oSave + 40), .mtlr .r0] ++
+    (List.range 4).map (fun i => .load .d (saved.getD (i + 1) .r24) .r24 (oSave + 8 * (i + 1))) ++
+    [.load .d .r24 .r24 oSave]
 
 /-- Keep the arguments, with `nb = (len + 46) / 64` in `r23`. -/
 def args : List Instr :=
-  [mov .r19 .r7, mov .r20 .r3, mov .r21 .r4, mov .r22 .r5, .addi .r23 .r5 46, .lsr .d .r23 .r23 6]
+  [mov .r24 .r7, mov .r20 .r3, mov .r21 .r4, mov .r22 .r5, .addi .r23 .r5 46, .lsr .d .r23 .r23 6]
 
 /-- The key's block (lane 0's first 16 bytes, then 48 zeros) at `work[KEY]`,
 and SHA-256's initial hash value at `work[MID]`, a word at a time. -/
 def keyBlock : List Instr :=
-  [.load .d .r9 .r20 0, .store .d .r9 .r19 oKey, .load .d .r9 .r20 8, .store .d .r9 .r19 (oKey + 8),
-    .li .r9 0] ++ (List.range 6).map (fun i => .store .d .r9 .r19 (oKey + 16 + 8 * i)) ++
+  [.load .d .r9 .r20 0, .store .d .r9 .r24 oKey, .load .d .r9 .r20 8, .store .d .r9 .r24 (oKey + 8),
+    .li .r9 0] ++ (List.range 6).map (fun i => .store .d .r9 .r24 (oKey + 16 + 8 * i)) ++
   (List.range 8).flatMap fun k =>
     [.lis .r9 (Spec.Sha256.H0[k]!.extractLsb' 16 16), .ori .r9 .r9 (Spec.Sha256.H0[k]!.extractLsb' 0 16),
-      .store .w .r9 .r19 (oMid + 4 * k)]
+      .store .w .r9 .r24 (oMid + 4 * k)]
 
 /-- A call of the compression function on the hash value at `work[st]`, the
 blocks at `work[buf]`, `r5` of them. -/
 def compressAt (st buf : Nat) (nblk : Instr) : Prog isa :=
-  .seq (.block [.addi .r3 .r19 st, .addi .r4 .r19 buf, nblk, .addi .r6 .r19 oScr])
+  .seq (.block [.addi .r3 .r24 st, .addi .r4 .r24 buf, nblk, .addi .r6 .r24 oScr])
     (.call "vg_sha256_compress" Impl.Sha256.PPC64LE.compress)
 
 /-- The padding: zero the `8·nb` doublewords of the blocks, store `0x80` at
 `len − 26` and the bit length `8·(len + 38)`, big-endian, at `64·nb − 8`. -/
 def padding : Prog isa :=
-  .seq (.block [.li .r9 0, .addi .r12 .r19 oBuf, .lsl .r10 .r23 3])
+  .seq (.block [.li .r9 0, .addi .r12 .r24 oBuf, .lsl .r10 .r23 3])
     (.seq (.loop (.block [.store .d .r9 .r12 0, .addi .r12 .r12 8, .subi .r10 .r10 1])
         (.nonzero .d .r10))
-      (.block [.add .r12 .r19 .r22, .subi .r12 .r12 (26 - oBuf), .li .r9 0x80, .stb .r9 .r12 0,
-        .lsl .r12 .r23 6, .add .r12 .r19 .r12, .subi .r12 .r12 (8 - oBuf),
+      (.block [.add .r12 .r24 .r22, .subi .r12 .r12 (26 - oBuf), .li .r9 0x80, .stb .r9 .r12 0,
+        .lsl .r12 .r23 6, .add .r12 .r24 .r12, .subi .r12 .r12 (8 - oBuf),
         .addi .r9 .r22 38, .lsl .r9 .r9 3, .li .r10 0, .storeRev .d .r9 .r12 .r10]))
 
 /-- The index in the lane of byte `j < 22` of `ADRSᶜ`: `ADRS` is at 16. -/
@@ -112,13 +116,13 @@ def adrsIdx (j : Nat) : Nat := if j = 0 then 19 else if j < 9 then 23 + j else i
 /-- The hash value after the key's block to `work[ST]`, and `ADRSᶜ` of the
 lane at `r20` to `work[BUF]`, a byte at a time. -/
 def laneHead : List Instr :=
-  (List.range 4).flatMap (fun i => [.load .d .r9 .r19 (oMid + 8 * i), .store .d .r9 .r19 (oSt + 8 * i)]) ++
-  (List.range 22).flatMap fun j => [.lbz .r9 .r20 (adrsIdx j), .stb .r9 .r19 (oBuf + j)]
+  (List.range 4).flatMap (fun i => [.load .d .r9 .r24 (oMid + 8 * i), .store .d .r9 .r24 (oSt + 8 * i)]) ++
+  (List.range 22).flatMap fun j => [.lbz .r9 .r20 (adrsIdx j), .stb .r9 .r24 (oBuf + j)]
 
 /-- `M`, `(len − 48) / 8` doublewords from `r20 + 48`, to `work[BUF + 22]`. -/
 def msgCopy : Prog isa :=
   .seq (.block [.subi .r10 .r22 48, .lsr .d .r10 .r10 3, .addi .r11 .r20 48,
-      .addi .r12 .r19 (oBuf + 22)])
+      .addi .r12 .r24 (oBuf + 22)])
     (.loop (.block [.load .d .r9 .r11 0, .store .d .r9 .r12 0, .addi .r11 .r11 8, .addi .r12 .r12 8,
       .subi .r10 .r10 1]) (.nonzero .d .r10))
 
@@ -126,7 +130,7 @@ def msgCopy : Prog isa :=
 lane's output, at 48; then the next lane's address. -/
 def out : List Instr :=
   (List.range 4).flatMap (fun i =>
-    [.load .w .r10 .r19 (oSt + 4 * i), .li .r9 (48 + 4 * i), .storeRev .w .r10 .r20 .r9]) ++
+    [.load .w .r10 .r24 (oSt + 4 * i), .li .r9 (48 + 4 * i), .storeRev .w .r10 .r20 .r9]) ++
     [.add .r20 .r20 .r21]
 
 /-- A lane. -/
