@@ -448,7 +448,7 @@ theorem projectiveOps_run (hc : BaseCfgOk c) (e : Nat → Fe c.C) :
 theorem projectiveOps_ok (hc : BaseCfgOk c) {s : State} {base : Addr}
     (hs : Scr s base size) (hM : ModOkA c.MP' size c.C.p s.mem base)
     (hlt : ∀ i ∈ projectiveReads, sv c base s i < c.C.p) :
-    WP isa (fprogB c.MP' (projectiveOps c.sl) true) s fun t =>
+    WP isa (Impl.Ecdsa.Verify.AArch64.Cfg.projectiveDiffs c) s fun t =>
       Scr t base size ∧ Unch base (slW c projectiveWrites) s.mem t.mem ∧
       sv c base t W < c.C.p ∧ sv c base t XN < c.C.p ∧
       toM c.C.p (2 ^ (64 * c.n)) (sv c base t W) =
@@ -485,8 +485,16 @@ theorem projectiveOps_ok (hc : BaseCfgOk c) {s : State} {base : Addr}
       obtain ⟨i, hi, rfl⟩ := List.mem_map.mp (hS op hop x hx)
       have key : ∀ i ∈ projectiveSlots, i < 45 ∧ i ≠ TMP := by decide
       exact sl_own c hc.n10 (key i hi).1 (key i hi).2
-  refine WP.mono (fprogB_ok hL hAl (unitMod_pow_two hc.p_odd _) _ I hS hLo reads)
-    fun t ⟨keep, It⟩ => ?_
+  obtain D : WP isa (Impl.Ecdsa.Verify.AArch64.Cfg.projectiveDiffs c) s fun s' =>
+      ProgKeep c.MP' base ((projectiveOps c.sl).map FOp.out) s s' ∧
+        Inv c.MP' base size c.C.p (· ∈ projectiveSlots.map c.sl)
+          (validAfter (projectiveOps c.sl) (projectiveReads.map c.sl))
+          (runOps (projectiveOps c.sl) (tmv c.C c.n base s)) s' := by
+    unfold Impl.Ecdsa.Verify.AArch64.Cfg.projectiveDiffs
+    split
+    · exact fprogL_ok (by decide) hL hAl (unitMod_pow_two hc.p_odd _) _ I hS hLo reads
+    · exact fprogB_ok hL hAl (unitMod_pow_two hc.p_odd _) _ I hS hLo reads
+  refine WP.mono D fun t ⟨keep, It⟩ => ?_
   have w : c.sl W ∈ validAfter (projectiveOps c.sl) (projectiveReads.map c.sl) := by
     simp [mem_validAfter, projectiveOps, FOp.out]
   have xn : c.sl XN ∈ validAfter (projectiveOps c.sl) (projectiveReads.map c.sl) := by
@@ -539,7 +547,7 @@ theorem projectiveArithmetic_ok (hc : BaseCfgOk c) {s : State} {base : Addr}
     (hrx : sv c base s RX < c.C.p) (hrz : sv c base s RZ < c.C.p) :
     WP isa (.seq (.block (Impl.Ecdsa.Verify.AArch64.Cfg.projectivePrepare c))
       (.seq (Impl.Ecdsa.Verify.AArch64.Cfg.projectiveConvert c)
-        (fprogB c.MP' (projectiveOps c.sl) true))) s fun t =>
+        (Impl.Ecdsa.Verify.AArch64.Cfg.projectiveDiffs c))) s fun t =>
       Scr t base size ∧ Unch base (slW c projectiveAllW) s.mem t.mem ∧
       sv c base t MN = c.C.p - c.C.n ∧ sv c base t W < c.C.p ∧ sv c base t XN < c.C.p ∧
       toM c.C.p (2 ^ (64 * c.n)) (sv c base t W) =

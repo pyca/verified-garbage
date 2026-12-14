@@ -165,12 +165,22 @@ def projectiveChecks : List Instr :=
 /-- Convert `r` to Montgomery form, by a call of the field's product, if it has one. -/
 def projectiveConvert : Prog isa := c.mulPPC (c.sl XM) (c.sl K) (c.sl XM)
 
+/-- P-224's function for products of four words, which the two differences call. -/
+def projectiveMul : Option String :=
+  if c.C.p = Impl.Weierstrass.Mont.p224p.m then Mont.regsName c.n c.C.p else none
+
+/-- The two differences: their products calls of `projectiveMul`, if it is given, the link in
+lane 0 of `v29`, else inline. -/
+def projectiveDiffs : Prog isa :=
+  match projectiveMul c with
+  | some f => fprogL (some f) c.MP' (projectiveOps c.sl)
+  | none => fprogB c.MP' (projectiveOps c.sl) true
+
 /-- ECDSA's final check using projective coordinates. The caller establishes
 `n < p ≤ 2n`, so `r` and `r+n` exhaust the possible affine coordinates. -/
 def projectiveFinal : Prog isa :=
   .seq (.seq (.block (projectivePrepare c))
-    (.seq (projectiveConvert c)
-      (fprogB c.MP' (projectiveOps c.sl) true))) (.block (projectiveChecks c))
+    (.seq (projectiveConvert c) (projectiveDiffs c))) (.block (projectiveChecks c))
 
 /-- A curve with `n < p ≤ 2n` (every curve this verifier serves) compares
 projective coordinates directly, with no inversion; any other would convert
