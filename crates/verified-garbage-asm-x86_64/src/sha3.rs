@@ -3,27 +3,11 @@
 //! `assembly/sha3.s`.
 #![allow(dead_code)]
 
-/// The CPU features `vg_sha3_224_update_avx512` requires (`Artifact.features`).
-pub const VG_SHA3_224_UPDATE_AVX512_FEATURES: verified_garbage_cpu::Features = verified_garbage_cpu::Features(verified_garbage_cpu::feature::AVX | verified_garbage_cpu::feature::AVX512F);
-
-/// Absorbs data into a SHA3-224 computation: if the state `*state` represents a message whose length is `pos` modulo 144 (`VG.Spec.Sha3.Repr` with SHA3-224's rate, 144), it then represents that message followed by the `len` bytes at `data`. Returns the position after them, `(pos + len) % 144`. A computation starts from the all-zero state, at position 0.
-///
-/// Contract: `VG.Spec.Sha3.updateContract` with the rate 144. Constant time: only the pointers, `pos` and `len` may affect timing, not the state or the data.
-///
-/// It returns without secret residue: what it leaves in the registers, the flags and the stack below the caller's stack pointer is determined by what its caller left there and by public data (`Target.noResidue`).
-///
-/// # Safety
-///
-/// * `state` must be valid for reads and writes of 200 bytes.
-/// * `data` must be valid for reads of `len` bytes.
-/// * `pos` must be less than 144.
-/// * `state` must not overlap `data` (distinct Rust objects never do).
-/// * Neither `state` nor `data` may overlap the return address on the stack or the 656 bytes of stack below it, or wrap around the end of the address space (no Rust object does).
-/// * The CPU must support the `avx` and `avx512f` target features.
+/// Prototype: the shared body; the rate is in `eax`.
 #[unsafe(naked)]
-pub(crate) unsafe extern "sysv64" fn vg_sha3_224_update_avx512(state: *mut [u64; 25], pos: usize, data: *const u8, len: usize) -> usize {
+pub(crate) unsafe extern "sysv64" fn vg_sha3_absorb_avx512(state: *mut [u64; 25], pos: usize, data: *const u8, len: usize) -> usize {
     core::arch::naked_asm!(
-        r#".base64 "SIHsiAIAAEmJ4EmDwAhNicFJichIidFIifK+kAAAAEmJmQACAABJiakIAgAATYmhEAIAAE2JqRgCAABNibEgAgAATYm5KAIAAEiJ+0iJ9UmJ1EmJzU2Jxk2Jz02F9g=="
+        r#".base64 "SIHsiAIAAEmJ4EmDwAhNicFJichIidFIifKJxkmJmQACAABJiakIAgAATYmhEAIAAE2JqRgCAABNibEgAgAATYm5KAIAAEiJ+0iJ9UmJ1EmJzU2Jxk2Jz02F9g=="
 je 20f
 21:
 .base64 "TYniQbsHAAAATSHaTYnzSYPrCEnB6z9NCdpNhdI="
@@ -46,6 +30,33 @@ jne 21b
 .base64 "TIngSYufAAIAAEmLrwgCAABNi6cQAgAATYuvGAIAAE2LtyACAABNi78oAgAASIHEiAIAAMX578DF8e/Jxenv0sXh79vF2e/kxdHv7cXJ7/bFwe//xEE578DEQTHvycRBKe/SxEEh79vEQRnv5MRBEe/txEEJ7/bEQQHv/0Ux20iD7AhMiRwkSIHsiAIAAMX+f4QkaAIAAMX+f4QkSAIAAMX+f4QkKAIAAMX+f4QkCAIAAMX+f4Qk6AEAAMX+f4QkyAEAAMX+f4QkqAEAAMX+f4QkiAEAAMX+f4QkaAEAAMX+f4QkSAEAAMX+f4QkKAEAAMX+f4QkCAEAAMX+f4Qk6AAAAMX+f4QkyAAAAMX+f4QkqAAAAMX+f4QkiAAAAMX+f0QkaMX+f0QkSMX+f0QkKMX+f0QkCEiBxIgCAABIg8QIMckx0jH2Mf9FMcBFMclFMdLF9EfJww=="
 .p2align 6"#,
         vg_keccak_f1600_avx512 = sym super::mldsa44::vg_keccak_f1600_avx512::vg_keccak_f1600_avx512,
+    )
+}
+
+/// The CPU features `vg_sha3_224_update_avx512` requires (`Artifact.features`).
+pub const VG_SHA3_224_UPDATE_AVX512_FEATURES: verified_garbage_cpu::Features = verified_garbage_cpu::Features(verified_garbage_cpu::feature::AVX | verified_garbage_cpu::feature::AVX512F);
+
+/// Absorbs data into a SHA3-224 computation: if the state `*state` represents a message whose length is `pos` modulo 144 (`VG.Spec.Sha3.Repr` with SHA3-224's rate, 144), it then represents that message followed by the `len` bytes at `data`. Returns the position after them, `(pos + len) % 144`. A computation starts from the all-zero state, at position 0.
+///
+/// Contract: `VG.Spec.Sha3.updateContract` with the rate 144. Constant time: only the pointers, `pos` and `len` may affect timing, not the state or the data.
+///
+/// It returns without secret residue: what it leaves in the registers, the flags and the stack below the caller's stack pointer is determined by what its caller left there and by public data (`Target.noResidue`).
+///
+/// # Safety
+///
+/// * `state` must be valid for reads and writes of 200 bytes.
+/// * `data` must be valid for reads of `len` bytes.
+/// * `pos` must be less than 144.
+/// * `state` must not overlap `data` (distinct Rust objects never do).
+/// * Neither `state` nor `data` may overlap the return address on the stack or the 656 bytes of stack below it, or wrap around the end of the address space (no Rust object does).
+/// * The CPU must support the `avx` and `avx512f` target features.
+#[unsafe(naked)]
+pub(crate) unsafe extern "sysv64" fn vg_sha3_224_update_avx512(state: *mut [u64; 25], pos: usize, data: *const u8, len: usize) -> usize {
+    core::arch::naked_asm!(
+        r#".base64 "uJAAAAA="
+jmp {vg_sha3_absorb_avx512}
+.p2align 6"#,
+        vg_sha3_absorb_avx512 = sym vg_sha3_absorb_avx512,
     )
 }
 
@@ -98,29 +109,10 @@ pub const VG_SHA3_256_UPDATE_AVX512_FEATURES: verified_garbage_cpu::Features = v
 #[unsafe(naked)]
 pub(crate) unsafe extern "sysv64" fn vg_sha3_256_update_avx512(state: *mut [u64; 25], pos: usize, data: *const u8, len: usize) -> usize {
     core::arch::naked_asm!(
-        r#".base64 "SIHsiAIAAEmJ4EmDwAhNicFJichIidFIifK+iAAAAEmJmQACAABJiakIAgAATYmhEAIAAE2JqRgCAABNibEgAgAATYm5KAIAAEiJ+0iJ9UmJ1EmJzU2Jxk2Jz02F9g=="
-je 20f
-21:
-.base64 "TYniQbsHAAAATSHaTYnzSYPrCEnB6z9NCdpNhdI="
-je 22f
-.base64 "QQ+2RQBCD7YMI0gxyEKIBCNJg8UBSYPEAUmD7gFJOew="
-jmp 23f
-22:
-.base64 "SYtFAEozBCNKiQQjSYPFCEmDxAhJg+4ISTns"
-23:
-je 24f
-jmp 25f
-24:
-.base64 "RTHkSInfTIn+"
-call {vg_keccak_f1600_avx512}
-.base64 "SIn7SYn3"
-25:
-.base64 "TYX2"
-jne 21b
-20:
-.base64 "TIngSYufAAIAAEmLrwgCAABNi6cQAgAATYuvGAIAAE2LtyACAABNi78oAgAASIHEiAIAAMX578DF8e/Jxenv0sXh79vF2e/kxdHv7cXJ7/bFwe//xEE578DEQTHvycRBKe/SxEEh79vEQRnv5MRBEe/txEEJ7/bEQQHv/0Ux20iD7AhMiRwkSIHsiAIAAMX+f4QkaAIAAMX+f4QkSAIAAMX+f4QkKAIAAMX+f4QkCAIAAMX+f4Qk6AEAAMX+f4QkyAEAAMX+f4QkqAEAAMX+f4QkiAEAAMX+f4QkaAEAAMX+f4QkSAEAAMX+f4QkKAEAAMX+f4QkCAEAAMX+f4Qk6AAAAMX+f4QkyAAAAMX+f4QkqAAAAMX+f4QkiAAAAMX+f0QkaMX+f0QkSMX+f0QkKMX+f0QkCEiBxIgCAABIg8QIMckx0jH2Mf9FMcBFMclFMdLF9EfJww=="
+        r#".base64 "uIgAAAA="
+jmp {vg_sha3_absorb_avx512}
 .p2align 6"#,
-        vg_keccak_f1600_avx512 = sym super::mldsa44::vg_keccak_f1600_avx512::vg_keccak_f1600_avx512,
+        vg_sha3_absorb_avx512 = sym vg_sha3_absorb_avx512,
     )
 }
 
@@ -173,29 +165,10 @@ pub const VG_SHA3_384_UPDATE_AVX512_FEATURES: verified_garbage_cpu::Features = v
 #[unsafe(naked)]
 pub(crate) unsafe extern "sysv64" fn vg_sha3_384_update_avx512(state: *mut [u64; 25], pos: usize, data: *const u8, len: usize) -> usize {
     core::arch::naked_asm!(
-        r#".base64 "SIHsiAIAAEmJ4EmDwAhNicFJichIidFIifK+aAAAAEmJmQACAABJiakIAgAATYmhEAIAAE2JqRgCAABNibEgAgAATYm5KAIAAEiJ+0iJ9UmJ1EmJzU2Jxk2Jz02F9g=="
-je 20f
-21:
-.base64 "TYniQbsHAAAATSHaTYnzSYPrCEnB6z9NCdpNhdI="
-je 22f
-.base64 "QQ+2RQBCD7YMI0gxyEKIBCNJg8UBSYPEAUmD7gFJOew="
-jmp 23f
-22:
-.base64 "SYtFAEozBCNKiQQjSYPFCEmDxAhJg+4ISTns"
-23:
-je 24f
-jmp 25f
-24:
-.base64 "RTHkSInfTIn+"
-call {vg_keccak_f1600_avx512}
-.base64 "SIn7SYn3"
-25:
-.base64 "TYX2"
-jne 21b
-20:
-.base64 "TIngSYufAAIAAEmLrwgCAABNi6cQAgAATYuvGAIAAE2LtyACAABNi78oAgAASIHEiAIAAMX578DF8e/Jxenv0sXh79vF2e/kxdHv7cXJ7/bFwe//xEE578DEQTHvycRBKe/SxEEh79vEQRnv5MRBEe/txEEJ7/bEQQHv/0Ux20iD7AhMiRwkSIHsiAIAAMX+f4QkaAIAAMX+f4QkSAIAAMX+f4QkKAIAAMX+f4QkCAIAAMX+f4Qk6AEAAMX+f4QkyAEAAMX+f4QkqAEAAMX+f4QkiAEAAMX+f4QkaAEAAMX+f4QkSAEAAMX+f4QkKAEAAMX+f4QkCAEAAMX+f4Qk6AAAAMX+f4QkyAAAAMX+f4QkqAAAAMX+f4QkiAAAAMX+f0QkaMX+f0QkSMX+f0QkKMX+f0QkCEiBxIgCAABIg8QIMckx0jH2Mf9FMcBFMclFMdLF9EfJww=="
+        r#".base64 "uGgAAAA="
+jmp {vg_sha3_absorb_avx512}
 .p2align 6"#,
-        vg_keccak_f1600_avx512 = sym super::mldsa44::vg_keccak_f1600_avx512::vg_keccak_f1600_avx512,
+        vg_sha3_absorb_avx512 = sym vg_sha3_absorb_avx512,
     )
 }
 
@@ -248,29 +221,10 @@ pub const VG_SHA3_512_UPDATE_AVX512_FEATURES: verified_garbage_cpu::Features = v
 #[unsafe(naked)]
 pub(crate) unsafe extern "sysv64" fn vg_sha3_512_update_avx512(state: *mut [u64; 25], pos: usize, data: *const u8, len: usize) -> usize {
     core::arch::naked_asm!(
-        r#".base64 "SIHsiAIAAEmJ4EmDwAhNicFJichIidFIifK+SAAAAEmJmQACAABJiakIAgAATYmhEAIAAE2JqRgCAABNibEgAgAATYm5KAIAAEiJ+0iJ9UmJ1EmJzU2Jxk2Jz02F9g=="
-je 20f
-21:
-.base64 "TYniQbsHAAAATSHaTYnzSYPrCEnB6z9NCdpNhdI="
-je 22f
-.base64 "QQ+2RQBCD7YMI0gxyEKIBCNJg8UBSYPEAUmD7gFJOew="
-jmp 23f
-22:
-.base64 "SYtFAEozBCNKiQQjSYPFCEmDxAhJg+4ISTns"
-23:
-je 24f
-jmp 25f
-24:
-.base64 "RTHkSInfTIn+"
-call {vg_keccak_f1600_avx512}
-.base64 "SIn7SYn3"
-25:
-.base64 "TYX2"
-jne 21b
-20:
-.base64 "TIngSYufAAIAAEmLrwgCAABNi6cQAgAATYuvGAIAAE2LtyACAABNi78oAgAASIHEiAIAAMX578DF8e/Jxenv0sXh79vF2e/kxdHv7cXJ7/bFwe//xEE578DEQTHvycRBKe/SxEEh79vEQRnv5MRBEe/txEEJ7/bEQQHv/0Ux20iD7AhMiRwkSIHsiAIAAMX+f4QkaAIAAMX+f4QkSAIAAMX+f4QkKAIAAMX+f4QkCAIAAMX+f4Qk6AEAAMX+f4QkyAEAAMX+f4QkqAEAAMX+f4QkiAEAAMX+f4QkaAEAAMX+f4QkSAEAAMX+f4QkKAEAAMX+f4QkCAEAAMX+f4Qk6AAAAMX+f4QkyAAAAMX+f4QkqAAAAMX+f4QkiAAAAMX+f0QkaMX+f0QkSMX+f0QkKMX+f0QkCEiBxIgCAABIg8QIMckx0jH2Mf9FMcBFMclFMdLF9EfJww=="
+        r#".base64 "uEgAAAA="
+jmp {vg_sha3_absorb_avx512}
 .p2align 6"#,
-        vg_keccak_f1600_avx512 = sym super::mldsa44::vg_keccak_f1600_avx512::vg_keccak_f1600_avx512,
+        vg_sha3_absorb_avx512 = sym vg_sha3_absorb_avx512,
     )
 }
 
@@ -323,27 +277,20 @@ pub const VG_SHAKE128_UPDATE_AVX512_FEATURES: verified_garbage_cpu::Features = v
 #[unsafe(naked)]
 pub(crate) unsafe extern "sysv64" fn vg_shake128_update_avx512(state: *mut [u64; 25], pos: usize, data: *const u8, len: usize) -> usize {
     core::arch::naked_asm!(
-        r#".base64 "SIHsiAIAAEmJ4EmDwAhNicFJichIidFIifK+qAAAAEmJmQACAABJiakIAgAATYmhEAIAAE2JqRgCAABNibEgAgAATYm5KAIAAEiJ+0iJ9UmJ1EmJzU2Jxk2Jz02F9g=="
-je 20f
-21:
-.base64 "TYniQbsHAAAATSHaTYnzSYPrCEnB6z9NCdpNhdI="
-je 22f
-.base64 "QQ+2RQBCD7YMI0gxyEKIBCNJg8UBSYPEAUmD7gFJOew="
-jmp 23f
-22:
-.base64 "SYtFAEozBCNKiQQjSYPFCEmDxAhJg+4ISTns"
-23:
-je 24f
-jmp 25f
-24:
-.base64 "RTHkSInfTIn+"
+        r#".base64 "uKgAAAA="
+jmp {vg_sha3_absorb_avx512}
+.p2align 6"#,
+        vg_sha3_absorb_avx512 = sym vg_sha3_absorb_avx512,
+    )
+}
+
+/// Prototype: the shared body; the rate is in `eax`.
+#[unsafe(naked)]
+pub(crate) unsafe extern "sysv64" fn vg_shake_finalize_avx512(state: *mut [u64; 25], pos: usize) {
+    core::arch::naked_asm!(
+        r#".base64 "SIHsiAIAAEiJ4kiDwghJidBIifKJxrkfAAAAD7YEF0gxyIgEFw+2RDf/SDWAAAAAiEQ3/0yJxg=="
 call {vg_keccak_f1600_avx512}
-.base64 "SIn7SYn3"
-25:
-.base64 "TYX2"
-jne 21b
-20:
-.base64 "TIngSYufAAIAAEmLrwgCAABNi6cQAgAATYuvGAIAAE2LtyACAABNi78oAgAASIHEiAIAAMX578DF8e/Jxenv0sXh79vF2e/kxdHv7cXJ7/bFwe//xEE578DEQTHvycRBKe/SxEEh79vEQRnv5MRBEe/txEEJ7/bEQQHv/0Ux20iD7AhMiRwkSIHsiAIAAMX+f4QkaAIAAMX+f4QkSAIAAMX+f4QkKAIAAMX+f4QkCAIAAMX+f4Qk6AEAAMX+f4QkyAEAAMX+f4QkqAEAAMX+f4QkiAEAAMX+f4QkaAEAAMX+f4QkSAEAAMX+f4QkKAEAAMX+f4QkCAEAAMX+f4Qk6AAAAMX+f4QkyAAAAMX+f4QkqAAAAMX+f4QkiAAAAMX+f0QkaMX+f0QkSMX+f0QkKMX+f0QkCEiBxIgCAABIg8QIMckx0jH2Mf9FMcBFMclFMdLF9EfJww=="
+.base64 "SIHEiAIAAMX578DF8e/Jxenv0sXh79vF2e/kxdHv7cXJ7/bFwe//xEE578DEQTHvycRBKe/SxEEh79vEQRnv5MRBEe/txEEJ7/bEQQHv/0Ux20iD7AhMiRwkSIHsiAIAAMX+f4QkaAIAAMX+f4QkSAIAAMX+f4QkKAIAAMX+f4QkCAIAAMX+f4Qk6AEAAMX+f4QkyAEAAMX+f4QkqAEAAMX+f4QkiAEAAMX+f4QkaAEAAMX+f4QkSAEAAMX+f4QkKAEAAMX+f4QkCAEAAMX+f4Qk6AAAAMX+f4QkyAAAAMX+f4QkqAAAAMX+f4QkiAAAAMX+f0QkaMX+f0QkSMX+f0QkKMX+f0QkCEiBxIgCAABIg8QIMcAxyTHSMfYx/0UxwEUxyUUx0sX0R8nD"
 .p2align 6"#,
         vg_keccak_f1600_avx512 = sym super::mldsa44::vg_keccak_f1600_avx512::vg_keccak_f1600_avx512,
     )
@@ -367,9 +314,38 @@ pub const VG_SHAKE128_FINALIZE_AVX512_FEATURES: verified_garbage_cpu::Features =
 #[unsafe(naked)]
 pub(crate) unsafe extern "sysv64" fn vg_shake128_finalize_avx512(state: *mut [u64; 25], pos: usize) {
     core::arch::naked_asm!(
-        r#".base64 "SIHsiAIAAEiJ4kiDwghJidBIifK+qAAAALkfAAAAD7YEF0gxyIgEFw+2RDf/SDWAAAAAiEQ3/0yJxg=="
+        r#".base64 "uKgAAAA="
+jmp {vg_shake_finalize_avx512}
+.p2align 6"#,
+        vg_shake_finalize_avx512 = sym vg_shake_finalize_avx512,
+    )
+}
+
+/// Prototype: the shared body; the rate is in `eax`.
+#[unsafe(naked)]
+pub(crate) unsafe extern "sysv64" fn vg_shake_squeeze_avx512(state: *mut [u64; 25], pos: usize, out: *mut u8, outlen: usize) -> usize {
+    core::arch::naked_asm!(
+        r#".base64 "SIHsiAIAAEmJ4EmDwAhNicFJichIidFIifKJxkmJmQACAABJiakIAgAATYmhEAIAAE2JqRgCAABNibEgAgAATYm5KAIAAEiJ+0iJ9UmJ1EmJzU2Jxk2Jz02F9g=="
+je 20f
+21:
+.base64 "STns"
+je 22f
+jmp 23f
+22:
+.base64 "RTHkSInfTIn+"
 call {vg_keccak_f1600_avx512}
-.base64 "SIHEiAIAAMX578DF8e/Jxenv0sXh79vF2e/kxdHv7cXJ7/bFwe//xEE578DEQTHvycRBKe/SxEEh79vEQRnv5MRBEe/txEEJ7/bEQQHv/0Ux20iD7AhMiRwkSIHsiAIAAMX+f4QkaAIAAMX+f4QkSAIAAMX+f4QkKAIAAMX+f4QkCAIAAMX+f4Qk6AEAAMX+f4QkyAEAAMX+f4QkqAEAAMX+f4QkiAEAAMX+f4QkaAEAAMX+f4QkSAEAAMX+f4QkKAEAAMX+f4QkCAEAAMX+f4Qk6AAAAMX+f4QkyAAAAMX+f4QkqAAAAMX+f4QkiAAAAMX+f0QkaMX+f0QkSMX+f0QkKMX+f0QkCEiBxIgCAABIg8QIMcAxyTHSMfYx/0UxwEUxyUUx0sX0R8nD"
+.base64 "SIn7SYn3"
+23:
+.base64 "TYniQbsHAAAATSHaTYnzSYPrCEnB6z9NCdpNhdI="
+je 24f
+.base64 "Qg+2BCNBiEUASYPFAUmDxAFJg+4B"
+jmp 25f
+24:
+.base64 "SosEI0mJRQBJg8UISYPECEmD7gg="
+25:
+jne 21b
+20:
+.base64 "TIngSYufAAIAAEmLrwgCAABNi6cQAgAATYuvGAIAAE2LtyACAABNi78oAgAASIHEiAIAAMX578DF8e/Jxenv0sXh79vF2e/kxdHv7cXJ7/bFwe//xEE578DEQTHvycRBKe/SxEEh79vEQRnv5MRBEe/txEEJ7/bEQQHv/0Ux20iD7AhMiRwkSIHsiAIAAMX+f4QkaAIAAMX+f4QkSAIAAMX+f4QkKAIAAMX+f4QkCAIAAMX+f4Qk6AEAAMX+f4QkyAEAAMX+f4QkqAEAAMX+f4QkiAEAAMX+f4QkaAEAAMX+f4QkSAEAAMX+f4QkKAEAAMX+f4QkCAEAAMX+f4Qk6AAAAMX+f4QkyAAAAMX+f4QkqAAAAMX+f4QkiAAAAMX+f0QkaMX+f0QkSMX+f0QkKMX+f0QkCEiBxIgCAABIg8QIMckx0jH2Mf9FMcBFMclFMdLF9EfJww=="
 .p2align 6"#,
         vg_keccak_f1600_avx512 = sym super::mldsa44::vg_keccak_f1600_avx512::vg_keccak_f1600_avx512,
     )
@@ -395,29 +371,10 @@ pub const VG_SHAKE128_SQUEEZE_AVX512_FEATURES: verified_garbage_cpu::Features = 
 #[unsafe(naked)]
 pub(crate) unsafe extern "sysv64" fn vg_shake128_squeeze_avx512(state: *mut [u64; 25], pos: usize, out: *mut u8, outlen: usize) -> usize {
     core::arch::naked_asm!(
-        r#".base64 "SIHsiAIAAEmJ4EmDwAhNicFJichIidFIifK+qAAAAEmJmQACAABJiakIAgAATYmhEAIAAE2JqRgCAABNibEgAgAATYm5KAIAAEiJ+0iJ9UmJ1EmJzU2Jxk2Jz02F9g=="
-je 20f
-21:
-.base64 "STns"
-je 22f
-jmp 23f
-22:
-.base64 "RTHkSInfTIn+"
-call {vg_keccak_f1600_avx512}
-.base64 "SIn7SYn3"
-23:
-.base64 "TYniQbsHAAAATSHaTYnzSYPrCEnB6z9NCdpNhdI="
-je 24f
-.base64 "Qg+2BCNBiEUASYPFAUmDxAFJg+4B"
-jmp 25f
-24:
-.base64 "SosEI0mJRQBJg8UISYPECEmD7gg="
-25:
-jne 21b
-20:
-.base64 "TIngSYufAAIAAEmLrwgCAABNi6cQAgAATYuvGAIAAE2LtyACAABNi78oAgAASIHEiAIAAMX578DF8e/Jxenv0sXh79vF2e/kxdHv7cXJ7/bFwe//xEE578DEQTHvycRBKe/SxEEh79vEQRnv5MRBEe/txEEJ7/bEQQHv/0Ux20iD7AhMiRwkSIHsiAIAAMX+f4QkaAIAAMX+f4QkSAIAAMX+f4QkKAIAAMX+f4QkCAIAAMX+f4Qk6AEAAMX+f4QkyAEAAMX+f4QkqAEAAMX+f4QkiAEAAMX+f4QkaAEAAMX+f4QkSAEAAMX+f4QkKAEAAMX+f4QkCAEAAMX+f4Qk6AAAAMX+f4QkyAAAAMX+f4QkqAAAAMX+f4QkiAAAAMX+f0QkaMX+f0QkSMX+f0QkKMX+f0QkCEiBxIgCAABIg8QIMckx0jH2Mf9FMcBFMclFMdLF9EfJww=="
+        r#".base64 "uKgAAAA="
+jmp {vg_shake_squeeze_avx512}
 .p2align 6"#,
-        vg_keccak_f1600_avx512 = sym super::mldsa44::vg_keccak_f1600_avx512::vg_keccak_f1600_avx512,
+        vg_shake_squeeze_avx512 = sym vg_shake_squeeze_avx512,
     )
 }
 
@@ -439,11 +396,10 @@ pub const VG_SHAKE256_FINALIZE_AVX512_FEATURES: verified_garbage_cpu::Features =
 #[unsafe(naked)]
 pub(crate) unsafe extern "sysv64" fn vg_shake256_finalize_avx512(state: *mut [u64; 25], pos: usize) {
     core::arch::naked_asm!(
-        r#".base64 "SIHsiAIAAEiJ4kiDwghJidBIifK+iAAAALkfAAAAD7YEF0gxyIgEFw+2RDf/SDWAAAAAiEQ3/0yJxg=="
-call {vg_keccak_f1600_avx512}
-.base64 "SIHEiAIAAMX578DF8e/Jxenv0sXh79vF2e/kxdHv7cXJ7/bFwe//xEE578DEQTHvycRBKe/SxEEh79vEQRnv5MRBEe/txEEJ7/bEQQHv/0Ux20iD7AhMiRwkSIHsiAIAAMX+f4QkaAIAAMX+f4QkSAIAAMX+f4QkKAIAAMX+f4QkCAIAAMX+f4Qk6AEAAMX+f4QkyAEAAMX+f4QkqAEAAMX+f4QkiAEAAMX+f4QkaAEAAMX+f4QkSAEAAMX+f4QkKAEAAMX+f4QkCAEAAMX+f4Qk6AAAAMX+f4QkyAAAAMX+f4QkqAAAAMX+f4QkiAAAAMX+f0QkaMX+f0QkSMX+f0QkKMX+f0QkCEiBxIgCAABIg8QIMcAxyTHSMfYx/0UxwEUxyUUx0sX0R8nD"
+        r#".base64 "uIgAAAA="
+jmp {vg_shake_finalize_avx512}
 .p2align 6"#,
-        vg_keccak_f1600_avx512 = sym super::mldsa44::vg_keccak_f1600_avx512::vg_keccak_f1600_avx512,
+        vg_shake_finalize_avx512 = sym vg_shake_finalize_avx512,
     )
 }
 
@@ -467,49 +423,18 @@ pub const VG_SHAKE256_SQUEEZE_AVX512_FEATURES: verified_garbage_cpu::Features = 
 #[unsafe(naked)]
 pub(crate) unsafe extern "sysv64" fn vg_shake256_squeeze_avx512(state: *mut [u64; 25], pos: usize, out: *mut u8, outlen: usize) -> usize {
     core::arch::naked_asm!(
-        r#".base64 "SIHsiAIAAEmJ4EmDwAhNicFJichIidFIifK+iAAAAEmJmQACAABJiakIAgAATYmhEAIAAE2JqRgCAABNibEgAgAATYm5KAIAAEiJ+0iJ9UmJ1EmJzU2Jxk2Jz02F9g=="
-je 20f
-21:
-.base64 "STns"
-je 22f
-jmp 23f
-22:
-.base64 "RTHkSInfTIn+"
-call {vg_keccak_f1600_avx512}
-.base64 "SIn7SYn3"
-23:
-.base64 "TYniQbsHAAAATSHaTYnzSYPrCEnB6z9NCdpNhdI="
-je 24f
-.base64 "Qg+2BCNBiEUASYPFAUmDxAFJg+4B"
-jmp 25f
-24:
-.base64 "SosEI0mJRQBJg8UISYPECEmD7gg="
-25:
-jne 21b
-20:
-.base64 "TIngSYufAAIAAEmLrwgCAABNi6cQAgAATYuvGAIAAE2LtyACAABNi78oAgAASIHEiAIAAMX578DF8e/Jxenv0sXh79vF2e/kxdHv7cXJ7/bFwe//xEE578DEQTHvycRBKe/SxEEh79vEQRnv5MRBEe/txEEJ7/bEQQHv/0Ux20iD7AhMiRwkSIHsiAIAAMX+f4QkaAIAAMX+f4QkSAIAAMX+f4QkKAIAAMX+f4QkCAIAAMX+f4Qk6AEAAMX+f4QkyAEAAMX+f4QkqAEAAMX+f4QkiAEAAMX+f4QkaAEAAMX+f4QkSAEAAMX+f4QkKAEAAMX+f4QkCAEAAMX+f4Qk6AAAAMX+f4QkyAAAAMX+f4QkqAAAAMX+f4QkiAAAAMX+f0QkaMX+f0QkSMX+f0QkKMX+f0QkCEiBxIgCAABIg8QIMckx0jH2Mf9FMcBFMclFMdLF9EfJww=="
+        r#".base64 "uIgAAAA="
+jmp {vg_shake_squeeze_avx512}
 .p2align 6"#,
-        vg_keccak_f1600_avx512 = sym super::mldsa44::vg_keccak_f1600_avx512::vg_keccak_f1600_avx512,
+        vg_shake_squeeze_avx512 = sym vg_shake_squeeze_avx512,
     )
 }
 
-/// Absorbs data into a SHA3-224 computation: if the state `*state` represents a message whose length is `pos` modulo 144 (`VG.Spec.Sha3.Repr` with SHA3-224's rate, 144), it then represents that message followed by the `len` bytes at `data`. Returns the position after them, `(pos + len) % 144`. A computation starts from the all-zero state, at position 0.
-///
-/// Contract: `VG.Spec.Sha3.updateContract` with the rate 144. Constant time: only the pointers, `pos` and `len` may affect timing, not the state or the data.
-///
-/// It returns without secret residue: what it leaves in the registers, the flags and the stack below the caller's stack pointer is determined by what its caller left there and by public data (`Target.noResidue`).
-///
-/// # Safety
-///
-/// * `state` must be valid for reads and writes of 200 bytes.
-/// * `data` must be valid for reads of `len` bytes.
-/// * `pos` must be less than 144.
-/// * `state` must not overlap `data` (distinct Rust objects never do).
-/// * Neither `state` nor `data` may overlap the return address on the stack or the 656 bytes of stack below it, or wrap around the end of the address space (no Rust object does).
+/// Prototype: the shared body; the rate is in `eax`.
 #[unsafe(naked)]
-pub(crate) unsafe extern "sysv64" fn vg_sha3_224_update(state: *mut [u64; 25], pos: usize, data: *const u8, len: usize) -> usize {
+pub(crate) unsafe extern "sysv64" fn vg_sha3_absorb(state: *mut [u64; 25], pos: usize, data: *const u8, len: usize) -> usize {
     core::arch::naked_asm!(
-        r#".base64 "SIHsiAIAAEmJ4EmDwAhNicFJichIidFIifK+kAAAAEmJmQACAABJiakIAgAATYmhEAIAAE2JqRgCAABNibEgAgAATYm5KAIAAEiJ+0iJ9UmJ1EmJzU2Jxk2Jz02F9g=="
+        r#".base64 "SIHsiAIAAEmJ4EmDwAhNicFJichIidFIifKJxkmJmQACAABJiakIAgAATYmhEAIAAE2JqRgCAABNibEgAgAATYm5KAIAAEiJ+0iJ9UmJ1EmJzU2Jxk2Jz02F9g=="
 je 20f
 21:
 .base64 "TYniQbsHAAAATSHaTYnzSYPrCEnB6z9NCdpNhdI="
@@ -532,6 +457,29 @@ jne 21b
 .base64 "TIngSYufAAIAAEmLrwgCAABNi6cQAgAATYuvGAIAAE2LtyACAABNi78oAgAASIHEiAIAAGYP78BmD+/JZg/v0mYP79tmD+/kZg/v7WYP7/ZmD+//ZkUP78BmRQ/vyWZFD+/SZkUP79tmRQ/v5GZFD+/tZkUP7/ZmRQ/v/0Ux20iD7AhMiRwkSIHsiAIAAPMPf4QkeAIAAPMPf4QkaAIAAPMPf4QkWAIAAPMPf4QkSAIAAPMPf4QkOAIAAPMPf4QkKAIAAPMPf4QkGAIAAPMPf4QkCAIAAPMPf4Qk+AEAAPMPf4Qk6AEAAPMPf4Qk2AEAAPMPf4QkyAEAAPMPf4QkuAEAAPMPf4QkqAEAAPMPf4QkmAEAAPMPf4QkiAEAAPMPf4QkeAEAAPMPf4QkaAEAAPMPf4QkWAEAAPMPf4QkSAEAAPMPf4QkOAEAAPMPf4QkKAEAAPMPf4QkGAEAAPMPf4QkCAEAAPMPf4Qk+AAAAPMPf4Qk6AAAAPMPf4Qk2AAAAPMPf4QkyAAAAPMPf4QkuAAAAPMPf4QkqAAAAPMPf4QkmAAAAPMPf4QkiAAAAPMPf0QkePMPf0QkaPMPf0QkWPMPf0QkSPMPf0QkOPMPf0QkKPMPf0QkGPMPf0QkCEiBxIgCAABIg8QIMckx0jH2Mf9FMcBFMclFMdLD"
 .p2align 6"#,
         vg_keccak_f1600 = sym super::ed448::vg_keccak_f1600::vg_keccak_f1600,
+    )
+}
+
+/// Absorbs data into a SHA3-224 computation: if the state `*state` represents a message whose length is `pos` modulo 144 (`VG.Spec.Sha3.Repr` with SHA3-224's rate, 144), it then represents that message followed by the `len` bytes at `data`. Returns the position after them, `(pos + len) % 144`. A computation starts from the all-zero state, at position 0.
+///
+/// Contract: `VG.Spec.Sha3.updateContract` with the rate 144. Constant time: only the pointers, `pos` and `len` may affect timing, not the state or the data.
+///
+/// It returns without secret residue: what it leaves in the registers, the flags and the stack below the caller's stack pointer is determined by what its caller left there and by public data (`Target.noResidue`).
+///
+/// # Safety
+///
+/// * `state` must be valid for reads and writes of 200 bytes.
+/// * `data` must be valid for reads of `len` bytes.
+/// * `pos` must be less than 144.
+/// * `state` must not overlap `data` (distinct Rust objects never do).
+/// * Neither `state` nor `data` may overlap the return address on the stack or the 656 bytes of stack below it, or wrap around the end of the address space (no Rust object does).
+#[unsafe(naked)]
+pub(crate) unsafe extern "sysv64" fn vg_sha3_224_update(state: *mut [u64; 25], pos: usize, data: *const u8, len: usize) -> usize {
+    core::arch::naked_asm!(
+        r#".base64 "uJAAAAA="
+jmp {vg_sha3_absorb}
+.p2align 6"#,
+        vg_sha3_absorb = sym vg_sha3_absorb,
     )
 }
 
@@ -576,29 +524,10 @@ call {vg_keccak_pad_scratch}
 #[unsafe(naked)]
 pub(crate) unsafe extern "sysv64" fn vg_sha3_256_update(state: *mut [u64; 25], pos: usize, data: *const u8, len: usize) -> usize {
     core::arch::naked_asm!(
-        r#".base64 "SIHsiAIAAEmJ4EmDwAhNicFJichIidFIifK+iAAAAEmJmQACAABJiakIAgAATYmhEAIAAE2JqRgCAABNibEgAgAATYm5KAIAAEiJ+0iJ9UmJ1EmJzU2Jxk2Jz02F9g=="
-je 20f
-21:
-.base64 "TYniQbsHAAAATSHaTYnzSYPrCEnB6z9NCdpNhdI="
-je 22f
-.base64 "QQ+2RQBCD7YMI0gxyEKIBCNJg8UBSYPEAUmD7gFJOew="
-jmp 23f
-22:
-.base64 "SYtFAEozBCNKiQQjSYPFCEmDxAhJg+4ISTns"
-23:
-je 24f
-jmp 25f
-24:
-.base64 "RTHkSInfTIn+"
-call {vg_keccak_f1600}
-.base64 "SIn7SYn3"
-25:
-.base64 "TYX2"
-jne 21b
-20:
-.base64 "TIngSYufAAIAAEmLrwgCAABNi6cQAgAATYuvGAIAAE2LtyACAABNi78oAgAASIHEiAIAAGYP78BmD+/JZg/v0mYP79tmD+/kZg/v7WYP7/ZmD+//ZkUP78BmRQ/vyWZFD+/SZkUP79tmRQ/v5GZFD+/tZkUP7/ZmRQ/v/0Ux20iD7AhMiRwkSIHsiAIAAPMPf4QkeAIAAPMPf4QkaAIAAPMPf4QkWAIAAPMPf4QkSAIAAPMPf4QkOAIAAPMPf4QkKAIAAPMPf4QkGAIAAPMPf4QkCAIAAPMPf4Qk+AEAAPMPf4Qk6AEAAPMPf4Qk2AEAAPMPf4QkyAEAAPMPf4QkuAEAAPMPf4QkqAEAAPMPf4QkmAEAAPMPf4QkiAEAAPMPf4QkeAEAAPMPf4QkaAEAAPMPf4QkWAEAAPMPf4QkSAEAAPMPf4QkOAEAAPMPf4QkKAEAAPMPf4QkGAEAAPMPf4QkCAEAAPMPf4Qk+AAAAPMPf4Qk6AAAAPMPf4Qk2AAAAPMPf4QkyAAAAPMPf4QkuAAAAPMPf4QkqAAAAPMPf4QkmAAAAPMPf4QkiAAAAPMPf0QkePMPf0QkaPMPf0QkWPMPf0QkSPMPf0QkOPMPf0QkKPMPf0QkGPMPf0QkCEiBxIgCAABIg8QIMckx0jH2Mf9FMcBFMclFMdLD"
+        r#".base64 "uIgAAAA="
+jmp {vg_sha3_absorb}
 .p2align 6"#,
-        vg_keccak_f1600 = sym super::ed448::vg_keccak_f1600::vg_keccak_f1600,
+        vg_sha3_absorb = sym vg_sha3_absorb,
     )
 }
 
@@ -643,29 +572,10 @@ call {vg_keccak_pad_scratch}
 #[unsafe(naked)]
 pub(crate) unsafe extern "sysv64" fn vg_sha3_384_update(state: *mut [u64; 25], pos: usize, data: *const u8, len: usize) -> usize {
     core::arch::naked_asm!(
-        r#".base64 "SIHsiAIAAEmJ4EmDwAhNicFJichIidFIifK+aAAAAEmJmQACAABJiakIAgAATYmhEAIAAE2JqRgCAABNibEgAgAATYm5KAIAAEiJ+0iJ9UmJ1EmJzU2Jxk2Jz02F9g=="
-je 20f
-21:
-.base64 "TYniQbsHAAAATSHaTYnzSYPrCEnB6z9NCdpNhdI="
-je 22f
-.base64 "QQ+2RQBCD7YMI0gxyEKIBCNJg8UBSYPEAUmD7gFJOew="
-jmp 23f
-22:
-.base64 "SYtFAEozBCNKiQQjSYPFCEmDxAhJg+4ISTns"
-23:
-je 24f
-jmp 25f
-24:
-.base64 "RTHkSInfTIn+"
-call {vg_keccak_f1600}
-.base64 "SIn7SYn3"
-25:
-.base64 "TYX2"
-jne 21b
-20:
-.base64 "TIngSYufAAIAAEmLrwgCAABNi6cQAgAATYuvGAIAAE2LtyACAABNi78oAgAASIHEiAIAAGYP78BmD+/JZg/v0mYP79tmD+/kZg/v7WYP7/ZmD+//ZkUP78BmRQ/vyWZFD+/SZkUP79tmRQ/v5GZFD+/tZkUP7/ZmRQ/v/0Ux20iD7AhMiRwkSIHsiAIAAPMPf4QkeAIAAPMPf4QkaAIAAPMPf4QkWAIAAPMPf4QkSAIAAPMPf4QkOAIAAPMPf4QkKAIAAPMPf4QkGAIAAPMPf4QkCAIAAPMPf4Qk+AEAAPMPf4Qk6AEAAPMPf4Qk2AEAAPMPf4QkyAEAAPMPf4QkuAEAAPMPf4QkqAEAAPMPf4QkmAEAAPMPf4QkiAEAAPMPf4QkeAEAAPMPf4QkaAEAAPMPf4QkWAEAAPMPf4QkSAEAAPMPf4QkOAEAAPMPf4QkKAEAAPMPf4QkGAEAAPMPf4QkCAEAAPMPf4Qk+AAAAPMPf4Qk6AAAAPMPf4Qk2AAAAPMPf4QkyAAAAPMPf4QkuAAAAPMPf4QkqAAAAPMPf4QkmAAAAPMPf4QkiAAAAPMPf0QkePMPf0QkaPMPf0QkWPMPf0QkSPMPf0QkOPMPf0QkKPMPf0QkGPMPf0QkCEiBxIgCAABIg8QIMckx0jH2Mf9FMcBFMclFMdLD"
+        r#".base64 "uGgAAAA="
+jmp {vg_sha3_absorb}
 .p2align 6"#,
-        vg_keccak_f1600 = sym super::ed448::vg_keccak_f1600::vg_keccak_f1600,
+        vg_sha3_absorb = sym vg_sha3_absorb,
     )
 }
 
@@ -710,29 +620,10 @@ call {vg_keccak_pad_scratch}
 #[unsafe(naked)]
 pub(crate) unsafe extern "sysv64" fn vg_sha3_512_update(state: *mut [u64; 25], pos: usize, data: *const u8, len: usize) -> usize {
     core::arch::naked_asm!(
-        r#".base64 "SIHsiAIAAEmJ4EmDwAhNicFJichIidFIifK+SAAAAEmJmQACAABJiakIAgAATYmhEAIAAE2JqRgCAABNibEgAgAATYm5KAIAAEiJ+0iJ9UmJ1EmJzU2Jxk2Jz02F9g=="
-je 20f
-21:
-.base64 "TYniQbsHAAAATSHaTYnzSYPrCEnB6z9NCdpNhdI="
-je 22f
-.base64 "QQ+2RQBCD7YMI0gxyEKIBCNJg8UBSYPEAUmD7gFJOew="
-jmp 23f
-22:
-.base64 "SYtFAEozBCNKiQQjSYPFCEmDxAhJg+4ISTns"
-23:
-je 24f
-jmp 25f
-24:
-.base64 "RTHkSInfTIn+"
-call {vg_keccak_f1600}
-.base64 "SIn7SYn3"
-25:
-.base64 "TYX2"
-jne 21b
-20:
-.base64 "TIngSYufAAIAAEmLrwgCAABNi6cQAgAATYuvGAIAAE2LtyACAABNi78oAgAASIHEiAIAAGYP78BmD+/JZg/v0mYP79tmD+/kZg/v7WYP7/ZmD+//ZkUP78BmRQ/vyWZFD+/SZkUP79tmRQ/v5GZFD+/tZkUP7/ZmRQ/v/0Ux20iD7AhMiRwkSIHsiAIAAPMPf4QkeAIAAPMPf4QkaAIAAPMPf4QkWAIAAPMPf4QkSAIAAPMPf4QkOAIAAPMPf4QkKAIAAPMPf4QkGAIAAPMPf4QkCAIAAPMPf4Qk+AEAAPMPf4Qk6AEAAPMPf4Qk2AEAAPMPf4QkyAEAAPMPf4QkuAEAAPMPf4QkqAEAAPMPf4QkmAEAAPMPf4QkiAEAAPMPf4QkeAEAAPMPf4QkaAEAAPMPf4QkWAEAAPMPf4QkSAEAAPMPf4QkOAEAAPMPf4QkKAEAAPMPf4QkGAEAAPMPf4QkCAEAAPMPf4Qk+AAAAPMPf4Qk6AAAAPMPf4Qk2AAAAPMPf4QkyAAAAPMPf4QkuAAAAPMPf4QkqAAAAPMPf4QkmAAAAPMPf4QkiAAAAPMPf0QkePMPf0QkaPMPf0QkWPMPf0QkSPMPf0QkOPMPf0QkKPMPf0QkGPMPf0QkCEiBxIgCAABIg8QIMckx0jH2Mf9FMcBFMclFMdLD"
+        r#".base64 "uEgAAAA="
+jmp {vg_sha3_absorb}
 .p2align 6"#,
-        vg_keccak_f1600 = sym super::ed448::vg_keccak_f1600::vg_keccak_f1600,
+        vg_sha3_absorb = sym vg_sha3_absorb,
     )
 }
 
@@ -777,27 +668,20 @@ call {vg_keccak_pad_scratch}
 #[unsafe(naked)]
 pub(crate) unsafe extern "sysv64" fn vg_shake128_update(state: *mut [u64; 25], pos: usize, data: *const u8, len: usize) -> usize {
     core::arch::naked_asm!(
-        r#".base64 "SIHsiAIAAEmJ4EmDwAhNicFJichIidFIifK+qAAAAEmJmQACAABJiakIAgAATYmhEAIAAE2JqRgCAABNibEgAgAATYm5KAIAAEiJ+0iJ9UmJ1EmJzU2Jxk2Jz02F9g=="
-je 20f
-21:
-.base64 "TYniQbsHAAAATSHaTYnzSYPrCEnB6z9NCdpNhdI="
-je 22f
-.base64 "QQ+2RQBCD7YMI0gxyEKIBCNJg8UBSYPEAUmD7gFJOew="
-jmp 23f
-22:
-.base64 "SYtFAEozBCNKiQQjSYPFCEmDxAhJg+4ISTns"
-23:
-je 24f
-jmp 25f
-24:
-.base64 "RTHkSInfTIn+"
+        r#".base64 "uKgAAAA="
+jmp {vg_sha3_absorb}
+.p2align 6"#,
+        vg_sha3_absorb = sym vg_sha3_absorb,
+    )
+}
+
+/// Prototype: the shared body; the rate is in `eax`.
+#[unsafe(naked)]
+pub(crate) unsafe extern "sysv64" fn vg_shake_finalize(state: *mut [u64; 25], pos: usize) {
+    core::arch::naked_asm!(
+        r#".base64 "SIHsiAIAAEiJ4kiDwghJidBIifKJxrkfAAAAD7YEF0gxyIgEFw+2RDf/SDWAAAAAiEQ3/0yJxg=="
 call {vg_keccak_f1600}
-.base64 "SIn7SYn3"
-25:
-.base64 "TYX2"
-jne 21b
-20:
-.base64 "TIngSYufAAIAAEmLrwgCAABNi6cQAgAATYuvGAIAAE2LtyACAABNi78oAgAASIHEiAIAAGYP78BmD+/JZg/v0mYP79tmD+/kZg/v7WYP7/ZmD+//ZkUP78BmRQ/vyWZFD+/SZkUP79tmRQ/v5GZFD+/tZkUP7/ZmRQ/v/0Ux20iD7AhMiRwkSIHsiAIAAPMPf4QkeAIAAPMPf4QkaAIAAPMPf4QkWAIAAPMPf4QkSAIAAPMPf4QkOAIAAPMPf4QkKAIAAPMPf4QkGAIAAPMPf4QkCAIAAPMPf4Qk+AEAAPMPf4Qk6AEAAPMPf4Qk2AEAAPMPf4QkyAEAAPMPf4QkuAEAAPMPf4QkqAEAAPMPf4QkmAEAAPMPf4QkiAEAAPMPf4QkeAEAAPMPf4QkaAEAAPMPf4QkWAEAAPMPf4QkSAEAAPMPf4QkOAEAAPMPf4QkKAEAAPMPf4QkGAEAAPMPf4QkCAEAAPMPf4Qk+AAAAPMPf4Qk6AAAAPMPf4Qk2AAAAPMPf4QkyAAAAPMPf4QkuAAAAPMPf4QkqAAAAPMPf4QkmAAAAPMPf4QkiAAAAPMPf0QkePMPf0QkaPMPf0QkWPMPf0QkSPMPf0QkOPMPf0QkKPMPf0QkGPMPf0QkCEiBxIgCAABIg8QIMckx0jH2Mf9FMcBFMclFMdLD"
+.base64 "SIHEiAIAAGYP78BmD+/JZg/v0mYP79tmD+/kZg/v7WYP7/ZmD+//ZkUP78BmRQ/vyWZFD+/SZkUP79tmRQ/v5GZFD+/tZkUP7/ZmRQ/v/0Ux20iD7AhMiRwkSIHsiAIAAPMPf4QkeAIAAPMPf4QkaAIAAPMPf4QkWAIAAPMPf4QkSAIAAPMPf4QkOAIAAPMPf4QkKAIAAPMPf4QkGAIAAPMPf4QkCAIAAPMPf4Qk+AEAAPMPf4Qk6AEAAPMPf4Qk2AEAAPMPf4QkyAEAAPMPf4QkyAAAAPMPf4QkuAAAAPMPf4QkqAAAAPMPf4QkmAAAAPMPf4QkiAAAAPMPf0QkePMPf0QkaPMPf0QkWPMPf0QkSPMPf0QkOPMPf0QkKPMPf0QkGPMPf0QkCEiBxIgCAABIg8QIMcAxyTHSMfYx/0UxwEUxyUUx0sM="
 .p2align 6"#,
         vg_keccak_f1600 = sym super::ed448::vg_keccak_f1600::vg_keccak_f1600,
     )
@@ -817,9 +701,38 @@ jne 21b
 #[unsafe(naked)]
 pub(crate) unsafe extern "sysv64" fn vg_shake128_finalize(state: *mut [u64; 25], pos: usize) {
     core::arch::naked_asm!(
-        r#".base64 "SIHsiAIAAEiJ4kiDwghJidBIifK+qAAAALkfAAAAD7YEF0gxyIgEFw+2RDf/SDWAAAAAiEQ3/0yJxg=="
+        r#".base64 "uKgAAAA="
+jmp {vg_shake_finalize}
+.p2align 6"#,
+        vg_shake_finalize = sym vg_shake_finalize,
+    )
+}
+
+/// Prototype: the shared body; the rate is in `eax`.
+#[unsafe(naked)]
+pub(crate) unsafe extern "sysv64" fn vg_shake_squeeze(state: *mut [u64; 25], pos: usize, out: *mut u8, outlen: usize) -> usize {
+    core::arch::naked_asm!(
+        r#".base64 "SIHsiAIAAEmJ4EmDwAhNicFJichIidFIifKJxkmJmQACAABJiakIAgAATYmhEAIAAE2JqRgCAABNibEgAgAATYm5KAIAAEiJ+0iJ9UmJ1EmJzU2Jxk2Jz02F9g=="
+je 20f
+21:
+.base64 "STns"
+je 22f
+jmp 23f
+22:
+.base64 "RTHkSInfTIn+"
 call {vg_keccak_f1600}
-.base64 "SIHEiAIAAGYP78BmD+/JZg/v0mYP79tmD+/kZg/v7WYP7/ZmD+//ZkUP78BmRQ/vyWZFD+/SZkUP79tmRQ/v5GZFD+/tZkUP7/ZmRQ/v/0Ux20iD7AhMiRwkSIHsiAIAAPMPf4QkeAIAAPMPf4QkaAIAAPMPf4QkWAIAAPMPf4QkSAIAAPMPf4QkOAIAAPMPf4QkKAIAAPMPf4QkGAIAAPMPf4QkCAIAAPMPf4Qk+AEAAPMPf4Qk6AEAAPMPf4Qk2AEAAPMPf4QkyAEAAPMPf4QkyAAAAPMPf4QkuAAAAPMPf4QkqAAAAPMPf4QkmAAAAPMPf4QkiAAAAPMPf0QkePMPf0QkaPMPf0QkWPMPf0QkSPMPf0QkOPMPf0QkKPMPf0QkGPMPf0QkCEiBxIgCAABIg8QIMcAxyTHSMfYx/0UxwEUxyUUx0sM="
+.base64 "SIn7SYn3"
+23:
+.base64 "TYniQbsHAAAATSHaTYnzSYPrCEnB6z9NCdpNhdI="
+je 24f
+.base64 "Qg+2BCNBiEUASYPFAUmDxAFJg+4B"
+jmp 25f
+24:
+.base64 "SosEI0mJRQBJg8UISYPECEmD7gg="
+25:
+jne 21b
+20:
+.base64 "TIngSYufAAIAAEmLrwgCAABNi6cQAgAATYuvGAIAAE2LtyACAABNi78oAgAASIHEiAIAAGYP78BmD+/JZg/v0mYP79tmD+/kZg/v7WYP7/ZmD+//ZkUP78BmRQ/vyWZFD+/SZkUP79tmRQ/v5GZFD+/tZkUP7/ZmRQ/v/0Ux20iD7AhMiRwkSIHsiAIAAPMPf4QkeAIAAPMPf4QkaAIAAPMPf4QkWAIAAPMPf4QkSAIAAPMPf4QkOAIAAPMPf4QkKAIAAPMPf4QkGAIAAPMPf4QkCAIAAPMPf4Qk+AEAAPMPf4Qk6AEAAPMPf4Qk2AEAAPMPf4QkyAEAAPMPf4QkuAEAAPMPf4QkqAEAAPMPf4QkmAEAAPMPf4QkiAEAAPMPf4QkeAEAAPMPf4QkaAEAAPMPf4QkWAEAAPMPf4QkSAEAAPMPf4QkOAEAAPMPf4QkKAEAAPMPf4QkGAEAAPMPf4QkCAEAAPMPf4Qk+AAAAPMPf4Qk6AAAAPMPf4Qk2AAAAPMPf4QkyAAAAPMPf4QkuAAAAPMPf4QkqAAAAPMPf4QkmAAAAPMPf4QkiAAAAPMPf0QkePMPf0QkaPMPf0QkWPMPf0QkSPMPf0QkOPMPf0QkKPMPf0QkGPMPf0QkCEiBxIgCAABIg8QIMckx0jH2Mf9FMcBFMclFMdLD"
 .p2align 6"#,
         vg_keccak_f1600 = sym super::ed448::vg_keccak_f1600::vg_keccak_f1600,
     )
@@ -841,29 +754,10 @@ call {vg_keccak_f1600}
 #[unsafe(naked)]
 pub(crate) unsafe extern "sysv64" fn vg_shake128_squeeze(state: *mut [u64; 25], pos: usize, out: *mut u8, outlen: usize) -> usize {
     core::arch::naked_asm!(
-        r#".base64 "SIHsiAIAAEmJ4EmDwAhNicFJichIidFIifK+qAAAAEmJmQACAABJiakIAgAATYmhEAIAAE2JqRgCAABNibEgAgAATYm5KAIAAEiJ+0iJ9UmJ1EmJzU2Jxk2Jz02F9g=="
-je 20f
-21:
-.base64 "STns"
-je 22f
-jmp 23f
-22:
-.base64 "RTHkSInfTIn+"
-call {vg_keccak_f1600}
-.base64 "SIn7SYn3"
-23:
-.base64 "TYniQbsHAAAATSHaTYnzSYPrCEnB6z9NCdpNhdI="
-je 24f
-.base64 "Qg+2BCNBiEUASYPFAUmDxAFJg+4B"
-jmp 25f
-24:
-.base64 "SosEI0mJRQBJg8UISYPECEmD7gg="
-25:
-jne 21b
-20:
-.base64 "TIngSYufAAIAAEmLrwgCAABNi6cQAgAATYuvGAIAAE2LtyACAABNi78oAgAASIHEiAIAAGYP78BmD+/JZg/v0mYP79tmD+/kZg/v7WYP7/ZmD+//ZkUP78BmRQ/vyWZFD+/SZkUP79tmRQ/v5GZFD+/tZkUP7/ZmRQ/v/0Ux20iD7AhMiRwkSIHsiAIAAPMPf4QkeAIAAPMPf4QkaAIAAPMPf4QkWAIAAPMPf4QkSAIAAPMPf4QkOAIAAPMPf4QkKAIAAPMPf4QkGAIAAPMPf4QkCAIAAPMPf4Qk+AEAAPMPf4Qk6AEAAPMPf4Qk2AEAAPMPf4QkyAEAAPMPf4QkuAEAAPMPf4QkqAEAAPMPf4QkmAEAAPMPf4QkiAEAAPMPf4QkeAEAAPMPf4QkaAEAAPMPf4QkWAEAAPMPf4QkSAEAAPMPf4QkOAEAAPMPf4QkKAEAAPMPf4QkGAEAAPMPf4QkCAEAAPMPf4Qk+AAAAPMPf4Qk6AAAAPMPf4Qk2AAAAPMPf4QkyAAAAPMPf4QkuAAAAPMPf4QkqAAAAPMPf4QkmAAAAPMPf4QkiAAAAPMPf0QkePMPf0QkaPMPf0QkWPMPf0QkSPMPf0QkOPMPf0QkKPMPf0QkGPMPf0QkCEiBxIgCAABIg8QIMckx0jH2Mf9FMcBFMclFMdLD"
+        r#".base64 "uKgAAAA="
+jmp {vg_shake_squeeze}
 .p2align 6"#,
-        vg_keccak_f1600 = sym super::ed448::vg_keccak_f1600::vg_keccak_f1600,
+        vg_shake_squeeze = sym vg_shake_squeeze,
     )
 }
 
@@ -881,11 +775,10 @@ jne 21b
 #[unsafe(naked)]
 pub(crate) unsafe extern "sysv64" fn vg_shake256_finalize(state: *mut [u64; 25], pos: usize) {
     core::arch::naked_asm!(
-        r#".base64 "SIHsiAIAAEiJ4kiDwghJidBIifK+iAAAALkfAAAAD7YEF0gxyIgEFw+2RDf/SDWAAAAAiEQ3/0yJxg=="
-call {vg_keccak_f1600}
-.base64 "SIHEiAIAAGYP78BmD+/JZg/v0mYP79tmD+/kZg/v7WYP7/ZmD+//ZkUP78BmRQ/vyWZFD+/SZkUP79tmRQ/v5GZFD+/tZkUP7/ZmRQ/v/0Ux20iD7AhMiRwkSIHsiAIAAPMPf4QkeAIAAPMPf4QkaAIAAPMPf4QkWAIAAPMPf4QkSAIAAPMPf4QkOAIAAPMPf4QkKAIAAPMPf4QkGAIAAPMPf4QkCAIAAPMPf4Qk+AEAAPMPf4Qk6AEAAPMPf4Qk2AEAAPMPf4QkyAEAAPMPf4QkyAAAAPMPf4QkuAAAAPMPf4QkqAAAAPMPf4QkmAAAAPMPf4QkiAAAAPMPf0QkePMPf0QkaPMPf0QkWPMPf0QkSPMPf0QkOPMPf0QkKPMPf0QkGPMPf0QkCEiBxIgCAABIg8QIMcAxyTHSMfYx/0UxwEUxyUUx0sM="
+        r#".base64 "uIgAAAA="
+jmp {vg_shake_finalize}
 .p2align 6"#,
-        vg_keccak_f1600 = sym super::ed448::vg_keccak_f1600::vg_keccak_f1600,
+        vg_shake_finalize = sym vg_shake_finalize,
     )
 }
 
@@ -905,28 +798,9 @@ call {vg_keccak_f1600}
 #[unsafe(naked)]
 pub(crate) unsafe extern "sysv64" fn vg_shake256_squeeze(state: *mut [u64; 25], pos: usize, out: *mut u8, outlen: usize) -> usize {
     core::arch::naked_asm!(
-        r#".base64 "SIHsiAIAAEmJ4EmDwAhNicFJichIidFIifK+iAAAAEmJmQACAABJiakIAgAATYmhEAIAAE2JqRgCAABNibEgAgAATYm5KAIAAEiJ+0iJ9UmJ1EmJzU2Jxk2Jz02F9g=="
-je 20f
-21:
-.base64 "STns"
-je 22f
-jmp 23f
-22:
-.base64 "RTHkSInfTIn+"
-call {vg_keccak_f1600}
-.base64 "SIn7SYn3"
-23:
-.base64 "TYniQbsHAAAATSHaTYnzSYPrCEnB6z9NCdpNhdI="
-je 24f
-.base64 "Qg+2BCNBiEUASYPFAUmDxAFJg+4B"
-jmp 25f
-24:
-.base64 "SosEI0mJRQBJg8UISYPECEmD7gg="
-25:
-jne 21b
-20:
-.base64 "TIngSYufAAIAAEmLrwgCAABNi6cQAgAATYuvGAIAAE2LtyACAABNi78oAgAASIHEiAIAAGYP78BmD+/JZg/v0mYP79tmD+/kZg/v7WYP7/ZmD+//ZkUP78BmRQ/vyWZFD+/SZkUP79tmRQ/v5GZFD+/tZkUP7/ZmRQ/v/0Ux20iD7AhMiRwkSIHsiAIAAPMPf4QkeAIAAPMPf4QkaAIAAPMPf4QkWAIAAPMPf4QkSAIAAPMPf4QkOAIAAPMPf4QkKAIAAPMPf4QkGAIAAPMPf4QkCAIAAPMPf4Qk+AEAAPMPf4Qk6AEAAPMPf4Qk2AEAAPMPf4QkyAEAAPMPf4QkuAEAAPMPf4QkqAEAAPMPf4QkmAEAAPMPf4QkiAEAAPMPf4QkeAEAAPMPf4QkaAEAAPMPf4QkWAEAAPMPf4QkSAEAAPMPf4QkOAEAAPMPf4QkKAEAAPMPf4QkGAEAAPMPf4QkCAEAAPMPf4Qk+AAAAPMPf4Qk6AAAAPMPf4Qk2AAAAPMPf4QkyAAAAPMPf4QkuAAAAPMPf4QkqAAAAPMPf4QkmAAAAPMPf4QkiAAAAPMPf0QkePMPf0QkaPMPf0QkWPMPf0QkSPMPf0QkOPMPf0QkKPMPf0QkGPMPf0QkCEiBxIgCAABIg8QIMckx0jH2Mf9FMcBFMclFMdLD"
+        r#".base64 "uIgAAAA="
+jmp {vg_shake_squeeze}
 .p2align 6"#,
-        vg_keccak_f1600 = sym super::ed448::vg_keccak_f1600::vg_keccak_f1600,
+        vg_shake_squeeze = sym vg_shake_squeeze,
     )
 }
