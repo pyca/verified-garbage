@@ -351,11 +351,12 @@ theorem shAt_D_E (c : Cfg) : shAt c (some D) E = 0 := rfl
 working space at `base`, the argument `A.sc`: `edi = base`, `ebx`, `esi`,
 `edi` and `ebp` in `[0, 16)`, `k`, `d` and the hash in their slots (the slot
 `A.hs` shifted, `shAt`), the constants in theirs, and the flag all ones; only
-`eax`, `ebx`, `edx` and `edi` and the working space changed. -/
+`eax`, `ebx`, `edx` and `edi`, the working space and the 4 bytes below
+`esp` (the return address of the constants' call, `setupP`) changed. -/
 structure SetupPost (c : Cfg) (A : Args) (s₀ : State) (base : Addr) (s : State) : Prop where
   scr : Scr s base size c.dep
   keep : Keeps [.eax, .ebx, .edx, .edi] s₀ s
-  unch : Unch base [(0, size)] s₀.mem s.mem
+  ws : Frame [⟨base, size⟩, below (s₀.gpr .esp) 4] s₀.mem s.mem
   saved : ∀ rd ∈ Cfg.saved, s.mem.readW (off base rd.2) 32 = s₀.gpr rd.1
   k : sv c base s K = ofBytes (Spec.Ecdsa.bytesAt s₀.mem (ptr s₀ A.k) c.C.len) >>> shAt c A.hs K
   d : sv c base s D = ofBytes (Spec.Ecdsa.bytesAt s₀.mem (ptr s₀ A.d) c.C.len) >>> shAt c A.hs D

@@ -570,6 +570,14 @@ def setupConsts : List Instr :=
   c.consts.flatMap (fun (i, x) => setConst c.n (c.sl i) x) ++
   ([.mov .eax (.imm (BitVec.allOnes 32)), .store (sc (c.sl FLAG)) .eax] : List Instr)
 
+/-- `setupConsts` as the function `vg_<curve>_consts`, which the functions
+of the curve that do not call `vg_<curve>_setup` share: it takes no
+argument, and keeps the working space in `edi`. -/
+def constsCall : Prog isa := .call s!"vg_{c.SP.curve}_consts" (.block c.setupConsts)
+
+/-- `setupWith`, its constants a call of `vg_<curve>_consts`. -/
+def setupP (A : Args) : Prog isa := .seq (.block (c.setupLoads A)) c.constsCall
+
 /-- `vg_<curve>_setup`'s body: `setupConsts`, then the tables of the bits of
 `k`, and of `p - 2` and `n - 2` where the curve reads them (`readsP`,
 `readsN`), on the working space at `edi`. -/
@@ -644,10 +652,11 @@ def scalar : Prog isa :=
 /-- The setup and the tables of bits that the functions of the arguments `A`
 read (`Args.t₀`, `tab₁`, `tab₂`): inline, or, where the curve calls them
 (`calls`), `setupLoads` and a call of `vg_<curve>_setup` (`setupBody`),
-which every function of the curve shares. -/
+which every function of the curve shares; otherwise the constants are a
+call of `vg_<curve>_consts` (`setupP`). -/
 def prepareWith (A : Args) : Prog isa :=
   if c.calls then .seq (.block (c.setupLoads A)) (.call s!"vg_{c.SP.curve}_setup" c.setupBody) else
-  .seq (.block (c.setupWith A)) <|
+  .seq (c.setupP A) <|
   .seq (optBits A.t₀ (c.sl K) (bitsAt c.n 0) (8 * c.n)) <|
   .seq (optBits (c.tab₁ A) (c.sl EXPP) (bitsAt c.n 1) (8 * c.n)) <|
   .seq (optBits (c.tab₂ A) (c.sl EXPN) (bitsAt c.n 2) (8 * c.n)) (.block [])

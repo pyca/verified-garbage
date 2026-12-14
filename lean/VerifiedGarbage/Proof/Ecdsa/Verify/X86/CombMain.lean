@@ -111,7 +111,7 @@ theorem verify_ok (hc : CfgOk c) (hC : Law c.C) (hcomb : c.comb = none)
     (hnp : ¬(c.C.n < c.C.p ∧ c.C.p ≤ 2 * c.C.n))
     (hu0 : stackUse (Impl.Weierstrass.X86.Mont.mulFn c.SP.k c.SP.m) = 0)
     (hsp : SpOk (Impl.Ecdsa.Verify.X86.Cfg.verify c) c.stk)
-    {s₀ : State} (hp : VPre c s₀) (hks : KeyStk c s₀ := by intro h; exact absurd h (by decide)) :
+    {s₀ : State} (hp : VPre c s₀) (hks : KeyStk c s₀) :
     WP isa (Impl.Ecdsa.Verify.X86.Cfg.verify c) s₀ fun s' => VKeep c s₀ s' ∧ VPost c s₀ s' := by
   have hpR := unitMod_pow_two hc.p_odd (64 * c.n)
   have H := VSp.of hsp

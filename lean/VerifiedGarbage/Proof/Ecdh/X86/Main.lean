@@ -406,8 +406,7 @@ the callee-saved registers. -/
 theorem exchange_ok (hc : CfgOk c) (hC : Law c.C)
     (hsp : SpOk (Impl.Ecdh.X86.Cfg.exchange c) (24 + c.dep))
     {s₀ : State} (hp : EPre c s₀)
-    (hpk : c.calls = true → Region.Disjoint ⟨ptr s₀ 2, 1 + 2 * c.C.len⟩ (below (s₀.gpr .esp) 4) := by
-      intro h; exact absurd h (by decide)) :
+    (hpk : Region.Disjoint ⟨ptr s₀ 2, 1 + 2 * c.C.len⟩ (below (s₀.gpr .esp) 4)) :
     WP isa (Impl.Ecdh.X86.Cfg.exchange c) s₀ fun s' => EKeep c s₀ s' ∧ EPost c s₀ s' := by
   obtain H := ESp.of hsp
   have h0 := hc.n0
@@ -422,18 +421,14 @@ theorem exchange_ok (hc : CfgOk c) (hC : Law c.C)
   refine prep_ok hc hp.setup hp.stk_wr (H.prep.le (Cfg.stk_ge24d c)) fun s₂ S₂ => ?_
   have hn := S₂.scr.nowrap
   obtain W₂ : Frame (⟨ptr s₀ 3, size⟩ :: c.retR s₀) s₀.mem s₂.mem := S₂.ws
-  obtain hrA : ∀ r ∈ c.retR s₀, r = below (s₀.gpr .esp) 4 ∧ c.calls = true := fun r hr => by
-    unfold Cfg.retR at hr
-    split at hr
-    · exact ⟨List.mem_singleton.mp hr, by assumption⟩
-    · exact absurd hr List.not_mem_nil
+  obtain hrA : ∀ r ∈ c.retR s₀, r = below (s₀.gpr .esp) 4 := fun r hr => List.mem_singleton.mp hr
   obtain hq : ∀ t : State, t.gpr .esp = s₂.gpr .esp → t.rd ++ t.wr = s₂.rd ++ s₂.wr →
       Outside (ptr s₀ 3) 0 size s₂.mem t.mem → readSrc t (.mem (Cfg.argOp 2)) = some (arg s₀ 2) :=
     fun t he hrw ho => argLoad_frame (i := 2) ⟨_, by rw [hp.rd]; simp, arg_containsN h4 (by decide)⟩
       (fun r hr => by
         rcases List.mem_cons.mp hr with rfl | hr
         · exact hp.args_sc.sub_left (arg_subN h4 (by decide))
-        · rw [(hrA r hr).1]
+        · rw [hrA r hr]
           exact arg_below4 (by have := hp.sp_fit; omega_arith)
             (by have := hp.sp_lo; have := Cfg.stk_ge24 c; omega_arith))
       (he.trans S₂.esp) (hrw.trans (by rw [S₂.rd, S₂.wr])) (W₂.trans (frame_of_outside ho List.mem_cons_self))
@@ -441,7 +436,7 @@ theorem exchange_ok (hc : CfgOk c) (hC : Law c.C)
     fun r hr => by
       rcases List.mem_cons.mp hr with rfl | hr
       · exact hp.peer_sc
-      · rw [(hrA r hr).1]; exact hpk (hrA r hr).2
+      · rw [hrA r hr]; exact hpk
   obtain hq0 : s₂.mem (ptr s₀ 2) = s₀.mem (ptr s₀ 2) := by
     have := W₂.bytes hpd (show 1 + 2 * c.C.len ≤ 2 ^ 64 by omega_arith) (i := 0)
       (show 0 < 1 + 2 * c.C.len by omega_arith)

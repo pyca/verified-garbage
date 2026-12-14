@@ -331,11 +331,11 @@ theorem VCombPre.sp4 {s : State} (hp : VCombPre c s) : 4 ≤ (s.gpr .esp).toNat 
 
 /-- `VCombPre`'s key and signature apart from the stack, after the table's address. -/
 theorem VCombPre.keyStk {s t : State} {name : String} (hp : VCombPre c s) (h : SymAddrPost name s t) :
-    KeyStk c t := fun _ => by
+    KeyStk c t := by
   have he := h.gpr .esp (by decide)
   have h0 := h.arg (j := 0) hp.sp4 (by have := hp.sp_fit; omega_arith)
   have h2 := h.arg (j := 2) hp.sp4 (by have := hp.sp_fit; omega_arith)
-  simp only [ptr, he, h0, h2]
+  simp only [KeyStk, ptr, he, h0, h2]
   exact ⟨hp.pk_stack, hp.sig_stack⟩
 
 theorem VPre.symAddr {s t : State} {extra : List Region} {name : String}
