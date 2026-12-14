@@ -24,12 +24,12 @@ pub const VG_AES_OCB_INIT_VAES_FEATURES: verified_garbage_cpu::Features = verifi
 pub(crate) unsafe extern "sysv64" fn vg_aes_ocb_init_vaes(key: *const u8, key_len: usize, ctx: *mut [u64; 32]) {
     core::arch::naked_asm!(
         r#".base64 "SIPsIEiJ4UiDwQhIiRlIiWkITIlhEEiJ00iJ9UjB7QJIg8UGSYnMSIHBAAIAAA=="
-call {vg_aes_expand_key_scratch_aesni}
+call {vg_aes_expand_key_aesni}
 .base64 "SDHASImD8AAAAEiJg/gAAABIid9Iie5IidpIgcLwAAAASMfBAQAAAE2J4EmBwAACAAA="
 call {vg_aes_encrypt_blocks_vaes}
 .base64 "SYscJEmLbCQITYtkJBBIg8QgxfnvwMXx78nF6e/SxeHv28XZ7+TF0e/txcnv9sXB7//EQTnvwMRBMe/JxEEp79LEQSHv28RBGe/kxEER7+3EQQnv9sRBAe//RTHbSIPsCEyJHCRIg+wgxf5/BCRIg8QgSIPECDHAMckx0jH2Mf9FMcBFMclFMdLD"
 .p2align 6"#,
-        vg_aes_expand_key_scratch_aesni = sym super::aes::vg_aes_expand_key_scratch_aesni::vg_aes_expand_key_scratch_aesni,
+        vg_aes_expand_key_aesni = sym super::aes::vg_aes_expand_key_aesni,
         vg_aes_encrypt_blocks_vaes = sym super::aes::vg_aes_encrypt_blocks_vaes::vg_aes_encrypt_blocks_vaes,
     )
 }
@@ -55,12 +55,12 @@ pub const VG_AES_OCB_INIT_AESNI_FEATURES: verified_garbage_cpu::Features = verif
 pub(crate) unsafe extern "sysv64" fn vg_aes_ocb_init_aesni(key: *const u8, key_len: usize, ctx: *mut [u64; 32]) {
     core::arch::naked_asm!(
         r#".base64 "SIPsIEiJ4UiDwQhIiRlIiWkITIlhEEiJ00iJ9UjB7QJIg8UGSYnMSIHBAAIAAA=="
-call {vg_aes_expand_key_scratch_aesni}
+call {vg_aes_expand_key_aesni}
 .base64 "SDHASImD8AAAAEiJg/gAAABIid9Iie5IidpIgcLwAAAASMfBAQAAAE2J4EmBwAACAAA="
 call {vg_aes_encrypt_blocks_aesni}
 .base64 "SYscJEmLbCQITYtkJBBIg8QgZg/vwGYP78lmD+/SZg/v22YP7+RmD+/tZg/v9mYP7/9mRQ/vwGZFD+/JZkUP79JmRQ/v22ZFD+/kZkUP7+1mRQ/v9mZFD+//RTHbSIPsCEyJHCRIg+wg8w9/RCQQ8w9/BCRIg8QgSIPECDHAMckx0jH2Mf9FMcBFMclFMdLD"
 .p2align 6"#,
-        vg_aes_expand_key_scratch_aesni = sym super::aes::vg_aes_expand_key_scratch_aesni::vg_aes_expand_key_scratch_aesni,
+        vg_aes_expand_key_aesni = sym super::aes::vg_aes_expand_key_aesni,
         vg_aes_encrypt_blocks_aesni = sym super::aes::vg_aes_encrypt_blocks_aesni::vg_aes_encrypt_blocks_aesni,
     )
 }

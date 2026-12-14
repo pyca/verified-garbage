@@ -634,7 +634,7 @@ call {vg_ghash}
 .base64 "SYtHWEgPyEmLV1BID8pJi4/QAAAASDMBRItBCEwxwkm4/////////39MIcJmSA9uwGZID27KZg9swfNBD39HYA=="
 25:
 .base64 "TIn/SIPHIEmLt8gAAABIg+4GSAH2SAH2TIn6SIHC+AAAAEyJ+UiBwegGAAA="
-call {vg_aes_expand_key_scratch_aesni}
+call {vg_aes_expand_key_aesni}
 .base64 "80EPb0dg80EPf0dwZg/vwPNBD38HTIn/SIHH+AAAAEmLt8gAAABMifpIg8JwQbgBAAAATYn5SYHB6AYAAEyJ+UiDwQA="
 call {vg_aes_ctr32_aesni}
 .base64 "SYsHSYtXCEi5AAAAAAAAAIBICcpmSA9uwGZID27KZg9swfNBD39HYE2Lp+gAAABJi6/wAAAASInrSMHrBEiD5Q9Ihds="
@@ -842,7 +842,7 @@ call {vg_ghash}
 .base64 "SYtHWEgPyEmLV1BID8pJi4/QAAAASDMBRItBCEwxwkm4/////////39MIcJmSA9uwGZID27KZg9swfNBD39HYA=="
 239:
 .base64 "TIn/SIPHIEmLt8gAAABIg+4GSAH2SAH2TIn6SIHC+AAAAEyJ+UiBwegGAAA="
-call {vg_aes_expand_key_scratch_aesni}
+call {vg_aes_expand_key_aesni}
 .base64 "80EPb0dg80EPf0dwZg/vwPNBD38HTIn/SIHH+AAAAEmLt8gAAABMifpIg8JwQbgBAAAATYn5SYHB6AYAAEyJ+UiDwQA="
 call {vg_aes_ctr32_aesni}
 .base64 "SYsHSYtXCEi5AAAAAAAAAIBICcpmSA9uwGZID27KZg9swfNBD39HYE2Lp+gAAABJi6/wAAAASInrSMHrBEiD5Q9Ihds="
@@ -894,7 +894,7 @@ jmp 21b
 .p2align 6"#,
         vg_aes_encrypt_blocks_aesni = sym super::aes::vg_aes_encrypt_blocks_aesni::vg_aes_encrypt_blocks_aesni,
         vg_ghash = sym super::aes_gcm_siv::vg_ghash::vg_ghash,
-        vg_aes_expand_key_scratch_aesni = sym super::aes::vg_aes_expand_key_scratch_aesni::vg_aes_expand_key_scratch_aesni,
+        vg_aes_expand_key_aesni = sym super::aes::vg_aes_expand_key_aesni,
         vg_aes_ctr32_aesni = sym super::aes::vg_aes_ctr32_aesni::vg_aes_ctr32_aesni,
         VG_GCM_CONSTS = sym super::consts::VG_GCM_CONSTS,
     )
@@ -938,7 +938,7 @@ call {vg_aes_encrypt_blocks_aesni}
 .base64 "8w9vBvMPb04QZg9swfMPfwdIg8YgSIPHEEiD6QI="
 jne 23b
 .base64 "TIn/SIPHIEmLt8gAAABIg+4GSAH2SAH2TIn6SIHC+AAAAEyJ+UiBwegGAAA="
-call {vg_aes_expand_key_scratch_aesni}
+call {vg_aes_expand_key_aesni}
 .base64 "SYtHEEmLVxhIicFIg+EBRTHASSnISNHoSInRSIPhAUjRyUgJyEjR6ki5AAAAAAAAAOFMIcFIMcpID8pID8hmSA9uwmZID27IZg9swfNBD39HQGYP78DzQQ9/R1BJiwdJi1cISLkAAAAAAAAAgEgJymZID27AZkgPbspmD2zB80EPf0dgTYun6AAAAEmLr/AAAABIietIwesESIPlD0iF2w=="
 je 24f
 25:
@@ -1099,7 +1099,7 @@ call {vg_aes_encrypt_blocks_aesni}
 .base64 "8w9vBvMPb04QZg9swfMPfwdIg8YgSIPHEEiD6QI="
 jne 241b
 .base64 "TIn/SIPHIEmLt8gAAABIg+4GSAH2SAH2TIn6SIHC+AAAAEyJ+UiBwegGAAA="
-call {vg_aes_expand_key_scratch_aesni}
+call {vg_aes_expand_key_aesni}
 .base64 "SYtHEEmLVxhIicFIg+EBRTHASSnISNHoSInRSIPhAUjRyUgJyEjR6ki5AAAAAAAAAOFMIcFIMcpID8pID8hmSA9uwmZID27IZg9swfNBD39HQGYP78DzQQ9/R1BJiwdJi1cISLkAAAAAAAAAgEgJymZID27AZkgPbspmD2zB80EPf0dgTYun6AAAAEmLr/AAAABIietIwesESIPlD0iF2w=="
 je 242f
 243:
@@ -1318,7 +1318,7 @@ jne 2102b
 jmp 21b
 .p2align 6"#,
         vg_aes_encrypt_blocks_aesni = sym super::aes::vg_aes_encrypt_blocks_aesni::vg_aes_encrypt_blocks_aesni,
-        vg_aes_expand_key_scratch_aesni = sym super::aes::vg_aes_expand_key_scratch_aesni::vg_aes_expand_key_scratch_aesni,
+        vg_aes_expand_key_aesni = sym super::aes::vg_aes_expand_key_aesni,
         vg_aes_ctr32_aesni = sym super::aes::vg_aes_ctr32_aesni::vg_aes_ctr32_aesni,
         vg_ghash = sym super::aes_gcm_siv::vg_ghash::vg_ghash,
         VG_GCM_CONSTS = sym super::consts::VG_GCM_CONSTS,
@@ -1456,7 +1456,7 @@ call {vg_ghash}
 .base64 "SYtHWEgPyEmLV1BID8pJi4/QAAAASDMBRItBCEwxwkm4/////////39MIcJmSA9uwGZID27KZg9swfNBD39HYA=="
 23:
 .base64 "TIn/SIPHIEmLt8gAAABIg+4GSAH2SAH2TIn6SIHC+AAAAEyJ+UiBwegGAAA="
-call {vg_aes_expand_key_scratch_aesni}
+call {vg_aes_expand_key_aesni}
 .base64 "80EPb0dg80EPf0dwZg/vwPNBD38HTIn/SIHH+AAAAEmLt8gAAABMifpIg8JwQbgBAAAATYn5SYHB6AYAAEyJ+UiDwQA="
 call {vg_aes_ctr32_aesni}
 .base64 "SYsHSYtXCEi5AAAAAAAAAIBICcpmSA9uwGZID27KZg9swfNBD39HYE2Lp+gAAABJi6/wAAAASInrSMHrBEiD5Q9Ihds="
@@ -1498,7 +1498,7 @@ jne 234b
 .p2align 6"#,
         vg_aes_encrypt_blocks_aesni = sym super::aes::vg_aes_encrypt_blocks_aesni::vg_aes_encrypt_blocks_aesni,
         vg_ghash = sym super::aes_gcm_siv::vg_ghash::vg_ghash,
-        vg_aes_expand_key_scratch_aesni = sym super::aes::vg_aes_expand_key_scratch_aesni::vg_aes_expand_key_scratch_aesni,
+        vg_aes_expand_key_aesni = sym super::aes::vg_aes_expand_key_aesni,
         vg_aes_ctr32_aesni = sym super::aes::vg_aes_ctr32_aesni::vg_aes_ctr32_aesni,
     )
 }
@@ -1539,7 +1539,7 @@ call {vg_aes_encrypt_blocks_aesni}
 .base64 "8w9vBvMPb04QZg9swfMPfwdIg8YgSIPHEEiD6QI="
 jne 21b
 .base64 "TIn/SIPHIEmLt8gAAABIg+4GSAH2SAH2TIn6SIHC+AAAAEyJ+UiBwegGAAA="
-call {vg_aes_expand_key_scratch_aesni}
+call {vg_aes_expand_key_aesni}
 .base64 "SYtHEEmLVxhIicFIg+EBRTHASSnISNHoSInRSIPhAUjRyUgJyEjR6ki5AAAAAAAAAOFMIcFIMcpID8pID8hmSA9uwmZID27IZg9swfNBD39HQGYP78DzQQ9/R1BJiwdJi1cISLkAAAAAAAAAgEgJymZID27AZkgPbspmD2zB80EPf0dgTYun6AAAAEmLr/AAAABIietIwesESIPlD0iF2w=="
 je 22f
 23:
@@ -1688,7 +1688,7 @@ jne 238b
 .base64 "TIkcJEiBxAgPAABIg8QIicAxyTHSMfYx/0UxwEUxyUUx0sM="
 .p2align 6"#,
         vg_aes_encrypt_blocks_aesni = sym super::aes::vg_aes_encrypt_blocks_aesni::vg_aes_encrypt_blocks_aesni,
-        vg_aes_expand_key_scratch_aesni = sym super::aes::vg_aes_expand_key_scratch_aesni::vg_aes_expand_key_scratch_aesni,
+        vg_aes_expand_key_aesni = sym super::aes::vg_aes_expand_key_aesni,
         vg_aes_ctr32_aesni = sym super::aes::vg_aes_ctr32_aesni::vg_aes_ctr32_aesni,
         vg_ghash = sym super::aes_gcm_siv::vg_ghash::vg_ghash,
     )
