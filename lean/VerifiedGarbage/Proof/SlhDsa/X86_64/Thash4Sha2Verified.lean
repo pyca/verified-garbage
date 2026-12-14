@@ -26,6 +26,7 @@ namespace VG.Proof.SlhDsa.X86_64.Thash4Sha2
 
 open VG VG.X86_64
 open VG.Impl.SlhDsa.X86_64.Thash4Sha2
+open VG.Proof.SlhDsa.Thash4Sha2
 open VG.Proof.SlhDsa.X86_64 (sha2Fam Thash4Pre thash4Contract thash4Changes msg outAt retR workLen tabMem)
 open VG.Proof.SlhDsa.X86_64.Thash4Avx (τ₀ ret_below)
 

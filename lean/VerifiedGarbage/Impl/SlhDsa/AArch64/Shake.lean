@@ -87,6 +87,19 @@ def Fns.ofVariant (sha3 : Bool) (sfx : String) (set : String) : Fns where
   forsName := s!"vg_slhdsa_shake_fors_{set}{sfx}"
   keccak := keccakOf sha3
 
+/-- The functions of the SHA2 parameter set `p`, named `set`, over the
+`thash4` `t4` whose names end with `sfx`: `vg_slhdsa_sha2_thash4_n16{sfx}`,
+… as `Fns.ofVariant` names them for SHAKE. Their code hashes nothing with
+Keccak, so `keccak` is the general registers' (which nothing calls). -/
+def Fns.ofSha2 (t4 : Prog isa) (sfx : String) (set : String) : Fns where
+  t4name := s!"vg_slhdsa_sha2_thash4_n{p.n}{sfx}"
+  t4 := t4
+  wotsName := s!"vg_slhdsa_sha2_wots4_n{p.n}{sfx}"
+  levelsName := s!"vg_slhdsa_sha2_levels_n{p.n}{sfx}"
+  xmssName := s!"vg_slhdsa_sha2_xmss_{set}{sfx}"
+  forsName := s!"vg_slhdsa_sha2_fors_{set}{sfx}"
+  keccak := keccakOf false
+
 /-- The layout for `p`. -/
 def layout : Layout := ⟨p.n, p.len⟩
 
@@ -209,16 +222,17 @@ def layerBody : Prog isa :=
         [.logic .and .x .x23 .x22 .x11, .lsr .x .x22 .x22 p.hp, .addImm .x .x21 .x21 1,
           .subImm .x .x9 .x21 p.d])))
 
-/-- The body: the arguments kept and the keys, `R`, the digest, then
-`PK.seed` in the lanes (after the hashes, whose sponge functions may write
-all of their working space, which ends past `oA`), FORS and the hypertree. -/
-def signBody : Prog isa :=
+/-- The body, with `R` computed by `hR` and the digest by `hD`: the
+arguments kept and the keys, `R`, the digest, then `PK.seed` in the lanes
+(after the hashes, whose functions may write all of their working space,
+which ends past `oA`), FORS and the hypertree. -/
+def signBodyWith (hR hD : Prog isa) : Prog isa :=
   .seq (.block (saveRegsAt Layout.oTop .x7 topSaved ++
       [mov .x19 .x7, mov .x20 .x1, mov .x21 .x2, mov .x22 .x3, mov .x23 .x4, mov .x24 .x5, mov .x25 .x6,
         .movz .x .x9 0 0, .strb .x9 .x19 Layout.oHdr, .strb .x23 .x19 (Layout.oHdr + 1)] ++
       (List.range 4).flatMap (fun c => copyWords .x19 (Layout.oKeys + 32 * c) .x0 (p.n * c) (p.n / 8))))
-    (.seq (hashM' p f [.scr Layout.oSkPrf, .reg .x24] (.reg .x25) p.n)
-      (.seq (hashM' p f [.reg .x25, .scr Layout.oPkSeed, .scr Layout.oPkRoot] (.scr Layout.oDigest) p.m)
+    (.seq hR
+      (.seq hD
         (.seq (.block (seedLanes p ++ parseIdx p ++ [.movz .x .x10 0 0] ++ treeLanes p .x10 .x22 ++
             [mov .x0 .x19, .addImm .x .x1 .x25 p.n, mov .x2 .x23]))
           (.seq (.call f.forsName (forsCode p f))
@@ -226,9 +240,16 @@ def signBody : Prog isa :=
               (.seq (.loop (layerBody p f) (.nonzero .x .x9))
                 (.block (restoreRegsAt Layout.oTop topSaved ++ [.movz .x .x0 1 0]))))))))
 
-/-- `sign` for `p`: 2 if `ctx_len ≥ 256`, else the body. -/
-def sign : Prog isa :=
-  .seq (.block [.lsr .x .x9 .x4 8])
-    (.ite (.nonzero .x .x9) (.block [.movz .x .x0 2 0]) (signBody p f))
+/-- The body, with SHAKE's hashes. -/
+def signBody : Prog isa :=
+  signBodyWith p f (hashM' p f [.scr Layout.oSkPrf, .reg .x24] (.reg .x25) p.n)
+    (hashM' p f [.reg .x25, .scr Layout.oPkSeed, .scr Layout.oPkRoot] (.scr Layout.oDigest) p.m)
+
+/-- `sign` for `p` with the body `b`: 2 if `ctx_len ≥ 256`, else the body. -/
+def signWith (b : Prog isa) : Prog isa :=
+  .seq (.block [.lsr .x .x9 .x4 8]) (.ite (.nonzero .x .x9) (.block [.movz .x .x0 2 0]) b)
+
+/-- `sign` for `p`. -/
+def sign : Prog isa := signWith (signBody p f)
 
 end VG.Impl.SlhDsa.AArch64.Shake

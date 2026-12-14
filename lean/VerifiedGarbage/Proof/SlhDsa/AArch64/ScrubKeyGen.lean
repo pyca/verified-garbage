@@ -74,11 +74,11 @@ theorem noFrames_fillCalls {n : String} {b e : Prog isa} (hb : b.noFrames = true
 
 /-- What the kernel evaluates of key generation, for each parameter set:
 with `thash4` a hole, it has no frames and writes no PSTATE.DIT. -/
-theorem stub_ok {p : Params} (hp : Shake6 p) (f : Impl.SlhDsa.AArch64.Shake.Fns) :
+theorem stub_ok {p : Params} (hp : Set7 p) (f : Impl.SlhDsa.AArch64.Shake.Fns) :
     sideAll (fun i => !i.writesDit) (Impl.SlhDsa.AArch64.Shake.keyGen p (stubOf f)) = true ∧
       (Impl.SlhDsa.AArch64.Shake.keyGen p (stubOf f)).aarch64Depth = 0 ∧
       (Impl.SlhDsa.AArch64.Shake.xmssCode p (stubOf f)).aarch64Depth = 0 := by
-  rcases hp with rfl | rfl | rfl | rfl | rfl | rfl <;> exact ⟨by kernel_rfl, by kernel_rfl, by kernel_rfl⟩
+  rcases hp with (rfl | rfl | rfl | rfl | rfl | rfl) | rfl <;> exact ⟨by kernel_rfl, by kernel_rfl, by kernel_rfl⟩
 
 theorem t4_side {p : Params} (hs : p.family = .shake) (T : Thash4Impl p.family p.n) (set : String) :
     sideAll (fun i => !i.writesDit) (fnsOf p T set).t4 = true ∧ (fnsOf p T set).t4.aarch64Depth ≤ 2 := by
@@ -86,27 +86,35 @@ theorem t4_side {p : Params} (hs : p.family = .shake) (T : Thash4Impl p.family p
   rw [e]
   exact ⟨T.side, T.depth⟩
 
+/-- `xmssTree` over a `thash4` with frames at most 32 bytes deep has frames
+at most 32 bytes deep. -/
+theorem xmss_depthF {p : Params} (hp : Set7 p) (f : Impl.SlhDsa.AArch64.Shake.Fns) (ht : f.t4.aarch64Depth ≤ 2) :
+    (Impl.SlhDsa.AArch64.Shake.xmssCode p f).aarch64Depth ≤ 2 := by
+  rw [xmss_fill]
+  have := Code.aarch64Depth_fillCalls_le f.t4name f.t4 (Impl.SlhDsa.AArch64.Shake.xmssCode p (stubOf f))
+  have h := (stub_ok hp f).2.2
+  omega
+
 /-- `xmssTree` over `T` has frames at most 32 bytes deep, its permutation's. -/
 theorem xmss_depth {p : Params} (hp : Shake6 p) (T : Thash4Impl p.family p.n) (set : String) :
-    (Impl.SlhDsa.AArch64.Shake.xmssCode p (fnsOf p T set)).aarch64Depth ≤ 2 := by
-  rw [xmss_fill]
-  have := Code.aarch64Depth_fillCalls_le (fnsOf p T set).t4name (fnsOf p T set).t4
-    (Impl.SlhDsa.AArch64.Shake.xmssCode p (stubOf (fnsOf p T set)))
-  have h := (stub_ok hp (fnsOf p T set)).2.2
-  have ht := (t4_side hp.shake T set).2
+    (Impl.SlhDsa.AArch64.Shake.xmssCode p (fnsOf p T set)).aarch64Depth ≤ 2 :=
+  xmss_depthF (.inl hp) _ (t4_side hp.shake T set).2
+
+theorem keyGen_sideF {p : Params} (hp : Set7 p) (f : Impl.SlhDsa.AArch64.Shake.Fns)
+    (ht : sideAll (fun i => !i.writesDit) f.t4 = true ∧ f.t4.aarch64Depth ≤ 2) :
+    sideAll (fun i => !i.writesDit) (Impl.SlhDsa.AArch64.Shake.keyGen p f) = true ∧
+      (Impl.SlhDsa.AArch64.Shake.keyGen p f).aarch64Depth ≤ 2 := by
+  have h := stub_ok hp f
+  rw [keyGen_fill]
+  refine ⟨sideAll_fillCalls ht.1 h.1, ?_⟩
+  have := Code.aarch64Depth_fillCalls_le f.t4name f.t4 (Impl.SlhDsa.AArch64.Shake.keyGen p (stubOf f))
+  rw [h.2.1] at this
   omega
 
 theorem keyGen_side {p : Params} (hp : Shake6 p) (T : Thash4Impl p.family p.n) (set : String) :
     sideAll (fun i => !i.writesDit) (Impl.SlhDsa.AArch64.Shake.keyGen p (fnsOf p T set)) = true ∧
-      (Impl.SlhDsa.AArch64.Shake.keyGen p (fnsOf p T set)).aarch64Depth ≤ 2 := by
-  have h := stub_ok hp (fnsOf p T set)
-  have ht := t4_side hp.shake T set
-  rw [keyGen_fill]
-  refine ⟨sideAll_fillCalls ht.1 h.1, ?_⟩
-  have := Code.aarch64Depth_fillCalls_le (fnsOf p T set).t4name (fnsOf p T set).t4
-    (Impl.SlhDsa.AArch64.Shake.keyGen p (stubOf (fnsOf p T set)))
-  rw [h.2.1] at this
-  omega
+      (Impl.SlhDsa.AArch64.Shake.keyGen p (fnsOf p T set)).aarch64Depth ≤ 2 :=
+  keyGen_sideF (.inl hp) _ (t4_side hp.shake T set)
 
 /-- The `n` bytes at `q` read the memory only within a region at `q` of at
 least `n` bytes. -/
@@ -139,7 +147,7 @@ theorem keyGen_scrubbed {p : Params} (hp : Shake6 p) (T : Thash4Impl p.family p.
     (hx : Verified AArch64.target (Impl.SlhDsa.AArch64.Shake.xmssCode p (fnsOf p T set)) (xmssContract p)) :
     VerifiedScrubbed AArch64.target (Impl.SlhDsa.AArch64.Fn.keyGen p (fnsOf p T set))
       ((keyGenApi p module name).contract AArch64.abi 32) 0 := by
-  have hv := keyGen_verified hp hx (xmss_depth hp T set)
+  have hv := keyGen_verified (.inl hp) hx (xmss_depth hp T set)
   have hs := keyGen_side hp T set
   exact verifiedScrubbedClearAll hv (keyGenOk p) ⟨by decide, by decide, by decide⟩ (by omega) hs.1 (by decide)
 

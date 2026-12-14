@@ -159,7 +159,7 @@ theorem hashIn (hz : Sz p) (hm : p.m ≤ 64) (hK : VG p σ) (hsl : (σ.gpr .x6).
       simp only [Layout.oPkRoot, Layout.oKeys, Layout.oStream]; omega)⟩
 
 /-- The digest to `oDigest`. -/
-theorem hash_ok (hz : Sz p) (hm : p.m ≤ 64) (v : Proof.Sha3.AArch64.Permutation) {f : Impl.SlhDsa.AArch64.Shake.Fns}
+theorem hash_ok (hz : Sz p) (hsh : p.family = .shake) (hm : p.m ≤ 64) (v : Proof.Sha3.AArch64.Permutation) {f : Impl.SlhDsa.AArch64.Shake.Fns}
     (hv : f.keccak = v.callee) (hK : VG p σ) (hsl : (σ.gpr .x6).toNat = p.sigLen) (hc : Ctx p σ t)
     (hr : HRegs σ t) :
     WP isa (Impl.SlhDsa.AArch64.Shake.hashM' p f [.reg .x24, .scr Layout.oPkSeed, .scr Layout.oPkRoot]
@@ -176,7 +176,7 @@ theorem hash_ok (hz : Sz p) (hm : p.m ≤ 64) (v : Proof.Sha3.AArch64.Permutatio
   rw [eS] at hk hb
   refine ⟨ctx_kept hz hK hc hfr hk, ?_⟩
   have hs := sigR_sub hsl hsig
-  rw [hb, Dv, ← mprime_eq hK hc hr]
+  rw [hb, Dv, hMsg, hsh, ← mprime_eq hK hc hr]
   simp only [hashMsg, List.map_cons, List.map_nil, List.flatten_cons, List.flatten_nil, List.append_nil, eS]
   rw [show argVal t (.reg .x24) = t.gpr .x24 from rfl, hc.x24,
     hc.bytes_out (by omega) (hK.sig_scr.sub_left hs) (hK.stk_sig.sub_right hs).symm,

@@ -4,7 +4,6 @@
 pub const USES: &[&str] = &["slhdsa_sha2_128s", "slhdsa_common", "sha256"];
 
 super::slhdsa::slhdsa_bench!(
-    cfg(target_arch = "x86_64");
     "slhdsa_sha2_128s",
     slhdsa_sha2_128s,
     SigningKey128s,

@@ -2,6 +2,7 @@ module
 
 public import VerifiedGarbage.Impl.SlhDsa.AArch64.Shake
 public import VerifiedGarbage.Impl.SlhDsa.AArch64.Verify
+public import VerifiedGarbage.Impl.SlhDsa.AArch64.Sha2
 public import VerifiedGarbage.Impl.Scrub.AArch64.Scrub
 public import VerifiedGarbage.Impl.Scrub.AArch64.Writes
 
@@ -60,6 +61,21 @@ def signDetBody (p : Spec.SlhDsa.Params) (name : String) (body : Prog isa) : Pro
 `vg_slhdsa_shake_{set}_sign{sfx}` as emitted. -/
 def signDeterministic (p : Spec.SlhDsa.Params) (f : Shake.Fns) (set sfx : String) : Prog isa :=
   scrubAll 64 32 Clear.all (signDetBody p s!"vg_slhdsa_shake_{set}_sign{sfx}" (sign p f))
+
+/-- `vg_slhdsa_sha2_*_sign`, as emitted: the SHAKE code's cleanup, over SHA2's
+hashes of the message (`Sha2.lean`), whose streaming functions' frames are
+within the 48 bytes. -/
+def signSha2 (p : Spec.SlhDsa.Params) (f : Sha2.Fns) : Prog isa :=
+  scrubAll 48 32 Clear.all (Sha2.sign p f)
+
+/-- `vg_slhdsa_sha2_*_verify`, as emitted. -/
+def verifySha2 (p : Spec.SlhDsa.Params) (f : Sha2.Fns) (g : Verify.VFns) : Prog isa :=
+  scrubAll 48 32 Clear.all (Sha2.verify p f g)
+
+/-- `vg_slhdsa_sha2_*_sign_deterministic`, as emitted: a call of
+`vg_slhdsa_sha2_{set}_sign{sfx}` as emitted. -/
+def signDeterministicSha2 (p : Spec.SlhDsa.Params) (f : Sha2.Fns) (set sfx : String) : Prog isa :=
+  scrubAll 64 32 Clear.all (signDetBody p s!"vg_slhdsa_sha2_{set}_sign{sfx}" (signSha2 p f))
 
 /-- The private key's last `2n` bytes, the public key, copied to `pk`. -/
 def publicKeyBody (p : Spec.SlhDsa.Params) : Prog isa :=

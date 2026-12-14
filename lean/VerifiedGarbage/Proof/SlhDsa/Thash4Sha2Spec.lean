@@ -1,17 +1,17 @@
 module
 
--- separate module: what `thash4`'s lanes compute for SHA2, which the code's proof does not rebuild
-
-public import VerifiedGarbage.Proof.SlhDsa.X86_64.Thash4Contract
+public import VerifiedGarbage.Proof.SlhDsa.Tweak
+public import VerifiedGarbage.Proof.Sha256.Md
 import VerifiedGarbage.Proof.Framework.Omega
 import VerifiedGarbage.Proof.SlhDsa.Lemmas
 
 /-!
-# SLH-DSA on x86-64: SHA2's tweakable hash, block by block
+# SLH-DSA: SHA2's tweakable hash, block by block
 
-What `Thash4Sha2.thash4` computes of a lane's message `X = PK.seed′ ‖ ADRS ‖ M`
-for the key `pk` (`sha2Th pk X 16`, `Proof/SlhDsa/Tweak.lean`): the hash value
-after the key's block (`MidTable`), updated with the blocks of `tail X`,
+What each target's `Thash4Sha2.thash4` computes of a lane's message
+`X = PK.seed′ ‖ ADRS ‖ M` for the key `pk` (`sha2Th pk X 16`,
+`Proof/SlhDsa/Tweak.lean`): the hash value after the key's block, updated
+with the blocks of `tail X`,
 `ADRSᶜ ‖ M` padded as the end of a message of `64 + 22 + |M|` bytes, of
 which there are `(|X| + 46) / 64` (`sha2Th_blocks`); and the bytes of `tail X`
 one at a time (`tail_getD`), as the code stores them, read from `X`.
@@ -19,7 +19,7 @@ one at a time (`tail_getD`), as the code stores them, read from `X`.
 
 @[expose] public section
 
-namespace VG.Proof.SlhDsa.X86_64.Thash4Sha2
+namespace VG.Proof.SlhDsa.Thash4Sha2
 
 open VG
 open VG.Proof.Sha256 (md)
@@ -134,4 +134,4 @@ theorem tail_getD {X : List Byte} (h : 48 ≤ X.length) {j : Nat}
         rw [hr] at hz hi ⊢; rw [show 8 * (64 + (X.length - 26)) = 8 * (X.length + 38) by omega]
         congr 2; omega
 
-end VG.Proof.SlhDsa.X86_64.Thash4Sha2
+end VG.Proof.SlhDsa.Thash4Sha2

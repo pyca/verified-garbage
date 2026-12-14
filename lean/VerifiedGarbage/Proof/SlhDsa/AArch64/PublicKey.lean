@@ -38,7 +38,7 @@ namespace VG.Proof.SlhDsa.AArch64.PublicKey
 open VG VG.AArch64 VG.AArch64.Scrub
 open VG.Spec.SlhDsa
 open VG.Spec.Sha3 (bytesAt)
-open VG.Proof.SlhDsa.AArch64.KeyGen (Shake6 taintR)
+open VG.Proof.SlhDsa.AArch64.KeyGen (Shake6 Set7 taintR)
 open VG.Impl.SlhDsa.AArch64.Fn (publicKeyBody)
 
 /-- `publicKeyContract`'s precondition, a fact at a time. -/
@@ -63,7 +63,7 @@ def pkSat (p : Params) : State where
   rd := [⟨0x1000, p.skLen⟩]
   wr := [⟨0x2000, p.pkLen⟩]
 
-theorem pk_implies {p : Params} (hp : Shake6 p) :
+theorem pk_implies {p : Params} (hp : Set7 p) :
     (pkK p).Implies (Spec.SlhDsa.publicKeyContract p AArch64.abi 0) := by
   refine ⟨fun s h => ?_, fun s s' _ h => ?_, fun s₁ s₂ _ _ h => ?_, ⟨pkSat p, ?_⟩⟩
   · sig_pre [Spec.SlhDsa.publicKeyContract, Spec.SlhDsa.publicKeySig, AArch64.abi, VG.AArch64.argRegs] at h
@@ -75,8 +75,8 @@ theorem pk_implies {p : Params} (hp : Shake6 p) :
   · sig_pub [Spec.SlhDsa.publicKeyContract, Spec.SlhDsa.publicKeySig, AArch64.abi, VG.AArch64.argRegs] at h
     obtain ⟨hsp, h0, h1⟩ := h
     exact ⟨hsp, h0, h1⟩
-  · have hsk : p.skLen ≤ 128 := by simp only [Params.skLen]; rcases hp with h | h | h | h | h | h <;> subst h <;> decide
-    have hpk : p.pkLen ≤ 64 := by simp only [Params.pkLen]; rcases hp with h | h | h | h | h | h <;> subst h <;> decide
+  · have hsk : p.skLen ≤ 128 := by simp only [Params.skLen]; rcases hp with (h | h | h | h | h | h) | h <;> subst h <;> decide
+    have hpk : p.pkLen ≤ 64 := by simp only [Params.pkLen]; rcases hp with (h | h | h | h | h | h) | h <;> subst h <;> decide
     sig_pre [Spec.SlhDsa.publicKeyContract, Spec.SlhDsa.publicKeySig, AArch64.abi, VG.AArch64.argRegs, pkSat]
     have e1 : (0x1000 : Addr).toNat = 0x1000 := rfl
     have e2 : (0x2000 : Addr).toNat = 0x2000 := rfl
@@ -86,10 +86,10 @@ theorem pk_implies {p : Params} (hp : Shake6 p) :
       | (apply Offset.disjoint_of_le <;> dsimp only <;> omega)
       | rfl
 
-theorem n4 {p : Params} (hp : Shake6 p) : 8 * (p.n / 4) = 2 * p.n ∧ p.n ≤ 32 ∧ (2 * p.n) % 8 = 0 := by
-  rcases hp with h | h | h | h | h | h <;> subst h <;> decide
+theorem n4 {p : Params} (hp : Set7 p) : 8 * (p.n / 4) = 2 * p.n ∧ p.n ≤ 32 ∧ (2 * p.n) % 8 = 0 := by
+  rcases hp with (h | h | h | h | h | h) | h <;> subst h <;> decide
 
-theorem publicKey_wp {p : Params} (hp : Shake6 p) {σ : State} (h : PK p σ) :
+theorem publicKey_wp {p : Params} (hp : Set7 p) {σ : State} (h : PK p σ) :
     WP isa (publicKeyBody p) σ fun s' => abiPreserved σ s' ∧ (pkK p).post σ s' := by
   obtain ⟨hw, hn, h8⟩ := n4 hp
   have hsk : p.skLen = 4 * p.n := rfl
@@ -125,7 +125,7 @@ theorem publicKey_wp {p : Params} (hp : Shake6 p) {σ : State} (h : PK p σ) :
     rw [hw, BitVec.add_zero] at hb
     exact hb
 
-theorem publicKey_ct {p : Params} (hp : Shake6 p) :
+theorem publicKey_ct {p : Params} (hp : Set7 p) :
     ConstantTime isa (pkK p).pre (pkK p).pub (publicKeyBody p) := by
   refine RelCT.constantTime (Q := fun _ _ => True) ?_
   have hr : ∀ x y, ((pkK p).pre x ∧ (pkK p).pre y ∧ (pkK p).pub x y) →
@@ -135,9 +135,9 @@ theorem publicKey_ct {p : Params} (hp : Shake6 p) :
       rcases hr with rfl | rfl
       · exact h0
       · exact h1⟩
-  rcases hp with h | h | h | h | h | h <;> subst h <;> exact taintR _ hr (by taint_decide)
+  rcases hp with (h | h | h | h | h | h) | h <;> subst h <;> exact taintR _ hr (by taint_decide)
 
-theorem publicKey_verified {p : Params} (hp : Shake6 p) :
+theorem publicKey_verified {p : Params} (hp : Set7 p) :
     Verified AArch64.target (publicKeyBody p) (Spec.SlhDsa.publicKeyContract p AArch64.abi 0) :=
   Verified.of_correct (k := pkK p) (fun s h => by
     obtain ⟨t, s', e, ha, hq⟩ := publicKey_wp hp h
@@ -156,10 +156,10 @@ theorem publicKeyOk (p : Params) :
       rw [e]
       exact id
 
-theorem publicKey_scrubbed {p : Params} (hp : Shake6 p) :
+theorem publicKey_scrubbed {p : Params} (hp : Set7 p) :
     VerifiedScrubbed AArch64.target (Impl.SlhDsa.AArch64.Fn.publicKey p) (publicKeyContract p AArch64.abi 0) 0 :=
   verifiedScrubbedOf0 (publicKey_verified hp) (publicKeyOk p) rfl
-    (by rcases hp with h | h | h | h | h | h <;> subst h <;> rfl) (.inl rfl)
+    (by rcases hp with (h | h | h | h | h | h) | h <;> subst h <;> rfl) (.inl rfl)
 
 theorem publicKey_spSafe (p : Params) :
     (Impl.SlhDsa.AArch64.Fn.publicKey p).all (fun i => !isa.writesSp i) = true :=
@@ -170,7 +170,7 @@ theorem publicKey_spSafe (p : Params) :
 theorem publicKey128s_scrubbed :
     VerifiedScrubbed AArch64.target (Impl.SlhDsa.AArch64.Fn.publicKey shake_128s)
       (publicKeyShake_128sApi.contract AArch64.abi 0) 0 :=
-  publicKey_scrubbed (.inl rfl)
+  publicKey_scrubbed (.inl (.inl rfl))
 
 theorem publicKey128s_spSafe :
     (Impl.SlhDsa.AArch64.Fn.publicKey shake_128s).all (fun i => !isa.writesSp i) = true :=
@@ -179,7 +179,7 @@ theorem publicKey128s_spSafe :
 theorem publicKey128f_scrubbed :
     VerifiedScrubbed AArch64.target (Impl.SlhDsa.AArch64.Fn.publicKey shake_128f)
       (publicKeyShake_128fApi.contract AArch64.abi 0) 0 :=
-  publicKey_scrubbed (.inr (.inl rfl))
+  publicKey_scrubbed (.inl (.inr (.inl rfl)))
 
 theorem publicKey128f_spSafe :
     (Impl.SlhDsa.AArch64.Fn.publicKey shake_128f).all (fun i => !isa.writesSp i) = true :=
@@ -188,10 +188,19 @@ theorem publicKey128f_spSafe :
 theorem publicKey256s_scrubbed :
     VerifiedScrubbed AArch64.target (Impl.SlhDsa.AArch64.Fn.publicKey shake_256s)
       (publicKeyShake_256sApi.contract AArch64.abi 0) 0 :=
-  publicKey_scrubbed (.inr (.inr (.inr (.inr (.inl rfl)))))
+  publicKey_scrubbed (.inl (.inr (.inr (.inr (.inr (.inl rfl))))))
 
 theorem publicKey256s_spSafe :
     (Impl.SlhDsa.AArch64.Fn.publicKey shake_256s).all (fun i => !isa.writesSp i) = true :=
+  publicKey_spSafe _
+
+theorem publicKeySha2_128s_scrubbed :
+    VerifiedScrubbed AArch64.target (Impl.SlhDsa.AArch64.Fn.publicKey sha2_128s)
+      (publicKeySha2_128sApi.contract AArch64.abi 0) 0 :=
+  publicKey_scrubbed (.inr rfl)
+
+theorem publicKeySha2_128s_spSafe :
+    (Impl.SlhDsa.AArch64.Fn.publicKey sha2_128s).all (fun i => !isa.writesSp i) = true :=
   publicKey_spSafe _
 
 end VG.Proof.SlhDsa.AArch64.PublicKey

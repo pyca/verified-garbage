@@ -1,0 +1,284 @@
+module
+
+-- separate module: SHA2's cleanups, over SHA2's sign and verify, which only the registration file imports
+
+public import VerifiedGarbage.Proof.SlhDsa.AArch64.VerifySha2
+public import VerifiedGarbage.Proof.SlhDsa.AArch64.ScrubSign
+public import VerifiedGarbage.Proof.SlhDsa.AArch64.ScrubVerify
+public import VerifiedGarbage.Proof.SlhDsa.AArch64.SignDet
+import VerifiedGarbage.Proof.Framework.KernelRfl
+import VerifiedGarbage.Proof.SlhDsa.AArch64.ForsCTFin
+import VerifiedGarbage.Proof.SlhDsa.AArch64.XmssCT
+import VerifiedGarbage.Proof.Framework.Omega
+
+/-!
+# SLH-DSA-SHA2-128s on AArch64: without secret residue
+
+Key generation, signing and verification as emitted
+(`Impl.SlhDsa.AArch64.Fn`), over a variant `V` (`Sha2Impl`: SHA2's
+`thash4` and the compression function of the hashes of the message), with
+the cleanups of the SHAKE functions. What the cleanups need of the code
+(frames at most 48 bytes deep, no write of PSTATE.DIT) is evaluated by the
+kernel of the code with `thash4`'s calls holes and the hashes of the message
+empty, whatever the names (`stubS_ok`, `stubV_ok`), and the hashes give it
+of their own code, from the streaming functions' (`hashR_side`,
+`hashD_side`).
+-/
+
+@[expose] public section
+
+namespace VG.Proof.SlhDsa.AArch64
+
+open VG VG.AArch64 VG.AArch64.Scrub
+open VG.Spec.SlhDsa
+
+/-- An implementation of SLH-DSA-SHA2-128s: SHA2's `thash4`, and the
+compression function of SHA-256's streaming functions, which hash the
+message. -/
+structure Sha2Impl where
+  T : Thash4Impl .sha2 16
+  C : Proof.Sha256.AArch64.Compress
+
+/-- The functions of the parameter set named `set` over the variant `V`. -/
+abbrev Sha2Impl.fns (V : Sha2Impl) (set : String) : Impl.SlhDsa.AArch64.Sha2.Fns :=
+  ⟨Impl.SlhDsa.AArch64.Shake.Fns.ofSha2 sha2_128s V.T.code V.T.sfx set, Sign.hsOf V.C⟩
+
+/-- `verify`'s functions besides `Fns`'s. -/
+abbrev Sha2Impl.vfns (V : Sha2Impl) (set : String) : Impl.SlhDsa.AArch64.Verify.VFns :=
+  Impl.SlhDsa.AArch64.Sha2.vfnsOf set V.T.sfx
+
+namespace Sha2Scrub
+
+open VG.Proof.SlhDsa.AArch64.KeyGen (Set7 stubOf)
+
+theorem sz : Sz sha2_128s := ⟨by decide, by decide, by decide, .inr rfl⟩
+
+/-! ## Key generation -/
+
+theorem xmssV (V : Sha2Impl) (set : String) :
+    Verified AArch64.target (Impl.SlhDsa.AArch64.Shake.xmssCode sha2_128s (V.fns set).toFns)
+      (xmssContract sha2_128s) :=
+  Xmss.xmss_verified sz (by decide) V.T _ _ _
+
+theorem forsV (V : Sha2Impl) (set : String) :
+    Verified AArch64.target (Impl.SlhDsa.AArch64.Shake.forsCode sha2_128s (V.fns set).toFns)
+      (forsContract sha2_128s) :=
+  Fors.fors_verified sz (by unfold Fors.As; decide) V.T _ _
+
+theorem fors_depth (V : Sha2Impl) (set : String) :
+    (Impl.SlhDsa.AArch64.Shake.forsCode sha2_128s (V.fns set).toFns).aarch64Depth ≤ 2 :=
+  Fors.fors_depth _ _ _ _ _ V.T.depth (Levels.levels_depth _ _ V.T.depth)
+
+theorem keyGen_scrubbed (V : Sha2Impl) :
+    VerifiedScrubbed AArch64.target (Impl.SlhDsa.AArch64.Fn.keyGen sha2_128s (V.fns "128s").toFns)
+      (keyGenSha2_128sApi.contract AArch64.abi 32) 0 := by
+  have hv := KeyGen.keyGen_verified (.inr rfl) (xmssV V "128s") (KeyGen.xmss_depthF (.inr rfl) _ V.T.depth)
+  have hs := KeyGen.keyGen_sideF (.inr rfl) (V.fns "128s").toFns ⟨V.T.side, V.T.depth⟩
+  exact verifiedScrubbedClearAll hv (KeyGen.keyGenOk _) ⟨by decide, by decide, by decide⟩ (by omega) hs.1 (by decide)
+
+theorem keyGen_spSafe (V : Sha2Impl) :
+    (Impl.SlhDsa.AArch64.Fn.keyGen sha2_128s (V.fns "128s").toFns).all (fun i => !isa.writesSp i) = true :=
+  Code.all_of_forall (fun _ => rfl) _
+
+/-! ## The hashes of the message -/
+
+section
+variable {f : Impl.SlhDsa.AArch64.Sha2.Fns} (hI : sideAll (fun i => !i.writesDit) f.hs.initC = true)
+  (hU : sideAll (fun i => !i.writesDit) f.hs.updC = true) (hF : sideAll (fun i => !i.writesDit) f.hs.finC = true)
+  (dI : f.hs.initC.aarch64Depth ≤ 1) (dU : f.hs.updC.aarch64Depth ≤ 1) (dF : f.hs.finC.aarch64Depth ≤ 1)
+
+include hI hU hF in
+theorem hashR_side : sideAll (fun i => !i.writesDit) (Impl.SlhDsa.AArch64.Sha2.hashR sha2_128s f) = true := by
+  simp only [Impl.SlhDsa.AArch64.Sha2.hashR, Impl.SlhDsa.AArch64.Sha2.hashM, Impl.SlhDsa.AArch64.Sha2.sPieces,
+    Impl.SlhDsa.AArch64.Sha2.sInit, Impl.SlhDsa.AArch64.Sha2.sUpd, Impl.SlhDsa.AArch64.Sha2.sFin, sideAll, hI, hU, hF,
+    Bool.and_true]
+  decide
+
+include dI dU dF in
+theorem hashR_depth : (Impl.SlhDsa.AArch64.Sha2.hashR sha2_128s f).aarch64Depth ≤ 1 := by
+  simp only [Impl.SlhDsa.AArch64.Sha2.hashR, Impl.SlhDsa.AArch64.Sha2.hashM, Impl.SlhDsa.AArch64.Sha2.sPieces,
+    Impl.SlhDsa.AArch64.Sha2.sInit, Impl.SlhDsa.AArch64.Sha2.sUpd, Impl.SlhDsa.AArch64.Sha2.sFin, Code.aarch64Depth]
+  omega
+
+include hI hU hF in
+theorem hashD_side (r : Reg) : sideAll (fun i => !i.writesDit) (Impl.SlhDsa.AArch64.Sha2.hashD sha2_128s f r) = true := by
+  simp only [Impl.SlhDsa.AArch64.Sha2.hashD, Impl.SlhDsa.AArch64.Sha2.hashM, Impl.SlhDsa.AArch64.Sha2.sPieces,
+    Impl.SlhDsa.AArch64.Sha2.sInit, Impl.SlhDsa.AArch64.Sha2.sUpd, Impl.SlhDsa.AArch64.Sha2.sFin, sideAll, hI, hU, hF,
+    Bool.and_true]
+  cases r <;> decide
+
+include dI dU dF in
+theorem hashD_depth (r : Reg) : (Impl.SlhDsa.AArch64.Sha2.hashD sha2_128s f r).aarch64Depth ≤ 1 := by
+  simp only [Impl.SlhDsa.AArch64.Sha2.hashD, Impl.SlhDsa.AArch64.Sha2.hashM, Impl.SlhDsa.AArch64.Sha2.sPieces,
+    Impl.SlhDsa.AArch64.Sha2.sInit, Impl.SlhDsa.AArch64.Sha2.sUpd, Impl.SlhDsa.AArch64.Sha2.sFin, Code.aarch64Depth]
+  omega
+
+end
+
+/-! ## Signing -/
+
+theorem sideAll_signWith {p : Params} {f : Impl.SlhDsa.AArch64.Shake.Fns} {hR hD : Prog isa} {q : Instr → Bool}
+    (h0 : sideAll q (Impl.SlhDsa.AArch64.Shake.signWith
+      (Impl.SlhDsa.AArch64.Shake.signBodyWith p f (.block []) (.block []))) = true)
+    (h1 : sideAll q hR = true) (h2 : sideAll q hD = true) :
+    sideAll q (Impl.SlhDsa.AArch64.Shake.signWith (Impl.SlhDsa.AArch64.Shake.signBodyWith p f hR hD)) = true := by
+  simp only [Impl.SlhDsa.AArch64.Shake.signWith, Impl.SlhDsa.AArch64.Shake.signBodyWith, sideAll,
+    Bool.and_eq_true] at h0 ⊢
+  exact ⟨h0.1, h0.2.1, h0.2.2.1, h1, h2, h0.2.2.2.2.2⟩
+
+theorem depth_signWith (p : Params) (f : Impl.SlhDsa.AArch64.Shake.Fns) (hR hD : Prog isa) :
+    (Impl.SlhDsa.AArch64.Shake.signWith (Impl.SlhDsa.AArch64.Shake.signBodyWith p f hR hD)).aarch64Depth ≤
+      max (Impl.SlhDsa.AArch64.Shake.signWith
+        (Impl.SlhDsa.AArch64.Shake.signBodyWith p f (.block []) (.block []))).aarch64Depth
+        (max hR.aarch64Depth hD.aarch64Depth) := by
+  simp only [Impl.SlhDsa.AArch64.Shake.signWith, Impl.SlhDsa.AArch64.Shake.signBodyWith, Code.aarch64Depth]
+  omega
+
+theorem signS_fill (f : Impl.SlhDsa.AArch64.Shake.Fns) :
+    Impl.SlhDsa.AArch64.Shake.signWith (Impl.SlhDsa.AArch64.Shake.signBodyWith sha2_128s f (.block []) (.block [])) =
+      Code.fillCalls f.t4name f.t4 (Impl.SlhDsa.AArch64.Shake.signWith
+        (Impl.SlhDsa.AArch64.Shake.signBodyWith sha2_128s (stubOf f) (.block []) (.block []))) := by
+  kernel_rfl
+
+/-- What the kernel evaluates of signing, with `thash4` a hole of depth 2 and
+no hashes of the message: its frames are at most 48 bytes deep, and it
+writes no PSTATE.DIT. -/
+theorem stubS_ok (f : Impl.SlhDsa.AArch64.Shake.Fns) :
+    sideAll (fun i => !i.writesDit) (Impl.SlhDsa.AArch64.Shake.signWith
+        (Impl.SlhDsa.AArch64.Shake.signBodyWith sha2_128s (stubOf f) (.block []) (.block []))) = true ∧
+      Nat.ble (Code.aarch64Depth2 2 0 (Impl.SlhDsa.AArch64.Shake.signWith
+        (Impl.SlhDsa.AArch64.Shake.signBodyWith sha2_128s (stubOf f) (.block []) (.block [])))) 3 = true :=
+  ⟨by kernel_rfl, by kernel_rfl⟩
+
+theorem stream_side (C : Proof.Sha256.AArch64.Compress) :
+    sideAll (fun i => !i.writesDit) (Sign.hsOf C).initC = true ∧
+      sideAll (fun i => !i.writesDit) (Sign.hsOf C).updC = true ∧
+      sideAll (fun i => !i.writesDit) (Sign.hsOf C).finC = true ∧
+      (Sign.hsOf C).initC.aarch64Depth ≤ 1 ∧ (Sign.hsOf C).updC.aarch64Depth ≤ 1 ∧
+      (Sign.hsOf C).finC.aarch64Depth ≤ 1 :=
+  ⟨(Proof.Pbkdf2.Md.AArch64.Sha256.calleeSide C).init, (Proof.Pbkdf2.Md.AArch64.Sha256.calleeSide C).upd,
+    (Proof.Pbkdf2.Md.AArch64.Sha256.calleeSide C).fin, (Proof.Pbkdf2.Md.AArch64.Sha256.streamOK C).initDepth,
+    (Proof.Pbkdf2.Md.AArch64.Sha256.streamOK C).updDepth, (Proof.Pbkdf2.Md.AArch64.Sha256.streamOK C).finDepth⟩
+
+theorem sign_side (V : Sha2Impl) (set : String) :
+    sideAll (fun i => !i.writesDit) (Impl.SlhDsa.AArch64.Sha2.sign sha2_128s (V.fns set)) = true ∧
+      (Impl.SlhDsa.AArch64.Sha2.sign sha2_128s (V.fns set)).aarch64Depth ≤ 3 := by
+  obtain ⟨hI, hU, hF, dI, dU, dF⟩ := stream_side V.C
+  have h := stubS_ok (V.fns set).toFns
+  have h0 := signS_fill (V.fns set).toFns
+  refine ⟨sideAll_signWith ?_ (hashR_side hI hU hF) (hashD_side hI hU hF _), ?_⟩
+  · rw [h0]; exact sideAll_fillCalls V.T.side h.1
+  · refine Nat.le_trans (depth_signWith _ _ _ _) (Nat.max_le.mpr ⟨?_, Nat.max_le.mpr
+      ⟨Nat.le_trans (hashR_depth dI dU dF) (by decide), Nat.le_trans (hashD_depth dI dU dF _) (by decide)⟩⟩)
+    rw [h0]
+    exact Nat.le_trans (Sign.depth_fillCalls _ _ _ V.T.depth) (Nat.le_of_ble_eq_true h.2)
+
+theorem sign_scrubbed (V : Sha2Impl) :
+    VerifiedScrubbed AArch64.target (Impl.SlhDsa.AArch64.Fn.signSha2 sha2_128s (V.fns "128s"))
+      (signSha2_128sApi.contract AArch64.abi 48) 32 := by
+  have hv := Sign.sign2_verified V.C rfl (xmssV V "128s") (KeyGen.xmss_depthF (.inr rfl) _ V.T.depth)
+    (forsV V "128s") (fors_depth V "128s")
+  have hs := sign_side V "128s"
+  exact verifiedScrubbedClearAll hv (Sign.signOk _) ⟨by decide, by decide, by decide⟩ (by omega) hs.1 (by decide)
+
+theorem sign_spSafe (V : Sha2Impl) :
+    (Impl.SlhDsa.AArch64.Fn.signSha2 sha2_128s (V.fns "128s")).all (fun i => !isa.writesSp i) = true :=
+  Code.all_of_forall (fun _ => rfl) _
+
+/-! ## Verification -/
+
+theorem sideAll_verifyWith {p : Params} {f : Impl.SlhDsa.AArch64.Shake.Fns} {g : Impl.SlhDsa.AArch64.Verify.VFns}
+    {hD : Prog isa} {q : Instr → Bool}
+    (h0 : sideAll q (Impl.SlhDsa.AArch64.Verify.verifyWith p
+      (Impl.SlhDsa.AArch64.Verify.verifyBodyWith p f g (.block []))) = true)
+    (h2 : sideAll q hD = true) :
+    sideAll q (Impl.SlhDsa.AArch64.Verify.verifyWith p (Impl.SlhDsa.AArch64.Verify.verifyBodyWith p f g hD)) =
+      true := by
+  simp only [Impl.SlhDsa.AArch64.Verify.verifyWith, Impl.SlhDsa.AArch64.Verify.verifyBodyWith, sideAll,
+    Bool.and_eq_true] at h0 ⊢
+  exact ⟨h0.1, h0.2.1, h0.2.2.1, h2, h0.2.2.2.2⟩
+
+theorem depth_verifyWith (p : Params) (f : Impl.SlhDsa.AArch64.Shake.Fns) (g : Impl.SlhDsa.AArch64.Verify.VFns)
+    (hD : Prog isa) :
+    (Impl.SlhDsa.AArch64.Verify.verifyWith p (Impl.SlhDsa.AArch64.Verify.verifyBodyWith p f g hD)).aarch64Depth ≤
+      max (Impl.SlhDsa.AArch64.Verify.verifyWith p
+        (Impl.SlhDsa.AArch64.Verify.verifyBodyWith p f g (.block []))).aarch64Depth hD.aarch64Depth := by
+  simp only [Impl.SlhDsa.AArch64.Verify.verifyWith, Impl.SlhDsa.AArch64.Verify.verifyBodyWith, Code.aarch64Depth]
+  omega
+
+theorem verifyS_fill (f : Impl.SlhDsa.AArch64.Shake.Fns) (g : Impl.SlhDsa.AArch64.Verify.VFns) :
+    Impl.SlhDsa.AArch64.Verify.verifyWith sha2_128s (Impl.SlhDsa.AArch64.Verify.verifyBodyWith sha2_128s f g (.block [])) =
+      Code.fillCalls f.t4name f.t4 (Impl.SlhDsa.AArch64.Verify.verifyWith sha2_128s
+        (Impl.SlhDsa.AArch64.Verify.verifyBodyWith sha2_128s (stubOf f) g (.block []))) := by
+  kernel_rfl
+
+/-- What the kernel evaluates of verification, with `thash4` a hole of depth
+2 and no hash of the message. -/
+theorem stubV_ok (f : Impl.SlhDsa.AArch64.Shake.Fns) (g : Impl.SlhDsa.AArch64.Verify.VFns) :
+    sideAll (fun i => !i.writesDit) (Impl.SlhDsa.AArch64.Verify.verifyWith sha2_128s
+        (Impl.SlhDsa.AArch64.Verify.verifyBodyWith sha2_128s (stubOf f) g (.block []))) = true ∧
+      Nat.ble (Code.aarch64Depth2 2 0 (Impl.SlhDsa.AArch64.Verify.verifyWith sha2_128s
+        (Impl.SlhDsa.AArch64.Verify.verifyBodyWith sha2_128s (stubOf f) g (.block [])))) 3 = true :=
+  ⟨by kernel_rfl, by kernel_rfl⟩
+
+theorem verify_side (V : Sha2Impl) (set : String) :
+    sideAll (fun i => !i.writesDit) (Impl.SlhDsa.AArch64.Sha2.verify sha2_128s (V.fns set) (V.vfns set)) = true ∧
+      (Impl.SlhDsa.AArch64.Sha2.verify sha2_128s (V.fns set) (V.vfns set)).aarch64Depth ≤ 3 := by
+  obtain ⟨hI, hU, hF, dI, dU, dF⟩ := stream_side V.C
+  have h := stubV_ok (V.fns set).toFns (V.vfns set)
+  have h0 := verifyS_fill (V.fns set).toFns (V.vfns set)
+  refine ⟨sideAll_verifyWith ?_ (hashD_side hI hU hF _), ?_⟩
+  · rw [h0]; exact sideAll_fillCalls V.T.side h.1
+  · refine Nat.le_trans (depth_verifyWith _ _ _ _) (Nat.max_le.mpr ⟨?_,
+      Nat.le_trans (hashD_depth dI dU dF _) (by decide)⟩)
+    rw [h0]
+    exact Nat.le_trans (Sign.depth_fillCalls _ _ _ V.T.depth) (Nat.le_of_ble_eq_true h.2)
+
+theorem verify_scrubbed (V : Sha2Impl) :
+    VerifiedScrubbed AArch64.target (Impl.SlhDsa.AArch64.Fn.verifySha2 sha2_128s (V.fns "128s") (V.vfns "128s"))
+      (verifySha2_128sApi.contract AArch64.abi 48) 32 := by
+  have hv : Verified AArch64.target (Impl.SlhDsa.AArch64.Sha2.verify sha2_128s (V.fns "128s") (V.vfns "128s"))
+      (Spec.SlhDsa.verifyContract sha2_128s AArch64.abi 48) :=
+    Verified.of_correct (VerifyTop.verify2_correct V.C rfl V.T rfl _) (VerifyTop.verify2_ct V.C rfl V.T rfl _)
+      (VerifyTop.vg_implies sz)
+  have hs := verify_side V "128s"
+  exact verifiedScrubbedClearAll hv (VerifyTop.verifyOk _) ⟨by decide, by decide, by decide⟩ (by omega) hs.1
+    (by decide)
+
+theorem verify_spSafe (V : Sha2Impl) :
+    (Impl.SlhDsa.AArch64.Fn.verifySha2 sha2_128s (V.fns "128s") (V.vfns "128s")).all (fun i => !isa.writesSp i) =
+      true :=
+  Code.all_of_forall (fun _ => rfl) _
+
+/-! ## Deterministic signing -/
+
+/-- Signing as emitted has frames at most 48 bytes deep, and writes no PSTATE.DIT. -/
+theorem sign_emitted (V : Sha2Impl) (set : String) :
+    sideAll (fun i => !i.writesDit) (Impl.SlhDsa.AArch64.Fn.signSha2 sha2_128s (V.fns set)) = true ∧
+      (Impl.SlhDsa.AArch64.Fn.signSha2 sha2_128s (V.fns set)).aarch64Depth ≤ 3 := by
+  obtain ⟨hs, hd⟩ := sign_side V set
+  simp only [Impl.SlhDsa.AArch64.Fn.signSha2, Impl.Scrub.AArch64.scrubAll, Impl.Scrub.AArch64.withRet,
+    show ¬ (48 < 16) from by decide, ite_false, sideAll, Code.aarch64Depth, hs, Bool.true_and, Nat.max_le]
+  exact ⟨rfl, ⟨⟨⟨hd, Nat.zero_le _⟩, Nat.zero_le _⟩, Nat.le_of_eq rfl⟩⟩
+
+theorem signDet_scrubbed (V : Sha2Impl) :
+    VerifiedScrubbed AArch64.target
+      (Impl.SlhDsa.AArch64.Fn.signDeterministicSha2 sha2_128s (V.fns "128s") "128s" V.T.sfx)
+      (signDeterministicSha2_128sApi.contract AArch64.abi 64) 32 := by
+  obtain ⟨hs, hd⟩ := sign_emitted V "128s"
+  exact verifiedScrubbedClearAll (SignDet.signDet_verified (.inr rfl) (sign_scrubbed V).verified hd)
+    (SignDet.signDetOk _) ⟨by decide, by decide, by decide⟩
+    (by
+      simp only [Impl.SlhDsa.AArch64.Fn.signDetBody, Code.aarch64Depth, AArch64.Instr.frameUnits]
+      have := (Nat.max_le (a := 0)).mpr ⟨Nat.zero_le 3, hd⟩
+      omega)
+    (by simp only [Impl.SlhDsa.AArch64.Fn.signDetBody, sideAll, hs, Bool.and_true]; rfl) (.inr (.inl rfl))
+
+theorem signDet_spSafe (V : Sha2Impl) :
+    (Impl.SlhDsa.AArch64.Fn.signDeterministicSha2 sha2_128s (V.fns "128s") "128s" V.T.sfx).all
+      (fun i => !isa.writesSp i) = true :=
+  Code.all_of_forall (fun _ => rfl) _
+
+end Sha2Scrub
+
+end VG.Proof.SlhDsa.AArch64

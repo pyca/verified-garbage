@@ -30,70 +30,70 @@ open VG VG.AArch64
 open VG.Spec.SlhDsa
 open VG.Impl.SlhDsa.AArch64 (Layout)
 open VG.Impl.SlhDsa.AArch64.Thash4 (mov)
-open VG.Proof.SlhDsa.AArch64.KeyGen (Shake6 taintR)
+open VG.Proof.SlhDsa.AArch64.KeyGen (Shake6 Set7 taintR)
 
 section
 variable {P : State → State → Prop}
 
 /-- The test of `ctx_len` and `sig_len`. -/
-theorem ct_chk {p : Params} (hp : Shake6 p)
+theorem ct_chk {p : Params} (hp : Set7 p)
     (hr : ∀ x y, P x y → x.sp = y.sp ∧ ∀ r ∈ [Reg.x4, .x6], x.gpr r = y.gpr r) :
     RelCT isa P (.block (([.lsr .x .x9 .x4 8] : List Instr) ++ Impl.SlhDsa.AArch64.movV .x10 p.sigLen ++
       ([.sub .x .x10 .x6 .x10, .logic .orr .x .x9 .x9 .x10] : List Instr))) fun _ _ => True := by
-  rcases hp with rfl | rfl | rfl | rfl | rfl | rfl <;> exact taintR _ hr (by taint_decide)
+  rcases hp with (rfl | rfl | rfl | rfl | rfl | rfl) | rfl <;> exact taintR _ hr (by taint_decide)
 
 theorem ct_ret0 (hr : ∀ x y, P x y → x.sp = y.sp ∧ ∀ r ∈ ([] : List Reg), x.gpr r = y.gpr r) :
     RelCT isa P (.block [.movz .x .x0 0 0]) fun _ _ => True :=
   taintR _ hr (by taint_decide)
 
 /-- The prologue: the registers saved, the arguments kept, the header, the keys. -/
-theorem ct_pro {p : Params} (hp : Shake6 p)
+theorem ct_pro {p : Params} (hp : Set7 p)
     (hr : ∀ x y, P x y → x.sp = y.sp ∧ ∀ r ∈ [Reg.x0, .x1, .x2, .x3, .x4, .x5, .x6, .x7], x.gpr r = y.gpr r) :
     RelCT isa P (.block (Impl.SlhDsa.AArch64.saveRegsAt Layout.oTop .x7 Impl.SlhDsa.AArch64.Shake.topSaved ++
       ([mov .x19 .x7, mov .x20 .x1, mov .x21 .x2, mov .x22 .x3, mov .x23 .x4, mov .x24 .x5,
         .movz .x .x9 0 0, .strb .x9 .x19 Layout.oHdr, .strb .x23 .x19 (Layout.oHdr + 1)] : List Instr) ++
       (List.range 2).flatMap (fun c => Impl.SlhDsa.AArch64.copyWords .x19 (Layout.oPkSeed + 32 * c) .x0 (p.n * c)
         (p.n / 8)))) fun _ _ => True := by
-  rcases hp with rfl | rfl | rfl | rfl | rfl | rfl <;> exact taintR _ hr (by taint_decide)
+  rcases hp with (rfl | rfl | rfl | rfl | rfl | rfl) | rfl <;> exact taintR _ hr (by taint_decide)
 
 /-- The lanes, the indices, and `forsPk`'s arguments. -/
-theorem ct_fblock {p : Params} (hp : Shake6 p)
+theorem ct_fblock {p : Params} (hp : Set7 p)
     (hr : ∀ x y, P x y → x.sp = y.sp ∧ ∀ r ∈ [Reg.x19, .x24], x.gpr r = y.gpr r) :
     RelCT isa P (.block (Impl.SlhDsa.AArch64.Shake.seedLanes p ++ Impl.SlhDsa.AArch64.Shake.parseIdx p ++
       ([.movz .x .x10 0 0] : List Instr) ++ Impl.SlhDsa.AArch64.Shake.treeLanes p .x10 .x22 ++
       ([mov .x0 .x19, .addImm .x .x1 .x24 p.n, mov .x2 .x23] : List Instr))) fun _ _ => True := by
-  rcases hp with rfl | rfl | rfl | rfl | rfl | rfl <;> exact taintR _ hr (by taint_decide)
+  rcases hp with (rfl | rfl | rfl | rfl | rfl | rfl) | rfl <;> exact taintR _ hr (by taint_decide)
 
 /-- Before the layers. -/
-theorem ct_init {p : Params} (hp : Shake6 p)
+theorem ct_init {p : Params} (hp : Set7 p)
     (hr : ∀ x y, P x y → x.sp = y.sp ∧ ∀ r ∈ [Reg.x24], x.gpr r = y.gpr r) :
     RelCT isa P (.block (([.movz .x .x21 0 0] : List Instr) ++ Impl.SlhDsa.AArch64.lea .x20 .x24 (p.n + p.forsSigLen)))
       fun _ _ => True := by
-  rcases hp with rfl | rfl | rfl | rfl | rfl | rfl <;> exact taintR _ hr (by taint_decide)
+  rcases hp with (rfl | rfl | rfl | rfl | rfl | rfl) | rfl <;> exact taintR _ hr (by taint_decide)
 
 /-- A layer's lanes and `xmssPk`'s arguments. -/
-theorem ct_lblock {p : Params} (hp : Shake6 p)
+theorem ct_lblock {p : Params} (hp : Set7 p)
     (hr : ∀ x y, P x y → x.sp = y.sp ∧ ∀ r ∈ [Reg.x19, .x20, .x21], x.gpr r = y.gpr r) :
     RelCT isa P (.block (Impl.SlhDsa.AArch64.Shake.treeLanes p .x21 .x22 ++
       ([mov .x0 .x19, mov .x1 .x23, mov .x2 .x20] : List Instr))) fun _ _ => True := by
-  rcases hp with rfl | rfl | rfl | rfl | rfl | rfl <;> exact taintR _ hr (by taint_decide)
+  rcases hp with (rfl | rfl | rfl | rfl | rfl | rfl) | rfl <;> exact taintR _ hr (by taint_decide)
 
 /-- After a layer's call. -/
-theorem ct_next {p : Params} (hp : Shake6 p)
+theorem ct_next {p : Params} (hp : Set7 p)
     (hr : ∀ x y, P x y → x.sp = y.sp ∧ ∀ r ∈ [Reg.x20, .x21], x.gpr r = y.gpr r) :
     RelCT isa P (.block (([.addImm .x .x20 .x20 p.xmssSigLen] : List Instr) ++
       Impl.SlhDsa.AArch64.movV .x11 (2 ^ p.hp - 1) ++
       ([.logic .and .x .x23 .x22 .x11, .lsr .x .x22 .x22 p.hp, .addImm .x .x21 .x21 1, .subImm .x .x9 .x21 p.d] :
         List Instr))) fun _ _ => True := by
-  rcases hp with rfl | rfl | rfl | rfl | rfl | rfl <;> exact taintR _ hr (by taint_decide)
+  rcases hp with (rfl | rfl | rfl | rfl | rfl | rfl) | rfl <;> exact taintR _ hr (by taint_decide)
 
 /-- The comparison of the root and the epilogue. -/
-theorem ct_tail {p : Params} (hp : Shake6 p)
+theorem ct_tail {p : Params} (hp : Set7 p)
     (hr : ∀ x y, P x y → x.sp = y.sp ∧ ∀ r ∈ [Reg.x19], x.gpr r = y.gpr r) :
     RelCT isa P (.block (Impl.SlhDsa.AArch64.Verify.compareRoot p ++
       Impl.SlhDsa.AArch64.restoreRegsAt Layout.oTop Impl.SlhDsa.AArch64.Shake.topSaved ++
       ([mov .x0 .x9] : List Instr))) fun _ _ => True := by
-  rcases hp with rfl | rfl | rfl | rfl | rfl | rfl <;> exact taintR _ hr (by taint_decide)
+  rcases hp with (rfl | rfl | rfl | rfl | rfl | rfl) | rfl <;> exact taintR _ hr (by taint_decide)
 
 end
 

@@ -55,7 +55,7 @@ open VG VG.AArch64 VG.AArch64.Scrub
 open VG.Spec.SlhDsa
 open VG.Spec.Sha3 (bytesAt)
 open VG.Proof.MlKem.AArch64 (Only wp_addImm wp_nil)
-open VG.Proof.SlhDsa.AArch64.KeyGen (Shake6 fnsOf taintR)
+open VG.Proof.SlhDsa.AArch64.KeyGen (Shake6 Set7 fnsOf taintR)
 open VG.Proof.SlhDsa.AArch64.Sign (SG)
 open VG.Impl.SlhDsa.AArch64.Fn (signDetArgs signDetBody)
 
@@ -112,7 +112,7 @@ def dgSat (p : Params) : State where
   rd := [⟨0x1000, p.skLen⟩, ⟨0x2000, 0⟩, ⟨0x3000, 0⟩]
   wr := [⟨0x100000, p.sigLen⟩, ⟨0x100000000, scratchWords * 8⟩]
 
-theorem dg_implies {p : Params} (hp : Shake6 p) :
+theorem dg_implies {p : Params} (hp : Set7 p) :
     (dgK p).Implies (Spec.SlhDsa.signDeterministicContract p AArch64.abi 64) := by
   refine ⟨fun s h => ?_, fun s s' _ h => ?_, fun s₁ s₂ _ _ h => ?_, ⟨dgSat p, ?_⟩⟩
   · sig_pre [Spec.SlhDsa.signDeterministicContract, Spec.SlhDsa.signDeterministicSig, AArch64.abi,
@@ -126,8 +126,8 @@ theorem dg_implies {p : Params} (hp : Shake6 p) :
   · sig_pub_keep [Spec.SlhDsa.signDeterministicContract, Spec.SlhDsa.signDeterministicSig, AArch64.abi,
       VG.AArch64.argRegs] at h
     exact h
-  · have hsk : p.skLen ≤ 128 := by simp only [Params.skLen]; rcases hp with h | h | h | h | h | h <;> subst h <;> decide
-    have hsl : p.sigLen < 2 ^ 20 := by rcases hp with h | h | h | h | h | h <;> subst h <;> decide
+  · have hsk : p.skLen ≤ 128 := by simp only [Params.skLen]; rcases hp with (h | h | h | h | h | h) | h <;> subst h <;> decide
+    have hsl : p.sigLen < 2 ^ 20 := by rcases hp with (h | h | h | h | h | h) | h <;> subst h <;> decide
     sig_pre [Spec.SlhDsa.signDeterministicContract, Spec.SlhDsa.signDeterministicSig, AArch64.abi,
       VG.AArch64.argRegs, dgSat]
     sig_and_intros
@@ -147,8 +147,8 @@ theorem dg_implies {p : Params} (hp : Shake6 p) :
 
 /-! ## The arguments of the call -/
 
-theorem n_le {p : Params} (hp : Shake6 p) : p.n ≤ 32 := by
-  rcases hp with h | h | h | h | h | h <;> subst h <;> decide
+theorem n_le {p : Params} (hp : Set7 p) : p.n ≤ 32 := by
+  rcases hp with (h | h | h | h | h | h) | h <;> subst h <;> decide
 
 /-- The state after `signDetArgs`, from the state `σ` the frame's body starts in. -/
 structure Blk (p : Params) (σ w : State) : Prop where
@@ -164,7 +164,7 @@ structure Blk (p : Params) (σ w : State) : Prop where
 
 theorem add0 (x : BitVec 64) : x + BitVec.ofNat 64 0 = x := BitVec.add_zero x
 
-theorem blk_ok {p : Params} (hp : Shake6 p) (σ : State) :
+theorem blk_ok {p : Params} (hp : Set7 p) (σ : State) :
     WP isa (.block (signDetArgs p)) σ fun w => Blk p σ w ∧ w.dit = σ.dit := by
   have hn := n_le hp
   refine WP.dit rfl (wp_addImm (by decide) fun s1 o1 e1 => wp_addImm (by decide) fun s2 o2 e2 =>
@@ -269,7 +269,7 @@ theorem toNat_sub16 {x : Addr} (h : 16 ≤ x.toNat) : (x - 16).toNat = x.toNat -
   rw [BitVec.toNat_sub_of_le (by rw [BitVec.le_def]; exact h)]
   rfl
 
-theorem sg_of (hp : Shake6 p) (h : DG p σ) (hn : Nu p σ ν) : SG p ν := by
+theorem sg_of (hp : Set7 p) (h : DG p σ) (hn : Nu p σ ν) : SG p ν := by
   have hsp := h.sp
   have hn' := n_le hp
   have hrnd := rnd_sub (p := p) (σ.gpr .x0)
@@ -351,7 +351,7 @@ theorem pushedS_eq (σ : State) : (pushedS σ).gpr = σ.gpr ∧ (pushedS σ).sp 
     (pushedS σ).dit = σ.dit ∧ (pushedS σ).mem = σ.mem.write (σ.sp - 16) 8 (σ.gpr .x30) :=
   ⟨rfl, rfl, rfl, rfl⟩
 
-theorem signDet_wp (hp : Shake6 p)
+theorem signDet_wp (hp : Set7 p)
     (hv : ∀ s, (signContract p AArch64.abi 48).pre s → ∃ t s', Exec isa body s t s' ∧ abiPreserved s s' ∧
       (signContract p AArch64.abi 48).post s s')
     (hd : body.aarch64Depth ≤ 3) {σ : State} (h : DG p σ) :
@@ -391,16 +391,16 @@ theorem signDet_wp (hp : Shake6 p)
           exact h.stk_sig a (hFr a hc) ha).symm
     refine post_of h hn hpost (by rw [RegUpd.gpr_write_of_ne _ _ _ (by decide)]; rfl) hb
 
-theorem blk_ct (hp : Shake6 p) {P : State → State → Prop}
+theorem blk_ct (hp : Set7 p) {P : State → State → Prop}
     (hr : ∀ x y, P x y → x.sp = y.sp ∧ ∀ r ∈ [Reg.x0, .x1, .x2, .x3, .x4, .x5, .x6], x.gpr r = y.gpr r) :
     RelCT isa P (.block (signDetArgs p)) fun _ _ => True := by
-  rcases hp with rfl | rfl | rfl | rfl | rfl | rfl <;> exact taintR _ hr (by taint_decide)
+  rcases hp with (rfl | rfl | rfl | rfl | rfl | rfl) | rfl <;> exact taintR _ hr (by taint_decide)
 
 theorem rdOf_eq {σ₁ σ₂ : State} (hpub : (dgK p).pub σ₁ σ₂) : rdOf p σ₂ = rdOf p σ₁ ∧ wrOf p σ₂ = wrOf p σ₁ := by
   obtain ⟨-, -, -, p0, p1, p2, p3, p4, p5, p6⟩ := hpub
   exact ⟨by simp only [rdOf, p0, p1, p2, p3, p4], by simp only [wrOf, p5, p6]⟩
 
-theorem signDet_ct (hp : Shake6 p)
+theorem signDet_ct (hp : Set7 p)
     (hv : ∀ s, (signContract p AArch64.abi 48).pre s → ∃ t s', Exec isa body s t s' ∧ abiPreserved s s' ∧
       (signContract p AArch64.abi 48).post s s')
     (hct : ConstantTime isa (signContract p AArch64.abi 48).pre (signContract p AArch64.abi 48).pub body) :
@@ -445,7 +445,7 @@ theorem signDet_ct (hp : Shake6 p)
     · rw [hb.wr]; exact w₂.trans (Covers.of_mem fun r hr => List.mem_cons_of_mem _ hr)
   exact (hc _ _ _ _ _ _ ⟨rfl, rfl⟩ e₁ e₂).1
 
-theorem signDet_verified (hp : Shake6 p) (hv : Verified AArch64.target body (signContract p AArch64.abi 48))
+theorem signDet_verified (hp : Set7 p) (hv : Verified AArch64.target body (signContract p AArch64.abi 48))
     (hd : body.aarch64Depth ≤ 3) :
     Verified AArch64.target (signDetBody p name body) (signDeterministicContract p AArch64.abi 64) :=
   Verified.of_correct (k := dgK p) (fun s h => by
@@ -488,7 +488,7 @@ theorem signDet_scrubbed {p : Params} (hp : Shake6 p) (T : Thash4Impl p.family p
     VerifiedScrubbed AArch64.target (Impl.SlhDsa.AArch64.Fn.signDeterministic p (fnsOf p T set) set sfx)
       (signDeterministicContract p AArch64.abi 64) 32 := by
   obtain ⟨hs, hd⟩ := sign_emitted hp T set
-  exact verifiedScrubbedClearAll (signDet_verified hp hv hd) (signDetOk p) ⟨by decide, by decide, by decide⟩
+  exact verifiedScrubbedClearAll (signDet_verified (.inl hp) hv hd) (signDetOk p) ⟨by decide, by decide, by decide⟩
     (by
       simp only [signDetBody, Code.aarch64Depth, AArch64.Instr.frameUnits]
       have := (Nat.max_le (a := 0)).mpr ⟨Nat.zero_le 3, hd⟩

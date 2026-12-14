@@ -52,6 +52,24 @@ theorem Shake6.hps {p : Params} (h : Shake6 p) : Hps p.hp := by
 theorem Shake6.d {p : Params} (h : Shake6 p) : p.d - 1 < 2 ^ 16 := by
   rcases h with rfl | rfl | rfl | rfl | rfl | rfl <;> decide
 
+/-- The parameter sets on AArch64: the six SHAKE ones and SLH-DSA-SHA2-128s. -/
+abbrev Set7 (p : Params) : Prop := Shake6 p ∨ p = sha2_128s
+
+theorem Set7.sz {p : Params} (h : Set7 p) : Sz p := by
+  rcases h with h | rfl
+  · exact h.sz
+  · exact ⟨by decide, by decide, by decide, .inr rfl⟩
+
+theorem Set7.hps {p : Params} (h : Set7 p) : Hps p.hp := by
+  rcases h with h | rfl
+  · exact h.hps
+  · decide
+
+theorem Set7.d {p : Params} (h : Set7 p) : p.d - 1 < 2 ^ 16 := by
+  rcases h with h | rfl
+  · exact h.d
+  · decide
+
 /-- Code the taint analysis proves constant time from the registers `rs`,
 public in both runs. -/
 theorem taintR {P : State → State → Prop} {c : Prog isa} (rs : List Reg)
@@ -72,13 +90,13 @@ theorem relSeq {A₁ A₂ B₁ B₂ : State → Prop} {c₁ c₂ : Prog isa} {Q 
 section
 variable {P : State → State → Prop}
 
-theorem ct_pro {p : Params} (hp : Shake6 p) (hr : ∀ x y, P x y → x.sp = y.sp ∧ ∀ r ∈ [Reg.x0, .x1, .x2, .x3], x.gpr r = y.gpr r) :
+theorem ct_pro {p : Params} (hp : Set7 p) (hr : ∀ x y, P x y → x.sp = y.sp ∧ ∀ r ∈ [Reg.x0, .x1, .x2, .x3], x.gpr r = y.gpr r) :
     RelCT isa P (.block (proCode p)) fun _ _ => True := by
-  rcases hp with rfl | rfl | rfl | rfl | rfl | rfl <;> exact taintR _ hr (by taint_decide)
+  rcases hp with (rfl | rfl | rfl | rfl | rfl | rfl) | rfl <;> exact taintR _ hr (by taint_decide)
 
-theorem ct_tail {p : Params} (hp : Shake6 p) (hr : ∀ x y, P x y → x.sp = y.sp ∧ ∀ r ∈ [Reg.x19, .x20, .x21], x.gpr r = y.gpr r) :
+theorem ct_tail {p : Params} (hp : Set7 p) (hr : ∀ x y, P x y → x.sp = y.sp ∧ ∀ r ∈ [Reg.x19, .x20, .x21], x.gpr r = y.gpr r) :
     RelCT isa P (.block (tailCode p)) fun _ _ => True := by
-  rcases hp with rfl | rfl | rfl | rfl | rfl | rfl <;> exact taintR _ hr (by taint_decide)
+  rcases hp with (rfl | rfl | rfl | rfl | rfl | rfl) | rfl <;> exact taintR _ hr (by taint_decide)
 
 end
 
@@ -100,7 +118,7 @@ theorem call_after {p : Params} (hz : Sz p) (hh : Hps p.hp) {f : Impl.SlhDsa.AAr
       by rw [hpres _ (by decide) (by decide), hu.x21], by rw [hsp, hu.sp]⟩)
 
 /-- `keyGen` is constant time: its timing depends only on the pointers. -/
-theorem keyGen_ct {p : Params} (hp : Shake6 p) {f : Impl.SlhDsa.AArch64.Shake.Fns}
+theorem keyGen_ct {p : Params} (hp : Set7 p) {f : Impl.SlhDsa.AArch64.Shake.Fns}
     (hx : Verified AArch64.target (Impl.SlhDsa.AArch64.Shake.xmssCode p f) (xmssContract p))
     (hxn : (Impl.SlhDsa.AArch64.Shake.xmssCode p f).aarch64Depth ≤ 2) :
     ConstantTime isa (kgK p).pre (kgK p).pub (Impl.SlhDsa.AArch64.Shake.keyGen p f) := by
@@ -186,7 +204,7 @@ theorem kg_implies {p : Params} (hz : Sz p) :
 /-- `vg_slhdsa_shake_*_keygen` for a SHAKE parameter set `p`, over any
 `xmssTree` verified against its contract, meets `keyGenContract` in
 constant time. -/
-theorem keyGen_verified {p : Params} (hp : Shake6 p) {f : Impl.SlhDsa.AArch64.Shake.Fns}
+theorem keyGen_verified {p : Params} (hp : Set7 p) {f : Impl.SlhDsa.AArch64.Shake.Fns}
     (hx : Verified AArch64.target (Impl.SlhDsa.AArch64.Shake.xmssCode p f) (xmssContract p))
     (hxn : (Impl.SlhDsa.AArch64.Shake.xmssCode p f).aarch64Depth ≤ 2) :
     Verified AArch64.target (Impl.SlhDsa.AArch64.Shake.keyGen p f) (Spec.SlhDsa.keyGenContract p AArch64.abi 32) :=

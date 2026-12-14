@@ -29,10 +29,9 @@ open VG.Impl.SlhDsa.AArch64.Shake (Arg)
 open VG.Proof.MlKem.AArch64 (Kept)
 
 /-- `R` and the digest of the entry state `σ`. -/
-abbrev Rv (p : Params) (σ : State) : List Byte :=
-  Spec.Sha3.shake256 (chunk (skB p σ) p.n 1 ++ rndB p σ ++ mPrime σ) p.n
+abbrev Rv (p : Params) (σ : State) : List Byte := prfMsg p (chunk (skB p σ) p.n 1) (rndB p σ) (mPrime σ)
 abbrev Dv (p : Params) (σ : State) : List Byte :=
-  Spec.Sha3.shake256 (Rv p σ ++ chunk (skB p σ) p.n 2 ++ chunk (skB p σ) p.n 3 ++ mPrime σ) p.m
+  hMsg p (Rv p σ) (chunk (skB p σ) p.n 2) (chunk (skB p σ) p.n 3) (mPrime σ)
 
 /-- What lies apart from `scratch`, `sig` and the stack keeps its bytes. -/
 theorem Ctx.bytes_out {p : Params} {σ t : State} (hc : Ctx p σ t) {a : Addr} {l : Nat} (hl : l ≤ 2 ^ 64)
@@ -168,7 +167,7 @@ theorem hashInR (hz : Sz p) (hK : SG p σ) (hc : Ctx p σ t) (hr : HRegs σ t) :
         rw [hr.x24]; exact pieceIn_out hc hK.rnd_scr hK.stk_rnd (by rw [hK.rd]; simp)⟩
 
 /-- `R` to the signature's first `n` bytes. -/
-theorem hashR_ok (hz : Sz p) (v : Proof.Sha3.AArch64.Permutation) {f : Impl.SlhDsa.AArch64.Shake.Fns}
+theorem hashR_ok (hz : Sz p) (hs : p.family = .shake) (v : Proof.Sha3.AArch64.Permutation) {f : Impl.SlhDsa.AArch64.Shake.Fns}
     (hv : f.keccak = v.callee) (hK : SG p σ) (hc : Ctx p σ t) (hr : HRegs σ t) :
     WP isa (Impl.SlhDsa.AArch64.Shake.hashM' p f [.scr Layout.oSkPrf, .reg .x24] (.reg .x25) p.n) t fun t' =>
       Ctx p σ t' ∧ HRegs σ t' ∧ bytesAt t'.mem (σ.gpr .x6) p.n = Rv p σ := by
@@ -180,7 +179,7 @@ theorem hashR_ok (hz : Sz p) (v : Proof.Sha3.AArch64.Permutation) {f : Impl.SlhD
   refine WP.mono (hashM_ok p hn v hv (hashInR hz hK hc hr)) fun t' ⟨hk, hb⟩ => ?_
   rw [e25] at hk hb
   refine ⟨ctx_kept hz hK hc (.inr (.inl (Offset.sub_base _ (by omega)))) hk, hregs_kept hr hk, ?_⟩
-  rw [← BitVec.add_zero (σ.gpr .x6), hb, Rv, ← mprime_eq hK hc hr]
+  rw [← BitVec.add_zero (σ.gpr .x6), hb, Rv, prfMsg, hs, ← mprime_eq hK hc hr]
   simp only [hashMsg, List.map_cons, List.map_nil, List.flatten_cons, List.flatten_nil, List.append_nil, eS]
   rw [show argVal t (.reg .x24) = t.gpr .x24 from rfl, hr.x24,
     hc.bytes_out (by have := hK.f_rnd; omega) hK.rnd_scr hK.rnd_sig hK.stk_rnd.symm,
@@ -222,7 +221,7 @@ theorem hashInD (hz : Sz p) (hm : p.m ≤ 64) (hK : SG p σ) (hc : Ctx p σ t) (
         simp only [Layout.oPkRoot, Layout.oKeys, Layout.oStream]; omega)⟩
 
 /-- The digest to `oDigest`. -/
-theorem hashD_ok (hz : Sz p) (hm : p.m ≤ 64) (v : Proof.Sha3.AArch64.Permutation) {f : Impl.SlhDsa.AArch64.Shake.Fns}
+theorem hashD_ok (hz : Sz p) (hs : p.family = .shake) (hm : p.m ≤ 64) (v : Proof.Sha3.AArch64.Permutation) {f : Impl.SlhDsa.AArch64.Shake.Fns}
     (hv : f.keccak = v.callee) (hK : SG p σ) (hc : Ctx p σ t) (hr : HRegs σ t)
     (hR : bytesAt t.mem (σ.gpr .x6) p.n = Rv p σ) :
     WP isa (Impl.SlhDsa.AArch64.Shake.hashM' p f [.reg .x25, .scr Layout.oPkSeed, .scr Layout.oPkRoot]
@@ -247,7 +246,7 @@ theorem hashD_ok (hz : Sz p) (hm : p.m ≤ 64) (v : Proof.Sha3.AArch64.Permutati
     · exact (hK.sig_scr.sub_left hs).sub_right (stream_sub σ (by omega) (by omega))
     · rw [hc.sp]; exact hK.stk_sig.symm.sub_left hs
     · exact (hK.sig_scr.sub_left hs).sub_right (Offset.sub_base _ (by simp only [scratchLen]; omega))
-  · rw [hb, Dv, ← mprime_eq hK hc hr]
+  · rw [hb, Dv, hMsg, hs, ← mprime_eq hK hc hr]
     simp only [hashMsg, List.map_cons, List.map_nil, List.flatten_cons, List.flatten_nil, List.append_nil, eS]
     rw [show argVal t (.reg .x25) = t.gpr .x25 from rfl, hr.x25, hR,
       show Layout.oPkSeed = Layout.oKeys + 32 * 2 from rfl, hc.keys 2 (by decide), key_chunk p σ (by decide),

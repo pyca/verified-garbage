@@ -268,15 +268,16 @@ def compareRoot : List Instr :=
   [.movz .x .x10 0 0, .sub .x .x10 .x10 .x9, .logic .orr .x .x10 .x10 .x9, .lsr .x .x10 .x10 63,
     .movz .x .x11 1 0, .sub .x .x9 .x11 .x10]
 
-/-- The body: the arguments kept, the keys, the digest, the lanes (after
-the digest, as the sponge functions may write the working space past their
-state up to lane 0 of `A`), `forsPk`, the hypertree and the comparison. -/
-def verifyBody : Prog isa :=
+/-- The body, with the digest computed by `hD`: the arguments kept, the
+keys, the digest, the lanes (after the digest, as the hash functions may
+write the working space past their state up to lane 0 of `A`), `forsPk`, the
+hypertree and the comparison. -/
+def verifyBodyWith (hD : Prog isa) : Prog isa :=
   .seq (.block (saveRegsAt Layout.oTop .x7 topSaved ++
       [mov .x19 .x7, mov .x20 .x1, mov .x21 .x2, mov .x22 .x3, mov .x23 .x4, mov .x24 .x5,
         .movz .x .x9 0 0, .strb .x9 .x19 Layout.oHdr, .strb .x23 .x19 (Layout.oHdr + 1)] ++
       (List.range 2).flatMap (fun c => copyWords .x19 (Layout.oPkSeed + 32 * c) .x0 (p.n * c) (p.n / 8))))
-    (.seq (hashM' p f [.reg .x24, .scr Layout.oPkSeed, .scr Layout.oPkRoot] (.scr Layout.oDigest) p.m)
+    (.seq hD
       (.seq (.block (seedLanes p ++ parseIdx p ++ [.movz .x .x10 0 0] ++ treeLanes p .x10 .x22 ++
           [mov .x0 .x19, .addImm .x .x1 .x24 p.n, mov .x2 .x23]))
         (.seq (.call g.forsPkName (forsPk p f))
@@ -284,9 +285,17 @@ def verifyBody : Prog isa :=
             (.seq (.loop (layerBody p f g) (.nonzero .x .x9))
               (.block (compareRoot p ++ restoreRegsAt Layout.oTop topSaved ++ [mov .x0 .x9])))))))
 
-/-- `verify` for `p`: 0 if `ctx_len ≥ 256` or `sig_len ≠ sigLen`, else the body. -/
-def verify : Prog isa :=
+/-- The body, with SHAKE's digest. -/
+def verifyBody : Prog isa :=
+  verifyBodyWith p f g (hashM' p f [.reg .x24, .scr Layout.oPkSeed, .scr Layout.oPkRoot] (.scr Layout.oDigest) p.m)
+
+/-- `verify` for `p` with the body `b`: 0 if `ctx_len ≥ 256` or
+`sig_len ≠ sigLen`, else the body. -/
+def verifyWith (b : Prog isa) : Prog isa :=
   .seq (.block ([.lsr .x .x9 .x4 8] ++ movV .x10 p.sigLen ++ [.sub .x .x10 .x6 .x10, .logic .orr .x .x9 .x9 .x10]))
-    (.ite (.nonzero .x .x9) (.block [.movz .x .x0 0 0]) (verifyBody p f g))
+    (.ite (.nonzero .x .x9) (.block [.movz .x .x0 0 0]) b)
+
+/-- `verify` for `p`. -/
+def verify : Prog isa := verifyWith p (verifyBody p f g)
 
 end VG.Impl.SlhDsa.AArch64.Verify

@@ -123,7 +123,7 @@ theorem oDigest_eq : Layout.oDigest = 1792 := rfl
 
 /-- `parseIdx`: `idx_tree` and `idx_leaf` of the digest at `oDigest` to `x22`
 and `x23`. -/
-theorem parseIdx_ok {p : Params} (hp : VParS p) {s : State} {S : Addr} (hS : s.gpr .x19 = S)
+theorem parseIdx_ok {p : Params} (hp : VPar p) {s : State} {S : Addr} (hS : s.gpr .x19 = S)
     (hw : (⟨S, scratchLen⟩ : Region) ∈ s.wr) {is : List Instr} {Q : State → Prop}
     (k : ∀ s', Only [.x9, .x10, .x22, .x11, .x23] s s' →
       s'.gpr .x22 = BitVec.ofNat 64 (splitDigest p (bytesAt s.mem (at' S Layout.oDigest) p.m)).2.1 →

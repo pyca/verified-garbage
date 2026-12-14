@@ -77,8 +77,7 @@ def vgK (p : Params) : Contract isa where
 abbrev PKs (p : Params) (σ : State) : List Byte := bytesAt σ.mem (σ.gpr .x0) p.n
 abbrev PKr (p : Params) (σ : State) : List Byte := bytesAt σ.mem (σ.gpr .x0 + BitVec.ofNat 64 p.n) p.n
 abbrev Rv (p : Params) (σ : State) : List Byte := bytesAt σ.mem (σ.gpr .x5) p.n
-abbrev Dv (p : Params) (σ : State) : List Byte :=
-  Spec.Sha3.shake256 (Rv p σ ++ PKs p σ ++ PKr p σ ++ mPrime σ) p.m
+abbrev Dv (p : Params) (σ : State) : List Byte := hMsg p (Rv p σ) (PKs p σ) (PKr p σ) (mPrime σ)
 abbrev Tv (p : Params) (σ : State) : Nat := (splitDigest p (Dv p σ)).2.1
 abbrev Iv (p : Params) (σ : State) : Nat := (splitDigest p (Dv p σ)).2.2
 
@@ -116,7 +115,7 @@ theorem bytesAt_drop (m : Mem) (a : Addr) {k L : Nat} (h : k ≤ L) :
   rw [Nat.add_sub_cancel' h] at e
   rw [e, List.drop_left' (bytesAt_len _ _ _)]
 
-theorem verify_eq {p : Params} (hp : VParS p) {σ : State} (h4 : (σ.gpr .x4).toNat < 256)
+theorem verify_eq {p : Params} (hp : VPar p) {σ : State} (h4 : (σ.gpr .x4).toNat < 256)
     (hsl : (σ.gpr .x6).toNat = p.sigLen) :
     verify p (msgI σ) (sigI σ) (ctxI σ) (pkI p σ) = vOk p σ := by
   have hsg := hp.sigLen
@@ -124,8 +123,7 @@ theorem verify_eq {p : Params} (hp : VParS p) {σ : State} (h4 : (σ.gpr .x4).to
   unfold verify
   rw [Sign.fmt_some (by rw [bytesAt_len]; omega)]
   dsimp only
-  rw [bytesAt_len, X86_64.VerifyTop.verifyInternal_eq hp.toVPar _ _ _ (by rw [bytesAt_len, hsl])]
-  simp only [hMsg, hp.shake]
+  rw [bytesAt_len, X86_64.VerifyTop.verifyInternal_eq hp _ _ _ (by rw [bytesAt_len, hsl])]
   dsimp only [sigI]
   rw [hsl, bytesAt_take _ _ (show p.n ≤ p.sigLen by omega), bytesAt_drop _ _ (show p.n ≤ p.sigLen by omega),
     bytesAt_take _ _ (show p.forsSigLen ≤ p.sigLen - p.n by omega),
@@ -153,17 +151,15 @@ theorem sub_ne_zero (a b : BitVec 64) : (a - b != 0) = decide (a ≠ b) := by
     rw [e] at this
     exact h (by simpa using this.symm)
 
-/-- `verify` from `vgK`'s precondition: its postcondition and the calling
-convention, given the body's. -/
-theorem verify_wp {p : Params} (hp : VParS p) {f : Impl.SlhDsa.AArch64.Shake.Fns}
-    {g : Impl.SlhDsa.AArch64.Verify.VFns}
+/-- `verify` with the body `b`, from `vgK`'s precondition: its postcondition
+and the calling convention, given the body's. -/
+theorem verifyWith_wp {p : Params} (hp : VPar p) {b : Prog isa}
     (hbody : ∀ σ s, VG p σ → (σ.gpr .x4).toNat < 256 → (σ.gpr .x6).toNat = p.sigLen →
-      MlKem.AArch64.Only [.x9, .x10] σ s →
-      WP isa (Impl.SlhDsa.AArch64.Verify.verifyBody p f g) s (BodyPost p σ))
+      MlKem.AArch64.Only [.x9, .x10] σ s → WP isa b s (BodyPost p σ))
     {σ : State} (hK : VG p σ) :
-    WP isa (Impl.SlhDsa.AArch64.Verify.verify p f g) σ fun s' => abiPreserved σ s' ∧ (vgK p).post σ s' := by
+    WP isa (Impl.SlhDsa.AArch64.Verify.verifyWith p b) σ fun s' => abiPreserved σ s' ∧ (vgK p).post σ s' := by
   have hsl := hp.sigLt
-  unfold Impl.SlhDsa.AArch64.Verify.verify
+  unfold Impl.SlhDsa.AArch64.Verify.verifyWith
   simp only [List.cons_append, List.append_assoc]
   refine WP.seq (MlKem.AArch64.wp_lsr (by decide) fun s₁ o₁ e₁ => movV_ok (by omega) fun s₂ o₂ e₂ =>
     MlKem.AArch64.wp_sub fun s₃ o₃ e₃ => MlKem.AArch64.wp_orr fun s₄ o₄ e₄ => MlKem.AArch64.wp_nil ?_)
@@ -197,5 +193,16 @@ theorem verify_wp {p : Params} (hp : VParS p) {f : Impl.SlhDsa.AArch64.Shake.Fns
     refine WP.mono (hbody σ s₄ hK (by omega) h6 o) fun s' h => ⟨h.abi, ?_⟩
     show (s'.gpr .x0).setWidth 32 = _
     rw [verify_eq hp (by omega) h6]; exact h.ret
+
+/-- `verify` from `vgK`'s precondition: its postcondition and the calling
+convention, given the body's. -/
+theorem verify_wp {p : Params} (hp : VPar p) {f : Impl.SlhDsa.AArch64.Shake.Fns}
+    {g : Impl.SlhDsa.AArch64.Verify.VFns}
+    (hbody : ∀ σ s, VG p σ → (σ.gpr .x4).toNat < 256 → (σ.gpr .x6).toNat = p.sigLen →
+      MlKem.AArch64.Only [.x9, .x10] σ s →
+      WP isa (Impl.SlhDsa.AArch64.Verify.verifyBody p f g) s (BodyPost p σ))
+    {σ : State} (hK : VG p σ) :
+    WP isa (Impl.SlhDsa.AArch64.Verify.verify p f g) σ fun s' => abiPreserved σ s' ∧ (vgK p).post σ s' :=
+  verifyWith_wp hp hbody hK
 
 end VG.Proof.SlhDsa.AArch64.VerifyTop

@@ -29,40 +29,42 @@ namespace VG.Proof.SlhDsa.AArch64.Sign
 open VG VG.AArch64
 open VG.Spec.SlhDsa
 open VG.Impl.SlhDsa.AArch64 (Layout)
-open VG.Proof.SlhDsa.AArch64.KeyGen (Shake6 taintR relSeq)
+open VG.Spec.Sha3 (bytesAt)
+open VG.Proof.SlhDsa.X86_64.VerifyTop (VPar)
+open VG.Proof.SlhDsa.AArch64.KeyGen (Shake6 Set7 taintR relSeq)
 
 section
 variable {P : State → State → Prop}
 
-theorem ct_pro {p : Params} (hp : Shake6 p)
+theorem ct_pro {p : Params} (hp : Set7 p)
     (hr : ∀ x y, P x y → x.sp = y.sp ∧ ∀ r ∈ [Reg.x0, .x1, .x2, .x3, .x4, .x5, .x6, .x7], x.gpr r = y.gpr r) :
     RelCT isa P (.block (proCode p)) fun _ _ => True := by
-  rcases hp with rfl | rfl | rfl | rfl | rfl | rfl <;> exact taintR _ hr (by taint_decide)
+  rcases hp with (rfl | rfl | rfl | rfl | rfl | rfl) | rfl <;> exact taintR _ hr (by taint_decide)
 
-theorem ct_fblock {p : Params} (hp : Shake6 p)
+theorem ct_fblock {p : Params} (hp : Set7 p)
     (hr : ∀ x y, P x y → x.sp = y.sp ∧ ∀ r ∈ [Reg.x19, .x25], x.gpr r = y.gpr r) :
     RelCT isa P (.block (fblock p)) fun _ _ => True := by
-  rcases hp with rfl | rfl | rfl | rfl | rfl | rfl <;> exact taintR _ hr (by taint_decide)
+  rcases hp with (rfl | rfl | rfl | rfl | rfl | rfl) | rfl <;> exact taintR _ hr (by taint_decide)
 
-theorem ct_init {p : Params} (hp : Shake6 p)
+theorem ct_init {p : Params} (hp : Set7 p)
     (hr : ∀ x y, P x y → x.sp = y.sp ∧ ∀ r ∈ [Reg.x25], x.gpr r = y.gpr r) :
     RelCT isa P (.block (([.movz .x .x21 0 0] : List Instr) ++ Impl.SlhDsa.AArch64.lea .x20 .x25 (p.n + p.forsSigLen)))
       fun _ _ => True := by
-  rcases hp with rfl | rfl | rfl | rfl | rfl | rfl <;> exact taintR _ hr (by taint_decide)
+  rcases hp with (rfl | rfl | rfl | rfl | rfl | rfl) | rfl <;> exact taintR _ hr (by taint_decide)
 
-theorem ct_lblock {p : Params} (hp : Shake6 p)
+theorem ct_lblock {p : Params} (hp : Set7 p)
     (hr : ∀ x y, P x y → x.sp = y.sp ∧ ∀ r ∈ [Reg.x19, .x20, .x21], x.gpr r = y.gpr r) :
     RelCT isa P (.block (Impl.SlhDsa.AArch64.Shake.treeLanes p .x21 .x22 ++
       ([Impl.SlhDsa.AArch64.Thash4.mov .x0 .x19, Impl.SlhDsa.AArch64.Thash4.mov .x1 .x23,
         Impl.SlhDsa.AArch64.Thash4.mov .x2 .x20] : List Instr))) fun _ _ => True := by
-  rcases hp with rfl | rfl | rfl | rfl | rfl | rfl <;> exact taintR _ hr (by taint_decide)
+  rcases hp with (rfl | rfl | rfl | rfl | rfl | rfl) | rfl <;> exact taintR _ hr (by taint_decide)
 
-theorem ct_next {p : Params} (hp : Shake6 p)
+theorem ct_next {p : Params} (hp : Set7 p)
     (hr : ∀ x y, P x y → x.sp = y.sp ∧ ∀ r ∈ [Reg.x20, .x21], x.gpr r = y.gpr r) :
     RelCT isa P (.block (([.addImm .x .x20 .x20 p.xmssSigLen] : List Instr) ++ Impl.SlhDsa.AArch64.movV .x11 (2 ^ p.hp - 1) ++
       ([.logic .and .x .x23 .x22 .x11, .lsr .x .x22 .x22 p.hp, .addImm .x .x21 .x21 1, .subImm .x .x9 .x21 p.d] :
         List Instr))) fun _ _ => True := by
-  rcases hp with rfl | rfl | rfl | rfl | rfl | rfl <;> exact taintR _ hr (by taint_decide)
+  rcases hp with (rfl | rfl | rfl | rfl | rfl | rfl) | rfl <;> exact taintR _ hr (by taint_decide)
 
 theorem ct_epi (hr : ∀ x y, P x y → x.sp = y.sp ∧ ∀ r ∈ [Reg.x19], x.gpr r = y.gpr r) :
     RelCT isa P (.block (Impl.SlhDsa.AArch64.restoreRegsAt Layout.oTop Impl.SlhDsa.AArch64.Shake.topSaved ++
@@ -120,7 +122,7 @@ structure LC (p : Params) (σ : State) (j : Nat) (u : State) : Prop where
   x20 : u.gpr .x20 = σ.gpr .x6 + BitVec.ofNat 64 (p.n + p.forsSigLen + j * p.xmssSigLen)
   x21 : u.gpr .x21 = BitVec.ofNat 64 j
 
-theorem layer_ct {p : Params} (hS : Shake6 p) (hP : LP p) {f : Impl.SlhDsa.AArch64.Shake.Fns}
+theorem layer_ct {p : Params} (hS : Set7 p) (hP : LP p) {f : Impl.SlhDsa.AArch64.Shake.Fns}
     (hx : Verified AArch64.target (Impl.SlhDsa.AArch64.Shake.xmssCode p f) (xmssContract p))
     (hxn : (Impl.SlhDsa.AArch64.Shake.xmssCode p f).aarch64Depth ≤ 2)
     {σ₁ σ₂ : State} (hK₁ : SG p σ₁) (hK₂ : SG p σ₂) (hE : PubE σ₁ σ₂)
@@ -166,7 +168,7 @@ theorem layer_ct {p : Params} (hS : Shake6 p) (hP : LP p) {f : Impl.SlhDsa.AArch
     · rw [hx'.x20, hy'.x20, e6]
     · rw [hx'.x21, hy'.x21]
 
-theorem loop_ct {p : Params} (hS : Shake6 p) (hP : LP p) {f : Impl.SlhDsa.AArch64.Shake.Fns}
+theorem loop_ct {p : Params} (hS : Set7 p) (hP : LP p) {f : Impl.SlhDsa.AArch64.Shake.Fns}
     (hx : Verified AArch64.target (Impl.SlhDsa.AArch64.Shake.xmssCode p f) (xmssContract p))
     (hxn : (Impl.SlhDsa.AArch64.Shake.xmssCode p f).aarch64Depth ≤ 2) (hd1 : 1 ≤ p.d)
     {σ₁ σ₂ : State} (hK₁ : SG p σ₁) (hK₂ : SG p σ₂) (hE : PubE σ₁ σ₂)
@@ -196,16 +198,25 @@ theorem loop_ct {p : Params} (hS : Shake6 p) (hP : LP p) {f : Impl.SlhDsa.AArch6
 
 theorem notx9 : ∀ r ∈ [Reg.x0, .x1, .x2, .x3, .x4, .x5, .x6, .x7], r ∉ [Reg.x9] := by decide
 
-theorem body_ct {p : Params} (hS : Shake6 p) (hp : VG.Proof.SlhDsa.X86_64.VerifyTop.VParS p) (hP : LP p)
+/-- Two runs of the body of `sign` with the hashes `hR` and `hD`, given the
+hashes' own two runs. -/
+theorem bodyWith_ct {p : Params} (hS : Set7 p) (hp : VPar p) (hP : LP p)
     {f : Impl.SlhDsa.AArch64.Shake.Fns}
-    (v : Proof.Sha3.AArch64.Permutation) (hv : f.keccak = v.callee)
     (hx : Verified AArch64.target (Impl.SlhDsa.AArch64.Shake.xmssCode p f) (xmssContract p))
     (hxn : (Impl.SlhDsa.AArch64.Shake.xmssCode p f).aarch64Depth ≤ 2)
     (hf : Verified AArch64.target (Impl.SlhDsa.AArch64.Shake.forsCode p f) (forsContract p))
     (hfn : (Impl.SlhDsa.AArch64.Shake.forsCode p f).aarch64Depth ≤ 2)
     {σ₁ σ₂ : State} (hK₁ : SG p σ₁) (hK₂ : SG p σ₂) (hE : PubE σ₁ σ₂)
-    (h4₁ : (σ₁.gpr .x4).toNat < 256) (h4₂ : (σ₂.gpr .x4).toNat < 256) :
-    RelCT isa (fun a b => Only [.x9] σ₁ a ∧ Only [.x9] σ₂ b) (Impl.SlhDsa.AArch64.Shake.signBody p f)
+    (h4₁ : (σ₁.gpr .x4).toNat < 256) (h4₂ : (σ₂.gpr .x4).toNat < 256) {hR hD : Prog isa}
+    (hRok : ∀ σ t, SG p σ → (σ.gpr .x4).toNat < 256 → Ctx p σ t → HRegs σ t →
+      WP isa hR t fun t' => Ctx p σ t' ∧ HRegs σ t' ∧ bytesAt t'.mem (σ.gpr .x6) p.n = Rv p σ)
+    (hDok : ∀ σ t, SG p σ → (σ.gpr .x4).toNat < 256 → Ctx p σ t → HRegs σ t → bytesAt t.mem (σ.gpr .x6) p.n = Rv p σ →
+      WP isa hD t fun t' => Ctx p σ t' ∧ HRegs σ t' ∧ bytesAt t'.mem (σ.gpr .x6) p.n = Rv p σ ∧
+        bytesAt t'.mem (at' (σ.gpr .x7) Layout.oDigest) p.m = Dv p σ)
+    (hRct : RelCT isa (fun a b => (Ctx p σ₁ a ∧ HRegs σ₁ a) ∧ (Ctx p σ₂ b ∧ HRegs σ₂ b)) hR fun _ _ => True)
+    (hDct : RelCT isa (fun a b => (Ctx p σ₁ a ∧ HRegs σ₁ a ∧ bytesAt a.mem (σ₁.gpr .x6) p.n = Rv p σ₁) ∧
+      (Ctx p σ₂ b ∧ HRegs σ₂ b ∧ bytesAt b.mem (σ₂.gpr .x6) p.n = Rv p σ₂)) hD fun _ _ => True) :
+    RelCT isa (fun a b => Only [.x9] σ₁ a ∧ Only [.x9] σ₂ b) (Impl.SlhDsa.AArch64.Shake.signBodyWith p f hR hD)
       fun _ _ => True := by
   have hz := hP.sz
   have hn := hz.n32
@@ -214,37 +225,15 @@ theorem body_ct {p : Params} (hS : Shake6 p) (hp : VG.Proof.SlhDsa.X86_64.Verify
   have e : ∀ r ∈ [Reg.x0, .x1, .x2, .x3, .x4, .x5, .x6, .x7], σ₁.gpr r = σ₂.gpr r := hE.regs
   have e6 := e .x6 (by decide)
   have e7 := e .x7 (by decide)
-  rw [signBody_eq]
+  rw [signBodyWith_eq]
   -- the first block
   refine relSeq (ct_pro hS fun x y ⟨hx', hy'⟩ => ⟨by rw [hx'.sp, hy'.sp, hE.sp], fun r hr => by
       rw [hx'.get r (notx9 r hr), hy'.get r (notx9 r hr), e r hr]⟩)
     (fun a ha => pro_ok hz hK₁ h4₁ ha) (fun b hb => pro_ok hz hK₂ h4₂ hb) ?_
-  -- `R`
-  have hpub : ∀ {a b : State}, Ctx p σ₁ a → HRegs σ₁ a → Ctx p σ₂ b → HRegs σ₂ b → ∀ (xs : List Arg) (dst : Arg),
-      (∀ x ∈ xs, argVal a x = argVal b x) → argVal a dst = argVal b dst → HashPub a b xs dst :=
-    fun ca ra cb rb xs dst hx hd => ⟨by rw [ca.sp, cb.sp, hE.sp], by rw [ra.x20, rb.x20, e .x1 (by decide)],
-      by rw [ra.x21, rb.x21, e .x2 (by decide)], by rw [ra.x22, rb.x22, e .x3 (by decide)],
-      by rw [ra.x23, rb.x23, e .x4 (by decide)], hx, hd⟩
-  have hscr : ∀ {a b : State}, Ctx p σ₁ a → Ctx p σ₂ b → ∀ o, argVal a (.scr o) = argVal b (.scr o) :=
-    fun ca cb o => by simp only [argVal, ca.x19, cb.x19, e7]
-  refine relSeq (hashM_ct p hn v hv (S := σ₁.gpr .x7) fun a b ⟨⟨ca, ra⟩, ⟨cb, rb⟩⟩ =>
-      ⟨hashInR hz hK₁ ca ra, by rw [e7]; exact hashInR hz hK₂ cb rb, hpub ca ra cb rb _ _ (fun x hx => by
-        simp only [List.mem_cons, List.not_mem_nil, or_false] at hx
-        rcases hx with rfl | rfl
-        · exact hscr ca cb _
-        · show a.gpr .x24 = b.gpr .x24; rw [ra.x24, rb.x24, e .x5 (by decide)])
-        (by show a.gpr .x25 = b.gpr .x25; rw [ra.x25, rb.x25, e6])⟩)
-    (fun a ⟨ca, ra⟩ => hashR_ok hz v hv hK₁ ca ra) (fun b ⟨cb, rb⟩ => hashR_ok hz v hv hK₂ cb rb) ?_
-  -- the digest
-  refine relSeq (hashM_ct p hn v hv (S := σ₁.gpr .x7) fun a b ⟨⟨ca, ra, _⟩, ⟨cb, rb, _⟩⟩ =>
-      ⟨hashInD hz hp.m64 hK₁ ca ra, by rw [e7]; exact hashInD hz hp.m64 hK₂ cb rb, hpub ca ra cb rb _ _ (fun x hx => by
-        simp only [List.mem_cons, List.not_mem_nil, or_false] at hx
-        rcases hx with rfl | rfl | rfl
-        · show a.gpr .x25 = b.gpr .x25; rw [ra.x25, rb.x25, e6]
-        · exact hscr ca cb _
-        · exact hscr ca cb _) (hscr ca cb _)⟩)
-    (fun a ⟨ca, ra, Ra⟩ => hashD_ok hz hp.m64 v hv hK₁ ca ra Ra)
-    (fun b ⟨cb, rb, Rb⟩ => hashD_ok hz hp.m64 v hv hK₂ cb rb Rb) ?_
+  -- the hashes
+  refine relSeq hRct (fun a ⟨ca, ra⟩ => hRok σ₁ a hK₁ h4₁ ca ra) (fun b ⟨cb, rb⟩ => hRok σ₂ b hK₂ h4₂ cb rb) ?_
+  refine relSeq hDct (fun a ⟨ca, ra, Ra⟩ => hDok σ₁ a hK₁ h4₁ ca ra Ra)
+    (fun b ⟨cb, rb, Rb⟩ => hDok σ₂ b hK₂ h4₂ cb rb Rb) ?_
   -- the indices and the lanes
   refine relSeq (ct_fblock hS fun x y ⟨⟨cx, rx, _⟩, ⟨cy, ry, _⟩⟩ => ⟨by rw [cx.sp, cy.sp, hE.sp], fun r hr => by
       simp only [List.mem_cons, List.not_mem_nil, or_false] at hr
@@ -279,21 +268,59 @@ theorem body_ct {p : Params} (hS : Shake6 p) (hp : VG.Proof.SlhDsa.X86_64.Verify
   exact ct_epi fun x y ⟨hx', hy'⟩ => ⟨by rw [hx'.ctx.sp, hy'.ctx.sp, hE.sp], fun r hr => by
     simp only [List.mem_singleton] at hr; subst hr; rw [hx'.ctx.x19, hy'.ctx.x19, e7]⟩
 
+theorem body_ct {p : Params} (hS : Set7 p) (hp : VG.Proof.SlhDsa.X86_64.VerifyTop.VParS p) (hP : LP p)
+    {f : Impl.SlhDsa.AArch64.Shake.Fns}
+    (v : Proof.Sha3.AArch64.Permutation) (hv : f.keccak = v.callee)
+    (hx : Verified AArch64.target (Impl.SlhDsa.AArch64.Shake.xmssCode p f) (xmssContract p))
+    (hxn : (Impl.SlhDsa.AArch64.Shake.xmssCode p f).aarch64Depth ≤ 2)
+    (hf : Verified AArch64.target (Impl.SlhDsa.AArch64.Shake.forsCode p f) (forsContract p))
+    (hfn : (Impl.SlhDsa.AArch64.Shake.forsCode p f).aarch64Depth ≤ 2)
+    {σ₁ σ₂ : State} (hK₁ : SG p σ₁) (hK₂ : SG p σ₂) (hE : PubE σ₁ σ₂)
+    (h4₁ : (σ₁.gpr .x4).toNat < 256) (h4₂ : (σ₂.gpr .x4).toNat < 256) :
+    RelCT isa (fun a b => Only [.x9] σ₁ a ∧ Only [.x9] σ₂ b) (Impl.SlhDsa.AArch64.Shake.signBody p f)
+      fun _ _ => True := by
+  have hz := hP.sz
+  have hn := hz.n32
+  have e : ∀ r ∈ [Reg.x0, .x1, .x2, .x3, .x4, .x5, .x6, .x7], σ₁.gpr r = σ₂.gpr r := hE.regs
+  have e6 := e .x6 (by decide)
+  have e7 := e .x7 (by decide)
+  have hpub : ∀ {a b : State}, Ctx p σ₁ a → HRegs σ₁ a → Ctx p σ₂ b → HRegs σ₂ b → ∀ (xs : List Arg) (dst : Arg),
+      (∀ x ∈ xs, argVal a x = argVal b x) → argVal a dst = argVal b dst → HashPub a b xs dst :=
+    fun ca ra cb rb xs dst hx hd => ⟨by rw [ca.sp, cb.sp, hE.sp], by rw [ra.x20, rb.x20, e .x1 (by decide)],
+      by rw [ra.x21, rb.x21, e .x2 (by decide)], by rw [ra.x22, rb.x22, e .x3 (by decide)],
+      by rw [ra.x23, rb.x23, e .x4 (by decide)], hx, hd⟩
+  have hscr : ∀ {a b : State}, Ctx p σ₁ a → Ctx p σ₂ b → ∀ o, argVal a (.scr o) = argVal b (.scr o) :=
+    fun ca cb o => by simp only [argVal, ca.x19, cb.x19, e7]
+  refine bodyWith_ct hS hp.toVPar hP hx hxn hf hfn hK₁ hK₂ hE h4₁ h4₂
+    (fun _ _ hK _ c r => hashR_ok hz hp.shake v hv hK c r)
+    (fun _ _ hK _ c r R => hashD_ok hz hp.shake hp.m64 v hv hK c r R)
+    ?_ ?_
+  · exact hashM_ct p hn v hv (S := σ₁.gpr .x7) fun a b ⟨⟨ca, ra⟩, ⟨cb, rb⟩⟩ =>
+      ⟨hashInR hz hK₁ ca ra, by rw [e7]; exact hashInR hz hK₂ cb rb, hpub ca ra cb rb _ _ (fun x hx => by
+        simp only [List.mem_cons, List.not_mem_nil, or_false] at hx
+        rcases hx with rfl | rfl
+        · exact hscr ca cb _
+        · show a.gpr .x24 = b.gpr .x24; rw [ra.x24, rb.x24, e .x5 (by decide)])
+        (by show a.gpr .x25 = b.gpr .x25; rw [ra.x25, rb.x25, e6])⟩
+  · exact hashM_ct p hn v hv (S := σ₁.gpr .x7) fun a b ⟨⟨ca, ra, _⟩, ⟨cb, rb, _⟩⟩ =>
+      ⟨hashInD hz hp.m64 hK₁ ca ra, by rw [e7]; exact hashInD hz hp.m64 hK₂ cb rb, hpub ca ra cb rb _ _ (fun x hx => by
+        simp only [List.mem_cons, List.not_mem_nil, or_false] at hx
+        rcases hx with rfl | rfl | rfl
+        · show a.gpr .x25 = b.gpr .x25; rw [ra.x25, rb.x25, e6]
+        · exact hscr ca cb _
+        · exact hscr ca cb _) (hscr ca cb _)⟩
+
 /-! ## The function -/
 
 theorem lsr_wp (σ : State) : WP isa (.block [.lsr .x .x9 .x4 8]) σ fun s =>
     Only [.x9] σ s ∧ s.gpr .x9 = σ.gpr .x4 >>> 8 :=
   MlKem.AArch64.wp_lsr (by decide) fun s o e => MlKem.AArch64.wp_nil ⟨o, e⟩
 
-/-- `sign` is constant time: its timing depends only on the pointers and the lengths. -/
-theorem sign_ct {p : Params} (hS : Shake6 p) (hp : VG.Proof.SlhDsa.X86_64.VerifyTop.VParS p) (hP : LP p)
-    {f : Impl.SlhDsa.AArch64.Shake.Fns}
-    (v : Proof.Sha3.AArch64.Permutation) (hv : f.keccak = v.callee)
-    (hx : Verified AArch64.target (Impl.SlhDsa.AArch64.Shake.xmssCode p f) (xmssContract p))
-    (hxn : (Impl.SlhDsa.AArch64.Shake.xmssCode p f).aarch64Depth ≤ 2)
-    (hf : Verified AArch64.target (Impl.SlhDsa.AArch64.Shake.forsCode p f) (forsContract p))
-    (hfn : (Impl.SlhDsa.AArch64.Shake.forsCode p f).aarch64Depth ≤ 2) :
-    ConstantTime isa (sgK p).pre (sgK p).pub (Impl.SlhDsa.AArch64.Shake.sign p f) := by
+/-- `sign` with the body `b` is constant time, given the body's two runs. -/
+theorem signWith_ct {p : Params} {b : Prog isa}
+    (hb : ∀ σ₁ σ₂, SG p σ₁ → SG p σ₂ → PubE σ₁ σ₂ → (σ₁.gpr .x4).toNat < 256 → (σ₂.gpr .x4).toNat < 256 →
+      RelCT isa (fun a b => Only [.x9] σ₁ a ∧ Only [.x9] σ₂ b) b fun _ _ => True) :
+    ConstantTime isa (sgK p).pre (sgK p).pub (Impl.SlhDsa.AArch64.Shake.signWith b) := by
   intro s₁ s₂ t₁ t₂ s₁' s₂' h₁ h₂ hpub e₁ e₂
   obtain ⟨p0, p1, p2, p3, p4, p5, p6, p7, psp⟩ := hpub
   have hK₁ : SG p s₁ := h₁
@@ -301,8 +328,8 @@ theorem sign_ct {p : Params} (hS : Shake6 p) (hp : VG.Proof.SlhDsa.X86_64.Verify
   have hE : PubE s₁ s₂ := ⟨fun r hr => by
     simp only [List.mem_cons, List.not_mem_nil, or_false] at hr
     rcases hr with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl <;> with_reducible assumption, psp⟩
-  have hct : RelCT isa (fun a b => a = s₁ ∧ b = s₂) (Impl.SlhDsa.AArch64.Shake.sign p f) fun _ _ => True := by
-    unfold Impl.SlhDsa.AArch64.Shake.sign
+  have hct : RelCT isa (fun a b => a = s₁ ∧ b = s₂) (Impl.SlhDsa.AArch64.Shake.signWith b) fun _ _ => True := by
+    unfold Impl.SlhDsa.AArch64.Shake.signWith
     refine relSeq (ct_lsr fun x y ⟨hx', hy'⟩ => ⟨by rw [hx', hy', psp], fun r hr => by
         simp only [List.mem_singleton] at hr; subst hr; rw [hx', hy', p4]⟩)
       (fun a ha => by rw [ha]; exact lsr_wp s₁) (fun b hb => by rw [hb]; exact lsr_wp s₂) ?_
@@ -312,7 +339,7 @@ theorem sign_ct {p : Params} (hS : Shake6 p) (hp : VG.Proof.SlhDsa.X86_64.Verify
         (σ.gpr .x4).toNat < 256 := fun {σ a} ha hc => by
       rw [MlKem.AArch64.eval_nonzero, ha, Option.some.injEq, lsr8_eq, decide_eq_false_iff_not] at hc; omega
     by_cases hl : (s₁.gpr .x4).toNat < 256
-    · exact RelCT.mono (body_ct hS hp hP v hv hx hxn hf hfn hK₁ hK₂ hE hl (by rw [← p4]; exact hl))
+    · exact RelCT.mono (hb s₁ s₂ hK₁ hK₂ hE hl (by rw [← p4]; exact hl))
         (fun a b ⟨⟨⟨oa, _⟩, ⟨ob, _⟩⟩, _⟩ => ⟨oa, ob⟩) fun _ _ h => h
     · exact RelCT.of_false fun a b ⟨⟨⟨_, ha⟩, _⟩, hc⟩ => hl (h4 ha hc)
   exact (hct _ _ _ _ _ _ ⟨rfl, rfl⟩ e₁ e₂).1
@@ -354,10 +381,22 @@ theorem sg_implies {p : Params} (hz : Sz p) (hsl : p.sigLen < 2 ^ 31) :
       | (apply Offset.disjoint_of_le <;> dsimp only <;>
           simp only [scratchWords, BitVec.reduceToNat, BitVec.reduceSub] <;> omega)
 
+/-- `sign` with the body `b` meets `signContract` in constant time, given the
+body's correctness and its two runs. -/
+theorem signWith_verified {p : Params} (hP : LP p) (hsl : p.sigLen < 2 ^ 31) {b : Prog isa}
+    (hbody : ∀ σ s, SG p σ → (σ.gpr .x4).toNat < 256 → Only [.x9] σ s → WP isa b s (BodyPost p σ))
+    (hb : ∀ σ₁ σ₂, SG p σ₁ → SG p σ₂ → PubE σ₁ σ₂ → (σ₁.gpr .x4).toNat < 256 → (σ₂.gpr .x4).toNat < 256 →
+      RelCT isa (fun a b => Only [.x9] σ₁ a ∧ Only [.x9] σ₂ b) b fun _ _ => True) :
+    Verified AArch64.target (Impl.SlhDsa.AArch64.Shake.signWith b) (Spec.SlhDsa.signContract p AArch64.abi 48) :=
+  Verified.of_correct (fun _ h => by
+      obtain ⟨t, s', e, hq⟩ := signWith_wp hbody h
+      exact ⟨t, s', e, hq.1, hq.2⟩)
+    (signWith_ct hb) (sg_implies hP.sz hsl)
+
 /-- `vg_slhdsa_shake_*_sign` for a SHAKE parameter set `p`, over any
 `forsSign` and `xmssTree` verified against their contracts, meets
 `signContract` in constant time. -/
-theorem sign_verified {p : Params} (hS : Shake6 p) (hp : VG.Proof.SlhDsa.X86_64.VerifyTop.VParS p) (hP : LP p)
+theorem sign_verified {p : Params} (hS : Set7 p) (hp : VG.Proof.SlhDsa.X86_64.VerifyTop.VParS p) (hP : LP p)
     {f : Impl.SlhDsa.AArch64.Shake.Fns}
     (v : Proof.Sha3.AArch64.Permutation) (hv : f.keccak = v.callee)
     (hx : Verified AArch64.target (Impl.SlhDsa.AArch64.Shake.xmssCode p f) (xmssContract p))
@@ -365,9 +404,7 @@ theorem sign_verified {p : Params} (hS : Shake6 p) (hp : VG.Proof.SlhDsa.X86_64.
     (hf : Verified AArch64.target (Impl.SlhDsa.AArch64.Shake.forsCode p f) (forsContract p))
     (hfn : (Impl.SlhDsa.AArch64.Shake.forsCode p f).aarch64Depth ≤ 2) :
     Verified AArch64.target (Impl.SlhDsa.AArch64.Shake.sign p f) (Spec.SlhDsa.signContract p AArch64.abi 48) :=
-  Verified.of_correct (fun _ h => by
-      obtain ⟨t, s', e, hq⟩ := sign_wp (fun σ s hK h4 hs => body_ok hp hP v hv hx hxn hf hfn hK h4 hs) h
-      exact ⟨t, s', e, hq.1, hq.2⟩)
-    (sign_ct hS hp hP v hv hx hxn hf hfn) (sg_implies hP.sz hp.sigLt)
+  signWith_verified hP hp.sigLt (fun _ _ hK h4 hs => body_ok hp hP v hv hx hxn hf hfn hK h4 hs)
+    fun _ _ hK₁ hK₂ hE h4₁ h4₂ => body_ct hS hp hP v hv hx hxn hf hfn hK₁ hK₂ hE h4₁ h4₂
 
 end VG.Proof.SlhDsa.AArch64.Sign

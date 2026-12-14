@@ -86,7 +86,7 @@ theorem lane_disj {p : Params} {σ : State} (hK : SG p σ) {r : Region}
   exact (hK.sig_scr.sub_left (Offset.sub_base _ hl)).sub_right
     (Offset.sub_base _ (by simp only [Layout.oN, scratchLen] at h2 ⊢; omega))
 
-theorem fblock_ok {p : Params} (hp : VParS p) {σ t : State} (hK : SG p σ) (hc : Ctx p σ t) (hr : HRegs σ t)
+theorem fblock_ok {p : Params} (hp : VPar p) {σ t : State} (hK : SG p σ) (hc : Ctx p σ t) (hr : HRegs σ t)
     (hR : bytesAt t.mem (σ.gpr .x6) p.n = Rv p σ)
     (hD : bytesAt t.mem (at' (σ.gpr .x7) Layout.oDigest) p.m = Dv p σ) :
     WP isa (.block (fblock p)) t (FPre p σ) := by
@@ -151,18 +151,16 @@ theorem bytesAt_take (m : Mem) (a : Addr) {k L : Nat} (h : k ≤ L) : (bytesAt m
   intro i h₁ h₂
   simp [bytesAt]
 
-theorem signBody_eq (p : Params) (f : Impl.SlhDsa.AArch64.Shake.Fns) :
-    Impl.SlhDsa.AArch64.Shake.signBody p f =
-      .seq (.block (proCode p)) (.seq (Impl.SlhDsa.AArch64.Shake.hashM' p f [.scr Layout.oSkPrf, .reg .x24] (.reg .x25) p.n)
-        (.seq (Impl.SlhDsa.AArch64.Shake.hashM' p f [.reg .x25, .scr Layout.oPkSeed, .scr Layout.oPkRoot]
-          (.scr Layout.oDigest) p.m)
+theorem signBodyWith_eq (p : Params) (f : Impl.SlhDsa.AArch64.Shake.Fns) (hR hD : Prog isa) :
+    Impl.SlhDsa.AArch64.Shake.signBodyWith p f hR hD =
+      .seq (.block (proCode p)) (.seq hR (.seq hD
           (.seq (.block (fblock p))
             (.seq (.call f.forsName (Impl.SlhDsa.AArch64.Shake.forsCode p f))
               (.seq (.block (([.movz .x .x21 0 0] : List Instr) ++ Impl.SlhDsa.AArch64.lea .x20 .x25 (p.n + p.forsSigLen)))
                 (.seq (.loop (Impl.SlhDsa.AArch64.Shake.layerBody p f) (.nonzero .x .x9))
                   (.block (Impl.SlhDsa.AArch64.restoreRegsAt Layout.oTop Impl.SlhDsa.AArch64.Shake.topSaved ++
                     ([.movz .x .x0 1 0] : List Instr))))))))) := by
-  simp only [Impl.SlhDsa.AArch64.Shake.signBody, fblock, List.append_assoc]
+  simp only [Impl.SlhDsa.AArch64.Shake.signBodyWith, fblock, List.append_assoc]
 
 /-- FORS's signature and public key, of the entry state `σ`. -/
 abbrev sigFv (p : Params) (σ : State) : List Byte :=
@@ -181,15 +179,15 @@ structure FP (p : Params) (σ s' : State) : Prop where
   sig : bytesAt s'.mem (σ.gpr .x6) (p.n + p.forsSigLen) = Rv p σ ++ sigFv p σ
   env : ∃ a16, Env p s'.mem (σ.gpr .x7) (chunk (skB p σ) p.n 2) a16
 
-theorem Tv_lt {p : Params} (hp : VParS p) (σ : State) : Tv p σ < 2 ^ 64 := by
+theorem Tv_lt {p : Params} (hp : VPar p) (σ : State) : Tv p σ < 2 ^ 64 := by
   have := hp.tb; have := hp.tb'; simp only [Tv, splitDigest]
   exact Nat.lt_of_lt_of_le (Nat.mod_lt _ (Nat.two_pow_pos _)) (Nat.pow_le_pow_right (by decide) (by omega))
 
-theorem Iv_lt {p : Params} (hp : VParS p) (σ : State) : Iv p σ < 2 ^ p.hp := by
+theorem Iv_lt {p : Params} (hp : VPar p) (σ : State) : Iv p σ < 2 ^ p.hp := by
   simp only [Iv, splitDigest, hp.hd]; exact Nat.mod_lt _ (Nat.two_pow_pos _)
 
 /-- The call of FORS. -/
-theorem fors_ok {p : Params} (hp : VParS p) (hP : LP p) {f : Impl.SlhDsa.AArch64.Shake.Fns}
+theorem fors_ok {p : Params} (hp : VPar p) (hP : LP p) {f : Impl.SlhDsa.AArch64.Shake.Fns}
     (hf : Verified AArch64.target (Impl.SlhDsa.AArch64.Shake.forsCode p f) (forsContract p))
     (hfn : (Impl.SlhDsa.AArch64.Shake.forsCode p f).aarch64Depth ≤ 2)
     {σ u : State} (hK : SG p σ) (hu : FPre p σ u) :
@@ -237,7 +235,33 @@ theorem init_wp {p : Params} (hP : LP p) {σ t : State} (hK : SG p σ) (ht : FP 
     by rw [o.mem, Nat.zero_mul, Nat.add_zero, ht.sig]; simp,
     by obtain ⟨a, he⟩ := ht.env; exact ⟨a, by rw [o.mem]; exact he⟩⟩
 
-/-- The body of `sign`, for any `forsSign` and `xmssTree` verified against their contracts. -/
+/-- The body of `sign` with the hashes `hR` and `hD`, for any `forsSign` and
+`xmssTree` verified against their contracts. -/
+theorem bodyWith_ok {p : Params} (hp : VPar p) (hP : LP p) {f : Impl.SlhDsa.AArch64.Shake.Fns}
+    (hx : Verified AArch64.target (Impl.SlhDsa.AArch64.Shake.xmssCode p f) (xmssContract p))
+    (hxn : (Impl.SlhDsa.AArch64.Shake.xmssCode p f).aarch64Depth ≤ 2)
+    (hf : Verified AArch64.target (Impl.SlhDsa.AArch64.Shake.forsCode p f) (forsContract p))
+    (hfn : (Impl.SlhDsa.AArch64.Shake.forsCode p f).aarch64Depth ≤ 2)
+    {σ s : State} (hK : SG p σ) (h4 : (σ.gpr .x4).toNat < 256) (hs : Only [.x9] σ s) {hR hD : Prog isa}
+    (hRok : ∀ t, Ctx p σ t → HRegs σ t →
+      WP isa hR t fun t' => Ctx p σ t' ∧ HRegs σ t' ∧ bytesAt t'.mem (σ.gpr .x6) p.n = Rv p σ)
+    (hDok : ∀ t, Ctx p σ t → HRegs σ t → bytesAt t.mem (σ.gpr .x6) p.n = Rv p σ →
+      WP isa hD t fun t' => Ctx p σ t' ∧ HRegs σ t' ∧ bytesAt t'.mem (σ.gpr .x6) p.n = Rv p σ ∧
+        bytesAt t'.mem (at' (σ.gpr .x7) Layout.oDigest) p.m = Dv p σ) :
+    WP isa (Impl.SlhDsa.AArch64.Shake.signBodyWith p f hR hD) s (BodyPost p σ) := by
+  have hz := hP.sz
+  rw [signBodyWith_eq]
+  refine WP.seq (WP.mono (pro_ok hz hK h4 hs) fun t₁ ⟨c₁, r₁⟩ => ?_)
+  refine WP.seq (WP.mono (hRok t₁ c₁ r₁) fun t₂ ⟨c₂, r₂, R₂⟩ => ?_)
+  refine WP.seq (WP.mono (hDok t₂ c₂ r₂ R₂) fun t₃ ⟨c₃, r₃, R₃, D₃⟩ => ?_)
+  refine WP.seq (WP.mono (fblock_ok hp hK c₃ r₃ R₃ D₃) fun u hu => ?_)
+  refine WP.seq (WP.mono (fors_ok hp hP hf hfn hK hu) fun s' hs' => ?_)
+  refine WP.seq (WP.mono (init_wp hP hK hs') fun w hw => ?_)
+  refine WP.seq (WP.mono (loop_ok hP hx hxn hp.d1 hK (Tv_lt hp σ) (Iv_lt hp σ) hw) fun t₄ h₄ => ?_)
+  refine WP.mono (epi_ok hK h₄.ctx) fun w ⟨habi, hret, hm⟩ => ⟨habi, hret, ?_⟩
+  rw [hm, hP.sigLen, h₄.sig, X86_64.SignTop.signInternal_eq hp]
+
+/-- The body of `sign` (SHAKE), for any `forsSign` and `xmssTree` verified against their contracts. -/
 theorem body_ok {p : Params} (hp : VParS p) (hP : LP p) {f : Impl.SlhDsa.AArch64.Shake.Fns}
     (v : Proof.Sha3.AArch64.Permutation) (hv : f.keccak = v.callee)
     (hx : Verified AArch64.target (Impl.SlhDsa.AArch64.Shake.xmssCode p f) (xmssContract p))
@@ -245,18 +269,8 @@ theorem body_ok {p : Params} (hp : VParS p) (hP : LP p) {f : Impl.SlhDsa.AArch64
     (hf : Verified AArch64.target (Impl.SlhDsa.AArch64.Shake.forsCode p f) (forsContract p))
     (hfn : (Impl.SlhDsa.AArch64.Shake.forsCode p f).aarch64Depth ≤ 2)
     {σ s : State} (hK : SG p σ) (h4 : (σ.gpr .x4).toNat < 256) (hs : Only [.x9] σ s) :
-    WP isa (Impl.SlhDsa.AArch64.Shake.signBody p f) s (BodyPost p σ) := by
-  have hz := hP.sz
-  rw [signBody_eq]
-  refine WP.seq (WP.mono (pro_ok hz hK h4 hs) fun t₁ ⟨c₁, r₁⟩ => ?_)
-  refine WP.seq (WP.mono (hashR_ok hz v hv hK c₁ r₁) fun t₂ ⟨c₂, r₂, R₂⟩ => ?_)
-  refine WP.seq (WP.mono (hashD_ok hz hp.m64 v hv hK c₂ r₂ R₂) fun t₃ ⟨c₃, r₃, R₃, D₃⟩ => ?_)
-  refine WP.seq (WP.mono (fblock_ok hp hK c₃ r₃ R₃ D₃) fun u hu => ?_)
-  refine WP.seq (WP.mono (fors_ok hp hP hf hfn hK hu) fun s' hs' => ?_)
-  refine WP.seq (WP.mono (init_wp hP hK hs') fun w hw => ?_)
-  refine WP.seq (WP.mono (loop_ok hP hx hxn hp.d1 hK (Tv_lt hp σ) (Iv_lt hp σ) hw) fun t₄ h₄ => ?_)
-  refine WP.mono (epi_ok hK h₄.ctx) fun w ⟨habi, hret, hm⟩ => ⟨habi, hret, ?_⟩
-  rw [hm, hP.sigLen, h₄.sig, X86_64.SignTop.signInternal_eq hp.toVPar]
-  simp only [prfMsg, hMsg, hp.shake]
+    WP isa (Impl.SlhDsa.AArch64.Shake.signBody p f) s (BodyPost p σ) :=
+  bodyWith_ok hp.toVPar hP hx hxn hf hfn hK h4 hs (fun _ c r => hashR_ok hP.sz hp.shake v hv hK c r)
+    (fun _ c r R => hashD_ok hP.sz hp.shake hp.m64 v hv hK c r R)
 
 end VG.Proof.SlhDsa.AArch64.Sign

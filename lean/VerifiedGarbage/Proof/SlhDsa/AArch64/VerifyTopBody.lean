@@ -172,11 +172,10 @@ theorem tail_ok {p : Params} (hz : Sz p) {σ t : State} (hK : VG p σ) (hc : Ctx
 
 /-! ## The body -/
 
-theorem verifyBody_eq (p : Params) (f : Impl.SlhDsa.AArch64.Shake.Fns) (g : Impl.SlhDsa.AArch64.Verify.VFns) :
-    Impl.SlhDsa.AArch64.Verify.verifyBody p f g =
-      .seq (.block (proCode p))
-        (.seq (Impl.SlhDsa.AArch64.Shake.hashM' p f [.reg .x24, .scr Layout.oPkSeed, .scr Layout.oPkRoot]
-          (.scr Layout.oDigest) p.m)
+theorem verifyBodyWith_eq (p : Params) (f : Impl.SlhDsa.AArch64.Shake.Fns) (g : Impl.SlhDsa.AArch64.Verify.VFns)
+    (hD : Prog isa) :
+    Impl.SlhDsa.AArch64.Verify.verifyBodyWith p f g hD =
+      .seq (.block (proCode p)) (.seq hD
           (.seq (.block (fblock p))
             (.seq (.call g.forsPkName (Impl.SlhDsa.AArch64.Verify.forsPk p f))
               (.seq (.block (([.movz .x .x21 0 0] : List Instr) ++ Impl.SlhDsa.AArch64.lea .x20 .x24 (p.n + p.forsSigLen)))
@@ -184,19 +183,21 @@ theorem verifyBody_eq (p : Params) (f : Impl.SlhDsa.AArch64.Shake.Fns) (g : Impl
                   (.block (Impl.SlhDsa.AArch64.Verify.compareRoot p ++
                     Impl.SlhDsa.AArch64.restoreRegsAt Layout.oTop Impl.SlhDsa.AArch64.Shake.topSaved ++
                     [Impl.SlhDsa.AArch64.Thash4.mov .x0 .x9]))))))) := by
-  simp only [Impl.SlhDsa.AArch64.Verify.verifyBody, proCode, fblock, List.append_assoc, List.cons_append,
+  simp only [Impl.SlhDsa.AArch64.Verify.verifyBodyWith, proCode, fblock, List.append_assoc, List.cons_append,
     List.nil_append]
 
-/-- The body of `verify`, for any `thash4` (`T`). -/
-theorem body_ok {p : Params} (hp : VParS p) (hh : p.hp = 3 ∨ p.hp = 4 ∨ p.hp = 8 ∨ p.hp = 9)
-    {f : Impl.SlhDsa.AArch64.Shake.Fns} (v : Proof.Sha3.AArch64.Permutation) (hv : f.keccak = v.callee)
-    (T : Thash4Impl p.family p.n) (ht : f.t4 = T.code) (g : Impl.SlhDsa.AArch64.Verify.VFns)
-    {σ s : State} (hK : VG p σ) (hsl : (σ.gpr .x6).toNat = p.sigLen) (hs : Only [.x9, .x10] σ s) :
-    WP isa (Impl.SlhDsa.AArch64.Verify.verifyBody p f g) s (BodyPost p σ) := by
+/-- The body of `verify` with the digest's hash `hD`, for any `thash4` (`T`). -/
+theorem bodyWith_ok {p : Params} (hp : VPar p) (hh : p.hp = 3 ∨ p.hp = 4 ∨ p.hp = 8 ∨ p.hp = 9)
+    {f : Impl.SlhDsa.AArch64.Shake.Fns} (T : Thash4Impl p.family p.n) (ht : f.t4 = T.code)
+    (g : Impl.SlhDsa.AArch64.Verify.VFns)
+    {σ s : State} (hK : VG p σ) (hsl : (σ.gpr .x6).toNat = p.sigLen) (hs : Only [.x9, .x10] σ s) {hD : Prog isa}
+    (hDok : ∀ t, Ctx p σ t → HRegs σ t →
+      WP isa hD t fun t' => Ctx p σ t' ∧ bytesAt t'.mem (at' (σ.gpr .x7) Layout.oDigest) p.m = Dv p σ) :
+    WP isa (Impl.SlhDsa.AArch64.Verify.verifyBodyWith p f g hD) s (BodyPost p σ) := by
   have hz := Sz.of_vpar hp
-  rw [verifyBody_eq]
+  rw [verifyBodyWith_eq]
   refine WP.seq (WP.mono (pro_ok hz hK hs) fun t₁ ⟨c₁, r₁⟩ => ?_)
-  refine WP.seq (WP.mono (hash_ok hz hp.m64 v hv hK hsl c₁ r₁) fun t₂ ⟨c₂, D₂⟩ => ?_)
+  refine WP.seq (WP.mono (hDok t₁ c₁ r₁) fun t₂ ⟨c₂, D₂⟩ => ?_)
   refine WP.seq (WP.mono (fblock_ok hp hK c₂ D₂) fun u hu => ?_)
   refine WP.seq (WP.mono (fors_ok hp T ht g.forsPkName hK hsl hu) fun s' hs' => ?_)
   refine WP.seq (WP.mono (init_wp hp hK hs') fun w hw => ?_)
@@ -210,13 +211,22 @@ theorem body_ok {p : Params} (hp : VParS p) (hh : p.hp = 3 ∨ p.hp = 4 ∨ p.hp
   · simp only [vOk, e, beq_self_eq_true, ↓reduceIte]; rfl
   · simp only [vOk, e, ↓reduceIte, beq_iff_eq]; rfl
 
+/-- The body of `verify` (SHAKE), for any `thash4` (`T`). -/
+theorem body_ok {p : Params} (hp : VPar p) (hsh : p.family = .shake) (hh : p.hp = 3 ∨ p.hp = 4 ∨ p.hp = 8 ∨ p.hp = 9)
+    {f : Impl.SlhDsa.AArch64.Shake.Fns} (v : Proof.Sha3.AArch64.Permutation) (hv : f.keccak = v.callee)
+    (T : Thash4Impl p.family p.n) (ht : f.t4 = T.code) (g : Impl.SlhDsa.AArch64.Verify.VFns)
+    {σ s : State} (hK : VG p σ) (hsl : (σ.gpr .x6).toNat = p.sigLen) (hs : Only [.x9, .x10] σ s) :
+    WP isa (Impl.SlhDsa.AArch64.Verify.verifyBody p f g) s (BodyPost p σ) :=
+  bodyWith_ok hp hh T ht g hK hsl hs fun _ c r => hash_ok (Sz.of_vpar hp) hsh hp.m64 v hv hK hsl c r
+
 /-- `verify` meets `vgK`, for any `thash4` (`T`). -/
-theorem verify_correct {p : Params} (hp : VParS p) (hh : p.hp = 3 ∨ p.hp = 4 ∨ p.hp = 8 ∨ p.hp = 9)
+theorem verify_correct {p : Params} (hp : VPar p) (hsh : p.family = .shake)
+    (hh : p.hp = 3 ∨ p.hp = 4 ∨ p.hp = 8 ∨ p.hp = 9)
     {f : Impl.SlhDsa.AArch64.Shake.Fns} (v : Proof.Sha3.AArch64.Permutation) (hv : f.keccak = v.callee)
     (T : Thash4Impl p.family p.n) (ht : f.t4 = T.code) (g : Impl.SlhDsa.AArch64.Verify.VFns) :
     ∀ s, (vgK p).pre s → ∃ t s', Exec isa (Impl.SlhDsa.AArch64.Verify.verify p f g) s t s' ∧
       abiPreserved s s' ∧ (vgK p).post s s' := fun _ h => by
-  obtain ⟨t, s', e, hq⟩ := verify_wp hp (fun σ s hK _ h6 hs => body_ok hp hh v hv T ht g hK h6 hs) h
+  obtain ⟨t, s', e, hq⟩ := verify_wp hp (fun σ s hK _ h6 hs => body_ok hp hsh hh v hv T ht g hK h6 hs) h
   exact ⟨t, s', e, hq.1, hq.2⟩
 
 end VG.Proof.SlhDsa.AArch64.VerifyTop

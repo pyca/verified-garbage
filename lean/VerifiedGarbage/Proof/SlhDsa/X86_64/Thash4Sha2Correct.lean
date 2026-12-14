@@ -22,6 +22,7 @@ namespace VG.Proof.SlhDsa.X86_64.Thash4Sha2
 
 open VG VG.X86_64 VG.X86_64.Steps
 open VG.Impl.SlhDsa.X86_64.Thash4Sha2
+open VG.Proof.SlhDsa.Thash4Sha2
 open VG.Impl.Sha3.X86_64 (at_)
 open VG.Proof.Sha256 (md)
 open VG.Proof.SlhDsa.X86_64 (sha2Fam Thash4Pre thash4Changes msg outAt workLen MidTable)

@@ -111,12 +111,11 @@ theorem lsr8_eq (x : BitVec 64) : (x >>> 8 != 0) = decide (256 ≤ x.toNat) := b
 
 /-- `sign` from `sgK`'s precondition: its postcondition and the calling
 convention, given the body's. -/
-theorem sign_wp {p : Params} {f : Impl.SlhDsa.AArch64.Shake.Fns}
-    (hbody : ∀ σ s, SG p σ → (σ.gpr .x4).toNat < 256 → MlKem.AArch64.Only [.x9] σ s →
-      WP isa (Impl.SlhDsa.AArch64.Shake.signBody p f) s (BodyPost p σ))
+theorem signWith_wp {p : Params} {b : Prog isa}
+    (hbody : ∀ σ s, SG p σ → (σ.gpr .x4).toNat < 256 → MlKem.AArch64.Only [.x9] σ s → WP isa b s (BodyPost p σ))
     {σ : State} (hK : SG p σ) :
-    WP isa (Impl.SlhDsa.AArch64.Shake.sign p f) σ fun s' => abiPreserved σ s' ∧ (sgK p).post σ s' := by
-  unfold Impl.SlhDsa.AArch64.Shake.sign
+    WP isa (Impl.SlhDsa.AArch64.Shake.signWith b) σ fun s' => abiPreserved σ s' ∧ (sgK p).post σ s' := by
+  unfold Impl.SlhDsa.AArch64.Shake.signWith
   refine WP.seq (MlKem.AArch64.wp_lsr (by decide) fun s₁ o₁ e₁ => MlKem.AArch64.wp_nil ?_)
   have hl : (bytesAt σ.mem (σ.gpr .x3) (σ.gpr .x4).toNat).length = (σ.gpr .x4).toNat := bytesAt_length' _ _ _
   refine WP.ite _ (MlKem.AArch64.eval_nonzero s₁ .x9) (fun hc => ?_) (fun hc => ?_)
@@ -138,5 +137,12 @@ theorem sign_wp {p : Params} {f : Impl.SlhDsa.AArch64.Shake.Fns}
       rw [fmt_some (by rw [hl]; omega), hl]
       refine ⟨h.ret, ?_⟩
       exact h.sig
+
+theorem sign_wp {p : Params} {f : Impl.SlhDsa.AArch64.Shake.Fns}
+    (hbody : ∀ σ s, SG p σ → (σ.gpr .x4).toNat < 256 → MlKem.AArch64.Only [.x9] σ s →
+      WP isa (Impl.SlhDsa.AArch64.Shake.signBody p f) s (BodyPost p σ))
+    {σ : State} (hK : SG p σ) :
+    WP isa (Impl.SlhDsa.AArch64.Shake.sign p f) σ fun s' => abiPreserved σ s' ∧ (sgK p).post σ s' :=
+  signWith_wp hbody hK
 
 end VG.Proof.SlhDsa.AArch64.Sign

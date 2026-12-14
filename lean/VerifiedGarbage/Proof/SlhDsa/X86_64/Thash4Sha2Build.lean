@@ -1,6 +1,7 @@
 module
 
-public import VerifiedGarbage.Proof.SlhDsa.X86_64.Thash4Sha2Spec
+public import VerifiedGarbage.Proof.SlhDsa.Thash4Sha2Spec
+public import VerifiedGarbage.Proof.SlhDsa.X86_64.Thash4Contract
 public import VerifiedGarbage.Impl.SlhDsa.X86_64.Thash4Sha2
 public import VerifiedGarbage.Proof.Framework.X86_64.Steps
 import VerifiedGarbage.Proof.Framework.Omega
@@ -25,6 +26,7 @@ namespace VG.Proof.SlhDsa.X86_64.Thash4Sha2
 
 open VG VG.X86_64 VG.X86_64.Steps
 open VG.Impl.SlhDsa.X86_64.Thash4Sha2
+open VG.Proof.SlhDsa.Thash4Sha2
 open VG.Impl.Sha3.X86_64 (at_)
 
 /-! ## Bytes in memory -/
