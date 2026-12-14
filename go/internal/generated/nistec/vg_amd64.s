@@ -35339,6 +35339,7 @@ GLOBL VG_P521_GTAB<>(SB), RODATA|NOPTR, $18432
 
 TEXT vg_ec_p384_public_key_ifma<>(SB), NOSPLIT|NOFRAME, $0-0
 	PCALIGN $64
+	PUSHQ BP
 	BYTE $0x49; BYTE $0x89; BYTE $0xd0	// mov r8, rdx
 	BYTE $0x48; BYTE $0x89; BYTE $0xf1	// mov rcx, rsi
 	BYTE $0x48; BYTE $0x89; BYTE $0xf2	// mov rdx, rsi
@@ -35553,10 +35554,12 @@ TEXT vg_ec_p384_public_key_ifma<>(SB), NOSPLIT|NOFRAME, $0-0
 	BYTE $0x45; BYTE $0x31; BYTE $0xc0	// xor r8d, r8d
 	BYTE $0x45; BYTE $0x31; BYTE $0xc9	// xor r9d, r9d
 	BYTE $0x45; BYTE $0x31; BYTE $0xd2	// xor r10d, r10d
+	POPQ BP
 	RET
 
 TEXT vg_ec_p384_public_key_avx2<>(SB), NOSPLIT|NOFRAME, $0-0
 	PCALIGN $64
+	PUSHQ BP
 	BYTE $0x49; BYTE $0x89; BYTE $0xd0	// mov r8, rdx
 	BYTE $0x48; BYTE $0x89; BYTE $0xf1	// mov rcx, rsi
 	BYTE $0x48; BYTE $0x89; BYTE $0xf2	// mov rdx, rsi
@@ -35756,10 +35759,12 @@ TEXT vg_ec_p384_public_key_avx2<>(SB), NOSPLIT|NOFRAME, $0-0
 	BYTE $0x45; BYTE $0x31; BYTE $0xc0	// xor r8d, r8d
 	BYTE $0x45; BYTE $0x31; BYTE $0xc9	// xor r9d, r9d
 	BYTE $0x45; BYTE $0x31; BYTE $0xd2	// xor r10d, r10d
+	POPQ BP
 	RET
 
 TEXT vg_ec_p384_public_key<>(SB), NOSPLIT|NOFRAME, $0-0
 	PCALIGN $64
+	PUSHQ BP
 	BYTE $0x49; BYTE $0x89; BYTE $0xd0	// mov r8, rdx
 	BYTE $0x48; BYTE $0x89; BYTE $0xf1	// mov rcx, rsi
 	BYTE $0x48; BYTE $0x89; BYTE $0xf2	// mov rdx, rsi
@@ -35958,10 +35963,12 @@ TEXT vg_ec_p384_public_key<>(SB), NOSPLIT|NOFRAME, $0-0
 	BYTE $0x45; BYTE $0x31; BYTE $0xc0	// xor r8d, r8d
 	BYTE $0x45; BYTE $0x31; BYTE $0xc9	// xor r9d, r9d
 	BYTE $0x45; BYTE $0x31; BYTE $0xd2	// xor r10d, r10d
+	POPQ BP
 	RET
 
 TEXT vg_ec_p521_public_key_ifma<>(SB), NOSPLIT|NOFRAME, $0-0
 	PCALIGN $64
+	PUSHQ BP
 	BYTE $0x49; BYTE $0x89; BYTE $0xd0	// mov r8, rdx
 	BYTE $0x48; BYTE $0x89; BYTE $0xf1	// mov rcx, rsi
 	BYTE $0x48; BYTE $0x89; BYTE $0xf2	// mov rdx, rsi
@@ -36072,10 +36079,12 @@ TEXT vg_ec_p521_public_key_ifma<>(SB), NOSPLIT|NOFRAME, $0-0
 	BYTE $0x45; BYTE $0x31; BYTE $0xc0	// xor r8d, r8d
 	BYTE $0x45; BYTE $0x31; BYTE $0xc9	// xor r9d, r9d
 	BYTE $0x45; BYTE $0x31; BYTE $0xd2	// xor r10d, r10d
+	POPQ BP
 	RET
 
 TEXT vg_ec_p521_public_key_avx2<>(SB), NOSPLIT|NOFRAME, $0-0
 	PCALIGN $64
+	PUSHQ BP
 	BYTE $0x49; BYTE $0x89; BYTE $0xd0	// mov r8, rdx
 	BYTE $0x48; BYTE $0x89; BYTE $0xf1	// mov rcx, rsi
 	BYTE $0x48; BYTE $0x89; BYTE $0xf2	// mov rdx, rsi
@@ -36334,10 +36343,12 @@ TEXT vg_ec_p521_public_key_avx2<>(SB), NOSPLIT|NOFRAME, $0-0
 	BYTE $0x45; BYTE $0x31; BYTE $0xc0	// xor r8d, r8d
 	BYTE $0x45; BYTE $0x31; BYTE $0xc9	// xor r9d, r9d
 	BYTE $0x45; BYTE $0x31; BYTE $0xd2	// xor r10d, r10d
+	POPQ BP
 	RET
 
 TEXT vg_ec_p521_public_key<>(SB), NOSPLIT|NOFRAME, $0-0
 	PCALIGN $64
+	PUSHQ BP
 	BYTE $0x49; BYTE $0x89; BYTE $0xd0	// mov r8, rdx
 	BYTE $0x48; BYTE $0x89; BYTE $0xf1	// mov rcx, rsi
 	BYTE $0x48; BYTE $0x89; BYTE $0xf2	// mov rdx, rsi
@@ -36596,10 +36607,12 @@ TEXT vg_ec_p521_public_key<>(SB), NOSPLIT|NOFRAME, $0-0
 	BYTE $0x45; BYTE $0x31; BYTE $0xc0	// xor r8d, r8d
 	BYTE $0x45; BYTE $0x31; BYTE $0xc9	// xor r9d, r9d
 	BYTE $0x45; BYTE $0x31; BYTE $0xd2	// xor r10d, r10d
+	POPQ BP
 	RET
 
 TEXT vg_ecdh_p384_ifma<>(SB), NOSPLIT|NOFRAME, $0-0
 	PCALIGN $64
+	PUSHQ BP
 	BYTE $0x49; BYTE $0x89; BYTE $0xc8	// mov r8, rcx
 	BYTE $0x49; BYTE $0x89; BYTE $0xd1	// mov r9, rdx
 	BYTE $0x48; BYTE $0x89; BYTE $0xf1	// mov rcx, rsi
@@ -38034,10 +38047,12 @@ L25:
 	BYTE $0x45; BYTE $0x31; BYTE $0xc0	// xor r8d, r8d
 	BYTE $0x45; BYTE $0x31; BYTE $0xc9	// xor r9d, r9d
 	BYTE $0x45; BYTE $0x31; BYTE $0xd2	// xor r10d, r10d
+	POPQ BP
 	RET
 
 TEXT vg_ecdh_p384_avx2<>(SB), NOSPLIT|NOFRAME, $0-0
 	PCALIGN $64
+	PUSHQ BP
 	BYTE $0x49; BYTE $0x89; BYTE $0xc8	// mov r8, rcx
 	BYTE $0x49; BYTE $0x89; BYTE $0xd1	// mov r9, rdx
 	BYTE $0x48; BYTE $0x89; BYTE $0xf1	// mov rcx, rsi
@@ -39455,10 +39470,12 @@ L25:
 	BYTE $0x45; BYTE $0x31; BYTE $0xc0	// xor r8d, r8d
 	BYTE $0x45; BYTE $0x31; BYTE $0xc9	// xor r9d, r9d
 	BYTE $0x45; BYTE $0x31; BYTE $0xd2	// xor r10d, r10d
+	POPQ BP
 	RET
 
 TEXT vg_ecdh_p384<>(SB), NOSPLIT|NOFRAME, $0-0
 	PCALIGN $64
+	PUSHQ BP
 	BYTE $0x49; BYTE $0x89; BYTE $0xc8	// mov r8, rcx
 	BYTE $0x49; BYTE $0x89; BYTE $0xd1	// mov r9, rdx
 	BYTE $0x48; BYTE $0x89; BYTE $0xf1	// mov rcx, rsi
@@ -43461,10 +43478,12 @@ L25:
 	BYTE $0x45; BYTE $0x31; BYTE $0xc0	// xor r8d, r8d
 	BYTE $0x45; BYTE $0x31; BYTE $0xc9	// xor r9d, r9d
 	BYTE $0x45; BYTE $0x31; BYTE $0xd2	// xor r10d, r10d
+	POPQ BP
 	RET
 
 TEXT vg_ecdh_p521_ifma<>(SB), NOSPLIT|NOFRAME, $0-0
 	PCALIGN $64
+	PUSHQ BP
 	BYTE $0x49; BYTE $0x89; BYTE $0xc8	// mov r8, rcx
 	BYTE $0x49; BYTE $0x89; BYTE $0xd1	// mov r9, rdx
 	BYTE $0x48; BYTE $0x89; BYTE $0xf1	// mov rcx, rsi
@@ -45289,10 +45308,12 @@ L24:
 	BYTE $0x45; BYTE $0x31; BYTE $0xc0	// xor r8d, r8d
 	BYTE $0x45; BYTE $0x31; BYTE $0xc9	// xor r9d, r9d
 	BYTE $0x45; BYTE $0x31; BYTE $0xd2	// xor r10d, r10d
+	POPQ BP
 	RET
 
 TEXT vg_ecdh_p521_avx2<>(SB), NOSPLIT|NOFRAME, $0-0
 	PCALIGN $64
+	PUSHQ BP
 	BYTE $0x49; BYTE $0x89; BYTE $0xc8	// mov r8, rcx
 	BYTE $0x49; BYTE $0x89; BYTE $0xd1	// mov r9, rdx
 	BYTE $0x48; BYTE $0x89; BYTE $0xf1	// mov rcx, rsi
@@ -46922,10 +46943,12 @@ L24:
 	BYTE $0x45; BYTE $0x31; BYTE $0xc0	// xor r8d, r8d
 	BYTE $0x45; BYTE $0x31; BYTE $0xc9	// xor r9d, r9d
 	BYTE $0x45; BYTE $0x31; BYTE $0xd2	// xor r10d, r10d
+	POPQ BP
 	RET
 
 TEXT vg_ecdh_p521<>(SB), NOSPLIT|NOFRAME, $0-0
 	PCALIGN $64
+	PUSHQ BP
 	BYTE $0x49; BYTE $0x89; BYTE $0xc8	// mov r8, rcx
 	BYTE $0x49; BYTE $0x89; BYTE $0xd1	// mov r9, rdx
 	BYTE $0x48; BYTE $0x89; BYTE $0xf1	// mov rcx, rsi
@@ -51700,10 +51723,12 @@ L25:
 	BYTE $0x45; BYTE $0x31; BYTE $0xc0	// xor r8d, r8d
 	BYTE $0x45; BYTE $0x31; BYTE $0xc9	// xor r9d, r9d
 	BYTE $0x45; BYTE $0x31; BYTE $0xd2	// xor r10d, r10d
+	POPQ BP
 	RET
 
 TEXT vg_ecdsa_p384_verify_ifma<>(SB), NOSPLIT|NOFRAME, $0-0
 	PCALIGN $64
+	PUSHQ BP
 	ADJSP $88
 	BYTE $0x49; BYTE $0x89; BYTE $0xe1	// mov r9, rsp
 	BYTE $0x49; BYTE $0x83; BYTE $0xc1; BYTE $0x08	// add r9, 8
@@ -52932,10 +52957,12 @@ L220:
 	BYTE $0x45; BYTE $0x31; BYTE $0xc0	// xor r8d, r8d
 	BYTE $0x45; BYTE $0x31; BYTE $0xc9	// xor r9d, r9d
 	BYTE $0x45; BYTE $0x31; BYTE $0xd2	// xor r10d, r10d
+	POPQ BP
 	RET
 
 TEXT vg_ecdsa_p384_verify_avx2<>(SB), NOSPLIT|NOFRAME, $0-0
 	PCALIGN $64
+	PUSHQ BP
 	ADJSP $88
 	BYTE $0x49; BYTE $0x89; BYTE $0xe1	// mov r9, rsp
 	BYTE $0x49; BYTE $0x83; BYTE $0xc1; BYTE $0x08	// add r9, 8
@@ -54179,10 +54206,12 @@ L220:
 	BYTE $0x45; BYTE $0x31; BYTE $0xc0	// xor r8d, r8d
 	BYTE $0x45; BYTE $0x31; BYTE $0xc9	// xor r9d, r9d
 	BYTE $0x45; BYTE $0x31; BYTE $0xd2	// xor r10d, r10d
+	POPQ BP
 	RET
 
 TEXT vg_ecdsa_p384_verify<>(SB), NOSPLIT|NOFRAME, $0-0
 	PCALIGN $64
+	PUSHQ BP
 	ADJSP $88
 	BYTE $0x49; BYTE $0x89; BYTE $0xe1	// mov r9, rsp
 	BYTE $0x49; BYTE $0x83; BYTE $0xc1; BYTE $0x08	// add r9, 8
@@ -54655,10 +54684,12 @@ L212:
 	BYTE $0x45; BYTE $0x31; BYTE $0xc0	// xor r8d, r8d
 	BYTE $0x45; BYTE $0x31; BYTE $0xc9	// xor r9d, r9d
 	BYTE $0x45; BYTE $0x31; BYTE $0xd2	// xor r10d, r10d
+	POPQ BP
 	RET
 
 TEXT vg_ecdsa_p521_verify_ifma<>(SB), NOSPLIT|NOFRAME, $0-0
 	PCALIGN $64
+	PUSHQ BP
 	ADJSP $88
 	BYTE $0x49; BYTE $0x89; BYTE $0xe1	// mov r9, rsp
 	BYTE $0x49; BYTE $0x83; BYTE $0xc1; BYTE $0x08	// add r9, 8
@@ -56214,10 +56245,12 @@ L221:
 	BYTE $0x45; BYTE $0x31; BYTE $0xc0	// xor r8d, r8d
 	BYTE $0x45; BYTE $0x31; BYTE $0xc9	// xor r9d, r9d
 	BYTE $0x45; BYTE $0x31; BYTE $0xd2	// xor r10d, r10d
+	POPQ BP
 	RET
 
 TEXT vg_ecdsa_p521_verify_avx2<>(SB), NOSPLIT|NOFRAME, $0-0
 	PCALIGN $64
+	PUSHQ BP
 	ADJSP $88
 	BYTE $0x49; BYTE $0x89; BYTE $0xe1	// mov r9, rsp
 	BYTE $0x49; BYTE $0x83; BYTE $0xc1; BYTE $0x08	// add r9, 8
@@ -57669,10 +57702,12 @@ L221:
 	BYTE $0x45; BYTE $0x31; BYTE $0xc0	// xor r8d, r8d
 	BYTE $0x45; BYTE $0x31; BYTE $0xc9	// xor r9d, r9d
 	BYTE $0x45; BYTE $0x31; BYTE $0xd2	// xor r10d, r10d
+	POPQ BP
 	RET
 
 TEXT vg_ecdsa_p521_verify<>(SB), NOSPLIT|NOFRAME, $0-0
 	PCALIGN $64
+	PUSHQ BP
 	ADJSP $88
 	BYTE $0x49; BYTE $0x89; BYTE $0xe1	// mov r9, rsp
 	BYTE $0x49; BYTE $0x83; BYTE $0xc1; BYTE $0x08	// add r9, 8
@@ -57861,6 +57896,7 @@ L21:
 	BYTE $0x45; BYTE $0x31; BYTE $0xc0	// xor r8d, r8d
 	BYTE $0x45; BYTE $0x31; BYTE $0xc9	// xor r9d, r9d
 	BYTE $0x45; BYTE $0x31; BYTE $0xd2	// xor r10d, r10d
+	POPQ BP
 	RET
 
 TEXT vg_mcdt_enter<>(SB), NOSPLIT|NOFRAME, $0-0

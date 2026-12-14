@@ -222,7 +222,7 @@ theorem fin_ok : ∃ h : VG.Taint.Hint VG.X86_64.RTaint.FT,
   VG.X86_64.Scrub.SelScrub.ok_of [(16, 33), (672, 3)] (by taint_decide_lit)
 
 /-- HMAC's `finalize` over `variant`, with what its cleanup needs. -/
-def fin : Proof.Pbkdf2.Md.X86_64.FinImpl := ⟨variant, by decide, ⟨.avx, [(16, 33), (672, 3)], fin_ok, fin_sides.1⟩⟩
+def fin : Proof.Pbkdf2.Md.X86_64.FinImpl := ⟨variant, by decide, ⟨.avx, [(16, 33), (672, 3)], fin_ok, fin_sides.1⟩, by save_facts⟩
 
 theorem fin224_ok : ∃ h : VG.Taint.Hint VG.X86_64.RTaint.FT,
     (VG.Taint.check VG.X86_64.RTaint.rtaint (VG.X86_64.RScrub.init variant224.I.finalizeApi.sig (16 + Proof.Pbkdf2.Md.X86_64.hmacFrame variant224.H) [])
@@ -232,6 +232,6 @@ theorem fin224_ok : ∃ h : VG.Taint.Hint VG.X86_64.RTaint.FT,
   VG.X86_64.Scrub.SelScrub.ok_of [(16, 33), (672, 3)] (by taint_decide_lit)
 
 /-- HMAC's `finalize` over `variant224`, with what its cleanup needs. -/
-def fin224 : Proof.Pbkdf2.Md.X86_64.FinImpl := ⟨variant224, by decide, ⟨.avx, [(16, 33), (672, 3)], fin224_ok, fin_sides.2⟩⟩
+def fin224 : Proof.Pbkdf2.Md.X86_64.FinImpl := ⟨variant224, by decide, ⟨.avx, [(16, 33), (672, 3)], fin224_ok, fin_sides.2⟩, by save_facts⟩
 
 end VG.Proof.Variants.MdHash.X86_64.Sha256Avx2

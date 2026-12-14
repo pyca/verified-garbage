@@ -1,5 +1,6 @@
 module
 
+public import VerifiedGarbage.Proof.Framework.X86_64.ScrubSaved
 public import VerifiedGarbage.Impl.Ed448.X86_64.PublicKey
 import VerifiedGarbage.Proof.Ed448.X86_64.Verify.HashCT
 import VerifiedGarbage.Proof.Ed448.X86_64.Verify.CT
@@ -147,14 +148,14 @@ theorem publicKey_codeSp (v : Impl.Ed448.X86_64.FieldVariant) :
 in constant time and returns without secret residue. -/
 theorem publicKey_scrubbed (v : Impl.Ed448.X86_64.FieldVariant) :
     VerifiedScrubbed X86_64.target (Impl.Ed448.X86_64.Fn.publicKey v)
-      (Spec.Ed448.publicKeyApi.contract X86_64.abi 112) 0 := by
+      (Spec.Ed448.publicKeyApi.contract X86_64.abi 120) 0 := by
   cases v
-  · exact X86_64.Scrub.verifiedScrubbedAll (api := Spec.Ed448.publicKeyApi)
+  · exact X86_64.Scrub.verifiedScrubbedAllS (api := Spec.Ed448.publicKeyApi)
       { code := _
         stack := 112
         verified := Proof.Ed448.X86_64.PublicKey.publicKey_verified (v := .scalar) Proof.Ed448.baseLadder_ok
         spSafe := publicKey_codeSp .scalar } .sse (publicKeyOut _)
-  · exact X86_64.Scrub.verifiedScrubbedAll (api := Spec.Ed448.publicKeyApi)
+  · exact X86_64.Scrub.verifiedScrubbedAllS (api := Spec.Ed448.publicKeyApi)
       { code := _
         stack := 112
         verified := Proof.Ed448.X86_64.PublicKey.publicKey_verified (v := .adx) Proof.Ed448.baseLadder_ok
@@ -162,7 +163,7 @@ theorem publicKey_scrubbed (v : Impl.Ed448.X86_64.FieldVariant) :
 
 theorem publicKey_spSafe (v : Impl.Ed448.X86_64.FieldVariant) :
     (Impl.Ed448.X86_64.Fn.publicKey v).all (fun i => !VG.X86_64.isa.writesSp i) = true :=
-  X86_64.Scrub.scrubKs_spSafe (publicKey_codeSp v)
+  X86_64.withSave_spSafe _ (X86_64.Scrub.scrubKs_spSafe (publicKey_codeSp v))
 
 theorem signCached_codeSp (v : Impl.Ed448.X86_64.FieldVariant) :
     (Impl.Ed448.X86_64.SignCached.signCachedFor v).all (fun i => !VG.X86_64.isa.writesSp i) = true := by

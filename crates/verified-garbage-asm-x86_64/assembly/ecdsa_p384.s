@@ -7,13 +7,15 @@
 vg_ecdsa_p384_verify_ifma:
 	.cfi_startproc
 	.cfi_undefined 3
-	.cfi_undefined 6
 	.cfi_undefined 12
 	.cfi_undefined 13
 	.cfi_undefined 14
 	.cfi_undefined 15
+	push rbp
+	.cfi_def_cfa_offset 16
+	.cfi_offset 6, -16
 	sub rsp, 88
-	.cfi_def_cfa_offset 96
+	.cfi_def_cfa_offset 104
 	mov r9, rsp
 	add r9, 8
 	cmp rdx, 48
@@ -1191,7 +1193,7 @@ vg_ecdsa_p384_verify_ifma:
 220:
 	call {vg_ecdsa_p384_verify_tail_adx}
 	add rsp, 88
-	.cfi_def_cfa_offset 8
+	.cfi_def_cfa_offset 16
 	vpxor xmm0, xmm0, xmm0
 	vpxor xmm1, xmm1, xmm1
 	vpxor xmm2, xmm2, xmm2
@@ -1226,18 +1228,18 @@ vg_ecdsa_p384_verify_ifma:
 	vpxorq zmm31, zmm31, zmm31
 	xor r11d, r11d
 	sub rsp, 8
-	.cfi_def_cfa_offset 16
+	.cfi_def_cfa_offset 24
 	mov QWORD PTR [rsp], r11
 	sub rsp, 112
-	.cfi_def_cfa_offset 128
+	.cfi_def_cfa_offset 136
 	vmovdqu YMMWORD PTR [rsp+80], ymm0
 	vmovdqu YMMWORD PTR [rsp+48], ymm0
 	vmovdqu YMMWORD PTR [rsp+16], ymm0
 	movdqu XMMWORD PTR [rsp], xmm0
 	add rsp, 112
-	.cfi_def_cfa_offset 16
+	.cfi_def_cfa_offset 24
 	add rsp, 8
-	.cfi_def_cfa_offset 8
+	.cfi_def_cfa_offset 16
 	mov eax, eax
 	xor ecx, ecx
 	xor edx, edx
@@ -1246,6 +1248,9 @@ vg_ecdsa_p384_verify_ifma:
 	xor r8d, r8d
 	xor r9d, r9d
 	xor r10d, r10d
+	pop rbp
+	.cfi_def_cfa_offset 8
+	.cfi_same_value 6
 	ret
 	.cfi_endproc
 	.p2align 6
@@ -1253,13 +1258,15 @@ vg_ecdsa_p384_verify_ifma:
 vg_ecdsa_p384_verify_avx2:
 	.cfi_startproc
 	.cfi_undefined 3
-	.cfi_undefined 6
 	.cfi_undefined 12
 	.cfi_undefined 13
 	.cfi_undefined 14
 	.cfi_undefined 15
+	push rbp
+	.cfi_def_cfa_offset 16
+	.cfi_offset 6, -16
 	sub rsp, 88
-	.cfi_def_cfa_offset 96
+	.cfi_def_cfa_offset 104
 	mov r9, rsp
 	add r9, 8
 	cmp rdx, 48
@@ -2467,7 +2474,7 @@ vg_ecdsa_p384_verify_avx2:
 220:
 	call {vg_ecdsa_p384_verify_tail}
 	add rsp, 88
-	.cfi_def_cfa_offset 8
+	.cfi_def_cfa_offset 16
 	vpxor xmm0, xmm0, xmm0
 	vpxor xmm1, xmm1, xmm1
 	vpxor xmm2, xmm2, xmm2
@@ -2486,19 +2493,19 @@ vg_ecdsa_p384_verify_avx2:
 	vpxor xmm15, xmm15, xmm15
 	xor r11d, r11d
 	sub rsp, 8
-	.cfi_def_cfa_offset 16
+	.cfi_def_cfa_offset 24
 	mov QWORD PTR [rsp], r11
 	sub rsp, 120
-	.cfi_def_cfa_offset 136
+	.cfi_def_cfa_offset 144
 	vmovdqu YMMWORD PTR [rsp+88], ymm0
 	vmovdqu YMMWORD PTR [rsp+56], ymm0
 	vmovdqu YMMWORD PTR [rsp+24], ymm0
 	movdqu XMMWORD PTR [rsp+8], xmm0
 	mov QWORD PTR [rsp], r11
 	add rsp, 120
-	.cfi_def_cfa_offset 16
+	.cfi_def_cfa_offset 24
 	add rsp, 8
-	.cfi_def_cfa_offset 8
+	.cfi_def_cfa_offset 16
 	mov eax, eax
 	xor ecx, ecx
 	xor edx, edx
@@ -2507,6 +2514,9 @@ vg_ecdsa_p384_verify_avx2:
 	xor r8d, r8d
 	xor r9d, r9d
 	xor r10d, r10d
+	pop rbp
+	.cfi_def_cfa_offset 8
+	.cfi_same_value 6
 	ret
 	.cfi_endproc
 	.p2align 6
@@ -2514,13 +2524,15 @@ vg_ecdsa_p384_verify_avx2:
 vg_ecdsa_p384_verify:
 	.cfi_startproc
 	.cfi_undefined 3
-	.cfi_undefined 6
 	.cfi_undefined 12
 	.cfi_undefined 13
 	.cfi_undefined 14
 	.cfi_undefined 15
+	push rbp
+	.cfi_def_cfa_offset 16
+	.cfi_offset 6, -16
 	sub rsp, 88
-	.cfi_def_cfa_offset 96
+	.cfi_def_cfa_offset 104
 	mov r9, rsp
 	add r9, 8
 	cmp rdx, 48
@@ -2955,7 +2967,7 @@ vg_ecdsa_p384_verify:
 	call {vg_p384_joint}
 	call {vg_ecdsa_p384_verify_tail}
 	add rsp, 88
-	.cfi_def_cfa_offset 8
+	.cfi_def_cfa_offset 16
 	pxor xmm0, xmm0
 	pxor xmm1, xmm1
 	pxor xmm2, xmm2
@@ -2974,10 +2986,10 @@ vg_ecdsa_p384_verify:
 	pxor xmm15, xmm15
 	xor r11d, r11d
 	sub rsp, 8
-	.cfi_def_cfa_offset 16
+	.cfi_def_cfa_offset 24
 	mov QWORD PTR [rsp], r11
 	sub rsp, 112
-	.cfi_def_cfa_offset 128
+	.cfi_def_cfa_offset 136
 	movdqu XMMWORD PTR [rsp+96], xmm0
 	movdqu XMMWORD PTR [rsp+80], xmm0
 	movdqu XMMWORD PTR [rsp+64], xmm0
@@ -2986,9 +2998,9 @@ vg_ecdsa_p384_verify:
 	movdqu XMMWORD PTR [rsp+16], xmm0
 	movdqu XMMWORD PTR [rsp], xmm0
 	add rsp, 112
-	.cfi_def_cfa_offset 16
+	.cfi_def_cfa_offset 24
 	add rsp, 8
-	.cfi_def_cfa_offset 8
+	.cfi_def_cfa_offset 16
 	mov eax, eax
 	xor ecx, ecx
 	xor edx, edx
@@ -2997,6 +3009,9 @@ vg_ecdsa_p384_verify:
 	xor r8d, r8d
 	xor r9d, r9d
 	xor r10d, r10d
+	pop rbp
+	.cfi_def_cfa_offset 8
+	.cfi_same_value 6
 	ret
 	.cfi_endproc
 	.p2align 6

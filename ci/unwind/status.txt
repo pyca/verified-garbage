@@ -10,7 +10,7 @@ arm: 0/497 with unwind information, 0 recovering every callee-saved register
 powerpc64le: 0/385 with unwind information, 0 recovering every callee-saved register
 riscv64: 0/386 with unwind information, 0 recovering every callee-saved register
 x86: 0/599 with unwind information, 0 recovering every callee-saved register
-x86_64: 920/920 with unwind information, 62 recovering every callee-saved register, 273 recovering register 6
+x86_64: 920/920 with unwind information, 62 recovering every callee-saved register, 449 recovering register 6
 
 x86_64 vg_aes_cbc_decrypt: 3 6 12 13 14 15
 x86_64 vg_aes_cbc_decrypt_avx: 3 6 12 13 14 15
@@ -141,9 +141,9 @@ x86_64 vg_aes_siv_decrypt: 3 6 12 13 14 15
 x86_64 vg_aes_siv_decrypt_aesni: 3 6 12 13 14 15
 x86_64 vg_aes_siv_encrypt: 3 6 12 13 14 15
 x86_64 vg_aes_siv_encrypt_aesni: 3 6 12 13 14 15
-x86_64 vg_aes_siv_init: 3 6 12 13 14 15
-x86_64 vg_aes_siv_init_aesni: 3 6 12 13 14
-x86_64 vg_aes_siv_init_vaes: 3 6 12 13 14
+x86_64 vg_aes_siv_init: 3 12 13 14 15
+x86_64 vg_aes_siv_init_aesni: 3 12 13 14
+x86_64 vg_aes_siv_init_vaes: 3 12 13 14
 x86_64 vg_aes_xts_decrypt_unit: 3 6 12 13 14 15
 x86_64 vg_aes_xts_decrypt_unit_aesni: 3 6 12 13 14 15
 x86_64 vg_aes_xts_decrypt_unit_aesni_pclmul: 3 6 12 13 14 15
@@ -271,143 +271,143 @@ x86_64 vg_dsa_validate_public_key: 3 6 12 13 14 15
 x86_64 vg_dsa_validate_public_key_adx: 3 6 12 13 14 15
 x86_64 vg_dsa_verify_prevalidated: 3 6 12 13 14 15
 x86_64 vg_dsa_verify_prevalidated_adx: 3 6 12 13 14 15
-x86_64 vg_ec_brainpoolp224r1_compress_public_key: 3 6 12 13 14 15
-x86_64 vg_ec_brainpoolp224r1_decompress_public_key: 3 6 12 13 14 15
-x86_64 vg_ec_brainpoolp224r1_public_key: 3 6 12 13 14 15
-x86_64 vg_ec_brainpoolp224r1_validate_public_key: 3 6 12 13 14 15
-x86_64 vg_ec_brainpoolp256r1_compress_public_key: 3 6 12 13 14 15
-x86_64 vg_ec_brainpoolp256r1_decompress_public_key: 3 6 12 13 14 15
-x86_64 vg_ec_brainpoolp256r1_public_key: 3 6 12 13 14 15
-x86_64 vg_ec_brainpoolp256r1_validate_public_key: 3 6 12 13 14 15
-x86_64 vg_ec_brainpoolp320r1_compress_public_key: 3 6 12 13 14 15
-x86_64 vg_ec_brainpoolp320r1_decompress_public_key: 3 6 12 13 14 15
-x86_64 vg_ec_brainpoolp320r1_public_key: 3 6 12 13 14 15
-x86_64 vg_ec_brainpoolp320r1_validate_public_key: 3 6 12 13 14 15
-x86_64 vg_ec_brainpoolp384r1_compress_public_key: 3 6 12 13 14 15
-x86_64 vg_ec_brainpoolp384r1_decompress_public_key: 3 6 12 13 14 15
-x86_64 vg_ec_brainpoolp384r1_public_key: 3 6 12 13 14 15
-x86_64 vg_ec_brainpoolp384r1_validate_public_key: 3 6 12 13 14 15
-x86_64 vg_ec_brainpoolp512r1_compress_public_key: 3 6 12 13 14 15
-x86_64 vg_ec_brainpoolp512r1_decompress_public_key: 3 6 12 13 14 15
-x86_64 vg_ec_brainpoolp512r1_public_key: 3 6 12 13 14 15
-x86_64 vg_ec_brainpoolp512r1_validate_public_key: 3 6 12 13 14 15
-x86_64 vg_ec_p192_compress_public_key: 3 6 12 13 14 15
-x86_64 vg_ec_p192_decompress_public_key: 3 6 12 13 14 15
-x86_64 vg_ec_p192_public_key: 3 6 12 13 14 15
-x86_64 vg_ec_p192_validate_public_key: 3 6 12 13 14 15
-x86_64 vg_ec_p224_compress_public_key: 3 6 12 13 14 15
-x86_64 vg_ec_p224_decompress_public_key: 3 6 12 13 14 15
-x86_64 vg_ec_p224_public_key: 3 6 12 13 14 15
-x86_64 vg_ec_p224_validate_public_key: 3 6 12 13 14 15
-x86_64 vg_ec_p256_compress_public_key: 3 6 12 13 14 15
-x86_64 vg_ec_p256_compress_public_key_adx: 3 6 12 13 14 15
-x86_64 vg_ec_p256_decompress_public_key: 3 6 12 13 14 15
-x86_64 vg_ec_p256_decompress_public_key_adx: 3 6 12 13 14 15
-x86_64 vg_ec_p256_public_key: 3 6 12 13 14 15
-x86_64 vg_ec_p256_public_key_adx: 3 6 12 13 14 15
-x86_64 vg_ec_p256_validate_public_key: 3 6 12 13 14 15
-x86_64 vg_ec_p256_validate_public_key_adx: 3 6 12 13 14 15
-x86_64 vg_ec_p384_compress_public_key: 3 6 12 13 14 15
-x86_64 vg_ec_p384_compress_public_key_adx: 3 6 12 13 14 15
-x86_64 vg_ec_p384_decompress_public_key: 3 6 12 13 14 15
-x86_64 vg_ec_p384_decompress_public_key_adx: 3 6 12 13 14 15
-x86_64 vg_ec_p384_public_key: 3 6 12 13 14 15
-x86_64 vg_ec_p384_public_key_avx2: 3 6 12 13 14 15
-x86_64 vg_ec_p384_public_key_ifma: 3 6 12 13 14 15
-x86_64 vg_ec_p384_validate_public_key: 3 6 12 13 14 15
-x86_64 vg_ec_p384_validate_public_key_adx: 3 6 12 13 14 15
-x86_64 vg_ec_p521_compress_public_key: 3 6 12 13 14 15
-x86_64 vg_ec_p521_compress_public_key_adx: 3 6 12 13 14 15
-x86_64 vg_ec_p521_decompress_public_key: 3 6 12 13 14 15
-x86_64 vg_ec_p521_decompress_public_key_adx: 3 6 12 13 14 15
-x86_64 vg_ec_p521_public_key: 3 6 12 13 14 15
-x86_64 vg_ec_p521_public_key_avx2: 3 6 12 13 14 15
-x86_64 vg_ec_p521_public_key_ifma: 3 6 12 13 14 15
-x86_64 vg_ec_p521_validate_public_key: 3 6 12 13 14 15
-x86_64 vg_ec_p521_validate_public_key_adx: 3 6 12 13 14 15
-x86_64 vg_ec_secp256k1_compress_public_key: 3 6 12 13 14 15
-x86_64 vg_ec_secp256k1_decompress_public_key: 3 6 12 13 14 15
-x86_64 vg_ec_secp256k1_public_key: 3 6 12 13 14 15
-x86_64 vg_ec_secp256k1_validate_public_key: 3 6 12 13 14 15
-x86_64 vg_ecdh_brainpoolp224r1: 3 6 12 13 14 15
-x86_64 vg_ecdh_brainpoolp256r1: 3 6 12 13 14 15
-x86_64 vg_ecdh_brainpoolp320r1: 3 6 12 13 14 15
-x86_64 vg_ecdh_brainpoolp384r1: 3 6 12 13 14 15
-x86_64 vg_ecdh_brainpoolp512r1: 3 6 12 13 14 15
-x86_64 vg_ecdh_p192: 3 6 12 13 14 15
-x86_64 vg_ecdh_p224: 3 6 12 13 14 15
-x86_64 vg_ecdh_p256: 3 6 12 13 14 15
-x86_64 vg_ecdh_p256_adx: 3 6 12 13 14 15
-x86_64 vg_ecdh_p256_ifma: 3 6 12 13 14 15
-x86_64 vg_ecdh_p384: 3 6 12 13 14 15
-x86_64 vg_ecdh_p384_avx2: 3 6 12 13 14 15
-x86_64 vg_ecdh_p384_ifma: 3 6 12 13 14 15
-x86_64 vg_ecdh_p521: 3 6 12 13 14 15
-x86_64 vg_ecdh_p521_avx2: 3 6 12 13 14 15
-x86_64 vg_ecdh_p521_ifma: 3 6 12 13 14 15
-x86_64 vg_ecdh_secp256k1: 3 6 12 13 14 15
+x86_64 vg_ec_brainpoolp224r1_compress_public_key: 3 12 13 14 15
+x86_64 vg_ec_brainpoolp224r1_decompress_public_key: 3 12 13 14 15
+x86_64 vg_ec_brainpoolp224r1_public_key: 3 12 13 14 15
+x86_64 vg_ec_brainpoolp224r1_validate_public_key: 3 12 13 14 15
+x86_64 vg_ec_brainpoolp256r1_compress_public_key: 3 12 13 14 15
+x86_64 vg_ec_brainpoolp256r1_decompress_public_key: 3 12 13 14 15
+x86_64 vg_ec_brainpoolp256r1_public_key: 3 12 13 14 15
+x86_64 vg_ec_brainpoolp256r1_validate_public_key: 3 12 13 14 15
+x86_64 vg_ec_brainpoolp320r1_compress_public_key: 3 12 13 14 15
+x86_64 vg_ec_brainpoolp320r1_decompress_public_key: 3 12 13 14 15
+x86_64 vg_ec_brainpoolp320r1_public_key: 3 12 13 14 15
+x86_64 vg_ec_brainpoolp320r1_validate_public_key: 3 12 13 14 15
+x86_64 vg_ec_brainpoolp384r1_compress_public_key: 3 12 13 14 15
+x86_64 vg_ec_brainpoolp384r1_decompress_public_key: 3 12 13 14 15
+x86_64 vg_ec_brainpoolp384r1_public_key: 3 12 13 14 15
+x86_64 vg_ec_brainpoolp384r1_validate_public_key: 3 12 13 14 15
+x86_64 vg_ec_brainpoolp512r1_compress_public_key: 3 12 13 14 15
+x86_64 vg_ec_brainpoolp512r1_decompress_public_key: 3 12 13 14 15
+x86_64 vg_ec_brainpoolp512r1_public_key: 3 12 13 14 15
+x86_64 vg_ec_brainpoolp512r1_validate_public_key: 3 12 13 14 15
+x86_64 vg_ec_p192_compress_public_key: 3 12 13 14 15
+x86_64 vg_ec_p192_decompress_public_key: 3 12 13 14 15
+x86_64 vg_ec_p192_public_key: 3 12 13 14 15
+x86_64 vg_ec_p192_validate_public_key: 3 12 13 14 15
+x86_64 vg_ec_p224_compress_public_key: 3 12 13 14 15
+x86_64 vg_ec_p224_decompress_public_key: 3 12 13 14 15
+x86_64 vg_ec_p224_public_key: 3 12 13 14 15
+x86_64 vg_ec_p224_validate_public_key: 3 12 13 14 15
+x86_64 vg_ec_p256_compress_public_key: 3 12 13 14 15
+x86_64 vg_ec_p256_compress_public_key_adx: 3 12 13 14 15
+x86_64 vg_ec_p256_decompress_public_key: 3 12 13 14 15
+x86_64 vg_ec_p256_decompress_public_key_adx: 3 12 13 14 15
+x86_64 vg_ec_p256_public_key: 3 12 13 14 15
+x86_64 vg_ec_p256_public_key_adx: 3 12 13 14 15
+x86_64 vg_ec_p256_validate_public_key: 3 12 13 14 15
+x86_64 vg_ec_p256_validate_public_key_adx: 3 12 13 14 15
+x86_64 vg_ec_p384_compress_public_key: 3 12 13 14 15
+x86_64 vg_ec_p384_compress_public_key_adx: 3 12 13 14 15
+x86_64 vg_ec_p384_decompress_public_key: 3 12 13 14 15
+x86_64 vg_ec_p384_decompress_public_key_adx: 3 12 13 14 15
+x86_64 vg_ec_p384_public_key: 3 12 13 14 15
+x86_64 vg_ec_p384_public_key_avx2: 3 12 13 14 15
+x86_64 vg_ec_p384_public_key_ifma: 3 12 13 14 15
+x86_64 vg_ec_p384_validate_public_key: 3 12 13 14 15
+x86_64 vg_ec_p384_validate_public_key_adx: 3 12 13 14 15
+x86_64 vg_ec_p521_compress_public_key: 3 12 13 14 15
+x86_64 vg_ec_p521_compress_public_key_adx: 3 12 13 14 15
+x86_64 vg_ec_p521_decompress_public_key: 3 12 13 14 15
+x86_64 vg_ec_p521_decompress_public_key_adx: 3 12 13 14 15
+x86_64 vg_ec_p521_public_key: 3 12 13 14 15
+x86_64 vg_ec_p521_public_key_avx2: 3 12 13 14 15
+x86_64 vg_ec_p521_public_key_ifma: 3 12 13 14 15
+x86_64 vg_ec_p521_validate_public_key: 3 12 13 14 15
+x86_64 vg_ec_p521_validate_public_key_adx: 3 12 13 14 15
+x86_64 vg_ec_secp256k1_compress_public_key: 3 12 13 14 15
+x86_64 vg_ec_secp256k1_decompress_public_key: 3 12 13 14 15
+x86_64 vg_ec_secp256k1_public_key: 3 12 13 14 15
+x86_64 vg_ec_secp256k1_validate_public_key: 3 12 13 14 15
+x86_64 vg_ecdh_brainpoolp224r1: 3 12 13 14 15
+x86_64 vg_ecdh_brainpoolp256r1: 3 12 13 14 15
+x86_64 vg_ecdh_brainpoolp320r1: 3 12 13 14 15
+x86_64 vg_ecdh_brainpoolp384r1: 3 12 13 14 15
+x86_64 vg_ecdh_brainpoolp512r1: 3 12 13 14 15
+x86_64 vg_ecdh_p192: 3 12 13 14 15
+x86_64 vg_ecdh_p224: 3 12 13 14 15
+x86_64 vg_ecdh_p256: 3 12 13 14 15
+x86_64 vg_ecdh_p256_adx: 3 12 13 14 15
+x86_64 vg_ecdh_p256_ifma: 3 12 13 14 15
+x86_64 vg_ecdh_p384: 3 12 13 14 15
+x86_64 vg_ecdh_p384_avx2: 3 12 13 14 15
+x86_64 vg_ecdh_p384_ifma: 3 12 13 14 15
+x86_64 vg_ecdh_p521: 3 12 13 14 15
+x86_64 vg_ecdh_p521_avx2: 3 12 13 14 15
+x86_64 vg_ecdh_p521_ifma: 3 12 13 14 15
+x86_64 vg_ecdh_secp256k1: 3 12 13 14 15
 x86_64 vg_ecdsa_brainpoolp224r1_sign: 3 6 12 13 14 15
-x86_64 vg_ecdsa_brainpoolp224r1_verify: 3 6 12 13 14 15
+x86_64 vg_ecdsa_brainpoolp224r1_verify: 3 12 13 14 15
 x86_64 vg_ecdsa_brainpoolp256r1_sign: 3 6 12 13 14 15
-x86_64 vg_ecdsa_brainpoolp256r1_verify: 3 6 12 13 14 15
+x86_64 vg_ecdsa_brainpoolp256r1_verify: 3 12 13 14 15
 x86_64 vg_ecdsa_brainpoolp320r1_sign: 3 6 12 13 14 15
-x86_64 vg_ecdsa_brainpoolp320r1_verify: 3 6 12 13 14 15
+x86_64 vg_ecdsa_brainpoolp320r1_verify: 3 12 13 14 15
 x86_64 vg_ecdsa_brainpoolp384r1_sign: 3 6 12 13 14 15
-x86_64 vg_ecdsa_brainpoolp384r1_verify: 3 6 12 13 14 15
+x86_64 vg_ecdsa_brainpoolp384r1_verify: 3 12 13 14 15
 x86_64 vg_ecdsa_brainpoolp512r1_sign: 3 6 12 13 14 15
-x86_64 vg_ecdsa_brainpoolp512r1_verify: 3 6 12 13 14 15
+x86_64 vg_ecdsa_brainpoolp512r1_verify: 3 12 13 14 15
 x86_64 vg_ecdsa_p192_sign: 3 6 12 13 14 15
-x86_64 vg_ecdsa_p192_verify: 3 6 12 13 14 15
+x86_64 vg_ecdsa_p192_verify: 3 12 13 14 15
 x86_64 vg_ecdsa_p224_sign: 3 6 12 13 14 15
-x86_64 vg_ecdsa_p224_verify: 3 6 12 13 14 15
+x86_64 vg_ecdsa_p224_verify: 3 12 13 14 15
 x86_64 vg_ecdsa_p256_sign: 3 6 12 13 14 15
 x86_64 vg_ecdsa_p256_sign_adx: 3 6 12 13 14 15
-x86_64 vg_ecdsa_p256_verify: 3 6 12 13 14 15
-x86_64 vg_ecdsa_p256_verify_adx: 3 6 12 13 14 15
-x86_64 vg_ecdsa_p256_verify_ifma: 3 6 12 13 14 15
+x86_64 vg_ecdsa_p256_verify: 3 12 13 14 15
+x86_64 vg_ecdsa_p256_verify_adx: 3 12 13 14 15
+x86_64 vg_ecdsa_p256_verify_ifma: 3 12 13 14 15
 x86_64 vg_ecdsa_p384_sign: 3 6 12 13 14 15
 x86_64 vg_ecdsa_p384_sign_avx2: 3 6 12 13 14 15
 x86_64 vg_ecdsa_p384_sign_ifma: 3 6 12 13 14 15
-x86_64 vg_ecdsa_p384_verify: 3 6 12 13 14 15
-x86_64 vg_ecdsa_p384_verify_avx2: 3 6 12 13 14 15
-x86_64 vg_ecdsa_p384_verify_ifma: 3 6 12 13 14 15
+x86_64 vg_ecdsa_p384_verify: 3 12 13 14 15
+x86_64 vg_ecdsa_p384_verify_avx2: 3 12 13 14 15
+x86_64 vg_ecdsa_p384_verify_ifma: 3 12 13 14 15
 x86_64 vg_ecdsa_p521_sign: 3 6 12 13 14 15
 x86_64 vg_ecdsa_p521_sign_avx2: 3 6 12 13 14 15
 x86_64 vg_ecdsa_p521_sign_ifma: 3 6 12 13 14 15
-x86_64 vg_ecdsa_p521_verify: 3 6 12 13 14 15
-x86_64 vg_ecdsa_p521_verify_avx2: 3 6 12 13 14 15
-x86_64 vg_ecdsa_p521_verify_ifma: 3 6 12 13 14 15
+x86_64 vg_ecdsa_p521_verify: 3 12 13 14 15
+x86_64 vg_ecdsa_p521_verify_avx2: 3 12 13 14 15
+x86_64 vg_ecdsa_p521_verify_ifma: 3 12 13 14 15
 x86_64 vg_ecdsa_secp256k1_sign: 3 6 12 13 14 15
-x86_64 vg_ecdsa_secp256k1_verify: 3 6 12 13 14 15
-x86_64 vg_ed25519_key_pair: 3 6 12 13 14 15
-x86_64 vg_ed25519_key_pair_adx: 3 6 12 13 14 15
-x86_64 vg_ed25519_key_pair_avx2: 3 6 12 13 14 15
-x86_64 vg_ed25519_key_pair_avx2_adx: 3 6 12 13 14 15
-x86_64 vg_ed25519_key_pair_avx2_ifma: 3 6 12 13 14 15
-x86_64 vg_ed25519_key_pair_ifma: 3 6 12 13 14 15
-x86_64 vg_ed25519_key_pair_shani: 3 6 12 13 14 15
-x86_64 vg_ed25519_key_pair_shani_adx: 3 6 12 13 14 15
-x86_64 vg_ed25519_key_pair_shani_ifma: 3 6 12 13 14 15
-x86_64 vg_ed25519_sign_expanded: 3 6 12 13 14 15
-x86_64 vg_ed25519_sign_expanded_adx: 3 6 12 13 14 15
-x86_64 vg_ed25519_sign_expanded_avx2: 3 6 12 13 14 15
-x86_64 vg_ed25519_sign_expanded_avx2_adx: 3 6 12 13 14 15
-x86_64 vg_ed25519_sign_expanded_avx2_ifma: 3 6 12 13 14 15
-x86_64 vg_ed25519_sign_expanded_ifma: 3 6 12 13 14 15
-x86_64 vg_ed25519_sign_expanded_shani: 3 6 12 13 14 15
-x86_64 vg_ed25519_sign_expanded_shani_adx: 3 6 12 13 14 15
-x86_64 vg_ed25519_sign_expanded_shani_ifma: 3 6 12 13 14 15
-x86_64 vg_ed25519_verify: 3 6 12 13 14 15
-x86_64 vg_ed25519_verify_adx: 3 6 12 13 14 15
-x86_64 vg_ed25519_verify_avx2: 3 6 12 13 14 15
-x86_64 vg_ed25519_verify_avx2_adx: 3 6 12 13 14 15
-x86_64 vg_ed25519_verify_avx2_ifma: 3 6 12 13 14 15
-x86_64 vg_ed25519_verify_ifma: 3 6 12 13 14 15
-x86_64 vg_ed25519_verify_shani: 3 6 12 13 14 15
-x86_64 vg_ed25519_verify_shani_adx: 3 6 12 13 14 15
-x86_64 vg_ed25519_verify_shani_ifma: 3 6 12 13 14 15
-x86_64 vg_ed448_public_key: 3 6 12 13 14 15
-x86_64 vg_ed448_public_key_adx: 3 6 12 13 14 15
+x86_64 vg_ecdsa_secp256k1_verify: 3 12 13 14 15
+x86_64 vg_ed25519_key_pair: 3 12 13 14 15
+x86_64 vg_ed25519_key_pair_adx: 3 12 13 14 15
+x86_64 vg_ed25519_key_pair_avx2: 3 12 13 14 15
+x86_64 vg_ed25519_key_pair_avx2_adx: 3 12 13 14 15
+x86_64 vg_ed25519_key_pair_avx2_ifma: 3 12 13 14 15
+x86_64 vg_ed25519_key_pair_ifma: 3 12 13 14 15
+x86_64 vg_ed25519_key_pair_shani: 3 12 13 14 15
+x86_64 vg_ed25519_key_pair_shani_adx: 3 12 13 14 15
+x86_64 vg_ed25519_key_pair_shani_ifma: 3 12 13 14 15
+x86_64 vg_ed25519_sign_expanded: 3 12 13 14 15
+x86_64 vg_ed25519_sign_expanded_adx: 3 12 13 14 15
+x86_64 vg_ed25519_sign_expanded_avx2: 3 12 13 14 15
+x86_64 vg_ed25519_sign_expanded_avx2_adx: 3 12 13 14 15
+x86_64 vg_ed25519_sign_expanded_avx2_ifma: 3 12 13 14 15
+x86_64 vg_ed25519_sign_expanded_ifma: 3 12 13 14 15
+x86_64 vg_ed25519_sign_expanded_shani: 3 12 13 14 15
+x86_64 vg_ed25519_sign_expanded_shani_adx: 3 12 13 14 15
+x86_64 vg_ed25519_sign_expanded_shani_ifma: 3 12 13 14 15
+x86_64 vg_ed25519_verify: 3 12 13 14 15
+x86_64 vg_ed25519_verify_adx: 3 12 13 14 15
+x86_64 vg_ed25519_verify_avx2: 3 12 13 14 15
+x86_64 vg_ed25519_verify_avx2_adx: 3 12 13 14 15
+x86_64 vg_ed25519_verify_avx2_ifma: 3 12 13 14 15
+x86_64 vg_ed25519_verify_ifma: 3 12 13 14 15
+x86_64 vg_ed25519_verify_shani: 3 12 13 14 15
+x86_64 vg_ed25519_verify_shani_adx: 3 12 13 14 15
+x86_64 vg_ed25519_verify_shani_ifma: 3 12 13 14 15
+x86_64 vg_ed448_public_key: 3 12 13 14 15
+x86_64 vg_ed448_public_key_adx: 3 12 13 14 15
 x86_64 vg_ed448_sign_cached: 3 6 12 13 14 15
 x86_64 vg_ed448_sign_cached_adx: 3 6 12 13 14 15
 x86_64 vg_ed448_verify: 3 6 12 13 14 15
@@ -437,54 +437,54 @@ x86_64 vg_ffdh_generate_parameters_ifma: 3 6 12 13 14 15
 x86_64 vg_hkdf_expand: 3 6 12 13 14 15
 x86_64 vg_hkdf_extract: 3 6 12 13 14 15
 x86_64 vg_hkdf_key: 3 6 12 13 14 15
-x86_64 vg_hmac_md5_finalize: 3 6 12 13 14 15
-x86_64 vg_hmac_md5_init: 3 6 12 13 14 15
-x86_64 vg_hmac_sha1_finalize: 3 6 12 13 14 15
-x86_64 vg_hmac_sha1_finalize_avx_bmi: 3 6 12 13 14 15
-x86_64 vg_hmac_sha1_finalize_shani: 3 6 12 13 14 15
-x86_64 vg_hmac_sha1_init: 3 6 12 13 14 15
-x86_64 vg_hmac_sha1_init_avx_bmi: 3 6 12 13 14 15
-x86_64 vg_hmac_sha1_init_shani: 3 6 12 13 14 15
-x86_64 vg_hmac_sha224_finalize: 3 6 12 13 14 15
-x86_64 vg_hmac_sha224_finalize_avx2: 3 6 12 13 14 15
-x86_64 vg_hmac_sha224_finalize_shani: 3 6 12 13 14 15
-x86_64 vg_hmac_sha224_init: 3 6 12 13 14 15
-x86_64 vg_hmac_sha224_init_avx2: 3 6 12 13 14 15
-x86_64 vg_hmac_sha224_init_shani: 3 6 12 13 14 15
-x86_64 vg_hmac_sha256_finalize: 3 6 12 13 14 15
-x86_64 vg_hmac_sha256_finalize_avx2: 3 6 12 13 14 15
-x86_64 vg_hmac_sha256_finalize_shani: 3 6 12 13 14 15
-x86_64 vg_hmac_sha256_init: 3 6 12 13 14 15
-x86_64 vg_hmac_sha256_init_avx2: 3 6 12 13 14 15
-x86_64 vg_hmac_sha256_init_shani: 3 6 12 13 14 15
-x86_64 vg_hmac_sha384_finalize: 3 6 12 13 14 15
-x86_64 vg_hmac_sha384_finalize_avx2: 3 6 12 13 14 15
-x86_64 vg_hmac_sha384_finalize_shani: 3 6 12 13 14 15
-x86_64 vg_hmac_sha384_init: 3 6 12 13 14 15
-x86_64 vg_hmac_sha384_init_avx2: 3 6 12 13 14 15
-x86_64 vg_hmac_sha384_init_avx512: 3 6 12 13 14 15
-x86_64 vg_hmac_sha384_init_shani: 3 6 12 13 14 15
-x86_64 vg_hmac_sha512_224_finalize: 3 6 12 13 14 15
-x86_64 vg_hmac_sha512_224_finalize_avx2: 3 6 12 13 14 15
-x86_64 vg_hmac_sha512_224_finalize_shani: 3 6 12 13 14 15
-x86_64 vg_hmac_sha512_224_init: 3 6 12 13 14 15
-x86_64 vg_hmac_sha512_224_init_avx2: 3 6 12 13 14 15
-x86_64 vg_hmac_sha512_224_init_avx512: 3 6 12 13 14 15
-x86_64 vg_hmac_sha512_224_init_shani: 3 6 12 13 14 15
-x86_64 vg_hmac_sha512_256_finalize: 3 6 12 13 14 15
-x86_64 vg_hmac_sha512_256_finalize_avx2: 3 6 12 13 14 15
-x86_64 vg_hmac_sha512_256_finalize_shani: 3 6 12 13 14 15
-x86_64 vg_hmac_sha512_256_init: 3 6 12 13 14 15
-x86_64 vg_hmac_sha512_256_init_avx2: 3 6 12 13 14 15
-x86_64 vg_hmac_sha512_256_init_avx512: 3 6 12 13 14 15
-x86_64 vg_hmac_sha512_256_init_shani: 3 6 12 13 14 15
-x86_64 vg_hmac_sha512_finalize: 3 6 12 13 14 15
-x86_64 vg_hmac_sha512_finalize_avx2: 3 6 12 13 14 15
-x86_64 vg_hmac_sha512_finalize_shani: 3 6 12 13 14 15
-x86_64 vg_hmac_sha512_init: 3 6 12 13 14 15
-x86_64 vg_hmac_sha512_init_avx2: 3 6 12 13 14 15
-x86_64 vg_hmac_sha512_init_avx512: 3 6 12 13 14 15
-x86_64 vg_hmac_sha512_init_shani: 3 6 12 13 14 15
+x86_64 vg_hmac_md5_finalize: 3 12 13 14 15
+x86_64 vg_hmac_md5_init: 3 12 13 14 15
+x86_64 vg_hmac_sha1_finalize: 3 12 13 14 15
+x86_64 vg_hmac_sha1_finalize_avx_bmi: 3 12 13 14 15
+x86_64 vg_hmac_sha1_finalize_shani: 3 12 13 14 15
+x86_64 vg_hmac_sha1_init: 3 12 13 14 15
+x86_64 vg_hmac_sha1_init_avx_bmi: 3 12 13 14 15
+x86_64 vg_hmac_sha1_init_shani: 3 12 13 14 15
+x86_64 vg_hmac_sha224_finalize: 3 12 13 14 15
+x86_64 vg_hmac_sha224_finalize_avx2: 3 12 13 14 15
+x86_64 vg_hmac_sha224_finalize_shani: 3 12 13 14 15
+x86_64 vg_hmac_sha224_init: 3 12 13 14 15
+x86_64 vg_hmac_sha224_init_avx2: 3 12 13 14 15
+x86_64 vg_hmac_sha224_init_shani: 3 12 13 14 15
+x86_64 vg_hmac_sha256_finalize: 3 12 13 14 15
+x86_64 vg_hmac_sha256_finalize_avx2: 3 12 13 14 15
+x86_64 vg_hmac_sha256_finalize_shani: 3 12 13 14 15
+x86_64 vg_hmac_sha256_init: 3 12 13 14 15
+x86_64 vg_hmac_sha256_init_avx2: 3 12 13 14 15
+x86_64 vg_hmac_sha256_init_shani: 3 12 13 14 15
+x86_64 vg_hmac_sha384_finalize: 3 12 13 14 15
+x86_64 vg_hmac_sha384_finalize_avx2: 3 12 13 14 15
+x86_64 vg_hmac_sha384_finalize_shani: 3 12 13 14 15
+x86_64 vg_hmac_sha384_init: 3 12 13 14 15
+x86_64 vg_hmac_sha384_init_avx2: 3 12 13 14 15
+x86_64 vg_hmac_sha384_init_avx512: 3 12 13 14 15
+x86_64 vg_hmac_sha384_init_shani: 3 12 13 14 15
+x86_64 vg_hmac_sha512_224_finalize: 3 12 13 14 15
+x86_64 vg_hmac_sha512_224_finalize_avx2: 3 12 13 14 15
+x86_64 vg_hmac_sha512_224_finalize_shani: 3 12 13 14 15
+x86_64 vg_hmac_sha512_224_init: 3 12 13 14 15
+x86_64 vg_hmac_sha512_224_init_avx2: 3 12 13 14 15
+x86_64 vg_hmac_sha512_224_init_avx512: 3 12 13 14 15
+x86_64 vg_hmac_sha512_224_init_shani: 3 12 13 14 15
+x86_64 vg_hmac_sha512_256_finalize: 3 12 13 14 15
+x86_64 vg_hmac_sha512_256_finalize_avx2: 3 12 13 14 15
+x86_64 vg_hmac_sha512_256_finalize_shani: 3 12 13 14 15
+x86_64 vg_hmac_sha512_256_init: 3 12 13 14 15
+x86_64 vg_hmac_sha512_256_init_avx2: 3 12 13 14 15
+x86_64 vg_hmac_sha512_256_init_avx512: 3 12 13 14 15
+x86_64 vg_hmac_sha512_256_init_shani: 3 12 13 14 15
+x86_64 vg_hmac_sha512_finalize: 3 12 13 14 15
+x86_64 vg_hmac_sha512_finalize_avx2: 3 12 13 14 15
+x86_64 vg_hmac_sha512_finalize_shani: 3 12 13 14 15
+x86_64 vg_hmac_sha512_init: 3 12 13 14 15
+x86_64 vg_hmac_sha512_init_avx2: 3 12 13 14 15
+x86_64 vg_hmac_sha512_init_avx512: 3 12 13 14 15
+x86_64 vg_hmac_sha512_init_shani: 3 12 13 14 15
 x86_64 vg_idea_cbc_decrypt_chained: 3 12 13 14 15
 x86_64 vg_idea_cbc_encrypt_chained: 3 12 13 14 15
 x86_64 vg_idea_cfb64_decrypt: 3 12 13 14 15
@@ -866,7 +866,7 @@ x86_64 vg_x25519_base_ifma: 3 6 12 13 14 15
 x86_64 vg_x25519_exchange: 3 12 13 14 15
 x86_64 vg_x25519_exchange_adx: 3 12 13 14 15
 x86_64 vg_x25519_exchange_ifma: 3 12 13 14 15
-x86_64 vg_x448_base: 3 6 12 13 14 15
-x86_64 vg_x448_base_adx: 3 6 12 13 14 15
-x86_64 vg_x448_exchange: 3 6 12 13 14 15
-x86_64 vg_x448_exchange_adx: 3 6 12 13 14 15
+x86_64 vg_x448_base: 3 12 13 14 15
+x86_64 vg_x448_base_adx: 3 12 13 14 15
+x86_64 vg_x448_exchange: 3 12 13 14 15
+x86_64 vg_x448_exchange_adx: 3 12 13 14 15

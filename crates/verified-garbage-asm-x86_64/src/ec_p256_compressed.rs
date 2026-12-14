@@ -16,26 +16,31 @@
 /// * `scratch` must be valid for reads and writes of 8192 bytes.
 /// * The contents of `scratch` on return are unspecified; the caller may reuse or destroy them.
 /// * `out` and `scratch` must not overlap each other or `public` (distinct Rust objects never do).
-/// * None of `out`, `public` and `scratch` may overlap the return address on the stack or the 8 bytes of stack below it, or wrap around the end of the address space (no Rust object does).
+/// * None of `out`, `public` and `scratch` may overlap the return address on the stack or the 16 bytes of stack below it, or wrap around the end of the address space (no Rust object does).
 #[unsafe(naked)]
 pub(crate) unsafe extern "sysv64" fn vg_ec_p256_compress_public_key(out: *mut [u8; 33], public: *const [u8; 65], scratch: *mut [u64; 1024]) -> u32 {
     core::arch::naked_asm!(
         vg_cfi!(".cfi_startproc"),
         vg_cfi!(".cfi_undefined 3"),
-        vg_cfi!(".cfi_undefined 6"),
         vg_cfi!(".cfi_undefined 12"),
         vg_cfi!(".cfi_undefined 13"),
         vg_cfi!(".cfi_undefined 14"),
         vg_cfi!(".cfi_undefined 15"),
+        r#".base64 "VQ==""#,
+        vg_cfi!(".cfi_def_cfa_offset 16"),
+        vg_cfi!(".cfi_offset 6, -16"),
         r#".base64 "SYnQSYnxSInxSIPBAUiJzkiJyg=="
 call {vg_p256_setup}
 call {vg_p256_peer}
 call {vg_p256_check_point}
 .base64 "SIuPwAUAAEiLl8AEAABIg+IBSIPCAkghyogWSIuHYAQAAEghyEgPyEiJRhlIi4doBAAASCHISA/ISIlGEUiLh3AEAABIIchID8hIiUYJSIuHeAQAAEghyEgPyEiJRgFIichIg+ABSIsfSItvCEyLZxBMi28YTIt3IEyLfyhmD+/AZg/vyWYP79JmD+/bZg/v5GYP7+1mD+/2Zg/v/2ZFD+/AZkUP78lmRQ/v0mZFD+/bZkUP7+RmRQ/v7WZFD+/2ZkUP7/9FMdtIg+wI""#,
-        vg_cfi!(".cfi_def_cfa_offset 16"),
+        vg_cfi!(".cfi_def_cfa_offset 24"),
         r#".base64 "TIkcJEiDxAg=""#,
+        vg_cfi!(".cfi_def_cfa_offset 16"),
+        r#".base64 "icAxyTHSMfYx/0UxwEUxyUUx0l0=""#,
         vg_cfi!(".cfi_def_cfa_offset 8"),
-        r#".base64 "icAxyTHSMfYx/0UxwEUxyUUx0sM=""#,
+        vg_cfi!(".cfi_same_value 6"),
+        r#".base64 "ww==""#,
         vg_cfi!(".cfi_endproc"),
         r".p2align 6",
         vg_p256_setup = sym super::ec_p256::vg_p256_setup::vg_p256_setup,
@@ -57,17 +62,19 @@ call {vg_p256_check_point}
 /// * `scratch` must be valid for reads and writes of 8192 bytes.
 /// * The contents of `scratch` on return are unspecified; the caller may reuse or destroy them.
 /// * `out` and `scratch` must not overlap each other or `public` (distinct Rust objects never do).
-/// * None of `out`, `public` and `scratch` may overlap the return address on the stack or the 8 bytes of stack below it, or wrap around the end of the address space (no Rust object does).
+/// * None of `out`, `public` and `scratch` may overlap the return address on the stack or the 16 bytes of stack below it, or wrap around the end of the address space (no Rust object does).
 #[unsafe(naked)]
 pub(crate) unsafe extern "sysv64" fn vg_ec_p256_decompress_public_key(out: *mut [u8; 65], public: *const [u8; 33], scratch: *mut [u64; 1024]) -> u32 {
     core::arch::naked_asm!(
         vg_cfi!(".cfi_startproc"),
         vg_cfi!(".cfi_undefined 3"),
-        vg_cfi!(".cfi_undefined 6"),
         vg_cfi!(".cfi_undefined 12"),
         vg_cfi!(".cfi_undefined 13"),
         vg_cfi!(".cfi_undefined 14"),
         vg_cfi!(".cfi_undefined 15"),
+        r#".base64 "VQ==""#,
+        vg_cfi!(".cfi_def_cfa_offset 16"),
+        vg_cfi!(".cfi_offset 6, -16"),
         r#".base64 "SYnQSYnxSInxSIPBAUiJzkiJyg=="
 call {vg_p256_setup}
 .base64 "uAMAAABIiYcgBQAASLj/////+////0iJhygFAABIx8D+////SImHMAUAAEi4/f///wQAAABIiYc4BQAASLjfvcQpYt+c2EiJh0AFAABIuJAwhHjNBfCsSImHSAUAAEi41i4h96sgouVIiYdQBQAASLg0SIcEHQYw3EiJh1gFAABBD7YRSImXQAQAAEiD4v5Ig/ICSIP6AUgZ0kiLh8AFAABIIdBIiYfABQAASIuXYAQAAEgrV0BIi5doBAAASBtXSEiLl3AEAABIG1dQSIuXeAQAAEgbV1hIGcBIicJIi4fABQAASCHQSImHwAUAAEnHxmAEAABJx8cgBQAA"
@@ -93,10 +100,13 @@ call {vg_p256_mul_p}
 .base64 "TImnoAQAAEyJr6gEAABMiYewBAAATImPuAQAAEnHxqAEAABJx8egBAAA"
 call {vg_p256_mul_p}
 .base64 "TImnYAUAAEyJr2gFAABMiYdwBQAATImPeAUAAEyLh2AFAABMi49oBQAATIuXcAUAAEyLn3gFAABMK4eABQAATBuPiAUAAEwbl5AFAABMG5+YBQAASBnASItXQEghwkiJl4AAAABIi1dISCHCSImXiAAAAEiLV1BIIcJIiZeQAAAASItXWEghwkiJl5gAAABMA4eAAAAATBOPiAAAAEwTl5AAAABME5+YAAAATImHAAUAAEyJjwgFAABMiZcQBQAATImfGAUAAEiLlwAFAABIC5cIBQAASAuXEAUAAEgLlxgFAABIg/oBSBnSSIuHwAUAAEgh0EiJh8AFAABIi5fABAAASDOXQAQAAEiD4gExyUgp0UiJykiD8v9Ii4fABQAASCHQSImHwAUAAEiLj8AFAAC4BAAAAEghyIgGSIuHYAQAAEghyEgPyEiJRhlIi4doBAAASCHISA/ISIlGEUiLh3AEAABIIchID8hIiUYJSIuHeAQAAEghyEgPyEiJRgFIi4fABAAASCHISA/ISIlGOUiLh8gEAABIIchID8hIiUYxSIuH0AQAAEghyEgPyEiJRilIi4fYBAAASCHISA/ISIlGIUiJyEiD4AFIix9Ii28ITItnEEyLbxhMi3cgTIt/KGYP78BmD+/JZg/v0mYP79tmD+/kZg/v7WYP7/ZmD+//ZkUP78BmRQ/vyWZFD+/SZkUP79tmRQ/v5GZFD+/tZkUP7/ZmRQ/v/0Ux20iD7Ag=""#,
-        vg_cfi!(".cfi_def_cfa_offset 16"),
+        vg_cfi!(".cfi_def_cfa_offset 24"),
         r#".base64 "TIkcJEiDxAg=""#,
+        vg_cfi!(".cfi_def_cfa_offset 16"),
+        r#".base64 "icAxyTHSMfYx/0UxwEUxyUUx0l0=""#,
         vg_cfi!(".cfi_def_cfa_offset 8"),
-        r#".base64 "icAxyTHSMfYx/0UxwEUxyUUx0sM=""#,
+        vg_cfi!(".cfi_same_value 6"),
+        r#".base64 "ww==""#,
         vg_cfi!(".cfi_endproc"),
         r".p2align 6",
         vg_p256_setup = sym super::ec_p256::vg_p256_setup::vg_p256_setup,
@@ -120,27 +130,32 @@ pub const VG_EC_P256_COMPRESS_PUBLIC_KEY_ADX_FEATURES: verified_garbage_cpu::Fea
 /// * `scratch` must be valid for reads and writes of 8192 bytes.
 /// * The contents of `scratch` on return are unspecified; the caller may reuse or destroy them.
 /// * `out` and `scratch` must not overlap each other or `public` (distinct Rust objects never do).
-/// * None of `out`, `public` and `scratch` may overlap the return address on the stack or the 8 bytes of stack below it, or wrap around the end of the address space (no Rust object does).
+/// * None of `out`, `public` and `scratch` may overlap the return address on the stack or the 16 bytes of stack below it, or wrap around the end of the address space (no Rust object does).
 /// * The CPU must support the `bmi2` and `adx` target features.
 #[unsafe(naked)]
 pub(crate) unsafe extern "sysv64" fn vg_ec_p256_compress_public_key_adx(out: *mut [u8; 33], public: *const [u8; 65], scratch: *mut [u64; 1024]) -> u32 {
     core::arch::naked_asm!(
         vg_cfi!(".cfi_startproc"),
         vg_cfi!(".cfi_undefined 3"),
-        vg_cfi!(".cfi_undefined 6"),
         vg_cfi!(".cfi_undefined 12"),
         vg_cfi!(".cfi_undefined 13"),
         vg_cfi!(".cfi_undefined 14"),
         vg_cfi!(".cfi_undefined 15"),
+        r#".base64 "VQ==""#,
+        vg_cfi!(".cfi_def_cfa_offset 16"),
+        vg_cfi!(".cfi_offset 6, -16"),
         r#".base64 "SYnQSYnxSInxSIPBAUiJzkiJyg=="
 call {vg_p256_setup}
 call {vg_p256_peer}
 call {vg_p256_check_point_adx}
 .base64 "SIuPwAUAAEiLl8AEAABIg+IBSIPCAkghyogWSIuHYAQAAEghyEgPyEiJRhlIi4doBAAASCHISA/ISIlGEUiLh3AEAABIIchID8hIiUYJSIuHeAQAAEghyEgPyEiJRgFIichIg+ABSIsfSItvCEyLZxBMi28YTIt3IEyLfyhmD+/AZg/vyWYP79JmD+/bZg/v5GYP7+1mD+/2Zg/v/2ZFD+/AZkUP78lmRQ/v0mZFD+/bZkUP7+RmRQ/v7WZFD+/2ZkUP7/9FMdtIg+wI""#,
-        vg_cfi!(".cfi_def_cfa_offset 16"),
+        vg_cfi!(".cfi_def_cfa_offset 24"),
         r#".base64 "TIkcJEiDxAg=""#,
+        vg_cfi!(".cfi_def_cfa_offset 16"),
+        r#".base64 "icAxyTHSMfYx/0UxwEUxyUUx0l0=""#,
         vg_cfi!(".cfi_def_cfa_offset 8"),
-        r#".base64 "icAxyTHSMfYx/0UxwEUxyUUx0sM=""#,
+        vg_cfi!(".cfi_same_value 6"),
+        r#".base64 "ww==""#,
         vg_cfi!(".cfi_endproc"),
         r".p2align 6",
         vg_p256_setup = sym super::ec_p256::vg_p256_setup::vg_p256_setup,
@@ -165,18 +180,20 @@ pub const VG_EC_P256_DECOMPRESS_PUBLIC_KEY_ADX_FEATURES: verified_garbage_cpu::F
 /// * `scratch` must be valid for reads and writes of 8192 bytes.
 /// * The contents of `scratch` on return are unspecified; the caller may reuse or destroy them.
 /// * `out` and `scratch` must not overlap each other or `public` (distinct Rust objects never do).
-/// * None of `out`, `public` and `scratch` may overlap the return address on the stack or the 8 bytes of stack below it, or wrap around the end of the address space (no Rust object does).
+/// * None of `out`, `public` and `scratch` may overlap the return address on the stack or the 16 bytes of stack below it, or wrap around the end of the address space (no Rust object does).
 /// * The CPU must support the `bmi2` and `adx` target features.
 #[unsafe(naked)]
 pub(crate) unsafe extern "sysv64" fn vg_ec_p256_decompress_public_key_adx(out: *mut [u8; 65], public: *const [u8; 33], scratch: *mut [u64; 1024]) -> u32 {
     core::arch::naked_asm!(
         vg_cfi!(".cfi_startproc"),
         vg_cfi!(".cfi_undefined 3"),
-        vg_cfi!(".cfi_undefined 6"),
         vg_cfi!(".cfi_undefined 12"),
         vg_cfi!(".cfi_undefined 13"),
         vg_cfi!(".cfi_undefined 14"),
         vg_cfi!(".cfi_undefined 15"),
+        r#".base64 "VQ==""#,
+        vg_cfi!(".cfi_def_cfa_offset 16"),
+        vg_cfi!(".cfi_offset 6, -16"),
         r#".base64 "SYnQSYnxSInxSIPBAUiJzkiJyg=="
 call {vg_p256_setup}
 .base64 "uAMAAABIiYcgBQAASLj/////+////0iJhygFAABIx8D+////SImHMAUAAEi4/f///wQAAABIiYc4BQAASLjfvcQpYt+c2EiJh0AFAABIuJAwhHjNBfCsSImHSAUAAEi41i4h96sgouVIiYdQBQAASLg0SIcEHQYw3EiJh1gFAABBD7YRSImXQAQAAEiD4v5Ig/ICSIP6AUgZ0kiLh8AFAABIIdBIiYfABQAASIuXYAQAAEgrV0BIi5doBAAASBtXSEiLl3AEAABIG1dQSIuXeAQAAEgbV1hIGcBIicJIi4fABQAASCHQSImHwAUAAEnHxmAEAABJx8cgBQAA"
@@ -202,10 +219,13 @@ call {vg_p256_mul_p}
 .base64 "TImnoAQAAEyJr6gEAABMiYewBAAATImPuAQAAEnHxqAEAABJx8egBAAA"
 call {vg_p256_mul_p}
 .base64 "TImnYAUAAEyJr2gFAABMiYdwBQAATImPeAUAAEyLh2AFAABMi49oBQAATIuXcAUAAEyLn3gFAABMK4eABQAATBuPiAUAAEwbl5AFAABMG5+YBQAASBnASItXQEghwkiJl4AAAABIi1dISCHCSImXiAAAAEiLV1BIIcJIiZeQAAAASItXWEghwkiJl5gAAABMA4eAAAAATBOPiAAAAEwTl5AAAABME5+YAAAATImHAAUAAEyJjwgFAABMiZcQBQAATImfGAUAAEiLlwAFAABIC5cIBQAASAuXEAUAAEgLlxgFAABIg/oBSBnSSIuHwAUAAEgh0EiJh8AFAABIi5fABAAASDOXQAQAAEiD4gExyUgp0UiJykiD8v9Ii4fABQAASCHQSImHwAUAAEiLj8AFAAC4BAAAAEghyIgGSIuHYAQAAEghyEgPyEiJRhlIi4doBAAASCHISA/ISIlGEUiLh3AEAABIIchID8hIiUYJSIuHeAQAAEghyEgPyEiJRgFIi4fABAAASCHISA/ISIlGOUiLh8gEAABIIchID8hIiUYxSIuH0AQAAEghyEgPyEiJRilIi4fYBAAASCHISA/ISIlGIUiJyEiD4AFIix9Ii28ITItnEEyLbxhMi3cgTIt/KGYP78BmD+/JZg/v0mYP79tmD+/kZg/v7WYP7/ZmD+//ZkUP78BmRQ/vyWZFD+/SZkUP79tmRQ/v5GZFD+/tZkUP7/ZmRQ/v/0Ux20iD7Ag=""#,
-        vg_cfi!(".cfi_def_cfa_offset 16"),
+        vg_cfi!(".cfi_def_cfa_offset 24"),
         r#".base64 "TIkcJEiDxAg=""#,
+        vg_cfi!(".cfi_def_cfa_offset 16"),
+        r#".base64 "icAxyTHSMfYx/0UxwEUxyUUx0l0=""#,
         vg_cfi!(".cfi_def_cfa_offset 8"),
-        r#".base64 "icAxyTHSMfYx/0UxwEUxyUUx0sM=""#,
+        vg_cfi!(".cfi_same_value 6"),
+        r#".base64 "ww==""#,
         vg_cfi!(".cfi_endproc"),
         r".p2align 6",
         vg_p256_setup = sym super::ec_p256::vg_p256_setup::vg_p256_setup,

@@ -179,6 +179,6 @@ theorem fin_side : VG.X86_64.Scrub.scrubSideG
   lit_decide
 
 /-- HMAC's `finalize` over `variant`, with what its cleanup needs. -/
-def fin : Proof.Pbkdf2.Md.X86_64.FinImpl := ⟨variant, by decide, ⟨.sse, [(120, 2)], fin_ok, fin_side⟩⟩
+def fin : Proof.Pbkdf2.Md.X86_64.FinImpl := ⟨variant, by decide, ⟨.sse, [(120, 2)], fin_ok, fin_side⟩, by save_facts⟩
 
 end VG.Proof.Variants.MdHash.X86_64.Sha1ShaNi

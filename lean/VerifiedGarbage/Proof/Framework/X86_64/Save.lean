@@ -1455,9 +1455,9 @@ macro_rules
 /-- `save_facts_with` for the first witness that satisfies the precondition:
 every integer argument 0 (so that each slice is empty), or every one 16, 32,
 24, 64, 1, 8 or 10 (a key or block length or a number of rounds the precondition may require). -/
-syntax "save_facts" : tactic
+syntax "save_facts_plain" : tactic
 macro_rules
-  | `(tactic| save_facts) => `(tactic| first
+  | `(tactic| save_facts_plain) => `(tactic| first
       | save_facts_with []
       | save_facts_with [16, 16, 16, 16, 16, 16]
       | save_facts_with [32, 32, 32, 32, 32, 32]
@@ -1466,6 +1466,12 @@ macro_rules
       | save_facts_with [1, 1, 1, 1, 1, 1]
       | save_facts_with [8, 8, 8, 8, 8, 8]
       | save_facts_with [10, 10, 10, 10, 10, 10])
+
+/-- `save_facts_plain`; `ScrubSaved.lean` extends it to artifacts with
+tables and constants. -/
+syntax "save_facts" : tactic
+macro_rules
+  | `(tactic| save_facts) => `(tactic| save_facts_plain)
 
 end
 

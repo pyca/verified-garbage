@@ -1,5 +1,6 @@
 module
 
+public import VerifiedGarbage.Proof.Framework.X86_64.ScrubSaved
 public import VerifiedGarbage.Impl.AesSiv.X86_64.Fn
 public import VerifiedGarbage.Proof.Framework.X86_64.ScrubCall
 import VerifiedGarbage.Proof.Framework.Lit
@@ -310,10 +311,10 @@ theorem initOut (stack : Nat) :
 
 theorem initF_scrubbed (v : Ctr32Impl) (f : Proof.Aes.X86_64.Ctr32Free v.callee) :
     VerifiedScrubbed target (Impl.AesSiv.X86_64.Fn.initF v.level v.callee v.suffix)
-      (Spec.Siv.initApi.contract X86_64.abi 104) 0 := by
+      (Spec.Siv.initApi.contract X86_64.abi 112) 0 := by
   have := calleeSide_mono (Nat.le_refl _) (Nat.le_refl _) v.side
   have := v.expandSide
-  exact verifiedScrubbedAllFill (api := Spec.Siv.initApi) (ks := 0) (n := fun _ => 0)
+  exact verifiedScrubbedAllFillS (api := Spec.Siv.initApi) (ks := 0) (n := fun _ => 0)
     (a := Impl.StackScratch.X86_64.withStackScratch 88 .rcx (initF .aesni ⟨"", .block [], v.callee.scrOff⟩ ""))
     { suffix := v.suffix
       code := Impl.StackScratch.X86_64.withStackScratch 88 .rcx (initF ekF v.callee v.suffix)
@@ -325,14 +326,14 @@ theorem initF_scrubbed (v : Ctr32Impl) (f : Proof.Aes.X86_64.Ctr32Free v.callee)
 
 theorem initF_spSafeFn (v : Ctr32Impl) :
     (Impl.AesSiv.X86_64.Fn.initF v.level v.callee v.suffix).all (fun i => !VG.X86_64.isa.writesSp i) = true :=
-  scrubKs_spSafe (VG.X86_64.withStackScratch_spSafe_of (initF_spSafe v))
+  X86_64.withSave_spSafe _ (scrubKs_spSafe (VG.X86_64.withStackScratch_spSafe_of (initF_spSafe v)))
 
 theorem initS_scrubbed (v : Ctr32Impl) (g : Proof.Aes.X86_64.Ctr32Small v.callee) :
     VerifiedScrubbed target (Impl.AesSiv.X86_64.Fn.initS v.level v.expand v.callee v.suffix)
-      (Spec.Siv.initApi.contract X86_64.abi 1944) 0 := by
+      (Spec.Siv.initApi.contract X86_64.abi 1952) 0 := by
   have := calleeSide_mono (Nat.le_refl _) (Nat.le_refl _) v.side
   have := v.expandSide
-  exact verifiedScrubbedAllFill (api := Spec.Siv.initApi) (ks := 0) (n := fun _ => 0)
+  exact verifiedScrubbedAllFillS (api := Spec.Siv.initApi) (ks := 0) (n := fun _ => 0)
     (a := Impl.StackScratch.X86_64.withStackScratch 1928 .rcx (initS ⟨"", .block []⟩ ⟨"", .block [], v.callee.scrOff⟩ ""))
     { suffix := v.suffix
       code := Impl.StackScratch.X86_64.withStackScratch 1928 .rcx (initS v.expand v.callee v.suffix)
@@ -344,14 +345,14 @@ theorem initS_scrubbed (v : Ctr32Impl) (g : Proof.Aes.X86_64.Ctr32Small v.callee
 
 theorem initS_spSafeFn (v : Ctr32Impl) :
     (Impl.AesSiv.X86_64.Fn.initS v.level v.expand v.callee v.suffix).all (fun i => !VG.X86_64.isa.writesSp i) = true :=
-  scrubKs_spSafe (VG.X86_64.withStackScratch_spSafe_of (initS_spSafe v))
+  X86_64.withSave_spSafe _ (scrubKs_spSafe (VG.X86_64.withStackScratch_spSafe_of (initS_spSafe v)))
 
 theorem init_scrubbed (v : Ctr32Impl) :
     VerifiedScrubbed target (Impl.AesSiv.X86_64.Fn.init v.level v.expand v.callee v.suffix)
-      (Spec.Siv.initApi.contract X86_64.abi 2584) 0 := by
+      (Spec.Siv.initApi.contract X86_64.abi 2592) 0 := by
   have := calleeSide_mono (Nat.le_refl _) (Nat.le_refl _) v.side
   have := v.expandSide
-  exact verifiedScrubbedAllFill (api := Spec.Siv.initApi) (ks := 0) (n := fun _ => 0)
+  exact verifiedScrubbedAllFillS (api := Spec.Siv.initApi) (ks := 0) (n := fun _ => 0)
     (a := Impl.StackScratch.X86_64.withStackScratch 2568 .rcx (init ⟨"", .block []⟩ ⟨"", .block [], v.callee.scrOff⟩ ""))
     { suffix := v.suffix
       code := Impl.StackScratch.X86_64.withStackScratch 2568 .rcx (init v.expand v.callee v.suffix)
@@ -363,7 +364,7 @@ theorem init_scrubbed (v : Ctr32Impl) :
 
 theorem init_spSafeFn (v : Ctr32Impl) :
     (Impl.AesSiv.X86_64.Fn.init v.level v.expand v.callee v.suffix).all (fun i => !VG.X86_64.isa.writesSp i) = true :=
-  scrubKs_spSafe (VG.X86_64.withStackScratch_spSafe_of (init_spSafe v))
+  X86_64.withSave_spSafe _ (scrubKs_spSafe (VG.X86_64.withStackScratch_spSafe_of (init_spSafe v)))
 
 theorem encryptOut (stack : Nat) :
     PostOut (Spec.Siv.encryptContract X86_64.abi stack) (Spec.Siv.encryptSig.retBits 64) :=

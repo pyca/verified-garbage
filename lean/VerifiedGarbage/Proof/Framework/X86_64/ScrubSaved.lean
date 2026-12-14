@@ -417,6 +417,7 @@ syntax "save_facts_art_with " term : tactic
 macro_rules
   | `(tactic| save_facts_art_with $ints) => `(tactic| (
       show VG.X86_64.SaveFacts (VG.X86_64.Scrub.artAbi _ _ _) _ _
+      try dsimp only
       first
         | exact VG.X86_64.SaveFacts.of_art0 rfl $ints (by first | decide | (dsimp only; decide))
             (by first | decide | (dsimp only; decide)) (by first | decide | (dsimp only; decide))
@@ -432,6 +433,7 @@ tables (`artAbi`): `save_facts_art_with` for the first witness that meets
 its precondition, as `save_facts` tries them. -/
 macro_rules
   | `(tactic| save_facts) => `(tactic| first
+      | save_facts_plain
       | save_facts_art_with []
       | save_facts_art_with [16, 16, 16, 16, 16, 16]
       | save_facts_art_with [32, 32, 32, 32, 32, 32]

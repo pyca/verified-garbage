@@ -1,5 +1,6 @@
 module
 
+public import VerifiedGarbage.Proof.Framework.X86_64.ScrubSaved
 import VerifiedGarbage.Proof.Framework.X86_64.ScrubProved
 public import VerifiedGarbage.Proof.Framework.X86_64.ScrubProved
 public import VerifiedGarbage.Proof.EcKey.X86_64.Scrub.Out
@@ -108,8 +109,8 @@ theorem exchangeAdx_codeSp : exchangeP256Adx.all (fun i => !VG.X86_64.isa.writes
 meets its contract in constant time and returns without secret residue. -/
 theorem exchangeAdx_scrubbed (hL : Weierstrass.Law Spec.P256.curve) (hI : Weierstrass.X86_64.InvSounds)
     (hO : Weierstrass.PrimeOrder Spec.P256.curve) (hK : Weierstrass.KilledByN Spec.P256.curve) :
-    VerifiedScrubbed X86_64.target Impl.Ecdh.X86_64.Fn.exchangeP256Adx (Spec.Ecdh.P256.exchangeApi.contract X86_64.abi 8) 32 :=
-  X86_64.Scrub.verifiedScrubbedAll (api := Spec.Ecdh.P256.exchangeApi)
+    VerifiedScrubbed X86_64.target Impl.Ecdh.X86_64.Fn.exchangeP256Adx (Spec.Ecdh.P256.exchangeApi.contract X86_64.abi 16) 32 :=
+  X86_64.Scrub.verifiedScrubbedAllS (api := Spec.Ecdh.P256.exchangeApi)
     { code := exchangeP256Adx
       stack := 8
       verified := ecdh_verified_adx hL hI hO hK
@@ -117,6 +118,6 @@ theorem exchangeAdx_scrubbed (hL : Weierstrass.Law Spec.P256.curve) (hI : Weiers
 
 theorem exchangeAdx_spSafe :
     Impl.Ecdh.X86_64.Fn.exchangeP256Adx.all (fun i => !VG.X86_64.isa.writesSp i) = true :=
-  X86_64.Scrub.scrubKs_spSafe exchangeAdx_codeSp
+  X86_64.withSave_spSafe _ (X86_64.Scrub.scrubKs_spSafe exchangeAdx_codeSp)
 
 end VG.Proof.Ecdh.X86_64

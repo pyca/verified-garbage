@@ -1,5 +1,6 @@
 module
 
+public import VerifiedGarbage.Impl.Save.X86_64
 public import VerifiedGarbage.Impl.Scrub.X86_64.Fn
 public import VerifiedGarbage.Impl.Ecdh.X86_64
 public import VerifiedGarbage.Impl.Ecdsa.P384.X86_64
@@ -31,6 +32,6 @@ open VG.X86_64
 open VG.Impl.Scrub.X86_64 (scrubAll)
 
 /-- `vg_ecdh_p384` as emitted: its code, then its cleanup. -/
-def exchangeP384 : Prog isa := scrubAll .sse 32 16 _root_.VG.Impl.Ecdh.X86_64.exchangeP384
+def exchangeP384 : Prog isa := Impl.Save.X86_64.withSave [.rbp] <| scrubAll .sse 32 16 _root_.VG.Impl.Ecdh.X86_64.exchangeP384
 
 end VG.Impl.Ecdh.X86_64.Fn
