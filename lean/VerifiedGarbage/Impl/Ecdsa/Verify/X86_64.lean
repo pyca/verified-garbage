@@ -166,11 +166,18 @@ def projectiveMatch : List Instr :=
 def projectiveChecks : List Instr :=
   projectiveMatch c ++ c.andFlag ++ c.checkNonzero (c.sl RZ) ++ finish c
 
-/-- Verify using the projective x-coordinate. -/
+/-- `r` into Montgomery's form: a call of `verifyColdFn` in general
+arithmetic (`coldFB`), if any, else inline. -/
+def projectiveMul : Prog isa :=
+  match c.verifyColdFn with
+  | none => .block (Mont.X86_64.mul c.MP' (c.sl XM) (c.sl K) (c.sl XM))
+  | some f => coldFB (some f) c.MP' [.mul (c.sl XM) (c.sl K) (c.sl XM)]
+
+/-- Verify using the projective x-coordinate; the products calls of
+`verifyColdFn`, if any. -/
 def projectiveFinal : Prog isa :=
   .seq (.seq (.block (projectivePrepare c))
-    (.seq (.block (Mont.X86_64.mul c.MP' (c.sl XM) (c.sl K) (c.sl XM)))
-      (fprogB c.MP' (projectiveOps c.sl)))) (.block (projectiveChecks c))
+    (.seq (projectiveMul c) (coldFB c.verifyColdFn c.MP' (projectiveOps c.sl)))) (.block (projectiveChecks c))
 
 /-- With `n < p ≤ 2n` (P-256, P-384, P-521), `x mod n` has at most two field
 representatives. -/

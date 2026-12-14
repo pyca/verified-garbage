@@ -24,9 +24,11 @@ theorem cfgOk_gtab {c : Cfg} (h : CfgOk c) (g : Option CombData) (b : Bool := c.
   { h with comb := fun _ hd => (by cases hd), comb_am3 := fun _ hd => (by cases hd) }
 
 /-- `cfgOk_pubVerify` and `cfgOk_gtab` for a curve without a comb, of the
-facts that do not need `a = -3` (`BaseCfgOk`). -/
+facts that do not need `a = -3` (`BaseCfgOk`), with any function of the
+verification's products that run once (`verifyColdFn`): no fact reads it. -/
 theorem baseCfgOk_pubVerify_gtab {c : Cfg} (h : BaseCfgOk c) (hc : c.comb = none) (b : Bool)
-    (g : Option CombData) : BaseCfgOk { c with pubVerify := b, gtab := g } :=
+    (g : Option CombData) (f : Option String) :
+    BaseCfgOk { c with pubVerify := b, gtab := g, verifyColdFn := f } :=
   { h with comb := fun d hd => absurd (hc.symm.trans hd) (by simp) }
 
 end VG.Proof.Ecdsa.Verify.X86_64

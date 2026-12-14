@@ -41,10 +41,10 @@ theorem projectiveOps_run (hc : BaseCfgOk c) (e : Nat → Fe c.C) :
   exact ⟨congrFun H W, congrFun H XN⟩
 
 /-- The five field operations compute both projective differences. -/
-theorem projectiveOps_ok (hc : BaseCfgOk c) {s : State} {base : Addr}
+theorem projectiveOps_ok (hc : BaseCfgOk c) {fn : Option String} {s : State} {base : Addr}
     (hs : Scr s base size) (hM : ModOkW c.MP' size c.C.p s.mem base)
     (hlt : ∀ i ∈ projectiveReads, sv c base s i < c.C.p) :
-    WP isa (fprogB c.MP' (projectiveOps c.sl)).inline s fun t =>
+    WP isa (coldFB fn c.MP' (projectiveOps c.sl)).inline s fun t =>
       Scr t base size ∧ Unch base (slW c projectiveWrites) s.mem t.mem ∧
       sv c base t W < c.C.p ∧ sv c base t XN < c.C.p ∧
       toM c.C.p (2 ^ (64 * c.n)) (sv c base t W) =
@@ -66,7 +66,7 @@ theorem projectiveOps_ok (hc : BaseCfgOk c) {s : State} {base : Addr}
   obtain reads : readsOk (projectiveOps c.sl) (projectiveReads.map c.sl) = true := by
     rw [projectiveOps_rename]
     exact readsOk_rename c.sl (by decide)
-  refine (WP.mono (fprogB_ok hL (unitMod_pow_two hc.p_odd _) _ I ?_ reads)
+  refine (WP.mono (coldFB_ok hL (unitMod_pow_two hc.p_odd _) _ I ?_ reads)
     fun t ⟨keep, It⟩ => ?_)
   · intro op hop x hx
     simp only [projectiveOps, List.mem_cons, List.not_mem_nil, or_false] at hop
@@ -115,8 +115,8 @@ theorem projectiveArithmetic_ok (hc : BaseCfgOk c) {s : State} {base : Addr}
     (hs : Scr s base size) (hmp : sv c base s MP = c.C.p)
     (hrx : sv c base s RX < c.C.p) (hrz : sv c base s RZ < c.C.p) :
     WP isa (Code.seq (.block (Impl.Ecdsa.Verify.X86_64.Cfg.projectivePrepare c))
-      (.seq (.block (mul c.MP' (c.sl XM) (c.sl K) (c.sl XM)))
-        (fprogB c.MP' (projectiveOps c.sl)))).inline s fun t =>
+      (.seq (Impl.Ecdsa.Verify.X86_64.Cfg.projectiveMul c)
+        (coldFB c.verifyColdFn c.MP' (projectiveOps c.sl)))).inline s fun t =>
       Scr t base size ∧ Unch base (slW c projectiveAllW) s.mem t.mem ∧
       sv c base t MN = c.C.p - c.C.n ∧ sv c base t W < c.C.p ∧ sv c base t XN < c.C.p ∧
       toM c.C.p (2 ^ (64 * c.n)) (sv c base t W) =
@@ -133,9 +133,17 @@ theorem projectiveArithmetic_ok (hc : BaseCfgOk c) {s : State} {base : Addr}
     fun hi hl => sv_unch U₁ h7 hn hi (apart_slW hl)
   obtain M₁ : ModOkW c.MP' size c.C.p s₁.mem base := modP_of hc
     ((v₁ (i := MP) (by decide) (by decide)).trans hmp)
-  refine WP.seq (WP.mono (slMul_ok (MP'_n c) rfl rfl h7 hs₁ M₁ (o := XM) (a := K) (b := XM)
-    (by decide) (by decide) (by decide) (by decide) (by rw [xm₁]; exact Nat.mod_lt _ (by omega_using [hrx])))
-    fun s₂ ⟨k₂,lt₂,e₂⟩ => ?_)
+  obtain hxm : sv c base s₁ XM < c.C.p := by rw [xm₁]; exact Nat.mod_lt _ (by omega_using [hrx])
+  obtain mul₁ : WP isa (Impl.Ecdsa.Verify.X86_64.Cfg.projectiveMul c).inline s₁ fun s' =>
+      OpKeep c.MP' base (c.sl XM) s₁ s' ∧ sv c base s' XM < c.C.p ∧
+        sv c base s' XM * 2 ^ (64 * c.n) % c.C.p = sv c base s₁ K * sv c base s₁ XM % c.C.p := by
+    rw [Impl.Ecdsa.Verify.X86_64.Cfg.projectiveMul]
+    split
+    · exact slMul_ok (MP'_n c) rfl rfl h7 hs₁ M₁ (o := XM) (a := K) (b := XM)
+        (by decide) (by decide) (by decide) (by decide) hxm
+    · exact slMulC_ok h7 hs₁ M₁ (o := XM) (a := K) (b := XM)
+        (by decide) (by decide) (by decide) (by decide) hxm
+  refine WP.seq (WP.mono mul₁ fun s₂ ⟨k₂,lt₂,e₂⟩ => ?_)
   obtain hs₂ := k₂.scr hs₁
   obtain v₂ : ∀ {i}, i < 45 → i ≠ XM → i ≠ TMP → sv c base s₂ i = sv c base s₁ i :=
     fun hi hio hit => sv_keep (MP'_n c) rfl h7 hn k₂ hi hio hit

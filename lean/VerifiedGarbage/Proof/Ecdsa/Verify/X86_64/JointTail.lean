@@ -29,7 +29,7 @@ open VG.Proof.Ecdsa.X86_64 Spec.Weierstrass
 
 theorem jointSquare_ok {c : Cfg} (hc : BaseCfgOk c)
     {s₀ s : State} {base : Addr} {g : Reg → BitVec 64} (h : ProjectiveInput c s₀ base g s) :
-    WP isa (ForwardField.programB c.MP' [.mul (c.sl RZ) (c.sl RZ) (c.sl RZ)]).inline s fun t =>
+    WP isa (coldB c.verifyColdFn c.MP' [.mul (c.sl RZ) (c.sl RZ) (c.sl RZ)]).inline s fun t =>
       ProjectiveInput c s₀ base g t ∧
       tmv c.C c.n base t (c.sl RX)=tmv c.C c.n base s (c.sl RX) ∧
       tmv c.C c.n base t (c.sl RZ)=tmv c.C c.n base s (c.sl RZ)*tmv c.C c.n base s (c.sl RZ) := by
@@ -41,7 +41,7 @@ theorem jointSquare_ok {c : Cfg} (hc : BaseCfgOk c)
     rcases hx with rfl|rfl
     · exact h.rx_lt
     · exact h.rz_lt
-  refine WP.mono (ForwardField.programB_ok lay
+  refine WP.mono (coldB_ok lay
     (unitMod_pow_two hc.p_odd _) [.mul (c.sl RZ) (c.sl RZ) (c.sl RZ)] hi
     (by intro op hop x hx; simp only [List.mem_singleton] at hop; subst op; simpa only [FOp.out,FOp.ins,List.mem_cons,List.not_mem_nil,or_false,or_self] using Or.inr hx)
     (by simp [readsOk,FOp.ins])) fun t ⟨kt,it⟩ => ?_
@@ -131,7 +131,7 @@ theorem jointTail_ok {c : Cfg} (hc : BaseCfgOk c) (hC : Law c.C)
       (tmv c.C c.n (s₀.gpr .rcx) s (c.sl RY)) (tmv c.C c.n (s₀.gpr .rcx) s (c.sl RZ))
       (add (mul (sv c (s₀.gpr .rcx) sM U) (G c.C))
         (mul (sv c (s₀.gpr .rcx) sM V) (peerPt c (s₀.mem (s₀.gpr .rdi)=4) (keyX c s₀) (keyY c s₀))))) :
-    WP isa (Code.seq (ForwardField.programB c.MP' [.mul (c.sl RZ) (c.sl RZ) (c.sl RZ)])
+    WP isa (Code.seq (coldB c.verifyColdFn c.MP' [.mul (c.sl RZ) (c.sl RZ) (c.sl RZ)])
       (Impl.Ecdsa.Verify.X86_64.Cfg.tail c)).inline s fun t =>
       (∀ r∈Cfg.saved.map Prod.fst,t.gpr r=g r) ∧ VPost c s₀ t := by
   have hpR := unitMod_pow_two hc.p_odd (64*c.n)
