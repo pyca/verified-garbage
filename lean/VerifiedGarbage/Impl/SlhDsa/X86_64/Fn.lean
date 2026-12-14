@@ -1,6 +1,7 @@
 module
 
 public import VerifiedGarbage.Impl.SlhDsa.X86_64.Shake
+public import VerifiedGarbage.Impl.SlhDsa.X86_64.Sha2
 public import VerifiedGarbage.Impl.SlhDsa.X86_64.Verify
 public import VerifiedGarbage.Impl.Scrub.X86_64.Fn
 
@@ -67,5 +68,22 @@ def publicKeyBody (p : Spec.SlhDsa.Params) : Prog isa :=
 /-- `vg_slhdsa_shake_*_public_key`, as emitted. -/
 def publicKey (p : Spec.SlhDsa.Params) : Prog isa :=
   scrubAll .sse 0 0 (publicKeyBody p)
+
+/-- `vg_slhdsa_sha2_*_keygen`, as emitted: as SHAKE's. -/
+def keyGenSha2 (v : VecLevel) (p : Spec.SlhDsa.Params) (f : Sha2.Fns) : Prog isa :=
+  scrubAll v 0 48 (Sha2.keyGen p f)
+
+/-- `vg_slhdsa_sha2_*_sign`, as emitted: as SHAKE's. -/
+def signSha2 (v : VecLevel) (p : Spec.SlhDsa.Params) (f : Sha2.Fns) : Prog isa :=
+  scrubAll v 32 120 (Sha2.sign p f)
+
+/-- `vg_slhdsa_sha2_*_verify`, as emitted: as SHAKE's. -/
+def verifySha2 (v : VecLevel) (p : Spec.SlhDsa.Params) (f : Sha2.Fns) (g : Verify.VFns) : Prog isa :=
+  scrubAll v 32 112 (Sha2.verify p f g)
+
+/-- `vg_slhdsa_sha2_{set}_sign_deterministic{sfx}`, as emitted: as SHAKE's,
+calling `vg_slhdsa_sha2_{set}_sign{sfx}`, as emitted. -/
+def signDeterministicSha2 (v : VecLevel) (p : Spec.SlhDsa.Params) (f : Sha2.Fns) (set sfx : String) : Prog isa :=
+  scrubAll v 32 144 (signDetBody p s!"vg_slhdsa_sha2_{set}_sign{sfx}" (signSha2 v p f))
 
 end VG.Impl.SlhDsa.X86_64.Fn

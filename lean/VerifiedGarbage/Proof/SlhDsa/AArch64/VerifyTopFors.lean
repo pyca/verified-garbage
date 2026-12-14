@@ -27,11 +27,11 @@ open VG.Spec.SlhDsa
 open VG.Spec.Sha3 (bytesAt)
 open VG.Impl.SlhDsa.AArch64 (Layout)
 open VG.Proof.SlhDsa (layerTree treeAdrs forsAdrs)
-open VG.Proof.SlhDsa.X86_64.VerifyTop (VPar)
+open VG.Proof.SlhDsa.X86_64.VerifyTop (VPar VParS)
 open VG.Proof.SlhDsa.AArch64.Sign (SCR PROT lane_regions env_adrs)
 open VG.Proof.MlKem.AArch64 (Only Keep wp_nil wp_addImm wp_movz)
 
-theorem Sz.of_vpar {p : Params} (hp : VPar p) : Sz p := ⟨hp.n, hp.len, hp.w4, hp.fam⟩
+theorem Sz.of_vpar {p : Params} (hp : VParS p) : Sz p := ⟨hp.n, hp.len, hp.w4, hp.shake⟩
 
 /-! ## Free regions -/
 
@@ -85,14 +85,14 @@ structure FPre (p : Params) (σ u : State) : Prop where
   x23 : u.gpr .x23 = BitVec.ofNat 64 (Iv p σ)
   dig : bytesAt u.mem (at' (σ.gpr .x7) Layout.oDigest) p.m = Dv p σ
 
-theorem Tv_lt {p : Params} (hp : VPar p) (σ : State) : Tv p σ < 2 ^ 64 := by
+theorem Tv_lt {p : Params} (hp : VParS p) (σ : State) : Tv p σ < 2 ^ 64 := by
   have := hp.tb; have := hp.tb'; simp only [Tv, splitDigest]
   exact Nat.lt_of_lt_of_le (Nat.mod_lt _ (Nat.two_pow_pos _)) (Nat.pow_le_pow_right (by decide) (by omega))
 
-theorem Iv_lt {p : Params} (hp : VPar p) (σ : State) : Iv p σ < 2 ^ p.hp := by
+theorem Iv_lt {p : Params} (hp : VParS p) (σ : State) : Iv p σ < 2 ^ p.hp := by
   simp only [Iv, splitDigest, hp.hd]; exact Nat.mod_lt _ (Nat.two_pow_pos _)
 
-theorem fblock_ok {p : Params} (hp : VPar p) {σ t : State} (hK : VG p σ) (hc : Ctx p σ t)
+theorem fblock_ok {p : Params} (hp : VParS p) {σ t : State} (hK : VG p σ) (hc : Ctx p σ t)
     (hD : bytesAt t.mem (at' (σ.gpr .x7) Layout.oDigest) p.m = Dv p σ) :
     WP isa (.block (fblock p)) t (FPre p σ) := by
   have hz := Sz.of_vpar hp
@@ -192,7 +192,7 @@ structure FP (p : Params) (σ s' : State) : Prop where
   env : ∃ a16, Env p s'.mem (σ.gpr .x7) (PKs p σ) a16
 
 /-- The call of `forsPk`. -/
-theorem fors_ok {p : Params} (hp : VPar p) {f : Impl.SlhDsa.AArch64.Shake.Fns} (T : Thash4Impl p.n)
+theorem fors_ok {p : Params} (hp : VParS p) {f : Impl.SlhDsa.AArch64.Shake.Fns} (T : Thash4Impl p.n)
     (ht : f.t4 = T.code) (fn : String) {σ u : State} (hK : VG p σ) (hsl : (σ.gpr .x6).toNat = p.sigLen)
     (hu : FPre p σ u) :
     WP isa (.call fn (Impl.SlhDsa.AArch64.Verify.forsPk p f)) u (FP p σ) := by

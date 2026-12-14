@@ -788,8 +788,8 @@ theorem lane_msg {p : Params} {m : Mem} {S : Addr} {pkSeed a16 : List Byte} (hen
 /-- The leaves of a group (`forsLeaves`), from `t₀` (variable 0): each lane's
 address (type `FORS_TREE`, key pair `kp`, height 0, its leaf), and its
 message `F` of its tree's private key value. -/
-theorem forsLeaves_ok {p : Params} {f : Impl.SlhDsa.X86_64.Shake.Fns} (T : Thash4Impl p.n) (ht : f.t4 = T.code)
-    (hn : p.n = 16 ∨ p.n = 24 ∨ p.n = 32) (hfam : p.family = .shake) (ha1 : 1 ≤ p.a) (ha : p.a ≤ 14)
+theorem forsLeaves_ok {p : Params} {f : Impl.SlhDsa.X86_64.Shake.Fns} (T : Thash4Impl p.family p.n) (ht : f.t4 = T.code)
+    (hn : p.n = 16 ∨ p.n = 24 ∨ p.n = 32) (hfam : FamOk p) (ha1 : 1 ≤ p.a) (ha : p.a ≤ 14)
     (hk1 : 1 ≤ p.k) (hk : p.k ≤ 35) {stack : Nat} (hst : T.stack + 16 ≤ stack) (hs63 : stack < 2 ^ 63)
     {s : State} {S sig : Addr} {kp t₀ : Nat} {I : Nat → Nat} {pkSeed a16 : List Byte}
     (ht₀ : t₀ + 4 < 2 ^ 31) (hkp : kp < 2 ^ 32)
@@ -835,7 +835,7 @@ theorem forsLeaves_ok {p : Params} {f : Impl.SlhDsa.X86_64.Shake.Fns} (T : Thash
   rw [ht]
   refine lanes_ok (p := p) T f.t4name hn hst hs63 (o := Layout.oA) (st := Layout.strideA) (len := 2 * p.n + 32)
     (Or.inl ⟨rfl, rfl⟩) (by omega) (by omega) (by simp only [Layout.strideA]; omega) hbu hwu hS
-    (by rw [hspu]; exact hstk) henvu.rc fun s' r' w' g' o' _ F' => ?_
+    (by rw [hspu]; exact hstk) henvu.rc hfam.lenF fun s' r' w' g' o' _ F' => ?_
   rw [hspu] at F'
   refine k s' (fun r hr => by
       rw [g' r hr]
@@ -861,7 +861,8 @@ theorem forsLeaves_ok {p : Params} {f : Impl.SlhDsa.X86_64.Shake.Fns} (T : Thash
     refine ⟨by rw [hfl]; exact d.fields, ?_⟩
     have o₀ := o' j hj
     rw [show Layout.oA + Layout.strideA * j + p.n + 32 = Layout.laneA j + p.n + 32 from rfl] at o₀
-    rw [o₀, show 2 * p.n + 32 = p.n + 32 + p.n by omega, lane_msg henvu hj p.n d.fields, d.value, F_shake hfam]
+    rw [o₀, show 2 * p.n + 32 = p.n + 32 + p.n by omega, lane_msg henvu hj p.n d.fields, d.value,
+      F_fam hfam _ henv.pk_length (adrsOf_length henv.a16_length _ _ _ _)]
   · refine (hu.frame.sub fun r hr => ?_).trans (F'.sub fun r hr => ?_)
     · simp only [laneR, List.mem_map, List.mem_range] at hr
       obtain ⟨c, hc, rfl⟩ := hr

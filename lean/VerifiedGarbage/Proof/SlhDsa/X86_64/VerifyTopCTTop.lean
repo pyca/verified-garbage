@@ -86,19 +86,17 @@ theorem ct_nil {P : State → State → Prop} : RelCT isa P (.block []) fun _ _ 
   Levels.taintR [] (fun _ _ _ _ h => absurd h List.not_mem_nil) (by taint_decide)
 
 /-- After the test of `ctx_len`: two runs with the same layout and inputs. -/
-theorem inner_ct {p : Params} (hS : S6 p) {f : Impl.SlhDsa.X86_64.Shake.Fns} (T : Thash4Impl p.n)
-    (ht : f.t4 = T.code) (hmx : (Impl.SlhDsa.X86_64.Verify.forsPk p f).allInstrs (fun i => !loadsMxcsr i) = true)
-    (hsp : NoSp (Impl.SlhDsa.X86_64.Verify.forsPk p f)) (gv : Impl.SlhDsa.X86_64.Verify.VFns) {st : Nat}
-    (hst : T.stack + 16 ≤ st) (hst62 : st < 2 ^ 62) {s₁ s₂ : State} (q₁ : VPre p st s₁) (q₂ : VPre p st s₂)
+theorem inner_ct {p : Params} (hS : S7 p) (hp : VPar p) {body : Prog isa} {st : Nat}
+    (hst16 : 16 ≤ st) (hst62 : st < 2 ^ 62) {s₁ s₂ : State} (q₁ : VPre p st s₁) (q₂ : VPre p st s₂)
     (h8₁ : (s₁.gpr .r8).toNat < 256) (eL : vlay p st s₁ = vlay p st s₂)
-    (hI : Inp (vlay p st s₁) s₁.mem s₂.mem) (ea0 : stackArg s₁ 0 = stackArg s₂ 0)
-    (esp : s₁.gpr .rsp = s₂.gpr .rsp) :
+    (ea0 : stackArg s₁ 0 = stackArg s₂ 0) (esp : s₁.gpr .rsp = s₂.gpr .rsp)
+    (hbody : (stackArg s₁ 0).toNat = p.sigLen → (vlay p st s₁).Ok → ∀ g₁ g₂,
+      RelCT isa (fun a b => Pushed (vlay p st s₁) g₁ s₁.mem a ∧ Pushed (vlay p st s₁) g₂ s₂.mem b) body
+        fun _ _ => True) :
     RelCT isa (fun a b => VMov s₁ a ∧ VMov s₂ b)
       (.seq (.block [.alu .cmp .r10 (.imm (BitVec.ofNat 32 p.sigLen))])
-        (.ite .e (.frame (.push Impl.SlhDsa.X86_64.Verify.verifyRegs) (Impl.SlhDsa.X86_64.Verify.verifyBody p f gv)
+        (.ite .e (.frame (.push Impl.SlhDsa.X86_64.Verify.verifyRegs) body
           (.pop .r11 9)) (.block []))) fun _ _ => True := by
-  have hp := hS.par
-  have hst16 : 16 ≤ st := by omega
   have hsl31 := hp.sigLt
   refine Levels.relSeq (ct_cmpSig hS fun _ _ _ _ h => absurd h List.not_mem_nil) (fun a ha => cmpSig_ok hp ha)
     (fun b hb => cmpSig_ok hp hb) ?_
@@ -113,7 +111,7 @@ theorem inner_ct {p : Params} (hS : S6 p) {f : Impl.SlhDsa.X86_64.Shake.Fns} (T 
     ?_ a b u₁ u₂ a' b' ⟨ha.1, hb.1⟩ ea eb
   refine fun a b u₁ u₂ a' b' ⟨x, y, ⟨hx, hy⟩, hxa, hyb⟩ ea eb => ?_
   subst hxa hyb
-  exact body_ct hS T ht hmx hsp hst hL rfl hsg₁ gv hI _ _ _ _ _ _
+  exact hbody hsg₁ hL _ _ _ _ _ _ _ _
     ⟨pushed_ok hp q₁ hst16 hx, by rw [eL]; exact pushed_ok hp q₂ hst16 hy⟩ ea eb
 
 /-- Two runs whose public data agree have the same inputs. -/
@@ -138,14 +136,16 @@ theorem inp_of {p : Params} (hp : VPar p) {st : Nat} {s₁ s₂ : State}
     rw [← bytesAt_drop_take _ _ (show p.n + p.n ≤ p.pkLen by omega),
       ← bytesAt_drop_take _ _ (show p.n + p.n ≤ p.pkLen by omega), ePk]
 
-/-- `verify` is constant time: its timing depends only on its public data. -/
-theorem verify_ct {p : Params} (hS : S6 p) {f : Impl.SlhDsa.X86_64.Shake.Fns} (T : Thash4Impl p.n)
-    (ht : f.t4 = T.code) (hmx : (Impl.SlhDsa.X86_64.Verify.forsPk p f).allInstrs (fun i => !loadsMxcsr i) = true)
-    (hsp : NoSp (Impl.SlhDsa.X86_64.Verify.forsPk p f)) (gv : Impl.SlhDsa.X86_64.Verify.VFns) {st : Nat}
-    (hst : T.stack + 16 ≤ st) (hst62 : st < 2 ^ 62) :
+/-- `verifyWith body` is constant time, for a frame's body that is in two
+runs with the same layout and inputs. -/
+theorem verifyWith_ct {p : Params} (hS : S7 p) (hp : VPar p) {body : Prog isa} {st : Nat}
+    (hst16 : 16 ≤ st) (hst62 : st < 2 ^ 62)
+    (hbody : ∀ {s₁ s₂ : State}, VPre p st s₁ → Inp (vlay p st s₁) s₁.mem s₂.mem →
+      (stackArg s₁ 0).toNat = p.sigLen → (vlay p st s₁).Ok → ∀ g₁ g₂,
+      RelCT isa (fun a b => Pushed (vlay p st s₁) g₁ s₁.mem a ∧ Pushed (vlay p st s₁) g₂ s₂.mem b) body
+        fun _ _ => True) :
     ConstantTime isa (verifyContract p X86_64.abi (st + 80)).pre (verifyContract p X86_64.abi (st + 80)).pub
-      (Impl.SlhDsa.X86_64.Verify.verify p f gv) := by
-  have hp := hS.par
+      (Impl.SlhDsa.X86_64.Verify.verifyWith p body) := by
   intro s₁ s₂ t₁ t₂ s₁' s₂' h₁ h₂ hpub e₁ e₂
   have q₁ := vPre_of h₁
   have q₂ := vPre_of h₂
@@ -154,15 +154,27 @@ theorem verify_ct {p : Params} (hS : S6 p) {f : Impl.SlhDsa.X86_64.Shake.Fns} (T
   obtain ⟨esp, elk, edi, esi, edx, ecx, er8, er9, ea0, ea1⟩ := hpub
   have eL : vlay p st s₁ = vlay p st s₂ := by simp only [vlay, esp, edi, esi, edx, ecx, er8, er9, ea0, ea1]
   have hI := inp_of (st := st) hp elk edi esi edx ecx er8 er9 ea0
-  have hct : RelCT isa (fun a b => a = s₁ ∧ b = s₂) (Impl.SlhDsa.X86_64.Verify.verify p f gv) fun _ _ => True := by
-    unfold Impl.SlhDsa.X86_64.Verify.verify
+  have hct : RelCT isa (fun a b => a = s₁ ∧ b = s₂) (Impl.SlhDsa.X86_64.Verify.verifyWith p body)
+      fun _ _ => True := by
+    unfold Impl.SlhDsa.X86_64.Verify.verifyWith
     refine Levels.relSeq (ct_top1 fun x y ⟨hx, hy⟩ r hr => by
         simp only [List.mem_singleton] at hr; subst hr hx hy; exact esp)
       (fun a ha => by subst ha; exact top1_ok q₁) (fun b hb => by subst hb; exact top1_ok q₂) ?_
     refine RelCT.ite (fun x y ⟨hx, hy⟩ => by rw [hx.2, hy.2, er8]) ?_ ct_nil
     refine fun a b u₁ u₂ a' b' ⟨⟨ha, hb⟩, hc⟩ ea eb => ?_
     have h8₁ : (s₁.gpr .r8).toNat < 256 := by rw [ha.2] at hc; simpa using hc
-    exact inner_ct hS T ht hmx hsp gv hst hst62 q₁ q₂ h8₁ eL hI ea0 esp _ _ _ _ _ _ ⟨ha.1, hb.1⟩ ea eb
+    exact inner_ct hS hp hst16 hst62 q₁ q₂ h8₁ eL ea0 esp (fun hsg hL => hbody q₁ hI hsg hL)
+      _ _ _ _ _ _ ⟨ha.1, hb.1⟩ ea eb
   exact (hct _ _ _ _ _ _ ⟨rfl, rfl⟩ e₁ e₂).1
+
+/-- `verify` is constant time: its timing depends only on its public data. -/
+theorem verify_ct {p : Params} (hS : S6 p) {f : Impl.SlhDsa.X86_64.Shake.Fns} (T : Thash4Impl p.family p.n)
+    (ht : f.t4 = T.code) (hmx : (Impl.SlhDsa.X86_64.Verify.forsPk p f).allInstrs (fun i => !loadsMxcsr i) = true)
+    (hsp : NoSp (Impl.SlhDsa.X86_64.Verify.forsPk p f)) (gv : Impl.SlhDsa.X86_64.Verify.VFns) {st : Nat}
+    (hst : T.stack + 16 ≤ st) (hst62 : st < 2 ^ 62) :
+    ConstantTime isa (verifyContract p X86_64.abi (st + 80)).pre (verifyContract p X86_64.abi (st + 80)).pub
+      (Impl.SlhDsa.X86_64.Verify.verify p f gv) :=
+  verifyWith_ct hS.s7 hS.par (by omega) hst62 fun _ hI hsg hL _ _ =>
+    body_ct hS T ht hmx hsp hst hL rfl rfl hsg gv hI
 
 end VG.Proof.SlhDsa.X86_64.VerifyTop

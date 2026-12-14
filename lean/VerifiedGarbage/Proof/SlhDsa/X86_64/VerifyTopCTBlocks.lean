@@ -109,19 +109,19 @@ theorem pushed_agree {L : VL} (hL : L.Ok) {g₁ g₂ : Reg → BitVec 64} {m₁ 
         ForsCT.fbyte_readW64 b.mem _ (show k - 64 < 8 by omega), sl 8 (by omega)]
 
 section
-variable {P : State → State → Prop} {p : Params} (hS : S6 p)
+variable {P : State → State → Prop} {p : Params} (hS : S7 p)
 include hS
 
 theorem ct_cmpSig (h : ∀ x y, P x y → ∀ r ∈ ([] : List Reg), x.gpr r = y.gpr r) :
     RelCT isa P (.block [.alu .cmp .r10 (.imm (BitVec.ofNat 32 p.sigLen))]) fun _ _ => True := by
-  rcases hS with rfl | rfl | rfl | rfl | rfl | rfl <;> exact Levels.taintR _ h (by taint_decide)
+  rcases hS with rfl | rfl | rfl | rfl | rfl | rfl | rfl <;> exact Levels.taintR _ h (by taint_decide)
 
 /-- The moves of a sponge function's arguments. -/
 theorem ct_args (as : List Impl.SlhDsa.X86_64.Shake.Arg)
     (has : as ∈ verifyArgLists p) (h : ∀ x y, P x y → ∀ r ∈ [Reg.rsp, .rbx], x.gpr r = y.gpr r) :
     RelCT isa P (.block (([Reg.rdi, .rsi, .rdx, .rcx, .r8, .r9].zip as).flatMap fun (d, a) => a.mov d))
       fun _ _ => True := by
-  rcases hS with rfl | rfl | rfl | rfl | rfl | rfl <;>
+  rcases hS with rfl | rfl | rfl | rfl | rfl | rfl | rfl <;>
   · simp only [verifyArgLists, List.mem_cons, List.not_mem_nil, or_false] at has
     rcases has with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl <;> exact Levels.taintR _ h (by taint_decide)
 
@@ -132,21 +132,21 @@ theorem ct_b2 (h : ∀ x y, P x y → ∀ r ∈ [Reg.rsp, .rbx], x.gpr r = y.gpr
           .mov .rsi (.mem (Impl.SlhDsa.X86_64.Shake.stk Impl.SlhDsa.X86_64.Verify.fVSig)),
           .alu .add .rsi (.imm (BitVec.ofNat 32 p.n)), .mov .rdx (.mem (Impl.SlhDsa.X86_64.Verify.vvar 1))] : List Instr)))
       fun _ _ => True := by
-  rcases hS with rfl | rfl | rfl | rfl | rfl | rfl <;> exact Levels.taintR _ h (by taint_decide)
+  rcases hS with rfl | rfl | rfl | rfl | rfl | rfl | rfl <;> exact Levels.taintR _ h (by taint_decide)
 
 theorem ct_b3 (h : ∀ x y, P x y → ∀ r ∈ [Reg.rsp, .rbx], x.gpr r = y.gpr r) :
     RelCT isa P (.block [.mov32 .rax (.imm 0), .store (Impl.SlhDsa.X86_64.Verify.vvar 2) .rax,
         .mov .rax (.mem (Impl.SlhDsa.X86_64.Shake.stk Impl.SlhDsa.X86_64.Verify.fVSig)),
         .alu .add .rax (.imm (BitVec.ofNat 32 (p.n + p.forsSigLen))), .store (Impl.SlhDsa.X86_64.Verify.vvar 3) .rax])
       fun _ _ => True := by
-  rcases hS with rfl | rfl | rfl | rfl | rfl | rfl <;> exact Levels.taintR _ h (by taint_decide)
+  rcases hS with rfl | rfl | rfl | rfl | rfl | rfl | rfl <;> exact Levels.taintR _ h (by taint_decide)
 
 theorem ct_lb1 (h : ∀ x y, P x y → ∀ r ∈ [Reg.rbx], x.gpr r = y.gpr r) :
     RelCT isa P (.block (([.mov .r10 (.mem (Impl.SlhDsa.X86_64.Verify.vvar 2)),
         .mov .r9 (.mem (Impl.SlhDsa.X86_64.Verify.vvar 0))] : List Instr) ++ Impl.SlhDsa.X86_64.Shake.treeLanes p .r10 .r9 ++
         ([.mov .rdi (.reg .rbx), .mov .rsi (.mem (Impl.SlhDsa.X86_64.Verify.vvar 1)),
           .mov .rdx (.mem (Impl.SlhDsa.X86_64.Verify.vvar 3))] : List Instr))) fun _ _ => True := by
-  rcases hS with rfl | rfl | rfl | rfl | rfl | rfl <;> exact Levels.taintR _ h (by taint_decide)
+  rcases hS with rfl | rfl | rfl | rfl | rfl | rfl | rfl <;> exact Levels.taintR _ h (by taint_decide)
 
 theorem ct_lb2 (h : ∀ x y, P x y → ∀ r ∈ [Reg.rbx], x.gpr r = y.gpr r) :
     RelCT isa P (.block [.mov .rax (.mem (Impl.SlhDsa.X86_64.Verify.vvar 3)),
@@ -156,18 +156,18 @@ theorem ct_lb2 (h : ∀ x y, P x y → ∀ r ∈ [Reg.rbx], x.gpr r = y.gpr r) :
         .store (Impl.SlhDsa.X86_64.Verify.vvar 1) .rcx, .shift .shr .rax p.hp, .store (Impl.SlhDsa.X86_64.Verify.vvar 0) .rax,
         .mov .rax (.mem (Impl.SlhDsa.X86_64.Verify.vvar 2)), .alu .add .rax (.imm 1),
         .store (Impl.SlhDsa.X86_64.Verify.vvar 2) .rax, .alu .cmp .rax (.imm (BitVec.ofNat 32 p.d))]) fun _ _ => True := by
-  rcases hS with rfl | rfl | rfl | rfl | rfl | rfl <;> exact Levels.taintR _ h (by taint_decide)
+  rcases hS with rfl | rfl | rfl | rfl | rfl | rfl | rfl <;> exact Levels.taintR _ h (by taint_decide)
 
 theorem ct_cmp (h : ∀ x y, P x y → ∀ r ∈ [Reg.rbx], x.gpr r = y.gpr r) :
     RelCT isa P (.block (.mov32 .rax (.imm 0) :: (List.range (p.n / 8)).flatMap (fun w =>
         [.mov .rcx (.mem (Impl.Sha3.X86_64.at_ .rbx (Layout.oMsg + 8 * w))),
           .alu .xor .rcx (.mem (Impl.Sha3.X86_64.at_ .rbx (Layout.oPkRoot + 8 * w))),
           .alu .or .rax (.reg .rcx)]) ++ ([.alu .test .rax (.reg .rax)] : List Instr))) fun _ _ => True := by
-  rcases hS with rfl | rfl | rfl | rfl | rfl | rfl <;> exact Levels.taintR _ h (by taint_decide)
+  rcases hS with rfl | rfl | rfl | rfl | rfl | rfl | rfl <;> exact Levels.taintR _ h (by taint_decide)
 
 theorem ct_pro (h : ∀ x y, P x y → X86_64.Taint.Agree proT x y) :
     RelCT isa P (.block (proCode p)) fun _ _ => True := by
-  rcases hS with rfl | rfl | rfl | rfl | rfl | rfl <;> exact RelCT.taint (A := taint) proT h (by taint_decide)
+  rcases hS with rfl | rfl | rfl | rfl | rfl | rfl | rfl <;> exact RelCT.taint (A := taint) proT h (by taint_decide)
 
 end
 

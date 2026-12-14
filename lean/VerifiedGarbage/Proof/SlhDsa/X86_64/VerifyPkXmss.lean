@@ -1,6 +1,6 @@
 module
 
-public import VerifiedGarbage.Proof.SlhDsa.X86_64.VerifyPkChain
+public import VerifiedGarbage.Proof.SlhDsa.X86_64.VerifyPkPerm
 import VerifiedGarbage.Proof.Framework.Offset
 import VerifiedGarbage.Proof.Framework.Omega
 import VerifiedGarbage.Proof.SlhDsa.X86_64.LevelsCorrect
@@ -347,7 +347,8 @@ structure XProMem (p : Params) (s : State) (S : Addr) (t : State) : Prop where
   v0 : t.mem.readW (at' S (Layout.oVar 1 0)) 64 = BitVec.ofNat 64 0
   digits : ∀ c < p.len, (t.mem (at' S (Layout.oDigits + c))).toNat =
     (wotsDigits p (bytesAt s.mem (at' S Layout.oMsg) p.n)).getD c 0
-  frame : Frame [⟨at' S (Layout.oSave 1 0), 48⟩, ⟨at' S Layout.oDigits, 128⟩, ⟨at' S (Layout.oVar 1 0), 16⟩] s.mem t.mem
+  frame : Frame [⟨at' S (Layout.oSave 1 0), 48⟩, ⟨at' S Layout.oDigits, 128⟩, ⟨at' S (Layout.oVar 1 0), 16⟩,
+    ⟨at' S 3040, 128⟩] s.mem t.mem
 
 /-- `xmssPk`'s prologue. -/
 theorem xpre_ok {p : Params} (hn : p.n = 16 ∨ p.n = 24 ∨ p.n = 32) (hw4 : p.lgw = 4) {s : State}
@@ -410,6 +411,44 @@ theorem xpre_ok {p : Params} (hn : p.n = 16 ∨ p.n = 24 ∨ p.n = 32) (hw4 : p.
       exact (Frame.refl _ _).writeW (List.mem_cons_of_mem _ (List.mem_cons_of_mem _ (List.mem_cons_self ..))) _
         (Offset.contains _ (Nat.le_refl _) (by decide) (by rw [oVar10]; omega))
 
+/-- `xmssPk`'s prologue and the table of the chains: the table holds
+every chain. -/
+theorem xpp_ok {p : Params} (hn : p.n = 16 ∨ p.n = 24 ∨ p.n = 32) (hw4 : p.lgw = 4) {s : State}
+    (hw : (⟨s.gpr .rdi, 2 ^ 16⟩ : Region) ∈ s.wr) :
+    WP isa (.seq (.block (Impl.SlhDsa.X86_64.Verify.xpro ++
+      Impl.SlhDsa.X86_64.Xmss.digits (Impl.SlhDsa.X86_64.Shake.layout p) ++
+      ([.mov32 .rax (.imm 0), .store (Impl.SlhDsa.X86_64.Verify.xv 0) .rax] : List Instr)))
+      (Impl.SlhDsa.X86_64.Verify.permTable p)) s fun t => XProMem p s (s.gpr .rdi) t ∧
+        PermOk t.mem (s.gpr .rdi) (sortedBelow p.len
+          (fun c => (wotsDigits p (bytesAt s.mem (at' (s.gpr .rdi) Layout.oMsg) p.n)).getD c 0) 16) := by
+  have hl := len_eq p hw4 hn
+  refine WP.seq (WP.mono (xpre_ok hn hw4 hw) fun t h => ?_)
+  refine permTable_ok (by omega) (by omega_using [hn, hl]) h.bx (by rw [h.wr]; exact hw) h.digits
+    (fun c _ => by have := wotsDigits_lt p hw4 hn (bytesAt s.mem (at' (s.gpr .rdi) Layout.oMsg) p.n) c; omega)
+    fun u hb hP => ⟨?_, hP⟩
+  have hD : ∀ {o l : Nat}, o + l ≤ 2 ^ 16 → (o + l ≤ 3040 ∨ 3168 ≤ o) →
+      ∀ r ∈ [(⟨at' (s.gpr .rdi) 3040, 128⟩ : Region)], Region.Disjoint ⟨at' (s.gpr .rdi) o, l⟩ r :=
+    fun h₁ h₂ r hr => by
+      simp only [List.mem_singleton] at hr; subst hr; exact Offset.disjoint _ (by omega) (by omega) (by omega)
+  have hg : ∀ g, g ≠ .rax → g ≠ .rcx → g ≠ .rdx → g ≠ .rsi → u.gpr g = t.gpr g := hb.gpr
+  refine ⟨by rw [hb.bx], by rw [hg _ (by decide) (by decide) (by decide) (by decide), h.r12],
+    by rw [hg _ (by decide) (by decide) (by decide) (by decide), h.r13],
+    by rw [hg _ (by decide) (by decide) (by decide) (by decide), h.r14],
+    fun r hr h1 h2 h3 h4 h5 => ?_, by rw [hb.rd, h.rd], by rw [hb.wr, h.wr], fun i hi => ?_, ?_,
+    fun c hc => by rw [hb.dig c hc], ?_⟩
+  · have h' : r = .rbp ∨ r = .rsp := by
+      simp only [calleeSaved, List.mem_cons, List.not_mem_nil, or_false] at hr
+      rcases hr with rfl | rfl | rfl | rfl | rfl | rfl | rfl <;> simp_all
+    rcases h' with rfl | rfl
+    · rw [hg _ (by decide) (by decide) (by decide) (by decide), h.cs _ hr h1 h2 h3 h4 h5]
+    · rw [hg _ (by decide) (by decide) (by decide) (by decide), h.cs _ hr h1 h2 h3 h4 h5]
+  · rw [hb.frame.readW (Region.contains_self _ _) (hD (by rw [oSave1]; omega) (by rw [oSave1]; omega)) (by decide)]
+    exact h.saved i hi
+  · rw [hb.frame.readW (Region.contains_self _ _) (hD (by rw [oVar10]; omega) (by rw [oVar10]; omega)) (by decide)]
+    exact h.v0
+  · exact h.frame.trans (hb.frame.mono fun r hr => by
+      simp only [List.mem_singleton] at hr; subst hr; simp)
+
 theorem flatMap_range_congr {f g : Nat → List Byte} : ∀ {n : Nat}, (∀ i < n, f i = g i) →
     (List.range n).flatMap f = (List.range n).flatMap g
   | 0, _ => rfl
@@ -424,8 +463,8 @@ theorem Env.unique {p : Params} {m : Mem} {S : Addr} {pk pk' a a' : List Byte}
 
 /-- `xmssPk`, from a state that meets `xmssPkContract`'s precondition: its
 postcondition, with the callee-saved registers as they were. -/
-theorem xmssPk_ok {p : Params} {f : Impl.SlhDsa.X86_64.Shake.Fns} (T : Thash4Impl p.n) (ht : f.t4 = T.code)
-    (hn : p.n = 16 ∨ p.n = 24 ∨ p.n = 32) (hfam : p.family = .shake) (hw4 : p.lgw = 4)
+theorem xmssPk_ok {p : Params} {f : Impl.SlhDsa.X86_64.Shake.Fns} (T : Thash4Impl p.family p.n) (ht : f.t4 = T.code)
+    (hn : p.n = 16 ∨ p.n = 24 ∨ p.n = 32) (hfam : FamOk p) (hw4 : p.lgw = 4)
     (hhp : 0 < p.hp) (hhp' : p.hp ≤ 32) {stack : Nat} (hst : T.stack + 16 ≤ stack) (hs63 : stack < 2 ^ 63)
     {s : State} (hpre : (xmssPkContract p stack).pre s) :
     WP isa (Impl.SlhDsa.X86_64.Verify.xmssPk p f) s (fun s' =>
@@ -489,12 +528,12 @@ theorem xmssPk_ok {p : Params} {f : Impl.SlhDsa.X86_64.Shake.Fns} (T : Thash4Imp
     ⟨r, by rw [hG]; exact List.mem_append_left _ (List.mem_append_left _ hr), fun _ h => h⟩
   unfold Impl.SlhDsa.X86_64.Verify.xmssPk
   -- the prologue
-  refine WP.seq (WP.mono (xpre_ok hn hw4 (by rw [← hS0]; exact hw)) fun s₂ h₂ => ?_)
-  rw [← hS0] at h₂
+  refine seq_assoc' (WP.mono (xpp_ok hn hw4 (by rw [← hS0]; exact hw)) fun s₂ ⟨h₂, hP₂⟩ => ?_)
+  rw [← hS0] at h₂ hP₂
   have hsp₂ : s₂.gpr .rsp = s.gpr .rsp := h₂.cs _ (by decide) (by decide) (by decide) (by decide) (by decide) (by decide)
   have F₂c : Frame (changes p S ++ [below (s.gpr .rsp) stack]) s.mem s₂.mem := h₂.frame.sub fun r hr => by
     simp only [List.mem_cons, List.not_mem_nil, or_false] at hr
-    rcases hr with rfl | rfl | rfl
+    rcases hr with rfl | rfl | rfl | rfl
     · exact ⟨_, List.mem_append_left _ (List.mem_append_left _ (List.mem_append_left _
         (List.mem_cons_of_mem _ (List.mem_cons_of_mem _ (List.mem_cons_self ..))))),
         Offset.sub S (by rw [oSave1]; simp only [Layout.oVars]; omega) (by rw [oSave1]; simp only [Layout.oVars]; omega)⟩
@@ -502,31 +541,38 @@ theorem xmssPk_ok {p : Params} {f : Impl.SlhDsa.X86_64.Shake.Fns} (T : Thash4Imp
     · exact ⟨_, List.mem_append_left _ (List.mem_append_left _ (List.mem_append_left _
         (List.mem_cons_of_mem _ (List.mem_cons_of_mem _ (List.mem_cons_self ..))))),
         Offset.sub S (by rw [oVar10]; simp only [Layout.oVars]; omega) (by rw [oVar10]; simp only [Layout.oVars]; omega)⟩
+    · exact sub_changes hn32 S _ (Or.inr (Or.inr (Or.inr ⟨by omega, by omega⟩)))
   have henv₂ := Env.of_frame hn32 henv F₂c hstk
   have hsig₂ : ∀ {o l : Nat}, o + l ≤ p.xmssSigLen →
       bytesAt s₂.mem (sig + BitVec.ofNat 64 o) l = bytesAt s.mem (sig + BitVec.ofNat 64 o) l := fun hol =>
     hsigF h₂.frame (fun r hr => by
       simp only [List.mem_cons, List.not_mem_nil, or_false] at hr
-      rcases hr with rfl | rfl | rfl
+      rcases hr with rfl | rfl | rfl | rfl
       · exact hss.sub_right (Offset.sub_base S (by rw [oSave1]; omega))
       · exact hss.sub_right (Offset.sub_base S (by rw [eD]; omega))
-      · exact hss.sub_right (Offset.sub_base S (by rw [oVar10]; omega))) hol
+      · exact hss.sub_right (Offset.sub_base S (by rw [oVar10]; omega))
+      · exact hss.sub_right (Offset.sub_base S (by omega))) hol
   -- the chains
   have hD₂ : ∀ c < p.len, (s₂.mem (at' S (Layout.oDigits + c))).toNat ≤ 15 := fun c hc => by
     rw [h₂.digits c hc]; have := wotsDigits_lt p hw4 hn (bytesAt s.mem (at' S Layout.oMsg) p.n) c; omega
+  obtain ⟨hix, hsurj⟩ := permAt_facts hlen (fun c _ => by
+    have := wotsDigits_lt p hw4 hn (bytesAt s.mem (at' S Layout.oMsg) p.n) c; omega) hP₂
   refine WP.seq (groupLoop_ok T ht hn hfam hlen1 hlen hlB hst hs63 hidx32 h₂.bx
     (by rw [h₂.r12, hidx0, BitVec.ofNat_toNat, BitVec.setWidth_eq]) (by rw [h₂.r13, hsig0]) h₂.v0 (by rw [h₂.wr]; exact hw) hS
-    (by rw [hsp₂]; exact hstk) henv₂ (by rw [h₂.rd]; exact hsr) hsfit hss hsL (by rw [hsp₂]; exact hsb) hD₂
+    (by rw [hsp₂]; exact hstk) henv₂ (by rw [h₂.rd]; exact hsr) hsfit hss hsL (by rw [hsp₂]; exact hsb) hD₂ hix hsurj
     fun s₃ g₃ r₃ w₃ e₃ F₃ => ?_)
   rw [hsp₂] at F₃
   have F₃G : Frame G s₂.mem s₃.mem := F₃.sub fun r hr => by
     rcases List.mem_append.mp hr with hr | hr
     · exact hchG r hr
-    · rw [List.mem_singleton] at hr; subst hr
-      refine ⟨_, by rw [hG]; exact List.mem_append_left _ (List.mem_append_right _
-        (List.mem_map.mpr ⟨0, List.mem_range.mpr (by decide), rfl⟩)), Offset.sub S (by omega) ?_⟩
-      have : p.n + 32 + p.len * p.n ≤ 2208 := hlB
-      omega
+    · simp only [List.mem_cons, List.not_mem_nil, or_false] at hr
+      rcases hr with rfl | rfl
+      · refine ⟨_, by rw [hG]; exact List.mem_append_left _ (List.mem_append_right _ (List.mem_append_left _
+          (List.mem_map.mpr ⟨0, List.mem_range.mpr (by decide), rfl⟩))), Offset.sub S (by omega) ?_⟩
+        have : p.n + 32 + p.len * p.n ≤ 2208 := hlB
+        omega
+      · exact ⟨_, by rw [hG]; exact List.mem_append_left _ (List.mem_append_right _ (List.mem_append_right _
+          (List.mem_cons_self ..))), fun _ h => h⟩
   have hsp₃ : s₃.gpr .rsp = s.gpr .rsp := by rw [g₃ _ (by decide), hsp₂]
   have henv₃ := Env.of_frame hn32 henv₂ (F₃G.sub hGc) hstk
   -- the public key

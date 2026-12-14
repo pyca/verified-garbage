@@ -249,8 +249,8 @@ theorem lb1_ok {p : Params} (hp : VPar p) (hL : L.Ok) (hn : L.n = p.n) {F : List
   refine ⟨hc₆, by rw [hm₆]; exact had, e1, e2, e3, fun i hi => by rw [hm₆, hvu i hi], by rw [hm₆, hmu]⟩
 
 /-- Layer `j`. -/
-theorem layer_ok {p : Params} {f : Impl.SlhDsa.X86_64.Shake.Fns} (T4 : Thash4Impl p.n) (ht : f.t4 = T4.code)
-    (hp : VPar p) (hst : T4.stack + 16 ≤ L.st) (hL : L.Ok) (hn : L.n = p.n) (hsl : L.sigL = p.sigLen)
+theorem layer_ok {p : Params} {f : Impl.SlhDsa.X86_64.Shake.Fns} (T4 : Thash4Impl p.family p.n) (ht : f.t4 = T4.code)
+    (hp : VPar p) (hst : T4.stack + 16 ≤ L.st) (hL : L.Ok) (hn : L.n = p.n) (hfam : L.fam = p.family) (hsl : L.sigL = p.sigLen)
     (gv : Impl.SlhDsa.X86_64.Verify.VFns) {F : List Byte} {T Lf j : Nat} (hT : T < 2 ^ 64) (hLf : Lf < 2 ^ p.hp)
     (hj : j < p.d) {t : State} (hI : LI p L g m₀ F T Lf j t) :
     WP isa (layerBody p f gv) t fun s' => isa.eval .ne s' = some (decide (j + 1 ≠ p.d)) ∧
@@ -266,7 +266,7 @@ theorem layer_ok {p : Params} {f : Impl.SlhDsa.X86_64.Shake.Fns} (T4 : Thash4Imp
     have := Nat.mul_le_mul_right p.xmssSigLen (show j + 1 ≤ p.d by omega)
     rw [Nat.add_mul, Nat.one_mul] at this; omega
   refine WP.seq ?_
-  refine WP.mono (xmssCall_ok T4 ht hp hst hL hn hsl' hb.ctx
+  refine WP.mono (xmssCall_ok T4 ht hp hst hL hn hfam hsl' hb.ctx
     (a16 := Proof.SlhDsa.layerTree j (htFold p F (sigHt p L m₀) (bytesAt m₀ L.pk L.n) T Lf j).2.1) hb.adr hlf hb.rdi hb.rsi hb.rdx gv.xmssPkName)
     fun t₇ ⟨hc₇, hv₇, hmsg₇⟩ => ?_
   refine WP.mono (next_ok hp hL hc₇ htr hj (by rw [hv₇ 0 (by omega), hb.vars 0 (by omega), hI.v0])
@@ -282,15 +282,15 @@ theorem layer_ok {p : Params} {f : Impl.SlhDsa.X86_64.Shake.Fns} (T4 : Thash4Imp
       Nat.mul_comm p.xmssSigLen j]
 
 /-- The `d` layers. -/
-theorem loop_ok {p : Params} {f : Impl.SlhDsa.X86_64.Shake.Fns} (T4 : Thash4Impl p.n) (ht : f.t4 = T4.code)
-    (hp : VPar p) (hst : T4.stack + 16 ≤ L.st) (hL : L.Ok) (hn : L.n = p.n) (hsl : L.sigL = p.sigLen)
+theorem loop_ok {p : Params} {f : Impl.SlhDsa.X86_64.Shake.Fns} (T4 : Thash4Impl p.family p.n) (ht : f.t4 = T4.code)
+    (hp : VPar p) (hst : T4.stack + 16 ≤ L.st) (hL : L.Ok) (hn : L.n = p.n) (hfam : L.fam = p.family) (hsl : L.sigL = p.sigLen)
     (gv : Impl.SlhDsa.X86_64.Verify.VFns) {F : List Byte} {T Lf : Nat} (hT : T < 2 ^ 64) (hLf : Lf < 2 ^ p.hp)
     {t : State} (hI : LI p L g m₀ F T Lf 0 t) :
     WP isa (.loop (layerBody p f gv) .ne) t (LI p L g m₀ F T Lf p.d) := by
   have hd := hp.d1
   refine WP.loop (M := isa) (fun n s => n ≤ p.d ∧ 0 < n ∧ LI p L g m₀ F T Lf (p.d - n) s) (fun n s ⟨h1, h2, hI'⟩ => ?_) p.d t
     ⟨Nat.le_refl _, hd, by rw [Nat.sub_self]; exact hI⟩
-  refine WP.mono (layer_ok T4 ht hp hst hL hn hsl gv hT hLf (j := p.d - n) (by omega) hI') fun s' ⟨hne, hI''⟩ => ?_
+  refine WP.mono (layer_ok T4 ht hp hst hL hn hfam hsl gv hT hLf (j := p.d - n) (by omega) hI') fun s' ⟨hne, hI''⟩ => ?_
   by_cases e : p.d - n + 1 = p.d
   · left
     refine ⟨by rw [hne]; simp [e], ?_⟩

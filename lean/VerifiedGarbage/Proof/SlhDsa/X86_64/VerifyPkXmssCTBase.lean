@@ -117,10 +117,24 @@ theorem ct_pro (h : ∀ x y, P x y → ∀ r ∈ [Reg.rdi], x.gpr r = y.gpr r) :
   rw [layout_eq hl]
   rcases hn with h' | h' | h' <;> rw [h'] <;> exact Levels.taintR _ h (by taint_decide)
 
-theorem ct_lanes (h : ∀ x y, P x y → X86_64.Taint.Agree (xT [.r13] [Layout.oVar 1 0]) x y) :
+/-- The lanes' chains from the table, to variables 4 to 7. -/
+theorem ct_gchains (h : ∀ x y, P x y → X86_64.Taint.Agree (xT [] [Layout.oVar 1 0]) x y) :
+    RelCT isa P (.block (Impl.SlhDsa.X86_64.Verify.groupChains p)) fun _ _ => True := by
+  have e : Impl.SlhDsa.X86_64.Verify.groupChains p = Impl.SlhDsa.X86_64.Verify.groupChains (cp p.n 0) := by
+    simp only [Impl.SlhDsa.X86_64.Verify.groupChains, Impl.SlhDsa.X86_64.Verify.placeOf, hl, cp_len hn]
+  rw [e]
+  rcases hn with h' | h' | h' <;> rw [h'] <;> exact taintX _ _ h (by taint_decide)
+
+/-- A chain of the table's inner loop. -/
+theorem ct_pstep (h : ∀ x y, P x y → ∀ r ∈ [Reg.rbx, .rcx, .rdx, .rsi], x.gpr r = y.gpr r) :
+    RelCT isa P (.block (Impl.SlhDsa.X86_64.Verify.permStep p)) fun _ _ => True := by
+  simp only [Impl.SlhDsa.X86_64.Verify.permStep, hl]
+  rcases hn with h' | h' | h' <;> rw [h'] <;> exact Levels.taintR _ h (by taint_decide)
+
+theorem ct_lanes (h : ∀ x y, P x y → X86_64.Taint.Agree (xT [.r13] [Layout.oVar 1 4, Layout.oVar 1 5, Layout.oVar 1 6, Layout.oVar 1 7]) x y) :
     RelCT isa P (.block (Impl.SlhDsa.X86_64.Verify.chainLanes p)) fun _ _ => True := by
   have e : Impl.SlhDsa.X86_64.Verify.chainLanes p = Impl.SlhDsa.X86_64.Verify.chainLanes (cp p.n 0) := by
-    simp only [Impl.SlhDsa.X86_64.Verify.chainLanes, Impl.SlhDsa.X86_64.Verify.chainOf, Impl.SlhDsa.X86_64.Verify.chainSig, layout_eq hl, layout_cp hn, hl, cp_n, cp_len hn]
+    simp only [Impl.SlhDsa.X86_64.Verify.chainLanes, Impl.SlhDsa.X86_64.Verify.chainSig, layout_eq hl, layout_cp hn, cp_n]
   rw [e]
   rcases hn with h' | h' | h' <;> rw [h'] <;> exact taintX _ _ h (by taint_decide)
 
@@ -139,14 +153,12 @@ theorem ct_args {o st : Nat} (hl' : (o = Layout.oA ∧ st = Layout.strideA) ∨ 
   rcases hl' with ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ <;> rcases hn with h' | h' | h' <;> rw [h'] <;>
     exact Levels.taintR _ h (hc := .block []) (by kernel_rfl)
 
+omit hn hl in
 /-- The first block of a lane's restore: its chain and digit, compared with the step. -/
-theorem ct_rhead {k' : Nat} (hk : k' < 4) (h : ∀ x y, P x y → X86_64.Taint.Agree (xT [] [Layout.oVar 1 0]) x y) :
-    RelCT isa P (.block (Impl.SlhDsa.X86_64.Verify.chainOf p k' ++ ([.alu .cmp .r11 (.mem (Impl.SlhDsa.X86_64.Verify.xv 1))] : List Instr))) fun _ _ => True := by
-  have e : Impl.SlhDsa.X86_64.Verify.chainOf p k' = Impl.SlhDsa.X86_64.Verify.chainOf (cp p.n 0) k' := by
-    simp only [Impl.SlhDsa.X86_64.Verify.chainOf, hl, cp_len hn]
-  rw [e]
+theorem ct_rhead {k' : Nat} (hk : k' < 4) (h : ∀ x y, P x y → X86_64.Taint.Agree (xT [] [Layout.oVar 1 4, Layout.oVar 1 5, Layout.oVar 1 6, Layout.oVar 1 7]) x y) :
+    RelCT isa P (.block (Impl.SlhDsa.X86_64.Verify.chainOf k' ++ ([.alu .cmp .r11 (.mem (Impl.SlhDsa.X86_64.Verify.xv 1))] : List Instr))) fun _ _ => True := by
   rcases (show k' = 0 ∨ k' = 1 ∨ k' = 2 ∨ k' = 3 by omega) with rfl | rfl | rfl | rfl <;>
-    rcases hn with h' | h' | h' <;> rw [h'] <;> exact taintX _ _ h (by taint_decide)
+    exact taintX _ _ h (by taint_decide)
 
 /-- A lane's restore of its signature value. -/
 theorem ct_rsig {k' : Nat} (hk : k' < 4) (h : ∀ x y, P x y → ∀ r ∈ [Reg.rbx, .r10, .r13], x.gpr r = y.gpr r) :
@@ -158,14 +170,12 @@ theorem ct_rsig {k' : Nat} (hk : k' < 4) (h : ∀ x y, P x y → ∀ r ∈ [Reg.
     rcases hn with h' | h' | h' <;> rw [h'] <;> exact Levels.taintR _ h (by taint_decide)
 
 /-- A lane's end, to lane 0 of `B`. -/
-theorem ct_end {k' : Nat} (hk : k' < 4) (h : ∀ x y, P x y → X86_64.Taint.Agree (xT [] [Layout.oVar 1 0]) x y) :
-    RelCT isa P (.block (Impl.SlhDsa.X86_64.Verify.chainOf p k' ++ ([.mov .rdx (.reg .r10)] : List Instr) ++
+theorem ct_end {k' : Nat} (hk : k' < 4) (h : ∀ x y, P x y → X86_64.Taint.Agree (xT [] [Layout.oVar 1 4, Layout.oVar 1 5, Layout.oVar 1 6, Layout.oVar 1 7]) x y) :
+    RelCT isa P (.block (Impl.SlhDsa.X86_64.Verify.chainOf k' ++ ([.mov .rdx (.reg .r10)] : List Instr) ++
       Impl.SlhDsa.X86_64.Wots.mulN p.n .rdx .rcx ++ ([.alu .add .rdx (.reg .rbx)] : List Instr) ++
       Impl.SlhDsa.X86_64.copyWords .rdx (Layout.laneB 0 + (Impl.SlhDsa.X86_64.Shake.layout p).msgOff) .rbx
         (Layout.laneA k' + (Impl.SlhDsa.X86_64.Shake.layout p).msgOff) (p.n / 8))) fun _ _ => True := by
-  have e : Impl.SlhDsa.X86_64.Verify.chainOf p k' = Impl.SlhDsa.X86_64.Verify.chainOf (cp p.n 0) k' := by
-    simp only [Impl.SlhDsa.X86_64.Verify.chainOf, hl, cp_len hn]
-  rw [e, layout_eq hl]
+  rw [layout_eq hl]
   rcases (show k' = 0 ∨ k' = 1 ∨ k' = 2 ∨ k' = 3 by omega) with rfl | rfl | rfl | rfl <;>
     rcases hn with h' | h' | h' <;> rw [h'] <;> exact taintX _ _ h (by taint_decide)
 
@@ -216,6 +226,19 @@ end
 
 section
 variable {P : State → State → Prop}
+
+/-- The blocks of the table's loops. -/
+theorem ct_tpro (h : ∀ x y, P x y → ∀ r ∈ [Reg.rbx], x.gpr r = y.gpr r) :
+    RelCT isa P (.block [.mov32 .rcx (.imm 0), .mov32 .rsi (.imm 0)]) fun _ _ => True :=
+  Levels.taintR _ h (by taint_decide)
+
+theorem ct_qpre (h : ∀ x y, P x y → ∀ r ∈ [Reg.rbx], x.gpr r = y.gpr r) :
+    RelCT isa P (.block [.mov32 .rdx (.imm 0)]) fun _ _ => True :=
+  Levels.taintR _ h (by taint_decide)
+
+theorem ct_tpost (h : ∀ x y, P x y → ∀ r ∈ [Reg.rcx], x.gpr r = y.gpr r) :
+    RelCT isa P (.block [.alu .add .rcx (.imm 1), .alu .cmp .rcx (.imm 16)]) fun _ _ => True :=
+  Levels.taintR _ h (by taint_decide)
 
 /-- The block between a group's lanes and its steps. -/
 theorem ct_mid (h : ∀ x y, P x y → ∀ r ∈ [Reg.rbx], x.gpr r = y.gpr r) :

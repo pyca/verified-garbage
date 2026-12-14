@@ -18,7 +18,7 @@ then the frame of nine words, `FR`, from `SP`), `scratch` at `S`, and the
 buffers. `Ctx` is what holds in the frame once its prologue has saved the
 callee-saved registers and set up `scratch`: the permissions, `rsp`, `rbx`,
 the callee-saved registers, the frame's slots and the formatted message's
-two bytes, the saved registers, the round constants, the four keys at
+two bytes, the saved registers, the table of the family's `thash4`, the four keys at
 `oKeys`, `PK.seed` in every lane, and that memory changed only in
 `scratch`, the stack and the signature. Writes elsewhere in `scratch`, in
 `CS` or in the signature keep it (`Ctx.of_frame`).
@@ -49,6 +49,8 @@ structure SL where
   sig : Addr
   sigL : Nat
   n : Nat
+  /-- The family of hash functions, whose table `thash4` reads. -/
+  fam : Spec.SlhDsa.Family
 
 namespace SL
 
@@ -109,6 +111,11 @@ structure Ok : Prop where
 
 end SL
 
+/-- The formatted message `M′`: the frame's two bytes, then the context
+string and the message as on entry. -/
+abbrev Mp (L : SL) (m₀ : Mem) : List Byte :=
+  [0, BitVec.ofNat 8 L.ctxLen.toNat] ++ bytesAt m₀ L.ctx L.ctxLen.toNat ++ bytesAt m₀ L.msg L.len.toNat
+
 /-- A part of `scratch` `Ctx` does not keep, of the calls' stack, or of the
 signature. -/
 def Free (L : SL) (r : Region) : Prop :=
@@ -133,10 +140,40 @@ structure Ctx (L : SL) (g : Reg → BitVec 64) (m₀ : Mem) (t : State) : Prop w
   pKey : t.mem.readW (L.SP + BitVec.ofNat 64 64) 64 = L.sk
   hdr : bytesAt t.mem L.SP 2 = [0, BitVec.ofNat 8 L.ctxLen.toNat]
   frame : Frame [L.SCR, L.STK, L.SIG] m₀ t.mem
-  rc : RcTable t.mem L.S
+  rc : (Thash4Fam.of L.fam).Tab (bytesAt m₀ (L.sk + BitVec.ofNat 64 (L.n * 2)) L.n) t.mem L.S
   keys : ∀ c < 4, bytesAt t.mem (at' L.S (Layout.oKeys + 32 * c)) L.n = bytesAt m₀ (L.sk + BitVec.ofNat 64 (L.n * c)) L.n
   seedA : ∀ k < 4, bytesAt t.mem (at' L.S (Layout.laneA k)) L.n = bytesAt m₀ (L.sk + BitVec.ofNat 64 (L.n * 2)) L.n
   seedB : ∀ k < 4, bytesAt t.mem (at' L.S (Layout.laneB k)) L.n = bytesAt m₀ (L.sk + BitVec.ofNat 64 (L.n * 2)) L.n
+
+/-- `Ctx` but for the table of `thash4`: what the prologue of a family
+whose table it computes afterwards leaves. -/
+structure Ctx0 (L : SL) (g : Reg → BitVec 64) (m₀ : Mem) (t : State) : Prop where
+  rd : t.rd = L.rd
+  wr : t.wr = L.FR :: [L.SIG, L.SCR]
+  rsp : t.gpr .rsp = L.SP
+  rbx : t.gpr .rbx = L.S
+  cs : ∀ r ∈ calleeSaved, r ≠ .rsp → r ≠ .rbx → t.gpr r = g r
+  saved : ∀ i < 6, t.mem.readW (at' L.S (oKgSave + 8 * i)) 64 = g (savedRegs.getD i .rbx)
+  pScr : t.mem.readW (L.SP + BitVec.ofNat 64 8) 64 = L.S
+  pRnd : t.mem.readW (L.SP + BitVec.ofNat 64 16) 64 = L.rnd
+  pSig : t.mem.readW (L.SP + BitVec.ofNat 64 24) 64 = L.sig
+  pCtxLen : t.mem.readW (L.SP + BitVec.ofNat 64 32) 64 = L.ctxLen
+  pCtx : t.mem.readW (L.SP + BitVec.ofNat 64 40) 64 = L.ctx
+  pLen : t.mem.readW (L.SP + BitVec.ofNat 64 48) 64 = L.len
+  pMsg : t.mem.readW (L.SP + BitVec.ofNat 64 56) 64 = L.msg
+  pKey : t.mem.readW (L.SP + BitVec.ofNat 64 64) 64 = L.sk
+  hdr : bytesAt t.mem L.SP 2 = [0, BitVec.ofNat 8 L.ctxLen.toNat]
+  frame : Frame [L.SCR, L.STK, L.SIG] m₀ t.mem
+  keys : ∀ c < 4, bytesAt t.mem (at' L.S (Layout.oKeys + 32 * c)) L.n = bytesAt m₀ (L.sk + BitVec.ofNat 64 (L.n * c)) L.n
+  seedA : ∀ k < 4, bytesAt t.mem (at' L.S (Layout.laneA k)) L.n = bytesAt m₀ (L.sk + BitVec.ofNat 64 (L.n * 2)) L.n
+  seedB : ∀ k < 4, bytesAt t.mem (at' L.S (Layout.laneB k)) L.n = bytesAt m₀ (L.sk + BitVec.ofNat 64 (L.n * 2)) L.n
+
+/-- `Ctx0` and the table. -/
+theorem Ctx.of0 {L : SL} {g : Reg → BitVec 64} {m₀ : Mem} {t : State} (h : Ctx0 L g m₀ t)
+    (rc : (Thash4Fam.of L.fam).Tab (bytesAt m₀ (L.sk + BitVec.ofNat 64 (L.n * 2)) L.n) t.mem L.S) :
+    Ctx L g m₀ t :=
+  ⟨h.rd, h.wr, h.rsp, h.rbx, h.cs, h.saved, h.pScr, h.pRnd, h.pSig, h.pCtxLen, h.pCtx, h.pLen, h.pMsg, h.pKey,
+    h.hdr, h.frame, rc, h.keys, h.seedA, h.seedB⟩
 
 namespace SL.Ok
 
@@ -250,7 +287,8 @@ theorem of_frame (hL : L.Ok) (hc : Ctx L g m₀ t) (hrd : t'.rd = t.rd) (hwr : t
     (keepF 8 (by omega)).trans hc.pScr, (keepF 16 (by omega)).trans hc.pRnd, (keepF 24 (by omega)).trans hc.pSig,
     (keepF 32 (by omega)).trans hc.pCtxLen, (keepF 40 (by omega)).trans hc.pCtx, (keepF 48 (by omega)).trans hc.pLen,
     (keepF 56 (by omega)).trans hc.pMsg, (keepF 64 (by omega)).trans hc.pKey, ?_,
-    hc.frame.trans (Frame.sub hf fun r hr => free_stk hL (hrs r hr)), fun r hr k hk => ?_, fun c hc' => ?_,
+    hc.frame.trans (Frame.sub hf fun r hr => free_stk hL (hrs r hr)),
+    (Thash4Fam.of L.fam).tab_words hc.rc fun r hr k hk => ?_, fun c hc' => ?_,
     fun k hk => ?_, fun k hk => ?_⟩
   · rw [Thash4Avx.readW_frame hf fun r hr => (mem_prot (q := ⟨at' L.S oKgSave, 48⟩) (by simp [SL.prot]) r hr).sub_left
       (by rw [← Levels.at_add]; exact Offset.sub_base _ (by omega))]
@@ -260,11 +298,10 @@ theorem of_frame (hL : L.Ok) (hc : Ctx L g m₀ t) (hrd : t'.rd = t.rd) (hwr : t
         have := ((free_cs hL (hrs r hr)).1 0 2 (by omega)).symm
         simpa only [BitVec.add_zero] using this) (by omega)
     rw [this]; exact hc.hdr
-  · rw [Thash4Avx.readW_frame hf fun r' hr' => (mem_prot (q := ⟨at' L.S 1600, 768⟩) (by simp [SL.prot]) r' hr').sub_left
+  · exact Thash4Avx.readW_frame hf fun r' hr' => (mem_prot (q := ⟨at' L.S 1600, 768⟩) (by simp [SL.prot]) r' hr').sub_left
       (by rw [show L.S + BitVec.ofNat 64 (1600 + 32 * r + 8 * k) = at' L.S 1600 + BitVec.ofNat 64 (32 * r + 8 * k) by
             rw [Levels.at_add, Nat.add_assoc]]
-          exact Offset.sub_base _ (by omega))]
-    exact hc.rc r hr k hk
+          exact Offset.sub_base _ (by omega))
   · rw [bytesAt_frame hf (fun r hr => (mem_prot (q := ⟨at' L.S Layout.oKeys, 128⟩) (by simp [SL.prot]) r hr).sub_left
       (kq c hc')) (by omega)]
     exact hc.keys c hc'
@@ -316,5 +353,62 @@ theorem bytesAt_eq (hc : Ctx L g m₀ t) {a : Addr} {n : Nat} (hs : L.SCR.Disjoi
     exacts [hs.symm, hk.symm, hg.symm]) hn
 
 end Ctx
+
+/-- `Ctx0` of a state whose memory differs only in free parts, or in the
+table's bytes. -/
+theorem Ctx0.of_frame {L : SL} {g : Reg → BitVec 64} {m₀ : Mem} {t t' : State} (hL : L.Ok) (hc : Ctx0 L g m₀ t)
+    (hrd : t'.rd = t.rd) (hwr : t'.wr = t.wr)
+    (hsp : t'.gpr .rsp = t.gpr .rsp) (hbx : t'.gpr .rbx = t.gpr .rbx)
+    (hcs : ∀ r ∈ calleeSaved, r ≠ .rsp → r ≠ .rbx → t'.gpr r = t.gpr r)
+    {rs : List Region}
+    (hf : Frame rs t.mem t'.mem) (hrs : ∀ r ∈ rs, Free L r ∨ Region.Sub r ⟨at' L.S 1600, 768⟩) : Ctx0 L g m₀ t' := by
+  have hn := hL.n32
+  have eK : oKgSave = 34080 := rfl
+  have eY : Layout.oKeys = 3168 := rfl
+  have eA : ∀ k, Layout.laneA k = 3296 + 128 * k := fun _ => rfl
+  have eB : ∀ k, Layout.laneB k = 3808 + 2208 * k := fun _ => rfl
+  -- what is kept: the frame's slots and the parts of `scratch` but the table
+  have keepFr : ∀ {d n}, d + n ≤ 72 → ∀ r ∈ rs, r.Disjoint ⟨L.SP + BitVec.ofNat 64 d, n⟩ := fun hd r hr => by
+    rcases hrs r hr with h | h
+    · exact (free_cs hL h).1 _ _ hd
+    · exact (hL.fr_scr hd).symm.sub_left fun a ha => hL.scr_sub (by omega) a (h a ha)
+  have keepS : ∀ {o n}, (o + n ≤ 65536) → (2368 ≤ o) → (⟨at' L.S o, n⟩ : Region) ∈ L.prot →
+      ∀ r ∈ rs, r.Disjoint ⟨at' L.S o, n⟩ := fun h₁ h₂ hq r hr => by
+    rcases hrs r hr with h | h
+    · exact (free_cs hL h).2 _ hq
+    · exact (Levels.disj_scr L.S (by omega) (by omega) (by omega)).sub_left h
+  have keepF : ∀ d, d + 8 ≤ 72 →
+      t'.mem.readW (L.SP + BitVec.ofNat 64 d) 64 = t.mem.readW (L.SP + BitVec.ofNat 64 d) 64 :=
+    fun d hd => Thash4Avx.readW_frame hf fun r hr => (keepFr (by omega) r hr).symm
+  have kq : ∀ c < 4, Region.Sub ⟨at' L.S (Layout.oKeys + 32 * c), L.n⟩ ⟨at' L.S Layout.oKeys, 128⟩ := fun c hc =>
+    Offset.sub L.S (by omega) (by omega)
+  have inA : ∀ k < 4, (⟨at' L.S (Layout.laneA k), L.n⟩ : Region) ∈ L.prot := fun k hk => by
+    simp only [SL.prot, List.mem_append, List.mem_flatMap, List.mem_range]; exact .inr ⟨k, hk, by simp⟩
+  have inB : ∀ k < 4, (⟨at' L.S (Layout.laneB k), L.n⟩ : Region) ∈ L.prot := fun k hk => by
+    simp only [SL.prot, List.mem_append, List.mem_flatMap, List.mem_range]; exact .inr ⟨k, hk, by simp⟩
+  refine ⟨hrd.trans hc.rd, hwr.trans hc.wr, hsp.trans hc.rsp, hbx.trans hc.rbx,
+    fun r hr h1 h2 => (hcs r hr h1 h2).trans (hc.cs r hr h1 h2), fun i hi => ?_,
+    (keepF 8 (by omega)).trans hc.pScr, (keepF 16 (by omega)).trans hc.pRnd, (keepF 24 (by omega)).trans hc.pSig,
+    (keepF 32 (by omega)).trans hc.pCtxLen, (keepF 40 (by omega)).trans hc.pCtx, (keepF 48 (by omega)).trans hc.pLen,
+    (keepF 56 (by omega)).trans hc.pMsg, (keepF 64 (by omega)).trans hc.pKey, ?_,
+    hc.frame.trans (Frame.sub hf fun r hr => ?_), fun c hc' => ?_, fun k hk => ?_, fun k hk => ?_⟩
+  · rw [Thash4Avx.readW_frame hf fun r hr => (keepS (o := oKgSave) (n := 48) (by rw [eK]; omega) (by rw [eK]; omega)
+      (by simp [SL.prot]) r hr).symm.sub_left (by rw [← Levels.at_add]; exact Offset.sub_base _ (by omega))]
+    exact hc.saved i hi
+  · have : bytesAt t'.mem L.SP 2 = bytesAt t.mem L.SP 2 :=
+      bytesAt_frame hf (fun r hr => by
+        have := (keepFr (d := 0) (n := 2) (by omega) r hr).symm
+        simpa only [BitVec.add_zero] using this) (by omega)
+    rw [this]; exact hc.hdr
+  · rcases hrs r hr with h | h
+    · exact free_stk hL h
+    · exact ⟨_, List.mem_cons_self .., fun a ha => hL.scr_sub (by omega) a (h a ha)⟩
+  · rw [bytesAt_frame hf (fun r hr => (keepS (o := Layout.oKeys) (n := 128) (by rw [eY]; omega) (by rw [eY]; omega)
+      (by simp [SL.prot]) r hr).symm.sub_left (kq c hc')) (by omega)]
+    exact hc.keys c hc'
+  · rw [bytesAt_frame hf (fun r hr => (keepS (by rw [eA]; omega) (by rw [eA]; omega) (inA k hk) r hr).symm) (by omega)]
+    exact hc.seedA k hk
+  · rw [bytesAt_frame hf (fun r hr => (keepS (by rw [eB]; omega) (by rw [eB]; omega) (inB k hk) r hr).symm) (by omega)]
+    exact hc.seedB k hk
 
 end VG.Proof.SlhDsa.X86_64.SignTop

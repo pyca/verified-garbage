@@ -48,9 +48,10 @@ abbrev SL.pkSeed (L : SL) (m₀ : Mem) : List Byte := bytesAt m₀ (L.sk + BitVe
 /-- `SK.seed`, likewise. -/
 abbrev SL.skSeed (L : SL) (m₀ : Mem) : List Byte := bytesAt m₀ (L.sk + BitVec.ofNat 64 (L.n * 0)) L.n
 
-theorem Ctx.env {p : Params} (hn : L.n = p.n) {t : State} (hc : Ctx L g m₀ t) {a16 : List Byte} (ha : Adr L t.mem a16) :
+theorem Ctx.env {p : Params} (hfs : L.fam = p.family) (hn : L.n = p.n) {t : State} (hc : Ctx L g m₀ t) {a16 : List Byte} (ha : Adr L t.mem a16) :
     Env p t.mem L.S (L.pkSeed m₀) a16 := by
-  refine ⟨hc.rc, fun k hk => ?_, fun k hk => ?_, fun k hk => ?_, fun k hk => ?_⟩ <;> rw [← hn]
+  refine ⟨by show (Thash4Fam.of p.family).Tab _ _ _; rw [← hfs]; exact hc.rc, fun k hk => ?_, fun k hk => ?_, fun k hk => ?_, fun k hk => ?_⟩ <;>
+    rw [← hn]
   exacts [hc.seedA k hk, hc.seedB k hk, (ha k hk).1, (ha k hk).2]
 
 theorem Ctx.skAt {p : Params} (hn : L.n = p.n) {t : State} (hc : Ctx L g m₀ t) : SkAt p t.mem L.S (L.skSeed m₀) := by
@@ -263,7 +264,8 @@ structure ForsFn (p : Params) (c : Prog isa) where
   nosp : NoSp c
   depth : c.depth ≤ 8
 
-theorem forsCall_ok {p : Params} {c : Prog isa} (F : ForsFn p c) (hFs : F.stack ≤ L.st) (hL : L.Ok)
+theorem forsCall_ok {p : Params} (hfs : L.fam = p.family) {c : Prog isa} (F : ForsFn p c) (hFs : F.stack ≤ L.st)
+    (hL : L.Ok)
     (hst : 8 ≤ L.st) (hn : L.n = p.n) (hsl : p.n + p.forsSigLen ≤ L.sigL) (hfl : p.n + p.forsSigLen < 2 ^ 31)
     (hmd : p.mdLen ≤ 64) {t : State} (hc : Ctx L g m₀ t) {a16 : List Byte} (ha : Adr L t.mem a16)
     {kp : Nat} (hkp : kp < 2 ^ 32) (h1 : t.gpr .rdi = L.S) (h2 : t.gpr .rsi = L.sig + BitVec.ofNat 64 p.n)
@@ -296,7 +298,7 @@ theorem forsCall_ok {p : Params} {c : Prog isa} (F : ForsFn p c) (hFs : F.stack 
       rw [BitVec.toNat_add, BitVec.toNat_ofNat]
       exact Nat.le_trans (Nat.mod_le _ _) (Nat.add_le_add_left (Nat.mod_le _ _) _)
     omega
-  have env := (ce_ctx hL hst hc [] wr).env hn (adr_ce hL hst hc [] wr ha)
+  have env := (ce_ctx hL hst hc [] wr).env hfs hn (adr_ce hL hst hc [] wr ha)
   have sk := (ce_ctx hL hst hc [] wr).skAt hn
   have hpre : (forsContract p F.stack).pre (t.callEntry.withRegions [] wr) := by
     simp only [forsContract, e1, e3, hkp']
@@ -317,8 +319,8 @@ theorem forsCall_ok {p : Params} {c : Prog isa} (F : ForsFn p c) (hFs : F.stack 
 
 /-! ## `xmssTree` -/
 
-theorem xmssCall_ok {p : Params} {f : Impl.SlhDsa.X86_64.Shake.Fns} (T : Thash4Impl p.n) (ht : f.t4 = T.code)
-    (hz : Wots4.Sz p) (hh : XmssTree.Hps p.hp) (hst : T.stack + 24 ≤ L.st) (hs62 : L.st < 2 ^ 62) (hL : L.Ok)
+theorem xmssCall_ok {p : Params} (hfs : L.fam = p.family) {f : Impl.SlhDsa.X86_64.Shake.Fns}
+    (T : Thash4Impl p.family p.n) (ht : f.t4 = T.code) (hz : Wots4.Sz p) (hh : XmssTree.Hps p.hp) (hst : T.stack + 24 ≤ L.st) (hs62 : L.st < 2 ^ 62) (hL : L.Ok)
     (hn : L.n = p.n) {o : Nat} (hsl : o + p.xmssSigLen ≤ L.sigL) (ho : o + p.xmssSigLen < 2 ^ 31) {t : State}
     (hc : Ctx L g m₀ t) {a16 : List Byte} (ha : Adr L t.mem a16) {idx : Nat} (hidx : idx < 2 ^ p.hp)
     (h1 : t.gpr .rdi = L.S) (h2 : t.gpr .rsi = BitVec.ofNat 64 idx) (h3 : t.gpr .rdx = L.sig + BitVec.ofNat 64 o)
@@ -355,7 +357,7 @@ theorem xmssCall_ok {p : Params} {f : Impl.SlhDsa.X86_64.Shake.Fns} (T : Thash4I
       rw [BitVec.toNat_add, BitVec.toNat_ofNat]
       exact Nat.le_trans (Nat.mod_le _ _) (Nat.add_le_add_left (Nat.mod_le _ _) _)
     omega
-  have env := (ce_ctx hL (by omega) hc [] wr).env hn (adr_ce hL (by omega) hc [] wr ha)
+  have env := (ce_ctx hL (by omega) hc [] wr).env hfs hn (adr_ce hL (by omega) hc [] wr ha)
   have sk := (ce_ctx hL (by omega) hc [] wr).skAt hn
   have hpre : (xmssContract p L.st).pre (t.callEntry.withRegions [] wr) := by
     simp only [xmssContract, e1, e2, hidx'']
@@ -406,7 +408,7 @@ theorem Ctx.of_lanes (hL : L.Ok) {t t' : State} (hc : Ctx L g m₀ t) (hrd : t'.
     (keepF 56 (by omega)).trans hc.pMsg, (keepF 64 (by omega)).trans hc.pKey, ?_,
     hc.frame.trans (Frame.sub hf fun r hr => by
       simp only [List.mem_singleton] at hr; subst hr; exact ⟨L.SCR, by simp, lanesR_scr hL⟩),
-    fun r hr k hk => ?_, fun c hc' => ?_, fun k hk => (hsA k hk).trans (hc.seedA k hk), fun k hk => (hsB k hk).trans (hc.seedB k hk)⟩
+    (Thash4Fam.of L.fam).tab_words hc.rc fun r hr k hk => ?_, fun c hc' => ?_, fun k hk => (hsA k hk).trans (hc.seedA k hk), fun k hk => (hsB k hk).trans (hc.seedB k hk)⟩
   · rw [hg r (by intro e; subst e; revert hr; decide) (by intro e; subst e; revert hr; decide)]
     exact hc.cs r hr h1 h2
   · rw [Thash4Avx.readW_frame hf (dl (o := oKgSave + 8 * i) (by rw [eK]; omega) (by rw [eK]; omega))]
@@ -416,8 +418,7 @@ theorem Ctx.of_lanes (hL : L.Ok) {t t' : State} (hc : Ctx L g m₀ t) (hrd : t'.
       have := (hL.fr_scr (d := 0) (n := 2) (by omega)).sub_right (lanesR_scr hL)
       simpa using this) (by omega)]
     exact hc.hdr
-  · rw [Thash4Avx.readW_frame hf (dl (o := 1600 + 32 * r + 8 * k) (by omega) (by omega))]
-    exact hc.rc r hr k hk
+  · exact Thash4Avx.readW_frame hf (dl (o := 1600 + 32 * r + 8 * k) (by omega) (by omega))
   · rw [bytesAt_frame hf (dl (o := Layout.oKeys + 32 * c) (by simp only [Layout.oKeys]; omega)
       (by simp only [Layout.oKeys]; omega)) (by omega)]
     exact hc.keys c hc'

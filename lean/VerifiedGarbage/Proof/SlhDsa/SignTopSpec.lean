@@ -131,8 +131,8 @@ digest, the FORS signature of its `md`, the hypertree's signatures from
 FORS's public key. -/
 theorem signInternal_eq {p : Params} (hp : VPar p) (M sk rnd : List Byte) :
     signInternal p M sk rnd =
-      let R := Spec.Sha3.shake256 (chunk sk p.n 1 ++ rnd ++ M) p.n
-      let sd := splitDigest p (Spec.Sha3.shake256 (R ++ chunk sk p.n 2 ++ chunk sk p.n 3 ++ M) p.m)
+      let R := prfMsg p (chunk sk p.n 1) rnd M
+      let sd := splitDigest p (hMsg p R (chunk sk p.n 2) (chunk sk p.n 3) M)
       let sigF := forsSign p sd.1 (chunk sk p.n 0) (chunk sk p.n 2) (forsAdrs (layerTree 0 sd.2.1) sd.2.2)
       R ++ sigF ++ (List.range p.d).flatMap (hsSig p
         (forsPkFromSig p sigF sd.1 (chunk sk p.n 2) (forsAdrs (layerTree 0 sd.2.1) sd.2.2))
@@ -140,7 +140,7 @@ theorem signInternal_eq {p : Params} (hp : VPar p) (M sk rnd : List Byte) :
   have hn : p.n ≤ 32 := by have := hp.n; omega
   have hI : ∀ D : List Byte, (splitDigest p D).2.2 < 2 ^ p.hp := fun D => by
     simp only [splitDigest, hp.hd]; exact Nat.mod_lt _ (Nat.two_pow_pos _)
-  simp only [signInternal, prfMsg, hMsg, hp.fam]
+  simp only [signInternal]
   rw [htSign_eq p hn (by have := hp.hp9; omega) hp.d1 (hI _)]
   simp only [forsAdrs, setTreeAddress_zero]
 

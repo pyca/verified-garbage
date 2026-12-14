@@ -184,12 +184,21 @@ theorem proB_ok {L : SL} (hL : L.Ok) {v : State} (hS : (⟨L.S, 2 ^ 16⟩ : Regi
     simp only [List.mem_singleton] at hr; subst hr; rw [hdi]
     exact (hL.fr_scr (d := 64) (n := 8) (by omega)).sub_right (hL.scr_sub (by rw [eK]; omega)), hk]
 
-theorem pro_ok {p : Params} {L : SL} (hL : L.Ok) (hn : L.n = p.n) {g : Reg → BitVec 64} {m₀ : Mem} {u : State}
+/-- The prologue with the table code `tbl`, which leaves the table `Tb`
+(and changes only `rax` and the table's bytes), which only the table's bytes
+determine: `Ctx0`, and the table. -/
+theorem pro_okT {p : Params} {L : SL} (hL : L.Ok) (hn : L.n = p.n) {tbl : List Instr} {Tb : Mem → Prop}
+    (htbl : ∀ s : State, s.gpr .rbx = L.S → (⟨L.S, 2 ^ 16⟩ : Region) ∈ s.wr → WP isa (.block tbl) s fun t =>
+      (∀ g, g ≠ .rax → t.gpr g = s.gpr g) ∧ t.rd = s.rd ∧ t.wr = s.wr ∧ Tb t.mem ∧
+        Frame [⟨at' L.S 1600, 768⟩] s.mem t.mem)
+    (hTb : ∀ m m' : Mem, Tb m → (∀ r < 24, ∀ k < 4, m'.readW (L.S + BitVec.ofNat 64 (1600 + 32 * r + 8 * k)) 64 =
+      m.readW (L.S + BitVec.ofNat 64 (1600 + 32 * r + 8 * k)) 64) → Tb m')
+    {g : Reg → BitVec 64} {m₀ : Mem} {u : State}
     (hu : Pushed L g m₀ u) :
     WP isa (.block (([.store8 (stk (fHdr + 1)) .r8, .mov .rdi (.mem (stk fScr))] : List Instr) ++ kgSave .rdi ++
-      ([.mov .rbx (.reg .rdi), .mov .rsi (.mem (stk fKey))] : List Instr) ++ rcTable ++
+      ([.mov .rbx (.reg .rdi), .mov .rsi (.mem (stk fKey))] : List Instr) ++ tbl ++
       (List.range 4).flatMap (fun c => copyWords .rbx (Layout.oKeys + 32 * c) .rsi (p.n * c) (p.n / 8)) ++
-      seedLanes p)) u (Ctx L g m₀) := by
+      seedLanes p)) u (fun t => Ctx0 L g m₀ t ∧ Tb t.mem) := by
   have hn32 : p.n ≤ 32 := by have := hL.n; omega
   have h8 : p.n % 8 = 0 := by have := hL.n; omega
   have hnB := hL.nB
@@ -234,8 +243,8 @@ theorem pro_ok {p : Params} {L : SL} (hL : L.Ok) (hn : L.n = p.n) {g : Reg → B
       simp only [List.mem_singleton] at hr; subst hr; exact dS (by omega) (by rw [eK]; omega), e₂.mem]
     exact sl₁ j h1 hj
   have hsi₅ : u₅.gpr .rsi = L.sk := by rw [e₅.gpr, e₄.mem]; exact sl₃ 8 (by omega) (by omega)
-  -- the round constants
-  refine WP.block_append (WP.mono (KeyGen.rc_ok hb₅ (by rw [hw₅]; exact hwS)) fun u₆ ⟨g₆, rd₆, w₆, rc₆, f₆⟩ => ?_)
+  -- the table
+  refine WP.block_append (WP.mono (htbl u₅ hb₅ (by rw [hw₅]; exact hwS)) fun u₆ ⟨g₆, rd₆, w₆, rc₆, f₆⟩ => ?_)
   have hb₆ : u₆.gpr .rbx = L.S := by rw [g₆ _ (by decide), hb₅]
   have hsi₆ : u₆.gpr .rsi = L.sk := by rw [g₆ _ (by decide), hsi₅]
   -- the keys
@@ -337,27 +346,37 @@ theorem pro_ok {p : Params} {L : SL} (hL : L.Ok) (hn : L.n = p.n) {g : Reg → B
     refine List.cons_eq_cons.mpr ⟨by simp, List.cons_eq_cons.mpr ⟨?_, rfl⟩⟩
     apply BitVec.eq_of_toNat_eq
     simp [BitVec.toNat_setWidth]
-  refine ⟨by rw [rd₈, rd₇, rd₆, hr₅, hu.rd], by rw [w₈, w₇, w₆, hw₅, hu.wr],
+  refine ⟨⟨by rw [rd₈, rd₇, rd₆, hr₅, hu.rd], by rw [w₈, w₇, w₆, hw₅, hu.wr],
     by rw [gt _ (by decide) (by decide) (by decide) (by decide), hu.rsp], by rw [g₈ _ (by decide), hb₇],
     fun r hr h1 h2 => by rw [gt r (ncs r hr).1 (ncs r hr).2.1 h2 (ncs r hr).2.2, hu.gpr r hr h1], sv,
     by simpa [SL.vals] using slt 1 (by omega) (by omega), by simpa [SL.vals] using slt 2 (by omega) (by omega),
     by simpa [SL.vals] using slt 3 (by omega) (by omega), by simpa [SL.vals] using slt 4 (by omega) (by omega),
     by simpa [SL.vals] using slt 5 (by omega) (by omega), by simpa [SL.vals] using slt 6 (by omega) (by omega),
     by simpa [SL.vals] using slt 7 (by omega) (by omega), by simpa [SL.vals] using slt 8 (by omega) (by omega),
-    hdr, ?_, fun r hr k hk => ?_, fun c hc => by rw [hn]; exact hkey c hc, fun k hk => ?_, fun k hk => ?_⟩
+    hdr, ?_, fun c hc => by rw [hn]; exact hkey c hc, fun k hk => ?_, fun k hk => ?_⟩,
+    hTb _ _ rc₆ fun r hr k hk => ?_⟩
   · refine hu.frame.trans ?_
     refine (f₁.sub fun r hr => ?_).trans (hfS.sub fun r hr => ?_) <;> simp only [List.mem_singleton] at hr <;> subst hr
     · exact ⟨L.STK, by simp, hL.fr_stk (by omega)⟩
     · exact ⟨L.SCR, by simp, Offset.sub_base (d := 0) (n := 65536) (k := 65536) L.S (by omega)⟩
-  · have := rc₆ r hr k hk
-    rw [Thash4Avx.readW_frame f₈ (fun r' hr' => by
+  · rw [hn, (s₈ k hk).1, hseed]
+  · rw [hn, (s₈ k hk).2, hseed]
+  · rw [Thash4Avx.readW_frame f₈ (fun r' hr' => by
         simp only [List.mem_singleton] at hr'; subst hr'
         exact disj_scr L.S (by rw [eA]; omega) (by omega) (by rw [eA]; omega)),
       Thash4Avx.readW_frame f₇ (fun r' hr' => by
         simp only [List.mem_singleton] at hr'; subst hr'
         exact disj_scr L.S (by rw [eY]; omega) (by omega) (by rw [eY]; omega))]
-    exact this
-  · rw [hn, (s₈ k hk).1, hseed]
-  · rw [hn, (s₈ k hk).2, hseed]
+
+theorem pro_ok {p : Params} {L : SL} (hL : L.Ok) (hn : L.n = p.n) (hfam : L.fam = .shake) {g : Reg → BitVec 64}
+    {m₀ : Mem} {u : State} (hu : Pushed L g m₀ u) :
+    WP isa (.block (([.store8 (stk (fHdr + 1)) .r8, .mov .rdi (.mem (stk fScr))] : List Instr) ++ kgSave .rdi ++
+      ([.mov .rbx (.reg .rdi), .mov .rsi (.mem (stk fKey))] : List Instr) ++ rcTable ++
+      (List.range 4).flatMap (fun c => copyWords .rbx (Layout.oKeys + 32 * c) .rsi (p.n * c) (p.n / 8)) ++
+      seedLanes p)) u (Ctx L g m₀) := by
+  refine WP.mono (pro_okT hL hn (Tb := fun m => RcTable m L.S)
+    (fun s hb hw => WP.mono (KeyGen.rc_ok hb hw) fun t ⟨g', r', w', rc', f'⟩ => ⟨g', r', w', rc', f'⟩)
+    (fun m m' h hk r hr k hk' => (hk r hr k hk').trans (h r hr k hk')) hu) fun t ⟨h0, hrc⟩ => Ctx.of0 h0 ?_
+  rw [hfam]; exact hrc
 
 end VG.Proof.SlhDsa.X86_64.SignTop

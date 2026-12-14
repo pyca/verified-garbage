@@ -28,7 +28,7 @@ open VG.Proof.SlhDsa (fld)
 
 /-- What the trees need of the state `t₀` before them. -/
 structure MC (p : Params) (stack : Nat) (S SG : Addr) (t₀ : State) : Prop where
-  hf : p.family = .shake
+  hf : FamOk p
   hn : p.n = 16 ∨ p.n = 24 ∨ p.n = 32
   a6 : 6 ≤ p.a
   a14 : p.a ≤ 14
@@ -283,7 +283,7 @@ theorem tree_post {p : Params} {stack : Nat} {S SG : Addr} {pkSeed a16 skSeed : 
 
 
 /-- Tree `tt`. -/
-theorem tree_ok {p : Params} (T : Thash4Impl p.n) (name ln : String) {stack : Nat} (hst : T.stack + 24 ≤ stack)
+theorem tree_ok {p : Params} (T : Thash4Impl p.family p.n) (name ln : String) {stack : Nat} (hst : T.stack + 24 ≤ stack)
     (hs63 : stack < 2 ^ 63) {S SG : Addr} {pkSeed a16 skSeed : List Byte} {ix : Nat → Nat} {t₀ : State}
     (M : MC p stack S SG t₀) (hix : ∀ i < p.k, ix i < 2 ^ p.a) {tt : Nat} (htt : tt < p.k) {t : State}
     (hI : TL p stack S SG pkSeed a16 skSeed ix t₀ tt t) :
@@ -382,7 +382,7 @@ theorem tree_ok {p : Params} (T : Thash4Impl p.n) (name ln : String) {stack : Na
   exact tree_post M htt hI g₁ r₁ w₁ mx₁ f₁ P g₄ r₄ w₄ mx₄ v0₄ v1₄ v4₄ f₄
 
 /-- The loop of the trees, from tree `tt` on. -/
-theorem trees_ok {p : Params} (T : Thash4Impl p.n) (name ln : String) {stack : Nat} (hst : T.stack + 24 ≤ stack)
+theorem trees_ok {p : Params} (T : Thash4Impl p.family p.n) (name ln : String) {stack : Nat} (hst : T.stack + 24 ≤ stack)
     (hs63 : stack < 2 ^ 63) {S SG : Addr} {pkSeed a16 skSeed : List Byte} {ix : Nat → Nat} {t₀ : State}
     (M : MC p stack S SG t₀) (hix : ∀ i < p.k, ix i < 2 ^ p.a) {tt m : Nat} {t : State} (hm : 0 < m) (htm : tt + m = p.k)
     (hI : TL p stack S SG pkSeed a16 skSeed ix t₀ tt t) :

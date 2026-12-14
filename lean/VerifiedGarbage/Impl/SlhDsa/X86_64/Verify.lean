@@ -132,12 +132,46 @@ def xpro : List Instr :=
   saveRegs 1 .rdi ++ [.mov .rbx (.reg .rdi), .mov .r12 (.reg .rsi), .mov .r13 (.reg .rdx), .mov .r15 (.reg .rdi),
     .alu .add .r15 (.imm (BitVec.ofNat 32 Layout.oMsg)), .mov .r14 (.reg .r15)]
 
-/-- Lane `k`'s chain `c = min(c₀ + k, len - 1)` in `r10` and its digit in `r11`. -/
-def chainOf (k' : Nat) : List Instr :=
+/-- The chains in the order of their digits, a byte each, in frame 5. -/
+def oPerm : Nat := Layout.oFrame 5
+
+/-- Chain `c` (`rdx`) to the next place (`rsi`) of the table, which moves
+on if its digit is `d` (`rcx`); then `c + 1`, setting ZF after the last
+chain. -/
+def permStep : List Instr :=
+  [.movzx8 .rax { base := .rbx, index := some .rdx, scale := 1, disp := (Layout.oDigits : Int) },
+    .alu .xor .rax (.reg .rcx), .alu .sub .rax (.imm 1), .shift .shr .rax 63,
+    .store8 { base := .rbx, index := some .rsi, scale := 1, disp := (oPerm : Int) } .rdx,
+    .alu .add .rsi (.reg .rax), .alu .add .rdx (.imm 1), .alu .cmp .rdx (.imm (BitVec.ofNat 32 p.len))]
+
+/-- The chains whose digit is `d` (`rcx`), in order; then `d + 1`, setting
+ZF after digit 15. -/
+def permDigit : Prog isa :=
+  .seq (.block [.mov32 .rdx (.imm 0)])
+    (.seq (.loop (.block (permStep p)) .ne) (.block [.alu .add .rcx (.imm 1), .alu .cmp .rcx (.imm 16)]))
+
+/-- The table: the chains in the order of their digits, so that the four
+chains of a group have digits close together and its steps, from the least
+of them, are few. -/
+def permTable : Prog isa :=
+  .seq (.block [.mov32 .rcx (.imm 0), .mov32 .rsi (.imm 0)]) (.loop (permDigit p) .ne)
+
+/-- Lane `k`'s place `min(c₀ + k, len - 1)` in the table, for `c₀` in
+variable 0, in `r10`. -/
+def placeOf (k' : Nat) : List Instr :=
   [.mov .r10 (.mem (xv 0)), .alu .add .r10 (.imm (BitVec.ofNat 32 k')),
     .mov32 .rax (.imm (BitVec.ofNat 32 (p.len - 1))), .alu .sub .rax (.reg .r10), .shift .shr .rax 63,
     .mov .rcx (.reg .r10), .alu .sub .rcx (.imm (BitVec.ofNat 32 (p.len - 1))), .mov32 .rdx (.imm 0), .alu .sub .rdx (.reg .rax),
-    .alu .and .rcx (.reg .rdx), .alu .sub .r10 (.reg .rcx),
+    .alu .and .rcx (.reg .rdx), .alu .sub .r10 (.reg .rcx)]
+
+/-- Each lane's chain, the table's entry at its place, to variable `4 + k`. -/
+def groupChains : List Instr :=
+  (List.range 4).flatMap fun k' => placeOf p k' ++
+    [.movzx8 .r10 { base := .rbx, index := some .r10, scale := 1, disp := (oPerm : Int) }, .store (xv (4 + k')) .r10]
+
+/-- Lane `k`'s chain `c` (variable `4 + k`) in `r10` and its digit in `r11`. -/
+def chainOf (k' : Nat) : List Instr :=
+  [.mov .r10 (.mem (xv (4 + k'))),
     .movzx8 .r11 { base := .rbx, index := some .r10, scale := 1, disp := (Layout.oDigits : Int) }]
 
 /-- `rsi ← sig + c·n`, chain `c`'s signature value. -/
@@ -148,7 +182,7 @@ message chain `c`'s signature value; the group's first step, the least of
 its digits, to variable 2. -/
 def chainLanes : List Instr :=
   [.mov32 .rax (.imm 15), .store (xv 2) .rax] ++
-  (List.range 4).flatMap fun k' => chainOf p k' ++
+  (List.range 4).flatMap fun k' => chainOf k' ++
     setField .rbx (Layout.laneA k' + (layout p).adrsOff + 16) 0 ++ setFieldR .rbx (Layout.laneA k' + (layout p).adrsOff + 20) .r12 ++
     setFieldR .rbx (Layout.laneA k' + (layout p).adrsOff + 24) .r10 ++ chainSig p ++
     copyWords .rbx (Layout.laneA k' + (layout p).msgOff) .rsi 0 (p.n / 8) ++
@@ -160,7 +194,7 @@ def chainLanes : List Instr :=
 /-- After step `j` (variable 1) of the group, each lane whose digit is above
 `j` gets its signature value back. -/
 def restoreLane (k' : Nat) : Prog isa :=
-  .seq (.block (chainOf p k' ++ [.alu .cmp .r11 (.mem (xv 1))]))
+  .seq (.block (chainOf k' ++ [.alu .cmp .r11 (.mem (xv 1))]))
     (.ite .e (.block []) (.ite .b (.block [])
       (.block (chainSig p ++ copyWords .rbx (Layout.laneA k' + (layout p).msgOff) .rsi 0 (p.n / 8)))))
 
@@ -173,17 +207,21 @@ def stepBody : Prog isa :=
       (.seq (restoreLane p 0) (.seq (restoreLane p 1) (.seq (restoreLane p 2) (.seq (restoreLane p 3)
         (.block [.mov .rax (.mem (xv 1)), .alu .add .rax (.imm 1), .store (xv 1) .rax, .alu .cmp .rax (.imm 15)]))))))
 
-/-- A group of four chains: the lanes, the steps from the least digit, the
+/-- The rest of a group of four chains: the lanes, the steps from the least digit, the
 ends to lane 0 of `B` at `c·n`; then `c₀ + 4`, setting CF while below `len`. -/
-def chainGroup : Prog isa :=
+def chainRest : Prog isa :=
   .seq (.block (chainLanes p))
     (.seq (.block [.mov .rax (.mem (xv 2)), .store (xv 1) .rax, .alu .cmp .rax (.imm 15)])
       (.seq (.ite .b (.loop (stepBody p f) .ne) (.block []))
-        (.block ((List.range 4).flatMap (fun k' => chainOf p k' ++ [.mov .rdx (.reg .r10)] ++ Wots.mulN p.n .rdx .rcx ++
+        (.block ((List.range 4).flatMap (fun k' => chainOf k' ++ [.mov .rdx (.reg .r10)] ++ Wots.mulN p.n .rdx .rcx ++
             [.alu .add .rdx (.reg .rbx)] ++
             copyWords .rdx (Layout.laneB 0 + (layout p).msgOff) .rbx (Layout.laneA k' + (layout p).msgOff) (p.n / 8)) ++
           [.mov .rax (.mem (xv 0)), .alu .add .rax (.imm 4), .store (xv 0) .rax,
             .alu .cmp .rax (.imm (BitVec.ofNat 32 p.len))]))))
+
+/-- A group of four chains: each lane's chain from the table, then
+`chainRest`. -/
+def chainGroup : Prog isa := .seq (.block (groupChains p)) (chainRest p f)
 
 /-- The WOTS⁺ public key, `T_len` of the ends in lane 0 of `B` (type
 `WOTS_PK`, key pair `idx`), to lane 0 of `A`'s message. -/
@@ -217,11 +255,11 @@ def pathBody : Prog isa :=
 /-- `xmssPk` for `p`. -/
 def xmssPk : Prog isa :=
   .seq (.block (xpro ++ Xmss.digits (layout p) ++ [.mov32 .rax (.imm 0), .store (xv 0) .rax]))
-    (.seq (.loop (chainGroup p f) .b)
+    (.seq (permTable p) (.seq (.loop (chainGroup p f) .b)
       (.seq (wotsPk p f)
         (.seq (.block [.mov32 .rax (.imm 0), .store (xv 3) .rax])
           (.seq (.loop (pathBody p f) .ne)
-            (.block (copyWords .r14 0 .rbx (Layout.laneA 0 + (layout p).msgOff) (p.n / 8) ++ restoreRegs 1))))))
+            (.block (copyWords .r14 0 .rbx (Layout.laneA 0 + (layout p).msgOff) (p.n / 8) ++ restoreRegs 1)))))))
 
 end Xmss
 
@@ -274,6 +312,23 @@ def layerBody : Prog isa :=
         .mov .rax (.mem (vvar 2)), .alu .add .rax (.imm 1), .store (vvar 2) .rax,
         .alu .cmp .rax (.imm (BitVec.ofNat 32 p.d))]))
 
+/-- What follows the digest, in every family's frame: FORS's public key,
+the hypertree, the comparison with `PK.root`, and the callee-saved
+registers restored. -/
+def verifyTail : Prog isa :=
+  .seq (.block (vParseIdx p ++ [.mov32 .r10 (.imm 0), .mov .r9 (.mem (vvar 0))] ++ treeLanes p .r10 .r9 ++
+      [.mov .rdi (.reg .rbx), .mov .rsi (.mem (stk fVSig)), .alu .add .rsi (.imm (BitVec.ofNat 32 p.n)),
+        .mov .rdx (.mem (vvar 1))]))
+    (.seq (.call g.forsPkName (forsPk p f))
+      (.seq (.block [.mov32 .rax (.imm 0), .store (vvar 2) .rax, .mov .rax (.mem (stk fVSig)),
+          .alu .add .rax (.imm (BitVec.ofNat 32 (p.n + p.forsSigLen))), .store (vvar 3) .rax])
+        (.seq (.loop (layerBody p f g) .ne)
+          (.seq (.block (.mov32 .rax (.imm 0) :: (List.range (p.n / 8)).flatMap (fun w =>
+                [.mov .rcx (.mem (at_ .rbx (Layout.oMsg + 8 * w))), .alu .xor .rcx (.mem (at_ .rbx (Layout.oPkRoot + 8 * w))),
+                  .alu .or .rax (.reg .rcx)]) ++ [.alu .test .rax (.reg .rax)]))
+            (.seq (.ite .e (.block [.mov32 .rax (.imm 1)]) (.block [.mov32 .rax (.imm 0)]))
+              (.block (.mov .r10 (.reg .rax) :: kgRestore ++ [.mov .rax (.reg .r10)])))))))
+
 /-- The body of the frame. -/
 def verifyBody : Prog isa :=
   .seq (.block ([.store8 (stk (fHdr + 1)) .r8, .mov .rdi (.mem (stk fScr)), .mov .rsi (.mem (stk fKey))] ++
@@ -281,30 +336,23 @@ def verifyBody : Prog isa :=
       (List.range 2).flatMap (fun c => copyWords .rbx (Layout.oPkSeed + 32 * c) .rsi (p.n * c) (p.n / 8)) ++
       seedLanes p))
     (.seq (hashM' p [.slot fVSig, .scr Layout.oPkSeed, .scr Layout.oPkRoot] (.scr Layout.oDigest) p.m)
-      (.seq (.block (vParseIdx p ++ [.mov32 .r10 (.imm 0), .mov .r9 (.mem (vvar 0))] ++ treeLanes p .r10 .r9 ++
-          [.mov .rdi (.reg .rbx), .mov .rsi (.mem (stk fVSig)), .alu .add .rsi (.imm (BitVec.ofNat 32 p.n)),
-            .mov .rdx (.mem (vvar 1))]))
-        (.seq (.call g.forsPkName (forsPk p f))
-          (.seq (.block [.mov32 .rax (.imm 0), .store (vvar 2) .rax, .mov .rax (.mem (stk fVSig)),
-              .alu .add .rax (.imm (BitVec.ofNat 32 (p.n + p.forsSigLen))), .store (vvar 3) .rax])
-            (.seq (.loop (layerBody p f g) .ne)
-              (.seq (.block (.mov32 .rax (.imm 0) :: (List.range (p.n / 8)).flatMap (fun w =>
-                    [.mov .rcx (.mem (at_ .rbx (Layout.oMsg + 8 * w))), .alu .xor .rcx (.mem (at_ .rbx (Layout.oPkRoot + 8 * w))),
-                      .alu .or .rax (.reg .rcx)]) ++ [.alu .test .rax (.reg .rax)]))
-                (.seq (.ite .e (.block [.mov32 .rax (.imm 1)]) (.block [.mov32 .rax (.imm 0)]))
-                  (.block (.mov .r10 (.reg .rax) :: kgRestore ++ [.mov .rax (.reg .r10)])))))))))
+      (verifyTail p f g))
 
 /-- The registers verification pushes: as signing's, `sig` in `r9` and
 `sig_len` in `r10`. -/
 def verifyRegs : List Reg := [.rdi, .rsi, .rdx, .rcx, .r8, .r10, .r9, .r11, .rax]
 
-/-- `verify` for `p`. -/
-def verify : Prog isa :=
+/-- `verify` with the frame's body `body`: 0 unless `ctx_len < 256` and
+`sig_len` is the signature's length; then the frame of nine words around it. -/
+def verifyWith (body : Prog isa) : Prog isa :=
   .seq (.block [.mov .r10 (.mem (stk 8)), .mov .r11 (.mem (stk 16)), .mov32 .rax (.imm 0),
       .alu .cmp .r8 (.imm 256)])
     (.ite .b
       (.seq (.block [.alu .cmp .r10 (.imm (BitVec.ofNat 32 p.sigLen))])
-        (.ite .e (.frame (.push verifyRegs) (verifyBody p f g) (.pop .r11 9)) (.block [])))
+        (.ite .e (.frame (.push verifyRegs) body (.pop .r11 9)) (.block [])))
       (.block []))
+
+/-- `verify` for `p`. -/
+def verify : Prog isa := verifyWith p (verifyBody p f g)
 
 end VG.Impl.SlhDsa.X86_64.Verify

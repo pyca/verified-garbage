@@ -506,11 +506,6 @@ theorem sub_call (L : SL) (X : Region) :
   · exact ⟨_, by simp, sub_sAll L (by omega) (by omega)⟩
   · exact ⟨_, by simp, fun a h => h⟩
 
-/-- The formatted message `M′`: the frame's two bytes, then the context
-string and the message as on entry. -/
-abbrev Mp (L : SL) (m₀ : Mem) : List Byte :=
-  [0, BitVec.ofNat 8 L.ctxLen.toNat] ++ bytesAt m₀ L.ctx L.ctxLen.toNat ++ bytesAt m₀ L.msg L.len.toNat
-
 theorem shake256_eq (M : List Byte) (d : Nat) :
     Spec.Sha3.shake256 M d = squeezeFrom 136 (absorb 136 (pad 136 Spec.Sha3.shakeSuffix M)) 0 d := by
   rw [Proof.Sha3.Instances.squeezeFrom_zero]; rfl

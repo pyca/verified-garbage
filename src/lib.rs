@@ -130,6 +130,7 @@ mod mlkem_common;
 pub mod poly1305;
 pub mod rsa;
 mod slhdsa_common;
+pub mod slhdsa_sha2_128s;
 pub mod slhdsa_shake_128f;
 pub mod slhdsa_shake_128s;
 pub mod slhdsa_shake_256s;

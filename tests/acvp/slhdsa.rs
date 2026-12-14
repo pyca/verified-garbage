@@ -1,4 +1,4 @@
-//! The ACVP tests of SLH-DSA (FIPS 205), for each SHAKE parameter set: every
+//! The ACVP tests of SLH-DSA (FIPS 205), for each parameter set: every
 //! vector of key generation (the private and public key of each triple of
 //! seeds), and of pure signature generation (hedged, with the vector's
 //! `addrnd`, and deterministic) and verification, with the message and its

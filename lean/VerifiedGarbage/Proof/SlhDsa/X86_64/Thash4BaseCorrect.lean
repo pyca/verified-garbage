@@ -15,7 +15,7 @@ import VerifiedGarbage.Proof.MlDsa.X86_64.CalleeLit
 /-!
 # SLH-DSA on x86-64: the baseline `thash4`, correctness
 
-`Thash4Base.thash4 n` from a state satisfying `Thash4Pre n 8` ends with
+`Thash4Base.thash4 n` from a state satisfying `Thash4Pre shakeFam n 8` ends with
 each output `SHAKE256` of its message and the callee-saved registers kept
 (`correct`), by `Thash4Avx.correctWith`: its states are zeroed by scalar
 stores (`zeroOk_S`), and `permute4S` permutes them one at a time
@@ -34,7 +34,7 @@ open VG.Impl.SlhDsa.X86_64.Thash4Base
 open VG.Impl.Sha3.X86_64 (at_)
 open VG.Proof.Sha3.X86_64.X4 (Lanes4 la KState)
 open VG.Spec.Sha3 (stateAt keccakF bytesAt)
-open VG.Proof.SlhDsa.X86_64 (Thash4Pre msg outAt thash4Changes workLen ea_at' sx_ofNat add_ofNat)
+open VG.Proof.SlhDsa.X86_64 (shakeFam Thash4Pre msg outAt thash4Changes workLen ea_at' sx_ofNat add_ofNat)
 open VG.Proof.SlhDsa.X86_64.Thash4Avx (W cs_ne wr_work rw_work sub_off sub_pre disj_base lanes4_frame lanes4_congr
   ZeroOk PermOk correctWith tailOk_nil)
 
@@ -109,7 +109,7 @@ theorem wp_xmm_keep {c : Prog isa} (hc : ∀ i ∈ instrs c, Impl.Scrub.X86_64.w
 
 /-! ## Zeroing the states -/
 
-theorem zeros_ok (hp : Thash4Pre n stk σ) : ∀ j ≤ 100, ∀ t : State, t.gpr .r8 = W σ → t.wr = σ.wr →
+theorem zeros_ok (hp : Thash4Pre shakeFam n stk σ) : ∀ j ≤ 100, ∀ t : State, t.gpr .r8 = W σ → t.wr = σ.wr →
     t.gpr .rax = 0 →
     WP isa (.block ((List.range j).map fun i => .store (at_ .r8 (8 * i)) .rax)) t (fun t' => t'.gpr = t.gpr ∧
       t'.rd = t.rd ∧ t'.wr = t.wr ∧ (∀ i < j, t'.mem.readW (W σ + BitVec.ofNat 64 (8 * i)) 64 = 0) ∧
@@ -133,7 +133,7 @@ theorem zeros_ok (hp : Thash4Pre n stk σ) : ∀ j ≤ 100, ∀ t : State, t.gpr
     · rw [m₂]
       exact f₁.writeW (List.mem_singleton_self _) _ (Offset.contains_base _ (by omega_using [hj]) (by omega_using [hj]))
 
-theorem zeroOk_S (hp : Thash4Pre n stk σ) : ZeroOk zeroS σ :=
+theorem zeroOk_S (hp : Thash4Pre shakeFam n stk σ) : ZeroOk zeroS σ :=
   Steps.wp_mov32i fun s₁ u₁ => WP.mono (zeros_ok hp 100 (by decide) s₁ (by rw [u₁.other _ (by decide)])
     (by rw [u₁.wr]) (by rw [u₁.gpr]; rfl)) fun s₂ ⟨g₂, r₂, w₂, b₂, f₂⟩ =>
     ⟨fun r h => by rw [g₂, u₁.other _ h], by rw [r₂, u₁.rd], by rw [w₂, u₁.wr], fun q hq => by
@@ -147,7 +147,7 @@ theorem zeroOk_S (hp : Thash4Pre n stk σ) : ZeroOk zeroS σ :=
 abbrev copy (src dst : Nat → Nat) (j : Nat) : List Instr :=
   (List.range j).flatMap fun i => [.mov .rax (.mem (at_ .r8 (src i))), .store (at_ .r8 (dst i)) .rax]
 
-theorem copy_ok (hp : Thash4Pre n stk σ) {src dst : Nat → Nat} {D : Region}
+theorem copy_ok (hp : Thash4Pre shakeFam n stk σ) {src dst : Nat → Nat} {D : Region}
     (hs : ∀ i < 25, src i + 8 ≤ workLen) (hd : ∀ i < 25, dst i + 8 ≤ workLen)
     (hsd : ∀ i < 25, ∀ i' < 25, dst i + 8 ≤ src i' ∨ src i' + 8 ≤ dst i)
     (hdd : ∀ i < 25, ∀ i' < i, dst i' + 8 ≤ dst i ∨ dst i + 8 ≤ dst i')
@@ -197,7 +197,7 @@ theorem copy_ok (hp : Thash4Pre n stk σ) {src dst : Nat → Nat} {D : Region}
       exact f₁.writeW (List.mem_singleton_self _) _ (hD j hj')
 
 /-- State `k` copied to `work[800..1000)`. -/
-theorem gather_ok (hp : Thash4Pre n stk σ) {k : Nat} (hk : k < 4) {t : State} (h8 : t.gpr .r8 = W σ)
+theorem gather_ok (hp : Thash4Pre shakeFam n stk σ) {k : Nat} (hk : k < 4) {t : State} (h8 : t.gpr .r8 = W σ)
     (hw : t.wr = σ.wr) {Y : Nat → KState} (hl : Lanes4 t.mem (W σ) Y) :
     WP isa (.block (gather k)) t fun t' => (∀ g, g ≠ .rax → t'.gpr g = t.gpr g) ∧ t'.rd = t.rd ∧ t'.wr = t.wr ∧
       stateAt t'.mem (W σ + BitVec.ofNat 64 800) = Y k ∧
@@ -212,7 +212,7 @@ theorem gather_ok (hp : Thash4Pre n stk σ) {k : Nat} (hk : k < 4) {t : State} (
       rw [add_ofNat]; exact (c i hi).trans (hl i hi k hk), f⟩
 
 /-- `work[800..1000)` copied to state `k`. -/
-theorem scatter_ok (hp : Thash4Pre n stk σ) {k : Nat} (hk : k < 4) {t : State} (h8 : t.gpr .r8 = W σ)
+theorem scatter_ok (hp : Thash4Pre shakeFam n stk σ) {k : Nat} (hk : k < 4) {t : State} (h8 : t.gpr .r8 = W σ)
     (hw : t.wr = σ.wr) {Y : Nat → KState} (hl : Lanes4 t.mem (W σ) Y) {B : KState}
     (hB : stateAt t.mem (W σ + BitVec.ofNat 64 800) = B) :
     WP isa (.block (scatter k)) t fun t' => (∀ g, g ≠ .rax → t'.gpr g = t.gpr g) ∧ t'.rd = t.rd ∧ t'.wr = t.wr ∧
@@ -256,7 +256,7 @@ theorem permOne_noVec (k : Nat) : ∀ i ∈ instrs (permOne k), Impl.Scrub.X86_6
 
 /-- State `k` permuted, the others kept, by a call of the scalar
 permutation. -/
-theorem permOne_ok (hp : Thash4Pre n 8 σ) {k : Nat} (hk : k < 4) {t : State} (hw : t.wr = σ.wr)
+theorem permOne_ok (hp : Thash4Pre shakeFam n 8 σ) {k : Nat} (hk : k < 4) {t : State} (hw : t.wr = σ.wr)
     (hsp : t.gpr .rsp = σ.gpr .rsp) (h8 : t.gpr .r8 = W σ) {Y : Nat → KState} (hl : Lanes4 t.mem (W σ) Y) :
     WP isa (permOne k) t fun t' => (t'.rd = t.rd ∧ t'.wr = t.wr ∧ t'.gpr .r8 = W σ ∧
       (∀ g ∈ calleeSaved, t'.gpr g = t.gpr g) ∧
@@ -330,7 +330,7 @@ theorem permOne_ok (hp : Thash4Pre n 8 σ) {k : Nat} (hk : k < 4) {t : State} (h
 /-! ## Keeping registers and slots in `xmm8`–`xmm13` -/
 
 open RegUpd in
-theorem park_ok (hp : Thash4Pre n stk σ) {u : State} (hw : u.wr = σ.wr) (h8 : u.gpr .r8 = W σ) :
+theorem park_ok (hp : Thash4Pre shakeFam n stk σ) {u : State} (hw : u.wr = σ.wr) (h8 : u.gpr .r8 = W σ) :
     WP isa (.block park) u fun p => p.rd = u.rd ∧ p.wr = u.wr ∧ p.mem = u.mem ∧
       (∀ g, g ≠ .rax → p.gpr g = u.gpr g) ∧ p.xmm .xmm8 = (0 : BitVec 64) ++ u.gpr .r9 ∧
       p.xmm .xmm9 = (0 : BitVec 64) ++ u.gpr .r10 ∧ p.xmm .xmm10 = (0 : BitVec 64) ++ u.gpr .r11 ∧
@@ -350,7 +350,7 @@ theorem park_ok (hp : Thash4Pre n stk σ) {u : State} (hw : u.wr = σ.wr) (h8 : 
   · exact ⟨rfl, rfl, rfl, fun g h => by simp only [gpr_setXmm, gpr_setReg, h, ↓reduceIte], rfl, rfl, rfl, rfl, rfl, rfl⟩
 
 open RegUpd in
-theorem unpark_ok (hp : Thash4Pre n stk σ) {q : State} (hw : q.wr = σ.wr) (h8 : q.gpr .r8 = W σ) :
+theorem unpark_ok (hp : Thash4Pre shakeFam n stk σ) {q : State} (hw : q.wr = σ.wr) (h8 : q.gpr .r8 = W σ) :
     WP isa (.block unpark) q fun z => z.rd = q.rd ∧ z.wr = q.wr ∧
       (∀ g, g ≠ .rax → g ≠ .r9 → g ≠ .r10 → g ≠ .r11 → z.gpr g = q.gpr g) ∧
       z.gpr .r9 = (q.xmm .xmm8).extractLsb' 0 64 ∧ z.gpr .r10 = (q.xmm .xmm9).extractLsb' 0 64 ∧
@@ -371,7 +371,7 @@ theorem unpark_ok (hp : Thash4Pre n stk σ) {q : State} (hw : q.wr = σ.wr) (h8 
   · exact ⟨rfl, rfl, fun g h₁ h₂ h₃ h₄ => by simp only [gpr_setReg, h₁, h₂, h₃, h₄, ↓reduceIte], rfl, rfl, rfl, rfl⟩
 
 /-- `permute4S` meets `PermOk`, with 8 bytes of stack. -/
-theorem permOk_S (hp : Thash4Pre n 8 σ) : PermOk permute4S σ 8 := by
+theorem permOk_S (hp : Thash4Pre shakeFam n 8 σ) : PermOk permute4S σ 8 := by
   intro u X _ hwr hsp h8 _ _ _ _ hl _
   unfold permute4S
   refine WP.seq (WP.mono (park_ok hp hwr h8) fun p ⟨rdp, wrp, mp, gp, x8, x9, x10, x11, x12, x13⟩ => ?_)
@@ -421,7 +421,7 @@ theorem permOk_S (hp : Thash4Pre n 8 σ) : PermOk permute4S σ 8 := by
 /-- The baseline `thash4 n` writes each output, changes only the outputs,
 `work` but its table and the 8 bytes below the stack pointer, and keeps the
 callee-saved registers. -/
-theorem correct (hp : Thash4Pre n 8 σ) (hn : n % 8 = 0) (hn' : n ≤ 136) :
+theorem correct (hp : Thash4Pre shakeFam n 8 σ) (hn : n % 8 = 0) (hn' : n ≤ 136) :
     WP isa (thash4 n) σ (fun s' => (∀ k < 4, bytesAt s'.mem (outAt σ k) n = Spec.Sha3.shake256 (msg σ k) n) ∧
       Frame (thash4Changes n 8 σ) σ.mem s'.mem ∧ ∀ r ∈ calleeSaved, s'.gpr r = σ.gpr r) :=
   correctWith hp hn hn' (zeroOk_S hp) (permOk_S hp) tailOk_nil

@@ -105,6 +105,7 @@ def SL.of (p : Params) (stack : Nat) (σ : State) : SL where
   sig := stackArg σ 0
   sigL := p.sigLen
   n := p.n
+  fam := p.family
 
 section
 variable {p : Params} {stack : Nat} {σ : State}
@@ -241,15 +242,16 @@ theorem preload_ok {p : Params} {stack : Nat} {σ s₁ : State} (hK : SG p stack
         by rw [u₄.mem, u₃.mem, u₂.mem, m₁], by rw [u₄.rd, u₃.rd, u₂.rd, r₁],
         by rw [u₄.wr, u₃.wr, u₂.wr, w₁]⟩
 
-theorem sign_wp {p : Params} (hp : VPar p) (hz : Wots4.Sz p) (hh : XmssTree.Hps p.hp) (T : Thash4Impl p.n)
-    {f : Impl.SlhDsa.X86_64.Shake.Fns} (ht : f.t4 = T.code) (F : ForsFn p (Impl.SlhDsa.X86_64.Shake.forsCode p f))
-    {stack : Nat} (hst : T.stack + 104 ≤ stack) (hFs : F.stack + 80 ≤ stack) (h62 : stack < 2 ^ 62) {σ : State}
-    (hK : SG p stack σ) :
-    WP isa (Impl.SlhDsa.X86_64.Shake.sign p f) σ fun s' => abiPreserved σ s' ∧ (sgK p stack).post σ s' := by
-  have h80 : 80 ≤ stack := by omega
+/-- `signWith body` for a frame's body that, from the frame's push, leaves
+`BodyPost`. -/
+theorem signWith_wp {p : Params} (hp : VPar p) {body : Prog isa} {stack : Nat} (h80 : 80 ≤ stack)
+    (h62 : stack < 2 ^ 62) {σ : State} (hK : SG p stack σ)
+    (hbody : (σ.gpr .r8).toNat < 256 → (SL.of p stack σ).Ok → ∀ u, Pushed (SL.of p stack σ) σ.gpr σ.mem u →
+      WP isa body u (BodyPost p (SL.of p stack σ) σ.gpr σ.mem u)) :
+    WP isa (Impl.SlhDsa.X86_64.Shake.signWith body) σ fun s' => abiPreserved σ s' ∧ (sgK p stack).post σ s' := by
   have hsp := hK.sp
   have htop := hK.top
-  unfold Impl.SlhDsa.X86_64.Shake.sign
+  unfold Impl.SlhDsa.X86_64.Shake.signWith
   refine WP.seq (WP.mono_mx (show (Code.block [.alu .cmp .r8 (.imm 256)] : Prog isa).allInstrs
       (fun i => !loadsMxcsr i) = true from rfl)
     (Fors.wp_cmpiC (s := σ) (Q := fun s₁ => s₁.gpr = σ.gpr ∧ s₁.mem = σ.mem ∧ s₁.rd = σ.rd ∧ s₁.wr = σ.wr ∧
@@ -281,8 +283,8 @@ theorem sign_wp {p : Params} (hp : VPar p) (hz : Wots4.Sz p) (hh : XmssTree.Hps 
     refine WP.frame (by decide) (by decide) (by decide) (by rw [hsp₄]; show 72 ≤ _; omega) ?_
     have eSP : σ.gpr .rsp - BitVec.ofNat 64 (8 * Impl.SlhDsa.X86_64.Shake.signRegs.length) = (SL.of p stack σ).SP := by
       rw [of_SP h80]; rfl
-    refine WP.mono (body_ok T ht F ⟨⟨hp, hz, hh, rfl, rfl⟩, by simp only [SL.of]; omega, by simp only [SL.of]; omega,
-      hL⟩ hpush) fun s₅ ⟨hsp₅, hwr₅, _, hcs₅, hax₅, hsig₅, hf₅, mx₅⟩ => ⟨?_, ?_, fun m u hm => ?_⟩
+    refine WP.mono (hbody hc hL _ hpush) fun s₅ ⟨hsp₅, hwr₅, _, hcs₅, hax₅, hsig₅, hf₅, mx₅⟩ =>
+      ⟨?_, ?_, fun m u hm => ?_⟩
     · rw [hsp₅, pushed_rsp, hsp₄, of_SP h80]; rfl
     · rw [hwr₅, pushed_wr, hw₄, hK.wr, hsp₄, eSP]; rfl
     rw [hsp₄, eSP] at hm
@@ -332,5 +334,15 @@ theorem sign_wp {p : Params} (hp : VPar p) (hz : Wots4.Sz p) (hh : XmssTree.Hps 
     simp only [sgOut]
     rw [fmt_none (by rw [hl]; omega), hm, h2]
     exact ⟨rfl, rfl⟩
+
+theorem sign_wp {p : Params} (hS : VerifyTop.S6 p) (hz : Wots4.Sz p) (hh : XmssTree.Hps p.hp)
+    (T : Thash4Impl p.family p.n)
+    {f : Impl.SlhDsa.X86_64.Shake.Fns} (ht : f.t4 = T.code) (F : ForsFn p (Impl.SlhDsa.X86_64.Shake.forsCode p f))
+    {stack : Nat} (hst : T.stack + 104 ≤ stack) (hFs : F.stack + 80 ≤ stack) (h62 : stack < 2 ^ 62) {σ : State}
+    (hK : SG p stack σ) :
+    WP isa (Impl.SlhDsa.X86_64.Shake.sign p f) σ fun s' => abiPreserved σ s' ∧ (sgK p stack).post σ s' :=
+  signWith_wp hS.par (by omega) h62 hK fun _ hL _ hpush =>
+    body_ok hS.shake T ht F ⟨⟨hS.par, hz, hh, rfl, rfl, rfl⟩, by simp only [SL.of]; omega,
+      by simp only [SL.of]; omega, hL⟩ hpush
 
 end VG.Proof.SlhDsa.X86_64.SignTop

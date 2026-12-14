@@ -74,10 +74,10 @@ theorem getD_nodeAdrs {a16 : List Byte} (ha : a16.length = 16) (ty kp z j i : Na
   · simp (disch := omega_using [hr]) only [↓ite_eq_left, ↓ite_eq_right]
   · simp (disch := omega_using [hr]) only [↓ite_eq_left, ↓ite_eq_right]
 
-/-- `H` for the SHAKE parameter sets: SHAKE256 of `PK.seed ‖ ADRS ‖ M`. -/
-theorem H_shake {p : Params} (hf : p.family = .shake) (pk : List Byte) (a : Adrs) (M : List Byte) :
-    H p pk a M = Spec.Sha3.shake256 (pk ++ a ++ M) p.n := by
-  simp only [H, hf, shakeAdrs]
+/-- `H`, as `thash4` of `p`'s family computes it from `PK.seed ‖ ADRS ‖ M`. -/
+theorem H_fam {p : Params} (hf : FamOk p) {pk : List Byte} {a : Adrs} (M : List Byte) (hpk : pk.length = p.n)
+    (ha : a.length = 32) : H p pk a M = (famOf p).th pk (pk ++ a ++ M) p.n :=
+  (hf.tw.H pk a M hpk ha).symm
 
 /-! ## The entry state -/
 
@@ -213,15 +213,16 @@ theorem bytesAt_congr {m m' : Mem} {a : Addr} {L : Nat} (h : ∀ i < L, m (a + B
   exact List.map_congr_left fun i hi => h i (List.mem_range.mp hi)
 
 /-- `thash4`'s precondition at the entry of the call after `thashArgs`, and its regions. -/
-theorem t4_entry (T : Thash4Impl p.n) (hn : p.n = 16 ∨ p.n = 24 ∨ p.n = 32) {stack : Nat}
+theorem t4_entry (T : Thash4Impl p.family p.n) (hn : p.n = 16 ∨ p.n = 24 ∨ p.n = 32) {stack : Nat}
     (hst : T.stack + 16 ≤ stack) (hs63 : stack < 2 ^ 63) {S : Addr} {t u : State}
     (hw : (⟨S, 2 ^ 16⟩ : Region) ∈ t.wr) (hS : S.toNat + 2 ^ 16 ≤ 2 ^ 64)
-    (hstk : (below (t.gpr .rsp) stack).Disjoint ⟨S, 2 ^ 16⟩) (hrc : RcTable t.mem S)
+    (hstk : (below (t.gpr .rsp) stack).Disjoint ⟨S, 2 ^ 16⟩) {pk : List Byte} (hrc : (famOf p).Tab pk t.mem S)
+    (hlo : (famOf p).LenOk p.n (3 * p.n + 32))
     (h1 : u.gpr .rdi = at' S Layout.oA) (h2 : u.gpr .rsi = BitVec.ofNat 64 Layout.strideA)
     (h3 : u.gpr .rdx = BitVec.ofNat 64 (3 * p.n + 32)) (h4 : u.gpr .rcx = at' S (Layout.oA + (p.n + 32)))
     (h5 : u.gpr .r8 = S) (hg : ∀ g, g ≠ .rdi → g ≠ .rsi → g ≠ .rdx → g ≠ .rcx → g ≠ .r8 → u.gpr g = t.gpr g)
     (hm : u.mem = t.mem) (hwr : u.wr = t.wr) :
-    (thash4Contract p.n T.stack).pre (u.callEntry.withRegions [] (callW S)) ∧
+    (thash4Contract (famOf p) p.n T.stack).pre (u.callEntry.withRegions [] (callW S)) ∧
       Covers ([] ++ callW S) (u.rd ++ u.wr) ∧ Covers (callW S) u.wr := by
   have hn32 : p.n ≤ 32 := by omega_using [hn]
   have hn8 : p.n % 8 = 0 := by omega_using [hn]
@@ -249,8 +250,8 @@ theorem t4_entry (T : Thash4Impl p.n) (hn : p.n = 16 ∨ p.n = 24 ∨ p.n = 32) 
   have h128 : (BitVec.ofNat 64 Layout.strideA).toNat = 128 := by rw [eS]; rfl
   have hlen : (BitVec.ofNat 64 (3 * p.n + 32)).toNat = 3 * p.n + 32 := by
     rw [BitVec.toNat_ofNat]; exact Nat.mod_eq_of_lt (by omega_using [hn32])
-  have hpre : (thash4Contract p.n T.stack).pre (u.callEntry.withRegions [] (callW S)) := by
-    refine ⟨rfl, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩
+  have hpre : (thash4Contract (famOf p) p.n T.stack).pre (u.callEntry.withRegions [] (callW S)) := by
+    refine ⟨rfl, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩
     · rw [State.withRegions_wr, hgpr _ (by decide), hgpr _ (by decide), hgpr _ (by decide), h1, h2, h5, h128]
       simp only [callW, eS]
     · rw [hgpr _ (by decide), hgpr _ (by decide), hgpr _ (by decide), h1, h2, h5, h128, scr0 S, ← scr0 S]
@@ -271,13 +272,10 @@ theorem t4_entry (T : Thash4Impl p.n) (hn : p.n = 16 ∨ p.n = 24 ∨ p.n = 32) 
     · rw [hgpr _ (by decide), hgpr _ (by decide), h4, h1, add_add]
     · rw [hgpr _ (by decide), h2, h128]; omega_using [hn32]
     · rw [State.withRegions_mem, hgpr _ (by decide), h5]
-      intro r hr k hk
-      rw [← hrc r hr k hk, ← hm]
-      refine hcm.readW (r := ⟨S + BitVec.ofNat 64 (1600 + 32 * r + 8 * k), 8⟩) (w := 64)
-        (Region.contains_self (S + BitVec.ofNat 64 (1600 + 32 * r + 8 * k)) 8) ?_ (by decide)
-      intro r' hr'
+      refine ⟨pk, (famOf p).tab_frame (by rw [hm]; exact hrc) hcm fun q _ h₂ r' hr' => ?_⟩
       simp only [List.mem_singleton] at hr'; subst hr'
-      exact (hstk8.sub_right (sub_scr S (by omega_using [hr, hk]))).symm
+      exact (hstk8.sub_right (sub_scr S (by omega_using [h₂]))).symm
+    · rw [hgpr _ (by decide), h3, hlen]; exact hlo
   have hw' : (⟨S, 2 ^ 16⟩ : Region) ∈ u.wr := by rw [hwr]; exact hw
   have hcov : Covers (callW S) u.wr := Covers.of_sub fun r hr => by
     simp only [callW, List.mem_cons, List.not_mem_nil, or_false] at hr
@@ -288,17 +286,18 @@ theorem t4_entry (T : Thash4Impl p.n) (hn : p.n = 16 ∨ p.n = 24 ∨ p.n = 32) 
 
 /-- A call of `T` on the lanes `A`, messages of `3n + 32` bytes, from a state
 whose `rbx` is `scratch` (`S`), with `stack` bytes below its stack pointer
-for the call. Each lane's output is SHAKE256 of its message; only the
+for the call. Each lane's output is the family's `th` of its message; only the
 outputs, `work` (but its table) and the stack change. -/
-theorem t4_ok (T : Thash4Impl p.n) (name : String) (hn : p.n = 16 ∨ p.n = 24 ∨ p.n = 32) {stack : Nat}
+theorem t4_ok (T : Thash4Impl p.family p.n) (name : String) (hn : p.n = 16 ∨ p.n = 24 ∨ p.n = 32) {stack : Nat}
     (hst : T.stack + 16 ≤ stack) (hs63 : stack < 2 ^ 63) {S : Addr} {t : State}
     (hbx : t.gpr .rbx = S) (hw : (⟨S, 2 ^ 16⟩ : Region) ∈ t.wr) (hS : S.toNat + 2 ^ 16 ≤ 2 ^ 64)
-    (hstk : (below (t.gpr .rsp) stack).Disjoint ⟨S, 2 ^ 16⟩) (hrc : RcTable t.mem S) :
+    (hstk : (below (t.gpr .rsp) stack).Disjoint ⟨S, 2 ^ 16⟩) {pk : List Byte} (hrc : (famOf p).Tab pk t.mem S)
+    (hlo : (famOf p).LenOk p.n (3 * p.n + 32)) :
     WP isa (Impl.SlhDsa.X86_64.thashCall ⟨p.n, p.len⟩ name T.code Layout.oA Layout.strideA (3 * p.n + 32)) t
       (fun t' => t'.rd = t.rd ∧ t'.wr = t.wr ∧ (∀ r ∈ calleeSaved, t'.gpr r = t.gpr r) ∧
         t'.mxcsr.extractLsb' 6 10 = t.mxcsr.extractLsb' 6 10 ∧
         (∀ k < 4, bytesAt t'.mem (at' S (Layout.laneA k + p.n + 32)) p.n =
-          Spec.Sha3.shake256 (bytesAt t.mem (at' S (Layout.laneA k)) (3 * p.n + 32)) p.n) ∧
+          (famOf p).th pk (bytesAt t.mem (at' S (Layout.laneA k)) (3 * p.n + 32)) p.n) ∧
         Frame ((List.range 4).map (fun k => (⟨at' S (Layout.laneA k + p.n + 32), p.n⟩ : Region)) ++
           [⟨S, 1600⟩, ⟨at' S 2368, 32⟩, below (t.gpr .rsp) stack]) t.mem t'.mem) := by
   have hn32 : p.n ≤ 32 := by omega_using [hn]
@@ -330,7 +329,7 @@ theorem t4_ok (T : Thash4Impl p.n) (name : String) (hn : p.n = 16 ∨ p.n = 24 �
   have h128 : (BitVec.ofNat 64 Layout.strideA).toNat = 128 := by rw [eS]; rfl
   have hlen : (BitVec.ofNat 64 (3 * p.n + 32)).toNat = 3 * p.n + 32 := by
     rw [BitVec.toNat_ofNat]; exact Nat.mod_eq_of_lt (by omega_using [hn32])
-  obtain ⟨hpre, hcovl, hcov⟩ := t4_entry T hn hst hs63 hw hS hstk hrc h1 h2 h3 h4 h5 hg hm hwr
+  obtain ⟨hpre, hcovl, hcov⟩ := t4_entry T hn hst hs63 hw hS hstk hrc hlo h1 h2 h3 h4 h5 hg hm hwr
   have hd : 8 * T.code.depth + 16 < 2 ^ 64 := by have := T.depth_le; omega_using [this]
   refine WP.call_mx T.verified.1 T.nosp hd hpre hcovl hcov
     fun s' hrd hwr' hcs hf _ ⟨s₂, hm₂, _, hpost⟩ hmx => ?_
@@ -343,7 +342,13 @@ theorem t4_ok (T : Thash4Impl p.n) (name : String) (hn : p.n = 16 ∨ p.n = 24 �
       simp only [calleeSaved, List.mem_cons, List.not_mem_nil, or_false] at hr'
       rcases hr' with rfl | rfl | rfl | rfl | rfl | rfl | rfl <;> decide
     rw [hcs r hr', hg r hne5.1 hne5.2.1 hne5.2.2.1 hne5.2.2.2.1 hne5.2.2.2.2]
-  · have e := hpost.1 k hk
+  · have hrcE : (famOf p).Tab pk (u.callEntry.withRegions [] (callW S)).mem
+        ((u.callEntry.withRegions [] (callW S)).gpr .r8) := by
+      rw [State.withRegions_mem, hgpr _ (by decide), h5]
+      exact (famOf p).tab_frame (by rw [hm]; exact hrc) hcm fun q _ h₂ r' hr' => by
+        simp only [List.mem_singleton] at hr'; subst hr'
+        exact (hstk8.sub_right (sub_scr S (by omega_using [h₂]))).symm
+    have e := hpost.1 pk hrcE k hk
     simp only [outAt, msg, State.withRegions_gpr, State.withRegions_mem, hne .rcx (by decide), hne .rsi (by decide),
       hne .rdi (by decide), hne .rdx (by decide), h1, h2, h3, h4, h128, hlen, hm₂] at e
     rw [add_add, show Layout.oA + (p.n + 32) + k * 128 = Layout.laneA k + p.n + 32 by

@@ -31,7 +31,7 @@ open VG VG.AArch64
 open VG.Spec.SlhDsa
 open VG.Spec.Sha3 (bytesAt)
 open VG.Proof.SlhDsa (layerTree forsAdrs)
-open VG.Proof.SlhDsa.X86_64.VerifyTop (VPar htFold)
+open VG.Proof.SlhDsa.X86_64.VerifyTop (VPar VParS htFold)
 open VG.Proof.SlhDsa.AArch64.Sign (mPrime)
 
 /-! ## The contract, as the proof uses it -/
@@ -116,7 +116,7 @@ theorem bytesAt_drop (m : Mem) (a : Addr) {k L : Nat} (h : k ≤ L) :
   rw [Nat.add_sub_cancel' h] at e
   rw [e, List.drop_left' (bytesAt_len _ _ _)]
 
-theorem verify_eq {p : Params} (hp : VPar p) {σ : State} (h4 : (σ.gpr .x4).toNat < 256)
+theorem verify_eq {p : Params} (hp : VParS p) {σ : State} (h4 : (σ.gpr .x4).toNat < 256)
     (hsl : (σ.gpr .x6).toNat = p.sigLen) :
     verify p (msgI σ) (sigI σ) (ctxI σ) (pkI p σ) = vOk p σ := by
   have hsg := hp.sigLen
@@ -124,7 +124,8 @@ theorem verify_eq {p : Params} (hp : VPar p) {σ : State} (h4 : (σ.gpr .x4).toN
   unfold verify
   rw [Sign.fmt_some (by rw [bytesAt_len]; omega)]
   dsimp only
-  rw [bytesAt_len, X86_64.VerifyTop.verifyInternal_eq hp _ _ _ (by rw [bytesAt_len, hsl])]
+  rw [bytesAt_len, X86_64.VerifyTop.verifyInternal_eq hp.toVPar _ _ _ (by rw [bytesAt_len, hsl])]
+  simp only [hMsg, hp.shake]
   dsimp only [sigI]
   rw [hsl, bytesAt_take _ _ (show p.n ≤ p.sigLen by omega), bytesAt_drop _ _ (show p.n ≤ p.sigLen by omega),
     bytesAt_take _ _ (show p.forsSigLen ≤ p.sigLen - p.n by omega),
@@ -154,7 +155,7 @@ theorem sub_ne_zero (a b : BitVec 64) : (a - b != 0) = decide (a ≠ b) := by
 
 /-- `verify` from `vgK`'s precondition: its postcondition and the calling
 convention, given the body's. -/
-theorem verify_wp {p : Params} (hp : VPar p) {f : Impl.SlhDsa.AArch64.Shake.Fns}
+theorem verify_wp {p : Params} (hp : VParS p) {f : Impl.SlhDsa.AArch64.Shake.Fns}
     {g : Impl.SlhDsa.AArch64.Verify.VFns}
     (hbody : ∀ σ s, VG p σ → (σ.gpr .x4).toNat < 256 → (σ.gpr .x6).toNat = p.sigLen →
       MlKem.AArch64.Only [.x9, .x10] σ s →

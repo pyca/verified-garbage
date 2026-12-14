@@ -34,16 +34,16 @@ def lanesOut (p : Params) (S : Addr) (o st : Nat) : List Region :=
 
 /-- A call of `thash4` on the lanes at `o` (those of `A` or `B`), messages of
 `len` bytes. -/
-theorem lanes_ok {p : Params} (T : Thash4Impl p.n) (name : String) (hn : p.n = 16 ∨ p.n = 24 ∨ p.n = 32)
+theorem lanes_ok {p : Params} (T : Thash4Impl p.family p.n) (name : String) (hn : p.n = 16 ∨ p.n = 24 ∨ p.n = 32)
     {stack : Nat} (hst : T.stack + 16 ≤ stack) (hs63 : stack < 2 ^ 63) {o st len : Nat}
     (hl : (o = Layout.oA ∧ st = Layout.strideA) ∨ (o = Layout.oB ∧ st = Layout.strideB))
     (hlp : 0 < len) (hlm : len % 8 = 0) (hll : len ≤ st)
     {S : Addr} {t : State} (hbx : t.gpr .rbx = S) (hw : (⟨S, 2 ^ 16⟩ : Region) ∈ t.wr)
     (hS : S.toNat + 2 ^ 16 ≤ 2 ^ 64) (hstk : (below (t.gpr .rsp) stack).Disjoint ⟨S, 2 ^ 16⟩)
-    (hrc : RcTable t.mem S) {Q : State → Prop}
+    {pk : List Byte} (hrc : (famOf p).Tab pk t.mem S) (hlk : (famOf p).LenOk p.n len) {Q : State → Prop}
     (k : ∀ t', t'.rd = t.rd → t'.wr = t.wr → (∀ r ∈ calleeSaved, t'.gpr r = t.gpr r) →
       (∀ j < 4, bytesAt t'.mem (at' S (o + st * j + p.n + 32)) p.n =
-        shake256 (bytesAt t.mem (at' S (o + st * j)) len) p.n) →
+        (famOf p).th pk (bytesAt t.mem (at' S (o + st * j)) len) p.n) →
       Frame (changes p S ++ [below (t.gpr .rsp) stack]) t.mem t'.mem →
       Frame (lanesOut p S o st ++ [⟨S, 1600⟩, ⟨at' S 2368, 32⟩, below (t.gpr .rsp) stack]) t.mem t'.mem → Q t') :
     WP isa (Impl.SlhDsa.X86_64.thashCall ⟨p.n, p.len⟩ name T.code o st len) t Q := by
@@ -89,7 +89,7 @@ theorem lanes_ok {p : Params} (T : Thash4Impl p.n) (name : String) (hn : p.n = 1
   refine thash4_call T name (L := at' S o) (W := S) hdi hsi hdx hcx h8 hlp hlm hll (by omega_using [hout])
     (by rw [toNat_at (by omega_using [hS, hoS])]; omega_using [hS, hoS]) (by simp only [workLen]; omega_using [hS])
     (Offset.disjoint_base S (by simp only [workLen]; omega_using [ho3]) (by omega_using [hoS]))
-    ((hstk.sub_left hb8).sub_right hLs) ((hstk.sub_left hb8).sub_right hWs) (by rw [hm]; exact hrc)
+    ((hstk.sub_left hb8).sub_right hLs) ((hstk.sub_left hb8).sub_right hWs) (by rw [hm]; exact hrc) hlk
     (Covers.of_sub fun r hr => by
       simp only [List.mem_cons, List.not_mem_nil, or_false] at hr
       rcases hr with rfl | rfl
@@ -223,25 +223,29 @@ theorem wfields_ok' {p : Params} (hn : p.n = 16 ∨ p.n = 24 ∨ p.n = 32)
   have h := wfields_ok (is := []) hn hidx hbx h12 hw fun s' a b c d e => WP.block_nil (k s' a b c d e)
   rwa [List.append_nil] at h
 
-theorem T_shake {p : Params} (hf : p.family = .shake) (pk : List Byte) (a : Adrs) (M : List Byte) :
-    T p pk a M = shake256 (pk ++ a ++ M) p.n := by
-  simp only [T, hf, shakeAdrs]
+theorem T_fam {p : Params} (hf : FamOk p) {pk : List Byte} {a : Adrs} (M : List Byte) (hpk : pk.length = p.n)
+    (ha : a.length = 32) : T p pk a M = (famOf p).th pk (pk ++ a ++ M) p.n :=
+  (hf.tw.T pk a M hpk ha).symm
 
-/-- What `xmssPk` changes: `chFrame`, and the lanes `B` but their `PK.seed`
-and `a16`. -/
+/-- What `xmssPk` changes: `chFrame`, the lanes `B` but their `PK.seed`
+and `a16`, the variables 4 to 7 of frame 1 and the table of the chains. -/
 def xFrame (p : Params) (S sp : Addr) (stack : Nat) : List Region :=
-  chFrame p S sp stack ++ (List.range 4).map (fun k => ⟨at' S (Layout.laneB k + p.n + 16), Layout.strideB - p.n - 16⟩)
+  chFrame p S sp stack ++ ((List.range 4).map (fun k => ⟨at' S (Layout.laneB k + p.n + 16), Layout.strideB - p.n - 16⟩) ++
+    [⟨at' S 2608, 32⟩, ⟨at' S 3040, 128⟩])
 
 theorem xFrame_sub (p : Params) (S sp : Addr) (stack : Nat) :
     ∀ r ∈ xFrame p S sp stack, ∃ r' ∈ changes p S ++ [below sp stack], Region.Sub r r' := by
   intro r hr
   rcases List.mem_append.mp hr with hr | hr
   · exact chFrame_sub p S sp stack r hr
-  · simp only [List.mem_map, List.mem_range] at hr
-    obtain ⟨c, hc, rfl⟩ := hr
-    exact ⟨_, List.mem_append_left _ (List.mem_append_left _ (List.mem_append_right _
-      (List.mem_flatMap.mpr ⟨c, List.mem_range.mpr hc, List.mem_cons_of_mem _ (List.mem_cons_self ..)⟩))),
-      fun _ h => h⟩
+  · simp only [List.mem_append, List.mem_map, List.mem_range, List.mem_cons, List.not_mem_nil, or_false] at hr
+    rcases hr with ⟨c, hc, rfl⟩ | rfl | rfl
+    · exact ⟨_, List.mem_append_left _ (List.mem_append_left _ (List.mem_append_right _
+        (List.mem_flatMap.mpr ⟨c, List.mem_range.mpr hc, List.mem_cons_of_mem _ (List.mem_cons_self ..)⟩))),
+        fun _ h => h⟩
+    all_goals exact ⟨_, List.mem_append_left _ (List.mem_append_left _ (List.mem_append_left _
+      (List.mem_cons_of_mem _ (List.mem_cons_of_mem _ (List.mem_cons_self ..))))),
+      Offset.sub S (by simp only [Layout.oVars]; omega) (by simp only [Layout.oVars]; omega)⟩
 
 theorem chFrame_xFrame (p : Params) (S sp : Addr) (stack : Nat) :
     ∀ r ∈ chFrame p S sp stack, ∃ r' ∈ xFrame p S sp stack, Region.Sub r r' :=
@@ -254,10 +258,12 @@ theorem xFrame_disj {p : Params} (hn : p.n ≤ 32) {S sp : Addr} {stack : Nat}
   intro r hr
   rcases List.mem_append.mp hr with hr | hr
   · exact chFrame_disj hn hstk (by omega) h₂ r hr
-  · simp only [List.mem_map, List.mem_range] at hr
-    obtain ⟨c, hc, rfl⟩ := hr
-    exact Offset.disjoint S (by simp only [Layout.laneB, Layout.oB, Layout.strideB]; omega) (by omega)
-      (by simp only [Layout.laneB, Layout.oB, Layout.strideB]; omega)
+  · simp only [List.mem_append, List.mem_map, List.mem_range, List.mem_cons, List.not_mem_nil, or_false] at hr
+    rcases hr with ⟨c, hc, rfl⟩ | rfl | rfl
+    · exact Offset.disjoint S (by simp only [Layout.laneB, Layout.oB, Layout.strideB]; omega) (by omega)
+        (by simp only [Layout.laneB, Layout.oB, Layout.strideB]; omega)
+    · exact Offset.disjoint S (by omega) (by omega) (by omega)
+    · exact Offset.disjoint S (by omega) (by omega) (by omega)
 
 /-- A region outside `scratch` and the stack is outside `xFrame`. -/
 theorem xFrame_disj' {p : Params} (hn : p.n ≤ 32) {S sp : Addr} {stack : Nat} {R : Region}
@@ -266,9 +272,11 @@ theorem xFrame_disj' {p : Params} (hn : p.n ≤ 32) {S sp : Addr} {stack : Nat} 
   intro r hr
   rcases List.mem_append.mp hr with hr | hr
   · exact chFrame_disj' hn h₁ h₂ r hr
-  · simp only [List.mem_map, List.mem_range] at hr
-    obtain ⟨c, hc, rfl⟩ := hr
-    exact h₁.sub_right (Offset.sub_base S (by simp only [Layout.laneB, Layout.oB, Layout.strideB]; omega))
+  · simp only [List.mem_append, List.mem_map, List.mem_range, List.mem_cons, List.not_mem_nil, or_false] at hr
+    rcases hr with ⟨c, hc, rfl⟩ | rfl | rfl
+    · exact h₁.sub_right (Offset.sub_base S (by simp only [Layout.laneB, Layout.oB, Layout.strideB]; omega))
+    · exact h₁.sub_right (Offset.sub_base S (by omega))
+    · exact h₁.sub_right (Offset.sub_base S (by omega))
 
 /-- The registers frame 1 saves are outside `xFrame`. -/
 theorem xFrame_save {p : Params} (hn : p.n ≤ 32) {S sp : Addr} {stack : Nat}
@@ -285,16 +293,18 @@ theorem xFrame_save {p : Params} (hn : p.n ≤ 32) {S sp : Addr} {stack : Nat}
     · exact Offset.disjoint S (by simp only [Layout.laneA, Layout.oA, Layout.strideA]; omega) (by omega)
         (by simp only [Layout.laneA, Layout.oA, Layout.strideA]; omega)
     · exact (hstk.sub_right (Offset.sub_base S (by omega))).symm
-  · simp only [List.mem_map, List.mem_range] at hr
-    obtain ⟨c, hc, rfl⟩ := hr
-    exact Offset.disjoint S (by simp only [Layout.laneB, Layout.oB, Layout.strideB]; omega) (by omega)
-      (by simp only [Layout.laneB, Layout.oB, Layout.strideB]; omega)
+  · simp only [List.mem_append, List.mem_map, List.mem_range, List.mem_cons, List.not_mem_nil, or_false] at hr
+    rcases hr with ⟨c, hc, rfl⟩ | rfl | rfl
+    · exact Offset.disjoint S (by simp only [Layout.laneB, Layout.oB, Layout.strideB]; omega) (by omega)
+        (by simp only [Layout.laneB, Layout.oB, Layout.strideB]; omega)
+    · exact Offset.disjoint S (by omega) (by omega) (by omega)
+    · exact Offset.disjoint S (by omega) (by omega) (by omega)
 
 /-- `wotsPk`: with the chains' ends in lane 0 of `B`'s message, the WOTS⁺
 public key of the key pair `idx` (`T_len` of the ends, at the address of
 type `WOTS_PK`) in lane 0 of `A`'s message. -/
-theorem wotsPk_ok {p : Params} {f : Impl.SlhDsa.X86_64.Shake.Fns} (T : Thash4Impl p.n) (ht : f.t4 = T.code)
-    (hn : p.n = 16 ∨ p.n = 24 ∨ p.n = 32) (hfam : p.family = .shake)
+theorem wotsPk_ok {p : Params} {f : Impl.SlhDsa.X86_64.Shake.Fns} (T : Thash4Impl p.family p.n) (ht : f.t4 = T.code)
+    (hn : p.n = 16 ∨ p.n = 24 ∨ p.n = 32) (hfam : FamOk p)
     (hlB : p.n + 32 + p.len * p.n ≤ Layout.strideB)
     {stack : Nat} (hst : T.stack + 16 ≤ stack) (hs63 : stack < 2 ^ 63)
     {s : State} {S : Addr} {idx : Nat} {pkSeed a16 : List Byte} (hidx : idx < 2 ^ 32)
@@ -320,7 +330,7 @@ theorem wotsPk_ok {p : Params} {f : Impl.SlhDsa.X86_64.Shake.Fns} (T : Thash4Imp
   have hsp₁ : s₁.gpr .rsp = s.gpr .rsp := g₁ _ (by decide)
   have F₁ : Frame (xFrame p S (s.gpr .rsp) stack) s.mem s₁.mem := f₁.sub fun r hr => by
     simp only [List.mem_singleton] at hr; subst hr
-    exact ⟨_, List.mem_append_right _ (List.mem_map.mpr ⟨0, List.mem_range.mpr (by decide), rfl⟩),
+    exact ⟨_, List.mem_append_right _ (List.mem_append_left _ (List.mem_map.mpr ⟨0, List.mem_range.mpr (by decide), rfl⟩)),
       Offset.sub S (by omega) (by rw [hsB]; omega)⟩
   have henv₁ := Env.of_frame hn32 henv (F₁.sub (xFrame_sub p S _ stack)) hstk
   have hw₁ : (⟨S, 2 ^ 16⟩ : Region) ∈ s₁.wr := by rw [w₁]; exact hw
@@ -329,7 +339,7 @@ theorem wotsPk_ok {p : Params} {f : Impl.SlhDsa.X86_64.Shake.Fns} (T : Thash4Imp
   refine WP.seq (lanes_ok (p := p) T f.t4name hn hst hs63 (o := Layout.oB) (st := Layout.strideB)
     (len := p.n + 32 + p.len * p.n) (Or.inr ⟨rfl, rfl⟩) (by omega_using []) (by
       rw [Nat.add_mod, Nat.add_mod p.n, hn8, Nat.mul_mod, hn8]; simp) hlB hb₁ hw₁ hS
-    (by rw [hsp₁]; exact hstk) henv₁.rc fun s₂ r₂ w₂ g₂ o₂ _ f₂ => ?_)
+    (by rw [hsp₁]; exact hstk) henv₁.rc hfam.lenT fun s₂ r₂ w₂ g₂ o₂ _ f₂ => ?_)
   have hb₂ : s₂.gpr .rbx = S := by rw [g₂ _ (by decide), hb₁]
   have hw₂ : (⟨S, 2 ^ 16⟩ : Region) ∈ s₂.wr := by rw [w₂]; exact hw₁
   -- the copy into lane 0 of `A`
@@ -356,8 +366,8 @@ theorem wotsPk_ok {p : Params} {f : Impl.SlhDsa.X86_64.Shake.Fns} (T : Thash4Imp
     rw [hcp]
     have o₀ := o₂ 0 (by decide)
     rw [show Layout.oB + Layout.strideB * 0 = Layout.laneB 0 from rfl] at o₀
-    rw [o₀, T_shake hfam]
-    refine congrArg (shake256 · p.n) ?_
+    rw [o₀, T_fam hfam _ henv.pk_length (adrsOf_length henv.a16_length _ _ _ _)]
+    refine congrArg ((famOf p).th pkSeed · p.n) ?_
     -- lane 0's message: `PK.seed`, `a16`, the fields, the ends
     have hends : bytesAt s₁.mem (at' S (Layout.laneB 0 + p.n + 32)) (p.len * p.n) =
         bytesAt s.mem (at' S (Layout.laneB 0 + p.n + 32)) (p.len * p.n) :=
@@ -377,7 +387,7 @@ theorem wotsPk_ok {p : Params} {f : Impl.SlhDsa.X86_64.Shake.Fns} (T : Thash4Imp
     · simp only [lanesOut, List.mem_append, List.mem_map, List.mem_range, List.mem_cons, List.not_mem_nil,
         or_false] at hr
       rcases hr with ⟨c, hc, rfl⟩ | rfl | rfl | rfl
-      · exact ⟨_, List.mem_append_right _ (List.mem_map.mpr ⟨c, List.mem_range.mpr hc, rfl⟩),
+      · exact ⟨_, List.mem_append_right _ (List.mem_append_left _ (List.mem_map.mpr ⟨c, List.mem_range.mpr hc, rfl⟩)),
           Offset.sub S (by simp only [Layout.laneB]; omega)
             (by simp only [Layout.laneB, Layout.oB, Layout.strideB]; omega)⟩
       · exact ⟨_, List.mem_append_left _ (List.mem_append_left _ (List.mem_append_left _ (List.mem_cons_self ..))),

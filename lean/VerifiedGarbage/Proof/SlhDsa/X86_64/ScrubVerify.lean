@@ -34,13 +34,13 @@ open VG.Impl.Scrub.X86_64 (VecLevel)
 open VG.Proof.SlhDsa.X86_64.KeyGen (fnsOf spSafe_of_nosp)
 
 /-- The names of `verify`'s own functions, for the parameter set named `set` and `T`. -/
-abbrev vfnsOf {n : Nat} (T : Thash4Impl n) (set : String) : Impl.SlhDsa.X86_64.Verify.VFns :=
+abbrev vfnsOf {φ : Spec.SlhDsa.Family} {n : Nat} (T : Thash4Impl φ n) (set : String) : Impl.SlhDsa.X86_64.Verify.VFns :=
   Impl.SlhDsa.X86_64.Verify.VFns.ofVariant set T.sfx
 
 theorem S6.of_shake {p : Params} (hp : KeyGen.Shake6 p) : S6 p := hp
 
 /-- `verify` never writes `rsp` but in its frame's push and pop. -/
-theorem verify_spSafe {p : Params} (hS : S6 p) (T : Thash4Impl p.n) {f : Impl.SlhDsa.X86_64.Shake.Fns}
+theorem verify_spSafe {p : Params} (hS : S6 p) (T : Thash4Impl p.family p.n) {f : Impl.SlhDsa.X86_64.Shake.Fns}
     (ht : f.t4 = T.code) (gv : Impl.SlhDsa.X86_64.Verify.VFns) :
     (Impl.SlhDsa.X86_64.Verify.verify p f gv).all (fun i => !isa.writesSp i) = true :=
   verify_codeAll _ (by rw [ht]; exact spSafe_of_nosp T.nosp) (verify_own_wsp hS)
@@ -51,7 +51,7 @@ theorem verifyOut (p : Params) (stack : Nat) :
     match vs, hlen with
     | [_, _, _, _, _, _, _, _], _ => exact h
 
-theorem verify_scrubbed_of {p : Params} (hp : S6 p) (T : Thash4Impl p.n) (module name set : String)
+theorem verify_scrubbed_of {p : Params} (hp : S6 p) (T : Thash4Impl p.family p.n) (module name set : String)
     {a : Prog isa} (ha : stubSide a VecLevel.sse.level (fun _ => 16) 112 [] = true)
     (hf : Fill T.level.level (fun _ => 16) a (Impl.SlhDsa.X86_64.Verify.verify p (fnsOf p T set) (vfnsOf T set))) :
     VerifiedScrubbed target (Impl.SlhDsa.X86_64.Fn.verify T.level p (fnsOf p T set) (vfnsOf T set))
@@ -66,7 +66,7 @@ theorem verify_scrubbed_of {p : Params} (hp : S6 p) (T : Thash4Impl p.n) (module
 /-- `vg_slhdsa_shake_*_verify` as emitted, over any implementation `T` of
 `thash4`, meets its contract in constant time and returns without secret
 residue. -/
-theorem verify_scrubbed {p : Params} (hp : S6 p) (T : Thash4Impl p.n) (module name set : String) :
+theorem verify_scrubbed {p : Params} (hp : S6 p) (T : Thash4Impl p.family p.n) (module name set : String) :
     VerifiedScrubbed target (Impl.SlhDsa.X86_64.Fn.verify T.level p (fnsOf p T set) (vfnsOf T set))
       ((verifyApi p module name).contract X86_64.abi 112) 32 := by
   have := T.side
@@ -82,38 +82,38 @@ theorem verify_scrubbed {p : Params} (hp : S6 p) (T : Thash4Impl p.n) (module na
   · exact verify_scrubbed_of (.inr (.inr (.inr (.inr (.inr rfl))))) T module name set (a := stubV256f)
       (by lit_decide) (by fill_calls)
 
-theorem verify_spSafeFn {p : Params} (hp : S6 p) (T : Thash4Impl p.n) (set : String) :
+theorem verify_spSafeFn {p : Params} (hp : S6 p) (T : Thash4Impl p.family p.n) (set : String) :
     (Impl.SlhDsa.X86_64.Fn.verify T.level p (fnsOf p T set) (vfnsOf T set)).all (fun i => !isa.writesSp i) = true :=
   scrubKs_spSafe (verify_spSafe hp T rfl _)
 
 /-! The parameter sets, as their registrations name them. -/
 
-theorem verify128s_scrubbed (T : Thash4Impl 16) :
+theorem verify128s_scrubbed (T : Thash4Impl .shake 16) :
     VerifiedScrubbed target (Impl.SlhDsa.X86_64.Fn.verify T.level shake_128s (fnsOf shake_128s T "128s") (vfnsOf T "128s"))
       (verifyShake_128sApi.contract X86_64.abi 112) 32 :=
   verify_scrubbed (.inl rfl) T _ _ "128s"
 
-theorem verify128s_spSafe (T : Thash4Impl 16) :
+theorem verify128s_spSafe (T : Thash4Impl .shake 16) :
     (Impl.SlhDsa.X86_64.Fn.verify T.level shake_128s (fnsOf shake_128s T "128s") (vfnsOf T "128s")).all
       (fun i => !isa.writesSp i) = true :=
   verify_spSafeFn (.inl rfl) T "128s"
 
-theorem verify128f_scrubbed (T : Thash4Impl 16) :
+theorem verify128f_scrubbed (T : Thash4Impl .shake 16) :
     VerifiedScrubbed target (Impl.SlhDsa.X86_64.Fn.verify T.level shake_128f (fnsOf shake_128f T "128f") (vfnsOf T "128f"))
       (verifyShake_128fApi.contract X86_64.abi 112) 32 :=
   verify_scrubbed (.inr (.inl rfl)) T _ _ "128f"
 
-theorem verify128f_spSafe (T : Thash4Impl 16) :
+theorem verify128f_spSafe (T : Thash4Impl .shake 16) :
     (Impl.SlhDsa.X86_64.Fn.verify T.level shake_128f (fnsOf shake_128f T "128f") (vfnsOf T "128f")).all
       (fun i => !isa.writesSp i) = true :=
   verify_spSafeFn (.inr (.inl rfl)) T "128f"
 
-theorem verify256s_scrubbed (T : Thash4Impl 32) :
+theorem verify256s_scrubbed (T : Thash4Impl .shake 32) :
     VerifiedScrubbed target (Impl.SlhDsa.X86_64.Fn.verify T.level shake_256s (fnsOf shake_256s T "256s") (vfnsOf T "256s"))
       (verifyShake_256sApi.contract X86_64.abi 112) 32 :=
   verify_scrubbed (.inr (.inr (.inr (.inr (.inl rfl))))) T _ _ "256s"
 
-theorem verify256s_spSafe (T : Thash4Impl 32) :
+theorem verify256s_spSafe (T : Thash4Impl .shake 32) :
     (Impl.SlhDsa.X86_64.Fn.verify T.level shake_256s (fnsOf shake_256s T "256s") (vfnsOf T "256s")).all
       (fun i => !isa.writesSp i) = true :=
   verify_spSafeFn (.inr (.inr (.inr (.inr (.inl rfl))))) T "256s"

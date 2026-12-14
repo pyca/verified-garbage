@@ -69,8 +69,8 @@ theorem out_nm : (levelOut ⟨p.n, p.len⟩).all (fun i => !loadsMxcsr i) = true
   simp only [levelOut, List.all_append, List.all_flatMap, mulN_nm, copyWords_nm]
   simp [loadsMxcsr]
 
-theorem group_ok (T : Thash4Impl p.n) (name : String) (hn : p.n = 16 ∨ p.n = 24 ∨ p.n = 32)
-    (hf : p.family = .shake) {stack : Nat} (hst : T.stack + 16 ≤ stack) (hs63 : stack < 2 ^ 63)
+theorem group_ok (T : Thash4Impl p.family p.n) (name : String) (hn : p.n = 16 ∨ p.n = 24 ∨ p.n = 32)
+    (hf : FamOk p) {stack : Nat} (hst : T.stack + 16 ≤ stack) (hs63 : stack < 2 ^ 63)
     {S : Addr} {no z j P : Nat} {V6 V7 V8 : BitVec 64} {pkSeed a16 : List Byte} {t : State}
     (hbx : t.gpr .rbx = S) (h12 : t.gpr .r12 = at' S no) (h14 : t.gpr .r14 = BitVec.ofNat 64 z)
     (hbp : t.gpr .rbp = BitVec.ofNat 64 j) (h15 : t.gpr .r15 = BitVec.ofNat 64 P) (hz : z < 14) (hj : j < 2 ^ 14)
@@ -91,18 +91,16 @@ theorem group_ok (T : Thash4Impl p.n) (name : String) (hn : p.n = 16 ∨ p.n = 2
     fun t₁ l mx₁ => ?_)
   -- the lanes changed only their fields and messages
   have lf₁ := l.frame
-  have hrc₁ : RcTable t₁.mem S := fun r hr k hk => by
-    rw [← hE.rc r hr k hk]
-    refine lf₁.readW (r := ⟨at' S (1600 + 32 * r + 8 * k), 8⟩) (Region.contains_self _ _) (fun R hR => ?_) (by decide)
+  have hrc₁ : (famOf p).Tab pkSeed t₁.mem S := (famOf p).tab_frame hE.rc lf₁ fun q _ h₂ R hR => by
     simp only [List.mem_map, List.mem_range] at hR
     obtain ⟨k', hk', rfl⟩ := hR
-    exact disj_scr S (.inl (by rw [hLA]; omega_using [hr, hk])) (by omega_using [hr, hk])
+    exact disj_scr S (.inl (by rw [hLA]; omega_using [h₂])) (by omega_using [h₂])
       (by rw [hLA]; omega_using [hk', hn32])
   have hbx₁ : t₁.gpr .rbx = S := by rw [l.gpr _ (by decide) (by decide) (by decide) (by decide) (by decide)
     (by decide) (by decide), hbx]
   have hsp₁ : t₁.gpr .rsp = t.gpr .rsp := l.gpr _ (by decide) (by decide) (by decide) (by decide) (by decide)
     (by decide) (by decide)
-  refine WP.seq (WP.mono (t4_ok T name hn hst hs63 hbx₁ (by rw [l.wr]; exact hw) hS (by rw [hsp₁]; exact hstk) hrc₁)
+  refine WP.seq (WP.mono (t4_ok T name hn hst hs63 hbx₁ (by rw [l.wr]; exact hw) hS (by rw [hsp₁]; exact hstk) hrc₁ hf.lenH)
     fun t₂ ⟨rd₂, wr₂, cs₂, mx₂, out₂, f₂⟩ => ?_)
   have g₂ : ∀ g ∈ [Reg.rbx, .rbp, .r12, .r13, .r14, .r15, .rsp], t₂.gpr g = t₁.gpr g := fun g hg =>
     cs₂ g (by
@@ -177,10 +175,8 @@ theorem group_ok (T : Thash4Impl p.n) (name : String) (hn : p.n = 16 ∨ p.n = 2
     fun k hk o l h => bytesAt_congr fun i hi =>
       hfr.bytes (R := ⟨at' S (Layout.laneB k + o), l⟩) (hd (.inr ⟨k, hk, .inr ⟨by omega, by omega⟩⟩)) (show l ≤ 2 ^ 64 by omega) hi
   have hE₃ : Env p t₃.mem S pkSeed a16 := by
-    refine ⟨fun r hr k hk => ?_, fun k hk => ?_, fun k hk => ?_, fun k hk => ?_, fun k hk => ?_⟩
-    · rw [← hE.rc r hr k hk]
-      exact hfr.readW (r := ⟨at' S (1600 + 32 * r + 8 * k), 8⟩) (Region.contains_self _ _)
-        (hd (.inl ⟨by omega, by omega⟩)) (by decide)
+    refine ⟨?_, fun k hk => ?_, fun k hk => ?_, fun k hk => ?_, fun k hk => ?_⟩
+    · exact (famOf p).tab_frame hE.rc hfr fun q h₁ h₂ => hd (.inl ⟨by omega, by omega⟩)
     · rw [← hE.seedA k hk, ← Nat.add_zero (Layout.laneA k), hA k hk 0 p.n (by omega)]
     · rw [← hE.seedB k hk, ← Nat.add_zero (Layout.laneB k), hB k hk 0 p.n (by omega)]
     · rw [← hE.adrsA k hk, hA k hk p.n 16 (by omega)]
@@ -194,7 +190,8 @@ theorem group_ok (T : Thash4Impl p.n) (name : String) (hn : p.n = 16 ∨ p.n = 2
   · have e₃ : bytesAt t₃.mem (at' S (no + (j + k) * p.n)) p.n = bytesAt t₂.mem (at' S (Layout.laneA k + p.n + 32)) p.n :=
       bytesAt_eq (by simp [bytesAt]) fun i hi => by
         rw [getD_bytesAt _ _ hi, at_add, at_add]; exact o.out k hk i hi
-    rw [e₃, out₂ k hk, lane_bytes hn hE ha l hk, H_shake hf, twice_mul]
+    rw [e₃, out₂ k hk, lane_bytes hn hE ha l hk, H_fam hf _ (by rw [← hE.seedA 0 (by decide)]; simp [bytesAt])
+      (length_nodeAdrs ha _ _ _ _), twice_mul]
 
 /-! ## The level loop -/
 
@@ -246,8 +243,8 @@ structure LevelPost (p : Params) (S : Addr) (stack : Nat) (pkSeed a16 : List Byt
   frame : Frame (lanesR p S ++ [⟨S, 1600⟩, ⟨at' S 2368, 32⟩, ⟨at' S no, (P + 3) * p.n⟩, below (t.gpr .rsp) stack])
     t.mem t'.mem
 
-theorem level_ok (T : Thash4Impl p.n) (name : String) (hn : p.n = 16 ∨ p.n = 24 ∨ p.n = 32)
-    (hf : p.family = .shake) {stack : Nat} (hst : T.stack + 16 ≤ stack) (hs63 : stack < 2 ^ 63)
+theorem level_ok (T : Thash4Impl p.family p.n) (name : String) (hn : p.n = 16 ∨ p.n = 24 ∨ p.n = 32)
+    (hf : FamOk p) {stack : Nat} (hst : T.stack + 16 ≤ stack) (hs63 : stack < 2 ^ 63)
     {S : Addr} {no z P : Nat} {V6 V7 V8 : BitVec 64} {pkSeed a16 : List Byte} {t : State}
     (hbx : t.gpr .rbx = S) (h12 : t.gpr .r12 = at' S no) (h14 : t.gpr .r14 = BitVec.ofNat 64 z)
     (hbp : t.gpr .rbp = BitVec.ofNat 64 0) (h15 : t.gpr .r15 = BitVec.ofNat 64 P) (hz : z < 14)

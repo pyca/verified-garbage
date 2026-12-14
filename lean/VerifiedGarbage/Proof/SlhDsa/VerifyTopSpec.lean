@@ -3,6 +3,7 @@ module
 -- separate module: the specification as verification's code computes it, which every target's proofs use
 
 public import VerifiedGarbage.Proof.SlhDsa.Internal
+public import VerifiedGarbage.Proof.SlhDsa.Tweak
 import VerifiedGarbage.Proof.Framework.Omega
 
 /-!
@@ -36,12 +37,13 @@ end VG.Proof.SlhDsa.X86_64.ForsCT
 namespace VG.Proof.SlhDsa.X86_64
 
 open VG VG.Spec.SlhDsa
+open VG.Proof.SlhDsa (Fam7)
 
-/-- The parameters `forsPk` is proved for: SHAKE, `n` of 16, 24 or 32 bytes,
-`1 ≤ a ≤ 14`, `1 ≤ k ≤ 35`. -/
+/-- The parameters `forsPk` is proved for: a family of tweakable hashes,
+`n` of 16, 24 or 32 bytes, `1 ≤ a ≤ 14`, `1 ≤ k ≤ 35`. -/
 structure FPar (p : Params) : Prop where
   n : p.n = 16 ∨ p.n = 24 ∨ p.n = 32
-  fam : p.family = .shake
+  fam : Fam7 p
   a1 : 1 ≤ p.a
   a : p.a ≤ 14
   k1 : 1 ≤ p.k
@@ -53,7 +55,7 @@ end VG.Proof.SlhDsa.X86_64
 namespace VG.Proof.SlhDsa.X86_64.VerifyTop
 
 open VG VG.Spec.SlhDsa
-open VG.Proof.SlhDsa (treeAdrs layerTree forsAdrs)
+open VG.Proof.SlhDsa (treeAdrs layerTree forsAdrs Fam7)
 
 /-- The six SHAKE parameter sets. -/
 def S6 (p : Params) : Prop :=
@@ -62,7 +64,7 @@ def S6 (p : Params) : Prop :=
 /-- What the proofs need of a parameter set. -/
 structure VPar (p : Params) : Prop where
   n : p.n = 16 ∨ p.n = 24 ∨ p.n = 32
-  fam : p.family = .shake
+  fam : Fam7 p
   w4 : p.lgw = 4
   p6 : ForsCT.P6 p
   fpar : FPar p
@@ -92,12 +94,37 @@ structure VPar (p : Params) : Prop where
   fpos : 0 < p.forsSigLen
   xpos : 0 < p.xmssSigLen
 
+/-- The parameter sets whose signing shares the code after the digest: the
+six SHAKE ones and SLH-DSA-SHA2-128s. -/
+def S7 (p : Params) : Prop :=
+  p = shake_128s ∨ p = shake_128f ∨ p = shake_192s ∨ p = shake_192f ∨ p = shake_256s ∨ p = shake_256f ∨
+    p = sha2_128s
+
+theorem S6.s7 {p : Params} (h : S6 p) : S7 p := by
+  rcases h with h | h | h | h | h | h
+  · exact .inl h
+  · exact .inr (.inl h)
+  · exact .inr (.inr (.inl h))
+  · exact .inr (.inr (.inr (.inl h)))
+  · exact .inr (.inr (.inr (.inr (.inl h))))
+  · exact .inr (.inr (.inr (.inr (.inr (.inl h)))))
+
+theorem S6.shake {p : Params} (h : S6 p) : p.family = .shake := by
+  rcases h with rfl | rfl | rfl | rfl | rfl | rfl <;> rfl
+
 theorem S6.par {p : Params} (h : S6 p) : VPar p := by
   rcases h with rfl | rfl | rfl | rfl | rfl | rfl <;>
-    exact ⟨by decide, rfl, rfl, by unfold ForsCT.P6; decide, ⟨by decide, rfl, by decide, by decide, by decide, by decide,
-      by decide⟩, by decide, by decide, by decide, by decide, by decide, by decide, by decide, by decide,
+    exact ⟨by decide, .inl rfl, rfl, by unfold ForsCT.P6; decide, ⟨by decide, .inl rfl, by decide,
+      by decide, by decide, by decide, by decide⟩, by decide, by decide, by decide, by decide, by decide, by decide, by decide, by decide,
       by decide, by decide, by decide, by decide, by decide, by decide, by decide, by decide, by decide,
       by decide, by decide, by decide, by decide, by decide, by decide, by decide, by decide⟩
+
+/-- `VPar` for a SHAKE parameter set, as the AArch64 proofs, whose
+`thash4` is SHAKE's, use it. -/
+structure VParS (p : Params) : Prop extends VPar p where
+  shake : p.family = .shake
+
+theorem S6.parS {p : Params} (h : S6 p) : VParS p := ⟨S6.par h, S6.shake h⟩
 
 /-! ## Addresses -/
 
@@ -228,11 +255,11 @@ theorem verifyInternal_eq {p : Params} (hp : VPar p) (M sig pk : List Byte) (hl 
     verifyInternal p M sig pk =
       let pkSeed := chunk pk p.n 0
       let pkRoot := chunk pk p.n 1
-      let digest := Spec.Sha3.shake256 (sig.take p.n ++ pkSeed ++ pkRoot ++ M) p.m
+      let digest := hMsg p (sig.take p.n) pkSeed pkRoot M
       let sd := splitDigest p digest
       ((htFold p (forsPkFromSig p ((sig.drop p.n).take p.forsSigLen) sd.1 pkSeed (forsAdrs (layerTree 0 sd.2.1) sd.2.2))
         (sig.drop (p.n + p.forsSigLen)) pkSeed sd.2.1 sd.2.2 p.d).1 == pkRoot) := by
-  simp only [verifyInternal, hl, ne_eq, not_true_eq_false, ite_false, hMsg, hp.fam]
+  simp only [verifyInternal, hl, ne_eq, not_true_eq_false, ite_false]
   rw [htVerify_eq p hp.d1]
   rfl
 

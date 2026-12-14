@@ -11,8 +11,7 @@ Untrusted: only verified code calls these functions
 (`Impl/SlhDsa/X86_64/`), so their contracts are the callers' proofs'
 business. Each function takes the working space `scratch` in `rdi` (`S`),
 64 KiB laid out as `Impl/SlhDsa/X86_64/Layout.lean` says, and the caller
-has set up in it what `Env` says: the table of the round constants of
-`thash4`, `SK.seed` (but for verification), and in every lane `PK.seed` and
+has set up in it what `Env` says: the table `thash4` needs, `SK.seed` (but for verification), and in every lane `PK.seed` and
 the layer and tree addresses `a16` of the tree. Each may change the parts of
 `scratch` that `changes` lists, and its output buffer, and keeps the rest,
 `Env` with it, as it was. Its calls take at most `stack` bytes below the
@@ -40,14 +39,23 @@ def scratchLen : Nat := 65536
 abbrev at' (S : Addr) (o : Nat) : Addr := S + BitVec.ofNat 64 o
 
 /-- What the caller has set up in `scratch` at `S`, in the memory `m`: the
-round constants, `SK.seed` (`skSeed`, for the functions that need it), and
+table `thash4` of `p`'s family needs for the key `PK.seed` (`pkSeed`),
+`SK.seed` (`skSeed`, for the functions that need it), and
 in each of the eight lanes `PK.seed` then the tree's 16 bytes `a16`. -/
 structure Env (m : Mem) (S : Addr) (pkSeed a16 : List Byte) : Prop where
-  rc : RcTable m S
+  rc : (famOf p).Tab pkSeed m S
   seedA : ∀ k < 4, bytesAt m (at' S (Layout.laneA k)) p.n = pkSeed
   seedB : ∀ k < 4, bytesAt m (at' S (Layout.laneB k)) p.n = pkSeed
   adrsA : ∀ k < 4, bytesAt m (at' S (Layout.laneA k + p.n)) 16 = a16
   adrsB : ∀ k < 4, bytesAt m (at' S (Layout.laneB k + p.n)) 16 = a16
+
+theorem Env.pk_length {m : Mem} {S : Addr} {pkSeed a16 : List Byte} (h : Env p m S pkSeed a16) :
+    pkSeed.length = p.n := by
+  rw [← h.seedA 0 (by decide)]; simp [bytesAt]
+
+theorem Env.a16_length {m : Mem} {S : Addr} {pkSeed a16 : List Byte} (h : Env p m S pkSeed a16) :
+    a16.length = 16 := by
+  rw [← h.adrsA 0 (by decide)]; simp [bytesAt]
 
 /-- `SK.seed` at its place. -/
 def SkAt (m : Mem) (S : Addr) (skSeed : List Byte) : Prop := bytesAt m (at' S Layout.oSkSeed) p.n = skSeed

@@ -37,7 +37,7 @@ theorem bytesAt_congr {m m' : Mem} {p : Addr} {c : Nat} (h : ∀ i < c, m' (p + 
   List.map_congr_left fun i hi => h i (List.mem_range.mp hi)
 
 /-- The precondition of `thash4` on entry to a call of it. -/
-theorem thash4_entry {n : Nat} (T : Thash4Impl n) {s : State} {L W : Addr} {str len : Nat}
+theorem thash4_entry {φ : Spec.SlhDsa.Family} {n : Nat} (T : Thash4Impl φ n) {s : State} {L W : Addr} {str len : Nat}
     (hdi : s.gpr .rdi = L) (hsi : (s.gpr .rsi).toNat = str) (hdx : (s.gpr .rdx).toNat = len)
     (hcx : s.gpr .rcx = L + BitVec.ofNat 64 (n + 32)) (h8 : s.gpr .r8 = W)
     (hpos : 0 < len) (hmod : len % 8 = 0) (hle : len ≤ str) (hout : n + 32 + n ≤ str)
@@ -45,8 +45,8 @@ theorem thash4_entry {n : Nat} (T : Thash4Impl n) {s : State} {L W : Addr} {str 
     (hLW : Region.Disjoint ⟨L, 4 * str⟩ ⟨W, workLen⟩)
     (hsL : (below (s.gpr .rsp) (T.stack + 8)).Disjoint ⟨L, 4 * str⟩)
     (hsW : (below (s.gpr .rsp) (T.stack + 8)).Disjoint ⟨W, workLen⟩)
-    (hrc : RcTable s.mem W) :
-    Thash4Pre n T.stack (s.callEntry.withRegions [] [⟨L, 4 * str⟩, ⟨W, workLen⟩]) := by
+    {pk : List Byte} (hrc : (Thash4Fam.of φ).Tab pk s.mem W) (hlen : (Thash4Fam.of φ).LenOk n len) :
+    Thash4Pre (Thash4Fam.of φ) n T.stack (s.callEntry.withRegions [] [⟨L, 4 * str⟩, ⟨W, workLen⟩]) := by
   have hst := T.stack_le
   have hne : ∀ r : Reg, r ≠ .rsp → s.callEntry.gpr r = s.gpr r := fun r h => State.callEntry_gpr _ h
   -- the return address, in the stack the call takes
@@ -64,7 +64,7 @@ theorem thash4_entry {n : Nat} (T : Thash4Impl n) {s : State} {L W : Addr} {str 
       (below (s.gpr .rsp) (T.stack + 8)).Disjoint R → (below (s.gpr .rsp) (T.stack + 8)).Disjoint R →
       ∀ r ∈ [below (s.gpr .rsp) 8], R.Disjoint r := fun _ hd r hr => by
     rw [List.mem_singleton] at hr; subst hr; exact (hd.sub_left hb8).symm
-  show Thash4Pre n T.stack _
+  show Thash4Pre (Thash4Fam.of φ) n T.stack _
   have g : ∀ r : Reg, r ≠ .rsp → (s.callEntry.withRegions [] [⟨L, 4 * str⟩, ⟨W, workLen⟩]).gpr r = s.gpr r :=
     fun r h => by rw [State.withRegions_gpr, hne r h]
   have gsp : (s.callEntry.withRegions [] [⟨L, 4 * str⟩, ⟨W, workLen⟩]).gpr .rsp = s.gpr .rsp - 8 := by
@@ -73,9 +73,7 @@ theorem thash4_entry {n : Nat} (T : Thash4Impl n) {s : State} {L W : Addr} {str 
   have rdi' := g .rdi (by decide); have rsi' := g .rsi (by decide); have rdx' := g .rdx (by decide)
   have rcx' := g .rcx (by decide); have r8' := g .r8 (by decide)
   rw [hdi] at rdi'; rw [h8] at r8'; rw [hcx] at rcx'
-  have hdisR : ∀ r < 24, ∀ k < 4, Region.Sub ⟨W + BitVec.ofNat 64 (1600 + 32 * r + 8 * k), 8⟩ ⟨W, workLen⟩ :=
-    fun r hr k hk => Offset.sub_base W (by simp only [workLen]; omega_using [hr, hk])
-  refine ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩
+  refine ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩
   · exact State.withRegions_rd _ _ _
   · rw [State.withRegions_wr, rdi', rsi', r8', hsi]
   · rw [rdi', rsi', r8', hsi]; exact hLW
@@ -91,14 +89,13 @@ theorem thash4_entry {n : Nat} (T : Thash4Impl n) {s : State} {L W : Addr} {str 
   · rw [rcx', rdi']
   · rw [rsi', hsi]; exact hout
   · rw [gm, r8']
-    intro r hr k hk
-    rw [← hrc r hr k hk]
-    exact hfE.readW (r := ⟨W + BitVec.ofNat 64 (1600 + 32 * r + 8 * k), 8⟩)
-      (by simp [Region.Contains]) (hdE (.inr (hsW.sub_right (hdisR r hr k hk))) (hsW.sub_right (hdisR r hr k hk)))
-      (by decide)
+    refine ⟨pk, (Thash4Fam.of φ).tab_frame hrc hfE fun q h₁ h₂ => ?_⟩
+    have hq : Region.Sub ⟨W + BitVec.ofNat 64 q, 1⟩ ⟨W, workLen⟩ := Offset.sub_base W (by simp only [workLen]; omega)
+    exact hdE (.inr (hsW.sub_right hq)) (hsW.sub_right hq)
+  · rw [rdx', hdx]; exact hlen
 
 /-- A call of `thash4`. -/
-theorem thash4_call {n : Nat} (T : Thash4Impl n) (name : String) {s : State} {L W : Addr} {str len : Nat}
+theorem thash4_call {φ : Spec.SlhDsa.Family} {n : Nat} (T : Thash4Impl φ n) (name : String) {s : State} {L W : Addr} {str len : Nat}
     (hdi : s.gpr .rdi = L) (hsi : (s.gpr .rsi).toNat = str) (hdx : (s.gpr .rdx).toNat = len)
     (hcx : s.gpr .rcx = L + BitVec.ofNat 64 (n + 32)) (h8 : s.gpr .r8 = W)
     (hpos : 0 < len) (hmod : len % 8 = 0) (hle : len ≤ str) (hout : n + 32 + n ≤ str)
@@ -106,11 +103,12 @@ theorem thash4_call {n : Nat} (T : Thash4Impl n) (name : String) {s : State} {L 
     (hLW : Region.Disjoint ⟨L, 4 * str⟩ ⟨W, workLen⟩)
     (hsL : (below (s.gpr .rsp) (T.stack + 8)).Disjoint ⟨L, 4 * str⟩)
     (hsW : (below (s.gpr .rsp) (T.stack + 8)).Disjoint ⟨W, workLen⟩)
-    (hrc : RcTable s.mem W) (hcov : Covers [⟨L, 4 * str⟩, ⟨W, workLen⟩] s.wr)
+    {pk : List Byte} (hrc : (Thash4Fam.of φ).Tab pk s.mem W) (hlen : (Thash4Fam.of φ).LenOk n len)
+    (hcov : Covers [⟨L, 4 * str⟩, ⟨W, workLen⟩] s.wr)
     {Q : State → Prop}
     (hQ : ∀ s', s'.rd = s.rd → s'.wr = s.wr → (∀ r ∈ calleeSaved, s'.gpr r = s.gpr r) →
       (∀ k < 4, bytesAt s'.mem (L + BitVec.ofNat 64 (n + 32) + BitVec.ofNat 64 (k * str)) n =
-        shake256 (bytesAt s.mem (L + BitVec.ofNat 64 (k * str)) len) n) →
+        (Thash4Fam.of φ).th pk (bytesAt s.mem (L + BitVec.ofNat 64 (k * str)) len) n) →
       Frame (t4Changes n T.stack L W (s.gpr .rsp) str) s.mem s'.mem → Q s') :
     WP isa (.call name T.code) s Q := by
   have hst := T.stack_le
@@ -130,9 +128,9 @@ theorem thash4_call {n : Nat} (T : Thash4Impl n) (name : String) {s : State} {L 
       (below (s.gpr .rsp) (T.stack + 8)).Disjoint R → (below (s.gpr .rsp) (T.stack + 8)).Disjoint R →
       ∀ r ∈ [below (s.gpr .rsp) 8], R.Disjoint r := fun _ hd r hr => by
     rw [List.mem_singleton] at hr; subst hr; exact (hd.sub_left hb8).symm
-  refine WP.call (k := thash4Contract n T.stack) T.verified.1 T.nosp (by have := T.depth_le; omega)
+  refine WP.call (k := thash4Contract (Thash4Fam.of φ) n T.stack) T.verified.1 T.nosp (by have := T.depth_le; omega)
     (rd := []) (wr := [⟨L, 4 * str⟩, ⟨W, workLen⟩]) ?_ ?_ hcov ?_
-  · exact thash4_entry T hdi hsi hdx hcx h8 hpos hmod hle hout hfitL hfitW hLW hsL hsW hrc
+  · exact thash4_entry T hdi hsi hdx hcx h8 hpos hmod hle hout hfitL hfitW hLW hsL hsW hrc hlen
   · intro a m h
     obtain ⟨r, hr, hc⟩ := hcov a m (by simpa using h)
     exact ⟨r, List.mem_append_right _ hr, hc⟩
@@ -142,8 +140,11 @@ theorem thash4_call {n : Nat} (T : Thash4Impl n) (name : String) {s : State} {L 
       hne _ (by decide : Reg.rcx ≠ .rsp), hne _ (by decide : Reg.r8 ≠ .rsp), outAt, msg, hdi, hsi, hdx, hcx, h8,
       thash4Changes, hm₂] at hpost hfr
     refine hQ s' hrd hwr hcs (fun k hk => ?_) ?_
-    · rw [hpost k hk]
-      refine congrArg (shake256 · n) (bytesAt_congr fun i hi => ?_)
+    · have hrcE : (Thash4Fam.of φ).Tab pk s.callEntry.mem W := (Thash4Fam.of φ).tab_frame hrc hfE fun q h₁ h₂ => by
+        have hq : Region.Sub ⟨W + BitVec.ofNat 64 q, 1⟩ ⟨W, workLen⟩ := Offset.sub_base W (by simp only [workLen]; omega)
+        exact hdE (.inr (hsW.sub_right hq)) (hsW.sub_right hq)
+      rw [hpost pk hrcE k hk]
+      refine congrArg ((Thash4Fam.of φ).th pk · n) (bytesAt_congr fun i hi => ?_)
       have hlane : Region.Sub ⟨L + BitVec.ofNat 64 (k * str), len⟩ ⟨L, 4 * str⟩ :=
         Offset.sub_base L (by
           have : k * str + str ≤ 4 * str := by rw [← Nat.succ_mul]; exact Nat.mul_le_mul_right _ hk

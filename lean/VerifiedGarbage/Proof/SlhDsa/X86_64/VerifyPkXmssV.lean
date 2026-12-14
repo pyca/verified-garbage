@@ -31,6 +31,7 @@ theorem xmssPk_all {p : Params} {f : Impl.SlhDsa.X86_64.Shake.Fns} (P : Instr �
     ∀ i ∈ instrs (Impl.SlhDsa.X86_64.Verify.xmssPk p f), P i = true := by
   intro i hi
   simp only [Impl.SlhDsa.X86_64.Verify.xmssPk, Impl.SlhDsa.X86_64.Verify.chainGroup,
+    Impl.SlhDsa.X86_64.Verify.chainRest,
     Impl.SlhDsa.X86_64.Verify.stepBody, Impl.SlhDsa.X86_64.Verify.wotsPk, Impl.SlhDsa.X86_64.Verify.pathBody,
     Impl.SlhDsa.X86_64.thashCall, instrs, List.mem_append, List.not_mem_nil, or_false] at hi hB
   by_cases h₀ : i ∈ instrs f.t4
@@ -54,13 +55,14 @@ theorem xmssPk_nm {p : Params} {f : Impl.SlhDsa.X86_64.Shake.Fns} (hT : f.t4.all
 theorem xmssPk_depth (p : Params) (f : Impl.SlhDsa.X86_64.Shake.Fns) :
     (Impl.SlhDsa.X86_64.Verify.xmssPk p f).depth = f.t4.depth + 1 := by
   simp [Impl.SlhDsa.X86_64.Verify.xmssPk, Impl.SlhDsa.X86_64.Verify.chainGroup,
+    Impl.SlhDsa.X86_64.Verify.chainRest, Impl.SlhDsa.X86_64.Verify.permTable, Impl.SlhDsa.X86_64.Verify.permDigit,
     Impl.SlhDsa.X86_64.Verify.stepBody, Impl.SlhDsa.X86_64.Verify.restoreLane, Impl.SlhDsa.X86_64.Verify.wotsPk,
     Impl.SlhDsa.X86_64.Verify.pathBody, Impl.SlhDsa.X86_64.thashCall, Code.depth]
 
 /-- `xmssPk`, from its precondition: an execution to its postcondition that
 keeps the calling convention. -/
-theorem xmssPk_correct {p : Params} {f : Impl.SlhDsa.X86_64.Shake.Fns} (T : Thash4Impl p.n) (ht : f.t4 = T.code)
-    (hn : p.n = 16 ∨ p.n = 24 ∨ p.n = 32) (hfam : p.family = .shake) (hw4 : p.lgw = 4)
+theorem xmssPk_correct {p : Params} {f : Impl.SlhDsa.X86_64.Shake.Fns} (T : Thash4Impl p.family p.n) (ht : f.t4 = T.code)
+    (hn : p.n = 16 ∨ p.n = 24 ∨ p.n = 32) (hfam : FamOk p) (hw4 : p.lgw = 4)
     (hhp : 0 < p.hp) (hhp' : p.hp ≤ 32) {stack : Nat} (hst : T.stack + 16 ≤ stack) (hs63 : stack < 2 ^ 63)
     (hmx : (Impl.SlhDsa.X86_64.Verify.xmssPk p f).allInstrs (fun i => !loadsMxcsr i) = true) :
     ∀ s, (xmssPkContract p stack).pre s → ∃ t s', Exec isa (Impl.SlhDsa.X86_64.Verify.xmssPk p f) s t s' ∧
@@ -92,7 +94,7 @@ def xsat (p : Params) : State where
   zf := none
   sf := none
   of := none
-  mem := lmem
+  mem := lmem p
   rd := [⟨lAU, p.xmssSigLen⟩]
   wr := [⟨lS, scratchLen⟩, ⟨lS, 0⟩]
 

@@ -64,13 +64,13 @@ theorem forsPk_depth (p : Params) (f : Impl.SlhDsa.X86_64.Shake.Fns) :
 
 /-- `forsPk`, from its precondition: an execution to its postcondition that
 keeps the calling convention. -/
-theorem forsPk_correct {p : Params} {f : Impl.SlhDsa.X86_64.Shake.Fns} (T : Thash4Impl p.n) (ht : f.t4 = T.code)
+theorem forsPk_correct {p : Params} {f : Impl.SlhDsa.X86_64.Shake.Fns} (T : Thash4Impl p.family p.n) (ht : f.t4 = T.code)
     (hp : FPar p) {stack : Nat} (hst : T.stack + 16 ≤ stack) (hs63 : stack < 2 ^ 63)
     (hmx : (Impl.SlhDsa.X86_64.Verify.forsPk p f).allInstrs (fun i => !loadsMxcsr i) = true) :
     ∀ s, (forsPkContract p stack).pre s → ∃ t s', Exec isa (Impl.SlhDsa.X86_64.Verify.forsPk p f) s t s' ∧
       abiPreserved s s' ∧ (forsPkContract p stack).post s s' := by
   intro s h
-  obtain ⟨t, s', he, hcs, hpost⟩ := forsPk_ok T ht hp.n hp.fam hp.a1 hp.a hp.k1 hp.k hp.md hst hs63 h
+  obtain ⟨t, s', he, hcs, hpost⟩ := forsPk_ok T ht hp.n (FamOk.of_fam7 hp.fam) hp.a1 hp.a hp.k1 hp.k hp.md hst hs63 h
   refine ⟨t, s', he, abiPreserved_of_exec hmx he ⟨hcs, ?_⟩, hpost⟩
   obtain ⟨R, ⟨pk, a, henv⟩, _⟩ := h
   have hn32 : p.n ≤ 32 := by omega_using [hp.n]
@@ -85,7 +85,7 @@ theorem forsPk_correct {p : Params} {f : Impl.SlhDsa.X86_64.Shake.Fns} (T : Thas
 
 /-- A call of `forsPk`, given its precondition at the call's entry (narrowed
 to the regions `rd` and `wr`). -/
-theorem forsPkcall_ok {p : Params} {f : Impl.SlhDsa.X86_64.Shake.Fns} (T : Thash4Impl p.n) (ht : f.t4 = T.code)
+theorem forsPkcall_ok {p : Params} {f : Impl.SlhDsa.X86_64.Shake.Fns} (T : Thash4Impl p.family p.n) (ht : f.t4 = T.code)
     (hp : FPar p) {stack : Nat} (hst : T.stack + 16 ≤ stack) (hs63 : stack < 2 ^ 63)
     (hmx : (Impl.SlhDsa.X86_64.Verify.forsPk p f).allInstrs (fun i => !loadsMxcsr i) = true)
     (hsp : NoSp (Impl.SlhDsa.X86_64.Verify.forsPk p f)) (name : String) {s : State}
@@ -115,7 +115,7 @@ def fsat (p : Params) : State where
   zf := none
   sf := none
   of := none
-  mem := lmem
+  mem := lmem p
   rd := [⟨lAU, p.forsSigLen⟩]
   wr := [⟨lS, scratchLen⟩, ⟨lS, 0⟩]
 

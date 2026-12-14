@@ -96,6 +96,7 @@ def vlay (p : Params) (st : Nat) (s : State) : VL where
   sig := s.gpr .r9
   sigL := (stackArg s 0).toNat
   n := p.n
+  fam := p.family
 
 theorem vlay_ret (p : Params) (st : Nat) (s : State) :
     (vlay p st s).B + BitVec.ofNat 64 (st + 80) = s.gpr .rsp := by
@@ -147,10 +148,9 @@ theorem verify_eq {p : Params} (hp : VPar p) {st : Nat} {s : State} (h8 : (s.gpr
     show 2 * p.n = 2 * p.n from rfl, KeyGen.chunk_bytesAt _ _ (show 0 < 2 by decide),
     KeyGen.chunk_bytesAt _ _ (show 1 < 2 by decide), toByte_one h8,
     show toByte 0 1 = [0] from rfl]
-  simp only [vOk, vDigest, hIn, sigHt, vlay, List.append_assoc, Nat.mul_zero, Nat.mul_one, List.cons_append,
-    List.nil_append]
+  simp only [Nat.mul_zero, Nat.mul_one, List.cons_append, List.nil_append, vOk, vlay, vDigest, vMp, sigHt]
   rw [show p.sigLen - (p.n + p.forsSigLen) = p.d * p.xmssSigLen by omega]
-  simp
+  simp only [BitVec.add_zero]
 
 /-! ## The frame's push -/
 
@@ -216,12 +216,13 @@ def VPost (p : Params) (s s' : State) : Prop :=
 
 theorem stackArgAddr_eq (s : State) (i : Nat) : stackArgAddr s i = s.gpr .rsp + BitVec.ofNat 64 (8 * (i + 1)) := rfl
 
-theorem verify_wp {p : Params} {f : Impl.SlhDsa.X86_64.Shake.Fns} (T4 : Thash4Impl p.n) (ht : f.t4 = T4.code)
-    (hp : VPar p) (hmx : (Impl.SlhDsa.X86_64.Verify.forsPk p f).allInstrs (fun i => !loadsMxcsr i) = true)
-    (hsp : NoSp (Impl.SlhDsa.X86_64.Verify.forsPk p f)) (gv : Impl.SlhDsa.X86_64.Verify.VFns) {st : Nat}
-    (hst : T4.stack + 16 ≤ st) (hst62 : st < 2 ^ 62) {s : State} (h : VPre p st s) :
-    WP isa (Impl.SlhDsa.X86_64.Verify.verify p f gv) s (VPost p s) := by
-  have hst16 : 16 ≤ st := by omega
+/-- `verifyWith body`, for a frame's body that leaves `slh_verify`'s result. -/
+theorem verifyWith_wp {p : Params} (hp : VPar p) {body : Prog isa} {st : Nat} (hst16 : 16 ≤ st)
+    (hst62 : st < 2 ^ 62) {s : State} (h : VPre p st s)
+    (hbody : (s.gpr .r8).toNat < 256 → (vlay p st s).Ok → (stackArg s 0).toNat = p.sigLen →
+      ∀ g u, Pushed (vlay p st s) g s.mem u →
+        WP isa body u (TailPost (vlay p st s) g s.mem (if vOk p (vlay p st s) s.mem then 1 else 0))) :
+    WP isa (Impl.SlhDsa.X86_64.Verify.verifyWith p body) s (VPost p s) := by
   have hsl := hp.sigLen
   have hin : ∀ {d : Nat}, 8 ≤ d → d + 8 ≤ 24 → InRegions (s.rd ++ s.wr) (s.gpr .rsp + BitVec.ofNat 64 d) 8 :=
     fun {d} hd8 hd =>
@@ -230,7 +231,7 @@ theorem verify_wp {p : Params} {f : Impl.SlhDsa.X86_64.Shake.Fns} (T4 : Thash4Im
         rw [stackArgAddr_eq, BitVec.add_assoc, BitVec.ofNat_add_ofNat]; congr 2; omega]
       exact Offset.contains_base _ (by omega) (by omega)⟩
   have hsl31 := hp.sigLt
-  unfold Impl.SlhDsa.X86_64.Verify.verify
+  unfold Impl.SlhDsa.X86_64.Verify.verifyWith
   refine WP.seq ?_
   refine wp_movm (a := s.gpr .rsp + BitVec.ofNat 64 8) (by rw [ea_stk]) (hin (by omega) (by omega)) fun s₁ u₁ => ?_
   refine wp_movm (a := s.gpr .rsp + BitVec.ofNat 64 16) (by rw [ea_stk, u₁.other _ (by decide)])
@@ -291,7 +292,7 @@ theorem verify_wp {p : Params} {f : Impl.SlhDsa.X86_64.Shake.Fns} (T4 : Thash4Im
   have hsp₅ : s₅.gpr .rsp = s.gpr .rsp := hmov.2.2.2.1 _ (by decide) (by decide) (by decide)
   refine WP.frame (by decide) (by decide) (by decide) (by
     rw [hsp₅]; have := h.sp; simp only [Impl.SlhDsa.X86_64.Verify.verifyRegs, List.length_cons, List.length_nil]; omega) ?_
-  refine WP.mono (body_ok T4 ht hp hmx hsp hst hL rfl hsg gv (pushed_ok hp h hst16 hmov)) fun s₆ tp => ?_
+  refine WP.mono (hbody h8 hL hsg _ _ (pushed_ok hp h hst16 hmov)) fun s₆ tp => ?_
   refine ⟨by rw [tp.rsp, pushed_rsp, hsp₅, vlay_sp s hst16]; rfl, ?_, fun m u fm => ?_⟩
   · rw [tp.wr, pushed_wr, hsp₅, hmov.2.2.2.2.2.2, h.wr]
     show [(⟨(vlay p st s).SP, 72⟩ : Region), _] = _
@@ -316,5 +317,12 @@ theorem verify_wp {p : Params} {f : Impl.SlhDsa.X86_64.Shake.Fns} (T4 : Thash4Im
         · exact Offset.base_disjoint_below _ (by have := h.sp; omega)) (by decide)]
   · show ((popped .r11 9 s₆).gpr .rax).setWidth 32 = _
     rw [popped_gpr _ _ _ (by decide) (by decide), tp.ret, verify_eq hp h8 hsg]
+
+theorem verify_wp {p : Params} (hfs : p.family = .shake) {f : Impl.SlhDsa.X86_64.Shake.Fns} (T4 : Thash4Impl p.family p.n) (ht : f.t4 = T4.code)
+    (hp : VPar p) (hmx : (Impl.SlhDsa.X86_64.Verify.forsPk p f).allInstrs (fun i => !loadsMxcsr i) = true)
+    (hsp : NoSp (Impl.SlhDsa.X86_64.Verify.forsPk p f)) (gv : Impl.SlhDsa.X86_64.Verify.VFns) {st : Nat}
+    (hst : T4.stack + 16 ≤ st) (hst62 : st < 2 ^ 62) {s : State} (h : VPre p st s) :
+    WP isa (Impl.SlhDsa.X86_64.Verify.verify p f gv) s (VPost p s) :=
+  verifyWith_wp hp (by omega) hst62 h fun _ hL hsg _ _ hu => body_ok hfs T4 ht hp hmx hsp hst hL rfl rfl hsg gv hu
 
 end VG.Proof.SlhDsa.X86_64.VerifyTop

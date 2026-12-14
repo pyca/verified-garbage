@@ -15,6 +15,7 @@ mod mlkem;
 mod mlkem1024;
 mod mlkem768;
 mod slhdsa;
+mod slhdsa_sha2_128s;
 mod slhdsa_shake_128f;
 mod slhdsa_shake_128s;
 mod slhdsa_shake_256s;

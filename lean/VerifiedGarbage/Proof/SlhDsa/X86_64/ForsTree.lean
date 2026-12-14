@@ -76,8 +76,8 @@ abbrev LI (p : Params) (stack : Nat) (S AU : Addr) (pkSeed a16 skSeed : List Byt
   ∃ J, J + 4 * m = 2 ^ s p.a ∧ 0 < m ∧ LS p stack S AU pkSeed a16 skSeed kp V4 U2 idx t₀ J u
 
 /-- A pass of the loop of leaves. -/
-theorem leaves_step {p : Params} (T : Thash4Impl p.n) (name : String) (hn : p.n = 16 ∨ p.n = 24 ∨ p.n = 32)
-    (hf : p.family = .shake) {stack : Nat} (hst : T.stack + 8 ≤ stack) (hs63 : stack < 2 ^ 63) {S AU : Addr}
+theorem leaves_step {p : Params} (T : Thash4Impl p.family p.n) (name : String) (hn : p.n = 16 ∨ p.n = 24 ∨ p.n = 32)
+    (hf : FamOk p) {stack : Nat} (hst : T.stack + 8 ≤ stack) (hs63 : stack < 2 ^ 63) {S AU : Addr}
     {KP : BitVec 64} {V4 U2 idx : Nat} {pkSeed a16 skSeed : List Byte} {t₀ : State}
     (hbx : t₀.gpr .rbx = S) (h12 : t₀.gpr .r12 = KP) (hKP : KP.toNat < 2 ^ 32)
     (h13 : t₀.gpr .r13 = BitVec.ofNat 64 idx) (hidx : idx < 2 ^ 32)
@@ -163,8 +163,8 @@ theorem leaves_step {p : Params} (T : Thash4Impl p.n) (name : String) (hn : p.n 
     exact ⟨by omega_using [this], J + 4, by omega_using [hJ, this], by omega_using [this], hL'⟩
 
 /-- The loop of leaves: `2^s` leaves, four at a time. -/
-theorem leaves_ok {p : Params} (T : Thash4Impl p.n) (name : String) (hn : p.n = 16 ∨ p.n = 24 ∨ p.n = 32)
-    (hf : p.family = .shake) {stack : Nat} (hst : T.stack + 8 ≤ stack) (hs63 : stack < 2 ^ 63) {S AU : Addr}
+theorem leaves_ok {p : Params} (T : Thash4Impl p.family p.n) (name : String) (hn : p.n = 16 ∨ p.n = 24 ∨ p.n = 32)
+    (hf : FamOk p) {stack : Nat} (hst : T.stack + 8 ≤ stack) (hs63 : stack < 2 ^ 63) {S AU : Addr}
     {KP : BitVec 64} {V4 U2 idx : Nat} {pkSeed a16 skSeed : List Byte} {t₀ : State}
     (hbx : t₀.gpr .rbx = S) (h12 : t₀.gpr .r12 = KP) (hKP : KP.toNat < 2 ^ 32)
     (h13 : t₀.gpr .r13 = BitVec.ofNat 64 idx) (hidx : idx < 2 ^ 32)
@@ -188,7 +188,7 @@ theorem frameCE (v : State) : Frame [below (v.gpr .rsp) 8] v.mem v.callEntry.mem
   exact (Frame.refl _ _).writeW (List.mem_singleton_self _) _ (below_call _ (by decide) (by decide))
 
 /-- The precondition of a call of `levels`, as `lcall_ok` makes it. -/
-theorem lcall_pre {p : Params} (T : Thash4Impl p.n) (hn : p.n = 16 ∨ p.n = 24 ∨ p.n = 32) {stack : Nat} (hst : T.stack + 24 ≤ stack) (hs63 : stack < 2 ^ 63)
+theorem lcall_pre {p : Params} (T : Thash4Impl p.family p.n) (hn : p.n = 16 ∨ p.n = 24 ∨ p.n = 32) {stack : Nat} (hst : T.stack + 24 ≤ stack) (hs63 : stack < 2 ^ 63)
     {S SG AU' : Addr} {L d h z₀ : Nat} {pkSeed a16 : List Byte} {v : State}
     (h1 : v.gpr .rdi = S) (h2 : v.gpr .rsi = at' S Layout.oN) (h3 : v.gpr .rdx = BitVec.ofNat 64 (2 ^ h))
     (h4 : v.gpr .rcx = BitVec.ofNat 64 z₀) (h5 : v.gpr .r8 = AU') (h6 : (v.gpr .r9).toNat < 2 ^ 32)
@@ -267,8 +267,8 @@ theorem lcall_pre {p : Params} (T : Thash4Impl p.n) (hn : p.n = 16 ∨ p.n = 24 
 /-- A call of `levels` on the `2^h` nodes at `oN` of height `z₀`, the
 authentication path at `AU'` (in the writable region `⟨SG, L⟩`), from `v`
 with `stack` bytes below its stack pointer. -/
-theorem lcall_ok {p : Params} (T : Thash4Impl p.n) (name ln : String) (hn : p.n = 16 ∨ p.n = 24 ∨ p.n = 32)
-    (hf : p.family = .shake) {stack : Nat} (hst : T.stack + 24 ≤ stack) (hs63 : stack < 2 ^ 63)
+theorem lcall_ok {p : Params} (T : Thash4Impl p.family p.n) (name ln : String) (hn : p.n = 16 ∨ p.n = 24 ∨ p.n = 32)
+    (hf : FamOk p) {stack : Nat} (hst : T.stack + 24 ≤ stack) (hs63 : stack < 2 ^ 63)
     {S SG AU' : Addr} {L d h z₀ : Nat} {pkSeed a16 : List Byte} {v : State}
     (h1 : v.gpr .rdi = S) (h2 : v.gpr .rsi = at' S Layout.oN) (h3 : v.gpr .rdx = BitVec.ofNat 64 (2 ^ h))
     (h4 : v.gpr .rcx = BitVec.ofNat 64 z₀) (h5 : v.gpr .r8 = AU') (h6 : (v.gpr .r9).toNat < 2 ^ 32)
@@ -632,8 +632,8 @@ theorem div_add_dvd {a b c : Nat} (h : c ∣ a) : (a + b) / c = a / c + b / c :=
   obtain ⟨d, rfl⟩ := h
   rw [Nat.mul_add_div hc, Nat.mul_div_cancel_left _ hc]
 
-theorem subHeights_ok {p : Params} (T : Thash4Impl p.n) (name ln : String) (hn : p.n = 16 ∨ p.n = 24 ∨ p.n = 32)
-    (hf : p.family = .shake) {stack : Nat} (hst : T.stack + 24 ≤ stack) (hs63 : stack < 2 ^ 63)
+theorem subHeights_ok {p : Params} (T : Thash4Impl p.family p.n) (name ln : String) (hn : p.n = 16 ∨ p.n = 24 ∨ p.n = 32)
+    (hf : FamOk p) {stack : Nat} (hst : T.stack + 24 ≤ stack) (hs63 : stack < 2 ^ 63)
     {S SG AU : Addr} {L dA U2 V4 idx : Nat} {pkSeed a16 skSeed : List Byte} {u : State}
     (hbx : u.gpr .rbx = S) (hKP : (u.gpr .r12).toNat < 2 ^ 32) (h13 : u.gpr .r13 = BitVec.ofNat 64 idx)
     (hidx : idx < 2 ^ 32) (hw : (⟨S, 2 ^ 16⟩ : Region) ∈ u.wr) (hwG : (⟨SG, L⟩ : Region) ∈ u.wr)

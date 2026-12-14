@@ -196,7 +196,9 @@ arch = "x86_64"
 # code (`none`), which every runner and SDE chip with AVX2 chooses against
 # no longer, once their AVX2 implementations without ADX are listed.
 # And SLH-DSA's baseline `thash4` (`none`) and its AVX2 one (`avx,avx2`),
-# which a runner with AVX512VL never chooses.
+# which a runner with AVX512VL never chooses, and SLH-DSA-SHA2's `thash4`
+# with SHA-256's baseline code (`none`), which a runner with the SHA
+# extensions never chooses.
 # No line is unrestricted: the `rust` job's x86-64 Linux entry runs every
 # test on a runner of the same pool, with the same detection (CPUID, which
 # needs no `std`). The pool's CPUs differ (with AVX-512 and AVX512_IFMA or
@@ -207,7 +209,7 @@ arch = "x86_64"
 chip = "native"
 arch = "x86_64"
 runs = """
-none | sm4_gcm scrypt p384 p521 slhdsa
+none | sm4_gcm scrypt p384 p521 slhdsa slhdsa_sha2
 aes,ssse3 | aes_gcm cmac aes_ccm aes_siv aes_ocb aes_ecb aes_cbc aes_ofb aes_cfb aes_cfb8 aes_ctr aes_xts zeroize scrypt cpu
 pclmulqdq,ssse3 | aes_gcm sm4_gcm cpu
 aes,pclmulqdq,ssse3 | aes_gcm aes_xts chacha20 cpu

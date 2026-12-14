@@ -237,7 +237,7 @@ theorem wotsSign_eq (M skSeed pkSeed a16 : List Byte) (idx : Nat) :
       (List.range p.len).flatMap fun i => wotsChainAt p skSeed pkSeed a16 idx i ((wotsDigits p M).getD i 0) := rfl
 
 /-- A group of four leaves, from the invariant after `j` groups. -/
-theorem leaf_step (hz : Wots4.Sz p) (T : Thash4Impl p.n) (t4name wn : String) {stack : Nat}
+theorem leaf_step (hz : Wots4.Sz p) (T : Thash4Impl p.family p.n) (t4name wn : String) {stack : Nat}
     (hst : T.stack + 24 ≤ stack) (hs63 : stack < 2 ^ 63) (hhp9 : p.hp ≤ 9)
     {σ : State} {S sig : Addr} {pk a sk M : List Byte}
     (hR : Regions stack σ S [] ⟨sig, p.xmssSigLen⟩) (hidx : (σ.gpr .rsi).toNat < 2 ^ 32)
@@ -434,7 +434,7 @@ def LI (p : Params) (stack : Nat) (σ : State) (S sig : Addr) (pk a sk M : List 
   ∃ j, m = 2 ^ (p.hp - 2) - j ∧ j < 2 ^ (p.hp - 2) ∧ LInv p stack σ S sig pk a sk M j s
 
 /-- A pass of the leaves' loop. -/
-theorem leaves_step (hz : Wots4.Sz p) (T : Thash4Impl p.n) (t4name wn : String) {stack : Nat}
+theorem leaves_step (hz : Wots4.Sz p) (T : Thash4Impl p.family p.n) (t4name wn : String) {stack : Nat}
     (hst : T.stack + 24 ≤ stack) (hs63 : stack < 2 ^ 63) (hhp : 2 ≤ p.hp) (hhp9 : p.hp ≤ 9)
     {σ : State} {S sig : Addr} {pk a sk M : List Byte}
     (hR : Regions stack σ S [] ⟨sig, p.xmssSigLen⟩) (hidx : (σ.gpr .rsi).toNat < 2 ^ 32) :
@@ -455,7 +455,7 @@ theorem leaves_step (hz : Wots4.Sz p) (T : Thash4Impl p.n) (t4name wn : String) 
     exact ⟨by omega, j + 1, by omega, by omega, hI'⟩
 
 /-- The leaves' loop: `2^h′ / 4` groups of four. -/
-theorem leaves_ok (hz : Wots4.Sz p) (T : Thash4Impl p.n) (t4name wn : String) {stack : Nat}
+theorem leaves_ok (hz : Wots4.Sz p) (T : Thash4Impl p.family p.n) (t4name wn : String) {stack : Nat}
     (hst : T.stack + 24 ≤ stack) (hs63 : stack < 2 ^ 63) (hhp : 2 ≤ p.hp) (hhp9 : p.hp ≤ 9)
     {σ : State} {S sig : Addr} {pk a sk M : List Byte}
     (hR : Regions stack σ S [] ⟨sig, p.xmssSigLen⟩) (hidx : (σ.gpr .rsi).toNat < 2 ^ 32)

@@ -1,0 +1,12 @@
+//! SLH-DSA-SHA2-128s (FIPS 205): the tests of `slhdsa.rs`.
+
+#![cfg(target_arch = "x86_64")]
+
+super::slhdsa::slhdsa_tests!(
+    "SLH-DSA-SHA2-128s",
+    slhdsa_sha2_128s,
+    SigningKey128s,
+    VerifyingKey128s,
+    16,
+    false
+);

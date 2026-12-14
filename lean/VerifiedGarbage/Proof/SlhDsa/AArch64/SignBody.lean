@@ -24,7 +24,7 @@ open VG.Spec.SlhDsa
 open VG.Spec.Sha3 (bytesAt)
 open VG.Impl.SlhDsa.AArch64 (Layout)
 open VG.Proof.SlhDsa (layerTree treeAdrs forsAdrs)
-open VG.Proof.SlhDsa.X86_64.VerifyTop (VPar)
+open VG.Proof.SlhDsa.X86_64.VerifyTop (VPar VParS)
 open VG.Proof.MlKem.AArch64 (Only Keep wp_nil wp_addImm wp_movz)
 
 /-- The digest's indices. -/
@@ -86,11 +86,11 @@ theorem lane_disj {p : Params} {σ : State} (hK : SG p σ) {r : Region}
   exact (hK.sig_scr.sub_left (Offset.sub_base _ hl)).sub_right
     (Offset.sub_base _ (by simp only [Layout.oN, scratchLen] at h2 ⊢; omega))
 
-theorem fblock_ok {p : Params} (hp : VPar p) {σ t : State} (hK : SG p σ) (hc : Ctx p σ t) (hr : HRegs σ t)
+theorem fblock_ok {p : Params} (hp : VParS p) {σ t : State} (hK : SG p σ) (hc : Ctx p σ t) (hr : HRegs σ t)
     (hR : bytesAt t.mem (σ.gpr .x6) p.n = Rv p σ)
     (hD : bytesAt t.mem (at' (σ.gpr .x7) Layout.oDigest) p.m = Dv p σ) :
     WP isa (.block (fblock p)) t (FPre p σ) := by
-  have hz : Sz p := ⟨hp.n, hp.len, hp.w4, hp.fam⟩
+  have hz : Sz p := ⟨hp.n, hp.len, hp.w4, hp.shake⟩
   have hn := hz.n32
   have hw : (⟨σ.gpr .x7, scratchLen⟩ : Region) ∈ t.wr := by rw [hc.wr, hK.wr]; simp
   have hsig : p.n ≤ p.sigLen := by simp only [Params.sigLen]; exact Nat.le_mul_of_pos_left _ (by omega)
@@ -181,15 +181,15 @@ structure FP (p : Params) (σ s' : State) : Prop where
   sig : bytesAt s'.mem (σ.gpr .x6) (p.n + p.forsSigLen) = Rv p σ ++ sigFv p σ
   env : ∃ a16, Env p s'.mem (σ.gpr .x7) (chunk (skB p σ) p.n 2) a16
 
-theorem Tv_lt {p : Params} (hp : VPar p) (σ : State) : Tv p σ < 2 ^ 64 := by
+theorem Tv_lt {p : Params} (hp : VParS p) (σ : State) : Tv p σ < 2 ^ 64 := by
   have := hp.tb; have := hp.tb'; simp only [Tv, splitDigest]
   exact Nat.lt_of_lt_of_le (Nat.mod_lt _ (Nat.two_pow_pos _)) (Nat.pow_le_pow_right (by decide) (by omega))
 
-theorem Iv_lt {p : Params} (hp : VPar p) (σ : State) : Iv p σ < 2 ^ p.hp := by
+theorem Iv_lt {p : Params} (hp : VParS p) (σ : State) : Iv p σ < 2 ^ p.hp := by
   simp only [Iv, splitDigest, hp.hd]; exact Nat.mod_lt _ (Nat.two_pow_pos _)
 
 /-- The call of FORS. -/
-theorem fors_ok {p : Params} (hp : VPar p) (hP : LP p) {f : Impl.SlhDsa.AArch64.Shake.Fns}
+theorem fors_ok {p : Params} (hp : VParS p) (hP : LP p) {f : Impl.SlhDsa.AArch64.Shake.Fns}
     (hf : Verified AArch64.target (Impl.SlhDsa.AArch64.Shake.forsCode p f) (forsContract p))
     (hfn : (Impl.SlhDsa.AArch64.Shake.forsCode p f).aarch64Depth ≤ 2)
     {σ u : State} (hK : SG p σ) (hu : FPre p σ u) :
@@ -238,7 +238,7 @@ theorem init_wp {p : Params} (hP : LP p) {σ t : State} (hK : SG p σ) (ht : FP 
     by obtain ⟨a, he⟩ := ht.env; exact ⟨a, by rw [o.mem]; exact he⟩⟩
 
 /-- The body of `sign`, for any `forsSign` and `xmssTree` verified against their contracts. -/
-theorem body_ok {p : Params} (hp : VPar p) (hP : LP p) {f : Impl.SlhDsa.AArch64.Shake.Fns}
+theorem body_ok {p : Params} (hp : VParS p) (hP : LP p) {f : Impl.SlhDsa.AArch64.Shake.Fns}
     (v : Proof.Sha3.AArch64.Permutation) (hv : f.keccak = v.callee)
     (hx : Verified AArch64.target (Impl.SlhDsa.AArch64.Shake.xmssCode p f) (xmssContract p))
     (hxn : (Impl.SlhDsa.AArch64.Shake.xmssCode p f).aarch64Depth ≤ 2)
@@ -256,6 +256,7 @@ theorem body_ok {p : Params} (hp : VPar p) (hP : LP p) {f : Impl.SlhDsa.AArch64.
   refine WP.seq (WP.mono (init_wp hP hK hs') fun w hw => ?_)
   refine WP.seq (WP.mono (loop_ok hP hx hxn hp.d1 hK (Tv_lt hp σ) (Iv_lt hp σ) hw) fun t₄ h₄ => ?_)
   refine WP.mono (epi_ok hK h₄.ctx) fun w ⟨habi, hret, hm⟩ => ⟨habi, hret, ?_⟩
-  rw [hm, hP.sigLen, h₄.sig, X86_64.SignTop.signInternal_eq hp]
+  rw [hm, hP.sigLen, h₄.sig, X86_64.SignTop.signInternal_eq hp.toVPar]
+  simp only [prfMsg, hMsg, hp.shake]
 
 end VG.Proof.SlhDsa.AArch64.Sign

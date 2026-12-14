@@ -281,9 +281,8 @@ theorem env_frame (hn32 : p.n ≤ 32) {m m' : Mem} {S : Addr} {pk a : List Byte}
   have hB : ∀ k < 4, ∀ o l, o + l ≤ p.n + 16 →
       bytesAt m' (at' S (Layout.laneB k + o)) l = bytesAt m (at' S (Layout.laneB k + o)) l :=
     fun k hk o l h => bytesAt_frame hf (hd (.inr ⟨by rw [hLB]; omega, by rw [hLB]; omega⟩)) (by omega)
-  refine ⟨fun r hr k hk => ?_, fun k hk => ?_, fun k hk => ?_, fun k hk => ?_, fun k hk => ?_⟩
-  · rw [← he.rc r hr k hk]
-    exact Thash4Avx.readW_frame hf (hd (.inl ⟨by omega, by omega⟩))
+  refine ⟨(famOf p).tab_words he.rc fun r hr k hk => ?_, fun k hk => ?_, fun k hk => ?_, fun k hk => ?_, fun k hk => ?_⟩
+  · exact Thash4Avx.readW_frame hf (hd (.inl ⟨by omega, by omega⟩))
   · rw [← he.seedA k hk, ← Nat.add_zero (Layout.laneA k), hA k hk 0 p.n (by omega)]
   · rw [← he.seedB k hk, ← Nat.add_zero (Layout.laneB k), hB k hk 0 p.n (by omega)]
   · rw [← he.adrsA k hk, hA k hk p.n 16 (by omega)]
@@ -333,7 +332,7 @@ structure HPost (p : Params) (stack : Nat) (σ : State) (S sig : Addr) (pk a sk 
   frame : Frame (changes p S ++ [⟨sig, p.xmssSigLen⟩, below (σ.gpr .rsp) stack]) σ.mem w.mem
 
 /-- The heights: the call of `levels` on the leaves. -/
-theorem heights_ok (hz : Wots4.Sz p) (T : Thash4Impl p.n) (t4name ln : String) {stack : Nat}
+theorem heights_ok (hz : Wots4.Sz p) (T : Thash4Impl p.family p.n) (t4name ln : String) {stack : Nat}
     (hst : T.stack + 24 ≤ stack) (hs63 : stack < 2 ^ 63) (hhp : 2 ≤ p.hp) (hhp9 : p.hp ≤ 9)
     {σ : State} {S sig : Addr} {pk a sk M : List Byte}
     (hR : Regions stack σ S [] ⟨sig, p.xmssSigLen⟩) (hidx : (σ.gpr .rsi).toNat < 2 ^ 32)
@@ -378,7 +377,7 @@ theorem heights_ok (hz : Wots4.Sz p) (T : Thash4Impl p.n) (t4name ln : String) {
   obtain ⟨hpre, hc, hw⟩ := levels_pre hz.nv (by omega) hhp9 (stk := T.stack + 16) (by omega) hs63 hR hAU
     (by rw [hSL]) hv.rdi hv.rsi hv.rdx hv.rcx hv.r8 (by rw [hv.r9, hI.r12]; exact hidx) hsp
     (by rw [hv.wr, hI.wr]) hvenv fun i h₁ h₂ => by rw [hv.vars i h₁ h₂]; split <;> decide
-  refine Levels.levelscall_ok T t4name ln hz.nv hz.shake (Nat.le_refl _) (by omega) hpre hc hw
+  refine Levels.levelscall_ok T t4name ln hz.nv hz.fam (Nat.le_refl _) (by omega) hpre hc hw
     fun s' h₁ h₂ h₃ h₄ ⟨s₂, hm₂, _, hpost⟩ h₆ => ?_
   generalize hE : v.callEntry.withRegions [] [⟨S, scratchLen⟩, ⟨AU, p.hp * p.n⟩] = E at hpost
   have hEg : ∀ r, r ≠ .rsp → E.gpr r = v.gpr r := fun r h => by
@@ -529,7 +528,7 @@ theorem tail_nm (n : Nat) :
   simp only [Code.allInstrs_eq, instrs, List.all_append, Levels.copyWords_nm, Bool.true_and]; rfl
 
 /-- `xmssTree`, from its precondition: its postcondition and the calling convention. -/
-theorem xmss_wp (hz : Wots4.Sz p) (T : Thash4Impl p.n) (t4name wn ln : String) {stack : Nat}
+theorem xmss_wp (hz : Wots4.Sz p) (T : Thash4Impl p.family p.n) (t4name wn ln : String) {stack : Nat}
     (hst : T.stack + 24 ≤ stack) (hs63 : stack < 2 ^ 63) (hhp : 2 ≤ p.hp) (hhp9 : p.hp ≤ 9) {s : State}
     (hpre : (xmssContract p stack).pre s) :
     WP isa (Impl.SlhDsa.X86_64.Xmss.xmssTree (Wots4.L p) p.hp t4name wn ln T.code) s fun s' =>
@@ -605,7 +604,7 @@ theorem xmss_wp (hz : Wots4.Sz p) (T : Thash4Impl p.n) (t4name wn ln : String) {
     exact hw.xsig hi
 
 /-- The first part of `Verified`. -/
-theorem xmss_correct (hz : Wots4.Sz p) (T : Thash4Impl p.n) (t4name wn ln : String) {stack : Nat}
+theorem xmss_correct (hz : Wots4.Sz p) (T : Thash4Impl p.family p.n) (t4name wn ln : String) {stack : Nat}
     (hst : T.stack + 24 ≤ stack) (hs63 : stack < 2 ^ 63) (hhp : 2 ≤ p.hp) (hhp9 : p.hp ≤ 9) :
     ∀ s, (xmssContract p stack).pre s → ∃ t s',
       Exec isa (Impl.SlhDsa.X86_64.Xmss.xmssTree (Wots4.L p) p.hp t4name wn ln T.code) s t s' ∧

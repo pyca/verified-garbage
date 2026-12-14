@@ -137,26 +137,27 @@ theorem wpLoop {body : Prog isa} {c : Cond} {I : Nat → State → Prop} {Q : St
 variable {p : Params}
 
 /-- What a call of `thash4` on the lanes `A` needs. -/
-structure T4Ok (S : Addr) (stack : Nat) (t : State) : Prop where
+structure T4Ok (p : Params) (S : Addr) (stack : Nat) (t : State) : Prop where
   bx : t.gpr .rbx = S
   wr : (⟨S, 2 ^ 16⟩ : Region) ∈ t.wr
   fit : S.toNat + 2 ^ 16 ≤ 2 ^ 64
   stk : (below (t.gpr .rsp) stack).Disjoint ⟨S, 2 ^ 16⟩
-  rc : RcTable t.mem S
+  rc : ∃ pk, (famOf p).Tab pk t.mem S
 
-theorem t4_ct (T : Thash4Impl p.n) (hn : p.n = 16 ∨ p.n = 24 ∨ p.n = 32) (name : String) {stack : Nat}
+theorem t4_ct (T : Thash4Impl p.family p.n) (hn : p.n = 16 ∨ p.n = 24 ∨ p.n = 32)
+    (hlo : (famOf p).LenOk p.n (3 * p.n + 32)) (name : String) {stack : Nat}
     (hst : T.stack + 16 ≤ stack) (hs63 : stack < 2 ^ 63) {S : Addr} {sp : Addr} {A₁ A₂ : State → Prop}
-    (h₁ : ∀ a, A₁ a → T4Ok S stack a ∧ a.gpr .rsp = sp) (h₂ : ∀ b, A₂ b → T4Ok S stack b ∧ b.gpr .rsp = sp) :
+    (h₁ : ∀ a, A₁ a → T4Ok p S stack a ∧ a.gpr .rsp = sp) (h₂ : ∀ b, A₂ b → T4Ok p S stack b ∧ b.gpr .rsp = sp) :
     RelCT isa (fun a b => A₁ a ∧ A₂ b)
       (Impl.SlhDsa.X86_64.thashCall ⟨p.n, p.len⟩ name T.code Layout.oA Layout.strideA (3 * p.n + 32))
       fun _ _ => True := by
   have hn32 : p.n ≤ 32 := by omega_using [hn]
-  let F : State → Prop := fun u => ∃ t, T4Ok S stack t ∧ t.gpr .rsp = sp ∧ u.gpr .rdi = at' S Layout.oA ∧
+  let F : State → Prop := fun u => ∃ t, T4Ok p S stack t ∧ t.gpr .rsp = sp ∧ u.gpr .rdi = at' S Layout.oA ∧
     u.gpr .rsi = BitVec.ofNat 64 Layout.strideA ∧ u.gpr .rdx = BitVec.ofNat 64 (3 * p.n + 32) ∧
     u.gpr .rcx = at' S (Layout.oA + (p.n + 32)) ∧ u.gpr .r8 = S ∧
     (∀ g, g ≠ .rdi → g ≠ .rsi → g ≠ .rdx → g ≠ .rcx → g ≠ .r8 → u.gpr g = t.gpr g) ∧
     u.mem = t.mem ∧ u.rd = t.rd ∧ u.wr = t.wr
-  have hw : ∀ a, T4Ok S stack a → a.gpr .rsp = sp →
+  have hw : ∀ a, T4Ok p S stack a → a.gpr .rsp = sp →
       WP isa (.block (thashArgs ⟨p.n, p.len⟩ Layout.oA Layout.strideA (3 * p.n + 32))) a F := fun a ha hs =>
     args_ok hn32 (by omega) ha.bx fun u e1 e2 e3 e4 e5 eg em er ew => ⟨a, ha, hs, e1, e2, e3, e4, e5, eg, em, er, ew⟩
   unfold Impl.SlhDsa.X86_64.thashCall
@@ -167,8 +168,10 @@ theorem t4_ct (T : Thash4Impl p.n) (hn : p.n = 16 ∨ p.n = 24 ∨ p.n = 32) (na
     rw [(h₁ a h.1).1.bx, (h₂ b h.2).1.bx]
   refine RelCT.call T.verified.1 T.verified.2.1 [] (callW S) fun a b ⟨⟨t₁, o₁, s₁, a1, a2, a3, a4, a5, ag, am, _, aw⟩,
     ⟨t₂, o₂, s₂, b1, b2, b3, b4, b5, bg, bm, _, bw⟩⟩ => ?_
-  obtain ⟨p₁, c₁, w₁⟩ := t4_entry T hn hst hs63 o₁.wr o₁.fit o₁.stk o₁.rc a1 a2 a3 a4 a5 ag am aw
-  obtain ⟨p₂, c₂, w₂⟩ := t4_entry T hn hst hs63 o₂.wr o₂.fit o₂.stk o₂.rc b1 b2 b3 b4 b5 bg bm bw
+  obtain ⟨_, rc₁⟩ := o₁.rc
+  obtain ⟨_, rc₂⟩ := o₂.rc
+  obtain ⟨p₁, c₁, w₁⟩ := t4_entry T hn hst hs63 o₁.wr o₁.fit o₁.stk rc₁ hlo a1 a2 a3 a4 a5 ag am aw
+  obtain ⟨p₂, c₂, w₂⟩ := t4_entry T hn hst hs63 o₂.wr o₂.fit o₂.stk rc₂ hlo b1 b2 b3 b4 b5 bg bm bw
   have hsp : a.gpr .rsp = b.gpr .rsp := by
     rw [ag _ (by decide) (by decide) (by decide) (by decide) (by decide), s₁,
       bg _ (by decide) (by decide) (by decide) (by decide) (by decide), s₂]
@@ -210,7 +213,7 @@ abbrev RVo (S : Addr) (no j P : Nat) (u : State) : Prop :=
 
 theorem lanes_t4 (hn : p.n = 16 ∨ p.n = 24 ∨ p.n = 32) {S : Addr} {stack no z j P : Nat} {sp : Addr} {t : State}
     (g : GPre p S stack no z j P sp t) :
-    WP isa (.block (levelLanes ⟨p.n, p.len⟩)) t fun u => (T4Ok S stack u ∧ u.gpr .rsp = sp) ∧ RVo S no j P u := by
+    WP isa (.block (levelLanes ⟨p.n, p.len⟩)) t fun u => (T4Ok p S stack u ∧ u.gpr .rsp = sp) ∧ RVo S no j P u := by
   have hn32 : p.n ≤ 32 := by omega_using [hn]
   have hLA : ∀ k, Layout.laneA k = 3296 + 128 * k := fun _ => rfl
   obtain ⟨pkSeed, a16, hE, -⟩ := g.env
@@ -222,28 +225,29 @@ theorem lanes_t4 (hn : p.n = 16 ∨ p.n = 24 ∨ p.n = 32) {S : Addr} {stack no 
       exact l.gpr _ (by decide) (by decide) (by decide) (by decide) (by decide) (by decide) (by decide)
   have hsp : u.gpr .rsp = sp := by rw [hk _ (by simp), g.rsp]
   refine ⟨⟨⟨by rw [hk _ (by simp), g.bx], by rw [l.wr]; exact g.wr, g.fit, by rw [hsp]; exact g.stk,
-    fun r hr k hk' => ?_⟩, hsp⟩, by rw [hk _ (by simp), g.bx], by rw [hk _ (by simp), g.r12],
+    ⟨pkSeed, (famOf p).tab_words hE.rc fun r hr k hk' => ?_⟩⟩, hsp⟩, by rw [hk _ (by simp), g.bx], by rw [hk _ (by simp), g.r12],
     by rw [hk _ (by simp), g.bp], by rw [hk _ (by simp), g.r15]⟩
-  rw [← hE.rc r hr k hk']
   refine l.frame.readW (r := ⟨at' S (1600 + 32 * r + 8 * k), 8⟩) (Region.contains_self _ _) (fun R hR => ?_) (by decide)
   simp only [List.mem_map, List.mem_range] at hR
   obtain ⟨k', hk'', rfl⟩ := hR
   exact disj_scr S (.inl (by rw [hLA]; omega)) (by omega) (by rw [hLA]; omega)
 
-theorem group_ct (T : Thash4Impl p.n) (name : String) (hn : p.n = 16 ∨ p.n = 24 ∨ p.n = 32) {stack : Nat}
+theorem group_ct (T : Thash4Impl p.family p.n) (name : String) (hn : p.n = 16 ∨ p.n = 24 ∨ p.n = 32)
+    (hlo : (famOf p).LenOk p.n (3 * p.n + 32)) {stack : Nat}
     (hst : T.stack + 16 ≤ stack) (hs63 : stack < 2 ^ 63) {S : Addr} {no z j P : Nat} {sp : Addr}
     {A₁ A₂ : State → Prop} (h₁ : ∀ a, A₁ a → GPre p S stack no z j P sp a)
     (h₂ : ∀ b, A₂ b → GPre p S stack no z j P sp b) :
     RelCT isa (fun a b => A₁ a ∧ A₂ b) (levelBody ⟨p.n, p.len⟩ name T.code) fun _ _ => True := by
-  have hcall : ∀ u, (T4Ok S stack u ∧ u.gpr .rsp = sp) ∧ RVo S no j P u →
+  have hcall : ∀ u, (T4Ok p S stack u ∧ u.gpr .rsp = sp) ∧ RVo S no j P u →
       WP isa (Impl.SlhDsa.X86_64.thashCall ⟨p.n, p.len⟩ name T.code Layout.oA Layout.strideA (3 * p.n + 32)) u
-        (RVo S no j P) := fun u ⟨⟨o, _⟩, b, r12, bp, r15⟩ =>
-    WP.mono (t4_ok T name hn hst hs63 o.bx o.wr o.fit o.stk o.rc) fun u' ⟨_, _, cs, _⟩ =>
+        (RVo S no j P) := fun u ⟨⟨o, _⟩, b, r12, bp, r15⟩ => by
+    obtain ⟨_, rc⟩ := o.rc
+    exact WP.mono (t4_ok T name hn hst hs63 o.bx o.wr o.fit o.stk rc hlo) fun u' ⟨_, _, cs, _⟩ =>
       ⟨by rw [cs _ (by decide), b], by rw [cs _ (by decide), r12], by rw [cs _ (by decide), bp],
         by rw [cs _ (by decide), r15]⟩
   unfold levelBody
   refine relSeq (ct_lanes hn fun a b h r hr => ?_) (fun a h => lanes_t4 hn (h₁ a h)) (fun b h => lanes_t4 hn (h₂ b h))
-    (relSeq (t4_ct T hn name hst hs63 (fun a h => h.1) (fun b h => h.1)) hcall hcall
+    (relSeq (t4_ct T hn hlo name hst hs63 (fun a h => h.1) (fun b h => h.1)) hcall hcall
       (ct_out hn fun a b ⟨⟨a1, a2, a3, a4⟩, ⟨b1, b2, b3, b4⟩⟩ r hr => ?_))
   · have g₁ := h₁ a h.1
     have g₂ := h₂ b h.2
@@ -271,8 +275,8 @@ def LI (p : Params) (S : Addr) (stack no z P : Nat) (sp A13 : Addr) (m : Nat) (s
 abbrev LQ (z P : Nat) (sp A13 : Addr) (s : State) : Prop :=
   s.gpr .r13 = A13 ∧ s.gpr .r14 = BitVec.ofNat 64 z ∧ s.gpr .r15 = BitVec.ofNat 64 P ∧ s.gpr .rsp = sp
 
-theorem level_step (T : Thash4Impl p.n) (name : String) (hn : p.n = 16 ∨ p.n = 24 ∨ p.n = 32)
-    (hf : p.family = .shake) {stack : Nat} (hst : T.stack + 16 ≤ stack) (hs63 : stack < 2 ^ 63)
+theorem level_step (T : Thash4Impl p.family p.n) (name : String) (hn : p.n = 16 ∨ p.n = 24 ∨ p.n = 32)
+    (hf : FamOk p) {stack : Nat} (hst : T.stack + 16 ≤ stack) (hs63 : stack < 2 ^ 63)
     {S : Addr} {no z P : Nat} {sp A13 : Addr} (hP : P ≤ 2 ^ 13) (hcap : no + (2 * P + 8) * p.n ≤ 2 ^ 16) :
     ∀ m s, LI p S stack no z P sp A13 m s → WP isa (levelBody ⟨p.n, p.len⟩ name T.code) s fun s' =>
       isa.eval .b s' = some (decide (P - m + 4 < P)) ∧ (decide (P - m + 4 < P) = false → LQ z P sp A13 s') ∧
@@ -301,12 +305,12 @@ theorem level_step (T : Thash4Impl p.n) (name : String) (hn : p.n = 16 ∨ p.n =
   rw [keep_low hn32 hfr (by have := g.no_lo; omega) (by grind) g.stk (by rw [hv]; omega) (by rw [hv]; omega)]
   exact g.v6
 
-theorem level_ct (T : Thash4Impl p.n) (name : String) (hn : p.n = 16 ∨ p.n = 24 ∨ p.n = 32)
-    (hf : p.family = .shake) {stack : Nat} (hst : T.stack + 16 ≤ stack) (hs63 : stack < 2 ^ 63)
+theorem level_ct (T : Thash4Impl p.family p.n) (name : String) (hn : p.n = 16 ∨ p.n = 24 ∨ p.n = 32)
+    (hf : FamOk p) {stack : Nat} (hst : T.stack + 16 ≤ stack) (hs63 : stack < 2 ^ 63)
     {S : Addr} {no z P : Nat} {sp A13 : Addr} (hP : P ≤ 2 ^ 13) (hcap : no + (2 * P + 8) * p.n ≤ 2 ^ 16) :
     RelCT isa (fun a b => LI p S stack no z P sp A13 P a ∧ LI p S stack no z P sp A13 P b)
       (.loop (levelBody ⟨p.n, p.len⟩ name T.code) .b) fun a b => LQ z P sp A13 a ∧ LQ z P sp A13 b := by
-  refine relLoop (fun m => decide (P - m + 4 < P)) (fun m => m - 4) (fun m => group_ct (j := P - m) T name hn hst hs63
+  refine relLoop (fun m => decide (P - m + 4 < P)) (fun m => m - 4) (fun m => group_ct (j := P - m) T name hn hf.lenH hst hs63
     (fun a ⟨i, hm, hi, g, _⟩ => by rw [show P - m = 4 * i by omega]; exact g)
     (fun b ⟨i, hm, hi, g, _⟩ => by rw [show P - m = 4 * i by omega]; exact g))
     (level_step T name hn hf hst hs63 hP hcap) (level_step T name hn hf hst hs63 hP hcap) P
@@ -384,9 +388,8 @@ theorem scan_mid (hn : p.n = 16 ∨ p.n = 24 ∨ p.n = 32) {S : Addr} {stack no 
         f₁.bytes (R := ⟨at' S o, l⟩) (hd3 o l (by omega) (.inr (by rw [hv]; omega))) (show l ≤ 2 ^ 64 by omega) hi
     have hLA : ∀ k, Layout.laneA k = 3296 + 128 * k := fun _ => rfl
     have hLB : ∀ k, Layout.laneB k = 3808 + 2208 * k := fun _ => rfl
-    refine ⟨fun r hr k hk => ?_, fun k hk => ?_, fun k hk => ?_, fun k hk => ?_, fun k hk => ?_⟩
-    · rw [← hE.rc r hr k hk]
-      exact f₁.readW (r := ⟨at' S (1600 + 32 * r + 8 * k), 8⟩) (Region.contains_self _ _)
+    refine ⟨(famOf p).tab_words hE.rc fun r hr k hk => ?_, fun k hk => ?_, fun k hk => ?_, fun k hk => ?_, fun k hk => ?_⟩
+    · exact f₁.readW (r := ⟨at' S (1600 + 32 * r + 8 * k), 8⟩) (Region.contains_self _ _)
         (hd3 _ 8 (by omega) (.inl (by rw [hv]; omega))) (by decide)
     · rw [← hE.seedA k hk, hb _ _ (by rw [hLA]; omega) (by rw [hLA]; omega)]
     · rw [← hE.seedB k hk, hb _ _ (by rw [hLB]; omega) (by rw [hLB]; omega)]
@@ -413,8 +416,8 @@ theorem halve_li (hn : p.n = 16 ∨ p.n = 24 ∨ p.n = 32) {S : Addr} {stack no 
   · rw [v₂.mem, v₁.mem, h6]; exact g.v6
   · rw [v₂.other _ (by decide), v₁.other _ (by decide), hk _ (by simp), g.r13]
 
-theorem height_ct (T : Thash4Impl p.n) (name : String) (hn : p.n = 16 ∨ p.n = 24 ∨ p.n = 32)
-    (hf : p.family = .shake) {stack : Nat} (hst : T.stack + 16 ≤ stack) (hs63 : stack < 2 ^ 63)
+theorem height_ct (T : Thash4Impl p.family p.n) (name : String) (hn : p.n = 16 ∨ p.n = 24 ∨ p.n = 32)
+    (hf : FamOk p) {stack : Nat} (hst : T.stack + 16 ≤ stack) (hs63 : stack < 2 ^ 63)
     {S : Addr} {no z P : Nat} {sp AP : Addr} (hP : P ≤ 2 ^ 13) (hcap : no + (2 * P + 8) * p.n ≤ 2 ^ 16) :
     RelCT isa (fun a b => HPre p S stack no z P sp AP a ∧ HPre p S stack no z P sp AP b)
       (heightBody ⟨p.n, p.len⟩ name T.code) fun _ _ => True := by
@@ -451,8 +454,8 @@ def HI (p : Params) (S : Addr) (stack no h z₀ : Nat) (sp AU : Addr) (W : List 
   ∃ r, m = h - r ∧ r < h ∧ HPre p S stack no (z₀ + r) (2 ^ (h - r - 1)) sp (AU + BitVec.ofNat 64 (r * p.n)) s ∧
     s.wr = W
 
-theorem heights_step (T : Thash4Impl p.n) (name : String) (hn : p.n = 16 ∨ p.n = 24 ∨ p.n = 32)
-    (hf : p.family = .shake) {stack : Nat} (hst : T.stack + 16 ≤ stack) (hs63 : stack < 2 ^ 63)
+theorem heights_step (T : Thash4Impl p.family p.n) (name : String) (hn : p.n = 16 ∨ p.n = 24 ∨ p.n = 32)
+    (hf : FamOk p) {stack : Nat} (hst : T.stack + 16 ≤ stack) (hs63 : stack < 2 ^ 63)
     {S : Addr} {no h z₀ : Nat} {sp AU : Addr} {W : List Region} (hzh : z₀ + h ≤ 14)
     (hcap : no + (2 ^ h + 8) * p.n ≤ Layout.oSigTmp) (hWA : (⟨AU, h * p.n⟩ : Region) ∈ W)
     (hAf : AU.toNat + h * p.n ≤ 2 ^ 64) (hAd : Region.Disjoint ⟨AU, h * p.n⟩ ⟨S, Layout.oSigTmp⟩)
@@ -498,8 +501,8 @@ theorem heights_step (T : Thash4Impl p.n) (name : String) (hn : p.n = 16 ∨ p.n
     rw [add_add]
     exact Offset.contains_base AU (by omega) (by omega)
 
-theorem heights_ct (T : Thash4Impl p.n) (name : String) (hn : p.n = 16 ∨ p.n = 24 ∨ p.n = 32)
-    (hf : p.family = .shake) {stack : Nat} (hst : T.stack + 16 ≤ stack) (hs63 : stack < 2 ^ 63)
+theorem heights_ct (T : Thash4Impl p.family p.n) (name : String) (hn : p.n = 16 ∨ p.n = 24 ∨ p.n = 32)
+    (hf : FamOk p) {stack : Nat} (hst : T.stack + 16 ≤ stack) (hs63 : stack < 2 ^ 63)
     {S : Addr} {no h z₀ : Nat} {sp AU : Addr} {W : List Region} (hzh : z₀ + h ≤ 14)
     (hcap : no + (2 ^ h + 8) * p.n ≤ Layout.oSigTmp) (hWA : (⟨AU, h * p.n⟩ : Region) ∈ W)
     (hAf : AU.toNat + h * p.n ≤ 2 ^ 64) (hAd : Region.Disjoint ⟨AU, h * p.n⟩ ⟨S, Layout.oSigTmp⟩)
@@ -565,8 +568,8 @@ theorem pro_hi {stack : Nat} {s : State} (hn : p.n = 16 ∨ p.n = 24 ∨ p.n = 3
         (show l ≤ 2 ^ 64 by omega) hi
     have hLA : ∀ k, Layout.laneA k = 3296 + 128 * k := fun _ => rfl
     have hLB : ∀ k, Layout.laneB k = 3808 + 2208 * k := fun _ => rfl
-    refine ⟨fun r hr k hk => ?_, fun k hk => ?_, fun k hk => ?_, fun k hk => ?_, fun k hk => ?_⟩
-    · rw [← hE₀.rc r hr k hk]; exact hkeep₀ _ (.inl (by omega)) (by omega)
+    refine ⟨(famOf p).tab_words hE₀.rc fun r hr k hk => ?_, fun k hk => ?_, fun k hk => ?_, fun k hk => ?_, fun k hk => ?_⟩
+    · exact hkeep₀ _ (.inl (by omega)) (by omega)
     · rw [← hE₀.seedA k hk, hb _ _ (by rw [hLA]; omega) (by rw [hLA]; omega)]
     · rw [← hE₀.seedB k hk, hb _ _ (by rw [hLB]; omega) (by rw [hLB]; omega)]
     · rw [← hE₀.adrsA k hk, hb _ _ (by rw [hLA]; omega) (by rw [hLA]; omega)]
@@ -596,8 +599,8 @@ abbrev LPub (p : Params) (stack : Nat) (S RSI RDX RCX R8 SP : Addr) (s : State) 
   (levelsContract p stack).pre s ∧ s.gpr .rdi = S ∧ s.gpr .rsi = RSI ∧ s.gpr .rdx = RDX ∧ s.gpr .rcx = RCX ∧
     s.gpr .r8 = R8 ∧ s.gpr .rsp = SP
 
-theorem levels_ct (T : Thash4Impl p.n) (name : String) (hn : p.n = 16 ∨ p.n = 24 ∨ p.n = 32)
-    (hf : p.family = .shake) {stack : Nat} (hst : T.stack + 16 ≤ stack) (hs63 : stack < 2 ^ 63) :
+theorem levels_ct (T : Thash4Impl p.family p.n) (name : String) (hn : p.n = 16 ∨ p.n = 24 ∨ p.n = 32)
+    (hf : FamOk p) {stack : Nat} (hst : T.stack + 16 ≤ stack) (hs63 : stack < 2 ^ 63) :
     ConstantTime isa (levelsContract p stack).pre (levelsContract p stack).pub (levels ⟨p.n, p.len⟩ name T.code) := by
   have hn32 : p.n ≤ 32 := by omega_using [hn]
   have eT : Layout.oSigTmp = 31648 := rfl
@@ -676,8 +679,8 @@ theorem levels_depth (L : Layout) (name : String) (t4 : Prog isa) :
   simp [levels, heightBody, levelBody, Impl.SlhDsa.X86_64.thashCall, Code.depth]
 
 /-- `levels`, from its precondition, as `WP.call` needs it. -/
-theorem levels_correct (T : Thash4Impl p.n) (name : String) (hn : p.n = 16 ∨ p.n = 24 ∨ p.n = 32)
-    (hf : p.family = .shake) {stack : Nat} (hst : T.stack + 16 ≤ stack) (hs63 : stack < 2 ^ 63) :
+theorem levels_correct (T : Thash4Impl p.family p.n) (name : String) (hn : p.n = 16 ∨ p.n = 24 ∨ p.n = 32)
+    (hf : FamOk p) {stack : Nat} (hst : T.stack + 16 ≤ stack) (hs63 : stack < 2 ^ 63) :
     ∀ s, (levelsContract p stack).pre s → ∃ t s', Exec isa (levels ⟨p.n, p.len⟩ name T.code) s t s' ∧
       abiPreserved s s' ∧ (levelsContract p stack).post s s' := fun s h => by
   obtain ⟨t, s', e, abi, post⟩ := levels_wp T name hn hf hst hs63 h
@@ -685,8 +688,8 @@ theorem levels_correct (T : Thash4Impl p.n) (name : String) (hn : p.n = 16 ∨ p
 
 /-- A call of `levels`, given its precondition at the call's entry
 (narrowed to the regions `rd` and `wr`). -/
-theorem levelscall_ok (T : Thash4Impl p.n) (name ln : String) (hn : p.n = 16 ∨ p.n = 24 ∨ p.n = 32)
-    (hf : p.family = .shake) {stack : Nat} (hst : T.stack + 16 ≤ stack) (hs63 : stack < 2 ^ 63) {s : State}
+theorem levelscall_ok (T : Thash4Impl p.family p.n) (name ln : String) (hn : p.n = 16 ∨ p.n = 24 ∨ p.n = 32)
+    (hf : FamOk p) {stack : Nat} (hst : T.stack + 16 ≤ stack) (hs63 : stack < 2 ^ 63) {s : State}
     {rd wr : List Region} (hpre : (levelsContract p stack).pre (s.callEntry.withRegions rd wr))
     (hc : Covers (rd ++ wr) (s.rd ++ s.wr)) (hw : Covers wr s.wr) {Q : State → Prop}
     (hQ : ∀ s', s'.rd = s.rd → s'.wr = s.wr → (∀ r ∈ calleeSaved, s'.gpr r = s.gpr r) →
@@ -711,12 +714,9 @@ abbrev lAU : Addr := lsp + BitVec.ofNat 64 0x200000
 
 theorem lS_toNat : lS.toNat = 2 ^ 63 + 0x100000 := by decide
 
-/-- The witness's memory: the round constants at `scratch + 1600`, zeros elsewhere. -/
-def lmem (x : Addr) : Byte :=
-  if 2 ^ 63 + 0x100000 + 1600 ≤ x.toNat ∧ x.toNat < 2 ^ 63 + 0x100000 + 2368 then
-    (Spec.Sha3.RC ((x.toNat - (2 ^ 63 + 0x100000) - 1600) / 32)).extractLsb'
-      (8 * ((x.toNat - (2 ^ 63 + 0x100000) - 1600) % 8)) 8
-  else 0
+/-- The witness's memory: the table of `p`'s family for the key of `n` zero
+bytes at `scratch + 1600`, zeros elsewhere. -/
+def lmem (p : Params) : Mem := tabMem ((famOf p).sat p.n) lS
 
 /-- A state satisfying the precondition of `levels`: two nodes of height 0 in `nodes`, one height. -/
 def lsat (p : Params) : State where
@@ -726,36 +726,27 @@ def lsat (p : Params) : State where
   zf := none
   sf := none
   of := none
-  mem := lmem
+  mem := lmem p
   rd := []
   wr := [⟨lS, scratchLen⟩, ⟨lAU, 1 * p.n⟩]
 
 theorem lmem_at {o : Nat} (h : o < 2 ^ 16) : (at' lS o).toNat = 2 ^ 63 + 0x100000 + o := by
   rw [at', BitVec.toNat_add, lS_toNat, BitVec.toNat_ofNat]; omega
 
-theorem lmem_zero {o : Nat} (h₁ : 2368 ≤ o) (h₂ : o < 2 ^ 16) : lmem (at' lS o) = 0 := by
-  simp only [lmem, lmem_at h₂]
+theorem lmem_zero {o : Nat} (h₁ : 2368 ≤ o) (h₂ : o < 2 ^ 16) : lmem p (at' lS o) = 0 := by
+  simp only [lmem, tabMem_at _ lS (show o < 2 ^ 64 by omega)]
   exact ite_eq_right (fun h => absurd h.2 (by omega))
 
-theorem lread_zero {o : Nat} (h₁ : 2368 ≤ o) (h₂ : o + 8 ≤ 2 ^ 16) : Mem.readW lmem (at' lS o) 64 = 0 := by
+theorem lread_zero {o : Nat} (h₁ : 2368 ≤ o) (h₂ : o + 8 ≤ 2 ^ 16) : Mem.readW (lmem p) (at' lS o) 64 = 0 := by
   simp only [Mem.readW]
   rw [Mem.read_eq_of_bytes (v := 0) fun i hi => by rw [at_add, lmem_zero (by omega) (by omega)]; simp]
   rfl
 
 theorem lbytes_zero {o l : Nat} (h₁ : 2368 ≤ o) (h₂ : o + l ≤ 2 ^ 16) :
-    bytesAt lmem (at' lS o) l = List.replicate l 0 :=
+    bytesAt (lmem p) (at' lS o) l = List.replicate l 0 :=
   bytesAt_eq (by simp) fun i hi => by rw [at_add, lmem_zero (by omega) (by omega)]; simp [hi]
 
-theorem lsat_rc : RcTable lmem lS := by
-  intro r hr k hk
-  simp only [Mem.readW]
-  rw [Mem.read_eq_of_bytes (v := Spec.Sha3.RC r) fun d hd => ?_]
-  · exact BitVec.setWidth_eq _
-  rw [show lS + BitVec.ofNat 64 (1600 + 32 * r + 8 * k) + BitVec.ofNat 64 d = at' lS (1600 + 32 * r + 8 * k + d) from
-    at_add _ _ _]
-  simp only [lmem, lmem_at (show 1600 + 32 * r + 8 * k + d < 2 ^ 16 by omega)]
-  rw [ite_eq_left (by omega), show (2 ^ 63 + 0x100000 + (1600 + 32 * r + 8 * k + d) - (2 ^ 63 + 0x100000) - 1600) / 32 = r by
-      omega, show (2 ^ 63 + 0x100000 + (1600 + 32 * r + 8 * k + d) - (2 ^ 63 + 0x100000) - 1600) % 8 = d by omega]
+theorem lsat_rc : (famOf p).Tab (List.replicate p.n 0) (lmem p) lS := (famOf p).sat_tab p.n lS
 
 theorem lsat_pre (hn : Ns p.n) {stack : Nat} (hs63 : stack < 2 ^ 63) : (levelsContract p stack).pre (lsat p) := by
   have hn32 : p.n ≤ 32 := by omega_using [hn]
@@ -776,13 +767,13 @@ theorem lsat_pre (hn : Ns p.n) {stack : Nat} (hs63 : stack < 2 ^ 63) : (levelsCo
     by rw [hh]; show (2 : BitVec 64).toNat = 2 ^ 1; decide,
     fun _ => by show (2 + 8) * p.n ≤ 32 * Layout.nodeSlots; simp only [Layout.nodeSlots]; omega,
     fun _ => by show (2 + 8) * p.n ≤ 1024; omega, by show (0 : BitVec 64).toNat < 2 ^ 32; decide,
-    by simp only [varAt]; rw [show (lsat p).mem = lmem from rfl, show (lsat p).gpr .rdi = lS from rfl,
+    by simp only [varAt]; rw [show (lsat p).mem = lmem p from rfl, show (lsat p).gpr .rdi = lS from rfl,
       lread_zero (by rw [hv]; omega) (by rw [hv]; omega)]; decide,
-    by simp only [varAt]; rw [show (lsat p).mem = lmem from rfl, show (lsat p).gpr .rdi = lS from rfl,
+    by simp only [varAt]; rw [show (lsat p).mem = lmem p from rfl, show (lsat p).gpr .rdi = lS from rfl,
       lread_zero (by rw [hv]; omega) (by rw [hv]; omega)]; decide,
-    by simp only [varAt]; rw [show (lsat p).mem = lmem from rfl, show (lsat p).gpr .rdi = lS from rfl,
+    by simp only [varAt]; rw [show (lsat p).mem = lmem p from rfl, show (lsat p).gpr .rdi = lS from rfl,
       lread_zero (by rw [hv]; omega) (by rw [hv]; omega)]; decide,
-    by simp only [varAt]; rw [show (lsat p).mem = lmem from rfl, show (lsat p).gpr .rdi = lS from rfl,
+    by simp only [varAt]; rw [show (lsat p).mem = lmem p from rfl, show (lsat p).gpr .rdi = lS from rfl,
       lread_zero (by rw [hv]; omega) (by rw [hv]; omega)]; decide⟩
   · rw [hh, Nat.one_mul]; show (lsp + BitVec.ofNat 64 0x200000).toNat + p.n ≤ 2 ^ 64
     have : (lsp + BitVec.ofNat 64 0x200000).toNat = 2 ^ 63 + 0x200000 := by decide
@@ -799,8 +790,8 @@ theorem lsat_pre (hn : Ns p.n) {stack : Nat} (hs63 : stack < 2 ^ 63) : (levelsCo
 
 /-! ## `Verified` -/
 
-theorem levels_verified (T : Thash4Impl p.n) (name : String) (hn : p.n = 16 ∨ p.n = 24 ∨ p.n = 32)
-    (hf : p.family = .shake) {stack : Nat} (hst : T.stack + 16 ≤ stack) (hs63 : stack < 2 ^ 63) :
+theorem levels_verified (T : Thash4Impl p.family p.n) (name : String) (hn : p.n = 16 ∨ p.n = 24 ∨ p.n = 32)
+    (hf : FamOk p) {stack : Nat} (hst : T.stack + 16 ≤ stack) (hs63 : stack < 2 ^ 63) :
     Verified X86_64.target (levels ⟨p.n, p.len⟩ name T.code) (levelsContract p stack) :=
   ⟨levels_correct T name hn hf hst hs63, levels_ct T name hn hf hst hs63, ⟨lsat p, lsat_pre hn hs63⟩⟩
 

@@ -136,15 +136,26 @@ theorem pk_ok {n : Nat} (hn : n ≤ 32) (h8 : n % 8 = 0) {s : State} {S X : Addr
 
 /-! ## The prologue -/
 
-/-- The first block of `verifyBody`. -/
-abbrev proCode (p : Params) : List Instr :=
+/-- The first block of `verifyBody`, with the table code `tbl`. -/
+abbrev proCodeT (p : Params) (tbl : List Instr) : List Instr :=
   [.store8 (stk (fHdr + 1)) .r8, .mov .rdi (.mem (stk fScr)), .mov .rsi (.mem (stk fKey))] ++
-    kgSave .rdi ++ [.mov .rbx (.reg .rdi)] ++ rcTable ++
+    kgSave .rdi ++ [.mov .rbx (.reg .rdi)] ++ tbl ++
     (List.range 2).flatMap (fun c => copyWords .rbx (Layout.oPkSeed + 32 * c) .rsi (p.n * c) (p.n / 8)) ++
     seedLanes p
 
-theorem pro_ok {p : Params} {L : VL} (hL : L.Ok) (hn : L.n = p.n) {g : Reg → BitVec 64} {m₀ : Mem} {u : State}
-    (hu : Pushed L g m₀ u) : WP isa (.block (proCode p)) u (Ctx L g m₀) := by
+/-- The first block of SHAKE's `verifyBody`. -/
+abbrev proCode (p : Params) : List Instr := proCodeT p rcTable
+
+/-- The prologue with the table code `tbl`, which leaves the table `Tb`
+in the memory: `Ctx0`. -/
+theorem pro_okT {p : Params} {L : VL} (hL : L.Ok) (hn : L.n = p.n) {tbl : List Instr} {Tb : Mem → Prop}
+    (htbl : ∀ s : State, s.gpr .rbx = L.S → (⟨L.S, 2 ^ 16⟩ : Region) ∈ s.wr → WP isa (.block tbl) s fun t =>
+      (∀ g, g ≠ .rax → t.gpr g = s.gpr g) ∧ t.rd = s.rd ∧ t.wr = s.wr ∧ Tb t.mem ∧
+        Frame [⟨at' L.S 1600, 768⟩] s.mem t.mem)
+    (hTb : ∀ m m' : Mem, Tb m → (∀ r < 24, ∀ k < 4, m'.readW (L.S + BitVec.ofNat 64 (1600 + 32 * r + 8 * k)) 64 =
+      m.readW (L.S + BitVec.ofNat 64 (1600 + 32 * r + 8 * k)) 64) → Tb m')
+    {g : Reg → BitVec 64} {m₀ : Mem} {u : State}
+    (hu : Pushed L g m₀ u) : WP isa (.block (proCodeT p tbl)) u (fun t => Ctx0 L g m₀ t ∧ Tb t.mem) := by
   have hn32 : p.n ≤ 32 := by have := hL.n; omega
   have h8 : p.n % 8 = 0 := by have := hL.n; omega
   have hnB := hL.nB
@@ -160,7 +171,7 @@ theorem pro_ok {p : Params} {L : VL} (hL : L.Ok) (hn : L.n = p.n) {g : Reg → B
   have hwS : (⟨L.S, 2 ^ 16⟩ : Region) ∈ u.wr := by rw [hu.wr]; simp
   have slot : ∀ j (hj : j < 9), u.mem.readW (L.SP + BitVec.ofNat 64 (8 * j)) 64 = L.vals[j]'(by simp [VL.vals]; omega) :=
     hu.slot
-  simp only [proCode, List.append_assoc, List.cons_append, List.nil_append]
+  simp only [proCodeT, List.append_assoc, List.cons_append, List.nil_append]
   -- `ctx_len` after the 0
   refine wp_store8 (a := L.SP + BitVec.ofNat 64 1) (by rw [ea_stk, hu.rsp]; rfl)
     ⟨L.FR, by rw [hu.wr]; simp, Offset.contains_base _ (by omega) (by omega)⟩ fun u₁ g₁ m₁ r₁ w₁ => ?_
@@ -188,7 +199,7 @@ theorem pro_ok {p : Params} {L : VL} (hL : L.Ok) (hn : L.n = p.n) {g : Reg → B
   have hr₅ : u₅.rd = u.rd := by rw [e₅.rd, h₃.rd, e₂b.rd, e₂.rd, r₁]
   have hsi₅ : u₅.gpr .rsi = L.pk := by rw [e₅.other _ (by decide), h₃.gpr, hsi₂]
   -- the round constants
-  refine WP.block_append (WP.mono (KeyGen.rc_ok hb₅ (by rw [hw₅]; exact hwS)) fun u₆ ⟨g₆, rd₆, w₆, rc₆, f₆⟩ => ?_)
+  refine WP.block_append (WP.mono (htbl u₅ hb₅ (by rw [hw₅]; exact hwS)) fun u₆ ⟨g₆, rd₆, w₆, rc₆, f₆⟩ => ?_)
   have hb₆ : u₆.gpr .rbx = L.S := by rw [g₆ _ (by decide), hb₅]
   have hsi₆ : u₆.gpr .rsi = L.pk := by rw [g₆ _ (by decide), hsi₅]
   -- `PK.seed` and `PK.root`
@@ -308,31 +319,36 @@ theorem pro_ok {p : Params} {L : VL} (hL : L.Ok) (hn : L.n = p.n) {g : Reg → B
     refine List.cons_eq_cons.mpr ⟨by simp, List.cons_eq_cons.mpr ⟨?_, rfl⟩⟩
     apply BitVec.eq_of_toNat_eq
     simp [BitVec.toNat_setWidth]
-  refine ⟨by rw [rd₈, rd₇, rd₆, hr₅, hu.rd], by rw [w₈, w₇, w₆, hw₅, hu.wr],
+  refine ⟨⟨by rw [rd₈, rd₇, rd₆, hr₅, hu.rd], by rw [w₈, w₇, w₆, hw₅, hu.wr],
     by rw [gt _ (by decide) (by decide) (by decide) (by decide), hu.rsp], by rw [g₈ _ (by decide), hb₇],
     fun r hr h1 h2 => by rw [gt r (ncs r hr).1 (ncs r hr).2.1 h2 (ncs r hr).2.2, hu.gpr r h1], sv,
     by simpa [VL.vals] using slv 1 (by omega) (by omega), by simpa [VL.vals] using slv 2 (by omega) (by omega),
     by simpa [VL.vals] using slv 3 (by omega) (by omega), by simpa [VL.vals] using slv 4 (by omega) (by omega),
     by simpa [VL.vals] using slv 5 (by omega) (by omega), by simpa [VL.vals] using slv 6 (by omega) (by omega),
     by simpa [VL.vals] using slv 7 (by omega) (by omega), by simpa [VL.vals] using slv 8 (by omega) (by omega),
-    hdr, ?_, fun r hr k hk => ?_, ?_, ?_, fun k hk => ?_, fun k hk => ?_⟩
+    hdr, ?_, ?_, ?_, fun k hk => ?_, fun k hk => ?_⟩, hTb _ _ rc₆ fun r hr k hk => ?_⟩
   · refine hu.frame.trans ?_
     have f₁ : Frame [⟨L.SP + BitVec.ofNat 64 1, 1⟩] u.mem u₁.mem := by
       rw [m₁]; exact Frame.writeW (Frame.refl _ _) (List.mem_singleton_self _) _ (Region.contains_self _ _)
     refine (f₁.sub fun r hr => ?_).trans (hfS.sub fun r hr => ?_) <;> simp only [List.mem_singleton] at hr <;> subst hr
     · exact ⟨L.STK, by simp, hL.fr_stk (by omega)⟩
     · exact ⟨L.SCR, by simp, Offset.sub_base (d := 0) (n := 65536) (k := 65536) L.S (by omega)⟩
-  · have := rc₆ r hr k hk
-    rw [Thash4Avx.readW_frame f₈ (fun r' hr' => by
+  · rw [hn]; have := hkey 0 (by decide); simpa using this
+  · rw [hn, show Layout.oPkRoot = Layout.oPkSeed + 32 * 1 from rfl]; have := hkey 1 (by decide); simpa using this
+  · rw [hn, (s₈ k hk).1, hseed]
+  · rw [hn, (s₈ k hk).2, hseed]
+  · rw [Thash4Avx.readW_frame f₈ (fun r' hr' => by
         simp only [List.mem_singleton] at hr'; subst hr'
         exact disj_scr L.S (by rw [eA]; omega) (by omega) (by rw [eA]; omega)),
       Thash4Avx.readW_frame f₇ (fun r' hr' => by
         simp only [List.mem_singleton] at hr'; subst hr'
         exact disj_scr L.S (by rw [eP]; omega) (by omega) (by rw [eP]; omega))]
-    exact this
-  · rw [hn]; have := hkey 0 (by decide); simpa using this
-  · rw [hn, show Layout.oPkRoot = Layout.oPkSeed + 32 * 1 from rfl]; have := hkey 1 (by decide); simpa using this
-  · rw [hn, (s₈ k hk).1, hseed]
-  · rw [hn, (s₈ k hk).2, hseed]
+
+theorem pro_ok {p : Params} {L : VL} (hL : L.Ok) (hn : L.n = p.n) (hfam : L.fam = .shake) {g : Reg → BitVec 64}
+    {m₀ : Mem} {u : State} (hu : Pushed L g m₀ u) : WP isa (.block (proCode p)) u (Ctx L g m₀) := by
+  refine WP.mono (pro_okT hL hn (Tb := fun m => RcTable m L.S)
+    (fun s hb hw => WP.mono (KeyGen.rc_ok hb hw) fun t ⟨g', r', w', rc', f'⟩ => ⟨g', r', w', rc', f'⟩)
+    (fun m m' h hk r hr k hk' => (hk r hr k hk').trans (h r hr k hk')) hu) fun t ⟨h0, hrc⟩ => Ctx.of0 h0 ?_
+  rw [hfam]; exact hrc
 
 end VG.Proof.SlhDsa.X86_64.VerifyTop

@@ -236,6 +236,17 @@ def layerBody : Prog isa :=
         .mov .rax (.mem (var 2)), .alu .add .rax (.imm 1), .store (var 2) .rax,
         .alu .cmp .rax (.imm (BitVec.ofNat 32 p.d))]))
 
+/-- What follows the digest, in every family's frame: FORS and the
+hypertree, then the callee-saved registers restored and 1 returned. -/
+def signTail : Prog isa :=
+  .seq (.block (parseIdx p ++ [.mov32 .r10 (.imm 0), .mov .r9 (.mem (var 0))] ++ treeLanes p .r10 .r9 ++
+      [.mov .rdi (.reg .rbx), .mov .rsi (.mem (stk fSig)), .alu .add .rsi (.imm (BitVec.ofNat 32 p.n)),
+        .mov .rdx (.mem (var 1))]))
+    (.seq (.call f.forsName (forsCode p f))
+      (.seq (.block [.mov32 .rax (.imm 0), .store (var 2) .rax, .mov .rax (.mem (stk fSig)),
+          .alu .add .rax (.imm (BitVec.ofNat 32 (p.n + p.forsSigLen))), .store (var 3) .rax])
+        (.seq (.loop (layerBody p f) .ne) (.block (kgRestore ++ [.mov32 .rax (.imm 1)])))))
+
 /-- The body of the frame: the keys and the lanes, `R`, the digest, FORS
 and the hypertree. -/
 def signBody : Prog isa :=
@@ -245,19 +256,17 @@ def signBody : Prog isa :=
       seedLanes p))
     (.seq (hashM' p [.scr Layout.oSkPrf, .slot fRnd] (.slot fSig) p.n)
       (.seq (hashM' p [.slot fSig, .scr Layout.oPkSeed, .scr Layout.oPkRoot] (.scr Layout.oDigest) p.m)
-        (.seq (.block (parseIdx p ++ [.mov32 .r10 (.imm 0), .mov .r9 (.mem (var 0))] ++ treeLanes p .r10 .r9 ++
-            [.mov .rdi (.reg .rbx), .mov .rsi (.mem (stk fSig)), .alu .add .rsi (.imm (BitVec.ofNat 32 p.n)),
-              .mov .rdx (.mem (var 1))]))
-          (.seq (.call f.forsName (forsCode p f))
-            (.seq (.block [.mov32 .rax (.imm 0), .store (var 2) .rax, .mov .rax (.mem (stk fSig)),
-                .alu .add .rax (.imm (BitVec.ofNat 32 (p.n + p.forsSigLen))), .store (var 3) .rax])
-              (.seq (.loop (layerBody p f) .ne) (.block (kgRestore ++ [.mov32 .rax (.imm 1)]))))))))
+        (signTail p f)))
 
-/-- `sign` for `p`. -/
-def sign : Prog isa :=
+/-- `sign` with the frame's body `body`: if `ctx_len < 256`, the frame of
+nine words around it; otherwise 2. -/
+def signWith (body : Prog isa) : Prog isa :=
   .seq (.block [.alu .cmp .r8 (.imm 256)])
     (.ite .b (.seq (.block [.mov .r10 (.mem (stk 8)), .mov .r11 (.mem (stk 16)), .mov32 .rax (.imm 0)])
-        (.frame (.push signRegs) (signBody p f) (.pop .r11 9)))
+        (.frame (.push signRegs) body (.pop .r11 9)))
       (.block [.mov32 .rax (.imm 2)]))
+
+/-- `sign` for `p`. -/
+def sign : Prog isa := signWith (signBody p f)
 
 end VG.Impl.SlhDsa.X86_64.Shake

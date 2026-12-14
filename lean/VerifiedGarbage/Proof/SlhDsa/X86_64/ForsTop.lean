@@ -188,7 +188,7 @@ structure TopP (p : Params) (stack : Nat) (S AU : Addr) (pkSeed a16 skSeed : Lis
   frame : Frame (subW p S AU (t₀.gpr .rsp) stack ++ [⟨at' S (Layout.laneB 0 + p.n + 32 + tt * p.n), p.n⟩])
     t₀.mem t'.mem
 
-theorem top_ok {p : Params} (T : Thash4Impl p.n) (name ln : String) {stack : Nat} (hst : T.stack + 24 ≤ stack)
+theorem top_ok {p : Params} (T : Thash4Impl p.family p.n) (name ln : String) {stack : Nat} (hst : T.stack + 24 ≤ stack)
     (hs63 : stack < 2 ^ 63) {S SG AU : Addr} {L dA tt idx : Nat} {pkSeed a16 skSeed : List Byte} {t₀ : State}
     (C : SC p stack S SG AU L dA tt idx t₀) (htk : (tt + 1) * p.n ≤ 1120) {t : State}
     (hI : ST p stack S AU pkSeed a16 skSeed (t₀.gpr .r12).toNat tt idx t₀ (2 ^ (p.a - s p.a)) t)

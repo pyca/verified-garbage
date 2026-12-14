@@ -293,9 +293,8 @@ theorem Env.of_frame {p : Params} (hn : p.n ≤ 32) {m m' : Mem} {S sp : Addr} {
     fun k hk o l h => bytesAt_frame hf (hd (Or.inr ⟨k, hk, Or.inl ⟨by omega, by omega⟩⟩)) (by omega)
   have hB : ∀ k < 4, ∀ o l, o + l ≤ p.n + 16 → bytesAt m' (at' S (Layout.laneB k + o)) l = bytesAt m (at' S (Layout.laneB k + o)) l :=
     fun k hk o l h => bytesAt_frame hf (hd (Or.inr ⟨k, hk, Or.inr ⟨by omega, by omega⟩⟩)) (by omega)
-  refine ⟨fun r hr k hk => ?_, fun k hk => ?_, fun k hk => ?_, fun k hk => ?_, fun k hk => ?_⟩
-  · rw [← he.rc r hr k hk]
-    exact hf.readW (r := ⟨at' S (1600 + 32 * r + 8 * k), 8⟩) (Region.contains_self _ _)
+  refine ⟨(famOf p).tab_words he.rc fun r hr k hk => ?_, fun k hk => ?_, fun k hk => ?_, fun k hk => ?_, fun k hk => ?_⟩
+  · exact hf.readW (r := ⟨at' S (1600 + 32 * r + 8 * k), 8⟩) (Region.contains_self _ _)
       (hd (Or.inl ⟨by omega, by omega⟩)) (by decide)
   · rw [← he.seedA k hk, ← Nat.add_zero (Layout.laneA k), hA k hk 0 p.n (by omega)]
   · rw [← he.seedB k hk, ← Nat.add_zero (Layout.laneB k), hB k hk 0 p.n (by omega)]
@@ -539,8 +538,8 @@ theorem sub_ch {p : Params} (hn : p.n ≤ 32) (S sp : Addr) (stack : Nat) {o l :
 the node of height `z + 1` there, `H` of the address of height `z + 1` and
 the node and the path's node `z` in the order bit `z` of `idx` says, and
 height `z + 1`, with ZF set when it is `h′`. -/
-theorem pathBody_ok {p : Params} {f : Impl.SlhDsa.X86_64.Shake.Fns} (T : Thash4Impl p.n) (ht : f.t4 = T.code)
-    (hn : p.n = 16 ∨ p.n = 24 ∨ p.n = 32) (hfam : p.family = .shake) (hlen : p.len * p.n < 2 ^ 31)
+theorem pathBody_ok {p : Params} {f : Impl.SlhDsa.X86_64.Shake.Fns} (T : Thash4Impl p.family p.n) (ht : f.t4 = T.code)
+    (hn : p.n = 16 ∨ p.n = 24 ∨ p.n = 32) (hfam : FamOk p) (hlen : p.len * p.n < 2 ^ 31)
     (hhp : p.hp < 63) {stack : Nat} (hst : T.stack + 16 ≤ stack) (hs63 : stack < 2 ^ 63)
     {s : State} {S sig : Addr} {idx z : Nat} {pkSeed a16 : List Byte} (hidx : idx < 2 ^ 32) (hz : z < p.hp)
     (hbx : s.gpr .rbx = S) (h12 : s.gpr .r12 = BitVec.ofNat 64 idx) (h13 : s.gpr .r13 = sig)
@@ -592,7 +591,7 @@ theorem pathBody_ok {p : Params} {f : Impl.SlhDsa.X86_64.Shake.Fns} (T : Thash4I
   have hw₃ : (⟨S, 2 ^ 16⟩ : Region) ∈ s₃.wr := by rw [w₃, w₂]; exact hw
   rw [ht]
   refine WP.seq (WP.mono (Levels.t4_ok (p := p) T f.t4name hn hst hs63 hb₃ hw₃ hS (by rw [hsp₃]; exact hstk)
-    henv₃.rc) fun s₄ ⟨r₄, w₄, g₄, _, o₄, fr₄⟩ => ?_)
+    henv₃.rc hfam.lenH) fun s₄ ⟨r₄, w₄, g₄, _, o₄, fr₄⟩ => ?_)
   have hb₄ : s₄.gpr .rbx = S := by rw [g₄ _ (by decide), hb₃]
   have hsp₄ : s₄.gpr .rsp = s.gpr .rsp := by rw [g₄ _ (by decide), hsp₃]
   -- the variable, which the call leaves
@@ -630,7 +629,7 @@ theorem pathBody_ok {p : Params} {f : Impl.SlhDsa.X86_64.Shake.Fns} (T : Thash4I
   · obtain ⟨h₁, h₂, h₃, h₄, h₅, h₆⟩ := hne r hr
     rw [g₈, g₇, u₆.other _ h₁, u₅.other _ h₁, g₄ r hr, g₃ _ h₁ h₂ h₅ h₆, g₂ _ h₁ h₂ h₃ h₄]
   · rw [z₈, g₇, hrax, sx_ofNat (by omega), cmp_eq (by omega) (by omega)]
-  · rw [hl0, o₄ 0 (by decide), Levels.H_shake hfam]
+  · rw [hl0, o₄ 0 (by decide), Levels.H_fam hfam _ henv.pk_length (adrsOf_length henv.a16_length _ _ _ _)]
     -- lane 0's message: `PK.seed`, the address, the two nodes
     have hm : bytesAt s₃.mem (at' S (Layout.laneA 0 + p.n + 32)) (2 * p.n) =
         bytesAt s₂.mem (at' S (Layout.laneA 0 + p.n + 32)) (2 * p.n) :=

@@ -149,8 +149,8 @@ theorem bytesAt_dt (m : Mem) (a : Addr) {o l N : Nat} (h : o + l ≤ N) :
 
 /-- `forsPk`, from a state that meets `forsPkContract`'s precondition: its
 postcondition, with the callee-saved registers as they were. -/
-theorem forsPk_ok {p : Params} {f : Impl.SlhDsa.X86_64.Shake.Fns} (T : Thash4Impl p.n) (ht : f.t4 = T.code)
-    (hn : p.n = 16 ∨ p.n = 24 ∨ p.n = 32) (hfam : p.family = .shake) (ha1 : 1 ≤ p.a) (ha : p.a ≤ 14)
+theorem forsPk_ok {p : Params} {f : Impl.SlhDsa.X86_64.Shake.Fns} (T : Thash4Impl p.family p.n) (ht : f.t4 = T.code)
+    (hn : p.n = 16 ∨ p.n = 24 ∨ p.n = 32) (hfam : FamOk p) (ha1 : 1 ≤ p.a) (ha : p.a ≤ 14)
     (hk1 : 1 ≤ p.k) (hk : p.k ≤ 35) (hmd : p.mdLen + 2 ≤ 64)
     {stack : Nat} (hst : T.stack + 16 ≤ stack) (hs63 : stack < 2 ^ 63)
     {s : State} (hpre : (forsPkContract p stack).pre s) :
@@ -248,7 +248,7 @@ theorem forsPk_ok {p : Params} {f : Impl.SlhDsa.X86_64.Shake.Fns} (T : Thash4Imp
   refine WP.seq (lanes_ok (p := p) T f.t4name hn hst hs63 (o := Layout.oB) (st := Layout.strideB)
     (len := p.n + 32 + p.k * p.n) (Or.inr ⟨rfl, rfl⟩) (by omega) (by
       rw [Nat.add_mod, Nat.add_mod p.n, hn8, Nat.mul_mod, hn8]; simp) (by simp only [Layout.strideB]; omega) hb₄ hw₄ hS
-    (by rw [hsp₄]; exact hstk) henv₄.rc fun s₅ r₅ w₅ g₅ o₅ F₅c F₅ => ?_)
+    (by rw [hsp₄]; exact hstk) henv₄.rc hfam.lenK fun s₅ r₅ w₅ g₅ o₅ F₅c F₅ => ?_)
   rw [hsp₄] at F₅c F₅
   have hb₅ : s₅.gpr .rbx = S := by rw [g₅ _ (by decide), hb₄]
   have hw₅ : (⟨S, 2 ^ 16⟩ : Region) ∈ s₅.wr := by rw [w₅]; exact hw₄
@@ -318,8 +318,8 @@ theorem forsPk_ok {p : Params} {f : Impl.SlhDsa.X86_64.Shake.Fns} (T : Thash4Imp
     Nat.le_trans (Nat.mul_le_mul hk (Nat.pow_le_pow_right (by decide) ha)) (by decide)
   have o₀ := o₅ 0 (by decide)
   rw [show Layout.oB + Layout.strideB * 0 = Layout.laneB 0 from rfl] at o₀
-  rw [hpk, o₀, forsPkFromSig_eq p ha16 hkp hk32, T_shake hfam]
-  refine congrArg (shake256 · p.n) ?_
+  rw [hpk, o₀, forsPkFromSig_eq p ha16 hkp hk32, T_fam hfam _ henv.pk_length (adrsOf_length henv.a16_length _ _ _ _)]
+  refine congrArg ((famOf p).th pkSeed · p.n) ?_
   -- lane 0's message: `PK.seed`, `a16`, the fields, the roots
   have hroots : bytesAt s₄.mem (at' S (Layout.laneB 0 + p.n + 32)) (p.k * p.n) =
       bytesAt s₃.mem (at' S (Layout.laneB 0 + p.n + 32)) (p.k * p.n) :=

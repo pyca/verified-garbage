@@ -140,8 +140,8 @@ theorem fields16 {m : Mem} {S : Addr} {o : Nat} {A B : List Byte} (h₁ : bytesA
 /-- Height `z` of a group (`forsUp`): each lane's node one `H` up, with the
 authentication path's node `z`, in the order bit `z` of its leaf says; then
 `z + 1` in variable 1, setting ZF when it is `a`. -/
-theorem forsUp_ok {p : Params} {f : Impl.SlhDsa.X86_64.Shake.Fns} (T : Thash4Impl p.n) (ht : f.t4 = T.code)
-    (hn : p.n = 16 ∨ p.n = 24 ∨ p.n = 32) (hfam : p.family = .shake) (ha1 : 1 ≤ p.a) (ha : p.a ≤ 14)
+theorem forsUp_ok {p : Params} {f : Impl.SlhDsa.X86_64.Shake.Fns} (T : Thash4Impl p.family p.n) (ht : f.t4 = T.code)
+    (hn : p.n = 16 ∨ p.n = 24 ∨ p.n = 32) (hfam : FamOk p) (ha1 : 1 ≤ p.a) (ha : p.a ≤ 14)
     (hk1 : 1 ≤ p.k) (hk : p.k ≤ 35) {stack : Nat} (hst : T.stack + 16 ≤ stack) (hs63 : stack < 2 ^ 63)
     {s : State} {S sig : Addr} {kp t₀ z : Nat} {I : Nat → Nat} {pkSeed a16 : List Byte} {V : Nat → List Byte}
     (ht₀ : t₀ + 4 < 2 ^ 31) (hz : z < p.a)
@@ -192,7 +192,7 @@ theorem forsUp_ok {p : Params} {f : Impl.SlhDsa.X86_64.Shake.Fns} (T : Thash4Imp
   rw [ht]
   refine WP.seq (lanes_ok (p := p) T f.t4name hn hst hs63 (o := Layout.oA) (st := Layout.strideA) (len := 3 * p.n + 32)
     (Or.inl ⟨rfl, rfl⟩) (by omega) (by omega) (by simp only [Layout.strideA]; omega) hbu hwu hS
-    (by rw [hspu]; exact hstk) henvu.rc fun s₁ r₁ w₁ g₁ o₁ _ F₁ => ?_)
+    (by rw [hspu]; exact hstk) henvu.rc hfam.lenH fun s₁ r₁ w₁ g₁ o₁ _ F₁ => ?_)
   rw [hspu] at F₁
   have hb₁ : s₁.gpr .rbx = S := by rw [g₁ _ (by decide), hbu]
   -- what the call leaves: the fields and variable 1
@@ -266,7 +266,8 @@ theorem forsUp_ok {p : Params} {f : Impl.SlhDsa.X86_64.Shake.Fns} (T : Thash4Imp
     have o₀ := o₁ j hj
     rw [show Layout.oA + Layout.strideA * j + p.n + 32 = Layout.laneA j + p.n + 32 from rfl] at o₀
     rw [hv5 (by omega) (Or.inr (by rw [eA]; omega)), o₀, show 3 * p.n + 32 = p.n + 32 + 2 * p.n by omega,
-      lane_msg henvu hj (2 * p.n) hf16, d₁, (hl j hj).value, Levels.H_shake hfam]
+      lane_msg henvu hj (2 * p.n) hf16, d₁, (hl j hj).value,
+      Levels.H_fam hfam _ henv.pk_length (adrsOf_length henv.a16_length _ _ _ _)]
   · refine hFu.trans ((F₁.sub fun r hr => ?_).trans (F₅.sub fun r hr => ?_))
     · simp only [lanesOut, List.mem_append, List.mem_map, List.mem_range, List.mem_cons, List.not_mem_nil,
         or_false] at hr
@@ -291,8 +292,8 @@ theorem authOf_chunk (p : Params) (m : Mem) (sig : Addr) (t₀ k' : Nat) {z : Na
 
 /-- The heights of a group (`.loop forsUp`), from height 0 (variable 1): each
 lane's node its tree's root, the path from its leaf. -/
-theorem upLoop_ok {p : Params} {f : Impl.SlhDsa.X86_64.Shake.Fns} (T : Thash4Impl p.n) (ht : f.t4 = T.code)
-    (hn : p.n = 16 ∨ p.n = 24 ∨ p.n = 32) (hfam : p.family = .shake) (ha1 : 1 ≤ p.a) (ha : p.a ≤ 14)
+theorem upLoop_ok {p : Params} {f : Impl.SlhDsa.X86_64.Shake.Fns} (T : Thash4Impl p.family p.n) (ht : f.t4 = T.code)
+    (hn : p.n = 16 ∨ p.n = 24 ∨ p.n = 32) (hfam : FamOk p) (ha1 : 1 ≤ p.a) (ha : p.a ≤ 14)
     (hk1 : 1 ≤ p.k) (hk : p.k ≤ 35) {stack : Nat} (hst : T.stack + 16 ≤ stack) (hs63 : stack < 2 ^ 63)
     {s : State} {S sig : Addr} {kp t₀ : Nat} {I : Nat → Nat} {pkSeed a16 : List Byte} {V : Nat → List Byte}
     (ht₀ : t₀ + 4 < 2 ^ 31)
@@ -602,8 +603,8 @@ theorem grFrame_sub {p : Params} (hk : p.k ≤ 35) (hn : p.n ≤ 32) (S sp : Add
 /-- A group of four trees (`forsGroup`), from `t₀` (variable 0): each tree's
 root at its place in lane 0 of `B`'s message; then `t₀ + 4` in variable 0,
 CF set while below `k`. -/
-theorem forsGroup_ok {p : Params} {f : Impl.SlhDsa.X86_64.Shake.Fns} (T : Thash4Impl p.n) (ht : f.t4 = T.code)
-    (hn : p.n = 16 ∨ p.n = 24 ∨ p.n = 32) (hfam : p.family = .shake) (ha1 : 1 ≤ p.a) (ha : p.a ≤ 14)
+theorem forsGroup_ok {p : Params} {f : Impl.SlhDsa.X86_64.Shake.Fns} (T : Thash4Impl p.family p.n) (ht : f.t4 = T.code)
+    (hn : p.n = 16 ∨ p.n = 24 ∨ p.n = 32) (hfam : FamOk p) (ha1 : 1 ≤ p.a) (ha : p.a ≤ 14)
     (hk1 : 1 ≤ p.k) (hk : p.k ≤ 35) {stack : Nat} (hst : T.stack + 16 ≤ stack) (hs63 : stack < 2 ^ 63)
     {s : State} {S sig : Addr} {kp t₀ : Nat} {I : Nat → Nat} {pkSeed a16 : List Byte}
     (ht₀ : t₀ < p.k) (hkp : kp < 2 ^ 32)
@@ -711,8 +712,8 @@ theorem forsGroup_ok {p : Params} {f : Impl.SlhDsa.X86_64.Shake.Fns} (T : Thash4
 
 /-- The groups (`.loop forsGroup`), from tree 0 (variable 0): every tree's
 root at its place in lane 0 of `B`'s message. -/
-theorem forsGroups_ok {p : Params} {f : Impl.SlhDsa.X86_64.Shake.Fns} (T : Thash4Impl p.n) (ht : f.t4 = T.code)
-    (hn : p.n = 16 ∨ p.n = 24 ∨ p.n = 32) (hfam : p.family = .shake) (ha1 : 1 ≤ p.a) (ha : p.a ≤ 14)
+theorem forsGroups_ok {p : Params} {f : Impl.SlhDsa.X86_64.Shake.Fns} (T : Thash4Impl p.family p.n) (ht : f.t4 = T.code)
+    (hn : p.n = 16 ∨ p.n = 24 ∨ p.n = 32) (hfam : FamOk p) (ha1 : 1 ≤ p.a) (ha : p.a ≤ 14)
     (hk1 : 1 ≤ p.k) (hk : p.k ≤ 35) {stack : Nat} (hst : T.stack + 16 ≤ stack) (hs63 : stack < 2 ^ 63)
     {s : State} {S sig : Addr} {kp : Nat} {I : Nat → Nat} {pkSeed a16 : List Byte} (hkp : kp < 2 ^ 32)
     (hbx : s.gpr .rbx = S) (h12 : s.gpr .r12 = BitVec.ofNat 64 kp) (h14 : s.gpr .r14 = sig)

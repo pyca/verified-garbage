@@ -126,7 +126,7 @@ theorem next2_ok {S : Addr} {U2 D A : Nat} {u : State} (hbx : u.gpr .rbx = S) (h
 
 /-- What the tree's loops need of their entry state `t₀`. -/
 structure SC (p : Params) (stack : Nat) (S SG AU : Addr) (L dA tt idx : Nat) (t₀ : State) : Prop where
-  hf : p.family = .shake
+  hf : FamOk p
   hn : p.n = 16 ∨ p.n = 24 ∨ p.n = 32
   a6 : 6 ≤ p.a
   a14 : p.a ≤ 14
@@ -158,7 +158,7 @@ theorem s_ge {a : Nat} (h : 6 ≤ a) : 6 ≤ s a := Nat.le_min.mpr ⟨h, by deci
 theorem a_s {a : Nat} (h : a ≤ 14) : a - s a ≤ 5 := by unfold s; omega_using [h]
 
 /-- A subtree. -/
-theorem sub_ok {p : Params} (T : Thash4Impl p.n) (name ln : String) {stack : Nat} (hst : T.stack + 24 ≤ stack)
+theorem sub_ok {p : Params} (T : Thash4Impl p.family p.n) (name ln : String) {stack : Nat} (hst : T.stack + 24 ≤ stack)
     (hs63 : stack < 2 ^ 63) {S SG AU : Addr} {L dA tt idx : Nat} {pkSeed a16 skSeed : List Byte} {t₀ : State}
     (C : SC p stack S SG AU L dA tt idx t₀) {u : Nat} {t : State} (hu : u < 2 ^ (p.a - s p.a))
     (hI : ST p stack S AU pkSeed a16 skSeed (t₀.gpr .r12).toNat tt idx t₀ u t) :
@@ -469,7 +469,7 @@ theorem sub_ok {p : Params} (T : Thash4Impl p.n) (name ln : String) {stack : Nat
       exact ⟨⟨at' S (Layout.oVar 2 2), 16⟩, by simp, Offset.sub S (by decide) (by decide)⟩
 
 /-- The loop of the subtrees of a tree, from subtree `u` on. -/
-theorem subs_ok {p : Params} (T : Thash4Impl p.n) (name ln : String) {stack : Nat} (hst : T.stack + 24 ≤ stack)
+theorem subs_ok {p : Params} (T : Thash4Impl p.family p.n) (name ln : String) {stack : Nat} (hst : T.stack + 24 ≤ stack)
     (hs63 : stack < 2 ^ 63) {S SG AU : Addr} {L dA tt idx : Nat} {pkSeed a16 skSeed : List Byte} {t₀ : State}
     (C : SC p stack S SG AU L dA tt idx t₀) {u m : Nat} {t : State} (hm : 0 < m) (hum : u + m = 2 ^ (p.a - s p.a))
     (hI : ST p stack S AU pkSeed a16 skSeed (t₀.gpr .r12).toNat tt idx t₀ u t) :

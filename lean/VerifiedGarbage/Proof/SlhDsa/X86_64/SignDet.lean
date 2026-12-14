@@ -54,7 +54,7 @@ open VG VG.X86_64 VG.X86_64.Scrub
 open VG.Spec.SlhDsa
 open VG.Spec.Sha3 (bytesAt)
 open VG.Proof.Sha3.X86_64 (Upd wp_mov wp_movm wp_store wp_addi)
-open VG.Proof.SlhDsa.X86_64.KeyGen (Shake6 fnsOf)
+open VG.Proof.SlhDsa.X86_64.KeyGen (Shake6 Sets7 fnsOf)
 open VG.Proof.SlhDsa.X86_64.SignTop (SG)
 open VG.Impl.SlhDsa.X86_64.Fn (signDetArgs signDetBody)
 open VG.Impl.Scrub.X86_64 (VecLevel)
@@ -131,7 +131,7 @@ def dgSat (p : Params) : State where
 
 theorem dgSat_arg0 (p : Params) : stackArg (dgSat p) 0 = 0x10000 := SignTop.sgMem_0
 
-theorem dg_implies {p : Params} (hp : Shake6 p) :
+theorem dg_implies {p : Params} (hp : Sets7 p) :
     (dgK p).Implies (Spec.SlhDsa.signDeterministicContract p X86_64.abi 144) := by
   refine ⟨fun s h => ?_, fun s s' _ h => ?_, fun s₁ s₂ _ _ h => ?_, ⟨dgSat p, ?_⟩⟩
   · sig_pre [Spec.SlhDsa.signDeterministicContract, Spec.SlhDsa.signDeterministicSig, X86_64.abi,
@@ -147,8 +147,8 @@ theorem dg_implies {p : Params} (hp : Shake6 p) :
   · sig_pub_keep [Spec.SlhDsa.signDeterministicContract, Spec.SlhDsa.signDeterministicSig, X86_64.abi,
       VG.X86_64.argRegs, List.range, List.range.loop] at h
     exact h
-  · have hsk : p.skLen ≤ 128 := by simp only [Params.skLen]; rcases hp with h | h | h | h | h | h <;> subst h <;> decide
-    have hsl : p.sigLen < 2 ^ 20 := by rcases hp with h | h | h | h | h | h <;> subst h <;> decide
+  · have hsk : p.skLen ≤ 128 := by simp only [Params.skLen]; rcases hp with h | h | h | h | h | h | h <;> subst h <;> decide
+    have hsl : p.sigLen < 2 ^ 20 := by rcases hp with h | h | h | h | h | h | h <;> subst h <;> decide
     have hsw : scratchWords * 8 = 65536 := rfl
     sig_pre [Spec.SlhDsa.signDeterministicContract, Spec.SlhDsa.signDeterministicSig, X86_64.abi,
       VG.X86_64.argRegs, List.range, List.range.loop, dgSat_arg0]
@@ -203,12 +203,12 @@ theorem below_disj (p : Addr) {a n b k : Nat} (ha : a ≤ 144) (hb : b ≤ 144)
   Offset.sep_below p 144 ha hb h hn hk x (by simp only [Region.Contains] at h₁; omega)
     (by simp only [Region.Contains] at h₂; omega)
 
-theorem sk_n {p : Params} (hp : Shake6 p) : p.n = 16 ∨ p.n = 24 ∨ p.n = 32 := by
-  rcases hp with h | h | h | h | h | h <;> subst h <;> decide
+theorem sk_n {p : Params} (hp : Sets7 p) : p.n = 16 ∨ p.n = 24 ∨ p.n = 32 := by
+  rcases hp with h | h | h | h | h | h | h <;> subst h <;> decide
 
-theorem signExtend_2n {p : Params} (hp : Shake6 p) :
+theorem signExtend_2n {p : Params} (hp : Sets7 p) :
     (BitVec.ofNat 32 (2 * p.n)).signExtend 64 = BitVec.ofNat 64 (2 * p.n) := by
-  rcases hp with h | h | h | h | h | h <;> subst h <;> decide
+  rcases hp with h | h | h | h | h | h | h <;> subst h <;> decide
 
 /-! ## The arguments of the call -/
 
@@ -222,7 +222,7 @@ structure Blk (p : Params) (σ w : State) : Prop where
   mem : w.mem = (σ.mem.writeW (σ.gpr .rsp - BitVec.ofNat 64 8) (stackArg σ 0)).writeW
     (σ.gpr .rsp - BitVec.ofNat 64 16) (σ.gpr .r9)
 
-theorem blk_ok {p : Params} (hp : Shake6 p) {σ : State} (h : DG p σ) :
+theorem blk_ok {p : Params} (hp : Sets7 p) {σ : State} (h : DG p σ) :
     WP isa (.block (signDetArgs p)) (allocState 16 σ) fun w => Blk p σ w ∧ w.mxcsr = σ.mxcsr := by
   have hu : (allocState 16 σ).gpr .rsp = σ.gpr .rsp - BitVec.ofNat 64 16 := allocState_rsp' ..
   have hF : (⟨σ.gpr .rsp - BitVec.ofNat 64 16, 16⟩ : Region) ∈ (allocState 16 σ).wr := List.mem_cons_self ..
@@ -322,7 +322,7 @@ theorem nu_of {p : Params} {σ w : State} (hw : Blk p σ w) (hmx : w.mxcsr = σ.
       (Offset.contains_below _ (a := 24) (b := 144) (by decide) (by decide) (by decide))
 
 /-- What the callee may access, the caller may. -/
-theorem nu_covers {p : Params} (hp : Shake6 p) {σ w : State} (h : DG p σ) (hw : Blk p σ w) :
+theorem nu_covers {p : Params} (hp : Sets7 p) {σ w : State} (h : DG p σ) (hw : Blk p σ w) :
     Covers (rdOf p σ ++ wrOf p σ) (w.rd ++ w.wr) ∧ Covers (wrOf p σ) w.wr := by
   have hn := sk_n hp
   rw [hw.rd, hw.wr, h.rd, h.wr]
@@ -357,7 +357,7 @@ theorem seed_bytes (m : Mem) (a : Addr) :
     bytesAt m (a + BitVec.ofNat 64 (2 * p.n)) p.n = skPkSeed p (bytesAt m a p.skLen) := by
   rw [skPkSeed, show p.skLen = 4 * p.n from rfl, KeyGen.chunk_bytesAt _ _ (by decide : 2 < 4), Nat.mul_comm p.n 2]
 
-theorem sg_of (hp : Shake6 p) (h : DG p σ) (hn : Nu p σ ν) : SG p 120 ν := by
+theorem sg_of (hp : Sets7 p) (h : DG p σ) (hn : Nu p σ ν) : SG p 120 ν := by
   have hsp := h.sp
   have hlt := (σ.gpr .rsp).isLt
   have hn' := sk_n hp
@@ -464,7 +464,7 @@ end
 section
 variable {p : Params} {name : String} {body : Prog isa}
 
-theorem signDet_wp (hp : Shake6 p)
+theorem signDet_wp (hp : Sets7 p)
     (hv : ∀ s, (signContract p X86_64.abi 120).pre s → ∃ t s', Exec isa body s t s' ∧ abiPreserved s s' ∧
       (signContract p X86_64.abi 120).post s s')
     (hsp : SpSafe body) (hd : body.x86_64Depth ≤ 120) {σ : State} (h : DG p σ) :
@@ -510,11 +510,11 @@ theorem signDet_wp (hp : Shake6 p)
       frame_bytes hf (fun r hr => by simp only [List.mem_singleton] at hr; subst hr; exact hFr) h.stk_sig
     exact post_of h hn hpost (by rw [fg _ (by decide), ← hg2 _ (by decide)]) (by rw [hm2]; exact hb)
 
-theorem blk_ct (hp : Shake6 p) {P : State → State → Prop} (hr : ∀ x y, P x y → ∀ r ∈ [Reg.rsp], x.gpr r = y.gpr r) :
+theorem blk_ct (hp : Sets7 p) {P : State → State → Prop} (hr : ∀ x y, P x y → ∀ r ∈ [Reg.rsp], x.gpr r = y.gpr r) :
     RelCT isa P (.block (signDetArgs p)) fun _ _ => True := by
-  rcases hp with rfl | rfl | rfl | rfl | rfl | rfl <;> exact Levels.taintR _ hr (by taint_decide)
+  rcases hp with rfl | rfl | rfl | rfl | rfl | rfl | rfl <;> exact Levels.taintR _ hr (by taint_decide)
 
-theorem signDet_ct (hp : Shake6 p)
+theorem signDet_ct (hp : Sets7 p)
     (hv : ∀ s, (signContract p X86_64.abi 120).pre s → ∃ t s', Exec isa body s t s' ∧ abiPreserved s s' ∧
       (signContract p X86_64.abi 120).post s s')
     (hct : ConstantTime isa (signContract p X86_64.abi 120).pre (signContract p X86_64.abi 120).pub body) :
@@ -546,7 +546,7 @@ theorem signDet_ct (hp : Shake6 p)
 /-- Deterministic signing over any code `body` that meets `signContract`
 with 120 bytes of stack meets `signDeterministicContract` with 144, in
 constant time. -/
-theorem signDet_verified (hp : Shake6 p) (hv : Verified X86_64.target body (signContract p X86_64.abi 120))
+theorem signDet_verified (hp : Sets7 p) (hv : Verified X86_64.target body (signContract p X86_64.abi 120))
     (hsp : SpSafe body) (hd : body.x86_64Depth ≤ 120) :
     Verified X86_64.target (signDetBody p name body) (signDeterministicContract p X86_64.abi 144) :=
   Verified.of_correct (k := dgK p) (fun s h => by
@@ -594,7 +594,7 @@ theorem tail_side (v : VecLevel) :
   cases v <;> lit_decide
 
 /-- Signing as emitted, over `T`, is what the cleanup of a function that calls it needs. -/
-theorem sign_side {p : Params} (T : Thash4Impl p.n) (set : String) {a : Prog isa}
+theorem sign_side {p : Params} (T : Thash4Impl p.family p.n) (set : String) {a : Prog isa}
     (ha : stubCallee a VecLevel.sse.level (fun _ => 16) 120 = true)
     (hf : Fill T.level.level (fun _ => 16) a (Impl.SlhDsa.X86_64.Shake.sign p (fnsOf p T set))) :
     calleeSide (Impl.SlhDsa.X86_64.Fn.sign T.level p (fnsOf p T set)) T.level.level 120 = true := by
@@ -630,7 +630,7 @@ theorem signDetOut (p : Params) (stack : Nat) :
 /-- The code of deterministic signing over a stub for signing. -/
 def stubDet (p : Params) : Prog isa := signDetBody p "f" (.block [])
 
-theorem detBody_spSafe {p : Params} (hp : Shake6 p) (T : Thash4Impl p.n) (set name : String) :
+theorem detBody_spSafe {p : Params} (hp : Shake6 p) (T : Thash4Impl p.family p.n) (set name : String) :
     (signDetBody p name (Impl.SlhDsa.X86_64.Fn.sign T.level p (fnsOf p T set))).all
       (fun i => !isa.writesSp i) = true := by
   have hb := SignTop.sign_spSafeFn hp T set
@@ -638,12 +638,12 @@ theorem detBody_spSafe {p : Params} (hp : Shake6 p) (T : Thash4Impl p.n) (set na
   simp only [Code.all, hb]
   rfl
 
-theorem signDet_spSafe {p : Params} (hp : Shake6 p) (T : Thash4Impl p.n) (set : String) :
+theorem signDet_spSafe {p : Params} (hp : Shake6 p) (T : Thash4Impl p.family p.n) (set : String) :
     (Impl.SlhDsa.X86_64.Fn.signDeterministic T.level p (fnsOf p T set) set T.sfx).all
       (fun i => !isa.writesSp i) = true :=
   scrubKs_spSafe (detBody_spSafe hp T set _)
 
-theorem signDet_scrubbed_of {p : Params} (hp : Shake6 p) (T : Thash4Impl p.n) (module name set : String)
+theorem signDet_scrubbed_of {p : Params} (hp : Shake6 p) (T : Thash4Impl p.family p.n) (module name set : String)
     {a : Prog isa} (ha : stubCallee a VecLevel.sse.level (fun _ => 16) 120 = true)
     (hf : Fill T.level.level (fun _ => 16) a (Impl.SlhDsa.X86_64.Shake.sign p (fnsOf p T set)))
     (hs : stubSide (stubDet p) VecLevel.sse.level (fun _ => 120) 144 [] = true) :
@@ -653,7 +653,7 @@ theorem signDet_scrubbed_of {p : Params} (hp : Shake6 p) (T : Thash4Impl p.n) (m
   verifiedScrubbedAllFill (api := signDeterministicApi p module name)
     { suffix := T.sfx
       code := signDetBody p s!"vg_slhdsa_shake_{set}_sign{T.sfx}" (Impl.SlhDsa.X86_64.Fn.sign T.level p (fnsOf p T set))
-      verified := signDet_verified hp (SignTop.sign_scrubbed hp T "" "" set).verified
+      verified := signDet_verified (.of_shake hp) (SignTop.sign_scrubbed hp T "" "" set).verified
         (SpSafe.of_all (SignTop.sign_spSafeFn hp T set)) (depth_of_side hc)
       spSafe := detBody_spSafe hp T set _ }
     T.level (signDetOut p 144) (.frame _ _ (.seq (.block _) (.hole "f" _ hc))) (by cases T.level <;> decide)
@@ -661,7 +661,7 @@ theorem signDet_scrubbed_of {p : Params} (hp : Shake6 p) (T : Thash4Impl p.n) (m
 
 /-! The parameter sets, as their registrations name them. -/
 
-theorem signDet128s_scrubbed (T : Thash4Impl 16) :
+theorem signDet128s_scrubbed (T : Thash4Impl .shake 16) :
     VerifiedScrubbed target
       (Impl.SlhDsa.X86_64.Fn.signDeterministic T.level shake_128s (fnsOf shake_128s T "128s") "128s" T.sfx)
       (signDeterministicShake_128sApi.contract X86_64.abi 144) 32 := by
@@ -669,12 +669,12 @@ theorem signDet128s_scrubbed (T : Thash4Impl 16) :
   exact signDet_scrubbed_of (.inl rfl) T _ _ "128s" (a := SignTop.stubS128s) (by lit_decide) (by fill_calls)
     (by lit_decide)
 
-theorem signDet128s_spSafe (T : Thash4Impl 16) :
+theorem signDet128s_spSafe (T : Thash4Impl .shake 16) :
     (Impl.SlhDsa.X86_64.Fn.signDeterministic T.level shake_128s (fnsOf shake_128s T "128s") "128s" T.sfx).all
       (fun i => !isa.writesSp i) = true :=
   signDet_spSafe (.inl rfl) T "128s"
 
-theorem signDet128f_scrubbed (T : Thash4Impl 16) :
+theorem signDet128f_scrubbed (T : Thash4Impl .shake 16) :
     VerifiedScrubbed target
       (Impl.SlhDsa.X86_64.Fn.signDeterministic T.level shake_128f (fnsOf shake_128f T "128f") "128f" T.sfx)
       (signDeterministicShake_128fApi.contract X86_64.abi 144) 32 := by
@@ -682,12 +682,12 @@ theorem signDet128f_scrubbed (T : Thash4Impl 16) :
   exact signDet_scrubbed_of (.inr (.inl rfl)) T _ _ "128f" (a := SignTop.stubS128f) (by lit_decide)
     (by fill_calls) (by lit_decide)
 
-theorem signDet128f_spSafe (T : Thash4Impl 16) :
+theorem signDet128f_spSafe (T : Thash4Impl .shake 16) :
     (Impl.SlhDsa.X86_64.Fn.signDeterministic T.level shake_128f (fnsOf shake_128f T "128f") "128f" T.sfx).all
       (fun i => !isa.writesSp i) = true :=
   signDet_spSafe (.inr (.inl rfl)) T "128f"
 
-theorem signDet256s_scrubbed (T : Thash4Impl 32) :
+theorem signDet256s_scrubbed (T : Thash4Impl .shake 32) :
     VerifiedScrubbed target
       (Impl.SlhDsa.X86_64.Fn.signDeterministic T.level shake_256s (fnsOf shake_256s T "256s") "256s" T.sfx)
       (signDeterministicShake_256sApi.contract X86_64.abi 144) 32 := by
@@ -695,7 +695,7 @@ theorem signDet256s_scrubbed (T : Thash4Impl 32) :
   exact signDet_scrubbed_of (.inr (.inr (.inr (.inr (.inl rfl))))) T _ _ "256s" (a := SignTop.stubS256s)
     (by lit_decide) (by fill_calls) (by lit_decide)
 
-theorem signDet256s_spSafe (T : Thash4Impl 32) :
+theorem signDet256s_spSafe (T : Thash4Impl .shake 32) :
     (Impl.SlhDsa.X86_64.Fn.signDeterministic T.level shake_256s (fnsOf shake_256s T "256s") "256s" T.sfx).all
       (fun i => !isa.writesSp i) = true :=
   signDet_spSafe (.inr (.inr (.inr (.inr (.inl rfl))))) T "256s"

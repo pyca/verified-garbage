@@ -105,8 +105,8 @@ structure HeightPost (p : Params) (S AP : Addr) (stack : Nat) (pkSeed a16 : List
   frame : Frame (lanesR p S ++ [⟨S, 1600⟩, ⟨at' S 2368, 32⟩, ⟨at' S no, (P + 3) * p.n⟩, below (t.gpr .rsp) stack,
     ⟨AP, p.n⟩, ⟨at' S (Layout.oVar 4 3), 8⟩]) t.mem t'.mem
 
-theorem height_ok (T : Thash4Impl p.n) (name : String) (hn : p.n = 16 ∨ p.n = 24 ∨ p.n = 32)
-    (hf : p.family = .shake) {stack : Nat} (hst : T.stack + 16 ≤ stack) (hs63 : stack < 2 ^ 63)
+theorem height_ok (T : Thash4Impl p.family p.n) (name : String) (hn : p.n = 16 ∨ p.n = 24 ∨ p.n = 32)
+    (hf : FamOk p) {stack : Nat} (hst : T.stack + 16 ≤ stack) (hs63 : stack < 2 ^ 63)
     {S AP : Addr} {no z P : Nat} {V0 V5 V6 V7 V8 : BitVec 64} {pkSeed a16 : List Byte} {L : List (List Byte)}
     {t : State}
     (hbx : t.gpr .rbx = S) (h12 : t.gpr .r12 = at' S no) (h13 : t.gpr .r13 = AP)
@@ -153,9 +153,8 @@ theorem height_ok (T : Thash4Impl p.n) (name : String) (hn : p.n = 16 ∨ p.n = 
         f₁.bytes (R := ⟨at' S o, l⟩) (hd3 o l (by omega) (.inr (by rw [hv]; omega))) (show l ≤ 2 ^ 64 by omega) hi
     have hLA : ∀ k, Layout.laneA k = 3296 + 128 * k := fun _ => rfl
     have hLB : ∀ k, Layout.laneB k = 3808 + 2208 * k := fun _ => rfl
-    refine ⟨fun r hr k hk => ?_, fun k hk => ?_, fun k hk => ?_, fun k hk => ?_, fun k hk => ?_⟩
-    · rw [← hE.rc r hr k hk]
-      exact f₁.readW (r := ⟨at' S (1600 + 32 * r + 8 * k), 8⟩) (Region.contains_self _ _)
+    refine ⟨(famOf p).tab_words hE.rc fun r hr k hk => ?_, fun k hk => ?_, fun k hk => ?_, fun k hk => ?_, fun k hk => ?_⟩
+    · exact f₁.readW (r := ⟨at' S (1600 + 32 * r + 8 * k), 8⟩) (Region.contains_self _ _)
         (hd3 _ 8 (by omega) (.inl (by rw [hv]; omega))) (by decide)
     · rw [← hE.seedA k hk, hb _ _ (by rw [hLA]; omega) (by rw [hLA]; omega)]
     · rw [← hE.seedB k hk, hb _ _ (by rw [hLB]; omega) (by rw [hLB]; omega)]
@@ -345,8 +344,8 @@ structure HeightsPost (p : Params) (S AU : Addr) (stack : Nat) (pkSeed a16 : Lis
   vars : ∀ o, 2400 ≤ o → o + 8 ≤ Layout.oVar 4 3 → t'.mem.readW (at' S o) 64 = t.mem.readW (at' S o) 64
   frame : Frame (levelsChanges p S (at' S no) (2 ^ h) ++ [⟨AU, h * p.n⟩, below (t.gpr .rsp) stack]) t.mem t'.mem
 
-theorem heights_ok (T : Thash4Impl p.n) (name : String) (hn : p.n = 16 ∨ p.n = 24 ∨ p.n = 32)
-    (hf : p.family = .shake) {stack : Nat} (hst : T.stack + 16 ≤ stack) (hs63 : stack < 2 ^ 63)
+theorem heights_ok (T : Thash4Impl p.family p.n) (name : String) (hn : p.n = 16 ∨ p.n = 24 ∨ p.n = 32)
+    (hf : FamOk p) {stack : Nat} (hst : T.stack + 16 ≤ stack) (hs63 : stack < 2 ^ 63)
     {S AU : Addr} {no h z₀ : Nat} {V0 V5 V6 V7 V8 : BitVec 64} {pkSeed a16 : List Byte} {t : State}
     (hbx : t.gpr .rbx = S) (h12 : t.gpr .r12 = at' S no) (h13 : t.gpr .r13 = AU)
     (h14 : t.gpr .r14 = BitVec.ofNat 64 z₀) (h15 : t.gpr .r15 = BitVec.ofNat 64 (2 ^ h)) (hh : 1 ≤ h)

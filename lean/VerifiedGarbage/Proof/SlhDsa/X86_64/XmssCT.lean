@@ -73,7 +73,7 @@ end
 variable {p : Params}
 
 /-- What a call of `wotsLeaves4` needs, after the arguments' block. -/
-structure Call1 (p : Params) (T : Thash4Impl p.n) (σ : State) (S sig : Addr) (j : Nat) (v : State) : Prop where
+structure Call1 (p : Params) (T : Thash4Impl p.family p.n) (σ : State) (S sig : Addr) (j : Nat) (v : State) : Prop where
   rdi : v.gpr .rdi = S
   rsi : v.gpr .rsi = BitVec.ofNat 64 (4 * j)
   rcx : v.gpr .rcx = sig
@@ -83,7 +83,7 @@ structure Call1 (p : Params) (T : Thash4Impl p.n) (σ : State) (S sig : Addr) (j
   c₁ : Covers ([] ++ [⟨S, scratchLen⟩, ⟨sig, p.len * p.n⟩]) (v.rd ++ v.wr)
   c₂ : Covers [⟨S, scratchLen⟩, ⟨sig, p.len * p.n⟩] v.wr
 
-theorem b1_ok (hz : Wots4.Sz p) (T : Thash4Impl p.n) {stack : Nat}
+theorem b1_ok (hz : Wots4.Sz p) (T : Thash4Impl p.family p.n) {stack : Nat}
     (hst : T.stack + 24 ≤ stack) (hs63 : stack < 2 ^ 63) (hhp9 : p.hp ≤ 9)
     {σ : State} {S sig : Addr} {pk a sk M : List Byte}
     (hR : Regions stack σ S [] ⟨sig, p.xmssSigLen⟩) (hidx : (σ.gpr .rsi).toNat < 2 ^ 32)
@@ -121,7 +121,7 @@ theorem b1_ok (hz : Wots4.Sz p) (T : Thash4Impl p.n) {stack : Nat}
   exact ⟨a1, a2, a4, asp, abx, hpre, hc, hw⟩
 
 /-- What a call of `levels` needs, after the heights block. -/
-structure Call2 (p : Params) (T : Thash4Impl p.n) (σ : State) (S AU : Addr) (v : State) : Prop where
+structure Call2 (p : Params) (T : Thash4Impl p.family p.n) (σ : State) (S AU : Addr) (v : State) : Prop where
   rdi : v.gpr .rdi = S
   rsi : v.gpr .rsi = at' S Layout.oN
   rdx : v.gpr .rdx = BitVec.ofNat 64 (2 ^ p.hp)
@@ -132,7 +132,7 @@ structure Call2 (p : Params) (T : Thash4Impl p.n) (σ : State) (S AU : Addr) (v 
   c₁ : Covers ([] ++ [⟨S, scratchLen⟩, ⟨AU, p.hp * p.n⟩]) (v.rd ++ v.wr)
   c₂ : Covers [⟨S, scratchLen⟩, ⟨AU, p.hp * p.n⟩] v.wr
 
-theorem hb1_ok (hz : Wots4.Sz p) (T : Thash4Impl p.n) {stack : Nat}
+theorem hb1_ok (hz : Wots4.Sz p) (T : Thash4Impl p.family p.n) {stack : Nat}
     (hst : T.stack + 24 ≤ stack) (hs63 : stack < 2 ^ 63) (hhp : 2 ≤ p.hp) (hhp9 : p.hp ≤ 9)
     {σ : State} {S sig : Addr} {pk a sk M : List Byte}
     (hR : Regions stack σ S [] ⟨sig, p.xmssSigLen⟩) (hidx : (σ.gpr .rsi).toNat < 2 ^ 32)
@@ -162,7 +162,7 @@ theorem hb1_ok (hz : Wots4.Sz p) (T : Thash4Impl p.n) {stack : Nat}
 
 /-! ## Two runs -/
 
-theorem wots_pub {v₁ v₂ : State} {T : Thash4Impl p.n} {σ₁ σ₂ : State} {S sig : Addr} {j : Nat}
+theorem wots_pub {v₁ v₂ : State} {T : Thash4Impl p.family p.n} {σ₁ σ₂ : State} {S sig : Addr} {j : Nat}
     (h₁ : Call1 p T σ₁ S sig j v₁) (h₂ : Call1 p T σ₂ S sig j v₂) (hsp : σ₁.gpr .rsp = σ₂.gpr .rsp) {W : List Region} :
     (wots4Contract p (8 + T.stack)).pub (v₁.callEntry.withRegions [] W) (v₂.callEntry.withRegions [] W) := by
   simp only [wots4Contract, State.withRegions_gpr]
@@ -172,7 +172,7 @@ theorem wots_pub {v₁ v₂ : State} {T : Thash4Impl p.n} {σ₁ σ₂ : State} 
   exact ⟨rfl, rfl, rfl, rfl⟩
 
 /-- A pass of the leaves' loop, in two runs at the same point. -/
-theorem body_ct (hz : Wots4.Sz p) (T : Thash4Impl p.n) (t4name wn : String) {stack : Nat}
+theorem body_ct (hz : Wots4.Sz p) (T : Thash4Impl p.family p.n) (t4name wn : String) {stack : Nat}
     (hst : T.stack + 24 ≤ stack) (hs63 : stack < 2 ^ 63) (hh : Hps p.hp)
     {σ₁ σ₂ : State} {S sig : Addr} {pk₁ a₁ sk₁ M₁ pk₂ a₂ sk₂ M₂ : List Byte}
     (hR₁ : Regions stack σ₁ S [] ⟨sig, p.xmssSigLen⟩) (hR₂ : Regions stack σ₂ S [] ⟨sig, p.xmssSigLen⟩)
@@ -206,7 +206,7 @@ theorem body_ct (hz : Wots4.Sz p) (T : Thash4Impl p.n) (t4name wn : String) {sta
     simp only [List.mem_singleton] at hr; subst hr; rw [hx, hy]
   · refine RelCT.of_false fun x y ⟨⟨j, hj₁, hj₂, _⟩, _⟩ => hm ⟨by omega, by omega⟩
 
-theorem levels_pub {v₁ v₂ : State} {T : Thash4Impl p.n} {σ₁ σ₂ : State} {S AU : Addr}
+theorem levels_pub {v₁ v₂ : State} {T : Thash4Impl p.family p.n} {σ₁ σ₂ : State} {S AU : Addr}
     (h₁ : Call2 p T σ₁ S AU v₁) (h₂ : Call2 p T σ₂ S AU v₂) (hsp : σ₁.gpr .rsp = σ₂.gpr .rsp) {W : List Region} :
     (levelsContract p (T.stack + 16)).pub (v₁.callEntry.withRegions [] W) (v₂.callEntry.withRegions [] W) := by
   simp only [levelsContract, State.withRegions_gpr]
@@ -218,7 +218,7 @@ theorem levels_pub {v₁ v₂ : State} {T : Thash4Impl p.n} {σ₁ σ₂ : State
   exact ⟨rfl, rfl, rfl, rfl, rfl, rfl⟩
 
 /-- The heights, in two runs. -/
-theorem heights_ct (hz : Wots4.Sz p) (T : Thash4Impl p.n) (t4name ln : String) {stack : Nat}
+theorem heights_ct (hz : Wots4.Sz p) (T : Thash4Impl p.family p.n) (t4name ln : String) {stack : Nat}
     (hst : T.stack + 24 ≤ stack) (hs63 : stack < 2 ^ 63) (hh : Hps p.hp)
     {σ₁ σ₂ : State} {S sig : Addr} {pk₁ a₁ sk₁ M₁ pk₂ a₂ sk₂ M₂ : List Byte}
     (hR₁ : Regions stack σ₁ S [] ⟨sig, p.xmssSigLen⟩) (hR₂ : Regions stack σ₂ S [] ⟨sig, p.xmssSigLen⟩)
@@ -234,8 +234,8 @@ theorem heights_ct (hz : Wots4.Sz p) (T : Thash4Impl p.n) (t4name ln : String) {
   refine Levels.relSeq (ct_hb hz.lays hh fun x y ⟨hx, hy⟩ r hr => ?_)
     (fun x hx => hb1_ok hz T hst hs63 hhp hhp9 hR₁ hidx₁ hx)
     (fun y hy => hb1_ok hz T hst hs63 hhp hhp9 hR₂ hidx₂ hy)
-    (RelCT.call (Levels.levels_correct T t4name hz.nv hz.shake (Nat.le_refl _) hs)
-      (Levels.levels_ct T t4name hz.nv hz.shake (Nat.le_refl _) hs) []
+    (RelCT.call (Levels.levels_correct T t4name hz.nv hz.fam (Nat.le_refl _) hs)
+      (Levels.levels_ct T t4name hz.nv hz.fam (Nat.le_refl _) hs) []
       [⟨S, scratchLen⟩, ⟨sig + BitVec.ofNat 64 (p.len * p.n), p.hp * p.n⟩] fun x y ⟨hx, hy⟩ =>
         ⟨hx.pre, hy.pre, levels_pub hx hy hsp, hx.c₁, hx.c₂, hy.c₁, hy.c₂, by rw [hx.sp, hy.sp, hsp]⟩)
   simp only [List.mem_cons, List.not_mem_nil, or_false] at hr
@@ -247,7 +247,7 @@ theorem heights_ct (hz : Wots4.Sz p) (T : Thash4Impl p.n) (t4name ln : String) {
 abbrev XPub (p : Params) (stack : Nat) (S SIG SP : Addr) (s : State) : Prop :=
   (xmssContract p stack).pre s ∧ s.gpr .rdi = S ∧ s.gpr .rdx = SIG ∧ s.gpr .rsp = SP
 
-theorem xmss_ct (hz : Wots4.Sz p) (T : Thash4Impl p.n) (t4name wn ln : String) {stack : Nat}
+theorem xmss_ct (hz : Wots4.Sz p) (T : Thash4Impl p.family p.n) (t4name wn ln : String) {stack : Nat}
     (hst : T.stack + 24 ≤ stack) (hs63 : stack < 2 ^ 63) (hh : Hps p.hp) :
     ConstantTime isa (xmssContract p stack).pre (xmssContract p stack).pub
       (Impl.SlhDsa.X86_64.Xmss.xmssTree (Wots4.L p) p.hp t4name wn ln T.code) := by
@@ -315,7 +315,7 @@ theorem xmss_depth (L : Layout) (hp : Nat) (t4name wn ln : String) (t4 : Prog is
 
 /-- A call of `xmssTree`, given its precondition at the call's entry
 (narrowed to the regions `rd` and `wr`). -/
-theorem xmsscall_ok (hz : Wots4.Sz p) (T : Thash4Impl p.n) (t4name wn ln xn : String) {stack : Nat}
+theorem xmsscall_ok (hz : Wots4.Sz p) (T : Thash4Impl p.family p.n) (t4name wn ln xn : String) {stack : Nat}
     (hst : T.stack + 24 ≤ stack) (hs63 : stack < 2 ^ 63) (hhp : 2 ≤ p.hp) (hhp9 : p.hp ≤ 9) {s : State}
     {rd wr : List Region} (hpre : (xmssContract p stack).pre (s.callEntry.withRegions rd wr))
     (hc : Covers (rd ++ wr) (s.rd ++ s.wr)) (hw : Covers wr s.wr) {Q : State → Prop}
@@ -340,7 +340,7 @@ def xsat (p : Params) : State where
   zf := none
   sf := none
   of := none
-  mem := Levels.lmem
+  mem := Levels.lmem p
   rd := []
   wr := [⟨Levels.lS, scratchLen⟩, ⟨Levels.lAU, p.xmssSigLen⟩]
 
@@ -377,7 +377,7 @@ theorem xsat_pre (hz : Wots4.Sz p) (hhp9 : p.hp ≤ 9) {stack : Nat} (hs63 : sta
 /-! ## `Verified` -/
 
 /-- `xmssTree` for the SHAKE parameter sets, with any `thash4`. -/
-theorem xmss_verified (hz : Wots4.Sz p) (hh : Hps p.hp) (T : Thash4Impl p.n) (t4name wn ln : String) :
+theorem xmss_verified (hz : Wots4.Sz p) (hh : Hps p.hp) (T : Thash4Impl p.family p.n) (t4name wn ln : String) :
     Verified X86_64.target (Impl.SlhDsa.X86_64.Xmss.xmssTree ⟨p.n, p.len⟩ p.hp t4name wn ln T.code)
       (xmssContract p (T.stack + 24)) := by
   have hhp : 2 ≤ p.hp := by rcases hh with h | h | h | h <;> omega

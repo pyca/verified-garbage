@@ -67,7 +67,7 @@ theorem verify_verified {p : Params} (hS : Shake6 p) {f : Impl.SlhDsa.AArch64.Sh
     (v : Proof.Sha3.AArch64.Permutation) (hv : f.keccak = v.callee) (T : Thash4Impl p.n) (ht : f.t4 = T.code)
     (g : Impl.SlhDsa.AArch64.Verify.VFns) :
     Verified AArch64.target (Impl.SlhDsa.AArch64.Verify.verify p f g) (Spec.SlhDsa.verifyContract p AArch64.abi 48) :=
-  have hp := X86_64.VerifyTop.S6.par hS
+  have hp := X86_64.VerifyTop.S6.parS hS
   Verified.of_correct (verify_correct hp (Shake6.hh hS) v hv T ht g) (verify_ct hS hp (Shake6.hh hS) v hv T ht g)
     (vg_implies (Sz.of_vpar hp))
 

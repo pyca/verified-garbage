@@ -39,9 +39,10 @@ def Adr (L : VL) (m : Mem) (a16 : List Byte) : Prop :=
 
 variable {L : VL} {g : Reg → BitVec 64} {m₀ : Mem}
 
-theorem Ctx.env {p : Params} (hn : L.n = p.n) {t : State} (hc : Ctx L g m₀ t) {a16 : List Byte} (ha : Adr L t.mem a16) :
+theorem Ctx.env {p : Params} (hfs : L.fam = p.family) (hn : L.n = p.n) {t : State} (hc : Ctx L g m₀ t) {a16 : List Byte} (ha : Adr L t.mem a16) :
     Env p t.mem L.S (bytesAt m₀ L.pk L.n) a16 := by
-  refine ⟨hc.rc, fun k hk => ?_, fun k hk => ?_, fun k hk => ?_, fun k hk => ?_⟩ <;> rw [← hn]
+  refine ⟨by show (Thash4Fam.of p.family).Tab _ _ _; rw [← hfs]; exact hc.rc, fun k hk => ?_, fun k hk => ?_, fun k hk => ?_, fun k hk => ?_⟩ <;>
+    rw [← hn]
   exacts [hc.seedA k hk, hc.seedB k hk, (ha k hk).1, (ha k hk).2]
 
 /-! ## What the callees may change -/
@@ -235,7 +236,7 @@ theorem adr_ce (hL : L.Ok) {t : State} (hc : Ctx L g m₀ t) (rd wr : List Regio
 /-! ## `forsPk` -/
 
 /-- `forsPk`'s precondition at a call's entry. -/
-theorem fors_pre {p : Params} (hp : VPar p) (hL : L.Ok) (hn : L.n = p.n) (hsl : p.n + p.forsSigLen ≤ L.sigL) {t : State}
+theorem fors_pre {p : Params} (hp : VPar p) (hL : L.Ok) (hn : L.n = p.n) (hfam : L.fam = p.family) (hsl : p.n + p.forsSigLen ≤ L.sigL) {t : State}
     (hc : Ctx L g m₀ t) {a16 : List Byte} (ha : Adr L t.mem a16) {kp : Nat} (hkp : kp < 2 ^ 32)
     (h1 : t.gpr .rdi = L.S) (h2 : t.gpr .rsi = L.sig + BitVec.ofNat 64 p.n) (h3 : t.gpr .rdx = BitVec.ofNat 64 kp) :
     (forsPkContract p L.st).pre (t.callEntry.withRegions [⟨L.sig + BitVec.ofNat 64 p.n, p.forsSigLen⟩]
@@ -258,7 +259,7 @@ theorem fors_pre {p : Params} (hp : VPar p) (hL : L.Ok) (hn : L.n = p.n) (hsl : 
     rw [BitVec.toNat_add, BitVec.toNat_ofNat, Nat.mod_eq_of_lt (a := p.n) (by have := hp.n; omega),
       Nat.mod_eq_of_lt (by omega)]
     omega
-  have env := (ce_ctx hL hc rd wr).env hn (adr_ce hL hc rd wr ha)
+  have env := (ce_ctx hL hc rd wr).env hfam hn (adr_ce hL hc rd wr ha)
   have hpre : (forsPkContract p L.st).pre (t.callEntry.withRegions rd wr) := by
     simp only [forsPkContract, e1, e3, hkp']
     exact ⟨by rw [e2]; exact regions_ok hL hc hsub hfit, ⟨_, _, env⟩, hkp⟩
@@ -267,7 +268,7 @@ theorem fors_pre {p : Params} (hp : VPar p) (hL : L.Ok) (hn : L.n = p.n) (hsl : 
   exact ⟨hpre, hcov, hcovw⟩
 
 /-- `xmssPk`'s precondition at a call's entry. -/
-theorem xmss_pre {p : Params} (hp : VPar p) (hL : L.Ok) (hn : L.n = p.n) {o : Nat}
+theorem xmss_pre {p : Params} (hp : VPar p) (hL : L.Ok) (hn : L.n = p.n) (hfam : L.fam = p.family) {o : Nat}
     (hsl : o + p.xmssSigLen ≤ L.sigL) {t : State} (hc : Ctx L g m₀ t) {a16 : List Byte} (ha : Adr L t.mem a16)
     {idx : Nat} (hidx : idx < 2 ^ p.hp) (h1 : t.gpr .rdi = L.S) (h2 : t.gpr .rsi = BitVec.ofNat 64 idx)
     (h3 : t.gpr .rdx = L.sig + BitVec.ofNat 64 o) :
@@ -292,7 +293,7 @@ theorem xmss_pre {p : Params} (hp : VPar p) (hL : L.Ok) (hn : L.n = p.n) {o : Na
     have := hp.xpos
     rw [BitVec.toNat_add, BitVec.toNat_ofNat, Nat.mod_eq_of_lt (a := o) (by omega), Nat.mod_eq_of_lt (by omega)]
     omega
-  have env := (ce_ctx hL hc rd wr).env hn (adr_ce hL hc rd wr ha)
+  have env := (ce_ctx hL hc rd wr).env hfam hn (adr_ce hL hc rd wr ha)
   obtain ⟨hcov, hcovw⟩ := covers_call (R := ⟨L.sig + BitVec.ofNat 64 o, p.xmssSigLen⟩) hc
     ⟨L.SIG, by simp, Offset.contains_base _ hsl (by have := hL.nSig; have := hp.xpos; omega)⟩
   have hpre : (xmssPkContract p L.st).pre (t.callEntry.withRegions rd wr) := by
@@ -300,10 +301,10 @@ theorem xmss_pre {p : Params} (hp : VPar p) (hL : L.Ok) (hn : L.n = p.n) {o : Na
     exact ⟨by rw [e3]; exact regions_ok hL hc hsub hfit, ⟨_, _, env⟩, hidx⟩
   exact ⟨hpre, hcov, hcovw⟩
 
-theorem forsCall_ok {p : Params} {f : Impl.SlhDsa.X86_64.Shake.Fns} (T : Thash4Impl p.n) (ht : f.t4 = T.code)
+theorem forsCall_ok {p : Params} {f : Impl.SlhDsa.X86_64.Shake.Fns} (T : Thash4Impl p.family p.n) (ht : f.t4 = T.code)
     (hp : VPar p) (hmx : (Impl.SlhDsa.X86_64.Verify.forsPk p f).allInstrs (fun i => !loadsMxcsr i) = true)
     (hsp : NoSp (Impl.SlhDsa.X86_64.Verify.forsPk p f)) (hst : T.stack + 16 ≤ L.st) (hL : L.Ok) (hn : L.n = p.n)
-    (hsl : p.n + p.forsSigLen ≤ L.sigL) {t : State} (hc : Ctx L g m₀ t) {a16 : List Byte} (ha : Adr L t.mem a16)
+    (hfam : L.fam = p.family) (hsl : p.n + p.forsSigLen ≤ L.sigL) {t : State} (hc : Ctx L g m₀ t) {a16 : List Byte} (ha : Adr L t.mem a16)
     {kp : Nat} (hkp : kp < 2 ^ 32) (h1 : t.gpr .rdi = L.S) (h2 : t.gpr .rsi = L.sig + BitVec.ofNat 64 p.n)
     (h3 : t.gpr .rdx = BitVec.ofNat 64 kp) (name : String) :
     WP isa (.call name (Impl.SlhDsa.X86_64.Verify.forsPk p f)) t fun t' => Ctx L g m₀ t' ∧
@@ -326,7 +327,7 @@ theorem forsCall_ok {p : Params} {f : Impl.SlhDsa.X86_64.Shake.Fns} (T : Thash4I
     have := hp.fpos
     rw [BitVec.toNat_add, BitVec.toNat_ofNat, Nat.mod_eq_of_lt (a := p.n) (by omega), Nat.mod_eq_of_lt (by omega)]
     omega
-  have env := (ce_ctx hL hc rd wr).env hn (adr_ce hL hc rd wr ha)
+  have env := (ce_ctx hL hc rd wr).env hfam hn (adr_ce hL hc rd wr ha)
   have hpre : (forsPkContract p L.st).pre (t.callEntry.withRegions rd wr) := by
     simp only [forsPkContract, e1, e3, hkp']
     exact ⟨by rw [e2]; exact regions_ok hL hc hsub hfit, ⟨_, _, env⟩, hkp⟩
@@ -346,8 +347,9 @@ theorem forsCall_ok {p : Params} {f : Impl.SlhDsa.X86_64.Shake.Fns} (T : Thash4I
 
 /-! ## `xmssPk` -/
 
-theorem xmssCall_ok {p : Params} {f : Impl.SlhDsa.X86_64.Shake.Fns} (T : Thash4Impl p.n) (ht : f.t4 = T.code)
-    (hp : VPar p) (hst : T.stack + 16 ≤ L.st) (hL : L.Ok) (hn : L.n = p.n) {o : Nat} (hsl : o + p.xmssSigLen ≤ L.sigL)
+theorem xmssCall_ok {p : Params} {f : Impl.SlhDsa.X86_64.Shake.Fns} (T : Thash4Impl p.family p.n) (ht : f.t4 = T.code)
+    (hp : VPar p) (hst : T.stack + 16 ≤ L.st) (hL : L.Ok) (hn : L.n = p.n) (hfam : L.fam = p.family) {o : Nat}
+    (hsl : o + p.xmssSigLen ≤ L.sigL)
     {t : State} (hc : Ctx L g m₀ t) {a16 : List Byte} (ha : Adr L t.mem a16) {idx : Nat} (hidx : idx < 2 ^ p.hp)
     (h1 : t.gpr .rdi = L.S) (h2 : t.gpr .rsi = BitVec.ofNat 64 idx) (h3 : t.gpr .rdx = L.sig + BitVec.ofNat 64 o)
     (name : String) :
@@ -373,13 +375,13 @@ theorem xmssCall_ok {p : Params} {f : Impl.SlhDsa.X86_64.Shake.Fns} (T : Thash4I
     have := hp.xpos
     rw [BitVec.toNat_add, BitVec.toNat_ofNat, Nat.mod_eq_of_lt (a := o) (by omega), Nat.mod_eq_of_lt (by omega)]
     omega
-  have env := (ce_ctx hL hc rd wr).env hn (adr_ce hL hc rd wr ha)
+  have env := (ce_ctx hL hc rd wr).env hfam hn (adr_ce hL hc rd wr ha)
   have hpre : (xmssPkContract p L.st).pre (t.callEntry.withRegions rd wr) := by
     simp only [xmssPkContract, e1, e2, hidx'']
     exact ⟨by rw [e3]; exact regions_ok hL hc hsub hfit, ⟨_, _, env⟩, hidx⟩
   obtain ⟨hcov, hcovw⟩ := covers_call (R := ⟨L.sig + BitVec.ofNat 64 o, p.xmssSigLen⟩) hc
     ⟨L.SIG, by simp, Offset.contains_base _ hsl (by have := hL.nSig; have := hp.xpos; omega)⟩
-  refine XmssCT.xmssPkcall_ok T ht hp.n hp.fam hp.w4 hp.hp1 (by omega) hst (by have := hL.st62; omega)
+  refine XmssCT.xmssPkcall_ok T ht hp.n (FamOk.of_fam7 hp.fam) hp.w4 hp.hp1 (by omega) hst (by have := hL.st62; omega)
     (by rw [← ht]; rw [ht]; exact T.nomx) name hpre hcov hcovw
     fun s' hrd hwr hcs _ ⟨s₂, hm₂, _, hpost⟩ _ => ?_
   simp only [xmssPkContract, e1, e2, e3, hidx''] at hpost
@@ -421,7 +423,7 @@ theorem Ctx.of_lanes (hL : L.Ok) {t t' : State} (hc : Ctx L g m₀ t) (hrd : t'.
     (keepF 56 (by omega)).trans hc.pMsg, (keepF 64 (by omega)).trans hc.pKey, ?_,
     hc.frame.trans (Frame.sub hf fun r hr => by
       simp only [List.mem_singleton] at hr; subst hr; exact ⟨L.SCR, by simp, lanesR_scr hL⟩),
-    fun r hr k hk => ?_, ?_, ?_, fun k hk => (hsA k hk).trans (hc.seedA k hk), fun k hk => (hsB k hk).trans (hc.seedB k hk)⟩
+    (Thash4Fam.of L.fam).tab_words hc.rc fun r hr k hk => ?_, ?_, ?_, fun k hk => (hsA k hk).trans (hc.seedA k hk), fun k hk => (hsB k hk).trans (hc.seedB k hk)⟩
   · rw [hg r (by intro e; subst e; revert hr; decide) (by intro e; subst e; revert hr; decide)]
     exact hc.cs r hr h1 h2
   · rw [Thash4Avx.readW_frame hf (dl (o := oKgSave + 8 * i) (by rw [eK]; omega) (by rw [eK]; omega))]
@@ -431,8 +433,7 @@ theorem Ctx.of_lanes (hL : L.Ok) {t t' : State} (hc : Ctx L g m₀ t) (hrd : t'.
       have := (hL.fr_scr (d := 0) (n := 2) (by omega)).sub_right (lanesR_scr hL)
       simpa using this) (by omega)]
     exact hc.hdr
-  · rw [Thash4Avx.readW_frame hf (dl (o := 1600 + 32 * r + 8 * k) (by omega) (by omega))]
-    exact hc.rc r hr k hk
+  · exact Thash4Avx.readW_frame hf (dl (o := 1600 + 32 * r + 8 * k) (by omega) (by omega))
   · rw [bytesAt_frame hf (dl (by simp only [Layout.oPkSeed, Layout.oKeys]; omega)
       (by simp only [Layout.oPkSeed, Layout.oKeys]; omega)) (by omega)]
     exact hc.kSeed

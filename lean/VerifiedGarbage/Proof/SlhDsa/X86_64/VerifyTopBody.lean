@@ -137,9 +137,9 @@ theorem b2_ok {p : Params} (hp : VPar p) (hL : L.Ok) (hn : L.n = p.n) {t : State
   rw [hm₇, digest_frame hp hfu (digest_lanes hp L.S), u₃.mem, u₂.mem, digest_frame hp f₁ (digest_vars hp L.S)]
 
 /-- From the digest: the indices, layer 0's addresses, and `forsPk`. -/
-theorem fors_ok {p : Params} {f : Impl.SlhDsa.X86_64.Shake.Fns} (T : Thash4Impl p.n) (ht : f.t4 = T.code)
+theorem fors_ok {p : Params} {f : Impl.SlhDsa.X86_64.Shake.Fns} (T : Thash4Impl p.family p.n) (ht : f.t4 = T.code)
     (hp : VPar p) (hmx : (forsPk p f).allInstrs (fun i => !loadsMxcsr i) = true) (hsp : NoSp (forsPk p f))
-    (hst : T.stack + 16 ≤ L.st) (hL : L.Ok) (hn : L.n = p.n) (hsl : p.n + p.forsSigLen ≤ L.sigL) (name : String)
+    (hst : T.stack + 16 ≤ L.st) (hL : L.Ok) (hn : L.n = p.n) (hfam : L.fam = p.family) (hsl : p.n + p.forsSigLen ≤ L.sigL) (name : String)
     {t : State} (hc : Ctx L g m₀ t) :
     WP isa (.seq (.block (vParseIdx p ++ ([.mov32 .r10 (.imm 0), .mov .r9 (.mem (vvar 0))] : List Instr) ++
         treeLanes p .r10 .r9 ++ ([.mov .rdi (.reg .rbx), .mov .rsi (.mem (stk fVSig)),
@@ -153,7 +153,7 @@ theorem fors_ok {p : Params} {f : Impl.SlhDsa.X86_64.Shake.Fns} (T : Thash4Impl 
   have hLl := dLeaf_lt hp t.mem L.S
   have hhp := hp.hp9
   refine WP.seq (WP.mono (b2_ok hp hL hn hc) fun t₇ hb => ?_)
-  refine WP.mono (forsCall_ok T ht hp hmx hsp hst hL hn hsl hb.ctx hb.adr
+  refine WP.mono (forsCall_ok T ht hp hmx hsp hst hL hn hfam hsl hb.ctx hb.adr
     (Nat.lt_of_lt_of_le hLl (Nat.pow_le_pow_right (by decide) (by omega))) hb.rdi hb.rsi hb.rdx name)
     fun t' ⟨hc', hv', hmsg⟩ => ⟨hc', ?_, ?_, ?_⟩
   · rw [hv' 0 (by omega), hb.v0]

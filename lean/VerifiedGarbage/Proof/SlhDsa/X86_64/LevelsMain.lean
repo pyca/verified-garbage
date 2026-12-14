@@ -159,8 +159,8 @@ theorem ofNat_toNat64 (x : BitVec 64) : BitVec.ofNat 64 x.toNat = x := by
   rw [BitVec.ofNat_toNat, BitVec.setWidth_eq]
 
 /-- `levels`, from its precondition: its postcondition and the calling convention. -/
-theorem levels_wp (T : Thash4Impl p.n) (name : String) (hn : p.n = 16 ∨ p.n = 24 ∨ p.n = 32)
-    (hf : p.family = .shake) {stack : Nat} (hst : T.stack + 16 ≤ stack) (hs63 : stack < 2 ^ 63) {s : State}
+theorem levels_wp (T : Thash4Impl p.family p.n) (name : String) (hn : p.n = 16 ∨ p.n = 24 ∨ p.n = 32)
+    (hf : FamOk p) {stack : Nat} (hst : T.stack + 16 ≤ stack) (hs63 : stack < 2 ^ 63) {s : State}
     (hpre : (levelsContract p stack).pre s) :
     WP isa (levels ⟨p.n, p.len⟩ name T.code) s fun s' => abiPreserved s s' ∧ (levelsContract p stack).post s s' := by
   have hn32 : p.n ≤ 32 := by omega_using [hn]
@@ -222,8 +222,8 @@ theorem levels_wp (T : Thash4Impl p.n) (name : String) (hn : p.n = 16 ∨ p.n = 
         (show l ≤ 2 ^ 64 by omega) hi
     have hLA : ∀ k, Layout.laneA k = 3296 + 128 * k := fun _ => rfl
     have hLB : ∀ k, Layout.laneB k = 3808 + 2208 * k := fun _ => rfl
-    refine ⟨fun r hr k hk => ?_, fun k hk => ?_, fun k hk => ?_, fun k hk => ?_, fun k hk => ?_⟩
-    · rw [← hE₀.rc r hr k hk]; exact hkeep₀ _ (.inl (by omega)) (by omega)
+    refine ⟨(famOf p).tab_words hE₀.rc fun r hr k hk => ?_, fun k hk => ?_, fun k hk => ?_, fun k hk => ?_, fun k hk => ?_⟩
+    · exact hkeep₀ _ (.inl (by omega)) (by omega)
     · rw [← hE₀.seedA k hk, hb _ _ (by rw [hLA]; omega) (by rw [hLA]; omega)]
     · rw [← hE₀.seedB k hk, hb _ _ (by rw [hLB]; omega) (by rw [hLB]; omega)]
     · rw [← hE₀.adrsA k hk, hb _ _ (by rw [hLA]; omega) (by rw [hLA]; omega)]

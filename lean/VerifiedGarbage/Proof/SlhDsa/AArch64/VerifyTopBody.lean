@@ -23,7 +23,7 @@ open VG VG.AArch64
 open VG.Spec.SlhDsa
 open VG.Spec.Sha3 (bytesAt)
 open VG.Impl.SlhDsa.AArch64 (Layout)
-open VG.Proof.SlhDsa.X86_64.VerifyTop (VPar)
+open VG.Proof.SlhDsa.X86_64.VerifyTop (VPar VParS)
 open VG.Proof.SlhDsa.AArch64.Sign (untouched)
 open VG.Proof.MlKem.AArch64 (Only Keep wp_nil wp_addImm wp_movz wp_ldrx wp_eor wp_orr wp_sub wp_lsr)
 
@@ -188,7 +188,7 @@ theorem verifyBody_eq (p : Params) (f : Impl.SlhDsa.AArch64.Shake.Fns) (g : Impl
     List.nil_append]
 
 /-- The body of `verify`, for any `thash4` (`T`). -/
-theorem body_ok {p : Params} (hp : VPar p) (hh : p.hp = 3 ∨ p.hp = 4 ∨ p.hp = 8 ∨ p.hp = 9)
+theorem body_ok {p : Params} (hp : VParS p) (hh : p.hp = 3 ∨ p.hp = 4 ∨ p.hp = 8 ∨ p.hp = 9)
     {f : Impl.SlhDsa.AArch64.Shake.Fns} (v : Proof.Sha3.AArch64.Permutation) (hv : f.keccak = v.callee)
     (T : Thash4Impl p.n) (ht : f.t4 = T.code) (g : Impl.SlhDsa.AArch64.Verify.VFns)
     {σ s : State} (hK : VG p σ) (hsl : (σ.gpr .x6).toNat = p.sigLen) (hs : Only [.x9, .x10] σ s) :
@@ -211,7 +211,7 @@ theorem body_ok {p : Params} (hp : VPar p) (hh : p.hp = 3 ∨ p.hp = 4 ∨ p.hp 
   · simp only [vOk, e, ↓reduceIte, beq_iff_eq]; rfl
 
 /-- `verify` meets `vgK`, for any `thash4` (`T`). -/
-theorem verify_correct {p : Params} (hp : VPar p) (hh : p.hp = 3 ∨ p.hp = 4 ∨ p.hp = 8 ∨ p.hp = 9)
+theorem verify_correct {p : Params} (hp : VParS p) (hh : p.hp = 3 ∨ p.hp = 4 ∨ p.hp = 8 ∨ p.hp = 9)
     {f : Impl.SlhDsa.AArch64.Shake.Fns} (v : Proof.Sha3.AArch64.Permutation) (hv : f.keccak = v.callee)
     (T : Thash4Impl p.n) (ht : f.t4 = T.code) (g : Impl.SlhDsa.AArch64.Verify.VFns) :
     ∀ s, (vgK p).pre s → ∃ t s', Exec isa (Impl.SlhDsa.AArch64.Verify.verify p f g) s t s' ∧

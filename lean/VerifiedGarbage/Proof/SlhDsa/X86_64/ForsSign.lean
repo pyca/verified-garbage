@@ -105,9 +105,9 @@ theorem laneB_bytes {p : Params} {m : Mem} {S : Addr} {pk a16 F16 M : List Byte}
     show Layout.laneB 0 + p.n + 16 + 16 = Layout.laneB 0 + p.n + 32 by omega_using [], hE.seedB 0 (by decide),
     hE.adrsB 0 (by decide), hf, hm, List.append_assoc, List.append_assoc]
 
-theorem T_shake {p : Params} (hf : p.family = .shake) (pk : List Byte) (a : Adrs) (M : List Byte) :
-    T p pk a M = Spec.Sha3.shake256 (pk ++ a ++ M) p.n := by
-  simp only [T, hf, shakeAdrs]
+theorem T_fam {p : Params} (hf : FamOk p) {pk : List Byte} {a : Adrs} (M : List Byte) (hpk : pk.length = p.n)
+    (ha : a.length = 32) : T p pk a M = (famOf p).th pk (pk ++ a ++ M) p.n :=
+  (hf.tw.T pk a M hpk ha).symm
 
 /-- What `pkFors` changes. -/
 abbrev pkW (n : Nat) (S sp : Addr) (stack : Nat) : List Region :=
@@ -115,8 +115,8 @@ abbrev pkW (n : Nat) (S sp : Addr) (stack : Nat) : List Region :=
     ((List.range 4).map (fun k => (⟨at' S (laneAt Layout.oB Layout.strideB k + n + 32), n⟩ : Region)) ++
       [⟨S, 1600⟩, ⟨at' S 2368, 32⟩, below sp stack])
 
-theorem pk_ok {p : Params} (T : Thash4Impl p.n) (name : String) (hn : p.n = 16 ∨ p.n = 24 ∨ p.n = 32)
-    (hf : p.family = .shake) {stack : Nat} (hst : T.stack + 8 ≤ stack) (hs63 : stack < 2 ^ 63) {S : Addr}
+theorem pk_ok {p : Params} (T : Thash4Impl p.family p.n) (name : String) (hn : p.n = 16 ∨ p.n = 24 ∨ p.n = 32)
+    (hf : FamOk p) {stack : Nat} (hst : T.stack + 8 ≤ stack) (hs63 : stack < 2 ^ 63) {S : Addr}
     {pkSeed a16 R : List Byte} {t : State} (hbx : t.gpr .rbx = S) (hKP : (t.gpr .r12).toNat < 2 ^ 32)
     (h15 : t.gpr .r15 = at' S Layout.oMsg) (hw : (⟨S, 2 ^ 16⟩ : Region) ∈ t.wr) (hS : S.toNat + 2 ^ 16 ≤ 2 ^ 64)
     (hstk : (below (t.gpr .rsp) stack).Disjoint ⟨S, 2 ^ 16⟩) (hE : Env p t.mem S pkSeed a16) (hk : p.k ≤ 35)
@@ -145,7 +145,7 @@ theorem pk_ok {p : Params} (T : Thash4Impl p.n) (name : String) (hn : p.n = 16 �
   have hlen : p.n + 32 + p.k * p.n ≤ 2208 := by omega_using [hkn, hn32]
   refine WP.seq (WP.mono (t4g_ok T name hn hst hs63 (o := Layout.oB) (st := Layout.strideB) (len := p.n + 32 + p.k * p.n)
     (.inr ⟨rfl, rfl⟩) (by omega_using []) (by omega_using [hn8, hkn8]) (by simp only [Layout.strideB]; omega_using [hlen])
-    hb₁ (by rw [w₁]; exact hw) hS (by rw [hsp₁]; exact hstk) hE₁.rc) fun t₂ C => ?_)
+    hb₁ (by rw [w₁]; exact hw) hS (by rw [hsp₁]; exact hstk) hE₁.rc hf.lenK) fun t₂ C => ?_)
   have hm : bytesAt t₁.mem (at' S (laneAt Layout.oB Layout.strideB 0)) (p.n + 32 + p.k * p.n) =
       pkSeed ++ fld a16 4 (t.gpr .r12).toNat 0 0 ++ R := by
     have hM : bytesAt t₁.mem (at' S (Layout.laneB 0 + p.n + 32)) (p.k * p.n) = R := by
@@ -154,7 +154,7 @@ theorem pk_ok {p : Params} (T : Thash4Impl p.n) (name : String) (hn : p.n = 16 �
     rw [show laneAt Layout.oB Layout.strideB 0 = Layout.laneB 0 from rfl, laneB_bytes hE₁ F₁ hM]
     rfl
   have hout := C.out 0 (by decide)
-  rw [hm, ← T_shake hf] at hout
+  rw [hm, ← T_fam hf _ hE.pk_length (fld_length hE.a16_length _ _ _ _)] at hout
   have hb₂ : t₂.gpr .rbx = S := by rw [C.cs _ (by simp [calleeSaved]), hb₁]
   have h15₂ : t₂.gpr .r15 = at' S Layout.oMsg := by rw [C.cs _ (by simp [calleeSaved]), g₁ _ (by decide), h15]
   refine WP.mono_mx (by simpa [Code.allInstrs_eq, instrs] using (copyWords_nm .r15 0 .rbx
@@ -234,15 +234,15 @@ theorem sig_eq {p : Params} (hn32 : p.n ≤ 32) {m : Mem} {SG : Addr} {md skSeed
 
 /-! ## The whole function -/
 
-/-- The parameter sets `forsSign` is proved for: the SHAKE sets' `n`, `a`
-and `k`. -/
+/-- The parameter sets `forsSign` is proved for: a family `thash4` takes,
+and the SHAKE (and SHA2) sets' `n`, `a` and `k`. -/
 def FSet (p : Params) : Prop :=
-  p.family = .shake ∧ ((p.n = 16 ∧ p.a = 12 ∧ p.k = 14) ∨ (p.n = 16 ∧ p.a = 6 ∧ p.k = 33) ∨
+  FamOk p ∧ ((p.n = 16 ∧ p.a = 12 ∧ p.k = 14) ∨ (p.n = 16 ∧ p.a = 6 ∧ p.k = 33) ∨
     (p.n = 24 ∧ p.a = 14 ∧ p.k = 17) ∨ (p.n = 24 ∧ p.a = 8 ∧ p.k = 33) ∨ (p.n = 32 ∧ p.a = 14 ∧ p.k = 22) ∨
     (p.n = 32 ∧ p.a = 9 ∧ p.k = 35))
 
 theorem FSet.facts {p : Params} (h : FSet p) :
-    p.family = .shake ∧ (p.n = 16 ∨ p.n = 24 ∨ p.n = 32) ∧ 6 ≤ p.a ∧ p.a ≤ 14 ∧ 1 ≤ p.k ∧ p.k ≤ 35 ∧
+    FamOk p ∧ (p.n = 16 ∨ p.n = 24 ∨ p.n = 32) ∧ 6 ≤ p.a ∧ p.a ≤ 14 ∧ 1 ≤ p.k ∧ p.k ≤ 35 ∧
       p.k * p.a ≤ 315 ∧ p.k * 2 ^ p.a ≤ 2 ^ 32 := by
   obtain ⟨hf, h⟩ := h
   refine ⟨hf, ?_⟩
@@ -419,7 +419,7 @@ theorem save_disj {p : Params} (hn32 : p.n ≤ 32) {S SG sp : Addr} {stack q : N
 
 /-- After the trees: `T_k` of the roots, the epilogue, and the
 postcondition. -/
-theorem fin_ok {p : Params} (hp : FSet p) (T : Thash4Impl p.n) (name : String) {stack : Nat}
+theorem fin_ok {p : Params} (hp : FSet p) (T : Thash4Impl p.family p.n) (name : String) {stack : Nat}
     (hst : T.stack + 24 ≤ stack) (hs63 : stack < 2 ^ 63) {σ : State} {S SG : Addr} {pkSeed a16 : List Byte}
     (hS : σ.gpr .rdi = S) (hG : σ.gpr .rsi = SG) (R : Regions stack σ S [] ⟨SG, p.forsSigLen⟩)
     (hE : Env p σ.mem S pkSeed a16) {t₀ t₁ : State} (F : Front p stack σ S SG t₀)
@@ -512,7 +512,7 @@ theorem fin_ok {p : Params} (hp : FSet p) (T : Thash4Impl p.n) (name : String) {
 
 /-- `forsSign`, from `forsContract`'s precondition: its postcondition, with
 the calling convention kept. -/
-theorem fors_wp {p : Params} (hp : FSet p) (T : Thash4Impl p.n) (name ln : String) {stack : Nat}
+theorem fors_wp {p : Params} (hp : FSet p) (T : Thash4Impl p.family p.n) (name ln : String) {stack : Nat}
     (hst : T.stack + 24 ≤ stack) (hs63 : stack < 2 ^ 63) {σ : State} (hpre : (forsContract p stack).pre σ) :
     WP isa (Impl.SlhDsa.X86_64.Fors.forsSign ⟨p.n, p.len⟩ p.a p.k name ln T.code) σ fun s' =>
       abiPreserved σ s' ∧ (forsContract p stack).post σ s' := by
@@ -607,7 +607,7 @@ theorem fors_depth (L : Impl.SlhDsa.X86_64.Layout) (a k : Nat) (name ln : String
 
 /-- `forsSign`, from its precondition: an execution to its postcondition that
 keeps the calling convention. -/
-theorem fors_correct {p : Params} (hp : FSet p) (T : Thash4Impl p.n) (name ln : String) {stack : Nat}
+theorem fors_correct {p : Params} (hp : FSet p) (T : Thash4Impl p.family p.n) (name ln : String) {stack : Nat}
     (hst : T.stack + 24 ≤ stack) (hs63 : stack < 2 ^ 63) :
     ∀ s, (forsContract p stack).pre s → ∃ t s',
       Exec isa (Impl.SlhDsa.X86_64.Fors.forsSign ⟨p.n, p.len⟩ p.a p.k name ln T.code) s t s' ∧
@@ -615,13 +615,13 @@ theorem fors_correct {p : Params} (hp : FSet p) (T : Thash4Impl p.n) (name ln : 
   obtain ⟨t, s', e, abi, post⟩ := fors_wp hp T name ln hst hs63 h
   exact ⟨t, s', e, abi, post⟩
 
-theorem fors_nospT {p : Params} (hp : FSet p) (T : Thash4Impl p.n) (name ln : String) :
+theorem fors_nospT {p : Params} (hp : FSet p) (T : Thash4Impl p.family p.n) (name ln : String) :
     NoSp (Impl.SlhDsa.X86_64.Fors.forsSign ⟨p.n, p.len⟩ p.a p.k name ln T.code) :=
   fors_nosp _ _ _ _ _ T.nosp (Levels.levels_nosp hp.facts.2.1 name T.nosp)
 
 /-- A call of `forsSign`, given its precondition at the call's entry
 (narrowed to the regions `rd` and `wr`). -/
-theorem forscall_ok {p : Params} (hp : FSet p) (T : Thash4Impl p.n) (name ln fn : String) {stack : Nat}
+theorem forscall_ok {p : Params} (hp : FSet p) (T : Thash4Impl p.family p.n) (name ln fn : String) {stack : Nat}
     (hst : T.stack + 24 ≤ stack) (hs63 : stack < 2 ^ 63) {s : State}
     {rd wr : List Region} (hpre : (forsContract p stack).pre (s.callEntry.withRegions rd wr))
     (hc : Covers (rd ++ wr) (s.rd ++ s.wr)) (hw : Covers wr s.wr) {Q : State → Prop}
@@ -646,7 +646,7 @@ def forsSat (p : Params) : State where
   zf := none
   sf := none
   of := none
-  mem := Levels.lmem
+  mem := Levels.lmem p
   rd := []
   wr := [⟨Levels.lS, scratchLen⟩, ⟨Levels.lAU, p.forsSigLen⟩]
 

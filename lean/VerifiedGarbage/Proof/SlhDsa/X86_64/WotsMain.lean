@@ -109,15 +109,24 @@ theorem t4cov {s : State} {S : Addr} {o st : Nat} (hscr : (⟨S, 65536⟩ : Regi
     · exact ⟨_, hscr, o, rfl, by omega_using [hol]⟩
     · exact ⟨_, hscr, 0, by simp, by simp [workLen]⟩
 
+/-- The callee's memory keeps the table of `thash4` in `scratch`. -/
+theorem ce_tab {φ : Spec.SlhDsa.Family} {pk : List Byte} {s : State} {S : Addr} (rd wr : List Region)
+    (hcall : (below (s.gpr .rsp) 8).Disjoint ⟨S, 65536⟩) (hrc : (Thash4Fam.of φ).Tab pk s.mem S) :
+    (Thash4Fam.of φ).Tab pk (s.callEntry.withRegions rd wr).mem S :=
+  (Thash4Fam.of φ).tab_frame hrc (ce_frame rd wr) fun q _ h₂ r hr => by
+    simp only [List.mem_singleton] at hr; subst hr
+    exact (hcall.sub_right (Offset.sub_base S (by omega_using [h₂]))).symm
+
 /-- The callee's precondition, at the entry of a call of `thash4` on the lanes at `S + o`. -/
-theorem t4pre {n : Nat} (T : Thash4Impl n) {s : State} {S : Addr} {o st len : Nat}
+theorem t4pre {φ : Spec.SlhDsa.Family} {n : Nat} (T : Thash4Impl φ n) {s : State} {S : Addr} {o st len : Nat}
     (hfit : S.toNat + 65536 ≤ 2 ^ 64)
     (ho : 2400 ≤ o) (hol : o + 4 * st ≤ 65536)
     (hdi : s.gpr .rdi = at' S o) (hsi : s.gpr .rsi = BitVec.ofNat 64 st) (hdx : s.gpr .rdx = BitVec.ofNat 64 len)
     (hcx : s.gpr .rcx = at' S (o + n + 32)) (h8 : s.gpr .r8 = S)
     (hstk : (below (s.gpr .rsp) (8 + T.stack)).Disjoint ⟨S, 65536⟩)
-    (hrc : RcTable s.mem S) (hlp : 0 < len) (hlm : len % 8 = 0) (hll : len ≤ st) (hno : n + 32 + n ≤ st) :
-    (thash4Contract n T.stack).pre (s.callEntry.withRegions [] (t4wr S o st)) := by
+    {pk : List Byte} (hrc : (Thash4Fam.of φ).Tab pk s.mem S) (hlen : (Thash4Fam.of φ).LenOk n len)
+    (hlp : 0 < len) (hlm : len % 8 = 0) (hll : len ≤ st) (hno : n + 32 + n ≤ st) :
+    (thash4Contract (Thash4Fam.of φ) n T.stack).pre (s.callEntry.withRegions [] (t4wr S o st)) := by
   have hst : st < 2 ^ 32 := by omega_using [hol]
   have hsk := T.stack_le
   have hst' : (BitVec.ofNat 64 st).toNat = st := by rw [BitVec.toNat_ofNat]; omega_using [hst]
@@ -127,13 +136,13 @@ theorem t4pre {n : Nat} (T : Thash4Impl n) {s : State} {S : Addr} {o st len : Na
   have lanesS : Region.Sub ⟨at' S o, 4 * st⟩ ⟨S, 65536⟩ := sub_scr hol
   have workS : Region.Sub ⟨S, workLen⟩ ⟨S, 65536⟩ := Region.sub_prefix (by simp [workLen])
   have hcall : (below (s.gpr .rsp) 8).Disjoint ⟨S, 65536⟩ := hstk.sub_left (below8_sub hsk)
-  show (thash4Contract n T.stack).pre (s.callEntry.withRegions rd wr)
+  show (thash4Contract (Thash4Fam.of φ) n T.stack).pre (s.callEntry.withRegions rd wr)
   -- The callee's memory, in `scratch`, is the caller's.
   have emem : ∀ {a : Addr} {w : Nat}, (⟨S, 65536⟩ : Region).Contains a (w / 8) → w / 8 ≤ 65536 →
       (s.callEntry.withRegions rd wr).mem.readW a w = s.mem.readW a w := fun ha hw =>
     (ce_frame rd wr).readW ha (by
       intro r hr; simp only [List.mem_singleton] at hr; subst hr; exact hcall.symm) (by omega_using [hw])
-  refine ⟨rfl, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩
+  refine ⟨rfl, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩
   all_goals try simp only [ce_gpr rd wr (show Reg.rdi ≠ .rsp by decide), ce_gpr rd wr (show Reg.rsi ≠ .rsp by decide),
     ce_gpr rd wr (show Reg.rdx ≠ .rsp by decide), ce_gpr rd wr (show Reg.rcx ≠ .rsp by decide),
     ce_gpr rd wr (show Reg.r8 ≠ .rsp by decide), hdi, hsi, hdx, hcx, h8, hst', hlen']
@@ -150,21 +159,21 @@ theorem t4pre {n : Nat} (T : Thash4Impl n) {s : State} {S : Addr} {o st len : Na
   · exact hll
   · rw [ofNat_add', Nat.add_assoc]
   · exact hno
-  · intro r hr j hj
-    rw [emem (Offset.contains_base S (by omega_using [hr, hj]) (by omega_using [hr, hj, hfit])) (by decide)]
-    exact hrc r hr j hj
+  · exact ⟨pk, ce_tab rd wr hcall hrc⟩
+  · exact hlen
 
-theorem t4call_ok {n : Nat} (T : Thash4Impl n) (name : String) {s : State} {S : Addr} {o st len : Nat}
+theorem t4call_ok {φ : Spec.SlhDsa.Family} {n : Nat} (T : Thash4Impl φ n) (name : String) {s : State} {S : Addr} {o st len : Nat}
     (hscr : (⟨S, 65536⟩ : Region) ∈ s.wr) (hfit : S.toNat + 65536 ≤ 2 ^ 64)
     (ho : 2400 ≤ o) (hol : o + 4 * st ≤ 65536)
     (hdi : s.gpr .rdi = at' S o) (hsi : s.gpr .rsi = BitVec.ofNat 64 st) (hdx : s.gpr .rdx = BitVec.ofNat 64 len)
     (hcx : s.gpr .rcx = at' S (o + n + 32)) (h8 : s.gpr .r8 = S)
     (hstk : (below (s.gpr .rsp) (8 + T.stack)).Disjoint ⟨S, 65536⟩)
-    (hrc : RcTable s.mem S) (hlp : 0 < len) (hlm : len % 8 = 0) (hll : len ≤ st) (hno : n + 32 + n ≤ st)
+    {pk : List Byte} (hrc : (Thash4Fam.of φ).Tab pk s.mem S) (hlen : (Thash4Fam.of φ).LenOk n len)
+    (hlp : 0 < len) (hlm : len % 8 = 0) (hll : len ≤ st) (hno : n + 32 + n ≤ st)
     {Q : State → Prop}
     (k : ∀ s', s'.rd = s.rd → s'.wr = s.wr → (∀ r ∈ calleeSaved, s'.gpr r = s.gpr r) →
       (∀ j < 4, bytesAt s'.mem (at' S (o + j * st + n + 32)) n =
-        shake256 (bytesAt s.mem (at' S (o + j * st)) len) n) →
+        (Thash4Fam.of φ).th pk (bytesAt s.mem (at' S (o + j * st)) len) n) →
       Frame (wotsT4Changes n S o st (s.gpr .rsp) T.stack) s.mem s'.mem →
       s'.mxcsr.extractLsb' 6 10 = s.mxcsr.extractLsb' 6 10 → Q s') :
     WP isa (.call name T.code) s Q := by
@@ -180,14 +189,14 @@ theorem t4call_ok {n : Nat} (T : Thash4Impl n) (name : String) {s : State} {S : 
       bytesAt (s.callEntry.withRegions rd wr).mem a l = bytesAt s.mem a l := fun ha hl =>
     bytesAt_frame (ce_frame rd wr) (by
       intro r hr; simp only [List.mem_singleton] at hr; subst hr; exact (hcall.sub_right ha).symm) (by omega_using [hl])
-  have hpre : (thash4Contract n T.stack).pre (s.callEntry.withRegions rd wr) :=
-    t4pre T hfit ho hol hdi hsi hdx hcx h8 hstk hrc hlp hlm hll hno
+  have hpre : (thash4Contract (Thash4Fam.of φ) n T.stack).pre (s.callEntry.withRegions rd wr) :=
+    t4pre T hfit ho hol hdi hsi hdx hcx h8 hstk hrc hlen hlp hlm hll hno
   have hcov : Covers (rd ++ wr) (s.rd ++ s.wr) ∧ Covers wr s.wr := t4cov hscr hol
   refine WP.call_mx (hv := T.verified.1) T.nosp (by omega_using [hd]) hpre hcov.1 hcov.2
     fun s' hrd hwr hcs _ _ ⟨s₂, hm₂, _, hpost⟩ hmx => k s' hrd hwr hcs ?_ ?_ hmx
   · intro j hj
     obtain ⟨hout, _⟩ := hpost
-    have e1 := hout j hj
+    have e1 := hout pk (by rw [ce_gpr rd wr (show Reg.r8 ≠ .rsp by decide), h8]; exact ce_tab rd wr hcall hrc) j hj
     simp only [outAt, msg, ce_gpr rd wr (show Reg.rdi ≠ .rsp by decide), ce_gpr rd wr (show Reg.rsi ≠ .rsp by decide),
       ce_gpr rd wr (show Reg.rdx ≠ .rsp by decide), ce_gpr rd wr (show Reg.rcx ≠ .rsp by decide), hdi, hsi, hdx, hcx,
       hst', hlen', ofNat_add', hm₂] at e1
@@ -440,7 +449,7 @@ structure Sz (p : Params) : Prop where
   nv : p.n = 16 ∨ p.n = 24 ∨ p.n = 32
   len : p.len = 2 * p.n + 3
   lgw : p.lgw = 4
-  shake : p.family = .shake
+  fam : FamOk p
 
 theorem Sz.n16 (h : Sz p) : 16 ≤ p.n := by rcases h.nv with e | e | e <;> rw [e] <;> decide
 theorem Sz.n32 (h : Sz p) : p.n ≤ 32 := by rcases h.nv with e | e | e <;> rw [e] <;> decide
@@ -740,10 +749,8 @@ theorem Base.readW {hE : Entry p stk σ S sig kp idx pkSeed a16 skSeed} (hz : Sz
 theorem Base.env {hE : Entry p stk σ S sig kp idx pkSeed a16 skSeed} (hz : Sz p) {t : State} (hb : Base hE t) :
     Env p t.mem S pkSeed a16 := by
   have hn := hz.n32
-  refine ⟨fun r hr k hk => ?_, fun k hk => ?_, fun k hk => ?_, fun k hk => ?_, fun k hk => ?_⟩
-  · rw [show S + BitVec.ofNat 64 (1600 + 32 * r + 8 * k) = at' S (1600 + 32 * r + 8 * k) from rfl,
-      hb.readW hz (Or.inl (by omega_using [hr, hk]))]
-    exact hE.env.rc r hr k hk
+  refine ⟨?_, fun k hk => ?_, fun k hk => ?_, fun k hk => ?_, fun k hk => ?_⟩
+  · exact (famOf p).tab_frame hE.env.rc hb.frame fun q h₁ h₂ => Out.disj hE hz (Or.inl ⟨h₁, by omega_using [h₂]⟩)
   · rw [hb.bytes hz (by unfold Out; rw [laneA_eq]; right; right; left; omega_using [hk, hn])]; exact hE.env.seedA k hk
   · rw [hb.bytes hz (by unfold Out; rw [laneB_eq]; right; right; right; left; omega_using [hk, hn])]
     exact hE.env.seedB k hk
@@ -868,12 +875,13 @@ theorem targs_ok (hE : Entry p stk σ S sig kp idx pkSeed a16 skSeed) (hz : Sz p
       u₂.other _ (by decide), u₁.other _ (by decide), hb.rbx]
 
 /-- A call of `thash4` on the lanes at `o`, from a state with `Base`. -/
-theorem tcall_ok (hE : Entry p stk σ S sig kp idx pkSeed a16 skSeed) (hz : Sz p) (T : Thash4Impl p.n) (name : String)
-    (hs : stk = 8 + T.stack) {o st len : Nat} (hl : Lanes o st) (hlp : 0 < len) (hlm : len % 8 = 0) (hll : len ≤ st)
+theorem tcall_ok (hE : Entry p stk σ S sig kp idx pkSeed a16 skSeed) (hz : Sz p) (T : Thash4Impl p.family p.n) (name : String)
+    (hs : stk = 8 + T.stack) {o st len : Nat} (hl : Lanes o st) (hlen : (famOf p).LenOk p.n len) (hlp : 0 < len)
+    (hlm : len % 8 = 0) (hll : len ≤ st)
     {t : State} (hb : Base hE t) {Q : State → Prop}
     (k : ∀ t', Base hE t' → (∀ r ∈ calleeSaved, t'.gpr r = t.gpr r) →
       (∀ j < 4, bytesAt t'.mem (at' S (o + j * st + p.n + 32)) p.n =
-        Spec.Sha3.shake256 (bytesAt t.mem (at' S (o + j * st)) len) p.n) →
+        (famOf p).th pkSeed (bytesAt t.mem (at' S (o + j * st)) len) p.n) →
       Frame (wotsT4Changes p.n S o st (σ.gpr .rsp) T.stack) t.mem t'.mem →
       t'.mxcsr.extractLsb' 6 10 = t.mxcsr.extractLsb' 6 10 → Q t') :
     WP isa (thashCall (L p) name T.code o st len) t Q := by
@@ -886,7 +894,7 @@ theorem tcall_ok (hE : Entry p stk σ S sig kp idx pkSeed a16 skSeed) (hz : Sz p
     (by rcases hl with ⟨rfl, _⟩ | ⟨rfl, _⟩ <;> decide)
     (by rcases hl with ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ <;> decide) a.rdi a.rsi a.rdx a.rcx a.r8
     (by rw [hb₇.rsp]; have := hE.reg.stk_scr; rw [hs] at this; exact this) (by rw [hm]; exact (hb.env hz).rc)
-    hlp hlm hll (by rcases hl with ⟨_, rfl⟩ | ⟨_, rfl⟩ <;> omega_using [hn]) fun t' h₁ h₂ h₃ h₄ h₅ h₆ => ?_
+    hlen hlp hlm hll (by rcases hl with ⟨_, rfl⟩ | ⟨_, rfl⟩ <;> omega_using [hn]) fun t' h₁ h₂ h₃ h₄ h₅ h₆ => ?_
   rw [hm] at h₄ h₅
   rw [hb₇.rsp] at h₅
   have hc := t4Changes_ok hE hz hl hs
@@ -1011,21 +1019,24 @@ theorem laneA_msg {m : Mem} (henv : Env p m S pkSeed a16) {k ty κ c h : Nat} {M
 theorem a16_length {m : Mem} (henv : Env p m S pkSeed a16) : a16.length = 16 := by
   rw [← henv.adrsA 0 (by decide), bytesAt_length']
 
+theorem pk_length {m : Mem} (henv : Env p m S pkSeed a16) : pkSeed.length = p.n := by
+  rw [← henv.seedA 0 (by decide), bytesAt_length']
+
 /-- The private key value. -/
-theorem chainAt_zero (hz : Sz p) (h16 : a16.length = 16) {κ : Nat} (hκ : κ < 2 ^ 32) (i : Nat) :
-    wotsChainAt p skSeed pkSeed a16 κ i 0 = shake256 (pkSeed ++ fld a16 WOTS_PRF κ i 0 ++ skSeed) p.n := by
-  simp only [wotsChainAt, chain, List.range_zero, List.foldl_nil, prf, hz.shake, shakeAdrs]
+theorem chainAt_zero (hz : Sz p) (h16 : a16.length = 16) (hpk : pkSeed.length = p.n) {κ : Nat} (hκ : κ < 2 ^ 32)
+    (i : Nat) :
+    wotsChainAt p skSeed pkSeed a16 κ i 0 = (famOf p).th pkSeed (pkSeed ++ fld a16 WOTS_PRF κ i 0 ++ skSeed) p.n := by
+  simp only [wotsChainAt, chain, List.range_zero, List.foldl_nil]
   rw [VG.Proof.SlhDsa.wotsAdrs_fld h16, VG.Proof.SlhDsa.wotsSkAdrs_fld h16 _ _ _ _ hκ,
-    VG.Proof.SlhDsa.setChainAddress_fld h16]
+    VG.Proof.SlhDsa.setChainAddress_fld h16, hz.fam.tw.prf _ _ _ hpk (fld_length h16 _ _ _ _)]
 
 /-- A step of the chain: `F` with the hash address `j`. -/
-theorem chainAt_succ (hz : Sz p) (h16 : a16.length = 16) (κ i j : Nat) :
+theorem chainAt_succ (hz : Sz p) (h16 : a16.length = 16) (hpk : pkSeed.length = p.n) (κ i j : Nat) :
     wotsChainAt p skSeed pkSeed a16 κ i (j + 1) =
-      shake256 (pkSeed ++ fld a16 WOTS_HASH κ i j ++ wotsChainAt p skSeed pkSeed a16 κ i j) p.n := by
+      (famOf p).th pkSeed (pkSeed ++ fld a16 WOTS_HASH κ i j ++ wotsChainAt p skSeed pkSeed a16 κ i j) p.n := by
   simp only [wotsChainAt, chain, List.range_succ, List.foldl_append, List.foldl_cons, List.foldl_nil, Nat.zero_add]
   rw [VG.Proof.SlhDsa.wotsAdrs_fld h16, VG.Proof.SlhDsa.setChainAddress_fld h16,
-    VG.Proof.SlhDsa.setHashAddress_fld h16]
-  simp only [F, hz.shake, shakeAdrs]
+    VG.Proof.SlhDsa.setHashAddress_fld h16, hz.fam.tw.F _ _ _ hpk (fld_length h16 _ _ _ _)]
 
 /-! ## Writes in a lane of `A`, with `Base` -/
 
@@ -1546,7 +1557,7 @@ theorem prfs_ok (hE : Entry p stk σ S sig kp idx pkSeed a16 skSeed) (hz : Sz p)
       · exact ⟨y16, by rw [y20, ht.2.2.1 _ hj], y24, y28, ym⟩
 
 /-- The private key values, `PRF` of them, and the type `WOTS_HASH`. -/
-theorem chainHead_ok (hE : Entry p stk σ S sig kp idx pkSeed a16 skSeed) (hz : Sz p) (T : Thash4Impl p.n)
+theorem chainHead_ok (hE : Entry p stk σ S sig kp idx pkSeed a16 skSeed) (hz : Sz p) (T : Thash4Impl p.family p.n)
     (name : String) (hs : stk = 8 + T.stack) {i : Nat} (hi : i < p.len) {t₀ : State} (hb : Base hE t₀)
     (hmx : t₀.mxcsr.extractLsb' 6 10 = σ.mxcsr.extractLsb' 6 10) (hr13 : t₀.gpr .r13 = BitVec.ofNat 64 i)
     (h20 : ∀ k < 4, la p t₀.mem S k 20 4 = toByte (kp + k) 4) {X : Prog isa} {Q : State → Prop}
@@ -1563,7 +1574,7 @@ theorem chainHead_ok (hE : Entry p stk σ S sig kp idx pkSeed a16 skSeed) (hz : 
   -- The call: `PRF`.
   obtain ⟨hb₁, hg₁, _, hl₁, hf₁⟩ := ht₁
   refine WP.seq (tcall_ok hE hz T name hs (o := 3296) (st := 128) (len := 2 * p.n + 32) (Or.inl ⟨rfl, rfl⟩)
-    (by omega_using []) (by have := hz.n8; omega_using [this]) (by omega_using [hn]) hb₁
+    hz.fam.lenF (by omega_using []) (by have := hz.n8; omega_using [this]) (by omega_using [hn]) hb₁
     fun t₂ hb₂ hg₂ hout hf₂ hmx₂ => ?_)
   have hl₂ : ∀ k < 4, LaneA p t₂.mem S k WOTS_PRF (kp + k) i 0 (cv p skSeed pkSeed a16 kp k i 0) := fun k hk => by
     have l := hl₁ k hk
@@ -1573,7 +1584,7 @@ theorem chainHead_ok (hE : Entry p stk σ S sig kp idx pkSeed a16 skSeed) (hz : 
       by rw [t4_fields hE hz hs hf₂ hk (by decide) (by decide)]; exact l.f28, ?_⟩
     have e := hout k hk
     rw [show 3296 + k * 128 = Layout.laneA k by rw [laneA_eq]; omega_using [], laneA_msg (hb₁.env hz) hk l] at e
-    rw [cv, chainAt_zero hz h16 (by omega_using [hkp, hk])]
+    rw [cv, chainAt_zero hz h16 (pk_length hE.env) (by omega_using [hkp, hk])]
     exact e
   -- The type `WOTS_HASH`, and `j ← 0`.
   refine WP.seq (wp_mx (by
@@ -1695,7 +1706,7 @@ theorem stepPre_ok (hE : Entry p stk σ S sig kp idx pkSeed a16 skSeed) (hz : Sz
       exact ⟨h', l.keep' hz f' hj' hk (by omega_using [hk']) (by omega_using []) (by omega_using [hn])⟩
 
 /-- A step: the capture, the hash addresses `j`, `F`, and `j + 1`. -/
-theorem step_ok (hE : Entry p stk σ S sig kp idx pkSeed a16 skSeed) (hz : Sz p) (T : Thash4Impl p.n)
+theorem step_ok (hE : Entry p stk σ S sig kp idx pkSeed a16 skSeed) (hz : Sz p) (T : Thash4Impl p.family p.n)
     (name : String) (hs : stk = 8 + T.stack) {m₀ : Mem} {i j : Nat} (hi : i < p.len) (hj : j < 15) {t : State}
     (h : StepInv hE m₀ i j t) :
     WP isa (Wots.stepBody (L p) name T.code) t (fun t' => StepInv hE m₀ i (j + 1) t' ∧
@@ -1709,7 +1720,7 @@ theorem step_ok (hE : Entry p stk σ S sig kp idx pkSeed a16 skSeed) (hz : Sz p)
   have hbp₁ : t₁.gpr .rbp = BitVec.ofNat 64 j := by rw [hg₁ _ (by decide) (by decide) (by decide) (by decide) (by decide), h.rbp]
   obtain ⟨hb₂, hg₂, hl₂, hf₂⟩ := ht₂
   refine WP.seq (tcall_ok hE hz T name hs (o := 3296) (st := 128) (len := 2 * p.n + 32) (Or.inl ⟨rfl, rfl⟩)
-    (by omega_using []) (by have := hz.n8; omega_using [this]) (by omega_using [hn]) hb₂
+    hz.fam.lenF (by omega_using []) (by have := hz.n8; omega_using [this]) (by omega_using [hn]) hb₂
     fun t₃ hb₃ hg₃ hout hf₃ hmx₃ => ?_)
   have hl₃ : ∀ k < 4, LaneA p t₃.mem S k WOTS_HASH (kp + k) i j (cv p skSeed pkSeed a16 kp k i (j + 1)) := fun k hk => by
     have l := (hl₂ k hk).1 hk
@@ -1719,7 +1730,7 @@ theorem step_ok (hE : Entry p stk σ S sig kp idx pkSeed a16 skSeed) (hz : Sz p)
       by rw [t4_fields hE hz hs hf₃ hk (by decide) (by decide)]; exact l.f28, ?_⟩
     have e := hout k hk
     rw [show 3296 + k * 128 = Layout.laneA k by rw [laneA_eq]; omega_using [], laneA_msg (hb₂.env hz) hk l] at e
-    rw [cv, chainAt_succ hz h16]
+    rw [cv, chainAt_succ hz h16 (pk_length hE.env)]
     exact e
   refine wp_mx rfl ?_
   refine wp_addi fun t₄ u₄ => wp_cmpi fun t₅ g₅ m₅ rd₅ wr₅ _ zf₅ => WP.block_nil fun hmx₅ => ?_
@@ -1745,7 +1756,7 @@ theorem eval_ne {s : State} {b : Bool} (h : s.zf = some b) : isa.eval .ne s = so
   show s.zf.map (!·) = _; rw [h]; rfl
 
 /-- The 15 steps of chain `i`. -/
-theorem steps_ok (hE : Entry p stk σ S sig kp idx pkSeed a16 skSeed) (hz : Sz p) (T : Thash4Impl p.n)
+theorem steps_ok (hE : Entry p stk σ S sig kp idx pkSeed a16 skSeed) (hz : Sz p) (T : Thash4Impl p.family p.n)
     (name : String) (hs : stk = 8 + T.stack) {m₀ : Mem} {i : Nat} (hi : i < p.len) {t : State}
     (h : StepInv hE m₀ i 0 t) :
     WP isa (.loop (Wots.stepBody (L p) name T.code) .ne) t (StepInv hE m₀ i 15) := by
@@ -2009,7 +2020,7 @@ theorem nm_final : (Wots.capture (L p) ++ Wots.toB (L p) ++
   rfl
 
 /-- Chain `i` of the four lanes. -/
-theorem chainBody_ok (hE : Entry p stk σ S sig kp idx pkSeed a16 skSeed) (hz : Sz p) (T : Thash4Impl p.n)
+theorem chainBody_ok (hE : Entry p stk σ S sig kp idx pkSeed a16 skSeed) (hz : Sz p) (T : Thash4Impl p.family p.n)
     (name : String) (hs : stk = 8 + T.stack) {i : Nat} (hi : i < p.len) {t₀ : State} (h : ChainInv hE i t₀) :
     WP isa (Wots.chainBody (L p) name T.code) t₀ (fun t' => ChainInv hE (i + 1) t' ∧
       t'.zf = some (decide (i + 1 = p.len))) := by
@@ -2117,7 +2128,7 @@ open VG.Proof.SlhDsa (fld)
 variable {p : Params} {stk : Nat} {σ : State} {S sig : Addr} {kp idx : Nat} {pkSeed a16 skSeed : List Byte}
 
 /-- The `len` chains. -/
-theorem chains_ok (hE : Entry p stk σ S sig kp idx pkSeed a16 skSeed) (hz : Sz p) (T : Thash4Impl p.n)
+theorem chains_ok (hE : Entry p stk σ S sig kp idx pkSeed a16 skSeed) (hz : Sz p) (T : Thash4Impl p.family p.n)
     (name : String) (hs : stk = 8 + T.stack) {t : State} (h : ChainInv hE 0 t) :
     WP isa (.loop (Wots.chainBody (L p) name T.code) .ne) t (ChainInv hE p.len) := by
   have hl : 1 ≤ p.len := by have := hz.len; omega_using [this]
@@ -2145,13 +2156,13 @@ theorem bytesAt_flat (m : Mem) (S : Addr) (b n : Nat) :
 theorem w_eq (hz : Sz p) : p.w - 1 = 15 := by simp [Params.w, hz.lgw]
 
 /-- `wots_pkGen`, as `T_len` of the chain ends. -/
-theorem pkGen_eq (hz : Sz p) (h16 : a16.length = 16) {κ : Nat} (hκ : κ < 2 ^ 32) :
-    wotsPkGen p skSeed pkSeed (wotsAdrs a16 κ) = shake256 (pkSeed ++ fld a16 WOTS_PK κ 0 0 ++
+theorem pkGen_eq (hz : Sz p) (h16 : a16.length = 16) (hpk : pkSeed.length = p.n) {κ : Nat} (hκ : κ < 2 ^ 32) :
+    wotsPkGen p skSeed pkSeed (wotsAdrs a16 κ) = (famOf p).th pkSeed (pkSeed ++ fld a16 WOTS_PK κ 0 0 ++
       (List.range p.len).flatMap fun i => wotsChainAt p skSeed pkSeed a16 κ i 15) p.n := by
   have e : wotsPkGen p skSeed pkSeed (wotsAdrs a16 κ) = T p pkSeed (wotsPkAdrs (wotsAdrs a16 κ))
       ((List.range p.len).flatMap fun i => wotsChainAt p skSeed pkSeed a16 κ i (p.w - 1)) := rfl
-  rw [e, w_eq hz, VG.Proof.SlhDsa.wotsAdrs_fld h16, VG.Proof.SlhDsa.wotsPkAdrs_fld h16 _ _ _ _ hκ]
-  simp only [T, hz.shake, shakeAdrs]
+  rw [e, w_eq hz, VG.Proof.SlhDsa.wotsAdrs_fld h16, VG.Proof.SlhDsa.wotsPkAdrs_fld h16 _ _ _ _ hκ,
+    hz.fam.tw.T _ _ _ hpk (fld_length h16 _ _ _ _)]
 
 theorem flatMap_range_congr {f g : Nat → List Byte} : ∀ {K : Nat}, (∀ i < K, f i = g i) →
     (List.range K).flatMap f = (List.range K).flatMap g
@@ -2175,7 +2186,7 @@ theorem nR_fit (hE : Entry p stk σ S sig kp idx pkSeed a16 skSeed) {k : Nat} (h
   rw [oN_eq]; omega_using [hkp, this]
 
 /-- The public keys: `T_len` of the lanes of `B`, copied to the nodes. -/
-theorem leaves_ok (hE : Entry p stk σ S sig kp idx pkSeed a16 skSeed) (hz : Sz p) (T : Thash4Impl p.n)
+theorem leaves_ok (hE : Entry p stk σ S sig kp idx pkSeed a16 skSeed) (hz : Sz p) (T : Thash4Impl p.family p.n)
     (name : String) (hs : stk = 8 + T.stack) {t : State} (h : ChainInv hE p.len t) :
     WP isa (Wots.leaves (L p) name T.code) t (fun t' => Base hE t' ∧
       t'.mxcsr.extractLsb' 6 10 = σ.mxcsr.extractLsb' 6 10 ∧
@@ -2190,7 +2201,7 @@ theorem leaves_ok (hE : Entry p stk σ S sig kp idx pkSeed a16 skSeed) (hz : Sz 
   have hlm : (p.n + 32 + p.len * p.n) % 8 = 0 := by rw [hl]; rcases hz.nv with e | e | e <;> rw [e]
   have hll : p.n + 32 + p.len * p.n ≤ 2208 := by rw [hl]; rcases hz.nv with e | e | e <;> rw [e] <;> decide
   refine WP.seq (tcall_ok hE hz T name hs (o := 3808) (st := 2208) (len := p.n + 32 + p.len * p.n) (Or.inr ⟨rfl, rfl⟩)
-    (by omega_using []) hlm hll h.base fun t₁ hb₁ hcs₁ hout₁ hf₁ hmx₁ => ?_)
+    hz.fam.lenT (by omega_using []) hlm hll h.base fun t₁ hb₁ hcs₁ hout₁ hf₁ hmx₁ => ?_)
   -- The messages of the lanes of `B`.
   have hmsg : ∀ k < 4, bytesAt t.mem (at' S (3808 + k * 2208)) (p.n + 32 + p.len * p.n) =
       pkSeed ++ fld a16 WOTS_PK (kp + k) 0 0 ++
@@ -2207,7 +2218,7 @@ theorem leaves_ok (hE : Entry p stk σ S sig kp idx pkSeed a16 skSeed) (hz : Sz 
       wotsPkGen p skSeed pkSeed (wotsAdrs a16 (kp + k)) := fun k hk => by
     have e := hout₁ k hk
     rw [hmsg k hk, show 3808 + k * 2208 + p.n + 32 = Layout.laneB k + p.n + 32 by rw [laneB_eq]; omega_using []] at e
-    rw [e, pkGen_eq hz h16 (by omega_using [hkp, hk])]
+    rw [e, pkGen_eq hz h16 (pk_length hE.env) (by omega_using [hkp, hk])]
   have hsig₁ : ∀ i' < p.len, sigC p t₁.mem sig i' = sigC p t.mem sig i' := fun i' hi' =>
     sig_t4 hE hz hs (Or.inr ⟨rfl, rfl⟩) hi' hf₁
   -- `rdx ← scratch + oN + kp·n`.
@@ -2375,7 +2386,7 @@ theorem start_ok (hE : Entry p stk σ S sig kp idx pkSeed a16 skSeed) (hz : Sz p
     simp only [List.mem_singleton] at hr; subst hr
     exact hE.reg.out_scr.sub_left (Offset.sub_base sig hl)) (by omega_using [hn])
 
-theorem wots4_wp (hE : Entry p stk σ S sig kp idx pkSeed a16 skSeed) (hz : Sz p) (T : Thash4Impl p.n)
+theorem wots4_wp (hE : Entry p stk σ S sig kp idx pkSeed a16 skSeed) (hz : Sz p) (T : Thash4Impl p.family p.n)
     (name : String) (hs : stk = 8 + T.stack) :
     WP isa (Wots.wotsLeaves4 (L p) name T.code) σ (Wots4Post hE) := by
   have hn := hz.n32
@@ -2443,7 +2454,7 @@ theorem sig_flat (m : Mem) (sig : Addr) (n L : Nat) :
 /-- The first part of `Verified`: from every state of the precondition,
 `wotsLeaves4` returns, keeping what the calling convention keeps, in a state
 of the postcondition. -/
-theorem wots4_correct (hz : Sz p) (T : Thash4Impl p.n) (name : String) :
+theorem wots4_correct (hz : Sz p) (T : Thash4Impl p.family p.n) (name : String) :
     ∀ s, (wots4Contract p (8 + T.stack)).pre s → ∃ t s', Exec isa (Wots.wotsLeaves4 (L p) name T.code) s t s' ∧
       abiPreserved s s' ∧ (wots4Contract p (8 + T.stack)).post s s' := by
   intro s ⟨hreg, ⟨pkSeed, a16, henv⟩, hkp4, hkpN, hidx, hdig⟩

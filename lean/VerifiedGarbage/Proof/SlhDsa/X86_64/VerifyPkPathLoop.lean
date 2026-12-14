@@ -67,8 +67,8 @@ theorem changes_sub_scr {p : Params} (hn : p.n ≤ 32) (S : Addr) :
 
 /-- The loop of `pathBody`, from height 0: the root the authentication path
 gives, from the node first in lane 0 of `A`'s message. -/
-theorem pathLoop_ok {p : Params} {f : Impl.SlhDsa.X86_64.Shake.Fns} (T : Thash4Impl p.n) (ht : f.t4 = T.code)
-    (hn : p.n = 16 ∨ p.n = 24 ∨ p.n = 32) (hfam : p.family = .shake) (hlen : p.len * p.n < 2 ^ 31)
+theorem pathLoop_ok {p : Params} {f : Impl.SlhDsa.X86_64.Shake.Fns} (T : Thash4Impl p.family p.n) (ht : f.t4 = T.code)
+    (hn : p.n = 16 ∨ p.n = 24 ∨ p.n = 32) (hfam : FamOk p) (hlen : p.len * p.n < 2 ^ 31)
     (hhp : 0 < p.hp) (hhp' : p.hp < 63) {stack : Nat} (hst : T.stack + 16 ≤ stack) (hs63 : stack < 2 ^ 63)
     {s : State} {S sig : Addr} {idx : Nat} {pkSeed a16 : List Byte} (hidx : idx < 2 ^ 32)
     (hbx : s.gpr .rbx = S) (h12 : s.gpr .r12 = BitVec.ofNat 64 idx) (h13 : s.gpr .r13 = sig)

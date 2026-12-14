@@ -36,8 +36,27 @@ open VG.Impl.SlhDsa.X86_64 (Layout)
 abbrev Shake6 (p : Params) : Prop :=
   p = shake_128s ∨ p = shake_128f ∨ p = shake_192s ∨ p = shake_192f ∨ p = shake_256s ∨ p = shake_256f
 
+/-- The six SHAKE parameter sets and SLH-DSA-SHA2-128s, whose functions
+that only call or copy (deterministic signing, the public key) are proven
+for any of them. -/
+abbrev Sets7 (p : Params) : Prop :=
+  p = shake_128s ∨ p = shake_128f ∨ p = shake_192s ∨ p = shake_192f ∨ p = shake_256s ∨ p = shake_256f ∨
+    p = sha2_128s
+
+theorem Sets7.of_shake {p : Params} (h : Shake6 p) : Sets7 p := by
+  rcases h with h | h | h | h | h | h
+  · exact .inl h
+  · exact .inr (.inl h)
+  · exact .inr (.inr (.inl h))
+  · exact .inr (.inr (.inr (.inl h)))
+  · exact .inr (.inr (.inr (.inr (.inl h))))
+  · exact .inr (.inr (.inr (.inr (.inr (.inl h)))))
+
+theorem Shake6.shake {p : Params} (h : Shake6 p) : p.family = .shake := by
+  rcases h with rfl | rfl | rfl | rfl | rfl | rfl <;> rfl
+
 theorem Shake6.sz {p : Params} (h : Shake6 p) : Wots4.Sz p := by
-  rcases h with rfl | rfl | rfl | rfl | rfl | rfl <;> exact ⟨by decide, by decide, by decide, by decide⟩
+  rcases h with rfl | rfl | rfl | rfl | rfl | rfl <;> exact ⟨by decide, by decide, by decide, FamOk.shake rfl⟩
 
 theorem Shake6.hps {p : Params} (h : Shake6 p) : XmssTree.Hps p.hp := by
   rcases h with rfl | rfl | rfl | rfl | rfl | rfl <;> decide
@@ -64,7 +83,7 @@ structure After (σ : State) (S : Addr) (w : State) : Prop where
   r12 : w.gpr .r12 = σ.gpr .rsi
   r13 : w.gpr .r13 = σ.gpr .rdx
 
-theorem call_after {p : Params} (hz : Wots4.Sz p) (hh : XmssTree.Hps p.hp) (T : Thash4Impl p.n)
+theorem call_after {p : Params} (hz : Wots4.Sz p) (hh : XmssTree.Hps p.hp) (T : Thash4Impl p.family p.n)
     (t4name wn ln xn : String) {stack : Nat} (hst : T.stack + 32 ≤ stack) (hs63 : stack < 2 ^ 63)
     {σ : State} {S X : Addr} (hK : KG p stack σ) (hS : σ.gpr .rcx = S) {u : State} (hu : KPro p σ S X u) :
     WP isa (.call xn (Impl.SlhDsa.X86_64.Xmss.xmssTree (Wots4.L p) p.hp t4name wn ln T.code)) u (After σ S) := by
@@ -76,7 +95,7 @@ theorem call_after {p : Params} (hz : Wots4.Sz p) (hh : XmssTree.Hps p.hp) (T : 
       by rw [hcs _ (by decide), hu.r13]⟩
 
 /-- `keyGen` is constant time: its timing depends only on the pointers. -/
-theorem keyGen_ct {p : Params} (hp : Shake6 p) (T : Thash4Impl p.n) {f : Impl.SlhDsa.X86_64.Shake.Fns}
+theorem keyGen_ct {p : Params} (hp : Shake6 p) (T : Thash4Impl p.family p.n) {f : Impl.SlhDsa.X86_64.Shake.Fns}
     (ht : f.t4 = T.code) {stack : Nat} (hst : T.stack + 32 ≤ stack) (hs63 : stack < 2 ^ 63) :
     ConstantTime isa (kgK p stack).pre (kgK p stack).pub (Impl.SlhDsa.X86_64.Shake.keyGen p f) := by
   have hz := hp.sz
@@ -92,7 +111,7 @@ theorem keyGen_ct {p : Params} (hp : Shake6 p) (T : Thash4Impl p.n) {f : Impl.Sl
   have hS₂ : s₂.gpr .rcx = S := by rw [← p4, hS₁]
   have ent : ∀ {σ : State}, KG p stack σ → σ.gpr .rcx = S →
       WP isa (.block (proCode p)) σ (KPro p σ S (σ.gpr .rdi)) := fun {σ} hK hS =>
-    pro_ok hn32 hn8 hd hS rfl (by rw [hK.wr, hS]; simp [scratchLen]) (by rw [hK.rd]; simp) hK.f_seed
+    pro_ok hp.shake hn32 hn8 hd hS rfl (by rw [hK.wr, hS]; simp [scratchLen]) (by rw [hK.rd]; simp) hK.f_seed
       (by rw [← hS]; exact hK.d_seed_scr)
   have hcode : Impl.SlhDsa.X86_64.Shake.xmssCode p f =
       Impl.SlhDsa.X86_64.Xmss.xmssTree (Wots4.L p) p.hp f.t4name f.wotsName f.levelsName T.code := by
@@ -177,11 +196,11 @@ theorem kg_implies {p : Params} (hz : Wots4.Sz p) (n : Nat) (hs : n + 1 < 2 ^ 63
 
 /-- `vg_slhdsa_shake_*_keygen` for a SHAKE parameter set `p` and any
 implementation `T` of `thash4` meets `keyGenContract` in constant time. -/
-theorem keyGen_verified {p : Params} (hp : Shake6 p) (T : Thash4Impl p.n) {f : Impl.SlhDsa.X86_64.Shake.Fns}
+theorem keyGen_verified {p : Params} (hp : Shake6 p) (T : Thash4Impl p.family p.n) {f : Impl.SlhDsa.X86_64.Shake.Fns}
     (ht : f.t4 = T.code) {stack : Nat} (hst : T.stack + 32 ≤ stack) (hs63 : stack < 2 ^ 63) :
     Verified X86_64.target (Impl.SlhDsa.X86_64.Shake.keyGen p f) (Spec.SlhDsa.keyGenContract p X86_64.abi stack) := by
   obtain ⟨n, rfl⟩ : ∃ n, stack = n + 1 := ⟨stack - 1, by omega⟩
-  exact Verified.of_correct (fun s h => keyGen_wp hp.sz hp.hps hp.d T ht hst hs63 h)
+  exact Verified.of_correct (fun s h => keyGen_wp hp.shake hp.sz hp.hps hp.d T ht hst hs63 h)
     (keyGen_ct hp T ht hst hs63) (kg_implies hp.sz n hs63)
 
 end VG.Proof.SlhDsa.X86_64.KeyGen

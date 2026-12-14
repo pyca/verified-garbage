@@ -26,7 +26,7 @@ open VG.Proof.MlKem.AArch64 (Only wp_nil wp_x wp_ldrx wp_lsl wp_lsr wp_and wp_ad
 open VG.Spec.SlhDsa
 open VG.Spec.Sha3 (bytesAt)
 open VG.Impl.SlhDsa.AArch64
-open VG.Proof.SlhDsa.X86_64.VerifyTop (VPar os2ip_take os2ip_lt toInt_eq)
+open VG.Proof.SlhDsa.X86_64.VerifyTop (VPar VParS os2ip_take os2ip_lt toInt_eq)
 
 /-- A word read and byte-reversed is the big-endian number of its bytes. -/
 theorem rev_read (m : Mem) (a : Addr) : rev64 (m.readW a 64) = BitVec.ofNat 64 (Spec.Rsa.os2ip (bytesAt m a 8)) := by
@@ -123,7 +123,7 @@ theorem oDigest_eq : Layout.oDigest = 1792 := rfl
 
 /-- `parseIdx`: `idx_tree` and `idx_leaf` of the digest at `oDigest` to `x22`
 and `x23`. -/
-theorem parseIdx_ok {p : Params} (hp : VPar p) {s : State} {S : Addr} (hS : s.gpr .x19 = S)
+theorem parseIdx_ok {p : Params} (hp : VParS p) {s : State} {S : Addr} (hS : s.gpr .x19 = S)
     (hw : (⟨S, scratchLen⟩ : Region) ∈ s.wr) {is : List Instr} {Q : State → Prop}
     (k : ∀ s', Only [.x9, .x10, .x22, .x11, .x23] s s' →
       s'.gpr .x22 = BitVec.ofNat 64 (splitDigest p (bytesAt s.mem (at' S Layout.oDigest) p.m)).2.1 →

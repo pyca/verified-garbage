@@ -427,9 +427,11 @@ structure KPro (p : Params) (σ : State) (S X : Addr) (s : State) : Prop where
   saved : ∀ i < 6, s.mem.readW (at' S (oKgSave + 8 * i)) 64 = σ.gpr (savedRegs.getD i .rbx)
   keys : ∀ c < 3, bytesAt s.mem (at' S (Layout.oKeys + 32 * c)) p.n = bytesAt σ.mem (X + BitVec.ofNat 64 (p.n * c)) p.n
   env : Env p s.mem S (bytesAt σ.mem (X + BitVec.ofNat 64 (p.n * 2)) p.n) (Proof.SlhDsa.layerTree (p.d - 1) 0)
-  frame : Frame [⟨S, 2 ^ 16⟩] σ.mem s.mem
+  /-- `scratch` and the 8 bytes below the stack pointer, which a call takes. -/
+  frame : Frame [⟨S, 2 ^ 16⟩, below (σ.gpr .rsp) 8] σ.mem s.mem
 
-theorem pro_ok {p : Params} (hn : p.n ≤ 32) (h8 : p.n % 8 = 0) (hd : p.d - 1 < 2 ^ 31) {σ : State} {S X : Addr}
+theorem pro_ok {p : Params} (hfs : p.family = .shake) (hn : p.n ≤ 32) (h8 : p.n % 8 = 0) (hd : p.d - 1 < 2 ^ 31)
+    {σ : State} {S X : Addr}
     (hS : σ.gpr .rcx = S) (hX : σ.gpr .rdi = X) (hw : (⟨S, 2 ^ 16⟩ : Region) ∈ σ.wr)
     (hr : (⟨X, 3 * p.n⟩ : Region) ∈ σ.rd) (hXf : X.toNat + 3 * p.n ≤ 2 ^ 64)
     (hdis : Region.Disjoint ⟨X, 3 * p.n⟩ ⟨S, 2 ^ 16⟩) :
@@ -541,8 +543,11 @@ theorem pro_ok {p : Params} (hn : p.n ≤ 32) (h8 : p.n % 8 = 0) (hd : p.d - 1 <
       hm₄]
     exact sv₁ i hi
   · intro c hc; rw [hmv]; exact hkeys c hc
-  · refine ⟨fun r hr k hk => ?_, fun k hk => ?_, fun k hk => ?_, fun k hk => ?_, fun k hk => ?_⟩
-    · rw [hmv, show S + BitVec.ofNat 64 (1600 + 32 * r + 8 * k) = at' S (1600 + 32 * r + 8 * k) from rfl,
+  · refine ⟨?_, fun k hk => ?_, fun k hk => ?_, fun k hk => ?_, fun k hk => ?_⟩
+    · rw [famOf_shake hfs]
+      show RcTable _ _
+      intro r hr k hk
+      rw [hmv, show S + BitVec.ofNat 64 (1600 + 32 * r + 8 * k) = at' S (1600 + 32 * r + 8 * k) from rfl,
         hW (by omega) (by omega), hW₅ (by omega) (by omega)]
       exact rc₅ r hr k hk
     · rw [hmv]; exact hseed k hk 0 (by decide)
@@ -556,7 +561,8 @@ theorem pro_ok {p : Params} (hn : p.n ≤ 32) (h8 : p.n % 8 = 0) (hd : p.d - 1 <
     have r₄ : Frame [⟨S, 2 ^ 16⟩] t₁.mem t₄.mem := by rw [hm₄]; exact Frame.refl _ _
     have r₁₀ : Frame [⟨S, 2 ^ 16⟩] t₇.mem t₁₀.mem := by rw [hm₁₀, hm₉]; exact Frame.refl _ _
     rw [hmv]
-    exact (f₁.sub (hsub (by omega))).trans (r₄.trans ((f₅.sub (hsub (by omega))).trans
-      ((f₆.sub (hsub (by omega))).trans ((f₇.sub (hsub (by omega))).trans (r₁₀.trans (f₁₀.sub (hsub (by omega))))))))
+    exact ((f₁.sub (hsub (by omega))).trans (r₄.trans ((f₅.sub (hsub (by omega))).trans
+      ((f₆.sub (hsub (by omega))).trans ((f₇.sub (hsub (by omega))).trans (r₁₀.trans (f₁₀.sub (hsub (by omega))))))))).mono
+      fun r hr => by simp only [List.mem_singleton] at hr; simp [hr]
 
 end VG.Proof.SlhDsa.X86_64.KeyGen

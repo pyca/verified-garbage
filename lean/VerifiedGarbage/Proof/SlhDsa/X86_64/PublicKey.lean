@@ -21,9 +21,9 @@ meta import VerifiedGarbage.Proof.SlhDsa.X86_64.WotsBlocks
 meta import VerifiedGarbage.Proof.SlhDsa.X86_64.LevelsCT
 
 /-!
-# SLH-DSA (SHAKE) on x86-64: the public key of a private key
+# SLH-DSA on x86-64: the public key of a private key
 
-`vg_slhdsa_shake_*_public_key(sk = rdi, pk = rsi)`
+`vg_slhdsa_*_public_key(sk = rdi, pk = rsi)`
 (`Impl.SlhDsa.X86_64.Fn.publicKeyBody`) copies the last `2n` bytes of the
 private key to `pk`, `n / 4` quadwords through `rax` (`copyWords`), which
 `publicKeyContract` says (`publicKey_verified`); as emitted, with `rax`
@@ -37,7 +37,7 @@ namespace VG.Proof.SlhDsa.X86_64.PublicKey
 open VG VG.X86_64 VG.X86_64.Scrub
 open VG.Spec.SlhDsa
 open VG.Spec.Sha3 (bytesAt)
-open VG.Proof.SlhDsa.X86_64.KeyGen (Shake6)
+open VG.Proof.SlhDsa.X86_64.KeyGen (Shake6 Sets7)
 open VG.Impl.SlhDsa.X86_64.Fn (publicKeyBody)
 open VG.Impl.Scrub.X86_64 (VecLevel)
 
@@ -69,7 +69,7 @@ def pkSat (p : Params) : State where
   rd := [⟨0x1000, p.skLen⟩]
   wr := [⟨0x2000, p.pkLen⟩]
 
-theorem pk_implies {p : Params} (hp : Shake6 p) :
+theorem pk_implies {p : Params} (hp : Sets7 p) :
     (pkK p).Implies (Spec.SlhDsa.publicKeyContract p X86_64.abi 0) := by
   refine ⟨fun s h => ?_, fun s s' _ h => ?_, fun s₁ s₂ _ _ h => ?_, ⟨pkSat p, ?_⟩⟩
   · sig_pre [Spec.SlhDsa.publicKeyContract, Spec.SlhDsa.publicKeySig, X86_64.abi, VG.X86_64.argRegs] at h
@@ -80,8 +80,8 @@ theorem pk_implies {p : Params} (hp : Shake6 p) :
     exact h
   · sig_pub [Spec.SlhDsa.publicKeyContract, Spec.SlhDsa.publicKeySig, X86_64.abi, VG.X86_64.argRegs] at h
     exact h
-  · have hsk : p.skLen ≤ 128 := by simp only [Params.skLen]; rcases hp with h | h | h | h | h | h <;> subst h <;> decide
-    have hpk : p.pkLen ≤ 64 := by simp only [Params.pkLen]; rcases hp with h | h | h | h | h | h <;> subst h <;> decide
+  · have hsk : p.skLen ≤ 128 := by simp only [Params.skLen]; rcases hp with h | h | h | h | h | h | h <;> subst h <;> decide
+    have hpk : p.pkLen ≤ 64 := by simp only [Params.pkLen]; rcases hp with h | h | h | h | h | h | h <;> subst h <;> decide
     sig_pre [Spec.SlhDsa.publicKeyContract, Spec.SlhDsa.publicKeySig, X86_64.abi, VG.X86_64.argRegs, pkSat]
     have e1 : (0x1000 : Addr).toNat = 0x1000 := rfl
     have e2 : (0x2000 : Addr).toNat = 0x2000 := rfl
@@ -93,14 +93,14 @@ theorem pk_implies {p : Params} (hp : Shake6 p) :
       | (apply Region.Disjoint.symm; apply Offset.disjoint_of_le <;> dsimp only <;> omega)
       | rfl
 
-theorem n4 {p : Params} (hp : Shake6 p) : 8 * (p.n / 4) = 2 * p.n ∧ p.n ≤ 32 := by
-  rcases hp with h | h | h | h | h | h <;> subst h <;> decide
+theorem n4 {p : Params} (hp : Sets7 p) : 8 * (p.n / 4) = 2 * p.n ∧ p.n ≤ 32 := by
+  rcases hp with h | h | h | h | h | h | h <;> subst h <;> decide
 
-theorem noMx {p : Params} (hp : Shake6 p) :
+theorem noMx {p : Params} (hp : Sets7 p) :
     (publicKeyBody p : Prog isa).allInstrs (fun i => !loadsMxcsr i) = true := by
-  rcases hp with h | h | h | h | h | h <;> subst h <;> rfl
+  rcases hp with h | h | h | h | h | h | h <;> subst h <;> rfl
 
-theorem publicKey_wp {p : Params} (hp : Shake6 p) {σ : State} (h : PK p σ) :
+theorem publicKey_wp {p : Params} (hp : Sets7 p) {σ : State} (h : PK p σ) :
     WP isa (publicKeyBody p) σ fun s' => abiPreserved σ s' ∧ (pkK p).post σ s' := by
   obtain ⟨hw, hn⟩ := n4 hp
   have hsk : p.skLen = 4 * p.n := rfl
@@ -135,7 +135,7 @@ theorem publicKey_wp {p : Params} (hp : Shake6 p) {σ : State} (h : PK p σ) :
     have := c.bytes i (by omega)
     rwa [BitVec.add_zero] at this
 
-theorem publicKey_ct {p : Params} (hp : Shake6 p) :
+theorem publicKey_ct {p : Params} (hp : Sets7 p) :
     ConstantTime isa (pkK p).pre (pkK p).pub (publicKeyBody p) := by
   refine RelCT.constantTime (Q := fun _ _ => True) ?_
   have hr : ∀ x y, ((pkK p).pre x ∧ (pkK p).pre y ∧ (pkK p).pub x y) → ∀ r ∈ [Reg.rdi, .rsi], x.gpr r = y.gpr r :=
@@ -144,9 +144,9 @@ theorem publicKey_ct {p : Params} (hp : Shake6 p) :
       rcases hr with rfl | rfl
       · exact hdi
       · exact hsi
-  rcases hp with h | h | h | h | h | h <;> subst h <;> exact Levels.taintR _ hr (by taint_decide)
+  rcases hp with h | h | h | h | h | h | h <;> subst h <;> exact Levels.taintR _ hr (by taint_decide)
 
-theorem publicKey_verified {p : Params} (hp : Shake6 p) :
+theorem publicKey_verified {p : Params} (hp : Sets7 p) :
     Verified X86_64.target (publicKeyBody p) (Spec.SlhDsa.publicKeyContract p X86_64.abi 0) :=
   Verified.of_correct (k := pkK p) (fun s h => by
     obtain ⟨t, s', e, ha, hq⟩ := publicKey_wp hp h
@@ -207,6 +207,18 @@ theorem publicKey256s_scrubbed :
 
 theorem publicKey256s_spSafe :
     (Impl.SlhDsa.X86_64.Fn.publicKey shake_256s).all (fun i => !isa.writesSp i) = true :=
+  scrubKs_spSafe (publicKey_spSafe _)
+
+theorem publicKeySha2_128s_scrubbed :
+    VerifiedScrubbed target (Impl.SlhDsa.X86_64.Fn.publicKey sha2_128s) (publicKeySha2_128sApi.contract X86_64.abi 0) 0 :=
+  verifiedScrubbedAll (api := publicKeySha2_128sApi)
+    { code := publicKeyBody sha2_128s
+      verified := publicKey_verified (.inr (.inr (.inr (.inr (.inr (.inr rfl))))))
+      spSafe := publicKey_spSafe _ }
+    .sse (publicKeyOut _ 0)
+
+theorem publicKeySha2_128s_spSafe :
+    (Impl.SlhDsa.X86_64.Fn.publicKey sha2_128s).all (fun i => !isa.writesSp i) = true :=
   scrubKs_spSafe (publicKey_spSafe _)
 
 end VG.Proof.SlhDsa.X86_64.PublicKey

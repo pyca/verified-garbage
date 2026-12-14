@@ -56,7 +56,7 @@ theorem kabs_ct {p : Params} (hS : S6 p) (hL : L.Ok) {src len pos : Arg} (h1 : a
     obtain ⟨g, m₀, hc, e1, e2, e3⟩ := hA t ht
     exact WP.mono (kabs_mv hL hc h1 h2 h3 e1 e2 e3 hql hNl hin dS kD) fun t1 ⟨hc1, _, ha, c1, c2⟩ =>
       ⟨⟨g, m₀, hc1⟩, ha, c1, c2⟩
-  refine Levels.relSeq (B₁ := B) (B₂ := B) (ct_args hS _ has fun x y ⟨hx, hy⟩ r hr => ?_)
+  refine Levels.relSeq (B₁ := B) (B₂ := B) (ct_args hS.s7 _ has fun x y ⟨hx, hy⟩ r hr => ?_)
     (fun a h => hw a (.inl h)) (fun b h => hw b (.inr h)) ?_
   · obtain ⟨_, _, cx, -⟩ := hA x (.inl hx)
     obtain ⟨_, _, cy, -⟩ := hA y (.inr hy)
@@ -85,7 +85,7 @@ theorem kpad_ct {p : Params} (hS : S6 p) (hL : L.Ok) {pos : Arg} (h3 : argOk pos
       .imm 136, pos, .imm 0x1f, .scr (Layout.oStream + 200)]).flatMap fun (d, a) => a.mov d)) t B := fun t ht => by
     obtain ⟨g, m₀, hc, e3⟩ := hA t ht
     exact WP.mono (kpad_mv hL hc h3 e3 hql) fun t1 ⟨hc1, ha, c1, c2⟩ => ⟨⟨g, m₀, hc1⟩, ha, c1, c2⟩
-  refine Levels.relSeq (B₁ := B) (B₂ := B) (ct_args hS _ has fun x y ⟨hx, hy⟩ r hr => ?_)
+  refine Levels.relSeq (B₁ := B) (B₂ := B) (ct_args hS.s7 _ has fun x y ⟨hx, hy⟩ r hr => ?_)
     (fun a h => hw a (.inl h)) (fun b h => hw b (.inr h)) ?_
   · obtain ⟨_, _, cx, -⟩ := hA x (.inl hx)
     obtain ⟨_, _, cy, -⟩ := hA y (.inr hy)
@@ -117,7 +117,7 @@ theorem ksqz_ct {p : Params} (hS : S6 p) (hL : L.Ok) {A₁ A₂ : State → Prop
     obtain ⟨g, m₀, hc⟩ := hA t ht
     exact WP.mono (ksqz_mv hL hc (o := Layout.oDigest) (m := p.m) (by rw [eD]; omega) (by rw [eD, oStream_eq]; omega)
       (by omega)) fun t1 ⟨hc1, ha, c1, c2⟩ => ⟨⟨g, m₀, hc1⟩, ha, c1, c2⟩
-  refine Levels.relSeq (B₁ := B) (B₂ := B) (ct_args hS _ (by simp [verifyArgLists]) fun x y ⟨hx, hy⟩ r hr => ?_)
+  refine Levels.relSeq (B₁ := B) (B₂ := B) (ct_args hS.s7 _ (by simp [verifyArgLists]) fun x y ⟨hx, hy⟩ r hr => ?_)
     (fun a h => hw a (.inl h)) (fun b h => hw b (.inr h)) ?_
   · obtain ⟨_, _, cx⟩ := hA x (.inl hx)
     obtain ⟨_, _, cy⟩ := hA y (.inr hy)

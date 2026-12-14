@@ -26,7 +26,7 @@ open VG.Spec.SlhDsa
 open VG.Spec.Sha3 (bytesAt)
 open VG.Impl.SlhDsa.AArch64 (Layout movV lea)
 open VG.Proof.SlhDsa (layerTree treeAdrs)
-open VG.Proof.SlhDsa.X86_64.VerifyTop (VPar htFold htStep htFold_succ)
+open VG.Proof.SlhDsa.X86_64.VerifyTop (VPar VParS htFold htStep htFold_succ)
 open VG.Proof.SlhDsa.AArch64.Sign (env_adrs)
 open VG.Proof.MlKem.AArch64 (Only Keep wp_nil wp_addImm wp_movz)
 
@@ -40,7 +40,7 @@ structure LI (p : Params) (σ : State) (j : Nat) (t : State) : Prop where
   msg : bytesAt t.mem (at' (σ.gpr .x7) Layout.oMsg) p.n = (htV p σ j).1
   env : ∃ a16, Env p t.mem (σ.gpr .x7) (PKs p σ) a16
 
-theorem xsl_lt {p : Params} (hp : VPar p) : p.xmssSigLen < 4096 := by
+theorem xsl_lt {p : Params} (hp : VParS p) : p.xmssSigLen < 4096 := by
   have h1 := hp.len
   have h2 := hp.hp9
   have h3 := (Sz.of_vpar hp).n32
@@ -56,7 +56,7 @@ theorem htV_tree {p : Params} (σ : State) : ∀ j, (htV p σ j).2.1 ≤ Tv p σ
     rw [htFold_succ]
     exact Nat.le_trans (Nat.shiftRight_le _ _) (htV_tree σ j)
 
-theorem htV_leaf {p : Params} (hp : VPar p) (σ : State) : ∀ j, (htV p σ j).2.2 < 2 ^ p.hp
+theorem htV_leaf {p : Params} (hp : VParS p) (σ : State) : ∀ j, (htV p σ j).2.2 < 2 ^ p.hp
   | 0 => Iv_lt hp σ
   | j + 1 => by
     simp only [htV]
@@ -64,7 +64,7 @@ theorem htV_leaf {p : Params} (hp : VPar p) (σ : State) : ∀ j, (htV p σ j).2
     exact Nat.mod_lt _ (Nat.two_pow_pos _)
 
 /-- The block after FORS. -/
-theorem init_wp {p : Params} (hp : VPar p) {σ t : State} (hK : VG p σ) (ht : FP p σ t) :
+theorem init_wp {p : Params} (hp : VParS p) {σ t : State} (hK : VG p σ) (ht : FP p σ t) :
     WP isa (.block (([.movz .x .x21 0 0] : List Instr) ++ lea .x20 .x24 (p.n + p.forsSigLen))) t (LI p σ 0) := by
   have hsl := hp.fsl
   rw [← List.append_nil (([.movz .x .x21 0 0] : List Instr) ++ lea .x20 .x24 (p.n + p.forsSigLen)),
@@ -101,7 +101,7 @@ theorem lblock_ok {p : Params} (hz : Sz p) {σ t : State} (hK : VG p σ) (hc : C
   · rw [e₄, BitVec.add_zero, o₃.get .x20, o₂.get .x20, k₁.get .x20]
 
 /-- One layer. -/
-theorem layer_ok {p : Params} (hp : VPar p) (hh : p.hp = 3 ∨ p.hp = 4 ∨ p.hp = 8 ∨ p.hp = 9)
+theorem layer_ok {p : Params} (hp : VParS p) (hh : p.hp = 3 ∨ p.hp = 4 ∨ p.hp = 8 ∨ p.hp = 9)
     {f : Impl.SlhDsa.AArch64.Shake.Fns} (T : Thash4Impl p.n) (ht : f.t4 = T.code)
     (g : Impl.SlhDsa.AArch64.Verify.VFns) {σ t : State} (hK : VG p σ) (hsl : (σ.gpr .x6).toNat = p.sigLen)
     {j : Nat} (hj : j < p.d) (hL : LI p σ j t) :
@@ -198,7 +198,7 @@ theorem layer_ok {p : Params} (hp : VPar p) (hh : p.hp = 3 ∨ p.hp = 4 ∨ p.hp
   · rw [e9, gs .x21 (by decide), hL.x21, BitVec.ofNat_add]
 
 /-- The layers. -/
-theorem loop_ok {p : Params} (hp : VPar p) (hh : p.hp = 3 ∨ p.hp = 4 ∨ p.hp = 8 ∨ p.hp = 9)
+theorem loop_ok {p : Params} (hp : VParS p) (hh : p.hp = 3 ∨ p.hp = 4 ∨ p.hp = 8 ∨ p.hp = 9)
     {f : Impl.SlhDsa.AArch64.Shake.Fns} (T : Thash4Impl p.n) (ht : f.t4 = T.code)
     (g : Impl.SlhDsa.AArch64.Verify.VFns) {σ t : State} (hK : VG p σ) (hsl : (σ.gpr .x6).toNat = p.sigLen)
     (hL : LI p σ 0 t) :

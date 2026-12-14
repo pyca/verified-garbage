@@ -61,20 +61,20 @@ theorem fargs_ok {p : Params} (hn : p.n ≤ 32) {S : Addr} {o st len : Nat} (ho 
   · rw [v.other _ h5, v₆.other _ h4, v₅.other _ h4, v₄.other _ h3, v₃.other _ h2, v₂.other _ h1, v₁.other _ h1]
 
 /-- What a call of `thash4` needs of each run. -/
-structure CB (S sp : Addr) (stack : Nat) (t : State) : Prop where
+structure CB (p : Params) (S sp : Addr) (stack : Nat) (t : State) : Prop where
   bx : t.gpr .rbx = S
   rsp : t.gpr .rsp = sp
   wr : (⟨S, 2 ^ 16⟩ : Region) ∈ t.wr
   fit : S.toNat + 2 ^ 16 ≤ 2 ^ 64
   stk : (below sp stack).Disjoint ⟨S, 2 ^ 16⟩
-  rc : RcTable t.mem S
+  rc : ∃ pk, (famOf p).Tab pk t.mem S
 
 /-- A call of `thash4` on the lanes `A` or `B`, in two runs each with `CB`. -/
-theorem fcall_rel {p : Params} (hp : P6 p) (T : Thash4Impl p.n) (name : String) {stack : Nat}
+theorem fcall_rel {p : Params} (hp : P6 p) (T : Thash4Impl p.family p.n) (name : String) {stack : Nat}
     (hst : T.stack + 16 ≤ stack) (hs63 : stack < 2 ^ 63) {S sp : Addr} {o st len : Nat}
     (hl : (o = Layout.oA ∧ st = Layout.strideA) ∨ (o = Layout.oB ∧ st = Layout.strideB))
-    (hlp : 0 < len) (hlm : len % 8 = 0) (hll : len ≤ st)
-    {A₁ A₂ : State → Prop} (h₁ : ∀ a, A₁ a → CB S sp stack a) (h₂ : ∀ b, A₂ b → CB S sp stack b) :
+    (hlp : 0 < len) (hlm : len % 8 = 0) (hll : len ≤ st) (hlk : (famOf p).LenOk p.n len)
+    {A₁ A₂ : State → Prop} (h₁ : ∀ a, A₁ a → CB p S sp stack a) (h₂ : ∀ b, A₂ b → CB p S sp stack b) :
     RelCT isa (fun a b => A₁ a ∧ A₂ b) (Impl.SlhDsa.X86_64.thashCall ⟨p.n, p.len⟩ name T.code o st len)
       fun _ _ => True := by
   have hn : p.n = 16 ∨ p.n = 24 ∨ p.n = 32 := by
@@ -84,12 +84,12 @@ theorem fcall_rel {p : Params} (hp : P6 p) (T : Thash4Impl p.n) (name : String) 
     rcases hl with ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ <;> simp only [Layout.oA, Layout.oB, Layout.strideA, Layout.strideB] <;>
       omega_using [hn32]
   obtain ⟨hoS, ho, hst', ho3, hout⟩ := hoS
-  let F : State → Prop := fun u => ∃ t, CB S sp stack t ∧ u.gpr .rdi = at' S o ∧
+  let F : State → Prop := fun u => ∃ t, CB p S sp stack t ∧ u.gpr .rdi = at' S o ∧
     u.gpr .rsi = BitVec.ofNat 64 st ∧ u.gpr .rdx = BitVec.ofNat 64 len ∧
     u.gpr .rcx = at' S o + BitVec.ofNat 64 (p.n + 32) ∧ u.gpr .r8 = S ∧
     (∀ g, g ≠ .rdi → g ≠ .rsi → g ≠ .rdx → g ≠ .rcx → g ≠ .r8 → u.gpr g = t.gpr g) ∧
     u.mem = t.mem ∧ u.rd = t.rd ∧ u.wr = t.wr
-  have hw : ∀ a, CB S sp stack a → WP isa (.block (thashArgs ⟨p.n, p.len⟩ o st len)) a F := fun a ha =>
+  have hw : ∀ a, CB p S sp stack a → WP isa (.block (thashArgs ⟨p.n, p.len⟩ o st len)) a F := fun a ha =>
     fargs_ok hn32 ho hst' (by omega) ha.bx fun u e1 e2 e3 e4 e5 eg em er ew => ⟨a, ha, e1, e2, e3, e4, e5, eg, em, er, ew⟩
   unfold Impl.SlhDsa.X86_64.thashCall
   refine relSeq (B₁ := F) (B₂ := F) (ct_fargs hp hl len fun a b h => ?_) (fun a h => hw a (h₁ a h))
@@ -97,10 +97,11 @@ theorem fcall_rel {p : Params} (hp : P6 p) (T : Thash4Impl p.n) (name : String) 
   · intro r hr
     simp only [List.mem_singleton] at hr; subst hr
     rw [(h₁ a h.1).bx, (h₂ b h.2).bx]
-  have pre : ∀ u, F u → (thash4Contract p.n T.stack).pre (u.callEntry.withRegions [] [⟨at' S o, 4 * st⟩, ⟨S, workLen⟩]) ∧
+  have pre : ∀ u, F u → (thash4Contract (famOf p) p.n T.stack).pre (u.callEntry.withRegions [] [⟨at' S o, 4 * st⟩, ⟨S, workLen⟩]) ∧
       Covers ([] ++ [⟨at' S o, 4 * st⟩, ⟨S, workLen⟩]) (u.rd ++ u.wr) ∧
       Covers [⟨at' S o, 4 * st⟩, ⟨S, workLen⟩] u.wr ∧ u.gpr .rsp = sp := by
     intro u ⟨t, ht, e1, e2, e3, e4, e5, eg, em, er, ew⟩
+    obtain ⟨_, hrc⟩ := ht.rc
     have hsp : u.gpr .rsp = sp := by rw [eg _ (by decide) (by decide) (by decide) (by decide) (by decide), ht.rsp]
     have hb8 : Region.Sub (below (u.gpr .rsp) (T.stack + 8)) (below sp stack) := by
       rw [hsp]; exact below_sub (by omega_using [hst]) (by omega_using [hs63])
@@ -117,7 +118,7 @@ theorem fcall_rel {p : Params} (hp : P6 p) (T : Thash4Impl p.n) (name : String) 
       (by rw [Levels.toNat_at (by omega_using [ht.fit, hoS])]; omega_using [ht.fit, hoS])
       (by simp only [workLen]; omega_using [ht.fit])
       (Offset.disjoint_base S (by simp only [workLen]; omega_using [ho3]) (by omega_using [hoS]))
-      ((ht.stk.sub_left hb8).sub_right hLs) ((ht.stk.sub_left hb8).sub_right hWs) (by rw [em]; exact ht.rc),
+      ((ht.stk.sub_left hb8).sub_right hLs) ((ht.stk.sub_left hb8).sub_right hWs) (by rw [em]; exact hrc) hlk,
       by rw [List.nil_append]; exact Covers.right hcov, hcov, hsp⟩
   refine RelCT.call T.verified.1 T.verified.2.1 [] [⟨at' S o, 4 * st⟩, ⟨S, workLen⟩] fun a b ⟨ha, hb⟩ => ?_
   obtain ⟨p₁, c₁, w₁, s₁⟩ := pre a ha
@@ -287,7 +288,7 @@ theorem ucopy_ok {p : Params} (hp : FPar p) {S sig : Addr} {t₀ z k' : Nat} {I 
       simp only [List.mem_singleton] at hr; subst hr
       rw [oVar21]; exact Offset.disjoint S (by omega) (by omega) (by omega)) (by decide), this]
 
-theorem P6.fpar {p : Params} (hp : P6 p) (hfam : p.family = .shake) : FPar p := by
+theorem P6.fpar {p : Params} (hp : P6 p) (hfam : Proof.SlhDsa.Fam7 p) : FPar p := by
   have hmd : p.mdLen = (p.k * p.a + 7) / 8 := rfl
   rcases hp with ⟨hn, ha, hk⟩ | ⟨hn, ha, hk⟩ | ⟨hn, ha, hk⟩ | ⟨hn, ha, hk⟩ | ⟨hn, ha, hk⟩ | ⟨hn, ha, hk⟩ <;>
     exact ⟨by omega, hfam, by omega, by omega, by omega, by omega, by rw [hmd, ha, hk]; decide⟩
@@ -298,7 +299,7 @@ theorem slot_agree {S : Addr} {sl : List Nat} {s₁ s₂ : State} {vs : Nat → 
     ∀ o ∈ sl, s₁.mem.readW (at' S o) 64 = s₂.mem.readW (at' S o) 64 := fun o ho => by rw [h₁ o ho, h₂ o ho]
 
 /-- A lane of a height, in two runs at the same height of the same group. -/
-theorem lane_rel {p : Params} (hp : P6 p) (hfam : p.family = .shake) {S sig : Addr} {t₀ z k' : Nat}
+theorem lane_rel {p : Params} (hp : P6 p) (hfam : Proof.SlhDsa.Fam7 p) {S sig : Addr} {t₀ z k' : Nat}
     {I : Nat → Nat} (hk' : k' < 4) :
     RelCT isa (fun a b => LP p S sig t₀ z I a ∧ LP p S sig t₀ z I b) (Impl.SlhDsa.X86_64.Verify.forsUpLane p k')
       fun _ _ => True := by
@@ -384,8 +385,8 @@ theorem GZ.lp {p : Params} {S sig sp : Addr} {kp stack t₀ z : Nat} {I : Nat �
   ⟨h.1.bx, h.1.r14, h.1.wr, h.1.rd, h.1.sfit, h.1.sss, h.1.v0, h.2.1, h.1.fidx, h.1.ia, h.2.2, h.1.t₀b⟩
 
 theorem GB.cb {p : Params} {S sig sp : Addr} {kp stack t₀ : Nat} {I : Nat → Nat} {t : State}
-    (h : GB p S sig sp kp stack t₀ I t) : CB S sp stack t :=
-  ⟨h.bx, h.rsp, h.hw, h.fit, h.stk, by obtain ⟨_, _, e⟩ := h.env; exact e.rc⟩
+    (h : GB p S sig sp kp stack t₀ I t) : CB p S sp stack t :=
+  ⟨h.bx, h.rsp, h.hw, h.fit, h.stk, by obtain ⟨_, _, e⟩ := h.env; exact ⟨_, e.rc⟩⟩
 
 /-- A lane of a height keeps `GZ`. -/
 theorem gz_lane {p : Params} (hp : FPar p) {S sig sp : Addr} {kp stack t₀ z k' : Nat} {I : Nat → Nat}
@@ -432,8 +433,8 @@ theorem GB.after_g {p : Params} (hp : FPar p) {S sig sp : Addr} {kp stack t₀ :
       (Or.inr (Or.inr (Or.inr (Or.inr (by rw [oFidx_eq] <;> omega)))))
 
 /-- A height of a group, in two runs at the same height. -/
-theorem up_rel {p : Params} {f : Impl.SlhDsa.X86_64.Shake.Fns} (hp : P6 p) (hfam : p.family = .shake)
-    (T : Thash4Impl p.n) (ht : f.t4 = T.code) {stack : Nat} (hst : T.stack + 16 ≤ stack) (hs63 : stack < 2 ^ 63)
+theorem up_rel {p : Params} {f : Impl.SlhDsa.X86_64.Shake.Fns} (hp : P6 p) (hfam : Proof.SlhDsa.Fam7 p)
+    (T : Thash4Impl p.family p.n) (ht : f.t4 = T.code) {stack : Nat} (hst : T.stack + 16 ≤ stack) (hs63 : stack < 2 ^ 63)
     {S sig sp : Addr} {kp t₀ z : Nat} {I : Nat → Nat} :
     RelCT isa (fun a b => GZ p S sig sp kp stack t₀ z I a ∧ GZ p S sig sp kp stack t₀ z I b)
       (Impl.SlhDsa.X86_64.Verify.forsUp p f) fun _ _ => True := by
@@ -459,12 +460,12 @@ theorem up_rel {p : Params} {f : Impl.SlhDsa.X86_64.Shake.Fns} (hp : P6 p) (hfam
     rw [ht]
     exact lanes_ok (p := p) T f.t4name hn hst hs63 (o := Layout.oA) (st := Layout.strideA) (len := 3 * p.n + 32)
       (Or.inl ⟨rfl, rfl⟩) (by omega) (by omega) (by simp only [Layout.strideA]; omega) h.1.bx h.1.hw h.1.fit
-      (by rw [h.1.rsp]; exact h.1.stk) he.rc fun t' _ _ g' _ _ _ => by rw [g' _ (by decide), h.1.bx]
+      (by rw [h.1.rsp]; exact h.1.stk) he.rc (FamOk.of_fam7 hfam).lenH fun t' _ _ g' _ _ _ => by rw [g' _ (by decide), h.1.bx]
   refine relSeq (B₁ := fun t => t.gpr .rbx = S) (B₂ := fun t => t.gpr .rbx = S) ?_ hC hC
     (ct_ufin p.a fun a b ⟨ha, hb⟩ r hr => by simp only [List.mem_singleton] at hr; subst hr; rw [ha, hb])
   rw [ht]
   exact fcall_rel hp T f.t4name hst hs63 (Or.inl ⟨rfl, rfl⟩) (by omega) (by omega)
-    (by simp only [Layout.strideA]; omega) (fun a h => h.1.cb) (fun b h => h.1.cb)
+    (by simp only [Layout.strideA]; omega) (FamOk.of_fam7 hfam).lenH (fun a h => h.1.cb) (fun b h => h.1.cb)
 
 /-- At height `z`, with the lanes' nodes. -/
 def GL (p : Params) (S sig sp : Addr) (kp stack t₀ z : Nat) (I : Nat → Nat) (t : State) : Prop :=
@@ -472,8 +473,8 @@ def GL (p : Params) (S sig sp : Addr) (kp stack t₀ z : Nat) (I : Nat → Nat) 
     ∃ V : Nat → List Byte, ∀ j < 4, FLane p S j kp z (lOf p I t₀ j / 2 ^ z) (V j) t.mem
 
 /-- The heights of a group, in two runs of the same group. -/
-theorem heights_rel {p : Params} {f : Impl.SlhDsa.X86_64.Shake.Fns} (hp : P6 p) (hfam : p.family = .shake)
-    (T : Thash4Impl p.n) (ht : f.t4 = T.code) {stack : Nat} (hst : T.stack + 16 ≤ stack) (hs63 : stack < 2 ^ 63)
+theorem heights_rel {p : Params} {f : Impl.SlhDsa.X86_64.Shake.Fns} (hp : P6 p) (hfam : Proof.SlhDsa.Fam7 p)
+    (T : Thash4Impl p.family p.n) (ht : f.t4 = T.code) {stack : Nat} (hst : T.stack + 16 ≤ stack) (hs63 : stack < 2 ^ 63)
     {S sig sp : Addr} {kp t₀ : Nat} {I : Nat → Nat} :
     RelCT isa (fun a b => GL p S sig sp kp stack t₀ 0 I a ∧ GL p S sig sp kp stack t₀ 0 I b)
       (.loop (Impl.SlhDsa.X86_64.Verify.forsUp p f) .ne)
@@ -486,7 +487,7 @@ theorem heights_rel {p : Params} {f : Impl.SlhDsa.X86_64.Shake.Fns} (hp : P6 p) 
       ((!decide (p.a - m + 1 = p.a)) = true → m - 1 < m ∧ J (m - 1) t') := by
     intro m t ⟨h1, h2, ⟨hb, hv1, hz⟩, V, hl⟩
     obtain ⟨pk, a16, he⟩ := hb.env
-    refine forsUp_ok T ht hF.n hF.fam hF.a1 hF.a hF.k1 hF.k hst hs63 hb.t₀b hz hb.bx hb.r14 hb.v0 hv1 hb.fidx hb.ia
+    refine forsUp_ok T ht hF.n (FamOk.of_fam7 hF.fam) hF.a1 hF.a hF.k1 hF.k hst hs63 hb.t₀b hz hb.bx hb.r14 hb.v0 hv1 hb.fidx hb.ia
       hb.hw hb.fit (by rw [hb.rsp]; exact hb.stk) he hb.rd hb.sfit hb.sss hl fun t' g' r' w' v' z' l' F' => ?_
     rw [hb.rsp] at F'
     have hb' := hb.after_g hF g' r' w' F'
@@ -553,7 +554,7 @@ theorem lblock_ok {p : Params} (hp : FPar p) {S sig sp : Addr} {kp stack t₀ : 
   exact hu.gpr r hne.1 hne.2.1 hne.2.2.1 hne.2.2.2.1 hne.2.2.2.2.1 hne.2.2.2.2.2
 
 /-- A call of `thash4` keeps `GB` and the fields of the lanes `A`. -/
-theorem lcall_ok {p : Params} {f : Impl.SlhDsa.X86_64.Shake.Fns} (hp : FPar p) (T : Thash4Impl p.n)
+theorem lcall_ok {p : Params} {f : Impl.SlhDsa.X86_64.Shake.Fns} (hp : FPar p) (T : Thash4Impl p.family p.n)
     (ht : f.t4 = T.code) {stack : Nat} (hst : T.stack + 16 ≤ stack) (hs63 : stack < 2 ^ 63)
     {S sig sp : Addr} {kp t₀ : Nat} {I : Nat → Nat} {s : State} (h : LB p S sig sp kp stack t₀ I s) :
     WP isa (Impl.SlhDsa.X86_64.thashCall (Impl.SlhDsa.X86_64.Shake.layout p) f.t4name f.t4 Layout.oA Layout.strideA
@@ -567,7 +568,7 @@ theorem lcall_ok {p : Params} {f : Impl.SlhDsa.X86_64.Shake.Fns} (hp : FPar p) (
   rw [ht]
   refine lanes_ok (p := p) T f.t4name hn hst hs63 (o := Layout.oA) (st := Layout.strideA) (len := 2 * p.n + 32)
     (Or.inl ⟨rfl, rfl⟩) (by omega) (by omega) (by simp only [Layout.strideA]; omega) hb.bx hb.hw hb.fit
-    (by rw [hb.rsp]; exact hb.stk) he.rc fun t' r' w' g' o' _ F' => ?_
+    (by rw [hb.rsp]; exact hb.stk) he.rc (FamOk.of_fam7 hp.fam).lenF fun t' r' w' g' o' _ F' => ?_
   rw [hb.rsp] at F'
   have hsub : ∀ r ∈ lanesOut p S Layout.oA Layout.strideA ++ [⟨S, 1600⟩, ⟨at' S 2368, 32⟩, below sp stack],
       ∃ r' ∈ gFrame p S sp stack, Region.Sub r r' := fun r hr => by
@@ -672,7 +673,7 @@ theorem rel_assoc5 {P Q : State → State → Prop} {a b c d e : List Instr}
   simpa only [List.append_assoc] using h
 
 /-- The roots of a group, in two runs of the same group. -/
-theorem roots_rel {p : Params} (hp : P6 p) (hfam : p.family = .shake) {S sig sp : Addr} {kp stack t₀ : Nat}
+theorem roots_rel {p : Params} (hp : P6 p) (hfam : Proof.SlhDsa.Fam7 p) {S sig sp : Addr} {kp stack t₀ : Nat}
     {I : Nat → Nat} :
     RelCT isa (fun a b => GB p S sig sp kp stack t₀ I a ∧ GB p S sig sp kp stack t₀ I b)
       (.block ((List.range 4).flatMap (fun k' => Impl.SlhDsa.X86_64.Verify.treeOf p k' ++
@@ -710,8 +711,8 @@ theorem roots_rel {p : Params} (hp : P6 p) (hfam : p.family = .shake) {S sig sp 
   exact ct_rfin p.k fun a b ⟨ha, hb⟩ r hr => by simp only [List.mem_singleton] at hr; subst hr; rw [ha.bx, hb.bx]
 
 /-- A group, in two runs of the same group. -/
-theorem group_rel {p : Params} {f : Impl.SlhDsa.X86_64.Shake.Fns} (hp : P6 p) (hfam : p.family = .shake)
-    (T : Thash4Impl p.n) (ht : f.t4 = T.code) {stack : Nat} (hst : T.stack + 16 ≤ stack) (hs63 : stack < 2 ^ 63)
+theorem group_rel {p : Params} {f : Impl.SlhDsa.X86_64.Shake.Fns} (hp : P6 p) (hfam : Proof.SlhDsa.Fam7 p)
+    (T : Thash4Impl p.family p.n) (ht : f.t4 = T.code) {stack : Nat} (hst : T.stack + 16 ≤ stack) (hs63 : stack < 2 ^ 63)
     {S sig sp : Addr} {kp t₀ : Nat} {I : Nat → Nat} :
     RelCT isa (fun a b => GB p S sig sp kp stack t₀ I a ∧ GB p S sig sp kp stack t₀ I b)
       (Impl.SlhDsa.X86_64.Verify.forsGroup p f) fun _ _ => True := by
@@ -726,7 +727,7 @@ theorem group_rel {p : Params} {f : Impl.SlhDsa.X86_64.Shake.Fns} (hp : P6 p) (h
       WP isa (.loop (Impl.SlhDsa.X86_64.Verify.forsUp p f) .ne) t (GB p S sig sp kp stack t₀ I) := by
     intro t ⟨⟨hb, hv1, _⟩, V, hl⟩
     obtain ⟨pk, a16, he⟩ := hb.env
-    exact upLoop_ok T ht hF.n hF.fam hF.a1 hF.a hF.k1 hF.k hst hs63 hb.t₀b hb.bx hb.r14 hb.v0 hv1 hb.fidx hb.ia
+    exact upLoop_ok T ht hF.n (FamOk.of_fam7 hF.fam) hF.a1 hF.a hF.k1 hF.k hst hs63 hb.t₀b hb.bx hb.r14 hb.v0 hv1 hb.fidx hb.ia
       hb.hw hb.fit (by rw [hb.rsp]; exact hb.stk) he hb.rd hb.sfit hb.sss (by rw [hb.rsp]; exact hb.ssb)
       (fun j hj => by have := hl j hj; rwa [Nat.pow_zero, Nat.div_one] at this)
       fun s' g' r' w' _ F' => hb.after_g hF g' r' w' (by rw [hb.rsp] at F'; exact F')
@@ -741,7 +742,7 @@ theorem group_rel {p : Params} {f : Impl.SlhDsa.X86_64.Shake.Fns} (hp : P6 p) (h
       (fun a h => lblock_ok hF h) (fun b h => lblock_ok hF h) ?_
     rw [ht]
     exact fcall_rel hp T f.t4name hst hs63 (Or.inl ⟨rfl, rfl⟩) (by omega) (by omega)
-      (by simp only [Layout.strideA]; omega) (fun a h => h.1.cb) (fun b h => h.1.cb)
+      (by simp only [Layout.strideA]; omega) (FamOk.of_fam7 hfam).lenF (fun a h => h.1.cb) (fun b h => h.1.cb)
   refine relSeq (B₁ := GL p S sig sp kp stack t₀ 0 I) (B₂ := GL p S sig sp kp stack t₀ 0 I)
     (ct_v1z fun a b ⟨ha, hb⟩ r hr => by simp only [List.mem_singleton] at hr; subst hr; rw [ha.1.bx, hb.1.bx])
     (fun a h => v1z_ok hF h) (fun b h => v1z_ok hF h) ?_
@@ -763,8 +764,8 @@ structure EB (p : Params) (S sp : Addr) (kp stack : Nat) (t : State) : Prop wher
 theorem EB.hw {p : Params} {S sp : Addr} {kp stack : Nat} {t : State} (h : EB p S sp kp stack t) :
     (⟨S, 2 ^ 16⟩ : Region) ∈ t.wr := by rw [h.wr]; exact List.mem_cons_self ..
 
-theorem EB.cb {p : Params} {S sp : Addr} {kp stack : Nat} {t : State} (h : EB p S sp kp stack t) : CB S sp stack t :=
-  ⟨h.bx, h.rsp, h.hw, h.fit, h.stk, by obtain ⟨_, _, e⟩ := h.env; exact e.rc⟩
+theorem EB.cb {p : Params} {S sp : Addr} {kp stack : Nat} {t : State} (h : EB p S sp kp stack t) : CB p S sp stack t :=
+  ⟨h.bx, h.rsp, h.hw, h.fit, h.stk, by obtain ⟨_, _, e⟩ := h.env; exact ⟨_, e.rc⟩⟩
 
 theorem EB.after {p : Params} (hn : p.n ≤ 32) {S sp : Addr} {kp stack : Nat} {t t' : State}
     (h : EB p S sp kp stack t) {rs : List Region} (hcs : ∀ r ∈ calleeSaved, t'.gpr r = t.gpr r)
@@ -780,8 +781,8 @@ theorem GB.eb {p : Params} {S sig sp : Addr} {kp stack t₀ : Nat} {I : Nat → 
   ⟨h.bx, h.r12, h.r15, h.rsp, h.wr, h.fit, h.stk, h.env, h.kp⟩
 
 /-- The groups, in two runs. -/
-theorem groups_rel {p : Params} {f : Impl.SlhDsa.X86_64.Shake.Fns} (hp : P6 p) (hfam : p.family = .shake)
-    (T : Thash4Impl p.n) (ht : f.t4 = T.code) {stack : Nat} (hst : T.stack + 16 ≤ stack) (hs63 : stack < 2 ^ 63)
+theorem groups_rel {p : Params} {f : Impl.SlhDsa.X86_64.Shake.Fns} (hp : P6 p) (hfam : Proof.SlhDsa.Fam7 p)
+    (T : Thash4Impl p.family p.n) (ht : f.t4 = T.code) {stack : Nat} (hst : T.stack + 16 ≤ stack) (hs63 : stack < 2 ^ 63)
     {S sig sp : Addr} {kp : Nat} {I : Nat → Nat} :
     RelCT isa (fun a b => GB p S sig sp kp stack 0 I a ∧ GB p S sig sp kp stack 0 I b)
       (.loop (Impl.SlhDsa.X86_64.Verify.forsGroup p f) .b) fun a b => EB p S sp kp stack a ∧ EB p S sp kp stack b := by
@@ -797,7 +798,7 @@ theorem groups_rel {p : Params} {f : Impl.SlhDsa.X86_64.Shake.Fns} (hp : P6 p) (
       (decide (p.k - m + 4 < p.k) = true → m - 4 < m ∧ J (m - 4) t') := by
     intro m t ⟨h1, h2, hb⟩
     obtain ⟨pk, a16, he⟩ := hb.env
-    refine forsGroup_ok T ht hF.n hF.fam hF.a1 hF.a hF.k1 hF.k hst hs63 hb.t₀k hb.kp hb.bx hb.r12 hb.r14 hb.v0 hb.fidx
+    refine forsGroup_ok T ht hF.n (FamOk.of_fam7 hF.fam) hF.a1 hF.a hF.k1 hF.k hst hs63 hb.t₀k hb.kp hb.bx hb.r12 hb.r14 hb.v0 hb.fidx
       hb.ia hb.hw hb.fit (by rw [hb.rsp]; exact hb.stk) he hb.rd hb.sfit hb.sss (by rw [hb.rsp]; exact hb.ssb)
       fun t' g' r' w' v' c' _ F' => ?_
     rw [hb.rsp] at F'
@@ -846,7 +847,7 @@ theorem pkf_ok {p : Params} (hp : FPar p) {S sp : Addr} {kp stack : Nat} {s : St
       Offset.sub S (by omega) (by simp only [Layout.strideB]; omega)⟩
 
 /-- `pkFors`'s call, in one run. -/
-theorem pkc_ok {p : Params} {f : Impl.SlhDsa.X86_64.Shake.Fns} (hp : FPar p) (T : Thash4Impl p.n)
+theorem pkc_ok {p : Params} {f : Impl.SlhDsa.X86_64.Shake.Fns} (hp : FPar p) (T : Thash4Impl p.family p.n)
     (ht : f.t4 = T.code) {stack : Nat} (hst : T.stack + 16 ≤ stack) (hs63 : stack < 2 ^ 63)
     {S sp : Addr} {kp : Nat} {s : State} (h : EB p S sp kp stack s) :
     WP isa (Impl.SlhDsa.X86_64.thashCall (Impl.SlhDsa.X86_64.Shake.layout p) f.t4name f.t4 Layout.oB Layout.strideB
@@ -861,12 +862,12 @@ theorem pkc_ok {p : Params} {f : Impl.SlhDsa.X86_64.Shake.Fns} (hp : FPar p) (T 
   rw [ht]
   exact lanes_ok (p := p) T f.t4name hn hst hs63 (o := Layout.oB) (st := Layout.strideB) (len := p.n + 32 + p.k * p.n)
     (Or.inr ⟨rfl, rfl⟩) (by omega) (by rw [Nat.add_mod, Nat.add_mod p.n, hn8, Nat.mul_mod, hn8]; simp)
-    (by simp only [Layout.strideB]; omega) h.bx h.hw h.fit (by rw [h.rsp]; exact h.stk) he.rc
+    (by simp only [Layout.strideB]; omega) h.bx h.hw h.fit (by rw [h.rsp]; exact h.stk) he.rc (FamOk.of_fam7 hp.fam).lenK
     fun t' _ w' g' _ _ _ => ⟨by rw [g' _ (by decide), h.bx], by rw [g' _ (by decide), h.r15], w'⟩
 
 /-- `pkFors`, in two runs. -/
-theorem pk_rel {p : Params} {f : Impl.SlhDsa.X86_64.Shake.Fns} (hp : P6 p) (hfam : p.family = .shake)
-    (T : Thash4Impl p.n) (ht : f.t4 = T.code) {stack : Nat} (hst : T.stack + 16 ≤ stack) (hs63 : stack < 2 ^ 63)
+theorem pk_rel {p : Params} {f : Impl.SlhDsa.X86_64.Shake.Fns} (hp : P6 p) (hfam : Proof.SlhDsa.Fam7 p)
+    (T : Thash4Impl p.family p.n) (ht : f.t4 = T.code) {stack : Nat} (hst : T.stack + 16 ≤ stack) (hs63 : stack < 2 ^ 63)
     {S sp : Addr} {kp : Nat} :
     RelCT isa (fun a b => EB p S sp kp stack a ∧ EB p S sp kp stack b)
       (Impl.SlhDsa.X86_64.Fors.pkFors (Impl.SlhDsa.X86_64.Shake.layout p) p.k f.t4name f.t4) fun _ _ => True := by
@@ -892,7 +893,8 @@ theorem pk_rel {p : Params} {f : Impl.SlhDsa.X86_64.Shake.Fns} (hp : P6 p) (hfam
   rw [ht]
   exact fcall_rel hp T f.t4name hst hs63 (Or.inr ⟨rfl, rfl⟩) (by omega)
     (by show (p.n + 32 + p.k * p.n) % 8 = 0; rw [Nat.add_mod, Nat.add_mod p.n, hn8, Nat.mul_mod, hn8]; simp)
-    (by show p.n + 32 + p.k * p.n ≤ Layout.strideB; simp only [Layout.strideB]; omega) (fun a h => h.cb) (fun b h => h.cb)
+    (by show p.n + 32 + p.k * p.n ≤ Layout.strideB; simp only [Layout.strideB]; omega) (FamOk.of_fam7 hfam).lenK (fun a h => h.cb)
+    (fun b h => h.cb)
 
 /-- `forsPk`'s public data, from the first run. -/
 def Top (p : Params) (stack : Nat) (S sig sp : Addr) (kp : Nat) (md : List Byte) (s : State) : Prop :=
@@ -932,8 +934,8 @@ theorem top_pro {p : Params} (hp : FPar p) {stack : Nat} {S sig sp : Addr} {kp :
     R.rd_scr _ (by rw [← R.rd_eq]; exact hsr), hsb, h₂.v0, hp.k1,
     by rw [← e3]; exact hkp, by omega⟩
 
-theorem forsPk_ct {p : Params} {f : Impl.SlhDsa.X86_64.Shake.Fns} (hp : P6 p) (hfam : p.family = .shake)
-    (T : Thash4Impl p.n) (ht : f.t4 = T.code) {stack : Nat} (hst : T.stack + 16 ≤ stack) (hs63 : stack < 2 ^ 63) :
+theorem forsPk_ct {p : Params} {f : Impl.SlhDsa.X86_64.Shake.Fns} (hp : P6 p) (hfam : Proof.SlhDsa.Fam7 p)
+    (T : Thash4Impl p.family p.n) (ht : f.t4 = T.code) {stack : Nat} (hst : T.stack + 16 ≤ stack) (hs63 : stack < 2 ^ 63) :
     ConstantTime isa (forsPkContract p stack).pre (forsPkContract p stack).pub (Impl.SlhDsa.X86_64.Verify.forsPk p f) := by
   have hF := hp.fpar hfam
   have hn32 : p.n ≤ 32 := by omega_using [hF.n]
@@ -953,7 +955,7 @@ theorem forsPk_ct {p : Params} {f : Impl.SlhDsa.X86_64.Shake.Fns} (hp : P6 p) (h
       WP isa (.loop (Impl.SlhDsa.X86_64.Verify.forsGroup p f) .b) t
         (EB p S (s₁.gpr .rsp) (s₁.gpr .rdx).toNat stack) := fun t hb => by
     obtain ⟨pk, a16, he⟩ := hb.env
-    exact forsGroups_ok T ht hF.n hF.fam hF.a1 hF.a hF.k1 hF.k hst hs63 hb.kp hb.bx hb.r12 hb.r14 hb.v0 hb.fidx hb.ia
+    exact forsGroups_ok T ht hF.n (FamOk.of_fam7 hF.fam) hF.a1 hF.a hF.k1 hF.k hst hs63 hb.kp hb.bx hb.r12 hb.r14 hb.v0 hb.fidx hb.ia
       hb.hw hb.fit (by rw [hb.rsp]; exact hb.stk) he hb.rd hb.sfit hb.sss (by rw [hb.rsp]; exact hb.ssb)
       fun t' g' _ w' _ F' => hb.eb.after hn32 g' w' (by rw [hb.rsp] at F'; exact F') (grFrame_sub hF.k hn32 S _ stack)
   have hP : ∀ t, EB p S (s₁.gpr .rsp) (s₁.gpr .rdx).toNat stack t →
@@ -985,8 +987,8 @@ theorem forsPk_ct {p : Params} {f : Impl.SlhDsa.X86_64.Shake.Fns} (hp : P6 p) (h
 
 /-- `forsPk` meets `forsPkContract`, for the six SHAKE parameter sets and every
 implementation of `thash4` that loads no MXCSR. -/
-theorem forsPk_verified {p : Params} {f : Impl.SlhDsa.X86_64.Shake.Fns} (hp : P6 p) (hfam : p.family = .shake)
-    (T : Thash4Impl p.n) (ht : f.t4 = T.code) {stack : Nat} (hst : T.stack + 16 ≤ stack) (hs63 : stack < 2 ^ 63)
+theorem forsPk_verified {p : Params} {f : Impl.SlhDsa.X86_64.Shake.Fns} (hp : P6 p) (hfam : Proof.SlhDsa.Fam7 p)
+    (T : Thash4Impl p.family p.n) (ht : f.t4 = T.code) {stack : Nat} (hst : T.stack + 16 ≤ stack) (hs63 : stack < 2 ^ 63)
     (hmx : (Impl.SlhDsa.X86_64.Verify.forsPk p f).allInstrs (fun i => !loadsMxcsr i) = true) :
     Verified X86_64.target (Impl.SlhDsa.X86_64.Verify.forsPk p f) (forsPkContract p stack) := by
   have hF := hp.fpar hfam

@@ -310,6 +310,10 @@ GROUPS = {
             "acvp::slhdsa_shake_256s",
         ],
     },
+    "slhdsa_sha2": {
+        "lib": [],
+        "tests": ["acvp::slhdsa_sha2_128s"],
+    },
     "slhdsa_once": {
         "lib": [],
         "tests": [

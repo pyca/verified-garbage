@@ -196,7 +196,7 @@ theorem loop_ct {p : Params} (hS : Shake6 p) (hP : LP p) {f : Impl.SlhDsa.AArch6
 
 theorem notx9 : ∀ r ∈ [Reg.x0, .x1, .x2, .x3, .x4, .x5, .x6, .x7], r ∉ [Reg.x9] := by decide
 
-theorem body_ct {p : Params} (hS : Shake6 p) (hp : VG.Proof.SlhDsa.X86_64.VerifyTop.VPar p) (hP : LP p)
+theorem body_ct {p : Params} (hS : Shake6 p) (hp : VG.Proof.SlhDsa.X86_64.VerifyTop.VParS p) (hP : LP p)
     {f : Impl.SlhDsa.AArch64.Shake.Fns}
     (v : Proof.Sha3.AArch64.Permutation) (hv : f.keccak = v.callee)
     (hx : Verified AArch64.target (Impl.SlhDsa.AArch64.Shake.xmssCode p f) (xmssContract p))
@@ -286,7 +286,7 @@ theorem lsr_wp (σ : State) : WP isa (.block [.lsr .x .x9 .x4 8]) σ fun s =>
   MlKem.AArch64.wp_lsr (by decide) fun s o e => MlKem.AArch64.wp_nil ⟨o, e⟩
 
 /-- `sign` is constant time: its timing depends only on the pointers and the lengths. -/
-theorem sign_ct {p : Params} (hS : Shake6 p) (hp : VG.Proof.SlhDsa.X86_64.VerifyTop.VPar p) (hP : LP p)
+theorem sign_ct {p : Params} (hS : Shake6 p) (hp : VG.Proof.SlhDsa.X86_64.VerifyTop.VParS p) (hP : LP p)
     {f : Impl.SlhDsa.AArch64.Shake.Fns}
     (v : Proof.Sha3.AArch64.Permutation) (hv : f.keccak = v.callee)
     (hx : Verified AArch64.target (Impl.SlhDsa.AArch64.Shake.xmssCode p f) (xmssContract p))
@@ -357,7 +357,7 @@ theorem sg_implies {p : Params} (hz : Sz p) (hsl : p.sigLen < 2 ^ 31) :
 /-- `vg_slhdsa_shake_*_sign` for a SHAKE parameter set `p`, over any
 `forsSign` and `xmssTree` verified against their contracts, meets
 `signContract` in constant time. -/
-theorem sign_verified {p : Params} (hS : Shake6 p) (hp : VG.Proof.SlhDsa.X86_64.VerifyTop.VPar p) (hP : LP p)
+theorem sign_verified {p : Params} (hS : Shake6 p) (hp : VG.Proof.SlhDsa.X86_64.VerifyTop.VParS p) (hP : LP p)
     {f : Impl.SlhDsa.AArch64.Shake.Fns}
     (v : Proof.Sha3.AArch64.Permutation) (hv : f.keccak = v.callee)
     (hx : Verified AArch64.target (Impl.SlhDsa.AArch64.Shake.xmssCode p f) (xmssContract p))

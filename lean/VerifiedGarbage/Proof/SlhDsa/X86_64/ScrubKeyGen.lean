@@ -71,7 +71,7 @@ theorem spSafe_of_nosp {c : Prog isa} (h : NoSp c) : c.all (fun i => !isa.writes
   rw [writesSp_of_clobbers i (h i hi)]; rfl
 
 /-- Key generation never writes `rsp` itself. -/
-theorem keyGen_nosp {p : Params} (hz : Wots4.Sz p) (T : Thash4Impl p.n) {f : Impl.SlhDsa.X86_64.Shake.Fns}
+theorem keyGen_nosp {p : Params} (hz : Wots4.Sz p) (T : Thash4Impl p.family p.n) {f : Impl.SlhDsa.X86_64.Shake.Fns}
     (ht : f.t4 = T.code) : NoSp (Impl.SlhDsa.X86_64.Shake.keyGen p f) := by
   have hcode : Impl.SlhDsa.X86_64.Shake.xmssCode p f =
       Impl.SlhDsa.X86_64.Xmss.xmssTree (Wots4.L p) p.hp f.t4name f.wotsName f.levelsName T.code := by
@@ -88,10 +88,10 @@ theorem keyGen_nosp {p : Params} (hz : Wots4.Sz p) (T : Thash4Impl p.n) {f : Imp
     decide
 
 /-- The functions key generation over `T` calls, for the parameter set named `set`. -/
-abbrev fnsOf {n : Nat} (p : Params) (T : Thash4Impl n) (set : String) : Impl.SlhDsa.X86_64.Shake.Fns :=
+abbrev fnsOf {φ : Spec.SlhDsa.Family} {n : Nat} (p : Params) (T : Thash4Impl φ n) (set : String) : Impl.SlhDsa.X86_64.Shake.Fns :=
   Impl.SlhDsa.X86_64.Shake.Fns.ofVariant p T.sfx T.code set
 
-theorem keyGen_scrubbed_of {p : Params} (hp : Shake6 p) (T : Thash4Impl p.n) (module name set : String)
+theorem keyGen_scrubbed_of {p : Params} (hp : Shake6 p) (T : Thash4Impl p.family p.n) (module name set : String)
     {a : Prog isa} (ha : stubSide a VecLevel.sse.level (fun _ => 16) 48 [] = true)
     (hf : Fill T.level.level (fun _ => 16) a (Impl.SlhDsa.X86_64.Shake.keyGen p (fnsOf p T set))) :
     VerifiedScrubbed target (Impl.SlhDsa.X86_64.Fn.keyGen T.level p (fnsOf p T set))
@@ -106,7 +106,7 @@ theorem keyGen_scrubbed_of {p : Params} (hp : Shake6 p) (T : Thash4Impl p.n) (mo
 /-- `vg_slhdsa_shake_*_keygen` as emitted, over any implementation `T` of
 `thash4`, meets its contract in constant time and returns without secret
 residue. -/
-theorem keyGen_scrubbed {p : Params} (hp : Shake6 p) (T : Thash4Impl p.n) (module name set : String) :
+theorem keyGen_scrubbed {p : Params} (hp : Shake6 p) (T : Thash4Impl p.family p.n) (module name set : String) :
     VerifiedScrubbed target (Impl.SlhDsa.X86_64.Fn.keyGen T.level p (fnsOf p T set))
       ((keyGenApi p module name).contract X86_64.abi 48) 0 := by
   have := T.side
@@ -122,36 +122,36 @@ theorem keyGen_scrubbed {p : Params} (hp : Shake6 p) (T : Thash4Impl p.n) (modul
   · exact keyGen_scrubbed_of (.inr (.inr (.inr (.inr (.inr rfl))))) T module name set (a := stub256f)
       (by lit_decide) (by fill_calls)
 
-theorem keyGen_spSafeFn {p : Params} (hp : Shake6 p) (T : Thash4Impl p.n) (set : String) :
+theorem keyGen_spSafeFn {p : Params} (hp : Shake6 p) (T : Thash4Impl p.family p.n) (set : String) :
     (Impl.SlhDsa.X86_64.Fn.keyGen T.level p (fnsOf p T set)).all (fun i => !isa.writesSp i) = true :=
   scrubKs_spSafe (spSafe_of_nosp (keyGen_nosp hp.sz T rfl))
 
 /-! The parameter sets, as their registrations name them. -/
 
-theorem keyGen128s_scrubbed (T : Thash4Impl 16) :
+theorem keyGen128s_scrubbed (T : Thash4Impl .shake 16) :
     VerifiedScrubbed target (Impl.SlhDsa.X86_64.Fn.keyGen T.level shake_128s (fnsOf shake_128s T "128s"))
       (keyGenShake_128sApi.contract X86_64.abi 48) 0 :=
   keyGen_scrubbed (.inl rfl) T _ _ "128s"
 
-theorem keyGen128s_spSafe (T : Thash4Impl 16) :
+theorem keyGen128s_spSafe (T : Thash4Impl .shake 16) :
     (Impl.SlhDsa.X86_64.Fn.keyGen T.level shake_128s (fnsOf shake_128s T "128s")).all (fun i => !isa.writesSp i) = true :=
   keyGen_spSafeFn (.inl rfl) T "128s"
 
-theorem keyGen128f_scrubbed (T : Thash4Impl 16) :
+theorem keyGen128f_scrubbed (T : Thash4Impl .shake 16) :
     VerifiedScrubbed target (Impl.SlhDsa.X86_64.Fn.keyGen T.level shake_128f (fnsOf shake_128f T "128f"))
       (keyGenShake_128fApi.contract X86_64.abi 48) 0 :=
   keyGen_scrubbed (.inr (.inl rfl)) T _ _ "128f"
 
-theorem keyGen128f_spSafe (T : Thash4Impl 16) :
+theorem keyGen128f_spSafe (T : Thash4Impl .shake 16) :
     (Impl.SlhDsa.X86_64.Fn.keyGen T.level shake_128f (fnsOf shake_128f T "128f")).all (fun i => !isa.writesSp i) = true :=
   keyGen_spSafeFn (.inr (.inl rfl)) T "128f"
 
-theorem keyGen256s_scrubbed (T : Thash4Impl 32) :
+theorem keyGen256s_scrubbed (T : Thash4Impl .shake 32) :
     VerifiedScrubbed target (Impl.SlhDsa.X86_64.Fn.keyGen T.level shake_256s (fnsOf shake_256s T "256s"))
       (keyGenShake_256sApi.contract X86_64.abi 48) 0 :=
   keyGen_scrubbed (.inr (.inr (.inr (.inr (.inl rfl))))) T _ _ "256s"
 
-theorem keyGen256s_spSafe (T : Thash4Impl 32) :
+theorem keyGen256s_spSafe (T : Thash4Impl .shake 32) :
     (Impl.SlhDsa.X86_64.Fn.keyGen T.level shake_256s (fnsOf shake_256s T "256s")).all (fun i => !isa.writesSp i) = true :=
   keyGen_spSafeFn (.inr (.inr (.inr (.inr (.inl rfl))))) T "256s"
 
