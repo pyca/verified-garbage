@@ -223,17 +223,18 @@ vg_aes_siv_init:
 	xor r11d, r11d
 	sub rsp, 8
 	mov QWORD PTR [rsp], r11
-	sub rsp, 1936
+	sub rsp, 1944
 	mov ecx, 1920
 20:
-	movdqu XMMWORD PTR [rsp+rcx*1], xmm0
-	movdqu XMMWORD PTR [rsp+rcx*1-16], xmm0
-	movdqu XMMWORD PTR [rsp+rcx*1-32], xmm0
-	movdqu XMMWORD PTR [rsp+rcx*1-48], xmm0
+	movdqu XMMWORD PTR [rsp+rcx*1+8], xmm0
+	movdqu XMMWORD PTR [rsp+rcx*1-8], xmm0
+	movdqu XMMWORD PTR [rsp+rcx*1-24], xmm0
+	movdqu XMMWORD PTR [rsp+rcx*1-40], xmm0
 	sub ecx, 64
 	jne 20b
-	movdqu XMMWORD PTR [rsp], xmm0
-	add rsp, 1936
+	movdqu XMMWORD PTR [rsp+8], xmm0
+	mov QWORD PTR [rsp], r11
+	add rsp, 1944
 	add rsp, 8
 	xor eax, eax
 	xor ecx, ecx
@@ -1551,19 +1552,20 @@ vg_aes_siv_encrypt:
 	xor r11d, r11d
 	sub rsp, 8
 	mov QWORD PTR [rsp], r11
-	sub rsp, 1968
+	sub rsp, 1976
 	mov ecx, 1920
 217:
-	movdqu XMMWORD PTR [rsp+rcx*1+32], xmm0
-	movdqu XMMWORD PTR [rsp+rcx*1+16], xmm0
-	movdqu XMMWORD PTR [rsp+rcx*1], xmm0
-	movdqu XMMWORD PTR [rsp+rcx*1-16], xmm0
+	movdqu XMMWORD PTR [rsp+rcx*1+40], xmm0
+	movdqu XMMWORD PTR [rsp+rcx*1+24], xmm0
+	movdqu XMMWORD PTR [rsp+rcx*1+8], xmm0
+	movdqu XMMWORD PTR [rsp+rcx*1-8], xmm0
 	sub ecx, 64
 	jne 217b
-	movdqu XMMWORD PTR [rsp+32], xmm0
-	movdqu XMMWORD PTR [rsp+16], xmm0
-	movdqu XMMWORD PTR [rsp], xmm0
-	add rsp, 1968
+	movdqu XMMWORD PTR [rsp+40], xmm0
+	movdqu XMMWORD PTR [rsp+24], xmm0
+	movdqu XMMWORD PTR [rsp+8], xmm0
+	mov QWORD PTR [rsp], r11
+	add rsp, 1976
 	add rsp, 8
 	xor eax, eax
 	xor ecx, ecx
@@ -2015,19 +2017,20 @@ vg_aes_siv_decrypt:
 	xor r11d, r11d
 	sub rsp, 8
 	mov QWORD PTR [rsp], r11
-	sub rsp, 1968
+	sub rsp, 1976
 	mov ecx, 1920
 221:
-	movdqu XMMWORD PTR [rsp+rcx*1+32], xmm0
-	movdqu XMMWORD PTR [rsp+rcx*1+16], xmm0
-	movdqu XMMWORD PTR [rsp+rcx*1], xmm0
-	movdqu XMMWORD PTR [rsp+rcx*1-16], xmm0
+	movdqu XMMWORD PTR [rsp+rcx*1+40], xmm0
+	movdqu XMMWORD PTR [rsp+rcx*1+24], xmm0
+	movdqu XMMWORD PTR [rsp+rcx*1+8], xmm0
+	movdqu XMMWORD PTR [rsp+rcx*1-8], xmm0
 	sub ecx, 64
 	jne 221b
-	movdqu XMMWORD PTR [rsp+32], xmm0
-	movdqu XMMWORD PTR [rsp+16], xmm0
-	movdqu XMMWORD PTR [rsp], xmm0
-	add rsp, 1968
+	movdqu XMMWORD PTR [rsp+40], xmm0
+	movdqu XMMWORD PTR [rsp+24], xmm0
+	movdqu XMMWORD PTR [rsp+8], xmm0
+	mov QWORD PTR [rsp], r11
+	add rsp, 1976
 	add rsp, 8
 	mov eax, eax
 	xor ecx, ecx

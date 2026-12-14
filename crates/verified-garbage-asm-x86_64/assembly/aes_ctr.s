@@ -455,6 +455,9 @@ vg_aes_ctr:
 	xor r11d, r11d
 	sub rsp, 8
 	mov QWORD PTR [rsp], r11
+	sub rsp, 8
+	mov QWORD PTR [rsp], r11
+	add rsp, 8
 	add rsp, 8
 	xor eax, eax
 	xor ecx, ecx
@@ -543,14 +546,14 @@ vg_aes_ctr_final:
 	xor r11d, r11d
 	sub rsp, 8
 	mov QWORD PTR [rsp], r11
-	sub rsp, 88
-	movdqu XMMWORD PTR [rsp+72], xmm0
-	movdqu XMMWORD PTR [rsp+56], xmm0
-	movdqu XMMWORD PTR [rsp+40], xmm0
-	movdqu XMMWORD PTR [rsp+24], xmm0
-	movdqu XMMWORD PTR [rsp+8], xmm0
-	mov QWORD PTR [rsp], r11
-	add rsp, 88
+	sub rsp, 96
+	movdqu XMMWORD PTR [rsp+80], xmm0
+	movdqu XMMWORD PTR [rsp+64], xmm0
+	movdqu XMMWORD PTR [rsp+48], xmm0
+	movdqu XMMWORD PTR [rsp+32], xmm0
+	movdqu XMMWORD PTR [rsp+16], xmm0
+	movdqu XMMWORD PTR [rsp], xmm0
+	add rsp, 96
 	add rsp, 8
 	xor eax, eax
 	xor ecx, ecx
