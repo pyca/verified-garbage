@@ -26,10 +26,13 @@ def init : Prog isa :=
   scrubSel .sse 0 0 []
     (Impl.Poly1305.X86_64.init)
 
-/-- `Spec.Poly1305.finalizeApi`'s function as emitted. -/
+/-- `Spec.Poly1305.finalizeApi`'s function as emitted: a call of
+`vg_poly1305_finalize_scratch`, the same code with its working space as an
+argument, with that space in a frame of its own. -/
 def finalize : Prog isa :=
-  scrubSel .sse 0 136 []
-    (Impl.StackScratch.X86_64.withStackScratch 136 .rcx Impl.Poly1305.X86_64.finalize)
+  scrubSel .sse 0 144 []
+    (Impl.StackScratch.X86_64.withStackScratch 136 .rcx
+      (.call "vg_poly1305_finalize_scratch" Impl.Poly1305.X86_64.finalize))
 
 /-- `Spec.Poly1305.updateApi`'s function as emitted, over the implementation
 of `vg_poly1305_blocks` with symbol `name` and code `code`, whose cleanup is
