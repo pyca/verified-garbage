@@ -299,7 +299,7 @@ def Res (P : EP) (σ : State) (m : Mem) (r : BitVec 32) : Prop :=
 /-- Before `encode`. -/
 def E1 (P : EP) (σ s : State) : Prop :=
   S P σ s ∧ s.gpr .r0 = P.B + BitVec.ofNat 32 oEM ∧ s.gpr .r1 = P.dig ∧ s.gpr .r2 = P.hash ∧
-    s.gpr .r3 = BitVec.ofNat 32 P.K ∧ s.gpr .lr = BitVec.ofNat 32 P.dl
+    s.gpr .r3 = BitVec.ofNat 32 P.K ∧ s.gpr .r4 = BitVec.ofNat 32 P.dl
 
 /-- After `encode`. -/
 def E2 (P : EP) (σ s : State) : Prop := S P σ s ∧ EncR P.hash.toNat (digB P σ) P.K s.mem (P.lay.fr oEM) (s.gpr .r3)
@@ -360,7 +360,7 @@ theorem encArgs_wp {σ s : State} (hs : S P σ s) : WP isa (.block encArgs) s (E
   · rw [u6.gpr]; rfl
 
 theorem encode_wp {σ s : State} (h : E1 P σ s) : WP isa Impl.RsaPkcs1Sig.Arm.encode s (E2 P σ) := by
-  obtain ⟨hs, r0, r1, r2, r3, lr⟩ := h
+  obtain ⟨hs, r0, r1, r2, r3, r4⟩ := h
   have ok := hs.1.ok
   have hK := hs.1.k1024
   have fit := ok.fit
@@ -369,7 +369,7 @@ theorem encode_wp {σ s : State} (h : E1 P σ s) : WP isa Impl.RsaPkcs1Sig.Arm.e
   obtain hfd := ok.fits P.DIG (by simp)
   simp only [Proof.X25519.Arm.addr_toNat] at hfd
   obtain hin : EncIn s (P.B + BitVec.ofNat 32 oEM) P.dig P.hash P.K P.dl :=
-    { r0 := r0, r1 := r1, r2 := r2, r3 := r3, lr := lr
+    { r0 := r0, r1 := r1, r2 := r2, r3 := r3, r4 := r4
       k64 := hs.1.k64, k1024 := hK, dl32 := hs.1.dl32
       dstFit := by
         rw [Proof.X25519.Arm.toNat_add_lt (by rw [BitVec.toNat_ofNat]; simp only [oEM, frameBytes] at fit ⊢; omega_using [fit]),
@@ -1060,7 +1060,7 @@ theorem encArgs_vp : VP (S P) (.block encArgs) (E1 P) :=
   VP.stk (code := [_, _, _, _, _]) (by decide) (by decide) (fun _ _ _ _ h₁ h₂ => S_sp h₁ h₂) fun _ _ h => encArgs_wp h
 
 theorem encode_vp : VP (E1 P) Impl.RsaPkcs1Sig.Arm.encode (E2 P) :=
-  VP.taint [.r0, .r1, .r2, .r3, .lr] encode_taint (fun _ _ _ _ h₁ h₂ r hr => by
+  VP.taint [.r0, .r1, .r2, .r3, .r4] encode_taint (fun _ _ _ _ h₁ h₂ r hr => by
     obtain ⟨-, a0, a1, a2, a3, a4⟩ := h₁
     obtain ⟨-, b0, b1, b2, b3, b4⟩ := h₂
     simp only [List.mem_cons, List.not_mem_nil, or_false] at hr

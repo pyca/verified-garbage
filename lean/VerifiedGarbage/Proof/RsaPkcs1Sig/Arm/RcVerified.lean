@@ -705,7 +705,7 @@ def Ok1 (P : EP) (m : Mem) : Prop := ∃ ok, ER P m ok ∧ Slot P m oOk ok
 def C3 (P : EP) (σ s : State) : Prop :=
   C0 P σ s ∧ St1 P σ s.mem ∧ s.gpr .r0 = P.B + BitVec.ofNat 32 oEM2 ∧
     s.gpr .r1 = P.B + BitVec.ofNat 32 (oEM1 + (P.K - P.ol)) ∧ s.gpr .r2 = P.hash ∧
-    s.gpr .r3 = BitVec.ofNat 32 P.K ∧ s.gpr .lr = BitVec.ofNat 32 P.ol
+    s.gpr .r3 = BitVec.ofNat 32 P.K ∧ s.gpr .r4 = BitVec.ofNat 32 P.ol
 
 /-- After `encode`. -/
 def C4 (P : EP) (σ s : State) : Prop := C0 P σ s ∧ St1 P σ s.mem ∧ ER P s.mem (s.gpr .r3)
@@ -795,8 +795,8 @@ theorem encArgs_wp {σ s : State} (h : C2 P σ s) : WP isa (.block encArgs) s (C
   · rw [Slot, mm, Mem.readW_writeW_self32, u1.other _ (by decide)]
   · rw [u9.other _ (by decide), u8.other _ (by decide), u7.other _ (by decide), u6.other _ (by decide),
       u5.other _ (by decide), u4.other _ (by decide), u3.gpr, dpVal, m2.gpr, r12]
-  · rw [u9.other _ (by decide), u8.gpr, dpVal, u7.gpr, dpVal, u6.gpr, dpVal, r12', u7.other .lr (by decide),
-      u6.other .r3 (by decide), u6.other .lr (by decide), u5.gpr, u5.other .r3 (by decide), u4.gpr]
+  · rw [u9.other _ (by decide), u8.gpr, dpVal, u7.gpr, dpVal, u6.gpr, dpVal, r12', u7.other .r4 (by decide),
+      u6.other .r3 (by decide), u6.other .r4 (by decide), u5.gpr, u5.other .r3 (by decide), u4.gpr]
     change P.B + BitVec.ofNat 32 oEM1 + BitVec.ofNat 32 P.K - BitVec.ofNat 32 P.ol = _
     rw [add_sub_ofNat _ hol, Offset.add_ofNat_add_ofNat]
   · rw [u9.gpr]; rfl
@@ -806,7 +806,7 @@ theorem encArgs_wp {σ s : State} (h : C2 P σ s) : WP isa (.block encArgs) s (C
     rfl
 
 theorem encode_wp {σ s : State} (h : C3 P σ s) : WP isa Impl.RsaPkcs1Sig.Arm.encode s (C4 P σ) := by
-  obtain ⟨⟨hs, hgl⟩, st, r0, r1, r2, r3, lr⟩ := h
+  obtain ⟨⟨hs, hgl⟩, st, r0, r1, r2, r3, r4⟩ := h
   have ok := hs.1.ok
   have hK := hs.1.k1024
   have h64 := hs.1.ol64
@@ -822,7 +822,7 @@ theorem encode_wp {σ s : State} (h : C3 P σ s) : WP isa Impl.RsaPkcs1Sig.Arm.e
       BitVec.toNat_ofNat]
     simp only [frameBytes] at fit hdK ⊢; omega_arith
   obtain hin : EncIn s (P.B + BitVec.ofNat 32 oEM2) (P.B + BitVec.ofNat 32 (oEM1 + (P.K - P.ol))) P.hash P.K P.ol :=
-    { r0 := r0, r1 := r1, r2 := r2, r3 := r3, lr := lr
+    { r0 := r0, r1 := r1, r2 := r2, r3 := r3, r4 := r4
       k64 := hs.1.k64, k1024 := hK, dl32 := by omega_arith
       dstFit := f _ (by decide) (by simp only [oEM2, frameBytes]; omega_arith)
       srcFit := by
@@ -1177,7 +1177,7 @@ theorem encArgs_vp : VP (C2 P) (.block encArgs) (C3 P) :=
     fun _ _ h => encArgs_wp h
 
 theorem encode_vp : VP (C3 P) Impl.RsaPkcs1Sig.Arm.encode (C4 P) :=
-  VP.taint [.r0, .r1, .r2, .r3, .lr] encode_taint (fun _ _ _ _ h₁ h₂ r hr => by
+  VP.taint [.r0, .r1, .r2, .r3, .r4] encode_taint (fun _ _ _ _ h₁ h₂ r hr => by
     obtain ⟨-, -, a0, a1, a2, a3, a4⟩ := h₁
     obtain ⟨-, -, b0, b1, b2, b3, b4⟩ := h₂
     simp only [List.mem_cons, List.not_mem_nil, or_false] at hr

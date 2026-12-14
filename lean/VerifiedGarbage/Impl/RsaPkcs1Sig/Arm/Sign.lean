@@ -59,7 +59,7 @@ def arg (j : Nat) : Nat := argOff frameBytes j
 /-- `encode`'s registers: `EM`, `digest`, `hash`, `n_len` and `digest_len`. -/
 def encArgs : List Instr :=
   [.addSp .r12 0, .dp .add .r0 .r12 (.imm (BitVec.ofNat 32 oEM)), .ldrSp .r1 (arg 7), .ldrSp .r2 (arg 6),
-    .ldrSp .r3 (arg 3), .ldrSp .lr (arg 8)]
+    .ldrSp .r3 (arg 3), .ldrSp .r4 (arg 8)]
 
 /-- `out`, `n_len` and the zero mask for `maskBytes`. -/
 def zeroArgs : List Instr := [.addSp .r12 0, .ldrSp .r0 (arg 0), .ldrSp .lr (arg 3), .mov .r2 (.imm 0)]
