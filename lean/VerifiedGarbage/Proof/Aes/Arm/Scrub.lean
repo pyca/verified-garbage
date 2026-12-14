@@ -25,6 +25,7 @@ import VerifiedGarbage.Proof.AesCbc.Arm.Body
 import VerifiedGarbage.Proof.AesCbc.Wipe
 import VerifiedGarbage.Proof.AesEcb.Wipe
 import VerifiedGarbage.Proof.Framework.Arm.CallFwd
+import VerifiedGarbage.Proof.Framework.Arm.CallFwdReg
 import VerifiedGarbage.Proof.Framework.Arm.Contract
 import VerifiedGarbage.Proof.Framework.Arm.RegScratchWipe
 import VerifiedGarbage.Proof.Framework.Contract
@@ -57,10 +58,10 @@ meta import VerifiedGarbage.Proof.Framework.Registration
 # The AES key expansion on ARMv7, with its working space on the stack
 
 The working space of `vg_aes_expand_key_scratch` is its fourth argument, in
-`r3`: `vg_aes_expand_key` runs its code, proved with it as an argument, in a
-frame of 512 bytes that is the working space and which it zeroes after the
-code, since it may hold the key and its schedule
-(`Verified.regScratchWiped`). The code uses no other stack.
+`r3`: `vg_aes_expand_key` calls it, with its arguments (`callFwdReg`, 16
+bytes of stack), in a frame of 512 bytes that is the working space
+(`Verified.regScratch`), which its cleanup zeroes, since it may hold the key
+and its schedule. The code uses no other stack.
 -/
 
 @[expose] public section
@@ -83,18 +84,44 @@ def expandKeyFrameSat : State where
   rd := [⟨0x1000, 16⟩]
   wr := [⟨0x2000, 240⟩]
 
-theorem expandKeyFrameSat_pre : ∃ s, (Spec.Aes.expandKeyContract Arm.abi 512).pre s := by
+theorem expandKeyFrameSat_pre : ∃ s, (Spec.Aes.expandKeyContract Arm.abi 528).pre s := by
   implies_sat [Spec.Aes.expandKeyContract, Spec.Aes.expandKeySig, Spec.Aes.expandKeyPre,
     Spec.Aes.expandKeyPost, Arm.abi, Arm.argRegs, Arm.reduceClassify, Arm.Loc.val, Arm.State.addr]
     [expandKeyFrameSat] using expandKeyFrameSat
 
-theorem expandKey_framed :
-    Verified Arm.target (Impl.StackScratch.Arm.withRegScratch 512 .r3 Impl.Aes.Arm.expandKey)
-      (Spec.Aes.expandKeyContract Arm.abi 512) :=
+/-- `expandKeyFrameSat`, with the working space at `0x4000`. -/
+def expandKeyScratchSat : State :=
+  { expandKeyFrameSat with
+    gpr := fun r => match r with | .r0 => 0x1000 | .r1 => 16 | .r2 => 0x2000 | .r3 => 0x4000 | _ => 0
+    wr := [⟨0x2000, 240⟩, ⟨0x4000, 512⟩] }
+
+theorem expandKeyScratchSat_pre :
+    ∃ s, (Sig.scratchContract Arm.abi Spec.Aes.expandKeySig "scratch" .u64 64 (Spec.Aes.expandKeyPre Arm.abi.ptrBits)
+      (Spec.Aes.expandKeyPost Arm.abi.ptrBits) false 16).pre s := by
+  implies_sat [Sig.scratchContract, Sig.withScratch, Curry.withScratch, Curry.app, Spec.Aes.expandKeySig,
+    Spec.Aes.expandKeyPre, Spec.Aes.expandKeyPost, Arm.abi, Arm.argRegs, Arm.reduceClassify, Arm.Loc.val,
+    Arm.State.addr] [expandKeyScratchSat, expandKeyFrameSat] using expandKeyScratchSat
+
+/-- The key expansion's code, as `vg_aes_expand_key_scratch`, uses no stack
+and makes no indirect call. -/
+theorem expandKeyBody_code : VG.Arm.Scrub.CodeOk Impl.Aes.Arm.expandKey 0 := by
+  lit_decide
+
+/-- `vg_aes_expand_key`: a call of `vg_aes_expand_key_scratch` with its
+arguments (`callFwdReg`), in the frame that is the working space. -/
+theorem expandKeyFwd_framed :
+    Verified Arm.target (Impl.StackScratch.Arm.withRegScratch 512 .r3
+        (Impl.CallFwd.ArmReg.callFwdReg .r0 "vg_aes_expand_key_scratch" Impl.Aes.Arm.expandKey))
+      (Spec.Aes.expandKeyContract Arm.abi 528) :=
   Arm.Verified.regScratch (sig := Spec.Aes.expandKeySig) (nm := "scratch") (e := .u64)
     (n := 64) (pre := Spec.Aes.expandKeyPre Arm.abi.ptrBits)
-    (post := Spec.Aes.expandKeyPost Arm.abi.ptrBits) (wa := false) (stack := 0)
-    (Proof.Aes.expandKey_scratch expandKey_verified) (by decide) (by decide) (by decide)
+    (post := Spec.Aes.expandKeyPost Arm.abi.ptrBits) (wa := false) (stack := 16) (leak := none)
+    (Verified.callFwdReg (sig := Spec.Aes.expandKeySig.withScratch "scratch" .u64 64) (stack := 0)
+      (Proof.Aes.expandKey_scratch expandKey_verified) rfl rfl rfl expandKeyBody_code.1
+      (pre_withScratch _ _ _ (Proof.Aes.expandKeyPre_local _))
+      (post_withScratch _ _ _ (Proof.Aes.expandKeyPost_local _))
+      (postOut_withScratch _ _ _ (Proof.Aes.expandKeyPostOut_local _)) expandKeyScratchSat_pre trivial)
+    (by decide) (by decide) (by decide)
     (fun vs mm m₁ m₂ r hl _ => Proof.Aes.expandKeyPostOut_local _ vs mm m₁ m₂ r hl) expandKeyFrameSat_pre
 
 end VG.Proof.Aes.Arm
@@ -377,8 +404,11 @@ theorem xtsDecrypt_code : CodeOk Impl.AesXts.ArmUnit.decrypt 16 := by
 /-! ## The stack the functions zeroed in a loop use (`scrubAll`, `Arm.Scrub.CodeOk`) -/
 
 theorem expandKey_code :
-    CodeOk (Impl.StackScratch.Arm.withRegScratch 512 .r3 Impl.Aes.Arm.expandKey) 512 := by
-  lit_decide
+    CodeOk (Impl.StackScratch.Arm.withRegScratch 512 .r3
+      (Impl.CallFwd.ArmReg.callFwdReg .r0 "vg_aes_expand_key_scratch" Impl.Aes.Arm.expandKey)) 528 :=
+  CodeOk.alloc (n := 16) (CodeOk.seq ((CodeOk.block _).mono (Nat.zero_le _))
+    (CodeOk.push (n := 0) (CodeOk.seq (CodeOk.block _)
+      (CodeOk.seq (CodeOk.call Proof.Aes.Arm.expandKeyBody_code) (CodeOk.block _)))))
 
 /-! ## CFB128 decryption: a call of its code
 
@@ -432,10 +462,11 @@ namespace VG.Proof.Aes.Arm.Fn
 open VG VG.Arm VG.Arm.Scrub
 
 /-- `vg_aes_expand_key`. -/
-theorem expandKey : VerifiedScrubbed target Impl.Aes.Arm.Fn.expandKey (Spec.Aes.expandKeyContract abi 512) 0 :=
+theorem expandKey : VerifiedScrubbed target Impl.Aes.Arm.Fn.expandKey (Spec.Aes.expandKeyContract abi 528) 0 :=
   verifiedScrubbedAll (api := Spec.Aes.expandKeyApi)
-    { code := Impl.StackScratch.Arm.withRegScratch 512 .r3 Impl.Aes.Arm.expandKey
-      verified := Proof.Aes.Arm.expandKey_framed }
+    { code := Impl.StackScratch.Arm.withRegScratch 512 .r3
+        (Impl.CallFwd.ArmReg.callFwdReg .r0 "vg_aes_expand_key_scratch" Impl.Aes.Arm.expandKey)
+      verified := Proof.Aes.Arm.expandKeyFwd_framed }
     (Scrub.expandKeyOut _)
     (scrubSideF_of Scrub.expandKey_code (by decide) _)
 

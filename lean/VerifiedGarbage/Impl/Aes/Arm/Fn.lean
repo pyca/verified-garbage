@@ -14,6 +14,7 @@ public import VerifiedGarbage.Impl.AesXts.ArmUnit
 public import VerifiedGarbage.Impl.StackScratch.Arm
 public import VerifiedGarbage.Impl.Scrub.Arm
 public import VerifiedGarbage.Impl.CallFwd.Arm
+public import VerifiedGarbage.Impl.CallFwd.ArmReg
 
 /-!
 # AES and its modes on ARMv7, as emitted
@@ -28,7 +29,9 @@ whole-block ones without the cleanup, under names of their own
 (`vg_aes_ctr_entry`, …), which the emitter writes as internal functions:
 their own cleanup covers the frames of that call. `vg_aes_cfb128_decrypt`
 is a call of `vg_aes_cfb128_decrypt_entry` with its arguments (`callFwd`),
-so that the code is in the crate once.
+so that the code is in the crate once, and `vg_aes_expand_key` a call of
+`vg_aes_expand_key_scratch`, which the AEADs and CMAC call too, with its
+arguments (`callFwdReg`), in the frame that is its working space.
 -/
 
 @[expose] public section
@@ -38,7 +41,9 @@ namespace VG.Impl.Aes.Arm.Fn
 open VG.Arm VG.Impl.Scrub.Arm VG.Impl.StackScratch.Arm
 
 /-- `vg_aes_expand_key`. -/
-def expandKey : Prog isa := scrubAll 0 512 (withRegScratch 512 .r3 Impl.Aes.Arm.expandKey)
+def expandKey : Prog isa :=
+  scrubAll 0 528 (withRegScratch 512 .r3
+    (Impl.CallFwd.ArmReg.callFwdReg .r0 "vg_aes_expand_key_scratch" Impl.Aes.Arm.expandKey))
 
 /-- `vg_aes_ecb_encrypt`. -/
 def ecbEncrypt : Prog isa := scrubAll 0 24 Impl.AesEcb.Arm.encrypt
