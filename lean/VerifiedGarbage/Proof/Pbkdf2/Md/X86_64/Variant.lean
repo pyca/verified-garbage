@@ -18,6 +18,7 @@ public import VerifiedGarbage.Proof.Sha256.X86_64.Stream.Md
 public import VerifiedGarbage.Proof.Framework.X86_64.Depth
 public import VerifiedGarbage.Proof.Framework.X86_64.Abi
 public import VerifiedGarbage.Proof.Framework.X86_64.Save
+import VerifiedGarbage.Proof.Framework.X86_64.SatAnti
 import VerifiedGarbage.Proof.Framework.Offset
 import VerifiedGarbage.Proof.Framework.OffsetBelow
 import VerifiedGarbage.Proof.Framework.X86_64.RelCT
@@ -1452,6 +1453,10 @@ structure MdHash where
   pbkdf2F : Verified X86_64.target
     (Impl.StackScratch.X86_64.withStackArgScratch (pbkdf2Frame H) 1 H.pbkdf2)
     (I.pbkdf2Contract X86_64.abi (24 + pbkdf2Frame H))
+  /-- PBKDF2's contract is satisfiable with the 32 bytes more of stack of
+  the frame that saves `rbp` and copies its stack argument
+  (`Impl.Save.X86_64.withSaveArgs`). -/
+  pbkdf2SatA : ∃ s, (I.pbkdf2Contract X86_64.abi (24 + pbkdf2Frame H + 32)).pre s
   /-- What the kernel checked of the code HMAC and PBKDF2 add to the hash
   function's (`CoreOK`), and that the instance's streaming hash function is
   the code's: what a function generic over the variant that calls HMAC's
@@ -1650,7 +1655,7 @@ def MdHash.of {H : Hash} {I : Spec.Hmac.Instance} (hH : HashOK H) (C : CoreOK (c
     (hB : I.S.H.blockSize + 1 < 2 ^ 31)
     (hsFF : ∃ s, (I.finalizeContract X86_64.abi (16 + hmacFrame H)).pre s)
     (hp : H.W + H.S < 509)
-    (hsPF : ∃ s, (I.pbkdf2Contract X86_64.abi (24 + pbkdf2Frame H)).pre s)
+    (hsPF : ∃ s, (I.pbkdf2Contract X86_64.abi (24 + pbkdf2Frame H + 32)).pre s)
     (suffix : String) (features : List String) : MdHash where
   H := H
   I := I
@@ -1682,7 +1687,10 @@ def MdHash.of {H : Hash} {I : Spec.Hmac.Instance} (hH : HashOK H) (C : CoreOK (c
   reprLocal := hR
   hBlock := hB
   hmacFinF := MdHash.hmacFinF_of hH C K hSH hsF hs hsFF
-  pbkdf2F := MdHash.pbkdf2F_of hH C K hSH hsI hsF hsT hsP hp hsPF
+  pbkdf2F := MdHash.pbkdf2F_of hH C K hSH hsI hsF hsT hsP hp (by
+    unfold Spec.Hmac.Instance.pbkdf2Contract Spec.Pbkdf2.pbkdf2Contract at hsPF ⊢
+    exact X86_64.sat_anti (Nat.le_add_right _ _) hsPF)
+  pbkdf2SatA := hsPF
   C := C
   hSH := hSH
   suffix := suffix

@@ -546,7 +546,7 @@ theorem sha384_satP (hw : w = 30 ∨ w = 54 ∨ w = 196) :
          | rfl)
 
 theorem sha384_satPF (hw : w = 30 ∨ w = 54 ∨ w = 196) :
-    ∃ s, (Spec.Hmac.sha384I.pbkdf2Contract X86_64.abi (24 + (24 + 8 * (w + 192)))).pre s := by
+    ∃ s, (Spec.Hmac.sha384I.pbkdf2Contract X86_64.abi (24 + (24 + 8 * (w + 192)) + 32)).pre s := by
   refine ⟨pbkFrameSat, ?_⟩
   rcases hw with rfl | rfl | rfl <;>
   first
@@ -714,7 +714,7 @@ theorem sha512_satP (hw : w = 30 ∨ w = 54 ∨ w = 196) :
          | rfl)
 
 theorem sha512_satPF (hw : w = 30 ∨ w = 54 ∨ w = 196) :
-    ∃ s, (Spec.Hmac.sha512I.pbkdf2Contract X86_64.abi (24 + (24 + 8 * (w + 192)))).pre s := by
+    ∃ s, (Spec.Hmac.sha512I.pbkdf2Contract X86_64.abi (24 + (24 + 8 * (w + 192)) + 32)).pre s := by
   refine ⟨pbkFrameSat, ?_⟩
   rcases hw with rfl | rfl | rfl <;>
   first
@@ -882,7 +882,7 @@ theorem sha512_224_satP (hw : w = 30 ∨ w = 54 ∨ w = 196) :
          | rfl)
 
 theorem sha512_224_satPF (hw : w = 30 ∨ w = 54 ∨ w = 196) :
-    ∃ s, (Spec.Hmac.sha512_224I.pbkdf2Contract X86_64.abi (24 + (24 + 8 * (w + 192)))).pre s := by
+    ∃ s, (Spec.Hmac.sha512_224I.pbkdf2Contract X86_64.abi (24 + (24 + 8 * (w + 192)) + 32)).pre s := by
   refine ⟨pbkFrameSat, ?_⟩
   rcases hw with rfl | rfl | rfl <;>
   first
@@ -1050,7 +1050,7 @@ theorem sha512_256_satP (hw : w = 30 ∨ w = 54 ∨ w = 196) :
          | rfl)
 
 theorem sha512_256_satPF (hw : w = 30 ∨ w = 54 ∨ w = 196) :
-    ∃ s, (Spec.Hmac.sha512_256I.pbkdf2Contract X86_64.abi (24 + (24 + 8 * (w + 192)))).pre s := by
+    ∃ s, (Spec.Hmac.sha512_256I.pbkdf2Contract X86_64.abi (24 + (24 + 8 * (w + 192)) + 32)).pre s := by
   refine ⟨pbkFrameSat, ?_⟩
   rcases hw with rfl | rfl | rfl <;>
   first

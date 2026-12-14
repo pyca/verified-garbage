@@ -5,6 +5,7 @@ public import VerifiedGarbage.Impl.Pbkdf2.Md.AnyKey.X86_64
 public import VerifiedGarbage.Impl.Scrub.X86_64.Fn
 public import VerifiedGarbage.Impl.StackScratch.X86_64
 public import VerifiedGarbage.Impl.Save.X86_64
+public import VerifiedGarbage.Impl.Save.X86_64Args
 
 /-!
 # HMAC and PBKDF2 over a Merkle–Damgård hash function on x86-64: the functions as emitted
@@ -45,9 +46,10 @@ def hmacFinalize (lv : VecLevel) (runs : List (Nat × Nat)) (H : Hash) : Prog is
     (Impl.StackScratch.X86_64.withStackScratch (8 + 8 * H.W) .r8 H.hmacFin)
 
 /-- `vg_pbkdf2_hmac_<hash>` over `H`, as emitted: PBKDF2 with `H.W + H.S`
-words of working space. -/
+words of working space, in a frame that saves `rbp` and copies its stack
+argument (`Impl.Save.X86_64.withSaveArgs`). -/
 def pbkdf2 (lv : VecLevel) (H : Hash) : Prog isa :=
-  Impl.Scrub.X86_64.scrubAll lv 0 (24 + (24 + 8 * (H.W + H.S)))
+  Impl.Save.X86_64.withSaveArgs 24 1 <| Impl.Scrub.X86_64.scrubAll lv 0 (24 + (24 + 8 * (H.W + H.S)))
     (Impl.StackScratch.X86_64.withStackArgScratch (24 + 8 * (H.W + H.S)) 1 H.pbkdf2)
 
 end VG.Impl.Pbkdf2.Md.X86_64.Fn

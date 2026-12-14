@@ -2,6 +2,8 @@ module
 
 public import VerifiedGarbage.Proof.Framework.X86_64.ScrubSaved
 public import VerifiedGarbage.Proof.Framework.X86_64.SaveArgs
+public import VerifiedGarbage.Proof.Framework.X86_64.SatAnti
+public import VerifiedGarbage.Proof.Framework.X86_64.MxCall
 
 /-!
 # Cleanups of functions with stack arguments in a frame that saves `rbp` (x86-64)
@@ -51,6 +53,32 @@ theorem withSaveArgs_spSafe {b m : Nat} {c : Prog isa} (h : c.all (fun i => !isa
     (Impl.Save.X86_64.withSaveArgs b m c).all (fun i => !isa.writesSp i) = true := by
   rw [withSaveArgs_eq]; exact withSave_spSafe _ (argsFrame_spSafe h)
 
+/-- A satisfiable contract of a function with stack arguments leaves room
+above its stack: the stack it reserves is below the stack pointer, and its
+stack arguments do not wrap around. -/
+theorem room_of_sat {sig : Sig} {pre : Curry (sig.words abi.ptrBits) (Mem → Prop)} {post : sig.Post abi.ptrBits}
+    {wa : Bool} {leak : Option (Curry (sig.words abi.ptrBits) (Mem → List Nat))} {k : Nat}
+    (hm : 0 < nStack sig) (h : ∃ s, (sig.contract abi pre post wa k leak).pre s) : k + 16 ≤ 2 ^ 64 := by
+  obtain ⟨s, hs⟩ := h
+  revert hs
+  simp only [Sig.contract]
+  split
+  · exact False.elim
+  · rintro ⟨hwf, -⟩
+    have h6 : argRegs.length = 6 := rfl
+    have hp : abi.ptrBits = 64 := rfl
+    simp only [nStack, hp] at hm
+    have hl : ¬ ((sig.words 64).map (·.bits 64)).length ≤ argRegs.length := by
+      rw [List.length_map, h6]; omega
+    dsimp only [abi] at hwf
+    simp only [hl, ↓reduceIte] at hwf
+    obtain ⟨h1, h2⟩ := hwf
+    simp only [List.length_map, h6] at h2
+    have := (s.gpr .rsp).isLt
+    split at h1
+    · omega
+    · omega
+
 /-- `PreLocalA` of a precondition that reads memory only within the buffers. -/
 theorem PreLocalA.of {sig : Sig} {pre : Curry (sig.words abi.ptrBits) (Mem → Prop)}
     (h : ∀ vs m₁ m₂, vs.length = (sig.words abi.ptrBits).length →
@@ -82,7 +110,6 @@ structure SaveArgsFacts (api : Api) (stack b : Nat) : Prop where
     PreLocalA api.sig pre ∧ PostLocalA api.sig post ∧ Sig.LeakLocalL abi.ptrBits api.sig leak
   args : 6 ≤ (api.sig.words abi.ptrBits).length ∧ 0 < nStack api.sig
   frame : 8 * nStack api.sig + 8 ≤ b ∧ b < 4096 ∧ b % 16 = 8
-  room : stack + b + 16 ≤ 2 ^ 64
   sat : ∃ s, (api.contract abi (stack + b + 8)).pre s
 
 /-- An `Unscrubbed` function's code `c` with its cleanup, in a frame that
@@ -101,7 +128,7 @@ theorem Unscrubbed.savedArgs {api : Api} (r : Unscrubbed api target) {c : Prog i
     (hf : SaveArgsFacts api r.stack b) :
     VerifiedScrubbed target (Impl.Save.X86_64.withSaveArgs b (nStack api.sig) c)
       (api.contract abi (r.stack + b + 8)) rb := by
-  obtain ⟨⟨pre, post, leak, hu, hlp, hlq, hll⟩, ⟨hk, hm⟩, ⟨hb₁, hb₂, hb₃⟩, hr, hsat⟩ := hf
+  obtain ⟨⟨pre, post, leak, hu, hlp, hlq, hll⟩, ⟨hk, hm⟩, ⟨hb₁, hb₂, hb₃⟩, hsat⟩ := hf
   have hA : (abi.withConsts r.consts).withTables api.sig r.tables = abi := by rw [hcs, htb]; rfl
   have e : r.contract = api.sig.contract abi pre post api.writeArgs r.stack leak := by
     rw [r.ofApi, hA]; exact hu _
@@ -111,8 +138,39 @@ theorem Unscrubbed.savedArgs {api : Api} (r : Unscrubbed api target) {c : Prog i
   have hsy := tablesCall_syms (r := r) hic (A := abi) (pre := pre) (post := post) (wa := api.writeArgs)
     (stack := r.stack + b + 8) (leak := leak) hA.symm
   rw [← hin] at hsy
+  have hr := room_of_sat hm hsat
   exact VerifiedScrubbed.saveArgs h hk hm ⟨hb₁, hb₂, by omega⟩ hsp hd hlp hlq hpo hll
     (fun s₁ s₂ _ _ hp => hsy s₁ s₂ hp) hsat (by omega)
+
+/-- A contract whose `SaveArgsFacts` hold is satisfiable for less stack than
+the frame's. -/
+theorem SaveArgsFacts.sat_le {api : Api} {stack b : Nat} (h : SaveArgsFacts api stack b) {k : Nat}
+    (hk : k ≤ stack + b + 8) : ∃ s, (api.contract abi k).pre s := by
+  obtain ⟨⟨pre, post, leak, hu, -⟩, -, -, hsat⟩ := h
+  rw [hu] at hsat ⊢
+  exact sat_anti hk hsat
+
+/-- `verifiedScrubbedAll` in a frame that saves `rbp` and copies the stack
+arguments. -/
+theorem verifiedScrubbedAllA {api : Api} (r : Unscrubbed api target) (v : VecLevel) {n rb b m : Nat}
+    (hpost : ∀ n, PostOut (api.contract abi n) (retBitsOf r))
+    (hsf : SaveArgsFacts api r.stack b)
+    (hs : scrubSideG r.code r.stack (retBitsOf r) v true (wipeKs (chunksA r.stack)) (chunksA r.stack)
+      (gsAll (wipeKs (chunksA r.stack))) r.tables = true := by
+      (try dsimp only [VG.X86_64.Scrub.retBitsOf]); lit_decide)
+    (hn : r.stack = n := by rfl) (hb : retBitsOf r = rb := by rfl)
+    (hcs : r.consts = [] := by rfl) (htb : r.tables = [] := by rfl)
+    (hm : nStack api.sig = m := by rfl)
+    {kc : Contract isa}
+    (hkc : api.contract abi (r.stack + b + 8) = kc := by exact rfl) :
+    VerifiedScrubbed target (Impl.Save.X86_64.withSaveArgs b m (scrubAll v rb n r.code)) kc rb := by
+  subst hkc hm
+  have hA : (abi.withConsts r.consts).withTables api.sig r.tables = abi := by rw [hcs, htb]; rfl
+  have hpr : PostOut r.contract (retBitsOf r) := by rw [r.ofApi, hA]; exact hpost _
+  have h := verifiedScrubbedAll r v hpr hs hn hb
+  subst hn
+  exact Unscrubbed.savedArgs r h (scrubKs_spSafe r.spSafe) (scrubKs_depth hs) (scrubKs_inames_eq ..)
+    (tablesCall_of_side hs) hpost hcs htb hsf
 
 /-- `verifiedScrubbedAllFill` in a frame that saves `rbp` and copies the
 stack arguments. -/
@@ -143,5 +201,49 @@ theorem verifiedScrubbedAllFillA {api : Api} (r : Unscrubbed api target) (v : Ve
   have hic : tablesCall r.code r.tables = true := by rw [tablesCall, hf.inames_eq, htb]; exact ht
   exact Unscrubbed.savedArgs r h (scrubKs_spSafe r.spSafe)
     (scrubKs_depth_of (Nat.le_trans hf.depth_leH hd) hl'.1.1.2) (scrubKs_inames_eq ..) hic hpost hcs htb hsf
+
+/-- A cleanup's theorem, its code's depth and the functions it calls
+indirectly, in a frame that saves `rbp` and copies the stack arguments: what
+each form of `verifiedScrubbedAll…A` derives from its own checks. -/
+theorem Unscrubbed.savedArgsScrub {api : Api} (r : Unscrubbed api target) (v : VecLevel) {rb stack b : Nat}
+    (h : VerifiedScrubbed target (scrubAll v rb stack r.code) r.contract rb)
+    (hd : r.code.x86_64Depth ≤ stack) (hic : tablesCall r.code r.tables = true)
+    (hl : litSide stack rb = true) (hn : r.stack = stack)
+    (hpost : ∀ n, PostOut (api.contract abi n) (retBitsOf r))
+    (hcs : r.consts = []) (htb : r.tables = []) (hsf : SaveArgsFacts api r.stack b) :
+    VerifiedScrubbed target (Impl.Save.X86_64.withSaveArgs b (nStack api.sig) (scrubAll v rb stack r.code))
+      (api.contract abi (r.stack + b + 8)) rb := by
+  have hl' := hl
+  simp only [litSide, Bool.and_eq_true, beq_iff_eq] at hl'
+  subst hn
+  exact Unscrubbed.savedArgs r h (scrubKs_spSafe r.spSafe) (scrubKs_depth_of hd hl'.1.1.2)
+    (scrubKs_inames_eq ..) hic hpost hcs htb hsf
+
+/-- `verifiedScrubbedAllFillM` in a frame that saves `rbp` and copies the
+stack arguments. -/
+theorem verifiedScrubbedAllFillMA {api : Api} (r : Unscrubbed api target) (v : VecLevel) {a : Prog isa}
+    {ks k : Nat} {n : String → Nat} {stack rb b m : Nat}
+    (hpost : ∀ n, PostOut (api.contract abi n) (retBitsOf r)) (hf : Fill k n a r.code)
+    (hks : ks ≤ k) (hk : k ≤ v.level)
+    (hsf : SaveArgsFacts api r.stack b)
+    (hn : r.stack = stack := by rfl) (hb : retBitsOf r = rb := by rfl)
+    (hcs : r.consts = [] := by rfl) (htb : r.tables = [] := by rfl)
+    (hm : nStack api.sig = m := by rfl)
+    (ha : stubSideM a ks n stack [] = true := by lit_decide)
+    (hl : litSide stack rb = true := by decide)
+    {kc : Contract isa}
+    (hkc : api.contract abi (r.stack + b + 8) = kc := by exact rfl) :
+    VerifiedScrubbed target (Impl.Save.X86_64.withSaveArgs b m (scrubAll v rb stack r.code))
+      kc rb := by
+  subst hkc hm
+  have hA : (abi.withConsts r.consts).withTables api.sig r.tables = abi := by rw [hcs, htb]; rfl
+  have hpr : PostOut r.contract (retBitsOf r) := by rw [r.ofApi, hA]; exact hpost _
+  have h := verifiedScrubbedAllFillM r v hpr hf hks hk [] hn hb htb ha hl
+  subst hb
+  have ha' := ha
+  simp only [stubSideM, lvRAll_eq, Bool.and_eq_true, decide_eq_true_eq] at ha'
+  obtain ⟨⟨⟨hd, -⟩, -⟩, ht⟩ := ha'
+  have hic : tablesCall r.code r.tables = true := by rw [tablesCall, hf.inames_eq, htb]; exact ht
+  exact Unscrubbed.savedArgsScrub r v h (Nat.le_trans hf.depth_leH hd) hic hl hn hpost hcs htb hsf
 
 end VG.X86_64.Scrub

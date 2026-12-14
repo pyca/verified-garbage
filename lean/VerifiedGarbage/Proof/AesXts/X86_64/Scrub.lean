@@ -1401,7 +1401,6 @@ theorem encryptUnit_saveFacts : SaveArgsFacts Spec.Xts.aesEncryptUnitApi 16 24 w
   uniform := ⟨_, _, none, fun _ => rfl, unitPre_local, encryptUnitPost_local, trivial⟩
   args := by decide
   frame := by decide
-  room := by decide
   sat := by
     sig_implies_sat [Spec.Xts.aesEncryptUnitApi, Api.contract, Spec.Xts.aesEncryptUnitContract,
       Spec.Xts.aesUnitSig, Spec.Xts.aesUnitPre, X86_64.abi, X86_64.stackArg, X86_64.stackArgAddr, List.getD,
@@ -1411,7 +1410,6 @@ theorem decryptUnit_saveFacts : SaveArgsFacts Spec.Xts.aesDecryptUnitApi 16 24 w
   uniform := ⟨_, _, none, fun _ => rfl, unitPre_local, decryptUnitPost_local, trivial⟩
   args := by decide
   frame := by decide
-  room := by decide
   sat := by
     sig_implies_sat [Spec.Xts.aesDecryptUnitApi, Api.contract, Spec.Xts.aesDecryptUnitContract,
       Spec.Xts.aesUnitSig, Spec.Xts.aesUnitPre, X86_64.abi, X86_64.stackArg, X86_64.stackArgAddr, List.getD,
@@ -1421,7 +1419,6 @@ theorem encryptUnitTo_saveFacts : SaveArgsFacts Spec.Xts.aesEncryptUnitToApi 24 
   uniform := ⟨_, _, none, fun _ => rfl, unitToPre_local, encryptUnitToPost_local, trivial⟩
   args := by decide
   frame := by decide
-  room := by decide
   sat := by
     sig_implies_sat [Spec.Xts.aesEncryptUnitToApi, Api.contract, Spec.Xts.aesEncryptUnitToContract,
       Spec.Xts.aesUnitToSig, Spec.Xts.aesUnitToPre, X86_64.abi, X86_64.stackArg, X86_64.stackArgAddr, List.getD,
@@ -1431,7 +1428,6 @@ theorem decryptUnitTo_saveFacts : SaveArgsFacts Spec.Xts.aesDecryptUnitToApi 24 
   uniform := ⟨_, _, none, fun _ => rfl, unitToPre_local, decryptUnitToPost_local, trivial⟩
   args := by decide
   frame := by decide
-  room := by decide
   sat := by
     sig_implies_sat [Spec.Xts.aesDecryptUnitToApi, Api.contract, Spec.Xts.aesDecryptUnitToContract,
       Spec.Xts.aesUnitToSig, Spec.Xts.aesUnitToPre, X86_64.abi, X86_64.stackArg, X86_64.stackArgAddr, List.getD,
