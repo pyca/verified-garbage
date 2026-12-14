@@ -26,8 +26,8 @@ je 20f
 .base64 "SYnUSYnNTYXt"
 je 21f
 22:
-.base64 "SYsEJEmJAQ=="
-call {vg_blowfish_mode_encrypt}
+.base64 "SYsEJEmJAUnHwwQAAABmSQ9u67gAAAAA"
+call {vg_blowfish_mode_crypt}
 .base64 "SYsBSYkEJEmD7QE="
 je 23f
 .base64 "SYtEJAhJMwFJiUQkCA=="
@@ -38,7 +38,7 @@ jne 22b
 21:
 .base64 "SYtZGEmLaSBNi2EoTYtpME2LcThNi3lAZg/vwEG7AAAAAPMPf0QkCPMPf0QkGPMPf0QkKPMPf0QkOPMPf0QkSEyJXCRYSIPEYGYP78BmD+/JZg/v0mYP79tmD+/kZg/v7WYP7/ZmD+//ZkUP78BmRQ/vyWZFD+/SZkUP79tmRQ/v5GZFD+/tZkUP7/ZmRQ/v/0Ux20iD7AhIg+xg8w9/BCRIg8RgSIPECDHAMckx0jH2Mf9FMcBFMclFMdLD"
 .p2align 6"#,
-        vg_blowfish_mode_encrypt = sym super::blowfish::vg_blowfish_mode_encrypt::vg_blowfish_mode_encrypt,
+        vg_blowfish_mode_crypt = sym super::blowfish::vg_blowfish_mode_crypt::vg_blowfish_mode_crypt,
     )
 }
 
@@ -75,7 +75,8 @@ jmp 24f
 25:
 .base64 "SIsrSIkoSIPACEiDwwhIg+kB"
 jne 25b
-call {vg_blowfish_mode_decrypt}
+.base64 "ScfD/P///2ZJD27ruEQAAAA="
+call {vg_blowfish_mode_crypt}
 .base64 "SMfBAQAAAEmD/QE="
 jb 26f
 jmp 27f
@@ -91,6 +92,6 @@ jne 22b
 21:
 .base64 "SYtZGEmLaSBNi2EoTYtpME2LcThNi3lAZg/vwEG7AAAAAPMPf0QkCPMPf0QkGPMPf0QkKPMPf0QkOPMPf0QkSEyJXCRYSIPEYGYP78BmD+/JZg/v0mYP79tmD+/kZg/v7WYP7/ZmD+//ZkUP78BmRQ/vyWZFD+/SZkUP79tmRQ/v5GZFD+/tZkUP7/ZmRQ/v/0Ux20iD7AhIg+xg8w9/BCRIg8RgSIPECDHAMckx0jH2Mf9FMcBFMclFMdLD"
 .p2align 6"#,
-        vg_blowfish_mode_decrypt = sym super::blowfish::vg_blowfish_mode_decrypt::vg_blowfish_mode_decrypt,
+        vg_blowfish_mode_crypt = sym super::blowfish::vg_blowfish_mode_crypt::vg_blowfish_mode_crypt,
     )
 }

@@ -1,15 +1,10 @@
-// The functions of `src/internal/vg_blowfish_mode_encrypt.rs` of `verified-garbage-asm-x86_64`, as text: generated from
+// The functions of `src/internal/vg_blowfish_ecb_crypt.rs` of `verified-garbage-asm-x86_64`, as text: generated from
 // Lean (`lean/VerifiedGarbage/TCB/Rust.lean`) with them, and not compiled.
 // Each instruction the printer encodes is here as its text, and in
 // `src/` as its machine code, which `lean/VerifiedGarbage/TCB/<ISA>/Encode.lean`
 // gives.
 
-vg_blowfish_mode_encrypt:
-	movq r14, xmm15
-	mov rdx, r9
-	mov rsi, r9
-	mov rcx, r9
-	add rcx, 8
+vg_blowfish_ecb_crypt:
 	movabs r11, 281479271743489
 	movq xmm13, r11
 	movabs r11, 281479271743489
@@ -25,15 +20,17 @@ vg_blowfish_mode_encrypt:
 	movabs r11, 71777214294589695
 	movq xmm12, r11
 	punpcklqdq xmm15, xmm12
+	test rdx, rdx
+	je 20f
+21:
 	mov r11d, DWORD PTR [rsi]
 	bswap r11d
 	movq xmm0, r11
 	mov r11d, DWORD PTR [rsi+4]
 	bswap r11d
 	movq xmm1, r11
-	mov eax, 0
 	mov r10d, 16
-20:
+22:
 	mov r11d, DWORD PTR [rdi+rax*1+4096]
 	movq xmm12, r11
 	pxor xmm0, xmm12
@@ -53,7 +50,7 @@ vg_blowfish_mode_encrypt:
 	pxor xmm11, xmm11
 	xor r8d, r8d
 	mov r9d, 16
-21:
+23:
 	movdqa xmm6, xmm4
 	pxor xmm6, xmm3
 	psubw xmm6, xmm13
@@ -81,7 +78,7 @@ vg_blowfish_mode_encrypt:
 	paddw xmm4, xmm14
 	add r8, 16
 	sub r9, 1
-	jne 21b
+	jne 23b
 	pshufd xmm12, xmm8, 78
 	por xmm8, xmm12
 	pshufd xmm12, xmm8, 177
@@ -153,7 +150,7 @@ vg_blowfish_mode_encrypt:
 	pxor xmm11, xmm11
 	xor r8d, r8d
 	mov r9d, 16
-22:
+24:
 	movdqa xmm6, xmm4
 	pxor xmm6, xmm3
 	psubw xmm6, xmm13
@@ -181,7 +178,7 @@ vg_blowfish_mode_encrypt:
 	paddw xmm4, xmm14
 	add r8, 16
 	sub r9, 1
-	jne 22b
+	jne 24b
 	pshufd xmm12, xmm8, 78
 	por xmm8, xmm12
 	pshufd xmm12, xmm8, 177
@@ -253,7 +250,7 @@ vg_blowfish_mode_encrypt:
 	pxor xmm11, xmm11
 	xor r8d, r8d
 	mov r9d, 16
-23:
+25:
 	movdqa xmm6, xmm4
 	pxor xmm6, xmm3
 	psubw xmm6, xmm13
@@ -281,7 +278,7 @@ vg_blowfish_mode_encrypt:
 	paddw xmm4, xmm14
 	add r8, 16
 	sub r9, 1
-	jne 23b
+	jne 25b
 	pshufd xmm12, xmm8, 78
 	por xmm8, xmm12
 	pshufd xmm12, xmm8, 177
@@ -353,7 +350,7 @@ vg_blowfish_mode_encrypt:
 	pxor xmm11, xmm11
 	xor r8d, r8d
 	mov r9d, 16
-24:
+26:
 	movdqa xmm6, xmm4
 	pxor xmm6, xmm3
 	psubw xmm6, xmm13
@@ -381,7 +378,7 @@ vg_blowfish_mode_encrypt:
 	paddw xmm4, xmm14
 	add r8, 16
 	sub r9, 1
-	jne 24b
+	jne 26b
 	pshufd xmm12, xmm8, 78
 	por xmm8, xmm12
 	pshufd xmm12, xmm8, 177
@@ -441,15 +438,19 @@ vg_blowfish_mode_encrypt:
 	movdqa xmm12, xmm0
 	movdqa xmm0, xmm1
 	movdqa xmm1, xmm12
-	add rax, 4
+	movq r11, xmm5
+	add rax, r11
 	sub r10, 1
-	jne 20b
-	mov r11d, DWORD PTR [rdi+4160]
+	jne 22b
+	mov r11d, DWORD PTR [rdi+rax*1+4096]
 	movq xmm12, r11
 	pxor xmm0, xmm12
-	mov r11d, DWORD PTR [rdi+4164]
+	movq r11, xmm5
+	add rax, r11
+	mov r11d, DWORD PTR [rdi+rax*1+4096]
 	movq xmm12, r11
 	pxor xmm1, xmm12
+	xor eax, 68
 	movdqu XMMWORD PTR [rcx], xmm1
 	mov r11d, DWORD PTR [rcx]
 	bswap r11d
@@ -458,7 +459,9 @@ vg_blowfish_mode_encrypt:
 	mov r11d, DWORD PTR [rcx]
 	bswap r11d
 	mov DWORD PTR [rsi+4], r11d
-	mov r9, rdx
-	movq xmm15, r14
+	add rsi, 8
+	sub rdx, 1
+	jne 21b
+20:
 	ret
 	.p2align 6
