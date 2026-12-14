@@ -159,10 +159,6 @@ theorem exec_mov {s : State} {d : Reg} {o : Op2} {y : BitVec 32} (ho : o.eval s 
     exec (.mov d o) s = some (s.setReg d y) := by
   simp only [reduceExec, ho, Option.map_some]
 
-theorem exec_mvn {s : State} {d : Reg} {o : Op2} {y : BitVec 32} (ho : o.eval s = some y) :
-    exec (.mvn d o) s = some (s.setReg d (~~~y)) := by
-  simp only [reduceExec, ho, Option.map_some]
-
 theorem exec_subs {s : State} {d n : Reg} {o : Op2} {y : BitVec 32} (ho : o.eval s = some y) :
     exec (.subs d n o) s = some ((subFlags s (s.gpr n) y).setReg d (s.gpr n - y)) := by
   simp only [reduceExec, ho, Option.map_some]
