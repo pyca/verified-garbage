@@ -204,58 +204,6 @@ theorem addrs_save (rs : List Reg) (s : State) :
 theorem addrs_restore (rs : List Reg) (s : State) :
     isa.addrs (.restore rs) s = (List.range rs.length).map fun i => s.gpr .rsp + BitVec.ofNat 64 (8 * i) := rfl
 
-/-- Code verified with a contract `kin` is verified inside a frame that
-saves `rs`, with a contract `kout`, if the state after the push satisfies
-`kin` where the state before it satisfies `kout` (`hpre`), the postcondition
-of `kin` gives that of `kout` once the pop has loaded `rs` back (`hpost`), what
-`kout` says is public `kin` does once the push has run, the stack pointer
-included (`hpub`), and the stack below the frame takes the code's calls and
-frames (`hroom`). -/
-theorem Verified.withSave {rs : List Reg} (hrs : SaveRegs rs) {c : Prog isa} {kin kout : Contract isa}
-    {D : Nat} (h : Verified target c kin)
-    (hsp : c.all (fun i => !isa.writesSp i) = true) (hd : c.x86_64Depth ≤ D)
-    (hD : 8 * rs.length + D + 8 ≤ 2 ^ 64)
-    (hroom : ∀ s, kout.pre s → D + 8 * rs.length ≤ (s.gpr .rsp).toNat ∧
-      ∀ r ∈ s.wr, r.Disjoint (below (s.gpr .rsp) (D + 8 * rs.length)) ∧ r.Disjoint ⟨s.gpr .rsp, 8⟩)
-    (hpre : ∀ s, kout.pre s → kin.pre (saveIn rs s))
-    (hpost : ∀ s s₂, kout.pre s → kin.post (saveIn rs s) s₂ → kout.post s (saveRes rs s s₂))
-    (hpub : ∀ s₁ s₂, kout.pre s₁ → kout.pre s₂ → kout.pub s₁ s₂ →
-      s₁.gpr .rsp = s₂.gpr .rsp ∧ kin.pub (saveIn rs s₁) (saveIn rs s₂))
-    (hsat : ∃ s, kout.pre s) :
-    Verified target (withSave rs c) kout := by
-  obtain ⟨hcor, hct, -⟩ := h
-  have hsafe := SpSafe.of_all hsp
-  refine ⟨fun s hs => ?_, fun s₁ s₂ t₁ t₂ s₁' s₂' h₁ h₂ hp e₁ e₂ => ?_, hsat⟩
-  · obtain ⟨hn, hw⟩ := hroom s hs
-    obtain ⟨t, s₂, he, ha, hq⟩ := hcor _ (hpre s hs)
-    obtain ⟨hx, hin, hout, hsp', -⟩ := withSave_run hrs hsafe hn hd (fun r hr => (hw r hr).1) he
-    refine ⟨_, _, hx, ⟨fun r hr => ?_, ?_, ?_⟩, hpost s s₂ hs hq⟩
-    · by_cases hr₁ : r = .rsp
-      · subst hr₁; exact hsp'
-      by_cases hr₂ : r ∈ rs
-      · exact hin r hr₂
-      · rw [hout r hr₂ hr₁, ha.1 r hr, saveIn_gpr s hr₁]
-    · refine (withSave_frame hrs hsafe hn hd he).readW (r := ⟨s.gpr .rsp, 8⟩)
-        (Region.contains_self _ _) (fun r' hr' => ?_) (by decide)
-      rcases List.mem_append.mp hr' with hr' | hr'
-      · exact ((hw r' hr').2).symm
-      · rw [List.mem_singleton] at hr'; subst hr'
-        exact Offset.base_disjoint_below _ (by omega_using [hD])
-    · show (popRegs s₂ rs.reverse).mxcsr.extractLsb' 6 10 = s.mxcsr.extractLsb' 6 10
-      rw [popRegs_mxcsr, ha.2.2]
-      show (pushRegs s rs).mxcsr.extractLsb' 6 10 = _
-      rw [pushRegs_mxcsr]
-  · obtain ⟨hn₁, hw₁⟩ := hroom s₁ h₁
-    obtain ⟨hn₂, hw₂⟩ := hroom s₂ h₂
-    obtain ⟨u₁, r₁, f₁, -, -⟩ := hcor _ (hpre s₁ h₁)
-    obtain ⟨u₂, r₂, f₂, -, -⟩ := hcor _ (hpre s₂ h₂)
-    obtain ⟨x₁, -, -, -, sp₁⟩ := withSave_run hrs hsafe hn₁ hd (fun r hr => (hw₁ r hr).1) f₁
-    obtain ⟨x₂, -, -, -, sp₂⟩ := withSave_run hrs hsafe hn₂ hd (fun r hr => (hw₂ r hr).1) f₂
-    obtain ⟨hsp, hpi⟩ := hpub s₁ s₂ h₁ h₂ hp
-    rw [(Exec.det e₁ x₁).1, (Exec.det e₂ x₂).1,
-      hct _ _ _ _ _ _ (hpre s₁ h₁) (hpre s₂ h₂) hpi f₁ f₂,
-      addrs_save, addrs_save, addrs_restore, addrs_restore, sp₁, sp₂, hsp]
-
 theorem saveIn_unknowns (rs : List Reg) (s : State) : (saveIn rs s).unknowns = s.unknowns := by
   rw [saveIn, pushRegs_shape]
 
@@ -283,101 +231,6 @@ theorem pushRegs_outside {rs : List Reg} (hr : .rax ∉ rs) {s₁ s₂ : State} 
       split
       · rfl
       · exact hm x hx'
-
-/-- A function in a frame that saves `rs` returns without secret residue if
-the code inside it does, given what `Verified.withSave` needs and that the
-functions it calls indirectly have the same addresses in two runs that agree
-on what is public (`hsy`). -/
-theorem NoResidue.withSave {rs : List Reg} (hrs : SaveRegs rs) {c : Prog isa} {kin kout : Contract isa}
-    {D rb : Nat} (h : Verified target c kin) (hr : NoResidue c kin rb)
-    (hsp : c.all (fun i => !isa.writesSp i) = true) (hd : c.x86_64Depth ≤ D)
-    (hroom : ∀ s, kout.pre s → D + 8 * rs.length ≤ (s.gpr .rsp).toNat ∧
-      ∀ r ∈ s.wr, r.Disjoint (below (s.gpr .rsp) (D + 8 * rs.length)) ∧ r.Disjoint ⟨s.gpr .rsp, 8⟩)
-    (hpre : ∀ s, kout.pre s → kin.pre (saveIn rs s))
-    (hpub : ∀ s₁ s₂, kout.pre s₁ → kout.pre s₂ → kout.pub s₁ s₂ →
-      s₁.gpr .rsp = s₂.gpr .rsp ∧ kin.pub (saveIn rs s₁) (saveIn rs s₂))
-    (hsy : ∀ s₁ s₂, kout.pre s₁ → kout.pre s₂ → kout.pub s₁ s₂ →
-      ∀ n ∈ UpperLock.inames c, s₁.syms n = s₂.syms n) :
-    NoResidue (withSave rs c) kout rb := by
-  obtain ⟨hcor, hct, -⟩ := h
-  have hsafe := SpSafe.of_all hsp
-  intro s₁ s₂ t₁ t₂ s₁' s₂' h₁ h₂ hp ho hu e₁ e₂
-  obtain ⟨hn₁, hw₁⟩ := hroom s₁ h₁
-  obtain ⟨hn₂, hw₂⟩ := hroom s₂ h₂
-  obtain ⟨u₁, r₁, f₁, -, -⟩ := hcor _ (hpre s₁ h₁)
-  obtain ⟨u₂, r₂, f₂, -, -⟩ := hcor _ (hpre s₂ h₂)
-  obtain ⟨x₁, in₁, out₁, sp₁, rsp₁⟩ := withSave_run hrs hsafe hn₁ hd (fun r hr => (hw₁ r hr).1) f₁
-  obtain ⟨x₂, in₂, out₂, sp₂, rsp₂⟩ := withSave_run hrs hsafe hn₂ hd (fun r hr => (hw₂ r hr).1) f₂
-  obtain rfl := (Exec.det e₁ x₁).2
-  obtain rfl := (Exec.det e₂ x₂).2
-  obtain ⟨hsp', hpi⟩ := hpub s₁ s₂ h₁ h₂ hp
-  have hin : Outside 0 (saveIn rs s₁) (saveIn rs s₂) := pushRegs_outside hrs.rax ho
-  have hun : (saveIn rs s₁).unknowns = (saveIn rs s₂).unknowns := by
-    rw [saveIn_unknowns, saveIn_unknowns]; exact hu
-  obtain ⟨hor, hfl⟩ := hr _ _ _ _ _ _ (hpre s₁ h₁) (hpre s₂ h₂) hpi hin hun f₁ f₂
-  obtain ⟨-, hU⟩ := Scrub.Exec.unknowns_agree f₁ [] [] f₂
-    (by intro n hn; rw [saveIn_syms, saveIn_syms]; exact hsy s₁ s₂ h₁ h₂ hp n hn) hun
-    (by rw [List.append_nil, List.append_nil]; exact hct _ _ _ _ _ _ (hpre s₁ h₁) (hpre s₂ h₂) hpi f₁ f₂)
-  obtain ⟨hrd, hwr, hg, -⟩ := ho
-  obtain ⟨-, -, hg', hax', hcf, hzf, hsf, hof, hx, hy, hz, hyH, hzH, hmx, hk, hm⟩ := hor
-  obtain ⟨rd₁, wr₁⟩ := Exec.rdwr f₁
-  have hrsp : r₁.gpr .rsp = r₂.gpr .rsp := by rw [rsp₁, rsp₂, hsp']
-  have sh₁ := popRegs_shape r₁ rs.reverse
-  have sh₂ := popRegs_shape r₂ rs.reverse
-  refine ⟨⟨hrd, hwr, fun q hq => ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, fun x hx' => ?_⟩, ?_⟩
-  · by_cases hq₁ : q = .rsp
-    · subst hq₁; rw [sp₁, sp₂, hsp']
-    by_cases hq₂ : q ∈ rs
-    · rw [in₁ q hq₂, in₂ q hq₂]; exact hg q hq
-    · rw [out₁ q hq₂ hq₁, out₂ q hq₂ hq₁]; exact hg' q hq
-  · rw [out₁ _ hrs.rax (by decide), out₂ _ hrs.rax (by decide)]; exact hax'
-  all_goals first
-    | (show (popRegs r₁ rs.reverse).cf = (popRegs r₂ rs.reverse).cf; rw [sh₁, sh₂]; exact hcf)
-    | (show (popRegs r₁ rs.reverse).zf = (popRegs r₂ rs.reverse).zf; rw [sh₁, sh₂]; exact hzf)
-    | (show (popRegs r₁ rs.reverse).sf = (popRegs r₂ rs.reverse).sf; rw [sh₁, sh₂]; exact hsf)
-    | (show (popRegs r₁ rs.reverse).of = (popRegs r₂ rs.reverse).of; rw [sh₁, sh₂]; exact hof)
-    | (show (popRegs r₁ rs.reverse).xmm = (popRegs r₂ rs.reverse).xmm; rw [sh₁, sh₂]; exact hx)
-    | (show (popRegs r₁ rs.reverse).ymmHi = (popRegs r₂ rs.reverse).ymmHi; rw [sh₁, sh₂]; exact hy)
-    | (show (popRegs r₁ rs.reverse).zmmHi = (popRegs r₂ rs.reverse).zmmHi; rw [sh₁, sh₂]; exact hz)
-    | (show (popRegs r₁ rs.reverse).ymmH = (popRegs r₂ rs.reverse).ymmH; rw [sh₁, sh₂]; exact hyH)
-    | (show (popRegs r₁ rs.reverse).zmmHiH = (popRegs r₂ rs.reverse).zmmHiH; rw [sh₁, sh₂]; exact hzH)
-    | (show (popRegs r₁ rs.reverse).mxcsr = (popRegs r₂ rs.reverse).mxcsr; rw [sh₁, sh₂]; exact hmx)
-    | (show (popRegs r₁ rs.reverse).kreg = (popRegs r₂ rs.reverse).kreg; rw [sh₁, sh₂]; exact hk)
-    | skip
-  · show lose r₁.mem (r₁.gpr .rsp) _ r₁.unknowns x = lose r₂.mem (r₂.gpr .rsp) _ r₂.unknowns x
-    rw [hrsp, hU]
-    refine lose_congr _ _ _ (hm x ?_)
-    rw [rd₁, wr₁, saveIn_rd, saveIn_wr]; exact hx'
-  · obtain ⟨c₁, z₁, s₁f, o₁⟩ := hfl
-    refine ⟨?_, ?_, ?_, ?_⟩
-    · show (popRegs r₁ rs.reverse).cf ≠ none; rw [sh₁]; exact c₁
-    · show (popRegs r₁ rs.reverse).zf ≠ none; rw [sh₁]; exact z₁
-    · show (popRegs r₁ rs.reverse).sf ≠ none; rw [sh₁]; exact s₁f
-    · show (popRegs r₁ rs.reverse).of ≠ none; rw [sh₁]; exact o₁
-
-/-- On x86-64 no result type is extended (`abi.retExt`), so every code returns
-its result as the calling convention requires. -/
-theorem RetAbi.x86_64 (c : Prog isa) (k : Contract isa) : RetAbi target c k :=
-  fun ty _ h => by cases ty <;> cases h
-
-/-- `Verified.withSave` and `NoResidue.withSave` together. -/
-theorem VerifiedScrubbed.withSave {rs : List Reg} (hrs : SaveRegs rs) {c : Prog isa}
-    {kin kout : Contract isa} {D rb : Nat} (h : VerifiedScrubbed target c kin rb)
-    (hsp : c.all (fun i => !isa.writesSp i) = true) (hd : c.x86_64Depth ≤ D)
-    (hD : 8 * rs.length + D + 8 ≤ 2 ^ 64)
-    (hroom : ∀ s, kout.pre s → D + 8 * rs.length ≤ (s.gpr .rsp).toNat ∧
-      ∀ r ∈ s.wr, r.Disjoint (below (s.gpr .rsp) (D + 8 * rs.length)) ∧ r.Disjoint ⟨s.gpr .rsp, 8⟩)
-    (hpre : ∀ s, kout.pre s → kin.pre (saveIn rs s))
-    (hpost : ∀ s s₂, kout.pre s → kin.post (saveIn rs s) s₂ → kout.post s (saveRes rs s s₂))
-    (hpub : ∀ s₁ s₂, kout.pre s₁ → kout.pre s₂ → kout.pub s₁ s₂ →
-      s₁.gpr .rsp = s₂.gpr .rsp ∧ kin.pub (saveIn rs s₁) (saveIn rs s₂))
-    (hsy : ∀ s₁ s₂, kout.pre s₁ → kout.pre s₂ → kout.pub s₁ s₂ →
-      ∀ n ∈ UpperLock.inames c, s₁.syms n = s₂.syms n)
-    (hsat : ∃ s, kout.pre s) :
-    VerifiedScrubbed target (withSave rs c) kout rb :=
-  ⟨Verified.withSave hrs h.verified hsp hd hD hroom hpre hpost hpub hsat,
-    NoResidue.withSave hrs h.verified h.noResidue hsp hd hroom hpre hpub hsy,
-    RetAbi.x86_64 _ _⟩
 
 /-! ## Memory the code does not reach
 
@@ -748,5 +601,268 @@ theorem Exec.ov {H : Region} {hv : Mem} {c : Prog isa} {s s' : State} {t : List 
     have hle : (Code.icall i n' b' nn).x86_64Depth ≤ (Code.icall i nm bd (.icall i n' b' nn)).x86_64Depth :=
       Nat.le_max_right _ _
     exact Exec.icallNext ((icall_ov hc i).trans ha) hne (ih hcn (by omega_using [hd, hle]) hc (hm.below hle hd))
+
+/-! ## The code in a frame, from the caller's memory
+
+The code in the frame runs from `saveIn0 rs s`: the registers after the push,
+with the memory before it. Its contract then says nothing of the slots, which
+it never reaches, and the run from the state after the push is that run with
+the slots' bytes overlaid (`Exec.ov`). -/
+
+/-- The slots of a frame that saves `rs`, below the stack pointer of `s`. -/
+def slots (rs : List Reg) (s : State) : Region :=
+  ⟨s.gpr .rsp - BitVec.ofNat 64 (8 * rs.length), 8 * rs.length⟩
+
+/-- The state the code in the frame runs from: after the push, with the
+memory before it. -/
+def saveIn0 (rs : List Reg) (s : State) : State := { saveIn rs s with mem := s.mem }
+
+@[simp] theorem saveIn0_gpr (rs : List Reg) (s : State) : (saveIn0 rs s).gpr = (saveIn rs s).gpr := rfl
+@[simp] theorem saveIn0_rd (rs : List Reg) (s : State) : (saveIn0 rs s).rd = s.rd := saveIn_rd rs s
+@[simp] theorem saveIn0_wr (rs : List Reg) (s : State) : (saveIn0 rs s).wr = s.wr := saveIn_wr rs s
+@[simp] theorem saveIn0_mem (rs : List Reg) (s : State) : (saveIn0 rs s).mem = s.mem := rfl
+theorem saveIn0_mxcsr (rs : List Reg) (s : State) : (saveIn0 rs s).mxcsr = s.mxcsr := by
+  show (pushRegs s rs).mxcsr = _; rw [pushRegs_mxcsr]
+theorem saveIn0_unknowns (rs : List Reg) (s : State) : (saveIn0 rs s).unknowns = s.unknowns :=
+  saveIn_unknowns rs s
+theorem saveIn0_syms (rs : List Reg) (s : State) : (saveIn0 rs s).syms = s.syms := saveIn_syms rs s
+
+theorem saveIn0_ov {rs : List Reg} (h : SaveRegs rs) {s : State} (hn : 8 * rs.length ≤ (s.gpr .rsp).toNat) :
+    (saveIn0 rs s).ov (slots rs s) (saveIn rs s).mem = saveIn rs s := by
+  have hf := (pushRegs_mem s rs h.rsp hn).1
+  have hm : overlay (slots rs s) (saveIn rs s).mem s.mem = (saveIn rs s).mem := by
+    funext x
+    simp only [overlay]
+    split
+    · rfl
+    · rename_i hx
+      exact (hf x fun r hr => by rw [List.mem_singleton] at hr; subst hr; exact hx).symm
+  show { saveIn rs s with mem := overlay (slots rs s) (saveIn rs s).mem s.mem } = saveIn rs s
+  rw [hm]
+
+/-- No byte of the stack the code uses is a slot. -/
+theorem slots_miss {rs : List Reg} {s : State} {D : Nat} (hn : D + 8 * rs.length ≤ (s.gpr .rsp).toNat) :
+    Miss (slots rs s) ((saveIn rs s).gpr .rsp - BitVec.ofNat 64 D) D := by
+  have hlt := (s.gpr .rsp).isLt
+  rw [saveIn_rsp]
+  exact Miss.of_disjoint (Offset.base_disjoint_below _ (by omega_using [hn, hlt]))
+
+/-- Disjoint from the `D + 8 * rs.length` bytes below the stack pointer,
+a region is disjoint from the slots. -/
+theorem slots_disjoint {rs : List Reg} {s : State} {D : Nat} {r : Region}
+    (h : r.Disjoint (below (s.gpr .rsp) (D + 8 * rs.length))) : r.Disjoint (slots rs s) :=
+  fun x h₁ h₂ => h x h₁ (Offset.sub_below _ (Nat.le_add_left _ _) (by omega_using []) x h₂)
+
+/-- A run of the code from `saveIn0 rs s` is, with the slots overlaid, its
+run from `saveIn rs s`. -/
+theorem saveIn0_lift {rs : List Reg} (h : SaveRegs rs) {c : Prog isa} (hsp : SpSafe c)
+    {s : State} {D : Nat} (hn : D + 8 * rs.length ≤ (s.gpr .rsp).toNat) (hd : c.x86_64Depth ≤ D)
+    (hcl : ∀ r ∈ s.rd ++ s.wr, r.Disjoint (below (s.gpr .rsp) (D + 8 * rs.length)))
+    {t : List Leak} {r : State} (he : Exec isa c (saveIn0 rs s) t r) :
+    Exec isa c (saveIn rs s) t (r.ov (slots rs s) (saveIn rs s).mem) := by
+  have hlt := (s.gpr .rsp).isLt
+  have hx := Exec.ov (H := slots rs s) (hv := (saveIn rs s).mem) he hsp (by omega_using [hd, hn, hlt])
+    (fun q hq => by rw [saveIn0_rd, saveIn0_wr] at hq; exact slots_disjoint (hcl q hq))
+    (by rw [saveIn0_gpr]; exact (slots_miss (D := D) hn).below hd (by omega_using [hn, hlt]))
+  rw [saveIn0_ov h (s := s) (by omega_using [hn])] at hx
+  exact hx
+
+/-- The region a frame's contract keeps clear: the stack its code uses, the
+slots, and the return address. -/
+def SaveRoom (rs : List Reg) (D : Nat) (s : State) : Prop :=
+  D + 8 * rs.length ≤ (s.gpr .rsp).toNat ∧
+    ∀ r ∈ s.rd ++ s.wr, r.Disjoint (below (s.gpr .rsp) (D + 8 * rs.length)) ∧ r.Disjoint ⟨s.gpr .rsp, 8⟩
+
+/-- The state after the frame, from the state `r` its code leaves from
+`saveIn0 rs s`. -/
+def saveEnd (rs : List Reg) (s r : State) : State :=
+  saveRes rs s (r.ov (slots rs s) (saveIn rs s).mem)
+
+/-- Code verified with a contract `kin` is verified inside a frame that
+saves `rs`, with a contract `kout`, if `kin` holds from the registers after
+the push and the memory before it where `kout` holds before the push
+(`hpre`), the postcondition of `kin` gives that of `kout` once the pop has
+loaded `rs` back (`hpost`), what `kout` says is public `kin` does, the stack
+pointer included (`hpub`), and the stack below the frame takes the code's
+calls and frames, with no buffer in it (`hroom`). -/
+theorem Verified.withSave {rs : List Reg} (hrs : SaveRegs rs) {c : Prog isa} {kin kout : Contract isa}
+    {D : Nat} (h : Verified target c kin)
+    (hsp : c.all (fun i => !isa.writesSp i) = true) (hd : c.x86_64Depth ≤ D)
+    (hD : 8 * rs.length + D + 8 ≤ 2 ^ 64)
+    (hroom : ∀ s, kout.pre s → SaveRoom rs D s)
+    (hpre : ∀ s, kout.pre s → kin.pre (saveIn0 rs s))
+    (hpost : ∀ s r, kout.pre s → kin.post (saveIn0 rs s) r → kout.post s (saveEnd rs s r))
+    (hpub : ∀ s₁ s₂, kout.pre s₁ → kout.pre s₂ → kout.pub s₁ s₂ →
+      s₁.gpr .rsp = s₂.gpr .rsp ∧ kin.pub (saveIn0 rs s₁) (saveIn0 rs s₂))
+    (hsat : ∃ s, kout.pre s) :
+    Verified target (withSave rs c) kout := by
+  obtain ⟨hcor, hct, -⟩ := h
+  have hsafe := SpSafe.of_all hsp
+  have lift : ∀ s, kout.pre s → ∀ t r, Exec isa c (saveIn0 rs s) t r →
+      Exec isa (VG.Impl.Save.X86_64.withSave rs c) s
+        ((isa.addrs (.save rs) s).map .addr ++ t ++
+          (isa.addrs (.restore rs) (r.ov (slots rs s) (saveIn rs s).mem)).map .addr) (saveEnd rs s r) ∧
+      (∀ q ∈ rs, (saveEnd rs s r).gpr q = s.gpr q) ∧
+      (∀ q, q ∉ rs → q ≠ .rsp → (saveEnd rs s r).gpr q = r.gpr q) ∧
+      (saveEnd rs s r).gpr .rsp = s.gpr .rsp ∧
+      r.gpr .rsp = s.gpr .rsp - BitVec.ofNat 64 (8 * rs.length) := by
+    intro s hs t r he
+    obtain ⟨hn, hw⟩ := hroom s hs
+    exact withSave_run hrs hsafe hn hd (fun q hq => (hw q (List.mem_append_right _ hq)).1)
+      (saveIn0_lift hrs hsafe hn hd (fun q hq => (hw q hq).1) he)
+  refine ⟨fun s hs => ?_, fun s₁ s₂ t₁ t₂ s₁' s₂' h₁ h₂ hp e₁ e₂ => ?_, hsat⟩
+  · obtain ⟨hn, hw⟩ := hroom s hs
+    obtain ⟨t, r, he, ha, hq⟩ := hcor _ (hpre s hs)
+    obtain ⟨hx, hin, hout, hsp', -⟩ := lift s hs t r he
+    refine ⟨_, _, hx, ⟨fun q hq => ?_, ?_, ?_⟩, hpost s r hs hq⟩
+    · by_cases hr₁ : q = .rsp
+      · subst hr₁; exact hsp'
+      by_cases hr₂ : q ∈ rs
+      · exact hin q hr₂
+      · rw [hout q hr₂ hr₁, ha.1 q hq, saveIn0_gpr, saveIn_gpr s hr₁]
+    · refine (withSave_frame hrs hsafe hn hd
+        (saveIn0_lift hrs hsafe hn hd (fun q hq => (hw q hq).1) he)).readW
+        (r := ⟨s.gpr .rsp, 8⟩) (Region.contains_self _ _) (fun r' hr' => ?_) (by decide)
+      rcases List.mem_append.mp hr' with hr' | hr'
+      · exact ((hw r' (List.mem_append_right _ hr')).2).symm
+      · rw [List.mem_singleton] at hr'; subst hr'
+        exact Offset.base_disjoint_below _ (by omega_using [hD])
+    · show (popRegs (r.ov _ _) rs.reverse).mxcsr.extractLsb' 6 10 = s.mxcsr.extractLsb' 6 10
+      rw [popRegs_mxcsr]
+      show r.mxcsr.extractLsb' 6 10 = _
+      rw [ha.2.2, saveIn0_mxcsr]
+  · obtain ⟨u₁, r₁, f₁, -, -⟩ := hcor _ (hpre s₁ h₁)
+    obtain ⟨u₂, r₂, f₂, -, -⟩ := hcor _ (hpre s₂ h₂)
+    obtain ⟨x₁, -, -, -, sp₁⟩ := lift s₁ h₁ u₁ r₁ f₁
+    obtain ⟨x₂, -, -, -, sp₂⟩ := lift s₂ h₂ u₂ r₂ f₂
+    obtain ⟨hsp, hpi⟩ := hpub s₁ s₂ h₁ h₂ hp
+    rw [(Exec.det e₁ x₁).1, (Exec.det e₂ x₂).1,
+      hct _ _ _ _ _ _ (hpre s₁ h₁) (hpre s₂ h₂) hpi f₁ f₂,
+      addrs_save, addrs_save, addrs_restore, addrs_restore, State.ov_gpr, State.ov_gpr, sp₁, sp₂, hsp]
+
+/-- `saveIn0` keeps two states agreeing outside the buffers. -/
+theorem saveIn0_outside {rs : List Reg} (hr : .rax ∉ rs) {s₁ s₂ : State} (h : Outside 0 s₁ s₂) :
+    Outside 0 (saveIn0 rs s₁) (saveIn0 rs s₂) := by
+  obtain ⟨hrd, hwr, hg, hax, hcf, hzf, hsf, hof, hx, hy, hz, hyH, hzH, hmx, hk, -⟩ :=
+    pushRegs_outside hr h
+  exact ⟨hrd, hwr, hg, hax, hcf, hzf, hsf, hof, hx, hy, hz, hyH, hzH, hmx, hk, fun x hx' => by
+    rw [saveIn0_rd, saveIn0_wr] at hx'; exact h.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2 x hx'⟩
+
+/-- A function in a frame that saves `rs` returns without secret residue if
+the code inside it does, given what `Verified.withSave` needs and that the
+functions it calls indirectly have the same addresses in two runs that agree
+on what is public (`hsy`). -/
+theorem NoResidue.withSave {rs : List Reg} (hrs : SaveRegs rs) {c : Prog isa} {kin kout : Contract isa}
+    {D rb : Nat} (h : Verified target c kin) (hr : NoResidue c kin rb)
+    (hsp : c.all (fun i => !isa.writesSp i) = true) (hd : c.x86_64Depth ≤ D)
+    (hroom : ∀ s, kout.pre s → SaveRoom rs D s)
+    (hpre : ∀ s, kout.pre s → kin.pre (saveIn0 rs s))
+    (hpub : ∀ s₁ s₂, kout.pre s₁ → kout.pre s₂ → kout.pub s₁ s₂ →
+      s₁.gpr .rsp = s₂.gpr .rsp ∧ kin.pub (saveIn0 rs s₁) (saveIn0 rs s₂))
+    (hsy : ∀ s₁ s₂, kout.pre s₁ → kout.pre s₂ → kout.pub s₁ s₂ →
+      ∀ n ∈ UpperLock.inames c, s₁.syms n = s₂.syms n) :
+    NoResidue (withSave rs c) kout rb := by
+  obtain ⟨hcor, hct, -⟩ := h
+  have hsafe := SpSafe.of_all hsp
+  intro s₁ s₂ t₁ t₂ s₁' s₂' h₁ h₂ hp ho hu e₁ e₂
+  obtain ⟨hn₁, hw₁⟩ := hroom s₁ h₁
+  obtain ⟨hn₂, hw₂⟩ := hroom s₂ h₂
+  obtain ⟨u₁, r₁, f₁, -, -⟩ := hcor _ (hpre s₁ h₁)
+  obtain ⟨u₂, r₂, f₂, -, -⟩ := hcor _ (hpre s₂ h₂)
+  have g₁ := saveIn0_lift hrs hsafe hn₁ hd (fun q hq => (hw₁ q hq).1) f₁
+  have g₂ := saveIn0_lift hrs hsafe hn₂ hd (fun q hq => (hw₂ q hq).1) f₂
+  obtain ⟨x₁, in₁, out₁, sp₁, rsp₁⟩ :=
+    withSave_run hrs hsafe hn₁ hd (fun q hq => (hw₁ q (List.mem_append_right _ hq)).1) g₁
+  obtain ⟨x₂, in₂, out₂, sp₂, rsp₂⟩ :=
+    withSave_run hrs hsafe hn₂ hd (fun q hq => (hw₂ q (List.mem_append_right _ hq)).1) g₂
+  obtain rfl := (Exec.det e₁ x₁).2
+  obtain rfl := (Exec.det e₂ x₂).2
+  obtain ⟨hsp', hpi⟩ := hpub s₁ s₂ h₁ h₂ hp
+  have hin : Outside 0 (saveIn0 rs s₁) (saveIn0 rs s₂) := saveIn0_outside hrs.rax ho
+  have hpo : Outside 0 (saveIn rs s₁) (saveIn rs s₂) := pushRegs_outside hrs.rax ho
+  have hun : (saveIn0 rs s₁).unknowns = (saveIn0 rs s₂).unknowns := by
+    rw [saveIn0_unknowns, saveIn0_unknowns]; exact hu
+  obtain ⟨hor, hfl⟩ := hr _ _ _ _ _ _ (hpre s₁ h₁) (hpre s₂ h₂) hpi hin hun f₁ f₂
+  obtain ⟨-, hU⟩ := Scrub.Exec.unknowns_agree f₁ [] [] f₂
+    (by intro n hn; rw [saveIn0_syms, saveIn0_syms]; exact hsy s₁ s₂ h₁ h₂ hp n hn) hun
+    (by rw [List.append_nil, List.append_nil]; exact hct _ _ _ _ _ _ (hpre s₁ h₁) (hpre s₂ h₂) hpi f₁ f₂)
+  obtain ⟨hrd, hwr, hg, -⟩ := ho
+  obtain ⟨-, -, hg', hax', hcf, hzf, hsf, hof, hx, hy, hz, hyH, hzH, hmx, hk, hm⟩ := hor
+  have hpm := hpo.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2
+  obtain ⟨rd₁, wr₁⟩ := Exec.rdwr f₁
+  have hrsp : r₁.gpr .rsp = r₂.gpr .rsp := by
+    rw [← State.ov_gpr (slots rs s₁) (saveIn rs s₁).mem r₁, ← State.ov_gpr (slots rs s₂) (saveIn rs s₂).mem r₂,
+      rsp₁, rsp₂, hsp']
+  have hsl : slots rs s₁ = slots rs s₂ := by simp only [slots, hsp']
+  have sh₁ := popRegs_shape (r₁.ov (slots rs s₁) (saveIn rs s₁).mem) rs.reverse
+  have sh₂ := popRegs_shape (r₂.ov (slots rs s₂) (saveIn rs s₂).mem) rs.reverse
+  refine ⟨⟨hrd, hwr, fun q hq => ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, fun x hx' => ?_⟩, ?_⟩
+  · by_cases hq₁ : q = .rsp
+    · subst hq₁; rw [sp₁, sp₂, hsp']
+    by_cases hq₂ : q ∈ rs
+    · rw [in₁ q hq₂, in₂ q hq₂]; exact hg q hq
+    · rw [out₁ q hq₂ hq₁, out₂ q hq₂ hq₁, State.ov_gpr, State.ov_gpr]; exact hg' q hq
+  · rw [out₁ _ hrs.rax (by decide), out₂ _ hrs.rax (by decide), State.ov_gpr, State.ov_gpr]; exact hax'
+  all_goals first
+    | (show (popRegs (r₁.ov _ _) rs.reverse).cf = (popRegs (r₂.ov _ _) rs.reverse).cf
+       rw [sh₁, sh₂]; exact hcf)
+    | (show (popRegs (r₁.ov _ _) rs.reverse).zf = (popRegs (r₂.ov _ _) rs.reverse).zf
+       rw [sh₁, sh₂]; exact hzf)
+    | (show (popRegs (r₁.ov _ _) rs.reverse).sf = (popRegs (r₂.ov _ _) rs.reverse).sf
+       rw [sh₁, sh₂]; exact hsf)
+    | (show (popRegs (r₁.ov _ _) rs.reverse).of = (popRegs (r₂.ov _ _) rs.reverse).of
+       rw [sh₁, sh₂]; exact hof)
+    | (show (popRegs (r₁.ov _ _) rs.reverse).xmm = (popRegs (r₂.ov _ _) rs.reverse).xmm
+       rw [sh₁, sh₂]; exact hx)
+    | (show (popRegs (r₁.ov _ _) rs.reverse).ymmHi = (popRegs (r₂.ov _ _) rs.reverse).ymmHi
+       rw [sh₁, sh₂]; exact hy)
+    | (show (popRegs (r₁.ov _ _) rs.reverse).zmmHi = (popRegs (r₂.ov _ _) rs.reverse).zmmHi
+       rw [sh₁, sh₂]; exact hz)
+    | (show (popRegs (r₁.ov _ _) rs.reverse).ymmH = (popRegs (r₂.ov _ _) rs.reverse).ymmH
+       rw [sh₁, sh₂]; exact hyH)
+    | (show (popRegs (r₁.ov _ _) rs.reverse).zmmHiH = (popRegs (r₂.ov _ _) rs.reverse).zmmHiH
+       rw [sh₁, sh₂]; exact hzH)
+    | (show (popRegs (r₁.ov _ _) rs.reverse).mxcsr = (popRegs (r₂.ov _ _) rs.reverse).mxcsr
+       rw [sh₁, sh₂]; exact hmx)
+    | (show (popRegs (r₁.ov _ _) rs.reverse).kreg = (popRegs (r₂.ov _ _) rs.reverse).kreg
+       rw [sh₁, sh₂]; exact hk)
+    | skip
+  · show lose (overlay (slots rs s₁) (saveIn rs s₁).mem r₁.mem) (r₁.gpr .rsp) _ r₁.unknowns x =
+      lose (overlay (slots rs s₂) (saveIn rs s₂).mem r₂.mem) (r₂.gpr .rsp) _ r₂.unknowns x
+    rw [hrsp, hU, hsl]
+    refine lose_congr _ _ _ ?_
+    simp only [overlay]
+    split
+    · exact hpm x (by rw [saveIn_rd, saveIn_wr]; exact hx')
+    · exact hm x (by rw [rd₁, wr₁, saveIn0_rd, saveIn0_wr]; exact hx')
+  · obtain ⟨c₁, z₁, s₁f, o₁⟩ := hfl
+    refine ⟨?_, ?_, ?_, ?_⟩
+    · show (popRegs (r₁.ov _ _) rs.reverse).cf ≠ none; rw [sh₁]; exact c₁
+    · show (popRegs (r₁.ov _ _) rs.reverse).zf ≠ none; rw [sh₁]; exact z₁
+    · show (popRegs (r₁.ov _ _) rs.reverse).sf ≠ none; rw [sh₁]; exact s₁f
+    · show (popRegs (r₁.ov _ _) rs.reverse).of ≠ none; rw [sh₁]; exact o₁
+
+/-- On x86-64 no result type is extended (`abi.retExt`), so every code returns
+its result as the calling convention requires. -/
+theorem RetAbi.x86_64 (c : Prog isa) (k : Contract isa) : RetAbi target c k :=
+  fun ty _ h => by cases ty <;> cases h
+
+/-- `Verified.withSave` and `NoResidue.withSave` together. -/
+theorem VerifiedScrubbed.withSave {rs : List Reg} (hrs : SaveRegs rs) {c : Prog isa}
+    {kin kout : Contract isa} {D rb : Nat} (h : VerifiedScrubbed target c kin rb)
+    (hsp : c.all (fun i => !isa.writesSp i) = true) (hd : c.x86_64Depth ≤ D)
+    (hD : 8 * rs.length + D + 8 ≤ 2 ^ 64)
+    (hroom : ∀ s, kout.pre s → SaveRoom rs D s)
+    (hpre : ∀ s, kout.pre s → kin.pre (saveIn0 rs s))
+    (hpost : ∀ s r, kout.pre s → kin.post (saveIn0 rs s) r → kout.post s (saveEnd rs s r))
+    (hpub : ∀ s₁ s₂, kout.pre s₁ → kout.pre s₂ → kout.pub s₁ s₂ →
+      s₁.gpr .rsp = s₂.gpr .rsp ∧ kin.pub (saveIn0 rs s₁) (saveIn0 rs s₂))
+    (hsy : ∀ s₁ s₂, kout.pre s₁ → kout.pre s₂ → kout.pub s₁ s₂ →
+      ∀ n ∈ UpperLock.inames c, s₁.syms n = s₂.syms n)
+    (hsat : ∃ s, kout.pre s) :
+    VerifiedScrubbed target (withSave rs c) kout rb :=
+  ⟨Verified.withSave hrs h.verified hsp hd hD hroom hpre hpost hpub hsat,
+    NoResidue.withSave hrs h.verified h.noResidue hsp hd hroom hpre hpub hsy,
+    RetAbi.x86_64 _ _⟩
 
 end VG.X86_64
