@@ -695,10 +695,10 @@ theorem call_covers {s t : State} (hp : Pre tsH tsG s) (hrd : t.rd = s.rd) (hwr 
 
 /-- What it is given is apart from the return address of its calls. -/
 theorem call_clear {s t : State} (hp : Pre tsH tsG s) (hst : t.gpr .rsp = fb s) :
-    Clear (hole (t.gpr .rsp - 8)) (t.callEntry.withRegions (callRd s) (cWr s)) := by
+    Clear (holeN (t.gpr .rsp - 8) 2) (t.callEntry.withRegions (callRd s) (cWr s)) := by
   rw [hst]
-  have hB : Region.Sub (hole (fb s - 8)) (below (fb s) 16) := Rsa.X86_64.hole_below16 _
-  have sH : Region.Sub (hole (fb s - 8)) (vstkR s) := fun x h => vret16_sub s x (hB x h)
+  have hB : Region.Sub (holeN (fb s - 8) 2) (below (fb s) 24) := Rsa.X86_64.holeN2_below24 _
+  have sH : Region.Sub (holeN (fb s - 8) 2) (vstkR s) := fun x h => vret24_sub s x (hB x h)
   have hk2 := hp.k2; have hsl := hp.hsl; have hk1 := hp.k1
   have c2 : oRsa = 8192 := rfl
   have hsc := vsc_sub hp.toVPre
@@ -713,7 +713,7 @@ theorem call_clear {s t : State} (hp : Pre tsH tsG s) (hst : t.gpr .rsp = fb s) 
   · exact hp.preStack.sub_right sH
   · exact (hp.dKe.sub_left sH).symm
   · rw [← hp.hsg]; exact (hp.dKsg.sub_left sH).symm
-  · exact (Offset.base_disjoint_below (fb s) (n := 16) (k := 32) (by omega_arith)).sub_right hB
+  · exact (Offset.base_disjoint_below (fb s) (n := 24) (k := 32) (by omega_arith)).sub_right hB
   · exact ((hp.dKs.sub_left sH).sub_right sI).symm
   · exact ((hp.dKs.sub_left sH).sub_right sR).symm
 
@@ -748,7 +748,7 @@ theorem call_ok (v : PublicImpl)
   have sEm : Region.Sub ⟨stackArg s 4, (s.gpr .rsi).toNat⟩ (vscrR s) := Region.sub_prefix (by omega_arith)
   have sScr : Region.Sub ⟨off (stackArg s 4) oRsa, (stackArg s 5 - 1024#64).toNat * 8⟩ (vscrR s) :=
     Offset.sub_base _ (by rw [hsc]; omega_arith)
-  have sBel : Region.Sub (below (fb s) 16) (vstkR s) := vret16_sub s
+  have sBel : Region.Sub (below (fb s) 24) (vstkR s) := vret24_sub s
   refine ⟨hrd', hwr', hcs, hmx, hM.trans (hf.sub fun r hr => ?_), fun x hx => hf x fun r hr hc => ?_, ?_⟩
   · simp only [cWr, List.cons_append, List.nil_append, List.mem_cons, List.not_mem_nil, or_false] at hr
     rcases hr with rfl | rfl | rfl
@@ -756,7 +756,7 @@ theorem call_ok (v : PublicImpl)
     · exact ⟨_, List.mem_cons_of_mem _ (List.mem_cons_self ..), sScr⟩
     · exact ⟨_, List.mem_cons_self .., sBel⟩
   · simp only [cWr, List.cons_append, List.nil_append, List.mem_cons, List.not_mem_nil, or_false] at hr
-    have dFb : (frR s).Disjoint (below (fb s) 16) := Offset.base_disjoint_below (fb s) (by omega_arith)
+    have dFb : (frR s).Disjoint (below (fb s) 24) := Offset.base_disjoint_below (fb s) (by omega_arith)
     rcases hx with hx | ⟨hx, hnx⟩ <;> rcases hr with rfl | rfl | rfl
     · exact (hp.dKs.sub_left (vframe_sub s)) x hx (sEm x hc)
     · exact (hp.dKs.sub_left (vframe_sub s)) x hx (sScr x hc)

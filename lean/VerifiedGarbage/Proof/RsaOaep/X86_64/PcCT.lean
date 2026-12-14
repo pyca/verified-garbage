@@ -384,11 +384,11 @@ theorem call_covers {s t : State} (hp : PPre H s) (hrd : t.rd = s.rd) (hwr : t.w
 
 /-- What it is given is apart from the return address of its calls. -/
 theorem call_clear {s t : State} (hp : PPre H s) (hsp : t.gpr .rsp = fb s) :
-    Clear (hole (t.gpr .rsp - 8)) (t.callEntry.withRegions (callRd s) (pubWr s)) := by
+    Clear (holeN (t.gpr .rsp - 8) 2) (t.callEntry.withRegions (callRd s) (pubWr s)) := by
   rw [hsp]
-  have hB : Region.Sub (hole (fb s - 8)) (below (fb s) 16) := Rsa.X86_64.hole_below16 _
-  have sH : Region.Sub (hole (fb s - 8)) (stkR s) := fun x h => ret_sub s x (hB x h)
-  have dS : (hole (fb s - 8)).Disjoint (scrR s) := hp.d_stk_scr.sub_left sH
+  have hB : Region.Sub (holeN (fb s - 8) 2) (below (fb s) 24) := Rsa.X86_64.holeN2_below24 _
+  have sH : Region.Sub (holeN (fb s - 8) 2) (stkR s) := fun x h => ret24_sub s x (hB x h)
+  have dS : (holeN (fb s - 8) 2).Disjoint (scrR s) := hp.d_stk_scr.sub_left sH
   intro r hr
   simp only [State.withRegions_rd, State.withRegions_wr, callRd, pubWr, List.cons_append, List.nil_append,
     List.mem_cons, List.not_mem_nil, or_false] at hr
@@ -396,7 +396,7 @@ theorem call_clear {s t : State} (hp : PPre H s) (hsp : t.gpr .rsp = fb s) :
   · exact hp.preStack.sub_right sH
   · exact (hp.d_stk_e.sub_left sH).symm
   · exact (dS.sub_right (em_sub hp.toEPre)).symm
-  · exact (Offset.base_disjoint_below (fb s) (n := 16) (k := 32) (by omega_using [])).sub_right hB
+  · exact (Offset.base_disjoint_below (fb s) (n := 24) (k := 32) (by omega_using [])).sub_right hB
   · rw [show (⟨s.gpr .rdi, (s.gpr .rcx).toNat⟩ : Region) = outR s by simp [outR, hp.hsi]]
     exact (hp.d_stk_out.sub_left sH).symm
   · exact (dS.sub_right (rsa_sub hp.toEPre)).symm
@@ -478,7 +478,7 @@ theorem call_ok (v : PublicImpl) {s t : State} (hp : PPre H s) (L : Lay t (fb s)
     hg₂ .rax (by decide)] at hpost
   rw [pre_words hp hfE, FrE.bytes hfE hp.d_stk_e hp.d_out_e hp.d_e_scr.symm (by have := hp.wE; omega_using []), hem]
     at hpost
-  refine ⟨fun hq => hpost _ (by simp [Spec.Rsa.bytesAt]) hq, hrd', hwr', hcs, hmx, FrE.step hf (ws := t.wr) hwr ?_⟩
+  refine ⟨fun hq => hpost _ (by simp [Spec.Rsa.bytesAt]) hq, hrd', hwr', hcs, hmx, FrE.step24 hf (ws := t.wr) hwr ?_⟩
   refine hfr.sub fun r hr => ?_
   rcases List.mem_append.mp hr with hr | hr
   · simp only [pubWr, List.mem_cons, List.not_mem_nil, or_false] at hr
@@ -486,7 +486,7 @@ theorem call_ok (v : PublicImpl) {s t : State} (hp : PPre H s) (L : Lay t (fb s)
     · exact ⟨outR s, List.mem_append_left _ (by rw [hwr]; simp), by simp only [outR, hp.hsi]; exact fun _ h => h⟩
     · exact ⟨scrR s, List.mem_append_left _ (by rw [hwr]; simp), rsa_sub hp.toEPre⟩
   · rw [List.mem_singleton.mp hr]
-    exact ⟨below (fb s) 16, List.mem_append_right _ (List.mem_singleton_self _), fun _ h => h⟩
+    exact ⟨below (fb s) 24, List.mem_append_right _ (List.mem_singleton_self _), fun _ h => h⟩
 
 end VG.Proof.RsaOaep.X86_64.Pc
 

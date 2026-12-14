@@ -87,7 +87,7 @@ theorem codeC_xd (hK : ∀ i ∈ idxs, SpSafe (checkEncoding f (ofIdx i) g))
   simp only [Impl.RsaPss.X86_64.verifyC, verifyCBody, seqs, Code.x86_64Depth,
     verifyFail, X86_64.Instr.frameBytes, Nat.zero_max, Nat.max_zero]
   exact Nat.le_trans (Nat.add_le_add_right (Nat.max_le.mpr
-    ⟨Nat.le_trans (Nat.add_le_add_right v.x86_64Depth_le 8) (by decide : 8 + 8 ≤ chkStack + 8), this⟩) frameBytes)
+    ⟨Nat.le_trans (Nat.add_le_add_right v.x86_64Depth_le 8) (by decide : 16 + 8 ≤ chkStack + 8), this⟩) frameBytes)
     (by decide)
 
 theorem codeC_correct (hsel : ∀ s, (verifyK tsH tsG).pre s → ∃ i T Hs Gs, KSel f g s i T Hs Gs)

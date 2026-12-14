@@ -33,6 +33,6 @@ def decryptPrecomputed (v : VecLevel) (f : Fns) (privN : String) (privC : Prog i
 /-- `Spec.RsaOaep.encryptMdTablesApi`'s function as emitted, over the hash
 functions `f` and the public operation `pubC` named `pubN`. -/
 def encrypt (v : VecLevel) (f : Fns) (pubN : String) (pubC : Prog isa) : Prog isa :=
-  scrubAll v 32 312 (Precomputed.encrypt f pubN pubC)
+  scrubAll v 32 320 (Precomputed.encrypt f pubN pubC)
 
 end VG.Impl.RsaOaep.X86_64.Fn

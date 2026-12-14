@@ -35,10 +35,10 @@ namespace VG.Proof.RsaOaep.X86_64
 
 open VG VG.X86_64 VG.Proof.Bignum VG.Proof.Bignum.X86_64
 
-/-- The stack below the stack pointer: the frame of 296 bytes, and the 16
-bytes below it that the calls of the streaming hash functions use (the
-public operation only its return address). -/
-def encStack : Nat := 296 + 16
+/-- The stack below the stack pointer: the frame of 296 bytes, and the 24
+bytes below it that the call of the public operation uses (the streaming
+hash functions' calls 16). -/
+def encStack : Nat := 296 + 24
 
 theorem stackArgs_eight (s : State) :
     List.map (stackArg s) (List.range 8) = [stackArg s 0, stackArg s 1, stackArg s 2, stackArg s 3,
@@ -229,6 +229,10 @@ theorem frame_sub (s : State) : Region.Sub ⟨fb s, frameBytes⟩ (stkR s) :=
   Offset.sub_below _ (by decide) (by decide)
 
 theorem ret_sub (s : State) : Region.Sub (below (fb s) 16) (stkR s) := by
+  simp only [below, fb, sub_sub']
+  exact Offset.sub_below _ (by decide) (by decide)
+
+theorem ret24_sub (s : State) : Region.Sub (below (fb s) 24) (stkR s) := by
   simp only [below, fb, sub_sub']
   exact Offset.sub_below _ (by decide) (by decide)
 
@@ -437,6 +441,18 @@ theorem FrE.step {s : State} {m m' : Mem} (h : FrE s m) {ws : List Region}
     · exact ⟨_, List.mem_cons_of_mem _ (List.mem_cons_self ..), fun _ h => h⟩
     · exact ⟨_, List.mem_cons_of_mem _ (List.mem_cons_of_mem _ (List.mem_cons_self ..)), fun _ h => h⟩
     · exact ⟨_, List.mem_cons_self .., ret_sub s⟩)
+
+/-- `FrE.step` for a step that changed the 24 bytes below the frame. -/
+theorem FrE.step24 {s : State} {m m' : Mem} (h : FrE s m) {ws : List Region}
+    (hws : ws = [frR s, outR s, scrR s]) (h' : Frame (ws ++ [below (fb s) 24]) m m') : FrE s m' :=
+  h.trans (h'.sub fun r hr => by
+    rw [hws] at hr
+    simp only [List.cons_append, List.nil_append, List.mem_cons, List.not_mem_nil, or_false] at hr
+    rcases hr with rfl | rfl | rfl | rfl
+    · exact ⟨_, List.mem_cons_self .., frame_sub s⟩
+    · exact ⟨_, List.mem_cons_of_mem _ (List.mem_cons_self ..), fun _ h => h⟩
+    · exact ⟨_, List.mem_cons_of_mem _ (List.mem_cons_of_mem _ (List.mem_cons_self ..)), fun _ h => h⟩
+    · exact ⟨_, List.mem_cons_self .., ret24_sub s⟩)
 
 theorem EPre.wr {s : State} (hp : EPre H s) : (allocState frameBytes s).wr = [frR s, outR s, scrR s] := by
   simp [allocState, hp.hwr, outR, scrR]
