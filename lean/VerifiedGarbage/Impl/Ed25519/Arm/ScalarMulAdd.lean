@@ -15,7 +15,7 @@ def scalarWideAdd (r : Nat) : List Instr :=
 
 def scalarMulAddEngine : Prog isa :=
   .seq (scalarWideMul 128 192) <|
-    .seq (.block (scalarWideAdd 64)) (.seq (.block [.mov .r8 (.reg .r10)]) scalarFold)
+    .seq (.block (scalarWideAdd 64)) (.block [.mov .r8 (.reg .r10)])
 
 def scalarArgReg : Nat → Reg
   | 0 => .r0 | 1 => .r1 | 2 => .r2 | _ => .r3
@@ -34,6 +34,6 @@ def scalarMulAddInputs : List Instr :=
 
 def scalarMulAdd : Prog isa :=
   .seq (.block (scalarMulAddArgs ++ scalarMulAddInputs))
-    (.seq scalarMulAddEngine (.block scalarFinish))
+    (.seq scalarMulAddEngine (.seq scalarTailCall (.block scalarFinish)))
 
 end VG.Impl.Ed25519.Arm
