@@ -32,25 +32,33 @@ namespace VG.PPC64LE.Scrub
 
 /-- `wipe words` from a state whose frame region `⟨sp + 32, B⟩` it may write:
 it zeroes the `8 * words` bytes at `sp + 32`. -/
-theorem wipe_zero {u u' : State} {t : List Leak} {B words : Nat} (hB : B < 4096) (hw : 8 * words ≤ B)
+theorem wipe_zero {u u' : State} {t : List Leak} {B words : Nat} {lp : Bool} (hB : B < 4096) (hw : 8 * words ≤ B)
     (hqB : (u.sp + 32).toNat + B ≤ 2 ^ 64) (hR : ⟨u.sp + 32, B⟩ ∈ u.wr)
-    (h : execBlock isa (Impl.StackScratch.PPC64LE.wipe words) u = some (u', t)) :
+    (h : Exec isa (Impl.StackScratch.PPC64LE.wipe lp words) u t u') :
     u'.mem = zeroOn (u.sp + 32) 0 (8 * words) u.mem := by
-  have e := wipe_exec B u words hR hw hB hqB
-  rw [e] at h
-  obtain ⟨rfl, -⟩ := Prod.mk.inj (Option.some.inj h)
-  rfl
+  obtain ⟨g, -, -, e⟩ := VG.PPC64LE.wipe_run lp B u words hR hw hB hqB
+  rw [(Exec.det h e).2]
+
+/-- The wipe makes no indirect call. -/
+theorem wipe_icallFree (lp : Bool) (w : Nat) : icallFree (Impl.StackScratch.PPC64LE.wipe lp w) = true := by
+  simp only [Impl.StackScratch.PPC64LE.wipe, zeroRegion, zeroWords, zeroMid, ctrLoop]
+  repeat' (first | rfl | split)
+
+/-- The wipe makes no frame. -/
+theorem wipe_depth (lp : Bool) (w : Nat) : (Impl.StackScratch.PPC64LE.wipe lp w).ppc64leDepth = 0 := by
+  simp only [Impl.StackScratch.PPC64LE.wipe, zeroRegion, zeroWords, zeroMid, ctrLoop]
+  repeat' (first | rfl | split)
 
 /-- Code without indirect calls or frames of its own, run by
 `withStackScratchWiped` with a wipe of the whole of its frame's region: two
 runs of it from states with the same stack pointer, writable regions and
 unknowns, whose memories agree outside the regions `R`, and with the same
 trace, end with the same unknowns and memories that agree outside `R`. -/
-theorem Exec.agreeWiped {R : List Region} {B w : Nat} {r : Reg} {body : Prog isa}
+theorem Exec.agreeWiped {R : List Region} {B w : Nat} {r : Reg} {body : Prog isa} {lp : Bool}
     (hB : 32 < B ∧ B < 4096 ∧ B % 16 = 0) (hw : 8 * w = B - 32) (hic : icallFree body = true)
     (hd : body.ppc64leDepth = 0) {s₁ s₂ u₁ u₂ : State} {t₁ t₂ : List Leak}
-    (e₁ : Exec isa (withStackScratchWiped B r w body) s₁ t₁ u₁)
-    (e₂ : Exec isa (withStackScratchWiped B r w body) s₂ t₂ u₂)
+    (e₁ : Exec isa (withStackScratchWiped B r w body lp) s₁ t₁ u₁)
+    (e₂ : Exec isa (withStackScratchWiped B r w body lp) s₂ t₂ u₂)
     (hsp : s₁.sp = s₂.sp) (hwr : s₁.wr = s₂.wr) (hu : s₁.unknowns = s₂.unknowns)
     (hwrR : ∀ q ∈ s₁.wr, q ∈ R) (hBs : B ≤ s₁.sp.toNat)
     (hA : ∀ x, (∀ q ∈ R, ¬ q.Contains x 1) → s₁.mem x = s₂.mem x) (ht : t₁ = t₂) :
@@ -79,18 +87,17 @@ theorem Exec.agreeWiped {R : List Region} {B w : Nat} {r : Reg} {body : Prog isa
     · exact .inr hf
     · exact .inl (hwrR q hq)
   obtain ⟨-, hU, hAy⟩ := Exec.agree (R := R) (L := L) (T := s₁.sp) b₁
-    (by simp [icallFree, hic]) [] [] b₂ sp₁ w₁ uk₁ hwrf
-    (by simp only [Code.ppc64leDepth, hd]; omega_using [hfT, hL, hBs])
+    (by simp [icallFree, hic, wipe_icallFree]) [] [] b₂ sp₁ w₁ uk₁ hwrf
+    (by simp only [Code.ppc64leDepth, hd, wipe_depth]; omega_using [hfT, hL, hBs])
     (by omega_using [hfT]) hA₁ (by rw [List.append_nil, List.append_nil, ht'])
   -- The wipe leaves the frame's region zero in each run.
   have hzero : ∀ {f y : State} {tb : List Leak},
-      Exec isa (.seq (.block [.addSp r 32]) (.seq body (.block (Impl.StackScratch.PPC64LE.wipe w)))) f tb y →
+      Exec isa (.seq (.block [.addSp r 32]) (.seq body (Impl.StackScratch.PPC64LE.wipe lp w))) f tb y →
       f.sp = s₁.sp - BitVec.ofNat 64 B → ⟨f.sp + 32, B - 32⟩ ∈ f.wr →
       ∀ x, InZ L s₁.sp x → y.mem x = 0 := by
     intro f y tb e hfs hfr x hx
     cases e with | seq a e' =>
-    cases e' with | seq a' e'' =>
-    cases e'' with | block hwp =>
+    cases e' with | seq a' hwp =>
     rename_i v₁ _ _ v₂ _ _
     obtain ⟨-, wv₁, pv₁⟩ := Exec.rdwr a
     obtain ⟨-, wv₂, pv₂⟩ := Exec.rdwr a'
@@ -136,7 +143,8 @@ structure WipedShape (code : Prog isa) (stack : Nat) where
   reg : Reg
   words : Nat
   body : Prog isa
-  code_eq : code = withStackScratchWiped bytes reg words body
+  lp : Bool
+  code_eq : code = withStackScratchWiped bytes reg words body lp
   hB : 32 < bytes ∧ bytes < 4096 ∧ bytes % 16 = 0
   hw : 8 * words = bytes - 32
   hic : icallFree body = true

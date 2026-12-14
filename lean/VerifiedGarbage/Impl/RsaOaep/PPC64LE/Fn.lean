@@ -20,14 +20,14 @@ without secret residue (`Proof/RsaOaep/PPC64LE/Scrub.lean`).
 namespace VG.Impl.RsaOaep.PPC64LE.Fn
 
 open VG.PPC64LE
-open VG.Impl.Scrub.PPC64LE (scrubAll)
+open VG.Impl.Scrub.PPC64LE (scrubAllL)
 
 /-- `vg_rsa_oaep_decrypt_precomputed`, calling the hash functions `f`, as emitted. -/
 def decryptP (f : Fns) : Prog isa :=
-  scrubAll 32 3792 Impl.Scrub.PPC64LE.Clear.all (Impl.RsaOaep.PPC64LE.Dec.decryptP f)
+  scrubAllL 32 3792 Impl.Scrub.PPC64LE.Clear.all (Impl.RsaOaep.PPC64LE.Dec.decryptP f)
 
 /-- `vg_rsa_oaep_encrypt_precomputed`, calling the hash functions `f`, as emitted. -/
 def encrypt (f : Fns) : Prog isa :=
-  scrubAll 32 304 Impl.Scrub.PPC64LE.Clear.all (Impl.RsaOaep.PPC64LE.encrypt f)
+  scrubAllL 32 304 Impl.Scrub.PPC64LE.Clear.all (Impl.RsaOaep.PPC64LE.encrypt f)
 
 end VG.Impl.RsaOaep.PPC64LE.Fn

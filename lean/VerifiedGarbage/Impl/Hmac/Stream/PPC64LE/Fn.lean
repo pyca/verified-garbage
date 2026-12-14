@@ -334,47 +334,47 @@ end VG.Impl.Hmac.Stream.PPC64LE.Fn
 namespace VG.Impl.Pbkdf2.Whole.PPC64LE.Fn
 
 open VG.PPC64LE
-open VG.Impl.Scrub.PPC64LE (scrubAll)
+open VG.Impl.Scrub.PPC64LE (scrubAllL)
 open VG.Impl.StackScratch.PPC64LE (withStackScratch)
 
 /-- `vg_pbkdf2_hmac_md5`, as emitted. -/
 def md5 : Prog isa :=
-  scrubAll 0 1616 ⟨true, true, [.r4, .r5, .r6, .r7, .r8, .r9, .r10, .r11, .r12], false, [], []⟩
+  scrubAllL 0 1616 ⟨true, true, [.r4, .r5, .r6, .r7, .r8, .r9, .r10, .r11, .r12], false, [], []⟩
     (withStackScratch (pbkFrame Spec.Hmac.md5I) .r10 md5F.pbkdf2)
 
 /-- `vg_pbkdf2_hmac_sha1`, as emitted. -/
 def sha1 : Prog isa :=
-  scrubAll 0 1776 ⟨true, true, [.r4, .r5, .r6, .r7, .r8, .r9, .r10, .r11, .r12], false, [], []⟩
+  scrubAllL 0 1776 ⟨true, true, [.r4, .r5, .r6, .r7, .r8, .r9, .r10, .r11, .r12], false, [], []⟩
     (withStackScratch (pbkFrame Spec.Hmac.sha1I) .r10 sha1F.pbkdf2)
 
 /-- `vg_pbkdf2_hmac_sha224`, as emitted. -/
 def sha224 : Prog isa :=
-  scrubAll 0 2640 ⟨true, true, [.r4, .r5, .r6, .r7, .r8, .r9, .r10, .r11, .r12], false, [.v0, .v1, .v2, .v3, .v4, .v5, .v6, .v7, .v8, .v9, .v10, .v11, .v12, .v13, .v14, .v15, .v16, .v17, .v18, .v19], []⟩
+  scrubAllL 0 2640 ⟨true, true, [.r4, .r5, .r6, .r7, .r8, .r9, .r10, .r11, .r12], false, [.v0, .v1, .v2, .v3, .v4, .v5, .v6, .v7, .v8, .v9, .v10, .v11, .v12, .v13, .v14, .v15, .v16, .v17, .v18, .v19], []⟩
     (withStackScratch (pbkFrame Spec.Hmac.sha224I) .r10 sha224F.pbkdf2)
 
 /-- `vg_pbkdf2_hmac_sha256`, as emitted. -/
 def sha256 : Prog isa :=
-  scrubAll 0 2640 ⟨true, true, [.r4, .r5, .r6, .r7, .r8, .r9, .r10, .r11, .r12], false, [.v0, .v1, .v2, .v3, .v4, .v5, .v6, .v7, .v8, .v9, .v10, .v11, .v12, .v13, .v14, .v15, .v16, .v17, .v18, .v19], []⟩
+  scrubAllL 0 2640 ⟨true, true, [.r4, .r5, .r6, .r7, .r8, .r9, .r10, .r11, .r12], false, [.v0, .v1, .v2, .v3, .v4, .v5, .v6, .v7, .v8, .v9, .v10, .v11, .v12, .v13, .v14, .v15, .v16, .v17, .v18, .v19], []⟩
     (withStackScratch (pbkFrame Spec.Hmac.sha256I) .r10 sha256F.pbkdf2)
 
 /-- `vg_pbkdf2_hmac_sha384`, as emitted. -/
 def sha384 : Prog isa :=
-  scrubAll 0 5488 ⟨true, true, [.r4, .r5, .r6, .r7, .r8, .r9, .r10, .r11, .r12], false, [.v0, .v1, .v2, .v3, .v4, .v5, .v6, .v7, .v8, .v9, .v10, .v11, .v12, .v13, .v14, .v15, .v16, .v17, .v18, .v19], []⟩
+  scrubAllL 0 5488 ⟨true, true, [.r4, .r5, .r6, .r7, .r8, .r9, .r10, .r11, .r12], false, [.v0, .v1, .v2, .v3, .v4, .v5, .v6, .v7, .v8, .v9, .v10, .v11, .v12, .v13, .v14, .v15, .v16, .v17, .v18, .v19], []⟩
     (withStackScratch (pbkFrame Spec.Hmac.sha384I) .r10 sha384F.pbkdf2)
 
 /-- `vg_pbkdf2_hmac_sha512`, as emitted. -/
 def sha512 : Prog isa :=
-  scrubAll 0 5488 ⟨true, true, [.r4, .r5, .r6, .r7, .r8, .r9, .r10, .r11, .r12], false, [.v0, .v1, .v2, .v3, .v4, .v5, .v6, .v7, .v8, .v9, .v10, .v11, .v12, .v13, .v14, .v15, .v16, .v17, .v18, .v19], []⟩
+  scrubAllL 0 5488 ⟨true, true, [.r4, .r5, .r6, .r7, .r8, .r9, .r10, .r11, .r12], false, [.v0, .v1, .v2, .v3, .v4, .v5, .v6, .v7, .v8, .v9, .v10, .v11, .v12, .v13, .v14, .v15, .v16, .v17, .v18, .v19], []⟩
     (withStackScratch (pbkFrame Spec.Hmac.sha512I) .r10 sha512F.pbkdf2)
 
 /-- `vg_pbkdf2_hmac_sha512_224`, as emitted. -/
 def sha512_224 : Prog isa :=
-  scrubAll 0 5488 ⟨true, true, [.r4, .r5, .r6, .r7, .r8, .r9, .r10, .r11, .r12], false, [.v0, .v1, .v2, .v3, .v4, .v5, .v6, .v7, .v8, .v9, .v10, .v11, .v12, .v13, .v14, .v15, .v16, .v17, .v18, .v19], []⟩
+  scrubAllL 0 5488 ⟨true, true, [.r4, .r5, .r6, .r7, .r8, .r9, .r10, .r11, .r12], false, [.v0, .v1, .v2, .v3, .v4, .v5, .v6, .v7, .v8, .v9, .v10, .v11, .v12, .v13, .v14, .v15, .v16, .v17, .v18, .v19], []⟩
     (withStackScratch (pbkFrame Spec.Hmac.sha512_224I) .r10 sha512_224F.pbkdf2)
 
 /-- `vg_pbkdf2_hmac_sha512_256`, as emitted. -/
 def sha512_256 : Prog isa :=
-  scrubAll 0 5488 ⟨true, true, [.r4, .r5, .r6, .r7, .r8, .r9, .r10, .r11, .r12], false, [.v0, .v1, .v2, .v3, .v4, .v5, .v6, .v7, .v8, .v9, .v10, .v11, .v12, .v13, .v14, .v15, .v16, .v17, .v18, .v19], []⟩
+  scrubAllL 0 5488 ⟨true, true, [.r4, .r5, .r6, .r7, .r8, .r9, .r10, .r11, .r12], false, [.v0, .v1, .v2, .v3, .v4, .v5, .v6, .v7, .v8, .v9, .v10, .v11, .v12, .v13, .v14, .v15, .v16, .v17, .v18, .v19], []⟩
     (withStackScratch (pbkFrame Spec.Hmac.sha512_256I) .r10 sha512_256F.pbkdf2)
 
 end VG.Impl.Pbkdf2.Whole.PPC64LE.Fn

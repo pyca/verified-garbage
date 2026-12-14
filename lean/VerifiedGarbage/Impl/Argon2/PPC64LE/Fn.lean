@@ -18,11 +18,11 @@ without secret residue (`Proof/Argon2/PPC64LE/Scrub.lean`).
 namespace VG.Impl.Argon2.PPC64LE.Fn
 
 open VG.PPC64LE
-open VG.Impl.Scrub.PPC64LE (scrubAll)
+open VG.Impl.Scrub.PPC64LE (scrubAllL)
 
 /-- `vg_argon2`, as emitted. -/
 def derive : Prog isa :=
-  scrubAll 0 384 ⟨true, true, [.r4, .r5, .r6, .r7, .r8, .r9, .r10, .r11, .r12], false, [], []⟩
+  scrubAllL 0 384 ⟨true, true, [.r4, .r5, .r6, .r7, .r8, .r9, .r10, .r11, .r12], false, [], []⟩
     (Impl.Argon2.PPC64LE.Derive.derive)
 
 end VG.Impl.Argon2.PPC64LE.Fn
