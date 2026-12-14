@@ -39,7 +39,7 @@ theorem pow_eq_one {k : Nat} : 2 ^ k = 1 ↔ k = 0 := by
     · have := Nat.one_lt_two_pow (Nat.pos_iff_ne_zero.mp h); omega_using [this, e]
   · intro e; rw [e]
 
-theorem heights_ok (hE : Entry p σ S AU c h z₀ pkSeed a16) (hz : Sz p) (T : Thash4Impl p.family p.n) (name : String)
+theorem heights_ok (hE : Entry p σ S AU c h z₀ pkSeed a16) (hz : NFam p) (T : Thash4Impl p.family p.n) (name : String)
     {u : State} (hI : HI hE 0 u) :
     WP isa (.loop (Tree.heightBody ⟨p.n, p.len⟩ name T.code) .ne) u (HI hE h) := by
   have h1 := hE.h_pos
@@ -76,7 +76,7 @@ theorem getD_nodesAt (m : Mem) (a : Addr) {i : Nat} (hi : i < c) :
   simp [nodesAt, List.getD_eq_getElem?_getD, hi]
 
 /-- The heights' invariant at the first height, from the state after the alignment. -/
-theorem hi0 (hE : Entry p σ S AU c h z₀ pkSeed a16) (hz : Sz p) {u : State} (hs : SH hE z₀ u) : HI hE 0 u := by
+theorem hi0 (hE : Entry p σ S AU c h z₀ pkSeed a16) (hz : NFam p) {u : State} (hs : SH hE z₀ u) : HI hE 0 u := by
   have hn := hz.n32
   have hcnt := hE.cnt
   refine ⟨hs.base, by rw [hs.r6, Nat.zero_mul]; exact (BitVec.add_zero AU).symm, by rw [hs.r7, Nat.add_zero],
@@ -103,7 +103,7 @@ structure LevelsPost (hE : Entry p σ S AU c h z₀ pkSeed a16) (t : State) : Pr
   auth : ∀ r < h, bytesAt t.mem (State.addr AU + BitVec.ofNat 64 (r * p.n)) p.n =
     xorB (oldA p σ AU r) (pick p.n (up p σ S c z₀ pkSeed a16 r) (capB σ S / 2 ^ (z₀ + r)) (idxA σ S) (z₀ + r))
 
-theorem levels_wp (hE : Entry p σ S AU c h z₀ pkSeed a16) (hz : Sz p) (T : Thash4Impl p.family p.n) (name : String) :
+theorem levels_wp (hE : Entry p σ S AU c h z₀ pkSeed a16) (hz : NFam p) (T : Thash4Impl p.family p.n) (name : String) :
     WP isa (Tree.levels ⟨p.n, p.len⟩ name T.code) σ (LevelsPost hE) := by
   refine WP.seq (WP.mono (pro_ok hE) fun t₁ h₁ => ?_)
   refine WP.seq (WP.mono (align_ok hE h₁) fun t₂ h₂ => ?_)
@@ -125,7 +125,7 @@ theorem entry_of {s : State} (h : (levelsContract p).pre s) :
 /-- The first part of `Verified`: from every state of the precondition,
 `levels` returns, keeping what the calling convention keeps, in a state of
 the postcondition. -/
-theorem levels_correct (hz : Sz p) (T : Thash4Impl p.family p.n) (name : String) :
+theorem levels_correct (hz : NFam p) (T : Thash4Impl p.family p.n) (name : String) :
     ∀ s, (levelsContract p).pre s → ∃ t s', Exec isa (Tree.levels ⟨p.n, p.len⟩ name T.code) s t s' ∧
       abiPreserved s s' ∧ (levelsContract p).post s s' := by
   intro s hpre

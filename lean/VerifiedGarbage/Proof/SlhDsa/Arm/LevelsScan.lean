@@ -62,7 +62,7 @@ theorem xor_ite (b : Bool) (d x : Byte) : (if b then d ^^^ x else d) = (if b the
 
 /-- One pass of the scan, from node `i` of `c` at `X` (`r0`), the path's node
 at `AP` (`r6`), the sibling `V` in `r3`, and `⌊capBase / 2^z⌋ = A` in `r11`. -/
-theorem scanBody_ok {p : Params} (hz : Sz p) {X AP : BitVec 32} {i c A V : Nat} {t : State}
+theorem scanBody_ok {p : Params} (hz : NFam p) {X AP : BitVec 32} {i c A V : Nat} {t : State}
     (h0 : t.gpr .r0 = X) (h6 : t.gpr .r6 = AP)
     (h8 : t.gpr .r8 = BitVec.ofNat 32 c) (h9 : t.gpr .r9 = BitVec.ofNat 32 i)
     (h11 : t.gpr .r11 = BitVec.ofNat 32 A) (h3 : t.gpr .r3 = BitVec.ofNat 32 V)
@@ -161,7 +161,7 @@ nodes at `NB` (`r5`), the path's node at `AP` (`r6`), `⌊idx / 2^z⌋ = I` in
 `r10` and `⌊capBase / 2^z⌋ = A` in `r11`. Byte `j` of the path's node is
 XORed with byte `j` of the node whose index in its tree, `A + i`, is the
 sibling `I ⊕ 1`, if one is. -/
-theorem scan_ok {p : Params} (hz : Sz p) {NB AP : BitVec 32} {c I A : Nat} {t : State} {Q : State → Prop}
+theorem scan_ok {p : Params} (hz : NFam p) {NB AP : BitVec 32} {c I A : Nat} {t : State} {Q : State → Prop}
     (h5 : t.gpr .r5 = NB) (h6 : t.gpr .r6 = AP) (h8 : t.gpr .r8 = BitVec.ofNat 32 c)
     (h10 : t.gpr .r10 = BitVec.ofNat 32 I) (h11 : t.gpr .r11 = BitVec.ofNat 32 A)
     (hc0 : 1 ≤ c) (hc : c ≤ 2 ^ 14) (hI : I < 2 ^ 31) (hA : A < 2 ^ 30)

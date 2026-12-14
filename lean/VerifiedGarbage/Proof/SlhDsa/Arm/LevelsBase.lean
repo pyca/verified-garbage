@@ -42,15 +42,16 @@ open VG.Impl.SlhDsa.Arm
 
 /-! ## Sizes, and the layout as numbers -/
 
-/-- What `levels` needs of the parameter set: `n` 16, 24 or 32, and a family
-of tweakable hashes that `thash4` computes. -/
-structure Sz (p : Params) : Prop where
+/-- What `levels` needs of the parameter set, the hypotheses of
+`levels_verified` bundled for its proofs: `n` 16, 24 or 32, and a family of
+tweakable hashes that `thash4` computes (`Wots4.Sz` gives both). -/
+structure NFam (p : Params) : Prop where
   nv : p.n = 16 ∨ p.n = 24 ∨ p.n = 32
   fok : FamOk p
 
-theorem Sz.n16 {p : Params} (h : Sz p) : 16 ≤ p.n := by rcases h.nv with e | e | e <;> rw [e] <;> decide
-theorem Sz.n32 {p : Params} (h : Sz p) : p.n ≤ 32 := by rcases h.nv with e | e | e <;> rw [e] <;> decide
-theorem Sz.n8 {p : Params} (h : Sz p) : p.n % 8 = 0 := by rcases h.nv with e | e | e <;> rw [e] <;> decide
+theorem NFam.n16 {p : Params} (h : NFam p) : 16 ≤ p.n := by rcases h.nv with e | e | e <;> rw [e] <;> decide
+theorem NFam.n32 {p : Params} (h : NFam p) : p.n ≤ 32 := by rcases h.nv with e | e | e <;> rw [e] <;> decide
+theorem NFam.n8 {p : Params} (h : NFam p) : p.n % 8 = 0 := by rcases h.nv with e | e | e <;> rw [e] <;> decide
 
 theorem oSave3_eq (i : Nat) : Layout.oSave 3 i = 1216 + 4 * i := rfl
 theorem oVar3_eq (i : Nat) : Layout.oVar 3 i = 1256 + 4 * i := rfl
@@ -134,7 +135,7 @@ theorem encodable_small {k : Nat} (hk : k < 4) : encodable (BitVec.ofNat 32 k) =
   have : ∀ k < 4, encodable (BitVec.ofNat 32 k) = true := by decide
   exact this k hk
 
-theorem encodable_n {p : Params} (h : Sz p) : encodable (BitVec.ofNat 32 p.n) = true := by
+theorem encodable_n {p : Params} (h : NFam p) : encodable (BitVec.ofNat 32 p.n) = true := by
   rcases h.nv with e | e | e <;> rw [e] <;> decide
 
 /-! ## Two runs, each with its own invariants -/
@@ -242,7 +243,7 @@ theorem dAU {o l a m : Nat} (hl : o + l ≤ h * p.n) (ha : a + m ≤ Layout.oSig
     Region.Disjoint ⟨State.addr AU + BitVec.ofNat 64 o, l⟩ ⟨at' S a, m⟩ :=
   (hE.reg.out_scr.sub_left (Offset.sub_base _ hl)).sub_right (Offset.sub_base _ ha)
 
-theorem c_le (hz : Sz p) : c ≤ 2 ^ 13 := by
+theorem c_le (hz : NFam p) : c ≤ 2 ^ 13 := by
   have := hE.cap; rw [nodeSlots_eq] at this
   have h16 : (c + 8) * 16 ≤ (c + 8) * p.n := Nat.mul_le_mul_left _ hz.n16
   have hc := hE.cnt

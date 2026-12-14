@@ -59,12 +59,12 @@ theorem lR_sub {S : BitVec 32} {k o l : Nat} (h₁ : 16 ≤ o) (h₂ : o + l ≤
     rw [ofNat_add', show Layout.laneA k + p.n + 16 + (o - 16) = Layout.laneA k + p.n + o by omega_using [h₁]]
   rw [e]; exact Offset.sub_base _ (by omega_using [h₁, h₂])
 
-theorem lR_frame (S : BitVec 32) {k : Nat} (hk : k < 4) (hz : Sz p) : Region.Disjoint (frameR S) (lR p S k) := by
+theorem lR_frame (S : BitVec 32) {k : Nat} (hk : k < 4) (hz : NFam p) : Region.Disjoint (frameR S) (lR p S k) := by
   have hn := hz.n32
   exact dscr (Or.inl (by rw [laneA_eq]; omega_using [])) (by decide) (by rw [laneA_eq]; omega_using [hk, hn])
 
 /-- A range of lane `k₂` that a change of a range of lane `k₁` leaves. -/
-theorem ll_keep (hz : Sz p) {m m' : Mem} {S : BitVec 32} {k₁ o₁ l₁ k₂ o₂ l₂ : Nat}
+theorem ll_keep (hz : NFam p) {m m' : Mem} {S : BitVec 32} {k₁ o₁ l₁ k₂ o₂ l₂ : Nat}
     (hf : Frame [⟨at' S (Layout.laneA k₁ + p.n + o₁), l₁⟩] m m') (hk₁ : k₁ < 4) (hk₂ : k₂ < 4)
     (h₁ : 16 ≤ o₁) (h₁' : o₁ + l₁ ≤ 2 * p.n + 32) (h₂ : 16 ≤ o₂) (h₂' : o₂ + l₂ ≤ 2 * p.n + 32)
     (h : k₁ ≠ k₂ ∨ o₁ + l₁ ≤ o₂ ∨ o₂ + l₂ ≤ o₁) : la p m' S k₂ o₂ l₂ = la p m S k₂ o₂ l₂ := by
@@ -82,7 +82,7 @@ theorem nodeLane_eq (L : Layout) (k : Nat) : Tree.nodeLane L k =
     Layout.msgOff, Nat.add_assoc]
 
 /-- A field of lane `k` set from a register, with `Base`. -/
-theorem fieldL_ok (hE : Entry p σ S AU c h z₀ pkSeed a16) (hz : Sz p) {t : State} (hb : Base hE t)
+theorem fieldL_ok (hE : Entry p σ S AU c h z₀ pkSeed a16) (hz : NFam p) {t : State} (hb : Base hE t)
     {k o : Nat} (hk : k < 4) (ho : 16 ≤ o ∧ o ≤ 28) {r : Reg} {is : List Instr} {Q : State → Prop}
     (kk : ∀ t', Base hE t' → (∀ g, g ≠ .r12 → t'.gpr g = t.gpr g) → Keep t t' →
       la p t'.mem S k o 4 = toByte (t.gpr r).toNat 4 → Frame [⟨at' S (Layout.laneA k + p.n + o), 4⟩] t.mem t'.mem →
@@ -109,7 +109,7 @@ theorem readW_vars (hE : Entry p σ S AU c h z₀ pkSeed a16) {t : State} (hb : 
 
 /-- Lane `k` for the node `x + k` of height `z` (`r0`; `x` in `r1`), its
 message the `2n` bytes at `r2 + 2nk`, `r2 = S + b` among the nodes. -/
-theorem lane_ok (hE : Entry p σ S AU c h z₀ pkSeed a16) (hz : Sz p) {k z x b : Nat} {t : State}
+theorem lane_ok (hE : Entry p σ S AU c h z₀ pkSeed a16) (hz : NFam p) {k z x b : Nat} {t : State}
     (hk : k < 4) (hb : Base hE t) (h0 : t.gpr .r0 = BitVec.ofNat 32 z) (hz32 : z < 2 ^ 32)
     (h1 : t.gpr .r1 = BitVec.ofNat 32 x) (hx : x + k < 2 ^ 32) (h2 : t.gpr .r2 = S + BitVec.ofNat 32 b)
     (hb₁ : Layout.oN ≤ b) (hb₂ : b + 2 * p.n * k + 2 * p.n ≤ 65536) :
@@ -217,7 +217,7 @@ theorem lane_ok (hE : Entry p σ S AU c h z₀ pkSeed a16) (hz : Sz p) {k z x b 
 /-! ## What `levels` never changes -/
 
 /-- The `PK.seed` and `a16` of the lanes, and the regions of a change. -/
-theorem head_disj (hE : Entry p σ S AU c h z₀ pkSeed a16) (hz : Sz p) {a l : Nat}
+theorem head_disj (hE : Entry p σ S AU c h z₀ pkSeed a16) (hz : NFam p) {a l : Nat}
     (h₁ : 2752 ≤ a) (h₂ : a + l ≤ Layout.oN) (h₃ : ∀ k < 4, a + l ≤ Layout.laneA k + p.n + 16 ∨
       Layout.laneA k + p.n + 16 + (16 + 2 * p.n) ≤ a) :
     ∀ R ∈ lch p S AU c h, Region.Disjoint ⟨at' S a, l⟩ R := by
@@ -234,7 +234,7 @@ theorem head_disj (hE : Entry p σ S AU c h z₀ pkSeed a16) (hz : Sz p) {a l : 
   · exact dscr (Or.inl (by rw [oN_eq]; omega_using [ha'])) (by omega_using [ha']) (by omega_using [hfit])
   · exact (hE.reg.out_scr.sub_right (Offset.sub_base _ (by rw [oSigTmp_eq]; omega_using [ha']))).symm
 
-theorem Base.env {hE : Entry p σ S AU c h z₀ pkSeed a16} (hz : Sz p) {t : State} (hb : Base hE t) :
+theorem Base.env {hE : Entry p σ S AU c h z₀ pkSeed a16} (hz : NFam p) {t : State} (hb : Base hE t) :
     Env p t.mem S pkSeed a16 := by
   have hn := hz.n32
   have hA : ∀ {k o l : Nat}, k < 4 → o + l ≤ p.n + 16 → bytesAt t.mem (at' S (Layout.laneA k + o)) l =
@@ -278,7 +278,7 @@ theorem toNat_ofNat32 {x : Nat} (hx : x < 2 ^ 32) : (BitVec.ofNat 32 x).toNat = 
   rw [BitVec.toNat_ofNat]; exact Nat.mod_eq_of_lt hx
 
 /-- The lanes of nodes `j` to `j + 3` of height `z + 1`. -/
-theorem lanes_ok (hE : Entry p σ S AU c h z₀ pkSeed a16) (hz : Sz p) {z B j : Nat} {t : State}
+theorem lanes_ok (hE : Entry p σ S AU c h z₀ pkSeed a16) (hz : NFam p) {z B j : Nat} {t : State}
     (hb : Base hE t) (h7 : t.gpr .r7 = BitVec.ofNat 32 z) (hz14 : z < 14)
     (h5v : V5 S t.mem B) (h9 : t.gpr .r9 = BitVec.ofNat 32 j) (hB : B + j + 3 < 2 ^ 32)
     (hj : Layout.oN + 2 * j * p.n + 8 * p.n ≤ 65536) :
@@ -412,7 +412,7 @@ theorem sign_z {a b : Nat} (ha : a < 2 ^ 31) (hb : b < 2 ^ 31) :
     exact beq_iff_eq.mpr (BitVec.eq_of_toNat_eq (by rw [e, ite_eq_right hab]; rfl))
 
 /-- The outputs of the four lanes to nodes `j` to `j + 3`, and `j + 4`. -/
-theorem out_ok (hE : Entry p σ S AU c h z₀ pkSeed a16) (hz : Sz p) {j P : Nat} {t : State}
+theorem out_ok (hE : Entry p σ S AU c h z₀ pkSeed a16) (hz : NFam p) {j P : Nat} {t : State}
     (hb : Base hE t) (h9 : t.gpr .r9 = BitVec.ofNat 32 j) (h8 : t.gpr .r8 = BitVec.ofNat 32 P)
     (hj : j + 4 ≤ c + 8) (hP : P ≤ 2 ^ 13) :
     WP isa (.block (Tree.levelOut ⟨p.n, p.len⟩)) t fun t' => Base hE t' ∧
@@ -552,7 +552,7 @@ structure LArgs (hE : Entry p σ S AU c h z₀ pkSeed a16) (u : State) : Prop wh
   r3 : u.gpr .r3 = BitVec.ofNat 32 4
 
 theorem thashArgs_eq (len : Nat) : thashArgs Layout.oA Layout.strideA len 4 =
-    lea .r0 .r4 2752 ++ (movI .r1 128 ++ (movI .r2 len ++ [.mov .r3 (.imm (BitVec.ofNat 32 4))])) := by
+    lea .r0 .r4 2752 ++ (movI .r1 128 ++ (movI .r2 len ++ ([.mov .r3 (.imm (BitVec.ofNat 32 4))] : List Instr))) := by
   simp only [thashArgs, List.append_assoc]; rfl
 
 theorem largs_ok (hE : Entry p σ S AU c h z₀ pkSeed a16) {t : State} (hb : Base hE t) :
@@ -576,7 +576,7 @@ theorem ce_gpr {s : State} (rd wr : List Region) {r : Reg} (h : r ∉ linkRegs) 
     (s.callEntry.withRegions rd wr).gpr r = s.gpr r := by
   rw [State.withRegions_gpr]; exact State.callEntry_gpr _ h
 
-theorem t4pre (hE : Entry p σ S AU c h z₀ pkSeed a16) (hz : Sz p) {u : State} (ha : LArgs hE u) :
+theorem t4pre (hE : Entry p σ S AU c h z₀ pkSeed a16) (hz : NFam p) {u : State} (ha : LArgs hE u) :
     (thash4Contract (famOf p) p.n).pre (u.callEntry.withRegions [] (t4wr S)) := by
   have hn := hz.n32
   have h8 := hz.n8
@@ -623,7 +623,7 @@ theorem t4cov (hE : Entry p σ S AU c h z₀ pkSeed a16) {u : State} (hw : u.wr 
     · exact ⟨_, hscr, 0, (add0 _).symm, by simp [workLen]⟩
 
 /-- A call of `thash4` on the lanes `A`, messages of `3n + 32` bytes, from a state with `Base`. -/
-theorem lcall_ok (hE : Entry p σ S AU c h z₀ pkSeed a16) (hz : Sz p) (T : Thash4Impl p.family p.n) (name : String)
+theorem lcall_ok (hE : Entry p σ S AU c h z₀ pkSeed a16) (hz : NFam p) (T : Thash4Impl p.family p.n) (name : String)
     {t : State} (hb : Base hE t) {Q : State → Prop}
     (k : ∀ t', Base hE t' → (∀ r ∈ preserved, r ≠ .lr → t'.gpr r = t.gpr r) →
       (∀ j < 4, bytesAt t'.mem (at' S (Layout.laneA j + p.n + 32)) p.n =
@@ -715,7 +715,7 @@ structure GroupPost (p : Params) (S : BitVec 32) (pkSeed a16 : List Byte) (t t' 
       bytesAt t.mem (at' S (Layout.oN + 2 * j * p.n + 2 * p.n * k)) (2 * p.n)) p.n
   frame : Frame ((List.range 4).map (lR p S) ++ t4ch p S ++ (List.range 4).map (oR p S j)) t.mem t'.mem
 
-theorem group_ok (hE : Entry p σ S AU c h z₀ pkSeed a16) (hz : Sz p) (T : Thash4Impl p.family p.n) (name : String)
+theorem group_ok (hE : Entry p σ S AU c h z₀ pkSeed a16) (hz : NFam p) (T : Thash4Impl p.family p.n) (name : String)
     {z B j P : Nat} {t : State} (hb : Base hE t) (h7 : t.gpr .r7 = BitVec.ofNat 32 z) (hz14 : z < 14)
     (h5v : V5 S t.mem B) (h9 : t.gpr .r9 = BitVec.ofNat 32 j) (h8 : t.gpr .r8 = BitVec.ofNat 32 P)
     (hB : B + j + 3 < 2 ^ 32) (hj : 2 * j + 8 ≤ c + 8) (hP : P ≤ 2 ^ 13) :

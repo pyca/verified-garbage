@@ -32,7 +32,7 @@ open VG.Proof.SlhDsa.X86_64.Levels (step getD_step length_step upNodes_succ leng
 variable {p : Params} {σ : State} {S AU : BitVec 32} {c h z₀ : Nat} {pkSeed a16 : List Byte}
 
 /-- `H`, as the family's tweakable hash of `PK.seed ‖ ADRS ‖ M`. -/
-theorem H_th (hz : Sz p) {pk : List Byte} {a : Adrs} (M : List Byte) (hpk : pk.length = p.n) (ha : a.length = 32) :
+theorem H_th (hz : NFam p) {pk : List Byte} {a : Adrs} (M : List Byte) (hpk : pk.length = p.n) (ha : a.length = 32) :
     H p pk a M = (famOf p).th pk (pk ++ a ++ M) p.n :=
   (hz.fok.tw.H _ _ _ hpk ha).symm
 
@@ -88,7 +88,7 @@ theorem LvStart.lvi0 {hE : Entry p σ S AU c h z₀ pkSeed a16} {t₀ : State} {
     Frame.refl _ _⟩
 
 /-- A group of height `z + 1`. -/
-theorem levelStep_ok (hE : Entry p σ S AU c h z₀ pkSeed a16) (hz : Sz p) (T : Thash4Impl p.family p.n) (name : String)
+theorem levelStep_ok (hE : Entry p σ S AU c h z₀ pkSeed a16) (hz : NFam p) (T : Thash4Impl p.family p.n) (name : String)
     {z P : Nat} {L : List (List Byte)} {t₀ : State} (hs : LvStart hE t₀ L z P) {g : Nat} (hjP : 4 * g < P) {u : State}
     (hI : LvI hE t₀ L z P (4 * g) u) :
     WP isa (Tree.levelBody ⟨p.n, p.len⟩ name T.code) u fun u' => LvI hE t₀ L z P (4 * (g + 1)) u' ∧
@@ -165,7 +165,7 @@ theorem levelStep_ok (hE : Entry p σ S AU c h z₀ pkSeed a16) (hz : Sz p) (T :
   exact ⟨hI', gp.zf⟩
 
 /-- The groups of height `z + 1`, from the `2P` nodes `L` of height `z`. -/
-theorem level_ok (hE : Entry p σ S AU c h z₀ pkSeed a16) (hz : Sz p) (T : Thash4Impl p.family p.n) (name : String)
+theorem level_ok (hE : Entry p σ S AU c h z₀ pkSeed a16) (hz : NFam p) (T : Thash4Impl p.family p.n) (name : String)
     {z P : Nat} {L : List (List Byte)} {t₀ : State} (hs : LvStart hE t₀ L z P) :
     WP isa (.loop (Tree.levelBody ⟨p.n, p.len⟩ name T.code) .ne) t₀ fun t' =>
       ∃ j, P ≤ j ∧ LvI hE t₀ L z P j t' := by
@@ -228,12 +228,12 @@ theorem au_fit (hE : Entry p σ S AU c h z₀ pkSeed a16) : AU.toNat + h * p.n �
 theorem path_le {r : Nat} (hr : r < h) : r * p.n + p.n ≤ h * p.n := by
   have := Nat.mul_le_mul_right p.n (show r + 1 ≤ h by omega_using [hr]); rwa [Nat.succ_mul] at this
 
-theorem addrAU (hE : Entry p σ S AU c h z₀ pkSeed a16) (hz : Sz p) {r : Nat} (hr : r < h) :
+theorem addrAU (hE : Entry p σ S AU c h z₀ pkSeed a16) (hz : NFam p) {r : Nat} (hr : r < h) :
     State.addr (AU + BitVec.ofNat 32 (r * p.n)) = State.addr AU + BitVec.ofNat 64 (r * p.n) :=
   addr_add (by have := au_fit hE; have := path_le (p := p) hr; have := hz.n16; omega_using [‹AU.toNat + h * p.n ≤ _›,
     ‹r * p.n + p.n ≤ h * p.n›, ‹16 ≤ p.n›])
 
-theorem path_disj (hE : Entry p σ S AU c h z₀ pkSeed a16) (hz : Sz p) {r : Nat} (hr : r < h) :
+theorem path_disj (hE : Entry p σ S AU c h z₀ pkSeed a16) (hz : NFam p) {r : Nat} (hr : r < h) :
     ∀ R ∈ lvF p S c, Region.Disjoint ⟨State.addr AU + BitVec.ofNat 64 (r * p.n), p.n⟩ R := by
   have hn := hz.n32
   have hfit := hE.nodes_fit
@@ -267,7 +267,7 @@ def ScanQ0 (hE : Entry p σ S AU c h z₀ pkSeed a16) (r : Nat) (u t₁ : State)
     Frame [⟨State.addr AU + BitVec.ofNat 64 (r * p.n), p.n⟩] u.mem t₁.mem
 
 /-- The scan of height `z₀ + r`. -/
-theorem scan_part (hE : Entry p σ S AU c h z₀ pkSeed a16) (hz : Sz p) {r : Nat} (hr : r < h) {u : State}
+theorem scan_part (hE : Entry p σ S AU c h z₀ pkSeed a16) (hz : NFam p) {r : Nat} (hr : r < h) {u : State}
     (hI : HI hE r u) :
     WP isa (.seq (.block Tree.scanInit) (.loop (.block (Tree.scanBody ⟨p.n, p.len⟩)) .ne)) u (ScanQ0 hE r u) := by
   have hn := hz.n32
@@ -317,7 +317,7 @@ theorem scan_part (hE : Entry p σ S AU c h z₀ pkSeed a16) (hz : Sz p) {r : Na
 theorem halve_eq : Tree.halve = [.mov .r8 (.shifted .r8 .lsr 1), .mov .r9 (.imm 0)] := rfl
 
 /-- The halving after the scan: what the groups start from. -/
-theorem halve_ok (hE : Entry p σ S AU c h z₀ pkSeed a16) (hz : Sz p) {r : Nat} (hr : r < h) {u t₁ : State}
+theorem halve_ok (hE : Entry p σ S AU c h z₀ pkSeed a16) (hz : NFam p) {r : Nat} (hr : r < h) {u t₁ : State}
     (hI : HI hE r u) (hq : ScanQ0 hE r u t₁) :
     WP isa (.block Tree.halve) t₁ fun t₃ =>
       LvStart hE t₃ (up p σ S c z₀ pkSeed a16 r) (z₀ + r) (2 ^ (h - (r + 1))) ∧
@@ -364,7 +364,7 @@ theorem nextHeight_eq (L : Layout) : Tree.nextHeight L =
       .cmp .r8 (.imm 1)] := rfl
 
 /-- After the groups: the next node of the path, `z + 1` and the shifted values with it. -/
-theorem next_ok (hE : Entry p σ S AU c h z₀ pkSeed a16) (hz : Sz p) {r : Nat} (hr : r < h) {u t₁ t₃ t₄ : State}
+theorem next_ok (hE : Entry p σ S AU c h z₀ pkSeed a16) (hz : NFam p) {r : Nat} (hr : r < h) {u t₁ t₃ t₄ : State}
     {j : Nat} (hI : HI hE r u)
     (hp₁ : bytesAt t₁.mem (State.addr AU + BitVec.ofNat 64 (r * p.n)) p.n =
       xorB (bytesAt u.mem (State.addr AU + BitVec.ofNat 64 (r * p.n)) p.n)
@@ -453,7 +453,7 @@ theorem wp_seq_seq {a b c : Prog isa} {s : State} {Q : State → Prop}
   WP.seq (WP.mono (WP.seq_iff.mp h) fun _ h' => WP.seq h')
 
 /-- Height `z₀ + r`: the scan, then the nodes of the height above. -/
-theorem height_ok (hE : Entry p σ S AU c h z₀ pkSeed a16) (hz : Sz p) (T : Thash4Impl p.family p.n) (name : String)
+theorem height_ok (hE : Entry p σ S AU c h z₀ pkSeed a16) (hz : NFam p) (T : Thash4Impl p.family p.n) (name : String)
     {r : Nat} (hr : r < h) {u : State} (hI : HI hE r u) :
     WP isa (Tree.heightBody ⟨p.n, p.len⟩ name T.code) u fun u' => HI hE (r + 1) u' ∧
       u'.z = decide (2 ^ (h - (r + 1)) = 1) := by
