@@ -655,10 +655,11 @@ theorem wrap_noSp {name : String} {c : Prog isa} (hc : NoSp c) : NoSp (wrap name
 
 /-- The stack `wrap` and its callee use: its frame, and the callee's with
 its return address. -/
-theorem stackUse_wrap {name : String} {c : Prog isa} :
-    stackUse (wrap name c) = 44 + max 4 (stackUse c + 4) := by
-  simp only [wrap, zeroAddr, stackUse, frameBytes, Nat.zero_max]
-  omega_using []
+theorem stackUse_wrap {name : String} {c : Prog isa} {n : Nat} (h : stackUse c ≤ n) :
+    stackUse (wrap name c) ≤ n + 48 := by
+  simp only [wrap, zeroAddr, stackUse, frameBytes, Nat.zero_max, Nat.zero_add]
+  show max 4 (stackUse c + 4) + 44 ≤ n + 4 + 44
+  exact Nat.add_le_add_right (Nat.max_le.mpr ⟨by omega_using [], Nat.add_le_add_right h 4⟩) 44
 
 section
 variable {k L W stack : Nat} {pre : Curry ((detSig k L W).words abi.ptrBits) (Mem → Prop)}

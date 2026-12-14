@@ -241,7 +241,7 @@ theorem wrap_side {c : Prog isa} {name : String} (h : scrubFSide c [] 176 = true
     scrubFSide (Impl.MlDsa.X86.Deterministic.wrap name c) [] 224 = true := by
   obtain ⟨hs, ht, hm, -, -⟩ := of_scrubFSide h
   refine scrubFSide_iff.mpr ⟨?_, ?_, ?_, by decide, by decide⟩
-  · rw [Det.stackUse_wrap]; omega_using [hs]
+  · exact Det.stackUse_wrap hs
   · simpa [tablesCall, Impl.MlDsa.X86.Deterministic.wrap, Impl.MlDsa.X86.Deterministic.zeroAddr, inames] using ht
   · simp only [Impl.MlDsa.X86.Deterministic.wrap, Impl.MlDsa.X86.Deterministic.zeroAddr, Code.allInstrs, hm,
       Bool.and_true]
