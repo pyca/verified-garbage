@@ -92,7 +92,7 @@ theorem post_ok (hD : H.D = D) {Hs : Spec.Mgf1.Hash} (hHh : ∀ x, Hs.hash x = h
     {Gs : Spec.Mgf1.Hash} (hGh : ∀ x, Gs.hash x = hG.SH.H.hash x)
     (hGl : Gs.len = G.D) (hGv : Proof.Mgf1.Valid Gs) {t : State} (h : Base Sp (vP D) s t) (sy : t.syms = s.syms)
     (x : Xs s t) (hfit : anyL s = 0 → (stackArg s 0).toNat + 1 ≤ dN) :
-    WP isa (.seq (.block acc0) (.seq (.block spill) (.seq (.block (dbArgs H)) (.seq (mgfXorT g 7)
+    WP isa (.seq (.block acc0) (.seq (.block spill) (.seq (.block dbArgs) (.seq (mgfXorT g 7)
       (.seq (.block reload) (.seq (.block clearTop) (.seq scan (.seq (.block posCheck) (.seq lenCheck
       (finish H M.be f)))))))))) t fun t' => Base Sp (vP D) s t' ∧
       t'.gpr .a0 = if Res Gs (view t.mem (Sp s)) D lN dN c (s.gpr .a1).toNat (mh D s) (anyL s) (stackArg s 0) Hs
@@ -105,7 +105,7 @@ theorem post_ok (hD : H.D = D) {Hs : Spec.Mgf1.Hash} (hHh : ∀ x, Hs.hash x = h
   refine WP.seq (WP.mono_syms (acc0_ok L h x) fun t₁ ⟨b₁, g₁, v₁⟩ y₁ => ?_)
   rw [hK] at v₁
   have x₁ : Xs s t₁ := x.of fun r hr => g₁.gpr r (by revert r; decide)
-  refine unmask_ok L hD hG hGF TG hGh hGl hGv b₁ (y₁.trans sy) x₁ fun t₂ b₂ x₂ y₂ v₂ => ?_
+  refine unmask_ok L hG hGF TG hGh hGl hGv b₁ (y₁.trans sy) x₁ fun t₂ b₂ x₂ y₂ v₂ => ?_
   have e₁ : ∀ o < 1024, view t₁.mem (Sp s) o = v1 V lN c k o := fun o ho => by rw [v₁ o (by omega_using [hRs, ho])]; rfl
   have W : ∀ o < 1024, view t₂.mem (Sp s) o = dbV Gs (v1 V lN c k) lN dN D c o := fun o ho => by
     rw [v₂ o (by omega_using [hSt, ho]), dbV_congr (by omega_using [hk, hk2]) e₁ ho]

@@ -59,16 +59,16 @@ variable {S : State → Addr} {vf : State → Reg → BitVec 64} {Pre : State �
   (A : TabAM M dN f j S Pre Pub) {α : Type} {an : α → State}
 
 include X A in
-/-- The load of the table's word `k` into `t1`, which is `v` of the anchor
+/-- The load of the table's word `k` into `d`, which is `v` of the anchor
 in every run. -/
 theorem twordM_two {Φ : α → State → Prop} (hb : ∀ x t, Φ x t → BT S vf Pre Pub (an x) t) {k : Nat}
-    (hk : k < 5) {v : State → BitVec 64}
-    (hv : ∀ {a s}, Pre s → Pub a s → s.mem.readW (stackArg s j + BitVec.ofNat 64 (8 * k)) 64 = v a) :
-    RelCT isa (Two Φ) (.block (tword .t1 j k))
-      (Two fun x u => ∃ t, Φ x t ∧ Only [.t1] t u ∧ u.syms = t.syms ∧ u.gpr .t1 = v (an x)) := by
-  have hd : Reg.t1 = .a6 ∨ Reg.t1 = .t1 ∨ Reg.t1 = .a0 := .inr (.inl rfl)
-  let Ψ₁ := fun (x : α) u => ∃ t, Φ x t ∧ Only [.t1] t u ∧ u.syms = t.syms ∧ u.gpr .t1 = stackArg (an x) j
-  show RelCT isa _ (.block ([.addSp .t1 (frameBytes + 8 * j), .load .d .t1 .t1 0] ++ [.load .d .t1 .t1 (8 * k)])) _
+    (hk : k < 7) {v : State → BitVec 64}
+    (hv : ∀ {a s}, Pre s → Pub a s → s.mem.readW (stackArg s j + BitVec.ofNat 64 (8 * k)) 64 = v a)
+    {d : Reg} (hd : d = .a6 ∨ d = .t1 ∨ d = .a0 := by decide) :
+    RelCT isa (Two Φ) (.block (tword d j k))
+      (Two fun x u => ∃ t, Φ x t ∧ Only [d] t u ∧ u.syms = t.syms ∧ u.gpr d = v (an x)) := by
+  let Ψ₁ := fun (x : α) u => ∃ t, Φ x t ∧ Only [d] t u ∧ u.syms = t.syms ∧ u.gpr d = stackArg (an x) j
+  show RelCT isa _ (.block ([.addSp d (frameBytes + 8 * j), .load .d d d 0] ++ [.load .d d d (8 * k)])) _
   refine RelCT.block_append (RelCT.seq (two_post (Ψ := Ψ₁) (twA_taint j hd fun x t₁ t₂ h₁ h₂ =>
       ⟨((hb x t₁ h₁).b.spS X).trans ((hb x t₂ h₂).b.spS X).symm, fun _ h => nomatch h⟩) fun x t h => ?_)
     (two_post (twB_taint (8 * k) hd fun x u₁ u₂ ⟨t₁, h₁, o₁, _, e₁⟩ ⟨t₂, h₂, o₂, _, e₂⟩ =>
@@ -101,7 +101,7 @@ theorem tcallM_two {Φ : α → State → Prop} (hb : ∀ x t, Φ x t → BT S v
     (hcall : RelCT isa (Two fun x u => ∃ t, Φ x t ∧ Only [.t1] t u ∧ u.syms = t.syms) (.call n c)
       fun _ _ => True) :
     RelCT isa (Two Φ) (tcall j k ts) fun _ _ => True := by
-  refine RelCT.seq (twordM_two X A hb (k := k) hk (v := fun a => a.syms n)
+  refine RelCT.seq (twordM_two X A hb (k := k) (by omega_using [hk]) (v := fun a => a.syms n)
     fun P p => (hn P p).2.1.trans (hn P p).2.2) ?_
   cases ts with
   | nil =>

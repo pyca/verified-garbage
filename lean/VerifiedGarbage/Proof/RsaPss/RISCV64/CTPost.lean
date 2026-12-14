@@ -117,12 +117,11 @@ theorem qM_fit {a t : State} (h : BL D W a t) :
 abbrev MA (D : Nat) (W : VT) (a t : State) : Prop :=
   MgfAT Sp (vP D) (PreV D W) (PubV D W) (qM D a).1 (qM D a).2.1 (qM D a).2.2.1 (qM D a).2.2.2 a t
 
-include hD in
 theorem dbArgs_wp {a t : State} (h : BL D W a t) (v : Sv a t) :
-    WP isa (.block (dbArgs W.H)) t fun t' => MA D W a t' ∧ Sv a t' := by
+    WP isa (.block dbArgs) t fun t' => MA D W a t' ∧ Sv a t' := by
   obtain ⟨s, P, g, b, y⟩ := h
   have hS : Sp s = Sp a := g.1.ag.S
-  exact WP.mono_syms (dbArgs_ok (agree_lay P.1 g.1) hD b) fun t' ⟨b', k', x6, x7, x8, x9⟩ y' =>
+  exact WP.mono_syms (dbArgs_ok (agree_lay P.1 g.1) b) fun t' ⟨b', k', x6, x7, x8, x9⟩ y' =>
     ⟨⟨s, P, g, b', y'.trans y, by rw [x6, hS], x7, by rw [x8, hS], x9⟩, by simp only [Sv, k'.mem]; exact v⟩
 
 include cG hFG hGh hGl hGv in
@@ -188,37 +187,33 @@ theorem lenCheck_wp {a t : State} (h : BL D W a t) (x : Xa a t) (hp : Pos11 D a 
     ⟨b', x.of fun r hr => o'.gpr r (by revert r; decide), pos, hp, by rw [o'.get .s8, x8],
       by rw [o'.get .s11, x11]⟩
 
-include hD in
 theorem prefix_wp {nset : List Instr} {n : Nat} (hn : 8 ≤ n) (hn' : n ≤ 2048)
     (hns : ∀ {u : State} {is : List Instr} {Q : State → Prop},
       (∀ u', Only [.t5] u u' → u'.gpr .t5 = BitVec.ofNat 64 n → WP isa (.block is) u' Q) →
       WP isa (.block (nset ++ is)) u Q)
-    {a t : State} (h : BL D W a t) : WP isa (mPrefix W.H nset) t fun t' => BL D W a t' ∧ Kept mpR t t' :=
-  h.lift fun _ P g b => WP.mono (prefix_ok (agree_lay P g) hD hn hn' hns b) fun _ ⟨b', g', _⟩ => ⟨b', g'⟩
+    {a t : State} (h : BL D W a t) : WP isa (mPrefix nset) t fun t' => BL D W a t' ∧ Kept mpR t t' :=
+  h.lift fun _ P g b => WP.mono (prefix_ok (agree_lay P g) hn hn' hns b) fun _ ⟨b', g', _⟩ => ⟨b', g'⟩
 
-include hD in
 theorem salt_wp {a t : State} (h : BL D W a t) (x : Xa a t) (hsl : (stackArg a 0).toNat + 1 ≤ (dbLen D a).toNat) :
-    WP isa (copySalt W.H) t fun t' => BL D W a t' ∧ Kept mpR t t' :=
-  h.lift fun s P g b => WP.mono (salt_ok (agree_lay P g) hD b (x.xs g) (by rw [g.sl]; exact hsl))
+    WP isa copySalt t fun t' => BL D W a t' ∧ Kept mpR t t' :=
+  h.lift fun s P g b => WP.mono (salt_ok (agree_lay P g) b (x.xs g) (by rw [g.sl]; exact hsl))
     fun t' ⟨b', k', _⟩ => ⟨b', k'⟩
 
 include hF hD in
 theorem hashFixed_wp {a t : State} (h : BL D W a t) (h6 : t.gpr .s6 = stackArg a 0)
-    (hsl : (stackArg a 0).toNat + 8 + D ≤ 1880) : WP isa (hashFixed W.H W.M.be W.f 6) t (BL D W a) := by
+    (hsl : (stackArg a 0).toNat + 8 + D ≤ 1880) : WP isa (hashFixed W.H dLen W.M.be W.f 6) t (BL D W a) := by
   obtain ⟨s, P, g, b, y⟩ := h
-  exact WP.mono (hashFixedG_ok P.1.F hF P.2.1 P.1.al hD (sl := (stackArg a 0).toNat) (by rw [h6, ofNat_toNat]) b y
+  exact WP.mono (hashFixedG_ok P.1.F hF P.2.1 P.1.al hD (sl := (stackArg a 0).toNat) (by rw [h6, ofNat_toNat]) b (fun hb _ k => wp_dLen hb (Kept.refl [] _) fun u o e => k u o (by rw [e, hD])) y
     (by omega_using [hsl])) fun t' ⟨⟨b', _⟩, y'⟩ => ⟨s, P, g, b', y'⟩
 
-include hD in
 theorem copyDb_wp {a t : State} (h : BL D W a t) :
-    WP isa (copyDb W.H) t fun t' => BL D W a t' ∧ Kept mpR t t' :=
-  h.lift fun _ P g b => WP.mono (copyDb_ok (agree_lay P g) hD b) fun _ ⟨b', g', _⟩ => ⟨b', g'⟩
+    WP isa copyDb t fun t' => BL D W a t' ∧ Kept mpR t t' :=
+  h.lift fun _ P g b => WP.mono (copyDb_ok (agree_lay P g) b) fun _ ⟨b', g', _⟩ => ⟨b', g'⟩
 
-include hD in
 theorem shift_wp {a t : State} (h : BL D W a t) {pos : Nat} (hp : pos < (dbLen D a).toNat)
     (h8 : t.gpr .s8 = BitVec.ofNat 64 pos) :
-    WP isa (shift W.H) t fun t' => BL D W a t' ∧ t'.gpr .s11 = t.gpr .s11 :=
-  h.lift fun s P g b => WP.mono (shift_ok (agree_lay P g) hD b h8 hp) fun t' ⟨b', k', _⟩ =>
+    WP isa shift t fun t' => BL D W a t' ∧ t'.gpr .s11 = t.gpr .s11 :=
+  h.lift fun s P g b => WP.mono (shift_ok (agree_lay P g) b h8 hp) fun t' ⟨b', k', _⟩ =>
     ⟨b', k'.gpr .s11 (by decide)⟩
 
 include hF hD in
@@ -235,7 +230,7 @@ theorem Pos11.keep {a t t' : State} (h : Pos11 D a t) (g : Kept mpR t t') : Pos1
 include cH hF hD hG cG hFG hGh hGl hGv in
 /-- The code after the public operation, in both runs. -/
 theorem post_ct : RelCT isa (Two fun a t => BL D W a t ∧ Xa a t ∧ Fit D a)
-    (.seq (.block acc0) (.seq (.block spill) (.seq (.block (dbArgs W.H)) (.seq (mgfXorT W.g 7)
+    (.seq (.block acc0) (.seq (.block spill) (.seq (.block dbArgs) (.seq (mgfXorT W.g 7)
       (.seq (.block reload) (.seq (.block clearTop) (.seq scan (.seq (.block posCheck) (.seq lenCheck
       (finish W.H W.M.be W.f)))))))))) fun _ _ => True := by
   let P0 := fun (a t : State) => BL D W a t ∧ Xa a t ∧ Fit D a
@@ -246,8 +241,8 @@ theorem post_ct : RelCT isa (Two fun a t => BL D W a t ∧ Xa a t ∧ Fit D a)
     (fun a t h => WP.mono (spill_wp h.1 h.2.1) fun t' ⟨b, _, v⟩ => ⟨⟨b, v⟩, h.2.2⟩) ?_
   refine two_seq (Ψ := fun a t => ((MA D W a t ∧ MFit (qM D a).1 (qM D a).2.1 (qM D a).2.2.1
       (qM D a).2.2.2) ∧ Sv a t) ∧ Fit D a)
-    (dbArgs_taint W.H (bl_pins (an := id) (fun _ _ h => h.1.1) []))
-    (fun a t h => WP.mono (dbArgs_wp hD h.1.1 h.1.2) fun t' ⟨m, v⟩ => ⟨⟨⟨m, qM_fit h.1.1⟩, v⟩, h.2⟩) ?_
+    (dbArgs_taint (bl_pins (an := id) (fun _ _ h => h.1.1) []))
+    (fun a t h => WP.mono (dbArgs_wp h.1.1 h.1.2) fun t' ⟨m, v⟩ => ⟨⟨⟨m, qM_fit h.1.1⟩, v⟩, h.2⟩) ?_
   refine two_seq (Ψ := P1) ((mgf_two hG cG hFG hGh hGl hGv).mono (fun _ _ ⟨a, h₁, h₂⟩ =>
       ⟨a, h₁.1.1, h₂.1.1⟩) fun _ _ h => h)
     (fun a t h => WP.mono (mgf_wp hG hFG hGh hGl hGv h.1.1.1 h.1.2) fun t' bv => ⟨bv, h.2⟩) ?_
@@ -269,29 +264,29 @@ theorem post_ct : RelCT isa (Two fun a t => BL D W a t ∧ Xa a t ∧ Fit D a)
   · have ha : ∀ {a t : State}, (P0 a t ∧ Pos11 D a t) ∧ isa.eval (.zero .s7) t = some true → anyL a = 0 :=
       fun ⟨h, e⟩ => by rw [eval_zero, h.1.2.1.s7] at e; exact beq_iff_eq.mp (Option.some.inj e)
     let F0 := fun (a t : State) => (BL D W a t ∧ Xa a t) ∧ (stackArg a 0).toNat + 1 ≤ (dbLen D a).toNat
-    refine two_seq (Ψ := F0) (mPrefix8_taint W.H (bl_pins (an := id) (fun _ _ h => h.1.1.1) [.s0, .s2]))
-      (fun a t h => WP.mono (prefix_wp hD (by decide) (by decide) nset8 h.1.1.1) fun t' ⟨b, k⟩ =>
+    refine two_seq (Ψ := F0) (mPrefix8_taint (bl_pins (an := id) (fun _ _ h => h.1.1.1) [.s0, .s1, .s2, .s3, .s4]))
+      (fun a t h => WP.mono (prefix_wp (by decide) (by decide) nset8 h.1.1.1) fun t' ⟨b, k⟩ =>
         ⟨⟨b, h.1.1.2.1.of fun r hr => k.gpr r (by revert r; decide)⟩, h.1.1.2.2 (ha h)⟩) ?_
-    refine two_seq (Ψ := F0) (copySalt_taint W.H (xa_pins (an := id) (fun _ _ h => h.1) [.s0, .s3, .s4, .s6]))
-      (fun a t h => WP.mono (salt_wp hD h.1.1 h.1.2 h.2) fun t' ⟨b, k⟩ =>
+    refine two_seq (Ψ := F0) (copySalt_taint (xa_pins (an := id) (fun _ _ h => h.1) [.s0, .s1, .s3, .s4, .s6]))
+      (fun a t h => WP.mono (salt_wp h.1.1 h.1.2 h.2) fun t' ⟨b, k⟩ =>
         ⟨⟨b, h.1.2.of fun r hr => k.gpr r (by revert r; decide)⟩, h.2⟩) ?_
     have hb : ∀ {a t : State}, F0 a t → (stackArg a 0).toNat + 8 + D ≤ 1880 := fun h => by
       have := h.1.1.dn; have := h.2; omega_arith
     refine two_seq (Ψ := BL D W) ((hashFixed_ct cH hF hD).mono (fun _ _ ⟨a, h₁, h₂⟩ =>
         ⟨a, ⟨h₁.1.1, h₁.1.2.s6, hb h₁⟩, ⟨h₂.1.1, h₂.1.2.s6, hb h₂⟩⟩) fun _ _ h => h)
       (fun a t h => hashFixed_wp hF hD h.1.1 h.1.2.s6 (hb h)) ?_
-    exact cmpH_taint W.H oDig (bl_pins (an := id) (fun _ _ h => h) [.s0, .s3, .s4])
+    exact cmpH_taint oDig (bl_pins (an := id) (fun _ _ h => h) [.s0, .s1, .s3, .s4])
   · let A0 := fun (a t : State) => BL D W a t ∧ Pos11 D a t
-    refine two_seq (Ψ := A0) (mPrefix2048_taint W.H (bl_pins (an := id) (fun _ _ h => h.1.1.1) [.s0, .s2]))
-      (fun a t h => WP.mono (prefix_wp hD (by decide) (by decide) nset2048 h.1.1.1) fun t' ⟨b, k⟩ =>
+    refine two_seq (Ψ := A0) (mPrefix2048_taint (bl_pins (an := id) (fun _ _ h => h.1.1.1) [.s0, .s1, .s2, .s3, .s4]))
+      (fun a t h => WP.mono (prefix_wp (by decide) (by decide) nset2048 h.1.1.1) fun t' ⟨b, k⟩ =>
         ⟨b, h.1.2.keep k⟩) ?_
-    refine two_seq (Ψ := A0) (copyDb_taint W.H (bl_pins (an := id) (fun _ _ h => h.1) [.s0, .s3, .s4]))
-      (fun a t h => WP.mono (copyDb_wp hD h.1) fun t' ⟨b, k⟩ => ⟨b, h.2.keep k⟩) ?_
+    refine two_seq (Ψ := A0) (copyDb_taint (bl_pins (an := id) (fun _ _ h => h.1) [.s0, .s1, .s3, .s4]))
+      (fun a t h => WP.mono (copyDb_wp h.1) fun t' ⟨b, k⟩ => ⟨b, h.2.keep k⟩) ?_
     let A1 := fun (a t : State) => BL D W a t ∧ ∃ sl < (dbLen D a).toNat, t.gpr .s11 = BitVec.ofNat 64 sl
-    refine two_seq (Ψ := A1) (shift_taint W.H (bl_pins (an := id) (fun _ _ h => h.1) [.s0, .s4]))
+    refine two_seq (Ψ := A1) (shift_taint (bl_pins (an := id) (fun _ _ h => h.1) [.s0, .s1, .s3, .s4]))
       (fun a t h => ?_) ?_
     · obtain ⟨pos, hp, x8, x11⟩ := h.2
-      exact WP.mono (shift_wp hD h.1 hp x8) fun t' ⟨b, g⟩ =>
+      exact WP.mono (shift_wp h.1 hp x8) fun t' ⟨b, g⟩ =>
         ⟨b, (dbLen D a).toNat - pos - 1, by omega_using [hp], by rw [g, x11]⟩
     have hs : ∀ {a t : State}, A1 a t → S11 t := fun h => by
       obtain ⟨sl, hsl, x11⟩ := h.2
@@ -300,7 +295,7 @@ theorem post_ct : RelCT isa (Two fun a t => BL D W a t ∧ Xa a t ∧ Fit D a)
     refine two_seq (Ψ := BL D W) ((hashAny_ct cH hF hD).mono (fun _ _ ⟨a, h₁, h₂⟩ =>
         ⟨a, ⟨h₁.1, hs h₁⟩, ⟨h₂.1, hs h₂⟩⟩) fun _ _ h => h)
       (fun a t h => let ⟨_, hsl, x11⟩ := h.2; hashAny_wp hF hD h.1 hsl x11) ?_
-    exact cmpH_taint W.H oSel (bl_pins (an := id) (fun _ _ h => h) [.s0, .s3, .s4])
+    exact cmpH_taint oSel (bl_pins (an := id) (fun _ _ h => h) [.s0, .s1, .s3, .s4])
 
 end
 

@@ -12,7 +12,7 @@ import VerifiedGarbage.Proof.Framework.RISCV64.Syms
 public import VerifiedGarbage.Impl.RsaPss.RISCV64
 public import VerifiedGarbage.Proof.RsaPss.RISCV64.Pre
 public import VerifiedGarbage.Proof.MdHashTable.RISCV64.Tables
-import VerifiedGarbage.Proof.RsaPss.RISCV64.ByIdx
+import VerifiedGarbage.Proof.RsaPss.RISCV64.ByFam
 import VerifiedGarbage.Proof.Framework.RelSplit
 meta import VerifiedGarbage.Proof.RsaPkcs1Sig.RISCV64.Two
 meta import VerifiedGarbage.Impl.RsaPss.RISCV64
@@ -255,9 +255,28 @@ theorem main_ct : RelCT isa (Two fun a t => ∃ s, PreT Hs.len W s ∧ PubT W a 
       bl_after hHl P p c' (y'.trans y) C) ?_
   exact post_ct cH hF hHl.symm hG cG hFG hGh hGl hGv
 
-/-- After the entry, from an entry state with the anchor's public data. -/
+/-- After the entry, before `hlen`, from an entry state with the anchor's public data. -/
+abbrev En0 (D : Nat) (W : VT) (a t : State) : Prop :=
+  ∃ s, PreT D W s ∧ PubT W a s ∧ Entered0 s t ∧ t.syms = s.syms
+
+/-- After `hlen`, from an entry state with the anchor's public data. -/
 abbrev En (D : Nat) (W : VT) (a t : State) : Prop :=
   ∃ s, PreT D W s ∧ PubT W a s ∧ Entered D s t ∧ t.syms = s.syms
+
+include hHl in
+/-- `hlen` in both runs: its load is the anchor's table's word 6. -/
+theorem hlen_ct : RelCT isa (Two (En0 Hs.len W)) (.block hlen) fun _ _ => True := by
+  have X : Proof.RsaOaep.RISCV64.OkS Sp (PreT Hs.len W) (PubT W) :=
+    ⟨fun P => P.1.fits, fun p => p.1.1.sp, fun p => p.1.1.pSp⟩
+  have A : TabAM W.M W.dg W.f 6 Sp (PreT Hs.len W) (PubT W) :=
+    ⟨fun P => P.2.1, fun p => p.1.1.args 6 (by decide) (by decide), fun p => p.2 _ (by simp [VT.names]),
+      fun p => p.2 _ (by simp [VT.names]), fun p => p.2 _ (by simp [VT.names]),
+      fun p => p.2 _ (by simp [VT.names]), fun p => p.2 _ (by simp [VT.names])⟩
+  refine RelCT.block_append (RelCT.seq (twordM_two (vf := vP0) X A (an := id) (Φ := En0 Hs.len W)
+    (fun a t ⟨s, P, p, E, y⟩ => ⟨s, P, p, E.base, y⟩) (k := 6) (by decide)
+    (v := fun _ => BitVec.ofNat 64 Hs.len) (fun P _ => P.2.1.len.trans (by rw [hHl])) (d := .a0))
+    (hlenSub_taint fun x u₁ u₂ ⟨t₁, ⟨s₁, _, p₁, E₁, _⟩, o₁, _, _⟩ ⟨t₂, ⟨s₂, _, p₂, E₂, _⟩, o₂, _, _⟩ =>
+      ⟨by rw [o₁.sp, o₂.sp, E₁.base.sv.sp, E₂.base.sv.sp, fb, fb, p₁.1.1.sp, p₂.1.1.sp], fun _ h => nomatch h⟩))
 
 include cH hF hHl hG cG hFG hGh hGl hGv in
 theorem checks_ct : RelCT isa (Two (En Hs.len W)) (checks W.H W.M.be W.f W.g) fun _ _ => True := by
@@ -274,9 +293,9 @@ theorem checks_ct : RelCT isa (Two (En Hs.len W)) (checks W.H W.M.be W.f W.g) fu
     pin fun a t hp => let ⟨s, P, p, E, y, _⟩ := h a t hp; ⟨s, P, p, E, y⟩
   -- `emLen < hLen + 2`.
   refine two_seq (Ψ := fun a t => E1 a t ∧ (t.gpr .a0 != 0) = decide (kk a - loN a < Hs.len + 2))
-    (chkEm_taint W.H (pin fun _ _ h => h.1)) (fun a t ⟨⟨s, P, p, E, y⟩, hz⟩ => ?_) ?_
+    (chkEm_taint (pin fun _ _ h => h.1)) (fun a t ⟨⟨s, P, p, E, y⟩, hz⟩ => ?_) ?_
   · have h0 := n0_ne E (by rw [eval_zero] at hz; exact Option.some.inj hz)
-    exact WP.mono_syms (chkEm_ok P.1 hHl hD64 E h0) fun t' ⟨E', r3⟩ y' =>
+    exact WP.mono_syms (chkEm_ok P.1 hD64 E h0) fun t' ⟨E', r3⟩ y' =>
       ⟨⟨s, P, p, E', y'.trans y, h0⟩, by rw [r3, p.1.1.pKk, p.1.1.pLoN p.1.2]⟩
   refine two_ite (fun a t₁ t₂ h₁ h₂ => by rw [eval_nonzero, eval_nonzero, h₁.2, h₂.2])
     (fail_taint (pin1 fun _ _ h => h.1.1)) ?_
@@ -303,8 +322,8 @@ theorem checks_ct : RelCT isa (Two (En Hs.len W)) (checks W.H W.M.be W.f W.g) fu
       ⟨⟨s, P, p, E.only P.1 o, y'.trans y, h0, hem⟩, by rw [e, p.1.1.pAny, p.1.1.a0]⟩
   refine two_seq (Ψ := fun a t => E2 a t ∧ (t.gpr .a0 != 0) =
       decide (kk a - loN a - (Hs.len + 2) < (if anyL a = 0 then stackArg a 0 else 0).toNat))
-    (chkSalt_taint W.H (pin2 fun _ _ h => h.1))
-    (fun a t ⟨⟨s, P, p, E, y, h0, hem⟩, h1⟩ => WP.mono_syms (chkSalt_ok P.1 hHl hD64 E h0 hem
+    (chkSalt_taint (pin2 fun _ _ h => h.1))
+    (fun a t ⟨⟨s, P, p, E, y, h0, hem⟩, h1⟩ => WP.mono_syms (chkSalt_ok P.1 E h0 hem
       (by rw [h1, p.1.1.pAny, p.1.1.a0])) fun t' ⟨E', r3⟩ y' =>
         ⟨⟨s, P, p, E', y'.trans y, h0, hem⟩, by rw [r3, p.1.1.pKk, p.1.1.pLoN p.1.2, p.1.1.pAny, p.1.1.a0]⟩) ?_
   refine two_ite (fun a t₁ t₂ h₁ h₂ => by rw [eval_nonzero, eval_nonzero, h₁.2, h₂.2])
@@ -329,15 +348,17 @@ theorem code_ct : RelCT isa (Two fun a s => PreT Hs.len W s ∧ PubT W a s) (ver
     fun _ _ => True := by
   have hD64 : Hs.len ≤ 64 := hHl ▸ W.hH.hD64
   refine two_alloc (R := fun _ _ => True) ?_
-  refine two_seq (Ψ := En Hs.len W)
-    (entry_taint W.H fun a u₁ u₂ ⟨s₁, h₁, e₁⟩ ⟨s₂, h₂, e₂⟩ => ⟨by rw [e₁, e₂]; simp only [allocd, h₁.2.1.1.sp,
+  refine two_seq (Ψ := En0 Hs.len W)
+    (entry_taint fun a u₁ u₂ ⟨s₁, h₁, e₁⟩ ⟨s₂, h₂, e₂⟩ => ⟨by rw [e₁, e₂]; simp only [allocd, h₁.2.1.1.sp,
       h₂.2.1.1.sp], fun r hr => by
         rw [List.mem_singleton.mp hr, e₁, e₂]
         show (allocd _ s₁).gpr .a0 = (allocd _ s₂).gpr .a0
         simp only [allocd]
         exact (h₁.2.1.1.g .a0 (by decide)).trans (h₂.2.1.1.g .a0 (by decide)).symm⟩)
     (fun a u ⟨s, ⟨P, p⟩, e⟩ => by
-      subst e; exact WP.mono_syms (entry_ok P.1 hHl.symm hD64) fun t E y => ⟨s, P, p, E, y.trans rfl⟩) ?_
+      subst e; exact WP.mono_syms (entry_ok P.1) fun t E y => ⟨s, P, p, E, y.trans rfl⟩) ?_
+  refine two_seq (Ψ := En Hs.len W) (hlen_ct hHl) (fun a t ⟨s, P, p, E, y⟩ =>
+    WP.mono_syms (hlen_ok P.2.1 hHl E) fun t' E' y' => ⟨s, P, p, E', y'.trans y⟩) ?_
   refine RelCT.seq (two_post (Ψ := fun a t => ∃ s, PreT Hs.len W s ∧ PubT W a s ∧ Saves s t)
     (checks_ct cH hF hHl hG cG hFG hGh hGl hGv) fun a t ⟨s, P, p, E, y⟩ =>
       WP.mono (checks_done P.1 W.hH hF P.2.1 hHh hHl hHv hG hFG P.2.2 hGh hGl hGv E y)
@@ -359,7 +380,7 @@ end
 
 Untrusted: everything here is checked by Lean. `verifyPrecomputed` loads the
 index of the hash function of the table `hash` (`idxLoad`, its word 5) and
-runs the code for its shape (`byIdx`, `Proof/RsaPss/RISCV64/ByIdx.lean`),
+runs the code for its family (`byFam`, `Proof/RsaPss/RISCV64/ByFam.lean`),
 which is the code for the hash function itself when the hash function's
 shape is the index's (`Shape`, `verifyFor_shape`). The load changes only
 `t5`, and the comparisons `t4`, which nothing the contract states depends
@@ -486,18 +507,19 @@ end
 /-! ## The code for a hash function's shape -/
 
 /-- The code depends on the hash function only through its shape. -/
-theorem verifyFor_shape {H H' : Hash} (hb : H.b = H'.b) (hN : H.N = H'.N) (hD : H.D = H'.D) (be : Bool)
+theorem verifyFor_shape {H H' : Hash} (hb : H.b = H'.b) (hN : H.N = H'.N) (be : Bool)
     (f : MdFns) (g : Impl.RsaOaep.RISCV64.Fns) : verifyFor H be f g = verifyFor H' be f g := by
   obtain ⟨b, N, D, _, _, _, _, _, _, _⟩ := H
   obtain ⟨b', N', D', _, _, _, _, _, _, _⟩ := H'
-  simp only at hb hN hD
-  subst hb hN hD
+  simp only at hb hN
+  subst hb hN
   rfl
 
-/-- The shape of `v`'s hash function and its byte order are those of its index, one of `idxs`. -/
+/-- The block size and hash value of `v`'s hash function, and its byte
+order, are those of its index's family (`famOf`), its index one of `idxs`. -/
 def Shape (v : MVar) : Prop :=
-  idx v ∈ idxs ∧ v.w.H.b = (ofIdx (idx v)).b ∧ v.w.H.N = (ofIdx (idx v)).N ∧ v.w.H.D = (ofIdx (idx v)).D ∧
-    v.M.be = beOf (idx v)
+  idx v ∈ idxs ∧ v.w.H.b = (ofIdx (famOf (idx v))).b ∧ v.w.H.N = (ofIdx (famOf (idx v))).N ∧
+    v.M.be = beOf (famOf (idx v))
 
 instance (v : MVar) : Decidable (Shape v) := by unfold Shape; infer_instance
 
@@ -511,10 +533,10 @@ def OK (vs : List MVar) (gs : List MVar) : Prop :=
 instance (vs : List MVar) (gs : List MVar) : Decidable (OK vs gs) := by unfold OK; infer_instance
 
 theorem shape_code {v : MVar} (hv : Shape v) (f : MdFns) (g : Impl.RsaOaep.RISCV64.Fns) :
-    verifyFor (ofIdx (idx v)) (beOf (idx v)) f g = verifyFor v.w.H v.M.be f g := by
-  rw [hv.2.2.2.2, verifyFor_shape hv.2.1.symm hv.2.2.1.symm hv.2.2.2.1.symm]
+    verifyFor (ofIdx (famOf (idx v))) (beOf (famOf (idx v))) f g = verifyFor v.w.H v.M.be f g := by
+  rw [hv.2.2.2, verifyFor_shape hv.2.1.symm hv.2.2.1.symm]
 
-theorem idx_lt {v : MVar} (hv : Shape v) : idx v < 2 ^ 64 := by
+theorem idx_lt {v : MVar} (hv : Shape v) : idx v < 8 := by
   have := hv.1
   simp only [idxs, List.mem_cons, List.not_mem_nil, or_false] at this
   omega_using [this]
@@ -529,7 +551,7 @@ theorem tabM_entry {vs : List MVar} (hc : Coh vs)
     (hpw : (names vs).Pairwise fun f g => f ≠ g → s.syms f ≠ s.syms g) {v : MVar} (hv : v ∈ vs)
     (hh : Abi.tableHeld 64 s.mem (stackArg s 6) (FnTable.words isa s (tableOf v))) :
     TabM v.M (digName v) (fnsOf vs) 6 Sp s (stackArg s 6) := by
-  refine tabM_of (by decide) rfl (arg_al P (by decide)) P.al6 (show (stackArg s 6).toNat + 40 ≤ 2 ^ 64 by have := P.wth; omega_using [this]) (A := aR s)
+  refine tabM_of (by decide) rfl (arg_al P (by decide)) P.al6 (show (stackArg s 6).toNat + 56 ≤ 2 ^ 64 by have := P.wth; omega_using [this]) (A := aR s)
     (by rw [P.hrd]; simp) (in_aR (by decide)) ?_ P.ka (P.sa.sub_left (sc_sub P))
     (by rw [P.hrd]; iterate 5 apply List.mem_cons_of_mem
         exact List.mem_cons_self ..) P.kth (P.sth.sub_left (sc_sub P)) hc hpw hv hh
@@ -586,10 +608,10 @@ theorem code_correct {vs : List MVar} {gs : List MVar} (hok : OK vs gs) (s : Sta
   have hS := hsh v hv
   have key : WP isa (verifyPrecomputed (fnsOf vs) (MdHashTable.RISCV64.fns3 gs)) s (Post v.w.l.G w.w.l.G s) := by
     refine WP.seq (WP.mono (idxLoad_wp P) fun u ⟨hu, e5⟩ => ?_)
-    refine byIdx_ok (I := idx v) (idx_lt hS) (F := fun u => Sim s u ∧ u.gpr .t5 = BitVec.ofNat 64 (idx v))
+    refine byFam_ok (I := idx v) (idx_lt hS) (F := fun u => Sim s u ∧ u.gpr .t5 = BitVec.ofNat 64 (idx v))
       (fun _ h => h.2) (fun t t' ⟨h, e⟩ o y => ⟨h.trans ⟨o.mono fun r hr => by
           revert r; decide, y⟩, by rw [o.get .t5, e]⟩)
-      (fun u ⟨hu, _⟩ => ?_) hS.1 (fun x hx => (idx_certs x hx).1) u ⟨hu, by rw [e5, hiH]⟩
+      (fun u ⟨hu, _⟩ => ?_) u ⟨hu, by rw [e5, hiH]⟩
     rw [shape_code hS]
     exact WP.mono (code_ok (hu.preP P) v.w.l.ok v.w.l.fits (hu.tabM T) v.w.l.hash v.w.l.len v.w.l.valid w.w.l.ok
       w.w.l.fits (hu.tabS TG) w.w.l.hash w.w.l.len w.w.l.valid) fun s' q => hu.post q
@@ -662,11 +684,11 @@ theorem code_constantTime {vs : List MVar} {gs : List MVar} (hok : OK vs gs) :
           rw [k₁.1.sp, k₂.1.sp]; exact x₁.2.1.1.1.sp.trans x₂.2.1.1.1.sp.symm, fun r hr => by
           rw [List.mem_singleton.mp hr, f₁, f₂]⟩))
     -- The code for the index's shape.
-    refine byIdx_ct (I := idx v) (idx_lt hS) (fun a u h => let ⟨_, _, _, e⟩ := h; e)
+    refine byFam_ct (I := idx v) (idx_lt hS) (fun a u h => let ⟨_, _, _, e⟩ := h; e)
       (fun a u₁ u₂ ⟨s₁, x₁, k₁, _⟩ ⟨s₂, x₂, k₂, _⟩ => by
         rw [k₁.1.sp, k₂.1.sp]; exact x₁.2.1.1.1.sp.trans x₂.2.1.1.1.sp.symm)
       (fun a u u' ⟨s, x, k, e⟩ o y => ⟨s, x, k.trans ⟨o.mono fun r hr => by
-          revert r; decide, y⟩, by rw [o.get .t5, e]⟩) ?_ hS.1 idx_certs
+          revert r; decide, y⟩, by rw [o.get .t5, e]⟩) ?_
     rw [shape_code hS]
     refine (code_ct (W := W) v.w.l.ct v.w.l.fits v.w.l.len w.w.l.ok w.w.l.ct w.w.l.fits w.w.l.hash w.w.l.len w.w.l.valid
       v.w.l.hash v.w.l.valid).mono (fun u₁ u₂ ⟨a, ⟨s₁, x₁, k₁, _⟩, ⟨s₂, x₂, k₂, _⟩⟩ => ⟨a, ?_, ?_⟩)

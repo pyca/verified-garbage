@@ -54,9 +54,9 @@ variable {D lN dN : Nat} {c : Byte} {s : State} (L : Lay D s lN dN c)
 include L
 
 /-- A pass, by bit 0 of `x` (`s8`) and `d` bytes (`s9`). -/
-theorem shiftPass_ok {H : Impl.Hmac.Stream.RISCV64.Hash} (hD : H.D = D) {t : State} (h : Base Sp (vP D) s t)
+theorem shiftPass_ok {t : State} (h : Base Sp (vP D) s t)
     {x d : Nat} (h8 : t.gpr .s8 = BitVec.ofNat 64 x) (h9 : t.gpr .s9 = BitVec.ofNat 64 d) (hd : d ≤ 512) :
-    WP isa (shiftPass H) t fun t' => Base Sp (vP D) s t' ∧ Kept [.a1, .a2, .a3, .a4, .a5, .t1, .t2] t t' ∧
+    WP isa shiftPass t fun t' => Base Sp (vP D) s t' ∧ Kept [.a1, .a2, .a3, .a4, .a5, .t1, .t2] t t' ∧
       ∀ o < oRsa, view t'.mem (Sp s) o = passV (view t.mem (Sp s)) (oY + 8 + D) dN (x % 2 = 1) d o := by
   have F := L.F
   have hk := L.hk; have hk2 := L.k2; have hD64 := L.D64; have hd1 := L.d1
@@ -65,13 +65,14 @@ theorem shiftPass_ok {H : Impl.Hmac.Stream.RISCV64.Hash} (hD : H.D = D) {t : Sta
   let b := oY + 8 + D
   let V := view t.mem (Sp s)
   let bit : Bool := x % 2 = 1
-  refine WP.seq (wp_yBase h.s0 fun t₀ o₀ e₀ => wp_addi (imm := 8 + H.D) (h := by rw [hD]; omega_using [hD64]) fun t₁ o₁ e₁ =>
+  refine WP.seq ((show WP isa (.block (yBase .a1 ++ (dLen .a5 ++ _))) _ _ from
+    wp_yBase h.s0 fun t₀ o₀ e₀ => wp_dLen8 h o₀.keep fun t₁ o₁ _ e₁ =>
     wp_add fun t₂ o₂ e₂ => wp_li (imm := 1) (by decide) fun t₃ o₃ e₃ => wp_and fun t₄ o₄ e₄ =>
-    wp_li (imm := 0) (by decide) fun t₅ o₅ e₅ => wp_sub fun t₆ o₆ e₆ => wp_mov fun t₇ o₇ e₇ => wp_nil ?_)
+    wp_li (imm := 0) (by decide) fun t₅ o₅ e₅ => wp_sub fun t₆ o₆ e₆ => wp_mov fun t₇ o₇ e₇ => wp_nil ?_))
   have k₇ : Only [.a1, .a2, .a3, .a4, .a5] t t₇ :=
     (o₀.trans (o₁.trans (o₂.trans (o₃.trans (o₄.trans (o₅.trans (o₆.trans o₇))))))).mono
   have a4 : t₁.gpr .a1 = off (Sp s) b := by
-    rw [e₁, e₀, hD]; exact (off_off _ _ _).trans (congrArg _ (Nat.add_assoc _ _ _).symm)
+    rw [e₁, e₀]; exact (off_off _ _ _).trans (congrArg _ (Nat.add_assoc _ _ _).symm)
   have g6 : t₇.gpr .a3 = if bit then BitVec.allOnes 64 else 0#64 := by
     rw [o₇.get .a3, e₆, e₅, o₅.get .a3, e₄, e₃, o₃.get .s8, o₂.get .s8, o₁.get .s8, o₀.get .s8, h8, mask_odd]
     simp only [bit, decide_eq_true_eq]
@@ -131,9 +132,9 @@ theorem shiftPass_ok {H : Impl.Hmac.Stream.RISCV64.Hash} (hD : H.D = D) {t : Sta
   · rw [f₉, p₈.get .a5, p₇.get .a5, m₆.gpr, k₅.get .a5]
 
 /-- The shift: `DB`'s place in `M'` by `pos + 1`, from `pos` in `s8`. -/
-theorem shift_ok {H : Impl.Hmac.Stream.RISCV64.Hash} (hD : H.D = D) {t : State} (h : Base Sp (vP D) s t)
+theorem shift_ok {t : State} (h : Base Sp (vP D) s t)
     {pos : Nat} (h8 : t.gpr .s8 = BitVec.ofNat 64 pos) (hp : pos < dN) :
-    WP isa (shift H) t fun t' => Base Sp (vP D) s t' ∧
+    WP isa shift t fun t' => Base Sp (vP D) s t' ∧
       Kept [.a1, .a2, .a3, .a4, .a5, .t1, .t2, .s5, .s8, .s9] t t' ∧
       ∀ o < oRsa, view t'.mem (Sp s) o = shV (view t.mem (Sp s)) (oY + 8 + D) dN (pos + 1) 10 o := by
   have hk := L.hk; have hk2 := L.k2
@@ -152,7 +153,7 @@ theorem shift_ok {H : Impl.Hmac.Stream.RISCV64.Hash} (hD : H.D = D) {t : State} 
   have hp9 : 2 ^ j ≤ 512 := by
     have : 2 ^ j ≤ 2 ^ 9 := Nat.pow_le_pow_right (by decide) (by omega_using [hj])
     exact this
-  refine WP.seq (WP.mono (shiftPass_ok L hD bu u8 u9 hp9) fun u₁ ⟨b₁, k₁, v₁⟩ => ?_)
+  refine WP.seq (WP.mono (shiftPass_ok L bu u8 u9 hp9) fun u₁ ⟨b₁, k₁, v₁⟩ => ?_)
   refine wp_srl fun u₂ p₂ f₂ => wp_add fun u₃ p₃ f₃ => wp_subi (imm := 1) fun u₄ p₄ f₄ => wp_nil ?_
   have k₄ : Only [.s8, .s9, .s5] u₁ u₄ := (p₂.trans (p₃.trans p₄)).mono
   refine ⟨⟨b₁.only L.F k₄, (ku.trans (k₁.trans k₄.keep)).mono, ?_, ?_, fun o ho => ?_⟩, ?_⟩

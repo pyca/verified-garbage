@@ -56,16 +56,16 @@ section
 variable {D lN dN : Nat} {c : Byte} {s : State} (L : Lay D s lN dN c)
 include L
 
-theorem cmpH_ok {H : Impl.Hmac.Stream.RISCV64.Hash} (hD : H.D = D) {o : Nat} (ho : o + D ≤ oRsa) (ho2 : o < 2048) {t : State}
+theorem cmpH_ok {o : Nat} (ho : o + D ≤ oRsa) (ho2 : o < 2048) {t : State}
     (h : Base Sp (vP D) s t) (ha : (t.gpr .s10).toNat < 2 ^ 63) :
-    WP isa (cmpH H o) t fun t' => Base Sp (vP D) s t' ∧ t'.mem = t.mem ∧
+    WP isa (cmpH o) t fun t' => Base Sp (vP D) s t' ∧ t'.mem = t.mem ∧
       t'.gpr .a0 = if t.gpr .s10 = 0#64 ∧
         ∀ i < D, view t.mem (Sp s) (lN + dN + i) = view t.mem (Sp s) (o + i) then 1#64 else 0#64 := by
   have F := L.F
   have hk := L.hk; have hk2 := L.k2; have hD0 := L.D0; have hD64 := L.D64
   have hR : oRsa = 8192 := rfl
   refine WP.seq (wp_add fun t₁ o₁ e₁ => wp_add fun t₂ o₂ e₂ => wp_addi (h := ho2)
-    fun t₃ o₃ e₃ => wp_li (imm := H.D) (by rw [hD]; omega_arith) fun t₄ o₄ e₄ => wp_nil ?_)
+    fun t₃ o₃ e₃ => wp_dLen h (o₁.trans (o₂.trans o₃)).keep (is := []) fun t₄ o₄ e₄ => wp_nil ?_)
   have k₄ : Only [.a1, .a2, .a3] t t₄ := (o₁.trans (o₂.trans (o₃.trans o₄))).mono
   have g4 : t₄.gpr .a1 = off (Sp s) (lN + dN) := by
     rw [o₄.get .a1, o₃.get .a1, e₂, e₁, o₁.get .s4, h.s0, h.plo, L.hlo, h.pdb, L.hdb]; exact off_off _ _ _
@@ -77,7 +77,7 @@ theorem cmpH_ok {H : Impl.Hmac.Stream.RISCV64.Hash} (hD : H.D = D) {o : Nat} (ho
       (u.gpr .s10 = 0#64 ↔ t.gpr .s10 = 0#64 ∧ Eq' i)) ?_
     ⟨Only.refl _ _, by rw [g4]; rfl, by rw [g5]; rfl, by rw [k₄.get .s10]; exact ha,
       by rw [k₄.get .s10]; exact ⟨fun e => ⟨e, fun j hj => absurd hj (Nat.not_lt_zero _)⟩, fun e => e.1⟩⟩
-    (by rw [e₄, hD])) fun u ⟨ou, _, _, hu, hz⟩ => ?_)
+    e₄) fun u ⟨ou, _, _, hu, hz⟩ => ?_)
   · intro i hi u ⟨ou, u4, u5, ul, uz⟩ _
     simp only [List.cons_append, List.nil_append]
     refine wp_lbu (a := off (Sp s) (lN + dN + i)) (by rw [u4, BitVec.add_zero])
@@ -180,10 +180,10 @@ theorem copyN_ok {t : State} (h : Base Sp (vP D) s t) {a b n : Nat} (hn : 0 < n)
     ⟨b', (k₃.keep.trans k').mono, fun o ho => by rw [v' o ho, k₃.mem]⟩
 
 /-- `select`: the digest at `oDig` to `oSel` if `L = sl`. -/
-theorem select_ok {H : Impl.Hmac.Stream.RISCV64.Hash} (hD : H.D = D) {t : State} (h : Base Sp (vP D) s t)
+theorem select_ok {t : State} (h : Base Sp (vP D) s t)
     {Ln sl : Nat} (h26 : t.gpr .s8 = BitVec.ofNat 64 Ln) (h25 : t.gpr .s11 = BitVec.ofNat 64 sl)
     (hL : Ln < 2 ^ 63) (hs : sl < 2 ^ 63) :
-    WP isa (select H) t fun t' => Base Sp (vP D) s t' ∧ Kept [.t1, .t2, .t3, .t4, .a1, .a2, .a3] t t' ∧
+    WP isa select t fun t' => Base Sp (vP D) s t' ∧ Kept [.t1, .t2, .t3, .t4, .a1, .a2, .a3] t t' ∧
       ∀ o < oRsa, view t'.mem (Sp s) o = if oSel ≤ o ∧ o < oSel + D ∧ Ln = sl then
         view t.mem (Sp s) (oDig + (o - oSel)) else view t.mem (Sp s) o := by
   have F := L.F
@@ -196,7 +196,7 @@ theorem select_ok {H : Impl.Hmac.Stream.RISCV64.Hash} (hD : H.D = D) {t : State}
   refine WP.seq (wp_xor fun t₁ o₁ e₁ => wp_subi (imm := 1) fun t₂ o₂ e₂ => wp_srl fun t₃ o₃ e₃ =>
     wp_li (imm := 0) (by decide) fun t₄ o₄ e₄ => wp_sub fun t₅ o₅ e₅ =>
     wp_addi (imm := oDig) (h := by decide) fun t₆ o₆ e₆ =>
-    wp_addi (imm := oSel) (h := by decide) fun t₇ o₇ e₇ => wp_li (imm := H.D) (by rw [hD]; omega_using [hD64]) fun t₈ o₈ e₈ =>
+    wp_addi (imm := oSel) (h := by decide) fun t₇ o₇ e₇ => wp_dLen h (o₁.trans (o₂.trans (o₃.trans (o₄.trans (o₅.trans (o₆.trans o₇)))))).keep (is := []) fun t₈ o₈ e₈ =>
     wp_nil ?_)
   have k₈ : Only [.t3, .t4, .a1, .a2, .a3] t t₈ :=
     (o₁.trans (o₂.trans (o₃.trans (o₄.trans (o₅.trans (o₆.trans (o₇.trans o₈))))))).mono
@@ -210,7 +210,7 @@ theorem select_ok {H : Impl.Hmac.Stream.RISCV64.Hash} (hD : H.D = D) {t : State}
     ⟨h.only F k₈, Kept.refl _ _, by rw [o₈.get .a1, o₇.get .a1, e₆, o₅.get .s0, o₄.get .s0, o₃.get .s0,
       o₂.get .s0, o₁.get .s0, h.s0]; rfl, by rw [o₈.get .a2, e₇, o₆.get .s0, o₅.get .s0, o₄.get .s0,
       o₃.get .s0, o₂.get .s0, o₁.get .s0, h.s0]; rfl, fun o _ => by rw [ifn (by omega_using []), k₈.mem]⟩
-    (by rw [e₈, hD])) fun u ⟨bu, ku, _, _, vu⟩ => ⟨bu, (k₈.keep.trans ku).mono, fun o ho => ?_⟩
+    e₈) fun u ⟨bu, ku, _, _, vu⟩ => ⟨bu, (k₈.keep.trans ku).mono, fun o ho => ?_⟩
   · intro i hi u ⟨bu, ku, u4, u5, vu⟩ _
     simp only [List.cons_append, List.nil_append]
     refine wp_lbu (a := off (Sp s) (oDig + i)) (by rw [u4, BitVec.add_zero])

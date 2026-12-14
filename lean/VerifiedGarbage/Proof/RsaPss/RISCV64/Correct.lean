@@ -431,7 +431,7 @@ theorem arg_dis {j : Nat} (hj : j < 8) : ∀ r ∈ [kR s, scR s], Region.Disjoin
   · exact (P.sa.sub_right hs).symm
 
 /-- So are the first five words of the table `hash`… -/
-theorem tabH_dis : ∀ k < 5, ∀ r ∈ [kR s, scR s],
+theorem tabH_dis : ∀ k < 7, ∀ r ∈ [kR s, scR s],
     Region.Disjoint ⟨stackArg s 6 + BitVec.ofNat 64 (8 * k), 8⟩ r := by
   intro k hk r hr
   have hs := tabSub (p := stackArg s 6) (n := 11) (k := k) (by omega_using [hk])
@@ -531,34 +531,55 @@ theorem lo_N (h0 : s.mem (s.gpr .a0) ≠ 0) : s.gpr .a1 - lo s = BitVec.ofNat 64
     Offset.ofNat_sub_ofNat (by omega_using [hk1, ek, hl1])]
 
 /-- `chkEm`: whether `emLen < hLen + 2`. -/
-theorem chkEm_ok {H : Hash} (hHl : Hs.len = H.D) (hD64 : Hs.len ≤ 64) {t : State} (E : Entered Hs.len s t)
+theorem chkEm_ok (hD64 : Hs.len ≤ 64) {t : State} (E : Entered Hs.len s t)
     (h0 : s.mem (s.gpr .a0) ≠ 0) :
-    WP isa (.block (chkEm H)) t fun t' => Entered Hs.len s t' ∧
+    WP isa (.block chkEm) t fun t' => Entered Hs.len s t' ∧
       (t'.gpr .a0 != 0) = decide (kk s - loN s < Hs.len + 2) := by
   have hk2 : kk s ≤ 1024 := P.k2
-  refine wp_sub fun t₁ o₁ e₁ => wp_subi (imm := H.D + 2) (h := by omega) fun t₂ o₂ e₂ =>
-    wp_srl fun t₃ o₃ e₃ => wp_nil ?_
-  have k₃ : Only [.a0] t t₃ := (o₁.trans (o₂.trans o₃)).mono
+  refine wp_subi (imm := 1) fun t₂ o₂ e₂ => wp_srl fun t₃ o₃ e₃ => wp_nil ?_
+  have k₃ : Only [.a0] t t₃ := (o₂.trans o₃).mono
   refine ⟨E.only P k₃, ?_⟩
-  rw [e₃, e₂, e₁, E.base.pk, E.base.plo, lo_N P h0, ← hHl]
+  rw [e₃, e₂, E.base.pdb, dbLen, BitVec.sub_sub, ← BitVec.ofNat_add, show Hs.len + 1 + 1 = Hs.len + 2 from rfl,
+    lo_N P h0]
   exact ne_zero_ltBit (by omega_using [hk2]) (by omega_using [hD64])
 
 /-- `chkSalt`: whether the salt length expected is more than `emLen - hLen - 2`. -/
-theorem chkSalt_ok {H : Hash} (hHl : Hs.len = H.D) (hD64 : Hs.len ≤ 64) {t : State} (E : Entered Hs.len s t)
+theorem chkSalt_ok {t : State} (E : Entered Hs.len s t)
     (h0 : s.mem (s.gpr .a0) ≠ 0) (hem : Hs.len + 2 ≤ kk s - loN s)
     (h1 : t.gpr .a1 = if anyL s = 0 then stackArg s 0 else 0) :
-    WP isa (.block (chkSalt H)) t fun t' => Entered Hs.len s t' ∧
+    WP isa (.block chkSalt) t fun t' => Entered Hs.len s t' ∧
       (t'.gpr .a0 != 0) = decide (kk s - loN s - (Hs.len + 2) < (if anyL s = 0 then stackArg s 0 else 0).toNat) := by
   have hk2 : kk s ≤ 1024 := P.k2
-  refine wp_sub fun t₅ o₅ e₅ => wp_subi (imm := H.D + 2) (h := by omega) fun t₆ o₆ e₆ => wp_sub fun t₇ o₇ e₇ =>
+  refine wp_subi (imm := 1) fun t₆ o₆ e₆ => wp_sub fun t₇ o₇ e₇ =>
     wp_srl fun t₈ o₈ e₈ => wp_srl fun t₉ o₉ e₉ => wp_or fun t₁₀ o₁₀ e₁₀ => wp_nil ?_
-  have k₁₀ : Only [.a0, .a2] t t₁₀ := (o₅.trans (o₆.trans (o₇.trans (o₈.trans (o₉.trans o₁₀))))).mono
+  have k₁₀ : Only [.a0, .a2] t t₁₀ := (o₆.trans (o₇.trans (o₈.trans (o₉.trans o₁₀)))).mono
   refine ⟨E.only P k₁₀, ?_⟩
-  rw [e₁₀, o₉.get .a0, e₉, e₈, o₈.get .a1, e₇, o₇.get .a1, e₆, o₆.get .a1, e₅, o₅.get .a1, E.base.pk, E.base.plo,
-    lo_N P h0, h1, ← hHl, Offset.ofNat_sub_ofNat hem, BitVec.or_comm]
+  rw [e₁₀, o₉.get .a0, e₉, e₈, o₈.get .a1, e₇, o₇.get .a1, e₆, o₆.get .a1, E.base.pdb, dbLen,
+    BitVec.sub_sub (s.gpr .a1 - lo s) (BitVec.ofNat 64 (Hs.len + 1)) (BitVec.ofNat 64 1), ← BitVec.ofNat_add, show Hs.len + 1 + 1 = Hs.len + 2 from rfl, lo_N P h0, h1, Offset.ofNat_sub_ofNat hem,
+    BitVec.or_comm]
   have := msgBit (x := kk s - loN s - (Hs.len + 2)) (y := (if anyL s = 0 then stackArg s 0 else 0).toNat)
     (by omega_using [hk2]) (BitVec.isLt _)
   rwa [ofNat_toNat] at this
+
+omit P in
+/-- `hlen`: `dbLen`, from `k - lo - 1` and the table's word 6. -/
+theorem hlen_ok {H : Hash} {hH : HashOK H} {M : MdL H hH} {dg : String} {f : MdFns} {p : Addr}
+    (T : TabM M dg f 6 Sp s p) (hHl : Hs.len = H.D) {t : State} (E : Entered0 s t) :
+    WP isa (.block hlen) t (Entered Hs.len s) := by
+  refine wp_twordM T E.base (k := 6) (by decide) (d := .a0) fun t₁ o₁ e₁ => wp_sub fun w o e => wp_nil ?_
+  obtain k : Only [.a0, .s4] t w := (o₁.trans o).mono
+  refine ⟨⟨E.base.sv.keep k.keep (R := []) (by rw [k.mem]; exact Frame.refl _ _) (by simp), by rw [k.rd, E.base.rd],
+    by rw [k.get .s0, E.base.s0], fun r hr => ?_, by rw [k.mem]; exact E.base.mem⟩,
+    E.xs.of fun r hr => k.gpr r (by revert r; decide), by rw [k.get .s8, E.s8], by rw [k.get .s9, E.s9],
+    by rw [k.get .s10, E.s10], by rw [k.get .t1, E.t1]⟩
+  simp only [Proof.RsaOaep.RISCV64.fx, List.mem_cons, List.not_mem_nil, or_false] at hr
+  rcases hr with rfl | rfl | rfl | rfl <;> simp only [vP]
+  · rw [k.get .s1, E.base.vs .s1 (by decide)]; rfl
+  · rw [k.get .s2, E.base.vs .s2 (by decide)]; rfl
+  · rw [k.get .s3, E.base.vs .s3 (by decide)]; rfl
+  · rw [e, o₁.get .s4, E.base.vs .s4 (by decide), e₁, T.len, ← hHl]
+    show s.gpr .a1 - lo s - BitVec.ofNat 64 1 - BitVec.ofNat 64 Hs.len = dbLen Hs.len s
+    rw [dbLen, BitVec.sub_sub, BitVec.add_comm, ← BitVec.ofNat_add]
 
 section
 variable {H : Hash} (hH : HashOK H) (hF : H.F ≤ 208) {M : MdL H hH} {dg : String} {f : MdFns} {p : Addr}
@@ -602,14 +623,14 @@ theorem checks_done {t : State} (E : Entered Hs.len s t) (sy : t.syms = s.syms) 
     (fun hz => ?_)
   have h0 := n0_ne E hz
   -- `emLen < hLen + 2`.
-  refine WP.seq (WP.mono_syms (chkEm_ok P hHl hD64 E h0) fun t₃ ⟨E₃, r3⟩ y₃ => ?_)
+  refine WP.seq (WP.mono_syms (chkEm_ok P hD64 E h0) fun t₃ ⟨E₃, r3⟩ y₃ => ?_)
   refine WP.ite _ (eval_nonzero _ _) (fun hc => fail_ok P E₃.base (short_false Hs Gs (by omega_using [hk1]) h0 ?_))
     (fun hc => ?_)
   · rw [r3] at hc; simp at hc; omega_using [hc]
   have hem : Hs.len + 2 ≤ kk s - loN s := by rw [r3] at hc; simp at hc; omega_using [hc]
   -- The salt length expected.
   refine WP.seq (WP.mono_syms (expLen_ok E₃.xs) fun t₄ ⟨o₄, e₄⟩ y₄ => ?_)
-  refine WP.seq (WP.mono_syms (chkSalt_ok P hHl hD64 (E₃.only P o₄) h0 hem e₄) fun t₁₀ ⟨E₁₀, r3'⟩ y₁₀ => ?_)
+  refine WP.seq (WP.mono_syms (chkSalt_ok P (E₃.only P o₄) h0 hem e₄) fun t₁₀ ⟨E₁₀, r3'⟩ y₁₀ => ?_)
   refine WP.ite _ (eval_nonzero _ _) (fun hc => fail_ok P E₁₀.base (short_false Hs Gs (by omega_using [hk1]) h0 ?_))
     (fun hc => ?_)
   · rw [r3'] at hc
@@ -625,10 +646,11 @@ theorem checks_done {t : State} (E : Entered Hs.len s t) (sy : t.syms = s.syms) 
 /-- The code for the hash function `H`, in its frame. -/
 theorem code_ok : WP isa (verifyFor H M.be f g) s (Post Hs Gs s) := by
   refine WP.allocLe (by decide) (by have := P.sp1; unfold frameBytes; unfold stackBytes at this; omega_using [this]) ?_
-  refine WP.seq (WP.mono_syms (entry_ok P hHl.symm (hHl ▸ hH.hD64)) fun t E y => WP.seq (WP.mono
-    (checks_done P hH hF T hHh hHl hHv hG hGF TG hGh hGl hGv E (y.trans rfl)) fun t' ⟨sv, res⟩ =>
+  refine WP.seq (WP.mono_syms (entry_ok P) fun t₀ E₀ y₀ => WP.seq (WP.mono_syms (hlen_ok T hHl E₀) fun t E y =>
+    WP.seq (WP.mono (checks_done P hH hF T hHh hHl hHv hG hGF TG hGh hGl hGv E (y.trans (y₀.trans rfl)))
+      fun t' ⟨sv, res⟩ =>
       WP.mono (restore_ok sv (fb_al8 P)) fun w ⟨habi, h3, _⟩ _ _ _ =>
-        ⟨⟨habi.1, habi.2.1, habi.2.2⟩, fun hc => ?_⟩))
+        ⟨⟨habi.1, habi.2.1, habi.2.2⟩, fun hc => ?_⟩)))
   show w.gpr .a0 = _
   rw [h3]
   exact res hc

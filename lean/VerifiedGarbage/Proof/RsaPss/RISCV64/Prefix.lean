@@ -54,13 +54,13 @@ variable {D lN dN : Nat} {c : Byte} {s : State} (L : Lay D s lN dN c)
 include L
 
 /-- `mPrefix nset`: `n` zeros at `oY`, and the digest after 8 of them. -/
-theorem prefix_ok {H : Impl.Hmac.Stream.RISCV64.Hash} (hD : H.D = D) {nset : List Instr} {n : Nat} (hn : 8 ≤ n)
+theorem prefix_ok {nset : List Instr} {n : Nat} (hn : 8 ≤ n)
     (hn' : n ≤ 2048)
     (hns : ∀ {u : State} {is : List Instr} {Q : State → Prop},
       (∀ u', Only [.t5] u u' → u'.gpr .t5 = BitVec.ofNat 64 n → WP isa (.block is) u' Q) →
       WP isa (.block (nset ++ is)) u Q)
     {t : State} (h : Base Sp (vP D) s t) :
-    WP isa (mPrefix H nset) t fun t' => Base Sp (vP D) s t' ∧ Kept mpR t t' ∧
+    WP isa (mPrefix nset) t fun t' => Base Sp (vP D) s t' ∧ Kept mpR t t' ∧
       ∀ o < oRsa, view t'.mem (Sp s) o = if oY + 8 ≤ o ∧ o < oY + 8 + D then (mh D s).getD (o - (oY + 8)) 0
         else if oY ≤ o ∧ o < oY + n then 0 else view t.mem (Sp s) o := by
   have F := L.F
@@ -78,9 +78,10 @@ theorem prefix_ok {H : Impl.Hmac.Stream.RISCV64.Hash} (hD : H.D = D) {nset : Lis
   have K₄ : Kept mpR t t₄ := (k₃.keep.trans hk₄).mono
   have m₄ : t₄.mem = writeBytes t.mem (off (Sp s) oY) (List.replicate n 0) := by rw [hm₄, k₃.mem]
   have b₄ : Base Sp (vP D) s t₄ := h.wb F K₄ (by rw [List.length_replicate]; omega_using [hn', hY, hR]) m₄
-  refine WP.seq (wp_mov fun t₅ o₅ e₅ => ?_)
+  refine WP.seq (?_ : WP isa (.block (Impl.Hmac.Stream.RISCV64.mov .a4 .s2 :: (yBase .a1 ++ (.addi .a1 .a1 (8 : Nat) :: dLen .a5)))) _ _)
+  refine wp_mov fun t₅ o₅ e₅ => ?_
   refine wp_yBase (by rw [o₅.get .s0, b₄.s0]) fun t₆ o₆ e₆ => wp_addi (imm := 8) fun t₇ o₇ e₇ =>
-    wp_li (imm := H.D) (by rw [hD]; omega_using [hD64]) fun t₈ o₈ e₈ => wp_nil ?_
+    wp_dLen b₄ (o₅.trans (o₆.trans o₇)).keep (is := []) fun t₈ o₈ e₈ => wp_nil ?_
   have k₈ : Only [.a4, .a1, .a5] t₄ t₈ := (o₅.trans (o₆.trans (o₇.trans o₈))).mono
   have hdg : ∀ j < D, ∀ i < D, s.gpr .a4 + BitVec.ofNat 64 j ≠ off (Sp s) (oY + 8) + BitVec.ofNat 64 i :=
     fun j hj i hi => ne_of_dis L.dsc (Offset.contains_base _ (by omega_using [hj]) (by have := L.wd; omega_using [hD64, hj]))
@@ -88,7 +89,7 @@ theorem prefix_ok {H : Impl.Hmac.Stream.RISCV64.Hash} (hD : H.D = D) {nset : Lis
           rw [off_off]; exact sc_in (o := oY + 8 + i) (n := 1) (by omega_using [hD64, hY, hR, hi]) _ (Region.contains_self _ _))
   refine WP.mono (copy_ok (q := s.gpr .a4) (p := off (Sp s) (oY + 8)) (n := D) hD0 (by omega_using [hD64])
     (by rw [o₈.get .a1, e₇, e₆]; exact off_off _ _ _) (by rw [o₈.get .a4, o₇.get .a4, o₆.get .a4, e₅, b₄.pdig])
-    (by rw [e₈, hD]) (rd_in (by rw [k₈.rd, b₄.rd]) L.dr (by have := L.wd; omega) (Nat.le_refl _))
+    e₈ (rd_in (by rw [k₈.rd, b₄.rd]) L.dr (by have := L.wd; omega) (Nat.le_refl _))
     (sc_w F (by rw [k₈.wr, b₄.wr]) (d := oY + 8) (by omega_using [hD64, hY, hR])) hdg) fun t' ⟨hk, hm⟩ => ?_
   have K : Kept mpR t₄ t' := (k₈.keep.trans hk).mono
   have hb : Spec.Rsa.bytesAt t₈.mem (s.gpr .a4) D = mh D s := by
@@ -132,9 +133,9 @@ theorem copyIn_ok {t : State} (h : Base Sp (vP D) s t) {a b n : Nat} (hn : 0 < n
   · rw [ifn e, ifn e]
 
 /-- `copySalt`: the last `salt_len` bytes of `DB` after `mHash`. -/
-theorem salt_ok {H : Impl.Hmac.Stream.RISCV64.Hash} (hD : H.D = D) {t : State} (h : Base Sp (vP D) s t)
+theorem salt_ok {t : State} (h : Base Sp (vP D) s t)
     (x : Xs s t) (hsl : (stackArg s 0).toNat + 1 ≤ dN) :
-    WP isa (copySalt H) t fun t' => Base Sp (vP D) s t' ∧ Kept mpR t t' ∧
+    WP isa copySalt t fun t' => Base Sp (vP D) s t' ∧ Kept mpR t t' ∧
       ∀ o < oRsa, view t'.mem (Sp s) o = if oY + 8 + D ≤ o ∧ o < oY + 8 + D + (stackArg s 0).toNat then
         view t.mem (Sp s) (lN + dN - (stackArg s 0).toNat + (o - (oY + 8 + D))) else view t.mem (Sp s) o := by
   have F := L.F
@@ -143,8 +144,9 @@ theorem salt_ok {H : Impl.Hmac.Stream.RISCV64.Hash} (hD : H.D = D) {t : State} (
   have hY : oY = 2048 := rfl
   generalize hS : (stackArg s 0).toNat = sl at hsl
   refine WP.seq (wp_add fun t₁ o₁ e₁ => wp_add fun t₂ o₂ e₂ => wp_sub fun t₃ o₃ e₃ => ?_)
+  show WP isa (.block (yBase .a1 ++ (dLen .a5 ++ _))) _ _
   refine wp_yBase (by rw [o₃.get .s0, o₂.get .s0, o₁.get .s0, h.s0]) fun t₄ o₄ e₄ =>
-    wp_addi (imm := 8 + H.D) (h := by rw [hD]; omega_using [hD64]) fun t₅ o₅ e₅ => wp_mov fun t₆ o₆ e₆ => wp_nil ?_
+    wp_dLen8 h (o₁.trans (o₂.trans (o₃.trans o₄))).keep fun t₅ o₅ _ e₅ => wp_mov fun t₆ o₆ e₆ => wp_nil ?_
   have k₆ : Only [.a4, .a1, .a5] t t₆ := (o₁.trans (o₂.trans (o₃.trans (o₄.trans (o₅.trans o₆))))).mono
   have b₆ := h.only F k₆
   have g5 : t₆.gpr .a5 = BitVec.ofNat 64 sl := by
@@ -154,7 +156,7 @@ theorem salt_ok {H : Impl.Hmac.Stream.RISCV64.Hash} (hD : H.D = D) {t : State} (
       h.s0, h.plo, L.hlo, ← ofNat_toNat (stackArg s 0), hS]
     exact (congrArg (· - BitVec.ofNat 64 sl) (off_off (Sp s) lN dN)).trans (off_sub _ (by omega_using [hsl]) (by omega_using [hk]))
   have g1 : t₆.gpr .a1 = off (Sp s) (oY + 8 + D) := by
-    rw [o₆.get .a1, e₅, e₄, hD]; exact (off_off _ _ _).trans (congrArg _ (Nat.add_assoc _ _ _).symm)
+    rw [o₆.get .a1, e₅, e₄]; exact (off_off _ _ _).trans (congrArg _ (Nat.add_assoc _ _ _).symm)
   refine WP.ite _ (eval_nonzero _ _) (fun hc => ?_) (fun hc => ?_)
   · have hs0 : sl ≠ 0 := by intro h0; rw [g5, ne_zero_iff, h0] at hc; simp at hc
     refine WP.mono (copyIn_ok L b₆ (a := lN + dN - sl) (b := oY + 8 + D) (n := sl) (by omega_using [hs0]) (by omega_using [hk, hk2, hR, hsl])
@@ -168,8 +170,8 @@ theorem salt_ok {H : Impl.Hmac.Stream.RISCV64.Hash} (hD : H.D = D) {t : State} (
     rw [ifn (by omega_using [hs0]), k₆.mem]
 
 /-- `copyDb`: `DB` after `mHash`. -/
-theorem copyDb_ok {H : Impl.Hmac.Stream.RISCV64.Hash} (hD : H.D = D) {t : State} (h : Base Sp (vP D) s t) :
-    WP isa (copyDb H) t fun t' => Base Sp (vP D) s t' ∧ Kept mpR t t' ∧
+theorem copyDb_ok {t : State} (h : Base Sp (vP D) s t) :
+    WP isa copyDb t fun t' => Base Sp (vP D) s t' ∧ Kept mpR t t' ∧
       ∀ o < oRsa, view t'.mem (Sp s) o = if oY + 8 + D ≤ o ∧ o < oY + 8 + D + dN then
         view t.mem (Sp s) (lN + (o - (oY + 8 + D))) else view t.mem (Sp s) o := by
   have F := L.F
@@ -177,12 +179,13 @@ theorem copyDb_ok {H : Impl.Hmac.Stream.RISCV64.Hash} (hD : H.D = D) {t : State}
   have hR : oRsa = 8192 := rfl
   have hY : oY = 2048 := rfl
   refine WP.seq (wp_add fun t₁ o₁ e₁ => ?_)
+  show WP isa (.block (yBase .a1 ++ (dLen .a5 ++ _))) _ _
   refine wp_yBase (by rw [o₁.get .s0, h.s0]) fun t₂ o₂ e₂ =>
-    wp_addi (imm := 8 + H.D) (h := by rw [hD]; omega_using [hD64]) fun t₃ o₃ e₃ => wp_mov fun t₄ o₄ e₄ => wp_nil ?_
+    wp_dLen8 h (o₁.trans o₂).keep fun t₃ o₃ _ e₃ => wp_mov fun t₄ o₄ e₄ => wp_nil ?_
   have k₄ : Only [.a4, .a1, .a5] t t₄ := (o₁.trans (o₂.trans (o₃.trans o₄))).mono
   refine WP.mono (copyIn_ok L (h.only F k₄) (a := lN) (b := oY + 8 + D) (n := dN) (by omega_using [hd1]) (by omega_using [hk, hk2, hR])
     (by omega_using [hk, hk2, hR, hY]) (.inl (by omega_using [hk, hk2, hY])) (by rw [o₄.get .a4, o₃.get .a4, o₂.get .a4, e₁, h.s0, h.plo, L.hlo])
-    (by rw [o₄.get .a1, e₃, e₂, hD]; exact (off_off _ _ _).trans (congrArg _ (Nat.add_assoc _ _ _).symm))
+    (by rw [o₄.get .a1, e₃, e₂]; exact (off_off _ _ _).trans (congrArg _ (Nat.add_assoc _ _ _).symm))
     (by rw [e₄, o₃.get .s4, o₂.get .s4, o₁.get .s4, h.pdb, L.hdb]))
     fun t' ⟨b', hk', v'⟩ => ⟨b', (k₄.keep.trans hk').mono, fun o ho => ?_⟩
   rw [v' o ho, k₄.mem]

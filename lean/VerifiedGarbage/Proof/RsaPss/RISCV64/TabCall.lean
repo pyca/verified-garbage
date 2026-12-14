@@ -60,9 +60,9 @@ structure TabOKM (H : Hash) (cN : String) (cC : Prog isa) (dN : String) (dC : Pr
 
 /-- The table of `MdHash` naming `H` (with `M`'s compression function and
 the digest `dN` of `M`'s) at `p` that is our stack argument `j`, as on entry
-`s`: the argument and the table's first five words readable, aligned, and
+`s`: the argument and the table's first seven words readable, aligned, and
 apart from what we write; the table holding the functions' addresses (an
-indirect call reaching them). -/
+indirect call reaching them) and, in its word 6, `H`'s digest length. -/
 structure TabM {H : Hash} {hH : HashOK H} (M : MdL H hH) (dN : String) (f : MdFns) (j : Nat)
     (S : State → Addr) (s : State) (p : Addr) : Prop where
   jo : frameBytes + 8 * j < 2048
@@ -72,11 +72,12 @@ structure TabM {H : Hash} {hH : HashOK H} (M : MdL H hH) (dN : String) (f : MdFn
   argK : Region.Disjoint ⟨stackArgAddr s j, 8⟩ (kR s)
   argS : Region.Disjoint ⟨stackArgAddr s j, 8⟩ (SC S s)
   pA : p.toNat % 8 = 0
-  pw : p.toNat + 40 ≤ 2 ^ 64
-  tR : ∀ k < 5, InRegions s.rd (p + BitVec.ofNat 64 (8 * k)) 8
-  tK : ∀ k < 5, Region.Disjoint ⟨p + BitVec.ofNat 64 (8 * k), 8⟩ (kR s)
-  tS : ∀ k < 5, Region.Disjoint ⟨p + BitVec.ofNat 64 (8 * k), 8⟩ (SC S s)
+  pw : p.toNat + 56 ≤ 2 ^ 64
+  tR : ∀ k < 7, InRegions s.rd (p + BitVec.ofNat 64 (8 * k)) 8
+  tK : ∀ k < 7, Region.Disjoint ⟨p + BitVec.ofNat 64 (8 * k), 8⟩ (kR s)
+  tS : ∀ k < 7, Region.Disjoint ⟨p + BitVec.ofNat 64 (8 * k), 8⟩ (SC S s)
   mem : TabMemM H M.compN dN s.syms p s.mem
+  len : s.mem.readW (p + BitVec.ofNat 64 (8 * 6)) 64 = BitVec.ofNat 64 H.D
   ok : TabOKM H M.compN M.compC dN (digest M.out) f s.syms
 
 /-- `TabM` of a state with `s`'s stack pointer, regions, statics' addresses
@@ -86,10 +87,10 @@ theorem TabM.transfer {H : Hash} {hH : HashOK H} {M : MdL H hH} {dN : String} {f
     {S S' : State → Addr} {s s' : State} {p : Addr} (T : TabM M dN f j S s p) (hsp : s'.sp = s.sp)
     (hrd : s'.rd = s.rd) (hsy : s'.syms = s.syms) (hS : SC S' s' = SC S s) {rs : List Region}
     (hm : Frame rs s.mem s'.mem) (ha : ∀ r ∈ rs, Region.Disjoint ⟨stackArgAddr s j, 8⟩ r)
-    (ht : ∀ k < 5, ∀ r ∈ rs, Region.Disjoint ⟨p + BitVec.ofNat 64 (8 * k), 8⟩ r) : TabM M dN f j S' s' p := by
+    (ht : ∀ k < 7, ∀ r ∈ rs, Region.Disjoint ⟨p + BitVec.ofNat 64 (8 * k), 8⟩ r) : TabM M dN f j S' s' p := by
   have eA : stackArgAddr s' j = stackArgAddr s j := by simp only [stackArgAddr, hsp]
   have eK : kR s' = kR s := by simp only [kR, hsp]
-  have rd : ∀ k < 5, s'.mem.readW (p + BitVec.ofNat 64 (8 * k)) 64 = s.mem.readW (p + BitVec.ofNat 64 (8 * k)) 64 :=
+  have rd : ∀ k < 7, s'.mem.readW (p + BitVec.ofNat 64 (8 * k)) 64 = s.mem.readW (p + BitVec.ofNat 64 (8 * k)) 64 :=
     fun k hk => hm.readW (w := 64) (Region.contains_self _ _) (ht k hk) (by decide)
   obtain ⟨m0, m1, m2, m3, m4⟩ := T.mem
   have r0 := rd 0 (by decide)
@@ -97,7 +98,7 @@ theorem TabM.transfer {H : Hash} {hH : HashOK H} {M : MdL H hH} {dN : String} {f
   refine ⟨T.jo, ?_, by rw [eA]; exact T.argA, by rw [hrd, eA]; exact T.argR, by rw [eA, eK]; exact T.argK,
     by rw [eA, hS]; exact T.argS, T.pA, T.pw, fun k hk => by rw [hrd]; exact T.tR k hk,
     fun k hk => by rw [eK]; exact T.tK k hk, fun k hk => by rw [hS]; exact T.tS k hk, ⟨?_, ?_, ?_, ?_, ?_⟩,
-    by rw [hsy]; exact T.ok⟩
+    by rw [rd 6 (by decide)]; exact T.len, by rw [hsy]; exact T.ok⟩
   · rw [eA, hm.readW (w := 64) (Region.contains_self _ _) ha (by decide)]; exact T.arg
   · rw [hsy, r0]; exact m0
   · rw [hsy, rd 1 (by decide)]; exact m1
@@ -111,15 +112,19 @@ variable {H : Hash} {hH : HashOK H} {M : MdL H hH} {dN : String} {f : MdFns} {j 
 include T
 
 /-- A word of the table is aligned. -/
-theorem TabM.wA {k : Nat} (hk : k < 5) : (p + BitVec.ofNat 64 (8 * k)).toNat % 8 = 0 := by
+theorem TabM.wA {k : Nat} (hk : k < 7) : (p + BitVec.ofNat 64 (8 * k)).toNat % 8 = 0 := by
   have h₁ := T.pA
   have h₂ := T.pw
   have e : (p + BitVec.ofNat 64 (8 * k)).toNat = p.toNat + 8 * k := by
     rw [BitVec.toNat_add, BitVec.toNat_ofNat]; omega_using [hk, h₂]
   rw [e]; omega_using [h₁]
 
+/-- The table's word 6, `H`'s digest length, through our stack argument. -/
+theorem TabM.lenA : s.mem.readW (stackArg s j + BitVec.ofNat 64 48) 64 = BitVec.ofNat 64 H.D := by
+  rw [stackArg, T.arg]; exact T.len
+
 /-- The table's word `k` into `d`, through our stack argument `j`. -/
-theorem wp_twordM {t : State} (h : Base S vf s t) {k : Nat} (hk : k < 5) {d : Reg} {is : List Instr}
+theorem wp_twordM {t : State} (h : Base S vf s t) {k : Nat} (hk : k < 7) {d : Reg} {is : List Instr}
     {Q : State → Prop}
     (kk : ∀ t', Only [d] t t' → t'.gpr d = s.mem.readW (p + BitVec.ofNat 64 (8 * k)) 64 → WP isa (.block is) t' Q) :
     WP isa (.block (tword d j k ++ is)) t Q := by
@@ -142,7 +147,7 @@ theorem tcallM_ok {t : State} (h : Base S vf s t) (sy : t.syms = s.syms) {k : Na
     (hw : s.mem.readW (p + BitVec.ofNat 64 (8 * k)) 64 = s.syms n) {Q : State → Prop}
     (kk : ∀ t', Only [.t1] t t' → t'.syms = t.syms → WP isa (.call n c) t' Q) : WP isa (tcall j k ts) t Q := by
   show WP isa (.seq (.block (tword .t1 j k ++ [])) (Code.icalls (.jalr .t1) ts)) t Q
-  refine WP.seq (WP.of_syms (wp_twordM T h hk fun t' o e => wp_nil fun sy' => ?_))
+  refine WP.seq (WP.of_syms (wp_twordM T h (by omega_using [hk]) fun t' o e => wp_nil fun sy' => ?_))
   refine WP.icalls_of_call (a := t'.gpr .t1) rfl ?_ (kk t' o sy')
   show ts.find? (fun q => t'.syms q.1 == t'.gpr .t1) = _
   rw [e, hw, sy', sy]; exact hf

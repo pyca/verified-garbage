@@ -117,15 +117,13 @@ theorem reload_ok {t : State} (h : Base Sp (vP D) s t) (h5 : t.mem.readW (off (S
     by rw [ew, o₂.mem, o₁.mem, h7]⟩, k⟩
 
 /-- MGF1's arguments for unmasking `DB`: `H` after it as the seed. -/
-theorem dbArgs_ok {H : Hash} (hD : H.D = D) {t : State} (h : Base Sp (vP D) s t) :
-    WP isa (.block (dbArgs H)) t fun t' => Base Sp (vP D) s t' ∧ Only [.s8, .s9, .s6, .s7] t t' ∧
+theorem dbArgs_ok {t : State} (h : Base Sp (vP D) s t) :
+    WP isa (.block dbArgs) t fun t' => Base Sp (vP D) s t' ∧ Only [.s8, .s9, .s6, .s7] t t' ∧
       t'.gpr .s6 = off (Sp s) (lN + dN) ∧ t'.gpr .s7 = BitVec.ofNat 64 D ∧ t'.gpr .s8 = off (Sp s) lN ∧
       t'.gpr .s9 = BitVec.ofNat 64 dN := by
   have F := L.F
-  have hD64 := L.D64
-  subst hD
   refine wp_add fun t₁ o₁ e₁ => wp_mov fun t₂ o₂ e₂ => wp_add fun t₃ o₃ e₃ =>
-    wp_li (imm := H.D) (by omega_using [hD64]) fun t₄ o₄ e₄ => wp_nil ?_
+    wp_dLen h (o₁.trans (o₂.trans o₃)).keep (is := []) fun t₄ o₄ e₄ => wp_nil ?_
   have k₄ : Only [.s8, .s9, .s6, .s7] t t₄ := (o₁.trans (o₂.trans (o₃.trans o₄))).mono
   have a8 : t₁.gpr .s8 = off (Sp s) lN := by rw [e₁, h.s0, h.plo, L.hlo]
   exact ⟨h.only F k₄, k₄,
@@ -159,21 +157,20 @@ theorem clearTop_ok {t : State} (h : Base Sp (vP D) s t) (x : Xs s t) :
       (fun r hr => by rw [List.mem_singleton.mp hr]; exact .inl (sc_in (by unfold oRsa; omega_using [hl]))), hK, fun o ho => ?_⟩
   rw [hm, view_w8 _ _ (by unfold oRsa; omega_using [hl]) (by unfold oSt oRsa at *; omega_using [ho])]
 
-theorem unmask_ok {H : Hash} (hD : H.D = D) {G : Hash} (hG : HashOK G) (hGF : G.F ≤ 208) {g : Fns} {p : Addr}
+theorem unmask_ok {G : Hash} (hG : HashOK G) (hGF : G.F ≤ 208) {g : Fns} {p : Addr}
     (T : TabS G g 7 Sp s p) {Gs : Spec.Mgf1.Hash}
     (hGh : ∀ x, Gs.hash x = hG.SH.H.hash x) (hGl : Gs.len = G.D) (hGv : Proof.Mgf1.Valid Gs) {t : State}
     (h : Base Sp (vP D) s t) (hsy : t.syms = s.syms) (x : Xs s t) {rest : Prog isa} {Q : State → Prop}
     (k : ∀ t', Base Sp (vP D) s t' → Xs s t' → t'.syms = s.syms →
       (∀ o < oSt, view t'.mem (Sp s) o = dbV Gs (view t.mem (Sp s)) lN dN D c o) → WP isa rest t' Q) :
-    WP isa (.seq (.block spill) (.seq (.block (dbArgs H)) (.seq (mgfXorT g 7) (.seq (.block reload)
+    WP isa (.seq (.block spill) (.seq (.block dbArgs) (.seq (mgfXorT g 7) (.seq (.block reload)
       (.seq (.block clearTop) rest))))) t Q := by
   have F := L.F
   have hk := L.hk; have hk2 := L.k2; have hd1 := L.d1
   obtain ⟨_, hSt, _, hCt, hRs⟩ := offs
   refine WP.seq (VG.RISCV64.WP.of_syms (WP.mono (spill_ok L h x) fun t₁ ⟨b₁, _, v₁, w5, w6, w7⟩ sy₁ => ?_))
-  refine WP.seq (VG.RISCV64.WP.of_syms (WP.mono (dbArgs_ok L hD b₁) fun t₄ ⟨b₄, k₄, x6, x7, x8, x9⟩ sy₄ => ?_))
-  subst hD
-  refine WP.seq (WP.mono (mgfXorT_ok F hG hGF T hGh hGl hGv (src := lN + dN) (srcLen := H.D) (dst := lN)
+  refine WP.seq (VG.RISCV64.WP.of_syms (WP.mono (dbArgs_ok L b₁) fun t₄ ⟨b₄, k₄, x6, x7, x8, x9⟩ sy₄ => ?_))
+  refine WP.seq (WP.mono (mgfXorT_ok F hG hGF T hGh hGl hGv (src := lN + dN) (srcLen := D) (dst := lN)
     (dstLen := dN) ⟨by omega_using [hk2, hk], by omega_using [hk2, hk], .inr (by omega_using []), by omega_using [hd1]⟩ b₄ (sy₄.trans (sy₁.trans hsy)) x6 x7 x8 x9)
     fun t₅ ⟨⟨b₅, v₅⟩, sy₅⟩ => ?_)
   have V4 : view t₄.mem (Sp s) = view t₁.mem (Sp s) := by rw [k₄.mem]
@@ -192,10 +189,10 @@ theorem unmask_ok {H : Hash} (hD : H.D = D) {G : Hash} (hG : HashOK G) (hGF : G.
   refine WP.seq (VG.RISCV64.WP.of_syms (WP.mono (clearTop_ok L b₆ x₆) fun w ⟨b, kw, v⟩ syw => k w b (x₆.of fun r hr => kw.gpr r
     (by revert r; decide)) (syw.trans (sy₆.trans sy₅)) fun o ho => ?_))
   have V6 : view t₆.mem (Sp s) = view t₅.mem (Sp s) := by rw [k₆.mem]
-  have hs : srcB (view t₁.mem (Sp s)) (lN + dN) H.D = srcB (view t.mem (Sp s)) (lN + dN) H.D :=
+  have hs : srcB (view t₁.mem (Sp s)) (lN + dN) D = srcB (view t.mem (Sp s)) (lN + dN) D :=
     srcB_congr fun i hi => v₁ _ (by omega_using [hk2, hSt, hk, hi])
   have v5' : ∀ o < oSt, view t₅.mem (Sp s) o =
-      mixV (view t.mem (Sp s)) (Spec.Mgf1.mgf1 Gs (srcB (view t.mem (Sp s)) (lN + dN) H.D) dN) lN dN o :=
+      mixV (view t.mem (Sp s)) (Spec.Mgf1.mgf1 Gs (srcB (view t.mem (Sp s)) (lN + dN) D) dN) lN dN o :=
     fun o ho => by rw [v₅ o ⟨by omega_using [hSt, hRs, ho], .inl ho⟩, hs, mixV, mixV, v₁ o ho]
   rw [v o ho, V6, dbV]
   by_cases e : o = lN

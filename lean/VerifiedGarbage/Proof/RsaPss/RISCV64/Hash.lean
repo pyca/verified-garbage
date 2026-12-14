@@ -173,24 +173,41 @@ theorem padB_bounds {B L ℓ : Nat} (hB : 0 < B) :
   rw [Nat.mul_add, Nat.mul_one]
   omega_using [e, hr]
 
+/-- `dl .t1` puts `n` in `t1`, from a state that keeps `Base` and the
+registers of `t` a call preserves. -/
+def DL (dl : Reg → List Instr) (n : Nat) (S : State → Addr) (vf : State → Reg → BitVec 64) (s t : State) : Prop :=
+  ∀ {u : State} {is : List Instr} {Q : State → Prop}, Base S vf s u → (∀ r ∈ preserved, u.gpr r = t.gpr r) →
+    (∀ u', Only [.t1] u u' → u'.gpr .t1 = BitVec.ofNat 64 n → WP isa (.block is) u' Q) →
+    WP isa (.block (dl .t1 ++ is)) u Q
+
+theorem DL.of {dl : Reg → List Instr} {n : Nat} {S : State → Addr} {vf : State → Reg → BitVec 64} {s t t' : State}
+    (h : DL dl n S vf s t) (g : ∀ r ∈ preserved, t'.gpr r = t.gpr r) : DL dl n S vf s t' :=
+  fun hb gu k => h hb (fun r hr => (gu r hr).trans (g r hr)) k
+
 /-- `padLen`: `t2 := ℓ`, `t3 := padB B L ℓ`. -/
-theorem padLen_ok {H : Hash} (hb : H.b = 6 ∨ H.b = 7) (hD : H.D ≤ 64) {sl : Nat} (hsl : 8 + H.D + sl ≤ 2048)
-    {t : State} (h6 : t.gpr .s6 = BitVec.ofNat 64 sl) {is : List Instr} {Q : State → Prop}
-    (k : ∀ t', Only [.t2, .t3] t t' → t'.gpr .t2 = BitVec.ofNat 64 (8 + H.D + sl) →
+theorem padLen_ok {S : State → Addr} {vf : State → Reg → BitVec 64} {s : State} {dl : Reg → List Instr}
+    {H : Hash} (hb : H.b = 6 ∨ H.b = 7) {sl : Nat} (hsl : 8 + H.D + sl ≤ 2048)
+    {t : State} (hdl : DL dl H.D S vf s t) (h : Base S vf s t) (h6 : t.gpr .s6 = BitVec.ofNat 64 sl)
+    {is : List Instr} {Q : State → Prop}
+    (k : ∀ t', Only [.t1, .t2, .t3] t t' → t'.gpr .t2 = BitVec.ofNat 64 (8 + H.D + sl) →
       t'.gpr .t3 = BitVec.ofNat 64 (padB H.B (H.B / 8) (8 + H.D + sl)) → WP isa (.block is) t' Q) :
-    WP isa (.block (padLen H ++ is)) t Q := by
+    WP isa (.block (padLen H dl ++ is)) t Q := by
   have hB : H.B = 2 ^ H.b := rfl
   obtain hB' : H.B = 64 ∨ H.B = 128 := by rcases hb with e | e <;> simp [hB, e]
   obtain hL : H.B / 8 < 2048 := by rcases hB' with e | e <;> rw [e] <;> decide
   obtain hb64 : H.b < 64 := by omega_using [hb]
-  simp only [padLen, List.cons_append, List.nil_append]
-  refine wp_addi (imm := 8 + H.D) (h := by omega_using [hD]) fun t₁ o₁ e₁ => wp_addi (imm := H.B / 8) (h := hL)
+  simp only [padLen, padLenR, List.append_assoc]
+  refine hdl h (fun _ _ => rfl) fun t₀ o₀ e₀ => wp_add fun t₀' o₀' e₀' => wp_addi (imm := 8) fun t₁ o₁ e₁ =>
+    wp_addi (imm := H.B / 8) (h := hL)
     fun t₂ o₂ e₂ => wp_srl (sh := H.b) (h := hb64) fun t₃ o₃ e₃ => wp_addi (imm := 1) fun t₄ o₄ e₄ =>
-    wp_sll (sh := H.b) (h := hb64) fun t₅ o₅ e₅ => k t₅ (o₁.trans (o₂.trans (o₃.trans (o₄.trans o₅)))).mono ?_ ?_
-  · rw [o₅.get .t2, o₄.get .t2, o₃.get .t2, o₂.get .t2, e₁, h6, BitVec.ofNat_add_ofNat]; congr 1; omega_using []
+    wp_sll (sh := H.b) (h := hb64) fun t₅ o₅ e₅ =>
+      k t₅ (o₀.trans (o₀'.trans (o₁.trans (o₂.trans (o₃.trans (o₄.trans o₅)))))).mono ?_ ?_
+  · rw [o₅.get .t2, o₄.get .t2, o₃.get .t2, o₂.get .t2, e₁, e₀', e₀, o₀.get .s6, h6, BitVec.ofNat_add_ofNat,
+      BitVec.ofNat_add_ofNat]; congr 1; omega_using []
   · have hl : 8 + H.D + sl + H.B / 8 < 2 ^ 64 := by rcases hB' with e | e <;> rw [e] <;> omega_using [hsl]
     obtain q : (t₃.gpr .t3).toNat = (8 + H.D + sl + H.B / 8) / H.B := by
-      rw [e₃, e₂, e₁, h6, BitVec.ofNat_add_ofNat, BitVec.ofNat_add_ofNat, BitVec.toNat_ushiftRight,
+      rw [e₃, e₂, e₁, e₀', e₀, o₀.get .s6, h6, BitVec.ofNat_add_ofNat, BitVec.ofNat_add_ofNat, BitVec.ofNat_add_ofNat,
+        BitVec.toNat_ushiftRight,
         BitVec.toNat_ofNat, Nat.mod_eq_of_lt (by omega_using [hsl, hB']), Nat.shiftRight_eq_div_pow, ← hB]
       congr 1; omega_using []
     apply BitVec.eq_of_toNat_eq
@@ -238,9 +255,9 @@ include F
 /-- `padAll`, for `M'`'s `ℓ = 8 + hLen + sl` bytes at `oY` (`sl` in `s6`): its
 blocks' padding after it, and the compression function's arguments; it
 writes only `oY` on. -/
-theorem padAll_ok {sl : Nat} {t : State} (h6 : t.gpr .s6 = BitVec.ofNat 64 sl) (h : Base S vf s t)
-    (hsl : 8 + H.D + sl ≤ 1880) :
-    WP isa (padAll H M.be) t fun t' => Base S vf s t' ∧ (∀ r ∈ preserved, t'.gpr r = t.gpr r) ∧
+theorem padAll_ok {dl : Reg → List Instr} {sl : Nat} {t : State} (h6 : t.gpr .s6 = BitVec.ofNat 64 sl)
+    (h : Base S vf s t) (hdl : DL dl H.D S vf s t) (hsl : 8 + H.D + sl ≤ 1880) :
+    WP isa (padAll H dl M.be) t fun t' => Base S vf s t' ∧ (∀ r ∈ preserved, t'.gpr r = t.gpr r) ∧
       Same (S s) t t' [(oY, 2048)] ∧ t'.gpr .a0 = off (S s) oSt ∧ t'.gpr .a1 = off (S s) oY ∧
       t'.gpr .a2 = BitVec.ofNat 64 ((8 + H.D + sl + M.L) / H.B + 1) ∧ t'.gpr .a3 = off (S s) oCs ∧
       (∀ i < padB H.B M.L (8 + H.D + sl), view t'.mem (S s) (oY + i) =
@@ -266,7 +283,8 @@ theorem padAll_ok {sl : Nat} {t : State} (h6 : t.gpr .s6 = BitVec.ofNat 64 sl) (
   obtain hP' : padB H.B (H.B / 8) (8 + H.D + sl) = P := by rw [← hL, hl, hP]
   let msg := Spec.Sha256.bytesAt t.mem (off (S s) oY) ℓ
   -- The sizes.
-  refine WP.seq (WP.of_syms (padLen_ok hb hD64 (sl := sl) (by omega_using [hl, hsl]) h6 fun t₂ o₂ e₂ e₃ => wp_nil fun _ => ?_))
+  rw [padAll, ← List.append_nil (padLen H dl)]
+  refine WP.seq (WP.of_syms (padLen_ok hb (sl := sl) (by omega_using [hl, hsl]) hdl h h6 fun t₂ o₂ e₂ e₃ => wp_nil fun _ => ?_))
   rw [hl] at e₂
   rw [hP'] at e₃
   obtain b₂ := h.only F o₂
@@ -381,10 +399,10 @@ variable {S : State → Addr} {vf : State → Reg → BitVec 64} {s : State} (F 
 include F hF T
 
 /-- `hashFixed`, for a salt length `sl` in `s6`. -/
-theorem hashFixedG_ok (hal : (S s).toNat % 8 = 0) {D : Nat} (hD : H.D = D) {sl : Nat} {t : State}
-    (h6 : t.gpr .s6 = BitVec.ofNat 64 sl) (h : Base S vf s t) (sy : t.syms = s.syms)
-    (hsl : 8 + D + sl ≤ 1880) :
-    WP isa (hashFixed H M.be f j) t fun t' => (Base S vf s t' ∧ (∀ r ∈ preserved, t'.gpr r = t.gpr r) ∧
+theorem hashFixedG_ok (hal : (S s).toNat % 8 = 0) {D : Nat} (hD : H.D = D) {dl : Reg → List Instr} {sl : Nat}
+    {t : State} (h6 : t.gpr .s6 = BitVec.ofNat 64 sl) (h : Base S vf s t) (hdl : DL dl H.D S vf s t)
+    (sy : t.syms = s.syms) (hsl : 8 + D + sl ≤ 1880) :
+    WP isa (hashFixed H dl M.be f j) t fun t' => (Base S vf s t' ∧ (∀ r ∈ preserved, t'.gpr r = t.gpr r) ∧
       Same (S s) t t' [(oSt, H.S), (oDig, 64), (oCs, 144), (oY, 2048)] ∧
       Spec.Sha256.bytesAt t'.mem (off (S s) oDig) H.D =
         hH.SH.H.hash (Spec.Sha256.bytesAt t.mem (off (S s) oY) (8 + D + sl))) ∧ t'.syms = s.syms := by
@@ -412,7 +430,7 @@ theorem hashFixedG_ok (hal : (S s).toNat % 8 = 0) {D : Nat} (hD : H.D = D) {sl :
   obtain em : Spec.Sha256.bytesAt t₁.mem (off (S s) oY) ℓ = Spec.Sha256.bytesAt t.mem (off (S s) oY) ℓ :=
     bytes_same s₁ (by omega_using [hY, hR, hsl]) fun q hq => by simp at hq; subst hq; simp only; omega_using [Fh, hY, hSt]
   -- The padding.
-  refine WP.seq (WP.mono_syms (padAll_ok F M (sl := sl) (by rw [g₁ _ (by decide), h6]) b₁ (by omega_using [hl, hsl]))
+  refine WP.seq (WP.mono_syms (padAll_ok F M (sl := sl) (by rw [g₁ _ (by decide), h6]) b₁ (hdl.of g₁) (by omega_using [hl, hsl]))
     fun t₂₀ ⟨b₂₀, g₂₀, s₂₀, x0, x1, x2, x3, vY, vS⟩ sy₂₀ => ?_)
   rw [hl] at x2 vY
   rw [hP, em] at vY

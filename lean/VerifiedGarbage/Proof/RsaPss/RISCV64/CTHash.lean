@@ -10,6 +10,7 @@ import VerifiedGarbage.Proof.Framework.Offset
 import VerifiedGarbage.Proof.Framework.AddrArith
 import VerifiedGarbage.Proof.RsaOaep.RISCV64.CTBlocks
 import VerifiedGarbage.Proof.Framework.RISCV64.Syms
+import VerifiedGarbage.Proof.Framework.RelSplit
 public import VerifiedGarbage.Proof.RsaPss.RISCV64.CTTab
 public import VerifiedGarbage.Proof.RsaPss.RISCV64.Hash
 public import VerifiedGarbage.Proof.RsaOaep.RISCV64.CTBase
@@ -167,9 +168,12 @@ theorem hFin_wp {a t : State} (h : BT S vf Pre Pub a t) :
 
 include X A cH hF in
 /-- `H' = Hash(M')` for the salt length `sl a` in `s6`, in both runs. -/
-theorem hashFixedG_ct (hal : ∀ {s}, Pre s → (S s).toNat % 8 = 0) (sl : State → BitVec 64) :
+theorem hashFixedG_ct (hal : ∀ {s}, Pre s → (S s).toNat % 8 = 0) (sl : State → BitVec 64)
+    {dl : Reg → List Instr} (hdl : ∀ {s : State}, Pre s → ∀ t, DL dl H.D S vf s t)
+    (hdlct : ∀ {Φ : State → State → Prop}, (∀ a t, Φ a t → BT S vf Pre Pub a t) →
+      RelCT isa (Two Φ) (.block (dl .t1)) fun _ _ => True) :
     RelCT isa (Two fun a t => BT S vf Pre Pub a t ∧ t.gpr .s6 = sl a ∧ (sl a).toNat + 8 + H.D ≤ 1880)
-      (hashFixed H M.be f j) fun _ _ => True := by
+      (hashFixed H dl M.be f j) fun _ _ => True := by
   have F := hfits hH
   obtain ⟨hE, hSt, hDg, hCt, hR⟩ := offs
   have hD64 := hH.hD64
@@ -193,16 +197,36 @@ theorem hashFixedG_ct (hal : ∀ {s}, Pre s → (S s).toNat % 8 = 0) (sl : State
     rcases hB' with e | e <;> rw [e] at this ⊢ <;> omega_using [hR, hY, hL', h]
   let C := fun (a t : State) => (BT S vf Pre Pub a t ∧ oY + H.B * n a ≤ oRsa) ∧ t.gpr .a0 = off (S a) oSt ∧
     t.gpr .a1 = off (S a) oY ∧ t.gpr .a2 = BitVec.ofNat 64 (n a) ∧ t.gpr .a3 = off (S a) oCs
-  refine two_seq (Ψ := C) (padAll_taint H hH.hb M.be fun a t₁ t₂ h₁ h₂ => ⟨(bt_pins X (an := id)
-      (Φ := K) (fun _ _ h => h.1) a t₁ t₂ h₁ h₂).1, fun r hr => by
+  -- `hLen`, then the lengths: both runs' are the anchor's.
+  let K2 := fun (a t : State) => BT S vf Pre Pub a t ∧ t.gpr .t2 = BitVec.ofNat 64 (8 + H.D + (sl a).toNat) ∧
+    t.gpr .t3 = BitVec.ofNat 64 (padB H.B (H.B / 8) (8 + H.D + (sl a).toNat))
+  have w1 : ∀ a t, K a t → WP isa (.block (dl .t1)) t fun u => BT S vf Pre Pub a u := fun a t h => by
+    obtain ⟨⟨s, P, p, b, sy⟩, -, -⟩ := h
+    refine WP.of_syms ?_
+    rw [← List.append_nil (dl .t1)]
+    exact hdl P t b (fun _ _ => rfl) fun u o _ => wp_nil fun sy' => ⟨s, P, p, b.only (X.fits P) o, sy'.trans sy⟩
+  have w2 : ∀ a t, K a t → WP isa (.block (padLen H dl)) t (K2 a) := fun a t h => by
+    obtain ⟨⟨s, P, p, b, sy⟩, h6, hb⟩ := h
+    refine WP.of_syms ?_
+    rw [← List.append_nil (padLen H dl)]
+    exact padLen_ok hH.hb (sl := (sl a).toNat) (by omega_using [hb]) (hdl P t) b (by rw [h6, ofNat_toNat])
+      fun u o e2 e3 => wp_nil fun sy' => ⟨⟨s, P, p, b.only (X.fits P) o, sy'.trans sy⟩, e2, e3⟩
+  have pct : RelCT isa (Two K) (padAll H dl M.be) fun _ _ => True := by
+    refine RelCT.seq (two_post (Ψ := K2) (RelCT.block_append (RelCT.seq
+      (two_post (Ψ := fun a u => BT S vf Pre Pub a u) (hdlct fun _ _ h => h.1) w1)
+      (padLenR_taint H hH.hb (bt_pins X (an := id) fun _ _ h => h)))) w2) ?_
+    exact padTail_taint H hH.hb M.be fun a t₁ t₂ h₁ h₂ => ⟨(bt_pins X (an := id)
+      (Φ := K2) (fun _ _ h => h.1) a t₁ t₂ h₁ h₂).1, fun r hr => by
       simp only [List.mem_cons, List.not_mem_nil, or_false] at hr
-      rcases hr with rfl | rfl
+      rcases hr with rfl | rfl | rfl
       · rw [bt_s0 X h₁.1, bt_s0 X h₂.1]
-      · rw [h₁.2.1, h₂.2.1]⟩)
-    (fun a t h => ?_) ?_
+      · rw [h₁.2.1, h₂.2.1]
+      · rw [h₁.2.2, h₂.2.2]⟩
+  refine two_seq (Ψ := C) pct (fun a t h => ?_) ?_
   · obtain ⟨⟨s, P, p, b, sy⟩, h6, hb⟩ := h
     have hS := X.S p
-    exact WP.mono_syms (padAll_ok (X.fits P) M (sl := (sl a).toNat) (by rw [h6, ofNat_toNat]) b (by omega_using [hb]))
+    exact WP.mono_syms (padAll_ok (X.fits P) M (sl := (sl a).toNat) (by rw [h6, ofNat_toNat]) b (hdl P t)
+      (by omega_using [hb]))
       fun t' ⟨b', _, _, x0, x1, x2, x3, _⟩ y => ⟨⟨⟨s, P, p, b', y.trans sy⟩, hn a hb⟩, by rw [x0, hS],
         by rw [x1, hS], by rw [x2], by rw [x3, hS]⟩
   -- The compression function.
@@ -339,6 +363,10 @@ theorem BL.dn {a t : State} (h : BL D W a t) :
 
 end
 
+/-- Verification's `hLen`, from what `Base` fixes. -/
+theorem dl_vP {D : Nat} {s : State} (t : State) : DL dLen D Sp (vP D) s t :=
+  fun hb _ k => wp_dLen hb (Kept.refl [] _) k
+
 section
 variable {D : Nat} {W : VT} (cH : HashCT W.hH) (hF : W.H.F ≤ 208) (hD : W.H.D = D)
 
@@ -346,9 +374,11 @@ include cH hF hD in
 /-- `H' = Hash(M')` for a given salt length, in both runs. -/
 theorem hashFixed_ct :
     RelCT isa (Two fun a t => BL D W a t ∧ t.gpr .s6 = stackArg a 0 ∧ (stackArg a 0).toNat + 8 + D ≤ 1880)
-      (hashFixed W.H W.M.be W.f 6) fun _ _ => True := by
+      (hashFixed W.H dLen W.M.be W.f 6) fun _ _ => True := by
   subst hD
-  exact hashFixedG_ct (lOk W.H.D W).s (vTab W.H.D W) cH hF (fun P => P.1.al) (fun a => stackArg a 0)
+  exact hashFixedG_ct (lOk W.H.D W).s (vTab W.H.D W) cH hF (fun P => P.1.al) (fun a => stackArg a 0) (dl := dLen)
+    (fun _ t => dl_vP t)
+    fun h => dLen_taint .t1 rfl (bt_pins (lOk W.H.D W).s (an := id) h)
 
 /-- In the loop over the lengths, for the length `L`: `BL`, the counters and
 some salt length in `s11`. -/
@@ -405,26 +435,29 @@ theorem round_two (n : Nat) :
     fun h => bl_pins (an := Prod.fst) (fun ac u hp => (h ac u hp).1) []
   have pinS : ∀ {Φ : State × Nat → State → Prop}, (∀ ac u, Φ ac u → LoopR W.H.D W ac u) → Pins Φ [.s0] :=
     fun h => bl_pins (an := Prod.fst) (fun ac u hp => (h ac u hp).1) [.s0]
+  have pinF : ∀ {Φ : State × Nat → State → Prop}, (∀ ac u, Φ ac u → LoopR W.H.D W ac u) →
+      Pins Φ [.s0, .s1, .s3, .s4] :=
+    fun h => bl_pins (an := Prod.fst) (fun ac u hp => (h ac u hp).1) [.s0, .s1, .s3, .s4]
   -- The state to `oBk`.
   refine two_seq (Ψ := LoopN W.H.D W n) (copyN_taint oSt oBk W.H.S (pinS fun _ _ h => h.1))
     (fun ac u ⟨h, hn⟩ => WP.mono (copyN_wp h (.inl ⟨rfl, rfl⟩)) fun u' h' => ⟨h', hn⟩) ?_
   -- `finalize` after `8 + hLen + L` bytes.
   let A4 := fun (ac : State × Nat) (u : State) => LoopN W.H.D W n ac u ∧
     u.gpr .a1 = BitVec.ofNat 64 ac.2 + BitVec.ofNat 64 (8 + W.H.D)
-  refine two_seq (Ψ := A4) (lr1_taint W.H (pin0 fun _ _ h => h.1)) (fun ac u h =>
+  refine two_seq (Ψ := A4) (lr1_taint (pin0 fun _ _ h => h.1)) (fun ac u h =>
     WP.mono (h.1.1.lift (Q := fun u' => Only [.a1] u u' ∧ u'.gpr .a1 = u.gpr .s8 + BitVec.ofNat 64 (8 + W.H.D))
-      fun s P g b => wp_addi (imm := 8 + W.H.D) (h := by omega_using [F]) fun u' o e => wp_nil ⟨b.only P.F o, o, e⟩)
+      fun s P g b => wp_dLenR b (Kept.refl [] _) (is := []) fun u' o e => wp_nil ⟨b.only P.F o, o, e⟩)
       fun u' ⟨bl, o, e⟩ => ⟨⟨h.1.keep bl fun r hr => o.gpr r (by revert r; decide), h.2⟩,
         by rw [e, h.1.2.2.1]⟩) ?_
   refine two_seq (Ψ := LoopN W.H.D W n) (hFin_two X A cH hF (an := Prod.fst) (fun ac u h => h.1.1.1)
       (fun ac u₁ u₂ h₁ h₂ => by rw [h₁.2, h₂.2]))
     (fun ac u h => WP.mono (hFin_wp X A hF h.1.1.1) fun u' ⟨b', g'⟩ => ⟨h.1.1.keep b' (pres_three g'), h.1.2⟩) ?_
   -- The selection.
-  refine two_seq (Ψ := LoopN W.H.D W n) (select_taint W.H (pinS fun _ _ h => h.1)) (fun ac u ⟨h, hn⟩ => ?_) ?_
+  refine two_seq (Ψ := LoopN W.H.D W n) (select_taint (pinF fun _ _ h => h.1)) (fun ac u ⟨h, hn⟩ => ?_) ?_
   · have hb := h.1.dn
     obtain ⟨sl, x11, hs⟩ := h.2.1
     exact WP.mono (h.1.lift (Q := fun u' => Kept [.t1, .t2, .t3, .t4, .a1, .a2, .a3] u u') fun s P g b =>
-      WP.mono (select_ok (agree_lay P g) rfl b h.2.2.1 x11 (by have := h.2.2.2.2; omega_using [hb, this]) hs)
+      WP.mono (select_ok (agree_lay P g) b h.2.2.1 x11 (by have := h.2.2.2.2; omega_using [hb, this]) hs)
         fun u' ⟨b', k', _⟩ => ⟨b', k'⟩)
       fun u' ⟨bl, k'⟩ => ⟨h.keep bl fun r hr => k'.gpr r (by revert r; decide), hn⟩
   -- The state back.
@@ -434,23 +467,24 @@ theorem round_two (n : Nat) :
   let A6 := fun (ac : State × Nat) (u : State) => LoopN W.H.D W n ac u ∧
     u.gpr .a1 = BitVec.ofNat 64 ac.2 + BitVec.ofNat 64 (8 + W.H.D) ∧
     u.gpr .a2 = off (Sp ac.1) (oY + 8 + W.H.D + ac.2) ∧ u.gpr .a3 = BitVec.ofNat 64 1
-  refine two_seq (Ψ := A6) (lr2_taint W.H (pin0 fun _ _ h => h.1)) (fun ac u h => ?_) ?_
-  · simp only [List.cons_append, List.nil_append]
-    have s0 := h.1.1.s0
+  refine two_seq (Ψ := A6) (lr2_taint (pin0 fun _ _ h => h.1)) (fun ac u h => ?_) ?_
+  · have s0 := h.1.1.s0
     refine WP.mono (h.1.1.lift (Q := fun u' => Only [.a1, .a2, .a3] u u' ∧
         u'.gpr .a1 = u.gpr .s8 + BitVec.ofNat 64 (8 + W.H.D) ∧
-        u'.gpr .a2 = off (off (off (Sp ac.1) oY) (8 + W.H.D)) ac.2 ∧ u'.gpr .a3 = BitVec.ofNat 64 1)
+        u'.gpr .a2 = off (Sp ac.1) oY + (u.gpr .s8 + BitVec.ofNat 64 (8 + W.H.D)) ∧ u'.gpr .a3 = BitVec.ofNat 64 1)
       fun s P g b => ?_) fun u' ⟨bl, k₅, x1, x2, x3⟩ => ⟨⟨h.1.keep bl fun r hr => k₅.gpr r (by revert r; decide),
         h.2⟩, by rw [x1, h.1.2.2.1], ?_, x3⟩
-    · refine wp_addi (imm := 8 + W.H.D) (h := by omega_using [F]) fun u₁ o₁ e₁ => ?_
-      refine wp_yBase (by rw [o₁.get .s0, s0]) fun u₂ o₂ e₂ =>
-        wp_addi (imm := 8 + W.H.D) (h := by omega_using [F]) fun u₃ o₃ e₃ => wp_add fun u₄ o₄ e₄ =>
-        wp_li (imm := 1) (by decide) fun u₅ o₅ e₅ => wp_nil ?_
-      have k₅ : Only [.a1, .a2, .a3] u u₅ := (o₁.trans (o₂.trans (o₃.trans (o₄.trans o₅)))).mono
+    · show WP isa (.block (dLen .a1 ++ .add .a1 .a1 .s8 :: .addi .a1 .a1 (8 : Nat) ::
+        (yBase .a2 ++ [.add .a2 .a2 .a1, .li .a3 1]))) _ _
+      refine wp_dLenR b (Kept.refl [] _) fun u₁ o₁ e₁ => wp_yBase (by rw [o₁.get .s0, s0]) fun u₂ o₂ e₂ =>
+        wp_add fun u₄ o₄ e₄ => wp_li (imm := 1) (by decide) fun u₅ o₅ e₅ => wp_nil ?_
+      have k₅ : Only [.a1, .a2, .a3] u u₅ := (o₁.trans (o₂.trans (o₄.trans o₅))).mono
       refine ⟨b.only P.F k₅, k₅, ?_, ?_, e₅⟩
-      · rw [o₅.get .a1, o₄.get .a1, o₃.get .a1, o₂.get .a1, e₁]
-      · rw [o₅.get .a2, e₄, e₃, e₂, o₃.get .s8, o₂.get .s8, o₁.get .s8, h.1.2.2.1]
-    · rw [x2, off_off, off_off, Nat.add_assoc oY 8 W.H.D, Nat.add_assoc oY (8 + W.H.D)]
+      · rw [o₅.get .a1, o₄.get .a1, o₂.get .a1, e₁]
+      · rw [o₅.get .a2, e₄, e₂, o₂.get .a1, e₁]
+    · rw [x2, h.1.2.2.1, BitVec.ofNat_add_ofNat]
+      show off (off (Sp ac.1) oY) (ac.2 + (8 + W.H.D)) = _
+      rw [off_off, show oY + (ac.2 + (8 + W.H.D)) = oY + 8 + W.H.D + ac.2 by omega_using []]
   have h3 : ∀ {ac : State × Nat} {u : State}, A6 ac u → (u.gpr .a3).toNat = 1 := fun h => by
     rw [h.2.2.2]; rfl
   have hb7 : ∀ {ac : State × Nat} {u : State}, A6 ac u → oY + 8 + W.H.D + ac.2 + 1 ≤ oRsa := fun h => by
@@ -510,17 +544,18 @@ theorem hashAny_ct : RelCT isa (Two fun a t => BL D W a t ∧ S11 t) (hashAny W.
   -- `update` with `0⁸ ‖ mHash`.
   let U := fun (a t : State) => Φ₀ a t ∧ t.gpr .a1 = 0#64 ∧ t.gpr .a2 = off (Sp a) oY ∧
     t.gpr .a3 = BitVec.ofNat 64 (8 + W.H.D)
-  refine two_seq (Ψ := U) (anyUpd_taint W.H (bl_pins (fun _ _ h => h.1) [])) (fun a t h => ?_) ?_
-  · simp only [List.cons_append, List.nil_append]
+  refine two_seq (Ψ := U) (anyUpd_taint (bl_pins (fun _ _ h => h.1) [])) (fun a t h => ?_) ?_
+  · show WP isa (.block (.li .a1 (0 : Nat) :: (yBase .a2 ++ (dLen .a3 ++ [.addi .a3 .a3 (8 : Nat)])))) _ _
     have s0 := h.1.s0
     refine WP.mono (h.1.lift (Q := fun t' => Only [.a1, .a2, .a3] t t' ∧ t'.gpr .a1 = 0#64 ∧
         t'.gpr .a2 = off (Sp a) oY ∧ t'.gpr .a3 = BitVec.ofNat 64 (8 + W.H.D)) fun s P g b => ?_)
       fun t' ⟨bl, k₃, x1, x2, x3⟩ => ⟨⟨bl, h.2.keep (k₃.get .s11)⟩, x1, x2, x3⟩
     refine wp_li (imm := 0) (by decide) fun t₁ o₁ e₁ => ?_
     refine wp_yBase (by rw [o₁.get .s0, s0]) fun t₂ o₂ e₂ =>
-      wp_li (imm := 8 + W.H.D) (by omega_using [F]) fun t₃ o₃ e₃ => wp_nil ?_
-    have k₃ : Only [.a1, .a2, .a3] t t₃ := (o₁.trans (o₂.trans o₃)).mono
-    exact ⟨b.only P.F k₃, k₃, by rw [o₃.get .a1, o₂.get .a1, e₁], by rw [o₃.get .a2, e₂], e₃⟩
+      wp_dLen b (o₁.trans o₂).keep fun t₂' o₂' e₂' => wp_addi (imm := 8) fun t₃ o₃ e₃ => wp_nil ?_
+    have k₃ : Only [.a1, .a2, .a3] t t₃ := (o₁.trans (o₂.trans (o₂'.trans o₃))).mono
+    exact ⟨b.only P.F k₃, k₃, by rw [o₃.get .a1, o₂'.get .a1, o₂.get .a1, e₁], by rw [o₃.get .a2, o₂'.get .a2, e₂],
+      by rw [e₃, e₂', BitVec.ofNat_add_ofNat, Nat.add_comm]⟩
   have h3 : ∀ {a t : State}, U a t → (t.gpr .a3).toNat = 8 + W.H.D := fun h => by
     rw [h.2.2.2, BitVec.toNat_ofNat, Nat.mod_eq_of_lt (by omega_using [F])]
   refine two_seq (Ψ := Φ₀) (hUpd_two X A cH hF (an := id) (o := fun _ => oY) (len := fun _ => 8 + W.H.D)

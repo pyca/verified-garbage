@@ -29,7 +29,7 @@ open VG.Impl.Hmac.Stream.RISCV64 (Hash)
 open VG.Proof.Hmac.Stream.RISCV64 (HashOK)
 open VG.Proof.RsaOaep.RISCV64 (Base Saves restore_ok TabS)
 open VG.Impl.RsaPss.RISCV64 (MdFns)
-open VG.Proof.RsaPss.RISCV64 (MdL TabM)
+open VG.Proof.RsaPss.RISCV64 (MdL TabM wp_twordM)
 open VG.Proof.RsaPkcs1Sig.RISCV64 (eval_zero eval_nonzero)
 
 /-- The result and `out`, from the entry state `s`. -/
@@ -70,16 +70,18 @@ include hH hF T hHh hHl hHv hG hGF TG hGh hGl hGv
 theorem checks_done {t : State} (E : Entered s t) (sy : t.syms = s.syms) :
     WP isa (checks H M.be f g pc) t (Done Hs Gs s) := by
   have hk1 : 64 ≤ kk s := P.k1
-  have hD64 : H.D ≤ 64 := hH.hD64
+  have hD64 : Hs.len ≤ 64 := hHl ▸ hH.hD64
+  obtain LH : SL H.D s := fun hb k => wp_twordM T hb (k := 6) (by decide) fun u o e => k u o (e.trans T.len)
+  obtain L : SL Hs.len s := by rw [hHl]; exact LH
   refine WP.ite _ (eval_zero _ _) (fun hz => fail_done P E.base (signOut_zero Hs Gs (by omega_using [hk1]) (n0_eq E hz)))
     (fun hz => ?_)
   have h0 := n0_ne E hz
-  refine WP.seq (WP.mono_syms (chkEm_ok P hD64 E h0) fun t₃ ⟨E₃, r3⟩ y₃ => ?_)
+  refine WP.seq (WP.mono_syms (chkEm_ok P L hD64 E h0) fun t₃ ⟨E₃, r3⟩ y₃ => ?_)
   refine WP.ite _ (eval_nonzero _ _) (fun hc => fail_done P E₃.base (signOut_long Hs Gs (by omega_using [hk1]) h0 ?_))
     (fun hc => ?_)
   · rw [r3] at hc; simp at hc; omega_using [hHl, hc]
-  have hem : H.D + 2 ≤ kk s - loN s := by rw [r3] at hc; simp at hc; omega_using [hc]
-  refine WP.seq (WP.mono_syms (chkSalt_ok P hD64 E₃ h0 hem) fun t₄ ⟨E₄, r3'⟩ y₄ => ?_)
+  have hem : Hs.len + 2 ≤ kk s - loN s := by rw [r3] at hc; simp at hc; omega_using [hc]
+  refine WP.seq (WP.mono_syms (chkSalt_ok P L E₃ h0 hem) fun t₄ ⟨E₄, r3'⟩ y₄ => ?_)
   refine WP.ite _ (eval_nonzero _ _) (fun hc => fail_done P E₄.base (signOut_long Hs Gs (by omega_using [hk1]) h0 ?_))
     (fun hc => ?_)
   · rw [r3'] at hc; simp at hc; omega_using [hHl, hc]

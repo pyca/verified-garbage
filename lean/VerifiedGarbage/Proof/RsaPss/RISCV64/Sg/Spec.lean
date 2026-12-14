@@ -574,6 +574,17 @@ theorem Entered.only {t t' : State} {rs : List Reg} (E : Entered s t) (o : Only 
     (o.gpr .t1 fun h => hrs _ h (List.mem_append_right _ (List.mem_singleton_self _))).trans E.t1,
     by rw [o.mem]; exact E.sp⟩
 
+omit P in
+/-- `dLen d` puts `hLen = D` in `d`, from a state that keeps `Base`. -/
+def SL (D : Nat) (s : State) : Prop :=
+  ∀ {u : State} {d : Reg} {is : List Instr} {Q : State → Prop}, Base Ss vS s u →
+    (∀ u', Only [d] u u' → u'.gpr d = BitVec.ofNat 64 D → WP isa (.block is) u' Q) →
+    WP isa (.block (dLen d ++ is)) u Q
+
+omit P in
+theorem sub_dl (a d l c : BitVec 64) : a - d - l - c = a - l - (d + c) := by
+  simp only [BitVec.sub_sub]; congr 1; ac_rfl
+
 theorem k_lo (h0 : s.mem (s.gpr .a2) ≠ 0) : s.gpr .a3 - loS s = BitVec.ofNat 64 (kk s - loN s) := by
   have hk1 : 64 ≤ kk s := P.k1
   have ek : (s.gpr .a3).toNat = kk s := rfl
@@ -581,31 +592,35 @@ theorem k_lo (h0 : s.mem (s.gpr .a2) ≠ 0) : s.gpr .a3 - loS s = BitVec.ofNat 6
   rw [lo_eq h0, ← ofNat_toNat (s.gpr .a3), Offset.ofNat_sub_ofNat (by omega_using [hk1, ek, this])]
 
 /-- `chkEm`: whether `emLen < hLen + 2`. -/
-theorem chkEm_ok {H : Impl.Hmac.Stream.RISCV64.Hash} (hD64 : H.D ≤ 64) {t : State} (E : Entered s t)
+theorem chkEm_ok (L : SL D s) (hD64 : D ≤ 64) {t : State} (E : Entered s t)
     (h0 : s.mem (s.gpr .a2) ≠ 0) :
-    WP isa (.block (chkEm H)) t fun t' => Entered s t' ∧
-      (t'.gpr .a0 != 0) = decide (kk s - loN s < H.D + 2) := by
+    WP isa (.block chkEm) t fun t' => Entered s t' ∧
+      (t'.gpr .a0 != 0) = decide (kk s - loN s < D + 2) := by
   have hk2 : kk s ≤ 1024 := P.k2
-  refine wp_sub fun t₁ o₁ e₁ => wp_subi (imm := H.D + 2) (h := by omega_using [hD64]) fun t₂ o₂ e₂ => wp_srl fun t₃ o₃ e₃ =>
-    wp_nil ?_
-  have k₃ : Only [.a0] t t₃ := (o₁.trans (o₂.trans o₃)).mono
-  refine ⟨E.only P k₃, ?_⟩
-  rw [e₃, e₂, e₁, Base.sk E.base, Base.slo E.base, k_lo P h0]
+  refine L E.base fun t₀ o₀ e₀ => wp_sub fun t₁ o₁ e₁ => wp_sub fun t₂ o₂ e₂ => wp_subi (imm := 2)
+    fun t₃ o₃ e₃ => wp_srl fun t₄ o₄ e₄ => wp_nil ?_
+  have k₄ : Only [.a0] t t₄ := (o₀.trans (o₁.trans (o₂.trans (o₃.trans o₄)))).mono
+  refine ⟨E.only P k₄, ?_⟩
+  rw [e₄, e₃, e₂, e₁, e₀, o₁.get .s3, o₀.get .s3, o₀.get .s1, Base.sk E.base, Base.slo E.base, sub_dl,
+    ← BitVec.ofNat_add, k_lo P h0]
   exact ne_zero_ltBit (by omega_using [hk2]) (by omega_using [hD64])
 
 /-- `chkSalt`: whether the salt is longer than `emLen - hLen - 2`. -/
-theorem chkSalt_ok {H : Impl.Hmac.Stream.RISCV64.Hash} (hD64 : H.D ≤ 64) {t : State} (E : Entered s t)
-    (h0 : s.mem (s.gpr .a2) ≠ 0) (hem : H.D + 2 ≤ kk s - loN s) :
-    WP isa (.block (chkSalt H)) t fun t' => Entered s t' ∧
-      (t'.gpr .a0 != 0) = decide (kk s - loN s - (H.D + 2) < (stackArg s 11).toNat) := by
+theorem chkSalt_ok (L : SL D s) {t : State} (E : Entered s t)
+    (h0 : s.mem (s.gpr .a2) ≠ 0) (hem : D + 2 ≤ kk s - loN s) :
+    WP isa (.block chkSalt) t fun t' => Entered s t' ∧
+      (t'.gpr .a0 != 0) = decide (kk s - loN s - (D + 2) < (stackArg s 11).toNat) := by
   have hk2 : kk s ≤ 1024 := P.k2
-  refine wp_sub fun t₅ o₅ e₅ => wp_subi (imm := H.D + 2) (h := by omega_using [hD64]) fun t₆ o₆ e₆ => wp_sub fun t₇ o₇ e₇ =>
+  refine L E.base fun t₃ o₃ e₃ => wp_sub fun t₄ o₄ e₄ => wp_sub fun t₅ o₅ e₅ => wp_subi (imm := 2)
+    fun t₆ o₆ e₆ => wp_sub fun t₇ o₇ e₇ =>
     wp_srl fun t₈ o₈ e₈ => wp_srl fun t₉ o₉ e₉ => wp_or fun t₁₀ o₁₀ e₁₀ => wp_nil ?_
-  have k₁₀ : Only [.a0, .a2] t t₁₀ := (o₅.trans (o₆.trans (o₇.trans (o₈.trans (o₉.trans o₁₀))))).mono
+  have k₁₀ : Only [.a0, .a2] t t₁₀ :=
+    (o₃.trans (o₄.trans (o₅.trans (o₆.trans (o₇.trans (o₈.trans (o₉.trans o₁₀))))))).mono
   refine ⟨E.only P k₁₀, ?_⟩
-  rw [e₁₀, o₉.get .a0, e₉, e₈, o₈.get .s4, e₇, o₇.get .s4, e₆, o₆.get .s4, e₅, o₅.get .s4, Base.sk E.base,
-    Base.slo E.base, Base.ssl E.base, k_lo P h0, Offset.ofNat_sub_ofNat hem, BitVec.or_comm]
-  have := msgBit (x := kk s - loN s - (H.D + 2)) (y := (stackArg s 11).toNat) (by omega_using [hk2]) (BitVec.isLt _)
+  rw [e₁₀, o₉.get .a0, e₉, e₈, o₈.get .s4, e₇, o₇.get .s4, e₆, o₆.get .s4, e₅, o₅.get .s4, e₄, o₄.get .s4,
+    o₄.get .s3, e₃, o₃.get .s4, o₃.get .s3, o₃.get .s1, Base.sk E.base,
+    Base.slo E.base, Base.ssl E.base, sub_dl (s.gpr .a3) _ (loS s), ← BitVec.ofNat_add, k_lo P h0, Offset.ofNat_sub_ofNat hem, BitVec.or_comm]
+  have := msgBit (x := kk s - loN s - (D + 2)) (y := (stackArg s 11).toNat) (by omega_using [hk2]) (BitVec.isLt _)
   rwa [ofNat_toNat] at this
 
 theorem oR_eq : oR s = ⟨s.gpr .a0, (s.gpr .a3).toNat⟩ := by rw [oR, P.ok]

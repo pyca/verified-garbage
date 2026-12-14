@@ -164,7 +164,7 @@ theorem hashAt_tableOf {m : Mem} {p : Addr} {v : MVar}
 read apart from them. -/
 theorem tabM_of {S : State → Addr} {s : State} {j : Nat} (hj : frameBytes + 8 * j < 2048) {p : Addr}
     (harg : s.mem.readW (stackArgAddr s j) 64 = p) (hargA : (stackArgAddr s j).toNat % 8 = 0)
-    (hpA : p.toNat % 8 = 0) (hpw : p.toNat + 40 ≤ 2 ^ 64) {A : Region} (hA : A ∈ s.rd)
+    (hpA : p.toNat % 8 = 0) (hpw : p.toNat + 56 ≤ 2 ^ 64) {A : Region} (hA : A ∈ s.rd)
     (hAc : A.Contains (stackArgAddr s j) 8) (hAs : Region.Sub ⟨stackArgAddr s j, 8⟩ A)
     (hkA : (kR s).Disjoint A) (hSA : (SC S s).Disjoint A)
     (hT : Sig.tableRegion 64 p 11 ∈ s.rd) (hkT : (kR s).Disjoint (Sig.tableRegion 64 p 11))
@@ -173,11 +173,14 @@ theorem tabM_of {S : State → Addr} {s : State} {j : Nat} (hj : frameBytes + 8 
     {v : MVar} (hv : v ∈ vs) (hh : Abi.tableHeld 64 s.mem p (FnTable.words isa s (tableOf v))) :
     TabM v.M (digName v) (fnsOf vs) j S s p := by
   obtain ⟨hm, -⟩ := held_tableOf hh
-  have hk : ∀ k < 5, Region.Sub ⟨p + BitVec.ofNat 64 (8 * k), 8⟩ (Sig.tableRegion 64 p 11) := fun k hk =>
+  rw [words_tableOf] at hh
+  have hD : s.mem.readW (p + BitVec.ofNat 64 (8 * 6)) 64 = BitVec.ofNat 64 v.w.H.D :=
+    (hh 6 (by simp)).trans (by rw [v.w.l.len]; rfl)
+  have hk : ∀ k < 7, Region.Sub ⟨p + BitVec.ofNat 64 (8 * k), 8⟩ (Sig.tableRegion 64 p 11) := fun k hk =>
     Offset.sub_base p (by show 8 * k + 8 ≤ 11 * (64 / 8); omega_using [hk])
   refine ⟨hj, harg, hargA, ⟨A, hA, hAc⟩, (hkA.sub_right hAs).symm, (hSA.sub_right hAs).symm, hpA, hpw,
     fun k hk => ⟨_, hT, Offset.contains_base p (by show 8 * k + 8 ≤ 11 * (64 / 8); omega_using [hk]) (by omega_using [hk])⟩,
-    fun k hk' => (hkT.sub_right (hk k hk')).symm, fun k hk' => (hST.sub_right (hk k hk')).symm, hm,
+    fun k hk' => (hkT.sub_right (hk k hk')).symm, fun k hk' => (hST.sub_right (hk k hk')).symm, hm, hD,
     tabOKM_of hc hd hv⟩
 
 /-- The functions an indirect call of a table's `init`, `update` and
