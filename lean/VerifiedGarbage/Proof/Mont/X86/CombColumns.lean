@@ -10,8 +10,7 @@ public import VerifiedGarbage.Proof.Mont.X86.Words
 public import VerifiedGarbage.Proof.Mont.X86.ContextFrame
 public import VerifiedGarbage.Proof.Mont.X86.PowerStep
 public import VerifiedGarbage.Spec.Rsa
-public import VerifiedGarbage.Impl.Mont.X86.ContextSquares
-import VerifiedGarbage.Proof.Mont.X86.ContextMul
+public import VerifiedGarbage.Impl.Mont.X86.RepeatSquares
 import VerifiedGarbage.Proof.Mont.X86.ContextMath
 import VerifiedGarbage.Proof.Mont.X86.DynamicFrame
 import VerifiedGarbage.Proof.Mont.X86.PowerInit
@@ -77,50 +76,47 @@ section
 namespace VG.Proof.Mont.X86.Dynamic
 open VG VG.X86 VG.X86.Wp VG.Impl.Mont VG.Impl.Mont.X86 VG.Impl.Mont.X86.Dynamic VG.Proof.Mont VG.Proof.Mont.X86
 open VG.Proof.Bignum.X86.PublicRt (countLoop)
+open VG.Proof.Dsa.X86.Pow (OutsS)
 
 theorem combSquares_ok {s : State} {base : Addr} {n size m o g E count : Nat}
-    (C : Context n m base size s) (ho : o < 9) (ho0 : o ≠ 0) (ho1 : o ≠ 1) (ho2 : o ≠ 2)
-    (hc : 0 < count) (hc32 : count < 2^32)
+    (C : Context n m base size s) (R : CallRoom (s.gpr .esp) base size) (hn : 5 ≤ n)
+    (ho : 4 ≤ o) (ho7 : o ≤ 7) (hc : 0 < count) (hc32 : count < 2^32)
     (V : wordsVal s.mem base (slot n o) n = Spec.Rsa.powMod g E m * 2^(64*n) % m) :
-    WP isa (VG.Impl.Mont.X86.Dynamic.repeatSquares n o count) s fun t =>
+    WP isa (repeatSquaresWith (VG.Impl.Dsa.X86.Pow.mul n o o o) count) s fun t =>
       Context n m base size t ∧
       wordsVal t.mem base (slot n o) n = Spec.Rsa.powMod g (2^count*E) m * 2^(64*n) % m ∧
-      Outs base [(slot n o, 8*n), (slot n 1, 8*n), (slot n 2, 16*n+4)] s.mem t.mem ∧
+      OutsS base (s.gpr .esp) (VG.Proof.Mont.X86.Comb.mulRanges n o) s.mem t.mem ∧
       Keeps powerClob s t := by
-  let ranges := [(slot n o, 8*n), (slot n 1, 8*n), (slot n 2, 16*n+4)]
+  let ranges := VG.Proof.Mont.X86.Comb.mulRanges n o
   let I (i : Nat) (t : State) : Prop :=
     Context n m base size t ∧ t.gpr .esi = BitVec.ofNat 32 (count-i) ∧
     wordsVal t.mem base (slot n o) n = Spec.Rsa.powMod g (2^i*E) m * 2^(64*n) % m ∧
-    Outs base ranges s.mem t.mem ∧ Keeps powerClob s t
-  unfold VG.Impl.Mont.X86.Dynamic.repeatSquares repeatSquaresWith
+    OutsS base (s.gpr .esp) ranges s.mem t.mem ∧ Keeps powerClob s t
+  unfold repeatSquaresWith
   refine WP.seq (wp_movS rfl fun u U _ => WP.block_nil ?_)
   have K : Keeps powerClob s u := U.keeps.mono (by decide)
   have init : I 0 u := by
     refine ⟨⟨C.scr.of_keeps K (by decide), C.size_le, U.mem ▸ C.modulus, C.gt_one, U.mem ▸ C.inverse⟩,
-      U.gpr, ?_, U.mem ▸ Outs.refl _ _ _, K⟩
+      U.gpr, ?_, U.mem ▸ OutsS.refl _ _ _ _, K⟩
     simpa only [U.mem, Nat.pow_zero, Nat.one_mul] using V
   refine WP.mono (countLoop hc I ?_ init) fun t ⟨Ct, _, Vt, Ot, Kt⟩ => ⟨Ct, Vt, Ot, Kt⟩
   rintro i t hi ⟨Ct, counter, value, O, Kt⟩
+  have et : t.gpr .esp = s.gpr .esp := Kt.1 _ (by decide)
   unfold squareStepWith
-  refine WP.seq (WP.mono (context_mul_ok Ct ho ho ho ho0 ho1 ho2 ho2 ho2
-    (by rw [value]; exact Nat.mod_lt _ (by have := Ct.gt_one; omega_using [this])) ho1 ho1)
-    fun v ⟨Cv, Kv, lt, product⟩ => ?_)
+  refine WP.seq (WP.mono (VG.Proof.Mont.X86.Comb.mul_ok Ct (et ▸ R) hn ho ho7 ho ho7 ho ho7
+    (by rw [value]; exact Nat.mod_lt _ (by have := Ct.gt_one; omega_using [this])))
+    fun v ⟨Cv, Kv, Ov, lt, product⟩ => ?_)
   have Vv : wordsVal v.mem base (slot n o) n = Spec.Rsa.powMod g (2^(i+1)*E) m * 2^(64*n) % m := by
     have step := VG.Proof.Rsa.FixedBaseComb.mont_square_encoded Ct.coprime lt value product
     simpa only [Nat.pow_succ, Nat.mul_assoc, Nat.mul_comm, Nat.mul_left_comm] using step
-  have Ov : Outs base ranges t.mem v.mem := by
-    have length : accLen (contextMod n) = 16*n+4 := context_accLen n
-    have frame := Kv.mem
-    change Outs base [(slot n o, 8*n), (slot n 1, 8*n), (slot n 2, accLen (contextMod n))] t.mem v.mem at frame
-    simpa only [length] using frame
-  have counterv : v.gpr .esi = BitVec.ofNat 32 (count-i) := (Kv.gpr .esi (by decide)).trans counter
+  rw [et] at Ov
+  have counterv : v.gpr .esi = BitVec.ofNat 32 (count-i) := (Kv.1 .esi (by decide)).trans counter
   refine wp_subS rfl fun w UW _ => wp_cmpS rfl fun z F Z => WP.block_nil ?_
   have mem : z.mem = v.mem := F.mem.trans UW.mem
   have keep : Keeps powerClob v z := (UW.keeps.mono (by decide)).trans (F.keeps _)
   have Cz : Context n m base size z :=
     ⟨Cv.scr.of_keeps keep (by decide), Cv.size_le, mem ▸ Cv.modulus, Cv.gt_one, mem ▸ Cv.inverse⟩
-  refine ⟨⟨Cz, ?_, mem ▸ Vv, mem ▸ O.trans Ov,
-    Kt.trans (((OpKeep.keeps Kv).mono (by decide)).trans keep)⟩, ?_⟩
+  refine ⟨⟨Cz, ?_, mem ▸ Vv, mem ▸ O.trans Ov, Kt.trans ((Kv.mono (by decide)).trans keep)⟩, ?_⟩
   · rw [F.gpr, UW.gpr, counterv, counter_sub (by omega_using [hc32]) (by omega_using [hi])]
     congr 1
   · rw [Z, UW.gpr, counterv, counter_sub (by omega_using [hc32]) (by omega_using [hi]), counter_zero (by omega_using [hc32]) (by omega_using [hi])]
@@ -138,24 +134,29 @@ end
 namespace VG.Proof.Mont.X86.Comb
 open VG VG.X86 VG.X86.Wp VG.Impl.Mont.X86 VG.Impl.Mont.X86.Dynamic
 open VG.Proof.Mont VG.Proof.Mont.X86 VG.Proof.Mont.X86.Dynamic
+open VG.Proof.Dsa.X86.Pow (OutsS slot_lin)
 
 def columnValue (n m g d i : Nat) : Nat := Spec.Rsa.powMod g (2^(d*i)) m * 2^(64*n) % m
 
 def columnRanges (n context : Nat) : List (Nat × Nat) :=
-  [(slot n 5,8*n), (slot n 1,8*n), (slot n 2,16*n+4), (28,4), (context+24*n,248*n)]
+  [(slot n 5,8*n), (slot n 1,24*n+56), (28,4), (context+24*n,248*n)]
 
 structure Columns (n context size m g d i : Nat) (base : Addr) (s t : State) : Prop where
   ctx : Context n m base size t
+  room : CallRoom (s.gpr .esp) base size
   header : w32 t.mem base 28 = 2^i
   value : wordsVal t.mem base (slot n 5) n = columnValue n m g d i
   table : ∀ j ≤ i, wordsVal t.mem base (entry n (context+16*n) (2^j)) n = columnValue n m g d j
-  mem : Outs base (columnRanges n context) s.mem t.mem
+  mem : OutsS base (s.gpr .esp) (columnRanges n context) s.mem t.mem
   keeps : Keeps powerClob s t
 
+theorem Columns.esp {n context size m g d i : Nat} {base : Addr} {s t : State}
+    (I : Columns n context size m g d i base s t) : t.gpr .esp = s.gpr .esp := I.keeps.1 _ (by decide)
+
 theorem columnStep_ok {n context size m g d i : Nat} {base : Addr} {s t : State}
-    (L : Layout n context size) (I : Columns n context size m g d i base s t)
+    (L : Layout n context size) (I : Columns n context size m g d i base s t) (hn : 5 ≤ n)
     (hi : i < 4) (hd : 0 < d) (hd32 : d < 2^32) :
-    WP isa (VG.Impl.Mont.X86.Comb.columnStep n d (context+16*n)) t fun z =>
+    WP isa (VG.Impl.Mont.X86.Comb.columnStep (VG.Impl.Dsa.X86.Pow.mul n) n d (context+16*n)) t fun z =>
       Columns n context size m g d (i+1) base s z ∧ z.zf = some (decide (i+1=4)) := by
   have bound := L.bound
   have apart := L.apart
@@ -165,20 +166,23 @@ theorem columnStep_ok {n context size m g d i : Nat} {base : Addr} {s t : State}
   obtain b5 := L.slot (i := 5) (by decide)
   unfold VG.Impl.Mont.X86.Comb.columnStep VG.Impl.Mont.X86.Comb.seq
   simp only [List.foldr_cons, List.foldr_nil]
-  refine WP.seq (WP.mono (combSquares_ok I.ctx (o := 5) (by decide) (by decide) (by decide) (by decide)
+  have R := I.room
+  have et := I.esp
+  refine WP.seq (WP.mono (combSquares_ok I.ctx (et ▸ R) hn (o := 5) (by decide) (by decide)
     hd hd32 I.value) fun u ⟨Cu, Vu, Ou, Ku⟩ => ?_)
+  rw [et] at Ou
   obtain Vnext : wordsVal u.mem base (slot n 5) n = columnValue n m g d (i+1) := by
     rw [Vu]
     unfold columnValue
     rw [← Nat.pow_add]
     rw [Nat.mul_add, Nat.mul_one, Nat.add_comm d]
-  obtain Oenc : Outs base (encodeRanges n) t.mem u.mem := Ou.mono (by
-    intro r hr; simp only [List.mem_cons, List.not_mem_nil, or_false] at hr
-    rcases hr with rfl | rfl | rfl <;> simp [encodeRanges])
+  obtain Oenc : OutsS base (s.gpr .esp) (encodeRanges n) t.mem u.mem := Ou.mono (by
+    intro r hr; simp only [mulRanges, List.mem_cons, List.not_mem_nil, or_false] at hr
+    rcases hr with rfl | rfl <;> simp [encodeRanges])
   obtain Hu : w32 u.mem base 28 = 2^i := by
-    obtain H := Ou.val32 (d := 28) (k := 1) (by
-      intro r hr; simp only [List.mem_cons, List.not_mem_nil, or_false] at hr
-      rcases hr with rfl | rfl | rfl <;> left <;> simp [slot, stride] <;> omega_arith) (by decide)
+    obtain H := Ou.val32 R nw (d := 28) (k := 1) (by
+      intro r hr; simp only [mulRanges, List.mem_cons, List.not_mem_nil, or_false] at hr
+      rcases hr with rfl | rfl <;> left <;> simp [slot, stride] <;> omega_arith) (by omega_arith)
     obtain equal : w32 u.mem base 28 = w32 t.mem base 28 := by simpa only [val32, Nat.mul_zero, Nat.add_zero] using H
     exact equal.trans I.header
   refine WP.seq (WP.mono (columnAdvance_ok Cu.scr (by omega_arith) hi Hu) fun v ⟨Ov, Hv, ESI, Kv⟩ => ?_)
@@ -200,7 +204,7 @@ theorem columnStep_ok {n context size m g d i : Nat} {base : Addr} {s t : State}
   obtain ESIw : w.gpr .esi = BitVec.ofNat 32 (2^(i+1)) := (Kw.1 .esi (by decide)).trans ESI
   obtain Cz : Context n m base size z :=
     ⟨Cw.scr.of_keeps (F.keeps []) (by decide), Cw.size_le, F.mem ▸ Cw.modulus, Cw.gt_one, F.mem ▸ Cw.inverse⟩
-  refine ⟨⟨Cz, ?_, ?_, ?_, ?_, ?_⟩, ?_⟩
+  refine ⟨⟨Cz, R, ?_, ?_, ?_, ?_, ?_⟩, ?_⟩
   · rw [F.mem, Ow.w32 (by omega_arith) (by decide), Hv]
   · rw [F.mem, high_write_low L Cv.scr (by decide) Ow (by omega_arith), Vv]
   · intro j hj
@@ -215,14 +219,14 @@ theorem columnStep_ok {n context size m g d i : Nat} {base : Addr} {s t : State}
       obtain unequal : 2^j ≠ 2^(i+1) := by
         exact Nat.ne_of_lt (Nat.pow_lt_pow_right (by decide) (by omega_arith))
       rw [Ow.wordsVal (entry_apart n (context+16*n) unequal) (by omega_arith),
-        Ov.wordsVal (.inr (by omega_arith)) (by omega_arith), encode_high L I.ctx.scr Oenc (by omega_arith) (by omega_arith)]
+        Ov.wordsVal (.inr (by omega_arith)) (by omega_arith), encode_high L R nw Oenc (by omega_arith) (by omega_arith)]
       exact I.table j ji
-  · have arithmetic : Outs base (columnRanges n context) t.mem u.mem := Ou.mono (by
-      intro r hr; simp only [List.mem_cons, List.not_mem_nil, or_false] at hr
-      rcases hr with rfl | rfl | rfl <;> simp [columnRanges])
-    obtain header := Outs.of_outside Ov (rs := columnRanges n context) (by simp [columnRanges])
-    obtain table : Outs base (columnRanges n context) v.mem w.mem :=
-      widen (Outs.of_outside Ow (rs := [(entry n (context+16*n) (2^(i+1)),8*n)]) (by simp)) (by
+  · have arithmetic : OutsS base (s.gpr .esp) (columnRanges n context) t.mem u.mem := Ou.mono (by
+      intro r hr; simp only [mulRanges, List.mem_cons, List.not_mem_nil, or_false] at hr
+      rcases hr with rfl | rfl <;> simp [columnRanges])
+    obtain header := OutsS.of_outside (sp := s.gpr .esp) Ov (rs := columnRanges n context) (by simp [columnRanges])
+    obtain table : OutsS base (s.gpr .esp) (columnRanges n context) v.mem w.mem :=
+      OutsS.cover (OutsS.of_outside Ow (rs := [(entry n (context+16*n) (2^(i+1)),8*n)]) (by simp)) (by
         intro r hr; simp only [List.mem_singleton] at hr; subst r
         exact ⟨(context+24*n,248*n), by simp [columnRanges], tablow, by omega_arith⟩)
     rw [F.mem]; exact ((I.mem.trans arithmetic).trans header).trans table
@@ -232,7 +236,7 @@ theorem columnStep_ok {n context size m g d i : Nat} {base : Addr} {s t : State}
 /-- Four loop iterations produce every single-tooth entry, using one shared
 multiplication body regardless of the exponent storage width. -/
 theorem buildColumns_initial {n e context size m g : Nat} {base : Addr} {s : State}
-    (L : Layout n context size) (C : Context n m base size s)
+    (L : Layout n context size) (C : Context n m base size s) (R : CallRoom (s.gpr .esp) base size)
     (V : wordsVal s.mem base (slot n 5) n = columnValue n m g (Spec.Rsa.FixedBaseComb.rows (32*e)) 0)
     (T : wordsVal s.mem base (context+24*n) n = columnValue n m g (Spec.Rsa.FixedBaseComb.rows (32*e)) 0) :
     WP isa (.block [.mov .eax (VG.Impl.Mont.X86.Comb.imm 1), .store (sc 28) .eax]) s
@@ -251,7 +255,7 @@ theorem buildColumns_initial {n e context size m g : Nat} {base : Addr} {s : Sta
   obtain K : Keeps powerClob s t := (U.keeps.mono (by decide)).trans (M.keeps _)
   obtain Ct := C.outside_keep K (by decide) (by decide) O (.inr (by simp [slot])) (by decide)
   obtain init : Columns n context size m g (Spec.Rsa.FixedBaseComb.rows (32*e)) 0 base s t := by
-    refine ⟨Ct, ?_, ?_, ?_, Outs.of_outside O (by simp [columnRanges]), K⟩
+    refine ⟨Ct, R, ?_, ?_, ?_, OutsS.of_outside O (by simp [columnRanges]), K⟩
     · rw [M.mem, w32_write_self, U.gpr]; rfl
     · rw [O.wordsVal (.inr (by have := slot_header n 5; omega_using [this]))
         (by have := L.slot (i := 5) (by decide); omega_using [bound, nw, this]), V]
@@ -263,16 +267,16 @@ theorem buildColumns_initial {n e context size m g : Nat} {base : Addr} {s : Sta
   exact init
 
 theorem buildColumns_ok {n e context size m g : Nat} {base : Addr} {s : State}
-    (L : Layout n context size) (C : Context n m base size s)
+    (L : Layout n context size) (C : Context n m base size s) (R : CallRoom (s.gpr .esp) base size) (hn : 5 ≤ n)
     (hd : 0 < Spec.Rsa.FixedBaseComb.rows (32*e)) (hd32 : Spec.Rsa.FixedBaseComb.rows (32*e) < 2^32)
     (V : wordsVal s.mem base (slot n 5) n = columnValue n m g (Spec.Rsa.FixedBaseComb.rows (32*e)) 0)
     (T : wordsVal s.mem base (context+24*n) n = columnValue n m g (Spec.Rsa.FixedBaseComb.rows (32*e)) 0) :
-    WP isa (VG.Impl.Mont.X86.Comb.buildColumns n e context) s
+    WP isa (VG.Impl.Mont.X86.Comb.buildColumns (VG.Impl.Dsa.X86.Pow.mul n) n e context) s
       (Columns n context size m g (Spec.Rsa.FixedBaseComb.rows (32*e)) 4 base s) := by
   unfold VG.Impl.Mont.X86.Comb.buildColumns
-  refine WP.seq (WP.mono (buildColumns_initial L C V T) fun t init => ?_)
+  refine WP.seq (WP.mono (buildColumns_initial L C R V T) fun t init => ?_)
   exact VG.Proof.Bignum.X86.PublicRt.countLoop (by decide)
     (Columns n context size m g (Spec.Rsa.FixedBaseComb.rows (32*e)) · base s)
-    (fun i t hi I => columnStep_ok L I hi hd hd32) init
+    (fun i t hi I => columnStep_ok L I hn hi hd hd32) init
 
 end VG.Proof.Mont.X86.Comb

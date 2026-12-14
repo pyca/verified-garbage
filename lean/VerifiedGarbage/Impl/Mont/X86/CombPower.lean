@@ -2,7 +2,8 @@ module
 
 public import VerifiedGarbage.Impl.Mont.X86.CombTable
 
-/-! Public and private powers reuse one immutable RSA-format comb table. -/
+/-! Public and private powers reuse one immutable RSA-format comb table. Each
+Montgomery product is the caller's `mul o a b` (`CombTable.lean`). -/
 
 @[expose] public section
 namespace VG.Impl.Mont.X86.Comb
@@ -23,18 +24,17 @@ def digit (o d : Nat) : Prog isa :=
     toothRead o ((j+1)*d-1) ++ List.replicate j (.alu .add .eax (.reg .eax)) ++
     [.alu .or .ebx (.reg .eax)]) ++ [.store (sc windowOffset) .ebx])
 
-def powerDigits (n e : Nat) : Prog isa :=
+def powerDigits (mul : Nat → Nat → Nat → Prog isa) (n e : Nat) : Prog isa :=
   let d := VG.Spec.Rsa.FixedBaseComb.rows (32*e)
   let ew := (5*d+31)/32
-  seq [square n, digit (slot n 8) d, shiftOne ew (slot n 8)]
+  seq [mul 6 6 6, digit (slot n 8) d, shiftOne ew (slot n 8)]
 
-def powerLookup (n e context : Nat) (pub : Bool) : Prog isa :=
-  seq [powerDigits n e,
+def powerLookup (mul : Nat → Nat → Nat → Prog isa) (n e context : Nat) (pub : Bool) : Prog isa :=
+  seq [powerDigits mul n e,
     (if pub then publicSelect n (context+16*n) (slot n 7) else wordSelect n (context+16*n) (slot n 7))]
 
-def powerStep (n e context : Nat) (pub : Bool) : Prog isa :=
-  seq [powerLookup n e context pub,
-    Dynamic.mul (contextMod n) 0 (slot n 2) (slot n 6) (slot n 6) (slot n 7),
+def powerStep (mul : Nat → Nat → Nat → Prog isa) (n e context : Nat) (pub : Bool) : Prog isa :=
+  seq [powerLookup mul n e context pub, mul 6 6 7,
     .block [.alu .sub .esi (imm 1), .alu .cmp .esi (imm 0)]]
 
 def padWords (o used total : Nat) : Prog isa :=
@@ -46,9 +46,10 @@ def powerInit (n e context : Nat) : Prog isa :=
   seq [copyWords n (context+16*n) (slot n 6), padWords (slot n 8) e ew,
     .block [.mov .esi (imm d)]]
 
-def combPower (n e context : Nat) (pub : Bool) : Prog isa :=
+/-- The power: the loop, then the result decoded, its product with one. -/
+def combPower (mul : Nat → Nat → Nat → Prog isa) (n e context : Nat) (pub : Bool) : Prog isa :=
   seq [powerInit n e context,
-    .loop (powerStep n e context pub) .ne,
-    Dynamic.mul (contextMod n) 0 (slot n 2) (slot n 6) (slot n 6) (slot n 3)]
+    .loop (powerStep mul n e context pub) .ne,
+    one n (slot n 7), mul 6 6 7]
 
 end VG.Impl.Mont.X86.Comb
