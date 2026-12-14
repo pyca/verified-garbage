@@ -27,10 +27,10 @@ at the end, `r21` last.
 
 It keeps its variables in callee-saved registers that the permutation
 never writes (it saves and restores `r14`–`r20` in its working space, which
-a constant-time analysis would see as secret on return): `r21` = `work`, `r22`–`r25` = the lanes' addresses (`in + k·stride`),
-`r26` = the position in the messages, `r27` = the bytes left, `r28` = the
-row's address (`work + 16 j`), `r29` = the rows left in the block. It zeroes
-the states, then XORs the messages into them a doubleword of each at a time,
+a constant-time analysis would see as secret on return): `r21` = `work`,
+`r22`–`r25` = the lanes' addresses (`in + k·stride`), `r26` = the position
+in the messages, `r27` = the bytes left, `r28` = the row's address
+(`work + 16 j`), `r29` = the rows left in the block. It zeroes the states, then XORs the messages into them a doubleword of each at a time,
 permuting them after the 17th row of each block (136 bytes, SHAKE256's
 rate); then XORs SHAKE's suffix `0x1f` into the next row and `0x80` into the
 last byte of row 16, permutes the states, and copies the first `n` bytes of

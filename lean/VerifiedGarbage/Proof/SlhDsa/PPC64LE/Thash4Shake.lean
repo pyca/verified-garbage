@@ -5,6 +5,7 @@ import VerifiedGarbage.Proof.SlhDsa.PPC64LE.Thash4Correct
 import VerifiedGarbage.Proof.SlhDsa.PPC64LE.Thash4CT
 import VerifiedGarbage.Proof.SlhDsa.PPC64LE.Thash4Lit
 import VerifiedGarbage.Proof.Framework.Lit
+import VerifiedGarbage.Proof.Framework.Contract
 meta import VerifiedGarbage.Proof.SlhDsa.PPC64LE.Thash4Lit
 meta import VerifiedGarbage.Proof.Framework.Lit
 meta import VerifiedGarbage.Proof.Framework.PPC64LE.Lit
