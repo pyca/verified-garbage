@@ -227,3 +227,7 @@ pub(crate) mod vg_mlkem_sample_ntt;
 #[rustfmt::skip]
 #[path = "internal/vg_mlkem_sub.rs"]
 pub(crate) mod vg_mlkem_sub;
+
+#[rustfmt::skip]
+#[path = "internal/vg_mlkem1024_encrypt.rs"]
+pub(crate) mod vg_mlkem1024_encrypt;
