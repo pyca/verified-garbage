@@ -640,11 +640,62 @@ pub const VG_SHA512_FINALIZE_SHANI_FEATURES: verified_garbage_cpu::Features = ve
 #[unsafe(naked)]
 pub(crate) unsafe extern "sysv64" fn vg_sha512_finalize_shani(state: *mut [u8; 192], count: u64, out: *mut [u8; 64]) {
     core::arch::naked_asm!(
-        r#".base64 "SIPsOEiJ4UiDwQg="
-call {vg_sha512_finalize_scratch_shani}
-.base64 "SIPEOMX578DF8e/Jxenv0sXh79vF2e/kxdHv7cXJ7/bFwe//xEE578DEQTHvycRBKe/SxEEh79vEQRnv5MRBEe/txEEJ7/bEQQHv/0iD7AhIg+xASIPEQEiDxAgxwDHJMdIx9jH/RTHARTHJRTHSRTHbww=="
+        r#".base64 "SIPsOEiJ4UiDwQhIiRlIiWkITIlhEEyJaRhMiXEgTIl5KEiJ+0mJz0iJ1UmJ9EmJ9UmD5X9BuYAAAABFMfZJg/1w"
+jae 20f
+jmp 21f
+20:
+.base64 "Qb4BAAAA"
+21:
+22:
+.base64 "TInoSIPgDw=="
+je 23f
+.base64 "Qbp/AAAATTnVTQ9C1UaITBNASYPFAbiAAAAATYX2"
+je 25f
+jmp 26f
+25:
+.base64 "uHAAAAA="
+26:
+.base64 "RTHJTCnoSIP4CA=="
+jb 27f
+28:
+.base64 "Qbp4AAAATTnVTQ9C1U6JTBNASYPFCEiD6AhIg/gI"
+jae 28b
+27:
+.base64 "SIXA"
+je 29f
+210:
+.base64 "Qbp/AAAATTnVTQ9C1UaITBNASYPFAUiD6AE="
+jne 210b
+29:
+.base64 "TYX2"
+je 211f
+jmp 212f
+211:
+.base64 "TIngSMHoPUgPyEiJg7AAAABMieBIAcBIAcBIAcBID8hIiYO4AAAA"
+212:
+jmp 24f
+23:
+.base64 "ZkkPbsFJg/1w"
+jae 213f
+214:
+.base64 "QbpwAAAATTnVTQ9C1fNCD39EE0BmD+/ASYPFEEmD/XA="
+jb 214b
+213:
+.base64 "TYX2"
+je 215f
+jmp 216f
+215:
+.base64 "TIngSMHoPUgPyGZID274TIngSAHASAHASAHASA/IZkwPbsBmQQ9s+GYP68c="
+216:
+.base64 "8w9/g7AAAAA="
+24:
+.base64 "SIneSIPGQEiJ37oBAAAATIn5"
+call {vg_sha512_compress_shani}
+.base64 "SIn7SYnPRTHtRTHJSYPuAQ=="
+je 22b
+.base64 "SIsDSA/ISIlFAEiLQwhID8hIiUUISItDEEgPyEiJRRBIi0MYSA/ISIlFGEiLQyBID8hIiUUgSItDKEgPyEiJRShIi0MwSA/ISIlFMEiLQzhID8hIiUU4SYsfSYtvCE2LZxBNi28YTYt3IE2LfyhIg8Q4xfnvwMXx78nF6e/SxeHv28XZ7+TF0e/txcnv9sXB7//EQTnvwMRBMe/JxEEp79LEQSHv28RBGe/kxEER7+3EQQnv9sRBAe//SIPsCEiD7DhIg8Q4SIPECDHAMckx0jH2Mf9FMcBFMclFMdJFMdvD"
 .p2align 6"#,
-        vg_sha512_finalize_scratch_shani = sym super::sha512::vg_sha512_finalize_scratch_shani::vg_sha512_finalize_scratch_shani,
+        vg_sha512_compress_shani = sym super::sha512::vg_sha512_compress_shani::vg_sha512_compress_shani,
     )
 }
 
