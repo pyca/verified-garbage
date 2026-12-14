@@ -587,26 +587,6 @@ theorem ret_gpr {s₁ s₂ s' : State} (h : isa.ret s₁ s₂ = some s') (r : Re
     s₂.gpr .rsp = s₁.gpr .rsp ∧ s'.gpr r = if r = .rsp then s₂.gpr .rsp + 8 else s₂.gpr r := by
   simp only [isa, ret] at h; split at h <;> cases h; rename_i hc; exact ⟨hc.1, rfl⟩
 
-theorem ofNat_eight_mul_succ (n : Nat) :
-    BitVec.ofNat 64 (8 * (n + 1)) = BitVec.ofNat 64 (8 * n) + 8 := by
-  rw [show 8 * (n + 1) = 8 * n + 8 by omega_using [], BitVec.ofNat_add]; rfl
-
-theorem pushRegs_eq (s : State) (rs : List Reg) :
-    (pushRegs s rs).rd = s.rd ∧ (pushRegs s rs).wr = s.wr ∧
-      (pushRegs s rs).gpr .rsp = s.gpr .rsp - BitVec.ofNat 64 (8 * rs.length) ∧
-      ∀ r, r ≠ .rsp → (pushRegs s rs).gpr r = s.gpr r := by
-  induction rs generalizing s with
-  | nil => exact ⟨rfl, rfl, by simp [pushRegs], fun _ _ => rfl⟩
-  | cons x xs ih =>
-    obtain ⟨h₁, h₂, h₃, h₄⟩ := ih { s.setReg .rsp (s.gpr .rsp - 8) with
-      mem := s.mem.writeW (s.gpr .rsp - 8) (s.gpr x) }
-    refine ⟨h₁, h₂, ?_, fun r hr => ?_⟩
-    · simp only [pushRegs, h₃, List.length_cons, ofNat_eight_mul_succ]
-      simp only [State.setReg, ite_true]
-      rw [BitVec.sub_sub, BitVec.add_comm]
-    · simp only [pushRegs, h₄ r hr]
-      simp [State.setReg, hr]
-
 theorem popReg_eq (s : State) (d : Reg) (k : Nat) :
     (popReg s d k).rd = s.rd ∧ (popReg s d k).wr = s.wr ∧
       (popReg s d k).gpr .rsp = s.gpr .rsp + BitVec.ofNat 64 (8 * k) ∧
@@ -636,22 +616,6 @@ theorem popReg_withRegions (s : State) (d : Reg) (k : Nat) (rd wr : List Region)
   | zero => rfl
   | succ k ih =>
     exact ih ((s.setReg d (s.mem.readW (s.gpr .rsp) 64)).setReg .rsp (s.gpr .rsp + 8))
-
-theorem popRegs_eq (s : State) (rs : List Reg) :
-    (popRegs s rs).rd = s.rd ∧ (popRegs s rs).wr = s.wr ∧
-      (popRegs s rs).gpr .rsp = s.gpr .rsp + BitVec.ofNat 64 (8 * rs.length) ∧
-      (∀ r, r ≠ .rsp → r ∉ rs → (popRegs s rs).gpr r = s.gpr r) := by
-  induction rs generalizing s with
-  | nil => simp [popRegs]
-  | cons x xs ih =>
-    obtain ⟨h₁, h₂, h₃, h₄⟩ := ih ((s.setReg x (s.mem.readW (s.gpr .rsp) 64)).setReg .rsp (s.gpr .rsp + 8))
-    refine ⟨h₁, h₂, ?_, fun r hr hm => ?_⟩
-    · simp only [popRegs, h₃, List.length_cons, ofNat_eight_mul_succ]
-      simp only [State.setReg, ite_true]
-      rw [BitVec.add_assoc, BitVec.add_comm (8 : BitVec 64)]
-    · have hx : r ≠ x := fun h => hm (h ▸ List.mem_cons_self ..)
-      simp only [popRegs, h₄ r hr fun h => hm (List.mem_cons_of_mem _ h)]
-      simp [State.setReg, hr, hx]
 
 theorem popRegs_withRegions (s : State) (rs : List Reg) (rd wr : List Region) :
     popRegs (s.withRegions rd wr) rs = (popRegs s rs).withRegions rd wr := by
