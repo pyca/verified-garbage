@@ -196,7 +196,7 @@ FRESH_COPIES = re.compile(
     r"|pbkdf2-hmac-sha(?:384|512)|sha(?:384|512)(?:-224|-256)?$|mlkem(?:768|1024)_"
     r"|hmac-sha(?:384|512)(?:-224|-256)?(?:-verify)?$"
     r"|sha(?:224|256)$|(?:hmac|pbkdf2-hmac)-sha(?:224|256)(?:-verify)?$|x(?:25519|448)_(?:public_key|generate)$|ed(?:25519|448)_(?:keygen|sign)$"
-    r"|rsa_pkcs1_(?:sign|verify|recover)$|dsa_(?:sign|verify)(?:_cold)?_q\d+$)")
+    r"|rsa_pkcs1_(?:sign|verify|recover)(?:_once|_fallback_e\d+)?$|dsa_(?:sign|verify)(?:_cold)?_q\d+$)")
 # The `VG_BENCH_MODULES` of the copies' runs when the sides are not
 # interleaved (which select each benchmark by `VG_BENCHES`): the modules
 # whose benchmarks hold those groups. The binary sets up every selected
