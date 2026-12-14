@@ -36,11 +36,14 @@ section
 section
 
 /-!
-# DSA's probable-prime test on PPC64LE: the contract's precondition
+# DSA's probable-prime test on PPC64LE: the precondition
 
-`CIn bits s`: the contract's precondition (with the table's region readable
-too, `CIn.ofStrip`), as the proofs use it (`cin_of_pre`). `Bits`: the widths of DSA's primes, and
-`Shape`: what the code needs of each (`shape_of`).
+`CIn bits s`: the precondition of the test every width calls,
+`vg_dsa_probable_prime` (`shared`): the per-width functions' contract's
+(`Gen/Instances.lean`), with the working space alone in `ws`, the table's
+region readable too, and the width's parameters in `r8`–`r10`. `Bits`: the
+widths of DSA's primes, and `Shape`: what the code needs of each
+(`shape_of`).
 -/
 
 @[expose] public section
@@ -75,12 +78,9 @@ structure CIn (bits : Nat) (s : State) : Prop where
   size : keyOff + 8 * keyWords bits ≤ 8 * (s.gpr .r4).toNat
   odd : Proof.Dsa.ProbablePrime.candidateAt (layout bits) s.mem (s.gpr .r3) % 2 = 1
   bl : Spec.Dsa.bitLength (Proof.Dsa.ProbablePrime.candidateAt (layout bits) s.mem (s.gpr .r3)) = bits
-
-theorem cin_of_pre (bits : Nat) (s : State) (h : (Proof.Dsa.ProbablePrime.contract (layout bits) abi 176).pre s) :
-    CIn bits s := by
-  sig_pre [Proof.Dsa.ProbablePrime.contract, Proof.Dsa.ProbablePrime.sig, abi, argRegs] at h
-  obtain ⟨spLo, rd, wr, wR, wU, rU, sW, sR, sU, fw, fr, fu, size, odd, bl⟩ := h
-  exact ⟨spLo, by rw [rd]; exact List.mem_singleton_self _, wr, wR, wU, rU, sW, sR, sU, fw, fr, fu, size, odd, bl⟩
+  r8 : s.gpr .r8 = BitVec.ofNat 64 (words bits)
+  r9 : s.gpr .r9 = BitVec.ofNat 64 (len bits)
+  r10 : s.gpr .r10 = BitVec.ofNat 64 (count bits + checks bits)
 
 /-- What the code needs of a width: the immediates fit, and the witness's
 top word is word `t` with `b` bits. -/
@@ -123,7 +123,8 @@ end
 
 `entry_ok`: the return address and our caller's registers saved in `ws`
 from `saveOff` (`Spill.save_ok`); the header's values computed into
-registers (`values_ok`) and stored (`Spill.save_ok` again): `EntryPost`.
+registers from the parameters (`values_ok`) and stored (`Spill.save_ok`
+again): `EntryPost`.
 -/
 
 @[expose] public section
@@ -136,7 +137,7 @@ open VG.Proof.Bignum (word off Outside)
 
 /-- The registers `values` writes. -/
 def valRegs : List Reg :=
-  [.r10, .r11, .r14, .r15, .r16, .r17, .r18, .r19, .r20, .r21, .r22, .r23, .r24, .r25, .r26, .r27, .r28, .r29,
+  [.r10, .r11, .r12, .r14, .r15, .r16, .r17, .r18, .r19, .r20, .r21, .r22, .r23, .r24, .r25, .r26, .r27, .r28, .r29,
     .r30, .r31]
 
 /-- The header's values in the registers, for the working space at `ws`. -/
@@ -161,40 +162,14 @@ structure Vals (bits : Nat) (s v : State) : Prop where
   mem : v.mem = s.mem
   keep : Keep valRegs s v
 
-theorem mask_val {b : Nat} (hb1 : 1 ≤ b) (hb : b ≤ 64) :
-    (BitVec.ofNat 64 0 - BitVec.ofNat 64 1) >>> (64 - b) = BitVec.ofNat 64 (2 ^ b - 1) := by
-  apply BitVec.eq_of_toNat_eq
-  have h2 : 2 ^ b ≤ 2 ^ 64 := Nat.pow_le_pow_right (by decide) hb
-  have h3 : (2 : Nat) ^ 64 = 2 ^ b * 2 ^ (64 - b) := by rw [← Nat.pow_add]; congr 1; omega
-  have e1 : (BitVec.ofNat 64 0 - BitVec.ofNat 64 1).toNat = 2 ^ 64 - 1 := by decide
-  rw [BitVec.toNat_ushiftRight, e1, BitVec.toNat_ofNat, Nat.shiftRight_eq_div_pow, Nat.mod_eq_of_lt (by omega_using [h2])]
-  have hX1 : 1 ≤ 2 ^ b := Nat.one_le_two_pow
-  have hP1 : 1 ≤ 2 ^ (64 - b) := Nat.one_le_two_pow
-  rw [h3]
-  generalize 2 ^ b = X at *
-  generalize 2 ^ (64 - b) = P at *
-  have hXP : P ≤ X * P := Nat.le_mul_of_pos_left _ (by omega_using [hX1])
-  apply Nat.div_eq_of_lt_le
-  · rw [Nat.sub_mul, Nat.one_mul]; omega_using [hP1]
-  · rw [Nat.sub_add_cancel hX1]; omega_using [h3]
+/-- `x + a = x + b` from `a = b`. -/
+theorem add_left_eq {x a b : BitVec 64} (h : a = b) : x + a = x + b := h ▸ rfl
 
-/-- The header's values into registers. -/
-theorem values_ok {bits : Nat} (hs : Shape bits) (s : State) :
-    WP isa (.block (values bits)) s (Vals bits s) := by
-  have hkw := hs.kw
-  have hw48 := hs.w48
-  have hst := hs.stride
-  have ha7 := hs.arr7
-  have e : values bits = [.addi .r31 .r3 keyOff, .li .r14 (keyWords bits), .li .r15 0, .li .r16 (words bits),
-      .li .r29 (8 * (words bits + 2)),
-      .addi .r22 .r31 (hdrBytes + 0 * (8 * (words bits + 2))), .addi .r23 .r31 (hdrBytes + 1 * (8 * (words bits + 2))),
-      .addi .r24 .r31 (hdrBytes + 2 * (8 * (words bits + 2))), .addi .r25 .r31 (hdrBytes + 3 * (8 * (words bits + 2))),
-      .addi .r26 .r31 (hdrBytes + 4 * (8 * (words bits + 2))), .addi .r27 .r31 (hdrBytes + 5 * (8 * (words bits + 2))),
-      .addi .r28 .r31 (hdrBytes + 6 * (8 * (words bits + 2))), .addi .r30 .r31 (hdrBytes + 7 * (8 * (words bits + 2))),
-      .li .r17 (draw bits), .li .r18 0, .subi .r18 .r18 1, .lsr .d .r18 .r18 (64 - topBits bits),
-      .li .r19 (topOff bits), .li .r20 (checks bits), .li .r21 (count bits), .addi .r10 .r31 hdrBytes,
-      .li .r11 (2 * words bits)] := rfl
-  rw [e]
+/-- The header's values into registers, from the parameters. -/
+theorem values_ok {bits : Nat} (hb : Bits bits) (s : State) (h8 : s.gpr .r8 = BitVec.ofNat 64 (words bits))
+    (h9 : s.gpr .r9 = BitVec.ofNat 64 (len bits))
+    (h10 : s.gpr .r10 = BitVec.ofNat 64 (count bits + checks bits)) :
+    WP isa (.block values) s (Vals bits s) := by
   refine WP.mono (Q := fun (v : State) => (v.gpr .r31 = s.gpr .r3 + BitVec.ofNat 64 keyOff ∧ v.gpr .r14 = BitVec.ofNat 64 (keyWords bits) ∧
       v.gpr .r15 = BitVec.ofNat 64 0 ∧ v.gpr .r16 = BitVec.ofNat 64 (words bits) ∧
       v.gpr .r29 = BitVec.ofNat 64 (8 * (words bits + 2)) ∧
@@ -216,16 +191,12 @@ theorem values_ok {bits : Nat} (hs : Shape bits) (s : State) :
         rcases (show j = 0 ∨ j = 1 ∨ j = 2 ∨ j = 3 ∨ j = 4 ∨ j = 5 ∨ j = 6 ∨ j = 7 by omega_using [hj]) with
           rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl
         exacts [a22, a23, a24, a25, a26, a27, a28, a30], a17, a18, a19, a20, a21, a10, a11⟩, am, kv⟩
-  have hdraw : draw bits < 2 ^ 15 := by rw [hs.hdraw]; have := hs.tw; omega_using [hw48, this]
-  have htopo : topOff bits < 2 ^ 15 := by rw [hs.hoff]; have := hs.tw; omega_using [hw48, this]
-  have hchk : checks bits < 2 ^ 15 := by unfold checks; split <;> decide
-  have hcnt : count bits < 2 ^ 15 := by unfold count; split <;> decide
-  have hj : ∀ j ≤ 7, hdrBytes + j * (8 * (words bits + 2)) < 2 ^ 15 := fun j hj => by
-    have := Nat.mul_le_mul_right (8 * (words bits + 2)) hj; simp only [hdrBytes]; omega_using [hw48, this]
-  prun [hkw, hdraw, htopo, hchk, hcnt, mask_val hs.b1 hs.b64, hs.maskb, show words bits < 2 ^ 15 by omega_using [hw48],
-    show 2 * words bits < 2 ^ 15 by omega_using [hw48], show keyOff < 2 ^ 15 by decide, hst, hj 0 (by decide), hj 1 (by decide),
-    hj 2 (by decide), hj 3 (by decide), hj 4 (by decide), hj 5 (by decide), hj 6 (by decide), hj 7 (by decide),
-    show hdrBytes < 2 ^ 15 by decide]
+  simp only [values, keyOff, hdrBytes]
+  prun [h8, h9, h10, exec_ori, exec_oris]
+  and_intros
+  all_goals first
+    | (simp only [VG.Proof.Mont.off, BitVec.add_assoc]; refine add_left_eq ?_; rcases hb with rfl | rfl | rfl | rfl | rfl <;> decide)
+    | (rcases hb with rfl | rfl | rfl | rfl | rfl <;> decide)
 
 /-- After the entry. -/
 structure EntryPost (bits : Nat) (σ s : State) : Prop where
@@ -245,8 +216,9 @@ theorem savedSlots_in : ∀ p ∈ savedSlots, saveOff ≤ p.2 ∧ p.2 + 8 ≤ sa
 theorem hdrSlots_in : ∀ p ∈ hdrSlots, 0 ≤ p.2 ∧ p.2 + 8 ≤ 0 + 256 := by decide
 
 /-- The entry: the registers saved, the header. -/
-theorem entry_ok {bits : Nat} (hs : Shape bits) {σ : State} (h : CIn bits σ) :
-    WP isa (.block (save ++ setup bits)) σ (EntryPost bits σ) := by
+theorem entry_ok {bits : Nat} (hb : Bits bits) {σ : State} (h : CIn bits σ) :
+    WP isa (.block (save ++ setup)) σ (EntryPost bits σ) := by
+  have hs := shape_of hb
   have hsz := h.size
   have hfw := h.fw
   have hkey := hs.key
@@ -263,7 +235,7 @@ theorem entry_ok {bits : Nat} (hs : Shape bits) {σ : State} (h : CIn bits σ) :
     rw [r3w]; exact inWs _ (by have := savedSlots_in p hp; simp only [saveOff, keyOff] at *; omega_using [hsz, this])) ?_
   generalize hM : Spill.saveMem (σ.write .r0 σ.lr).mem ((σ.write .r0 σ.lr).gpr .r3) (σ.write .r0 σ.lr).gpr savedSlots = M
   rw [WP.block_append_iff]
-  refine WP.mono (values_ok hs _) fun v hv => ?_
+  refine WP.mono (values_ok hb _ h.r8 h.r9 h.r10) fun v hv => ?_
   have v31 : v.gpr .r31 = σ.gpr .r3 + BitVec.ofNat 64 keyOff := hv.regs.r31
   refine Spill.save_ok (b := .r31) (l := hdrSlots) (by decide) hdrSlots_fits.1 (fun p hp => by
     rw [hv.keep.wr, v31, Offset.add_add]
@@ -366,7 +338,7 @@ theorem cand_keep {bits : Nat} {σ s : State} (ep : EntryPost bits σ s) {n : Na
 
 /-- The candidate into array 0. -/
 theorem loadC_ok {bits : Nat} (hs : Shape bits) {σ s : State} (h : CIn bits σ) (ep : EntryPost bits σ s) :
-    WP isa (loadC bits) s fun t =>
+    WP isa loadC s fun t =>
       (arr t.mem (wsB σ) (words bits) 0 = Proof.Dsa.ProbablePrime.candidateAt (layout bits) σ.mem (σ.gpr .r3) ∧
         Outside (wsB σ) (slot (words bits) 0) (8 * words bits) s.mem t.mem) ∧
       Keep [.r0, .r6, .r12, .r14, .r15, .r16, .r17] s t := by
@@ -377,10 +349,11 @@ theorem loadC_ok {bits : Nat} (hs : Shape bits) {σ s : State} (h : CIn bits σ)
   have hfw := h.fw
   have hsz := h.size
   have r3 : s.gpr .r3 = σ.gpr .r3 := ep.other .r3 (by decide) (by decide)
+  have r9 : s.gpr .r9 = BitVec.ofNat 64 (len bits) := (ep.other .r9 (by decide) (by decide)).trans h.r9
   unfold loadC
   refine WP.seq (WP.mono (Q := fun (u : State) => (u.gpr .r12 = off (σ.gpr .r3) 0 ∧
       u.gpr .r6 = BitVec.ofNat 64 (len bits) ∧ u.mem = s.mem) ∧ Keep [.r6, .r12] s u)
-    (WP.keep _ (by prun [r3, show len bits < 2 ^ 15 by omega_using [hl384]]) rfl) fun u ⟨⟨u12, u6, um⟩, ku⟩ => ?_)
+    (WP.keep _ (by prun [r3, r9]; exact BitVec.add_zero _) rfl) fun u ⟨⟨u12, u6, um⟩, ku⟩ => ?_)
   have eu : Env u (wsB σ) (8 * keyWords bits) (words bits) := e.keep ku (by decide)
   refine WP.mono (VG.Proof.Bignum.PPC64LE.loadN_ok (k := len bits) eu.hs eu.h10 u12 u6 eu.h11 hlen1 hlen
     (by have := hs.w48; omega_using [this]) (by simp only [slot, hdrBytes]; omega_using []) (by have := eu.hZ; simp only [slot, hdrBytes] at *; omega_using [this])

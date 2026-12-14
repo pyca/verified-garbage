@@ -62,9 +62,11 @@ Miller-Rabin round `round` (`vg_miller_rabin_round<suffix>`): its name. -/
 def primeName (pLen : Nat) (suffix : String) : String :=
   s!"vg_dsa_probable_prime_{(Impl.Dsa.PPC64LE.ProbablePrime.layout (8 * pLen)).bits}" ++ suffix
 
-/-- Its code. -/
+/-- Its code: the parameters of its width, and a call of the test of every
+width, `vg_dsa_probable_prime<suffix>`. -/
 def primeCode (pLen : Nat) (suffix : String) (round : Prog isa) : Prog isa :=
-  Impl.Dsa.PPC64LE.ProbablePrime.code (8 * pLen) ("vg_miller_rabin_round" ++ suffix) round
+  Impl.Dsa.PPC64LE.ProbablePrime.code (8 * pLen) ("vg_dsa_probable_prime" ++ suffix)
+    ("vg_miller_rabin_round" ++ suffix) round
 
 /-- The search's geometry for a subgroup of `qLen` octets, hashing with `G`,
 testing q with `vg_dsa_probable_prime_{8 qLen}<suffix>` and p by `pCall`,
