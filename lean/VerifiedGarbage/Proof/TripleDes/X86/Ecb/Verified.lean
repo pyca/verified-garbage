@@ -427,7 +427,7 @@ open VG.Impl.TripleDes.X86.Bitslice (bufSlot encryptBatch decryptBatch batch)
 /-- The bitsliced functions' contract: the working space, with the 32 blocks
 from its word `bufSlot` on, and the schedule, as stack arguments. Each block
 becomes its TDEA encryption or decryption, and the words of the working
-space from 87 up to the blocks are kept. -/
+space from 88 up to the blocks are kept. -/
 def batchContract (d : Spec.TripleDes.Direction) : Contract isa where
   pre s :=
     let space : Region := ⟨addr32 (arg s 0), 784⟩
@@ -442,7 +442,7 @@ def batchContract (d : Spec.TripleDes.Direction) : Contract isa where
     (∀ b < 32, Spec.TripleDes.blockAt s'.mem (wordAddr (arg s 0) (bufSlot + 2 * b)) =
       blockOut (Spec.TripleDes.scheduleAt s.mem (addr32 (arg s 1))) d
         (Spec.TripleDes.blockAt s.mem (wordAddr (arg s 0) (bufSlot + 2 * b)))) ∧
-    ∀ k, 87 ≤ k → k < bufSlot →
+    ∀ k, 88 ≤ k → k < bufSlot →
       s'.mem.readW (wordAddr (arg s 0) k) 32 = s.mem.readW (wordAddr (arg s 0) k) 32
   pub s₁ s₂ := s₁.gpr .esp = s₂.gpr .esp ∧ ∀ i < 2, arg s₁ i = arg s₂ i
 
@@ -517,7 +517,7 @@ structure BatchCallPost (d : Spec.TripleDes.Direction) (rk rw : Reg) (s s' : Sta
   blocks : ∀ b < 32, Spec.TripleDes.blockAt s'.mem (wordAddr (s.gpr rw) (bufSlot + 2 * b)) =
     blockOut (Spec.TripleDes.scheduleAt s.mem (addr32 (s.gpr rk))) d
       (Spec.TripleDes.blockAt s.mem (wordAddr (s.gpr rw) (bufSlot + 2 * b)))
-  mid : ∀ k, 87 ≤ k → k < bufSlot →
+  mid : ∀ k, 88 ≤ k → k < bufSlot →
     s'.mem.readW (wordAddr (s.gpr rw) k) 32 = s.mem.readW (wordAddr (s.gpr rw) k) 32
 
 /-- Words of the working space are in it. -/

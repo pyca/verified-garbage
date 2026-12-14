@@ -230,12 +230,8 @@ pub(crate) mod vg_triple_des_encrypt_batch;
 pub(crate) mod vg_triple_des_encrypt_block;
 
 #[rustfmt::skip]
-#[path = "internal/vg_triple_des_pass_backward.rs"]
-pub(crate) mod vg_triple_des_pass_backward;
-
-#[rustfmt::skip]
-#[path = "internal/vg_triple_des_pass_forward.rs"]
-pub(crate) mod vg_triple_des_pass_forward;
+#[path = "internal/vg_triple_des_pass.rs"]
+pub(crate) mod vg_triple_des_pass;
 
 #[rustfmt::skip]
 #[path = "internal/vg_triple_des_transpose.rs"]

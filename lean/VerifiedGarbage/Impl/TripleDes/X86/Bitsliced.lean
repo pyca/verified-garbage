@@ -23,8 +23,8 @@ between the entry and the exit writes: the circuits' inputs and spilled
 values (`spills` words), the 64 state words (`stSlot`), the round key's two
 words (`kloSlot`, `khiSlot`), its pointer (`kpSlot`), the count of pairs of
 rounds left (`cntSlot`), the schedule's address (`schedSlot`), the
-caller's registers (`saved`) and, from word `bufSlot` on, the 32 blocks. The
-words between are the caller's.
+caller's registers (`saved`), the key pointer's step (`stepSlot`) and, from
+word `bufSlot` on, the 32 blocks. The words between are the caller's.
 
 * Block `b`'s low word (its first four bytes, as a little-endian word) is
   copied to state word `b` and its high word to state word `32 + b`; each
@@ -32,7 +32,7 @@ words between are the caller's.
   `transposeCall`, both ways), so that word `j` holds bit `j` of every block
   (`BitsliceLayout`, with 32-bit words); IP only renames words.
 * A round copies its key's two words into the working space and steps the
-  key pointer. S-box `j`'s input `i` is key bit `inBit j i` as a mask (the
+  key pointer by the word `stepSlot` (8 or −8), which the pass sets. S-box `j`'s input `i` is key bit `inBit j i` as a mask (the
   bit shifted out into the carry, and `sbb` of a register with itself),
   XORed with the state word of `E`, in slot `i`. Each S-box's circuit then
   runs in the six registers and the `spills` words (`BitsliceAlloc`), and
@@ -40,12 +40,12 @@ words between are the caller's.
   to. Rounds alternate between reading the words of `R` (`.ba`) and of `L`
   (`.ab`), so no word moves; a pass of sixteen rounds, eight times both,
   ends by exchanging the halves, as DES's swap and the next pass's IP do.
-* Each of the three passes sets its schedule component's first key and the
-  count, and calls the rounds of its key direction and the exchange of the
-  halves, `vg_triple_des_pass_forward` or `vg_triple_des_pass_backward`
-  (`passRounds`), which the two functions share (4 bytes of stack, the
-  return address); then the state is transposed back and copied to the
-  blocks.
+* Each of the three passes sets its schedule component's first key, the
+  count and the key pointer's step for its key direction, and calls the
+  rounds and the exchange of the halves, `vg_triple_des_pass`
+  (`passRounds`), which every pass of the two functions shares (4 bytes of
+  stack, the return address); then the state is transposed back and copied
+  to the blocks.
 
 Every address and branch depends only on the pointers and the loop
 counters, which are in registers or in words of the working space that only
@@ -84,6 +84,9 @@ def schedSlot : Nat := 82
 
 /-- The registers the function saves, and their words in the working space. -/
 def saved : List (Reg × Nat) := [(.ebx, 83), (.esi, 84), (.edi, 85), (.ebp, 86)]
+
+/-- The key pointer's step, 8 or −8, which each pass sets and its rounds read. -/
+def stepSlot : Nat := 87
 
 /-- The 32 blocks: block `b`'s words are words `bufSlot + 2 b` and
 `bufSlot + 2 b + 1`. -/
@@ -373,17 +376,18 @@ def sboxStep (ρ : Role) (j : Nat) : List Instr := inputCode ρ j ++ sboxCode j 
 
 /-! ## Rounds and passes -/
 
-/-- Copy the round key's words into the working space and step its pointer. -/
-def keyLoad (d : Direction) : List Instr :=
+/-- Copy the round key's words into the working space and step its pointer
+by the word `stepSlot`. -/
+def keyLoad : List Instr :=
   [.mov .eax (.mem (ws kpSlot)), .mov .ecx (.mem { base := .eax, disp := 0 }), .store (ws kloSlot) .ecx,
    .mov .ecx (.mem { base := .eax, disp := 4 }), .store (ws khiSlot) .ecx,
-   .alu (if d = .encrypt then .add else .sub) .eax (.imm 8), .store (ws kpSlot) .eax]
+   .alu .add .eax (.mem (ws stepSlot)), .store (ws kpSlot) .eax]
 
-def round (d : Direction) (ρ : Role) : List Instr := keyLoad d ++ (List.range 8).flatMap (sboxStep ρ)
+def round (ρ : Role) : List Instr := keyLoad ++ (List.range 8).flatMap (sboxStep ρ)
 
 /-- Two rounds, and the count of pairs left. -/
-def roundPair (d : Direction) : List Instr :=
-  round d .ba ++ round d .ab ++
+def roundPair : List Instr :=
+  round .ba ++ round .ab ++
     ([.mov .eax (.mem (ws cntSlot)), .alu .sub .eax (.imm 1), .store (ws cntSlot) .eax] : List Instr)
 
 /-- Exchange the halves. -/
@@ -395,32 +399,35 @@ def swapHalves : List Instr :=
 /-- The offset in the schedule of a pass's first key. -/
 def keyOff (c : Nat) (d : Direction) : Nat := 128 * c + if d = .encrypt then 0 else 120
 
-/-- The key pointer at the pass's first key, and eight pairs of rounds to go. -/
+/-- The key pointer's step in direction `d`: 8, or −8. -/
+def keyStep (d : Direction) : BitVec 32 := if d = .encrypt then 8 else BitVec.ofNat 32 (2 ^ 32 - 8)
+
+/-- The key pointer at the pass's first key, eight pairs of rounds to go, and
+the key pointer's step. -/
 def passStart (c : Nat) (d : Direction) : List Instr :=
   [.mov .eax (.mem (ws schedSlot)), .alu .add .eax (.imm (BitVec.ofNat 32 (keyOff c d))),
-   .store (ws kpSlot) .eax, .mov .eax (.imm 8), .store (ws cntSlot) .eax]
+   .store (ws kpSlot) .eax, .mov .eax (.imm 8), .store (ws cntSlot) .eax,
+   .mov .eax (.imm (keyStep d)), .store (ws stepSlot) .eax]
 
 /-- The caller's `ebx`, `esi` and `edi`, which `passRounds` restores, from
 their slots. -/
 def callerRegs : List Instr := [.mov .ebx (.mem (ws 83)), .mov .esi (.mem (ws 84)), .mov .edi (.mem (ws 85))]
 
-/-- `vg_triple_des_pass_forward` and `vg_triple_des_pass_backward`: the
-sixteen rounds of a pass with the key pointer stepping in direction `d`, and
-the exchange of the halves, on the working space at `ebp`, called with the
-key pointer and the count in their slots and `ebx`, `esi` and `edi` the words
-in their slots (`callerRegs`), to which it restores them. -/
-def passRounds (d : Direction) : Prog isa :=
-  .seq (.loop (.block (roundPair d)) .ne) (.block (swapHalves ++ callerRegs))
+/-- `vg_triple_des_pass`: the sixteen rounds of a pass, the key pointer
+stepping by the word `stepSlot`, and the exchange of the halves, on the
+working space at `ebp`, called with the key pointer, the count and the step
+in their slots and `ebx`, `esi` and `edi` the words in their slots
+(`callerRegs`), to which it restores them. -/
+def passRounds : Prog isa :=
+  .seq (.loop (.block roundPair) .ne) (.block (swapHalves ++ callerRegs))
 
-/-- The name of `passRounds d`. -/
-def passName : Direction → String
-  | .encrypt => "vg_triple_des_pass_forward"
-  | .decrypt => "vg_triple_des_pass_backward"
+/-- The name of `passRounds`. -/
+def passName : String := "vg_triple_des_pass"
 
 /-- A DES pass with schedule component `c`, in direction `d`: a call of
-`passRounds d`. -/
+`passRounds`. -/
 def pass (c : Nat) (d : Direction) : Prog isa :=
-  .seq (.block (passStart c d ++ callerRegs)) (.call (passName d) (passRounds d))
+  .seq (.block (passStart c d ++ callerRegs)) (.call passName passRounds)
 
 /-- The three passes of the operation. -/
 def passes : Direction → Prog isa

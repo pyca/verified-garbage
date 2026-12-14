@@ -436,7 +436,7 @@ structure BatchPost (d : Direction) (s : State) (A Sb : BitVec 32) (s' : State) 
   rd : s'.rd = s.rd
   wr : s'.wr = s.wr
   frame : Frame [⟨A.setWidth 64, 4 * wsWords⟩, below (s.gpr .esp) 4] s.mem s'.mem
-  mid : ∀ k, 87 ≤ k → k < bufSlot → s'.mem.readW (wordAddr A k) 32 = s.mem.readW (wordAddr A k) 32
+  mid : ∀ k, 88 ≤ k → k < bufSlot → s'.mem.readW (wordAddr A k) 32 = s.mem.readW (wordAddr A k) 32
   blocks : ∀ b < 32, blockAt s'.mem (wordAddr A (bufSlot + 2 * b)) =
     blockOut (scheduleAt s.mem (Sb.setWidth 64)) d (blockAt s.mem (wordAddr A (bufSlot + 2 * b)))
 
@@ -516,9 +516,9 @@ theorem batch_wp (d : Direction) {s : State} {A Sb : BitVec 32} (hp : BatchPre s
   refine WP.mono (passes_ok d h₃ (k₁₃.sched hs₁) ((k₁₃.fw h₁ hst₁ (by decide) (by decide)).trans sc₁) hst₃
       (by rw [esp₃]; exact hp.stkKey) (by rw [esp₃]; exact hp.sp4))
     fun s₄ ⟨w₄, k₄⟩ => ?_
-  have h₄ : Room s₄ := k₄.room h₃
+  have h₄ : Room s₄ := k₄.toKeptS.room h₃
   have hst₄ : (below (s₄.gpr .esp) 4).Disjoint (frameR s₄) := by
-    rw [k₄.esp, show frameR s₄ = frameR s₃ by rw [frameR, frameR, k₄.ebp]]; exact hst₃
+    rw [k₄.toKeptS.esp, show frameR s₄ = frameR s₃ by rw [frameR, frameR, k₄.toKeptS.ebp]]; exact hst₃
   apply WP.seq
   refine WP.mono (transposeCall_ok h₄ hst₄) fun s₅ ⟨w₅, k₅⟩ => ?_
   have h₅ : Room s₅ := k₅.room h₄
@@ -528,13 +528,17 @@ theorem batch_wp (d : Direction) {s : State} {A Sb : BitVec 32} (hp : BatchPre s
   refine WP.mono (leave_ok h₆) fun s₇ ⟨ebx₇, esi₇, edi₇, ebp₇, esp₇, m₇, rd₇, wr₇⟩ => ?_
   -- the whole run, from the entry's working space on
   have k₁₆ : KeptS wsWords s₁ s₆ :=
-    (k₁₃.mono (by decide)).trans ((k₄.mono (by decide)).trans ((k₅.mono (by decide)).trans k₆.toS))
-  -- the words from `schedSlot` up to the blocks are kept from `s₁` on
-  have mid : ∀ k, schedSlot ≤ k → k < bufSlot → fw s₆ k = fw s₁ k := by
-    intro k hlo hhi
+    (k₁₃.mono (by decide)).trans ((k₄.toKeptS.mono (by decide)).trans ((k₅.mono (by decide)).trans k₆.toS))
+  -- the words from `schedSlot` up to the blocks but the step are kept from `s₁` on
+  have mid : ∀ k, schedSlot ≤ k → k < bufSlot → k ≠ stepSlot → fw s₆ k = fw s₁ k := by
+    intro k hlo hhi hne
     have hk : k < wsWords := by unfold wsWords; unfold bufSlot at hhi; omega_using [hhi]
     unfold schedSlot at hlo
-    rw [o₆ k hhi, k₅.fw h₄ hst₄ (by unfold spills; omega_using [hlo]) hk, k₄.fw h₃ hst₃ hlo hk,
+    have e₄ : fw s₄ k = fw s₃ k := by
+      by_cases h7 : k < stepSlot
+      · exact k₄.mid k (by unfold cntSlot; omega_using [hlo]) h7
+      · exact k₄.toKeptS.fw h₃ hst₃ (by unfold stepSlot at h7 hne; omega_using [h7, hne]) hk
+    rw [o₆ k hhi, k₅.fw h₄ hst₄ (by unfold spills; omega_using [hlo]) hk, e₄,
       k₁₃.fw h₁ hst₁ (by unfold spills; omega_using [hlo]) hk]
   have fr : Frame [⟨A.setWidth 64, 4 * wsWords⟩, below (s.gpr .esp) 4] s.mem s₇.mem := by
     rw [m₇]
@@ -551,12 +555,12 @@ theorem batch_wp (d : Direction) {s : State} {A Sb : BitVec 32} (hp : BatchPre s
     fun b hb => ?_⟩
   · simp only [calleeSaved, List.mem_cons, List.not_mem_nil, or_false] at hr
     rcases hr with rfl | rfl | rfl | rfl | rfl
-    · rw [ebx₇, mid 83 (by decide) (by decide), x83]
-    · rw [esi₇, mid 84 (by decide) (by decide), x84]
-    · rw [edi₇, mid 85 (by decide) (by decide), x85]
-    · rw [ebp₇, mid 86 (by decide) (by decide), x86]
+    · rw [ebx₇, mid 83 (by decide) (by decide) (by decide), x83]
+    · rw [esi₇, mid 84 (by decide) (by decide) (by decide), x84]
+    · rw [edi₇, mid 85 (by decide) (by decide) (by decide), x85]
+    · rw [ebp₇, mid 86 (by decide) (by decide) (by decide), x86]
     · rw [esp₇, k₁₆.esp, sp₁]
-  · rw [fwA, mid k (by unfold schedSlot; omega_using [hlo]) hhi,
+  · rw [fwA, mid k (by unfold schedSlot; omega_using [hlo]) hhi (by unfold stepSlot; omega_using [hlo]),
       o₁ k (by unfold wsWords; unfold bufSlot at hhi; omega_using [hhi]) (.inr (by omega_using [hlo]))]
   · have fit := hp.fit
     have hb1 : bufSlot + 2 * b + 1 < wsWords := by unfold bufSlot wsWords; omega_using [hb]

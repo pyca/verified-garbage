@@ -148,28 +148,34 @@ vg_triple_des_encrypt_batch:
 	mov DWORD PTR [ebp+320], eax
 	mov eax, 8
 	mov DWORD PTR [ebp+324], eax
+	mov eax, 8
+	mov DWORD PTR [ebp+348], eax
 	mov ebx, DWORD PTR [ebp+332]
 	mov esi, DWORD PTR [ebp+336]
 	mov edi, DWORD PTR [ebp+340]
-	call {vg_triple_des_pass_forward}
+	call {vg_triple_des_pass}
 	mov eax, DWORD PTR [ebp+328]
 	add eax, 248
 	mov DWORD PTR [ebp+320], eax
 	mov eax, 8
 	mov DWORD PTR [ebp+324], eax
+	mov eax, -8
+	mov DWORD PTR [ebp+348], eax
 	mov ebx, DWORD PTR [ebp+332]
 	mov esi, DWORD PTR [ebp+336]
 	mov edi, DWORD PTR [ebp+340]
-	call {vg_triple_des_pass_backward}
+	call {vg_triple_des_pass}
 	mov eax, DWORD PTR [ebp+328]
 	add eax, 256
 	mov DWORD PTR [ebp+320], eax
 	mov eax, 8
 	mov DWORD PTR [ebp+324], eax
+	mov eax, 8
+	mov DWORD PTR [ebp+348], eax
 	mov ebx, DWORD PTR [ebp+332]
 	mov esi, DWORD PTR [ebp+336]
 	mov edi, DWORD PTR [ebp+340]
-	call {vg_triple_des_pass_forward}
+	call {vg_triple_des_pass}
 	call {vg_triple_des_transpose}
 	mov eax, DWORD PTR [ebp+56]
 	mov DWORD PTR [ebp+528], eax

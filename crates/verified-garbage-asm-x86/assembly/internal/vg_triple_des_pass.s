@@ -1,17 +1,17 @@
-// The functions of `src/internal/vg_triple_des_pass_forward.rs` of `verified-garbage-asm-x86`, as text: generated from
+// The functions of `src/internal/vg_triple_des_pass.rs` of `verified-garbage-asm-x86`, as text: generated from
 // Lean (`lean/VerifiedGarbage/TCB/Rust.lean`) with them, and not compiled.
 // Each instruction the printer encodes is here as its text, and in
 // `src/` as its machine code, which `lean/VerifiedGarbage/TCB/<ISA>/Encode.lean`
 // gives.
 
-vg_triple_des_pass_forward:
+vg_triple_des_pass:
 20:
 	mov eax, DWORD PTR [ebp+320]
 	mov ecx, DWORD PTR [eax]
 	mov DWORD PTR [ebp+312], ecx
 	mov ecx, DWORD PTR [eax+4]
 	mov DWORD PTR [ebp+316], ecx
-	add eax, 8
+	add eax, DWORD PTR [ebp+348]
 	mov DWORD PTR [ebp+320], eax
 	mov eax, DWORD PTR [ebp+316]
 	shr eax, 11
@@ -989,7 +989,7 @@ vg_triple_des_pass_forward:
 	mov DWORD PTR [ebp+312], ecx
 	mov ecx, DWORD PTR [eax+4]
 	mov DWORD PTR [ebp+316], ecx
-	add eax, 8
+	add eax, DWORD PTR [ebp+348]
 	mov DWORD PTR [ebp+320], eax
 	mov eax, DWORD PTR [ebp+316]
 	shr eax, 11

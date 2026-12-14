@@ -449,12 +449,14 @@ end
 As on ARMv7 (`Proof/TripleDes/Arm/Bitsliced/Pass.lean`). `round_ok`: the
 code of a round copies the round key at the key pointer (word `kpSlot` of
 the working space) into words `kloSlot` and `khiSlot`, steps the pointer by
-`δ d` (8 or −8) and does to the state words what `roundW` does with the
-key's low 48 bits. `pass_ok`: a pass points the key pointer at its first key
-in the schedule (whose address is word `schedSlot`), runs eight pairs of
-rounds (counted down in word `cntSlot`) and exchanges the halves: what
-`passW` does with the component schedule. `passes_ok`: the three passes do
-what `tdeaW` does. They write only the first 82 words of the working space.
+the word `stepSlot`, `δ d` (8 or −8), and does to the state words what
+`roundW` does with the key's low 48 bits. `pass_ok`: a pass points the key
+pointer at its first key in the schedule (whose address is word
+`schedSlot`), sets the step, runs eight pairs of rounds (counted down in
+word `cntSlot`) and exchanges the halves: what `passW` does with the
+component schedule. `passes_ok`: the three passes do what `tdeaW` does. The
+rounds write only the first 82 words of the working space, and the passes
+those and the step (`KeptP`).
 -/
 
 -- separate module: builds in parallel with `Transpose`, which does not import it
@@ -571,8 +573,8 @@ theorem Kept.fw {n : Nat} {s s' : State} (h : Kept n s s') (hr : Room s) {k : Na
     (hk : k < wsWords) : fw s' k = fw s k := fw_of_frame hr h.ebp h.frame hn hk
 
 theorem keyLoad_ok (d : Direction) {s : State} (h : Room s) {Sb P : BitVec 32} (hs : Sched s Sb)
-    (hk : KeyAt Sb P) (hP : fw s kpSlot = P) :
-    WP isa (.block (keyLoad d)) s fun s' =>
+    (hk : KeyAt Sb P) (hP : fw s kpSlot = P) (hδ : fw s stepSlot = δ d) :
+    WP isa (.block keyLoad) s fun s' =>
       KeyWords (fw s' kloSlot) (fw s' khiSlot) (keyW s.mem P) ∧ fw s' kpSlot = P + δ d ∧
       (∀ k, k < kloSlot → fw s' k = fw s k) ∧ Kept 81 s s' := by
   obtain ⟨-, -, -, -, hfit⟩ := keyAt_addr hs.fit hk
@@ -600,7 +602,7 @@ theorem keyLoad_ok (d : Direction) {s : State} (h : Room s) {Sb P : BitVec 32} (
   have h₅ : Room s₅ := k₅.room h₃
   have a₅ : s₅.gpr .eax = P := by
     rw [u₅.gpr, u₄.other _ (by decide), u₃.gpr, u₂.other _ (by decide)]; exact p₁
-  -- The pointer stepped and stored: what both directions end with.
+  -- The pointer stepped and stored.
   have fin : ∀ s₆ : State, s₆.gpr .eax = P + δ d → (∀ r, r ≠ .eax → s₆.gpr r = s₅.gpr r) → s₆.mem = s₅.mem →
       s₆.rd = s₅.rd → s₆.wr = s₅.wr →
       WP isa (.block [.store (ws kpSlot) .eax]) s₆ fun s' =>
@@ -633,11 +635,11 @@ theorem keyLoad_ok (d : Direction) {s : State} (h : Room s) {Sb P : BitVec 32} (
     · unfold kloSlot at hk
       rw [f k (by unfold wsWords; omega_using [hk]), ite_eq_right (by unfold kpSlot; omega_using [hk]),
         ite_eq_right (by unfold khiSlot; omega_using [hk]), ite_eq_right (by unfold kloSlot; omega_using [hk])]
-  cases d
-  · refine wp_addi fun s₆ u₆ => fin s₆ ?_ (fun r hr => u₆.other r hr) u₆.mem u₆.rd u₆.wr
-    rw [u₆.gpr, a₅]; rfl
-  · refine wp_subi fun s₆ u₆ _ _ => fin s₆ ?_ (fun r hr => u₆.other r hr) u₆.mem u₆.rd u₆.wr
-    rw [u₆.gpr, a₅]; exact BitVec.sub_eq_add_neg _ _
+  have st₅ : fw s₅ stepSlot = δ d := by rw [(k₃.trans k₅).fw h (by decide) (by decide)]; exact hδ
+  refine wp_addm (B := s₅.gpr .ebp) rfl (slot_rd h₅ (by decide)) fun s₆ u₆ =>
+    fin s₆ ?_ (fun r hr => u₆.other r hr) u₆.mem u₆.rd u₆.wr
+  rw [u₆.gpr, a₅]
+  exact congrArg (P + ·) st₅
 
 def stepsCode (ρ : Role) (n : Nat) : List Instr := (List.range n).flatMap (sboxStep ρ)
 
@@ -664,15 +666,15 @@ theorem stepsCode_ok (ρ : Role) (k : BitVec 48) {n : Nat} (hn : n ≤ 8) {s : S
     rw [w₂ x hx, steps_succ]
     exact VG.Proof.TripleDes.Bitslice.step_congr ρ k (by omega_using [hn]) w₁ (w₁ x hx)
 
-theorem round_eq (d : Direction) (ρ : Role) : round d ρ = keyLoad d ++ stepsCode ρ 8 := rfl
+theorem round_eq (ρ : Role) : round ρ = keyLoad ++ stepsCode ρ 8 := rfl
 
 theorem round_ok (d : Direction) (ρ : Role) {s : State} (h : Room s) {Sb P : BitVec 32}
-    (hs : Sched s Sb) (hk : KeyAt Sb P) (hP : fw s kpSlot = P) :
-    WP isa (.block (round d ρ)) s fun s' =>
+    (hs : Sched s Sb) (hk : KeyAt Sb P) (hP : fw s kpSlot = P) (hδ : fw s stepSlot = δ d) :
+    WP isa (.block (round ρ)) s fun s' =>
       (∀ x < 64, words s' x = roundW ρ (keyW s.mem P) (words s) x) ∧ fw s' kpSlot = P + δ d ∧
       Kept 81 s s' := by
   rw [round_eq, WP.block_append_iff]
-  refine WP.mono (keyLoad_ok d h hs hk hP) fun s₁ ⟨key₁, p₁, w₁, k₁⟩ => ?_
+  refine WP.mono (keyLoad_ok d h hs hk hP hδ) fun s₁ ⟨key₁, p₁, w₁, k₁⟩ => ?_
   have h₁ : Room s₁ := k₁.room h
   refine WP.mono (stepsCode_ok ρ (keyW s.mem P) (Nat.le_refl 8) h₁ key₁) fun s₂ ⟨w₂, k₂⟩ =>
     ⟨fun x hx => ?_, ?_, k₁.trans (k₂.mono (by decide))⟩
@@ -687,7 +689,7 @@ theorem round_ok (d : Direction) (ρ : Role) {s : State} (h : Room s) {Sb P : Bi
 def countDown : List Instr :=
   [.mov .eax (.mem (ws cntSlot)), .alu .sub .eax (.imm 1), .store (ws cntSlot) .eax]
 
-theorem roundPair_eq (d : Direction) : roundPair d = round d .ba ++ (round d .ab ++ countDown) := by
+theorem roundPair_eq : roundPair = round .ba ++ (round .ab ++ countDown) := by
   simp only [roundPair, countDown, List.append_assoc]
 
 theorem countDown_ok {s : State} (h : Room s) :
@@ -712,17 +714,18 @@ theorem countDown_ok {s : State} (h : Room s) :
   · rw [fw_write h m₃ b₃ (by decide) hj, ite_eq_right hne]
 
 theorem roundPair_ok (d : Direction) {s : State} (h : Room s) {Sb P : BitVec 32} (hs : Sched s Sb)
-    (hk₁ : KeyAt Sb P) (hk₂ : KeyAt Sb (P + δ d)) (hP : fw s kpSlot = P) :
-    WP isa (.block (roundPair d)) s fun s' =>
+    (hk₁ : KeyAt Sb P) (hk₂ : KeyAt Sb (P + δ d)) (hP : fw s kpSlot = P) (hδ : fw s stepSlot = δ d) :
+    WP isa (.block roundPair) s fun s' =>
       (∀ x < 64, words s' x = roundW .ab (keyW s.mem (P + δ d))
         (roundW .ba (keyW s.mem P) (words s)) x) ∧
       fw s' kpSlot = P + δ d + δ d ∧ fw s' cntSlot = fw s cntSlot - 1 ∧
       s'.zf = some (fw s cntSlot - 1 == 0) ∧ Kept 82 s s' := by
   rw [roundPair_eq, WP.block_append_iff]
-  refine WP.mono (round_ok d .ba h hs hk₁ hP) fun s₁ ⟨w₁, p₁, k₁⟩ => ?_
+  refine WP.mono (round_ok d .ba h hs hk₁ hP hδ) fun s₁ ⟨w₁, p₁, k₁⟩ => ?_
   have h₁ : Room s₁ := k₁.room h
   rw [WP.block_append_iff]
-  refine WP.mono (round_ok d .ab h₁ (k₁.sched hs) hk₂ p₁) fun s₂ ⟨w₂, p₂, k₂⟩ => ?_
+  refine WP.mono (round_ok d .ab h₁ (k₁.sched hs) hk₂ p₁
+    (by rw [k₁.fw h (by decide) (by decide)]; exact hδ)) fun s₂ ⟨w₂, p₂, k₂⟩ => ?_
   have k₁₂ : Kept 81 s s₂ := k₁.trans k₂
   have h₂ : Room s₂ := k₁₂.room h
   refine WP.mono (countDown_ok h₂) fun s₃ ⟨c₃, z₃, o₃, k₃⟩ => ?_
@@ -797,15 +800,17 @@ structure PairInv (s₀ : State) (P : BitVec 32) (d : Direction) (m : Nat) (s : 
   kept : Kept 82 s₀ s
 
 theorem pair_step {s₀ : State} (h₀ : Room s₀) {Sb P : BitVec 32} (hs₀ : Sched s₀ Sb) {d : Direction}
-    (hK : PassKeys Sb P d) {m : Nat} (hm : m < 8) {s : State} (I : PairInv s₀ P d m s) :
-    WP isa (.block (roundPair d)) s fun s' =>
+    (hK : PassKeys Sb P d) (hδ : fw s₀ stepSlot = δ d) {m : Nat} (hm : m < 8) {s : State}
+    (I : PairInv s₀ P d m s) :
+    WP isa (.block roundPair) s fun s' =>
       PairInv s₀ P d (m + 1) s' ∧ s'.zf = some (decide (m + 1 = 8)) := by
   have h : Room s := I.kept.room h₀
   have hs : Sched s Sb := I.kept.sched hs₀
   have hk₁ := hK (2 * m) (by omega_using [hm])
   have hk₂ := hK (2 * m + 1) (by omega_using [hm])
   rw [← kptr_succ] at hk₂
-  refine WP.mono (roundPair_ok d h hs hk₁ hk₂ I.ptr) fun s' ⟨w, p80, p81, pz, k⟩ => ?_
+  refine WP.mono (roundPair_ok d h hs hk₁ hk₂ I.ptr
+    (by rw [I.kept.fw h₀ (by decide) (by decide)]; exact hδ)) fun s' ⟨w, p80, p81, pz, k⟩ => ?_
   have rk : ∀ r < 16, keyW s.mem (P + BitVec.ofNat 32 r * δ d) =
       keyW s₀.mem (P + BitVec.ofNat 32 r * δ d) := fun r hr =>
     keyW_frame hs₀ (hK r hr) (by decide) I.kept.frame
@@ -827,21 +832,34 @@ theorem pair_step {s₀ : State} (h₀ : Room s₀) {Sb P : BitVec 32} (hs₀ : 
 theorem eval_ne (s : State) : isa.eval .ne s = s.zf.map (!·) := rfl
 
 theorem pairLoop_ok {s₀ : State} (h₀ : Room s₀) {Sb P : BitVec 32} (hs₀ : Sched s₀ Sb) (d : Direction)
-    (hK : PassKeys Sb P d) {s : State} (I : PairInv s₀ P d 0 s) :
-    WP isa (.loop (.block (roundPair d)) .ne) s (PairInv s₀ P d 8) := by
+    (hK : PassKeys Sb P d) (hδ : fw s₀ stepSlot = δ d) {s : State} (I : PairInv s₀ P d 0 s) :
+    WP isa (.loop (.block roundPair) .ne) s (PairInv s₀ P d 8) := by
   refine WP.loop (M := isa) (fun n v => ∃ m, m < 8 ∧ n = 8 - m ∧ PairInv s₀ P d m v) ?_ 8 s
     ⟨0, by decide, rfl, I⟩
   intro n v ⟨m, hm, hn, J⟩
-  refine WP.mono (pair_step h₀ hs₀ hK hm J) fun v' ⟨J', z⟩ => ?_
+  refine WP.mono (pair_step h₀ hs₀ hK hδ hm J) fun v' ⟨J', z⟩ => ?_
   rw [eval_ne, z]
   by_cases e : m + 1 = 8
   · left; exact ⟨by simp [e], e ▸ J'⟩
   · right
     exact ⟨by simp [e], 8 - (m + 1), by omega_using [hm, hn], m + 1, by omega_using [hm, e], rfl, J'⟩
 
+/-- What `passStart` leaves: the key pointer at the pass's first key `P`,
+the count and the step set, and the state words and the words between the
+count and the step as they were. -/
+structure Started (s : State) (P : BitVec 32) (d : Direction) (s' : State) : Prop where
+  ptr : fw s' kpSlot = P
+  cnt : fw s' cntSlot = 8
+  step : fw s' stepSlot = δ d
+  wds : ∀ x < 64, words s' x = words s x
+  mid : ∀ k, cntSlot < k → k < stepSlot → fw s' k = fw s k
+  kept : Kept 88 s s'
+
+theorem keyStep_eq (d : Direction) : keyStep d = δ d := by cases d <;> rfl
+
 theorem passStart_ok (c : Nat) (d : Direction) {s : State} (h : Room s) {Sb : BitVec 32}
     (hS : fw s schedSlot = Sb) :
-    WP isa (.block (passStart c d)) s (PairInv s (passP Sb c d) d 0) := by
+    WP isa (.block (passStart c d)) s (Started s (passP Sb c d) d) := by
   unfold passStart
   refine wp_ldm (B := s.gpr .ebp) rfl (slot_rd h (by decide)) fun s₁ u₁ => ?_
   refine wp_addi fun s₂ u₂ => ?_
@@ -850,40 +868,57 @@ theorem passStart_ok (c : Nat) (d : Direction) {s : State} (h : Room s) {Sb : Bi
   have p : s₂.gpr .eax = passP Sb c d := by rw [u₂.gpr, u₁.gpr, passP, ← hS]; rfl
   have m₃ : s₃.mem = s.mem.writeW (wordAddr (s.gpr .ebp) kpSlot) (passP Sb c d) := by
     rw [u₃.mem, u₂.mem, u₁.mem, p]
-  have k₃ : Kept 82 s s₃ := ⟨by rw [u₃.gpr]; exact b₂,
+  have k₃ : Kept 88 s s₃ := ⟨by rw [u₃.gpr]; exact b₂,
     by rw [u₃.gpr, u₂.other _ (by decide), u₁.other _ (by decide)], by rw [u₃.rd, u₂.rd, u₁.rd],
     by rw [u₃.wr, u₂.wr, u₁.wr], by rw [m₃]; exact stFw_frame h (k := kpSlot) (by decide) (by decide) _⟩
   have h₃ : Room s₃ := k₃.room h
   refine wp_movi fun s₄ u₄ => ?_
   have b₄ : s₄.gpr .ebp = s₃.gpr .ebp := u₄.other _ (by decide)
-  refine wp_stm (B := s₃.gpr .ebp) b₄ (by rw [u₄.wr]; exact slot_in h₃ (by decide)) fun s₅ u₅ =>
-    WP.block_nil ?_
+  refine wp_stm (B := s₃.gpr .ebp) b₄ (by rw [u₄.wr]; exact slot_in h₃ (by decide)) fun s₅ u₅ => ?_
   have m₅ : s₅.mem = s₃.mem.writeW (wordAddr (s₃.gpr .ebp) cntSlot) (8 : BitVec 32) := by
     rw [u₅.mem, u₄.mem, u₄.gpr]
-  have k₅ : Kept 82 s₃ s₅ := ⟨by rw [u₅.gpr]; exact b₄, by rw [u₅.gpr, u₄.other _ (by decide)],
+  have k₅ : Kept 88 s₃ s₅ := ⟨by rw [u₅.gpr]; exact b₄, by rw [u₅.gpr, u₄.other _ (by decide)],
     by rw [u₅.rd, u₄.rd], by rw [u₅.wr, u₄.wr],
     by rw [m₅]; exact stFw_frame h₃ (k := cntSlot) (by decide) (by decide) _⟩
-  have z : BitVec.ofNat 32 (2 * 0) * δ d = 0#32 := by cases d <;> decide
-  have f : ∀ j, j < wsWords → fw s₅ j =
-      if j = cntSlot then 8 else if j = kpSlot then passP Sb c d else fw s j := by
+  have h₅ : Room s₅ := k₅.room h₃
+  refine wp_movi fun s₆ u₆ => ?_
+  have b₆ : s₆.gpr .ebp = s₅.gpr .ebp := u₆.other _ (by decide)
+  refine wp_stm (B := s₅.gpr .ebp) b₆ (by rw [u₆.wr]; exact slot_in h₅ (by decide)) fun s₇ u₇ =>
+    WP.block_nil ?_
+  have m₇ : s₇.mem = s₅.mem.writeW (wordAddr (s₅.gpr .ebp) stepSlot) (δ d) := by
+    rw [u₇.mem, u₆.mem, u₆.gpr, keyStep_eq]
+  have k₇ : Kept 88 s₅ s₇ := ⟨by rw [u₇.gpr]; exact b₆, by rw [u₇.gpr, u₆.other _ (by decide)],
+    by rw [u₇.rd, u₆.rd], by rw [u₇.wr, u₆.wr],
+    by rw [m₇]; exact stFw_frame h₅ (k := stepSlot) (by decide) (by decide) _⟩
+  have f : ∀ j, j < wsWords → fw s₇ j =
+      if j = stepSlot then δ d else if j = cntSlot then 8 else if j = kpSlot then passP Sb c d
+      else fw s j := by
     intro j hj
-    rw [fw_write h₃ m₅ k₅.ebp (by decide) hj]
+    rw [fw_write h₅ m₇ k₇.ebp (by decide) hj]
+    by_cases e₇ : j = stepSlot
+    · rw [ite_eq_left e₇, ite_eq_left e₇]
+    rw [ite_eq_right e₇, ite_eq_right e₇, fw_write h₃ m₅ k₅.ebp (by decide) hj]
     by_cases e : j = cntSlot
     · rw [ite_eq_left e, ite_eq_left e]
     rw [ite_eq_right e, ite_eq_right e, fw_write h m₃ k₃.ebp (by decide) hj]
-  refine ⟨by decide, ?_, ?_, fun x hx => ?_, k₃.trans k₅⟩
-  · rw [f kpSlot (by decide), z, BitVec.add_zero]; rfl
+  refine ⟨?_, ?_, ?_, fun x hx => ?_, fun k hlo hhi => ?_, k₃.trans (k₅.trans k₇)⟩
+  · rw [f kpSlot (by decide)]; rfl
   · rw [f cntSlot (by decide)]; rfl
+  · rw [f stepSlot (by decide)]; rfl
   · rw [words, f _ (by unfold spills wsWords; omega_using [hx]),
+      ite_eq_right (by unfold spills stepSlot; omega_using [hx]),
       ite_eq_right (by unfold spills cntSlot; omega_using [hx]),
       ite_eq_right (by unfold spills kpSlot; omega_using [hx])]
     rfl
+  · unfold cntSlot at hlo; unfold stepSlot at hhi
+    rw [f k (by unfold wsWords; omega_using [hhi]), ite_eq_right (by unfold stepSlot; omega_using [hhi]),
+      ite_eq_right (by unfold cntSlot; omega_using [hlo]), ite_eq_right (by unfold kpSlot; omega_using [hlo])]
 
 /-! ## The pass's function
 
-`passRounds d`, `vg_triple_des_pass_forward` or `_backward`, called with
-the key pointer and the count in their slots and `ebx`, `esi` and `edi` the
-words in their slots (`callerRegs`), which it loads again at its end: the
+`passRounds`, `vg_triple_des_pass`, called with the key pointer, the count
+and the step in their slots and `ebx`, `esi` and `edi` the words in their
+slots (`callerRegs`), which it loads again at its end: the
 caller's registers, as the ABI needs, though it stores none of them. -/
 
 /-- `ebx`, `esi` and `edi` from their slots. -/
@@ -907,9 +942,10 @@ theorem callerRegs_ok {s : State} (h : Room s) :
   · rw [u₃.gpr]; exact e₂ 85
   · rw [u₃.other _ h3, u₂.other _ h2, u₁.other _ h1]
 
-/-- `passRounds d`'s contract. -/
+/-- `passRounds`'s contract, for the passes in direction `d`. -/
 def passX86 (d : Direction) : Contract isa where
   pre s := Room s ∧ (∃ Sb, Sched s Sb ∧ PassKeys Sb (fw s kpSlot) d) ∧ fw s cntSlot = 8 ∧
+    fw s stepSlot = δ d ∧
     s.gpr .ebx = fw s 83 ∧ s.gpr .esi = fw s 84 ∧ s.gpr .edi = fw s 85 ∧
     Region.Disjoint ⟨(s.gpr .esp).setWidth 64, 4⟩ (frameR s)
   post s s' := (∀ x < 64, words s' x = VG.Proof.TripleDes.Bitslice.swapW
@@ -918,14 +954,14 @@ def passX86 (d : Direction) : Contract isa where
   pub _ _ := True
 
 theorem passRounds_wp (d : Direction) {s : State} (hp : (passX86 d).pre s) :
-    WP isa (passRounds d) s fun s' => abiPreserved s s' ∧ (passX86 d).post s s' := by
-  obtain ⟨h, ⟨Sb, hs, hK⟩, hc, hbx, hsi, hdi, hret⟩ := hp
+    WP isa passRounds s fun s' => abiPreserved s s' ∧ (passX86 d).post s s' := by
+  obtain ⟨h, ⟨Sb, hs, hK⟩, hc, hδ, hbx, hsi, hdi, hret⟩ := hp
   have z : BitVec.ofNat 32 (2 * 0) * δ d = 0#32 := by cases d <;> decide
   have I0 : PairInv s (fw s kpSlot) d 0 s :=
     ⟨by decide, by rw [z, BitVec.add_zero], by rw [hc]; rfl, fun _ _ => rfl, Kept.refl _ _⟩
   unfold passRounds
   apply WP.seq
-  refine WP.mono (pairLoop_ok h hs d hK I0) fun v J => ?_
+  refine WP.mono (pairLoop_ok h hs d hK hδ I0) fun v J => ?_
   have hv : Room v := J.kept.room h
   rw [WP.block_append_iff]
   obtain ⟨v', run, w, g, sp, rd, wr, f⟩ := swapHalves_ok hv
@@ -952,14 +988,12 @@ theorem passRounds_wp (d : Direction) {s : State} (hp : (passX86 d).pre s) :
     exact VG.Proof.TripleDes.Bitslice.swapW_congr J.wds x hx
 
 theorem passRounds_correct (d : Direction) (s : State) (hs : (passX86 d).pre s) :
-    ∃ t s', Exec isa (passRounds d) s t s' ∧ abiPreserved s s' ∧ (passX86 d).post s s' :=
+    ∃ t s', Exec isa passRounds s t s' ∧ abiPreserved s s' ∧ (passX86 d).post s s' :=
   passRounds_wp d hs
 
-theorem passRounds_noSp (d : Direction) : NoSp (passRounds d) := by
-  cases d <;> exact NoSp.of_all (by lit_decide)
+theorem passRounds_noSp : NoSp passRounds := NoSp.of_all (by lit_decide)
 
-theorem passRounds_stackUse (d : Direction) : stackUse (passRounds d) = 0 := by
-  cases d <;> lit_decide
+theorem passRounds_stackUse : stackUse passRounds = 0 := by lit_decide
 
 /-! ## A pass -/
 
@@ -994,6 +1028,18 @@ theorem KeptS.room {n : Nat} {s s' : State} (h : KeptS n s s') (hr : Room s) : R
 
 theorem KeptS.sched {n : Nat} {s s' : State} {Sb : BitVec 32} (h : KeptS n s s') (hs : Sched s Sb) :
     Sched s' Sb := hs.congr h.ebp h.rd
+
+/-- What a pass keeps: what `KeptS 88` keeps (its rounds write only the
+first 82 words, and it sets the step), and the words between the count and
+the step. -/
+structure KeptP (s s' : State) : Prop where
+  toKeptS : KeptS 88 s s'
+  mid : ∀ k, cntSlot < k → k < stepSlot → fw s' k = fw s k
+
+theorem KeptP.refl (s : State) : KeptP s s := ⟨(Kept.refl _ _).toS, fun _ _ _ => rfl⟩
+
+theorem KeptP.trans {s₁ s₂ s₃ : State} (h₁ : KeptP s₁ s₂) (h₂ : KeptP s₂ s₃) : KeptP s₁ s₃ :=
+  ⟨h₁.toKeptS.trans h₂.toKeptS, fun k a b => (h₂.mid k a b).trans (h₁.mid k a b)⟩
 
 /-- The word `k` of the working space is in it. -/
 theorem word_sub {s : State} (h : Room s) {k : Nat} (hk : k < wsWords) :
@@ -1043,14 +1089,14 @@ theorem pass_ok (c : Nat) (hc : c < 3) (d : Direction) {s : State} (h : Room s) 
     WP isa (pass c d) s fun s' =>
       (∀ x < 64, words s' x =
         passW (componentSchedule (scheduleAt s.mem (Sb.setWidth 64)) c) d (words s) x) ∧
-      KeptS 82 s s' := by
+      KeptP s s' := by
   unfold pass
   apply WP.seq
   rw [WP.block_append_iff]
   refine WP.mono (passStart_ok c d h hS) fun s₁ I0 => ?_
   have h₁ : Room s₁ := I0.kept.room h
   refine WP.mono (callerRegs_ok h₁) fun s₂ ⟨bx, si, di, o, m, rd₂, wr₂⟩ => ?_
-  have k₂ : Kept 82 s s₂ := I0.kept.trans ⟨o _ (by decide) (by decide) (by decide),
+  have k₂ : Kept 88 s s₂ := I0.kept.trans ⟨o _ (by decide) (by decide) (by decide),
     o _ (by decide) (by decide) (by decide), rd₂, wr₂, by rw [m]; exact Frame.refl _ _⟩
   have h₂ : Room s₂ := k₂.room h
   have hs₂ : Sched s₂ Sb := k₂.sched hs
@@ -1080,18 +1126,17 @@ theorem pass_ok (c : Nat) (hc : c < 3) (d : Direction) {s : State} (h : Room s) 
     refine ⟨⟨by rw [tframeR]; exact List.mem_singleton_self _, by rw [tebp]; exact h₂.fit⟩,
       ⟨Sb, ⟨List.mem_singleton_self _, hs.fit, by rw [tframeR]; exact hs₂.apart⟩, ?_⟩,
       by rw [tfw _ (by decide), fw₂]; exact I0.cnt,
+      by rw [tfw _ (by decide), fw₂]; exact I0.step,
       by rw [tgpr _ (by decide), tfw _ (by decide), bx, fw₂],
       by rw [tgpr _ (by decide), tfw _ (by decide), si, fw₂],
       by rw [tgpr _ (by decide), tfw _ (by decide), di, fw₂], ?_⟩
-    · rw [tfw _ (by decide), fw₂, I0.ptr, show BitVec.ofNat 32 (2 * 0) * δ d = 0#32 by cases d <;> decide,
-        BitVec.add_zero]
+    · rw [tfw _ (by decide), fw₂, I0.ptr]
       exact passKeys Sb hc d
     · rw [tframeR, tesp]; exact hst₂
   have hptr : fw t kpSlot = passP Sb c d := by
-    rw [tfw _ (by decide), fw₂, I0.ptr, show BitVec.ofNat 32 (2 * 0) * δ d = 0#32 by cases d <;> decide,
-      BitVec.add_zero]
+    rw [tfw _ (by decide), fw₂, I0.ptr]
   have hsk₂ : (below (s₂.gpr .esp) 4).Disjoint ⟨Sb.setWidth 64, 384⟩ := by rw [esp₂]; exact hsk
-  refine WP.call (k := passX86 d) (passRounds_correct d) (passRounds_noSp d)
+  refine WP.call (k := passX86 d) (passRounds_correct d) passRounds_noSp
     (by rw [passRounds_stackUse, esp₂]; exact h4) pre
     (Covers.of_mem fun r hr => by
       simp only [List.cons_append, List.nil_append, List.mem_cons, List.not_mem_nil, or_false] at hr
@@ -1104,23 +1149,27 @@ theorem pass_ok (c : Nat) (hc : c < 3) (d : Direction) {s : State} (h : Room s) 
   have ebp' : s'.gpr .ebp = s.gpr .ebp := by rw [cs .ebp (by decide)]; exact ebp₂
   have esp' : s'.gpr .esp = s.gpr .esp := by rw [cs .esp (by decide)]; exact esp₂
   have k₃ : Kept 82 t s₃ := post.2
-  have fr : Frame [headR s 82, below (s.gpr .esp) 4] s.mem s'.mem := by
-    have f₃ : Frame [headR s 82, below (s.gpr .esp) 4] t.mem s'.mem := by
+  have fr : Frame [headR s 88, below (s.gpr .esp) 4] s.mem s'.mem := by
+    have f₃ : Frame [headR s 88, below (s.gpr .esp) 4] t.mem s'.mem := by
       rw [← m₃]
-      refine k₃.frame.sub fun r hr => ?_
+      refine (k₃.mono (by decide : 82 ≤ 88)).frame.sub fun r hr => ?_
       simp only [List.mem_singleton] at hr; subst hr
       exact ⟨_, List.mem_cons_self, by rw [headR_congr tebp, headR_congr ebp₂]; exact fun _ h => h⟩
     refine ((k₂.frame.sub fun r hr => ?_).trans (tmem.sub fun r hr => ?_)).trans f₃
     · simp only [List.mem_singleton] at hr; subst hr; exact ⟨_, List.mem_cons_self, fun _ h => h⟩
     · simp only [List.mem_singleton] at hr; subst hr
       exact ⟨_, List.mem_cons_of_mem _ (List.mem_singleton_self _), by rw [esp₂]; exact fun _ h => h⟩
-  refine ⟨fun x hx => ?_, ⟨ebp', esp', by rw [rd', k₂.rd], by rw [wr', k₂.wr], fr⟩⟩
+  refine ⟨fun x hx => ?_, ⟨⟨ebp', esp', by rw [rd', k₂.rd], by rw [wr', k₂.wr], fr⟩, fun k hlo hhi => ?_⟩⟩
+  rotate_left
+  · have e : fw s' k = fw s₃ k := by simp only [fw, g₃ .ebp (by decide), m₃]
+    have hk : k < wsWords := by unfold stepSlot at hhi; unfold wsWords; omega_using [hhi]
+    rw [e, k₃.fw pre.1 (by unfold cntSlot at hlo; omega_using [hlo]) hk, tfw k hk, fw₂, I0.mid k hlo hhi]
   have e₃ : words s' x = words s₃ x := by
     simp only [words, fw, g₃ .ebp (by decide), m₃]
   rw [e₃, post.1 x hx, VG.Proof.TripleDes.Bitslice.passW]
   refine VG.Proof.TripleDes.Bitslice.swapW_congr (fun y hy => ?_) x hx
   have wt : ∀ z < 64, words t z = words s z := fun z hz => by
-    rw [words, tfw _ (by unfold spills wsWords; omega_using [hz]), fw₂, ← words, I0.wds z hz]; rfl
+    rw [words, tfw _ (by unfold spills wsWords; omega_using [hz]), fw₂, ← words, I0.wds z hz]
   rw [VG.Proof.TripleDes.Bitslice.pairs_congr _ 8 wt y hy, hptr]
   rw [VG.Proof.TripleDes.Bitslice.pairs_keys_congr 8 (key' := roundKey (componentSchedule
     (scheduleAt s.mem (Sb.setWidth 64)) c) d) (fun r hr => ?_)]
@@ -1142,25 +1191,26 @@ theorem passes_ok (d : Direction) {s : State} (h : Room s) {Sb : BitVec 32} (hs 
     (hsk : (below (s.gpr .esp) 4).Disjoint ⟨Sb.setWidth 64, 384⟩) (h4 : 4 ≤ (s.gpr .esp).toNat) :
     WP isa (passes d) s fun s' =>
       (∀ x < 64, words s' x = tdeaW (scheduleAt s.mem (Sb.setWidth 64)) d (words s) x) ∧
-      KeptS 82 s s' := by
-  have step : ∀ (c : Nat) (_ : c < 3) (d' : Direction) {u : State}, KeptS 82 s u →
+      KeptP s s' := by
+  have step : ∀ (c : Nat) (_ : c < 3) (d' : Direction) {u : State}, KeptP s u →
       ∀ {Q : State → Prop}, (∀ u', (∀ x < 64, words u' x = passW (componentSchedule
-        (scheduleAt s.mem (Sb.setWidth 64)) c) d' (words u) x) → KeptS 82 u u' → Q u') →
+        (scheduleAt s.mem (Sb.setWidth 64)) c) d' (words u) x) → KeptP u u' → Q u') →
       WP isa (pass c d') u Q := by
     intro c hc d' u ku Q hQ
-    have hu : Room u := ku.room h
-    have hsu : Sched u Sb := ku.sched hs
-    have espu := ku.esp
-    have hstu : (below (u.gpr .esp) 4).Disjoint (frameR u) := by rw [espu, frameR, ku.ebp]; exact hst
-    refine WP.mono (pass_ok c hc d' hu hsu ((ku.fw h hst (by decide) (by decide)).trans hS) hstu
+    have hu : Room u := ku.toKeptS.room h
+    have hsu : Sched u Sb := ku.toKeptS.sched hs
+    have espu := ku.toKeptS.esp
+    have hstu : (below (u.gpr .esp) 4).Disjoint (frameR u) := by
+      rw [espu, frameR, ku.toKeptS.ebp]; exact hst
+    refine WP.mono (pass_ok c hc d' hu hsu ((ku.mid schedSlot (by decide) (by decide)).trans hS) hstu
         (by rw [espu]; exact hsk) (by rw [espu]; exact h4))
       fun u' ⟨w, k⟩ => hQ u' ?_ k
-    rw [scheduleAt_frameS hs hsk (by decide) ku.frame] at w; exact w
+    rw [scheduleAt_frameS hs hsk (by decide) ku.toKeptS.frame] at w; exact w
   cases d
   all_goals
     unfold passes
     apply WP.seq
-    refine step _ (by decide) _ (Kept.refl _ _).toS fun u₁ w₁ k₁ => ?_
+    refine step _ (by decide) _ (KeptP.refl _) fun u₁ w₁ k₁ => ?_
     apply WP.seq
     refine step _ (by decide) _ k₁ fun u₂ w₂ k₂ => ?_
     refine step _ (by decide) _ (k₁.trans k₂) fun u₃ w₃ k₃ => ⟨fun x hx => ?_, (k₁.trans k₂).trans k₃⟩
