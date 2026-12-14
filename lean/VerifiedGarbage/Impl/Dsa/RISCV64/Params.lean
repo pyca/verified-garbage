@@ -9,8 +9,9 @@ public import VerifiedGarbage.Impl.Dsa.RISCV64.Common
 q_len = a3, scratch = a4, scratch_len = a5)`. As on PPC64LE
 (`Impl/Dsa/PPC64LE/Params.lean`): after an entry like verification's, which
 saves the callee-saved registers in `scratch`'s header and keeps the domain
-p||q||g in `s11` and the lengths in the header, `checkParams`
-(`Common.lean`) branches on the domain, all of it public, and leaves 1 or 0.
+p||q||g in `s11` and the lengths in the header, the call of
+`vg_dsa_check_domain` (`checkParamsC`, `Common.lean`) branches on the domain,
+all of it public, and leaves 1 or 0.
 -/
 
 @[expose] public section
@@ -29,6 +30,6 @@ def entry : List Instr :=
 
 /-- `vg_dsa_check_parameters`. -/
 def checkParameters : Prog isa :=
-  .seq (.block entry) (.seq (checkParams (.block [.li .a0 1]) (.block [.li .a0 0])) (.block restore))
+  .seq (.block entry) (.seq (checkParamsC (.block [.li .a0 1]) (.block [.li .a0 0])) (.block restore))
 
 end VG.Impl.Dsa.RISCV64.Params

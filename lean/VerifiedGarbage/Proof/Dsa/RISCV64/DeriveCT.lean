@@ -24,10 +24,11 @@ meta import VerifiedGarbage.Proof.Framework.RelCTAssoc
 # DSA key derivation on RISC-V: constant time, the levels
 
 `vg_dsa_derive_key` (`Derive.derive`) runs `Derive.entry`, then
-`checkParams` with `Derive.body` or `zeroOut`, then `restore`. Its public data
+`checkParamsC` with `Derive.body` or `zeroOut`, then `restore`. Its public data
 (`vdD`) is the domain's octets, x's address and length, and `out`, which the
-header keeps. Its levels are verification's (`CTBase.lean`) up to g's check,
-each failing to `zeroOut` (`zero_rel`, cut after its loads of the header).
+header keeps. Its levels are those of a caller of `vg_dsa_check_domain`
+(`ParamsCT.lean`, `relTD`), whose failing side is `zeroOut` (`zero_rel`, cut
+after its loads of the header).
 -/
 
 @[expose] public section
@@ -136,137 +137,22 @@ theorem pins_a7 : Pins C0d [.a7] := by
 
 /-! ## The levels -/
 
-abbrev R3d : Prog isa := .seq setupP (andThen (.seq (.block ptrG) checkElem) Derive.body Derive.zeroOut)
-abbrev R2d : Prog isa := andThen pModQ R3d Derive.zeroOut
-abbrev R1d : Prog isa := andThen (.block (ptrQ ++ odd)) R2d Derive.zeroOut
-abbrev R0d : Prog isa := odds R2d Derive.zeroOut
-abbrev X2d : Prog isa :=
-  .seq (.block [.addi .a3 .a1 0, .shift .sll .d .t3 .a1 32, .load .d .t4 .s6 hLens, .add .t4 .t4 .t3,
-    .store .d .t4 .s6 hLens]) (andThen pairs R0d Derive.zeroOut)
-abbrev X1d : Prog isa :=
-  .seq (.block [.addi .a2 .a1 0]) (andThen (.seq (.block ptrQ) bytesBits) X2d Derive.zeroOut)
-
-abbrev FTd : List (Prog isa) := Code.flat Derive.derive
-abbrev FX1d : List (Prog isa) := Code.flat X1d
-abbrev FX2d : List (Prog isa) := Code.flat X2d
-abbrev FR0d : List (Prog isa) := Code.flat R0d
-abbrev FR1d : List (Prog isa) := Code.flat R1d
-abbrev FR2d : List (Prog isa) := Code.flat R2d
-abbrev FR3d : List (Prog isa) := Code.flat R3d
+abbrev FTd : List (Prog isa) := TD Derive.entry Derive.body Derive.zeroOut
 abbrev FBd : List (Prog isa) := Code.flat Derive.body
 
-abbrev ΦX1d (v : VD) (u : State) : Prop := At C0d FTd 5 v u ∧ u.gpr .a0 = 0
-abbrev ΦX2d (v : VD) (u : State) : Prop := At ΦX1d FX1d 5 v u ∧ u.gpr .a0 = 0
-abbrev ΦR0d (v : VD) (u : State) : Prop := At ΦX2d FX2d 12 v u ∧ u.gpr .a0 = 0
-abbrev ΦR1d (v : VD) (u : State) : Prop := At ΦR0d FR0d 1 v u ∧ u.gpr .a0 = 0
-abbrev ΦR2d (v : VD) (u : State) : Prop := At ΦR1d FR1d 1 v u ∧ u.gpr .a0 = 0
-abbrev ΦR3d (v : VD) (u : State) : Prop := At ΦR2d FR2d 23 v u ∧ u.gpr .a0 = 0
-abbrev ΦEgd (v : VD) (u : State) : Prop := At ΦR3d FR3d 30 v u ∧ u.gpr .a0 = 0
-abbrev ΦBd (v : VD) (u : State) : Prop := At ΦR3d FR3d 31 v u ∧ u.gpr .a0 = 0
-
-theorem hFTd : (FTd.drop 5).take 1 = [.ite (.zero .a0) X1d Derive.zeroOut] := rfl
-theorem hFX1d : (FX1d.drop 5).take 1 = [.ite (.zero .a0) X2d Derive.zeroOut] := rfl
-theorem hFX2d : (FX2d.drop 12).take 1 = [.ite (.zero .a0) R0d Derive.zeroOut] := rfl
-theorem hFR0d : (FR0d.drop 1).take 1 = [.ite (.zero .a0) R1d Derive.zeroOut] := rfl
-theorem hFR1d : (FR1d.drop 1).take 1 = [.ite (.zero .a0) R2d Derive.zeroOut] := rfl
-theorem hFR2d : (FR2d.drop 23).take 1 = [.ite (.zero .a0) R3d Derive.zeroOut] := rfl
-theorem hFR3gd : (FR3d.drop 30).take 1 = [.ite (.zero .a0) elemOrder (.block [])] := rfl
-theorem hFR3d : (FR3d.drop 31).take 1 = [.ite (.zero .a0) Derive.body Derive.zeroOut] := rfl
+abbrev ΦBd (v : VD) (u : State) : Prop := At C0d FTd 3 v u ∧ u.gpr .a0 = 0
 
 theorem runTd : ∀ v s, C0d v s → WP isa (Code.seqL FTd) s fun _ => True := fun _ s h =>
   let ⟨tr, t, e, _⟩ := deriveKey_correct s h.1
   ⟨tr, t, exec_flat.mp e, trivial⟩
 
-theorem runX1d : ∀ v s, ΦX1d v s → WP isa (Code.seqL FX1d) s fun _ => True := run_then runTd hFTd
-theorem runX2d : ∀ v s, ΦX2d v s → WP isa (Code.seqL FX2d) s fun _ => True := run_then runX1d hFX1d
-theorem runR0d : ∀ v s, ΦR0d v s → WP isa (Code.seqL FR0d) s fun _ => True := run_then runX2d hFX2d
-theorem runR1d : ∀ v s, ΦR1d v s → WP isa (Code.seqL FR1d) s fun _ => True := run_then runR0d hFR0d
-theorem runR2d : ∀ v s, ΦR2d v s → WP isa (Code.seqL FR2d) s fun _ => True := run_then runR1d hFR1d
-theorem runR3d : ∀ v s, ΦR3d v s → WP isa (Code.seqL FR3d) s fun _ => True := run_then runR2d hFR2d
-theorem runEgd : ∀ v s, ΦEgd v s → WP isa (Code.seqL FE) s fun _ => True := run_then runR3d hFR3gd
-theorem runBd : ∀ v s, ΦBd v s → WP isa (Code.seqL FBd) s fun _ => True := run_then runR3d hFR3d
-
-theorem onX1d : ∀ v u, ΦX1d v u → SX1 v u := fun _ _ h => semX1 frontD ⟨atL rfl h.1, h.2⟩
-theorem onX2d : ∀ v u, ΦX2d v u → SX2 v u := fun _ _ h => semX2 onX1d ⟨atL rfl h.1, h.2⟩
-theorem onR0d : ∀ v u, ΦR0d v u → P1 v u := fun _ _ h => semR0 onX2d ⟨atL rfl h.1, h.2⟩
-theorem onR1d : ∀ v u, ΦR1d v u → P1 v u ∧ v.p % 2 = 1 := fun _ _ h => semR1 onR0d ⟨atL rfl h.1, h.2⟩
-theorem onR2d : ∀ v u, ΦR2d v u → SR2 v u := fun _ _ h => semR2 onR1d ⟨atL rfl h.1, h.2⟩
-theorem onR3d : ∀ v u, ΦR3d v u → SR3 v u := fun _ _ h => semR3 onR2d ⟨atL rfl h.1, h.2⟩
+theorem runBd : ∀ v s, ΦBd v s → WP isa (Code.seqL FBd) s fun _ => True := run_then runTd hTD
 
 /-- `body`'s phase: the domain passed the checks. -/
 abbrev SD (v : VD) (u : State) : Prop := CK v u ∧ KM v ∧ EOk v (v.L.pl + v.L.ql)
 
 theorem onBd : ∀ v u, ΦBd v u → SD v u := fun _ _ h =>
-  let m := at_sem (Φ := ΦR3d) (F := FR3) (n := 31) (M := MR3) (fun _ _ h => midR3 onR3d h) (atL rfl h.1)
-  ⟨m.1, m.2.1, m.2.2.mp h.2⟩
-
-theorem oX1d : ∀ v u, ΦX1d v u → v.out = some (oOf v) := fun _ _ h => at_pure outD h.1
-theorem oX2d : ∀ v u, ΦX2d v u → v.out = some (oOf v) := fun _ _ h => at_pure oX1d h.1
-theorem oR0d : ∀ v u, ΦR0d v u → v.out = some (oOf v) := fun _ _ h => at_pure oX2d h.1
-theorem oR1d : ∀ v u, ΦR1d v u → v.out = some (oOf v) := fun _ _ h => at_pure oR0d h.1
-theorem oR2d : ∀ v u, ΦR2d v u → v.out = some (oOf v) := fun _ _ h => at_pure oR1d h.1
-theorem oR3d : ∀ v u, ΦR3d v u → v.out = some (oOf v) := fun _ _ h => at_pure oR2d h.1
-/-! ## The levels' relations -/
-
-section Levels
-
-variable (hbody : RelCT isa (Two ΦBd) Derive.body fun _ _ => True)
-include hbody
-
-theorem R3d_rel : RelCT isa (Two ΦR3d) R3d fun _ _ => True := by
-  refine chain_start (chain_cons runR3d (m := 1) (by decide)
-    (relL rfl rfl (relR3_0 onR3d)) ?_)
-  refine chain_cons runR3d (m := 2) (by decide) (two_taint _ (pinsL rfl (pinsR3_1 onR3d)) (by taint_decide)) ?_
-  refine chain_cons runR3d (m := 3) (by decide) (two_taint _ (pinsL rfl (pinsR3_2 onR3d)) (by taint_decide)) ?_
-  refine chain_cons runR3d (m := 30) (by decide) (two_taint _ (pinsL rfl (pinsR3_3 onR3d)) (by taint_decide)) ?_
-  refine chain_cons runR3d (m := 31) (by decide) (rel_ite_at hFR3gd (zeroL rfl (zeroEg onR3d))
-    (eo_rel runEgd fun _ _ h => semEg onR3d ⟨atL rfl h.1, h.2⟩) nil_rel) ?_
-  exact chain_cons runR3d (m := 32) (by decide) (rel_ite_at hFR3d (zeroL rfl (zeroR3 onR3d)) hbody
-    (zero_rel (run_else runR3d hFR3d)
-      (fun _ _ h => (at_sem (Φ := ΦR3d) (F := FR3) (n := 31) (M := MR3) (fun _ _ h => midR3 onR3d h) (atL rfl h.1)).1.base) fun _ _ h => at_pure oR3d h.1)) nil_rel
-
-theorem R2d_rel : RelCT isa (Two ΦR2d) R2d fun _ _ => True := by
-  refine chain_start (chain_cons runR2d (m := 2) (by decide)
-    (two_taint _ (pinsL rfl (pinsR2_0 onR2d)) (by taint_decide)) ?_)
-  refine chain_cons runR2d (m := 10) (by decide) (two_taint _ (pinsL rfl (pinsR2_2 onR2d)) (by taint_decide)) ?_
-  refine chain_cons runR2d (m := 23) (by decide) (two_taint _ (pinsL rfl (pinsR2_10 onR2d)) (by taint_decide)) ?_
-  exact chain_cons runR2d (m := 24) (by decide) (rel_ite_at hFR2d (zeroL rfl (zeroR2 onR2d)) (R3d_rel hbody)
-    (zero_rel (run_else runR2d hFR2d)
-      (fun _ _ h => (at_sem (Φ := ΦR2d) (F := FR2) (n := 23) (M := MR2) (fun _ _ h => midR2 onR2d h) (atL rfl h.1)).1.1.1)
-      fun _ _ h => at_pure oR2d h.1)) nil_rel
-
-theorem R1d_rel : RelCT isa (Two ΦR1d) R1d fun _ _ => True :=
-  chain_start (chain_cons runR1d (m := 1) (by decide) (relL rfl rfl (relR1 onR1d))
-    (chain_cons runR1d (m := 2) (by decide) (rel_ite_at hFR1d (zeroL rfl (zeroR1 onR1d)) (R2d_rel hbody)
-      (zero_rel (run_else runR1d hFR1d)
-        (fun _ _ h => (at_sem (Φ := ΦR1d) (F := FR1) (n := 1) (M := MR1) (fun _ _ h => midR1 onR1d h) (atL rfl h.1)).1.1)
-        fun _ _ h => at_pure oR1d h.1)) nil_rel))
-
-theorem R0d_rel : RelCT isa (Two ΦR0d) R0d fun _ _ => True :=
-  chain_start (chain_cons runR0d (m := 1) (by decide) (relL rfl rfl (relR0 onR0d))
-    (chain_cons runR0d (m := 2) (by decide) (rel_ite_at hFR0d (zeroL rfl (zeroR0 onR0d)) (R1d_rel hbody)
-      (zero_rel (run_else runR0d hFR0d)
-        (fun _ _ h => (at_sem (Φ := ΦR0d) (F := FR0) (n := 1) (M := MR0) (fun _ _ h => midR0 onR0d h) (atL rfl h.1)).1.1)
-        fun _ _ h => at_pure oR0d h.1)) nil_rel))
-
-theorem X2d_rel : RelCT isa (Two ΦX2d) X2d fun _ _ => True :=
-  chain_start (chain_cons runX2d (m := 12) (by decide)
-    (two_taint _ (pinsL rfl (pinsX2_0 onX2d)) (by taint_decide))
-    (chain_cons runX2d (m := 13) (by decide) (rel_ite_at hFX2d (zeroL rfl (zeroX2 onX2d)) (R0d_rel hbody)
-      (zero_rel (run_else runX2d hFX2d)
-        (fun _ _ h => (at_sem (Φ := ΦX2d) (F := FX2) (n := 12) (M := MX2) (fun _ _ h => midX2 onX2d h) (atL rfl h.1)).1)
-        fun _ _ h => at_pure oX2d h.1)) nil_rel))
-
-theorem X1d_rel : RelCT isa (Two ΦX1d) X1d fun _ _ => True := by
-  refine chain_start (chain_cons runX1d (m := 2) (by decide)
-    (two_taint _ (pinsL rfl (pinsX1_0 onX1d)) (by taint_decide)) ?_)
-  refine chain_cons runX1d (m := 4) (by decide) (two_taint _ (pinsL rfl (pinsX1_2 onX1d)) (by taint_decide)) ?_
-  refine chain_cons runX1d (m := 5) (by decide) (two_taint _ (pinsL rfl (pinsX1_4 onX1d)) (by taint_decide)) ?_
-  exact chain_cons runX1d (m := 6) (by decide) (rel_ite_at hFX1d (zeroL rfl (zeroX1 onX1d)) (X2d_rel hbody)
-    (zero_rel (run_else runX1d hFX1d)
-      (fun _ _ h => (at_sem (Φ := ΦX1d) (F := FX1) (n := 5) (M := MX1) (fun _ _ h => midX1 onX1d h) (atL rfl h.1)).1.1)
-      fun _ _ h => at_pure oX1d h.1)) nil_rel
-
-end Levels
+  let m := semTDok frontD h
+  ⟨m.1, m.2.1, m.2.2⟩
 
 end VG.Proof.Dsa.RISCV64.CT

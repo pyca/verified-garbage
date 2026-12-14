@@ -18,7 +18,7 @@ As on PPC64LE (`Proof/Dsa/PPC64LE/Validate/`). `vkContract`:
 `vg_dsa_validate_public_key(key = a0, key_len = a1, p_len = a2, q_len = a3,
 scratch = a4, scratch_len = a5)`, `pcContract`'s registers with the packed
 key p||q||g||y in place of the domain. `validate_correct`: after
-`vg_dsa_check_parameters`'s entry, `checkKey` leaves 1 or 0 as the key passes
+`vg_dsa_check_parameters`'s entry, `checkKeyC` leaves 1 or 0 as the key passes
 `KeyOk` or not (`checkLike_ok`), which is the specification's validation
 (`validate_spec`).
 -/
@@ -73,8 +73,8 @@ theorem validate_correct (s : State) (h : vkContract.pre s) :
       Src t (playOf s) (s.gpr .a0) (3 * (playOf s).pl + (playOf s).ql) :=
     fun hr hw => psrc_of hrd dKS (Nat.le_of_eq hplq) hr hw
   unfold Prevalidated.validate
-  refine WP.mono (WP.rdwr (checkLike_ok (X := checkKey) (Ok := KeyOk) hL hwr nw alS src (fun Out => ?_)
-    (fun hs hr hw h2 hk hrest hfail => checkKey_ok hL hs hr hw h2 (by decide) hk hrest hfail)))
+  refine WP.mono (WP.rdwr (checkLike_ok (X := checkKeyC) (Ok := KeyOk) hL hwr nw alS src (fun Out => ?_)
+    (fun hs hr hw h2 hk hrest hfail => checkKeyC_ok hL hs hr hw h2 (by decide) hk hrest hfail)))
     fun w ⟨⟨⟨hp, hra⟩, w0⟩, _, _, hsp⟩ => ⟨⟨hp, hsp, hra⟩, ?_⟩
   · obtain ⟨ep, eq, eg, ey⟩ := keyVals_kept (src rfl rfl) Out
     simp only [KeyOk, ep, eq, eg, ey]

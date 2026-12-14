@@ -17,12 +17,12 @@ import VerifiedGarbage.Proof.Framework.Omega
 # DSA domain checks on RISC-V: the function
 
 As on PPC64LE (`Proof/Dsa/PPC64LE/Params/Fn.lean`). `checkParameters_correct`:
-`vg_dsa_check_parameters` meets `pcContract`. After `entry`,
-`checkParams` leaves 1 or 0 as the domain passes `ParamsOk` or not
-(`checkParams_ok`), which is the specification's `checkParametersBytes`
-(`checkParameters_spec`), and `restore` gives back the callee-saved
-registers (`finish_ok`). `checkLike_ok` is this for any check `X`
-(`checkKey` for the validation of a public key).
+`vg_dsa_check_parameters` meets `pcContract`. After `entry`, the call of
+`vg_dsa_check_domain` (`checkParamsC`) leaves 1 or 0 as the domain passes
+`ParamsOk` or not (`checkParamsC_like`), which is the specification's
+`checkParametersBytes` (`checkParameters_spec`), and `restore` gives back the
+callee-saved registers (`finish_ok`). `checkLike_ok` is this for any check `X`
+(`checkKeyC` for the validation of a public key).
 -/
 
 @[expose] public section
@@ -142,8 +142,8 @@ theorem checkParameters_correct (s : State) (h : pcContract.pre s) :
       Src t (playOf s) (s.gpr .a0) (2 * (playOf s).pl + (playOf s).ql) :=
     fun hr hw => psrc_of hrd dPS (Nat.le_of_eq hplq) hr hw
   unfold Params.checkParameters
-  refine WP.mono (WP.rdwr (checkLike_ok (X := checkParams) (Ok := ParamsOk) hL hwr nw alS src (fun Out => ?_)
-    (fun hs hr hw h2 hk hrest hfail => checkParams_ok hL hs hr hw h2 (by decide) hk hrest hfail)))
+  refine WP.mono (WP.rdwr (checkLike_ok (X := checkParamsC) (Ok := ParamsOk) hL hwr nw alS src (fun Out => ?_)
+    (fun hs hr hw h2 hk hrest hfail => checkParamsC_like hL hs hr hw h2 (by decide) hk hrest hfail)))
     fun w ⟨⟨⟨hp, hra⟩, w0⟩, _, _, hsp⟩ => ⟨⟨hp, hsp, hra⟩, ?_⟩
   · have hk := src rfl rfl
     simp only [ParamsOk, pOf, qOf, gOf]

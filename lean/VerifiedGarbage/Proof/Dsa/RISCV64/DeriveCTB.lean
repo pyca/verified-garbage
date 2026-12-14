@@ -103,15 +103,9 @@ theorem owC0d : ∀ v s, C0d v s → OW v s := by
       Offset.contains_base _ (by simp only [vdD, oN] at hi; omega_using [h1, hi]) (by simp only [vdD, oN] at hi ⊢; omega_using [h1, hi])⟩,
     fun i hi => Pub.ne_of_disjoint dOS (by omega_using []) i (by simp only [vdD, oN] at hi; omega_using [h1, hi])⟩⟩
 
-theorem gBd : ∀ v u, ΦBd v u → GD v := fun _ _ h =>
-  at_pure (G := GD) (fun _ _ h => at_pure (G := GD) (fun _ _ h => at_pure (G := GD) (fun _ _ h =>
-    at_pure (G := GD) (fun _ _ h => at_pure (G := GD) (fun _ _ h => at_pure (G := GD) (fun _ _ h =>
-      at_pure (G := GD) gC0d h.1) h.1) h.1) h.1) h.1) h.1) h.1
+theorem gBd : ∀ v u, ΦBd v u → GD v := fun _ _ h => at_pure (G := GD) gC0d h.1
 
-theorem owBd : ∀ v u, ΦBd v u → OW v u := fun _ _ h =>
-  ow_at (o := id) (fun _ _ h => ow_at (o := id) (fun _ _ h => ow_at (o := id) (fun _ _ h =>
-    ow_at (o := id) (fun _ _ h => ow_at (o := id) (fun _ _ h => ow_at (o := id) (fun _ _ h =>
-      ow_at (o := id) owC0d h.1) h.1) h.1) h.1) h.1) h.1) h.1
+theorem owBd : ∀ v u, ΦBd v u → OW v u := fun _ _ h => ow_at (o := id) owC0d h.1
 
 /-- `body`'s phase, with `out`'s. -/
 abbrev DB (v : VD) (u : State) : Prop := SD v u ∧ GD v ∧ OW v u
@@ -389,15 +383,15 @@ theorem body_relD {Φ : VD → State → Prop} (runB : ∀ v s, Φ v s → WP is
   refine chain_cons runB (m := 60) (by decide) (two_taint _ (pinsBd58 hsem) (by taint_decide)) ?_
   exact two_taint _ (pinsBd60 hsem) (by taint_decide)
 
-theorem s6_keptd : ∀ i ∈ instrs (seg FTd 1 6), dstOf i ≠ some .s6 := by
-  have h : (instrs (seg FTd 1 6)).all (fun i => dstOf i != some .s6) = true := by
+theorem s6_keptd : ∀ i ∈ instrs (seg FTd 1 4), dstOf i ≠ some .s6 := by
+  have h : (instrs (seg FTd 1 4)).all (fun i => dstOf i != some .s6) = true := by
     rw [← Code.allInstrs_eq]; decide +kernel
   intro i hi
   simpa using List.all_eq_true.mp h i hi
 
-theorem pinsTd6 : Pins (At C0d FTd 6) [.s6] :=
+theorem pinsTd4 : Pins (At C0d FTd 4) [.s6] :=
   pins_fix (fun v => [(.s6, v.L.S)]) (fun _ => rfl) fun v u ⟨s₀, t, h₀, e⟩ => by
-    rw [take_split FTd (n := 1) (m := 6) (by decide)] at e
+    rw [take_split FTd (n := 1) (m := 4) (by decide)] at e
     obtain ⟨_, _, u₁, -, e₁, e₂⟩ := exec_seqL_append.mp e
     have h₁ : u₁.gpr .s6 = v.L.S := (at_sem (Φ := C0d) (F := FTd) (n := 1) (M := P0)
       (fun _ _ h => WP.of_flat (c := .block Derive.entry) rfl (frontD _ _ h)) ⟨s₀, _, h₀, e₁⟩).1.regs.s6
@@ -406,15 +400,10 @@ theorem pinsTd6 : Pins (At C0d FTd 6) [.s6] :=
 theorem derive_rel : RelCT isa (Two C0d) Derive.derive fun _ _ => True := by
   refine chain_start (chain_cons runTd (m := 1) (by decide)
     (two_taint _ (pins_mono pins_a7 fun _ _ h => at_zero_inv h) (by taint_decide)) ?_)
-  refine chain_cons runTd (m := 2) (by decide) (two_taint _ (pinsL rfl (pinsT1 frontD)) (by taint_decide)) ?_
-  refine chain_cons runTd (m := 4) (by decide) (two_taint _ (pinsL rfl (pinsT2 frontD)) (by taint_decide)) ?_
-  refine chain_cons runTd (m := 5) (by decide) (two_taint _ (pinsL rfl (pinsT4 frontD)) (by taint_decide)) ?_
-  refine chain_cons runTd (m := 6) (by decide) (rel_ite_at hFTd (zeroL rfl (zeroT frontD))
-    (X1d_rel (body_relD runBd onDB))
-    (zero_rel (run_else runTd hFTd) (fun _ _ h => (at_sem (Φ := C0d) (F := TF Derive.entry) (n := 5) (M := MT)
-        (fun _ _ h => midT frontD h) (atL rfl h.1)).1.1)
-      fun _ _ h => at_pure outD h.1)) ?_
-  exact two_taint _ pinsTd6 (by taint_decide)
+  refine relTD frontD runTd ?_
+  refine chain_cons runTd (m := 4) (by decide) (rel_ite_at hTD (zeroTD frontD) (body_relD runBd onDB)
+    (zero_rel (run_else runTd hTD) (fun _ _ h => (semTD frontD h.1).1) fun _ _ h => at_pure outD h.1)) ?_
+  exact two_taint _ pinsTd4 (by taint_decide)
 
 /-- Runs that agree on the contract's public data have the same public data `vdD`. -/
 theorem vdD_eq {s t : State} (hp : dContract.pub s t) : vdD s = vdD t := by

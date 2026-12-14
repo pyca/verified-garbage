@@ -337,4 +337,40 @@ then `rest`, or `fail`. In the P space after it, as `checkParams` leaves it. -/
 def checkKey (rest fail : Prog isa) : Prog isa :=
   checkParams (andThen (.seq (.block ptrY) checkElem) rest fail) fail
 
+/-! ## The check of the domain as a function
+
+`vg_dsa_check_domain` is `checkParams` as a function of its own, which the
+entries of the domain's and keys' checks and of key derivation call rather
+than each inlining its code. It returns 0 in `a0` exactly when the domain
+passes, and leaves the working spaces as `checkParams` does. Its own calls
+write `ra`, which keeps the signature's address here: it keeps its return
+address in the header's word `hRet`, which no other code uses, and loads `ra`
+from `hSig` for its checks, and from `hRet` again before it returns; after
+the call, `ra` is loaded again from `hSig`. -/
+
+/-- The header's byte offset of `vg_dsa_check_domain`'s return address. -/
+def hRet : Nat := 248
+
+/-- The return address into `hRet`, and `ra` from `hSig`. -/
+def domEntry : List Instr := [.store .d .ra .s6 hRet, .load .d .ra .s6 hSig]
+
+/-- The body of `vg_dsa_check_domain`: `checkParams`, with 0 or 1 into `a0`,
+between `domEntry` and the load of the return address. -/
+def domainBody : Prog isa :=
+  .seq (.block domEntry) (.seq (checkParams (.block [.li .a0 0]) (.block [.li .a0 1]))
+    (.block [.load .d .ra .s6 hRet]))
+
+/-- The call of `vg_dsa_check_domain`, after which `ra` is loaded again from
+`hSig`. -/
+def checkDomain : Prog isa :=
+  .seq (.call "vg_dsa_check_domain" domainBody) (.block [.load .d .ra .s6 hSig])
+
+/-- `checkParams rest fail` through the call: `rest` if the domain passes,
+else `fail`. -/
+def checkParamsC (rest fail : Prog isa) : Prog isa := andThen checkDomain rest fail
+
+/-- `checkKey` through the call of `vg_dsa_check_domain`. -/
+def checkKeyC (rest fail : Prog isa) : Prog isa :=
+  checkParamsC (andThen (.seq (.block ptrY) checkElem) rest fail) fail
+
 end VG.Impl.Dsa.RISCV64

@@ -13,8 +13,8 @@ As on x86-64 and AArch64 (`Impl/Dsa/AArch64/PrevalidatedSign.lean`), for
 * `validate` is `vg_dsa_validate_private_key(key = a0, key_len = a1,
   p_len = a2, q_len = a3, scratch = a4, scratch_len = a5)`, with
   `vg_dsa_validate_public_key`'s arguments and entry (`Params.entry`). It
-  makes every check `vg_dsa_sign` makes of the key: `checkSignKey` (the
-  domain's checks, `1 < y < p`), then the mask of `g^x mod p = y`
+  makes every check `vg_dsa_sign` makes of the key: `checkSignKeyC` (the
+  domain's checks, by a call of `vg_dsa_check_domain`, and `1 < y < p`), then the mask of `g^x mod p = y`
   (`Sign.keyPair`) and of `0 < x < q` (`xRange`), whose low bit it returns.
   It branches on the key's public part only.
 * `sign` is `vg_dsa_sign_prevalidated`, with `vg_dsa_sign`'s arguments, for
@@ -43,7 +43,7 @@ def xRange : Prog isa :=
 /-- `vg_dsa_validate_private_key`. -/
 def validate : Prog isa :=
   .seq (.block Params.entry)
-    (.seq (Sign.checkSignKey (.seq Sign.keyPair xRange) (.block [.li .a0 0])) (.block restore))
+    (.seq (Sign.checkSignKeyC (.seq Sign.keyPair xRange) (.block [.li .a0 0])) (.block restore))
 
 /-- The mask of the key's checks, all ones. -/
 def setMask : List Instr := [.li .a0 (-1), .store .d .a0 .s6 hMask]

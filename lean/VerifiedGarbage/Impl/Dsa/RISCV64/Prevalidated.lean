@@ -9,8 +9,9 @@ public import VerifiedGarbage.Impl.Dsa.RISCV64.Params
 As on PPC64LE (`Impl/Dsa/PPC64LE/Prevalidated.lean`).
 `vg_dsa_validate_public_key(key = a0, key_len = a1, p_len = a2, q_len = a3,
 scratch = a4, scratch_len = a5)`: after the entry of
-`vg_dsa_check_parameters` (`Params.entry`), `checkKey` (`Common.lean`)
-branches on the key's public part, all of it public, and leaves 1 or 0.
+`vg_dsa_check_parameters` (`Params.entry`), `checkKeyC` (`Common.lean`, the
+domain's checks by a call of `vg_dsa_check_domain`) branches on the key's
+public part, all of it public, and leaves 1 or 0.
 
 `vg_dsa_verify_prevalidated`, with `vg_dsa_verify`'s arguments: its caller
 guarantees that the key passes validation, so after `vg_dsa_verify`'s entry
@@ -29,7 +30,7 @@ open VG VG.RISCV64 VG.Impl.Dsa.RISCV64
 
 /-- `vg_dsa_validate_public_key`. -/
 def validate : Prog isa :=
-  .seq (.block Params.entry) (.seq (checkKey (.block [.li .a0 1]) (.block [.li .a0 0])) (.block restore))
+  .seq (.block Params.entry) (.seq (checkKeyC (.block [.li .a0 1]) (.block [.li .a0 0])) (.block restore))
 
 /-- The working spaces for a key known to be valid, as `checkKey` leaves them;
 then `rest`, or `fail` if the sizes are not supported. -/

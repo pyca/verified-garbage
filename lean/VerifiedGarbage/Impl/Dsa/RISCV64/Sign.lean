@@ -141,6 +141,10 @@ def zeroOut : Prog isa :=
 def checkSignKey (rest fail : Prog isa) : Prog isa :=
   checkParams (andThen (.seq (.block ptrY) (.seq (loadArr 4) elemRange)) rest fail) fail
 
+/-- `checkSignKey` through the call of `vg_dsa_check_domain`. -/
+def checkSignKeyC (rest fail : Prog isa) : Prog isa :=
+  checkParamsC (andThen (.seq (.block ptrY) (.seq (loadArr 4) elemRange)) rest fail) fail
+
 /-- `vg_dsa_sign`. -/
 def sign : Prog isa :=
   .seq (.block entry) (.seq (checkSignKey body zeroOut) (.block restore))
