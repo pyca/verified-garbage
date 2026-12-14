@@ -435,15 +435,6 @@ pub mod slhdsa_shake_128f;
 pub mod slhdsa_shake_128s;
 
 #[rustfmt::skip]
-pub mod slhdsa_shake_192f;
-
-#[rustfmt::skip]
-pub mod slhdsa_shake_192s;
-
-#[rustfmt::skip]
-pub mod slhdsa_shake_256f;
-
-#[rustfmt::skip]
 pub mod slhdsa_shake_256s;
 
 #[rustfmt::skip]

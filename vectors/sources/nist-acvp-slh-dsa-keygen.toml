@@ -1,0 +1,11 @@
+name = "NIST ACVP SLH-DSA keyGen test vectors (FIPS 205): a filtered copy of the internalProjection.json of SLH-DSA-keyGen-FIPS205, which has each test case's inputs and expected results, keeping only the test groups of the parameter sets below, of the external interface and pure SLH-DSA (ci/filter_acvp_vectors.py)"
+directories = ["nist-acvp/SLH-DSA-keyGen-FIPS205"]
+url = "https://raw.githubusercontent.com/usnistgov/ACVP-Server/975de31eb83d87039ec88934fdc47d8c312b892d/gen-val/json-files/SLH-DSA-keyGen-FIPS205/internalProjection.json"
+sha256 = "d7c53a1b6450087047b57aae83a5a51a0ac89ecdb23ebe071e83fbb69ae9d920"
+retrieved = 2026-11-26
+
+[filter]
+script = "ci/filter_acvp_vectors.py"
+parameter_sets = ["SLH-DSA-SHAKE-128s", "SLH-DSA-SHAKE-128f", "SLH-DSA-SHAKE-256s", "SLH-DSA-SHA2-128s"]
+signature_interface = "external"
+pre_hash = "pure"

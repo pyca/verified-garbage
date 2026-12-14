@@ -25,23 +25,17 @@ namespace VG.Proof.SlhDsa.X86_64.Thash4Lit
 open VG.X86_64
 
 def base16 : Prog isa := Impl.SlhDsa.X86_64.Thash4Base.thash4 16
-def base24 : Prog isa := Impl.SlhDsa.X86_64.Thash4Base.thash4 24
 def base32 : Prog isa := Impl.SlhDsa.X86_64.Thash4Base.thash4 32
 def avx2_16 : Prog isa := Impl.SlhDsa.X86_64.Thash4.thash4 16 false
-def avx2_24 : Prog isa := Impl.SlhDsa.X86_64.Thash4.thash4 24 false
 def avx2_32 : Prog isa := Impl.SlhDsa.X86_64.Thash4.thash4 32 false
 def avx512vl_16 : Prog isa := Impl.SlhDsa.X86_64.Thash4.thash4 16 true
-def avx512vl_24 : Prog isa := Impl.SlhDsa.X86_64.Thash4.thash4 24 true
 def avx512vl_32 : Prog isa := Impl.SlhDsa.X86_64.Thash4.thash4 32 true
 
 materialize_code base16
-materialize_code base24
 materialize_code base32
 materialize_code avx2_16
-materialize_code avx2_24
 materialize_code avx2_32
 materialize_code avx512vl_16
-materialize_code avx512vl_24
 materialize_code avx512vl_32
 
 end VG.Proof.SlhDsa.X86_64.Thash4Lit

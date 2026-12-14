@@ -146,24 +146,6 @@ theorem keyGen128f_spSafe (T : Thash4Impl 16) :
     (Impl.SlhDsa.X86_64.Fn.keyGen T.level shake_128f (fnsOf shake_128f T "128f")).all (fun i => !isa.writesSp i) = true :=
   keyGen_spSafeFn (.inr (.inl rfl)) T "128f"
 
-theorem keyGen192s_scrubbed (T : Thash4Impl 24) :
-    VerifiedScrubbed target (Impl.SlhDsa.X86_64.Fn.keyGen T.level shake_192s (fnsOf shake_192s T "192s"))
-      (keyGenShake_192sApi.contract X86_64.abi 48) 0 :=
-  keyGen_scrubbed (.inr (.inr (.inl rfl))) T _ _ "192s"
-
-theorem keyGen192s_spSafe (T : Thash4Impl 24) :
-    (Impl.SlhDsa.X86_64.Fn.keyGen T.level shake_192s (fnsOf shake_192s T "192s")).all (fun i => !isa.writesSp i) = true :=
-  keyGen_spSafeFn (.inr (.inr (.inl rfl))) T "192s"
-
-theorem keyGen192f_scrubbed (T : Thash4Impl 24) :
-    VerifiedScrubbed target (Impl.SlhDsa.X86_64.Fn.keyGen T.level shake_192f (fnsOf shake_192f T "192f"))
-      (keyGenShake_192fApi.contract X86_64.abi 48) 0 :=
-  keyGen_scrubbed (.inr (.inr (.inr (.inl rfl)))) T _ _ "192f"
-
-theorem keyGen192f_spSafe (T : Thash4Impl 24) :
-    (Impl.SlhDsa.X86_64.Fn.keyGen T.level shake_192f (fnsOf shake_192f T "192f")).all (fun i => !isa.writesSp i) = true :=
-  keyGen_spSafeFn (.inr (.inr (.inr (.inl rfl)))) T "192f"
-
 theorem keyGen256s_scrubbed (T : Thash4Impl 32) :
     VerifiedScrubbed target (Impl.SlhDsa.X86_64.Fn.keyGen T.level shake_256s (fnsOf shake_256s T "256s"))
       (keyGenShake_256sApi.contract X86_64.abi 48) 0 :=
@@ -172,14 +154,5 @@ theorem keyGen256s_scrubbed (T : Thash4Impl 32) :
 theorem keyGen256s_spSafe (T : Thash4Impl 32) :
     (Impl.SlhDsa.X86_64.Fn.keyGen T.level shake_256s (fnsOf shake_256s T "256s")).all (fun i => !isa.writesSp i) = true :=
   keyGen_spSafeFn (.inr (.inr (.inr (.inr (.inl rfl))))) T "256s"
-
-theorem keyGen256f_scrubbed (T : Thash4Impl 32) :
-    VerifiedScrubbed target (Impl.SlhDsa.X86_64.Fn.keyGen T.level shake_256f (fnsOf shake_256f T "256f"))
-      (keyGenShake_256fApi.contract X86_64.abi 48) 0 :=
-  keyGen_scrubbed (.inr (.inr (.inr (.inr (.inr rfl))))) T _ _ "256f"
-
-theorem keyGen256f_spSafe (T : Thash4Impl 32) :
-    (Impl.SlhDsa.X86_64.Fn.keyGen T.level shake_256f (fnsOf shake_256f T "256f")).all (fun i => !isa.writesSp i) = true :=
-  keyGen_spSafeFn (.inr (.inr (.inr (.inr (.inr rfl))))) T "256f"
 
 end VG.Proof.SlhDsa.X86_64.KeyGen

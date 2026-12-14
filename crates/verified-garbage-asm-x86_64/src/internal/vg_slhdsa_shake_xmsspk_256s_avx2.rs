@@ -66,6 +66,6 @@ call {vg_slhdsa_shake_thash4_n32_avx2}
 jne 212b
 .base64 "SIuDIA0AAEmJBkiLgygNAABJiUYISIuDMA0AAEmJRhBIi4M4DQAASYlGGEyLuwgKAABMi7MACgAATIur+AkAAEyLo/AJAABIi6voCQAASIub4AkAAMM="
 .p2align 6"#,
-        vg_slhdsa_shake_thash4_n32_avx2 = sym crate::slhdsa_shake_256f::vg_slhdsa_shake_thash4_n32_avx2::vg_slhdsa_shake_thash4_n32_avx2,
+        vg_slhdsa_shake_thash4_n32_avx2 = sym crate::slhdsa_shake_256s::vg_slhdsa_shake_thash4_n32_avx2::vg_slhdsa_shake_thash4_n32_avx2,
     )
 }

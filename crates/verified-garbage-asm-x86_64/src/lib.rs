@@ -625,18 +625,6 @@ pub mod slhdsa_shake_128s;
 
 #[cfg(all(target_arch = "x86_64", target_pointer_width = "64", target_feature = "sse2"))]
 #[rustfmt::skip]
-pub mod slhdsa_shake_192f;
-
-#[cfg(all(target_arch = "x86_64", target_pointer_width = "64", target_feature = "sse2"))]
-#[rustfmt::skip]
-pub mod slhdsa_shake_192s;
-
-#[cfg(all(target_arch = "x86_64", target_pointer_width = "64", target_feature = "sse2"))]
-#[rustfmt::skip]
-pub mod slhdsa_shake_256f;
-
-#[cfg(all(target_arch = "x86_64", target_pointer_width = "64", target_feature = "sse2"))]
-#[rustfmt::skip]
 pub mod slhdsa_shake_256s;
 
 #[cfg(all(target_arch = "x86_64", target_pointer_width = "64", target_feature = "sse2"))]
