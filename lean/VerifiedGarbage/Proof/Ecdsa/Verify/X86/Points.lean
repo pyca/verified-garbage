@@ -167,10 +167,10 @@ theorem loadS_eq (c : Cfg) : Impl.Ecdsa.Verify.X86.Cfg.loadS c =
       loadBytes c.C.len c.n (c.sl PT) .ebx := by
   simp only [Impl.Ecdsa.Verify.X86.Cfg.loadS, List.cons_append, List.nil_append]
 
-/-- Where the setup is a call (`calls`), the key and the signature are apart
-from the return address it stores below `esp`. -/
+/-- The key and the signature are apart from the return address the setup's
+call stores below `esp`. -/
 abbrev KeyStk (c : Cfg) (s₀ : State) : Prop :=
-  c.calls = true → Region.Disjoint ⟨ptr s₀ 0, 1 + 2 * c.C.len⟩ (below (s₀.gpr .esp) 4) ∧
+  Region.Disjoint ⟨ptr s₀ 0, 1 + 2 * c.C.len⟩ (below (s₀.gpr .esp) 4) ∧
     Region.Disjoint ⟨ptr s₀ 2, 2 * c.C.len⟩ (below (s₀.gpr .esp) 4)
 
 /-- The setup and tables, `s`, and the checks of the key. -/
@@ -189,11 +189,7 @@ theorem front_ok (hc : CfgOk c) {s₀ : State} {extra : List Region} (hp : VPre 
   refine prep_ok hc hp.setup hp.stk_wr hsp₀ fun s₂ S₂ => ?_
   have hn := S₂.scr.nowrap
   obtain W₂ : Frame (⟨ptr s₀ 3, size⟩ :: c.retR s₀) s₀.mem s₂.mem := S₂.ws
-  obtain hrA : ∀ r ∈ c.retR s₀, r = below (s₀.gpr .esp) 4 ∧ c.calls = true := fun r hr => by
-    unfold Cfg.retR at hr
-    split at hr
-    · exact ⟨List.mem_singleton.mp hr, by assumption⟩
-    · exact absurd hr List.not_mem_nil
+  obtain hrA : ∀ r ∈ c.retR s₀, r = below (s₀.gpr .esp) 4 := fun r hr => List.mem_singleton.mp hr
   obtain hrw₂ : s₂.rd ++ s₂.wr = s₀.rd ++ s₀.wr := by rw [S₂.rd, S₂.wr]
   obtain hload : ∀ {i}, i < 4 → ∀ t : State, t.gpr .esp = s₂.gpr .esp → t.rd ++ t.wr = s₂.rd ++ s₂.wr →
       Outside (ptr s₀ 3) 0 size s₂.mem t.mem → readSrc t (.mem (Cfg.argOp i)) = some (arg s₀ i) :=
@@ -201,7 +197,7 @@ theorem front_ok (hc : CfgOk c) {s₀ : State} {extra : List Region} (hp : VPre 
       (fun r hr => by
         rcases List.mem_cons.mp hr with rfl | hr
         · exact hp.args_sc.sub_left (arg_subN h4 hi)
-        · rw [(hrA r hr).1]
+        · rw [hrA r hr]
           exact arg_below4 (by have := hp.sp_fit; omega_arith)
             (by have := hp.sp_lo; have := Cfg.stk_ge24 c; omega_arith))
       (he.trans S₂.esp) (hrw.trans hrw₂) (W₂.trans (frame_of_outside ho List.mem_cons_self))
@@ -240,7 +236,7 @@ theorem front_ok (hc : CfgOk c) {s₀ : State} {extra : List Region} (hp : VPre 
     rw [sv, e₃, bytesAt_frame W₂ (fun r hr => by
       rcases List.mem_cons.mp hr with rfl | hr
       · exact hp.sig_sc.sub_left (Offset.sub_base _ (by omega_arith))
-      · rw [(hrA r hr).1]; exact (hks (hrA r hr).2).2.sub_left (Offset.sub_base _ (by omega_arith)))
+      · rw [hrA r hr]; exact hks.2.sub_left (Offset.sub_base _ (by omega_arith)))
       (by omega_arith)]
   obtain W₃ : Outside (ptr s₀ 3) 0 size s₂.mem s₃.mem := O₃.mono (Nat.zero_le _) (by omega_arith)
   obtain W₃' : Frame (⟨ptr s₀ 3, size⟩ :: c.retR s₀) s₀.mem s₃.mem :=
@@ -250,7 +246,7 @@ theorem front_ok (hc : CfgOk c) {s₀ : State} {extra : List Region} (hp : VPre 
     fun r hr => by
       rcases List.mem_cons.mp hr with rfl | hr
       · exact hp.pk_sc
-      · rw [(hrA r hr).1]; exact (hks (hrA r hr).2).1
+      · rw [hrA r hr]; exact hks.1
   obtain hsc : (⟨ptr s₀ 3, size⟩ : Region) ∈ s₀.wr ++ [below (s₀.gpr .esp) c.stk] :=
     List.mem_append_left _ (by rw [hp.wr]; simp)
   obtain KK₃ : Keep c s₀ (ptr s₀ 3) s₃ := ⟨hs₃, by rw [K₃.1 _ (by decide), S₂.esp],

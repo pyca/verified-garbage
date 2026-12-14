@@ -25,7 +25,7 @@ open VG.Impl.Ecdh.X86 (QY R2P BP QXM QYM W0 W1 W2 W3 PX PY Args.ecdh)
 variable {c : Cfg}
 
 theorem exchangeJacWindow_eq (c : Cfg) (hcall : c.calls = false) : Impl.Ecdh.X86.Cfg.exchangeJacWindow c =
-    .seq (.seq (.block (c.setupWith Args.ecdh))
+    .seq (.seq (c.setupP Args.ecdh)
       (.seq (optBits Args.ecdh.t₀ (c.sl K) (bitsAt c.n 0) (8 * c.n))
       (.seq (optBits (c.tab₁ Args.ecdh) (c.sl EXPP) (bitsAt c.n 1) (8 * c.n))
       (.seq (optBits (c.tab₂ Args.ecdh) (c.sl EXPN) (bitsAt c.n 2) (8 * c.n)) (.block [])))))
@@ -52,7 +52,8 @@ theorem EJSp.of (hcall : c.calls = false) (h : SpOk (Impl.Ecdh.X86.Cfg.exchangeJ
 the callee-saved registers. -/
 theorem exchangeJacWindow_ok (hc : CfgOk c) (hcall : c.calls = false) (hn4 : c.n = 4) (hd0 : c.dep = 0) (hC : Law c.C) (ham3 : AM3 c.C)
     (hO : PrimeOrder c.C) (hn17 : c.C.n%32=17) (hn64 : 64≤c.C.n)
-    (hsp : SpOk (Impl.Ecdh.X86.Cfg.exchangeJacWindow c) c.stk) {s₀ : State} (hp : EPre c s₀) :
+    (hsp : SpOk (Impl.Ecdh.X86.Cfg.exchangeJacWindow c) c.stk) {s₀ : State} (hp : EPre c s₀)
+    (hpk : Region.Disjoint ⟨ptr s₀ 2, 1 + 2 * c.C.len⟩ (below (s₀.gpr .esp) 4)) :
     WP isa (Impl.Ecdh.X86.Cfg.exchangeJacWindow c) s₀ fun s' => EKeep c s₀ s' ∧ EPost c s₀ s' := by
   obtain H := EJSp.of hcall hsp
   have h0 := hc.n0
@@ -63,15 +64,29 @@ theorem exchangeJacWindow_ok (hc : CfgOk c) (hcall : c.calls = false) (hn4 : c.n
   obtain hpR := unitMod_pow_two hc.p_odd (64 * c.n)
   have hp3 := hc.p_ge
   obtain h4 : (s₀.gpr .esp).toNat + 4 + 4 * 4 ≤ 2 ^ 32 := by have := hp.sp_fit; omega_using [this]
+  obtain hspP : NoSp c.constsCall := by
+    rw [exchangeJacWindow_eq c hcall] at hsp; exact hsp.left.left.right.1
   rw [exchangeJacWindow_eq c hcall]
-  refine WP.seq (stage₁G (fun h => h) (fun h => h) (fun h => h) hc hp.setup fun s₂ S₂ => WP.block_nil ?_)
+  refine WP.seq (stage₁G (fun h => h) (fun h => h) (fun h => h) hc hp.setup
+    (setupP_ok hc hp.setup hp.stk_wr hspP) fun s₂ S₂ => WP.block_nil ?_)
   have hn := S₂.scr.nowrap
-  have W₂ : Outside (ptr s₀ 3) 0 size s₀.mem s₂.mem := S₂.ws_out hcall
+  obtain W₂ : Frame [⟨ptr s₀ 3, size⟩, below (s₀.gpr .esp) 4] s₀.mem s₂.mem := S₂.ws
   obtain hq : ∀ t : State, t.gpr .esp = s₂.gpr .esp → t.rd ++ t.wr = s₂.rd ++ s₂.wr →
       Outside (ptr s₀ 3) 0 size s₂.mem t.mem → readSrc t (.mem (Cfg.argOp 2)) = some (arg s₀ 2) :=
-    fun t he hrw ho => argLoad_ok (i := 2) ⟨_, by rw [hp.rd]; simp, arg_containsN h4 (by decide)⟩
-      (hp.args_sc.sub_left (arg_subN h4 (by decide))) (he.trans S₂.esp)
-      (hrw.trans (by rw [S₂.rd, S₂.wr])) (W₂.trans ho)
+    fun t he hrw ho => argLoad_frame (i := 2) ⟨_, by rw [hp.rd]; simp, arg_containsN h4 (by decide)⟩
+      (fun r hr => by
+        simp only [List.mem_cons, List.not_mem_nil, or_false] at hr
+        rcases hr with rfl | rfl
+        · exact hp.args_sc.sub_left (arg_subN h4 (by decide))
+        · exact arg_below4 (by have := hp.sp_fit; omega_arith)
+            (by have := hp.sp_lo; have := Cfg.stk_ge24 c; omega_arith))
+      (he.trans S₂.esp) (hrw.trans (by rw [S₂.rd, S₂.wr])) (W₂.trans (frame_of_outside ho List.mem_cons_self))
+  obtain hpd : ∀ r ∈ [⟨ptr s₀ 3, size⟩, below (s₀.gpr .esp) 4], Region.Disjoint ⟨ptr s₀ 2, 1 + 2 * c.C.len⟩ r :=
+    fun r hr => by
+      simp only [List.mem_cons, List.not_mem_nil, or_false] at hr
+      rcases hr with rfl | rfl
+      · exact hp.peer_sc
+      · exact hpk
   -- The peer's key.
   refine WP.seq (WP.mono (peer_ok hc S₂.scr hq hp.peer_fit (by rw [S₂.rd, S₂.wr, hp.rd]; simp) hp.peer_sc
     S₂.fixed.mp) fun s₃ ⟨hs₃, k₃, U₃, r2₃, bp₃, x₃, y₃, f₃⟩ => ?_)
@@ -80,7 +95,8 @@ theorem exchangeJacWindow_ok (hc : CfgOk c) (hcall : c.calls = false) (hn4 : c.n
       sv c (ptr s₀ 3) s₃ i = sv c (ptr s₀ 3) s₂ i := fun hi hl hf =>
     sv_unch U₃ h7 hn hi (apart_append (apart_slW hl) (apart_flag h0 hf))
   obtain hq0 : s₂.mem (ptr s₀ 2) = s₀.mem (ptr s₀ 2) := by
-    have := keep_of_disjoint' W₂ hp.peer_sc (by omega_using [hsz]) (i := 0) (by omega_using []) (by omega_using [hn4, hlhi])
+    have := W₂.bytes hpd (show 1 + 2 * c.C.len ≤ 2 ^ 64 by omega_arith) (i := 0)
+      (show 0 < 1 + 2 * c.C.len by omega_arith)
     rwa [BitVec.add_zero] at this
   -- What the code checks of the peer's key so far.
   obtain hf₃ : flagW c (ptr s₀ 3) s₃ = mask32 (((s₀.mem (ptr s₀ 2) = 4 ∧
@@ -146,11 +162,11 @@ theorem exchangeJacWindow_ok (hc : CfgOk c) (hcall : c.calls = false) (hn4 : c.n
   obtain hxs : ofBytes (((Spec.Ecdsa.bytesAt s₀.mem (ptr s₀ 2) (1 + 2 * c.C.len)).drop 1).take c.C.len) =
       sv c (ptr s₀ 3) s₃ E := by
     rw [peer_bytes, List.drop_one, List.tail_cons, List.take_left' (length_bytesAt _ _ _), x₃,
-      bytesAt_keep W₂ (hp.peer_sc.sub_left (Offset.sub_base _ (by omega_using []))) (by omega_using [hsz]) (by omega_using [hn4, hlhi])]
+      bytesAt_frame W₂ (fun r hr => (hpd r hr).sub_left (Offset.sub_base _ (by omega_arith))) (by omega_arith)]
   obtain hys : ofBytes ((Spec.Ecdsa.bytesAt s₀.mem (ptr s₀ 2) (1 + 2 * c.C.len)).drop (c.C.len + 1)) =
       sv c (ptr s₀ 3) s₃ QY := by
     rw [peer_bytes, List.drop_succ_cons, List.drop_left' (length_bytesAt _ _ _), y₃,
-      bytesAt_keep W₂ (hp.peer_sc.sub_left (Offset.sub_base _ (by omega_using []))) (by omega_using [hsz]) (by omega_using [hn4, hlhi])]
+      bytesAt_frame W₂ (fun r hr => (hpd r hr).sub_left (Offset.sub_base _ (by omega_arith))) (by omega_arith)]
   obtain hP' : ∀ h : Ecdh.Valid c.C (s₀.mem (ptr s₀ 2)) (sv c (ptr s₀ 3) s₃ E) (sv c (ptr s₀ 3) s₃ QY),
       peerPt c (s₀.mem (ptr s₀ 2) = 4) (sv c (ptr s₀ 3) s₃ E) (sv c (ptr s₀ 3) s₃ QY) =
         .affine ⟨_, h.2.1⟩ ⟨_, h.2.2.1⟩ := fun h => by

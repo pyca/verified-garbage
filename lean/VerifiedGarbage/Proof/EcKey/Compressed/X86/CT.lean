@@ -44,7 +44,7 @@ def codecT (outputLen : Nat) (room : Nat := 28) : VG.X86.Taint.T :=
 
 theorem codec_wf {inputLen outputLen stk : Nat} {s : State}
     (hp : codecPre inputLen outputLen false stk s) : VG.X86.Taint.Wf (codecT outputLen stk) s := by
-  obtain ⟨_, hwr, how, _, _, hao, haw, hro, hrw, hof, _, hwf, hsf, hlo, hso, hsw⟩ := hp
+  obtain ⟨_, hwr, how, _, _, hao, haw, hro, hrw, hof, _, hwf, hsf, hlo, hso, hsw, _⟩ := hp
   simp only [Bool.false_eq_true, ite_false] at hwr
   refine VG.X86.Taint.Wf.entryRoom rfl
     ⟨fun _ => ⟨by simp [hwr, codecT], ?_, ?_⟩,

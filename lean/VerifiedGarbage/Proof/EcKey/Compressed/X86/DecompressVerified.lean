@@ -888,40 +888,53 @@ theorem DecompressFront.frame {c : Cfg} (hc : CfgOk c) {s₀ s t : State}
   · rw [flagW, ew (by decide) (by simp), ← flagW]; exact F.flag
 
 theorem decompressFront_ok {c : Cfg} (hc : CfgOk c) {s₀ : State}
-    (hp : InputPre c (1 + c.C.len) s₀) {rest : Prog isa} {Q : State → Prop}
+    (hp : InputPre c (1 + c.C.len) s₀) (hspP : NoSp c.constsCall) {rest : Prog isa} {Q : State → Prop}
     (h : ∀ s, DecompressFront c s₀ s → WP isa rest s Q) :
-    WP isa (.seq (.block (c.setupWith Impl.EcKey.Compressed.X86.args))
+    WP isa (.seq (c.setupP Impl.EcKey.Compressed.X86.args)
       (.seq (.block (Impl.EcKey.Compressed.X86.decompressPeer c))
       (.seq (Impl.Weierstrass.X86.fprog c.SP (Impl.EcKey.Compressed.X86.rhsOps c)) rest))) s₀ Q := by
   have h7 := hc.n10
   have h0 := hc.n0
   have hd : Region.Disjoint ⟨ptr s₀ 1, 1 + c.C.len⟩ ⟨ptr s₀ 2, size⟩ :=
     hp.disjoint
-  refine WP.seq (WP.mono (setup_ok hc (input_setup hp (by omega_using []))) fun s₁ S => ?_)
+  have hlhi := hc.len_hi
+  refine WP.seq (WP.mono (setupP_ok hc (input_setup hp (by omega_using [])) hp.stk_wr hspP) fun s₁ S => ?_)
   change SetupPost c Impl.EcKey.Compressed.X86.args s₀ (ptr s₀ 2) s₁ at S
   obtain F₁ := setup_fixed S
   have hn := S.scr.nowrap
-  obtain W₁ : Outside (ptr s₀ 2) 0 size s₀.mem s₁.mem := S.unch.outside (by simp)
+  obtain W₁ : Frame [⟨ptr s₀ 2, size⟩, below (s₀.gpr .esp) 4] s₀.mem s₁.mem := S.ws
+  obtain hpd : ∀ r ∈ [⟨ptr s₀ 2, size⟩, below (s₀.gpr .esp) 4],
+      Region.Disjoint ⟨ptr s₀ 1, 1 + c.C.len⟩ r := fun r hr => by
+    simp only [List.mem_cons, List.not_mem_nil, or_false] at hr
+    rcases hr with rfl | rfl
+    · exact hd
+    · exact hp.pk_stk
   refine WP.seq (WP.mono (decompressPeer_ok hc S.scr (q32 := arg s₀ 1)
     (by
       intro t hesp hrw W
-      apply argLoad_ok (s₀ := s₀) (i := 1)
+      apply argLoad_frame (s₀ := s₀) (i := 1) (L := [⟨ptr s₀ 2, size⟩, below (s₀.gpr .esp) 4])
       · exact ⟨_, hp.args, arg_containsN (k := 3) (by have := hp.sp_fit; omega_using [this]) (by decide)⟩
-      · exact hp.args_sc.sub_left (arg_subN (k := 3) (by have := hp.sp_fit; omega_using [this]) (by decide))
+      · intro r hr
+        simp only [List.mem_cons, List.not_mem_nil, or_false] at hr
+        rcases hr with rfl | rfl
+        · exact hp.args_sc.sub_left (arg_subN (k := 3) (by have := hp.sp_fit; omega_using [this]) (by decide))
+        · exact arg_below4 (by have := hp.sp_fit; omega_arith)
+            (by have := hp.sp_lo; have := Cfg.stk_ge24 c; omega_arith)
       · exact hesp.trans (S.keep.1 _ (by decide))
       · rw [hrw, S.keep.2.1, S.keep.2.2]
-      · exact W₁.trans W)
+      · exact W₁.trans (frame_of_outside W List.mem_cons_self))
     hp.pk_fit (by rw [S.keep.2.1, S.keep.2.2]; exact hp.pk) hd F₁.mp S.flag)
     fun s₂ ⟨hs₂, K₂, U₂, r2₂, bp₂, x₂, tag₂, flag₂⟩ => ?_)
   obtain F₂ := F₁.unch h7 hn (fixedOk_slW (l := [R2P, BP, E, D, FLAG]) (by decide)) U₂
   obtain lead : s₁.mem (ptr s₀ 1) = s₀.mem (ptr s₀ 1) := by
-    obtain e := keep_of_disjoint' W₁ hd (by decide) (i := 0) (by omega_using []) (by have := hc.len_hi; omega_using [h7, this])
+    obtain e := W₁.bytes hpd (show 1 + c.C.len ≤ 2 ^ 64 by omega_arith) (i := 0)
+      (show 0 < 1 + c.C.len by omega_arith)
     simpa only [BitVec.add_zero] using e
   obtain x₂' : sv c (ptr s₀ 2) s₂ E = keyX c s₀ := by
     rw [x₂]
     congr 1
-    exact bytesAt_keep W₁ (hd.sub_left (Offset.sub_base _ (d := 1) (by omega_using []))) (by decide)
-      (by have := hc.len_hi; omega_using [h7, this])
+    exact bytesAt_frame W₁ (fun r hr => (hpd r hr).sub_left (Offset.sub_base _ (d := 1) (by omega_using [])))
+      (by omega_arith)
   rw [lead] at tag₂ flag₂
   refine WP.seq (WP.mono (rhs_ok hc hs₂ (modP_of hc F₂.mp) r2₂ F₂.ap bp₂)
     fun s₃ R => ?_)
@@ -1424,16 +1437,16 @@ theorem decompress_key (c : Cfg) (root : Fe c.C → Fe c.C) (s : State) :
     (by change ofBytes ((Spec.Ecdsa.bytesAt _ _ _).drop 1) = _; rw [hb]; rfl)
 
 def decompressBody (c : Cfg) : Prog isa :=
-  .seq (.block (c.setupWith Impl.EcKey.Compressed.X86.args))
+  .seq (c.setupP Impl.EcKey.Compressed.X86.args)
     (.seq (.block (Impl.EcKey.Compressed.X86.decompressPeer c))
       (.seq (Impl.Weierstrass.X86.fprog c.SP (Impl.EcKey.Compressed.X86.rhsOps c))
         (Impl.EcKey.Compressed.X86.recoverCoordinate c)))
 
 theorem decompressBody_ok {c : Cfg} (hc : CfgOk c)
     {root : Fe c.C → Fe c.C} (hroot : CandidateCorrect c root) {s : State}
-    (hp : InputPre c (1 + c.C.len) s) :
+    (hp : InputPre c (1 + c.C.len) s) (hspP : NoSp c.constsCall) :
     WP isa (decompressBody c) s (DecompressChecked c root s) :=
-  decompressFront_ok hc hp (fun _ F => decompressMiddle_ok hc hroot F)
+  decompressFront_ok hc hp hspP (fun _ F => decompressMiddle_ok hc hroot F)
 
 theorem decompress_correct (c : Cfg) (hc : CfgOk c)
     (root : Fe c.C → Fe c.C) (hroot : CandidateCorrect c root)
@@ -1442,21 +1455,21 @@ theorem decompress_correct (c : Cfg) (hc : CfgOk c)
     ∃ t s', Exec isa (Impl.EcKey.Compressed.X86.decompress c) s t s' ∧
       abiPreserved s s' ∧ (decompressContract c.C root false (28 + c.dep)).post s s' := by
   have hp := codec_input (c := c) hs
-  obtain ⟨hrd, hwr, how, hpo, hpw, hao, haw, hro, hrw, hfit, hpk, hws, hsf, hlo, hso, hsw⟩ := hs
+  obtain ⟨hrd, hwr, how, hpo, hpw, hao, haw, hro, hrw, hfit, hpk, hws, hsf, hlo, hso, hsw, -⟩ := hs
   simp only [Bool.false_eq_true, ite_false] at hrd hwr
   have hbody : SpOk (decompressBody c) (28 + c.dep) :=
     hsp.left.seq (hsp.right.left.seq (hsp.right.right.left.seq hsp.right.right.right.left))
   have hrun : WP isa (Impl.EcKey.Compressed.X86.decompress c) s fun u =>
       (decompressContract c.C root false (28 + c.dep)).post s u ∧
       (∀ rd ∈ Cfg.saved, u.gpr rd.1 = s.gpr rd.1) ∧ u.gpr .esp = s.gpr .esp := by
-    change WP isa ([.block (c.setupWith Impl.EcKey.Compressed.X86.args),
+    change WP isa ([c.setupP Impl.EcKey.Compressed.X86.args,
       .block (Impl.EcKey.Compressed.X86.decompressPeer c),
       Impl.Weierstrass.X86.fprog c.SP (Impl.EcKey.Compressed.X86.rhsOps c)].foldr .seq
       (.seq (Impl.EcKey.Compressed.X86.recoverCoordinate c)
         (.block (Impl.EcKey.Compressed.X86.decompressFinish c)))) s _
     rw [WP.split]
     refine WP.seq (WP.mono (WP.spFrame hbody hlo (decompressBody_ok hc hroot
-      (by simpa only [Nat.add_comm] using hp))) fun t ⟨F, W⟩ => ?_)
+      (by simpa only [Nat.add_comm] using hp) hsp.left.right.1)) fun t ⟨F, W⟩ => ?_)
     have hin : InRegions (s.rd ++ s.wr) (argAddr s 0) 4 :=
       ⟨_, by rw [hrd, hwr]; simp, arg_containsN (k := 3) (by omega_using [hsf]) (by decide)⟩
     have hdarg : ∀ r ∈ s.wr ++ [below (s.gpr .esp) (28 + c.dep)], Region.Disjoint ⟨argAddr s 0, 4⟩ r := by
