@@ -424,7 +424,7 @@ func vgMLDSA87Keygen(seed *[32]byte, pk *[2592]byte, sk *[4896]byte, scratch *[1
 //   - None of pk, tr and scratch may overlap the return address on the stack or
 //     the 32 bytes of stack below it, or wrap around the end of the address
 //     space (no Go object does).
-//   - The CPU must support the avx and avx512f CPU features.
+//   - The CPU must support the avx512f and avx CPU features.
 //
 //go:noescape
 func vgMLDSA44PkTrAVX512(pk *[1312]byte, tr *[64]byte, scratch *[9728]uint64) (ok bool)
@@ -454,7 +454,7 @@ func vgMLDSA44PkTrAVX512(pk *[1312]byte, tr *[64]byte, scratch *[9728]uint64) (o
 //   - None of pk, tr and scratch may overlap the return address on the stack or
 //     the 32 bytes of stack below it, or wrap around the end of the address
 //     space (no Go object does).
-//   - The CPU must support the avx and avx512f CPU features.
+//   - The CPU must support the avx512f and avx CPU features.
 //
 //go:noescape
 func vgMLDSA65PkTrAVX512(pk *[1952]byte, tr *[64]byte, scratch *[12928]uint64) (ok bool)
@@ -484,7 +484,7 @@ func vgMLDSA65PkTrAVX512(pk *[1952]byte, tr *[64]byte, scratch *[12928]uint64) (
 //   - None of pk, tr and scratch may overlap the return address on the stack or
 //     the 32 bytes of stack below it, or wrap around the end of the address
 //     space (no Go object does).
-//   - The CPU must support the avx and avx512f CPU features.
+//   - The CPU must support the avx512f and avx CPU features.
 //
 //go:noescape
 func vgMLDSA87PkTrAVX512(pk *[2592]byte, tr *[64]byte, scratch *[18048]uint64) (ok bool)

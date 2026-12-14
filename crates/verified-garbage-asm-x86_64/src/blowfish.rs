@@ -63,9 +63,12 @@ jmp 212f
 212:
 .base64 "SIPuAQ=="
 jne 210b
-.base64 "Zg/vwEG7AAAAAPMPf0QkCPMPf0QkGEiDxChmD+/AZg/vyWYP79JmD+/bZg/v5GYP7+1mD+/2Zg/v/2ZFD+/AZkUP78lmRQ/v0mZFD+/bZkUP7+RmRQ/v7WZFD+/2ZkUP7/9FMdtIg+wISIPsKPMPf0QkCEiDxChIg8QIMcAxyTHSMfYx/0UxwEUxyUUx0sM="
+.base64 "Zg/vwEG7AAAAAPMPf0QkCPMPf0QkGEiDxCg="
+call {vg_scrub_zero_sse}
+.base64 "RTHbSIPsCEiD7CjzD39EJAhIg8QoSIPECDHAMckx0jH2Mf9FMcBFMclFMdLD"
 .p2align 6"#,
         vg_blowfish_key_encrypt = sym super::blowfish::vg_blowfish_key_encrypt::vg_blowfish_key_encrypt,
+        vg_scrub_zero_sse = sym super::aes_cfb::vg_scrub_zero_sse::vg_scrub_zero_sse,
     )
 }
 
@@ -86,9 +89,12 @@ pub(crate) unsafe extern "sysv64" fn vg_blowfish_ecb_encrypt(schedule: *const [u
     core::arch::naked_asm!(
         r#".base64 "SIHsCAEAAEiJ4UiDwQhJx8MEAAAAZkkPbuu4AAAAAA=="
 call {vg_blowfish_ecb_crypt}
-.base64 "Zg/vwEG7AAAAAPMPf0QkCEiBxAgBAABmD+/AZg/vyWYP79JmD+/bZg/v5GYP7+1mD+/2Zg/v/2ZFD+/AZkUP78lmRQ/v0mZFD+/bZkUP7+RmRQ/v7WZFD+/2ZkUP7/9FMdtIg+wITIkcJEiB7AgBAADzD3+EJPgAAADzD3+EJOgAAADzD3+EJNgAAADzD3+EJMgAAADzD3+EJLgAAADzD3+EJKgAAADzD3+EJJgAAADzD3+EJIgAAADzD39EJHjzD39EJGjzD39EJFjzD39EJEjzD39EJDjzD39EJCjzD39EJBjzD39EJAhIgcQIAQAASIPECDHAMckx0jH2Mf9FMcBFMclFMdLD"
+.base64 "Zg/vwEG7AAAAAPMPf0QkCEiBxAgBAAA="
+call {vg_scrub_zero_sse}
+.base64 "RTHbSIPsCEyJHCRIgewIAQAA8w9/hCT4AAAA8w9/hCToAAAA8w9/hCTYAAAA8w9/hCTIAAAA8w9/hCS4AAAA8w9/hCSoAAAA8w9/hCSYAAAA8w9/hCSIAAAA8w9/RCR48w9/RCRo8w9/RCRY8w9/RCRI8w9/RCQ48w9/RCQo8w9/RCQY8w9/RCQISIHECAEAAEiDxAgxwDHJMdIx9jH/RTHARTHJRTHSww=="
 .p2align 6"#,
         vg_blowfish_ecb_crypt = sym super::blowfish::vg_blowfish_ecb_crypt::vg_blowfish_ecb_crypt,
+        vg_scrub_zero_sse = sym super::aes_cfb::vg_scrub_zero_sse::vg_scrub_zero_sse,
     )
 }
 
@@ -109,9 +115,12 @@ pub(crate) unsafe extern "sysv64" fn vg_blowfish_ecb_decrypt(schedule: *const [u
     core::arch::naked_asm!(
         r#".base64 "SIHsCAEAAEiJ4UiDwQhJx8P8////ZkkPbuu4RAAAAA=="
 call {vg_blowfish_ecb_crypt}
-.base64 "Zg/vwEG7AAAAAPMPf0QkCEiBxAgBAABmD+/AZg/vyWYP79JmD+/bZg/v5GYP7+1mD+/2Zg/v/2ZFD+/AZkUP78lmRQ/v0mZFD+/bZkUP7+RmRQ/v7WZFD+/2ZkUP7/9FMdtIg+wITIkcJEiB7AgBAADzD3+EJPgAAADzD3+EJOgAAADzD3+EJNgAAADzD3+EJMgAAADzD3+EJLgAAADzD3+EJKgAAADzD3+EJJgAAADzD3+EJIgAAADzD39EJHjzD39EJGjzD39EJFjzD39EJEjzD39EJDjzD39EJCjzD39EJBjzD39EJAhIgcQIAQAASIPECDHAMckx0jH2Mf9FMcBFMclFMdLD"
+.base64 "Zg/vwEG7AAAAAPMPf0QkCEiBxAgBAAA="
+call {vg_scrub_zero_sse}
+.base64 "RTHbSIPsCEyJHCRIgewIAQAA8w9/hCT4AAAA8w9/hCToAAAA8w9/hCTYAAAA8w9/hCTIAAAA8w9/hCS4AAAA8w9/hCSoAAAA8w9/hCSYAAAA8w9/hCSIAAAA8w9/RCR48w9/RCRo8w9/RCRY8w9/RCRI8w9/RCQ48w9/RCQo8w9/RCQY8w9/RCQISIHECAEAAEiDxAgxwDHJMdIx9jH/RTHARTHJRTHSww=="
 .p2align 6"#,
         vg_blowfish_ecb_crypt = sym super::blowfish::vg_blowfish_ecb_crypt::vg_blowfish_ecb_crypt,
+        vg_scrub_zero_sse = sym super::aes_cfb::vg_scrub_zero_sse::vg_scrub_zero_sse,
     )
 }
 

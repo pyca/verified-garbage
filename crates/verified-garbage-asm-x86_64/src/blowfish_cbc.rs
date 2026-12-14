@@ -36,9 +36,12 @@ je 23f
 jne 22b
 .base64 "ZkwPfvhJiylIiSg="
 21:
-.base64 "SYtZGEmLaSBNi2EoTYtpME2LcThNi3lAZg/vwEG7AAAAAPMPf0QkCPMPf0QkGPMPf0QkKPMPf0QkOPMPf0QkSEyJXCRYSIPEYGYP78BmD+/JZg/v0mYP79tmD+/kZg/v7WYP7/ZmD+//ZkUP78BmRQ/vyWZFD+/SZkUP79tmRQ/v5GZFD+/tZkUP7/ZmRQ/v/0Ux20iD7AhIg+xg8w9/BCRIg8RgSIPECDHAMckx0jH2Mf9FMcBFMclFMdLD"
+.base64 "SYtZGEmLaSBNi2EoTYtpME2LcThNi3lAZg/vwEG7AAAAAPMPf0QkCPMPf0QkGPMPf0QkKPMPf0QkOPMPf0QkSEyJXCRYSIPEYA=="
+call {vg_scrub_zero_sse}
+.base64 "RTHbSIPsCEiD7GDzD38EJEiDxGBIg8QIMcAxyTHSMfYx/0UxwEUxyUUx0sM="
 .p2align 6"#,
         vg_blowfish_mode_crypt = sym super::blowfish::vg_blowfish_mode_crypt::vg_blowfish_mode_crypt,
+        vg_scrub_zero_sse = sym super::aes_cfb::vg_scrub_zero_sse::vg_scrub_zero_sse,
     )
 }
 
@@ -90,8 +93,11 @@ jne 28b
 .base64 "SYncTSnV"
 jne 22b
 21:
-.base64 "SYtZGEmLaSBNi2EoTYtpME2LcThNi3lAZg/vwEG7AAAAAPMPf0QkCPMPf0QkGPMPf0QkKPMPf0QkOPMPf0QkSEyJXCRYSIPEYGYP78BmD+/JZg/v0mYP79tmD+/kZg/v7WYP7/ZmD+//ZkUP78BmRQ/vyWZFD+/SZkUP79tmRQ/v5GZFD+/tZkUP7/ZmRQ/v/0Ux20iD7AhIg+xg8w9/BCRIg8RgSIPECDHAMckx0jH2Mf9FMcBFMclFMdLD"
+.base64 "SYtZGEmLaSBNi2EoTYtpME2LcThNi3lAZg/vwEG7AAAAAPMPf0QkCPMPf0QkGPMPf0QkKPMPf0QkOPMPf0QkSEyJXCRYSIPEYA=="
+call {vg_scrub_zero_sse}
+.base64 "RTHbSIPsCEiD7GDzD38EJEiDxGBIg8QIMcAxyTHSMfYx/0UxwEUxyUUx0sM="
 .p2align 6"#,
         vg_blowfish_mode_crypt = sym super::blowfish::vg_blowfish_mode_crypt::vg_blowfish_mode_crypt,
+        vg_scrub_zero_sse = sym super::aes_cfb::vg_scrub_zero_sse::vg_scrub_zero_sse,
     )
 }

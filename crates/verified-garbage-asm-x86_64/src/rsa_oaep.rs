@@ -117,13 +117,16 @@ jmp 21f
 jne 217b
 .base64 "SIu8JOgAAABIiQdIi4Qk8AAAAEiD8AJIg/gBSBnASIPgAg=="
 21:
-.base64 "SIHEKAEAAMX578DF8e/Jxenv0sXh79vF2e/kxdHv7cXJ7/bFwe//xEE578DEQTHvycRBKe/SxEEh79vEQRnv5MRBEe/txEEJ7/bEQQHv/2Kh/UDvwGKh9UDvyWKh7UDv0mKh5UDv22Kh3UDv5GKh1UDv7WKhzUDv9mKhxUDv/2IBvUDvwGIBtUDvyWIBrUDv0mIBpUDv22IBnUDv5GIBlUDv7WIBjUDv9mIBhUDv/0Ux20iD7AhMiRwkSIHs4A0AALmADQAA"
+.base64 "SIHEKAEAAA=="
+call {vg_scrub_zero_evex}
+.base64 "RTHbSIPsCEyJHCRIgezgDQAAuYANAAA="
 218:
 .base64 "xf5/RAxAxf5/RAwgxf5/BAzF/n9EDOCDwYA="
 jne 218b
 .base64 "xf5/RCRAxf5/RCQgxf5/BCRIgcTgDQAASIPECInAMckx0jH2Mf9FMcBFMclFMdLF9EfJww=="
 .p2align 6"#,
         vg_rsa_private_checked_precomputed_ifma512 = sym super::rsa::vg_rsa_private_checked_precomputed_ifma512::vg_rsa_private_checked_precomputed_ifma512,
+        vg_scrub_zero_evex = sym super::dsa::vg_scrub_zero_evex::vg_scrub_zero_evex,
     )
 }
 
@@ -241,13 +244,16 @@ jmp 21f
 jne 217b
 .base64 "SIu8JOgAAABIiQdIi4Qk8AAAAEiD8AJIg/gBSBnASIPgAg=="
 21:
-.base64 "SIHEKAEAAMX578DF8e/Jxenv0sXh79vF2e/kxdHv7cXJ7/bFwe//xEE578DEQTHvycRBKe/SxEEh79vEQRnv5MRBEe/txEEJ7/bEQQHv/2Kh/UDvwGKh9UDvyWKh7UDv0mKh5UDv22Kh3UDv5GKh1UDv7WKhzUDv9mKhxUDv/2IBvUDvwGIBtUDvyWIBrUDv0mIBpUDv22IBnUDv5GIBlUDv7WIBjUDv9mIBhUDv/0Ux20iD7AhMiRwkSIHs4A0AALmADQAA"
+.base64 "SIHEKAEAAA=="
+call {vg_scrub_zero_evex}
+.base64 "RTHbSIPsCEyJHCRIgezgDQAAuYANAAA="
 218:
 .base64 "xf5/RAxAxf5/RAwgxf5/BAzF/n9EDOCDwYA="
 jne 218b
 .base64 "xf5/RCRAxf5/RCQgxf5/BCRIgcTgDQAASIPECInAMckx0jH2Mf9FMcBFMclFMdLF9EfJww=="
 .p2align 6"#,
         vg_rsa_private_checked_precomputed_ifma = sym super::rsa::vg_rsa_private_checked_precomputed_ifma::vg_rsa_private_checked_precomputed_ifma,
+        vg_scrub_zero_evex = sym super::dsa::vg_scrub_zero_evex::vg_scrub_zero_evex,
     )
 }
 
@@ -365,13 +371,16 @@ jmp 21f
 jne 217b
 .base64 "SIu8JOgAAABIiQdIi4Qk8AAAAEiD8AJIg/gBSBnASIPgAg=="
 21:
-.base64 "SIHEKAEAAMX578DF8e/Jxenv0sXh79vF2e/kxdHv7cXJ7/bFwe//xEE578DEQTHvycRBKe/SxEEh79vEQRnv5MRBEe/txEEJ7/bEQQHv/0Ux20iD7AhMiRwkSIHs4A0AALmADQAA"
+.base64 "SIHEKAEAAA=="
+call {vg_scrub_zero_avx}
+.base64 "RTHbSIPsCEyJHCRIgezgDQAAuYANAAA="
 218:
 .base64 "xf5/RAxAxf5/RAwgxf5/BAzF/n9EDOCDwYA="
 jne 218b
 .base64 "xf5/RCRAxf5/RCQgxf5/BCRIgcTgDQAASIPECInAMckx0jH2Mf9FMcBFMclFMdLD"
 .p2align 6"#,
         vg_rsa_private_checked_precomputed_adx = sym super::rsa::vg_rsa_private_checked_precomputed_adx::vg_rsa_private_checked_precomputed_adx,
+        vg_scrub_zero_avx = sym super::aes_cfb::vg_scrub_zero_avx::vg_scrub_zero_avx,
     )
 }
 
@@ -485,13 +494,16 @@ jmp 21f
 jne 217b
 .base64 "SIu8JOgAAABIiQdIi4Qk8AAAAEiD8AJIg/gBSBnASIPgAg=="
 21:
-.base64 "SIHEKAEAAGYP78BmD+/JZg/v0mYP79tmD+/kZg/v7WYP7/ZmD+//ZkUP78BmRQ/vyWZFD+/SZkUP79tmRQ/v5GZFD+/tZkUP7/ZmRQ/v/0Ux20iD7AhMiRwkSIHs4A0AALnADQAA"
+.base64 "SIHEKAEAAA=="
+call {vg_scrub_zero_sse}
+.base64 "RTHbSIPsCEyJHCRIgezgDQAAucANAAA="
 218:
 .base64 "8w9/RAwQ8w9/BAzzD39EDPDzD39EDOCD6UA="
 jne 218b
 .base64 "8w9/RCQQ8w9/BCRIgcTgDQAASIPECInAMckx0jH2Mf9FMcBFMclFMdLD"
 .p2align 6"#,
         vg_rsa_private_checked_precomputed = sym super::rsa::vg_rsa_private_checked_precomputed::vg_rsa_private_checked_precomputed,
+        vg_scrub_zero_sse = sym super::aes_cfb::vg_scrub_zero_sse::vg_scrub_zero_sse,
     )
 }
 
@@ -600,9 +612,12 @@ jmp 21f
 .base64 "QogEB0mDwAFNOdA="
 jne 218b
 21:
-.base64 "SIHEKAEAAMX578DF8e/Jxenv0sXh79vF2e/kxdHv7cXJ7/bFwe//xEE578DEQTHvycRBKe/SxEEh79vEQRnv5MRBEe/txEEJ7/bEQQHv/2Kh/UDvwGKh9UDvyWKh7UDv0mKh5UDv22Kh3UDv5GKh1UDv7WKhzUDv9mKhxUDv/2IBvUDvwGIBtUDvyWIBrUDv0mIBpUDv22IBnUDv5GIBlUDv7WIBjUDv9mIBhUDv/0Ux20iD7AhMiRwkSIHsMAEAAMX+f4QkEAEAAMX+f4Qk8AAAAMX+f4Qk0AAAAMX+f4QksAAAAMX+f4QkkAAAAMX+f0QkcMX+f0QkUMX+f0QkMMX+f0QkEPMPfwQkSIHEMAEAAEiDxAiJwDHJMdIx9jH/RTHARTHJRTHSww=="
+.base64 "SIHEKAEAAA=="
+call {vg_scrub_zero_evex}
+.base64 "RTHbSIPsCEyJHCRIgewwAQAAxf5/hCQQAQAAxf5/hCTwAAAAxf5/hCTQAAAAxf5/hCSwAAAAxf5/hCSQAAAAxf5/RCRwxf5/RCRQxf5/RCQwxf5/RCQQ8w9/BCRIgcQwAQAASIPECInAMckx0jH2Mf9FMcBFMclFMdLD"
 .p2align 6"#,
         vg_rsa_public_precomputed_checked_ifma = sym super::rsa::vg_rsa_public_precomputed_checked_ifma::vg_rsa_public_precomputed_checked_ifma,
+        vg_scrub_zero_evex = sym super::dsa::vg_scrub_zero_evex::vg_scrub_zero_evex,
     )
 }
 
@@ -711,9 +726,12 @@ jmp 21f
 .base64 "QogEB0mDwAFNOdA="
 jne 218b
 21:
-.base64 "SIHEKAEAAGYP78BmD+/JZg/v0mYP79tmD+/kZg/v7WYP7/ZmD+//ZkUP78BmRQ/vyWZFD+/SZkUP79tmRQ/v5GZFD+/tZkUP7/ZmRQ/v/0Ux20iD7AhMiRwkSIHsMAEAAPMPf4QkIAEAAPMPf4QkEAEAAPMPf4QkAAEAAPMPf4Qk8AAAAPMPf4Qk4AAAAPMPf4Qk0AAAAPMPf4QkwAAAAPMPf4QksAAAAPMPf4QkoAAAAPMPf4QkkAAAAPMPf4QkgAAAAPMPf0QkcPMPf0QkYPMPf0QkUPMPf0QkQPMPf0QkMPMPf0QkIPMPf0QkEPMPfwQkSIHEMAEAAEiDxAiJwDHJMdIx9jH/RTHARTHJRTHSww=="
+.base64 "SIHEKAEAAA=="
+call {vg_scrub_zero_sse}
+.base64 "RTHbSIPsCEyJHCRIgewwAQAA8w9/hCQgAQAA8w9/hCQQAQAA8w9/hCQAAQAA8w9/hCTwAAAA8w9/hCTgAAAA8w9/hCTQAAAA8w9/hCTAAAAA8w9/hCSwAAAA8w9/hCSgAAAA8w9/hCSQAAAA8w9/hCSAAAAA8w9/RCRw8w9/RCRg8w9/RCRQ8w9/RCRA8w9/RCQw8w9/RCQg8w9/RCQQ8w9/BCRIgcQwAQAASIPECInAMckx0jH2Mf9FMcBFMclFMdLD"
 .p2align 6"#,
         vg_rsa_public_precomputed_checked_adx = sym super::rsa::vg_rsa_public_precomputed_checked_adx::vg_rsa_public_precomputed_checked_adx,
+        vg_scrub_zero_sse = sym super::aes_cfb::vg_scrub_zero_sse::vg_scrub_zero_sse,
     )
 }
 
@@ -818,8 +836,11 @@ jmp 21f
 .base64 "QogEB0mDwAFNOdA="
 jne 218b
 21:
-.base64 "SIHEKAEAAGYP78BmD+/JZg/v0mYP79tmD+/kZg/v7WYP7/ZmD+//ZkUP78BmRQ/vyWZFD+/SZkUP79tmRQ/v5GZFD+/tZkUP7/ZmRQ/v/0Ux20iD7AhMiRwkSIHsMAEAAPMPf4QkIAEAAPMPf4QkEAEAAPMPf4QkAAEAAPMPf4Qk8AAAAPMPf4Qk4AAAAPMPf4Qk0AAAAPMPf4QkwAAAAPMPf4QksAAAAPMPf4QkoAAAAPMPf4QkkAAAAPMPf4QkgAAAAPMPf0QkcPMPf0QkYPMPf0QkUPMPf0QkQPMPf0QkMPMPf0QkIPMPf0QkEPMPfwQkSIHEMAEAAEiDxAiJwDHJMdIx9jH/RTHARTHJRTHSww=="
+.base64 "SIHEKAEAAA=="
+call {vg_scrub_zero_sse}
+.base64 "RTHbSIPsCEyJHCRIgewwAQAA8w9/hCQgAQAA8w9/hCQQAQAA8w9/hCQAAQAA8w9/hCTwAAAA8w9/hCTgAAAA8w9/hCTQAAAA8w9/hCTAAAAA8w9/hCSwAAAA8w9/hCSgAAAA8w9/hCSQAAAA8w9/hCSAAAAA8w9/RCRw8w9/RCRg8w9/RCRQ8w9/RCRA8w9/RCQw8w9/RCQg8w9/RCQQ8w9/BCRIgcQwAQAASIPECInAMckx0jH2Mf9FMcBFMclFMdLD"
 .p2align 6"#,
         vg_rsa_public_precomputed_checked = sym super::rsa::vg_rsa_public_precomputed_checked::vg_rsa_public_precomputed_checked,
+        vg_scrub_zero_sse = sym super::aes_cfb::vg_scrub_zero_sse::vg_scrub_zero_sse,
     )
 }

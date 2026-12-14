@@ -80,9 +80,12 @@ call {vg_aes_ctr_vaes_core}
 .base64 "RA+2EEEPtk0ATDHRQYhNAEiDwAFJg8UBSYPuAQ=="
 jne 21b
 20:
-.base64 "SItEJAhIixhIi2gITItgEEyLaBhMi3AgTIt4KEiDxFDF+e/AxfHvycXp79LF4e/bxdnv5MXR7+3Fye/2xcHv/8RBOe/AxEEx78nEQSnv0sRBIe/bxEEZ7+TEQRHv7cRBCe/2xEEB7/9FMdtIg+wITIkcJEiD7FjF/n9EJDjF/n9EJBjzD39EJAhMiRwkSIPEWEiDxAgxwDHJMdIx9jH/RTHARTHJRTHSww=="
+.base64 "SItEJAhIixhIi2gITItgEEyLaBhMi3AgTIt4KEiDxFA="
+call {vg_scrub_zero_avx}
+.base64 "RTHbSIPsCEyJHCRIg+xYxf5/RCQ4xf5/RCQY8w9/RCQITIkcJEiDxFhIg8QIMcAxyTHSMfYx/0UxwEUxyUUx0sM="
 .p2align 6"#,
         vg_aes_ctr_vaes_core = sym super::aes_ctr::vg_aes_ctr_vaes_core::vg_aes_ctr_vaes_core,
+        vg_scrub_zero_avx = sym super::aes_cfb::vg_scrub_zero_avx::vg_scrub_zero_avx,
     )
 }
 
@@ -163,9 +166,12 @@ call {vg_aes_ctr_aesni_core}
 .base64 "RA+2EEEPtk0ATDHRQYhNAEiDwAFJg8UBSYPuAQ=="
 jne 21b
 20:
-.base64 "SItEJAhIixhIi2gITItgEEyLaBhMi3AgTIt4KEiDxFBmD+/AZg/vyWYP79JmD+/bZg/v5GYP7+1mD+/2Zg/v/2ZFD+/AZkUP78lmRQ/v0mZFD+/bZkUP7+RmRQ/v7WZFD+/2ZkUP7/9FMdtIg+wITIkcJEiD7FjzD39EJEjzD39EJDjzD39EJCjzD39EJBjzD39EJAhMiRwkSIPEWEiDxAgxwDHJMdIx9jH/RTHARTHJRTHSww=="
+.base64 "SItEJAhIixhIi2gITItgEEyLaBhMi3AgTIt4KEiDxFA="
+call {vg_scrub_zero_sse}
+.base64 "RTHbSIPsCEyJHCRIg+xY8w9/RCRI8w9/RCQ48w9/RCQo8w9/RCQY8w9/RCQITIkcJEiDxFhIg8QIMcAxyTHSMfYx/0UxwEUxyUUx0sM="
 .p2align 6"#,
         vg_aes_ctr_aesni_core = sym super::aes_ctr::vg_aes_ctr_aesni_core::vg_aes_ctr_aesni_core,
+        vg_scrub_zero_sse = sym super::aes_cfb::vg_scrub_zero_sse::vg_scrub_zero_sse,
     )
 }
 
@@ -238,9 +244,12 @@ call {vg_aes_ctr_core}
 .base64 "RA+2EEEPtk0ATDHRQYhNAEiDwAFJg8UBSYPuAQ=="
 jne 21b
 20:
-.base64 "SItEJAhIixhIi2gITItgEEyLaBhMi3AgTIt4KEiDxFBmD+/AZg/vyWYP79JmD+/bZg/v5GYP7+1mD+/2Zg/v/2ZFD+/AZkUP78lmRQ/v0mZFD+/bZkUP7+RmRQ/v7WZFD+/2ZkUP7/9FMdtIg+wITIkcJEiD7FjzD39EJEjzD39EJDjzD39EJCjzD39EJBjzD39EJAhMiRwkSIPEWEiDxAgxwDHJMdIx9jH/RTHARTHJRTHSww=="
+.base64 "SItEJAhIixhIi2gITItgEEyLaBhMi3AgTIt4KEiDxFA="
+call {vg_scrub_zero_sse}
+.base64 "RTHbSIPsCEyJHCRIg+xY8w9/RCRI8w9/RCQ48w9/RCQo8w9/RCQY8w9/RCQITIkcJEiDxFhIg8QIMcAxyTHSMfYx/0UxwEUxyUUx0sM="
 .p2align 6"#,
         vg_aes_ctr_core = sym super::aes_ctr::vg_aes_ctr_core::vg_aes_ctr_core,
+        vg_scrub_zero_sse = sym super::aes_cfb::vg_scrub_zero_sse::vg_scrub_zero_sse,
     )
 }
 
