@@ -120,10 +120,10 @@ pub(crate) unsafe extern "sysv64" fn vg_ecdsa_brainpoolp384r1_sign(out: *mut [u8
         r#".base64 "SIPsQA=="
 lea rax, [rip + {vg_ecdsa_brainpoolp384r1_sign_k}]
 .base64 "SIkEJLiAAAAASIlEJAhIuGVlBOkCMog7SIlEJBBIuBDDf2uvtjrPSIlEJBhIuKclBKxsbhYfSIlEJCBIuLNWVO0JcS8VSIlEJChIuN9B5lB+b10PSIlEJDBIuChtOKOCHrmMSIlEJDg="
-call {vg_ecdsa_rfc6979_sign_q48}
+call vg_ecdsa_rfc6979_sign_q48_bench
 .base64 "SIPEQGYP78BmD+/JZg/v0mYP79tmD+/kZg/v7WYP7/ZmD+//ZkUP78BmRQ/vyWZFD+/SZkUP79tmRQ/v5GZFD+/tZkUP7/ZmRQ/v/0Ux20iD7AhMiRwkSIHswAIAAPMPf4QksAIAAPMPf4QkoAIAAPMPf4QkkAIAAPMPf4QkgAIAAPMPf4QkcAIAAPMPf4QkYAIAAPMPf4QkUAIAAPMPf4QkQAIAAPMPf4QkMAIAAPMPf4QkIAIAAPMPf4QkEAIAAPMPf4QkAAIAAPMPf4Qk8AEAAPMPf4Qk4AEAAPMPf4Qk0AEAAPMPf4QkwAEAAPMPf4QksAEAAPMPf4QkoAEAAPMPf4QkkAEAAPMPf4QkgAEAAPMPf4QkcAEAAPMPf4QkYAEAAPMPf4QkUAEAAPMPf4QkQAEAAPMPf4QkMAEAAPMPf4QkIAEAAPMPf4QkEAEAAPMPf4QkAAEAAPMPf4Qk8AAAAPMPf4Qk4AAAAPMPf4Qk0AAAAPMPf4QkwAAAAPMPf4QksAAAAPMPf4QkoAAAAPMPf4QkkAAAAPMPf4QkgAAAAPMPf0QkcPMPf0QkYPMPf0QkUPMPf0QkQPMPf0QkMPMPf0QkIPMPf0QkEPMPfwQkSIHEwAIAAEiDxAiJwDHJMdIx9jH/RTHARTHJRTHSww=="
+.fill 3416, 1, 0xcc
 .p2align 6"#,
-        vg_ecdsa_rfc6979_sign_q48 = sym super::ecdsa_brainpoolp384r1::vg_ecdsa_rfc6979_sign_q48::vg_ecdsa_rfc6979_sign_q48,
         vg_ecdsa_brainpoolp384r1_sign_k = sym super::ecdsa_brainpoolp384r1::vg_ecdsa_brainpoolp384r1_sign_k::vg_ecdsa_brainpoolp384r1_sign_k,
     )
 }
@@ -136,6 +136,3 @@ pub(crate) mod vg_brainpoolp384r1_mul_n;
 #[path = "internal/vg_ecdsa_brainpoolp384r1_sign_k.rs"]
 pub(crate) mod vg_ecdsa_brainpoolp384r1_sign_k;
 
-#[rustfmt::skip]
-#[path = "internal/vg_ecdsa_rfc6979_sign_q48.rs"]
-pub(crate) mod vg_ecdsa_rfc6979_sign_q48;
