@@ -2,6 +2,7 @@ module
 
 public import VerifiedGarbage.Impl.AesGcm.AArch64.Fast
 public import VerifiedGarbage.Impl.Weave
+public import VerifiedGarbage.Impl.Gcm.AArch64.Stitch
 
 /-! The final authentication block and AES encryption of the initial counter
 are independent. The two schedules share neither registers nor writable input. -/
@@ -35,5 +36,15 @@ def lengths : List Instr := lengthInput ++
 def finish (nr : Nat) : Prog isa := .block <|
   VG.Impl.Weave.weaveG ((mask nr).map List.singleton) (lengths.map List.singleton) ++
     [.vop (.logic .eor Y Y .v28), .strq Y .x28 0]
+
+/-- The final partial block's counter for every key size, one copy shared by
+the terminal tails: a leaf, which keeps the link register. -/
+def counterCall : Prog isa :=
+  .call "vg_aes_gcm_tag_counter" (VG.Impl.Gcm.AArch64.Stitch.byRounds counter)
+
+/-- The tag for every key size, one copy shared by each sealing path that
+finishes a record: a leaf, which keeps the link register. -/
+def finishCall : Prog isa :=
+  .call "vg_aes_gcm_tag_finish" (VG.Impl.Gcm.AArch64.Stitch.byRounds finish)
 
 end VG.Impl.AesGcm.AArch64.Contiguous.Tag

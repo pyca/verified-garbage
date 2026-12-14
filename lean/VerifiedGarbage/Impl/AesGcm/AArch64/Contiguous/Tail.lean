@@ -32,7 +32,7 @@ def aligned (c : Callees) : Prog isa := DirectGather.alignedWith c (firstCall c)
 counter directly and read only the live bytes of plaintext. -/
 def finalAligned (c : Callees) : Prog isa :=
   .seq (.block (crArgsG true)) <| .seq (firstCall c) <|
-    .ite (.zero .x .x24) (.block []) <| .seq (Gcm.AArch64.Stitch.byRounds Tag.counter) <|
+    .ite (.zero .x .x24) (.block []) <| .seq Tag.counterCall <|
       .seq (.block [mov .x10 .x24,mov .x25 .x24,ptr .x11 .x20 64]) wordTail
 
 end VG.Impl.AesGcm.AArch64.Contiguous.Tail

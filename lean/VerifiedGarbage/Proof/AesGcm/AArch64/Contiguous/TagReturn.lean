@@ -48,7 +48,9 @@ open VG.Impl.Gcm.AArch64.Pmull (Y)
 open VG.Spec.Gcm (Block toBytes ofBytes blockAt)
 open VG.Spec.Aes (bytesAt)
 open VG.Proof.Gcm.AArch64.Stitch (sch kp)
-open VG.Impl.AesGcm.AArch64.Contiguous.Tag (finish)
+open VG.Impl.AesGcm.AArch64.Contiguous.Tag (finish finishCall)
+
+theorem finish_leaf : CallLink.Leaf [] (Impl.Gcm.AArch64.Stitch.byRounds finish) := ⟨by lit_decide, by lit_decide⟩
 
 theorem return_ok {wn R n al : Nat} {Ctx St W Tg : Addr} {s o : State} {H y : Block}
     (law : MulKey) (env : Env wn Ctx St W o.sp s) (hk : Fast.HKey H s) (hy : s.v Y = ext8 y y)
@@ -58,18 +60,18 @@ theorem return_ok {wn R n al : Nat} {Ctx St W Tg : Addr} {s o : State} {H y : Bl
     (save : SavedAt s.mem W o) (tag : Covers [⟨Tg,16⟩] s.wr) (dest : s.gpr .x28 = Tg)
     (dis : (⟨Tg,16⟩ : Region).Disjoint (workR wn W)) :
     let z := Spec.Gcm.mul (y ^^^ ofBytes (Proof.Gcm.lensBlock al n)) H
-    WP isa (.seq (Impl.Gcm.AArch64.Stitch.byRounds finish) (.block restore)) s fun t =>
+    WP isa (.seq finishCall (.block restore)) s fun t =>
       bytesAt t.mem Tg 16 = toBytes (z ^^^ ciphOf s.mem Ctx R (blockAt s.mem St)) ∧
       GprAbi o t ∧ Frame [⟨Tg,16⟩] s.mem t.mem := by
   dsimp only
-  refine WP.seq (Stitch.byRoundsG_ok rounds r22 ?_)
+  refine WP.seq (callRounds_ok rounds r22 finish_leaf ?_)
   intro a regs mem vec sp rd wr
   have keep (r : Reg) (h : r ∈ [Reg.x19,.x20,.x21]) : a.gpr r = s.gpr r := by
     simp only [List.mem_cons,List.not_mem_nil,or_false] at h
-    rcases h with rfl|rfl|rfl <;> exact regs _ (by decide) (by decide)
+    rcases h with rfl|rfl|rfl <;> exact regs _ (by decide) (by decide) (by decide)
   have e := env.keep keep sp rd wr
-  have a28 := (regs .x28 (by decide) (by decide)).trans dest
-  have a26 := (regs .x26 (by decide) (by decide)).trans length
+  have a28 := (regs .x28 (by decide) (by decide) (by decide)).trans dest
+  have a26 := (regs .x26 (by decide) (by decide) (by decide)).trans length
   have aKey := hk.of_v (congrFun vec _) (congrFun vec _) (congrFun vec _)
   have aY := (congrFun vec Y).trans hy
   refine (finish_ok rounds law aKey aY ?_ ?_ ?_ ?_).mono ?_

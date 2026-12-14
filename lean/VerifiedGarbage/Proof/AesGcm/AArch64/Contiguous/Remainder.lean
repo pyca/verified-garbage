@@ -25,6 +25,7 @@ import VerifiedGarbage.Proof.Framework.AddrArith
 import VerifiedGarbage.Proof.Framework.Mem
 import VerifiedGarbage.Proof.Framework.Offset
 import VerifiedGarbage.Proof.Gcm.AArch64.Stitch.Ok
+public import VerifiedGarbage.Proof.Framework.AArch64.CallLink
 meta import VerifiedGarbage.Impl.AesGcm.AArch64
 meta import VerifiedGarbage.Impl.AesGcm.AArch64.Contiguous.Tag
 meta import VerifiedGarbage.Impl.AesGcm.AArch64.Contiguous.Tail
@@ -36,15 +37,29 @@ meta import VerifiedGarbage.Proof.Framework.AArch64.Exec
 @[expose] public section
 namespace VG.Proof.AesGcm.AArch64.Contiguous.Tag
 open VG VG.AArch64 VG.Proof.Aes.AArch64.Aese
-open VG.Impl.AesGcm.AArch64.Contiguous.Tag (counter)
+open VG.Impl.AesGcm.AArch64.Contiguous.Tag (counter counterCall)
 open VG.Proof.Gcm.AArch64.Stitch (sch)
 open VG.Impl.Gcm.AArch64.Stitch (byRounds)
 open VG.Proof.AesGcm.AArch64 (Eq2 TT rel_taint)
 
+/-- A leaf call of a by-key-size dispatch: the callee starts from the caller's
+state with the linkage registers unknown, and keeps the link. -/
+theorem callRounds_ok {R : Nat} (hR : R = 10 ∨ R = 12 ∨ R = 14) {f : Nat → Prog isa} {Q : State → Prop}
+    {s : State} {name : String} (hx22 : s.gpr .x22 = BitVec.ofNat 64 R)
+    (leaf : CallLink.Leaf [] (byRounds f))
+    (hf : ∀ t : State, (∀ r, r ≠ .x13 → r ≠ .x14 → r ∉ linkRegs → t.gpr r = s.gpr r) → t.mem = s.mem →
+      t.v = s.v → t.sp = s.sp → t.rd = s.rd → t.wr = s.wr → WP isa (f R) t Q) :
+    WP isa (.call name (byRounds f)) s Q :=
+  (CallLink.WP.callLeaf leaf (Stitch.byRoundsG_ok hR ((State.callEntry_gpr s (by decide)).trans hx22)
+    fun t g m v sp rd wr => hf t (fun r a b c => (g r a b).trans (State.callEntry_gpr s c)) m v sp rd wr)).mono
+    fun _ h => h.1
+
+theorem counter_leaf : CallLink.Leaf [] (byRounds counter) := ⟨by lit_decide, by lit_decide⟩
+
 structure CounterOut (nr : Nat) (s t : State) : Prop where
   bytes : ∃ v : BitVec 128, st v = Spec.Aes.cipher nr (sch nr s) (st (s.mem.readW (s.gpr .x20+48#64) 128)) ∧
     t.mem = s.mem.write (s.gpr .x20+64#64) 16 v
-  reg : ∀ r, r ≠ .x13 → r ≠ .x14 → t.gpr r = s.gpr r
+  reg : ∀ r, r ≠ .x13 → r ≠ .x14 → r ∉ linkRegs → t.gpr r = s.gpr r
   vec : ∀ r, r ∉ changed → t.v r = s.v r
   sp : t.sp = s.sp
   rd : t.rd = s.rd
@@ -54,11 +69,11 @@ theorem counter_ok {nr : Nat} (rounds : nr = 10 ∨ nr = 12 ∨ nr = 14) (s : St
     (roundReg : s.gpr .x22 = BitVec.ofNat 64 nr) (key : keyReadable nr s)
     (ctrRead : InRegions (s.rd++s.wr) (s.gpr .x20+48#64) 16)
     (outWrite : InRegions s.wr (s.gpr .x20+64#64) 16) :
-    WP isa (byRounds counter) s (CounterOut nr s) := by
-  apply Stitch.byRoundsG_ok rounds roundReg
+    WP isa counterCall s (CounterOut nr s) := by
+  apply callRounds_ok rounds roundReg counter_leaf
   intro u ug um uv usp ur uw
-  have stp := ug .x20 (by decide) (by decide)
-  have kp := ug .x21 (by decide) (by decide)
+  have stp := ug .x20 (by decide) (by decide) (by decide)
+  have kp := ug .x21 (by decide) (by decide) (by decide)
   have keys : keyReadable nr u := by simpa only [keyReadable,ur,uw,kp] using key
   have rd : InRegions (u.rd++u.wr) (u.gpr .x20+48#64) 16 := by rwa [ur,uw,stp]
   unfold counter
@@ -67,7 +82,7 @@ theorem counter_ok {nr : Nat} (rounds : nr = 10 ∨ nr = 12 ∨ nr = 14) (s : St
   intro b ⟨val,frame⟩
   have wr : InRegions b.wr (b.gpr .x20+64#64) 16 := by rwa [frame.wr,uw,frame.gpr,stp]
   refine WP.block_cons_iff.mpr ⟨_,exec_strq (s := b) (t := .v28) (n := .x20) (off := 64) (by decide) wr,WP.block_nil ?_⟩
-  refine ⟨⟨b.v .v28,?_,?_⟩,fun r h j => (congrFun frame.gpr r).trans (ug r h j),
+  refine ⟨⟨b.v .v28,?_,?_⟩,fun r h j l => (congrFun frame.gpr r).trans (ug r h j l),
     fun r h => (frame.v r h).trans (congrFun uv r),frame.sp.trans usp,frame.rd.trans ur,frame.wr.trans uw⟩
   · have ks : Proof.Gcm.AArch64.Stitch.sch nr u = Proof.Gcm.AArch64.Stitch.sch nr s := by
       unfold Proof.Gcm.AArch64.Stitch.sch Proof.Gcm.AArch64.Stitch.kp
@@ -90,7 +105,7 @@ private theorem cipherStore (m : Mem) (dst src : Addr) (v : BitVec 128) (nr : Na
 
 theorem counterAt_ok {wn nr : Nat} {Ctx St W SP : Addr} {s : State} (e : Env wn Ctx St W SP s)
     (rounds : nr=10 ∨ nr=12 ∨ nr=14) (roundReg : s.gpr .x22=BitVec.ofNat 64 nr) :
-    WP isa (byRounds counter) s fun t => CounterOut nr s t ∧ Frame [⟨St+64#64,16⟩] s.mem t.mem ∧
+    WP isa counterCall s fun t => CounterOut nr s t ∧ Frame [⟨St+64#64,16⟩] s.mem t.mem ∧
       Spec.Gcm.blockAt t.mem (St+64#64) = ciphOf s.mem Ctx nr (Spec.Gcm.blockAt s.mem (St+48#64)) := by
   have keys : keyReadable nr s := by
     intro j hj
@@ -126,8 +141,8 @@ private theorem counterPost (L : Lay wn Ctx St W) (h : CrMidG wn true Ctx St W S
     (small : n-j<16) (positive : n-j ≠ 0) (o : Tag.CounterOut R s t) (f : Frame [⟨St+64#64,16⟩] s.mem t.mem)
     (val : blockAt t.mem (St+64) = ciphOf s.mem Ctx R (blockAt s.mem (St+48))) :
     Cr3Using inc32 wn true Ctx St W SP k R iv P D O n m j t := by
-  have reg (r : Reg) (a : r ≠ .x13) (b : r ≠ .x14) := o.reg r a b
-  have env := h.env.keep (by intro r hr; simp at hr; rcases hr with rfl|rfl|rfl <;> exact reg _ (by decide) (by decide)) o.sp o.rd o.wr
+  have reg (r : Reg) (a : r ≠ .x13) (b : r ≠ .x14) (c : r ∉ linkRegs) := o.reg r a b c
+  have env := h.env.keep (by intro r hr; simp at hr; rcases hr with rfl|rfl|rfl <;> exact reg _ (by decide) (by decide) (by decide)) o.sp o.rd o.wr
   have ow := OutAt.dataW h.outAt h.data
   have kd := ciph_frame h.frame (ctx_crFrame L ow) h.rounds
   have cf : blockAt t.mem (St+48) = blockAt s.mem (St+48) := by
@@ -138,12 +153,12 @@ private theorem counterPost (L : Lay wn Ctx St W) (h : CrMidG wn true Ctx St W S
       ∀ q ∈ [((⟨St+64#64,16⟩ : Region))], r.Disjoint q := by
     intro q hq; obtain rfl := List.mem_singleton.mp hq
     exact sep.sub_right (Lay.stSub (by decide))
-  refine ⟨env,?_,h.le,small,(reg _ (by decide) (by decide)).trans h.x23,(reg _ (by decide) (by decide)).trans h.x24,
-    (reg _ (by decide) (by decide)).trans h.x25,data_of_eq h.data o.rd o.wr,?_,?_,?_,?_,h.whole,?_,
-    h.outAt.of_eq o.rd o.wr (reg _ (by decide) (by decide))⟩
+  refine ⟨env,?_,h.le,small,(reg _ (by decide) (by decide) (by decide)).trans h.x23,(reg _ (by decide) (by decide) (by decide)).trans h.x24,
+    (reg _ (by decide) (by decide) (by decide)).trans h.x25,data_of_eq h.data o.rd o.wr,?_,?_,?_,?_,h.whole,?_,
+    h.outAt.of_eq o.rd o.wr (reg _ (by decide) (by decide) (by decide))⟩
   · intro r hr; change r ∈ [Reg.x22,.x27,.x28] at hr
     have g := h.kept r hr
-    simp at hr; rcases hr with rfl|rfl|rfl <;> exact (reg _ (by decide) (by decide)).trans g
+    simp at hr; rcases hr with rfl|rfl|rfl <;> exact (reg _ (by decide) (by decide) (by decide)).trans g
   · intro empty _; exact (positive empty).elim
   · intro _ hc
     exact ⟨s.mem,h.ctr hc,val.trans (by rw [kd]; rfl),congrArg inc32 cf⟩

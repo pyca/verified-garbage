@@ -37,7 +37,7 @@ def tagPrep : List Instr := [ptr .x0 .x21 240] ++ Fast.key ++
   Gcm.AArch64.Pmull.loadRev Gcm.AArch64.Pmull.Y .x20 16 ++ [.ldr .x .x26 .x19 lenO]
 
 def hwReturn : Prog isa :=
-  .seq (.block tagPrep) (.seq (Gcm.AArch64.Stitch.byRounds Contiguous.Tag.finish) (.block restore))
+  .seq (.block tagPrep) (.seq Contiguous.Tag.finishCall (.block restore))
 
 def softReturn (c : Callees) : Prog isa :=
   .seq (.block finPrep) (.seq (tagDirect c) (.block restore))
