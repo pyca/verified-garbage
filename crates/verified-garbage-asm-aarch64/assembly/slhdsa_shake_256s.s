@@ -229,18 +229,12 @@ vg_slhdsa_shake_256s_sign_sha3:
 	str q16, [x19, #1776]
 	add x9, x19, #2368
 	movi v16.2d, #0
-	str q16, [x9, #0]
-	str q16, [x9, #16]
-	str q16, [x9, #32]
-	str q16, [x9, #48]
-	str q16, [x9, #64]
-	str q16, [x9, #80]
-	str q16, [x9, #96]
-	str q16, [x9, #112]
-	str q16, [x9, #128]
-	str q16, [x9, #144]
-	str q16, [x9, #160]
-	str q16, [x9, #176]
+	stp q16, q16, [x9, #0]
+	stp q16, q16, [x9, #32]
+	stp q16, q16, [x9, #64]
+	stp q16, q16, [x9, #96]
+	stp q16, q16, [x9, #128]
+	stp q16, q16, [x9, #160]
 	movz x14, #0, lsl #0
 	str x14, [x9, #192]
 	movz x2, #0, lsl #0
@@ -293,18 +287,12 @@ vg_slhdsa_shake_256s_sign_sha3:
 	bl {vg_keccak_squeeze_scratch_sha3}
 	add x9, x19, #2368
 	movi v16.2d, #0
-	str q16, [x9, #0]
-	str q16, [x9, #16]
-	str q16, [x9, #32]
-	str q16, [x9, #48]
-	str q16, [x9, #64]
-	str q16, [x9, #80]
-	str q16, [x9, #96]
-	str q16, [x9, #112]
-	str q16, [x9, #128]
-	str q16, [x9, #144]
-	str q16, [x9, #160]
-	str q16, [x9, #176]
+	stp q16, q16, [x9, #0]
+	stp q16, q16, [x9, #32]
+	stp q16, q16, [x9, #64]
+	stp q16, q16, [x9, #96]
+	stp q16, q16, [x9, #128]
+	stp q16, q16, [x9, #160]
 	movz x14, #0, lsl #0
 	str x14, [x9, #192]
 	movz x2, #0, lsl #0
@@ -654,18 +642,12 @@ vg_slhdsa_shake_256s_verify_sha3:
 	str q16, [x19, #1776]
 	add x9, x19, #2368
 	movi v16.2d, #0
-	str q16, [x9, #0]
-	str q16, [x9, #16]
-	str q16, [x9, #32]
-	str q16, [x9, #48]
-	str q16, [x9, #64]
-	str q16, [x9, #80]
-	str q16, [x9, #96]
-	str q16, [x9, #112]
-	str q16, [x9, #128]
-	str q16, [x9, #144]
-	str q16, [x9, #160]
-	str q16, [x9, #176]
+	stp q16, q16, [x9, #0]
+	stp q16, q16, [x9, #32]
+	stp q16, q16, [x9, #64]
+	stp q16, q16, [x9, #96]
+	stp q16, q16, [x9, #128]
+	stp q16, q16, [x9, #160]
 	movz x14, #0, lsl #0
 	str x14, [x9, #192]
 	movz x2, #0, lsl #0
@@ -1163,18 +1145,12 @@ vg_slhdsa_shake_256s_sign:
 	str q16, [x19, #1776]
 	add x9, x19, #2368
 	movi v16.2d, #0
-	str q16, [x9, #0]
-	str q16, [x9, #16]
-	str q16, [x9, #32]
-	str q16, [x9, #48]
-	str q16, [x9, #64]
-	str q16, [x9, #80]
-	str q16, [x9, #96]
-	str q16, [x9, #112]
-	str q16, [x9, #128]
-	str q16, [x9, #144]
-	str q16, [x9, #160]
-	str q16, [x9, #176]
+	stp q16, q16, [x9, #0]
+	stp q16, q16, [x9, #32]
+	stp q16, q16, [x9, #64]
+	stp q16, q16, [x9, #96]
+	stp q16, q16, [x9, #128]
+	stp q16, q16, [x9, #160]
 	movz x14, #0, lsl #0
 	str x14, [x9, #192]
 	movz x2, #0, lsl #0
@@ -1227,18 +1203,12 @@ vg_slhdsa_shake_256s_sign:
 	bl {vg_keccak_squeeze_scratch}
 	add x9, x19, #2368
 	movi v16.2d, #0
-	str q16, [x9, #0]
-	str q16, [x9, #16]
-	str q16, [x9, #32]
-	str q16, [x9, #48]
-	str q16, [x9, #64]
-	str q16, [x9, #80]
-	str q16, [x9, #96]
-	str q16, [x9, #112]
-	str q16, [x9, #128]
-	str q16, [x9, #144]
-	str q16, [x9, #160]
-	str q16, [x9, #176]
+	stp q16, q16, [x9, #0]
+	stp q16, q16, [x9, #32]
+	stp q16, q16, [x9, #64]
+	stp q16, q16, [x9, #96]
+	stp q16, q16, [x9, #128]
+	stp q16, q16, [x9, #160]
 	movz x14, #0, lsl #0
 	str x14, [x9, #192]
 	movz x2, #0, lsl #0
@@ -1588,18 +1558,12 @@ vg_slhdsa_shake_256s_verify:
 	str q16, [x19, #1776]
 	add x9, x19, #2368
 	movi v16.2d, #0
-	str q16, [x9, #0]
-	str q16, [x9, #16]
-	str q16, [x9, #32]
-	str q16, [x9, #48]
-	str q16, [x9, #64]
-	str q16, [x9, #80]
-	str q16, [x9, #96]
-	str q16, [x9, #112]
-	str q16, [x9, #128]
-	str q16, [x9, #144]
-	str q16, [x9, #160]
-	str q16, [x9, #176]
+	stp q16, q16, [x9, #0]
+	stp q16, q16, [x9, #32]
+	stp q16, q16, [x9, #64]
+	stp q16, q16, [x9, #96]
+	stp q16, q16, [x9, #128]
+	stp q16, q16, [x9, #160]
 	movz x14, #0, lsl #0
 	str x14, [x9, #192]
 	movz x2, #0, lsl #0

@@ -149,14 +149,10 @@ vg_slhdsa_sha2_xmss_128s_sha2:
 	cbnz x9, 20b
 	add x10, x21, #560
 	movi v16.2d, #0
-	str q16, [x10, #0]
-	str q16, [x10, #16]
-	str q16, [x10, #32]
-	str q16, [x10, #48]
-	str q16, [x10, #64]
-	str q16, [x10, #80]
-	str q16, [x10, #96]
-	str q16, [x10, #112]
+	stp q16, q16, [x10, #0]
+	stp q16, q16, [x10, #32]
+	stp q16, q16, [x10, #64]
+	stp q16, q16, [x10, #96]
 	str q16, [x10, #128]
 	movz x9, #0, lsl #0
 	str x9, [x19, #1496]

@@ -1,5 +1,6 @@
 module
 
+import VerifiedGarbage.Proof.Framework.AArch64.InterleavePairs
 public import VerifiedGarbage.Proof.MlKem.AArch64.Wp
 public import VerifiedGarbage.Proof.SlhDsa.AArch64.Contracts
 public import VerifiedGarbage.Impl.SlhDsa.AArch64.Shake
@@ -516,15 +517,27 @@ theorem copyWords_ok (c : CopyOk s t sr d₂ d₁ w)
 
 end copy
 
+/-- `zeroQ`, split into stores of 16 bytes. -/
+private theorem expand_zeroQ (v : VReg) (b : Reg) {d n : Nat} (hd : d % 16 = 0) (hn : d + 16 * n ≤ 1024) :
+    (Impl.Sha3.AArch64.zeroQ v b d n).flatMap Interleave.expand =
+      (List.range n).map fun i => Instr.strq v b (d + 16 * i) := by
+  rw [Impl.Sha3.AArch64.zeroQ, List.flatMap_append, Interleave.expand_stpq_range v b hd _ (by omega_using [hn])]
+  rcases Nat.mod_two_eq_zero_or_one n with h | h
+  · rw [ite_eq_right (by omega_using [h]), show 2 * (n / 2) = n by omega_using [h]]; exact List.append_nil _
+  · obtain ⟨m, rfl⟩ : ∃ m, n = m + 1 := ⟨n - 1, by omega_using [h]⟩
+    rw [ite_eq_left h, show 2 * ((m + 1) / 2) = m by omega_using [h], List.range_succ, List.map_append]
+    rfl
+
 /-- `zeroWords t d w`: the `8w` bytes at `t + d` zeroed; only `x14` (and
 `v16`) change. -/
-theorem zeroWords_ok {t : Reg} {d w : Nat} (ht : t ≠ .x14) (hd : d % 16 = 0 ∧ d + 8 * w ≤ 32768)
+theorem zeroWords_ok {t : Reg} {d w : Nat} (ht : t ≠ .x14) (hd : d % 16 = 0 ∧ d + 8 * w ≤ 1024)
     (hout : InRegions s.wr (s.gpr t + BitVec.ofNat 64 d) (8 * w))
     (k : ∀ s', Keep [.x14] s s' → Frame [⟨s.gpr t + BitVec.ofNat 64 d, 8 * w⟩] s.mem s'.mem →
       bytesAt s'.mem (s.gpr t + BitVec.ofNat 64 d) (8 * w) = List.replicate (8 * w) 0 → WP isa (.block is) s' Q) :
     WP isa (.block (zeroWords t d w ++ is)) s Q := by
   simp only [zeroWords, List.cons_append, List.append_assoc]
   refine MlKem.AArch64.WP.cons (s' := s.setV .v16 0) (by simp only [reduceExec]; rfl) ?_
+  refine Interleave.WP.of_expand_left (expand_zeroQ .v16 t (n := w / 2) hd.1 (by omega_using [hd])) ?_
   -- after `q` of the pairs
   have hpairs : ∀ q ≤ w / 2, ∀ {rest : List Instr},
       (∀ st, Keep [.x14] s st → st.v .v16 = 0 → Frame [⟨s.gpr t + BitVec.ofNat 64 d, 8 * w⟩] s.mem st.mem →

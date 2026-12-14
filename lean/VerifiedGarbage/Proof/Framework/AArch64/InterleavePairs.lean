@@ -134,6 +134,29 @@ theorem runBlock_expand : ∀ (is : List Instr) (s : State), runBlock isa (is.fl
     show (exec i s).bind _ = (exec i s).bind _
     exact congrArg _ (funext fun u => runBlock_expand is u)
 
+/-- Stores of `v` two at a time, split. -/
+theorem expand_stpq_range (v : VReg) (b : Reg) {d : Nat} (hd : d % 16 = 0) : ∀ m, d + 32 * m ≤ 1024 →
+    ((List.range m).map fun i => Instr.stpq v v b (d + 32 * i)).flatMap expand =
+      (List.range (2 * m)).map fun i => .strq v b (d + 16 * i)
+  | 0, _ => rfl
+  | m + 1, h => by
+    have h1 : (d + 32 * m) % 16 = 0 ∧ d + 32 * m ≤ 1008 := by omega_using [h, hd]
+    rw [List.range_succ, List.map_append, List.flatMap_append, expand_stpq_range v b hd m (by omega_using [h]),
+      show 2 * (m + 1) = 2 * m + 1 + 1 from rfl, List.range_succ, List.range_succ, List.map_append, List.map_append,
+      List.append_assoc]
+    refine congrArg _ ?_
+    simp only [List.map_cons, List.map_nil, List.flatMap_cons, List.flatMap_nil, List.append_nil, expand,
+      ite_eq_left h1, List.cons_append, List.nil_append]
+    rw [show d + 16 * (2 * m) = d + 32 * m by omega_using [], show d + 16 * (2 * m + 1) = d + 32 * m + 16 by omega_using []]
+
+/-- A block whose start splits into `b` does what it does from `b`. -/
+theorem WP.of_expand_left {a b rest : List Instr} (h : a.flatMap expand = b) {s : State} {Q : State → Prop}
+    (w : WP isa (.block (b ++ rest)) s Q) : WP isa (.block (a ++ rest)) s Q := by
+  obtain ⟨s', h', hq⟩ := runBlock_of_WP w
+  refine WP.of_runBlock ⟨s', ?_, hq⟩
+  rw [runBlock_append, ← runBlock_expand a s, h, ← runBlock_append]
+  exact h'
+
 /-- A block runs as it does with its `ldp` and `stp` split. -/
 theorem WP.of_expand {is : List Instr} {s : State} {Q : State → Prop} (h : WP isa (.block (is.flatMap expand)) s Q) :
     WP isa (.block is) s Q := by

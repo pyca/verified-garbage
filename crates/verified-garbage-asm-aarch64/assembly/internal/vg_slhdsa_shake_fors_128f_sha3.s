@@ -387,12 +387,9 @@ vg_slhdsa_shake_fors_128f_sha3:
 	add x9, x9, x19
 	ldr x21, [x9, #2048]
 	movi v16.2d, #0
-	str q16, [x24, #0]
-	str q16, [x24, #16]
-	str q16, [x24, #32]
-	str q16, [x24, #48]
-	str q16, [x24, #64]
-	str q16, [x24, #80]
+	stp q16, q16, [x24, #0]
+	stp q16, q16, [x24, #32]
+	stp q16, q16, [x24, #64]
 	str q16, [x24, #96]
 	movz x25, #0, lsl #0
 21:

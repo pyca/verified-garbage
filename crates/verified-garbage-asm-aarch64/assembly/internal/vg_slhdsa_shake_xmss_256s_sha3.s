@@ -261,22 +261,14 @@ vg_slhdsa_shake_xmss_256s_sha3:
 	cbnz x9, 20b
 	add x10, x21, #2144
 	movi v16.2d, #0
-	str q16, [x10, #0]
-	str q16, [x10, #16]
-	str q16, [x10, #32]
-	str q16, [x10, #48]
-	str q16, [x10, #64]
-	str q16, [x10, #80]
-	str q16, [x10, #96]
-	str q16, [x10, #112]
-	str q16, [x10, #128]
-	str q16, [x10, #144]
-	str q16, [x10, #160]
-	str q16, [x10, #176]
-	str q16, [x10, #192]
-	str q16, [x10, #208]
-	str q16, [x10, #224]
-	str q16, [x10, #240]
+	stp q16, q16, [x10, #0]
+	stp q16, q16, [x10, #32]
+	stp q16, q16, [x10, #64]
+	stp q16, q16, [x10, #96]
+	stp q16, q16, [x10, #128]
+	stp q16, q16, [x10, #160]
+	stp q16, q16, [x10, #192]
+	stp q16, q16, [x10, #224]
 	movz x9, #0, lsl #0
 	str x9, [x19, #1496]
 	movz x9, #0, lsl #0

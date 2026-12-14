@@ -1,6 +1,7 @@
 module
 
 public import VerifiedGarbage.Impl.Sha3.AArch64.Neon.X2
+public import VerifiedGarbage.Impl.Sha3.AArch64.ZeroPairs
 
 /-!
 # SLH-DSA on AArch64: four SHAKE256 hashes, as two pairs
@@ -78,8 +79,8 @@ def save : List Instr := saved.map fun (r, d) => .str .x r .x4 d
 def restore : List Instr :=
   (saved.filter (·.1 != .x19)).map (fun (r, d) => .ldr .x r .x19 d) ++ [.ldr .x .x19 .x19 oSave]
 
-/-- The states zeroed: 50 stores of the zeroed `v16`. -/
-def zero : List Instr := .vop (.movi0 .v16) :: (List.range 50).map fun i => .strq .v16 .x19 (16 * i)
+/-- The states zeroed, from the zeroed `v16`. -/
+def zero : List Instr := .vop (.movi0 .v16) :: VG.Impl.Sha3.AArch64.zeroQ .v16 .x19 0 50
 
 /-- Save the registers, keep the arguments, zero the states, and start at
 position 0 and row 0, with 17 rows left in the block. -/
