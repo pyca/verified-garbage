@@ -234,7 +234,7 @@ and the counts, all in registers. -/
 
 namespace Inv
 
-open VG.Impl.Weierstrass.X86_64 (pchunk)
+open VG.Impl.Weierstrass.X86_64 (pchunk InvCfg)
 
 /-- The arrays (`aWin` is three: `16`–`18`). -/
 def aWin : Nat := 16
@@ -545,10 +545,20 @@ def finishG (iV : Nat) (sh : String → Prog isa → Prog isa := fun _ c => c) :
 
 `vg_rsa_divsteps` is a batch's divsteps, and `vg_rsa_inverse` the inverse once
 its operands are loaded (`load`), calling it: they use no stack, so that calls
-of them run as their code inlined would (`Proof/Framework/X86_64/CallInlineN.lean`). -/
+of them run as their code inlined would (`Proof/Framework/X86_64/CallInlineN.lean`).
+`vg_rsa_divsteps` runs the first 14 divsteps of each chunk as a call of
+`vg_divsteps14`, the function the Weierstrass curves' inversions share
+(`InvCfg.chunkParts`): with that code in place, it is `divs` (`divsParts`). -/
+
+/-- `divs`, the first 14 divsteps of each chunk `vg_divsteps14`. -/
+def divsParts : List Part :=
+  [.code bStart] ++ InvCfg.chunkParts 0 15 true false ++ InvCfg.chunkParts 0 15 false false ++
+    InvCfg.chunkParts 0 15 false false ++ InvCfg.chunkParts 0 14 false true ++
+    [.code (([.alu .xor .rbx (.imm (-1))] : List Instr) ++ bSave ++ absS oU oMu ++ absS oV oMv ++ absS oQ oMq ++
+      absS oR oMr)]
 
 /-- A batch's divsteps, by a call. -/
-def divsCall : Prog isa := .call "vg_rsa_divsteps" (.block divs)
+def divsCall : Prog isa := .call "vg_rsa_divsteps" (callParts divsParts)
 
 /-- `start`, up to the operands' load, all that depends on their arrays. -/
 def load (iU iM : Nat) (sh : String → Prog isa → Prog isa := fun _ c => c) : List (Prog isa) :=

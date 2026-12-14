@@ -3,6 +3,10 @@ module
 public import VerifiedGarbage.Proof.RsaKeyGen.X86_64.Key.CTLcm
 public import VerifiedGarbage.Proof.RsaKeyGen.Contract
 import VerifiedGarbage.Proof.Framework.KernelRfl
+public import VerifiedGarbage.Proof.Framework.X86_64.Parts
+meta import VerifiedGarbage.Proof.Framework.X86_64.Parts
+import VerifiedGarbage.Proof.Framework.Lit
+meta import VerifiedGarbage.Proof.Framework.Lit
 import VerifiedGarbage.Proof.Bignum.X86_64.CallPost
 import VerifiedGarbage.Proof.Rsa.X86_64.InvInstance
 import VerifiedGarbage.Proof.RsaKeyGen.X86_64.Key.CTD
@@ -943,15 +947,18 @@ theorem keyCode_correct (hmx : VG.Impl.RsaKeyGen.X86_64.Key.code.allInstrs (fun 
   obtain ⟨t, s', he, hg, hp⟩ := keyCode_wp s h
   exact ⟨t, s', he, abiPreserved_of_exec hmx he hg, hp⟩
 
-theorem key_inline : VG.Impl.RsaKeyGen.X86_64.Key.codeCall.inlineAll = VG.Impl.RsaKeyGen.X86_64.Key.code := by
+/-- Inlined, with the code of its calls of `vg_divsteps14` in place, the code as
+emitted is the code as proven. -/
+theorem key_inline : (VG.Impl.RsaKeyGen.X86_64.Key.codeCall.joinCallsTo "vg_divsteps14").inlineAll =
+    VG.Impl.RsaKeyGen.X86_64.Key.code := by
   kernel_rfl
 
-theorem key_inlineOk : VG.Impl.RsaKeyGen.X86_64.Key.codeCall.InlineOkN 2 = true := by decide +kernel
+theorem key_inlineOk : VG.Impl.RsaKeyGen.X86_64.Key.codeCall.InlineOkN 3 = true := by lit_decide
 
 /-- `keyCtr`'s postcondition does not read the return addresses below `rsp`. -/
 theorem key_patch (s b : State) (hv : Mem) (u : Nat → BitVec 64) (hs : keyCtr.pre s)
-    (hc : Clear (holeN (s.gpr .rsp) 2) s) (hp : keyCtr.post s b) :
-    keyCtr.post s (b.patch (holeN (s.gpr .rsp) 2) hv u) := by
+    (hc : Clear (holeN (s.gpr .rsp) 3) s) (hp : keyCtr.post s b) :
+    keyCtr.post s (b.patch (holeN (s.gpr .rsp) 3) hv u) := by
   have ho : ∀ o ∈ keyOuts s, (⟨o.1, o.2⟩ : Region) ∈ s.wr ∧ o.2 ≤ 2 ^ 64 := by
     obtain ⟨hwr, h1, h2, h3, h4, h5⟩ : s.wr = [⟨s.gpr .rdi, (s.gpr .rsi).toNat⟩, ⟨s.gpr .rdx, (s.gpr .rcx).toNat⟩,
         ⟨s.gpr .r8, (s.gpr .r9).toNat⟩, ⟨arg s 0, (arg s 1).toNat⟩, ⟨arg s 2, (arg s 3).toNat⟩,
@@ -981,21 +988,20 @@ theorem key_patch (s b : State) (hv : Mem) (u : Nat → BitVec 64) (hs : keyCtr.
   · exact (List.map_congr_left fun o h' => bytesAt_patch hc (ho o h').1 (ho o h').2).trans h
   · exact fun o h' => (bytesAt_patch hc (ho o h').1 (ho o h').2).trans (h o h')
 
-theorem keyCall_correct (hmx : VG.Impl.RsaKeyGen.X86_64.Key.codeCall.allInstrs (fun i => !loadsMxcsr i) = true) :
-    ∀ s, (keyCtr.clearN 2).pre s → ∃ t s', Exec isa VG.Impl.RsaKeyGen.X86_64.Key.codeCall s t s' ∧
+theorem keyCall_correct (_hmx : VG.Impl.RsaKeyGen.X86_64.Key.codeCall.allInstrs (fun i => !loadsMxcsr i) = true) :
+    ∀ s, (keyCtr.clearN 3).pre s → ∃ t s', Exec isa VG.Impl.RsaKeyGen.X86_64.Key.codeCall s t s' ∧
       abiPreserved s s' ∧ keyCtr.post s s' := by
   refine ok_of_inlineAll key_inlineOk (by decide) (fun s hs => ?_) key_patch
-  rw [key_inline]
-  exact keyCode_correct (by rw [← key_inline]; exact Code.allInstrs_inlineAll hmx) s hs
+  obtain ⟨t, s', he, h⟩ := keyCode_correct (by lit_decide) s hs
+  exact ⟨t, s', SameRuns.of_joinCallsTo key_inline s t s' he, h⟩
 
 theorem keyCall_constantTime :
-    ConstantTime isa (keyCtr.clearN 2).pre keyCtr.pub VG.Impl.RsaKeyGen.X86_64.Key.codeCall := by
+    ConstantTime isa (keyCtr.clearN 3).pre keyCtr.pub VG.Impl.RsaKeyGen.X86_64.Key.codeCall := by
   refine ct_of_inlineAll key_inlineOk (by decide) (fun s hs => ?_) (fun _ _ h => h.2.2.2.2.2.2.1) ?_
-  · rw [key_inline]
-    obtain ⟨t, s', he, -⟩ := keyCode_correct (by decide +kernel) s hs
-    exact ⟨t, s', he⟩
-  · rw [key_inline]
-    exact keyCode_constantTime
+  · obtain ⟨t, s', he, -⟩ := keyCode_correct (by decide +kernel) s hs
+    exact ⟨t, s', SameRuns.of_joinCallsTo key_inline s t s' he⟩
+  · exact ConstantTime.of_same (SameRuns.of_joinCallsTo key_inline)
+      (fun s hs => let ⟨t, s', he, _⟩ := keyCode_correct (by decide +kernel) s hs; ⟨t, s', he⟩) keyCode_constantTime
 
 instance keyProof : KeyProof := ⟨keyCall_correct, keyCall_constantTime⟩
 

@@ -14,6 +14,7 @@ import VerifiedGarbage.Proof.RsaKeyGen.InitWords
 import VerifiedGarbage.Proof.Framework.AddrArith
 import VerifiedGarbage.Spec.RsaKeyGen.GenerationAgrees
 import VerifiedGarbage.Proof.Rsa.BytesFrame
+import VerifiedGarbage.Proof.Framework.Lit
 
 /-! # The controller's key and loop
 
@@ -380,7 +381,7 @@ theorem keyCode_noSp : NoSp VG.Impl.RsaKeyGen.X86_64.Key.codeCall := by
   rw [Code.allInstrs_eq] at h
   simpa using List.all_eq_true.mp h i hi
 
-theorem keyCode_depth : Code.depth VG.Impl.RsaKeyGen.X86_64.Key.codeCall = 2 := by decide +kernel
+theorem keyCode_depth : Code.depth VG.Impl.RsaKeyGen.X86_64.Key.codeCall = 3 := by lit_decide
 
 /-- The key from the primes at the slots of `p` and `q`. -/
 abbrev keyOf (p : GenPublic) (m : Mem) : Except Failure (List (List Byte)) ⊕ Unit :=
@@ -407,17 +408,17 @@ variable {p : GenPublic} {original s : State} {used : Nat} {st : KeyProgress}
 /-- The key's buffers are apart from its calls' return addresses. -/
 theorem callK_clear (h : GenFrame p original used st s) {u : State}
     (hu : u.gpr .rsp = p.sp - BitVec.ofNat 64 256) :
-    Clear (holeN ((callK p u).gpr .rsp) 2) (callK p u) := by
+    Clear (holeN ((callK p u).gpr .rsp) 3) (callK p u) := by
   have hf := h.input.cfacts
   have hst := hf.stack
   simp only [List.mem_cons, List.not_mem_nil, or_false, forall_eq_or_imp, forall_eq] at hst
   obtain ⟨sK, -, sS, sT, -⟩ := hst
   rw [callK_rsp hu]
-  have eH : holeN (p.sp - BitVec.ofNat 64 264) 2 = ⟨p.sp - BitVec.ofNat 64 280, 16⟩ := by
+  have eH : holeN (p.sp - BitVec.ofNat 64 264) 3 = ⟨p.sp - BitVec.ofNat 64 288, 24⟩ := by
     simp only [holeN, BitVec.sub_sub, ← BitVec.ofNat_add]
-  have sH : Region.Sub (holeN (p.sp - BitVec.ofNat 64 264) 2) (cStack p) := by
+  have sH : Region.Sub (holeN (p.sp - BitVec.ofNat 64 264) 3) (cStack p) := by
     rw [eH]; exact Offset.sub_below _ (by decide) (by decide)
-  have kH {R : Region} (hR : Region.Sub R (cK p)) : R.Disjoint (holeN (p.sp - BitVec.ofNat 64 264) 2) :=
+  have kH {R : Region} (hR : Region.Sub R (cK p)) : R.Disjoint (holeN (p.sp - BitVec.ofNat 64 264) 3) :=
     (sK.sub_left hR).sub_right sH
   intro r hr
   simp only [State.withRegions_rd, State.withRegions_wr, kReads, kWrites, List.cons_append, List.nil_append,
@@ -425,7 +426,7 @@ theorem callK_clear (h : GenFrame p original used st s) {u : State}
   rcases hr with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl
   · exact (sT.sub_left rE_sub).sub_right sH
   · rw [eH]
-    exact disj_of_sep (Offset.sep_below p.sp 552 (a := 256) (n := 96) (b := 280) (k := 16) (by decide) (by decide)
+    exact disj_of_sep (Offset.sep_below p.sp 552 (a := 256) (n := 96) (b := 288) (k := 24) (by decide) (by decide)
       (Or.inr (by decide)) (by decide) (by decide))
   · exact kH kN_sub
   · exact kH (kSlot_sub (by omega_using []))
@@ -543,7 +544,7 @@ theorem key_run [Key.KeyProof] {p : GenPublic} {original s : State} {used : Nat}
   refine WP.seq (WP.mono (key_args_ok h) fun u ⟨ha, hm, k⟩ => ?_)
   obtain hu : u.gpr .rsp = p.sp - BitVec.ofNat 64 256 := by
     rw [k.gpr (by decide), allocated_rsp, h.rsp, F_96]
-  refine WP.call_mx (k := Key.keyCtr.clearN 2) (Key.KeyProof.correct keyCode_mx) keyCode_noSp
+  refine WP.call_mx (k := Key.keyCtr.clearN 3) (Key.KeyProof.correct keyCode_mx) keyCode_noSp
     (by rw [keyCode_depth]; decide) ⟨callK_pre h hu ha hm, callK_clear h hu⟩ (key_covers_reads h k.2.1 k.2.2)
     (key_covers_writes h k.2.2) fun t htr htw hg hfr _ ⟨s₂, hm₂, hg₂, hpost⟩ _ => ?_
   obtain ⟨a0, a1, a2, a3, a4, a5, a6, a7, a8, a9, a10, a11⟩ := callK_args (s := s) hu hm
@@ -596,7 +597,7 @@ theorem key_run [Key.KeyProof] {p : GenPublic} {original s : State} {used : Nat}
     intro r hr
     obtain rfl := List.mem_singleton.mp hr
     exact ⟨_, mT, Offset.sub_below _ (by decide) (by decide)⟩
-  obtain hbelow : Region.Sub (below (p.sp - BitVec.ofNat 64 256) 24) ⟨p.sp - BitVec.ofNat 64 552, 392⟩ := by
+  obtain hbelow : Region.Sub (below (p.sp - BitVec.ofNat 64 256) 32) ⟨p.sp - BitVec.ofNat 64 552, 392⟩ := by
     simp only [below, BitVec.sub_sub]
     rw [← BitVec.ofNat_add]
     exact Offset.sub_below _ (by decide) (by decide)

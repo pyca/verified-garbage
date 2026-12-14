@@ -46,6 +46,7 @@ public import VerifiedGarbage.Proof.Framework.Nf
 public import VerifiedGarbage.Impl.Rsa.X86_64.KeyCalls
 import VerifiedGarbage.Proof.Bignum.X86_64.CallPost
 import VerifiedGarbage.Proof.Framework.KernelRfl
+public import VerifiedGarbage.Proof.Framework.X86_64.Parts
 import VerifiedGarbage.Proof.Framework.Offset
 import VerifiedGarbage.Proof.Framework.RegionsSub
 
@@ -93,7 +94,7 @@ def cvSatState : State where
   rd := [⟨0x2000, 64⟩, ⟨0x3000, 1⟩, ⟨0x3100, 1⟩, ⟨0x3200, 1⟩, ⟨0x6008, 80⟩]
   wr := [⟨0x1000, 1⟩, ⟨0x1100, 1⟩, ⟨0x1200, 1⟩, ⟨0x8000, 8448⟩]
 
-theorem cv_implies : cvContract.Implies (Spec.Rsa.crtValuesContract abi 16) where
+theorem cv_implies : cvContract.Implies (Spec.Rsa.crtValuesContract abi 24) where
   pre := by
     intro s h
     sig_pre [Spec.Rsa.crtValuesContract, Spec.Rsa.crtValuesSig, abi, argRegs, cvContract, stackArgs_ten, List.append_eq, List.range, List.range.loop] at h
@@ -113,8 +114,8 @@ theorem cv_implies : cvContract.Implies (Spec.Rsa.crtValuesContract abi 16) wher
   sat := by sig_implies_sat [Spec.Rsa.crtValuesContract, Spec.Rsa.crtValuesSig, abi, argRegs, cvContract, stackArgs_ten, List.append_eq] [cvSatState, stackArg, stackArgAddr, Mem.readW, Mem.read] using cvSatState
 
 theorem cv_patch (s b : State) (hv : Mem) (u : Nat → BitVec 64) (hs : cvContract.pre s)
-    (hc : Clear (holeN (s.gpr .rsp) 2) s) (hp : cvContract.post s b) :
-    cvContract.post s (b.patch (holeN (s.gpr .rsp) 2) hv u) := by
+    (hc : Clear (holeN (s.gpr .rsp) 3) s) (hp : cvContract.post s b) :
+    cvContract.post s (b.patch (holeN (s.gpr .rsp) 3) hv u) := by
   simp only [cvContract] at hs
   sig_split hs
   rename_i hsp hrd hwr d12 d13 d1n d1p d1q d1d d1s d1a d23 d2n d2p d2q d2d d2s d2a d3n d3p d3q d3d
@@ -128,18 +129,21 @@ theorem cv_patch (s b : State) (hv : Mem) (u : Nat → BitVec 64) (hs : cvContra
   · rw [← hcx]; exact ⟨by simp, Nat.le_of_lt (BitVec.isLt _)⟩
   · rw [← hr9]; exact ⟨by simp, Nat.le_of_lt (BitVec.isLt _)⟩
 
-/-- Inlined, the code as emitted is the code as proven, up to how its sequences nest. -/
-theorem cv_nf : Impl.Rsa.X86_64.KeyCalls.CrtValues.codeCall.inlineAll.nf = CrtValues.code.nf := by kernel_rfl
+/-- Inlined, with the code of its calls of `vg_divsteps14` in place, the code as
+emitted is the code as proven, up to how its sequences nest. -/
+theorem cv_nf : (Impl.Rsa.X86_64.KeyCalls.CrtValues.codeCall.joinCallsTo "vg_divsteps14").inlineAll.nf =
+    CrtValues.code.nf := by kernel_rfl
 
 /-- `vg_rsa_crt_values`, given the checks of its code that the registration file evaluates. -/
-theorem cv_verified [InvLaw] (hc : Impl.Rsa.X86_64.KeyCalls.CrtValues.codeCall.InlineOkN 2 = true)
+theorem cv_verified [InvLaw] (hc : Impl.Rsa.X86_64.KeyCalls.CrtValues.codeCall.InlineOkN 3 = true)
     (hmx : CrtValues.code.allInstrs (fun i => !loadsMxcsr i) = true) :
-    Verified target Impl.Rsa.X86_64.KeyCalls.CrtValues.codeCall (Spec.Rsa.crtValuesContract abi 16) :=
+    Verified target Impl.Rsa.X86_64.KeyCalls.CrtValues.codeCall (Spec.Rsa.crtValuesContract abi 24) :=
   Verified.of_inlineAll hc (by decide)
-    (fun s hs => let ⟨t, s', e, h⟩ := cvCode_correct hmx s hs; ⟨t, s', (Exec.iff_of_nf_eq cv_nf).mpr e, h⟩)
-    (ConstantTime.of_nf_eq cv_nf cvCode_constantTime) cv_implies
-    (fun _ h => Sig.clearN_of_pre (d := 1) h)
-    (fun s b hv u hs hp => cv_patch s b hv u (cv_implies.pre s hs) (Sig.clearN_of_pre (d := 1) hs) hp)
+    (fun s hs => let ⟨t, s', e, h⟩ := cvCode_correct hmx s hs; ⟨t, s', Rd.exec_of_join_nf cv_nf e, h⟩)
+    (ConstantTime.of_same (Rd.sameRuns_of_join_nf cv_nf)
+      (fun s hs => let ⟨t, s', e, _⟩ := cvCode_correct hmx s hs; ⟨t, s', e⟩) cvCode_constantTime) cv_implies
+    (fun _ h => Sig.clearN_of_pre (d := 2) h)
+    (fun s b hv u hs hp => cv_patch s b hv u (cv_implies.pre s hs) (Sig.clearN_of_pre (d := 2) hs) hp)
     (fun _ _ _ _ h => Sig.rsp_of_pub h)
 
 end VG.Proof.Rsa.X86_64
@@ -350,8 +354,8 @@ theorem precomputeAdx_verified :
 
 theorem crtValues_verified :
     Verified target (Impl.Rsa.X86_64.KeyCalls.CrtValues.codeCall)
-      (Spec.Rsa.crtValuesContract abi 16) :=
-  cv_verified (by decide +kernel) (by decide +kernel)
+      (Spec.Rsa.crtValuesContract abi 24) :=
+  cv_verified (by lit_decide) (by decide +kernel)
 
 theorem checkKey_verified :
     Verified target (Impl.Rsa.X86_64.KeyCalls.CheckKey.codeCall)
@@ -509,11 +513,11 @@ theorem privatePrecomputeAdx_spSafe : Fn.privatePrecomputeAdx.all (fun i => !isa
 theorem crtValues_codeSp : KeyCalls.CrtValues.codeCall.all (fun i => !isa.writesSp i) = true := by sp_safe
 
 theorem crtValues_scrubbed :
-    VerifiedScrubbed target Fn.crtValues (Spec.Rsa.crtValuesApi.contract X86_64.abi 16) 32 :=
+    VerifiedScrubbed target Fn.crtValues (Spec.Rsa.crtValuesApi.contract X86_64.abi 24) 32 :=
   verifiedScrubbedAll (api := Spec.Rsa.crtValuesApi)
-    { code := KeyCalls.CrtValues.codeCall, stack := 16
+    { code := KeyCalls.CrtValues.codeCall, stack := 24
       verified := Proof.Rsa.X86_64.Instances.crtValues_verified, spSafe := crtValues_codeSp }
-    .sse (Proof.Rsa.X86_64.Scrub.crtValuesOut 16)
+    .sse (Proof.Rsa.X86_64.Scrub.crtValuesOut 24)
 
 theorem crtValues_spSafe : Fn.crtValues.all (fun i => !isa.writesSp i) = true := scrubKs_spSafe crtValues_codeSp
 
