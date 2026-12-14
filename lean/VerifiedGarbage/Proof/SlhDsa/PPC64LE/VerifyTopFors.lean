@@ -256,6 +256,14 @@ theorem fors_sig {p : Params} (hp : VPar p) {σ u : State} (hK : VG p σ) (hsl :
   obtain ⟨-, -, -, hdo⟩ := part_ok hK hu.ctx hsl (off := p.n) (l := p.forsSigLen) hfsl hp.fpos
   exact hu.ctx.bytes_out (by omega) hdo (hK.stk_sig.sub_right (Offset.sub_base _ (by rw [hsl]; exact hfsl))).symm
 
+/-- `forsPk` makes no frames, if its `thash4` makes none. -/
+theorem forsPk_noFrames (p : Params) {f : Impl.SlhDsa.PPC64LE.Shake.Fns} (h : f.t4.noFrames = true) :
+    (Impl.SlhDsa.PPC64LE.Verify.forsPk p f).noFrames = true := by
+  simp [Impl.SlhDsa.PPC64LE.Verify.forsPk, Impl.SlhDsa.PPC64LE.Verify.forsGroup,
+    Impl.SlhDsa.PPC64LE.Verify.forsLeaves, Impl.SlhDsa.PPC64LE.Verify.forsUp,
+    Impl.SlhDsa.PPC64LE.Verify.forsUpLane, Impl.SlhDsa.PPC64LE.Fors.pkFors, Impl.SlhDsa.PPC64LE.thashCall,
+    Code.noFrames, h]
+
 /-- The call of `forsPk`, from its correctness. -/
 theorem fors_ok {p : Params} (hp : VPar p) {f : Impl.SlhDsa.PPC64LE.Shake.Fns}
     (hfp : Verified PPC64LE.target (Impl.SlhDsa.PPC64LE.Verify.forsPk p f) (forsPkContract p))

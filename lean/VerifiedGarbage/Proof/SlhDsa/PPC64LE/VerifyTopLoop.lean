@@ -177,6 +177,14 @@ theorem xmss_sig {p : Params} (hp : VPar p) {σ u : State} (hK : VG p σ) (hsl :
     (hK.stk_sig.sub_right (Offset.sub_base _ (by rw [hsl]; exact hoff))).symm, sigH,
     KeyGen.chunk_bytesAt _ _ hj, KeyGen.addr_add, Nat.mul_comm p.xmssSigLen j]
 
+/-- `xmssPk` makes no frames, if its `thash4` makes none. -/
+theorem xmssPk_noFrames (p : Params) {f : Impl.SlhDsa.PPC64LE.Shake.Fns} (h : f.t4.noFrames = true) :
+    (Impl.SlhDsa.PPC64LE.Verify.xmssPk p f).noFrames = true := by
+  simp [Impl.SlhDsa.PPC64LE.Verify.xmssPk, Impl.SlhDsa.PPC64LE.Verify.chainGroup,
+    Impl.SlhDsa.PPC64LE.Verify.stepBody, Impl.SlhDsa.PPC64LE.Verify.restoreLane,
+    Impl.SlhDsa.PPC64LE.Verify.wotsPk, Impl.SlhDsa.PPC64LE.Verify.pathBody, Impl.SlhDsa.PPC64LE.thashCall,
+    Code.noFrames, h]
+
 /-- One layer. -/
 theorem layer_ok {p : Params} (hp : VPar p) {f : Impl.SlhDsa.PPC64LE.Shake.Fns}
     (hxp : Verified PPC64LE.target (Impl.SlhDsa.PPC64LE.Verify.xmssPk p f) (xmssPkContract p))

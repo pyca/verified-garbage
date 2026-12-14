@@ -269,6 +269,98 @@ theorem hashR2_ok (hp : p = sha2_128s) (hK : SG p σ) (h7 : (σ.gpr .r7).toNat <
   rw [← mprime_bytes hK hc, ← rnd_bytes hK hc, sha2_n]
   simp only [List.append_assoc]
 
+/-- `scratch`'s digest, which the digest's hash writes, is free. -/
+theorem digest_free (σ : State) : Free p σ ⟨at' (σ.gpr .r10) Layout.oDigest, 32⟩ :=
+  .inl ⟨Offset.sub_base _ (by simp only [scratchLen, Layout.oDigest]; omega),
+    Offset.disjoint _ (.inr (by simp only [Layout.oTop, Layout.oDigest]; omega)) (by simp only [Layout.oDigest]; omega)
+      (by simp only [Layout.oTop]; omega)⟩
+
+/-- The digest, `H_msg(R, PK.seed, PK.root, M′)`, to `oDigest`. -/
+theorem hashD2_ok (hp : p = sha2_128s) (hK : SG p σ) (h7 : (σ.gpr .r7).toNat < 256) (hc : Ctx p σ t)
+    (hr : HRegs σ t) (hR : bytesAt t.mem (σ.gpr .r9) p.n = Rv p σ) :
+    WP isa (Impl.SlhDsa.PPC64LE.Sha2.hashD p .r25) t fun t' =>
+      Ctx p σ t' ∧ HRegs σ t' ∧ bytesAt t'.mem (σ.gpr .r9) p.n = Rv p σ ∧
+        bytesAt t'.mem (at' (σ.gpr .r10) Layout.oDigest) p.m = Dv p σ := by
+  subst hp
+  have hz : Sz sha2_128s := Set7.sz (.inr rfl)
+  have hsig : 32 ≤ sha2_128s.sigLen := by decide
+  have hRe := env_R hz hK hK (pubE_refl σ)
+  have hsR : Region.Sub ⟨σ.gpr .r9, 16⟩ (SIG sha2_128s σ) := sig_sub hsig (by decide)
+  refine (signEnv hz hK hK (pubE_refl σ)).hashD_ok (p := sha2_128s) rfl (hRe _ (by decide)) (hRe _ (by decide))
+    (hRe _ (by decide)) (hRe _ (by decide)) (r := .r25) (hRe _ (by decide)) (by decide) (by decide)
+    (env_sigR hz hK hK _ hsig) (hK.sig_scr.sub_left hsR) (env_ctx hz hK hK _ h7) (env_msg hz hK hK _)
+    (by simp only [env_val, hsrc]; have := msg_len hK h7; omega) (digest_free σ)
+    (.inl ⟨hc, hr⟩) fun t' c' hd hf' => ?_
+  have cr : Ctx sha2_128s σ t' ∧ HRegs σ t' := by rcases c' with h | h <;> exact h
+  refine ⟨cr.1, cr.2, ?_, ?_⟩
+  · rw [bytesAt_frame hf' (fun q hq => ?_) (by decide), hR]
+    simp only [List.mem_cons, List.not_mem_nil, or_false] at hq
+    rcases hq with rfl | rfl | rfl
+    · exact (hK.sig_scr.sub_left hsR).sub_right
+        (Offset.sub_base _ (by rw [Sha2Hash.HEnv.oKp_eq]; simp only [scratchLen]; omega))
+    · exact (hK.sig_scr.sub_left hsR).sub_right (Offset.sub_base _ (by simp only [scratchLen, Layout.oDigest]; omega))
+    · exact (hK.stk_sig.sub_right hsR).symm
+  · simp only [env_val, env_S, hsrc] at hd
+    have hR' : bytesAt t.mem (σ.gpr .r9) 16 = Rv sha2_128s σ := hR
+    have k2 : bytesAt t.mem (at' (σ.gpr .r10) Layout.oPkSeed) 16 = chunk (skB sha2_128s σ) sha2_128s.n 2 :=
+      (hc.keys 2 (by decide)).trans (key_chunk _ σ (by decide))
+    have k3 : bytesAt t.mem (at' (σ.gpr .r10) Layout.oPkRoot) 16 = chunk (skB sha2_128s σ) sha2_128s.n 3 :=
+      (hc.keys 3 (by decide)).trans (key_chunk _ σ (by decide))
+    rw [← bytesAt_take _ _ (show sha2_128s.m ≤ 32 by decide), hd, Dv, hMsg_sha2 rfl rfl (by decide),
+      ← mprime_bytes hK hc, hR', k2, k3]
+    simp only [List.append_assoc]
+
 end
+
+/-! ## `sign` -/
+
+section
+variable {σ₁ σ₂ : State}
+
+/-- The hashes of SLH-DSA-SHA2-128s's `sign`, in two runs. -/
+theorem hashes_ct (hK₁ : SG sha2_128s σ₁) (hK₂ : SG sha2_128s σ₂) (hE : PubE σ₁ σ₂)
+    (h7 : (σ₁.gpr .r7).toNat < 256) :
+    RelCT isa (fun a b => (Ctx sha2_128s σ₁ a ∧ HRegs σ₁ a) ∧ (Ctx sha2_128s σ₂ b ∧ HRegs σ₂ b))
+      (Impl.SlhDsa.PPC64LE.Sha2.hashR sha2_128s) (fun _ _ => True) ∧
+    RelCT isa (fun a b => (Ctx sha2_128s σ₁ a ∧ HRegs σ₁ a ∧ bytesAt a.mem (σ₁.gpr .r9) sha2_128s.n = Rv sha2_128s σ₁) ∧
+      (Ctx sha2_128s σ₂ b ∧ HRegs σ₂ b ∧ bytesAt b.mem (σ₂.gpr .r9) sha2_128s.n = Rv sha2_128s σ₂))
+      (Impl.SlhDsa.PPC64LE.Sha2.hashD sha2_128s .r25) (fun _ _ => True) := by
+  have hz : Sz sha2_128s := Set7.sz (.inr rfl)
+  have hsig : 32 ≤ sha2_128s.sigLen := by decide
+  have hRe := env_R hz hK₁ hK₂ hE
+  have hl := msg_len hK₁ h7
+  refine ⟨RelCT.mono ((signEnv hz hK₁ hK₂ hE).hashR_ct (p := sha2_128s) rfl (hRe _ (by decide))
+      (hRe _ (by decide)) (hRe _ (by decide)) (hRe _ (by decide)) (hRe _ (by decide)) (hRe _ (by decide))
+      (env_rnd hz hK₁ hK₂ hE rfl) (env_ctx hz hK₁ hK₂ hE h7) (env_msg hz hK₁ hK₂ hE) hl
+      (fun t h => by
+        rcases h with ⟨c, _⟩ | ⟨c, _⟩
+        · rw [c.wr]; exact sig_cov hsig (by decide) hK₁ rfl
+        · rw [c.wr]; exact sig_cov hsig (by decide) hK₂ hE.e)
+      (hK₁.sig_scr.sub_left (sig_sub hsig (Nat.le_refl _))) (hK₁.stk_sig.sub_right (sig_sub hsig (Nat.le_refl _))))
+    (fun a b ⟨ha, hb⟩ => ⟨.inl ha, .inr hb⟩) fun _ _ h => h, ?_⟩
+  refine RelCT.mono ((signEnv hz hK₁ hK₂ hE).hashD_ct (p := sha2_128s) rfl (hRe _ (by decide)) (hRe _ (by decide))
+      (hRe _ (by decide)) (hRe _ (by decide)) (r := .r25) (hRe _ (by decide)) (.inr rfl)
+      (env_sigR hz hK₁ hK₂ hE hsig) (hK₁.sig_scr.sub_left (sig_sub hsig (by decide)))
+      (env_ctx hz hK₁ hK₂ hE h7) (env_msg hz hK₁ hK₂ hE) (by simp only [env_val, hsrc]; omega))
+    (fun a b ⟨⟨ca, ra, _⟩, ⟨cb, rb, _⟩⟩ => ⟨.inl ⟨ca, ra⟩, .inr ⟨cb, rb⟩⟩) fun _ _ h => h
+
+end
+
+/-- `vg_slhdsa_sha2_128s_sign`, over any `forsSign` and `xmssTree` verified
+against their contracts (and without frames), meets `signContract` in
+constant time. -/
+theorem signSha2_verified (f : Impl.SlhDsa.PPC64LE.Shake.Fns)
+    (hx : Verified PPC64LE.target (Impl.SlhDsa.PPC64LE.Shake.xmssCode sha2_128s f) (xmssContract sha2_128s))
+    (hxn : (Impl.SlhDsa.PPC64LE.Shake.xmssCode sha2_128s f).noFrames = true)
+    (hf : Verified PPC64LE.target (Impl.SlhDsa.PPC64LE.Shake.forsCode sha2_128s f) (forsContract sha2_128s))
+    (hfn : (Impl.SlhDsa.PPC64LE.Shake.forsCode sha2_128s f).noFrames = true) :
+    Verified PPC64LE.target (Impl.SlhDsa.PPC64LE.Sha2.sign Spec.SlhDsa.sha2_128s f)
+      (Spec.SlhDsa.signContract Spec.SlhDsa.sha2_128s PPC64LE.abi 48) :=
+  signWith_verified (Set7.sz (.inr rfl)) (by decide)
+    (fun _ _ hK h7 hs hl => bodyWith_ok par_128s (Set7.lp (.inr rfl)) hx hxn hf hfn hK h7 hs hl
+      (fun _ c r => hashR2_ok rfl hK h7 c r) (fun _ c r R => hashD2_ok rfl hK h7 c r R))
+    fun _ _ hK₁ hK₂ hE h7₁ h7₂ => bodyWith_ct (.inr rfl) par_128s (Set7.lp (.inr rfl)) hx hxn hf hfn hK₁ hK₂ hE
+      h7₁ h7₂ (fun _ _ hK h7 c r => hashR2_ok rfl hK h7 c r) (fun _ _ hK h7 c r R => hashD2_ok rfl hK h7 c r R)
+      (hashes_ct hK₁ hK₂ hE h7₁).1 (hashes_ct hK₁ hK₂ hE h7₁).2
 
 end VG.Proof.SlhDsa.PPC64LE.Sign

@@ -371,11 +371,10 @@ theorem hashRegs_sub (p : Params) :
     ∀ r ∈ Proof.Sha3.PPC64LE.Pieces.hashRegs .r28 .r19 (dPieces p ++ Top.mPieces),
       r ∈ [Reg.r19, .r20, .r21, .r22, .r23, .r24, .r28] := by
   intro r hr
-  simp only [Proof.Sha3.PPC64LE.Pieces.hashRegs, dPieces, Top.mPieces, Impl.SlhDsa.PPC64LE.Shake.piece,
-    List.cons_append, List.nil_append, List.flatMap_cons, List.flatMap_nil, Piece.regs, List.append_nil,
-    List.mem_cons, List.mem_append, List.not_mem_nil, or_false] at hr
-  simp only [List.mem_cons, List.not_mem_nil, or_false]
-  omega_using [hr]
+  simp only [Proof.Sha3.PPC64LE.Pieces.hashRegs, dPieces, Impl.SlhDsa.PPC64LE.Shake.piece, Top.mPieces,
+    List.cons_append, List.nil_append, List.flatMap_cons, Piece.regs, List.flatMap_nil, List.append_nil,
+    List.mem_cons, List.not_mem_nil, or_false] at hr
+  rcases hr with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl <;> decide
 
 /-- Two runs of the body (SHAKE) from entry states with the same public data leak the same. -/
 theorem body_ct {p : Params} (hS7 : Set7 p) (hp : VPar p) (hsh : p.family = .shake)
