@@ -133,9 +133,12 @@ meta def litAliases (env : Environment) (names : Array Name := litNames env) : A
       | _ => none
     | none => none
 
-/-- Whether `S` is a structure with a field that is a proof. -/
+/-- Whether `S` is a structure with a field that is a proof, which may be about the code
+in its other fields: `String`'s is not, only that its bytes are UTF-8, and the functions
+that return one (a call's name, `s!"…"`) never state it. -/
 meta def hasProofFields (S : Expr) : MetaM Bool := do
   let .const S _ := S | return false
+  if S == ``String then return false
   let env ← getEnv
   unless isStructure env S do return false
   forallTelescopeReducing (getStructureCtor env S).type fun xs _ =>
@@ -784,10 +787,12 @@ meta partial def unfoldNotation (e : Expr) : Expr :=
     | _, _ => none
 
 /-- Whether `kernelTerm` looks for the functions of `kernelPrims` in `c`: the
-project's code, and core's functions of lists and arrays (not of numbers,
-which the kernel computes with). -/
+project's code, its functions that return a `String`, wherever they are (code
+takes names from the specifications, `Params.fn`), and core's functions of
+lists and arrays (not of numbers, which the kernel computes with). -/
 meta def kernelLooks (env : Environment) (mods : Array Name) (c : Name) : Bool :=
-  if c.getRoot ∈ [`List, `Array, `Vector, `Option, `Id, `Fin, `Prod] then true else codeModule env mods c
+  c.getRoot ∈ [`List, `Array, `Vector, `Option, `Id, `Fin, `Prod] || codeModule env mods c ||
+    (c.getRoot == `VG && (env.find? c).any (·.type.getForallBody.isConstOf ``String))
 
 /-- The constants in `e`, with their levels. -/
 meta def constsOf (e : Expr) : MetaM (Array Expr) := do
@@ -879,16 +884,16 @@ meta partial def kernelConst (look : Name → Bool) (c : Expr) : KernelM (Option
 
 end
 
-/-- `kernelTerm` of `e : ty`, leaving the constants `stop` as they are, or `e` itself
-where there is none. The proof is a theorem named after `N`. -/
-meta def forKernel (N : Name) (ty e : Expr) (stop : Array Name := #[]) : MetaM (Expr × Expr) := do
+/-- `kernelTerm` of `e : ty`, or `e` itself where there is none. The proof is a theorem
+named after `N`. -/
+meta def forKernel (N : Name) (ty e : Expr) : MetaM (Expr × Expr) := do
   let env ← getEnv
   let mods := env.header.moduleNames
   let u ← getLevel ty
   let refl := (e, mkApp2 (mkConst ``Eq.refl [u]) ty e)
   -- (The kernel would compare two closed numbers by evaluating both.)
   if ty.isConstOf ``Nat then return refl
-  let some (e', q) ← (kernelTerm (fun c => kernelLooks env mods c && !stop.contains c) e).run' {}
+  let some (e', q) ← (kernelTerm (kernelLooks env mods) e).run' {}
     | return refl
   let name := mkPrivateName env (N ++ `kernel_eq)
   if ← declareOr false do
@@ -1462,18 +1467,24 @@ meta def materialize (N : Name) (code : Expr) : MetaM Unit := do
       value := ShareCommon.shareCommon' (mkApp6 (mkConst ``Eq.trans [1]) ty code e e' prf q) }
     return
   -- `code = code'` for the kernel, `code' = abs[callees]` by evaluation, then each
-  -- callee rewritten to its literal. (The callees' code stays as it is, so that the
-  -- kernel need not evaluate it.)
-  let mut prf := (← forKernel N ty code (lhss.filterMap (·.getAppFn.constName?))).2
-  for i in [0:gs.size] do
+  -- callee rewritten to its literal. The callees are in their terms for the kernel
+  -- too: it then finds the same term on both sides and need not evaluate it (nor
+  -- could it, in the callee's own terms, where a name has a number in it).
+  let callees ← gs.mapIdxM fun i g => do
+    let (c, q) ← forKernel (N ++ Name.mkSimple s!"callee{i}") ty lhss[i]!
+    let l := mkConst (g ++ `lit)
+    -- `c = g.lit`, from `q : lhss[i] = c`.
+    return (c, l, mkApp6 (mkConst ``Eq.trans [1]) ty c lhss[i]! l
+      (mkApp4 (mkConst ``Eq.symm [1]) ty lhss[i]! c q) (mkConst (g ++ `lit_eq)))
+  let mut prf := (← forKernel N ty code).2
+  for h : i in [0:callees.size] do
+    let (c, l, eq) := callees[i]
     -- The code with the literals of the first `i` callees, and `x` for the `i`-th.
     let motive := Expr.lam `x ty
-      (eqTy ((inst fun j => if j < i then mkConst (gs[j]! ++ `lit)
-        else if j == i then .bvar 0 else lhss[j]!))) .default
-    prf := mkApp4 (mkConst ``Eq.mp [0])
-      (mkApp motive lhss[i]!) (mkApp motive (mkConst (gs[i]! ++ `lit)))
-      (mkApp6 (mkConst ``congrArg [1, 1]) ty (mkSort 0) lhss[i]!
-        (mkConst (gs[i]! ++ `lit)) motive (mkConst (gs[i]! ++ `lit_eq))) prf
+      (eqTy ((inst fun j => if j < i then callees[j]!.2.1
+        else if j == i then .bvar 0 else callees[j]!.1))) .default
+    prf := mkApp4 (mkConst ``Eq.mp [0]) (mkApp motive c) (mkApp motive l)
+      (mkApp6 (mkConst ``congrArg [1, 1]) ty (mkSort 0) c l motive eq) prf
   addDecl <| .thmDecl {
     name := N ++ `lit_eq, levelParams := [], type := eqTy (mkConst (N ++ `lit)),
     value := ShareCommon.shareCommon' prf }
