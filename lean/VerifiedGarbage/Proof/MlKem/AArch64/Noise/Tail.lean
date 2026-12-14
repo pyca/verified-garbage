@@ -1,5 +1,7 @@
 module
 
+public import VerifiedGarbage.Impl.Sha3.AArch64.ZeroPairs
+import VerifiedGarbage.Proof.Framework.AArch64.InterleavePairs
 public import VerifiedGarbage.Proof.Sha3.AArch64.Neon.Pair
 import VerifiedGarbage.Proof.Framework.AArch64.Simd64
 import VerifiedGarbage.Proof.Framework.Block
@@ -111,7 +113,7 @@ open VG.Proof.Sha3.AArch64.Neon
 open VG.Proof.MlKem.AArch64 (wp_vop wp_strq VMem)
 /-- Initialize the 25 interleaved state words used by paired SHAKE. -/
 def zeroStates : List Instr :=
- [.vop (.movi0 .v0)] ++ (List.range 25).map fun i => .strq .v0 .x19 (16*i)
+ [.vop (.movi0 .v0)] ++ Impl.Sha3.AArch64.zeroQ .v0 .x19 0 25
 
 def statesR (p : Addr) : Region := ⟨p,400⟩
 
@@ -119,7 +121,9 @@ theorem zeros_ok {s : State} {p : Addr} (hp : s.gpr .x19 = p)
     (hw : ∀ i < 25, InRegions s.wr (wordAddr p i) 16) :
     WP isa (.block zeroStates) s fun t => RegKeep [] s t ∧
       Frame [statesR p] s.mem t.mem ∧ ∀ i < 25, t.mem.read (wordAddr p i) 16 = 0 := by
-  unfold zeroStates
+  refine Interleave.WP.of_expand (is := ([.vop (.movi0 .v0)] : List Instr) ++ Impl.Sha3.AArch64.zeroQ .v0 .x19 0 25) ?_
+  rw [show (([.vop (.movi0 .v0)] : List Instr) ++ Impl.Sha3.AArch64.zeroQ .v0 .x19 0 25).flatMap Interleave.expand =
+    ([.vop (.movi0 .v0)] : List Instr) ++ (List.range 25).map (fun i => .strq .v0 .x19 (16*i)) from rfl]
   rw [List.cons_append,WP.block_cons_iff]
   refine ⟨s.setV .v0 0,rfl,?_⟩
   have hz := VG.Proof.MlKem.AArch64.vupd_setV s .v0 0

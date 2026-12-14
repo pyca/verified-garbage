@@ -1,6 +1,7 @@
 module
 
 public import VerifiedGarbage.Impl.MlKem.AArch64.Paired
+public import VerifiedGarbage.Impl.Sha3.AArch64.ZeroPairs
 
 /-! # Paired SHAKE256 noise generation
 
@@ -18,7 +19,7 @@ open VG VG.AArch64 VG.Impl.MlKem.AArch64
 def noiseOff (L : KemLay) (n : Nat) : Nat := L.scl - 1024*L.k + 1024*n
 def initCore (sb n : Nat) : List Instr :=
  [.vop (.movi0 .v0)] ++
- ((List.range 25).map fun i => .strq .v0 .x19 (16*i)) ++
+ VG.Impl.Sha3.AArch64.zeroQ .v0 .x19 0 25 ++
  ((List.range 4).flatMap fun i => [.ldr .x .x6 .x27 (sb+8*i), .vop (.dup .d2 .v0 .x6), .strq .v0 .x19 (16*i)]) ++
  [.movz .x .x6 (BitVec.ofNat 16 (n+0x1f00)) 0,.movz .x .x7 (BitVec.ofNat 16 (n+1+0x1f00)) 0,
  .vop (.dup .d2 .v0 .x6),.vop (.ins .d2 .v0 1 .x7),.strq .v0 .x19 64,

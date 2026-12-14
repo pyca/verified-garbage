@@ -3,6 +3,7 @@ module
 public import VerifiedGarbage.Impl.MlKem.AArch64.Rej8
 public import VerifiedGarbage.Impl.MlKem.AArch64.Kem
 public import VerifiedGarbage.Impl.Sha3.AArch64.Neon.X2
+public import VerifiedGarbage.Impl.Sha3.AArch64.ZeroPairs
 
 /-! # Paired SHAKE128 matrix generation for ML-KEM
 
@@ -25,7 +26,7 @@ open VG VG.AArch64 VG.Impl.MlKem.AArch64 VG.Impl.MlKem.AArch64.Rej8
 def saved : List Reg := [.x19,.x20,.x21,.x22,.x23,.x30]
 def initCore (sb a b k : Nat) : List Instr :=
  [.vop (.movi0 .v0)] ++
- ((List.range 25).map fun i => .strq .v0 .x19 (16*i)) ++
+ VG.Impl.Sha3.AArch64.zeroQ .v0 .x19 0 25 ++
  ((List.range 4).flatMap fun i => [.ldr .x .x6 .x27 (sb+8*i), .vop (.dup .d2 .v0 .x6), .strq .v0 .x19 (16*i)]) ++
  [.movz .x .x6 (BitVec.ofNat 16 ((a%k)+256*(a/k))) 0,.movk .x .x6 31 1,
   .movz .x .x7 (BitVec.ofNat 16 ((b%k)+256*(b/k))) 0,.movk .x .x7 31 1,
@@ -46,7 +47,7 @@ def linked (name : String) (c : Prog isa) : Prog isa :=
 `x8` and whose indices are in `x9` and `x10`. -/
 def pairStates : List Instr :=
  [.vop (.movi0 .v0)] ++
- ((List.range 25).map fun i => .strq .v0 .x19 (16*i)) ++
+ VG.Impl.Sha3.AArch64.zeroQ .v0 .x19 0 25 ++
  ((List.range 4).flatMap fun i => [.ldr .x .x6 .x8 (0+8*i), .vop (.dup .d2 .v0 .x6), .strq .v0 .x19 (16*i)]) ++
  [.movk .x .x9 31 1,.movk .x .x10 31 1,
   .vop (.dup .d2 .v0 .x9),.vop (.ins .d2 .v0 1 .x10),.strq .v0 .x19 64,
