@@ -170,6 +170,15 @@ def Spec.preserves (u : Spec M) (n : Nat) : Prog M → Bool
   | .frame i b j => (u.saves i).contains n || (!u.clobbers i n && !u.clobbers j n && u.preserves n b)
   | .icall i _ b nx => !u.clobbers i n && u.preserves n b && u.preserves n nx
 
+/-- Some frame of `c`, or of what it calls, saves the register `n`: the only
+registers whose rule the code's directives change from the initial one. -/
+def Spec.savesSome (u : Spec M) (n : Nat) : Prog M → Bool
+  | .block _ => false
+  | .seq a b | .ite _ a b => u.savesSome n a || u.savesSome n b
+  | .loop b _ | .call _ b => u.savesSome n b
+  | .frame i b _ => (u.saves i).contains n || u.savesSome n b
+  | .icall _ _ b nx => u.savesSome n b || u.savesSome n nx
+
 /-- The outermost of the frames `ctx` (innermost first) whose push saves the
 register `n`, if any: the bytes the frames outside it take, and the place of
 `n` among the registers it pushes. -/
@@ -305,10 +314,11 @@ def undefined (u : Spec M) (c : Prog M) : List Nat := u.saved.filter (!u.preserv
 unwind information (the CFA `callBytes` above the stack pointer, the return
 address at the CFA less `callBytes`, every other register as in the caller:
 the target's initial rules), each register it does not preserve as not
-known, the lines `lower` gives, the return and the cold branches' code, and
-the directive closing it. -/
+known, the lines `lower` gives for the registers it preserves and some
+frame of it saves (the rule of any other is the initial one throughout),
+the return and the cold branches' code, and the directive closing it. -/
 def function (P : Printer M) (u : Spec M) (c : Prog M) : List Line :=
-  let (l, k, _) := lower P u (u.saved.filter (u.preserves · c)) c 0 0 []
+  let (l, k, _) := lower P u (u.saved.filter fun n => u.preserves n c && u.savesSome n c) c 0 0 []
   [.text ".cfi_startproc"] ++ (undefined u c).map (fun n => .text s!".cfi_undefined {n}") ++
     l ++ P.ret ++ k ++ [.text ".cfi_endproc"]
 
