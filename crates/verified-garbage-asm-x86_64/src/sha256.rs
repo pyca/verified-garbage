@@ -603,6 +603,7 @@ pub(crate) unsafe extern "sysv64" fn vg_sha256_finalize_shani(state: *mut [u8; 9
         r#".base64 "SIPsOEiJ4UiDwQg="
 call {vg_sha256_finalize_scratch_shani}
 .base64 "SIPEOGYP78BmD+/JZg/v0mYP79tmD+/kZg/v7WYP7/ZmD+//ZkUP78BmRQ/vyWZFD+/SZkUP79tmRQ/v5GZFD+/tZkUP7/ZmRQ/v/0iD7AhIg+xASIPEQEiDxAgxwDHJMdIx9jH/RTHARTHJRTHSRTHbww=="
+.fill 445, 1, 0xcc
 .p2align 6"#,
         vg_sha256_finalize_scratch_shani = sym super::sha256::vg_sha256_finalize_scratch_shani::vg_sha256_finalize_scratch_shani,
     )
@@ -799,6 +800,7 @@ pub(crate) unsafe extern "sysv64" fn vg_sha256_finalize_avx2(state: *mut [u8; 96
         r#".base64 "SIHsaAIAAEiJ4UiDwQg="
 call {vg_sha256_finalize_scratch_avx2}
 .base64 "SIHEaAIAAMX578DF8e/Jxenv0sXh79vF2e/kxdHv7cXJ7/bFwe//xEE578DEQTHvycRBKe/SxEEh79vEQRnv5MRBEe/txEEJ7/bEQQHv/0Ux20iD7AhIgexwAgAAxf5/hCQAAgAAxf5/hCTgAQAAxf5/hCTAAQAAxf5/hCSgAQAAxf5/hCSAAQAAxf5/hCRgAQAAxf5/hCRAAQAAxf5/hCQgAQAAxf5/hCQAAQAAxf5/hCTgAAAAxf5/hCTAAAAAxf5/hCSgAAAAxf5/hCSAAAAAxf5/RCRgxf5/RCRAxf5/RCQg8w9/RCQQSIHEcAIAAEiDxAgxwDHJMdIx9jH/RTHARTHJRTHSww=="
+.fill 484, 1, 0xcc
 .p2align 6"#,
         vg_sha256_finalize_scratch_avx2 = sym super::sha256::vg_sha256_finalize_scratch_avx2::vg_sha256_finalize_scratch_avx2,
     )
@@ -987,6 +989,7 @@ pub(crate) unsafe extern "sysv64" fn vg_sha256_finalize(state: *mut [u8; 96], co
         r#".base64 "SIHsqAAAAEiJ4UiDwQg="
 call {vg_sha256_finalize_scratch}
 .base64 "SIHEqAAAAGYP78BmD+/JZg/v0mYP79tmD+/kZg/v7WYP7/ZmD+//ZkUP78BmRQ/vyWZFD+/SZkUP79tmRQ/v5GZFD+/tZkUP7/ZmRQ/v/0Ux20iD7AhIgeywAAAA8w9/RCRQ8w9/RCRA8w9/RCQw8w9/RCQg8w9/RCQQSIHEsAAAAEiDxAgxwDHJMdIx9jH/RTHARTHJRTHSww=="
+.fill 467, 1, 0xcc
 .p2align 6"#,
         vg_sha256_finalize_scratch = sym super::sha256::vg_sha256_finalize_scratch::vg_sha256_finalize_scratch,
     )
