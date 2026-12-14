@@ -234,39 +234,6 @@ vg_ecdsa_p224_verify:
 	addi %r4, %r4, -1
 	std %r4, 1472(%r3)
 	or %r12, %r5, %r5
-	li %r31, 32
-25:
-	addi %r31, %r31, -1
-	add %r4, %r3, %r31
-	lbz %r4, 1056(%r4)
-	rldicr %r5, %r31, 3, 60
-	add %r5, %r3, %r5
-	li %r7, 1
-	and %r6, %r4, %r7
-	stb %r6, 4096(%r5)
-	rldicl %r6, %r4, 63, 1
-	and %r6, %r6, %r7
-	stb %r6, 4097(%r5)
-	rldicl %r6, %r4, 62, 2
-	and %r6, %r6, %r7
-	stb %r6, 4098(%r5)
-	rldicl %r6, %r4, 61, 3
-	and %r6, %r6, %r7
-	stb %r6, 4099(%r5)
-	rldicl %r6, %r4, 60, 4
-	and %r6, %r6, %r7
-	stb %r6, 4100(%r5)
-	rldicl %r6, %r4, 59, 5
-	and %r6, %r6, %r7
-	stb %r6, 4101(%r5)
-	rldicl %r6, %r4, 58, 6
-	and %r6, %r6, %r7
-	stb %r6, 4102(%r5)
-	rldicl %r6, %r4, 57, 7
-	and %r6, %r6, %r7
-	stb %r6, 4103(%r5)
-	cmpldi %cr0, %r31, 0
-	bne %cr0, 25b
 	addi %r6, %r12, 28
 	li %r9, 20
 	ldbrx %r8, %r6, %r9
@@ -392,7 +359,7 @@ vg_ecdsa_p224_verify:
 	li %r6, 192
 	bl {vg_p224_mul_mod_n}
 	li %r31, 32
-26:
+25:
 	addi %r31, %r31, -1
 	add %r4, %r3, %r31
 	lbz %r4, 1152(%r4)
@@ -423,7 +390,7 @@ vg_ecdsa_p224_verify:
 	and %r6, %r6, %r7
 	stb %r6, 4103(%r5)
 	cmpldi %cr0, %r31, 0
-	bne %cr0, 26b
+	bne %cr0, 25b
 	lis %r11, 25536
 	ori %r11, %r11, 22989
 	stw %r11, 1344(%r3)
@@ -554,7 +521,7 @@ vg_ecdsa_p224_verify:
 	ori %r11, %r11, 0
 	stw %r11, 604(%r3)
 	li %r31, 32
-27:
+26:
 	addi %r31, %r31, -1
 	add %r4, %r3, %r31
 	lbz %r4, 1184(%r4)
@@ -585,7 +552,7 @@ vg_ecdsa_p224_verify:
 	and %r6, %r6, %r7
 	stb %r6, 4103(%r5)
 	cmpldi %cr0, %r31, 0
-	bne %cr0, 27b
+	bne %cr0, 26b
 	bl {vg_p224_windows}
 	li %r4, 800
 	li %r5, 1376
