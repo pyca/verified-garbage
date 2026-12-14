@@ -1552,14 +1552,14 @@ namespace VG.Proof.RsaKeyGen.PPC64LE.Cand
 
 open VG VG.PPC64LE VG.Proof.Mont VG.Proof.Bignum.PPC64LE
 open VG.Impl.MillerRabin.PPC64LE.Search (montPrepHi)
-open VG.Proof.MillerRabin.PPC64LE.Search (Prep montPrepHi_ok mpRanges mpRegs)
+open VG.Proof.MillerRabin.PPC64LE.Search (Prep montPrepHi_ok mpRanges mpRegs KeepN)
 open VG.Proof.MillerRabin.PPC64LE (Env arr)
 open VG.Proof.Bignum (slot)
 
 theorem prep_ok {s : State} {B : Addr} {L w c : Nat} (h : Env s B (8 * L) w) (hl : Lay s.mem B L w)
     (hn : arr s.mem B w 0 = c) (hodd : c % 2 = 1) (h3 : 3 ≤ c) (hct : 2 ^ (64 * (w - 1)) < c)
     (hk : word s.mem B (8 * VG.Impl.MillerRabin.PPC64LE.Search.hK) = s.gpr .r24) :
-    WP isa montPrepHi s fun t => (Prep t B L w c ∧ Outs B (mpRanges w) s.mem t.mem) ∧ Keep mpRegs s t := by
+    WP isa montPrepHi s fun t => (Prep t B L w c ∧ Outs B (mpRanges w) s.mem t.mem) ∧ KeepN mpRegs s t := by
   have hnw := h.hs.nowrap
   have hZ := h.hZ
   rw [slot_lin] at hZ

@@ -173,6 +173,34 @@ open VG.Proof.Bignum VG.Proof.Bignum.PPC64LE
 open VG.Impl.MillerRabin.PPC64LE.Search VG.Proof.MillerRabin.PPC64LE.Search
 open VG.Proof.MillerRabin.PPC64LE (Env arr RoundImpl)
 
+/-- `St.step` without the link register, which `adrSym` and calls write. -/
+theorem St.step' {p : PP} {s t : State} {regs : List Reg} (h : St p s) (hf : Frm p.B (mutR p.n) s.mem t.mem)
+    (kg : ∀ r, r ∉ regs → t.gpr r = s.gpr r) (krd : t.rd = s.rd) (kwr : t.wr = s.wr) (ksp : t.sp = s.sp)
+    (h31 : Reg.r31 ∉ regs := by decide) (h2 : Reg.r2 ∉ regs := by decide) : St p t where
+  scr := h.scr.congr kwr
+  r31 := (kg .r31 h31).trans h.r31
+  args := h.args.frm hf rfl
+  bufs := by
+    have hr : ∀ r ∈ mutR p.n, r.1 + r.2 ≤ p.Z := fun r hr => by
+      have := h.dims.n
+      simp only [mutR, List.mem_cons, List.not_mem_nil, or_false] at hr
+      rcases hr with rfl | rfl | rfl | rfl <;> dsimp only [PP.Z, saveBytes] <;> omega_arith
+    have b := h.bufs
+    exact ⟨by rw [krd, kwr]; exact b.rdR, b.sepR, by rw [bytes_frm hf hr b.sepR]; exact b.bR,
+      by rw [out_frm hf hr b.sepO (by have := b.scrO.nowrap; omega_arith)]; exact b.bO, b.scrO.congr kwr, b.sepO,
+      b.scrU.congr kwr, b.sepU, b.stkR, b.stkO, b.stkU, b.dOU⟩
+  dims := h.dims
+  ws := by rw [kwr]; exact h.ws
+  sp := ksp.trans h.sp
+  stk := h.stk
+  stkB := h.stkB
+  save := fun i hi => by
+    have := h.dims.n; have := h.dims.n'; have := h.dims.b1
+    refine (hf.word_eq (fun r hr => .inr ?_) (by simp only [saveBytes]; omega_arith)).trans (h.save i hi)
+    simp only [mutR, List.mem_cons, List.not_mem_nil, or_false] at hr
+    rcases hr with rfl | rfl | rfl | rfl <;> dsimp only <;> simp only [saveBytes, PP.L] at * <;> omega_arith
+  r2 := (kg .r2 h2).trans h.r2
+
 /-- `montPrep`: the Montgomery constants of the modulus `N` in array 0. -/
 theorem montPrep_mst {C : Nat} {p : PP} {mb N : Nat} {s : State} (h : St p s) (hp : Ph p mb C s)
     (hm1 : 511 ≤ mb) (hm2 : mb ≤ p.bits) (hn : wv s.mem p.B (slot (wOf mb) 0) (wOf mb) = N)
@@ -200,7 +228,7 @@ theorem montPrep_mst {C : Nat} {p : PP} {mb N : Nat} {s : State} (h : St p s) (h
     rcases hr with rfl | rfl | rfl | rfl | rfl
     · exact InMut.hdr (i := 7) (by decide)
     all_goals (try simp only [Impl.MillerRabin.PPC64LE.aE]); exact InMut.arrays (by omega_arith) (by omega_arith)
-  have st := h.step hf k (by decide)
+  have st := h.step' hf k.gpr k.rd k.wr k.sp (by decide)
   have ew : ∀ d, d + 8 ≤ 56 ∨ (64 ≤ d ∧ d + 8 ≤ 256) → word t.mem p.B d = word s.mem p.B d := fun d hd =>
     fo.word_eq (fun r hr => by
       simp only [mpRanges, List.mem_cons, List.not_mem_nil, or_false] at hr
