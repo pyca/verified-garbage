@@ -131,7 +131,8 @@ vg_sha3_absorb_avx512:
 
 vg_sha3_224_update_avx512:
 	mov eax, 144
-	jmp vg_sha3_absorb_avx512
+	call vg_sha3_absorb_avx512
+	ret
 	.p2align 6
 
 vg_sha3_224_finalize_avx512:
@@ -215,7 +216,8 @@ vg_sha3_224_finalize_avx512:
 
 vg_sha3_256_update_avx512:
 	mov eax, 136
-	jmp vg_sha3_absorb_avx512
+	call vg_sha3_absorb_avx512
+	ret
 	.p2align 6
 
 vg_sha3_256_finalize_avx512:
@@ -299,7 +301,8 @@ vg_sha3_256_finalize_avx512:
 
 vg_sha3_384_update_avx512:
 	mov eax, 104
-	jmp vg_sha3_absorb_avx512
+	call vg_sha3_absorb_avx512
+	ret
 	.p2align 6
 
 vg_sha3_384_finalize_avx512:
@@ -387,7 +390,8 @@ vg_sha3_384_finalize_avx512:
 
 vg_sha3_512_update_avx512:
 	mov eax, 72
-	jmp vg_sha3_absorb_avx512
+	call vg_sha3_absorb_avx512
+	ret
 	.p2align 6
 
 vg_sha3_512_finalize_avx512:
@@ -479,7 +483,8 @@ vg_sha3_512_finalize_avx512:
 
 vg_shake128_update_avx512:
 	mov eax, 168
-	jmp vg_sha3_absorb_avx512
+	call vg_sha3_absorb_avx512
+	ret
 	.p2align 6
 
 vg_shake_finalize_avx512:
@@ -555,7 +560,8 @@ vg_shake_finalize_avx512:
 
 vg_shake128_finalize_avx512:
 	mov eax, 168
-	jmp vg_shake_finalize_avx512
+	call vg_shake_finalize_avx512
+	ret
 	.p2align 6
 
 vg_shake_squeeze_avx512:
@@ -680,17 +686,20 @@ vg_shake_squeeze_avx512:
 
 vg_shake128_squeeze_avx512:
 	mov eax, 168
-	jmp vg_shake_squeeze_avx512
+	call vg_shake_squeeze_avx512
+	ret
 	.p2align 6
 
 vg_shake256_finalize_avx512:
 	mov eax, 136
-	jmp vg_shake_finalize_avx512
+	call vg_shake_finalize_avx512
+	ret
 	.p2align 6
 
 vg_shake256_squeeze_avx512:
 	mov eax, 136
-	jmp vg_shake_squeeze_avx512
+	call vg_shake_squeeze_avx512
+	ret
 	.p2align 6
 
 vg_sha3_absorb:
@@ -839,7 +848,8 @@ vg_sha3_absorb:
 
 vg_sha3_224_update:
 	mov eax, 144
-	jmp vg_sha3_absorb
+	call vg_sha3_absorb
+	ret
 	.p2align 6
 
 vg_sha3_224_finalize:
@@ -943,7 +953,8 @@ vg_sha3_224_finalize:
 
 vg_sha3_256_update:
 	mov eax, 136
-	jmp vg_sha3_absorb
+	call vg_sha3_absorb
+	ret
 	.p2align 6
 
 vg_sha3_256_finalize:
@@ -1047,7 +1058,8 @@ vg_sha3_256_finalize:
 
 vg_sha3_384_update:
 	mov eax, 104
-	jmp vg_sha3_absorb
+	call vg_sha3_absorb
+	ret
 	.p2align 6
 
 vg_sha3_384_finalize:
@@ -1155,7 +1167,8 @@ vg_sha3_384_finalize:
 
 vg_sha3_512_update:
 	mov eax, 72
-	jmp vg_sha3_absorb
+	call vg_sha3_absorb
+	ret
 	.p2align 6
 
 vg_sha3_512_finalize:
@@ -1267,7 +1280,8 @@ vg_sha3_512_finalize:
 
 vg_shake128_update:
 	mov eax, 168
-	jmp vg_sha3_absorb
+	call vg_sha3_absorb
+	ret
 	.p2align 6
 
 vg_shake_finalize:
@@ -1347,7 +1361,8 @@ vg_shake_finalize:
 
 vg_shake128_finalize:
 	mov eax, 168
-	jmp vg_shake_finalize
+	call vg_shake_finalize
+	ret
 	.p2align 6
 
 vg_shake_squeeze:
@@ -1491,15 +1506,18 @@ vg_shake_squeeze:
 
 vg_shake128_squeeze:
 	mov eax, 168
-	jmp vg_shake_squeeze
+	call vg_shake_squeeze
+	ret
 	.p2align 6
 
 vg_shake256_finalize:
 	mov eax, 136
-	jmp vg_shake_finalize
+	call vg_shake_finalize
+	ret
 	.p2align 6
 
 vg_shake256_squeeze:
 	mov eax, 136
-	jmp vg_shake_squeeze
+	call vg_shake_squeeze
+	ret
 	.p2align 6

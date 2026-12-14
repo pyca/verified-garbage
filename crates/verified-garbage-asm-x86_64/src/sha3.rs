@@ -54,7 +54,8 @@ pub const VG_SHA3_224_UPDATE_AVX512_FEATURES: verified_garbage_cpu::Features = v
 pub(crate) unsafe extern "sysv64" fn vg_sha3_224_update_avx512(state: *mut [u64; 25], pos: usize, data: *const u8, len: usize) -> usize {
     core::arch::naked_asm!(
         r#".base64 "uJAAAAA="
-jmp {vg_sha3_absorb_avx512}
+call {vg_sha3_absorb_avx512}
+.base64 "ww=="
 .p2align 6"#,
         vg_sha3_absorb_avx512 = sym vg_sha3_absorb_avx512,
     )
@@ -110,7 +111,8 @@ pub const VG_SHA3_256_UPDATE_AVX512_FEATURES: verified_garbage_cpu::Features = v
 pub(crate) unsafe extern "sysv64" fn vg_sha3_256_update_avx512(state: *mut [u64; 25], pos: usize, data: *const u8, len: usize) -> usize {
     core::arch::naked_asm!(
         r#".base64 "uIgAAAA="
-jmp {vg_sha3_absorb_avx512}
+call {vg_sha3_absorb_avx512}
+.base64 "ww=="
 .p2align 6"#,
         vg_sha3_absorb_avx512 = sym vg_sha3_absorb_avx512,
     )
@@ -166,7 +168,8 @@ pub const VG_SHA3_384_UPDATE_AVX512_FEATURES: verified_garbage_cpu::Features = v
 pub(crate) unsafe extern "sysv64" fn vg_sha3_384_update_avx512(state: *mut [u64; 25], pos: usize, data: *const u8, len: usize) -> usize {
     core::arch::naked_asm!(
         r#".base64 "uGgAAAA="
-jmp {vg_sha3_absorb_avx512}
+call {vg_sha3_absorb_avx512}
+.base64 "ww=="
 .p2align 6"#,
         vg_sha3_absorb_avx512 = sym vg_sha3_absorb_avx512,
     )
@@ -222,7 +225,8 @@ pub const VG_SHA3_512_UPDATE_AVX512_FEATURES: verified_garbage_cpu::Features = v
 pub(crate) unsafe extern "sysv64" fn vg_sha3_512_update_avx512(state: *mut [u64; 25], pos: usize, data: *const u8, len: usize) -> usize {
     core::arch::naked_asm!(
         r#".base64 "uEgAAAA="
-jmp {vg_sha3_absorb_avx512}
+call {vg_sha3_absorb_avx512}
+.base64 "ww=="
 .p2align 6"#,
         vg_sha3_absorb_avx512 = sym vg_sha3_absorb_avx512,
     )
@@ -278,7 +282,8 @@ pub const VG_SHAKE128_UPDATE_AVX512_FEATURES: verified_garbage_cpu::Features = v
 pub(crate) unsafe extern "sysv64" fn vg_shake128_update_avx512(state: *mut [u64; 25], pos: usize, data: *const u8, len: usize) -> usize {
     core::arch::naked_asm!(
         r#".base64 "uKgAAAA="
-jmp {vg_sha3_absorb_avx512}
+call {vg_sha3_absorb_avx512}
+.base64 "ww=="
 .p2align 6"#,
         vg_sha3_absorb_avx512 = sym vg_sha3_absorb_avx512,
     )
@@ -315,7 +320,8 @@ pub const VG_SHAKE128_FINALIZE_AVX512_FEATURES: verified_garbage_cpu::Features =
 pub(crate) unsafe extern "sysv64" fn vg_shake128_finalize_avx512(state: *mut [u64; 25], pos: usize) {
     core::arch::naked_asm!(
         r#".base64 "uKgAAAA="
-jmp {vg_shake_finalize_avx512}
+call {vg_shake_finalize_avx512}
+.base64 "ww=="
 .p2align 6"#,
         vg_shake_finalize_avx512 = sym vg_shake_finalize_avx512,
     )
@@ -372,7 +378,8 @@ pub const VG_SHAKE128_SQUEEZE_AVX512_FEATURES: verified_garbage_cpu::Features = 
 pub(crate) unsafe extern "sysv64" fn vg_shake128_squeeze_avx512(state: *mut [u64; 25], pos: usize, out: *mut u8, outlen: usize) -> usize {
     core::arch::naked_asm!(
         r#".base64 "uKgAAAA="
-jmp {vg_shake_squeeze_avx512}
+call {vg_shake_squeeze_avx512}
+.base64 "ww=="
 .p2align 6"#,
         vg_shake_squeeze_avx512 = sym vg_shake_squeeze_avx512,
     )
@@ -397,7 +404,8 @@ pub const VG_SHAKE256_FINALIZE_AVX512_FEATURES: verified_garbage_cpu::Features =
 pub(crate) unsafe extern "sysv64" fn vg_shake256_finalize_avx512(state: *mut [u64; 25], pos: usize) {
     core::arch::naked_asm!(
         r#".base64 "uIgAAAA="
-jmp {vg_shake_finalize_avx512}
+call {vg_shake_finalize_avx512}
+.base64 "ww=="
 .p2align 6"#,
         vg_shake_finalize_avx512 = sym vg_shake_finalize_avx512,
     )
@@ -424,7 +432,8 @@ pub const VG_SHAKE256_SQUEEZE_AVX512_FEATURES: verified_garbage_cpu::Features = 
 pub(crate) unsafe extern "sysv64" fn vg_shake256_squeeze_avx512(state: *mut [u64; 25], pos: usize, out: *mut u8, outlen: usize) -> usize {
     core::arch::naked_asm!(
         r#".base64 "uIgAAAA="
-jmp {vg_shake_squeeze_avx512}
+call {vg_shake_squeeze_avx512}
+.base64 "ww=="
 .p2align 6"#,
         vg_shake_squeeze_avx512 = sym vg_shake_squeeze_avx512,
     )
@@ -477,7 +486,8 @@ jne 21b
 pub(crate) unsafe extern "sysv64" fn vg_sha3_224_update(state: *mut [u64; 25], pos: usize, data: *const u8, len: usize) -> usize {
     core::arch::naked_asm!(
         r#".base64 "uJAAAAA="
-jmp {vg_sha3_absorb}
+call {vg_sha3_absorb}
+.base64 "ww=="
 .p2align 6"#,
         vg_sha3_absorb = sym vg_sha3_absorb,
     )
@@ -525,7 +535,8 @@ call {vg_keccak_pad_scratch}
 pub(crate) unsafe extern "sysv64" fn vg_sha3_256_update(state: *mut [u64; 25], pos: usize, data: *const u8, len: usize) -> usize {
     core::arch::naked_asm!(
         r#".base64 "uIgAAAA="
-jmp {vg_sha3_absorb}
+call {vg_sha3_absorb}
+.base64 "ww=="
 .p2align 6"#,
         vg_sha3_absorb = sym vg_sha3_absorb,
     )
@@ -573,7 +584,8 @@ call {vg_keccak_pad_scratch}
 pub(crate) unsafe extern "sysv64" fn vg_sha3_384_update(state: *mut [u64; 25], pos: usize, data: *const u8, len: usize) -> usize {
     core::arch::naked_asm!(
         r#".base64 "uGgAAAA="
-jmp {vg_sha3_absorb}
+call {vg_sha3_absorb}
+.base64 "ww=="
 .p2align 6"#,
         vg_sha3_absorb = sym vg_sha3_absorb,
     )
@@ -621,7 +633,8 @@ call {vg_keccak_pad_scratch}
 pub(crate) unsafe extern "sysv64" fn vg_sha3_512_update(state: *mut [u64; 25], pos: usize, data: *const u8, len: usize) -> usize {
     core::arch::naked_asm!(
         r#".base64 "uEgAAAA="
-jmp {vg_sha3_absorb}
+call {vg_sha3_absorb}
+.base64 "ww=="
 .p2align 6"#,
         vg_sha3_absorb = sym vg_sha3_absorb,
     )
@@ -669,7 +682,8 @@ call {vg_keccak_pad_scratch}
 pub(crate) unsafe extern "sysv64" fn vg_shake128_update(state: *mut [u64; 25], pos: usize, data: *const u8, len: usize) -> usize {
     core::arch::naked_asm!(
         r#".base64 "uKgAAAA="
-jmp {vg_sha3_absorb}
+call {vg_sha3_absorb}
+.base64 "ww=="
 .p2align 6"#,
         vg_sha3_absorb = sym vg_sha3_absorb,
     )
@@ -702,7 +716,8 @@ call {vg_keccak_f1600}
 pub(crate) unsafe extern "sysv64" fn vg_shake128_finalize(state: *mut [u64; 25], pos: usize) {
     core::arch::naked_asm!(
         r#".base64 "uKgAAAA="
-jmp {vg_shake_finalize}
+call {vg_shake_finalize}
+.base64 "ww=="
 .p2align 6"#,
         vg_shake_finalize = sym vg_shake_finalize,
     )
@@ -755,7 +770,8 @@ jne 21b
 pub(crate) unsafe extern "sysv64" fn vg_shake128_squeeze(state: *mut [u64; 25], pos: usize, out: *mut u8, outlen: usize) -> usize {
     core::arch::naked_asm!(
         r#".base64 "uKgAAAA="
-jmp {vg_shake_squeeze}
+call {vg_shake_squeeze}
+.base64 "ww=="
 .p2align 6"#,
         vg_shake_squeeze = sym vg_shake_squeeze,
     )
@@ -776,7 +792,8 @@ jmp {vg_shake_squeeze}
 pub(crate) unsafe extern "sysv64" fn vg_shake256_finalize(state: *mut [u64; 25], pos: usize) {
     core::arch::naked_asm!(
         r#".base64 "uIgAAAA="
-jmp {vg_shake_finalize}
+call {vg_shake_finalize}
+.base64 "ww=="
 .p2align 6"#,
         vg_shake_finalize = sym vg_shake_finalize,
     )
@@ -799,7 +816,8 @@ jmp {vg_shake_finalize}
 pub(crate) unsafe extern "sysv64" fn vg_shake256_squeeze(state: *mut [u64; 25], pos: usize, out: *mut u8, outlen: usize) -> usize {
     core::arch::naked_asm!(
         r#".base64 "uIgAAAA="
-jmp {vg_shake_squeeze}
+call {vg_shake_squeeze}
+.base64 "ww=="
 .p2align 6"#,
         vg_shake_squeeze = sym vg_shake_squeeze,
     )
