@@ -1,6 +1,6 @@
 //! SLH-DSA-SHAKE-128s (FIPS 205): the tests of `slhdsa.rs`.
 
-#![cfg(any(target_arch = "x86_64", target_arch = "aarch64"))]
+#![cfg(any(target_arch = "x86_64", target_arch = "aarch64", target_arch = "arm"))]
 
 super::slhdsa::slhdsa_tests!(
     "SLH-DSA-SHAKE-128s",

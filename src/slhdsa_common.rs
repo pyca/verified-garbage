@@ -1,7 +1,7 @@
 //! What the SLH-DSA parameter sets share: their API, defined once by
 //! `slh_dsa!`.
 
-#![cfg(any(target_arch = "x86_64", target_arch = "aarch64"))]
+#![cfg(any(target_arch = "x86_64", target_arch = "aarch64", target_arch = "arm"))]
 
 /// Defines the API of one SLH-DSA parameter set: its signing and verifying
 /// keys, named `$SigningKey` and `$VerifyingKey`, over the dispatchers

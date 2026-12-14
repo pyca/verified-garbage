@@ -4,6 +4,7 @@ public import VerifiedGarbage.Impl.SlhDsa.Arm.Xmss
 public import VerifiedGarbage.Impl.SlhDsa.Arm.Fors
 public import VerifiedGarbage.Impl.SlhDsa.Arm.Thash4
 public import VerifiedGarbage.Impl.Sha3.Arm.Stream
+public import VerifiedGarbage.Impl.MlKem.Arm.Sample
 public import VerifiedGarbage.Spec.SlhDsa
 
 /-!
@@ -24,8 +25,9 @@ As on AArch64 (`Impl/SlhDsa/AArch64/Shake.lean`), in AAPCS's registers:
   the digest `H_msg(R, PK.seed, PK.root, M′)` to `oDigest`, each by
   absorbing the pieces of its message into a Keccak state at `oStream` with
   the sponge functions (`vg_keccak_absorb_scratch`, `_pad_scratch`,
-  `_squeeze_scratch`), each called in a frame of 8 bytes holding its
-  arguments on the stack; then the FORS signature of the digest and its
+  `_squeeze_scratch`), each called as ML-KEM calls them
+  (`Impl.MlKem.Arm.absorbCall`, …): its stack arguments in `r12` and `lr`,
+  pushed in a frame of 8 bytes around the call; then the FORS signature of the digest and its
   public key (`forsSign`), and the `d` XMSS signatures of the hypertree
   (`xmssTree` for each layer, each signing the root of the one below, the
   first the FORS public key, at `oMsg`).
@@ -168,20 +170,30 @@ def callA (n : String) (c : Prog isa) (pos : Arg) (as : List (Reg × Arg)) (ss :
       (.call n c))
     (.free (8 * ((ss.length + 1) / 2)))
 
-/-- Absorb `len` bytes at `src` at the position `pos` (SHAKE256's rate). -/
+/-- The registers of a call of a sponge function: `r2 ← pos` (first, as it
+may be `r0`, the previous call's result), then the others. -/
+def spongeArgs (pos : Arg) (as : List (Reg × Arg)) : List Instr :=
+  pos.mov .r2 ++ as.flatMap fun (d, a) => a.mov d
+
+/-- Absorb `len` bytes at `src` at the position `pos` (SHAKE256's rate):
+`vg_keccak_absorb(state = r0, rate = r1, pos = r2, data = r3, len = r12,
+scratch = lr)`, its stack arguments pushed around the call
+(`Impl.MlKem.Arm.absorbCall`). -/
 def kabs (src len pos : Arg) : Prog isa :=
-  callA "vg_keccak_absorb_scratch" Impl.Sha3.Arm.Stream.absorb pos
-    [(.r0, .scr Layout.oStream), (.r1, .imm 136), (.r3, src)] [len, .scr (Layout.oStream + 200)]
+  .seq (.block (spongeArgs pos [(.r0, .scr Layout.oStream), (.r1, .imm 136), (.r3, src), (.r12, len),
+    (.lr, .scr (Layout.oStream + 200))])) Impl.MlKem.Arm.absorbCall
 
-/-- Pad at the position `pos`, with SHAKE's suffix. -/
+/-- Pad at the position `pos`, with SHAKE's suffix
+(`Impl.MlKem.Arm.padCall`, `scratch = lr`). -/
 def kpad (pos : Arg) : Prog isa :=
-  callA "vg_keccak_pad_scratch" Impl.Sha3.Arm.Stream.pad pos
-    [(.r0, .scr Layout.oStream), (.r1, .imm 136), (.r3, .imm 0x1f)] [.scr (Layout.oStream + 200)]
+  .seq (.block (spongeArgs pos [(.r0, .scr Layout.oStream), (.r1, .imm 136), (.r3, .imm 0x1f),
+    (.lr, .scr (Layout.oStream + 200))])) Impl.MlKem.Arm.padCall
 
-/-- Squeeze `len` bytes from position 0 to `dst`. -/
+/-- Squeeze `len` bytes from position 0 to `dst`
+(`Impl.MlKem.Arm.squeezeCall`, `outlen = r12`, `scratch = lr`). -/
 def ksqz (dst : Arg) (len : Nat) : Prog isa :=
-  callA "vg_keccak_squeeze_scratch" Impl.Sha3.Arm.Stream.squeeze (.imm 0)
-    [(.r0, .scr Layout.oStream), (.r1, .imm 136), (.r3, dst)] [.imm len, .scr (Layout.oStream + 200)]
+  .seq (.block (spongeArgs (.imm 0) [(.r0, .scr Layout.oStream), (.r1, .imm 136), (.r3, dst), (.r12, .imm len),
+    (.lr, .scr (Layout.oStream + 200))])) Impl.MlKem.Arm.squeezeCall
 
 /-- The Keccak state of the sponge, zeroed, through `r0`. -/
 def zeroState : List Instr := lea .r0 .r4 Layout.oStream ++ zeroWords .r0 0 50
