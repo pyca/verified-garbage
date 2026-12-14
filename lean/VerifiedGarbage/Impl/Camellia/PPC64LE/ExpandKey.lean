@@ -56,9 +56,9 @@ def loadKey : Prog isa :=
           (.block [.li u7 0, .subi u7 u7 1, xorR t0 t0 u7, stS (krSlot + 1) t0])
           (.block [.load .d t0 .r3 24, stS (krSlot + 1) t0]))))
 
-/-- The word at `[r3 + d]` in all eight lanes, bitsliced. -/
+/-- The word at `[r3 + d]` in all eight lanes, to be bitsliced. -/
 def spread (d : Nat) : List Instr :=
-  ([.load .d (q 0) .r3 d] : List Instr) ++ ((List.range 7).map fun i => movR (q (i + 1)) (q 0)) ++ toBs
+  ([.load .d (q 0) .r3 d] : List Instr) ++ ((List.range 7).map fun i => movR (q (i + 1)) (q 0))
 
 /-- `w := w ^ x`, for the two words at slots `w` and `x`. -/
 def xorWords (w x : Nat) : List Instr :=
@@ -70,10 +70,11 @@ def copyWords (w x : Nat) : List Instr :=
   [ldS t0 x, stS w t0, ldS t0 (x + 1), stS (w + 1) t0]
 
 /-- Two rounds on the running value (at `r3`), with the next two entries of the table. -/
-def pairPlain : List Instr :=
-  spread 8 ++ storeHalf d2Slot ++ spread 0 ++ storeHalf d1Slot ++
-  round 0 d2Slot ++ round 8 d1Slot ++ fromBs ++ [stS wSlot (q 0)] ++
-  loadHalf d2Slot ++ fromBs ++ [stS (wSlot + 1) (q 0), .addi kp kp 128]
+def pairPlain : Prog isa :=
+  .seq (.block (spread 8)) (.seq toBsCall (.seq (.block (storeHalf d2Slot ++ spread 0)) (.seq toBsCall
+    (.seq (.block (storeHalf d1Slot ++ round 0 d2Slot ++ round 8 d1Slot)) (.seq fromBsCall
+      (.seq (.block ([stS wSlot (q 0)] ++ loadHalf d2Slot)) (.seq fromBsCall
+        (.block [stS (wSlot + 1) (q 0), .addi kp kp 128]))))))))
 
 /-- `KA` and `KB`: the running value starts as `KL ^ KR`; after the first
 pair `KL` is XORed in, after the second it is `KA`, and `KA ^ KR` goes on;
@@ -81,13 +82,13 @@ after the third it is `KB`. `r7` counts the pairs down from 3. -/
 def kaKb : Prog isa :=
   .seq (.block (copyWords wSlot klSlot ++ xorWords wSlot krSlot ++
       ([.li .r7 3, .addi .r3 sb (8 * wSlot)] : List Instr)))
-    (.loop (.seq (.block (pairPlain ++ [shrI t1 .r7 1]))
+    (.loop (.seq pairPlain (.seq (.block [shrI t1 .r7 1])
       (.seq (.ite (.nonzero .d t1)
           (.seq (.block [.subi t1 .r7 3])
             (.ite (.zero .d t1) (.block (xorWords wSlot klSlot))
               (.block (copyWords kaSlot wSlot ++ xorWords wSlot krSlot))))
           (.block (copyWords kbSlot wSlot)))
-        (.block [.subi .r7 .r7 1]))) (.nonzero .d .r7))
+        (.block [.subi .r7 .r7 1])))) (.nonzero .d .r7))
 
 /-- The 128-bit values' registers: high and low words, as numbers. -/
 def hiReg (v : Nat) : Reg := q (2 * v)
@@ -110,13 +111,13 @@ def storeSubkeys (ks : List (Nat × Nat × Bool)) : List Instr :=
   ks.zipIdx.flatMap fun ((v, r, hi), i) => subkey i v r hi
 
 def expandKey : Prog isa :=
-  .seq (.block ([movR sb .r6, movR .r6 .r4] ++ saveRegs ++ setSlots layerMasks ++ tableSetup ++
+  .seq (.block ([movR sb .r6, movR .r6 .r4] ++ saveLr ++ saveRegs ++ setSlots layerMasks ++ tableSetup ++
       sigmas.flatMap sigmaOne))
     (.seq loadKey
       (.seq (.block tableSetup)
         (.seq kaKb
           (.seq (.block (loadValues ++ ([.subi t0 .r6 16] : List Instr)))
             (.seq (.ite (.zero .d t0) (.block (storeSubkeys subkeys128)) (.block (storeSubkeys subkeys256)))
-              (.block restoreRegs))))))
+              (.block (restoreRegs ++ loadLr)))))))
 
 end VG.Impl.Camellia.PPC64LE

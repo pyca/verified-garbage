@@ -80,11 +80,24 @@ def whiten : List Instr :=
   ((List.range 8).flatMap fun j =>
     [ldS t0 (d2Slot + j), .load .d u7 kp (8 * (8 + j)), xorR t0 t0 u7, stS (d2Slot + j) t0])
 
+/-- The slot of the return address, after the tail buffer: the functions
+that call the transposes save `LR` there first (`saveLr`) and restore it
+last (`loadLr`). -/
+def lrSlot : Nat := tailSlot + 16
+
+def saveLr : List Instr := [.mflr .r0, stS lrSlot .r0]
+def loadLr : List Instr := [ldS .r0 lrSlot, .mtlr .r0]
+
+/-- Calls of the one copy of `toBs` and of `fromBs`, which lose `LR`, `r0`,
+`r11` and `r12`. -/
+def toBsCall : Prog isa := .call "vg_camellia_to_bs" (.block toBs)
+def fromBsCall : Prog isa := .call "vg_camellia_from_bs" (.block fromBs)
+
 /-- Bitslice both halves, `D2` to its slots and `D1` into the state, and
 whiten them with the first two entries; `kp` is left at the first round's. -/
-def head : List Instr :=
-  tableSetup ++ loadWords 1 ++ toBs ++ storeHalf d2Slot ++ loadWords 0 ++ toBs ++ whiten ++
-  ([.addi kp kp 128] : List Instr)
+def head : Prog isa :=
+  .seq (.block (tableSetup ++ loadWords 1)) (.seq toBsCall (.seq (.block (storeHalf d2Slot ++ loadWords 0))
+    (.seq toBsCall (.block (whiten ++ ([.addi kp kp 128] : List Instr))))))
 
 /-- Two rounds: `D2 ^= F(D1, k)`, `D1 ^= F(D2, k')`, with the state holding
 `D1` before and after; `t0` is zero when `kp` reaches `r3`. -/
@@ -102,11 +115,12 @@ def groupBody : Prog isa :=
 
 /-- The postwhitening, and the halves back to the blocks, swapped: `D2`
 to the left halves, `D1` to the right. -/
-def tail : List Instr :=
-  keyXor 8 ++ fromBs ++ storeWords 1 ++ loadHalf d2Slot ++ keyXor 0 ++ fromBs ++ storeWords 0
+def tail : Prog isa :=
+  .seq (.block (keyXor 8)) (.seq fromBsCall (.seq (.block (storeWords 1 ++ loadHalf d2Slot ++ keyXor 0))
+    (.seq fromBsCall (.block (storeWords 0)))))
 
 /-- The eight blocks in the tail buffer, in place. -/
-def crypt8 : Prog isa := .seq (.block head) (.seq (.loop groupBody (.nonzero .d t0)) (.block tail))
+def crypt8 : Prog isa := .seq head (.seq (.loop groupBody (.nonzero .d t0)) tail)
 
 /-! ## Copying the groups -/
 

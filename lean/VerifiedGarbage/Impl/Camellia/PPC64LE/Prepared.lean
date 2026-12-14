@@ -18,7 +18,8 @@ of the working space, for the modes, as on AArch64
   rounds in the order `decrypt` selects (both public) and restores the
   registers.
 * `cryptPrepared(rounds = r3, ws = r4, ws_len = r5)` saves the registers
-  the same way, sets `r7` to the address of the postwhitening's entry for
+  the same way, and the return address (`lrSlot`, since the transposes are
+  calls), sets `r7` to the address of the postwhitening's entry for
   that many rounds, and transforms the eight blocks of the tail buffer
   (`crypt8`) under the table and the masks.
 
@@ -41,8 +42,8 @@ def prepareKeys : Prog isa :=
 
 /-- `vg_camellia_crypt_prepared`: the eight blocks of the tail buffer. -/
 def cryptPrepared : Prog isa :=
-  .seq (.block ([movR sb .r4] ++ saveRegs ++ ([.subi t0 .r3 18] : List Instr)))
-    (.seq (.ite (.zero .d t0) (.block (endAddr 3)) (.block (endAddr 4))) (.seq crypt8 (.block restoreRegs)))
+  .seq (.block ([movR sb .r4] ++ saveLr ++ saveRegs ++ ([.subi t0 .r3 18] : List Instr)))
+    (.seq (.ite (.zero .d t0) (.block (endAddr 3)) (.block (endAddr 4))) (.seq crypt8 (.block (restoreRegs ++ loadLr))))
 
 /-! ## The layout -/
 

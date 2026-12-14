@@ -2,8 +2,9 @@ module
 
 public import VerifiedGarbage.Proof.Camellia.Layout
 import VerifiedGarbage.Proof.Camellia.Common
-import VerifiedGarbage.Proof.Framework.PPC64LE.RegUpd
+public import VerifiedGarbage.Proof.Framework.PPC64LE.RegUpd
 import VerifiedGarbage.Proof.Framework.PPC64LE.Exec
+import VerifiedGarbage.Proof.Framework.PPC64LE.CallOf
 import VerifiedGarbage.Proof.Framework.Offset
 public import VerifiedGarbage.Proof.Camellia.PPC64LE.Linear
 public import VerifiedGarbage.Impl.Camellia.PPC64LE.Ecb
@@ -335,10 +336,10 @@ theorem sbox_check :
 
 /-- The registers the S-box writes. -/
 def sboxWrites : List Reg := [q 0, q 1, q 2, q 3, q 4, q 5, q 6, q 7, .r22, .r23, .r24, .r25,
-  .r26, .r27, .r28, .r29, .r30, .r31, .r0, .r9]
+  .r26, .r27, .r28, .r29, .r30, .r31, .r0, .r9, .r11, .r12]
 
 /-- The registers outside `sboxWrites`. -/
-def restRegs : List Reg := [.r2, .r3, .r4, .r5, .r6, .r7, .r8, .r10, .r11, .r12]
+def restRegs : List Reg := [.r2, .r3, .r4, .r5, .r6, .r7, .r8, .r10]
 
 theorem sbox_writes_rest :
     restRegs.all (fun r => Impl.Camellia.PPC64LE.sboxCode.all fun i => dstOf i != some r) = true := by
@@ -1609,6 +1610,34 @@ theorem lin_step {s₀ s : State} {nk : Nat} {E : Nat → BitVec 64} (hp : KeyCt
   rw [hkp kv.1 (List.mem_append_left _ (List.mem_map_of_mem hkv)) (mask_lt hkv)]
   exact hc.masks kv hkv
 
+/-- `lin_step` for a call of the layer (`toBsCall`, `fromBsCall`): the call
+loses `LR`, `r0`, `r11` and `r12`, which `Ctx` does not keep. -/
+theorem linCall_step {s₀ s : State} {nk : Nat} {E : Nat → BitVec 64} (hp : KeyCtx s₀ nk E) (hc : Ctx s₀ s)
+    {m : Nat} (hk : AtEntry s (s₀.gpr sb) m) (hm34 : m + 2 ≤ 34) {is : List Instr} {G : Nat → Nat → List Nat}
+    (hchk : check (lanes 64 12) layerCfg (linExt 24) is bothEnv
+      (linPostG 12 (qOuts G) [] (maskSlots ++ bothIns.map (·.1)) bothEnv) = true)
+    (hall : (restRegs.all fun r => is.all fun i => dstOf i != some r) = true)
+    {name : String} (hlr : lrSafe (.block is) = true) :
+    WP isa (.call name (.block is)) s fun s' => Ctx s₀ s' ∧ s'.gpr kp = s.gpr kp ∧
+      s'.gpr .r3 = s.gpr .r3 ∧ (∀ j < 8, ∀ p < 64, (Qs s' j).getLsbD p = xorBits (bothW s) (G j p)) ∧
+      (∀ j < 16, slotW s' (d1Slot + j) = slotW s (d1Slot + j)) ∧ (∀ k < 16, dataW s' k = dataW s k) ∧
+      (∀ k, keySlot ≤ k → k < 2 ^ 58 → slotW s' k = slotW s k) := by
+  have hl : ∀ r, r ∉ sboxWrites → s.callEntry.gpr r = s.gpr r := fun r hr =>
+    State.callEntry_gpr s (by revert hr; cases r <;> decide)
+  have hsl : ∀ k, slotW s.callEntry k = slotW s k := fun k => by
+    simp only [slotW, State.callEntry_mem, hl sb (by decide)]
+  have hkp : s.callEntry.gpr kp = s.gpr kp := hl kp (by decide)
+  have hq : ∀ i, s.callEntry.gpr (q i) = s.gpr (q i) := fun i =>
+    State.callEntry_gpr s (by unfold q; split <;> decide)
+  have hb : bothW s.callEntry = bothW s := funext fun i => by
+    simp only [bothW, Qs, keyW, slotW, State.callEntry_mem, hkp, hq, hl sb (by decide)]
+  have hc' : Ctx s₀ s.callEntry := hc.step rfl rfl (fun r h1 _ _ => hl r h1) (by rw [State.callEntry_mem]; exact Frame.refl _ _)
+    (fun kv hkv => by rw [hsl]; exact hc.masks kv hkv)
+  obtain ⟨s', h', c', k', r3', q', d', w', a'⟩ := lin_step hp hc' (by rw [AtEntry, hkp]; exact hk) hm34 hchk hall
+  refine WP.callSafe hlr (WP.of_runBlock ⟨s', h', c', k'.trans hkp, r3'.trans (hl _ (by decide)),
+    fun j hj p hp => by rw [q' j hj p hp, hb], fun j hj => by rw [d' j hj, hsl],
+    fun k hk => by rw [w' k hk]; exact hsl _, fun k hk hk' => by rw [a' k hk hk', hsl]⟩)
+
 /-! ## Transposes -/
 
 theorem toBs_rel {s s' : State} {d : Nat → BitVec 64}
@@ -1701,8 +1730,7 @@ def headHalves (s : State) (E : Nat → BitVec 64) (b : Nat) : BitVec 64 × BitV
     (Spec.Camellia.decodeBlock (blk s b)).setWidth 64 ^^^ E 1)
 
 theorem head_ok {s₀ : State} {g : Nat} {E : Nat → BitVec 64} (hp : CorePre s₀ g E) :
-    ∃ s', runBlock isa head s₀ = some s' ∧ Ctx s₀ s' ∧ AtEntry s' (s₀.gpr sb) 2 ∧
-      Halves s' (headHalves s₀ E) := by
+    WP isa head s₀ fun s' => Ctx s₀ s' ∧ AtEntry s' (s₀.gpr sb) 2 ∧ Halves s' (headHalves s₀ E) := by
   have hg : 8 * g + 2 ≤ 34 := hp.nk34
   have hc₀ : Ctx s₀ s₀ := Ctx.refl hp.masks
   let b := s₀.gpr sb
@@ -1714,7 +1742,10 @@ theorem head_ok {s₀ : State} {g : Nat} {E : Nat → BitVec 64} (hp : CorePre s
   -- `D2`.
   obtain ⟨s₂, e₂, c₂, k₂, -, q₂, sl₂⟩ := loadWords_step hp.toKeyCtx hc₁ (Or.inr rfl)
   have hk₂ : AtEntry s₂ b 0 := by rw [AtEntry, k₂]; exact hk₁
-  obtain ⟨s₃, e₃, c₃, k₃, -, q₃, -, d₃, -⟩ := lin_step hp.toKeyCtx c₂ hk₂ (by omega_arith) toBs_check (by decide +kernel)
+  refine WP.seq (WP.of_runBlock ⟨s₂, by rw [runBlock_append', e₁, Option.bind_some]; exact e₂, ?_⟩)
+  refine WP.seq (WP.mono (linCall_step hp.toKeyCtx c₂ hk₂ (by omega_arith) toBs_check (by decide +kernel)
+    (by decide +kernel)) fun s₃ hh => ?_)
+  obtain ⟨c₃, k₃, -, q₃, -, d₃, -⟩ := hh
   have hk₃ : AtEntry s₃ b 0 := by rw [AtEntry, k₃]; exact hk₂
   have hD2 : HalfRel (Qs s₃) (fun b => (Spec.Camellia.decodeBlock (blk s₀ b)).setWidth 64) :=
     toBs_rel q₃ fun b' hb i hi j hj => by
@@ -1725,7 +1756,10 @@ theorem head_ok {s₀ : State} {g : Nat} {E : Nat → BitVec 64} (hp : CorePre s
   -- `D1`.
   obtain ⟨s₅, e₅, c₅, k₅, -, q₅, sl₅⟩ := loadWords_step hp.toKeyCtx c₄ (Or.inl rfl)
   have hk₅ : AtEntry s₅ b 0 := by rw [AtEntry, k₅]; exact hk₄
-  obtain ⟨s₆, e₆, c₆, k₆, -, q₆, h₆, -, -⟩ := lin_step hp.toKeyCtx c₅ hk₅ (by omega_arith) toBs_check (by decide +kernel)
+  refine WP.seq (WP.of_runBlock ⟨s₅, by rw [runBlock_append', e₄, Option.bind_some]; exact e₅, ?_⟩)
+  refine WP.seq (WP.mono (linCall_step hp.toKeyCtx c₅ hk₅ (by omega_arith) toBs_check (by decide +kernel)
+    (by decide +kernel)) fun s₆ hh => ?_)
+  obtain ⟨c₆, k₆, -, q₆, h₆, -, -⟩ := hh
   have hk₆ : AtEntry s₆ b 0 := by rw [AtEntry, k₆]; exact hk₅
   have hD1 : HalfRel (Qs s₆) (fun b => (Spec.Camellia.decodeBlock (blk s₀ b) >>> 64).setWidth 64) :=
     toBs_rel q₆ fun b' hb i hi j hj => by
@@ -1749,11 +1783,7 @@ theorem head_ok {s₀ : State} {g : Nat} {E : Nat → BitVec 64} (hp : CorePre s
   simp only [Nat.mul_zero, Nat.zero_add, Nat.mul_one] at hK0 hK1
   obtain ⟨s₈, e₈, kp₈, o₈, m₈, rd₈, wr₈⟩ := addKp_ok s₇ 128 (by decide)
   have hs₈ : ∀ k, slotW s₈ k = slotW s₇ k := fun k => by simp only [slotW, m₈, o₈ sb (by decide)]
-  refine ⟨s₈, ?_, ?_, ?_, ?_, ?_, ?_⟩
-  · rw [head, runBlock_append', runBlock_append', runBlock_append', runBlock_append', runBlock_append',
-      runBlock_append', runBlock_append', e₁, Option.bind_some, e₂, Option.bind_some, e₃, Option.bind_some,
-      e₄, Option.bind_some, e₅, Option.bind_some, e₆, Option.bind_some, e₇, Option.bind_some]
-    exact e₈
+  refine WP.of_runBlock ⟨s₈, by rw [runBlock_append', e₇, Option.bind_some]; exact e₈, ?_, ?_, ?_, ?_, ?_⟩
   · refine c₇.step rd₈ wr₈ (fun r _ h2 _ => o₈ r h2) (by rw [m₈]; exact Frame.refl _ _) fun kv hkv => ?_
     rw [hs₈]; exact c₇.masks kv hkv
   · rw [AtEntry, kp₈, k₇, show s₆.gpr kp = _ from hk₆, addr_add]
@@ -1772,7 +1802,7 @@ theorem keyXor_bits {s s' : State} {off : Nat}
 
 theorem tail_ok {s₀ s : State} {g : Nat} {E : Nat → BitVec 64} (hp : CorePre s₀ g E) (hc : Ctx s₀ s)
     (hk : AtEntry s (s₀.gpr sb) (8 * g)) {S : Nat → BitVec 64 × BitVec 64} (hS : Halves s S) :
-    ∃ s', runBlock isa tail s = some s' ∧ Ctx s₀ s' ∧
+    WP isa tail s fun s' => Ctx s₀ s' ∧
       WordRel (fun b => dataW s' (2 * b + 0)) (fun b => (S b).2 ^^^ E (8 * g)) ∧
       WordRel (fun b => dataW s' (2 * b + 1)) (fun b => (S b).1 ^^^ E (8 * g + 1)) := by
   have hg : 8 * g + 2 ≤ 34 := hp.nk34
@@ -1783,7 +1813,10 @@ theorem tail_ok {s₀ s : State} {g : Nat} {E : Nat → BitVec 64} (hp : CorePre
   -- The right halves.
   obtain ⟨s₁, e₁, c₁, k₁, -, q₁, h₁, -, -⟩ := lin_step hp.toKeyCtx hc hk (by omega_arith) keyXor8_check (by decide +kernel)
   have hk₁ : AtEntry s₁ b (8 * g) := by rw [AtEntry, k₁]; exact hk
-  obtain ⟨s₂, e₂, c₂, k₂, -, q₂, h₂, -, -⟩ := lin_step hp.toKeyCtx c₁ hk₁ (by omega_arith) fromBs_check (by decide +kernel)
+  refine WP.seq (WP.of_runBlock ⟨s₁, e₁, ?_⟩)
+  refine WP.seq (WP.mono (linCall_step hp.toKeyCtx c₁ hk₁ (by omega_arith) fromBs_check (by decide +kernel)
+    (by decide +kernel)) fun s₂ hh => ?_)
+  obtain ⟨c₂, k₂, -, q₂, h₂, -, -⟩ := hh
   have hk₂ : AtEntry s₂ b (8 * g) := by rw [AtEntry, k₂]; exact hk₁
   have hW1 : WordRel (Qs s₂) (fun b => (S b).1 ^^^ E (8 * g + 1)) :=
     fromBs_rel q₂ (HalfRel.xor_key hq hK1 (keyXor_bits q₁))
@@ -1804,15 +1837,15 @@ theorem tail_ok {s₀ s : State} {g : Nat} {E : Nat → BitVec 64} (hp : CorePre
   have hk₅ : AtEntry s₅ b (8 * g) := by rw [AtEntry, k₅]; exact hk₄
   have hK0' := c₄.keyRel hp.toKeyCtx hk₄ (e := 0) (by omega_arith)
   simp only [Nat.mul_zero, Nat.add_zero] at hK0'
-  obtain ⟨s₆, e₆, c₆, -, -, q₆, -, d₆, -⟩ := lin_step hp.toKeyCtx c₅ hk₅ (by omega_arith) fromBs_check (by decide +kernel)
+  refine WP.seq (WP.of_runBlock ⟨s₅, by
+    rw [runBlock_append', runBlock_append', e₃, Option.bind_some, e₄, Option.bind_some]; exact e₅, ?_⟩)
+  refine WP.seq (WP.mono (linCall_step hp.toKeyCtx c₅ hk₅ (by omega_arith) fromBs_check (by decide +kernel)
+    (by decide +kernel)) fun s₆ hh => ?_)
+  obtain ⟨c₆, -, -, q₆, -, d₆, -⟩ := hh
   have hW0 : WordRel (Qs s₆) (fun b => (S b).2 ^^^ E (8 * g)) :=
     fromBs_rel q₆ (HalfRel.xor_key hD2 hK0' (by simpa only [Nat.zero_add] using keyXor_bits q₅))
   obtain ⟨s₇, e₇, c₇, -, w₇, o₇, -⟩ := storeWords_step hp.toKeyCtx c₆ (Or.inl rfl)
-  refine ⟨s₇, ?_, c₇, fun b' hb i hi j hj => ?_, fun b' hb i hi j hj => ?_⟩
-  · rw [tail, runBlock_append', runBlock_append', runBlock_append', runBlock_append', runBlock_append',
-      runBlock_append', e₁, Option.bind_some, e₂, Option.bind_some, e₃, Option.bind_some, e₄,
-      Option.bind_some, e₅, Option.bind_some, e₆, Option.bind_some]
-    exact e₇
+  refine WP.of_runBlock ⟨s₇, e₇, c₇, fun b' hb i hi j hj => ?_, fun b' hb i hi j hj => ?_⟩
   · show (dataW s₇ (2 * b' + 0)).getLsbD _ = _
     rw [w₇ b' hb]; exact hW0 b' hb i hi j hj
   · have := o₇ b' hb
@@ -1867,11 +1900,9 @@ theorem blk_of_words {s : State} {b : Nat} {hi lo : BitVec 64}
 theorem crypt8_ok {s₀ : State} {g : Nat} {E : Nat → BitVec 64} (hp : CorePre s₀ g E) :
     WP isa crypt8 s₀ fun s' => Ctx s₀ s' ∧
       ∀ b < 8, blk s' b = Spec.Camellia.encodeBlock (cryptWords g E (Spec.Camellia.decodeBlock (blk s₀ b))) := by
-  obtain ⟨s₁, e₁, c₁, k₁, S₁⟩ := head_ok hp
-  refine WP.seq (WP.of_runBlock ⟨s₁, e₁, ?_⟩)
+  refine WP.seq (WP.mono (head_ok hp) fun s₁ ⟨c₁, k₁, S₁⟩ => ?_)
   refine WP.seq (WP.mono (groups_wp hp c₁ k₁ S₁) fun s₂ ⟨c₂, k₂, S₂⟩ => ?_)
-  obtain ⟨s₃, e₃, c₃, w0, w1⟩ := tail_ok hp c₂ k₂ S₂
-  refine WP.of_runBlock ⟨s₃, e₃, c₃, fun b hb => ?_⟩
+  refine WP.mono (tail_ok hp c₂ k₂ S₂) fun s₃ ⟨c₃, w0, w1⟩ => ⟨c₃, fun b hb => ?_⟩
   rw [cryptWords]
   refine (blk_of_words (fun i hi j hj => w0 b hb i hi j hj) (fun i hi j hj => w1 b hb i hi j hj)).trans ?_
   rfl

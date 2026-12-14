@@ -20,8 +20,9 @@ The scratch buffer at `r8` holds, in 8-byte slots: the S-box's spills
 `D2` (72–79): the rounds' working space, below slot 96; then the bitsliced
 subkeys, eight planes each, in the order the rounds use them (from slot
 96); the callee-saved registers `r14`–`r31` (368–385); and the tail buffer
-(386–401, eight blocks), through which every group is copied, and 12 slots
-after it. The key schedule (`ExpandKey.lean`) uses the same layout, with
+(386–401, eight blocks), through which every group is copied; the return
+address of the functions that call the transposes (402, `lrSlot`); and 11
+slots after it. The key schedule (`ExpandKey.lean`) uses the same layout, with
 its 128-bit values in the tail buffer.
 -/
 
