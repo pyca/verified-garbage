@@ -39,14 +39,15 @@ theorem State.callEntry_gpr (s : State) {r : Reg} (h : r ∉ linkRegs) : s.callE
 /-- Calls change none of the callee-saved registers but `lr`. -/
 theorem preserved_not_link : ∀ r ∈ preserved, r ≠ .lr → r ∉ linkRegs := by decide
 
-/-- A call of verified code without calls of its own: from a state `s` in
+/-- A call of verified code without frames (its own calls, if any, of code without
+frames): from a state `s` in
 which the callee's precondition holds on entry, with its permissions narrowed
 to `rd` and `wr`, the call returns in a state that has the permissions and
 stack pointer of `s`, its callee-saved registers but `lr`, and every register
 other than `lr` and `r12` that the callee's instructions never write; that
 differs from `s` in memory only within `wr`; and that satisfies the callee's
 postcondition (on the narrowed states). -/
-theorem WP.call {n : String} {c : Prog isa} {k : Contract isa}
+theorem WP.callF {n : String} {c : Prog isa} {k : Contract isa}
     (hv : ∀ s, k.pre s → ∃ t s', Exec isa c s t s' ∧ abiPreserved s s' ∧ k.post s s')
     {s : State} {rd wr : List Region} (hpre : k.pre (s.callEntry.withRegions rd wr))
     (hc : Covers (rd ++ wr) (s.rd ++ s.wr)) (hw : Covers wr s.wr) {Q : State → Prop}
@@ -54,9 +55,9 @@ theorem WP.call {n : String} {c : Prog isa} {k : Contract isa}
       (∀ r ∈ preserved, r ≠ .lr → s'.gpr r = s.gpr r) →
       (∀ r, (∀ i ∈ instrs c, clobbers i r = false) → r ∉ linkRegs → s'.gpr r = s.gpr r) →
       k.post (s.callEntry.withRegions rd wr) (s'.withRegions rd wr) → Q s')
-    (hn : c.noCalls = true := by decide +kernel) : WP isa (.call n c) s Q := by
+    (hn : c.noFrames = true) : WP isa (.call n c) s Q := by
   obtain ⟨t, s₁, he, habi, hpost⟩ := hv _ hpre
-  obtain ⟨hr, hwr, -, hf⟩ := Exec.regions he (Code.noFrames_of_noCalls hn)
+  obtain ⟨hr, hwr, -, hf⟩ := Exec.regions he hn
   simp only [State.withRegions_rd, State.withRegions_wr, State.withRegions_mem,
     State.callEntry_mem] at hr hwr hf
   have he' := Exec.widen he (rd := s.rd) (wr := s.wr) (by simpa using hc) (by simpa using hw)
@@ -70,10 +71,22 @@ theorem WP.call {n : String} {c : Prog isa} {k : Contract isa}
     (fun r hr' hl => ?_) ?_⟩
   · simp only [State.withRegions_gpr]
     rw [habi.1 r hr', State.withRegions_gpr, State.callEntry_gpr s (preserved_not_link r hr' hlr)]
-  · rw [Exec.gpr hr' he' (.inl hn), State.callEntry_gpr s hl]
+  · rw [Exec.gpr hr' he' (.inr hl), State.callEntry_gpr s hl]
   · have : (s₁.withRegions s.rd s.wr).withRegions rd wr = s₁ := by
       rw [State.withRegions_withRegions, ← hr, ← hwr]; rfl
     rw [this]; exact hpost
+
+/-- `WP.callF` for a callee without calls of its own. -/
+theorem WP.call {n : String} {c : Prog isa} {k : Contract isa}
+    (hv : ∀ s, k.pre s → ∃ t s', Exec isa c s t s' ∧ abiPreserved s s' ∧ k.post s s')
+    {s : State} {rd wr : List Region} (hpre : k.pre (s.callEntry.withRegions rd wr))
+    (hc : Covers (rd ++ wr) (s.rd ++ s.wr)) (hw : Covers wr s.wr) {Q : State → Prop}
+    (hQ : ∀ s', s'.rd = s.rd → s'.wr = s.wr → s'.sp = s.sp → Frame wr s.mem s'.mem →
+      (∀ r ∈ preserved, r ≠ .lr → s'.gpr r = s.gpr r) →
+      (∀ r, (∀ i ∈ instrs c, clobbers i r = false) → r ∉ linkRegs → s'.gpr r = s.gpr r) →
+      k.post (s.callEntry.withRegions rd wr) (s'.withRegions rd wr) → Q s')
+    (hn : c.noCalls = true := by decide +kernel) : WP isa (.call n c) s Q :=
+  WP.callF hv hpre hc hw hQ (Code.noFrames_of_noCalls hn)
 
 /-- The state after reserving a contiguous stack buffer. -/
 def allocated (bytes : Nat) (s : State) : State :=

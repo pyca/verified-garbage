@@ -19,6 +19,7 @@ public import VerifiedGarbage.Proof.X25519.Arm.Instr
 import VerifiedGarbage.Proof.Bignum.Arm.RowStep
 import VerifiedGarbage.Proof.Framework.Arm.RegUpd
 import VerifiedGarbage.Proof.Framework.Arm.Exec
+import VerifiedGarbage.Proof.Framework.Arm.Call
 import VerifiedGarbage.Proof.Framework.Arm.Reduce
 
 /-! ### `Mont.Arm.PackedProduct`, which only this module used -/
@@ -1931,6 +1932,309 @@ theorem mulFn_ok {n m : Nat} (hM : ModOk n m) {s : State} (hp : Pre n m s)
     exact ⟨keep, bound, value⟩
   · exact mulFn16_ok hM hp hb
 
+/-! ## The shared sum and difference -/
+
+/-- The sum and the difference do not read `-m⁻¹`. -/
+theorem addR_minv (M : Mod) (v : BitVec 64) (acc o a b : Nat) (ra rb ro : Reg) :
+    addR { M with minv := v } acc o a b ra rb ro = addR M acc o a b ra rb ro := rfl
+
+theorem subR_minv (M : Mod) (v : BitVec 64) (acc o a b : Nat) (ra rb ro : Reg) :
+    subR { M with minv := v } acc o a b ra rb ro = subR M acc o a b ra rb ro := rfl
+
+/-- The saved registers end before `lrAt`. -/
+theorem saves_lt_lr (n : Nat) : ∀ p ∈ saves n, p.2 + 4 ≤ lrAt n := by
+  intro p hp
+  simp only [saves, savedRegs, List.map_cons, List.map_nil, List.mem_cons, List.not_mem_nil, or_false] at hp
+  simp only [lrAt]
+  rcases hp with rfl | rfl | rfl | rfl | rfl | rfl | rfl <;> dsimp only <;> omega_using []
+
+/-- `coreEntry`: `entry`, for a modulus already at `moAt n`. -/
+theorem coreEntry_ok {n m : Nat} (hM : ModOk n m) {s : State} (hp : Pre n m s) {rb : Reg}
+    (hrb : rb ∉ [.r1, .r3, .r10, .r11, .r12, .lr])
+    (hV : wordsVal s.mem (State.addr (s.gpr .r0)) (moAt n) n = m) :
+    WP isa (.block (coreEntry n rb)) s fun s₁ => Entered n m rb s s₁ ∧
+      s₁.mem.readW (off (State.addr (s.gpr .r0)) (lrAt n)) 32 =
+        s.mem.readW (off (State.addr (s.gpr .r0)) (lrAt n)) 32 := by
+  have hn3 := hM.n3
+  have hn9 := hM.n9
+  obtain hown := own_le n hn9
+  have hfit := hp.fit
+  simp only [coreEntry, List.cons_append]
+  refine wp_mov (op2_reg _ _) fun s₁ u₁ => ?_
+  obtain hs₁ : Scr s₁ (State.addr (s.gpr .r0)) 4096 := ⟨by rw [u₁.gpr], ⟨8192, by decide, by decide,
+    by rw [u₁.wr, hp.wr]; simp⟩, by rw [VG.Proof.X25519.Arm.addr_toNat]; omega_using [hfit], by decide⟩
+  -- The saves.
+  refine VG.Proof.X25519.Arm.WP.append (strs_ok hs₁ (saves n) (fun p hp' => by
+    have := saves_off n p hp'; simp only [saveAt, moAt, tmpAt] at this; omega_using [hn3, hown, this]) (saves_pairwise n))
+    fun s₃ ⟨K₂, O₂, V₂⟩ => ?_
+  obtain hs₃ := hs₁.of_rest K₂ (by decide)
+  obtain V₃ : wordsVal s₃.mem (State.addr (s.gpr .r0)) (moAt n) n = m := by
+    rw [VG.Proof.Weierstrass.Arm.Outs.wordsVal O₂ (fun r hr => ?_) (by simp only [moAt, tmpAt]; omega_using [hn3, hown]), u₁.mem, hV]
+    obtain ⟨p, hp', rfl⟩ := List.mem_map.mp hr
+    have := saves_off n p hp'; simp only [saveAt, moAt, tmpAt] at this ⊢; omega_using [this]
+  -- The pointers.
+  refine wp_dp (op2_reg _ _) fun s₄ u₄ => ?_
+  refine wp_dp (op2_reg _ _) fun s₅ u₅ => ?_
+  refine wp_dp (op2_reg _ _) fun s₆ u₆ => WP.block_nil ?_
+  obtain hrb' : ∀ r ∈ [Reg.r1, .r3, .r10, .r11, .r12, .lr], rb ≠ r := fun r hr h => hrb (h ▸ hr)
+  obtain hb1 : rb ≠ .r1 := hrb' .r1 (by simp)
+  obtain hb10 : rb ≠ .r10 := hrb' .r10 (by simp)
+  obtain hb11 : rb ≠ .r11 := hrb' .r11 (by simp)
+  obtain hb12 : rb ≠ .r12 := hrb' .r12 (by simp)
+  obtain hblr : rb ≠ .lr := hrb' .lr (by simp)
+  obtain K₆ : Rest [.lr, .r1, rb] s₃ s₆ :=
+    (u₄.rest (by simp)).trans ((u₅.rest (by simp)).trans (u₆.rest (by simp)))
+  obtain g₃ : ∀ r, r ≠ .r12 → r ≠ .r4 → s₃.gpr r = s.gpr r := fun r h12 _ => by
+    rw [K₂.gpr _ (by simp), u₁.other _ h12]
+  obtain w₃ : s₃.gpr .r12 = s.gpr .r0 := by rw [K₂.gpr _ (by simp), u₁.gpr]
+  obtain w₆ : s₆.gpr .r12 = s.gpr .r0 := by rw [K₆.gpr _ (by simp [Ne.symm hb12]), w₃]
+  obtain m₆ : s₆.mem = s₃.mem := by rw [u₆.mem, u₅.mem, u₄.mem]
+  refine ⟨⟨hs₃.of_rest K₆ (by simp [Ne.symm hb12]), ⟨by simp only [mod]; omega_using [hn3],
+    by simp only [mod, moAt, tmpAt]; omega_using [hn3, hown], by simp only [mod, tmpAt]; omega_using [hn3, hown],
+    .inr (by simp only [mod, moAt]; omega_using []), by rw [m₆]; exact V₃,
+    by rw [show (mod n m).minv = BitVec.ofNat 64 (minv m) from rfl, BitVec.toNat_ofNat,
+      Nat.mod_eq_of_lt (minv_lt m)]; exact hM.inv, hM.red⟩, w₆, ?_, ?_, ?_, fun r hr => ?_, fun p hp' => ?_, ?_,
+    by rw [u₆.rd, u₅.rd, u₄.rd, K₂.rd, u₁.rd], by rw [u₆.wr, u₅.wr, u₄.wr, K₂.wr, u₁.wr],
+    by rw [u₆.sp, u₅.sp, u₄.sp, K₂.sp, u₁.sp]⟩, ?_⟩
+  · rw [u₆.other _ hb1.symm, u₅.gpr, dpVal, w₆, u₄.other _ (by decide), w₃,
+      u₄.other _ (by decide), g₃ _ (by decide) (by decide), sum_reg]
+  · rw [u₆.gpr, dpVal, w₆, u₅.other _ (by decide), u₄.other _ (by decide), w₃, u₅.other _ (by decide),
+      u₄.other _ (by decide), g₃ _ (by decide) (by decide), sum_reg]
+  · rw [u₆.other _ hblr.symm, u₅.other _ (by decide), u₄.gpr, dpVal, w₆, w₃,
+      g₃ _ (by decide) (by decide), sum_reg]
+  · simp only [List.mem_cons, List.not_mem_nil, or_false] at hr
+    rcases hr with rfl | rfl
+    · rw [u₆.other _ hb10.symm, u₅.other _ (by decide), u₄.other _ (by decide), g₃ _ (by decide) (by decide)]
+    · rw [u₆.other _ hb11.symm, u₅.other _ (by decide), u₄.other _ (by decide), g₃ _ (by decide) (by decide)]
+  · rw [← u₁.other p.1 (saves_r12 n p hp'), ← V₂ p hp', m₆]
+  · have hsv : ∀ p ∈ saves n, own n ≤ p.2 ∧ p.2 + 4 ≤ own n + 64 * n := fun p hp' => by
+      have := saves_off n p hp'; simp only [saveAt, moAt, tmpAt] at this; omega_using [hn3, this]
+    rw [m₆]
+    refine Outs.sub (rs := (saves n).map fun p => (p.2, 4)) (by rw [← u₁.mem]; exact O₂) ?_
+    intro r hr
+    obtain ⟨p, hp', rfl⟩ := List.mem_map.mp hr
+    exact ⟨_, List.mem_singleton_self _, (hsv p hp').1, (hsv p hp').2⟩
+  · rw [m₆, Unch.readW32 (VG.Proof.Weierstrass.Arm.Outs.unch O₂) (fun w hw => ?_)
+      (by simp only [lrAt, saveAt, moAt, tmpAt]; omega_using [hn3, hown]), u₁.mem]
+    obtain ⟨p, hp', rfl⟩ := List.mem_map.mp hw
+    have := saves_lt_lr n p hp'
+    exact .inr this
+
+theorem coreFn_ok {n m : Nat} (hM : ModOk n m) {rb : Reg} (hrb : rb ∉ [.r1, .r3, .r10, .r11, .r12, .lr])
+    {op : Prog isa} {R : Mem → Prop} {s : State} (hp : Pre n m s)
+    (hV : wordsVal s.mem (State.addr (s.gpr .r0)) (moAt n) n = m)
+    (hop : ∀ s₁, Entered n m rb s s₁ → WP isa op s₁ fun s₂ =>
+      OpKeep (mod n m) (State.addr (s.gpr .r0)) (own n) (s.gpr .r1).toNat s₁ s₂ ∧ R s₂.mem) :
+    WP isa (coreFn n rb op) s fun s' => abiPreserved s s' ∧
+      Kept n (State.addr (s.gpr .r0)) (s.gpr .r1).toNat s.mem s'.mem ∧ R s'.mem ∧
+      s'.gpr .r12 = s.gpr .r0 ∧
+      s'.mem.readW (off (State.addr (s.gpr .r0)) (lrAt n)) 32 =
+        s.mem.readW (off (State.addr (s.gpr .r0)) (lrAt n)) 32 := by
+  have hn3 := hM.n3
+  have hn9 := hM.n9
+  obtain hown := own_le n hn9
+  have ho := hp.o
+  refine WP.seq (WP.mono (coreEntry_ok hM hp hrb hV) fun s₁ ⟨E, hl⟩ => ?_)
+  refine WP.seq (WP.mono (hop s₁ E) fun s₂ ⟨K, hR⟩ => ?_)
+  obtain hs₂ := E.scr.of_rest K.rest (by decide)
+  obtain hsv : ∀ p ∈ saves n, saveAt n ≤ p.2 ∧ p.2 + 4 ≤ saveAt n + 32 := saves_off n
+  obtain hsa : saveAt n + 32 ≤ 4096 := by simp only [saveAt, moAt, tmpAt]; omega_using [hn3, hown]
+  refine WP.mono (ldrs_ok hs₂ (saves n) (fun p hp' => by have := hsv p hp'; omega_using [hsa, this]) (saves_nodup n)
+    (saves_r12 n)) fun s₃ ⟨M₃, K₃, V₃⟩ => ⟨⟨fun r hr => ?_, ?_⟩, ?_, by rw [M₃]; exact hR, ?_, ?_⟩
+  · simp only [preserved, List.mem_cons, List.not_mem_nil, or_false] at hr
+    obtain hsave : ∀ p ∈ saves n, s₃.gpr p.1 = s.gpr p.1 := fun p hp' => by
+      have := hsv p hp'
+      rw [V₃ p hp', ← E.saved p hp']
+      refine Unch.readW32 (VG.Proof.Weierstrass.Arm.Outs.unch K.mem) (fun w hw => ?_) (by omega_using [hsa, this])
+      simp only [List.mem_cons, List.not_mem_nil, or_false] at hw
+      simp only [mod, saveAt, moAt, tmpAt, accLen, digits] at this hw ⊢
+      rcases hw with rfl | rfl | rfl <;> dsimp only <;> omega_using [ho, this]
+    obtain hkeep : ∀ r ∈ [Reg.r10, .r11], s₃.gpr r = s.gpr r := fun r hr => by
+      simp only [List.mem_cons, List.not_mem_nil, or_false] at hr
+      rcases hr with rfl | rfl
+      · rw [K₃.gpr _ (by rw [saves_regs]; decide), K.rest.gpr _ (by decide), E.keep _ (by simp)]
+      · rw [K₃.gpr _ (by rw [saves_regs]; decide), K.rest.gpr _ (by decide), E.keep _ (by simp)]
+    rcases hr with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl
+    · exact hsave _ (saves_mem n (by decide : (Reg.r4, 0) ∈ savedRegs))
+    · exact hsave _ (saves_mem n (by decide : (Reg.r5, 4) ∈ savedRegs))
+    · exact hsave _ (saves_mem n (by decide : (Reg.r6, 8) ∈ savedRegs))
+    · exact hsave _ (saves_mem n (by decide : (Reg.r7, 12) ∈ savedRegs))
+    · exact hsave _ (saves_mem n (by decide : (Reg.r8, 16) ∈ savedRegs))
+    · exact hsave _ (saves_mem n (by decide : (Reg.r9, 20) ∈ savedRegs))
+    · exact hkeep _ (by decide)
+    · exact hkeep _ (by decide)
+    · exact hsave _ (saves_mem n (by decide : (Reg.lr, 24) ∈ savedRegs))
+  · rw [K₃.sp, K.rest.sp, E.sp]
+  · rw [M₃]
+    refine (Outs.sub (rs := [(own n, 64 * n)]) E.mem fun r hr => ?_).trans
+      (Outs.sub K.mem fun r hr => ?_)
+    · rw [List.mem_singleton] at hr; subst hr
+      exact ⟨_, List.mem_cons_of_mem _ List.mem_cons_self, Nat.le_refl _, Nat.le_refl _⟩
+    · simp only [List.mem_cons, List.not_mem_nil, or_false] at hr
+      rcases hr with rfl | rfl | rfl
+      · exact ⟨_, List.mem_cons_self, Nat.le_refl _, by simp [mod]⟩
+      · exact ⟨_, List.mem_cons_of_mem _ List.mem_cons_self, by simp only [mod, tmpAt]; omega_using [],
+          by simp only [mod, tmpAt]; omega_using [hn3]⟩
+      · exact ⟨_, List.mem_cons_of_mem _ List.mem_cons_self, Nat.le_refl _,
+          by simp only [mod, accLen, digits]; omega_using [hn3]⟩
+  · rw [K₃.gpr _ (by rw [saves_regs]; decide), K.rest.gpr _ (by decide), E.r12]
+  · rw [M₃, Unch.readW32 (VG.Proof.Weierstrass.Arm.Outs.unch K.mem) (fun w hw => ?_)
+      (by simp only [lrAt, saveAt, moAt, tmpAt]; omega_using [hn3, hown]), hl]
+    simp only [List.mem_cons, List.not_mem_nil, or_false] at hw
+    simp only [mod, lrAt, saveAt, moAt, tmpAt, accLen, digits] at hw ⊢
+    rcases hw with rfl | rfl | rfl <;> dsimp only <;> omega_using [ho, hn3]
+
+
+theorem addCore_ok {n m : Nat} (hM : ModOk n m) {s : State} (hp : Pre n m s)
+    (hV : wordsVal s.mem (State.addr (s.gpr .r0)) (moAt n) n = m)
+    (hab : wordsVal s.mem (State.addr (s.gpr .r0)) (s.gpr .r2).toNat n +
+      wordsVal s.mem (State.addr (s.gpr .r0)) (s.gpr .r3).toNat n < 2 * m) :
+    WP isa (addCore n) s fun s' => abiPreserved s s' ∧
+      Kept n (State.addr (s.gpr .r0)) (s.gpr .r1).toNat s.mem s'.mem ∧
+      wordsVal s'.mem (State.addr (s.gpr .r0)) (s.gpr .r1).toNat n =
+        (wordsVal s.mem (State.addr (s.gpr .r0)) (s.gpr .r2).toNat n +
+          wordsVal s.mem (State.addr (s.gpr .r0)) (s.gpr .r3).toNat n) % m ∧
+      s'.gpr .r12 = s.gpr .r0 ∧
+      s'.mem.readW (off (State.addr (s.gpr .r0)) (lrAt n)) 32 =
+        s.mem.readW (off (State.addr (s.gpr .r0)) (lrAt n)) 32 := by
+  rw [show addCore n = coreFn n .r2 (.block (addR { mod n m with minv := 0 } (own n) 0 0 0 .r1 .r2 .lr)) from rfl,
+    addR_minv]
+  refine coreFn_ok (R := fun mem => wordsVal mem (State.addr (s.gpr .r0)) (s.gpr .r1).toNat n =
+    (wordsVal s.mem (State.addr (s.gpr .r0)) (s.gpr .r2).toNat n +
+      wordsVal s.mem (State.addr (s.gpr .r0)) (s.gpr .r3).toNat n) % m) hM (by decide) hp hV fun s₁ E => ?_
+  refine WP.mono (addR_ok E.scr E.mod (opLay hM hp) E.ptrs (by decide) (by decide) (by decide)
+    (by change wordsVal _ _ _ n + wordsVal _ _ _ n < 2 * m; rw [E.val hM hp.a, E.val hM hp.b]
+        exact hab)) fun s₂ ⟨K, V⟩ => ⟨K, ?_⟩
+  have e : (mod n m).n = n := rfl
+  rw [e, E.val hM hp.a, E.val hM hp.b] at V
+  exact V
+
+theorem subCore_ok {n m : Nat} (hM : ModOk n m) {s : State} (hp : Pre n m s)
+    (hV : wordsVal s.mem (State.addr (s.gpr .r0)) (moAt n) n = m)
+    (ha : wordsVal s.mem (State.addr (s.gpr .r0)) (s.gpr .r2).toNat n < m)
+    (hb : wordsVal s.mem (State.addr (s.gpr .r0)) (s.gpr .r3).toNat n < m) :
+    WP isa (subCore n) s fun s' => abiPreserved s s' ∧
+      Kept n (State.addr (s.gpr .r0)) (s.gpr .r1).toNat s.mem s'.mem ∧
+      wordsVal s'.mem (State.addr (s.gpr .r0)) (s.gpr .r1).toNat n =
+        (wordsVal s.mem (State.addr (s.gpr .r0)) (s.gpr .r2).toNat n + m -
+          wordsVal s.mem (State.addr (s.gpr .r0)) (s.gpr .r3).toNat n) % m ∧
+      s'.gpr .r12 = s.gpr .r0 ∧
+      s'.mem.readW (off (State.addr (s.gpr .r0)) (lrAt n)) 32 =
+        s.mem.readW (off (State.addr (s.gpr .r0)) (lrAt n)) 32 := by
+  rw [show subCore n = coreFn n .r2 (.block (subR { mod n m with minv := 0 } (own n) 0 0 0 .r1 .r2 .lr)) from rfl,
+    subR_minv]
+  refine coreFn_ok (R := fun mem => wordsVal mem (State.addr (s.gpr .r0)) (s.gpr .r1).toNat n =
+    (wordsVal s.mem (State.addr (s.gpr .r0)) (s.gpr .r2).toNat n + m -
+      wordsVal s.mem (State.addr (s.gpr .r0)) (s.gpr .r3).toNat n) % m) hM (by decide) hp hV fun s₁ E => ?_
+  refine WP.mono (subR_ok E.scr E.mod (opLay hM hp) E.ptrs (by decide) (by decide) (by decide)
+    (by change wordsVal _ _ _ n < m; rw [E.val hM hp.a]; exact ha)
+    (by change wordsVal _ _ _ n < m; rw [E.val hM hp.b]; exact hb)) fun s₂ ⟨K, V⟩ => ⟨K, ?_⟩
+  have e : (mod n m).n = n := rfl
+  rw [e, E.val hM hp.a, E.val hM hp.b] at V
+  exact V
+
+/-- The function of a modulus whose shared code is `core` (`viaCore`): what
+`core` does from the state with the modulus stored, with the memory changed
+only in the own working space before it (where `V` does not look). -/
+theorem viaCore_ok {n m : Nat} (hM : ModOk n m) {name : String} {core : Prog isa} (hcn : core.noCalls = true)
+    {V : Mem → Mem → Prop} {s : State} (hp : Pre n m s)
+    (hVc : ∀ m₁ m', Outs (State.addr (s.gpr .r0)) [(own n, 64 * n)] s.mem m₁ → V m₁ m' → V s.mem m')
+    (hcore : ∀ t, Pre n m t → t.gpr .r0 = s.gpr .r0 → t.gpr .r1 = s.gpr .r1 → t.gpr .r2 = s.gpr .r2 →
+      t.gpr .r3 = s.gpr .r3 → wordsVal t.mem (State.addr (t.gpr .r0)) (moAt n) n = m →
+      Outs (State.addr (s.gpr .r0)) [(own n, 64 * n)] s.mem t.mem →
+      WP isa core t fun t' => abiPreserved t t' ∧ Kept n (State.addr (t.gpr .r0)) (t.gpr .r1).toNat t.mem t'.mem ∧
+        V t.mem t'.mem ∧ t'.gpr .r12 = t.gpr .r0 ∧
+        t'.mem.readW (off (State.addr (t.gpr .r0)) (lrAt n)) 32 =
+          t.mem.readW (off (State.addr (t.gpr .r0)) (lrAt n)) 32) :
+    WP isa (viaCore n m name core) s fun s' => abiPreserved s s' ∧
+      Kept n (State.addr (s.gpr .r0)) (s.gpr .r1).toNat s.mem s'.mem ∧ V s.mem s'.mem ∧
+      s'.gpr .r12 = s.gpr .r0 := by
+  have hn3 := hM.n3
+  have hn9 := hM.n9
+  obtain hown := own_le n hn9
+  have hfit := hp.fit
+  obtain hlr : lrAt n + 4 ≤ 4096 := by simp only [lrAt, saveAt, moAt, tmpAt]; omega_using [hn3, hown]
+  obtain hmo : moAt n + 8 * n ≤ lrAt n := by simp only [lrAt, saveAt, moAt]; omega_using []
+  obtain hom : own n ≤ moAt n := by simp only [moAt, tmpAt]; omega_using []
+  obtain hlo : own n ≤ lrAt n := by simp only [lrAt, saveAt, moAt, tmpAt]; omega_using []
+  obtain hlu : lrAt n + 4 ≤ own n + 64 * n := by simp only [lrAt, saveAt, moAt, tmpAt]; omega_using [hn3]
+  rw [viaCore]
+  refine WP.seq ?_
+  refine wp_mov (op2_reg _ _) fun s₁ u₁ => ?_
+  obtain hs₁ : Scr s₁ (State.addr (s.gpr .r0)) 4096 := ⟨by rw [u₁.gpr], ⟨8192, by decide, by decide,
+    by rw [u₁.wr, hp.wr]; simp⟩, by rw [VG.Proof.X25519.Arm.addr_toNat]; omega_using [hfit], by decide⟩
+  refine VG.Proof.X25519.Arm.wp_str (by omega_using [hlr]) (hs₁.ea (d := lrAt n) (by omega_using [hlr]))
+    (hs₁.write (d := lrAt n) (n := 4) (by omega_using [hlr])) fun s₂ m₂ => ?_
+  obtain hs₂ : Scr s₂ (State.addr (s.gpr .r0)) 4096 := hs₁.of_rest (m₂.rest []) (by decide)
+  refine WP.mono (setConstR_ok hs₂ (r := .lr) (by decide) (o := moAt n) (n := n) (by omega_using [hmo, hlr])
+    hM.m_lt) fun s₃ ⟨V₃, K₃, O₃⟩ => ?_
+  -- The registers and memory on the call.
+  obtain g₃ : ∀ r, r ≠ .r12 → r ≠ .lr → s₃.gpr r = s.gpr r := fun r h12 hl => by
+    rw [K₃.gpr _ (by simp [hl]), m₂.gpr, u₁.other _ h12]
+  obtain hw₃ : s₃.wr = [⟨State.addr (s.gpr .r0), 8192⟩] := by rw [K₃.wr, m₂.wr, u₁.wr, hp.wr]
+  obtain l₃ : s₃.mem.readW (off (State.addr (s.gpr .r0)) (lrAt n)) 32 = s.gpr .lr := by
+    rw [show s₃.mem.readW (off (State.addr (s.gpr .r0)) (lrAt n)) 32 =
+        s₂.mem.readW (off (State.addr (s.gpr .r0)) (lrAt n)) 32 from Mem.readW_congr fun i hi => O₃ _ ?_,
+      m₂.mem, Mem.readW_writeW_self32, u₁.other _ (by decide)]
+    rw [ofs_off _ (by omega_using [hlr, hi])]; omega_using [hmo, hi]
+  obtain O₃' : Outs (State.addr (s.gpr .r0)) [(own n, 64 * n)] s.mem s₃.mem := by
+    refine (Outs.sub (rs := [(lrAt n, 4)]) (m := s.mem) (m' := s₂.mem) ?_ ?_).trans
+      (Outs.sub (rs := [(moAt n, 8 * n)]) (Outs.of_outside O₃ (List.mem_singleton_self _)) ?_)
+    · rw [m₂.mem, u₁.mem]
+      exact Outs.of_outside (writeW32_outside _ _ _ (by omega_using [hlr])) (List.mem_singleton_self _)
+    · intro r hr; rw [List.mem_singleton] at hr; subst hr
+      exact ⟨_, List.mem_singleton_self _, hlo, hlu⟩
+    · intro r hr; rw [List.mem_singleton] at hr; subst hr
+      exact ⟨_, List.mem_singleton_self _, hom, by omega_using [hmo, hlu]⟩
+  refine WP.seq (WP.call (k := ⟨fun t => Pre n m t ∧ t.gpr .r0 = s.gpr .r0 ∧ t.gpr .r1 = s.gpr .r1 ∧
+      t.gpr .r2 = s.gpr .r2 ∧ t.gpr .r3 = s.gpr .r3 ∧
+      wordsVal t.mem (State.addr (t.gpr .r0)) (moAt n) n = m ∧
+      Outs (State.addr (s.gpr .r0)) [(own n, 64 * n)] s.mem t.mem,
+      fun t t' => Kept n (State.addr (t.gpr .r0)) (t.gpr .r1).toNat t.mem t'.mem ∧ V t.mem t'.mem ∧
+        t'.gpr .r12 = t.gpr .r0 ∧
+        t'.mem.readW (off (State.addr (t.gpr .r0)) (lrAt n)) 32 =
+          t.mem.readW (off (State.addr (t.gpr .r0)) (lrAt n)) 32, fun _ _ => True, none⟩)
+    (fun t ⟨h1, h2, h3, h4, h5, h6, h7⟩ => by
+      obtain ⟨tr, t', he, A, K, W, R, L⟩ := hcore t h1 h2 h3 h4 h5 h6 h7
+      exact ⟨tr, t', he, A, K, W, R, L⟩)
+    (rd := []) (wr := [⟨State.addr (s.gpr .r0), 8192⟩])
+    ⟨⟨rfl, by rw [State.withRegions_wr, State.withRegions_gpr, State.callEntry_gpr _ (by decide),
+        g₃ _ (by decide) (by decide)],
+      by rw [State.withRegions_gpr, State.callEntry_gpr _ (by decide), g₃ _ (by decide) (by decide)]; exact hp.fit,
+      by rw [State.withRegions_gpr, State.callEntry_gpr _ (by decide), g₃ _ (by decide) (by decide)]; exact hp.o,
+      by rw [State.withRegions_gpr, State.callEntry_gpr _ (by decide), g₃ _ (by decide) (by decide)]; exact hp.a,
+      by rw [State.withRegions_gpr, State.callEntry_gpr _ (by decide), g₃ _ (by decide) (by decide)]; exact hp.b⟩,
+      by rw [State.withRegions_gpr, State.callEntry_gpr _ (by decide), g₃ _ (by decide) (by decide)],
+      by rw [State.withRegions_gpr, State.callEntry_gpr _ (by decide), g₃ _ (by decide) (by decide)],
+      by rw [State.withRegions_gpr, State.callEntry_gpr _ (by decide), g₃ _ (by decide) (by decide)],
+      by rw [State.withRegions_gpr, State.callEntry_gpr _ (by decide), g₃ _ (by decide) (by decide)],
+      by rw [State.withRegions_mem, State.callEntry_mem, State.withRegions_gpr, State.callEntry_gpr _ (by decide),
+        g₃ _ (by decide) (by decide)]; exact V₃,
+      by rw [State.withRegions_mem, State.callEntry_mem]; exact O₃'⟩
+    (fun a k ⟨r, hr, hc⟩ => ⟨r, List.mem_append_right _ (by rw [hw₃]; simpa using hr), hc⟩)
+    (fun a k h => by rw [hw₃]; exact h) ?_ hcn)
+  intro s₇ r₇ w₇ p₇ _ hp₇ _ ⟨K, W, R, L⟩
+  simp only [State.withRegions_mem, State.callEntry_mem, State.withRegions_gpr] at K W R L
+  obtain e0 : s₃.callEntry.gpr .r0 = s.gpr .r0 := by
+    rw [State.callEntry_gpr _ (by decide), g₃ _ (by decide) (by decide)]
+  obtain e1 : s₃.callEntry.gpr .r1 = s.gpr .r1 := by
+    rw [State.callEntry_gpr _ (by decide), g₃ _ (by decide) (by decide)]
+  simp only [e0, e1] at K R L
+  obtain hs₇ : Scr s₇ (State.addr (s.gpr .r0)) 4096 := ⟨by rw [R], ⟨8192, by decide, by decide,
+    by rw [w₇, hw₃]; simp⟩, by rw [VG.Proof.X25519.Arm.addr_toNat]; omega_using [hfit], by decide⟩
+  obtain ⟨rg, hrg, hcg⟩ := hs₇.write (d := lrAt n) (n := 4) (by omega_using [hlr])
+  refine VG.Proof.X25519.Arm.wp_ldr (by omega_using [hlr]) (hs₇.ea (d := lrAt n) (by omega_using [hlr]))
+    ⟨rg, List.mem_append_right _ hrg, hcg⟩ fun s₈ u₈ => WP.block_nil ?_
+  obtain m₈ : s₈.mem = s₇.mem := u₈.mem
+  refine ⟨⟨fun r hr => ?_, by rw [u₈.sp, p₇, K₃.sp, m₂.sp, u₁.sp]⟩, ?_, by rw [m₈]; exact hVc _ _ O₃' W,
+    by rw [u₈.other _ (by decide), R]⟩
+  · by_cases hl : r = .lr
+    · subst hl; rw [u₈.gpr, L, l₃]
+    · obtain h12 : r ≠ .r12 := by rintro rfl; exact absurd hr (by decide)
+      rw [u₈.other _ hl, hp₇ r hr hl, g₃ _ h12 hl]
+  · rw [m₈]
+    exact (O₃'.mono (by simp)).trans K
+
 /-- `vg_<curve>_add_mod_<p|n>`: `[o] = [a] + [b] mod m`. -/
 theorem addFn_ok {n m : Nat} (hM : ModOk n m) {s : State} (hp : Pre n m s)
     (hab : wordsVal s.mem (State.addr (s.gpr .r0)) (s.gpr .r2).toNat n +
@@ -1941,15 +2245,19 @@ theorem addFn_ok {n m : Nat} (hM : ModOk n m) {s : State} (hp : Pre n m s)
         (wordsVal s.mem (State.addr (s.gpr .r0)) (s.gpr .r2).toNat n +
           wordsVal s.mem (State.addr (s.gpr .r0)) (s.gpr .r3).toNat n) % m ∧
       s'.gpr .r12 = s.gpr .r0 := by
-  refine fn_ok (R := fun mem => wordsVal mem (State.addr (s.gpr .r0)) (s.gpr .r1).toNat n =
-    (wordsVal s.mem (State.addr (s.gpr .r0)) (s.gpr .r2).toNat n +
-      wordsVal s.mem (State.addr (s.gpr .r0)) (s.gpr .r3).toNat n) % m) hM (by decide) hp fun s₁ E => ?_
-  refine WP.mono (addR_ok E.scr E.mod (opLay hM hp) E.ptrs (by decide) (by decide) (by decide)
-    (by change wordsVal _ _ _ n + wordsVal _ _ _ n < 2 * m; rw [E.val hM hp.a, E.val hM hp.b]
-        exact hab)) fun s₂ ⟨K, V⟩ => ⟨K, ?_⟩
-  have e : (mod n m).n = n := rfl
-  rw [e, E.val hM hp.a, E.val hM hp.b] at V
-  exact V
+  obtain hown := own_le n hM.n9
+  obtain hu : ∀ {m₁ : Mem} {d : Nat}, d + 8 * n ≤ own n →
+      Outs (State.addr (s.gpr .r0)) [(own n, 64 * n)] s.mem m₁ →
+      wordsVal m₁ (State.addr (s.gpr .r0)) d n = wordsVal s.mem (State.addr (s.gpr .r0)) d n :=
+    fun hd hO => VG.Proof.Weierstrass.Arm.Outs.wordsVal hO (fun r hr => by rw [List.mem_singleton] at hr; subst hr; exact .inl hd)
+      (by omega_using [hd, hown])
+  refine viaCore_ok hM rfl (V := fun m₁ m' => wordsVal m' (State.addr (s.gpr .r0)) (s.gpr .r1).toNat n =
+      (wordsVal m₁ (State.addr (s.gpr .r0)) (s.gpr .r2).toNat n +
+        wordsVal m₁ (State.addr (s.gpr .r0)) (s.gpr .r3).toNat n) % m) hp
+    (fun m₁ m' hO hv => by rw [← hu hp.a hO, ← hu hp.b hO]; exact hv) fun t h1 h0 h1' h2 h3 hv hO => ?_
+  have hc := addCore_ok hM h1 hv (by rw [h0, h2, h3, hu hp.a hO, hu hp.b hO]; exact hab)
+  exact WP.mono hc fun t' ⟨A, K, V, R, L⟩ => ⟨A, K, by
+    rw [h0, h1', h2, h3, hu hp.a hO, hu hp.b hO] at V; rw [hu hp.a hO, hu hp.b hO]; exact V, R, L⟩
 
 /-- `vg_<curve>_sub_mod_<p|n>`: `[o] = [a] - [b] mod m`. -/
 theorem subFn_ok {n m : Nat} (hM : ModOk n m) {s : State} (hp : Pre n m s)
@@ -1961,15 +2269,19 @@ theorem subFn_ok {n m : Nat} (hM : ModOk n m) {s : State} (hp : Pre n m s)
         (wordsVal s.mem (State.addr (s.gpr .r0)) (s.gpr .r2).toNat n + m -
           wordsVal s.mem (State.addr (s.gpr .r0)) (s.gpr .r3).toNat n) % m ∧
       s'.gpr .r12 = s.gpr .r0 := by
-  refine fn_ok (R := fun mem => wordsVal mem (State.addr (s.gpr .r0)) (s.gpr .r1).toNat n =
-    (wordsVal s.mem (State.addr (s.gpr .r0)) (s.gpr .r2).toNat n + m -
-      wordsVal s.mem (State.addr (s.gpr .r0)) (s.gpr .r3).toNat n) % m) hM (by decide) hp fun s₁ E => ?_
-  refine WP.mono (subR_ok E.scr E.mod (opLay hM hp) E.ptrs (by decide) (by decide) (by decide)
-    (by change wordsVal _ _ _ n < m; rw [E.val hM hp.a]; exact ha)
-    (by change wordsVal _ _ _ n < m; rw [E.val hM hp.b]; exact hb)) fun s₂ ⟨K, V⟩ => ⟨K, ?_⟩
-  have e : (mod n m).n = n := rfl
-  rw [e, E.val hM hp.a, E.val hM hp.b] at V
-  exact V
+  obtain hown := own_le n hM.n9
+  obtain hu : ∀ {m₁ : Mem} {d : Nat}, d + 8 * n ≤ own n →
+      Outs (State.addr (s.gpr .r0)) [(own n, 64 * n)] s.mem m₁ →
+      wordsVal m₁ (State.addr (s.gpr .r0)) d n = wordsVal s.mem (State.addr (s.gpr .r0)) d n :=
+    fun hd hO => VG.Proof.Weierstrass.Arm.Outs.wordsVal hO (fun r hr => by rw [List.mem_singleton] at hr; subst hr; exact .inl hd)
+      (by omega_using [hd, hown])
+  refine viaCore_ok hM rfl (V := fun m₁ m' => wordsVal m' (State.addr (s.gpr .r0)) (s.gpr .r1).toNat n =
+      (wordsVal m₁ (State.addr (s.gpr .r0)) (s.gpr .r2).toNat n + m -
+        wordsVal m₁ (State.addr (s.gpr .r0)) (s.gpr .r3).toNat n) % m) hp
+    (fun m₁ m' hO hv => by rw [← hu hp.a hO, ← hu hp.b hO]; exact hv) fun t h1 h0 h1' h2 h3 hv hO => ?_
+  have hc := subCore_ok hM h1 hv (by rw [h0, h2, hu hp.a hO]; exact ha) (by rw [h0, h3, hu hp.b hO]; exact hb)
+  exact WP.mono hc fun t' ⟨A, K, V, R, L⟩ => ⟨A, K, by
+    rw [h0, h1', h2, h3, hu hp.a hO, hu hp.b hO] at V; rw [hu hp.a hO, hu hp.b hO]; exact V, R, L⟩
 
 open VG.Proof.X25519.Arm (wp_ldr wp_str wp_movw op2_imm toNat_add_lt)
 open VG.Proof.Bignum.Arm (MacFrame)
@@ -2629,10 +2941,6 @@ theorem subFnWith_ok (u : Bool) {n m : Nat} (hM : ModOk n m) {s : State} (hp : P
   · exact subFnU_ok hM hp hA hB
 
 /-- The functions have no call and no frame. -/
-theorem addFnWith_noCalls (u : Bool) (n m : Nat) : (addFnWith u n m).noCalls = true := by cases u <;> rfl
-
-theorem subFnWith_noCalls (u : Bool) (n m : Nat) : (subFnWith u n m).noCalls = true := by cases u <;> rfl
-
 theorem addFnWith_noFrames (u : Bool) (n m : Nat) : (addFnWith u n m).noFrames = true := by cases u <;> rfl
 
 theorem subFnWith_noFrames (u : Bool) (n m : Nat) : (subFnWith u n m).noFrames = true := by cases u <;> rfl

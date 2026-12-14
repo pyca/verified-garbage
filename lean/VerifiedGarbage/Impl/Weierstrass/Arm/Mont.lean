@@ -127,11 +127,53 @@ def mulFn16 (n m : Nat) : Prog isa := fn n m .r4 (mulR (mod n m) (own n) 0 0 0 .
 def mulFn (n m : Nat) : Prog isa :=
   if n = 5 ∨ n = 6 ∨ n = 8 ∨ n = 9 then fn n m .r4 (Packed.mulR (mod n m) (own n)) else mulFn16 n m
 
+/-! ## The sum and the difference, as code that every modulus of `n` words shares -/
+
+/-- The word after the saved registers: where `addFn` and `subFn` keep their
+return address while they call the shared code, which saves its own there. -/
+def lrAt (n : Nat) : Nat := saveAt n + 28
+
+/-- The modulus's place in the own working space, as the shared code has it:
+the sum and the difference read the modulus there, and no `-m⁻¹`. -/
+def modW (n : Nat) : Mod := { n := n, mo := moAt n, tmp := tmpAt n, minv := 0 }
+
+/-- `entry` without the modulus: `r12 = ws`, the registers saved, the pointers
+`lr = ws + o`, `r1 = ws + a` and `rb = ws + b`. -/
+def coreEntry (n : Nat) (rb : Reg) : List Instr :=
+  .mov wb (.reg .r0) :: saveCode n ++
+    [.dp .add .lr wb (.reg .r1), .dp .add .r1 wb (.reg .r2), .dp .add rb wb (.reg .r3)]
+
+/-- `fn` for a modulus already in the own working space. -/
+def coreFn (n : Nat) (rb : Reg) (op : Prog isa) : Prog isa :=
+  .seq (.block (coreEntry n rb)) <| .seq op <| .block (restoreCode n)
+
+/-- The name of the sum shared by the moduli of `n` words. -/
+def addCoreName (n : Nat) : String := s!"vg_mod{64 * n}_add"
+
+/-- The name of the difference shared by the moduli of `n` words. -/
+def subCoreName (n : Nat) : String := s!"vg_mod{64 * n}_sub"
+
+/-- `[o] = [a] + [b] mod m`, for the modulus `m` of `n` words in the own
+working space. -/
+def addCore (n : Nat) : Prog isa := coreFn n .r2 (.block (addR (modW n) (own n) 0 0 0 .r1 .r2 .lr))
+
+/-- `[o] = [a] - [b] mod m`, for the modulus `m` of `n` words in the own
+working space. -/
+def subCore (n : Nat) : Prog isa := coreFn n .r2 (.block (subR (modW n) (own n) 0 0 0 .r1 .r2 .lr))
+
+/-- The function of the modulus `m` of `n` words whose shared code is `core`,
+named `name`: `r12 = ws`, the return address kept (at `lrAt n`), the modulus
+stored through `lr`, the call of the shared code, which leaves `r12 = ws`,
+and the return address back. -/
+def viaCore (n m : Nat) (name : String) (core : Prog isa) : Prog isa :=
+  .seq (.block (.mov wb (.reg .r0) :: .str .lr wb (lrAt n) :: setConstR .lr n (moAt n) m)) <|
+    .seq (.call name core) (.block [.ldr .lr wb (lrAt n)])
+
 /-- `vg_<curve>_add_mod_<p|n>`. -/
-def addFn (n m : Nat) : Prog isa := fn n m .r2 (.block (addR (mod n m) (own n) 0 0 0 .r1 .r2 .lr))
+def addFn (n m : Nat) : Prog isa := viaCore n m (addCoreName n) (addCore n)
 
 /-- `vg_<curve>_sub_mod_<p|n>`. -/
-def subFn (n m : Nat) : Prog isa := fn n m .r2 (.block (subR (mod n m) (own n) 0 0 0 .r1 .r2 .lr))
+def subFn (n m : Nat) : Prog isa := viaCore n m (subCoreName n) (subCore n)
 
 /-! ## The sum and the difference with `umaal` -/
 

@@ -72,7 +72,7 @@ structure CallKeepR (n : Nat) (base : Addr) (o : Nat) (s s' : State) : Prop wher
 at `r12` changes only `[enc o]` and its own working space, preserves the
 callee-saved registers, leaves `r12` as the working space, and relates the
 memory before and after by `V`. -/
-theorem callR_ok {enc : Nat → Nat} {f : String} {body : Prog isa} (hn : body.noCalls = true) {n : Nat}
+theorem callR_ok {enc : Nat → Nat} {f : String} {body : Prog isa} (hn : body.noFrames = true) {n : Nat}
     {s : State} {base : Addr} (hf : Far s base 8192) {o a b : Nat}
     (ho : enc o < 2 ^ 16) (ha : enc a < 2 ^ 16) (hb : enc b < 2 ^ 16) {V : Mem → Mem → Prop}
     (hbody : ∀ t, t.rd = [] → t.wr = [⟨base, 8192⟩] → t.gpr .r0 = s.gpr .r12 →
@@ -97,7 +97,7 @@ theorem callR_ok {enc : Nat → Nat} {f : String} {body : Prog isa} (hn : body.n
     obtain h := hf₄.write (d := 0) (n := 8192) (by omega_using [])
     simp only [off, BitVec.add_zero] at h
     exact Covers.one h
-  refine WP.call (k := ⟨fun t => t.rd = [] ∧ t.wr = [⟨base, 8192⟩] ∧ t.gpr .r0 = s.gpr .r12 ∧
+  refine WP.callF (k := ⟨fun t => t.rd = [] ∧ t.wr = [⟨base, 8192⟩] ∧ t.gpr .r0 = s.gpr .r12 ∧
       (t.gpr .r1).toNat = enc o ∧ (t.gpr .r2).toNat = enc a ∧ (t.gpr .r3).toNat = enc b ∧ t.mem = s.mem,
       fun t t' => Kept n base (enc o) t.mem t'.mem ∧ V t.mem t'.mem ∧ t'.gpr .r12 = t.gpr .r0, fun _ _ => True, none⟩)
     (fun t ⟨h1, h2, h3, h4, h5, h6, h7⟩ => by
@@ -157,7 +157,7 @@ theorem addCallR_ok (hAB : wordsVal s.mem base (enc a) S.k + wordsVal s.mem base
     WP isa (callR enc (addName u S) (addFnWith u S.k S.m) o a b) s fun s' => CallKeepR S.k base (enc o) s s' ∧
       wordsVal s'.mem base (enc o) S.k = (wordsVal s.mem base (enc a) S.k + wordsVal s.mem base (enc b) S.k) % S.m :=
   callR_ok (V := fun m m' => wordsVal m' base (enc o) S.k = (wordsVal m base (enc a) S.k + wordsVal m base (enc b) S.k) % S.m)
-    (addFnWith_noCalls u _ _) hf (by have := own_le S.k hM.n9; omega_using [lo, this]) (by have := own_le S.k hM.n9; omega_using [la, this])
+    (addFnWith_noFrames u _ _) hf (by have := own_le S.k hM.n9; omega_using [lo, this]) (by have := own_le S.k hM.n9; omega_using [la, this])
     (by have := own_le S.k hM.n9; omega_using [lb, this]) fun t h1 h2 h3 h4 h5 h6 h7 => by
       obtain ⟨hp, e0⟩ := pre_of_callR hs hf lo la lb h1 h2 h3 h4 h5 h6 (m := S.m)
       refine WP.mono (addFnWith_ok u hM hp (by rw [e0, h5, h6, h7]; exact hAB)) fun t' ⟨A, K, V, R⟩ => ?_
@@ -170,7 +170,7 @@ theorem subCallR_ok (hA : wordsVal s.mem base (enc a) S.k < S.m) (hB : wordsVal 
     WP isa (callR enc (subName u S) (subFnWith u S.k S.m) o a b) s fun s' => CallKeepR S.k base (enc o) s s' ∧
       wordsVal s'.mem base (enc o) S.k = (wordsVal s.mem base (enc a) S.k + S.m - wordsVal s.mem base (enc b) S.k) % S.m :=
   callR_ok (V := fun m m' => wordsVal m' base (enc o) S.k = (wordsVal m base (enc a) S.k + S.m - wordsVal m base (enc b) S.k) % S.m)
-    (subFnWith_noCalls u _ _) hf (by have := own_le S.k hM.n9; omega_using [lo, this]) (by have := own_le S.k hM.n9; omega_using [la, this])
+    (subFnWith_noFrames u _ _) hf (by have := own_le S.k hM.n9; omega_using [lo, this]) (by have := own_le S.k hM.n9; omega_using [la, this])
     (by have := own_le S.k hM.n9; omega_using [lb, this]) fun t h1 h2 h3 h4 h5 h6 h7 => by
       obtain ⟨hp, e0⟩ := pre_of_callR hs hf lo la lb h1 h2 h3 h4 h5 h6 (m := S.m)
       refine WP.mono (subFnWith_ok u hM hp (by rw [e0, h5, h7]; exact hA) (by rw [e0, h6, h7]; exact hB))

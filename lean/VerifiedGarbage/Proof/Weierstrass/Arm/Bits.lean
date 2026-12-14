@@ -57,7 +57,7 @@ structure CallKeep (n : Nat) (base : Addr) (o : Nat) (s s' : State) : Prop where
 `o`, `a` and `b` in `r1`–`r3` changes only `[o]` and its own working space,
 preserves the callee-saved registers, leaves `r12` as the working space, and
 relates the memory before and after by `V`. -/
-theorem callOp_ok {f : String} {body : Prog isa} (hn : body.noCalls = true) {n : Nat} {s : State}
+theorem callOp_ok {f : String} {body : Prog isa} (hn : body.noFrames = true) {n : Nat} {s : State}
     {base : Addr} (hf : Far s base 8192) {o a b : Nat}
     {V : Mem → Mem → Prop}
     (hbody : ∀ t, t.rd = [] → t.wr = [⟨base, 8192⟩] → t.gpr .r0 = s.gpr .r12 →
@@ -86,7 +86,7 @@ theorem callOp_ok {f : String} {body : Prog isa} (hn : body.noCalls = true) {n :
     have h := hf₅.write (d := 0) (n := 8192) (by omega_using [])
     simp only [off, BitVec.add_zero] at h
     exact Covers.one h
-  refine WP.seq (WP.call (k := ⟨fun t => t.rd = [] ∧ t.wr = [⟨base, 8192⟩] ∧ t.gpr .r0 = s.gpr .r12 ∧
+  refine WP.seq (WP.callF (k := ⟨fun t => t.rd = [] ∧ t.wr = [⟨base, 8192⟩] ∧ t.gpr .r0 = s.gpr .r12 ∧
       t.gpr .r1 = (BitVec.ofNat 16 o).setWidth 32 ∧ t.gpr .r2 = (BitVec.ofNat 16 a).setWidth 32 ∧
       t.gpr .r3 = (BitVec.ofNat 16 b).setWidth 32 ∧ t.mem = s.mem,
       fun t t' => Kept n base o t.mem t'.mem ∧ V t.mem t'.mem ∧ t'.gpr .r12 = t.gpr .r0, fun _ _ => True, none⟩)
@@ -165,7 +165,7 @@ theorem addCall_ok {S : Impl.Weierstrass.Mont.Modulus} (hM : ModOk S.k S.m) {s :
     WP isa (addCall S o a b u) s fun s' => CallKeep S.k base o s s' ∧
       wordsVal s'.mem base o S.k = (wordsVal s.mem base a S.k + wordsVal s.mem base b S.k) % S.m :=
   callOp_ok (V := fun m m' => wordsVal m' base o S.k = (wordsVal m base a S.k + wordsVal m base b S.k) % S.m)
-    (addFnWith_noCalls u _ _) hf fun t h1 h2 h3 h4 h5 h6 h7 => by
+    (addFnWith_noFrames u _ _) hf fun t h1 h2 h3 h4 h5 h6 h7 => by
       obtain ⟨hp, e0, e1, e2, e3⟩ := pre_of_call hM hs hf ho ha hb h1 h2 h3 h4 h5 h6 (m := S.m)
       refine WP.mono (addFnWith_ok u hM hp (by rw [e0, e2, e3, h7]; exact hAB)) fun t' ⟨A, K, V, R⟩ => ?_
       rw [e0, e1, e2, e3] at *
@@ -179,7 +179,7 @@ theorem subCall_ok {S : Impl.Weierstrass.Mont.Modulus} (hM : ModOk S.k S.m) {s :
     WP isa (subCall S o a b u) s fun s' => CallKeep S.k base o s s' ∧
       wordsVal s'.mem base o S.k = (wordsVal s.mem base a S.k + S.m - wordsVal s.mem base b S.k) % S.m :=
   callOp_ok (V := fun m m' => wordsVal m' base o S.k = (wordsVal m base a S.k + S.m - wordsVal m base b S.k) % S.m)
-    (subFnWith_noCalls u _ _) hf fun t h1 h2 h3 h4 h5 h6 h7 => by
+    (subFnWith_noFrames u _ _) hf fun t h1 h2 h3 h4 h5 h6 h7 => by
       obtain ⟨hp, e0, e1, e2, e3⟩ := pre_of_call hM hs hf ho ha hb h1 h2 h3 h4 h5 h6 (m := S.m)
       refine WP.mono (subFnWith_ok u hM hp (by rw [e0, e2, h7]; exact hA) (by rw [e0, e3, h7]; exact hB))
         fun t' ⟨A, K, V, R⟩ => ?_

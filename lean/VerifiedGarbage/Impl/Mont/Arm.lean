@@ -186,4 +186,12 @@ def movImm (x : Nat) : List Instr :=
 def setConst (n : Nat) (o x : Nat) : List Instr :=
   (List.range (2 * n)).flatMap fun j => movImm (x >>> (32 * j)) ++ ([.str .r4 wb (o + 4 * j)] : List Instr)
 
+/-- Word `j` of `setConstR r o x`: `movw` and `movt` of its halves into `r`, then the store. -/
+def constStepR (r : Reg) (o x j : Nat) : List Instr :=
+  [.movw r (BitVec.ofNat 16 (x >>> (32 * j))), .movt r (BitVec.ofNat 16 (x >>> (32 * j) >>> 16)),
+    .str r wb (o + 4 * j)]
+
+/-- `[r12 + o] = x`, `n` words, through `r`. -/
+def setConstR (r : Reg) (n o x : Nat) : List Instr := (List.range (2 * n)).flatMap (constStepR r o x)
+
 end VG.Impl.Mont.Arm
