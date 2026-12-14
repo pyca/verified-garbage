@@ -1864,6 +1864,81 @@ theorem context_mulC_ok {n size m o a b : Nat} {base : Addr} {s : State} (h : Co
   · rw [Rv9]; exact ltt
   · rw [Rv9, Vt, mem₆, A₄, B₄]
 
+/-- `[slot 9] = [slot 9] [b] R⁻¹ mod m` by a call (`mulResC`): `[b]` into the product's slot, then
+`vg_dsa_mul_{n}`. -/
+theorem context_mulResC_ok {n size m b : Nat} {base : Addr} {s : State} (h : Context n m base size s)
+    (hb : 6 ≤ b ∧ b < 30) (hb' : b ≠ 9 ∧ b ≠ 10)
+    (hB : val32 s.mem base (slot n b) (2 * n) < m) :
+    WP isa (mulResC umaal n (slot n b)) s fun t =>
+      Context n m base size t ∧ OpKeepC n base 9 s t ∧
+      val32 t.mem base (slot n 9) (2 * n) < m ∧
+      val32 t.mem base (slot n 9) (2 * n) * 2 ^ (64 * n) % m =
+        val32 s.mem base (slot n 9) (2 * n) * val32 s.mem base (slot n b) (2 * n) % m := by
+  have sm := h.small
+  have sz := h.size_le
+  have n0 := h.n0
+  have st : stride n = 8 * n + 8 := rfl
+  have e8 : 4 * (2 * n) = 8 * n := by omega_using []
+  obtain fit : ∀ i, i < 30 → slot n i + 4 * (2 * n) ≤ size := fun i hi => by
+    have := slot_bound (n := n) hi; omega_using [this, sz, st]
+  obtain f16 : ∀ i, i < 30 → slot n i + 4 * (2 * n) < 2 ^ 16 := fun i hi => by
+    have := slot_bound (n := n) hi; omega_using [this, sm, st]
+  obtain sep : ∀ i j, i ≠ j → slot n i + 4 * (2 * n) ≤ slot n j ∨ slot n j + 4 * (2 * n) ≤ slot n i :=
+    fun i j hij => by have := slot_sep (n := n) hij; omega_using [this, st]
+  unfold mulResC
+  -- `[b]` into the product's slot
+  refine WP.seq (WP.mono (ptr_ok (d := .r11) (k := slot n 10) (by decide) (by have := f16 10 (by decide); omega_using [this]))
+    fun s₃ u₃ => ?_)
+  have w₃ := h.ws.of_upd u₃ (by decide)
+  refine WP.seq (WP.mono (copyOut_ok w₃ (k := 2 * n) (src := slot n b) (dst := slot n 10)
+    (by rw [u₃.gpr, u₃.other _ (by decide)]) (by omega_using [n0]) (fit b hb.2) (fit 10 (by decide))
+    (f16 b hb.2) (f16 10 (by decide)) (sep b 10 hb'.2)) fun s₄ ⟨w₄, V₄, O₄, _, R₄⟩ => ?_)
+  rw [e8] at O₄
+  have m₄ : ∀ i k, i < 30 → k ≤ 2 * n → i ≠ 10 →
+      val32 s₄.mem base (slot n i) k = val32 s.mem base (slot n i) k := fun i k hi hk h10 => by
+    rw [slot_outside O₄ (by omega_using [st]) h10 (by omega_using [hk, st]) hi sm, u₃.mem]
+  have c₄ : Context n m base size s₄ := Context.of_slot h w₄ (by rw [← u₃.mem]; exact O₄) (by decide)
+  obtain A₄ : val32 s₄.mem base (slot n 9) (2 * n) = val32 s.mem base (slot n 9) (2 * n) :=
+    m₄ 9 _ (by decide) (Nat.le_refl _) (by decide)
+  obtain B₄ : val32 s₄.mem base (slot n 10) (2 * n) = val32 s.mem base (slot n b) (2 * n) := by
+    rw [V₄, u₃.mem]
+  -- the base into `r11`, and the call
+  refine WP.seq (wp_mov (VG.Proof.X25519.Arm.op2_reg s₄ .r12) fun s₅ u₅ => WP.block_nil ?_)
+  have c₅ : Context n m base size s₅ := Context.of_slot c₄ (w₄.of_upd u₅ (by decide))
+    (by rw [u₅.mem]; exact Outside.refl _ _ _ _) (i := 9) (by decide)
+  refine wp_callRaw ?_
+  unfold mulFn
+  refine WP.seq (wp_mov (VG.Proof.X25519.Arm.op2_reg s₅.callEntry .r11) fun s₆ u₆ => WP.block_nil ?_)
+  have b₆ : s₆.gpr .r12 = s₅.gpr .r12 := by
+    rw [u₆.gpr, State.callEntry_gpr _ (by decide), u₅.gpr, u₅.other _ (by decide)]
+  have c₆ : Context n m base size s₆ :=
+    ⟨⟨by rw [b₆]; exact c₅.ws.wb, by rw [u₆.wr, State.callEntry_wr]; exact c₅.ws.wr, c₅.ws.nowrap⟩,
+      c₅.size_le, c₅.small, c₅.n0, by rw [u₆.mem, State.callEntry_mem]; exact c₅.modulus, c₅.gt_one,
+      by rw [u₆.mem, State.callEntry_mem]; exact c₅.inverse⟩
+  have mem₆ : s₆.mem = s₄.mem := by rw [u₆.mem, State.callEntry_mem, u₅.mem]
+  have nw' : base.toNat + contextBytes n ≤ 2 ^ 32 := by have := h.ws.nowrap; omega_arith
+  refine WP.mono (context_mul_ok c₆ (o := 9) (a := 9) (b := 10) (by decide) (by decide) (by decide)
+    (by rw [mem₆, B₄]; exact hB)) fun t ⟨ct, Kt, ltt, Vt⟩ => ⟨?_, ct, ⟨?_, ?_, ?_⟩, ltt, ?_⟩
+  · rw [Kt.rest.gpr _ (by decide), u₆.other _ (by decide)]
+  · -- the registers
+    refine ⟨fun r hr => ?_, ?_, ?_, ?_⟩
+    · have e : r = .r12 := by revert hr; cases r <;> decide
+      subst e
+      rw [Kt.rest.gpr _ (by decide), b₆, u₅.other _ (by decide), R₄.gpr _ (by decide), u₃.other _ (by decide)]
+    · rw [Kt.rest.rd, u₆.rd, State.callEntry_rd, u₅.rd, R₄.rd, u₃.rd]
+    · rw [Kt.rest.wr, u₆.wr, State.callEntry_wr, u₅.wr, R₄.wr, u₃.wr]
+    · rw [Kt.rest.sp, u₆.sp, State.callEntry_sp, u₅.sp, R₄.sp, u₃.sp]
+  · -- the memory
+    have o₄ : Outs base (exponentRanges2 n) s.mem s₄.mem := by
+      rw [← u₃.mem]; exact exponentRanges2_of O₄ (by decide) (by decide) (by omega_using [st])
+    have o₆ : Outs base (exponentRanges2 n) s₄.mem t.mem := by
+      rw [← mem₆]; exact exponentRanges2_op Kt.mem (by decide) (by decide)
+    exact o₄.trans o₆
+  · -- the slots
+    intro i k hi hk _ h9 h10 h1 h6
+    rw [Kt.val32 hi hk h9 h1 h6 nw', mem₆, m₄ i k hi hk h10]
+  · rw [Vt, mem₆, A₄, B₄]
+
 theorem tableFill_ok {n size m b1 b2 : Nat} {base : Addr} :
     ∀ (ops : List (Nat × Nat × Nat)) (D : List Nat) (s : State), opsOk ops D = true → Context n m base size s →
     (∀ j ∈ D, j < 16 ∧ val32 s.mem base (slot n (12 + j)) (2 * n) = tabv b1 b2 j * 2 ^ (64 * n) % m) →
@@ -2252,25 +2327,50 @@ theorem exponentiate2_ok {n size m expWords : Nat} {base : Addr} {s : State}
           val32 s.mem base (slot n 28) (2 * n) ^ val32 s.mem base (slot n 29) expWords % m ∧
       Outs base (exponentRanges2 n) s.mem t.mem ∧ Rest (.lr :: .r11 :: dclob) s t := by
   have sm := h.small
-  obtain nw' : base.toNat + contextBytes n ≤ 2 ^ 32 := by have := h.ws.nowrap; have := h.size_le; omega_arith
-  unfold exponentiate2
+  have sz := h.size_le
+  have n0 := h.n0
+  have st : stride n = 8 * n + 8 := rfl
+  have e8 : 4 * (2 * n) = 8 * n := by omega_using []
+  obtain f9 : slot n 9 + 4 * (2 * n) < 2 ^ 16 := by have := slot_bound (n := n) (i := 9) (by decide); omega_using [this, sm, st]
+  obtain f7 : slot n 7 + 4 * (2 * n) < 2 ^ 16 := by have := slot_bound (n := n) (i := 7) (by decide); omega_using [this, sm, st]
+  obtain z9 : slot n 9 + 4 * (2 * n) ≤ size := by have := slot_bound (n := n) (i := 9) (by decide); omega_using [this, sz, st]
+  obtain z7 : slot n 7 + 4 * (2 * n) ≤ size := by have := slot_bound (n := n) (i := 7) (by decide); omega_using [this, sz, st]
+  obtain s79 : slot n 7 + 4 * (2 * n) ≤ slot n 9 ∨ slot n 9 + 4 * (2 * n) ≤ slot n 7 := by
+    have := slot_sep (n := n) (i := 7) (j := 9) (by decide); omega_using [this, st]
+  unfold exponentiate2 rModC
   refine WP.seq (WP.mono (table2_ok h hone hr2) fun s₁ ⟨c₁, T₁, Kp₁, O₁, R₁⟩ => ?_)
   obtain one₁ : val32 s₁.mem base (slot n 6) (2 * n) = 1 := by
     rw [Kp₁ 6 (2 * n) (by decide) (Nat.le_refl _), hone]
   obtain rr₁ : val32 s₁.mem base (slot n 7) (2 * n) = 2 ^ (128 * n) % m := by
     rw [Kp₁ 7 (2 * n) (by decide) (Nat.le_refl _), hr2]
-  refine WP.seq (WP.mono (context_mul_ok c₁ (o := 9) (a := 7) (b := 6) (by decide) (by decide) (by decide)
-    (by rw [one₁]; exact h.gt_one)) fun s₂ ⟨c₂, K₂, lt₂, V₂⟩ => ?_)
+  -- `R² mod m` into the result's slot
+  refine WP.seq (WP.seq (WP.mono (ptr_ok (d := .r11) (k := slot n 9) (by decide) (by omega_using [f9])) fun s₁' u₁' => ?_))
+  have w₁' := c₁.ws.of_upd u₁' (by decide)
+  refine WP.seq (WP.mono (copyOut_ok w₁' (k := 2 * n) (src := slot n 7) (dst := slot n 9)
+    (by rw [u₁'.gpr, u₁'.other _ (by decide)]) (by omega_using [n0]) z7 z9 f7 f9 s79)
+    fun s₁'' ⟨w₁'', V₁'', O₁'', _, R₁''⟩ => ?_)
+  rw [e8] at O₁''
+  have m₁ : ∀ i k, i < 30 → k ≤ 2 * n → i ≠ 9 →
+      val32 s₁''.mem base (slot n i) k = val32 s₁.mem base (slot n i) k := fun i k hi hk h9 => by
+    rw [slot_outside O₁'' (by omega_using [st]) h9 (by omega_using [hk, st]) hi sm, u₁'.mem]
+  have c₁'' : Context n m base size s₁'' := Context.of_slot c₁ w₁'' (by rw [← u₁'.mem]; exact O₁'') (by decide)
+  -- times one: `R mod m`
+  refine WP.mono (context_mulResC_ok c₁'' (b := 6) (by decide) (by decide)
+    (by rw [m₁ 6 _ (by decide) (Nat.le_refl _) (by decide), one₁]; exact h.gt_one)) fun s₂ ⟨c₂, K₂, lt₂, V₂⟩ => ?_
   obtain Y₂ : val32 s₂.mem base (slot n 9) (2 * n) = 2 ^ (64 * n) % m :=
-    mont_one h.coprime lt₂ (by rw [V₂, one₁, rr₁, Nat.mul_one, Nat.mod_mod])
+    mont_one h.coprime lt₂ (by rw [V₂, V₁'', u₁'.mem, m₁ 6 _ (by decide) (Nat.le_refl _) (by decide), one₁, rr₁,
+      Nat.mul_one, Nat.mod_mod])
   have keep₂ : ∀ (i q : Nat), ((6 ≤ i ∧ i < 9) ∨ i = 11 ∨ (28 ≤ i ∧ i < 30)) → i ≠ 9 → q ≤ 2 * n →
       val32 s₂.mem base (slot n i) q = val32 s.mem base (slot n i) q := fun i q hi h9 hq => by
-    rw [K₂.val32 (by omega_arith) hq h9 (by omega_arith) (.inl (by omega_arith)) nw', Kp₁ i q hi hq]
+    rw [K₂.val i q (by omega_arith) hq h9 h9 (by omega_arith) (by omega_arith) (.inl (by omega_arith)),
+      m₁ i q (by omega_arith) hq h9, Kp₁ i q hi hq]
   refine WP.seq (wp_movw fun s₃ u₃ => WP.block_nil ?_)
   refine WP.seq (WP.mono (jointLoop_ok (c₂.of_upd u₃ (by decide)) he hen hew
     (b1 := val32 s.mem base (slot n 8) (2 * n)) (b2 := val32 s.mem base (slot n 28) (2 * n))
     (fun j hj => by
-      rw [u₃.mem, K₂.val32 (by omega_arith) (Nat.le_refl _) (by omega_arith) (by omega_arith) (.inl (by omega_arith)) nw']
+      rw [u₃.mem, K₂.val (12 + j) (2 * n) (by omega_arith) (Nat.le_refl _) (by omega_arith) (by omega_arith)
+        (by omega_arith) (by omega_arith) (.inl (by omega_arith)), m₁ (12 + j) _ (by omega_arith) (Nat.le_refl _)
+        (by omega_arith)]
       exact T₁ j hj)
     (by rw [u₃.mem]; exact Y₂) (by rw [u₃.gpr, movw_ofNat (by omega_arith)])) fun s₄ I => ?_)
   obtain one₄ : val32 s₄.mem base (slot n 6) (2 * n) = 1 := by
@@ -2284,18 +2384,19 @@ theorem exponentiate2_ok {n size m expWords : Nat} {base : Addr} {s : State}
     rw [Y, shifted_out (Nat.two_pow_pos _) (val32_lt s₄.mem base (slot n 11) expWords) Q1,
       shifted_out (Nat.two_pow_pos _) (val32_lt s₄.mem base (slot n 29) expWords) Q2, u₃.mem,
       keep₂ 11 expWords (by decide) (by decide) hen, keep₂ 29 expWords (by decide) (by decide) hen]
-  refine WP.mono (context_mul_ok I.context (o := 9) (a := 9) (b := 6) (by decide) (by decide) (by decide)
+  refine WP.mono (context_mulResC_ok I.context (b := 6) (by decide) (by decide)
     (by rw [one₄]; exact h.gt_one)) fun t ⟨ct, Kt, ltt, Vt⟩ => ⟨ct, ?_, ?_, ?_⟩
   · have v := VG.Proof.Dsa.mont_decode (A := val32 s₄.mem base (slot n 9) (2 * n))
       (out := val32 t.mem base (slot n 9) (2 * n)) h.coprime (by rw [fin, Nat.mod_mod]) (by rw [Vt, one₄])
     rw [Nat.mod_eq_of_lt ltt,
       Nat.mul_comm (val32 s.mem base (slot n 28) (2 * n) ^ val32 s.mem base (slot n 29) expWords)] at v
     exact v
-  · have o₃ : Outs base (exponentRanges2 n) s₂.mem s₃.mem := by rw [u₃.mem]; exact Outs.refl _ _ _
-    exact (((O₁.trans (exponentRanges2_op K₂.mem (by decide) (by decide))).trans o₃).trans I.mem).trans
-      (exponentRanges2_op Kt.mem (by decide) (by decide))
-  · exact ((((R₁.mono (by decide)).trans (K₂.rest.mono (by decide))).trans (u₃.rest (by decide))).trans (I.rest.mono (by decide))).trans
-      (Kt.rest.mono (by decide))
+  · have o₁ : Outs base (exponentRanges2 n) s₁.mem s₁''.mem := by
+      rw [← u₁'.mem]; exact exponentRanges2_of O₁'' (by decide) (by decide) (by omega_using [st])
+    have o₃ : Outs base (exponentRanges2 n) s₂.mem s₃.mem := by rw [u₃.mem]; exact Outs.refl _ _ _
+    exact ((((O₁.trans o₁).trans K₂.mem).trans o₃).trans I.mem).trans Kt.mem
+  · exact (((((R₁.mono (by decide)).trans (u₁'.rest (by decide))).trans (R₁''.mono (by decide))).trans
+      K₂.rest).trans (u₃.rest (by decide))).trans ((I.rest.mono (by decide)).trans Kt.rest)
 
 end VG.Proof.Mont.Arm.Dyn
 

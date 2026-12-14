@@ -312,6 +312,25 @@ theorem mulC_check :
       some true := by
   cases umaal <;> exact ⟨_, by taint_decide⟩
 
+theorem mulResC_eraseOff (n b : Nat) :
+    Code.eraseOff (mulResC umaal n b) = Code.eraseOff (mulResC umaal 1 0) := by
+  simp only [mulResC, mulFn, Code.eraseOff, ptr, List.map_cons, List.map_nil, Instr.eraseOff, copyOut_eraseOff,
+    mul_eraseOff]
+
+theorem mulResC_check :
+    ∃ h, (VG.Taint.check taintU (wsT false false) (mulResC umaal 1 0) h).map (taintU.le (wsT false false)) =
+      some true := by
+  cases umaal <;> exact ⟨_, by taint_decide⟩
+
+theorem rModC_eraseOff (n : Nat) : Code.eraseOff (rModC umaal n) = Code.eraseOff (rModC umaal 1) := by
+  simp only [rModC, mulResC, mulFn, Code.eraseOff, ptr, List.map_cons, List.map_nil, Instr.eraseOff,
+    copyOut_eraseOff, mul_eraseOff]
+
+theorem rModC_check :
+    ∃ h, (VG.Taint.check taintU (wsT false false) (rModC umaal 1) h).map (taintU.le (wsT false false)) =
+      some true := by
+  cases umaal <;> exact ⟨_, by taint_decide⟩
+
 theorem tableFill_check (n : Nat) : ∀ ops : List (Nat × Nat × Nat),
     ∃ h, (VG.Taint.check taintU (wsT false false) (tableFill umaal n ops) h).map (taintU.le (wsT false false)) =
       some true
@@ -378,11 +397,11 @@ theorem windowStep2_check (n expWords : Nat) :
 theorem exponentiate2_relCT (n expWords : Nat) :
     RelCT isa (VG.Arm.Taint.Agree (wsT false false)) (exponentiate2 umaal n expWords)
       (VG.Arm.Taint.Agree (wsT false false)) := by
-  obtain ⟨h₁, H₁⟩ := mul_check (umaal := umaal) false false
   obtain ⟨h₀, H₀⟩ := mulC_check (umaal := umaal)
+  obtain ⟨h₁, H₁⟩ := rModC_check (umaal := umaal)
   obtain ⟨h₂, H₂⟩ := tableFill_check (umaal := umaal) n tableOps
   obtain ⟨h₃, H₃⟩ := windowStep2_check (umaal := umaal) n expWords
-  obtain ⟨h₄, H₄⟩ : ∃ h, (VG.Taint.check taintU (wsT false true) (mul umaal eraseMod 0 0 0 0 0) h).map
+  obtain ⟨h₄, H₄⟩ : ∃ h, (VG.Taint.check taintU (wsT false true) (mulResC umaal 1 0) h).map
       (taintU.le (wsT false false)) = some true := by cases umaal <;> exact ⟨_, by taint_decide⟩
   refine relCT_of_check (h := .seq (wsT false false)
     (.seq (wsT false false) h₀ (.seq (wsT false false) h₀ (.seq (wsT false false) h₀ h₂)))
@@ -392,10 +411,10 @@ theorem exponentiate2_relCT (n expWords : Nat) :
   refine check_seq_of (check_seq_of (check_erased_map (mulC_eraseOff ..) (wsT_noBase _ _) H₀)
     (check_seq_of (check_erased_map (mulC_eraseOff ..) (wsT_noBase _ _) H₀)
       (check_seq_of (check_erased_map (mulC_eraseOff ..) (wsT_noBase _ _) H₀) H₂))) ?_
-  refine check_seq_of (check_erased_map (mul_eraseOff ..) (wsT_noBase _ _) H₁) ?_
+  refine check_seq_of (check_erased_map (rModC_eraseOff ..) (wsT_noBase _ _) H₁) ?_
   refine check_seq_of (check_erased_map (c₀ := .block [.movw .lr 0]) rfl (wsT_noBase _ _) rfl) ?_
   refine check_seq_of (check_loop_of rfl H₃) ?_
-  exact check_erased_map (mul_eraseOff ..) (wsT_noBase _ _) H₄
+  exact check_erased_map (mulResC_eraseOff ..) (wsT_noBase _ _) H₄
 
 /-- The windows of a product of two powers and its last product, from the working space's base and
 the count of windows in `lr`. -/

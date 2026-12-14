@@ -238,6 +238,16 @@ def mulC (n o a b : Nat) : Prog isa :=
   .seq (.block [.mov .r11 (.reg .r12)]) <| .seq (.call (mulFnName umaal n) (mulFn umaal n)) <|
   .seq (.block (ptr .r11 o)) (copyOut (2 * n) (resS n))
 
+/-- `[resS] = [resS] [b] R⁻¹ mod m`, by a call of `vg_dsa_mul_{n}`: `[b]` is copied into the
+product's slot. -/
+def mulResC (n b : Nat) : Prog isa :=
+  .seq (.block (ptr .r11 (prodS n))) <| .seq (copyOut (2 * n) b) <|
+  .seq (.block [.mov .r11 (.reg .r12)]) (.call (mulFnName umaal n) (mulFn umaal n))
+
+/-- `[resS] = R mod m`: `R² mod m` copied into the result's slot, times one (`mulResC`). -/
+def rModC (n : Nat) : Prog isa :=
+  .seq (.block (ptr .r11 (resS n))) (.seq (copyOut (2 * n) (rrS n)) (mulResC umaal n (oneS n)))
+
 /-- The table's entries that are products of two others: `(k, a, b)` for
 entry `k`, the product of entries `a` and `b`. -/
 def tableOps : List (Nat × Nat × Nat) :=
@@ -269,13 +279,15 @@ def windowStep2 (n expWords : Nat) : Prog isa :=
 
 /-- `[resS] = [baseS]^[expS] · [base2S]^[exp2S] mod m`, the exponents
 `expWords` words each, with a public number of iterations; the exponents are
-consumed. -/
+consumed. The products before and after the windows, `R mod m` and the result
+decoded, are calls of `vg_dsa_mul_{n}` (`rModC`, `mulResC`), as the table's are: they
+run once, and inline they would repeat its code. -/
 def exponentiate2 (n expWords : Nat) : Prog isa :=
   .seq (table2 umaal n) <|
-  .seq (mul umaal (contextMod n) invO (accS n) (resS n) (rrS n) (oneS n)) <|
+  .seq (rModC umaal n) <|
   .seq (.block [.movw .lr (BitVec.ofNat 16 (16 * expWords))]) <|
   .seq (.loop (windowStep2 umaal n expWords) .ne)
-    (mul umaal (contextMod n) invO (accS n) (resS n) (resS n) (oneS n))
+    (mulResC umaal n (oneS n))
 
 /-- The windows of a product of two powers, `[resS] = [baseS]^[expS] · [base2S]^[exp2S] mod m` from
 the table (`table2`) and `R mod m` in `resS`, as many as `lr` says, and its last product; the
