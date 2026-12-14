@@ -136,7 +136,7 @@ end
 `ρ′ ‖ 0` to that of `RejBoundedPoly`. -/
 def seeds (p : Params) : Prog isa :=
   .seq (.block (setB (sc oKL) p.k ++ setB (sc (oKL + 1)) p.ℓ))
-    (.seq (hash 136 0x1f [⟨.r4, 0, 32⟩, ⟨.r7, oKL, 2⟩] [⟨.r7, oHX, 128⟩])
+    (.seq (hash 136 0x1f [⟨.r4, 0, 32⟩, ⟨.r7, oKL, 2⟩] [⟨.r7, oHX, 128⟩] false)
       (.seq (copy .r7 oHX .r7 oSA 32) (.seq (copy .r7 (oHX + 32) .r7 oSB 64) (.block (setB (sc (oSB + 65)) 0)))))
 
 /-- `Â[e / ℓ, e % ℓ] = RejNTTPoly(ρ ‖ e % ℓ ‖ e / ℓ)`. -/
@@ -169,7 +169,7 @@ def row (P : Prims) (p : Params) (i : Nat) : Prog isa :=
       (bitPackAt P (t0P p) 4095 4096 (.r6, oT0 p + 416 * i) 416))))))
 
 /-- `tr = H(pk, 64)` to `sk`. -/
-def trHash (p : Params) : Prog isa := hash 136 0x1f [⟨.r5, 0, p.pkLen⟩] [⟨.r6, 64, 64⟩]
+def trHash (p : Params) : Prog isa := hash 136 0x1f [⟨.r5, 0, p.pkLen⟩] [⟨.r6, 64, 64⟩] false
 
 /-- Everything after the samplers. -/
 def rest (P : Prims) (p : Params) : Prog isa :=

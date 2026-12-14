@@ -28,7 +28,7 @@ namespace VG.Proof.MlKem.Arm
 
 open VG VG.Arm VG.Impl.MlKem.Arm
 open VG.Spec.Sha3 (rates)
-open VG.Proof.MlKem.Arm.Sample (taint_block relct_wp)
+open VG.Proof.MlKem.Arm.Sample (taint_code relct_wp)
 
 /-! ## Blocks that access no memory -/
 
@@ -144,11 +144,20 @@ structure PA (L : Lay) (rate sfx Y : Nat) (s₀ s : State) : Prop where
   r3 : s.gpr .r3 = BitVec.ofNat 32 sfx
   lr : s.gpr .lr = L.ptr 0 + BitVec.ofNat 32 200
 
+/-- `zeroKeccak zl` leaks the same trace in two runs with the same `r7`. -/
+theorem zeroKeccak_ct (zl : Bool) {P : State → State → Prop} (hP : ∀ a b, P a b → a.gpr .r7 = b.gpr .r7) :
+    RelCT isa P (zeroKeccak zl) fun _ _ => True := by
+  cases zl
+  · exact taint_code [.r7] (fun a b hab r hr => by rw [List.mem_singleton] at hr; subst hr; exact hP a b hab)
+      (by taint_decide)
+  · exact taint_code [.r7] (fun a b hab r hr => by rw [List.mem_singleton] at hr; subst hr; exact hP a b hab)
+      (by taint_decide)
+
 theorem hash_ct {L : Lay} {idx : Reg → Nat} {rate sfx : Nat} (hrate : rate ∈ rates)
     (hre : encodable (BitVec.ofNat 32 rate) = true) (hse : encodable (BitVec.ofNat 32 sfx) = true)
     {ins : List Piece} {q : Piece} (hne : ins ≠ []) {P : State → State → Prop}
-    (hP : ∀ a b, P a b → HashOk L idx ins [q] a ∧ HashOk L idx ins [q] b ∧ a.sp = b.sp) :
-    RelCT isa P (hash rate sfx ins [q]) fun _ _ => True := by
+    (hP : ∀ a b, P a b → HashOk L idx ins [q] a ∧ HashOk L idx ins [q] b ∧ a.sp = b.sp) {zl : Bool} :
+    RelCT isa P (hash rate sfx ins [q] zl) fun _ _ => True := by
   refine RelCT.mono (P := fun a b => ∃ x : State × State, a = x.1 ∧ b = x.2 ∧ HashOk L idx ins [q] x.1 ∧
     HashOk L idx ins [q] x.2 ∧ x.1.sp = x.2.sp) (RelCT.exists_ fun ⟨s₀₁, s₀₂⟩ => ?_)
     (fun a b h => ⟨(a, b), rfl, rfl, hP a b h⟩) (fun _ _ h => h)
@@ -163,10 +172,10 @@ theorem hash_ct {L : Lay} {idx : Reg → Nat} {rate sfx : Nat} (hrate : rate ∈
   refine RelCT.mono (P := fun a b => a = s₀₁ ∧ b = s₀₂) ?_ (fun a b h => ⟨h.1, h.2.1⟩) (fun _ _ h => h)
   -- the state set to zero
   refine RelCT.seq (R := fun a b => Rg s₀₁ a ∧ Rg s₀₂ b)
-    (RelCT.mono (relct_wp (F₁ := Rg s₀₁) (F₂ := Rg s₀₂) (taint_block [.r7] (fun a b hab r hr => by
-      rw [List.mem_singleton] at hr; subst hr; rw [hab.1, hab.2, hc₁.r7, hc₂.r7]) (by taint_decide))
-      fun a b hab => ⟨by rw [hab.1]; exact WP.mono (zeroState_ok hc₁) fun s' h => (h.1.rg),
-        by rw [hab.2]; exact WP.mono (zeroState_ok hc₂) fun s' h => (h.1.rg)⟩) (fun _ _ h => h) fun _ _ h => h) ?_
+    (RelCT.mono (relct_wp (F₁ := Rg s₀₁) (F₂ := Rg s₀₂) (zeroKeccak_ct zl (fun a b hab => by
+      rw [hab.1, hab.2, hc₁.r7, hc₂.r7]))
+      fun a b hab => ⟨by rw [hab.1]; exact WP.mono (zeroState_ok hc₁ zl) fun s' h => (h.1.rg),
+        by rw [hab.2]; exact WP.mono (zeroState_ok hc₂ zl) fun s' h => (h.1.rg)⟩) (fun _ _ h => h) fun _ _ h => h) ?_
   -- the absorbs
   refine RelCT.seq (R := fun a b => Rg s₀₁ a ∧ Rg s₀₂ b ∧ ∃ Y, Y < rate ∧ Pos false a = Y ∧ Pos false b = Y)
     (RelCT.mono (absorbs_ct hrate hre hc₁ hc₂ hsp ins true 0 (fun p hp => ⟨h₁.ins p hp, h₂.ins p hp⟩) rpos)
