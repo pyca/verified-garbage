@@ -21,18 +21,18 @@ where its Rust caller cannot clear it (`PPC64LE.NoResidue`), as
   the last level is one frame of `c` bytes, whose header is the bottom 32
   bytes. Each frame's region is zeroed from its base, `r12` (`addi r12, r1,
   32`), with `r0` zero (`zeroRegion`): a region of fewer than 512 bytes by
-  `std r0, 8k(r12)` (`zeroWords`: from 16 doublewords on, a loop of 8
-  `std`s and `addi r12, r12, 64`, counted down in `r11`, then the rest); a
-  larger one by those of its first 128 bytes, which leave `r12` 128 bytes
-  on, then `dcbz r12, r0` and `addi r12, r12, 128; dcbz r12, r0`, each
-  zeroing the 128-byte block that holds `r12` (`dcbz`,
-  `TCB/PPC64LE/Isa.lean`), for as long as that block ends within the
-  region (from 4 on, a loop counted down in `r11`), then those from the
-  last `r12` to the region's end. Whatever the region's alignment, the
-  blocks are consecutive, start within the first 128 bytes and end past the
-  last `r12`, so together they zero the whole region, and no block reaches
-  outside it. The loops leave `r11` zero, so the clearing zeroes it, as it
-  does `r12`, when there are levels;
+  `std r0, 8k(r12)`; a larger one by `std`s of its first 128 bytes, then
+  `addi r12, r12, 128; dcbz r12, r0`, each zeroing the 128-byte block that
+  holds `r12` (`dcbz`, `TCB/PPC64LE/Isa.lean`), for as long as that block
+  ends within the region, then `std`s from the last `r12` to the region's
+  end. Whatever the region's alignment, the blocks are consecutive, start
+  within the first 128 bytes and end past the last `r12`, so together they
+  zero the whole region, and no block reaches outside it. With `lp`, for
+  code whose calls take long enough that a loop's cost does not show, the
+  runs of 16 `std`s or more are a loop of 8 `std`s and `addi r12, r12, 64`
+  and those of 4 `dcbz`s or more a loop, each counted down in `r11`, which
+  they leave zero, so the clearing zeroes `r11`, as it does `r12`, when
+  there are levels;
 * of the volatile registers (ELFv2 ABI §2.2.2.1, Table 2.21), those `cl`
   names (`Clear`): `r0` and others of `r4`–`r12` with `li r, 0`, the bits of
   `r3`, the result, above its `retBits` low ones, `XER`'s carry bit CA with
@@ -101,39 +101,40 @@ which it leaves zero. -/
 def ctrLoop (k : Nat) (body : List Instr) : Prog isa :=
   .seq (.block [.li .r11 k]) (.loop (.block (body ++ [.subi .r11 .r11 1])) (.nonzero .d .r11))
 
-/-- Zero the `w` doublewords at `r12`, with `r0` zero: by `std`s for fewer
-than 16, else by a loop of `w / 8` rounds of 8 `std`s, each moving `r12`
-past them, then `std`s of the rest. -/
-def zeroWords (w : Nat) : Prog isa :=
-  if w < 16 then .block (stores 0 w)
-  else .seq (ctrLoop (w / 8) (stores 0 8 ++ [.addi .r12 .r12 64])) (.block (stores 0 (w % 8)))
+/-- Zero the `w` doublewords at `r12`, with `r0` zero: by `std`s, or, with
+`lp` and from 16 on, by a loop of `w / 8` rounds of 8 `std`s, each moving
+`r12` past them, then `std`s of the rest. -/
+def zeroWords (lp : Bool) (w : Nat) : Prog isa :=
+  if lp = true ∧ 16 ≤ w then
+    .seq (ctrLoop (w / 8) (stores 0 8 ++ [.addi .r12 .r12 64])) (.block (stores 0 (w % 8)))
+  else .block (stores 0 w)
 
-/-- The `dcbz`s of the blocks `2` to `k + 1` (`zeroBlocks k`), from `r12 = q +
-128`: unrolled for fewer than 4, else a loop of `k` rounds. -/
-def zeroMid (k : Nat) : Prog isa :=
-  if k < 4 then .block (zeroBlocks k) else ctrLoop k (zeroBlocks 1)
+/-- `zeroBlocks k`: unrolled, or, with `lp` and from 4 on, a loop of `k`
+rounds. -/
+def zeroMid (lp : Bool) (k : Nat) : Prog isa :=
+  if lp = true ∧ 4 ≤ k then ctrLoop k (zeroBlocks 1) else .block (zeroBlocks k)
 
 /-- Zero the `n` bytes (a multiple of 8) at `r12`, with `r0` zero: for fewer
-than 512 bytes by `zeroWords`; for more, by `zeroWords` of the first 128
-bytes, which leaves `r12` 128 bytes on, then `dcbz r12, r0` and the `dcbz`s
-of `zeroMid`, for as long as the block ends within the `n` bytes, and
-`zeroWords` from the last `r12` to the end (see the module docs). -/
-def zeroRegion (n : Nat) : Prog isa :=
-  if n < 512 then zeroWords (n / 8)
-  else .seq (zeroWords 16) (.seq (.block [.dcbz .r12 .r0]) (.seq (zeroMid ((n - 128) / 128 - 1))
-    (zeroWords ((n - 128 * ((n - 128) / 128)) / 8))))
+than 512 bytes by `zeroWords`; for more, by `std`s of the first 128 bytes, the
+`dcbz`s of `zeroMid` for as long as the block ends within the `n` bytes, and
+`zeroWords` from the last `r12` to the end (see the module docs). With `lp`,
+the runs from 16 doublewords and 4 `dcbz`s on are loops. -/
+def zeroRegion (lp : Bool) (n : Nat) : Prog isa :=
+  if n < 512 then zeroWords lp (n / 8)
+  else .seq (.block (stores 0 16)) (.seq (zeroMid lp ((n - 128) / 128))
+    (zeroWords lp ((n - 128 * ((n - 128) / 128)) / 8)))
 
 /-- A frame of `b` bytes whose region, the `b - 32` bytes below the stack
 pointer, it zeroes. -/
-def wipeFrame (b : Nat) : Prog isa :=
-  .frame (.alloc b) (.seq (.block [.addSp .r12 32]) (zeroRegion (b - 32))) (.free b)
+def wipeFrame (lp : Bool) (b : Nat) : Prog isa :=
+  .frame (.alloc b) (.seq (.block [.addSp .r12 32]) (zeroRegion lp (b - 32))) (.free b)
 
 /-- Zero the stack below `r1` in levels of the sizes `cs` (see the module
 docs). -/
-def wipe : List Nat → Prog isa
+def wipe (lp : Bool) : List Nat → Prog isa
   | [] => .block []
-  | [c] => wipeFrame c
-  | c :: c' :: cs => .seq (wipeFrame (c + 32)) (.frame (.alloc c) (wipe (c' :: cs)) (.free c))
+  | [c] => wipeFrame lp c
+  | c :: c' :: cs => .seq (wipeFrame lp (c + 32)) (.frame (.alloc c) (wipe lp (c' :: cs)) (.free c))
 
 /-- Levels summing to `n`, at most `fuel` of them: each at most 4048 bytes
 (so that the frame of 32 bytes more is less than 4096), and each but the
@@ -167,9 +168,9 @@ def Clear.all : Clear := ⟨true, true, scratchRegs, true, vregs, fregs⟩
 
 /-- The clearing: `r0` zeroed, the stack in levels of the sizes `cs`, then
 the result's upper bits, the scratch registers, CA, the vector registers
-and the vector-scalar registers, as `cl` says. -/
-def scrubTail (retBits : Nat) (cs : List Nat) (cl : Clear) : Prog isa :=
-  .seq (.block (if cl.r0 then [zeroR .r0] else [])) (.seq (wipe cs) (.seq
+and the vector-scalar registers, as `cl` says; the stack in loops with `lp`. -/
+def scrubTail (retBits : Nat) (cs : List Nat) (cl : Clear) (lp : Bool := false) : Prog isa :=
+  .seq (.block (if cl.r0 then [zeroR .r0] else [])) (.seq (wipe lp cs) (.seq
     (.block (if cl.r3 then retFix retBits else []))
     (.seq (.block (cl.gs.map zeroR))
       (.seq (.block ((if cl.ca then [.addc .r0 .r0 .r0] else []) ++ cl.vs.map zeroV))
@@ -177,7 +178,7 @@ def scrubTail (retBits : Nat) (cs : List Nat) (cl : Clear) : Prog isa :=
 
 /-- `c`, then the clearing of the `depth` bytes of stack its frames use and
 of the registers `cl` names. -/
-def scrubAll (retBits depth : Nat) (cl : Clear) (c : Prog isa) : Prog isa :=
-  .seq c (scrubTail retBits (chunks depth) cl)
+def scrubAll (retBits depth : Nat) (cl : Clear) (c : Prog isa) (lp : Bool := false) : Prog isa :=
+  .seq c (scrubTail retBits (chunks depth) cl lp)
 
 end VG.Impl.Scrub.PPC64LE

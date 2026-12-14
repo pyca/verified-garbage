@@ -58,15 +58,15 @@ theorem wipeStores_run (R : Region) (u : State) (hR : R ∈ u.wr) : ∀ words, 8
       List.map_append]
 
 /-- The trace of `wipe words` from a state whose stack pointer is `p - 32`. -/
-def wipeTr (p : Addr) (words : Nat) : List Leak := [] ++ Scrub.zeroTr p (8 * words)
+def wipeTr (lp : Bool) (p : Addr) (words : Nat) : List Leak := [] ++ Scrub.zeroTr lp p (8 * words)
 
 /-- `wipe words` from `u`, which may write the region `⟨r1 + 32, B⟩` that
 holds the `words` doublewords: it zeroes them, with a trace of the addresses
 alone, leaves `r0` zero and changes no other register but `r11` and `r12`. -/
-theorem wipe_run (B : Nat) (u : State) (words : Nat) (hR : ⟨u.sp + 32, B⟩ ∈ u.wr) (hwb : 8 * words ≤ B)
+theorem wipe_run (lp : Bool) (B : Nat) (u : State) (words : Nat) (hR : ⟨u.sp + 32, B⟩ ∈ u.wr) (hwb : 8 * words ≤ B)
     (hB : B < 4096) (hqB : (u.sp + 32).toNat + B ≤ 2 ^ 64) :
     ∃ g : Reg → BitVec 64, (∀ r, r ≠ .r0 → r ≠ .r11 → r ≠ .r12 → g r = u.gpr r) ∧ g .r0 = 0 ∧
-      Exec isa (wipe words) u (wipeTr (u.sp + 32) words)
+      Exec isa (wipe lp words) u (wipeTr lp (u.sp + 32) words)
         { u with gpr := g, mem := Scrub.zeroOn (u.sp + 32) 0 (8 * words) u.mem } := by
   have hb : execBlock isa [.addSp .r12 32, .li .r0 0] u =
       some ((u.write .r12 (u.sp + BitVec.ofNat 64 32)).write .r0 (BitVec.ofNat 64 0), []) := by
@@ -78,7 +78,7 @@ theorem wipe_run (B : Nat) (u : State) (words : Nat) (hR : ⟨u.sp + 32, B⟩ �
     rw [← hv, RegUpd.gpr_write_of_ne _ _ (by decide), RegUpd.gpr_write_self]; rfl
   have vr : ∀ r, r ≠ .r0 → r ≠ .r12 → v.gpr r = u.gpr r := fun r h₀ h₁₂ => by
     rw [← hv, RegUpd.gpr_write_of_ne _ _ h₀, RegUpd.gpr_write_of_ne _ _ h₁₂]
-  obtain ⟨g, he, gr⟩ := Scrub.zeroRegion_runIn (u.sp + 32) (8 * words) B hwb hB (by omega_using []) hqB v v0 v12
+  obtain ⟨g, he, gr⟩ := Scrub.zeroRegion_runIn lp (u.sp + 32) (8 * words) B hwb hB (by omega_using []) hqB v v0 v12
     (by rw [← hv]; exact hR)
   refine ⟨g, fun r h₀ h₁₁ h₁₂ => (gr r h₁₁ h₁₂).trans (vr r h₀ h₁₂),
     (gr .r0 (by decide) (by decide)).trans v0, ?_⟩
@@ -97,7 +97,7 @@ theorem wipe_frame (u : State) (words B : Nat) (hwb : 8 * words ≤ B) :
 section
 variable {sig : Sig} {nm : String} {e : Elem} {n : Nat}
   {pre : Curry (sig.words abi.ptrBits) (Mem → Prop)} {post : sig.Post abi.ptrBits} {wa : Bool}
-  {stack bytes words : Nat}
+  {stack bytes words : Nat} {lp : Bool}
 
 /-- Code verified for a function whose last argument, in a register, is a
 scratch buffer of `n` elements `e`, with `stack` bytes of stack, is verified
@@ -128,7 +128,7 @@ theorem Verified.stackScratchWiped {c : Prog isa}
     (hl : Sig.noLists sig.params = true := by decide)
     (hleak : Sig.LeakLocal abi.ptrBits sig leak := by trivial) :
     Verified target
-      (withStackScratchWiped bytes (argRegs.getD (sig.words abi.ptrBits).length .r3) words c)
+      (withStackScratchWiped bytes (argRegs.getD (sig.words abi.ptrBits).length .r3) words c lp)
       (sig.contract abi pre post wa (stack + bytes) leak) := by
   obtain ⟨hcor, hct, -⟩ := h
   have hlen := regArgs_length sig
@@ -159,8 +159,8 @@ theorem Verified.stackScratchWiped {c : Prog isa}
       (Sig.scratchContract abi sig nm e n pre post wa stack).post (narrow sig e n bytes s) s₃ ∧
       Frame [⟨s.sp - BitVec.ofNat 64 bytes + 32, n * e.size⟩] s₃.mem s₄.mem ∧
       s₃.sp = s.sp - BitVec.ofNat 64 bytes ∧
-      Exec isa (withStackScratchWiped bytes (argRegs.getD (sig.words abi.ptrBits).length .r3) words c) s
-        (.addr (s.sp - BitVec.ofNat 64 bytes) :: (t ++ wipeTr (s₃.sp + 32) words))
+      Exec isa (withStackScratchWiped bytes (argRegs.getD (sig.words abi.ptrBits).length .r3) words c lp) s
+        (.addr (s.sp - BitVec.ofNat 64 bytes) :: (t ++ wipeTr lp (s₃.sp + 32) words))
         (popState bytes s s₄) ∧
       abiPreserved s (popState bytes s s₄) ∧ Frame [⟨s.sp - BitVec.ofNat 64 bytes, bytes⟩] s₄.mem (popState bytes s s₄).mem ∧
       (popState bytes s s₄).gpr .r3 = s₃.gpr .r3 := by
@@ -171,7 +171,7 @@ theorem Verified.stackScratchWiped {c : Prog isa}
     obtain ⟨t, s₃, he, ha, hq⟩ := hcor _ (narrow_pre hk hb hpre hs hl)
     have hsp₃ : s₃.sp = s.sp - BitVec.ofNat 64 bytes := ha.2.1.trans (narrow_sp s)
     have hwr₃ : s₃.wr = (narrow sig e n bytes s).wr := (Exec.rdwr he).2.1
-    obtain ⟨g, gr, -, hblk⟩ := wipe_run (n * e.size) s₃ words
+    obtain ⟨g, gr, -, hblk⟩ := wipe_run lp (n * e.size) s₃ words
       (by rw [hwr₃, narrow_wr, hsp₃]; simp) (by omega_using [hb, hw]) (by omega_using [hb]) (by
         have hlt := s.sp.isLt
         rw [hsp₃, show (32 : Addr) = BitVec.ofNat 64 32 from rfl, Scrub.toNat_add_ofNat _ _ (by
