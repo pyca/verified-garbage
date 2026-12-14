@@ -376,7 +376,7 @@ def freeze : List Instr :=
       .dp .and .r2 .r2 (.reg .r4), .dp .eor .r3 .r3 (.reg .r2), st .r3 (X2 + 4 * i)]
 
 /-- `vg_gf448_r16_freeze(ws = r0, o = r1, a = r2)`, for `o = a` slot 1: `freeze`, a
-function, which Ed448's verification calls. -/
+function, which `vg_x448` and Ed448's verification call. -/
 def freezeFn : Prog isa := fn false (.block freeze)
 
 /-- Slot 1 fully reduced in place, by a call of `vg_gf448_r16_freeze`. -/
@@ -388,8 +388,8 @@ def packLimb (i : Nat) : List Instr :=
   [ld .r3 (X2 + 4 * i), .strb .r3 .r8 (2 * i), .mov .r3 (.shifted .r3 .lsr 8),
     .strb .r3 .r8 (2 * i + 1)]
 
-/-- The last multiplication, the canonical reduction and the encoding, then
-`tail`. -/
+/-- The last multiplication, the canonical reduction inline and the encoding,
+then `tail` (`vg_x448_base`'s, by `finish`). -/
 def finishT (u : Bool) (tail : List Instr) : Prog isa :=
   .seq (Op.code u (.mul X2 X2 T7)) (.block (freeze ++ (List.range 28).flatMap packLimb ++ tail))
 
@@ -397,8 +397,11 @@ def finishT (u : Bool) (tail : List Instr) : Prog isa :=
 def finish (u : Bool) : Prog isa :=
   finishT u (.mov .lr (.reg .r10) :: (List.range 8).map fun i => ld (saved[i]!) (4 * i))
 
-/-- `finishT` with `savedL` restored. -/
-def finishL (u : Bool) : Prog isa := finishT u ((List.range 8).map fun i => ld (savedL[i]!) (4 * i))
+/-- The last multiplication, the canonical reduction by a call of
+`vg_gf448_r16_freeze` (`freezeCall`) and the encoding, then `savedL` restored. -/
+def finishL (u : Bool) : Prog isa :=
+  .seq (Op.code u (.mul X2 X2 T7)) <| .seq freezeCall <|
+    .block ((List.range 28).flatMap packLimb ++ (List.range 8).map fun i => ld (savedL[i]!) (4 * i))
 
 /-- What follows the setup. -/
 def afterSetup (u : Bool) : Prog isa :=
