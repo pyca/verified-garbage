@@ -10,7 +10,7 @@ arm: 0/497 with unwind information, 0 recovering every callee-saved register
 powerpc64le: 0/385 with unwind information, 0 recovering every callee-saved register
 riscv64: 0/386 with unwind information, 0 recovering every callee-saved register
 x86: 0/599 with unwind information, 0 recovering every callee-saved register
-x86_64: 920/920 with unwind information, 62 recovering every callee-saved register, 633 recovering register 6
+x86_64: 920/920 with unwind information, 62 recovering every callee-saved register, 657 recovering register 6
 
 x86_64 vg_aes_cbc_decrypt: 3 12 13 14 15
 x86_64 vg_aes_cbc_decrypt_avx: 3 12 13 14 15
@@ -144,30 +144,30 @@ x86_64 vg_aes_siv_encrypt_aesni: 3 6 12 13 14 15
 x86_64 vg_aes_siv_init: 3 12 13 14 15
 x86_64 vg_aes_siv_init_aesni: 3 12 13 14
 x86_64 vg_aes_siv_init_vaes: 3 12 13 14
-x86_64 vg_aes_xts_decrypt_unit: 3 6 12 13 14 15
-x86_64 vg_aes_xts_decrypt_unit_aesni: 3 6 12 13 14 15
-x86_64 vg_aes_xts_decrypt_unit_aesni_pclmul: 3 6 12 13 14 15
-x86_64 vg_aes_xts_decrypt_unit_to: 3 6 12 13 14 15
-x86_64 vg_aes_xts_decrypt_unit_to_aesni: 3 6 12 13 14 15
-x86_64 vg_aes_xts_decrypt_unit_to_aesni_pclmul: 3 6 12 13 14 15
-x86_64 vg_aes_xts_decrypt_unit_to_vaes: 3 6 12 13 14 15
-x86_64 vg_aes_xts_decrypt_unit_to_vaes_vpclmul: 3 6 12 13 14 15
-x86_64 vg_aes_xts_decrypt_unit_to_vaes_vpclmul_avx512: 3 6 12 13 14 15
-x86_64 vg_aes_xts_decrypt_unit_vaes: 3 6 12 13 14 15
-x86_64 vg_aes_xts_decrypt_unit_vaes_vpclmul: 3 6 12 13 14 15
-x86_64 vg_aes_xts_decrypt_unit_vaes_vpclmul_avx512: 3 6 12 13 14 15
-x86_64 vg_aes_xts_encrypt_unit: 3 6 12 13 14 15
-x86_64 vg_aes_xts_encrypt_unit_aesni: 3 6 12 13 14 15
-x86_64 vg_aes_xts_encrypt_unit_aesni_pclmul: 3 6 12 13 14 15
-x86_64 vg_aes_xts_encrypt_unit_to: 3 6 12 13 14 15
-x86_64 vg_aes_xts_encrypt_unit_to_aesni: 3 6 12 13 14 15
-x86_64 vg_aes_xts_encrypt_unit_to_aesni_pclmul: 3 6 12 13 14 15
-x86_64 vg_aes_xts_encrypt_unit_to_vaes: 3 6 12 13 14 15
-x86_64 vg_aes_xts_encrypt_unit_to_vaes_vpclmul: 3 6 12 13 14 15
-x86_64 vg_aes_xts_encrypt_unit_to_vaes_vpclmul_avx512: 3 6 12 13 14 15
-x86_64 vg_aes_xts_encrypt_unit_vaes: 3 6 12 13 14 15
-x86_64 vg_aes_xts_encrypt_unit_vaes_vpclmul: 3 6 12 13 14 15
-x86_64 vg_aes_xts_encrypt_unit_vaes_vpclmul_avx512: 3 6 12 13 14 15
+x86_64 vg_aes_xts_decrypt_unit: 3 12 13 14 15
+x86_64 vg_aes_xts_decrypt_unit_aesni: 3 12 13 14 15
+x86_64 vg_aes_xts_decrypt_unit_aesni_pclmul: 3 12 13 14 15
+x86_64 vg_aes_xts_decrypt_unit_to: 3 12 13 14 15
+x86_64 vg_aes_xts_decrypt_unit_to_aesni: 3 12 13 14 15
+x86_64 vg_aes_xts_decrypt_unit_to_aesni_pclmul: 3 12 13 14 15
+x86_64 vg_aes_xts_decrypt_unit_to_vaes: 3 12 13 14 15
+x86_64 vg_aes_xts_decrypt_unit_to_vaes_vpclmul: 3 12 13 14 15
+x86_64 vg_aes_xts_decrypt_unit_to_vaes_vpclmul_avx512: 3 12 13 14 15
+x86_64 vg_aes_xts_decrypt_unit_vaes: 3 12 13 14 15
+x86_64 vg_aes_xts_decrypt_unit_vaes_vpclmul: 3 12 13 14 15
+x86_64 vg_aes_xts_decrypt_unit_vaes_vpclmul_avx512: 3 12 13 14 15
+x86_64 vg_aes_xts_encrypt_unit: 3 12 13 14 15
+x86_64 vg_aes_xts_encrypt_unit_aesni: 3 12 13 14 15
+x86_64 vg_aes_xts_encrypt_unit_aesni_pclmul: 3 12 13 14 15
+x86_64 vg_aes_xts_encrypt_unit_to: 3 12 13 14 15
+x86_64 vg_aes_xts_encrypt_unit_to_aesni: 3 12 13 14 15
+x86_64 vg_aes_xts_encrypt_unit_to_aesni_pclmul: 3 12 13 14 15
+x86_64 vg_aes_xts_encrypt_unit_to_vaes: 3 12 13 14 15
+x86_64 vg_aes_xts_encrypt_unit_to_vaes_vpclmul: 3 12 13 14 15
+x86_64 vg_aes_xts_encrypt_unit_to_vaes_vpclmul_avx512: 3 12 13 14 15
+x86_64 vg_aes_xts_encrypt_unit_vaes: 3 12 13 14 15
+x86_64 vg_aes_xts_encrypt_unit_vaes_vpclmul: 3 12 13 14 15
+x86_64 vg_aes_xts_encrypt_unit_vaes_vpclmul_avx512: 3 12 13 14 15
 x86_64 vg_argon2: 3 6 12 13 14 15
 x86_64 vg_argon2_blake2b_avx2_g_avx2: 3 6 12 13 14 15
 x86_64 vg_argon2_blake2b_avx2_g_avx512: 3 6 12 13 14 15
