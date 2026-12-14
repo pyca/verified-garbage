@@ -211,6 +211,7 @@ def mulSmall : List Instr :=
 /-! ## The field functions
 
 `vg_gf448_r16_{mul,add,sub,mul_a24}(ws = r0, o = r1, a = r2, b = r3)`
+(and `vg_gf448_r16_freeze`, after `freeze` below)
 (`Proof/X448/X86/FnVerified.lean`): the registers they change and must restore are
 saved at `SAVE` (in their own working space, from `ACC`), `r6` takes the
 limb mask, and `r9`, `lr` and `r12` point to `[o]`, `[a]` and `[b]`. They
@@ -373,6 +374,15 @@ def freeze : List Instr :=
   (List.range 28).flatMap fun i =>
     [ld .r3 (X2 + 4 * i), ld .r2 (TMP + 4 * i), .dp .eor .r2 .r2 (.reg .r3),
       .dp .and .r2 .r2 (.reg .r4), .dp .eor .r3 .r3 (.reg .r2), st .r3 (X2 + 4 * i)]
+
+/-- `vg_gf448_r16_freeze(ws = r0, o = r1, a = r2)`, for `o = a` slot 1: `freeze`, a
+function, which Ed448's verification calls. -/
+def freezeFn : Prog isa := fn false (.block freeze)
+
+/-- Slot 1 fully reduced in place, by a call of `vg_gf448_r16_freeze`. -/
+def freezeCall : Prog isa :=
+  .seq (.block [.movw .r1 (BitVec.ofNat 16 X2), .movw .r2 (BitVec.ofNat 16 X2)])
+    (.call "vg_gf448_r16_freeze" freezeFn)
 
 def packLimb (i : Nat) : List Instr :=
   [ld .r3 (X2 + 4 * i), .strb .r3 .r8 (2 * i), .mov .r3 (.shifted .r3 .lsr 8),

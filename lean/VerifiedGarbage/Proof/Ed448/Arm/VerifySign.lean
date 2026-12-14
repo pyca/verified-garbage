@@ -23,7 +23,7 @@ differing from the sign bit (RFC 8032 §5.2.3, step 4).
 namespace VG.Proof.Ed448.Arm
 
 open VG VG.Arm VG.Impl.Ed448.Arm VG.Proof.X448.Arm VG.Proof.X448.Radix16
-open VG.Impl.X448.Arm (slot X2 ACC TMP ld st copy freeze cswap)
+open VG.Impl.X448.Arm (slot X2 ACC TMP ld st copy cswap)
 open VG.Proof.X25519.Arm (wp_dp wp_mov op2_lsr op2_imm op2_reg)
 
 /-- `r2 = ⋁` the limbs of slot 1: 0 exactly when they all are. -/
@@ -152,7 +152,7 @@ theorem decodeSign_ok {s : State} {base : Addr} (hs : Scr s base) (hb : BoundedE
     (xo : Index) (hxo : xo = 6 ∨ xo = 8) {sb : Nat} (hsb : sb < 2)
     (hsign : word s.mem base SIGN = BitVec.ofNat 32 sb)
     (hneg : E s.mem base 12 = (E s.mem base xo - E s.mem base xo) - E s.mem base xo) :
-    WP isa (.block (decodeSign xo.val)) s fun t =>
+    WP isa (decodeSign xo.val) s fun t =>
       CKeep base s t ∧ BoundedEnv t.mem base ∧
       BadUpd (¬(E s.mem base xo = 0 ∧ sb = 1)) (s.gpr .r10) (t.gpr .r10) ∧
       E t.mem base xo = (if ((E s.mem base xo).val % 2 == 1) == (sb == 1) then E s.mem base xo
@@ -167,11 +167,11 @@ theorem decodeSign_ok {s : State} {base : Addr} (hs : Scr s base) (hb : BoundedE
   have s1x : slot xo.val + 112 ≤ X2 ∨ X2 + 112 ≤ slot xo.val := by rw [hX2]; exact slot_sep hx1
   unfold decodeSign
   simp only [List.append_assoc]
-  refine VG.Proof.X25519.Arm.WP.append (copy_ok hs (o := X2) (a := slot xo.val) (by decide) (by omega_using [sx])
-    (Or.inr (by omega_using [s1x]))) fun s1 ⟨f1, m1, k1⟩ => ?_
+  refine WP.seq (WP.mono (copy_ok hs (o := X2) (a := slot xo.val) (by decide) (by omega_using [sx])
+    (Or.inr (by omega_using [s1x]))) fun s1 ⟨f1, m1, k1⟩ => ?_)
   have hs1 := hs.of_keeps k1 (by decide)
   have bd1 : Bounded s1.mem base X2 := fun i hi => by rw [f1 i hi]; exact hb xo i hi
-  refine VG.Proof.X25519.Arm.WP.append (freeze_ok hs1 bd1) fun s2 ⟨b2, v2, m2, k2⟩ => ?_
+  refine WP.seq (WP.mono (freezeCall_ok hs1 bd1) fun s2 ⟨b2, v2, m2, k2⟩ => ?_)
   have hs2 := hs1.of_keeps k2 (by decide)
   refine VG.Proof.X25519.Arm.WP.append (orLimbs_ok hs2 b2) fun s3 ⟨r3b, r3z, m3, k3⟩ => ?_
   have hs3 := hs2.of_keeps k3 (by decide)

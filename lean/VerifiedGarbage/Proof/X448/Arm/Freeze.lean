@@ -61,9 +61,9 @@ theorem freezePrep_ok {s : State} {base : Addr} (hs : Scr s base) (hb : Bounded 
       [ld .r3 (TMP + 4 * i), .dp .add .r3 .r3 (.imm 1),
         st .r3 (TMP + 4 * i)]))) s fun t =>
       (∀ i < 28, limbs t.mem base TMP i = freezeCoeff (limbs s.mem base X2) i) ∧
-      Outside base TMP 112 s.mem t.mem ∧ Keeps clob s t := by
+      Outside base TMP 112 s.mem t.mem ∧ Keeps [.r3] s t := by
   rw [WP.block_append_iff]
-  refine WP.mono (copy_ok hs (by decide) (by decide) (by decide)) fun t ⟨tf, tm, tk⟩ => ?_
+  refine WP.mono (copy3_ok hs (by decide) (by decide) (by decide)) fun t ⟨tf, tm, tk⟩ => ?_
   have bound : ∀ i < 28, limbs s.mem base X2 i + 1 < 2 ^ 32 := by
     intro i hi; have h := hb i hi; simp only [radix] at h; omega_using [h]
   change WP isa (.block
@@ -78,16 +78,15 @@ theorem freezePrep_ok {s : State} {base : Addr} (hs : Scr s base) (hb : Bounded 
     (k := 14) (by decide) (by
       rw [uf 14 (by decide), ite_eq_right (by decide), tf 14 (by decide)]
       exact bound 14 (by decide))) fun v ⟨vf, vm, vk⟩ => ?_
-  refine ⟨?_, tm.trans (um.trans vm), tk.trans ((uk.trans vk).mono ?_)⟩
-  · intro i hi
-    rw [vf i hi, uf i hi, tf i hi]
-    simp only [freezeCoeff]
-    by_cases h0 : i = 0
+  refine ⟨?_, tm.trans (um.trans vm), tk.trans (uk.trans vk)⟩
+  intro i hi
+  rw [vf i hi, uf i hi, tf i hi]
+  simp only [freezeCoeff]
+  by_cases h0 : i = 0
+  · subst i; simp (config := {decide := true}) only [ite_true, ite_false]
+  · by_cases h8 : i = 14
     · subst i; simp (config := {decide := true}) only [ite_true, ite_false]
-    · by_cases h8 : i = 14
-      · subst i; simp (config := {decide := true}) only [ite_true, ite_false]
-      · simp only [h0, h8, ite_false, false_or, Nat.add_zero]
-  · intro r hr; simp only [List.mem_singleton] at hr; subst r; decide
+    · simp only [h0, h8, ite_false, false_or, Nat.add_zero]
 
 end VG.Proof.X448.Arm
 
@@ -199,10 +198,12 @@ theorem freezeMask_ok {s : State} {c : Nat} (hc : (s.gpr .r5).toNat = c) (hb : c
   · exact hu.mem.trans ht.mem
   · exact rest_keeps ((ht.rest (by decide)).trans (hu.rest (by decide)))
 
-theorem freeze_ok {s : State} {base : Addr} (hs : Scr s base) (hb : Bounded s.mem base X2) :
+/-- `freeze`, writing only slot 1 and `TMP`, and the registers of the field functions'
+operations (`fclob`). -/
+theorem freezeOp_ok {s : State} {base : Addr} (hs : Scr s base) (hb : Bounded s.mem base X2) :
     WP isa (.block freeze) s fun t =>
       Bounded t.mem base X2 ∧ fe t.mem base X2 = fe s.mem base X2 % Spec.X448.P ∧
-      FieldMem base X2 s.mem t.mem ∧ Keeps workRegs s t := by
+      OpMem base X2 s.mem t.mem ∧ Keeps fclob s t := by
   change WP isa (.block ((copy TMP X2 ++ [0, 14].flatMap (fun i =>
     [ld .r3 (TMP + 4 * i), .dp .add .r3 .r3 (.imm 1),
       st .r3 (TMP + 4 * i)])) ++ (pass TMP TMP ++
@@ -226,7 +227,7 @@ theorem freeze_ok {s : State} {base : Addr} (hs : Scr s base) (hb : Bounded s.me
     intro i hi
     rw [wf i hi, outside.limbs (d := X2) (by decide) (by decide) hi, vm, uf i hi]
     simp only [decide_eq_true_eq]
-  refine ⟨?_, ?_, (FieldMem.work outside (by decide) (by decide)).trans (FieldMem.output wm),
+  refine ⟨?_, ?_, (OpMem.work outside (by decide) (by decide)).trans (OpMem.output wm),
     (tk.mono ?_).trans ((uk.mono ?_).trans ((vk.mono ?_).trans (wk.mono ?_)))⟩
   · intro i hi; rw [lf i hi]; split
     · exact digit_lt _ _
@@ -238,13 +239,33 @@ theorem freeze_ok {s : State} {base : Addr} (hs : Scr s base) (hb : Bounded s.me
       exact (ite_eq_left h).symm.trans (freeze_value hb)
     · simp only [h, ite_false]
       exact (ite_eq_right h).symm.trans (freeze_value hb)
-  · intro r hr; exact List.mem_cons_of_mem _ hr
-  · intro r hr
-    simp only [List.mem_cons, List.not_mem_nil, or_false] at hr
-    rcases hr with rfl | rfl | rfl <;> decide
-  · intro r hr; simp only [List.mem_singleton] at hr; subst r; decide
-  · intro r hr
-    simp only [List.mem_cons, List.not_mem_nil, or_false] at hr
-    rcases hr with rfl | rfl <;> decide
+  all_goals decide
+
+theorem freeze_ok {s : State} {base : Addr} (hs : Scr s base) (hb : Bounded s.mem base X2) :
+    WP isa (.block freeze) s fun t =>
+      Bounded t.mem base X2 ∧ fe t.mem base X2 = fe s.mem base X2 % Spec.X448.P ∧
+      FieldMem base X2 s.mem t.mem ∧ Keeps workRegs s t :=
+  WP.mono (freezeOp_ok hs hb) fun _ ⟨b, v, m, k⟩ => ⟨b, v, m.field, k.mono (by decide)⟩
+
+/-- The relation of `vg_gf448_r16_freeze`'s result to its operand. -/
+abbrev freezeRel (x y _ : Nat) : Prop := x = y % Spec.X448.P
+
+theorem freezeFn_ok {s : State} {base : Addr} (h : Entry false s base X2 X2 X2) (hb : Bounded s.mem base X2) :
+    WP isa freezeFn s (FnPost s base X2 X2 X2 freezeRel) :=
+  fn_ok h (by decide) (by decide) (by decide) hb hb fun _ hs _ _ _ a₁ _ =>
+    WP.mono (freezeOp_ok hs a₁) fun _ ⟨b, v, m, k⟩ => ⟨k.mono (by decide), m, b, v⟩
+
+/-- `freeze`, by a call of `vg_gf448_r16_freeze`: what `freeze_ok` says of it inline. -/
+theorem freezeCall_ok {s : State} {base : Addr} (hs : Scr s base) (hb : Bounded s.mem base X2) :
+    WP isa freezeCall s fun t =>
+      Bounded t.mem base X2 ∧ fe t.mem base X2 = fe s.mem base X2 % Spec.X448.P ∧
+      FieldMem base X2 s.mem t.mem ∧ Keeps workRegs s t := by
+  rw [freezeCall, WP.seq_iff]
+  refine VG.Proof.X25519.Arm.wp_movw fun s₁ u₁ => VG.Proof.X25519.Arm.wp_movw fun s₂ u₂ => WP.block_nil ?_
+  refine WP.mono (call_ok rfl hs (hasB := false) (o := X2) (a := X2) (b := X2) (r := freezeRel)
+    (fun _ he ha' _ => freezeFn_ok he ha') ((u₁.rest (by decide)).trans (u₂.rest (by decide)))
+    (by rw [u₂.mem, u₁.mem]) (by rw [u₂.other _ (by decide), u₁.gpr, movw_toNat (by decide)])
+    (by rw [u₂.gpr, movw_toNat (by decide)]) (fun h => absurd h (by decide)) hb hb)
+    fun _ ⟨op, b, v⟩ => ⟨b, v, op.mem, op.keeps.mono (by decide)⟩
 
 end VG.Proof.X448.Arm

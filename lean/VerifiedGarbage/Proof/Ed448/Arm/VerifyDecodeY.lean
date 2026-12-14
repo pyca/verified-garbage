@@ -25,7 +25,7 @@ of the first 56 (`y₀`) into slot `yo`, the sign bit (bit 7 of the last byte
 namespace VG.Proof.Ed448.Arm
 
 open VG VG.Arm VG.Impl.Ed448.Arm VG.Proof.X448.Arm VG.Proof.X448.Radix16
-open VG.Impl.X448.Arm (slot X2 ACC TMP ld st copy freeze)
+open VG.Impl.X448.Arm (slot X2 ACC TMP ld st copy)
 open VG.Proof.X25519.Arm (wp_ldrb wp_dp wp_mov op2_lsr op2_imm op2_reg)
 
 theorem loadLimbs_ok {s : State} {base q : Addr} (hs : Scr s base) {p : Reg} (hp3 : p ≠ .r3)
@@ -94,7 +94,7 @@ theorem decodeY_ok {s : State} {base q : Addr} (hs : Scr s base) (hb : BoundedEn
     {p : Reg} (hp : p = .r8 ∨ p = .r12) (hq : State.addr (s.gpr p) = q) (hfit : (s.gpr p).toNat + 57 ≤ 2 ^ 32)
     (hr : ∀ j < 57, InRegions (s.rd ++ s.wr) (q + BitVec.ofNat 64 j) 1)
     (hd : ∀ j < 57, 8192 ≤ ofs base (q + BitVec.ofNat 64 j)) (yo : Index) (hyo : yo ≠ 1) :
-    WP isa (.block (decodeY p yo.val)) s fun t =>
+    WP isa (decodeY p yo.val) s fun t =>
       VKeep base s t ∧ BoundedEnv t.mem base ∧
       word t.mem base SIGN = BitVec.ofNat 32 ((s.mem (q + BitVec.ofNat 64 56)).toNat / 128) ∧
       BadUpd ((s.mem (q + BitVec.ofNat 64 56)).toNat % 128 = 0 ∧ valN (decoded s.mem q) 28 < Spec.X448.P)
@@ -111,7 +111,7 @@ theorem decodeY_ok {s : State} {base q : Addr} (hs : Scr s base) (hb : BoundedEn
   unfold decodeY
   simp only [List.append_assoc]
   obtain hp4 : p ≠ .r4 := by rcases hp with rfl | rfl <;> decide
-  refine VG.Proof.X25519.Arm.WP.append (loadLimbs_ok hs hp3 hp4 hq hfit (fun j hj => hr j (by omega_using [hj]))
+  refine WP.seq <| VG.Proof.X25519.Arm.WP.append (loadLimbs_ok hs hp3 hp4 hq hfit (fun j hj => hr j (by omega_using [hj]))
     (fun j hj => hd j (by omega_using [hj])) (o := slot yo.val) ⟨by omega_using [sy], by omega_using [sy]⟩) fun s1 ⟨f1, m1, k1⟩ => ?_
   obtain hs1 := hs.of_keeps k1 (by decide)
   obtain b56 : s1.mem (q + BitVec.ofNat 64 56) = s.mem (q + BitVec.ofNat 64 56) :=
@@ -131,12 +131,12 @@ theorem decodeY_ok {s : State} {base q : Addr} (hs : Scr s base) (hb : BoundedEn
     (by rw [r2]; omega_using []) (by rw [← r2]; exact ⟨fun h => by rw [h]; rfl, fun h => BitVec.eq_of_toNat_eq h⟩))
     fun s3 ⟨b3, m3, k3⟩ => ?_
   obtain hs3 := hs2.of_keeps k3 (by decide)
-  refine VG.Proof.X25519.Arm.WP.append (copy_ok hs3 (o := X2) (a := slot yo.val) (by decide) (by omega_using [sy])
+  refine WP.mono (copy_ok hs3 (o := X2) (a := slot yo.val) (by decide) (by omega_using [sy])
     (Or.inr (by omega_using [s1y]))) fun s4 ⟨f4, m4, k4⟩ => ?_
   obtain hs4 := hs3.of_keeps k4 (by decide)
   obtain bd4 : Bounded s4.mem base X2 := fun i hi => by
     rw [f4 i hi, m3, l2 i hi]; exact decoded_lt _ _ _
-  refine VG.Proof.X25519.Arm.WP.append (freeze_ok hs4 bd4) fun s5 ⟨b5, v5, m5, k5⟩ => ?_
+  refine WP.seq (WP.mono (freezeCall_ok hs4 bd4) fun s5 ⟨b5, v5, m5, k5⟩ => ?_)
   obtain hs5 := hs4.of_keeps k5 (by decide)
   obtain l5 : ∀ i < 28, limbs s5.mem base (slot yo.val) i = decoded s.mem q i := fun i hi => by
     rw [m5.limbs s1y (by omega_using [sy, hA]) hi, m4.limbs (by omega_using [s1y]) (by omega_using [sy]) hi, m3, l2 i hi]
