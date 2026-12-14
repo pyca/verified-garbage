@@ -70,13 +70,13 @@ theorem keySearchOut (cs : List (String × List (BitVec 64))) (stack : Nat) :
 theorem generateInit_noFrames : Impl.RsaKeyGen.Arm.KeyInit.init.noFrames = true := by lit_decide
 
 /-- Key generation's code, for any round, the code of each call by its name. -/
-theorem generate_okT {N₁ N₂ N₃ N₄ N₅ : String} {R Mm Md : Prog isa} (h : CodeOk R 104) (hm : CodeOk Mm 40)
-    (hd : CodeOk Md 40) :
+theorem generate_okT {N₁ N₂ N₃ N₄ N₅ N₆ : String} {R Mm Md : Prog isa} {um : Bool} (h : CodeOk R 104)
+    (hm : CodeOk Mm 40) (hd : CodeOk Md 40) :
     CodeOkT (Impl.RsaKeyGen.Arm.Generate.code
       (.call N₁ (Impl.RsaKeyGen.Arm.Search.code
         (.call N₂ (Impl.RsaKeyGen.Arm.Candidate.code N₃ R (Impl.Bignum.Arm.MontCall.op N₄ Mm)
-          (Impl.Bignum.Arm.MontCall.op N₅ Md 4 7 4)))))
-      (.call "vg_rsa_keygen_key" Impl.RsaKeyGen.Arm.Key.code)) 304 [] := by
+          (Impl.Bignum.Arm.MontCall.op N₅ Md 4 7 4) um))))
+      (.call N₆ (Impl.RsaKeyGen.Arm.Key.code um))) 304 [] := by
   code_okT
 
 theorem frameOk_304 : FrameOk 304 := by decide
@@ -107,28 +107,29 @@ theorem generateInit_public :
 
 open VG.Impl.RsaKeyGen.Arm.Candidate (trialConsts)
 
-/-- `vg_rsa_generate`, calling the prime search over the round `v`. -/
-theorem generate_asked [Proof.Rsa.Arm.Keys.InvLaw] (v : RoundImpl) :
+/-- `vg_rsa_generate`, calling the prime search over the round `v`, and the key, both calling
+`inverse`'s `umaal` variant where `um`. -/
+theorem generate_asked [Proof.Rsa.Arm.Keys.InvLaw] (v : RoundImpl) (um : Bool) :
     VerifiedScrubbed target
-      (Impl.RsaKeyGen.Arm.Fn.generate (.call ("vg_rsa_prime_search" ++ v.suffix) (Proof.RsaKeyGen.Arm.Search.searchCode v))
-        (.call "vg_rsa_keygen_key" Impl.RsaKeyGen.Arm.Key.code))
+      (Impl.RsaKeyGen.Arm.Fn.generate (.call ("vg_rsa_prime_search" ++ v.suffix) (Proof.RsaKeyGen.Arm.Search.searchCode v um))
+        (.call (Impl.RsaKeyGen.Arm.Key.name um) (Impl.RsaKeyGen.Arm.Key.code um)))
       (Proof.RsaKeyGen.keySearchAskedContract (abi.withConsts trialConsts) 304) 32 :=
   verifiedScrubbedAll (api := Proof.RsaKeyGen.keySearchAskedApi)
-    { code := Proof.RsaKeyGen.Arm.Generate.genCode v, verified := Proof.RsaKeyGen.Arm.Generate.gen_verified v }
+    { code := Proof.RsaKeyGen.Arm.Generate.genCode v um, verified := Proof.RsaKeyGen.Arm.Generate.gen_verified v um }
     (keySearchOut trialConsts _) (scrubSideF_of (generate_okT ⟨v.stack, v.icallFree⟩ v.mont.mulOk v.mont.dblOk).toOk frameOk_304 _)
 
-theorem generate [Proof.Rsa.Arm.Keys.InvLaw] (v : RoundImpl) :
+theorem generate [Proof.Rsa.Arm.Keys.InvLaw] (v : RoundImpl) (um : Bool) :
     VerifiedScrubbed target
-      (Impl.RsaKeyGen.Arm.Fn.generate (.call ("vg_rsa_prime_search" ++ v.suffix) (Proof.RsaKeyGen.Arm.Search.searchCode v))
-        (.call "vg_rsa_keygen_key" Impl.RsaKeyGen.Arm.Key.code))
+      (Impl.RsaKeyGen.Arm.Fn.generate (.call ("vg_rsa_prime_search" ++ v.suffix) (Proof.RsaKeyGen.Arm.Search.searchCode v um))
+        (.call (Impl.RsaKeyGen.Arm.Key.name um) (Impl.RsaKeyGen.Arm.Key.code um)))
       (Spec.RsaKeyGen.keySearchContract (abi.withConsts trialConsts) 304) 32 :=
-  keySearch_imp (generate_asked v) id
+  keySearch_imp (generate_asked v um) id
 
-theorem generate_public [Proof.Rsa.Arm.Keys.InvLaw] (v : RoundImpl) :
+theorem generate_public [Proof.Rsa.Arm.Keys.InvLaw] (v : RoundImpl) (um : Bool) :
     Spec.RsaKeyGen.keySearchOut.Of abi
-      (Impl.RsaKeyGen.Arm.Fn.generate (.call ("vg_rsa_prime_search" ++ v.suffix) (Proof.RsaKeyGen.Arm.Search.searchCode v))
-        (.call "vg_rsa_keygen_key" Impl.RsaKeyGen.Arm.Key.code))
+      (Impl.RsaKeyGen.Arm.Fn.generate (.call ("vg_rsa_prime_search" ++ v.suffix) (Proof.RsaKeyGen.Arm.Search.searchCode v um))
+        (.call (Impl.RsaKeyGen.Arm.Key.name um) (Impl.RsaKeyGen.Arm.Key.code um)))
       (Spec.RsaKeyGen.keySearchContract (abi.withConsts trialConsts) 304) :=
-  keySearch_public (generate_asked v)
+  keySearch_public (generate_asked v um)
 
 end VG.Proof.RsaKeyGen.Arm.Fn

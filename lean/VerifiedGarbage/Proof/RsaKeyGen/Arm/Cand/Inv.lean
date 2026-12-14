@@ -22,7 +22,7 @@ open VG.Proof.RsaKeyGen.Arm.Key (ivr ivr_spec copy1M_taint copy3Zero_taint subNM
 
 section
 variable {P : CP} {E : State → Prop} {A : State → Nat → Nat} {L : List Nat} {V : State → Nat → Nat}
-  {LS : List Nat}
+  {LS : List Nat} {um : Bool}
 
 /-- `sub3 o a b`: `[o] := [a] − [b]` modulo `2^(32 W)`. -/
 theorem St.psub3 {o a b : Nat} (cert : Cert (sub3 o a b)) (ho : o < nArr) (ha : a ∈ L) (hb : b ∈ L) (hoa : o ≠ a)
@@ -37,7 +37,7 @@ theorem St.psub3 {o a b : Nat} (cert : Cert (sub3 o a b)) (ho : o < nArr) (ha : 
       exact ⟨e, h.write1 k ho (by simp) r.sp r.rd r.wr e1 (by simp), ht⟩
 
 theorem inverse_cert : ∀ σ₁ σ₂ : State, RelCT isa
-    (fun s₁ s₂ => St P E A L V LS σ₁ s₁ ∧ St P E A L V LS σ₂ s₂) (inverseCall false) (fun _ _ => True) :=
+    (fun s₁ s₂ => St P E A L V LS σ₁ s₁ ∧ St P E A L V LS σ₂ s₂) (inverseCall um) (fun _ _ => True) :=
   fun _ _ => inverseCall_ct fun _ _ h =>
     ⟨by rw [h.1.2.2.r7, h.2.2.2.r7], by rw [h.1.2.2.r8, h.2.2.2.r8], by rw [h.1.2.2.r9, h.2.2.2.r9]⟩
 
@@ -45,7 +45,7 @@ theorem inverse_cert : ∀ σ₁ σ₂ : State, RelCT isa
 theorem St.pinverse [VG.Proof.Rsa.Arm.Keys.InvLaw] {L0 : List Nat} (hZ : aZero ∈ L0) (hL0 : ∀ j ∈ L0, j ∉ invArrs) (hLS : ∀ d ∈ LS, d ∉ invCallSlots)
     (hv : ∀ σ s, St P E A (aNM :: 3 :: 2 :: 1 :: 0 :: aM :: L0) V LS σ s → A σ aZero = 0 ∧
       A σ aNM + A σ aM = 2 ^ (32 * P.W) ∧ A σ aM % 2 = 1 ∧ 1 < A σ aM ∧ A σ 1 = A σ aM ∧ A σ 2 = 1 ∧ A σ 3 = 0) :
-    VP (St P E A (aNM :: 3 :: 2 :: 1 :: 0 :: aM :: L0) V LS) (inverseCall false)
+    VP (St P E A (aNM :: 3 :: 2 :: 1 :: 0 :: aM :: L0) V LS) (inverseCall um)
       (St P E (fun σ => upd (upd (A σ) 1 (ivr P.W (A σ 0) (A σ aM)).2.1) 3 (ivr P.W (A σ 0) (A σ aM)).2.2.2)
         (1 :: 3 :: aNM :: aM :: L0) V LS) := by
   refine VP.of_ct (fun σ₁ σ₂ => inverse_cert σ₁ σ₂) fun σ s ⟨e, h, hw⟩ => ?_
@@ -86,7 +86,7 @@ theorem St.pinverse [VG.Proof.Rsa.Arm.Keys.InvLaw] {L0 : List Nat} (hZ : aZero �
 theorem St.pinv [VG.Proof.Rsa.Arm.Keys.InvLaw] {a m : Nat} (cm : Cert (copy aM m)) (ca : Cert (copy 0 a)) (c2 : Cert (copy 2 aOne)) (ha : a ∈ L) (hm : m ∈ L)
     (hZ : aZero ∈ L) (hO : aOne ∈ L) (hL : ∀ j ∈ L, j = aZero ∨ 15 ≤ j) (hLS : ∀ d ∈ LS, d ∉ invCallSlots)
     (hv : ∀ σ, E σ → A σ aZero = 0 ∧ A σ aOne = 1 ∧ A σ m % 2 = 1 ∧ 1 < A σ m) :
-    VP (St P E A L V LS) (invOf a m)
+    VP (St P E A L V LS) (invOf um a m)
       (St P E (fun σ => upd (upd (A σ) 1 (ivr P.W (A σ a) (A σ m)).2.1) 3 (ivr P.W (A σ a) (A σ m)).2.2.2)
         (1 :: 3 :: L) V LS) := by
   have low : ∀ j, (j = aZero ∨ 15 ≤ j) → j ∉ invArrs ∧ j ≠ aM ∧ j ≠ aNM ∧ j ≠ 0 := fun j h => by

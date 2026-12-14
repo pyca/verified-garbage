@@ -240,6 +240,7 @@ import VerifiedGarbage.Proof.RsaKeyGen.Arm.Key.Mul
 import VerifiedGarbage.Proof.RsaKeyGen.MrMont
 import VerifiedGarbage.Proof.RsaKeyGen.Primes
 import VerifiedGarbage.Proof.Variants.MillerRabin.Arm
+import VerifiedGarbage.Proof.Variants.RsaInverse.Arm
 import VerifiedGarbage.Proof.Framework.SpecApis
 
 /-! # RSA key generation (FIPS 186-5 A.1.3) on ARMv7 -/
@@ -254,14 +255,15 @@ def direct : List (Artifact Arm.target) := [
 
 public def artifacts : List (Artifact Arm.target) :=
   direct ++
-  (VG.Proof.Variants.MillerRabin.Arm.variants.flatMap fun (v : Proof.MillerRabin.Arm.RoundImpl) => [
+  VG.Proof.Variants.MillerRabin.Arm.withInverse.map
+    fun ((v, i) : Proof.MillerRabin.Arm.RoundImpl × Proof.Variants.RsaInverse.Arm.Variant) =>
     Spec.RsaKeyGen.keySearchApi.artifact Arm.target {
       suffix := v.suffix
       code := Impl.RsaKeyGen.Arm.Fn.generate
-        (.call ("vg_rsa_prime_search" ++ v.suffix) (Proof.RsaKeyGen.Arm.Search.searchCode v))
-        (.call "vg_rsa_keygen_key" Impl.RsaKeyGen.Arm.Key.code)
-      verified := Proof.RsaKeyGen.Arm.Fn.generate v
-      publicOutOk := Proof.RsaKeyGen.Arm.Fn.generate_public v }])
+        (.call ("vg_rsa_prime_search" ++ v.suffix) (Proof.RsaKeyGen.Arm.Search.searchCode v i.um))
+        (.call (Impl.RsaKeyGen.Arm.Key.name i.um) (Impl.RsaKeyGen.Arm.Key.code i.um))
+      verified := Proof.RsaKeyGen.Arm.Fn.generate v i.um
+      publicOutOk := Proof.RsaKeyGen.Arm.Fn.generate_public v i.um }
 
 spec_apis artifacts
 

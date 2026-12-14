@@ -168,9 +168,10 @@ def ltS (d a b : Nat) : List (Prog isa) := [sub3 aTmp a b, .block [.str .r11 .r8
 /-- The slot `d` := `v`. -/
 def setS (d v : Nat) : List Instr := [.mov .r1 (.imm (BitVec.ofNat 32 v)), .str .r1 .r8 d]
 
-/-- `[o] := [a]⁻¹ mod [m]`'s start and a call of `inverse` (`vg_rsa_inverse`): `(u, v, x₁, x₂) = (a, m, 1, 0)`. -/
-def invOf (a m : Nat) : Prog isa :=
-  seqs [copy aM m, copy 0 a, copy 1 aM, copy 2 aOne, copy 3 aZero, sub3 aNM aZero aM, inverseCall]
+/-- `[o] := [a]⁻¹ mod [m]`'s start and a call of `inverse` (`vg_rsa_inverse`, or its `umaal` variant
+where `um`): `(u, v, x₁, x₂) = (a, m, 1, 0)`. -/
+def invOf (um : Bool) (a m : Nat) : Prog isa :=
+  seqs [copy aM m, copy 0 a, copy 1 aM, copy 2 aOne, copy 3 aZero, sub3 aNM aZero aM, inverseCall um]
 
 /-- `used` (frame word 2) := `r3`, and the status `r` returned. -/
 def finish (r : Nat) : List Instr :=
@@ -299,13 +300,13 @@ def trial : List (Prog isa) :=
 /-! ## `gcd(c − 1, e)` -/
 
 /-- `c − 1`, `e`, and the slot `sG` := `gcd(c − 1, e) = 1`; then Z iff it is. -/
-def gcdCheck : List (Prog isa) := [
+def gcdCheck (um : Bool) : List (Prog isa) := [
   sub3 aCm1 aC aOne,
   .block [.ldrSp .r4 foE, .ldrSp .r6 aoEl], Rsa.Arm.CrtValues.load aE,
   .block (bitOf sEo aE), eqS sE1 aE aOne aTmp,
   .block (Key.isOne sEo),
   .ite .eq
-    (.seq (.block (Key.isOne sE1)) (.ite .eq (.block (setS sG 1)) (seqs [invOf aCm1 aE, eqS sG 1 aOne aTmp])))
+    (.seq (.block (Key.isOne sE1)) (.ite .eq (.block (setS sG 1)) (seqs [invOf um aCm1 aE, eqS sG 1 aOne aTmp])))
     (.block (setS sG 0)),
   .block (Key.isOne sG)]
 
@@ -477,17 +478,21 @@ def mrPart (name : String) (round : Prog isa) (op : Nat → Nat → Nat → Prog
   seqs (expSetup ++ [montA op dbl, montB op, millerRabin name round op, mrResult])
 
 /-- Once `rand` has the candidate's octets. -/
-def main (name : String) (round : Prog isa) (op : Nat → Nat → Nat → Prog isa) (dbl : Prog isa) : Prog isa :=
+def main (name : String) (round : Prog isa) (op : Nat → Nat → Nat → Prog isa) (dbl : Prog isa) (um : Bool) :
+    Prog isa :=
   seqs (loadC ++ closeCheck ++ [.ite .eq (finUsed 2) (seqs (trial ++
-    [.ite .eq (seqs (gcdCheck ++ [.ite .eq (mrPart name round op dbl) (finUsed 3)])) (finUsed 3)]))])
+    [.ite .eq (seqs (gcdCheck um ++ [.ite .eq (mrPart name round op dbl) (finUsed 3)])) (finUsed 3)]))])
 
-def body (name : String) (round : Prog isa) (op : Nat → Nat → Nat → Prog isa) (dbl : Prog isa) : Prog isa :=
-  seqs [.block entry, .block lenCheck, .ite .eq finNone (main name round op dbl)]
+def body (name : String) (round : Prog isa) (op : Nat → Nat → Nat → Prog isa) (dbl : Prog isa) (um : Bool) :
+    Prog isa :=
+  seqs [.block entry, .block lenCheck, .ite .eq finNone (main name round op dbl um)]
 
 /-- `vg_rsa_keygen_candidate`, calling the round `round` named `name`, and
-multiplying modulo the candidate by `op` and doubling by `dbl`. -/
-def code (name : String) (round : Prog isa) (op : Nat → Nat → Nat → Prog isa) (dbl : Prog isa) : Prog isa :=
+multiplying modulo the candidate by `op` and doubling by `dbl`, and calling `inverse`'s `umaal`
+variant where `um` (`Proof/Variants/RsaInverse/Arm.lean`). -/
+def code (name : String) (round : Prog isa) (op : Nat → Nat → Nat → Prog isa) (dbl : Prog isa) (um : Bool) :
+    Prog isa :=
   .frame (.push [.r0, .r1, .r2, .r3, .r4, .r5, .r6, .r7, .r8, .r9, .r10, .r11, .r12, .lr])
-    (.seq (body name round op dbl) (.block PcFn.restore)) (.pop .r12 56)
+    (.seq (body name round op dbl um) (.block PcFn.restore)) (.pop .r12 56)
 
 end VG.Impl.RsaKeyGen.Arm.Candidate

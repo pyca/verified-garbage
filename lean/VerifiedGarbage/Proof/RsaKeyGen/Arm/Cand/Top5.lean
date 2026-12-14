@@ -32,22 +32,22 @@ section
 variable {s : State}
 
 /-- The body's run from its start, in its two parts. -/
-private theorem body_parts [VG.Proof.Rsa.Arm.Keys.InvLaw] (v : RoundImpl) (M : CallOp) (D : CallDbl) (h : CIn s) :
+private theorem body_parts [VG.Proof.Rsa.Arm.Keys.InvLaw] (v : RoundImpl) (M : CallOp) (D : CallDbl) (um : Bool) (h : CIn s) :
     ∃ tr1 tr2 t w, Exec isa (.block entry) (sx s) tr1 t ∧
-      Exec isa (seqs [.block lenCheck, .ite .eq finNone (main v.name v.code M.op D.dbl)]) t tr2 w ∧
+      Exec isa (seqs [.block lenCheck, .ite .eq finNone (main v.name v.code M.op D.dbl um)]) t tr2 w ∧
       In (mkP s) t ∧ Bk (mkP s) t t ∧ Bk (mkP s) t w ∧ TableInput (mkP s) (s.syms trialSym) t := by
   obtain ⟨tr1, t, e1, pre, -, rt, -, mt⟩ := entry_ok h
   have ts : t.syms trialSym = s.syms trialSym := congrFun (VG.Arm.Exec.syms e1) _
   have tab := table_input h pre rt mt
   have bk : Bk (mkP s) t t := ⟨pre, rfl, rfl, rfl, Frame.refl _ _⟩
-  obtain ⟨tr2, w, e2, rf⟩ := (candBody_vp v M D
+  obtain ⟨tr2, w, e2, rf⟩ := (candBody_vp v M D um
       (E := fun u => In (mkP s) u ∧ TableInput (mkP s) (s.syms trialSym) u)
       (fun _ e => e.1) (fun _ e => e.2)).wp t t ⟨⟨⟨pre, tab⟩, bk⟩, ts⟩
   exact ⟨tr1, tr2, t, w, e1, e2, pre, bk, rf.2.1, tab⟩
 
 /-- Two calls with the same public parameters. -/
-theorem cand_ct [VG.Proof.Rsa.Arm.Keys.InvLaw] (v : RoundImpl) (M : CallOp) (D : CallDbl) :
-    RelCT isa (fun s t => CIn s ∧ CIn t ∧ s.sp = t.sp ∧ mkP s = mkP t ∧ s.syms trialSym = t.syms trialSym) (code v.name v.code M.op D.dbl) (fun _ _ => True) := by
+theorem cand_ct [VG.Proof.Rsa.Arm.Keys.InvLaw] (v : RoundImpl) (M : CallOp) (D : CallDbl) (um : Bool) :
+    RelCT isa (fun s t => CIn s ∧ CIn t ∧ s.sp = t.sp ∧ mkP s = mkP t ∧ s.syms trialSym = t.syms trialSym) (code v.name v.code M.op D.dbl um) (fun _ _ => True) := by
   unfold Impl.RsaKeyGen.Arm.Candidate.code
   apply RelCT.frame (fun _ _ h => h.2.2.1)
   intro s t tr1 tr2 u w hp e1 e2
@@ -65,12 +65,12 @@ theorem cand_ct [VG.Proof.Rsa.Arm.Keys.InvLaw] (v : RoundImpl) (M : CallOp) (D :
   | seq body1 rest1 =>
     cases e2 with
     | seq body2 rest2 =>
-      obtain ⟨trW1, w1, t1, run1, -, -, -, -, -⟩ := body_wide v M D hs
-      obtain ⟨trW2, w2, t2, run2, -, -, -, -, -⟩ := body_wide v M D ht
+      obtain ⟨trW1, w1, t1, run1, -, -, -, -, -⟩ := body_wide v M D um hs
+      obtain ⟨trW2, w2, t2, run2, -, -, -, -, -⟩ := body_wide v M D um ht
       obtain ⟨rfl, rfl⟩ := Exec.det body1 run1
       obtain ⟨rfl, rfl⟩ := Exec.det body2 run2
-      obtain ⟨a1, b1, x1, y1, ea1, eb1, pre1, bx1, by1, tbl1⟩ := body_parts v M D hs
-      obtain ⟨a2, b2, x2, y2, ea2, eb2, pre2, bx2, by2, tbl2⟩ := body_parts v M D ht
+      obtain ⟨a1, b1, x1, y1, ea1, eb1, pre1, bx1, by1, tbl1⟩ := body_parts v M D um hs
+      obtain ⟨a2, b2, x2, y2, ea2, eb2, pre2, bx2, by2, tbl2⟩ := body_parts v M D um ht
       have cov1 := hs.xCovers pre1
       have cov2 := ht.xCovers pre2
       have run1' := Exec.widen (rd := s0.rd) (wr := (pcPushed s0).wr) (Exec.seq ea1 eb1)
@@ -86,7 +86,7 @@ theorem cand_ct [VG.Proof.Rsa.Arm.Keys.InvLaw] (v : RoundImpl) (M : CallOp) (D :
       rw [← hP, ← sym] at tbl2
       have tx1 : x1.syms trialSym = s0.syms trialSym := congrFun (VG.Arm.Exec.syms ea1) _
       have tx2 : x2.syms trialSym = s0.syms trialSym := (congrFun (VG.Arm.Exec.syms ea2) _).trans sym.symm
-      have trB := ((candBody_vp v M D
+      have trB := ((candBody_vp v M D um
           (E := fun u => In (mkP s0) u ∧ TableInput (mkP s0) (s0.syms trialSym) u)
           (fun _ e => e.1) (fun _ e => e.2)).ct _ _ _ _ _ _
         ⟨_, _, ⟨⟨⟨pre1, tbl1⟩, bx1⟩, tx1⟩, ⟨⟨⟨pre2, tbl2⟩, bx2⟩, tx2⟩⟩ eb1 eb2).1

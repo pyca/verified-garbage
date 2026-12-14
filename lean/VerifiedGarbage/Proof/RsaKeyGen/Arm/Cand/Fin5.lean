@@ -52,10 +52,10 @@ theorem outR_rej {σ : State} (h : res P σ = some (.rejected, (rB P σ).drop P.
     outR P σ = List.replicate P.L 0 := by unfold outR; rw [h]
 
 /-- After the candidate's octets: the branches. -/
-theorem main_vp [VG.Proof.Rsa.Arm.Keys.InvLaw] (v : RoundImpl) (M : CallOp) (D : CallDbl) {E : State → Prop} (hE : ∀ σ, E σ → In P σ ∧ P.L ≤ P.rl)
+theorem main_vp [VG.Proof.Rsa.Arm.Keys.InvLaw] (v : RoundImpl) (M : CallOp) (D : CallDbl) (um : Bool) {E : State → Prop} (hE : ∀ σ, E σ → In P σ ∧ P.L ≤ P.rl)
     {base : BitVec 32} (tab : ∀ σ, E σ → TrialTable.Ready base σ.rd σ.mem ∧
       ∀ r ∈ P.chg, (⟨State.addr base, 2048⟩ : Region).Disjoint r) :
-    VP (fun σ s => (E σ ∧ Bk P σ s) ∧ s.syms trialSym = base) (main v.name v.code M.op D.dbl) (RF P E (stR P) (outR P) (usedR P)) := by
+    VP (fun σ s => (E σ ∧ Bk P σ s) ∧ s.syms trialSym = base) (main v.name v.code M.op D.dbl um) (RF P E (stR P) (outR P) (usedR P)) := by
   unfold main
   rw [List.append_assoc]
   refine VP.seqs_app (List.cons_ne_nil _ _) (List.cons_ne_nil _ _) (loadC_vp hE).keepTrialSym
@@ -132,11 +132,11 @@ theorem main_vp [VG.Proof.Rsa.Arm.Keys.InvLaw] (v : RoundImpl) (M : CallOp) (D :
     simp (config := {decide := true}) only [V2, V1, V0, upd, ↓reduceIte]
 
 /-- The body after the entry. -/
-theorem candBody_vp [VG.Proof.Rsa.Arm.Keys.InvLaw] (v : RoundImpl) (M : CallOp) (D : CallDbl)
+theorem candBody_vp [VG.Proof.Rsa.Arm.Keys.InvLaw] (v : RoundImpl) (M : CallOp) (D : CallDbl) (um : Bool)
     {E : State → Prop} (hE : ∀ σ, E σ → In P σ)
     {base : BitVec 32} (tab : ∀ σ, E σ → TrialTable.Ready base σ.rd σ.mem ∧
       ∀ r ∈ P.chg, (⟨State.addr base, 2048⟩ : Region).Disjoint r) :
-    VP (fun σ s => (E σ ∧ Bk P σ s) ∧ s.syms trialSym = base) (seqs [.block lenCheck, .ite .eq finNone (main v.name v.code M.op D.dbl)])
+    VP (fun σ s => (E σ ∧ Bk P σ s) ∧ s.syms trialSym = base) (seqs [.block lenCheck, .ite .eq finNone (main v.name v.code M.op D.dbl um)])
       (RF P E (stR P) (outR P) (usedR P)) := by
   simp only [seqs]
   refine VP.seq lenCheck_vp.keepTrialSym (VP.ite (fun σ₁ σ₂ s₁ s₂ h₁ h₂ => by rw [isa_eq, isa_eq, h₁.1.2, h₂.1.2]) ?_ ?_)
@@ -148,7 +148,7 @@ theorem candBody_vp [VG.Proof.Rsa.Arm.Keys.InvLaw] (v : RoundImpl) (M : CallOp) 
       by rw [u]; unfold usedR; rw [hr]⟩
   · refine VP.ofImp (p := ¬ P.rl < P.L) (fun σ s h => by
       have t := h.2; rw [isa_eq, h.1.1.2] at t; simpa using t) fun hl => ?_
-    exact (main_vp v M D (E := E) (fun σ e => ⟨hE σ e, by omega_using [hl]⟩) tab).mono (fun σ s h => ⟨h.1.1.1, h.1.2⟩) fun _ _ h => h
+    exact (main_vp v M D um (E := E) (fun σ e => ⟨hE σ e, by omega_using [hl]⟩) tab).mono (fun σ s h => ⟨h.1.1.1, h.1.2⟩) fun _ _ h => h
 
 end
 
