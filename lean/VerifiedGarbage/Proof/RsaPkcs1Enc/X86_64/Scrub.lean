@@ -431,8 +431,8 @@ def decStub (so : Nat) : Prog isa :=
     (Impl.Rsa.X86_64.PrivChecked.codeP "crt" (.block []) "pub" (.block []))
 
 /-- The stack the implementations decryption calls need: the CRT
-operation's 8 bytes, the others none. -/
-def decStack : String → Nat := fun s => if s = "crt" then 16 else if s = "pub" then 8 else 0
+operation's 24 bytes, the public one's 16, the others none. -/
+def decStack : String → Nat := fun s => if s = "crt" then 24 else if s = "pub" then 16 else 0
 
 theorem init_side : calleeSide Impl.Sha256.X86_64.Stream.init VecLevel.sse.level 0 = true := by lit_decide
 
@@ -442,7 +442,7 @@ def decLevel (h : Proof.Sha256.X86_64.Compress) (c : CrtImpl) : VecLevel :=
 
 theorem dec_fill (h : Proof.Sha256.X86_64.Compress) (c : CrtImpl) {k so : Nat} (hso : h.callee.so = so)
     (hh : calleeSide h.callee.code k 0 = true) (hi : calleeSide Impl.Sha256.X86_64.Stream.init k 0 = true)
-    (hc : calleeSide c.codeP k 16 = true) (hp : calleeSide c.pubOp.code k 8 = true) :
+    (hc : calleeSide c.codeP k 24 = true) (hp : calleeSide c.pubOp.code k 16 = true) :
     Fill k decStack (decStub so)
       (Impl.RsaPkcs1Enc.X86_64.Decrypt.codeP (Dec.HH h) (Dec.privNameP c) (Dec.privCodeP c)) := by
   unfold decStub Dec.privCodeP Dec.HH
@@ -463,17 +463,17 @@ theorem dec_stub112 : stubSide (decStub 112) VecLevel.sse.level decStack 3480 []
 theorem dec_stub560 : stubSide (decStub 560) VecLevel.sse.level decStack 3480 [] = true := by lit_decide
 
 /-- The stack the public operation needs. -/
-def pubStack : String → Nat := fun _ => 8
+def pubStack : String → Nat := fun _ => 16
 
 theorem rnd_stub :
     stubSide (Impl.RsaPkcs1Enc.X86_64.Random.code "enc" (Impl.RsaPkcs1Enc.X86_64.Precomputed.code "pub" (.block [])))
-      VecLevel.sse.level pubStack 2296 [] = true := by lit_decide
+      VecLevel.sse.level pubStack 2304 [] = true := by lit_decide
 
 /-- `vg_rsa_pkcs1_encrypt_random` as emitted over `v` meets
 `encryptRandomAskedContract` in constant time and returns without secret residue. -/
 theorem rnd_asked (v : PublicImpl) :
     VerifiedScrubbed target (Impl.RsaPkcs1Enc.X86_64.Fn.encryptRandom v.level (Rnd.encName v) (Rnd.encCode v))
-      (Proof.RsaPkcs1Enc.encryptRandomAskedContract X86_64.abi 2296) 32 :=
+      (Proof.RsaPkcs1Enc.encryptRandomAskedContract X86_64.abi 2304) 32 :=
   verifiedScrubbedAllFill (api := Proof.RsaPkcs1Enc.encryptRandomAskedApi)
     { code := Impl.RsaPkcs1Enc.X86_64.Random.code (Rnd.encName v) (Rnd.encCode v)
       verified := Rnd.code_verified v
@@ -484,13 +484,13 @@ theorem rnd_asked (v : PublicImpl) :
 theorem rnd_scrubbed (v : PublicImpl) :
     VerifiedScrubbed target
       (Impl.RsaPkcs1Enc.X86_64.Fn.encryptRandom v.level (Rnd.encName v) (Rnd.encCode v))
-      (Spec.RsaPkcs1Enc.encryptRandomContract X86_64.abi 2296) 32 :=
+      (Spec.RsaPkcs1Enc.encryptRandomContract X86_64.abi 2304) 32 :=
   encryptRandom_imp (rnd_asked v) id
 
 theorem rnd_public (v : PublicImpl) :
     Spec.RsaPkcs1Enc.encryptRandomOut.Of X86_64.abi
       (Impl.RsaPkcs1Enc.X86_64.Fn.encryptRandom v.level (Rnd.encName v) (Rnd.encCode v))
-      (Spec.RsaPkcs1Enc.encryptRandomContract X86_64.abi 2296) :=
+      (Spec.RsaPkcs1Enc.encryptRandomContract X86_64.abi 2304) :=
   Proof.RsaPkcs1Enc.encryptRandom_public (rnd_asked v)
 
 theorem rnd_spSafe (v : PublicImpl) :
