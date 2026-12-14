@@ -840,7 +840,8 @@ theorem deriveKey_spec {m : Mem} {L : Lay} {key x : Addr} (hv : Spec.Dsa.lengths
 
 /-- `vg_dsa_derive_key`'s run, with any check `X` of the domain that runs
 `rest` from what `checkParams` leaves exactly when the domain passes
-`ParamsOk`, and `fail` otherwise, as `checkParams` does (`checkParams_ok`);
+`ParamsOk`, and `fail` otherwise, as `checkParams` does (`checkParams_ok`,
+`checkParamsC_like`);
 `X` may assume what the caller knows of the domain at entry. -/
 theorem deriveWith_ok {X : Prog isa → Prog isa → Prog isa} (s : State) (h : dContract.pre s)
     (hX : ∀ {u : State} {Q : State → Prop} {rest fail : Prog isa},
@@ -962,7 +963,7 @@ theorem deriveWith_ok {X : Prog isa → Prog isa → Prog isa} (s : State) (h : 
 
 theorem deriveKey_correct (s : State) (h : dContract.pre s) :
     ∃ tr t, Exec isa Derive.derive s tr t ∧ abiPreserved s t ∧ dContract.post s t :=
-  deriveWith_ok (X := checkParams) s h fun _ hs hr hw hl hk hrest hfail =>
-    checkParams_ok (dlayOf_ok h) hs hr hw hl (by decide) hk hrest hfail
+  deriveWith_ok (X := checkParamsC) s h fun _ hs hr hw hl hk hrest hfail =>
+    checkParamsC_like (dlayOf_ok h) hs hr hw hl (by decide) hk hrest hfail
 
 end VG.Proof.Dsa.RISCV64

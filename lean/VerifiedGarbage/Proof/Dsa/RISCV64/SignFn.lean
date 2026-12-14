@@ -1626,17 +1626,19 @@ checks. -/
 abbrev SignKeyOk (m : Mem) (L : Lay) (key : Addr) : Prop :=
   ParamsOk m L key ∧ (1 < yOf m L key ∧ yOf m L key < pOf m L key)
 
-/-- `Sign.checkSignKey rest fail` runs `rest` exactly when the domain passes
+/-- `X (…) fail`, for `X` that checks the domain as `checkParams` does,
+runs `rest` exactly when the domain passes
 the specification's checks and `1 < y < p` (`SignKeyOk`), leaving what
 `checkKey` leaves (`Checked`); else `fail`. -/
-theorem checkSignKey_ok {s : State} {L : Lay} {key sig : Addr} {d : Nat} {Q : State → Prop}
+theorem checkSignKeyWith_ok {X : Prog isa → Prog isa → Prog isa} (hX : CheckLike X)
+    {s : State} {L : Lay} {key sig : Addr} {d : Nat} {Q : State → Prop}
     {rest fail : Prog isa} (hL : L.Ok) (hs : ScrL s L) (hr : Regs s L key sig) (hsw : word s.mem L.S hSig = sig)
     (hlen : word s.mem L.S hLens = pack L.pl L.ql 0 d) (hd : d < 2 ^ 16) (hk : Src s L key (3 * L.pl + L.ql))
     (hrest : ∀ t, SignKeyOk s.mem L key → Checked s t L key sig d → Kept L s.mem t.mem → Keep ckRegs s t →
       WP isa rest t Q)
     (hfail : ∀ t, ¬ SignKeyOk s.mem L key → Kept L s.mem t.mem → Regs t L key sig → ScrL t L →
       Keep ckRegs s t → WP isa fail t Q) :
-    WP isa (Sign.checkSignKey rest fail) s Q := by
+    WP isa (X (andThen (.seq (.block ptrY) (.seq (loadArr 4) elemRange)) rest fail) fail) s Q := by
   have hZ := hL.z256
   have hw := hL.wp_ge
   have hw8 := hL.wp_eq
@@ -1646,8 +1648,7 @@ theorem checkSignKey_ok {s : State} {L : Lay} {key sig : Addr} {d : Nat} {Q : St
   obtain e : ∀ j, slot L.wp j = 256 + j * (8 * (L.wp + 2)) := fun _ => rfl
   obtain e0 := e 0; have e4 := e 4; have e28 := e 28
   have hq28 : L.qOff = slot L.wp 28 := rfl
-  unfold Sign.checkSignKey
-  refine checkParams_ok hL hs hr hsw hlen hd (hk.take (by omega_using [])) (fun t hP hc hb kc => ?_)
+  refine hX hL hs hr hsw hlen hd (hk.take (by omega_using [])) (fun t hP hc hb kc => ?_)
     (fun t hn hb hrt hst kc => hfail t (fun hK => hn hK.1) hb hrt hst (keepPre (keepPre kc)))
   have hpo : pOf s.mem L key % 2 = 1 := hP.1.2.2
   obtain hp2 : 2 ≤ pOf s.mem L key := (VG.Proof.Dsa.supported_bounds hP.1.1).1
@@ -1685,6 +1686,30 @@ theorem checkSignKey_ok {s : State} {L : Lay} {key sig : Addr} {d : Nat} {Q : St
       rw [r0.mpr hK.2] at hb₈
       exact absurd hb₈ (by decide)) K₈ C₈.regs C₈.scr k₀₈)
   exact hrest t₈ ⟨hP, r0.mp (beq_iff_eq.mp hb₈)⟩ C₈ K₈ k₀₈
+
+/-- `Sign.checkSignKey rest fail` runs `rest` exactly when the domain passes
+the specification's checks and `1 < y < p` (`SignKeyOk`), leaving what
+`checkKey` leaves (`Checked`); else `fail`. -/
+theorem checkSignKey_ok {s : State} {L : Lay} {key sig : Addr} {d : Nat} {Q : State → Prop}
+    {rest fail : Prog isa} (hL : L.Ok) (hs : ScrL s L) (hr : Regs s L key sig) (hsw : word s.mem L.S hSig = sig)
+    (hlen : word s.mem L.S hLens = pack L.pl L.ql 0 d) (hd : d < 2 ^ 16) (hk : Src s L key (3 * L.pl + L.ql))
+    (hrest : ∀ t, SignKeyOk s.mem L key → Checked s t L key sig d → Kept L s.mem t.mem → Keep ckRegs s t →
+      WP isa rest t Q)
+    (hfail : ∀ t, ¬ SignKeyOk s.mem L key → Kept L s.mem t.mem → Regs t L key sig → ScrL t L →
+      Keep ckRegs s t → WP isa fail t Q) :
+    WP isa (Sign.checkSignKey rest fail) s Q :=
+  checkSignKeyWith_ok checkParams_like hL hs hr hsw hlen hd hk hrest hfail
+
+/-- `checkSignKey_ok` through the call of `vg_dsa_check_domain`. -/
+theorem checkSignKeyC_ok {s : State} {L : Lay} {key sig : Addr} {d : Nat} {Q : State → Prop}
+    {rest fail : Prog isa} (hL : L.Ok) (hs : ScrL s L) (hr : Regs s L key sig) (hsw : word s.mem L.S hSig = sig)
+    (hlen : word s.mem L.S hLens = pack L.pl L.ql 0 d) (hd : d < 2 ^ 16) (hk : Src s L key (3 * L.pl + L.ql))
+    (hrest : ∀ t, SignKeyOk s.mem L key → Checked s t L key sig d → Kept L s.mem t.mem → Keep ckRegs s t →
+      WP isa rest t Q)
+    (hfail : ∀ t, ¬ SignKeyOk s.mem L key → Kept L s.mem t.mem → Regs t L key sig → ScrL t L →
+      Keep ckRegs s t → WP isa fail t Q) :
+    WP isa (Sign.checkSignKeyC rest fail) s Q :=
+  checkSignKeyWith_ok checkParamsC_like hL hs hr hsw hlen hd hk hrest hfail
 
 /-- The registers `Sign.zeroOut` writes. -/
 def szeroRegs : List Reg := [.t4, .t5, .s0] ++ zeroLoopRegs ++ [.a0]

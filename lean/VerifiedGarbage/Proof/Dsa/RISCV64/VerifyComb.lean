@@ -29,8 +29,15 @@ p, `-p⁻¹ mod 2⁶⁴` and `R² mod p` in its array 0, `t1` and array 24, q in
 Q space's array 0, and q's significant octets in the header's lengths
 (`Checked`); else `fail`. `checkKey_ok`: `checkKey rest fail`, which checks y
 after it, the same for the key's public part (`KeyOk`). Memory changes only
-in the header's lengths and past `scratch`'s header (`Kept`), which keeps
+in the header's lengths and past `scratch`'s header (`KeptH`), which keeps
 the saved registers.
+
+`checkDomain_ok`: the call of `vg_dsa_check_domain` (`domainBody`, which
+runs `checkParams` and keeps its return address in the header's word `hRet`)
+leaves what `checkParams` leaves for `rest`, with 0 in `a0` exactly when the
+domain passes (`DomOk`); memory changes in `hRet` too (`Kept`).
+`checkParamsC_like`, `checkKeyC_ok`: the checks through the call, as
+`checkParams_ok` and `checkKey_ok` state them (`CheckLike`).
 -/
 
 @[expose] public section
@@ -57,10 +64,10 @@ def KeyOk (m : Mem) (L : Lay) (key : Addr) : Prop :=
   VG.Proof.Dsa.shapeValid (pOf m L key) (qOf m L key) ∧
     VG.Proof.Dsa.publicChecks (pOf m L key) (qOf m L key) (gOf m L key) (yOf m L key)
 
-/-- Memory changed only in `scratch`'s header word `hLens` and past its
-header. -/
+/-- Memory changed only in `scratch`'s header words `hLens` and `hRet` (the
+last, from byte 248 on) and past its header. -/
 def Kept (L : Lay) (m m' : Mem) : Prop :=
-  ∀ x, (ofs L.S x < hLens ∨ (hLens + 8 ≤ ofs L.S x ∧ ofs L.S x < 256) ∨ L.Z ≤ ofs L.S x) → m' x = m x
+  ∀ x, (ofs L.S x < hLens ∨ (hLens + 8 ≤ ofs L.S x ∧ ofs L.S x < 248) ∨ L.Z ≤ ofs L.S x) → m' x = m x
 
 theorem Kept.trans {L : Lay} {m₁ m₂ m₃ : Mem} (h₁ : Kept L m₁ m₂) (h₂ : Kept L m₂ m₃) : Kept L m₁ m₃ :=
   fun x hx => (h₂ x hx).trans (h₁ x hx)
@@ -71,6 +78,33 @@ theorem Kept.ofHdr {L : Lay} (hL : L.Ok) {m m' : Mem} (h : Outside L.S hLens 8 m
 theorem Kept.ofBody {L : Lay} (hL : L.Ok) {m m' : Mem} (h : Body L m m') : Kept L m m' :=
   fun x hx => h x (by have := hL.z256; simp only [hLens] at hx; omega_using [hx])
 
+/-- The store of `vg_dsa_check_domain`'s return address. -/
+theorem Kept.ofRet {L : Lay} (hL : L.Ok) {m m' : Mem} (h : Outside L.S hRet 8 m m') : Kept L m m' :=
+  fun x hx => h x (by have := hL.z256; simp only [hLens, hRet] at hx ⊢; omega_using [hx, this])
+
+/-- `Kept`, with `hRet` kept too: what `checkParams` changes. -/
+def KeptH (L : Lay) (m m' : Mem) : Prop :=
+  ∀ x, (ofs L.S x < hLens ∨ (hLens + 8 ≤ ofs L.S x ∧ ofs L.S x < 256) ∨ L.Z ≤ ofs L.S x) → m' x = m x
+
+theorem KeptH.trans {L : Lay} {m₁ m₂ m₃ : Mem} (h₁ : KeptH L m₁ m₂) (h₂ : KeptH L m₂ m₃) :
+    KeptH L m₁ m₃ :=
+  fun x hx => (h₂ x hx).trans (h₁ x hx)
+
+theorem KeptH.ofHdr {L : Lay} (hL : L.Ok) {m m' : Mem} (h : Outside L.S hLens 8 m m') : KeptH L m m' :=
+  fun x hx => h x (by have := hL.z256; simp only [hLens] at hx ⊢; omega_using [hx, this])
+
+theorem KeptH.ofBody {L : Lay} (hL : L.Ok) {m m' : Mem} (h : Body L m m') : KeptH L m m' :=
+  fun x hx => h x (by have := hL.z256; simp only [hLens] at hx; omega_using [hx])
+
+theorem KeptH.kept {L : Lay} {m m' : Mem} (h : KeptH L m m') : Kept L m m' :=
+  fun x hx => h x (by omega_using [hx])
+
+/-- The header's word `hRet`, kept. -/
+theorem KeptH.ret {L : Lay} {m m' : Mem} (h : KeptH L m m') : word m' L.S hRet = word m L.S hRet :=
+  (Mem.readW_congr fun i hi =>
+    (h _ (by
+      rw [ofs_off L.S (by simp only [hRet]; omega_using [hi])]; simp only [hLens, hRet]; omega_using [hi])).symm).symm
+
 /-- Memory outside `scratch`, kept. -/
 theorem Kept.out {L : Lay} {m m' : Mem} (h : Kept L m m') : Outside L.S 0 L.Z m m' :=
   fun x hx => h x (Or.inr (Or.inr (by omega_using [hx])))
@@ -78,7 +112,7 @@ theorem Kept.out {L : Lay} {m m' : Mem} (h : Kept L m m') : Outside L.S 0 L.Z m 
 /-- A word of the header but `hLens`, kept: the mask, the digest's address
 and the saved registers. -/
 theorem Kept.word {L : Lay} {m m' : Mem} (h : Kept L m m') {d : Nat}
-    (hd : d + 8 ≤ hLens ∨ (hLens + 8 ≤ d ∧ d + 8 ≤ 256)) : word m' L.S d = word m L.S d :=
+    (hd : d + 8 ≤ hLens ∨ (hLens + 8 ≤ d ∧ d + 8 ≤ 248)) : word m' L.S d = word m L.S d :=
   (Mem.readW_congr fun i hi =>
     (h _ (by rw [ofs_off L.S (by simp only [hLens] at hd; omega_using [hd, hi])]; simp only [hLens] at hd ⊢; omega_using [hd, hi])).symm).symm
 
@@ -197,12 +231,12 @@ theorem keyOk_iff {m : Mem} {L : Lay} {key : Addr} :
   · rintro ⟨⟨sh, g, d, gq⟩, y, yq⟩
     exact ⟨sh, ⟨g, y⟩, d, gq, yq⟩
 
-theorem checkParams_ok {s : State} {L : Lay} {key sig : Addr} {d : Nat} {Q : State → Prop}
+theorem checkParamsH_ok {s : State} {L : Lay} {key sig : Addr} {d : Nat} {Q : State → Prop}
     {rest fail : Prog isa} (hL : L.Ok) (hs : ScrL s L) (hr : Regs s L key sig) (hsw : word s.mem L.S hSig = sig)
     (hlen : word s.mem L.S hLens = pack L.pl L.ql 0 d) (hd : d < 2 ^ 16) (hk : Src s L key (2 * L.pl + L.ql))
-    (hrest : ∀ t, ParamsOk s.mem L key → Checked s t L key sig d → Kept L s.mem t.mem → Keep cpRegs s t →
+    (hrest : ∀ t, ParamsOk s.mem L key → Checked s t L key sig d → KeptH L s.mem t.mem → Keep cpRegs s t →
       WP isa rest t Q)
-    (hfail : ∀ t, ¬ ParamsOk s.mem L key → Kept L s.mem t.mem → Regs t L key sig → ScrL t L →
+    (hfail : ∀ t, ¬ ParamsOk s.mem L key → KeptH L s.mem t.mem → Regs t L key sig → ScrL t L →
       Keep cpRegs s t → WP isa fail t Q) :
     WP isa (checkParams rest fail) s Q := by
   have hw := hL.wp_ge
@@ -210,19 +244,19 @@ theorem checkParams_ok {s : State} {L : Lay} {key sig : Addr} {d : Nat} {Q : Sta
   generalize hP : pOf s.mem L key = p
   generalize hQ' : qOf s.mem L key = q
   generalize hG : gOf s.mem L key = g
-  obtain vals : ∀ {m : Mem}, Kept L s.mem m → pOf m L key = p ∧ qOf m L key = q ∧ gOf m L key = g := fun hm => by
-    obtain ⟨a, b, c⟩ := params_kept hk hm
+  obtain vals : ∀ {m : Mem}, KeptH L s.mem m → pOf m L key = p ∧ qOf m L key = q ∧ gOf m L key = g := fun hm => by
+    obtain ⟨a, b, c⟩ := params_kept hk hm.kept
     exact ⟨a.trans hP, b.trans hQ', c.trans hG⟩
   obtain hPar : ParamsOk s.mem L key ↔ VG.Proof.Dsa.shapeValid p q ∧
       (1 < g ∧ g < p) ∧ (p - 1) % q = 0 ∧ g ^ q % p = 1 := by
     rw [ParamsOk, hP, hQ', hG]
   unfold checkParams
   refine sizes_ok hL hs hr hlen hk hd (fun t₁ hSz o₁ w₁ k₁ hr₁ => ?_) (fun t₁ hn o₁ k₁ hr₁ =>
-    hfail t₁ (fun hK => hn hK.1.1) (Kept.ofHdr hL o₁) hr₁ (hs.congr k₁.2.2) (keepPre (keepPre (keepPre (keepPre (keepPre k₁))))))
+    hfail t₁ (fun hK => hn hK.1.1) (KeptH.ofHdr hL o₁) hr₁ (hs.congr k₁.2.2) (keepPre (keepPre (keepPre (keepPre (keepPre k₁))))))
   simp only [SizesOk] at hSz
   rw [hP, hQ'] at hSz
   rw [hQ'] at w₁
-  obtain K₁ : Kept L s.mem t₁.mem := Kept.ofHdr hL o₁
+  obtain K₁ : KeptH L s.mem t₁.mem := KeptH.ofHdr hL o₁
   obtain hs₁ : ScrL t₁ L := hs.congr k₁.2.2
   obtain hk₁ := hk.keep k₁.2.1 k₁.2.2
   refine odds_ok hL hs₁ hr₁ hk₁ (fun t₂ hpo hqo m₂ k₂ => ?_)
@@ -234,7 +268,7 @@ theorem checkParams_ok {s : State} {L : Lay} {key sig : Addr} {d : Nat} {Q : Sta
   rw [ep₁] at hpo
   rw [eq₁] at hqo
   obtain B := VG.Proof.Dsa.supported_bounds hSz
-  obtain K₂ : Kept L s.mem t₂.mem := by rw [m₂]; exact K₁
+  obtain K₂ : KeptH L s.mem t₂.mem := by rw [m₂]; exact K₁
   obtain k₁₂ := k₁.trans k₂
   obtain hs₂ : ScrL t₂ L := hs.congr k₁₂.2.2
   obtain hr₂ := hr₁.keepM k₂ m₂
@@ -246,7 +280,7 @@ theorem checkParams_ok {s : State} {L : Lay} {key sig : Addr} {d : Nat} {Q : Sta
   rw [(vals K₂).1, (vals K₂).2.1] at r0₃
   rw [(vals K₂).2.1] at q0₃
   obtain B₃ : Body L t₂.mem t₃.mem := qb₃.body hL
-  obtain K₃ := K₂.trans (Kept.ofBody hL B₃)
+  obtain K₃ := K₂.trans (KeptH.ofBody hL B₃)
   obtain k₁₃ := k₁₂.trans k₃
   obtain hs₃ : ScrL t₃ L := hs.congr k₁₃.2.2
   obtain hr₃ := hr₂.keep k₃ B₃
@@ -258,12 +292,12 @@ theorem checkParams_ok {s : State} {L : Lay} {key sig : Addr} {d : Nat} {Q : Sta
       exact absurd hb₃ (by decide)) K₃ hr₃ hs₃ (keepPre (keepPre (keepPre k₁₃))))
   obtain pm : p % q = 1 := r0₃.mp (beq_iff_eq.mp hb₃)
   -- The P space.
-  refine WP.seq (WP.mono (setupP_ok hL hs₃ hr₃ ((kept_sig K₃).trans hsw) (hk.keep k₁₃.2.1 k₁₃.2.2)
+  refine WP.seq (WP.mono (setupP_ok hL hs₃ hr₃ ((kept_sig K₃.kept).trans hsw) (hk.keep k₁₃.2.1 k₁₃.2.2)
       (by rw [(vals K₃).1]; omega_using [B]) (by rw [(vals K₃).1]; exact hpo))
     fun t₄ ⟨⟨ip₄, p0₄, ptop₄, inv₄, _, p24₄, pb₄⟩, k₄⟩ => ?_)
   rw [(vals K₃).1] at p0₄ p24₄
   obtain B₄ : Body L t₃.mem t₄.mem := pb₄.body hL
-  obtain K₄ := K₃.trans (Kept.ofBody hL B₄)
+  obtain K₄ := K₃.trans (KeptH.ofBody hL B₄)
   obtain k₁₄ := k₁₃.trans k₄
   obtain hs₄ : ScrL t₄ L := hs.congr k₁₄.2.2
   obtain hr₄ := hr₃.keep k₄ B₄
@@ -274,18 +308,18 @@ theorem checkParams_ok {s : State} {L : Lay} {key sig : Addr} {d : Nat} {Q : Sta
     (by rw [B₄.word (by decide), hQ']; exact w₃)⟩
   -- g.
   refine WP.seq (WP.seq (WP.mono (ptrG_ok hs₄ hL hr₄) fun t₅ ⟨⟨a7, a8, m₅⟩, k₅⟩ => ?_))
-  obtain K₅ : Kept L s.mem t₅.mem := by rw [m₅]; exact K₄
+  obtain K₅ : KeptH L s.mem t₅.mem := by rw [m₅]; exact K₄
   obtain hk₅ := hk₄.keep k₅.2.1 k₅.2.2
   obtain C₅ : Checked s t₅ L key sig d := C₄.elem hL k₅ (by decide) (k₅.gpr (by decide)) (ip₄.keep k₅)
     (by rw [m₅]; exact Outside.refl _ _ _ _)
-  refine WP.mono (checkElem_ok hL C₅.scr C₅.regs ((kept_sig K₅).trans hsw) C₅.inp hk₅
+  refine WP.mono (checkElem_ok hL C₅.scr C₅.regs ((kept_sig K₅.kept).trans hsw) C₅.inp hk₅
       (hk₅.sub (o := L.pl + L.ql) (k := L.pl) (by omega_using [])) a7 a8 (C₅.p0.trans hP) (by omega_using [B]) hpo C₅.inv
       (by rw [C₅.p24, hP]))
     fun t₆ ⟨⟨ip₆, r0₆, o₆, t1₆⟩, k₆⟩ => ?_
   obtain eg : Spec.Dsa.decodeBE (Spec.Rsa.bytesAt t₅.mem (off key (L.pl + L.ql)) L.pl) = g := (vals K₅).2.2
   rw [eg, (vals K₅).2.1] at r0₆
   obtain C₆ : Checked s t₆ L key sig d := C₅.elem hL k₆ (by decide) t1₆ ip₆ o₆
-  obtain K₆ := K₅.trans (Kept.ofBody hL (p_arrays_body hL o₆))
+  obtain K₆ := K₅.trans (KeptH.ofBody hL (p_arrays_body hL o₆))
   obtain k₁₆ := (k₁₄.trans k₅).trans k₆
   refine WP.ite _ (Steps.eval_zero _ _) (fun hb₆ => ?_) (fun hb₆ => hfail t₆ (fun hK => by
       obtain H := hPar.mp hK
@@ -297,16 +331,42 @@ theorem checkParams_ok {s : State} {L : Lay} {key sig : Addr} {d : Nat} {Q : Sta
     (pmod_iff (by omega_using [hpo]) (by omega_using [B])).mpr pm, hg.2.2⟩
   exact hrest t₆ hok C₆ K₆ k₁₆
 
-theorem checkKey_ok {s : State} {L : Lay} {key sig : Addr} {d : Nat} {Q : State → Prop}
+/-- `checkParamsH_ok`, with `Kept`. -/
+theorem checkParams_ok {s : State} {L : Lay} {key sig : Addr} {d : Nat} {Q : State → Prop}
+    {rest fail : Prog isa} (hL : L.Ok) (hs : ScrL s L) (hr : Regs s L key sig) (hsw : word s.mem L.S hSig = sig)
+    (hlen : word s.mem L.S hLens = pack L.pl L.ql 0 d) (hd : d < 2 ^ 16) (hk : Src s L key (2 * L.pl + L.ql))
+    (hrest : ∀ t, ParamsOk s.mem L key → Checked s t L key sig d → Kept L s.mem t.mem → Keep cpRegs s t →
+      WP isa rest t Q)
+    (hfail : ∀ t, ¬ ParamsOk s.mem L key → Kept L s.mem t.mem → Regs t L key sig → ScrL t L →
+      Keep cpRegs s t → WP isa fail t Q) :
+    WP isa (checkParams rest fail) s Q :=
+  checkParamsH_ok hL hs hr hsw hlen hd hk (fun t hP hc hb kc => hrest t hP hc hb.kept kc)
+    (fun t hn hb hrt hst kc => hfail t hn hb.kept hrt hst kc)
+
+/-- Code that checks the domain as `checkParams` does (`checkParams_ok`). -/
+def CheckLike (X : Prog isa → Prog isa → Prog isa) : Prop :=
+  ∀ {s : State} {L : Lay} {key sig : Addr} {d : Nat} {Q : State → Prop} {rest fail : Prog isa},
+    L.Ok → ScrL s L → Regs s L key sig → word s.mem L.S hSig = sig →
+    word s.mem L.S hLens = pack L.pl L.ql 0 d → d < 2 ^ 16 → Src s L key (2 * L.pl + L.ql) →
+    (∀ t, ParamsOk s.mem L key → Checked s t L key sig d → Kept L s.mem t.mem → Keep cpRegs s t →
+      WP isa rest t Q) →
+    (∀ t, ¬ ParamsOk s.mem L key → Kept L s.mem t.mem → Regs t L key sig → ScrL t L →
+      Keep cpRegs s t → WP isa fail t Q) →
+    WP isa (X rest fail) s Q
+
+theorem checkParams_like : CheckLike checkParams :=
+  fun hL hs hr hsw hlen hd hk hrest hfail => checkParams_ok hL hs hr hsw hlen hd hk hrest hfail
+
+theorem checkKeyWith_ok {X : Prog isa → Prog isa → Prog isa} (hX : CheckLike X)
+    {s : State} {L : Lay} {key sig : Addr} {d : Nat} {Q : State → Prop}
     {rest fail : Prog isa} (hL : L.Ok) (hs : ScrL s L) (hr : Regs s L key sig) (hsw : word s.mem L.S hSig = sig)
     (hlen : word s.mem L.S hLens = pack L.pl L.ql 0 d) (hd : d < 2 ^ 16) (hk : Src s L key (3 * L.pl + L.ql))
     (hrest : ∀ t, KeyOk s.mem L key → Checked s t L key sig d → Kept L s.mem t.mem → Keep ckRegs s t →
       WP isa rest t Q)
     (hfail : ∀ t, ¬ KeyOk s.mem L key → Kept L s.mem t.mem → Regs t L key sig → ScrL t L →
       Keep ckRegs s t → WP isa fail t Q) :
-    WP isa (checkKey rest fail) s Q := by
-  unfold checkKey
-  refine checkParams_ok hL hs hr hsw hlen hd (hk.take (by omega_using [])) (fun t hP hc hb kc => ?_)
+    WP isa (X (andThen (.seq (.block ptrY) checkElem) rest fail) fail) s Q := by
+  refine hX hL hs hr hsw hlen hd (hk.take (by omega_using [])) (fun t hP hc hb kc => ?_)
     (fun t hn hb hrt hst kc => hfail t (fun hK => hn (keyOk_iff.mp hK).1) hb hrt hst (keepPre (keepPre kc)))
   have hpo : pOf s.mem L key % 2 = 1 := hP.1.2.2
   obtain hp2 : 2 ≤ pOf s.mem L key := (VG.Proof.Dsa.supported_bounds hP.1.1).1
@@ -333,6 +393,164 @@ theorem checkKey_ok {s : State} {L : Lay} {key sig : Addr} {d : Nat} {Q : State 
       exact absurd hb₈ (by decide)) K₈ C₈.regs C₈.scr k₀₈)
   obtain hy := r0₈.mp (beq_iff_eq.mp hb₈)
   exact hrest t₈ (keyOk_iff.mpr ⟨hP, ⟨hy.1, hy.2.1⟩, hy.2.2⟩) C₈ K₈ k₀₈
+
+theorem checkKey_ok {s : State} {L : Lay} {key sig : Addr} {d : Nat} {Q : State → Prop}
+    {rest fail : Prog isa} (hL : L.Ok) (hs : ScrL s L) (hr : Regs s L key sig) (hsw : word s.mem L.S hSig = sig)
+    (hlen : word s.mem L.S hLens = pack L.pl L.ql 0 d) (hd : d < 2 ^ 16) (hk : Src s L key (3 * L.pl + L.ql))
+    (hrest : ∀ t, KeyOk s.mem L key → Checked s t L key sig d → Kept L s.mem t.mem → Keep ckRegs s t →
+      WP isa rest t Q)
+    (hfail : ∀ t, ¬ KeyOk s.mem L key → Kept L s.mem t.mem → Regs t L key sig → ScrL t L →
+      Keep ckRegs s t → WP isa fail t Q) :
+    WP isa (checkKey rest fail) s Q :=
+  checkKeyWith_ok checkParams_like hL hs hr hsw hlen hd hk hrest hfail
+
+/-! ## The check of the domain as a function, `vg_dsa_check_domain` -/
+
+theorem link_cpRegs : ∀ r ∈ linkRegs, r ≠ .ra → r ∈ cpRegs := by decide
+
+/-- `Checked` from another entry state with the same domain. -/
+theorem Checked.ref {s s' t : State} {L : Lay} {key sig : Addr} {d : Nat} (h : Checked s t L key sig d)
+    (hp : pOf s.mem L key = pOf s'.mem L key) (hq : qOf s.mem L key = qOf s'.mem L key) :
+    Checked s' t L key sig d :=
+  ⟨h.inp, h.scr, h.regs, hp ▸ h.p0, h.ptop, h.inv, hp ▸ h.p24, hq ▸ h.q0, h.qtop, hq ▸ h.lens⟩
+
+/-- What the check of the domain leaves, from the entry state `s`: 0 in `a0`
+exactly when the domain passes, and then what `checkParams` leaves for
+`rest`. -/
+structure DomOk (s t : State) (L : Lay) (key sig : Addr) (d : Nat) : Prop where
+  a0 : t.gpr .a0 = 0 ↔ ParamsOk s.mem L key
+  checked : ParamsOk s.mem L key → Checked s t L key sig d
+  kept : Kept L s.mem t.mem
+  regs : Regs t L key sig
+  scr : ScrL t L
+  keep : Keep cpRegs s t
+
+/-- `DomOk` through a change of `ra` only, which ends as it began. -/
+theorem DomOk.congr {s t₀ t : State} {L : Lay} {key sig : Addr} {d : Nat} (hL : L.Ok)
+    (h : DomOk s t₀ L key sig d) (k : Keep [.ra] t₀ t) (hm : t.mem = t₀.mem) (hra : t.gpr .ra = t₀.gpr .ra) :
+    DomOk s t L key sig d := by
+  obtain k' : Keep [] t₀ t := keep_dropRa k hra
+  refine ⟨by rw [k'.gpr (by decide)]; exact h.a0, fun hp => ?_, by rw [hm]; exact h.kept, h.regs.keepM k' hm,
+    h.scr.congr k'.2.2, (h.keep.trans k').mono fun r hr => by simpa using hr⟩
+  obtain c := h.checked hp
+  exact c.elem hL k' (by decide) (k'.gpr (by decide)) (c.inp.keep k') (by rw [hm]; exact Outside.refl _ _ _ _)
+
+/-- `domEntry`: the return address into `hRet`, and `ra` from `hSig`. -/
+theorem domEntry_ok {u : State} {L : Lay} (hL : L.Ok) (hs : ScrL u L) (h6 : u.gpr .s6 = L.S) :
+    WP isa (.block domEntry) u fun t =>
+      (t.mem = u.mem.writeW (off L.S hRet) (u.gpr .ra) ∧
+        t.gpr .ra = word (u.mem.writeW (off L.S hRet) (u.gpr .ra)) L.S hSig) ∧ Keep [.ra] u t := by
+  have hZ := hL.z256
+  obtain ⟨hld, hal⟩ := ScrL.hdr hs hL (d := 32) (by decide) (by decide)
+  have hst : InRegions u.wr (off L.S 248) 8 := hs.st (by omega_using [hZ])
+  have hal' : (off L.S 248).toNat % 8 = 0 := hs.al8 (by omega_using [hZ]) (by decide)
+  exact WP.keep [.ra] (by brun [domEntry, hRet, hSig, h6, hst, hal', hld, hal]) (by decide) (by rfl)
+
+/-- The body of `vg_dsa_check_domain`, from a call's entry: it returns, and
+leaves what `checkParams` does but `ra`, and `a0`. -/
+theorem domainBody_ok {s : State} {L : Lay} {key sig : Addr} {d : Nat} (hL : L.Ok) (hs : ScrL s L)
+    (hr : Regs s L key sig) (hsw : word s.mem L.S hSig = sig)
+    (hlen : word s.mem L.S hLens = pack L.pl L.ql 0 d) (hd : d < 2 ^ 16) (hk : Src s L key (2 * L.pl + L.ql)) :
+    WP isa domainBody s.callEntry fun t => t.gpr .ra = s.callEntry.gpr .ra ∧
+      ∃ t₀, DomOk s t₀ L key sig d ∧ Keep [.ra] t₀ t ∧ t.mem = t₀.mem := by
+  have hZ := hL.z256
+  have hnw := hL.nowrap
+  have hs₀ : ScrL s.callEntry L := hs.congr (State.callEntry_wr s)
+  have h6 : s.callEntry.gpr .s6 = L.S := (State.callEntry_gpr s (by decide)).trans hr.s6
+  unfold domainBody
+  refine WP.seq (WP.mono (domEntry_ok hL hs₀ h6) fun s₁ ⟨⟨m₁, ra₁⟩, k₁⟩ => ?_)
+  rw [State.callEntry_mem] at m₁ ra₁
+  obtain o₁ : Outside L.S hRet 8 s.mem s₁.mem := by
+    rw [m₁]; exact writeW_outside _ _ _ (by simp only [hRet]; omega_using [hZ, hnw])
+  obtain w₁ : word s₁.mem L.S hRet = s.callEntry.gpr .ra := by rw [m₁]; exact word_writeW_self _ _ _ _
+  obtain K₁ : Kept L s.mem s₁.mem := Kept.ofRet hL o₁
+  obtain hw : ∀ {e : Nat}, e + 8 ≤ hRet → word s₁.mem L.S e = word s.mem L.S e := fun he =>
+    o₁.word (Or.inl he) (by simp only [hRet] at he; omega_using [he, hZ, hnw])
+  obtain hsig₁ : word s₁.mem L.S hSig = sig := (hw (by decide)).trans hsw
+  obtain hra₁ : s₁.gpr .ra = sig := by
+    rw [ra₁, ← m₁]; exact hsig₁
+  obtain hr₁ : Regs s₁ L key sig := ⟨(k₁.gpr (by decide)).trans h6,
+    (k₁.gpr (by decide)).trans ((State.callEntry_gpr s (by decide)).trans hr.s11), hra₁,
+    by rw [hw (by decide)]; exact hr.pl, by rw [hw (by decide)]; exact hr.ql⟩
+  obtain hs₁ : ScrL s₁ L := hs₀.congr k₁.2.2
+  obtain hk₁ := hk.keep (k₁.2.1.trans (State.callEntry_rd s)) (k₁.2.2.trans (State.callEntry_wr s))
+  obtain hlen₁ : word s₁.mem L.S hLens = pack L.pl L.ql 0 d := (hw (by decide)).trans hlen
+  obtain ek : Keep cpRegs s s₁ := ⟨fun r hr' => by
+    by_cases e : r = .ra
+    · subst e; exact hra₁.trans hr.ra.symm
+    · rw [k₁.gpr (by simp only [List.mem_singleton]; exact e)]
+      exact State.callEntry_gpr s fun hl => hr' (link_cpRegs r hl e),
+    k₁.2.1.trans (State.callEntry_rd s), k₁.2.2.trans (State.callEntry_wr s)⟩
+  obtain ⟨ep, eq, -⟩ := params_kept hk K₁
+  obtain hPs : ParamsOk s₁.mem L key ↔ ParamsOk s.mem L key := by
+    obtain ⟨-, -, eg⟩ := params_kept hk K₁
+    simp only [ParamsOk]; rw [ep, eq, eg]
+  obtain kk : ∀ {t t₀ : State}, Keep cpRegs s₁ t → Keep [.a0] t t₀ → Keep cpRegs s t₀ := fun kc k =>
+    ((ek.trans kc).trans k).mono fun r hr => by
+      simp only [List.mem_append, List.mem_singleton] at hr
+      rcases hr with (h | h) | h
+      · exact h
+      · exact h
+      · subst h; decide
+  refine WP.seq (WP.mono (checkParamsH_ok
+    (Q := fun t => DomOk s t L key sig d ∧ word t.mem L.S hRet = s.callEntry.gpr .ra)
+    hL hs₁ hr₁ hsig₁ hlen₁ hd hk₁ (fun t hP hc hb kc => ?_) (fun t hn hb hrt hst kc => ?_))
+    fun t₀ ⟨D, w₀⟩ => ?_)
+  · refine WP.mono (WP.keep [.a0] (Q := fun u => u.gpr .a0 = 0 ∧ u.mem = t.mem) (by brun [exec_li_zero])
+      (by decide) (by rfl)) fun t₀ ⟨⟨a0, m⟩, k⟩ =>
+        ⟨⟨?_, fun _ => ?_, ?_, hc.regs.keepM k m, hc.scr.congr k.2.2, kk kc k⟩, ?_⟩
+    · exact ⟨fun _ => hPs.mp hP, fun _ => a0⟩
+    · exact (hc.elem hL k (by decide) (k.gpr (by decide)) (hc.inp.keep k)
+        (by rw [m]; exact Outside.refl _ _ _ _)).ref ep eq
+    · rw [m]; exact K₁.trans hb.kept
+    · rw [m]; exact hb.ret.trans w₁
+  · refine WP.mono (WP.keep [.a0] (Q := fun u => u.gpr .a0 = 1 ∧ u.mem = t.mem)
+      (by brun [exec_li_lit (m := 1) (by decide)]; rfl) (by decide) (by rfl)) fun t₀ ⟨⟨a0, m⟩, k⟩ =>
+        ⟨⟨?_, fun hp => absurd (hPs.mpr hp) hn, ?_, hrt.keepM k m, hst.congr k.2.2, kk kc k⟩, ?_⟩
+    · rw [a0]; exact ⟨fun h => absurd h (by decide), fun hp => absurd (hPs.mpr hp) hn⟩
+    · rw [m]; exact K₁.trans hb.kept
+    · rw [m]; exact hb.ret.trans w₁
+  · obtain ⟨hld, hal⟩ := ScrL.hdr D.scr hL (d := 248) (by decide) (by decide)
+    exact WP.mono (WP.keep [.ra] (Q := fun t => t.gpr .ra = word t₀.mem L.S hRet ∧ t.mem = t₀.mem)
+      (by brun [hRet, D.regs.s6, hld, hal]) (by decide) (by rfl)) fun t ⟨⟨ra, m⟩, k⟩ =>
+      ⟨ra.trans w₀, t₀, D, k, m⟩
+
+/-- The call of `vg_dsa_check_domain`, and `ra` loaded again: what
+`checkParams` leaves, and 0 in `a0` exactly when the domain passes. -/
+theorem checkDomain_ok {s : State} {L : Lay} {key sig : Addr} {d : Nat} (hL : L.Ok) (hs : ScrL s L)
+    (hr : Regs s L key sig) (hsw : word s.mem L.S hSig = sig)
+    (hlen : word s.mem L.S hLens = pack L.pl L.ql 0 d) (hd : d < 2 ^ 16) (hk : Src s L key (2 * L.pl + L.ql)) :
+    WP isa checkDomain s fun t => DomOk s t L key sig d := by
+  unfold checkDomain
+  refine WP.seq (WP.mono (callBody_setupP (domainBody_ok hL hs hr hsw hlen hd hk) fun _ h => h.1)
+    fun t₁ ⟨_, t₀, D, k, m⟩ => ?_)
+  obtain hs₁ : ScrL t₁ L := D.scr.congr k.2.2
+  obtain ⟨hld, hal⟩ := ScrL.hdr hs₁ hL (d := 32) (by decide) (by decide)
+  obtain h6 : t₁.gpr .s6 = L.S := (k.gpr (by decide)).trans D.regs.s6
+  exact WP.mono (WP.keep [.ra] (Q := fun t => t.gpr .ra = word t₁.mem L.S hSig ∧ t.mem = t₁.mem)
+    (by brun [hSig, h6, hld, hal]) (by decide) (by rfl)) fun t ⟨⟨ra, m'⟩, k'⟩ =>
+    D.congr hL ((k.trans k').mono (by decide)) (m'.trans m)
+      (by rw [ra, m, kept_sig D.kept, hsw, D.regs.ra])
+
+/-- `checkParamsC rest fail`: `checkParams_ok` through the call. -/
+theorem checkParamsC_like : CheckLike checkParamsC := by
+  intro s L key sig d Q rest fail hL hs hr hsw hlen hd hk hrest hfail
+  unfold checkParamsC andThen
+  refine WP.seq (WP.mono (checkDomain_ok hL hs hr hsw hlen hd hk) fun t D => ?_)
+  refine WP.ite _ (Steps.eval_zero _ _) (fun hb => ?_) (fun hb => hfail t (fun hP => by
+      rw [D.a0.mpr hP] at hb; exact absurd hb (by decide)) D.kept D.regs D.scr D.keep)
+  obtain hP := D.a0.mp (beq_iff_eq.mp hb)
+  exact hrest t hP (D.checked hP) D.kept D.keep
+
+theorem checkKeyC_ok {s : State} {L : Lay} {key sig : Addr} {d : Nat} {Q : State → Prop}
+    {rest fail : Prog isa} (hL : L.Ok) (hs : ScrL s L) (hr : Regs s L key sig) (hsw : word s.mem L.S hSig = sig)
+    (hlen : word s.mem L.S hLens = pack L.pl L.ql 0 d) (hd : d < 2 ^ 16) (hk : Src s L key (3 * L.pl + L.ql))
+    (hrest : ∀ t, KeyOk s.mem L key → Checked s t L key sig d → Kept L s.mem t.mem → Keep ckRegs s t →
+      WP isa rest t Q)
+    (hfail : ∀ t, ¬ KeyOk s.mem L key → Kept L s.mem t.mem → Regs t L key sig → ScrL t L →
+      Keep ckRegs s t → WP isa fail t Q) :
+    WP isa (checkKeyC rest fail) s Q :=
+  checkKeyWith_ok checkParamsC_like hL hs hr hsw hlen hd hk hrest hfail
 
 end VG.Proof.Dsa.RISCV64
 

@@ -10,8 +10,9 @@ p_len = a4, x = a5, q_len = a6, scratch = a7, scratch_len)`, `scratch_len`
 on the stack (the code does not read it). As on PPC64LE
 (`Impl/Dsa/PPC64LE/Derive.lean`): the entry saves the callee-saved
 registers in `scratch`'s header and keeps the domain p||q||g and x in `s11`
-and `ra`, and `out` and the lengths in the header. After `checkParams`
-(`Common.lean`), which branches on the domain only:
+and `ra`, and `out` and the lengths in the header. After the call of
+`vg_dsa_check_domain` (`checkParamsC`, `Common.lean`), which branches on the
+domain only:
 
 * in the P space, `y = g^x mod p` (`powP` over x's octets) into array 4,
   the mask of `y ≠ 0` and `y ≠ 1` (`nonZero` against 0, then 1, in array 7)
@@ -77,6 +78,6 @@ def zeroOut : Prog isa :=
 
 /-- `vg_dsa_derive_key`. -/
 def derive : Prog isa :=
-  .seq (.block entry) (.seq (checkParams body zeroOut) (.block restore))
+  .seq (.block entry) (.seq (checkParamsC body zeroOut) (.block restore))
 
 end VG.Impl.Dsa.RISCV64.Derive

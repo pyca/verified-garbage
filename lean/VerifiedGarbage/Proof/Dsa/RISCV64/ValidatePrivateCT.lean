@@ -245,7 +245,7 @@ theorem validatePriv_correct (s : State) (h : vpkContract.pre s) :
     (by omega_using [])) Out₁
   have hKs : SignKeyOk s₁.mem (playOf s) (s.gpr .a0) ↔ SignKeyOk s.mem (playOf s) (s.gpr .a0) := by
     simp only [SignKeyOk, ParamsOk, ep₁, eq₁, eg₁, ey₁]
-  refine WP.seq (checkSignKey_ok hL F.scr F.regs F.sigw F.lens (by decide) ((src k₁.2.1 k₁.2.2).take (by omega_using []))
+  refine WP.seq (checkSignKeyC_ok hL F.scr F.regs F.sigw F.lens (by decide) ((src k₁.2.1 k₁.2.2).take (by omega_using []))
     (fun t hK hc Kd kc => ?_) (fun t hn Kd hrt scrt kc => ?_))
   · have kt := k₁.trans kc
     refine WP.mono (vrest_ok hL hK.1 hc Kd ((kept_sig Kd).trans F.sigw) (src kt.2.1 kt.2.2)) fun u ⟨⟨u0, u6, scru, Ku⟩, _⟩ => ?_
@@ -291,7 +291,7 @@ end
 # DSA private-key validation on RISC-V: constant time
 
 `vg_dsa_validate_private_key` (`PrevalidatedSign.validate`) runs
-`vg_dsa_validate_public_key`'s entry, then `checkSignKey`'s checks of the
+`vg_dsa_validate_public_key`'s entry, then `checkSignKeyC`'s checks of the
 domain and of y's range, then `keyPair; xRange` (`VR`). Its public data
 (`vdV`) are the key's public octets p||q||g||y (not x), and `scratch`. Its
 levels up to y's range are validation's (`ValidateCT.lean`), but the key's
@@ -356,76 +356,28 @@ theorem xs_at {Φ : VD → State → Prop} {F : List (Prog isa)} {n : Nat} (h : 
 
 abbrev VR : Prog isa := .seq Sign.keyPair PrevalidatedSign.xRange
 abbrev RKv : Prog isa := andThen (.seq (.block ptrY) (.seq (loadArr 4) elemRange)) VR fail0
-abbrev R3v : Prog isa := .seq setupP (andThen (.seq (.block ptrG) checkElem) RKv fail0)
-abbrev R2v : Prog isa := andThen pModQ R3v fail0
-abbrev R1v : Prog isa := andThen (.block (ptrQ ++ odd)) R2v fail0
-abbrev R0v : Prog isa := odds R2v fail0
-abbrev X2v : Prog isa :=
-  .seq (.block [.addi .a3 .a1 0, .shift .sll .d .t3 .a1 32, .load .d .t4 .s6 hLens, .add .t4 .t4 .t3,
-    .store .d .t4 .s6 hLens]) (andThen pairs R0v fail0)
-abbrev X1v : Prog isa := .seq (.block [.addi .a2 .a1 0]) (andThen (.seq (.block ptrQ) bytesBits) X2v fail0)
 
-abbrev FTv : List (Prog isa) := Code.flat PrevalidatedSign.validate
-abbrev FX1v : List (Prog isa) := Code.flat X1v
-abbrev FX2v : List (Prog isa) := Code.flat X2v
-abbrev FR0v : List (Prog isa) := Code.flat R0v
-abbrev FR1v : List (Prog isa) := Code.flat R1v
-abbrev FR2v : List (Prog isa) := Code.flat R2v
-abbrev FR3v : List (Prog isa) := Code.flat R3v
+abbrev FTv : List (Prog isa) := TD Params.entry RKv fail0
 abbrev FKv : List (Prog isa) := Code.flat RKv
 abbrev FVR : List (Prog isa) := Code.flat VR
 
-abbrev ΦX1v (v : VD) (u : State) : Prop := At C0v FTv 5 v u ∧ u.gpr .a0 = 0
-abbrev ΦX2v (v : VD) (u : State) : Prop := At ΦX1v FX1v 5 v u ∧ u.gpr .a0 = 0
-abbrev ΦR0v (v : VD) (u : State) : Prop := At ΦX2v FX2v 12 v u ∧ u.gpr .a0 = 0
-abbrev ΦR1v (v : VD) (u : State) : Prop := At ΦR0v FR0v 1 v u ∧ u.gpr .a0 = 0
-abbrev ΦR2v (v : VD) (u : State) : Prop := At ΦR1v FR1v 1 v u ∧ u.gpr .a0 = 0
-abbrev ΦR3v (v : VD) (u : State) : Prop := At ΦR2v FR2v 23 v u ∧ u.gpr .a0 = 0
-abbrev ΦEgv (v : VD) (u : State) : Prop := At ΦR3v FR3v 30 v u ∧ u.gpr .a0 = 0
-abbrev ΦKv (v : VD) (u : State) : Prop := At ΦR3v FR3v 31 v u ∧ u.gpr .a0 = 0
+abbrev ΦKv (v : VD) (u : State) : Prop := At C0v FTv 3 v u ∧ u.gpr .a0 = 0
 abbrev ΦVR (v : VD) (u : State) : Prop := At ΦKv FKv 28 v u ∧ u.gpr .a0 = 0
 
-theorem hFTv : (FTv.drop 5).take 1 = [.ite (.zero .a0) X1v fail0] := rfl
-theorem hFX1v : (FX1v.drop 5).take 1 = [.ite (.zero .a0) X2v fail0] := rfl
-theorem hFX2v : (FX2v.drop 12).take 1 = [.ite (.zero .a0) R0v fail0] := rfl
-theorem hFR0v : (FR0v.drop 1).take 1 = [.ite (.zero .a0) R1v fail0] := rfl
-theorem hFR1v : (FR1v.drop 1).take 1 = [.ite (.zero .a0) R2v fail0] := rfl
-theorem hFR2v : (FR2v.drop 23).take 1 = [.ite (.zero .a0) R3v fail0] := rfl
-theorem hFR3gv : (FR3v.drop 30).take 1 = [.ite (.zero .a0) elemOrder (.block [])] := rfl
-theorem hFR3v : (FR3v.drop 31).take 1 = [.ite (.zero .a0) RKv fail0] := rfl
 theorem hFKv : (FKv.drop 28).take 1 = [.ite (.zero .a0) VR fail0] := rfl
 
 theorem runTv : ∀ v s, C0v v s → WP isa (Code.seqL FTv) s fun _ => True := fun _ s h =>
   let ⟨tr, t, e, _⟩ := validatePriv_correct s h.1
   ⟨tr, t, exec_flat.mp e, trivial⟩
 
-theorem runX1v : ∀ v s, ΦX1v v s → WP isa (Code.seqL FX1v) s fun _ => True := run_then runTv hFTv
-theorem runX2v : ∀ v s, ΦX2v v s → WP isa (Code.seqL FX2v) s fun _ => True := run_then runX1v hFX1v
-theorem runR0v : ∀ v s, ΦR0v v s → WP isa (Code.seqL FR0v) s fun _ => True := run_then runX2v hFX2v
-theorem runR1v : ∀ v s, ΦR1v v s → WP isa (Code.seqL FR1v) s fun _ => True := run_then runR0v hFR0v
-theorem runR2v : ∀ v s, ΦR2v v s → WP isa (Code.seqL FR2v) s fun _ => True := run_then runR1v hFR1v
-theorem runR3v : ∀ v s, ΦR3v v s → WP isa (Code.seqL FR3v) s fun _ => True := run_then runR2v hFR2v
-theorem runEgv : ∀ v s, ΦEgv v s → WP isa (Code.seqL FE) s fun _ => True := run_then runR3v hFR3gv
-theorem runKv : ∀ v s, ΦKv v s → WP isa (Code.seqL FKv) s fun _ => True := run_then runR3v hFR3v
+theorem runKv : ∀ v s, ΦKv v s → WP isa (Code.seqL FKv) s fun _ => True := run_then runTv hTD
 theorem runVR : ∀ v s, ΦVR v s → WP isa (Code.seqL FVR) s fun _ => True := run_then runKv hFKv
 
-theorem onX1v : ∀ v u, ΦX1v v u → SX1 v u := fun _ _ h => semX1 frontV ⟨atL rfl h.1, h.2⟩
-theorem onX2v : ∀ v u, ΦX2v v u → SX2 v u := fun _ _ h => semX2 onX1v ⟨atL rfl h.1, h.2⟩
-theorem onR0v : ∀ v u, ΦR0v v u → P1 v u := fun _ _ h => semR0 onX2v ⟨atL rfl h.1, h.2⟩
-theorem onR1v : ∀ v u, ΦR1v v u → P1 v u ∧ v.p % 2 = 1 := fun _ _ h => semR1 onR0v ⟨atL rfl h.1, h.2⟩
-theorem onR2v : ∀ v u, ΦR2v v u → SR2 v u := fun _ _ h => semR2 onR1v ⟨atL rfl h.1, h.2⟩
-theorem onR3v : ∀ v u, ΦR3v v u → SR3 v u := fun _ _ h => semR3 onR2v ⟨atL rfl h.1, h.2⟩
+theorem xsKv : ∀ v u, ΦKv v u → XS v u := fun _ _ h => xs_at xsC0v h.1
 
-theorem kyR3v : ∀ v u, ΦR3v v u → KY v := fun _ _ h =>
-  at_pure (G := KY) (fun _ _ h => at_pure (G := KY) (fun _ _ h => at_pure (G := KY) (fun _ _ h =>
-    at_pure (G := KY) (fun _ _ h => at_pure (G := KY) (fun _ _ h => at_pure (G := KY) kyC0v h.1) h.1) h.1) h.1)
-      h.1) h.1
-
-theorem xsKv : ∀ v u, ΦKv v u → XS v u := fun _ _ h =>
-  xs_at (fun _ _ h => xs_at (fun _ _ h => xs_at (fun _ _ h => xs_at (fun _ _ h => xs_at (fun _ _ h =>
-    xs_at (fun _ _ h => xs_at xsC0v h.1) h.1) h.1) h.1) h.1) h.1) h.1
-
-theorem onKv : ∀ v u, ΦKv v u → SK v u := fun _ _ h => semK onR3v kyR3v ⟨atL rfl h.1, h.2⟩
+theorem onKv : ∀ v u, ΦKv v u → SK v u := fun _ _ h =>
+  let m := semTDok frontV h
+  ⟨m.1, m.2.1, m.2.2, at_pure kyC0v h.1⟩
 
 theorem midKv {v : VD} {s : State} (h : ΦKv v s) : WP isa (Code.seqL (FKv.take 28)) s (MKs v) := by
   obtain ⟨c, km, eg, ky⟩ := onKv _ _ h
@@ -578,58 +530,15 @@ theorem Kv_rel : RelCT isa (Two ΦKv) RKv fun _ _ => True := by
   refine chain_cons runKv (m := 28) (by decide) (two_taint _ (pinsL rfl (pinsK_1 onKv)) (by taint_decide)) ?_
   exact chain_cons runKv (m := 29) (by decide) (rel_ite_at hFKv zeroKv VR_rel fail_rel) nil_rel
 
-theorem R3v_rel : RelCT isa (Two ΦR3v) R3v fun _ _ => True := by
-  refine chain_start (chain_cons runR3v (m := 1) (by decide)
-    (relL rfl rfl (relR3_0 onR3v)) ?_)
-  refine chain_cons runR3v (m := 2) (by decide) (two_taint _ (pinsL rfl (pinsR3_1 onR3v)) (by taint_decide)) ?_
-  refine chain_cons runR3v (m := 3) (by decide) (two_taint _ (pinsL rfl (pinsR3_2 onR3v)) (by taint_decide)) ?_
-  refine chain_cons runR3v (m := 30) (by decide) (two_taint _ (pinsL rfl (pinsR3_3 onR3v)) (by taint_decide)) ?_
-  refine chain_cons runR3v (m := 31) (by decide) (rel_ite_at hFR3gv (zeroL rfl (zeroEg onR3v))
-    (eo_rel runEgv fun _ _ h => semEg onR3v ⟨atL rfl h.1, h.2⟩) nil_rel) ?_
-  exact chain_cons runR3v (m := 32) (by decide) (rel_ite_at hFR3v (zeroL rfl (zeroR3 onR3v)) Kv_rel fail_rel)
-    nil_rel
-
-theorem R2v_rel : RelCT isa (Two ΦR2v) R2v fun _ _ => True := by
-  refine chain_start (chain_cons runR2v (m := 2) (by decide)
-    (two_taint _ (pinsL rfl (pinsR2_0 onR2v)) (by taint_decide)) ?_)
-  refine chain_cons runR2v (m := 10) (by decide) (two_taint _ (pinsL rfl (pinsR2_2 onR2v)) (by taint_decide)) ?_
-  refine chain_cons runR2v (m := 23) (by decide) (two_taint _ (pinsL rfl (pinsR2_10 onR2v)) (by taint_decide)) ?_
-  exact chain_cons runR2v (m := 24) (by decide) (rel_ite_at hFR2v (zeroL rfl (zeroR2 onR2v)) R3v_rel fail_rel)
-    nil_rel
-
-theorem R1v_rel : RelCT isa (Two ΦR1v) R1v fun _ _ => True :=
-  chain_start (chain_cons runR1v (m := 1) (by decide) (relL rfl rfl (relR1 onR1v))
-    (chain_cons runR1v (m := 2) (by decide) (rel_ite_at hFR1v (zeroL rfl (zeroR1 onR1v)) R2v_rel fail_rel)
-      nil_rel))
-
-theorem R0v_rel : RelCT isa (Two ΦR0v) R0v fun _ _ => True :=
-  chain_start (chain_cons runR0v (m := 1) (by decide) (relL rfl rfl (relR0 onR0v))
-    (chain_cons runR0v (m := 2) (by decide) (rel_ite_at hFR0v (zeroL rfl (zeroR0 onR0v)) R1v_rel fail_rel)
-      nil_rel))
-
-theorem X2v_rel : RelCT isa (Two ΦX2v) X2v fun _ _ => True :=
-  chain_start (chain_cons runX2v (m := 12) (by decide)
-    (two_taint _ (pinsL rfl (pinsX2_0 onX2v)) (by taint_decide))
-    (chain_cons runX2v (m := 13) (by decide) (rel_ite_at hFX2v (zeroL rfl (zeroX2 onX2v)) R0v_rel fail_rel)
-      nil_rel))
-
-theorem X1v_rel : RelCT isa (Two ΦX1v) X1v fun _ _ => True := by
-  refine chain_start (chain_cons runX1v (m := 2) (by decide)
-    (two_taint _ (pinsL rfl (pinsX1_0 onX1v)) (by taint_decide)) ?_)
-  refine chain_cons runX1v (m := 4) (by decide) (two_taint _ (pinsL rfl (pinsX1_2 onX1v)) (by taint_decide)) ?_
-  refine chain_cons runX1v (m := 5) (by decide) (two_taint _ (pinsL rfl (pinsX1_4 onX1v)) (by taint_decide)) ?_
-  exact chain_cons runX1v (m := 6) (by decide) (rel_ite_at hFX1v (zeroL rfl (zeroX1 onX1v)) X2v_rel fail_rel)
-    nil_rel
-
-theorem s6_keptv : ∀ i ∈ instrs (seg FTv 1 6), dstOf i ≠ some .s6 := by
-  have h : (instrs (seg FTv 1 6)).all (fun i => dstOf i != some .s6) = true := by
+theorem s6_keptv : ∀ i ∈ instrs (seg FTv 1 4), dstOf i ≠ some .s6 := by
+  have h : (instrs (seg FTv 1 4)).all (fun i => dstOf i != some .s6) = true := by
     rw [← Code.allInstrs_eq]; decide +kernel
   intro i hi
   simpa using List.all_eq_true.mp h i hi
 
-theorem pinsTv6 : Pins (At C0v FTv 6) [.s6] :=
+theorem pinsTv4 : Pins (At C0v FTv 4) [.s6] :=
   pins_fix (fun v => [(.s6, v.L.S)]) (fun _ => rfl) fun v u ⟨s₀, t, h₀, e⟩ => by
-    rw [take_split FTv (n := 1) (m := 6) (by decide)] at e
+    rw [take_split FTv (n := 1) (m := 4) (by decide)] at e
     obtain ⟨_, _, u₁, -, e₁, e₂⟩ := exec_seqL_append.mp e
     have h₁ : u₁.gpr .s6 = v.L.S := (at_sem (Φ := C0v) (F := FTv) (n := 1) (M := P0)
       (fun _ _ h => WP.of_flat (c := .block Params.entry) rfl (frontV _ _ h)) ⟨s₀, _, h₀, e₁⟩).1.regs.s6
@@ -644,11 +553,9 @@ theorem pins_a4v {Φ : VD → State → Prop} (h : ∀ v s, Φ v s → vdV s = v
 theorem validatePriv_rel : RelCT isa (Two C0v) PrevalidatedSign.validate fun _ _ => True := by
   refine chain_start (chain_cons runTv (m := 1) (by decide)
     (two_taint _ (pins_mono (pins_a4v fun _ _ h => h.2) fun _ _ h => at_zero_inv h) (by taint_decide)) ?_)
-  refine chain_cons runTv (m := 2) (by decide) (two_taint _ (pinsL rfl (pinsT1 frontV)) (by taint_decide)) ?_
-  refine chain_cons runTv (m := 4) (by decide) (two_taint _ (pinsL rfl (pinsT2 frontV)) (by taint_decide)) ?_
-  refine chain_cons runTv (m := 5) (by decide) (two_taint _ (pinsL rfl (pinsT4 frontV)) (by taint_decide)) ?_
-  refine chain_cons runTv (m := 6) (by decide) (rel_ite_at hFTv (zeroL rfl (zeroT frontV)) X1v_rel fail_rel) ?_
-  exact two_taint _ pinsTv6 (by taint_decide)
+  refine relTD frontV runTv ?_
+  refine chain_cons runTv (m := 4) (by decide) (rel_ite_at hTD (zeroTD frontV) Kv_rel fail_rel) ?_
+  exact two_taint _ pinsTv4 (by taint_decide)
 
 /-- Runs that agree on the contract's public data have the same public data `vdV`. -/
 theorem vdV_eq {s t : State} (hs : vpkContract.pre s) (hp : vpkContract.pub s t) : vdV s = vdV t := by
