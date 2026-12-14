@@ -25,10 +25,10 @@ jmp 21f
 20:
 .base64 "SIsBSDOH8AAAAEmJgQAIAABIi0EISDOH+AAAAEmJgQgIAAA="
 21:
-.base64 "SYuBAAgAAEgzAkmJgQAIAABJi4EICAAASDNCCEmJgQgIAAAxwEiJAkiJQghIidFMicpIgcIACAAAQbgBAAAASYHBAAIAAA=="
-call {vg_aes_ctr32}
+.base64 "SYuBAAgAAEgzAkmJgQAIAABJi4EICAAASDNCCEmJgQgIAAAxwEiJAkiJQghIidFMicpIgcIACAAAQbgBAAAASYHBAAIAAEmJyw=="
+call {vg_aes_ctr32_to}
 .base64 "ww=="
 .p2align 6"#,
-        vg_aes_ctr32 = sym crate::aes::vg_aes_ctr32::vg_aes_ctr32,
+        vg_aes_ctr32_to = sym crate::aes::vg_aes_ctr32_to::vg_aes_ctr32_to,
     )
 }

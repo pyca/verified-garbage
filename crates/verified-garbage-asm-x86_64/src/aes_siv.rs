@@ -388,13 +388,13 @@ jne 211b
 .base64 "uIAAAABDiEQ3IEmLBCRJiYeQAAAASYtEJAhJiYeYAAAASYmf4AAAAEyJ+0iLg5AAAABID8hIi5OYAAAASA/KSInBSMHpP0UxwEkpyEmB4IcAAABIidFIwek/SAHASAnISAHSTDHCSA/ISA/KSImDkAAAAEiJk5gAAABJi5/gAAAASYtHIEkzh5AAAABJiUcgSYtHKEkzh5gAAABJiUcoMcBJiQdJiUcISInfSInuTIn6SIPCAEyJ+UiDwSBBuBAAAABNiflJgcEA////"
 call {vg_cmac_aes_finalize}
 24:
-.base64 "SYsHSYlHQEmLRwhIun////9/////SCHQSYlHSEmLR0BJiUdgSYtHSEmJR2hMifFIwekESIHh////f0mJyEiJ30iBxxABAABIie5MifpIg8JgTInpTYn5SYHBAP///0mBwQACAAA="
-call {vg_aes_ctr32}
+.base64 "SYsHSYlHQEmLRwhIun////9/////SCHQSYlHSEmLR0BJiUdgSYtHSEmJR2hMifFIwekESIHh////f0mJyEiJ30iBxxABAABIie5MifpIg8JgTInpTYn5SYHBAP///0mBwQACAABJics="
+call {vg_aes_ctr32_to}
 .base64 "TInxSMHpBEiB4f///39Ji0dISA/ISYtXQEgPykgByEiD0gBID8hID8pJiVdASYlHSEgByUgByUgByUgByUkBzUkpzg=="
 je 212f
 213:
-.base64 "McBJiUdQSYlHWEmLR0BJiUdgSYtHSEmJR2hIid9IgccQAQAASInuTIn6SIPCYEyJ+UiDwVBBuAEAAABNiflJgcEA////SYHBAAIAAA=="
-call {vg_aes_ctr32}
+.base64 "McBJiUdQSYlHWEmLR0BJiUdgSYtHSEmJR2hIid9IgccQAQAASInuTIn6SIPCYEyJ+UiDwVBBuAEAAABNiflJgcEA////SYHBAAIAAEmJyw=="
+call {vg_aes_ctr32_to}
 .base64 "uRAAAABJOc4="
 jb 214f
 jmp 215f
@@ -416,7 +416,7 @@ jne 217b
 .p2align 6"#,
         vg_cmac_aes_finalize = sym super::cmac_aes::vg_cmac_aes_finalize::vg_cmac_aes_finalize,
         vg_cmac_aes_update = sym super::cmac_aes::vg_cmac_aes_update::vg_cmac_aes_update,
-        vg_aes_ctr32 = sym super::aes::vg_aes_ctr32::vg_aes_ctr32,
+        vg_aes_ctr32_to = sym super::aes::vg_aes_ctr32_to::vg_aes_ctr32_to,
     )
 }
 
@@ -454,13 +454,13 @@ call {vg_cmac_aes_finalize}
 .base64 "SYmf4AAAAEyJ40iLA0gPyEiLUwhID8pIicFIwek/RTHASSnISYHghwAAAEiJ0UjB6T9IAcBICchIAdJMMcJID8hID8pIiQNIiVMISYsEJEkzh4AAAABJiQQkSYtEJAhJM4eIAAAASYlEJAhJi5/gAAAASYtHcEiDwBBJiUdwSYtHeEiD6AFJiUd4"
 jne 21b
 20:
-.base64 "TYuv0AAAAE2Lt9gAAABIi0QkCEiLCEmJD0iLSAhJiU8ISYsHSYlHQEmLRwhIun////9/////SCHQSYlHSEmLR0BJiUdgSYtHSEmJR2hMifFIwekESIHh////f0mJyEiJ30iBxxABAABIie5MifpIg8JgTInpTYn5SYHBAP///0mBwQACAAA="
-call {vg_aes_ctr32}
+.base64 "TYuv0AAAAE2Lt9gAAABIi0QkCEiLCEmJD0iLSAhJiU8ISYsHSYlHQEmLRwhIun////9/////SCHQSYlHSEmLR0BJiUdgSYtHSEmJR2hMifFIwekESIHh////f0mJyEiJ30iBxxABAABIie5MifpIg8JgTInpTYn5SYHBAP///0mBwQACAABJics="
+call {vg_aes_ctr32_to}
 .base64 "TInxSMHpBEiB4f///39Ji0dISA/ISYtXQEgPykgByEiD0gBID8hID8pJiVdASYlHSEgByUgByUgByUgByUkBzUkpzg=="
 je 23f
 24:
-.base64 "McBJiUdQSYlHWEmLR0BJiUdgSYtHSEmJR2hIid9IgccQAQAASInuTIn6SIPCYEyJ+UiDwVBBuAEAAABNiflJgcEA////SYHBAAIAAA=="
-call {vg_aes_ctr32}
+.base64 "McBJiUdQSYlHWEmLR0BJiUdgSYtHSEmJR2hIid9IgccQAQAASInuTIn6SIPCYEyJ+UiDwVBBuAEAAABNiflJgcEA////SYHBAAIAAEmJyw=="
+call {vg_aes_ctr32_to}
 .base64 "uRAAAABJOc4="
 jb 25f
 jmp 26f
@@ -530,6 +530,6 @@ jne 221b
 .p2align 6"#,
         vg_cmac_aes_finalize = sym super::cmac_aes::vg_cmac_aes_finalize::vg_cmac_aes_finalize,
         vg_cmac_aes_update = sym super::cmac_aes::vg_cmac_aes_update::vg_cmac_aes_update,
-        vg_aes_ctr32 = sym super::aes::vg_aes_ctr32::vg_aes_ctr32,
+        vg_aes_ctr32_to = sym super::aes::vg_aes_ctr32_to::vg_aes_ctr32_to,
     )
 }

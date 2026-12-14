@@ -51,6 +51,7 @@ vg_cmac_aes_finalize:
 	add rdx, 2048
 	mov r8d, 1
 	add r9, 512
-	call {vg_aes_ctr32}
+	mov r11, rcx
+	call {vg_aes_ctr32_to}
 	ret
 	.p2align 6

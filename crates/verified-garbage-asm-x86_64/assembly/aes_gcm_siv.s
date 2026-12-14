@@ -10791,7 +10791,8 @@ vg_aes_gcm_siv_seal_pclmul_avx2:
 	add r9, 1768
 	mov rcx, r15
 	add rcx, 0
-	call {vg_aes_ctr32}
+	mov r11, rcx
+	call {vg_aes_ctr32_to}
 	mov rax, QWORD PTR [r15]
 	mov rdx, QWORD PTR [r15+8]
 	movabs rcx, -9223372036854775808
@@ -10868,7 +10869,8 @@ vg_aes_gcm_siv_seal_pclmul_avx2:
 	add r9, 1768
 	mov rcx, r15
 	add rcx, 128
-	call {vg_aes_ctr32}
+	mov r11, rcx
+	call {vg_aes_ctr32_to}
 	mov rdi, r12
 	mov rsi, r15
 	add rsi, 128
@@ -11560,7 +11562,8 @@ vg_aes_gcm_siv_seal_pclmul_avx2:
 	add r9, 1768
 	mov rcx, r15
 	add rcx, 0
-	call {vg_aes_ctr32}
+	mov r11, rcx
+	call {vg_aes_ctr32_to}
 	mov rax, QWORD PTR [r15]
 	mov rdx, QWORD PTR [r15+8]
 	movabs rcx, -9223372036854775808
@@ -11669,7 +11672,8 @@ vg_aes_gcm_siv_seal_pclmul_avx2:
 	add r9, 1768
 	mov rcx, r15
 	add rcx, 128
-	call {vg_aes_ctr32}
+	mov r11, rcx
+	call {vg_aes_ctr32_to}
 	mov rdi, r12
 	mov rsi, r15
 	add rsi, 128
@@ -11885,7 +11889,8 @@ vg_aes_gcm_siv_open_pclmul_avx2:
 	add r9, 1768
 	mov rcx, r15
 	add rcx, 128
-	call {vg_aes_ctr32}
+	mov r11, rcx
+	call {vg_aes_ctr32_to}
 	mov rdi, r12
 	mov rsi, r15
 	add rsi, 128
@@ -12275,7 +12280,8 @@ vg_aes_gcm_siv_open_pclmul_avx2:
 	add r9, 1768
 	mov rcx, r15
 	add rcx, 128
-	call {vg_aes_ctr32}
+	mov r11, rcx
+	call {vg_aes_ctr32_to}
 	mov rax, QWORD PTR [r15]
 	xor rax, QWORD PTR [r15+128]
 	mov rdx, QWORD PTR [r15+8]
@@ -12577,7 +12583,8 @@ vg_aes_gcm_siv_open_pclmul_avx2:
 	add r9, 1768
 	mov rcx, r15
 	add rcx, 128
-	call {vg_aes_ctr32}
+	mov r11, rcx
+	call {vg_aes_ctr32_to}
 	mov rdi, r12
 	mov rsi, r15
 	add rsi, 128
@@ -13115,7 +13122,8 @@ vg_aes_gcm_siv_open_pclmul_avx2:
 	add r9, 1768
 	mov rcx, r15
 	add rcx, 128
-	call {vg_aes_ctr32}
+	mov r11, rcx
+	call {vg_aes_ctr32_to}
 	mov rax, QWORD PTR [r15]
 	xor rax, QWORD PTR [r15+128]
 	mov rdx, QWORD PTR [r15+8]
@@ -13641,7 +13649,8 @@ vg_aes_gcm_siv_seal_pclmul:
 	add r9, 1768
 	mov rcx, r15
 	add rcx, 0
-	call {vg_aes_ctr32}
+	mov r11, rcx
+	call {vg_aes_ctr32_to}
 	mov rax, QWORD PTR [r15]
 	mov rdx, QWORD PTR [r15+8]
 	movabs rcx, -9223372036854775808
@@ -13718,7 +13727,8 @@ vg_aes_gcm_siv_seal_pclmul:
 	add r9, 1768
 	mov rcx, r15
 	add rcx, 128
-	call {vg_aes_ctr32}
+	mov r11, rcx
+	call {vg_aes_ctr32_to}
 	mov rdi, r12
 	mov rsi, r15
 	add rsi, 128
@@ -13969,7 +13979,8 @@ vg_aes_gcm_siv_open_pclmul:
 	add r9, 1768
 	mov rcx, r15
 	add rcx, 128
-	call {vg_aes_ctr32}
+	mov r11, rcx
+	call {vg_aes_ctr32_to}
 	mov rdi, r12
 	mov rsi, r15
 	add rsi, 128
@@ -14359,7 +14370,8 @@ vg_aes_gcm_siv_open_pclmul:
 	add r9, 1768
 	mov rcx, r15
 	add rcx, 128
-	call {vg_aes_ctr32}
+	mov r11, rcx
+	call {vg_aes_ctr32_to}
 	mov rax, QWORD PTR [r15]
 	xor rax, QWORD PTR [r15+128]
 	mov rdx, QWORD PTR [r15+8]
@@ -14928,7 +14940,8 @@ vg_aes_gcm_siv_seal_avx2:
 	add r9, 1768
 	mov rcx, r15
 	add rcx, 0
-	call {vg_aes_ctr32}
+	mov r11, rcx
+	call {vg_aes_ctr32_to}
 	mov rax, QWORD PTR [r15]
 	mov rdx, QWORD PTR [r15+8]
 	movabs rcx, -9223372036854775808
@@ -15005,7 +15018,8 @@ vg_aes_gcm_siv_seal_avx2:
 	add r9, 1768
 	mov rcx, r15
 	add rcx, 128
-	call {vg_aes_ctr32}
+	mov r11, rcx
+	call {vg_aes_ctr32_to}
 	mov rdi, r12
 	mov rsi, r15
 	add rsi, 128
@@ -15697,7 +15711,8 @@ vg_aes_gcm_siv_seal_avx2:
 	add r9, 1768
 	mov rcx, r15
 	add rcx, 0
-	call {vg_aes_ctr32}
+	mov r11, rcx
+	call {vg_aes_ctr32_to}
 	mov rax, QWORD PTR [r15]
 	mov rdx, QWORD PTR [r15+8]
 	movabs rcx, -9223372036854775808
@@ -15806,7 +15821,8 @@ vg_aes_gcm_siv_seal_avx2:
 	add r9, 1768
 	mov rcx, r15
 	add rcx, 128
-	call {vg_aes_ctr32}
+	mov r11, rcx
+	call {vg_aes_ctr32_to}
 	mov rdi, r12
 	mov rsi, r15
 	add rsi, 128
@@ -16022,7 +16038,8 @@ vg_aes_gcm_siv_open_avx2:
 	add r9, 1768
 	mov rcx, r15
 	add rcx, 128
-	call {vg_aes_ctr32}
+	mov r11, rcx
+	call {vg_aes_ctr32_to}
 	mov rdi, r12
 	mov rsi, r15
 	add rsi, 128
@@ -16412,7 +16429,8 @@ vg_aes_gcm_siv_open_avx2:
 	add r9, 1768
 	mov rcx, r15
 	add rcx, 128
-	call {vg_aes_ctr32}
+	mov r11, rcx
+	call {vg_aes_ctr32_to}
 	mov rax, QWORD PTR [r15]
 	xor rax, QWORD PTR [r15+128]
 	mov rdx, QWORD PTR [r15+8]
@@ -16714,7 +16732,8 @@ vg_aes_gcm_siv_open_avx2:
 	add r9, 1768
 	mov rcx, r15
 	add rcx, 128
-	call {vg_aes_ctr32}
+	mov r11, rcx
+	call {vg_aes_ctr32_to}
 	mov rdi, r12
 	mov rsi, r15
 	add rsi, 128
@@ -17252,7 +17271,8 @@ vg_aes_gcm_siv_open_avx2:
 	add r9, 1768
 	mov rcx, r15
 	add rcx, 128
-	call {vg_aes_ctr32}
+	mov r11, rcx
+	call {vg_aes_ctr32_to}
 	mov rax, QWORD PTR [r15]
 	xor rax, QWORD PTR [r15+128]
 	mov rdx, QWORD PTR [r15+8]
@@ -17778,7 +17798,8 @@ vg_aes_gcm_siv_seal:
 	add r9, 1768
 	mov rcx, r15
 	add rcx, 0
-	call {vg_aes_ctr32}
+	mov r11, rcx
+	call {vg_aes_ctr32_to}
 	mov rax, QWORD PTR [r15]
 	mov rdx, QWORD PTR [r15+8]
 	movabs rcx, -9223372036854775808
@@ -17855,7 +17876,8 @@ vg_aes_gcm_siv_seal:
 	add r9, 1768
 	mov rcx, r15
 	add rcx, 128
-	call {vg_aes_ctr32}
+	mov r11, rcx
+	call {vg_aes_ctr32_to}
 	mov rdi, r12
 	mov rsi, r15
 	add rsi, 128
@@ -18106,7 +18128,8 @@ vg_aes_gcm_siv_open:
 	add r9, 1768
 	mov rcx, r15
 	add rcx, 128
-	call {vg_aes_ctr32}
+	mov r11, rcx
+	call {vg_aes_ctr32_to}
 	mov rdi, r12
 	mov rsi, r15
 	add rsi, 128
@@ -18496,7 +18519,8 @@ vg_aes_gcm_siv_open:
 	add r9, 1768
 	mov rcx, r15
 	add rcx, 128
-	call {vg_aes_ctr32}
+	mov r11, rcx
+	call {vg_aes_ctr32_to}
 	mov rax, QWORD PTR [r15]
 	xor rax, QWORD PTR [r15+128]
 	mov rdx, QWORD PTR [r15+8]

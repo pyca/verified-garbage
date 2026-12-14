@@ -191,8 +191,8 @@ pub(crate) unsafe extern "sysv64" fn vg_aes_ctr(schedule: *const [u8; 240], roun
         r#".base64 "SYmZEAgAAEmJqRgIAABNiaEgCAAATYmpKAgAAE2JsTAIAABNibk4CAAASIn7SIn1SYnUSYnNTYnGTYnPTYX2"
 je 20f
 21:
-.base64 "QYtEJAwPyEi5AAAAAAEAAABIKcFJOc5JD0LOSYmPAAgAAEiJ30iJ7kyJ4kmJyEyJ6U2J+Q=="
-call {vg_aes_ctr32}
+.base64 "QYtEJAwPyEi5AAAAAAEAAABIKcFJOc5JD0LOSYmPAAgAAEiJ30iJ7kyJ4kmJyEyJ6U2J+UmJyw=="
+call {vg_aes_ctr32_to}
 .base64 "SYuHAAgAAEkpxkjB4ARJAcVBi0QkDIXA"
 je 22f
 jmp 23f
@@ -204,7 +204,7 @@ jne 21b
 20:
 .base64 "SYufEAgAAEmLrxgIAABNi6cgCAAATYuvKAgAAE2LtzAIAABNi784CAAAZg/vwGYP78lmD+/SZg/v22YP7+RmD+/tZg/v9mYP7/9mRQ/vwGZFD+/JZkUP79JmRQ/v22ZFD+/kZkUP7+1mRQ/v9mZFD+//RTHbSIPsCEyJHCRIg8QIMcAxyTHSMfYx/0UxwEUxyUUx0sM="
 .p2align 6"#,
-        vg_aes_ctr32 = sym super::aes::vg_aes_ctr32::vg_aes_ctr32,
+        vg_aes_ctr32_to = sym super::aes::vg_aes_ctr32_to::vg_aes_ctr32_to,
     )
 }
 

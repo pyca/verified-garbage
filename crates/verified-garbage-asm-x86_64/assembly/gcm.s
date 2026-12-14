@@ -1283,7 +1283,8 @@ vg_aes_gcm_stream_finish_pclmul:
 	mov r8d, 1
 	mov r9, r15
 	add r9, 512
-	call {vg_aes_ctr32}
+	mov r11, rcx
+	call {vg_aes_ctr32_to}
 	mov rdi, QWORD PTR [r15+200]
 	mov rax, QWORD PTR [r15]
 	mov rdx, QWORD PTR [r15+8]
@@ -1468,7 +1469,8 @@ vg_aes_gcm_stream_verify_pclmul:
 	mov r8d, 1
 	mov r9, r15
 	add r9, 512
-	call {vg_aes_ctr32}
+	mov r11, rcx
+	call {vg_aes_ctr32_to}
 	mov rbx, QWORD PTR [r15+224]
 	xor eax, eax
 	mov QWORD PTR [r15+240], rax
@@ -1648,7 +1650,8 @@ vg_aes_gcm_stream_finish:
 	mov r8d, 1
 	mov r9, r15
 	add r9, 512
-	call {vg_aes_ctr32}
+	mov r11, rcx
+	call {vg_aes_ctr32_to}
 	mov rdi, QWORD PTR [r15+200]
 	mov rax, QWORD PTR [r15]
 	mov rdx, QWORD PTR [r15+8]
@@ -1833,7 +1836,8 @@ vg_aes_gcm_stream_verify:
 	mov r8d, 1
 	mov r9, r15
 	add r9, 512
-	call {vg_aes_ctr32}
+	mov r11, rcx
+	call {vg_aes_ctr32_to}
 	mov rbx, QWORD PTR [r15+224]
 	xor eax, eax
 	mov QWORD PTR [r15+240], rax
@@ -2118,7 +2122,8 @@ vg_aes_gcm_init:
 	mov r8d, 1
 	mov r9, r15
 	add r9, 512
-	call {vg_aes_ctr32}
+	mov r11, rcx
+	call {vg_aes_ctr32_to}
 	mov rbx, QWORD PTR [r15+128]
 	mov rbp, QWORD PTR [r15+136]
 	mov r12, QWORD PTR [r15+144]
@@ -26827,7 +26832,8 @@ vg_aes_gcm_open_prepared_pclmul:
 	mov r8d, 1
 	mov r9, r15
 	add r9, 512
-	call {vg_aes_ctr32}
+	mov r11, rcx
+	call {vg_aes_ctr32_to}
 	mov rbx, QWORD PTR [r15+224]
 	mov rsi, QWORD PTR [rsp+24]
 	xor eax, eax
@@ -26905,7 +26911,8 @@ vg_aes_gcm_open_prepared_pclmul:
 	add rdx, 48
 	mov r9, r15
 	add r9, 512
-	call {vg_aes_ctr32}
+	mov r11, rcx
+	call {vg_aes_ctr32_to}
 225:
 	test rbp, rbp
 	je 226f
@@ -26921,7 +26928,8 @@ vg_aes_gcm_open_prepared_pclmul:
 	mov r8d, 1
 	mov r9, r15
 	add r9, 512
-	call {vg_aes_ctr32}
+	mov r11, rcx
+	call {vg_aes_ctr32_to}
 	mov rdi, r12
 	mov rsi, r14
 	add rsi, 64
@@ -26953,7 +26961,8 @@ vg_aes_gcm_open_prepared_pclmul:
 	mov rdx, r14
 	mov r9, r15
 	add r9, 512
-	call {vg_aes_ctr32}
+	mov r11, rcx
+	call {vg_aes_ctr32_to}
 228:
 224:
 	mov rax, QWORD PTR [r15+216]
@@ -27365,7 +27374,8 @@ vg_aes_gcm_stream_encrypt_prepared_pclmul:
 	add rdx, 48
 	mov r9, r15
 	add r9, 512
-	call {vg_aes_ctr32}
+	mov r11, rcx
+	call {vg_aes_ctr32_to}
 225:
 	test rbp, rbp
 	je 226f
@@ -27381,7 +27391,8 @@ vg_aes_gcm_stream_encrypt_prepared_pclmul:
 	mov r8d, 1
 	mov r9, r15
 	add r9, 512
-	call {vg_aes_ctr32}
+	mov r11, rcx
+	call {vg_aes_ctr32_to}
 	mov rdi, r12
 	mov rsi, r14
 	add rsi, 64
@@ -27847,7 +27858,8 @@ vg_aes_gcm_stream_decrypt_prepared_pclmul:
 	add rdx, 48
 	mov r9, r15
 	add r9, 512
-	call {vg_aes_ctr32}
+	mov r11, rcx
+	call {vg_aes_ctr32_to}
 235:
 	test rbp, rbp
 	je 236f
@@ -27863,7 +27875,8 @@ vg_aes_gcm_stream_decrypt_prepared_pclmul:
 	mov r8d, 1
 	mov r9, r15
 	add r9, 512
-	call {vg_aes_ctr32}
+	mov r11, rcx
+	call {vg_aes_ctr32_to}
 	mov rdi, r12
 	mov rsi, r14
 	add rsi, 64
@@ -28203,7 +28216,8 @@ vg_aes_gcm_seal_gather_prepared_pclmul:
 	mov r8d, 1
 	mov r9, r15
 	add r9, 512
-	call {vg_aes_ctr32}
+	mov r11, rcx
+	call {vg_aes_ctr32_to}
 	mov rdi, r12
 	mov rsi, r14
 	add rsi, 64
@@ -28307,7 +28321,8 @@ vg_aes_gcm_seal_gather_prepared_pclmul:
 	mov r8d, 1
 	mov r9, r15
 	add r9, 512
-	call {vg_aes_ctr32}
+	mov r11, rcx
+	call {vg_aes_ctr32_to}
 	mov rdi, QWORD PTR [rsp+40]
 	mov rax, QWORD PTR [r15]
 	mov rdx, QWORD PTR [r15+8]
@@ -29169,7 +29184,8 @@ vg_aes_gcm_open_prepared:
 	mov r8d, 1
 	mov r9, r15
 	add r9, 512
-	call {vg_aes_ctr32}
+	mov r11, rcx
+	call {vg_aes_ctr32_to}
 	mov rbx, QWORD PTR [r15+224]
 	mov rsi, QWORD PTR [rsp+24]
 	xor eax, eax
@@ -29247,7 +29263,8 @@ vg_aes_gcm_open_prepared:
 	add rdx, 48
 	mov r9, r15
 	add r9, 512
-	call {vg_aes_ctr32}
+	mov r11, rcx
+	call {vg_aes_ctr32_to}
 225:
 	test rbp, rbp
 	je 226f
@@ -29263,7 +29280,8 @@ vg_aes_gcm_open_prepared:
 	mov r8d, 1
 	mov r9, r15
 	add r9, 512
-	call {vg_aes_ctr32}
+	mov r11, rcx
+	call {vg_aes_ctr32_to}
 	mov rdi, r12
 	mov rsi, r14
 	add rsi, 64
@@ -29295,7 +29313,8 @@ vg_aes_gcm_open_prepared:
 	mov rdx, r14
 	mov r9, r15
 	add r9, 512
-	call {vg_aes_ctr32}
+	mov r11, rcx
+	call {vg_aes_ctr32_to}
 228:
 224:
 	mov rax, QWORD PTR [r15+216]
@@ -29707,7 +29726,8 @@ vg_aes_gcm_stream_encrypt_prepared:
 	add rdx, 48
 	mov r9, r15
 	add r9, 512
-	call {vg_aes_ctr32}
+	mov r11, rcx
+	call {vg_aes_ctr32_to}
 225:
 	test rbp, rbp
 	je 226f
@@ -29723,7 +29743,8 @@ vg_aes_gcm_stream_encrypt_prepared:
 	mov r8d, 1
 	mov r9, r15
 	add r9, 512
-	call {vg_aes_ctr32}
+	mov r11, rcx
+	call {vg_aes_ctr32_to}
 	mov rdi, r12
 	mov rsi, r14
 	add rsi, 64
@@ -30189,7 +30210,8 @@ vg_aes_gcm_stream_decrypt_prepared:
 	add rdx, 48
 	mov r9, r15
 	add r9, 512
-	call {vg_aes_ctr32}
+	mov r11, rcx
+	call {vg_aes_ctr32_to}
 235:
 	test rbp, rbp
 	je 236f
@@ -30205,7 +30227,8 @@ vg_aes_gcm_stream_decrypt_prepared:
 	mov r8d, 1
 	mov r9, r15
 	add r9, 512
-	call {vg_aes_ctr32}
+	mov r11, rcx
+	call {vg_aes_ctr32_to}
 	mov rdi, r12
 	mov rsi, r14
 	add rsi, 64
@@ -30545,7 +30568,8 @@ vg_aes_gcm_seal_gather_prepared:
 	mov r8d, 1
 	mov r9, r15
 	add r9, 512
-	call {vg_aes_ctr32}
+	mov r11, rcx
+	call {vg_aes_ctr32_to}
 	mov rdi, r12
 	mov rsi, r14
 	add rsi, 64
@@ -30649,7 +30673,8 @@ vg_aes_gcm_seal_gather_prepared:
 	mov r8d, 1
 	mov r9, r15
 	add r9, 512
-	call {vg_aes_ctr32}
+	mov r11, rcx
+	call {vg_aes_ctr32_to}
 	mov rdi, QWORD PTR [rsp+40]
 	mov rax, QWORD PTR [r15]
 	mov rdx, QWORD PTR [r15+8]

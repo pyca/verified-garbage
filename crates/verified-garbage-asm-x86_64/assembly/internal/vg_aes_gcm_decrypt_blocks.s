@@ -33,7 +33,8 @@ vg_aes_gcm_decrypt_blocks:
 	mov r8, QWORD PTR [r11+40]
 	mov r9, r11
 	add r9, 64
-	call {vg_aes_ctr32}
+	mov r11, rcx
+	call {vg_aes_ctr32_to}
 20:
 	ret
 	.p2align 6

@@ -1446,7 +1446,8 @@ vg_aes_siv_encrypt:
 	mov r9, r15
 	add r9, -256
 	add r9, 512
-	call {vg_aes_ctr32}
+	mov r11, rcx
+	call {vg_aes_ctr32_to}
 	mov rcx, r14
 	shr rcx, 4
 	and rcx, 2147483647
@@ -1486,7 +1487,8 @@ vg_aes_siv_encrypt:
 	mov r9, r15
 	add r9, -256
 	add r9, 512
-	call {vg_aes_ctr32}
+	mov r11, rcx
+	call {vg_aes_ctr32_to}
 	mov ecx, 16
 	cmp r14, rcx
 	jb 214f
@@ -1721,7 +1723,8 @@ vg_aes_siv_decrypt:
 	mov r9, r15
 	add r9, -256
 	add r9, 512
-	call {vg_aes_ctr32}
+	mov r11, rcx
+	call {vg_aes_ctr32_to}
 	mov rcx, r14
 	shr rcx, 4
 	and rcx, 2147483647
@@ -1761,7 +1764,8 @@ vg_aes_siv_decrypt:
 	mov r9, r15
 	add r9, -256
 	add r9, 512
-	call {vg_aes_ctr32}
+	mov r11, rcx
+	call {vg_aes_ctr32_to}
 	mov ecx, 16
 	cmp r14, rcx
 	jb 25f

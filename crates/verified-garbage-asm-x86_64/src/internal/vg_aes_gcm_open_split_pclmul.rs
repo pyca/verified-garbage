@@ -80,8 +80,8 @@ call {vg_ghash_pclmul}
 215:
 .base64 "SYufuAAAAEmLr8AAAABIidhIAcBIAcBIAcBID8hJiUdgSInoSAHASAHASAHASA/ISYlHaEyJ70iBx/AAAABMifZIg8YQTIn6SIPCYLkBAAAATYn4SYHAAAIAAA=="
 call {vg_ghash_pclmul}
-.base64 "SYtGEEmJR3BJi0YYSYlHeEyJ70mLt7AAAABMifJMiflIg8FwQbgBAAAATYn5SYHBAAIAAA=="
-call {vg_aes_ctr32}
+.base64 "SYtGEEmJR3BJi0YYSYlHeEyJ70mLt7AAAABMifJMiflIg8FwQbgBAAAATYn5SYHBAAIAAEmJyw=="
+call {vg_aes_ctr32_to}
 .base64 "SYuf4AAAAEiLdCQYMcBJiYcAAQAASYmHCAEAAEyJ/0iBxwABAABIidlIg/kQ"
 je 217f
 .base64 "RTHS"
@@ -106,8 +106,8 @@ jmp 221f
 je 223f
 .base64 "TItkJAhJi4fAAAAASSuH0AAAAEkBxEmLr9AAAABJi5/IAAAASIXt"
 je 224f
-.base64 "McBJiUZASYlGSEyJ70mLt7AAAABMifJIg8IwTInxSIPBQEG4AQAAAE2J+UmBwQACAAA="
-call {vg_aes_ctr32}
+.base64 "McBJiUZASYlGSEyJ70mLt7AAAABMifJIg8IwTInxSIPBQEG4AQAAAE2J+UmBwQACAABJics="
+call {vg_aes_ctr32_to}
 .base64 "TInnTIn2SIPGQEiJ6UUx0g=="
 225:
 .base64 "Qg+2BBNGD7YcFkwx2EKIBBdJg8IBSTnK"
@@ -123,6 +123,6 @@ jmp 24f
 .p2align 6"#,
         vg_ghash_pclmul = sym crate::aes_gcm_siv::vg_ghash_pclmul::vg_ghash_pclmul,
         vg_aes_gcm_decrypt_blocks_to_pclmul = sym crate::aes::vg_aes_gcm_decrypt_blocks_to_pclmul::vg_aes_gcm_decrypt_blocks_to_pclmul,
-        vg_aes_ctr32 = sym crate::aes::vg_aes_ctr32::vg_aes_ctr32,
+        vg_aes_ctr32_to = sym crate::aes::vg_aes_ctr32_to::vg_aes_ctr32_to,
     )
 }

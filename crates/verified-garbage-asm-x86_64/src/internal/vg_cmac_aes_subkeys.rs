@@ -11,10 +11,10 @@
 #[unsafe(naked)]
 pub(crate) unsafe extern "sysv64" fn vg_cmac_aes_subkeys() {
     core::arch::naked_asm!(
-        r#".base64 "SImZEAgAAEiJqRgIAABIidNIic0xwEiJgQAIAABIiYEICAAASIkCSIlCCEmJ6UiJ6kiBwgAIAABIidlBuAEAAABJgcEAAgAA"
-call {vg_aes_ctr32}
+        r#".base64 "SImZEAgAAEiJqRgIAABIidNIic0xwEiJgQAIAABIiYEICAAASIkCSIlCCEmJ6UiJ6kiBwgAIAABIidlBuAEAAABJgcEAAgAASYnL"
+call {vg_aes_ctr32_to}
 .base64 "SIsDSA/ISItTCEgPykiJwUjB6T9FMcBJKchJgeCHAAAASInRSMHpP0gBwEgJyEgB0kwxwkgPyEgPykiJA0iJUwhIiwNID8hIi1MISA/KSInBSMHpP0UxwEkpyEmB4IcAAABIidFIwek/SAHASAnISAHSTDHCSA/ISA/KSIlDEEiJUxhIi50QCAAASIutGAgAAMM="
 .p2align 6"#,
-        vg_aes_ctr32 = sym crate::aes::vg_aes_ctr32::vg_aes_ctr32,
+        vg_aes_ctr32_to = sym crate::aes::vg_aes_ctr32_to::vg_aes_ctr32_to,
     )
 }

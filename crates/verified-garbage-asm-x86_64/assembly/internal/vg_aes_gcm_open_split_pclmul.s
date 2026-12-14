@@ -305,7 +305,8 @@ vg_aes_gcm_open_split_pclmul:
 	mov r8d, 1
 	mov r9, r15
 	add r9, 512
-	call {vg_aes_ctr32}
+	mov r11, rcx
+	call {vg_aes_ctr32_to}
 	mov rbx, QWORD PTR [r15+224]
 	mov rsi, QWORD PTR [rsp+24]
 	xor eax, eax
@@ -385,7 +386,8 @@ vg_aes_gcm_open_split_pclmul:
 	mov r8d, 1
 	mov r9, r15
 	add r9, 512
-	call {vg_aes_ctr32}
+	mov r11, rcx
+	call {vg_aes_ctr32_to}
 	mov rdi, r12
 	mov rsi, r14
 	add rsi, 64

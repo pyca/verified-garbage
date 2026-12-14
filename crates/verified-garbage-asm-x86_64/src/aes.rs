@@ -115,10 +115,6 @@ pub(crate) mod vg_aes_cfb128_encrypt_core;
 pub(crate) mod vg_aes_cfb128_encrypt_vaes_core;
 
 #[rustfmt::skip]
-#[path = "internal/vg_aes_ctr32.rs"]
-pub(crate) mod vg_aes_ctr32;
-
-#[rustfmt::skip]
 #[path = "internal/vg_aes_ctr32_aesni.rs"]
 pub(crate) mod vg_aes_ctr32_aesni;
 

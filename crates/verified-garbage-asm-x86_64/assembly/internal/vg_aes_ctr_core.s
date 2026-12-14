@@ -33,7 +33,8 @@ vg_aes_ctr_core:
 	mov r8, rcx
 	mov rcx, r13
 	mov r9, r15
-	call {vg_aes_ctr32}
+	mov r11, rcx
+	call {vg_aes_ctr32_to}
 	mov rax, QWORD PTR [r15+2048]
 	sub r14, rax
 	shl rax, 4
