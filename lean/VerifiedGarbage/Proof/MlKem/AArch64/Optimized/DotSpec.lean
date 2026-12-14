@@ -1065,7 +1065,7 @@ theorem dotRow_ok {s : State} {bo bf bg : Reg} (hf : bf ∉ [Reg.x13]) (hg : bg 
     (hd : LoopDataW s bf bg (s.gpr bo + BitVec.ofNat 64 out) (s.syms "VG_MLKEM_GAMMA") terms
       (polyValues F) (polyValues G) gammaValues) :
     WP isa (Impl.MlKem.AArch64.DotW.dotRow bo bf bg out f0 g0 k sf sg) s fun t =>
-      Keep ([.x13, .x14, .x15] ++ (linkRegs ++ clob)) s t ∧ Frame [⟨s.gpr bo + BitVec.ofNat 64 out, 512⟩] s.mem t.mem ∧
+      Keep (([.x13, .x14, .x15] : List Reg) ++ (linkRegs ++ clob)) s t ∧ Frame [⟨s.gpr bo + BitVec.ofNat 64 out, 512⟩] s.mem t.mem ∧
       PolyIsW 16 t.mem (s.gpr bo + BitVec.ofNat 64 out) (polySum terms F G) := by
   subst hT
   unfold Impl.MlKem.AArch64.DotW.dotRow
@@ -1095,7 +1095,7 @@ theorem rowDot_ok {s : State} {bo bf bg : Reg} (h0 : bo ≠ .x0) (hf : bf ∉ [R
     (hd : LoopDataW s bf bg (s.gpr bo + BitVec.ofNat 64 out) (s.syms "VG_MLKEM_GAMMA") terms
       (polyValues F) (polyValues G) gammaValues) :
     WP isa (Impl.MlKem.AArch64.DotW.rowDot bo bf bg out f0 g0 k sf sg terms) s fun t =>
-      Keep ([.x13, .x14, .x15] ++ (linkRegs ++ clob)) s t ∧ Frame [⟨s.gpr bo + BitVec.ofNat 64 out, 512⟩] s.mem t.mem ∧
+      Keep (([.x13, .x14, .x15] : List Reg) ++ (linkRegs ++ clob)) s t ∧ Frame [⟨s.gpr bo + BitVec.ofNat 64 out, 512⟩] s.mem t.mem ∧
       PolyIsW 16 t.mem (s.gpr bo + BitVec.ofNat 64 out) (polySum terms F G) := by
   unfold Impl.MlKem.AArch64.DotW.rowDot
   split
