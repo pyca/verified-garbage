@@ -1,5 +1,7 @@
 module
 
+public import VerifiedGarbage.Proof.Framework.X86_64.Parts
+meta import VerifiedGarbage.Proof.Framework.X86_64.Parts
 public import VerifiedGarbage.Proof.Ecdsa.X86_64.Main
 public import VerifiedGarbage.Impl.Ecdsa.P384.X86_64.Avx2
 public import VerifiedGarbage.Proof.Fe48.X86_64.P384HComb4Avx2
@@ -248,14 +250,14 @@ theorem mulBaseAvx2_gMul (hI : InvSounds) (hL : Law Spec.P384.curve) (hO : Prime
 /-- `InlineOk`, checked once for every theorem that needs it. -/
 theorem sign_inlineOk_avx2 : signP384Avx2NoAdx.InlineOkN 4 = true := by lit_decide
 
-theorem sign_inlineAll_avx2 : signP384Avx2NoAdx.inlineAll = signP p384s mulBaseP384Avx2NoAdx.inlineAll := by kernel_rfl
+theorem sign_inlineAll_avx2 : (signP384Avx2NoAdx.joinCallsTo "vg_divsteps14").inlineAll = signP p384s mulBaseP384Avx2NoAdx.inlineAll := by kernel_rfl
 
 theorem sign_x86_avx2 (hL : Law Spec.P384.curve) (hO : PrimeOrder Spec.P384.curve)
     (hI : InvSounds) (s : State)
     (hs : signX86_64S.pre s) :
     ∃ t s', Exec isa signP384Avx2NoAdx.inlineAll s t s' ∧ abiPreserved s s' ∧ signX86_64S.post s s' := by
   obtain ⟨t, s', he, hsv, hpost⟩ := sign_okP (p384s_ok hI).toBaseCfgOk hL (mulBaseAvx2_gMul hI hL hO) (preS_of hs)
-  rw [← sign_inlineAll_avx2] at he
+  replace he := SameRuns.of_joinCallsTo sign_inlineAll_avx2 _ _ _ he
   have hsp := Code.clobbers_rsp_of_inlineOkN sign_inlineOk_avx2
   have hmx : signP384Avx2NoAdx.inlineAll.allInstrs (fun i => !loadsMxcsr i) = true := by
     exact Code.allInstrs_inlineAll (by lit_decide)

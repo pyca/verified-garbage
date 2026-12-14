@@ -28,6 +28,6 @@ def mulBaseP384Avx2NoAdx : Prog isa :=
 def callMulBaseP384Avx2NoAdx : Prog isa := .call "vg_p384_mul_base_avx2_noadx" mulBaseP384Avx2NoAdx
 
 /-- `vg_ecdsa_p384_sign_avx2` without ADX: the baseline's with `[k]G` in vectors. -/
-def signP384Avx2NoAdx : Prog isa := p384s.signBy callMulBaseP384Avx2NoAdx
+def signP384Avx2NoAdx : Prog isa := p384s.divs.signBy callMulBaseP384Avx2NoAdx
 
 end VG.Impl.Ecdsa.X86_64

@@ -1,5 +1,7 @@
 module
 
+public import VerifiedGarbage.Proof.Framework.X86_64.Parts
+meta import VerifiedGarbage.Proof.Framework.X86_64.Parts
 public import VerifiedGarbage.Spec.Ecdsa.Verify.P521
 public import VerifiedGarbage.TCB.Registration
 public import VerifiedGarbage.Impl.Ecdsa.Verify.P521.X86_64.Ifma
@@ -374,7 +376,7 @@ abbrev jointVerifyP521VecF (A : Impl.Fe48.X86_64.Vec) : Prog isa := Impl.Ecdsa.V
 /-- What the proof of `Verified` needs of a verifier's code. -/
 structure VecCode (A : Impl.Fe48.X86_64.Vec) (core : Prog isa) : Prop where
   ok : core.InlineOkN 4 = true
-  all : core.inlineAll = (jointVerifyP521VecF A).inline
+  all : (core.joinCallsTo "vg_divsteps14").inlineAll = (jointVerifyP521VecF A).inline
   rsp : core.allInstrs (fun i => !Taint.clobbers i .rsp && !loadsMxcsr i) = true
 
 theorem vecCode_ifma : VecCode .ifma jointVerifyP521Ifma where
@@ -397,10 +399,11 @@ theorem jointVerify_verified_vec {core : Prog isa} (h : VecCode A core) : Verifi
   verified_narrow (fun _ h => Sig.pre_stack0_le h) ⟨satState, sat_spec32⟩ <|
     Verified.of_inlineAll (k₀ := verifyX86_64) h.ok (by decide)
       (fun s hs => by
-        rw [h.all]
-        exact verify_abi_of_wp hs (jointVerify_p521_vec_ok hL hT hI hO hs)
-          (by rw [← h.all]; exact Code.allInstrs_inlineAll h.rsp) (by rw [← h.all]; exact Code.noCalls_inlineAll h.ok))
-      (by rw [h.all]; exact jointVerify_vec_ct hL hT hI hO)
+        exact verify_abi_of_wp hs (WP.same (SameRuns.of_joinCallsTo h.all) (jointVerify_p521_vec_ok hL hT hI hO hs))
+          (Code.allInstrs_inlineAll h.rsp) (Code.noCalls_inlineAll h.ok))
+      (ConstantTime.of_same (SameRuns.of_joinCallsTo h.all)
+        (fun s hs => let ⟨t, s', he, _⟩ := jointVerify_p521_vec_ok hL hT hI hO hs; ⟨t, s', he⟩)
+        (jointVerify_vec_ct hL hT hI hO))
       (wide_implies (fun _ h => Sig.pre_stack0_le h) ⟨satState, sat_spec32⟩)
       (wide_clear (fun _ h => Sig.pre_stack0_le h) (fun _ h => Sig.clearN_of_pre_consts (d := 3) h) fun _ => rfl)
       (fun _ _ _ _ _ hp => hp) fun _ _ _ _ hp => rsp_of_pub hp
@@ -611,7 +614,7 @@ materialize_shared erased
 theorem code_ok : jointVerifyP521Avx2NoAdx.InlineOkN 4 = true :=
   Code.inlineOkN_of_erase (show erased.InlineOkN 4 = true by lit_decide)
 
-theorem code_all : jointVerifyP521Avx2NoAdx.inlineAll = (Impl.Ecdsa.Verify.X86_64.Cfg.jointVerifyU p521v pointsI true).inline := by
+theorem code_all : (jointVerifyP521Avx2NoAdx.joinCallsTo "vg_divsteps14").inlineAll = (Impl.Ecdsa.Verify.X86_64.Cfg.jointVerifyU p521v pointsI true).inline := by
   kernel_rfl
 
 theorem code_rsp : jointVerifyP521Avx2NoAdx.allInstrs (fun i => !Taint.clobbers i .rsp && !loadsMxcsr i) = true :=
@@ -632,10 +635,11 @@ theorem verified : Verified X86_64.target jointVerifyP521Avx2NoAdx (spec 32) :=
   verified_narrow (fun _ h => Sig.pre_stack0_le h) ⟨satState, sat_spec32⟩ <|
     Verified.of_inlineAll (k₀ := verifyX86_64) code_ok (by decide)
       (fun s hs => by
-        rw [code_all]
-        exact verify_abi_of_wp hs (verify_ok hL hT hI hO hs)
-          (by rw [← code_all]; exact Code.allInstrs_inlineAll code_rsp) (by rw [← code_all]; exact Code.noCalls_inlineAll code_ok))
-      (by rw [code_all]; exact verify_ct hL hT hI hO)
+        exact verify_abi_of_wp hs (WP.same (SameRuns.of_joinCallsTo code_all) (verify_ok hL hT hI hO hs))
+          (Code.allInstrs_inlineAll code_rsp) (Code.noCalls_inlineAll code_ok))
+      (ConstantTime.of_same (SameRuns.of_joinCallsTo code_all)
+        (fun s hs => let ⟨t, s', he, _⟩ := verify_ok hL hT hI hO hs; ⟨t, s', he⟩)
+        (verify_ct hL hT hI hO))
       (wide_implies (fun _ h => Sig.pre_stack0_le h) ⟨satState, sat_spec32⟩)
       (wide_clear (fun _ h => Sig.pre_stack0_le h) (fun _ h => Sig.clearN_of_pre_consts (d := 3) h) fun _ => rfl)
       (fun _ _ _ _ _ hp => hp) fun _ _ _ _ hp => rsp_of_pub hp

@@ -31,7 +31,7 @@ def pointsP521 : Prog isa :=
     (.call "vg_p521_jac_add_tail" (PointOps.tailBody publicJoint.K publicJoint.dbl dblCoreP521)) dblCoreP521)
 
 /-- `vg_ecdsa_p521_verify`: the points a call of `vg_p521_joint` (`pointsP521`). -/
-def jointVerifyP521 : Prog isa := Cfg.jointVerifyWith p521v pointsP521
+def jointVerifyP521 : Prog isa := Cfg.jointVerifyWith p521v.divs pointsP521
 
 /-- `jointVerifyP521` with its calls inlined at every depth (`Code.inlineAll`):
 the code its proofs run, with the products of the check of the point written

@@ -13,13 +13,13 @@ namespace VG.Impl.EcKey.X86_64
 open VG.X86_64
 
 /-- `vg_ec_p521_public_key`. -/
-def publicKeyP521 : Prog isa := Cfg.publicKey Impl.Ecdsa.X86_64.p521s
+def publicKeyP521 : Prog isa := Cfg.publicKey Impl.Ecdsa.X86_64.p521s.divs
 
 /-- `Cfg.middle`, as a function the variants that multiply with BMI2 and ADX share. -/
 def middleP521x : Prog isa := .call ("vg_ec_p521_public_key_out" ++ "_adx") (Cfg.middle Impl.Ecdsa.X86_64.p521x)
 
 /-- `vg_ec_p521_public_key_adx`. -/
-def publicKeyP521Adx : Prog isa := Cfg.publicKeyBy Impl.Ecdsa.X86_64.p521x Impl.Ecdsa.X86_64.p521x.gMulKC middleP521x
+def publicKeyP521Adx : Prog isa := Cfg.publicKeyBy Impl.Ecdsa.X86_64.p521x.divs Impl.Ecdsa.X86_64.p521x.gMulKC middleP521x
 
 end VG.Impl.EcKey.X86_64
 

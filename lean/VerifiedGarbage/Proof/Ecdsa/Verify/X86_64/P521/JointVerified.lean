@@ -1,5 +1,7 @@
 module
 
+import VerifiedGarbage.Proof.Framework.X86_64.Parts
+meta import VerifiedGarbage.Proof.Framework.X86_64.Parts
 public import VerifiedGarbage.Spec.Ecdsa.Verify.P521
 public import VerifiedGarbage.TCB.Registration
 import VerifiedGarbage.Proof.EcKey.X86_64.Scrub.Out
@@ -254,17 +256,18 @@ include hL hT hI
 
 theorem jointVerify_x86 (s : State) (hs : verifyX86_64.pre s) :
     ∃ t s',Exec isa jointVerifyP521.inlineAll s t s' ∧ abiPreserved s s' ∧ verifyX86_64.post s s' := by
-  rw [jointVerifyP521_inlineAll]
-  exact verify_abi_of_wp hs (jointVerify_p521_ok hL hT hI hs)
-    (by rw [← jointVerifyP521_inlineAll]; exact Code.allInstrs_inlineAll jointVerifyP521_rspMxcsr)
-    (by rw [← jointVerifyP521_inlineAll]; exact Code.noCalls_inlineAll jointVerifyP521_inlineOk)
+  exact verify_abi_of_wp hs
+    (WP.same (SameRuns.of_joinCallsTo jointVerifyP521_inlineAll) (jointVerify_p521_ok hL hT hI hs))
+    (Code.allInstrs_inlineAll jointVerifyP521_rspMxcsr) (Code.noCalls_inlineAll jointVerifyP521_inlineOk)
 
 /-- With 32 bytes of stack, for the return addresses of calls four deep (the points,
 the end of the additions, the doubling, the products). -/
 theorem jointVerify_verified : Verified X86_64.target jointVerifyP521 (spec 32) :=
   verified_narrow (fun _ h => Sig.pre_stack0_le h) ⟨satState, sat_spec32⟩ <|
     Verified.of_inlineAll (k₀ := verifyX86_64) jointVerifyP521_inlineOk (by decide) (jointVerify_x86 hL hT hI)
-      (by rw [jointVerifyP521_inlineAll]; exact jointVerify_ct hL hT hI)
+      (ConstantTime.of_same (SameRuns.of_joinCallsTo jointVerifyP521_inlineAll)
+        (fun s hs => let ⟨t, s', he, _⟩ := jointVerify_p521_ok hL hT hI hs; ⟨t, s', he⟩)
+        (jointVerify_ct hL hT hI))
       (wide_implies (fun _ h => Sig.pre_stack0_le h) ⟨satState, sat_spec32⟩)
       (wide_clear (fun _ h => Sig.pre_stack0_le h) (fun _ h => Sig.clearN_of_pre_consts (d := 3) h) fun _ => rfl)
       (fun _ _ _ _ _ hp => hp) fun _ _ _ _ hp => rsp_of_pub hp

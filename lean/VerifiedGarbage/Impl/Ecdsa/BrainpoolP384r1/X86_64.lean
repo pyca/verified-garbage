@@ -45,8 +45,8 @@ def brainpoolp384r1S : Cfg := { brainpoolp384r1 with gtab := some brainpoolp384r
 
 /-- `brainpoolp384r1` and `brainpoolp384r1S` as emitted, with the products in
 functions. -/
-def brainpoolp384r1F : Cfg := { brainpoolp384r1 with fns := some "brainpoolp384r1" }
-def brainpoolp384r1SF : Cfg := { brainpoolp384r1S with fns := some "brainpoolp384r1" }
+def brainpoolp384r1F : Cfg := { brainpoolp384r1 with fns := some "brainpoolp384r1", divCalls := true }
+def brainpoolp384r1SF : Cfg := { brainpoolp384r1S with fns := some "brainpoolp384r1", divCalls := true }
 
 /-- `vg_brainpoolp384r1_comb_g`'s call, its products calls of `vg_brainpoolp384r1_mul_p`. -/
 def brainpoolp384r1CombG : Prog isa := brainpoolp384r1SF.gMulGTC brainpoolp384r1Comb 2 6 brainpoolp384r1Top.1

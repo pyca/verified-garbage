@@ -30,10 +30,10 @@ def mulQP521Vec (a : Impl.Fe48.X86_64.Vec) (f : String → Prog isa → Prog isa
   .seq (winP521 a f c) (.block (Cfg.fixSign c))
 
 /-- `vg_ecdh_p521_ifma`. -/
-def exchangeP521Ifma : Prog isa := Cfg.exchangeWith p521x (mulQP521Vec .ifma Impl.Fe48.X86_64.P521.part)
+def exchangeP521Ifma : Prog isa := Cfg.exchangeWith p521x.divs (mulQP521Vec .ifma Impl.Fe48.X86_64.P521.part p521x.divs)
 
 /-- `vg_ecdh_p521_avx2` without ADX: its scalar products without BMI2 and ADX (`p521xNoAdx`). -/
-def exchangeP521Avx2NoAdx : Prog isa := Cfg.exchangeWith p521xNoAdx (mulQP521Vec .avx2 Impl.Fe48.X86_64.P521.Avx2.partNoAdx p521xNoAdx)
+def exchangeP521Avx2NoAdx : Prog isa := Cfg.exchangeWith p521xNoAdx.divs (mulQP521Vec .avx2 Impl.Fe48.X86_64.P521.Avx2.partNoAdx p521xNoAdx.divs)
 
 end VG.Impl.Ecdh.X86_64
 

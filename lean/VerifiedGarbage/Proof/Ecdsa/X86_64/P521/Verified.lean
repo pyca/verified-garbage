@@ -1,5 +1,7 @@
 module
 
+public import VerifiedGarbage.Proof.Framework.X86_64.Parts
+meta import VerifiedGarbage.Proof.Framework.X86_64.Parts
 public import VerifiedGarbage.Proof.Ecdsa.X86_64.Main
 public import VerifiedGarbage.Proof.Framework.X86_64.CallInlineN
 public import VerifiedGarbage.Proof.Ecdsa.X86_64.Layout
@@ -418,12 +420,12 @@ the products of its additions. -/
 theorem p521s_mulBase : MulBaseOkI p521s :=
   ⟨fun _ => ⟨_, rfl, by decide⟩, fun h => absurd h (by decide), fun h => absurd h (by decide)⟩
 
-/-- `InlineOkN`, calls nested two deep (`vg_p521_mul_base` calls the
+/-- `InlineOkN`, calls nested three deep (`vg_p521_mul_base` calls the
 products), checked once for every theorem that needs it. -/
-theorem sign_inlineOk : signP521.InlineOkN 2 = true := by lit_decide
+theorem sign_inlineOk : signP521.InlineOkN 3 = true := by lit_decide
 
 /-- The signature inlined at every depth is the code the proofs run. -/
-theorem sign_inlineAll : signP521.inlineAll = signI p521s := by kernel_rfl
+theorem sign_inlineAll : (signP521.joinCallsTo "vg_divsteps14").inlineAll = signI p521s := by kernel_rfl
 
 theorem sign_x86 (hL : Law Spec.P521.curve) (hO : PrimeOrder Spec.P521.curve)
     (hI : InvSounds) (s : State)
@@ -431,7 +433,7 @@ theorem sign_x86 (hL : Law Spec.P521.curve) (hO : PrimeOrder Spec.P521.curve)
     ∃ t s', Exec isa signP521.inlineAll s t s' ∧ abiPreserved s s' ∧ signX86_64S.post s s' := by
   obtain ⟨t, s', he, hsv, hpost⟩ := sign_okI (c := p521s) (p521s_ok hI).toBaseCfgOk hL (p521s_tbls hL hO) (preS_of hs)
     p521s_mulBase
-  rw [← sign_inlineAll] at he
+  replace he := SameRuns.of_joinCallsTo sign_inlineAll _ _ _ he
   have hsp := Code.clobbers_rsp_of_inlineOkN sign_inlineOk
   have hmx : signP521.inlineAll.allInstrs (fun i => !loadsMxcsr i) = true := by
     exact Code.allInstrs_inlineAll (by lit_decide)
@@ -475,22 +477,22 @@ theorem sign_ct : ConstantTime isa signX86_64S.pre signX86_64S.pub signP521 := b
 
 /-- The output is apart from the calls' return addresses. -/
 theorem post_patch (s b : State) (hv : Mem) (u : Nat → BitVec 64) (hs : signX86_64.pre s)
-    (hc : Clear (holeN (s.gpr .rsp) 2) s) (hp : signX86_64.post s b) :
-    signX86_64.post s (b.patch (holeN (s.gpr .rsp) 2) hv u) := by
+    (hc : Clear (holeN (s.gpr .rsp) 3) s) (hp : signX86_64.post s b) :
+    signX86_64.post s (b.patch (holeN (s.gpr .rsp) 3) hv u) := by
   have hb := Clear.wr_bytes hc (p := s.gpr .rdi) (n := 132) (by rw [hs.2.1]; simp) (by decide)
   simpa only [signX86_64, State.patch_gpr, bytesAt_patch hb] using hp
 
 /-- The output is apart from the calls' return addresses. -/
 theorem post_patchS (s b : State) (hv : Mem) (u : Nat → BitVec 64) (hs : signX86_64S.pre s)
-    (hc : Clear (holeN (s.gpr .rsp) 2) s) (hp : signX86_64S.post s b) :
-    signX86_64S.post s (b.patch (holeN (s.gpr .rsp) 2) hv u) := by
+    (hc : Clear (holeN (s.gpr .rsp) 3) s) (hp : signX86_64S.post s b) :
+    signX86_64S.post s (b.patch (holeN (s.gpr .rsp) 3) hv u) := by
   have hb := Clear.wr_bytes hc (p := s.gpr .rdi) (n := 132) (by rw [hs.2.1]; simp) (by decide)
   simpa only [signX86_64S, signX86_64, State.patch_gpr, bytesAt_patch hb] using hp
 
 /-- The function with its calls, for a caller (RFC 6979's) that keeps its
-buffers off the 16 bytes below `rsp`. -/
+buffers off the 24 bytes below `rsp`. -/
 theorem sign_call_x86 (hL : Law Spec.P521.curve) (hO : PrimeOrder Spec.P521.curve)
-    (hI : InvSounds) (s : State) (hs : signX86_64S.pre s) (hc : Clear (holeN (s.gpr .rsp) 2) s) :
+    (hI : InvSounds) (s : State) (hs : signX86_64S.pre s) (hc : Clear (holeN (s.gpr .rsp) 3) s) :
     ∃ t s', Exec isa signP521 s t s' ∧ abiPreserved s s' ∧ signX86_64S.post s s' :=
   ok_of_inlineAll (k := signX86_64S) sign_inlineOk (by decide) (sign_x86 hL hO hI)
     (fun s b hv u hs hc hp => post_patchS s b hv u hs hc hp) s ⟨hs, hc⟩

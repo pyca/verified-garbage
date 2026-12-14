@@ -1,5 +1,7 @@
 module
 
+public import VerifiedGarbage.Proof.Framework.X86_64.Parts
+meta import VerifiedGarbage.Proof.Framework.X86_64.Parts
 public import VerifiedGarbage.TCB.Registration
 import VerifiedGarbage.Proof.Framework.KernelRfl
 import VerifiedGarbage.Proof.EcKey.X86_64.Scrub.Out
@@ -55,7 +57,7 @@ materialize_shared publicKeyP384IfmaErased
 needs it. -/
 theorem pk_inlineOk_ifma : publicKeyP384Ifma.InlineOkN 2 = true := by lit_decide
 
-theorem pk_inlineAll_ifma : publicKeyP384Ifma.inlineAll = publicKeyP p384xs mulBaseP384Ifma.inline := by kernel_rfl
+theorem pk_inlineAll_ifma : (publicKeyP384Ifma.joinCallsTo "vg_divsteps14").inlineAll = publicKeyP p384xs mulBaseP384Ifma.inline := by kernel_rfl
 
 theorem pre_of_xs {s : State} (h : pkX86_64S.pre s) : PkPre p384xs s := by
   obtain ⟨h1, h2, h3, h4, h5, -, -, h8, h9, held, fit, hdw⟩ := h
@@ -80,7 +82,7 @@ theorem pk_x86_ifma (hL : Weierstrass.Law Spec.P384.curve) (hO : Weierstrass.Pri
     (hI : Weierstrass.X86_64.InvSounds) (s : State) (hs : pkX86_64S.pre s) :
     ∃ t s', Exec isa publicKeyP384Ifma.inlineAll s t s' ∧ abiPreserved s s' ∧ pkX86_64S.post s s' := by
   obtain ⟨t, s', he, hsv, hpost⟩ := publicKey_okP (p384xs_ok hI).toBaseCfgOk hL (mulBaseIfma_gMul hI hL hO) (pre_of_xs hs)
-  rw [← pk_inlineAll_ifma] at he
+  replace he := SameRuns.of_joinCallsTo pk_inlineAll_ifma _ _ _ he
   have hsp := Code.clobbers_rsp_of_inlineOkN pk_inlineOk_ifma
   have F := (Exec.regions he (Code.noCalls_inlineAll pk_inlineOk_ifma)).2.2
   obtain ⟨-, hwr, -, -, -, hro, hrs, -, -, -⟩ := hs

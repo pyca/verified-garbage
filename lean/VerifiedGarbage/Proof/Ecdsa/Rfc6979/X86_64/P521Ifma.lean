@@ -48,7 +48,7 @@ def p521i (hL : Weierstrass.Law Spec.P521.curve) (hO : Weierstrass.PrimeOrder Sp
   sh_eq := Proof.Ecdsa.X86_64.P521.p521xs_sh
   coreN := "vg_ecdsa_p521_sign_k" ++ "_ifma"
   coreC := Impl.Ecdsa.X86_64.signP521Ifma
-  coreX := by rw [coreK_p521xs]; exact coreX_of2 (Proof.Ecdsa.X86_64.P521.sign_call_x86_ifma hL hO hI)
+  coreX := by rw [coreK_p521xs]; exact Proof.Ecdsa.X86_64.P521.sign_call_x86_ifma hL hO hI
   coreCT := by rw [coreK_p521xs]; exact coreCT_of Proof.Ecdsa.X86_64.P521.sign_ct_ifma
   coreNs := Code.noRsp_of_bits rfl p521i_bits
   coreSp := Code.sp_of_bits rfl p521i_bits

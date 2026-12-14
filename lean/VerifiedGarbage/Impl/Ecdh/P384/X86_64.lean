@@ -19,7 +19,7 @@ open VG.X86_64
 
 /-- `vg_ecdh_p384`. -/
 def exchangeP384 : Prog isa :=
-  Cfg.exchangeJA Impl.Ecdsa.X86_64.p384
+  Cfg.exchangeJA Impl.Ecdsa.X86_64.p384.divs
     (fun p => .call "vg_p384_double_in"
       (Impl.Weierstrass.X86_64.doubleIn Impl.Ecdsa.X86_64.p384.MH Impl.Ecdsa.X86_64.p384.rcbSlots p))
 

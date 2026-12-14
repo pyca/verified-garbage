@@ -157,6 +157,8 @@ structure BaseCfgOk (c : Cfg) : Prop where
   even : c.windows = true → c.n ≤ 6 → c.n % 2 = 0
   /-- The products and the inversions in place: the proofs are about their code so. -/
   fns : c.fns = none := by rfl
+  /-- The shared inversion's divsteps in place too (`Cfg.divCalls`). -/
+  divCalls : c.divCalls = false := by rfl
 
 theorem BaseCfgOk.n9 {c : Cfg} (hc : BaseCfgOk c) : c.n ≤ 9 := Nat.le_of_lt_succ hc.n10
 

@@ -1,5 +1,7 @@
 module
 
+public import VerifiedGarbage.Proof.Framework.X86_64.Parts
+meta import VerifiedGarbage.Proof.Framework.X86_64.Parts
 public import VerifiedGarbage.Proof.Ecdsa.X86_64.Layout
 import VerifiedGarbage.Proof.Ecdsa.X86_64.RspMxcsr
 import VerifiedGarbage.Proof.Weierstrass.X86_64.FieldErase
@@ -128,7 +130,7 @@ products), checked once for every theorem that needs it. -/
 theorem sign_inlineOk_adx : signP384Adx.InlineOkN 2 = true := by lit_decide
 
 /-- The signature inlined at every depth is the code the proofs run. -/
-theorem sign_inlineAll_adx : signP384Adx.inlineAll = signI p384x := by kernel_rfl
+theorem sign_inlineAll_adx : (signP384Adx.joinCallsTo "vg_divsteps14").inlineAll = signI p384x := by kernel_rfl
 
 theorem sign_x86_adx (hL : Law Spec.P384.curve)
     (hT : CombOkW Spec.P384.curve 7 55 Impl.P384.p384Comb7 Impl.P384.p384Comb7Start)
@@ -137,7 +139,7 @@ theorem sign_x86_adx (hL : Law Spec.P384.curve)
     ∃ t s', Exec isa signP384Adx.inlineAll s t s' ∧ abiPreserved s s' ∧ signX86_64.post s s' := by
   obtain ⟨t, s', he, hsv, hpost⟩ := sign_okI (c := p384x) (p384x_ok hI).toBaseCfgOk hL
     (p384x_tbls hL hT) (pre_of_x hs) p384x_mulBase
-  rw [← sign_inlineAll_adx] at he
+  replace he := SameRuns.of_joinCallsTo sign_inlineAll_adx _ _ _ he
   have hsp := Code.clobbers_rsp_of_inlineOkN sign_inlineOk_adx
   have hmx : signP384Adx.inlineAll.allInstrs (fun i => !loadsMxcsr i) = true := by
     exact Code.allInstrs_inlineAll (by lit_decide)
