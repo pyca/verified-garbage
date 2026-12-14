@@ -100,6 +100,19 @@ theorem frame_hole2 (s : State) {d n : Nat} (h : d + n ≤ frameBytes) :
     Region.Disjoint ⟨off (fb s) d, n⟩ (holeN (kb s) 2) :=
   (Offset.disjoint_below (fb s) (n := 24) (by unfold frameBytes at h; omega_using [h])).sub_right (hole2_below s)
 
+/-- And those of their calls, three deep. -/
+theorem hole3_below (s : State) : Region.Sub (holeN (kb s) 3) (below (fb s) 32) := by
+  rw [show holeN (kb s) 3 = ⟨fb s - BitVec.ofNat 64 32, 24⟩ by
+    simp only [holeN, kb, fb, BitVec.sub_sub, ← BitVec.ofNat_add]]
+  exact Region.sub_prefix (by decide)
+
+theorem hole3_sub (s : State) : Region.Sub (holeN (kb s) 3) (stkR s) :=
+  fun x h => ret4_sub s x (hole3_below s x h)
+
+theorem frame_hole3 (s : State) {d n : Nat} (h : d + n ≤ frameBytes) :
+    Region.Disjoint ⟨off (fb s) d, n⟩ (holeN (kb s) 3) :=
+  (Offset.disjoint_below (fb s) (n := 32) (by unfold frameBytes at h; omega_using [h])).sub_right (hole3_below s)
+
 /-- Frame bytes at `d` are apart from the return address of the CRT's calls. -/
 theorem frame_hole {s : State} (hp : PreF X s) {d n : Nat} (h : d + n ≤ frameBytes) :
     Region.Disjoint ⟨kb s + BitVec.ofNat 64 (8 + d), n⟩ (hole (kb s)) := by
@@ -151,7 +164,7 @@ theorem slot_keep {s : State} {m m' : Mem} {rs : List Region} (hf : Frame rs m m
 
 /-- The slots are apart from `M`, the working space and the return address. -/
 theorem slot_apart {s : State} (hp : PreF X s) {d : Nat} (hd' : d + 8 ≤ oM) :
-    ∀ r ∈ crtWr s ++ [below (fb s) 24], (⟨off (fb s) d, 8⟩ : Region).Disjoint r := by
+    ∀ r ∈ crtWr s ++ [below (fb s) 32], (⟨off (fb s) d, 8⟩ : Region).Disjoint r := by
   have e2 : oM = 168 := rfl
   have hk2 := hp.k2
   intro r hr
@@ -159,7 +172,7 @@ theorem slot_apart {s : State} (hp : PreF X s) {d : Nat} (hd' : d + 8 ≤ oM) :
   rcases hr with rfl | rfl | rfl
   · exact Offset.disjoint _ (.inl (by omega_arith)) (by omega_arith) (by omega_arith)
   · exact (hp.dKs.sub_left (frame_sub s (by unfold frameBytes; omega_arith)))
-  · exact Offset.disjoint_below (fb s) (n := 24) (by omega_arith)
+  · exact Offset.disjoint_below (fb s) (n := 32) (by omega_arith)
 
 end VG.Proof.Rsa.X86_64
 
@@ -216,6 +229,10 @@ theorem ret_disjoint (s : State) {d n : Nat} (h : d + n ≤ frameBytes) :
   exact Offset.base_disjoint _ (by omega_using []) (by unfold frameBytes at h; omega_using [h])
 
 /-- The same, with the return address of the callee's calls. -/
+theorem ret3_disjoint (s : State) {d n : Nat} (h : d + n ≤ frameBytes) :
+    (below (fb s) 24).Disjoint ⟨off (fb s) d, n⟩ := by
+  exact (Offset.disjoint_below (fb s) (by unfold frameBytes at h; omega_using [h])).symm
+
 theorem ret2_disjoint (s : State) {d n : Nat} (h : d + n ≤ frameBytes) :
     (below (fb s) 16).Disjoint ⟨off (fb s) d, n⟩ := by
   exact (Offset.disjoint_below (fb s) (by unfold frameBytes at h; omega_using [h])).symm

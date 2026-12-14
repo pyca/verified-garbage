@@ -146,6 +146,12 @@ theorem frame_sub (s : State) {d n : Nat} (h : d + n ≤ frameBytes) : Region.Su
   rw [fb_eq, off_off]
   exact Offset.sub_base _ (by unfold frameBytes at h; unfold stackBytes; omega_using [h])
 
+/-- The return addresses of a call from the frame and of its calls, three deep. -/
+theorem ret4_sub (s : State) : Region.Sub (below (fb s) 32) (stkR s) := by
+  rw [show below (fb s) 32 = ⟨s.gpr .rsp - BitVec.ofNat 64 stackBytes, 32⟩ by
+    simp only [below, fb, BitVec.sub_sub, ← BitVec.ofNat_add]; rfl]
+  exact Region.sub_prefix (by decide)
+
 /-- The return addresses of a call from the frame, of its calls, and of theirs. -/
 theorem ret3_sub (s : State) : Region.Sub (below (fb s) 24) (stkR s) := by
   rw [show below (fb s) 24 = ⟨s.gpr .rsp - BitVec.ofNat 64 (frameBytes + 24), 24⟩ by

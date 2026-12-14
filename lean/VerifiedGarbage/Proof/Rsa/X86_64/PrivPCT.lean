@@ -266,10 +266,10 @@ theorem crtP_pre {s t : State} (hp : PreF (xP s) s) (hf : PFacts s) (he : Env s 
 /-- The CRT's buffers, `pre` among them, are apart from the return address
 of its calls. -/
 theorem crtP_clear {s t : State} (hp : PreF (xP s) s) (hf : PFacts s) (he : Env s t) :
-    Clear (holeN ((t.callEntry.withRegions (crtRdP s) (crtWr s)).gpr .rsp) 2)
+    Clear (holeN ((t.callEntry.withRegions (crtRdP s) (crtWr s)).gpr .rsp) 3)
       (t.callEntry.withRegions (crtRdP s) (crtWr s)) := by
   simp only [State.withRegions_gpr, State.callEntry_rsp, he.rsp, fb_sub8]
-  obtain sH := hole2_sub s
+  obtain sH := hole3_sub s
   have hil := hp.hil
   have hk2 := hp.k2
   have e2 : oM = 168 := rfl
@@ -285,9 +285,9 @@ theorem crtP_clear {s t : State} (hp : PreF (xP s) s) (hf : PFacts s) (he : Env 
   · exact (hp.dKdq.sub_left sH).symm
   · exact (hp.dKqi.sub_left sH).symm
   · exact (hf.dKp.sub_left sH).symm
-  · have := frame_hole2 s (d := 0) (n := 112) (by decide)
+  · have := frame_hole3 s (d := 0) (n := 112) (by decide)
     rwa [show off (fb s) 0 = fb s from BitVec.add_zero _] at this
-  · exact frame_hole2 s (by unfold frameBytes; omega_arith)
+  · exact frame_hole3 s (by unfold frameBytes; omega_arith)
   · exact (hp.dKs.sub_left sH).symm
 
 theorem crtP_covers {s t : State} (hp : PreF (xP s) s) (he : Env s t) :
@@ -345,10 +345,10 @@ theorem crtP_call (v : CrtImpl) {s t : State} (hp : PreF (xP s) s) (hf : PFacts 
       (∀ r ∈ calleeSaved, t'.gpr r = t.gpr r) ∧ t'.mxcsr.extractLsb' 6 10 = t.mxcsr.extractLsb' 6 10 := by
   obtain ⟨hc, hw⟩ := crtP_covers hp he
   have hdp := v.depthP
-  refine WP.call_mx (k := crtContractP.clearN 2) v.okP v.nospP (by omega_arith)
+  refine WP.call_mx (k := crtContractP.clearN 3) v.okP v.nospP (by omega_arith)
     ⟨crtP_pre hp hf he hargs h96 h104 hdi hsi hdx hcx h8 h9, crtP_clear hp hf he⟩ hc hw ?_
   intro s' hrd hwr hcs hf' _ ⟨s₂, hm₂, hg₂, hpost⟩ hmx
-  replace hf' : Frame (crtWr s ++ [below (fb s) 24]) t.mem s'.mem := hf'.sub fun r hr => by
+  replace hf' : Frame (crtWr s ++ [below (fb s) 32]) t.mem s'.mem := hf'.sub fun r hr => by
     rcases List.mem_append.mp hr with hr | hr
     · exact ⟨r, List.mem_append_left _ hr, fun _ h => h⟩
     · rw [List.mem_singleton.mp hr, he.rsp]
@@ -384,7 +384,7 @@ theorem crtP_call (v : CrtImpl) {s t : State} (hp : PreF (xP s) s) (hf : PFacts 
     rcases hr with rfl | rfl | rfl
     · exact .inl (frame_sub s (by unfold oM frameBytes; omega_arith))
     · exact .inr (.inr (sub_refl _))
-    · exact .inl (ret3_sub s)
+    · exact .inl (ret4_sub s)
   · rw [slot_keep hf' (slot_apart hp (by decide))]; exact he.sOut
   · rw [slot_keep hf' (slot_apart hp (by decide))]; exact he.sN
   · rw [slot_keep hf' (slot_apart hp (by decide))]; exact he.sK
@@ -577,9 +577,9 @@ theorem pdP_covers {s t : State} (hp : PreF (xP s) s) (hf : PFacts s) (he : Env 
 /-- The public operation's buffers are apart from the return address of its
 calls. -/
 theorem pdP_clear {s t : State} (hp : PreF (xP s) s) (hf : PFacts s) (he : Env s t) :
-    Clear (hole (t.gpr .rsp - 8)) (t.callEntry.withRegions (pdRdP s) (pdWr s)) := by
+    Clear (holeN (t.gpr .rsp - 8) 2) (t.callEntry.withRegions (pdRdP s) (pdWr s)) := by
   rw [he.rsp, fb_sub8]
-  obtain sH := hole_sub s
+  obtain sH := hole2_sub s
   have hsi' := hp.hsi
   have hk2 := hp.k2
   intro r hr
@@ -588,8 +588,9 @@ theorem pdP_clear {s t : State} (hp : PreF (xP s) s) (hf : PFacts s) (he : Env s
   rcases hr with rfl | rfl | rfl | rfl | rfl | rfl
   · exact ((hf.dKp.sub_right (preRp_sub hf)).sub_left sH).symm
   · exact (hp.dKe.sub_left sH).symm
-  · rw [mR, fb_off]; exact frame_hole hp (by unfold oM frameBytes; omega_arith)
-  · rw [fb_kb]; exact frame_hole hp (d := 0) (by decide)
+  · rw [mR]; exact frame_hole2 s (by unfold oM frameBytes; omega_arith)
+  · have := frame_hole2 s (d := 0) (n := 32) (by decide)
+    rwa [show off (fb s) 0 = fb s from BitVec.add_zero _] at this
   · rw [← hsi']; exact (hp.dKo.sub_left sH).symm
   · exact (hp.dKs.sub_left sH).symm
 
@@ -636,20 +637,20 @@ theorem pdP_call (P : PublicImpl) (name : String)
     Nat.mul_zero, hw0, entry_bytes he.rsp (show oM + (s.gpr .rcx).toNat ≤ frameBytes by unfold oM frameBytes; omega_arith),
     entry_wordsP he.rsp hq,
     bytes_of_frame hfE hp.dKe hp.dOe (hp.des.symm) (by have := hp.wE; omega_arith)] at hpost
-  obtain hapart : ∀ {d n : Nat}, d + n ≤ frameBytes → 32 ≤ d → ∀ r ∈ pdWr s ++ [below (fb s) 16],
+  obtain hapart : ∀ {d n : Nat}, d + n ≤ frameBytes → 32 ≤ d → ∀ r ∈ pdWr s ++ [below (fb s) 24],
       (⟨off (fb s) d, n⟩ : Region).Disjoint r := fun {d n} hdn h32 r hr => by
     simp only [pdWr, List.cons_append, List.nil_append, List.mem_cons, List.not_mem_nil, or_false] at hr
     rcases hr with rfl | rfl | rfl
     · rw [← hsi']; exact (hp.dKo.sub_left (frame_sub s hdn))
     · exact hp.dKs.sub_left (frame_sub s hdn)
-    · exact (ret2_disjoint s hdn).symm
+    · exact (ret3_disjoint s hdn).symm
   refine ⟨⟨(hcs .rsp (by decide)).trans he.rsp, hrd.trans he.rd, hwr.trans he.wr,
     frame_call he.mem hf fun r hr => ?_, ?_, ?_, ?_, ?_, ?_⟩, hpost, ?_, ?_, ?_, hcs, hmx⟩
   · simp only [pdWr, List.cons_append, List.nil_append, List.mem_cons, List.not_mem_nil, or_false] at hr
     rcases hr with rfl | rfl | rfl
     · exact .inr (.inl (by rw [← hsi']; exact sub_refl _))
     · exact .inr (.inr (sub_refl _))
-    · exact .inl (ret2_sub s)
+    · exact .inl (ret3_sub s)
   · rw [slot_keep hf (hapart (by decide) (by decide))]; exact he.sOut
   · rw [slot_keep hf (hapart (by decide) (by decide))]; exact he.sN
   · rw [slot_keep hf (hapart (by decide) (by decide))]; exact he.sK
@@ -936,7 +937,7 @@ theorem crtP_view {a s t : State} (S : SibP a s) (h : J1P s t) :
     rw [he.entryWordsP hf, S.pre]
 
 theorem crtP_ct (v : CrtImpl) : RelCT isa (Two (AtP J1P)) (.call v.nameP v.codeP) fun _ _ => True := by
-  refine RelCT.callEx (k := crtContractP.clearN 2) v.okP v.ctP fun t₁ t₂ ⟨a, ⟨s₁, S₁, j₁⟩, ⟨s₂, S₂, j₂⟩⟩ => ?_
+  refine RelCT.callEx (k := crtContractP.clearN 3) v.okP v.ctP fun t₁ t₂ ⟨a, ⟨s₁, S₁, j₁⟩, ⟨s₂, S₂, j₂⟩⟩ => ?_
   obtain ⟨r₁, g₁, a12₁, a13₁, n₁, l₁⟩ := crtP_view S₁ j₁
   obtain ⟨r₂, g₂, a12₂, a13₂, n₂, l₂⟩ := crtP_view S₂ j₂
   obtain ⟨hp₁, hf₁⟩ := preFP_of S₁.1
@@ -945,9 +946,9 @@ theorem crtP_ct (v : CrtImpl) : RelCT isa (Two (AtP J1P)) (.call v.nameP v.codeP
   obtain ⟨c₂, w₂⟩ := crtP_covers hp₂ j₂.1.1
   obtain ⟨⟨he₁, hargs₁, hdi₁, hsi₁, hdx₁, hcx₁, h8₁, h9₁⟩, h96₁, h104₁⟩ := j₁
   obtain ⟨⟨he₂, hargs₂, hdi₂, hsi₂, hdx₂, hcx₂, h8₂, h9₂⟩, h96₂, h104₂⟩ := j₂
-  have p₁ : (crtContractP.clearN 2).pre ((t₁.callEntry).withRegions (crtRdP s₁) (crtWr s₁)) :=
+  have p₁ : (crtContractP.clearN 3).pre ((t₁.callEntry).withRegions (crtRdP s₁) (crtWr s₁)) :=
     ⟨crtP_pre hp₁ hf₁ he₁ hargs₁ h96₁ h104₁ hdi₁ hsi₁ hdx₁ hcx₁ h8₁ h9₁, crtP_clear hp₁ hf₁ he₁⟩
-  have p₂ : (crtContractP.clearN 2).pre ((t₂.callEntry).withRegions (crtRdP s₂) (crtWr s₂)) :=
+  have p₂ : (crtContractP.clearN 3).pre ((t₂.callEntry).withRegions (crtRdP s₂) (crtWr s₂)) :=
     ⟨crtP_pre hp₂ hf₂ he₂ hargs₂ h96₂ h104₂ hdi₂ hsi₂ hdx₂ hcx₂ h8₂ h9₂, crtP_clear hp₂ hf₂ he₂⟩
   have ga : ∀ i < 12, stackArg ((t₁.callEntry).withRegions (crtRdP s₁) (crtWr s₁)) i =
       stackArg ((t₂.callEntry).withRegions (crtRdP s₂) (crtWr s₂)) i := fun i hi => (g₁ i hi).trans (g₂ i hi).symm
@@ -1002,7 +1003,7 @@ theorem pdP_view {a s t : State} (S : SibP a s) (h : J5P s t) :
 
 theorem pdP_ct (P : PublicImpl) (name : String) :
     RelCT isa (Two (AtP J5P)) (.call name (P.code)) fun _ _ => True := by
-  refine RelCT.callEx (k := ⟨pdContract.clear.pre, pdChkContract.post, pdContract.pub, none⟩)
+  refine RelCT.callEx (k := ⟨(pdContract.clearN 2).pre, pdChkContract.post, pdContract.pub, none⟩)
     P.ok P.ct fun t₁ t₂ ⟨a, ⟨s₁, S₁, j₁⟩, ⟨s₂, S₂, j₂⟩⟩ => ?_
   obtain ⟨r₁, a0₁, a1₁, a2₁, a3₁, w₁', e₁⟩ := pdP_view S₁ j₁
   obtain ⟨r₂, a0₂, a1₂, a2₂, a3₂, w₂', e₂⟩ := pdP_view S₂ j₂
@@ -1012,10 +1013,10 @@ theorem pdP_ct (P : PublicImpl) (name : String) :
   obtain ⟨c₂, w₂⟩ := pdP_covers hp₂ hf₂ j₂.1
   obtain ⟨he₁, hw0₁, hw1₁, hw2₁, hw3₁, hdi₁, hsi₁, hdx₁, hcx₁, h8₁, h9₁⟩ := j₁
   obtain ⟨he₂, hw0₂, hw1₂, hw2₂, hw3₂, hdi₂, hsi₂, hdx₂, hcx₂, h8₂, h9₂⟩ := j₂
-  have p₁ : pdContract.clear.pre (t₁.callEntry.withRegions (pdRdP s₁) (pdWr s₁)) :=
+  have p₁ : (pdContract.clearN 2).pre (t₁.callEntry.withRegions (pdRdP s₁) (pdWr s₁)) :=
     ⟨pdP_pre hp₁ hf₁ he₁ hw0₁ hw1₁ hw2₁ hw3₁ hdi₁ hsi₁ hdx₁ hcx₁ h8₁ h9₁,
       by rw [State.withRegions_gpr, State.callEntry_rsp]; exact pdP_clear hp₁ hf₁ he₁⟩
-  have p₂ : pdContract.clear.pre (t₂.callEntry.withRegions (pdRdP s₂) (pdWr s₂)) :=
+  have p₂ : (pdContract.clearN 2).pre (t₂.callEntry.withRegions (pdRdP s₂) (pdWr s₂)) :=
     ⟨pdP_pre hp₂ hf₂ he₂ hw0₂ hw1₂ hw2₂ hw3₂ hdi₂ hsi₂ hdx₂ hcx₂ h8₂ h9₂,
       by rw [State.withRegions_gpr, State.callEntry_rsp]; exact pdP_clear hp₂ hf₂ he₂⟩
   have hpub : pdContract.pub (t₁.callEntry.withRegions (pdRdP s₁) (pdWr s₁))

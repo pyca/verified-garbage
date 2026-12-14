@@ -32,8 +32,9 @@ namespace VG.Proof.RsaPkcs1Sig.X86_64
 open VG VG.X86_64 VG.Proof.Bignum VG.Proof.Bignum.X86_64
 
 /-- The stack below the stack pointer `vg_rsa_pkcs1_verify` uses: its
-frame, and the return address of its call (whose callee uses none). -/
-def verStack : Nat := 2152
+frame, and the return addresses of its call and of the callee's calls, two
+deep. -/
+def verStack : Nat := 2160
 
 /-- What of it the frame and the call's return address use. -/
 def verTop : Nat := 2144
@@ -218,12 +219,12 @@ theorem fb_toNat {s : State} (hp : PreV s) : (fb s).toNat + frameBytes + 8 + 40 
 
 /-- Bytes of the frame are in the stack the function uses. -/
 theorem frame_sub (s : State) {d n : Nat} (h : d + n ≤ frameBytes) : Region.Sub ⟨off (fb s) d, n⟩ (stkR s) := by
-  rw [show fb s = off (s.gpr .rsp - BitVec.ofNat 64 verStack) 16 from Offset.sub_ofNat_eq _ (by decide), off_off]
+  rw [show fb s = off (s.gpr .rsp - BitVec.ofNat 64 verStack) 24 from Offset.sub_ofNat_eq _ (by decide), off_off]
   exact Offset.sub_base _ (by unfold frameBytes at h; unfold verStack; omega_using [h])
 
 /-- The return address of a call from the frame, and of the callee's calls. -/
-theorem below2_sub (s : State) : Region.Sub (below (fb s) 16) (stkR s) := by
-  rw [show below (fb s) 16 = ⟨s.gpr .rsp - BitVec.ofNat 64 verStack, 16⟩ by
+theorem below2_sub (s : State) : Region.Sub (below (fb s) 24) (stkR s) := by
+  rw [show below (fb s) 24 = ⟨s.gpr .rsp - BitVec.ofNat 64 verStack, 24⟩ by
     simp only [below, fb, BitVec.sub_sub, ← BitVec.ofNat_add]; rfl]
   exact Region.sub_prefix (by decide)
 
@@ -241,7 +242,7 @@ theorem ret_disjoint (s : State) {d n : Nat} (h : d + n ≤ frameBytes) :
   exact Offset.base_disjoint _ (by omega_using []) (by unfold frameBytes at h; omega_using [h])
 
 theorem ret2_disjoint (s : State) {d n : Nat} (h : d + n ≤ frameBytes) :
-    (below (fb s) 16).Disjoint ⟨off (fb s) d, n⟩ :=
+    (below (fb s) 24).Disjoint ⟨off (fb s) d, n⟩ :=
   (Offset.disjoint_below (fb s) (by unfold frameBytes at h; omega_using [h])).symm
 
 /-- A byte outside the stack the function uses is outside the frame. -/
@@ -515,7 +516,7 @@ theorem slot_keep {s : State} {m m' : Mem} {rs : List Region} (hf : Frame rs m m
 
 /-- The slots are apart from `EM₁`, the working space and the return address. -/
 theorem slot_apart {s : State} (hp : PreV s) {d : Nat} (hd : 32 ≤ d) (hd' : d + 8 ≤ oEM1) :
-    ∀ r ∈ pubWr s ++ [below (fb s) 16], (⟨off (fb s) d, 8⟩ : Region).Disjoint r := by
+    ∀ r ∈ pubWr s ++ [below (fb s) 24], (⟨off (fb s) d, 8⟩ : Region).Disjoint r := by
   have hk2 := hp.k2
   intro r hr
   simp only [pubWr, em1R, List.cons_append, List.nil_append, List.mem_cons, List.not_mem_nil, or_false] at hr

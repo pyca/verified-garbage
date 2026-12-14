@@ -562,12 +562,12 @@ theorem call_pre {s t : State} (hp : PPreR s) (h : J1 s t) :
 
 /-- What it is given is apart from the return address of its calls. -/
 theorem call_clear {s t : State} (hp : PPreR s) (hsig : stackArg s 2 = s.gpr .rcx) (hsp : t.gpr .rsp = fb s) :
-    Clear (hole (t.gpr .rsp - 8)) (t.callEntry.withRegions (callRd s) (pubWr s)) := by
+    Clear (holeN (t.gpr .rsp - 8) 2) (t.callEntry.withRegions (callRd s) (pubWr s)) := by
   rw [hsp]
-  have sH : Region.Sub (hole (fb s - 8)) (stkR s) := fun x h => below2_sub s x (Rsa.X86_64.hole_below16 _ x h)
+  have sH : Region.Sub (holeN (fb s - 8) 2) (stkR s) := fun x h => below2_sub s x (Rsa.X86_64.holeN2_below24 _ x h)
   have hk2 := hp.k2
-  have hin : ∀ {d n : Nat}, d + n ≤ frameBytes → (⟨off (fb s) d, n⟩ : Region).Disjoint (hole (fb s - 8)) :=
-    fun h => ((ret2_disjoint s h).sub_left (Rsa.X86_64.hole_below16 _)).symm
+  have hin : ∀ {d n : Nat}, d + n ≤ frameBytes → (⟨off (fb s) d, n⟩ : Region).Disjoint (holeN (fb s - 8) 2) :=
+    fun h => ((ret2_disjoint s h).sub_left (Rsa.X86_64.holeN2_below24 _)).symm
   intro r hr
   simp only [State.withRegions_rd, State.withRegions_wr, callRd, pubWr, List.cons_append, List.nil_append,
     List.mem_cons, List.not_mem_nil, or_false] at hr

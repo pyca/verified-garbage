@@ -389,7 +389,7 @@ theorem frame_call {s : State} {m₁ m₂ m₃ : Mem} (h₁ : Frame [stkR s, out
 
 /-- The slots are apart from `EM₁`, the working space and the return address. -/
 theorem slot_apart {s : State} (hp : PreR s) {d : Nat} (hd : 32 ≤ d) (hd' : d + 8 ≤ oEM1) :
-    ∀ r ∈ pubWr s ++ [below (fb s) 16], (⟨off (fb s) d, 8⟩ : Region).Disjoint r := by
+    ∀ r ∈ pubWr s ++ [below (fb s) 24], (⟨off (fb s) d, 8⟩ : Region).Disjoint r := by
   have hk2 := hp.k2
   intro r hr
   simp only [pubWr, em1R, List.cons_append, List.nil_append, List.mem_cons, List.not_mem_nil, or_false] at hr
