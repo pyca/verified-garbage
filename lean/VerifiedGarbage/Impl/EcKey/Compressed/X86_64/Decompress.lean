@@ -90,9 +90,12 @@ def rootPower (c : Cfg) (e table : Nat) : Prog isa :=
   progs [.block (setConst c.n (c.sl EXPP) e),
     bits (c.sl EXPP) (bitsAt c.n table) (8 * c.n), pow (rootPow c ACC table)]
 
+/-- `a^((Q+1)/2)` in `T5` and `a^Q` in `ACC`, for `a` in `W2` and odd `Q`:
+`x = a^((Q-1)/2)`, then `x a` and `x (x a)`, their products calls of
+`decFn`, if any (`coldFB`). -/
 def tonelliPowers (c : Cfg) : Prog isa :=
-  progs [rootPower c ((rootQ c + 1) / 2) 1,
-    .block (copy c.n (c.sl T5) (c.sl ACC)), rootPower c (rootQ c) 2]
+  progs [rootPower c ((rootQ c - 1) / 2) 1,
+    coldFB c.decFn c.MP' [.mul (c.sl T5) (c.sl ACC) (c.sl W2), .mul (c.sl ACC) (c.sl ACC) (c.sl T5)]]
 
 def tonelliSetup (c : Cfg) : List Instr :=
   let zq := (Spec.Weierstrass.pow (Fin.ofNat c.C.p 11) (rootQ c)).val
