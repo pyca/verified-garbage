@@ -136,10 +136,12 @@ next to OpenSSL and aws-lc-rs). `arches`, `cpu_features` (space-separated config
 `-` for none; empty for those choosing among the modules' implementations)
 and `modules` narrow the run (`python3 ci/bench_arches.py --choices` lists
 their values); `openssl=true` adds OpenSSL's and aws-lc-rs's times to a
-comparison, which only costs time: leave it off. On x86-64 and AArch64
-(Linux) OpenSSL is a release the workflow builds, `openssl_version`
-(default the latest its step has a SHA-256 for), with every `openssl-*`
-comparison of the benchmark crate; elsewhere it is the runner's OpenSSL
+comparison, which only costs time: leave it off. On every Linux runner
+(x86-64, AArch64, x86, ARMv7 and Thumb, PPC64LE, RISC-V) OpenSSL is a
+release the workflow builds for the job's target, `openssl_version`
+(default the latest its step has a SHA-256 for), linked statically, with
+every `openssl-*` comparison of the benchmark crate; on `aarch64-apple` it
+is Homebrew's. An empty `openssl_version` falls back to the runners' OpenSSL
 3.0, which has no SLH-DSA, ML-DSA or ML-KEM: never run a module there only
 for an OpenSSL comparison it cannot make. To measure a commit that
 is no branch's tip, push a branch at it
