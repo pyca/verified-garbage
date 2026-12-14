@@ -3,13 +3,15 @@
 
 #![cfg(target_arch = "x86_64")]
 
-/// Defines the API of one SLH-DSA parameter set: its `SigningKey` and
-/// `VerifyingKey`, over the dispatchers (`_auto`, which run the best
-/// implementation the CPU supports) of its verified `keygen`, `sign` and
-/// `verify` functions, and its sizes.
+/// Defines the API of one SLH-DSA parameter set: its signing and verifying
+/// keys, named `$SigningKey` and `$VerifyingKey`, over the dispatchers
+/// (`_auto`, which run the best implementation the CPU supports) of its
+/// verified `keygen`, `sign` and `verify` functions, and its sizes.
 macro_rules! slh_dsa {
     (
         name: $name:literal,
+        signing_key: $SigningKey:ident,
+        verifying_key: $VerifyingKey:ident,
         keygen: $keygen:path,
         sign: $sign:path,
         verify: $verify:path,
@@ -29,17 +31,17 @@ macro_rules! slh_dsa {
 
         #[doc = concat!("An ", $name, " public key.")]
         #[derive(Clone, PartialEq, Eq)]
-        pub struct VerifyingKey {
+        pub struct $VerifyingKey {
             bytes: [u8; PK],
         }
 
-        impl core::fmt::Debug for VerifyingKey {
+        impl core::fmt::Debug for $VerifyingKey {
             fn fmt(&self, f: &mut core::fmt::Formatter<'_>) -> core::fmt::Result {
-                f.debug_struct("VerifyingKey").finish_non_exhaustive()
+                f.debug_struct(stringify!($VerifyingKey)).finish_non_exhaustive()
             }
         }
 
-        impl VerifyingKey {
+        impl $VerifyingKey {
             /// The size of a public key, in bytes.
             pub const SIZE: usize = PK;
             /// The size of a signature, in bytes.
@@ -48,7 +50,7 @@ macro_rules! slh_dsa {
             /// The public key `PK.seed ‖ PK.root` (every byte string of
             /// this size is one).
             pub fn from_bytes(bytes: &[u8; PK]) -> Self {
-                VerifyingKey { bytes: *bytes }
+                $VerifyingKey { bytes: *bytes }
             }
 
             /// The bytes of the key.
@@ -59,10 +61,9 @@ macro_rules! slh_dsa {
             /// `slh_verify(M, SIG, ctx, PK)` (FIPS 205 Algorithm 24):
             /// whether `sig` is a valid signature of the message `msg` with
             /// the context string `ctx`. Fails with [`InvalidSignature`] if
-            /// it is not, if `sig` is not of `SIGNATURE_SIZE` bytes, or if
-            /// `ctx` is longer than 255 bytes, for which nothing is a valid
-            /// signature.
-            pub fn verify(&self, msg: &[u8], ctx: &[u8], sig: &[u8]) -> Result<(), InvalidSignature> {
+            /// it is not, or if `ctx` is longer than 255 bytes, for which
+            /// nothing is a valid signature.
+            pub fn verify(&self, msg: &[u8], ctx: &[u8], sig: &[u8; $sig]) -> Result<(), InvalidSignature> {
                 let dit = $crate::dit::public($crate::dit::Why::Verify);
                 // The verified contract accepts arbitrary initial scratch bytes.
                 let mut scratch = $crate::align::CacheAligned(core::mem::MaybeUninit::<Scratch>::uninit());
@@ -84,23 +85,25 @@ macro_rules! slh_dsa {
             "An ", $name, " private key, `SK.seed ‖ SK.prf ‖ PK.seed ‖ PK.root` (FIPS 205 §9.1), \
             destroyed when it is dropped."
         )]
-        pub struct SigningKey {
+        pub struct $SigningKey {
             sk: [u8; SK],
+            // Constructors maintain vk.bytes = sk[2n..], the public key.
+            vk: $VerifyingKey,
         }
 
-        impl core::fmt::Debug for SigningKey {
+        impl core::fmt::Debug for $SigningKey {
             fn fmt(&self, f: &mut core::fmt::Formatter<'_>) -> core::fmt::Result {
-                f.debug_struct("SigningKey").finish_non_exhaustive()
+                f.debug_struct(stringify!($SigningKey)).finish_non_exhaustive()
             }
         }
 
-        impl Drop for SigningKey {
+        impl Drop for $SigningKey {
             fn drop(&mut self) {
                 zeroize(&mut self.sk);
             }
         }
 
-        impl SigningKey {
+        impl $SigningKey {
             /// The size of a private key, in bytes.
             pub const SIZE: usize = SK;
             /// The size of each seed, and of the signing randomness, in bytes.
@@ -124,17 +127,21 @@ macro_rules! slh_dsa {
             /// generated before.
             pub fn from_seeds(seeds: &[u8; 3 * $n]) -> Self {
                 $crate::dit::enter!(dit);
-                let mut key = SigningKey { sk: [0; SK] };
-                let mut pk = [0u8; PK];
+                let mut key = $SigningKey {
+                    sk: [0; SK],
+                    vk: $VerifyingKey { bytes: [0; PK] },
+                };
                 // The verified contract accepts arbitrary initial scratch bytes.
                 let mut scratch = $crate::align::CacheAligned(core::mem::MaybeUninit::<Scratch>::uninit());
-                // SAFETY: `seeds`, `key.sk`, `pk` and `scratch` are valid for
-                // reads (and, for the last three, writes) of their sizes;
-                // they are distinct Rust objects, so they do not overlap each
-                // other or the stack, or wrap around the end of the address
-                // space. The dispatcher calls only an implementation the CPU
-                // has the features of.
-                unsafe { $keygen(dit, seeds, &mut key.sk, &mut pk, scratch.0.as_mut_ptr()) };
+                // SAFETY: `seeds`, `key.sk`, `key.vk.bytes` and `scratch` are
+                // valid for reads (and, for the last three, writes) of their
+                // sizes; they are distinct Rust objects, so they do not
+                // overlap each other or the stack, or wrap around the end of
+                // the address space. The dispatcher calls only an
+                // implementation the CPU has the features of. Key generation
+                // writes the public key, the private key's last `2n` bytes,
+                // to `key.vk.bytes`.
+                unsafe { $keygen(dit, seeds, &mut key.sk, &mut key.vk.bytes, scratch.0.as_mut_ptr()) };
                 $crate::zeroize::zeroize(core::slice::from_mut(&mut scratch));
                 key
             }
@@ -143,7 +150,11 @@ macro_rules! slh_dsa {
             /// FIPS 205 encodes it, which must have been written by key
             /// generation (this one, or another implementation's).
             pub fn from_bytes(bytes: &[u8; SK]) -> Self {
-                SigningKey { sk: *bytes }
+                let mut vk = $VerifyingKey { bytes: [0; PK] };
+                // The private key's last `2n` bytes are the public key,
+                // `PK.seed ‖ PK.root`: this copies no secret.
+                vk.bytes.copy_from_slice(&bytes[2 * $n..]);
+                $SigningKey { sk: *bytes, vk }
             }
 
             /// The bytes of the private key.
@@ -152,10 +163,8 @@ macro_rules! slh_dsa {
             }
 
             /// The public key, the private key's last `2n` bytes.
-            pub fn verifying_key(&self) -> VerifyingKey {
-                let mut bytes = [0u8; PK];
-                bytes.copy_from_slice(&self.sk[2 * $n..]);
-                VerifyingKey { bytes }
+            pub fn verifying_key(&self) -> &$VerifyingKey {
+                &self.vk
             }
 
             /// `slh_sign(M, ctx, SK)` (FIPS 205 Algorithm 22), hedged: a
@@ -180,10 +189,13 @@ macro_rules! slh_dsa {
                 self.sign_with(msg, ctx, self.sk[2 * $n..].as_ptr())
             }
 
-            /// `slh_sign(M, ctx, SK)` with the randomness `addrnd` (FIPS
-            /// 205 Algorithm 22, line 5), which must be fresh random bytes
-            /// from an approved RBG: for known-answer tests.
-            pub fn sign_with_randomness(&self, msg: &[u8], ctx: &[u8], addrnd: &[u8; $n]) -> Result<[u8; $sig], SlhDsaError> {
+            /// `slh_sign(M, ctx, SK)` (FIPS 205 Algorithm 22) with the
+            /// randomness `addrnd` (its line 5): for known-answer tests
+            /// only. FIPS 205 §9 allows caller-supplied randomness only for
+            /// testing; `addrnd` must otherwise be fresh random bytes from
+            /// an approved RBG, which [`sign`](Self::sign) draws.
+            #[doc(hidden)]
+            pub fn sign_internal(&self, msg: &[u8], ctx: &[u8], addrnd: &[u8; $n]) -> Result<[u8; $sig], SlhDsaError> {
                 self.sign_with(msg, ctx, addrnd.as_ptr())
             }
 

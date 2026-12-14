@@ -71,9 +71,10 @@ pub mod openssl_slhdsa {
 
 /// Defines `bench` for the parameter set `$name`
 /// (`"slhdsa_shake_128f"`, the groups' prefix) of the module `$module`,
-/// named `$ossl` in OpenSSL.
+/// whose keys are `$SigningKey` and `$VerifyingKey`, named `$ossl` in
+/// OpenSSL.
 macro_rules! slhdsa_bench {
-    ($name:literal, $module:ident, $ossl:literal, $sig:literal) => {
+    ($name:literal, $module:ident, $SigningKey:ident, $VerifyingKey:ident, $ossl:literal, $sig:literal) => {
         use criterion::Criterion;
 
         #[cfg(target_arch = "x86_64")]
@@ -81,7 +82,9 @@ macro_rules! slhdsa_bench {
             use std::hint::black_box;
 
             use criterion::BenchmarkId;
-            use verified_garbage::$module::{SigningKey, VerifyingKey};
+            use verified_garbage::$module::{
+                $SigningKey as SigningKey, $VerifyingKey as VerifyingKey,
+            };
 
             use crate::{BenchDyn, VG};
 
@@ -109,7 +112,8 @@ macro_rules! slhdsa_bench {
                     .unwrap()
                     .sign_oneshot_to_vec(&msg)
                     .unwrap();
-                pk.verify(&msg, b"", &openssl_sig).unwrap();
+                pk.verify(&msg, b"", openssl_sig[..].try_into().unwrap())
+                    .unwrap();
                 (openssl_key, openssl_public)
             };
             let mut g = c.benchmark_group(concat!($name, "_keygen"));
