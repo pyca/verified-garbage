@@ -33,9 +33,9 @@ namespace VG.Impl.Ffdh.X86_64.Fn
 
 open VG.X86_64 VG.Impl.Scrub.X86_64
 
-def precomputeSharedR2 : Prog isa := scrubAll .sse 32 8 SharedR2.precompute
+def precomputeSharedR2 : Prog isa := scrubAll .sse 32 16 SharedR2.precompute
 
 def checkPublicSharedR2 (ex : Nat → Nat → List (Prog isa)) : Prog isa :=
-  scrubAll .sse 32 8 (SharedR2.publicCode ex)
+  scrubAll .sse 32 16 (SharedR2.publicCode ex)
 
 end VG.Impl.Ffdh.X86_64.Fn

@@ -20,9 +20,8 @@ open VG VG.X86_64 VG.Impl.Bignum.X86_64 VG.Impl.Bignum.X86_64.Public
 open VG.Impl.Rsa.X86_64
 open VG.Impl.Ffdh.X86_64.Domain
 
-/-- The existing scalar multiplication, inlined as in the baseline backend. -/
-def mul (o a b : Nat) : Prog isa :=
-  .seq (.block (MontFn.args o a b)) MontFn.mulBase
+/-- The scalar multiplication, by calls of `vg_rsa_mont_mul`. -/
+def mul : Nat → Nat → Nat → Prog isa := MontFn.call "vg_rsa_mont_mul" MontFn.mulBase
 
 def exp : Nat → Nat → List (Prog isa) := Crt.expLoop mul Crt.tabSelect
 
@@ -49,12 +48,12 @@ namespace VG.Impl.Ffdh.X86_64.Fn
 open VG.X86_64 VG.Impl.Scrub.X86_64
 
 /-- Scalar private-key import with its common power shared. -/
-def checkPrivateScalar : Prog isa := scrubAll .sse 32 8 ScalarPower.privateCode
+def checkPrivateScalar : Prog isa := scrubAll .sse 32 16 ScalarPower.privateCode
 
 /-- Scalar public-key derivation with its common power shared. -/
-def derivePublicScalar : Prog isa := scrubAll .sse 32 8 ScalarPower.deriveCode
+def derivePublicScalar : Prog isa := scrubAll .sse 32 16 ScalarPower.deriveCode
 
 /-- Scalar exchange with its common power shared. -/
-def exchangeScalar : Prog isa := scrubAll .sse 32 8 ScalarPower.exchangeCode
+def exchangeScalar : Prog isa := scrubAll .sse 32 16 ScalarPower.exchangeCode
 
 end VG.Impl.Ffdh.X86_64.Fn

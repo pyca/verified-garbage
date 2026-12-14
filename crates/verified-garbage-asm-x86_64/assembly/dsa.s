@@ -391,7 +391,7 @@ vg_dsa_validate_private_key_adx:
 	sub rsp, 24
 	lea rax, {vg_rsa_mont_mul_adx}
 	mov QWORD PTR [rsp], rax
-	lea rax, {vg_rsa_lazy_mont_mul_adx}
+	lea rax, {vg_rsa_mont_mul_adx}
 	mov QWORD PTR [rsp+8], rax
 	call {vg_dsa_validate_private_key_shared}
 	add rsp, 24
@@ -434,7 +434,7 @@ vg_dsa_validate_public_key_adx:
 	sub rsp, 24
 	lea rax, {vg_rsa_mont_mul_adx}
 	mov QWORD PTR [rsp], rax
-	lea rax, {vg_rsa_lazy_mont_mul_adx}
+	lea rax, {vg_rsa_mont_mul_adx}
 	mov QWORD PTR [rsp+8], rax
 	call {vg_dsa_validate_public_key_shared}
 	add rsp, 24
@@ -485,7 +485,7 @@ vg_dsa_verify_prevalidated_adx:
 	mov QWORD PTR [rsp+24], rax
 	lea rax, {vg_rsa_mont_mul_adx}
 	mov QWORD PTR [rsp+32], rax
-	lea rax, {vg_rsa_lazy_mont_mul_adx}
+	lea rax, {vg_rsa_mont_mul_adx}
 	mov QWORD PTR [rsp+40], rax
 	call {vg_dsa_verify_prevalidated_shared}
 	add rsp, 56
@@ -822,7 +822,7 @@ vg_dsa_derive_key_adx:
 	mov QWORD PTR [rsp+16], rax
 	lea rax, {vg_rsa_mont_mul_adx}
 	mov QWORD PTR [rsp+24], rax
-	lea rax, {vg_rsa_lazy_mont_mul_adx}
+	lea rax, {vg_rsa_mont_mul_adx}
 	mov QWORD PTR [rsp+32], rax
 	call {vg_dsa_derive_key_shared}
 	add rsp, 40
@@ -1167,7 +1167,7 @@ vg_dsa_validate_private_key:
 	sub rsp, 24
 	lea rax, {vg_rsa_mont_mul}
 	mov QWORD PTR [rsp], rax
-	lea rax, {vg_rsa_lazy_mont_mul}
+	lea rax, {vg_rsa_mont_mul}
 	mov QWORD PTR [rsp+8], rax
 	call {vg_dsa_validate_private_key_shared}
 	add rsp, 24
@@ -1210,7 +1210,7 @@ vg_dsa_validate_public_key:
 	sub rsp, 24
 	lea rax, {vg_rsa_mont_mul}
 	mov QWORD PTR [rsp], rax
-	lea rax, {vg_rsa_lazy_mont_mul}
+	lea rax, {vg_rsa_mont_mul}
 	mov QWORD PTR [rsp+8], rax
 	call {vg_dsa_validate_public_key_shared}
 	add rsp, 24
@@ -1261,7 +1261,7 @@ vg_dsa_verify_prevalidated:
 	mov QWORD PTR [rsp+24], rax
 	lea rax, {vg_rsa_mont_mul}
 	mov QWORD PTR [rsp+32], rax
-	lea rax, {vg_rsa_lazy_mont_mul}
+	lea rax, {vg_rsa_mont_mul}
 	mov QWORD PTR [rsp+40], rax
 	call {vg_dsa_verify_prevalidated_shared}
 	add rsp, 56
@@ -1598,7 +1598,7 @@ vg_dsa_derive_key:
 	mov QWORD PTR [rsp+16], rax
 	lea rax, {vg_rsa_mont_mul}
 	mov QWORD PTR [rsp+24], rax
-	lea rax, {vg_rsa_lazy_mont_mul}
+	lea rax, {vg_rsa_mont_mul}
 	mov QWORD PTR [rsp+32], rax
 	call {vg_dsa_derive_key_shared}
 	add rsp, 40

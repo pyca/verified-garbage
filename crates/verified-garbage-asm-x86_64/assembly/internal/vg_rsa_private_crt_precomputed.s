@@ -1123,19 +1123,19 @@ vg_rsa_private_crt_precomputed:
 	mov edx, 6
 	mov ecx, 6
 	mov r8d, 6
-	call {vg_rsa_lazy_mont_mul}
+	call {vg_rsa_mont_mul}
 	mov edx, 6
 	mov ecx, 6
 	mov r8d, 6
-	call {vg_rsa_lazy_mont_mul}
+	call {vg_rsa_mont_mul}
 	mov edx, 6
 	mov ecx, 6
 	mov r8d, 6
-	call {vg_rsa_lazy_mont_mul}
+	call {vg_rsa_mont_mul}
 	mov edx, 6
 	mov ecx, 6
 	mov r8d, 6
-	call {vg_rsa_lazy_mont_mul}
+	call {vg_rsa_mont_mul}
 	mov rdx, QWORD PTR [rdi+168]
 	mov rax, rdx
 	add rax, rax
@@ -1866,19 +1866,19 @@ vg_rsa_private_crt_precomputed:
 	mov edx, 6
 	mov ecx, 6
 	mov r8d, 6
-	call {vg_rsa_lazy_mont_mul}
+	call {vg_rsa_mont_mul}
 	mov edx, 6
 	mov ecx, 6
 	mov r8d, 6
-	call {vg_rsa_lazy_mont_mul}
+	call {vg_rsa_mont_mul}
 	mov edx, 6
 	mov ecx, 6
 	mov r8d, 6
-	call {vg_rsa_lazy_mont_mul}
+	call {vg_rsa_mont_mul}
 	mov edx, 6
 	mov ecx, 6
 	mov r8d, 6
-	call {vg_rsa_lazy_mont_mul}
+	call {vg_rsa_mont_mul}
 	mov rdx, QWORD PTR [rdi+168]
 	mov rax, rdx
 	add rax, rax

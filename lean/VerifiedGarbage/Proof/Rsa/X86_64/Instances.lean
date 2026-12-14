@@ -38,7 +38,6 @@ public import VerifiedGarbage.Impl.Rsa.X86_64.RecoverDet
 public import VerifiedGarbage.Spec.Rsa.RecoverDet
 public import VerifiedGarbage.Impl.Bignum.X86_64.R2Adx
 import VerifiedGarbage.Proof.Bignum.X86_64.CrtCTExpL
-import VerifiedGarbage.Proof.Bignum.X86_64.MontSqFn
 import VerifiedGarbage.Proof.Bignum.X86_64.Ifma.Main
 import VerifiedGarbage.Proof.Rsa.X86_64.IfmaLit
 public import VerifiedGarbage.Proof.Rsa.X86_64.CallMont

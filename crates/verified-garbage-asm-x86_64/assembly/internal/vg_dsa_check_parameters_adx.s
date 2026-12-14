@@ -8,7 +8,7 @@ vg_dsa_check_parameters_adx:
 	sub rsp, 56
 	lea rax, {vg_rsa_mont_mul_adx}
 	mov QWORD PTR [rsp], rax
-	lea rax, {vg_rsa_lazy_mont_mul_adx}
+	lea rax, {vg_rsa_mont_mul_adx}
 	mov QWORD PTR [rsp+8], rax
 	call {vg_dsa_check_parameters_shared}
 	add rsp, 56

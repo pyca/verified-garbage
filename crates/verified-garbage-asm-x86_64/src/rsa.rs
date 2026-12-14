@@ -1787,14 +1787,6 @@ pub(crate) mod vg_rsa_key_const_2;
 pub(crate) mod vg_rsa_key_const_3;
 
 #[rustfmt::skip]
-#[path = "internal/vg_rsa_lazy_mont_mul.rs"]
-pub(crate) mod vg_rsa_lazy_mont_mul;
-
-#[rustfmt::skip]
-#[path = "internal/vg_rsa_lazy_mont_mul_adx.rs"]
-pub(crate) mod vg_rsa_lazy_mont_mul_adx;
-
-#[rustfmt::skip]
 #[path = "internal/vg_rsa_load_be.rs"]
 pub(crate) mod vg_rsa_load_be;
 

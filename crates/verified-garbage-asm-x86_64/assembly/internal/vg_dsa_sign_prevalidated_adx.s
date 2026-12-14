@@ -18,7 +18,7 @@ vg_dsa_sign_prevalidated_adx:
 	mov QWORD PTR [rsp+32], rax
 	lea rax, {vg_rsa_mont_mul_adx}
 	mov QWORD PTR [rsp+40], rax
-	lea rax, {vg_rsa_lazy_mont_mul_adx}
+	lea rax, {vg_rsa_mont_mul_adx}
 	mov QWORD PTR [rsp+48], rax
 	call {vg_dsa_sign_prevalidated_shared}
 	add rsp, 56
