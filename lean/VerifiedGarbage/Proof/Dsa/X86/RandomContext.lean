@@ -33,7 +33,7 @@ section
 
 Its arguments: `out`, `out_len`, `used`, `key`, `key_len`, `p_len`, `q_len`,
 `digest`, `digest_len`, `rand`, `rand_len`, `scratch`, `scratch_len`. The
-232 bytes of stack below the return address hold its frame and the call of
+236 bytes of stack below the return address hold its frame and the call of
 the supplied-nonce signer.
 -/
 
@@ -45,7 +45,7 @@ open VG VG.X86
 abbrev argRegion (s : State) (i n : Nat) : Region := ⟨argumentPointer s i, n⟩
 
 structure RandomSignABI (s : State) : Prop where
-  stackLow : 232 ≤ (s.gpr .esp).toNat
+  stackLow : 236 ≤ (s.gpr .esp).toNat
   stackBound : (s.gpr .esp).toNat + 4 + 52 ≤ 2 ^ 32
   rd : s.rd = [argRegion s 3 (arg s 4).toNat, argRegion s 7 (arg s 8).toNat,
     argRegion s 9 (arg s 10).toNat]
@@ -75,12 +75,12 @@ structure RandomSignABI (s : State) : Prop where
   retDigest : (⟨(s.gpr .esp).setWidth 64, 4⟩ : Region).Disjoint (argRegion s 7 (arg s 8).toNat)
   retRand : (⟨(s.gpr .esp).setWidth 64, 4⟩ : Region).Disjoint (argRegion s 9 (arg s 10).toNat)
   retScratch : (⟨(s.gpr .esp).setWidth 64, 4⟩ : Region).Disjoint (argRegion s 11 ((arg s 12).toNat * 8))
-  stackOutWide : (⟨(s.gpr .esp).setWidth 64 - 232#64, 232⟩ : Region).Disjoint (argRegion s 0 (arg s 1).toNat)
-  stackUsedWide : (⟨(s.gpr .esp).setWidth 64 - 232#64, 232⟩ : Region).Disjoint (argRegion s 2 8)
-  stackKeyWide : (⟨(s.gpr .esp).setWidth 64 - 232#64, 232⟩ : Region).Disjoint (argRegion s 3 (arg s 4).toNat)
-  stackDigestWide : (⟨(s.gpr .esp).setWidth 64 - 232#64, 232⟩ : Region).Disjoint (argRegion s 7 (arg s 8).toNat)
-  stackRandWide : (⟨(s.gpr .esp).setWidth 64 - 232#64, 232⟩ : Region).Disjoint (argRegion s 9 (arg s 10).toNat)
-  stackScratchWide : (⟨(s.gpr .esp).setWidth 64 - 232#64, 232⟩ : Region).Disjoint
+  stackOutWide : (⟨(s.gpr .esp).setWidth 64 - 236#64, 236⟩ : Region).Disjoint (argRegion s 0 (arg s 1).toNat)
+  stackUsedWide : (⟨(s.gpr .esp).setWidth 64 - 236#64, 236⟩ : Region).Disjoint (argRegion s 2 8)
+  stackKeyWide : (⟨(s.gpr .esp).setWidth 64 - 236#64, 236⟩ : Region).Disjoint (argRegion s 3 (arg s 4).toNat)
+  stackDigestWide : (⟨(s.gpr .esp).setWidth 64 - 236#64, 236⟩ : Region).Disjoint (argRegion s 7 (arg s 8).toNat)
+  stackRandWide : (⟨(s.gpr .esp).setWidth 64 - 236#64, 236⟩ : Region).Disjoint (argRegion s 9 (arg s 10).toNat)
+  stackScratchWide : (⟨(s.gpr .esp).setWidth 64 - 236#64, 236⟩ : Region).Disjoint
     (argRegion s 11 ((arg s 12).toNat * 8))
   outBound : (arg s 0).toNat + (arg s 1).toNat ≤ 2 ^ 32
   usedBound : (arg s 2).toNat + 8 ≤ 2 ^ 32
@@ -93,7 +93,7 @@ structure RandomSignABI (s : State) : Prop where
   keyLength : (arg s 4).toNat = 3 * (arg s 5).toNat + 2 * (arg s 6).toNat
   scratchLength : Spec.Dsa.randomSignScratchWords (arg s 5).toNat ≤ (arg s 12).toNat
 
-theorem randomSignABI_of {s : State} (h : (randomSignCheckedContract abi 232).pre s) :
+theorem randomSignABI_of {s : State} (h : (randomSignCheckedContract abi 236).pre s) :
     RandomSignABI s := by
   sig_pre [randomSignCheckedContract, Spec.Dsa.randomSignSig, abi, argSlots, argVal, argBytes,
     stackBelow] at h
@@ -168,19 +168,19 @@ def rLow (s₀ : State) : Addr := (s₀.gpr .esp).setWidth 64 - 144#64
 def rBase (s₀ : State) : Addr := off (rLow s₀) 24
 
 /-- The lowest byte of the stack the signer's call of `vg_dsa_sign` uses:
-the 88 bytes below `rLow` and its 24, for the callee's 108 and the return
+the 92 bytes below `rLow` and its 24, for the callee's 112 and the return
 address. -/
-def rCall (s₀ : State) : Addr := (s₀.gpr .esp).setWidth 64 - 232#64
+def rCall (s₀ : State) : Addr := (s₀.gpr .esp).setWidth 64 - 236#64
 
-def rStack (s₀ : State) : Region := ⟨rCall s₀, 232⟩
+def rStack (s₀ : State) : Region := ⟨rCall s₀, 236⟩
 
-theorem rLow_eq (s₀ : State) : rLow s₀ = off (rCall s₀) 88 := by
+theorem rLow_eq (s₀ : State) : rLow s₀ = off (rCall s₀) 92 := by
   simp only [rLow, rCall, off]
   apply BitVec.eq_of_toNat_eq
   simp only [BitVec.toNat_sub, BitVec.toNat_add, BitVec.toNat_ofNat]
   omega_using []
 
-theorem rLow_off (s₀ : State) (d : Nat) : off (rLow s₀) d = off (rCall s₀) (88 + d) := by
+theorem rLow_off (s₀ : State) (d : Nat) : off (rLow s₀) d = off (rCall s₀) (92 + d) := by
   rw [rLow_eq, off, off, off, Offset.add_add]
 def rOut (s₀ : State) : Region := argRegion s₀ 0 (X86.arg s₀ 1).toNat
 def rUsed (s₀ : State) : Region := argRegion s₀ 2 8

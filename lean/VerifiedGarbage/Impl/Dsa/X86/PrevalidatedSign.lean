@@ -16,7 +16,8 @@ generator's and `g^x = y` imply (`y^q = (g^q)^x`). `sign` is
 validated key: the signer's program with those two checks, and their two
 exponentiations, replaced by rebuilding q−2 and the nonce's range check;
 the precondition that the exact key bytes validate makes the omitted checks'
-mask true.
+mask true. Its stages modulo q alone are two calls of the width's functions
+(`start`, `finish`).
 -/
 
 @[expose] public section
@@ -41,18 +42,30 @@ def validate : Prog isa := Core.sequence [
     [(128, 20), (256, 28), (256, 32), (384, 32), (256, 20)],
   .block Entry.restore]
 
-/-- Rebuild q−2 and check the nonce's range; validation is a precondition on
-the immutable key bytes, never a flag recovered from scratch. -/
-def compute (pLen qLen : Nat) : Prog isa := Core.sequence [
+/-- Rebuild q−2 and check the nonce's range, as a call of the width's
+function; validation is a precondition on the immutable key bytes, never a
+flag recovered from scratch. -/
+def start (qLen : Nat) : Prog isa := .call s!"vg_dsa_sign_start_{qLen}" (Core.sequence [
   Validate.minus qLen .q 2 qMinusTwo,
-  Validate.range qLen .q (.input .nonce),
-  Core.sign pLen qLen,
-  .seq (Validate.zero qLen (.local r) true) (Validate.zero qLen (.local s) true)]
+  Validate.range qLen .q (.input .nonce)])
 
-def body (pLen qLen : Nat) : Prog isa :=
-  .seq (compute pLen qLen)
-    (.seq (SignVerify.writeScalar qLen r false)
-      (.seq (SignVerify.writeScalar qLen s true) (.block SignVerify.result)))
+/-- The stages after r that work modulo q alone, as a call of the width's
+function: k⁻¹, s, the checks that r and s are nonzero, and the signature's
+masked stores. -/
+def finish (qLen : Nat) : Prog isa := .call s!"vg_dsa_sign_finish_{qLen}" (Core.sequence [
+  Core.power qLen qLen .q (.input .nonce) (.local qMinusTwo) inverse,
+  Core.signFinish qLen,
+  .seq (Validate.zero qLen (.local r) true) (Validate.zero qLen (.local s) true),
+  SignVerify.writeScalar qLen r false,
+  SignVerify.writeScalar qLen s true])
+
+/-- `Core.sign`'s stages, with those modulo q alone in the two calls. -/
+def body (pLen qLen : Nat) : Prog isa := Core.sequence [
+  start qLen,
+  Core.power pLen qLen .p (.input .g) (.input .nonce) t,
+  Core.reduce qLen (.imm (BitVec.ofNat 32 pLen)) (.local t) r,
+  finish qLen,
+  .block SignVerify.result]
 
 def sized (pLen qLen : Nat) : Prog isa :=
   .seq (Shape.checkCalls pLen qLen) (.ite .e (Entry.failure true) (body pLen qLen))

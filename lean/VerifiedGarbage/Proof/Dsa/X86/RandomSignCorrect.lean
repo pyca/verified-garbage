@@ -89,10 +89,10 @@ theorem freed_esp_eq {s₀ u : State} (A : RandomSignABI s₀) (h : Ready s₀ u
   rw [e, BitVec.sub_add_cancel]
 
 /-- `vg_dsa_sign_random` meets its contract. -/
-theorem randomSign_correct (F : SignFn) (s : State) (hpre : (randomSignCheckedContract abi 232).pre s)
+theorem randomSign_correct (F : SignFn) (s : State) (hpre : (randomSignCheckedContract abi 236).pre s)
     (hval : KeyValid F.valid s) :
     ∃ t s', Exec isa (code F.name F.code) s t s' ∧ abiPreserved s s' ∧
-      (randomSignCheckedContract abi 232).post s s' := by
+      (randomSignCheckedContract abi 236).post s s' := by
   have A := randomSignABI_of hpre
   obtain ⟨t, s', he, u, hF, rfl⟩ := code_ok F A hval
   refine ⟨t, _, he, ⟨fun r hr => ?_, ?_⟩, ?_⟩

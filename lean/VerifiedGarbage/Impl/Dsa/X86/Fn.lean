@@ -34,13 +34,13 @@ def validatePrivateKey : Prog isa := Impl.Scrub.X86.scrubAll 32 108 Prevalidated
 /-- `vg_dsa_sign_random_prevalidated`, calling the signer for a validated
 private key, `vg_dsa_sign_prevalidated`, as emitted. -/
 def randomSignPrevalidated : Prog isa :=
-  Impl.Scrub.X86.scrubAll 32 232 (RandomSign.code "vg_dsa_sign_prevalidated" PrevalidatedSign.sign)
+  Impl.Scrub.X86.scrubAll 32 236 (RandomSign.code "vg_dsa_sign_prevalidated" PrevalidatedSign.sign)
 
 /-- `vg_dsa_validate_public_key`, as emitted. -/
 def validatePublicKey : Prog isa := Impl.Scrub.X86.scrubAll 32 108 Prevalidated.validate
 
 /-- `vg_dsa_verify_prevalidated`, as emitted. -/
-def verifyPrevalidated : Prog isa := Impl.Scrub.X86.scrubAll 32 108 Prevalidated.verify
+def verifyPrevalidated : Prog isa := Impl.Scrub.X86.scrubAll 32 112 Prevalidated.verify
 
 /-- `vg_dsa_parameter_search_init`, which calls nothing and has no frame, as
 emitted. -/

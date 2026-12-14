@@ -520,7 +520,7 @@ section
 
 /-! # The remaining scalar arithmetic of a signing attempt -/
 
-section
+@[expose] public section
 namespace VG.Proof.Dsa.X86
 open VG VG.X86 VG.Proof.Mont VG.Proof.Mont.X86 VG.Proof.Mont.X86.Dynamic
 open VG.Impl.Mont.X86.Dynamic VG.Impl.Dsa.Layout VG.Impl.Dsa.X86 VG.Proof.Ecdsa.X86
@@ -597,7 +597,7 @@ section
 
 /-! # The nonce power, reduced r, and Fermat inverse in signing -/
 
-section
+@[expose] public section
 namespace VG.Proof.Dsa.X86
 open VG VG.X86 VG.Proof.Mont VG.Proof.Mont.X86 VG.Proof.Mont.X86.Dynamic
 open VG.Impl.Mont.X86.Dynamic VG.Impl.Dsa.Layout VG.Impl.Dsa.X86 VG.Proof.Ecdsa.X86

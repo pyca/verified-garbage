@@ -144,9 +144,9 @@ private theorem sides :
     (Impl.Dsa.X86.Comb.generateKey.allInstrs Taint.keepsSp && scrubFSide Impl.Dsa.X86.Comb.generateKey [] 232) = true ∧
     (Impl.Dsa.X86.Generate.deriveKey.allInstrs Taint.keepsSp && scrubFSide Impl.Dsa.X86.Generate.deriveKey [] 108) = true ∧
     (Impl.Dsa.X86.PrevalidatedSign.validate.allInstrs Taint.keepsSp && scrubFSide Impl.Dsa.X86.PrevalidatedSign.validate [] 108) = true ∧
-    ((Impl.Dsa.X86.RandomSign.code prevalidatedSignFn.name prevalidatedSignFn.code).allInstrs Taint.keepsSp && scrubFSide (Impl.Dsa.X86.RandomSign.code prevalidatedSignFn.name prevalidatedSignFn.code) [] 232) = true ∧
+    ((Impl.Dsa.X86.RandomSign.code prevalidatedSignFn.name prevalidatedSignFn.code).allInstrs Taint.keepsSp && scrubFSide (Impl.Dsa.X86.RandomSign.code prevalidatedSignFn.name prevalidatedSignFn.code) [] 236) = true ∧
     (Impl.Dsa.X86.Prevalidated.validate.allInstrs Taint.keepsSp && scrubFSide Impl.Dsa.X86.Prevalidated.validate [] 108) = true ∧
-    (Impl.Dsa.X86.Prevalidated.verify.allInstrs Taint.keepsSp && scrubFSide Impl.Dsa.X86.Prevalidated.verify [] 108) = true := by
+    (Impl.Dsa.X86.Prevalidated.verify.allInstrs Taint.keepsSp && scrubFSide Impl.Dsa.X86.Prevalidated.verify [] 112) = true := by
   lit_decide
 
 theorem generateKey_sp : Impl.Dsa.X86.Comb.generateKey.all (fun i => !isa.writesSp i) = true :=
@@ -167,7 +167,7 @@ private theorem validatePrivateKey_side : scrubFSide Impl.Dsa.X86.PrevalidatedSi
 theorem randomSignPrevalidated_sp : (Impl.Dsa.X86.RandomSign.code prevalidatedSignFn.name prevalidatedSignFn.code).all (fun i => !isa.writesSp i) = true :=
   Code.all_of_spTest (Bool.and_eq_true .. ▸ sides.2.2.2.1).1
 
-private theorem randomSignPrevalidated_side : scrubFSide (Impl.Dsa.X86.RandomSign.code prevalidatedSignFn.name prevalidatedSignFn.code) [] 232 = true := (Bool.and_eq_true .. ▸ sides.2.2.2.1).2
+private theorem randomSignPrevalidated_side : scrubFSide (Impl.Dsa.X86.RandomSign.code prevalidatedSignFn.name prevalidatedSignFn.code) [] 236 = true := (Bool.and_eq_true .. ▸ sides.2.2.2.1).2
 
 theorem validatePublicKey_sp : Impl.Dsa.X86.Prevalidated.validate.all (fun i => !isa.writesSp i) = true :=
   Code.all_of_spTest (Bool.and_eq_true .. ▸ sides.2.2.2.2.1).1
@@ -177,7 +177,7 @@ private theorem validatePublicKey_side : scrubFSide Impl.Dsa.X86.Prevalidated.va
 theorem verifyPrevalidated_sp : Impl.Dsa.X86.Prevalidated.verify.all (fun i => !isa.writesSp i) = true :=
   Code.all_of_spTest (Bool.and_eq_true .. ▸ sides.2.2.2.2.2).1
 
-private theorem verifyPrevalidated_side : scrubFSide Impl.Dsa.X86.Prevalidated.verify [] 108 = true := (Bool.and_eq_true .. ▸ sides.2.2.2.2.2).2
+private theorem verifyPrevalidated_side : scrubFSide Impl.Dsa.X86.Prevalidated.verify [] 112 = true := (Bool.and_eq_true .. ▸ sides.2.2.2.2.2).2
 
 theorem parameterInit_sp : Impl.Dsa.X86.Generation.init.all (fun i => !isa.writesSp i) = true := by sp_safe
 
@@ -220,7 +220,7 @@ theorem validatePrivateKey_spSafe : Impl.Dsa.X86.Fn.validatePrivateKey.all (fun 
 /-- `vg_dsa_sign_random_prevalidated`, with its cleanup, returns without secret residue. -/
 theorem randomSignPrevalidated_scrubbed :
     VerifiedScrubbed target Impl.Dsa.X86.Fn.randomSignPrevalidated
-      (Spec.Dsa.randomSignPrevalidatedContract abi 232) 32 :=
+      (Spec.Dsa.randomSignPrevalidatedContract abi 236) 32 :=
   verifiedScrubbedAll (api := Spec.Dsa.randomSignPrevalidatedApi)
     { code := Impl.Dsa.X86.RandomSign.code prevalidatedSignFn.name prevalidatedSignFn.code
       verified := Proof.Dsa.X86.randomSigningPrevalidated_verified
@@ -245,7 +245,7 @@ theorem validatePublicKey_spSafe : Impl.Dsa.X86.Fn.validatePublicKey.all (fun i 
 
 /-- `vg_dsa_verify_prevalidated`, with its cleanup, returns without secret residue. -/
 theorem verifyPrevalidated_scrubbed :
-    VerifiedScrubbed target Impl.Dsa.X86.Fn.verifyPrevalidated (Spec.Dsa.verifyPrevalidatedContract abi 108) 32 :=
+    VerifiedScrubbed target Impl.Dsa.X86.Fn.verifyPrevalidated (Spec.Dsa.verifyPrevalidatedContract abi 112) 32 :=
   verifiedScrubbedAll (api := Spec.Dsa.verifyPrevalidatedApi)
     { code := Impl.Dsa.X86.Prevalidated.verify
       verified := Proof.Dsa.X86.prevalidated_verified

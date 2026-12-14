@@ -85,7 +85,7 @@ theorem stk_sub (s₀ : State) {d n : Nat} (h : d + n ≤ 144) :
   rw [rLow_off]; exact Offset.sub_base _ (by omega_arith)
 
 theorem call_pre {s₀ t : State} (A : RandomSignABI s₀) (h : Ready s₀ t) (C : CallSlots s₀ t) :
-    (Spec.Dsa.signContract abi 108).pre (t.callEntry.withRegions (callRd s₀) (callWr s₀)) := by
+    (Spec.Dsa.signContract abi 112).pre (t.callEntry.withRegions (callRd s₀) (callWr s₀)) := by
   obtain he := esp_toNat A h
   obtain hfit := rLow_fit A (d := 200) (by decide)
   obtain hql := rQBytes_le A
@@ -98,10 +98,10 @@ theorem call_pre {s₀ t : State} (A : RandomSignABI s₀) (h : Ready s₀ t) (C
     unfold oNonce; omega_arith
   obtain ha0 : argAddr (t.callEntry.withRegions (callRd s₀) (callWr s₀)) 0 = off (rLow s₀) 24 := by
     rw [argAddr_withRegions, argAddr_callEntry, esp_ptr h (by decide)]
-  obtain hlow : off (rLow s₀) 20 - 108#64 = (s₀.gpr .esp).setWidth 64 - 232#64 := by
+  obtain hlow : off (rLow s₀) 20 - 112#64 = (s₀.gpr .esp).setWidth 64 - 236#64 := by
     unfold off rLow
     bv_omega_arith
-  obtain relow : rLow s₀ = ((s₀.gpr .esp).setWidth 64 - 232#64) + 88#64 := by
+  obtain relow : rLow s₀ = ((s₀.gpr .esp).setWidth 64 - 236#64) + 92#64 := by
     unfold rLow
     bv_omega_arith
   obtain d_out_non : Region.Disjoint (argRegion s₀ 0 (X86.arg s₀ 1).toNat) ⟨off (rLow s₀) 112, (X86.arg s₀ 6).toNat⟩ :=
@@ -110,7 +110,7 @@ theorem call_pre {s₀ t : State} (A : RandomSignABI s₀) (h : Ready s₀ t) (C
     A.stackOutWide.symm.sub_right (stk_sub s₀ (by omega_arith))
   obtain d_out_ret : Region.Disjoint (argRegion s₀ 0 (X86.arg s₀ 1).toNat) ⟨off (rLow s₀) 20, 4⟩ :=
     A.stackOutWide.symm.sub_right (stk_sub s₀ (by omega_arith))
-  obtain d_out_low : Region.Disjoint (argRegion s₀ 0 (X86.arg s₀ 1).toNat) ⟨(s₀.gpr .esp).setWidth 64 - 232#64, 108⟩ :=
+  obtain d_out_low : Region.Disjoint (argRegion s₀ 0 (X86.arg s₀ 1).toNat) ⟨(s₀.gpr .esp).setWidth 64 - 236#64, 112⟩ :=
     A.stackOutWide.symm.sub_right (Region.sub_prefix (by decide))
   obtain d_key_non : Region.Disjoint (argRegion s₀ 3 (X86.arg s₀ 4).toNat) ⟨off (rLow s₀) 112, (X86.arg s₀ 6).toNat⟩ :=
     A.stackKeyWide.symm.sub_right (stk_sub s₀ (by omega_arith))
@@ -118,7 +118,7 @@ theorem call_pre {s₀ t : State} (A : RandomSignABI s₀) (h : Ready s₀ t) (C
     A.stackKeyWide.symm.sub_right (stk_sub s₀ (by omega_arith))
   obtain d_key_ret : Region.Disjoint (argRegion s₀ 3 (X86.arg s₀ 4).toNat) ⟨off (rLow s₀) 20, 4⟩ :=
     A.stackKeyWide.symm.sub_right (stk_sub s₀ (by omega_arith))
-  obtain d_key_low : Region.Disjoint (argRegion s₀ 3 (X86.arg s₀ 4).toNat) ⟨(s₀.gpr .esp).setWidth 64 - 232#64, 108⟩ :=
+  obtain d_key_low : Region.Disjoint (argRegion s₀ 3 (X86.arg s₀ 4).toNat) ⟨(s₀.gpr .esp).setWidth 64 - 236#64, 112⟩ :=
     A.stackKeyWide.symm.sub_right (Region.sub_prefix (by decide))
   obtain d_dig_non : Region.Disjoint (argRegion s₀ 7 (X86.arg s₀ 8).toNat) ⟨off (rLow s₀) 112, (X86.arg s₀ 6).toNat⟩ :=
     A.stackDigestWide.symm.sub_right (stk_sub s₀ (by omega_arith))
@@ -126,7 +126,7 @@ theorem call_pre {s₀ t : State} (A : RandomSignABI s₀) (h : Ready s₀ t) (C
     A.stackDigestWide.symm.sub_right (stk_sub s₀ (by omega_arith))
   obtain d_dig_ret : Region.Disjoint (argRegion s₀ 7 (X86.arg s₀ 8).toNat) ⟨off (rLow s₀) 20, 4⟩ :=
     A.stackDigestWide.symm.sub_right (stk_sub s₀ (by omega_arith))
-  obtain d_dig_low : Region.Disjoint (argRegion s₀ 7 (X86.arg s₀ 8).toNat) ⟨(s₀.gpr .esp).setWidth 64 - 232#64, 108⟩ :=
+  obtain d_dig_low : Region.Disjoint (argRegion s₀ 7 (X86.arg s₀ 8).toNat) ⟨(s₀.gpr .esp).setWidth 64 - 236#64, 112⟩ :=
     A.stackDigestWide.symm.sub_right (Region.sub_prefix (by decide))
   obtain d_scr_non : Region.Disjoint (argRegion s₀ 11 ((X86.arg s₀ 12).toNat * 8)) ⟨off (rLow s₀) 112, (X86.arg s₀ 6).toNat⟩ :=
     A.stackScratchWide.symm.sub_right (stk_sub s₀ (by omega_arith))
@@ -134,7 +134,7 @@ theorem call_pre {s₀ t : State} (A : RandomSignABI s₀) (h : Ready s₀ t) (C
     A.stackScratchWide.symm.sub_right (stk_sub s₀ (by omega_arith))
   obtain d_scr_ret : Region.Disjoint (argRegion s₀ 11 ((X86.arg s₀ 12).toNat * 8)) ⟨off (rLow s₀) 20, 4⟩ :=
     A.stackScratchWide.symm.sub_right (stk_sub s₀ (by omega_arith))
-  obtain d_scr_low : Region.Disjoint (argRegion s₀ 11 ((X86.arg s₀ 12).toNat * 8)) ⟨(s₀.gpr .esp).setWidth 64 - 232#64, 108⟩ :=
+  obtain d_scr_low : Region.Disjoint (argRegion s₀ 11 ((X86.arg s₀ 12).toNat * 8)) ⟨(s₀.gpr .esp).setWidth 64 - 236#64, 112⟩ :=
     A.stackScratchWide.symm.sub_right (Region.sub_prefix (by decide))
   obtain d_non_arg : Region.Disjoint ⟨off (rLow s₀) 112, (X86.arg s₀ 6).toNat⟩ ⟨off (rLow s₀) 24, 44⟩ :=
     Offset.disjoint _ (by omega_arith) (by omega_arith) (by omega_arith)
@@ -142,10 +142,10 @@ theorem call_pre {s₀ t : State} (A : RandomSignABI s₀) (h : Ready s₀ t) (C
     Offset.disjoint _ (by omega_arith) (by omega_arith) (by omega_arith)
   obtain d_ret_arg : Region.Disjoint ⟨off (rLow s₀) 20, 4⟩ ⟨off (rLow s₀) 24, 44⟩ :=
     Offset.disjoint _ (by omega_arith) (by omega_arith) (by omega_arith)
-  obtain d_low_non : Region.Disjoint ⟨(s₀.gpr .esp).setWidth 64 - 232#64, 108⟩ ⟨off (rLow s₀) 112, (X86.arg s₀ 6).toNat⟩ := by
+  obtain d_low_non : Region.Disjoint ⟨(s₀.gpr .esp).setWidth 64 - 236#64, 112⟩ ⟨off (rLow s₀) 112, (X86.arg s₀ 6).toNat⟩ := by
     rw [relow, off, BitVec.add_assoc, BitVec.ofNat_add_ofNat]
     exact Offset.base_disjoint _ (by omega_arith) (by omega_arith)
-  obtain d_low_arg : Region.Disjoint ⟨(s₀.gpr .esp).setWidth 64 - 232#64, 108⟩ ⟨off (rLow s₀) 24, 44⟩ := by
+  obtain d_low_arg : Region.Disjoint ⟨(s₀.gpr .esp).setWidth 64 - 236#64, 112⟩ ⟨off (rLow s₀) 24, 44⟩ := by
     rw [relow, off, BitVec.add_assoc, BitVec.ofNat_add_ofNat]
     exact Offset.base_disjoint _ (by omega_arith) (by omega_arith)
   have d_out_key := A.outKey
@@ -164,8 +164,8 @@ theorem call_pre {s₀ t : State} (A : RandomSignABI s₀) (h : Ready s₀ t) (C
   have p_key := A.keyLength
   obtain p_scr : Spec.Dsa.scratchWords (X86.arg s₀ 5).toNat ≤ (X86.arg s₀ 12).toNat := by
     have := A.scratchLength; unfold Spec.Dsa.randomSignScratchWords at this; omega_arith
-  obtain w_lo : 108 ≤ (t.gpr .esp - 4).toNat := by
-    rw [BitVec.toNat_sub, he]; show 108 ≤ (2 ^ 32 - 4 + _) % 2 ^ 32
+  obtain w_lo : 112 ≤ (t.gpr .esp - 4).toNat := by
+    rw [BitVec.toNat_sub, he]; show 112 ≤ (2 ^ 32 - 4 + _) % 2 ^ 32
     have lo := A.stackLow
     rw [rLow_toNat A]
     omega_arith
