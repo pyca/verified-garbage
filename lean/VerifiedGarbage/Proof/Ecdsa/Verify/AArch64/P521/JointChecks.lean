@@ -4,6 +4,7 @@ import VerifiedGarbage.Proof.Ecdsa.Verify.AArch64.P521.Checks
 public import VerifiedGarbage.Proof.Weierstrass.AArch64.PubNaf.WideTiming
 public import VerifiedGarbage.Proof.Ecdsa.Verify.AArch64.AllocatedPrefix
 public import VerifiedGarbage.Impl.Ecdsa.Verify.AArch64.P521Joint
+public import VerifiedGarbage.Impl.Ecdsa.Verify.AArch64.P521Limbs
 public import VerifiedGarbage.Proof.Weierstrass.AArch64.JacMixedTiming
 import VerifiedGarbage.Proof.Framework.AArch64.VectorCaller
 import VerifiedGarbage.Proof.Framework.AArch64.TaintMono
@@ -15,6 +16,7 @@ meta import VerifiedGarbage.Proof.Ecdsa.Verify.AArch64.P521.Checks
 meta import VerifiedGarbage.Proof.Weierstrass.AArch64.PubNaf.WideTiming
 meta import VerifiedGarbage.Proof.Ecdsa.Verify.AArch64.AllocatedPrefix
 meta import VerifiedGarbage.Impl.Ecdsa.Verify.AArch64.P521Joint
+meta import VerifiedGarbage.Impl.Ecdsa.Verify.AArch64.P521Limbs
 meta import VerifiedGarbage.Proof.Weierstrass.AArch64.JacMixedTiming
 meta import VerifiedGarbage.Proof.Framework.AArch64.VectorCaller
 meta import VerifiedGarbage.Proof.Framework.AArch64.TaintMono
@@ -36,6 +38,19 @@ theorem prep5_checks : PubNaf.PrepChecks P521Joint.K (p521.sl V) :=
 
 theorem before_ct : ConstantTime isa (fun _=>True)
     (AArch64.Taint.Agree (Taint.ofRegs [.x0,.x1,.x2,.x3])) (jointPrefix p521) :=
+  VG.Taint.constantTime_of_exists (A := LaneTaint.taint) (Taint.ofRegs [.x0, .x1, .x2, .x3], LaneTaint.empty)
+    (fun _ _ _ _ h => LaneTaint.agree_initial h)
+    (by taint_decide_sum [P521.mulPSum, P521.mulNSum, P521.prodPSum, P521.sqrPSum, P521.validateSum, P521.scalarsSum,
+      P521.nPowSum, P521.uvSum])
+
+/-- The verifier's first part, whose scalars both variants call (`P521Limbs.front`). -/
+def frontPrefix : Prog isa :=
+  .seq (.block (Cfg.args p521)) <| .seq (VG.Impl.Ecdh.AArch64.Cfg.prefixWith p521 (some D)) <|
+  .seq (.block (Cfg.loadS p521)) <| .seq (.block (VG.Impl.Ecdh.AArch64.Cfg.peer p521)) <|
+  .seq (VG.Impl.Ecdh.AArch64.Cfg.validate p521) P521Limbs.front
+
+theorem frontPrefix_ct : ConstantTime isa (fun _=>True)
+    (AArch64.Taint.Agree (Taint.ofRegs [.x0,.x1,.x2,.x3])) frontPrefix :=
   VG.Taint.constantTime_of_exists (A := LaneTaint.taint) (Taint.ofRegs [.x0, .x1, .x2, .x3], LaneTaint.empty)
     (fun _ _ _ _ h => LaneTaint.agree_initial h)
     (by taint_decide_sum [P521.mulPSum, P521.mulNSum, P521.prodPSum, P521.sqrPSum, P521.validateSum, P521.scalarsSum,

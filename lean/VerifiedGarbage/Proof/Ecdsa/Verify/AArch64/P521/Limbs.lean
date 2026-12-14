@@ -9,7 +9,9 @@ public import VerifiedGarbage.Proof.Ecdsa.Verify.AArch64.P521.JointFixedSource
 public import VerifiedGarbage.Proof.Weierstrass.AArch64.PubNaf.Wide9
 public import VerifiedGarbage.Proof.P521.GTable9
 import VerifiedGarbage.Proof.Ecdsa.Verify.AArch64.P521.JointPointsTiming
-import VerifiedGarbage.Proof.Ecdsa.Verify.AArch64.P521.JointChecks
+public import VerifiedGarbage.Proof.Ecdsa.Verify.AArch64.P521.JointChecks
+import VerifiedGarbage.Proof.Ecdsa.Verify
+import VerifiedGarbage.Proof.Ecdsa.AArch64.Stages
 import VerifiedGarbage.Proof.Ecdsa.Verify.AArch64.P521.Checks
 meta import VerifiedGarbage.Proof.Ecdsa.Verify.AArch64.P521.Checks
 meta import VerifiedGarbage.Impl.Ecdsa.Verify.AArch64.P521Limbs
@@ -50,6 +52,123 @@ Each part is proven correct and constant time for what is public in one go
 (`Proof/Fe58/AArch64/P521Joint.lean`'s `D`), from the state where the sum starts. -/
 
 @[expose] public section
+
+
+/-! ## The verifier with its scalars called -/
+
+section
+
+namespace VG.Proof.Ecdsa.Verify.AArch64
+
+open VG VG.AArch64 VG.Impl.Mont.AArch64 VG.Impl.Mont VG.Impl.Weierstrass.AArch64 VG.Impl.Weierstrass
+open VG.Impl.Ecdsa.AArch64
+open VG.Proof.Mont.AArch64 VG.Proof.Mont VG.Proof.Weierstrass.AArch64 VG.Proof.Weierstrass Spec.Weierstrass
+open VG.Proof.Ecdsa.AArch64 VG.Proof.Ecdh.AArch64
+open VG.Impl.Ecdh.AArch64 (PX PY)
+open VG.Impl.Ecdsa.Verify.AArch64 (U V)
+
+variable {c : Cfg}
+
+/-- `verify_of_joint`, its scalars a call (`front`) that establishes what `mid_ok` does. -/
+theorem verify_of_front (hc : CfgOk c) {ts : String} {ws : List (BitVec 64)} (hC : Law c.C) (front points program : Prog isa)
+    (heq : program =
+      .seq (.block (Impl.Ecdsa.Verify.AArch64.Cfg.args c)) (.seq (.seq (c.setupP (some D))
+      (.seq (bits (c.sl K) (bitsAt c.n 0) (8*c.n)) (.block [])))
+      (.seq (.block (Impl.Ecdsa.Verify.AArch64.Cfg.loadS c)) (.seq (.block (Impl.Ecdh.AArch64.Cfg.peer c))
+      (.seq (Impl.Ecdh.AArch64.Cfg.validate c) (.seq front
+      (.seq points (Impl.Ecdsa.Verify.AArch64.Cfg.tail c))))))))
+    (hfront : ∀ {s₀ : State} {base : Addr} {g : Reg → BitVec 64} {s : State}, Front c s₀ base g s →
+      WP isa front s fun t => Mid c s₀ base g t)
+    (hpoints : ∀ {s₀ : State} {base : Addr} {g : Reg → BitVec 64} {s : State},
+      Mid c s₀ base g s → TblPreW ws s₀ (s₀.syms ts) base →
+      ∀ {P : Point c.C},onCurve c.C P=true →
+      Rep c.C (tmv c.C c.n base s (c.sl PX)) (tmv c.C c.n base s (c.sl PY))
+        (tmv c.C c.n base s (c.sl ONEP)) P →
+      WP isa points s fun t => FinalState c s₀ base g t ∧
+        Rep c.C (tmv c.C c.n base t (c.sl RX)) (tmv c.C c.n base t (c.sl RY))
+          (tmv c.C c.n base t (c.sl RZ))
+          (add (mul (sv c base s U) (G c.C)) (mul (sv c base s V) P)))
+    {s₀ : State} (hp : VPreT c ts ws s₀) :
+    WP isa program s₀ fun s' =>
+      (∀ r∈Cfg.saved.map Prod.fst,s'.gpr r=s₀.gpr r) ∧ VPost c s₀ s' := by
+  have hpR := unitMod_pow_two hc.p_odd (64 * c.n)
+  rw [heq]
+  refine front_ok hc hp.front fun g s₁ hg hF => WP.seq (WP.mono (hfront hF) fun s₂ hM => ?_)
+  have F₂ := hM.fixed
+  have h1 := onep_tmv hc F₂
+  -- The point the window method multiplies.
+  let P := peerPt c (s₀.mem (s₀.gpr .x0) = 4) (keyX c s₀) (keyY c s₀)
+  have hPc : onCurve c.C P = true := peerPt_onCurve hc _ _ _
+  have hQ : Rep c.C (tmv c.C c.n (s₀.gpr .x3) s₂ (c.sl PX)) (tmv c.C c.n (s₀.gpr .x3) s₂ (c.sl PY))
+      (tmv c.C c.n (s₀.gpr .x3) s₂ (c.sl ONEP)) P := by
+    rw [h1]
+    exact peerPt_rep hC _ _ _ hM.px hM.py
+  refine WP.seq (WP.mono (hpoints hM hp.tbl hPc hQ) fun s₃ ⟨hP,hR⟩ => ?_)
+  refine WP.mono (tail_dispatch_ok hc hC hP) fun s' ⟨saved,xo,hxo,hx,ret⟩ =>
+    ⟨fun r hr => (saved r hr).trans (hg r hr),?_⟩
+  -- The arguments as the specification reads them.
+  have hlen : (Spec.Ecdsa.bytesAt s₀.mem (s₀.gpr .x0) (1 + 2 * c.C.len)).length = 2 * c.C.len + 1 := by
+    rw [length_bytesAt]; omega_using []
+  have hb0 : (Spec.Ecdsa.bytesAt s₀.mem (s₀.gpr .x0) (1 + 2 * c.C.len)).head? = some (s₀.mem (s₀.gpr .x0)) := by
+    rw [peer_bytes]; rfl
+  have hxv : ofBytes (((Spec.Ecdsa.bytesAt s₀.mem (s₀.gpr .x0) (1 + 2 * c.C.len)).drop 1).take c.C.len) =
+      keyX c s₀ := by
+    rw [peer_bytes, List.drop_one, List.tail_cons, List.take_left' (length_bytesAt _ _ _)]
+  have hyv : ofBytes ((Spec.Ecdsa.bytesAt s₀.mem (s₀.gpr .x0) (1 + 2 * c.C.len)).drop (c.C.len + 1)) =
+      keyY c s₀ := by
+    rw [peer_bytes, List.drop_succ_cons, List.drop_left' (length_bytesAt _ _ _)]
+  have hP' : ∀ h : Ecdh.Valid c.C (s₀.mem (s₀.gpr .x0)) (keyX c s₀) (keyY c s₀),
+      P = .affine ⟨_, h.2.1⟩ ⟨_, h.2.2.1⟩ := fun h => by
+    show peerPt c _ _ _ = _
+    unfold peerPt; rw [dite_eq_left ⟨⟨⟨h.1, h.2.1⟩, h.2.2.1⟩, h.2.2.2⟩]
+  have h16 : 2 * c.C.len = c.C.len + c.C.len := by omega_using []
+  have hr : ofBytes ((Spec.Ecdsa.bytesAt s₀.mem (s₀.gpr .x2) (2 * c.C.len)).take c.C.len) = sigR c s₀ := by
+    rw [h16, bytesAt_add, List.take_left' (length_bytesAt _ _ _)]
+  have hs : ofBytes ((Spec.Ecdsa.bytesAt s₀.mem (s₀.gpr .x2) (2 * c.C.len)).drop c.C.len) = sigS c s₀ := by
+    rw [h16, bytesAt_add, List.drop_left' (length_bytesAt _ _ _)]
+  have hspec := Proof.Ecdsa.verify_eq hC hlen hb0 hxv hyv hP' hr hs hM.u_lt hM.v_lt hM.u hM.v hR hxo hx
+  -- The conditions.
+  have hz := not_congr (toM_eq_zero_iff hpR hP.rz_lt)
+  have hiff : (Ecdh.Valid c.C (s₀.mem (s₀.gpr .x0)) (keyX c s₀) (keyY c s₀) ∧
+      (1 ≤ sigR c s₀ ∧ sigR c s₀ < c.C.n) ∧ (1 ≤ sigS c s₀ ∧ sigS c s₀ < c.C.n) ∧
+      tmv c.C c.n (s₀.gpr .x3) s₃ (c.sl RZ) ≠ 0 ∧ Fin.ofNat c.C.n xo = Fin.ofNat c.C.n (sigR c s₀)) ↔
+      ((KeyOk c s₀ ∧ (0 < sigR c s₀ ∧ sigR c s₀ < c.C.n) ∧ (0 < sigS c s₀ ∧ sigS c s₀ < c.C.n)) ∧
+        sv c (s₀.gpr .x3) s₃ RZ ≠ 0 ∧ Fin.ofNat c.C.n xo = Fin.ofNat c.C.n (sigR c s₀)) := by
+    constructor
+    · rintro ⟨⟨h4, hx, hy, hcv⟩, hr, hs, hZ, he⟩
+      exact ⟨⟨⟨⟨⟨h4, hx⟩, hy⟩, hcv⟩, hr, hs⟩, hz.mp hZ, he⟩
+    · rintro ⟨⟨⟨⟨⟨h4, hx⟩, hy⟩, hcv⟩, hr, hs⟩, hZ, he⟩
+      exact ⟨⟨h4, hx, hy, hcv⟩, hr, hs, hz.mpr hZ, he⟩
+  unfold VPost
+  rw [hashToInt_eq c, hspec, ret]
+  by_cases h : (KeyOk c s₀ ∧ (0 < sigR c s₀ ∧ sigR c s₀ < c.C.n) ∧ (0 < sigS c s₀ ∧ sigS c s₀ < c.C.n)) ∧
+      sv c (s₀.gpr .x3) s₃ RZ ≠ 0 ∧ Fin.ofNat c.C.n xo = Fin.ofNat c.C.n (sigR c s₀)
+  · rw [ite_eq_left (decide_eq_true (hiff.mpr h)), ite_eq_left h]
+  · rw [ite_eq_right (fun h' => h (hiff.mp (of_decide_eq_true h'))), ite_eq_right h]
+
+theorem front_cut {front points : Prog isa} {s s' : State} {t : List Leak}
+    (he : Exec isa (.seq (.block (Impl.Ecdsa.Verify.AArch64.Cfg.args c)) <| .seq (Impl.Ecdh.AArch64.Cfg.prefixWith c (some D)) <|
+      .seq (.block (Impl.Ecdsa.Verify.AArch64.Cfg.loadS c)) <| .seq (.block (Impl.Ecdh.AArch64.Cfg.peer c)) <|
+      .seq (Impl.Ecdh.AArch64.Cfg.validate c) <| .seq front <|
+      .seq points (Impl.Ecdsa.Verify.AArch64.Cfg.tail c)) s t s') :
+    ∃ a b tp tq tt, Exec isa (.seq (.block (Impl.Ecdsa.Verify.AArch64.Cfg.args c)) <| .seq (Impl.Ecdh.AArch64.Cfg.prefixWith c (some D)) <|
+      .seq (.block (Impl.Ecdsa.Verify.AArch64.Cfg.loadS c)) <| .seq (.block (Impl.Ecdh.AArch64.Cfg.peer c)) <|
+      .seq (Impl.Ecdh.AArch64.Cfg.validate c) front) s tp a ∧ Exec isa points a tq b ∧
+      Exec isa (Impl.Ecdsa.Verify.AArch64.Cfg.tail c) b tt s' ∧ t = tp ++ tq ++ tt := by
+  cases he with
+  | seq e0 e => cases e with
+    | seq e1 e => cases e with
+      | seq e2 e => cases e with
+        | seq e3 e => cases e with
+          | seq e4 e => cases e with
+            | seq e5 e => cases e with
+              | seq ep et =>
+                exact ⟨_, _, _, _, _, .seq e0 (.seq e1 (.seq e2 (.seq e3 (.seq e4 e5)))), ep, et,
+                  by simp only [List.append_assoc]⟩
+
+end VG.Proof.Ecdsa.Verify.AArch64
+
+end
 
 namespace VG.Proof.Ecdsa.Verify.AArch64.P521.Limbs
 
@@ -570,9 +689,43 @@ theorem final_of (hc : CfgOk p521) {s₀ s t : State} {base : Addr} {g : Reg →
   · rw [same (by simp)]; exact h.rm_lt
   · rw [same (by simp)]; exact h.rm
 
+/-! ## The scalars, which both variants call -/
+
+theorem front_v27 : (instrs frontBody).all (fun i => !vclobbers i .v27) = true := by
+  rw [← Code.allInstrs_eq]; lit_decide
+
+/-- `frontBody` as the function `front`: from the key's check, what `mid_ok` gives. -/
+theorem front_wp (hc : CfgOk p521) {s₀ : State} {base : Addr} {g : Reg → BitVec 64} {s : State}
+    (hF : Front p521 s₀ base g s) : WP isa front s fun t => Mid p521 s₀ base g t := by
+  let u := s.callEntry.setV .v27 (ofVDwords (s.callEntry.gpr .x30) (s.callEntry.gpr .x30))
+  have hFu : Front p521 s₀ base g u := { hF with scr := ⟨hF.scr.x0, hF.scr.wr, hF.scr.nowrap, hF.scr.enc⟩ }
+  obtain ⟨t, v, e, hM⟩ := mid_ok hc hFu (rest := .block []) fun s' hM => WP.block_nil hM
+  have dup : Exec isa (.block [.vop (.dup .d2 .v27 .x30)]) s.callEntry [] u :=
+    Exec.block_iff.mpr (execBlock_one (CallLink.run_dup s.callEntry .v27 .x30) rfl)
+  have umov : Exec isa (.block [.umov .x .x30 .v27 0]) v [] (v.write .x .x30 ((v.v .v27).extractLsb' 0 64)) :=
+    Exec.block_iff.mpr (execBlock_one (CallLink.run_umov v .x30 .v27) rfl)
+  have kv : v.v .v27 = u.v .v27 := Exec.vec (fun i hi => by simpa using List.all_eq_true.mp front_v27 i hi) e
+  have h30 : (v.write .x .x30 ((v.v .v27).extractLsb' 0 64)).gpr .x30 = s.callEntry.gpr .x30 := by
+    rw [RegUpd.gpr_write_self, BitVec.setWidth_eq, kv, RegUpd.v_setV_self, CallLink.ofVDwords_low]
+  have ret : isa.ret s.callEntry (v.write .x .x30 ((v.v .v27).extractLsb' 0 64)) =
+      some (v.write .x .x30 ((v.v .v27).extractLsb' 0 64)) := by
+    simp only [isa, VG.AArch64.ret, h30, ↓reduceIte]
+  exact ⟨_, _, Exec.call (call_callEntry s) (Exec.seq dup (Exec.seq e umov)) ret,
+    { hM with scr := ⟨hM.scr.x0, hM.scr.wr, hM.scr.nowrap, hM.scr.enc⟩ }⟩
+
+theorem frontPrefix_ok (hc : CfgOk p521) {s₀ : State} (hp : VPreT p521 "VG_P521_GTAB" gwords s₀) :
+    WP isa Joint.frontPrefix s₀ fun t => ∃ g, Mid p521 s₀ (s₀.gpr .x3) g t :=
+  front_ok hc hp.front fun g _ _ hF => WP.mono (front_wp hc hF) fun _ h => ⟨g, h⟩
+
+theorem verify_cut {dbl madd : Prog isa} {s s' : State} {t : List Leak} (he : Exec isa (verify dbl madd) s t s') :
+    ∃ a b tp tq tt, Exec isa Joint.frontPrefix s tp a ∧ Exec isa (points dbl madd) a tq b ∧
+      Exec isa (Impl.Ecdsa.Verify.AArch64.Cfg.tail p521) b tt s' ∧ t = tp ++ tq ++ tt :=
+  front_cut (c := p521) (front := front) he
+
+
 theorem verify_ok (hc : CfgOk p521) (H : Crv C) (hT : CombOkW C 9 1 Impl.P521.p521G9 Impl.P521.p521G9Start) {dbl : Prog isa} (hD : ∀ b : VG.Proof.Fe58.AArch64.Area, VG.Proof.Fe58.AArch64.DblOk C b dbl) (hdc : VG.Proof.Fe58.AArch64.Joint.CT [.x0] dbl) {madd : Prog isa} (hA : ∀ b : VG.Proof.Fe58.AArch64.Area, VG.Proof.Fe58.AArch64.MaddOk C b madd) (hac : VG.Proof.Fe58.AArch64.Joint.CT [.x0] madd) {s : State} (hp : VPreT p521 "VG_P521_GTAB" gwords s) :
     WP isa (verify dbl madd) s fun t => (∀ r ∈ Cfg.saved.map Prod.fst, t.gpr r = s.gpr r) ∧ VPost p521 s t :=
-  verify_of_joint hc H.law (points dbl madd) (verify dbl madd) rfl (fun {_} {base} {_} {_} hm ht {P} hP hr => by
+  verify_of_front hc H.law front (points dbl madd) (verify dbl madd) rfl (fun hF => front_wp hc hF) (fun {_} {base} {_} {_} hm ht {P} hP hr => by
     obtain ⟨l, t, he, f⟩ := (sum_ok hc H hT hD hdc hA hac hm ht hP hr).2.2
     exact ⟨l, t, he, final_of hc hm rfl f (Exec.rdwr he).1 (Exec.rdwr he).2.1, f.rep⟩) hp
 
@@ -606,18 +759,30 @@ theorem points_relCT (hc : CfgOk p521) (H : Crv C) (hT : CombOkW C 9 1 Impl.P521
 
 theorem verify_ct (hc : CfgOk p521) (H : Crv C) (hT : CombOkW C 9 1 Impl.P521.p521G9 Impl.P521.p521G9Start) {dbl : Prog isa} (hD : ∀ b : VG.Proof.Fe58.AArch64.Area, VG.Proof.Fe58.AArch64.DblOk C b dbl) (hdc : VG.Proof.Fe58.AArch64.Joint.CT [.x0] dbl) {madd : Prog isa} (hA : ∀ b : VG.Proof.Fe58.AArch64.Area, VG.Proof.Fe58.AArch64.MaddOk C b madd) (hac : VG.Proof.Fe58.AArch64.Joint.CT [.x0] madd) :
     ConstantTime isa (VPreT p521 "VG_P521_GTAB" gwords) (JacPublicT p521 "VG_P521_GTAB") (verify dbl madd) :=
-  ct_of_points hc rfl Joint.before_ct (fun _ _ hs ht => points_relCT hc H hT hD hdc hA hac hs ht) Joint.tail_ct
+by
+  intro s₁ s₂ t₁ t₂ s₁' s₂' pre₁ pre₂ pub e₁ e₂
+  obtain ⟨a₁, b₁, tp₁, tq₁, tt₁, ep₁, eq₁, et₁, h₁⟩ := verify_cut e₁
+  obtain ⟨a₂, b₂, tp₂, tq₂, tt₂, ep₂, eq₂, et₂, h₂⟩ := verify_cut e₂
+  have ht := Joint.frontPrefix_ct _ _ _ _ _ _ trivial trivial pub.ptrs ep₁ ep₂
+  obtain ⟨_, _, wp₁, m₁⟩ := frontPrefix_ok hc pre₁
+  obtain ⟨_, _, wp₂, m₂⟩ := frontPrefix_ok hc pre₂
+  obtain ⟨_, rfl⟩ := Exec.det ep₁ wp₁
+  obtain ⟨_, rfl⟩ := Exec.det ep₂ wp₂
+  have base : s₁.gpr .x3 = s₂.gpr .x3 := pub.ptrs.2 .x3 (by decide)
+  have sp : a₁.sp = a₂.sp := (Exec.rdwr ep₁).2.2.trans (pub.ptrs.1.trans (Exec.rdwr ep₂).2.2.symm)
+  obtain ⟨hq, tailpub⟩ := points_relCT hc H hT hD hdc hA hac pre₁ pre₂ _ _ _ _ _ _ ⟨pub, m₁, by rw [base]; exact m₂, sp⟩ eq₁ eq₂
+  rw [h₁, h₂, ht, hq, Joint.tail_ct _ _ _ _ _ _ trivial trivial tailpub et₁ et₂]
 
-theorem around_keep : (CallsKeepN (jointPrefix p521) ∧ KeepsUntouched (jointPrefix p521)) ∧ CallsKeepN (Impl.Ecdsa.Verify.AArch64.Cfg.tail p521) ∧ KeepsUntouched (Impl.Ecdsa.Verify.AArch64.Cfg.tail p521) := by
-  have h1 : abiK (jointPrefix p521) = true := by lit_decide
+theorem around_keep : (CallsKeepN Joint.frontPrefix ∧ KeepsUntouched Joint.frontPrefix) ∧ CallsKeepN (Impl.Ecdsa.Verify.AArch64.Cfg.tail p521) ∧ KeepsUntouched (Impl.Ecdsa.Verify.AArch64.Cfg.tail p521) := by
+  have h1 : abiK Joint.frontPrefix = true := by lit_decide
   have h2 : abiK (Impl.Ecdsa.Verify.AArch64.Cfg.tail p521) = true := by lit_decide
   exact ⟨⟨abiK_callsKeep h1, abiK_untouched h1⟩, abiK_callsKeep h2, abiK_untouched h2⟩
 
 /-- The registers that the verifier's first and last parts do not save. -/
 theorem verify_untouched (hc : CfgOk p521) (H : Crv C) (hT : CombOkW C 9 1 Impl.P521.p521G9 Impl.P521.p521G9Start) {dbl : Prog isa} (hD : ∀ b : VG.Proof.Fe58.AArch64.Area, VG.Proof.Fe58.AArch64.DblOk C b dbl) (hdc : VG.Proof.Fe58.AArch64.Joint.CT [.x0] dbl) {madd : Prog isa} (hA : ∀ b : VG.Proof.Fe58.AArch64.Area, VG.Proof.Fe58.AArch64.MaddOk C b madd) (hac : VG.Proof.Fe58.AArch64.Joint.CT [.x0] madd) {s t : State} {l : List Leak} (hp : VPreT p521 "VG_P521_GTAB" gwords s) (he : Exec isa (verify dbl madd) s l t) :
     ∀ r ∈ untouched, t.gpr r = s.gpr r := by
-  obtain ⟨a, b, _, _, _, ea, eb, et, _⟩ := withPoints_cut he
-  obtain ⟨_, _, wa, _, m⟩ := jointPrefix_ok hc hp
+  obtain ⟨a, b, _, _, _, ea, eb, et, _⟩ := verify_cut he
+  obtain ⟨_, _, wa, _, m⟩ := frontPrefix_ok hc hp
   obtain ⟨_, rfl⟩ := Exec.det ea wa
   obtain ⟨_, _, wb, f⟩ := (sum_ok hc H hT hD hdc hA hac m hp.tbl (peerPt_onCurve hc _ _ _) (m.peer_rep hc H.law)).2.2
   obtain ⟨_, rfl⟩ := Exec.det eb wb

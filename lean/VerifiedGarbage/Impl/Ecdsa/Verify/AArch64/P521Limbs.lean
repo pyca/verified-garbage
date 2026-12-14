@@ -50,11 +50,22 @@ def points (dbl : Prog isa := Fe58.AArch64.dbl1) (madd : Prog isa := Fe58.AArch6
   .seq tablePrep <| .seq (near (.seq (Fe58.AArch64.tbackL 8) (Fe58.AArch64.jmult dbl madd))) <| .seq (.block sum) <|
   .ite (.nonzero .x .x2) slow (.block [])
 
+/-- What both variants run between the key's check and the sum: the checks of `r` and `s`, `s⁻¹`, and
+the scalars `u` and `v`. -/
+def frontBody : Prog isa :=
+  .seq (Cfg.scalars p521) <| .seq p521.nPow <| .seq (Cfg.uv p521) (.block [])
+
+/-- `frontBody`, which both variants call: `x30` in `v27`, which neither it nor the functions it calls
+write. The caller's own link is in the working space, from which the final check restores it. -/
+def front : Prog isa :=
+  .call "vg_p521_verify_front" <|
+    .seq (.block [.vop (.dup .d2 .v27 .x30)]) <| .seq frontBody (.block [.umov .x .x30 .v27 0])
+
 /-- The verification, its doublings `dbl` and its mixed additions `madd`. -/
 def verify (dbl : Prog isa := Fe58.AArch64.dbl1) (madd : Prog isa := Fe58.AArch64.maddF) : Prog isa :=
   .seq (.block (Cfg.args p521)) <| .seq (VG.Impl.Ecdh.AArch64.Cfg.prefixWith p521 (some D)) <|
   .seq (.block (Cfg.loadS p521)) <| .seq (.block (VG.Impl.Ecdh.AArch64.Cfg.peer p521)) <|
   .seq (VG.Impl.Ecdh.AArch64.Cfg.validate p521) <|
-  .seq (Cfg.scalars p521) <| .seq p521.nPow <| .seq (Cfg.uv p521) <| .seq (points dbl madd) (Cfg.tail p521)
+  .seq front <| .seq (points dbl madd) (Cfg.tail p521)
 
 end VG.Impl.Ecdsa.Verify.AArch64.P521Limbs
