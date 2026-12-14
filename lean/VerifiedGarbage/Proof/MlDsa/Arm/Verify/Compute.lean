@@ -205,10 +205,10 @@ namespace VG.Proof.MlDsa.Arm.Verify
 
 open VG VG.Arm VG.Arm.RegUpd VG.Proof.MlKem.Arm
 open VG.Proof.MlDsa.Arm.KeyGen (Site OkW ix tri lpa scrLen PtrIn Piece Two Rel2 rel_of relInv Callee RnOk rn_ok
-  rn_tr polyIs_keepW polyAt_keepW reduced_keepW bytes_keepW keepD setB_ok copyS andMask_ok masked_poly seedA_eq
+  rn_tr polyIs_keepW polyAt_keepW reduced_keepW bytes_keepW keepD setB_ok copyS andZ_ok masked_poly seedA_eq
   taint7)
 open VG.Impl.MlDsa.Arm.Verify
-open VG.Impl.MlDsa.Arm.KeyGen (and11 mask setB seqR sampled)
+open VG.Impl.MlDsa.Arm.KeyGen (and11 mask setB seqR sampledZ)
 open VG.Impl.MlKem.Arm (copy)
 open VG.Spec.MlDsa (Params toRq normRq rejNTTPoly minBounds Outcome)
 open VG.Proof.MlDsa (HintIs PolyIs polyAt Reduced)
@@ -295,7 +295,7 @@ theorem aOne_ok {r c : Nat} (hr : r < p.k) (hc : c < p.ℓ) {σ s : State} (h : 
   obtain hk := hF.k; have hl := hF.l
   have hs := h.vb.vc.site
   have hL := hs.ok
-  unfold aOne sampled
+  unfold aOne sampledZ
   obtain e8 : (8 * r + c) % 8 = c := by omega_arith
   obtain e8' : (8 * r + c) / 8 = r := by omega_arith
   rw [e8, e8']
@@ -325,7 +325,7 @@ theorem aOne_ok {r c : Nat} (hr : r < p.k) (hc : c < p.ℓ) {σ s : State} (h : 
         (by decide) rfl hr')⟩
   obtain h11₂ : s₂.gpr .r11 = s.gpr .r11 := by rw [k₂.cs .r11 (by decide) (by decide), k₁.cs .r11 (by decide) (by decide)]
   -- the call
-  refine WP.seq (rn_ok hP.rejNtt kv.vc.site (by omega_arith) (rn_m hF hr hc) fun s₃ k₃ hred hout => ?_)
+  refine WP.seq (rn_ok hP.rejNtt kv.vc.site (by omega_arith) (rn_m hF hr hc) fun s₃ k₃ hred hout hz => ?_)
   have hseed' : bytesAt s₂.mem (lpa (vlay p STK σ) (sc oSB)) 34 = _ := hseed
   rw [hseed'] at hout
   obtain hr01 := Proof.MlDsa.KeyGen.outcome_01 hout
@@ -341,9 +341,8 @@ theorem aOne_ok {r c : Nat} (hr : r < p.k) (hc : c < p.ℓ) {σ s : State} (h : 
       ((bytes_keepW hL k₂.frame (i := 0) (o := oSB) (l := 32) (by vsep hF) (by decide) (by decide)).trans
         ((bytes_keepW hL k₁.frame (i := 0) (o := oSB) (l := 32) (by vsep hF) (by decide) (by decide)).trans h.rho))
   obtain h11₃ : s₃.gpr .r11 = s.gpr .r11 := by rw [k₃.cs .r11 (by decide) (by decide), h11₂]
-  -- the result and the mask
-  refine WP.mono (andMask_ok kv₃.vc.site (a := pS (20 + (8 * r + c))) ⟨rfl, by vsep hF⟩
-    (show ix Reg.r7 ∈ vWb by decide) hr01) fun s₄ ⟨k₄, r₄, co⟩ => ?_
+  -- the result, and the output zeroed if it is 0
+  refine WP.mono (andZ_ok (L := vlay p STK σ) (a := pS (20 + (8 * r + c))) hr01 hz) fun s₄ ⟨k₄, r₄, co⟩ => ?_
   obtain ⟨pi, p1, _⟩ := masked_poly hred co
   obtain kv₄ := (kv₃.r11 (s₃.gpr .r11 &&& s₃.gpr .r0)).keep hF k₄ (by vsep hF [vcChk]) (by vsep hF)
     (fun i hi => by vsep hF)
@@ -400,7 +399,7 @@ theorem aOne_two {r c : Nat} (hr : r < p.k) (hc : c < p.ℓ) (σ : State) :
       bytesAt x.mem ((vlay p STK σ).A 0 oSB) 32 = bytesAt y.mem ((vlay p STK σ).A 0 oSB) 32) (aOne P (8 * r + c))
       fun _ _ => True := by
   obtain hk := hF.k; have hl := hF.l
-  unfold aOne sampled
+  unfold aOne sampledZ
   obtain e8 : (8 * r + c) % 8 = c := by omega_arith
   obtain e8' : (8 * r + c) / 8 = r := by omega_arith
   rw [e8, e8']
@@ -433,10 +432,10 @@ theorem aOne_two {r c : Nat} (hr : r < p.k) (hc : c < p.ℓ) (σ : State) :
         ⟨⟨T.1.kept kx, T.2.1.kept ky, by rw [kx.sp, ky.sp]; exact T.2.2⟩, by rw [bx, by', e32]⟩) ?_
   obtain ok := fun x (hs : Site (vlay p STK σ) vWb STK x) =>
     rn_ok hP.rejNtt hs (by omega_arith) (name := "vg_mldsa_rej_ntt_poly") (rn_m hF (σ := σ) hr hc)
-      (Q := fun x' => ∃ rs, Kept rs x x') fun _ k _ _ => ⟨_, k⟩
+      (Q := fun x' => ∃ rs, Kept rs x x') fun _ k _ _ _ => ⟨_, k⟩
   refine RelCT.seq (VG.Proof.MlDsa.Arm.KeyGen.RelCT.two (fun _ _ h => h.1) (rn_tr hP.rejNtt (by omega_arith) (rn_m hF hr hc)
       fun x y h => ⟨h.1.1, h.1.2.1, h.1.2.2, h.2⟩) fun x hs => ok x hs) ?_
-  exact taint7 (fun _ _ h => h) (vAndMask_taint _ (by omega_arith))
+  exact taint7 (fun _ _ h => h) (c := .block and11) (by native_taint_decide)
 
 theorem aOne_piece {r c : Nat} (hr : r < p.k) (hc : c < p.ℓ) :
     VPiece p STK (VS p STK r c) (VS p STK r (c + 1)) (aOne P (8 * r + c)) :=

@@ -26,6 +26,7 @@ meta import VerifiedGarbage.Proof.MlDsa.Arm.Arith.NttLoop
 public import VerifiedGarbage.Impl.MlDsa.Arm.Sample.RejNtt
 public import VerifiedGarbage.Proof.MlDsa.Sample.RejNtt
 public import VerifiedGarbage.Proof.MlDsa.Arm.Sample.Sponge
+public import VerifiedGarbage.Proof.MlDsa.Arm.Sample.ZeroContract
 meta import VerifiedGarbage.Impl.MlDsa.Arm.Sample.RejNtt
 meta import VerifiedGarbage.Proof.MlDsa.Sample.RejNtt
 meta import VerifiedGarbage.Proof.MlDsa.Arm.Sample.Sponge
@@ -55,7 +56,7 @@ open VG.Proof.MlDsa.Arm.Sample
 open VG.Impl.MlDsa.Arm.Sample
 open VG.Proof.MlDsa.Sample
 open VG.Spec.MlDsa (Zq q G)
-open VG.Proof.MlDsa (PolyIs)
+open VG.Proof.MlDsa (PolyIs coeffAt)
 open VG.Spec.Sha3 (bytesAt)
 
 /-- The call, from the entry state: `seed = r0`, `a = r1`, `scratch = r2`. -/
@@ -341,51 +342,68 @@ theorem Lt_full {σ : State} (h : (Lt σ 280).length = 256) : Lt σ 336 = Lt σ 
   rw [e, rnFold_append _ _ _ (by rw [List.length_take, X_length]; decide)]
   exact rnFold_full h _
 
-/-- After both passes, or the first if it sampled 256 coefficients. -/
+/-- After both passes, or the first if it sampled 256 coefficients: the
+coefficients stored if there are 256 of them, and the output zeroed if not. -/
 structure Done (σ : State) (s : State) : Prop where
   env : Env (spOf σ) σ s
   r2 : s.gpr .r2 = BitVec.ofNat 32 (Lt σ 336).length
-  st : Stored s.mem (spOf σ).A (Lt σ 336)
+  st : (Lt σ 336).length = 256 → Stored s.mem (spOf σ).A (Lt σ 336)
+  zero : (Lt σ 336).length ≠ 256 → ∀ j < 256, coeffAt s.mem (spOf σ).A j = 0
 
-theorem LAt.done {σ s : State} (h : LAt 336 σ 336 s) : Done σ s := ⟨h.env, h.r2, h.st⟩
+/-- After the test of a pass of `N` iterations: `Z` set iff it sampled 256
+coefficients. -/
+abbrev TstN (N : Nat) (σ s : State) : Prop := LAt N σ N s ∧ isa.eval .eq s = some (decide ((Lt σ N).length = 256))
 
-/-- After the test of the first pass: `Z` set iff it sampled 256 coefficients. -/
-abbrev Tst (σ s : State) : Prop := LAt 280 σ 280 s ∧ isa.eval .eq s = some (decide ((Lt σ 280).length = 256))
+/-- After the test of the first pass. -/
+abbrev Tst (σ s : State) : Prop := TstN 280 σ s
 
-/-- The test after the first pass. -/
-theorem test_ok {σ s : State} (h : LAt 280 σ 280 s) : WP isa (.block [.cmp .r2 (.imm 256)]) s (Tst σ) := by
+/-- The test after a pass. -/
+theorem test_ok {N : Nat} {σ s : State} (h : LAt N σ N s) : WP isa (.block [.cmp .r2 (.imm 256)]) s (TstN N σ) := by
   have e2 := h.r2
   refine WP.mono (Q := fun s1 => s1 = subFlags s (s.gpr .r2) 256) (by run_block []) fun s1 e1 => ?_
   subst e1
   refine ⟨h.same rfl (fun _ _ _ _ _ => rfl) rfl rfl rfl, ?_⟩
   show some (s.gpr .r2 - BitVec.ofNat 32 256 == 0) = _
-  have hl := Lt_length_le σ 280
+  have hl := Lt_length_le σ N
   rw [e2, cmp_z _ _ (by decide), toNat_ofNat32 (by omega_using [hl])]
 
 section
 variable {σ : State} (hp : SpOk (spOf σ) σ)
 include hp
 
+/-- After the second pass and its test: the output zeroed if it did not
+sample 256 coefficients. -/
+theorem zero_ok {s : State} (h : TstN 336 σ s) : WP isa (.ite .eq (.block []) bZero) s (Done σ) := by
+  have l := h.1
+  refine WP.ite _ h.2 (fun e => WP.block_nil ⟨l.env, l.r2, fun _ => l.st, fun hn => absurd (of_decide_eq_true e) hn⟩)
+    fun e => WP.mono (zeroA_ok hp l.env) fun s' ⟨he, h2, hz⟩ =>
+      ⟨he, h2.trans l.r2, fun hf => absurd (decide_eq_true hf) (by rw [e]; decide), fun _ => hz⟩
+
 /-- The second pass, if the first did not sample 256 coefficients. -/
 theorem retry_ok {s : State} (h : Tst σ s) :
-    WP isa (.ite .eq (.block []) (rnPass 336)) s (Done σ) := by
-  refine WP.ite _ h.2 (fun e => ?_) (fun _ => WP.mono (pass_ok hp (.inr rfl) h.1.j0) fun _ h => h.done)
+    WP isa (.ite .eq (.block []) rnRetry) s (Done σ) := by
+  refine WP.ite _ h.2 (fun e => ?_) (fun _ => WP.seq (WP.mono (pass_ok hp (.inr rfl) h.1.j0) fun _ h1 =>
+    WP.seq (WP.mono (test_ok h1) fun _ h2 => zero_ok hp h2)))
   have hf : (Lt σ 280).length = 256 := of_decide_eq_true e
   have l := h.1
-  exact WP.block_nil ⟨l.env, by rw [Lt_full hf]; exact l.r2, by rw [Lt_full hf]; exact l.st⟩
+  exact WP.block_nil ⟨l.env, by rw [Lt_full hf]; exact l.r2, fun _ => by rw [Lt_full hf]; exact l.st,
+    fun hn => absurd (by rw [Lt_full hf]; exact hf) hn⟩
 
 theorem end_ok {s : State} (h : Done σ s) :
     WP isa (.block (retJ ++ epi)) s fun s' => s'.gpr .r0 = (if (rnFold [] (X σ)).length = 256 then 1 else 0) ∧
       ((rnFold [] (X σ)).length = 256 → PolyIs s'.mem (State.addr (σ.gpr .r1)) (toPoly (rnFold [] (X σ)))) ∧
+      ((rnFold [] (X σ)).length ≠ 256 → ∀ j < 256, coeffAt s'.mem (State.addr (σ.gpr .r1)) j = 0) ∧
       abiPreserved σ s' :=
   WP.mono (retEpi_ok hp h.env h.r2 (Lt_length_le _ _)) fun s' ⟨h0, hm, ha⟩ =>
-    ⟨by rw [h0, Lt_all], fun hf => by rw [hm]; exact Lt_all ▸ stored_polyIs h.st (by rw [Lt_all]; exact hf),
-      ha⟩
+    ⟨by rw [h0, Lt_all], fun hf => by
+      rw [hm]; exact Lt_all ▸ stored_polyIs (h.st (by rw [Lt_all]; exact hf)) (by rw [Lt_all]; exact hf),
+      fun hn => by rw [hm]; exact h.zero (by rw [Lt_all]; exact hn), ha⟩
 
 /-- The function, from an entry state whose regions are those of a call. -/
 theorem correct : WP isa Impl.MlDsa.Arm.Sample.rejNTT σ fun s' =>
     s'.gpr .r0 = (if (rnFold [] (X σ)).length = 256 then 1 else 0) ∧
       ((rnFold [] (X σ)).length = 256 → PolyIs s'.mem (State.addr (σ.gpr .r1)) (toPoly (rnFold [] (X σ)))) ∧
+      ((rnFold [] (X σ)).length ≠ 256 → ∀ j < 256, coeffAt s'.mem (State.addr (σ.gpr .r1)) j = 0) ∧
       abiPreserved σ s' :=
   WP.seq (WP.mono (pro_rn hp rfl rfl rfl rfl rfl) fun _ h1 =>
     WP.seq (WP.mono (pass_ok hp (.inl rfl) h1) fun _ h2 =>
@@ -1439,9 +1457,15 @@ theorem all_ct : RelCT isa (fun a b => a = σ₁ ∧ b = σ₂) Impl.MlDsa.Arm.S
   refine RelCT.seq (R := fun a b => Done σ₁ a ∧ Done σ₂ b) ?_ ?_
   · refine relW (RelCT.ite (P := fun a b => Tst σ₁ a ∧ Tst σ₂ b) (fun a b hab => by rw [hab.1.2, hab.2.2, Lt_eq h])
       (taintRel [] nil_regs (by native_taint_decide)) ?_) fun a b hab => ⟨retry_ok hp₁ hab.1, retry_ok hp₂ hab.2⟩
-    refine RelCT.mono (pass_ct h hp₂' (N := 336) (.inr rfl) (by native_taint_decide) (by native_taint_decide)
-      (by native_taint_decide) (by native_taint_decide)) (fun a b hab => ⟨hab.1.1.1.j0, ?_⟩) fun _ _ _ => trivial
-    exact eP ▸ hab.1.2.1.j0
+    refine RelCT.seq (RelCT.mono (pass_ct h hp₂' (N := 336) (.inr rfl) (by native_taint_decide)
+      (by native_taint_decide) (by native_taint_decide) (by native_taint_decide))
+      (fun a b hab => ⟨hab.1.1.1.j0, eP ▸ hab.1.2.1.j0⟩) fun _ _ hab => hab) ?_
+    refine RelCT.seq (R := fun a b => TstN 336 σ₁ a ∧ TstN 336 σ₂ b)
+      (relW (taintRel [] nil_regs (by native_taint_decide)) fun a b hab => ⟨test_ok hab.1, test_ok hab.2⟩) ?_
+    exact RelCT.ite (fun a b hab => by rw [hab.1.2, hab.2.2, Lt_eq h]) (taintRel [] nil_regs (by native_taint_decide))
+      (taintRel [.r5] (fun a b hab r hr => by
+        rw [List.mem_singleton] at hr; subst hr; rw [hab.1.1.1.env.r5, hab.1.2.1.env.r5, sp_eq h])
+        (by native_taint_decide))
   exact taintRel [.r6] (fun a b hab r hr => by
     rw [List.mem_singleton] at hr; subst hr; rw [hab.1.env.r6, hab.2.env.r6, sp_eq h]) (by native_taint_decide)
 
@@ -1451,6 +1475,13 @@ end
 
 theorem spOk_of {s : State} (h : (Proof.MlDsa.rejNTTContract Arm.abi 8).pre s) : SpOk (spOf s) s := by
   sig_pre [Proof.MlDsa.rejNTTContract, Proof.MlDsa.rejNTTSig, Arm.abi, Arm.argRegs, Arm.reduceClassify,
+    Arm.Loc.val] at h
+  obtain ⟨h8, -, hrd, hwr, d1, d2, d3, b1, b2, b3, f0, f1, f2⟩ := h
+  exact ⟨by rw [hrd]; exact List.mem_singleton_self _, hwr, d1, d2, d3, b1, b2, b3, f0,
+    show (34 : Nat) < 2 ^ 32 by decide, f1, f2, h8⟩
+
+theorem spOkZ_of {s : State} (h : (Proof.MlDsa.Arm.rejNTTZContract Arm.abi 8).pre s) : SpOk (spOf s) s := by
+  sig_pre [Proof.MlDsa.Arm.rejNTTZContract, Proof.MlDsa.rejNTTSig, Arm.abi, Arm.argRegs, Arm.reduceClassify,
     Arm.Loc.val] at h
   obtain ⟨h8, -, hrd, hwr, d1, d2, d3, b1, b2, b3, f0, f1, f2⟩ := h
   exact ⟨by rw [hrd]; exact List.mem_singleton_self _, hwr, d1, d2, d3, b1, b2, b3, f0,
@@ -1489,7 +1520,7 @@ open RejNtt
 theorem rejNTT_verified :
     Verified Arm.target Impl.MlDsa.Arm.Sample.rejNTT (Proof.MlDsa.rejNTTContract Arm.abi 8) := by
   refine ⟨fun s hs => ?_, fun s₁ s₂ t₁ t₂ s₁' s₂' h₁ h₂ hpub e₁ e₂ => ?_, ?_⟩
-  · obtain ⟨t, s', he, h0, hpoly, ha⟩ := correct (spOk_of hs)
+  · obtain ⟨t, s', he, h0, hpoly, -, ha⟩ := correct (spOk_of hs)
     refine ⟨t, s', he, ha, ?_⟩
     sig_post [Proof.MlDsa.rejNTTContract, Proof.MlDsa.rejNTTSig, Arm.abi, Arm.argRegs, Arm.reduceClassify,
       Arm.Loc.val]
@@ -1509,6 +1540,34 @@ theorem rejNTT_verified :
       e₁ e₂).1
   · refine ⟨satState, ?_⟩
     sig_sat_check [Proof.MlDsa.rejNTTContract, Proof.MlDsa.rejNTTSig, Arm.abi, Arm.argRegs,
+      Arm.reduceClassify, Arm.Loc.val]
+
+/-- With the output zeroed when it returns 0, which key generation and
+verification use. -/
+theorem rejNTTZ_verified :
+    Verified Arm.target Impl.MlDsa.Arm.Sample.rejNTT (Proof.MlDsa.Arm.rejNTTZContract Arm.abi 8) := by
+  refine ⟨fun s hs => ?_, fun s₁ s₂ t₁ t₂ s₁' s₂' h₁ h₂ hpub e₁ e₂ => ?_, ?_⟩
+  · obtain ⟨t, s', he, h0, hpoly, hz, ha⟩ := correct (spOkZ_of hs)
+    refine ⟨t, s', he, ha, ?_⟩
+    sig_post [Proof.MlDsa.Arm.rejNTTZContract, Proof.MlDsa.rejNTTSig, Arm.abi, Arm.argRegs, Arm.reduceClassify,
+      Arm.Loc.val]
+    rw [setWidth_append32, h0]
+    by_cases hf : (rnFold [] (X s)).length = 256
+    · rw [ifT hf]
+      have hpi := hpoly hf
+      exact ⟨fun _ => hpi.1, .inl ⟨rfl, { Spec.MlDsa.minBounds with rejNTT := 1008 }, by
+        show Spec.MlDsa.rejNTTPoly 1008 _ = _
+        exact (rejNTT_some hf).trans (congrArg some hpi.2.symm)⟩, fun e => absurd e (by decide)⟩
+    · rw [ifF hf]
+      exact ⟨fun e => absurd e (by decide), .inr ⟨rfl, rejNTT_none (B := 1008) (by decide) (by decide) hf⟩,
+        fun _ => hz hf⟩
+  · sig_pub [Proof.MlDsa.Arm.rejNTTZContract, Proof.MlDsa.rejNTTSig, Arm.abi, Arm.argRegs, Arm.reduceClassify,
+      Arm.Loc.val] at hpub
+    obtain ⟨hsp, hb, h0, h1, h2⟩ := hpub
+    exact (all_ct ⟨spOkZ_of h₁, spOkZ_of h₂, hsp, h0, h1, h2, leakBytes_inj hb⟩ s₁ s₂ t₁ t₂ s₁' s₂' ⟨rfl, rfl⟩
+      e₁ e₂).1
+  · refine ⟨satState, ?_⟩
+    sig_sat_check [Proof.MlDsa.Arm.rejNTTZContract, Proof.MlDsa.rejNTTSig, Arm.abi, Arm.argRegs,
       Arm.reduceClassify, Arm.Loc.val]
 
 end VG.Proof.MlDsa.Arm.Sample

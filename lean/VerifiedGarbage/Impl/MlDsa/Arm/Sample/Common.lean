@@ -83,6 +83,14 @@ def jFull : List Instr := [.dp .sub .r11 .r2 (.imm 256), .mov .r11 (.shifted .r1
 def storeJ (v : Reg) : List Instr :=
   [.dp .add .r11 .r5 (.shifted .r2 .lsl 2), .str v .r11 0, .dp .add .r2 .r2 (.imm 1)]
 
+/-- The 256 coefficients of the output polynomial (at `r5`) zeroed, through
+`r0` and `r12`, `r3` counting: `vg_mldsa_sample_in_ball` zeroes `c` before
+its loop, and `vg_mldsa_rej_ntt_poly` and `vg_mldsa_rej_bounded_poly` their
+output when they fail. -/
+def bZero : Prog isa :=
+  .seq (.block [.mov .r12 (.imm 0), .mov .r0 (.reg .r5), .mov .r3 (.imm 256)])
+    (.loop (.block [.str .r12 .r0 0, .dp .add .r0 .r0 (.imm 4), .subs .r3 .r3 (.imm 1)]) .ne)
+
 /-- `r0 ← r0 + k`, `r3 ← r3 - 1`: the step of a loop over the XOF output. -/
 def step (k : Nat) : List Instr := [.dp .add .r0 .r0 (.imm (BitVec.ofNat 32 k)), .subs .r3 .r3 (.imm 1)]
 

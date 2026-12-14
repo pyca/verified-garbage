@@ -29,7 +29,8 @@ open VG.Proof.MlKem.Arm.Sample (Regs regs_cs)
 open VG.Impl.MlDsa.Arm.Sample
 open VG.Impl.MlKem.Arm (saveRegs restoreRegs savedRegs)
 open VG.Spec.MlDsa (Zq)
-open VG.Proof.MlDsa.Sample (coeffAddr coeff_contains Stored stored_snoc zw)
+open VG.Proof.MlDsa.Sample (coeffAddr coeff_contains Stored stored_snoc zw coeffAt_writeW ifT ifF)
+open VG.Proof.MlDsa (coeffAt)
 
 /-! ## The prologue -/
 
@@ -311,5 +312,70 @@ theorem J0.same {P : Sp} {σ s s' : State} (h : J0 P σ s) (hm : s'.mem = s.mem)
     (g6 : s'.gpr .r6 = s.gpr .r6) (g7 : s'.gpr .r7 = s.gpr .r7) (g8 : s'.gpr .r8 = s.gpr .r8)
     (g9 : s'.gpr .r9 = s.gpr .r9) (rd : s'.rd = s.rd) (wr : s'.wr = s.wr) (sp : s'.sp = s.sp) : J0 P σ s' :=
   ⟨h.env.same hm g5 g6 rd wr sp, g7.trans h.r7, g8.trans h.r8, g9.trans h.r9⟩
+
+/-! ## Zeroing the output polynomial -/
+
+theorem zInit_ok (s : State) :
+    WP isa (.block [.mov .r12 (.imm 0), .mov .r0 (.reg .r5), .mov .r3 (.imm 256)]) s fun s' =>
+      s'.gpr .r12 = 0 ∧ s'.gpr .r0 = s.gpr .r5 ∧ s'.gpr .r3 = BitVec.ofNat 32 256 ∧
+        (∀ r, r ≠ .r12 → r ≠ .r0 → r ≠ .r3 → s'.gpr r = s.gpr r) ∧ s'.mem = s.mem ∧ s'.rd = s.rd ∧
+        s'.wr = s.wr ∧ s'.sp = s.sp := by
+  run_block [and_self, and_true, true_and]
+  exact fun r h12 h0 h3 => by simp [h12, h0, h3]
+
+theorem zStep_ok (s : State) {a : Addr} (ha : State.addr (s.gpr .r0 + BitVec.ofNat 32 0) = a)
+    (hw : InRegions s.wr a 4) :
+    WP isa (.block [.str .r12 .r0 0, .dp .add .r0 .r0 (.imm 4), .subs .r3 .r3 (.imm 1)]) s fun s' =>
+      s'.mem = s.mem.writeW a (s.gpr .r12) ∧ s'.gpr .r0 = s.gpr .r0 + BitVec.ofNat 32 4 ∧
+        s'.gpr .r3 = s.gpr .r3 - BitVec.ofNat 32 1 ∧ s'.z = (s.gpr .r3 - BitVec.ofNat 32 1 == 0) ∧
+        (∀ r, r ≠ .r0 → r ≠ .r3 → s'.gpr r = s.gpr r) ∧ s'.rd = s.rd ∧ s'.wr = s.wr ∧ s'.sp = s.sp := by
+  run_block [ha, hw, and_self, and_true, true_and]
+  refine ⟨rfl, rfl, rfl, fun r h0 h3 => ?_⟩
+  simp [h0, h3]
+
+/-- After `k` iterations of `bZero`'s loop, from `s₀`. -/
+structure ZA (P : Sp) (σ s₀ : State) (k : Nat) (s : State) : Prop where
+  env : Env P σ s
+  r2 : s.gpr .r2 = s₀.gpr .r2
+  r12 : s.gpr .r12 = 0
+  r0 : s.gpr .r0 = P.a + BitVec.ofNat 32 (4 * k)
+  r3 : s.gpr .r3 = BitVec.ofNat 32 (1 * (256 - k))
+  zero : ∀ j < k, coeffAt s.mem P.A j = 0
+
+section
+variable {P : Sp} {σ : State} (hp : SpOk P σ)
+include hp
+
+theorem zaBody_ok {s₀ : State} {k : Nat} (hk : k < 256) {s : State} (h : ZA P σ s₀ k s) :
+    WP isa (.block [.str .r12 .r0 0, .dp .add .r0 .r0 (.imm 4), .subs .r3 .r3 (.imm 1)]) s fun s' =>
+      ZA P σ s₀ (k + 1) s' ∧ s'.z = decide (k + 1 = 256) := by
+  have ea : State.addr (s.gpr .r0 + BitVec.ofNat 32 0) = coeffAddr P.A k := by
+    rw [h.r0]; exact addr_coeff hp.fa (by omega_arith) hk
+  have hin : InRegions s.wr (coeffAddr P.A k) 4 := by
+    rw [h.env.wr, hp.wr]; exact ⟨P.aR, by simp, coeff_contains _ hk⟩
+  refine WP.mono (zStep_ok s ea hin) fun s' ⟨m, r0, r3, z, g, rd, wr, sp⟩ => ?_
+  have hf : Frame [P.aR] s.mem s'.mem := by
+    rw [m]; exact (Frame.refl _ _).writeW (by simp) _ (coeff_contains _ hk)
+  refine ⟨⟨h.env.step hp hf (fun r hr => by
+      rw [List.mem_singleton] at hr; subst hr; exact .inr (.inl fun _ h => h))
+    (g _ (by decide) (by decide)) (g _ (by decide) (by decide)) rd wr sp,
+    by rw [g _ (by decide) (by decide)]; exact h.r2, by rw [g _ (by decide) (by decide)]; exact h.r12,
+    by rw [r0, h.r0, ptr_add_add32, Nat.mul_succ], by rw [r3, h.r3]; exact count_sub (k := 1) hk, fun j hj => ?_⟩,
+    by rw [z, h.r3]; exact count_z (k := 1) hk (by decide) (by decide)⟩
+  rw [m, coeffAt_writeW _ _ (by omega_arith) hk, h.r12]
+  by_cases e : k = j
+  · rw [ifT e]
+  · rw [ifF e]; exact h.zero j (by omega_arith)
+
+/-- `bZero`: the output polynomial zeroed, `Env` and `j` (in `r2`) kept. -/
+theorem zeroA_ok {s : State} (he : Env P σ s) :
+    WP isa bZero s fun s' => Env P σ s' ∧ s'.gpr .r2 = s.gpr .r2 ∧ ∀ j < 256, coeffAt s'.mem P.A j = 0 := by
+  refine WP.seq (WP.mono (zInit_ok s) fun s1 ⟨r12, r0, r3, g, m, rd, wr, sp⟩ => ?_)
+  refine wp_loop_ne (ZA P σ s) (N := 256) (by decide) (fun k hk s h => zaBody_ok hp hk h)
+    (fun s' h => ⟨h.env, h.r2, h.zero⟩) ⟨he.same m (g _ (by decide) (by decide) (by decide))
+      (g _ (by decide) (by decide) (by decide)) rd wr sp, g _ (by decide) (by decide) (by decide), r12,
+      by rw [r0, he.r5]; simp, r3, fun _ h => absurd h (Nat.not_lt_zero _)⟩
+
+end
 
 end VG.Proof.MlDsa.Arm.Sample

@@ -18,7 +18,10 @@ the value of the 3 bytes (`b₀ + 2⁸ b₁ + 2¹⁶ (b₂ mod 2⁷)`, in `r10`,
 `r4` and `r12`) is stored to `a[j]` and `j` incremented if it is less than
 `q` (the sign bit of `r10 - q`). The loop leaves `r7`–`r9`, the arguments of
 the sponge, as they were, so that the second pass can hash the seed again.
-It returns `j >> 8`: 1 if `j = 256`, and 0 otherwise.
+It returns `j >> 8`: 1 if `j = 256`, and 0 otherwise; when it returns 0 it
+has zeroed `a` (`bZero`), so that its callers need not mask the polynomial
+by the result. The zeroing is on the path of the second pass only, which
+signing (whose calls need no zeroing) nearly never takes.
 
 The loop's branches and the addresses of its stores, and whether the second
 pass runs, depend on the XOF output, a function of the seed, which the
@@ -53,9 +56,14 @@ def rnInit (N : Nat) : List Instr :=
 def rnPass (N : Nat) : Prog isa :=
   .seq (sponge 168 (3 * N)) (.seq (.block (rnInit N)) (.loop rnBody .ne))
 
+/-- The second pass, and the output zeroed if it too samples fewer than 256
+coefficients. -/
+def rnRetry : Prog isa :=
+  .seq (rnPass 336) (.seq (.block [.cmp .r2 (.imm 256)]) (.ite .eq (.block []) bZero))
+
 def rejNTT : Prog isa :=
   .seq (.block (pro .r2 .r1 (.imm 0) (.imm 34) .r0))
     (.seq (rnPass 280)
-      (.seq (.block [.cmp .r2 (.imm 256)]) (.seq (.ite .eq (.block []) (rnPass 336)) (.block (retJ ++ epi)))))
+      (.seq (.block [.cmp .r2 (.imm 256)]) (.seq (.ite .eq (.block []) rnRetry) (.block (retJ ++ epi)))))
 
 end VG.Impl.MlDsa.Arm.Sample

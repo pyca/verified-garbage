@@ -163,19 +163,6 @@ movt r2, #0
 add r2, r7, r2
 bl {vg_mldsa_rej_ntt_poly}
 and r11, r11, r0
-mov r12, #0
-sub r12, r12, r0
-movw r1, #28672
-movt r1, #0
-add r1, r7, r1
-mov r2, #256
-25:
-ldr r3, [r1, #0]
-and r3, r3, r12
-str r3, [r1, #0]
-add r1, r1, #4
-subs r2, r2, #1
-bne 25b
 movw r12, #1
 strb r12, [r7, #928]
 movw r12, #0
@@ -191,19 +178,6 @@ movt r2, #0
 add r2, r7, r2
 bl {vg_mldsa_rej_ntt_poly}
 and r11, r11, r0
-mov r12, #0
-sub r12, r12, r0
-movw r1, #29696
-movt r1, #0
-add r1, r7, r1
-mov r2, #256
-26:
-ldr r3, [r1, #0]
-and r3, r3, r12
-str r3, [r1, #0]
-add r1, r1, #4
-subs r2, r2, #1
-bne 26b
 movw r12, #2
 strb r12, [r7, #928]
 movw r12, #0
@@ -219,19 +193,6 @@ movt r2, #0
 add r2, r7, r2
 bl {vg_mldsa_rej_ntt_poly}
 and r11, r11, r0
-mov r12, #0
-sub r12, r12, r0
-movw r1, #30720
-movt r1, #0
-add r1, r7, r1
-mov r2, #256
-27:
-ldr r3, [r1, #0]
-and r3, r3, r12
-str r3, [r1, #0]
-add r1, r1, #4
-subs r2, r2, #1
-bne 27b
 movw r12, #3
 strb r12, [r7, #928]
 movw r12, #0
@@ -247,19 +208,6 @@ movt r2, #0
 add r2, r7, r2
 bl {vg_mldsa_rej_ntt_poly}
 and r11, r11, r0
-mov r12, #0
-sub r12, r12, r0
-movw r1, #31744
-movt r1, #0
-add r1, r7, r1
-mov r2, #256
-28:
-ldr r3, [r1, #0]
-and r3, r3, r12
-str r3, [r1, #0]
-add r1, r1, #4
-subs r2, r2, #1
-bne 28b
 movw r12, #0
 strb r12, [r7, #928]
 movw r12, #1
@@ -275,19 +223,6 @@ movt r2, #0
 add r2, r7, r2
 bl {vg_mldsa_rej_ntt_poly}
 and r11, r11, r0
-mov r12, #0
-sub r12, r12, r0
-movw r1, #36864
-movt r1, #0
-add r1, r7, r1
-mov r2, #256
-29:
-ldr r3, [r1, #0]
-and r3, r3, r12
-str r3, [r1, #0]
-add r1, r1, #4
-subs r2, r2, #1
-bne 29b
 movw r12, #1
 strb r12, [r7, #928]
 movw r12, #1
@@ -303,19 +238,6 @@ movt r2, #0
 add r2, r7, r2
 bl {vg_mldsa_rej_ntt_poly}
 and r11, r11, r0
-mov r12, #0
-sub r12, r12, r0
-movw r1, #37888
-movt r1, #0
-add r1, r7, r1
-mov r2, #256
-210:
-ldr r3, [r1, #0]
-and r3, r3, r12
-str r3, [r1, #0]
-add r1, r1, #4
-subs r2, r2, #1
-bne 210b
 movw r12, #2
 strb r12, [r7, #928]
 movw r12, #1
@@ -331,19 +253,6 @@ movt r2, #0
 add r2, r7, r2
 bl {vg_mldsa_rej_ntt_poly}
 and r11, r11, r0
-mov r12, #0
-sub r12, r12, r0
-movw r1, #38912
-movt r1, #0
-add r1, r7, r1
-mov r2, #256
-211:
-ldr r3, [r1, #0]
-and r3, r3, r12
-str r3, [r1, #0]
-add r1, r1, #4
-subs r2, r2, #1
-bne 211b
 movw r12, #3
 strb r12, [r7, #928]
 movw r12, #1
@@ -359,19 +268,6 @@ movt r2, #0
 add r2, r7, r2
 bl {vg_mldsa_rej_ntt_poly}
 and r11, r11, r0
-mov r12, #0
-sub r12, r12, r0
-movw r1, #39936
-movt r1, #0
-add r1, r7, r1
-mov r2, #256
-212:
-ldr r3, [r1, #0]
-and r3, r3, r12
-str r3, [r1, #0]
-add r1, r1, #4
-subs r2, r2, #1
-bne 212b
 movw r12, #0
 strb r12, [r7, #928]
 movw r12, #2
@@ -387,19 +283,6 @@ movt r2, #0
 add r2, r7, r2
 bl {vg_mldsa_rej_ntt_poly}
 and r11, r11, r0
-mov r12, #0
-sub r12, r12, r0
-movw r1, #45056
-movt r1, #0
-add r1, r7, r1
-mov r2, #256
-213:
-ldr r3, [r1, #0]
-and r3, r3, r12
-str r3, [r1, #0]
-add r1, r1, #4
-subs r2, r2, #1
-bne 213b
 movw r12, #1
 strb r12, [r7, #928]
 movw r12, #2
@@ -415,19 +298,6 @@ movt r2, #0
 add r2, r7, r2
 bl {vg_mldsa_rej_ntt_poly}
 and r11, r11, r0
-mov r12, #0
-sub r12, r12, r0
-movw r1, #46080
-movt r1, #0
-add r1, r7, r1
-mov r2, #256
-214:
-ldr r3, [r1, #0]
-and r3, r3, r12
-str r3, [r1, #0]
-add r1, r1, #4
-subs r2, r2, #1
-bne 214b
 movw r12, #2
 strb r12, [r7, #928]
 movw r12, #2
@@ -443,19 +313,6 @@ movt r2, #0
 add r2, r7, r2
 bl {vg_mldsa_rej_ntt_poly}
 and r11, r11, r0
-mov r12, #0
-sub r12, r12, r0
-movw r1, #47104
-movt r1, #0
-add r1, r7, r1
-mov r2, #256
-215:
-ldr r3, [r1, #0]
-and r3, r3, r12
-str r3, [r1, #0]
-add r1, r1, #4
-subs r2, r2, #1
-bne 215b
 movw r12, #3
 strb r12, [r7, #928]
 movw r12, #2
@@ -471,19 +328,6 @@ movt r2, #0
 add r2, r7, r2
 bl {vg_mldsa_rej_ntt_poly}
 and r11, r11, r0
-mov r12, #0
-sub r12, r12, r0
-movw r1, #48128
-movt r1, #0
-add r1, r7, r1
-mov r2, #256
-216:
-ldr r3, [r1, #0]
-and r3, r3, r12
-str r3, [r1, #0]
-add r1, r1, #4
-subs r2, r2, #1
-bne 216b
 movw r12, #0
 strb r12, [r7, #928]
 movw r12, #3
@@ -499,19 +343,6 @@ movt r2, #0
 add r2, r7, r2
 bl {vg_mldsa_rej_ntt_poly}
 and r11, r11, r0
-mov r12, #0
-sub r12, r12, r0
-movw r1, #53248
-movt r1, #0
-add r1, r7, r1
-mov r2, #256
-217:
-ldr r3, [r1, #0]
-and r3, r3, r12
-str r3, [r1, #0]
-add r1, r1, #4
-subs r2, r2, #1
-bne 217b
 movw r12, #1
 strb r12, [r7, #928]
 movw r12, #3
@@ -527,19 +358,6 @@ movt r2, #0
 add r2, r7, r2
 bl {vg_mldsa_rej_ntt_poly}
 and r11, r11, r0
-mov r12, #0
-sub r12, r12, r0
-movw r1, #54272
-movt r1, #0
-add r1, r7, r1
-mov r2, #256
-218:
-ldr r3, [r1, #0]
-and r3, r3, r12
-str r3, [r1, #0]
-add r1, r1, #4
-subs r2, r2, #1
-bne 218b
 movw r12, #2
 strb r12, [r7, #928]
 movw r12, #3
@@ -555,19 +373,6 @@ movt r2, #0
 add r2, r7, r2
 bl {vg_mldsa_rej_ntt_poly}
 and r11, r11, r0
-mov r12, #0
-sub r12, r12, r0
-movw r1, #55296
-movt r1, #0
-add r1, r7, r1
-mov r2, #256
-219:
-ldr r3, [r1, #0]
-and r3, r3, r12
-str r3, [r1, #0]
-add r1, r1, #4
-subs r2, r2, #1
-bne 219b
 movw r12, #3
 strb r12, [r7, #928]
 movw r12, #3
@@ -583,19 +388,6 @@ movt r2, #0
 add r2, r7, r2
 bl {vg_mldsa_rej_ntt_poly}
 and r11, r11, r0
-mov r12, #0
-sub r12, r12, r0
-movw r1, #56320
-movt r1, #0
-add r1, r7, r1
-mov r2, #256
-220:
-ldr r3, [r1, #0]
-and r3, r3, r12
-str r3, [r1, #0]
-add r1, r1, #4
-subs r2, r2, #1
-bne 220b
 movw r0, #0
 movt r0, #0
 add r0, r6, r0
@@ -619,13 +411,13 @@ movw r1, #23552
 movt r1, #0
 add r1, r7, r1
 mov r2, #256
-221:
+25:
 ldr r3, [r1, #0]
 and r3, r3, r12
 str r3, [r1, #0]
 add r1, r1, #4
 subs r2, r2, #1
-bne 221b
+bne 25b
 movw r0, #16384
 movt r0, #0
 add r0, r7, r0
@@ -702,7 +494,7 @@ movt r2, #0
 add r2, r7, r2
 bl {vg_mldsa_multiply_add_ntt}
 cmp r8, #0
-bne 222f
+bne 26f
 movw r0, #32
 movt r0, #0
 add r0, r4, r0
@@ -717,19 +509,19 @@ movw r1, #4096
 movt r1, #0
 add r1, r7, r1
 bl {vg_mldsa_ntt}
-b 223f
-222:
+b 27f
+26:
 add r0, r8, #0
 add r1, r7, #24576
 mov r2, #1024
-224:
+28:
 ldrb r3, [r0, #0]
 strb r3, [r1, #0]
 add r0, r0, #1
 add r1, r1, #1
 subs r2, r2, #1
-bne 224b
-223:
+bne 28b
+27:
 movw r0, #25600
 movt r0, #0
 add r0, r7, r0
@@ -818,7 +610,7 @@ movt r2, #0
 add r2, r7, r2
 bl {vg_mldsa_multiply_add_ntt}
 cmp r8, #0
-bne 225f
+bne 29f
 movw r0, #352
 movt r0, #0
 add r0, r4, r0
@@ -833,19 +625,19 @@ movw r1, #4096
 movt r1, #0
 add r1, r7, r1
 bl {vg_mldsa_ntt}
-b 226f
-225:
+b 210f
+29:
 add r0, r8, #1024
 add r1, r7, #24576
 mov r2, #1024
-227:
+211:
 ldrb r3, [r0, #0]
 strb r3, [r1, #0]
 add r0, r0, #1
 add r1, r1, #1
 subs r2, r2, #1
-bne 227b
-226:
+bne 211b
+210:
 movw r0, #25600
 movt r0, #0
 add r0, r7, r0
@@ -934,7 +726,7 @@ movt r2, #0
 add r2, r7, r2
 bl {vg_mldsa_multiply_add_ntt}
 cmp r8, #0
-bne 228f
+bne 212f
 movw r0, #672
 movt r0, #0
 add r0, r4, r0
@@ -949,19 +741,19 @@ movw r1, #4096
 movt r1, #0
 add r1, r7, r1
 bl {vg_mldsa_ntt}
-b 229f
-228:
+b 213f
+212:
 add r0, r8, #2048
 add r1, r7, #24576
 mov r2, #1024
-230:
+214:
 ldrb r3, [r0, #0]
 strb r3, [r1, #0]
 add r0, r0, #1
 add r1, r1, #1
 subs r2, r2, #1
-bne 230b
-229:
+bne 214b
+213:
 movw r0, #25600
 movt r0, #0
 add r0, r7, r0
@@ -1050,7 +842,7 @@ movt r2, #0
 add r2, r7, r2
 bl {vg_mldsa_multiply_add_ntt}
 cmp r8, #0
-bne 231f
+bne 215f
 movw r0, #992
 movt r0, #0
 add r0, r4, r0
@@ -1065,19 +857,19 @@ movw r1, #4096
 movt r1, #0
 add r1, r7, r1
 bl {vg_mldsa_ntt}
-b 232f
-231:
+b 216f
+215:
 add r0, r8, #3072
 add r1, r7, #24576
 mov r2, #1024
-233:
+217:
 ldrb r3, [r0, #0]
 strb r3, [r1, #0]
 add r0, r0, #1
 add r1, r1, #1
 subs r2, r2, #1
-bne 233b
-232:
+bne 217b
+216:
 movw r0, #25600
 movt r0, #0
 add r0, r7, r0
@@ -1128,7 +920,7 @@ bl {vg_mldsa_simple_bit_pack}
 mov r0, r7
 mov r12, #0
 mov r1, #10
-234:
+218:
 str r12, [r0, #0]
 str r12, [r0, #4]
 str r12, [r0, #8]
@@ -1136,7 +928,7 @@ str r12, [r0, #12]
 str r12, [r0, #16]
 add r0, r0, #20
 subs r1, r1, #1
-bne 234b
+bne 218b
 mov r2, #0
 mov r0, r7
 mov r1, #136
@@ -1181,7 +973,7 @@ add r1, r6, r1
 movw r9, #32
 movt r9, #0
 mov r12, #0
-235:
+219:
 ldrb r2, [r0, #0]
 ldrb r3, [r1, #0]
 eor r2, r2, r3
@@ -1189,7 +981,7 @@ orr r12, r12, r2
 add r0, r0, #1
 add r1, r1, #1
 subs r9, r9, #1
-bne 235b
+bne 219b
 sub r12, r12, #1
 lsr r12, r12, #31
 and r11, r11, r12

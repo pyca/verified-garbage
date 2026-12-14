@@ -91,6 +91,12 @@ def mask (a : Ptr) : Prog isa :=
 def sampled (call : Prog isa) (a : Ptr) : Prog isa :=
   .seq call (.seq (.block and11) (mask a))
 
+/-- The call of a sampler that zeroes its output itself when it fails
+(`vg_mldsa_rej_ntt_poly`, `vg_mldsa_rej_bounded_poly`), and its result ANDed
+into `r11`: what `sampled` leaves, without the mask. -/
+def sampledZ (call : Prog isa) : Prog isa :=
+  .seq call (.block and11)
+
 /-! ## Entry and exit -/
 
 /-- Our caller's `r4`–`r11` and `lr` saved in `scratch` (in `r3`), the
