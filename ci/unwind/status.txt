@@ -10,7 +10,7 @@ arm: 0/497 with unwind information, 0 recovering every callee-saved register
 powerpc64le: 0/385 with unwind information, 0 recovering every callee-saved register
 riscv64: 0/386 with unwind information, 0 recovering every callee-saved register
 x86: 0/599 with unwind information, 0 recovering every callee-saved register
-x86_64: 920/920 with unwind information, 62 recovering every callee-saved register, 657 recovering register 6
+x86_64: 920/920 with unwind information, 62 recovering every callee-saved register, 703 recovering register 6
 
 x86_64 vg_aes_cbc_decrypt: 3 12 13 14 15
 x86_64 vg_aes_cbc_decrypt_avx: 3 12 13 14 15
@@ -218,30 +218,30 @@ x86_64 vg_chacha20_apply_avx2: 3 12 13 14 15
 x86_64 vg_chacha20_apply_avx512: 3 12 13 14 15
 x86_64 vg_chacha20_apply_avx512vl: 3 12 13 14 15
 x86_64 vg_chacha20_apply_ssse3: 3 12 13 14 15
-x86_64 vg_chacha20_poly1305_open: 3 6 12 13 14 15
-x86_64 vg_chacha20_poly1305_open_avx2: 3 6 12 13 14 15
-x86_64 vg_chacha20_poly1305_open_avx512: 3 6 12 13 14 15
-x86_64 vg_chacha20_poly1305_open_avx512vl: 3 6 12 13 14 15
-x86_64 vg_chacha20_poly1305_open_ifma: 3 6 12 13 14 15
-x86_64 vg_chacha20_poly1305_open_ssse3: 3 6 12 13 14 15
-x86_64 vg_chacha20_poly1305_open_to: 3 6 12 13 14 15
-x86_64 vg_chacha20_poly1305_open_to_avx2: 3 6 12 13 14 15
-x86_64 vg_chacha20_poly1305_open_to_avx512: 3 6 12 13 14 15
-x86_64 vg_chacha20_poly1305_open_to_avx512vl: 3 6 12 13 14 15
-x86_64 vg_chacha20_poly1305_open_to_ifma: 3 6 12 13 14 15
-x86_64 vg_chacha20_poly1305_open_to_ssse3: 3 6 12 13 14 15
-x86_64 vg_chacha20_poly1305_seal: 3 6 12 13 14 15
-x86_64 vg_chacha20_poly1305_seal_avx2: 3 6 12 13 14 15
-x86_64 vg_chacha20_poly1305_seal_avx512: 3 6 12 13 14 15
-x86_64 vg_chacha20_poly1305_seal_avx512vl: 3 6 12 13 14 15
-x86_64 vg_chacha20_poly1305_seal_gather: 3 6 12 13 14 15
-x86_64 vg_chacha20_poly1305_seal_gather_avx2: 3 6 12 13 14 15
-x86_64 vg_chacha20_poly1305_seal_gather_avx512: 3 6 12 13 14 15
-x86_64 vg_chacha20_poly1305_seal_gather_avx512vl: 3 6 12 13 14 15
-x86_64 vg_chacha20_poly1305_seal_gather_ifma: 3 6 12 13 14 15
-x86_64 vg_chacha20_poly1305_seal_gather_ssse3: 3 6 12 13 14 15
-x86_64 vg_chacha20_poly1305_seal_ifma: 3 6 12 13 14 15
-x86_64 vg_chacha20_poly1305_seal_ssse3: 3 6 12 13 14 15
+x86_64 vg_chacha20_poly1305_open: 3 12 13 14 15
+x86_64 vg_chacha20_poly1305_open_avx2: 3 12 13 14 15
+x86_64 vg_chacha20_poly1305_open_avx512: 3 12 13 14 15
+x86_64 vg_chacha20_poly1305_open_avx512vl: 3 12 13 14 15
+x86_64 vg_chacha20_poly1305_open_ifma: 3 12 13 14 15
+x86_64 vg_chacha20_poly1305_open_ssse3: 3 12 13 14 15
+x86_64 vg_chacha20_poly1305_open_to: 3 12 13 14 15
+x86_64 vg_chacha20_poly1305_open_to_avx2: 3 12 13 14 15
+x86_64 vg_chacha20_poly1305_open_to_avx512: 3 12 13 14 15
+x86_64 vg_chacha20_poly1305_open_to_avx512vl: 3 12 13 14 15
+x86_64 vg_chacha20_poly1305_open_to_ifma: 3 12 13 14 15
+x86_64 vg_chacha20_poly1305_open_to_ssse3: 3 12 13 14 15
+x86_64 vg_chacha20_poly1305_seal: 3 12 13 14 15
+x86_64 vg_chacha20_poly1305_seal_avx2: 3 12 13 14 15
+x86_64 vg_chacha20_poly1305_seal_avx512: 3 12 13 14 15
+x86_64 vg_chacha20_poly1305_seal_avx512vl: 3 12 13 14 15
+x86_64 vg_chacha20_poly1305_seal_gather: 3 12 13 14 15
+x86_64 vg_chacha20_poly1305_seal_gather_avx2: 3 12 13 14 15
+x86_64 vg_chacha20_poly1305_seal_gather_avx512: 3 12 13 14 15
+x86_64 vg_chacha20_poly1305_seal_gather_avx512vl: 3 12 13 14 15
+x86_64 vg_chacha20_poly1305_seal_gather_ifma: 3 12 13 14 15
+x86_64 vg_chacha20_poly1305_seal_gather_ssse3: 3 12 13 14 15
+x86_64 vg_chacha20_poly1305_seal_ifma: 3 12 13 14 15
+x86_64 vg_chacha20_poly1305_seal_ssse3: 3 12 13 14 15
 x86_64 vg_cmac_aes_absorb: 3 12 13 14 15
 x86_64 vg_cmac_aes_absorb_aesni: 3 12 13 14 15
 x86_64 vg_cmac_aes_init: 3 12 13 14 15
@@ -635,28 +635,28 @@ x86_64 vg_mlkem768_keygen_matrix_avx: 3 12 13 14 15
 x86_64 vg_mlkem768_keygen_matrix_avx2: 3 12 13 14 15
 x86_64 vg_mlkem768_keygen_matrix_avx512: 3 12 13 14 15
 x86_64 vg_mlkem768_keygen_matrix_vbmi2: 3 12 13 14 15
-x86_64 vg_pbkdf2_hmac_md5: 3 6 12 13 14 15
-x86_64 vg_pbkdf2_hmac_sha1: 3 6 12 13 14 15
-x86_64 vg_pbkdf2_hmac_sha1_avx_bmi: 3 6 12 13 14 15
-x86_64 vg_pbkdf2_hmac_sha1_shani: 3 6 12 13 14 15
-x86_64 vg_pbkdf2_hmac_sha224: 3 6 12 13 14 15
-x86_64 vg_pbkdf2_hmac_sha224_avx2: 3 6 12 13 14 15
-x86_64 vg_pbkdf2_hmac_sha224_shani: 3 6 12 13 14 15
-x86_64 vg_pbkdf2_hmac_sha256: 3 6 12 13 14 15
-x86_64 vg_pbkdf2_hmac_sha256_avx2: 3 6 12 13 14 15
-x86_64 vg_pbkdf2_hmac_sha256_shani: 3 6 12 13 14 15
-x86_64 vg_pbkdf2_hmac_sha384: 3 6 12 13 14 15
-x86_64 vg_pbkdf2_hmac_sha384_avx2: 3 6 12 13 14 15
-x86_64 vg_pbkdf2_hmac_sha384_shani: 3 6 12 13 14 15
-x86_64 vg_pbkdf2_hmac_sha512: 3 6 12 13 14 15
-x86_64 vg_pbkdf2_hmac_sha512_224: 3 6 12 13 14 15
-x86_64 vg_pbkdf2_hmac_sha512_224_avx2: 3 6 12 13 14 15
-x86_64 vg_pbkdf2_hmac_sha512_224_shani: 3 6 12 13 14 15
-x86_64 vg_pbkdf2_hmac_sha512_256: 3 6 12 13 14 15
-x86_64 vg_pbkdf2_hmac_sha512_256_avx2: 3 6 12 13 14 15
-x86_64 vg_pbkdf2_hmac_sha512_256_shani: 3 6 12 13 14 15
-x86_64 vg_pbkdf2_hmac_sha512_avx2: 3 6 12 13 14 15
-x86_64 vg_pbkdf2_hmac_sha512_shani: 3 6 12 13 14 15
+x86_64 vg_pbkdf2_hmac_md5: 3 12 13 14 15
+x86_64 vg_pbkdf2_hmac_sha1: 3 12 13 14 15
+x86_64 vg_pbkdf2_hmac_sha1_avx_bmi: 3 12 13 14 15
+x86_64 vg_pbkdf2_hmac_sha1_shani: 3 12 13 14 15
+x86_64 vg_pbkdf2_hmac_sha224: 3 12 13 14 15
+x86_64 vg_pbkdf2_hmac_sha224_avx2: 3 12 13 14 15
+x86_64 vg_pbkdf2_hmac_sha224_shani: 3 12 13 14 15
+x86_64 vg_pbkdf2_hmac_sha256: 3 12 13 14 15
+x86_64 vg_pbkdf2_hmac_sha256_avx2: 3 12 13 14 15
+x86_64 vg_pbkdf2_hmac_sha256_shani: 3 12 13 14 15
+x86_64 vg_pbkdf2_hmac_sha384: 3 12 13 14 15
+x86_64 vg_pbkdf2_hmac_sha384_avx2: 3 12 13 14 15
+x86_64 vg_pbkdf2_hmac_sha384_shani: 3 12 13 14 15
+x86_64 vg_pbkdf2_hmac_sha512: 3 12 13 14 15
+x86_64 vg_pbkdf2_hmac_sha512_224: 3 12 13 14 15
+x86_64 vg_pbkdf2_hmac_sha512_224_avx2: 3 12 13 14 15
+x86_64 vg_pbkdf2_hmac_sha512_224_shani: 3 12 13 14 15
+x86_64 vg_pbkdf2_hmac_sha512_256: 3 12 13 14 15
+x86_64 vg_pbkdf2_hmac_sha512_256_avx2: 3 12 13 14 15
+x86_64 vg_pbkdf2_hmac_sha512_256_shani: 3 12 13 14 15
+x86_64 vg_pbkdf2_hmac_sha512_avx2: 3 12 13 14 15
+x86_64 vg_pbkdf2_hmac_sha512_shani: 3 12 13 14 15
 x86_64 vg_poly1305_update: 3 12 13 14 15
 x86_64 vg_poly1305_update_avx2: 3 12 13 14 15
 x86_64 vg_poly1305_update_avx512: 3 12 13 14 15
