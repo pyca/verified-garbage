@@ -7,12 +7,14 @@ public import VerifiedGarbage.Proof.Framework.X86_64.UpperLock
 public import VerifiedGarbage.TCB.X86_64.Residue
 public import VerifiedGarbage.TCB.Registration
 public import VerifiedGarbage.Proof.Framework.X86_64.CallInline
+public import VerifiedGarbage.Proof.Framework.Scratch
 import VerifiedGarbage.Proof.Framework.X86_64.Syms
 import VerifiedGarbage.Proof.Framework.X86_64.Frame
 import VerifiedGarbage.Proof.Framework.X86_64.Abi
 import VerifiedGarbage.Proof.Framework.X86_64.Scrub
 import VerifiedGarbage.Proof.Framework.X86_64.Unwind
 import VerifiedGarbage.Proof.Framework.Offset
+import VerifiedGarbage.Proof.Framework.X86_64.StackScratch
 
 /-!
 # Saving the caller's registers in a frame (x86-64)
@@ -691,7 +693,8 @@ theorem Verified.withSave {rs : List Reg} (hrs : SaveRegs rs) {c : Prog isa} {ki
     (hD : 8 * rs.length + D + 8 ≤ 2 ^ 64)
     (hroom : ∀ s, kout.pre s → SaveRoom rs D s)
     (hpre : ∀ s, kout.pre s → kin.pre (saveIn0 rs s))
-    (hpost : ∀ s r, kout.pre s → kin.post (saveIn0 rs s) r → kout.post s (saveEnd rs s r))
+    (hpost : ∀ s r, kout.pre s → r.gpr .rsp = s.gpr .rsp - BitVec.ofNat 64 (8 * rs.length) →
+      kin.post (saveIn0 rs s) r → kout.post s (saveEnd rs s r))
     (hpub : ∀ s₁ s₂, kout.pre s₁ → kout.pre s₂ → kout.pub s₁ s₂ →
       s₁.gpr .rsp = s₂.gpr .rsp ∧ kin.pub (saveIn0 rs s₁) (saveIn0 rs s₂))
     (hsat : ∃ s, kout.pre s) :
@@ -713,8 +716,8 @@ theorem Verified.withSave {rs : List Reg} (hrs : SaveRegs rs) {c : Prog isa} {ki
   refine ⟨fun s hs => ?_, fun s₁ s₂ t₁ t₂ s₁' s₂' h₁ h₂ hp e₁ e₂ => ?_, hsat⟩
   · obtain ⟨hn, hw⟩ := hroom s hs
     obtain ⟨t, r, he, ha, hq⟩ := hcor _ (hpre s hs)
-    obtain ⟨hx, hin, hout, hsp', -⟩ := lift s hs t r he
-    refine ⟨_, _, hx, ⟨fun q hq => ?_, ?_, ?_⟩, hpost s r hs hq⟩
+    obtain ⟨hx, hin, hout, hsp', hr⟩ := lift s hs t r he
+    refine ⟨_, _, hx, ⟨fun q hq => ?_, ?_, ?_⟩, hpost s r hs hr hq⟩
     · by_cases hr₁ : q = .rsp
       · subst hr₁; exact hsp'
       by_cases hr₂ : q ∈ rs
@@ -854,7 +857,8 @@ theorem VerifiedScrubbed.withSave {rs : List Reg} (hrs : SaveRegs rs) {c : Prog 
     (hD : 8 * rs.length + D + 8 ≤ 2 ^ 64)
     (hroom : ∀ s, kout.pre s → SaveRoom rs D s)
     (hpre : ∀ s, kout.pre s → kin.pre (saveIn0 rs s))
-    (hpost : ∀ s r, kout.pre s → kin.post (saveIn0 rs s) r → kout.post s (saveEnd rs s r))
+    (hpost : ∀ s r, kout.pre s → r.gpr .rsp = s.gpr .rsp - BitVec.ofNat 64 (8 * rs.length) →
+      kin.post (saveIn0 rs s) r → kout.post s (saveEnd rs s r))
     (hpub : ∀ s₁ s₂, kout.pre s₁ → kout.pre s₂ → kout.pub s₁ s₂ →
       s₁.gpr .rsp = s₂.gpr .rsp ∧ kin.pub (saveIn0 rs s₁) (saveIn0 rs s₂))
     (hsy : ∀ s₁ s₂, kout.pre s₁ → kout.pre s₂ → kout.pub s₁ s₂ →
@@ -864,5 +868,139 @@ theorem VerifiedScrubbed.withSave {rs : List Reg} (hrs : SaveRegs rs) {c : Prog 
   ⟨Verified.withSave hrs h.verified hsp hd hD hroom hpre hpost hpub hsat,
     NoResidue.withSave hrs h.verified h.noResidue hsp hd hroom hpre hpub hsy,
     RetAbi.x86_64 _ _⟩
+
+/-! ## Contracts of the calling convention -/
+
+private theorem regArgs_saveIn0 (sig : Sig) (rs : List Reg) (s : State) :
+    regArgs sig (saveIn0 rs s) = regArgs sig s := by
+  have ha : ∀ q ∈ argRegs, q ≠ .rsp := by decide
+  exact List.map_congr_left fun q hq => saveIn_gpr s (ha q (List.mem_of_mem_take hq))
+
+theorem saveIn0_rsp_toNat {rs : List Reg} {s : State} (hn : 8 * rs.length ≤ (s.gpr .rsp).toNat) :
+    ((saveIn0 rs s).gpr .rsp).toNat = (s.gpr .rsp).toNat - 8 * rs.length := by
+  rw [saveIn0_gpr, saveIn_rsp, toNat_sub_ofNat hn]
+
+/-- The bytes of the contract's reserved stack after the push lie in the
+stack it reserved before. -/
+theorem saveIn0_reserved {rs : List Reg} (hrs : SaveRegs rs) (s : State) (stack : Nat) :
+    ∀ r ∈ (⟨(saveIn0 rs s).gpr .rsp, 8⟩ :: stackBelow ((saveIn0 rs s).gpr .rsp) stack : List Region),
+      Region.Sub r (below (s.gpr .rsp) (stack + 8 * rs.length)) := by
+  have hn : 1 ≤ rs.length := List.length_pos_iff.mpr hrs.1
+  rw [saveIn0_gpr, saveIn_rsp]
+  intro r hr
+  rcases List.mem_cons.mp hr with rfl | hr
+  · exact Offset.sub_below _ (by omega_using []) (by omega_using [hn])
+  · cases stack with
+    | zero => exact absurd hr List.not_mem_nil
+    | succ m =>
+      change r ∈ [_] at hr
+      rw [List.mem_singleton] at hr; subst hr
+      rw [Nat.add_comm (m + 1)]
+      exact below_below_sub _ _ _
+
+section
+variable {sig : Sig} {pre : Curry (sig.words abi.ptrBits) (Mem → Prop)} {post : sig.Post abi.ptrBits}
+  {wa : Bool} {stack : Nat}
+
+/-- Code verified for a function whose arguments are all in registers, with
+`stack` bytes of stack, is verified, and returns without secret residue, in
+a frame that saves `rs`, with `8 * rs.length` more bytes of stack, if its
+postcondition reads the memory on return only within the function's buffers
+where the precondition holds (`hpostOut`), and it calls no function
+indirectly (`hi`). -/
+theorem VerifiedScrubbed.withSaveRegs {rs : List Reg} (hrs : SaveRegs rs) {c : Prog isa} {rb : Nat}
+    (h : VerifiedScrubbed target c (sig.contract abi pre post wa stack) rb)
+    (hk : (sig.words abi.ptrBits).length ≤ 6)
+    (hst : 8 * rs.length + stack + 8 ≤ 2 ^ 64)
+    (hsp : c.all (fun i => !isa.writesSp i) = true) (hd : c.x86_64Depth ≤ stack)
+    (hi : UpperLock.inames c = [])
+    (hpostOut : ∀ vs m m₁ m₂ r, vs.length = (sig.words abi.ptrBits).length →
+      Curry.apply (sig.words abi.ptrBits) pre vs m →
+      (∀ b ∈ Sig.bufs sig.params vs, ∀ a, b.1.Contains a 1 → m₁ a = m₂ a) →
+      Curry.apply (sig.words abi.ptrBits) post vs m m₁ r →
+        Curry.apply (sig.words abi.ptrBits) post vs m m₂ r)
+    (hsat : ∃ s, (sig.contract abi pre post wa (stack + 8 * rs.length)).pre s)
+    (hl : Sig.noLists sig.params = true := by decide) :
+    VerifiedScrubbed target (VG.Impl.Save.X86_64.withSave rs c)
+      (sig.contract abi pre post wa (stack + 8 * rs.length)) rb := by
+  have hn : 1 ≤ rs.length := List.length_pos_iff.mpr hrs.1
+  have hlen := regArgs_length sig
+  -- What the precondition before the push says.
+  have hpre0 : ∀ s, (sig.contract abi pre post wa (stack + 8 * rs.length)).pre s →
+      stack + 8 * rs.length ≤ (s.gpr .rsp).toNat ∧
+      s.rd = ((Sig.bufs sig.params (regArgs sig s)).filter (!·.2)).map (·.1) ∧
+      s.wr = ((Sig.bufs sig.params (regArgs sig s)).filter (·.2)).map (·.1) ∧
+      (Sig.bufs sig.params (regArgs sig s)).Pairwise (fun a b => (a.2 || b.2) → a.1.Disjoint b.1) ∧
+      (∀ a ∈ Sig.bufs sig.params (regArgs sig s),
+        a.1.Disjoint ⟨s.gpr .rsp, 8⟩ ∧ a.1.Disjoint (below (s.gpr .rsp) (stack + 8 * rs.length))) ∧
+      (∀ a ∈ Sig.bufs sig.params (regArgs sig s), a.1.base.toNat + a.1.len ≤ 2 ^ 64) ∧
+      Curry.apply (sig.words abi.ptrBits) pre (regArgs sig s) s.mem := by
+    intro s hs
+    rw [pre_regs hk hl] at hs
+    obtain ⟨hwf, hrd, hwr, hpw, hres, hb, hp⟩ := hs
+    refine ⟨by omega_using [hwf, hn], hrd, hwr, hpw, fun a ha => ⟨?_, ?_⟩, hb, hp⟩
+    · exact (hres _ (List.mem_cons_self ..) a ha).symm
+    · refine (hres _ (List.mem_cons_of_mem _ ?_) a ha).symm
+      rw [stackBelow_pos _ (by omega_using [hn])]; exact List.mem_singleton_self _
+  -- Buffers are the regions of the state.
+  have hreg : ∀ s, (sig.contract abi pre post wa (stack + 8 * rs.length)).pre s →
+      ∀ r ∈ s.rd ++ s.wr, ∃ a ∈ Sig.bufs sig.params (regArgs sig s), a.1 = r := by
+    intro s hs r hr
+    obtain ⟨-, hrd, hwr, -⟩ := hpre0 s hs
+    rw [hrd, hwr] at hr
+    rcases List.mem_append.mp hr with hr | hr <;>
+    · obtain ⟨a, ha, rfl⟩ := List.mem_map.mp hr
+      exact ⟨a, (List.mem_filter.mp ha).1, rfl⟩
+  have hroom : ∀ s, (sig.contract abi pre post wa (stack + 8 * rs.length)).pre s → SaveRoom rs stack s := by
+    intro s hs
+    obtain ⟨hwf, -, -, -, hres, -⟩ := hpre0 s hs
+    refine ⟨by omega_using [hwf], fun r hr => ?_⟩
+    obtain ⟨a, ha, rfl⟩ := hreg s hs r hr
+    exact ⟨(hres a ha).2, (hres a ha).1⟩
+  have hpre : ∀ s, (sig.contract abi pre post wa (stack + 8 * rs.length)).pre s →
+      (sig.contract abi pre post wa stack).pre (saveIn0 rs s) := by
+    intro s hs
+    obtain ⟨hwf, hrd, hwr, hpw, hres, hb, hp⟩ := hpre0 s hs
+    rw [pre_regs hk hl, regArgs_saveIn0, saveIn0_rd, saveIn0_wr, saveIn0_mem,
+      saveIn0_rsp_toNat (by omega_using [hwf])]
+    refine ⟨Or.inr (by omega_using [hwf]), hrd, hwr, hpw, fun r hr a ha => ?_, hb, hp⟩
+    exact ((hres a ha).2.symm.sub_left (saveIn0_reserved hrs s stack r hr))
+  have hpost : ∀ s r, (sig.contract abi pre post wa (stack + 8 * rs.length)).pre s →
+      r.gpr .rsp = s.gpr .rsp - BitVec.ofNat 64 (8 * rs.length) →
+      (sig.contract abi pre post wa stack).post (saveIn0 rs s) r →
+      (sig.contract abi pre post wa (stack + 8 * rs.length)).post s (saveEnd rs s r) := by
+    intro s r hs hr hq
+    obtain ⟨-, -, -, -, hres, -, hp⟩ := hpre0 s hs
+    rw [post_regs hk, regArgs_saveIn0, saveIn0_mem] at hq
+    rw [post_regs hk]
+    have hrax : (saveEnd rs s r).gpr .rax = r.gpr .rax :=
+      (popRegs_eq _ rs.reverse).2.2.2 .rax (by decide) fun hm => hrs.rax (List.mem_reverse.mp hm)
+    rw [hrax]
+    refine hpostOut _ _ _ _ _ (hlen s hk) hp (fun b hb a ha => ?_) hq
+    -- A buffer's byte is no slot, and the pop keeps it.
+    have hns : ¬ (slots rs s).Contains a 1 :=
+      slots_disjoint (hres b hb).2 a ha
+    show r.mem a = lose (overlay (slots rs s) (saveIn rs s).mem r.mem) (r.gpr .rsp) _ _ a
+    simp only [lose, overlay, hns, ite_false]
+    rw [hr]
+    have : ¬ (a - (s.gpr .rsp - BitVec.ofNat 64 (8 * rs.length))).toNat < 8 * rs.length := fun h' =>
+      hns (by simp only [slots, Region.Contains]; omega_using [h'])
+    simp only [this, ite_false]
+  have hpub : ∀ s₁ s₂, (sig.contract abi pre post wa (stack + 8 * rs.length)).pre s₁ →
+      (sig.contract abi pre post wa (stack + 8 * rs.length)).pre s₂ →
+      (sig.contract abi pre post wa (stack + 8 * rs.length)).pub s₁ s₂ →
+      s₁.gpr .rsp = s₂.gpr .rsp ∧
+        (sig.contract abi pre post wa stack).pub (saveIn0 rs s₁) (saveIn0 rs s₂) := by
+    intro s₁ s₂ _ _ hp
+    rw [pub_regs hk hl] at hp
+    obtain ⟨⟨hsp', hmx⟩, ha⟩ := hp
+    refine ⟨hsp', ?_⟩
+    rw [pub_regs hk hl, regArgs_saveIn0, regArgs_saveIn0, saveIn0_mxcsr, saveIn0_mxcsr, saveIn0_gpr,
+      saveIn0_gpr, saveIn_rsp, saveIn_rsp, hsp']
+    exact ⟨⟨rfl, hmx⟩, ha⟩
+  exact VerifiedScrubbed.withSave hrs h hsp hd (by omega_using [hst]) hroom hpre hpost hpub
+    (fun _ _ _ _ _ n hn' => by rw [hi] at hn'; exact absurd hn' List.not_mem_nil) hsat
+
+end
 
 end VG.X86_64
