@@ -24,17 +24,18 @@ open VG VG.X86 VG.Impl.Mont VG.Impl.Mont.X86 VG.Impl.Weierstrass.X86 VG.Impl.Ecd
   VG.Proof.Mont VG.Proof.Mont.X86 VG.Proof.Weierstrass VG.Proof.Weierstrass.X86 VG.Proof.Weierstrass.X86.Inv
 variable {c : Cfg}
 
-/-- What the powers and the inversions write: their slots, the inversions'
-table at `invAt` and the arguments of their shared function past it (388
-bytes after the slots), and `wkW`. -/
+/-- What the powers and the inversions write: their slots, the copy of the
+modulus their shared function reads (`invMod`), the inversions' table at
+`invAt` and the arguments of their shared function past it (420 bytes after
+the slots), and `wkW`. -/
 abbrev pwW (c : Cfg) (l : List Nat := [ACC, PT, TMP]) : List (Nat × Nat) :=
-  slW c l ++ (c.sl 45, 388) :: wkW c
+  slW c l ++ (invMod, 32) :: (c.sl 45, 420) :: wkW c
 
 theorem invAt_eq (c : Cfg) : invAt c.n = c.sl 45 := rfl
 
 /-- The inversions' table is below the field arithmetic's own working space,
 for `n = 4` (where the code inverts by divsteps). -/
-theorem inv_below_wk (c : Cfg) (h4 : c.n = 4) : c.sl 45 + 388 ≤ c.wk := by
+theorem inv_below_wk (c : Cfg) (h4 : c.n = 4) : c.sl 45 + 420 ≤ c.wk := by
   rw [sl_eq, wk_eq, h4]; decide
 
 theorem apart_pwW {l : List Nat} {i : Nat} (hi : i < 45) (hl : i ∉ l) (hn : c.n < 10 := by n10) :
@@ -43,6 +44,8 @@ theorem apart_pwW {l : List Nat} {i : Nat} (hi : i < 45) (hl : i ∉ l) (hn : c.
   rcases List.mem_append.mp hw with hw | hw
   · exact apart_slW hl w hw
   rcases List.mem_cons.mp hw with rfl | hw
+  · exact Or.inr (by simp only [invMod, sl_eq]; omega_using [])
+  rcases List.mem_cons.mp hw with rfl | hw
   · exact Or.inl (sl_lt c hi)
   · exact (apart_wk hi) w hw
 
@@ -50,6 +53,8 @@ theorem fixedOk_pwW {l : List Nat} (hl : ∀ i ∈ l, i = TMP ∨ 12 ≤ i := by
     FixedOk c (pwW c l) := by
   refine (fixedOk_slW hl).append ?_
   intro w hw
+  rcases List.mem_cons.mp hw with rfl | hw
+  · exact Or.inl (Or.inr rfl)
   rcases List.mem_cons.mp hw with rfl | hw
   · exact Or.inr (Nat.le_trans (Nat.le_add_right _ _) (sl_lt c (i := 12) (by decide)))
   · exact (fixedOk_wk) w hw
@@ -60,6 +65,8 @@ theorem tbl_apart_pwW {l : List Nat} {j t : Nat} (hj : j < 3) (ht : t < 64 * c.n
   intro w hw
   rcases List.mem_append.mp hw with hw | hw
   · exact (tbl_apart_slW hl j t) w hw
+  rcases List.mem_cons.mp hw with rfl | hw
+  · exact Or.inr (by simp only [invMod, bitsAt]; omega_using [])
   rcases List.mem_cons.mp hw with rfl | hw
   · refine Or.inr ?_
     have := wk_below_bits c j
@@ -77,10 +84,10 @@ theorem flag_unch_pwW {l : List Nat} {base : Addr} {m m' : Mem} (hu : Unch base 
   · exact Or.inl (by omega_using [h0, h])
   · exact Or.inr h
 
-theorem invLay_of (hc : CfgOk c) (h4 : c.n = 4) {M : Mod} {F : Impl.Weierstrass.Mont.Modulus} (hMn : M.n = c.n)
+theorem invLay_of' (hc : CfgOk c) (h4 : c.n = 4) {M : Mod} {F : Impl.Weierstrass.Mont.Modulus} (hMn : M.n = c.n)
     {jm : Nat} (hmo : M.mo = c.sl jm) (hjm : jm = MP ∨ jm = MN) (htmp : M.tmp = c.sl TMP)
     {base : Nat} (hb : base = RZ ∨ base = KM) (m : Nat) :
-    InvLay (InvCfg.ofMod M F (c.sl ACC) (c.sl base) (invAt c.n) m) size := by
+    InvLay (InvCfg.ofMod M F (c.sl ACC) (c.sl base) (invAt c.n) invMod m) size := by
   have hjm45 : jm < 45 := by rcases hjm with rfl | rfl <;> decide
   have hb45 : base < 45 := by rcases hb with rfl | rfl <;> decide
   have hinv := inv_below_wk c h4
@@ -108,11 +115,22 @@ theorem invLay_of (hc : CfgOk c) (h4 : c.n = 4) {M : Mod} {F : Impl.Weierstrass.
   · simp only [InvCfg.ofMod, ← hwk]
     have := lt45 (i := ACC) (by decide)
     omega_using [hinv, this]
-  · simp only [InvCfg.ofMod, invAt_eq, ← hwk]; exact hinv
+  · simp only [InvCfg.ofMod, invAt_eq, ← hwk]; omega_using [hinv]
   · simpa only [InvCfg.ofMod, hmo, invAt_eq] using lt45 hjm45
   · simpa only [InvCfg.ofMod, htmp, invAt_eq] using lt45 (i := TMP) (by decide)
   · simpa only [InvCfg.ofMod, invAt_eq] using lt45 hb45
   · simpa only [InvCfg.ofMod, invAt_eq] using lt45 (i := ACC) (by decide)
+
+/-- The layout of an inversion and of its shared function, which reads the
+modulus at `invMod`, below the slots. -/
+theorem invLay_of (hc : CfgOk c) (h4 : c.n = 4) {M : Mod} {F : Impl.Weierstrass.Mont.Modulus} (hMn : M.n = c.n)
+    {jm : Nat} (hmo : M.mo = c.sl jm) (hjm : jm = MP ∨ jm = MN) (htmp : M.tmp = c.sl TMP)
+    {base : Nat} (hb : base = RZ ∨ base = KM) (m : Nat) :
+    InvLayS (InvCfg.ofMod M F (c.sl ACC) (c.sl base) (invAt c.n) invMod m) size := by
+  have hinv := inv_below_wk c h4
+  have hwk : c.wk = Mont.own 4 := by simp only [Cfg.wk, h4]
+  refine ⟨invLay_of' hc h4 hMn hmo hjm htmp hb m, ?_, ?_, ?_, ?_, ?_⟩ <;>
+    simp only [InvCfg.ofMod, invMod, hmo, htmp, sl_eq, invAt_eq, ← hwk] at hinv ⊢ <;> omega_arith
 
 end VG.Proof.Ecdsa.X86
 
@@ -131,12 +149,13 @@ variable {c : Cfg}
 
 theorem invW_pwW {M : Mod} {F : Impl.Weierstrass.Mont.Modulus} (h4 : c.n = 4) (htmp : M.tmp = c.sl TMP)
     {base m : Nat} :
-    ∀ w ∈ invW (InvCfg.ofMod M F (c.sl ACC) (c.sl base) (invAt c.n) m),
+    ∀ w ∈ invW (InvCfg.ofMod M F (c.sl ACC) (c.sl base) (invAt c.n) invMod m),
       ∃ w' ∈ pwW c, w'.1 ≤ w.1 ∧ w.1 + w.2 ≤ w'.1 + w'.2 := by
   intro w hw
   simp only [invW, InvCfg.ofMod, List.mem_cons, List.not_mem_nil, or_false] at hw
-  rcases hw with rfl | rfl | rfl | rfl | rfl
-  · exact ⟨(c.sl 45, 388), by simp, Nat.le_refl _, Nat.le_refl _⟩
+  rcases hw with rfl | rfl | rfl | rfl | rfl | rfl
+  · exact ⟨(invMod, 32), by simp, Nat.le_refl _, Nat.le_refl _⟩
+  · exact ⟨(c.sl 45, 420), by simp, Nat.le_refl _, Nat.le_refl _⟩
   · exact ⟨(c.sl ACC, 8 * c.n), by simp, Nat.le_refl _, by simp only [h4]; omega_using []⟩
   · exact ⟨(c.sl TMP, 8 * c.n), by simp, by simp only [htmp]; exact Nat.le_refl _, by simp only [htmp, h4]; omega_using []⟩
   · exact ⟨(c.wk, 64 * c.n), by simp [wkW], by simp only [Cfg.wk, h4]; exact Nat.le_refl _,
@@ -149,12 +168,13 @@ theorem powW_pwW {P : PowCfg} (h : powWx P c.wk = slW c [ACC, PT, TMP] ++ wkW c)
   rw [h] at hw
   rcases List.mem_append.mp hw with hw | hw
   · exact ⟨w, List.mem_append_left _ hw, Nat.le_refl _, Nat.le_refl _⟩
-  · exact ⟨w, List.mem_append_right _ (List.mem_cons_of_mem _ hw), Nat.le_refl _, Nat.le_refl _⟩
+  · exact ⟨w, List.mem_append_right _ (List.mem_cons_of_mem _ (List.mem_cons_of_mem _ hw)), Nat.le_refl _,
+      Nat.le_refl _⟩
 
-/-- The inversion, its call of the shared function among it, from 24 bytes
+/-- The inversion, its calls of the shared function among it, from 24 bytes
 of stack below `esp` apart from the writable regions. -/
 theorem invCall_ok {p : Nat} [NeZero p] (sound : InvSound p) {P : InvCfg} {name : String}
-    (L : InvLay P size) (hp : 2 < p) (hR : UnitMod p (2 ^ 256))
+    (L : InvLayS P size) (hp : 2 < p) (hR : UnitMod p (2 ^ 256))
     {base : Addr} {s : State} {dd e : Nat} (hs : Scr s base size dd)
     (hst : ∀ r ∈ s.wr, Region.Disjoint (below (s.gpr .esp) (24 + e)) r)
     (hsp24 : 24 + e ≤ (s.gpr .esp).toNat) (hsp : NoSp (P.inv name))

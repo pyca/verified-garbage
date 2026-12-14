@@ -57,8 +57,10 @@ def minv (m : Nat) : Nat :=
   let inv := (List.range 6).foldl (fun x _ => x * ((2 + 2 ^ 64 - m * x % 2 ^ 64) % 2 ^ 64) % 2 ^ 64) 1
   (2 ^ 64 - inv) % 2 ^ 64
 
-/-- The working space: the saved registers in bytes `[0, 16)`, then
-slots of `n` words (`slot n i`) from byte 64, then the inversions' table
+/-- The working space: the saved registers in bytes `[0, 16)`, the copy
+of a modulus the inversions' shared function reads in `[16, 48)` (`invMod`),
+the comb's table address at byte 60 (`combPtr`), then slots of `n` words
+(`slot n i`) from byte 64, then the inversions' table
 (`invAt`), then the field arithmetic's own working space (its `64 n` bytes
 below byte 4096), then the tables of bits (`bitsAt`). -/
 def slot (n i : Nat) : Nat := 64 + 8 * n * i
@@ -118,6 +120,11 @@ def bitsAt (n j : Nat) : Nat := 4096 + (64 * n + 4) * j
 
 /-- The batched inversions' table (320 bytes): after the slots. -/
 def invAt (n : Nat) : Nat := slot n nslots
+
+/-- Where the inversions' shared function reads the modulus: bytes 16 to 47,
+between the saved registers and the comb's table address (`combPtr`), which
+nothing else uses. -/
+def invMod : Nat := 16
 
 /-- The arguments the setup reads: the working space, `k`, `d` and the hash
 (the functions built on the signature's code read some of them from the same
@@ -456,8 +463,8 @@ def gMul : Prog isa :=
 def powP : PowCfg := ⟨c.MP', c.sl ACC, c.sl PT, c.sl RZ, c.sl ONEP, bitsAt c.n 1, 64 * c.n⟩
 def powN : PowCfg := ⟨c.MN', c.sl ACC, c.sl PT, c.sl KM, c.sl ONEN, bitsAt c.n 2, 64 * c.n⟩
 
-def invP : InvCfg := InvCfg.ofMod c.MP' c.SP (c.sl ACC) (c.sl RZ) (invAt c.n) c.C.p
-def invN : InvCfg := InvCfg.ofMod c.MN' c.SN (c.sl ACC) (c.sl KM) (invAt c.n) c.C.n
+def invP : InvCfg := InvCfg.ofMod c.MP' c.SP (c.sl ACC) (c.sl RZ) (invAt c.n) invMod c.C.p
+def invN : InvCfg := InvCfg.ofMod c.MN' c.SN (c.sl ACC) (c.sl KM) (invAt c.n) invMod c.C.n
 
 /-- Batched divsteps invert field elements of four words, where the curve
 says so (`divsteps`). -/

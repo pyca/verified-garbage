@@ -486,42 +486,42 @@ vg_ecdsa_brainpoolp256r1_sign_k:
 	jne 22b
 	call {vg_brainpoolp256r1_comb}
 	mov eax, -822244935
-	mov DWORD PTR [edi+1824], eax
-	mov eax, -143891673
-	mov DWORD PTR [edi+1828], eax
-	mov eax, -1795210147
-	mov DWORD PTR [edi+1832], eax
-	mov eax, 959843720
-	mov DWORD PTR [edi+1836], eax
-	mov eax, -1632119320
-	mov DWORD PTR [edi+1840], eax
-	mov eax, 1434779515
-	mov DWORD PTR [edi+1844], eax
-	mov eax, -1257620988
-	mov DWORD PTR [edi+1848], eax
-	mov eax, -1804634945
-	mov DWORD PTR [edi+1852], eax
-	mov eax, -2134865331
 	mov DWORD PTR [edi+1856], eax
-	mov eax, 671215696
+	mov eax, -143891673
 	mov DWORD PTR [edi+1860], eax
-	mov eax, -1961622593
+	mov eax, -1795210147
 	mov DWORD PTR [edi+1864], eax
-	mov eax, -1678765409
+	mov eax, 959843720
 	mov DWORD PTR [edi+1868], eax
-	mov eax, -813424581
+	mov eax, -1632119320
 	mov DWORD PTR [edi+1872], eax
-	mov eax, 1207864822
+	mov eax, 1434779515
 	mov DWORD PTR [edi+1876], eax
-	mov eax, -1990471540
+	mov eax, -1257620988
 	mov DWORD PTR [edi+1880], eax
-	mov eax, 226440444
+	mov eax, -1804634945
 	mov DWORD PTR [edi+1884], eax
-	mov eax, 691719566
+	mov eax, -2134865331
 	mov DWORD PTR [edi+1888], eax
+	mov eax, 671215696
+	mov DWORD PTR [edi+1892], eax
+	mov eax, -1961622593
+	mov DWORD PTR [edi+1896], eax
+	mov eax, -1678765409
+	mov DWORD PTR [edi+1900], eax
+	mov eax, -813424581
+	mov DWORD PTR [edi+1904], eax
+	mov eax, 1207864822
+	mov DWORD PTR [edi+1908], eax
+	mov eax, -1990471540
+	mov DWORD PTR [edi+1912], eax
+	mov eax, 226440444
+	mov DWORD PTR [edi+1916], eax
+	mov eax, 691719566
+	mov DWORD PTR [edi+1920], eax
 	call {vg_inv256_mod_p}
-	mov eax, 1640
-	mov ecx, 1576
+	mov eax, 1672
+	mov ecx, 1608
 	mov edx, 992
 	push eax
 	push ecx
@@ -661,42 +661,42 @@ vg_ecdsa_brainpoolp256r1_sign_k:
 	and eax, edx
 	mov DWORD PTR [edi+1472], eax
 	mov eax, -877392151
-	mov DWORD PTR [edi+1824], eax
-	mov eax, -545608076
-	mov DWORD PTR [edi+1828], eax
-	mov eax, 1443593074
-	mov DWORD PTR [edi+1832], eax
-	mov eax, 1942766782
-	mov DWORD PTR [edi+1836], eax
-	mov eax, -245870502
-	mov DWORD PTR [edi+1840], eax
-	mov eax, -1105617045
-	mov DWORD PTR [edi+1844], eax
-	mov eax, -361589482
-	mov DWORD PTR [edi+1848], eax
-	mov eax, 588245468
-	mov DWORD PTR [edi+1852], eax
-	mov eax, 902285683
 	mov DWORD PTR [edi+1856], eax
-	mov eax, -1211258829
+	mov eax, -545608076
 	mov DWORD PTR [edi+1860], eax
-	mov eax, 974295823
+	mov eax, 1443593074
 	mov DWORD PTR [edi+1864], eax
-	mov eax, 1100309049
+	mov eax, 1942766782
 	mov DWORD PTR [edi+1868], eax
-	mov eax, -1696519607
+	mov eax, -245870502
 	mov DWORD PTR [edi+1872], eax
-	mov eax, -546705915
+	mov eax, -1105617045
 	mov DWORD PTR [edi+1876], eax
-	mov eax, 1408464249
+	mov eax, -361589482
 	mov DWORD PTR [edi+1880], eax
-	mov eax, 2128527327
+	mov eax, 588245468
 	mov DWORD PTR [edi+1884], eax
-	mov eax, 1949535848
+	mov eax, 902285683
 	mov DWORD PTR [edi+1888], eax
+	mov eax, -1211258829
+	mov DWORD PTR [edi+1892], eax
+	mov eax, 974295823
+	mov DWORD PTR [edi+1896], eax
+	mov eax, 1100309049
+	mov DWORD PTR [edi+1900], eax
+	mov eax, -1696519607
+	mov DWORD PTR [edi+1904], eax
+	mov eax, -546705915
+	mov DWORD PTR [edi+1908], eax
+	mov eax, 1408464249
+	mov DWORD PTR [edi+1912], eax
+	mov eax, 2128527327
+	mov DWORD PTR [edi+1916], eax
+	mov eax, 1949535848
+	mov DWORD PTR [edi+1920], eax
 	call {vg_inv256_mod_n}
-	mov eax, 1640
-	mov ecx, 1576
+	mov eax, 1672
+	mov ecx, 1608
 	mov edx, 992
 	push eax
 	push ecx

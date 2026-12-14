@@ -57,6 +57,27 @@ structure InvLay (P : InvCfg) (size : Nat) : Prop extends WorkLay P size where
   base_below : P.base + 32 ≤ P.tbl
   out_below : P.out + 32 ≤ P.tbl
 
+/-- The layout of a whole inversion (`InvCfg.inv`): its own (`InvLay`), and
+where its shared function reads the modulus (`InvCfg.sm`, below the slots)
+and the input (the table's first 32 bytes, its table past them), below the
+functions' own working space (`InvCfg.shared`). -/
+structure InvLayS (P : InvCfg) (size : Nat) : Prop extends InvLay P size where
+  sm_mo : P.sm + 32 ≤ P.M.mo
+  sm_tmp : P.sm + 32 ≤ P.M.tmp
+  sm_base : P.sm + 32 ≤ P.base
+  sm_out : P.sm + 32 ≤ P.out
+  ld_own : P.tbl + 420 ≤ Mont.own 4
+
+/-- The shared function's layout. -/
+theorem InvLayS.shared {P : InvCfg} {size : Nat} (L : InvLayS P size) : InvLay P.shared size := by
+  obtain rfl := L.size_eq
+  have h1 := L.sm_mo; have h2 := L.sm_tmp; have h3 := L.sm_base; have h4 := L.sm_out
+  have h5 := L.ld_own; have h6 := L.mo_below; have h7 := L.tmp_below; have h8 := L.out_below
+  have h13 := L.out_own; have h14 := L.out_tmp; have ho : Mont.own 4 = 3840 := by decide
+  rw [ho] at h5 h13
+  refine ⟨⟨L.n4, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩, ?_, ?_, ?_, ?_, rfl, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩ <;>
+    (simp only [InvCfg.shared, ho]; omega_arith)
+
 structure StateAt (P : InvCfg) (base : Addr) (I : Divstep.W32.IState) (s : State) : Prop where
   d : s.mem.readW (off base P.sW) 32 = BitVec.ofInt 32 I.d
   f : (val32 s.mem base P.sF 9 : Int) % 2 ^ 288 = I.f % 2 ^ 288
