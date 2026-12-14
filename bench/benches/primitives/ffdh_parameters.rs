@@ -20,7 +20,7 @@ pub fn bench(c: &mut Criterion) {
 
     let mut group = c.benchmark_group("ffdh_generate_parameters");
     group.sample_size(10);
-    for bits in [512, 1024] {
+    for bits in [512] {
         let random = OnceCell::new();
         group.bench(BenchmarkId::new(VG, bits), |b| {
             // Search the same candidates and witnesses on both revisions.
