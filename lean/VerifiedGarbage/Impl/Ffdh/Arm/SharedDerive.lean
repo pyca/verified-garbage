@@ -28,15 +28,15 @@ def status : List Instr := [.dp .add .r0 .r0 (.reg .r0), .mov .r3 (.imm 3), .dp 
 def fail : Prog isa := .seq (.block Exchange.saveResult) (.seq Exchange.maskOutput (ret 2))
 
 /-- `g^x mod p`, its range as the acceptance, y written and the status. -/
-def tail (op : Nat → Nat → Nat → Prog isa) : Prog isa :=
-  .seq (VG.Impl.Ffdh.Arm.SharedCheckPublic.powerAt op 56 40 44)
+def tail (pow : Prog isa) : Prog isa :=
+  .seq (VG.Impl.Ffdh.Arm.SharedCheckPublic.powerAt pow 56 40 44)
     (.seq (VG.Impl.Ffdh.Arm.inRange 6) (.seq SharedExchange.finish (.block status)))
 
-def main (op : Nat → Nat → Nat → Prog isa) (dbl : Prog isa) : Prog isa :=
+def main (op : Nat → Nat → Nat → Prog isa) (pow dbl : Prog isa) : Prog isa :=
   .seq (VG.Impl.Ffdh.Arm.NormalizedPrepare.prepareAt op dbl 24) (.seq (importAt 1 40 44)
-    (.seq CheckPrivate.scalarRange (ifFlag (tail op) fail)))
+    (.seq CheckPrivate.scalarRange (ifFlag (tail pow) fail)))
 
-def code (op : Nat → Nat → Nat → Prog isa) (dbl : Prog isa) : Prog isa :=
-  VG.Impl.Ffdh.Arm.framed (.seq (.block entry) (head (main op dbl)))
+def code (op : Nat → Nat → Nat → Prog isa) (pow dbl : Prog isa) : Prog isa :=
+  VG.Impl.Ffdh.Arm.framed (.seq (.block entry) (head (main op pow dbl)))
 
 end VG.Impl.Ffdh.Arm.SharedDerive

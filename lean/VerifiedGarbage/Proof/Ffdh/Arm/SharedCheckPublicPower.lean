@@ -13,7 +13,7 @@ public import VerifiedGarbage.Proof.Ffdh.Arm.PrepareStack
 public import VerifiedGarbage.Impl.Ffdh.Arm.SharedCheckPublic
 public import VerifiedGarbage.Proof.Ffdh.Arm.DomainCallMemory
 public import VerifiedGarbage.Proof.Bignum.Arm.MontBackend
-import VerifiedGarbage.Proof.Bignum.Arm.SharedWindowPhase
+import VerifiedGarbage.Proof.Bignum.Arm.WindowCall
 import VerifiedGarbage.Proof.Bignum.Arm.TwoExpShared
 public import VerifiedGarbage.Proof.Ffdh.Arm.ExchangeFinish
 import VerifiedGarbage.Proof.Framework.OffsetBelow
@@ -82,7 +82,7 @@ theorem sharedCheckPublicPower_ok (backend : MontBackend) (s : State) {p : Input
     (exponentFits : eb.length < 2 ^ 32) (exponentLength : p.slotValue ec = BitVec.ofNat 32 eb.length)
     (exponentBelow : Region.Disjoint ⟨State.addr (p.slotValue es), eb.length⟩ (FrameStack.belowA s.sp 48)) :
     WP isa (VG.Impl.Ffdh.Arm.SharedCheckPublic.powerAt
-      (VG.Impl.Bignum.Arm.MontCall.op backend.name backend.mul) bs es ec) s fun t => Context p slots t ∧
+      (VG.Impl.Bignum.Arm.WindowCall.call backend.name backend.mul) bs es ec) s fun t => Context p slots t ∧
       ArithmeticReady p.base p.len p.w t ∧
       numAt t.mem (State.addr p.base) p.w 6 = Spec.Rsa.powMod (Spec.Rsa.os2ip bb) (Spec.Rsa.os2ip eb) M ∧
       numAt t.mem (State.addr p.base) p.w 0 = M ∧
@@ -104,8 +104,6 @@ theorem sharedCheckPublicPower_ok (backend : MontBackend) (s : State) {p : Input
   rw [WP.seq_iff]
   refine WP.mono (powerImport_ok u input) ?_
   rintro v ⟨phaseInput, frameV, restV⟩
-  let K := TwoExp.sharedMontgomery p.base s.sp p.len p.w backend.name backend.mul
-    (fun _ _ _ ho ha hb z hi => backend.correct z hi ho ha hb) backend.stackOk
   have spV : v.sp = s.sp := restV.sp.trans restU.sp
   have separate : ∀ r ∈ [⟨State.addr p.base, 8 * p.len⟩, FrameStack.belowA s.sp 48],
       Region.Disjoint ⟨State.addr (p.slotValue es), eb.length⟩ r := by
@@ -113,9 +111,10 @@ theorem sharedCheckPublicPower_ok (backend : MontBackend) (s : State) {p : Input
     rcases List.mem_cons.mp hr with hr | hr
     · subst r; exact exponentBytes.separate
     · have eq := List.mem_singleton.mp hr; subst r; exact exponentBelow
-  refine WP.mono (sharedWindowExpPhase_ok K v phaseInput
+  refine WP.mono (WindowCall.call_ok_ready backend.name backend.mul
+    (fun _ _ _ ho ha hb z hi => backend.correct z hi ho ha hb) backend.stackOk v phaseInput
     ⟨((calls.after restU).after restV).stack, spV⟩ p.width.2.2.1 separate) ?_
-  rintro t ⟨readyT, value, modT, r2T, oneT, _, frameT, restT⟩
+  rintro t ⟨readyT, value, modT, r2T, oneT, frameT, restT⟩
   have initial : Frame [⟨State.addr p.base, 8 * p.len⟩, FrameStack.belowA s.sp 48] s.mem v.mem :=
     (frameU.trans frameV).mono (by simp)
   have frame := initial.trans frameT

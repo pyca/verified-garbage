@@ -24,21 +24,21 @@ def divides (op : Nat → Nat → Nat → Prog isa) (dbl : Prog isa) : Prog isa 
   .seq (VG.Impl.Ffdh.Arm.SharedPrepare.prepareAt op dbl 60) (.seq (importAt 1 24 32)
     (.seq (smallConst 7 1) (.seq (reduce op 1) (VG.Impl.Ffdh.Arm.isOne 1))))
 
-def generator (op : Nat → Nat → Nat → Prog isa) (dbl : Prog isa) : Prog isa :=
+def generator (op : Nat → Nat → Nat → Prog isa) (pow dbl : Prog isa) : Prog isa :=
   .seq (VG.Impl.Ffdh.Arm.SharedPrepare.prepareAt op dbl 24)
-    (.seq (VG.Impl.Ffdh.Arm.SharedCheckPublic.subgroup op 56) finishFlag)
+    (.seq (VG.Impl.Ffdh.Arm.SharedCheckPublic.subgroup pow 56) finishFlag)
 
-def qChecks (op : Nat → Nat → Nat → Prog isa) (dbl : Prog isa) : Prog isa := .seq CheckDomain.qRange (ifFlag
-  (.seq (divides op dbl) (ifFlag (generator op dbl) (ret 0))) (ret 0))
+def qChecks (op : Nat → Nat → Nat → Prog isa) (pow dbl : Prog isa) : Prog isa := .seq CheckDomain.qRange (ifFlag
+  (.seq (divides op dbl) (ifFlag (generator op pow dbl) (ret 0))) (ret 0))
 
-def main (op : Nat → Nat → Nat → Prog isa) (dbl : Prog isa) : Prog isa :=
+def main (op : Nat → Nat → Nat → Prog isa) (pow dbl : Prog isa) : Prog isa :=
   .seq (VG.Impl.Ffdh.Arm.SharedPrepare.prepareAt op dbl 24) (.seq (importAt 1 56 32)
-    (.seq (VG.Impl.Ffdh.Arm.inRange 1) (ifFlag (withQ (qChecks op dbl) (ret 1)) (ret 0))))
+    (.seq (VG.Impl.Ffdh.Arm.inRange 1) (ifFlag (withQ (qChecks op pow dbl) (ret 1)) (ret 0))))
 
-def body (op : Nat → Nat → Nat → Prog isa) (dbl : Prog isa) : Prog isa := .seq VG.Impl.Ffdh.Arm.VettedGroups.code
-  (.seq testFlag (.ite .ne (ret 1) (head (main op dbl))))
+def body (op : Nat → Nat → Nat → Prog isa) (pow dbl : Prog isa) : Prog isa := .seq VG.Impl.Ffdh.Arm.VettedGroups.code
+  (.seq testFlag (.ite .ne (ret 1) (head (main op pow dbl))))
 
-def code (op : Nat → Nat → Nat → Prog isa) (dbl : Prog isa) : Prog isa :=
-  VG.Impl.Ffdh.Arm.framed (.seq (.block CheckDomain.entry) (body op dbl))
+def code (op : Nat → Nat → Nat → Prog isa) (pow dbl : Prog isa) : Prog isa :=
+  VG.Impl.Ffdh.Arm.framed (.seq (.block CheckDomain.entry) (body op pow dbl))
 
 end VG.Impl.Ffdh.Arm.SharedCheckDomain

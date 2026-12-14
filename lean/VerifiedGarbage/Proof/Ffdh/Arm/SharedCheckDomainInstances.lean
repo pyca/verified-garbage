@@ -88,6 +88,10 @@ open VG.Proof.X25519.Arm (Rest)
 abbrev mop (b : MontBackend) : Nat → Nat → Nat → Prog isa :=
   VG.Impl.Bignum.Arm.MontCall.op b.name b.mul
 
+/-- The window exponentiation over it, as the code calls it. -/
+abbrev wcall (b : MontBackend) : Prog isa :=
+  VG.Impl.Bignum.Arm.WindowCall.call b.name b.mul
+
 /-! ## Reduction by any Montgomery product -/
 
 theorem reduce_ok {base : BitVec 32} {len w : Nat} {P : State → Prop} {regions : List Region}
@@ -313,7 +317,7 @@ theorem generator_ok (backend : MontBackend) (s : State) {p : Inputs} {slots : L
     (h : Context p slots s) (calls : DomainCallMemory p s) (stable : stableSlots slots = true)
     (h0 : 0 ∈ slots) (h24 : 24 ∈ slots) (h32 : 32 ∈ slots) (h56 : 56 ∈ slots) (h60 : 60 ∈ slots)
     (hasQ : p.hasQ = true) (large : 1 < p.P) (odd : p.P % 2 = 1) :
-    WP isa (VG.Impl.Ffdh.Arm.SharedCheckDomain.generator (mop backend) backend.dbl) s fun t =>
+    WP isa (VG.Impl.Ffdh.Arm.SharedCheckDomain.generator (mop backend) (wcall backend) backend.dbl) s fun t =>
       t.gpr .r0 = (if Spec.Rsa.powMod p.G p.Q p.P = 1 then 1 else 0) ∧
       Frame (domainPrepareWrites p s) s.mem t.mem := by
   rw [VG.Impl.Ffdh.Arm.SharedCheckDomain.generator, WP.seq_iff]
@@ -336,7 +340,7 @@ theorem qChecks_ok (backend : MontBackend) (s : State) {p : Inputs} {slots : Lis
     (hasQ : p.hasQ = true) (ready : ArithmeticReady p.base p.len p.w s)
     (modulus : numAt s.mem (State.addr p.base) p.w 0 = p.P) (large : 1 < p.P) (odd : p.P % 2 = 1)
     (r2 : numAt s.mem (State.addr p.base) p.w 4 = 2 ^ (128 * p.w) % p.P) :
-    WP isa (VG.Impl.Ffdh.Arm.SharedCheckDomain.qChecks (mop backend) backend.dbl) s fun t =>
+    WP isa (VG.Impl.Ffdh.Arm.SharedCheckDomain.qChecks (mop backend) (wcall backend) backend.dbl) s fun t =>
       t.gpr .r0 = domainQFlag p ∧ Frame (domainPrepareWrites p s) s.mem t.mem := by
   rw [VG.Impl.Ffdh.Arm.SharedCheckDomain.qChecks, WP.seq_iff]
   refine WP.mono (qRange_ok s h stable h60 h32 hasQ ready modulus odd r2) ?_
@@ -393,7 +397,7 @@ theorem tail_ok (backend : MontBackend) (s : State) {p : Inputs} {slots : List N
     (ready : ArithmeticReady p.base p.len p.w s)
     (modulus : numAt s.mem (State.addr p.base) p.w 0 = p.P) (large : 1 < p.P) (odd : p.P % 2 = 1)
     (r2 : numAt s.mem (State.addr p.base) p.w 4 = 2 ^ (128 * p.w) % p.P) :
-    WP isa (VG.Impl.Ffdh.Arm.Domain.withQ (VG.Impl.Ffdh.Arm.SharedCheckDomain.qChecks (mop backend) backend.dbl)
+    WP isa (VG.Impl.Ffdh.Arm.Domain.withQ (VG.Impl.Ffdh.Arm.SharedCheckDomain.qChecks (mop backend) (wcall backend) backend.dbl)
       (VG.Impl.Ffdh.Arm.Domain.ret 1)) s fun t =>
         t.gpr .r0 = domainTailFlag p ∧ Frame (domainPrepareWrites p s) s.mem t.mem := by
   rw [VG.Impl.Ffdh.Arm.Domain.withQ, WP.seq_iff]
@@ -424,7 +428,7 @@ theorem main_ok (backend : MontBackend) (s : State) {p : Inputs} {slots : List N
     (value : Octets p.base p.g p.len yb s) (length : yb.length = p.k)
     (valueStack : Region.Disjoint ⟨State.addr p.g, yb.length⟩ ⟨State.addr s.sp, 72⟩)
     (valueBelow : Region.Disjoint ⟨State.addr p.g, yb.length⟩ (belowA s.sp 48)) :
-    WP isa (VG.Impl.Ffdh.Arm.SharedCheckDomain.main (mop backend) backend.dbl) s fun t =>
+    WP isa (VG.Impl.Ffdh.Arm.SharedCheckDomain.main (mop backend) (wcall backend) backend.dbl) s fun t =>
       t.gpr .r0 = domainMainFlag p (Spec.Rsa.os2ip yb) ∧ Frame (domainPrepareWrites p s) s.mem t.mem := by
   have op0 : Operand 0 := by simp [Operand, Proof.Rsa.Mont.aAcc, Proof.Rsa.Mont.aTmp]
   have op4 : Operand 4 := by simp [Operand, Proof.Rsa.Mont.aAcc, Proof.Rsa.Mont.aTmp]
@@ -489,7 +493,7 @@ theorem main_ok (backend : MontBackend) (s : State) {p : Inputs} {slots : List N
 theorem head_ok (backend : MontBackend) (s : State) {p : Inputs} {slots : List Nat}
     (h : Context p slots s) (calls : DomainCallMemory p s) (stable : stableSlots slots = true)
     (h0 : 0 ∈ slots) (h24 : 24 ∈ slots) (h28 : 28 ∈ slots) (h32 : 32 ∈ slots) :
-    WP isa (VG.Impl.Ffdh.Arm.Domain.head (VG.Impl.Ffdh.Arm.SharedCheckDomain.main (mop backend) backend.dbl)) s fun t =>
+    WP isa (VG.Impl.Ffdh.Arm.Domain.head (VG.Impl.Ffdh.Arm.SharedCheckDomain.main (mop backend) (wcall backend) backend.dbl)) s fun t =>
       t.gpr .r0 = checkedDomainFlag p ∧ Frame (sharedPublicBodyWrites p s) s.mem t.mem := by
   unfold VG.Impl.Ffdh.Arm.Domain.head
   apply WP.assoc
@@ -544,7 +548,7 @@ theorem body_ok (backend : MontBackend) (s : State) {p : Inputs} {slots : List N
     (h : Context p slots s) (calls : DomainCallMemory p s) (stable : stableSlots slots = true)
     (h0 : 0 ∈ slots) (h24 : 24 ∈ slots) (h28 : 28 ∈ slots) (h32 : 32 ∈ slots)
     (table : VettedGroups.TableAt (s.syms tableSym) groups s) :
-    WP isa (VG.Impl.Ffdh.Arm.SharedCheckDomain.body (mop backend) backend.dbl) s fun t =>
+    WP isa (VG.Impl.Ffdh.Arm.SharedCheckDomain.body (mop backend) (wcall backend) backend.dbl) s fun t =>
       t.gpr .r0 = checkedDomainFlag p ∧ Frame (sharedPublicBodyWrites p s) s.mem t.mem := by
   rw [VG.Impl.Ffdh.Arm.SharedCheckDomain.body, WP.seq_iff]
   refine WP.mono (VettedGroups.code_ok s h h24 h28 h32 table) ?_
@@ -598,7 +602,7 @@ theorem entered_ok (backend : MontBackend) (s : State) {p : Inputs}
     (table : VettedGroups.TableAt (s.syms tableSym) groups s)
     (safe : VettedGroups.TableSafe (s.syms tableSym) groups [⟨State.addr s.sp, 72⟩]) :
     WP isa (.seq (.block VG.Impl.Ffdh.Arm.Domain.CheckDomain.entry)
-      (VG.Impl.Ffdh.Arm.SharedCheckDomain.body (mop backend) backend.dbl)) s fun t =>
+      (VG.Impl.Ffdh.Arm.SharedCheckDomain.body (mop backend) (wcall backend) backend.dbl)) s fun t =>
       t.gpr .r0 = checkedDomainFlag p ∧ Frame (sharedPublicBodyWrites p s) s.mem t.mem := by
   rw [WP.seq_iff]
   refine WP.mono_syms (withAllRest (domainEntry_ok s h domain domainLength count scratch)) ?_
@@ -615,7 +619,7 @@ theorem entered_ok (backend : MontBackend) (s : State) {p : Inputs}
   exact ⟨result, entryFrame.trans frameT⟩
 
 theorem fn_ok (backend : MontBackend) (s : State) {p : Inputs} (h : Input p s) :
-    WP isa (VG.Impl.Ffdh.Arm.SharedCheckDomain.code (mop backend) backend.dbl) s fun t =>
+    WP isa (VG.Impl.Ffdh.Arm.SharedCheckDomain.code (mop backend) (wcall backend) backend.dbl) s fun t =>
       abiPreserved s t ∧ t.gpr .r0 = checkedDomainFlag p := by
   unfold VG.Impl.Ffdh.Arm.SharedCheckDomain.code
   refine framed_of_separate _ s h.stackFits (sharedPublicBodyWrites p (entered s))
@@ -794,7 +798,7 @@ theorem data (s : State) (pre : contract.pre s) :
 
 /-- One imported-domain check for every shared Montgomery product. -/
 def code (b : MontBackend) : Prog isa :=
-  VG.Impl.Ffdh.Arm.SharedCheckDomain.code (mop b) b.dbl
+  VG.Impl.Ffdh.Arm.SharedCheckDomain.code (mop b) (wcall b) b.dbl
 
 theorem correct (backend : MontBackend) (s : State) (pre : contract.pre s) :
     ∃ tr t, Exec isa (code backend) s tr t ∧ abiPreserved s t ∧ contract.post s t := by
@@ -928,7 +932,7 @@ theorem generator_ct (backend : MontBackend) {p : Inputs} {slots : List Nat}
     (h56 : 56 ∈ slots) (h60 : 60 ∈ slots) (hasQ : p.hasQ = true) (large : 1 < p.P) (odd : p.P % 2 = 1) :
     RelCT isa (fun s t => (Context p slots s ∧ DomainCallMemory p s) ∧
       (Context p slots t ∧ DomainCallMemory p t) ∧ s.sp = t.sp)
-      (VG.Impl.Ffdh.Arm.SharedCheckDomain.generator (mop backend) backend.dbl) (fun _ _ => True) := by
+      (VG.Impl.Ffdh.Arm.SharedCheckDomain.generator (mop backend) (wcall backend) backend.dbl) (fun _ _ => True) := by
   have wp (s : State) (h : Context p slots s ∧ DomainCallMemory p s) :
       WP isa (VG.Impl.Ffdh.Arm.SharedPrepare.prepareAt (mop backend) backend.dbl 24) s fun u =>
         SubgroupInput p slots 56 ((p.dom.drop p.k).take p.k) u ∧ DomainCallMemory p u := by
@@ -957,7 +961,7 @@ theorem dividesThen_ct (backend : MontBackend) {p : Inputs} {slots : List Nat}
     RelCT isa (fun s t => (Context p slots s ∧ DomainCallMemory p s) ∧
       (Context p slots t ∧ DomainCallMemory p t) ∧ s.sp = t.sp)
       (.seq (VG.Impl.Ffdh.Arm.SharedCheckDomain.divides (mop backend) backend.dbl) (VG.Impl.Ffdh.Arm.Domain.ifFlag
-        (VG.Impl.Ffdh.Arm.SharedCheckDomain.generator (mop backend) backend.dbl)
+        (VG.Impl.Ffdh.Arm.SharedCheckDomain.generator (mop backend) (wcall backend) backend.dbl)
         (VG.Impl.Ffdh.Arm.Domain.ret 0))) (fun _ _ => True) := by
   let P := Flagged p slots (if p.P % p.Q = 1 then 1 else 0)
   have wp (s : State) (h : Context p slots s ∧ DomainCallMemory p s) :
@@ -965,7 +969,7 @@ theorem dividesThen_ct (backend : MontBackend) {p : Inputs} {slots : List Nat}
     WP.mono (divides_ok backend s h.1 h.2 stable h0 h24 h32 h60 hasQ qLarge qOdd) fun _ j =>
       ⟨j.1, h.2.after j.2.2.2, j.2.1⟩
   have branches : RelCT isa (fun s t => P s ∧ P t ∧ s.sp = t.sp)
-      (VG.Impl.Ffdh.Arm.Domain.ifFlag (VG.Impl.Ffdh.Arm.SharedCheckDomain.generator (mop backend) backend.dbl)
+      (VG.Impl.Ffdh.Arm.Domain.ifFlag (VG.Impl.Ffdh.Arm.SharedCheckDomain.generator (mop backend) (wcall backend) backend.dbl)
         (VG.Impl.Ffdh.Arm.Domain.ret 0)) (fun _ _ => True) := by
     apply ifFlag_known_ct (decide (p.P % p.Q = 1))
       (fun _ h => by simpa only [decide_eq_true_eq] using h.result)
@@ -982,7 +986,7 @@ theorem qChecks_ct (backend : MontBackend) {p : Inputs} {slots : List Nat}
     (h56 : 56 ∈ slots) (h60 : 60 ∈ slots) (hasQ : p.hasQ = true) (large : 1 < p.P) (odd : p.P % 2 = 1) :
     RelCT isa (fun s t => SharedSubgroupInput p slots 56 ((p.dom.drop p.k).take p.k) s ∧
       SharedSubgroupInput p slots 56 ((p.dom.drop p.k).take p.k) t ∧ s.sp = t.sp)
-      (VG.Impl.Ffdh.Arm.SharedCheckDomain.qChecks (mop backend) backend.dbl) (fun _ _ => True) := by
+      (VG.Impl.Ffdh.Arm.SharedCheckDomain.qChecks (mop backend) (wcall backend) backend.dbl) (fun _ _ => True) := by
   let P := SharedSubgroupInput p slots 56 ((p.dom.drop p.k).take p.k)
   let Q := Flagged p slots (qRangeFlag p)
   have ranges := (qRange_ct stable h60 h32 hasQ).mono
@@ -994,7 +998,7 @@ theorem qChecks_ct (backend : MontBackend) {p : Inputs} {slots : List Nat}
   have branches : RelCT isa (fun s t => Q s ∧ Q t ∧ s.sp = t.sp)
       (VG.Impl.Ffdh.Arm.Domain.ifFlag
         (.seq (VG.Impl.Ffdh.Arm.SharedCheckDomain.divides (mop backend) backend.dbl) (VG.Impl.Ffdh.Arm.Domain.ifFlag
-          (VG.Impl.Ffdh.Arm.SharedCheckDomain.generator (mop backend) backend.dbl)
+          (VG.Impl.Ffdh.Arm.SharedCheckDomain.generator (mop backend) (wcall backend) backend.dbl)
           (VG.Impl.Ffdh.Arm.Domain.ret 0))) (VG.Impl.Ffdh.Arm.Domain.ret 0)) (fun _ _ => True) := by
     apply ifFlag_known_ct (decide (2 < p.Q ∧ p.Q < p.P - 1 ∧ p.Q % 2 = 1))
       (fun _ h => by simpa only [qRangeFlag, decide_eq_true_eq] using h.result)
@@ -1013,7 +1017,7 @@ theorem tail_ct (backend : MontBackend) {p : Inputs} {slots : List Nat}
     (h32 : 32 ∈ slots) (h56 : 56 ∈ slots) (h60 : 60 ∈ slots) (large : 1 < p.P) (odd : p.P % 2 = 1) :
     RelCT isa (fun s t => SharedSubgroupInput p slots 56 ((p.dom.drop p.k).take p.k) s ∧
       SharedSubgroupInput p slots 56 ((p.dom.drop p.k).take p.k) t ∧ s.sp = t.sp)
-      (VG.Impl.Ffdh.Arm.Domain.withQ (VG.Impl.Ffdh.Arm.SharedCheckDomain.qChecks (mop backend) backend.dbl)
+      (VG.Impl.Ffdh.Arm.Domain.withQ (VG.Impl.Ffdh.Arm.SharedCheckDomain.qChecks (mop backend) (wcall backend) backend.dbl)
         (VG.Impl.Ffdh.Arm.Domain.ret 1)) (fun _ _ => True) := by
   let P := SharedSubgroupInput p slots 56 ((p.dom.drop p.k).take p.k)
   let Q := fun s : State => P s ∧ s.z = !p.hasQ
@@ -1025,7 +1029,7 @@ theorem tail_ct (backend : MontBackend) {p : Inputs} {slots : List Nat}
     exact ⟨⟨h.toSubgroupInput.after_mem stable mem rest ((rest.gpr .r0 (by simp)).trans h.context.ptr),
       h.calls.after rest⟩, zero⟩
   have branches : RelCT isa (fun s t => Q s ∧ Q t ∧ s.sp = t.sp)
-      (.ite .ne (VG.Impl.Ffdh.Arm.SharedCheckDomain.qChecks (mop backend) backend.dbl)
+      (.ite .ne (VG.Impl.Ffdh.Arm.SharedCheckDomain.qChecks (mop backend) (wcall backend) backend.dbl)
         (VG.Impl.Ffdh.Arm.Domain.ret 1)) (fun _ _ => True) := by
     apply iteKnown_ct p.hasQ (fun s h => by simp only [eval, h.2, Bool.not_not])
     · intro hasQ
@@ -1057,7 +1061,7 @@ theorem main_ct (backend : MontBackend) {p : Inputs} {slots : List Nat}
     (large : 1 < p.P) (odd : p.P % 2 = 1) :
     RelCT isa (fun s t => MainInput p slots ((p.dom.drop p.k).take p.k) s ∧
       MainInput p slots ((p.dom.drop p.k).take p.k) t ∧ s.sp = t.sp)
-      (VG.Impl.Ffdh.Arm.SharedCheckDomain.main (mop backend) backend.dbl) (fun _ _ => True) := by
+      (VG.Impl.Ffdh.Arm.SharedCheckDomain.main (mop backend) (wcall backend) backend.dbl) (fun _ _ => True) := by
   let yb := (p.dom.drop p.k).take p.k
   have length : yb.length = p.k := p.gLength
   have op0 : Operand 0 := by simp [Operand, Proof.Rsa.Mont.aAcc, Proof.Rsa.Mont.aTmp]
@@ -1123,7 +1127,7 @@ theorem main_ct (backend : MontBackend) {p : Inputs} {slots : List Nat}
     · rw [ite_eq_right hv, decide_eq_false hv]; rfl
   have branches : RelCT isa (fun s t => Q s ∧ Q t ∧ s.sp = t.sp)
       (.ite .ne (VG.Impl.Ffdh.Arm.Domain.withQ
-        (VG.Impl.Ffdh.Arm.SharedCheckDomain.qChecks (mop backend) backend.dbl)
+        (VG.Impl.Ffdh.Arm.SharedCheckDomain.qChecks (mop backend) (wcall backend) backend.dbl)
         (VG.Impl.Ffdh.Arm.Domain.ret 1)) (VG.Impl.Ffdh.Arm.Domain.ret 0)) (fun _ _ => True) := by
     apply iteKnown_ct (decide valid) (fun s h => by simp only [eval, h.2, Bool.not_not])
     · intro _
@@ -1140,7 +1144,7 @@ theorem head_ct (backend : MontBackend) {p : Inputs} {slots : List Nat}
     (h32 : 32 ∈ slots) :
     RelCT isa (fun s t => (Context p slots s ∧ DomainCallMemory p s) ∧
       (Context p slots t ∧ DomainCallMemory p t) ∧ s.sp = t.sp)
-      (VG.Impl.Ffdh.Arm.Domain.head (VG.Impl.Ffdh.Arm.SharedCheckDomain.main (mop backend) backend.dbl))
+      (VG.Impl.Ffdh.Arm.Domain.head (VG.Impl.Ffdh.Arm.SharedCheckDomain.main (mop backend) (wcall backend) backend.dbl))
       (fun _ _ => True) := by
   let Q := fun s : State => (Context p (60 :: 56 :: slots) s ∧ DomainCallMemory p s) ∧
     s.z = Spec.Rsa.modulusValid p.P p.k
@@ -1165,7 +1169,7 @@ theorem head_ct (backend : MontBackend) {p : Inputs} {slots : List Nat}
       exact h.2.domainSlice h.1 (by have := p.minLength; omega_using [this])
         (by rw [p.domainLength]; split <;> omega_using [])
   have branches : RelCT isa (fun s t => Q s ∧ Q t ∧ s.sp = t.sp)
-      (.ite .eq (VG.Impl.Ffdh.Arm.SharedCheckDomain.main (mop backend) backend.dbl) (VG.Impl.Ffdh.Arm.Domain.ret 0))
+      (.ite .eq (VG.Impl.Ffdh.Arm.SharedCheckDomain.main (mop backend) (wcall backend) backend.dbl) (VG.Impl.Ffdh.Arm.Domain.ret 0))
       (fun _ _ => True) := by
     apply iteKnown_ct (Spec.Rsa.modulusValid p.P p.k) (fun s h => by change some s.z = _; rw [h.2])
     · intro valid
@@ -1186,7 +1190,7 @@ theorem body_ct (backend : MontBackend) {p : Inputs} {slots : List Nat}
       ((Context p slots s ∧ DomainCallMemory p s) ∧ VettedGroups.TableAt (s.syms tableSym) groups s) ∧
       ((Context p slots t ∧ DomainCallMemory p t) ∧ VettedGroups.TableAt (t.syms tableSym) groups t) ∧
       s.sp = t.sp ∧ s.syms tableSym = t.syms tableSym)
-      (VG.Impl.Ffdh.Arm.SharedCheckDomain.body (mop backend) backend.dbl) (fun _ _ => True) := by
+      (VG.Impl.Ffdh.Arm.SharedCheckDomain.body (mop backend) (wcall backend) backend.dbl) (fun _ _ => True) := by
   let Q := fun s : State => (Context p slots s ∧ DomainCallMemory p s) ∧
     s.gpr .r11 = BitVec.ofNat 32 (recognize groups p.k p.dom)
   let R := fun s : State => (Context p slots s ∧ DomainCallMemory p s) ∧
@@ -1211,7 +1215,7 @@ theorem body_ct (backend : MontBackend) {p : Inputs} {slots : List Nat}
       by rw [zero, h.2]⟩
   have branches : RelCT isa (fun s t => R s ∧ R t ∧ s.sp = t.sp)
       (.ite .ne (VG.Impl.Ffdh.Arm.Domain.ret 1)
-        (VG.Impl.Ffdh.Arm.Domain.head (VG.Impl.Ffdh.Arm.SharedCheckDomain.main (mop backend) backend.dbl)))
+        (VG.Impl.Ffdh.Arm.Domain.head (VG.Impl.Ffdh.Arm.SharedCheckDomain.main (mop backend) (wcall backend) backend.dbl)))
       (fun _ _ => True) := by
     apply iteKnown_ct (!(BitVec.ofNat 32 (recognize groups p.k p.dom) == 0))
       (fun s h => by change some (!s.z) = _; rw [h.2])
@@ -1228,7 +1232,7 @@ theorem body_ct (backend : MontBackend) {p : Inputs} {slots : List Nat}
 theorem fn_ct (backend : MontBackend) {p : Inputs} :
     RelCT isa (fun s t => Input p s ∧ Input p t ∧ s.sp = t.sp ∧
       s.syms tableSym = t.syms tableSym)
-      (VG.Impl.Ffdh.Arm.SharedCheckDomain.code (mop backend) backend.dbl) (fun _ _ => True) := by
+      (VG.Impl.Ffdh.Arm.SharedCheckDomain.code (mop backend) (wcall backend) backend.dbl) (fun _ _ => True) := by
   let P := fun a : State => ∃ s, Input p s ∧ a = entered s
   let Q := fun a : State => (Context p [0, 32, 28, 24] a ∧ DomainCallMemory p a) ∧
     VettedGroups.TableAt (a.syms tableSym) groups a
