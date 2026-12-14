@@ -278,12 +278,13 @@ def verifyBodyWith (hD : Prog isa) : Prog isa :=
         .movz .x .x9 0 0, .strb .x9 .x19 Layout.oHdr, .strb .x23 .x19 (Layout.oHdr + 1)] ++
       (List.range 2).flatMap (fun c => copyWords .x19 (Layout.oPkSeed + 32 * c) .x0 (p.n * c) (p.n / 8))))
     (.seq hD
+      (.seq f.prep
       (.seq (.block (seedLanes p ++ parseIdx p ++ [.movz .x .x10 0 0] ++ treeLanes p .x10 .x22 ++
           [mov .x0 .x19, .addImm .x .x1 .x24 p.n, mov .x2 .x23]))
         (.seq (.call g.forsPkName (forsPk p f))
           (.seq (.block ([.movz .x .x21 0 0] ++ lea .x20 .x24 (p.n + p.forsSigLen)))
             (.seq (.loop (layerBody p f g) (.nonzero .x .x9))
-              (.block (compareRoot p ++ restoreRegsAt Layout.oTop topSaved ++ [mov .x0 .x9])))))))
+              (.block (compareRoot p ++ restoreRegsAt Layout.oTop topSaved ++ [mov .x0 .x9]))))))))
 
 /-- The body, with SHAKE's digest. -/
 def verifyBody : Prog isa :=

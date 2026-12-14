@@ -365,6 +365,7 @@ include hf in
 against their contracts and SHA-256's streaming functions over `C`, meets
 `signContract` in constant time. -/
 theorem sign2_verified
+    (hpc : f.prep = Impl.SlhDsa.AArch64.Thash4Sha2.prep Impl.SlhDsa.AArch64.Layout.oPkSeed C.name C.code)
     (hx : Verified AArch64.target (Impl.SlhDsa.AArch64.Shake.xmssCode sha2_128s f.toFns) (xmssContract sha2_128s))
     (hxn : (Impl.SlhDsa.AArch64.Shake.xmssCode sha2_128s f.toFns).aarch64Depth ≤ 2)
     (hF : Verified AArch64.target (Impl.SlhDsa.AArch64.Shake.forsCode sha2_128s f.toFns) (forsContract sha2_128s))
@@ -372,9 +373,10 @@ theorem sign2_verified
     Verified AArch64.target (Impl.SlhDsa.AArch64.Sha2.sign sha2_128s f)
       (Spec.SlhDsa.signContract sha2_128s AArch64.abi 48) :=
   signWith_verified lp_128s (by decide)
-    (fun _ _ hK h4 hs => bodyWith_ok par_128s lp_128s hx hxn hF hfn hK h4 hs
+    (fun _ _ hK h4 hs => bodyWith_ok par_128s lp_128s hx hxn hF hfn (hpc ▸ Sha2Mid.prep_ok C rfl rfl) hK h4 hs
       (fun _ c r => hashR2_ok rfl C hf hK h4 c r) (fun _ c r R => hashD2_ok rfl C hf hK h4 c r R))
-    fun _ _ hK₁ hK₂ hE h4₁ h4₂ => bodyWith_ct (.inr rfl) par_128s lp_128s hx hxn hF hfn hK₁ hK₂ hE h4₁ h4₂
+    fun _ _ hK₁ hK₂ hE h4₁ h4₂ => bodyWith_ct (.inr rfl) par_128s lp_128s hx hxn hF hfn
+      (hpc ▸ Sha2Mid.prep_ok C rfl rfl) (hpc ▸ Sha2Hash.prep_ct C) hK₁ hK₂ hE h4₁ h4₂
       (fun _ _ hK h4 c r => hashR2_ok rfl C hf hK h4 c r) (fun _ _ hK h4 c r R => hashD2_ok rfl C hf hK h4 c r R)
       (hashes_ct C hf hK₁ hK₂ hE h4₁).1 (hashes_ct C hf hK₁ hK₂ hE h4₁).2
 

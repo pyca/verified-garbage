@@ -120,8 +120,9 @@ theorem thA_ok (hz : Sz p) {n : Nat} (hn : n = p.n) (T : Thash4Impl p.family n) 
     (hsp : t4Stack ≤ t.sp.toNat) (hstk : (below t.sp t4Stack).Disjoint ⟨S, 65536⟩) {Q : State → Prop}
     (K : ∀ t', t'.rd = t.rd → t'.wr = t.wr → t'.sp = t.sp → (∀ r ∈ preserved, r ≠ .x30 → t'.gpr r = t.gpr r) →
       (∀ r ∈ preservedV, (t'.v r).extractLsb' 0 64 = (t.v r).extractLsb' 0 64) →
-      (∀ k < 4, bytesAt t'.mem (at' S (Layout.laneA k + p.n + 32)) p.n =
-        (famOf p).th (bytesAt t.mem (at' S (Layout.laneA 0)) p.n) (bytesAt t.mem (at' S (Layout.laneA k)) len) p.n) →
+      ((famOf p).Tab (bytesAt t.mem (at' S Layout.oA) p.n) t.mem S → ∀ k < 4,
+        bytesAt t'.mem (at' S (Layout.laneA k + p.n + 32)) p.n =
+          (famOf p).th (bytesAt t.mem (at' S (Layout.laneA 0)) p.n) (bytesAt t.mem (at' S (Layout.laneA k)) len) p.n) →
       Frame (Wots4.t4ch p.n S Layout.oA Layout.strideA t.sp) t.mem t'.mem → Q t') :
     WP isa (Impl.SlhDsa.AArch64.thashCall ⟨p.n, p.len⟩ name T.code Layout.oA Layout.strideA len) t Q := by
   subst hn
@@ -145,15 +146,15 @@ theorem thA_ok (hz : Sz p) {n : Nat} (hn : n = p.n) (T : Thash4Impl p.family n) 
     · rw [o₅.get .x3, e₄, o₃.get .x0, o₂.get .x0, e₁, h19, addr_add]; rfl
     · rw [e₅, BitVec.add_zero, o₄.get .x19, o₃.get .x19, o₂.get .x19, o₁.get .x19, h19]
   · intro u ⟨u0, u1, u2, u3, u4, ou⟩
-    refine Wots4.t4call_ok T name (S := S) (o := Layout.oA) (st := Layout.strideA) (len := len)
+    refine Wots4.t4call_ok' T name (S := S) (o := Layout.oA) (st := Layout.strideA) (len := len)
       (by rw [ou.wr]; exact hw) hfit (by decide) (by decide) u0 u1 u2 u3 u4 (by omega_using [hl])
       (by omega_using [hl, hn8]) (by simp only [Layout.strideA]; omega_using [hl, hn32])
       (by simp only [Layout.strideA]; omega_using [hn32]) hlo (by rw [ou.sp]; exact hsp) (by rw [ou.sp]; exact hstk)
       fun t' r' w' sp' g' v' b' f' => K t' (by rw [r', ou.rd])
       (by rw [w', ou.wr]) (by rw [sp', ou.sp]) (fun r hr h30 => by
         rw [g' r hr h30, ou.gpr r (by revert r; decide)]) (fun r hr => by rw [v' r hr, ou.vcs r hr])
-      (fun k hk => ?_) (by rw [ou.mem, ou.sp] at f'; exact f')
-    have := b' k hk
+      (fun ht k hk => ?_) (by rw [ou.mem, ou.sp] at f'; exact f')
+    have := b' (by rw [ou.mem]; exact ht) k hk
     rw [ou.mem, show Layout.oA + k * Layout.strideA = Layout.laneA k by simp only [Layout.laneA, Layout.oA, Layout.strideA]; omega,
       show Layout.oA = Layout.laneA 0 from rfl] at this
     exact this
@@ -450,7 +451,7 @@ theorem step_ok (hz : Sz p) (T : Thash4Impl p.family p.n) {f : Impl.SlhDsa.AArch
       F p pk (adrsOf a 0 (σ.gpr .x1).toNat (cOf p g k) j)
         (V p pk a (σ.gpr .x1).toNat (cOf p g k) (D.getD (cOf p g k) 0)
           (bytesAt σ.mem (sig + BitVec.ofNat 64 (cOf p g k * p.n)) p.n) t₀ j) := fun k hk => by
-    rw [b₂ k hk, X₁.env.seedA 0 (by decide), lane_bytes hk X₁.env (F₁ k hk) (b₁ k hk), M₁ k hk, hS.msg k hk,
+    rw [b₂ (X₁.env.tabAt (o := Layout.oA) (.inl rfl)) k hk, X₁.env.seedA 0 (by decide), lane_bytes hk X₁.env (F₁ k hk) (b₁ k hk), M₁ k hk, hS.msg k hk,
       F_th hz _ X₁.env.pk_len (VG.Proof.SlhDsa.adrsOf_length X₁.env.a16_len _ _ _ _)]
   have hgx : ∀ r ∈ [Reg.x22, .x23, .x24], t₂.gpr r = t.gpr r := fun r hr => by
     rw [g₂ r (by simp at hr; rcases hr with rfl | rfl | rfl <;> decide) (by simp at hr; rcases hr with rfl | rfl | rfl <;> decide),

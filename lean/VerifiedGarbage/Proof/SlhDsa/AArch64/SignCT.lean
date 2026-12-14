@@ -206,6 +206,7 @@ theorem bodyWith_ct {p : Params} (hS : Set7 p) (hp : VPar p) (hP : LP p)
     (hxn : (Impl.SlhDsa.AArch64.Shake.xmssCode p f).aarch64Depth ≤ 2)
     (hf : Verified AArch64.target (Impl.SlhDsa.AArch64.Shake.forsCode p f) (forsContract p))
     (hfn : (Impl.SlhDsa.AArch64.Shake.forsCode p f).aarch64Depth ≤ 2)
+    (hprep : TreeBase.PrepOk p f.prep) (hpct : TreeBase.PrepCT f.prep)
     {σ₁ σ₂ : State} (hK₁ : SG p σ₁) (hK₂ : SG p σ₂) (hE : PubE σ₁ σ₂)
     (h4₁ : (σ₁.gpr .x4).toNat < 256) (h4₂ : (σ₂.gpr .x4).toNat < 256) {hR hD : Prog isa}
     (hRok : ∀ σ t, SG p σ → (σ.gpr .x4).toNat < 256 → Ctx p σ t → HRegs σ t →
@@ -234,13 +235,21 @@ theorem bodyWith_ct {p : Params} (hS : Set7 p) (hp : VPar p) (hP : LP p)
   refine relSeq hRct (fun a ⟨ca, ra⟩ => hRok σ₁ a hK₁ h4₁ ca ra) (fun b ⟨cb, rb⟩ => hRok σ₂ b hK₂ h4₂ cb rb) ?_
   refine relSeq hDct (fun a ⟨ca, ra, Ra⟩ => hDok σ₁ a hK₁ h4₁ ca ra Ra)
     (fun b ⟨cb, rb, Rb⟩ => hDok σ₂ b hK₂ h4₂ cb rb Rb) ?_
+  -- `thash4`'s table
+  have hfit : (σ₁.gpr .x7).toNat + 65536 ≤ 2 ^ 64 := by have := hK₁.f_scr; simpa [scratchLen] using this
+  refine relSeq (hpct (S := σ₁.gpr .x7) (sp := σ₁.sp) hfit
+      (fun a ⟨ca, _, _, _⟩ => ⟨ca.x19, ca.sp, by rw [ca.wr, hK₁.wr]; simp [scratchLen]⟩)
+      (fun b ⟨cb, _, _, _⟩ => ⟨by rw [cb.x19, e7], by rw [cb.sp, hE.sp], by rw [cb.wr, hK₂.wr, ← e7]; simp [scratchLen]⟩))
+    (fun a ⟨ca, ra, Ra, Da⟩ => prep_step hn hprep hK₁ ca ra Ra Da hp.m64)
+    (fun b ⟨cb, rb, Rb, Db⟩ => prep_step hn hprep hK₂ cb rb Rb Db hp.m64) ?_
   -- the indices and the lanes
   refine relSeq (ct_fblock hS fun x y ⟨⟨cx, rx, _⟩, ⟨cy, ry, _⟩⟩ => ⟨by rw [cx.sp, cy.sp, hE.sp], fun r hr => by
       simp only [List.mem_cons, List.not_mem_nil, or_false] at hr
       rcases hr with rfl | rfl
       · rw [cx.x19, cy.x19, e7]
       · rw [rx.x25, ry.x25, e6]⟩)
-    (fun a ⟨ca, ra, Ra, Da⟩ => fblock_ok hp hK₁ ca ra Ra Da) (fun b ⟨cb, rb, Rb, Db⟩ => fblock_ok hp hK₂ cb rb Rb Db) ?_
+    (fun a ⟨ca, ra, Ra, Da, Ta⟩ => fblock_ok hp hK₁ ca ra Ra Da Ta)
+    (fun b ⟨cb, rb, Rb, Db, Tb⟩ => fblock_ok hp hK₂ cb rb Rb Db Tb) ?_
   -- FORS
   have hI₁ := Iv_lt hp σ₁
   have hI₂ := Iv_lt hp σ₂
@@ -270,7 +279,7 @@ theorem bodyWith_ct {p : Params} (hS : Set7 p) (hp : VPar p) (hP : LP p)
 
 theorem body_ct {p : Params} (hS : Set7 p) (hp : VG.Proof.SlhDsa.X86_64.VerifyTop.VParS p) (hP : LP p)
     {f : Impl.SlhDsa.AArch64.Shake.Fns}
-    (v : Proof.Sha3.AArch64.Permutation) (hv : f.keccak = v.callee)
+    (v : Proof.Sha3.AArch64.Permutation) (hv : f.keccak = v.callee) (hpr : f.prep = .block [])
     (hx : Verified AArch64.target (Impl.SlhDsa.AArch64.Shake.xmssCode p f) (xmssContract p))
     (hxn : (Impl.SlhDsa.AArch64.Shake.xmssCode p f).aarch64Depth ≤ 2)
     (hf : Verified AArch64.target (Impl.SlhDsa.AArch64.Shake.forsCode p f) (forsContract p))
@@ -291,7 +300,8 @@ theorem body_ct {p : Params} (hS : Set7 p) (hp : VG.Proof.SlhDsa.X86_64.VerifyTo
       by rw [ra.x23, rb.x23, e .x4 (by decide)], hx, hd⟩
   have hscr : ∀ {a b : State}, Ctx p σ₁ a → Ctx p σ₂ b → ∀ o, argVal a (.scr o) = argVal b (.scr o) :=
     fun ca cb o => by simp only [argVal, ca.x19, cb.x19, e7]
-  refine bodyWith_ct hS hp.toVPar hP hx hxn hf hfn hK₁ hK₂ hE h4₁ h4₂
+  refine bodyWith_ct hS hp.toVPar hP hx hxn hf hfn (by rw [hpr]; exact TreeBase.prepOk_shake hp.shake)
+    (by rw [hpr]; exact KeyGen.prepCT_shake) hK₁ hK₂ hE h4₁ h4₂
     (fun _ _ hK _ c r => hashR_ok hz hp.shake v hv hK c r)
     (fun _ _ hK _ c r R => hashD_ok hz hp.shake hp.m64 v hv hK c r R)
     ?_ ?_
@@ -398,13 +408,13 @@ theorem signWith_verified {p : Params} (hP : LP p) (hsl : p.sigLen < 2 ^ 31) {b 
 `signContract` in constant time. -/
 theorem sign_verified {p : Params} (hS : Set7 p) (hp : VG.Proof.SlhDsa.X86_64.VerifyTop.VParS p) (hP : LP p)
     {f : Impl.SlhDsa.AArch64.Shake.Fns}
-    (v : Proof.Sha3.AArch64.Permutation) (hv : f.keccak = v.callee)
+    (v : Proof.Sha3.AArch64.Permutation) (hv : f.keccak = v.callee) (hpr : f.prep = .block [])
     (hx : Verified AArch64.target (Impl.SlhDsa.AArch64.Shake.xmssCode p f) (xmssContract p))
     (hxn : (Impl.SlhDsa.AArch64.Shake.xmssCode p f).aarch64Depth ≤ 2)
     (hf : Verified AArch64.target (Impl.SlhDsa.AArch64.Shake.forsCode p f) (forsContract p))
     (hfn : (Impl.SlhDsa.AArch64.Shake.forsCode p f).aarch64Depth ≤ 2) :
     Verified AArch64.target (Impl.SlhDsa.AArch64.Shake.sign p f) (Spec.SlhDsa.signContract p AArch64.abi 48) :=
-  signWith_verified hP hp.sigLt (fun _ _ hK h4 hs => body_ok hp hP v hv hx hxn hf hfn hK h4 hs)
-    fun _ _ hK₁ hK₂ hE h4₁ h4₂ => body_ct hS hp hP v hv hx hxn hf hfn hK₁ hK₂ hE h4₁ h4₂
+  signWith_verified hP hp.sigLt (fun _ _ hK h4 hs => body_ok hp hP v hv hpr hx hxn hf hfn hK h4 hs)
+    fun _ _ hK₁ hK₂ hE h4₁ h4₂ => body_ct hS hp hP v hv hpr hx hxn hf hfn hK₁ hK₂ hE h4₁ h4₂
 
 end VG.Proof.SlhDsa.AArch64.Sign

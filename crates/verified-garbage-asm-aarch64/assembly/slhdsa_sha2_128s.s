@@ -72,6 +72,48 @@ vg_slhdsa_sha2_128s_keygen_sha2:
 	movk x1, #65535, lsl #16
 	movz x2, #30144, lsl #0
 	add x2, x19, x2
+	str x0, [x19, #3104]
+	str x1, [x19, #3112]
+	str x2, [x19, #3120]
+	ldr x9, [x19, #1728]
+	str x9, [x19, #640]
+	ldr x9, [x19, #1736]
+	str x9, [x19, #648]
+	movz x9, #0, lsl #0
+	str x9, [x19, #656]
+	str x9, [x19, #664]
+	str x9, [x19, #672]
+	str x9, [x19, #680]
+	str x9, [x19, #688]
+	str x9, [x19, #696]
+	movz x9, #58983, lsl #0
+	movk x9, #27145, lsl #16
+	movk x9, #44677, lsl #32
+	movk x9, #47975, lsl #48
+	str x9, [x19, #3072]
+	movz x9, #62322, lsl #0
+	movk x9, #15470, lsl #16
+	movk x9, #62778, lsl #32
+	movk x9, #42319, lsl #48
+	str x9, [x19, #3080]
+	movz x9, #21119, lsl #0
+	movk x9, #20750, lsl #16
+	movk x9, #26764, lsl #32
+	movk x9, #39685, lsl #48
+	str x9, [x19, #3088]
+	movz x9, #55723, lsl #0
+	movk x9, #8067, lsl #16
+	movk x9, #52505, lsl #32
+	movk x9, #23520, lsl #48
+	str x9, [x19, #3096]
+	add x0, x19, #3072
+	add x1, x19, #640
+	movz x2, #1, lsl #0
+	add x3, x19, #768
+	bl {vg_sha256_compress_sha2}
+	ldr x0, [x19, #3104]
+	ldr x1, [x19, #3112]
+	ldr x2, [x19, #3120]
 	bl {vg_slhdsa_sha2_xmss_128s_sha2}
 	ldr q16, [x19, #1984]
 	str q16, [x19, #1760]
@@ -383,6 +425,48 @@ vg_slhdsa_sha2_128s_sign_sha2:
 	movz x3, #32840, lsl #0
 	add x3, x19, x3
 	bl {vg_sha256_finalize_scratch_sha2}
+	str x0, [x19, #3104]
+	str x1, [x19, #3112]
+	str x2, [x19, #3120]
+	ldr x9, [x19, #1728]
+	str x9, [x19, #640]
+	ldr x9, [x19, #1736]
+	str x9, [x19, #648]
+	movz x9, #0, lsl #0
+	str x9, [x19, #656]
+	str x9, [x19, #664]
+	str x9, [x19, #672]
+	str x9, [x19, #680]
+	str x9, [x19, #688]
+	str x9, [x19, #696]
+	movz x9, #58983, lsl #0
+	movk x9, #27145, lsl #16
+	movk x9, #44677, lsl #32
+	movk x9, #47975, lsl #48
+	str x9, [x19, #3072]
+	movz x9, #62322, lsl #0
+	movk x9, #15470, lsl #16
+	movk x9, #62778, lsl #32
+	movk x9, #42319, lsl #48
+	str x9, [x19, #3080]
+	movz x9, #21119, lsl #0
+	movk x9, #20750, lsl #16
+	movk x9, #26764, lsl #32
+	movk x9, #39685, lsl #48
+	str x9, [x19, #3088]
+	movz x9, #55723, lsl #0
+	movk x9, #8067, lsl #16
+	movk x9, #52505, lsl #32
+	movk x9, #23520, lsl #48
+	str x9, [x19, #3096]
+	add x0, x19, #3072
+	add x1, x19, #640
+	movz x2, #1, lsl #0
+	add x3, x19, #768
+	bl {vg_sha256_compress_sha2}
+	ldr x0, [x19, #3104]
+	ldr x1, [x19, #3112]
+	ldr x2, [x19, #3120]
 	ldr q16, [x19, #1728]
 	str q16, [x19, #3136]
 	ldr q16, [x19, #1728]
@@ -739,6 +823,48 @@ vg_slhdsa_sha2_128s_verify_sha2:
 	movz x3, #32840, lsl #0
 	add x3, x19, x3
 	bl {vg_sha256_finalize_scratch_sha2}
+	str x0, [x19, #3104]
+	str x1, [x19, #3112]
+	str x2, [x19, #3120]
+	ldr x9, [x19, #1728]
+	str x9, [x19, #640]
+	ldr x9, [x19, #1736]
+	str x9, [x19, #648]
+	movz x9, #0, lsl #0
+	str x9, [x19, #656]
+	str x9, [x19, #664]
+	str x9, [x19, #672]
+	str x9, [x19, #680]
+	str x9, [x19, #688]
+	str x9, [x19, #696]
+	movz x9, #58983, lsl #0
+	movk x9, #27145, lsl #16
+	movk x9, #44677, lsl #32
+	movk x9, #47975, lsl #48
+	str x9, [x19, #3072]
+	movz x9, #62322, lsl #0
+	movk x9, #15470, lsl #16
+	movk x9, #62778, lsl #32
+	movk x9, #42319, lsl #48
+	str x9, [x19, #3080]
+	movz x9, #21119, lsl #0
+	movk x9, #20750, lsl #16
+	movk x9, #26764, lsl #32
+	movk x9, #39685, lsl #48
+	str x9, [x19, #3088]
+	movz x9, #55723, lsl #0
+	movk x9, #8067, lsl #16
+	movk x9, #52505, lsl #32
+	movk x9, #23520, lsl #48
+	str x9, [x19, #3096]
+	add x0, x19, #3072
+	add x1, x19, #640
+	movz x2, #1, lsl #0
+	add x3, x19, #768
+	bl {vg_sha256_compress_sha2}
+	ldr x0, [x19, #3104]
+	ldr x1, [x19, #3112]
+	ldr x2, [x19, #3120]
 	ldr q16, [x19, #1728]
 	str q16, [x19, #3136]
 	ldr q16, [x19, #1728]
@@ -997,6 +1123,48 @@ vg_slhdsa_sha2_128s_keygen:
 	movk x1, #65535, lsl #16
 	movz x2, #30144, lsl #0
 	add x2, x19, x2
+	str x0, [x19, #3104]
+	str x1, [x19, #3112]
+	str x2, [x19, #3120]
+	ldr x9, [x19, #1728]
+	str x9, [x19, #640]
+	ldr x9, [x19, #1736]
+	str x9, [x19, #648]
+	movz x9, #0, lsl #0
+	str x9, [x19, #656]
+	str x9, [x19, #664]
+	str x9, [x19, #672]
+	str x9, [x19, #680]
+	str x9, [x19, #688]
+	str x9, [x19, #696]
+	movz x9, #58983, lsl #0
+	movk x9, #27145, lsl #16
+	movk x9, #44677, lsl #32
+	movk x9, #47975, lsl #48
+	str x9, [x19, #3072]
+	movz x9, #62322, lsl #0
+	movk x9, #15470, lsl #16
+	movk x9, #62778, lsl #32
+	movk x9, #42319, lsl #48
+	str x9, [x19, #3080]
+	movz x9, #21119, lsl #0
+	movk x9, #20750, lsl #16
+	movk x9, #26764, lsl #32
+	movk x9, #39685, lsl #48
+	str x9, [x19, #3088]
+	movz x9, #55723, lsl #0
+	movk x9, #8067, lsl #16
+	movk x9, #52505, lsl #32
+	movk x9, #23520, lsl #48
+	str x9, [x19, #3096]
+	add x0, x19, #3072
+	add x1, x19, #640
+	movz x2, #1, lsl #0
+	add x3, x19, #768
+	bl {vg_sha256_compress}
+	ldr x0, [x19, #3104]
+	ldr x1, [x19, #3112]
+	ldr x2, [x19, #3120]
 	bl {vg_slhdsa_sha2_xmss_128s}
 	ldr q16, [x19, #1984]
 	str q16, [x19, #1760]
@@ -1308,6 +1476,48 @@ vg_slhdsa_sha2_128s_sign:
 	movz x3, #32840, lsl #0
 	add x3, x19, x3
 	bl {vg_sha256_finalize_scratch}
+	str x0, [x19, #3104]
+	str x1, [x19, #3112]
+	str x2, [x19, #3120]
+	ldr x9, [x19, #1728]
+	str x9, [x19, #640]
+	ldr x9, [x19, #1736]
+	str x9, [x19, #648]
+	movz x9, #0, lsl #0
+	str x9, [x19, #656]
+	str x9, [x19, #664]
+	str x9, [x19, #672]
+	str x9, [x19, #680]
+	str x9, [x19, #688]
+	str x9, [x19, #696]
+	movz x9, #58983, lsl #0
+	movk x9, #27145, lsl #16
+	movk x9, #44677, lsl #32
+	movk x9, #47975, lsl #48
+	str x9, [x19, #3072]
+	movz x9, #62322, lsl #0
+	movk x9, #15470, lsl #16
+	movk x9, #62778, lsl #32
+	movk x9, #42319, lsl #48
+	str x9, [x19, #3080]
+	movz x9, #21119, lsl #0
+	movk x9, #20750, lsl #16
+	movk x9, #26764, lsl #32
+	movk x9, #39685, lsl #48
+	str x9, [x19, #3088]
+	movz x9, #55723, lsl #0
+	movk x9, #8067, lsl #16
+	movk x9, #52505, lsl #32
+	movk x9, #23520, lsl #48
+	str x9, [x19, #3096]
+	add x0, x19, #3072
+	add x1, x19, #640
+	movz x2, #1, lsl #0
+	add x3, x19, #768
+	bl {vg_sha256_compress}
+	ldr x0, [x19, #3104]
+	ldr x1, [x19, #3112]
+	ldr x2, [x19, #3120]
 	ldr q16, [x19, #1728]
 	str q16, [x19, #3136]
 	ldr q16, [x19, #1728]
@@ -1664,6 +1874,48 @@ vg_slhdsa_sha2_128s_verify:
 	movz x3, #32840, lsl #0
 	add x3, x19, x3
 	bl {vg_sha256_finalize_scratch}
+	str x0, [x19, #3104]
+	str x1, [x19, #3112]
+	str x2, [x19, #3120]
+	ldr x9, [x19, #1728]
+	str x9, [x19, #640]
+	ldr x9, [x19, #1736]
+	str x9, [x19, #648]
+	movz x9, #0, lsl #0
+	str x9, [x19, #656]
+	str x9, [x19, #664]
+	str x9, [x19, #672]
+	str x9, [x19, #680]
+	str x9, [x19, #688]
+	str x9, [x19, #696]
+	movz x9, #58983, lsl #0
+	movk x9, #27145, lsl #16
+	movk x9, #44677, lsl #32
+	movk x9, #47975, lsl #48
+	str x9, [x19, #3072]
+	movz x9, #62322, lsl #0
+	movk x9, #15470, lsl #16
+	movk x9, #62778, lsl #32
+	movk x9, #42319, lsl #48
+	str x9, [x19, #3080]
+	movz x9, #21119, lsl #0
+	movk x9, #20750, lsl #16
+	movk x9, #26764, lsl #32
+	movk x9, #39685, lsl #48
+	str x9, [x19, #3088]
+	movz x9, #55723, lsl #0
+	movk x9, #8067, lsl #16
+	movk x9, #52505, lsl #32
+	movk x9, #23520, lsl #48
+	str x9, [x19, #3096]
+	add x0, x19, #3072
+	add x1, x19, #640
+	movz x2, #1, lsl #0
+	add x3, x19, #768
+	bl {vg_sha256_compress}
+	ldr x0, [x19, #3104]
+	ldr x1, [x19, #3112]
+	ldr x2, [x19, #3120]
 	ldr q16, [x19, #1728]
 	str q16, [x19, #3136]
 	ldr q16, [x19, #1728]

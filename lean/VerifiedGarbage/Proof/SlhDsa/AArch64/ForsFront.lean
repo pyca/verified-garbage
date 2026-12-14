@@ -264,10 +264,10 @@ theorem pk_ok {p : Params} (hz : Sz p) (T : Thash4Impl p.family p.n) (name : Str
     (hfit : S.toNat + 65536 ≤ 2 ^ 64) (hsp : t4Stack ≤ t.sp.toNat) (hstk : (below t.sp t4Stack).Disjoint ⟨S, 65536⟩)
     (K : ∀ t', t'.rd = t.rd → t'.wr = t.wr → t'.sp = t.sp → (∀ r ∈ preserved, r ≠ .x30 → t'.gpr r = t.gpr r) →
       (∀ r ∈ preservedV, (t'.v r).extractLsb' 0 64 = (t.v r).extractLsb' 0 64) →
-      bytesAt t'.mem (at' S Layout.oMsg) p.n =
+      ((famOf p).Tab (bytesAt t.mem (at' S (Layout.laneB 0)) p.n) t.mem S → bytesAt t'.mem (at' S Layout.oMsg) p.n =
         (famOf p).th (bytesAt t.mem (at' S (Layout.laneB 0)) p.n)
           (bytesAt t.mem (at' S (Layout.laneB 0)) (p.n + 16) ++ pkF (t.gpr .x20).toNat ++
-          bytesAt t.mem (at' S (Layout.laneB 0 + p.n + 32)) (p.k * p.n)) p.n →
+          bytesAt t.mem (at' S (Layout.laneB 0 + p.n + 32)) (p.k * p.n)) p.n) →
       Frame (pkW p.n S t.sp) t.mem t'.mem → Q t') :
     WP isa (Impl.SlhDsa.AArch64.Fors.pkFors ⟨p.n, p.len⟩ p.k name T.code) t Q := by
   have hn32 := hz.n32
@@ -292,7 +292,7 @@ theorem pk_ok {p : Params} (hz : Sz p) (T : Thash4Impl p.family p.n) (name : Str
     wp_addi (imm := p.n + 32) (by omega) fun t₅ e₅ => wp_mov fun t₆ e₆ => WP.block_nil ?_
   have g0 : t₆.gpr .x0 = at' S Layout.oB := by
     rw [e₆.other _ (by decide), e₅.other _ (by decide), e₄.other _ (by decide), e₃.other _ (by decide), e₂.gpr, h19₁]
-  refine Wots4.t4call_ok T name (s := t₆) (S := S) (o := Layout.oB) (st := Layout.strideB) (len := p.n + 32 + p.k * p.n)
+  refine Wots4.t4call_ok' T name (s := t₆) (S := S) (o := Layout.oB) (st := Layout.strideB) (len := p.n + 32 + p.k * p.n)
     (by rw [e₆.wr, e₅.wr, e₄.wr, e₃.wr, e₂.wr, k₁.wr]; exact hw) hfit (by decide) (by decide) g0
     (by rw [e₆.other _ (by decide), e₅.other _ (by decide), e₄.other _ (by decide), e₃.gpr, Wots4.movz_ofNat (by decide)])
     (by rw [e₆.other _ (by decide), e₅.other _ (by decide), e₄.gpr, Wots4.movz_ofNat (by dsimp only; rw [eSB] at hk; omega)])
@@ -338,14 +338,22 @@ theorem pk_ok {p : Params} (hz : Sz p) (T : Thash4Impl p.family p.n) (name : Str
   refine K t₈ (by rw [k₈.rd, r₇, e₆.rd, e₅.rd, e₄.rd, e₃.rd, e₂.rd, k₁.rd])
     (by rw [k₈.wr, w₇, e₆.wr, e₅.wr, e₄.wr, e₃.wr, e₂.wr, k₁.wr])
     (by rw [k₈.sp, sp₇, e₆.sp, e₅.sp, e₄.sp, e₃.sp, e₂.sp, k₁.sp]) (fun r hr h30 => ?_)
-    (fun r hr => by rw [k₈.vcs r hr, v₇ r hr, e₆.v, e₅.v, e₄.v, e₃.v, e₂.v, k₁.vcs r hr]) ?_ ?_
+    (fun r hr => by rw [k₈.vcs r hr, v₇ r hr, e₆.v, e₅.v, e₄.v, e₃.v, e₂.v, k₁.vcs r hr]) (fun htab => ?_) ?_
   · have hr' : r ∉ [Reg.x0, .x1, .x2, .x3, .x4, .x9, .x14] := by
       simp only [preserved, List.mem_cons, List.not_mem_nil, or_false] at hr
       rcases hr with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl <;> simp_all
     simp only [List.mem_cons, List.not_mem_nil, or_false, not_or] at hr'
     rw [k₈.gpr r (by simpa using hr'.2.2.2.2.2.2), g₇ r hr h30, e₆.other _ hr'.2.2.2.2.1, e₅.other _ hr'.2.2.2.1,
       e₄.other _ hr'.2.2.1, e₃.other _ hr'.2.1, e₂.other _ hr'.1, k₁.gpr r (by simpa using hr'.2.2.2.2.2.1)]
-  · rw [c₈, show Layout.laneB 0 + p.n + 32 = Layout.oB + 0 * Layout.strideB + p.n + 32 by rfl, o₇ 0 (by decide),
+  · have ht₆ : (famOf p).Tab (bytesAt t₆.mem (at' S Layout.oB) p.n) t₆.mem S := by
+      rw [hm₆]
+      refine tabKey_frame htab f₁ (fun r hr => ?_) (by omega)
+      simp only [List.mem_singleton] at hr; subst hr
+      exact ⟨disj_scr S (by rw [laneB_eq]; simp only [tabOff, tabLen]; omega) (by simp only [tabOff, tabLen]; omega)
+          (by rw [laneB_eq]; omega),
+        disj_scr S (by rw [laneB_eq]; simp only [Layout.oB]; omega) (by simp only [Layout.oB]; omega)
+          (by rw [laneB_eq]; omega)⟩
+    rw [c₈, show Layout.laneB 0 + p.n + 32 = Layout.oB + 0 * Layout.strideB + p.n + 32 by rfl, o₇ ht₆ 0 (by decide),
       hm₆, Nat.zero_mul, Nat.add_zero, show Layout.oB = Layout.laneB 0 from rfl, hkey, hlane]
   · rw [hm₆, e₆.sp, e₅.sp, e₄.sp, e₃.sp, e₂.sp, k₁.sp] at f₇
     refine ((f₁.mono fun r hr => ?_).trans (f₇.mono fun r hr => ?_)).trans (f₈.mono fun r hr => ?_)

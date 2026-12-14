@@ -46,13 +46,13 @@ def sat : State where
     | _ => 0
   sp := 0x40000
   mem _ := 0
-  rd := []
+  rd := [⟨0x20000 + BitVec.ofNat 64 3072, 32⟩]
   wr := [⟨0x10000, 512⟩, ⟨0x20000, 1024⟩]
 
 theorem sat_pre : Thash4Pre sha2Fam 16 sat :=
   ⟨rfl, rfl, Region.disjoint_of_sep (by decide), by decide, by decide, by decide, by decide, by decide,
     by decide, by decide, by decide, Region.disjoint_of_sep (by decide), Region.disjoint_of_sep (by decide),
-    ⟨by decide, by decide⟩⟩
+    ⟨by decide, by decide⟩, by decide⟩
 
 theorem agree {s₁ s₂ : State} (h : (thash4Contract sha2Fam 16).pub s₁ s₂) :
     VectorTaint.Agree (VectorTaint.ofRegs [.x0, .x1, .x2, .x3, .x4]) s₁ s₂ :=

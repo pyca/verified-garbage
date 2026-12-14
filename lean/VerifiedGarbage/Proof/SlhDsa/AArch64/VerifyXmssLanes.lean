@@ -234,6 +234,19 @@ theorem safe_disjS (hz : Sz p) {S sp : Addr} (hstk : (below sp t4Stack).Disjoint
       omega
     exact (hstk.sub_right (TreeBase.sub_scr S hb)).symm
 
+/-- The table is apart from every safe range and from the stack. -/
+theorem safe_tab (hz : Sz p) {S sp : Addr} (hstk : (below sp t4Stack).Disjoint ⟨S, 65536⟩) {W : List Region}
+    (hW : ∀ r ∈ W, (∃ o l, r = ⟨at' S o, l⟩ ∧ Safe p o l) ∨ r = below sp t4Stack) :
+    ∀ r ∈ W, Region.Disjoint (tabR S) r := by
+  have hn32 := hz.n32
+  intro r hr
+  rcases hW r hr with ⟨o, l, rfl, hs⟩ | rfl
+  · refine Offset.disjoint S ?_ (by simp only [tabOff, tabLen]; omega) (by have := Safe.lt hz hs; omega)
+    rcases hs with h | ⟨h₁, h₂⟩ | ⟨k, hk, ⟨h₁, h₂⟩ | ⟨h₁, h₂⟩⟩ <;>
+      simp only [workUsed, Layout.oMsg, Layout.laneA, Layout.laneB, Layout.oA, Layout.oB, Layout.strideA,
+        Layout.strideB, tabOff, tabLen] at * <;> omega
+  · exact (hstk.sub_right (TreeBase.sub_scr S (by simp only [tabOff, tabLen]; omega))).symm
+
 /-- `XK` past a block that writes the registers `R`, safe ranges and the stack only. -/
 theorem XK.stepS (hz : Sz p) {σ t t' : State} {S sig : Addr} {pk a : List Byte} {D : List Nat}
     (hx : XK p σ S sig pk a D t) {R : List Reg} (hR : ∀ r ∈ [Reg.x19, .x20, .x21, .x27, .x28], r ∉ R)
@@ -247,7 +260,8 @@ theorem XK.stepS (hz : Sz p) {σ t t' : State} {S sig : Addr} {pk a : List Byte}
   refine ⟨by rw [hk.gpr _ (hR _ (by simp)), hx.x19], by rw [hk.gpr _ (hR _ (by simp)), hx.x20],
     by rw [hk.gpr _ (hR _ (by simp)), hx.x21], fun r hr => by rw [hk.gpr _ (hR r (by simp at hr; rcases hr with rfl | rfl <;> simp)), hx.kept r hr],
     by rw [hk.sp, hx.sp], by rw [hk.rd, hx.rd], by rw [hk.wr, hx.wr], fun r hr => by rw [hk.vcs r hr, hx.vcs r hr],
-    ⟨fun k hk' => ?_, fun k hk' => ?_, fun k hk' => ?_, fun k hk' => ?_⟩,
+    ⟨fun k hk' => ?_, fun k hk' => ?_, fun k hk' => ?_, fun k hk' => ?_,
+      (famOf p).tab_frame hx.env.tab hf (safe_tab hz hx.stk hW)⟩,
     saved_keep hx.saved hf (safe_disjS hz hx.stk hW (.inl ⟨Nat.le_refl _, Nat.le_refl _⟩)), fun i hi => ?_,
     hx.frame.trans (hf.sub fun r hr => ?_), hx.sp_le, hx.stk⟩
   · rw [keepB (o' := Layout.laneA k) (l' := p.n) (.inr (.inr ⟨k, hk', .inl ⟨Nat.le_refl _, by omega⟩⟩)), hx.env.seedA k hk']

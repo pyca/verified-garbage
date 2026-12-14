@@ -1330,7 +1330,7 @@ theorem correct (hp : Thash4Pre shakeFam n σ) (hn : n ≤ 32) (hn8 : n % 8 = 0)
       s₈.gpr g = s₃.gpr g := fun g h9 h10 h19 hs hv => by
     rw [u₈.other _ h19, k₇ _ hs, g₆' _ h9 h10, g₅' _ h9 h10, k4 _ hv]
   refine ⟨⟨fun r hr => ?_, by rw [u₈.sp, p₇, p₆, p₅, p₄, h₃.sp], fun r hr => by
-      rw [u₈.vec, v₇, v₆, v₅, v₄ r hr, h₃.vk r hr]⟩, fun k hk => ?_, ?_⟩
+      rw [u₈.vec, v₇, v₆, v₅, v₄ r hr, h₃.vk r hr]⟩, fun _ k hk => ?_, ?_⟩
   · simp only [preserved, List.mem_cons, List.not_mem_nil, or_false] at hr
     rcases hr with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl
     · rw [u₈.gpr, m₇]; exact sv₆ 0 (by decide)

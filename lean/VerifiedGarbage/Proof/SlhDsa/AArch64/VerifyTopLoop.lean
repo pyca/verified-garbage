@@ -95,7 +95,7 @@ theorem lblock_ok {p : Params} (hz : Sz p) {σ t : State} (hK : VG p σ) (hc : C
   refine k u₄ ?_ ?_ (fun r hr => k₄.get r (by simpa using hr)) ?_ ?_ ?_ (by rw [hm]; exact f₁)
   · exact hc.of_frame hz.n32 hK k₄.rd k₄.wr k₄.sp (k₄.get .x19) (k₄.get .x24)
       (fun r hr => k₄.get r (by revert r; decide)) k₄.vcs (by rw [hm]; exact f₁) (adrs_free hz.n32 σ)
-  · rw [hm]; exact env_adrs hz.n32 he.seedA he.seedB f₁ a₁
+  · rw [hm]; exact env_adrs hz.n32 he.seedA he.seedB he.tab f₁ a₁
   · rw [o₄.get .x0, o₃.get .x0, e₂, BitVec.add_zero, k₁.get .x19, hc.x19]
   · rw [o₄.get .x1, e₃, BitVec.add_zero, o₂.get .x23, k₁.get .x23]
   · rw [e₄, BitVec.add_zero, o₃.get .x20, o₂.get .x20, k₁.get .x20]

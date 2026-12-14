@@ -56,7 +56,8 @@ theorem scr_stk {sp S : Addr} (h : (below sp t4Stack).Disjoint ⟨S, 65536⟩) {
 theorem env_keep (hn32 : p.n ≤ 32) {m m' : Mem} {S : Addr} {pk a : List Byte} {rs : List Region}
     (he : Env p m S pk a) (hf : Frame rs m m')
     (hd : ∀ r ∈ rs, ∀ k < 4, Region.Disjoint ⟨at' S (Layout.laneA k), p.n + 16⟩ r ∧
-      Region.Disjoint ⟨at' S (Layout.laneB k), p.n + 16⟩ r) : Env p m' S pk a := by
+      Region.Disjoint ⟨at' S (Layout.laneB k), p.n + 16⟩ r) (ht : ∀ r ∈ rs, Region.Disjoint (tabR S) r) :
+    Env p m' S pk a := by
   have hA : ∀ k < 4, ∀ o l, o + l ≤ p.n + 16 →
       bytesAt m' (at' S (Layout.laneA k + o)) l = bytesAt m (at' S (Layout.laneA k + o)) l :=
     fun k hk o l h => bytesAt_frame hf (fun r hr => (hd r hr k hk).1.sub_left (Offset.sub S (by omega) (by omega)))
@@ -65,7 +66,7 @@ theorem env_keep (hn32 : p.n ≤ 32) {m m' : Mem} {S : Addr} {pk a : List Byte} 
       bytesAt m' (at' S (Layout.laneB k + o)) l = bytesAt m (at' S (Layout.laneB k + o)) l :=
     fun k hk o l h => bytesAt_frame hf (fun r hr => (hd r hr k hk).2.sub_left (Offset.sub S (by omega) (by omega)))
       (by omega)
-  refine ⟨fun k hk => ?_, fun k hk => ?_, fun k hk => ?_, fun k hk => ?_⟩
+  refine ⟨fun k hk => ?_, fun k hk => ?_, fun k hk => ?_, fun k hk => ?_, (famOf p).tab_frame he.tab hf ht⟩
   · rw [← he.seedA k hk, ← Nat.add_zero (Layout.laneA k), hA k hk 0 p.n (by omega)]
   · rw [← he.seedB k hk, ← Nat.add_zero (Layout.laneB k), hB k hk 0 p.n (by omega)]
   · rw [← he.adrsA k hk, hA k hk p.n 16 (by omega)]
@@ -115,7 +116,10 @@ theorem leafW_env (hz : Sz p) {S AU sp : Addr} {J : Nat} {m m' : Mem} {pk a sk :
     (he : Env p m S pk a) (hs : SkAt p m S sk) (hf : Frame (leafW p.n S AU J sp) m m') :
     Env p m' S pk a ∧ SkAt p m' S sk := by
   have hn32 := hz.n32
-  refine ⟨env_keep hn32 he hf fun r hr k hk => ⟨?_, ?_⟩, sk_keep hs hf (fun r hr => ?_) (by omega)⟩
+  refine ⟨env_keep hn32 he hf (fun r hr k hk => ⟨?_, ?_⟩)
+    (fun r hr => leafW_disj hz hd hstk hJ (.inl (by simp only [tabOff, tabLen, Layout.oA]; omega))
+      (by simp only [tabOff, tabLen]; omega) (by simp only [tabOff, workUsed]; omega) r hr),
+    sk_keep hs hf (fun r hr => ?_) (by omega)⟩
   · exact leafW_disj hz hd hstk hJ (.inr ⟨k, hk, .inl rfl, rfl⟩) (by rw [laneA_eq]; omega)
       (by rw [laneA_eq]; simp only [workUsed]; omega) r hr
   · exact leafW_disj hz hd hstk hJ (.inr ⟨k, hk, .inr rfl, rfl⟩) (by rw [laneB_eq]; omega)
@@ -340,7 +344,7 @@ theorem leaf_ok (hz : Sz p) (T : Thash4Impl p.family p.n) (name : String) {S AU 
   rw [ha.keep.sp] at fa'
   have prfA : ∀ k < 4, bytesAt a'.mem (at' S (Layout.laneA k + p.n + 32)) p.n =
       prf p pk sk (fld a16 6 (t.gpr .x20).toNat 0 (V4 + U2 + J + k)) := fun k hk => by
-    rw [ha'.out k hk, envA.seedA 0 (by decide), hinA k hk, prf_th hz _ envA.pk_len (VG.Proof.SlhDsa.fld_length h16 _ _ _ _)]
+    rw [ha'.out (envA.tabAt (o := Layout.oA) (.inl rfl)) k hk, envA.seedA 0 (by decide), hinA k hk, prf_th hz _ envA.pk_len (VG.Proof.SlhDsa.fld_length h16 _ _ _ _)]
   have ga : ∀ r ∈ preserved, r ≠ .x30 → a'.gpr r = t.gpr r := fun r hr h₂ => by
     rw [ha'.cs r hr h₂, ha.keep.get r (notin_of (keep_pres0 r hr))]
   have hka : ∀ r ∈ preservedV, (a'.v r).extractLsb' 0 64 = (t.v r).extractLsb' 0 64 := fun r hr => by
@@ -406,7 +410,7 @@ theorem leaf_ok (hz : Sz p) (T : Thash4Impl p.family p.n) (name : String) {S AU 
   rw [spb] at fb'
   have FB : ∀ k < 4, bytesAt b'.mem (at' S (Layout.laneA k + p.n + 32)) p.n =
       leafv p pk a16 sk (t.gpr .x20).toNat (V4 + U2 + J + k) := fun k hk => by
-    rw [hb'.out k hk, envB.seedA 0 (by decide), inB k hk]; exact (F_th hz _ envB.pk_len (VG.Proof.SlhDsa.fld_length h16 _ _ _ _)).symm
+    rw [hb'.out (envB.tabAt (o := Layout.oA) (.inl rfl)) k hk, envB.seedA 0 (by decide), inB k hk]; exact (F_th hz _ envB.pk_len (VG.Proof.SlhDsa.fld_length h16 _ _ _ _)).symm
   have gb' : ∀ r ∈ preserved, r ≠ .x30 → b'.gpr r = t.gpr r := fun r hr h₂ => by rw [hb'.cs r hr h₂, gb r hr h₂]
   have fB' : Frame (leafW p.n S AU J t.sp) t.mem b'.mem := fB.trans (fb'.sub (t4ch_sub hn32))
   -- the nodes

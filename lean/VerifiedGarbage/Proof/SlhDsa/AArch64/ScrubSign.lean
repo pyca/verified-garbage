@@ -131,7 +131,7 @@ theorem sign_scrubbed {p : Params} (hp : Shake6 p) (T : Thash4Impl p.family p.n)
     VerifiedScrubbed AArch64.target (Impl.SlhDsa.AArch64.Fn.sign p (fnsOf p T set))
       ((signApi p module name).contract AArch64.abi 48) 32 := by
   have hv := sign_verified (.inl hp) (VG.Proof.SlhDsa.X86_64.VerifyTop.S6.parS hp) (Shake6.lp hp) (kperm T.sha3)
-    (kperm_callee T.sha3).symm hx (KeyGen.xmss_depth hp T set) hf (fors_depth hp.shake T set)
+    (kperm_callee T.sha3).symm rfl hx (KeyGen.xmss_depth hp T set) hf (fors_depth hp.shake T set)
   have hs := sign_side hp T set
   exact verifiedScrubbedClearAll hv (signOk p) ⟨by decide, by decide, by decide⟩ (by omega) hs.1 (by decide)
 

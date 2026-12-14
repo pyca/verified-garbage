@@ -164,8 +164,8 @@ abbrev tailCode (p : Params) : List Instr :=
 
 theorem keyGen_eq (p : Params) (f : Impl.SlhDsa.AArch64.Shake.Fns) :
     Impl.SlhDsa.AArch64.Shake.keyGen p f =
-      .seq (.block (proCode p)) (.seq (.call f.xmssName (Impl.SlhDsa.AArch64.Shake.xmssCode p f))
-        (.block (tailCode p))) := rfl
+      .seq (.block (proCode p)) (.seq f.prep (.seq (.call f.xmssName (Impl.SlhDsa.AArch64.Shake.xmssCode p f))
+        (.block (tailCode p)))) := rfl
 
 /-- The callee-saved registers the functions never write. -/
 abbrev untouched : List Reg := [.x26, .x27, .x28]
@@ -185,7 +185,8 @@ structure KPro (p : Params) (σ : State) (S X : Addr) (s : State) : Prop where
   wr : s.wr = σ.wr
   saved : ∀ i < 8, s.mem.readW (at' S (Layout.oTop + 8 * i)) 64 = σ.gpr (topSaved.getD i .x19)
   keys : ∀ c < 3, bytesAt s.mem (at' S (Layout.oKeys + 32 * c)) p.n = bytesAt σ.mem (X + BitVec.ofNat 64 (p.n * c)) p.n
-  env : Env p s.mem S (bytesAt σ.mem (X + BitVec.ofNat 64 (p.n * 2)) p.n) (Proof.SlhDsa.layerTree (p.d - 1) 0)
+  /-- `Env` but `thash4`'s table, which `Fns.prep` computes. -/
+  env : EnvL p s.mem S (bytesAt σ.mem (X + BitVec.ofNat 64 (p.n * 2)) p.n) (Proof.SlhDsa.layerTree (p.d - 1) 0)
   frame : Frame [⟨S, scratchLen⟩] σ.mem s.mem
 
 /-- String `z` of the `c` strings of `n` bytes at `a`. -/
@@ -306,8 +307,8 @@ theorem pro_ok {p : Params} (hz : Sz p) (hd : p.d - 1 < 2 ^ 16) {σ : State} {S 
     · exact this.1
     · exact this.2
   refine ⟨h19₉ ▸ by rw [o₁₂.get .x19, o₁₁.get .x19, o₁₀.get .x19, h19₉], ?_, ?_, ?_, ?_, ?_, fun r hr => ?_,
-    ?_, fun r hr => ?_, ?_, ?_, fun i hi => ?_, hkeys, ⟨fun k hk => ?_, fun k hk => ?_, fun k hk => ?_, fun k hk => ?_⟩,
-    ?_⟩
+    ?_, fun r hr => ?_, ?_, ?_, fun i hi => ?_, hkeys, ⟨fun k hk => ?_, fun k hk => ?_, fun k hk => ?_,
+      fun k hk => ?_⟩, ?_⟩
   · rw [o₁₂.get .x20, o₁₁.get .x20, o₁₀.get .x20, k₉.get .x20, o₈.get .x20, o₇.get .x20, i₆.keep.get .x20,
       i₅.keep.get .x20, o₄.get .x20, e₃, BitVec.add_zero, o₂.get .x1, k₁.get .x1]
   · rw [o₁₂.get .x21, o₁₁.get .x21, o₁₀.get .x21, k₉.get .x21, o₈.get .x21, o₇.get .x21, i₆.keep.get .x21,

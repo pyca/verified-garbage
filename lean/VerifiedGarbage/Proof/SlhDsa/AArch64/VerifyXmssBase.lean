@@ -147,7 +147,7 @@ theorem entry_ok (hz : Sz p) {σ : State} {S : Addr} (hS : σ.gpr .x0 = S)
   · rw [e₅.rd, hrd₄, e₃.rd, e₂.rd, e₁.rd]
   · rw [e₅.wr, hwr₄, e₃.wr, e₂.wr, e₁.wr]
   · rw [e₅.v, hv₄, e₃.v, e₂.v, e₁.v]
-  · exact env_frame hn32 hE hF fun ho₁ ho₂ => hkeep (.inr ⟨by rw [eD, hl]; simp only [Layout.oA] at ho₁; omega,
+  · exact env_frame hn32 hE hF fun ho₁ ho₂ => hkeep (.inr ⟨by rw [eD, hl]; simp only [tabOff] at ho₁; omega,
       by simp only [Layout.oN] at ho₂; omega⟩)
   · rw [hm₅]
     exact saved_keep hsv hfd fun r hr => hd₂ (by rw [eD]; omega) (by omega) r hr

@@ -109,8 +109,9 @@ theorem thB_ok (hz : Sz p) (T : Thash4Impl p.family p.n) (name : String) {t : St
     (hsp : t4Stack ≤ t.sp.toNat) (hstk : (below t.sp t4Stack).Disjoint ⟨S, 65536⟩) {Q : State → Prop}
     (K : ∀ t', t'.rd = t.rd → t'.wr = t.wr → t'.sp = t.sp → (∀ r ∈ preserved, r ≠ .x30 → t'.gpr r = t.gpr r) →
       (∀ r ∈ preservedV, (t'.v r).extractLsb' 0 64 = (t.v r).extractLsb' 0 64) →
-      (∀ k < 4, bytesAt t'.mem (at' S (Layout.laneB k + p.n + 32)) p.n =
-        (famOf p).th (bytesAt t.mem (at' S (Layout.laneB 0)) p.n) (bytesAt t.mem (at' S (Layout.laneB k)) len) p.n) →
+      ((famOf p).Tab (bytesAt t.mem (at' S Layout.oB) p.n) t.mem S → ∀ k < 4,
+        bytesAt t'.mem (at' S (Layout.laneB k + p.n + 32)) p.n =
+          (famOf p).th (bytesAt t.mem (at' S (Layout.laneB 0)) p.n) (bytesAt t.mem (at' S (Layout.laneB k)) len) p.n) →
       Frame (Wots4.t4ch p.n S Layout.oB Layout.strideB t.sp) t.mem t'.mem → Q t') :
     WP isa (Impl.SlhDsa.AArch64.thashCall ⟨p.n, p.len⟩ name T.code Layout.oB Layout.strideB len) t Q := by
   have hn32 := hz.n32
@@ -137,7 +138,7 @@ theorem thB_ok (hz : Sz p) (T : Thash4Impl p.family p.n) (name : String) {t : St
     · rw [o₅.get .x3, e₄, o₃.get .x0, o₂.get .x0, e₁, h19, addr_add]; rfl
     · rw [e₅, BitVec.add_zero, o₄.get .x19, o₃.get .x19, o₂.get .x19, o₁.get .x19, h19]
   · intro u ⟨u0, u1, u2, u3, u4, ou⟩
-    refine Wots4.t4call_ok T name (S := S) (o := Layout.oB) (st := Layout.strideB) (len := len)
+    refine Wots4.t4call_ok' T name (S := S) (o := Layout.oB) (st := Layout.strideB) (len := len)
       (by rw [ou.wr]; exact hw) hfit (by decide) (by decide) u0 u1 u2 u3 u4 (by omega)
       (by omega) (by simp only [Layout.strideB]; omega)
       (by simp only [Layout.strideB]; omega) (by rw [hl]; exact hz.fok.lenT) (by rw [ou.sp]; exact hsp)
@@ -145,8 +146,8 @@ theorem thB_ok (hz : Sz p) (T : Thash4Impl p.family p.n) (name : String) {t : St
       fun t' r' w' sp' g' v' b' f' => K t' (by rw [r', ou.rd])
       (by rw [w', ou.wr]) (by rw [sp', ou.sp]) (fun r hr h30 => by
         rw [g' r hr h30, ou.gpr r (by revert r; decide)]) (fun r hr => by rw [v' r hr, ou.vcs r hr])
-      (fun k hk => ?_) (by rw [ou.mem, ou.sp] at f'; exact f')
-    have := b' k hk
+      (fun ht k hk => ?_) (by rw [ou.mem, ou.sp] at f'; exact f')
+    have := b' (by rw [ou.mem]; exact ht) k hk
     rw [ou.mem, show Layout.oB + k * Layout.strideB = Layout.laneB k by simp only [Layout.laneB, Layout.oB, Layout.strideB]; omega,
       show Layout.oB = Layout.laneB 0 from rfl] at this
     exact this
@@ -232,7 +233,7 @@ theorem wotsPk_ok (hz : Sz p) (T : Thash4Impl p.family p.n) {f : Impl.SlhDsa.AAr
         simp only [Layout.strideA]; omega⟩⟩)⟩), ?_⟩
   rw [X₂.x19, h8n, show Layout.laneA 0 + (p.n + 32) = Layout.laneA 0 + p.n + 32 by omega,
     show Layout.laneB 0 + (p.n + 32) = Layout.laneB 0 + p.n + 32 by omega] at b₃
-  rw [b₃, b₂ 0 (by decide), X₁.env.seedB 0 (by decide)]
+  rw [b₃, b₂ (X₁.env.tabAt (o := Layout.oB) (.inr rfl)) 0 (by decide), X₁.env.seedB 0 (by decide)]
   refine congrArg (fun x => (famOf p).th pk x p.n) ?_
   rw [show p.n + 32 + p.len * p.n = p.n + (16 + (16 + p.len * p.n)) by omega]
   simp only [bytesAt_add, addr_add]
@@ -596,7 +597,7 @@ theorem pathTail_ok (hz : Sz p) (T : Thash4Impl p.family p.n) {f : Impl.SlhDsa.A
     by rw [u₁₁.other _ (by decide), u₁₀.gpr, x25₉, BitVec.ofNat_add],
     by rw [u₁₁.other _ (by decide), u₁₀.other _ (by decide), x26₉], ?_⟩,
     by rw [u₁₁.gpr, u₁₀.gpr, x25₉, BitVec.ofNat_add]⟩
-  rw [u₁₁.mem, u₁₀.mem, b₉ 0 (by decide), X₈.env.seedA 0 (by decide)]
+  rw [u₁₁.mem, u₁₀.mem, b₉ (X₈.env.tabAt (o := Layout.oA) (.inl rfl)) 0 (by decide), X₈.env.seedA 0 (by decide)]
   simp only [path]
   rw [end_, ← hz.fok.tw.H _ _ _ X₈.env.pk_len (VG.Proof.SlhDsa.adrsOf_length X₈.env.a16_len _ _ _ _), eq, ← hq2]
   refine congrArg (fun x => (famOf p).th pk x p.n) ?_

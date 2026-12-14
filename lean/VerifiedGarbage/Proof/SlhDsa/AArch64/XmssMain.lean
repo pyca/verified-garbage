@@ -273,7 +273,7 @@ theorem heights_ok (hz : Sz p) (T : Thash4Impl p.family p.n) (t4name ln : String
       exact ((hsigd.sub_left (Offset.sub_base sig (by rw [hSL]))).sub_right (Offset.sub_base S h₂)).symm
     · exact disj_scr S h₁ (by rw [eT] at h₂; omega) (by rw [var_eq]; omega)
   have hvenv : Env p v.mem S pk a := env_frame hn32 hI.env hv.frame fun h₁ h₂ =>
-    hvfr (by rw [var_eq]; simp only [Layout.oA] at h₁; omega) (by rw [eT]; simp only [Layout.oN] at h₂; omega)
+    hvfr (by rw [var_eq]; simp only [tabOff] at h₁; omega) (by rw [eT]; simp only [Layout.oN] at h₂; omega)
   have h5 : v.gpr .x5 = σ.gpr .x1 := by rw [hv.x5, hI.x20]
   obtain ⟨hpre, hc, hw⟩ := levels_pre hz (by omega) hhp9 hR hAU hv (by rw [h5]; exact hidx)
     (by rw [hv.keep.wr, hI.wr]) (by rw [hv.keep.sp, hI.sp]) hvenv
@@ -493,7 +493,7 @@ theorem xmss_wp (hz : Sz p) (T : Thash4Impl p.family p.n) (t4name wn ln : String
   · rw [o'.mem]
     exact env_frame hn32 hw.env f₁ fun h₁ h₂ r hr => by
       simp only [List.mem_singleton] at hr; subst hr
-      exact disj_scr S (by simp only [Layout.oA] at h₁; omega) (by simp only [Layout.oN] at h₂; omega) (by omega)
+      exact disj_scr S (by simp only [tabOff] at h₁; omega) (by simp only [Layout.oN] at h₂; omega) (by omega)
   · rw [o'.mem, c₁, hw.root]
   · rw [o'.mem, bytesAt_frame f₁ (fun r hr => by
       simp only [List.mem_singleton] at hr; subst hr

@@ -38,13 +38,41 @@ open VG.Impl.Scrub.AArch64 (scrubAll Clear)
 abbrev fnsOf {φ : Family} {n : Nat} (p : Params) (T : Thash4Impl φ n) (set : String) : Impl.SlhDsa.AArch64.Shake.Fns :=
   Impl.SlhDsa.AArch64.Shake.Fns.ofVariant p T.sha3 T.sfx set
 
-/-- The functions `f`, with `thash4`'s code a hole. -/
-def stubOf (f : Impl.SlhDsa.AArch64.Shake.Fns) : Impl.SlhDsa.AArch64.Shake.Fns := { f with t4 := .block [] }
+/-- The functions `f`, with `thash4`'s code a hole and nothing before the trees. -/
+def stubOf (f : Impl.SlhDsa.AArch64.Shake.Fns) : Impl.SlhDsa.AArch64.Shake.Fns :=
+  { f with t4 := .block [], prep := .block [] }
+
+/-- The functions `f` with nothing before the trees. -/
+abbrev noPrep (f : Impl.SlhDsa.AArch64.Shake.Fns) : Impl.SlhDsa.AArch64.Shake.Fns := { f with prep := .block [] }
 
 theorem keyGen_fill (p : Params) (f : Impl.SlhDsa.AArch64.Shake.Fns) :
-    Impl.SlhDsa.AArch64.Shake.keyGen p f =
+    Impl.SlhDsa.AArch64.Shake.keyGen p (noPrep f) =
       Code.fillCalls f.t4name f.t4 (Impl.SlhDsa.AArch64.Shake.keyGen p (stubOf f)) := by
   kernel_rfl
+
+theorem seq_sideAll (q : Instr → Bool) (a b c : Prog isa) :
+    sideAll q (.seq a (.seq b c)) = (sideAll q (.seq a (.seq (.block []) c)) && sideAll q b) := by
+  show (sideAll q a && (sideAll q b && sideAll q c)) = ((sideAll q a && (sideAll q (.block []) && sideAll q c)) && sideAll q b)
+  rw [show sideAll q (.block [] : Prog isa) = true from rfl]
+  cases sideAll q b <;> simp
+
+theorem seq_depth (a b c : Prog isa) :
+    (Code.seq a (.seq b c)).aarch64Depth ≤ max (Code.seq a (.seq (.block []) c)).aarch64Depth b.aarch64Depth := by
+  show max a.aarch64Depth (max b.aarch64Depth c.aarch64Depth) ≤
+    max (max a.aarch64Depth (max (Code.aarch64Depth (.block [] : Prog isa)) c.aarch64Depth)) b.aarch64Depth
+  rw [show Code.aarch64Depth (.block [] : Prog isa) = 0 from rfl]
+  omega
+
+/-- Key generation's `sideAll` is that of the code without `prep`, and `prep`'s. -/
+theorem keyGen_sideAll (q : Instr → Bool) (p : Params) (f : Impl.SlhDsa.AArch64.Shake.Fns) :
+    sideAll q (Impl.SlhDsa.AArch64.Shake.keyGen p f) =
+      (sideAll q (Impl.SlhDsa.AArch64.Shake.keyGen p (noPrep f)) && sideAll q f.prep) := by
+  exact seq_sideAll q _ _ _
+
+theorem keyGen_depth (p : Params) (f : Impl.SlhDsa.AArch64.Shake.Fns) :
+    (Impl.SlhDsa.AArch64.Shake.keyGen p f).aarch64Depth ≤
+      max (Impl.SlhDsa.AArch64.Shake.keyGen p (noPrep f)).aarch64Depth f.prep.aarch64Depth := by
+  exact seq_depth _ _ _
 
 theorem xmss_fill (p : Params) (f : Impl.SlhDsa.AArch64.Shake.Fns) :
     Impl.SlhDsa.AArch64.Shake.xmssCode p f =
@@ -101,20 +129,24 @@ theorem xmss_depth {p : Params} (hp : Shake6 p) (T : Thash4Impl p.family p.n) (s
   xmss_depthF (.inl hp) _ (t4_side hp.shake T set).2
 
 theorem keyGen_sideF {p : Params} (hp : Set7 p) (f : Impl.SlhDsa.AArch64.Shake.Fns)
-    (ht : sideAll (fun i => !i.writesDit) f.t4 = true ∧ f.t4.aarch64Depth ≤ 2) :
+    (ht : sideAll (fun i => !i.writesDit) f.t4 = true ∧ f.t4.aarch64Depth ≤ 2)
+    (hpr : sideAll (fun i => !i.writesDit) f.prep = true ∧ f.prep.aarch64Depth ≤ 2) :
     sideAll (fun i => !i.writesDit) (Impl.SlhDsa.AArch64.Shake.keyGen p f) = true ∧
       (Impl.SlhDsa.AArch64.Shake.keyGen p f).aarch64Depth ≤ 2 := by
   have h := stub_ok hp f
-  rw [keyGen_fill]
+  have hd := keyGen_depth p f
+  rw [keyGen_sideAll, keyGen_fill, hpr.1, Bool.and_true]
+  rw [keyGen_fill] at hd
   refine ⟨sideAll_fillCalls ht.1 h.1, ?_⟩
   have := Code.aarch64Depth_fillCalls_le f.t4name f.t4 (Impl.SlhDsa.AArch64.Shake.keyGen p (stubOf f))
   rw [h.2.1] at this
+  have := hpr.2
   omega
 
 theorem keyGen_side {p : Params} (hp : Shake6 p) (T : Thash4Impl p.family p.n) (set : String) :
     sideAll (fun i => !i.writesDit) (Impl.SlhDsa.AArch64.Shake.keyGen p (fnsOf p T set)) = true ∧
       (Impl.SlhDsa.AArch64.Shake.keyGen p (fnsOf p T set)).aarch64Depth ≤ 2 :=
-  keyGen_sideF (.inl hp) _ (t4_side hp.shake T set)
+  keyGen_sideF (.inl hp) _ (t4_side hp.shake T set) ⟨rfl, Nat.zero_le _⟩
 
 /-- The `n` bytes at `q` read the memory only within a region at `q` of at
 least `n` bytes. -/
@@ -147,7 +179,7 @@ theorem keyGen_scrubbed {p : Params} (hp : Shake6 p) (T : Thash4Impl p.family p.
     (hx : Verified AArch64.target (Impl.SlhDsa.AArch64.Shake.xmssCode p (fnsOf p T set)) (xmssContract p)) :
     VerifiedScrubbed AArch64.target (Impl.SlhDsa.AArch64.Fn.keyGen p (fnsOf p T set))
       ((keyGenApi p module name).contract AArch64.abi 32) 0 := by
-  have hv := keyGen_verified (.inl hp) hx (xmss_depth hp T set)
+  have hv := keyGen_verified (.inl hp) hx (xmss_depth hp T set) (TreeBase.prepOk_shake hp.shake) prepCT_shake
   have hs := keyGen_side hp T set
   exact verifiedScrubbedClearAll hv (keyGenOk p) ⟨by decide, by decide, by decide⟩ (by omega) hs.1 (by decide)
 

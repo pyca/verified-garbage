@@ -1,6 +1,7 @@
 module
 
 public import VerifiedGarbage.Proof.SlhDsa.AArch64.KeyGenPro
+public import VerifiedGarbage.Proof.SlhDsa.AArch64.TreeBase
 public import VerifiedGarbage.Spec.SlhDsa.Contract
 public import VerifiedGarbage.Proof.Framework.AArch64.Call
 public import VerifiedGarbage.Proof.Framework.Covers
@@ -85,7 +86,8 @@ abbrev callW (p : Params) (S : Addr) : List Region :=
   [⟨S, scratchLen⟩, ⟨at' S Layout.oSigTmp, p.xmssSigLen⟩]
 
 theorem call_pre {p : Params} (hz : Sz p) (hh : Hps p.hp) {σ u : State} {S X : Addr} (hK : KG p σ)
-    (hS : σ.gpr .x3 = S) (hu : KPro p σ S X u) :
+    (hS : σ.gpr .x3 = S) (hu : KPro p σ S X u)
+    (htab : (famOf p).Tab (bytesAt σ.mem (X + BitVec.ofNat 64 (p.n * 2)) p.n) u.mem S) :
     (xmssContract p).pre (u.callEntry.withRegions [] (callW p S)) ∧
       Covers ([] ++ callW p S) (u.rd ++ u.wr) ∧ Covers (callW p S) u.wr := by
   have hL := sigLen_le hz hh
@@ -112,7 +114,7 @@ theorem call_pre {p : Params} (hz : Sz p) (hh : Hps p.hp) {σ u : State} {S X : 
     show (at' S Layout.oSigTmp).toNat + p.xmssSigLen ≤ 2 ^ 64
     rw [toNat_at (by omega)]; omega
   · rw [hg _ (by decide), hu.x0, State.withRegions_mem, State.callEntry_mem]
-    exact hu.env
+    exact hu.env.env htab
   · rw [hg _ (by decide), hu.x1]; decide
 
 /-- The root of the top layer's tree, at the address the code sets. -/
@@ -153,13 +155,62 @@ theorem keys_disj {p : Params} (hz : Sz p) (S : Addr) {o l : Nat}
 
 /-! ## The function -/
 
+/-- `KPro` past `Fns.prep`, which computes `thash4`'s table. -/
+theorem kpro_prep {p : Params} (hz : Sz p) {σ u t : State} {S X : Addr} (hu : KPro p σ S X u)
+    (hrd : t.rd = u.rd) (hwr : t.wr = u.wr) (hsp : t.sp = u.sp) (hcs : ∀ r ∈ preserved, r ≠ .x30 → t.gpr r = u.gpr r)
+    (h012 : ∀ r ∈ [Reg.x0, .x1, .x2], t.gpr r = u.gpr r)
+    (hv : ∀ r ∈ preservedV, (t.v r).extractLsb' 0 64 = (u.v r).extractLsb' 0 64)
+    (htab : (famOf p).Tab (bytesAt u.mem (at' S Layout.oPkSeed) p.n) t.mem S)
+    (hf : Frame [⟨S, 1024⟩, ⟨at' S tabOff, 64⟩] u.mem t.mem) :
+    KPro p σ S X t ∧ (famOf p).Tab (bytesAt σ.mem (X + BitVec.ofNat 64 (p.n * 2)) p.n) t.mem S := by
+  have hn := hz.n32
+  have hfS : u.wr = t.wr := hwr.symm
+  have dj : ∀ {o l : Nat}, 1024 ≤ o → o + l ≤ tabOff ∨ tabOff + 64 ≤ o → o + l ≤ 65536 →
+      ∀ r ∈ [(⟨S, 1024⟩ : Region), ⟨at' S tabOff, 64⟩], Region.Disjoint ⟨at' S o, l⟩ r := fun {o l} h₁ h₂ h₃ r hr => by
+    simp only [List.mem_cons, List.not_mem_nil, or_false] at hr
+    rcases hr with rfl | rfl
+    · exact Offset.disjoint_base S h₁ (by omega)
+    · exact Offset.disjoint S (by simp only [tabOff] at h₂ ⊢; omega) (by omega) (by simp only [tabOff]; omega)
+  have hpk : bytesAt u.mem (at' S Layout.oPkSeed) p.n = bytesAt σ.mem (X + BitVec.ofNat 64 (p.n * 2)) p.n := by
+    have := hu.keys 2 (by decide); exact this
+  refine ⟨⟨by rw [hcs _ (by decide) (by decide), hu.x19], by rw [hcs _ (by decide) (by decide), hu.x20],
+    by rw [hcs _ (by decide) (by decide), hu.x21], by rw [h012 _ (by decide), hu.x0], by rw [h012 _ (by decide), hu.x1],
+    by rw [h012 _ (by decide), hu.x2], fun r hr => by rw [hcs r (by revert r; decide) (by revert r; decide), hu.keep r hr],
+    by rw [hsp, hu.sp], fun r hr => by rw [hv r hr, hu.vcs r hr], by rw [hrd, hu.rd], by rw [hwr, hu.wr],
+    fun i hi => ?_, fun c hc => ?_, ⟨fun k hk => ?_, fun k hk => ?_, fun k hk => ?_, fun k hk => ?_⟩,
+    hu.frame.trans (hf.sub fun r hr => ?_)⟩, by rw [← hpk]; exact htab⟩
+  · rw [Frame.readW hf (r := ⟨at' S (Layout.oTop + 8 * i), 8⟩) (Region.contains_self _ _)
+      (dj (by simp only [Layout.oTop]; omega) (.inl (by simp only [Layout.oTop, tabOff]; omega)) (by simp only [Layout.oTop]; omega))
+      (by decide)]
+    exact hu.saved i hi
+  · rw [bytesAt_frame hf (dj (by simp only [Layout.oKeys]; omega) (.inl (by simp only [Layout.oKeys, tabOff]; omega))
+      (by simp only [Layout.oKeys]; omega)) (by omega)]
+    exact hu.keys c hc
+  · rw [bytesAt_frame hf (dj (by rw [laneA_eq]; omega) (.inr (by rw [laneA_eq]; simp only [tabOff]; omega))
+      (by rw [laneA_eq]; omega)) (by omega)]
+    exact hu.env.seedA k hk
+  · rw [bytesAt_frame hf (dj (by rw [laneB_eq]; omega) (.inr (by rw [laneB_eq]; simp only [tabOff]; omega))
+      (by rw [laneB_eq]; omega)) (by omega)]
+    exact hu.env.seedB k hk
+  · rw [bytesAt_frame hf (dj (by rw [laneA_eq]; omega) (.inr (by rw [laneA_eq]; simp only [tabOff]; omega))
+      (by rw [laneA_eq]; omega)) (by omega)]
+    exact hu.env.adrsA k hk
+  · rw [bytesAt_frame hf (dj (by rw [laneB_eq]; omega) (.inr (by rw [laneB_eq]; simp only [tabOff]; omega))
+      (by rw [laneB_eq]; omega)) (by omega)]
+    exact hu.env.adrsB k hk
+  · simp only [List.mem_cons, List.not_mem_nil, or_false] at hr
+    rcases hr with rfl | rfl
+    · exact ⟨_, List.mem_singleton_self _, Region.sub_prefix (by simp only [scratchLen]; omega)⟩
+    · exact ⟨_, List.mem_singleton_self _, Offset.sub_base S (by simp only [scratchLen, tabOff]; omega)⟩
+
 /-- `Impl.SlhDsa.AArch64.Shake.keyGen` from `kgK`'s precondition: its
 postcondition and the calling convention, for any `xmssTree` verified
 against its contract. -/
 theorem keyGen_wp {p : Params} (hz : Sz p) (hh : Hps p.hp) (hd : p.d - 1 < 2 ^ 16)
     {f : Impl.SlhDsa.AArch64.Shake.Fns}
     (hx : Verified AArch64.target (Impl.SlhDsa.AArch64.Shake.xmssCode p f) (xmssContract p))
-    (hxn : (Impl.SlhDsa.AArch64.Shake.xmssCode p f).aarch64Depth ≤ 2) {σ : State} (hK : KG p σ) :
+    (hxn : (Impl.SlhDsa.AArch64.Shake.xmssCode p f).aarch64Depth ≤ 2) (hprep : TreeBase.PrepOk p f.prep)
+    {σ : State} (hK : KG p σ) :
     WP isa (Impl.SlhDsa.AArch64.Shake.keyGen p f) σ fun s' => abiPreserved σ s' ∧ (kgK p).post σ s' := by
   have hn32 := hz.n32
   have hsc : scratchLen = 65536 := rfl
@@ -170,15 +221,18 @@ theorem keyGen_wp {p : Params} (hz : Sz p) (hh : Hps p.hp) (hd : p.d - 1 < 2 ^ 1
   have hr : (⟨X, 3 * p.n⟩ : Region) ∈ σ.rd := by rw [hK.rd, hX]; simp
   have hdis : Region.Disjoint ⟨X, 3 * p.n⟩ ⟨S, scratchLen⟩ := by rw [← hX, ← hS]; exact hK.d_seed_scr
   rw [keyGen_eq]
-  refine WP.seq (WP.mono (pro_ok hz hd hS hX hw hr (by rw [← hX]; exact hK.f_seed) fS hdis) fun u hu => ?_)
-  obtain ⟨hpre, hc, hw'⟩ := call_pre hz hh hK hS hu
+  refine WP.seq (WP.mono (pro_ok hz hd hS hX hw hr (by rw [← hX]; exact hK.f_seed) fS hdis) fun u₀ hu₀ => ?_)
+  refine WP.seq (WP.mono (hprep u₀ S hu₀.x19 (by rw [hu₀.wr]; exact hw) fS)
+    fun u ⟨hrd, hwr, hsp, hcs, h012, hv, htab, hf⟩ => ?_)
+  obtain ⟨hu, htab'⟩ := kpro_prep hz hu₀ hrd hwr hsp hcs h012 hv htab hf
+  obtain ⟨hpre, hc, hw'⟩ := call_pre hz hh hK hS hu htab'
   refine WP.seq (Proof.Sha3.AArch64.callVD hx.1 hpre hc hw' (D := 32) (by omega) (by decide)
     (fun s' hrd hwr hsp hfr hpres hv hpost => ?_))
   have hvx0 : (u.callEntry.withRegions [] (callW p S)).gpr .x0 = S := by
     rw [State.withRegions_gpr, State.callEntry_gpr _ (by decide), hu.x0]
   dsimp only [xmssContract] at hpost
   rw [hvx0] at hpost
-  obtain ⟨-, hroot, -, hF⟩ := hpost _ _ _ hu.env rfl
+  obtain ⟨-, hroot, -, hF⟩ := hpost _ _ _ (hu.env.env htab') rfl
   simp only [State.withRegions_mem, State.callEntry_mem, State.withRegions_gpr, State.withRegions_sp,
     State.callEntry_sp, hu.sp] at hF hroot
   -- what the call keeps

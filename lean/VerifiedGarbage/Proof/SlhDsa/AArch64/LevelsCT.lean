@@ -132,8 +132,8 @@ theorem largs_ok (hE : Entry p σ S AU idx c h z₀ pkSeed a16) (hz : Sz p) {t :
       hb.x19, add0]
 
 theorem largs_pre (hE : Entry p σ S AU idx c h z₀ pkSeed a16) (hz : Sz p) {u : State} (ha : LArgs hE u) :
-    (thash4Contract (famOf p) p.n).pre (u.callEntry.withRegions [] (t4wr S 3136 128)) ∧
-      Covers ([] ++ t4wr S 3136 128) (u.rd ++ u.wr) ∧ Covers (t4wr S 3136 128) u.wr := by
+    (thash4Contract (famOf p) p.n).pre (u.callEntry.withRegions ((famOf p).rds S) (t4wr S 3136 128)) ∧
+      Covers ((famOf p).rds S ++ t4wr S 3136 128) (u.rd ++ u.wr) ∧ Covers (t4wr S 3136 128) u.wr := by
   have hn := hz.n32
   have h8 := hz.n8
   exact ⟨t4pre hE.scr_fit (by decide) (by decide) ha.x0 ha.x1 ha.x2 ha.x3 ha.x4 (by omega_using [])
@@ -156,7 +156,7 @@ theorem lcall_rel (hE₁ : Entry p σ₁ S AU idx₁ c h z₀ pk₁ a₁) (hE₂
         simp only [List.mem_singleton] at hr; subst hr; rw [(hP a b hab).1.x19, (hP a b hab).2.x19]⟩)
       fun a b hab => ⟨largs_ok hE₁ hz (hP a b hab).1, largs_ok hE₂ hz (hP a b hab).2⟩) (fun _ _ h => h)
       fun _ _ h => h.2) ?_
-  refine RelCT.call T.verified.1 T.verified.2.1 [] (t4wr S 3136 128) fun a b ⟨u₁, u₂⟩ => ?_
+  refine RelCT.call T.verified.1 T.verified.2.1 ((famOf p).rds S) (t4wr S 3136 128) fun a b ⟨u₁, u₂⟩ => ?_
   obtain ⟨p₁, c₁, w₁⟩ := largs_pre hE₁ hz u₁
   obtain ⟨p₂, c₂, w₂⟩ := largs_pre hE₂ hz u₂
   refine ⟨p₁, p₂, ⟨?_, ?_, ?_, ?_, ?_, ?_⟩, c₁, w₁, c₂, w₂⟩
@@ -381,7 +381,7 @@ def lsat (p : Params) : State where
   gpr r := match r with
     | .x0 => satS | .x1 => at' satS Layout.oN | .x2 => 2 | .x4 => satAU | _ => 0
   sp := BitVec.ofNat 64 0x200000
-  mem := fun _ => 0
+  mem := tabMem ((famOf p).sat p.n) satS
   rd := []
   wr := [⟨satS, scratchLen⟩, ⟨satAU, 1 * p.n⟩]
 
@@ -402,12 +402,15 @@ theorem lsat_pre {p : Params} (hz : Sz p) : (levelsContract p).pre (lsat p) := b
   have hh : heightsOf (lsat p) = 1 := by
     show ((2 : BitVec 64).toNat).log2 = 1
     rw [show (2 : BitVec 64).toNat = 2 ^ 1 from rfl, Nat.log2_two_pow]
-  have hv : ∀ i, varAt (lsat p).mem satS 3 i = 0 := fun i => by
+  have hv : ∀ i < 4, varAt (lsat p).mem satS 3 i = 0 := fun i hi => by
     simp only [varAt, lsat, Mem.readW]
-    rw [Mem.read_eq_of_bytes (v := 0) fun j _ => (BitVec.eq_of_toNat_eq (by simp)).symm]
+    rw [Mem.read_eq_of_bytes (v := 0) fun j hj => by
+      rw [BitVec.add_assoc, ← BitVec.ofNat_add, tabMem_off _ satS
+        (Or.inl (by simp only [Layout.oVar, Layout.oFrame, Layout.oVars, Layout.frameLen, tabOff]; omega))
+        (by simp only [Layout.oVar, Layout.oFrame, Layout.oVars, Layout.frameLen]; omega)]
+      exact (BitVec.eq_of_toNat_eq (by simp)).symm]
     rfl
-  refine ⟨?_, ⟨List.replicate p.n 0, List.replicate 16 0, fun k _ => Wots4.bytesAt_zero _ _,
-      fun k _ => Wots4.bytesAt_zero _ _, fun k _ => Wots4.bytesAt_zero _ _, fun k _ => Wots4.bytesAt_zero _ _⟩,
+  refine ⟨?_, ⟨List.replicate p.n 0, List.replicate 16 0, env_sat hn satS⟩,
     rfl, by rw [hh], ?_, ?_, ?_, by show (0 : BitVec 64).toNat < 2 ^ 32; decide, ?_, ?_, ?_, ?_⟩
   · rw [hh]
     exact ⟨rfl, rfl, by show satS.toNat + scratchLen ≤ _; rw [hS]; decide,
@@ -421,7 +424,7 @@ theorem lsat_pre {p : Params} (hz : Sz p) : (levelsContract p).pre (lsat p) := b
   · rw [hh]; rfl
   · show ((2 : BitVec 64).toNat + 8) * p.n ≤ 32 * Layout.nodeSlots; rw [Wots4.nodeSlots_eq]
     show (2 + 8) * p.n ≤ 32 * 520; omega_using [hn]
-  all_goals (show (varAt (lsat p).mem satS 3 _).toNat < 2 ^ 32; rw [hv]; decide)
+  all_goals (show (varAt (lsat p).mem satS 3 _).toNat < 2 ^ 32; rw [hv _ (by decide)]; decide)
 
 /-! ## `Verified` -/
 

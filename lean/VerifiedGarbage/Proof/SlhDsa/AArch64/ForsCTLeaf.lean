@@ -78,12 +78,12 @@ theorem tcall_ct (T : Thash4Impl p.family p.n) (name : String) (L : Layout) (hLn
       simp only [List.mem_singleton] at hr; subst hr; rw [(h₁ a ha).1, (h₂ b hb).1]⟩)
     (fun a ha => WP.mono (targs_wp L ho' hst (by omega) (by omega) (h₁ a ha).1) fun u hu => ⟨a, ha, hu⟩)
     (fun b hb => WP.mono (targs_wp L ho' hst (by omega) (by omega) (h₂ b hb).1) fun u hu => ⟨b, hb, hu⟩) ?_
-  refine RelCT.call T.verified.1 T.verified.2.1 [] (Wots4.t4wr S o st) fun u v ⟨⟨a, ha, hu⟩, ⟨b, hb, hv⟩⟩ => ?_
+  refine RelCT.call T.verified.1 T.verified.2.1 ((famOf p).rds S) (Wots4.t4wr S o st) fun u v ⟨⟨a, ha, hu⟩, ⟨b, hb, hv⟩⟩ => ?_
   have hu3 := hu.x3
   have hv3 := hv.x3
   rw [hLn] at hu3 hv3
-  obtain ⟨c₁, w₁⟩ := Wots4.t4cov (s := u) (by rw [hu.wr]; exact (h₁ a ha).2) hol
-  obtain ⟨c₂, w₂⟩ := Wots4.t4cov (s := v) (by rw [hv.wr]; exact (h₂ b hb).2) hol
+  obtain ⟨c₁, w₁⟩ := Wots4.t4cov (F := famOf p) (s := u) (by rw [hu.wr]; exact (h₁ a ha).2) hol
+  obtain ⟨c₂, w₂⟩ := Wots4.t4cov (F := famOf p) (s := v) (by rw [hv.wr]; exact (h₂ b hb).2) hol
   refine ⟨Wots4.t4pre hfit ho hol hu.x0 hu.x1 hu.x2 hu3 hu.x4 hlp hlm hll hno hlo (by rw [hu.sp]; exact (hs₁ a ha).1)
       (by rw [hu.sp]; exact (hs₁ a ha).2),
     Wots4.t4pre hfit ho hol hv.x0 hv.x1 hv.x2 hv3 hv.x4 hlp hlm hll hno hlo (by rw [hv.sp]; exact (hs₂ b hb).1)
@@ -107,7 +107,7 @@ theorem tcall_wp (T : Thash4Impl p.family p.n) (name : String) (L : Layout) (hLn
   refine WP.seq (WP.mono (targs_wp L ho' (by omega) (by omega) (by omega) h19) fun u hu => ?_)
   have hu3 := hu.x3
   rw [hLn] at hu3
-  refine Wots4.t4call_ok T name (by rw [hu.wr]; exact hw) hfit ho hol hu.x0 hu.x1 hu.x2 hu3 hu.x4 hlp hlm hll hno hlo
+  refine Wots4.t4call_ok' T name (by rw [hu.wr]; exact hw) hfit ho hol hu.x0 hu.x1 hu.x2 hu3 hu.x4 hlp hlm hll hno hlo
     (by rw [hu.sp]; exact hsp) (by rw [hu.sp]; exact hstk) fun s' _ w sp g _ _ _ => ⟨by rw [sp, hu.sp], by rw [w, hu.wr], fun r hr h30 => ?_⟩
   rw [g r hr h30, hu.other r (by revert r; decide) (by revert r; decide) (by revert r; decide) (by revert r; decide)
     (by revert r; decide)]

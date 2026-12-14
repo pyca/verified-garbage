@@ -62,6 +62,11 @@ structure Fns where
   xmssName : String
   forsName : String
   keccak : Impl.Sha3.AArch64.Callee
+  /-- What `thash4` needs of `PK.seed` besides the lanes, computed once by
+  the functions the Rust code calls before the trees (with `scratch` in
+  `x19` and `PK.seed` at `oPkSeed`): nothing for SHAKE, the hash value
+  after `PK.seed`'s block for SHA2 (`Thash4Sha2.prep`). -/
+  prep : Prog isa
 
 variable (p : Params) (f : Fns)
 
@@ -86,12 +91,14 @@ def Fns.ofVariant (sha3 : Bool) (sfx : String) (set : String) : Fns where
   xmssName := s!"vg_slhdsa_shake_xmss_{set}{sfx}"
   forsName := s!"vg_slhdsa_shake_fors_{set}{sfx}"
   keccak := keccakOf sha3
+  prep := .block []
 
 /-- The functions of the SHA2 parameter set `p`, named `set`, over the
 `thash4` `t4` whose names end with `sfx`: `vg_slhdsa_sha2_thash4_n16{sfx}`,
 … as `Fns.ofVariant` names them for SHAKE. Their code hashes nothing with
-Keccak, so `keccak` is the general registers' (which nothing calls). -/
-def Fns.ofSha2 (t4 : Prog isa) (sfx : String) (set : String) : Fns where
+Keccak, so `keccak` is the general registers' (which nothing calls); `prep`
+computes `thash4`'s table. -/
+def Fns.ofSha2 (t4 prep : Prog isa) (sfx : String) (set : String) : Fns where
   t4name := s!"vg_slhdsa_sha2_thash4_n{p.n}{sfx}"
   t4 := t4
   wotsName := s!"vg_slhdsa_sha2_wots4_n{p.n}{sfx}"
@@ -99,6 +106,7 @@ def Fns.ofSha2 (t4 : Prog isa) (sfx : String) (set : String) : Fns where
   xmssName := s!"vg_slhdsa_sha2_xmss_{set}{sfx}"
   forsName := s!"vg_slhdsa_sha2_fors_{set}{sfx}"
   keccak := keccakOf false
+  prep := prep
 
 /-- The layout for `p`. -/
 def layout : Layout := ⟨p.n, p.len⟩
@@ -144,9 +152,9 @@ def keyGen : Prog isa :=
       (List.range 3).flatMap (fun c => copyWords .x19 (Layout.oKeys + 32 * c) .x0 (p.n * c) (p.n / 8)) ++
       seedLanes p ++ [.movz .x .x10 (BitVec.ofNat 16 (p.d - 1)) 0, .movz .x .x11 0 0] ++ treeLanes p .x10 .x11 ++
       [mov .x0 .x19] ++ movV .x1 0xffffffff ++ lea .x2 .x19 Layout.oSigTmp))
-    (.seq (.call f.xmssName (xmssCode p f))
+    (.seq f.prep (.seq (.call f.xmssName (xmssCode p f))
       (.block (copyWords .x19 Layout.oPkRoot .x19 Layout.oMsg (p.n / 8) ++ writeKeys p ++
-        restoreRegsAt Layout.oTop topSaved)))
+        restoreRegsAt Layout.oTop topSaved))))
 
 /-! ## Signing -/
 
@@ -233,12 +241,13 @@ def signBodyWith (hR hD : Prog isa) : Prog isa :=
       (List.range 4).flatMap (fun c => copyWords .x19 (Layout.oKeys + 32 * c) .x0 (p.n * c) (p.n / 8))))
     (.seq hR
       (.seq hD
+        (.seq f.prep
         (.seq (.block (seedLanes p ++ parseIdx p ++ [.movz .x .x10 0 0] ++ treeLanes p .x10 .x22 ++
             [mov .x0 .x19, .addImm .x .x1 .x25 p.n, mov .x2 .x23]))
           (.seq (.call f.forsName (forsCode p f))
             (.seq (.block ([.movz .x .x21 0 0] ++ lea .x20 .x25 (p.n + p.forsSigLen)))
               (.seq (.loop (layerBody p f) (.nonzero .x .x9))
-                (.block (restoreRegsAt Layout.oTop topSaved ++ [.movz .x .x0 1 0]))))))))
+                (.block (restoreRegsAt Layout.oTop topSaved ++ [.movz .x .x0 1 0])))))))))
 
 /-- The body, with SHAKE's hashes. -/
 def signBody : Prog isa :=

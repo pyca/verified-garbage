@@ -3,11 +3,13 @@ module
 public import VerifiedGarbage.Proof.SlhDsa.AArch64.Sha2Hash
 public import VerifiedGarbage.Proof.SlhDsa.AArch64.TopHash
 public import VerifiedGarbage.Proof.SlhDsa.AArch64.KeyGenCT
+public import VerifiedGarbage.Proof.SlhDsa.AArch64.Sha2Mid
 import VerifiedGarbage.Proof.Framework.Omega
 import VerifiedGarbage.Proof.Framework.Offset
 public meta import VerifiedGarbage.Proof.SlhDsa.AArch64.Sha2Hash
 public meta import VerifiedGarbage.Proof.SlhDsa.AArch64.TopHash
 public meta import VerifiedGarbage.Proof.SlhDsa.AArch64.KeyGenCT
+public meta import VerifiedGarbage.Proof.SlhDsa.AArch64.Sha2Mid
 meta import VerifiedGarbage.Proof.Framework.Omega
 meta import VerifiedGarbage.Proof.Framework.Offset
 
@@ -466,5 +468,111 @@ theorem hashD_ct {f : Impl.SlhDsa.AArch64.Sha2.Fns} (hf : f.hs = H) (hF : H.F = 
 end
 
 end HEnv
+
+/-! ## `thash4`'s table -/
+
+section
+open VG.Impl.SlhDsa.AArch64.Thash4Sha2 (prep midPrep midBlock oArgs oTab oKey oScr)
+open VG.Proof.SlhDsa.AArch64.Sha2Mid (MB midBlock_ok midPrep_ok ce_gpr)
+open VG.Proof.Sha3.AArch64 (wp_str)
+
+/-- What the code around the calls keeps, in one run. -/
+abbrev PK (S : Addr) (sp : BitVec 64) (t : State) : Prop :=
+  t.gpr .x19 = S ∧ t.sp = sp ∧ (⟨S, 65536⟩ : Region) ∈ t.wr
+
+theorem saveArgs_ok {S : Addr} {sp : BitVec 64} {t : State} (h : PK S sp t) :
+    WP isa (.block [.str .x .x0 .x19 oArgs, .str .x .x1 .x19 (oArgs + 8), .str .x .x2 .x19 (oArgs + 16)]) t
+      (PK S sp) := by
+  obtain ⟨h19, hsp, hw⟩ := h
+  have oA : oArgs = 3104 := rfl
+  have hin : ∀ (u : State) (d : Nat), u.wr = t.wr → oArgs ≤ d → d + 8 ≤ oArgs + 24 →
+      InRegions u.wr (S + BitVec.ofNat 64 d) 8 :=
+    fun u d hu h₁ h₂ => ⟨⟨S, 65536⟩, by rw [hu]; exact hw, Offset.contains_base _ (by omega) (by omega)⟩
+  refine wp_str (a := S + BitVec.ofNat 64 oArgs) ⟨by omega, by omega⟩ (by rw [h19]) (hin t _ rfl (by omega) (by omega))
+    fun t₁ u₁ => ?_
+  refine wp_str (a := S + BitVec.ofNat 64 (oArgs + 8)) ⟨by omega, by omega⟩ (by rw [u₁.gpr, h19])
+    (hin t₁ _ u₁.wr (by omega) (by omega)) fun t₂ u₂ => ?_
+  refine wp_str (a := S + BitVec.ofNat 64 (oArgs + 16)) ⟨by omega, by omega⟩ (by rw [u₂.gpr, u₁.gpr, h19])
+    (hin t₂ _ (by rw [u₂.wr, u₁.wr]) (by omega) (by omega)) fun t₃ u₃ => WP.block_nil ?_
+  exact ⟨by rw [u₃.gpr, u₂.gpr, u₁.gpr, h19], by rw [u₃.sp, u₂.sp, u₁.sp, hsp], by rw [u₃.wr, u₂.wr, u₁.wr]; exact hw⟩
+
+/-- The call's precondition and regions, after `midBlock`. -/
+theorem mid_call_pre {s t : State} {S : Addr} {key : Nat} (h : MB s S key t) (hw : (⟨S, 65536⟩ : Region) ∈ t.wr) :
+    Proof.Sha256.compressAArch64.pre (t.callEntry.withRegions [⟨S + BitVec.ofNat 64 oKey, 64 * 1⟩]
+        [⟨S + BitVec.ofNat 64 oTab, 32⟩, ⟨S + BitVec.ofNat 64 oScr, 112⟩]) ∧
+      Covers ([⟨S + BitVec.ofNat 64 oKey, 64 * 1⟩] ++ [⟨S + BitVec.ofNat 64 oTab, 32⟩, ⟨S + BitVec.ofNat 64 oScr, 112⟩])
+        (t.rd ++ t.wr) ∧
+      Covers [⟨S + BitVec.ofNat 64 oTab, 32⟩, ⟨S + BitVec.ofNat 64 oScr, 112⟩] t.wr := by
+  obtain ⟨_, h0, h1, h2, h3, _, _⟩ := h
+  have oK : oKey = 640 := rfl
+  have oT : oTab = 3072 := rfl
+  have oS : oScr = 768 := rfl
+  have hl : (1 : BitVec 64).toNat = 1 := rfl
+  have hcov : ∀ r ∈ ([⟨S + BitVec.ofNat 64 oKey, 64 * 1⟩] : List Region) ++
+      [⟨S + BitVec.ofNat 64 oTab, 32⟩, ⟨S + BitVec.ofNat 64 oScr, 112⟩],
+      ∃ r' ∈ t.wr, ∃ off, r.base = r'.base + BitVec.ofNat 64 off ∧ off + r.len ≤ r'.len := by
+    intro r hr
+    simp only [List.cons_append, List.nil_append, List.mem_cons, List.not_mem_nil, or_false] at hr
+    rcases hr with rfl | rfl | rfl
+    · exact ⟨⟨S, 65536⟩, hw, oKey, rfl, by show oKey + 64 * 1 ≤ 65536; omega⟩
+    · exact ⟨⟨S, 65536⟩, hw, oTab, rfl, by show oTab + 32 ≤ 65536; omega⟩
+    · exact ⟨⟨S, 65536⟩, hw, oScr, rfl, by show oScr + 112 ≤ 65536; omega⟩
+  refine ⟨?_, Covers.of_sub fun r hr => by
+      obtain ⟨r', hr', off, e, h⟩ := hcov r hr; exact ⟨r', List.mem_append_right _ hr', off, e, h⟩,
+    Covers.of_sub fun r hr => hcov r (List.mem_append_right _ hr)⟩
+  refine ⟨?_, ?_, ?_, ?_, ?_⟩
+  · rw [State.withRegions_rd, ce_gpr _ _ (show Reg.x1 ∉ linkRegs by decide), ce_gpr _ _ (show Reg.x2 ∉ linkRegs by decide),
+      h1, h2, hl]
+  · rw [State.withRegions_wr, ce_gpr _ _ (show Reg.x0 ∉ linkRegs by decide), ce_gpr _ _ (show Reg.x3 ∉ linkRegs by decide),
+      h0, h3]
+  · rw [ce_gpr _ _ (show Reg.x0 ∉ linkRegs by decide), ce_gpr _ _ (show Reg.x3 ∉ linkRegs by decide), h0, h3]
+    exact Offset.disjoint _ (by omega) (by omega) (by omega)
+  · rw [ce_gpr _ _ (show Reg.x1 ∉ linkRegs by decide), ce_gpr _ _ (show Reg.x2 ∉ linkRegs by decide),
+      ce_gpr _ _ (show Reg.x0 ∉ linkRegs by decide), h0, h1, h2, hl]
+    exact Offset.disjoint _ (by omega) (by omega) (by omega)
+  · rw [ce_gpr _ _ (show Reg.x1 ∉ linkRegs by decide), ce_gpr _ _ (show Reg.x2 ∉ linkRegs by decide),
+      ce_gpr _ _ (show Reg.x3 ∉ linkRegs by decide), h1, h2, h3, hl]
+    exact Offset.disjoint _ (by omega) (by omega) (by omega)
+
+/-- `prep` in two runs: its timing depends only on `scratch`. -/
+theorem prep_ct (C : Proof.Sha256.AArch64.Compress) :
+    TreeBase.PrepCT (prep Layout.oPkSeed C.name C.code) := by
+  intro A₁ A₂ S sp hfit h₁ h₂
+  have oP : Layout.oPkSeed = 1728 := rfl
+  have tO : VG.Proof.SlhDsa.AArch64.tabOff = 3072 := rfl
+  have hA : ∀ a, A₁ a → PK S sp a := fun a ha => h₁ a ha
+  have hB : ∀ b, A₂ b → PK S sp b := fun b hb => h₂ b hb
+  have ag : ∀ {X Y : State → Prop}, (∀ a, X a → PK S sp a) → (∀ b, Y b → PK S sp b) →
+      ∀ x y, (X x ∧ Y y) → x.sp = y.sp ∧ ∀ r ∈ [Reg.x19], x.gpr r = y.gpr r := fun hX hY x y ⟨hx, hy⟩ =>
+    ⟨by rw [(hX x hx).2.1, (hY y hy).2.1], fun r hr => by
+      simp only [List.mem_singleton] at hr; subst hr; rw [(hX x hx).1, (hY y hy).1]⟩
+  unfold prep
+  refine relSeq (B₁ := PK S sp) (B₂ := PK S sp) (taintR [.x19] (ag hA hB) (by taint_decide))
+    (fun a ha => saveArgs_ok (hA a ha)) (fun b hb => saveArgs_ok (hB b hb)) ?_
+  have mid : ∀ t, PK S sp t → WP isa (midPrep Layout.oPkSeed C.name C.code) t (PK S sp) := fun t ⟨h19, hsp, hw⟩ =>
+    WP.mono (midPrep_ok hw hfit C h19 (by omega) (by omega) (by omega))
+      fun u ⟨_, w, sp', g, _⟩ => ⟨by rw [g _ (by decide) (by decide), h19], by rw [sp', hsp], by rw [w]; exact hw⟩
+  refine relSeq (B₁ := PK S sp) (B₂ := PK S sp) ?_ mid mid
+    (taintR [.x19] (ag (fun _ h => h) (fun _ h => h)) (by taint_decide))
+  unfold midPrep
+  refine relSeq (B₁ := fun u => ∃ t, PK S sp t ∧ MB t S Layout.oPkSeed u)
+    (B₂ := fun u => ∃ t, PK S sp t ∧ MB t S Layout.oPkSeed u) (taintR [.x19] (ag (fun _ h => h) (fun _ h => h))
+      (by taint_decide))
+    (fun t ht => WP.mono (midBlock_ok ht.2.2 hfit ht.1 (by omega) (by omega) (by omega)) fun u hu => ⟨t, ht, hu⟩)
+    (fun t ht => WP.mono (midBlock_ok ht.2.2 hfit ht.1 (by omega) (by omega) (by omega)) fun u hu => ⟨t, ht, hu⟩) ?_
+  refine RelCT.call C.verified.1 C.verified.2.1 [⟨S + BitVec.ofNat 64 oKey, 64 * 1⟩]
+    [⟨S + BitVec.ofNat 64 oTab, 32⟩, ⟨S + BitVec.ofNat 64 oScr, 112⟩] fun u v ⟨⟨t₁, ht₁, hu⟩, ⟨t₂, ht₂, hv⟩⟩ => ?_
+  have hwu : (⟨S, 65536⟩ : Region) ∈ u.wr := by rw [hu.1.wr]; exact ht₁.2.2
+  have hwv : (⟨S, 65536⟩ : Region) ∈ v.wr := by rw [hv.1.wr]; exact ht₂.2.2
+  obtain ⟨p₁, c₁, w₁⟩ := mid_call_pre hu hwu
+  obtain ⟨p₂, c₂, w₂⟩ := mid_call_pre hv hwv
+  refine ⟨p₁, p₂, ⟨?_, ?_, ?_, ?_, ?_⟩, c₁, w₁, c₂, w₂⟩
+  · rw [ce_gpr _ _ (by decide), ce_gpr _ _ (by decide), hu.2.1, hv.2.1]
+  · rw [ce_gpr _ _ (by decide), ce_gpr _ _ (by decide), hu.2.2.1, hv.2.2.1]
+  · rw [ce_gpr _ _ (by decide), ce_gpr _ _ (by decide), hu.2.2.2.1, hv.2.2.2.1]
+  · rw [ce_gpr _ _ (by decide), ce_gpr _ _ (by decide), hu.2.2.2.2.1, hv.2.2.2.2.1]
+  · simp only [State.withRegions_sp, State.callEntry_sp]; rw [hu.1.sp, hv.1.sp, ht₁.2.1, ht₂.2.1]
+
+end
 
 end VG.Proof.SlhDsa.AArch64.Sha2Hash

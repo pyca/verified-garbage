@@ -65,11 +65,11 @@ theorem Shake6.hh {p : Params} (hp : Shake6 p) : p.hp = 3 ∨ p.hp = 4 ∨ p.hp 
 implementation `T` of `thash4`, meets `verifyContract` in constant time. -/
 theorem verify_verified {p : Params} (hS : Shake6 p) {f : Impl.SlhDsa.AArch64.Shake.Fns}
     (v : Proof.Sha3.AArch64.Permutation) (hv : f.keccak = v.callee) (T : Thash4Impl p.family p.n) (ht : f.t4 = T.code)
-    (g : Impl.SlhDsa.AArch64.Verify.VFns) :
+    (g : Impl.SlhDsa.AArch64.Verify.VFns) (hpr : f.prep = .block []) :
     Verified AArch64.target (Impl.SlhDsa.AArch64.Verify.verify p f g) (Spec.SlhDsa.verifyContract p AArch64.abi 48) :=
   have hp := (X86_64.VerifyTop.S6.parS hS).toVPar
-  Verified.of_correct (verify_correct hp (Shake6.shake hS) (Shake6.hh hS) v hv T ht g)
-    (verify_ct (.inl hS) hp (Shake6.shake hS) (Shake6.hh hS) v hv T ht g)
+  Verified.of_correct (verify_correct hp (Shake6.shake hS) (Shake6.hh hS) v hv T ht g hpr)
+    (verify_ct (.inl hS) hp (Shake6.shake hS) (Shake6.hh hS) v hv hpr T ht g)
     (vg_implies (Sz.of_vpar hp))
 
 /-! ## The cleanup -/
@@ -116,7 +116,7 @@ residue. -/
 theorem verify_scrubbed {p : Params} (hp : Shake6 p) (T : Thash4Impl p.family p.n) (module name set : String) :
     VerifiedScrubbed AArch64.target (Impl.SlhDsa.AArch64.Fn.verify p (fnsOf p T set) (vfnsOf T set))
       ((verifyApi p module name).contract AArch64.abi 48) 32 := by
-  have hv := verify_verified hp (f := fnsOf p T set) (kperm T.sha3) (kperm_callee T.sha3).symm T (T.code_eq hp.shake).symm (vfnsOf T set)
+  have hv := verify_verified hp (f := fnsOf p T set) (kperm T.sha3) (kperm_callee T.sha3).symm T (T.code_eq hp.shake).symm (vfnsOf T set) rfl
   have hs := verify_side hp T set
   exact verifiedScrubbedClearAll hv (verifyOk p) ⟨by decide, by decide, by decide⟩ (by omega) hs.1 (by decide)
 

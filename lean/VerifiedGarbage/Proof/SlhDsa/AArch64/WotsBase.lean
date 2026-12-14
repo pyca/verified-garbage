@@ -79,10 +79,14 @@ theorem sub_scr {S : Addr} {o len : Nat} (h : o + len ≤ 65536) : Region.Sub �
   Offset.sub_base S h
 
 /-- The regions of the call are in the caller's writable regions. -/
-theorem t4cov {s : State} {S : Addr} {o st : Nat} (hscr : (⟨S, 65536⟩ : Region) ∈ s.wr) (hol : o + 4 * st ≤ 65536) :
-    Covers ([] ++ t4wr S o st) (s.rd ++ s.wr) ∧ Covers (t4wr S o st) s.wr := by
+theorem t4cov {F : Thash4Fam} {s : State} {S : Addr} {o st : Nat} (hscr : (⟨S, 65536⟩ : Region) ∈ s.wr)
+    (hol : o + 4 * st ≤ 65536) :
+    Covers (F.rds S ++ t4wr S o st) (s.rd ++ s.wr) ∧ Covers (t4wr S o st) s.wr := by
   refine ⟨Covers.of_sub fun r hr => ?_, Covers.of_sub fun r hr => ?_⟩
-  · simp only [t4wr, List.nil_append, List.mem_cons, List.not_mem_nil, or_false] at hr
+  · rcases List.mem_append.mp hr with hr | hr
+    · rw [F.rds_tab S r hr]
+      exact ⟨_, List.mem_append_right _ hscr, tabOff, rfl, by simp only [tabOff, tabLen]; omega_using []⟩
+    simp only [t4wr, List.mem_cons, List.not_mem_nil, or_false] at hr
     rcases hr with rfl | rfl
     · exact ⟨_, List.mem_append_right _ hscr, o, rfl, by omega_using [hol]⟩
     · exact ⟨_, List.mem_append_right _ hscr, 0, by simp, by simp [workLen]⟩
@@ -98,16 +102,17 @@ theorem t4pre {F : Thash4Fam} {n : Nat} {s : State} {S : Addr} {o st len : Nat} 
     (h3 : s.gpr .x3 = at' S (o + n + 32)) (h4 : s.gpr .x4 = S)
     (hlp : 0 < len) (hlm : len % 8 = 0) (hll : len ≤ st) (hno : n + 32 + n ≤ st) (hlo : F.LenOk n len)
     (hsp : t4Stack ≤ s.sp.toNat) (hstk : (below s.sp t4Stack).Disjoint ⟨S, 65536⟩) :
-    (thash4Contract F n).pre (s.callEntry.withRegions [] (t4wr S o st)) := by
+    (thash4Contract F n).pre (s.callEntry.withRegions (F.rds S) (t4wr S o st)) := by
   have hst' : (BitVec.ofNat 64 st).toNat = st := by rw [BitVec.toNat_ofNat]; omega_using [hol]
   have hlen' : (BitVec.ofNat 64 len).toNat = len := by rw [BitVec.toNat_ofNat]; omega_using [hol, hll]
-  have g0 := ce_gpr (s := s) [] (t4wr S o st) (r := .x0) (by decide)
-  have g1 := ce_gpr (s := s) [] (t4wr S o st) (r := .x1) (by decide)
-  have g2 := ce_gpr (s := s) [] (t4wr S o st) (r := .x2) (by decide)
-  have g3 := ce_gpr (s := s) [] (t4wr S o st) (r := .x3) (by decide)
-  have g4 := ce_gpr (s := s) [] (t4wr S o st) (r := .x4) (by decide)
-  refine ⟨rfl, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩
+  have g0 := ce_gpr (s := s) (F.rds S) (t4wr S o st) (r := .x0) (by decide)
+  have g1 := ce_gpr (s := s) (F.rds S) (t4wr S o st) (r := .x1) (by decide)
+  have g2 := ce_gpr (s := s) (F.rds S) (t4wr S o st) (r := .x2) (by decide)
+  have g3 := ce_gpr (s := s) (F.rds S) (t4wr S o st) (r := .x3) (by decide)
+  have g4 := ce_gpr (s := s) (F.rds S) (t4wr S o st) (r := .x4) (by decide)
+  refine ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩
   all_goals simp only [g0, g1, g2, g3, g4, h0, h1, h2, h3, h4, hst', hlen', State.withRegions_sp, State.callEntry_sp]
+  · rfl
   · rfl
   · exact Offset.disjoint_base S (by simp only [workLen]; omega_using [ho]) (by omega_using [hol])
   · rw [toNat_at hfit (by omega_using [hol, ho, hlp, hll])]; omega_using [hol, hfit]
@@ -121,9 +126,10 @@ theorem t4pre {F : Thash4Fam} {n : Nat} {s : State} {S : Addr} {o st len : Nat} 
   · exact hstk.sub_right (sub_scr (by omega_using [hol]))
   · exact hstk.sub_right (Region.sub_prefix (by decide))
   · exact hlo
+  · simp only [tabOff, tabLen]; omega_using [hfit]
 
-/-- A call of `thash4` on the lanes at `S + o`. -/
-theorem t4call_ok {φ : Family} {n : Nat} (T : Thash4Impl φ n) (name : String) {s : State} {S : Addr} {o st len : Nat}
+/-- A call of `thash4` on the lanes at `S + o`: its outputs if the table holds. -/
+theorem t4call_ok' {φ : Family} {n : Nat} (T : Thash4Impl φ n) (name : String) {s : State} {S : Addr} {o st len : Nat}
     (hscr : (⟨S, 65536⟩ : Region) ∈ s.wr) (hfit : S.toNat + 65536 ≤ 2 ^ 64)
     (ho : 1024 ≤ o) (hol : o + 4 * st ≤ 65536)
     (h0 : s.gpr .x0 = at' S o) (h1 : s.gpr .x1 = BitVec.ofNat 64 st) (h2 : s.gpr .x2 = BitVec.ofNat 64 len)
@@ -133,19 +139,21 @@ theorem t4call_ok {φ : Family} {n : Nat} (T : Thash4Impl φ n) (name : String) 
     (hsp : t4Stack ≤ s.sp.toNat) (hstk : (below s.sp t4Stack).Disjoint ⟨S, 65536⟩) {Q : State → Prop}
     (k : ∀ s', s'.rd = s.rd → s'.wr = s.wr → s'.sp = s.sp → (∀ r ∈ preserved, r ≠ .x30 → s'.gpr r = s.gpr r) →
       (∀ r ∈ preservedV, (s'.v r).extractLsb' 0 64 = (s.v r).extractLsb' 0 64) →
-      (∀ j < 4, bytesAt s'.mem (at' S (o + j * st + n + 32)) n =
+      ((Thash4Fam.of φ).Tab (bytesAt s.mem (at' S o) n) s.mem S → ∀ j < 4, bytesAt s'.mem (at' S (o + j * st + n + 32)) n =
         (Thash4Fam.of φ).th (bytesAt s.mem (at' S o) n) (bytesAt s.mem (at' S (o + j * st)) len) n) →
       Frame (t4ch n S o st s.sp) s.mem s'.mem → Q s') :
     WP isa (.call name T.code) s Q := by
   have hst' : (BitVec.ofNat 64 st).toNat = st := by rw [BitVec.toNat_ofNat]; omega_using [hol]
   have hlen' : (BitVec.ofNat 64 len).toNat = len := by rw [BitVec.toNat_ofNat]; omega_using [hol, hll]
   have hpre := t4pre (n := n) hfit ho hol h0 h1 h2 h3 h4 hlp hlm hll hno hlo hsp hstk
-  have hcov := t4cov (s := s) hscr hol
+  have hcov := t4cov (F := Thash4Fam.of φ) (s := s) hscr hol
   refine Proof.Sha3.AArch64.callVD T.verified.1 hpre hcov.1 hcov.2 (D := 32) (by have := T.depth; omega)
     (by decide) (fun s' hrd hwr hsp' _ hcs hv hpost => k s' hrd hwr hsp' hcs hv ?_ ?_)
-  · intro j hj
+  · intro htab j hj
     obtain ⟨hout, _⟩ := hpost
-    have e1 := hout j hj
+    have e1 := hout (by
+      simpa only [key, State.withRegions_mem, State.callEntry_mem, ce_gpr _ _ (show Reg.x0 ∉ linkRegs by decide),
+        ce_gpr _ _ (show Reg.x4 ∉ linkRegs by decide), h0, h4] using htab) j hj
     simp only [outAt, msg, key, ce_gpr _ _ (show Reg.x0 ∉ linkRegs by decide), ce_gpr _ _ (show Reg.x1 ∉ linkRegs by decide),
       ce_gpr _ _ (show Reg.x2 ∉ linkRegs by decide), ce_gpr _ _ (show Reg.x3 ∉ linkRegs by decide), h0, h1, h2, h3,
       hst', hlen', ofNat_add', State.withRegions_mem, State.callEntry_mem] at e1
@@ -164,6 +172,25 @@ theorem t4call_ok {φ : Family} {n : Nat} (T : Thash4Impl φ n) (name : String) 
     · refine ⟨⟨S, workUsed⟩, by simp [t4ch], ?_⟩
       simp only [ce_gpr _ _ (show Reg.x4 ∉ linkRegs by decide), h4]; exact fun _ h => h
     · exact ⟨below s.sp t4Stack, by simp [t4ch], fun _ h => h⟩
+
+/-- A call of `thash4` on the lanes at `S + o`, with the table of their key. -/
+theorem t4call_ok {φ : Family} {n : Nat} (T : Thash4Impl φ n) (name : String) {s : State} {S : Addr} {o st len : Nat}
+    (hscr : (⟨S, 65536⟩ : Region) ∈ s.wr) (hfit : S.toNat + 65536 ≤ 2 ^ 64)
+    (ho : 1024 ≤ o) (hol : o + 4 * st ≤ 65536)
+    (h0 : s.gpr .x0 = at' S o) (h1 : s.gpr .x1 = BitVec.ofNat 64 st) (h2 : s.gpr .x2 = BitVec.ofNat 64 len)
+    (h3 : s.gpr .x3 = at' S (o + n + 32)) (h4 : s.gpr .x4 = S)
+    (hlp : 0 < len) (hlm : len % 8 = 0) (hll : len ≤ st) (hno : n + 32 + n ≤ st)
+    (hlo : (Thash4Fam.of φ).LenOk n len)
+    (hsp : t4Stack ≤ s.sp.toNat) (hstk : (below s.sp t4Stack).Disjoint ⟨S, 65536⟩)
+    (htab : (Thash4Fam.of φ).Tab (bytesAt s.mem (at' S o) n) s.mem S) {Q : State → Prop}
+    (k : ∀ s', s'.rd = s.rd → s'.wr = s.wr → s'.sp = s.sp → (∀ r ∈ preserved, r ≠ .x30 → s'.gpr r = s.gpr r) →
+      (∀ r ∈ preservedV, (s'.v r).extractLsb' 0 64 = (s.v r).extractLsb' 0 64) →
+      (∀ j < 4, bytesAt s'.mem (at' S (o + j * st + n + 32)) n =
+        (Thash4Fam.of φ).th (bytesAt s.mem (at' S o) n) (bytesAt s.mem (at' S (o + j * st)) len) n) →
+      Frame (t4ch n S o st s.sp) s.mem s'.mem → Q s') :
+    WP isa (.call name T.code) s Q :=
+  t4call_ok' T name hscr hfit ho hol h0 h1 h2 h3 h4 hlp hlm hll hno hlo hsp hstk
+    fun s' a b c d e f g => k s' a b c d e (f htab) g
 
 /-! ## The layout, as numbers -/
 
@@ -679,7 +706,9 @@ theorem Base.bytes {hE : Entry p σ S sig kp idx pkSeed a16 skSeed} (hz : Sz p) 
 theorem Base.env {hE : Entry p σ S sig kp idx pkSeed a16 skSeed} (hz : Sz p) {t : State} (hb : Base hE t) :
     Env p t.mem S pkSeed a16 := by
   have hn := hz.n32
-  refine ⟨fun k hk => ?_, fun k hk => ?_, fun k hk => ?_, fun k hk => ?_⟩
+  refine ⟨fun k hk => ?_, fun k hk => ?_, fun k hk => ?_, fun k hk => ?_,
+    (famOf p).tab_frame hE.env.tab hb.frame (Out.disj hE hz (a := tabOff) (l := tabLen)
+      (by unfold Out; simp only [tabOff, tabLen]; omega_using []))⟩
   · rw [hb.bytes hz (by unfold Out; rw [laneA_eq]; right; left; omega_using [hk, hn])]; exact hE.env.seedA k hk
   · rw [hb.bytes hz (by unfold Out; rw [laneB_eq]; right; right; omega_using [hk, hn])]; exact hE.env.seedB k hk
   · rw [hb.bytes hz (by unfold Out; rw [laneA_eq]; right; left; omega_using [hk, hn])]; exact hE.env.adrsA k hk
@@ -814,7 +843,8 @@ theorem tcall_ok (hE : Entry p σ S sig kp idx pkSeed a16 skSeed) (hz : Sz p) (T
     (by rcases hl with ⟨rfl, _⟩ | ⟨rfl, _⟩ <;> decide)
     (by rcases hl with ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ <;> decide) a.x0 a.x1 a.x2 a.x3 a.x4
     hlp hlm hll (by rcases hl with ⟨_, rfl⟩ | ⟨_, rfl⟩ <;> omega_using [hn]) hlo
-    (by rw [hb₅.sp]; exact hE.reg.sp_le) (by rw [hb₅.sp]; exact hE.stk) fun t' h₁ h₂ h₃ h₄ h₅ h₆ h₇ => ?_
+    (by rw [hb₅.sp]; exact hE.reg.sp_le) (by rw [hb₅.sp]; exact hE.stk)
+    ((hb₅.env hz).tabAt (by rcases hl with ⟨rfl, _⟩ | ⟨rfl, _⟩ <;> simp)) fun t' h₁ h₂ h₃ h₄ h₅ h₆ h₇ => ?_
   rw [hm] at h₆ h₇
   rw [hb₅.sp] at h₇
   have hc := t4Changes_ok hz hl S sig kp hE.stk

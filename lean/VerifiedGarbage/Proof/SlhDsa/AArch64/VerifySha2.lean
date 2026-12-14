@@ -229,20 +229,24 @@ theorem hh_128s : sha2_128s.hp = 3 ∨ sha2_128s.hp = 4 ∨ sha2_128s.hp = 8 ∨
 include hf in
 /-- `verify` of SLH-DSA-SHA2-128s meets `vgK`, for any `thash4` (`T`). -/
 theorem verify2_correct (T : Thash4Impl sha2_128s.family sha2_128s.n) (ht : f.t4 = T.code)
-    (g : Impl.SlhDsa.AArch64.Verify.VFns) :
+    (g : Impl.SlhDsa.AArch64.Verify.VFns)
+    (hpc : f.prep = Impl.SlhDsa.AArch64.Thash4Sha2.prep Impl.SlhDsa.AArch64.Layout.oPkSeed C.name C.code) :
     ∀ s, (vgK sha2_128s).pre s → ∃ t s', Exec isa (Impl.SlhDsa.AArch64.Sha2.verify sha2_128s f g) s t s' ∧
       abiPreserved s s' ∧ (vgK sha2_128s).post s s' := fun _ h => by
-  obtain ⟨t, s', e, hq⟩ := verifyWith_wp par_128s (fun _ _ hK h4 h6 hs => bodyWith_ok par_128s hh_128s T ht g hK h6 hs
+  obtain ⟨t, s', e, hq⟩ := verifyWith_wp par_128s (fun _ _ hK h4 h6 hs => bodyWith_ok par_128s hh_128s T ht g
+    (hpc ▸ Sha2Mid.prep_ok C rfl rfl) hK h6 hs
     fun _ c r => hashDv_ok rfl C hf hK h4 h6 c r) h
   exact ⟨t, s', e, hq.1, hq.2⟩
 
 include hf in
 /-- `verify` of SLH-DSA-SHA2-128s is constant time. -/
 theorem verify2_ct (T : Thash4Impl sha2_128s.family sha2_128s.n) (ht : f.t4 = T.code)
-    (g : Impl.SlhDsa.AArch64.Verify.VFns) :
+    (g : Impl.SlhDsa.AArch64.Verify.VFns)
+    (hpc : f.prep = Impl.SlhDsa.AArch64.Thash4Sha2.prep Impl.SlhDsa.AArch64.Layout.oPkSeed C.name C.code) :
     ConstantTime isa (vgK sha2_128s).pre (vgK sha2_128s).pub (Impl.SlhDsa.AArch64.Sha2.verify sha2_128s f g) :=
   verifyWith_ct_of (.inr rfl) fun hK₁ hK₂ hS h4 => bodyWith_ct (.inr rfl) par_128s hh_128s T ht g hK₁ hK₂ hS h4
     (fun _ _ hK h4 hsl c r => hashDv_ok rfl C hf hK h4 hsl c r) (hashDv_ct C hf hK₁ hK₂ hS h4)
+    (hpc ▸ Sha2Mid.prep_ok C rfl rfl) (hpc ▸ Sha2Hash.prep_ct C)
 
 end
 

@@ -17,42 +17,14 @@ vg_slhdsa_sha2_thash4_n16:
 	add x22, x2, #0
 	add x23, x2, #46
 	lsr x23, x23, #6
-	ldr x9, [x20, #0]
-	str x9, [x19, #640]
-	ldr x9, [x20, #8]
-	str x9, [x19, #648]
-	movz x9, #0, lsl #0
-	str x9, [x19, #656]
-	str x9, [x19, #664]
-	str x9, [x19, #672]
-	str x9, [x19, #680]
-	str x9, [x19, #688]
-	str x9, [x19, #696]
-	movz x9, #58983, lsl #0
-	movk x9, #27145, lsl #16
-	movk x9, #44677, lsl #32
-	movk x9, #47975, lsl #48
+	ldr x9, [x19, #3072]
 	str x9, [x19, #736]
-	movz x9, #62322, lsl #0
-	movk x9, #15470, lsl #16
-	movk x9, #62778, lsl #32
-	movk x9, #42319, lsl #48
+	ldr x9, [x19, #3080]
 	str x9, [x19, #744]
-	movz x9, #21119, lsl #0
-	movk x9, #20750, lsl #16
-	movk x9, #26764, lsl #32
-	movk x9, #39685, lsl #48
+	ldr x9, [x19, #3088]
 	str x9, [x19, #752]
-	movz x9, #55723, lsl #0
-	movk x9, #8067, lsl #16
-	movk x9, #52505, lsl #32
-	movk x9, #23520, lsl #48
+	ldr x9, [x19, #3096]
 	str x9, [x19, #760]
-	add x0, x19, #736
-	add x1, x19, #640
-	movz x2, #1, lsl #0
-	add x3, x19, #768
-	bl {vg_sha256_compress}
 	movz x9, #0, lsl #0
 	add x12, x19, #0
 	lsl x10, x23, #3
