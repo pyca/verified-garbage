@@ -34,7 +34,10 @@ and restored. Each decryption subkey is a copy, the negation or the
 ⊙-inverse of an encryption subkey (at `esi`; `Impl.Idea.invOp`), the inverse
 `a ^ (2¹⁶ - 1)` by fifteen iterations of `t := (t ⊙ t) ⊙ a`, a loop with a
 public count (`a = ebx`, `t = ecx`, the count in `ebp`). Each is computed
-into `ecx` and stored a byte at a time (at `edi`).
+into `ecx` and stored a byte at a time (at `edi`). Rounds 1–7, whose six
+words take the same operations at the same offsets from a round's subkeys,
+are a loop that moves `esi` down 12 bytes and `edi` up 12 a round, and ends
+when `esi` is back at the schedule (a public test).
 
 ## `vg_idea_ecb` (`schedule`, `data`, `n`, scratch)
 
@@ -133,24 +136,50 @@ def invStep : List Instr :=
   ([.mov .eax (.reg .edx)] : List Instr) ++ mulCode (.reg .ebx) ++
   ([.mov .ecx (.reg .edx), .alu .sub .ebp (.imm 1)] : List Instr)
 
-/-- Decryption subkey `n` into `ecx`, zero-extended. -/
-def invWord (n : Nat) : Prog isa :=
-  match invOp n with
+/-- The decryption subkey that `op` computes from the encryption subkey at
+`esi + 2k`, into `ecx`, zero-extended. -/
+def invCode : Op × Nat → Prog isa
   | (.copy, k) => .block (loadKey .ecx k ++ ([.alu .and .ecx (.imm 0xffff)] : List Instr))
   | (.neg, k) => .block (loadKey .edx k ++
       ([.mov .ecx (.imm 0), .alu .sub .ecx (.reg .edx), .alu .and .ecx (.imm 0xffff)] : List Instr))
   | (.inv, k) => .seq (.block (loadKey .ebx k ++ ([.mov .ecx (.reg .ebx), .mov .ebp (.imm 15)] : List Instr)))
       (.loop (.block invStep) .ne)
 
-/-- Decryption subkey `n`, in `ecx`, stored (a byte at a time, at `edi`). -/
-def invStore (n : Nat) : List Instr :=
-  [.store8 (at_ .edi (2 * n)) .cl, .shift .shr .ecx 8, .store8 (at_ .edi (2 * n + 1)) .cl]
+/-- A decryption subkey, in `ecx`, stored as word `j` at `edi` (a byte at a time). -/
+def invStore (j : Nat) : List Instr :=
+  [.store8 (at_ .edi (2 * j)) .cl, .shift .shr .ecx 8, .store8 (at_ .edi (2 * j + 1)) .cl]
 
+/-- The words `i ∈ [q, q + n)`: word `i` computed by `(f i).1` and stored as
+word `(f i).2` at `edi`. -/
+def words (f : Nat → (Op × Nat) × Nat) (q n : Nat) : Prog isa :=
+  (List.range' q n).foldr (fun i rest => .seq (invCode (f i).1) (.seq (.block (invStore (f i).2)) rest))
+    (.block [])
+
+/-- Round `r`'s six words (`1 ≤ r ≤ 7`), with `esi` at subkey `6(7 - r)` of the
+encryption subkeys: the ⊙-inverse of subkey `6(8 - r)`, the negations of
+`6(8 - r) + 2` and `6(8 - r) + 1`, the inverse of `6(8 - r) + 3`, and the copies of
+`6(7 - r) + 4` and `6(7 - r) + 5` (`invOp`). -/
+def roundOp (j : Nat) : Op × Nat :=
+  match j with
+  | 0 => (.inv, 6) | 1 => (.neg, 8) | 2 => (.neg, 7) | 3 => (.inv, 9) | 4 => (.copy, 4) | _ => (.copy, 5)
+
+/-- One round of the loop: `esi` down a round of the encryption subkeys, `edi`
+up one of the output, the six words, and the test of `esi` against the
+schedule's address (argument 0), which ends the loop after round 7. -/
+def roundBody : Prog isa :=
+  .seq (.block [.alu .sub .esi (.imm 12), .alu .add .edi (.imm 12)])
+    (.seq (words (fun j => (roundOp j, j)) 0 6) (.block [.alu .cmp .esi (.mem (argOp 0))]))
+
+/-- Words 0–5 (round 0, which reads subkey 51 at 100), rounds 1–7 as a loop,
+and words 48–51 (with `esi` back at the schedule and `edi` at word 42). -/
 def invertKey : Prog isa :=
   .seq (.block ([.mov .eax (.mem (argOp 2))] ++ saveAt .eax 0 ++
       [.mov .esi (.mem (argOp 0)), .mov .edi (.mem (argOp 1))]))
-    (.seq ((List.range 52).foldr (fun n rest => .seq (invWord n) (.seq (.block (invStore n)) rest)) (.block []))
-      (.block ([.mov .eax (.mem (argOp 2))] ++ restoreAt .eax 0)))
+    (.seq (words (fun i => (invOp i, i)) 0 6)
+      (.seq (.block [.alu .add .esi (.imm 84)])
+        (.seq (.loop roundBody .ne)
+          (.seq (words (fun i => (invOp i, i - 42)) 48 4)
+            (.block ([.mov .eax (.mem (argOp 2))] ++ restoreAt .eax 0))))))
 
 /-! ## ECB: the scratch buffer -/
 

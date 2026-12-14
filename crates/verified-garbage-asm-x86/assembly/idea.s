@@ -552,69 +552,11 @@ vg_idea_invert_key:
 	mov BYTE PTR [edi+10], cl
 	shr ecx, 8
 	mov BYTE PTR [edi+11], cl
-	mov ebx, DWORD PTR [esi+84]
-	mov ecx, ebx
-	mov ebp, 15
+	add esi, 84
 22:
-	mov eax, ecx
-	sub eax, 1
-	and eax, 65535
-	add eax, 1
-	mov edx, ecx
-	sub edx, 1
-	and edx, 65535
-	add edx, 1
-	mul edx
-	sub eax, 1
-	mov edx, eax
-	and edx, 65535
-	add edx, 1
-	shr eax, 16
-	sub edx, eax
-	mov eax, edx
-	shr eax, 31
-	add edx, eax
-	and edx, 65535
-	mov eax, edx
-	sub eax, 1
-	and eax, 65535
-	add eax, 1
-	mov edx, ebx
-	sub edx, 1
-	and edx, 65535
-	add edx, 1
-	mul edx
-	sub eax, 1
-	mov edx, eax
-	and edx, 65535
-	add edx, 1
-	shr eax, 16
-	sub edx, eax
-	mov eax, edx
-	shr eax, 31
-	add edx, eax
-	and edx, 65535
-	mov ecx, edx
-	sub ebp, 1
-	jne 22b
-	mov BYTE PTR [edi+12], cl
-	shr ecx, 8
-	mov BYTE PTR [edi+13], cl
-	mov edx, DWORD PTR [esi+88]
-	mov ecx, 0
-	sub ecx, edx
-	and ecx, 65535
-	mov BYTE PTR [edi+14], cl
-	shr ecx, 8
-	mov BYTE PTR [edi+15], cl
-	mov edx, DWORD PTR [esi+86]
-	mov ecx, 0
-	sub ecx, edx
-	and ecx, 65535
-	mov BYTE PTR [edi+16], cl
-	shr ecx, 8
-	mov BYTE PTR [edi+17], cl
-	mov ebx, DWORD PTR [esi+90]
+	sub esi, 12
+	add edi, 12
+	mov ebx, DWORD PTR [esi+12]
 	mov ecx, ebx
 	mov ebp, 15
 23:
@@ -659,20 +601,24 @@ vg_idea_invert_key:
 	mov ecx, edx
 	sub ebp, 1
 	jne 23b
-	mov BYTE PTR [edi+18], cl
+	mov BYTE PTR [edi], cl
 	shr ecx, 8
-	mov BYTE PTR [edi+19], cl
-	mov ecx, DWORD PTR [esi+80]
+	mov BYTE PTR [edi+1], cl
+	mov edx, DWORD PTR [esi+16]
+	mov ecx, 0
+	sub ecx, edx
 	and ecx, 65535
-	mov BYTE PTR [edi+20], cl
+	mov BYTE PTR [edi+2], cl
 	shr ecx, 8
-	mov BYTE PTR [edi+21], cl
-	mov ecx, DWORD PTR [esi+82]
+	mov BYTE PTR [edi+3], cl
+	mov edx, DWORD PTR [esi+14]
+	mov ecx, 0
+	sub ecx, edx
 	and ecx, 65535
-	mov BYTE PTR [edi+22], cl
+	mov BYTE PTR [edi+4], cl
 	shr ecx, 8
-	mov BYTE PTR [edi+23], cl
-	mov ebx, DWORD PTR [esi+72]
+	mov BYTE PTR [edi+5], cl
+	mov ebx, DWORD PTR [esi+18]
 	mov ecx, ebx
 	mov ebp, 15
 24:
@@ -717,24 +663,22 @@ vg_idea_invert_key:
 	mov ecx, edx
 	sub ebp, 1
 	jne 24b
-	mov BYTE PTR [edi+24], cl
+	mov BYTE PTR [edi+6], cl
 	shr ecx, 8
-	mov BYTE PTR [edi+25], cl
-	mov edx, DWORD PTR [esi+76]
-	mov ecx, 0
-	sub ecx, edx
+	mov BYTE PTR [edi+7], cl
+	mov ecx, DWORD PTR [esi+8]
 	and ecx, 65535
-	mov BYTE PTR [edi+26], cl
+	mov BYTE PTR [edi+8], cl
 	shr ecx, 8
-	mov BYTE PTR [edi+27], cl
-	mov edx, DWORD PTR [esi+74]
-	mov ecx, 0
-	sub ecx, edx
+	mov BYTE PTR [edi+9], cl
+	mov ecx, DWORD PTR [esi+10]
 	and ecx, 65535
-	mov BYTE PTR [edi+28], cl
+	mov BYTE PTR [edi+10], cl
 	shr ecx, 8
-	mov BYTE PTR [edi+29], cl
-	mov ebx, DWORD PTR [esi+78]
+	mov BYTE PTR [edi+11], cl
+	cmp esi, DWORD PTR [esp+4]
+	jne 22b
+	mov ebx, DWORD PTR [esi]
 	mov ecx, ebx
 	mov ebp, 15
 25:
@@ -779,20 +723,24 @@ vg_idea_invert_key:
 	mov ecx, edx
 	sub ebp, 1
 	jne 25b
-	mov BYTE PTR [edi+30], cl
+	mov BYTE PTR [edi+12], cl
 	shr ecx, 8
-	mov BYTE PTR [edi+31], cl
-	mov ecx, DWORD PTR [esi+68]
+	mov BYTE PTR [edi+13], cl
+	mov edx, DWORD PTR [esi+2]
+	mov ecx, 0
+	sub ecx, edx
 	and ecx, 65535
-	mov BYTE PTR [edi+32], cl
+	mov BYTE PTR [edi+14], cl
 	shr ecx, 8
-	mov BYTE PTR [edi+33], cl
-	mov ecx, DWORD PTR [esi+70]
+	mov BYTE PTR [edi+15], cl
+	mov edx, DWORD PTR [esi+4]
+	mov ecx, 0
+	sub ecx, edx
 	and ecx, 65535
-	mov BYTE PTR [edi+34], cl
+	mov BYTE PTR [edi+16], cl
 	shr ecx, 8
-	mov BYTE PTR [edi+35], cl
-	mov ebx, DWORD PTR [esi+60]
+	mov BYTE PTR [edi+17], cl
+	mov ebx, DWORD PTR [esi+6]
 	mov ecx, ebx
 	mov ebp, 15
 26:
@@ -837,671 +785,9 @@ vg_idea_invert_key:
 	mov ecx, edx
 	sub ebp, 1
 	jne 26b
-	mov BYTE PTR [edi+36], cl
+	mov BYTE PTR [edi+18], cl
 	shr ecx, 8
-	mov BYTE PTR [edi+37], cl
-	mov edx, DWORD PTR [esi+64]
-	mov ecx, 0
-	sub ecx, edx
-	and ecx, 65535
-	mov BYTE PTR [edi+38], cl
-	shr ecx, 8
-	mov BYTE PTR [edi+39], cl
-	mov edx, DWORD PTR [esi+62]
-	mov ecx, 0
-	sub ecx, edx
-	and ecx, 65535
-	mov BYTE PTR [edi+40], cl
-	shr ecx, 8
-	mov BYTE PTR [edi+41], cl
-	mov ebx, DWORD PTR [esi+66]
-	mov ecx, ebx
-	mov ebp, 15
-27:
-	mov eax, ecx
-	sub eax, 1
-	and eax, 65535
-	add eax, 1
-	mov edx, ecx
-	sub edx, 1
-	and edx, 65535
-	add edx, 1
-	mul edx
-	sub eax, 1
-	mov edx, eax
-	and edx, 65535
-	add edx, 1
-	shr eax, 16
-	sub edx, eax
-	mov eax, edx
-	shr eax, 31
-	add edx, eax
-	and edx, 65535
-	mov eax, edx
-	sub eax, 1
-	and eax, 65535
-	add eax, 1
-	mov edx, ebx
-	sub edx, 1
-	and edx, 65535
-	add edx, 1
-	mul edx
-	sub eax, 1
-	mov edx, eax
-	and edx, 65535
-	add edx, 1
-	shr eax, 16
-	sub edx, eax
-	mov eax, edx
-	shr eax, 31
-	add edx, eax
-	and edx, 65535
-	mov ecx, edx
-	sub ebp, 1
-	jne 27b
-	mov BYTE PTR [edi+42], cl
-	shr ecx, 8
-	mov BYTE PTR [edi+43], cl
-	mov ecx, DWORD PTR [esi+56]
-	and ecx, 65535
-	mov BYTE PTR [edi+44], cl
-	shr ecx, 8
-	mov BYTE PTR [edi+45], cl
-	mov ecx, DWORD PTR [esi+58]
-	and ecx, 65535
-	mov BYTE PTR [edi+46], cl
-	shr ecx, 8
-	mov BYTE PTR [edi+47], cl
-	mov ebx, DWORD PTR [esi+48]
-	mov ecx, ebx
-	mov ebp, 15
-28:
-	mov eax, ecx
-	sub eax, 1
-	and eax, 65535
-	add eax, 1
-	mov edx, ecx
-	sub edx, 1
-	and edx, 65535
-	add edx, 1
-	mul edx
-	sub eax, 1
-	mov edx, eax
-	and edx, 65535
-	add edx, 1
-	shr eax, 16
-	sub edx, eax
-	mov eax, edx
-	shr eax, 31
-	add edx, eax
-	and edx, 65535
-	mov eax, edx
-	sub eax, 1
-	and eax, 65535
-	add eax, 1
-	mov edx, ebx
-	sub edx, 1
-	and edx, 65535
-	add edx, 1
-	mul edx
-	sub eax, 1
-	mov edx, eax
-	and edx, 65535
-	add edx, 1
-	shr eax, 16
-	sub edx, eax
-	mov eax, edx
-	shr eax, 31
-	add edx, eax
-	and edx, 65535
-	mov ecx, edx
-	sub ebp, 1
-	jne 28b
-	mov BYTE PTR [edi+48], cl
-	shr ecx, 8
-	mov BYTE PTR [edi+49], cl
-	mov edx, DWORD PTR [esi+52]
-	mov ecx, 0
-	sub ecx, edx
-	and ecx, 65535
-	mov BYTE PTR [edi+50], cl
-	shr ecx, 8
-	mov BYTE PTR [edi+51], cl
-	mov edx, DWORD PTR [esi+50]
-	mov ecx, 0
-	sub ecx, edx
-	and ecx, 65535
-	mov BYTE PTR [edi+52], cl
-	shr ecx, 8
-	mov BYTE PTR [edi+53], cl
-	mov ebx, DWORD PTR [esi+54]
-	mov ecx, ebx
-	mov ebp, 15
-29:
-	mov eax, ecx
-	sub eax, 1
-	and eax, 65535
-	add eax, 1
-	mov edx, ecx
-	sub edx, 1
-	and edx, 65535
-	add edx, 1
-	mul edx
-	sub eax, 1
-	mov edx, eax
-	and edx, 65535
-	add edx, 1
-	shr eax, 16
-	sub edx, eax
-	mov eax, edx
-	shr eax, 31
-	add edx, eax
-	and edx, 65535
-	mov eax, edx
-	sub eax, 1
-	and eax, 65535
-	add eax, 1
-	mov edx, ebx
-	sub edx, 1
-	and edx, 65535
-	add edx, 1
-	mul edx
-	sub eax, 1
-	mov edx, eax
-	and edx, 65535
-	add edx, 1
-	shr eax, 16
-	sub edx, eax
-	mov eax, edx
-	shr eax, 31
-	add edx, eax
-	and edx, 65535
-	mov ecx, edx
-	sub ebp, 1
-	jne 29b
-	mov BYTE PTR [edi+54], cl
-	shr ecx, 8
-	mov BYTE PTR [edi+55], cl
-	mov ecx, DWORD PTR [esi+44]
-	and ecx, 65535
-	mov BYTE PTR [edi+56], cl
-	shr ecx, 8
-	mov BYTE PTR [edi+57], cl
-	mov ecx, DWORD PTR [esi+46]
-	and ecx, 65535
-	mov BYTE PTR [edi+58], cl
-	shr ecx, 8
-	mov BYTE PTR [edi+59], cl
-	mov ebx, DWORD PTR [esi+36]
-	mov ecx, ebx
-	mov ebp, 15
-210:
-	mov eax, ecx
-	sub eax, 1
-	and eax, 65535
-	add eax, 1
-	mov edx, ecx
-	sub edx, 1
-	and edx, 65535
-	add edx, 1
-	mul edx
-	sub eax, 1
-	mov edx, eax
-	and edx, 65535
-	add edx, 1
-	shr eax, 16
-	sub edx, eax
-	mov eax, edx
-	shr eax, 31
-	add edx, eax
-	and edx, 65535
-	mov eax, edx
-	sub eax, 1
-	and eax, 65535
-	add eax, 1
-	mov edx, ebx
-	sub edx, 1
-	and edx, 65535
-	add edx, 1
-	mul edx
-	sub eax, 1
-	mov edx, eax
-	and edx, 65535
-	add edx, 1
-	shr eax, 16
-	sub edx, eax
-	mov eax, edx
-	shr eax, 31
-	add edx, eax
-	and edx, 65535
-	mov ecx, edx
-	sub ebp, 1
-	jne 210b
-	mov BYTE PTR [edi+60], cl
-	shr ecx, 8
-	mov BYTE PTR [edi+61], cl
-	mov edx, DWORD PTR [esi+40]
-	mov ecx, 0
-	sub ecx, edx
-	and ecx, 65535
-	mov BYTE PTR [edi+62], cl
-	shr ecx, 8
-	mov BYTE PTR [edi+63], cl
-	mov edx, DWORD PTR [esi+38]
-	mov ecx, 0
-	sub ecx, edx
-	and ecx, 65535
-	mov BYTE PTR [edi+64], cl
-	shr ecx, 8
-	mov BYTE PTR [edi+65], cl
-	mov ebx, DWORD PTR [esi+42]
-	mov ecx, ebx
-	mov ebp, 15
-211:
-	mov eax, ecx
-	sub eax, 1
-	and eax, 65535
-	add eax, 1
-	mov edx, ecx
-	sub edx, 1
-	and edx, 65535
-	add edx, 1
-	mul edx
-	sub eax, 1
-	mov edx, eax
-	and edx, 65535
-	add edx, 1
-	shr eax, 16
-	sub edx, eax
-	mov eax, edx
-	shr eax, 31
-	add edx, eax
-	and edx, 65535
-	mov eax, edx
-	sub eax, 1
-	and eax, 65535
-	add eax, 1
-	mov edx, ebx
-	sub edx, 1
-	and edx, 65535
-	add edx, 1
-	mul edx
-	sub eax, 1
-	mov edx, eax
-	and edx, 65535
-	add edx, 1
-	shr eax, 16
-	sub edx, eax
-	mov eax, edx
-	shr eax, 31
-	add edx, eax
-	and edx, 65535
-	mov ecx, edx
-	sub ebp, 1
-	jne 211b
-	mov BYTE PTR [edi+66], cl
-	shr ecx, 8
-	mov BYTE PTR [edi+67], cl
-	mov ecx, DWORD PTR [esi+32]
-	and ecx, 65535
-	mov BYTE PTR [edi+68], cl
-	shr ecx, 8
-	mov BYTE PTR [edi+69], cl
-	mov ecx, DWORD PTR [esi+34]
-	and ecx, 65535
-	mov BYTE PTR [edi+70], cl
-	shr ecx, 8
-	mov BYTE PTR [edi+71], cl
-	mov ebx, DWORD PTR [esi+24]
-	mov ecx, ebx
-	mov ebp, 15
-212:
-	mov eax, ecx
-	sub eax, 1
-	and eax, 65535
-	add eax, 1
-	mov edx, ecx
-	sub edx, 1
-	and edx, 65535
-	add edx, 1
-	mul edx
-	sub eax, 1
-	mov edx, eax
-	and edx, 65535
-	add edx, 1
-	shr eax, 16
-	sub edx, eax
-	mov eax, edx
-	shr eax, 31
-	add edx, eax
-	and edx, 65535
-	mov eax, edx
-	sub eax, 1
-	and eax, 65535
-	add eax, 1
-	mov edx, ebx
-	sub edx, 1
-	and edx, 65535
-	add edx, 1
-	mul edx
-	sub eax, 1
-	mov edx, eax
-	and edx, 65535
-	add edx, 1
-	shr eax, 16
-	sub edx, eax
-	mov eax, edx
-	shr eax, 31
-	add edx, eax
-	and edx, 65535
-	mov ecx, edx
-	sub ebp, 1
-	jne 212b
-	mov BYTE PTR [edi+72], cl
-	shr ecx, 8
-	mov BYTE PTR [edi+73], cl
-	mov edx, DWORD PTR [esi+28]
-	mov ecx, 0
-	sub ecx, edx
-	and ecx, 65535
-	mov BYTE PTR [edi+74], cl
-	shr ecx, 8
-	mov BYTE PTR [edi+75], cl
-	mov edx, DWORD PTR [esi+26]
-	mov ecx, 0
-	sub ecx, edx
-	and ecx, 65535
-	mov BYTE PTR [edi+76], cl
-	shr ecx, 8
-	mov BYTE PTR [edi+77], cl
-	mov ebx, DWORD PTR [esi+30]
-	mov ecx, ebx
-	mov ebp, 15
-213:
-	mov eax, ecx
-	sub eax, 1
-	and eax, 65535
-	add eax, 1
-	mov edx, ecx
-	sub edx, 1
-	and edx, 65535
-	add edx, 1
-	mul edx
-	sub eax, 1
-	mov edx, eax
-	and edx, 65535
-	add edx, 1
-	shr eax, 16
-	sub edx, eax
-	mov eax, edx
-	shr eax, 31
-	add edx, eax
-	and edx, 65535
-	mov eax, edx
-	sub eax, 1
-	and eax, 65535
-	add eax, 1
-	mov edx, ebx
-	sub edx, 1
-	and edx, 65535
-	add edx, 1
-	mul edx
-	sub eax, 1
-	mov edx, eax
-	and edx, 65535
-	add edx, 1
-	shr eax, 16
-	sub edx, eax
-	mov eax, edx
-	shr eax, 31
-	add edx, eax
-	and edx, 65535
-	mov ecx, edx
-	sub ebp, 1
-	jne 213b
-	mov BYTE PTR [edi+78], cl
-	shr ecx, 8
-	mov BYTE PTR [edi+79], cl
-	mov ecx, DWORD PTR [esi+20]
-	and ecx, 65535
-	mov BYTE PTR [edi+80], cl
-	shr ecx, 8
-	mov BYTE PTR [edi+81], cl
-	mov ecx, DWORD PTR [esi+22]
-	and ecx, 65535
-	mov BYTE PTR [edi+82], cl
-	shr ecx, 8
-	mov BYTE PTR [edi+83], cl
-	mov ebx, DWORD PTR [esi+12]
-	mov ecx, ebx
-	mov ebp, 15
-214:
-	mov eax, ecx
-	sub eax, 1
-	and eax, 65535
-	add eax, 1
-	mov edx, ecx
-	sub edx, 1
-	and edx, 65535
-	add edx, 1
-	mul edx
-	sub eax, 1
-	mov edx, eax
-	and edx, 65535
-	add edx, 1
-	shr eax, 16
-	sub edx, eax
-	mov eax, edx
-	shr eax, 31
-	add edx, eax
-	and edx, 65535
-	mov eax, edx
-	sub eax, 1
-	and eax, 65535
-	add eax, 1
-	mov edx, ebx
-	sub edx, 1
-	and edx, 65535
-	add edx, 1
-	mul edx
-	sub eax, 1
-	mov edx, eax
-	and edx, 65535
-	add edx, 1
-	shr eax, 16
-	sub edx, eax
-	mov eax, edx
-	shr eax, 31
-	add edx, eax
-	and edx, 65535
-	mov ecx, edx
-	sub ebp, 1
-	jne 214b
-	mov BYTE PTR [edi+84], cl
-	shr ecx, 8
-	mov BYTE PTR [edi+85], cl
-	mov edx, DWORD PTR [esi+16]
-	mov ecx, 0
-	sub ecx, edx
-	and ecx, 65535
-	mov BYTE PTR [edi+86], cl
-	shr ecx, 8
-	mov BYTE PTR [edi+87], cl
-	mov edx, DWORD PTR [esi+14]
-	mov ecx, 0
-	sub ecx, edx
-	and ecx, 65535
-	mov BYTE PTR [edi+88], cl
-	shr ecx, 8
-	mov BYTE PTR [edi+89], cl
-	mov ebx, DWORD PTR [esi+18]
-	mov ecx, ebx
-	mov ebp, 15
-215:
-	mov eax, ecx
-	sub eax, 1
-	and eax, 65535
-	add eax, 1
-	mov edx, ecx
-	sub edx, 1
-	and edx, 65535
-	add edx, 1
-	mul edx
-	sub eax, 1
-	mov edx, eax
-	and edx, 65535
-	add edx, 1
-	shr eax, 16
-	sub edx, eax
-	mov eax, edx
-	shr eax, 31
-	add edx, eax
-	and edx, 65535
-	mov eax, edx
-	sub eax, 1
-	and eax, 65535
-	add eax, 1
-	mov edx, ebx
-	sub edx, 1
-	and edx, 65535
-	add edx, 1
-	mul edx
-	sub eax, 1
-	mov edx, eax
-	and edx, 65535
-	add edx, 1
-	shr eax, 16
-	sub edx, eax
-	mov eax, edx
-	shr eax, 31
-	add edx, eax
-	and edx, 65535
-	mov ecx, edx
-	sub ebp, 1
-	jne 215b
-	mov BYTE PTR [edi+90], cl
-	shr ecx, 8
-	mov BYTE PTR [edi+91], cl
-	mov ecx, DWORD PTR [esi+8]
-	and ecx, 65535
-	mov BYTE PTR [edi+92], cl
-	shr ecx, 8
-	mov BYTE PTR [edi+93], cl
-	mov ecx, DWORD PTR [esi+10]
-	and ecx, 65535
-	mov BYTE PTR [edi+94], cl
-	shr ecx, 8
-	mov BYTE PTR [edi+95], cl
-	mov ebx, DWORD PTR [esi]
-	mov ecx, ebx
-	mov ebp, 15
-216:
-	mov eax, ecx
-	sub eax, 1
-	and eax, 65535
-	add eax, 1
-	mov edx, ecx
-	sub edx, 1
-	and edx, 65535
-	add edx, 1
-	mul edx
-	sub eax, 1
-	mov edx, eax
-	and edx, 65535
-	add edx, 1
-	shr eax, 16
-	sub edx, eax
-	mov eax, edx
-	shr eax, 31
-	add edx, eax
-	and edx, 65535
-	mov eax, edx
-	sub eax, 1
-	and eax, 65535
-	add eax, 1
-	mov edx, ebx
-	sub edx, 1
-	and edx, 65535
-	add edx, 1
-	mul edx
-	sub eax, 1
-	mov edx, eax
-	and edx, 65535
-	add edx, 1
-	shr eax, 16
-	sub edx, eax
-	mov eax, edx
-	shr eax, 31
-	add edx, eax
-	and edx, 65535
-	mov ecx, edx
-	sub ebp, 1
-	jne 216b
-	mov BYTE PTR [edi+96], cl
-	shr ecx, 8
-	mov BYTE PTR [edi+97], cl
-	mov edx, DWORD PTR [esi+2]
-	mov ecx, 0
-	sub ecx, edx
-	and ecx, 65535
-	mov BYTE PTR [edi+98], cl
-	shr ecx, 8
-	mov BYTE PTR [edi+99], cl
-	mov edx, DWORD PTR [esi+4]
-	mov ecx, 0
-	sub ecx, edx
-	and ecx, 65535
-	mov BYTE PTR [edi+100], cl
-	shr ecx, 8
-	mov BYTE PTR [edi+101], cl
-	mov ebx, DWORD PTR [esi+6]
-	mov ecx, ebx
-	mov ebp, 15
-217:
-	mov eax, ecx
-	sub eax, 1
-	and eax, 65535
-	add eax, 1
-	mov edx, ecx
-	sub edx, 1
-	and edx, 65535
-	add edx, 1
-	mul edx
-	sub eax, 1
-	mov edx, eax
-	and edx, 65535
-	add edx, 1
-	shr eax, 16
-	sub edx, eax
-	mov eax, edx
-	shr eax, 31
-	add edx, eax
-	and edx, 65535
-	mov eax, edx
-	sub eax, 1
-	and eax, 65535
-	add eax, 1
-	mov edx, ebx
-	sub edx, 1
-	and edx, 65535
-	add edx, 1
-	mul edx
-	sub eax, 1
-	mov edx, eax
-	and edx, 65535
-	add edx, 1
-	shr eax, 16
-	sub edx, eax
-	mov eax, edx
-	shr eax, 31
-	add edx, eax
-	and edx, 65535
-	mov ecx, edx
-	sub ebp, 1
-	jne 217b
-	mov BYTE PTR [edi+102], cl
-	shr ecx, 8
-	mov BYTE PTR [edi+103], cl
+	mov BYTE PTR [edi+19], cl
 	mov eax, DWORD PTR [esp+12]
 	mov ebx, DWORD PTR [eax]
 	mov edi, DWORD PTR [eax+8]
