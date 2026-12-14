@@ -5,7 +5,6 @@ module
 public import VerifiedGarbage.Proof.RsaOaep.RISCV64.Pub
 public import VerifiedGarbage.Proof.HashTable.RISCV64
 public import VerifiedGarbage.Proof.MdHashTable.RISCV64.Tables
-public import VerifiedGarbage.Proof.RsaOaep.RISCV64.ByLen
 import VerifiedGarbage.Proof.Framework.RISCV64.Syms
 import VerifiedGarbage.Proof.RsaPkcs1Sig.Mem
 import VerifiedGarbage.Proof.Mgf1.Bytes
@@ -32,7 +31,7 @@ namespace VG.Proof.RsaOaep.RISCV64
 open VG VG.RISCV64 VG.Impl.RsaOaep.RISCV64
 open VG.Impl.Hmac.Stream.RISCV64 (Hash)
 open VG.Proof.Hmac.Stream.RISCV64 (HashOK)
-open VG.Proof.RsaPkcs1Sig.RISCV64 (Only Kept MemTo wp_li wp_sub wp_srl wp_or wp_nil eval_nonzero)
+open VG.Proof.RsaPkcs1Sig.RISCV64 (Only Kept MemTo wp_li wp_add wp_addi wp_sub wp_srl wp_or wp_nil eval_nonzero)
 open VG.Proof.RsaPkcs1Sig (bytesAt_length)
 open VG.Proof.Mgf1 (ifp ifn)
 open VG.Proof.MdHashTable.RISCV64 (MVar tables fns3 Coh)
@@ -47,11 +46,6 @@ theorem entered_only {s t t' : State} {rs : List Reg} {D : Nat} (P : PreO D s) (
   exact ⟨E.base.only P.fits o fun r h h' => hrs r h (List.mem_append_left _ h'), (g _ (by decide)).trans E.s6,
     (g _ (by decide)).trans E.s7, (g _ (by decide)).trans E.t2, (g _ (by decide)).trans E.t3,
     (g _ (by decide)).trans E.t4⟩
-
-/-- The code for a digest length, which is all it uses of the hash
-function's shape. -/
-theorem checks_D {G G' : Hash} (hD : G.D = G'.D) (f : Fns) : checks G f = checks G' f := by
-  simp only [checks, encMain, encEm, copySeed, chkK, chkMsg, copyLh, dbArgs, seedArgs, hD]
 
 private theorem written_lost {m m' : Mem} {out : Addr} {k : Nat} {r r' : BitVec 32} {o : Option (List Byte)}
     (hr : r' = r) (hb : Spec.Rsa.bytesAt m' out k = Spec.Rsa.bytesAt m out k) (h : Spec.Rsa.written m out k r o) :
@@ -90,12 +84,20 @@ theorem fail_done {t : State} (h : Base S vO s t) (hl : kk s < 2 * H.D + 2 + mLe
     exact ⟨rfl, hb⟩⟩
 
 theorem main_done {t : State} (E : Entered s t) (hsy : t.syms = s.syms) (hk : 2 * H.D + 2 + mLen s ≤ kk s) :
-    WP isa (encMain H f) t (Done Hs Gs s) := by
+    WP isa (encMain f) t (Done Hs Gs s) := by
   have hD0 := hH.hD0
   have hD64 := hH.hD64
-  refine em_ok P hH fH TL hHh rfl E hsy hk fun t₁ b₁ y₁ he => ?_
-  refine mask_ok P hG fG T hGh hGl hGv rfl hD0 hD64 (bytesAt_length _ _ _)
-    (by rw [hHh, hH.hashLen]) (bytesAt_length _ _ _) hk b₁ (y₁.trans hsy) he fun t₂ b₂ hem => ?_
+  refine WP.seq (WP.of_syms (wp_tword TL E.base (k := 6) (by decide) (d := .a0) (is := []) fun t₀ o₀ e₀ =>
+    wp_nil fun y₀ => ?_))
+  refine em_ok P hH fH TL hHh rfl (entered_only P E o₀) (e₀.trans TL.d) (y₀.trans hsy) hk fun t₁' b₁' y₁' he => ?_
+  refine WP.seq (WP.of_syms (wp_tword TL b₁' (k := 6) (by decide) (d := .a0) (is := []) fun t₁ o₁ e₁ =>
+    wp_nil fun y₁'' => ?_))
+  have b₁ := b₁'.only P.fits o₁
+  have y₁ : t₁.syms = t.syms := y₁''.trans (y₁'.trans y₀)
+  have he₁ : EmAt (view t₁.mem (S s)) (kk s) H.D (seedB H.D s) (Hs.hash (labB s)) (msgB s) (mLen s) := by
+    rw [o₁.mem]; exact he
+  refine mask_ok P hG fG TL T hGh hGl hGv rfl hD0 hD64 (bytesAt_length _ _ _)
+    (by rw [hHh, hH.hashLen]) (bytesAt_length _ _ _) hk b₁ (e₁.trans TL.d) (y₁.trans hsy) he₁ fun t₂ b₂ hem => ?_
   refine WP.seq (WP.mono (pubArgs_ok P b₂ hem) fun t₃ a₃ => WP.mono (call_ok P a₃) fun t₄ ⟨sv, res⟩ =>
     ⟨sv, fun hc => ?_⟩)
   have hs : (seedB Hs.len s).length = Hs.len := bytesAt_length _ _ _
@@ -104,29 +106,38 @@ theorem main_done {t : State} (E : Entered s t) (hsy : t.syms = s.syms) (hk : 2 
   exact res hc
 
 theorem checks_done {t : State} (E : Entered s t) (hsy : t.syms = s.syms) :
-    WP isa (checks H f) t (Done Hs Gs s) := by
+    WP isa (checks f) t (Done Hs Gs s) := by
   have hD64 := hH.hD64
   have hk2 := P.k2
   have ek : kk s = (s.gpr .a3).toNat := rfl
-  have b := E.base
-  refine WP.seq (WP.of_syms (wp_li (imm := 2 * H.D + 2) (by omega_using [hD64]) fun t₁ o₁ e₁ => wp_sub fun t₂ o₂ e₂ =>
+  have dd : ∀ x : BitVec 64, x = BitVec.ofNat 64 H.D →
+      x + x + BitVec.ofNat 64 2 = BitVec.ofNat 64 (2 * H.D + 2) := fun x hx => by
+    rw [hx, BitVec.ofNat_add_ofNat, BitVec.ofNat_add_ofNat, show H.D + H.D + 2 = 2 * H.D + 2 by omega_using []]
+  refine WP.seq (WP.of_syms (wp_tword TL E.base (k := 6) (by decide) (d := .a0) (is := []) fun t₀ o₀ e₀ =>
+    wp_nil fun y₀ => ?_))
+  have b := E.base.only P.fits o₀
+  refine WP.seq (WP.of_syms (wp_add fun t₁' o₁' e₁' => wp_addi (imm := 2) fun t₁ o₁ e₁ => wp_sub fun t₂ o₂ e₂ =>
     wp_srl fun t₃ o₃ e₃ => wp_nil fun y₃ => ?_))
-  have k₃ : Only [.a0] t t₃ := (o₁.trans (o₂.trans o₃)).mono
-  have b₃ := b.only P.fits k₃
+  have k₃ : Only [.a0] t t₃ := (o₀.trans (o₁'.trans (o₁.trans (o₂.trans o₃)))).mono
+  have b₃ := E.base.only P.fits k₃
   have r0 : (t₃.gpr .a0 != 0) = decide (kk s < 2 * H.D + 2) := by
-    rw [e₃, e₂, e₁, o₁.get .s1, b.s1, ← ofNat_toNat (s.gpr .a3)]
+    rw [e₃, e₂, e₁, e₁', dd _ (e₀.trans TL.d), o₁.get .s1, o₁'.get .s1, b.s1, ← ofNat_toNat (s.gpr .a3)]
     exact ne_zero_ltBit (by omega_using [hk2]) (by omega_using [hD64])
   refine WP.ite _ (eval_nonzero _ _) (fun hc => fail_done hHl P b₃
     (by rw [r0] at hc; simp at hc; omega_using [hc])) (fun hc => ?_)
   have hk : 2 * H.D + 2 ≤ kk s := by rw [r0] at hc; simp at hc; omega_using [hc]
-  refine WP.seq (WP.of_syms (wp_li (imm := 2 * H.D + 2) (by omega_using [hD64]) fun t₄ o₄ e₄ => wp_sub fun t₅ o₅ e₅ =>
+  refine WP.seq (WP.of_syms (wp_tword TL b₃ (k := 6) (by decide) (d := .a0) (is := []) fun t₃' o₃' e₃' =>
+    wp_nil fun y₃' => ?_))
+  refine WP.seq (WP.of_syms (wp_add fun t₄' o₄' e₄' => wp_addi (imm := 2) fun t₄ o₄ e₄ => wp_sub fun t₅ o₅ e₅ =>
     wp_sub fun t₆ o₆ e₆ => wp_srl fun t₇ o₇ e₇ => wp_srl fun t₈ o₈ e₈ => wp_or fun t₉ o₉ e₉ =>
       wp_nil fun y₉ => ?_))
-  have k₉ : Only [.a0, .a1] t₃ t₉ := (o₄.trans (o₅.trans (o₆.trans (o₇.trans (o₈.trans o₉))))).mono
+  have k₉ : Only [.a0, .a1] t₃ t₉ :=
+    (o₃'.trans (o₄'.trans (o₄.trans (o₅.trans (o₆.trans (o₇.trans (o₈.trans o₉))))))).mono
   have b₉ := b₃.only P.fits k₉
   have r0' : (t₉.gpr .a0 != 0) = decide (kk s - (2 * H.D + 2) < mLen s) := by
-    rw [e₉, e₈, o₇.get .t3, o₆.get .t3, o₅.get .t3, o₄.get .t3, k₃.get .t3, E.t3, o₈.get .a1, e₇, e₆,
-      o₅.get .t3, o₄.get .t3, k₃.get .t3, E.t3, e₅, o₄.get .s1, k₃.get .s1, b.s1, e₄,
+    rw [e₉, e₈, o₇.get .t3, o₆.get .t3, o₅.get .t3, o₄.get .t3, o₄'.get .t3, o₃'.get .t3, k₃.get .t3, E.t3,
+      o₈.get .a1, e₇, e₆, o₅.get .t3, o₄.get .t3, o₄'.get .t3, o₃'.get .t3, k₃.get .t3, E.t3, e₅, o₄.get .s1,
+      o₄'.get .s1, o₃'.get .s1, k₃.get .s1, E.base.s1, e₄, e₄', dd _ (e₃'.trans TL.d),
       ← ofNat_toNat (s.gpr .a3), ← ofNat_toNat (stackArg s 1), Offset.ofNat_sub_ofNat hk]
     exact msgBit (by omega_using [hk2, ek]) (stackArg s 1).isLt
   have E₉ : Entered s t₉ := ⟨b₉, by rw [k₉.get .s6, k₃.get .s6]; exact E.s6,
@@ -134,26 +145,12 @@ theorem checks_done {t : State} (E : Entered s t) (hsy : t.syms = s.syms) :
     by rw [k₉.get .t3, k₃.get .t3]; exact E.t3, by rw [k₉.get .t4, k₃.get .t4]; exact E.t4⟩
   refine WP.ite _ (eval_nonzero _ _) (fun hc => fail_done hHl P b₉
     (by rw [r0'] at hc; simp at hc; omega_using [hc])) (fun hc => main_done hH hG fH fG hHh hHl hGh hGl hGv P T TL E₉
-    (y₉.trans (y₃.trans hsy)) (by rw [r0'] at hc; simp at hc; omega_using [hk, hc]))
+    (y₉.trans (y₃'.trans (y₃.trans (y₀.trans hsy)))) (by rw [r0'] at hc; simp at hc; omega_using [hk, hc]))
 
-theorem code_ok (hl : H.D ∈ lens) : WP isa (encrypt f) s (Post Hs Gs s) := by
-  have hD64 := hH.hD64
+theorem code_ok : WP isa (encrypt f) s (Post Hs Gs s) := by
   refine WP.allocLe (by decide) (by have := P.sp1; unfold frameBytes; unfold stackBytes at this; omega_using [this]) ?_
   refine WP.seq (WP.mono_syms (entry_ok P) fun t E sy => ?_)
-  -- The label's hash function's digest length to `a0`.
-  refine WP.seq (WP.of_syms ?_)
-  show WP isa (.block (tword .a0 8 6 ++ [])) t _
-  refine wp_tword TL E.base (k := 6) (by decide) (d := .a0) fun t₁ o₁ e₁ => wp_nil fun y₁ => ?_
-  have e0 : t₁.gpr .a0 = BitVec.ofNat 64 H.D := e₁.trans TL.d
-  -- The code for that length.
-  refine WP.seq (byLen_ok (D := H.D) (by omega_using [hD64])
-    (F := fun u => Entered s u ∧ u.syms = s.syms ∧ u.gpr .a0 = BitVec.ofNat 64 H.D)
-    (fun _ h => h.2.2) (fun u u' ⟨E', y', r0'⟩ o y => ⟨entered_only P E' o, y.trans y',
-      by rw [o.get .a0]; exact r0'⟩) ?_ hl (fun x hx => (lens_certs x hx).1) t₁
-    ⟨entered_only P E o₁, y₁.trans sy, e0⟩)
-  intro u ⟨E', y', _⟩
-  rw [checks_D (G := ofLen H.D) (G' := H) rfl]
-  exact WP.mono (checks_done hH hG fH fG hHh hHl hGh hGl hGv P T TL E' y') fun t' ⟨sv, res⟩ =>
+  refine WP.seq (WP.mono (checks_done hH hG fH fG hHh hHl hGh hGl hGv P T TL E sy) fun t' ⟨sv, res⟩ =>
     WP.mono (restore_ok sv (fb_al8 P)) fun w ⟨habi, h3, hm⟩ m _ fl => ⟨⟨habi.1, habi.2.1, habi.2.2⟩, fun hc => by
       show Spec.Rsa.written m _ _ ((w.gpr .a0).setWidth 32) _
       have fs : Region.Sub ⟨fb s + BitVec.ofNat 64 0, frameBytes⟩ (kR s) := frame_sub s (Nat.le_refl _)
@@ -161,7 +158,7 @@ theorem code_ok (hl : H.D ∈ lens) : WP isa (encrypt f) s (Post Hs Gs s) := by
       refine written_lost (congrArg _ h3) ?_ (res hc)
       rw [← hm]
       exact List.map_congr_left fun i hi => lost_byte fl (R := ⟨s.gpr .a0, kk s⟩)
-        (by rw [show kk s = (s.gpr .a1).toNat from P.ok.symm]; exact (P.ko.sub_left fs).symm) (List.mem_range.mp hi)⟩
+        (by rw [show kk s = (s.gpr .a1).toNat from P.ok.symm]; exact (P.ko.sub_left fs).symm) (List.mem_range.mp hi)⟩)
 
 end
 
@@ -216,7 +213,7 @@ theorem code_correct {vs : List MVar} (hc : Coh vs) (s : State) (h : (encSpec (t
   have P : PreO w₁.w.H.D s := w₁.w.l.len ▸ preO_of h hH
   obtain ⟨TL, T⟩ := hT P
   obtain ⟨t, s', he, habi, hr⟩ := code_ok w₁.w.l.ok w.w.l.ok w₁.w.l.fits w.w.l.fits w₁.w.l.hash w₁.w.l.len w.w.l.hash w.w.l.len
-    w.w.l.valid P T TL w₁.w.l.lens_mem
+    w.w.l.valid P T TL
   refine ⟨t, s', he, habi, ?_⟩
   unfold encSpec
   sig_post [Spec.RsaOaep.encryptMdTablesContract, Spec.RsaOaep.encryptMdTablesSig,

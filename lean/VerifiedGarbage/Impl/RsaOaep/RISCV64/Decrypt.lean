@@ -14,7 +14,8 @@ that of the table `hash` (its stack argument 15) and MGF1 over that of the
 table `mgf1` (its stack argument 16), both of the interface `MdHash`, which it
 calls, with `vg_rsa_private_checked`. The steps are those of PPC64LE
 (`Impl/RsaOaep/PPC64LE/Decrypt.lean`): after the private operation, the
-digest length of `hash` selects the code for that length (`byLen`).
+digest length of `hash` (its word 6) is read where it is used (`lenLoad`),
+one body for every hash function.
 
 It runs in the frame of encryption (`Impl/RsaOaep/RISCV64.lean`, `save` and
 `restore`), with the same part of `scratch` and its MGF1 (`mgfXorT`,
@@ -128,8 +129,6 @@ def faultBit : List Instr :=
 /-- Zeros to `out` and `*msg_len`, and the result `(r = 2) ? 2 : 0`. -/
 def decFail : Prog isa := .seq zeroOut (.block ([.li .t1 0, .store .d .t1 .s3 0] ++ faultBit))
 
-variable (H : Hash)
-
 /-! ## The decoding -/
 
 /-- `update`'s arguments for the label, the label and its length from our
@@ -146,11 +145,12 @@ def accBody : List Instr :=
 
 /-- `acc := EM[0] ∨ ⋁ (lHash'[i] ⊕ lHash[i])`, in `s5`. -/
 def accLh : Prog isa :=
-  .seq (.block [.addi .a4 .s0 ((oEm + 1 + H.D : Nat) : Int), .addi .a5 .s0 oDig, .load .b .s5 .s0 oEm,
-    .li .a6 H.D]) (countLoop .a6 accBody)
+  .seq (.block [.addi .a4 .s0 ((oEm + 1 : Nat) : Int), .add .a4 .a4 .a0, .addi .a5 .s0 oDig, .load .b .s5 .s0 oEm,
+    mov .a6 .a0]) (countLoop .a6 accBody)
 
 /-- `T`'s address in `a1` and its length `t = k - 2 hLen - 1` in `a2`. -/
-def tArgs : List Instr := [.addi .a1 .s0 ((oEm + 1 + 2 * H.D : Nat) : Int), .addi .a2 .s1 (-(2 * H.D + 1 : Nat))]
+def tArgs : List Instr :=
+  [.add .a2 .a0 .a0, .addi .a1 .s0 ((oEm + 1 : Nat) : Int), .add .a1 .a1 .a2, .sub .a2 .s1 .a2, .addi .a2 .a2 (-1)]
 
 /-- A byte `b` of `T` (at `a1`, its index in `a3`): with `z = (b = 0)` and
 `o = (b = 1)`, `acc ∨= looking ∧ ((z ∨ o) - 1)`, `idx ∨= i ∧ looking ∧ -o`,
@@ -165,7 +165,7 @@ def scanBody : List Instr :=
 
 /-- The scan of `T`, then `acc ∨= looking`. -/
 def scan : Prog isa :=
-  .seq (.block (tArgs H ++ [.li .a3 0, .li .a4 0, .addi .a4 .a4 (-1), .li .s6 0]))
+  .seq (.block (tArgs ++ [.li .a3 0, .li .a4 0, .addi .a4 .a4 (-1), .li .s6 0]))
     (.seq (countLoop .a2 (scanBody)) (.block [.logic .or .s5 .s5 .a4]))
 
 /-- The buffer's 2048 bytes cleared (`2048 = 1 << 11`, past the reach of an
@@ -174,8 +174,8 @@ def clearBuf : Prog isa := .seq (.block (bufBase .a1 ++ [.li .t5 1, .shift .sll 
 
 /-- `T` to the buffer. -/
 def copyT : Prog isa :=
-  .seq (.block ([.addi .a4 .s0 ((oEm + 1 + 2 * H.D : Nat) : Int)] ++ bufBase .a1 ++
-    [.addi .a5 .s1 (-(2 * H.D + 1 : Nat))])) copyLoop
+  .seq (.block ([.add .a5 .a0 .a0, .addi .a4 .s0 ((oEm + 1 : Nat) : Int), .add .a4 .a4 .a5] ++ bufBase .a1 ++
+    [.sub .a5 .s1 .a5, .addi .a5 .a5 (-1)])) copyLoop
 
 /-- A byte of the buffer replaced by the one `d` bytes after it under the
 mask `a3`. -/
@@ -213,7 +213,8 @@ def outLoop : Prog isa := .seq (.block (bufBase .a4 ++ [mov .a5 .s2, mov .a6 .s1
 /-- `*msg_len := (t - idx - 1) ∧ ok`, and the result
 `(ok ∧ 1) ∨ ((r = 2) ? 2 : 0)`. -/
 def decRet : List Instr :=
-  [.addi .a1 .s1 (-(2 * H.D + 2 : Nat)), .sub .a1 .a1 .s6, .logic .and .a1 .a1 .s7, .store .d .a1 .s3 0] ++
+  [.add .a1 .a0 .a0, .addi .a1 .a1 2, .sub .a1 .s1 .a1, .sub .a1 .a1 .s6, .logic .and .a1 .a1 .s7,
+    .store .d .a1 .s3 0] ++
     faultBit ++ [.li .a1 1, .logic .and .a1 .s7 .a1, .logic .or .a0 .a0 .a1]
 
 variable (f : Fns)
@@ -222,21 +223,23 @@ variable (f : Fns)
 MGF1's hash function the table `mgf1` (our stack argument 16) and the
 label's the table `hash` (15). -/
 def decMain : Prog isa :=
-  .seq (.block (seedArgs H)) (.seq (mgfXorT f 16) (.seq (.block (dbArgs H)) (.seq (mgfXorT f 16)
+  .seq (.block (lenLoad 15)) (.seq (.block seedArgs) (.seq (mgfXorT f 16)
+  (.seq (.block (lenLoad 15)) (.seq (.block dbArgs) (.seq (mgfXorT f 16)
   (.seq (hashLabelT f 15 labU labF)
-  (.seq (accLh H) (.seq (scan H) (.seq clearBuf (.seq (copyT H) (.seq shift (.seq (.block okMask) (.seq outLoop
-  (.block (decRet H)))))))))))))
+  (.seq (.block (lenLoad 15)) (.seq accLh (.seq scan (.seq clearBuf
+  (.seq copyT (.seq shift (.seq (.block okMask) (.seq outLoop (.block decRet)))))))))))))))
 
 /-! ## The function -/
 
 /-- The check of `k`, then zeros or the decoding. -/
-def decTail : Prog isa := .seq (.block (chkK H)) (.ite (.nonzero .a0) decFail (decMain H f))
+def decTail : Prog isa :=
+  .seq (.block (lenLoad 15)) (.seq (.block chkK) (.ite (.nonzero .a0) decFail (decMain f)))
 
-/-- The frame's body: the private operation, the digest length of the table
-`hash` (our stack argument 15) to `a0`, then the tail for that length. -/
+/-- The frame's body: the private operation, then the tail, which reads the
+digest length of the table `hash` (our stack argument 15) where it uses it
+(`lenLoad`), so that the code is the same for every hash function. -/
 def body (pc : Bool) : Prog isa :=
-  .seq (.block (save ++ prologue)) (.seq (priv pc) (.seq (.block (lenLoad 15))
-    (.seq (byLen (fun d => decTail (ofLen d) f) lens) (.block restore))))
+  .seq (.block (save ++ prologue)) (.seq (priv pc) (.seq (decTail f) (.block restore)))
 
 /-- `vg_rsa_oaep_decrypt`, or with `pc` `vg_rsa_oaep_decrypt_precomputed`. -/
 def decryptG (pc : Bool) : Prog isa := .frame (.alloc frameBytes) (body f pc) (.free frameBytes)

@@ -33,8 +33,8 @@ the label's hash through its table (`hashLabelT_ct`, with the label's
 pointer and length in `s6` and `s7`), MGF1's loops on counters both runs
 agree on, with each table at the same address and its functions at the same
 addresses (`mgfXorT_ct`), the call of `vg_rsa_public_precomputed_checked` by
-its contract (`pdCallCT`), and the branches on the label's digest length
-(`byLen_ct`) and on the public lengths (`two_ite`); what each run satisfies between them follows from correctness.
+its contract (`pdCallCT`), the label's digest length loaded from its table
+(`tword_two`), and the branches on the public lengths (`two_ite`); what each run satisfies between them follows from correctness.
 -/
 
 @[expose] public section
@@ -45,7 +45,7 @@ open VG VG.RISCV64 VG.Impl.RsaOaep.RISCV64
 open VG.Impl.Hmac.Stream.RISCV64 (Hash)
 open VG.Proof.Hmac.Stream.RISCV64 (HashOK)
 open VG.Proof.RsaPkcs1Sig.RISCV64 (Only Kept MemTo Two Pins two_post two_ite two_alloc wp_li wp_addi wp_subi
-  wp_mov wp_sub wp_srl wp_or wp_nil eval_nonzero pdCallCT)
+  wp_add wp_mov wp_sub wp_srl wp_or wp_nil eval_nonzero pdCallCT)
 open VG.Proof.RsaOaep (mixV srcB)
 open VG.Proof.Mgf1 (ifp ifn)
 
@@ -158,18 +158,34 @@ theorem bk_pins {D : Nat} {α : Type} {Φ : α → State → Prop} (A : α → S
     Pins Φ [] := fun x t₁ t₂ h₁ h₂ =>
   ⟨((h x t₁ h₁).sp (oaepOk D)).trans ((h x t₂ h₂).sp (oaepOk D)).symm, fun _ h => nomatch h⟩
 
+/-- The label's digest length to `a0`, from its table, in two runs. -/
+theorem lenE_ct {Φ : State → State → Prop} (hb : ∀ a t, Φ a t → BG H.D G H f a t)
+    (ho : ∀ a t t', Φ a t → Only [.a0] t t' → t'.syms = t.syms → Φ a t') :
+    RelCT isa (Two Φ) (.block (lenLoad 8)) (Two fun a t => Φ a t ∧ t.gpr .a0 = BitVec.ofNat 64 H.D) :=
+  (tword_two (okT H.D G H f).s (tabL H.D G H f) (Φ := fun (ac : State × Nat) t => Φ ac.1 t)
+    (fun _ _ h => hb _ _ h) (d := .a0) (.inr (.inr rfl)) (k := 6) (by decide)
+    (v := fun _ => BitVec.ofNat 64 H.D) fun P _ => P.2.2.d).mono (fun _ _ ⟨a, h₁, h₂⟩ => ⟨(a, 0), h₁, h₂⟩)
+    fun _ _ ⟨ac, ⟨t₁, h₁, o₁, z₁, e₁⟩, ⟨t₂, h₂, o₂, z₂, e₂⟩⟩ => ⟨ac.1, ⟨ho _ _ _ h₁ o₁ z₁, e₁⟩, ⟨ho _ _ _ h₂ o₂ z₂, e₂⟩⟩
+
+theorem bk_only {a t t' : State} {rs : List Reg} (h : Bk H.D G H f a t) (o : Only rs t t') (y : t'.syms = t.syms)
+    (hrs : ∀ r ∈ rs, r ∉ fixed := by decide) : Bk H.D G H f a t' :=
+  let ⟨⟨s, P, p, b, sy⟩, hk⟩ := h; ⟨⟨s, P, p, b.only P.1.fits o hrs, y.trans sy⟩, hk⟩
+
 include cH fH cG fG hGh hGl hGv in
 theorem encMain_ct : RelCT isa (Two fun a t => ∃ s, PreT H.D G H f s ∧ PubT G H a s ∧ Entered s t ∧ t.syms = s.syms ∧
-    HK H.D a) (encMain H f) fun _ _ => True := by
+    HK H.D a) (encMain f) fun _ _ => True := by
   have F := hfits hH
   obtain ⟨hE, _, _, _, _⟩ := offs
   have hD0 := hH.hD0
   have hD64 := hH.hD64
   have X := oaepOk H.D
+  refine RelCT.seq (lenE_ct (fun _ _ ⟨s, P, p, E, y, _⟩ => ⟨s, P, p, E.base, y⟩)
+    fun _ _ _ ⟨s, P, p, E, y, hk⟩ o z => ⟨s, P, p, entered_only P.1 E o, z.trans y, hk⟩) ?_
   -- `EM` before masking.
   refine two_seq (Ψ := fun a t => (BG H.D G H f a t ∧ t.gpr .s6 = a.gpr .a6 ∧ t.gpr .s7 = a.gpr .a7) ∧ HK H.D a)
-    (encEm_taint H fun a t₁ t₂ ⟨s₁, _, ⟨p₁, _⟩, E₁, _⟩ ⟨s₂, _, ⟨p₂, _⟩, E₂, _⟩ => ?_)
-    (fun a t ⟨s, P, p, E, sy, hk⟩ => WP.mono_syms (encEm_ok P.1 rfl hD0 hD64 E (hk_of p.1 hk))
+    (encEm_taint (pins_cons (fun a t₁ t₂ ⟨⟨s₁, _, ⟨p₁, _⟩, E₁, _⟩, _⟩ ⟨⟨s₂, _, ⟨p₂, _⟩, E₂, _⟩, _⟩ => ?_)
+      (fun _ _ h => h.2)))
+    (fun a t ⟨⟨s, P, p, E, sy, hk⟩, h0⟩ => WP.mono_syms (encEm_ok P.1 hD0 hD64 E h0 (hk_of p.1 hk))
       fun t' ⟨b, g6, g7, _⟩ y => ⟨⟨⟨s, P, p, b, y.trans sy⟩, by rw [g6, p.1.g _ (by decide)],
         by rw [g7, p.1.g _ (by decide)]⟩, hk⟩) ?_
   · have f₁ := E₁.base.agree (X.agree p₁)
@@ -213,52 +229,61 @@ theorem encMain_ct : RelCT isa (Two fun a t => ∃ s, PreT H.D G H f s ∧ PubT 
     · rw [o₃.get .a0, o₂.get .a0, e₁, bb.s0, p.1.S]
     · rw [o₃.get .a1, e₂, o₁.get .s7, h7, BitVec.ofNat_toNat, BitVec.setWidth_eq]
     · rw [e₃, o₂.get .s0, o₁.get .s0, bb.s0, p.1.S]
-  refine two_seq (Ψ := Bk H.D G H f) (copyLh_taint H (pins_of X (fun _ _ h => h.1.bo) [.s0]))
-    (fun a t ⟨⟨s, P, p, b, sy⟩, hk⟩ => WP.mono_syms (copyLh_ok P.1 hH rfl b) fun t' ⟨b', _⟩ y =>
+  refine RelCT.seq (lenE_ct (fun _ _ h => h.1) fun _ _ _ h o z => bk_only h o z) ?_
+  refine two_seq (Ψ := Bk H.D G H f)
+    (copyLh_taint (pins_cons (pins_of X (fun _ _ h => h.1.1.bo) [.s0]) (fun _ _ h => h.2)))
+    (fun a t ⟨⟨⟨s, P, p, b, sy⟩, hk⟩, h0⟩ => WP.mono_syms (copyLh_ok P.1 hH rfl b h0) fun t' ⟨b', _⟩ y =>
       ⟨⟨s, P, p, b', y.trans sy⟩, hk⟩) ?_
+  refine RelCT.seq (lenE_ct (fun _ _ h => h.1) fun _ _ _ h o z => bk_only h o z) ?_
   -- `DB` with MGF1 of the seed.
   let q₁ : State → Nat × Nat × Nat × Nat := fun a => (1, H.D, 1 + H.D, (a.gpr .a3).toNat - H.D - 1)
   refine two_seq (Ψ := fun a t => (MgfAT S vO (PreT H.D G H f) (PubT G H) (q₁ a).1 (q₁ a).2.1 (q₁ a).2.2.1
       (q₁ a).2.2.2 a t ∧ MFit (q₁ a).1 (q₁ a).2.1 (q₁ a).2.2.1 (q₁ a).2.2.2) ∧ HK H.D a)
-    (dbArgs_taint H (bk_pins id fun _ _ h => h.1.bo)) (fun a t ⟨⟨s, P, p, b, sy⟩, hk⟩ => ?_) ?_
+    (dbArgs_taint (bk_pins id fun _ _ h => h.1.1.bo)) (fun a t ⟨⟨⟨s, P, p, b, sy⟩, hk⟩, h0⟩ => ?_) ?_
   · have k2 := P.1.k2
     have ek : (a.gpr .a3).toNat = (s.gpr .a3).toNat := by rw [p.1.g .a3 (by decide)]
-    refine WP.of_syms (wp_addi (imm := oEm + 1) (h := by omega_using [hE]) fun t₁ o₁ e₁ => wp_li (imm := H.D) (by omega_using [F])
-      fun t₂ o₂ e₂ => wp_addi (imm := oEm + 1 + H.D) (h := by omega_using [F, hE]) fun t₃ o₃ e₃ =>
-      wp_subi (imm := H.D + 1) (h := by omega_using [F]) fun t₄ o₄ e₄ => wp_nil fun y => ?_)
-    have k₄ : Only [.s6, .s7, .s8, .s9] t t₄ := (o₁.trans (o₂.trans (o₃.trans o₄))).mono
+    refine WP.of_syms (wp_addi (imm := oEm + 1) (h := by omega_using [hE]) fun t₁ o₁ e₁ => wp_mov
+      fun t₂ o₂ e₂ => wp_addi (imm := oEm + 1) (h := by omega_using [hE]) fun t₃' o₃' e₃' => wp_add fun t₃ o₃ e₃ =>
+      wp_sub fun t₄' o₄' e₄' => wp_subi (imm := 1) fun t₄ o₄ e₄ => wp_nil fun y => ?_)
+    have k₄ : Only [.s6, .s7, .s8, .s9] t t₄ := (o₁.trans (o₂.trans (o₃'.trans (o₃.trans (o₄'.trans o₄))))).mono
     show (MgfAT S vO (PreT H.D G H f) (PubT G H) 1 H.D (1 + H.D) ((a.gpr .a3).toNat - H.D - 1) a t₄ ∧
       MFit 1 H.D (1 + H.D) ((a.gpr .a3).toNat - H.D - 1)) ∧ HK H.D a
     refine ⟨⟨⟨s, P, p, b.only P.1.fits k₄, y.trans sy, ?_, ?_, ?_, ?_⟩,
       ⟨by omega_using [F], by omega_using [F, k2, ek], .inl (by omega_using []), by omega⟩⟩, hk⟩
-    · rw [o₄.get .s6, o₃.get .s6, o₂.get .s6, e₁, b.s0, p.1.S, hE]
-    · rw [o₄.get .s7, o₃.get .s7, e₂]
-    · rw [o₄.get .s8, e₃, o₂.get .s0, o₁.get .s0, b.s0, p.1.S, hE, Nat.zero_add]
-    · rw [e₄, o₃.get .s1, o₂.get .s1, o₁.get .s1, b.s1, sub_k (by omega)]; congr 1; omega_using [ek]
+    · rw [o₄.get .s6, o₄'.get .s6, o₃.get .s6, o₃'.get .s6, o₂.get .s6, e₁, b.s0, p.1.S, hE]
+    · rw [o₄.get .s7, o₄'.get .s7, o₃.get .s7, o₃'.get .s7, e₂, o₁.get .a0, h0]
+    · rw [o₄.get .s8, o₄'.get .s8, e₃, e₃', o₃'.get .a0, o₂.get .a0, o₁.get .a0, h0, o₂.get .s0, o₁.get .s0, b.s0,
+        p.1.S, hE, Nat.zero_add]
+      exact off_off _ _ _
+    · rw [e₄, e₄', o₃.get .s1, o₃'.get .s1, o₂.get .s1, o₁.get .s1, b.s1, o₃.get .a0, o₃'.get .a0, o₂.get .a0,
+        o₁.get .a0, h0, BitVec.sub_sub, ← BitVec.ofNat_add, sub_k (by omega)]; congr 1; omega_using [ek]
   refine two_seq (Ψ := Bk H.D G H f) ((mgf_any hG cG fG hGh hGl hGv q₁).mono
     (fun _ _ ⟨a, h₁, h₂⟩ => ⟨a, h₁.1, h₂.1⟩) fun _ _ h => h)
     (fun a t ⟨⟨⟨s, P, p, b, sy, h6, h7, h8, h9⟩, hf⟩, hk⟩ =>
     WP.mono (mgfXorT_ok P.1.fits hG fG P.2.1 hGh hGl hGv hf b sy (by rw [h6, p.1.S]) h7 (by rw [h8, p.1.S]) h9)
       fun t' ⟨⟨b', _⟩, y⟩ => ⟨⟨s, P, p, b', y⟩, hk⟩) ?_
+  refine RelCT.seq (lenE_ct (fun _ _ h => h.1) fun _ _ _ h o z => bk_only h o z) ?_
   -- The seed with MGF1 of `maskedDB`.
   let q₂ : State → Nat × Nat × Nat × Nat := fun a => (1 + H.D, (a.gpr .a3).toNat - H.D - 1, 1, H.D)
   refine two_seq (Ψ := fun a t => (MgfAT S vO (PreT H.D G H f) (PubT G H) (q₂ a).1 (q₂ a).2.1 (q₂ a).2.2.1
       (q₂ a).2.2.2 a t ∧ MFit (q₂ a).1 (q₂ a).2.1 (q₂ a).2.2.1 (q₂ a).2.2.2) ∧ HK H.D a)
-    (seedArgs_taint H (bk_pins id fun _ _ h => h.1.bo)) (fun a t ⟨⟨s, P, p, b, sy⟩, hk⟩ => ?_) ?_
+    (seedArgs_taint (bk_pins id fun _ _ h => h.1.1.bo)) (fun a t ⟨⟨⟨s, P, p, b, sy⟩, hk⟩, h0⟩ => ?_) ?_
   · have k2 := P.1.k2
     have ek : (a.gpr .a3).toNat = (s.gpr .a3).toNat := by rw [p.1.g .a3 (by decide)]
-    refine WP.of_syms (wp_addi (imm := oEm + 1 + H.D) (h := by omega_using [F, hE]) fun t₁ o₁ e₁ =>
-      wp_subi (imm := H.D + 1) (h := by omega_using [F]) fun t₂ o₂ e₂ => wp_addi (imm := oEm + 1) (h := by omega_using [hE])
-      fun t₃ o₃ e₃ => wp_li (imm := H.D) (by omega_using [F]) fun t₄ o₄ e₄ => wp_nil fun y => ?_)
-    have k₄ : Only [.s6, .s7, .s8, .s9] t t₄ := (o₁.trans (o₂.trans (o₃.trans o₄))).mono
+    refine WP.of_syms (wp_addi (imm := oEm + 1) (h := by omega_using [hE]) fun t₁' o₁' e₁' => wp_add
+      fun t₁ o₁ e₁ => wp_sub fun t₂' o₂' e₂' => wp_subi (imm := 1) fun t₂ o₂ e₂ =>
+      wp_addi (imm := oEm + 1) (h := by omega_using [hE]) fun t₃ o₃ e₃ => wp_mov fun t₄ o₄ e₄ => wp_nil fun y => ?_)
+    have k₄ : Only [.s6, .s7, .s8, .s9] t t₄ := (o₁'.trans (o₁.trans (o₂'.trans (o₂.trans (o₃.trans o₄))))).mono
     show (MgfAT S vO (PreT H.D G H f) (PubT G H) (1 + H.D) ((a.gpr .a3).toNat - H.D - 1) 1 H.D a t₄ ∧
       MFit (1 + H.D) ((a.gpr .a3).toNat - H.D - 1) 1 H.D) ∧ HK H.D a
     refine ⟨⟨⟨s, P, p, b.only P.1.fits k₄, y.trans sy, ?_, ?_, ?_, ?_⟩,
       ⟨by omega_using [F, k2, ek], by omega_using [F], .inr (by omega_using []), by omega_using [hD0]⟩⟩, hk⟩
-    · rw [o₄.get .s6, o₃.get .s6, o₂.get .s6, e₁, b.s0, p.1.S, hE, Nat.zero_add]
-    · rw [o₄.get .s7, o₃.get .s7, e₂, o₁.get .s1, b.s1, sub_k (by omega)]; congr 1; omega_using [ek]
-    · rw [o₄.get .s8, e₃, o₂.get .s0, o₁.get .s0, b.s0, p.1.S, hE]
-    · rw [e₄]
+    · rw [o₄.get .s6, o₃.get .s6, o₂.get .s6, o₂'.get .s6, e₁, e₁', o₁'.get .a0, h0, b.s0, p.1.S, hE, Nat.zero_add]
+      exact off_off _ _ _
+    · rw [o₄.get .s7, o₃.get .s7, e₂, e₂', o₁.get .s1, o₁'.get .s1, b.s1, o₁.get .a0, o₁'.get .a0, h0,
+        BitVec.sub_sub, ← BitVec.ofNat_add, sub_k (by omega)]; congr 1; omega_using [ek]
+    · rw [o₄.get .s8, e₃, o₂.get .s0, o₂'.get .s0, o₁.get .s0, o₁'.get .s0, b.s0, p.1.S, hE]
+    · rw [e₄, o₃.get .a0, o₂.get .a0, o₂'.get .a0, o₁.get .a0, o₁'.get .a0, h0]
   refine two_seq (Ψ := Bk H.D G H f) ((mgf_any hG cG fG hGh hGl hGv q₂).mono
     (fun _ _ ⟨a, h₁, h₂⟩ => ⟨a, h₁.1, h₂.1⟩) fun _ _ h => h)
     (fun a t ⟨⟨⟨s, P, p, b, sy, h6, h7, h8, h9⟩, hf⟩, hk⟩ =>
@@ -270,36 +295,47 @@ theorem encMain_ct : RelCT isa (Two fun a t => ∃ s, PreT H.D G H f s ∧ PubT 
 
 include cH fH cG fG hGh hGl hGv in
 theorem checks_ct : RelCT isa (Two fun a t => ∃ s, PreT H.D G H f s ∧ PubT G H a s ∧ Entered s t ∧ t.syms = s.syms)
-    (checks H f) fun _ _ => True := by
+    (checks f) fun _ _ => True := by
   have hD64 := hH.hD64
   let K := fun (a : State) => (a.gpr .a3).toNat
+  have dd : ∀ x : BitVec 64, x = BitVec.ofNat 64 H.D →
+      x + x + BitVec.ofNat 64 2 = BitVec.ofNat 64 (2 * H.D + 2) := fun x hx => by
+    rw [hx, BitVec.ofNat_add_ofNat, BitVec.ofNat_add_ofNat, show H.D + H.D + 2 = 2 * H.D + 2 by omega_using []]
+  refine RelCT.seq (lenE_ct (fun _ _ ⟨s, P, p, E, y⟩ => ⟨s, P, p, E.base, y⟩)
+    fun _ _ _ ⟨s, P, p, E, y⟩ o z => ⟨s, P, p, entered_only P.1 E o, z.trans y⟩) ?_
   refine two_seq (Ψ := fun a t => ∃ s, PreT H.D G H f s ∧ PubT G H a s ∧ Entered s t ∧ t.syms = s.syms ∧
       (t.gpr .a0 != 0) = decide (K a < 2 * H.D + 2))
-    (chkK_taint H (bk_pins id fun _ _ ⟨s, P, p, E, _⟩ => ⟨s, P.1, p.1, E.base⟩)) (fun a t ⟨s, P, p, E, sy⟩ => ?_) ?_
-  · have k2 := P.1.k2
-    have ka : (a.gpr .a3).toNat ≤ 1024 := by rw [← p.1.g .a3 (by decide)]; exact P.1.k2
-    refine WP.of_syms (wp_li (imm := 2 * H.D + 2) (by omega_using [hD64]) fun t₁ o₁ e₁ => wp_sub fun t₂ o₂ e₂ =>
+    (chkK_taint (bk_pins id fun _ _ ⟨⟨s, P, p, E, _⟩, _⟩ => ⟨s, P.1, p.1, E.base⟩))
+    (fun a t ⟨⟨s, P, p, E, sy⟩, h0⟩ => ?_) ?_
+  · have ka : (a.gpr .a3).toNat ≤ 1024 := by rw [← p.1.g .a3 (by decide)]; exact P.1.k2
+    refine WP.of_syms (wp_add fun t₁' o₁' e₁' => wp_addi (imm := 2) fun t₁ o₁ e₁ => wp_sub fun t₂ o₂ e₂ =>
       wp_srl fun t₃ o₃ e₃ => wp_nil fun y => ?_)
-    have k₃ : Only [.a0] t t₃ := (o₁.trans (o₂.trans o₃)).mono
+    have k₃ : Only [.a0] t t₃ := (o₁'.trans (o₁.trans (o₂.trans o₃))).mono
     refine ⟨s, P, p, entered_only P.1 E k₃, y.trans sy, ?_⟩
-    rw [e₃, e₂, e₁, o₁.get .s1, E.base.s1, ← ofNat_toNat (s.gpr .a3), p.1.g .a3 (by decide)]
+    rw [e₃, e₂, e₁, e₁', dd _ h0, o₁.get .s1, o₁'.get .s1, E.base.s1, ← ofNat_toNat (s.gpr .a3),
+      p.1.g .a3 (by decide)]
     exact ne_zero_ltBit (by omega_using [ka]) (by omega_using [hD64])
   refine two_ite (fun a t₁ t₂ ⟨_, _, _, _, _, c₁⟩ ⟨_, _, _, _, _, c₂⟩ => by rw [eval_nonzero, eval_nonzero, c₁, c₂])
     (fail_taint (pins_of (oaepOk H.D) (fun _ _ ⟨⟨s, P, p, E, _⟩, _⟩ => ⟨s, P.1, p.1, E.base⟩) [.s1, .s2])) ?_
+  let Φ₃ := fun a t => ∃ s, PreT H.D G H f s ∧ PubT G H a s ∧ Entered s t ∧ t.syms = s.syms ∧ 2 * H.D + 2 ≤ K a
+  refine (RelCT.seq (lenE_ct (Φ := Φ₃) (fun _ _ ⟨s, P, p, E, y, _⟩ => ⟨s, P, p, E.base, y⟩)
+    fun _ _ _ ⟨s, P, p, E, y, hk⟩ o z => ⟨s, P, p, entered_only P.1 E o, z.trans y, hk⟩) ?_).mono
+    (fun _ _ ⟨a, ⟨⟨s₁, P₁, p₁, E₁, y₁, c₁⟩, hc₁⟩, ⟨⟨s₂, P₂, p₂, E₂, y₂, c₂⟩, hc₂⟩⟩ =>
+      ⟨a, ⟨s₁, P₁, p₁, E₁, y₁, by rw [eval_nonzero, c₁] at hc₁; simpa using hc₁⟩,
+        ⟨s₂, P₂, p₂, E₂, y₂, by rw [eval_nonzero, c₂] at hc₂; simpa using hc₂⟩⟩) fun _ _ h => h
   refine two_seq (Ψ := fun a t => ∃ s, PreT H.D G H f s ∧ PubT G H a s ∧ Entered s t ∧ t.syms = s.syms ∧
       2 * H.D + 2 ≤ K a ∧ (t.gpr .a0 != 0) = decide (K a - (2 * H.D + 2) < (stackArg a 1).toNat))
-    (chkMsg_taint H (bk_pins id fun _ _ ⟨⟨s, P, p, E, _⟩, _⟩ => ⟨s, P.1, p.1, E.base⟩))
-    (fun a t ⟨⟨s, P, p, E, sy, c⟩, hc⟩ => ?_) ?_
+    (chkMsg_taint (bk_pins id fun _ _ ⟨⟨s, P, p, E, _⟩, _⟩ => ⟨s, P.1, p.1, E.base⟩))
+    (fun a t ⟨⟨s, P, p, E, sy, hk⟩, h0⟩ => ?_) ?_
   · have k2 := P.1.k2
-    have hk : 2 * H.D + 2 ≤ K a := by rw [eval_nonzero, c] at hc; simpa using hc
     have ek : K a = (s.gpr .a3).toNat := by simp only [K]; rw [p.1.g .a3 (by decide)]
-    refine WP.of_syms (wp_li (imm := 2 * H.D + 2) (by omega_using [hD64]) fun t₄ o₄ e₄ => wp_sub fun t₅ o₅ e₅ =>
+    refine WP.of_syms (wp_add fun t₄' o₄' e₄' => wp_addi (imm := 2) fun t₄ o₄ e₄ => wp_sub fun t₅ o₅ e₅ =>
       wp_sub fun t₆ o₆ e₆ => wp_srl fun t₇ o₇ e₇ => wp_srl fun t₈ o₈ e₈ => wp_or fun t₉ o₉ e₉ =>
         wp_nil fun y => ?_)
-    have k₉ : Only [.a0, .a1] t t₉ := (o₄.trans (o₅.trans (o₆.trans (o₇.trans (o₈.trans o₉))))).mono
+    have k₉ : Only [.a0, .a1] t t₉ := (o₄'.trans (o₄.trans (o₅.trans (o₆.trans (o₇.trans (o₈.trans o₉)))))).mono
     refine ⟨s, P, p, entered_only P.1 E k₉, y.trans sy, hk, ?_⟩
-    rw [e₉, e₈, o₇.get .t3, o₆.get .t3, o₅.get .t3, o₄.get .t3, E.t3, o₈.get .a1, e₇, e₆,
-      o₅.get .t3, o₄.get .t3, E.t3, e₅, o₄.get .s1, E.base.s1, e₄,
+    rw [e₉, e₈, o₇.get .t3, o₆.get .t3, o₅.get .t3, o₄.get .t3, o₄'.get .t3, E.t3, o₈.get .a1, e₇, e₆,
+      o₅.get .t3, o₄.get .t3, o₄'.get .t3, E.t3, e₅, o₄.get .s1, o₄'.get .s1, E.base.s1, e₄, e₄', dd _ h0,
       ← ofNat_toNat (s.gpr .a3), ← ofNat_toNat (stackArg s 1), Offset.ofNat_sub_ofNat (by omega_using [hk, ek]),
       p.1.args 1 (by decide), ← ek]
     exact msgBit (by omega_using [k2, ek]) (stackArg a 1).isLt
@@ -316,44 +352,17 @@ theorem checks_ct : RelCT isa (Two fun a t => ∃ s, PreT H.D G H f s ∧ PubT G
 variable {Hs : Spec.Mgf1.Hash} (hHh : ∀ x, Hs.hash x = hH.SH.H.hash x) (hHl : Hs.len = H.D)
 
 include cH fH cG fG hGh hGl hGv hHh hHl in
-theorem code_ct (hl : H.D ∈ lens) :
+theorem code_ct :
     RelCT isa (Two fun a s => PreT H.D G H f s ∧ PubT G H a s) (encrypt f) fun _ _ => True := by
-  have hD64 := hH.hD64
   refine two_alloc (R := fun _ _ => True) ?_
   refine two_seq (Ψ := fun a t => ∃ s, PreT H.D G H f s ∧ PubT G H a s ∧ Entered s t ∧ t.syms = s.syms)
     (entry_taint fun a u₁ u₂ ⟨s₁, h₁, e₁⟩ ⟨s₂, h₂, e₂⟩ => ⟨by rw [e₁, e₂]; simp only [allocd, h₁.2.1.sp,
       h₂.2.1.sp], fun _ h => nomatch h⟩)
     (fun a u ⟨s, ⟨P, p⟩, e⟩ => by subst e; exact WP.mono_syms (entry_ok P.1) fun t E y => ⟨s, P, p, E, y⟩) ?_
-  -- The label's hash function's digest length to `a0`.
-  let E₀ := fun (a : State) (t : State) => ∃ s, PreT H.D G H f s ∧ PubT G H a s ∧ Entered s t ∧ t.syms = s.syms ∧
-    t.gpr .a0 = BitVec.ofNat 64 H.D
-  have hlen : RelCT isa (Two fun a t => ∃ s, PreT H.D G H f s ∧ PubT G H a s ∧ Entered s t ∧ t.syms = s.syms)
-      (.block (lenLoad 8)) (Two E₀) := (tword_two (okT H.D G H f).s (tabL H.D G H f)
-      (Φ := fun (ac : State × Nat) t => ∃ s, PreT H.D G H f s ∧ PubT G H ac.1 s ∧ Entered s t ∧ t.syms = s.syms)
-      (fun _ _ ⟨s, P, p, E, y⟩ => ⟨s, P, p, E.base, y⟩) (d := .a0) (.inr (.inr rfl)) (k := 6) (by decide)
-      (v := fun _ => BitVec.ofNat 64 H.D) fun P _ => P.2.2.d).mono (fun _ _ ⟨a, h₁, h₂⟩ => ⟨(a, 0), h₁, h₂⟩)
-      fun _ _ ⟨ac, ⟨t₁, ⟨s₁, P₁, p₁, E₁, y₁⟩, o₁, z₁, e₁⟩, ⟨t₂, ⟨s₂, P₂, p₂, E₂, y₂⟩, o₂, z₂, e₂⟩⟩ =>
-        ⟨ac.1, ⟨s₁, P₁, p₁, entered_only P₁.1 E₁ o₁, z₁.trans y₁, e₁⟩, ⟨s₂, P₂, p₂, entered_only P₂.1 E₂ o₂,
-          z₂.trans y₂, e₂⟩⟩
-  refine RelCT.seq hlen ?_
-  -- The code for that length.
   refine RelCT.seq (two_post (Ψ := fun a t => ∃ s, PreT H.D G H f s ∧ PubT G H a s ∧ Saves s t)
-    (byLen_ct (D := H.D) (Φ := E₀) (by omega_using [hD64]) (fun _ _ ⟨_, _, _, _, _, h0⟩ => h0)
-      (fun _ t₁ t₂ ⟨_, P₁, p₁, E₁, _⟩ ⟨_, P₂, p₂, E₂, _⟩ =>
-        (E₁.base.agree ((oaepOk H.D).agree p₁.1)).1.trans (E₂.base.agree ((oaepOk H.D).agree p₂.1)).1.symm)
-      (fun _ _ _ ⟨s, P, p, E, y, h0⟩ o y' => ⟨s, P, p, entered_only P.1 E o, y'.trans y, by rw [o.get .a0]; exact h0⟩)
-      ?_ hl lens_certs)
-    fun a t ⟨s, P, p, E, y, h0⟩ => ?_) ?_
-  · rw [checks_D (G := ofLen H.D) (G' := H) rfl]
-    exact (checks_ct hH cH hG cG fH fG hGh hGl hGv).mono (fun _ _ ⟨a, ⟨s₁, P₁, p₁, E₁, y₁, _⟩, ⟨s₂, P₂, p₂, E₂, y₂, _⟩⟩ =>
-      ⟨a, ⟨s₁, P₁, p₁, E₁, y₁⟩, ⟨s₂, P₂, p₂, E₂, y₂⟩⟩) fun _ _ h => h
-  · refine byLen_ok (D := H.D) (by omega_using [hD64])
-      (F := fun u => Entered s u ∧ u.syms = s.syms ∧ u.gpr .a0 = BitVec.ofNat 64 H.D)
-      (fun _ h => h.2.2) (fun u u' ⟨E', y', r0'⟩ o y => ⟨entered_only P.1 E' o, y.trans y',
-        by rw [o.get .a0]; exact r0'⟩) ?_ hl (fun x hx => (lens_certs x hx).1) t ⟨E, y, h0⟩
-    intro u ⟨E', y', _⟩
-    rw [checks_D (G := ofLen H.D) (G' := H) rfl]
-    exact WP.mono (checks_done hH hG fH fG hHh hHl hGh hGl hGv P.1 P.2.1 P.2.2 E' y') fun t' d => ⟨s, P, p, d.1⟩
+    (checks_ct hH cH hG cG fH fG hGh hGl hGv)
+    fun a t ⟨s, P, p, E, y⟩ => WP.mono (checks_done hH hG fH fG hHh hHl hGh hGl hGv P.1 P.2.1 P.2.2 E y)
+      fun t' d => ⟨s, P, p, d.1⟩) ?_
   exact restore_taint fun a t₁ t₂ ⟨s₁, _, p₁, v₁⟩ ⟨s₂, _, p₂, v₂⟩ =>
     ⟨by rw [v₁.sp, v₂.sp, fb, fb, p₁.1.sp, p₂.1.sp], fun _ h => nomatch h⟩
 
@@ -441,7 +450,7 @@ theorem code_constantTime {vs : List MVar} (hc : Coh vs) :
   have q₁ := hpw₁.sublist (List.sublist_append_left _ _)
   have q₂ := hpw₂.sublist (List.sublist_append_left _ _)
   exact code_ct w₁.w.l.ok w₁.w.l.ct w.w.l.ok w.w.l.ct w₁.w.l.fits w.w.l.fits w.w.l.hash w.w.l.len w.w.l.valid w₁.w.l.hash w₁.w.l.len
-    w₁.w.l.lens_mem _ _ _ _ _ _
+    _ _ _ _ _ _
     ⟨s₁, ⟨⟨P₁, tabS_entry hc P₁ q₁ hw hh₁, tabS_entryL hc P₁ q₁ hw₁ hhL₁⟩, pubO_refl s₁, rfl, rfl, rfl, rfl, rfl,
         rfl, rfl, rfl⟩,
       ⟨P₂, tabS_entry hc P₂ q₂ hw hh₂, tabS_entryL hc P₂ q₂ hw₁ hhL₂⟩, p, a9, (hsy _ hn.1).symm,

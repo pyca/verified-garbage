@@ -89,6 +89,14 @@ theorem pins_monoT {α : Type} {Φ : α → State → Prop} {rs rs' : List Reg} 
     (hs : ∀ r ∈ rs', r ∈ rs := by decide) : Pins Φ rs' := fun a t₁ t₂ h₁ h₂ =>
   ⟨(h a t₁ t₂ h₁ h₂).1, fun r hr => (h a t₁ t₂ h₁ h₂).2 r (hs r hr)⟩
 
+/-- Pins with a register that is a function of the anchor in every run. -/
+theorem pins_cons {α : Type} {Φ : α → State → Prop} {rs : List Reg} (h : Pins Φ rs) {r : Reg}
+    {v : α → BitVec 64} (hv : ∀ a t, Φ a t → t.gpr r = v a) : Pins Φ (r :: rs) := fun a t₁ t₂ h₁ h₂ =>
+  ⟨(h a t₁ t₂ h₁ h₂).1, fun r' hr => by
+    rcases List.mem_cons.mp hr with rfl | hr
+    · exact (hv a t₁ h₁).trans (hv a t₂ h₂).symm
+    · exact (h a t₁ t₂ h₁ h₂).2 r' hr⟩
+
 end
 
 section
