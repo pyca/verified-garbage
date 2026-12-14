@@ -183,8 +183,6 @@ bne %cr0, 21b
 pub(crate) mod vg_camellia_crypt_prepared;
 
 #[rustfmt::skip]
-
-#[rustfmt::skip]
 #[path = "internal/vg_camellia_modes_prepare.rs"]
 pub(crate) mod vg_camellia_modes_prepare;
 
