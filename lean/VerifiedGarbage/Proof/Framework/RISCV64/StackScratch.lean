@@ -386,6 +386,59 @@ theorem wipeStores_run (R : Region) (u : State) (hR : R ∈ u.wr) (hal : (u.gpr 
       Option.map_some, addrs, List.map_cons, List.map_nil, List.append_nil, wipeTrace, List.range_succ,
       List.map_append]
 
+theorem wipeTrace_add (p : Addr) (n w : Nat) :
+    wipeTrace p (n + w) = wipeTrace p n ++ wipeTrace (p + BitVec.ofNat 64 (8 * n)) w := by
+  rw [wipeTrace, List.range_add, List.map_append, List.map_map]
+  congr 1
+  refine List.map_congr_left fun k _ => ?_
+  simp only [Function.comp_apply]
+  rw [Offset.add_add, Nat.mul_add]
+
+/-- `wipeChunks fuel words` from `u`, with the `words` doublewords at `t5`
+in the region `R`, which `u` may write: it changes memory only in `R` and
+of the registers only `t5`, with a trace of the addresses alone. -/
+theorem wipeChunks_run (R : Region) : ∀ (fuel words : Nat) (u : State), R ∈ u.wr →
+    (u.gpr .t5).toNat % 8 = 0 → words ≤ 256 * (fuel + 1) →
+    (∀ k < words, R.Contains (u.gpr .t5 + BitVec.ofNat 64 (8 * k)) 8) →
+    ∃ u', execBlock isa (wipeChunks fuel words) u = some (u', wipeTrace (u.gpr .t5) words) ∧
+      Frame [R] u.mem u'.mem ∧ (∀ r, r ≠ .t5 → u'.gpr r = u.gpr r) ∧ u'.sp = u.sp ∧
+      u'.rd = u.rd ∧ u'.wr = u.wr
+  | 0, words, u, hR, hal, hw, hc => by
+    obtain ⟨m', he, hf⟩ := wipeStores_run R u hR hal words (by omega_using [hw]) hc
+    exact ⟨{ u with mem := m' }, he, hf, fun _ _ => rfl, rfl, rfl, rfl⟩
+  | fuel + 1, words, u, hR, hal, hw, hc => by
+    by_cases hle : words ≤ 256
+    · obtain ⟨m', he, hf⟩ := wipeStores_run R u hR hal words (by omega_using [hle]) hc
+      refine ⟨{ u with mem := m' }, ?_, hf, fun _ _ => rfl, rfl, rfl, rfl⟩
+      simp only [wipeChunks, hle, ↓reduceIte]; exact he
+    · obtain ⟨m', he, hf⟩ := wipeStores_run R u hR hal 256 (by decide) fun k hk => hc k (by omega_using [hk, hle])
+      let u₁ : State := { u with mem := m' }
+      let u₂ : State := u₁.write .t5 (u₁.gpr .t5 + BitVec.ofInt 64 1024)
+      let u₃ : State := u₂.write .t5 (u₂.gpr .t5 + BitVec.ofInt 64 1024)
+      have e₂ : execBlock isa ([.addi .t5 .t5 1024, .addi .t5 .t5 1024] : List Instr) u₁ = some (u₃, []) := by
+        simp only [execBlock, isa, exec_addi (show imm12 (1024 : Int) by decide), addrs, List.map_nil,
+          Option.map_some, List.nil_append]
+        rfl
+      have h5 : u₃.gpr .t5 = u.gpr .t5 + BitVec.ofNat 64 2048 := by
+        simp only [u₃, u₂, u₁, RegUpd.gpr_write_self]
+        rw [show BitVec.ofInt 64 1024 = BitVec.ofNat 64 1024 from rfl, Offset.add_add]
+      have ho : ∀ r, r ≠ .t5 → u₃.gpr r = u.gpr r := fun r hr => by
+        simp only [u₃, u₂, u₁, RegUpd.gpr_write_of_ne _ _ hr]
+      obtain ⟨u', e', f', o', sp', rd', wr'⟩ := wipeChunks_run R fuel (words - 256) u₃ hR
+        (by rw [h5]; exact Spill.al8 hal (by decide)) (by omega_using [hw])
+        (fun k hk => by
+          rw [h5, Offset.add_add, show 2048 + 8 * k = 8 * (256 + k) by omega_using []]
+          exact hc (256 + k) (by omega_using [hk]))
+      refine ⟨u', ?_, (hf.trans f' : Frame [R] u.mem u'.mem), fun r hr => by rw [o' r hr, ho r hr],
+        sp', rd', wr'⟩
+      simp only [wipeChunks, hle, ↓reduceIte]
+      rw [execBlock_append, execBlock_append, he]
+      simp only [Option.bind_some]
+      rw [e₂]
+      simp only [Option.bind_some, Option.map_some, e', h5]
+      rw [show words = 256 + (words - 256) by omega_using [hle], wipeTrace_add, Nat.add_sub_cancel_left,
+        List.append_nil]
+
 /-- A step that accesses no memory, at the head of a block. -/
 theorem execBlock_step {i : Instr} {is : List Instr} {s s₁ : State} (h : exec i s = some s₁)
     (ha : addrs i s = []) : execBlock isa (i :: is) s = execBlock isa is s₁ := by
@@ -422,9 +475,9 @@ def loopTrace (p : Addr) : Nat → List Leak
   | 0 => wipeTrace p 8 ++ [.branch false]
   | j + 1 => wipeTrace p 8 ++ .branch true :: loopTrace (p + BitVec.ofNat 64 64) j
 
-/-- The trace of `wipeAt off words` from a state whose `sp + off` is `p`. -/
-def wipeTraceAt (p : Addr) (words : Nat) : List Leak :=
-  if 16 ≤ words then
+/-- The trace of `wipeAt off words loop` from a state whose `sp + off` is `p`. -/
+def wipeTraceAt (p : Addr) (words : Nat) (loop : Bool := true) : List Leak :=
+  if loop = true ∧ 16 ≤ words then
     [] ++ (loopTrace p (words / 8 - 1) ++ wipeTrace (p + BitVec.ofNat 64 (64 * (words / 8))) (words % 8))
   else wipeTrace p words
 
@@ -486,10 +539,10 @@ theorem wipeLoop_run (R : Region) : ∀ (j : Nat) (u : State), R ∈ u.wr → (u
 /-- `wipeAt off words` from `u`, with the `words` doublewords at `sp + off`
 in the region `R`, which `u` may write: it sets `t4`, `t5` and `t6`, and
 changes memory only in `R`, with a trace of the addresses alone. -/
-theorem wipeAt_run (R : Region) (u : State) (off words : Nat) (hoff : off < 2048) (hw : words < 512)
-    (hR : R ∈ u.wr) (hal : (u.sp + BitVec.ofNat 64 off).toNat % 8 = 0)
+theorem wipeAt_run (R : Region) (u : State) (off words : Nat) {loop : Bool} (hoff : off < 2048)
+    (hw : words < 512) (hR : R ∈ u.wr) (hal : (u.sp + BitVec.ofNat 64 off).toNat % 8 = 0)
     (hc : ∀ k < words, R.Contains (u.sp + BitVec.ofNat 64 off + BitVec.ofNat 64 (8 * k)) 8) :
-    ∃ u', Exec isa (wipeAt off words) u (wipeTraceAt (u.sp + BitVec.ofNat 64 off) words) u' ∧
+    ∃ u', Exec isa (wipeAt off words loop) u (wipeTraceAt (u.sp + BitVec.ofNat 64 off) words loop) u' ∧
       Frame [R] u.mem u'.mem ∧ (∀ r, r ≠ .t4 → r ≠ .t5 → r ≠ .t6 → u'.gpr r = u.gpr r) ∧
       u'.sp = u.sp ∧ u'.rd = u.rd ∧ u'.wr = u.wr := by
   let u₀ : State := (u.write .t5 (u.sp + BitVec.ofNat 64 off)).write .t6 (BitVec.ofInt 64 0)
@@ -499,8 +552,9 @@ theorem wipeAt_run (R : Region) (u : State) (off words : Nat) (hoff : off < 2048
     rw [RegUpd.gpr_write_of_ne _ _ h6, RegUpd.gpr_write_of_ne _ _ h5]
   have hpre : ∀ is : List Instr, execBlock isa (.addSp .t5 off :: .li .t6 0 :: is) u = execBlock isa is u₀ :=
     fun is => by rw [execBlock_step (exec_addSp hoff) rfl, execBlock_step (exec_li (by decide)) rfl]
-  by_cases h16 : 16 ≤ words
-  · obtain ⟨u₁, e₁, g4₁, go₁, gm₁, sp₁, rd₁, wr₁⟩ := wipeEnd_run (64 * (words / 8)) (by omega_using [hw]) u₀
+  by_cases hc16 : loop = true ∧ 16 ≤ words
+  · have h16 := hc16.2
+    obtain ⟨u₁, e₁, g4₁, go₁, gm₁, sp₁, rd₁, wr₁⟩ := wipeEnd_run (64 * (words / 8)) (by omega_using [hw]) u₀
     have g5₁ : u₁.gpr .t5 = u.sp + BitVec.ofNat 64 off := by rw [go₁ _ (by decide), g5]
     have hj : words / 8 - 1 + 1 = words / 8 := by omega_using [h16]
     obtain ⟨u₂, e₂, f₂, g5₂, go₂, sp₂, rd₂, wr₂⟩ := wipeLoop_run R (words / 8 - 1) u₁ (by rw [wr₁]; exact hR)
@@ -516,27 +570,27 @@ theorem wipeAt_run (R : Region) (u : State) (off words : Nat) (hoff : off < 2048
         exact hc _ (by omega_using [hk]))
     rw [g5₂] at e₃
     refine ⟨{ u₂ with mem := m' }, ?_, ?_, fun r h4 h5 h6 => ?_, sp₂.trans sp₁, rd₂.trans rd₁, wr₂.trans wr₁⟩
-    · simp only [wipeAt, wipeTraceAt, h16, ↓reduceIte]
+    · simp only [wipeAt, wipeTraceAt, hc16]
       exact Exec.seq (Exec.block (by rw [hpre]; exact e₁)) (Exec.seq e₂ (Exec.block e₃))
     · rw [show u.mem = u₁.mem from gm₁.symm]; exact f₂.trans f₃
     · show u₂.gpr r = _
       rw [go₂ r h5, go₁ r h4, go r h5 h6]
-  · obtain ⟨m', e₁, f₁⟩ := wipeStores_run R u₀ hR (by rw [g5]; exact hal) words (by omega_using [h16])
-      (fun k hk => by rw [g5]; exact hc k hk)
+  · obtain ⟨u₁, e₁, f₁, o₁, sp₁, rd₁, wr₁⟩ := wipeChunks_run R (words / 256) words u₀ hR
+      (by rw [g5]; exact hal) (by omega_using []) (fun k hk => by rw [g5]; exact hc k hk)
     rw [g5] at e₁
-    refine ⟨{ u₀ with mem := m' }, ?_, f₁, fun r _ h5 h6 => go r h5 h6, rfl, rfl, rfl⟩
-    simp only [wipeAt, wipeTraceAt, h16, ↓reduceIte]
+    refine ⟨u₁, ?_, f₁, fun r _ h5 h6 => by rw [o₁ r h5, go r h5 h6], sp₁, rd₁, wr₁⟩
+    simp only [wipeAt, wipeTraceAt, hc16, ↓reduceIte]
     exact Exec.block (by rw [hpre]; exact e₁)
 
 /-- `wipe words` from `u`: `wipeAt_run` from `sp`. -/
-theorem wipe_run (R : Region) (u : State) (words : Nat) (hw : words < 512) (hR : R ∈ u.wr)
+theorem wipe_run (R : Region) (u : State) (words : Nat) {loop : Bool} (hw : words < 512) (hR : R ∈ u.wr)
     (hal : u.sp.toNat % 8 = 0)
     (hc : ∀ k < words, R.Contains (u.sp + BitVec.ofNat 64 (8 * k)) 8) :
-    ∃ u', Exec isa (wipe words) u (wipeTraceAt u.sp words) u' ∧
+    ∃ u', Exec isa (wipe words loop) u (wipeTraceAt u.sp words loop) u' ∧
       Frame [R] u.mem u'.mem ∧ (∀ r, r ≠ .t4 → r ≠ .t5 → r ≠ .t6 → u'.gpr r = u.gpr r) ∧
       u'.sp = u.sp ∧ u'.rd = u.rd ∧ u'.wr = u.wr := by
   have e : u.sp + BitVec.ofNat 64 0 = u.sp := BitVec.add_zero _
-  have h := wipeAt_run R u 0 words (by decide) hw hR (by rw [e]; exact hal) (by rw [e]; exact hc)
+  have h := wipeAt_run R u 0 words (loop := loop) (by decide) hw hR (by rw [e]; exact hal) (by rw [e]; exact hc)
   rw [e] at h
   exact h
 
@@ -627,7 +681,7 @@ for the function without it, which allocates the buffer in a frame of
 the code (`withStackScratchWiped`), if its postcondition reads the memory on
 return only within the function's buffers (`hpostOut`), with any leak, as
 `stackScratchL`. -/
-theorem Verified.stackScratchWiped {c : Prog isa}
+theorem Verified.stackScratchWiped {c : Prog isa} {loop : Bool}
     {leak : Option (Curry (sig.words abi.ptrBits) (Mem → List Nat))}
     (h : Verified target c (Sig.scratchContract abi sig nm e n pre post wa stack leak))
     (hk : (sig.words abi.ptrBits).length < 8)
@@ -639,7 +693,7 @@ theorem Verified.stackScratchWiped {c : Prog isa}
         Curry.apply (sig.words abi.ptrBits) post vs m m₂ r)
     (hsat : ∃ s, (sig.contract abi pre post wa (stack + bytes) leak).pre s)
     (hl : Sig.noLists sig.params = true := by decide) :
-    Verified target (withStackScratchWiped bytes (scratchReg sig) words c)
+    Verified target (withStackScratchWiped bytes (scratchReg sig) words c loop)
       (sig.contract abi pre post wa (stack + bytes) leak) := by
   obtain ⟨hcor, hct, -⟩ := h
   have hlen := regArgs_length sig
@@ -670,8 +724,8 @@ theorem Verified.stackScratchWiped {c : Prog isa}
       (Sig.scratchContract abi sig nm e n pre post wa stack).post (narrow sig e n bytes s) s₃ ∧
       Frame [⟨s.sp - BitVec.ofNat 64 bytes, n * e.size⟩] s₃.mem s₄.mem ∧
       s₃.sp = s.sp - BitVec.ofNat 64 bytes ∧
-      Exec isa (withStackScratchWiped bytes (scratchReg sig) words c) s
-        (t ++ wipeTraceAt s₃.sp words) (popState bytes s s₄) ∧
+      Exec isa (withStackScratchWiped bytes (scratchReg sig) words c loop) s
+        (t ++ wipeTraceAt s₃.sp words loop) (popState bytes s s₄) ∧
       abiPreserved s (popState bytes s s₄) ∧
       Frame [⟨s.sp - BitVec.ofNat 64 bytes, bytes⟩] s₄.mem (popState bytes s s₄).mem ∧
       (popState bytes s s₄).gpr .a0 = s₃.gpr .a0 := by
