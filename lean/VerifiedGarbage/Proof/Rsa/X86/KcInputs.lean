@@ -42,6 +42,8 @@ structure Inputs (g : CallGeometry) (s : State) : Prop where
   inputFit : ∀ j : Nat, 2 * j < scratchArg g.full → (g.args (2 * j)).toNat + (g.buffer (2 * j)).len ≤ 2 ^ 32
   inputRead : ∀ j : Nat, 2 * j < scratchArg g.full → InRegions (s.rd ++ s.wr) (g.buffer (2 * j)).base (g.buffer (2 * j)).len
   inputApart : ∀ j : Nat, 2 * j < scratchArg g.full → ∀ r ∈ g.writes, (g.buffer (2 * j)).Disjoint r
+  /-- The stack the checks' calls use, apart from the working space. -/
+  room : StkOkD 24 (s.gpr .esp) g.base g.size
 
 /-- The modulus's length, of the width the arrays have, and the working space argument at the working space. -/
 structure Lengths (g : CallGeometry) : Prop where
@@ -54,7 +56,7 @@ theorem Inputs.after {g : CallGeometry} {s t : State} {regs : List Reg} (h : Inp
     (rest : Keeps regs s t) (di : .edi ∉ regs) (sp : .esp ∉ regs) (frame : Frame g.writes s.mem t.mem) :
     Inputs g t := by
   refine ⟨h.ws.rest rest di sp, h.lower, h.upper, ?_, ?_, h.inputPositive, h.inputBound,
-    h.inputFit, ?_, h.inputApart⟩
+    h.inputFit, ?_, h.inputApart, by rw [rest.1 _ sp]; exact h.room⟩
   · exact fun i hi => (h.arguments i hi).frame rest sp frame (h.stackApart i hi)
   · intro i hi r hr
     rw [show stackAddress t i = stackAddress s i by simp only [stackAddress, rest.1 _ sp]]

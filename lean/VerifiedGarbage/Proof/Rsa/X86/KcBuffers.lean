@@ -25,8 +25,9 @@ open VG VG.X86 VG.Proof.Mont VG.Proof.Mont.X86 VG.Proof.Dsa.X86
 open VG.Proof.Bignum.X86
 open VG.Impl.Rsa.X86.KeyCheck
 
+/-- With 24 bytes of stack: the return addresses of a call and of the call it makes. -/
 def contract (full : Bool) : Contract isa :=
-  if full then Spec.Rsa.checkKeyContract abi 20 else Proof.Rsa.checkCrtKeyContract abi 20
+  if full then Spec.Rsa.checkKeyContract abi 24 else Proof.Rsa.checkCrtKeyContract abi 24
 
 def caller (full : Bool) (s : State) : CallGeometry :=
   ⟨full, argumentPointer s (scratchArg full), (arg s (scratchArg full + 1)).toNat * 8,
@@ -38,13 +39,13 @@ def inputRegions (full : Bool) (s : State) : List Region :=
   (List.range (inputCount full)).map fun i => (caller full s).buffer (2 * i)
 
 structure Layout (full : Bool) (s : State) : Prop where
-  stackLow : 20 ≤ (s.gpr .esp).toNat
+  stackLow : 24 ≤ (s.gpr .esp).toNat
   stackBound : (s.gpr .esp).toNat + 4 + 4 * (scratchArg full + 2) ≤ 2 ^ 32
   rd : s.rd = inputRegions full s
   wr : s.wr = [⟨(caller full s).base, (caller full s).size⟩,
     ⟨argAddr s 0, 4 * (scratchArg full + 2)⟩]
   scratchBound : (arg s (scratchArg full)).toNat + (caller full s).size ≤ 2 ^ 32
-  belowScratch : (⟨(s.gpr .esp).setWidth 64 - 20#64, 20⟩ : Region).Disjoint
+  belowScratch : (⟨(s.gpr .esp).setWidth 64 - 24#64, 24⟩ : Region).Disjoint
     ⟨(caller full s).base, (caller full s).size⟩
   argsApart : (⟨argAddr s 0, 4 * (scratchArg full + 2)⟩ : Region).Disjoint
     ⟨(caller full s).base, (caller full s).size⟩
@@ -244,8 +245,9 @@ theorem ABI.stackArgument {full : Bool} {s : State} (a : ABI full s) {i : Nat} (
   · rw [a.rd, a.wr]; simp
   · exact a.argsApart
 
-theorem ABI.stack {full : Bool} {s : State} (a : ABI full s) : StkOk (s.gpr .esp) (caller full s).base (caller full s).size := by
-  apply VG.Proof.Weierstrass.X86.stkOk_of (Nat.le_refl 20) a.stackLow
+theorem ABI.stack {full : Bool} {s : State} (a : ABI full s) :
+    StkOkD 24 (s.gpr .esp) (caller full s).base (caller full s).size := by
+  apply VG.Proof.Weierstrass.X86.stkOkD_of (Nat.le_refl 24) (by decide) a.stackLow
   · have h := a.scratchBound
     simpa only [caller, argumentPointer, BitVec.toNat_setWidth,
       Nat.mod_eq_of_lt (Nat.lt_trans (arg s (scratchArg full)).isLt (by decide : 2 ^ 32 < 2 ^ 64))] using h
