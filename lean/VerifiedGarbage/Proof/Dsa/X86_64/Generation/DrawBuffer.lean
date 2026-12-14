@@ -642,11 +642,14 @@ theorem drawCopy_ok {s : State} {B rp op : Addr} {Z w N drawBytes used : Nat} {m
     (hwr : ∀ i < bs.length, InRegions s.wr (off op i) 1)
     (hout : Region.Disjoint ⟨B, Z⟩ ⟨op, bs.length⟩)
     (hsep : ∀ i < bs.length, ∀ j < bs.length,
-      off (off rp (used + (drawBytes - bs.length))) i ≠ off op j) :
+      off (off rp (used + (drawBytes - bs.length))) i ≠ off op j)
+    (hspSrc : ∀ i < bs.length, ¬ (below (s.gpr .rsp) 8).Contains (off (off rp (used + (drawBytes - bs.length))) i) 1)
+    (hspOut : Region.Disjoint ⟨op, bs.length⟩ (below (s.gpr .rsp) 8))
+    (hspB : Region.Disjoint ⟨B, Z⟩ (below (s.gpr .rsp) 8)) :
     WP isa Impl.Dsa.X86_64.Generation.drawCopy s fun t =>
       ModulusReady t B Z w mi N ∧ Spec.Rsa.bytesAt t.mem op bs.length = bs ∧
       word t.mem B (8 * kUsed) = BitVec.ofNat 64 (used + drawBytes) ∧
-      WorkFrame B [(8 * kUsed, 8)] [⟨op, bs.length⟩] s.mem t.mem ∧ Keep mmRegs s t := by
+      WorkFrame B [(8 * kUsed, 8)] [⟨op, bs.length⟩, below (s.gpr .rsp) 8] s.mem t.mem ∧ Keep mmRegs s t := by
   have hz : 256 ≤ Z := by have := hd.z; simp only [slot, hdrBytes] at this; omega_arith
   unfold Impl.Dsa.X86_64.Generation.drawCopy
   simp only [seqs]
@@ -662,26 +665,36 @@ theorem drawCopy_ok {s : State} {B rp op : Addr} {Z w N drawBytes used : Nat} {m
   have hbu : ∀ i < bs.length, u.mem (off (off rp (used + (drawBytes - bs.length))) i) = bs.getD i 0 := by
     intro i hi
     simpa only [List.getD_eq_getElem?_getD, List.getElem?_eq_getElem hi, Option.getD_some] using hsrcu.val i hi
-  refine WP.seq (WP.mono (copyBytes_ok ⟨hlen, by omega_arith⟩ hsi hdi hcx hdx hsrcu.rd hwu hbu hsep)
+  have hspu : u.gpr .rsp = s.gpr .rsp := ku.gpr (by decide)
+  refine WP.seq (WP.mono (copyBytes_ok ⟨hlen, by omega_arith⟩ hsi hdi hcx hdx hsrcu.rd hwu hbu hsep
+    (fun i hi => by
+      rw [hspu]
+      exact ⟨hspSrc i hi, hspOut _ (Offset.contains_base op (by omega_arith) (by omega_arith))⟩))
     fun v ⟨hbv, hfv, kv⟩ => ?_)
   refine WP.mono (WP.keep [.rdi] (Q := fun t => t.gpr .rdi = B ∧ t.mem = v.mem) (by
     xrun [(kv.gpr (by decide) : v.gpr .r15 = u.gpr .r15).trans h15]) rfl)
     fun t ⟨⟨hdit, hmt⟩, kt⟩ => ?_
   have k := (ku.trans kv).trans kt
-  have hfvt : WorkFrame B [] [⟨op, bs.length⟩] u.mem t.mem := by
+  have hfvt : WorkFrame B [] [⟨op, bs.length⟩, below (s.gpr .rsp) 8] u.mem t.mem := by
     intro x hx _
     rw [hmt]
     apply hfv
-    intro i hi he
-    subst x
-    apply hx ⟨op, bs.length⟩ (by simp)
-    apply (Region.contains_self op bs.length).byte
-    simp only [off, Offset.add_sub_cancel_left, BitVec.toNat_ofNat]
-    rw [Nat.mod_eq_of_lt (by omega_arith : i < 2 ^ 64)]
-    exact hi
-  have hft : WorkFrame B [(8 * kUsed, 8)] [⟨op, bs.length⟩] s.mem t.mem :=
+    · intro i hi he
+      subst x
+      apply hx ⟨op, bs.length⟩ (by simp)
+      apply (Region.contains_self op bs.length).byte
+      simp only [off, Offset.add_sub_cancel_left, BitVec.toNat_ofNat]
+      rw [Nat.mod_eq_of_lt (by omega_arith : i < 2 ^ 64)]
+      exact hi
+    · rw [hspu]; exact hx _ (by simp)
+  have hft : WorkFrame B [(8 * kUsed, 8)] [⟨op, bs.length⟩, below (s.gpr .rsp) 8] s.mem t.mem :=
     hfu.work.trans (hfvt.mono (by simp))
-  have hex : ∀ r ∈ [⟨op, bs.length⟩], Region.Disjoint ⟨B, Z⟩ r := by simpa using hout
+  have hex : ∀ r ∈ [⟨op, bs.length⟩, below (s.gpr .rsp) 8], Region.Disjoint ⟨B, Z⟩ r := by
+    intro r hr
+    simp only [List.mem_cons, List.not_mem_nil, or_false] at hr
+    rcases hr with rfl | rfl
+    · exact hout
+    · exact hspB
   refine ⟨ready_of_work h hd hft hex k.2.2 hdit (by simp; decide) (by rng_disj) (by rng_disj),
     by rw [hmt]; exact hbv, ?_, hft, ?_⟩
   · rw [hfvt.word_eq (by simp) (by change 208 ≤ Z; omega_arith) h.good.scr.nowrap hex,
@@ -722,12 +735,25 @@ theorem drawBuffer_ok {P : PrimeParams} {mi : BitVec 64} {used : Nat} {s : State
     rw [hlen]; exact P.bufferSeparate
   have hd := drawCopy_ok h.ready P.dims (by rw [hlen]; exact P.len2)
     (by rw [hlen]; exact P.lenDraw) P.drawMax h.rand h.ptr h.used h.draw (by rw [hlen]; exact h.len) hs hw hout (by simpa only [hlen, PrimeParams.drawStart] using P.slice_separate hroom)
+    (fun i hi hc => by
+      simp only [hlen] at hi hc ⊢
+      rw [h.stack] at hc
+      have hl := P.lenDraw
+      refine P.tapeStack _ ?_ (below_sub (by decide) (by decide) _ hc)
+      rw [off_off]
+      exact Offset.contains_base _ (by omega_using [hi, hl, hroom]) (by have := P.randMax; omega_using [hi, hl, hroom, this]))
+    (by rw [hlen, h.stack]; exact P.bufferStack.sub_right (below_sub (by decide) (by decide)))
+    (by rw [h.stack]; exact P.stackSeparate.sub_right (below_sub (by decide) (by decide)))
   rw [hlen] at hd
   refine WP.mono hd fun t ⟨ht, hbytes, hused, hf, hk⟩ => ?_
   have hft : WorkFrame P.B [(8 * kUsed, 8)] (primeExtras P) s.mem t.mem := by
     intro x hx hr
-    exact hf x (fun r hmem => hx r (by
-      simp only [List.mem_singleton] at hmem; subst r; simp [primeExtras])) hr
+    refine hf x (fun r hmem hc => ?_) hr
+    simp only [List.mem_cons, List.not_mem_nil, or_false] at hmem
+    rcases hmem with rfl | rfl
+    · exact hx _ (by simp [primeExtras]) hc
+    · rw [h.stack] at hc
+      exact hx (below P.sp 128) (by simp [primeExtras]) (below_sub (by decide) (by decide) _ hc)
   have hzt : 256 ≤ P.Z := P.z256
   have hpt : PrimeState P mi (used + P.drawBytes) t := h.advance ht hused hft hk
     (by simp only [List.mem_singleton, forall_eq]; change 208 ≤ P.Z; omega_using [hzt])

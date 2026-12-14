@@ -418,9 +418,14 @@ structure DrawPublic where
   used : Nat
   bs : List Byte
   wr : List Region
+  sp : Addr
 
 def DrawBefore (d : DrawPublic) (s : State) : Prop :=
   DrawState d.p d.rp d.used d.bs s ∧ s.wr = d.wr ∧ InnerKW d.p.O d.wr
+
+/-- `DrawBefore`, with the stack the draw's calls use below `rsp`. -/
+def DrawRoomed (d : DrawPublic) (s : State) : Prop :=
+  DrawBefore d s ∧ RoundRoom d.p d.rp d.bs s ∧ s.gpr .rsp = d.sp
 
 theorem DrawBefore.link {d : DrawPublic} {s : State} (h : DrawBefore d s) :
     LinkHeader ⟨d.p.O, d.wr⟩ s :=
@@ -450,8 +455,11 @@ structure CutBefore (d : DrawPublic) (s : State) : Prop where
   available : d.p.len ≤ d.bs.length
   wr : s.wr = d.wr
   kw : InnerKW d.p.O d.wr
+  room : RoundRoom d.p d.rp (d.bs.take d.p.len) s
+  rsp : s.gpr .rsp = d.sp
 
-theorem drawSetup_cut (d : DrawPublic) (s : State) (h : DrawBefore d s) (ha : d.p.len ≤ d.bs.length) :
+theorem drawSetup_cut (d : DrawPublic) (s : State) (h : DrawBefore d s) (ha : d.p.len ≤ d.bs.length)
+    (hroom : RoundRoom d.p d.rp d.bs s) (hsp : s.gpr .rsp = d.sp) :
     WP isa (.block drawSetup) s (CutBefore d) := by
   have houter : Scr s d.p.O 256 := by
     simpa [off] using h.1.scr.sub (o := 0) (n := 256) d.p.space_bounds.1 (by decide)
@@ -473,14 +481,19 @@ theorem drawSetup_cut (d : DrawPublic) (s : State) (h : DrawBefore d s) (ha : d.
     · intro r hr; simp only [List.mem_singleton] at hr; subst r
       change 8 * j + 8 ≤ 96 ∨ 120 ≤ 8 * j; omega_using [h12, h13, h14]
     · omega_using [hj]
-  exact ⟨⟨s, h.1.ready, k.2.2, hw⟩, h.1.scr.congr k.2.2,
+  refine ⟨⟨s, h.1.ready, k.2.2, hw⟩, h.1.scr.congr k.2.2,
     (hw _ d.p.space_bounds.2.1).trans h.1.link,
     (hh _ (by decide) (by decide) (by decide) (by decide)).trans h.1.outPtr,
     (hh _ (by decide) (by decide) (by decide) (by decide)).trans h.1.len,
     hdi, hsi, hbp, hcx, hdx, source_take (h.1.rand.congrK hi k) d.p.len,
     ⟨fun i hi => by rw [k.2.2]; exact h.1.out.wr i hi, h.1.out.sep⟩,
     fun i hi j hj => h.1.apart i hi j (by rw [List.length_take] at hj; omega_using [hj]), ha,
-    k.2.2.trans h.2.1, h.2.2⟩
+    k.2.2.trans h.2.1, h.2.2, ?_, (k.gpr (by decide)).trans hsp⟩
+  have hst : t.gpr .rsp = s.gpr .rsp := k.gpr (by decide)
+  refine ⟨by rw [hst]; exact hroom.size, by rw [hst]; exact hroom.root, fun i hi => ?_,
+    by rw [hst]; exact hroom.out⟩
+  rw [hst]
+  exact hroom.rand i (by rw [List.length_take] at hi; omega_using [hi])
 
 end VG.Proof.Ffdh.X86_64.ParameterCandidate
 
@@ -506,14 +519,15 @@ structure CutAfter (d : DrawPublic) (s : State) : Prop where
   wr : s.wr = d.wr
   kw : InnerKW d.p.O d.wr
 
-private theorem cutBefore_pins : Pins CutBefore [.rdi, .rsi, .rcx, .rdx] := by
+private theorem cutBefore_pins : Pins CutBefore [.rdi, .rsi, .rcx, .rdx, .rsp] := by
   intro d s₁ s₂ h₁ h₂ r hr
   simp only [List.mem_cons, List.not_mem_nil, or_false] at hr
-  rcases hr with rfl | rfl | rfl | rfl
+  rcases hr with rfl | rfl | rfl | rfl | rfl
   · exact h₁.rdi.trans h₂.rdi.symm
   · exact h₁.rsi.trans h₂.rsi.symm
   · exact h₁.rcx.trans h₂.rcx.symm
   · exact h₁.rdx.trans h₂.rdx.symm
+  · exact h₁.rsp.trans h₂.rsp.symm
 
 private theorem cut_after (d : DrawPublic) (s : State) (h : CutBefore d s) :
     WP isa witnessCut s (CutAfter d) := by
@@ -524,14 +538,20 @@ private theorem cut_after (d : DrawPublic) (s : State) (h : CutBefore d s) :
     (fun i hi => by
       rw [h.src.val i hi]
       simp only [List.getD_eq_getElem?_getD, List.getElem?_eq_getElem hi, Option.getD_some])
-    (fun i hi j hj he => h.apart j (by omega_using [hlen, hj]) i hi he.symm))
+    (fun i hi j hj he => h.apart j (by omega_using [hlen, hj]) i hi he.symm)
+    (fun i hi => ⟨fun hc => h.room.rand i hi (below_sub (by decide) (by decide) _ hc),
+      fun hc => h.room.out i (by omega_using [hlen, hi]) (below_sub (by decide) (by decide) _ hc)⟩))
     fun t ⟨_, _, hf, k⟩ => ?_
   have hfi : OutOk s d.p.I d.p.IZ d.p.op d.p.len :=
     output_inner h.out (Nat.le_trans (Nat.le_add_left _ _) h.scr.nowrap)
-  have hframe : ∀ a, (∀ i < d.p.len, a ≠ off d.p.op i) → t.mem a = s.mem a := by simpa only [hlen] using hf
-  have hw := words_outside_bytes (show d.p.IZ ≤ 2 ^ 64 by
+  have hframe₀ : ∀ a, (∀ i < d.p.len, a ≠ off d.p.op i) → ¬ (below (s.gpr .rsp) 8).Contains a 1 →
+      t.mem a = s.mem a := by simpa only [hlen] using hf
+  have hframe : ∀ a, (∀ i < d.p.len, a ≠ off d.p.op i) → ¬ (below (s.gpr .rsp) 128).Contains a 1 →
+      t.mem a = s.mem a := fun a ha hs => hframe₀ a ha fun hc => hs (below_sub (by decide) (by decide) _ hc)
+  have hw := words_outside_stack (show d.p.IZ ≤ 2 ^ 64 by
     have hz64 := Nat.le_trans (Nat.le_add_left _ _) h.scr.nowrap
     unfold WitnessParams.IZ; omega_using [hz64]) hframe hfi.sep
+    (h.room.root.sub_left (Offset.sub_base d.p.O (by omega_using [d.p.space_bounds.2.2])))
   exact ⟨(k.gpr (by decide)).trans h.rbp,
     (hw _ d.p.space_bounds.2.1).trans h.link, k.2.2.trans h.wr, h.kw⟩
 
@@ -561,7 +581,7 @@ theorem cutRestore_inner (d : DrawPublic) (s : State) (h : CutBefore d s) :
     WP isa cutRestore s (InnerNumber d.inner) := by
   obtain ⟨s₀, hr, hwr, hw⟩ := h.retained
   refine WP.mono (cutRestore_ok hr hwr hw h.scr h.link h.outPtr h.len h.rdi h.rsi h.rbp h.rcx h.rdx
-    h.src h.out h.apart (by rw [List.length_take, Nat.min_eq_left h.available]))
+    h.src h.out h.apart (by rw [List.length_take, Nat.min_eq_left h.available]) h.room)
     fun t ⟨ht, hsi, hcx, _, _, _, _, k⟩ => ?_
   exact ⟨⟨h.kw, VG.Proof.RsaKeyGen.X86_64.good_hp ht.good (k.2.2.trans h.wr)⟩, hsi, hcx⟩
 
@@ -593,13 +613,13 @@ open VG VG.X86_64 VG.Proof.Bignum VG.Proof.Bignum.X86_64 VG.Proof.Rsa.X86_64
 open VG.Impl.Ffdh.X86_64.ParameterCandidate VG.Impl.Bignum.X86_64.Public
 open VG.Proof.MlKem.X86_64
 
-def DrawAvailable (d : DrawPublic) (s : State) : Prop := DrawBefore d s ∧ d.p.len ≤ d.bs.length
+def DrawAvailable (d : DrawPublic) (s : State) : Prop := DrawRoomed d s ∧ d.p.len ≤ d.bs.length
 
 theorem drawPrefix_ct : RelCT isa (Two DrawAvailable) drawPrefix fun _ _ => True := by
   unfold drawPrefix cutLoad
   refine RelCT.seq (two_post
-    (two_map (fun d : DrawPublic => (⟨d.p.O, d.wr⟩ : LinkPublic)) (fun _ _ h => h.1.link) drawSetup_ct)
-    (fun d s h => drawSetup_cut d s h.1 h.2)) ?_
+    (two_map (fun d : DrawPublic => (⟨d.p.O, d.wr⟩ : LinkPublic)) (fun _ _ h => h.1.1.link) drawSetup_ct)
+    (fun d s h => drawSetup_cut d s h.1.1 h.2 h.1.2.1 h.1.2.2)) ?_
   exact RelCT.seq (two_post cutRestore_ct cutRestore_inner)
     (two_map DrawPublic.inner (fun _ _ h => h) inner_loadWitness_ct)
 
@@ -610,7 +630,8 @@ def SampleLoaded (d : DrawPublic) (s : State) : Prop :=
 
 private theorem prefix_loaded (d : DrawPublic) (s : State) (h : DrawAvailable d s) :
     WP isa drawPrefix s (SampleLoaded d) :=
-  WP.mono (drawPrefix_ok h.1.1 h.2) fun _ ⟨ht, hx, _, _, k⟩ => ⟨ht, hx, k.2.2.trans h.1.2.1, h.1.2.2⟩
+  WP.mono (drawPrefix_ok h.1.1.1 h.2 h.1.2.1) fun _ ⟨ht, hx, _, _, k⟩ =>
+    ⟨ht, hx, k.2.2.trans h.1.1.2.1, h.1.1.2.2⟩
 
 private theorem loaded_range (d : DrawPublic) (s : State) (h : SampleLoaded d s) :
     WP isa witnessRange s (LinkHeader ⟨d.p.O, d.wr⟩) := by
@@ -656,25 +677,27 @@ open VG.Impl.Ffdh.X86_64.ParameterCandidate VG.Impl.Bignum.X86_64.Public
 open VG.Proof.MlKem.X86_64
 
 def DrawHeadAfter (d : DrawPublic) (s : State) : Prop :=
-  DrawBefore d s ∧ s.cf = some (decide (d.bs.length < d.p.len))
+  DrawRoomed d s ∧ s.cf = some (decide (d.bs.length < d.p.len))
 
-private theorem head_after (d : DrawPublic) (s : State) (h : DrawBefore d s) :
+private theorem head_after (d : DrawPublic) (s : State) (hr : DrawRoomed d s) :
     WP isa (.block drawHead) s (DrawHeadAfter d) := by
+  obtain ⟨h, hroom, hsp⟩ := hr
   have houter : Scr s d.p.O 256 := by
     simpa [off] using h.1.scr.sub (o := 0) (n := 256) d.p.space_bounds.1 (by decide)
   refine WP.mono (drawHead_ok h.1.ready.good.scr d.p.space_bounds.2.1 houter h.1.ready.good.rdi
     h.1.link h.1.left h.1.len (by omega_using [h.1.countBound])
     (by omega_using [d.p.width_bounds.2.2.2.1])) fun t ⟨hcf, hm, k⟩ => ?_
-  exact ⟨⟨h.1.same_mem hm k ((k.gpr (by decide)).trans h.1.ready.good.rdi),
-    k.2.2.trans h.2.1, h.2.2⟩, hcf⟩
+  have hst : t.gpr .rsp = s.gpr .rsp := k.gpr (by decide)
+  exact ⟨⟨⟨h.1.same_mem hm k ((k.gpr (by decide)).trans h.1.ready.good.rdi),
+    k.2.2.trans h.2.1, h.2.2⟩, hroom.congr hst, hst.trans hsp⟩, hcf⟩
 
-theorem drawBody_ct : RelCT isa (Two DrawBefore) drawBody fun _ _ => True := by
+theorem drawBody_ct : RelCT isa (Two DrawRoomed) drawBody fun _ _ => True := by
   unfold drawBody
   refine RelCT.seq (two_post
-    (two_map (fun d : DrawPublic => (⟨d.p.O, d.wr⟩ : LinkPublic)) (fun _ _ h => h.link) drawHead_ct)
+    (two_map (fun d : DrawPublic => (⟨d.p.O, d.wr⟩ : LinkPublic)) (fun _ _ h => h.1.link) drawHead_ct)
     head_after) ?_
   refine two_ite (fun _ _ _ h₁ h₂ => by simp [eval, h₁.2, h₂.2]) ?_ ?_
-  · exact two_map (fun d : DrawPublic => (⟨d.p.O, d.wr⟩ : LinkPublic)) (fun _ _ h => h.1.1.link) drawShort_ct
+  · exact two_map (fun d : DrawPublic => (⟨d.p.O, d.wr⟩ : LinkPublic)) (fun _ _ h => h.1.1.1.link) drawShort_ct
   · refine two_map (fun d : DrawPublic => d) (fun d s h => ?_) drawSample_ct
     refine ⟨h.1.1, ?_⟩
     have hx : decide (d.bs.length < d.p.len) = false := by simpa only [eval, h.1.2, Option.some.injEq] using h.2
@@ -683,17 +706,18 @@ theorem drawBody_ct : RelCT isa (Two DrawBefore) drawBody fun _ _ => True := by
 def DrawAfter (d : DrawPublic) (s : State) : Prop :=
   (if d.p.len ≤ d.bs.length then
     DrawState d.p (off d.rp d.p.len) (d.used + d.p.len) (d.bs.drop d.p.len) s ∧
-      s.zf = some (!decide (2 ≤ drawValue d.p d.bs ∧ drawValue d.p d.bs < d.p.N - 1))
+      s.zf = some (!decide (2 ≤ drawValue d.p d.bs ∧ drawValue d.p d.bs < d.p.N - 1)) ∧
+      RoundRoom d.p (off d.rp d.p.len) (d.bs.drop d.p.len) s
    else DrawState d.p d.rp d.used d.bs s ∧ s.zf = some false) ∧
-    s.wr = d.wr ∧ InnerKW d.p.O d.wr
+    s.wr = d.wr ∧ InnerKW d.p.O d.wr ∧ s.gpr .rsp = d.sp
 
-theorem drawBody_after (d : DrawPublic) (s : State) (h : DrawBefore d s) :
+theorem drawBody_after (d : DrawPublic) (s : State) (h : DrawRoomed d s) :
     WP isa drawBody s (DrawAfter d) := by
-  refine WP.mono (drawBody_ok h.1) fun t ⟨hstep, _, _, k⟩ => ?_
-  refine ⟨?_, k.2.2.trans h.2.1, h.2.2⟩
+  refine WP.mono (drawBody_ok h.1.1 h.2.1) fun t ⟨hstep, _, _, k⟩ => ?_
+  refine ⟨?_, k.2.2.trans h.1.2.1, h.1.2.2, (k.gpr (by decide)).trans h.2.2⟩
   by_cases ha : d.p.len ≤ d.bs.length
   · simp only [ite_eq_left ha] at hstep ⊢
-    exact ⟨hstep.1, hstep.2.2.1⟩
+    exact ⟨hstep.1, hstep.2.2.1, h.2.1.after_draw k (by decide) d.p.len⟩
   · simp only [ite_eq_right ha] at hstep ⊢
     exact ⟨hstep.1, hstep.2.1⟩
 
@@ -714,7 +738,7 @@ open VG VG.X86_64 VG.Proof.Bignum VG.Proof.Bignum.X86_64
 open VG.Impl.Ffdh.X86_64.ParameterCandidate
 
 private def drawInv (n : Nat) : State → State → Prop :=
-  Two fun d s => d.bs.length = n ∧ DrawBefore d s
+  Two fun d s => d.bs.length = n ∧ DrawRoomed d s
 
 private theorem draw_step (n : Nat) : RelCT isa (drawInv n) drawBody fun s₁ s₂ =>
     isa.eval .e s₁ = isa.eval .e s₂ ∧ (isa.eval .e s₁ = some false → True) ∧
@@ -729,7 +753,8 @@ private theorem draw_step (n : Nat) : RelCT isa (drawInv n) drawBody fun s₁ s�
   · simp only [DrawAfter, ite_eq_left ha] at h₁ h₂
     refine ⟨by simp only [eval, h₁.1.2, h₂.1.2], fun _ => trivial, fun _ => ?_⟩
     let d' : DrawPublic := { d with rp := off d.rp d.p.len, used := d.used + d.p.len, bs := d.bs.drop d.p.len }
-    refine ⟨d'.bs.length, ?_, d', ⟨rfl, ⟨h₁.1.1, h₁.2⟩⟩, ⟨rfl, ⟨h₂.1.1, h₂.2⟩⟩⟩
+    refine ⟨d'.bs.length, ?_, d', ⟨rfl, ⟨⟨h₁.1.1, h₁.2.1, h₁.2.2.1⟩, h₁.1.2.2, h₁.2.2.2⟩⟩,
+      ⟨rfl, ⟨⟨h₂.1.1, h₂.2.1, h₂.2.2.1⟩, h₂.1.2.2, h₂.2.2.2⟩⟩⟩
     change (d.bs.drop d.p.len).length < n
     rw [List.length_drop]
     omega_using [ha, hsize, d.p.width_bounds.2.2.1]
@@ -738,7 +763,7 @@ private theorem draw_step (n : Nat) : RelCT isa (drawInv n) drawBody fun s₁ s�
     intro he
     simp only [eval, h₁.1.2, Option.some.injEq, Bool.false_eq_true] at he
 
-theorem drawWitness_ct : RelCT isa (Two DrawBefore) drawWitness fun _ _ => True := by
+theorem drawWitness_ct : RelCT isa (Two DrawRoomed) drawWitness fun _ _ => True := by
   rintro s₁ s₂ tr₁ tr₂ t₁ t₂ ⟨d, h₁, h₂⟩ e₁ e₂
   exact RelCT.loop drawInv draw_step d.bs.length s₁ s₂ tr₁ tr₂ t₁ t₂
     ⟨d, ⟨rfl, h₁⟩, ⟨rfl, h₂⟩⟩ e₁ e₂
@@ -761,7 +786,6 @@ open VG.Impl.Ffdh.X86_64.ParameterCandidate VG.Impl.Bignum.X86_64.Public
 open VG.Proof.MlKem.X86_64 VG.Proof.MillerRabin.X86_64
 
 structure PolicyPublic extends DrawPublic where
-  sp : Addr
   i : Nat
   checks : Nat
 
@@ -776,7 +800,7 @@ def PolicyPublic.run (d : PolicyPublic) : RunPublic :=
 private theorem witness_run (d : PolicyPublic) (s : State) (h : PolicyBefore d s) :
     WP isa drawWitness s (RunBefore d.run) := by
   obtain ⟨hd, hroom, hsp, hi, hc, hi32, hc32⟩ := h
-  refine WP.mono (drawWitness_ok hd.1) fun t ⟨n, _, ht, hresult, _, hsaved, _, k⟩ => ?_
+  refine WP.mono (drawWitness_ok hd.1 hroom) fun t ⟨n, _, ht, hresult, _, hsaved, _, k⟩ => ?_
   refine ⟨⟨off d.rp n, d.used + n, d.bs.drop n, ht,
     hroom.after_draw k (by decide) n, (k.gpr (by decide)).trans hsp,
     k.2.2.trans hd.2.1, hd.2.2,
@@ -795,7 +819,7 @@ theorem roundBody_ct (U : Muls) (K : Kernel) :
   unfold roundBody
   simp only [VG.Impl.Bignum.X86_64.seqs]
   refine RelCT.seq (two_post
-    (two_map PolicyPublic.toDrawPublic (fun _ _ h => h.1) drawWitness_ct) witness_run) ?_
+    (two_map PolicyPublic.toDrawPublic (fun _ _ h => ⟨h.1, h.2.1, h.2.2.1⟩) drawWitness_ct) witness_run) ?_
   refine RelCT.seq (two_map PolicyPublic.run (fun _ _ h => h) (roundRun_ct U K)) ?_
   exact two_map (fun d : RunPublic => (⟨d.p.O, d.wr⟩ : LinkPublic)) (fun _ _ h => h) statusMore_ct
 

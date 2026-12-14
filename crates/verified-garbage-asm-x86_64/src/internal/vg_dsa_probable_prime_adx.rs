@@ -35,63 +35,61 @@ call {vg_dsa_prime_setup_adx}
 26:
 .base64 "SIuPwAAAAEiLh8gAAABIKcFIi4eIAAAASDnB"
 jb 27f
-.base64 "SYn/SIu3uAAAAEiLh8gAAABIA4eIAAAASImHyAAAAEgBxkiLj5AAAABIKc5Ii7+AAAAASInKSMHiA0iD6gFIg+IHQbh/AAAAQbmAAAAASIP6AEG6AAAAAE0PRMJBugEAAABND0TKSIP6AUG6AQAAAE0PRMJBugIAAABND0TKSIP6AkG6AwAAAE0PRMJBugQAAABND0TKSIP6A0G6BwAAAE0PRMJBuggAAABND0TKSIP6BEG6DwAAAE0PRMJBuhAAAABND0TKSIP6BUG6HwAAAE0PRMJBuiAAAABND0TKSIP6BkG6PwAAAE0PRMJBukAAAABND0TKTQnIRTHJSYnySYn7QQ+2AkwhwEwJyEGIA0mDwgFJg8MBSIPpAQ=="
-29:
-.base64 "QQ+2AkGIA0mDwgFJg8MBSIPpAQ=="
-jne 29b
+.base64 "SYn/SIu3uAAAAEiLh8gAAABIA4eIAAAASImHyAAAAEgBxkiLj5AAAABIKc5Ii7+AAAAASInKSMHiAw=="
+call {vg_ffdh_witness_cut}
 .base64 "TIn/TItHaEyLZzAxwEUx9g=="
+29:
+.base64 "S4kE8EmDxgFNOeY="
+jne 29b
+.base64 "S4kE4EuJROAISIu3gAAAAEiLj5AAAABIi19oMcBIicpJifY="
 210:
-.base64 "S4kE8EmDxgFNOeY="
-jne 210b
-.base64 "S4kE4EuJROAISIu3gAAAAEiLj5AAAABIi19oMcBIicpJifY="
+.base64 "SIPqAUjByDhBD7YuSAHoSYPGAUiJ1UiD5Qc="
+je 211f
+jmp 212f
 211:
-.base64 "SIPqAUjByDhBD7YuSAHoSYPGAUiJ1UiD5Qc="
-je 212f
-jmp 213f
+.base64 "SInVSMHtA0iJBOsxwA=="
 212:
-.base64 "SInVSMHtA0iJBOsxwA=="
-213:
 .base64 "SIXS"
-jne 211b
+jne 210b
 .base64 "TItnMEiLX3hMi1doMe1FMfY="
-214:
+213:
 .base64 "SAHtSosE80sbBPJIGe1Jg8YBTTnm"
-jne 214b
+jne 213b
 .base64 "SInoSIPgAUiJh/AAAABMi2cwSIt3aEiLX1hFMfY="
-215:
+214:
 .base64 "SosE9kqJBPNJg8YBTTnm"
-jne 215b
+jne 214b
 .base64 "SItfWEiLA0iDyAFIiQNMi2cwSItfWEyLV0Ax7UUx9g=="
-216:
+215:
 .base64 "SAHtSosE80sbBPJIGe1Jg8YBTTnm"
-jne 216b
+jne 215b
 .base64 "SInoSIPgAUgjh/AAAABIiYfwAAAASIXAMclIKcFIiY/wAAAASIXA"
-je 217f
-jmp 218f
-217:
+je 216f
+jmp 217f
+216:
 .base64 "SIn7SIuPkAAAAEiLv4AAAAAPtgdIg+B/iAcPtkQP/0iDyAKIRA//SInfTItHaEyLZzAxwEUx9g=="
-219:
-.base64 "S4kE8EmDxgFNOeY="
-jne 219b
-.base64 "S4kE4EuJROAISIu3gAAAAEiLj5AAAABIi19oMcBIicpJifY="
-220:
-.base64 "SIPqAUjByDhBD7YuSAHoSYPGAUiJ1UiD5Qc="
-je 221f
-jmp 222f
-221:
-.base64 "SInVSMHtA0iJBOsxwA=="
-222:
-.base64 "SIXS"
-jne 220b
 218:
+.base64 "S4kE8EmDxgFNOeY="
+jne 218b
+.base64 "S4kE4EuJROAISIu3gAAAAEiLj5AAAABIi19oMcBIicpJifY="
+219:
+.base64 "SIPqAUjByDhBD7YuSAHoSYPGAUiJ1UiD5Qc="
+je 220f
+jmp 221f
+220:
+.base64 "SInVSMHtA0iJBOsxwA=="
+221:
+.base64 "SIXS"
+jne 219b
+217:
 .base64 "ugUAAAC5BQAAAEG4BAAAAA=="
 call {vg_rsa_mont_mul_adx}
 .base64 "SItHMEjHwdAAAABID6/ISIHBkAIAAEgB+UiJGUiJ+0iJxkjHwhwAAABID6/ySIPGWA=="
 call {vg_miller_rabin_round_adx}
 .base64 "SInficAxyUgpwUiJj7AAAABIi0cwSMfB0AAAAEgPr8hIgcGQAgAASAH5SIsZuQMAAABIi4ewAAAASIXA"
-je 223f
+je 222f
 .base64 "SIuHoAAAAEiDwAFIiYegAAAASIuX8AAAAEiD4gFIA5eoAAAASImXqAAAAEiD+BFIGclIO5eYAAAASBnASAnBSIPhA0iDwQE="
-223:
+222:
 .base64 "SImP6AAAAA=="
 jmp 28f
 27:
@@ -104,6 +102,7 @@ je 26b
 .p2align 6"#,
         vg_rsa_keygen_trial = sym crate::rsa_keygen::vg_rsa_keygen_trial::vg_rsa_keygen_trial,
         vg_dsa_prime_setup_adx = sym crate::dsa::vg_dsa_prime_setup_adx::vg_dsa_prime_setup_adx,
+        vg_ffdh_witness_cut = sym crate::ffdh::vg_ffdh_witness_cut::vg_ffdh_witness_cut,
         vg_rsa_mont_mul_adx = sym crate::rsa::vg_rsa_mont_mul_adx::vg_rsa_mont_mul_adx,
         vg_miller_rabin_round_adx = sym crate::dsa::vg_miller_rabin_round_adx::vg_miller_rabin_round_adx,
     )

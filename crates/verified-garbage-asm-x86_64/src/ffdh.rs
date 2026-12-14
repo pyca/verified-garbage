@@ -5222,3 +5222,7 @@ pub(crate) mod vg_ffdh_prime_check;
 #[rustfmt::skip]
 #[path = "internal/vg_ffdh_r2_shared.rs"]
 pub(crate) mod vg_ffdh_r2_shared;
+
+#[rustfmt::skip]
+#[path = "internal/vg_ffdh_witness_cut.rs"]
+pub(crate) mod vg_ffdh_witness_cut;

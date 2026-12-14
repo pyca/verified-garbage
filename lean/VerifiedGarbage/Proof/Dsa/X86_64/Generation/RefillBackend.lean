@@ -435,7 +435,7 @@ theorem millerRabin_depth (mul : Nat → Nat → Nat → Prog isa) (round : Prog
   simp only [millerRabin, primeIteration, drawRound, sampleRound,
     Impl.Ffdh.X86_64.ParameterCandidate.witnessRound, seqs, Code.x86_64Depth, Nat.max_le]
   and_intros
-  all_goals first | exact hr | apply hm | exact (show 0 ≤ 128 by decide)
+  all_goals first | exact hr | apply hm | exact (show 0 ≤ 128 by decide) | lit_decide
 
 theorem probablePrime_depth (mul : Nat → Nat → Nat → Prog isa) (round : Prog isa)
     (hm : ∀ o a b, generationDepth (mul o a b)) (hr : generationDepth round) :
@@ -1207,8 +1207,15 @@ theorem window_depth (pLen : Nat) : generationDepth (window pLen) := by
 theorem windowShort_depth (pLen : Nat) : generationDepth (windowShort pLen) := by
   exact (show 0 ≤ 128 by decide)
 
+theorem witnessCut_depth : Impl.Ffdh.X86_64.ParameterCandidate.witnessCut.x86_64Depth = 8 := by
+  simp only [Impl.Ffdh.X86_64.ParameterCandidate.witnessCut, Impl.Ffdh.X86_64.ParameterCandidate.witnessCutBody,
+    seqs, Code.x86_64Depth, Nat.max_self, Nat.zero_add]
+
 theorem finish_depth (pLen : Nat) : generationDepth (finish pLen) := by
-  exact (show 0 ≤ 128 by decide)
+  unfold generationDepth finish
+  simp only [seqs, results, ranOut, returnStatus, finishOutput, outputCopy, outputZero,
+    Impl.RsaOaep.X86_64.zeroOut, Code.x86_64Depth, witnessCut_depth]
+  decide
 
 theorem refillAttempt_depth {H1 H256 : Stream} (h1 : HashDepth H1) (h256 : HashDepth H256)
     (check power : Prog isa) (prime : Prog isa)
@@ -1217,7 +1224,10 @@ theorem refillAttempt_depth {H1 H256 : Stream} (h1 : HashDepth H1) (h256 : HashD
     (pLen qLen : Nat) :
     callerDepth (refillAttempt H1 H256 check power prime pLen qLen) := by
   have finish : callerDepth (finishDomain check pLen qLen) :=
-    callerDepth.of ((show generationDepth (pack pLen qLen) by exact (show 0 ≤ 128 by decide)).seq
+    callerDepth.of ((show generationDepth (pack pLen qLen) by
+      unfold generationDepth
+      simp only [pack, packPart, seqs, Code.x86_64Depth, witnessCut_depth]
+      decide).seq
       (validate_depth check hc pLen qLen))
   exact ((callerDepth.of (generationDepth.block _)).seq (subgroup_depth h1 h256 prime hp qLen)).seq
     (onSuccess_depth ((primeSearch_depth h1 h256 prime hp pLen qLen).seq

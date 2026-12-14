@@ -604,7 +604,7 @@ theorem finishOutput_status {n pLen qLen : Nat} {D : DonePublic} {s : State} (h 
       (fun impossible => Bool.noConfusion impossible)
     refine WP.mono (output_copy_context mu o hwu _ (VG.Proof.Bignum.bytesAt_length _ _ _) rfl)
       fun u₁ ⟨_, _, f₁, k₁⟩ => ?_
-    have R₁ : Rep u₁.mem D.ctx.geo.F D.ctx.geo.hash Vu W := Ru.apart o.apart f₁
+    have R₁ : Rep u₁.mem D.ctx.geo.F D.ctx.geo.hash Vu W := Rep.apartRet mu.layout Ru o.apart f₁
     exact ⟨Vu, W, lay_of_rep mu.layout Ru R₁ rfl (k₁.gpr (by decide)) k₁.2.2, R₁, h19⟩
   · refine WP.ite false (by simp only [eval, hz, beq_eq_false_iff_ne.mpr e])
       (fun impossible => Bool.noConfusion impossible) (fun _ => ?_)

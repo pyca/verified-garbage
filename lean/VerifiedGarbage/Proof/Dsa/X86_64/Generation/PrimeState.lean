@@ -48,6 +48,7 @@ structure PrimeParams where
   bufferOutside : ∀ i < len, Z ≤ ofs B (off p i)
   tapeBuffer : Region.Disjoint ⟨rp, rand.length⟩ ⟨p, len⟩
   tapeStack : Region.Disjoint ⟨rp, rand.length⟩ (below sp 128)
+  bufferStack : Region.Disjoint ⟨p, len⟩ (below sp 128)
 
 structure PrimeState (P : PrimeParams) (mi : BitVec 64) (used : Nat) (s : State) : Prop where
   ready : ModulusReady s P.B P.Z P.w mi P.N

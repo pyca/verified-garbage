@@ -216,13 +216,20 @@ theorem body_ok {G1 G256 : Impl.Pbkdf2.Md.X86_64.Stream} {check power : Prog isa
     change (⟨s₀.gpr .rdi, 2 * pBytes + Spec.Dsa.generationQLen pBytes⟩ : Region) ∈ t₁.wr
     rw [outLen, wr₁]; exact hwv _ (by rw [h.wr]; simp [inOut])
   refine WP.mono (finishTail_ok hm₁ o hw (expectedOf (total h)) hres) fun t ⟨rax, bytes, ft, spt, rdt, wrt⟩ => ?_
-  have stateFt : ∀ q ∈ [(⟨refillBase s₀, frameBytes⟩ : Region), inOut s₀], (inState s₀).Disjoint q := by
+  have retBuf {r : Region} (hr : r = inOut s₀ ∨ r = inUsed s₀ ∨ r = inRand s₀ ∨ r = inState s₀ ∨ r = inArgs s₀) :
+      r.Disjoint (retR (refillBase s₀)) :=
+    (buffer_disjoint h hr (below (refillBase s₀) 192)
+      (by simp [GenerationContext.changed, refillContext, refillGeometry])).sub_right
+      (below_sub (by decide) (by decide))
+  have stateFt : ∀ q ∈ [(⟨refillBase s₀, frameBytes⟩ : Region), inOut s₀, retR (refillBase s₀)],
+      (inState s₀).Disjoint q := by
     intro q hq
     simp only [List.mem_cons, List.not_mem_nil, or_false] at hq
-    rcases hq with rfl | rfl
+    rcases hq with rfl | rfl | rfl
     · exact h.frame_disjoint (r := inState s₀) (by simp) _ (List.mem_cons_of_mem _ (List.mem_cons_self ..))
     · exact h.outState.symm
-  have ft' : Frame [(⟨refillBase s₀, frameBytes⟩ : Region), inOut s₀] t₁.mem t.mem := by
+    · exact retBuf (by simp)
+  have ft' : Frame [(⟨refillBase s₀, frameBytes⟩ : Region), inOut s₀, retR (refillBase s₀)] t₁.mem t.mem := by
     have e : (⟨((refillContext h).withHs hs).saved 6,
         2 * ((refillContext h).withHs hs).geo.pLen + ((refillContext h).withHs hs).geo.qLen⟩ : Region) = inOut s₀ := by
       change (⟨s₀.gpr .rdi, 2 * pBytes + Spec.Dsa.generationQLen pBytes⟩ : Region) = _
@@ -248,12 +255,14 @@ theorem body_ok {G1 G256 : Impl.Pbkdf2.Md.X86_64.Stream} {check power : Prog isa
   · rw [rax, est]
   · exact bytes
   · rw [wordsAt_frame ft (n := 1) (fun q hq => ?_) (by decide), mem₁, written_used, eu]
-    have hd : ∀ q ∈ [(⟨refillBase s₀, frameBytes⟩ : Region), inOut s₀], (inUsed s₀).Disjoint q := by
+    have hd : ∀ q ∈ [(⟨refillBase s₀, frameBytes⟩ : Region), inOut s₀, retR (refillBase s₀)],
+        (inUsed s₀).Disjoint q := by
       intro q hq
       simp only [List.mem_cons, List.not_mem_nil, or_false] at hq
-      rcases hq with rfl | rfl
+      rcases hq with rfl | rfl | rfl
       · exact h.frame_disjoint (r := inUsed s₀) (by simp) _ (List.mem_cons_of_mem _ (List.mem_cons_self ..))
       · exact h.outUsed.symm
+      · exact retBuf (by simp)
     rw [← (show _ = inOut s₀ from by
       change (⟨s₀.gpr .rdi, 2 * pBytes + Spec.Dsa.generationQLen pBytes⟩ : Region) = _
       rw [outLen]; rfl)] at hd
@@ -262,7 +271,7 @@ theorem body_ok {G1 G256 : Impl.Pbkdf2.Md.X86_64.Stream} {check power : Prog isa
       stateM fs allPrior 8 (by decide), stateM fs allPrior 16 (by decide)]
   · have fr : ⟨refillBase s₀, frameBytes⟩ ∈ bodyRegions h := by
       simp [bodyRegions, GenerationContext.changed, refillContext, refillGeometry]
-    refine ((fE.mono ?_).trans (fm₁.mono ?_)).trans (((mem₁ ▸ written_frame m₁ _ _ _ _ _).mono ?_).trans (ft'.mono ?_))
+    refine ((fE.mono ?_).trans (fm₁.mono ?_)).trans (((mem₁ ▸ written_frame m₁ _ _ _ _ _).mono ?_).trans (ft'.sub ?_))
     · intro r hr
       simp only [List.mem_cons, List.not_mem_nil, or_false] at hr
       rcases hr with rfl | rfl
@@ -278,9 +287,11 @@ theorem body_ok {G1 G256 : Impl.Pbkdf2.Md.X86_64.Stream} {check power : Prog isa
       rcases hr with rfl | rfl <;> simp [bodyRegions, inState, inUsed]
     · intro r hr
       simp only [List.mem_cons, List.not_mem_nil, or_false] at hr
-      rcases hr with rfl | rfl
-      · exact fr
-      · simp [bodyRegions]
+      rcases hr with rfl | rfl | rfl
+      · exact ⟨_, fr, fun _ h => h⟩
+      · exact ⟨_, by simp [bodyRegions], fun _ h => h⟩
+      · exact ⟨below (refillBase s₀) 192, by simp [bodyRegions, GenerationContext.changed, refillContext, refillGeometry],
+          below_sub (by decide) (by decide)⟩
   · rw [spt, sp₁, a.rsp]
   · rw [rdt, rd₁, kE.2.1]
   · rw [wrt, wr₁, kE.2.2]
