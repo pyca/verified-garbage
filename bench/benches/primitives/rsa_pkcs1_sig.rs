@@ -124,6 +124,58 @@ pub fn bench(c: &mut Criterion) {
     }
     g.finish();
 
+    // BENCH ONLY: calls refused before the private-key operation.
+    {
+        use verified_garbage::rsa::{oaep, pkcs1_enc, pss};
+        let small = Rsa::generate(512).unwrap();
+        let part = |b: &openssl::bn::BigNumRef| b.to_vec();
+        let small = PrivateKey::from_crt(
+            BigUint::from_be_bytes(&part(small.n())),
+            BigUint::from_be_bytes(&part(small.e())),
+            BigUint::from_be_bytes(&part(small.d())),
+            BigUint::from_be_bytes(&part(small.p().unwrap())),
+            BigUint::from_be_bytes(&part(small.q().unwrap())),
+            BigUint::from_be_bytes(&part(small.dmp1().unwrap())),
+            BigUint::from_be_bytes(&part(small.dmq1().unwrap())),
+            BigUint::from_be_bytes(&part(small.iqmp().unwrap())),
+        )
+        .unwrap();
+        let (key, k) = (&keys[0].1, keys[0].3.len());
+        let over = vec![0xff; k];
+        let mut g = c.benchmark_group("rsa_reject");
+        // The modulus is too short for SHA-512's DigestInfo.
+        assert!(small.sign_pkcs1v15(&[7; 64], Hash::Sha512).is_err());
+        g.bench(BenchmarkId::new(VG, "sign_pkcs1v15"), |b| {
+            b.iter(|| black_box(&small).sign_pkcs1v15(black_box(&[7; 64]), Hash::Sha512).is_err())
+        });
+        // The salt leaves no room for the hash.
+        let h = pss::Hash::Sha256;
+        assert!(matches!(
+            key.sign_pss(&[7; 32], h, h, k),
+            Err(pss::Error::SaltTooLong)
+        ));
+        g.bench(BenchmarkId::new(VG, "sign_pss"), |b| {
+            b.iter(|| black_box(key).sign_pss(black_box(&[7; 32]), h, h, k).is_err())
+        });
+        // Ciphertexts not below the modulus.
+        assert!(matches!(
+            key.decrypt_pkcs1v15(&over),
+            Err(pkcs1_enc::Error::InputOutOfRange)
+        ));
+        g.bench(BenchmarkId::new(VG, "decrypt_pkcs1v15"), |b| {
+            b.iter(|| black_box(key).decrypt_pkcs1v15(black_box(&over)).is_err())
+        });
+        let h = oaep::Hash::Sha256;
+        assert!(matches!(
+            key.decrypt_oaep(&over, h, h, b""),
+            Err(oaep::Error::Decryption)
+        ));
+        g.bench(BenchmarkId::new(VG, "decrypt_oaep"), |b| {
+            b.iter(|| black_box(key).decrypt_oaep(black_box(&over), h, h, b"").is_err())
+        });
+        g.finish();
+    }
+
     let mut g = c.benchmark_group("rsa_pkcs1_sign_once");
     // The same signatures, each made with a key loaded from its components
     // in the measurement, as a key used once is: the key's check and setup

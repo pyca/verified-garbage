@@ -20,7 +20,7 @@ without secret residue (`Proof/RsaPkcs1Sig/PPC64LE/Scrub.lean`).
 namespace VG.Impl.RsaPkcs1Sig.PPC64LE.Fn
 
 open VG.PPC64LE
-open VG.Impl.Scrub.PPC64LE (scrubAll)
+open VG.Impl.Scrub.PPC64LE (scrubAll scrubAllL)
 
 /-- `vg_rsa_pkcs1_verify_precomputed`, as emitted. -/
 def verifyPrecomputed : Prog isa :=
@@ -34,7 +34,7 @@ def recoverPrecomputed : Prog isa :=
 
 /-- `vg_rsa_pkcs1_sign_precomputed`, as emitted. -/
 def signPrecomputed : Prog isa :=
-  scrubAll 32 4608 ⟨true, true, [.r4, .r5, .r6, .r7, .r8, .r9, .r10, .r11, .r12], true, [.v0, .v1, .v2, .v3, .v4, .v5, .v6, .v7, .v8, .v9, .v10], []⟩
+  scrubAllL 32 4608 ⟨true, true, [.r4, .r5, .r6, .r7, .r8, .r9, .r10, .r11, .r12], true, [.v0, .v1, .v2, .v3, .v4, .v5, .v6, .v7, .v8, .v9, .v10], []⟩
     (Impl.RsaPkcs1Sig.PPC64LE.Sign.codeP)
 
 end VG.Impl.RsaPkcs1Sig.PPC64LE.Fn
