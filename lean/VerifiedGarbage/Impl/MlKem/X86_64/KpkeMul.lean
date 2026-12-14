@@ -21,15 +21,16 @@ accumulator (`Bodies.mulAcc`); then `NTT⁻¹` of the accumulator, to `w`.
 The code it inlines uses the first 1024 bytes of `scratch` as their
 working space, and `scratch + 2048` and `scratch + 3328` for the products.
 
-`vg_mlkem*_keygen_mul(t = rdi, s = rsi, a = rdx, e = rcx, scratch = r8)`
+`vg_mlkem_keygen_mul(t = rdi, s = rsi, a = rdx, e = rcx, scratch = r8, k = r9)`
 computes `ŝ = NTT(s)`, in place, and `t̂ = Â ∘ ŝ + NTT(e)` the same way, in
 one MXCSR region. It keeps `scratch` in `rbx`, `ŝ` in `r12`, the row of `Â`
-in `r13` and the count in `r14`. A first loop computes `NTT(s[j])` in place
-and `NTT(e[j])` to `t[j]` (`nttK`, with `t[j]` in `rbp` and `e[j]` in
-`r15`); then, for each row `i` (`rowK`, with `t[i]` in `r15`), it sums the
-products `Â[i, j] ×_T ŝ[j]` in the accumulator at `scratch + 1024` (in
-`rbp`), the first stored there (`Bodies.mulSet`) and the others added
-(`Bodies.mulAcc`), and adds the sum to `t[i]` (`Bodies.fin`).
+in `r13` and its counts in `r14`, with `k` in its bits from 16 on. A first
+loop computes `NTT(s[j])` in place and `NTT(e[j])` to `t[j]` (`nttKS`, with
+`t[j]` in `rbp` and `e[j]` in `r15`); then, for each row `i` (`rowKS`, with
+`t[i]` in `r15`), it sums the products `Â[i, j] ×_T ŝ[j]` in the
+accumulator at `scratch + 1024` (in `rbp`), the first stored there
+(`Bodies.mulSet`) and the others added by a loop (`innerStepK`,
+`Bodies.mulAcc`), and adds the sum to `t[i]` (`Bodies.fin`).
 
 With AVX2, `encryptMulYg` and `Kpke16.dmInnerY` go row by row instead: a first
 loop computes each `NTT(y[j])` (or `NTT(u'[j])`) to an accumulator at
@@ -71,12 +72,6 @@ structure Bodies where
   /-- The accumulator at `rdi` of `f = rsi ×_T g = rdx`, with what `mulAcc`
   has. -/
   mulSet : Prog isa
-  /-- A row of `keygen_mul` of its own, if the backend has one: given `k`,
-  the polynomial at `rdi` plus the sum of the `k` products of the
-  polynomials from `rsi` and from `rdx` (1024 bytes apart), with what `tab`
-  left at `rcx + 3328`; without one, the row goes through the accumulator
-  (`mulSet`, `mulAcc`, `fin`). -/
-  kgRow : Option (Nat → Prog isa)
 
 /-- `vg_mlkem_ntt`'s code, storing to `r10`. -/
 def nttOB : Prog isa :=
@@ -108,9 +103,9 @@ def mulAccB (o : Nat) : Prog isa :=
 /-- `vg_mlkem_ntt_avx2`'s code, storing to `r10`. -/
 def nttOBY : Prog isa := nttR NttR.passBsR10
 
-def Bodies.sse : Bodies := ⟨nttOB, nttInvB, zeroB, [], mulAccB, X86_64.add, mulB, none⟩
+def Bodies.sse : Bodies := ⟨nttOB, nttInvB, zeroB, [], mulAccB, X86_64.add, mulB⟩
 
-def Bodies.avx2 : Bodies := ⟨nttOBY, nttInvAccY, zeroAccY, tabAccY, fun _ => mulAccY, finAccY, mulSetY, some rowY⟩
+def Bodies.avx2 : Bodies := ⟨nttOBY, nttInvAccY, zeroAccY, tabAccY, fun _ => mulAccY, finAccY, mulSetY⟩
 
 namespace KpkeMul
 
@@ -218,37 +213,11 @@ def prodK (B : Bodies) (j : Nat) : Prog isa :=
 def prodSetK (B : Bodies) : Prog isa :=
   .seq (.block [.mov .rdi (.reg .rbp), .mov .rsi (.reg .r13), .mov .rdx (.reg .r12), .mov .rcx (.reg .rbx)]) B.mulSet
 
-/-- The terms `j, …, j + n - 1` of a row. -/
-def innerK (B : Bodies) : Nat → Nat → Prog isa
-  | _, 0 => .block []
-  | j, n + 1 => .seq (prodK B j) (innerK B (j + 1) n)
-
-/-- Row `i`: the first term stored to the accumulator, the other `k - 1`
-added, and the sum added to `t[i] = NTT(e[i])` (at `r15`); then the next
-`i`. -/
-def rowK (B : Bodies) (k : Nat) : Prog isa :=
-  .seq (prodSetK B) (.seq (innerK B 1 (k - 1))
-    (.seq (.seq (.block [.mov .rdi (.reg .r15), .mov .rsi (.reg .rbp)]) B.fin)
-      (.block [.alu .add .r13 (.imm (BitVec.ofNat 32 (1024 * k))), .alu .add .r15 (.imm 1024),
-        .alu .sub .r14 (.imm 1)])))
-
 /-- `rowKR` with the polynomials of a row of `Â` `ra` bytes apart. -/
 def rowKRs (r : Nat → Prog isa) (k ra : Nat) : Prog isa :=
   .seq (.block [.mov .rdi (.reg .r15), .mov .rsi (.reg .r13), .mov .rdx (.reg .r12), .mov .rcx (.reg .rbx)])
     (.seq (r k) (.block [.alu .add .r13 (.imm (BitVec.ofNat 32 (ra * k))), .alu .add .r15 (.imm 1024),
       .alu .sub .r14 (.imm 1)]))
-
-/-- Row `i` with the backend's own row `r`: `t[i]` (at `r15`) plus the
-products of row `i` of `Â` (at `r13`) and `ŝ` (at `r12`); then the next
-`i`. -/
-def rowKR (r : Nat → Prog isa) (k : Nat) : Prog isa := rowKRs r k 1024
-
-/-- Row `i` of `keygen_mul`: the backend's own row, or through the
-accumulator. -/
-def rowOf (B : Bodies) (k : Nat) : Prog isa :=
-  match B.kgRow with
-  | some r => rowKR r k
-  | none => rowK B k
 
 /-- Between the loops: `ŝ` at `r12` and `t` at `r15` again, the accumulator
 at `rbp = scratch + 1024`, and the table of the products. -/
@@ -334,11 +303,7 @@ def keygenMulg (term row : Prog isa) (B : Bodies) (k : Nat) : Prog isa :=
     (.block restore))
 
 open KpkeMul in
-/-- `vg_mlkem*_keygen_mul` of rank `k`, with the code of `B`. -/
-def keygenMul (B : Bodies) (k : Nat) : Prog isa := keygenMulg (nttK B) (rowOf B k) B k
-
-open KpkeMul in
-/-- `keygenMul` with AVX2, reading `Â` as `k²` polynomials of `u16`s (`rowY16`)
+/-- `vg_mlkem*_keygen_mul` with AVX2, reading `Â` as `k²` polynomials of `u16`s (`rowY16`)
 and `e` as `k` (`nttK16`). -/
 def keygenMul16Y (k : Nat) : Prog isa := keygenMulg nttK16 (rowKRs rowY16 k 512) Bodies.avx2 k
 
@@ -362,5 +327,50 @@ def encryptMul (B : Bodies) : Prog isa :=
     (.seq (.seq (startE B) (.seq (.loop (termE B) .ne)
       (.seq (.block [.mov .r15 (.reg .r14), .shift .shr .r15 16, .alu .add .r15 (.imm 1)]) (.loop (invE B) .ne))))
     (.block restore))
+
+namespace KpkeMul
+
+/-- `nttK`, the low byte of `r14` counting it (`test`). -/
+def nttKS (B : Bodies) : Prog isa := .seq (nttK B) (.block [.alu .test .r14 (.imm 255)])
+
+/-- A term `j` of a row of `keygen_mul`: `Â[i, j] ×_T ŝ[j]`, with `Â[i, j]` at
+`r13` and `ŝ[j]` at `r12`, added to the accumulator at `rbp`; then the next
+`j`: `r13` and `r12` past them, and the low byte of `r14` counting down. -/
+def innerStepK (B : Bodies) : Prog isa :=
+  .seq (prodK B 0) (.block [.alu .add .r13 (.imm 1024), .alu .add .r12 (.imm 1024), .alu .sub .r14 (.imm 1),
+    .alu .test .r14 (.imm 255)])
+
+/-- Row `i` of `vg_mlkem_keygen_mul` (`k` in the bits of `r14` from 16 on):
+the first term stored to the accumulator, the other `k - 1` added by a loop
+counted in the low byte of `r14`, `ŝ` back at `r12`, and the sum added to
+`t[i] = NTT(e[i])` (at `r15`); then the next `i`, counted in the bits of
+`r14` from 8 to 15. -/
+def rowKS (B : Bodies) : Prog isa :=
+  .seq (prodSetK B) (.seq (.block (kOf ++ [.alu .sub .rax (.imm 1), .alu .add .r14 (.reg .rax),
+      .alu .add .r13 (.imm 1024), .alu .add .r12 (.imm 1024)]))
+    (.seq (.loop (innerStepK B) .ne)
+    (.seq (.block (kOf ++ [.shift .shl .rax 10, .alu .sub .r12 (.reg .rax)]))
+    (.seq (.seq (.block [.mov .rdi (.reg .r15), .mov .rsi (.reg .rbp)]) B.fin)
+      (.block ([.alu .add .r15 (.imm 1024), .alu .sub .r14 (.imm 256)] ++ kOf ++
+        [.shift .shl .rax 16, .alu .cmp .r14 (.reg .rax)]))))))
+
+/-- Between the loops of `vg_mlkem_keygen_mul`: `ŝ` at `r12` and `t` at `r15`
+again, the accumulator at `rbp = scratch + 1024`, and the table of the
+products. -/
+def midKS (B : Bodies) : List Instr :=
+  kOf ++ [.shift .shl .rax 10, .alu .sub .r12 (.reg .rax), .mov .r15 (.reg .rbp), .alu .sub .r15 (.reg .rax),
+    .mov .rbp (.reg .rbx), .alu .add .rbp (.imm 1024), .mov .rcx (.reg .rbx)] ++ B.tab
+
+end KpkeMul
+
+open KpkeMul in
+/-- `vg_mlkem_keygen_mul`, with the code of `B`, of the rank `k` in `r9`:
+`r14 = 65536 k + 256 k + k` counts the `NTT`s in its low byte, then the rows
+in its bits from 8 to 15. -/
+def keygenMulS (B : Bodies) : Prog isa :=
+  .seq (.block (saveE ++ [.mov .rbx (.reg .r8), .mov .rbp (.reg .rdi), .mov .r12 (.reg .rsi), .mov .r13 (.reg .rdx),
+      .mov .r15 (.reg .rcx), .mov .r14 (.reg .r9), .shift .shl .r14 8, .alu .add .r14 (.reg .r9),
+      .shift .shl .r14 8, .alu .add .r14 (.reg .r9)]))
+    (.seq (.seq (.loop (nttKS B) .ne) (.seq (.block (midKS B)) (.loop (rowKS B) .ne))) (.block restore))
 
 end VG.Impl.MlKem.X86_64

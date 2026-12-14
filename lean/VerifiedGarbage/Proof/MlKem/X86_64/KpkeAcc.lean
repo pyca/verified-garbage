@@ -418,7 +418,7 @@ def finK (R : AccRep) : Contract isa where
   post s s' := ∀ F, R.is s.mem (s.gpr .rsi) F → PolyIs s'.mem (s.gpr .rdi) (add (polyAt s.mem (s.gpr .rdi)) F)
   pub s₁ s₂ := s₁.gpr .rdi = s₂.gpr .rdi ∧ s₁.gpr .rsi = s₂.gpr .rsi ∧ s₁.gpr .rsp = s₂.gpr .rsp
 
-/-- What `decryptMul`, `encryptMul` and `keygenMul` need of the code of a
+/-- What `decryptMul`, `encryptMul` and `keygenMulS` need of the code of a
 backend: each piece meets its contract, and calls nothing. -/
 structure BodiesOk (B : Bodies) (R : AccRep) (T : TabRep) : Prop where
   nttO : ∀ s, nttOK.pre s → ∃ t s', Exec isa B.nttO s t s' ∧ abiPreserved s s' ∧ nttOK.post s s'

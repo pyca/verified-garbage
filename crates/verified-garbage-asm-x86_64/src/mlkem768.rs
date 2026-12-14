@@ -859,10 +859,6 @@ pub(crate) mod vg_mlkem768_keygen_matrix_body_avx512;
 pub(crate) mod vg_mlkem768_keygen_matrix_body_vbmi2;
 
 #[rustfmt::skip]
-#[path = "internal/vg_mlkem768_keygen_mul.rs"]
-pub(crate) mod vg_mlkem768_keygen_mul;
-
-#[rustfmt::skip]
 #[path = "internal/vg_mlkem768_kpke_decrypt.rs"]
 pub(crate) mod vg_mlkem768_kpke_decrypt;
 

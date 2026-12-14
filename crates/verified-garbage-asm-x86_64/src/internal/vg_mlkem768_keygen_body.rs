@@ -125,8 +125,8 @@ call {vg_mlkem_cbd2}
 call {vg_mlkem_cbd2}
 .base64 "SInfSIHHgGIAAEiJ3kiBxgAkAAA="
 call {vg_mlkem_cbd2}
-.base64 "SInfSIHHAFAAAEiJ3kiBxgAQAABIidpIgcIAKAAASInZSIHBABwAAEmJ2EmBwABkAAA="
-call {vg_mlkem768_keygen_mul}
+.base64 "SInfSIHHAFAAAEiJ3kiBxgAQAABIidpIgcIAKAAASInZSIHBABwAAEmJ2EmBwABkAABBuQMAAAA="
+call {vg_mlkem_keygen_mul}
 .base64 "SInfSIHHAFAAAEyJ5kiDxgA="
 call {vg_mlkem_encode12}
 .base64 "SInfSIHHAFQAAEyJ5kiBxoABAAA="
@@ -166,7 +166,7 @@ jne 213b
         vg_mlkem_sample_ntt4 = sym crate::mlkem1024::vg_mlkem_sample_ntt4::vg_mlkem_sample_ntt4,
         vg_mlkem_sample_ntt = sym crate::mlkem1024::vg_mlkem_sample_ntt::vg_mlkem_sample_ntt,
         vg_mlkem_cbd2 = sym crate::mlkem1024::vg_mlkem_cbd2::vg_mlkem_cbd2,
-        vg_mlkem768_keygen_mul = sym crate::mlkem768::vg_mlkem768_keygen_mul::vg_mlkem768_keygen_mul,
+        vg_mlkem_keygen_mul = sym crate::mlkem1024::vg_mlkem_keygen_mul::vg_mlkem_keygen_mul,
         vg_mlkem_encode12 = sym crate::mlkem1024::vg_mlkem_encode12::vg_mlkem_encode12,
     )
 }

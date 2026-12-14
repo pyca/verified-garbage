@@ -1,10 +1,10 @@
-// The functions of `src/internal/vg_mlkem768_keygen_mul.rs` of `verified-garbage-asm-x86_64`, as text: generated from
+// The functions of `src/internal/vg_mlkem_keygen_mul.rs` of `verified-garbage-asm-x86_64`, as text: generated from
 // Lean (`lean/VerifiedGarbage/TCB/Rust.lean`) with them, and not compiled.
 // Each instruction the printer encodes is here as its text, and in
 // `src/` as its machine code, which `lean/VerifiedGarbage/TCB/<ISA>/Encode.lean`
 // gives.
 
-vg_mlkem768_keygen_mul:
+vg_mlkem_keygen_mul:
 	mov QWORD PTR [r8+3072], rbp
 	mov QWORD PTR [r8+3080], r12
 	mov QWORD PTR [r8+3088], r13
@@ -16,7 +16,11 @@ vg_mlkem768_keygen_mul:
 	mov r12, rsi
 	mov r13, rdx
 	mov r15, rcx
-	mov r14d, 3
+	mov r14, r9
+	shl r14, 8
+	add r14, r9
+	shl r14, 8
+	add r14, r9
 20:
 	mov rdi, r12
 	mov rsi, rbx
@@ -854,14 +858,17 @@ vg_mlkem768_keygen_mul:
 	add r15, 1024
 	add rbp, 1024
 	sub r14, 1
+	test r14, 255
 	jne 20b
-	sub r12, 3072
+	mov rax, r14
+	shr rax, 16
+	shl rax, 10
+	sub r12, rax
 	mov r15, rbp
-	sub r15, 3072
+	sub r15, rax
 	mov rbp, rbx
 	add rbp, 1024
 	mov rcx, rbx
-	mov r14d, 3
 229:
 	mov rdi, rbp
 	mov rsi, r13
@@ -1052,11 +1059,18 @@ vg_mlkem768_keygen_mul:
 	add r8, 16
 	sub rcx, 1
 	jne 230b
+	mov rax, r14
+	shr rax, 16
+	sub rax, 1
+	add r14, rax
+	add r13, 1024
+	add r12, 1024
+231:
 	mov rdi, rbp
 	mov rsi, r13
-	add rsi, 1024
+	add rsi, 0
 	mov rdx, r12
-	add rdx, 1024
+	add rdx, 0
 	mov rcx, rbx
 	mov rdi, rcx
 	add rdi, 2048
@@ -1136,7 +1150,7 @@ vg_mlkem768_keygen_mul:
 	pshufd xmm12, xmm12, 0
 	mov r8, r10
 	mov ecx, 16
-231:
+232:
 	movdqu xmm0, XMMWORD PTR [rsi]
 	movdqu xmm1, XMMWORD PTR [rsi+16]
 	movdqu xmm2, XMMWORD PTR [rsi+32]
@@ -1244,7 +1258,7 @@ vg_mlkem768_keygen_mul:
 	add rdi, 64
 	add r8, 16
 	sub rcx, 1
-	jne 231b
+	jne 232b
 	mov rdi, rbp
 	add rdi, 0
 	mov rsi, rbx
@@ -1253,7 +1267,7 @@ vg_mlkem768_keygen_mul:
 	movq xmm15, rax
 	pshufd xmm15, xmm15, 0
 	mov ecx, 64
-232:
+233:
 	movdqu xmm0, XMMWORD PTR [rdi]
 	movdqu xmm1, XMMWORD PTR [rsi]
 	paddd xmm0, xmm1
@@ -1266,204 +1280,18 @@ vg_mlkem768_keygen_mul:
 	add rdi, 16
 	add rsi, 16
 	sub rcx, 1
-	jne 232b
-	mov rdi, rbp
-	mov rsi, r13
-	add rsi, 2048
-	mov rdx, r12
-	add rdx, 2048
-	mov rcx, rbx
-	mov rdi, rcx
-	add rdi, 2048
-	mov r10, rcx
-	movabs r9, 815997804392417458
-	mov QWORD PTR [r10], r9
-	movabs r9, 699750412941918763
-	mov QWORD PTR [r10+8], r9
-	movabs r9, 691869233753294878
-	mov QWORD PTR [r10+16], r9
-	movabs r9, 907475776003311118
-	mov QWORD PTR [r10+24], r9
-	movabs r9, 771806907476935078
-	mov QWORD PTR [r10+32], r9
-	movabs r9, 66159908362387633
-	mov QWORD PTR [r10+40], r9
-	movabs r9, 129490811567147998
-	mov QWORD PTR [r10+48], r9
-	movabs r9, 471759160663016998
-	mov QWORD PTR [r10+56], r9
-	movabs r9, 718046007089564683
-	mov QWORD PTR [r10+64], r9
-	movabs r9, 41390488304616583
-	mov QWORD PTR [r10+72], r9
-	movabs r9, 519609176495294968
-	mov QWORD PTR [r10+80], r9
-	movabs r9, 622064504638409383
-	mov QWORD PTR [r10+88], r9
-	movabs r9, 755763078531253963
-	mov QWORD PTR [r10+96], r9
-	movabs r9, 838796929598491033
-	mov QWORD PTR [r10+104], r9
-	movabs r9, 844426343366984098
-	mov QWORD PTR [r10+112], r9
-	movabs r9, 21124599087107173
-	mov QWORD PTR [r10+120], r9
-	movabs r9, 628256859761935153
-	mov QWORD PTR [r10+128], r9
-	movabs r9, 765333081784975963
-	mov QWORD PTR [r10+136], r9
-	movabs r9, 361704124117878058
-	mov QWORD PTR [r10+144], r9
-	movabs r9, 828945455776335688
-	mov QWORD PTR [r10+152], r9
-	movabs r9, 38294310742853698
-	mov QWORD PTR [r10+160], r9
-	movabs r9, 375777658211861698
-	mov QWORD PTR [r10+168], r9
-	movabs r9, 875106647543515543
-	mov QWORD PTR [r10+176], r9
-	movabs r9, 466974159036155998
-	mov QWORD PTR [r10+184], r9
-	movabs r9, 430664441091131488
-	mov QWORD PTR [r10+192], r9
-	movabs r9, 713542476249303043
-	mov QWORD PTR [r10+200], r9
-	movabs r9, 240390260253919003
-	mov QWORD PTR [r10+208], r9
-	movabs r9, 802487211653466523
-	mov QWORD PTR [r10+216], r9
-	movabs r9, 86707267930164373
-	mov QWORD PTR [r10+224], r9
-	movabs r9, 658092752015000548
-	mov QWORD PTR [r10+232], r9
-	movabs r9, 410961493446820798
-	mov QWORD PTR [r10+240], r9
-	movabs r9, 478795927710008818
-	mov QWORD PTR [r10+248], r9
-	mov eax, 218172673
-	movq xmm15, rax
-	pshufd xmm15, xmm15, 0
-	mov eax, -217976063
-	movq xmm14, rax
-	pshufd xmm14, xmm14, 0
-	mov eax, 88671561
-	movq xmm12, rax
-	pshufd xmm12, xmm12, 0
-	mov r8, r10
-	mov ecx, 16
-233:
-	movdqu xmm0, XMMWORD PTR [rsi]
-	movdqu xmm1, XMMWORD PTR [rsi+16]
-	movdqu xmm2, XMMWORD PTR [rsi+32]
-	movdqu xmm3, XMMWORD PTR [rsi+48]
-	pshufd xmm0, xmm0, 216
-	pshufd xmm1, xmm1, 216
-	pshufd xmm2, xmm2, 216
-	pshufd xmm3, xmm3, 216
-	movdqa xmm4, xmm0
-	punpcklqdq xmm0, xmm1
-	punpckhqdq xmm4, xmm1
-	movdqa xmm5, xmm2
-	punpcklqdq xmm2, xmm3
-	punpckhqdq xmm5, xmm3
-	packssdw xmm0, xmm2
-	packssdw xmm4, xmm5
-	movdqu xmm6, XMMWORD PTR [rdx]
-	movdqu xmm7, XMMWORD PTR [rdx+16]
-	movdqu xmm8, XMMWORD PTR [rdx+32]
-	movdqu xmm9, XMMWORD PTR [rdx+48]
-	pshufd xmm6, xmm6, 216
-	pshufd xmm7, xmm7, 216
-	pshufd xmm8, xmm8, 216
-	pshufd xmm9, xmm9, 216
-	movdqa xmm10, xmm6
-	punpcklqdq xmm6, xmm7
-	punpckhqdq xmm10, xmm7
-	movdqa xmm11, xmm8
-	punpcklqdq xmm8, xmm9
-	punpckhqdq xmm11, xmm9
-	packssdw xmm6, xmm8
-	packssdw xmm10, xmm11
-	movdqu xmm13, XMMWORD PTR [r8]
-	movdqa xmm1, xmm4
-	movdqa xmm2, xmm1
-	pmullw xmm2, xmm10
-	pmullw xmm2, xmm14
-	pmulhw xmm1, xmm10
-	pmulhw xmm2, xmm15
-	psubw xmm1, xmm2
-	movdqa xmm2, xmm1
-	pmullw xmm2, xmm13
-	pmullw xmm2, xmm14
-	pmulhw xmm1, xmm13
-	pmulhw xmm2, xmm15
-	psubw xmm1, xmm2
-	movdqa xmm2, xmm0
-	movdqa xmm3, xmm2
-	pmullw xmm3, xmm6
-	pmullw xmm3, xmm14
-	pmulhw xmm2, xmm6
-	pmulhw xmm3, xmm15
-	psubw xmm2, xmm3
-	paddw xmm1, xmm2
-	movdqa xmm2, xmm0
-	movdqa xmm3, xmm2
-	pmullw xmm3, xmm10
-	pmullw xmm3, xmm14
-	pmulhw xmm2, xmm10
-	pmulhw xmm3, xmm15
-	psubw xmm2, xmm3
-	movdqa xmm3, xmm4
-	pmullw xmm3, xmm6
-	pmullw xmm3, xmm14
-	pmulhw xmm4, xmm6
-	pmulhw xmm3, xmm15
-	psubw xmm4, xmm3
-	paddw xmm2, xmm4
-	movdqa xmm3, xmm1
-	pmullw xmm3, xmm12
-	pmullw xmm3, xmm14
-	pmulhw xmm1, xmm12
-	pmulhw xmm3, xmm15
-	psubw xmm1, xmm3
-	movdqa xmm3, xmm1
-	psraw xmm3, 15
-	pand xmm3, xmm15
-	paddw xmm1, xmm3
-	movdqa xmm3, xmm2
-	pmullw xmm3, xmm12
-	pmullw xmm3, xmm14
-	pmulhw xmm2, xmm12
-	pmulhw xmm3, xmm15
-	psubw xmm2, xmm3
-	movdqa xmm3, xmm2
-	psraw xmm3, 15
-	pand xmm3, xmm15
-	paddw xmm2, xmm3
-	movdqa xmm3, xmm1
-	punpcklwd xmm1, xmm2
-	punpckhwd xmm3, xmm2
-	pxor xmm4, xmm4
-	movdqa xmm5, xmm1
-	punpcklwd xmm1, xmm4
-	punpckhwd xmm5, xmm4
-	movdqa xmm6, xmm3
-	punpcklwd xmm3, xmm4
-	punpckhwd xmm6, xmm4
-	movdqu XMMWORD PTR [rdi], xmm1
-	movdqu XMMWORD PTR [rdi+16], xmm5
-	movdqu XMMWORD PTR [rdi+32], xmm3
-	movdqu XMMWORD PTR [rdi+48], xmm6
-	add rsi, 64
-	add rdx, 64
-	add rdi, 64
-	add r8, 16
-	sub rcx, 1
 	jne 233b
-	mov rdi, rbp
-	add rdi, 0
-	mov rsi, rbx
-	add rsi, 2048
+	add r13, 1024
+	add r12, 1024
+	sub r14, 1
+	test r14, 255
+	jne 231b
+	mov rax, r14
+	shr rax, 16
+	shl rax, 10
+	sub r12, rax
+	mov rdi, r15
+	mov rsi, rbp
 	mov eax, 3329
 	movq xmm15, rax
 	pshufd xmm15, xmm15, 0
@@ -1482,29 +1310,12 @@ vg_mlkem768_keygen_mul:
 	add rsi, 16
 	sub rcx, 1
 	jne 234b
-	mov rdi, r15
-	mov rsi, rbp
-	mov eax, 3329
-	movq xmm15, rax
-	pshufd xmm15, xmm15, 0
-	mov ecx, 64
-235:
-	movdqu xmm0, XMMWORD PTR [rdi]
-	movdqu xmm1, XMMWORD PTR [rsi]
-	paddd xmm0, xmm1
-	psubd xmm0, xmm15
-	movdqa xmm1, xmm0
-	psrad xmm1, 31
-	pand xmm1, xmm15
-	paddd xmm0, xmm1
-	movdqu XMMWORD PTR [rdi], xmm0
-	add rdi, 16
-	add rsi, 16
-	sub rcx, 1
-	jne 235b
-	add r13, 3072
 	add r15, 1024
-	sub r14, 1
+	sub r14, 256
+	mov rax, r14
+	shr rax, 16
+	shl rax, 16
+	cmp r14, rax
 	jne 229b
 	mov rbp, QWORD PTR [rbx+3072]
 	mov r12, QWORD PTR [rbx+3080]

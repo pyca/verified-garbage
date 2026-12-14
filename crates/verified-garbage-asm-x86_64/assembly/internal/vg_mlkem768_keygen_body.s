@@ -690,7 +690,8 @@ vg_mlkem768_keygen_body:
 	add rcx, 7168
 	mov r8, rbx
 	add r8, 25600
-	call {vg_mlkem768_keygen_mul}
+	mov r9d, 3
+	call {vg_mlkem_keygen_mul}
 	mov rdi, rbx
 	add rdi, 20480
 	mov rsi, r12

@@ -104,10 +104,11 @@ def encMulAt (A : Arith) (u a t y z : Ptr) : Prog isa :=
 /-- `ŝ = NTT(s)` in place and `t̂ = Â ∘ ŝ + NTT(e)` to the `k` polynomials
 from `t`, for the `k` polynomials of `s` from `s` and of `e` from `e` and
 the `k²` of `Â` from `a`, with the working space `z` (4096 bytes):
-`vg_mlkem*_keygen_mul`, with the arithmetic of `A`. -/
+`vg_mlkem_keygen_mul` of rank `k` (in `r9`), with the arithmetic of `A`. -/
 def kgMulAt (A : Arith) (t s a e z : Ptr) : Prog isa :=
-  .seq (.block (lea .rdi t ++ lea .rsi s ++ lea .rdx a ++ lea .rcx e ++ lea .r8 z))
-    (.call (L.p.fn "keygen_mul" ++ A.sfx) (keygenMul A.bodies L.k))
+  .seq (.block (lea .rdi t ++ lea .rsi s ++ lea .rdx a ++ lea .rcx e ++ lea .r8 z ++
+      [.mov32 .r9 (.imm (BitVec.ofNat 32 L.k))]))
+    (.call ("vg_mlkem_keygen_mul" ++ A.sfx) (keygenMulS A.bodies))
 
 /-- `Decompress_d(ByteDecode_d(b))` to `f`, for `d = d_u` or `d_v`. -/
 def ddAt (cs : Codecs) (b : Ptr) (d : Nat) (f : Ptr) : Prog isa := ddCall (L.ddN cs) (L.dd cs) b d f

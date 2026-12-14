@@ -192,7 +192,7 @@ tactic_template "s4_xd " v:ident : tactic =>
     | with_reducible apply xdLe_prfs $v _ _ _ _ (by decide)
     | with_reducible apply xdLe_callee (($v).arith.dm _ (by decide))
     | with_reducible apply xdLe_callee (($v).arith.em _ (by decide))
-    | with_reducible apply xdLe_callee (($v).arith.km _ (by decide))
+    | with_reducible apply xdLe_callee (($v).arith.km 3 (by decide))
     | with_reducible apply xdLe_callee ($v).arith.nttInv | with_reducible apply xdLe_callee ($v).arith.add
     | with_reducible apply xdLe_callee ($v).arith.sub | with_reducible apply xdLe_callee ($v).arith.cbd
     | with_reducible apply xdLe_callee ($v).arith.cbd16 | with_reducible apply xdLe_callee ($v).arith.dec12

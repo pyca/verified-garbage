@@ -223,9 +223,6 @@ def rowBodyYg (ld : Nat → List Instr) (sv : BitVec 32) (k : Nat) : List Instr 
 def rowYg (ld : Nat → List Instr) (sv : BitVec 32) (k : Nat) : Prog isa :=
   .seq (.block (yconsts ++ leaR .r8 .rcx oTabY)) (.seq (rcxLoop 8 (rowBodyYg ld sv k)) (.block [.vop .vzeroupper]))
 
-/-- `rowYg` of `k` polynomials of `u32`s, 1024 bytes apart. -/
-def rowY (k : Nat) : Prog isa := rowYg (rowLdY 1024) 128 k
-
 /-- `rowYg` of `k` polynomials of `u16`s, 512 bytes apart. -/
 def rowY16 (k : Nat) : Prog isa := rowYg (rowLdY16 512) 64 k
 

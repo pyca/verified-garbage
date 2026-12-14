@@ -179,8 +179,8 @@ call {vg_mlkem_cbd2}
 call {vg_mlkem_cbd2}
 .base64 "SInfSIHHgKsAAEiJ3kiBxgAsAAA="
 call {vg_mlkem_cbd2}
-.base64 "SInfSIHHADAAAEiJ3kiBxgAQAABIidpIgcIAVAAASInZSIHBACAAAEmJ2EmBwACwAAA="
-call {vg_mlkem1024_keygen_mul}
+.base64 "SInfSIHHADAAAEiJ3kiBxgAQAABIidpIgcIAVAAASInZSIHBACAAAEmJ2EmBwACwAABBuQQAAAA="
+call {vg_mlkem_keygen_mul}
 .base64 "SInfSIHHADAAAEyJ5kiDxgA="
 call {vg_mlkem_encode12}
 .base64 "SInfSIHHADQAAEyJ5kiBxoABAAA="
@@ -223,7 +223,7 @@ jne 221b
         vg_keccak_squeeze_scratch = sym crate::ed448::vg_keccak_squeeze_scratch::vg_keccak_squeeze_scratch,
         vg_mlkem_sample_ntt4 = sym crate::mlkem1024::vg_mlkem_sample_ntt4::vg_mlkem_sample_ntt4,
         vg_mlkem_cbd2 = sym crate::mlkem1024::vg_mlkem_cbd2::vg_mlkem_cbd2,
-        vg_mlkem1024_keygen_mul = sym crate::mlkem1024::vg_mlkem1024_keygen_mul::vg_mlkem1024_keygen_mul,
+        vg_mlkem_keygen_mul = sym crate::mlkem1024::vg_mlkem_keygen_mul::vg_mlkem_keygen_mul,
         vg_mlkem_encode12 = sym crate::mlkem1024::vg_mlkem_encode12::vg_mlkem_encode12,
     )
 }

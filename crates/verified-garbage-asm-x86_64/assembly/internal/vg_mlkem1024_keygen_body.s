@@ -964,7 +964,8 @@ vg_mlkem1024_keygen_body:
 	add rcx, 8192
 	mov r8, rbx
 	add r8, 45056
-	call {vg_mlkem1024_keygen_mul}
+	mov r9d, 4
+	call {vg_mlkem_keygen_mul}
 	mov rdi, rbx
 	add rdi, 12288
 	mov rsi, r12

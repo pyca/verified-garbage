@@ -827,10 +827,6 @@ pub(crate) mod vg_mlkem1024_keygen_matrix_body_avx512;
 pub(crate) mod vg_mlkem1024_keygen_matrix_body_vbmi2;
 
 #[rustfmt::skip]
-#[path = "internal/vg_mlkem1024_keygen_mul.rs"]
-pub(crate) mod vg_mlkem1024_keygen_mul;
-
-#[rustfmt::skip]
 #[path = "internal/vg_mlkem1024_kpke_decrypt.rs"]
 pub(crate) mod vg_mlkem1024_kpke_decrypt;
 
@@ -981,6 +977,10 @@ pub(crate) mod vg_mlkem_encode12;
 #[rustfmt::skip]
 #[path = "internal/vg_mlkem_encrypt_mul.rs"]
 pub(crate) mod vg_mlkem_encrypt_mul;
+
+#[rustfmt::skip]
+#[path = "internal/vg_mlkem_keygen_mul.rs"]
+pub(crate) mod vg_mlkem_keygen_mul;
 
 #[rustfmt::skip]
 #[path = "internal/vg_mlkem_prf8_avx512.rs"]

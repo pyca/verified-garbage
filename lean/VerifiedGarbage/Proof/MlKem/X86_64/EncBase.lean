@@ -502,7 +502,7 @@ end
 end
 
 /-!
-# ML-KEM on x86-64: the call of `vg_mlkem*_keygen_mul`
+# ML-KEM on x86-64: the call of `vg_mlkem_keygen_mul`
 
 As the call of `vg_mlkem*_encrypt_mul` (`FragEM.lean`): what a call of
 `vg_mlkem*_keygen_mul` writing the `k` polynomials from `t` and from `s`,
@@ -563,17 +563,41 @@ theorem kmGlue_ok (t s a e z : Ptr) (ho : t.2 < 2 ^ 31 ∧ s.2 < 2 ^ 31 ∧ a.2 
   xrun [sx_ofNat ho.1, sx_ofNat ho.2.1, sx_ofNat ho.2.2.1, sx_ofNat ho.2.2.2.1, sx_ofNat ho.2.2.2.2, s1, a1, a2,
     e1, e2, e3, z1, z2, z3, z4, List.cons_append, List.nil_append]
 
+/-- `kmGlue_ok`, and `k` to `r9`: the arguments of `vg_mlkem_keygen_mul`. -/
+theorem kmGlueK_ok (t s a e z : Ptr) {k : Nat} (hk : k < 2 ^ 32)
+    (ho : t.2 < 2 ^ 31 ∧ s.2 < 2 ^ 31 ∧ a.2 < 2 ^ 31 ∧ e.2 < 2 ^ 31 ∧ z.2 < 2 ^ 31)
+    (hs : NA s) (ha : NA a) (he : NA e) (hz : NA z) (st : State) :
+    WP isa (.block (lea .rdi t ++ lea .rsi s ++ lea .rdx a ++ lea .rcx e ++ lea .r8 z ++
+        ([.mov32 .r9 (.imm (BitVec.ofNat 32 k))] : List Instr))) st fun s1 =>
+      ((s1.gpr .rdi = pa st t ∧ s1.gpr .rsi = pa st s ∧ s1.gpr .rdx = pa st a ∧ s1.gpr .rcx = pa st e ∧
+        s1.gpr .r8 = pa st z ∧ s1.gpr .r9 = BitVec.ofNat 64 k) ∧ s1.mem = st.mem) ∧ Keep argRegs st s1 := by
+  have s1 : s.1 ≠ .rdi := fun h => hs (by rw [h]; decide)
+  have a1 : a.1 ≠ .rdi := fun h => ha (by rw [h]; decide)
+  have a2 : a.1 ≠ .rsi := fun h => ha (by rw [h]; decide)
+  have e1 : e.1 ≠ .rdi := fun h => he (by rw [h]; decide)
+  have e2 : e.1 ≠ .rsi := fun h => he (by rw [h]; decide)
+  have e3 : e.1 ≠ .rdx := fun h => he (by rw [h]; decide)
+  have z1 : z.1 ≠ .rdi := fun h => hz (by rw [h]; decide)
+  have z2 : z.1 ≠ .rsi := fun h => hz (by rw [h]; decide)
+  have z3 : z.1 ≠ .rdx := fun h => hz (by rw [h]; decide)
+  have z4 : z.1 ≠ .rcx := fun h => hz (by rw [h]; decide)
+  refine WP.keep _ ?_ (by rfl)
+  unfold lea
+  xrun [sx_ofNat ho.1, sx_ofNat ho.2.1, sx_ofNat ho.2.2.1, sx_ofNat ho.2.2.2.1, sx_ofNat ho.2.2.2.2, s1, a1, a2,
+    e1, e2, e3, z1, z2, z3, z4, sw_ofNat hk, List.cons_append, List.nil_append]
+
 theorem kmPre {k : Nat} {t s a e z : Ptr} {st s1 : State} (H : KgMulH k t s a e z st)
     (hv : s1.gpr .rdi = pa st t ∧ s1.gpr .rsi = pa st s ∧ s1.gpr .rdx = pa st a ∧ s1.gpr .rcx = pa st e ∧
-      s1.gpr .r8 = pa st z)
+      s1.gpr .r8 = pa st z ∧ s1.gpr .r9 = BitVec.ofNat 64 k)
     (hm : s1.mem = st.mem) (k1 : Keep argRegs st s1) :
-    (kgMulK k).pre (s1.callEntry.withRegions [vR (pa st a) (k * k), vR (pa st e) k]
+    (kgMulRK k).pre (s1.callEntry.withRegions [vR (pa st a) (k * k), vR (pa st e) k]
       [vR (pa st t) k, vR (pa st s) k, cR (pa st z)]) := by
   have hsp : s1.gpr .rsp = st.gpr .rsp := k1.gpr (by decide)
-  simp only [kgMulK, kgMulKA, kgMulKG, State.withRegions_gpr, State.withRegions_rd, State.withRegions_wr, State.withRegions_mem,
-    ce_gpr' s1 (by decide : Reg.rdi ≠ .rsp), ce_gpr' s1 (by decide : Reg.rsi ≠ .rsp),
+  simp only [kgMulRK, kgMulK, kgMulKA, kgMulKG, State.withRegions_gpr, State.withRegions_rd, State.withRegions_wr,
+    State.withRegions_mem, ce_gpr' s1 (by decide : Reg.rdi ≠ .rsp), ce_gpr' s1 (by decide : Reg.rsi ≠ .rsp),
     ce_gpr' s1 (by decide : Reg.rdx ≠ .rsp), ce_gpr' s1 (by decide : Reg.rcx ≠ .rsp),
-    ce_gpr' s1 (by decide : Reg.r8 ≠ .rsp), hv.1, hv.2.1, hv.2.2.1, hv.2.2.2.1, hv.2.2.2.2]
+    ce_gpr' s1 (by decide : Reg.r8 ≠ .rsp), ce_gpr' s1 (by decide : Reg.r9 ≠ .rsp), hv.1, hv.2.1, hv.2.2.1,
+    hv.2.2.2.1, hv.2.2.2.2.1, hv.2.2.2.2.2, and_true]
   refine ⟨trivial, trivial, H.ts, H.ta, H.te, H.tz, H.sa, H.se, H.sz, H.az, H.ez,
     ret_disj s1 (by rw [hsp]; exact H.kT), ret_disj s1 (by rw [hsp]; exact H.kS),
     ret_disj s1 (by rw [hsp]; exact H.kA), ret_disj s1 (by rw [hsp]; exact H.kE),
@@ -593,10 +617,10 @@ theorem kgMulAt_ok {t s a e z : Ptr} (hs : NA s) (ha : NA a) (he : NA e) (hz : N
       VecIs s'.mem (pa st t) L.k (addVec (mulMatVec (matAt st.mem (pa st a) L.k)
         ((vecAt st.mem (pa st s) L.k).map ntt)) ((vecAt st.mem (pa st e) L.k).map ntt)) := by
   have hC := hA.km L.k hk
-  refine WP.mono (glueCall_ok hC.ok hC.nosp (by rw [hC.depth]; decide) (kmGlue_ok t s a e z H.off hs ha he hz st)
+  refine WP.mono (glueCall_ok hC.ok hC.nosp (by rw [hC.depth]; decide) (kmGlueK_ok t s a e z (k_small hk) H.off hs ha he hz st)
     (fun s1 hv hm k => kmPre H hv hm k) H.c H.wc) fun s' ⟨hpost, s1, hV, hm, k, s₂, hm₂, _, hq⟩ => ⟨hpost, ?_⟩
   have hsp : s1.gpr .rsp = st.gpr .rsp := k.gpr (by decide)
-  simp only [kgMulK, kgMulKA, kgMulKG, State.withRegions_gpr, State.withRegions_mem, ce_gpr' s1 (by decide : Reg.rdi ≠ .rsp),
+  simp only [kgMulRK, kgMulK, kgMulKA, kgMulKG, State.withRegions_gpr, State.withRegions_mem, ce_gpr' s1 (by decide : Reg.rdi ≠ .rsp),
     ce_gpr' s1 (by decide : Reg.rsi ≠ .rsp), ce_gpr' s1 (by decide : Reg.rdx ≠ .rsp),
     ce_gpr' s1 (by decide : Reg.rcx ≠ .rsp), hV.1, hV.2.1, hV.2.2.1, hV.2.2.2.1, hm₂,
     ce_matAt s1 (by rw [hsp]; exact H.kA), ce_vecAt s1 (by rw [hsp]; exact H.kS),
@@ -609,19 +633,21 @@ theorem kgMulAt_tr {t s a e z : Ptr} (hs : NA s) (ha : NA a) (he : NA e) (hz : N
       x.gpr .rsp = y'.gpr .rsp)
       (L.kgMulAt A t s a e z) fun _ _ => True :=
   glueCall_tr (hA.km L.k hk).ok (hA.km L.k hk).ct (V := fun x x1 => ((x1.gpr .rdi = pa x t ∧
-      x1.gpr .rsi = pa x s ∧ x1.gpr .rdx = pa x a ∧ x1.gpr .rcx = pa x e ∧ x1.gpr .r8 = pa x z) ∧
-      x1.mem = x.mem) ∧ Keep argRegs x x1)
-    (block_nomem_tr (nomem_append (nomem_append (nomem_append (nomem_append (lea_nomem _ _) (lea_nomem _ _))
-      (lea_nomem _ _)) (lea_nomem _ _)) (lea_nomem _ _)))
-    (fun x y' ⟨hx, hy', _⟩ => ⟨kmGlue_ok t s a e z hx.off hs ha he hz x, kmGlue_ok t s a e z hy'.off hs ha he hz y'⟩)
+      x1.gpr .rsi = pa x s ∧ x1.gpr .rdx = pa x a ∧ x1.gpr .rcx = pa x e ∧ x1.gpr .r8 = pa x z ∧
+      x1.gpr .r9 = BitVec.ofNat 64 L.k) ∧ x1.mem = x.mem) ∧ Keep argRegs x x1)
+    (block_nomem_tr (nomem_append (nomem_append (nomem_append (nomem_append (nomem_append (lea_nomem _ _)
+      (lea_nomem _ _)) (lea_nomem _ _)) (lea_nomem _ _)) (lea_nomem _ _))
+      fun i hi _ => by simp only [List.mem_singleton] at hi; subst hi; rfl))
+    (fun x y' ⟨hx, hy', _⟩ => ⟨kmGlueK_ok t s a e z (k_small hk) hx.off hs ha he hz x,
+      kmGlueK_ok t s a e z (k_small hk) hy'.off hs ha he hz y'⟩)
     fun x y' x1 y1 ⟨hx, hy', e1, e2, e3, e4, e5, e6⟩ ⟨⟨hv1, hm1⟩, k1⟩ ⟨⟨hv2, hm2⟩, k2⟩ => by
       refine ⟨_, _, _, _, kmPre hx hv1 hm1 k1, kmPre hy' hv2 hm2 k2, ?_, by rw [k1.2.1, k1.2.2]; exact hx.c,
         by rw [k1.2.2]; exact hx.wc, by rw [k2.2.1, k2.2.2]; exact hy'.c, by rw [k2.2.2]; exact hy'.wc,
         by rw [k1.gpr (by decide), k2.gpr (by decide), e6]⟩
-      simp only [kgMulK, kgMulKA, kgMulKG, State.withRegions_gpr, State.callEntry_rsp, ce_gpr' _ (by decide : Reg.rdi ≠ .rsp),
+      simp only [kgMulRK, kgMulK, kgMulKA, kgMulKG, State.withRegions_gpr, State.callEntry_rsp, ce_gpr' _ (by decide : Reg.rdi ≠ .rsp),
         ce_gpr' _ (by decide : Reg.rsi ≠ .rsp), ce_gpr' _ (by decide : Reg.rdx ≠ .rsp),
         ce_gpr' _ (by decide : Reg.rcx ≠ .rsp), ce_gpr' _ (by decide : Reg.r8 ≠ .rsp), hv1.1, hv1.2.1, hv1.2.2.1,
-        hv1.2.2.2.1, hv1.2.2.2.2, hv2.1, hv2.2.1, hv2.2.2.1, hv2.2.2.2.1, hv2.2.2.2.2, pa, e1, e2, e3, e4, e5,
+        hv1.2.2.2.1, hv1.2.2.2.2.1, hv2.1, hv2.2.1, hv2.2.2.1, hv2.2.2.2.1, hv2.2.2.2.2.1, pa, e1, e2, e3, e4, e5,
         k1.gpr (r := .rsp) (by decide), k2.gpr (r := .rsp) (by decide), e6, and_self]
 
 end
