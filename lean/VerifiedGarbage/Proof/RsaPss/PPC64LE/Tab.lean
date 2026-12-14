@@ -56,6 +56,7 @@ structure MdTabS (H : Hash) (cn : String) (cc : Prog isa) (dn : String) (dc : Pr
   mem : TabMem H s.syms p s.mem
   mc : s.mem.readW (p + BitVec.ofNat 64 24) 64 = s.syms cn
   md : s.mem.readW (p + BitVec.ofNat 64 32) 64 = s.syms dn
+  d : s.mem.readW (p + BitVec.ofNat 64 48) 64 = BitVec.ofNat 64 H.D
   ok : MdTabOK H cn cc dn dc f s.syms
 
 variable {H : Hash} {cn dn : String} {cc dc : Prog isa} {f : MdFns} {j : Nat}
@@ -78,13 +79,14 @@ theorem MdTabS.transfer {S S' : State → Addr} {s s' : State} {p : Addr}
   rw [show p + BitVec.ofNat 64 (8 * 0) = p by simp] at r0
   refine ⟨T.jo, ?_, by rw [hrd, eA]; exact T.argR, by rw [eA, eK]; exact T.argK, by rw [eA, hS]; exact T.argS,
     fun k hk => by rw [hrd]; exact T.tR k hk, fun k hk => by rw [eK]; exact T.tK k hk,
-    fun k hk => by rw [hS]; exact T.tS k hk, ⟨?_, ?_, ?_⟩, ?_, ?_, by rw [hsy]; exact T.ok⟩
+    fun k hk => by rw [hS]; exact T.tS k hk, ⟨?_, ?_, ?_⟩, ?_, ?_, ?_, by rw [hsy]; exact T.ok⟩
   · rw [eA, hm.readW (w := 64) (Region.contains_self _ _) ha (by decide)]; exact T.arg
   · rw [hsy, r0]; exact m0
   · rw [hsy, rd 1 (by decide)]; exact m1
   · rw [hsy, rd 2 (by decide)]; exact m2
   · rw [hsy, rd 3 (by decide)]; exact T.mc
   · rw [hsy, rd 4 (by decide)]; exact T.md
+  · rw [rd 6 (by decide)]; exact T.d
 
 /-- The table's word `k` into `d`, through our stack argument `j`. -/
 theorem wp_twordM {S : State → Addr} {vf : State → Reg → BitVec 64} {s t : State} {p : Addr}
@@ -102,6 +104,14 @@ theorem wp_twordM {S : State → Addr} {vf : State → Reg → BitVec 64} {s t :
       (fun u₃ o₃ e₃ => kk u₃ ((o₁.trans (o₂.trans o₃)).mono fun r hr => by
         simp only [List.mem_append, List.mem_singleton, or_self] at hr ⊢; exact hr) (by
         rw [e₃, o₂.mem, o₁.mem, h.readW_apart (T.tK k hk) (T.tS k hk)])) hd (by omega_using [hk])) hd T.jo
+
+/-- The table's digest length `H.D` (its word 6) into `d`, through our stack argument `j`. -/
+theorem wp_lenM {S : State → Addr} {vf : State → Reg → BitVec 64} {s t : State} {p : Addr}
+    (T : MdTabS H cn cc dn dc f j S s p) (h : Base S vf s t) {d : Reg} (hd : d ≠ .r0)
+    {is : List Instr} {Q : State → Prop}
+    (kk : ∀ t', Only [d] t t' → t'.gpr d = BitVec.ofNat 64 H.D → WP isa (.block is) t' Q) :
+    WP isa (.block (tword d j 6 ++ is)) t Q :=
+  wp_twordM T h (by decide) hd fun t' o e => kk t' o (by rw [e, show 8 * 6 = 48 from rfl, T.d])
 
 /-- The call of the table's function `k`, among `ts`, which reaches `n`, as
 the call of `n` from the state the load of its address leaves. -/

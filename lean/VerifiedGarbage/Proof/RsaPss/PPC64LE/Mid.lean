@@ -141,4 +141,43 @@ theorem acc0_ok {t : State} (h : Base Sp (vP D) s t) :
 
 end
 
+/-- `hLen` from `k`, `lo` and `dbLen = k - lo - (hLen + 1)`. -/
+theorem hlen_eq (k l : BitVec 64) (D : Nat) : k - l - (k - l - BitVec.ofNat 64 (D + 1)) - 1 = BitVec.ofNat 64 D := by
+  generalize k - l = a
+  generalize hb : BitVec.ofNat 64 (D + 1) = b
+  have e : a - (a - b) = b := by
+    conv => lhs; lhs; rw [← BitVec.sub_add_cancel a b]
+    rw [BitVec.add_comm, BitVec.add_sub_cancel]
+  rw [e, ← hb, ← BitVec.ofNat_add_ofNat]
+  exact BitVec.add_sub_cancel _ _
+
+/-- `dbLen` as the prologue computes it, `k - hLen - 1 - lo`. -/
+theorem dbLen_eq (k l : BitVec 64) (D : Nat) : k - BitVec.ofNat 64 D - 1 - l = k - l - BitVec.ofNat 64 (D + 1) := by
+  rw [← BitVec.ofNat_add_ofNat]; simp only [BitVec.sub_sub]; rw [BitVec.add_comm l]; rfl
+
+/-- `hl d` puts `D` into `d` (not `r0` or `r21`), writing nothing else, from a state with `Base S vf s`. -/
+def HLen (hl : Reg → List Instr) (S : State → Addr) (vf : State → Reg → BitVec 64) (s : State) (D : Nat) : Prop :=
+  ∀ {u : State} {d : Reg} {is : List Instr} {Q : State → Prop}, d ≠ .r0 → d ≠ .r21 → Base S vf s u →
+    (∀ u', Only [d] u u' → u'.gpr d = BitVec.ofNat 64 D → WP isa (.block is) u' Q) → WP isa (.block (hl d ++ is)) u Q
+
+/-- `hl d` as a block of its own. -/
+theorem HLen.blk {hl : Reg → List Instr} {S : State → Addr} {vf : State → Reg → BitVec 64} {s : State} {D : Nat}
+    (HL : HLen hl S vf s D) {u : State} {d : Reg} {Q : State → Prop} (h0 : d ≠ .r0) (h21 : d ≠ .r21)
+    (h : Base S vf s u) (k : ∀ u', Only [d] u u' → u'.gpr d = BitVec.ofNat 64 D → WP isa (.block []) u' Q) :
+    WP isa (.block (hl d)) u Q := by
+  rw [← List.append_nil (hl d)]; exact HL h0 h21 h k
+
+/-- `hLenTo d`, from `k`, `lo` and `dbLen` in `r15`, `r17` and `r21`, puts `hLen` into `d`. -/
+theorem hLenTo_ok {D : Nat} {s : State} : HLen hLenTo Sp (vP D) s D := by
+  intro u d is Q hd0 hd21 h k
+  exact wp_sub fun u₁ o₁ e₁ => wp_sub fun u₂ o₂ e₂ => wp_subi (hn := hd0) (h := by decide) fun u₃ o₃ e₃ =>
+    k u₃ ((o₁.trans (o₂.trans o₃)).mono fun r hr => by
+      simp only [List.mem_append, List.mem_singleton, or_self] at hr ⊢; exact hr) (by
+      rw [e₃, e₂, e₁, o₁.get .r21 (fun hm => hd21 (List.mem_singleton.mp hm).symm), h.pk, h.plo, h.pdb, dbLen]
+      exact hlen_eq _ _ D)
+
+/-- An address from `hLen`, the working space and an offset, as the code adds them. -/
+theorem off_hlen (S : Addr) (D o : Nat) : BitVec.ofNat 64 D + S + BitVec.ofNat 64 o = off S (o + D) := by
+  simp only [off]; rw [BitVec.add_comm (BitVec.ofNat 64 D) S, BitVec.add_assoc, BitVec.ofNat_add_ofNat, Nat.add_comm]
+
 end VG.Proof.RsaPss.PPC64LE

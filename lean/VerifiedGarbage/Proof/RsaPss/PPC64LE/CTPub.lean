@@ -449,7 +449,7 @@ include L hH T
 theorem fixed_ok (hD : H.D = D) {Gs : Spec.Mgf1.Hash} (hGh : ∀ x, Gs.hash x = hH.SH.H.hash x) {t : State}
     (h : Base Sp (vP D) s t) (sy : t.syms = s.syms) (hsl : (stackArg s 0).toNat + 1 ≤ dN)
     (ha : (t.gpr .r24).toNat < 2 ^ 63) :
-    WP isa (.seq (mPrefix H 8) (.seq (copySalt H) (.seq (hashFixed H f hArg) (cmpH H oDig)))) t fun t' =>
+    WP isa (.seq (mPrefix 8) (.seq copySalt (.seq (hashFixed f hArg hLenTo) (cmpH oDig)))) t fun t' =>
       Base Sp (vP D) s t' ∧ t'.gpr .r3 = if t.gpr .r24 = 0#64 ∧ ∀ i < D, view t.mem (Sp s) (lN + dN + i) =
         (Gs.hash (mFix (view t.mem (Sp s)) (mh D s) lN dN (stackArg s 0).toNat)).getD i 0 then 1#64 else 0#64 := by
   have F := L.F
@@ -458,15 +458,15 @@ theorem fixed_ok (hD : H.D = D) {Gs : Spec.Mgf1.Hash} (hGh : ∀ x, Gs.hash x = 
   obtain hk := L.hk; have hk2 := L.k2; have hD0 := L.D0; have hD64 := L.D64
   have hY : oY = 2560 := rfl
   generalize hS : (stackArg s 0).toNat = sl at hsl
-  refine WP.seq (WP.mono_syms (prefix_ok L hD (n := 8) (Nat.le_refl _) (by decide) h) fun t₁ ⟨b₁, g₁, v₁⟩ y₁ => ?_)
-  refine WP.seq (WP.mono_syms (salt_ok L hD b₁ (by rw [hS]; exact hsl)) fun t₂ ⟨b₂, g₂, v₂⟩ y₂ => ?_)
+  refine WP.seq (WP.mono_syms (prefix_ok L (n := 8) (Nat.le_refl _) (by decide) h) fun t₁ ⟨b₁, g₁, v₁⟩ y₁ => ?_)
+  refine WP.seq (WP.mono_syms (salt_ok L b₁ (by rw [hS]; exact hsl)) fun t₂ ⟨b₂, g₂, v₂⟩ y₂ => ?_)
   rw [hS] at v₂
-  refine WP.seq (WP.mono (hashFixed_ok F hH T hD b₂ (y₂.trans (y₁.trans sy)) (by rw [hS]; omega_arith))
+  refine WP.seq (WP.mono (hashFixed_ok F hH T b₂ (y₂.trans (y₁.trans sy)) (by rw [hS]; omega_arith))
     fun t₃ ⟨⟨b₃, g₃, s₃, d₃⟩, _⟩ => ?_)
   rw [hS] at d₃
   obtain g24 : t₃.gpr .r24 = t.gpr .r24 := by
     rw [g₃ _ (by decide), g₂ _ (by decide), g₁ _ (by decide)]
-  refine WP.mono (cmpH_ok L hD (o := oDig) (by omega_arith) b₃ (by rw [g24]; exact ha)) fun t' ⟨b', _, r'⟩ => ⟨b', ?_⟩
+  refine WP.mono (cmpH_ok L (o := oDig) (by omega_arith) b₃ (by rw [g24]; exact ha)) fun t' ⟨b', _, r'⟩ => ⟨b', ?_⟩
   rw [r', g24]
   obtain vH : ∀ i < D, view t₃.mem (Sp s) (lN + dN + i) = view t.mem (Sp s) (lN + dN + i) := fun i hi => by
     rw [s₃ _ (by omega_arith) (fun p hp => by simp at hp; rcases hp with rfl | rfl | rfl <;> simp only <;> omega_arith),
@@ -504,22 +504,22 @@ theorem fixed_ok (hD : H.D = D) {Gs : Spec.Mgf1.Hash} (hGh : ∀ x, Gs.hash x = 
   · rw [ifp e, ifp ⟨e.1, fun i hi => by rw [vH i hi, vD i hi]; exact e.2 i hi⟩]
   · rw [ifn e, ifn fun h' => e ⟨h'.1, fun i hi => by rw [← vH i hi, ← vD i hi]; exact h'.2 i hi⟩]
 
-theorem any_ok (hD : H.D = D) {Gs : Spec.Mgf1.Hash} (hGh : ∀ x, Gs.hash x = hH.SH.H.hash x)
+theorem any_ok {Gs : Spec.Mgf1.Hash} (hGh : ∀ x, Gs.hash x = hH.SH.H.hash x)
     {P : Params} {md : Md P.B P.N P.L} (ok : CtOK P md cc dc) {iv : md.HV} (hl : md.Link hH.SH iv D)
     (hN : H.N = P.N) (hB : H.B = P.B) {t : State}
     (h : Base Sp (vP D) s t) (sy : t.syms = s.syms) {pos sl : Nat} (h8 : t.gpr .r8 = BitVec.ofNat 64 pos)
     (hp : pos < dN) (h25 : t.gpr .r25 = BitVec.ofNat 64 sl) (hsl : sl + pos + 1 = dN)
     (ha : (t.gpr .r24).toNat < 2 ^ 63) :
-    WP isa (.seq (mPrefix H 2048) (.seq (copyDb H) (.seq (shift H) (.seq (ctHash H P f hArg) (cmpH H oDig))))) t
+    WP isa (.seq (mPrefix 2048) (.seq copyDb (.seq shift (.seq (ctHash P f hArg) (cmpH oDig))))) t
       fun t' => Base Sp (vP D) s t' ∧ t'.gpr .r3 = if t.gpr .r24 = 0#64 ∧ ∀ i < D, view t.mem (Sp s) (lN + dN + i) =
         (Gs.hash (mAny (view t.mem (Sp s)) (mh D s) lN dN pos sl)).getD i 0 then 1#64 else 0#64 := by
   have F := L.F
   obtain ⟨hE, hSt, hDg, hCt, hW, hRs⟩ := offs
   obtain hk := L.hk; have hk2 := L.k2; have hD0 := L.D0; have hD64 := L.D64
   have hY : oY = 2560 := rfl
-  refine WP.seq (WP.mono_syms (prefix_ok L hD (n := 2048) (by decide) (Nat.le_refl _) h) fun t₁ ⟨b₁, g₁, v₁⟩ y₁ => ?_)
-  refine WP.seq (WP.mono_syms (copyDb_ok L hD b₁) fun t₂ ⟨b₂, g₂, v₂⟩ y₂ => ?_)
-  refine WP.seq (WP.mono_syms (shift_ok L hD b₂ (pos := pos) (by rw [g₂ _ (by decide), g₁ _ (by decide), h8]) hp)
+  refine WP.seq (WP.mono_syms (prefix_ok L (n := 2048) (by decide) (Nat.le_refl _) h) fun t₁ ⟨b₁, g₁, v₁⟩ y₁ => ?_)
+  refine WP.seq (WP.mono_syms (copyDb_ok L b₁) fun t₂ ⟨b₂, g₂, v₂⟩ y₂ => ?_)
+  refine WP.seq (WP.mono_syms (shift_ok L b₂ (pos := pos) (by rw [g₂ _ (by decide), g₁ _ (by decide), h8]) hp)
     fun t₃ ⟨b₃, k₃, v₃⟩ y₃ => ?_)
   let b := oY + 8 + D
   let msg := mAny (view t.mem (Sp s)) (mh D s) lN dN pos sl
@@ -558,11 +558,11 @@ theorem any_ok (hD : H.D = D) {Gs : Spec.Mgf1.Hash} (hGh : ∀ x, Gs.hash x = hH
         · rw [shV_out _ _ _ _ _ _ (by omega_arith), v₂ _ (by omega_arith), ifn (by omega_arith), v₁ _ (by omega_arith),
             ifn (by omega_arith), ifp (by omega_arith), List.getD_eq_getElem?_getD,
             List.getElem?_eq_none (by simp; omega_arith)]; rfl
-  refine WP.seq (WP.mono (ctHash_ok L hH T ok hl hD hN hB b₃ (y₃.trans (y₂.trans (y₁.trans sy))) (sl := sl)
+  refine WP.seq (WP.mono (ctHash_ok L hH T ok hl hN hB b₃ (y₃.trans (y₂.trans (y₁.trans sy))) (sl := sl)
     (by rw [k₃.get .r25, g₂ _ (by decide), g₁ _ (by decide), h25]) (by omega_arith) hml hYv)
     fun t₄ ⟨⟨b₄, g24₄, mem₄, d₄⟩, _⟩ => ?_)
   obtain g24 : t₄.gpr .r24 = t.gpr .r24 := by rw [g24₄, k₃.get .r24, g₂ _ (by decide), g₁ _ (by decide)]
-  refine WP.mono (cmpH_ok L hD (o := oDig) (by omega_arith) b₄ (by rw [g24]; exact ha)) fun t' ⟨b', _, r'⟩ => ⟨b', ?_⟩
+  refine WP.mono (cmpH_ok L (o := oDig) (by omega_arith) b₄ (by rw [g24]; exact ha)) fun t' ⟨b', _, r'⟩ => ⟨b', ?_⟩
   rw [r', g24]
   obtain vH : ∀ i < D, view t₄.mem (Sp s) (lN + dN + i) = view t.mem (Sp s) (lN + dN + i) := fun i hi => by
     rw [mem₄ _ (by omega_arith), v₃ _ (by omega_arith), shV_out _ _ _ _ _ _ (by omega_arith),
@@ -616,15 +616,14 @@ variable {D lN dN : Nat} {c : Byte} {s : State} (L : Lay D s lN dN c)
 include L
 
 /-- MGF1's arguments for unmasking `DB`: `H` after it as the seed. -/
-theorem dbArgs_ok {H : Hash} (hD : H.D = D) {t : State} (h : Base Sp (vP D) s t) :
-    WP isa (.block (dbArgs H)) t fun t' => Base Sp (vP D) s t' ∧ Only [.r26, .r27, .r24, .r25] t t' ∧
+theorem dbArgs_ok {t : State} (h : Base Sp (vP D) s t) :
+    WP isa (.block dbArgs) t fun t' => Base Sp (vP D) s t' ∧ Only [.r26, .r27, .r24, .r25] t t' ∧
       t'.gpr .r24 = off (Sp s) (lN + dN) ∧ t'.gpr .r25 = BitVec.ofNat 64 D ∧ t'.gpr .r26 = off (Sp s) lN ∧
       t'.gpr .r27 = BitVec.ofNat 64 dN := by
   have F := L.F
-  have hD64 := L.D64
-  subst hD
   refine wp_add fun t₁ o₁ e₁ => wp_mov fun t₂ o₂ e₂ => wp_add fun t₃ o₃ e₃ =>
-    wp_li (by omega_arith) fun t₄ o₄ e₄ => wp_nil ?_
+    hLenTo_ok (by decide) (by decide) (h.only F (show Only [.r26, .r27, .r24] t t₃ from (o₁.trans (o₂.trans o₃)).mono))
+      fun t₄ o₄ e₄ => wp_nil ?_
   obtain k₄ : Only [.r26, .r27, .r24, .r25] t t₄ := (o₁.trans (o₂.trans (o₃.trans o₄))).mono
   obtain a26 : t₁.gpr .r26 = off (Sp s) lN := by rw [e₁, h.r14, h.plo, L.hlo]
   exact ⟨h.only F k₄, k₄,
@@ -658,16 +657,16 @@ theorem clearTop_ok {t : State} (h : Base Sp (vP D) s t) :
       (fun r hr => by rw [List.mem_singleton.mp hr]; exact .inl (sc_in (by unfold oRsa; omega_arith))), hK, fun o ho => ?_⟩
   rw [hm, view_w8 _ _ (by unfold oRsa; omega_arith) (by unfold oSt oRsa at *; omega_arith)]
 
-theorem unmask_ok {H : Hash} (hD : H.D = D) {G : Hash} (hG : HashOK G) {g : Fns} {pg : Addr}
+theorem unmask_ok {G : Hash} (hG : HashOK G) {g : Fns} {pg : Addr}
     (Tg : TabS G g gArg Sp s pg) {Gm : Spec.Mgf1.Hash}
     (hGh : ∀ x, Gm.hash x = hG.SH.H.hash x) (hGl : Gm.len = G.D) (hGv : Proof.Mgf1.Valid Gm) {t : State}
     (h : Base Sp (vP D) s t) (sy : t.syms = s.syms) {rest : Prog isa} {Q : State → Prop}
     (k : ∀ t', Base Sp (vP D) s t' → t'.syms = s.syms →
       (∀ o < oSt, view t'.mem (Sp s) o = dbV Gm (view t.mem (Sp s)) lN dN D c o) → WP isa rest t' Q) :
-    WP isa (.seq (.block (dbArgs H)) (.seq (mgfXorT g gArg) (.seq (.block clearTop) rest))) t Q := by
+    WP isa (.seq (.block dbArgs) (.seq (mgfXorT g gArg) (.seq (.block clearTop) rest))) t Q := by
   have F := L.F
   obtain hk := L.hk; have hk2 := L.k2; have hd1 := L.d1; have hD64 := L.D64
-  refine WP.seq (WP.mono_syms (dbArgs_ok L hD h) fun t₄ ⟨b₄, k₄, x24, x25, x26, x27⟩ y₄ => ?_)
+  refine WP.seq (WP.mono_syms (dbArgs_ok L h) fun t₄ ⟨b₄, k₄, x24, x25, x26, x27⟩ y₄ => ?_)
   refine WP.seq (WP.mono (mgfXorT_ok F hG Tg hGh hGl hGv (src := lN + dN) (srcLen := D) (dst := lN) (dstLen := dN)
     ⟨by omega_arith, by omega_arith, .inr (by omega_arith), by omega_arith⟩ b₄ (y₄.trans sy) x24 x25 x26 x27)
     fun t₅ ⟨⟨b₅, v₅⟩, y₅⟩ => ?_)
@@ -1027,8 +1026,8 @@ theorem post_ok (hD : H.D = D) {Gs : Spec.Mgf1.Hash} (hGh : ∀ x, Gs.hash x = h
     {P : Params} {md : Md P.B P.N P.L} (ok : CtOK P md cc dc) {iv : md.HV} (hl : md.Link hH.SH iv D)
     (hN : H.N = P.N) (hB : H.B = P.B) {t : State} (h : Base Sp (vP D) s t) (sy : t.syms = s.syms)
     (hfit : anyL s = 0 → (stackArg s 0).toNat + 1 ≤ dN) :
-    WP isa (.seq (.block acc0) (.seq (.block (dbArgs H)) (.seq (mgfXorT g gArg) (.seq (.block clearTop) (.seq scan
-      (.seq (.block posCheck) (.seq lenCheck (finish H P f)))))))) t fun t' => Base Sp (vP D) s t' ∧
+    WP isa (.seq (.block acc0) (.seq (.block dbArgs) (.seq (mgfXorT g gArg) (.seq (.block clearTop) (.seq scan
+      (.seq (.block posCheck) (.seq lenCheck (finish P f)))))))) t fun t' => Base Sp (vP D) s t' ∧
       t'.gpr .r3 = if Res Gm Gs (view t.mem (Sp s)) D lN dN c (s.gpr .r4).toNat (mh D s) (anyL s) (stackArg s 0)
         then 1#64 else 0#64 := by
   have F := L.F
@@ -1038,7 +1037,7 @@ theorem post_ok (hD : H.D = D) {Gs : Spec.Mgf1.Hash} (hGh : ∀ x, Gs.hash x = h
   let V := view t.mem (Sp s)
   refine WP.seq (WP.mono_syms (acc0_ok L h) fun t₁ ⟨b₁, g₁, v₁⟩ y₁ => ?_)
   rw [hK] at v₁
-  refine unmask_ok L hD hG Tg hGmh hGml hGmv b₁ (y₁.trans sy) fun t₂ b₂ y₂ v₂ => ?_
+  refine unmask_ok L hG Tg hGmh hGml hGmv b₁ (y₁.trans sy) fun t₂ b₂ y₂ v₂ => ?_
   obtain e₁ : ∀ o < 1024, view t₁.mem (Sp s) o = v1 V lN c k o := fun o ho => by rw [v₁ o (by omega_arith)]; rfl
   obtain W : ∀ o < 1024, view t₂.mem (Sp s) o = dbV Gm (v1 V lN c k) lN dN D c o := fun o ho => by
     rw [v₂ o (by omega_arith), dbV_congr (by omega_arith) e₁ ho]
@@ -1093,7 +1092,7 @@ theorem post_ok (hD : H.D = D) {Gs : Spec.Mgf1.Hash} (hGh : ∀ x, Gs.hash x = h
       · rw [W₄ _ (by omega_arith)]
       · rfl
     obtain hsl : slR Gm V D lN dN c k + posR Gm V D lN dN c k + 1 = dN := by unfold slR; omega_arith
-    refine WP.mono (any_ok L hH T hD hGh ok hl hN hB b₄ sy₄ (pos := posR Gm V D lN dN c k)
+    refine WP.mono (any_ok L hH T hGh ok hl hN hB b₄ sy₄ (pos := posR Gm V D lN dN c k)
       (sl := slR Gm V D lN dN c k) (by rw [g₄ _ (by decide), x8]; rfl) hpos x25 hsl hacc) fun t' ⟨b', r'⟩ => ⟨b', ?_⟩
     rw [r', hM]
     by_cases e : Res Gm Gs V D lN dN c k (mh D s) (anyL s) (stackArg s 0)
@@ -1528,31 +1527,36 @@ theorem lo_N (h0 : s.mem (s.gpr .r3) ≠ 0) : s.gpr .r4 - lo s = BitVec.ofNat 64
   rw [lo_eq h0, show (if (s.mem (s.gpr .r3)).toNat = 1 then 1 else 0) = loN s from rfl, ← ofNat_toNat (s.gpr .r4),
     Offset.ofNat_sub_ofNat (by omega_arith)]
 
+/-- `dbLen - 1`, as the checks compute it from `r21`. -/
+theorem dbm1 {t : State} (E : Entered Gs.len s t) (h0 : s.mem (s.gpr .r3) ≠ 0) :
+    t.gpr .r21 - BitVec.ofNat 64 1 = BitVec.ofNat 64 (kk s - loN s) - BitVec.ofNat 64 (Gs.len + 2) := by
+  rw [E.base.pdb, dbLen, lo_N P h0, BitVec.sub_sub, BitVec.ofNat_add_ofNat]
+
 /-- `chkEm`: whether `emLen < hLen + 2`. -/
-theorem chkEm_ok {H : Hash} (hGl : Gs.len = H.D) (hD64 : Gs.len ≤ 64) {t : State} (E : Entered Gs.len s t)
+theorem chkEm_ok (hD64 : Gs.len ≤ 64) {t : State} (E : Entered Gs.len s t)
     (h0 : s.mem (s.gpr .r3) ≠ 0) :
-    WP isa (.block (chkEm H)) t fun t' => Entered Gs.len s t' ∧
+    WP isa (.block chkEm) t fun t' => Entered Gs.len s t' ∧
       (t'.gpr .r3 != 0) = decide (kk s - loN s < Gs.len + 2) := by
   have hk2 : kk s ≤ 1024 := P.k2
-  refine wp_sub fun t₁ o₁ e₁ => wp_subi (h := by omega_arith) fun t₂ o₂ e₂ => wp_lsr fun t₃ o₃ e₃ => wp_nil ?_
-  have k₃ : Only [.r3] t t₃ := (o₁.trans (o₂.trans o₃)).mono
+  refine wp_subi (h := by decide) fun t₂ o₂ e₂ => wp_lsr fun t₃ o₃ e₃ => wp_nil ?_
+  have k₃ : Only [.r3] t t₃ := (o₂.trans o₃).mono
   refine ⟨E.only P k₃, ?_⟩
-  rw [e₃, e₂, e₁, E.base.pk, E.base.plo, lo_N P h0, ← hGl]
+  rw [e₃, e₂, dbm1 P E h0]
   exact ne_zero_ltBit (by omega_arith) (by omega_arith)
 
 /-- `chkSalt`: whether the salt length expected is more than `emLen - hLen - 2`. -/
-theorem chkSalt_ok {H : Hash} (hGl : Gs.len = H.D) (hD64 : Gs.len ≤ 64) {t : State} (E : Entered Gs.len s t)
+theorem chkSalt_ok (hD64 : Gs.len ≤ 64) {t : State} (E : Entered Gs.len s t)
     (h0 : s.mem (s.gpr .r3) ≠ 0) (hem : Gs.len + 2 ≤ kk s - loN s)
     (h4 : t.gpr .r4 = if anyL s = 0 then stackArg s 0 else 0) :
-    WP isa (.block (chkSalt H)) t fun t' => Entered Gs.len s t' ∧
+    WP isa (.block chkSalt) t fun t' => Entered Gs.len s t' ∧
       (t'.gpr .r3 != 0) = decide (kk s - loN s - (Gs.len + 2) < (if anyL s = 0 then stackArg s 0 else 0).toNat) := by
   have hk2 : kk s ≤ 1024 := P.k2
-  refine wp_sub fun t₅ o₅ e₅ => wp_subi (h := by omega_arith) fun t₆ o₆ e₆ => wp_sub fun t₇ o₇ e₇ =>
+  refine wp_subi (h := by decide) fun t₆ o₆ e₆ => wp_sub fun t₇ o₇ e₇ =>
     wp_lsr fun t₈ o₈ e₈ => wp_lsr fun t₉ o₉ e₉ => wp_or fun t₁₀ o₁₀ e₁₀ => wp_nil ?_
-  have k₁₀ : Only [.r3, .r5] t t₁₀ := (o₅.trans (o₆.trans (o₇.trans (o₈.trans (o₉.trans o₁₀))))).mono
+  have k₁₀ : Only [.r3, .r5] t t₁₀ := (o₆.trans (o₇.trans (o₈.trans (o₉.trans o₁₀)))).mono
   refine ⟨E.only P k₁₀, ?_⟩
-  rw [e₁₀, o₉.get .r3, e₉, e₈, o₈.get .r4, e₇, o₇.get .r4, e₆, o₆.get .r4, e₅, o₅.get .r4, E.base.pk, E.base.plo,
-    lo_N P h0, h4, ← hGl, Offset.ofNat_sub_ofNat hem, BitVec.or_comm]
+  rw [e₁₀, o₉.get .r3, e₉, e₈, o₈.get .r4, e₇, o₇.get .r4, e₆, o₆.get .r4, dbm1 P E h0, h4,
+    Offset.ofNat_sub_ofNat hem, BitVec.or_comm]
   have := msgBit (x := kk s - loN s - (Gs.len + 2)) (y := (if anyL s = 0 then stackArg s 0 else 0).toNat)
     (by omega_arith) (BitVec.isLt _)
   rwa [ofNat_toNat] at this
@@ -1568,7 +1572,7 @@ include hH hGh hGl hHv hG Tg hGmh hGml hGmv T ok hl hN hB
 
 theorem main_done {t : State} (B : Before Gs.len s t) (sy : t.syms = s.syms) (h0 : s.mem (s.gpr .r3) ≠ 0)
     (hem : Gs.len + 2 ≤ kk s - loN s) (hfit : anyL s = 0 → (stackArg s 0).toNat + 1 ≤ kk s - loN s - Gs.len - 1) :
-    WP isa (verifyMain H P' f g) t (Done Gs Gm s) := by
+    WP isa (verifyMain P' f g) t (Done Gs Gm s) := by
   refine WP.seq (WP.mono_syms (pubArgs_ok P B) fun t₁ a₁ y₁ => WP.seq (WP.mono_syms (call_ok P a₁) fun t₂ c₂ y₂ => ?_))
   have L := lay_reE P hH hGl c₂.mem h0 hem
   have hS := reE_Sp P c₂.mem
@@ -1604,21 +1608,21 @@ theorem main_done {t : State} (B : Before Gs.len s t) (sy : t.syms = s.syms) (h0
   · rw [ifn (fun h => hv (e.mp h)), ifn hv]; rfl
 
 theorem checks_done {t : State} (E : Entered Gs.len s t) (sy : t.syms = s.syms) :
-    WP isa (checks H P' f g) t (Done Gs Gm s) := by
+    WP isa (checks P' f g) t (Done Gs Gm s) := by
   have hk1 : 64 ≤ kk s := P.k1
   have hD64 : Gs.len ≤ 64 := hGl ▸ hH.hD64
   refine WP.ite _ (eval_zero _ _) (fun hz => fail_ok P E.base (zero_false Gs Gm (by omega_arith) (n0_eq E hz)))
     (fun hz => ?_)
   have h0 := n0_ne E hz
   -- `emLen < hLen + 2`.
-  refine WP.seq (WP.mono_syms (chkEm_ok P hGl hD64 E h0) fun t₃ ⟨E₃, r3⟩ y₃ => ?_)
+  refine WP.seq (WP.mono_syms (chkEm_ok P hD64 E h0) fun t₃ ⟨E₃, r3⟩ y₃ => ?_)
   refine WP.ite _ (eval_nonzero _ _) (fun hc => fail_ok P E₃.base (short_false Gs Gm (by omega_arith) h0 ?_))
     (fun hc => ?_)
   · rw [r3] at hc; simp at hc; omega_arith
   have hem : Gs.len + 2 ≤ kk s - loN s := by rw [r3] at hc; simp at hc; omega_arith
   -- The salt length expected.
   refine WP.seq (WP.mono_syms (expLen_ok E₃.base.pany E₃.base.psl) fun t₄ ⟨o₄, e₄⟩ y₄ => ?_)
-  refine WP.seq (WP.mono_syms (chkSalt_ok P hGl hD64 (E₃.only P o₄) h0 hem e₄) fun t₁₀ ⟨E₁₀, r3'⟩ y₁₀ => ?_)
+  refine WP.seq (WP.mono_syms (chkSalt_ok P hD64 (E₃.only P o₄) h0 hem e₄) fun t₁₀ ⟨E₁₀, r3'⟩ y₁₀ => ?_)
   refine WP.ite _ (eval_nonzero _ _) (fun hc => fail_ok P E₁₀.base (short_false Gs Gm (by omega_arith) h0 ?_))
     (fun hc => ?_)
   · rw [r3'] at hc
@@ -1634,9 +1638,14 @@ theorem checks_done {t : State} (E : Entered Gs.len s t) (sy : t.syms = s.syms) 
 /-- The frame's body for `H`'s sizes, from the state after the frame's push
 and the choice of the code, which writes only `r11` and `r12`. -/
 theorem body_ok {u : State} (hu : Only [.r11, .r12] (allocated frameBytes s) u) (sy : u.syms = s.syms) :
-    WP isa (body H P' f g) u fun w => Post Gs Gm s (freed frameBytes w) := by
-  refine WP.seq (WP.mono_syms (entry_ok P hGl.symm (hGl ▸ hH.hD64) hu) fun t E y => WP.seq (WP.mono
-    (checks_done P hH hGh hGl hHv hG Tg hGmh hGml hGmv T ok hl hN hB E (y.trans sy)) fun t' ⟨sv, res⟩ =>
+    WP isa (body P' f g) u fun w => Post Gs Gm s (freed frameBytes w) := by
+  refine WP.seq (WP.of_syms (twordU_ok hu (j := 6) (k := 6) (p := stackArg s 6) (by decide) (by decide)
+    ⟨aR s, by rw [P.hrd]; simp, in_aR (by decide)⟩ (P.ka.sub_right (in_aR_sub (by decide))).symm rfl
+    ⟨tHR s, by rw [P.hrd]; simp, Offset.contains_base _ (by decide) (by decide)⟩
+    (P.kth.sub_right (tab_sub (n := 11) (show 6 < 11 by decide))).symm fun u₁ o₁ e₁ => wp_nil fun y₁ => ?_))
+  rw [show 8 * 6 = 48 from rfl, T.d, ← hGl] at e₁
+  refine WP.seq (WP.mono_syms (entry_ok P o₁ e₁) fun t E y => WP.seq (WP.mono
+    (checks_done P hH hGh hGl hHv hG Tg hGmh hGml hGmv T ok hl hN hB E (y.trans (y₁.trans sy))) fun t' ⟨sv, res⟩ =>
       WP.mono (restore_ok sv) fun w ⟨habi, h3, _⟩ => ⟨habi, fun hc => ?_⟩))
   rw [freed_gpr, h3]
   exact res hc
@@ -1645,13 +1654,6 @@ end
 
 end
 
-
-/-- The frame's body depends on the hash function only through its digest
-length. -/
-theorem body_D {H H' : Hash} (hD : H.D = H'.D) (P : Params) (f : MdFns) (g : Fns) :
-    body H P f g = body H' P f g := by
-  simp only [body, checks, verifyMain, finish, prologue, chkEm, chkSalt, dbArgs, mPrefix, copySalt, copyDb, shiftPass,
-    shift, hashFixed, ctHash, ctLens, cmpH, hD]
 
 section
 variable {Gs Gm : Spec.Mgf1.Hash} {s : State} (P : PreP Gs.len s)
@@ -1666,7 +1668,7 @@ include P hH hGh hGl hHv hG Tg hGmh hGml hGmv T ok hl hN hB
 /-- `vg_rsa_pss_verify_precomputed`, for a hash function's table whose index
 `i` is one of `idxs`, whose sizes and parameters `shapeOf i` gives. -/
 theorem verify_ok {i : Nat} (hidx : s.mem.readW (stackArg s 6 + BitVec.ofNat 64 40) 64 = BitVec.ofNat 64 i)
-    (hi : i ∈ idxs) (hD : (shapeOf i).1.D = H.D) (hP : (shapeOf i).2 = P') :
+    (hi : i ∈ idxs) (hP : (shapeOf i).2 = P') :
     WP isa (verifyPrecomputed f g) s (Post Gs Gm s) := by
   have hi8 : i < 8 := by simp only [idxs, List.mem_cons, List.not_mem_nil, or_false] at hi; omega_using [hi]
   refine WP.allocOf (by decide) (by have := P.sp1; unfold frameBytes; omega_arith) ?_
@@ -1676,12 +1678,12 @@ theorem verify_ok {i : Nat} (hidx : s.mem.readW (stackArg s 6 + BitVec.ofNat 64 
     ⟨tHR s, by rw [P.hrd]; simp, Offset.contains_base _ (by decide) (by decide)⟩
     (P.kth.sub_right (tab_sub (n := 11) (show 5 < 11 by decide))).symm fun u o e => wp_nil fun y => ?_))
   rw [show 8 * 5 = 40 from rfl, hidx] at e
-  refine byIdx_ok (D := i) (by omega_using [hi8])
+  refine byFam_ok hi8
     (F := fun u' => Only [.r11, .r12] (allocated frameBytes s) u' ∧ u'.syms = s.syms ∧
       u'.gpr .r11 = BitVec.ofNat 64 i)
     (fun _ h => h.2.2) (fun u₁ u₂ ⟨o₁, y₁, e₁⟩ o y => ⟨(o₁.trans o).mono, y.trans y₁, by rw [o.get .r11]; exact e₁⟩)
-    (fun u' ⟨o', y', _⟩ => ?_) hi (fun x hx => (idxs_certs x hx).1) u ⟨o.mono, y.trans rfl, e⟩
-  rw [body_D hD, hP]
+    (fun u' ⟨o', y', _⟩ => ?_) u ⟨o.mono, y.trans rfl, e⟩
+  rw [hP]
   exact body_ok P hH hGh hGl hHv hG Tg hGmh hGml hGmv T ok hl hN hB o' y'
 
 end

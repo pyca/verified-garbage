@@ -563,10 +563,10 @@ include L hH T ok hl
 /-- `ctHash`: from `M'` of `8 + hLen + sl` bytes at `oY`, followed by zeros
 up to 2048 bytes, with the salt's length `sl` in `r25`, its digest at
 `oDig`; our part of the working space before the streaming state is kept. -/
-theorem ctHash_ok (hD : H.D = D) (hN : H.N = P.N) (hB : H.B = P.B) {t : State} (h : Base Sp (vP D) s t)
+theorem ctHash_ok (hN : H.N = P.N) (hB : H.B = P.B) {t : State} (h : Base Sp (vP D) s t)
     (sy : t.syms = s.syms) {sl : Nat} (h25 : t.gpr .r25 = BitVec.ofNat 64 sl) (hsl : sl < dN) {msg : List Byte}
     (hml : msg.length = 8 + D + sl) (hY : ∀ i < 2048, view t.mem (Sp s) (oY + i) = msg.getD i 0) :
-    WP isa (ctHash H P f j) t fun t' => (Base Sp (vP D) s t' ∧ t'.gpr .r24 = t.gpr .r24 ∧
+    WP isa (ctHash P f j) t fun t' => (Base Sp (vP D) s t' ∧ t'.gpr .r24 = t.gpr .r24 ∧
       (∀ o < oSt, view t'.mem (Sp s) o = view t.mem (Sp s) o) ∧
       ∀ i < D, view t'.mem (Sp s) (oDig + i) = (hH.SH.H.hash msg).getD i 0) ∧ t'.syms = s.syms := by
   have F := L.F
@@ -600,13 +600,19 @@ theorem ctHash_ok (hD : H.D = D) (hN : H.N = P.N) (hB : H.B = P.B) {t : State} (
   obtain hn32 : nbm ≤ 32 := by rcases hBd with e | e <;> rw [e] at hnb <;> omega_using [hnb]
   obtain hcm : nbm * P.B = P.B * nbm := Nat.mul_comm _ _
   obtain hfbB : P.B * (fb + 1) ≤ 2048 := Nat.le_trans (Nat.mul_le_mul_left _ hfb) (by rw [← hcm]; exact hnb)
-  refine WP.seq (WP.of_syms (wp_addi (h := by omega_using [hD, hD64]) fun t₁ o₁ e₁ => wp_addi (h := by omega_using [hD, hBd, hLd, hk, hD64, hD0, hDN, hLB, hB0, hnb, hn0, hcm, hfbB]) fun t₂ o₂ e₂ =>
-    wp_lsr (h := by omega_using [hlg7]) fun t₃ o₃ e₃ => wp_addi (h := by decide) fun t₄ o₄ e₄ => wp_nil fun y₄ => ?_))
-  obtain k₄ : Only [.r29, .r28] t t₄ := (o₁.trans (o₂.trans (o₃.trans o₄))).mono
+  refine WP.seq (WP.of_syms (hLenTo_ok (by decide) (by decide) h fun t₁ o₁ e₁ => wp_add fun t₂ o₂ e₂ =>
+    wp_addi (h := by omega_using [hLd]) fun t₃ o₃ e₃ => wp_lsr (h := by omega_using [hlg7]) fun t₃a o₃a e₃a =>
+    wp_addi (h := by decide) fun t₃b o₃b e₃b => wp_add fun t₃c o₃c e₃c => wp_addi (h := by decide) fun t₄ o₄ e₄ =>
+    wp_nil fun y₄ => ?_))
+  obtain k₄ : Only [.r29, .r28] t t₄ :=
+    (o₁.trans (o₂.trans (o₃.trans (o₃a.trans (o₃b.trans (o₃c.trans o₄)))))).mono
   obtain g29 : t₄.gpr .r29 = BitVec.ofNat 64 ℓ := by
-    rw [o₄.get .r29, o₃.get .r29, o₂.get .r29, e₁, h25, hD, BitVec.ofNat_add_ofNat]; congr 1; omega_using []
+    rw [e₄, e₃c, o₃b.get .r29, o₃a.get .r29, o₃.get .r29, o₂.get .r29, e₁, o₃b.get .r25, o₃a.get .r25, o₃.get .r25,
+      o₂.get .r25, o₁.get .r25, h25, BitVec.ofNat_add_ofNat, BitVec.ofNat_add_ofNat]; congr 1; omega_using []
   obtain g28 : t₄.gpr .r28 = BitVec.ofNat 64 nbm := by
-    rw [e₄, e₃, e₂, o₁.get .r21, h.pdb, L.hdb, hD, BitVec.ofNat_add_ofNat, Proof.MdStream.PPC64LE.ofNat_shr (by omega_using [hsl, hNd, hBd, hLd, hk, hk2, hD64, hD0, hDN, hLB, hB0, hnb, hn0, hcm, hfbB]),
+    rw [o₄.get .r28, o₃c.get .r28, e₃b, e₃a, e₃, e₂, e₁, o₁.get .r21, h.pdb, L.hdb, BitVec.ofNat_add_ofNat,
+      BitVec.ofNat_add_ofNat, show dN + D + (8 - 1 + P.L) = dN + (8 + D - 1 + P.L) by omega_using [hD0],
+      Proof.MdStream.PPC64LE.ofNat_shr (by omega_using [hsl, hNd, hBd, hLd, hk, hk2, hD64, hD0, hDN, hLB, hB0, hnb, hn0, hcm, hfbB]),
       hlg, BitVec.ofNat_add_ofNat]
   obtain b₄ := h.only F k₄
   -- `init`.

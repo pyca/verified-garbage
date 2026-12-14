@@ -66,7 +66,7 @@ open VG.Proof.Hmac.Stream.PPC64LE (HashOK)
 open VG.Impl.RsaPss.PPC64LE (MdFns)
 open VG.Proof.RsaOaep.PPC64LE (Base Fits off fx hiRegs Ok B BT BT.b B.agree B.only pins_of st_wp init_two init_wp two_seq
   UpdArgs FinArgs init_ct upd_ct fin_ct HashCT upd_ok sc_cov sdis cR_dis hfits offs st_taint)
-open VG.Proof.RsaPkcs1Sig.PPC64LE (Only Two Pins wp_li wp_addi wp_nil)
+open VG.Proof.RsaPkcs1Sig.PPC64LE (Only Two Pins wp_li wp_addi wp_add wp_nil)
 
 section
 variable {S : State → Addr} {vf : State → Reg → BitVec 64} {Pre : State → Prop} {Pub : State → State → Prop}
@@ -146,8 +146,10 @@ include X A hH cH in
 /-- `H' = Hash(M')` for the salt length `sl a` in `r19`, through the hash
 function's table, in both runs. -/
 theorem hashFixedG_ct {D : Nat} (hD : H.D = D) (sl : State → Nat)
-    (h19 : ∀ a, vf a .r19 = BitVec.ofNat 64 (sl a)) :
-    RelCT isa (Two fun a t => BT S vf Pre Pub a t ∧ sl a + 8 + D ≤ 2048) (hashFixed H f j) fun _ _ => True := by
+    (h19 : ∀ a, vf a .r19 = BitVec.ofNat 64 (sl a)) {hl : Reg → List Instr}
+    (HL : ∀ {s}, Pre s → Proof.RsaPss.PPC64LE.HLen hl S vf s D)
+    (HT : ∀ {d : Reg}, d = .r6 ∨ d = .r4 → RelCT isa (Two fun a t => BT S vf Pre Pub a t) (.block (hl d)) fun _ _ => True) :
+    RelCT isa (Two fun a t => BT S vf Pre Pub a t ∧ sl a + 8 + D ≤ 2048) (hashFixed f j hl) fun _ _ => True := by
   have F := hfits hH
   obtain ⟨hE, hSt, hDg, hCt, hW, hR⟩ := offs
   have hD64 := hH.hD64
@@ -180,16 +182,24 @@ theorem hashFixedG_ct {D : Nat} (hD : H.D = D) (sl : State → Nat)
     exact ⟨s₁, s₂, X.fits P₁, b₁, by rw [o₁.get .r3, h₁.2, (X.agree p₁).S], X.fits P₂, b₂,
       by rw [o₂.get .r3, h₂.2, (X.agree p₂).S], by rw [o₁.get .r3, o₂.get .r3, h₁.2, h₂.2],
       (Base.spA X.s p₁ b₁).trans (Base.spA X.s p₂ b₂).symm⟩
+  -- `hLen` to `r6`.
+  let M6 := fun (a t : State) => M a t ∧ t.gpr .r6 = BitVec.ofNat 64 H.D
+  refine two_seq (Ψ := M6) ((HT (.inl rfl)).mono (fun _ _ ⟨a, h₁, h₂⟩ => ⟨a, h₁.1, h₂.1⟩) fun _ _ h => h)
+    (fun a t ⟨h, hb⟩ => ?_) ?_
+  · obtain ⟨s, P, p, b, sy⟩ := h
+    exact WP.of_syms (Proof.RsaPss.PPC64LE.HLen.blk (HL P) (by decide) (by decide) b fun t' o e => wp_nil fun y =>
+      ⟨⟨⟨s, P, p, b.only (X.fits P) o (by decide), y.trans sy⟩, hb⟩, e⟩)
   -- `update` with `8 + hLen + salt_len` bytes of `M'`.
   let U := fun (a t : State) => BT S vf Pre Pub a t ∧ sl a + 8 + H.D ≤ 2048 ∧ t.gpr .r4 = 0#64 ∧
     t.gpr .r5 = off (S a) oY ∧ t.gpr .r6 = BitVec.ofNat 64 (sl a + 8 + H.D)
-  refine two_seq (Ψ := U) (fixUpd_taint H (pin fun _ _ h => h.1)) (fun a t ⟨h, hb⟩ => ?_) ?_
+  refine two_seq (Ψ := U) (fixUpd_taint (pin fun _ _ h => h.1.1)) (fun a t ⟨⟨h, hb⟩, h6⟩ => ?_) ?_
   · refine WP.of_syms (wp_li (by decide) fun t₁ o₁ e₁ => wp_addi (h := by decide) fun t₂ o₂ e₂ =>
-      wp_addi (h := by omega_using [hD64]) fun t₃ o₃ e₃ => wp_nil fun y => ?_)
-    have k₃ : Only [.r4, .r5, .r6] t t₃ := (o₁.trans (o₂.trans o₃)).mono
-    refine ⟨bto h k₃ y (by decide), hb, by rw [o₃.get .r4, o₂.get .r4, e₁],
-      by rw [o₃.get .r5, e₂, o₁.get .r14, r14 h], ?_⟩
-    rw [e₃, o₂.get .r19, o₁.get .r19, r19 h, BitVec.ofNat_add_ofNat]; congr 1; omega_using []
+      wp_add fun t₂a o₂a e₂a => wp_addi (h := by decide) fun t₃ o₃ e₃ => wp_nil fun y => ?_)
+    have k₃ : Only [.r4, .r5, .r6] t t₃ := (o₁.trans (o₂.trans (o₂a.trans o₃))).mono
+    refine ⟨bto h k₃ y (by decide), hb, by rw [o₃.get .r4, o₂a.get .r4, o₂.get .r4, e₁],
+      by rw [o₃.get .r5, o₂a.get .r5, e₂, o₁.get .r14, r14 h], ?_⟩
+    rw [e₃, e₂a, o₂.get .r6, o₁.get .r6, h6, o₂.get .r19, o₁.get .r19, r19 h, BitVec.ofNat_add_ofNat,
+      BitVec.ofNat_add_ofNat]; congr 1; omega_using []
   have h6 : ∀ {a t : State}, U a t → (t.gpr .r6).toNat = sl a + 8 + H.D := fun {a t} h => by
     rw [h.2.2.2.2, BitVec.toNat_ofNat, Nat.mod_eq_of_lt (by have := h.2.1; omega_using [this])]
   let U' := fun (a t : State) => U a t ∧ t.gpr .r3 = off (S a) oSt ∧ t.gpr .r7 = off (S a) oW
@@ -214,10 +224,19 @@ theorem hashFixedG_ct {D : Nat} (hD : H.D = D) (sl : State → Nat)
       have A' := upd_argsS X hH P p b (o := oY) (by decide) (by omega_using [hR, hY, hb']) h3 h5 h6' h7
       exact WP.mono (updM_ok A'.P (A.tab P) hH A'.b sy A'.h3 A'.h5 A'.h6 A'.h7 A'.hdc A'.hd₁ A'.hd₂ A'.hd₃)
         fun t'' ⟨⟨b', _⟩, y'⟩ => ⟨⟨s, P, p, b', y'⟩, hb⟩)) ?_
+  -- `hLen` to `r4`.
+  let M4 := fun (a t : State) => BT S vf Pre Pub a t ∧ t.gpr .r4 = BitVec.ofNat 64 H.D
+  refine two_seq (Ψ := M4) ((HT (.inr rfl)).mono (fun _ _ ⟨a, h₁, h₂⟩ => ⟨a, h₁.1, h₂.1⟩) fun _ _ h => h)
+    (fun a t h => ?_) ?_
+  · obtain ⟨⟨s, P, p, b, sy⟩, _⟩ := h
+    exact WP.of_syms (Proof.RsaPss.PPC64LE.HLen.blk (HL P) (by decide) (by decide) b fun t' o e => wp_nil fun y =>
+      ⟨⟨s, P, p, b.only (X.fits P) o (by decide), y.trans sy⟩, e⟩)
   -- `finalize` after `8 + hLen + salt_len` bytes.
-  let V := fun (a t : State) => BT S vf Pre Pub a t ∧ t.gpr .r4 = vf a .r19 + BitVec.ofNat 64 (8 + H.D)
-  refine two_seq (Ψ := V) (fixFin_taint H (pin fun _ _ h => h.1)) (fun a t h => WP.of_syms (wp_addi (h := by omega_using [hD64])
-      fun t' o e => wp_nil fun y => ⟨bto h.1 o y (by decide), by rw [e, (h.1.b.agree X).2.2 .r19 (by decide)]⟩)) ?_
+  let V := fun (a t : State) => BT S vf Pre Pub a t ∧
+    t.gpr .r4 = BitVec.ofNat 64 H.D + vf a .r19 + BitVec.ofNat 64 8
+  refine two_seq (Ψ := V) (fixFin_taint (pin fun _ _ h => h.1)) (fun a t h => WP.of_syms (wp_add fun t₁ o₁ e₁ =>
+      wp_addi (h := by decide) fun t' o e => wp_nil fun y => ⟨bto h.1 (show Only [.r4] t t' from (o₁.trans o).mono) y (by decide),
+        by rw [e, e₁, h.2, (h.1.b.agree X).2.2 .r19 (by decide)]⟩)) ?_
   let V' := fun (a t : State) => V a t ∧ t.gpr .r3 = off (S a) oSt ∧ t.gpr .r5 = off (S a) oDig ∧
     t.gpr .r6 = off (S a) oW
   have hV' : ∀ a t, V a t → WP isa (.block [.addi .r3 .r14 oSt, .addi .r5 .r14 oDig, .addi .r6 .r14 oW]) t (V' a) :=
@@ -345,10 +364,11 @@ end
 /-! ## `hashFixed`, through the table -/
 
 theorem hashFixed_ct {D : Nat} {Z : Tabs} (hH : HashOK Z.H) (cH : HashCT hH) (hD : Z.H.D = D) :
-    RelCT isa (Two fun a t => BL D Z a t ∧ (stackArg a 0).toNat + 8 + D ≤ 2048) (hashFixed Z.H Z.f hArg)
+    RelCT isa (Two fun a t => BL D Z a t ∧ (stackArg a 0).toNat + 8 + D ≤ 2048) (hashFixed Z.f hArg hLenTo)
       fun _ _ => True :=
-  hashFixedG_ct (lOk D Z) hH cH (tabH D Z) hD (fun a => (stackArg a 0).toNat) fun a => by
-    show stackArg a 0 = _; rw [BitVec.ofNat_toNat, BitVec.setWidth_eq]
+  hashFixedG_ct (lOk D Z) hH cH (tabH D Z) hD (fun a => (stackArg a 0).toNat) (fun a => by
+    show stackArg a 0 = _; rw [BitVec.ofNat_toNat, BitVec.setWidth_eq]) (fun _ => hLenTo_ok)
+    fun hd => hLenTo_taint hd (pins_of (lOk D Z) (an := id) (fun _ _ hx => hx.b) [])
 
 /-! ## `ctHash`, in two runs -/
 
@@ -411,23 +431,28 @@ section
 variable (ok : CtOK P md Z.cc Z.dc)
 include ok
 
-theorem ctLens_wp (hD : Z.H.D = D) {a t : State} (h : BL D Z a t)
+theorem ctLens_wp {a t : State} (h : BL D Z a t)
     (hs : ∃ sl < (dbLen D a).toNat, t.gpr .r25 = BitVec.ofNat 64 sl) :
-    WP isa (.block (ctLens Z.H P)) t (K1 D Z P a) := by
+    WP isa (.block (ctLens P)) t (K1 D Z P a) := by
   obtain ⟨hd1, hd2, hD0, hD64⟩ := h.dn
   obtain ⟨s, Pr, p, b, sy⟩ := h
   have L := agree_lay Pr p
   obtain ⟨sl, hsl, h25⟩ := hs
   obtain ⟨hlg1, hlg7, hlg⟩ := ok.dims.log
   have hLd := ok.dims.L
-  subst hD
-  refine WP.of_syms (wp_addi (h := by omega_using [hd2]) fun t₁ o₁ e₁ => wp_addi (h := by omega_using [hLd, hd2]) fun t₂ o₂ e₂ =>
-    wp_lsr (h := by omega_using [hlg7]) fun t₃ o₃ e₃ => wp_addi (h := by decide) fun t₄ o₄ e₄ => wp_nil fun y₄ => ?_)
-  have k₄ : Only [.r29, .r28] t t₄ := (o₁.trans (o₂.trans (o₃.trans o₄))).mono
+  refine WP.of_syms (hLenTo_ok (by decide) (by decide) b fun t₁ o₁ e₁ => wp_add fun t₂ o₂ e₂ =>
+    wp_addi (h := by omega_using [hLd]) fun t₃ o₃ e₃ => wp_lsr (h := by omega_using [hlg7]) fun t₃a o₃a e₃a =>
+    wp_addi (h := by decide) fun t₃b o₃b e₃b => wp_add fun t₃c o₃c e₃c => wp_addi (h := by decide) fun t₄ o₄ e₄ =>
+    wp_nil fun y₄ => ?_)
+  have k₄ : Only [.r29, .r28] t t₄ :=
+    (o₁.trans (o₂.trans (o₃.trans (o₃a.trans (o₃b.trans (o₃c.trans o₄)))))).mono
   refine ⟨⟨s, Pr, p, b.only L.F k₄, y₄.trans sy⟩, ?_, sl, hsl, ?_⟩
-  · rw [e₄, e₃, e₂, o₁.get .r21, b.pdb, L.hdb, BitVec.ofNat_add_ofNat, ofNat_shr (by omega_using [hLd, hd2]), hlg,
-      BitVec.ofNat_add_ofNat]; rfl
-  · rw [o₄.get .r29, o₃.get .r29, o₂.get .r29, e₁, h25, BitVec.ofNat_add_ofNat]; congr 1; omega_using []
+  · rw [o₄.get .r28, o₃c.get .r28, e₃b, e₃a, e₃, e₂, e₁, o₁.get .r21, b.pdb, L.hdb, BitVec.ofNat_add_ofNat,
+      BitVec.ofNat_add_ofNat,
+      show (dbLen D a).toNat + D + (8 - 1 + P.L) = (dbLen D a).toNat + (8 + D - 1 + P.L) by omega_using [hD0],
+      ofNat_shr (by omega_using [hLd, hd2]), hlg, BitVec.ofNat_add_ofNat]; rfl
+  · rw [e₄, e₃c, o₃b.get .r29, o₃a.get .r29, o₃.get .r29, o₂.get .r29, e₁, o₃b.get .r25, o₃a.get .r25, o₃.get .r25,
+      o₂.get .r25, o₁.get .r25, h25, BitVec.ofNat_add_ofNat, BitVec.ofNat_add_ofNat]; congr 1; omega_using []
 
 omit ok in
 theorem hInit_K1 (hH : HashOK Z.H) {a t : State} (h : K1 D Z P a t) : WP isa (hInit Z.f hArg) t (K1 D Z P a) := by
@@ -568,10 +593,10 @@ theorem hInit_two {α : Type} {Φ : α → State → Prop} {an : α → State} (
     (Base.spA X.s p₁ b₁).trans (Base.spA X.s p₂ b₂).symm⟩
 
 /-- `ctHash` keeps `BL`. -/
-theorem ctHash_wp (hH : HashOK Z.H) (hD : Z.H.D = D) (ok : CtOK P md Z.cc Z.dc) {a t : State} (h : BL D Z a t)
+theorem ctHash_wp (hH : HashOK Z.H) (ok : CtOK P md Z.cc Z.dc) {a t : State} (h : BL D Z a t)
     (hs : ∃ sl < (dbLen D a).toNat, t.gpr .r25 = BitVec.ofNat 64 sl) :
-    WP isa (ctHash Z.H P Z.f hArg) t (BL D Z a) := by
-  refine WP.seq (WP.mono (ctLens_wp ok hD h hs) fun t₁ h₁ => ?_)
+    WP isa (ctHash P Z.f hArg) t (BL D Z a) := by
+  refine WP.seq (WP.mono (ctLens_wp ok h hs) fun t₁ h₁ => ?_)
   refine WP.seq (WP.mono (hInit_K1 hH h₁) fun t₂ h₂ => ?_)
   refine WP.seq (WP.mono (pad80_K1 ok h₂) fun t₃ h₃ => ?_)
   refine WP.seq (WP.mono (lenField_K2 ok h₃) fun t₄ h₄ => ?_)
@@ -589,16 +614,16 @@ theorem ctHash_wp (hH : HashOK Z.H) (hD : Z.H.D = D) (ok : CtOK P md Z.cc Z.dc) 
     fun t' ⟨⟨b', _⟩, y'⟩ => ⟨s, Pr, p, b', y'⟩
 
 /-- `ctHash` from some salt length below `dbLen` in `r25`, in both runs. -/
-theorem ctHash_ct (hH : HashOK Z.H) (cH : HashCT hH) (hD : Z.H.D = D) (ok : CtOK P md Z.cc Z.dc)
+theorem ctHash_ct (hH : HashOK Z.H) (cH : HashCT hH) (ok : CtOK P md Z.cc Z.dc)
     (ct : CtTaint P) (hcc : ConstantTime isa (compressK md).pre (compressK md).pub Z.cc)
     (hdc : ConstantTime isa (digestK md).pre (digestK md).pub Z.dc) :
     RelCT isa (Two fun a t => BL D Z a t ∧ ∃ sl < (dbLen D a).toNat, t.gpr .r25 = BitVec.ofNat 64 sl)
-      (ctHash Z.H P Z.f hArg) fun _ _ => True := by
+      (ctHash P Z.f hArg) fun _ _ => True := by
   have X := lOk D Z
   have A := tabH D Z
   obtain ⟨hlg1, hlg7, hlg⟩ := ok.dims.log
-  refine two_seq (Ψ := K1 D Z P) (ctLens_taint Z.H ct (bl_pins (an := id) (fun _ _ h => h.1) []))
-    (fun a t h => ctLens_wp ok hD h.1 h.2) ?_
+  refine two_seq (Ψ := K1 D Z P) (ctLens_taint ct (bl_pins (an := id) (fun _ _ h => h.1) []))
+    (fun a t h => ctLens_wp ok h.1 h.2) ?_
   refine two_seq (Ψ := K1 D Z P) (hInit_two hH cH (an := id) fun _ _ h => h.1) (fun a t h => hInit_K1 hH h) ?_
   refine two_seq (Ψ := K1 D Z P) (pad80_taint ct (pins_r28 (an := id) (fun _ _ h => h.1) fun _ _ h => h.2.1))
     (fun a t h => pad80_K1 ok h) ?_
@@ -738,11 +763,11 @@ theorem qM_fit {a t : State} (h : BL D Z a t) :
 abbrev MgfL (D : Nat) (Z : Tabs) (a t : State) : Prop :=
   MgfAT Sp (vP D) (PreL D Z) (PubL D Z) (qM D a).1 (qM D a).2.1 (qM D a).2.2.1 (qM D a).2.2.2 a t
 
-theorem dbArgs_wp {H : Hash} (hD : H.D = D) {a t : State} (h : BL D Z a t) :
-    WP isa (.block (dbArgs H)) t (MgfL D Z a) := by
+theorem dbArgs_wp {a t : State} (h : BL D Z a t) :
+    WP isa (.block dbArgs) t (MgfL D Z a) := by
   obtain ⟨s, P, g, b, sy⟩ := h
   have hS : Sp s = Sp a := g.1.S
-  exact WP.of_syms (WP.mono (dbArgs_ok (agree_lay P g) hD b) fun t' ⟨b', _, x24, x25, x26, x27⟩ y =>
+  exact WP.of_syms (WP.mono (dbArgs_ok (agree_lay P g) b) fun t' ⟨b', _, x24, x25, x26, x27⟩ y =>
     ⟨s, P, g, b', y.trans sy, by rw [x24, hS], x25, by rw [x26, hS], x27⟩)
 
 section
@@ -799,36 +824,36 @@ theorem lenCheck_wp {a t : State} (h : BL D Z a t) (hp : Pos25 D a t) :
   exact WP.of_syms (WP.mono (lenCheck_ok (agree_lay P g) b rfl x25) fun t' ⟨b', o', _⟩ y =>
     ⟨⟨s, P, g, b', y.trans sy⟩, pos, hp, by rw [o'.get .r8, x8], by rw [o'.get .r25, x25]⟩)
 
-theorem prefix_wp {H : Hash} (hD : H.D = D) {n : Nat} (hn : 8 ≤ n) (hn' : n ≤ 2048) {a t : State} (h : BL D Z a t) :
-    WP isa (mPrefix H n) t fun t' => BL D Z a t' ∧ ∀ r ∈ kpR, t'.gpr r = t.gpr r := by
+theorem prefix_wp {n : Nat} (hn : 8 ≤ n) (hn' : n ≤ 2048) {a t : State} (h : BL D Z a t) :
+    WP isa (mPrefix n) t fun t' => BL D Z a t' ∧ ∀ r ∈ kpR, t'.gpr r = t.gpr r := by
   obtain ⟨s, P, g, b, sy⟩ := h
-  exact WP.mono_syms (prefix_ok (agree_lay P g) hD hn hn' b) fun t' ⟨b', g', _⟩ y =>
+  exact WP.mono_syms (prefix_ok (agree_lay P g) hn hn' b) fun t' ⟨b', g', _⟩ y =>
     ⟨⟨s, P, g, b', y.trans sy⟩, g'⟩
 
 theorem r10_agree {a s : State} (g : PubL D Z a s) : stackArg s 0 = stackArg a 0 := g.1.v .r19 (by decide)
 
-theorem salt_wp {H : Hash} (hD : H.D = D) {a t : State} (h : BL D Z a t)
-    (hsl : (stackArg a 0).toNat + 1 ≤ (dbLen D a).toNat) : WP isa (copySalt H) t (BL D Z a) := by
+theorem salt_wp {a t : State} (h : BL D Z a t)
+    (hsl : (stackArg a 0).toNat + 1 ≤ (dbLen D a).toNat) : WP isa copySalt t (BL D Z a) := by
   obtain ⟨s, P, g, b, sy⟩ := h
-  exact WP.of_syms (WP.mono (salt_ok (agree_lay P g) hD b (by rw [r10_agree g]; exact hsl)) fun t' ⟨b', _⟩ y =>
+  exact WP.of_syms (WP.mono (salt_ok (agree_lay P g) b (by rw [r10_agree g]; exact hsl)) fun t' ⟨b', _⟩ y =>
     ⟨s, P, g, b', y.trans sy⟩)
 
-theorem hashFixed_wp (hH : HashOK Z.H) (hD : Z.H.D = D) {a t : State} (h : BL D Z a t)
-    (hsl : (stackArg a 0).toNat + 8 + D ≤ 2048) : WP isa (hashFixed Z.H Z.f hArg) t (BL D Z a) := by
+theorem hashFixed_wp (hH : HashOK Z.H) {a t : State} (h : BL D Z a t)
+    (hsl : (stackArg a 0).toNat + 8 + D ≤ 2048) : WP isa (hashFixed Z.f hArg hLenTo) t (BL D Z a) := by
   obtain ⟨s, P, g, b, sy⟩ := h
-  exact WP.mono (hashFixed_ok P.1.F hH ((tabH D Z).tab P) hD b sy (by rw [r10_agree g]; exact hsl))
+  exact WP.mono (hashFixed_ok P.1.F hH ((tabH D Z).tab P) b sy (by rw [r10_agree g]; exact hsl))
     fun t' ⟨⟨b', _⟩, y'⟩ => ⟨s, P, g, b', y'⟩
 
-theorem copyDb_wp {H : Hash} (hD : H.D = D) {a t : State} (h : BL D Z a t) :
-    WP isa (copyDb H) t fun t' => BL D Z a t' ∧ ∀ r ∈ kpR, t'.gpr r = t.gpr r := by
+theorem copyDb_wp {a t : State} (h : BL D Z a t) :
+    WP isa copyDb t fun t' => BL D Z a t' ∧ ∀ r ∈ kpR, t'.gpr r = t.gpr r := by
   obtain ⟨s, P, g, b, sy⟩ := h
-  exact WP.mono_syms (copyDb_ok (agree_lay P g) hD b) fun t' ⟨b', g', _⟩ y => ⟨⟨s, P, g, b', y.trans sy⟩, g'⟩
+  exact WP.mono_syms (copyDb_ok (agree_lay P g) b) fun t' ⟨b', g', _⟩ y => ⟨⟨s, P, g, b', y.trans sy⟩, g'⟩
 
-theorem shift_wp {H : Hash} (hD : H.D = D) {a t : State} (h : BL D Z a t) (hp : Pos8 D a t) :
-    WP isa (shift H) t fun t' => BL D Z a t' ∧ t'.gpr .r25 = t.gpr .r25 := by
+theorem shift_wp {a t : State} (h : BL D Z a t) (hp : Pos8 D a t) :
+    WP isa shift t fun t' => BL D Z a t' ∧ t'.gpr .r25 = t.gpr .r25 := by
   obtain ⟨s, P, g, b, sy⟩ := h
   obtain ⟨pos, hp, x8⟩ := hp
-  exact WP.mono_syms (shift_ok (agree_lay P g) hD b x8 hp) fun t' ⟨b', k', _⟩ y =>
+  exact WP.mono_syms (shift_ok (agree_lay P g) b x8 hp) fun t' ⟨b', k', _⟩ y =>
     ⟨⟨s, P, g, b', y.trans sy⟩, k'.gpr .r25 (by decide)⟩
 
 theorem Pos25.keep {a t t' : State} (h : Pos25 D a t) (g : ∀ r ∈ kpR, t'.gpr r = t.gpr r) : Pos25 D a t' := by
@@ -844,15 +869,15 @@ variable (hH : HashOK Z.H) (cH : HashCT hH) (hD : Z.H.D = D) (hG : HashOK Z.G) (
 include hH cH hD hG cG hGmh hGml hGmv ok ct hcc hdc in
 /-- The code after the public operation, in both runs. -/
 theorem post_ct : RelCT isa (Two fun a t => BL D Z a t ∧ Fit D a)
-    (.seq (.block acc0) (.seq (.block (dbArgs Z.H)) (.seq (mgfXorT Z.g gArg) (.seq (.block clearTop) (.seq scan
-      (.seq (.block posCheck) (.seq lenCheck (finish Z.H P Z.f)))))))) fun _ _ => True := by
+    (.seq (.block acc0) (.seq (.block dbArgs) (.seq (mgfXorT Z.g gArg) (.seq (.block clearTop) (.seq scan
+      (.seq (.block posCheck) (.seq lenCheck (finish P Z.f)))))))) fun _ _ => True := by
   let P0 := fun (a t : State) => BL D Z a t ∧ Fit D a
   refine two_seq (Ψ := P0) (acc0_taint (bl_pins (an := id) (fun _ _ h => h.1) [.r14, .r15, .r17]))
     (fun a t h => WP.mono (acc0_wp h.1) fun t' b => ⟨b, h.2⟩) ?_
   refine two_seq (Ψ := fun a t => (MgfL D Z a t ∧ MFit (qM D a).1 (qM D a).2.1 (qM D a).2.2.1 (qM D a).2.2.2) ∧
       Fit D a)
-    (dbArgs_taint Z.H (bl_pins (an := id) (fun _ _ h => h.1) []))
-    (fun a t h => WP.mono (dbArgs_wp hD h.1) fun t' m => ⟨⟨m, qM_fit h.1⟩, h.2⟩) ?_
+    (dbArgs_taint (bl_pins (an := id) (fun _ _ h => h.1) []))
+    (fun a t h => WP.mono (dbArgs_wp h.1) fun t' m => ⟨⟨m, qM_fit h.1⟩, h.2⟩) ?_
   refine two_seq (Ψ := P0) ((mgf_two hG cG hGmh hGml hGmv).mono (fun _ _ ⟨a, h₁, h₂⟩ => ⟨a, h₁.1, h₂.1⟩)
       fun _ _ h => h)
     (fun a t h => WP.mono (mgf_wp hG hGmh hGml hGmv h.1.1) fun t' b => ⟨b, h.2⟩) ?_
@@ -873,32 +898,32 @@ theorem post_ct : RelCT isa (Two fun a t => BL D Z a t ∧ Fit D a)
   · have ha : ∀ {a t : State}, (P0 a t ∧ Pos25 D a t) ∧ isa.eval (.zero .d .r20) t = some true → anyL a = 0 :=
       fun ⟨h, e⟩ => by rw [eval_zero, h.1.1.v (r := .r20)] at e; exact beq_iff_eq.mp (Option.some.inj e)
     let F0 := fun (a t : State) => BL D Z a t ∧ (stackArg a 0).toNat + 1 ≤ (dbLen D a).toNat
-    refine two_seq (Ψ := F0) (mPrefix_taint Z.H 8 (bl_pins (an := id) (fun _ _ h => h.1.1.1) [.r14, .r16]))
-      (fun a t h => WP.mono (prefix_wp hD (by decide) (by decide) h.1.1.1) fun t' ⟨b, _⟩ =>
+    refine two_seq (Ψ := F0) (mPrefix_taint 8 (bl_pins (an := id) (fun _ _ h => h.1.1.1) [.r14, .r15, .r16, .r17, .r21]))
+      (fun a t h => WP.mono (prefix_wp (by decide) (by decide) h.1.1.1) fun t' ⟨b, _⟩ =>
         ⟨b, h.1.1.2 (ha h)⟩) ?_
-    refine two_seq (Ψ := F0) (copySalt_taint Z.H (bl_pins (an := id) (fun _ _ h => h.1) [.r14, .r17, .r19, .r21]))
-      (fun a t h => WP.mono (salt_wp hD h.1 h.2) fun t' b => ⟨b, h.2⟩) ?_
+    refine two_seq (Ψ := F0) (copySalt_taint (bl_pins (an := id) (fun _ _ h => h.1) [.r14, .r15, .r17, .r19, .r21]))
+      (fun a t h => WP.mono (salt_wp h.1 h.2) fun t' b => ⟨b, h.2⟩) ?_
     have hb : ∀ {a t : State}, F0 a t → (stackArg a 0).toNat + 8 + D ≤ 2048 := fun h => by
       have := h.1.dn; have := h.2; omega_arith
     refine two_seq (Ψ := BL D Z) ((hashFixed_ct hH cH hD).mono (fun _ _ ⟨a, h₁, h₂⟩ =>
         ⟨a, ⟨h₁.1, hb h₁⟩, ⟨h₂.1, hb h₂⟩⟩) fun _ _ h => h)
-      (fun a t h => hashFixed_wp hH hD h.1 (hb h)) ?_
-    exact cmpH_taint Z.H oDig (bl_pins (an := id) (fun _ _ h => h) [.r14, .r17, .r21])
+      (fun a t h => hashFixed_wp hH h.1 (hb h)) ?_
+    exact cmpH_taint oDig (bl_pins (an := id) (fun _ _ h => h) [.r14, .r15, .r17, .r21])
   · let A0 := fun (a t : State) => BL D Z a t ∧ Pos25 D a t
-    refine two_seq (Ψ := A0) (mPrefix_taint Z.H 2048 (bl_pins (an := id) (fun _ _ h => h.1.1.1) [.r14, .r16]))
-      (fun a t h => WP.mono (prefix_wp hD (by decide) (by decide) h.1.1.1) fun t' ⟨b, g⟩ =>
+    refine two_seq (Ψ := A0) (mPrefix_taint 2048 (bl_pins (an := id) (fun _ _ h => h.1.1.1) [.r14, .r15, .r16, .r17, .r21]))
+      (fun a t h => WP.mono (prefix_wp (by decide) (by decide) h.1.1.1) fun t' ⟨b, g⟩ =>
         ⟨b, h.1.2.keep g⟩) ?_
-    refine two_seq (Ψ := A0) (copyDb_taint Z.H (bl_pins (an := id) (fun _ _ h => h.1) [.r14, .r17, .r21]))
-      (fun a t h => WP.mono (copyDb_wp hD h.1) fun t' ⟨b, g⟩ => ⟨b, h.2.keep g⟩) ?_
+    refine two_seq (Ψ := A0) (copyDb_taint (bl_pins (an := id) (fun _ _ h => h.1) [.r14, .r15, .r17, .r21]))
+      (fun a t h => WP.mono (copyDb_wp h.1) fun t' ⟨b, g⟩ => ⟨b, h.2.keep g⟩) ?_
     let A1 := fun (a t : State) => BL D Z a t ∧ ∃ sl < (dbLen D a).toNat, t.gpr .r25 = BitVec.ofNat 64 sl
-    refine two_seq (Ψ := A1) (shift_taint Z.H (bl_pins (an := id) (fun _ _ h => h.1) [.r14, .r21]))
+    refine two_seq (Ψ := A1) (shift_taint (bl_pins (an := id) (fun _ _ h => h.1) [.r14, .r15, .r17, .r21]))
       (fun a t h => ?_) ?_
     · obtain ⟨pos, hp, x8, x25⟩ := h.2
-      exact WP.mono (shift_wp hD h.1 ⟨pos, hp, x8⟩) fun t' ⟨b, g⟩ =>
+      exact WP.mono (shift_wp h.1 ⟨pos, hp, x8⟩) fun t' ⟨b, g⟩ =>
         ⟨b, (dbLen D a).toNat - pos - 1, by omega_arith, by rw [g, x25]⟩
-    refine two_seq (Ψ := BL D Z) (ctHash_ct hH cH hD ok ct hcc hdc)
-      (fun a t h => ctHash_wp hH hD ok h.1 h.2) ?_
-    exact cmpH_taint Z.H oDig (bl_pins (an := id) (fun _ _ h => h) [.r14, .r17, .r21])
+    refine two_seq (Ψ := BL D Z) (ctHash_ct hH cH ok ct hcc hdc)
+      (fun a t h => ctHash_wp hH ok h.1 h.2) ?_
+    exact cmpH_taint oDig (bl_pins (an := id) (fun _ _ h => h) [.r14, .r15, .r17, .r21])
 
 end
 
@@ -914,7 +939,8 @@ end
 Untrusted: everything here is checked by Lean. Two runs from entry states
 with the anchor's public data and tables (`PreT`, `PubT`), whose hash
 function's table holds the same index, leak alike (`code_ct`): the load of
-the index and the choice by it (`byIdx_ct`), the checks'
+the index and the choice by its family (`byFam_ct`), the load of the digest
+length (`body_ct`), the checks'
 blocks by the taint analysis and their branches by `two_ite`, on values both
 runs compute from the public data (the modulus' first byte, its length and
 the salt-length mode and length); the call of
@@ -1039,7 +1065,7 @@ theorem bl_after {a s t : State} (P : PreT Z Gs.len s) (p : PubT Z a s) (c : Aft
 
 include hH cH hGl hG cG hGmh hGml hGmv ok ct hcc hdc in
 theorem main_ct : RelCT isa (Two fun a t => ∃ s, PreT Z Gs.len s ∧ PubT Z a s ∧ Before Gs.len s t ∧
-      t.syms = s.syms ∧ Ck Gs.len s) (verifyMain Z.H P' Z.f Z.g) fun _ _ => True := by
+      t.syms = s.syms ∧ Ck Gs.len s) (verifyMain P' Z.f Z.g) fun _ _ => True := by
   refine two_seq (Ψ := fun a t => ∃ s, PreT Z Gs.len s ∧ PubT Z a s ∧ AtCall Gs.len s t ∧ t.syms = s.syms ∧
       Ck Gs.len s)
     (pubArgs_taint (pk_pins (fun _ _ ⟨s, P, p, B, _⟩ => ⟨s, P, p, B.base⟩) []))
@@ -1056,7 +1082,7 @@ abbrev En (Z : Tabs) (D : Nat) (a t : State) : Prop :=
   ∃ s, PreT Z D s ∧ PubT Z a s ∧ Entered D s t ∧ t.syms = s.syms
 
 include hH cH hGl hG cG hGmh hGml hGmv ok ct hcc hdc in
-theorem checks_ct : RelCT isa (Two (En Z Gs.len)) (checks Z.H P' Z.f Z.g) fun _ _ => True := by
+theorem checks_ct : RelCT isa (Two (En Z Gs.len)) (checks P' Z.f Z.g) fun _ _ => True := by
   have hD64 : Gs.len ≤ 64 := hGl ▸ hH.hD64
   have pin : ∀ {Φ : State → State → Prop}, (∀ a t, Φ a t → En Z Gs.len a t) → Pins Φ [] := fun h =>
     pk_pins (an := id) (fun a t hp => let ⟨s, P, p, E, _⟩ := h a t hp; ⟨s, P, p, E.base⟩) []
@@ -1068,9 +1094,9 @@ theorem checks_ct : RelCT isa (Two (En Z Gs.len)) (checks Z.H P' Z.f Z.g) fun _ 
     s.mem (s.gpr .r3) ≠ 0
   -- `emLen < hLen + 2`.
   refine two_seq (Ψ := fun a t => E1 a t ∧ (t.gpr .r3 != 0) = decide (kk a - loN a < Gs.len + 2))
-    (chkEm_taint Z.H (pin fun _ _ h => h.1)) (fun a t ⟨⟨s, P, p, E, sy⟩, hz⟩ => ?_) ?_
+    (chkEm_taint (pin fun _ _ h => h.1)) (fun a t ⟨⟨s, P, p, E, sy⟩, hz⟩ => ?_) ?_
   · have h0 := n0_ne E (by rw [eval_zero] at hz; exact Option.some.inj hz)
-    exact WP.mono_syms (chkEm_ok P.1 hGl hD64 E h0) fun t' ⟨E', r3⟩ y =>
+    exact WP.mono_syms (chkEm_ok P.1 hD64 E h0) fun t' ⟨E', r3⟩ y =>
       ⟨⟨s, P, p, E', y.trans sy, h0⟩, by rw [r3, p.1.1.pKk, p.1.1.pLoN p.1.2]⟩
   refine two_ite (fun a t₁ t₂ h₁ h₂ => by rw [eval_nonzero, eval_nonzero, h₁.2, h₂.2])
     (fail_taint (pin fun _ _ h => let ⟨s, P, p, E, sy, _⟩ := h.1.1; ⟨s, P, p, E, sy⟩)) ?_
@@ -1092,8 +1118,8 @@ theorem checks_ct : RelCT isa (Two (En Z Gs.len)) (checks Z.H P' Z.f Z.g) fun _ 
         rw [e, p.1.1.pAny, p.1.1.args 0 (by decide) (by decide)]⟩
   refine two_seq (Ψ := fun a t => E2 a t ∧ (t.gpr .r3 != 0) =
       decide (kk a - loN a - (Gs.len + 2) < (if anyL a = 0 then stackArg a 0 else 0).toNat))
-    (chkSalt_taint Z.H (pin fun _ _ h => let ⟨s, P, p, E, sy, _⟩ := h.1; ⟨s, P, p, E, sy⟩))
-    (fun a t ⟨⟨s, P, p, E, sy, h0, hem⟩, h4⟩ => WP.mono_syms (chkSalt_ok P.1 hGl hD64 E h0 hem
+    (chkSalt_taint (pin fun _ _ h => let ⟨s, P, p, E, sy, _⟩ := h.1; ⟨s, P, p, E, sy⟩))
+    (fun a t ⟨⟨s, P, p, E, sy, h0, hem⟩, h4⟩ => WP.mono_syms (chkSalt_ok P.1 hD64 E h0 hem
       (by rw [h4, p.1.1.pAny, p.1.1.args 0 (by decide) (by decide)])) fun t' ⟨E', r3⟩ y =>
         ⟨⟨s, P, p, E', y.trans sy, h0, hem⟩, by
           rw [r3, p.1.1.pKk, p.1.1.pLoN p.1.2, p.1.1.pAny, p.1.1.args 0 (by decide) (by decide)]⟩) ?_
@@ -1112,21 +1138,43 @@ theorem checks_ct : RelCT isa (Two (En Z Gs.len)) (checks Z.H P' Z.f Z.g) fun _ 
   exact (main_ct hH cH hGl hG cG hGmh hGml hGmv ok ct hcc hdc).mono
     (fun _ _ ⟨a, h₁, h₂⟩ => ⟨a, e4 h₁, e4 h₂⟩) fun _ _ h => h
 
-/-- After the frame's push and the choice by the index, from an entry state. -/
-abbrev Ix (Z : Tabs) (D i : Nat) (a u : State) : Prop :=
-  ∃ s, (PreT Z D s ∧ PubT Z a s) ∧ Only [.r11, .r12] (allocated frameBytes s) u ∧ u.syms = s.syms ∧
-    u.gpr .r11 = BitVec.ofNat 64 i
+/-- After the frame's push and the choice by the family, from an entry state. -/
+abbrev Ix (Z : Tabs) (D : Nat) (a u : State) : Prop :=
+  ∃ s, (PreT Z D s ∧ PubT Z a s) ∧ Only [.r11, .r12] (allocated frameBytes s) u ∧ u.syms = s.syms
+
+omit hGh hHv hl hN hB in
+theorem ix_sp {a s₁ s₂ u₁ u₂ : State} (h₁ : PreT Z Gs.len s₁ ∧ PubT Z a s₁) (h₂ : PreT Z Gs.len s₂ ∧ PubT Z a s₂)
+    (o₁ : Only [.r11, .r12] (allocated frameBytes s₁) u₁) (o₂ : Only [.r11, .r12] (allocated frameBytes s₂) u₂) :
+    u₁.sp = u₂.sp := by
+  rw [o₁.sp, o₂.sp, allocated_sp, allocated_sp, h₁.2.1.1.sp, h₂.2.1.1.sp]
 
 include hH cH hGh hGl hHv hG cG hGmh hGml hGmv ok ct hcc hdc hl hN hB in
-/-- The frame's body, for the hash function's sizes. -/
-theorem body_ct {i : Nat} : RelCT isa (Two (Ix Z Gs.len i)) (body Z.H P' Z.f Z.g) fun _ _ => True := by
-  have hD64 : Gs.len ≤ 64 := hGl ▸ hH.hD64
+/-- The frame's body, for the hash function's family. -/
+theorem body_ct : RelCT isa (Two (Ix Z Gs.len)) (body P' Z.f Z.g) fun _ _ => True := by
+  let B1 := fun (a u : State) => ∃ s, (PreT Z Gs.len s ∧ PubT Z a s) ∧
+    Only [.r11, .r12] (allocated frameBytes s) u ∧ u.syms = s.syms ∧ u.gpr .r11 = stackArg s 6
+  let B2 := fun (a u : State) => ∃ s, (PreT Z Gs.len s ∧ PubT Z a s) ∧
+    Only [.r11, .r12] (allocated frameBytes s) u ∧ u.syms = s.syms ∧ u.gpr .r11 = BitVec.ofNat 64 Gs.len
+  show RelCT isa _ (.seq (.block ([.addSp .r11 0, .load .d .r11 .r11 (arg hArg)] ++ [.load .d .r11 .r11 (8 * 6)]))
+    _) _
+  refine RelCT.seq (RelCT.block_append (RelCT.seq (two_post (Ψ := B1)
+      (twA11_taint hArg fun a u₁ u₂ ⟨s₁, h₁, o₁, _⟩ ⟨s₂, h₂, o₂, _⟩ => ⟨ix_sp h₁ h₂ o₁ o₂, fun _ h => nomatch h⟩)
+      fun a u ⟨s, h, o, y⟩ => WP.of_syms ((argU_ok o (j := hArg) (by decide)
+        ⟨aR s, by rw [h.1.1.hrd]; simp, in_aR (by decide)⟩
+        (h.1.1.ka.sub_right (in_aR_sub (by decide))).symm).mono fun u' ⟨o', e'⟩ y' => ⟨s, h, o', y'.trans y, e'⟩))
+    (two_post (Ψ := B2) (twB11_taint (8 * 6) fun a u₁ u₂ ⟨s₁, h₁, o₁, _, e₁⟩ ⟨s₂, h₂, o₂, _, e₂⟩ =>
+      ⟨ix_sp h₁ h₂ o₁ o₂, fun r hr => by
+        rw [List.mem_singleton.mp hr, e₁, e₂, h₁.2.1.1.args 6 (by decide) (by decide),
+          h₂.2.1.1.args 6 (by decide) (by decide)]⟩) fun a u ⟨s, h, o, y, e⟩ => ?_))) ?_
+  · have P := h.1.1
+    exact WP.of_syms ((wordU_ok o e (by decide) ⟨tHR s, by rw [P.hrd]; simp, Offset.contains_base _ (by decide)
+      (by decide)⟩ (P.kth.sub_right (tab_sub (n := 11) (show 6 < 11 by decide))).symm).mono fun u' ⟨o', e'⟩ y' =>
+        ⟨s, h, o', y'.trans y, by rw [e', show 8 * 6 = 48 from rfl, h.1.2.2.d, ← hGl]⟩)
   refine two_seq (Ψ := En Z Gs.len)
-    (entry_taint Z.H fun a u₁ u₂ ⟨s₁, h₁, o₁, _⟩ ⟨s₂, h₂, o₂, _⟩ => ⟨by rw [o₁.sp, o₂.sp, allocated_sp,
-      allocated_sp, h₁.2.1.1.sp, h₂.2.1.1.sp], fun r hr => by
+    (entry_taint fun a u₁ u₂ ⟨s₁, h₁, o₁, _⟩ ⟨s₂, h₂, o₂, _⟩ => ⟨ix_sp h₁ h₂ o₁ o₂, fun r hr => by
         rw [List.mem_singleton.mp hr, o₁.get .r3, o₂.get .r3, allocated_gpr, allocated_gpr, h₁.2.1.1.g .r3 (by decide),
           h₂.2.1.1.g .r3 (by decide)]⟩)
-    (fun a u ⟨s, ⟨P, p⟩, o, sy, _⟩ => WP.mono_syms (entry_ok P.1 hGl.symm hD64 o) fun t E y =>
+    (fun a u ⟨s, ⟨P, p⟩, o, sy, e⟩ => WP.mono_syms (entry_ok P.1 o e) fun t E y =>
       ⟨s, P, p, E, y.trans sy⟩) ?_
   refine RelCT.seq (two_post (Ψ := fun a t => ∃ s, PreT Z Gs.len s ∧ PubT Z a s ∧ Saves s t)
     (checks_ct hH cH hGl hG cG hGmh hGml hGmv ok ct hcc hdc) fun a t ⟨s, P, p, E, sy⟩ =>
@@ -1138,8 +1186,8 @@ theorem body_ct {i : Nat} : RelCT isa (Two (Ix Z Gs.len i)) (body Z.H P' Z.f Z.g
 include hH cH hGh hGl hHv hG cG hGmh hGml hGmv ok ct hcc hdc hl hN hB in
 /-- Two runs of `vg_rsa_pss_verify_precomputed` from entry states with the
 same public data and tables, whose hash function's table holds the index
-`i` of `H`'s sizes, leak alike. -/
-theorem code_ct {i : Nat} (hi : i ∈ idxs) (hD : (shapeOf i).1.D = Z.H.D) (hP : (shapeOf i).2 = P') :
+`i`, whose family's parameters are `P'`, leak alike. -/
+theorem code_ct {i : Nat} (hi : i ∈ idxs) (hP : (shapeOf i).2 = P') :
     RelCT isa (Two fun a s => (PreT Z Gs.len s ∧ PubT Z a s) ∧
       s.mem.readW (stackArg s 6 + BitVec.ofNat 64 40) 64 = BitVec.ofNat 64 i)
       (verifyPrecomputed Z.f Z.g) fun _ _ => True := by
@@ -1170,14 +1218,15 @@ theorem code_ct {i : Nat} (hi : i ∈ idxs) (hD : (shapeOf i).1.D = Z.H.D) (hP :
     exact WP.of_syms ((wordA_ok o e (by decide) ⟨tHR s, by rw [P.hrd]; simp, Offset.contains_base _ (by decide)
       (by decide)⟩ (P.kth.sub_right (tab_sub (n := 11) (show 5 < 11 by decide))).symm).mono fun u' ⟨o', e'⟩ y' =>
         ⟨s, h, o', y'.trans y, by rw [e']; exact h.2⟩)
-  refine byIdx_ct (D := i) (by omega_using [hi8]) (Φ := Ix Z Gs.len i)
-    (fun _ _ ⟨_, _, _, _, e⟩ => e) (fun a u₁ u₂ ⟨s₁, h₁, o₁, _⟩ ⟨s₂, h₂, o₂, _⟩ => by
-      rw [o₁.sp, o₂.sp, allocated_sp, allocated_sp, h₁.2.1.1.sp, h₂.2.1.1.sp])
-    (fun a u u' ⟨s, h, o, y, e⟩ o' y' => ⟨s, h, (o.trans o').mono, y'.trans y, by rw [o'.get .r11]; exact e⟩)
-    ?_ hi idxs_certs |>.mono (fun _ _ ⟨a, ⟨s₁, h₁, o₁, y₁, e₁⟩, ⟨s₂, h₂, o₂, y₂, e₂⟩⟩ =>
-      ⟨a, ⟨s₁, h₁.1, o₁.mono, y₁, e₁⟩, ⟨s₂, h₂.1, o₂.mono, y₂, e₂⟩⟩) fun _ _ h => h
-  · rw [body_D hD, hP]
-    exact body_ct hH cH hGh hGl hHv hG cG hGmh hGml hGmv ok ct hcc hdc hl hN hB
+  refine byFam_ct (i := i) hi8 (Φ := fun a u => Ix Z Gs.len a u ∧ u.gpr .r11 = BitVec.ofNat 64 i)
+    (fun _ _ h => h.2) (fun a u₁ u₂ ⟨⟨s₁, h₁, o₁, _⟩, _⟩ ⟨⟨s₂, h₂, o₂, _⟩, _⟩ => ix_sp h₁ h₂ o₁ o₂)
+    (fun a u u' ⟨⟨s, h, o, y⟩, e⟩ o' y' => ⟨⟨s, h, (o.trans o').mono, y'.trans y⟩, by rw [o'.get .r11]; exact e⟩)
+    ?_ |>.mono (fun _ _ ⟨a, ⟨s₁, h₁, o₁, y₁, e₁⟩, ⟨s₂, h₂, o₂, y₂, e₂⟩⟩ =>
+      ⟨a, ⟨⟨s₁, h₁.1, o₁.mono, y₁⟩, e₁⟩, ⟨⟨s₂, h₂.1, o₂.mono, y₂⟩, e₂⟩⟩) fun _ _ h => h
+  show RelCT isa _ (body (shapeOf i).2 Z.f Z.g) _
+  rw [hP]
+  exact (body_ct hH cH hGh hGl hHv hG cG hGmh hGml hGmv ok ct hcc hdc hl hN hB).mono
+    (fun _ _ ⟨a, h₁, h₂⟩ => ⟨a, h₁.1, h₂.1⟩) fun _ _ h => h
 
 end
 

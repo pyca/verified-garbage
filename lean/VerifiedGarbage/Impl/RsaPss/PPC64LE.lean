@@ -17,9 +17,11 @@ interface `MdHash`, `Spec/MdHashTable.lean`) and MGF1 over that of the table
 `mgf1` (of the interface `MdHash`, `Spec/MdHashTable.lean`), which it calls
 through the tables (`tcall`), with `vg_rsa_public_precomputed_checked`. The
 index of `hash`'s hash function (its word 5) selects the code for that hash
-function's sizes (`byIdx`, among `idxs`), which is all that code uses of it
-(`shapeOf`): its digest length and its block, hash value and length field,
-with the code that writes the length field.
+function's family (`byFam`): its block, hash value and length field, with the
+code that writes the length field (`shapeOf`). The digest length, all else the
+code uses of the hash function, it loads from `hash` (its word 6) on entry,
+and keeps as `dbLen`, from which it computes it again where it needs it
+(`hLenTo`).
 
 It runs in the frame of RSAES-OAEP encryption (`Impl/RsaOaep/PPC64LE.lean`)
 and uses its MGF1 with a table (`mgfXorT`) and its part of `scratch` (`oEm`,
@@ -137,14 +139,12 @@ def shapeOf : Nat → Hash × Params
   | 6 => (ofSizes 128 64 28, Impl.Sha512.PPC64LE.mdParams)
   | _ => (ofSizes 128 64 32, Impl.Sha512.PPC64LE.mdParams)
 
-/-- `b i` for the index `i` in `r11` (`r12` is written), among `is`: the last
-if it is none of the others. -/
-def byIdx (b : Nat → Prog isa) : List Nat → Prog isa
-  | [] => .block []
-  | [i] => b i
-  | i :: is => .seq (.block [.subi .r12 .r11 i]) (.ite (.zero .d .r12) (b i) (byIdx b is))
 
-variable (H : Hash) (P : Params) (f : MdFns) (g : Fns)
+/-- `hLen` to `d`, from `k` (`r15`), `lo` (`r17`) and `dbLen = k - lo - hLen - 1` (`r21`), which the
+prologue computes from the digest length of the table `hash` (its word 6, in `r11` on entry). -/
+def hLenTo (d : Reg) : List Instr := [.sub d .r15 .r17, .sub d d .r21, .subi d d 1]
+
+variable (P : Params) (f : MdFns) (g : Fns)
 
 /-! ## The entry -/
 
@@ -155,19 +155,19 @@ and `c = x ∨ (0xFF ∧ -lo)`. -/
 def prologue : List Instr :=
   [.load .d .r20 .r12 (arg 1), .lsr .w .r20 .r20 0, .load .d .r14 .r12 (arg 2), .load .d .r27 .r12 (arg 3),
     .load .d .r22 .r12 (arg 4), .load .d .r23 .r12 (arg 5), mov .r15 .r4, mov .r16 .r7, .load .d .r19 .r12 (arg 0),
-    mov .r24 .r5, mov .r25 .r6, mov .r26 .r9, .lbz .r9 .r3 0,
+    mov .r24 .r5, mov .r25 .r6, mov .r26 .r9, .lbz .r9 .r3 0, .sub .r21 .r4 .r11, .subi .r21 .r21 1,
     .lsr .d .r10 .r9 1, .lsr .d .r11 .r10 1, .logic .or .r10 .r10 .r11, .lsr .d .r11 .r10 2,
     .logic .or .r10 .r10 .r11, .lsr .d .r11 .r10 4, .logic .or .r10 .r10 .r11,
     .subi .r11 .r10 1, .lsr .d .r17 .r11 63, .li .r11 0, .sub .r11 .r11 .r17, .li .r8 0xFF,
-    .logic .and .r11 .r11 .r8, .logic .or .r18 .r10 .r11, .sub .r21 .r15 .r17, .subi .r21 .r21 (H.D + 1)]
+    .logic .and .r11 .r11 .r8, .logic .or .r18 .r10 .r11, .sub .r21 .r21 .r17]
 
 /-- 0. -/
 def fail : Prog isa := .block [.li .r3 0]
 
 /-! ## The checks -/
 
-/-- In `r3`, 1 if `emLen < hLen + 2`, 0 if not. -/
-def chkEm : List Instr := [.sub .r3 .r15 .r17, .subi .r3 .r3 (H.D + 2), .lsr .d .r3 .r3 63]
+/-- In `r3`, 1 if `emLen < hLen + 2`, 0 if not: the top bit of `dbLen - 1 = emLen - hLen - 2`. -/
+def chkEm : List Instr := [.subi .r3 .r21 1, .lsr .d .r3 .r3 63]
 
 /-- `r4 :=` the salt length expected, 0 for any. -/
 def expLen : Prog isa := .ite (.zero .d .r20) (.block [mov .r4 .r19]) (.block [.li .r4 0])
@@ -176,8 +176,7 @@ def expLen : Prog isa := .ite (.zero .d .r20) (.block [mov .r4 .r19]) (.block [.
 than `emLen - hLen - 2`, for `emLen ≥ hLen + 2`: the top bit of `r4`, or of
 `(emLen - hLen - 2) - r4`. -/
 def chkSalt : List Instr :=
-  [.sub .r3 .r15 .r17, .subi .r3 .r3 (H.D + 2), .sub .r3 .r3 .r4, .lsr .d .r3 .r3 63, .lsr .d .r5 .r4 63,
-    .logic .or .r3 .r3 .r5]
+  [.subi .r3 .r21 1, .sub .r3 .r3 .r4, .lsr .d .r3 .r3 63, .lsr .d .r5 .r4 63, .logic .or .r3 .r3 .r5]
 
 /-! ## The public operation -/
 
@@ -202,7 +201,7 @@ def acc0 : List Instr :=
 
 /-- MGF1's registers for unmasking `DB` (`dbLen` bytes at `EM + lo`) with `H`
 (`hLen` bytes after it). -/
-def dbArgs : List Instr := [.add .r26 .r14 .r17, mov .r27 .r21, .add .r24 .r26 .r21, .li .r25 H.D]
+def dbArgs : List Instr := [.add .r26 .r14 .r17, mov .r27 .r21, .add .r24 .r26 .r21] ++ hLenTo .r25
 
 /-- `DB`'s first byte ANDed with `c`. -/
 def clearTop : List Instr := [.add .r4 .r14 .r17, .lbz .r5 .r4 0, .logic .and .r5 .r5 .r18, .stb .r5 .r4 0]
@@ -243,23 +242,25 @@ def lenCheck : Prog isa :=
 cleared. -/
 def mPrefix (n : Nat) : Prog isa :=
   .seq (.seq (.block [.addi .r4 .r14 oY, .li .r5 n, .li .r6 0]) zeroLoop)
-    (.seq (.block [mov .r4 .r16, .addi .r5 .r14 (oY + 8), .li .r6 H.D]) copyLoop)
+    (.seq (.block ([mov .r4 .r16, .addi .r5 .r14 (oY + 8)] ++ hLenTo .r6)) copyLoop)
 
 /-- The last `salt_len` bytes of `DB` after `mHash`. -/
 def copySalt : Prog isa :=
-  .seq (.block [.add .r4 .r14 .r17, .add .r4 .r4 .r21, .sub .r4 .r4 .r19, .addi .r5 .r14 (oY + 8 + H.D),
-      mov .r6 .r19])
+  .seq (.block ([.add .r4 .r14 .r17, .add .r4 .r4 .r21, .sub .r4 .r4 .r19] ++ hLenTo .r5 ++
+      [.add .r5 .r5 .r14, .addi .r5 .r5 (oY + 8), mov .r6 .r19]))
     (.ite (.nonzero .d .r6) copyLoop (.block []))
 
 /-- `DB` after `mHash`. -/
-def copyDb : Prog isa := .seq (.block [.add .r4 .r14 .r17, .addi .r5 .r14 (oY + 8 + H.D), mov .r6 .r21]) copyLoop
+def copyDb : Prog isa :=
+  .seq (.block ([.add .r4 .r14 .r17] ++ hLenTo .r5 ++ [.add .r5 .r5 .r14, .addi .r5 .r5 (oY + 8), mov .r6 .r21]))
+    copyLoop
 
 /-! ## The shift -/
 
-/-- A pass: every byte of `DB`'s place in `M'` replaced by the one `d` (`r9`)
+/-- A pass: every byte of `DB`'s place in `M'` (from `r12`) replaced by the one `d` (`r9`)
 bytes after it if bit 0 of `a` (`r8`) is set. -/
 def shiftPass : Prog isa :=
-  .seq (.block [.addi .r4 .r14 (oY + 8 + H.D), .add .r5 .r4 .r9, .li .r6 1, .logic .and .r6 .r8 .r6, .li .r7 0,
+  .seq (.block [mov .r4 .r12, .add .r5 .r4 .r9, .li .r6 1, .logic .and .r6 .r8 .r6, .li .r7 0,
       .sub .r6 .r7 .r6, mov .r7 .r21])
     (.loop (.block [.lbz .r11 .r4 0, .lbz .r3 .r5 0, .logic .xor .r3 .r3 .r11, .logic .and .r3 .r3 .r6,
       .logic .xor .r11 .r11 .r3, .stb .r11 .r4 0, .addi .r4 .r4 1, .addi .r5 .r5 1, .subi .r7 .r7 1])
@@ -268,8 +269,9 @@ def shiftPass : Prog isa :=
 /-- `DB`'s place in `M'` shifted left by `pos + 1` (`a`, from `r8`) bytes, in
 ten passes, the `j`-th by `d = 2^j`. -/
 def shift : Prog isa :=
-  .seq (.block [.addi .r8 .r8 1, .li .r9 1, .li .r10 10])
-    (.loop (.seq (shiftPass H) (.block [.lsr .d .r8 .r8 1, .add .r9 .r9 .r9, .subi .r10 .r10 1]))
+  .seq (.block ([.addi .r8 .r8 1, .li .r9 1, .li .r10 10] ++ hLenTo .r12 ++
+      [.add .r12 .r12 .r14, .addi .r12 .r12 (oY + 8)]))
+    (.loop (.seq shiftPass (.block [.lsr .d .r8 .r8 1, .add .r9 .r9 .r9, .subi .r10 .r10 1]))
       (.nonzero .d .r10))
 
 /-! ## Hashing with the streaming functions -/
@@ -288,17 +290,19 @@ def hUpd : Prog isa := .seq (.block [.addi .r3 .r14 oSt, .addi .r7 .r14 oW]) (tc
 def hFin : Prog isa := .seq (.block [.addi .r3 .r14 oSt, .addi .r5 .r14 oDig, .addi .r6 .r14 oW]) (tcall j 2 f.fin)
 
 /-- For a given salt length: `H' = Hash(M')`, `8 + hLen + salt_len` bytes, to
-`scratch + oDig`. -/
-def hashFixed : Prog isa :=
-  .seq (hInit f j) (.seq (.block [.li .r4 0, .addi .r5 .r14 oY, .addi .r6 .r19 (8 + H.D)]) (.seq (hUpd f j)
-    (.seq (.block [.addi .r4 .r19 (8 + H.D)]) (hFin f j))))
+`scratch + oDig`, with `hl d` putting `hLen` into `d`. -/
+def hashFixed (hl : Reg → List Instr) : Prog isa :=
+  .seq (hInit f j) (.seq (.block (hl .r6)) (.seq (.block [.li .r4 0, .addi .r5 .r14 oY, .add .r6 .r6 .r19,
+      .addi .r6 .r6 8]) (.seq (hUpd f j)
+    (.seq (.block (hl .r4)) (.seq (.block [.add .r4 .r4 .r19, .addi .r4 .r4 8]) (hFin f j))))))
 
 /-! ## `ctHash`: hashing `M'` of a secret length -/
 
 /-- `ℓ = 8 + hLen + sLen` into `r29`, and `nbm = ⌊(8 + hLen + dbLen - 1 +
 L) / B⌋ + 1` into `r28`. -/
 def ctLens : List Instr :=
-  [.addi .r29 .r25 (8 + H.D), .addi .r28 .r21 (8 + H.D - 1 + P.L), .lsr .d .r28 .r28 (lg P), .addi .r28 .r28 1]
+  hLenTo .r29 ++ [.add .r28 .r21 .r29, .addi .r28 .r28 (8 - 1 + P.L), .lsr .d .r28 .r28 (lg P),
+    .addi .r28 .r28 1, .add .r29 .r29 .r25, .addi .r29 .r29 8]
 
 /-- In `d`, all ones if `a = b`, zero if not (`r12` is written). -/
 def eqMask (d a b : Reg) : List Instr :=
@@ -355,7 +359,7 @@ def digestOut : Prog isa := .seq (.block [.addi .r3 .r14 oSel, .addi .r4 .r14 oD
 /-- The digest of the first `ℓ` bytes of `M'`, padded in `nbm` blocks, to
 `scratch + oDig`, without revealing `ℓ`. -/
 def ctHash : Prog isa :=
-  .seq (.block (ctLens H P)) (.seq (hInit f j) (.seq (pad80 P) (.seq (.block (lenField P)) (.seq (lenLoop P)
+  .seq (.block (ctLens P)) (.seq (hInit f j) (.seq (pad80 P) (.seq (.block (lenField P)) (.seq (lenLoop P)
     (.seq (compLoop P f j) (digestOut f j))))))
 
 /-! ## The result -/
@@ -363,7 +367,7 @@ def ctHash : Prog isa :=
 /-- The accumulator ORed with `H' ⊕ H` (`H'` at `scratch + o`), and 1 if it
 is zero. -/
 def cmpH (o : Nat) : Prog isa :=
-  .seq (.block [.add .r4 .r14 .r17, .add .r4 .r4 .r21, .addi .r5 .r14 o, .li .r6 H.D])
+  .seq (.block ([.add .r4 .r14 .r17, .add .r4 .r4 .r21, .addi .r5 .r14 o] ++ hLenTo .r6))
     (.seq (.loop (.block [.lbz .r7 .r4 0, .lbz .r8 .r5 0, .logic .xor .r7 .r7 .r8, .logic .or .r24 .r24 .r7,
         .addi .r4 .r4 1, .addi .r5 .r5 1, .subi .r6 .r6 1]) (.nonzero .d .r6))
       (.block [.subi .r3 .r24 1, .lsr .d .r3 .r3 63]))
@@ -371,31 +375,39 @@ def cmpH (o : Nat) : Prog isa :=
 /-- The salt's hash and the result: by the public salt-length mode. -/
 def finish : Prog isa :=
   .ite (.zero .d .r20)
-    (.seq (mPrefix H 8) (.seq (copySalt H) (.seq (hashFixed H f hArg) (cmpH H oDig))))
-    (.seq (mPrefix H 2048) (.seq (copyDb H) (.seq (shift H) (.seq (ctHash H P f hArg) (cmpH H oDig)))))
+    (.seq (mPrefix 8) (.seq copySalt (.seq (hashFixed f hArg hLenTo) (cmpH oDig))))
+    (.seq (mPrefix 2048) (.seq copyDb (.seq shift (.seq (ctHash P f hArg) (cmpH oDig)))))
 
 /-! ## The function -/
 
 /-- After the checks. -/
 def verifyMain : Prog isa :=
   .seq (.block pubArgs) (.seq Impl.RsaPkcs1Sig.PPC64LE.pubCall (.seq (.block acc0)
-  (.seq (.block (dbArgs H)) (.seq (mgfXorT g gArg) (.seq (.block clearTop) (.seq scan
-  (.seq (.block posCheck) (.seq lenCheck (finish H P f)))))))))
+  (.seq (.block dbArgs) (.seq (mgfXorT g gArg) (.seq (.block clearTop) (.seq scan
+  (.seq (.block posCheck) (.seq lenCheck (finish P f)))))))))
 
 /-- The checks, then `verifyMain`. -/
 def checks : Prog isa :=
   .ite (.zero .d .r9) fail
-    (.seq (.block (chkEm H)) (.ite (.nonzero .d .r3) fail
-      (.seq expLen (.seq (.block (chkSalt H)) (.ite (.nonzero .d .r3) fail (verifyMain H P f g))))))
+    (.seq (.block chkEm) (.ite (.nonzero .d .r3) fail
+      (.seq expLen (.seq (.block chkSalt) (.ite (.nonzero .d .r3) fail (verifyMain P f g))))))
 
 /-- The frame's body, for the hash function's sizes. -/
 def body : Prog isa :=
-  .seq (.block (Impl.RsaOaep.PPC64LE.save ++ prologue H)) (.seq (checks H P f g) (.block Impl.RsaOaep.PPC64LE.restore))
+  .seq (.block (tword .r11 hArg 6)) <| .seq (.block (Impl.RsaOaep.PPC64LE.save ++ prologue)) (.seq (checks P f g) (.block Impl.RsaOaep.PPC64LE.restore))
+
+/-- `b` of the Merkle–Damgård parameters of the hash function of index `r11`
+(`r12` is written): MD5's for 0, SHA-1's for 1, SHA-256's for 2 and 3
+(`r11 >> 2 = 0`), SHA-512's for the rest. -/
+def byFam (b : Params → Prog isa) : Prog isa :=
+  .seq (.block [.subi .r12 .r11 0]) (.ite (.zero .d .r12) (b (shapeOf 0).2)
+    (.seq (.block [.subi .r12 .r11 1]) (.ite (.zero .d .r12) (b (shapeOf 1).2)
+      (.seq (.block [.lsr .d .r12 .r11 2]) (.ite (.zero .d .r12) (b (shapeOf 3).2) (b (shapeOf 5).2))))))
 
 /-- The index of the table `hash`'s hash function (its word 5) to `r11`,
-then the frame's body for its sizes. -/
+then the frame's body for its family's parameters. -/
 def verifyBody : Prog isa :=
-  .seq (.block (tword .r11 hArg 5)) (byIdx (fun i => body (shapeOf i).1 (shapeOf i).2 f g) idxs)
+  .seq (.block (tword .r11 hArg 5)) (byFam fun P => body P f g)
 
 /-- `vg_rsa_pss_verify_precomputed`, with the hash function the table that
 is its stack argument 6 (`hash`) and MGF1's the table that is its stack

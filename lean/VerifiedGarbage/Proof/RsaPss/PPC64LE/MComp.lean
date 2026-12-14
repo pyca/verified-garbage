@@ -59,16 +59,17 @@ section
 variable {D lN dN : Nat} {c : Byte} {s : State} (L : Lay D s lN dN c)
 include L
 
-theorem cmpH_ok {H : Impl.Hmac.Stream.PPC64LE.Hash} (hD : H.D = D) {o : Nat} (ho : o + D ≤ oRsa) {t : State}
+theorem cmpH_ok {o : Nat} (ho : o + D ≤ oRsa) {t : State}
     (h : Base Sp (vP D) s t) (ha : (t.gpr .r24).toNat < 2 ^ 63) :
-    WP isa (cmpH H o) t fun t' => Base Sp (vP D) s t' ∧ t'.mem = t.mem ∧
+    WP isa (cmpH o) t fun t' => Base Sp (vP D) s t' ∧ t'.mem = t.mem ∧
       t'.gpr .r3 = if t.gpr .r24 = 0#64 ∧
         ∀ i < D, view t.mem (Sp s) (lN + dN + i) = view t.mem (Sp s) (o + i) then 1#64 else 0#64 := by
   have F := L.F
   have hk := L.hk; have hk2 := L.k2; have hD0 := L.D0; have hD64 := L.D64
   have hR : oRsa = 8192 := rfl
   refine WP.seq (wp_add fun t₁ o₁ e₁ => wp_add fun t₂ o₂ e₂ => wp_addi (h := by unfold oRsa at ho; omega_arith)
-    fun t₃ o₃ e₃ => wp_li (by rw [hD]; omega_arith) fun t₄ o₄ e₄ => wp_nil ?_)
+    fun t₃ o₃ e₃ => hLenTo_ok (by decide) (by decide)
+      (h.only F (show Only [.r4, .r5] t t₃ from (o₁.trans (o₂.trans o₃)).mono)) fun t₄ o₄ e₄ => wp_nil ?_)
   have k₄ : Only [.r4, .r5, .r6] t t₄ := (o₁.trans (o₂.trans (o₃.trans o₄))).mono
   have g4 : t₄.gpr .r4 = off (Sp s) (lN + dN) := by
     rw [o₄.get .r4, o₃.get .r4, e₂, e₁, o₁.get .r21, h.r14, h.plo, L.hlo, h.pdb, L.hdb]; exact off_off _ _ _
@@ -80,7 +81,7 @@ theorem cmpH_ok {H : Impl.Hmac.Stream.PPC64LE.Hash} (hD : H.D = D) {o : Nat} (ho
       (u.gpr .r24 = 0#64 ↔ t.gpr .r24 = 0#64 ∧ Eq' i)) ?_
     ⟨Only.refl _ _, by rw [g4]; rfl, by rw [g5]; rfl, by rw [k₄.get .r24]; exact ha,
       by rw [k₄.get .r24]; exact ⟨fun e => ⟨e, fun j hj => absurd hj (Nat.not_lt_zero _)⟩, fun e => e.1⟩⟩
-    (by rw [e₄, hD])) fun u ⟨ou, _, _, hu, hz⟩ => ?_)
+    e₄) fun u ⟨ou, _, _, hu, hz⟩ => ?_)
   · intro i hi u ⟨ou, u4, u5, ul, uz⟩ _
     refine wp_lbz (a := off (Sp s) (lN + dN + i)) (by rw [u4, BitVec.add_zero])
       (by rw [ou.rd, ou.wr, k₄.rd, k₄.wr, h.wr]; exact sc_inR F (by omega_arith) _) fun u₁ p₁ f₁ => ?_

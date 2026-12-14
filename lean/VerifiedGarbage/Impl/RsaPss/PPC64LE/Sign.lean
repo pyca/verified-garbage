@@ -12,9 +12,8 @@ qinv_len, digest, digest_len, salt, salt_len, scratch, scratch_len, hash,
 mgf1)`, the last sixteen on the stack, with the hash function of the table
 `hash` (of the interface `MdHash`) and MGF1 over that of the table `mgf1`
 (of the interface `MdHash`), which it calls through the tables, with
-`vg_rsa_private_checked`. As verification does, the index of `hash`'s hash
-function (its word 5) selects the code for that hash function's digest
-length (`byIdx`).
+`vg_rsa_private_checked`. One body serves every hash function: it loads the
+digest length from `hash` (its word 6, `lenLoad`) where it needs it.
 
 It runs in the frame of RSAES-OAEP encryption (`Impl/RsaOaep/PPC64LE.lean`),
 with its part of `scratch` and its MGF1 with a table (`mgfXorT`), and hashes
@@ -48,7 +47,7 @@ open VG.Impl.AesGcm.PPC64LE (mov)
 open VG.Impl.Hmac.Stream.PPC64LE (Hash)
 open VG.Impl.RsaOaep.PPC64LE (frameBytes arg save restore copyLoop zeroLoop encFail oEm oSt oDig oW oRsa
   Fns tword mgfXorT)
-open VG.Impl.RsaPss.PPC64LE (oY hashFixed MdFns byIdx idxs shapeOf)
+open VG.Impl.RsaPss.PPC64LE (oY hashFixed MdFns)
 
 /-- `smear(b >> 1)` of the byte in `r9` into `r10`, and `lo` into `r11`. -/
 def smear : List Instr :=
@@ -63,7 +62,7 @@ def prologue : List Instr :=
     .load .d .r19 .r12 (arg 11), mov .r20 .r5, mov .r21 .r7, mov .r22 .r8, .lbz .r9 .r5 0] ++ smear ++
     [mov .r23 .r11]
 
-variable (H : Hash) (f : MdFns) (g : Fns)
+variable (f : MdFns) (g : Fns)
 
 /-- Signing's stack arguments `hash` and `mgf1`. -/
 def hArg : Nat := 14
@@ -71,15 +70,18 @@ def gArg : Nat := 15
 
 /-! ## The checks -/
 
+/-- `hLen`, the digest length of the table `hash` (its word 6), to `d`. -/
+def lenLoad (d : Reg) : List Instr := tword d hArg 6
+
 /-- In `r3`, 1 if `emLen < hLen + 2`, 0 if not. -/
-def chkEm : List Instr := [.sub .r3 .r15 .r23, .subi .r3 .r3 (H.D + 2), .lsr .d .r3 .r3 63]
+def chkEm : List Instr := lenLoad .r3 ++ [.sub .r3 .r15 .r3, .sub .r3 .r3 .r23, .subi .r3 .r3 2, .lsr .d .r3 .r3 63]
 
 /-- In `r3`, nonzero exactly when `salt_len > emLen - hLen - 2`, for
 `emLen ≥ hLen + 2`: the top bit of `salt_len`, or of
 `(emLen - hLen - 2) - salt_len`. -/
 def chkSalt : List Instr :=
-  [.sub .r3 .r15 .r23, .subi .r3 .r3 (H.D + 2), .sub .r3 .r3 .r19, .lsr .d .r3 .r3 63, .lsr .d .r5 .r19 63,
-    .logic .or .r3 .r3 .r5]
+  lenLoad .r3 ++ [.sub .r3 .r15 .r3, .sub .r3 .r3 .r23, .subi .r3 .r3 2, .sub .r3 .r3 .r19, .lsr .d .r3 .r3 63,
+    .lsr .d .r5 .r19 63, .logic .or .r3 .r3 .r5]
 
 /-! ## `M'` and its hash -/
 
@@ -93,8 +95,8 @@ def copySalt : Prog isa :=
 /-- `M' = 0⁸ ‖ mHash ‖ salt` at `scratch + oY`. -/
 def mPrime : Prog isa :=
   .seq (.seq (.block [.addi .r4 .r14 oY, .li .r5 8, .li .r6 0]) zeroLoop)
-    (.seq (.seq (.block (ldArg .r4 8 ++ [.addi .r5 .r14 (oY + 8), .li .r6 H.D])) copyLoop)
-      (.seq (.block [.addi .r5 .r14 (oY + 8 + H.D)]) copySalt))
+    (.seq (.seq (.block (lenLoad .r6 ++ ldArg .r4 8 ++ [.addi .r5 .r14 (oY + 8)])) copyLoop)
+      (.seq (.block (lenLoad .r5 ++ [.add .r5 .r5 .r14, .addi .r5 .r5 (oY + 8)])) copySalt))
 
 /-! ## `EM` -/
 
@@ -103,19 +105,19 @@ def clearEm : Prog isa := .seq (.block [.addi .r4 .r14 oEm, mov .r5 .r15, .li .r
 
 /-- `0x01` at `EM + k - salt_len - hLen - 2`, and the salt after it. -/
 def putSalt : Prog isa :=
-  .seq (.block [.addi .r4 .r14 oEm, .add .r4 .r4 .r15, .sub .r4 .r4 .r19, .subi .r4 .r4 (H.D + 2), .li .r5 1,
-      .stb .r5 .r4 0, .addi .r5 .r4 1]) copySalt
+  .seq (.block (lenLoad .r5 ++ [.addi .r4 .r14 oEm, .add .r4 .r4 .r15, .sub .r4 .r4 .r19,
+      .sub .r4 .r4 .r5, .subi .r4 .r4 2, .li .r5 1, .stb .r5 .r4 0, .addi .r5 .r4 1])) copySalt
 
 /-- `H` at `EM + k - hLen - 1`, and `0xbc` at `EM + k - 1`. -/
 def putH : Prog isa :=
-  .seq (.seq (.block [.addi .r4 .r14 oDig, .addi .r5 .r14 oEm, .add .r5 .r5 .r15, .subi .r5 .r5 (H.D + 1),
-      .li .r6 H.D]) copyLoop)
-    (.block [.addi .r4 .r14 oEm, .add .r4 .r4 .r15, .subi .r4 .r4 1, .li .r5 0xbc, .stb .r5 .r4 0])
+  .seq (.block (lenLoad .r6)) (.seq (.seq (.block [.addi .r4 .r14 oDig,
+      .addi .r5 .r14 oEm, .add .r5 .r5 .r15, .sub .r5 .r5 .r6, .subi .r5 .r5 1]) copyLoop)
+    (.block [.addi .r4 .r14 oEm, .add .r4 .r4 .r15, .subi .r4 .r4 1, .li .r5 0xbc, .stb .r5 .r4 0]))
 
 /-- MGF1's registers for masking `DB` (`dbLen` bytes at `EM + lo`) with `H`. -/
 def dbArgs : List Instr :=
-  [.addi .r24 .r14 oEm, .add .r24 .r24 .r15, .subi .r24 .r24 (H.D + 1), .li .r25 H.D, .addi .r26 .r14 oEm,
-    .add .r26 .r26 .r23, .sub .r27 .r15 .r23, .subi .r27 .r27 (H.D + 1)]
+  lenLoad .r25 ++ [.addi .r24 .r14 oEm, .add .r24 .r24 .r15, .sub .r24 .r24 .r25, .subi .r24 .r24 1,
+    .addi .r26 .r14 oEm, .add .r26 .r26 .r23, .sub .r27 .r15 .r23, .sub .r27 .r27 .r25, .subi .r27 .r27 1]
 
 /-- `DB`'s first byte ANDed with `c = smear(n₀ >> 1) ∨ (0xFF ∧ -lo)`, from
 `n₀` again. -/
@@ -167,28 +169,23 @@ def priv (pc : Bool) : Prog isa :=
 
 /-- After the checks: `M'` and `H`, `EM`, and the private operation. -/
 def signMain (pc : Bool) : Prog isa :=
-  .seq (mPrime H) (.seq (hashFixed H f hArg) (.seq clearEm (.seq (putSalt H) (.seq (putH H)
-    (.seq (.block (dbArgs H)) (.seq (mgfXorT g gArg) (.seq (.block clearTop) (priv pc))))))))
+  .seq mPrime (.seq (hashFixed f hArg lenLoad) (.seq clearEm (.seq putSalt (.seq putH
+    (.seq (.block dbArgs) (.seq (mgfXorT g gArg) (.seq (.block clearTop) (priv pc))))))))
 
 /-- The checks, then `signMain`. -/
 def checks (pc : Bool) : Prog isa :=
   .ite (.zero .d .r9) encFail
-    (.seq (.block (chkEm H)) (.ite (.nonzero .d .r3) encFail
-      (.seq (.block (chkSalt H)) (.ite (.nonzero .d .r3) encFail (signMain H f g pc)))))
+    (.seq (.block chkEm) (.ite (.nonzero .d .r3) encFail
+      (.seq (.block chkSalt) (.ite (.nonzero .d .r3) encFail (signMain f g pc)))))
 
-/-- The frame's body, for the hash function's sizes. -/
-def body (pc : Bool) : Prog isa := .seq (.block (save ++ prologue)) (.seq (checks H f g pc) (.block restore))
-
-/-- The index of the table `hash`'s hash function (its word 5) to `r11`,
-then the frame's body for its sizes. -/
-def signBody (pc : Bool) : Prog isa :=
-  .seq (.block (tword .r11 hArg 5)) (byIdx (fun i => body (shapeOf i).1 f g pc) idxs)
+/-- The frame's body, for every hash function: the code reads the digest length from the table. -/
+def body (pc : Bool) : Prog isa := .seq (.block (save ++ prologue)) (.seq (checks f g pc) (.block restore))
 
 /-- `vg_rsa_pss_sign`, with the hash function the table that is its stack
 argument 14 (`hash`) and MGF1's the table that is its stack argument 15
 (`mgf1`); with `pc`, `vg_rsa_pss_sign_precomputed`, with the key's
 precomputed values its stack arguments 16 and 17 (`pre`, `pre_len`). -/
-def signG (pc : Bool) : Prog isa := .frame (.alloc frameBytes) (signBody f g pc) (.free frameBytes)
+def signG (pc : Bool) : Prog isa := .frame (.alloc frameBytes) (body f g pc) (.free frameBytes)
 
 /-- `vg_rsa_pss_sign`. -/
 abbrev sign : Prog isa := signG f g false

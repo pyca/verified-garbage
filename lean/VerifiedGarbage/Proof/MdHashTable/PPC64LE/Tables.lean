@@ -193,10 +193,13 @@ theorem mdTabS_of {S : State → Addr} {s : State} {j : Nat} (hj : arg j < 2 ^ 1
   obtain ⟨hm, hc3, hd4, -⟩ := held_tableOf hh
   have hk : ∀ k < 11, Region.Sub ⟨p + BitVec.ofNat 64 (8 * k), 8⟩ (Sig.tableRegion 64 p 11) := fun k hk =>
     Offset.sub_base p (by show 8 * k + 8 ≤ 11 * (64 / 8); omega_using [hk])
+  rw [words_tableOf] at hh
+  have hD : s.mem.readW (p + BitVec.ofNat 64 48) 64 = BitVec.ofNat 64 w.H.D :=
+    (hh 6 (by simp)).trans (by rw [w.l.len]; rfl)
   exact ⟨hj, harg, ⟨A, hA, hAc⟩, (hkA.sub_right hAs).symm, (hSA.sub_right hAs).symm,
     fun k hk => ⟨_, hT, Offset.contains_base p (by show 8 * k + 8 ≤ 11 * (64 / 8); omega_using [hk]) (by omega_using [hk])⟩,
     fun k hk' => (hkT.sub_right (hk k hk')).symm, fun k hk' => (hST.sub_right (hk k hk')).symm, hm, hc3, hd4,
-    mdTabOK_of hc hd hw⟩
+    hD, mdTabOK_of hc hd hw⟩
 
 /-- The functions an indirect call of a table's `init`, `update` and
 `finalize` may reach, those of `vs`: what RSAES-OAEP and MGF1 call. -/

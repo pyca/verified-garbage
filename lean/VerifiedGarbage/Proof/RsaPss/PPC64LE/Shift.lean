@@ -50,9 +50,9 @@ variable {D lN dN : Nat} {c : Byte} {s : State} (L : Lay D s lN dN c)
 include L
 
 /-- `mPrefix n`: `n` zeros at `oY`, and the digest after 8 of them. -/
-theorem prefix_ok {H : Impl.Hmac.Stream.PPC64LE.Hash} (hD : H.D = D) {n : Nat} (hn : 8 ≤ n) (hn' : n ≤ 2048)
+theorem prefix_ok {n : Nat} (hn : 8 ≤ n) (hn' : n ≤ 2048)
     {t : State} (h : Base Sp (vP D) s t) :
-    WP isa (mPrefix H n) t fun t' => Base Sp (vP D) s t' ∧ (∀ r ∈ kpR, t'.gpr r = t.gpr r) ∧
+    WP isa (mPrefix n) t fun t' => Base Sp (vP D) s t' ∧ (∀ r ∈ kpR, t'.gpr r = t.gpr r) ∧
       ∀ o < oRsa, view t'.mem (Sp s) o = if oY + 8 ≤ o ∧ o < oY + 8 + D then (mh D s).getD (o - (oY + 8)) 0
         else if oY ≤ o ∧ o < oY + n then 0 else view t.mem (Sp s) o := by
   have F := L.F
@@ -68,8 +68,8 @@ theorem prefix_ok {H : Impl.Hmac.Stream.PPC64LE.Hash} (hD : H.D = D) {n : Nat} (
   have K₄ : Keep [.r4, .r5, .r6] t t₄ := (k₃.keep.trans hk₄).mono
   have m₄ : t₄.mem = writeBytes t.mem (off (Sp s) oY) (List.replicate n 0) := by rw [hm₄, k₃.mem]
   have b₄ : Base Sp (vP D) s t₄ := h.wb F K₄ (by rw [List.length_replicate]; omega_arith) m₄
-  refine WP.seq (wp_mov fun t₅ o₅ e₅ => wp_addi (h := by decide) fun t₆ o₆ e₆ => wp_li (by rw [hD]; omega_arith) fun t₇ o₇ e₇ =>
-    wp_nil ?_)
+  refine WP.seq (wp_mov fun t₅ o₅ e₅ => wp_addi (h := by decide) fun t₆ o₆ e₆ => hLenTo_ok (by decide) (by decide)
+    (b₄.only F (show Only [.r4, .r5] t₄ t₆ from (o₅.trans o₆).mono)) fun t₇ o₇ e₇ => wp_nil ?_)
   have k₇ : Only [.r4, .r5, .r6] t₄ t₇ := (o₅.trans (o₆.trans o₇)).mono
   have hdg : ∀ j < D, ∀ i < D, s.gpr .r7 + BitVec.ofNat 64 j ≠ off (Sp s) (oY + 8) + BitVec.ofNat 64 i :=
     fun j hj i hi => ne_of_dis L.dsc (Offset.contains_base _ (by omega_arith) (by have := L.wd; omega_arith))
@@ -77,7 +77,7 @@ theorem prefix_ok {H : Impl.Hmac.Stream.PPC64LE.Hash} (hD : H.D = D) {n : Nat} (
           rw [off_off]; exact sc_in (o := oY + 8 + i) (n := 1) (by omega_arith) _ (Region.contains_self _ _))
   refine WP.mono (copy_ok (q := s.gpr .r7) (p := off (Sp s) (oY + 8)) (n := D) hD0 (by omega_arith)
     (by rw [o₇.get .r4, o₆.get .r4, e₅, b₄.pdig]) (by rw [o₇.get .r5, e₆, o₅.get .r14, b₄.r14])
-    (by rw [e₇, hD]) (rd_in (by rw [k₇.rd, b₄.rd]) L.dr (by have := L.wd; omega_arith) (Nat.le_refl _))
+    e₇ (rd_in (by rw [k₇.rd, b₄.rd]) L.dr (by have := L.wd; omega_arith) (Nat.le_refl _))
     (sc_w F (by rw [k₇.wr, b₄.wr]) (d := oY + 8) (by omega_arith)) hdg) fun t' ⟨hk, hm⟩ => ?_
   have K : Keep [.r4, .r5, .r6, .r7] t₄ t' := (k₇.keep.trans hk).mono
   have hb : Spec.Rsa.bytesAt t₇.mem (s.gpr .r7) D = mh D s := by
@@ -122,9 +122,9 @@ theorem copyIn_ok {t : State} (h : Base Sp (vP D) s t) {a b n : Nat} (hn : 0 < n
   · rw [ifn e, ifn e]
 
 /-- `copySalt`: the last `salt_len` bytes of `DB` after `mHash`. -/
-theorem salt_ok {H : Impl.Hmac.Stream.PPC64LE.Hash} (hD : H.D = D) {t : State} (h : Base Sp (vP D) s t)
+theorem salt_ok {t : State} (h : Base Sp (vP D) s t)
     (hsl : (stackArg s 0).toNat + 1 ≤ dN) :
-    WP isa (copySalt H) t fun t' => Base Sp (vP D) s t' ∧ (∀ r ∈ kpR, t'.gpr r = t.gpr r) ∧
+    WP isa copySalt t fun t' => Base Sp (vP D) s t' ∧ (∀ r ∈ kpR, t'.gpr r = t.gpr r) ∧
       ∀ o < oRsa, view t'.mem (Sp s) o = if oY + 8 + D ≤ o ∧ o < oY + 8 + D + (stackArg s 0).toNat then
         view t.mem (Sp s) (lN + dN - (stackArg s 0).toNat + (o - (oY + 8 + D))) else view t.mem (Sp s) o := by
   have F := L.F
@@ -133,17 +133,21 @@ theorem salt_ok {H : Impl.Hmac.Stream.PPC64LE.Hash} (hD : H.D = D) {t : State} (
   have hY : oY = 2560 := rfl
   generalize hS : (stackArg s 0).toNat = sl at hsl
   refine WP.seq (wp_add fun t₁ o₁ e₁ => wp_add fun t₂ o₂ e₂ => wp_sub fun t₃ o₃ e₃ =>
-    wp_addi (h := by rw [hD]; unfold oY; omega_arith) fun t₄ o₄ e₄ => wp_mov fun t₅ o₅ e₅ => wp_nil ?_)
-  have k₅ : Only [.r4, .r5, .r6] t t₅ := (o₁.trans (o₂.trans (o₃.trans (o₄.trans o₅)))).mono
+    hLenTo_ok (by decide) (by decide) (h.only F (show Only [.r4] t t₃ from (o₁.trans (o₂.trans o₃)).mono))
+      fun t₃a o₃a e₃a => wp_add fun t₃b o₃b e₃b =>
+    wp_addi (h := by decide) fun t₄ o₄ e₄ => wp_mov fun t₅ o₅ e₅ => wp_nil ?_)
+  have k₅ : Only [.r4, .r5, .r6] t t₅ :=
+    (o₁.trans (o₂.trans (o₃.trans (o₃a.trans (o₃b.trans (o₄.trans o₅)))))).mono
   have b₅ := h.only F k₅
   have g6 : t₅.gpr .r6 = BitVec.ofNat 64 sl := by
-    rw [e₅, o₄.get .r19, o₃.get .r19, o₂.get .r19, o₁.get .r19, h.psl, ← ofNat_toNat (stackArg s 0), hS]
+    rw [e₅, o₄.get .r19, o₃b.get .r19, o₃a.get .r19, o₃.get .r19, o₂.get .r19, o₁.get .r19, h.psl,
+      ← ofNat_toNat (stackArg s 0), hS]
   have g4 : t₅.gpr .r4 = off (Sp s) (lN + dN - sl) := by
-    rw [o₅.get .r4, o₄.get .r4, e₃, e₂, e₁, o₂.get .r19, o₁.get .r19, h.psl, o₁.get .r21, h.pdb, L.hdb,
+    rw [o₅.get .r4, o₄.get .r4, o₃b.get .r4, o₃a.get .r4, e₃, e₂, e₁, o₂.get .r19, o₁.get .r19, h.psl, o₁.get .r21, h.pdb, L.hdb,
       h.r14, h.plo, L.hlo, ← ofNat_toNat (stackArg s 0), hS]
     exact (congrArg (· - BitVec.ofNat 64 sl) (off_off (Sp s) lN dN)).trans (off_sub _ (by omega_arith) (by omega_arith))
   have g5 : t₅.gpr .r5 = off (Sp s) (oY + 8 + D) := by
-    rw [o₅.get .r5, e₄, o₃.get .r14, o₂.get .r14, o₁.get .r14, h.r14, hD]
+    rw [o₅.get .r5, e₄, e₃b, e₃a, o₃a.get .r14, o₃.get .r14, o₂.get .r14, o₁.get .r14, h.r14, off_hlen]
   refine WP.ite _ (eval_nonzero _ _) (fun hc => ?_) (fun hc => ?_)
   · have hs0 : sl ≠ 0 := by intro h0; rw [g6, ne_zero_iff, h0] at hc; simp at hc
     refine WP.mono (copyIn_ok L b₅ (a := lN + dN - sl) (b := oY + 8 + D) (n := sl) (by omega_arith) (by omega_arith)
@@ -156,20 +160,22 @@ theorem salt_ok {H : Impl.Hmac.Stream.PPC64LE.Hash} (hD : H.D = D) {t : State} (
     rw [ifn (by omega_arith), k₅.mem]
 
 /-- `copyDb`: `DB` after `mHash`. -/
-theorem copyDb_ok {H : Impl.Hmac.Stream.PPC64LE.Hash} (hD : H.D = D) {t : State} (h : Base Sp (vP D) s t) :
-    WP isa (copyDb H) t fun t' => Base Sp (vP D) s t' ∧ (∀ r ∈ kpR, t'.gpr r = t.gpr r) ∧
+theorem copyDb_ok {t : State} (h : Base Sp (vP D) s t) :
+    WP isa copyDb t fun t' => Base Sp (vP D) s t' ∧ (∀ r ∈ kpR, t'.gpr r = t.gpr r) ∧
       ∀ o < oRsa, view t'.mem (Sp s) o = if oY + 8 + D ≤ o ∧ o < oY + 8 + D + dN then
         view t.mem (Sp s) (lN + (o - (oY + 8 + D))) else view t.mem (Sp s) o := by
   have F := L.F
   have hk := L.hk; have hk2 := L.k2; have hD64 := L.D64; have hd1 := L.d1
   have hR : oRsa = 8192 := rfl
   have hY : oY = 2560 := rfl
-  refine WP.seq (wp_add fun t₁ o₁ e₁ => wp_addi (h := by rw [hD]; unfold oY; omega_arith) fun t₂ o₂ e₂ =>
-    wp_mov fun t₃ o₃ e₃ => wp_nil ?_)
-  have k₃ : Only [.r4, .r5, .r6] t t₃ := (o₁.trans (o₂.trans o₃)).mono
+  refine WP.seq (wp_add fun t₁ o₁ e₁ => hLenTo_ok (by decide) (by decide) (h.only F o₁) fun t₁a o₁a e₁a =>
+    wp_add fun t₁b o₁b e₁b => wp_addi (h := by decide) fun t₂ o₂ e₂ => wp_mov fun t₃ o₃ e₃ => wp_nil ?_)
+  have k₃ : Only [.r4, .r5, .r6] t t₃ := (o₁.trans (o₁a.trans (o₁b.trans (o₂.trans o₃)))).mono
   refine WP.mono (copyIn_ok L (h.only F k₃) (a := lN) (b := oY + 8 + D) (n := dN) (by omega_arith) (by omega_arith)
-    (by omega_arith) (.inl (by omega_arith)) (by rw [o₃.get .r4, o₂.get .r4, e₁, h.r14, h.plo, L.hlo])
-    (by rw [o₃.get .r5, e₂, o₁.get .r14, h.r14, hD]) (by rw [e₃, o₂.get .r21, o₁.get .r21, h.pdb, L.hdb]))
+    (by omega_arith) (.inl (by omega_arith))
+    (by rw [o₃.get .r4, o₂.get .r4, o₁b.get .r4, o₁a.get .r4, e₁, h.r14, h.plo, L.hlo])
+    (by rw [o₃.get .r5, e₂, e₁b, e₁a, o₁a.get .r14, o₁.get .r14, h.r14, off_hlen])
+    (by rw [e₃, o₂.get .r21, o₁b.get .r21, o₁a.get .r21, o₁.get .r21, h.pdb, L.hdb]))
     fun t' ⟨b', hk', v'⟩ => ⟨b', fun r hr => ?_, fun o ho => ?_⟩
   · rw [hk'.gpr r (by revert r; decide), k₃.gpr r (by revert r; decide)]
   · rw [v' o ho, k₃.mem]
@@ -227,9 +233,9 @@ variable {D lN dN : Nat} {c : Byte} {s : State} (L : Lay D s lN dN c)
 include L
 
 /-- A pass, by bit 0 of `x` (`r8`) and `d` bytes (`r9`). -/
-theorem shiftPass_ok {H : Impl.Hmac.Stream.PPC64LE.Hash} (hD : H.D = D) {t : State} (h : Base Sp (vP D) s t)
+theorem shiftPass_ok {t : State} (h : Base Sp (vP D) s t) (h12 : t.gpr .r12 = off (Sp s) (oY + 8 + D))
     {x d : Nat} (h8 : t.gpr .r8 = BitVec.ofNat 64 x) (h9 : t.gpr .r9 = BitVec.ofNat 64 d) (hd : d ≤ 512) :
-    WP isa (shiftPass H) t fun t' => Base Sp (vP D) s t' ∧ Keep [.r3, .r4, .r5, .r6, .r7, .r11] t t' ∧
+    WP isa shiftPass t fun t' => Base Sp (vP D) s t' ∧ Keep [.r3, .r4, .r5, .r6, .r7, .r11] t t' ∧
       ∀ o < oRsa, view t'.mem (Sp s) o = passV (view t.mem (Sp s)) (oY + 8 + D) dN (x % 2 = 1) d o := by
   have F := L.F
   have hk := L.hk; have hk2 := L.k2; have hD64 := L.D64; have hd1 := L.d1
@@ -238,11 +244,11 @@ theorem shiftPass_ok {H : Impl.Hmac.Stream.PPC64LE.Hash} (hD : H.D = D) {t : Sta
   let b := oY + 8 + D
   let V := view t.mem (Sp s)
   let bit : Bool := x % 2 = 1
-  refine WP.seq (wp_addi (h := by rw [hD]; unfold oY; omega_arith) fun t₁ o₁ e₁ => wp_add fun t₂ o₂ e₂ =>
+  refine WP.seq (wp_mov fun t₁ o₁ e₁ => wp_add fun t₂ o₂ e₂ =>
     wp_li (by decide) fun t₃ o₃ e₃ => wp_and fun t₄ o₄ e₄ => wp_li (by decide) fun t₅ o₅ e₅ =>
     wp_sub fun t₆ o₆ e₆ => wp_mov fun t₇ o₇ e₇ => wp_nil ?_)
   have k₇ : Only [.r4, .r5, .r6, .r7] t t₇ := (o₁.trans (o₂.trans (o₃.trans (o₄.trans (o₅.trans (o₆.trans o₇)))))).mono
-  have a4 : t₁.gpr .r4 = off (Sp s) b := by rw [e₁, h.r14, hD]
+  have a4 : t₁.gpr .r4 = off (Sp s) b := by rw [e₁, h12]
   have g6 : t₇.gpr .r6 = if bit then BitVec.allOnes 64 else 0#64 := by
     rw [o₇.get .r6, e₆, e₅, o₅.get .r6, e₄, e₃, o₃.get .r8, o₂.get .r8, o₁.get .r8, h8, mask_odd]
     simp only [bit, decide_eq_true_eq]
@@ -301,30 +307,38 @@ theorem shiftPass_ok {H : Impl.Hmac.Stream.PPC64LE.Hash} (hD : H.D = D) {t : Sta
   · rw [f₉, p₈.get .r7, p₇.get .r7, m₆.gpr, k₅.get .r7]
 
 /-- The shift: `DB`'s place in `M'` by `pos + 1`, from `pos` in `r8`. -/
-theorem shift_ok {H : Impl.Hmac.Stream.PPC64LE.Hash} (hD : H.D = D) {t : State} (h : Base Sp (vP D) s t)
+theorem shift_ok {t : State} (h : Base Sp (vP D) s t)
     {pos : Nat} (h8 : t.gpr .r8 = BitVec.ofNat 64 pos) (hp : pos < dN) :
-    WP isa (shift H) t fun t' => Base Sp (vP D) s t' ∧ Keep [.r3, .r4, .r5, .r6, .r7, .r8, .r9, .r10, .r11] t t' ∧
+    WP isa shift t fun t' => Base Sp (vP D) s t' ∧ Keep [.r3, .r4, .r5, .r6, .r7, .r8, .r9, .r10, .r11, .r12] t t' ∧
       ∀ o < oRsa, view t'.mem (Sp s) o = shV (view t.mem (Sp s)) (oY + 8 + D) dN (pos + 1) 10 o := by
   have hk := L.hk; have hk2 := L.k2
   refine WP.seq (wp_addi fun t₁ o₁ e₁ => wp_li (by decide) fun t₂ o₂ e₂ => wp_li (by decide) fun t₃ o₃ e₃ =>
-    wp_nil ?_)
-  have k₃ : Only [.r8, .r9, .r10] t t₃ := (o₁.trans (o₂.trans o₃)).mono
+    hLenTo_ok (by decide) (by decide) (h.only L.F (show Only [.r8, .r9, .r10] t t₃ from (o₁.trans (o₂.trans o₃)).mono))
+      fun t₃a o₃a e₃a => wp_add fun t₃b o₃b e₃b => wp_addi (h := by decide) fun t₃c o₃c e₃c => wp_nil ?_)
+  have k₃ : Only [.r8, .r9, .r10, .r12] t t₃c :=
+    (o₁.trans (o₂.trans (o₃.trans (o₃a.trans (o₃b.trans o₃c))))).mono
+  have g12 : t₃c.gpr .r12 = off (Sp s) (oY + 8 + D) := by
+    rw [e₃c, e₃b, e₃a, o₃a.get .r14, o₃.get .r14, o₂.get .r14, o₁.get .r14, h.r14, off_hlen]
   let V := view t.mem (Sp s)
   refine WP.mono (wp_countdown (cnt := .r10) (N := 10) (by decide) (by decide)
-    (fun j u => Base Sp (vP D) s u ∧ Keep [.r3, .r4, .r5, .r6, .r7, .r8, .r9, .r10, .r11] t u ∧
+    (fun j u => Base Sp (vP D) s u ∧ Keep [.r3, .r4, .r5, .r6, .r7, .r8, .r9, .r10, .r11, .r12] t u ∧
       u.gpr .r8 = BitVec.ofNat 64 ((pos + 1) / 2 ^ j) ∧ u.gpr .r9 = BitVec.ofNat 64 (2 ^ j) ∧
+      u.gpr .r12 = off (Sp s) (oY + 8 + D) ∧
       ∀ o < oRsa, view u.mem (Sp s) o = shV V (oY + 8 + D) dN (pos + 1) j o) ?_
-    ⟨h.only L.F k₃, k₃.keep.mono, by rw [o₃.get .r8, o₂.get .r8, e₁, h8, ← BitVec.ofNat_add, Nat.pow_zero, Nat.div_one],
-      by rw [o₃.get .r9, e₂], fun o _ => by rw [k₃.mem]; rfl⟩ (by rw [e₃]))
-    fun u ⟨bu, ku, _, _, vu⟩ => ⟨bu, ku, vu⟩
-  intro j hj u ⟨bu, ku, u8, u9, vu⟩ _
+    ⟨h.only L.F k₃, k₃.keep.mono, by rw [o₃c.get .r8, o₃b.get .r8, o₃a.get .r8, o₃.get .r8, o₂.get .r8, e₁, h8,
+        ← BitVec.ofNat_add, Nat.pow_zero, Nat.div_one],
+      by rw [o₃c.get .r9, o₃b.get .r9, o₃a.get .r9, o₃.get .r9, e₂], g12, fun o _ => by rw [k₃.mem]; rfl⟩
+      (by rw [o₃c.get .r10, o₃b.get .r10, o₃a.get .r10, e₃]))
+    fun u ⟨bu, ku, _, _, _, vu⟩ => ⟨bu, ku, vu⟩
+  intro j hj u ⟨bu, ku, u8, u9, u12, vu⟩ _
   have hp9 : 2 ^ j ≤ 512 := by
     have : 2 ^ j ≤ 2 ^ 9 := Nat.pow_le_pow_right (by decide) (by omega_arith)
     exact this
-  refine WP.seq (WP.mono (shiftPass_ok L hD bu u8 u9 hp9) fun u₁ ⟨b₁, k₁, v₁⟩ => ?_)
+  refine WP.seq (WP.mono (shiftPass_ok L bu u12 u8 u9 hp9) fun u₁ ⟨b₁, k₁, v₁⟩ => ?_)
   refine wp_lsr fun u₂ p₂ f₂ => wp_add fun u₃ p₃ f₃ => wp_subi fun u₄ p₄ f₄ => wp_nil ?_
   have k₄ : Only [.r8, .r9, .r10] u₁ u₄ := (p₂.trans (p₃.trans p₄)).mono
-  refine ⟨⟨b₁.only L.F k₄, (ku.trans (k₁.trans k₄.keep)).mono, ?_, ?_, fun o ho => ?_⟩, ?_⟩
+  refine ⟨⟨b₁.only L.F k₄, (ku.trans (k₁.trans k₄.keep)).mono, ?_, ?_, by rw [k₄.get .r12, k₁.get .r12, u12],
+    fun o ho => ?_⟩, ?_⟩
   · rw [p₄.get .r8, p₃.get .r8, f₂, k₁.get .r8, u8, Nat.pow_succ, ← Nat.div_div_eq_div_mul]
     apply BitVec.eq_of_toNat_eq
     simp only [BitVec.toNat_ushiftRight, BitVec.toNat_ofNat, Nat.shiftRight_eq_div_pow, Nat.pow_one]

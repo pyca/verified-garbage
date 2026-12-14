@@ -47,25 +47,22 @@ open VG.Impl.Hmac.Stream.PPC64LE (Hash)
 open VG.Proof.RsaOaep.PPC64LE (Hd zImm isSome_check_of_zImm)
 
 section
-variable {α : Type} {Φ : α → State → Prop} (H : Hash)
+variable {α : Type} {Φ : α → State → Prop}
 
-theorem entry_taint (h : Pins Φ [.r3]) : RelCT isa (Two Φ) (.block (save ++ prologue H)) fun _ _ => True :=
-  two_taint [.r3] h (isSome_check_of_zImm (τ := VG.PPC64LE.Taint.ofRegs [.r3])
-    (c := .block (save ++ prologue H)) (c' := .block (save ++ prologue Hd)) (by rfl) (by taint_decide))
+theorem entry_taint (h : Pins Φ [.r3]) : RelCT isa (Two Φ) (.block (save ++ prologue)) fun _ _ => True :=
+  two_taint [.r3] h (by taint_decide)
 
 theorem fail_taint (h : Pins Φ []) : RelCT isa (Two Φ) fail fun _ _ => True :=
   two_taint [] h (by taint_decide)
 
-theorem chkEm_taint (h : Pins Φ []) : RelCT isa (Two Φ) (.block (chkEm H)) fun _ _ => True :=
-  two_taint [] h (isSome_check_of_zImm (τ := VG.PPC64LE.Taint.ofRegs [])
-    (c := .block (chkEm H)) (c' := .block (chkEm Hd)) (by rfl) (by taint_decide))
+theorem chkEm_taint (h : Pins Φ []) : RelCT isa (Two Φ) (.block chkEm) fun _ _ => True :=
+  two_taint [] h (by taint_decide)
 
 theorem expLen_taint (h : Pins Φ [.r20]) : RelCT isa (Two Φ) expLen fun _ _ => True :=
   two_taint [.r20] h (by taint_decide)
 
-theorem chkSalt_taint (h : Pins Φ []) : RelCT isa (Two Φ) (.block (chkSalt H)) fun _ _ => True :=
-  two_taint [] h (isSome_check_of_zImm (τ := VG.PPC64LE.Taint.ofRegs [])
-    (c := .block (chkSalt H)) (c' := .block (chkSalt Hd)) (by rfl) (by taint_decide))
+theorem chkSalt_taint (h : Pins Φ []) : RelCT isa (Two Φ) (.block chkSalt) fun _ _ => True :=
+  two_taint [] h (by taint_decide)
 
 theorem pubArgs_taint (h : Pins Φ []) : RelCT isa (Two Φ) (.block pubArgs) fun _ _ => True :=
   two_taint [] h (by taint_decide)
@@ -73,9 +70,8 @@ theorem pubArgs_taint (h : Pins Φ []) : RelCT isa (Two Φ) (.block pubArgs) fun
 theorem acc0_taint (h : Pins Φ [.r14, .r15, .r17]) : RelCT isa (Two Φ) (.block acc0) fun _ _ => True :=
   two_taint [.r14, .r15, .r17] h (by taint_decide)
 
-theorem dbArgs_taint (h : Pins Φ []) : RelCT isa (Two Φ) (.block (dbArgs H)) fun _ _ => True :=
-  two_taint [] h (isSome_check_of_zImm (τ := VG.PPC64LE.Taint.ofRegs [])
-    (c := .block (dbArgs H)) (c' := .block (dbArgs Hd)) (by rfl) (by taint_decide))
+theorem dbArgs_taint (h : Pins Φ []) : RelCT isa (Two Φ) (.block dbArgs) fun _ _ => True :=
+  two_taint [] h (by taint_decide)
 
 theorem clearTop_taint (h : Pins Φ [.r14, .r17]) : RelCT isa (Two Φ) (.block clearTop) fun _ _ => True :=
   two_taint [.r14, .r17] h (by taint_decide)
@@ -89,41 +85,41 @@ theorem posCheck_taint (h : Pins Φ [.r14, .r15]) : RelCT isa (Two Φ) (.block p
 theorem lenCheck_taint (h : Pins Φ [.r20]) : RelCT isa (Two Φ) lenCheck fun _ _ => True :=
   two_taint [.r20] h (by taint_decide)
 
-theorem mPrefix_taint (n : Nat) (h : Pins Φ [.r14, .r16]) : RelCT isa (Two Φ) (mPrefix H n) fun _ _ => True :=
-  two_taint [.r14, .r16] h (isSome_check_of_zImm (τ := VG.PPC64LE.Taint.ofRegs [.r14, .r16])
-    (c := mPrefix H n) (c' := mPrefix Hd 0) (by rfl) (by taint_decide))
+theorem mPrefix_taint (n : Nat) (h : Pins Φ [.r14, .r15, .r16, .r17, .r21]) :
+    RelCT isa (Two Φ) (mPrefix n) fun _ _ => True :=
+  two_taint [.r14, .r15, .r16, .r17, .r21] h (isSome_check_of_zImm (τ := VG.PPC64LE.Taint.ofRegs [.r14, .r15, .r16, .r17, .r21])
+    (c := mPrefix n) (c' := mPrefix 0) (by rfl) (by taint_decide))
 
-theorem copySalt_taint (h : Pins Φ [.r14, .r17, .r19, .r21]) : RelCT isa (Two Φ) (copySalt H) fun _ _ => True :=
-  two_taint [.r14, .r17, .r19, .r21] h (isSome_check_of_zImm (τ := VG.PPC64LE.Taint.ofRegs [.r14, .r17, .r19, .r21])
-    (c := copySalt H) (c' := copySalt Hd) (by rfl) (by taint_decide))
+theorem copySalt_taint (h : Pins Φ [.r14, .r15, .r17, .r19, .r21]) : RelCT isa (Two Φ) copySalt fun _ _ => True :=
+  two_taint [.r14, .r15, .r17, .r19, .r21] h (by taint_decide)
 
-theorem cmpH_taint (o : Nat) (h : Pins Φ [.r14, .r17, .r21]) : RelCT isa (Two Φ) (cmpH H o) fun _ _ => True :=
-  two_taint [.r14, .r17, .r21] h (isSome_check_of_zImm (τ := VG.PPC64LE.Taint.ofRegs [.r14, .r17, .r21])
-    (c := cmpH H o) (c' := cmpH Hd 0) (by rfl) (by taint_decide))
+theorem cmpH_taint (o : Nat) (h : Pins Φ [.r14, .r15, .r17, .r21]) : RelCT isa (Two Φ) (cmpH o) fun _ _ => True :=
+  two_taint [.r14, .r15, .r17, .r21] h (isSome_check_of_zImm (τ := VG.PPC64LE.Taint.ofRegs [.r14, .r15, .r17, .r21])
+    (c := cmpH o) (c' := cmpH 0) (by rfl) (by taint_decide))
 
-theorem copyDb_taint (h : Pins Φ [.r14, .r17, .r21]) : RelCT isa (Two Φ) (copyDb H) fun _ _ => True :=
-  two_taint [.r14, .r17, .r21] h (isSome_check_of_zImm (τ := VG.PPC64LE.Taint.ofRegs [.r14, .r17, .r21])
-    (c := copyDb H) (c' := copyDb Hd) (by rfl) (by taint_decide))
+theorem copyDb_taint (h : Pins Φ [.r14, .r15, .r17, .r21]) : RelCT isa (Two Φ) copyDb fun _ _ => True :=
+  two_taint [.r14, .r15, .r17, .r21] h (by taint_decide)
 
-theorem shift_taint (h : Pins Φ [.r14, .r21]) : RelCT isa (Two Φ) (shift H) fun _ _ => True :=
-  two_taint [.r14, .r21] h (isSome_check_of_zImm (τ := VG.PPC64LE.Taint.ofRegs [.r14, .r21])
-    (c := shift H) (c' := shift Hd) (by rfl) (by taint_decide))
+theorem shift_taint (h : Pins Φ [.r14, .r15, .r17, .r21]) : RelCT isa (Two Φ) shift fun _ _ => True :=
+  two_taint [.r14, .r15, .r17, .r21] h (by taint_decide)
+
+/-- `hLenTo d`, for `hashFixed`'s `r6` and `r4`. -/
+theorem hLenTo_taint {d : Reg} (hd : d = .r6 ∨ d = .r4) (h : Pins Φ []) :
+    RelCT isa (Two Φ) (.block (hLenTo d)) fun _ _ => True := by
+  rcases hd with rfl | rfl <;> exact two_taint [] h (by taint_decide)
 
 theorem fixUpd_taint (h : Pins Φ []) : RelCT isa (Two Φ)
-    (.block [.li .r4 0, .addi .r5 .r14 oY, .addi .r6 .r19 (8 + H.D)]) fun _ _ => True :=
-  two_taint [] h (isSome_check_of_zImm (τ := VG.PPC64LE.Taint.ofRegs [])
-    (c := .block [.li .r4 0, .addi .r5 .r14 oY, .addi .r6 .r19 (8 + H.D)])
-    (c' := .block [.li .r4 0, .addi .r5 .r14 0, .addi .r6 .r19 0]) (by rfl) (by taint_decide))
+    (.block [.li .r4 0, .addi .r5 .r14 oY, .add .r6 .r6 .r19, .addi .r6 .r6 8]) fun _ _ => True :=
+  two_taint [] h (by taint_decide)
 
-theorem fixFin_taint (h : Pins Φ []) : RelCT isa (Two Φ) (.block [.addi .r4 .r19 (8 + H.D)]) fun _ _ => True :=
-  two_taint [] h (isSome_check_of_zImm (τ := VG.PPC64LE.Taint.ofRegs [])
-    (c := .block [.addi .r4 .r19 (8 + H.D)]) (c' := .block [.addi .r4 .r19 0]) (by rfl) (by taint_decide))
+theorem fixFin_taint (h : Pins Φ []) : RelCT isa (Two Φ) (.block [.add .r4 .r4 .r19, .addi .r4 .r4 8]) fun _ _ => True :=
+  two_taint [] h (by taint_decide)
 
 /-- The taint checks of the blocks of `ctHash` that depend on the hash
 function's Merkle–Damgård code (its block size's shifts and its length
 field's code), which each instance decides. -/
 structure CtTaint (P : Params) : Prop where
-  lens : ∃ hc, (VG.Taint.check taint (VG.PPC64LE.Taint.ofRegs []) (.block (ctLens Hd P)) hc).isSome = true
+  lens : ∃ hc, (VG.Taint.check taint (VG.PPC64LE.Taint.ofRegs []) (.block (ctLens P)) hc).isSome = true
   pad : ∃ hc, (VG.Taint.check taint (VG.PPC64LE.Taint.ofRegs [.r14, .r28]) (pad80 P) hc).isSome = true
   lenF : ∃ hc, (VG.Taint.check taint (VG.PPC64LE.Taint.ofRegs [.r14]) (.block (lenField P)) hc).isSome = true
   lenL : ∃ hc, (VG.Taint.check taint (VG.PPC64LE.Taint.ofRegs [.r14, .r28]) (lenLoop P) hc).isSome = true
@@ -134,10 +130,8 @@ section
 variable {P : Params} (ct : CtTaint P)
 include ct
 
-theorem ctLens_taint (h : Pins Φ []) : RelCT isa (Two Φ) (.block (ctLens H P)) fun _ _ => True :=
-  let ⟨_, hc⟩ := ct.lens
-  two_taint [] h (isSome_check_of_zImm (τ := VG.PPC64LE.Taint.ofRegs [])
-    (c := .block (ctLens H P)) (c' := .block (ctLens Hd P)) (by rfl) hc)
+theorem ctLens_taint (h : Pins Φ []) : RelCT isa (Two Φ) (.block (ctLens P)) fun _ _ => True :=
+  let ⟨_, hc⟩ := ct.lens; two_taint [] h hc
 
 theorem pad80_taint (h : Pins Φ [.r14, .r28]) : RelCT isa (Two Φ) (pad80 P) fun _ _ => True :=
   let ⟨_, hc⟩ := ct.pad; two_taint [.r14, .r28] h hc
@@ -897,6 +891,40 @@ theorem tword_twoM {α : Type} {Φ : α → State → Prop} {an : α → State} 
       (fun u₂ o₂ e₂ => wp_nil fun sy₂ => ⟨t, h, (o.trans o₂).mono fun r hr => by
         simp only [List.mem_append, List.mem_singleton, or_self] at hr ⊢; exact hr, sy₂.trans sy, by
           rw [e₂, o.mem, b.readW_apart (T.tK k hk) (T.tS k hk), hv P p]⟩) (by decide) (by omega_using [hk]))
+
+include X A in
+/-- `tword_twoM`, into `d`, given the taint checks of its two parts. -/
+theorem tword_twoD {α : Type} {Φ : α → State → Prop} {an : α → State} (hb : ∀ x t, Φ x t → BT S vf Pre Pub (an x) t)
+    {d : Reg} (hd0 : d ≠ .r0)
+    (cA : ∀ {Ψ : α → State → Prop}, VG.Proof.RsaPkcs1Sig.PPC64LE.Pins Ψ [] →
+      RelCT isa (Two Ψ) (.block [.addSp d 0, .load .d d d (arg j)]) fun _ _ => True)
+    (cB : ∀ {o : Nat} {Ψ : α → State → Prop}, VG.Proof.RsaPkcs1Sig.PPC64LE.Pins Ψ [d] → RelCT isa (Two Ψ) (.block [.load .d d d o]) fun _ _ => True)
+    {k : Nat} (hk : k < 11) {v : State → BitVec 64}
+    (hv : ∀ {a s}, Pre s → Pub a s → s.mem.readW (stackArg s j + BitVec.ofNat 64 (8 * k)) 64 = v a) :
+    RelCT isa (Two Φ) (.block (tword d j k))
+      (Two fun x u => ∃ t, Φ x t ∧ Only [d] t u ∧ u.syms = t.syms ∧ u.gpr d = v (an x)) := by
+  let Ψ₁ := fun (x : α) u => ∃ t, Φ x t ∧ Only [d] t u ∧ u.syms = t.syms ∧ u.gpr d = stackArg (an x) j
+  show RelCT isa _ (.block ([.addSp d 0, .load .d d d (arg j)] ++ [.load .d d d (8 * k)])) _
+  refine RelCT.block_append (RelCT.seq (two_post (Ψ := Ψ₁) (cA fun x t₁ t₂ h₁ h₂ =>
+      ⟨((hb x t₁ h₁).b.spS X).trans ((hb x t₂ h₂).b.spS X).symm, fun _ h => nomatch h⟩) fun x t h => ?_)
+    (two_post (cB fun x u₁ u₂ ⟨t₁, h₁, o₁, _, e₁⟩ ⟨t₂, h₂, o₂, _, e₂⟩ =>
+      ⟨by rw [o₁.sp, o₂.sp]; exact ((hb x t₁ h₁).b.spS X).trans ((hb x t₂ h₂).b.spS X).symm, fun r hr => by
+        rw [List.mem_singleton.mp hr, e₁, e₂]⟩) fun x u ⟨t, h, o, sy, e⟩ => ?_))
+  · obtain ⟨s, P, p, b, _⟩ := hb x t h
+    have T := A.tab P
+    refine WP.of_syms (wp_addSp fun u₁ o₁ e₁ => wp_ld (a := stackArgAddr s j)
+      (by rw [e₁, b.sp, BitVec.add_zero, stackArgAddr_fb])
+      (by rw [o₁.rd, b.rd]; exact let ⟨R, hR, hc⟩ := T.argR; ⟨R, List.mem_append_left _ hR, hc⟩)
+      (fun u₂ o₂ e₂ => wp_nil fun sy₂ => ⟨t, h, (o₁.trans o₂).mono fun r hr => by
+        simp only [List.mem_append, List.mem_singleton, or_self] at hr ⊢; exact hr, sy₂, by
+          rw [e₂, o₁.mem, b.readW_apart T.argK T.argS, ← A.arg p]; rfl⟩) hd0 T.jo)
+  · obtain ⟨s, P, p, b, sy₀⟩ := hb x t h
+    have T := A.tab P
+    refine WP.of_syms (wp_ld (a := stackArg s j + BitVec.ofNat 64 (8 * k)) (by rw [e, A.arg p])
+      (by rw [o.rd, b.rd]; exact let ⟨R, hR, hc⟩ := T.tR k hk; ⟨R, List.mem_append_left _ hR, hc⟩)
+      (fun u₂ o₂ e₂ => wp_nil fun sy₂ => ⟨t, h, (o.trans o₂).mono fun r hr => by
+        simp only [List.mem_append, List.mem_singleton, or_self] at hr ⊢; exact hr, sy₂.trans sy, by
+          rw [e₂, o.mem, b.readW_apart (T.tK k hk) (T.tS k hk), hv P p]⟩) hd0 (by omega_using [hk]))
 
 include X A in
 /-- The call of the table's function `k`, among `ts`, which reaches `n` in
