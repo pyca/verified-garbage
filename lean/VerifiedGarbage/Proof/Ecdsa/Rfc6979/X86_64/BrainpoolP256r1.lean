@@ -1,5 +1,6 @@
 module
 
+public import VerifiedGarbage.Proof.Framework.X86_64.ScrubSavedFns
 import VerifiedGarbage.Proof.Framework.X86_64.Lit
 import VerifiedGarbage.Proof.Framework.Lit
 public import VerifiedGarbage.Proof.Framework.X86_64.InstrBits
@@ -102,17 +103,19 @@ theorem brainpoolp256r1T_scrubbed (hL : Weierstrass.Law Spec.BrainpoolP256r1.cur
       "VG_BRAINPOOLP256R1_COMB_TOP" ∉ Proof.HmacTable.X86_64.names vs)
     (hu : ∀ w ∈ vs, Proof.HmacTable.X86_64.HmacUp w) :
     VerifiedScrubbed X86_64.target (Impl.Ecdsa.Rfc6979.X86_64.Fn.sign (cfgT (brainpoolp256r1 hL hI) Spec.Ecdsa.Rfc6979.Curves.brainpoolp256r1.tries vs))
-      (specK Spec.Ecdsa.Rfc6979.Curves.brainpoolp256r1 Impl.Ecdsa.X86_64.brainpoolp256r1S.combConsts vs) 32 :=
+      (specK Spec.Ecdsa.Rfc6979.Curves.brainpoolp256r1 Impl.Ecdsa.X86_64.brainpoolp256r1S.combConsts vs 8) 32 :=
   sign_scrubbed (api := Spec.Ecdsa.Rfc6979.Curves.brainpoolp256r1SignApi)
     { tables := [("hmac", Proof.HmacTable.X86_64.tables vs)]
       code := signCodeT (brainpoolp256r1 hL hI) Spec.Ecdsa.Rfc6979.Curves.brainpoolp256r1.tries vs
       verified := brainpoolp256r1T_verified hL hI vs h
       spSafe := signCode_sp _ _ _ }
     (signOut _ Impl.Ecdsa.X86_64.brainpoolp256r1S.combConsts _ _) rfl rfl hu (brainpoolp256r1_stub hL hI)
+    (hsf := by exact (VG.X86_64.Scrub.SaveFacts.of_sat rfl (by rw [VG.X86_64.Scrub.artAbi_ptrBits]; decide) (by dsimp only; decide)
+      (sat_two (T := Spec.Ecdsa.Rfc6979.Curves.brainpoolp256r1) h.1 brainpoolp256r1SatMem h.2.1 h.2.2 (by decide) (by rw [brainpoolp256r1W_length]; decide) (by rw [brainpoolp256r1TW_length]; decide) brainpoolp256r1SatMem_held brainpoolp256r1SatMem_heldT (by decide) rfl (xs := 8))))
 
 theorem brainpoolp256r1T_spSafe (hL : Weierstrass.Law Spec.BrainpoolP256r1.curve) (hI : Weierstrass.X86_64.InvSounds) (vs : List Proof.Pbkdf2.Md.X86_64.MdHash) :
     (Impl.Ecdsa.Rfc6979.X86_64.Fn.sign (cfgT (brainpoolp256r1 hL hI) Spec.Ecdsa.Rfc6979.Curves.brainpoolp256r1.tries vs)).all
       (fun i => !VG.X86_64.isa.writesSp i) = true :=
-  X86_64.Scrub.scrubKs_spSafe (signCode_sp _ _ _)
+  X86_64.withSave_spSafe _ (X86_64.Scrub.scrubKs_spSafe (signCode_sp _ _ _))
 
 end VG.Proof.Ecdsa.Rfc6979.X86_64

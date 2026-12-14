@@ -1,5 +1,6 @@
 module
 
+public import VerifiedGarbage.Proof.Framework.X86_64.ScrubSavedFns
 public import VerifiedGarbage.Proof.Ecdsa.Rfc6979.X86_64.P384Adx
 public import VerifiedGarbage.Proof.Ecdsa.X86_64.P384.VerifiedAvx2
 import VerifiedGarbage.Proof.Ecdsa.X86_64.P384.LitAvx2
@@ -73,18 +74,20 @@ theorem p384TaN_scrubbed (hL : Weierstrass.Law Spec.P384.curve) (hO : Weierstras
     (hI : Weierstrass.X86_64.InvSounds) (vs : List Proof.Pbkdf2.Md.X86_64.MdHash) (h : OK vs ∧ "VG_P384_HCOMB64" ∉ Proof.HmacTable.X86_64.names vs)
     (hu : ∀ w ∈ vs, Proof.HmacTable.X86_64.HmacUp w) :
     VerifiedScrubbed X86_64.target (Impl.Ecdsa.Rfc6979.X86_64.Fn.signAvx (cfgT (p384aN hL hO hI) Spec.Ecdsa.Rfc6979.Curves.p384.tries vs))
-      (specK Spec.Ecdsa.Rfc6979.Curves.p384 Impl.Ecdsa.X86_64.p384s.combConsts vs 8) 32 :=
+      (specK Spec.Ecdsa.Rfc6979.Curves.p384 Impl.Ecdsa.X86_64.p384s.combConsts vs 16) 32 :=
   signAvx_scrubbed (api := Spec.Ecdsa.Rfc6979.Curves.p384SignApi)
     { tables := [("hmac", Proof.HmacTable.X86_64.tables vs)]
       code := signCodeT (p384aN hL hO hI) Spec.Ecdsa.Rfc6979.Curves.p384.tries vs
       verified := p384TaN_verified hL hO hI vs h
       spSafe := signCode_sp _ _ _ }
     (signOut _ Impl.Ecdsa.X86_64.p384s.combConsts _ _) rfl rfl hu (p384aN_stub hL hO hI)
+    (hsf := by exact (VG.X86_64.Scrub.SaveFacts.of_sat rfl (by rw [VG.X86_64.Scrub.artAbi_ptrBits]; decide) (by dsimp only; decide)
+      (sat_one (T := Spec.Ecdsa.Rfc6979.Curves.p384) h.1 Proof.Ecdsa.X86_64.P384.satMemS h.2 (by rw [Proof.Ecdsa.X86_64.P384.p384sW_length]; decide) Proof.Ecdsa.X86_64.P384.satMemS_held (by decide) rfl (xs := 16))))
 
 theorem p384TaN_spSafe (hL : Weierstrass.Law Spec.P384.curve) (hO : Weierstrass.PrimeOrder Spec.P384.curve)
     (hI : Weierstrass.X86_64.InvSounds) (vs : List Proof.Pbkdf2.Md.X86_64.MdHash) :
     (Impl.Ecdsa.Rfc6979.X86_64.Fn.signAvx (cfgT (p384aN hL hO hI) Spec.Ecdsa.Rfc6979.Curves.p384.tries vs)).all
       (fun i => !VG.X86_64.isa.writesSp i) = true :=
-  X86_64.Scrub.scrubKs_spSafe (signCode_sp _ _ _)
+  X86_64.withSave_spSafe _ (X86_64.Scrub.scrubKs_spSafe (signCode_sp _ _ _))
 
 end VG.Proof.Ecdsa.Rfc6979.X86_64

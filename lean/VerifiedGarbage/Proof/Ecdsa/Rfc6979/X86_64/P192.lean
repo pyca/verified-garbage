@@ -1,5 +1,6 @@
 module
 
+public import VerifiedGarbage.Proof.Framework.X86_64.ScrubSavedFns
 import VerifiedGarbage.Proof.Framework.X86_64.Lit
 import VerifiedGarbage.Proof.Framework.Lit
 public import VerifiedGarbage.Proof.Framework.X86_64.InstrBits
@@ -96,17 +97,19 @@ cleanup included, meets its contract in constant time and returns without secret
 theorem p192T_scrubbed (hL : Weierstrass.Law Spec.P192.curve) (hI : Weierstrass.X86_64.InvSounds) (vs : List Proof.Pbkdf2.Md.X86_64.MdHash) (h : OK vs)
     (hu : ∀ w ∈ vs, Proof.HmacTable.X86_64.HmacUp w) :
     VerifiedScrubbed X86_64.target (Impl.Ecdsa.Rfc6979.X86_64.Fn.sign (cfgT (p192 hL hI) Spec.Ecdsa.Rfc6979.Curves.p192.tries vs))
-      (specK Spec.Ecdsa.Rfc6979.Curves.p192 Impl.Ecdsa.X86_64.p192.combConsts vs) 32 :=
+      (specK Spec.Ecdsa.Rfc6979.Curves.p192 Impl.Ecdsa.X86_64.p192.combConsts vs 8) 32 :=
   sign_scrubbed (api := Spec.Ecdsa.Rfc6979.Curves.p192SignApi)
     { tables := [("hmac", Proof.HmacTable.X86_64.tables vs)]
       code := signCodeT (p192 hL hI) Spec.Ecdsa.Rfc6979.Curves.p192.tries vs
       verified := p192T_verified hL hI vs h
       spSafe := signCode_sp _ _ _ }
     (signOut _ Impl.Ecdsa.X86_64.p192.combConsts _ _) rfl rfl hu (p192_stub hL hI)
+    (hsf := by exact (VG.X86_64.Scrub.SaveFacts.of_sat rfl (by rw [VG.X86_64.Scrub.artAbi_ptrBits]; decide) (by dsimp only; decide)
+      (sat_nil (T := Spec.Ecdsa.Rfc6979.Curves.p192) h (by decide) rfl (xs := 8))))
 
 theorem p192T_spSafe (hL : Weierstrass.Law Spec.P192.curve) (hI : Weierstrass.X86_64.InvSounds) (vs : List Proof.Pbkdf2.Md.X86_64.MdHash) :
     (Impl.Ecdsa.Rfc6979.X86_64.Fn.sign (cfgT (p192 hL hI) Spec.Ecdsa.Rfc6979.Curves.p192.tries vs)).all
       (fun i => !VG.X86_64.isa.writesSp i) = true :=
-  X86_64.Scrub.scrubKs_spSafe (signCode_sp _ _ _)
+  X86_64.withSave_spSafe _ (X86_64.Scrub.scrubKs_spSafe (signCode_sp _ _ _))
 
 end VG.Proof.Ecdsa.Rfc6979.X86_64

@@ -10,7 +10,7 @@ arm: 0/497 with unwind information, 0 recovering every callee-saved register
 powerpc64le: 0/385 with unwind information, 0 recovering every callee-saved register
 riscv64: 0/386 with unwind information, 0 recovering every callee-saved register
 x86: 0/599 with unwind information, 0 recovering every callee-saved register
-x86_64: 920/920 with unwind information, 62 recovering every callee-saved register, 449 recovering register 6
+x86_64: 920/920 with unwind information, 62 recovering every callee-saved register, 465 recovering register 6
 
 x86_64 vg_aes_cbc_decrypt: 3 6 12 13 14 15
 x86_64 vg_aes_cbc_decrypt_avx: 3 6 12 13 14 15
@@ -346,38 +346,38 @@ x86_64 vg_ecdh_p521: 3 12 13 14 15
 x86_64 vg_ecdh_p521_avx2: 3 12 13 14 15
 x86_64 vg_ecdh_p521_ifma: 3 12 13 14 15
 x86_64 vg_ecdh_secp256k1: 3 12 13 14 15
-x86_64 vg_ecdsa_brainpoolp224r1_sign: 3 6 12 13 14 15
+x86_64 vg_ecdsa_brainpoolp224r1_sign: 3 12 13 14 15
 x86_64 vg_ecdsa_brainpoolp224r1_verify: 3 12 13 14 15
-x86_64 vg_ecdsa_brainpoolp256r1_sign: 3 6 12 13 14 15
+x86_64 vg_ecdsa_brainpoolp256r1_sign: 3 12 13 14 15
 x86_64 vg_ecdsa_brainpoolp256r1_verify: 3 12 13 14 15
-x86_64 vg_ecdsa_brainpoolp320r1_sign: 3 6 12 13 14 15
+x86_64 vg_ecdsa_brainpoolp320r1_sign: 3 12 13 14 15
 x86_64 vg_ecdsa_brainpoolp320r1_verify: 3 12 13 14 15
-x86_64 vg_ecdsa_brainpoolp384r1_sign: 3 6 12 13 14 15
+x86_64 vg_ecdsa_brainpoolp384r1_sign: 3 12 13 14 15
 x86_64 vg_ecdsa_brainpoolp384r1_verify: 3 12 13 14 15
-x86_64 vg_ecdsa_brainpoolp512r1_sign: 3 6 12 13 14 15
+x86_64 vg_ecdsa_brainpoolp512r1_sign: 3 12 13 14 15
 x86_64 vg_ecdsa_brainpoolp512r1_verify: 3 12 13 14 15
-x86_64 vg_ecdsa_p192_sign: 3 6 12 13 14 15
+x86_64 vg_ecdsa_p192_sign: 3 12 13 14 15
 x86_64 vg_ecdsa_p192_verify: 3 12 13 14 15
-x86_64 vg_ecdsa_p224_sign: 3 6 12 13 14 15
+x86_64 vg_ecdsa_p224_sign: 3 12 13 14 15
 x86_64 vg_ecdsa_p224_verify: 3 12 13 14 15
-x86_64 vg_ecdsa_p256_sign: 3 6 12 13 14 15
-x86_64 vg_ecdsa_p256_sign_adx: 3 6 12 13 14 15
+x86_64 vg_ecdsa_p256_sign: 3 12 13 14 15
+x86_64 vg_ecdsa_p256_sign_adx: 3 12 13 14 15
 x86_64 vg_ecdsa_p256_verify: 3 12 13 14 15
 x86_64 vg_ecdsa_p256_verify_adx: 3 12 13 14 15
 x86_64 vg_ecdsa_p256_verify_ifma: 3 12 13 14 15
-x86_64 vg_ecdsa_p384_sign: 3 6 12 13 14 15
-x86_64 vg_ecdsa_p384_sign_avx2: 3 6 12 13 14 15
-x86_64 vg_ecdsa_p384_sign_ifma: 3 6 12 13 14 15
+x86_64 vg_ecdsa_p384_sign: 3 12 13 14 15
+x86_64 vg_ecdsa_p384_sign_avx2: 3 12 13 14 15
+x86_64 vg_ecdsa_p384_sign_ifma: 3 12 13 14 15
 x86_64 vg_ecdsa_p384_verify: 3 12 13 14 15
 x86_64 vg_ecdsa_p384_verify_avx2: 3 12 13 14 15
 x86_64 vg_ecdsa_p384_verify_ifma: 3 12 13 14 15
-x86_64 vg_ecdsa_p521_sign: 3 6 12 13 14 15
-x86_64 vg_ecdsa_p521_sign_avx2: 3 6 12 13 14 15
-x86_64 vg_ecdsa_p521_sign_ifma: 3 6 12 13 14 15
+x86_64 vg_ecdsa_p521_sign: 3 12 13 14 15
+x86_64 vg_ecdsa_p521_sign_avx2: 3 12 13 14 15
+x86_64 vg_ecdsa_p521_sign_ifma: 3 12 13 14 15
 x86_64 vg_ecdsa_p521_verify: 3 12 13 14 15
 x86_64 vg_ecdsa_p521_verify_avx2: 3 12 13 14 15
 x86_64 vg_ecdsa_p521_verify_ifma: 3 12 13 14 15
-x86_64 vg_ecdsa_secp256k1_sign: 3 6 12 13 14 15
+x86_64 vg_ecdsa_secp256k1_sign: 3 12 13 14 15
 x86_64 vg_ecdsa_secp256k1_verify: 3 12 13 14 15
 x86_64 vg_ed25519_key_pair: 3 12 13 14 15
 x86_64 vg_ed25519_key_pair_adx: 3 12 13 14 15

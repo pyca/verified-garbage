@@ -3,6 +3,7 @@ module
 public import VerifiedGarbage.Proof.Framework.X86_64.ScrubSaved
 public import VerifiedGarbage.Proof.Framework.X86_64.ScrubFns
 public import VerifiedGarbage.Proof.Framework.X86_64.ForwardRegs
+public import VerifiedGarbage.Proof.Framework.X86_64.TableFill
 
 /-!
 # Cleanups of code that calls functions of public address, in a frame that saves `rbp` (x86-64)
@@ -109,6 +110,31 @@ theorem verifiedScrubbedSlottedRS {name x : String} {xs : List String} {c c' : P
     have := hc.inames hn n (by simpa [forwardAt, UpperLock.inames] using hn')
     simpa [slotOffs, List.mem_map, Function.comp_def] using this
 
+/-- `verifiedScrubbedAllUpFill` in a frame that saves `rbp`. -/
+theorem verifiedScrubbedAllUpFillS {api : Api} (r : Unscrubbed api target) {a : Prog isa} {m : Nat}
+    {N : List String} {stack rb : Nat}
+    (hpost : PostOut r.contract (retBitsOf r)) (hf : TFill m N a r.code)
+    (hN : ∀ f ∈ N, f ∈ tableFns r.tables)
+    (hn : r.stack = stack := by rfl) (hb : retBitsOf r = rb := by rfl)
+    (ha : stubUp a stack = true := by lit_decide)
+    (hl : litSide stack rb = true := by decide)
+    (hsf : SaveFacts (artAbi r.consts api.sig r.tables) api r.stack := by save_facts)
+    {kc : Contract isa}
+    (hkc : api.contract (artAbi r.consts api.sig r.tables) (r.stack + 8) = kc := by exact rfl) :
+    VerifiedScrubbed target (Impl.Save.X86_64.withSave [.rbp] (scrubAll .sse rb stack r.code)) kc rb := by
+  subst hkc
+  have h := verifiedScrubbedAllUpFill r hpost hf hN hn hb ha hl
+  subst hn hb
+  have ha' := ha
+  simp only [stubUp, lvAll_one, Bool.and_eq_true, decide_eq_true_eq] at ha'
+  have hl' := hl
+  simp only [litSide, Bool.and_eq_true, beq_iff_eq] at hl'
+  have hic : tablesCall r.code r.tables = true := by
+    unfold tablesCall
+    exact List.all_eq_true.mpr fun f hf' => decide_eq_true (hN f (hf.inames f hf'))
+  exact Unscrubbed.saved r h (scrubKs_spSafe r.spSafe)
+    (scrubKs_depth_of (Nat.le_trans hf.depth_le ha'.1.1) hl'.1.1.2) (scrubKs_inames_eq ..) hic hpost hsf
+
 /-! ## Witnesses with more stack
 
 A state that meets a contract with `n` bytes of stack meets it with `m`
@@ -192,6 +218,77 @@ theorem artAbi_pre_up {cs : List (String × List (BitVec 64))} {sig : Sig}
     (sig.contract (artAbi cs sig ts) pre post wa m leak').pre s := by
   simp only [Bool.and_eq_true, decide_eq_true_eq] at hc
   exact contract_pre_up h (fun hw => artAbi_wf_up hw hc.1.2 hc.2) hc.1.1
+
+/-- `artAbi_pre_up` from regions: a state that meets a contract with `n`
+bytes of stack meets it with `m` bytes if the `m` bytes below its stack
+pointer are apart from each region it reads or writes (`s.rd`, `s.wr`, which
+the contract makes its buffers and tables), so that a witness whose regions
+are terms (not evaluated) gives the witness with more stack. -/
+theorem artAbi_pre_up_regs {cs : List (String × List (BitVec 64))} {sig : Sig}
+    {ts : List (String × List FnTable)} {pre : Curry (sig.words (artAbi cs sig ts).ptrBits) (Mem → Prop)}
+    {post : sig.Post (artAbi cs sig ts).ptrBits} {wa : Bool} {n m : Nat}
+    {leak leak' : Option (Curry (sig.words (artAbi cs sig ts).ptrBits) (Mem → List Nat))} {s : State}
+    (h : (sig.contract (artAbi cs sig ts) pre post wa n leak).pre s)
+    (hm : m ≤ (s.gpr .rsp).toNat)
+    (hd : ∀ r ∈ s.rd ++ s.wr, (⟨s.gpr .rsp - BitVec.ofNat 64 m, m⟩ : Region).Disjoint r) :
+    (sig.contract (artAbi cs sig ts) pre post wa m leak').pre s := by
+  have hrdA : ∀ r ∈ (artAbi cs sig ts).rd s, r ∈ s.rd := by
+    intro r hr
+    cases cs with
+    | nil => cases ts <;> exact hr
+    | cons c cs => cases ts <;> exact List.mem_of_mem_take hr
+  have hwrA : (artAbi cs sig ts).wr s = s.wr := by
+    cases cs <;> cases ts <;> rfl
+  have hresA : (artAbi cs sig ts).reserved m s = ⟨s.gpr .rsp, 8⟩ :: stackBelow (s.gpr .rsp) m := by
+    cases cs <;> cases ts <;> rfl
+  have hresN : (artAbi cs sig ts).reserved n s = ⟨s.gpr .rsp, 8⟩ :: stackBelow (s.gpr .rsp) n := by
+    cases cs <;> cases ts <;> rfl
+  have hst : ∀ r ∈ stackBelow (s.gpr .rsp) m, ∀ q ∈ s.rd ++ s.wr, r.Disjoint q := by
+    intro r hr q hq
+    cases m with
+    | zero => simp [stackBelow] at hr
+    | succ k =>
+      simp only [stackBelow, List.mem_cons, List.not_mem_nil, or_false] at hr
+      subst hr; exact hd q hq
+  -- the stack is apart from the tables of constants, which the state reads
+  have hwf : (artAbi cs sig ts).wf ((sig.words (artAbi cs sig ts).ptrBits).map (·.bits (artAbi cs sig ts).ptrBits)) n s →
+      (artAbi cs sig ts).wf ((sig.words (artAbi cs sig ts).ptrBits).map (·.bits (artAbi cs sig ts).ptrBits)) m s := by
+    intro hw
+    have hc : ∀ {ws}, (abi.withConsts cs).wf ws n s → (abi.withConsts cs).wf ws m s := by
+      intro ws hw
+      cases cs with
+      | nil => exact abi_wf_up hw hm
+      | cons c cs =>
+        obtain ⟨hw0, hdr, hh, ht, ha⟩ := hw
+        refine ⟨abi_wf_up hw0 hm, hdr, hh, fun t htm => ⟨(ht t htm).1, (ht t htm).2.1, fun r hr => ?_⟩, ha⟩
+        have htr : t ∈ s.rd := by
+          have : t ∈ (abi.rd s).drop ((abi.rd s).length - (c :: cs).length) := by
+            rw [hdr]; exact htm
+          exact List.mem_of_mem_drop this
+        simp only [abi, List.mem_cons] at hr
+        rcases hr with rfl | hr
+        · exact (ht t htm).2.2 _ (List.mem_cons_self ..)
+        · exact (hst r hr t (List.mem_append_left _ htr)).symm
+    cases ts with
+    | nil => exact hc hw
+    | cons t ts => exact ⟨hc hw.1, hw.2⟩
+  simp only [Sig.contract] at h ⊢
+  split at h
+  · exact h.elim
+  · rename_i vals hv
+    try rw [hv]
+    obtain ⟨hw, hrd, hwr, hpw, hres, hb, hp⟩ := h
+    refine ⟨hwf hw, hrd, hwr, hpw, ?_, hb, hp⟩
+    intro r hr a ha
+    rw [hresA] at hr
+    rcases List.mem_cons.mp hr with rfl | hr
+    · exact hres _ (by rw [hresN]; exact List.mem_cons_self ..) a ha
+    · refine hst r hr a.1 ?_
+      cases e : a.2
+      · refine List.mem_append_left _ (hrdA _ ?_)
+        rw [hrd]; exact List.mem_map.mpr ⟨a, List.mem_filter.mpr ⟨ha, by simp [e]⟩, rfl⟩
+      · refine List.mem_append_right _ ?_
+        rw [← hwrA, hwr]; exact List.mem_map.mpr ⟨a, List.mem_filter.mpr ⟨ha, by simp [e]⟩, rfl⟩
 
 /-- `contract_pre_up` with functions of public address (`Abi.withFns`). -/
 theorem withFns_pre_up {fs : List String} {sig : Sig}

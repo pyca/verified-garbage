@@ -3270,17 +3270,17 @@ vg_ecdsa_p521_verify:
 vg_ecdsa_p521_sign_ifma:
 	.cfi_startproc
 	.cfi_undefined 3
-	.cfi_undefined 6
 	.cfi_undefined 12
 	.cfi_undefined 13
 	.cfi_undefined 14
 	.cfi_undefined 15
+	push rbp
+	.cfi_def_cfa_offset 16
+	.cfi_offset 6, -16
 	mov rcx, r8
 	mov r10, QWORD PTR [r9+32]
 	mov r11, QWORD PTR [r9+40]
 	push r9
-	.cfi_def_cfa_offset 16
-	push rax
 	.cfi_def_cfa_offset 24
 	push rax
 	.cfi_def_cfa_offset 32
@@ -3372,19 +3372,19 @@ vg_ecdsa_p521_sign_ifma:
 	.cfi_def_cfa_offset 376
 	push rax
 	.cfi_def_cfa_offset 384
-	push r11
-	.cfi_def_cfa_offset 392
-	push r10
-	.cfi_def_cfa_offset 400
-	push rdi
-	.cfi_def_cfa_offset 408
-	push rsi
-	.cfi_def_cfa_offset 416
-	push rdx
-	.cfi_def_cfa_offset 424
-	push rcx
-	.cfi_def_cfa_offset 432
 	push rax
+	.cfi_def_cfa_offset 392
+	push r11
+	.cfi_def_cfa_offset 400
+	push r10
+	.cfi_def_cfa_offset 408
+	push rdi
+	.cfi_def_cfa_offset 416
+	push rsi
+	.cfi_def_cfa_offset 424
+	push rdx
+	.cfi_def_cfa_offset 432
+	push rcx
 	.cfi_def_cfa_offset 440
 	push rax
 	.cfi_def_cfa_offset 448
@@ -3430,6 +3430,8 @@ vg_ecdsa_p521_sign_ifma:
 	.cfi_def_cfa_offset 608
 	push rax
 	.cfi_def_cfa_offset 616
+	push rax
+	.cfi_def_cfa_offset 624
 	xor eax, eax
 	mov QWORD PTR [rsp+320], rax
 	xor eax, eax
@@ -4247,6 +4249,8 @@ vg_ecdsa_p521_sign_ifma:
 	mov QWORD PTR [rsp+584], rcx
 	mov QWORD PTR [rsp+592], rcx
 	pop rcx
+	.cfi_def_cfa_offset 616
+	pop rcx
 	.cfi_def_cfa_offset 608
 	pop rcx
 	.cfi_def_cfa_offset 600
@@ -4396,8 +4400,6 @@ vg_ecdsa_p521_sign_ifma:
 	.cfi_def_cfa_offset 24
 	pop rcx
 	.cfi_def_cfa_offset 16
-	pop rcx
-	.cfi_def_cfa_offset 8
 	vpxor xmm0, xmm0, xmm0
 	vpxor xmm1, xmm1, xmm1
 	vpxor xmm2, xmm2, xmm2
@@ -4432,10 +4434,10 @@ vg_ecdsa_p521_sign_ifma:
 	vpxorq zmm31, zmm31, zmm31
 	xor r11d, r11d
 	sub rsp, 8
-	.cfi_def_cfa_offset 16
+	.cfi_def_cfa_offset 24
 	mov QWORD PTR [rsp], r11
 	sub rsp, 632
-	.cfi_def_cfa_offset 648
+	.cfi_def_cfa_offset 656
 	vmovdqu YMMWORD PTR [rsp+600], ymm0
 	vmovdqu YMMWORD PTR [rsp+568], ymm0
 	vmovdqu YMMWORD PTR [rsp+536], ymm0
@@ -4458,9 +4460,9 @@ vg_ecdsa_p521_sign_ifma:
 	movdqu XMMWORD PTR [rsp+8], xmm0
 	mov QWORD PTR [rsp], r11
 	add rsp, 632
-	.cfi_def_cfa_offset 16
+	.cfi_def_cfa_offset 24
 	add rsp, 8
-	.cfi_def_cfa_offset 8
+	.cfi_def_cfa_offset 16
 	mov eax, eax
 	xor ecx, ecx
 	xor edx, edx
@@ -4469,6 +4471,9 @@ vg_ecdsa_p521_sign_ifma:
 	xor r8d, r8d
 	xor r9d, r9d
 	xor r10d, r10d
+	pop rbp
+	.cfi_def_cfa_offset 8
+	.cfi_same_value 6
 	ret
 	.cfi_endproc
 	.p2align 6
@@ -4476,17 +4481,17 @@ vg_ecdsa_p521_sign_ifma:
 vg_ecdsa_p521_sign_avx2:
 	.cfi_startproc
 	.cfi_undefined 3
-	.cfi_undefined 6
 	.cfi_undefined 12
 	.cfi_undefined 13
 	.cfi_undefined 14
 	.cfi_undefined 15
+	push rbp
+	.cfi_def_cfa_offset 16
+	.cfi_offset 6, -16
 	mov rcx, r8
 	mov r10, QWORD PTR [r9+32]
 	mov r11, QWORD PTR [r9+40]
 	push r9
-	.cfi_def_cfa_offset 16
-	push rax
 	.cfi_def_cfa_offset 24
 	push rax
 	.cfi_def_cfa_offset 32
@@ -4578,19 +4583,19 @@ vg_ecdsa_p521_sign_avx2:
 	.cfi_def_cfa_offset 376
 	push rax
 	.cfi_def_cfa_offset 384
-	push r11
-	.cfi_def_cfa_offset 392
-	push r10
-	.cfi_def_cfa_offset 400
-	push rdi
-	.cfi_def_cfa_offset 408
-	push rsi
-	.cfi_def_cfa_offset 416
-	push rdx
-	.cfi_def_cfa_offset 424
-	push rcx
-	.cfi_def_cfa_offset 432
 	push rax
+	.cfi_def_cfa_offset 392
+	push r11
+	.cfi_def_cfa_offset 400
+	push r10
+	.cfi_def_cfa_offset 408
+	push rdi
+	.cfi_def_cfa_offset 416
+	push rsi
+	.cfi_def_cfa_offset 424
+	push rdx
+	.cfi_def_cfa_offset 432
+	push rcx
 	.cfi_def_cfa_offset 440
 	push rax
 	.cfi_def_cfa_offset 448
@@ -4636,6 +4641,8 @@ vg_ecdsa_p521_sign_avx2:
 	.cfi_def_cfa_offset 608
 	push rax
 	.cfi_def_cfa_offset 616
+	push rax
+	.cfi_def_cfa_offset 624
 	xor eax, eax
 	mov QWORD PTR [rsp+320], rax
 	xor eax, eax
@@ -5453,6 +5460,8 @@ vg_ecdsa_p521_sign_avx2:
 	mov QWORD PTR [rsp+584], rcx
 	mov QWORD PTR [rsp+592], rcx
 	pop rcx
+	.cfi_def_cfa_offset 616
+	pop rcx
 	.cfi_def_cfa_offset 608
 	pop rcx
 	.cfi_def_cfa_offset 600
@@ -5602,8 +5611,6 @@ vg_ecdsa_p521_sign_avx2:
 	.cfi_def_cfa_offset 24
 	pop rcx
 	.cfi_def_cfa_offset 16
-	pop rcx
-	.cfi_def_cfa_offset 8
 	vpxor xmm0, xmm0, xmm0
 	vpxor xmm1, xmm1, xmm1
 	vpxor xmm2, xmm2, xmm2
@@ -5622,10 +5629,10 @@ vg_ecdsa_p521_sign_avx2:
 	vpxor xmm15, xmm15, xmm15
 	xor r11d, r11d
 	sub rsp, 8
-	.cfi_def_cfa_offset 16
+	.cfi_def_cfa_offset 24
 	mov QWORD PTR [rsp], r11
 	sub rsp, 632
-	.cfi_def_cfa_offset 648
+	.cfi_def_cfa_offset 656
 	vmovdqu YMMWORD PTR [rsp+600], ymm0
 	vmovdqu YMMWORD PTR [rsp+568], ymm0
 	vmovdqu YMMWORD PTR [rsp+536], ymm0
@@ -5648,9 +5655,9 @@ vg_ecdsa_p521_sign_avx2:
 	movdqu XMMWORD PTR [rsp+8], xmm0
 	mov QWORD PTR [rsp], r11
 	add rsp, 632
-	.cfi_def_cfa_offset 16
+	.cfi_def_cfa_offset 24
 	add rsp, 8
-	.cfi_def_cfa_offset 8
+	.cfi_def_cfa_offset 16
 	mov eax, eax
 	xor ecx, ecx
 	xor edx, edx
@@ -5659,6 +5666,9 @@ vg_ecdsa_p521_sign_avx2:
 	xor r8d, r8d
 	xor r9d, r9d
 	xor r10d, r10d
+	pop rbp
+	.cfi_def_cfa_offset 8
+	.cfi_same_value 6
 	ret
 	.cfi_endproc
 	.p2align 6
@@ -5666,17 +5676,17 @@ vg_ecdsa_p521_sign_avx2:
 vg_ecdsa_p521_sign:
 	.cfi_startproc
 	.cfi_undefined 3
-	.cfi_undefined 6
 	.cfi_undefined 12
 	.cfi_undefined 13
 	.cfi_undefined 14
 	.cfi_undefined 15
+	push rbp
+	.cfi_def_cfa_offset 16
+	.cfi_offset 6, -16
 	mov rcx, r8
 	mov r10, QWORD PTR [r9+32]
 	mov r11, QWORD PTR [r9+40]
 	push r9
-	.cfi_def_cfa_offset 16
-	push rax
 	.cfi_def_cfa_offset 24
 	push rax
 	.cfi_def_cfa_offset 32
@@ -5768,19 +5778,19 @@ vg_ecdsa_p521_sign:
 	.cfi_def_cfa_offset 376
 	push rax
 	.cfi_def_cfa_offset 384
-	push r11
-	.cfi_def_cfa_offset 392
-	push r10
-	.cfi_def_cfa_offset 400
-	push rdi
-	.cfi_def_cfa_offset 408
-	push rsi
-	.cfi_def_cfa_offset 416
-	push rdx
-	.cfi_def_cfa_offset 424
-	push rcx
-	.cfi_def_cfa_offset 432
 	push rax
+	.cfi_def_cfa_offset 392
+	push r11
+	.cfi_def_cfa_offset 400
+	push r10
+	.cfi_def_cfa_offset 408
+	push rdi
+	.cfi_def_cfa_offset 416
+	push rsi
+	.cfi_def_cfa_offset 424
+	push rdx
+	.cfi_def_cfa_offset 432
+	push rcx
 	.cfi_def_cfa_offset 440
 	push rax
 	.cfi_def_cfa_offset 448
@@ -5826,6 +5836,8 @@ vg_ecdsa_p521_sign:
 	.cfi_def_cfa_offset 608
 	push rax
 	.cfi_def_cfa_offset 616
+	push rax
+	.cfi_def_cfa_offset 624
 	xor eax, eax
 	mov QWORD PTR [rsp+320], rax
 	xor eax, eax
@@ -6643,6 +6655,8 @@ vg_ecdsa_p521_sign:
 	mov QWORD PTR [rsp+584], rcx
 	mov QWORD PTR [rsp+592], rcx
 	pop rcx
+	.cfi_def_cfa_offset 616
+	pop rcx
 	.cfi_def_cfa_offset 608
 	pop rcx
 	.cfi_def_cfa_offset 600
@@ -6792,8 +6806,6 @@ vg_ecdsa_p521_sign:
 	.cfi_def_cfa_offset 24
 	pop rcx
 	.cfi_def_cfa_offset 16
-	pop rcx
-	.cfi_def_cfa_offset 8
 	pxor xmm0, xmm0
 	pxor xmm1, xmm1
 	pxor xmm2, xmm2
@@ -6812,10 +6824,10 @@ vg_ecdsa_p521_sign:
 	pxor xmm15, xmm15
 	xor r11d, r11d
 	sub rsp, 8
-	.cfi_def_cfa_offset 16
+	.cfi_def_cfa_offset 24
 	mov QWORD PTR [rsp], r11
 	sub rsp, 632
-	.cfi_def_cfa_offset 648
+	.cfi_def_cfa_offset 656
 	movdqu XMMWORD PTR [rsp+616], xmm0
 	movdqu XMMWORD PTR [rsp+600], xmm0
 	movdqu XMMWORD PTR [rsp+584], xmm0
@@ -6857,9 +6869,9 @@ vg_ecdsa_p521_sign:
 	movdqu XMMWORD PTR [rsp+8], xmm0
 	mov QWORD PTR [rsp], r11
 	add rsp, 632
-	.cfi_def_cfa_offset 16
+	.cfi_def_cfa_offset 24
 	add rsp, 8
-	.cfi_def_cfa_offset 8
+	.cfi_def_cfa_offset 16
 	mov eax, eax
 	xor ecx, ecx
 	xor edx, edx
@@ -6868,6 +6880,9 @@ vg_ecdsa_p521_sign:
 	xor r8d, r8d
 	xor r9d, r9d
 	xor r10d, r10d
+	pop rbp
+	.cfi_def_cfa_offset 8
+	.cfi_same_value 6
 	ret
 	.cfi_endproc
 	.p2align 6

@@ -1,5 +1,6 @@
 module
 
+public import VerifiedGarbage.Proof.Framework.X86_64.ScrubSavedFns
 public import VerifiedGarbage.Impl.Ecdsa.Rfc6979.X86_64
 public import VerifiedGarbage.Proof.Ecdsa.Rfc6979.X86_64.Table
 import VerifiedGarbage.Proof.Framework.X86_64.Lit
@@ -119,10 +120,14 @@ theorem sign_scrubbed {api : Api} {R : RfcCurve} {tries : Nat} {vs : List Proof.
     (r : Unscrubbed api target) (hpost : PostOut r.contract (retBitsOf r)) (hc : r.code = signCodeT R tries vs)
     (ht : r.tables = [("hmac", Proof.HmacTable.X86_64.tables vs)])
     (hv : ∀ w ∈ vs, HmacUp w) (hs : SignStub R tries)
-    (hn : r.stack = stackT R.xs := by rfl) (hb : retBitsOf r = 32 := by rfl) :
-    VerifiedScrubbed target (Impl.Ecdsa.Rfc6979.X86_64.Fn.sign (cfgT R tries vs)) r.contract 32 := by
-  have h := verifiedScrubbedAllUpFill r hpost (hc ▸ sign_tfill R tries vs hv hs.2) (fun _ => hmac_tables ht) hn hb hs.1
-    (litSide_stackT R)
+    (hn : r.stack = stackT R.xs := by rfl) (hb : retBitsOf r = 32 := by rfl)
+    (hsf : SaveFacts (artAbi r.consts api.sig r.tables) api r.stack) {kc : Contract isa}
+    (hkc : api.contract (artAbi r.consts api.sig r.tables) (r.stack + 8) = kc := by exact rfl) :
+    VerifiedScrubbed target (Impl.Ecdsa.Rfc6979.X86_64.Fn.sign (cfgT R tries vs))
+      kc 32 := by
+  subst hkc
+  have h := verifiedScrubbedAllUpFillS r hpost (hc ▸ sign_tfill R tries vs hv hs.2) (fun _ => hmac_tables ht) hn hb hs.1
+    (litSide_stackT R) hsf
   rw [hc] at h
   exact h
 
@@ -142,37 +147,54 @@ theorem signV_scrubbed {api : Api} {R : RfcCurve} {tries : Nat} {vs : List Proof
     (hv1 : 1 ≤ v.level) (r : Unscrubbed api target) (hpost : PostOut r.contract (retBitsOf r)) (hc : r.code = signCodeT R tries vs)
     (ht : r.tables = [("hmac", Proof.HmacTable.X86_64.tables vs)])
     (hv : ∀ w ∈ vs, HmacUp w) (hs : SignStubV v R tries)
-    (hn : r.stack = stackT R.xs := by rfl) (hb : retBitsOf r = 32 := by rfl) :
-    VerifiedScrubbed target (Impl.Scrub.X86_64.scrubAll v 32 (stackT R.xs) (Impl.Ecdsa.Rfc6979.X86_64.signCode (cfgT R tries vs))) r.contract 32 := by
+    (hn : r.stack = stackT R.xs := by rfl) (hb : retBitsOf r = 32 := by rfl)
+    (hsf : SaveFacts (artAbi r.consts api.sig r.tables) api r.stack) {kc : Contract isa}
+    (hkc : api.contract (artAbi r.consts api.sig r.tables) (r.stack + 8) = kc := by exact rfl) :
+    VerifiedScrubbed target (Impl.Save.X86_64.withSave [.rbp]
+      (Impl.Scrub.X86_64.scrubAll v 32 (stackT R.xs) (Impl.Ecdsa.Rfc6979.X86_64.signCode (cfgT R tries vs))))
+      kc 32 := by
+  subst hkc
   have hf := sign_tfill R tries vs hv hs.2
   have h1 := hs.1
   simp only [Bool.and_eq_true, Nat.ble_eq, depthK_eq, lvAll_eq] at h1
   obtain ⟨hlv, hmx⟩ := allInstrs_level (v := v) (Nat.le_refl _) (hf.all (fun c h => by
     simp only [upCallee, Bool.and_eq_true, lvAll_eq] at h
     exact side_mono hv1 h.1.1.2) h1.2)
-  have h := verifiedScrubbedAllF r v hpost (by rw [hc, hn]; exact Nat.le_trans hf.depth_le h1.1) (by rw [hc]; exact hlv)
-    (by rw [hc]; exact mxSame_of_noLoad hmx) (by
-      rw [hc]
-      exact List.all_eq_true.mpr fun f h => decide_eq_true (hmac_tables ht (hf.inames f h))) (by rw [hn, hb]; exact litSide_stackT R) hn hb
-  rw [hc] at h
-  exact h
+  have hd : r.code.x86_64Depth ≤ stackT R.xs := by rw [hc]; exact Nat.le_trans hf.depth_le h1.1
+  have hic : tablesCall r.code r.tables = true := by
+    rw [hc]
+    exact List.all_eq_true.mpr fun f h => decide_eq_true (hmac_tables ht (hf.inames f h))
+  have h := verifiedScrubbedAllF r v hpost (by rw [hn]; exact hd) (by rw [hc]; exact hlv)
+    (by rw [hc]; exact mxSame_of_noLoad hmx) hic (by rw [hn, hb]; exact litSide_stackT R) hn hb
+  have hl := litSide_stackT R
+  simp only [litSide, Bool.and_eq_true, beq_iff_eq] at hl
+  have h' := Unscrubbed.saved r h (scrubKs_spSafe r.spSafe)
+    (by rw [hn]; exact scrubKs_depth_of hd hl.1.1.2) (scrubKs_inames_eq ..) hic hpost hsf
+  rw [hc] at h'
+  exact h'
 
 /-- `sign_scrubbed` for `Impl.Ecdsa.Rfc6979.X86_64.Fn.signEvex`. -/
 theorem signEvex_scrubbed {api : Api} {R : RfcCurve} {tries : Nat} {vs : List Proof.Pbkdf2.Md.X86_64.MdHash}
     (r : Unscrubbed api target) (hpost : PostOut r.contract (retBitsOf r)) (hc : r.code = signCodeT R tries vs)
     (ht : r.tables = [("hmac", Proof.HmacTable.X86_64.tables vs)])
     (hv : ∀ w ∈ vs, HmacUp w) (hs : SignStubE R tries)
-    (hn : r.stack = stackT R.xs := by rfl) (hb : retBitsOf r = 32 := by rfl) :
-    VerifiedScrubbed target (Impl.Ecdsa.Rfc6979.X86_64.Fn.signEvex (cfgT R tries vs)) r.contract 32 :=
-  signV_scrubbed .evex (by decide) r hpost hc ht hv hs hn hb
+    (hn : r.stack = stackT R.xs := by rfl) (hb : retBitsOf r = 32 := by rfl)
+    (hsf : SaveFacts (artAbi r.consts api.sig r.tables) api r.stack) {kc : Contract isa}
+    (hkc : api.contract (artAbi r.consts api.sig r.tables) (r.stack + 8) = kc := by exact rfl) :
+    VerifiedScrubbed target (Impl.Ecdsa.Rfc6979.X86_64.Fn.signEvex (cfgT R tries vs))
+      kc 32 :=
+  signV_scrubbed .evex (by decide) r hpost hc ht hv hs hn hb hsf hkc
 
 /-- `sign_scrubbed` for `Impl.Ecdsa.Rfc6979.X86_64.Fn.signAvx`. -/
 theorem signAvx_scrubbed {api : Api} {R : RfcCurve} {tries : Nat} {vs : List Proof.Pbkdf2.Md.X86_64.MdHash}
     (r : Unscrubbed api target) (hpost : PostOut r.contract (retBitsOf r)) (hc : r.code = signCodeT R tries vs)
     (ht : r.tables = [("hmac", Proof.HmacTable.X86_64.tables vs)])
     (hv : ∀ w ∈ vs, HmacUp w) (hs : SignStubA R tries)
-    (hn : r.stack = stackT R.xs := by rfl) (hb : retBitsOf r = 32 := by rfl) :
-    VerifiedScrubbed target (Impl.Ecdsa.Rfc6979.X86_64.Fn.signAvx (cfgT R tries vs)) r.contract 32 :=
-  signV_scrubbed .avx (by decide) r hpost hc ht hv hs hn hb
+    (hn : r.stack = stackT R.xs := by rfl) (hb : retBitsOf r = 32 := by rfl)
+    (hsf : SaveFacts (artAbi r.consts api.sig r.tables) api r.stack) {kc : Contract isa}
+    (hkc : api.contract (artAbi r.consts api.sig r.tables) (r.stack + 8) = kc := by exact rfl) :
+    VerifiedScrubbed target (Impl.Ecdsa.Rfc6979.X86_64.Fn.signAvx (cfgT R tries vs))
+      kc 32 :=
+  signV_scrubbed .avx (by decide) r hpost hc ht hv hs hn hb hsf hkc
 
 end VG.Proof.Ecdsa.Rfc6979.X86_64

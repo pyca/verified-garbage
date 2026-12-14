@@ -1,5 +1,6 @@
 module
 
+public import VerifiedGarbage.Proof.Framework.X86_64.ScrubSavedFns
 import VerifiedGarbage.Proof.Framework.X86_64.Lit
 import VerifiedGarbage.Proof.Framework.Lit
 public import VerifiedGarbage.Proof.Framework.X86_64.InstrBits
@@ -170,17 +171,22 @@ theorem p256T_scrubbed (adx : Bool) (hL : Weierstrass.Law Spec.P256.curve) (hI :
       "VG_P256_COMB_TOP" ∉ Proof.HmacTable.X86_64.names vs)
     (hu : ∀ w ∈ vs, Proof.HmacTable.X86_64.HmacUp w) :
     VerifiedScrubbed X86_64.target (Impl.Ecdsa.Rfc6979.X86_64.Fn.sign (cfgT (p256Of adx hL hI) Spec.Ecdsa.Rfc6979.Curves.p256.tries vs))
-      (specK Spec.Ecdsa.Rfc6979.Curves.p256 Impl.Ecdsa.X86_64.p256.combConsts vs) 32 :=
-  sign_scrubbed (api := Spec.Ecdsa.Rfc6979.Curves.p256SignApi)
+      (specK Spec.Ecdsa.Rfc6979.Curves.p256 Impl.Ecdsa.X86_64.p256.combConsts vs 8) 32 := by
+  have hsat := sat_two (T := Spec.Ecdsa.Rfc6979.Curves.p256) h.1 Proof.Ecdsa.X86_64.satMem h.2.1 h.2.2 (by decide)
+    (by rw [Proof.Ecdsa.X86_64.p256W_length]; decide) (by rw [Proof.Ecdsa.X86_64.p256TW_length]; decide)
+    Proof.Ecdsa.X86_64.satMem_held Proof.Ecdsa.X86_64.satMem_heldT (by decide) rfl (xs := 8)
+  cases adx <;>
+  exact sign_scrubbed (api := Spec.Ecdsa.Rfc6979.Curves.p256SignApi)
     { tables := [("hmac", Proof.HmacTable.X86_64.tables vs)]
-      code := signCodeT (p256Of adx hL hI) Spec.Ecdsa.Rfc6979.Curves.p256.tries vs
-      verified := p256T_verified adx hL hI vs h
+      code := signCodeT (p256Of _ hL hI) Spec.Ecdsa.Rfc6979.Curves.p256.tries vs
+      verified := p256T_verified _ hL hI vs h
       spSafe := signCode_sp _ _ _ }
-    (signOut _ Impl.Ecdsa.X86_64.p256.combConsts _ _) rfl rfl hu (p256_stub adx hL hI) (by rw [p256Of_xs])
+    (signOut _ Impl.Ecdsa.X86_64.p256.combConsts _ _) rfl rfl hu (p256_stub _ hL hI)
+    (hsf := by exact VG.X86_64.Scrub.SaveFacts.of_sat rfl (by rw [VG.X86_64.Scrub.artAbi_ptrBits]; decide) (by dsimp only; decide) hsat)
 
 theorem p256T_spSafe (adx : Bool) (hL : Weierstrass.Law Spec.P256.curve) (hI : Weierstrass.X86_64.InvSounds) (vs : List Proof.Pbkdf2.Md.X86_64.MdHash) :
     (Impl.Ecdsa.Rfc6979.X86_64.Fn.sign (cfgT (p256Of adx hL hI) Spec.Ecdsa.Rfc6979.Curves.p256.tries vs)).all
       (fun i => !VG.X86_64.isa.writesSp i) = true :=
-  X86_64.Scrub.scrubKs_spSafe (signCode_sp _ _ _)
+  X86_64.withSave_spSafe _ (X86_64.Scrub.scrubKs_spSafe (signCode_sp _ _ _))
 
 end VG.Proof.Ecdsa.Rfc6979.X86_64
