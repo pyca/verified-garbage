@@ -493,10 +493,10 @@ theorem openMain_ok (v : Proof.ChaCha20.AArch64.XorImpl) {s₀ : State} (hp : AP
     fun s₆ ⟨⟨ks₆, f₆, hv₆, h2₆, x20₆, g₆, rd₆, wr₆, sp₆⟩, v₆⟩ => ?_)
   rw [x3₅, x0₅] at ks₆
   rw [x3₅] at f₆
-  have g₆' (r : Reg) (h : r ≠ .x1 ∧ r ≠ .x4 ∧ r ≠ .x6 ∧ r ∉ Poly.regs) :
+  have g₆' (r : Reg) (h : r ≠ .x1 ∧ r ≠ .x4 ∧ r ≠ .x6 ∧ r ≠ .x16 ∧ r ≠ .x17 ∧ r ∉ Poly.regs) :
       s₆.gpr r = s₅.gpr r :=
-    have ⟨h1, h4, h6, hp'⟩ := h
-    g₆ r (by simp only [List.mem_cons, List.not_mem_nil, or_false, not_or]; exact ⟨h1, h4, h6⟩) hp'
+    have ⟨h1, h4, h6, h16, h17, hp'⟩ := h
+    g₆ r (by simp only [List.mem_cons, List.not_mem_nil, or_false, not_or]; exact ⟨h1, h4, h6, h16, h17⟩) hp'
   obtain x0₆ : s₆.gpr .x0 = off (cx s₀) 64 := by
     rw [g₆' _ (by decide), x0₅]
   -- The accumulator stored.

@@ -16,5 +16,6 @@ namespace VG
 
 /- Cache the kernel-checked four-block stream code for all caller audits. -/
 materialize_code Impl.ChaCha20.AArch64.Neon4.xor
+materialize_code chacha20Finish4 := (.block Impl.ChaCha20.AArch64.Neon4.finish : Prog AArch64.isa)
 
 end VG

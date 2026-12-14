@@ -374,10 +374,10 @@ theorem sealMain_ok (v : Proof.ChaCha20.AArch64.XorImpl) {s₀ : State} (hp : AP
     fun s₉ ⟨⟨ks₉, f₉, hv₉, h2₉, x20₉, g₉, rd₉, wr₉, sp₉⟩, v₉⟩ => ?_)
   rw [x3₈, x0₈] at ks₉
   rw [x3₈] at f₉
-  have g₉' (r : Reg) (h : r ≠ .x1 ∧ r ≠ .x4 ∧ r ≠ .x6 ∧ r ∉ Poly.regs) :
+  have g₉' (r : Reg) (h : r ≠ .x1 ∧ r ≠ .x4 ∧ r ≠ .x6 ∧ r ≠ .x16 ∧ r ≠ .x17 ∧ r ∉ Poly.regs) :
       s₉.gpr r = s₈.gpr r :=
-    have ⟨h1, h4, h6, hp'⟩ := h
-    g₉ r (by simp only [List.mem_cons, List.not_mem_nil, or_false, not_or]; exact ⟨h1, h4, h6⟩) hp'
+    have ⟨h1, h4, h6, h16, h17, hp'⟩ := h
+    g₉ r (by simp only [List.mem_cons, List.not_mem_nil, or_false, not_or]; exact ⟨h1, h4, h6, h16, h17⟩) hp'
   obtain x0₉ : s₉.gpr .x0 = off (cx s₀) 64 := by
     rw [g₉' _ (by decide), x0₈]
   -- The accumulator stored, and `x22`, `x23` the rest.

@@ -10,6 +10,9 @@ import VerifiedGarbage.Proof.Framework.AArch64.RegUpd
 import VerifiedGarbage.Proof.Framework.AArch64.Simd
 import VerifiedGarbage.Proof.Framework.AddrArith
 import VerifiedGarbage.Proof.Framework.PlainSimp
+public import VerifiedGarbage.Proof.Framework.AArch64.CallLink
+import VerifiedGarbage.Proof.ChaCha20.AArch64.Neon4.Lit
+import VerifiedGarbage.Proof.Framework.Lit
 
 
 /-! ## ChaCha20.AArch64.Neon4.Transpose -/
@@ -319,5 +322,8 @@ theorem finishBlocks_ok {s : State} {vs : Nat → CState} (h : Holds vs s)
       Frame [⟨s.gpr .x1, 256⟩] s.mem s'.mem ∧ Keep s s' :=
   finishBlocksTo_ok .x1 h (.inl rfl)
     (fun r j => by obtain ⟨q, hq, hc⟩ := hout r j; exact ⟨q, List.mem_append_right _ hq, hc⟩) hout
+
+/-- The four-block finish, which `finishCall` shares, is a leaf that keeps its link. -/
+theorem finish_leaf : CallLink.Leaf [] (.block VG.Impl.ChaCha20.AArch64.Neon4.finish) := ⟨by lit_decide, by lit_decide⟩
 
 end VG.Proof.ChaCha20.AArch64.Neon4

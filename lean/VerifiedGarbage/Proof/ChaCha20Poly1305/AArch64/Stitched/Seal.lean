@@ -24,6 +24,7 @@ import VerifiedGarbage.Proof.ChaCha20.AArch64.Rows6.CachedAdd
 import VerifiedGarbage.Proof.ChaCha20.AArch64.Rows6.Save
 import VerifiedGarbage.Proof.ChaCha20Poly1305.Spec
 import VerifiedGarbage.Proof.Framework.AArch64.Call
+import VerifiedGarbage.Proof.Framework.AArch64.CallLink
 import VerifiedGarbage.Proof.Framework.AArch64.Exec
 import VerifiedGarbage.Proof.Framework.AArch64.InterleavePairs
 import VerifiedGarbage.Proof.Framework.AArch64.LaneSave
@@ -366,7 +367,7 @@ theorem kernel_ok (sve : Bool) {R a : Nat} {W : Addr} {s : State}
       Frame [⟨s.gpr .x3, 256⟩] s.mem u.mem ∧
       Poly.hval u % Spec.Poly1305.P = absorbAll R a (bytesAt s.mem W 512) % Spec.Poly1305.P ∧
       (u.gpr .x23).toNat ≤ 4 ∧
-      (∀ r, r ∉ [Reg.x1, .x4] → r ∉ Poly.regs → u.gpr r = s.gpr r) ∧
+      (∀ r, r ∉ [Reg.x1, .x4, .x16, .x17] → r ∉ Poly.regs → u.gpr r = s.gpr r) ∧
       u.rd = s.rd ∧ u.wr = s.wr ∧ u.sp = s.sp := by
   unfold Tail.kernel
   -- The four blocks' states.
@@ -424,7 +425,9 @@ theorem kernel_ok (sve : Bool) {R a : Nat} {W : Addr} {s : State}
   have sp₅ : s₅.sp = s.sp := by rw [h₅.sp]; show s₃.sp = _; rw [sp₃, l₂.sp]
   have mm₅ : s₅.mem = s.mem := by rw [h₅.mem]; exact m₃
   -- The buffer zeroed, then the keystream XORed into it.
-  rw [Tail.finish, List.append_assoc]
+  rw [Tail.finish]
+  refine WP.seq ?_
+  rw [Tail.finishPre]
   apply WP.block_append
   refine (zero_ok x3₅ (by rw [wr₅]; exact hw)).mono fun s₆ ⟨g₆, rd₆, wr₆, sp₆, v₆, z₆⟩ => ?_
   let s₇ := s₆.write .x .x1 (s₆.gpr .x3)
@@ -432,8 +435,11 @@ theorem kernel_ok (sve : Bool) {R a : Nat} {W : Addr} {s : State}
     show exec (.addImm .x .x1 .x3 0) s₆ = some s₇
     simpa only [State.read, BitVec.setWidth_eq, BitVec.add_zero] using
       exec_addImm_x (s := s₆) (d := .x1) (n := .x3) (imm := 0) (by decide)
-  refine WP.block_cons_iff.mpr ⟨s₇, hx₇, ?_⟩
-  show WP isa (.block VG.Impl.ChaCha20.AArch64.Neon4.finish) s₇ _
+  refine WP.block_cons_iff.mpr ⟨s₇, hx₇, WP.block_nil ?_⟩
+  unfold VG.Impl.ChaCha20.AArch64.Neon4.finishCall
+  refine WP.mono (VG.AArch64.CallLink.WP.callLeaf (rs := []) VG.Proof.ChaCha20.AArch64.Neon4.finish_leaf
+    (Q := fun t => _) ?_) fun t h => h.1
+  have cg (r : Reg) (h : r ∉ linkRegs) : s₇.callEntry.gpr r = s₇.gpr r := State.callEntry_gpr s₇ h
   have u₇ := VG.Proof.ChaCha20.AArch64.Xor.Upd.write64 s₆ .x1 (s₆.gpr .x3)
   have x1₇ : s₇.gpr .x1 = s.gpr .x3 := by rw [u₇.gpr, g₆, x3₅]
   have x0₇ : s₇.gpr .x0 = s.gpr .x0 := by
@@ -451,21 +457,30 @@ theorem kernel_ok (sve : Bool) {R a : Nat} {W : Addr} {s : State}
     exact h₅.vec k j hj
   have hin₇ : ∀ k : Fin 16, InRegions (s₇.rd ++ s₇.wr) (s₇.gpr .x0 + BitVec.ofNat 64 (4 * k)) 4 := by
     intro k; rw [u₇.rd, u₇.wr, rd₆, wr₆, rd₅, wr₅, x0₇]; exact hin k
+  have x1c : s₇.callEntry.gpr .x1 = s.gpr .x3 := (cg _ (by decide)).trans x1₇
+  have x0c : s₇.callEntry.gpr .x0 = s.gpr .x0 := (cg _ (by decide)).trans x0₇
+  have mc : s₇.callEntry.mem = s₇.mem := rfl
+  have rc : s₇.callEntry.rd = s₇.rd := rfl
+  have wc : s₇.callEntry.wr = s₇.wr := rfl
+  have spc : s₇.callEntry.sp = s₇.sp := rfl
+  have hvc : Holds (fun j => Nat.repeat innerBlock 10 (vs j)) s₇.callEntry := hv₇
+  have hinc : ∀ k : Fin 16, InRegions (s₇.callEntry.rd ++ s₇.callEntry.wr) (s₇.callEntry.gpr .x0 + BitVec.ofNat 64 (4 * k)) 4 := by
+    intro k; rw [rc, wc, x0c, ← x0₇]; exact hin₇ k
   unfold VG.Impl.ChaCha20.AArch64.Neon4.finish
-  refine WP.block_append ((VG.Proof.ChaCha20.AArch64.Neon4.feed_ok hv₇ hin₇).mono
+  refine WP.block_append ((VG.Proof.ChaCha20.AArch64.Neon4.feed_ok hvc hinc).mono
     fun s₈ ⟨h₈, l₈⟩ => ?_)
   have hc₈ : Holds (fun j => block (vs j)) s₈ := by
     intro k j hj
-    rw [h₈ k j hj, input_eq, x0₇, st₇, block_eq]
+    rw [h₈ k j hj, input_eq, x0c, mc, st₇, block_eq]
   have ho : ∀ r j : Fin 4, InRegions s₈.wr
       (s₈.gpr .x1 + BitVec.ofNat 64 (64 * j + 16 * r)) 16 := by
     intro r j
-    rw [l₈.wr, l₈.gpr _ (by decide), u₇.wr, wr₆, wr₅, x1₇]
+    rw [l₈.wr, l₈.gpr _ (by decide), wc, u₇.wr, wr₆, wr₅, x1c]
     exact hw _ (by omega_using [])
   refine (VG.Proof.ChaCha20.AArch64.Neon4.finishBlocks_ok hc₈ ho).mono
     fun s₉ ⟨d₉, f₉, k₉⟩ => ?_
-  have x1₈ : s₈.gpr .x1 = s.gpr .x3 := by rw [l₈.gpr _ (by decide), x1₇]
-  have g₉ (r : Reg) (h4 : r ≠ .x4) : s₉.gpr r = s₇.gpr r := by rw [k₉.gpr, l₈.gpr _ h4]
+  have x1₈ : s₈.gpr .x1 = s.gpr .x3 := by rw [l₈.gpr _ (by decide), x1c]
+  have g₉ (r : Reg) (h4 : r ≠ .x4) : s₉.gpr r = s₇.callEntry.gpr r := by rw [k₉.gpr, l₈.gpr _ h4]
   have g₅ (r : Reg) (h4 : r ≠ .x4) (hp : r ∉ Poly.regs) : s₅.gpr r = s₃.gpr r := by
     rw [h₅.keep _ h4 hp, RegUpd.gpr_write_of_ne s₃ .x _ h4]
   have acc₅ := h₅.acc
@@ -473,7 +488,7 @@ theorem kernel_ok (sve : Bool) {R a : Nat} {W : Addr} {s : State}
   have e21 : ∀ r ∈ [Reg.x21, .x22, .x23], s₉.gpr r = s₅.gpr r := by
     intro r hr
     simp only [List.mem_cons, List.not_mem_nil, or_false] at hr
-    rcases hr with rfl | rfl | rfl <;> rw [g₉ _ (by decide), u₇.other _ (by decide), g₆]
+    rcases hr with rfl | rfl | rfl <;> rw [g₉ _ (by decide), cg _ (by decide), u₇.other _ (by decide), g₆]
   refine ⟨fun k hk => ?_, ?_, ?_, ?_, fun r hr hp => ?_, ?_, ?_, ?_⟩
   · have e := d₉ k hk
     have z : ∀ x : BitVec 8, (0 : BitVec 8) ^^^ x = x := fun x => by ext i; simp
@@ -488,11 +503,15 @@ theorem kernel_ok (sve : Bool) {R a : Nat} {W : Addr} {s : State}
     exact acc₅.h
   · rw [e21 .x23 (by simp)]; exact acc₅.h2
   · simp only [List.mem_cons, List.not_mem_nil, or_false, not_or] at hr
-    obtain ⟨h1, h4⟩ := hr
-    rw [g₉ _ h4, u₇.other _ h1, g₆, g₅ _ h4 hp, k₃.gpr' (r := r) hp, l₂.gpr _ h4]
-  · rw [k₉.rd, l₈.rd, u₇.rd, rd₆, rd₅]
-  · rw [k₉.wr, l₈.wr, u₇.wr, wr₆, wr₅]
-  · rw [k₉.sp, l₈.sp, show s₇.sp = s₆.sp from rfl, sp₆, sp₅]
+    obtain ⟨h1, h4, h16, h17⟩ := hr
+    have hl : r ∉ linkRegs := by
+      intro hm
+      simp only [linkRegs, List.mem_cons, List.not_mem_nil, or_false] at hm
+      rcases hm with rfl | rfl | rfl <;> first | exact h16 rfl | exact h17 rfl | exact hp (by decide)
+    rw [g₉ _ h4, cg _ hl, u₇.other _ h1, g₆, g₅ _ h4 hp, k₃.gpr' (r := r) hp, l₂.gpr _ h4]
+  · rw [k₉.rd, l₈.rd, rc, u₇.rd, rd₆, rd₅]
+  · rw [k₉.wr, l₈.wr, wc, u₇.wr, wr₆, wr₅]
+  · rw [k₉.sp, l₈.sp, spc, show s₇.sp = s₆.sp from rfl, sp₆, sp₅]
 
 end VG.Proof.ChaCha20Poly1305.AArch64.Tail
 
@@ -753,10 +772,10 @@ theorem rest_ok (sve : Bool) {s₀ s w₀ u : State} (hp : APre true s₀) {key 
   obtain x20₂' : s₂.gpr .x20 = W := by rw [x20₂, hc.x22, pre_eq]
   refine WP.seq ((kernel_ok sve x20₂' hin hw hst hrd a₂).mono
     fun s₃ ⟨ks₃, f₃, hv₃, h2₃, g₃, rd₃, wr₃, sp₃⟩ => ?_)
-  have g₃' (r : Reg) (h : r ≠ .x1 ∧ r ≠ .x4 ∧ r ∉ Poly.regs) :
+  have g₃' (r : Reg) (h : r ≠ .x1 ∧ r ≠ .x4 ∧ r ≠ .x16 ∧ r ≠ .x17 ∧ r ∉ Poly.regs) :
       s₃.gpr r = s₂.gpr r :=
-    have ⟨h1, h4, hp'⟩ := h
-    g₃ r (by simp only [List.mem_cons, List.not_mem_nil, or_false, not_or]; exact ⟨h1, h4⟩) hp'
+    have ⟨h1, h4, h16, h17, hp'⟩ := h
+    g₃ r (by simp only [List.mem_cons, List.not_mem_nil, or_false, not_or]; exact ⟨h1, h4, h16, h17⟩) hp'
   obtain x0₃ : s₃.gpr .x0 = off (cx s₀) 64 := by rw [g₃' _ (by decide), x0₂]
   rw [x3₂] at ks₃ f₃
   -- The accumulator stored.
