@@ -11,7 +11,7 @@
 #[unsafe(naked)]
 pub(crate) unsafe extern "C" fn vg_inv256_mod_n() {
     core::arch::naked_asm!(
-        r#".base64 "i0dgiYfgBQAAi0dkiYfkBQAAi0doiYfoBQAAi0dsiYfsBQAAi0dwiYfwBQAAi0d0iYf0BQAAi0d4iYf4BQAAi0d8iYf8BQAAi4fgBAAAiYcABgAAi4fkBAAAiYcEBgAAi4foBAAAiYcIBgAAi4fsBAAAiYcMBgAAi4fwBAAAiYcQBgAAi4f0BAAAiYcUBgAAi4f4BAAAiYcYBgAAi4f8BAAAiYccBgAA"
+        r#".base64 "i0dgiUcQi0dkiUcUi0doiUcYi0dsiUcci0dwiUcgi0d0iUcki0d4iUcoi0d8iUcsi4fgBAAAiYfgBQAAi4fkBAAAiYfkBQAAi4foBAAAiYfoBQAAi4fsBAAAiYfsBQAAi4fwBAAAiYfwBQAAi4f0BAAAiYf0BQAAi4f4BAAAiYf4BQAAi4f8BAAAiYf8BQAA"
 call {vg_inv256}
 .base64 "ww=="
 .p2align 6"#,

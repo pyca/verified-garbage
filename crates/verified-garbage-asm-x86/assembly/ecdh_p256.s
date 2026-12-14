@@ -4220,42 +4220,42 @@ vg_ecdh_p256:
 	pop eax
 	pop eax
 	mov eax, 1
-	mov DWORD PTR [edi+1888], eax
+	mov DWORD PTR [edi+1856], eax
 	mov eax, 6144
-	mov DWORD PTR [edi+1892], eax
+	mov DWORD PTR [edi+1860], eax
 	mov eax, 2560
-	mov DWORD PTR [edi+1896], eax
+	mov DWORD PTR [edi+1864], eax
 	mov eax, -768
-	mov DWORD PTR [edi+1900], eax
+	mov DWORD PTR [edi+1868], eax
 	mov eax, -8193
-	mov DWORD PTR [edi+1904], eax
+	mov DWORD PTR [edi+1872], eax
 	mov eax, -4609
-	mov DWORD PTR [edi+1908], eax
+	mov DWORD PTR [edi+1876], eax
 	mov eax, -769
-	mov DWORD PTR [edi+1912], eax
+	mov DWORD PTR [edi+1880], eax
 	mov eax, -4609
-	mov DWORD PTR [edi+1916], eax
+	mov DWORD PTR [edi+1884], eax
 	mov eax, 6399
-	mov DWORD PTR [edi+1920], eax
+	mov DWORD PTR [edi+1888], eax
 	mov eax, -6145
-	mov DWORD PTR [edi+1924], eax
+	mov DWORD PTR [edi+1892], eax
 	mov eax, -2561
-	mov DWORD PTR [edi+1928], eax
+	mov DWORD PTR [edi+1896], eax
 	mov eax, 767
-	mov DWORD PTR [edi+1932], eax
+	mov DWORD PTR [edi+1900], eax
 	mov eax, 8193
-	mov DWORD PTR [edi+1936], eax
+	mov DWORD PTR [edi+1904], eax
 	mov eax, 4608
-	mov DWORD PTR [edi+1940], eax
+	mov DWORD PTR [edi+1908], eax
 	mov eax, 768
-	mov DWORD PTR [edi+1944], eax
+	mov DWORD PTR [edi+1912], eax
 	mov eax, 4609
-	mov DWORD PTR [edi+1948], eax
+	mov DWORD PTR [edi+1916], eax
 	mov eax, -6401
-	mov DWORD PTR [edi+1952], eax
+	mov DWORD PTR [edi+1920], eax
 	call {vg_inv256_mod_p}
-	mov eax, 1704
-	mov ecx, 1640
+	mov eax, 1672
+	mov ecx, 1608
 	mov edx, 992
 	push eax
 	push ecx
