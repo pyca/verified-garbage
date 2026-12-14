@@ -4556,174 +4556,31 @@ bx lr
 /// * `rnd` must be fresh random bytes (FIPS 204 §3.6.1), or 32 zero bytes for deterministic signing.
 /// * `scratch` is working space: on return it holds intermediate values, which the caller must destroy (FIPS 204 §3.6.3).
 /// * `sig` and `scratch` must not overlap each other, `sk`, `msg`, `ctx`, `rnd` or the arguments on the stack (distinct Rust objects never do).
-/// * None of `sk`, `msg`, `ctx`, `rnd`, `sig` and `scratch` may overlap the 56 bytes of stack below the stack pointer, or wrap around the end of the address space (no Rust object does).
+/// * None of `sk`, `msg`, `ctx`, `rnd`, `sig` and `scratch` may overlap the 88 bytes of stack below the stack pointer, or wrap around the end of the address space (no Rust object does).
 #[unsafe(naked)]
 pub(crate) unsafe extern "C" fn vg_mldsa87_sign_message(sk: *const [u8; 4896], msg: *const u8, msg_len: usize, ctx: *const u8, ctx_len: usize, rnd: *const [u8; 32], sig: *mut [u8; 4627], scratch: *mut [u64; 18176]) -> u32 {
     core::arch::naked_asm!(
-        r"ldr r12, [sp, #0]
-lsr r12, r12, #8
-cmp r12, #0
-bne 20f
-ldr r12, [sp, #12]
-str r7, [r12, #0]
-movw r7, #13312
-movt r7, #2
-add r7, r12, r7
-ldr r12, [r12, #0]
-str r12, [r7, #904]
-str lr, [r7, #908]
-str r0, [r7, #912]
-str r1, [r7, #916]
-str r2, [r7, #920]
-str r3, [r7, #924]
-ldr r0, [sp, #0]
-ldr r1, [sp, #4]
-ldr r2, [sp, #8]
-ldr r3, [sp, #12]
-str r0, [r7, #928]
-str r1, [r7, #932]
-str r2, [r7, #936]
-str r3, [r7, #940]
-mov r12, #0
-strb r12, [r7, #944]
-strb r0, [r7, #945]
-mov r12, #0
-str r12, [r7, #0]
-str r12, [r7, #4]
-str r12, [r7, #8]
-str r12, [r7, #12]
-str r12, [r7, #16]
-str r12, [r7, #20]
-str r12, [r7, #24]
-str r12, [r7, #28]
-str r12, [r7, #32]
-str r12, [r7, #36]
-str r12, [r7, #40]
-str r12, [r7, #44]
-str r12, [r7, #48]
-str r12, [r7, #52]
-str r12, [r7, #56]
-str r12, [r7, #60]
-str r12, [r7, #64]
-str r12, [r7, #68]
-str r12, [r7, #72]
-str r12, [r7, #76]
-str r12, [r7, #80]
-str r12, [r7, #84]
-str r12, [r7, #88]
-str r12, [r7, #92]
-str r12, [r7, #96]
-str r12, [r7, #100]
-str r12, [r7, #104]
-str r12, [r7, #108]
-str r12, [r7, #112]
-str r12, [r7, #116]
-str r12, [r7, #120]
-str r12, [r7, #124]
-str r12, [r7, #128]
-str r12, [r7, #132]
-str r12, [r7, #136]
-str r12, [r7, #140]
-str r12, [r7, #144]
-str r12, [r7, #148]
-str r12, [r7, #152]
-str r12, [r7, #156]
-str r12, [r7, #160]
-str r12, [r7, #164]
-str r12, [r7, #168]
-str r12, [r7, #172]
-str r12, [r7, #176]
-str r12, [r7, #180]
-str r12, [r7, #184]
-str r12, [r7, #188]
-str r12, [r7, #192]
-str r12, [r7, #196]
-movw r2, #0
-movw r0, #0
-add r0, r7, r0
-movw r1, #136
-ldr r3, [r7, #912]
-add r3, r3, #64
-movw r12, #64
-movw lr, #200
-add lr, r7, lr
-push {{r12, lr}}
-bl {vg_keccak_absorb_scratch}
-ldr r12, [sp], #8
-movw r2, #64
-movw r0, #0
-add r0, r7, r0
-movw r1, #136
-movw r3, #944
-add r3, r7, r3
-movw r12, #2
-movw lr, #200
-add lr, r7, lr
-push {{r12, lr}}
-bl {vg_keccak_absorb_scratch}
-ldr r12, [sp], #8
-movw r2, #66
-movw r0, #0
-add r0, r7, r0
-movw r1, #136
-ldr r3, [r7, #924]
-ldr r12, [r7, #928]
-movw lr, #200
-add lr, r7, lr
-push {{r12, lr}}
-bl {vg_keccak_absorb_scratch}
-ldr r12, [sp], #8
-mov r2, r0
-movw r0, #0
-add r0, r7, r0
-movw r1, #136
-ldr r3, [r7, #916]
-ldr r12, [r7, #920]
-movw lr, #200
-add lr, r7, lr
-push {{r12, lr}}
-bl {vg_keccak_absorb_scratch}
-ldr r12, [sp], #8
-mov r2, r0
-movw r0, #0
-add r0, r7, r0
-movw r1, #136
-movw r3, #31
-movw lr, #200
-add lr, r7, lr
-push {{lr}}
-bl {vg_keccak_pad_scratch}
-ldr r12, [sp], #4
-movw r0, #0
-add r0, r7, r0
-movw r1, #136
-movw r2, #0
-movw r3, #840
-add r3, r7, r3
-movw r12, #64
-movw lr, #200
-add lr, r7, lr
-push {{r12, lr}}
-bl {vg_keccak_squeeze_scratch}
-ldr r12, [sp], #8
-ldr r0, [r7, #912]
-movw r1, #840
-add r1, r7, r1
-ldr r2, [r7, #932]
-ldr r3, [r7, #936]
-ldr r12, [r7, #940]
-push {{r12, lr}}
-bl {vg_mldsa87_sign_entry}
-ldr r12, [sp], #8
-ldr lr, [r7, #908]
-ldr r7, [r7, #904]
-b 21f
-20:
-mov r0, #2
-21:
-sub sp, sp, #56
+        r"push {{r4, r5, r6, lr}}
+sub sp, sp, #16
+add r12, sp, #0
+ldr lr, [sp, #32]
+str lr, [r12, #0]
+ldr lr, [sp, #36]
+str lr, [r12, #4]
+ldr lr, [sp, #40]
+str lr, [r12, #8]
+ldr lr, [sp, #44]
+str lr, [r12, #12]
+ldr r4, [sp, #0]
+bl {vg_mldsa87_sign_message_core}
+add sp, sp, #16
+ldr lr, [sp, #12]
+ldr r4, [sp], #16
+sub sp, sp, #88
 add r12, sp, #0
 mov r2, #0
+mov r3, #2
+20:
 str r2, [r12, #0]
 str r2, [r12, #4]
 str r2, [r12, #8]
@@ -4732,13 +4589,16 @@ str r2, [r12, #16]
 str r2, [r12, #20]
 str r2, [r12, #24]
 str r2, [r12, #28]
-str r2, [r12, #32]
-str r2, [r12, #36]
-str r2, [r12, #40]
-str r2, [r12, #44]
-str r2, [r12, #48]
-str r2, [r12, #52]
-add sp, sp, #56
+add r12, r12, #32
+subs r3, r3, #1
+bne 20b
+str r2, [r12, #0]
+str r2, [r12, #4]
+str r2, [r12, #8]
+str r2, [r12, #12]
+str r2, [r12, #16]
+str r2, [r12, #20]
+add sp, sp, #88
 mov r1, #0
 mov r2, #0
 mov r3, #0
@@ -4746,10 +4606,7 @@ mov r12, #0
 cmp r2, r2
 bx lr
 .p2align 6",
-        vg_keccak_absorb_scratch = sym super::ed448::vg_keccak_absorb_scratch::vg_keccak_absorb_scratch,
-        vg_keccak_pad_scratch = sym super::ed448::vg_keccak_pad_scratch::vg_keccak_pad_scratch,
-        vg_keccak_squeeze_scratch = sym super::ed448::vg_keccak_squeeze_scratch::vg_keccak_squeeze_scratch,
-        vg_mldsa87_sign_entry = sym super::mldsa87::vg_mldsa87_sign_entry::vg_mldsa87_sign_entry,
+        vg_mldsa87_sign_message_core = sym super::mldsa87::vg_mldsa87_sign_message_core::vg_mldsa87_sign_message_core,
     )
 }
 
@@ -4772,174 +4629,31 @@ bx lr
 /// * `rnd` must be fresh random bytes (FIPS 204 §3.6.1), or 32 zero bytes for deterministic signing.
 /// * `scratch` is working space: on return it holds intermediate values, which the caller must destroy (FIPS 204 §3.6.3).
 /// * `sig` and `scratch` must not overlap each other, `sk`, `msg`, `ctx`, `rnd` or the arguments on the stack (distinct Rust objects never do).
-/// * None of `sk`, `msg`, `ctx`, `rnd`, `sig` and `scratch` may overlap the 56 bytes of stack below the stack pointer, or wrap around the end of the address space (no Rust object does).
+/// * None of `sk`, `msg`, `ctx`, `rnd`, `sig` and `scratch` may overlap the 88 bytes of stack below the stack pointer, or wrap around the end of the address space (no Rust object does).
 #[unsafe(naked)]
 pub(crate) unsafe extern "C" fn vg_mldsa87_sign_message_prepared(sk: *const [u8; 28448], msg: *const u8, msg_len: usize, ctx: *const u8, ctx_len: usize, rnd: *const [u8; 32], sig: *mut [u8; 4627], scratch: *mut [u64; 18176]) -> u32 {
     core::arch::naked_asm!(
-        r"ldr r12, [sp, #0]
-lsr r12, r12, #8
-cmp r12, #0
-bne 20f
-ldr r12, [sp, #12]
-str r7, [r12, #0]
-movw r7, #13312
-movt r7, #2
-add r7, r12, r7
-ldr r12, [r12, #0]
-str r12, [r7, #904]
-str lr, [r7, #908]
-str r0, [r7, #912]
-str r1, [r7, #916]
-str r2, [r7, #920]
-str r3, [r7, #924]
-ldr r0, [sp, #0]
-ldr r1, [sp, #4]
-ldr r2, [sp, #8]
-ldr r3, [sp, #12]
-str r0, [r7, #928]
-str r1, [r7, #932]
-str r2, [r7, #936]
-str r3, [r7, #940]
-mov r12, #0
-strb r12, [r7, #944]
-strb r0, [r7, #945]
-mov r12, #0
-str r12, [r7, #0]
-str r12, [r7, #4]
-str r12, [r7, #8]
-str r12, [r7, #12]
-str r12, [r7, #16]
-str r12, [r7, #20]
-str r12, [r7, #24]
-str r12, [r7, #28]
-str r12, [r7, #32]
-str r12, [r7, #36]
-str r12, [r7, #40]
-str r12, [r7, #44]
-str r12, [r7, #48]
-str r12, [r7, #52]
-str r12, [r7, #56]
-str r12, [r7, #60]
-str r12, [r7, #64]
-str r12, [r7, #68]
-str r12, [r7, #72]
-str r12, [r7, #76]
-str r12, [r7, #80]
-str r12, [r7, #84]
-str r12, [r7, #88]
-str r12, [r7, #92]
-str r12, [r7, #96]
-str r12, [r7, #100]
-str r12, [r7, #104]
-str r12, [r7, #108]
-str r12, [r7, #112]
-str r12, [r7, #116]
-str r12, [r7, #120]
-str r12, [r7, #124]
-str r12, [r7, #128]
-str r12, [r7, #132]
-str r12, [r7, #136]
-str r12, [r7, #140]
-str r12, [r7, #144]
-str r12, [r7, #148]
-str r12, [r7, #152]
-str r12, [r7, #156]
-str r12, [r7, #160]
-str r12, [r7, #164]
-str r12, [r7, #168]
-str r12, [r7, #172]
-str r12, [r7, #176]
-str r12, [r7, #180]
-str r12, [r7, #184]
-str r12, [r7, #188]
-str r12, [r7, #192]
-str r12, [r7, #196]
-movw r2, #0
-movw r0, #0
-add r0, r7, r0
-movw r1, #136
-ldr r3, [r7, #912]
-add r3, r3, #64
-movw r12, #64
-movw lr, #200
-add lr, r7, lr
-push {{r12, lr}}
-bl {vg_keccak_absorb_scratch}
-ldr r12, [sp], #8
-movw r2, #64
-movw r0, #0
-add r0, r7, r0
-movw r1, #136
-movw r3, #944
-add r3, r7, r3
-movw r12, #2
-movw lr, #200
-add lr, r7, lr
-push {{r12, lr}}
-bl {vg_keccak_absorb_scratch}
-ldr r12, [sp], #8
-movw r2, #66
-movw r0, #0
-add r0, r7, r0
-movw r1, #136
-ldr r3, [r7, #924]
-ldr r12, [r7, #928]
-movw lr, #200
-add lr, r7, lr
-push {{r12, lr}}
-bl {vg_keccak_absorb_scratch}
-ldr r12, [sp], #8
-mov r2, r0
-movw r0, #0
-add r0, r7, r0
-movw r1, #136
-ldr r3, [r7, #916]
-ldr r12, [r7, #920]
-movw lr, #200
-add lr, r7, lr
-push {{r12, lr}}
-bl {vg_keccak_absorb_scratch}
-ldr r12, [sp], #8
-mov r2, r0
-movw r0, #0
-add r0, r7, r0
-movw r1, #136
-movw r3, #31
-movw lr, #200
-add lr, r7, lr
-push {{lr}}
-bl {vg_keccak_pad_scratch}
-ldr r12, [sp], #4
-movw r0, #0
-add r0, r7, r0
-movw r1, #136
-movw r2, #0
-movw r3, #840
-add r3, r7, r3
-movw r12, #64
-movw lr, #200
-add lr, r7, lr
-push {{r12, lr}}
-bl {vg_keccak_squeeze_scratch}
-ldr r12, [sp], #8
-ldr r0, [r7, #912]
-movw r1, #840
-add r1, r7, r1
-ldr r2, [r7, #932]
-ldr r3, [r7, #936]
-ldr r12, [r7, #940]
-push {{r12, lr}}
-bl {vg_mldsa87_sign_prepared_entry}
-ldr r12, [sp], #8
-ldr lr, [r7, #908]
-ldr r7, [r7, #904]
-b 21f
-20:
-mov r0, #2
-21:
-sub sp, sp, #56
+        r"push {{r4, r5, r6, lr}}
+sub sp, sp, #16
+add r12, sp, #0
+ldr lr, [sp, #32]
+str lr, [r12, #0]
+ldr lr, [sp, #36]
+str lr, [r12, #4]
+ldr lr, [sp, #40]
+str lr, [r12, #8]
+ldr lr, [sp, #44]
+str lr, [r12, #12]
+ldr r4, [sp, #0]
+bl {vg_mldsa87_sign_message_prepared_core}
+add sp, sp, #16
+ldr lr, [sp, #12]
+ldr r4, [sp], #16
+sub sp, sp, #88
 add r12, sp, #0
 mov r2, #0
+mov r3, #2
+20:
 str r2, [r12, #0]
 str r2, [r12, #4]
 str r2, [r12, #8]
@@ -4948,13 +4662,16 @@ str r2, [r12, #16]
 str r2, [r12, #20]
 str r2, [r12, #24]
 str r2, [r12, #28]
-str r2, [r12, #32]
-str r2, [r12, #36]
-str r2, [r12, #40]
-str r2, [r12, #44]
-str r2, [r12, #48]
-str r2, [r12, #52]
-add sp, sp, #56
+add r12, r12, #32
+subs r3, r3, #1
+bne 20b
+str r2, [r12, #0]
+str r2, [r12, #4]
+str r2, [r12, #8]
+str r2, [r12, #12]
+str r2, [r12, #16]
+str r2, [r12, #20]
+add sp, sp, #88
 mov r1, #0
 mov r2, #0
 mov r3, #0
@@ -4962,10 +4679,7 @@ mov r12, #0
 cmp r2, r2
 bx lr
 .p2align 6",
-        vg_keccak_absorb_scratch = sym super::ed448::vg_keccak_absorb_scratch::vg_keccak_absorb_scratch,
-        vg_keccak_pad_scratch = sym super::ed448::vg_keccak_pad_scratch::vg_keccak_pad_scratch,
-        vg_keccak_squeeze_scratch = sym super::ed448::vg_keccak_squeeze_scratch::vg_keccak_squeeze_scratch,
-        vg_mldsa87_sign_prepared_entry = sym super::mldsa87::vg_mldsa87_sign_prepared_entry::vg_mldsa87_sign_prepared_entry,
+        vg_mldsa87_sign_message_prepared_core = sym super::mldsa87::vg_mldsa87_sign_message_prepared_core::vg_mldsa87_sign_message_prepared_core,
     )
 }
 
@@ -4985,198 +4699,34 @@ bx lr
 /// * `sk` must have been written by `vg_mldsa87_keygen`.
 /// * `scratch` is working space: on return it holds intermediate values, which the caller must destroy (FIPS 204 §3.6.3).
 /// * `sig` and `scratch` must not overlap each other, `sk`, `msg`, `ctx` or the arguments on the stack (distinct Rust objects never do).
-/// * None of `sk`, `msg`, `ctx`, `sig` and `scratch` may overlap the 112 bytes of stack below the stack pointer, or wrap around the end of the address space (no Rust object does).
+/// * None of `sk`, `msg`, `ctx`, `sig` and `scratch` may overlap the 88 bytes of stack below the stack pointer, or wrap around the end of the address space (no Rust object does).
 #[unsafe(naked)]
 pub(crate) unsafe extern "C" fn vg_mldsa87_sign_message_deterministic(sk: *const [u8; 4896], msg: *const u8, msg_len: usize, ctx: *const u8, ctx_len: usize, sig: *mut [u8; 4627], scratch: *mut [u64; 18176]) -> u32 {
     core::arch::naked_asm!(
-        r"sub sp, sp, #56
+        r"push {{r4, r5, r6, lr}}
+sub sp, sp, #16
 add r12, sp, #0
-str lr, [r12, #48]
-ldr lr, [sp, #56]
+ldr lr, [sp, #32]
 str lr, [r12, #0]
-ldr lr, [sp, #60]
-str lr, [r12, #8]
-ldr lr, [sp, #64]
-str lr, [r12, #12]
-add lr, sp, #16
+movw lr, #:lower16:({VG_MLDSA_ZERO_RND} - (2f + 2 * (3f - 2f)))
+movt lr, #:upper16:({VG_MLDSA_ZERO_RND} - (2f + 2 * (3f - 2f)))
+2:
+add lr, pc
+3:
 str lr, [r12, #4]
-mov lr, #0
-str lr, [r12, #16]
-str lr, [r12, #20]
-str lr, [r12, #24]
-str lr, [r12, #28]
-str lr, [r12, #32]
-str lr, [r12, #36]
-str lr, [r12, #40]
-str lr, [r12, #44]
-ldr lr, [r12, #48]
-ldr r12, [sp, #0]
-lsr r12, r12, #8
-cmp r12, #0
-bne 20f
-ldr r12, [sp, #12]
-str r7, [r12, #0]
-movw r7, #13312
-movt r7, #2
-add r7, r12, r7
-ldr r12, [r12, #0]
-str r12, [r7, #904]
-str lr, [r7, #908]
-str r0, [r7, #912]
-str r1, [r7, #916]
-str r2, [r7, #920]
-str r3, [r7, #924]
-ldr r0, [sp, #0]
-ldr r1, [sp, #4]
-ldr r2, [sp, #8]
-ldr r3, [sp, #12]
-str r0, [r7, #928]
-str r1, [r7, #932]
-str r2, [r7, #936]
-str r3, [r7, #940]
-mov r12, #0
-strb r12, [r7, #944]
-strb r0, [r7, #945]
-mov r12, #0
-str r12, [r7, #0]
-str r12, [r7, #4]
-str r12, [r7, #8]
-str r12, [r7, #12]
-str r12, [r7, #16]
-str r12, [r7, #20]
-str r12, [r7, #24]
-str r12, [r7, #28]
-str r12, [r7, #32]
-str r12, [r7, #36]
-str r12, [r7, #40]
-str r12, [r7, #44]
-str r12, [r7, #48]
-str r12, [r7, #52]
-str r12, [r7, #56]
-str r12, [r7, #60]
-str r12, [r7, #64]
-str r12, [r7, #68]
-str r12, [r7, #72]
-str r12, [r7, #76]
-str r12, [r7, #80]
-str r12, [r7, #84]
-str r12, [r7, #88]
-str r12, [r7, #92]
-str r12, [r7, #96]
-str r12, [r7, #100]
-str r12, [r7, #104]
-str r12, [r7, #108]
-str r12, [r7, #112]
-str r12, [r7, #116]
-str r12, [r7, #120]
-str r12, [r7, #124]
-str r12, [r7, #128]
-str r12, [r7, #132]
-str r12, [r7, #136]
-str r12, [r7, #140]
-str r12, [r7, #144]
-str r12, [r7, #148]
-str r12, [r7, #152]
-str r12, [r7, #156]
-str r12, [r7, #160]
-str r12, [r7, #164]
-str r12, [r7, #168]
-str r12, [r7, #172]
-str r12, [r7, #176]
-str r12, [r7, #180]
-str r12, [r7, #184]
-str r12, [r7, #188]
-str r12, [r7, #192]
-str r12, [r7, #196]
-movw r2, #0
-movw r0, #0
-add r0, r7, r0
-movw r1, #136
-ldr r3, [r7, #912]
-add r3, r3, #64
-movw r12, #64
-movw lr, #200
-add lr, r7, lr
-push {{r12, lr}}
-bl {vg_keccak_absorb_scratch}
-ldr r12, [sp], #8
-movw r2, #64
-movw r0, #0
-add r0, r7, r0
-movw r1, #136
-movw r3, #944
-add r3, r7, r3
-movw r12, #2
-movw lr, #200
-add lr, r7, lr
-push {{r12, lr}}
-bl {vg_keccak_absorb_scratch}
-ldr r12, [sp], #8
-movw r2, #66
-movw r0, #0
-add r0, r7, r0
-movw r1, #136
-ldr r3, [r7, #924]
-ldr r12, [r7, #928]
-movw lr, #200
-add lr, r7, lr
-push {{r12, lr}}
-bl {vg_keccak_absorb_scratch}
-ldr r12, [sp], #8
-mov r2, r0
-movw r0, #0
-add r0, r7, r0
-movw r1, #136
-ldr r3, [r7, #916]
-ldr r12, [r7, #920]
-movw lr, #200
-add lr, r7, lr
-push {{r12, lr}}
-bl {vg_keccak_absorb_scratch}
-ldr r12, [sp], #8
-mov r2, r0
-movw r0, #0
-add r0, r7, r0
-movw r1, #136
-movw r3, #31
-movw lr, #200
-add lr, r7, lr
-push {{lr}}
-bl {vg_keccak_pad_scratch}
-ldr r12, [sp], #4
-movw r0, #0
-add r0, r7, r0
-movw r1, #136
-movw r2, #0
-movw r3, #840
-add r3, r7, r3
-movw r12, #64
-movw lr, #200
-add lr, r7, lr
-push {{r12, lr}}
-bl {vg_keccak_squeeze_scratch}
-ldr r12, [sp], #8
-ldr r0, [r7, #912]
-movw r1, #840
-add r1, r7, r1
-ldr r2, [r7, #932]
-ldr r3, [r7, #936]
-ldr r12, [r7, #940]
-push {{r12, lr}}
-bl {vg_mldsa87_sign_entry}
-ldr r12, [sp], #8
-ldr lr, [r7, #908]
-ldr r7, [r7, #904]
-b 21f
-20:
-mov r0, #2
-21:
-add sp, sp, #56
-sub sp, sp, #112
+ldr lr, [sp, #36]
+str lr, [r12, #8]
+ldr lr, [sp, #40]
+str lr, [r12, #12]
+bl {vg_mldsa87_sign_message_core}
+add sp, sp, #16
+ldr lr, [sp, #12]
+ldr r4, [sp], #16
+sub sp, sp, #88
 add r12, sp, #0
 mov r2, #0
-mov r3, #3
-22:
+mov r3, #2
+20:
 str r2, [r12, #0]
 str r2, [r12, #4]
 str r2, [r12, #8]
@@ -5187,12 +4737,14 @@ str r2, [r12, #24]
 str r2, [r12, #28]
 add r12, r12, #32
 subs r3, r3, #1
-bne 22b
+bne 20b
 str r2, [r12, #0]
 str r2, [r12, #4]
 str r2, [r12, #8]
 str r2, [r12, #12]
-add sp, sp, #112
+str r2, [r12, #16]
+str r2, [r12, #20]
+add sp, sp, #88
 mov r1, #0
 mov r2, #0
 mov r3, #0
@@ -5200,10 +4752,8 @@ mov r12, #0
 cmp r2, r2
 bx lr
 .p2align 6",
-        vg_keccak_absorb_scratch = sym super::ed448::vg_keccak_absorb_scratch::vg_keccak_absorb_scratch,
-        vg_keccak_pad_scratch = sym super::ed448::vg_keccak_pad_scratch::vg_keccak_pad_scratch,
-        vg_keccak_squeeze_scratch = sym super::ed448::vg_keccak_squeeze_scratch::vg_keccak_squeeze_scratch,
-        vg_mldsa87_sign_entry = sym super::mldsa87::vg_mldsa87_sign_entry::vg_mldsa87_sign_entry,
+        vg_mldsa87_sign_message_core = sym super::mldsa87::vg_mldsa87_sign_message_core::vg_mldsa87_sign_message_core,
+        VG_MLDSA_ZERO_RND = sym super::consts::VG_MLDSA_ZERO_RND,
     )
 }
 
@@ -5224,198 +4774,34 @@ bx lr
 /// * `*sk` holds private key material, which the caller must destroy (FIPS 204 §3.6.3).
 /// * `scratch` is working space: on return it holds intermediate values, which the caller must destroy (FIPS 204 §3.6.3).
 /// * `sig` and `scratch` must not overlap each other, `sk`, `msg`, `ctx` or the arguments on the stack (distinct Rust objects never do).
-/// * None of `sk`, `msg`, `ctx`, `sig` and `scratch` may overlap the 112 bytes of stack below the stack pointer, or wrap around the end of the address space (no Rust object does).
+/// * None of `sk`, `msg`, `ctx`, `sig` and `scratch` may overlap the 88 bytes of stack below the stack pointer, or wrap around the end of the address space (no Rust object does).
 #[unsafe(naked)]
 pub(crate) unsafe extern "C" fn vg_mldsa87_sign_message_prepared_deterministic(sk: *const [u8; 28448], msg: *const u8, msg_len: usize, ctx: *const u8, ctx_len: usize, sig: *mut [u8; 4627], scratch: *mut [u64; 18176]) -> u32 {
     core::arch::naked_asm!(
-        r"sub sp, sp, #56
+        r"push {{r4, r5, r6, lr}}
+sub sp, sp, #16
 add r12, sp, #0
-str lr, [r12, #48]
-ldr lr, [sp, #56]
+ldr lr, [sp, #32]
 str lr, [r12, #0]
-ldr lr, [sp, #60]
-str lr, [r12, #8]
-ldr lr, [sp, #64]
-str lr, [r12, #12]
-add lr, sp, #16
+movw lr, #:lower16:({VG_MLDSA_ZERO_RND} - (2f + 2 * (3f - 2f)))
+movt lr, #:upper16:({VG_MLDSA_ZERO_RND} - (2f + 2 * (3f - 2f)))
+2:
+add lr, pc
+3:
 str lr, [r12, #4]
-mov lr, #0
-str lr, [r12, #16]
-str lr, [r12, #20]
-str lr, [r12, #24]
-str lr, [r12, #28]
-str lr, [r12, #32]
-str lr, [r12, #36]
-str lr, [r12, #40]
-str lr, [r12, #44]
-ldr lr, [r12, #48]
-ldr r12, [sp, #0]
-lsr r12, r12, #8
-cmp r12, #0
-bne 20f
-ldr r12, [sp, #12]
-str r7, [r12, #0]
-movw r7, #13312
-movt r7, #2
-add r7, r12, r7
-ldr r12, [r12, #0]
-str r12, [r7, #904]
-str lr, [r7, #908]
-str r0, [r7, #912]
-str r1, [r7, #916]
-str r2, [r7, #920]
-str r3, [r7, #924]
-ldr r0, [sp, #0]
-ldr r1, [sp, #4]
-ldr r2, [sp, #8]
-ldr r3, [sp, #12]
-str r0, [r7, #928]
-str r1, [r7, #932]
-str r2, [r7, #936]
-str r3, [r7, #940]
-mov r12, #0
-strb r12, [r7, #944]
-strb r0, [r7, #945]
-mov r12, #0
-str r12, [r7, #0]
-str r12, [r7, #4]
-str r12, [r7, #8]
-str r12, [r7, #12]
-str r12, [r7, #16]
-str r12, [r7, #20]
-str r12, [r7, #24]
-str r12, [r7, #28]
-str r12, [r7, #32]
-str r12, [r7, #36]
-str r12, [r7, #40]
-str r12, [r7, #44]
-str r12, [r7, #48]
-str r12, [r7, #52]
-str r12, [r7, #56]
-str r12, [r7, #60]
-str r12, [r7, #64]
-str r12, [r7, #68]
-str r12, [r7, #72]
-str r12, [r7, #76]
-str r12, [r7, #80]
-str r12, [r7, #84]
-str r12, [r7, #88]
-str r12, [r7, #92]
-str r12, [r7, #96]
-str r12, [r7, #100]
-str r12, [r7, #104]
-str r12, [r7, #108]
-str r12, [r7, #112]
-str r12, [r7, #116]
-str r12, [r7, #120]
-str r12, [r7, #124]
-str r12, [r7, #128]
-str r12, [r7, #132]
-str r12, [r7, #136]
-str r12, [r7, #140]
-str r12, [r7, #144]
-str r12, [r7, #148]
-str r12, [r7, #152]
-str r12, [r7, #156]
-str r12, [r7, #160]
-str r12, [r7, #164]
-str r12, [r7, #168]
-str r12, [r7, #172]
-str r12, [r7, #176]
-str r12, [r7, #180]
-str r12, [r7, #184]
-str r12, [r7, #188]
-str r12, [r7, #192]
-str r12, [r7, #196]
-movw r2, #0
-movw r0, #0
-add r0, r7, r0
-movw r1, #136
-ldr r3, [r7, #912]
-add r3, r3, #64
-movw r12, #64
-movw lr, #200
-add lr, r7, lr
-push {{r12, lr}}
-bl {vg_keccak_absorb_scratch}
-ldr r12, [sp], #8
-movw r2, #64
-movw r0, #0
-add r0, r7, r0
-movw r1, #136
-movw r3, #944
-add r3, r7, r3
-movw r12, #2
-movw lr, #200
-add lr, r7, lr
-push {{r12, lr}}
-bl {vg_keccak_absorb_scratch}
-ldr r12, [sp], #8
-movw r2, #66
-movw r0, #0
-add r0, r7, r0
-movw r1, #136
-ldr r3, [r7, #924]
-ldr r12, [r7, #928]
-movw lr, #200
-add lr, r7, lr
-push {{r12, lr}}
-bl {vg_keccak_absorb_scratch}
-ldr r12, [sp], #8
-mov r2, r0
-movw r0, #0
-add r0, r7, r0
-movw r1, #136
-ldr r3, [r7, #916]
-ldr r12, [r7, #920]
-movw lr, #200
-add lr, r7, lr
-push {{r12, lr}}
-bl {vg_keccak_absorb_scratch}
-ldr r12, [sp], #8
-mov r2, r0
-movw r0, #0
-add r0, r7, r0
-movw r1, #136
-movw r3, #31
-movw lr, #200
-add lr, r7, lr
-push {{lr}}
-bl {vg_keccak_pad_scratch}
-ldr r12, [sp], #4
-movw r0, #0
-add r0, r7, r0
-movw r1, #136
-movw r2, #0
-movw r3, #840
-add r3, r7, r3
-movw r12, #64
-movw lr, #200
-add lr, r7, lr
-push {{r12, lr}}
-bl {vg_keccak_squeeze_scratch}
-ldr r12, [sp], #8
-ldr r0, [r7, #912]
-movw r1, #840
-add r1, r7, r1
-ldr r2, [r7, #932]
-ldr r3, [r7, #936]
-ldr r12, [r7, #940]
-push {{r12, lr}}
-bl {vg_mldsa87_sign_prepared_entry}
-ldr r12, [sp], #8
-ldr lr, [r7, #908]
-ldr r7, [r7, #904]
-b 21f
-20:
-mov r0, #2
-21:
-add sp, sp, #56
-sub sp, sp, #112
+ldr lr, [sp, #36]
+str lr, [r12, #8]
+ldr lr, [sp, #40]
+str lr, [r12, #12]
+bl {vg_mldsa87_sign_message_prepared_core}
+add sp, sp, #16
+ldr lr, [sp, #12]
+ldr r4, [sp], #16
+sub sp, sp, #88
 add r12, sp, #0
 mov r2, #0
-mov r3, #3
-22:
+mov r3, #2
+20:
 str r2, [r12, #0]
 str r2, [r12, #4]
 str r2, [r12, #8]
@@ -5426,12 +4812,14 @@ str r2, [r12, #24]
 str r2, [r12, #28]
 add r12, r12, #32
 subs r3, r3, #1
-bne 22b
+bne 20b
 str r2, [r12, #0]
 str r2, [r12, #4]
 str r2, [r12, #8]
 str r2, [r12, #12]
-add sp, sp, #112
+str r2, [r12, #16]
+str r2, [r12, #20]
+add sp, sp, #88
 mov r1, #0
 mov r2, #0
 mov r3, #0
@@ -5439,10 +4827,8 @@ mov r12, #0
 cmp r2, r2
 bx lr
 .p2align 6",
-        vg_keccak_absorb_scratch = sym super::ed448::vg_keccak_absorb_scratch::vg_keccak_absorb_scratch,
-        vg_keccak_pad_scratch = sym super::ed448::vg_keccak_pad_scratch::vg_keccak_pad_scratch,
-        vg_keccak_squeeze_scratch = sym super::ed448::vg_keccak_squeeze_scratch::vg_keccak_squeeze_scratch,
-        vg_mldsa87_sign_prepared_entry = sym super::mldsa87::vg_mldsa87_sign_prepared_entry::vg_mldsa87_sign_prepared_entry,
+        vg_mldsa87_sign_message_prepared_core = sym super::mldsa87::vg_mldsa87_sign_message_prepared_core::vg_mldsa87_sign_message_prepared_core,
+        VG_MLDSA_ZERO_RND = sym super::consts::VG_MLDSA_ZERO_RND,
     )
 }
 
@@ -5984,6 +5370,14 @@ bx lr
 #[rustfmt::skip]
 #[path = "internal/vg_mldsa87_sign_entry.rs"]
 pub(crate) mod vg_mldsa87_sign_entry;
+
+#[rustfmt::skip]
+#[path = "internal/vg_mldsa87_sign_message_core.rs"]
+pub(crate) mod vg_mldsa87_sign_message_core;
+
+#[rustfmt::skip]
+#[path = "internal/vg_mldsa87_sign_message_prepared_core.rs"]
+pub(crate) mod vg_mldsa87_sign_message_prepared_core;
 
 #[rustfmt::skip]
 #[path = "internal/vg_mldsa87_sign_prepared_entry.rs"]
