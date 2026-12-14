@@ -326,6 +326,57 @@ theorem loadRow_trace {P F : State → Prop} (hP : ∀ x, P x → Run Ex base by
   simp only [List.append_assoc]
   exact relCT_seq_block_append (VG.RelCT.seq (idx_trace k) (rowRest_trace hP hc))
 
+/-- `TR` at an equal count, with a weaker `X`. -/
+theorem TR.conv {n n' : Nat} {X X' : State → Prop} {u : State} (h : TR Ex base bytes len args sp P G bits n X u)
+    (hn : n = n') (hX : X u → X' u) : TR Ex base bytes len args sp P G bits n' X' u := by
+  subst hn; obtain ⟨s₀, A, e, S, x⟩ := h; exact ⟨s₀, A, e, S, hX x⟩
+
+/-- `eax := k − c`, `c` the counter, in both runs. -/
+theorem idxSub_trace {P : State → Prop} (hP : ∀ x, P x → Run Ex base bytes len args sp x) {k c : Nat}
+    (hI : ∀ x, P x → w32 x.mem base iOff = c) (hc : c ≤ k) (hk : k < 2 ^ 32) (hT : ACheck (.block (rowSub k))) :
+    RelCT isa (Both P) (.block (rowSub k)) fun x y => ∃ x₀ y₀, P x₀ ∧ P y₀ ∧
+      Upd x₀ x .eax (BitVec.ofNat 32 (k - c)) ∧ Upd y₀ y .eax (BitVec.ofNat 32 (k - c)) := by
+  have nb : numBase = 3336 := rfl
+  obtain W : ∀ x, P x → WP isa (.block (rowSub k)) x fun x' =>
+      ∃ x₀, P x₀ ∧ Upd x₀ x' .eax (BitVec.ofNat 32 (k - c)) := fun x hx => by
+    obtain h := (hP x hx).1
+    simp only [rowSub]
+    refine wp_movS rfl fun x₁ U₁ _ => wp_subZ (readW_ok (h.regs U₁.keeps U₁.mem) (d := iOff) (v := c)
+      (by simp only [iOff]; omega_using [nb]) (by rw [U₁.mem]; exact hI x hx) (by omega_using [hc, hk])) fun x₂ U₂ _ =>
+      WP.block_nil ⟨x, hx, ⟨?_, fun r hr => by rw [U₂.other r hr, U₁.other r hr], by rw [U₂.mem, U₁.mem],
+        by rw [U₂.rd, U₁.rd], by rw [U₂.wr, U₁.wr], by rw [U₂.syms, U₁.syms]⟩⟩
+    rw [U₂.gpr, U₁.gpr]
+    apply BitVec.eq_of_toNat_eq
+    rw [BitVec.toNat_sub, BitVec.toNat_ofNat, BitVec.toNat_ofNat, BitVec.toNat_ofNat,
+      Nat.mod_eq_of_lt (show c < 2 ^ 32 by omega_using [hc, hk]), Nat.mod_eq_of_lt hk,
+      Nat.mod_eq_of_lt (show k - c < 2 ^ 32 by omega_using [hk])]
+    omega_using [hc, hk]
+  exact ((RelCT.taint (A := taint) τA (fun x y h => (hP _ h.1).agree (hP _ h.2)) hT).wp (F₁ := fun x => ∃ x₀, P x₀ ∧ Upd x₀ x .eax (BitVec.ofNat 32 (k - c)))
+      (F₂ := fun x => ∃ x₀, P x₀ ∧ Upd x₀ x .eax (BitVec.ofNat 32 (k - c))) fun x y h => ⟨W x h.1, W y h.2⟩).mono
+    (fun _ _ h => h) fun _ _ ⟨_, ⟨x₀, P₁, U₁⟩, ⟨y₀, P₂, U₂⟩⟩ => ⟨x₀, y₀, P₁, P₂, U₁, U₂⟩
+
+/-- A slot to the row `k − c`, `c` the counter. -/
+theorem storeRowSub_trace {P F : State → Prop} (hP : ∀ x, P x → Run Ex base bytes len args sp x) {k c : Nat}
+    (hI : ∀ x, P x → w32 x.mem base iOff = c) (hc : c ≤ k) (hk : k < 2 ^ 32) (a : Nat) (hT : ACheck (.block (rowSub k)))
+    (hcheck : XACheck (.seq (.block (rowAt .ebx ++ (([.mov .ecx (.imm (BitVec.allOnes 32))] : List Instr) ++
+      (ptrTo (.slot .wide a) .ebp .edx ++ cntTo (one .wide) .edi)))) (.seq selectLoop (.block restoreEdi))))
+    (hw : ∀ x, P x → WP isa (storeRow (rowSub k) a) x F) : RelCT isa (Both P) (storeRow (rowSub k) a) (Both F) := by
+  refine relCT_both ?_ hw
+  unfold storeRow
+  simp only [List.append_assoc]
+  exact relCT_seq_block_append (VG.RelCT.seq (idxSub_trace hP hI hc hk hT) (rowRest_trace hP hcheck))
+
+/-- The row `k − c`, `c` the counter, to a slot. -/
+theorem loadRowSub_trace {P F : State → Prop} (hP : ∀ x, P x → Run Ex base bytes len args sp x) {k c : Nat}
+    (hI : ∀ x, P x → w32 x.mem base iOff = c) (hc : c ≤ k) (hk : k < 2 ^ 32) (a : Nat) (hT : ACheck (.block (rowSub k)))
+    (hcheck : XACheck (.seq (.block (rowAt .ebp ++ (([.mov .ecx (.imm (BitVec.allOnes 32))] : List Instr) ++
+      (ptrTo (.slot .wide a) .ebx .edx ++ cntTo (one .wide) .edi)))) (.seq selectLoop (.block restoreEdi))))
+    (hw : ∀ x, P x → WP isa (loadRow (rowSub k) a) x F) : RelCT isa (Both P) (loadRow (rowSub k) a) (Both F) := by
+  refine relCT_both ?_ hw
+  unfold loadRow
+  simp only [List.append_assoc]
+  exact relCT_seq_block_append (VG.RelCT.seq (idxSub_trace hP hI hc hk hT) (rowRest_trace hP hcheck))
+
 theorem store9_check : XACheck (.seq (.block (rowAt .ebx ++ (([.mov .ecx (.imm (BitVec.allOnes 32))] : List Instr) ++
     (ptrTo (.slot .wide 9) .ebp .edx ++ cntTo (one .wide) .edi)))) (.seq selectLoop (.block restoreEdi))) := by
   dsimp only [XACheck]; taint_decide
@@ -355,6 +406,14 @@ theorem m777_check : MulCheck .wide 7 7 7 := by dsimp only [MulCheck]; taint_dec
 theorem m857_check : MulCheck .wide 8 5 7 := by dsimp only [MulCheck]; taint_decide
 theorem copy105_check : ACheck (copy (.slot .wide 10) (.slot .wide 5) (one .wide)) := by
   dsimp only [ACheck]; taint_decide
+theorem cntHead_check {k : Nat} (hk : k < 4) :
+    ACheck (.block [.mov .eax (.imm (BitVec.ofNat 32 (2 ^ (k + 1) - 1))), .store (sc iOff) .eax]) := by
+  obtain rfl | rfl | rfl | rfl : k = 0 ∨ k = 1 ∨ k = 2 ∨ k = 3 := by omega
+  all_goals dsimp only [ACheck]; taint_decide
+theorem rowSub_check {k : Nat} (hk : k < 4) :
+    ACheck (.block (rowSub (2 ^ (k + 1) + 2))) ∧ ACheck (.block (rowSub (2 * 2 ^ (k + 1) + 2))) := by
+  obtain rfl | rfl | rfl | rfl : k = 0 ∨ k = 1 ∨ k = 2 ∨ k = 3 := by omega
+  all_goals exact ⟨by dsimp only [ACheck]; taint_decide, by dsimp only [ACheck]; taint_decide⟩
 theorem sqHead_check : ACheck (.block [.mov .eax (.mem (sc rowsOff)), .store (sc iOff) .eax]) := by
   dsimp only [ACheck]; taint_decide
 
@@ -464,40 +523,66 @@ theorem squares_trace {n E : Nat} (hR : 0 < Spec.Rsa.FixedBaseComb.rows bits)
   · rw [W₂]; omega_using []
   · rw [z]; congr 1; exact decide_eq_decide.mpr (by omega_using [hj])
 
-/-- Entry `d + j`, entry `j` times entry `d`. -/
-theorem product_trace {k d j : Nat} (hk : k < 4) (hd : d = 2 ^ (k + 1)) (hj1 : 1 ≤ j) (hj : j < d) (hP1 : 1 < P) :
-    RelCT isa (Both (TR Ex base bytes len args sp P G bits (d + j) fun u =>
-      sv u.mem base len .wide 7 = entV len P G bits d)) (product d j)
-      (Both (TR Ex base bytes len args sp P G bits (d + j + 1) fun u =>
-        sv u.mem base len .wide 7 = entV len P G bits d)) := by
+/-- Entry `d + j`, entry `j` times entry `d`, for `j = d − c`, `c` the counter. -/
+theorem product_trace {k d c : Nat} (hk : k < 4) (hd : d = 2 ^ (k + 1)) (hc1 : 1 ≤ c) (hc : c < d) (hP1 : 1 < P) :
+    RelCT isa (Both (TR Ex base bytes len args sp P G bits (2 * d - c) fun u =>
+      sv u.mem base len .wide 7 = entV len P G bits d ∧ w32 u.mem base iOff = c)) (product d)
+      (Both fun u => TR Ex base bytes len args sp P G bits (2 * d - c + 1) (fun u =>
+        sv u.mem base len .wide 7 = entV len P G bits d ∧ w32 u.mem base iOff = c - 1) u ∧
+        u.zf = some (decide (c - 1 = 0))) := by
+  have nb : numBase = 3336 := rfl
+  have est : st len .wide = 2 * bc len .wide + 32 := rfl
+  have e5 : lo len (.slot .wide 5) = numBase + 5 * st len .wide := rfl
+  have e7 : lo len (.slot .wide 7) = numBase + 7 * st len .wide := rfl
+  have en : CrtRt.need len = numBase + 28 * st len .wide := rfl
+  obtain bw := bc_eq_cwc len .wide
   obtain p16 : 2 ^ (k + 1) ≤ 16 := (Nat.pow_le_pow_right (show 0 < 2 by decide) (show k + 1 ≤ 4 by omega) :
     2 ^ (k + 1) ≤ 2 ^ 4)
   unfold product
-  refine VG.RelCT.seq (loadRow_trace (fun _ h => h.run) (j + 2) 5 load5_check
-    (F := TR Ex base bytes len args sp P G bits (d + j) fun u => sv u.mem base len .wide 7 = entV len P G bits d ∧
-      sv u.mem base len .wide 5 = entV len P G bits j) fun u ⟨s₀, A, e, S, s7⟩ =>
-    WP.mono (S.load (e := j) (a := 5) (by omega) (by decide) (by decide)) fun t₁ ⟨S₁, V₁, O₁⟩ =>
-      ⟨s₀, A, e, S₁, by rw [slotKeep S.inp (a := 5) (b := 7) (by decide) (by decide) O₁]; exact s7, V₁⟩) ?_
+  refine VG.RelCT.seq (loadRowSub_trace (fun _ h => h.run) (k := d + 2) (c := c) (fun _ ⟨_, _, _, _, _, w⟩ => w)
+    (by omega) (by omega) 5 (by subst hd; exact (rowSub_check hk).1) load5_check
+    (F := TR Ex base bytes len args sp P G bits (2 * d - c) fun u => sv u.mem base len .wide 7 = entV len P G bits d ∧
+      sv u.mem base len .wide 5 = entV len P G bits (d - c) ∧ w32 u.mem base iOff = c) fun u ⟨s₀, A, e, S, s7, w⟩ => ?_) ?_
+  · obtain i₀ : Idx (rowSub (d + 2)) u (d - c + 2) := by
+      have := rowSub_idx S.inp w (k := d + 2) (by omega) (by omega)
+      rwa [show d + 2 - c = d - c + 2 by omega] at this
+    exact WP.mono (S.loadI (e := d - c) (a := 5) (idx := rowSub (d + 2)) (by omega) (by decide) (by decide) i₀)
+      fun t₁ ⟨S₁, V₁, O₁⟩ => ⟨s₀, A, e, S₁, by rw [slotKeep S.inp (a := 5) (b := 7) (by decide) (by decide) O₁]; exact s7, V₁,
+        by rw [O₁.w32 (.inl (by simp only [iOff]; omega_using [nb, e5])) (by simp only [iOff]; omega_using [])]; exact w⟩
   refine VG.RelCT.seq (tr_mul (o := 8) (a := 5) (b := 7) (by decide) (by decide) (by decide) (by decide)
     (by decide) (by decide) m857_check (X' := fun u => sv u.mem base len .wide 7 = entV len P G bits d ∧
-      sv u.mem base len .wide 8 = entV len P G bits (d + j))
-    (fun u x => by rw [x.1]; exact enc_lt (by omega)) fun s₀ u S ⟨s7, V₁⟩ => ?_) ?_
+      sv u.mem base len .wide 8 = entV len P G bits (2 * d - c) ∧ w32 u.mem base iOff = c)
+    (fun u x => by rw [x.1]; exact enc_lt (by omega)) fun s₀ u S ⟨s7, V₁, w⟩ => ?_) ?_
   · have cp := S.ctx.coprime
     refine WP.mono (S.mul (o := 8) (a := 5) (b := 7) (by decide) (by decide) (by decide) (by decide)
-      (by decide) (by decide) (by rw [s7]; exact enc_lt (by omega))) fun t₂ ⟨S₂, L₂, V₂, K₂, _, _⟩ => ⟨S₂, ?_, ?_⟩
+      (by decide) (by decide) (by rw [s7]; exact enc_lt (by omega))) fun t₂ ⟨S₂, L₂, V₂, K₂, H₂, _⟩ => ⟨S₂, ?_, ?_, ?_⟩
     · rw [K₂ 7 (by decide) (by decide) (by decide)]; exact s7
     · have v₂ := VG.Proof.Rsa.FixedBaseComb.mont_product_encoded cp L₂ V₁ s7 V₂
-      obtain ex : Spec.Rsa.FixedBaseComb.exponent bits j + Spec.Rsa.FixedBaseComb.exponent bits d =
-          Spec.Rsa.FixedBaseComb.exponent bits (d + j) := by
+      obtain ex : Spec.Rsa.FixedBaseComb.exponent bits (d - c) + Spec.Rsa.FixedBaseComb.exponent bits d =
+          Spec.Rsa.FixedBaseComb.exponent bits (2 * d - c) := by
         subst hd
-        rw [VG.Proof.Rsa.FixedBaseComb.exponent_tooth bits (k + 1) (by omega), Nat.add_comm (2 ^ (k + 1)) j,
-          show j + 2 ^ (k + 1) = 2 ^ (k + 1) + j by omega,
-          VG.Proof.Rsa.FixedBaseComb.exponent_add_tooth bits (k + 1) j (by omega) hj]
+        rw [VG.Proof.Rsa.FixedBaseComb.exponent_tooth bits (k + 1) (by omega),
+          show 2 * 2 ^ (k + 1) - c = 2 ^ (k + 1) + (2 ^ (k + 1) - c) by omega,
+          VG.Proof.Rsa.FixedBaseComb.exponent_add_tooth bits (k + 1) (2 ^ (k + 1) - c) (by omega) (by omega)]
       rw [ex] at v₂
       exact v₂
-  exact storeRow_trace (fun _ h => h.run) (d + j + 2) 8 store8_check fun u ⟨s₀, A, e, S, s7, v8⟩ =>
-    WP.mono (S.store (n := d + j) (by omega) (a := 8) (by decide) v8) fun t ⟨St, Kt, _⟩ =>
-      ⟨s₀, A, e, St, by show sv _ _ _ _ _ = _; rw [Kt 7 (by decide)]; exact s7⟩
+    · rw [H₂ iOff (by simp only [iOff]; omega_using [nb])]; exact w
+  refine VG.RelCT.seq (storeRowSub_trace (fun _ h => h.run) (k := 2 * d + 2) (c := c)
+    (fun _ ⟨_, _, _, _, _, _, w⟩ => w) (by omega) (by omega) 8 (by subst hd; exact (rowSub_check hk).2) store8_check
+    (F := TR Ex base bytes len args sp P G bits (2 * d - c + 1) fun u =>
+      sv u.mem base len .wide 7 = entV len P G bits d ∧ w32 u.mem base iOff = c) fun u ⟨s₀, A, e, S, s7, v8, w⟩ => ?_) ?_
+  · have nd := S.inp.need
+    obtain i₂ : Idx (rowSub (2 * d + 2)) u (2 * d - c + 2) := by
+      have := rowSub_idx S.inp w (k := 2 * d + 2) (by omega) (by omega)
+      rwa [show 2 * d + 2 - c = 2 * d - c + 2 by omega] at this
+    exact WP.mono (S.storeI (n := 2 * d - c) (by omega) (a := 8) (by decide) v8 (idx := rowSub (2 * d + 2)) i₂)
+      fun t ⟨St, Kt, Wt⟩ => ⟨s₀, A, e, St, by show sv _ _ _ _ _ = _; rw [Kt 7 (by decide)]; exact s7,
+        by rw [Wt (by simp only [iOff]; omega_using [nb, nd, en])]; exact w⟩
+  refine taint_both (fun _ _ h₁ h₂ => h₁.run.agree h₂.run) _ dec_check fun u ⟨s₀, A, e, S, s7, w⟩ => ?_
+  have bl := S.inp.bytes_lt
+  obtain f7 := S.inp.slot_fit .wide (j := 7) (by decide)
+  refine WP.mono (dec_ok S.inp hc1 (by omega) w) fun t ⟨I, O, W, K, z⟩ => ⟨⟨s₀, A, e, S.iword I O K, ?_, W⟩, z⟩
+  simp only [sv]; rw [O.val32 (.inr (by simp only [iOff]; omega_using [nb, e7])) (by omega_using [est, bw, bl, f7])]; exact s7
 
 /-- The tooth `2^(k+1)`. -/
 theorem column_trace {k : Nat} (hk : k < 4) (hR : 0 < Spec.Rsa.FixedBaseComb.rows bits)
@@ -506,6 +591,10 @@ theorem column_trace {k : Nat} (hk : k < 4) (hR : 0 < Spec.Rsa.FixedBaseComb.row
       sv u.mem base len .wide 7 = entV len P G bits (2 ^ k))) (column k)
       (Both (TR Ex base bytes len args sp P G bits (2 ^ (k + 2)) fun u =>
         sv u.mem base len .wide 7 = entV len P G bits (2 ^ (k + 1)))) := by
+  have nb : numBase = 3336 := rfl
+  have est : st len .wide = 2 * bc len .wide + 32 := rfl
+  have e7 : lo len (.slot .wide 7) = numBase + 7 * st len .wide := rfl
+  obtain bw := bc_eq_cwc len .wide
   obtain p16 : 2 ^ (k + 1) ≤ 16 := (Nat.pow_le_pow_right (show 0 < 2 by decide) (show k + 1 ≤ 4 by omega_using [hk]) :
     2 ^ (k + 1) ≤ 2 ^ 4)
   have p1 : 1 ≤ 2 ^ k := Nat.one_le_two_pow
@@ -530,15 +619,32 @@ theorem column_trace {k : Nat} (hk : k < 4) (hR : 0 < Spec.Rsa.FixedBaseComb.row
       sv u.mem base len .wide 7 = entV len P G bits (2 ^ (k + 1))) fun u ⟨s₀, A, e, S, v⟩ =>
     WP.mono (S.store (n := 2 ^ (k + 1)) (by omega_using [p16]) (a := 7) (by decide) v) fun t ⟨S₂, K₂, _⟩ =>
       ⟨s₀, A, e, S₂, by show sv _ _ _ _ _ = _; rw [K₂ 7 (by decide)]; exact v⟩) ?_
-  rw [List.range_eq_range']
-  refine (relCT_seqs_range (fun j => product (2 ^ (k + 1)) (j + 1)) (fun j => TR Ex base bytes len args sp P G bits
-      (2 ^ (k + 1) + j + 1) fun u => sv u.mem base len .wide 7 = entV len P G bits (2 ^ (k + 1)))
-    (2 ^ (k + 1) - 1) 0 fun j _ hj => ?_).mono (fun _ _ h => h) fun _ _ h => ?_
-  · have := product_trace (Ex := Ex) (base := base) (bytes := bytes) (len := len) (args := args) (sp := sp)
-      (P := P) (G := G) (bits := bits) (k := k) (d := 2 ^ (k + 1)) (j := j + 1) hk rfl (by omega_using []) (by omega_using [hj]) hP1
-    rwa [show 2 ^ (k + 1) + (j + 1) = 2 ^ (k + 1) + j + 1 by omega_using [],
-      show 2 ^ (k + 1) + j + 1 + 1 = 2 ^ (k + 1) + (j + 1) + 1 by omega_using []] at this
-  · rwa [show 2 ^ (k + 1) + (0 + (2 ^ (k + 1) - 1)) + 1 = 2 ^ (k + 2) by omega_using [p1, pk2]] at h
+  refine VG.RelCT.seq (tr_lift (cntHead_check hk) (n' := 2 ^ (k + 1) + 0 + 1) (X' := fun u =>
+      sv u.mem base len .wide 7 = entV len P G bits (2 ^ (k + 1)) ∧ w32 u.mem base iOff = 2 ^ (k + 1) - 1 - 0)
+    fun s₀ u S v => ?_) ?_
+  · have bl := S.inp.bytes_lt
+    obtain f7 := S.inp.slot_fit .wide (j := 7) (by decide)
+    refine wp_movS rfl fun s₁ U₁ _ => ?_
+    refine WP.mono (counter_store (S.inp.regs U₁.keeps U₁.mem) (d := iOff) (.inr rfl) .eax)
+      fun s₂ ⟨I₂, O₂, W₂, K₂, _⟩ => ?_
+    obtain S₁ := S.step (Step.regs S.inp U₁.mem U₁.keeps) (S.ctx.regs U₁.keeps U₁.mem) (by rw [U₁.mem])
+    refine ⟨S₁.iword I₂ O₂ K₂, ?_, ?_⟩
+    · simp only [sv]; rw [O₂.val32 (.inr (by simp only [iOff]; omega_using [nb, e7])) (by omega_using [est, bw, bl, f7]), U₁.mem]; exact v
+    · rw [W₂, U₁.gpr, BitVec.toNat_ofNat, Nat.mod_eq_of_lt (by omega_using [p16]), Nat.sub_zero]
+  refine (relCT_countLoop (N := 2 ^ (k + 1) - 1) (I := fun j => TR Ex base bytes len args sp P G bits (2 ^ (k + 1) + j + 1)
+      fun u => sv u.mem base len .wide 7 = entV len P G bits (2 ^ (k + 1)) ∧ w32 u.mem base iOff = 2 ^ (k + 1) - 1 - j)
+    (by omega_using [p1, pk]) fun j hj => ?_).mono (fun _ _ h => h) fun _ _ ⟨h₁, h₂⟩ =>
+      ⟨h₁.conv (by omega_using [p1, pk2]) fun x => x.1, h₂.conv (by omega_using [p1, pk2]) fun x => x.1⟩
+  obtain hc : 2 * 2 ^ (k + 1) - (2 ^ (k + 1) - 1 - j) = 2 ^ (k + 1) + j + 1 := by omega_using [hj]
+  have := product_trace (Ex := Ex) (base := base) (bytes := bytes) (len := len) (args := args) (sp := sp)
+    (P := P) (G := G) (bits := bits) (k := k) (d := 2 ^ (k + 1)) (c := 2 ^ (k + 1) - 1 - j) hk rfl
+    (by omega_using [hj]) (by omega_using [p1, pk]) hP1
+  rw [hc] at this
+  exact this.mono (fun _ _ h => h) fun _ _ ⟨⟨h₁, z₁⟩, ⟨h₂, z₂⟩⟩ =>
+    ⟨⟨h₁.conv (by omega_using []) fun ⟨v, w⟩ => ⟨v, by rw [w]; omega_using []⟩,
+        by rw [z₁]; congr 1; exact decide_eq_decide.mpr (by omega_using [hj])⟩,
+      ⟨h₂.conv (by omega_using []) fun ⟨v, w⟩ => ⟨v, by rw [w]; omega_using []⟩,
+        by rw [z₂]; congr 1; exact decide_eq_decide.mpr (by omega_using [hj])⟩⟩
 
 /-- The table: the runs with the same modulus, generator and width leak the same traces. -/
 theorem table_trace (hR : 0 < Spec.Rsa.FixedBaseComb.rows bits) (hR' : Spec.Rsa.FixedBaseComb.rows bits ≤ 1639)
