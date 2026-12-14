@@ -519,6 +519,52 @@ theorem fused_c_P_ok {nm : String} (valid : PrfValidW P (deL P) prf nm)
   WP.seq (WP.mono (fused_c_P_ok' valid hp hr hc hn hb htr kbB ok red hd ht hcT hq hst hprf h8d) fun _ h =>
     WP.seq (WP.mono h fun _ h' => h'.2))
 
+/-- The rest of `decaps` after `z ‖ c`'s copy (`startJ`): from any state with
+what `prefixJP` leaves, its tables and their stack apart, and the entry's symbols. -/
+theorem decapsRestP_ok {nm : String} (valid : PrfValidW P (deL P) prf nm)
+    {s₀ : State} (hp : Pre P (deL P) s₀) (hk : Stk128 P (deL P) s₀)
+    (hs : SrcOk (Impl.MlKem.AArch64.Kem16.jSrc P))
+    (ho : HashOk P (Impl.MlKem.AArch64.Kem16.jSrc P))
+    (hr : Noise.Room P) (hc : Calls P)
+    (hpl : 2 * P.k ≤ Impl.MlKem.AArch64.Kem16P.placed P
+      (Impl.MlKem.AArch64.Hybrid.hashPairs (Impl.MlKem.AArch64.Kem16.jSrc P)))
+    (hfin : finalCount P (Impl.MlKem.AArch64.Hybrid.hashPairs (Impl.MlKem.AArch64.Kem16.jSrc P)) =
+      Impl.MlKem.AArch64.Kem16P.placed P
+        (Impl.MlKem.AArch64.Hybrid.hashPairs (Impl.MlKem.AArch64.Kem16.jSrc P)))
+    (depthM : (Impl.MlKem.AArch64.Kem16P.matrixP sha3 P (Impl.MlKem.AArch64.Kem16.jSrc P)
+      (.block Impl.MlKem.AArch64.Kem16.tailJ)).aarch64Depth ≤ 8) (h8d : Proof.Sha3.AArch64.D8 nm s₀)
+    {sJ : State} (hJ : HInvW true P (deL P) (jM P) s₀ sJ.mem (rhoD P s₀) (jE P s₀) 0 0 sJ ∧ MT3 P (deL P) s₀ sJ ∧
+      bytesAt sJ.mem (sA (deL P) s₀ KP) 32 = (gD P s₀).1 ∧ bytesAt sJ.mem (sA (deL P) s₀ RB) 32 = (gD P s₀).2 ∧
+      bytesAt sJ.mem (sA (deL P) s₀ MB) 32 = mD P s₀)
+    (tj : Optimized.Tables sJ) (tsJ : TStk sJ) (syJ : sJ.syms = s₀.syms) :
+    WP isa (Impl.MlKem.AArch64.Kem16P.matrixP sha3 P (Impl.MlKem.AArch64.Kem16.jSrc P)
+        (.block Impl.MlKem.AArch64.Kem16.tailJ)) sJ fun c =>
+      WP isa (Impl.MlKem.AArch64.Kem16P.encryptRestCall prf P (Impl.MlKem.AArch64.Kem16P.placed P
+        (Impl.MlKem.AArch64.Hybrid.hashPairs (Impl.MlKem.AArch64.Kem16.jSrc P))) .x25 (384 * P.k) .x27 (CB P)) c fun d =>
+      WP isa P.deCmp d fun e => KB P (deL P) s₀ e ∧
+        WP isa (.seq (Impl.MlKem.AArch64.keyTo14 P) (.block (deSel ++ P.kemEpilogue))) e fun t =>
+          abiPreserved s₀ t ∧ (decapsAArch64 P).post s₀ t := by
+  have hw := hp.wf
+  obtain ⟨h0, mt, hkp, hrb, hmb⟩ := hJ
+  -- The matrix, with `J(z ‖ c)` to `JB` after the pairs absorbing `z ‖ c`.
+  refine WP.mono_syms (WP.tables128 (matrixP_ok (sha3 := sha3) (M := jM P) hp hk (jM_ok hp hk hs) ho h0 mt
+    fun u hu mu _ => tailJP_ok hp hk ho hkp hrb hmb hu mu) tj tsJ depthM)
+    fun uB ⟨⟨mG, gG, hB, _⟩, tb⟩ syB => ?_
+  -- The re-encryption from the buffers, the comparison and the selection.
+  have gB : DOk P s₀ uB.mem := dok_frame hp hk gG hB.fr
+  have hprf : ∀ N < min (Impl.MlKem.AArch64.Kem16P.placed P
+      (Impl.MlKem.AArch64.Hybrid.hashPairs (Impl.MlKem.AArch64.Kem16.jSrc P))) (Impl.MlKem.AArch64.Kem16P.prfs P),
+      PrfAt P (deL P) s₀ uB.mem uB.mem N := fun N hN => by
+    have pr := hB.prf N (by simp only [jM] at hfin ⊢; rw [hfin]; omega_using [hN])
+    show Noise.Rate128 _ _ _
+    rw [seed_mA hp hk hB.fr]
+    exact pr
+  exact WP.mono (fused_c_P_ok' valid hp hr hc hpl (matBase_scratchX hp _) tb.transforms hB.b.kb (matOk_sM hp) hB.b.reduced gB tb.gamma tb.gammaRead
+    tb.gammaApart tb.gammaStack hprf
+    (h8d.of hB.b.kb.vcs (syB.trans syJ)))
+    fun _ ha => WP.mono ha fun _ hb => ⟨hb.1, WP.mono hb.2 fun t ht => ⟨ht.abi, post_ofW hB.b ht⟩⟩
+
+
 /-- The decapsulation up to the load of the key's pointer, and the rest. -/
 theorem using_correctDP' (hash : FixedHash.HashFn) {nm : String} (valid : PrfValidW P (deL P) prf nm)
     (hG : FixedHash.HashCorrect hash nm .x27 KEM.ST KEM.WK 72 6
@@ -555,27 +601,10 @@ theorem using_correctDP' (hash : FixedHash.HashFn) {nm : String} (valid : PrfVal
   refine WP.mono_syms (Optimized.WP.tablesDepth (Hybrid.startJ_ok hp h8 hA) ta (Nat.zero_le _))
     fun sJ ⟨hJ,tj⟩ syJ=>?_
   have tsJ : TStk sJ := tsA.of syJ (by rw [hJ.a.kb.sp, hA.kb.sp])
-  have mt : MT3 P (deL P) s₀ sJ :=
-    ⟨Optimized.matrix_table_of_kb hp hJ.a.kb tj, by rw [← hJ.a.kb.sp]; exact tsJ.shuffle⟩
-  have h0 : HInvW true P (deL P) (jM P) s₀ sJ.mem (rhoD P s₀) (jE P s₀) 0 0 sJ :=
-    ⟨BInvW.zero hJ.a.kb hJ.a.x24 hJ.a.rho, Frame.refl _ _, by rw [Hybrid.hstate_zero]; exact hJ.zero, hJ.msg⟩
-  -- The matrix, with `J(z ‖ c)` to `JB` after the pairs absorbing `z ‖ c`.
-  refine WP.mono_syms (WP.tables128 (matrixP_ok (sha3 := sha3) (M := jM P) hp hk (jM_ok hp hk hs) ho h0 mt
-    fun u hu mu _ => tailJP_ok hp hk ho hJ.a.kp hJ.a.r hJ.a.m hu mu) tj tsJ depthM)
-    fun uB ⟨⟨mG, gG, hB, _⟩, tb⟩ syB => ?_
-  -- The re-encryption from the buffers, the comparison and the selection.
-  have gB : DOk P s₀ uB.mem := dok_frame hp hk gG hB.fr
-  have hprf : ∀ N < min (Impl.MlKem.AArch64.Kem16P.placed P
-      (Impl.MlKem.AArch64.Hybrid.hashPairs (Impl.MlKem.AArch64.Kem16.jSrc P))) (Impl.MlKem.AArch64.Kem16P.prfs P),
-      PrfAt P (deL P) s₀ uB.mem uB.mem N := fun N hN => by
-    have pr := hB.prf N (by simp only [jM] at hfin ⊢; rw [hfin]; omega_using [hN])
-    show Noise.Rate128 _ _ _
-    rw [seed_mA hp hk hB.fr]
-    exact pr
-  exact WP.mono (fused_c_P_ok' valid hp hr hc hpl (matBase_scratchX hp _) tb.transforms hB.b.kb (matOk_sM hp) hB.b.reduced gB tb.gamma tb.gammaRead
-    tb.gammaApart tb.gammaStack hprf
-    (h8d.of hB.b.kb.vcs (syB.trans (syJ.trans syA))))
-    fun _ ha => WP.mono ha fun _ hb => ⟨hb.1, WP.mono hb.2 fun t ht => ⟨ht.abi, post_ofW hB.b ht⟩⟩
+  exact decapsRestP_ok valid hp hk hs ho hr hc hpl hfin depthM h8d
+    ⟨⟨BInvW.zero hJ.a.kb hJ.a.x24 hJ.a.rho, Frame.refl _ _, by rw [Hybrid.hstate_zero]; exact hJ.zero, hJ.msg⟩,
+      ⟨Optimized.matrix_table_of_kb hp hJ.a.kb tj, by rw [← hJ.a.kb.sp]; exact tsJ.shuffle⟩,
+      hJ.a.kp, hJ.a.r, hJ.a.m⟩ tj tsJ (syJ.trans syA)
 
 /-- **The decapsulation computing PRF outputs in the matrix is correct.** -/
 theorem using_correctDP (hash : FixedHash.HashFn) {nm : String} (valid : PrfValidW P (deL P) prf nm)
@@ -657,6 +686,151 @@ theorem prefixJP (hash : FixedHash.HashFn) {nm : String}
     hJ.msg⟩, ⟨matrix_table_of_kb hp hJ.a.kb tj, by rw [← hJ.a.kb.sp]; exact tsJ.shuffle⟩,
     hJ.a.kp, hJ.a.r, hJ.a.m⟩
 
+/-- `prefixJP`, with the tables, their stack apart and the entry's symbols at its end. -/
+theorem prefixJPT (hash : FixedHash.HashFn) {nm : String}
+    (hG : FixedHash.HashCorrect hash nm .x27 KEM.ST KEM.WK 72 6
+      [⟨.x27,KEM.MB,32⟩,⟨.x25,768*P.k+32,32⟩] [⟨.x27,KEM.KP,32⟩,⟨.x27,KEM.RB,32⟩])
+    {s₀ : State} (hp : Pre P (deL P) s₀) (hc : Calls P) (h8 : 8 * (P.ctLen / 8) = P.ctLen)
+    (tables : Tables s₀) (ts : TStk s₀)
+    (depthA : (Impl.MlKem.AArch64.FixedHashDecaps.deStartUsing hash P).aarch64Depth ≤ 3)
+    (h8d : Proof.Sha3.AArch64.D8 nm s₀) :
+    WP isa (.seq (Impl.MlKem.AArch64.FixedHashDecaps.deStartUsing hash P)
+      (.block (Impl.MlKem.AArch64.Kem16.startJ P))) s₀ fun t =>
+      HInvW true P (deL P) (jM P) s₀ t.mem (rhoD P s₀) (jE P s₀) 0 0 t ∧ MT3 P (deL P) s₀ t ∧
+      bytesAt t.mem (sA (deL P) s₀ KP) 32 = (gD P s₀).1 ∧ bytesAt t.mem (sA (deL P) s₀ RB) 32 = (gD P s₀).2 ∧
+      bytesAt t.mem (sA (deL P) s₀ MB) 32 = mD P s₀ ∧
+      Optimized.Tables t ∧ TStk t ∧ t.syms = s₀.syms := by
+  have hw := hp.wf
+  have scratch0 : Covers [⟨kA s₀ (deL P).sc,P.scl⟩] s₀.wr := by
+    have hh := cov_w₀ hp (b:=(deL P).sc) (o:=0) (l:=P.scl) ⟨hp.scw,hp.scb⟩
+      (by rw [hp.scl]; omega_using [])
+    simpa only [R,ptr_zero] using hh
+  refine WP.seq (WP.mono_syms (WP.tablesDepth (Decaps.start_using_ok hash hG hp hc tables.transforms tables.gamma
+    tables.gammaRead (Optimized.apart_of_covers tables.gammaApart scratch0) h8d) tables depthA) fun uA ⟨hA,ta⟩ syA=>?_)
+  have tsA : TStk uA := ts.of syA (by rw [hA.kb.sp])
+  refine WP.mono_syms (WP.tablesDepth (Hybrid.startJ_ok hp h8 hA) ta (Nat.zero_le _))
+    fun sJ ⟨hJ,tj⟩ syJ=>?_
+  have tsJ : TStk sJ := tsA.of syJ (by rw [hJ.a.kb.sp, hA.kb.sp])
+  exact ⟨⟨BInvW.zero hJ.a.kb hJ.a.x24 hJ.a.rho, Frame.refl _ _, by rw [Hybrid.hstate_zero]; exact hJ.zero,
+    hJ.msg⟩, ⟨matrix_table_of_kb hp hJ.a.kb tj, by rw [← hJ.a.kb.sp]; exact tsJ.shuffle⟩,
+    hJ.a.kp, hJ.a.r, hJ.a.m, tj, tsJ, syJ.trans syA⟩
+
+/-- What `startJ` leaves, with the tables and their stack apart: what the matrix and `J` need. -/
+theorem jPost_of {s₀ sJ : State} (hp : Pre P (deL P) s₀) (hJ : Hybrid.AfterJ P s₀ sJ) (tj : Tables sJ)
+    (tsJ : TStk sJ) :
+    HInvW true P (deL P) (jM P) s₀ sJ.mem (rhoD P s₀) (jE P s₀) 0 0 sJ ∧ MT3 P (deL P) s₀ sJ ∧
+      bytesAt sJ.mem (sA (deL P) s₀ KP) 32 = (gD P s₀).1 ∧ bytesAt sJ.mem (sA (deL P) s₀ RB) 32 = (gD P s₀).2 ∧
+      bytesAt sJ.mem (sA (deL P) s₀ MB) 32 = mD P s₀ :=
+  ⟨⟨BInvW.zero hJ.a.kb hJ.a.x24 hJ.a.rho, Frame.refl _ _, by rw [Hybrid.hstate_zero]; exact hJ.zero,
+    hJ.msg⟩, ⟨matrix_table_of_kb hp hJ.a.kb tj, by rw [← hJ.a.kb.sp]; exact tsJ.shuffle⟩,
+    hJ.a.kp, hJ.a.r, hJ.a.m⟩
+
+/-- The rest of `decaps` after `z ‖ c`'s copy is constant time: from the states
+`prefixJPT` leaves of two entries that agree on what is public. -/
+theorem decapsRestP_ct (prf : Nat → Nat → Prog isa) {nm : String}
+    (hc : Calls P) (hsrc : SrcOk (Impl.MlKem.AArch64.Kem16.jSrc P)) (ho : HashOk P (Impl.MlKem.AArch64.Kem16.jSrc P))
+    (habs : ∀ blk, 136 * blk < (Impl.MlKem.AArch64.Kem16.jSrc P).len → ∃ h,
+      (taint.check (Taint.ofRegs [(Impl.MlKem.AArch64.Kem16.jSrc P).r, .x27])
+        (.block (Impl.MlKem.AArch64.Hybrid.absorbBlock (Impl.MlKem.AArch64.Kem16.jSrc P) blk)) h).isSome = true)
+    (qr : Code.IcallsP (· = nm) (.seq (Impl.MlKem.AArch64.Kem16P.encryptRestCall prf P (Impl.MlKem.AArch64.Kem16P.placed P
+        (Impl.MlKem.AArch64.Hybrid.hashPairs (Impl.MlKem.AArch64.Kem16.jSrc P))) .x25 (384 * P.k) .x27 (CB P)) P.deCmp))
+    (hj : ∃ h, ((VectorSymbols.analysis restSymbols).check (VectorTaint.ofRegs [.x25,.x26,.x27])
+      (.block Impl.MlKem.AArch64.Kem16.tailJ) h).isSome = true)
+    (hr : ∃ h, ((VectorSymbols.analysis restSymbols).check (VectorTaint.ofRegs [.x25,.x26,.x27])
+      (Code.eraseI (.seq (Impl.MlKem.AArch64.Kem16P.encryptRestCall prf P (Impl.MlKem.AArch64.Kem16P.placed P
+        (Impl.MlKem.AArch64.Hybrid.hashPairs (Impl.MlKem.AArch64.Kem16.jSrc P))) .x25 (384 * P.k) .x27 (CB P)) P.deCmp)) h).isSome = true)
+    (hd : ∃ h, ((VectorSymbols.analysis restSymbols).check (VectorTaint.ofRegs [.x14,.x25,.x26,.x27])
+      (.block (deSel ++ P.kemEpilogue)) h).isSome = true)
+    (valid : PrfValidW P (deL P) prf nm) (hroom : Noise.Room P)
+    (hpl : 2 * P.k ≤ Impl.MlKem.AArch64.Kem16P.placed P
+      (Impl.MlKem.AArch64.Hybrid.hashPairs (Impl.MlKem.AArch64.Kem16.jSrc P)))
+    (hfin : finalCount P (Impl.MlKem.AArch64.Hybrid.hashPairs (Impl.MlKem.AArch64.Kem16.jSrc P)) =
+      Impl.MlKem.AArch64.Kem16P.placed P
+        (Impl.MlKem.AArch64.Hybrid.hashPairs (Impl.MlKem.AArch64.Kem16.jSrc P)))
+    (depthM : (Impl.MlKem.AArch64.Kem16P.matrixP sha3 P (Impl.MlKem.AArch64.Kem16.jSrc P)
+      (.block Impl.MlKem.AArch64.Kem16.tailJ)).aarch64Depth ≤ 8)
+    {s u : State} (ps : Pre P (deL P) s) (pu : Pre P (deL P) u) (ks : Stk128 P (deL P) s)
+    (ku : Stk128 P (deL P) u) (ds : Proof.Sha3.AArch64.D8 nm s) (du : Proof.Sha3.AArch64.D8 nm u)
+    (sp : s.sp = u.sp) (ptr : ∀ i < 4, kA s ((deL P).slot i) = kA u ((deL P).slot i))
+    (rho : rhoD P s = rhoD P u)
+    (sym : (s.syms "VG_MLKEM_REJ_SHUFFLE" = u.syms "VG_MLKEM_REJ_SHUFFLE") ∧
+      ∀ name ∈ restSymbols, s.syms name = u.syms name)
+    (called : s.syms nm = u.syms nm)
+    {sJ uJ : State}
+    (hsA : HInvW true P (deL P) (jM P) s sJ.mem (rhoD P s) (jE P s) 0 0 sJ ∧ MT3 P (deL P) s sJ ∧
+      bytesAt sJ.mem (sA (deL P) s KP) 32 = (gD P s).1 ∧ bytesAt sJ.mem (sA (deL P) s RB) 32 = (gD P s).2 ∧
+      bytesAt sJ.mem (sA (deL P) s MB) 32 = mD P s ∧
+      Optimized.Tables sJ ∧ TStk sJ ∧ sJ.syms = s.syms)
+    (huA : HInvW true P (deL P) (jM P) u uJ.mem (rhoD P u) (jE P u) 0 0 uJ ∧ MT3 P (deL P) u uJ ∧
+      bytesAt uJ.mem (sA (deL P) u KP) 32 = (gD P u).1 ∧ bytesAt uJ.mem (sA (deL P) u RB) 32 = (gD P u).2 ∧
+      bytesAt uJ.mem (sA (deL P) u MB) 32 = mD P u ∧
+      Optimized.Tables uJ ∧ TStk uJ ∧ uJ.syms = u.syms)
+    {td ud : List Leak} {sF uF : State}
+    (ed : Exec isa (.seq (Impl.MlKem.AArch64.Kem16P.matrixP sha3 P (Impl.MlKem.AArch64.Kem16.jSrc P)
+      (.block Impl.MlKem.AArch64.Kem16.tailJ)) (Impl.MlKem.AArch64.Kem16P.deRestP prf P
+        (Impl.MlKem.AArch64.Kem16P.placed P (Impl.MlKem.AArch64.Hybrid.hashPairs (Impl.MlKem.AArch64.Kem16.jSrc P))))) sJ td sF)
+    (fd : Exec isa (.seq (Impl.MlKem.AArch64.Kem16P.matrixP sha3 P (Impl.MlKem.AArch64.Kem16.jSrc P)
+      (.block Impl.MlKem.AArch64.Kem16.tailJ)) (Impl.MlKem.AArch64.Kem16P.deRestP prf P
+        (Impl.MlKem.AArch64.Kem16P.placed P (Impl.MlKem.AArch64.Hybrid.hashPairs (Impl.MlKem.AArch64.Kem16.jSrc P))))) uJ ud uF) :
+    td = ud := by
+  obtain ⟨hA1, hA2, hA3, hA4, hA5, tA, tsA, syA⟩ := hsA
+  obtain ⟨hU1, hU2, hU3, hU4, hU5, tU, tsU, uyA⟩ := huA
+  have sm : Same (deL P) (jM P) s u :=
+    ⟨ptr 3 (by decide), by rw [jM_base, jM_base]; exact congrArg (· + _) (ptr 3 (by decide)), sp⟩
+  have regs : ∀ {a b : State}, KB P (deL P) s a → KB P (deL P) u b →
+      ∀ r ∈ [Reg.x25,.x26,.x27], a.gpr r = b.gpr r := by
+    intro a b ha hb r hr
+    simp only [List.mem_cons, List.not_mem_nil, or_false] at hr
+    rcases hr with rfl | rfl | rfl
+    · rw [ha.x25, hb.x25, ptr 0 (by decide)]
+    · rw [ha.x26, hb.x26, ptr 1 (by decide)]
+    · rw [ha.x27, hb.x27, ptr 3 (by decide)]
+  have ks0 := decapsRestP_ok (sha3 := sha3) valid ps ks hsrc ho hroom hc hpl hfin depthM ds
+    ⟨hA1, hA2, hA3, hA4, hA5⟩ tA tsA syA
+  have ku0 := decapsRestP_ok (sha3 := sha3) valid pu ku hsrc ho hroom hc hpl hfin depthM du
+    ⟨hU1, hU2, hU3, hU4, hU5⟩ tU tsU uyA
+  rw [← rho] at hU1
+  -- `J(z ‖ c)`, between the pairs hashing `z ‖ c` and those computing PRF outputs.
+  have between : RelCT isa (fun a b => Hybrid.HRel true P (deL P) (jM P) s u sJ.mem uJ.mem (rhoD P s)
+      (jE P s) (jE P u) (2 * Impl.MlKem.AArch64.Hybrid.hashPairs (jM P).S)
+      (Impl.MlKem.AArch64.Hybrid.hashPairs (jM P).S) a b ∧ a.syms = sJ.syms ∧ b.syms = uJ.syms)
+      (.block Impl.MlKem.AArch64.Kem16.tailJ)
+      (PRel P (deL P) s u (rhoD P s) (2 * Impl.MlKem.AArch64.Hybrid.hashPairs (jM P).S) 0) := by
+    intro a b tr' ur' a' b' h ea' eb'
+    have ga := Paired.exec_post (tailJP_ok ps ks ho hA3 hA4 hA5 h.1.1 h.1.2.2.1) ea'
+    have gb := Paired.exec_post (tailJP_ok pu ku ho hU3 hU4 hU5 h.1.2.1 h.1.2.2.2.1) eb'
+    refine ⟨symbol_taint [.x25,.x26,.x27] (by rw [h.1.1.b.kb.sp, h.1.2.1.b.kb.sp, sm.sp])
+      (regs h.1.1.b.kb h.1.2.1.b.kb)
+      (fun name hn => by rw [h.2.1, h.2.2, syA, uyA]; exact sym.2 name hn) hj ea' eb',
+      ⟨_, ga.2.1⟩, ⟨_, gb.2.1⟩, ga.2.2, gb.2.2, ?_⟩
+    rw [Exec.syms ea', Exec.syms eb']; exact h.1.2.2.2.2
+  -- The matrix.
+  obtain ⟨sB, te, tf, rfl, ee, ef⟩ := Paired.seq_parts ed
+  obtain ⟨uB, ue, uf, rfl, fe, ff⟩ := Paired.seq_parts fd
+  have bm := matrixP_relCT (sha3 := sha3) ps pu ks ku (jM_ok ps ks hsrc) (jM_ok pu ku hsrc) sm ho habs between
+    _ _ _ _ _ _ ⟨⟨hA1, hU1, hA2, hU2, by rw [syA, uyA]; exact sym.1⟩, rfl, rfl⟩ ee fe
+  obtain ⟨⟨_, bs⟩, ⟨_, bu⟩, _⟩ := bm.2
+  -- The rest: the re-encryption and the comparison by the taint analysis, then the key's
+  -- pointer, which both runs load from the same public address and find the same (`KB.a2`).
+  have ysB : sB.syms = s.syms := by rw [Exec.syms ee, syA]
+  have yuB : uB.syms = u.syms := by rw [Exec.syms fe, uyA]
+  obtain ⟨sR, tg, th, rfl, eg, eh⟩ := Paired.seq_parts ef
+  obtain ⟨uR, ug, uh, rfl, fg, fh⟩ := Paired.seq_parts ff
+  obtain ⟨sC, ti, tj, rfl, ei, ej⟩ := Paired.seq_parts eh
+  obtain ⟨uC, ui, uj, rfl, fi, fj⟩ := Paired.seq_parts fh
+  have ceq := symbol_taintI [.x25,.x26,.x27] (Q := (· = nm)) (by rw [bs.b.kb.sp, bu.b.kb.sp, sm.sp])
+    (regs bs.b.kb bu.b.kb)
+    (fun name hn => by rw [ysB, yuB]; exact sym.2 name hn)
+    (fun n hn => by subst hn; rw [ysB, yuB]; exact called) qr hr (Exec.seq eg ei) (Exec.seq fg fi)
+  have kC := (Paired.exec_post (Paired.exec_post (Paired.exec_post ks0 ee) eg) ei).1
+  have kC' := (Paired.exec_post (Paired.exec_post (Paired.exec_post ku0 fe) fg) fi).1
+  have deq := ld_taint [.x25,.x26,.x27] (r := .x14) (b := .x27) (off := A2 P) (by decide)
+    (by rw [kC.sp, kC'.sp, sm.sp]) (regs kC kC')
+    (fun name hn => by rw [Exec.syms ei, Exec.syms fi, Exec.syms eg, Exec.syms fg, ysB, yuB]; exact sym.2 name hn)
+    (by rw [kC.a2, kC'.a2]; exact ptr 2 (by decide)) hd ej fj
+  rw [bm.1, ← List.append_assoc tg, ← List.append_assoc ug, ceq, deq]
+
+
 /-- **The decapsulation computing PRF outputs in the matrix is constant time.** -/
 theorem decapsP_ct (hash : FixedHash.HashFn) (prf : Nat → Nat → Prog isa) (hw : P.Wf) {nm : String}
     (hG : FixedHash.HashCorrect hash nm .x27 KEM.ST KEM.WK 72 6
@@ -732,55 +906,11 @@ theorem decapsP_ct (hash : FixedHash.HashFn) (prf : Nat → Nat → Prog isa) (h
   obtain ⟨uA, uc, ud, rfl, fc, fd⟩ := Paired.seq_parts fb
   have aeq := symbol_taintI [.x0,.x1,.x2,.x3] (Q := (· = nm)) sp rs sym.2 (fun n hn => hn ▸ called) qa ha
     (Exec.seq ea ec) (Exec.seq fa fc)
-  have hsA := Paired.exec_post (prefixJP hash hG ps hc h8 ts.1 ts.2 depthA ds) (Exec.seq ea ec)
-  have huA := Paired.exec_post (prefixJP hash hG pu hc h8 tu.1 tu.2 depthA du) (Exec.seq fa fc)
-  rw [← rho] at huA
-  have syA : sA.syms = s.syms := Exec.syms (Exec.seq ea ec)
-  have uyA : uA.syms = u.syms := Exec.syms (Exec.seq fa fc)
-  -- `J(z ‖ c)`, between the pairs hashing `z ‖ c` and those computing PRF outputs.
-  have between : RelCT isa (fun a b => Hybrid.HRel true P (deL P) (jM P) s u sA.mem uA.mem (rhoD P s)
-      (jE P s) (jE P u) (2 * Impl.MlKem.AArch64.Hybrid.hashPairs (jM P).S)
-      (Impl.MlKem.AArch64.Hybrid.hashPairs (jM P).S) a b ∧ a.syms = sA.syms ∧ b.syms = uA.syms)
-      (.block Impl.MlKem.AArch64.Kem16.tailJ)
-      (PRel P (deL P) s u (rhoD P s) (2 * Impl.MlKem.AArch64.Hybrid.hashPairs (jM P).S) 0) := by
-    intro a b tr' ur' a' b' h ea' eb'
-    have ga := Paired.exec_post (tailJP_ok ps ks ho hsA.2.2.1 hsA.2.2.2.1 hsA.2.2.2.2 h.1.1 h.1.2.2.1) ea'
-    have gb := Paired.exec_post (tailJP_ok pu ku ho huA.2.2.1 huA.2.2.2.1 huA.2.2.2.2 h.1.2.1 h.1.2.2.2.1) eb'
-    refine ⟨symbol_taint [.x25,.x26,.x27] (by rw [h.1.1.b.kb.sp, h.1.2.1.b.kb.sp, sm.sp])
-      (regs h.1.1.b.kb h.1.2.1.b.kb)
-      (fun name hn => by rw [h.2.1, h.2.2, syA, uyA]; exact sym.2 name hn) hj ea' eb',
-      ⟨_, ga.2.1⟩, ⟨_, gb.2.1⟩, ga.2.2, gb.2.2, ?_⟩
-    rw [Exec.syms ea', Exec.syms eb']; exact h.1.2.2.2.2
-  -- The matrix.
-  obtain ⟨sB, te, tf, rfl, ee, ef⟩ := Paired.seq_parts ed
-  obtain ⟨uB, ue, uf, rfl, fe, ff⟩ := Paired.seq_parts fd
-  have bm := matrixP_relCT (sha3 := sha3) ps pu ks ku (jM_ok ps ks hsrc) (jM_ok pu ku hsrc) sm ho habs between
-    _ _ _ _ _ _ ⟨⟨hsA.1, huA.1, hsA.2.1, huA.2.1, by rw [syA, uyA]; exact sym.1⟩, rfl, rfl⟩ ee fe
-  obtain ⟨⟨_, bs⟩, ⟨_, bu⟩, _⟩ := bm.2
-  -- The rest: the re-encryption and the comparison by the taint analysis, then the key's
-  -- pointer, which both runs load from the same public address and find the same (`KB.a2`).
-  have ysB : sB.syms = s.syms := by rw [Exec.syms ee, syA]
-  have yuB : uB.syms = u.syms := by rw [Exec.syms fe, uyA]
-  obtain ⟨sR, tg, th, rfl, eg, eh⟩ := Paired.seq_parts ef
-  obtain ⟨uR, ug, uh, rfl, fg, fh⟩ := Paired.seq_parts ff
-  obtain ⟨sC, ti, tj, rfl, ei, ej⟩ := Paired.seq_parts eh
-  obtain ⟨uC, ui, uj, rfl, fi, fj⟩ := Paired.seq_parts fh
-  have ceq := symbol_taintI [.x25,.x26,.x27] (Q := (· = nm)) (by rw [bs.b.kb.sp, bu.b.kb.sp, sm.sp])
-    (regs bs.b.kb bu.b.kb)
-    (fun name hn => by rw [ysB, yuB]; exact sym.2 name hn)
-    (fun n hn => by subst hn; rw [ysB, yuB]; exact called) qr hr (Exec.seq eg ei) (Exec.seq fg fi)
-  have ws := using_correctDP' (sha3 := sha3) hash valid hG ps ks hsrc ho h8 hroom hc ts.1 ts.2 hpl hfin depthA depthM ds
-  have wu := using_correctDP' (sha3 := sha3) hash valid hG pu ku hsrc ho h8 hroom hc tu.1 tu.2 hpl hfin depthA depthM du
-  have kC := (Paired.exec_post (Paired.exec_post (Paired.exec_post (Paired.exec_post (Paired.exec_post ws ea) ec) ee)
-    eg) ei).1
-  have kC' := (Paired.exec_post (Paired.exec_post (Paired.exec_post (Paired.exec_post (Paired.exec_post wu fa) fc) fe)
-    fg) fi).1
-  have deq := ld_taint [.x25,.x26,.x27] (r := .x14) (b := .x27) (off := A2 P) (by decide)
-    (by rw [kC.sp, kC'.sp, sm.sp]) (regs kC kC')
-    (fun name hn => by rw [Exec.syms ei, Exec.syms fi, Exec.syms eg, Exec.syms fg, ysB, yuB]; exact sym.2 name hn)
-    (by rw [kC.a2, kC'.a2]; exact ptr 2 (by decide)) hd ej fj
-  rw [← List.append_assoc ta, ← List.append_assoc ua, aeq, bm.1, ← List.append_assoc tg, ← List.append_assoc ug, ceq,
-    deq]
+  have hsA := Paired.exec_post (prefixJPT hash hG ps hc h8 ts.1 ts.2 depthA ds) (Exec.seq ea ec)
+  have huA := Paired.exec_post (prefixJPT hash hG pu hc h8 tu.1 tu.2 depthA du) (Exec.seq fa fc)
+  rw [← List.append_assoc ta, ← List.append_assoc ua, aeq,
+    decapsRestP_ct (sha3 := sha3) prf hc hsrc ho habs qr hj hr hd valid hroom hpl hfin depthM ps pu ks ku ds du sp ptr rho
+      sym called hsA huA ed fd]
 
 end VG.Proof.MlKem.AArch64.Kem16P
 end

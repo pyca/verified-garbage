@@ -14,6 +14,9 @@ import VerifiedGarbage.Proof.MlKem.AArch64.FixedHash.ShapesCorrect
 import VerifiedGarbage.Proof.MlKem.MatrixRead
 import VerifiedGarbage.Proof.MlKem.AArch64.Paired.PairTiming
 import VerifiedGarbage.Proof.MlKem.AArch64.Paired.BeginTiming
+import VerifiedGarbage.Proof.MlKem.AArch64.Optimized.TableApart
+import VerifiedGarbage.Proof.Framework.Cold
+import VerifiedGarbage.Proof.Framework.Merge
 meta import VerifiedGarbage.Proof.MlKem.AArch64.Kem16P.DecapsMat
 meta import VerifiedGarbage.Proof.Framework.KernelRfl
 meta import VerifiedGarbage.Proof.Framework.AArch64.DepthFill
@@ -22,12 +25,15 @@ meta import VerifiedGarbage.TCB.Axioms
 /-!
 # ML-KEM on AArch64: the body of `decaps_matrix`
 
-`Kem16P.decapsM` loads the flag after `Â` in `dk`: where it is zero, it runs
-`decaps`, on `dk` narrowed to the key; where it is not, `decapsMat`, which
-reads `Â` from after the key (`decapsMat_correct`). `decapsMat` branches on no
-secret: its constant time is the taint analyses' before and after the calls
-of `jPrfBody`, and `jPrfs_relCT`'s of the calls (`decapsMat_ct`). Both are
-proven for any parameter set whose instance has the facts and checks of
+`Kem16P.decapsM` computes `m'`, `G` and `z ‖ c`, which both ways share, and
+loads the flag after `Â` in `dk` (`prefixF_ok`): where it is zero, it runs the
+rest of `decaps` (`decapsRestP_ok`); where it is not, the rest of the
+decapsulation that reads `Â` from after the key (`matRest_ok`). The flag is
+public, as the bytes after the key are: the start's constant time is the
+taint analysis's and the load's, the rest of `decaps`'s is `decapsRestP_ct`,
+and the other branch's the taint analyses' before and after the calls of
+`jPrfBody`, and `jPrfs_relCT`'s of the calls (`decapsM_ct`). Both are proven
+for any parameter set whose instance has the facts and checks of
 `MatInst` (`decapsM_verified`): ML-KEM-768's and ML-KEM-1024's.
 -/
 
@@ -41,7 +47,7 @@ open VG.Proof.MlKem.AArch64.FixedHash (fixedHash hole prfW_valid symSums deStart
 
 /-! ## The checks of the instances -/
 
-/-- How many calls of `jPrfBody` `decapsMat` makes: the PRF outputs the
+/-- How many calls of `jPrfBody` the branch for `Â` after the key makes: the PRF outputs the
 hashes place, two to a call. -/
 abbrev nJ (P : KemLay) : Nat :=
   (Impl.MlKem.AArch64.Kem16P.placed P (Impl.MlKem.AArch64.Hybrid.hashPairs (Impl.MlKem.AArch64.Kem16.jSrc P)) + 1) / 2
@@ -280,9 +286,17 @@ structure MatInst (sha3 : Bool) (v : Proof.Sha3.AArch64.Permutation) (P : KemLay
   depthA : (Impl.MlKem.AArch64.FixedHashDecaps.deStartUsing (fixedHash v.callee) P).aarch64Depth ≤ 3
   depthM : (Impl.MlKem.AArch64.Kem16P.matrixP sha3 P (Impl.MlKem.AArch64.Kem16.jSrc P)
     (.block Impl.MlKem.AArch64.Kem16.tailJ)).aarch64Depth ≤ 8
-  ct : ConstantTime isa (Proof.Sha3.AArch64.Contract.d8 v.callee.name (entryContractS (decapsAArch64S P))).pre
-    (Proof.Sha3.AArch64.Contract.d8 v.callee.name (entryContractS (decapsAArch64S P))).pub
-    (Impl.MlKem.AArch64.Kem16P.decaps sha3 (fixedHash v.callee) (FixedHash.prfW v.callee) P)
+  habs : ∀ blk, 136 * blk < (Impl.MlKem.AArch64.Kem16.jSrc P).len → ∃ h,
+    (taint.check (Taint.ofRegs [(Impl.MlKem.AArch64.Kem16.jSrc P).r, .x27])
+      (.block (Impl.MlKem.AArch64.Hybrid.absorbBlock (Impl.MlKem.AArch64.Kem16.jSrc P) blk)) h).isSome = true
+  restPIcalls : Code.IcallsP (· = v.callee.name) (.seq (Impl.MlKem.AArch64.Kem16P.encryptRestCall
+    (FixedHash.prfW v.callee) P (Impl.MlKem.AArch64.Kem16P.placed P
+      (Impl.MlKem.AArch64.Hybrid.hashPairs (Impl.MlKem.AArch64.Kem16.jSrc P))) .x25 (384 * P.k) .x27
+      (Impl.MlKem.AArch64.KEM.CB P)) P.deCmp)
+  restPTaint : ∃ h, ((VectorSymbols.analysis restSymbols).check (VectorTaint.ofRegs [.x25,.x26,.x27])
+    (Code.eraseI (.seq (Impl.MlKem.AArch64.Kem16P.encryptRestCall (FixedHash.prfW v.callee) P
+      (Impl.MlKem.AArch64.Kem16P.placed P (Impl.MlKem.AArch64.Hybrid.hashPairs (Impl.MlKem.AArch64.Kem16.jSrc P)))
+      .x25 (384 * P.k) .x27 (Impl.MlKem.AArch64.KEM.CB P)) P.deCmp)) h).isSome = true
   k1 : 1 ≤ P.k * P.k
   len : P.dkLen + (512 * (P.k * P.k) + 8) < 2 ^ 64
   hroom : ∀ N < 2 * nJ P, N < 256 ∧ Impl.MlKem.AArch64.Kem16P.bufOff (Impl.MlKem.AArch64.KEM.TP P) N + 128 ≤
@@ -312,39 +326,6 @@ structure MatInst (sha3 : Bool) (v : Proof.Sha3.AArch64.Permutation) (P : KemLay
 
 variable {v : Proof.Sha3.AArch64.Permutation}
 
-/-- The contract of the branch for a flag of zero, over the permutation `nm`. -/
-abbrev kN (P : KemLay) (nm : String) : Contract isa :=
-  Proof.Sha3.AArch64.Contract.d8 nm (entryContractS (decapsAArch64M P fun _ _ => True))
-
-/-- The contract of the branch for `Â` after the key. -/
-abbrev kM (P : KemLay) (nm : String) : Contract isa :=
-  Proof.Sha3.AArch64.Contract.d8 nm (entryContractS (decapsAArch64M P (Spec.MlKem.MatrixOf P.params)))
-
-theorem runN (I : MatInst sha3 v P) {s : State} (h : (kN P v.callee.name).pre s) :
-    WP isa (Impl.MlKem.AArch64.Kem16P.decaps sha3 (fixedHash v.callee) (FixedHash.prfW v.callee) P)
-      (narrowD P s) fun t => abiPreserved (narrowD P s) t ∧ (decapsAArch64 P).post (narrowD P s) t := by
-  have hN := entryD_narrow h.1
-  have ss := preSD hN.1
-  have ts := entryS_tables hN
-  exact using_correctDP (sha3 := sha3) (fixedHash v.callee) (prfW_valid v) I.hG
-    (kem_unstrip (Decaps.pre_of I.wf ss.1)) ⟨ss.2.sp, ss.2.args⟩
-    I.srcOk I.hashOk I.h8 I.room I.calls ts.1 ts.2 I.hpl I.hfin I.depthA I.depthM h.2
-
-/-- **The branch for a flag of zero**: `decaps`, on `dk` narrowed to the key. -/
-theorem decapsN_ok (I : MatInst sha3 v P) :
-    (∀ s, (kN P v.callee.name).pre s → ∃ t s', Exec isa (Impl.MlKem.AArch64.Kem16P.decaps sha3 (fixedHash v.callee)
-      (FixedHash.prfW v.callee) P) s t s' ∧ AArch64.target.abiPreserved s s' ∧ (kN P v.callee.name).post s s') ∧
-    ConstantTime isa (kN P v.callee.name).pre (kN P v.callee.name).pub
-      (Impl.MlKem.AArch64.Kem16P.decaps sha3 (fixedHash v.callee) (FixedHash.prfW v.callee) P) := by
-  refine ⟨fun s h => ?_, fun s u tr ur t w hs hu hp et eu => ?_⟩
-  · obtain ⟨t, s₁, he, ha, hq⟩ := runN I h
-    exact ⟨t, _, exec_widen (covers_narrowD h.1.1).1 he, ha, hq⟩
-  · obtain ⟨t₁, s₁, f₁, -⟩ := runN I hs
-    obtain ⟨t₂, s₂, f₂, -⟩ := runN I hu
-    rw [(Exec.det et (exec_widen (covers_narrowD hs.1.1).1 f₁)).1,
-      (Exec.det eu (exec_widen (covers_narrowD hu.1.1).1 f₂)).1]
-    exact I.ct _ _ _ _ _ _ ⟨entryD_narrow hs.1, hs.2⟩ ⟨entryD_narrow hu.1, hu.2⟩ hp f₁ f₂
-
 /-- `Tables` with one more region to read. -/
 theorem tables_cons {s : State} (h : Optimized.Tables s) (r : Region) :
     Optimized.Tables (s.withRegions (r :: s.rd) s.wr) := by
@@ -355,8 +336,9 @@ theorem tables_cons {s : State} (h : Optimized.Tables s) (r : Region) :
       ⟨h.transforms.inverse.1, cov h.transforms.inverse.2.1, h.transforms.inverse.2.2⟩,
       h.transforms.forwardStack, h.transforms.inverseStack⟩⟩
 
-/-- What the branch for `Â` after the key runs from: the state permitted to read the bytes after the key. -/
-theorem readyM (I : MatInst sha3 v P) {s : State} (h : (kM P v.callee.name).pre s) :
+/-- What the body runs from: the state permitted to read the bytes after the key. -/
+theorem readyM (I : MatInst sha3 v P) {Q : List Byte → List Byte → Prop} {s : State}
+    (h : (Proof.Sha3.AArch64.Contract.d8 v.callee.name (entryContractS (decapsAArch64M P Q))).pre s) :
     Pre P (deL P) (readD P s) ∧ Hybrid.Stk128 P (deL P) (readD P s) ∧
       Optimized.Tables (readD P s) ∧ TStk (readD P s) ∧
       Proof.Sha3.AArch64.D8 v.callee.name (readD P s) := by
@@ -368,152 +350,17 @@ theorem readyM (I : MatInst sha3 v P) {s : State} (h : (kM P v.callee.name).pre 
   exact ⟨⟨fun b hb => List.mem_cons_of_mem _ (hp0.rd b hb), hp0.wr, hp0.args, hp0.sp48, hp0.slots, hp0.scw,
     hp0.scl, hp0.wf⟩, ⟨ss.2.sp, ss.2.args⟩, tables_cons ts.1 _, Hybrid.TStk.of ts.2 rfl rfl, d⟩
 
-/-- **The branch for `Â` after the key** is correct, run from the state permitted to read the bytes after the key. -/
-theorem decapsMat_runR (I : MatInst sha3 v P) {s : State} (h : (kM P v.callee.name).pre s) :
-    ∃ t s', Exec isa (Impl.MlKem.AArch64.Kem16P.decapsMat sha3 (fixedHash v.callee) (FixedHash.prfW v.callee)
-      v.callee P) (readD P s) t s' ∧ AArch64.target.abiPreserved s (s'.withRegions s.rd s.wr) ∧
-      (kM P v.callee.name).post s (s'.withRegions s.rd s.wr) := by
-  obtain ⟨hp, hk, tb, tk, d⟩ := readyM I h
-  obtain ⟨hE, -⟩ := h
-  obtain ⟨-, wr, d02, d03, -, -, -, -, k0, -, -, -, hQ⟩ := hE.1
-  have sub : Region.Sub (tlR P (readD P s)) ⟨s.gpr .x0, P.dkLen + mLenD P⟩ := R.sub (by show _ ≤ P.dkLen + (512 * (P.k * P.k) + 8); omega_using [])
-  have ht : TailPre P (readD P s) :=
-    ⟨List.mem_cons_self .., I.len, fun r hr => by
-      rcases List.mem_cons.mp (show r ∈ [_, _] by rw [← wr]; exact hr) with rfl | hr
-      · exact d02.sub_left sub
-      · rw [List.mem_singleton.mp hr]; exact d03.sub_left sub, (k0.sub_right sub).symm⟩
-  obtain ⟨iters, a, hsamp, hent⟩ := matrixOf_mem (p := P.params) hQ
-  have W := decapsMat_correct (s₀ := readD P s) sha3 (fixedHash v.callee) v (prfW_valid v)
-    I.hG hp hk I.srcOk I.hashOk I.h8 I.room I.calls
-    tb tk ht (a := a) (fun e he => by
-      show PolyIsW 16 s.mem (s.gpr .x0 + BitVec.ofNat 64 (P.dkLen + 512 * e)) _
-      rw [← ptr_add]; exact hent e he)
-    I.k1 I.hpl I.hroom I.depthA I.hjp I.hjb I.depthP I.depthJ d
-  obtain ⟨t, s₁, he, ha, mB, hab, hD⟩ := W
-  exact ⟨t, s₁, he, ha, (post_ofMat (s₀ := readD P s) (s' := s₁) hsamp hab hD :)⟩
-
-/-- **The branch for `Â` after the key** is correct. -/
-theorem decapsMat_run (I : MatInst sha3 v P) {s : State} (h : (kM P v.callee.name).pre s) :
-    ∃ t s', Exec isa (Impl.MlKem.AArch64.Kem16P.decapsMat sha3 (fixedHash v.callee) (FixedHash.prfW v.callee)
-      v.callee P) s t s' ∧ AArch64.target.abiPreserved s s' ∧ (kM P v.callee.name).post s s' := by
-  obtain ⟨t, s₁, he, ha, hq⟩ := decapsMat_runR I h
-  exact ⟨t, _, exec_widen (covers_narrowD h.1.1).2 he, ha, hq⟩
-
-/-- The branch for `Â` after the key keeps the invariant up to the load of the key's pointer. -/
-theorem decapsMat_midKB (I : MatInst sha3 v P) {s : State} (h : (kM P v.callee.name).pre s)
-    {s₁ s₂ s₃ s₄ s₅ s₆ s₇ : State} {t₁ t₂ t₃ t₄ t₅ t₆ t₇ : List Leak}
-    (e₁ : Exec isa (Impl.MlKem.AArch64.FixedHashDecaps.deStartUsing (fixedHash v.callee) P) (readD P s) t₁ s₁)
-    (e₂ : Exec isa (.block (Impl.MlKem.AArch64.Kem16.startJ P)) s₁ t₂ s₂)
-    (e₃ : Exec isa (Impl.MlKem.AArch64.seqs ((List.range (nJ P)).map (Impl.MlKem.AArch64.Kem16P.jPrf sha3 P))) s₂ t₃ s₃)
-    (e₄ : Exec isa (Impl.MlKem.AArch64.Kem16P.jTopFrom v.callee P (nJ P)) s₃ t₄ s₄)
-    (e₅ : Exec isa (.block Impl.MlKem.AArch64.Kem16.tailJ) s₄ t₅ s₅)
-    (e₆ : Exec isa (Impl.MlKem.AArch64.Kem16P.encryptRestCall (FixedHash.prfW v.callee) P (Impl.MlKem.AArch64.Kem16P.placed P (Impl.MlKem.AArch64.Hybrid.hashPairs (Impl.MlKem.AArch64.Kem16.jSrc P))) .x25 (384 * P.k) .x27
-      (Impl.MlKem.AArch64.KEM.CB P) .key) s₅ t₆ s₆)
-    (e₇ : Exec isa P.deCmp s₆ t₇ s₇) : KB P (deL P) (readD P s) s₇ := by
-  obtain ⟨hp, hk, tb, tk, d⟩ := readyM I h
-  obtain ⟨hE, -⟩ := h
-  obtain ⟨-, wr, d02, d03, -, -, -, -, k0, -, -, -, hQ⟩ := hE.1
-  have sub : Region.Sub (tlR P (readD P s)) ⟨s.gpr .x0, P.dkLen + mLenD P⟩ := R.sub (by show _ ≤ P.dkLen + (512 * (P.k * P.k) + 8); omega_using [])
-  have ht : TailPre P (readD P s) :=
-    ⟨List.mem_cons_self .., I.len, fun r hr => by
-      rcases List.mem_cons.mp (show r ∈ [_, _] by rw [← wr]; exact hr) with rfl | hr
-      · exact d02.sub_left sub
-      · rw [List.mem_singleton.mp hr]; exact d03.sub_left sub, (k0.sub_right sub).symm⟩
-  obtain ⟨iters, a, hsamp, hent⟩ := matrixOf_mem (p := P.params) hQ
-  have W := decapsMat_correct' (s₀ := readD P s) sha3 (fixedHash v.callee) v (prfW_valid v)
-    I.hG hp hk I.srcOk I.hashOk I.h8 I.room I.calls
-    tb tk ht (a := a) (fun e he => by
-      show PolyIsW 16 s.mem (s.gpr .x0 + BitVec.ofNat 64 (P.dkLen + 512 * e)) _
-      rw [← ptr_add]; exact hent e he)
-    I.k1 I.hpl I.hroom I.depthA I.hjp I.hjb I.depthP I.depthJ d
-  exact (Paired.exec_post (Paired.exec_post (Paired.exec_post (Paired.exec_post (Paired.exec_post
-    (Paired.exec_post (Paired.exec_post W e₁) e₂) e₃) e₄) e₅) e₆) e₇).1
-
-/-- **The branch for `Â` after the key** is constant time: `m'`, `G` and
-`z ‖ c` by the taint analysis from the arguments' registers, the calls of
-`jPrfBody` by `jPrfs_relCT`, and the rest by the taint analysis from the
-registers that keep the arguments. -/
-theorem decapsMat_ct (I : MatInst sha3 v P) :
-    ConstantTime isa (kM P v.callee.name).pre (kM P v.callee.name).pub
-      (Impl.MlKem.AArch64.Kem16P.decapsMat sha3 (fixedHash v.callee) (FixedHash.prfW v.callee) v.callee P) := by
-  intro s u tr ur t w hs hu ⟨hpub, called⟩ et eu
-  obtain ⟨t₁, x₁, f₁, -⟩ := decapsMat_runR I hs
-  obtain ⟨t₂, x₂, f₂, -⟩ := decapsMat_runR I hu
-  rw [(Exec.det et (exec_widen (covers_narrowD hs.1.1).2 f₁)).1,
-    (Exec.det eu (exec_widen (covers_narrowD hu.1.1).2 f₂)).1]
-  obtain ⟨hpS, hkS, tbS, -, dS⟩ := readyM I hs
-  obtain ⟨hpU, hkU, tbU, -, dU⟩ := readyM I hu
-  have rs : ∀ r ∈ [Reg.x0,.x1,.x2,.x3], (readD P s).gpr r = (readD P u).gpr r := by
-    intro r hr
-    rcases mem4 hr with rfl | rfl | rfl | rfl
-    · exact hpub.1.1
-    · exact hpub.1.2.1
-    · exact hpub.1.2.2.1
-    · exact hpub.1.2.2.2.1
-  have sp : (readD P s).sp = (readD P u).sp := hpub.1.2.2.2.2.1
-  have sym : ∀ name ∈ restSymbols, (readD P s).syms name = (readD P u).syms name :=
-    (entryS_symbols hpub).2
-  have ptr : ∀ i < 4, kA (readD P s) ((deL P).slot i) = kA (readD P u) ((deL P).slot i) := by
-    intro i hi
-    rcases (by omega_using [hi] : i = 0 ∨ i = 1 ∨ i = 2 ∨ i = 3) with rfl | rfl | rfl | rfl <;>
-      exact rs _ (by simp [deL, argReg])
-  have regs : ∀ {a b : State}, KB P (deL P) (readD P s) a → KB P (deL P) (readD P u) b →
-      ∀ r ∈ [Reg.x25,.x26,.x27], a.gpr r = b.gpr r := by
-    intro a b ha hb r hr
-    simp only [List.mem_cons, List.not_mem_nil, or_false] at hr
-    rcases hr with rfl | rfl | rfl
-    · rw [ha.x25, hb.x25, ptr 0 (by decide)]
-    · rw [ha.x26, hb.x26, ptr 1 (by decide)]
-    · rw [ha.x27, hb.x27, ptr 3 (by decide)]
-  -- `m'`, `G` and `z ‖ c`
-  obtain ⟨sQ, ta, tb, rfl, ea, eb⟩ := Paired.seq_parts f₁
-  obtain ⟨uQ, ua, ub, rfl, fa, fb⟩ := Paired.seq_parts f₂
-  obtain ⟨sA', tc, td, rfl, ec, ed⟩ := Paired.seq_parts eb
-  obtain ⟨uA', uc, ud, rfl, fc, fd⟩ := Paired.seq_parts fb
-  have aeq := symbol_taintI [.x0,.x1,.x2,.x3] (Q := (· = v.callee.name)) sp rs sym (fun n hn => hn ▸ called)
-    I.startIcalls I.startTaint (Exec.seq ea ec) (Exec.seq fa fc)
-  obtain ⟨JS, DS⟩ := Paired.exec_post (prefixM_ok (fixedHash v.callee) v I.hG hpS I.calls I.h8 tbS I.depthA dS)
-    (Exec.seq ea ec)
-  obtain ⟨JU, DU⟩ := Paired.exec_post (prefixM_ok (fixedHash v.callee) v I.hG hpU I.calls I.h8 tbU I.depthA dU)
-    (Exec.seq fa fc)
-  have syA : sA'.syms = (readD P s).syms := Exec.syms (Exec.seq ea ec)
-  have uyA : uA'.syms = (readD P u).syms := Exec.syms (Exec.seq fa fc)
-  -- the calls of `jPrfBody`
-  obtain ⟨sC, te, tf, rfl, ee, ef⟩ := Paired.seq_parts ed
-  obtain ⟨uC, ue, uf, rfl, fe, ff⟩ := Paired.seq_parts fd
-  -- the rest: up to the key's pointer, and from it
-  obtain ⟨sD, tD, tg, rfl, eD, eg⟩ := Paired.seq_parts ef
-  obtain ⟨uD, uD', ug, rfl, fD, fg⟩ := Paired.seq_parts ff
-  obtain ⟨sE, tE, tF, rfl, eE, eF⟩ := Paired.seq_parts eg
-  obtain ⟨uE, uE', uF, rfl, fE, fF⟩ := Paired.seq_parts fg
-  obtain ⟨sR, tR, th, rfl, eR, eh⟩ := Paired.seq_parts eF
-  obtain ⟨uR, uR', uh, rfl, fR, fh⟩ := Paired.seq_parts fF
-  obtain ⟨sK, tK, tL, rfl, eK, eL⟩ := Paired.seq_parts eh
-  obtain ⟨uK, uK', uL, rfl, fK, fL⟩ := Paired.seq_parts fh
-  have kK := decapsMat_midKB I hs ea ec ee eD eE eR eK
-  have kK' := decapsMat_midKB I hu fa fc fe fD fE fR fK
-  obtain ⟨JC, -, -⟩ := Paired.exec_post (jPrfs_ok (sha3 := sha3) v hpS hkS I.jn I.hjp JS DS) ee
-  obtain ⟨JD, -, -⟩ := Paired.exec_post (jPrfs_ok (sha3 := sha3) v hpU hkU I.jn I.hjp JU DU) fe
-  rw [List.range_eq_range'] at ee fe
-  have eeq := (jPrfs_relCT (sha3 := sha3) v hpS hkS hpU hkU (ptr 3 (by decide)) sp I.hjp I.jArgs
-    I.jn (Nat.le_of_eq (Nat.zero_add _)) JS (fun _ h => absurd h (Nat.not_lt_zero _)) DS JU
-    (fun _ h => absurd h (Nat.not_lt_zero _)) DU _ _ _ _ _ _ ⟨rfl, rfl⟩ ee fe).1
-  have ceq := symbol_taintI [.x25,.x26,.x27] (Q := (· = v.callee.name))
-    (by rw [JC.kb.sp, JD.kb.sp]; exact sp) (regs JC.kb JD.kb)
-    (fun name hn => by rw [Exec.syms ee, Exec.syms fe, syA, uyA]; exact sym name hn)
-    (fun n hn => by subst hn; rw [Exec.syms ee, Exec.syms fe, syA, uyA]; exact called)
-    I.restIcalls I.restTaint (Exec.seq eD (Exec.seq eE (Exec.seq eR eK))) (Exec.seq fD (Exec.seq fE (Exec.seq fR fK)))
-  have ysK : sK.syms = (readD P s).syms := by
-    rw [Exec.syms eK, Exec.syms eR, Exec.syms eE, Exec.syms eD, Exec.syms ee, syA]
-  have yuK : uK.syms = (readD P u).syms := by
-    rw [Exec.syms fK, Exec.syms fR, Exec.syms fE, Exec.syms fD, Exec.syms fe, uyA]
-  have deq := ld_taint [.x25,.x26,.x27] (r := .x14) (b := .x27) (off := Impl.MlKem.AArch64.KEM.A2 P) (by decide)
-    (by rw [kK.sp, kK'.sp]; exact sp) (regs kK kK')
-    (fun name hn => by rw [ysK, yuK]; exact sym name hn)
-    (by rw [kK.a2, kK'.a2]; exact ptr 2 (by decide)) I.selTaint eL fL
-  have e4 : ∀ a b c d e : List Leak, a ++ (b ++ (c ++ (d ++ e))) = (a ++ (b ++ (c ++ d))) ++ e := by
-    intros; simp only [List.append_assoc]
-  rw [← List.append_assoc ta, ← List.append_assoc ua, aeq, eeq, e4 tD, e4 uD', ceq, deq]
+/-- `Â` after the key, which the body may read and never writes. -/
+theorem tailPre_of (I : MatInst sha3 v P) {Q : List Byte → List Byte → Prop} {s : State}
+    (h : (Proof.Sha3.AArch64.Contract.d8 v.callee.name (entryContractS (decapsAArch64M P Q))).pre s) :
+    TailPre P (readD P s) := by
+  obtain ⟨-, wr, d02, d03, -, -, -, -, k0, -, -, -, -⟩ := h.1.1
+  have sub : Region.Sub (tlR P (readD P s)) ⟨s.gpr .x0, P.dkLen + mLenD P⟩ :=
+    R.sub (by show _ ≤ P.dkLen + (512 * (P.k * P.k) + 8); omega_using [])
+  exact ⟨List.mem_cons_self .., I.len, fun r hr => by
+    rcases List.mem_cons.mp (show r ∈ [_, _] by rw [← wr]; exact hr) with rfl | hr
+    · exact d02.sub_left sub
+    · rw [List.mem_singleton.mp hr]; exact d03.sub_left sub, (k0.sub_right sub).symm⟩
 
 end
 
@@ -521,13 +368,14 @@ end
 
 section
 open VG.Proof.MlKem.AArch64.Hybrid (srcOkJ768 hashOkJ768 srcOkJ1024 hashOkJ1024 startJ768_taint startJ768_icalls
-  startJ1024_taint startJ1024_icalls)
+  startJ1024_taint startJ1024_icalls habsJ768 habsJ1024)
 open VG.Proof.MlKem.AArch64.FixedHash (deG768_correct deG1024_correct)
 
 theorem matInst768 {sha3 : Bool} (v : Proof.Sha3.AArch64.Permutation) : MatInst sha3 v lay768 :=
   ⟨VG.Proof.MlKem.AArch64.KeyGen.wf768, deG768_correct v, srcOkJ768, hashOkJ768, by decide, Noise.room768,
     VG.Proof.MlKem.AArch64.Encaps.calls768, by decide, by decide, deStart768_depth v,
-    matrixPJ768_depth (sha3 := sha3), decapsP768_ct (sha3 := sha3) v, by decide, by decide, by decide, by decide,
+    matrixPJ768_depth (sha3 := sha3), habsJ768, deRestP768_icalls v.callee,
+    deRestP768_taint v.callee (symSums v), by decide, by decide, by decide, by decide,
     by decide, by decide, jPrfs768_depth (sha3 := sha3), jTopFrom768_depth v, jArgs768_taint,
     startJ768_icalls v.callee, startJ768_taint v.callee (symSums v), restM768_icalls v.callee,
     restM768_taint v.callee (symSums v), deSel768_taint⟩
@@ -536,7 +384,8 @@ theorem matInst1024 {sha3 : Bool} (v : Proof.Sha3.AArch64.Permutation) :
     MatInst sha3 v Impl.MlKem1024.AArch64.lay1024 :=
   ⟨VG.Proof.MlKem1024.AArch64.KeyGen.wf1024, deG1024_correct v, srcOkJ1024, hashOkJ1024, by decide,
     Noise.room1024, VG.Proof.MlKem1024.AArch64.Encaps.calls1024, by decide, by decide, deStart1024_depth v,
-    matrixPJ1024_depth (sha3 := sha3), decapsP1024_ct (sha3 := sha3) v, by decide, by decide, by decide, by decide,
+    matrixPJ1024_depth (sha3 := sha3), habsJ1024, deRestP1024_icalls v.callee,
+    deRestP1024_taint v.callee (symSums v), by decide, by decide, by decide, by decide,
     by decide, by decide, jPrfs1024_depth (sha3 := sha3), jTopFrom1024_depth v, jArgs1024_taint,
     startJ1024_icalls v.callee, startJ1024_taint v.callee (symSums v), restM1024_icalls v.callee,
     restM1024_taint v.callee (symSums v), deSel1024_taint⟩
@@ -558,66 +407,6 @@ abbrev tailOf (P : KemLay) (s : State) : List Byte := bytesAt s.mem (s.gpr .x0 +
 
 /-- The flag word after `Â`. -/
 abbrev flagW (P : KemLay) (s : State) : BitVec 64 := s.mem.readW (s.gpr .x0 + BitVec.ofNat 64 (flagOff P)) 64
-
-/-- The guard's state: `x9` holds the flag word. -/
-abbrev guarded (P : KemLay) (s : State) : State := s.write .x .x9 (flagW P s)
-
-theorem guard_run (s : State) (hf : flagOff P % 8 = 0 ∧ flagOff P < 32768)
-    (h : InRegions (s.rd ++ s.wr) (s.gpr .x0 + BitVec.ofNat 64 (flagOff P)) 8) :
-    execBlock isa [.ldr .x .x9 .x0 (P.dkLen + 512 * (P.k * P.k))] s =
-      some (guarded P s, [.addr (s.gpr .x0 + BitVec.ofNat 64 (flagOff P))]) := by
-  simp only [execBlock, isa, exec_ldr_x hf h, Option.map_some, addrs, List.map_cons, List.map_nil,
-    List.append_nil]
-
-theorem guard_eval (s : State) : isa.eval (.zero .x .x9) (guarded P s) = some (flagW P s == 0) := by
-  simp [guarded, eval, State.write, State.read]
-
-theorem flag_in {Q : List Byte → List Byte → Prop} {s : State} (hl : P.dkLen + mLenD P < 2 ^ 64)
-    (h : (decapsAArch64M P Q).pre (stripConsts constants s)) :
-    InRegions (s.rd ++ s.wr) (s.gpr .x0 + BitVec.ofNat 64 (flagOff P)) 8 := by
-  obtain ⟨rest, hrd, -, -⟩ := rd_cons h
-  exact ⟨_, List.mem_append_left _ (by rw [hrd]; exact List.mem_cons_self ..),
-    contains_off (len := P.dkLen + mLenD P)
-      (by show P.dkLen + 512 * (P.k * P.k) + 8 ≤ P.dkLen + (512 * (P.k * P.k) + 8); omega_using []) hl⟩
-
-theorem preM_write {Q Q' : List Byte → List Byte → Prop} {t : State} (w : BitVec 64)
-    (h : (decapsAArch64M P Q).pre t)
-    (hq : Q (Spec.MlKem.dkRho P.params (bytesAt t.mem (t.gpr .x0) P.dkLen)) (tailOf P t) →
-      Q' (Spec.MlKem.dkRho P.params (bytesAt t.mem (t.gpr .x0) P.dkLen)) (tailOf P t)) :
-    (decapsAArch64M P Q').pre (t.write .x .x9 w) := by
-  obtain ⟨h1, h2, h3, h4, h5, h6, h7, h8, h9, h10, h11, h12, h13⟩ := h
-  have e0 := RegUpd.gpr_write_of_ne t .x w (r := .x9) (r' := .x0) (by decide)
-  have e1 := RegUpd.gpr_write_of_ne t .x w (r := .x9) (r' := .x1) (by decide)
-  have e2 := RegUpd.gpr_write_of_ne t .x w (r := .x9) (r' := .x2) (by decide)
-  have e3 := RegUpd.gpr_write_of_ne t .x w (r := .x9) (r' := .x3) (by decide)
-  dsimp only [decapsAArch64M]
-  rw [e0, e1, e2, e3]
-  exact ⟨h1, h2, h3, h4, h5, h6, h7, h8, h9, h10, h11, h12, hq h13⟩
-
-theorem post_write {t s' : State} {w : BitVec 64} (h : (decapsAArch64 P).post (t.write .x .x9 w) s') :
-    (decapsAArch64 P).post t s' := by
-  have e0 := RegUpd.gpr_write_of_ne t .x w (r := .x9) (r' := .x0) (by decide)
-  have e1 := RegUpd.gpr_write_of_ne t .x w (r := .x9) (r' := .x1) (by decide)
-  have e2 := RegUpd.gpr_write_of_ne t .x w (r := .x9) (r' := .x2) (by decide)
-  dsimp only [decapsAArch64] at h ⊢
-  rw [e0, e1, e2] at h
-  exact h
-
-theorem pub_write {s t : State} {w w' : BitVec 64} (h : (decapsAArch64 P).pub s t) :
-    (decapsAArch64 P).pub (s.write .x .x9 w) (t.write .x .x9 w') := by
-  obtain ⟨a0, a1, a2, a3, asp, ar⟩ := h
-  dsimp only [decapsAArch64]
-  simp only [RegUpd.gpr_write_of_ne _ _ _ (show ¬Reg.x0 = .x9 by decide),
-    RegUpd.gpr_write_of_ne _ _ _ (show ¬Reg.x1 = .x9 by decide),
-    RegUpd.gpr_write_of_ne _ _ _ (show ¬Reg.x2 = .x9 by decide),
-    RegUpd.gpr_write_of_ne _ _ _ (show ¬Reg.x3 = .x9 by decide)]
-  exact ⟨a0, a1, a2, a3, asp, ar⟩
-
-theorem not9p : ∀ r ∈ preserved, r ≠ .x9 := by decide
-
-theorem abi_write {s s' : State} {w : BitVec 64} (h : AArch64.target.abiPreserved (s.write .x .x9 w) s') :
-    AArch64.target.abiPreserved s s' :=
-  ⟨fun r hr => by rw [h.1 r hr, RegUpd.gpr_write_of_ne _ _ _ (not9p r hr)], h.2.1, h.2.2⟩
 
 /-- Byte `512 k² + i` of the bytes after the key is byte `i` of the flag word. -/
 theorem tail_byte (s : State) {i : Nat} (hi : i < 8) :
@@ -678,13 +467,335 @@ end
 
 section
 variable {sha3 : Bool} {P : KemLay} {v : Proof.Sha3.AArch64.Permutation}
-open VG.Proof.MlKem.AArch64.Hybrid (entryContractS)
+open VG.Proof.MlKem.AArch64.Kem
+open VG.Proof.MlKem.AArch64.Decaps (deL rhoD)
+open VG.Proof.MlKem.AArch64.Hybrid (entryContractS entryS_symbols TStk)
 open VG.Spec.Sha3 (bytesAt)
 
-/-- **The body of `decaps_matrix`** (`Kem16P.decapsM`): `decaps` where the flag
-after `Â` is zero, `decapsMat`, which reads `Â`, where it is not; under a
-contract `B` whose states are the entry's, with `MatrixGiven`, and whose
-public parts include the bytes after the key. -/
+/-- The contract of the body: the entry's, with `MatrixGiven`, whose public
+parts include the bytes after the key. -/
+def kG (P : KemLay) (nm : String) : Contract isa where
+  pre := (Proof.Sha3.AArch64.Contract.d8 nm
+    (entryContractS (decapsAArch64M P (Spec.MlKem.MatrixGiven P.params)))).pre
+  post := (Proof.Sha3.AArch64.Contract.d8 nm
+    (entryContractS (decapsAArch64M P (Spec.MlKem.MatrixGiven P.params)))).post
+  pub s t := (Proof.Sha3.AArch64.Contract.d8 nm
+    (entryContractS (decapsAArch64M P (Spec.MlKem.MatrixGiven P.params)))).pub s t ∧ tailOf P s = tailOf P t
+
+/-- Writing `x9` keeps every register a register of `x9`'s list does not name. -/
+theorem keep_x9 (t : State) (w : BitVec 64) : Keep [.x9] t (t.write .x .x9 w) :=
+  ⟨fun _ hr => RegUpd.gpr_write_of_ne _ _ _ fun e => hr (by rw [e]; exact List.mem_singleton_self _),
+    rfl, rfl, rfl, fun _ _ => rfl⟩
+
+/-- What `startJ` leaves holds still once `x9` is written. -/
+theorem afterJ_write {r t : State} (h : Hybrid.AfterJ P r t) (w : BitVec 64) :
+    Hybrid.AfterJ P r (t.write .x .x9 w) :=
+  ⟨⟨h.a.kb.frame (keep_x9 t w) (Frame.refl [] _) (by decide) (fun _ h => by simp at h),
+    by rw [RegUpd.gpr_write_of_ne _ _ _ (by decide : ¬Reg.x24 = .x9)]; exact h.a.x24,
+    h.a.m, h.a.kp, h.a.r, h.a.rho⟩, h.zero, h.msg⟩
+
+/-- The load of the flag, from `x25` with the flag's offset. -/
+theorem ldr_run (t : State) (hf : flagOff P % 8 = 0 ∧ flagOff P < 32768)
+    (h : InRegions (t.rd ++ t.wr) (t.gpr .x25 + BitVec.ofNat 64 (flagOff P)) 8) :
+    execBlock isa [.ldr .x .x9 .x25 (P.dkLen + 512 * (P.k * P.k))] t =
+      some (t.write .x .x9 (t.mem.readW (t.gpr .x25 + BitVec.ofNat 64 (flagOff P)) 64),
+        [.addr (t.gpr .x25 + BitVec.ofNat 64 (flagOff P))]) := by
+  simp only [execBlock, isa, exec_ldr_x hf h, Option.map_some, addrs, List.map_cons, List.map_nil,
+    List.append_nil]
+
+/-- Memory that the entry's writable regions and stack frame bound leaves the flag as it was. -/
+theorem flag_frame {Q : List Byte → List Byte → Prop} {s : State}
+    (h : (decapsAArch64M P Q).pre (stripConsts constants s)) (hl : P.dkLen + mLenD P < 2 ^ 64) {m : Mem}
+    (hf : Frame (s.wr ++ [below s.sp 128]) s.mem m) :
+    m.readW (s.gpr .x0 + BitVec.ofNat 64 (flagOff P)) 64 = flagW P s := by
+  obtain ⟨-, wr, d02, d03, -, -, -, -, k0, -, -, -, -⟩ := h
+  have hc : (⟨s.gpr .x0, P.dkLen + mLenD P⟩ : Region).Contains (s.gpr .x0 + BitVec.ofNat 64 (flagOff P)) 8 :=
+    contains_off (by show P.dkLen + 512 * (P.k * P.k) + 8 ≤ P.dkLen + (512 * (P.k * P.k) + 8); omega_using []) hl
+  show (m.read _ (64 / 8)).setWidth 64 = (s.mem.read _ (64 / 8)).setWidth 64
+  rw [Frame.read hf hc (fun r hr => ?_) (by decide)]
+  rcases List.mem_append.mp hr with hr | hr
+  · rcases List.mem_cons.mp (show r ∈ [_, _] by rw [← wr]; exact hr) with rfl | hr
+    · exact d02
+    · rw [List.mem_singleton.mp hr]; exact d03
+  · rw [List.mem_singleton.mp hr]; exact k0.symm
+
+/-- `WP` with the frame the code's writable regions and 128 bytes of stack bound. -/
+theorem WP.frameDk {c : Prog isa} {s : State} {Q : State → Prop} (h : WP isa c s Q) (hn : c.aarch64Depth ≤ 8) :
+    WP isa c s fun t => Q t ∧ Frame (s.wr ++ [below s.sp 128]) s.mem t.mem := by
+  obtain ⟨tr, t, he, hq⟩ := h
+  exact ⟨tr, t, he, hq, Frame.below_mono (VG.AArch64.Exec.frameSp he (by omega_using [hn]))
+    (by omega_using [hn]) (by decide)⟩
+
+/-- **The start both ways share**: `m'`, `G`, `z ‖ c` and the flag in `x9`. -/
+theorem prefixF_ok (I : MatInst sha3 v P) (hf : flagOff P % 8 = 0 ∧ flagOff P < 32768)
+    {Q : List Byte → List Byte → Prop} {s : State}
+    (h : (Proof.Sha3.AArch64.Contract.d8 v.callee.name (entryContractS (decapsAArch64M P Q))).pre s) :
+    WP isa (.seq (Impl.MlKem.AArch64.FixedHashDecaps.deStartUsing (fixedHash v.callee) P)
+      (.block (Impl.MlKem.AArch64.Kem16.startJ P ++
+        ([.ldr .x .x9 .x25 (P.dkLen + 512 * (P.k * P.k))] : List Instr))))
+      (readD P s) fun t =>
+      Hybrid.AfterJ P (readD P s) t ∧ Optimized.Tables t ∧ TStk t ∧ t.syms = (readD P s).syms ∧
+        TailAt P (readD P s) (readD P s).mem t.mem ∧ t.gpr .x9 = flagW P s := by
+  obtain ⟨hp, -, tb, tk, d⟩ := readyM I h
+  have ht := tailPre_of I h
+  have hw := hp.wf
+  have scratch0 : Covers [⟨kA (readD P s) (deL P).sc,P.scl⟩] (readD P s).wr := by
+    have hh := cov_w₀ hp (b:=(deL P).sc) (o:=0) (l:=P.scl) ⟨hp.scw,hp.scb⟩
+      (by rw [hp.scl]; omega_using [])
+    simpa only [R,ptr_zero] using hh
+  have W : WP isa (.seq (Impl.MlKem.AArch64.FixedHashDecaps.deStartUsing (fixedHash v.callee) P) (.block (Impl.MlKem.AArch64.Kem16.startJ P))) (readD P s)
+      fun t => Hybrid.AfterJ P (readD P s) t ∧ Optimized.Tables t ∧ TStk t ∧ t.syms = (readD P s).syms := by
+    refine WP.seq (WP.mono_syms (Optimized.WP.tablesDepth (Decaps.start_using_ok (fixedHash v.callee) I.hG hp
+      I.calls tb.transforms tb.gamma tb.gammaRead (Optimized.apart_of_covers tb.gammaApart scratch0) d) tb
+      I.depthA) fun uA ⟨hA, ta⟩ syA => ?_)
+    have tsA : TStk uA := tk.of syA (by rw [hA.kb.sp])
+    exact WP.mono_syms (Optimized.WP.tablesDepth (Hybrid.startJ_ok hp I.h8 hA) ta (Nat.zero_le _))
+      fun sJ ⟨hJ, tj⟩ syJ => ⟨hJ, tj, tsA.of syJ (by rw [hJ.a.kb.sp, hA.kb.sp]), syJ.trans syA⟩
+  have W' := WP.frameDk W (by simp only [Code.aarch64Depth, Nat.max_le]; exact ⟨Nat.le_trans I.depthA (by decide), Nat.zero_le _⟩)
+  rw [WP.seq_iff] at W' ⊢
+  refine WP.mono W' fun a ha => ?_
+  rw [WP.block_append_iff]
+  refine WP.mono ha fun t ⟨⟨hJ, tj, tsJ, syJ⟩, fr⟩ => ?_
+  have x25 : t.gpr .x25 = s.gpr .x0 := hJ.a.kb.x25
+  have hc : (⟨s.gpr .x0, P.dkLen + mLenD P⟩ : Region).Contains (s.gpr .x0 + BitVec.ofNat 64 (flagOff P)) 8 :=
+    contains_off (by show P.dkLen + 512 * (P.k * P.k) + 8 ≤ P.dkLen + (512 * (P.k * P.k) + 8); omega_using []) I.len
+  have hin : InRegions (t.rd ++ t.wr) (t.gpr .x25 + BitVec.ofNat 64 (flagOff P)) 8 :=
+    ⟨_, List.mem_append_left _ (by rw [hJ.a.kb.rd]; exact List.mem_cons_self ..), by rw [x25]; exact hc⟩
+  exact ⟨_, _, .block (ldr_run t hf hin), afterJ_write hJ _, Optimized.Tables.frame tj rfl rfl rfl rfl (Frame.refl _ _),
+    tsJ.of rfl rfl, syJ, TailAt.frame ht (fun _ _ => rfl) fr,
+    by rw [RegUpd.gpr_write_self, x25]; exact flag_frame h.1.1 I.len fr⟩
+
+/-- The load of the flag leaks its address, the flag's in `dk`. -/
+theorem ldr_trace (hf : flagOff P % 8 = 0 ∧ flagOff P < 32768) {s : State}
+    (hl : P.dkLen + mLenD P < 2 ^ 64) {x y : State} {tl : List Leak}
+    (hb : KB P (deL P) (readD P s) x)
+    (e : Exec isa (.block [.ldr .x .x9 .x25 (P.dkLen + 512 * (P.k * P.k))]) x tl y) :
+    tl = [.addr (s.gpr .x0 + BitVec.ofNat 64 (flagOff P))] := by
+  have x25 : x.gpr .x25 = s.gpr .x0 := hb.x25
+  have hc : (⟨s.gpr .x0, P.dkLen + mLenD P⟩ : Region).Contains (s.gpr .x0 + BitVec.ofNat 64 (flagOff P)) 8 :=
+    contains_off (by show P.dkLen + 512 * (P.k * P.k) + 8 ≤ P.dkLen + (512 * (P.k * P.k) + 8); omega_using []) hl
+  have hin : InRegions (x.rd ++ x.wr) (x.gpr .x25 + BitVec.ofNat 64 (flagOff P)) 8 :=
+    ⟨_, List.mem_append_left _ (by rw [hb.rd]; exact List.mem_cons_self ..), by rw [x25]; exact hc⟩
+  rw [Exec.block_iff, ldr_run x hf hin] at e
+  rw [← x25]; exact (Prod.mk.inj (Option.some.inj e)).2.symm
+
+/-- Where the flag is not zero, `dk` is followed by `Â`. -/
+theorem matOf {s : State} (h : (kG P v.callee.name).pre s) (hz : (flagW P s == 0) = false) :
+    Spec.MlKem.MatrixOf P.params (Spec.MlKem.dkRho P.params (bytesAt s.mem (s.gpr .x0) P.dkLen)) (tailOf P s) := by
+  obtain ⟨-, -, -, -, -, -, -, -, -, -, -, -, hQ⟩ := h.1.1
+  rcases hQ with hz' | hm
+  · rw [flagW_zero (s := s) hz'] at hz; exact absurd hz (by decide)
+  · exact hm
+
+/-- The branch for `Â` after the key, from what the start leaves. -/
+theorem matRest_ok (I : MatInst sha3 v P) {s : State} (h : (kG P v.callee.name).pre s)
+    (hz : (flagW P s == 0) = false) {sL : State} (hJ : Hybrid.AfterJ P (readD P s) sL)
+    (tj : Optimized.Tables sL) (tsJ : TStk sL) (syJ : sL.syms = (readD P s).syms)
+    (tJ : TailAt P (readD P s) (readD P s).mem sL.mem) :
+    WPs [Impl.MlKem.AArch64.seqs ((List.range (nJ P)).map (Impl.MlKem.AArch64.Kem16P.jPrf sha3 P)),
+      Impl.MlKem.AArch64.Kem16P.jTopFrom v.callee P (nJ P), .block Impl.MlKem.AArch64.Kem16.tailJ] sL
+      fun u => WP isa (Impl.MlKem.AArch64.Kem16P.encryptRestCall (FixedHash.prfW v.callee) P (Impl.MlKem.AArch64.Kem16P.placed P (Impl.MlKem.AArch64.Hybrid.hashPairs (Impl.MlKem.AArch64.Kem16.jSrc P))) .x25
+          (384 * P.k) .x27 (Impl.MlKem.AArch64.KEM.CB P) .key) u
+        fun d => WP isa P.deCmp d fun e => KB P (deL P) (readD P s) e ∧
+          WP isa (.seq (Impl.MlKem.AArch64.keyTo14 P) (.block (deSel ++ P.kemEpilogue))) e fun t =>
+            abiPreserved (readD P s) t ∧ (decapsAArch64 P).post (readD P s) t := by
+  obtain ⟨hp, hk, -, -, d⟩ := readyM I h
+  obtain ⟨iters, a, hsamp, hent⟩ := matrixOf_mem (p := P.params) (matOf h hz)
+  have j0 : JT P (readD P s) 0 sL := ⟨hJ.a.kb, hJ.a.x24, hJ.a.rho, hJ.a.kp, hJ.a.r, hJ.a.m, hJ.msg,
+    by rw [Hybrid.hstate_zero]; exact hJ.zero⟩
+  have R := decapsMatRest_ok sha3 v (prfW_valid v) hp hk I.srcOk I.hashOk I.h8 I.room I.calls (tailPre_of I h)
+    (a := a) (fun e he => by
+      show PolyIsW 16 s.mem (s.gpr .x0 + BitVec.ofNat 64 (P.dkLen + 512 * e)) _
+      rw [← ptr_add]; exact hent e he)
+    I.k1 I.hpl I.hroom I.hjp I.hjb I.depthP I.depthJ d j0 tj tsJ tJ syJ
+  exact WP.mono R fun _ h => WP.mono h fun _ h => WP.mono h fun _ h => WP.mono h fun _ h => WP.mono h fun _ h =>
+    ⟨h.1, WP.mono h.2 fun _ ⟨ha, _, hab, hD⟩ => ⟨ha, post_ofMat (s₀ := readD P s) hsamp hab hD⟩⟩
+
+theorem eval_zero9 (t : State) : isa.eval (.zero .x .x9) t = some (t.gpr .x9 == 0) := by
+  simp [eval, State.read]
+
+/-- **The body is correct**, run from the state permitted to read the bytes after the key. -/
+theorem decapsM_runR (I : MatInst sha3 v P) (hf : flagOff P % 8 = 0 ∧ flagOff P < 32768) {s : State}
+    (h : (kG P v.callee.name).pre s) :
+    WP isa (Impl.MlKem.AArch64.Kem16P.decapsM sha3 (fixedHash v.callee) (FixedHash.prfW v.callee) v.callee P)
+      (readD P s) fun t => abiPreserved (readD P s) t ∧ (decapsAArch64 P).post (readD P s) t := by
+  obtain ⟨hp, hk, -, -, d⟩ := readyM I h
+  have F := prefixF_ok I hf h
+  unfold Impl.MlKem.AArch64.Kem16P.decapsM
+  rw [WP.seq_iff] at F ⊢
+  refine WP.mono F fun a ha => WP.seq (WP.mono ha fun t ⟨hJ, tj, tsJ, syJ, tJ, x9⟩ => ?_)
+  rw [WP.iteCold_iff]
+  cases hz : (flagW P s == 0)
+  · obtain ⟨tr, t', e, q⟩ : WP isa (Impl.MlKem.AArch64.seqs
+        [Impl.MlKem.AArch64.seqs ((List.range (nJ P)).map (Impl.MlKem.AArch64.Kem16P.jPrf sha3 P)),
+          Impl.MlKem.AArch64.Kem16P.jTopFrom v.callee P (nJ P), .block Impl.MlKem.AArch64.Kem16.tailJ,
+          Impl.MlKem.AArch64.Kem16P.deRestP (FixedHash.prfW v.callee) P (Impl.MlKem.AArch64.Kem16P.placed P (Impl.MlKem.AArch64.Hybrid.hashPairs (Impl.MlKem.AArch64.Kem16.jSrc P))) .key]) t
+        (fun t => abiPreserved (readD P s) t ∧ (decapsAArch64 P).post (readD P s) t) := by
+      refine WPs.seqs (List.cons_ne_nil _ _) ?_
+      exact WP.mono (matRest_ok I h hz hJ tj tsJ syJ tJ) fun _ h => WP.mono h fun _ h => WP.mono h fun _ h =>
+        WP.seq (WP.mono h fun _ h => WP.seq (WP.mono h fun _ h => h.2))
+    exact ⟨_, t', .iteF (by rw [eval_zero9, x9, hz]) e, q⟩
+  · obtain ⟨tr, t', e, q⟩ : WP isa (.seq (Impl.MlKem.AArch64.Kem16P.matrixP sha3 P (Impl.MlKem.AArch64.Kem16.jSrc P)
+        (.block Impl.MlKem.AArch64.Kem16.tailJ)) (Impl.MlKem.AArch64.Kem16P.deRestP (FixedHash.prfW v.callee) P (Impl.MlKem.AArch64.Kem16P.placed P (Impl.MlKem.AArch64.Hybrid.hashPairs (Impl.MlKem.AArch64.Kem16.jSrc P))))) t
+        (fun t => abiPreserved (readD P s) t ∧ (decapsAArch64 P).post (readD P s) t) := by
+      have R := decapsRestP_ok (sha3 := sha3) (prfW_valid v) hp hk I.srcOk I.hashOk I.room I.calls I.hpl I.hfin
+        I.depthM d (jPost_of hp hJ tj tsJ) tj tsJ syJ
+      exact WP.seq (WP.mono R fun _ h => WP.seq (WP.mono h fun _ h => WP.seq (WP.mono h fun _ h => h.2)))
+    exact ⟨_, t', .iteT (by rw [eval_zero9, x9, hz]) e, q⟩
+
+/-- **The body is correct.** -/
+theorem decapsM_run (I : MatInst sha3 v P) (hf : flagOff P % 8 = 0 ∧ flagOff P < 32768) {s : State}
+    (h : (kG P v.callee.name).pre s) :
+    ∃ t s', Exec isa (Impl.MlKem.AArch64.Kem16P.decapsM sha3 (fixedHash v.callee) (FixedHash.prfW v.callee)
+      v.callee P) s t s' ∧ AArch64.target.abiPreserved s s' ∧ (kG P v.callee.name).post s s' := by
+  obtain ⟨t, s₁, he, ha, hq⟩ := decapsM_runR I hf h
+  exact ⟨t, _, exec_widen (covers_narrowD h.1.1).2 he, ha, hq⟩
+
+/-- The branch for `Â` after the key keeps the invariant up to the load of the key's pointer. -/
+theorem matKB (I : MatInst sha3 v P) {s : State} (h : (kG P v.callee.name).pre s)
+    (hz : (flagW P s == 0) = false) {sL : State} (hJ : Hybrid.AfterJ P (readD P s) sL)
+    (tj : Optimized.Tables sL) (tsJ : TStk sL) (syJ : sL.syms = (readD P s).syms)
+    (tJ : TailAt P (readD P s) (readD P s).mem sL.mem)
+    {s₃ s₄ s₅ s₆ s₇ : State} {t₃ t₄ t₅ t₆ t₇ : List Leak}
+    (e₃ : Exec isa (Impl.MlKem.AArch64.seqs ((List.range (nJ P)).map (Impl.MlKem.AArch64.Kem16P.jPrf sha3 P))) sL t₃ s₃)
+    (e₄ : Exec isa (Impl.MlKem.AArch64.Kem16P.jTopFrom v.callee P (nJ P)) s₃ t₄ s₄)
+    (e₅ : Exec isa (.block Impl.MlKem.AArch64.Kem16.tailJ) s₄ t₅ s₅)
+    (e₆ : Exec isa (Impl.MlKem.AArch64.Kem16P.encryptRestCall (FixedHash.prfW v.callee) P (Impl.MlKem.AArch64.Kem16P.placed P (Impl.MlKem.AArch64.Hybrid.hashPairs (Impl.MlKem.AArch64.Kem16.jSrc P))) .x25 (384 * P.k) .x27
+      (Impl.MlKem.AArch64.KEM.CB P) .key) s₅ t₆ s₆)
+    (e₇ : Exec isa P.deCmp s₆ t₇ s₇) : KB P (deL P) (readD P s) s₇ :=
+  (Paired.exec_post (Paired.exec_post (Paired.exec_post (Paired.exec_post (Paired.exec_post
+    (matRest_ok I h hz hJ tj tsJ syJ tJ) e₃) e₄) e₅) e₆) e₇).1
+
+/-- **The body is constant time**: the start by the taint analysis from the
+arguments' registers and the load of the flag from `dk`, which both runs find
+the same (the bytes after the key are public); then the branch the flag
+chooses: `decapsRestP_ct`, or the calls of `jPrfBody` by `jPrfs_relCT` and the
+rest by the taint analysis from the registers that keep the arguments. -/
+theorem decapsM_ct (I : MatInst sha3 v P) (hf : flagOff P % 8 = 0 ∧ flagOff P < 32768) :
+    ConstantTime isa (kG P v.callee.name).pre (kG P v.callee.name).pub
+      (Impl.MlKem.AArch64.Kem16P.decapsM sha3 (fixedHash v.callee) (FixedHash.prfW v.callee) v.callee P) := by
+  intro s u tr ur t w hs hu ⟨⟨hpub, called⟩, htail⟩ et eu
+  obtain ⟨t₁, x₁, f₁, -⟩ := decapsM_runR I hf hs
+  obtain ⟨t₂, x₂, f₂, -⟩ := decapsM_runR I hf hu
+  rw [(Exec.det et (exec_widen (covers_narrowD hs.1.1).2 f₁)).1,
+    (Exec.det eu (exec_widen (covers_narrowD hu.1.1).2 f₂)).1]
+  obtain ⟨hpS, hkS, tbS, -, dS⟩ := readyM I hs
+  obtain ⟨hpU, hkU, tbU, -, dU⟩ := readyM I hu
+  have rs : ∀ r ∈ [Reg.x0,.x1,.x2,.x3], (readD P s).gpr r = (readD P u).gpr r := by
+    intro r hr
+    rcases mem4 hr with rfl | rfl | rfl | rfl
+    · exact hpub.1.1
+    · exact hpub.1.2.1
+    · exact hpub.1.2.2.1
+    · exact hpub.1.2.2.2.1
+  have sp : (readD P s).sp = (readD P u).sp := hpub.1.2.2.2.2.1
+  have sym := entryS_symbols hpub
+  have rho : rhoD P (readD P s) = rhoD P (readD P u) := map_toNat_inj hpub.1.2.2.2.2.2
+  have ptr : ∀ i < 4, kA (readD P s) ((deL P).slot i) = kA (readD P u) ((deL P).slot i) := by
+    intro i hi
+    rcases (by omega_using [hi] : i = 0 ∨ i = 1 ∨ i = 2 ∨ i = 3) with rfl | rfl | rfl | rfl <;>
+      exact rs _ (by simp [deL, argReg])
+  have regs : ∀ {a b : State}, KB P (deL P) (readD P s) a → KB P (deL P) (readD P u) b →
+      ∀ r ∈ [Reg.x25,.x26,.x27], a.gpr r = b.gpr r := by
+    intro a b ha hb r hr
+    simp only [List.mem_cons, List.not_mem_nil, or_false] at hr
+    rcases hr with rfl | rfl | rfl
+    · rw [ha.x25, hb.x25, ptr 0 (by decide)]
+    · rw [ha.x26, hb.x26, ptr 1 (by decide)]
+    · rw [ha.x27, hb.x27, ptr 3 (by decide)]
+  -- `m'`, `G` and `z ‖ c`, then the flag
+  obtain ⟨sQ, ta, tb, rfl, ea, eb⟩ := Paired.seq_parts f₁
+  obtain ⟨uQ, ua, ub, rfl, fa, fb⟩ := Paired.seq_parts f₂
+  obtain ⟨sL, tc, td, rfl, ec, ed⟩ := Paired.seq_parts eb
+  obtain ⟨uL, uc, ud, rfl, fc, fd⟩ := Paired.seq_parts fb
+  obtain ⟨sJ, tc₁, tc₂, rfl, ec₁, ec₂⟩ := Paired.seq_parts (Exec.block_append.mp ec)
+  obtain ⟨uJ, uc₁, uc₂, rfl, fc₁, fc₂⟩ := Paired.seq_parts (Exec.block_append.mp fc)
+  have aeq := symbol_taintI [.x0,.x1,.x2,.x3] (Q := (· = v.callee.name)) sp rs sym.2 (fun n hn => hn ▸ called)
+    I.startIcalls I.startTaint (Exec.seq ea ec₁) (Exec.seq fa fc₁)
+  obtain ⟨JS, -⟩ := Paired.exec_post (prefixM_ok (fixedHash v.callee) v I.hG hpS I.calls I.h8 tbS I.depthA dS)
+    (Exec.seq ea ec₁)
+  obtain ⟨JU, -⟩ := Paired.exec_post (prefixM_ok (fixedHash v.callee) v I.hG hpU I.calls I.h8 tbU I.depthA dU)
+    (Exec.seq fa fc₁)
+  have beq : tc₂ = uc₂ := by
+    rw [ldr_trace hf I.len JS.kb ec₂, ldr_trace hf I.len JU.kb fc₂, hpub.1.1]
+  obtain ⟨hJS, tjS, tsS, syS, tlS, x9S⟩ := Paired.exec_post (prefixF_ok I hf hs) (Exec.seq ea ec)
+  obtain ⟨hJU, tjU, tsU, syU, tlU, x9U⟩ := Paired.exec_post (prefixF_ok I hf hu) (Exec.seq fa fc)
+  have feq : flagW P s = flagW P u := flagW_eq hpub.1.1 htail
+  have e3 : ∀ a b c d : List Leak, a ++ ((b ++ c) ++ d) = (a ++ b) ++ (c ++ d) := by
+    intros; simp only [List.append_assoc]
+  rw [e3, e3, aeq, beq]
+  refine congrArg _ (congrArg _ ?_)
+  -- the branch the flag chooses
+  have ed := Exec.iteCold_iff.mp ed
+  have fd := Exec.iteCold_iff.mp fd
+  cases hz : (flagW P s == 0)
+  · cases ed with
+    | iteT hc _ => rw [eval_zero9, x9S, hz] at hc; cases hc
+    | iteF _ ed =>
+    cases fd with
+    | iteT hc _ => rw [eval_zero9, x9U, ← feq, hz] at hc; cases hc
+    | iteF _ fd =>
+    refine congrArg _ ?_
+    have DS := dS.of hJS.a.kb.vcs syS
+    have DU := dU.of hJU.a.kb.vcs syU
+    have JS' : JT P (readD P s) 0 sL := ⟨hJS.a.kb, hJS.a.x24, hJS.a.rho, hJS.a.kp, hJS.a.r, hJS.a.m, hJS.msg,
+      by rw [Hybrid.hstate_zero]; exact hJS.zero⟩
+    have JU' : JT P (readD P u) 0 uL := ⟨hJU.a.kb, hJU.a.x24, hJU.a.rho, hJU.a.kp, hJU.a.r, hJU.a.m, hJU.msg,
+      by rw [Hybrid.hstate_zero]; exact hJU.zero⟩
+    have hzU : (flagW P u == 0) = false := by rw [← feq]; exact hz
+    obtain ⟨sC, te, tf, rfl, ee, ef⟩ := Paired.seq_parts ed
+    obtain ⟨uC, ue, uf, rfl, fe, ff⟩ := Paired.seq_parts fd
+    obtain ⟨sD, tD, tg, rfl, eD, eg⟩ := Paired.seq_parts ef
+    obtain ⟨uD, uD', ug, rfl, fD, fg⟩ := Paired.seq_parts ff
+    obtain ⟨sE, tE, tF, rfl, eE, eF⟩ := Paired.seq_parts eg
+    obtain ⟨uE, uE', uF, rfl, fE, fF⟩ := Paired.seq_parts fg
+    obtain ⟨sR, tR, th, rfl, eR, eh⟩ := Paired.seq_parts eF
+    obtain ⟨uR, uR', uh, rfl, fR, fh⟩ := Paired.seq_parts fF
+    obtain ⟨sK, tK, tL, rfl, eK, eL⟩ := Paired.seq_parts eh
+    obtain ⟨uK, uK', uL₂, rfl, fK, fL⟩ := Paired.seq_parts fh
+    have kK := matKB I hs hz hJS tjS tsS syS tlS ee eD eE eR eK
+    have kK' := matKB I hu hzU hJU tjU tsU syU tlU fe fD fE fR fK
+    obtain ⟨JC, -, -⟩ := Paired.exec_post (jPrfs_ok (sha3 := sha3) v hpS hkS I.jn I.hjp JS' DS) ee
+    obtain ⟨JD, -, -⟩ := Paired.exec_post (jPrfs_ok (sha3 := sha3) v hpU hkU I.jn I.hjp JU' DU) fe
+    rw [List.range_eq_range'] at ee fe
+    have eeq := (jPrfs_relCT (sha3 := sha3) v hpS hkS hpU hkU (ptr 3 (by decide)) sp I.hjp I.jArgs
+      I.jn (Nat.le_of_eq (Nat.zero_add _)) JS' (fun _ h => absurd h (Nat.not_lt_zero _)) DS JU'
+      (fun _ h => absurd h (Nat.not_lt_zero _)) DU _ _ _ _ _ _ ⟨rfl, rfl⟩ ee fe).1
+    have ceq := symbol_taintI [.x25,.x26,.x27] (Q := (· = v.callee.name))
+      (by rw [JC.kb.sp, JD.kb.sp]; exact sp) (regs JC.kb JD.kb)
+      (fun name hn => by rw [Exec.syms ee, Exec.syms fe, syS, syU]; exact sym.2 name hn)
+      (fun n hn => by subst hn; rw [Exec.syms ee, Exec.syms fe, syS, syU]; exact called)
+      I.restIcalls I.restTaint (Exec.seq eD (Exec.seq eE (Exec.seq eR eK))) (Exec.seq fD (Exec.seq fE (Exec.seq fR fK)))
+    have ysK : sK.syms = (readD P s).syms := by
+      rw [Exec.syms eK, Exec.syms eR, Exec.syms eE, Exec.syms eD, Exec.syms ee, syS]
+    have yuK : uK.syms = (readD P u).syms := by
+      rw [Exec.syms fK, Exec.syms fR, Exec.syms fE, Exec.syms fD, Exec.syms fe, syU]
+    have deq := ld_taint [.x25,.x26,.x27] (r := .x14) (b := .x27) (off := Impl.MlKem.AArch64.KEM.A2 P) (by decide)
+      (by rw [kK.sp, kK'.sp]; exact sp) (regs kK kK')
+      (fun name hn => by rw [ysK, yuK]; exact sym.2 name hn)
+      (by rw [kK.a2, kK'.a2]; exact ptr 2 (by decide)) I.selTaint eL fL
+    have e4 : ∀ a b c d e : List Leak, a ++ (b ++ (c ++ (d ++ e))) = (a ++ (b ++ (c ++ d))) ++ e := by
+      intros; simp only [List.append_assoc]
+    rw [eeq, e4 tD, e4 uD', ceq, deq]
+  · cases ed with
+    | iteF hc _ => rw [eval_zero9, x9S, hz] at hc; cases hc
+    | iteT _ ed =>
+    cases fd with
+    | iteF hc _ => rw [eval_zero9, x9U, ← feq, hz] at hc; cases hc
+    | iteT _ fd =>
+    refine congrArg _ ?_
+    exact decapsRestP_ct (sha3 := sha3) (FixedHash.prfW v.callee) I.calls I.srcOk I.hashOk I.habs I.restPIcalls
+      tailJ_taint I.restPTaint I.selTaint (prfW_valid v) I.room I.hpl I.hfin I.depthM hpS hpU hkS hkU dS dU sp ptr
+      rho sym called
+      (by obtain ⟨a1, a2, a3, a4, a5⟩ := jPost_of hpS hJS tjS tsS; exact ⟨a1, a2, a3, a4, a5, tjS, tsS, syS⟩)
+      (by obtain ⟨a1, a2, a3, a4, a5⟩ := jPost_of hpU hJU tjU tsU; exact ⟨a1, a2, a3, a4, a5, tjU, tsU, syU⟩)
+      ed fd
+
+/-- **The body of `decaps_matrix`** (`Kem16P.decapsM`): the start both ways
+share, then the rest of `decaps` where the flag after `Â` is zero, and of the
+decapsulation that reads `Â` where it is not; under a contract `B`
+whose states are the entry's, with `MatrixGiven`, and whose public parts
+include the bytes after the key. -/
 theorem decapsM_verified (I : MatInst sha3 v P) (hf : flagOff P % 8 = 0 ∧ flagOff P < 32768)
     {B : Contract isa}
     (body_pre : ∀ {s}, B.pre s →
@@ -696,32 +807,10 @@ theorem decapsM_verified (I : MatInst sha3 v P) (hf : flagOff P % 8 = 0 ∧ flag
     (hsat : ∃ s, B.pre s) :
     Verified AArch64.target
       (Impl.MlKem.AArch64.Kem16P.decapsM sha3 (fixedHash v.callee) (FixedHash.prfW v.callee) v.callee P) B := by
-  have run (s : State) (hs : B.pre s) := guard_run s hf
-    (flag_in (by
-      have e : flagOff P = P.dkLen + 512 * (P.k * P.k) := rfl
-      show P.dkLen + (512 * (P.k * P.k) + 8) < _; omega_using [hf, e]) (body_pre hs).1.1)
-  refine Verified.entryBranchC (k₁ := kN P v.callee.name) (k₂ := kM P v.callee.name)
-    (p := fun s => flagW P s == 0) (fun s => [.addr (s.gpr .x0 + BitVec.ofNat 64 (flagOff P))])
-    (decapsN_ok I) ⟨fun _ h => decapsMat_run I h, decapsMat_ct I⟩ (fun s hs => ?_) ?_ hsat
-  · obtain ⟨⟨hm, hc⟩, d⟩ := body_pre hs
-    refine ⟨guarded P s, run s hs, guard_eval s,
-      fun _ => ⟨⟨⟨(preM_write (Q' := fun _ _ => True) (flagW P s) hm fun _ => trivial :), hc⟩, d⟩,
-        fun _ a q => ⟨abi_write a, body_post hs (post_write q)⟩⟩,
-      fun hp => ⟨⟨⟨(preM_write (Q' := Spec.MlKem.MatrixOf P.params) (flagW P s) hm fun hg => ?_ :), hc⟩, d⟩,
-        fun _ a q => ⟨abi_write a, body_post hs (post_write q)⟩⟩⟩
-    rcases hg with hz | hm
-    · have h0 : flagW P s = 0 := flagW_zero (s := s) hz
-      simp only [h0] at hp
-      exact absurd hp (by decide)
-    · exact hm
-  · intro s s' u u' hs hs' hq e e'
-    rw [run s hs] at e
-    rw [run s' hs'] at e'
-    obtain ⟨rfl, -⟩ := Prod.mk.inj (Option.some.inj e)
-    obtain ⟨rfl, -⟩ := Prod.mk.inj (Option.some.inj e')
-    obtain ⟨⟨hp, hc⟩, hn, hr, ht⟩ := body_pub hq
-    exact ⟨by rw [hr], by rw [flagW_eq hr ht], fun _ => ⟨⟨pub_write hp, hc⟩, hn⟩,
-      fun _ => ⟨⟨pub_write hp, hc⟩, hn⟩⟩
+  refine Verified.of_correct (T := AArch64.target) (k := kG P v.callee.name) (fun _ h => decapsM_run I hf h)
+    (decapsM_ct I hf) ⟨fun _ hs => body_pre hs, fun _ _ hs q => body_post hs q, fun s t _ _ hq => ?_, hsat⟩
+  obtain ⟨hp, hn, -, htl⟩ := body_pub hq
+  exact ⟨⟨hp, hn⟩, htl⟩
 
 end
 
