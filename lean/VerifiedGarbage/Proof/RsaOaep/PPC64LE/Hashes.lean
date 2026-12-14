@@ -59,9 +59,9 @@ theorem sha512FamilyCT (iv : Spec.Sha512.HashValue) {D : Nat} {initN hmacInitN :
     (hok : HashOK (Impl.Hmac.Stream.PPC64LE.sha512FamilyHash iv D initN hmacInitN)) : HashCT hok where
   init := ct_mono (Proof.Sha512.PPC64LE.Stream.init_verified iv).2.1 (fun _ hs => ⟨hs.1, hs.2.1⟩) fun _ _ h => h
   upd := ct_mono Proof.Sha512.PPC64LE.Stream.Update.update_verified.2.1
-    (fun _ hs => ⟨hs.1, hs.2.1, hs.2.2.1, hs.2.2.2.1, hs.2.2.2.2.1⟩) fun _ _ h => h
+    (fun _ hs => hs) fun _ _ h => h
   fin := ct_mono Proof.Sha512.PPC64LE.Stream.Finalize.finalize_verified.2.1
-    (fun _ hs => ⟨hs.1, hs.2.1, hs.2.2.1, hs.2.2.2.1, hs.2.2.2.2.1⟩) fun _ _ h => h
+    (fun _ hs => hs) fun _ _ h => h
 
 theorem sha384CT : HashCT Sha384.ok := sha512FamilyCT _ _
 theorem sha512CT : HashCT Sha512.ok := sha512FamilyCT _ _

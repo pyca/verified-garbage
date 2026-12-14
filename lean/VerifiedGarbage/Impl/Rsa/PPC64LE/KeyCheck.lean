@@ -140,7 +140,7 @@ def eqA (a b : Nat) : List (Prog isa) := [eqS sF a b, .block acc]
 /-- The division of `[a]` by `[d]`, a divisor of as many bytes as `len`
 holds (`divP`). -/
 def divA (len : Reg) (a d : Nat) : List (Prog isa) :=
-  [copy aVQ a, copy aVD d, .block [.addi .r12 len 0], divP aVQ aVR aVD aVT]
+  [copy aVQ a, copy aVD d, .block [.addi .r12 len 0], divPCall aVQ aW]
 
 /-- `[aA] := ([y] mod 2^r4) [x] mod [m]`, `r4` set by `cnt`. -/
 def mulA (y x m : Nat) (cnt : List Instr) : List (Prog isa) :=
@@ -183,8 +183,8 @@ and `1`; else Montgomery's `q qInv` and `1 · 1` modulo `p | 1`, over `⌈q_len 
 steps. -/
 def qInvMod : Prog isa :=
   .ite (.zero .d .r0)
-    (seqs [MontKey.mulHalf aX aQ aQI .r19, copy aY aP, .block (KeyDiv.fixTop aY), KeyDiv.divW aX aA aY aVT aW,
-      copy aY aOne])
+    (seqs [MontKey.mulHalf (aY + 4) aQ aQI .r19, copy aA aP, .block (KeyDiv.fixTop aA), KeyDiv.divWCall aY,
+      copy aA aX, copy aY aOne])
     (seqs [montPq aA aQ aQI, montPq aY aOne aOne])
 
 /-- `r4 := 8`: `e`'s two digits, as a length in bytes for `MontKey.mulLo`. -/
@@ -196,8 +196,8 @@ words;
 else bit-serially over `33` steps (`mulA`). -/
 def eMod (x m : Nat) : Prog isa :=
   .ite (.zero .d .r0)
-    (seqs [.block len8, MontKey.mulLo aX aE x .r4, copy aY m, .block (KeyDiv.fixTop aY),
-      KeyDiv.divW aX aA aY aVT aW (some 1)])
+    (seqs [.block len8, MontKey.mulLo (aY + 4) aE x .r4, copy aA m, .block (KeyDiv.fixTop aA),
+      KeyDiv.divWCall aY (some 1), copy aA aX])
     (seqs (mulA aE x m cnt33))
 
 /-- Then: `p q ≡ n (mod 2^(32 w))`, `n ≡ 0 (mod p)`, `p - 1` and `q - 1`, and
@@ -212,7 +212,7 @@ def crtChecks : List (Prog isa) := eqA aVQ aN ++ eqA aVR aZ ++
 (`KeyDiv.divW`, `[d]` of `w / 4` words copied to `aVD`, its top word made
 not zero, `aVQ` the save area); else bit-serial (`divA`). -/
 def divK (len : Reg) (a d : Nat) : List (Prog isa) :=
-  [.block shape, .ite (.zero .d .r0) (seqs [copy aVD d, .block (KeyDiv.fixTop aVD), KeyDiv.divW a aVR aVD aVT aVQ])
+  [.block shape, .ite (.zero .d .r0) (seqs [copy aY a, copy aVD d, .block (KeyDiv.fixTop aVD), KeyDiv.divWCall aVQ])
     (seqs (divA len a d))]
 
 /-- The checks of `d`: `d < n`, `d mod (p - 1) = dP` and `d mod (q - 1) = dQ`. -/

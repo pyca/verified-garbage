@@ -6,6 +6,7 @@ public import VerifiedGarbage.Proof.Argon2.Arm.Derive.Initial
 public import VerifiedGarbage.Proof.Argon2.Arm.Derive.FillLoops
 public import VerifiedGarbage.Proof.Argon2.Arm.Derive.FillCall
 import VerifiedGarbage.Proof.Framework.Offset
+import VerifiedGarbage.Proof.Framework.Arm.ZeroLoop
 import VerifiedGarbage.Proof.Framework.Omega
 public import VerifiedGarbage.Proof.Argon2.Contract
 public import VerifiedGarbage.Proof.Framework.Contract
@@ -259,34 +260,27 @@ section
 variable {s₀ : State} (hp : DPre s₀)
 include hp
 
-/-- `n` stores of `r0 = 0` to `[r3, #4k]`, `r3` the memory matrix. -/
-theorem memZeros_ok {s : State} (h : Inv s₀ s) (hx : s.gpr .r3 = memP s₀) (ha : s.gpr .r0 = 0) :
-    ∀ n ≤ 256, WP isa (.block ((List.range n).map fun k => Instr.str .r0 .r3 (4 * k))) s fun t =>
-      Inv s₀ t ∧ t.gpr = s.gpr ∧ Frame [⟨matrixCell (memB s₀) 0, 1024⟩] s.mem t.mem ∧
-      ∀ i < n, mw s₀ t.mem (4 * i) = 0
-  | 0, _ => WP.block_nil ⟨h, rfl, Frame.refl _ _, fun _ h => absurd h (Nat.not_lt_zero _)⟩
-  | n + 1, hn => by
-    have b1 := blocks_pos hp
-    have hb := blocks22 hp
-    have hm := hp.mem_fits
-    rw [List.range_succ, List.map_append, List.map_singleton]
-    refine WP.block_append ((memZeros_ok h hx ha n (by omega_arith)).mono fun t ⟨it, gt, ft, wt⟩ => ?_)
-    have ea : State.addr (t.gpr .r3 + BitVec.ofNat 32 (4 * n)) = A (memP s₀) (4 * n) := by rw [gt, hx]
-    have ea' : A (memP s₀) (4 * n) = memB s₀ + BitVec.ofNat 64 (4 * n) := mem_addr' hp (by omega_arith)
-    have hc : (memR s₀).Contains (A (memP s₀) (4 * n)) 4 := by
-      rw [ea']; exact Offset.contains_base _ (by omega_arith) (by omega_arith)
-    have hc' : (⟨matrixCell (memB s₀) 0, 1024⟩ : Region).Contains (A (memP s₀) (4 * n)) 4 := by
-      rw [ea', show matrixCell (memB s₀) 0 = memB s₀ by simp [matrixCell]]
-      exact Offset.contains_base _ (by omega_arith) (by omega_arith)
-    refine wp_str (by omega_arith) ea ⟨_, by rw [it.wr]; exact mem_mem hp, hc⟩ fun t₁ u₁ => WP.block_nil
-      ⟨it.store (R := memR s₀) (by simp) hc u₁, by rw [u₁.gpr, gt], ?_, fun i hi => ?_⟩
-    · rw [u₁.mem]
-      exact ft.writeW (List.mem_singleton_self _) _ hc'
-    · rw [u₁.mem, gt, show 4 * n = 0 + 4 * n by omega_arith, show 4 * i = 0 + 4 * i by omega_arith,
-        mw_store hp _ (by omega_arith) (by omega_arith) (by omega_arith), ha]
-      by_cases e : 0 + 4 * n = 0 + 4 * i
-      · rw [ite_eq_left e]
-      · rw [ite_eq_right e, show 0 + 4 * i = 4 * i by omega_arith]; exact wt i (by omega_arith)
+/-- The memory's first block zeroed by the loop from `r3`, the memory matrix. -/
+theorem memClear_ok {s : State} (h : Inv s₀ s) (hx : s.gpr .r3 = memP s₀) :
+    WP isa (Impl.Words.Arm.zeroLoop .r0 .r3 .r1 8 32) s fun t =>
+      Inv s₀ t ∧ Frame [⟨matrixCell (memB s₀) 0, 1024⟩] s.mem t.mem ∧ ∀ i < 256, mw s₀ t.mem (4 * i) = 0 := by
+  have b1 := blocks_pos hp
+  have hm := hp.mem_fits
+  obtain ea : State.addr (s.gpr .r3) = matrixCell (memB s₀) 0 := by rw [hx]; simp [matrixCell]
+  refine (VG.Arm.ZeroLoop.zeroLoop_ok (z := .r0) (p := .r3) (c := .r1) (w := 8) (n := 32)
+    (by decide) (by decide) (by decide) (by decide) (by decide) (by decide) (by decide) (by decide)
+    (by rw [hx]; omega_using [hm, b1]) fun j hj => ?_).mono
+    fun t ⟨_, kt, rdt, wrt, spt, _, ft, zt⟩ => ⟨?_, by rw [← ea]; exact ft, fun i hi => ?_⟩
+  · rw [hx, h.wr]
+    exact ⟨_, mem_mem hp, Offset.contains_base _ (by omega_using [hj, b1]) (by omega_using [hj, b1])⟩
+  · refine h.step spt (kt _ (by decide) (by decide) (by decide)) rdt wrt
+      (ft.sub fun r hr => ⟨memR s₀, by simp, ?_⟩)
+    simp only [List.mem_singleton] at hr; subst hr
+    rw [ea]; exact cell_in_mem b1
+  · rw [mw, mem_addr' hp (by omega_using [hi, b1])]
+    show t.mem.readW (State.addr (memP s₀) + _) 32 = 0
+    rw [← hx]
+    exact zt i (by omega_using [hi])
 
 end
 
@@ -385,21 +379,18 @@ theorem reduceLane_ok {s : State} {M : Array Block} {l : Nat} (h : RI s₀ M l s
 /-- The first block of `reduce`: the memory's first block cleared, and the lane `0`. -/
 theorem reduceStart_ok {s : State} {M : Array Block} (h : Inv s₀ s) (pr : Prm s₀ s)
     (hm : Represents s.mem (memB s₀) (prm s₀).blocks M) :
-    WP isa (.block (Impl.Argon2.Arm.Derive.reduceClear ++ Impl.Argon2.Arm.Derive.setLocal laneOff 0)) s
-      (RI s₀ M 0) := by
+    WP isa Impl.Argon2.Arm.Derive.reduceStart s (RI s₀ M 0) := by
   have b1 := blocks_pos hp
   have hb : blocksN s₀ = (prm s₀).blocks := hp.blocks
-  unfold Impl.Argon2.Arm.Derive.reduceClear Impl.Argon2.Arm.Derive.setLocal
-  simp only [List.cons_append, List.nil_append]
-  refine wp_ldarg hp h (i := 13) (by decide) fun s₁ u₁ => wp_mov (op2_imm (by decide)) fun s₂ u₂ => ?_
-  have i₂ := (h.upd u₁ (by decide)).upd u₂ (by decide)
-  refine WP.block_append ((memZeros_ok hp i₂ (by rw [u₂.other _ (by decide), u₁.gpr]) u₂.gpr 256
-    (Nat.le_refl _)).mono fun s₃ ⟨i₃, _, f₃, z₃⟩ => ?_)
+  unfold Impl.Argon2.Arm.Derive.reduceStart Impl.Argon2.Arm.Derive.reduceClear Impl.Argon2.Arm.Derive.setLocal
+  refine WP.seq (WP.seq (wp_ldarg hp h (i := 13) (by decide) fun s₂ u₂ => WP.block_nil ?_))
+  have i₂ := h.upd u₂ (by decide)
+  refine (memClear_ok hp i₂ u₂.gpr).mono fun s₃ ⟨i₃, f₃, z₃⟩ => ?_
   refine wp_mov (op2_imm (by decide)) fun s₄ u₄ => ?_
   have i₄ := i₃.upd u₄ (by decide)
   refine wp_stloc hp i₄ (d := laneOff) (by decide) fun s₅ i₅ v₅ _ _ m₅ => WP.block_nil ?_
   obtain ⟨l₅, _, c₅⟩ := loc_store hp (d := laneOff) (by decide) m₅
-  have m₂ : s₂.mem = s.mem := by rw [u₂.mem, u₁.mem]
+  have m₂ : s₂.mem = s.mem := u₂.mem
   have lt₃ : ∀ d, d + 4 ≤ 144 → lw s₀ s₃ d = lw s₀ s d := fun d hd => by
     rw [← lw_mem m₂ d]
     exact f₃.readW (r := ⟨State.addr (E s₀ + BitVec.ofNat 32 d), 4⟩) (Region.contains_self _ _) (fun r hr => by

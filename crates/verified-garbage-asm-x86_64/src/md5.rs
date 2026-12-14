@@ -32,84 +32,15 @@ pub(crate) unsafe extern "sysv64" fn vg_md5_init(state: *mut [u8; 80]) {
 /// * `state` must be valid for reads and writes of 80 bytes.
 /// * `data` must be valid for reads of `len` bytes.
 /// * `state` must not overlap `data` (distinct Rust objects never do).
-/// * Neither `state` nor `data` may overlap the return address on the stack or the 64 bytes of stack below it, or wrap around the end of the address space (no Rust object does).
+/// * Neither `state` nor `data` may overlap the return address on the stack or the 72 bytes of stack below it, or wrap around the end of the address space (no Rust object does).
 #[unsafe(naked)]
 pub(crate) unsafe extern "sysv64" fn vg_md5_update(state: *mut [u8; 80], count: u64, data: *const u8, len: usize) {
     core::arch::naked_asm!(
-        r#".base64 "SIPsOEmJ4EmDwAhJiRhJiWgITYlgEE2JaBhNiXAgTYl4KEiJ+02Jx0iJ1UmJzEmJ9UmD5T8="
-20:
-.base64 "TYXt"
-je 21f
-.base64 "uEAAAABMKehJOcQ="
-jb 23f
-jmp 24f
-23:
-.base64 "TIng"
-24:
-.base64 "SSnESIP4CA=="
-jb 25f
-26:
-.base64 "TItNAEG6OAAAAE051U0PQtVOiUwTEEiDxQhJg8UISIPoCEiD+Ag="
-jae 26b
-25:
-.base64 "SIXA"
-je 27f
-28:
-.base64 "RA+2TQBBuj8AAABNOdVND0LVRohMExBIg8UBSYPFAUiD6AE="
-jne 28b
-27:
-.base64 "RTH2SYP9QA=="
-je 29f
-jmp 210f
-29:
-.base64 "SIneSIPGEEUx7UG+AQAAAA=="
-210:
-jmp 22f
-21:
-.base64 "SYP8QA=="
-jae 211f
-.base64 "uEAAAABMKehJOcQ="
-jb 213f
-jmp 214f
-213:
-.base64 "TIng"
-214:
-.base64 "SSnESIP4CA=="
-jb 215f
-216:
-.base64 "TItNAEG6OAAAAE051U0PQtVOiUwTEEiDxQhJg8UISIPoCEiD+Ag="
-jae 216b
-215:
-.base64 "SIXA"
-je 217f
-218:
-.base64 "RA+2TQBBuj8AAABNOdVND0LVRohMExBIg8UBSYPFAUiD6AE="
-jne 218b
-217:
-.base64 "RTH2SYP9QA=="
-je 219f
-jmp 220f
-219:
-.base64 "SIneSIPGEEUx7UG+AQAAAA=="
-220:
-jmp 212f
-211:
-.base64 "SInuTIngSIPgP02J5kkpxkwB9UmJxEnB7gY="
-212:
-22:
-.base64 "TYX2"
-jne 221f
-jmp 222f
-221:
-.base64 "SInfTInyTIn5"
-call {vg_md5_compress}
-.base64 "SIn7SYnP"
-222:
-.base64 "TYX2"
-jne 20b
-.base64 "SYsfSYtvCE2LZxBNi28YTYt3IE2LfyhIg8Q4Zg/vwGYP78lmD+/SZg/v22YP7+RmD+/tZg/v9mYP7/9mRQ/vwGZFD+/JZkUP79JmRQ/v22ZFD+/kZkUP7+1mRQ/v9mZFD+//SIPsCEiD7DhIg8Q4SIPECDHAMckx0jH2Mf9FMcBFMclFMdJFMdvD"
+        r#".base64 "SIPsOEmJ4EmDwAg="
+call {vg_md5_update_scratch}
+.base64 "SIPEOGYP78BmD+/JZg/v0mYP79tmD+/kZg/v7WYP7/ZmD+//ZkUP78BmRQ/vyWZFD+/SZkUP79tmRQ/v5GZFD+/tZkUP7/ZmRQ/v/0iD7AhIg+xASIPEQEiDxAgxwDHJMdIx9jH/RTHARTHJRTHSRTHbww=="
 .p2align 6"#,
-        vg_md5_compress = sym super::md5::vg_md5_compress::vg_md5_compress,
+        vg_md5_update_scratch = sym super::md5::vg_md5_update_scratch::vg_md5_update_scratch,
     )
 }
 
@@ -125,66 +56,15 @@ jne 20b
 /// * `out` must be valid for reads and writes of 16 bytes.
 /// * The contents of `state` on return are unspecified.
 /// * `state` and `out` must not overlap each other (distinct Rust objects never do).
-/// * Neither `state` nor `out` may overlap the return address on the stack or the 64 bytes of stack below it, or wrap around the end of the address space (no Rust object does).
+/// * Neither `state` nor `out` may overlap the return address on the stack or the 72 bytes of stack below it, or wrap around the end of the address space (no Rust object does).
 #[unsafe(naked)]
 pub(crate) unsafe extern "sysv64" fn vg_md5_finalize(state: *mut [u8; 80], count: u64, out: *mut [u8; 16]) {
     core::arch::naked_asm!(
-        r#".base64 "SIPsOEiJ4UiDwQhIiRlIiWkITIlhEEyJaRhMiXEgTIl5KEiJ+0mJz0iJ1UmJ9EmJ9UmD5T9BuYAAAABFMfZJg/04"
-jae 20f
-jmp 21f
-20:
-.base64 "Qb4BAAAA"
-21:
-22:
-.base64 "TInoSIPgDw=="
-je 23f
-.base64 "Qbo/AAAATTnVTQ9C1UaITBMQSYPFAbhAAAAATYX2"
-je 25f
-jmp 26f
-25:
-.base64 "uDgAAAA="
-26:
-.base64 "RTHJTCnoSIP4CA=="
-jb 27f
-28:
-.base64 "Qbo4AAAATTnVTQ9C1U6JTBMQSYPFCEiD6AhIg/gI"
-jae 28b
-27:
-.base64 "SIXA"
-je 29f
-210:
-.base64 "Qbo/AAAATTnVTQ9C1UaITBMQSYPFAUiD6AE="
-jne 210b
-29:
-.base64 "TYX2"
-je 211f
-jmp 212f
-211:
-.base64 "TIngSAHASAHASAHASIlDSA=="
-212:
-jmp 24f
-23:
-.base64 "ZkkPbsFJg/0w"
-jae 213f
-214:
-.base64 "QbowAAAATTnVTQ9C1fNCD39EExBmD+/ASYPFEEmD/TA="
-jb 214b
-213:
-.base64 "TYX2"
-je 215f
-jmp 216f
-215:
-.base64 "TIngSAHASAHASAHAZkgPbvhmD3P/CGYP68c="
-216:
-.base64 "8w9/Q0A="
-24:
-.base64 "SIneSIPGEEiJ37oBAAAATIn5"
-call {vg_md5_compress}
-.base64 "SIn7SYnPRTHtRTHJSYPuAQ=="
-je 22b
-.base64 "iwOJRQCLQwSJRQSLQwiJRQiLQwyJRQxJix9Ji28ITYtnEE2LbxhNi3cgTYt/KEiDxDhmD+/AZg/vyWYP79JmD+/bZg/v5GYP7+1mD+/2Zg/v/2ZFD+/AZkUP78lmRQ/v0mZFD+/bZkUP7+RmRQ/v7WZFD+/2ZkUP7/9Ig+wISIPsOEiDxDhIg8QIMcAxyTHSMfYx/0UxwEUxyUUx0kUx28M="
+        r#".base64 "SIPsOEiJ4UiDwQg="
+call {vg_md5_finalize_scratch}
+.base64 "SIPEOGYP78BmD+/JZg/v0mYP79tmD+/kZg/v7WYP7/ZmD+//ZkUP78BmRQ/vyWZFD+/SZkUP79tmRQ/v5GZFD+/tZkUP7/ZmRQ/v/0iD7AhIg+xASIPEQEiDxAgxwDHJMdIx9jH/RTHARTHJRTHSRTHbww=="
 .p2align 6"#,
-        vg_md5_compress = sym super::md5::vg_md5_compress::vg_md5_compress,
+        vg_md5_finalize_scratch = sym super::md5::vg_md5_finalize_scratch::vg_md5_finalize_scratch,
     )
 }
 

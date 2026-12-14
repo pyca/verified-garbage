@@ -69,7 +69,7 @@ def artifacts : List (Artifact X86_64.target) :=
       verified := Proof.EcKey.Compressed.X86_64.BrainpoolP224r1.scrubbed hasLaw.inv
       spSafe := Proof.EcKey.Compressed.X86_64.BrainpoolP224r1.spSafe },
     Spec.EcKey.BrainpoolP224r1.inst.decompressPublicKeyApi.artifact X86_64.target
-      { code := Impl.EcKey.Compressed.X86_64.Fn.decompress Impl.Ecdsa.X86_64.brainpoolp224r1F
+      { code := Impl.EcKey.Compressed.X86_64.Fn.decompressC Impl.Ecdsa.X86_64.brainpoolp224r1F
         verified := Proof.EcKey.Compressed.X86_64.BrainpoolP224r1Decompress.scrubbed hasLaw.law hasLaw.inv
         spSafe := Proof.EcKey.Compressed.X86_64.BrainpoolP224r1Decompress.spSafe }]
 

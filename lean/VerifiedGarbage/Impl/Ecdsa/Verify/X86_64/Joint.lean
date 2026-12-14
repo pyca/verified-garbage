@@ -21,8 +21,9 @@ def jointPoints (c : Impl.Ecdsa.X86_64.Cfg) (j : Joint.Cfg) (double : Prog isa)
     (dc : Prog isa := fprogB j.K.M (j.dbl j.K.S j.K.R j.K.D)) : Prog isa :=
   .seq (Joint.prep j (c.sl U) (c.sl V)) (Joint.window j double fin dc)
 
+/-- `Z²`, then the final check (`tail`); its products calls of `verifyColdFn`, if any. -/
 def jointTail (c : Impl.Ecdsa.X86_64.Cfg) : Prog isa :=
-  .seq (ForwardField.programB c.MP' [.mul (c.sl RZ) (c.sl RZ) (c.sl RZ)]) (tail c)
+  .seq (coldB c.verifyColdFn c.MP' [.mul (c.sl RZ) (c.sl RZ) (c.sl RZ)]) (tail c)
 
 /-- The name of the function of a part of the verification: `vg_ecdsa_<curve>_verify_<part>`,
 with `fnSuffix`, the curve named by `checkPoint`. -/

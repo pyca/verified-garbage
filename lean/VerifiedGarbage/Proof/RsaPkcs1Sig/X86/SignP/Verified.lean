@@ -133,9 +133,7 @@ theorem encodeP_done {bs : Fin 8 → List Byte} {s : State} (h : EncodeReady g b
     WP isa VG.Impl.RsaPkcs1Sig.X86.encode s (fun t => EncodeDone g bs t ∧ SPreCtx g bs P L t) := by
   refine WP.mono (encoding_ok h.1.context h.1.dst h.1.len h.1.hash h.1.src h.1.count) ?_
   rintro t ⟨ht, F, K, enc⟩
-  exact ⟨⟨ht, enc⟩, h.2.after (F.sub (by
-    intro r hr; obtain rfl := List.mem_singleton.mp hr
-    exact ⟨_, by simp [bodyWrites], fun _ hx => hx⟩)) K⟩
+  exact ⟨⟨ht, enc⟩, h.2.after (F.sub (encodingWrites_sub g)) K⟩
 
 theorem bodyP_relCT (v : CrtImpl) (w : CrtPImpl) {bs1 bs2 : Fin 8 → List Byte}
     (nb : bs1 0 = bs2 0) (eb : bs1 1 = bs2 1) :

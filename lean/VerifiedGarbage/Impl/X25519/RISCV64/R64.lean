@@ -208,27 +208,56 @@ def ladder : Prog isa :=
 /-- The swap after the loop. -/
 def lastSwap : List Instr := mask ++ cswap X2 X3 ++ cswap Z2 Z3
 
-/-- `[a]` squared `n` times into `[o]`, the squarings after the first in a loop counted by `t1`. -/
-def sqn (o a n : Nat) : Prog isa :=
-  .seq (mul o a a) <| .seq (.block [.li .t1 ((n - 1 : Nat) : Int)]) <|
-    .loop (.seq (mul o o o) (.block [.addi .t1 .t1 (-1)])) (.nonzero .t1)
+/-- The steps of ref10's chain from `z^(2^5 - 1)`, one byte each: `[B]` becomes
+`[B]^(2^(5 m)) · [M]` and is then copied to `C` or to `D`, for the byte `m + 32 c + 128 d`,
+`M` the slot `A + 32 c` (`A`, `B` or `C`) and `C + 32 d` the copy's. `C` keeps
+`z^(2^10 - 1)` from the first step and `z^(2^50 - 1)` from the fourth; `D` is
+never read. -/
+def chainBytes : List Nat := [33, 162, 164, 66, 170, 180, 202, 129]
 
-/-- `[R] = [Z2]^(p-2)` by ref10's addition chain (`Proof/X25519/Chain250.lean`'s `chainF`, then
-five squarings and `z^11`), in `A`–`D`, free after the ladder. -/
+/-- The bytes in a word, the first step's lowest. -/
+def chainWord : Nat := (chainBytes.zipIdx.map fun (c, k) => c * 2 ^ (8 * k)).sum
+
+/-- The four words at `[t0 + o]` into `w 0`–`w 3`. -/
+def ld4P (o : Nat) : List Instr :=
+  [.load .d (w 0) .t0 o, .load .d (w 1) .t0 (o + 8), .load .d (w 2) .t0 (o + 16), .load .d (w 3) .t0 (o + 24)]
+
+/-- The four words `w i` stored at `[t0 + o]`. -/
+def st4P (o : Nat) : List Instr :=
+  [.store .d (w 0) .t0 o, .store .d (w 1) .t0 (o + 8), .store .d (w 2) .t0 (o + 16),
+    .store .d (w 3) .t0 (o + 24)]
+
+/-- The start of a step, for the low byte `m + 32 c + 128 d` of `t2`: `[A + 32 c]` copied to
+`AA`, and `5 m` into `t1`. -/
+def chainHead : List Instr :=
+  [.shift .srl .d .t0 .t2 5, .logicImm .and .t0 .t0 3, .shift .sll .d .t0 .t0 5, .add .t0 .a3 .t0] ++
+    ld4P A ++ st4 AA ++ [.logicImm .and .t1 .t2 31, .shift .sll .d .t0 .t1 2, .add .t1 .t1 .t0]
+
+/-- The end of a step: `[B]` copied to `[C + 32 d]`, and `t2` shifted to the next byte. -/
+def chainTail : List Instr :=
+  ld4 B ++ [.shift .srl .d .t0 .t2 7, .logicImm .and .t0 .t0 1, .shift .sll .d .t0 .t0 5, .add .t0 .a3 .t0] ++
+    st4P C ++ [.shift .srl .d .t2 .t2 8]
+
+/-- A step of the chain: `[B]` squared `5 m` times in a loop counted by `t1`, then times `[AA]`. -/
+def chainStep : Prog isa :=
+  .seq (.block chainHead) <| .seq (.loop (.seq (mul B B B) (.block [.addi .t1 .t1 (-1)])) (.nonzero .t1)) <|
+    .seq (mul B B AA) (.block chainTail)
+
+/-- `chainWord` into `t2`, through `t1`. -/
+def chainInit : List Instr :=
+  li32 .t2 (BitVec.ofNat 32 (chainWord / 2 ^ 32)) ++ [.shift .sll .d .t2 .t2 32] ++
+    li32 .t1 (BitVec.ofNat 32 (chainWord % 2 ^ 32)) ++ [.add .t2 .t2 .t1]
+
+/-- `[B] = [Z2]^(p-2)` by ref10's addition chain (`Proof/X25519/Chain250.lean`'s `chainF`, then
+five squarings and `z^11`), in `A`–`D` and `AA`, free after the ladder: its first products, then
+its steps from `z^(2^5 - 1)` in a loop over `chainBytes`, until `t2` is 0. -/
 def invertChain : Prog isa :=
   .seq (mul A Z2 Z2) <| .seq (mul B A A) <| .seq (mul B B B) <| .seq (mul B Z2 B) <|
   .seq (mul A A B) <| .seq (mul C A A) <| .seq (mul B B C) <|
-  .seq (sqn C B 5) <| .seq (mul B C B) <|
-  .seq (sqn C B 10) <| .seq (mul C C B) <|
-  .seq (sqn D C 20) <| .seq (mul C D C) <|
-  .seq (sqn C C 10) <| .seq (mul B C B) <|
-  .seq (sqn C B 50) <| .seq (mul C C B) <|
-  .seq (sqn D C 100) <| .seq (mul C D C) <|
-  .seq (sqn C C 50) <| .seq (mul B C B) <|
-  .seq (sqn B B 5) (mul R B A)
+  .seq (.block chainInit) (.loop chainStep (.nonzero .t2))
 
 def x25519 : Prog isa :=
   .seq (.block (align ++ setup)) <| .seq bits <| .seq ladder <| .seq (.block lastSwap) <|
-    .seq invertChain <| .seq (mul X2 X2 R) (.block freeze)
+    .seq invertChain <| .seq (mul X2 X2 B) (.block freeze)
 
 end VG.Impl.X25519.RISCV64.R64

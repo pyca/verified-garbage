@@ -376,11 +376,11 @@ time and returns without secret residue. -/
 theorem randomSign_scrubbed (A : SlotBackend) :
     VerifiedScrubbed target
       (Impl.Dsa.X86_64.Fn.randomSignPrevalidatedS A.backend.level (prevalidatedSignerName A.backend) A.nm A.ns A.bm A.bs)
-      (Spec.Dsa.randomSignPrevalidatedApi.contract (X86_64.abi.withFns [A.nm, A.ns]) 328) 32 := by
+      (Spec.Dsa.randomSignPrevalidatedApi.contract (X86_64.abi.withFns (pubFns A.nm A.ns)) 328) 32 := by
   have h := random_sign_prevalidated_verified A.backend
   rw [A.backend.stack_eq] at h
   have e := A.ok.randomSign
-  exact scrubbedFns A.backend.level 328 h (random_sign_sp A.backend.prevalidatedSigner) e.depth e.ins e.inames
+  exact scrubbedPubFns A.backend.level 328 h (random_sign_sp A.backend.prevalidatedSigner) e.depth e.ins e.inames
     (by decide) rfl (Proof.Dsa.X86_64.Scrub.randomSignPrevalidatedOut 328)
 
 theorem randomSign_spSafe (A : SlotBackend) :
@@ -394,11 +394,11 @@ theorem generateKey_scrubbed (A : SlotBackend) :
     VerifiedScrubbed target
       (Impl.Dsa.X86_64.Fn.generateKeyS A.backend.level (keygenCheckName A.backend) (keygenDeriveName A.backend) A.nm
         A.ns A.bm A.bs)
-      (Spec.Dsa.generateKeyApi.contract (X86_64.abi.withFns [A.nm, A.ns]) 328) 32 := by
+      (Spec.Dsa.generateKeyApi.contract (X86_64.abi.withFns (pubFns A.nm A.ns)) 328) 32 := by
   have h := keygen_verified A.backend
   rw [A.backend.stack_eq] at h
   have e := A.ok.generateKey
-  exact scrubbedFns A.backend.level 328 h (keygen_sp A.backend) e.depth e.ins e.inames (by decide) rfl
+  exact scrubbedPubFns A.backend.level 328 h (keygen_sp A.backend) e.depth e.ins e.inames (by decide) rfl
     (Proof.Dsa.X86_64.Scrub.generateKeyOut 328)
 
 theorem generateKey_spSafe (A : SlotBackend) :

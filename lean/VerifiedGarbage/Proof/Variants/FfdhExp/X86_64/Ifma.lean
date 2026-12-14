@@ -3,6 +3,7 @@ module
 public import VerifiedGarbage.Proof.Ffdh.X86_64.ExpImpl
 import VerifiedGarbage.Proof.Framework.X86_64.ScrubFillG
 import VerifiedGarbage.Proof.Framework.Lit
+import VerifiedGarbage.Proof.Framework.KernelRfl
 public import VerifiedGarbage.Proof.Ffdh.X86_64.Ifma.CT
 import VerifiedGarbage.Proof.Bignum.X86_64.Template
 import VerifiedGarbage.Proof.Ffdh.X86_64.Ifma.Lit
@@ -117,11 +118,16 @@ theorem vecC_inline (l : VG.Impl.Rsa.X86_64.CrtIfma.Lay) :
     CrtIfma.expLoop CrtIfma.convTab CrtIfma.convTabBody CrtIfma.window PubIfma.ammCall
   simp only [Code.inline, inline_seqs, List.map_append, List.map_cons, List.map_nil, hs]
 
+/-- `arrLoop` with its conversion called inlines to `arrLoop`. -/
+private theorem arrLoopC_inline (l : VG.Impl.Rsa.X86_64.CrtIfma.Lay) :
+    (CrtIfma.arrLoop l 0 (CrtIfma.to52Call l)).inline = CrtIfma.arrLoop l 0 := by kernel_rfl
+
 private theorem conversion_inline {l : VG.Impl.Rsa.X86_64.CrtIfma.Lay} {code : Prog isa}
     (h : code.noCalls = true) : (VG.Impl.Ffdh.X86_64.Ifma.conversionCall l code).inline = code := by
   unfold VG.Impl.Ffdh.X86_64.Ifma.conversionCall
   split
-  · rfl
+  · rename_i he
+    rw [he]; exact arrLoopC_inline l
   · split
     · rfl
     · exact Code.inline_of_noCalls h
@@ -135,7 +141,7 @@ private theorem map_inline_conversions {l : VG.Impl.Rsa.X86_64.CrtIfma.Lay} {cs 
     _ = cs := List.map_id cs
 
 private def ConversionsFree (l : VG.Impl.Rsa.X86_64.CrtIfma.Lay) : Prop :=
-  (CrtIfma.arrLoop l 0).allInstrs Instr.rspFree = true ∧
+  (CrtIfma.arrLoop l 0 (CrtIfma.to52Call l)).InlineOk = true ∧
   ((CrtIfma.result l 0).headD (.block [])).allInstrs Instr.rspFree = true
 
 private theorem conversions_free : ConversionsFree PubIfma.pay2048 ∧
@@ -148,10 +154,7 @@ private theorem conversion_ok {l : VG.Impl.Rsa.X86_64.CrtIfma.Lay} (hf : Convers
     (VG.Impl.Ffdh.X86_64.Ifma.conversionCall l code).InlineOk = true := by
   unfold VG.Impl.Ffdh.X86_64.Ifma.conversionCall
   split
-  · rename_i he
-    change code.noCalls && code.allInstrs Instr.rspFree = true
-    rw [Bool.and_eq_true]
-    exact ⟨hn, by rw [he]; exact hf.1⟩
+  · exact hf.1
   · split
     · rename_i he
       change code.noCalls && code.allInstrs Instr.rspFree = true

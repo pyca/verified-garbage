@@ -6,7 +6,7 @@ public import VerifiedGarbage.Proof.Rsa.X86_64.PrivImpl
 public import VerifiedGarbage.Proof.Bignum.X86_64.Ifma.CTMain
 public import VerifiedGarbage.Proof.Rsa.X86_64.Calls
 public import VerifiedGarbage.Proof.Bignum.X86_64.CrtCTExpL
-public import VerifiedGarbage.Proof.Bignum.X86_64.MontSqFn
+public import VerifiedGarbage.Proof.Bignum.X86_64.MontSq
 public import VerifiedGarbage.Proof.Rsa.X86_64.CallMont
 public import VerifiedGarbage.Proof.Bignum.X86_64.CrtExpL
 import VerifiedGarbage.Proof.Bignum.Amm52
@@ -121,13 +121,13 @@ def variant : CrtImpl where
   pubOp := VG.Proof.Variants.RsaPublicPrecomputed.X86_64.Base.variant
   nameP := "vg_rsa_private_crt_precomputed"
   codeP := Impl.Rsa.X86_64.Crt.codeP CallMont.base.mm
-    (Impl.Rsa.X86_64.Crt.expLoopS CallMont.lazyBase CallMont.base.mm Impl.Rsa.X86_64.Crt.tabSelect)
+    (Impl.Rsa.X86_64.Crt.expLoopS (CallMont.base.mm Impl.Bignum.X86_64.Public.aY Impl.Bignum.X86_64.Public.aY Impl.Bignum.X86_64.Public.aY) CallMont.base.mm Impl.Rsa.X86_64.Crt.tabSelect)
   depthP := by decide +kernel
   okP := crtP_call_ok2 (by decide +kernel)
-    (crtCodeP_correct Mont.fnBase (CrtExpL.w4S Mont.fnBase MontS.fnLazy) (by decide +kernel))
+    (crtCodeP_correct Mont.fnBase (CrtExpL.w4S Mont.fnBase Mont.fnBase.toS) (by decide +kernel))
   ctP := crtP_call_ct2 (by decide +kernel)
-    (crtCodeP_correct Mont.fnBase (CrtExpL.w4S Mont.fnBase MontS.fnLazy) (by decide +kernel))
-    (crtCodeP_constantTime Mont.fnBase (CrtExpL.w4S Mont.fnBase MontS.fnLazy) (CrtExpL.w4S_ct Mont.fnBase MontS.fnLazy))
+    (crtCodeP_correct Mont.fnBase (CrtExpL.w4S Mont.fnBase Mont.fnBase.toS) (by decide +kernel))
+    (crtCodeP_constantTime Mont.fnBase (CrtExpL.w4S Mont.fnBase Mont.fnBase.toS) (CrtExpL.w4S_ct Mont.fnBase Mont.fnBase.toS))
   nospP := noSp_of (by decide +kernel)
   spSafeP := Code.all_of_spTest (by decide +kernel)
   level := .sse

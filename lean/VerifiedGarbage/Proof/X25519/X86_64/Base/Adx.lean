@@ -6,6 +6,8 @@ import VerifiedGarbage.Proof.Ed25519.X86_64.Point64.Lit
 import VerifiedGarbage.Proof.Ed25519.X86_64.PointMulCTLit
 import VerifiedGarbage.Proof.Weierstrass.X86_64.CallVerified
 import VerifiedGarbage.Proof.X25519.X86_64.Base.Lit
+import VerifiedGarbage.Proof.X25519.X86_64.InvCallLit
+import VerifiedGarbage.Proof.Framework.KernelRfl
 import VerifiedGarbage.Proof.Framework.Offset
 
 /-!
@@ -45,5 +47,11 @@ theorem x25519BaseAdx_ct [DivstepInv] : ConstantTime isa baseLocal.pre baseLocal
 theorem x25519BaseAdx_verified [DivstepInv] : Verified X86_64.target x25519BaseAdx
     (Spec.X25519.x25519BaseContract (X86_64.abi.withConsts combConsts) 8) :=
   base_verified_of (by lit_decide) x25519BaseAdx_ok x25519BaseAdx_ct
+
+theorem x25519BaseAdxC_join : (x25519BaseAdxC.joinCallsTo "vg_divsteps14").inlineAll = x25519BaseAdx.inline := by kernel_rfl
+
+theorem x25519BaseAdxC_verified [DivstepInv] : Verified X86_64.target x25519BaseAdxC
+    (Spec.X25519.x25519BaseContract (X86_64.abi.withConsts combConsts) 16) :=
+  base_verifiedC_of x25519BaseAdxC_join (by lit_decide) x25519BaseAdx_ok x25519BaseAdx_ct
 
 end VG.Proof.X25519.X86_64.Base

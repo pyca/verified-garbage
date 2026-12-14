@@ -25,7 +25,7 @@ def signBrainpoolP320r1 : Prog isa := Sign.Cfg.sign brainpoolp320r1 brainpoolp32
 
 /-- `vg_ecdsa_brainpoolp320r1_verify`. -/
 def verifyBrainpoolP320r1 : Prog isa :=
-  VerifyJ.Cfg.verify brainpoolp320r1 Impl.Weierstrass.dblJa brainpoolp320r1Order "vg_brainpoolp320r1_check_point" Ecdh.RISCV64.checkBrainpoolP320r1
+  VerifyJ.Cfg.verifyL brainpoolp320r1 Impl.Weierstrass.dblJa 13 0 brainpoolp320r1Order "vg_brainpoolp320r1_check_point" Ecdh.RISCV64.checkBrainpoolP320r1
 
 end VG.Impl.Ecdsa.RISCV64
 

@@ -4,6 +4,9 @@ public import VerifiedGarbage.Proof.Bignum.Words
 public import VerifiedGarbage.Proof.Ffdh.ParameterCandidate.CutOctets
 public import VerifiedGarbage.Proof.MlKem.X86_64.Wp
 public import VerifiedGarbage.Spec.Rsa.Contract
+public import VerifiedGarbage.Proof.Framework.X86_64.Call
+import VerifiedGarbage.Proof.Framework.X86_64.CallBody
+import VerifiedGarbage.Proof.Framework.AddrArith
 import VerifiedGarbage.Proof.Ffdh.X86_64.ParameterCandidate.Masks
 import VerifiedGarbage.Proof.Bignum.X86_64.Words
 import VerifiedGarbage.Proof.Ffdh.ParameterCandidate.Shape
@@ -89,7 +92,7 @@ open VG.Impl.Ffdh.X86_64.ParameterCandidate
 open VG.Proof.Bignum VG.Proof.Bignum.X86_64 VG.Proof.MlKem.X86_64
 open VG.Proof.Ffdh.ParameterCandidate
 
-theorem witnessCut_ok {s : State} {rp op : Addr} {bs : List Byte} {bits : Nat}
+theorem witnessCutBody_ok {s : State} {rp op : Addr} {bs : List Byte} {bits : Nat}
     (hb1 : 16 ≤ bits) (hb2 : bits ≤ 8192) (hlen : bs.length = (bits + 7) / 8)
     (hrp : s.gpr .rsi = rp) (hop : s.gpr .rdi = op)
     (hn : s.gpr .rcx = BitVec.ofNat 64 bs.length) (hbits : s.gpr .rdx = BitVec.ofNat 64 bits)
@@ -97,7 +100,7 @@ theorem witnessCut_ok {s : State} {rp op : Addr} {bs : List Byte} {bits : Nat}
     (hwr : ∀ i < bs.length, InRegions s.wr (off op i) 1)
     (hbytes : ∀ i < bs.length, s.mem (off rp i) = bs.getD i 0)
     (hsep : ∀ i < bs.length, ∀ l < bs.length, off rp i ≠ off op l) :
-    WP isa witnessCut s fun t =>
+    WP isa witnessCutBody s fun t =>
       Spec.Rsa.bytesAt t.mem op bs.length = cutOctets bs ((bits - 1) % 8) ∧
       Spec.Rsa.os2ip (Spec.Rsa.bytesAt t.mem op bs.length) = Spec.Rsa.os2ip bs % 2 ^ bits ∧
       (∀ a, (∀ i < bs.length, a ≠ off op i) → t.mem a = s.mem a) ∧
@@ -108,7 +111,7 @@ theorem witnessCut_ok {s : State} {rp op : Addr} {bs : List Byte} {bits : Nat}
   have hne : bs ≠ [] := by intro he; simp [he] at hl1
   have hcut := cutOctets_length hne ((bits - 1) % 8)
   have h0 : 0 < bs.length := by omega_using [hl1]
-  unfold witnessCut
+  unfold witnessCutBody
   simp only [seqs]
   refine WP.seq (WP.mono (cutMasks_ok (by omega_using [hb1]) (by omega_using [hb2]) hbits) fun u₁ ⟨hm₁, hh₁, hmem₁, k₁⟩ => ?_)
   have hrd₁ : InRegions (u₁.rd ++ u₁.wr) rp 1 := by rw [k₁.2.1, k₁.2.2]; simpa [off] using hrd 0 h0
@@ -146,5 +149,53 @@ theorem witnessCut_ok {s : State} {rp op : Addr} {bs : List Byte} {bits : Nat}
   · intro a ha
     have hx : a ≠ op := by simpa [off] using ha 0 h0
     rw [ht.frame a ha, hmem₂, WriteBytes.writeW8_apply, ite_eq_right hx, hmem₁]
+
+/-- A byte of a region apart from the `n ≥ 8` bytes below `sp` is not in the
+return address of a call from `sp`. -/
+theorem ret_apart {sp p : Addr} {n k : Nat} (h : (below sp n).Disjoint ⟨p, k⟩) (hn : 8 ≤ n)
+    (hn' : n < 2 ^ 64) (hk : k < 2 ^ 64) {i : Nat} (hi : i < k) : ¬ (below sp 8).Contains (off p i) 1 :=
+  fun hc => h _ (below_sub hn hn' _ hc) (Offset.contains_base p (by omega_using [hi]) (by omega_using [hi, hk]))
+
+/-- `witnessCutBody_ok` of the call: its return address is in the 8 bytes
+below `rsp`, apart from both buffers. -/
+theorem witnessCut_ok {s : State} {rp op : Addr} {bs : List Byte} {bits : Nat}
+    (hb1 : 16 ≤ bits) (hb2 : bits ≤ 8192) (hlen : bs.length = (bits + 7) / 8)
+    (hrp : s.gpr .rsi = rp) (hop : s.gpr .rdi = op)
+    (hn : s.gpr .rcx = BitVec.ofNat 64 bs.length) (hbits : s.gpr .rdx = BitVec.ofNat 64 bits)
+    (hrd : ∀ i < bs.length, InRegions (s.rd ++ s.wr) (off rp i) 1)
+    (hwr : ∀ i < bs.length, InRegions s.wr (off op i) 1)
+    (hbytes : ∀ i < bs.length, s.mem (off rp i) = bs.getD i 0)
+    (hsep : ∀ i < bs.length, ∀ l < bs.length, off rp i ≠ off op l)
+    (hret : ∀ i < bs.length, ¬ (below (s.gpr .rsp) 8).Contains (off rp i) 1 ∧
+      ¬ (below (s.gpr .rsp) 8).Contains (off op i) 1) :
+    WP isa witnessCut s fun t =>
+      Spec.Rsa.bytesAt t.mem op bs.length = cutOctets bs ((bits - 1) % 8) ∧
+      Spec.Rsa.os2ip (Spec.Rsa.bytesAt t.mem op bs.length) = Spec.Rsa.os2ip bs % 2 ^ bits ∧
+      (∀ a, (∀ i < bs.length, a ≠ off op i) → ¬ (below (s.gpr .rsp) 8).Contains a 1 → t.mem a = s.mem a) ∧
+      Keep [.rax, .rdx, .r8, .r9, .r10, .r11, .rcx] s t := by
+  have hentry : Frame [below (s.gpr .rsp) 8] s.mem s.callEntry.mem :=
+    (Frame.refl _ _).writeW (r := below (s.gpr .rsp) 8) (by simp) _ (below_call _ (by decide) (by decide))
+  have hrp' : ∀ i < bs.length, ¬ (below (s.gpr .rsp) 8).Contains (off rp i) 1 := fun i hi => (hret i hi).1
+  have hop' : ∀ i < bs.length, ¬ (below (s.gpr .rsp) 8).Contains (off op i) 1 := fun i hi => (hret i hi).2
+  unfold witnessCut
+  apply WP.callBody
+  refine WP.mono (witnessCutBody_ok hb1 hb2 hlen ((State.callEntry_gpr s (by decide)).trans hrp)
+    ((State.callEntry_gpr s (by decide)).trans hop) ((State.callEntry_gpr s (by decide)).trans hn)
+    ((State.callEntry_gpr s (by decide)).trans hbits) (s := s.callEntry) hrd hwr
+    (fun i hi => (hentry _ (by simpa using hrp' i hi)).trans (hbytes i hi)) hsep)
+    fun u ⟨hb, hv, hf, hk⟩ => ?_
+  have hsp : u.gpr .rsp = s.gpr .rsp - 8 := (hk.gpr (by decide)).trans (State.callEntry_rsp s)
+  refine ⟨hsp, ?_, hb, hv, fun a ha hh => ?_, ⟨fun r hr => ?_, hk.2.1, hk.2.2⟩⟩
+  · rw [Mem.readW_congr (m' := s.callEntry.mem) fun i hi => hf _ fun l hl he => hop' l hl (by
+        rw [← he]
+        refine (below_call (s.gpr .rsp) (n := 8) (by decide) (by decide)).byte ?_
+        rw [Offset.add_sub_cancel_left, BitVec.toNat_ofNat, Nat.mod_eq_of_lt (by omega_using [hi])]
+        omega_using [hi])]
+    rw [State.callEntry_mem, Mem.readW_writeW_self64]
+  · exact (hf a ha).trans (hentry a (by simpa using hh))
+  · by_cases h : r = .rsp
+    · subst h; simp [State.setReg]
+    · simp only [State.setReg, h, ite_false]
+      exact (hk.gpr hr).trans (State.callEntry_gpr s h)
 
 end VG.Proof.Ffdh.X86_64.ParameterCandidate

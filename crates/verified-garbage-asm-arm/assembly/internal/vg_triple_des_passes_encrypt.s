@@ -6,24 +6,28 @@
 
 vg_triple_des_passes_encrypt:
 	str lr, [r3, #24]
-	ldr r0, [r3, #304]
+	ldr r0, [r3, #308]
 	add r0, r0, #0
 	str r0, [r3, #296]
 	mov r0, #8
 	str r0, [r3, #300]
-	bl {vg_triple_des_rounds_encrypt}
-	ldr r0, [r3, #304]
+	str r0, [r3, #304]
+	bl {vg_triple_des_rounds}
+	ldr r0, [r3, #308]
 	add r0, r0, #248
 	str r0, [r3, #296]
 	mov r0, #8
 	str r0, [r3, #300]
-	bl {vg_triple_des_rounds_decrypt}
-	ldr r0, [r3, #304]
+	mvn r0, #7
+	str r0, [r3, #304]
+	bl {vg_triple_des_rounds}
+	ldr r0, [r3, #308]
 	add r0, r0, #256
 	str r0, [r3, #296]
 	mov r0, #8
 	str r0, [r3, #300]
-	bl {vg_triple_des_rounds_encrypt}
+	str r0, [r3, #304]
+	bl {vg_triple_des_rounds}
 	ldr lr, [r3, #24]
 	bx lr
 	.p2align 6

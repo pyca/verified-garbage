@@ -8,6 +8,11 @@ import VerifiedGarbage.Proof.Bignum.X86.PublicRt.Loops
 import VerifiedGarbage.Proof.Mont.X86.WordOps
 public import VerifiedGarbage.Proof.Framework.Semantics
 public import VerifiedGarbage.Proof.Mont.X86.ContextFrame
+public import VerifiedGarbage.Proof.Dsa.X86.PowCorrect
+import VerifiedGarbage.Proof.Dsa.Arithmetic
+import VerifiedGarbage.Proof.Bignum.Math
+import VerifiedGarbage.Proof.Mont.X86.PowerInit
+import VerifiedGarbage.Proof.Framework.Omega
 import VerifiedGarbage.Proof.Mont.X86.ContextLayout
 import VerifiedGarbage.Proof.Mont.X86.DynamicFrame
 import VerifiedGarbage.Proof.Mont.X86.ContextMul
@@ -20,57 +25,166 @@ public import VerifiedGarbage.Impl.Mont.X86.Window
 
 section
 
-/-! ### `Mont.X86.EncodeBase`, which only this module used -/
+/-! ### Products by a call
+
+Every product of the comb is a call of `vg_rsa_mont_mul_at` (`Pow.mul`), which
+writes its slot, the callee's range at slot 1 and the 96 bytes of stack
+below `esp` (`OutsS`). -/
 
 section
 
-/-! Shared Montgomery initialization for ordinary powers and fixed-base combs. -/
+@[expose] public section
+namespace VG.Proof.Dsa.X86.Pow.OutsS
+open VG VG.X86 VG.Proof.Mont
+
+variable {base : Addr} {sp : BitVec 32} {rs rs' : List (Nat × Nat)} {m m' : Mem}
+
+theorem refl (base : Addr) (sp : BitVec 32) (rs : List (Nat × Nat)) (m : Mem) : OutsS base sp rs m m :=
+  fun _ _ _ => rfl
+
+theorem mono (h : OutsS base sp rs m m') (hr : ∀ r ∈ rs, r ∈ rs' := by decide) : OutsS base sp rs' m m' :=
+  fun x hx hz => h x (fun r h' => hx r (hr r h')) hz
+
+theorem of_outside {o len : Nat} (h : Outside base o len m m') (hr : (o, len) ∈ rs) : OutsS base sp rs m m' :=
+  of_outs (Outs.of_outside h hr)
+
+/-- Changes within some ranges, as changes within ranges covering them. -/
+theorem cover (h : OutsS base sp rs m m') (hc : ∀ r ∈ rs, ∃ q ∈ rs', q.1 ≤ r.1 ∧ r.1 + r.2 ≤ q.1 + q.2) :
+    OutsS base sp rs' m m' :=
+  h.widen fun y hy r hr => by
+    obtain ⟨q, hq, lo, hi⟩ := hc r hr
+    have := hy q hq
+    omega_using [lo, hi, this]
+
+end VG.Proof.Dsa.X86.Pow.OutsS
 
 @[expose] public section
-namespace VG.Proof.Mont.X86.Dynamic
-open VG VG.X86 VG.Impl.Mont VG.Impl.Mont.X86 VG.Impl.Mont.X86.Dynamic VG.Proof.Mont VG.Proof.Mont.X86
+namespace VG.Proof.Mont.X86.Comb
+open VG VG.X86 VG.X86.Wp VG.Impl.Mont VG.Impl.Mont.X86 VG.Impl.Mont.X86.Dynamic VG.Proof.Mont VG.Proof.Mont.X86
+open VG.Proof.Mont.X86.Dynamic
+open VG.Proof.Dsa.X86.Pow (OutsS slot_lin)
 
+/-- What a product into slot `o` changes in the working space. -/
+def mulRanges (n o : Nat) : List (Nat × Nat) := [(slot n o, 8*n), (slot n 1, 24*n+56)]
+
+/-- A product of slots of the context, by a call. -/
+theorem mul_ok {n m size o a b : Nat} {base : Addr} {s : State}
+    (C : Context n m base size s) (R : CallRoom (s.gpr .esp) base size) (hn : 5 ≤ n)
+    (ho : 4 ≤ o) (ho7 : o ≤ 7) (ha : 4 ≤ a) (ha7 : a ≤ 7) (hb : 4 ≤ b) (hb7 : b ≤ 7)
+    (hB : wordsVal s.mem base (slot n b) n < m) :
+    WP isa (VG.Impl.Dsa.X86.Pow.mul n o a b) s fun t =>
+      Context n m base size t ∧ Keeps [.eax, .ecx, .edx] s t ∧
+      OutsS base (s.gpr .esp) (mulRanges n o) s.mem t.mem ∧
+      wordsVal t.mem base (slot n o) n < m ∧
+      wordsVal t.mem base (slot n o) n * 2^(64*n) % m =
+        wordsVal s.mem base (slot n a) n * wordsVal s.mem base (slot n b) n % m := by
+  refine WP.mono (VG.Proof.Dsa.X86.Pow.mul_ok C R (by omega_using [hn]) ho ho7 ha ha7 hb hb7 hB)
+    fun t ⟨cs, rd, wr, O, L, V⟩ => ?_
+  have K : Keeps [.eax, .ecx, .edx] s t :=
+    ⟨fun r hr => cs r (by revert hr; cases r <;> simp [calleeSaved]), rd, wr⟩
+  have lo := Nat.mul_le_mul_right (16 * n + 8) ho
+  have hi := Nat.mul_le_mul_right (16 * n + 8) ho7
+  refine ⟨VG.Proof.Dsa.X86.Pow.Context.outsS_keep C R K (by decide) (by decide) O
+    (fun r hr => by
+      simp only [List.mem_cons, List.not_mem_nil, or_false] at hr
+      rcases hr with rfl | rfl <;> simp only [VG.Impl.Dsa.X86.Pow.calleeScratch, slot_lin] <;> omega_arith)
+    (fun r hr => by
+      simp only [List.mem_cons, List.not_mem_nil, or_false] at hr
+      rcases hr with rfl | rfl <;> simp only [VG.Impl.Dsa.X86.Pow.calleeScratch, slot_lin] <;> omega_using []),
+    K, O, L, V⟩
+
+/-- A number from slot 3 on, apart from slot `o`, keeps its value across a product into slot `o`. -/
+theorem mul_keep {n size o d k : Nat} {base : Addr} {sp : BitVec 32} {m₁ m₂ : Mem}
+    (O : OutsS base sp (mulRanges n o) m₁ m₂) (R : CallRoom sp base size) (nw : base.toNat + size ≤ 2 ^ 32)
+    (hn : 5 ≤ n) (h3 : slot n 3 ≤ d) (ho : d + 4*k ≤ slot n o ∨ slot n o + 8*n ≤ d) (hs : d + 4*k ≤ size) :
+    val32 m₂ base d k = val32 m₁ base d k := by
+  refine O.val32 R nw (fun r hr => ?_) hs
+  simp only [mulRanges, List.mem_cons, List.not_mem_nil, or_false] at hr
+  rcases hr with rfl | rfl
+  · exact ho
+  · simp only [slot_lin] at h3 ⊢; omega_using [hn, h3]
+
+theorem mul_keepW {n size o d k : Nat} {base : Addr} {sp : BitVec 32} {m₁ m₂ : Mem}
+    (O : OutsS base sp (mulRanges n o) m₁ m₂) (R : CallRoom sp base size) (nw : base.toNat + size ≤ 2 ^ 32)
+    (hn : 5 ≤ n) (h3 : slot n 3 ≤ d) (ho : d + 8*k ≤ slot n o ∨ slot n o + 8*n ≤ d) (hs : d + 8*k ≤ size) :
+    wordsVal m₂ base d k = wordsVal m₁ base d k := by
+  rw [wordsVal_eq_val32, wordsVal_eq_val32]
+  exact mul_keep O R nw hn h3 (by omega_using [ho]) (by omega_using [hs])
+
+/-- Slot `i`, from 3 on and not `o`, keeps its value. -/
+theorem mul_slot {n size o i : Nat} {base : Addr} {sp : BitVec 32} {m₁ m₂ : Mem}
+    (O : OutsS base sp (mulRanges n o) m₁ m₂) (R : CallRoom sp base size) (nw : base.toNat + size ≤ 2 ^ 32)
+    (cb : contextBytes n ≤ size) (hn : 5 ≤ n) (hi3 : 3 ≤ i) (hi : i < 9) (hio : i ≠ o) :
+    wordsVal m₂ base (slot n i) n = wordsVal m₁ base (slot n i) n := by
+  have sep := slot_sep (n := n) hio
+  have b := slot_bound (n := n) hi
+  have l3 := slot_le (n := n) (i := 2) (j := i) (by omega_using [hi3])
+  simp only [stride] at sep b l3
+  exact mul_keepW O R nw hn (by simp only [slot_lin] at l3 ⊢; omega_using [l3]) (by omega_using [sep])
+    (by omega_using [cb, b])
+
+/-- What the encoding changes. -/
 def encodeRanges (n : Nat) : List (Nat × Nat) :=
-  [(slot n 5, 8*n), (slot n 6, 8*n), (slot n 1, 8*n), (slot n 2, 16*n+4)]
+  [(slot n 5, 8*n), (slot n 6, 8*n), (slot n 7, 8*n), (slot n 1, 24*n+56)]
 
-theorem encodeBase_ok {n size m : Nat} {base : Addr} {s : State}
-    (C : Context n m base size s)
-    (one : wordsVal s.mem base (slot n 3) n = 1)
+/-- One in slot 7, `R mod m` in slot 6 and the base encoded in slot 5, each
+product by a call. -/
+theorem encode_ok {n size m : Nat} {base : Addr} {s : State}
+    (C : Context n m base size s) (R : CallRoom (s.gpr .esp) base size) (hn : 5 ≤ n)
     (r2 : wordsVal s.mem base (slot n 4) n = 2^(128*n) % m) :
-    WP isa (encodeBase n) s fun t =>
+    WP isa (VG.Impl.Mont.X86.Comb.encode (VG.Impl.Dsa.X86.Pow.mul n) n) s fun t =>
       Context n m base size t ∧
       wordsVal t.mem base (slot n 6) n = 2^(64*n) % m ∧
       wordsVal t.mem base (slot n 5) n = wordsVal s.mem base (slot n 5) n * 2^(64*n) % m ∧
-      Outs base (encodeRanges n) s.mem t.mem ∧ Keeps clob s t := by
-  unfold encodeBase
-  refine WP.seq (WP.mono (context_mul_ok C (o := 6) (a := 4) (b := 3)
-    (by decide) (by decide) (by decide) (by decide) (by decide) (by decide) (by decide) (by decide)
-    (by rw [one]; exact C.gt_one)) fun u ⟨Cu, Ku, ltu, Vu⟩ => ?_)
-  have Yu : wordsVal u.mem base (slot n 6) n = 2^(64*n) % m :=
-    mont_one C.coprime ltu (by rw [Vu, one, r2, Nat.mul_one, Nat.mod_mod])
-  have Ru : wordsVal u.mem base (slot n 4) n = 2^(128*n) % m := by
-    rw [context_slot_val C (by decide) (by decide) (by decide) (by decide) Ku, r2]
-  have Bu := context_slot_val C (i := 5) (by decide) (by decide) (by decide) (by decide) Ku
-  refine WP.mono (context_mul_ok Cu (o := 5) (a := 5) (b := 4)
-    (by decide) (by decide) (by decide) (by decide) (by decide) (by decide) (by decide) (by decide)
-    (by rw [Ru]; exact Nat.mod_lt _ (by have := C.gt_one; omega_using [ltu]))) fun t ⟨Ct, Kt, ltt, Vt⟩ => ?_
-  refine ⟨Ct, ?_, mont_encode C.coprime ltt (by rw [Vt, Ru, Bu]), ?_, (OpKeep.keeps Ku).trans (OpKeep.keeps Kt)⟩
-  · rw [context_slot_val Cu (by decide) (by decide) (by decide) (by decide) Kt, Yu]
-  · have frame {a b : State} {o : Nat} (ho : o = 5 ∨ o = 6)
-        (K : OpKeep (contextMod n) base (slot n 2) (slot n o) a b) :
-        Outs base (encodeRanges n) a.mem b.mem := K.mem.mono (by
-      intro r hr
-      simp only [List.mem_cons, List.not_mem_nil, or_false] at hr
-      rcases hr with rfl | rfl | rfl <;> rcases ho with rfl | rfl <;>
-        simp [encodeRanges, contextMod, accLen, words] <;> omega_using [])
-    exact (frame (.inr rfl) Ku).trans (frame (.inl rfl) Kt)
+      OutsS base (s.gpr .esp) (encodeRanges n) s.mem t.mem ∧ Keeps powerClob s t := by
+  have nw := C.scr.nowrap
+  have cb := C.size_le
+  have b7 := slot_bound (n := n) (i := 7) (by decide)
+  have s07 := slot_le (n := n) (i := 0) (j := 7) (by decide)
+  simp only [stride] at b7 s07
+  unfold VG.Impl.Mont.X86.Comb.encode
+  refine WP.seq (WP.mono (one_ok C.scr (by omega_using [hn]) (by omega_using [cb, b7])) fun u ⟨O₁, V₁, K₁⟩ => ?_)
+  have C₁ := C.outside_keep K₁ (by decide) (by decide) O₁ (.inl (by omega_using [s07]))
+    (by have := slot_header n 7; omega_using [s07])
+  have e₁ : u.gpr .esp = s.gpr .esp := K₁.1 _ (by decide)
+  have keep₁ : ∀ {i : Nat}, i < 9 → i ≠ 7 → wordsVal u.mem base (slot n i) n = wordsVal s.mem base (slot n i) n := by
+    intro i hi hi7
+    have sep := slot_sep (n := n) hi7
+    have b := slot_bound (n := n) hi
+    simp only [stride] at sep b
+    exact O₁.wordsVal (by omega_using [sep]) (by omega_using [cb, nw, b])
+  have x₁ : wordsVal u.mem base (slot n 4) n = 2^(128*n) % m := (keep₁ (by decide) (by decide)).trans r2
+  refine WP.seq (WP.mono (mul_ok C₁ (e₁ ▸ R) hn (o := 6) (a := 4) (b := 7) (by decide) (by decide) (by decide)
+    (by decide) (by decide) (by decide) (by rw [V₁]; exact C.gt_one)) fun v ⟨C₂, K₂, O₂, L₂, P₂⟩ => ?_)
+  have e₂ : v.gpr .esp = s.gpr .esp := (K₂.1 _ (by decide)).trans e₁
+  have RR : 2 ^ (128 * n) = 2 ^ (64 * n) * 2 ^ (64 * n) := by rw [← Nat.pow_add]; congr 1; omega_arith
+  have y₂ : wordsVal v.mem base (slot n 6) n = 2 ^ (64 * n) % m := by
+    obtain w := VG.Proof.Dsa.mont_decode C.coprime (A := wordsVal u.mem base (slot n 4) n) (a := 2 ^ (64 * n))
+      (by rw [x₁, Nat.mod_mod, RR]) (by rw [P₂, V₁])
+    rwa [Nat.mod_eq_of_lt L₂] at w
+  rw [e₁] at O₂
+  have x₂ : wordsVal v.mem base (slot n 4) n = 2^(128*n) % m :=
+    (mul_slot O₂ R nw cb hn (by decide) (by decide) (by decide)).trans x₁
+  have g₂ : wordsVal v.mem base (slot n 5) n = wordsVal s.mem base (slot n 5) n :=
+    (mul_slot O₂ R nw cb hn (by decide) (by decide) (by decide)).trans (keep₁ (by decide) (by decide))
+  refine WP.mono (mul_ok C₂ (e₂ ▸ R) hn (o := 5) (a := 5) (b := 4) (by decide) (by decide) (by decide)
+    (by decide) (by decide) (by decide) (by rw [x₂]; exact Nat.mod_lt _ (by have := C.gt_one; omega_using [this])))
+    fun t ⟨C₃, K₃, O₃, L₃, P₃⟩ => ?_
+  rw [e₂] at O₃
+  refine ⟨C₃, (mul_slot O₃ R nw cb hn (by decide) (by decide) (by decide)).trans y₂, ?_, ?_,
+    (K₁.mono (by decide)).trans ((K₂.mono (by decide)).trans (K₃.mono (by decide)))⟩
+  · obtain w := VG.Proof.Bignum.mont_cancel C.coprime (o := wordsVal t.mem base (slot n 5) n)
+      (c := wordsVal s.mem base (slot n 5) n * 2 ^ (64 * n)) (by rw [P₃, x₂, g₂, Nat.mul_mod_mod, RR, Nat.mul_assoc])
+    rwa [Nat.mod_eq_of_lt L₃] at w
+  · exact ((OutsS.of_outside O₁ (by simp [encodeRanges])).trans (O₂.mono (by
+      intro r hr; simp only [mulRanges, List.mem_cons, List.not_mem_nil, or_false] at hr
+      rcases hr with rfl | rfl <;> simp [encodeRanges]))).trans (O₃.mono (by
+      intro r hr; simp only [mulRanges, List.mem_cons, List.not_mem_nil, or_false] at hr
+      rcases hr with rfl | rfl <;> simp [encodeRanges]))
 
-end VG.Proof.Mont.X86.Dynamic
+end VG.Proof.Mont.X86.Comb
 
 end
-
-end
-
 
 /-! Shared memory geometry for the retained comb and arithmetic scratch. -/
 
@@ -78,6 +192,7 @@ end
 namespace VG.Proof.Mont.X86.Comb
 open VG VG.X86 VG.Impl.Mont VG.Impl.Mont.X86 VG.Impl.Mont.X86.Dynamic
 open VG.Proof.Mont VG.Proof.Mont.X86 VG.Proof.Mont.X86.Dynamic
+open VG.Proof.Dsa.X86.Pow (OutsS slot_lin)
 
 structure Layout (n context size : Nat) : Prop where
   positive : 0 < n
@@ -111,22 +226,6 @@ theorem Layout.entry {n context size : Nat} (_L : Layout n context size) {j : Na
   unfold VG.Impl.Mont.X86.Dynamic.entry
   omega_using [this]
 
-theorem op_high {n size m o d : Nat} {base : Addr} {s t : State}
-    (C : Context n m base size s) (ho : o < 9)
-    (K : OpKeep (contextMod n) base (slot n 2) (slot n o) s t)
-    (hd : contextBytes n ≤ d) (hz : d+8*n ≤ size) :
-    wordsVal t.mem base d n = wordsVal s.mem base d n := by
-  have bo := slot_bound (n := n) ho
-  have b1 := slot_bound (n := n) (i := 1) (by decide)
-  have b2 := slot_bound (n := n) (i := 2) (by decide)
-  have nw := C.scr.nowrap
-  unfold stride at bo b1 b2
-  apply OpKeep.val K
-  · right; change slot n o+8*n ≤ d; omega_using [hd, bo]
-  · right; change slot n 1+8*n ≤ d; omega_using [hd, b1]
-  · right; rw [context_accLen]; omega_using [hd, b2]
-  · omega_using [hz, nw]
-
 theorem outside_high_context {n context size m d len : Nat} {base : Addr} {s t : State}
     (L : Layout n context size) (C : Context n m base size s) {rs : List Reg}
     (K : Keeps rs s t) (hdi : .edi ∉ rs) (hsp : .esp ∉ rs)
@@ -145,22 +244,16 @@ theorem high_write_low {n context size i d len : Nat} {base : Addr} {s t : State
   have nw := hs.nowrap
   exact O.wordsVal (.inl (by omega_using [hd, bound])) (by omega_using [bound, size, nw])
 
-theorem encode_high {n context size d : Nat} {base : Addr} {s t : State}
-    (L : Layout n context size) {dd : Nat} (hs : Scr s base size dd)
-    (O : Outs base (encodeRanges n) s.mem t.mem) (hd : context ≤ d) (hz : d+8*n ≤ size) :
-    wordsVal t.mem base d n = wordsVal s.mem base d n := by
-  have a := L.slot (i := 5) (by decide)
-  have b := L.slot (i := 6) (by decide)
-  have c := L.slot (i := 1) (by decide)
-  have d' := slot_bound (n := n) (i := 2) (by decide)
+theorem encode_high {n context size d : Nat} {base : Addr} {sp : BitVec 32} {s t : Mem}
+    (L : Layout n context size) (R : CallRoom sp base size) (nw : base.toNat + size ≤ 2 ^ 32)
+    (O : OutsS base sp (encodeRanges n) s t) (hd : context ≤ d) (hz : d+8*n ≤ size) :
+    wordsVal t base d n = wordsVal s base d n := by
   have apart := L.apart
-  unfold stride at d'
   rw [wordsVal_eq_val32, wordsVal_eq_val32]
-  apply O.val32
-  · intro r hr
-    simp only [encodeRanges, List.mem_cons, List.not_mem_nil, or_false] at hr
-    rcases hr with rfl | rfl | rfl | rfl <;> right <;> omega_arith
-  · have := hs.nowrap; omega_using [hz, this]
+  refine O.val32 R nw (fun r hr => ?_) (by omega_using [hz])
+  simp only [contextBytes, slot_lin] at apart
+  simp only [encodeRanges, List.mem_cons, List.not_mem_nil, or_false] at hr
+  rcases hr with rfl | rfl | rfl | rfl <;> right <;> simp only [slot_lin] <;> omega_using [apart, hd]
 
 theorem high_copy_ok {n context size m src dst : Nat} {base : Addr} {s : State}
     (L : Layout n context size) (C : Context n m base size s)

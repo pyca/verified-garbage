@@ -6,6 +6,7 @@ public import VerifiedGarbage.Proof.RsaOaep.X86_64.Basic
 import VerifiedGarbage.Proof.Framework.Sig
 import VerifiedGarbage.Proof.Framework.Omega
 import VerifiedGarbage.Proof.Framework.Offset
+import VerifiedGarbage.Proof.Framework.OffsetBelow
 import VerifiedGarbage.Proof.Framework.RegionsSub
 import VerifiedGarbage.Proof.Dsa.Generation.Layout
 import VerifiedGarbage.Proof.Bignum.Octets
@@ -24,6 +25,7 @@ import VerifiedGarbage.Proof.Sha512.X86_64.Rolled.Lit
 import VerifiedGarbage.Proof.Sha512.X86_64.ShaNi.Lit
 import VerifiedGarbage.Proof.Bignum.X86_64.MontMul
 import VerifiedGarbage.Proof.Dsa.X86_64.Generation.CopyDigest
+import VerifiedGarbage.Proof.Ffdh.X86_64.ParameterCandidate.WitnessCut
 public import VerifiedGarbage.Proof.MlKem.X86_64.Wp
 import VerifiedGarbage.Proof.Dsa.X86_64.Generation.Memory
 import VerifiedGarbage.Proof.RsaOaep.X86_64.Mgf
@@ -107,16 +109,21 @@ theorem outputCopy_ok {s : State} {F S : Addr} {V : Nat → Byte} {W : Nat → B
     (hrd : ∀ i < bs.length, InRegions (s.rd ++ s.wr) (off (off (W 5) packed) i) 1)
     (hwr : ∀ i < bs.length, InRegions s.wr (off (W 6) i) 1)
     (hb : ∀ i < bs.length, s.mem (off (off (W 5) packed) i) = bs.getD i 0)
-    (sep : ∀ i < bs.length, ∀ j < bs.length, off (off (W 5) packed) i ≠ off (W 6) j) :
+    (sep : ∀ i < bs.length, ∀ j < bs.length, off (off (W 5) packed) i ≠ off (W 6) j)
+    (hRs : (retR F).Disjoint ⟨off (W 5) packed, bs.length⟩) (hRd : (retR F).Disjoint ⟨W 6, bs.length⟩) :
     WP isa Impl.Dsa.X86_64.Generation.outputCopy s fun t =>
       t.gpr .rax = 1 ∧ Spec.Rsa.bytesAt t.mem (W 6) bs.length = bs ∧
-      Frame [⟨W 6, bs.length⟩] s.mem t.mem ∧ Keep (.rdi :: mmRegs) s t := by
+      Frame [⟨W 6, bs.length⟩, retR F] s.mem t.mem ∧ Keep (.rdi :: mmRegs) s t := by
   unfold Impl.Dsa.X86_64.Generation.outputCopy
   refine WP.seq (WP.mono (outputArgs_ok L R hlen) fun u ⟨hsi, hdi, hcx, hdx, hm, ku⟩ => ?_)
   refine WP.seq (WP.mono (copyBytes_ok hl hsi hdi hcx hdx
     (fun i hi => by rw [ku.2.1, ku.2.2]; exact hrd i hi)
     (fun i hi => by rw [ku.2.2]; exact hwr i hi)
-    (fun i hi => by rw [hm]; exact hb i hi) sep) fun v ⟨bytes, fv, kv⟩ => ?_)
+    (fun i hi => by rw [hm]; exact hb i hi) sep (fun i hi => by
+      rw [ku.gpr (by decide), L.rsp]
+      refine ⟨Ffdh.X86_64.ParameterCandidate.ret_apart hRs (by decide) (by decide) (by omega) hi, ?_⟩
+      have := Ffdh.X86_64.ParameterCandidate.ret_apart hRd (by decide) (by decide) (by omega) hi
+      exact this)) fun v ⟨bytes, fv, kv⟩ => ?_)
   refine WP.mono (WP.keep [.rax] (Q := fun t => t.gpr .rax = 1 ∧ t.mem = v.mem)
     (by xrun) rfl) fun t ⟨⟨hr, hmem⟩, kt⟩ => ?_
   refine ⟨hr, hmem ▸ bytes, ?_, ((ku.trans kv).trans kt).mono (by decide)⟩
@@ -125,7 +132,9 @@ theorem outputCopy_ok {s : State} {F S : Addr} {V : Nat → Byte} {W : Nat → B
     intro i hi he
     apply ha ⟨W 6, bs.length⟩ (by simp)
     rw [he]
-    exact Offset.contains_base _ (by omega) (by omega)), hm]
+    exact Offset.contains_base _ (by omega) (by omega)) (by
+      rw [ku.gpr (by decide), L.rsp]
+      exact fun hc => ha (retR F) (by simp) (below_sub (by decide) (by decide) _ hc)), hm]
 
 end VG.Proof.Dsa.X86_64.Generation
 end
@@ -136,6 +145,25 @@ end
 namespace VG.Proof.Dsa.X86_64.Generation
 open VG VG.X86_64 VG.Proof.Bignum VG.Proof.Bignum.X86_64 VG.Proof.MlKem.X86_64
 open VG.Proof.RsaOaep.X86_64 VG.Impl.RsaOaep.X86_64 VG.Impl.Dsa.Generation.Layout
+
+/-- `Rep.apart` of a write apart from the frame and the working space, and of
+the return addresses of calls from `F`. -/
+theorem Rep.apartRet {s : State} {m m' : Mem} {F S : Addr} {V : Nat → Byte} {W : Nat → BitVec 64}
+    (L : Lay s F S) (R : Rep m F S V W) {r : Region} (ha : Apart F S r) (hf : Frame [r, retR F] m m') :
+    Rep m' F S V W :=
+  rep_of_disjoint_frame R hf
+    (by
+      intro q hq
+      simp only [List.mem_cons, List.not_mem_nil, or_false] at hq
+      rcases hq with rfl | rfl
+      · exact ha.dF
+      · exact (Offset.below_disjoint F (by decide)).symm)
+    (by
+      intro q hq
+      simp only [List.mem_cons, List.not_mem_nil, or_false] at hq
+      rcases hq with rfl | rfl
+      · exact ha.dS
+      · exact L.dRS.symm)
 
 structure OutputPlan (p : GenerationContext) : Prop where
   lengthSlot : p.saved 7 = BitVec.ofNat 64 (2 * p.geo.pLen + p.geo.qLen)
@@ -163,7 +191,8 @@ theorem output_copy_context {p : GenerationContext} {W : Nat → BitVec 64} {s :
     (bytes : Spec.Rsa.bytesAt s.mem (off p.geo.B packed) (2 * p.geo.pLen + p.geo.qLen) = bs) :
     WP isa Impl.Dsa.X86_64.Generation.outputCopy s fun t =>
       t.gpr .rax = 1 ∧ Spec.Rsa.bytesAt t.mem (p.saved 6) (2 * p.geo.pLen + p.geo.qLen) = bs ∧
-      Frame [⟨p.saved 6, 2 * p.geo.pLen + p.geo.qLen⟩] s.mem t.mem ∧ Keep (.rdi :: mmRegs) s t := by
+      Frame [⟨p.saved 6, 2 * p.geo.pLen + p.geo.qLen⟩, retR p.geo.F] s.mem t.mem ∧
+      Keep (.rdi :: mmRegs) s t := by
   have pn : 2 ≤ p.geo.pLen ∧ p.geo.pLen ≤ 384 := by rcases p.geo.width with hh | hh | hh <;> omega_using [hh]
   have qn : p.geo.qLen ≤ 32 := by rcases p.geo.qWidth with hh | hh <;> omega_using [hh]
   have bound := p.geo.small_bound (d := packed) (n := 2 * p.geo.pLen + p.geo.qLen)
@@ -191,6 +220,8 @@ theorem output_copy_context {p : GenerationContext} {W : Nat → BitVec 64} {s :
       (Offset.contains_base _ (by omega_using [hi]) (by omega_using [pn, qn, hi]))
     rw [he]
     exact Offset.contains_base _ (by omega_using [hj]) (by omega_using [pn, qn, hj])
+  · exact (p.geo.stack_part bound).sub_left (below_sub (by decide) (by decide))
+  · exact o.apart.dK
 
 end VG.Proof.Dsa.X86_64.Generation
 

@@ -15,7 +15,11 @@ def cutMasks : List Instr := shapeMasks ++ [.alu .or .r8 (.reg .r9), .alu32 .xor
 
 /-- `(out = rdi, rand = rsi, len = rcx, bits = rdx)`: copy random bytes
 with the excess high bits cleared. The low bit is not changed. -/
-def witnessCut : Prog isa := seqs [
+def witnessCutBody : Prog isa := seqs [
   .block cutMasks, .block firstByte, .loop (.block copyByte) .ne]
+
+/-- `witnessCutBody` as a function of its own, `vg_ffdh_witness_cut`, which
+every DSA and FFDH parameter search calls. -/
+def witnessCut : Prog isa := .call "vg_ffdh_witness_cut" witnessCutBody
 
 end VG.Impl.Ffdh.X86_64.ParameterCandidate

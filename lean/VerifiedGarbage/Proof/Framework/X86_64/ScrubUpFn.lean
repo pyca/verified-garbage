@@ -31,14 +31,14 @@ granule of the `n` bytes of stack, meets `r`'s contract in constant time and
 returns without secret residue: for code below the level `evex` whose upper
 halves agree after it if they did before (`hup`), which calls indirectly only
 its tables' functions (`hic`). -/
-theorem verifiedScrubbedAllUp {api : Api} (r : Unscrubbed api target) {n rb : Nat}
+theorem verifiedScrubbedAllUp {lm : Nat} {api : Api} (r : Unscrubbed api target) {n rb : Nat}
     (hpost : PostOut r.contract (retBitsOf r))
     (hd : r.code.x86_64Depth ≤ r.stack)
     (hl1 : r.code.allInstrs (fun i => decide (i.vecLevel ≤ 1)) = true)
     (hup : UpperLock.up r.code true = true) (hic : tablesCall r.code r.tables = true)
     (hl : litSide r.stack (retBitsOf r) = true := by decide)
     (hn : r.stack = n := by rfl) (hb : retBitsOf r = rb := by rfl) :
-    VerifiedScrubbed target (scrubAll .sse rb n r.code) r.contract rb := by
+    VerifiedScrubbed target (scrubAll .sse rb n r.code (lm := lm)) r.contract rb := by
   subst hn hb
   simp only [litSide, Bool.and_eq_true, Bool.or_eq_true, decide_eq_true_eq, beq_iff_eq] at hl
   obtain ⟨⟨⟨hst, hcs⟩, hcv⟩, hrb⟩ := hl
@@ -70,7 +70,7 @@ theorem verifiedScrubbedAllUp {api : Api} (r : Unscrubbed api target) {n rb : Na
   have hr := hres
   unfold retBitsOf at hrb' hp ht ⊢
   rw [e] at hv hp hr ⊢
-  have key := Verified.scrubU (ScrubAbi.of r.consts api.sig r.tables) hv (SpSafe.of_all r.spSafe) hd
+  have key := Verified.scrubU (lm := lm) (ScrubAbi.of r.consts api.sig r.tables) hv (SpSafe.of_all r.spSafe) hd
     hcs hst hcv' (fun _ => hl1')
     (upperOk_lock hv.2.1 (fun s₁ s₂ h f hf => tables_pub_syms h f (hnames f hf)) hup)
     hrb' hp hr ht (.inl mem_xregs) (fun e => absurd e (by decide)) (fun _ _ e => absurd e (by decide)) hgk

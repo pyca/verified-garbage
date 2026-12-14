@@ -1,6 +1,7 @@
 module
 
 public import VerifiedGarbage.Impl.Ed25519.X86_64.ScalarBasePrecomputed
+public import VerifiedGarbage.Impl.Ed25519.X86_64.InvCall
 public import VerifiedGarbage.Impl.Ed25519.X86_64.KeyPair
 public import VerifiedGarbage.Impl.Ed25519.X86_64.SignCached
 public import VerifiedGarbage.Proof.Ed25519.X86_64.KeyPair
@@ -8,6 +9,8 @@ public import VerifiedGarbage.Proof.Ed25519.X86_64.SignCached.Expanded
 import VerifiedGarbage.Proof.Framework.X86_64.Lit
 import VerifiedGarbage.Proof.Framework.Lit
 import VerifiedGarbage.Proof.Ed25519.X86_64.Ifma.CombLit
+import VerifiedGarbage.Proof.Ed25519.X86_64.CombLit
+import VerifiedGarbage.Proof.X25519.X86_64.InvCallLit
 import VerifiedGarbage.Proof.Ed25519.X86_64.VerifyCTLit
 import VerifiedGarbage.Proof.Ed25519.X86_64.VerifyLit
 public import VerifiedGarbage.Impl.Ed25519.X86_64.VerifyIfma
@@ -210,7 +213,7 @@ multiplication `bs` needs of its code with a stub for each scratch space a
 compression function may have, at the level `lv` of its own instructions. -/
 def SignStub (lv : Impl.Scrub.X86_64.VecLevel) (bs : Prog isa) (fs : String) : Prop :=
   ∀ so, so = 0 ∨ so = 192 ∨ so = 1328 →
-    stubSide (Impl.Ed25519.X86_64.SignCached.codeExpanded bs fs (stubC so) "") lv.level (fun _ => 0) 264 [] = true
+    stubSide (Impl.Ed25519.X86_64.SignCached.codeExpanded bs fs (stubC so) "") lv.level (fun _ => 0) 272 [] = true
 
 /-- `vg_ed25519_sign_expanded` with the SHA-512 compression function `c`, as
 emitted (`Impl.Ed25519.X86_64.SignCached.Fn.signExpanded`), its cleanup
@@ -220,7 +223,7 @@ theorem signExpanded_scrubbed [Proof.Ed25519.X86_64.EdBase bs] (c : Proof.Sha512
     (lv : Impl.Scrub.X86_64.VecLevel) (hs : SignStub lv bs fs) :
     VerifiedScrubbed X86_64.target
       (Impl.Ed25519.X86_64.SignCached.Fn.signExpanded (c.level.join lv) bs fs c.callee c.suffix)
-      (Spec.Ed25519.signExpandedApi.contract (X86_64.abi.withConsts Impl.Ed25519.X86_64.combConsts) 264) 0 := by
+      (Spec.Ed25519.signExpandedApi.contract (X86_64.abi.withConsts Impl.Ed25519.X86_64.combConsts) 272) 0 := by
   have hv := Proof.Ed25519.X86_64.SignCached.verifiedE (bs := bs) (fs := fs) c
   have hsp := Proof.Ed25519.X86_64.SignCached.spSafeE (bs := bs) (fs := fs) c
   have hd := calleeSide_mono (level_join_left c.level lv) (Nat.le_refl 0) c.side
@@ -230,9 +233,9 @@ theorem signExpanded_scrubbed [Proof.Ed25519.X86_64.EdBase bs] (c : Proof.Sha512
   exact verifiedScrubbedAllFill (api := Spec.Ed25519.signExpandedApi)
     (a := Impl.Ed25519.X86_64.SignCached.codeExpanded bs fs (stubC so) "") (ks := lv.level) (n := fun _ => 0)
     { code := Impl.Ed25519.X86_64.SignCached.codeExpanded bs fs ⟨nm, cd, so⟩ c.suffix
-      stack := 264
+      stack := 272
       verified := hv
-      spSafe := hsp } (c.level.join lv) (signExpandedOut Impl.Ed25519.X86_64.combConsts 264)
+      spSafe := hsp } (c.level.join lv) (signExpandedOut Impl.Ed25519.X86_64.combConsts 272)
     (sign_fill hd) (level_join_right _ _) (Nat.le_refl _) (ha := hs so hso)
 
 theorem signExpanded_spSafe [Proof.Ed25519.X86_64.EdBase bs] (c : Proof.Sha512.X86_64.Compress)
@@ -299,28 +302,28 @@ theorem keyPair_spSafe [Proof.Ed25519.X86_64.EdBase bs] (c : Proof.Sha512.X86_64
 
 end
 
-theorem base_stubs_ifma : SignStub .avx Impl.Ed25519.X86_64.scalarBase_ifma "_ifma" ∧
-    KeyPairStub .avx Impl.Ed25519.X86_64.scalarBase_ifma "_ifma" :=
+theorem base_stubs_ifma : SignStub .avx Impl.Ed25519.X86_64.scalarBase_ifmaC "_ifma" ∧
+    KeyPairStub .avx Impl.Ed25519.X86_64.scalarBase_ifmaC "_ifma" :=
   stubs6 (by lit_decide)
 
-theorem sign_stub_ifma : SignStub .avx Impl.Ed25519.X86_64.scalarBase_ifma "_ifma" := base_stubs_ifma.1
+theorem sign_stub_ifma : SignStub .avx Impl.Ed25519.X86_64.scalarBase_ifmaC "_ifma" := base_stubs_ifma.1
 
-theorem keyPair_stub_ifma : KeyPairStub .avx Impl.Ed25519.X86_64.scalarBase_ifma "_ifma" := base_stubs_ifma.2
+theorem keyPair_stub_ifma : KeyPairStub .avx Impl.Ed25519.X86_64.scalarBase_ifmaC "_ifma" := base_stubs_ifma.2
 
-theorem base_stubs_adx : SignStub .avx Impl.Ed25519.X86_64.scalarBase_adx "_adx" ∧
-    KeyPairStub .avx Impl.Ed25519.X86_64.scalarBase_adx "_adx" :=
+theorem base_stubs_adx : SignStub .avx Impl.Ed25519.X86_64.scalarBase_adxC "_adx" ∧
+    KeyPairStub .avx Impl.Ed25519.X86_64.scalarBase_adxC "_adx" :=
   stubs6 (by lit_decide)
 
-theorem sign_stub_adx : SignStub .avx Impl.Ed25519.X86_64.scalarBase_adx "_adx" := base_stubs_adx.1
+theorem sign_stub_adx : SignStub .avx Impl.Ed25519.X86_64.scalarBase_adxC "_adx" := base_stubs_adx.1
 
-theorem keyPair_stub_adx : KeyPairStub .avx Impl.Ed25519.X86_64.scalarBase_adx "_adx" := base_stubs_adx.2
+theorem keyPair_stub_adx : KeyPairStub .avx Impl.Ed25519.X86_64.scalarBase_adxC "_adx" := base_stubs_adx.2
 
-theorem base_stubs_baseline : SignStub .sse (Impl.Ed25519.X86_64.scalarBase_precomputed Impl.X25519.X86_64.baseline) "" ∧
-    KeyPairStub .sse (Impl.Ed25519.X86_64.scalarBase_precomputed Impl.X25519.X86_64.baseline) "" :=
+theorem base_stubs_baseline : SignStub .sse (Impl.Ed25519.X86_64.scalarBase_precomputedC Impl.X25519.X86_64.baseline) "" ∧
+    KeyPairStub .sse (Impl.Ed25519.X86_64.scalarBase_precomputedC Impl.X25519.X86_64.baseline) "" :=
   stubs6 (by lit_decide)
 
-theorem sign_stub_baseline : SignStub .sse (Impl.Ed25519.X86_64.scalarBase_precomputed Impl.X25519.X86_64.baseline) "" := base_stubs_baseline.1
+theorem sign_stub_baseline : SignStub .sse (Impl.Ed25519.X86_64.scalarBase_precomputedC Impl.X25519.X86_64.baseline) "" := base_stubs_baseline.1
 
-theorem keyPair_stub_baseline : KeyPairStub .sse (Impl.Ed25519.X86_64.scalarBase_precomputed Impl.X25519.X86_64.baseline) "" := base_stubs_baseline.2
+theorem keyPair_stub_baseline : KeyPairStub .sse (Impl.Ed25519.X86_64.scalarBase_precomputedC Impl.X25519.X86_64.baseline) "" := base_stubs_baseline.2
 
 end VG.Proof.Ed25519.X86_64.Scrub

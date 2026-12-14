@@ -41,7 +41,7 @@ def Y : Nat := SS
 
 /-- The public key's arguments: `(out, d, scratch)`, with `k` and the hash
 both `d`. -/
-abbrev Args.publicKey : Args := ⟨2, 1, 1, 1, none⟩
+abbrev Args.publicKey : Args := { sc := 2, k := 1, d := 1, e := 1, hs := none, t₂ := false }
 
 namespace Cfg
 

@@ -125,11 +125,11 @@ def vFrontτ (room : Nat := 20) : VG.X86.Taint.T :=
   { regs := .ofList [.esp], flags := false, lens := [8192], argLen := 20, argBases := [(16, 0)],
     room := room }
 
-theorem vFrontWf {s : State} {extra : List Region} (hp : VPre c s extra) : VG.X86.Taint.Wf (vFrontτ (20 + c.dep)) s := by
+theorem vFrontWf {s : State} {extra : List Region} (hp : VPre c s extra) : VG.X86.Taint.Wf (vFrontτ c.stk) s := by
   have hsc := hp.sc_fit; have hs := hp.sp_fit
   refine VG.X86.Taint.Wf.entryRoom rfl ⟨fun _ => ⟨by simp [hp.wr, vFrontτ], by simp [hp.wr], ?_⟩,
     fun _ h => (List.not_mem_nil h).elim, fun _ h => (List.not_mem_nil h).elim,
-    fun _ => ⟨hs, ?_⟩, ?_⟩ fun _ => ⟨Nat.le_trans (Cfg.stk_dep c) hp.sp_lo, ?_⟩
+    fun _ => ⟨hs, ?_⟩, ?_⟩ fun _ => ⟨hp.sp_lo, ?_⟩
   · simp only [hp.wr, List.mem_cons, List.not_mem_nil, or_false]
     rintro r rfl; simp only [ptr, BitVec.toNat_setWidth]; omega_using [hsc]
   · simp only [hp.wr, List.mem_cons, List.not_mem_nil, or_false]
@@ -142,13 +142,12 @@ theorem vFrontWf {s : State} {extra : List Region} (hp : VPre c s extra) : VG.X8
     simp [VG.X86.Taint.region, hp.wr, addr, arg, argAddr, ptr]
   · simp only [hp.wr, List.mem_cons, List.not_mem_nil, or_false]
     rintro r rfl
-    have := Cfg.stk_dep c
-    exact hp.stk_sc.sub_left (Offset.sub_below _ (a := 20 + c.dep) (n := 20 + c.dep) this (by omega_using [this]))
+    exact hp.stk_sc
 
 /-- Equal stack pointers and arguments establish the front's agreement. -/
 theorem vFrontAgree {s t : State} {extra₁ extra₂ : List Region} (hp : VPre c s extra₁)
     (hq : VPre c t extra₂) (he : s.gpr .esp = t.gpr .esp) (ha : ∀ j < 4, arg s j = arg t j) :
-    VG.X86.Taint.Agree (vFrontτ (20 + c.dep)) s t := by
+    VG.X86.Taint.Agree (vFrontτ c.stk) s t := by
   refine ⟨⟨fun r hr => ?_, fun h => nomatch h⟩, fun _ => ?_, vFrontWf hp, vFrontWf hq,
     VG.X86.Taint.slotsOk_empty, VG.X86.Taint.slotsAgree_empty, fun _ => he,
     fun k h4 hk => ?_⟩
@@ -156,7 +155,7 @@ theorem vFrontAgree {s t : State} {extra₁ extra₂ : List Region} (hp : VPre c
     subst hr; exact he
   · rw [hp.wr, hq.wr]; simp only [ptr, ha 3 (by decide)]
   · simp only [vFrontτ] at hk
-    rw [show VG.X86.Taint.depth (vFrontτ (20 + c.dep)).stk = 0 from rfl, Nat.zero_add]
+    rw [show VG.X86.Taint.depth (vFrontτ c.stk).stk = 0 from rfl, Nat.zero_add]
     rw [VG.X86.Taint.argByte_eq (by have := hp.sp_fit; omega_using [this]) h4 hk,
       VG.X86.Taint.argByte_eq (by have := hq.sp_fit; omega_using [this]) h4 hk,
       Mem.readW_byte s.mem _ (Nat.mod_lt _ (by decide)), Mem.readW_byte t.mem _ (Nat.mod_lt _ (by decide))]
@@ -330,6 +329,15 @@ structure VCombPre (c : Cfg) (s : State) : Prop extends
 theorem VCombPre.sp4 {s : State} (hp : VCombPre c s) : 4 ≤ (s.gpr .esp).toNat := by
   have := Cfg.stk_ge c; have := hp.toVPre.sp_lo; omega_arith
 
+/-- `VCombPre`'s key and signature apart from the stack, after the table's address. -/
+theorem VCombPre.keyStk {s t : State} {name : String} (hp : VCombPre c s) (h : SymAddrPost name s t) :
+    KeyStk c t := fun _ => by
+  have he := h.gpr .esp (by decide)
+  have h0 := h.arg (j := 0) hp.sp4 (by have := hp.sp_fit; omega_arith)
+  have h2 := h.arg (j := 2) hp.sp4 (by have := hp.sp_fit; omega_arith)
+  simp only [ptr, he, h0, h2]
+  exact ⟨hp.pk_stack, hp.sig_stack⟩
+
 theorem VPre.symAddr {s t : State} {extra : List Region} {name : String}
     (hp : VPre c s extra) (h : SymAddrPost name s t) (hsp : 4 ≤ (s.gpr .esp).toNat) : VPre c t extra := by
   have he := h.gpr .esp (by decide)
@@ -377,7 +385,7 @@ theorem vPrefixTables {s t : State} (hcd : c.comb = some d) (hp : VCombPre c s)
 /-- The taint checks of the stages of a curve's verification around its points: the checks of
 the key, from the arguments; the scalars; and the final comparison. -/
 structure VerifyStagesCT (c : Cfg) : Prop where
-  front : RelCT isa (VG.X86.Taint.Agree (vFrontτ (20 + c.dep))) (Impl.Ecdsa.Verify.X86.Cfg.combFront c) (fun _ _ => True)
+  front : RelCT isa (VG.X86.Taint.Agree (vFrontτ c.stk)) (Impl.Ecdsa.Verify.X86.Cfg.combFront c) (fun _ _ => True)
   mid : RelCT isa (VG.X86.Taint.Agree (scratchArgτ 4 false c.stk))
     (Impl.Ecdsa.Verify.X86.Cfg.combMid c) (fun _ _ => True)
   final : RelCT isa (VG.X86.Taint.Agree (scratchArgτ 4 false c.stk))
@@ -462,7 +470,7 @@ theorem vCombBody_rel (hc : CfgOk c) (hC : Law c.C) (hne : c.C.n < 2 ^ (8 * c.C.
     (hcd : c.comb = some d)
     (hd : CombOk c d) (ham3 : c.n = 4 ∧ c.combJac = true → AM3 c.C) (ct : VerifyStagesCT c)
     {s₀ t₀ : State} {extra₁ extra₂ : List Region}
-    (hp : VPre c s₀ extra₁) (hq : VPre c t₀ extra₂)
+    (hp : VPre c s₀ extra₁) (hq : VPre c t₀ extra₂) (hk₁ : KeyStk c s₀) (hk₂ : KeyStk c t₀)
     (ht₁ : VCombTables c d s₀) (ht₂ : VCombTables c d t₀)
     (he : s₀.gpr .esp = t₀.gpr .esp) (ha : ∀ j < 4, arg s₀ j = arg t₀ j)
     (hPts : RelCT isa (fun s t => Mid c s₀ (ptr s₀ 3) s ∧ Mid c t₀ (ptr t₀ 3) t)
@@ -480,8 +488,8 @@ theorem vCombBody_rel (hc : CfgOk c) (hC : Law c.C) (hne : c.C.n < 2 ^ (8 * c.C.
   have front' := front.wp (F₁ := Front c s₀ (ptr s₀ 3))
     (F₂ := Front c t₀ (ptr t₀ 3)) (fun _ _ h => by
       rcases h with ⟨rfl, rfl⟩
-      exact ⟨front_ok hc hp H.validate (fun _ h => WP.block_nil h),
-        front_ok hc hq H.validate (fun _ h => WP.block_nil h)⟩)
+      exact ⟨front_ok hc hp H.prep H.check hk₁ (fun _ h => WP.block_nil h),
+        front_ok hc hq H.prep H.check hk₂ (fun _ h => WP.block_nil h)⟩)
   have mid := ct.mid.mono
     (P' := fun s t => True ∧ Front c s₀ (ptr s₀ 3) s ∧ Front c t₀ (ptr t₀ 3) t)
     (fun _ _ h => vKeepScratchAgree hp hq h.2.1.keep h.2.2.keep he ha) (fun _ _ _ => trivial)
@@ -523,7 +531,7 @@ theorem verifyComb_ok (hc : CfgOk c) (hC : Law c.C) (hne : c.C.n < 2 ^ (8 * c.C.
   have hp₁ := hp.toVPre.symAddr P hp.sp4
   have ht := vPrefixTables hcd hp P
   refine WP.mono (verifyCombBody_ok hc hC hne hT hCo
-    (fun h => absurd h.2 (by simp [Cfg.combJac, hcd, hj])) hp₁
+    (fun h => absurd h.2 (by simp [Cfg.combJac, hcd, hj])) hp₁ (hp.keyStk P)
     (fun d' hd' => by have e : d = d' := Option.some.inj (hcd.symm.trans hd'); subst d'; exact ht)
     (Cfg.stk_comb hcd) hspG hsp) fun s₂ ⟨K, post⟩ => ?_
   have ha := K.abi hp₁
@@ -576,7 +584,7 @@ theorem verifyComb_ct (hc : CfgOk c) (hC : Law c.C) (hne : c.C.n < 2 ^ (8 * c.C.
   have ht₁ := vPrefixTables hcd hp P
   have ht₂ := vPrefixTables hcd hq Q
   exact vCombBody_rel hc hC hne hT hcd hd (fun h => absurd h.2 (by simp [Cfg.combJac, hcd, hj])) ct
-    hp₁ hq₁ ht₁ ht₂ he' ha'
+    hp₁ hq₁ (hp.keyStk P) (hq.keyStk Q) ht₁ ht₂ he' ha'
     (by rw [pointsComb_ladder hcd hj]
         exact vPointsLadder_rel hc hC hT hcd hd hG cl hp₁ hq₁ ht₁ ht₂ he' ha' hg' hspG)
     hspG hsp _ _ _ _ _ _ ⟨rfl, rfl⟩ e₁ e₂

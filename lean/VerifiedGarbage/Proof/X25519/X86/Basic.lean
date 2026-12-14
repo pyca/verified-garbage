@@ -112,8 +112,9 @@ theorem frameWiden {m m' : Mem} {x : BitVec 32} {o n o' n' : Nat} (hf : Frame [s
   hf.sub fun _ hr => ⟨_, List.mem_singleton_self _, List.mem_singleton.mp hr ▸ sub_sub hx h₁ h₂ hn⟩
 
 /-- The 8 bytes below `esp`, where a call of a function of the working space
-(`vg_ed25519_r32_point_add`) puts its argument and return address, and the
-addition chain's calls (`Field32.pow250Call`) their return address. -/
+(`vg_ed25519_r32_point_add`) puts its argument and return address, and a call
+of the addition chain (`Field32.powCall`) its return address and that of the
+calls the chain makes. -/
 abbrev callStk (s : State) : Region := ⟨(s.gpr .esp - BitVec.ofNat 32 8).setWidth 64, 8⟩
 
 /-- The code's view of the working space: `edi` points at it, it is

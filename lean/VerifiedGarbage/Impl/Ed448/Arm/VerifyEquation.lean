@@ -22,8 +22,8 @@ signature is in `r12`, which `decode` reads only before its first call.
 
 Everything is computed whatever the inputs, and the checks are accumulated
 in `r10` (`BAD`), which stays 0 exactly when every one passes: each check
-ORs into it a word that is 0 if and only if it passes. X448's full reduction
-works on slot 1 alone, which is kept free for it: `Q`'s `Y` is in slot 21
+ORs into it a word that is 0 if and only if it passes. X448's full reduction,
+a call of `vg_gf448_r16_freeze` (`freezeCall`), works on slot 1 alone, which is kept free for it: `Q`'s `Y` is in slot 21
 (between the decodings and the comparison, where nothing is reduced, slot 1
 holds the `Z` of a multiple of `-A`).
 
@@ -70,7 +70,7 @@ and `k`.
 namespace VG.Impl.Ed448.Arm
 
 open VG.Arm
-open VG.Impl.X448.Arm (slot TMP X2 saved ld st Op ops cswap freeze copy pass sqn)
+open VG.Impl.X448.Arm (slot TMP X2 saved ld st Op ops cswap freezeCall copy pass sqn)
 
 /-! ## The working space -/
 
@@ -103,8 +103,9 @@ def diffSlot (a : Nat) : List Instr := (List.range 28).flatMap (diffLimb a)
 /-- `BAD |= 0` exactly when the slots at `a` and `b` hold the same field
 element: the one at `a` fully reduced (in slot 1) and copied back, the one at
 `b` fully reduced in slot 1, and their limbs compared. -/
-def eqSlots (a b : Nat) : List Instr :=
-  copy X2 a ++ freeze ++ copy a X2 ++ copy X2 b ++ freeze ++ diffSlot a
+def eqSlots (a b : Nat) : Prog isa :=
+  .seq (.block (copy X2 a)) <| .seq freezeCall <| .seq (.block (copy a X2 ++ copy X2 b)) <|
+    .seq freezeCall (.block (diffSlot a))
 
 /-- Limb `i` of the 56 bytes at `p + src` into `r3`. -/
 def byteLimb (p : Reg) (src i : Nat) : List Instr :=
@@ -150,10 +151,10 @@ def root (u : Bool) : Prog isa :=
 
 /-- The 57 bytes at `p`: `y`'s limbs into slot `yo`, the sign bit to `SIGN`,
 and `BAD |= 0` exactly when bits 448–454 are 0 and `y < p`. -/
-def decodeY (p : Reg) (yo : Nat) : List Instr :=
-  loadLimbs p (slot yo) ++
+def decodeY (p : Reg) (yo : Nat) : Prog isa :=
+  .seq (.block (loadLimbs p (slot yo) ++
     [.ldrb .r3 p 56, .mov .r2 (.shifted .r3 .lsr 7), st .r2 SIGN, .dp .and .r3 .r3 (.imm 0x7f)] ++
-    orBad ++ copy X2 (slot yo) ++ freeze ++ diffSlot (slot yo)
+    orBad ++ copy X2 (slot yo))) (.seq freezeCall (.block (diffSlot (slot yo))))
 
 /-- From `y` in slot `yo` (with 1 in slot 10 and `d` in slot 11): `v` in
 slot 3, `u` in slot 13, `u³v` in slot `xo`, and `u⁵v³` in slot 12. -/
@@ -179,18 +180,18 @@ def orLimbs : List Instr :=
 /-- The sign, with `-x` in slot 12: `x` fully reduced in slot 1; `BAD |= 0`
 exactly when `x ≠ 0` or the sign bit is 0; then `x` swapped with `-x` by the
 mask of `x`'s low bit differing from the sign bit. -/
-def decodeSign (xo : Nat) : List Instr :=
-  copy X2 (slot xo) ++ freeze ++ orLimbs ++
+def decodeSign (xo : Nat) : Prog isa :=
+  .seq (.block (copy X2 (slot xo))) <| .seq freezeCall <| .block (orLimbs ++
     [.dp .sub .r2 .r2 (.imm 1), .mov .r2 (.shifted .r2 .lsr 31), ld .r3 SIGN,
       .dp .and .r2 .r2 (.reg .r3), .dp .orr .r10 .r10 (.reg .r2),
       ld .r2 X2, .dp .and .r2 .r2 (.imm 1), .dp .eor .r2 .r2 (.reg .r3), .mov .r5 (.imm 0),
-      .dp .sub .r5 .r5 (.reg .r2)] ++ cswap (slot xo) (slot 12)
+      .dp .sub .r5 .r5 (.reg .r2)] ++ cswap (slot xo) (slot 12))
 
 /-- Decode the 57 bytes at `p` into slots `xo` and `yo`. -/
 def decode (u : Bool) (p : Reg) (xo yo : Nat) : Prog isa :=
-  .seq (.block (decodeY p yo)) <| .seq (ops u (decodeUV yo xo)) <| .seq (root u) <|
-  .seq (ops u (decodeX xo)) <| .seq (.block (eqSlots (slot 12) (slot 13))) <|
-  .seq (ops u (negX xo)) (.block (decodeSign xo))
+  .seq (decodeY p yo) <| .seq (ops u (decodeUV yo xo)) <| .seq (root u) <|
+  .seq (ops u (decodeX xo)) <| .seq (eqSlots (slot 12) (slot 13)) <|
+  .seq (ops u (negX xo)) (decodeSign xo)
 
 /-! ## `[S]B + [k](-A)` -/
 
@@ -417,7 +418,7 @@ def vR : List Instr := copy (slot 8) RX ++ copy (slot 9) RY
 are equal); then slots 21 and 9 copied into 0 and 8, for the second pass, and `r11` moved down. -/
 def vcmp (u : Bool) : Prog isa :=
   .seq (ops u [.mul (slot 12) (slot 0) (slot 10), .mul (slot 13) (slot 8) (slot 2)]) <|
-  .seq (.block (eqSlots (slot 12) (slot 13))) <|
+  .seq (eqSlots (slot 12) (slot 13)) <|
   .seq (ops u [.copy (slot 0) (slot 21), .copy (slot 8) (slot 9)])
     (.block [.dp .sub .r11 .r11 (.imm 1), .cmp .r11 (.imm 0)])
 

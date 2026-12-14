@@ -479,138 +479,6 @@ vg_ecdsa_secp256k1_verify:
 	mov DWORD PTR [edi+604], eax
 	mov eax, -1
 	mov DWORD PTR [edi+1472], eax
-	mov esi, 32
-24:
-	sub esi, 1
-	mov eax, edi
-	add eax, esi
-	movzx eax, BYTE PTR [eax+1056]
-	mov ebx, esi
-	add ebx, ebx
-	add ebx, ebx
-	add ebx, ebx
-	add ebx, edi
-	mov edx, eax
-	and edx, 1
-	mov BYTE PTR [ebx+4096], dl
-	mov edx, eax
-	shr edx, 1
-	and edx, 1
-	mov BYTE PTR [ebx+4097], dl
-	mov edx, eax
-	shr edx, 2
-	and edx, 1
-	mov BYTE PTR [ebx+4098], dl
-	mov edx, eax
-	shr edx, 3
-	and edx, 1
-	mov BYTE PTR [ebx+4099], dl
-	mov edx, eax
-	shr edx, 4
-	and edx, 1
-	mov BYTE PTR [ebx+4100], dl
-	mov edx, eax
-	shr edx, 5
-	and edx, 1
-	mov BYTE PTR [ebx+4101], dl
-	mov edx, eax
-	shr edx, 6
-	and edx, 1
-	mov BYTE PTR [ebx+4102], dl
-	mov edx, eax
-	shr edx, 7
-	and edx, 1
-	mov BYTE PTR [ebx+4103], dl
-	test esi, esi
-	jne 24b
-	mov esi, 32
-25:
-	sub esi, 1
-	mov eax, edi
-	add eax, esi
-	movzx eax, BYTE PTR [eax+448]
-	mov ebx, esi
-	add ebx, ebx
-	add ebx, ebx
-	add ebx, ebx
-	add ebx, edi
-	mov edx, eax
-	and edx, 1
-	mov BYTE PTR [ebx+4356], dl
-	mov edx, eax
-	shr edx, 1
-	and edx, 1
-	mov BYTE PTR [ebx+4357], dl
-	mov edx, eax
-	shr edx, 2
-	and edx, 1
-	mov BYTE PTR [ebx+4358], dl
-	mov edx, eax
-	shr edx, 3
-	and edx, 1
-	mov BYTE PTR [ebx+4359], dl
-	mov edx, eax
-	shr edx, 4
-	and edx, 1
-	mov BYTE PTR [ebx+4360], dl
-	mov edx, eax
-	shr edx, 5
-	and edx, 1
-	mov BYTE PTR [ebx+4361], dl
-	mov edx, eax
-	shr edx, 6
-	and edx, 1
-	mov BYTE PTR [ebx+4362], dl
-	mov edx, eax
-	shr edx, 7
-	and edx, 1
-	mov BYTE PTR [ebx+4363], dl
-	test esi, esi
-	jne 25b
-	mov esi, 32
-26:
-	sub esi, 1
-	mov eax, edi
-	add eax, esi
-	movzx eax, BYTE PTR [eax+480]
-	mov ebx, esi
-	add ebx, ebx
-	add ebx, ebx
-	add ebx, ebx
-	add ebx, edi
-	mov edx, eax
-	and edx, 1
-	mov BYTE PTR [ebx+4616], dl
-	mov edx, eax
-	shr edx, 1
-	and edx, 1
-	mov BYTE PTR [ebx+4617], dl
-	mov edx, eax
-	shr edx, 2
-	and edx, 1
-	mov BYTE PTR [ebx+4618], dl
-	mov edx, eax
-	shr edx, 3
-	and edx, 1
-	mov BYTE PTR [ebx+4619], dl
-	mov edx, eax
-	shr edx, 4
-	and edx, 1
-	mov BYTE PTR [ebx+4620], dl
-	mov edx, eax
-	shr edx, 5
-	and edx, 1
-	mov BYTE PTR [ebx+4621], dl
-	mov edx, eax
-	shr edx, 6
-	and edx, 1
-	mov BYTE PTR [ebx+4622], dl
-	mov edx, eax
-	shr edx, 7
-	and edx, 1
-	mov BYTE PTR [ebx+4623], dl
-	test esi, esi
-	jne 26b
 	mov ebx, DWORD PTR [esp+12]
 	add ebx, 32
 	mov eax, DWORD PTR [ebx+28]
@@ -1069,42 +937,42 @@ vg_ecdsa_secp256k1_verify:
 	pop eax
 	pop eax
 	mov eax, 1435021631
-	mov DWORD PTR [edi+1824], eax
-	mov eax, -1302669848
-	mov DWORD PTR [edi+1828], eax
-	mov eax, -1760888161
-	mov DWORD PTR [edi+1832], eax
-	mov eax, 1729451016
-	mov DWORD PTR [edi+1836], eax
-	mov eax, -1387238329
-	mov DWORD PTR [edi+1840], eax
-	mov eax, -1842979492
-	mov DWORD PTR [edi+1844], eax
-	mov eax, -793585044
-	mov DWORD PTR [edi+1848], eax
-	mov eax, -1290582031
-	mov DWORD PTR [edi+1852], eax
-	mov eax, -284070479
 	mov DWORD PTR [edi+1856], eax
-	mov eax, 500919129
+	mov eax, -1302669848
 	mov DWORD PTR [edi+1860], eax
-	mov eax, 684155885
+	mov eax, -1760888161
 	mov DWORD PTR [edi+1864], eax
-	mov eax, 1211321395
+	mov eax, 1729451016
 	mov DWORD PTR [edi+1868], eax
-	mov eax, 224293023
+	mov eax, -1387238329
 	mov DWORD PTR [edi+1872], eax
-	mov eax, 1842979490
+	mov eax, -1842979492
 	mov DWORD PTR [edi+1876], eax
-	mov eax, 793585043
+	mov eax, -793585044
 	mov DWORD PTR [edi+1880], eax
-	mov eax, 1290582030
+	mov eax, -1290582031
 	mov DWORD PTR [edi+1884], eax
-	mov eax, 284070478
+	mov eax, -284070479
 	mov DWORD PTR [edi+1888], eax
+	mov eax, 500919129
+	mov DWORD PTR [edi+1892], eax
+	mov eax, 684155885
+	mov DWORD PTR [edi+1896], eax
+	mov eax, 1211321395
+	mov DWORD PTR [edi+1900], eax
+	mov eax, 224293023
+	mov DWORD PTR [edi+1904], eax
+	mov eax, 1842979490
+	mov DWORD PTR [edi+1908], eax
+	mov eax, 793585043
+	mov DWORD PTR [edi+1912], eax
+	mov eax, 1290582030
+	mov DWORD PTR [edi+1916], eax
+	mov eax, 284070478
+	mov DWORD PTR [edi+1920], eax
 	call {vg_inv256_mod_n}
-	mov eax, 1640
-	mov ecx, 1576
+	mov eax, 1672
+	mov ecx, 1608
 	mov edx, 992
 	push eax
 	push ecx
@@ -1188,7 +1056,7 @@ vg_ecdsa_secp256k1_verify:
 	pop eax
 	pop eax
 	mov esi, 32
-27:
+24:
 	sub esi, 1
 	mov eax, edi
 	add eax, esi
@@ -1230,7 +1098,7 @@ vg_ecdsa_secp256k1_verify:
 	and edx, 1
 	mov BYTE PTR [ebx+4103], dl
 	test esi, esi
-	jne 27b
+	jne 24b
 	call {vg_secp256k1_comb}
 	mov eax, DWORD PTR [edi+512]
 	mov DWORD PTR [edi+1376], eax
@@ -1329,7 +1197,7 @@ vg_ecdsa_secp256k1_verify:
 	mov eax, 0
 	mov DWORD PTR [edi+604], eax
 	mov esi, 32
-28:
+25:
 	sub esi, 1
 	mov eax, edi
 	add eax, esi
@@ -1371,7 +1239,7 @@ vg_ecdsa_secp256k1_verify:
 	and edx, 1
 	mov BYTE PTR [ebx+4103], dl
 	test esi, esi
-	jne 28b
+	jne 25b
 	call {vg_secp256k1_window}
 	mov eax, 512
 	mov ecx, 1376

@@ -18,7 +18,7 @@ wiped (the residue analysis does not follow its code).
 namespace VG.Impl.Argon2.X86_64.Fn
 
 open VG.X86_64
-open VG.Impl.Scrub.X86_64 (VecLevel scrubAll)
+open VG.Impl.Scrub.X86_64 (VecLevel scrubAll loopMinCold)
 
 /-- Calls through slots above the 12 stack arguments of `shared`, from its
 frame of 320 bytes: slot `i` holds the address of the function called by
@@ -39,5 +39,6 @@ the addresses of the functions it calls, its cleanup at the level `v`: the 488
 bytes of stack its frame (136), its call (8) and `shared` (344) use zeroed. -/
 def derive [Compressor] (v : VecLevel) (name : String) (hash : HPrime.Hash) : Prog isa :=
   scrubAll v 0 488 (Impl.ForwardCall.X86_64.forwardS 136 12 (fns name hash) "vg_argon2_shared" (shared name hash))
+    (lm := loopMinCold)
 
 end VG.Impl.Argon2.X86_64.Fn

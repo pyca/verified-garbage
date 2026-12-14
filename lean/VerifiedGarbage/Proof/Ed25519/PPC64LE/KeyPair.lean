@@ -331,7 +331,7 @@ abbrev dgK : Contract isa := Spec.Sha512.digestContract PPC64LE.abi 64 Spec.Sha5
 
 theorem dg_verified : Verified PPC64LE.target dgCode dgK := Proof.Hmac.Stream.PPC64LE.Sha512.digest
 
-theorem dg_stack : sdepth dgCode = 656 := by decide +kernel
+theorem dg_stack : sdepth dgCode = 704 := by decide +kernel
 
 theorem dg_pre {s t : State} (h : Pre s) (hc : Ctx s t) (hx3 : t.gpr .r3 = s.gpr .r5)
     (hx4 : t.gpr .r4 = BitVec.ofNat 64 32) (hx5 : t.gpr .r5 = s.gpr .r4) :

@@ -64,7 +64,7 @@ theorem finishTail_ok {p : GenerationContext} {W : Nat → BitVec 64} {s : State
       Spec.Rsa.bytesAt t.mem (p.saved 6) (2 * p.geo.pLen + p.geo.qLen) =
         (expected.map (Spec.Dsa.encodeParams p.geo.pLen p.geo.qLen)).getD
           (List.replicate (2 * p.geo.pLen + p.geo.qLen) 0) ∧
-      Frame [⟨p.geo.F, frameBytes⟩, ⟨p.saved 6, 2 * p.geo.pLen + p.geo.qLen⟩] s.mem t.mem ∧
+      Frame [⟨p.geo.F, frameBytes⟩, ⟨p.saved 6, 2 * p.geo.pLen + p.geo.qLen⟩, retR p.geo.F] s.mem t.mem ∧
       t.gpr .rsp = s.gpr .rsp ∧ t.rd = s.rd ∧ t.wr = s.wr := by
   obtain pn : 0 < p.geo.pLen ∧ p.geo.pLen ≤ 384 := by rcases p.geo.width with hh | hh | hh <;> omega_using [hh]
   obtain qn : p.geo.qLen ≤ 32 := by rcases p.geo.qWidth with hh | hh <;> omega_using [hh]
@@ -100,13 +100,16 @@ theorem finishTail_ok {p : GenerationContext} {W : Nat → BitVec 64} {s : State
     refine WP.mono (output_copy_context mu o hwu _ (VG.Proof.Dsa.Generation.encodeParams_length _ _ _) bytesu)
       fun u₁ ⟨_, bt, f₁, k₁⟩ => ?_
     obtain ⟨Vu, Ru⟩ := mu.rep
-    obtain R₁ : Rep u₁.mem p.geo.F p.geo.hash Vu W := Ru.apart o.apart f₁
+    obtain R₁ : Rep u₁.mem p.geo.F p.geo.hash Vu W := Rep.apartRet mu.layout Ru o.apart f₁
     obtain L₁ := lay_of_rep mu.layout Ru R₁ rfl (k₁.gpr (by decide)) k₁.2.2
     refine WP.mono (returnStatus_ok L₁ R₁) fun t ⟨rt, mt, kt⟩ => ?_
     refine ⟨rt, ?_, ?_, ?_, ?_, ?_⟩
     · rw [mt, he]; exact bt
     · rw [mt, ← hm]
-      exact f₁.mono (by intro r h; rcases List.mem_singleton.mp h with rfl; simp)
+      exact f₁.mono (by
+        intro r h
+        simp only [List.mem_cons, List.not_mem_nil, or_false] at h
+        rcases h with rfl | rfl <;> simp)
     · rw [kt.gpr (by decide), k₁.gpr (by decide), ku.gpr (by decide)]
     · rw [kt.2.1, k₁.2.1, ku.2.1]
     · rw [kt.2.2, k₁.2.2, ku.2.2]

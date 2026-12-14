@@ -6,6 +6,7 @@ public import VerifiedGarbage.Proof.Framework.WriteBytes
 public import VerifiedGarbage.Spec.Rsa.Contract
 import VerifiedGarbage.Proof.RsaPkcs1Sig.Mem
 import VerifiedGarbage.Proof.Framework.Block
+public import VerifiedGarbage.Proof.Framework.PPC64LE.CallOf
 import VerifiedGarbage.Proof.Framework.PlainSimp
 
 /-!
@@ -438,6 +439,28 @@ theorem encode_ok {s₀ : State} {x : BitVec 32} {k : Nat} (hp : EPre s₀ x k) 
       simp [encodeId, hid, Spec.RsaPkcs1Sig.encode, hHl, hdl]
 
 /-! ## `compare` -/
+
+/-- `EPre` holds from the entry of a call: a call changes only the link
+register and `linkRegs`, which it does not read. -/
+theorem EPre.callEntry {s₀ : State} {x : BitVec 32} {k : Nat} (hp : EPre s₀ x k) : EPre s₀.callEntry x k :=
+  ⟨hp.r6, hp.hk, hp.kle, hp.buf, hp.rd, hp.sep⟩
+
+/-- `encode`'s result from the entry of a call is its result from the call. -/
+theorem EOut.of_callEntry {s₀ t : State} {o : Option (List Byte)} (h : EOut s₀.callEntry t o) : EOut s₀ t o := by
+  cases o <;> exact h
+
+/-- **The call of `encode`** (`vg_rsa_pkcs1_encode`): `encode_ok` from the call's entry. -/
+theorem encodeCall_ok {s₀ : State} {x : BitVec 32} {k : Nat} (hp : EPre s₀ x k) :
+    WP isa Impl.RsaPkcs1Sig.PPC64LE.encodeCall s₀ fun t => Keep clob s₀.callEntry t ∧
+      (∀ r, r ∉ clob ++ ([.r12] : List Reg) → t.gpr r = s₀.gpr r) ∧
+      EOut s₀ t (encodeId x (Spec.Rsa.bytesAt s₀.mem (s₀.gpr .r7) (s₀.gpr .r8).toNat) k) :=
+  WP.callOf (WP.keepLr (by decide) (WP.mono (encode_ok hp.callEntry) fun _ ⟨kp, eo⟩ =>
+    ⟨kp, fun r hr => by
+      rw [kp.gpr r (fun h' => hr (List.mem_append_left _ h'))]
+      exact State.callEntry_gpr _ (fun h => hr (by
+        simp only [linkRegs, List.mem_cons, List.not_mem_nil, or_false] at h
+        rcases h with rfl | rfl | rfl <;> decide)),
+     EOut.of_callEntry eo⟩))
 
 theorem snoc_eq_iff {a b : List Byte} {x y : Byte} (h : a.length = b.length) :
     a ++ [x] = b ++ [y] ↔ a = b ∧ x = y := by

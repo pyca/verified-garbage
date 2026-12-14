@@ -32,8 +32,11 @@ namespace VG.Impl.Ecdh.RISCV64
 
 open VG.RISCV64 VG.Impl.Ecdsa.RISCV64
 
-/-- `vg_ecdh_p384`. -/
-def ecdhP384 : Prog isa := Cfg.ecdhFn p384 "vg_p384_check_point" "vg_p384_mul" checkP384 mulP384
+/-- `vg_ecdh_p384`, with the constants in place rather than by a call of
+`vg_p384_consts` (`call := false`), which measured slower here; its public
+key and decompression call it. -/
+def ecdhP384 : Prog isa :=
+  Cfg.ecdhFn p384 "vg_p384_check_point" "vg_p384_mul" checkP384 mulP384 (call := false)
 
 end VG.Impl.Ecdh.RISCV64
 

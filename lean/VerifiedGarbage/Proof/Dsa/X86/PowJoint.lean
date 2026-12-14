@@ -172,44 +172,6 @@ theorem top_bit32 (m : Mem) (base : Addr) (d j : Nat) :
   generalize val32 m base d j * 2 / 2 ^ (32 * j) = q at hq
   omega
 
-/-- The window word: the top bit of `u`, and twice that of `v`. -/
-theorem digit2_ok {s : State} {base : Addr} {size n e : Nat} (hs : Scr s base size) (he : 0 < e)
-    (hu : slot n 8 + 4 * e ≤ size) (hv : exp2 n + 4 * e ≤ size) :
-    WP isa (.block (digit2 n e)) s fun t => Outside base 4 4 s.mem t.mem ∧
-      w32 t.mem base 4 = w32 s.mem base (slot n 8 + 4 * (e - 1)) / 2 ^ 31 +
-        2 * (w32 s.mem base (exp2 n + 4 * (e - 1)) / 2 ^ 31) ∧ Keeps [.eax, .ecx] s t := by
-  have h8 := slot_header n 8
-  unfold digit2 windowOffset
-  refine wp_movS (readSrc_sc hs (by omega)) fun s₁ u₁ _ => ?_
-  refine wp_shr (by decide) fun s₂ u₂ _ => ?_
-  refine wp_addS rfl fun s₃ u₃ _ => ?_
-  have k₃ : Keeps [.eax, .ecx] s s₃ :=
-    ((u₁.keeps.mono (by decide)).trans (u₂.keeps.mono (by decide))).trans (u₃.keeps.mono (by decide))
-  have m₃ : s₃.mem = s.mem := u₃.mem.trans (u₂.mem.trans u₁.mem)
-  have hs₃ := hs.of_keeps k₃ (by decide)
-  refine wp_movS (readSrc_sc hs₃ (by omega)) fun s₄ u₄ _ => ?_
-  refine wp_shr (by decide) fun s₅ u₅ _ => ?_
-  refine wp_addS rfl fun s₆ u₆ _ => ?_
-  have k₆ : Keeps [.eax, .ecx] s s₆ :=
-    ((k₃.trans (u₄.keeps.mono (by decide))).trans (u₅.keeps.mono (by decide))).trans (u₆.keeps.mono (by decide))
-  have m₆ : s₆.mem = s.mem := u₆.mem.trans (u₅.mem.trans (u₄.mem.trans m₃))
-  have hs₆ := hs.of_keeps k₆ (by decide)
-  refine wp_storeS (hs₆.ea (d := 4) (by omega)) (hs₆.write (d := 4) (n := 4) (by omega)) fun t mt =>
-    WP.block_nil ⟨?_, ?_, k₆.trans (mt.keeps _)⟩
-  · rw [mt.mem, m₆]; exact writeW32_outside _ _ _ (by decide)
-  · have hV : (s₂.gpr .eax).toNat = w32 s.mem base (exp2 n + 4 * (e - 1)) / 2 ^ 31 := by
-      rw [u₂.gpr, shr31_nat, u₁.gpr]
-    have hU : (s₅.gpr .ecx).toNat = w32 s.mem base (slot n 8 + 4 * (e - 1)) / 2 ^ 31 := by
-      rw [u₅.gpr, shr31_nat, u₄.gpr, m₃]
-    have e3 : s₃.gpr .eax = s₂.gpr .eax + s₂.gpr .eax := u₃.gpr
-    have e5 : s₅.gpr .eax = s₃.gpr .eax := (u₅.other .eax (by decide)).trans (u₄.other .eax (by decide))
-    have e6 : s₆.gpr .eax = s₅.gpr .eax + s₅.gpr .ecx := u₆.gpr
-    have bV : w32 s.mem base (exp2 n + 4 * (e - 1)) < 2 ^ 32 := BitVec.isLt _
-    have bU : w32 s.mem base (slot n 8 + 4 * (e - 1)) < 2 ^ 32 := BitVec.isLt _
-    show (t.mem.readW (off base 4) 32).toNat = _
-    rw [mt.mem, Mem.readW_writeW_self32, e6, e5, e3, BitVec.toNat_add, BitVec.toNat_add, hV, hU]
-    omega
-
 /-- Slot 7 = the entry at `o` where the window is `j`. -/
 theorem pick_ok {s : State} {base : Addr} {size n j o : Nat} (hs : Scr s base size) (hn : 0 < n)
     (h7 : slot n 7 + 8 * n ≤ size) (ho : o + 8 * n ≤ size)
@@ -373,20 +335,6 @@ theorem copyC_ok {t : State} (S : St n m size base s₀ t) (he : e ≤ 2 * n) (s
   obtain ⟨Su, Ku, W⟩ := S.cell he K (by decide) dst O (by omega)
   exact ⟨Su, V, Ku, W⟩
 
-/-- The window word from the exponents' top bits. -/
-theorem digitC_ok {t : State} (S : St n m size base s₀ t) (he0 : 0 < e) (he : e ≤ 2 * n) :
-    WP isa (.block (digit2 n e)) t fun u => St n m size base s₀ u ∧ u.gpr .esi = t.gpr .esi ∧
-      w32 u.mem base 4 = val32 t.mem base (slot n 8) e * 2 / 2 ^ (32 * e) +
-        2 * (val32 t.mem base (exp2 n) e * 2 / 2 ^ (32 * e)) ∧ Kept n e base none t.mem u.mem := by
-  have bu : slot n 8 + 4 * e ≤ contextBytes n := (cell_bound he .u).2
-  have bv : exp2 n + 4 * e ≤ contextBytes n := (cell_bound he .v).2
-  have cb := S.ctx.size_le
-  refine WP.mono (digit2_ok S.ctx.scr he0 (by omega) (by omega)) fun u ⟨O, V, K⟩ => ?_
-  refine ⟨S.write K (by decide) O (.inr ⟨rfl, rfl⟩), K.1 .esi (by decide), ?_, kept_hdr O he S.hz⟩
-  obtain ⟨j, rfl⟩ : ∃ j, e = j + 1 := ⟨e - 1, by omega⟩
-  rw [V, top_bit32, top_bit32]
-  rfl
-
 /-- The selected entry in slot 7. -/
 theorem selectC_ok {t : State} (S : St n m size base s₀ t) (he : e ≤ 2 * n) (hw : w32 t.mem base 4 < 4) :
     WP isa (select2 n) t fun u => St n m size base s₀ u ∧ u.gpr .esi = t.gpr .esi ∧
@@ -394,18 +342,6 @@ theorem selectC_ok {t : State} (S : St n m size base s₀ t) (he : e ≤ 2 * n) 
       Kept n e base (some .sel) t.mem u.mem := by
   refine WP.mono (select2_ok S.ctx.scr S.ctx.modulus.n0 S.ctx.size_le hw) fun u ⟨O, V, K⟩ => ?_
   obtain ⟨Su, Ku, _⟩ := S.cell he K (by decide) .sel O (Nat.le_of_eq (by show 8 * n = 4 * (2 * n); omega))
-  exact ⟨Su, K.1 .esi (by decide), V, Ku⟩
-
-/-- The exponent in the cell `w` shifted up by a bit. -/
-theorem shiftC_ok {t : State} (S : St n m size base s₀ t) (he0 : 0 < e) (he : e ≤ 2 * n) (w : Cell)
-    (hw : w.len n e = e) :
-    WP isa (Comb.shiftOne e (w.off n)) t fun u => St n m size base s₀ u ∧ u.gpr .esi = t.gpr .esi ∧
-      val32 u.mem base (w.off n) e = val32 t.mem base (w.off n) e * 2 % 2 ^ (32 * e) ∧
-      Kept n e base (some w) t.mem u.mem := by
-  have b := cell_bound he w
-  have cb := S.ctx.size_le
-  refine WP.mono (shiftOne_ok S.ctx.scr he0 (by omega)) fun u ⟨O, V, K⟩ => ?_
-  obtain ⟨Su, Ku, _⟩ := S.cell he K (by decide) w O (by omega)
   exact ⟨Su, K.1 .esi (by decide), V, Ku⟩
 
 end
@@ -557,189 +493,7 @@ theorem table2_ok {t : State} {g y : Nat} (S : St n m size base s₀ t) (hn : 6 
   · rw [Ku.v (by decide), K₇.v (by decide), K₆.v (by decide), K₅.v (by decide), K₄.v (by decide),
       K₃.v (by decide), K₂.v (by decide), K₁.v (by decide)]
 
-/-- An iteration, with `k` bits of each exponent left after `i`. -/
-theorem step2_ok {t : State} {g y A ru rv i k : Nat} (S : St n m size base s₀ t) (hn : 6 ≤ n) (he0 : 0 < e)
-    (he : e ≤ 2 * n) (T : Tab n m base g y t.mem)
-    (hA : wordsVal t.mem base (slot n 6) n = A * 2 ^ (64 * n) % m)
-    (hU : val32 t.mem base (slot n 8) e = ru * 2 ^ i) (hV : val32 t.mem base (exp2 n) e = rv * 2 ^ i)
-    (hik : 32 * e = i + k) (hk : 0 < k) (hru : ru < 2 ^ k) (hrv : rv < 2 ^ k)
-    (hk32 : k < 2 ^ 32) (hc : t.gpr .esi = BitVec.ofNat 32 k) :
-    WP isa (step2 n e) t fun u => St n m size base s₀ u ∧ Tab n m base g y u.mem ∧
-      u.gpr .esi = BitVec.ofNat 32 (k - 1) ∧ u.zf = some (decide (k = 1)) ∧
-      wordsVal u.mem base (slot n 6) n =
-        A * A * (g ^ (ru / 2 ^ (k - 1)) * y ^ (rv / 2 ^ (k - 1))) * 2 ^ (64 * n) % m ∧
-      val32 u.mem base (slot n 8) e = ru % 2 ^ (k - 1) * 2 ^ (i + 1) ∧
-      val32 u.mem base (exp2 n) e = rv % 2 ^ (k - 1) * 2 ^ (i + 1) := by
-  have cop := S.ctx.coprime
-  have hm1 := S.ctx.gt_one
-  have mpos : 0 < m := by omega
-  obtain ⟨tu₁, tu₂⟩ := top_step ru i k (32 * e) hik hk
-  obtain ⟨tv₁, tv₂⟩ := top_step rv i k (32 * e) hik hk
-  have e2 : 2 ^ k = 2 * 2 ^ (k - 1) := by
-    obtain ⟨j, rfl⟩ : ∃ j, k = j + 1 := ⟨k - 1, by omega⟩
-    rw [Nat.add_sub_cancel, Nat.pow_succ, Nat.mul_comm]
-  have bu : ru / 2 ^ (k - 1) < 2 := (Nat.div_lt_iff_lt_mul (Nat.two_pow_pos _)).2 (by omega)
-  have bv : rv / 2 ^ (k - 1) < 2 := (Nat.div_lt_iff_lt_mul (Nat.two_pow_pos _)).2 (by omega)
-  generalize ru / 2 ^ (k - 1) = du at tu₁ bu ⊢
-  generalize rv / 2 ^ (k - 1) = dv at tv₁ bv ⊢
-  unfold step2
-  refine WP.seq (WP.mono (mulC_ok (e := e) (o := 6) (a := 6) (b := 6) S hn he .acc rfl rfl (by decide) (by decide)
-    (by decide) (by decide) (by decide) (by decide) (by rw [hA]; exact Nat.mod_lt _ mpos))
-    fun s₁ ⟨S₁, i₁, L₁, P₁, K₁, _⟩ => ?_)
-  obtain a₁ : wordsVal s₁.mem base (slot n 6) n = A * A * 2 ^ (64 * n) % m := by
-    obtain v := VG.Proof.Dsa.mont_product cop (a := A) (b := A) (by rw [hA, Nat.mod_mod]) (by rw [hA, Nat.mod_mod]) P₁
-    rwa [Nat.mod_eq_of_lt L₁] at v
-  obtain T₁ := T.keep K₁ (.inr (.inl rfl))
-  refine WP.seq (WP.mono (digitC_ok S₁ he0 he) fun s₂ ⟨S₂, i₂, D₂, K₂⟩ => ?_)
-  obtain d₂ : w32 s₂.mem base 4 = du + 2 * dv := by
-    rw [D₂, K₁.u (by decide), K₁.v (by decide), hU, hV, tu₁, tv₁]
-  obtain T₂ := T₁.keep K₂ (.inl rfl)
-  refine WP.seq (WP.mono (selectC_ok (e := e) S₂ he (by rw [d₂]; omega)) fun s₃ ⟨S₃, i₃, V₃, K₃⟩ => ?_)
-  obtain sel₃ : wordsVal s₃.mem base (slot n 7) n = g ^ du * y ^ dv * 2 ^ (64 * n) % m := by
-    rw [V₃, T₂.entry (d := w32 s₂.mem base 4) (by rw [d₂]; omega), d₂, show (du + 2 * dv) % 2 = du by omega,
-      show (du + 2 * dv) / 2 = dv by omega]
-  obtain a₃ : wordsVal s₃.mem base (slot n 6) n = A * A * 2 ^ (64 * n) % m := by
-    rw [K₃.acc (by decide), K₂.acc (by decide), a₁]
-  obtain T₃ := T₂.keep K₃ (.inr (.inr (.inl rfl)))
-  refine WP.seq (WP.mono (mulC_ok (e := e) (o := 6) (a := 6) (b := 7) S₃ hn he .acc rfl rfl (by decide) (by decide)
-    (by decide) (by decide) (by decide) (by decide) (by rw [sel₃]; exact Nat.mod_lt _ mpos))
-    fun s₄ ⟨S₄, i₄, L₄, P₄, K₄, _⟩ => ?_)
-  obtain a₄ : wordsVal s₄.mem base (slot n 6) n = A * A * (g ^ du * y ^ dv) * 2 ^ (64 * n) % m := by
-    obtain v := VG.Proof.Dsa.mont_product cop (a := A * A) (b := g ^ du * y ^ dv)
-      (by rw [a₃, Nat.mod_mod]) (by rw [sel₃, Nat.mod_mod]) P₄
-    rwa [Nat.mod_eq_of_lt L₄] at v
-  obtain T₄ := T₃.keep K₄ (.inr (.inl rfl))
-  refine WP.seq (WP.mono (shiftC_ok S₄ he0 he .u rfl) fun s₅ ⟨S₅, i₅, U₅, K₅⟩ => ?_)
-  have u₅ : val32 s₅.mem base (slot n 8) e = val32 s₄.mem base (slot n 8) e * 2 % 2 ^ (32 * e) := U₅
-  refine WP.seq (WP.mono (shiftC_ok S₅ he0 he .v rfl) fun s₆ ⟨S₆, i₆, V₆, K₆⟩ => ?_)
-  have v₆ : val32 s₆.mem base (exp2 n) e = val32 s₅.mem base (exp2 n) e * 2 % 2 ^ (32 * e) := V₆
-  obtain T₆ := (T₄.keep K₅ (.inr (.inr (.inr (.inl rfl))))).keep K₆ (.inr (.inr (.inr (.inr rfl))))
-  obtain c₆ : s₆.gpr .esi = BitVec.ofNat 32 k := by rw [i₆, i₅, i₄, i₃, i₂, i₁, hc]
-  refine wp_subS rfl fun v uv _ => ?_
-  refine wp_cmpS rfl fun u fu zu => WP.block_nil ?_
-  obtain mu : u.mem = s₆.mem := fu.mem.trans uv.mem
-  obtain ku : Keeps powerClob s₆ u := (uv.keeps.mono (by decide)).trans (fu.keeps _)
-  obtain Cu : Context n m base size u := ⟨S₆.ctx.scr.of_keeps ku (by decide), S₆.ctx.size_le,
-    mu ▸ S₆.ctx.modulus, S₆.ctx.gt_one, mu ▸ S₆.ctx.inverse⟩
-  refine ⟨⟨Cu, S₆.room, S₆.keeps.trans ku, mu ▸ S₆.mem⟩, mu ▸ T₆, ?_, ?_, ?_, ?_, ?_⟩
-  · rw [fu.gpr, uv.gpr, c₆, counter_sub hk32 hk]
-  · rw [zu, uv.gpr, c₆, counter_sub hk32 hk, counter_zero hk32 hk]
-  · rw [mu, K₆.acc (by decide), K₅.acc (by decide), a₄]
-  · rw [mu, K₆.u (by decide), u₅, K₄.u (by decide), K₃.u (by decide), K₂.u (by decide), K₁.u (by decide), hU, tu₂]
-  · rw [mu, v₆, K₅.v (by decide), K₄.v (by decide), K₃.v (by decide), K₂.v (by decide), K₁.v (by decide), hV, tv₂]
-
-/-- After `i` iterations: the result `A`, and the bits of the exponents
-left, `ru` and `rv`, at the top of their words. -/
-structure Loop2 (n m size e : Nat) (g y target i : Nat) (base : Addr) (s₀ t : State) : Prop where
-  st : St n m size base s₀ t
-  tab : Tab n m base g y t.mem
-  counter : t.gpr .esi = BitVec.ofNat 32 (32 * e - i)
-  value : ∃ A ru rv, wordsVal t.mem base (slot n 6) n = A * 2 ^ (64 * n) % m ∧
-    val32 t.mem base (slot n 8) e = ru * 2 ^ i ∧ val32 t.mem base (exp2 n) e = rv * 2 ^ i ∧
-    ru < 2 ^ (32 * e - i) ∧ rv < 2 ^ (32 * e - i) ∧
-    A ^ 2 ^ (32 * e - i) * g ^ ru * y ^ rv % m = target
-
-theorem loop2_ok {t : State} {g y : Nat} (S : St n m size base s₀ t) (hn : 6 ≤ n) (he0 : 0 < e)
-    (he : e ≤ 2 * n) (T : Tab n m base g y t.mem)
-    (hA : wordsVal t.mem base (slot n 6) n = 2 ^ (64 * n) % m)
-    (hk32 : 32 * e < 2 ^ 32) (hc : t.gpr .esi = BitVec.ofNat 32 (32 * e)) :
-    WP isa (.loop (step2 n e) .ne) t
-      (Loop2 n m size e g y (g ^ val32 t.mem base (slot n 8) e * y ^ val32 t.mem base (exp2 n) e % m)
-        (32 * e) base s₀) := by
-  generalize htg : g ^ val32 t.mem base (slot n 8) e * y ^ val32 t.mem base (exp2 n) e % m = target
-  obtain init : Loop2 n m size e g y target 0 base s₀ t :=
-    ⟨S, T, by rw [Nat.sub_zero]; exact hc, 1, val32 t.mem base (slot n 8) e, val32 t.mem base (exp2 n) e,
-      by rw [Nat.one_mul]; exact hA, by rw [Nat.pow_zero, Nat.mul_one], by rw [Nat.pow_zero, Nat.mul_one],
-      by rw [Nat.sub_zero]; exact val32_lt _ _ _ _, by rw [Nat.sub_zero]; exact val32_lt _ _ _ _,
-      by rw [Nat.one_pow, Nat.one_mul]; exact htg⟩
-  refine WP.loop (M := isa)
-    (fun k u => ∃ i, k = 32 * e - i ∧ i < 32 * e ∧ Loop2 n m size e g y target i base s₀ u)
-    ?_ (32 * e) t ⟨0, rfl, by omega, init⟩
-  rintro k u ⟨i, rfl, hi, I⟩
-  obtain ⟨A, ru, rv, hA', hU, hV, bu, bv, hT⟩ := I.value
-  obtain ⟨j, hj⟩ : ∃ j, 32 * e - i = j + 1 := ⟨32 * e - i - 1, by omega⟩
-  have hj' : 32 * e - (i + 1) = j := by omega
-  have cnt₀ := I.counter
-  rw [hj] at bu bv hT cnt₀ ⊢
-  refine WP.mono (step2_ok (i := i) (k := j + 1) I.st hn he0 he I.tab hA' hU hV (by omega) (by omega) bu bv
-    (by omega) cnt₀) fun w ⟨S', T', cnt, zf, A', U', V'⟩ => ?_
-  rw [Nat.add_sub_cancel] at cnt A' U' V'
-  obtain next : Loop2 n m size e g y target (i + 1) base s₀ w := by
-    refine ⟨S', T', by rw [hj']; exact cnt, _, _, _, A', U', V', ?_, ?_, ?_⟩
-    · rw [hj']; exact Nat.mod_lt _ (Nat.two_pow_pos _)
-    · rw [hj']; exact Nat.mod_lt _ (Nat.two_pow_pos _)
-    · have := joint_step A g y ru rv (j + 1) (by omega)
-      rw [Nat.add_sub_cancel] at this
-      rw [hj', this]; exact hT
-  by_cases hdone : i + 1 = 32 * e
-  · refine .inl ⟨?_, ?_⟩
-    · have eq : j + 1 = 1 := by omega
-      simp only [eval, zf, eq, decide_true, Option.map_some, Bool.not_true]
-    · rw [hdone] at next
-      exact next
-  · refine .inr ⟨?_, 32 * e - (i + 1), by omega, i + 1, rfl, by omega, next⟩
-    obtain ne : j + 1 ≠ 1 := by omega
-    simp only [eval, zf, decide_eq_false ne, Option.map_some, Bool.not_false]
-
-theorem Loop2.finished {g y target : Nat} {t : State} (I : Loop2 n m size e g y target (32 * e) base s₀ t) :
-    wordsVal t.mem base (slot n 6) n = target * 2 ^ (64 * n) % m := by
-  obtain ⟨A, ru, rv, hA, _, _, bu, bv, hT⟩ := I.value
-  simp only [Nat.sub_self, Nat.pow_zero] at bu bv hT
-  obtain rfl : ru = 0 := by omega
-  obtain rfl : rv = 0 := by omega
-  simp only [Nat.pow_one, Nat.pow_zero, Nat.mul_one] at hT
-  rw [hA, Nat.mul_mod A, hT, Nat.mul_mod_mod]
-
 end
-
-/-! ## The product of two powers -/
-
-theorem core2_ok {s : State} {base : Addr} {size n e m : Nat}
-    (hs : Scr s base size) (R : CallRoom (s.gpr .esp) base size) (hz : contextBytes n ≤ size)
-    (hn : 6 ≤ n) (hn48 : n ≤ 48) (he : 0 < e) (hen : e ≤ 2 * n)
-    (hv : wordsVal s.mem base (slot n 0) n = m) (hm1 : 1 < m) (hodd : m % 2 = 1) :
-    WP isa (core2 n e) s fun t =>
-      wordsVal t.mem base (slot n 6) n =
-        wordsVal s.mem base (slot n 5) n ^ val32 s.mem base (slot n 8) e *
-          wordsVal s.mem base (slot n 7) n ^ val32 s.mem base (exp2 n) e % m ∧
-      OutsS base (s.gpr .esp) (coreRanges n) s.mem t.mem ∧ Keeps powerClob s t := by
-  have nw := hs.nowrap
-  unfold core2 setup2
-  refine WP.seq (WP.seq (WP.mono (VG.Proof.Dsa.X86.Comb.seed_ok hs (by omega) (by omega) hz hv hm1 hodd)
-    fun u ⟨Cu, _, Xu, Ou, Ku⟩ => ?_))
-  obtain Su : St n m size base s u := ⟨Cu, R, Ku, (OutsS.of_outs Ou).core (setupRanges_core n)⟩
-  -- The setup writes the header and slots 1 to 4.
-  obtain keep₀ : ∀ (c : Cell), slot n 5 ≤ c.off n →
-      val32 u.mem base (c.off n) (c.len n e) = val32 s.mem base (c.off n) (c.len n e) := by
-    intro c hc
-    have b := (cell_bound hen c).2
-    apply Ou.val32
-    · simp only [setupRanges, List.forall_mem_cons, List.not_mem_nil, false_imp_iff, implies_true, and_true]
-      simp only [slot_lin] at hc ⊢
-      omega
-    · omega
-  refine WP.mono (squaringsC_ok (e := e) hn hen 0 6 Su (by
-    rw [Xu, Nat.pow_zero, Nat.mul_one, show 64 * n + n = 65 * n by omega])) fun w ⟨Sw, Xw, Kw⟩ => ?_
-  have q : slot n 5 ≤ slot n 7 ∧ slot n 5 ≤ slot n 8 ∧ slot n 5 ≤ exp2 n := by
-    simp only [slot_lin, exp2]; omega
-  have gw : wordsVal w.mem base (slot n 5) n = wordsVal s.mem base (slot n 5) n := by
-    rw [Kw.g (by decide), wordsVal_eq_val32, wordsVal_eq_val32]; exact keep₀ .g (Nat.le_refl _)
-  have yw : wordsVal w.mem base (slot n 7) n = wordsVal s.mem base (slot n 7) n := by
-    rw [Kw.sel (by decide), wordsVal_eq_val32, wordsVal_eq_val32]; exact keep₀ .sel q.1
-  have uw : val32 w.mem base (slot n 8) e = val32 s.mem base (slot n 8) e := (Kw.u (by decide)).trans (keep₀ .u q.2.1)
-  have vw : val32 w.mem base (exp2 n) e = val32 s.mem base (exp2 n) e := (Kw.v (by decide)).trans (keep₀ .v q.2.2)
-  refine WP.seq (WP.mono (table2_ok (e := e) Sw hn hen (by
-    rw [Xw, show 64 * n + n * 2 ^ (0 + 6) = 128 * n by rw [show (2 : Nat) ^ (0 + 6) = 64 from rfl]; omega]) gw yw)
-    fun v ⟨Sv, Tv, Av, Uv, Vv⟩ => ?_)
-  refine WP.seq (wp_movS rfl fun v₁ u₁ _ => WP.block_nil ?_)
-  obtain k₁ : Keeps powerClob v v₁ := u₁.keeps.mono (by decide)
-  obtain S₁ : St n m size base s v₁ := ⟨⟨Sv.ctx.scr.of_keeps k₁ (by decide), Sv.ctx.size_le,
-    u₁.mem ▸ Sv.ctx.modulus, Sv.ctx.gt_one, u₁.mem ▸ Sv.ctx.inverse⟩, Sv.room, Sv.keeps.trans k₁, u₁.mem ▸ Sv.mem⟩
-  refine WP.seq (WP.mono (loop2_ok S₁ hn he hen (u₁.mem ▸ Tv) (by rw [u₁.mem]; exact Av) (by omega) u₁.gpr)
-    fun x I => ?_)
-  refine WP.mono (finish_ok I.st (by omega) I.finished (Nat.mod_lt _ (by omega))) fun t ⟨St, V⟩ =>
-    ⟨?_, St.mem, St.keeps⟩
-  rw [V, u₁.mem, Uv, Vv, uw, vw]
 
 /-! ## The exponent's length, from the caller
 
@@ -971,17 +725,18 @@ theorem shiftOneE_ok {s : State} {base : Addr} {size k o : Nat} (hs : Scr s base
 section
 variable {n m size e : Nat} {base : Addr} {s₀ : State}
 
-/-- The exponent in the cell `u` shifted up by a bit, its length the second
-argument. -/
+/-- The exponent in the cell `w` (`u` or `v`) shifted up by a bit, its length
+the second argument. -/
 theorem shiftEC_ok {t : State} (S : St n m size base s₀ t) (A : ArgE e base (contextBytes n) (s₀.gpr .esp) t) (he0 : 0 < e)
-    (he : e ≤ 2 * n) :
-    WP isa (shiftOneE (slot n 8)) t fun u => St n m size base s₀ u ∧ u.gpr .esi = t.gpr .esi ∧
-      val32 u.mem base (slot n 8) e = val32 t.mem base (slot n 8) e * 2 % 2 ^ (32 * e) ∧
-      Kept n e base (some .u) t.mem u.mem := by
-  have bu : slot n 8 + 4 * e ≤ contextBytes n := (cell_bound he .u).2
+    (he : e ≤ 2 * n) (w : Cell) (hw : w.len n e = e) :
+    WP isa (shiftOneE (w.off n)) t fun u => St n m size base s₀ u ∧ u.gpr .esi = t.gpr .esi ∧
+      val32 u.mem base (w.off n) e = val32 t.mem base (w.off n) e * 2 % 2 ^ (32 * e) ∧
+      Kept n e base (some w) t.mem u.mem := by
+  have b := (cell_bound he w).2
+  rw [hw] at b
   have cb := S.ctx.size_le
   refine WP.mono (shiftOneE_ok S.ctx.scr he0 (by omega) A.read) fun u ⟨O, V, K⟩ => ?_
-  obtain ⟨Su, Ku, _⟩ := S.cell he K (by decide) .u O (Nat.le_refl _)
+  obtain ⟨Su, Ku, _⟩ := S.cell he K (by decide) w O (Nat.le_of_eq (by rw [hw]))
   exact ⟨Su, K.1 .esi (by decide), V, Ku⟩
 
 end
@@ -1184,9 +939,9 @@ theorem stepW_ok {t : State} {g A r i c : Nat} (S : St n m size base s₀ t)
       (by rw [a₃, Nat.mod_mod]) (by rw [sel₃, Nat.mod_mod]) P₄
     rwa [Nat.mod_eq_of_lt L₄] at v
   obtain T₄ := T₃.keep K₄ (.inr (.inl rfl))
-  refine WP.seq (WP.mono (shiftEC_ok S₄ (Ag.next S S₄) he0 he) fun s₅ ⟨S₅, i₅, U₅, K₅⟩ => ?_)
+  refine WP.seq (WP.mono (shiftEC_ok S₄ (Ag.next S S₄) he0 he .u rfl) fun s₅ ⟨S₅, i₅, U₅, K₅⟩ => ?_)
   have u₅ : val32 s₅.mem base (slot n 8) e = val32 s₄.mem base (slot n 8) e * 2 % 2 ^ (32 * e) := U₅
-  refine WP.seq (WP.mono (shiftEC_ok S₅ (Ag.next S S₅) he0 he) fun s₆ ⟨S₆, i₆, U₆, K₆⟩ => ?_)
+  refine WP.seq (WP.mono (shiftEC_ok S₅ (Ag.next S S₅) he0 he .u rfl) fun s₆ ⟨S₆, i₆, U₆, K₆⟩ => ?_)
   have u₆ : val32 s₆.mem base (slot n 8) e = val32 s₅.mem base (slot n 8) e * 2 % 2 ^ (32 * e) := U₆
   obtain T₆ := (T₄.keep K₅ (.inr (.inr (.inr (.inl rfl))))).keep K₆ (.inr (.inr (.inr (.inl rfl))))
   obtain c₆ : s₆.gpr .esi = BitVec.ofNat 32 c := by rw [i₆, i₅, i₄, i₃, i₂, i₁', i₁, hc]
@@ -1351,6 +1106,301 @@ theorem core_ok {s : State} {base : Addr} {size n e m : Nat}
   · exact coreW_ok hs R hz (by assumption) hn48 (by omega) hen (Ag (by assumption)) hv hm1 hodd
   · exact coreBits_ok hs R hz hn hn48 he hen hv hm1 hodd
 
+/-! ## The product of two powers
+
+`core2` reads the exponents' length from its second argument, as `coreW`
+does: the window word from their top words (`digit2_ok`), their shifts
+(`shiftEC_ok`) and the count (`start2_ok`) from `4 e`. -/
+
+/-- The window word: the top bit of `u`, and twice that of `v`, from their
+top words, at the second argument's `4 e` bytes into each. -/
+theorem digit2_ok {s : State} {base : Addr} {size n e : Nat} (hs : Scr s base size) (he : 0 < e)
+    (hu : slot n 8 + 4 * e ≤ size) (hv : exp2 n + 4 * e ≤ size)
+    (hr : readSrc s expBytes = some (BitVec.ofNat 32 (4 * e))) :
+    WP isa (.block (digit2 n)) s fun t => Outside base 4 4 s.mem t.mem ∧
+      w32 t.mem base 4 = w32 s.mem base (slot n 8 + 4 * (e - 1)) / 2 ^ 31 +
+        2 * (w32 s.mem base (exp2 n + 4 * (e - 1)) / 2 ^ 31) ∧ Keeps [.eax, .ecx] s t := by
+  have h8 := slot_header n 8
+  have hx : slot n 8 ≤ exp2 n := by simp only [exp2]; omega
+  unfold digit2 windowOffset
+  refine wp_movS hr fun s₁ u₁ _ => ?_
+  refine wp_addS rfl fun s₂ u₂ _ => ?_
+  have k₂ : Keeps [.eax, .ecx] s s₂ := (u₁.keeps.mono (by decide)).trans (u₂.keeps.mono (by decide))
+  have m₂ : s₂.mem = s.mem := u₂.mem.trans u₁.mem
+  have hs₂ := hs.of_keeps k₂ (by decide)
+  have hp : s₂.gpr .eax = s₂.gpr .edi + BitVec.ofNat 32 (4 * e) := by
+    rw [u₂.gpr, u₁.gpr, u₂.other _ (by decide), u₁.other _ (by decide), BitVec.add_comm]
+  refine wp_movS (readSrc_atEax hs₂ hp (d := slot n 8 - 4) (by omega)) fun s₃ u₃ _ => ?_
+  refine wp_shr (by decide) fun s₄ u₄ _ => ?_
+  have k₄ : Keeps [.eax, .ecx] s s₄ := (k₂.trans (u₃.keeps.mono (by decide))).trans (u₄.keeps.mono (by decide))
+  have m₄ : s₄.mem = s.mem := u₄.mem.trans (u₃.mem.trans m₂)
+  have hs₄ := hs.of_keeps k₄ (by decide)
+  have hp₄ : s₄.gpr .eax = s₄.gpr .edi + BitVec.ofNat 32 (4 * e) := by
+    rw [u₄.other .eax (by decide), u₃.other .eax (by decide), u₄.other .edi (by decide),
+      u₃.other .edi (by decide)]
+    exact hp
+  refine wp_movS (readSrc_atEax hs₄ hp₄ (d := exp2 n - 4) (by omega)) fun s₅ u₅ _ => ?_
+  refine wp_shr (by decide) fun s₆ u₆ _ => ?_
+  refine wp_addS rfl fun s₇ u₇ _ => ?_
+  refine wp_addS rfl fun s₈ u₈ _ => ?_
+  have k₈ : Keeps [.eax, .ecx] s s₈ := (((k₄.trans (u₅.keeps.mono (by decide))).trans
+    (u₆.keeps.mono (by decide))).trans (u₇.keeps.mono (by decide))).trans (u₈.keeps.mono (by decide))
+  have m₈ : s₈.mem = s.mem := u₈.mem.trans (u₇.mem.trans (u₆.mem.trans (u₅.mem.trans m₄)))
+  have hs₈ := hs.of_keeps k₈ (by decide)
+  refine wp_storeS (hs₈.ea (d := 4) (by omega)) (hs₈.write (d := 4) (n := 4) (by omega)) fun t mt =>
+    WP.block_nil ⟨?_, ?_, k₈.trans (mt.keeps _)⟩
+  · rw [mt.mem, m₈]; exact writeW32_outside _ _ _ (by decide)
+  · have hU : (s₄.gpr .ecx).toNat = w32 s.mem base (slot n 8 + 4 * (e - 1)) / 2 ^ 31 := by
+      rw [u₄.gpr, shr31_nat, u₃.gpr, m₂, show 4 * e + (slot n 8 - 4) = slot n 8 + 4 * (e - 1) by omega]
+    have hV : (s₆.gpr .eax).toNat = w32 s.mem base (exp2 n + 4 * (e - 1)) / 2 ^ 31 := by
+      rw [u₆.gpr, shr31_nat, u₅.gpr, m₄, show 4 * e + (exp2 n - 4) = exp2 n + 4 * (e - 1) by omega]
+    have e7 : s₇.gpr .eax = s₆.gpr .eax + s₆.gpr .eax := u₇.gpr
+    have e8 : s₈.gpr .eax = s₇.gpr .eax + s₇.gpr .ecx := u₈.gpr
+    have c7 : s₇.gpr .ecx = s₄.gpr .ecx := by
+      rw [u₇.other .ecx (by decide), u₆.other .ecx (by decide), u₅.other .ecx (by decide)]
+    have bV : w32 s.mem base (exp2 n + 4 * (e - 1)) < 2 ^ 32 := BitVec.isLt _
+    have bU : w32 s.mem base (slot n 8 + 4 * (e - 1)) < 2 ^ 32 := BitVec.isLt _
+    show (t.mem.readW (off base 4) 32).toNat = _
+    rw [mt.mem, Mem.readW_writeW_self32, e8, e7, c7, BitVec.toNat_add, BitVec.toNat_add, hV, hU]
+    omega
+
+/-- The count of iterations, `32 e`, from the second argument. -/
+theorem start2_ok {s : State} {e : Nat} (hr : readSrc s expBytes = some (BitVec.ofNat 32 (4 * e)))
+    (he : 32 * e < 2 ^ 32) :
+    WP isa (.block start2) s fun t => Keeps [.esi] s t ∧ t.mem = s.mem ∧
+      t.gpr .esi = BitVec.ofNat 32 (32 * e) := by
+  unfold start2 startW
+  simp only [List.cons_append, List.nil_append]
+  refine wp_movS hr fun s₁ u₁ _ => wp_addS rfl fun s₂ u₂ _ => wp_addS rfl fun s₃ u₃ _ =>
+    wp_addS rfl fun t u₄ _ => WP.block_nil ?_
+  refine ⟨((u₁.keeps.trans u₂.keeps).trans u₃.keeps).trans u₄.keeps,
+    u₄.mem.trans (u₃.mem.trans (u₂.mem.trans u₁.mem)), ?_⟩
+  rw [u₄.gpr, u₃.gpr, u₂.gpr, u₁.gpr]
+  apply BitVec.eq_of_toNat_eq
+  simp only [BitVec.toNat_add, BitVec.toNat_ofNat]
+  omega
+
+section
+variable {n m size e : Nat} {base : Addr} {s₀ : State}
+
+/-- The window word from the exponents' top bits. -/
+theorem digitC_ok {t : State} (S : St n m size base s₀ t) (A : ArgE e base (contextBytes n) (s₀.gpr .esp) t)
+    (he0 : 0 < e) (he : e ≤ 2 * n) :
+    WP isa (.block (digit2 n)) t fun u => St n m size base s₀ u ∧ u.gpr .esi = t.gpr .esi ∧
+      w32 u.mem base 4 = val32 t.mem base (slot n 8) e * 2 / 2 ^ (32 * e) +
+        2 * (val32 t.mem base (exp2 n) e * 2 / 2 ^ (32 * e)) ∧ Kept n e base none t.mem u.mem := by
+  have bu : slot n 8 + 4 * e ≤ contextBytes n := (cell_bound he .u).2
+  have bv : exp2 n + 4 * e ≤ contextBytes n := (cell_bound he .v).2
+  have cb := S.ctx.size_le
+  refine WP.mono (digit2_ok S.ctx.scr he0 (by omega) (by omega) A.read) fun u ⟨O, V, K⟩ => ?_
+  refine ⟨S.write K (by decide) O (.inr ⟨rfl, rfl⟩), K.1 .esi (by decide), ?_, kept_hdr O he S.hz⟩
+  obtain ⟨j, rfl⟩ : ∃ j, e = j + 1 := ⟨e - 1, by omega⟩
+  rw [V, top_bit32, top_bit32]
+  rfl
+
+/-- An iteration, with `k` bits of each exponent left after `i`. -/
+theorem step2_ok {t : State} {g y A ru rv i k : Nat} (S : St n m size base s₀ t)
+    (Ag : ArgE e base (contextBytes n) (s₀.gpr .esp) t) (hn : 6 ≤ n) (he0 : 0 < e)
+    (he : e ≤ 2 * n) (T : Tab n m base g y t.mem)
+    (hA : wordsVal t.mem base (slot n 6) n = A * 2 ^ (64 * n) % m)
+    (hU : val32 t.mem base (slot n 8) e = ru * 2 ^ i) (hV : val32 t.mem base (exp2 n) e = rv * 2 ^ i)
+    (hik : 32 * e = i + k) (hk : 0 < k) (hru : ru < 2 ^ k) (hrv : rv < 2 ^ k)
+    (hk32 : k < 2 ^ 32) (hc : t.gpr .esi = BitVec.ofNat 32 k) :
+    WP isa (step2 n) t fun u => St n m size base s₀ u ∧ ArgE e base (contextBytes n) (s₀.gpr .esp) u ∧
+      Tab n m base g y u.mem ∧
+      u.gpr .esi = BitVec.ofNat 32 (k - 1) ∧ u.zf = some (decide (k = 1)) ∧
+      wordsVal u.mem base (slot n 6) n =
+        A * A * (g ^ (ru / 2 ^ (k - 1)) * y ^ (rv / 2 ^ (k - 1))) * 2 ^ (64 * n) % m ∧
+      val32 u.mem base (slot n 8) e = ru % 2 ^ (k - 1) * 2 ^ (i + 1) ∧
+      val32 u.mem base (exp2 n) e = rv % 2 ^ (k - 1) * 2 ^ (i + 1) := by
+  have cop := S.ctx.coprime
+  have hm1 := S.ctx.gt_one
+  have mpos : 0 < m := by omega
+  obtain ⟨tu₁, tu₂⟩ := top_step ru i k (32 * e) hik hk
+  obtain ⟨tv₁, tv₂⟩ := top_step rv i k (32 * e) hik hk
+  have e2 : 2 ^ k = 2 * 2 ^ (k - 1) := by
+    obtain ⟨j, rfl⟩ : ∃ j, k = j + 1 := ⟨k - 1, by omega⟩
+    rw [Nat.add_sub_cancel, Nat.pow_succ, Nat.mul_comm]
+  have bu : ru / 2 ^ (k - 1) < 2 := (Nat.div_lt_iff_lt_mul (Nat.two_pow_pos _)).2 (by omega)
+  have bv : rv / 2 ^ (k - 1) < 2 := (Nat.div_lt_iff_lt_mul (Nat.two_pow_pos _)).2 (by omega)
+  generalize ru / 2 ^ (k - 1) = du at tu₁ bu ⊢
+  generalize rv / 2 ^ (k - 1) = dv at tv₁ bv ⊢
+  unfold step2
+  refine WP.seq (WP.mono (mulC_ok (e := e) (o := 6) (a := 6) (b := 6) S hn he .acc rfl rfl (by decide) (by decide)
+    (by decide) (by decide) (by decide) (by decide) (by rw [hA]; exact Nat.mod_lt _ mpos))
+    fun s₁ ⟨S₁, i₁, L₁, P₁, K₁, _⟩ => ?_)
+  obtain a₁ : wordsVal s₁.mem base (slot n 6) n = A * A * 2 ^ (64 * n) % m := by
+    obtain v := VG.Proof.Dsa.mont_product cop (a := A) (b := A) (by rw [hA, Nat.mod_mod]) (by rw [hA, Nat.mod_mod]) P₁
+    rwa [Nat.mod_eq_of_lt L₁] at v
+  obtain T₁ := T.keep K₁ (.inr (.inl rfl))
+  refine WP.seq (WP.mono (digitC_ok S₁ (Ag.next S S₁) he0 he) fun s₂ ⟨S₂, i₂, D₂, K₂⟩ => ?_)
+  obtain d₂ : w32 s₂.mem base 4 = du + 2 * dv := by
+    rw [D₂, K₁.u (by decide), K₁.v (by decide), hU, hV, tu₁, tv₁]
+  obtain T₂ := T₁.keep K₂ (.inl rfl)
+  refine WP.seq (WP.mono (selectC_ok (e := e) S₂ he (by rw [d₂]; omega)) fun s₃ ⟨S₃, i₃, V₃, K₃⟩ => ?_)
+  obtain sel₃ : wordsVal s₃.mem base (slot n 7) n = g ^ du * y ^ dv * 2 ^ (64 * n) % m := by
+    rw [V₃, T₂.entry (d := w32 s₂.mem base 4) (by rw [d₂]; omega), d₂, show (du + 2 * dv) % 2 = du by omega,
+      show (du + 2 * dv) / 2 = dv by omega]
+  obtain a₃ : wordsVal s₃.mem base (slot n 6) n = A * A * 2 ^ (64 * n) % m := by
+    rw [K₃.acc (by decide), K₂.acc (by decide), a₁]
+  obtain T₃ := T₂.keep K₃ (.inr (.inr (.inl rfl)))
+  refine WP.seq (WP.mono (mulC_ok (e := e) (o := 6) (a := 6) (b := 7) S₃ hn he .acc rfl rfl (by decide) (by decide)
+    (by decide) (by decide) (by decide) (by decide) (by rw [sel₃]; exact Nat.mod_lt _ mpos))
+    fun s₄ ⟨S₄, i₄, L₄, P₄, K₄, _⟩ => ?_)
+  obtain a₄ : wordsVal s₄.mem base (slot n 6) n = A * A * (g ^ du * y ^ dv) * 2 ^ (64 * n) % m := by
+    obtain v := VG.Proof.Dsa.mont_product cop (a := A * A) (b := g ^ du * y ^ dv)
+      (by rw [a₃, Nat.mod_mod]) (by rw [sel₃, Nat.mod_mod]) P₄
+    rwa [Nat.mod_eq_of_lt L₄] at v
+  obtain T₄ := T₃.keep K₄ (.inr (.inl rfl))
+  refine WP.seq (WP.mono (shiftEC_ok S₄ (Ag.next S S₄) he0 he .u rfl) fun s₅ ⟨S₅, i₅, U₅, K₅⟩ => ?_)
+  have u₅ : val32 s₅.mem base (slot n 8) e = val32 s₄.mem base (slot n 8) e * 2 % 2 ^ (32 * e) := U₅
+  refine WP.seq (WP.mono (shiftEC_ok S₅ (Ag.next S S₅) he0 he .v rfl) fun s₆ ⟨S₆, i₆, V₆, K₆⟩ => ?_)
+  have v₆ : val32 s₆.mem base (exp2 n) e = val32 s₅.mem base (exp2 n) e * 2 % 2 ^ (32 * e) := V₆
+  obtain T₆ := (T₄.keep K₅ (.inr (.inr (.inr (.inl rfl))))).keep K₆ (.inr (.inr (.inr (.inr rfl))))
+  obtain c₆ : s₆.gpr .esi = BitVec.ofNat 32 k := by rw [i₆, i₅, i₄, i₃, i₂, i₁, hc]
+  refine wp_subS rfl fun v uv _ => ?_
+  refine wp_cmpS rfl fun u fu zu => WP.block_nil ?_
+  obtain mu : u.mem = s₆.mem := fu.mem.trans uv.mem
+  obtain ku : Keeps powerClob s₆ u := (uv.keeps.mono (by decide)).trans (fu.keeps _)
+  obtain Cu : Context n m base size u := ⟨S₆.ctx.scr.of_keeps ku (by decide), S₆.ctx.size_le,
+    mu ▸ S₆.ctx.modulus, S₆.ctx.gt_one, mu ▸ S₆.ctx.inverse⟩
+  obtain Su : St n m size base s₀ u := ⟨Cu, S₆.room, S₆.keeps.trans ku, mu ▸ S₆.mem⟩
+  refine ⟨Su, Ag.next S Su, mu ▸ T₆, ?_, ?_, ?_, ?_, ?_⟩
+  · rw [fu.gpr, uv.gpr, c₆, counter_sub hk32 hk]
+  · rw [zu, uv.gpr, c₆, counter_sub hk32 hk, counter_zero hk32 hk]
+  · rw [mu, K₆.acc (by decide), K₅.acc (by decide), a₄]
+  · rw [mu, K₆.u (by decide), u₅, K₄.u (by decide), K₃.u (by decide), K₂.u (by decide), K₁.u (by decide), hU, tu₂]
+  · rw [mu, v₆, K₅.v (by decide), K₄.v (by decide), K₃.v (by decide), K₂.v (by decide), K₁.v (by decide), hV, tv₂]
+
+/-- After `i` iterations: the result `A`, and the bits of the exponents
+left, `ru` and `rv`, at the top of their words. -/
+structure Loop2 (n m size e : Nat) (g y target i : Nat) (base : Addr) (s₀ t : State) : Prop where
+  st : St n m size base s₀ t
+  arg : ArgE e base (contextBytes n) (s₀.gpr .esp) t
+  tab : Tab n m base g y t.mem
+  counter : t.gpr .esi = BitVec.ofNat 32 (32 * e - i)
+  value : ∃ A ru rv, wordsVal t.mem base (slot n 6) n = A * 2 ^ (64 * n) % m ∧
+    val32 t.mem base (slot n 8) e = ru * 2 ^ i ∧ val32 t.mem base (exp2 n) e = rv * 2 ^ i ∧
+    ru < 2 ^ (32 * e - i) ∧ rv < 2 ^ (32 * e - i) ∧
+    A ^ 2 ^ (32 * e - i) * g ^ ru * y ^ rv % m = target
+
+theorem loop2_ok {t : State} {g y : Nat} (S : St n m size base s₀ t)
+    (Ag : ArgE e base (contextBytes n) (s₀.gpr .esp) t) (hn : 6 ≤ n) (he0 : 0 < e)
+    (he : e ≤ 2 * n) (T : Tab n m base g y t.mem)
+    (hA : wordsVal t.mem base (slot n 6) n = 2 ^ (64 * n) % m)
+    (hk32 : 32 * e < 2 ^ 32) (hc : t.gpr .esi = BitVec.ofNat 32 (32 * e)) :
+    WP isa (.loop (step2 n) .ne) t
+      (Loop2 n m size e g y (g ^ val32 t.mem base (slot n 8) e * y ^ val32 t.mem base (exp2 n) e % m)
+        (32 * e) base s₀) := by
+  generalize htg : g ^ val32 t.mem base (slot n 8) e * y ^ val32 t.mem base (exp2 n) e % m = target
+  obtain init : Loop2 n m size e g y target 0 base s₀ t :=
+    ⟨S, Ag, T, by rw [Nat.sub_zero]; exact hc, 1, val32 t.mem base (slot n 8) e, val32 t.mem base (exp2 n) e,
+      by rw [Nat.one_mul]; exact hA, by rw [Nat.pow_zero, Nat.mul_one], by rw [Nat.pow_zero, Nat.mul_one],
+      by rw [Nat.sub_zero]; exact val32_lt _ _ _ _, by rw [Nat.sub_zero]; exact val32_lt _ _ _ _,
+      by rw [Nat.one_pow, Nat.one_mul]; exact htg⟩
+  refine WP.loop (M := isa)
+    (fun k u => ∃ i, k = 32 * e - i ∧ i < 32 * e ∧ Loop2 n m size e g y target i base s₀ u)
+    ?_ (32 * e) t ⟨0, rfl, by omega, init⟩
+  rintro k u ⟨i, rfl, hi, I⟩
+  obtain ⟨A, ru, rv, hA', hU, hV, bu, bv, hT⟩ := I.value
+  obtain ⟨j, hj⟩ : ∃ j, 32 * e - i = j + 1 := ⟨32 * e - i - 1, by omega⟩
+  have hj' : 32 * e - (i + 1) = j := by omega
+  have cnt₀ := I.counter
+  rw [hj] at bu bv hT cnt₀ ⊢
+  refine WP.mono (step2_ok (i := i) (k := j + 1) I.st I.arg hn he0 he I.tab hA' hU hV (by omega) (by omega) bu bv
+    (by omega) cnt₀) fun w ⟨S', Ag', T', cnt, zf, A', U', V'⟩ => ?_
+  rw [Nat.add_sub_cancel] at cnt A' U' V'
+  obtain next : Loop2 n m size e g y target (i + 1) base s₀ w := by
+    refine ⟨S', Ag', T', by rw [hj']; exact cnt, _, _, _, A', U', V', ?_, ?_, ?_⟩
+    · rw [hj']; exact Nat.mod_lt _ (Nat.two_pow_pos _)
+    · rw [hj']; exact Nat.mod_lt _ (Nat.two_pow_pos _)
+    · have := joint_step A g y ru rv (j + 1) (by omega)
+      rw [Nat.add_sub_cancel] at this
+      rw [hj', this]; exact hT
+  by_cases hdone : i + 1 = 32 * e
+  · refine .inl ⟨?_, ?_⟩
+    · have eq : j + 1 = 1 := by omega
+      simp only [eval, zf, eq, decide_true, Option.map_some, Bool.not_true]
+    · rw [hdone] at next
+      exact next
+  · refine .inr ⟨?_, 32 * e - (i + 1), by omega, i + 1, rfl, by omega, next⟩
+    obtain ne : j + 1 ≠ 1 := by omega
+    simp only [eval, zf, decide_eq_false ne, Option.map_some, Bool.not_false]
+
+theorem Loop2.finished {g y target : Nat} {t : State} (I : Loop2 n m size e g y target (32 * e) base s₀ t) :
+    wordsVal t.mem base (slot n 6) n = target * 2 ^ (64 * n) % m := by
+  obtain ⟨A, ru, rv, hA, _, _, bu, bv, hT⟩ := I.value
+  simp only [Nat.sub_self, Nat.pow_zero] at bu bv hT
+  obtain rfl : ru = 0 := by omega
+  obtain rfl : rv = 0 := by omega
+  simp only [Nat.pow_one, Nat.pow_zero, Nat.mul_one] at hT
+  rw [hA, Nat.mul_mod A, hT, Nat.mul_mod_mod]
+
+end
+
+/-- The context and the entries, from the pass's start `s`. -/
+theorem setup2T_ok {s : State} {base : Addr} {size n e m : Nat}
+    (hs : Scr s base size) (R : CallRoom (s.gpr .esp) base size) (hz : contextBytes n ≤ size)
+    (hn : 6 ≤ n) (hn48 : n ≤ 48) (hen : e ≤ 2 * n)
+    (hv : wordsVal s.mem base (slot n 0) n = m) (hm1 : 1 < m) (hodd : m % 2 = 1) :
+    WP isa (.seq (setup2 n) (table2 n)) s fun v => St n m size base s v ∧
+      Tab n m base (wordsVal s.mem base (slot n 5) n) (wordsVal s.mem base (slot n 7) n) v.mem ∧
+      wordsVal v.mem base (slot n 6) n = 2 ^ (64 * n) % m ∧
+      val32 v.mem base (slot n 8) e = val32 s.mem base (slot n 8) e ∧
+      val32 v.mem base (exp2 n) e = val32 s.mem base (exp2 n) e := by
+  have nw := hs.nowrap
+  unfold setup2
+  refine WP.seq (WP.seq (WP.mono (VG.Proof.Dsa.X86.Comb.seed_ok hs (by omega) (by omega) hz hv hm1 hodd)
+    fun u ⟨Cu, _, Xu, Ou, Ku⟩ => ?_))
+  obtain Su : St n m size base s u := ⟨Cu, R, Ku, (OutsS.of_outs Ou).core (setupRanges_core n)⟩
+  -- The setup writes the header and slots 1 to 4.
+  obtain keep₀ : ∀ (c : Cell), slot n 5 ≤ c.off n →
+      val32 u.mem base (c.off n) (c.len n e) = val32 s.mem base (c.off n) (c.len n e) := by
+    intro c hc
+    have b := (cell_bound hen c).2
+    apply Ou.val32
+    · simp only [setupRanges, List.forall_mem_cons, List.not_mem_nil, false_imp_iff, implies_true, and_true]
+      simp only [slot_lin] at hc ⊢
+      omega
+    · omega
+  refine WP.mono (squaringsC_ok (e := e) hn hen 0 6 Su (by
+    rw [Xu, Nat.pow_zero, Nat.mul_one, show 64 * n + n = 65 * n by omega])) fun w ⟨Sw, Xw, Kw⟩ => ?_
+  have q : slot n 5 ≤ slot n 7 ∧ slot n 5 ≤ slot n 8 ∧ slot n 5 ≤ exp2 n := by
+    simp only [slot_lin, exp2]; omega
+  have gw : wordsVal w.mem base (slot n 5) n = wordsVal s.mem base (slot n 5) n := by
+    rw [Kw.g (by decide), wordsVal_eq_val32, wordsVal_eq_val32]; exact keep₀ .g (Nat.le_refl _)
+  have yw : wordsVal w.mem base (slot n 7) n = wordsVal s.mem base (slot n 7) n := by
+    rw [Kw.sel (by decide), wordsVal_eq_val32, wordsVal_eq_val32]; exact keep₀ .sel q.1
+  have uw : val32 w.mem base (slot n 8) e = val32 s.mem base (slot n 8) e := (Kw.u (by decide)).trans (keep₀ .u q.2.1)
+  have vw : val32 w.mem base (exp2 n) e = val32 s.mem base (exp2 n) e := (Kw.v (by decide)).trans (keep₀ .v q.2.2)
+  refine WP.mono (table2_ok (e := e) Sw hn hen (by
+    rw [Xw, show 64 * n + n * 2 ^ (0 + 6) = 128 * n by rw [show (2 : Nat) ^ (0 + 6) = 64 from rfl]; omega]) gw yw)
+    fun v ⟨Sv, Tv, Av, Uv, Vv⟩ => ⟨Sv, Tv, Av, Uv.trans uw, Vv.trans vw⟩
+
+theorem core2_ok {s : State} {base : Addr} {size n e m : Nat}
+    (hs : Scr s base size) (R : CallRoom (s.gpr .esp) base size) (hz : contextBytes n ≤ size)
+    (hn : 6 ≤ n) (hn48 : n ≤ 48) (he : 0 < e) (hen : e ≤ 2 * n)
+    (Ag : ArgE e base (contextBytes n) (s.gpr .esp) s)
+    (hv : wordsVal s.mem base (slot n 0) n = m) (hm1 : 1 < m) (hodd : m % 2 = 1) :
+    WP isa (core2 n) s fun t =>
+      wordsVal t.mem base (slot n 6) n =
+        wordsVal s.mem base (slot n 5) n ^ val32 s.mem base (slot n 8) e *
+          wordsVal s.mem base (slot n 7) n ^ val32 s.mem base (exp2 n) e % m ∧
+      OutsS base (s.gpr .esp) (coreRanges n) s.mem t.mem ∧ Keeps powerClob s t := by
+  unfold core2
+  refine WP.assoc (WP.seq (WP.mono (setup2T_ok (e := e) hs R hz hn hn48 hen hv hm1 hodd)
+    fun v ⟨Sv, Tv, Av, Uv, Vv⟩ => ?_))
+  have Agv := Ag.of_st Sv
+  refine WP.seq (WP.mono (start2_ok Agv.read (by omega)) fun v₁ ⟨k₁', m₁, i₁⟩ => ?_)
+  obtain k₁ : Keeps powerClob v v₁ := k₁'.mono (by decide)
+  obtain S₁ : St n m size base s v₁ := ⟨⟨Sv.ctx.scr.of_keeps k₁ (by decide), Sv.ctx.size_le,
+    m₁ ▸ Sv.ctx.modulus, Sv.ctx.gt_one, m₁ ▸ Sv.ctx.inverse⟩, Sv.room, Sv.keeps.trans k₁, m₁ ▸ Sv.mem⟩
+  refine WP.seq (WP.mono (loop2_ok S₁ (Ag.of_st S₁) hn he hen (m₁ ▸ Tv) (by rw [m₁]; exact Av) (by omega) i₁)
+    fun x I => ?_)
+  refine WP.mono (finish_ok I.st (by omega) I.finished (Nat.mod_lt _ (by omega))) fun t ⟨St, V⟩ =>
+    ⟨?_, St.mem, St.keeps⟩
+  rw [V, m₁, Uv, Vv]
+
 section
 open VG.X86.Spill
 
@@ -1406,6 +1456,57 @@ theorem body_ok {s : State} {base : Addr} {size n e m : Nat}
   · rw [R'.mem, Vv, wordsVal_eq_val32, vals (by simp only [slot]; omega_using [])
       (by simp only [slot, stride]; omega_using [hn48]), vals (by simp only [slot]; omega_using [])
       (by simp only [slot, stride]; omega_using [hn48, hen]), ← wordsVal_eq_val32]
+  · rw [R'.mem]
+    refine (OutsS.of_outs (Outs.of_outside (Ou.mono (by decide) (by decide)) (List.mem_cons_self ..))).trans ?_
+    refine Ov.widen fun y hy r hr => ?_
+    simp only [coreRanges, List.mem_cons, List.not_mem_nil, or_false] at hr
+    have h0 := hy (0, 64) (List.mem_cons_self ..)
+    have h1 := hy _ (List.mem_cons_of_mem _ (List.mem_cons_self ..))
+    rcases hr with rfl | rfl <;> dsimp only at * <;> omega_arith
+  · exact (Kv.1 _ (by decide)).trans (Ku.1 _ (by decide))
+  · rw [R'.rd, Kv.2.1, Ku.2.1]
+  · rw [R'.wr, Kv.2.2, Ku.2.2]
+
+/-- `body_ok`, for the product of two powers. -/
+theorem body2_ok {s : State} {base : Addr} {size n e m : Nat}
+    (E : Entry s base size) (R : CallRoom (s.gpr .esp) base size) (hz : contextBytes n ≤ size)
+    (hn : 6 ≤ n) (hn48 : n ≤ 48) (he : 0 < e) (hen : e ≤ 2 * n) (A1 : Arg1 (arg2 n e) s)
+    (hv : wordsVal s.mem base (slot n 0) n = m) (hm1 : 1 < m) (hodd : m % 2 = 1) :
+    WP isa (body2 n) s fun t =>
+      wordsVal t.mem base (slot n 6) n =
+        wordsVal s.mem base (slot n 5) n ^ val32 s.mem base (slot n 8) e *
+          wordsVal s.mem base (slot n 7) n ^ val32 s.mem base (exp2 n) e % m ∧
+      OutsS base (s.gpr .esp) (scratch n) s.mem t.mem ∧
+      (∀ r ∈ calleeSaved, t.gpr r = s.gpr r) ∧ t.rd = s.rd ∧ t.wr = s.wr := by
+  have nw := E.nowrap
+  have hz24 : 24 ≤ size := by simp only [contextBytes, slot, stride] at hz; omega_using [hz]
+  unfold body2
+  refine WP.seq (WP.mono (save_ok E hz24) fun u ⟨Su, Saved, Ou, Ku⟩ => ?_)
+  have uesp : u.gpr .esp = s.gpr .esp := Ku.1 _ (by decide)
+  have vals : ∀ {d k : Nat}, 24 ≤ d → d + 4 * k ≤ 2 ^ 64 →
+      val32 u.mem base d k = val32 s.mem base d k :=
+    fun hd hk => Ou.val32 (by omega_using [hd]) hk
+  have V : wordsVal u.mem base (slot n 0) n = m := by
+    rw [wordsVal_eq_val32, vals (by simp only [slot]; omega_using []) (by simp only [slot, stride]; omega_using [hn48]),
+      ← wordsVal_eq_val32, hv]
+  have Ag : ArgE e base (contextBytes n) (u.gpr .esp) u := by
+    rw [uesp]; exact ArgE.saved E hz A1.val A1.rd A1.fit (A1.apart _ E.wr) Ou Ku hn
+  have wv : ∀ {d : Nat}, 24 ≤ d → d + 4 * (2 * n) ≤ 2 ^ 64 →
+      wordsVal u.mem base d n = wordsVal s.mem base d n := fun hd hk => by
+    rw [wordsVal_eq_val32, wordsVal_eq_val32]; exact vals hd hk
+  refine WP.seq (WP.mono (core2_ok Su (by rw [uesp]; exact R) hz hn hn48 he hen Ag V hm1 hodd)
+    fun v ⟨Vv, Ov, Kv⟩ => ?_)
+  rw [uesp] at Ov
+  refine WP.mono (restore_ok (Su.of_keeps Kv (by decide)) hz24 (core_saved Ov R nw hz24 Saved))
+    fun t R' => ⟨?_, ?_, R'.abi (by decide) (by decide) ?_, ?_, ?_⟩
+  · rw [R'.mem, Vv, wv (d := slot n 5) (by simp only [slot]; omega_using [])
+      (by simp only [slot, stride]; omega_using [hn48]),
+      wv (d := slot n 7) (by simp only [slot]; omega_using [])
+      (by simp only [slot, stride]; omega_using [hn48]),
+      vals (d := slot n 8) (by simp only [slot]; omega_using [])
+      (by simp only [slot, stride]; omega_using [hn48, hen]),
+      vals (d := exp2 n) (by simp only [exp2, slot]; omega_using [])
+      (by simp only [exp2, slot, stride]; omega_using [hn48, hen])]
   · rw [R'.mem]
     refine (OutsS.of_outs (Outs.of_outside (Ou.mono (by decide) (by decide)) (List.mem_cons_self ..))).trans ?_
     refine Ov.widen fun y hy r hr => ?_
@@ -1496,11 +1597,6 @@ theorem wc_mul {cnt : Option Nat} {cs cs' : List Cell} (hn : 6 ≤ n) (he : e �
     fun v ⟨Sv, iv, L, _, K, _⟩ => wc_set Sv e' (fun c' h => by rw [iv]; exact c c' h) B hcs K
       (fun x _ hx => by obtain rfl := Option.some.inj hx; rw [hwo]; exact L) hcs'
 
-theorem digit2_check (n e : Nat) :
-    (VG.Taint.check taint (workspaceTaint true) (.block (digit2 n e)) (.block [])).isSome = true :=
-  (congrArg Option.isSome (check_of_erase_eq (.block (digit2 n e)) (.block (digit2 1 1)) (workspaceTaint true)
-    (.block []) rfl rfl rfl)).trans (by kernel_rfl)
-
 def copyHint (counter : Bool) : VG.Taint.Hint VG.X86.Taint.T :=
   VG.Taint.hintOf taint (workspaceTaint counter) (Code.erase (copyWords 1 0 0))
 
@@ -1517,14 +1613,6 @@ theorem select2_check (n : Nat) :
     (VG.Taint.check taint (workspaceTaint true) (select2 n) select2Hint).isSome = true :=
   (congrArg Option.isSome (check_of_erase_eq (select2 n) (select2 1) (workspaceTaint true) select2Hint rfl rfl
     (by kernel_rfl))).trans (by kernel_rfl)
-
-def shiftOneHint : VG.Taint.Hint VG.X86.Taint.T :=
-  VG.Taint.hintOf taint (workspaceTaint true) (Code.erase (Comb.shiftOne 1 0))
-
-theorem shiftOne_check (k o : Nat) :
-    (VG.Taint.check taint (workspaceTaint true) (Comb.shiftOne k o) shiftOneHint).isSome = true :=
-  (congrArg Option.isSome (check_of_erase_eq (Comb.shiftOne k o) (Comb.shiftOne 1 0) (workspaceTaint true)
-    shiftOneHint rfl rfl (by kernel_rfl))).trans (by kernel_rfl)
 
 /-- Cells that are not exponents hold `2 n` words. -/
 theorem res_len {cs : List Cell} (h : ∀ x ∈ cs, x ≠ Cell.u ∧ x ≠ Cell.v) : ∀ x ∈ cs, x.len n e = 2 * n := by
@@ -1595,115 +1683,6 @@ theorem wc_table (hn : 6 ≤ n) (he : e ≤ 2 * n) :
   exact WP.mono (copyC_ok (e := e) S he .sel .y rfl rfl (by decide)) fun v ⟨Sv, V, K, _⟩ =>
     wc_set Sv e' none_cnt B (res_len (by decide)) K
       (fun x _ hx => by obtain rfl := Option.some.inj hx; rw [V]; exact B .sel (by decide)) (by decide)
-
-theorem wc_start2 (e' : Nat) :
-    RelCT isa (Both (Wc n base sp none loopCells)) (.block [.mov .esi (.imm (BitVec.ofNat 32 e'))])
-      (Both (Wc n base sp (some e') loopCells)) :=
-  (wc_taint (cnt := none) (cs := loopCells) (X := fun _ => True) (hc := .block []) rfl fun u W _ =>
-    wp_movS rfl fun v U _ => WP.block_nil (by
-      obtain ⟨size, m, s₀, S, hsp, _, B⟩ := W
-      have K : Keeps powerClob u v := U.keeps.mono (by decide)
-      refine ⟨size, m, s₀, ⟨⟨S.ctx.scr.of_keeps K (by decide), S.ctx.size_le, U.mem ▸ S.ctx.modulus, S.ctx.gt_one,
-        U.mem ▸ S.ctx.inverse⟩, S.room, S.keeps.trans K, U.mem ▸ S.mem⟩, hsp, fun c h => ?_, fun b hb => ?_⟩
-      · cases h; exact U.gpr
-      · rw [U.mem]; exact B b hb)).mono (fun _ _ h => ⟨⟨h.1, trivial⟩, ⟨h.2, trivial⟩⟩) fun _ _ h => h
-
-theorem wc_step2 {j : Nat} (hn : 6 ≤ n) (he0 : 0 < e) (he : e ≤ 2 * n) (hj : 0 < j) (hj32 : j < 2 ^ 32) :
-    RelCT isa (Both (Wc n base sp (some j) loopCells)) (step2 n e)
-      (Both fun u => Wc n base sp (some (j - 1)) loopCells u ∧ u.zf = some (decide (j = 1))) := by
-  have tr : ∀ s t : State, Both (Wc n base sp (some j) loopCells) s t →
-      Both (fun u => Wc n base sp (some j) loopCells u ∧ True) s t := fun _ _ h => ⟨⟨h.1, trivial⟩, ⟨h.2, trivial⟩⟩
-  have same : ∀ x ∈ loopCells, some x = some Cell.acc ∨ (x ∈ loopCells ∧ some x ≠ some Cell.acc) := by decide
-  unfold step2
-  refine VG.RelCT.seq (wc_mul (cs' := loopCells) hn he .acc .acc rfl rfl rfl (by decide) (by decide) (by decide)
-    (by decide) (by decide) (by decide) (by decide) loopCells_len same) ?_
-  refine VG.RelCT.seq ((wc_taint (cnt := some j) (cs := loopCells) (X := fun _ => True)
-    (F := fun u => Wc n base sp (some j) loopCells u ∧ w32 u.mem base 4 < 4) (hc := .block [])
-    (digit2_check n e) fun u W _ => ?_).mono tr fun _ _ h => h) ?_
-  · obtain ⟨size, m, s₀, S, hsp, c, B⟩ := W
-    refine WP.mono (digitC_ok S he0 he) fun v ⟨Sv, iv, D, K⟩ =>
-      ⟨wc_set Sv hsp (fun c' h => by rw [iv]; exact c c' h) B loopCells_len K (fun x _ hx => nomatch hx) (by decide), ?_⟩
-    have b₁ : val32 u.mem base (slot n 8) e * 2 / 2 ^ (32 * e) < 2 :=
-      (Nat.div_lt_iff_lt_mul (Nat.two_pow_pos _)).2 (by have := val32_lt u.mem base (slot n 8) e; omega)
-    have b₂ : val32 u.mem base (exp2 n) e * 2 / 2 ^ (32 * e) < 2 :=
-      (Nat.div_lt_iff_lt_mul (Nat.two_pow_pos _)).2 (by have := val32_lt u.mem base (exp2 n) e; omega)
-    rw [D]; omega
-  refine VG.RelCT.seq (wc_taint (cnt := some j) (cs := loopCells) (F := Wc n base sp (some j) (.sel :: loopCells))
-    (hc := select2Hint) (select2_check n) fun u W hw => ?_) ?_
-  · obtain ⟨size, m, s₀, S, hsp, c, B⟩ := W
-    exact WP.mono (selectC_ok (e := e) S he hw) fun v ⟨Sv, iv, V, K⟩ =>
-      wc_set Sv hsp (fun c' h => by rw [iv]; exact c c' h) B loopCells_len K
-        (fun x _ hx => by obtain rfl := Option.some.inj hx; rw [show Cell.off n .sel = slot n 7 from rfl, V]; exact entry_lt B _)
-        (by decide)
-  refine VG.RelCT.seq (wc_mul (cs := .sel :: loopCells) (cs' := loopCells) hn he .acc .sel rfl rfl rfl (by decide)
-    (by decide) (by decide) (by decide) (by decide) (by decide) (by decide)
-    (fun x hx => by
-      simp only [loopCells, List.mem_cons, List.not_mem_nil, or_false] at hx
-      rcases hx with rfl | rfl | rfl | rfl | rfl | rfl <;> rfl) (by decide)) ?_
-  refine VG.RelCT.seq ((wc_taint (cnt := some j) (cs := loopCells) (X := fun _ => True)
-    (F := Wc n base sp (some j) loopCells) (hc := shiftOneHint) (shiftOne_check e _) fun u W _ => ?_).mono tr
-    fun _ _ h => h) ?_
-  · obtain ⟨size, m, s₀, S, hsp, c, B⟩ := W
-    exact WP.mono (shiftC_ok S he0 he .u rfl) fun v ⟨Sv, iv, _, K⟩ =>
-      wc_set Sv hsp (fun c' h => by rw [iv]; exact c c' h) B loopCells_len K (fun x hm hx => by
-        obtain rfl := Option.some.inj hx; exact absurd hm (by decide)) (by decide)
-  refine VG.RelCT.seq ((wc_taint (cnt := some j) (cs := loopCells) (X := fun _ => True)
-    (F := Wc n base sp (some j) loopCells) (hc := shiftOneHint) (shiftOne_check e _) fun u W _ => ?_).mono tr
-    fun _ _ h => h) ?_
-  · obtain ⟨size, m, s₀, S, hsp, c, B⟩ := W
-    exact WP.mono (shiftC_ok S he0 he .v rfl) fun v ⟨Sv, iv, _, K⟩ =>
-      wc_set Sv hsp (fun c' h => by rw [iv]; exact c c' h) B loopCells_len K (fun x hm hx => by
-        obtain rfl := Option.some.inj hx; exact absurd hm (by decide)) (by decide)
-  refine (wc_taint (cnt := some j) (cs := loopCells) (X := fun _ => True) (hc := .block [])
-    (show (VG.Taint.check taint (workspaceTaint true) _ _).isSome = true from rfl) fun u W _ => ?_).mono tr
-    fun _ _ h => h
-  obtain ⟨size, m, s₀, S, hsp, c, B⟩ := W
-  have hc := c j rfl
-  refine wp_subS rfl fun v uv _ => ?_
-  refine wp_cmpS rfl fun w fw zw => WP.block_nil ?_
-  have mw : w.mem = u.mem := fw.mem.trans uv.mem
-  have kw : Keeps powerClob u w := (uv.keeps.mono (by decide)).trans (fw.keeps _)
-  refine ⟨⟨size, m, s₀, ⟨⟨S.ctx.scr.of_keeps kw (by decide), S.ctx.size_le, mw ▸ S.ctx.modulus, S.ctx.gt_one,
-    mw ▸ S.ctx.inverse⟩, S.room, S.keeps.trans kw, mw ▸ S.mem⟩, hsp, fun c' h => ?_, fun b hb => ?_⟩, ?_⟩
-  · cases h; rw [fw.gpr, uv.gpr, hc, counter_sub hj32 hj]
-  · rw [mw]; exact B b hb
-  · rw [zw, uv.gpr, hc, counter_sub hj32 hj, counter_zero hj32 hj]
-
-theorem wc_loop2 (hn : 6 ≤ n) (he0 : 0 < e) (he : e ≤ 2 * n) (j : Nat) :
-    RelCT isa (fun s t => 0 < j ∧ j < 2 ^ 32 ∧ Both (Wc n base sp (some j) loopCells) s t)
-      (.loop (step2 n e) .ne) (Both (Wc n base sp (some 0) loopCells)) := by
-  refine VG.RelCT.loop (M := isa)
-    (I := fun j s t => 0 < j ∧ j < 2 ^ 32 ∧ Both (Wc n base sp (some j) loopCells) s t) (fun j => ?_) j
-  by_cases hj : 0 < j ∧ j < 2 ^ 32
-  · refine (wc_step2 hn he0 he hj.1 hj.2).mono (fun _ _ h => h.2.2) ?_
-    rintro s t ⟨⟨W₁, z₁⟩, ⟨W₂, z₂⟩⟩
-    have e₁ : isa.eval .ne s = some (!decide (j = 1)) := by show s.zf.map (!·) = _; rw [z₁]; rfl
-    have e₂ : isa.eval .ne t = some (!decide (j = 1)) := by show t.zf.map (!·) = _; rw [z₂]; rfl
-    refine ⟨e₁.trans e₂.symm, fun h => ?_, fun h => ?_⟩
-    · rw [e₁] at h
-      have d : j = 1 := by simpa using h
-      rw [d] at W₁ W₂
-      exact ⟨W₁, W₂⟩
-    · rw [e₁] at h
-      have : j ≠ 1 := by simpa using h
-      exact ⟨j - 1, by omega, by omega, by omega, W₁, W₂⟩
-  · exact VG.RelCT.of_false fun _ _ h => hj ⟨h.1, h.2.1⟩
-
-theorem core2_relCT {size m : Nat} (hn : 6 ≤ n) (hn48 : n ≤ 48) (he : 0 < e) (hen : e ≤ 2 * n) :
-    RelCT isa (Both (CoreIn2 n base sp size m)) (core2 n e) (fun _ _ => True) := by
-  have toWc : ∀ u : State, Wk n base sp none [4] u → Wc n base sp none [.y] u := by
-    rintro u ⟨size, m, s₀, S, hsp, c, B⟩
-    exact ⟨size, m, s₀, S, hsp, c, fun x hx => by rw [List.mem_singleton.mp hx]; exact B 4 (by simp)⟩
-  have toWk : ∀ u : State, Wc n base sp (some 0) loopCells u → Wk n base sp (some 0) [] u := by
-    rintro u ⟨size, m, s₀, S, hsp, c, _⟩
-    exact ⟨size, m, s₀, S, hsp, c, fun _ h => nomatch h⟩
-  unfold core2 setup2
-  refine VG.RelCT.seq (VG.RelCT.seq (wk_seed2 (by omega) hn48) (wk_squarings (by omega) 6)) ?_
-  refine VG.RelCT.seq ((wc_table hn hen).mono (fun _ _ h => ⟨toWc _ h.1, toWc _ h.2⟩) fun _ _ h => h) ?_
-  refine VG.RelCT.seq (wc_start2 (32 * e)) ?_
-  refine VG.RelCT.seq ((wc_loop2 hn he hen (32 * e)).mono (fun _ _ h => ⟨by omega, by omega, h⟩) fun _ _ h => h) ?_
-  exact (wk_finish (base := base) (sp := sp) (cnt := some 0) (by omega)).mono
-    (fun _ _ h => ⟨toWk _ h.1, toWk _ h.2⟩) fun _ _ h => h
 
 /-! ### The window's trace -/
 
@@ -1876,8 +1855,8 @@ theorem wa_digit_trace {j : Nat} {cs : List Cell} :
         · rw [a₁, a₂, d₁, d₂]) (digitB_check n)
 
 /-- The exponent's shift: its trace. -/
-theorem wa_shift_trace {j : Nat} {cs : List Cell} :
-    RelCT isa (Both (Wa n e base sp (some j) cs)) (shiftOneE (slot n 8)) fun _ _ => True := by
+theorem wa_shift_trace {j o : Nat} {cs : List Cell} :
+    RelCT isa (Both (Wa n e base sp (some j) cs)) (shiftOneE o) fun _ _ => True := by
   rw [shiftOneE_eq]
   refine RelCT.seq (R := Both fun u => u.gpr .edi = BitVec.ofNat 32 base.toNat ∧
     u.gpr .esp = sp ∧ u.gpr .esi = BitVec.ofNat 32 j ∧ u.gpr .ebp = u.gpr .edi ∧
@@ -1908,15 +1887,16 @@ theorem wa_shift_trace {j : Nat} {cs : List Cell} :
         · rw [b₁, b₂, d₁, d₂]
         · rw [x₁, x₂, d₁, d₂]) (shiftB_check _)
 
-/-- The exponent's shift, keeping the run. -/
-theorem wa_shift {j : Nat} (he0 : 0 < e) (he : e ≤ 2 * n) :
-    RelCT isa (Both (Wa n e base sp (some j) loopCells)) (shiftOneE (slot n 8))
+/-- The exponent in the cell `w` shifted, keeping the run. -/
+theorem wa_shift {j : Nat} (he0 : 0 < e) (he : e ≤ 2 * n) (w : Cell) (hw : w.len n e = e)
+    (hnot : w ∉ loopCells) (hk : ∀ x ∈ loopCells, some x = some w ∨ (x ∈ loopCells ∧ some x ≠ some w)) :
+    RelCT isa (Both (Wa n e base sp (some j) loopCells)) (shiftOneE (w.off n))
       (Both (Wa n e base sp (some j) loopCells)) :=
   relCT_both wa_shift_trace fun u ⟨W, A⟩ => by
     obtain ⟨size, m, s₀, S, hsp, c, B⟩ := W
-    exact WP.mono (shiftEC_ok S (hsp ▸ A) he0 he) fun v ⟨Sv, iv, _, K⟩ =>
+    exact WP.mono (shiftEC_ok S (hsp ▸ A) he0 he w hw) fun v ⟨Sv, iv, _, K⟩ =>
       ⟨wc_set Sv hsp (fun c' h => by rw [iv]; exact c c' h) B loopCells_len K (fun x hm hx => by
-        obtain rfl := Option.some.inj hx; exact absurd hm (by decide)) (by decide), A.next S Sv⟩
+        obtain rfl := Option.some.inj hx; exact absurd hm hnot) hk, A.next S Sv⟩
 
 theorem wc_stepW {j : Nat} (hn : 6 ≤ n) (he0 : 0 < e) (he : e ≤ 2 * n) (hj : 0 < j) (hj32 : j < 2 ^ 32) :
     RelCT isa (Both (Wa n e base sp (some j) loopCells)) (stepW n)
@@ -1950,8 +1930,8 @@ theorem wc_stepW {j : Nat} (hn : 6 ≤ n) (he0 : 0 < e) (he : e ≤ 2 * n) (hj :
     exact WP.mono (selectC_ok (e := e) S he hw) fun v ⟨Sv, _⟩ => A.next S Sv
   refine VG.RelCT.seq (wa_mul (cs := .sel :: loopCells) (cs' := loopCells) hn he .acc .sel rfl rfl rfl (by decide)
     (by decide) (by decide) (by decide) (by decide) (by decide) (by decide) selCells_len (by decide)) ?_
-  refine VG.RelCT.seq (wa_shift he0 he) ?_
-  refine VG.RelCT.seq (wa_shift he0 he) ?_
+  refine VG.RelCT.seq (wa_shift he0 he .u rfl (by decide) (by decide)) ?_
+  refine VG.RelCT.seq (wa_shift he0 he .u rfl (by decide) (by decide)) ?_
   refine ((relCT_arg (P := Wc n base sp (some j) loopCells)
     (Q := fun u => Wc n base sp (some (j - 1)) loopCells u ∧ u.zf = some (decide (j = 1)))
     ((wc_taint (cnt := some j) (cs := loopCells) (X := fun _ => True) (hc := .block [])
@@ -2029,6 +2009,164 @@ theorem coreW_relCT {size m : Nat} (hn : 6 ≤ n) (hn48 : n ≤ 48) (he : 0 < e)
     exact ⟨⟨size, m, s₀, Sv, hsp, fun c' h => by cases h; exact I, fun b hb => by rw [M]; exact B b hb⟩,
       A.next S Sv⟩
   refine VG.RelCT.seq ((wc_loopW hn he hen (16 * e)).mono (fun _ _ h => ⟨by omega, by omega, h⟩) fun _ _ h => h) ?_
+  exact (wk_finish (base := base) (sp := sp) (cnt := some 0) (by omega)).mono
+    (fun _ _ h => ⟨toWk _ h.1, toWk _ h.2⟩) fun _ _ h => h
+
+/-! ### The product of two powers' trace -/
+
+/-- The window word's last instructions: from the exponents' top words. -/
+def digit2B (n : Nat) : List Instr :=
+  [.mov .ecx (.mem (at_ .eax (slot n 8 - 4))), .shift .shr .ecx 31,
+   .mov .eax (.mem (at_ .eax (exp2 n - 4))), .shift .shr .eax 31, .alu .add .eax (.reg .eax),
+   .alu .add .eax (.reg .ecx), .store (sc windowOffset) .eax]
+
+theorem digit2_eq (n : Nat) : digit2 n = digitA ++ digit2B n := rfl
+
+theorem digit2B_check (n : Nat) :
+    (VG.Taint.check taint (τr [.edi, .esp, .esi, .eax]) (.block (digit2B n)) (.block [])).isSome = true :=
+  (congrArg Option.isSome (check_of_erase_eq (.block (digit2B n)) (.block (digit2B 1)) (τr [.edi, .esp, .esi, .eax])
+    (.block []) rfl rfl rfl)).trans (by kernel_rfl)
+
+theorem start2_check :
+    (VG.Taint.check taint (τr [.edi, .esp]) (.block start2) (.block [])).isSome = true := by
+  kernel_rfl
+
+/-- The window word of the product of two powers: its trace. -/
+theorem wa_digit2_trace {j : Nat} {cs : List Cell} :
+    RelCT isa (Both (Wa n e base sp (some j) cs)) (.block (digit2 n)) fun _ _ => True := by
+  rw [digit2_eq]
+  refine RelCT.block_append (RelCT.seq (R := Both fun u => u.gpr .edi = BitVec.ofNat 32 base.toNat ∧
+    u.gpr .esp = sp ∧ u.gpr .esi = BitVec.ofNat 32 j ∧
+    u.gpr .eax = u.gpr .edi + BitVec.ofNat 32 (4 * e)) ?_ ?_)
+  · refine relCT_both (wa_trace digitA_check) fun u ⟨W, A⟩ => ?_
+    obtain ⟨_, _, _, S, _, c, _⟩ := W
+    unfold digitA
+    refine wp_movS A.read fun u₁ U₁ _ => wp_addS rfl fun v U₂ _ => WP.block_nil ⟨?_, ?_, ?_, ?_⟩
+    · rw [U₂.other _ (by decide), U₁.other _ (by decide)]; exact edi_of_scr S.ctx.scr
+    · rw [U₂.other _ (by decide), U₁.other _ (by decide)]; exact A.esp
+    · rw [U₂.other _ (by decide), U₁.other _ (by decide)]; exact c j rfl
+    · rw [U₂.gpr, U₁.gpr, U₂.other _ (by decide), U₁.other _ (by decide), BitVec.add_comm]
+  · exact RelCT.taint (A := taint) (τr [.edi, .esp, .esi, .eax]) (fun s t ⟨⟨d₁, p₁, i₁, a₁⟩, ⟨d₂, p₂, i₂, a₂⟩⟩ =>
+      agree_regs (rs := [.edi, .esp, .esi, .eax]) fun r hr => by
+        simp only [List.mem_cons, List.not_mem_nil, or_false] at hr
+        rcases hr with rfl | rfl | rfl | rfl
+        · rw [d₁, d₂]
+        · rw [p₁, p₂]
+        · rw [i₁, i₂]
+        · rw [a₁, a₂, d₁, d₂]) (digit2B_check n)
+
+theorem wc_step2 {j : Nat} (hn : 6 ≤ n) (he0 : 0 < e) (he : e ≤ 2 * n) (hj : 0 < j) (hj32 : j < 2 ^ 32) :
+    RelCT isa (Both (Wa n e base sp (some j) loopCells)) (step2 n)
+      (Both fun u => Wa n e base sp (some (j - 1)) loopCells u ∧ u.zf = some (decide (j = 1))) := by
+  have tr : ∀ s t : State, Both (Wc n base sp (some j) loopCells) s t →
+      Both (fun u => Wc n base sp (some j) loopCells u ∧ True) s t := fun _ _ h => ⟨⟨h.1, trivial⟩, ⟨h.2, trivial⟩⟩
+  have same : ∀ x ∈ loopCells, some x = some Cell.acc ∨ (x ∈ loopCells ∧ some x ≠ some Cell.acc) := by decide
+  unfold step2
+  refine VG.RelCT.seq (wa_mul (cs' := loopCells) hn he .acc .acc rfl rfl rfl (by decide) (by decide) (by decide)
+    (by decide) (by decide) (by decide) (by decide) loopCells_len same) ?_
+  refine VG.RelCT.seq (relCT_both wa_digit2_trace (F := fun u => Wa n e base sp (some j) loopCells u ∧
+    w32 u.mem base 4 < 4) fun u ⟨W, A⟩ => ?_) ?_
+  · obtain ⟨size, m, s₀, S, hsp, c, B⟩ := W
+    refine WP.mono (digitC_ok S (hsp ▸ A) he0 he) fun v ⟨Sv, iv, D, K⟩ =>
+      ⟨⟨wc_set Sv hsp (fun c' h => by rw [iv]; exact c c' h) B loopCells_len K (fun x _ hx => nomatch hx)
+        (by decide), A.next S Sv⟩, ?_⟩
+    have b₁ : val32 u.mem base (slot n 8) e * 2 / 2 ^ (32 * e) < 2 :=
+      (Nat.div_lt_iff_lt_mul (Nat.two_pow_pos _)).2 (by have := val32_lt u.mem base (slot n 8) e; omega)
+    have b₂ : val32 u.mem base (exp2 n) e * 2 / 2 ^ (32 * e) < 2 :=
+      (Nat.div_lt_iff_lt_mul (Nat.two_pow_pos _)).2 (by have := val32_lt u.mem base (exp2 n) e; omega)
+    rw [D]; omega
+  refine VG.RelCT.seq ((relCT_arg (P := fun u => Wc n base sp (some j) loopCells u ∧ w32 u.mem base 4 < 4)
+    (wc_taint (cnt := some j) (cs := loopCells) (F := Wc n base sp (some j) (.sel :: loopCells))
+    (hc := select2Hint) (select2_check n) fun u W hw => ?_) fun u ⟨W, hw⟩ A => ?_).mono
+    (fun _ _ h => ⟨⟨⟨h.1.1.1, h.1.2⟩, h.1.1.2⟩, ⟨⟨h.2.1.1, h.2.2⟩, h.2.1.2⟩⟩) fun _ _ h => h) ?_
+  · obtain ⟨size, m, s₀, S, hsp, c, B⟩ := W
+    exact WP.mono (selectC_ok (e := e) S he hw) fun v ⟨Sv, iv, V, K⟩ =>
+      wc_set Sv hsp (fun c' h => by rw [iv]; exact c c' h) B loopCells_len K
+        (fun x _ hx => by obtain rfl := Option.some.inj hx; rw [show Cell.off n .sel = slot n 7 from rfl, V]; exact entry_lt B _)
+        (by decide)
+  · obtain ⟨size, m, s₀, S, hsp, c, B⟩ := W
+    exact WP.mono (selectC_ok (e := e) S he hw) fun v ⟨Sv, _⟩ => A.next S Sv
+  refine VG.RelCT.seq (wa_mul (cs := .sel :: loopCells) (cs' := loopCells) hn he .acc .sel rfl rfl rfl (by decide)
+    (by decide) (by decide) (by decide) (by decide) (by decide) (by decide) selCells_len (by decide)) ?_
+  refine VG.RelCT.seq (wa_shift he0 he .u rfl (by decide) (by decide)) ?_
+  refine VG.RelCT.seq (wa_shift he0 he .v rfl (by decide) (by decide)) ?_
+  refine ((relCT_arg (P := Wc n base sp (some j) loopCells)
+    (Q := fun u => Wc n base sp (some (j - 1)) loopCells u ∧ u.zf = some (decide (j = 1)))
+    ((wc_taint (cnt := some j) (cs := loopCells) (X := fun _ => True) (hc := .block [])
+    (show (VG.Taint.check taint (workspaceTaint true) _ _).isSome = true from rfl) fun u W _ => ?_).mono tr
+    fun _ _ h => h) fun u _ A => ?_).mono (fun _ _ h => h)
+    fun _ _ h => ⟨⟨⟨h.1.1.1, h.1.2⟩, h.1.1.2⟩, ⟨⟨h.2.1.1, h.2.2⟩, h.2.1.2⟩⟩)
+  · obtain ⟨size, m, s₀, S, hsp, c, B⟩ := W
+    have hc := c j rfl
+    refine wp_subS rfl fun v uv _ => ?_
+    refine wp_cmpS rfl fun w fw zw => WP.block_nil ?_
+    have mw : w.mem = u.mem := fw.mem.trans uv.mem
+    have kw : Keeps powerClob u w := (uv.keeps.mono (by decide)).trans (fw.keeps _)
+    refine ⟨⟨size, m, s₀, ⟨⟨S.ctx.scr.of_keeps kw (by decide), S.ctx.size_le, mw ▸ S.ctx.modulus, S.ctx.gt_one,
+      mw ▸ S.ctx.inverse⟩, S.room, S.keeps.trans kw, mw ▸ S.mem⟩, hsp, fun c' h => ?_, fun b hb => ?_⟩, ?_⟩
+    · cases h; rw [fw.gpr, uv.gpr, hc, counter_sub hj32 hj]
+    · rw [mw]; exact B b hb
+    · rw [zw, uv.gpr, hc, counter_sub hj32 hj, counter_zero hj32 hj]
+  · refine wp_subS rfl fun v uv _ => wp_cmpS rfl fun w fw _ => WP.block_nil ?_
+    have kw : Keeps [.esi] u w := uv.keeps.trans (fw.keeps _)
+    exact A.transfer (kw.1 _ (by decide)) kw.2.1 kw.2.2 fun k _ _ => by rw [fw.mem, uv.mem]
+
+theorem wc_loop2 (hn : 6 ≤ n) (he0 : 0 < e) (he : e ≤ 2 * n) (j : Nat) :
+    RelCT isa (fun s t => 0 < j ∧ j < 2 ^ 32 ∧ Both (Wa n e base sp (some j) loopCells) s t)
+      (.loop (step2 n) .ne) (Both (Wa n e base sp (some 0) loopCells)) := by
+  refine VG.RelCT.loop (M := isa)
+    (I := fun j s t => 0 < j ∧ j < 2 ^ 32 ∧ Both (Wa n e base sp (some j) loopCells) s t) (fun j => ?_) j
+  by_cases hj : 0 < j ∧ j < 2 ^ 32
+  · refine (wc_step2 hn he0 he hj.1 hj.2).mono (fun _ _ h => h.2.2) ?_
+    rintro s t ⟨⟨W₁, z₁⟩, ⟨W₂, z₂⟩⟩
+    have e₁ : isa.eval .ne s = some (!decide (j = 1)) := by show s.zf.map (!·) = _; rw [z₁]; rfl
+    have e₂ : isa.eval .ne t = some (!decide (j = 1)) := by show t.zf.map (!·) = _; rw [z₂]; rfl
+    refine ⟨e₁.trans e₂.symm, fun h => ?_, fun h => ?_⟩
+    · rw [e₁] at h
+      have d : j = 1 := by simpa using h
+      rw [d] at W₁ W₂
+      exact ⟨W₁, W₂⟩
+    · rw [e₁] at h
+      have : j ≠ 1 := by simpa using h
+      exact ⟨j - 1, by omega, by omega, by omega, W₁, W₂⟩
+  · exact VG.RelCT.of_false fun _ _ h => hj ⟨h.1, h.2.1⟩
+
+theorem core2_relCT {size m : Nat} (hn : 6 ≤ n) (hn48 : n ≤ 48) (he : 0 < e) (hen : e ≤ 2 * n) :
+    RelCT isa (Both fun u => CoreIn2 n base sp size m u ∧ ArgE e base (contextBytes n) sp u) (core2 n)
+      (fun _ _ => True) := by
+  have toWc : ∀ u : State, Wk n base sp none [4] u → Wc n base sp none [.y] u := by
+    rintro u ⟨size, m, s₀, S, hsp, c, B⟩
+    exact ⟨size, m, s₀, S, hsp, c, fun x hx => by rw [List.mem_singleton.mp hx]; exact B 4 (by simp)⟩
+  have toWk : ∀ u : State, Wa n e base sp (some 0) loopCells u → Wk n base sp (some 0) [] u := by
+    rintro u ⟨⟨size, m, s₀, S, hsp, c, _⟩, _⟩
+    exact ⟨size, m, s₀, S, hsp, c, fun _ h => nomatch h⟩
+  have pre : RelCT isa (Both (CoreIn2 n base sp size m)) (.seq (setup2 n) (table2 n))
+      (Both (Wc n base sp none loopCells)) := by
+    unfold setup2
+    refine VG.RelCT.seq (VG.RelCT.seq (wk_seed2 (by omega) hn48) (wk_squarings (by omega) 6)) ?_
+    exact (wc_table hn hen).mono (fun _ _ h => ⟨toWc _ h.1, toWc _ h.2⟩) fun _ _ h => h
+  have go : ∀ u, CoreIn2 n base sp size m u → ArgE e base (contextBytes n) sp u →
+      WP isa (.seq (setup2 n) (table2 n)) u (ArgE e base (contextBytes n) sp) := by
+    intro u ⟨hs, R, esp, hz, hv, hm1, hodd⟩ A
+    rw [← esp] at R
+    exact WP.mono (setup2T_ok (e := e) hs R hz hn hn48 hen hv hm1 hodd) fun v ⟨Sv, _⟩ => A.of_st Sv
+  unfold core2
+  refine RelCT.assoc (VG.RelCT.seq (R := Both (Wa n e base sp none loopCells)) (relCT_arg pre go) ?_)
+  refine VG.RelCT.seq (R := Both (Wa n e base sp (some (32 * e)) loopCells)) ?_ ?_
+  · refine relCT_both (RelCT.taint (A := taint) (τr [.edi, .esp]) (fun s t ⟨⟨W₁, A₁⟩, ⟨W₂, A₂⟩⟩ =>
+      agree_regs (rs := [.edi, .esp]) fun r hr => by
+      simp only [List.mem_cons, List.not_mem_nil, or_false] at hr
+      rcases hr with rfl | rfl
+      · exact (wc_regs W₁ W₂).1
+      · exact A₁.esp.trans A₂.esp.symm) start2_check) fun u ⟨W, A⟩ => ?_
+    obtain ⟨size, m, s₀, S, hsp, c, B⟩ := W
+    refine WP.mono (start2_ok A.read (by omega)) fun v ⟨K, M, I⟩ => ?_
+    have kv : Keeps powerClob u v := K.mono (by decide)
+    have Sv : St n m size base s₀ v := ⟨⟨S.ctx.scr.of_keeps kv (by decide), S.ctx.size_le, M ▸ S.ctx.modulus,
+      S.ctx.gt_one, M ▸ S.ctx.inverse⟩, S.room, S.keeps.trans kv, M ▸ S.mem⟩
+    exact ⟨⟨size, m, s₀, Sv, hsp, fun c' h => by cases h; exact I, fun b hb => by rw [M]; exact B b hb⟩,
+      A.next S Sv⟩
+  refine VG.RelCT.seq ((wc_loop2 hn he hen (32 * e)).mono (fun _ _ h => ⟨by omega, by omega, h⟩) fun _ _ h => h) ?_
   exact (wk_finish (base := base) (sp := sp) (cnt := some 0) (by omega)).mono
     (fun _ _ h => ⟨toWk _ h.1, toWk _ h.2⟩) fun _ _ h => h
 
@@ -2117,6 +2255,67 @@ theorem body_relCT (n e size m : Nat) (hn : 2 ≤ n) (hn48 : n ≤ 48) (he : 1 <
     exact WP.mono (core_ok hs R hz hn hn48 he hen A hv hm1 hodd) fun w ⟨_, _, K⟩ => by
       rw [K.1 _ (by decide)]; exact edi_of_scr hs
   refine ((core_relCT (base := p.1) (sp := p.2) (size := size) (m := m) hn hn48 he hen).wp (F₁ := fun (w : State) => w.gpr .edi = BitVec.ofNat 32 p.1.toNat)
+    (F₂ := fun (w : State) => w.gpr .edi = BitVec.ofNat 32 p.1.toNat) fun u v h => ⟨go u h.1, go v h.2⟩).mono
+    (fun _ _ h => h) fun w₁ w₂ ⟨_, e₁, e₂⟩ => agree_regs (rs := [.edi]) fun r hr => by
+      obtain rfl := List.mem_singleton.mp hr
+      rw [e₁, e₂]
+
+
+/-- `body_relCT`, for the product of two powers. -/
+theorem body2_relCT (n e size m : Nat) (hn : 6 ≤ n) (hn48 : n ≤ 48) (he : 0 < e) (hen : e ≤ 2 * n) :
+    RelCT isa (fun s t => s.gpr .esp = t.gpr .esp ∧ arg s 0 = arg t 0 ∧
+      readSrc s (.mem (VG.Impl.Mont.X86.at_ .esp 4)) = some (arg s 0) ∧
+      readSrc t (.mem (VG.Impl.Mont.X86.at_ .esp 4)) = some (arg t 0) ∧ BodyIn n size m s ∧ BodyIn n size m t ∧
+      ArgIn n e size s ∧ ArgIn n e size t)
+      (body2 n) (fun _ _ => True) := by
+  unfold body2
+  have saveCT : RelCT isa (fun s t => s.gpr .esp = t.gpr .esp ∧ arg s 0 = arg t 0 ∧
+      readSrc s (.mem (VG.Impl.Mont.X86.at_ .esp 4)) = some (arg s 0) ∧
+      readSrc t (.mem (VG.Impl.Mont.X86.at_ .esp 4)) = some (arg t 0))
+      (.block save) (VG.X86.Taint.Agree (workspaceTaint false)) := by
+    unfold save
+    rw [List.append_assoc]
+    exact RelCT.block_append (RelCT.seq (scratchArgument_relCT 0)
+      (checkedProgramChange (σ := workspaceTaint false) (hint := .block []) rfl rfl))
+  have saved := (saveCT.mono (P' := fun (s t : State) => s.gpr .esp = t.gpr .esp ∧ arg s 0 = arg t 0 ∧
+      readSrc s (.mem (VG.Impl.Mont.X86.at_ .esp 4)) = some (arg s 0) ∧
+      readSrc t (.mem (VG.Impl.Mont.X86.at_ .esp 4)) = some (arg t 0) ∧ BodyIn n size m s ∧ BodyIn n size m t ∧
+      ArgIn n e size s ∧ ArgIn n e size t)
+      (fun _ _ h => ⟨h.1, h.2.1, h.2.2.1, h.2.2.2.1⟩) fun _ _ h => h).wpDep
+    (F := fun (σ u : State) => (CoreIn2 n ((arg σ 0).setWidth 64) (σ.gpr .esp) size m u ∧
+      ArgE e ((arg σ 0).setWidth 64) (contextBytes n) (σ.gpr .esp) u) ∧
+      (∀ r ∈ calleeSaved, r ≠ .edi → u.gpr r = σ.gpr r))
+    fun s t ⟨_, _, _, _, B₁, B₂, I₁, I₂⟩ => by
+      have go : ∀ σ, BodyIn n size m σ → ArgIn n e size σ → WP isa (.block save) σ fun u =>
+          (CoreIn2 n ((arg σ 0).setWidth 64) (σ.gpr .esp) size m u ∧
+            ArgE e ((arg σ 0).setWidth 64) (contextBytes n) (σ.gpr .esp) u) ∧
+          (∀ r ∈ calleeSaved, r ≠ .edi → u.gpr r = σ.gpr r) := by
+        intro σ ⟨E, R, hz, hm, hm1, hodd⟩ ⟨a1, rd, fit, apart⟩
+        have hz24 : 24 ≤ size := by simp only [contextBytes, slot, stride] at hz; omega_using [hz]
+        refine WP.mono (save_ok E hz24) fun u ⟨Su, _, Ou, Ku⟩ => ?_
+        have hv : wordsVal u.mem ((arg σ 0).setWidth 64) (slot n 0) n =
+            wordsVal σ.mem ((arg σ 0).setWidth 64) (slot n 0) n := by
+          rw [wordsVal_eq_val32, wordsVal_eq_val32]
+          exact Ou.val32 (by simp only [slot]; omega_using []) (by have := E.nowrap; simp only [slot, stride] at hz ⊢; omega_using [hn48])
+        exact ⟨⟨⟨Su, R, Ku.1 _ (by decide), hz, hv.trans hm, hm1, hodd⟩,
+          ArgE.saved E hz a1 rd fit apart Ou Ku hn⟩,
+          fun r hr hne => Ku.1 r (by revert hr hne; cases r <;> simp [calleeSaved])⟩
+      exact ⟨go s B₁ I₁, go t B₂ I₂⟩
+  refine VG.RelCT.seq (R := fun u v => ∃ p : Addr × BitVec 32, Both (fun w => CoreIn2 n p.1 p.2 size m w ∧
+      ArgE e p.1 (contextBytes n) p.2 w) u v)
+    (saved.mono (fun _ _ h => h) fun u v ⟨_, σ₁, σ₂, ⟨SP, A0, _⟩, ⟨C₁, _⟩, ⟨C₂, _⟩⟩ =>
+      ⟨((arg σ₁ 0).setWidth 64, σ₁.gpr .esp), C₁, by rw [A0, SP]; exact C₂⟩) ?_
+  refine VG.RelCT.seq (R := VG.X86.Taint.Agree (workspaceTaint false)) ?_
+    ((checkedProgramChange (σ := { regs := .ofList [], flags := false }) (hint := .block []) (by rfl) rfl).mono
+      (fun _ _ h => h) (fun _ _ _ => trivial))
+  refine VG.RelCT.exists_ fun p => ?_
+  have go : ∀ u, CoreIn2 n p.1 p.2 size m u ∧ ArgE e p.1 (contextBytes n) p.2 u →
+      WP isa (core2 n) u fun w => w.gpr .edi = BitVec.ofNat 32 p.1.toNat := by
+    intro u ⟨⟨hs, R, esp, hz, hv, hm1, hodd⟩, A⟩
+    rw [← esp] at R A
+    exact WP.mono (core2_ok hs R hz hn hn48 he hen A hv hm1 hodd) fun w ⟨_, _, K⟩ => by
+      rw [K.1 _ (by decide)]; exact edi_of_scr hs
+  refine ((core2_relCT (base := p.1) (sp := p.2) (size := size) (m := m) hn hn48 he hen).wp (F₁ := fun (w : State) => w.gpr .edi = BitVec.ofNat 32 p.1.toNat)
     (F₂ := fun (w : State) => w.gpr .edi = BitVec.ofNat 32 p.1.toNat) fun u v h => ⟨go u h.1, go v h.2⟩).mono
     (fun _ _ h => h) fun w₁ w₂ ⟨_, e₁, e₂⟩ => agree_regs (rs := [.edi]) fun r hr => by
       obtain rfl := List.mem_singleton.mp hr

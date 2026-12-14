@@ -1170,23 +1170,23 @@ vg_rsa_private_crt_precomputed_adx:
 	mov edx, 6
 	mov ecx, 6
 	mov r8d, 6
-	call {vg_rsa_lazy_mont_mul_adx}
+	call {vg_rsa_mont_mul_adx}
 	mov edx, 6
 	mov ecx, 6
 	mov r8d, 6
-	call {vg_rsa_lazy_mont_mul_adx}
+	call {vg_rsa_mont_mul_adx}
 	mov edx, 6
 	mov ecx, 6
 	mov r8d, 6
-	call {vg_rsa_lazy_mont_mul_adx}
+	call {vg_rsa_mont_mul_adx}
 	mov edx, 6
 	mov ecx, 6
 	mov r8d, 6
-	call {vg_rsa_lazy_mont_mul_adx}
+	call {vg_rsa_mont_mul_adx}
 	mov edx, 6
 	mov ecx, 6
 	mov r8d, 6
-	call {vg_rsa_lazy_mont_mul_adx}
+	call {vg_rsa_mont_mul_adx}
 	mov rax, QWORD PTR [rdi+168]
 	mov rdx, QWORD PTR [rdi+232]
 	mov rcx, QWORD PTR [rdi+160]
@@ -1984,23 +1984,23 @@ vg_rsa_private_crt_precomputed_adx:
 	mov edx, 6
 	mov ecx, 6
 	mov r8d, 6
-	call {vg_rsa_lazy_mont_mul_adx}
+	call {vg_rsa_mont_mul_adx}
 	mov edx, 6
 	mov ecx, 6
 	mov r8d, 6
-	call {vg_rsa_lazy_mont_mul_adx}
+	call {vg_rsa_mont_mul_adx}
 	mov edx, 6
 	mov ecx, 6
 	mov r8d, 6
-	call {vg_rsa_lazy_mont_mul_adx}
+	call {vg_rsa_mont_mul_adx}
 	mov edx, 6
 	mov ecx, 6
 	mov r8d, 6
-	call {vg_rsa_lazy_mont_mul_adx}
+	call {vg_rsa_mont_mul_adx}
 	mov edx, 6
 	mov ecx, 6
 	mov r8d, 6
-	call {vg_rsa_lazy_mont_mul_adx}
+	call {vg_rsa_mont_mul_adx}
 	mov rax, QWORD PTR [rdi+168]
 	mov rdx, QWORD PTR [rdi+232]
 	mov rcx, QWORD PTR [rdi+160]

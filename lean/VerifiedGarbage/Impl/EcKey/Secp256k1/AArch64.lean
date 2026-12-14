@@ -24,12 +24,12 @@ that it returns without secret residue. -/
 
 namespace Fn
 
-open VG.Impl.Scrub.AArch64 (scrubAll withClears)
+open VG.Impl.Scrub.AArch64 (scrubAllC withClears)
 
 /-- `vg_ec_secp256k1_public_key`: its code, then the registers it writes cleared, but its
 result. -/
 def publicKeySecp256k1 : Prog VG.AArch64.isa :=
-  scrubAll 0 32
+  scrubAllC 0 32
     ⟨[.x1, .x2, .x3, .x4, .x5, .x6, .x7, .x8, .x9, .x10, .x11, .x12, .x13, .x14, .x15,
       .x16, .x17],
      [.v0, .v1, .v2, .v3, .v4, .v5, .v16, .v17, .v18, .v19, .v20, .v21, .v22, .v23, .v24, .v25, .v28,
@@ -40,7 +40,7 @@ def publicKeySecp256k1 : Prog VG.AArch64.isa :=
 /-- `vg_ec_secp256k1_compress_public_key`: its code, then the registers it writes cleared, but its
 result. -/
 def compressSecp256k1 : Prog VG.AArch64.isa :=
-  scrubAll 0 32
+  scrubAllC 0 32
     ⟨[.x1, .x2, .x3, .x4, .x5, .x6, .x7, .x8, .x9, .x10, .x11, .x12, .x13, .x16, .x17],
      [.v28],
      []⟩
@@ -49,7 +49,7 @@ def compressSecp256k1 : Prog VG.AArch64.isa :=
 /-- `vg_ec_secp256k1_decompress_public_key`: its code, then the registers that held the
 field elements, and the flags, cleared. -/
 def decompressSecp256k1 : Prog VG.AArch64.isa :=
-  scrubAll 0 32
+  scrubAllC 0 32
     ⟨[.x1, .x2, .x3, .x4, .x5, .x6, .x7, .x8, .x9, .x10, .x11, .x12, .x13, .x14, .x15, .x16,
       .x17],
      [.v16, .v17, .v29],

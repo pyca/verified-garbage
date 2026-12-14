@@ -9,7 +9,7 @@ import VerifiedGarbage.Proof.Framework.PowLit
 Not trusted: the contracts of internal functions (`Rust.Internal`), which only
 verified code calls, that their proofs and their callers' compose.
 
-The contracts of `vg_rsa_mont_mul` and `vg_rsa_lazy_mont_mul`, so that the code
+The contract of `vg_rsa_mont_mul`, so that the code
 of the RSA functions can call one copy of its Montgomery multiplication instead of
 repeating it at every use. It is not an algorithm of a standard but the
 arithmetic the RSA functions are built from: what it computes is stated on
@@ -33,11 +33,7 @@ the indices and `w`, which are public: `w` is the length of the numbers,
 and timing may depend on it (`leak`). The function is otherwise constant
 time.
 
-`vg_rsa_mont_mul` reduces its result below `m` and takes `b` below `m`;
-`vg_rsa_lazy_mont_mul` takes and returns any numbers of
-`w` words, congruent to the same value, which saves a pass over the result in
-every multiplication of an exponentiation. Its callers reduce once, where they
-need a value below `m`.
+`vg_rsa_mont_mul` reduces its result below `m` and takes `b` below `m`.
 -/
 
 @[expose] public section

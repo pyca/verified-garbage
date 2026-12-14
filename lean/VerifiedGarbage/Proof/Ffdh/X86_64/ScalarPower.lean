@@ -16,6 +16,8 @@ import VerifiedGarbage.Proof.Bignum.X86_64.CallPost
 import VerifiedGarbage.Proof.Weierstrass.X86_64.CallVerified
 import VerifiedGarbage.Proof.Framework.KernelRfl
 import VerifiedGarbage.Proof.Framework.X86_64.CallInlineSig
+public import VerifiedGarbage.Proof.Framework.X86_64.CallInlineN
+import VerifiedGarbage.Proof.Framework.X86_64.CallRecut
 import VerifiedGarbage.Proof.Framework.X86_64.ScrubProved
 meta import VerifiedGarbage.Impl.Ffdh.X86_64.ScalarPower
 meta import VerifiedGarbage.Proof.Framework.X86_64.CallInlineSig
@@ -25,9 +27,9 @@ meta import VerifiedGarbage.Proof.Variants.FfdhExp.X86_64.Base
 
 /-! # The shared scalar FFDH power
 
-Inlining the single shared leaf changes only sequence association. The
-existing scalar proofs supply correctness and constant time; the call fits
-in the public functions' existing eight bytes of stack.
+Inlining the shared power, and the calls of `vg_rsa_mont_mul` it makes,
+changes only sequence association. The existing scalar proofs supply
+correctness and constant time; the calls, two deep, take 16 bytes of stack.
 -/
 
 -- separate module: the three closed cleanup checks cost more than their imports
@@ -109,6 +111,59 @@ theorem verified_reassoc {a b : Prog isa} {k : Contract isa}
   · intro s t ts tt us ut ps pt hp es et
     exact hv.2.1 _ _ _ _ _ _ ps pt hp ((ex _ _ _).mp es) ((ex _ _ _).mp et)
 
+/-- The inlined form of code whose calls can be inlined can be too. -/
+public theorem okN_inlineAll {c : Prog isa} {d n : Nat} {inner : Bool} (h : c.OkN [] d inner = true) :
+    c.inlineAll.InlineOkN n = true := by
+  induction c generalizing d inner with
+  | block l =>
+    simp only [Code.inlineAll, Code.InlineOkN, Code.OkN, KList.all_eq, List.all_eq_true]
+    intro i hi
+    have := (Code.rsp_inlineAll h i (by simpa only [Code.inlineAll, instrs] using hi)).2
+    simp only [Bool.false_eq_true, ite_false, this, Bool.not_false]
+  | seq a b iha ihb =>
+    simp only [Code.OkN, Bool.and_eq_true] at h
+    simp only [Code.inlineAll, Code.InlineOkN, Code.OkN, Bool.and_eq_true]
+    exact ⟨iha h.1, ihb h.2⟩
+  | ite _ t e iht ihe =>
+    simp only [Code.OkN, Bool.and_eq_true] at h
+    simp only [Code.inlineAll, Code.InlineOkN, Code.OkN, Bool.and_eq_true]
+    exact ⟨iht h.1, ihe h.2⟩
+  | loop b _ ih =>
+    simp only [Code.OkN] at h
+    simp only [Code.inlineAll, Code.InlineOkN, Code.OkN]
+    exact ih h
+  | call _ b ih =>
+    cases d with
+    | zero => simp only [Code.OkN, Bool.false_eq_true] at h
+    | succ d => exact ih h
+  | frame => cases d <;> simp only [Code.OkN, Bool.false_eq_true] at h
+  | icall _ _ _ _ _ =>
+    obtain ⟨_, _, _, _, _, _, _, _, hm, _⟩ := Code.OkN_icall h
+    exact absurd hm List.not_mem_nil
+
+/-- Inlining twice is inlining once. -/
+public theorem inlineAll_inlineAll {c : Prog isa} {d : Nat} {inner : Bool} (h : c.OkN [] d inner = true) :
+    c.inlineAll.inlineAll = c.inlineAll := by
+  induction c generalizing d inner with
+  | block => rfl
+  | seq a b iha ihb =>
+    simp only [Code.OkN, Bool.and_eq_true] at h
+    simp only [Code.inlineAll, iha h.1, ihb h.2]
+  | ite _ t e iht ihe =>
+    simp only [Code.OkN, Bool.and_eq_true] at h
+    simp only [Code.inlineAll, iht h.1, ihe h.2]
+  | loop b _ ih =>
+    simp only [Code.OkN] at h
+    simp only [Code.inlineAll, ih h]
+  | call _ b ih =>
+    cases d with
+    | zero => simp only [Code.OkN, Bool.false_eq_true] at h
+    | succ d => exact ih h
+  | frame => cases d <;> simp only [Code.OkN, Bool.false_eq_true] at h
+  | icall _ _ _ _ _ =>
+    obtain ⟨_, _, _, _, _, _, _, _, hm, _⟩ := Code.OkN_icall h
+    exact absurd hm List.not_mem_nil
+
 abbrev arith := Variants.MillerRabin.X86_64.Base.variant
 abbrev exponent := Variants.FfdhExp.X86_64.Base.variant
 
@@ -116,42 +171,55 @@ abbrev exponent := Variants.FfdhExp.X86_64.Base.variant
 
 open CheckPrivate in
 theorem private_verified : Verified target Impl.Ffdh.X86_64.ScalarPower.privateCode
-    (Spec.Ffdh.checkPrivateContract abi 8) := by
-  have hv := verified_reassoc (a := (Impl.Ffdh.X86_64.ScalarPower.privateCode).inline)
+    (Spec.Ffdh.checkPrivateContract abi 16) := by
+  have hv := verified_reassoc (a := (Impl.Ffdh.X86_64.ScalarPower.privateCode).inlineAll)
     (by kernel_rfl) (privateInline_verified arith exponent)
-  refine Verified.of_inline_verified (by lit_decide) hv
-    ((Contract.Implies.refl hv.2.2).stack8_abi kpSatisfiable8) (fun _ h => Sig.clear_of_pre h)
-    (fun s b hv u hs hp => ?_) (fun _ _ _ _ h => Sig.rsp_of_pub h)
+  have hc : (Impl.Ffdh.X86_64.ScalarPower.privateCode).InlineOkN 2 = true := by lit_decide
+  refine Verified.recutContract (d := 2) (okN_inlineAll hc) hc (inlineAll_inlineAll hc).symm (by decide) hv
+    ((Contract.Implies.refl hv.2.2).stack16_abi (by
+      sig_implies_sat [Spec.Ffdh.checkPrivateContract, Spec.Ffdh.checkPrivateSig, abi, argRegs, stackArgs_three,
+        List.append_eq, Spec.Ffdh.pLenValid, Spec.Ffdh.domainLenValid]
+        [kpSat, stackArg, stackArgAddr, Mem.readW, Mem.read] using kpSat))
+    (fun _ h => Sig.clearN_of_pre h) (fun s b hv u hs hp => ?_) (fun _ _ _ _ h => Sig.rsp_of_pub h)
   sig_post [Spec.Ffdh.checkPrivateContract,Spec.Ffdh.checkPrivateSig,abi,argRegs,stackArgs_three,List.append_eq] at hp ⊢
   exact hp
 
 open DerivePublic in
 theorem derive_verified : Verified target Impl.Ffdh.X86_64.ScalarPower.deriveCode
-    (Spec.Ffdh.derivePublicContract abi 8) := by
-  have hv := verified_reassoc (a := (Impl.Ffdh.X86_64.ScalarPower.deriveCode).inline)
+    (Spec.Ffdh.derivePublicContract abi 16) := by
+  have hv := verified_reassoc (a := (Impl.Ffdh.X86_64.ScalarPower.deriveCode).inlineAll)
     (by kernel_rfl) (deriveInline_verified arith exponent)
-  refine Verified.of_inline_verified (by lit_decide) hv
-    ((Contract.Implies.refl hv.2.2).stack8_abi dvSatisfiable8) (fun _ h => Sig.clear_of_pre h)
-    (fun s b hv u hs hp => ?_) (fun _ _ _ _ h => Sig.rsp_of_pub h)
+  have hc : (Impl.Ffdh.X86_64.ScalarPower.deriveCode).InlineOkN 2 = true := by lit_decide
+  refine Verified.recutContract (d := 2) (okN_inlineAll hc) hc (inlineAll_inlineAll hc).symm (by decide) hv
+    ((Contract.Implies.refl hv.2.2).stack16_abi (by
+      sig_implies_sat [Spec.Ffdh.derivePublicContract, Spec.Ffdh.derivePublicSig, abi, argRegs, stackArgs_three,
+        List.append_eq, Spec.Ffdh.pLenValid, Spec.Ffdh.domainLenValid]
+        [dvSat, stackArg, stackArgAddr, Mem.readW, Mem.read] using dvSat))
+    (fun _ h => Sig.clearN_of_pre h) (fun s b hv u hs hp => ?_) (fun _ _ _ _ h => Sig.rsp_of_pub h)
   obtain ⟨-, -, hw, -, -, -, -, -, -, -, -, -, -, -, -, -, -, -, -, -, -, hyl, -, -, -⟩ :=
-    dv_implies.pre s (Sig.pre_stack0_abi hs)
-  have hy := Clear.wr_bytes (Sig.clear_of_pre hs) (p := s.gpr .rdi) (n := (s.gpr .rsi).toNat)
+    dv_implies.pre s (Sig.pre_stack0_16_abi hs)
+  have hy := Clear.wr_bytes (Sig.clearN_of_pre (d := 1) hs) (p := s.gpr .rdi) (n := (s.gpr .rsi).toNat)
     (by rw [hw]; simp) (Nat.le_of_lt (s.gpr .rsi).isLt)
   rw [hyl] at hy
-  sig_post [Spec.Ffdh.derivePublicContract,Spec.Ffdh.derivePublicSig,abi,argRegs,stackArgs_three,List.append_eq] at hp ⊢
+  sig_post [Spec.Ffdh.derivePublicContract,Spec.Ffdh.derivePublicSig,abi,argRegs,stackArgs_three,List.append_eq,
+    List.range, List.range.loop] at hp ⊢
   rw [bytesAt_overlay hy]
   exact hp
 
 open Exchange in
 theorem exchange_verified : Verified target Impl.Ffdh.X86_64.ScalarPower.exchangeCode
-    (Spec.Ffdh.exchangeContract abi 8) := by
-  have hv := verified_reassoc (a := (Impl.Ffdh.X86_64.ScalarPower.exchangeCode).inline)
+    (Spec.Ffdh.exchangeContract abi 16) := by
+  have hv := verified_reassoc (a := (Impl.Ffdh.X86_64.ScalarPower.exchangeCode).inlineAll)
     (by kernel_rfl) (exchangeInline_verified arith exponent)
-  refine Verified.of_inline_verified (by lit_decide) hv
-    ((Contract.Implies.refl hv.2.2).stack8_abi exSatisfiable8) (fun _ h => Sig.clear_of_pre h)
-    (fun s b hv u hs hp => ?_) (fun _ _ _ _ h => Sig.rsp_of_pub h)
-  have hw : s.wr = _ := (ex_implies.pre s (Sig.pre_stack0_abi hs)).2.2.1
-  have hb := Clear.wr_bytes (Sig.clear_of_pre hs) (p := s.gpr .rdi) (n := (s.gpr .rsi).toNat)
+  have hc : (Impl.Ffdh.X86_64.ScalarPower.exchangeCode).InlineOkN 2 = true := by lit_decide
+  refine Verified.recutContract (d := 2) (okN_inlineAll hc) hc (inlineAll_inlineAll hc).symm (by decide) hv
+    ((Contract.Implies.refl hv.2.2).stack16_abi (by
+      sig_implies_sat [Spec.Ffdh.exchangeContract, Spec.Ffdh.exchangeSig, abi, argRegs, stackArgs_five, List.append_eq,
+        Spec.Ffdh.pLenValid, Spec.Ffdh.domainLenValid]
+        [exSat, stackArg, stackArgAddr, Mem.readW, Mem.read] using exSat))
+    (fun _ h => Sig.clearN_of_pre h) (fun s b hv u hs hp => ?_) (fun _ _ _ _ h => Sig.rsp_of_pub h)
+  have hw : s.wr = _ := (ex_implies.pre s (Sig.pre_stack0_16_abi hs)).2.2.1
+  have hb := Clear.wr_bytes (Sig.clearN_of_pre (d := 1) hs) (p := s.gpr .rdi) (n := (s.gpr .rsi).toNat)
     (by rw [hw]; simp) (Nat.le_of_lt (s.gpr .rsi).isLt)
   sig_post [Spec.Ffdh.exchangeContract,Spec.Ffdh.exchangeSig,abi,argRegs,stackArgs_five,List.append_eq] at hp ⊢
   intro h₁ h₂
@@ -159,21 +227,21 @@ theorem exchange_verified : Verified target Impl.Ffdh.X86_64.ScalarPower.exchang
   exact hp h₁ h₂
 
 public theorem private_scrubbed : VerifiedScrubbed target Impl.Ffdh.X86_64.Fn.checkPrivateScalar
-    (Spec.Ffdh.checkPrivateContract abi 8) 32 :=
+    (Spec.Ffdh.checkPrivateContract abi 16) 32 :=
   Scrub.verifiedScrubbedAll (api := Spec.Ffdh.checkPrivateApi)
     { code := Impl.Ffdh.X86_64.ScalarPower.privateCode
-      verified := private_verified } .sse (Proof.Ffdh.X86_64.Scrub.checkPrivateOut 8)
+      verified := private_verified } .sse (Proof.Ffdh.X86_64.Scrub.checkPrivateOut 16)
 
 public theorem derive_scrubbed : VerifiedScrubbed target Impl.Ffdh.X86_64.Fn.derivePublicScalar
-    (Spec.Ffdh.derivePublicContract abi 8) 32 :=
+    (Spec.Ffdh.derivePublicContract abi 16) 32 :=
   Scrub.verifiedScrubbedAll (api := Spec.Ffdh.derivePublicApi)
     { code := Impl.Ffdh.X86_64.ScalarPower.deriveCode
-      verified := derive_verified } .sse (Proof.Ffdh.X86_64.Scrub.derivePublicOut 8)
+      verified := derive_verified } .sse (Proof.Ffdh.X86_64.Scrub.derivePublicOut 16)
 
 public theorem exchange_scrubbed : VerifiedScrubbed target Impl.Ffdh.X86_64.Fn.exchangeScalar
-    (Spec.Ffdh.exchangeContract abi 8) 32 :=
+    (Spec.Ffdh.exchangeContract abi 16) 32 :=
   Scrub.verifiedScrubbedAll (api := Spec.Ffdh.exchangeApi)
     { code := Impl.Ffdh.X86_64.ScalarPower.exchangeCode
-      verified := exchange_verified } .sse (Proof.Ffdh.X86_64.Scrub.exchangeOut 8)
+      verified := exchange_verified } .sse (Proof.Ffdh.X86_64.Scrub.exchangeOut 16)
 
 end VG.Proof.Ffdh.X86_64.ScalarPower

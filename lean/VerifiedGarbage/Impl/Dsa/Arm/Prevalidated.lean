@@ -27,10 +27,40 @@ scratch_len)`. -/
 def validate : Prog isa := Core.sequence [
   .block Generate.checkEntry, Generate.dispatch (validateSized umaal) Generate.widths, .block Entry.restore]
 
-def compute (pLen qLen : Nat) : Prog isa := Core.sequence [
+/-! ### The scalars, which depend on q's width alone
+
+q − 2, the signature's ranges and the scalars u₁ and u₂ (`Core.verifyScalars`) are the same code
+for every width with the same `q_len`: where more than one generated width has it
+(`sharesScalars`), they are the function `vg_dsa_verify_scalars_{q_len}`, which saves its
+registers where the public-key validator does (`PublicValidation.save`, bytes 168–203, which
+neither touches otherwise); a single width keeps them inline, which a call would only make
+larger. -/
+
+def scalarsInline (qLen : Nat) : Prog isa := Core.sequence [
   Validate.minus qLen .q 2 qMinusTwo,
   .seq (Validate.range qLen .q (.input .signature)) (Validate.range qLen .q .signatureS),
-  Core.verify umaal pLen qLen,
+  Core.verifyScalars umaal qLen]
+
+def scalarsBody (qLen : Nat) : Prog isa :=
+  .seq (.block PublicValidation.save) (.seq (scalarsInline umaal qLen) (.block PublicValidation.restore))
+
+def scalarsName (qLen : Nat) : String := s!"vg_dsa_verify_scalars_{qLen}" ++ Impl.Mont.Arm.Dynamic.suffix umaal
+
+/-- A call: the working space `r12`, then `r12` back from `r11`, which the function keeps. -/
+def scalarsCall (qLen : Nat) : Prog isa :=
+  .seq (.block [.mov .r11 (.reg .r12), .mov .r0 (.reg .r12)])
+    (.seq (.call (scalarsName umaal qLen) (scalarsBody umaal qLen)) (.block [.mov .r12 (.reg .r11)]))
+
+/-- Whether more than one generated width has this `q_len`. Chosen when the code is generated. -/
+def sharesScalars (qLen : Nat) : Bool :=
+  decide (1 < (Core.widths.filter fun w => w.2 = qLen).length)
+
+def scalars (qLen : Nat) : Prog isa :=
+  if sharesScalars qLen then scalarsCall umaal qLen else scalarsInline umaal qLen
+
+def compute (pLen qLen : Nat) : Prog isa := Core.sequence [
+  scalars umaal qLen,
+  Core.verifyPowers umaal pLen qLen,
   Validate.equalValues qLen (.local u) (.input .signature)]
 
 def body (pLen qLen : Nat) : Prog isa := .seq (compute umaal pLen qLen) (.block SignVerify.result)

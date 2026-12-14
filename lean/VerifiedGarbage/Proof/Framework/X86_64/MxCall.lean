@@ -361,14 +361,14 @@ noncomputable def stubSideM (a : Prog isa) (k : Nat) (n : String → Nat) (stack
 
 /-- `verifiedScrubbedAllFill`, for code whose functions load MXCSR
 (`vg_mcdt_enter`): from `stubSideM` of its code with a stub. -/
-theorem verifiedScrubbedAllFillM {api : Api} (r : Unscrubbed api target) (v : VecLevel) {a : Prog isa}
+theorem verifiedScrubbedAllFillM {lm : Nat} {api : Api} (r : Unscrubbed api target) (v : VecLevel) {a : Prog isa}
     {ks k : Nat} {n : String → Nat} {stack rb : Nat}
     (hpost : PostOut r.contract (retBitsOf r)) (hf : Fill k n a r.code)
     (hks : ks ≤ k) (hk : k ≤ v.level) (ts : List (String × List FnTable) := [])
     (hn : r.stack = stack := by rfl) (hb : retBitsOf r = rb := by rfl) (htb : r.tables = ts := by rfl)
     (ha : stubSideM a ks n stack ts = true := by lit_decide)
     (hl : litSide stack rb = true := by decide) :
-    VerifiedScrubbed target (scrubAll v rb stack r.code) r.contract rb := by
+    VerifiedScrubbed target (scrubAll v rb stack r.code (lm := lm)) r.contract rb := by
   subst hn hb htb
   simp only [stubSideM, lvRAll_eq, Bool.and_eq_true, decide_eq_true_eq] at ha
   obtain ⟨⟨⟨hd, hs⟩, hm⟩, ht⟩ := ha

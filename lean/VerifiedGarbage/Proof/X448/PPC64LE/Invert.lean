@@ -500,14 +500,14 @@ theorem head_ok {b : Addr} {k : Nat} {x1 : Fe} {sL : State} (hbits : Bits b k sL
       u5.other _ (by decide), u4.other _ (by decide), u3.other _ (by decide), u2.other _ (by decide), e12],
     by rw [u9.mem]; exact hS8⟩
 
-theorem step_eq : step = .seq (.block stepHead) (opsCode ladOps (.block [])) := rfl
+theorem step_eq : step = .seq (.block stepHead) (opsCodeW mulC ladOps (.block [])) := rfl
 
 theorem step_ok {b : Addr} {k : Nat} {x1 : Fe} {sL : State} (hbits : Bits b k sL.mem)
     {n : Nat} (hn : 1 ≤ n) (hn' : n ≤ 448) {s : State} (h : LadInv b k x1 sL n s) :
     WP isa step s fun s' => LadInv b k x1 sL (n - 1) s' ∧ (s'.gpr .r12 != 0) = decide (n - 1 ≠ 0) := by
   rw [step_eq]
   refine WP.seq (WP.mono (head_ok hbits hn hn' h) fun s1 h1 =>
-    ops_okW (by decide) mulCur_mul ladOps LQ _ s1 ladOps_ok h1 fun s2 h2 => ?_)
+    ops_okW (by decide) mulCur_mulC ladOps LQ _ s1 ladOps_ok h1 fun s2 h2 => ?_)
   refine WP.block_nil ⟨⟨h2.ctx, h2.stp, ?_, h2.r12, ?_⟩, ?_⟩
   · rw [h2.r0, ladderAfter_step k x1 (show n - 1 < 448 by omega_arith), Nat.sub_add_cancel hn,
       ladderStep_eq]

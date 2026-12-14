@@ -34,8 +34,7 @@ public import VerifiedGarbage.Impl.Words.RISCV64
 Untrusted: everything here is checked by Lean. The structure of SHA-256's
 proof (`Proof/Sha256/RISCV64/Stream/Finalize.lean`), in a frame on the stack
 (`WP.alloc`), with the message length and the digest stored a byte at a
-time (`storeBE_ok`), and the output of the PPC64LE proof of SHA-512's
-(`Proof/Sha512/PPC64LE/Stream/Finalize.lean`): `finalize` is proven for any
+time (`storeBE_ok`): `finalize` is proven for any
 output `o` writing the first `D` bytes of the final hash value
 (`correct`): all 64 for SHA-512's `finalize`, and the digests of SHA-384,
 SHA-512/256 and SHA-512/224 (`finalize384`, `finalize512_256`,

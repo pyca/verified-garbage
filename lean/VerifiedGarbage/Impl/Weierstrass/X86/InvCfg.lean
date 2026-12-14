@@ -9,11 +9,14 @@ Twenty batches of thirty divsteps update nine-word signed `f,g` and
 eight-word reduced coefficients `a,b`. Each coefficient reduction divides
 by `2^32`, so the final Montgomery factor includes `2^(2*20)`.
 
-The divsteps and the choice of the final constant are one function for
-every curve whose modulus and input are at the same places (`core`): it
-names no constant of the modulus, but reads `-m⁻¹ mod 2³²` and the constants
-`C` and `Cn` where its caller stored them, past the table (`args`). Each
-inversion (`inv`) stores them, calls it, and multiplies by the constant with
+The divsteps and the choice of the final constant are one function,
+`vg_inv256`, for every curve and modulus (`core` of `shared`): it names no
+constant of the modulus, but reads `-m⁻¹ mod 2³²` and the constants `C` and
+`Cn` where its caller stored them, past its table (`args`), and the modulus
+and the modulus and the input where `load` copied them (`sm`, and its table's
+first 32 bytes). Each inversion (`inv`)
+stores the constants, calls a function of its modulus's and input's places
+that copies them and calls `vg_inv256`, and multiplies by the constant with
 its curve's multiplication.
 -/
 
@@ -37,6 +40,8 @@ structure InvCfg where
   tbl : Nat
   C : Nat
   Cn : Nat
+  /-- Where the function every inversion shares reads the modulus (`shared`). -/
+  sm : Nat
 
 namespace InvCfg
 variable (P : InvCfg)
@@ -92,14 +97,25 @@ def core : Prog isa := .seq (.block P.init) (.seq (.loop P.batch .ne) (.block P.
 /-- What an inversion stores for `core`: `-m⁻¹ mod 2³²`, `C` and `Cn`. -/
 def args : List Instr := setWord P.sMinv (minv32 P.M) ++ setConst 4 P.sArgC P.C ++ setConst 4 P.sArgCn P.Cn
 
-/-- `[out] = [base]^(p-2)` in Montgomery's form: the arguments, a call of
-`core` as the function `name`, and `a` times the constant. -/
-def inv (name : String) : Prog isa :=
-  .seq (.block P.args) (.seq (.call name P.core) (Mont.mulCall P.F P.out P.sA P.sNF))
+/-- The configuration of the function every inversion shares: the modulus
+at `sm` and the input at the table's first 32 bytes (where `load` copies
+them), and its own table past them, so that its code names neither. -/
+def shared : InvCfg :=
+  { P with M := { P.M with mo := P.sm }, base := P.tbl, tbl := P.tbl + 32 }
 
-def ofMod (M : Mod) (F : Impl.Weierstrass.Mont.Modulus) (out base tbl modulus : Nat) : InvCfg :=
+/-- The modulus and the input, to where `shared` has them. -/
+def load : List Instr := copy 8 P.sm P.M.mo ++ copy 8 P.tbl P.base
+
+/-- `[out] = [base]^(p-2)` in Montgomery's form: the arguments, a call of
+the function `name`, which copies the modulus and the input (`load`) and
+calls `vg_inv256`, the `core` of `shared`, and `a` times the constant. -/
+def inv (name : String) : Prog isa :=
+  .seq (.block P.shared.args) (.seq (.call name (.seq (.block P.load) (.call "vg_inv256" P.shared.core)))
+    (Mont.mulCall P.F P.out P.shared.sA P.shared.sNF))
+
+def ofMod (M : Mod) (F : Impl.Weierstrass.Mont.Modulus) (out base tbl sm modulus : Nat) : InvCfg :=
   let C := 2 ^ 40 * (2 ^ 256) ^ 3 % modulus
-  { M, F, out, base, tbl, C, Cn := modulus - C }
+  { M, F, out, base, tbl, C, Cn := modulus - C, sm }
 
 end InvCfg
 end VG.Impl.Weierstrass.X86

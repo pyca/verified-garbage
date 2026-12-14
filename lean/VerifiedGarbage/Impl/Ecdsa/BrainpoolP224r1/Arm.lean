@@ -14,7 +14,7 @@ open VG.Arm
 `vg_brainpoolp224r1_mul_mod_<p|n>_umaal` if `u`. -/
 def brainpoolp224r1With (u : Bool) : Cfg :=
   ⟨4, Spec.BrainpoolP224r1.curve, Impl.Weierstrass.Mont.brainpoolp224r1p, Impl.Weierstrass.Mont.brainpoolp224r1n,
-    some Impl.Weierstrass.Mul.brainpoolp224r1, u, "VG_BRAINPOOLP224R1_FRAME_CONSTS"⟩
+    some Impl.Weierstrass.Mul.brainpoolp224r1, u, "VG_BRAINPOOLP224R1_FRAME_CONSTS", true⟩
 
 /-- brainpoolP224r1 as the code has it. -/
 def brainpoolp224r1 : Cfg := brainpoolp224r1With false

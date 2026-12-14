@@ -365,7 +365,7 @@ def vals (v : Vals) : Nat → Nat :=
 abbrev bodySlots : List Nat := [sOdd, sB, sC, sF, sMask]
 
 /-- The registers the checks may change. -/
-abbrev bodyRegs : List Reg := [.r0, .r3, .r4, .r5, .r6, .r7, .r8, .r9, .r10, .r11, .r12]
+abbrev bodyRegs : List Reg := [.r0, .r3, .r4, .r5, .r6, .r7, .r8, .r9, .r10, .r11, .r12, .r24]
 
 /-- The arrays through a step that writes none of them. -/
 theorem arrsKeep {m m' : Mem} {B : Addr} {w : Nat} {A : Nat → Nat} {live : List Nat} {js ds : List Nat}
@@ -929,7 +929,7 @@ theorem Stg.mulA_ok {g : Geo} {s0 s : State} {A : Nat → Nat} {live : List Nat}
 divisor of `L` bytes (`L` in `len`). -/
 theorem Stg.divA_ok {g : Geo} {s0 s : State} {A : Nat → Nat} {live : List Nat} {c : Bool}
     (h : Stg g s0 A live c s) {a d : Nat} (ha : a ∈ live) (hd : d ∈ live)
-    (hfree : ∀ j ∈ live, j ∉ [aVQ, aVR, aVD, aVT]) {len : Reg} (hlr : len ∉ bodyRegs) (hl12 : len ≠ .r12)
+    (hfree : ∀ j ∈ live, j ∉ [aVQ, aVR, aVD, aVT, aW]) {len : Reg} (hlr : len ∉ bodyRegs) (hl12 : len ≠ .r12)
     {L : Nat} (hl : s.gpr len = BitVec.ofNat 64 L) (hL1 : 1 ≤ L) (hL : L < 2 ^ 32) (hlt : A d < 2 ^ (8 * L)) :
     WP isa (seqs (divA len a d)) s fun t => ∃ Xq Xr, (0 < A d → Xr = A a % A d ∧ Xq = A a / A d) ∧
       Stg g s0 (upd (upd A aVQ Xq) aVR Xr) (aVR :: aVQ :: live) c t := by
@@ -950,23 +950,23 @@ theorem Stg.divA_ok {g : Geo} {s0 s : State} {A : Nat → Nat} {live : List Nat}
     (by prun [l2, exec_addi hl0 (show 0 < 2 ^ 15 by decide), BitVec.add_zero]) (by cases len <;> decide))
     fun t3 ⟨⟨t12, tm⟩, k3⟩ => ?_
   obtain h3ws : Ws t3 g.B g.Z g.w nArr := h2.ws.of_keep k3
-  rw [show seqs [VG.Impl.Rsa.PPC64LE.Div.divP aVQ aVR aVD aVT] = VG.Impl.Rsa.PPC64LE.Div.divP aVQ aVR aVD aVT
+  rw [show seqs [VG.Impl.Rsa.PPC64LE.Div.divPCall aVQ aW] = VG.Impl.Rsa.PPC64LE.Div.divPCall aVQ aW
     from rfl]
   obtain fq : num t3.mem g.B g.w aVQ = A a := by
     rw [tm, h2.arrs.get (by simp), upd_ne (j := aVD) _ _ (by decide), upd_self]
   obtain fd : num t3.mem g.B g.w aVD = A d := by
     rw [tm, h2.arrs.get (by simp), upd_self, upd_ne _ _ dQ]
-  refine WP.mono (divP_ok h3ws (q := aVQ) (r := aVR) (d := aVD) (t := aVT) (by decide) (by decide) (by decide)
-    (by decide) (by decide) (by decide) (by decide) (by decide) (by decide) (by decide) (by decide)
-    (by rw [tm]; exact h2.vdTop) t12 hL1 hL (by rw [fd]; exact hlt))
+  refine WP.mono (divPCall_ok h3ws (j := aVQ) (L := aW) (by decide) (by decide) (by decide) (by decide)
+    (by rw [tm]; exact h2.vdTop) t12 hL1 hL (by rw [show aVQ + 2 = aVD from rfl, fd]; exact hlt))
     fun t ⟨ht, k, r, v⟩ => ⟨num t.mem g.B g.w aVQ, num t.mem g.B g.w aVR, fun pos => ?_, ?_⟩
-  · obtain ⟨vq, vr⟩ := v (by rw [fd]; exact pos)
+  · simp only [show aVQ + 2 = aVD from rfl, show aVQ + 1 = aVR from rfl] at v
+    obtain ⟨vq, vr⟩ := v (by rw [fd]; exact pos)
     rw [fq, fd] at vq vr
     obtain lt : num1 t.mem g.B g.w aVR < 2 ^ (32 * g.w) := by
       rw [vr]
       exact Nat.lt_of_lt_of_le (Nat.mod_lt _ pos) (by rw [← fd]; exact Nat.le_of_lt (val32_lt _ _ _ _))
     exact ⟨(VG.Proof.Rsa.PPC64LE.CrtValues.num_of_num1 lt).trans vr, vq⟩
-  · have k' : KeyWorkspace.Keep g.B g.w [aVQ, aVR, aVT] [] t2.mem t.mem := by rw [← tm]; exact k
+  · have k' : KeyWorkspace.Keep g.B g.w [aW, aVQ, aVR, aVT] [] t2.mem t.mem := by rw [← tm]; exact k
     refine h2.next ht k' (by decide) (by simp) (k3.trans r) (by decide) ?_ ?_ (h2.vd_keep k' (by decide) (by simp))
       (h2.mask_keep k' (by simp))
     · intro j hj
@@ -976,7 +976,7 @@ theorem Stg.divA_ok {g : Geo} {s0 s : State} {A : Nat → Nat} {live : List Nat}
       · rw [upd_ne _ _ (by decide), upd_self]
       obtain hn := hfree j hj
       simp only [List.mem_cons, List.not_mem_nil, or_false, not_or] at hn
-      rw [upd_ne _ _ hn.2.1, upd_ne _ _ hn.1, k'.num (by simp; omega_arith) (by simp)
+      rw [upd_ne _ _ hn.2.1, upd_ne _ _ hn.1, k'.num (by simp [aW, aVQ, aVR, aVT] at hn ⊢; omega_arith) (by simp)
         (h.ws.fit64 (h.live_lt j hj)), h2.arrs.get (by simp [hj]), upd_ne _ _ hn.2.2.1, upd_ne _ _ hn.1]
     · intro j hj
       rcases List.mem_cons.mp hj with rfl | hj
@@ -1249,20 +1249,34 @@ theorem Stg.addLive {g : Geo} {s0 s : State} {A : Nat → Nat} {live : List Nat}
         · rw [upd_ne _ _ e]; exact h.arrs x hx
     live_lt := fun x hx => (List.mem_cons.mp hx).elim (fun e => e ▸ hj) (h.live_lt x) }
 
-/-- `[r] := [a] mod [d]` by words: `[d]` copied to `[m]`, its top word made not
-zero, then `KeyDiv.divW` through `[t]` and the save area `[sv]`; exact when
-`[d]`'s top word (of `w / 4`) is not zero. -/
-theorem Stg.divCopy_ok {g : Geo} {s0 s : State} {A : Nat → Nat} {live : List Nat} {c : Bool}
-    (h : Stg g s0 A live c s) {a d r m t sv : Nat} (ha : a ∈ live) (hd : d ∈ live)
-    (hr : r < nArr) (hm : m < nArr) (ht : t < nArr) (hsv : sv < nArr)
-    (hfree : ∀ j ∈ live, j ∉ [r, m, t, sv]) (hrm : r ≠ m) (hrt : r ≠ t) (hrsv : r ≠ sv) (hmt : m ≠ t)
-    (hmsv : m ≠ sv) (htsv : t ≠ sv) (hrV : r ≠ aVD) (htV : t ≠ aVD) (hsvV : sv ≠ aVD)
+/-- `[aVR] := [aY] mod [d]` by words: `[d]` copied to `aVD`, its top word made not
+zero, then `KeyDiv.divW` by a call of its function (`KeyDiv.divWCall`) on
+arrays `aVQ` (the save area) … `aY` (the dividend); exact when `[d]`'s top word
+(of `w / 4`) is not zero. -/
+theorem Stg.divCopyCall_ok {g : Geo} {s0 s : State} {A : Nat → Nat} {live : List Nat} {c : Bool}
+    (h : Stg g s0 A live c s) {k a d r m t sv : Nat} (hkn : k + 5 ≤ nArr) (hkV : k ≠ aVD ∧ k + 1 ≠ aVD ∧ k + 3 ≠ aVD)
+    (hA : a = k + 4) (hR : r = k + 1) (hM : m = k + 2)
+    (hT' : t = k + 3) (hS : sv = k) (ha : a ∈ live) (hd : d ∈ live)
+    (hfree : ∀ j ∈ live, j ∉ [r, m, t, sv])
     (hw : g.w = 4 * (g.w / 4)) (hw16 : 16 ≤ g.w) (hlt : A d < 2 ^ (64 * (g.w / 4)))
     {top : Option Nat} (hk : ∀ k, top = some k → k ≤ g.w / 4)
     (hXa : A a < 2 ^ (64 * VG.Proof.Rsa.PPC64LE.KeyDiv.xw (g.w / 4) top)) :
     WP isa (seqs [copy m d, .block (VG.Impl.Rsa.PPC64LE.KeyDiv.fixTop m),
-      VG.Impl.Rsa.PPC64LE.KeyDiv.divW a r m t sv top]) s fun u => ∃ Xr,
+      VG.Impl.Rsa.PPC64LE.KeyDiv.divWCall k top]) s fun u => ∃ Xr,
       (2 ^ (64 * (g.w / 4 - 1)) ≤ A d → Xr = A a % A d) ∧ Stg g s0 (upd A r Xr) (r :: live) c u := by
+  have hr : r < nArr := by rw [hR]; simp only [nArr, aVD] at hkn hkV ⊢; omega
+  have hm : m < nArr := by rw [hM]; simp only [nArr, aVD] at hkn hkV ⊢; omega
+  have ht : t < nArr := by rw [hT']; simp only [nArr, aVD] at hkn hkV ⊢; omega
+  have hsv : sv < nArr := by rw [hS]; simp only [nArr, aVD] at hkn hkV ⊢; omega
+  have hrm : r ≠ m := by rw [hR, hM]; simp only [nArr, aVD] at hkn hkV ⊢; omega
+  have hrt : r ≠ t := by rw [hR, hT']; simp only [nArr, aVD] at hkn hkV ⊢; omega
+  have hrsv : r ≠ sv := by rw [hR, hS]; simp only [nArr, aVD] at hkn hkV ⊢; omega
+  have hmt : m ≠ t := by rw [hM, hT']; simp only [nArr, aVD] at hkn hkV ⊢; omega
+  have hmsv : m ≠ sv := by rw [hM, hS]; simp only [nArr, aVD] at hkn hkV ⊢; omega
+  have htsv : t ≠ sv := by rw [hT', hS]; simp only [nArr, aVD] at hkn hkV ⊢; omega
+  have hrV : r ≠ aVD := by rw [hR]; simp only [nArr, aVD] at hkn hkV ⊢; omega
+  have htV : t ≠ aVD := by rw [hT']; simp only [nArr, aVD] at hkn hkV ⊢; omega
+  have hsvV : sv ≠ aVD := by rw [hS]; simp only [nArr, aVD] at hkn hkV ⊢; omega
   obtain aR : a ≠ r := fun e => hfree a ha (by simp [e])
   obtain aM : a ≠ m := fun e => hfree a ha (by simp [e])
   obtain aT : a ≠ t := fun e => hfree a ha (by simp [e])
@@ -1299,8 +1313,13 @@ theorem Stg.divCopy_ok {g : Geo} {s0 s : State} {A : Nat → Nat} {live : List N
     rw [wordsVal_eq_val32, show 2 * (2 * (g.w / 4)) = g.w by omega_using [hw]]
     show num s3.mem g.B g.w a < _
     rw [ha3]; exact hXa
-  refine WP.mono (VG.Proof.Rsa.PPC64LE.KeyDiv.divWAt_ok w3 (h.live_lt a ha) hr hm ht hsv aR aT aS hrm hrt hrsv
-    hmt hmsv htsv (by decide) hw (by omega_using [hw16]) hk hT) fun u ⟨tr, hu, ku, mu⟩ =>
+  refine WP.mono (VG.Proof.Rsa.PPC64LE.KeyDiv.divWCall_ok w3 (j := k) (by simp only [nArr] at hkn ⊢; omega) (by decide) hw
+    (by omega_using [hw16]) hk (by rw [← hM]; exact hT)) fun u ⟨tr', hu, ku, mu'⟩ => ?_
+  have tr : wordsVal s3.mem g.B (arr g.w a) (2 * (g.w / 4)) < 2 ^ (64 * VG.Proof.Rsa.PPC64LE.KeyDiv.xw (g.w / 4) top) →
+      num u.mem g.B g.w r = num s3.mem g.B g.w a % wordsVal s3.mem g.B (arr g.w m) (g.w / 4) := by
+    rw [hA, hR, hM]; exact tr'
+  have mu : KeyWorkspace.Keep g.B g.w [r, t, sv] [] s3.mem u.mem := by rw [hR, hT', hS]; exact mu'
+  refine
       ⟨num u.mem g.B g.w r, fun hb => by rw [tr hX3, ha3, hfix (by rw [hdv]; exact hb), hdv], ?_⟩
   obtain k : KeyWorkspace.Keep g.B g.w [m, r, t, sv] [] s2.mem u.mem :=
     (kD.mono (by simp) (by simp)).trans (mu.mono (by simp) (by simp))
@@ -1431,7 +1450,7 @@ theorem start_ok {g : Geo} {s0 : State} {v : Vals} (hw : Ws s0 g.B g.Z g.w nArr)
 for an odd `p ≥ 2`, `qInv < p`, and, for a balanced key, `p`'s top word not zero. -/
 theorem Stg.qInv_ok {g : Geo} {s0 s : State} {A : Nat → Nat} {live : List Nat} {c : Bool}
     (h : Stg g s0 A live c s) (hQ : aQ ∈ live) (hQI : aQI ∈ live) (hP : aP ∈ live) (hO : aOne ∈ live)
-    (hV : aVD ∈ live) (hfree : ∀ j ∈ live, j ∉ [aA, aY, aX, aVT, aW, aT])
+    (hV : aVD ∈ live) (hfree : ∀ j ∈ live, j ∉ [aA, aY, aX, aVT, aW, aT, aY + 4])
     (o1 : A aOne = 1) (vd : A aVD = 2 * (A aP / 2) + 1)
     {pa qa : Nat} (pa1 : 1 ≤ pa) (paw : pa ≤ 4 * g.w) (qa1 : 1 ≤ qa) (qaw : qa ≤ 4 * g.w) (qa2 : qa < 2 ^ 32)
     (p19 : s0.gpr .r19 = BitVec.ofNat 64 pa) (q21 : s0.gpr .r21 = BitVec.ofNat 64 qa)
@@ -1452,33 +1471,32 @@ theorem Stg.qInv_ok {g : Geo} {s0 s : State} {A : Nat → Nat} {live : List Nat}
     fun h' => (h'.regs.gpr _ (by decide)).trans p19
   obtain r21 : ∀ {t : State} {A live c}, Stg g s0 A live c t → t.gpr .r21 = BitVec.ofNat 64 qa :=
     fun h' => (h'.regs.gpr _ (by decide)).trans q21
-  obtain nf : ∀ j, j ∈ [aA, aY, aX, aVT, aW, aT] → j ∉ live := fun j hj hl => hfree j hl hj
+  obtain nf : ∀ j, j ∈ [aA, aY, aX, aVT, aW, aT, aY + 4] → j ∉ live := fun j hj hl => hfree j hl hj
   rw [show ∀ x : Prog isa, seqs [x] = x from fun _ => rfl]
   refine WP.ite (s1.gpr .r0 == 0) (eval_zero s1 .r0) (fun hz => ?_) (fun hz => ?_)
   · -- By words: `q qInv` exactly, modulo `p`.
     obtain ⟨p8, hpw, hpq, p32⟩ := z1.1 (by simpa using hz)
-    rw [show [VG.Impl.Rsa.PPC64LE.MontKey.mulHalf aX aQ aQI .r19, copy aY aP, Code.block (VG.Impl.Rsa.PPC64LE.KeyDiv.fixTop aY),
-        VG.Impl.Rsa.PPC64LE.KeyDiv.divW aX aA aY aVT aW, copy aY aOne] =
-      [VG.Impl.Rsa.PPC64LE.MontKey.mulHalf aX aQ aQI .r19] ++ ([copy aY aP, Code.block (VG.Impl.Rsa.PPC64LE.KeyDiv.fixTop aY),
-        VG.Impl.Rsa.PPC64LE.KeyDiv.divW aX aA aY aVT aW] ++ [copy aY aOne]) from rfl,
+    rw [show [VG.Impl.Rsa.PPC64LE.MontKey.mulHalf (aY + 4) aQ aQI .r19, copy aA aP, Code.block (VG.Impl.Rsa.PPC64LE.KeyDiv.fixTop aA),
+        VG.Impl.Rsa.PPC64LE.KeyDiv.divWCall aY, copy aA aX, copy aY aOne] =
+      [VG.Impl.Rsa.PPC64LE.MontKey.mulHalf (aY + 4) aQ aQI .r19] ++ ([copy aA aP, Code.block (VG.Impl.Rsa.PPC64LE.KeyDiv.fixTop aA),
+        VG.Impl.Rsa.PPC64LE.KeyDiv.divWCall aY] ++ [copy aA aX, copy aY aOne]) from rfl,
       wp_seqs_append (by simp) (by simp), show ∀ x : Prog isa, seqs [x] = x from fun _ => rfl]
-    refine WP.mono (h1.mulHalf_ok (o := aX) (x := aQ) (y := aQI) (by decide) hQ hQI
-      (fun j hj e => nf aX (by simp) (e ▸ hj)) (by decide) (r19 h1) pa1 (by omega_using [p8, hpw])
+    refine WP.mono (h1.mulHalf_ok (o := aY + 4) (x := aQ) (y := aQI) (by decide) hQ hQI
+      (fun j hj e => nf (aY + 4) (by simp) (e ▸ hj)) (by decide) (r19 h1) pa1 (by omega_using [p8, hpw])
       (by rw [hpq]; exact qlt) ilt) fun s2 g2 => ?_
     rw [wp_seqs_append (by simp) (by simp)]
-    obtain hX : upd A aX (A aQ * A aQI % 2 ^ (32 * g.w)) aX = A aQ * A aQI := by
+    obtain hX : upd A (aY + 4) (A aQ * A aQI % 2 ^ (32 * g.w)) (aY + 4) = A aQ * A aQI := by
       rw [upd_self, Nat.mod_eq_of_lt]
       calc A aQ * A aQI < 2 ^ (8 * qa) * 2 ^ (8 * pa) := Nat.mul_lt_mul'' qlt ilt
         _ = 2 ^ (32 * g.w) := by rw [← Nat.pow_add]; congr 1; omega_using [hpw, hpq]
-    refine WP.mono (g2.divCopy_ok (a := aX) (d := aP) (r := aA) (m := aY) (t := aVT) (sv := aW)
-      (by simp) (by simp [hP]) (by decide) (by decide) (by decide) (by decide)
+    refine WP.mono (g2.divCopyCall_ok (k := aY) (a := aY + 4) (d := aP) (r := aX) (m := aA) (t := aT) (sv := aY)
+      (by decide) (by decide) rfl rfl rfl rfl rfl (by simp) (by simp [hP])
       (fun j hj => by
         rcases List.mem_cons.mp hj with rfl | hj
         · decide
         · exact fun hm => hfree j hj (by
             simp only [List.mem_cons, List.not_mem_nil, or_false] at hm ⊢
             rcases hm with e | e | e | e <;> simp [e]))
-      (by decide) (by decide) (by decide) (by decide) (by decide) (by decide) (by decide) (by decide) (by decide)
       (by omega_using [p8, hpw]) (by omega_using [hpw, p32])
       (by rw [upd_ne _ _ (by decide), show 64 * (g.w / 4) = 8 * pa by omega_using [p8, hpw]]; exact plt) (top := none)
       (fun _ e => nomatch e)
@@ -1486,16 +1504,21 @@ theorem Stg.qInv_ok {g : Geo} {s0 s : State} {A : Nat → Nat} {live : List Nat}
           calc A aQ * A aQI < 2 ^ (8 * qa) * 2 ^ (8 * pa) := Nat.mul_lt_mul'' qlt ilt
             _ = 2 ^ (64 * (2 * (g.w / 4))) := by rw [← Nat.pow_add]; congr 1; omega_using [p8, hpw, hpq]))
       fun s3 ⟨Xr, hX3, g3⟩ => ?_
-    refine WP.mono (g3.copy_ok (o := aY) (a := aOne) (by decide) (by simp [hO]) (by decide)) fun t g4 =>
+    rw [wp_seqs_cons (List.cons_ne_nil _ _)]
+    refine WP.mono (g3.copy_ok (o := aA) (a := aX) (by decide) (by simp) (by decide)) fun s4 g4 => ?_
+    rw [show ∀ x : Prog isa, seqs [x] = x from fun _ => rfl]
+    refine WP.mono (g4.copy_ok (o := aY) (a := aOne) (by decide) (by simp [hO]) (by decide)) fun t g5 =>
       ⟨Xr, 1, fun _ _ p2 ht => ?_, ?_⟩
-    · have hb : 2 ^ (64 * (g.w / 4 - 1)) ≤ upd A aX (A aQ * A aQI % 2 ^ (32 * g.w)) aP := ht ⟨p8, hpw, hpq, p32⟩
-      rw [hX3 hb, hX, show upd A aX (A aQ * A aQI % 2 ^ (32 * g.w)) aP = A aP from upd_ne _ _ (by decide)]
-    · refine (g4.sub (live' := aA :: aY :: live) (fun j hj => by
+    · have hb : 2 ^ (64 * (g.w / 4 - 1)) ≤ upd A (aY + 4) (A aQ * A aQI % 2 ^ (32 * g.w)) aP := ht ⟨p8, hpw, hpq, p32⟩
+      rw [hX3 hb, hX, show upd A (aY + 4) (A aQ * A aQI % 2 ^ (32 * g.w)) aP = A aP from upd_ne _ _ (by decide)]
+    · refine (g5.sub (live' := aA :: aY :: live) (fun j hj => by
         simp only [List.mem_cons] at hj ⊢; rcases hj with e | e | e <;> simp [e])).congr' fun j hj => ?_
       by_cases e1 : j = aY
-      · subst e1; rw [upd_self, upd_self, upd_ne _ _ (by decide), upd_ne _ _ (by decide), o1]
+      · subst e1
+        rw [upd_self, upd_self, upd_self, upd_ne _ _ (by decide), upd_ne _ _ (by decide), upd_ne _ _ (by decide), o1]
       · by_cases e2 : j = aA
-        · subst e2; rw [upd_ne _ _ (by decide), upd_self, upd_ne _ _ (by decide), upd_self]
+        · subst e2
+          rw [upd_ne _ _ (show aA ≠ aY by decide), upd_ne _ _ (show aA ≠ aY by decide), upd_self, upd_self, upd_self]
         · have hj' : j ∈ live := by
             rcases List.mem_cons.mp hj with e | hj
             · exact absurd e e2
@@ -1503,7 +1526,8 @@ theorem Stg.qInv_ok {g : Geo} {s0 s : State} {A : Nat → Nat} {live : List Nat}
             · exact absurd e e1
             exact hj
           obtain e3 : j ≠ aX := fun e => hfree j hj' (by simp [e])
-          rw [upd_ne _ _ e1, upd_ne _ _ e2, upd_ne _ _ e3, upd_ne _ _ e1, upd_ne _ _ e2]
+          obtain e4 : j ≠ aY + 4 := fun e => hfree j hj' (by simp [e])
+          rw [upd_ne _ _ e1, upd_ne _ _ e2, upd_ne _ _ e3, upd_ne _ _ e4, upd_ne _ _ e1, upd_ne _ _ e2]
   · -- Montgomery's `q qInv` and `1 · 1` modulo `p | 1`.
     obtain hm := or1_lt plt pa1
     rw [wp_seqs_cons (by simp)]
@@ -1580,44 +1604,57 @@ theorem Stg.eMod_ok {g : Geo} {s0 s : State} {A : Nat → Nat} {live : List Nat}
     obtain h2 := h1.next (h1.ws.of_keep u2) k2 (by simp) (by simp) u2 (by decide)
       (h1.arrs_keep k2 (by simp) (by simp)) h1.live_lt (h1.vd_keep k2 (by simp) (by simp)) (h1.mask_keep k2 (by simp))
     rw [wp_seqs_cons (List.cons_ne_nil _ _)]
-    refine WP.mono (h2.mulLoR_ok (o := aX) (x := aE) (y := x) (by decide) hE hx
-      (fun j hj e => (hfree j hj).1 (by simp [e])) (by decide) (by decide) (by decide) c2 (by decide) (by omega_using [hpw, p32])
+    refine WP.mono (h2.mulLoR_ok (o := aY + 4) (x := aE) (y := x) (by decide) hE hx
+      (fun j hj e => (hfree j hj).2 (by subst e; decide)) (by decide) (by decide) (by decide) c2 (by decide) (by omega_using [hpw, p32])
       (Nat.lt_trans he (by decide))) fun s3 g3 => ?_
-    obtain hX : upd A aX (A aE * A x % 2 ^ (32 * g.w)) aX = A aE * A x := by
+    obtain hX : upd A (aY + 4) (A aE * A x % 2 ^ (32 * g.w)) (aY + 4) = A aE * A x := by
       rw [upd_self, Nat.mod_eq_of_lt]
       calc A aE * A x < 2 ^ 33 * 2 ^ (8 * pa) := Nat.mul_lt_mul'' he hxa
         _ = 2 ^ (33 + 8 * pa) := by rw [← Nat.pow_add]
         _ ≤ 2 ^ (32 * g.w) := Nat.pow_le_pow_right (by decide) (by omega_using [hpw, p32])
-    refine WP.mono (g3.divCopy_ok (a := aX) (d := m) (r := aA) (m := aY) (t := aVT) (sv := aW)
-      (by simp) (by simp [hm]) (by decide) (by decide) (by decide) (by decide)
+    obtain mY4 : m ≠ aY + 4 := fun e => (hfree m hm).2 (by subst e; decide)
+    rw [show [copy aA m, Code.block (VG.Impl.Rsa.PPC64LE.KeyDiv.fixTop aA),
+        VG.Impl.Rsa.PPC64LE.KeyDiv.divWCall aY (some 1), copy aA aX] =
+      [copy aA m, Code.block (VG.Impl.Rsa.PPC64LE.KeyDiv.fixTop aA),
+        VG.Impl.Rsa.PPC64LE.KeyDiv.divWCall aY (some 1)] ++ [copy aA aX] from rfl,
+      wp_seqs_append (by simp) (by simp)]
+    refine WP.mono (g3.divCopyCall_ok (k := aY) (a := aY + 4) (d := m) (r := aX) (m := aA) (t := aT) (sv := aY)
+      (by decide) (by decide) rfl rfl rfl rfl rfl (by simp) (by simp [hm])
       (fun j hj => by
         rcases List.mem_cons.mp hj with rfl | hj
         · decide
-        · exact fun hm' => (hfree j hj).1 (by
-            simp only [List.mem_cons, List.not_mem_nil, or_false] at hm' ⊢
-            rcases hm' with e | e | e | e <;> simp [e]))
-      (by decide) (by decide) (by decide) (by decide) (by decide) (by decide) (by decide) (by decide) (by decide)
+        · exact fun hm' => by
+            simp only [List.mem_cons, List.not_mem_nil, or_false] at hm'
+            rcases hm' with e | e | e | e
+            · exact (hfree j hj).1 (by simp [e])
+            · exact (hfree j hj).1 (by simp [e])
+            · exact (hfree j hj).2 (by subst e; decide)
+            · exact (hfree j hj).1 (by simp [e]))
       (by omega_using [p8, hpw]) (by omega_using [hpw, p32])
-      (by rw [upd_ne _ _ mX, show 64 * (g.w / 4) = 8 * pa by omega_using [p8, hpw]]; exact hma) (top := some 1)
+      (by rw [upd_ne _ _ mY4, show 64 * (g.w / 4) = 8 * pa by omega_using [p8, hpw]]; exact hma) (top := some 1)
       (fun k e => by obtain rfl := Option.some.inj e; omega_using [hpw, p32])
       (by rw [hX]; simp only [VG.Proof.Rsa.PPC64LE.KeyDiv.xw]
           calc A aE * A x < 2 ^ 33 * 2 ^ (8 * pa) := Nat.mul_lt_mul'' he hxa
             _ = 2 ^ (33 + 8 * pa) := by rw [← Nat.pow_add]
             _ ≤ 2 ^ (64 * (g.w / 4 + 1)) := Nat.pow_le_pow_right (by decide) (by omega_using [p8, hpw])))
-      fun t ⟨Xr, hX3, gt⟩ => ⟨Xr, fun _ _ ht => ?_, ?_⟩
-    · have hb : 2 ^ (64 * (g.w / 4 - 1)) ≤ upd A aX (A aE * A x % 2 ^ (32 * g.w)) m := by
-        rw [upd_ne _ _ mX]; exact ht hS
-      rw [hX3 hb, hX, upd_ne _ _ mX, Nat.mod_eq_of_lt he]
+      fun s4 ⟨Xr, hX3, g4⟩ => ?_
+    rw [show ∀ y : Prog isa, seqs [y] = y from fun _ => rfl]
+    refine WP.mono (g4.copy_ok (o := aA) (a := aX) (by decide) (by simp) (by decide))
+      fun t gt => ⟨Xr, fun _ _ ht => ?_, ?_⟩
+    · have hb : 2 ^ (64 * (g.w / 4 - 1)) ≤ upd A (aY + 4) (A aE * A x % 2 ^ (32 * g.w)) m := by
+        rw [upd_ne _ _ mY4]; exact ht hS
+      rw [hX3 hb, hX, upd_ne _ _ mY4, Nat.mod_eq_of_lt he]
     · refine (gt.sub (live' := aA :: live) (fun j hj => by
         simp only [List.mem_cons] at hj ⊢; rcases hj with e | e <;> simp [e])).congr' fun j hj => ?_
       by_cases e2 : j = aA
-      · subst e2; rw [upd_self, upd_self]
+      · subst e2; rw [upd_self, upd_self, upd_self]
       · have hj' : j ∈ live := by
           rcases List.mem_cons.mp hj with e | hj
           · exact absurd e e2
           exact hj
         obtain e3 : j ≠ aX := fun e => (hfree j hj').1 (by simp [e])
-        rw [upd_ne _ _ e2, upd_ne _ _ e3, upd_ne _ _ e2]
+        obtain e4 : j ≠ aY + 4 := fun e => (hfree j hj').2 (by subst e; decide)
+        rw [upd_ne _ _ e2, upd_ne _ _ e3, upd_ne _ _ e4, upd_ne _ _ e2]
   · -- Bit-serially.
     exact WP.mono (h1.mulA_ok (y := aE) (x := x) (m := m) (k := 33) hE hx hm hz hA0 hmi hxY
       (fun j hj => .inr (hfree j hj).2) (by decide) (by decide) fun u _ _ => cnt33_ok u)
@@ -1704,7 +1741,7 @@ in `len`): by words for a balanced key (`Shape`), exact when the divisor's
 top word is not zero; else bit-serial, exact. -/
 theorem Stg.divK_ok {g : Geo} {s0 s : State} {A : Nat → Nat} {live : List Nat} {c : Bool}
     (h : Stg g s0 A live c s) {a d : Nat} (ha : a ∈ live) (hd : d ∈ live)
-    (hfree : ∀ j ∈ live, j ∉ [aVQ, aVR, aVD, aVT]) {len : Reg} (hlr : len ∉ bodyRegs) (hl12 : len ≠ .r12)
+    (hfree : ∀ j ∈ live, j ∉ [aVQ, aVR, aVD, aVT, aW, aY]) {len : Reg} (hlr : len ∉ bodyRegs) (hl12 : len ≠ .r12)
     {L : Nat} (hl : s.gpr len = BitVec.ofNat 64 L) (hL1 : 1 ≤ L) (hL : L < 2 ^ 32) (hlt : A d < 2 ^ (8 * L))
     {pL qL : Nat} (hp : s.gpr .r19 = BitVec.ofNat 64 pL) (hq : s.gpr .r21 = BitVec.ofNat 64 qL)
     (hp' : pL < 2 ^ 32) (hq' : qL < 2 ^ 32) (hLs : Shape g.w pL qL → L = pL) :
@@ -1733,15 +1770,25 @@ theorem Stg.divK_ok {g : Geo} {s0 s : State} {A : Nat → Nat} {live : List Nat}
     obtain hLp := hLs hS
     obtain ⟨p8, hpw, hpq, p32⟩ := hS
     have := h.ws.wle
-    refine WP.mono (h1.divCopy_ok (r := aVR) (m := aVD) (t := aVT) (sv := aVQ) ha hd (by decide) (by decide)
-      (by decide) (by decide) (fun j hj => by have := hfree j hj; simp_all) (by decide) (by decide) (by decide)
-      (by decide) (by decide) (by decide) (by decide) (by decide) (by decide) (by omega_using [p8, hpw]) (by omega_using [hpw, p32])
-      (by rw [hLp] at hlt; rw [show 64 * (g.w / 4) = 8 * pL by omega_using [p8, hpw]]; exact hlt) (top := none) (fun _ e => nomatch e)
+    obtain aY' : a ≠ aY := fun e => hfree a ha (by simp [e])
+    obtain dY : d ≠ aY := fun e => hfree d hd (by simp [e])
+    rw [wp_seqs_cons (List.cons_ne_nil _ _)]
+    refine WP.mono (h1.copy_ok (o := aY) (a := a) (by decide) ha (Ne.symm aY')) fun s2 h2 => ?_
+    refine WP.mono (h2.divCopyCall_ok (k := aVQ) (a := aY) (d := d) (r := aVR) (m := aVD) (t := aVT) (sv := aVQ)
+      (by decide) (by decide) rfl rfl rfl rfl rfl (by simp) (List.mem_cons_of_mem _ hd)
+      (fun j hj => by
+        rcases List.mem_cons.mp hj with rfl | hj
+        · decide
+        · have := hfree j hj; simp_all)
+      (by omega_using [p8, hpw]) (by omega_using [hpw, p32])
+      (by rw [upd_ne _ _ dY]; rw [hLp] at hlt; rw [show 64 * (g.w / 4) = 8 * pL by omega_using [p8, hpw]]; exact hlt)
+      (top := none) (fun _ e => nomatch e)
       (by
         simp only [VG.Proof.Rsa.PPC64LE.KeyDiv.xw]
-        rw [show 64 * (2 * (g.w / 4)) = 32 * g.w by omega_using [p8, hpw], ← h.arrs.get ha]
+        rw [upd_self, show 64 * (2 * (g.w / 4)) = 32 * g.w by omega_using [p8, hpw], ← h.arrs.get ha]
         exact val32_lt _ _ _ _)) fun u ⟨Xr, hX, hu⟩ =>
-        ⟨num u.mem g.B g.w aVQ, Xr, fun _ hb => hX (hb ⟨p8, hpw, hpq, p32⟩), ?_⟩
+        ⟨num u.mem g.B g.w aVQ, Xr, fun _ hb => by
+          rw [hX (by rw [upd_ne _ _ dY]; exact hb ⟨p8, hpw, hpq, p32⟩), upd_self, upd_ne _ _ dY], ?_⟩
     refine ((hu.addLive (j := aVQ) (by decide)).sub (live' := aVR :: aVQ :: live) ?_).congr' ?_
     · intro j hj; simp only [List.mem_cons] at hj ⊢; rcases hj with e | e | e <;> simp [e]
     · intro j hj
@@ -1749,9 +1796,17 @@ theorem Stg.divK_ok {g : Geo} {s0 s : State} {A : Nat → Nat} {live : List Nat}
       · subst e1; rw [upd_ne _ _ (by decide), upd_self, upd_self]
       · by_cases e2 : j = aVQ
         · subst e2; rw [upd_self, upd_ne _ _ (by decide), upd_self]
-        · rw [upd_ne _ _ e2, upd_ne _ _ e1, upd_ne _ _ e1, upd_ne _ _ e2]
+        · have hj' : j ∈ live := by
+            rcases List.mem_cons.mp hj with e | hj
+            · exact absurd e e1
+            rcases List.mem_cons.mp hj with e | hj
+            · exact absurd e e2
+            exact hj
+          obtain e3 : j ≠ aY := fun e => hfree j hj' (by simp [e])
+          rw [upd_ne _ _ e2, upd_ne _ _ e1, upd_ne _ _ e3, upd_ne _ _ e1, upd_ne _ _ e2]
   · -- Bit-serial.
-    refine WP.mono (h1.divA_ok ha hd hfree hlr hl12 ((k1.gpr len (fun hm => hlr (by
+    refine WP.mono (h1.divA_ok ha hd (fun j hj hm => hfree j hj (by
+      simp only [List.mem_cons, List.not_mem_nil, or_false] at hm ⊢; rcases hm with e | e | e | e | e <;> simp [e])) hlr hl12 ((k1.gpr len (fun hm => hlr (by
       simp only [List.mem_cons, List.not_mem_nil, or_false] at hm; rcases hm with rfl | rfl | rfl <;> decide))).trans hl)
       hL1 hL hlt) fun t ⟨Xq, Xr, hv, ht⟩ => ⟨Xq, Xr, fun hp0 _ => (hv hp0).1, ht⟩
 
@@ -1857,7 +1912,7 @@ theorem CkRegs.of_keep {s0 t u : State} (h : CkRegs s0 t) {rs : List Reg} (k : K
     (e _ (by decide)).trans h.r23, (e _ (by decide)).trans h.r26⟩
 
 /-- The registers the valid branch may change. -/
-abbrev validRegs : List Reg := [.r0, .r3, .r4, .r5, .r6, .r7, .r8, .r9, .r10, .r11, .r12, .r29, .r30]
+abbrev validRegs : List Reg := [.r0, .r3, .r4, .r5, .r6, .r7, .r8, .r9, .r10, .r11, .r12, .r24, .r29, .r30]
 
 /-- `checkKey` of the arguments. -/
 abbrev ckOk (s0 : State) : Bool :=

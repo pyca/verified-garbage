@@ -11,7 +11,6 @@ import VerifiedGarbage.Proof.Mont.X86.WindowWords
 import Init.Data.BitVec.Basic
 import VerifiedGarbage.TCB.Mem
 import VerifiedGarbage.Proof.Mont.X86.DynamicFrame
-import VerifiedGarbage.Proof.Mont.X86.ContextMul
 import VerifiedGarbage.Proof.Mont.X86.ContextMath
 import VerifiedGarbage.Proof.Mont.X86.ContextLayout
 import VerifiedGarbage.Proof.Rsa.FixedBaseCombMont
@@ -329,25 +328,33 @@ open VG.Proof.Mont.X86.Comb (TableAt tableValue partialDigit)
 
 theorem powerDigits_ok {n e m g E : Nat} {base : Addr} {s : State}
     (h : Supported n e) (C : Context n m base (layout n e).size s)
+    (R : CallRoom (s.gpr .esp) base (layout n e).size)
     (T : TableAt n (context n) m g (32*e) base (fun _ => True) s.mem)
     (A : wordsVal s.mem base (slot n 6) n = Spec.Rsa.powMod g E m * 2^(64*n)%m) :
-    WP isa (VG.Impl.Mont.X86.Comb.powerDigits n e) s fun t =>
+    WP isa (VG.Impl.Mont.X86.Comb.powerDigits (VG.Impl.Dsa.X86.Pow.mul n) n e) s fun t =>
       Context n m base (layout n e).size t ∧
       TableAt n (context n) m g (32*e) base (fun _ => True) t.mem ∧
       wordsVal t.mem base (slot n 6) n = Spec.Rsa.powMod g (2*E) m * 2^(64*n)%m ∧
       val32 t.mem base (slot n 8) (expWords e) =
         val32 s.mem base (slot n 8) (expWords e)*2%2^(32*expWords e) ∧
       w32 t.mem base 4=partialDigit (rows e) (val32 s.mem base (slot n 8) (expWords e)) 5 ∧
-      Outs base (powerRanges n e) s.mem t.mem ∧ Keeps [.eax,.ebx,.ecx,.edx,.ebp] s t := by
+      VG.Proof.Dsa.X86.Pow.OutsS base (s.gpr .esp) (powerRanges n e) s.mem t.mem ∧
+      Keeps [.eax,.ebx,.ecx,.edx,.ebp] s t := by
   obtain ⟨dp,_,ep,ew,cover,eb,sz⟩ := power_bounds h
+  have nw := C.scr.nowrap
+  have hn : 5 ≤ n := by rcases h with ⟨rfl,rfl⟩|⟨rfl,rfl⟩|⟨rfl,rfl⟩|⟨rfl,rfl⟩|⟨rfl,rfl⟩ <;> decide
   unfold VG.Impl.Mont.X86.Comb.powerDigits VG.Impl.Mont.X86.Comb.seq
   simp only [List.foldr_cons,List.foldr_nil]
-  refine WP.seq (WP.mono (context_mul_ok C (o := 6) (a := 6) (b := 6)
-    (by decide) (by decide) (by decide) (by decide) (by decide) (by decide) (by decide) (by decide)
-    (by rw [A]; exact Nat.mod_lt _ (by have := C.gt_one; omega_using [this]))) fun u ⟨Cu,Ku,lu,Vu⟩ => ?_)
+  refine WP.seq (WP.mono (VG.Proof.Mont.X86.Comb.mul_ok C R hn (o := 6) (a := 6) (b := 6)
+    (by decide) (by decide) (by decide) (by decide) (by decide) (by decide)
+    (by rw [A]; exact Nat.mod_lt _ (by have := C.gt_one; omega_using [this]))) fun u ⟨Cu,Ku,Ou,lu,Vu⟩ => ?_)
   have Au := VG.Proof.Rsa.FixedBaseComb.mont_square_encoded C.coprime lu A Vu
-  have Eu := context_slot_val32 C (i := 8) (by decide) ew (by decide) (by decide) (by decide) Ku
-  have Tu := T.op (table_layout h) C (by decide) Ku
+  have Eu : val32 u.mem base (slot n 8) (expWords e) = val32 s.mem base (slot n 8) (expWords e) :=
+    VG.Proof.Mont.X86.Comb.mul_keep Ou R nw hn (by
+      rcases h with ⟨rfl,rfl⟩|⟨rfl,rfl⟩|⟨rfl,rfl⟩|⟨rfl,rfl⟩|⟨rfl,rfl⟩ <;> decide) (by
+      rcases h with ⟨rfl,rfl⟩|⟨rfl,rfl⟩|⟨rfl,rfl⟩|⟨rfl,rfl⟩|⟨rfl,rfl⟩ <;> decide) (by
+      rcases h with ⟨rfl,rfl⟩|⟨rfl,rfl⟩|⟨rfl,rfl⟩|⟨rfl,rfl⟩|⟨rfl,rfl⟩ <;> decide)
+  have Tu := T.mul (table_layout h) R nw (by decide) Ou
   refine WP.seq (WP.mono (VG.Proof.Mont.X86.Comb.digit_ok Cu.scr eb dp cover sz)
     fun v ⟨Ov,Vv,Kv⟩ => ?_)
   have Cv := Cu.outside_keep Kv (by decide) (by decide) Ov (.inr (by simp [slot])) (by decide)
@@ -376,12 +383,12 @@ theorem powerDigits_ok {n e m g E : Nat} {base : Addr} {s : State}
   change val32 w.mem base (slot n 8) (expWords e) = val32 v.mem base (slot n 8) (expWords e)*2%2^(32*expWords e) at Vw
   rw [Ev] at Vw
   refine WP.block_nil ⟨Cw,Tw,Aw,Vw,Ww,?_,?_⟩
-  · have ou : Outs base (powerRanges n e) s.mem u.mem := Ku.mem.mono (by
-      intro r hr; simp only [List.mem_cons,List.not_mem_nil,or_false] at hr
-      rcases hr with rfl|rfl|rfl <;> simp [powerRanges,contextMod,accLen,words] <;> omega_using [])
-    have ov := Outs.of_outside Ov (rs := powerRanges n e) (by simp [powerRanges])
-    have ow := Outs.of_outside Ow (rs := powerRanges n e) (by simp [powerRanges,expWords,rows])
+  · have ou : VG.Proof.Dsa.X86.Pow.OutsS base (s.gpr .esp) (powerRanges n e) s.mem u.mem := Ou.mono (by
+      intro r hr; simp only [VG.Proof.Mont.X86.Comb.mulRanges,List.mem_cons,List.not_mem_nil,or_false] at hr
+      rcases hr with rfl|rfl <;> simp [powerRanges])
+    have ov := VG.Proof.Dsa.X86.Pow.OutsS.of_outside (sp := s.gpr .esp) Ov (rs := powerRanges n e) (by simp [powerRanges])
+    have ow := VG.Proof.Dsa.X86.Pow.OutsS.of_outside (sp := s.gpr .esp) Ow (rs := powerRanges n e) (by simp [powerRanges,expWords,rows])
     exact (ou.trans ov).trans ow
-  · exact (((OpKeep.keeps Ku).mono (by decide)).trans (Kv.mono (by decide))).trans Kw
+  · exact ((Ku.mono (by decide)).trans (Kv.mono (by decide))).trans Kw
 
 end VG.Proof.Dsa.X86.Comb

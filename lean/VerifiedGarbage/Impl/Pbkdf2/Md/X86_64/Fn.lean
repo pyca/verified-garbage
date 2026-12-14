@@ -24,7 +24,7 @@ None returns a value.
 namespace VG.Impl.Pbkdf2.Md.X86_64.Fn
 
 open VG.X86_64
-open VG.Impl.Scrub.X86_64 (VecLevel)
+open VG.Impl.Scrub.X86_64 (VecLevel loopMin loopMinCold)
 
 /-- `vg_hmac_<hash>_init` over `H`, for a hash function of blocks of `B`
 bytes, as emitted: for a key of at most a block, HMAC's `init` with
@@ -43,10 +43,19 @@ def hmacFinalize (lv : VecLevel) (runs : List (Nat × Nat)) (H : Hash) : Prog is
   Impl.Scrub.X86_64.scrubSel lv 0 (16 + (8 + 8 * H.W)) runs
     (Impl.StackScratch.X86_64.withStackScratch (8 + 8 * H.W) .r8 H.hmacFin)
 
+/-- The fewest granules a loop of `pbkdf2`'s cleanup zeroes: `loopMinCold`,
+but for MD5's and the baseline SHA-1's, `vg_pbkdf2_hmac_md5` and
+`vg_pbkdf2_hmac_sha1`, whose `pbkdf2-hmac-md5/64` and `pbkdf2-hmac-sha1/1024`
+were 1.24% and 1.73% slower with it on a Xeon 6973P (Benchmarks run 49358053940,
+`VG_CPU_FEATURES=avx,avx2,avx512bw,avx512f,avx512vl`). -/
+def pbkdf2Lm (H : Hash) : Nat :=
+  if H.compN = "vg_md5_compress" ∨ H.compN = "vg_sha1_compress" then loopMin else loopMinCold
+
 /-- `vg_pbkdf2_hmac_<hash>` over `H`, as emitted: PBKDF2 with `H.W + H.S`
 words of working space. -/
 def pbkdf2 (lv : VecLevel) (H : Hash) : Prog isa :=
   Impl.Scrub.X86_64.scrubAll lv 0 (24 + (24 + 8 * (H.W + H.S)))
     (Impl.StackScratch.X86_64.withStackArgScratch (24 + 8 * (H.W + H.S)) 1 H.pbkdf2)
+    (lm := pbkdf2Lm H)
 
 end VG.Impl.Pbkdf2.Md.X86_64.Fn

@@ -24,7 +24,6 @@ namespace VG.Proof.Rsa.PPC64LE.CrtValues
 
 open VG VG.PPC64LE VG.Proof.Mont VG.Proof.Bignum.PPC64LE VG.Proof.Rsa.PPC64LE.Keys
 open VG.Impl.Rsa.PPC64LE.Keys (seqs copy clrLow)
-open VG.Impl.Rsa.PPC64LE.Div (div divP)
 open VG.Impl.Rsa.PPC64LE.CrtValues (aQ aP aDQ aDD aDT aDR2 aDR3 aD aDR nArr divB divW shape tail)
 open VG.Proof.Rsa.KeyWorkspace (arr S num slot)
 
@@ -34,10 +33,10 @@ theorem divD_ok {s : State} {B : Addr} {Z w a r : Nat} (h : Ws s B Z w nArr)
     (top : w32 s.mem B (arr w aDD + 4 * w) = 0) {len : Reg} (hlen : len = .r20 ∨ len = .r22) {L : Nat}
     (hl : s.gpr len = BitVec.ofNat 64 L) (hL1 : 1 ≤ L) (hL : L < 2 ^ 32) (hlt : num s.mem B w a < 2 ^ (8 * L)) :
     WP isa (seqs (divB len a r)) s fun t => Ws t B Z w nArr ∧
-      KeyWorkspace.Keep B w [aDQ, aDD, r, aDT] [] s.mem t.mem ∧
+      KeyWorkspace.Keep B w [aDQ, aDD, r, aDT, aDR, aDR3] [] s.mem t.mem ∧
       (0 < 2 * (num s.mem B w a / 2) →
         num t.mem B w r = num s.mem B w aD % (2 * (num s.mem B w a / 2))) ∧
-      w32 t.mem B (arr w aDD + 4 * w) = 0 ∧ Keep (.r12 :: stepRegs) s t := by
+      w32 t.mem B (arr w aDD + 4 * w) = 0 ∧ Keep (.r11 :: .r12 :: stepRegs) s t := by
   have hS : S w = 4 * (w + 2) := rfl
   have nw := h.nowrap
   obtain fit : ∀ j < nArr, arr w j + S w ≤ 2 ^ 64 := fun j hj => h.fit64 hj
@@ -70,24 +69,30 @@ theorem divD_ok {s : State} {B : Addr} {Z w a r : Nat} (h : Ws s B Z w nArr)
     rw [tm, top30, top2, KeyWorkspace.Keep.word k1 (i := w) (by omega_arith) (by decide) (by simp)
       (fit _ (by decide)), top]
   obtain a1'' : num t1.mem B w a = num s.mem B w a := k1.num (by simp; exact Ne.symm a2) (by simp) (fit _ a1)
-  refine WP.mono (divP_ok h3 (by decide) r1 (by decide) (by decide) (by decide) (Ne.symm r2) (by decide)
-    (by decide) r3 r4 (by decide) topd t12 hL1 hL (by rw [v3, v2, a1'']; omega_arith)) fun t ⟨h4, k4, x4, v4⟩ => ?_
+  rw [wp_seqs_cons (List.cons_ne_nil _ _)]
+  refine WP.mono (divPCall_ok h3 (j := aDQ) (L := aDR3) (by decide) (by decide) (by decide) (by decide)
+    (by exact topd) t12 hL1 hL (by rw [show aDQ + 2 = aDD from rfl, v3, v2, a1'']; omega_arith))
+    fun t4 ⟨h4, k4, x4, v4⟩ => ?_
+  simp only [show aDQ + 2 = aDD from rfl, show aDQ + 1 = aDR from rfl, show aDQ + 3 = aDT from rfl] at k4 v4
+  rw [show ∀ x : Prog isa, seqs [x] = x from fun _ => rfl]
+  refine WP.mono (copy_ok h4 r1 (by decide) (by decide) (by rcases hr with rfl | rfl <;> decide))
+    fun t ⟨h5, k5, v5, x5, top5⟩ => ?_
   obtain a1' : num t1.mem B w a = num s.mem B w a := k1.num (by simp; exact Ne.symm a2) (by simp) (fit _ a1)
   obtain dd3 : num t3.mem B w aDD = 2 * (num s.mem B w a / 2) := by rw [v3, v2, a1']
   obtain dq3 : num t3.mem B w aDQ = num s.mem B w aD := by
     rw [k3.num (by decide) (by simp) (fit _ (by decide)), k2.num (by decide) (by simp) (fit _ (by decide)), v1]
-  refine ⟨h4, ?_, fun hP => ?_, ?_, (((x1.trans x2).trans x3).trans x4).mono⟩
-  · exact k1.mono.trans (k2.mono.trans (k3.mono.trans k4.mono))
+  refine ⟨h5, ?_, fun hP => ?_, ?_, ((((x1.trans x2).trans x3).trans x4).trans x5).mono (by decide)⟩
+  · exact k1.mono.trans (k2.mono.trans (k3.mono.trans (k4.mono.trans k5.mono)))
   · obtain ⟨-, vr⟩ := v4 (by rw [dd3]; exact hP)
     rw [dd3, dq3] at vr
-    obtain hlt : num1 t.mem B w r < 2 ^ (32 * w) := by
+    obtain hlt : num1 t4.mem B w aDR < 2 ^ (32 * w) := by
       rw [vr]
       obtain h1 : num s.mem B w a < 2 ^ (32 * w) := val32_lt _ _ _ _
       obtain h2 := Nat.mod_lt (num s.mem B w aD) hP
       omega_arith
-    rw [num_of_num1 hlt, vr]
-  · rw [KeyWorkspace.Keep.word k4 (i := w) (by omega_arith) (by simp; exact ⟨by decide, r3, by decide⟩) (by simp)
-      (fit _ (by decide)), topd]
+    rw [v5, num_of_num1 hlt, vr]
+  · rw [KeyWorkspace.Keep.word k5 (i := w) (by omega_arith) (by simp; exact r3) (by simp) (fit _ (by decide)),
+      KeyWorkspace.Keep.word k4 (i := w) (by omega_arith) (by simp; decide) (by simp) (fit _ (by decide)), topd]
 
 /-- `d` divided by `[a]` with its low bit cleared, by words, into `[r]`, for
 `w = 4 wd`: exact when the divisor's top word (of `wd`) is not zero. -/

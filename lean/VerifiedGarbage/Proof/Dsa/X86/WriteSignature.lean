@@ -46,6 +46,33 @@ theorem signingShape_relCT (L : CallLayout) (digestLen : Nat) (out : BitVec 32)
   exact ⟨trace, ⟨A, S.keepShape K1 (by decide) (by decide) O1,
     T.keepShape K2 (by decide) (by decide) O2⟩, Z1, Z2⟩
 
+/-- `OutputCallReady.keepShape`, through the shape check as two calls. -/
+theorem OutputCallReady.keepShapeS {L : CallLayout} {out : BitVec 32} {s t : State} {regs : List Reg}
+    (R : OutputCallReady L out s) (K : Keeps regs s t) (hd : .edi ∉ regs) (hsp : .esp ∉ regs)
+    (O : StackOuts L.base (s.gpr .esp) shapeRanges s.mem t.mem) : OutputCallReady L out t :=
+  ⟨R.scr.of_keeps K hd hsp, (shapeFrameS_field O (by decide)).trans R.pointer,
+    (shapeFrameS_field O (by decide)).trans R.qLength, R.fits,
+    by intro e k h; rw [K.2.2]; exact R.write e k h, R.apart⟩
+
+/-- `signingShape_relCT`, for the shape check as two calls. -/
+theorem signingShapeCalls_relCT (L : CallLayout) (digestLen : Nat) (out : BitVec 32)
+    (P : (.input .p, L.pLen) ∈ L.inputs) (Q : (.input .q, L.qLen) ∈ L.inputs)
+    (stable : ∀ input ∈ L.inputs, ShapePointer input.1)
+    (hd : L.digestPrefix = min digestLen (Spec.Dsa.bitLength L.q / 8)) :
+    RelCT isa (fun s t => (ShapeCallReady L digestLen s ∧ ShapeCallReady L digestLen t) ∧
+      OutputCallReady L out s ∧ OutputCallReady L out t)
+      (Shape.checkCalls L.pLen L.qLen)
+      (fun s t => ((VG.X86.Taint.Agree (workspaceTaint false) s t ∧
+        (shapeValid L.p L.q → ShapedCall L digestLen s ∧ ShapedCall L digestLen t)) ∧
+        OutputCallReady L out s ∧ OutputCallReady L out t) ∧
+        s.zf = some (!decide (shapeValid L.p L.q)) ∧ t.zf = some (!decide (shapeValid L.p L.q))) := by
+  intro s t tr ur sf tf ⟨H, S, T⟩ E F
+  obtain ⟨trace, A, Z1, Z2⟩ := shapeCalls_relCT L digestLen P Q stable hd _ _ _ _ _ _ H E F
+  obtain ⟨_, _, K1, O1⟩ := wp_result (shapeCalls_call_ok H.1 P Q stable hd) E
+  obtain ⟨_, _, K2, O2⟩ := wp_result (shapeCalls_call_ok H.2 P Q stable hd) F
+  exact ⟨trace, ⟨A, S.keepShapeS K1 (by decide) (by decide) O1,
+    T.keepShapeS K2 (by decide) (by decide) O2⟩, Z1, Z2⟩
+
 theorem signSized_relCT (L : CallLayout) (digestLen : Nat) (out : BitVec 32)
     (P : (.input .p, L.pLen) ∈ L.inputs) (Q : (.input .q, L.qLen) ∈ L.inputs)
     (G : (.input .g, L.pLen) ∈ L.inputs) (Y : (.input .y, L.pLen) ∈ L.inputs)

@@ -4,6 +4,7 @@ import VerifiedGarbage.Proof.Framework.X86_64.ScrubProved
 import VerifiedGarbage.Proof.Framework.Lit
 meta import VerifiedGarbage.Proof.Framework.X86_64.Parts
 import VerifiedGarbage.Proof.Framework.KernelRfl
+import VerifiedGarbage.Proof.Framework.Merge
 meta import VerifiedGarbage.Proof.Framework.KernelRfl
 public import VerifiedGarbage.Proof.Framework.X86_64.Parts
 public import VerifiedGarbage.Proof.Framework.X86_64.ScrubProved
@@ -50,7 +51,7 @@ open VG.Proof.Ecdsa.X86_64.BrainpoolP384r1
 /-- The code the shared proof runs, its products inline. -/
 abbrev base : Prog isa := Impl.EcKey.Compressed.X86_64.decompress Inverse.cfg
 
-abbrev code (_adx : Bool) : Prog isa := Impl.EcKey.Compressed.X86_64.decompress brainpoolp384r1F
+abbrev code (_adx : Bool) : Prog isa := Impl.EcKey.Compressed.X86_64.decompressC brainpoolp384r1F
 
 materialize_shared baseline := base
 
@@ -63,8 +64,12 @@ theorem base_inlineOk : base.InlineOk = true := by lit_decide
 
 theorem base_hmx : base.allInstrs (fun i => !loadsMxcsr i) = true := by lit_decide
 
-/-- The code is `base` but for its calls (`Code.joinCalls`). -/
-private theorem code_join : (code false).joinCalls.inlineAll = base.inline := by kernel_rfl
+/-- The code is `base` but for its calls, up to how its blocks are cut
+(`Code.merge`): its square root's multiply is a call. -/
+private theorem code_merge : (code false).inlineAll.merge = base.inline.merge := by kernel_rfl
+
+private theorem sameRuns_of_merge {a b : Prog isa} (h : b.merge = a.merge) : SameRuns a b :=
+  fun _ _ _ e => Exec.merge.mp (h ▸ Exec.merge.mpr e)
 
 theorem inlineOk (adx : Bool) : (code adx).InlineOkN 1 = true := by
   show (code false).InlineOkN 1 = true
@@ -98,7 +103,7 @@ theorem verified (hL : Law Spec.BrainpoolP384r1.curve) (hI : InvSounds) (adx : B
   have hp : Inverse.cfg.C.p % 4 = 3 := by decide +kernel
   have hf := rootFacts_three_mod_four hL (show Spec.BrainpoolP384r1.curve.p % 4 = 3 by decide +kernel)
   have himp := decompress_implies Spec.EcKey.BrainpoolP384r1.inst _ hf sat
-  refine Verified.of_same_ct (b := base.inline) (SameRuns.of_joinCalls code_join) (inlineOk adx) (by decide)
+  refine Verified.of_same_ct (b := base.inline) (sameRuns_of_merge code_merge) (inlineOk adx) (by decide)
     (by
       exact decompress_correct _ hc _ (candidateThree_correct hc hp) base_inlineOk base_hmx)
     (ct adx) himp (fun _ hs => Sig.clearN_of_pre (d := 0) hs) ?_
@@ -110,10 +115,10 @@ theorem verified (hL : Law Spec.BrainpoolP384r1.curve) (hI : InvSounds) (adx : B
 theorem codeSp : (code false).all (fun i => !VG.X86_64.isa.writesSp i) = true := by
   sp_safe
 
-/-- `vg_ec_brainpoolp384r1_decompress_public_key` as emitted (`Impl.EcKey.Compressed.X86_64.Fn.decompress`), its cleanup included, meets its
+/-- `vg_ec_brainpoolp384r1_decompress_public_key` as emitted (`Impl.EcKey.Compressed.X86_64.Fn.decompressC`), its cleanup included, meets its
 contract in constant time and returns without secret residue. -/
 theorem scrubbed (hL : Law Spec.BrainpoolP384r1.curve) (hI : InvSounds) :
-    VerifiedScrubbed target (Impl.EcKey.Compressed.X86_64.Fn.decompress brainpoolp384r1F)
+    VerifiedScrubbed target (Impl.EcKey.Compressed.X86_64.Fn.decompressC brainpoolp384r1F)
       (Spec.EcKey.BrainpoolP384r1.inst.decompressPublicKeyApi.contract abi 8) 32 :=
   X86_64.Scrub.verifiedScrubbedAll (api := Spec.EcKey.BrainpoolP384r1.inst.decompressPublicKeyApi)
     { code := code false
@@ -121,7 +126,7 @@ theorem scrubbed (hL : Law Spec.BrainpoolP384r1.curve) (hI : InvSounds) :
       stack := 8
       spSafe := codeSp } .sse (EcKey.X86_64.Scrub.decompressOut _ _)
 
-theorem spSafe : (Impl.EcKey.Compressed.X86_64.Fn.decompress brainpoolp384r1F).all (fun i => !VG.X86_64.isa.writesSp i) = true :=
+theorem spSafe : (Impl.EcKey.Compressed.X86_64.Fn.decompressC brainpoolp384r1F).all (fun i => !VG.X86_64.isa.writesSp i) = true :=
   X86_64.Scrub.scrubKs_spSafe codeSp
 
 end VG.Proof.EcKey.Compressed.X86_64.BrainpoolP384r1Decompress

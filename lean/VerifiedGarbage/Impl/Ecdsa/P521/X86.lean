@@ -17,5 +17,6 @@ def p521 : Cfg where
   SP := Impl.Weierstrass.Mont.p521p
   SN := Impl.Weierstrass.Mont.p521n
   mul := some Impl.Weierstrass.Mul.p521
+  calls := true
 
 end VG.Impl.Ecdsa.X86

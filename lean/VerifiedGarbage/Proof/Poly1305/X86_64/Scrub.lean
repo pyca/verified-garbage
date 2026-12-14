@@ -101,7 +101,8 @@ theorem finalizeOut (stack : Nat) : PostOut (finalizeContract X86_64.abi stack) 
 
 /-- `vg_poly1305_finalize`'s code. -/
 abbrev finalizeCode : Prog isa :=
-  Impl.StackScratch.X86_64.withStackScratch 136 .rcx Impl.Poly1305.X86_64.finalize
+  Impl.StackScratch.X86_64.withStackScratch 136 .rcx
+    (.call "vg_poly1305_finalize_scratch" Impl.Poly1305.X86_64.finalize)
 
 open VG.X86_64.RScrub in
 /-- `vg_poly1305_update` over the implementation `v` of `vg_poly1305_blocks`,
@@ -131,16 +132,16 @@ theorem init_scrubbed :
 theorem init_spSafe : Impl.Poly1305.X86_64.Fn.init.all (fun i => !VG.X86_64.isa.writesSp i) = true :=
   scrubKs_spSafe init_codeSp
 
-theorem finalize_codeSp : (Impl.StackScratch.X86_64.withStackScratch 136 .rcx Impl.Poly1305.X86_64.finalize).all (fun i => !VG.X86_64.isa.writesSp i) = true := by
+theorem finalize_codeSp : finalizeCode.all (fun i => !VG.X86_64.isa.writesSp i) = true := by
   sp_safe
 
 /-- `Spec.Poly1305.finalizeApi`'s function as emitted (`Impl.Poly1305.X86_64.Fn.finalize`) meets its contract in
 constant time and returns without secret residue. -/
 theorem finalize_scrubbed :
-    VerifiedScrubbed target Impl.Poly1305.X86_64.Fn.finalize (Spec.Poly1305.finalizeApi.contract X86_64.abi 136) 0 :=
+    VerifiedScrubbed target Impl.Poly1305.X86_64.Fn.finalize (Spec.Poly1305.finalizeApi.contract X86_64.abi 144) 0 :=
   verifiedScrubbedSel (api := Spec.Poly1305.finalizeApi)
     { code := finalizeCode
-      stack := 136
+      stack := 144
       verified := finalize_framed
       spSafe := finalize_codeSp }
     .sse [] (finalizeOut _) (RScrub.pubOk_nil _) (by taint_decide)

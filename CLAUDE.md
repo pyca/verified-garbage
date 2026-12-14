@@ -124,7 +124,11 @@ own changes are rebuilt either way, on top of the restored build.
   a test. Use Wycheproof (`tests/wycheproof/`), or vendor the published
   files byte for byte into a directory under `vectors/`, with a new
   `vectors/sources/<name>.toml` for that directory saying where they came
-  from (`ci/check_vectors.py` checks it), and read them from there.
+  from (`ci/check_vectors.py` checks it), and read them from there. An
+  upstream file too large to vendor (tens of MB) may instead be vendored
+  as a filtered copy, with only whole test groups dropped, by
+  `ci/filter_acvp_vectors.py`, recorded in its source's `[filter]` table
+  with the upstream URL and SHA-256, and reproducible with `--check`.
   Tests check published vectors, never a reference implementation written
   in the tests (a mode built from ECB, a KDF from its MAC, a model of the
   cipher or the encoding): the formal proofs cover the rest. To reach the

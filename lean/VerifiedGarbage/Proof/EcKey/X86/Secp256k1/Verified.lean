@@ -67,7 +67,7 @@ theorem pk_ok (hC : Weierstrass.Law Spec.Secp256k1.curve) (hI : Weierstrass.X86.
 theorem pk_ct (hC : Weierstrass.Law Spec.Secp256k1.curve) (hI : Weierstrass.X86.Inv.InvSounds) :
     ConstantTime isa (PkCombPre secp256k1Comb) (PkCombPub secp256k1d) publicKeySecp256k1 :=
   publicKeyComb_ct (d := secp256k1d) (secp256k1Comb_ok hI) hC (secp256k1Comb_tables hC) rfl secp256k1Comb_shape
-    (secp256k1Comb_gMul hC hI) pkCT (PkCombSp.of pk_sp).g
+    (secp256k1Comb_gMul hC hI) pkCT (PkCombSp.of pk_sp)
 
 abbrev pkSpec : Contract isa :=
   Spec.EcKey.Secp256k1.inst.publicKeyContract (X86.abi.withConsts secp256k1Comb.combConsts) 24

@@ -269,14 +269,14 @@ returns without secret residue: from `stubSideG` of its code with a stub
 (`a`) at the level `ks` of its own instructions, which the kernel evaluates
 once, and what each implementation proves of its code where it is defined,
 at the level `k` (in `hf`), both at most `v`'s. -/
-theorem verifiedScrubbedAllFillG {api : Api} (r : Unscrubbed api target) (v : VecLevel) {a : Prog isa}
+theorem verifiedScrubbedAllFillG {lm : Nat} {api : Api} (r : Unscrubbed api target) (v : VecLevel) {a : Prog isa}
     {ks k : Nat} {n : String → Nat} {stack rb : Nat}
     (hpost : PostOut r.contract (retBitsOf r)) (hf : FillG k n a r.code)
     (hks : ks ≤ k) (hk : k ≤ v.level) (ts : List (String × List FnTable) := [])
     (hn : r.stack = stack := by rfl) (hb : retBitsOf r = rb := by rfl) (htb : r.tables = ts := by rfl)
     (ha : stubSideG a ks n stack ts = true := by lit_decide)
     (hl : litSide stack rb = true := by decide) :
-    VerifiedScrubbed target (scrubAll v rb stack r.code) r.contract rb := by
+    VerifiedScrubbed target (scrubAll v rb stack r.code (lm := lm)) r.contract rb := by
   subst hn hb htb
   simp only [stubSideG, ble_depthGK, lvAll_eq, Bool.and_eq_true, decide_eq_true_eq] at ha
   obtain ⟨⟨hd, hs⟩, ht⟩ := ha

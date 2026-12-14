@@ -154,7 +154,7 @@ set_option exponentiation.threshold 1024 in
 tables, from the table's words at `T`, apart from the working space. -/
 theorem comb_generator_ok (hC : Law Spec.P521.curve) {A : Args} {s₀ : State}
     {base : Addr} {F : BitVec 64}
-    {s : State} (S : St₁ p521 A s₀ base F s) {T : Addr} (ht : TableMem s T p521CombWords)
+    {s : State} (S : St₀ p521 A s₀ base F s) {T : Addr} (ht : TableMem s T p521CombWords)
     (sym : s.syms p521Comb.tsym = T) (hd : Region.Disjoint ⟨T, 8 * p521CombWords.length⟩ ⟨base, 8192⟩) :
     WP isa mulGeneratorP521 s (GeneratorPost p521 base (kv p521 A s₀) (G Spec.P521.curve) s) :=
   comb_gen_ok hC S.ws S.fixed ht sym hd (by decide) (by decide) S.k

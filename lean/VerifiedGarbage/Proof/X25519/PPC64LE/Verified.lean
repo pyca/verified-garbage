@@ -450,8 +450,8 @@ theorem x25519_correct {s : State} (hp : XPre s) :
     (by decide)) fun s6 ⟨⟨hst6, hc6, hS6⟩, hl6⟩ => ?_)
   refine WP.seq (WP.mono (Fe51.invertLr_ok hc6 (hS6.mono (by decide))) fun s7 ⟨hr7, hf7, hc7, hS7, hl7⟩ => ?_)
   obtain ⟨-, tx, fx⟩ := hS7 Fe51.X2 (by decide)
-  obtain ⟨-, tr, fr⟩ := hS7 Fe51.R (by decide)
-  refine WP.seq (WP.mono (WP.lr_safe (Fe51.mul_ok (o := Fe51.X2) (x := Fe51.X2) (y := Fe51.R) (by decide)
+  obtain ⟨-, tr, fr⟩ := hS7 Fe51.B (by decide)
+  refine WP.seq (WP.mono (WP.lr_safe (Fe51.mul_ok (o := Fe51.X2) (x := Fe51.X2) (y := Fe51.B) (by decide)
     (by decide) (by decide) (by decide) (by decide) (by decide) hc7 tx tr) (by decide))
     fun s8 ⟨⟨hr8, hf8, t8, v8, _⟩, hl8⟩ => ?_)
   have hc8 : Ctx (s.gpr .r6) s8 := hc7.of_rest hr8 (by decide)
@@ -459,7 +459,7 @@ theorem x25519_correct {s : State} (hp : XPre s) :
   -- The registers and regions along the way.
   have hst6 := hst4.trans (hst5.trans hst6)
   have hR8 : Rest Fe51.work s3 s8 := hst6.rest.trans (hr7.trans (hr8.mono (by decide)))
-  have hF8 : Frame [Fe51.FB (s.gpr .r6), ⟨s.gpr .r6 + BitVec.ofNat 64 Fe51.LRS, 8⟩] s3.mem s8.mem :=
+  have hF8 : Frame [Fe51.FB (s.gpr .r6), ⟨s.gpr .r6 + BitVec.ofNat 64 Fe51.LRS, 16⟩] s3.mem s8.mem :=
     (hst6.frame.mono (by simp)).trans (hf7.trans ((Fe51.frame_FB (by decide) hf8).mono (by simp)))
   have h3' : s9.gpr .r3 = s.gpr .r3 := by
     rw [hr9.gpr _ (by decide), hR8.gpr _ (by decide), hst.gpr, hr2.gpr _ (by decide),
@@ -497,7 +497,7 @@ theorem x25519_correct {s : State} (hp : XPre s) :
     change VG.Spec.X25519.encodeUCoordinate (Fe51.FS s8.mem (s.gpr .r6) Fe51.X2) = _
     rw [v8, fx, fr]
     simp only [Fe51.upd, Fe51.swapV, Fe51.ladV, VG.Proof.X25519.invert_eq, VG.Proof.X25519.pow_pw, cswap_fst,
-      Fe51.X1, Fe51.X2, Fe51.Z2, Fe51.X3, Fe51.Z3, Fe51.R, Nat.reduceEqDiff, ite_false, ite_true]
+      Fe51.X1, Fe51.X2, Fe51.Z2, Fe51.X3, Fe51.Z3, Fe51.B, Nat.reduceEqDiff, ite_false, ite_true]
   -- The saved registers.
   · obtain ⟨n1, n2, n3, -, -⟩ := nvL_regs p hp
     rw [hr11.gpr _ n1, hR.gpr p hp, hr2.gpr _ n2, hr1.gpr _ n3]

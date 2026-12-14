@@ -7,6 +7,7 @@ public import VerifiedGarbage.Impl.MlDsa.PPC64LE.PreparedKey
 public import VerifiedGarbage.Impl.MlDsa.PPC64LE.Sign.Inst
 public import VerifiedGarbage.Impl.MlDsa.PPC64LE.Verify.Inst
 public import VerifiedGarbage.Impl.Scrub.PPC64LE
+public import VerifiedGarbage.Impl.CallLr.PPC64LE
 public import VerifiedGarbage.Spec.MlDsa
 public import VerifiedGarbage.Spec.MlDsa.Contract
 
@@ -26,6 +27,7 @@ namespace VG.Impl.MlDsa.PPC64LE.Fn
 
 open VG.PPC64LE
 open VG.Impl.Scrub.PPC64LE (scrubAll)
+open VG.Impl.CallLr.PPC64LE (callLr)
 
 /-- `Spec.MlDsa.keyGen44Api`'s function, as emitted. -/
 def keyGen44 : Prog isa :=
@@ -59,8 +61,9 @@ def signPrepared44 : Prog isa :=
 
 /-- `Spec.MlDsa.signMessage44Api`'s function, as emitted. -/
 def signMessage44 : Prog isa :=
-  scrubAll 32 192 ⟨true, true, [.r4, .r5, .r6, .r7, .r8, .r9, .r10, .r11, .r12], false, [.v0, .v1, .v2, .v3, .v4, .v5, .v6, .v7, .v8, .v9, .v10, .v11, .v12, .v13, .v14, .v15, .v16, .v17, .v18, .v19], [.vs0, .vs1, .vs2, .vs3, .vs4, .vs5, .vs6, .vs7, .vs8, .vs9, .vs10, .vs11, .vs12]⟩
-    (Impl.MlDsa.PPC64LE.Message.signMessage (Spec.MlDsa.sign44Api.name ++ "_core") Impl.MlDsa.PPC64LE.Sign.sign44 Spec.MlDsa.mlDsa44)
+  scrubAll 32 240 ⟨true, true, [.r4, .r5, .r6, .r7, .r8, .r9, .r10, .r11, .r12], false, [.v0, .v1, .v2, .v3, .v4, .v5, .v6, .v7, .v8, .v9, .v10, .v11, .v12, .v13, .v14, .v15, .v16, .v17, .v18, .v19], [.vs0, .vs1, .vs2, .vs3, .vs4, .vs5, .vs6, .vs7, .vs8, .vs9, .vs10, .vs11, .vs12]⟩
+    (callLr "vg_mldsa44_sign_message_core"
+      (Impl.MlDsa.PPC64LE.Message.signMessage (Spec.MlDsa.sign44Api.name ++ "_core") Impl.MlDsa.PPC64LE.Sign.sign44 Spec.MlDsa.mlDsa44))
 
 /-- `Spec.MlDsa.verify44Api`'s function, as emitted. -/
 def verify44 : Prog isa :=
@@ -109,8 +112,9 @@ def signPrepared65 : Prog isa :=
 
 /-- `Spec.MlDsa.signMessage65Api`'s function, as emitted. -/
 def signMessage65 : Prog isa :=
-  scrubAll 32 192 ⟨true, true, [.r4, .r5, .r6, .r7, .r8, .r9, .r10, .r11, .r12], false, [.v0, .v1, .v2, .v3, .v4, .v5, .v6, .v7, .v8, .v9, .v10, .v11, .v12, .v13, .v14, .v15, .v16, .v17, .v18, .v19], [.vs0, .vs1, .vs2, .vs3, .vs4, .vs5, .vs6, .vs7, .vs8, .vs9, .vs10, .vs11, .vs12]⟩
-    (Impl.MlDsa.PPC64LE.Message.signMessage (Spec.MlDsa.sign65Api.name ++ "_core") Impl.MlDsa.PPC64LE.Sign.sign65 Spec.MlDsa.mlDsa65)
+  scrubAll 32 240 ⟨true, true, [.r4, .r5, .r6, .r7, .r8, .r9, .r10, .r11, .r12], false, [.v0, .v1, .v2, .v3, .v4, .v5, .v6, .v7, .v8, .v9, .v10, .v11, .v12, .v13, .v14, .v15, .v16, .v17, .v18, .v19], [.vs0, .vs1, .vs2, .vs3, .vs4, .vs5, .vs6, .vs7, .vs8, .vs9, .vs10, .vs11, .vs12]⟩
+    (callLr "vg_mldsa65_sign_message_core"
+      (Impl.MlDsa.PPC64LE.Message.signMessage (Spec.MlDsa.sign65Api.name ++ "_core") Impl.MlDsa.PPC64LE.Sign.sign65 Spec.MlDsa.mlDsa65))
 
 /-- `Spec.MlDsa.verify65Api`'s function, as emitted. -/
 def verify65 : Prog isa :=
@@ -159,8 +163,9 @@ def signPrepared87 : Prog isa :=
 
 /-- `Spec.MlDsa.signMessage87Api`'s function, as emitted. -/
 def signMessage87 : Prog isa :=
-  scrubAll 32 192 ⟨true, true, [.r4, .r5, .r6, .r7, .r8, .r9, .r10, .r11, .r12], false, [.v0, .v1, .v2, .v3, .v4, .v5, .v6, .v7, .v8, .v9, .v10, .v11, .v12, .v13, .v14, .v15, .v16, .v17, .v18, .v19], [.vs0, .vs1, .vs2, .vs3, .vs4, .vs5, .vs6, .vs7, .vs8, .vs9, .vs10, .vs11, .vs12]⟩
-    (Impl.MlDsa.PPC64LE.Message.signMessage (Spec.MlDsa.sign87Api.name ++ "_core") Impl.MlDsa.PPC64LE.Sign.sign87 Spec.MlDsa.mlDsa87)
+  scrubAll 32 240 ⟨true, true, [.r4, .r5, .r6, .r7, .r8, .r9, .r10, .r11, .r12], false, [.v0, .v1, .v2, .v3, .v4, .v5, .v6, .v7, .v8, .v9, .v10, .v11, .v12, .v13, .v14, .v15, .v16, .v17, .v18, .v19], [.vs0, .vs1, .vs2, .vs3, .vs4, .vs5, .vs6, .vs7, .vs8, .vs9, .vs10, .vs11, .vs12]⟩
+    (callLr "vg_mldsa87_sign_message_core"
+      (Impl.MlDsa.PPC64LE.Message.signMessage (Spec.MlDsa.sign87Api.name ++ "_core") Impl.MlDsa.PPC64LE.Sign.sign87 Spec.MlDsa.mlDsa87))
 
 /-- `Spec.MlDsa.verify87Api`'s function, as emitted. -/
 def verify87 : Prog isa :=
@@ -179,11 +184,12 @@ def verifyMessageCached87 : Prog isa :=
 
 /-- `vg_mldsa44_sign_message_prepared`, as emitted. -/
 def preparedSignMessage44 : Prog isa :=
-  scrubAll 32 192 ⟨true, true, [.r4, .r5, .r6, .r7, .r8, .r9, .r10, .r11, .r12], false,
+  scrubAll 32 240 ⟨true, true, [.r4, .r5, .r6, .r7, .r8, .r9, .r10, .r11, .r12], false,
       [.v0, .v1, .v2, .v3, .v4, .v5, .v6, .v7, .v8, .v9, .v10, .v11, .v12, .v13, .v14, .v15, .v16,
        .v17, .v18, .v19], [.vs0, .vs1, .vs2, .vs3, .vs4, .vs5, .vs6, .vs7, .vs8, .vs9, .vs10, .vs11, .vs12]⟩
-    (Impl.MlDsa.PPC64LE.Message.signMessage (s!"vg_{"mldsa44"}_sign_prepared" ++ "_core")
-        Impl.MlDsa.PPC64LE.Sign.signPrepared44 Spec.MlDsa.mlDsa44)
+    (callLr "vg_mldsa44_sign_message_prepared_core"
+      (Impl.MlDsa.PPC64LE.Message.signMessage (s!"vg_{"mldsa44"}_sign_prepared" ++ "_core")
+        Impl.MlDsa.PPC64LE.Sign.signPrepared44 Spec.MlDsa.mlDsa44))
 
 /-- `vg_mldsa44_verify_message_prepared`, as emitted. -/
 def preparedVerifyMessage44 : Prog isa :=
@@ -195,11 +201,12 @@ def preparedVerifyMessage44 : Prog isa :=
 
 /-- `vg_mldsa65_sign_message_prepared`, as emitted. -/
 def preparedSignMessage65 : Prog isa :=
-  scrubAll 32 192 ⟨true, true, [.r4, .r5, .r6, .r7, .r8, .r9, .r10, .r11, .r12], false,
+  scrubAll 32 240 ⟨true, true, [.r4, .r5, .r6, .r7, .r8, .r9, .r10, .r11, .r12], false,
       [.v0, .v1, .v2, .v3, .v4, .v5, .v6, .v7, .v8, .v9, .v10, .v11, .v12, .v13, .v14, .v15, .v16,
        .v17, .v18, .v19], [.vs0, .vs1, .vs2, .vs3, .vs4, .vs5, .vs6, .vs7, .vs8, .vs9, .vs10, .vs11, .vs12]⟩
-    (Impl.MlDsa.PPC64LE.Message.signMessage (s!"vg_{"mldsa65"}_sign_prepared" ++ "_core")
-        Impl.MlDsa.PPC64LE.Sign.signPrepared65 Spec.MlDsa.mlDsa65)
+    (callLr "vg_mldsa65_sign_message_prepared_core"
+      (Impl.MlDsa.PPC64LE.Message.signMessage (s!"vg_{"mldsa65"}_sign_prepared" ++ "_core")
+        Impl.MlDsa.PPC64LE.Sign.signPrepared65 Spec.MlDsa.mlDsa65))
 
 /-- `vg_mldsa65_verify_message_prepared`, as emitted. -/
 def preparedVerifyMessage65 : Prog isa :=
@@ -211,11 +218,12 @@ def preparedVerifyMessage65 : Prog isa :=
 
 /-- `vg_mldsa87_sign_message_prepared`, as emitted. -/
 def preparedSignMessage87 : Prog isa :=
-  scrubAll 32 192 ⟨true, true, [.r4, .r5, .r6, .r7, .r8, .r9, .r10, .r11, .r12], false,
+  scrubAll 32 240 ⟨true, true, [.r4, .r5, .r6, .r7, .r8, .r9, .r10, .r11, .r12], false,
       [.v0, .v1, .v2, .v3, .v4, .v5, .v6, .v7, .v8, .v9, .v10, .v11, .v12, .v13, .v14, .v15, .v16,
        .v17, .v18, .v19], [.vs0, .vs1, .vs2, .vs3, .vs4, .vs5, .vs6, .vs7, .vs8, .vs9, .vs10, .vs11, .vs12]⟩
-    (Impl.MlDsa.PPC64LE.Message.signMessage (s!"vg_{"mldsa87"}_sign_prepared" ++ "_core")
-        Impl.MlDsa.PPC64LE.Sign.signPrepared87 Spec.MlDsa.mlDsa87)
+    (callLr "vg_mldsa87_sign_message_prepared_core"
+      (Impl.MlDsa.PPC64LE.Message.signMessage (s!"vg_{"mldsa87"}_sign_prepared" ++ "_core")
+        Impl.MlDsa.PPC64LE.Sign.signPrepared87 Spec.MlDsa.mlDsa87))
 
 /-- `vg_mldsa87_verify_message_prepared`, as emitted. -/
 def preparedVerifyMessage87 : Prog isa :=

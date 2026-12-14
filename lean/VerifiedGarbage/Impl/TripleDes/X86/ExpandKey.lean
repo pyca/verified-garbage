@@ -9,16 +9,18 @@ open VG.X86 VG.Impl.TripleDes.X86
 
 def save : List Instr := saveWithArg 4
 def restore : List Instr := blockRestore
-def loadHead (offset : Nat) : List Instr :=
-  [.mov .edx (.mem (memOp .esp 4)), .mov .edi (.mem (memOp .edx offset)),
-    .mov .esi (.mem (memOp .edx (offset + 4))), .bswap .edi, .bswap .esi]
-def loadTail (component : Nat) : List Instr :=
-  [rr .esi .ebx, rr .edi .eax, .mov .edx (.mem (memOp .esp 12)),
-    imm .eax 0, .store (memOp .ebp 20) .eax,
-    .alu .add .edx (.imm (BitVec.ofNat 32 (128 * component))), .store (memOp .ebp 16) .edx]
-def load (offset component : Nat) : List Instr :=
-  loadHead offset ++ permuteCode Spec.TripleDes.pc1 64 32 28 .eax .ebx .esi .edi .ecx ++
-    loadTail component
+/-- The key's words of the component that the round-key pointer starts (at `schedule + 128c`,
+the key's at `key + 8c`). -/
+def keyPtr : List Instr :=
+  [.mov .edx (.mem (memOp .ebp 16)), .alu .sub .edx (.mem (memOp .esp 12)), .shift .shr .edx 4,
+    .alu .add .edx (.mem (memOp .esp 4))]
+def readKey : List Instr :=
+  [.mov .edi (.mem (memOp .edx 0)), .mov .esi (.mem (memOp .edx 4)), .bswap .edi, .bswap .esi]
+def loadHead : List Instr := keyPtr ++ readKey
+def loadTail : List Instr :=
+  [rr .esi .ebx, rr .edi .eax, imm .eax 0, .store (memOp .ebp 20) .eax]
+def load : List Instr :=
+  loadHead ++ permuteCode Spec.TripleDes.pc1 64 32 28 .eax .ebx .esi .edi .ecx ++ loadTail
 def rotate28 (r : Reg) (n : Nat) : List Instr :=
   [rr .eax r, .shift .shr .eax (28 - n), .shift .ror r (32 - n),
     .alu .xor r (.reg .eax), .alu .and r (.imm 268435455)]
@@ -35,14 +37,20 @@ def storeTail : List Instr :=
     .alu .add .ecx (.imm 1), .store (memOp .ebp 20) .ecx, .alu .cmp .ecx (.imm 16)]
 def storeRound : List Instr :=
   permuteCode Spec.TripleDes.pc2 56 28 32 .eax .ebx .edi .esi .ecx ++ storeTail
-def component (offset index : Nat) : Prog isa :=
-  .seq (.block (load offset index)) (.loop (.seq rotation (.block storeRound)) .ne)
+def component : Prog isa :=
+  .seq (.block load) (.loop (.seq rotation (.block storeRound)) .ne)
+/-- The round-key pointer at the schedule, before the first component. -/
+def start : List Instr := [.mov .edx (.mem (memOp .esp 12)), .store (memOp .ebp 16) .edx]
+/-- ZF when the components done, `(pointer − schedule) / 16`, are the key's length (two or three). -/
+def more : List Instr :=
+  [.mov .eax (.mem (memOp .esp 8)), .mov .edx (.mem (memOp .ebp 16)), .alu .sub .edx (.mem (memOp .esp 12)),
+    .shift .shr .edx 4, .alu .cmp .eax (.reg .edx)]
 def copyWords (n : Nat) : List Instr :=
   (List.range n).flatMap fun j =>
     [.mov .eax (.mem (memOp .edx (4 * j))), .store (memOp .edx (256 + 4 * j)) .eax]
 def copyThird : List Instr := ([.mov .edx (.mem (memOp .esp 12))] : List Instr) ++ copyWords 32
 def expandKey : Prog isa :=
-  .seq (.block save) (.seq (component 0 0) (.seq (component 8 1)
+  .seq (.block save) (.seq (.block start) (.seq (.loop (.seq component (.block more)) .ne)
     (.seq (.block [.mov .eax (.mem (memOp .esp 8)), .alu .cmp .eax (.imm 16)])
-      (.seq (.ite .e (.block copyThird) (component 16 2)) (.block restore)))))
+      (.seq (.ite .e (.block copyThird) (.block [])) (.block restore)))))
 end VG.Impl.TripleDes.X86.Key

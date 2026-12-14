@@ -1990,6 +1990,9 @@ vg_ffdh_generate_key_precompute:
 	xor r11d, r11d
 	sub rsp, 8
 	mov QWORD PTR [rsp], r11
+	sub rsp, 8
+	mov QWORD PTR [rsp], r11
+	add rsp, 8
 	add rsp, 8
 	mov eax, eax
 	xor ecx, ecx
@@ -11235,6 +11238,9 @@ vg_ffdh_check_public:
 	xor r11d, r11d
 	sub rsp, 8
 	mov QWORD PTR [rsp], r11
+	sub rsp, 8
+	mov QWORD PTR [rsp], r11
+	add rsp, 8
 	add rsp, 8
 	mov eax, eax
 	xor ecx, ecx
@@ -11600,6 +11606,9 @@ vg_ffdh_exchange:
 	xor r11d, r11d
 	sub rsp, 8
 	mov QWORD PTR [rsp], r11
+	sub rsp, 8
+	mov QWORD PTR [rsp], r11
+	add rsp, 8
 	add rsp, 8
 	mov eax, eax
 	xor ecx, ecx
@@ -12140,6 +12149,9 @@ vg_ffdh_check_private:
 	xor r11d, r11d
 	sub rsp, 8
 	mov QWORD PTR [rsp], r11
+	sub rsp, 8
+	mov QWORD PTR [rsp], r11
+	add rsp, 8
 	add rsp, 8
 	mov eax, eax
 	xor ecx, ecx
@@ -12672,6 +12684,9 @@ vg_ffdh_derive_public:
 	xor r11d, r11d
 	sub rsp, 8
 	mov QWORD PTR [rsp], r11
+	sub rsp, 8
+	mov QWORD PTR [rsp], r11
+	add rsp, 8
 	add rsp, 8
 	mov eax, eax
 	xor ecx, ecx

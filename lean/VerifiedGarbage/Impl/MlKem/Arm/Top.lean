@@ -125,10 +125,17 @@ def squeezes (rate : Nat) : Bool → List Piece → Prog isa
   | _, [] => .block []
   | first, p :: ps => .seq (.block (keccakArgs rate first ++ pieceArgs p)) (.seq squeezeCall (squeezes rate false ps))
 
+/-- The Keccak state at `r7` zeroed: by a loop (`zeroStateLoop`), or with a
+store a word (`zeroState`), which ML-DSA's callers of `hash` still choose. -/
+def zeroKeccak : Bool → Prog isa
+  | true => zeroStateLoop .r7
+  | false => .block (zeroState .r7)
+
 /-- The hash of the message `ins` (pieces, absorbed after one another) into
-`outs`, with the rate `rate` and the domain-separation suffix `sfx`. -/
-def hash (rate sfx : Nat) (ins outs : List Piece) : Prog isa :=
-  .seq (.block (zeroState .r7)) <|
+`outs`, with the rate `rate` and the domain-separation suffix `sfx`; the state
+is zeroed by a loop unless `zloop` is `false`. -/
+def hash (rate sfx : Nat) (ins outs : List Piece) (zloop : Bool := true) : Prog isa :=
+  .seq (zeroKeccak zloop) <|
   .seq (absorbs rate true ins) <|
   .seq (.block (keccakArgs rate false ++ ([.mov .r3 (.imm (BitVec.ofNat 32 sfx))] : List Instr)))
     (.seq padCall (squeezes rate true outs))

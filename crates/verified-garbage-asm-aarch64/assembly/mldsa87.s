@@ -1018,6 +1018,258 @@ vg_mldsa87_sign_message_prepared:
 	ret
 	.p2align 6
 
+vg_mldsa87_sign_message_deterministic_sha3:
+	add x7, x6, #0
+	add x6, x5, #0
+	adrp x5, {VG_MLDSA_ZERO_RND}
+	add x5, x5, {VG_MLDSA_ZERO_RND}
+	sub sp, sp, #48
+	str x30, [sp, #32]
+	adrp x16, {vg_keccak_absorb_scratch_sha3}
+	add x16, x16, {vg_keccak_absorb_scratch_sha3}
+	str x16, [sp, #0]
+	adrp x16, {vg_keccak_pad_scratch_sha3}
+	add x16, x16, {vg_keccak_pad_scratch_sha3}
+	str x16, [sp, #8]
+	adrp x16, {vg_keccak_squeeze_scratch_sha3}
+	add x16, x16, {vg_keccak_squeeze_scratch_sha3}
+	str x16, [sp, #16]
+	adrp x16, {vg_mldsa87_sign_sha3}
+	add x16, x16, {vg_mldsa87_sign_sha3}
+	str x16, [sp, #24]
+	bl {vg_mldsa87_sign_message_core}
+	ldr x30, [sp, #32]
+	add sp, sp, #48
+	add x9, x30, #0
+	bl {vg_clear_regs_hi}
+	add x30, x9, #0
+	add w0, w0, #0
+	sub sp, sp, #144
+	movi v31.2d, #0
+	add x9, sp, #0
+	str q31, [x9, #0]
+	str q31, [x9, #16]
+	str q31, [x9, #32]
+	str q31, [x9, #48]
+	str q31, [x9, #64]
+	str q31, [x9, #80]
+	str q31, [x9, #96]
+	str q31, [x9, #112]
+	str q31, [x9, #128]
+	add sp, sp, #144
+	ret
+	.p2align 6
+
+vg_mldsa87_sign_message_prepared_deterministic_sha3:
+	add x7, x6, #0
+	add x6, x5, #0
+	adrp x5, {VG_MLDSA_ZERO_RND}
+	add x5, x5, {VG_MLDSA_ZERO_RND}
+	sub sp, sp, #48
+	str x30, [sp, #32]
+	adrp x16, {vg_keccak_absorb_scratch_sha3}
+	add x16, x16, {vg_keccak_absorb_scratch_sha3}
+	str x16, [sp, #0]
+	adrp x16, {vg_keccak_pad_scratch_sha3}
+	add x16, x16, {vg_keccak_pad_scratch_sha3}
+	str x16, [sp, #8]
+	adrp x16, {vg_keccak_squeeze_scratch_sha3}
+	add x16, x16, {vg_keccak_squeeze_scratch_sha3}
+	str x16, [sp, #16]
+	adrp x16, {vg_mldsa87_sign_prepared_sha3}
+	add x16, x16, {vg_mldsa87_sign_prepared_sha3}
+	str x16, [sp, #24]
+	bl {vg_mldsa87_sign_message_core}
+	ldr x30, [sp, #32]
+	add sp, sp, #48
+	add x9, x30, #0
+	bl {vg_clear_regs_hi}
+	add x30, x9, #0
+	add w0, w0, #0
+	sub sp, sp, #144
+	movi v31.2d, #0
+	add x9, sp, #0
+	str q31, [x9, #0]
+	str q31, [x9, #16]
+	str q31, [x9, #32]
+	str q31, [x9, #48]
+	str q31, [x9, #64]
+	str q31, [x9, #80]
+	str q31, [x9, #96]
+	str q31, [x9, #112]
+	str q31, [x9, #128]
+	add sp, sp, #144
+	ret
+	.p2align 6
+
+vg_mldsa87_sign_message_deterministic_x2_sha3:
+	add x7, x6, #0
+	add x6, x5, #0
+	adrp x5, {VG_MLDSA_ZERO_RND}
+	add x5, x5, {VG_MLDSA_ZERO_RND}
+	sub sp, sp, #48
+	str x30, [sp, #32]
+	adrp x16, {vg_keccak_absorb_scratch}
+	add x16, x16, {vg_keccak_absorb_scratch}
+	str x16, [sp, #0]
+	adrp x16, {vg_keccak_pad_scratch}
+	add x16, x16, {vg_keccak_pad_scratch}
+	str x16, [sp, #8]
+	adrp x16, {vg_keccak_squeeze_scratch}
+	add x16, x16, {vg_keccak_squeeze_scratch}
+	str x16, [sp, #16]
+	adrp x16, {vg_mldsa87_sign_x2_sha3}
+	add x16, x16, {vg_mldsa87_sign_x2_sha3}
+	str x16, [sp, #24]
+	bl {vg_mldsa87_sign_message_core}
+	ldr x30, [sp, #32]
+	add sp, sp, #48
+	add x9, x30, #0
+	bl {vg_clear_regs_hi}
+	add x30, x9, #0
+	add w0, w0, #0
+	sub sp, sp, #144
+	movi v31.2d, #0
+	add x9, sp, #0
+	str q31, [x9, #0]
+	str q31, [x9, #16]
+	str q31, [x9, #32]
+	str q31, [x9, #48]
+	str q31, [x9, #64]
+	str q31, [x9, #80]
+	str q31, [x9, #96]
+	str q31, [x9, #112]
+	str q31, [x9, #128]
+	add sp, sp, #144
+	ret
+	.p2align 6
+
+vg_mldsa87_sign_message_prepared_deterministic_x2_sha3:
+	add x7, x6, #0
+	add x6, x5, #0
+	adrp x5, {VG_MLDSA_ZERO_RND}
+	add x5, x5, {VG_MLDSA_ZERO_RND}
+	sub sp, sp, #48
+	str x30, [sp, #32]
+	adrp x16, {vg_keccak_absorb_scratch}
+	add x16, x16, {vg_keccak_absorb_scratch}
+	str x16, [sp, #0]
+	adrp x16, {vg_keccak_pad_scratch}
+	add x16, x16, {vg_keccak_pad_scratch}
+	str x16, [sp, #8]
+	adrp x16, {vg_keccak_squeeze_scratch}
+	add x16, x16, {vg_keccak_squeeze_scratch}
+	str x16, [sp, #16]
+	adrp x16, {vg_mldsa87_sign_prepared_x2_sha3}
+	add x16, x16, {vg_mldsa87_sign_prepared_x2_sha3}
+	str x16, [sp, #24]
+	bl {vg_mldsa87_sign_message_core}
+	ldr x30, [sp, #32]
+	add sp, sp, #48
+	add x9, x30, #0
+	bl {vg_clear_regs_hi}
+	add x30, x9, #0
+	add w0, w0, #0
+	sub sp, sp, #144
+	movi v31.2d, #0
+	add x9, sp, #0
+	str q31, [x9, #0]
+	str q31, [x9, #16]
+	str q31, [x9, #32]
+	str q31, [x9, #48]
+	str q31, [x9, #64]
+	str q31, [x9, #80]
+	str q31, [x9, #96]
+	str q31, [x9, #112]
+	str q31, [x9, #128]
+	add sp, sp, #144
+	ret
+	.p2align 6
+
+vg_mldsa87_sign_message_deterministic:
+	add x7, x6, #0
+	add x6, x5, #0
+	adrp x5, {VG_MLDSA_ZERO_RND}
+	add x5, x5, {VG_MLDSA_ZERO_RND}
+	sub sp, sp, #48
+	str x30, [sp, #32]
+	adrp x16, {vg_keccak_absorb_scratch}
+	add x16, x16, {vg_keccak_absorb_scratch}
+	str x16, [sp, #0]
+	adrp x16, {vg_keccak_pad_scratch}
+	add x16, x16, {vg_keccak_pad_scratch}
+	str x16, [sp, #8]
+	adrp x16, {vg_keccak_squeeze_scratch}
+	add x16, x16, {vg_keccak_squeeze_scratch}
+	str x16, [sp, #16]
+	adrp x16, {vg_mldsa87_sign}
+	add x16, x16, {vg_mldsa87_sign}
+	str x16, [sp, #24]
+	bl {vg_mldsa87_sign_message_core}
+	ldr x30, [sp, #32]
+	add sp, sp, #48
+	add x9, x30, #0
+	bl {vg_clear_regs_hi}
+	add x30, x9, #0
+	add w0, w0, #0
+	sub sp, sp, #144
+	movi v31.2d, #0
+	add x9, sp, #0
+	str q31, [x9, #0]
+	str q31, [x9, #16]
+	str q31, [x9, #32]
+	str q31, [x9, #48]
+	str q31, [x9, #64]
+	str q31, [x9, #80]
+	str q31, [x9, #96]
+	str q31, [x9, #112]
+	str q31, [x9, #128]
+	add sp, sp, #144
+	ret
+	.p2align 6
+
+vg_mldsa87_sign_message_prepared_deterministic:
+	add x7, x6, #0
+	add x6, x5, #0
+	adrp x5, {VG_MLDSA_ZERO_RND}
+	add x5, x5, {VG_MLDSA_ZERO_RND}
+	sub sp, sp, #48
+	str x30, [sp, #32]
+	adrp x16, {vg_keccak_absorb_scratch}
+	add x16, x16, {vg_keccak_absorb_scratch}
+	str x16, [sp, #0]
+	adrp x16, {vg_keccak_pad_scratch}
+	add x16, x16, {vg_keccak_pad_scratch}
+	str x16, [sp, #8]
+	adrp x16, {vg_keccak_squeeze_scratch}
+	add x16, x16, {vg_keccak_squeeze_scratch}
+	str x16, [sp, #16]
+	adrp x16, {vg_mldsa87_sign_prepared}
+	add x16, x16, {vg_mldsa87_sign_prepared}
+	str x16, [sp, #24]
+	bl {vg_mldsa87_sign_message_core}
+	ldr x30, [sp, #32]
+	add sp, sp, #48
+	add x9, x30, #0
+	bl {vg_clear_regs_hi}
+	add x30, x9, #0
+	add w0, w0, #0
+	sub sp, sp, #144
+	movi v31.2d, #0
+	add x9, sp, #0
+	str q31, [x9, #0]
+	str q31, [x9, #16]
+	str q31, [x9, #32]
+	str q31, [x9, #48]
+	str q31, [x9, #64]
+	str q31, [x9, #80]
+	str q31, [x9, #96]
+	str q31, [x9, #112]
+	str q31, [x9, #128]
+	add sp, sp, #144
+	ret
+	.p2align 6
+
 vg_mldsa87_verify_sha3:
 	sub sp, sp, #64
 	str x30, [sp, #48]

@@ -589,7 +589,7 @@ vg_rsa_keygen_candidate_umaal:
 	add r12, r12, #4
 	subs lr, lr, #1
 	bne 234b
-	bl {vg_rsa_inverse}
+	bl {vg_rsa_inverse_umaal}
 	add r0, r8, r7
 	add r0, r0, #160
 	mov r1, #56

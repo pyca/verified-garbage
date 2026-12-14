@@ -381,9 +381,10 @@ structure Pre (P : PkKit) (s : State) : Prop where
 
 /-- `vg_ec_<curve>_public_key`, as the kit reads and writes its numbers. -/
 def prog : Prog isa :=
-  .seq (.block (saveCode .a2 ++ P.E.load (P.E.c.sl K) .a1 0 ++
-    ([.li .t0 0, .addi .t0 .t0 (-1)] : List Instr) ++ sdAt .t0 wb (P.E.c.sl FLAG) ++ constCode P.E.c ++
-    copy P.E.c.n (P.E.c.sl RX) (P.E.c.sl GX) ++ copy P.E.c.n (P.E.c.sl RY) (P.E.c.sl GY))) <|
+  .seq (.seq (.block (saveCode .a2 ++ P.E.load (P.E.c.sl K) .a1 0 ++
+    ([.li .t0 0, .addi .t0 .t0 (-1)] : List Instr) ++ sdAt .t0 wb (P.E.c.sl FLAG)))
+    (.seq (constsP P.E.c P.E.call) (.block (copy P.E.c.n (P.E.c.sl RX) (P.E.c.sl GX) ++
+      copy P.E.c.n (P.E.c.sl RY) (P.E.c.sl GY))))) <|
   .seq (tail P.E.c P.gmulN P.gmulC) <|
   .seq (affineCoord P.E.c YM YO RY) <|
   .block (zCode P.E.c ++ P.E.pointOutC XO YO)
@@ -401,8 +402,9 @@ theorem pk_ok (hL : Law P.E.c.C) {s : State} (hs : P.Pre s) :
   generalize hb : s.gpr .a2 = base at hwr hod hdd hfs hal
   obtain hwr' : (⟨base, 8192⟩ : Region) ∈ s.wr := by rw [hwr]; simp
   obtain hT₀ := P.gt_start hk hwr'
-  refine WP.seq (wp_syms_frame (WP.block_append (WP.mono (TKit.save_ok hb hwr' hfs hal)
-    fun s₁ ⟨hw₁, h3₁, o₁, g₁, rd₁, wr₁, sp₁, U₁, w0, w1, w2, w3, w4⟩ => ?_)))
+  refine WP.seq (wp_syms_frameP (by simp only [sdepth, TKit.sdepth_constsP]; rfl)
+    (WP.seq (WP.block_append (WP.mono (TKit.save_ok hb hwr' hfs hal)
+    fun s₁ ⟨hw₁, h3₁, o₁, g₁, rd₁, wr₁, sp₁, U₁, w0, w1, w2, w3, w4⟩ => ?_))))
   obtain a1 : s₁.gpr .a1 = s.gpr .a1 := g₁ _ (by decide) (by decide) (by decide)
   obtain rd1 : (⟨s.gpr .a1, P.E.L⟩ : Region) ∈ s₁.rd ++ s₁.wr := by
     rw [rd₁]; exact List.mem_append_left _ hrd
@@ -418,14 +420,13 @@ theorem pk_ok (hL : Law P.E.c.C) {s : State} (hs : P.Pre s) :
   refine WP.cons (exec_addi (by decide)) ?_
   obtain u₂b := Upd.write s₂a .t0 (s₂a.gpr .t0 + BitVec.ofInt 64 (-1))
   obtain hw₂b := (hw₂.of_kp (Kp.of_upd u₂a)).of_kp (Kp.of_upd u₂b)
-  refine sdAt_ws hw₂b (by decide) (d := P.E.c.sl FLAG) (by kit_slots P.E) (sl8 _ _) fun s₃ u₃ => ?_
+  rw [← List.append_nil (sdAt _ _ _)]
+  refine sdAt_ws hw₂b (by decide) (d := P.E.c.sl FLAG) (by kit_slots P.E) (sl8 _ _) fun s₃ u₃ => WP.block_nil ?_
   obtain hw₃ := hw₂b.of_kp (Kp.of_mupd u₃)
   obtain fl₃ : word s₃.mem base (P.E.c.sl FLAG) = maskOf true := by
     rw [u₃.mem, word_writeW_self, u₂b.gpr, u₂a.gpr]; decide
   -- The constants, and `G` to `R`.
-  rw [constCode_eq]
-  refine WP.block_append (WP.mono (TKit.consts_ok P.E.c P.E.n9 _ hw₃ (TKit.consts_le P.E.c) (consts_nodup _))
-    fun s₄ ⟨r₄, U₄, e₄⟩ => ?_)
+  refine WP.seq (WP.mono (TKit.constsP_ok P.E.c P.E.n9 P.E.call hw₃) fun s₄ ⟨_, r₄, U₄, e₄⟩ => ?_)
   obtain hw₄ := hw₃.of_rest r₄
   obtain cs₄ : ∀ e ∈ consts P.E.c, sv P.E.c base s₄ e.1 = e.2 := fun e he => by
     rw [e₄ e he, Nat.mod_eq_of_lt (P.E.consts_lt e he)]
@@ -474,7 +475,7 @@ theorem pk_ok (hL : Law P.E.c.C) {s : State} (hs : P.Pre s) :
   obtain K₁₆ : ∀ r ∈ preserved, s₆.gpr r = s₁.gpr r := fun r hr => by
     obtain h0 : r ∉ [Reg.t0] := fun h => hn0 r h hr
     obtain h1 : r ∉ [Reg.t0, .t1] := fun h => hn1 r h hr
-    rw [r₆.gpr _ h0, r₅.gpr _ h0, r₄.gpr _ h1, u₃.gpr, u₂b.other _ (by rintro rfl; exact absurd hr (by decide)),
+    rw [r₆.gpr _ h0, r₅.gpr _ h0, r₄.gpr _ (preserved_not_link r hr), u₃.gpr, u₂b.other _ (by rintro rfl; exact absurd hr (by decide)),
       u₂a.other _ (by rintro rfl; exact absurd hr (by decide)), r₂.gpr _ h1]
   obtain h2₈ : s₈.gpr .s2 = s.gpr .a0 := by
     rw [K₈.gpr _ (by decide), Kc₇.gpr _ (by decide) (by decide), K₁₆ _ (by decide), o₁]

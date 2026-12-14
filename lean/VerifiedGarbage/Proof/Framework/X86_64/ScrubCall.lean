@@ -206,14 +206,14 @@ time and returns without secret residue: from `stubSide` of its code with a
 stub (`a`) at the level `ks` of its own instructions, which the kernel
 evaluates once, and what each implementation proves of its own code where it
 is defined, at its level `k` (in `hf`), both at most `v`'s. -/
-theorem verifiedScrubbedAllFill {api : Api} (r : Unscrubbed api target) (v : VecLevel) {a : Prog isa}
+theorem verifiedScrubbedAllFill {lm : Nat} {api : Api} (r : Unscrubbed api target) (v : VecLevel) {a : Prog isa}
     {ks k : Nat} {n : String → Nat} {stack rb : Nat}
     (hpost : PostOut r.contract (retBitsOf r)) (hf : Fill k n a r.code)
     (hks : ks ≤ k) (hk : k ≤ v.level) (ts : List (String × List FnTable) := [])
     (hn : r.stack = stack := by rfl) (hb : retBitsOf r = rb := by rfl) (htb : r.tables = ts := by rfl)
     (ha : stubSide a ks n stack ts = true := by lit_decide)
     (hl : litSide stack rb = true := by decide) :
-    VerifiedScrubbed target (scrubAll v rb stack r.code) r.contract rb := by
+    VerifiedScrubbed target (scrubAll v rb stack r.code (lm := lm)) r.contract rb := by
   subst hn hb htb
   simp only [stubSide, lvAll_eq, Bool.and_eq_true, decide_eq_true_eq] at ha
   obtain ⟨⟨hd, hs⟩, ht⟩ := ha
@@ -225,11 +225,11 @@ theorem verifiedScrubbedAllFill {api : Api} (r : Unscrubbed api target) (v : Vec
 `k`, which it proves where it is defined), followed by `scrubAll v rb
 stack`, meets `r`'s contract in constant time and returns without secret
 residue. -/
-theorem verifiedScrubbedAllSide {api : Api} (r : Unscrubbed api target) (v : VecLevel) {k stack rb : Nat}
+theorem verifiedScrubbedAllSide {lm : Nat} {api : Api} (r : Unscrubbed api target) (v : VecLevel) {k stack rb : Nat}
     (hpost : PostOut r.contract (retBitsOf r)) (hs : calleeSide r.code k stack = true) (hk : k ≤ v.level)
     (hn : r.stack = stack := by rfl) (hb : retBitsOf r = rb := by rfl) (htb : r.tables = [] := by rfl)
     (hl : litSide stack rb = true := by decide) :
-    VerifiedScrubbed target (scrubAll v rb stack r.code) r.contract rb := by
+    VerifiedScrubbed target (scrubAll v rb stack r.code (lm := lm)) r.contract rb := by
   subst hn hb
   simp only [calleeSide_eq, lvAll_eq, Bool.and_eq_true, decide_eq_true_eq] at hs
   obtain ⟨⟨hd, hi⟩, hn⟩ := hs

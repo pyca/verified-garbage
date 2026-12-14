@@ -760,50 +760,6 @@ vg_ecdh_brainpoolp512r1:
 	mov BYTE PTR [ebx+4619], dl
 	test esi, esi
 	jne 21b
-	mov esi, 64
-22:
-	sub esi, 1
-	mov eax, edi
-	add eax, esi
-	movzx eax, BYTE PTR [eax+896]
-	mov ebx, esi
-	add ebx, ebx
-	add ebx, ebx
-	add ebx, ebx
-	add ebx, edi
-	mov edx, eax
-	and edx, 1
-	mov BYTE PTR [ebx+5128], dl
-	mov edx, eax
-	shr edx, 1
-	and edx, 1
-	mov BYTE PTR [ebx+5129], dl
-	mov edx, eax
-	shr edx, 2
-	and edx, 1
-	mov BYTE PTR [ebx+5130], dl
-	mov edx, eax
-	shr edx, 3
-	and edx, 1
-	mov BYTE PTR [ebx+5131], dl
-	mov edx, eax
-	shr edx, 4
-	and edx, 1
-	mov BYTE PTR [ebx+5132], dl
-	mov edx, eax
-	shr edx, 5
-	and edx, 1
-	mov BYTE PTR [ebx+5133], dl
-	mov edx, eax
-	shr edx, 6
-	and edx, 1
-	mov BYTE PTR [ebx+5134], dl
-	mov edx, eax
-	shr edx, 7
-	and edx, 1
-	mov BYTE PTR [ebx+5135], dl
-	test esi, esi
-	jne 22b
 	mov eax, 1633219077
 	mov DWORD PTR [edi+2560], eax
 	mov eax, 1236079690
@@ -1407,7 +1363,7 @@ vg_ecdh_brainpoolp512r1:
 	mov eax, DWORD PTR [edi+444]
 	mov DWORD PTR [edi+1980], eax
 	mov esi, 512
-23:
+22:
 	sub esi, 1
 	mov eax, 1920
 	mov ecx, 1920
@@ -1535,7 +1491,7 @@ vg_ecdh_brainpoolp512r1:
 	xor eax, edx
 	mov DWORD PTR [edi+1980], eax
 	test esi, esi
-	jne 23b
+	jne 22b
 	mov eax, 1920
 	mov ecx, 960
 	mov edx, 2240

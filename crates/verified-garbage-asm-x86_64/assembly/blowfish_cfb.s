@@ -24,7 +24,10 @@ vg_blowfish_cfb64_encrypt:
 	test r13, r13
 	je 20f
 21:
-	call {vg_blowfish_mode_encrypt}
+	mov r11, 4
+	movq xmm5, r11
+	mov eax, 0
+	call {vg_blowfish_mode_crypt}
 	mov rax, QWORD PTR [r12]
 	xor rax, QWORD PTR [r9]
 	mov QWORD PTR [r12], rax
@@ -105,7 +108,10 @@ vg_blowfish_cfb64_decrypt:
 	test r13, r13
 	je 20f
 21:
-	call {vg_blowfish_mode_encrypt}
+	mov r11, 4
+	movq xmm5, r11
+	mov eax, 0
+	call {vg_blowfish_mode_crypt}
 	mov rax, QWORD PTR [r12]
 	xor rax, QWORD PTR [r9]
 	mov QWORD PTR [r12], rax
@@ -187,7 +193,10 @@ vg_blowfish_cfb64_encrypt_final:
 	test r13, r13
 	je 20f
 21:
-	call {vg_blowfish_mode_encrypt}
+	mov r11, 4
+	movq xmm5, r11
+	mov eax, 0
+	call {vg_blowfish_mode_crypt}
 	cmp r13, 8
 	jb 22f
 	mov rax, QWORD PTR [r12]
@@ -284,7 +293,10 @@ vg_blowfish_cfb64_decrypt_final:
 	test r13, r13
 	je 20f
 21:
-	call {vg_blowfish_mode_encrypt}
+	mov r11, 4
+	movq xmm5, r11
+	mov eax, 0
+	call {vg_blowfish_mode_crypt}
 	cmp r13, 8
 	jb 22f
 	mov rax, QWORD PTR [r12]

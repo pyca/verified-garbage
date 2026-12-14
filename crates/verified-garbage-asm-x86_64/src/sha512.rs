@@ -883,67 +883,16 @@ pub const VG_SHA512_FINALIZE_AVX2_FEATURES: verified_garbage_cpu::Features = ver
 /// * `count` must be the exact length of the message: messages of 2⁶⁴ bytes or more are not supported.
 /// * The contents of `state` on return are unspecified.
 /// * `state` and `out` must not overlap each other (distinct Rust objects never do).
-/// * Neither `state` nor `out` may overlap the return address on the stack or the 1392 bytes of stack below it, or wrap around the end of the address space (no Rust object does).
+/// * Neither `state` nor `out` may overlap the return address on the stack or the 1400 bytes of stack below it, or wrap around the end of the address space (no Rust object does).
 /// * The CPU must support the `avx`, `avx2`, `bmi1` and `bmi2` target features.
 #[unsafe(naked)]
 pub(crate) unsafe extern "sysv64" fn vg_sha512_finalize_avx2(state: *mut [u8; 192], count: u64, out: *mut [u8; 64]) {
     core::arch::naked_asm!(
-        r#".base64 "SIHsaAUAAEiJ4UiDwQhIiZkwBQAASImpOAUAAEyJoUAFAABMialIBQAATImxUAUAAEyJuVgFAABIiftJic9IidVJifRJifVJg+V/QbmAAAAARTH2SYP9cA=="
-jae 20f
-jmp 21f
-20:
-.base64 "Qb4BAAAA"
-21:
-22:
-.base64 "TInoSIPgDw=="
-je 23f
-.base64 "Qbp/AAAATTnVTQ9C1UaITBNASYPFAbiAAAAATYX2"
-je 25f
-jmp 26f
-25:
-.base64 "uHAAAAA="
-26:
-.base64 "RTHJTCnoSIP4CA=="
-jb 27f
-28:
-.base64 "Qbp4AAAATTnVTQ9C1U6JTBNASYPFCEiD6AhIg/gI"
-jae 28b
-27:
-.base64 "SIXA"
-je 29f
-210:
-.base64 "Qbp/AAAATTnVTQ9C1UaITBNASYPFAUiD6AE="
-jne 210b
-29:
-.base64 "TYX2"
-je 211f
-jmp 212f
-211:
-.base64 "TIngSMHoPUgPyEiJg7AAAABMieBIAcBIAcBIAcBID8hIiYO4AAAA"
-212:
-jmp 24f
-23:
-.base64 "ZkkPbsFJg/1w"
-jae 213f
-214:
-.base64 "QbpwAAAATTnVTQ9C1fNCD39EE0BmD+/ASYPFEEmD/XA="
-jb 214b
-213:
-.base64 "TYX2"
-je 215f
-jmp 216f
-215:
-.base64 "TIngSMHoPUgPyGZID274TIngSAHASAHASAHASA/IZkwPbsBmQQ9s+GYP68c="
-216:
-.base64 "8w9/g7AAAAA="
-24:
-.base64 "SIneSIPGQEiJ37oBAAAATIn5"
-call {vg_sha512_compress_avx2}
-.base64 "SIn7SYnPRTHtRTHJSYPuAQ=="
-je 22b
-.base64 "SIsDSA/ISIlFAEiLQwhID8hIiUUISItDEEgPyEiJRRBIi0MYSA/ISIlFGEiLQyBID8hIiUUgSItDKEgPyEiJRShIi0MwSA/ISIlFMEiLQzhID8hIiUU4SYufMAUAAEmLrzgFAABNi6dABQAATYuvSAUAAE2Lt1AFAABNi79YBQAASIHEaAUAAMX578DF8e/Jxenv0sXh79vF2e/kxdHv7cXJ7/bFwe//xEE578DEQTHvycRBKe/SxEEh79vEQRnv5MRBEe/txEEJ7/bEQQHv/0Ux20iD7AhIgexoBQAAxf5/hCT4AAAAxf5/hCTYAAAAxf5/hCS4AAAAxf5/hCSYAAAAxf5/RCR4xf5/RCRYxf5/RCQ4xf5/RCQY8w9/RCQISIHEaAUAAEiDxAgxwDHJMdIx9jH/RTHARTHJRTHSww=="
+        r#".base64 "SIHsaAUAAEiJ4UiDwQg="
+call {vg_sha512_finalize_scratch_avx2}
+.base64 "SIHEaAUAAMX578DF8e/Jxenv0sXh79vF2e/kxdHv7cXJ7/bFwe//xEE578DEQTHvycRBKe/SxEEh79vEQRnv5MRBEe/txEEJ7/bEQQHv/0Ux20iD7AhIgexwBQAAxf5/hCQAAQAAxf5/hCTgAAAAxf5/hCTAAAAAxf5/hCSgAAAAxf5/hCSAAAAAxf5/RCRgxf5/RCRAxf5/RCQg8w9/RCQQSIHEcAUAAEiDxAgxwDHJMdIx9jH/RTHARTHJRTHSww=="
 .p2align 6"#,
-        vg_sha512_compress_avx2 = sym super::sha512::vg_sha512_compress_avx2::vg_sha512_compress_avx2,
+        vg_sha512_finalize_scratch_avx2 = sym super::sha512::vg_sha512_finalize_scratch_avx2::vg_sha512_finalize_scratch_avx2,
     )
 }
 
@@ -1124,66 +1073,15 @@ jne 20b
 /// * `count` must be the exact length of the message: messages of 2⁶⁴ bytes or more are not supported.
 /// * The contents of `state` on return are unspecified.
 /// * `state` and `out` must not overlap each other (distinct Rust objects never do).
-/// * Neither `state` nor `out` may overlap the return address on the stack or the 256 bytes of stack below it, or wrap around the end of the address space (no Rust object does).
+/// * Neither `state` nor `out` may overlap the return address on the stack or the 264 bytes of stack below it, or wrap around the end of the address space (no Rust object does).
 #[unsafe(naked)]
 pub(crate) unsafe extern "sysv64" fn vg_sha512_finalize(state: *mut [u8; 192], count: u64, out: *mut [u8; 64]) {
     core::arch::naked_asm!(
-        r#".base64 "SIHs+AAAAEiJ4UiDwQhIiZnAAAAASImpyAAAAEyJodAAAABMianYAAAATImx4AAAAEyJuegAAABIiftJic9IidVJifRJifVJg+V/QbmAAAAARTH2SYP9cA=="
-jae 20f
-jmp 21f
-20:
-.base64 "Qb4BAAAA"
-21:
-22:
-.base64 "TInoSIPgDw=="
-je 23f
-.base64 "Qbp/AAAATTnVTQ9C1UaITBNASYPFAbiAAAAATYX2"
-je 25f
-jmp 26f
-25:
-.base64 "uHAAAAA="
-26:
-.base64 "RTHJTCnoSIP4CA=="
-jb 27f
-28:
-.base64 "Qbp4AAAATTnVTQ9C1U6JTBNASYPFCEiD6AhIg/gI"
-jae 28b
-27:
-.base64 "SIXA"
-je 29f
-210:
-.base64 "Qbp/AAAATTnVTQ9C1UaITBNASYPFAUiD6AE="
-jne 210b
-29:
-.base64 "TYX2"
-je 211f
-jmp 212f
-211:
-.base64 "TIngSMHoPUgPyEiJg7AAAABMieBIAcBIAcBIAcBID8hIiYO4AAAA"
-212:
-jmp 24f
-23:
-.base64 "ZkkPbsFJg/1w"
-jae 213f
-214:
-.base64 "QbpwAAAATTnVTQ9C1fNCD39EE0BmD+/ASYPFEEmD/XA="
-jb 214b
-213:
-.base64 "TYX2"
-je 215f
-jmp 216f
-215:
-.base64 "TIngSMHoPUgPyGZID274TIngSAHASAHASAHASA/IZkwPbsBmQQ9s+GYP68c="
-216:
-.base64 "8w9/g7AAAAA="
-24:
-.base64 "SIneSIPGQEiJ37oBAAAATIn5"
-call {vg_sha512_compress}
-.base64 "SIn7SYnPRTHtRTHJSYPuAQ=="
-je 22b
-.base64 "SIsDSA/ISIlFAEiLQwhID8hIiUUISItDEEgPyEiJRRBIi0MYSA/ISIlFGEiLQyBID8hIiUUgSItDKEgPyEiJRShIi0MwSA/ISIlFMEiLQzhID8hIiUU4SYufwAAAAEmLr8gAAABNi6fQAAAATYuv2AAAAE2Lt+AAAABNi7/oAAAASIHE+AAAAGYP78BmD+/JZg/v0mYP79tmD+/kZg/v7WYP7/ZmD+//ZkUP78BmRQ/vyWZFD+/SZkUP79tmRQ/v5GZFD+/tZkUP7/ZmRQ/v/0Ux20iD7AhIgez4AAAA8w9/hCSIAAAA8w9/RCR48w9/RCRo8w9/RCRY8w9/RCRI8w9/RCQ48w9/RCQo8w9/RCQY8w9/RCQISIHE+AAAAEiDxAgxwDHJMdIx9jH/RTHARTHJRTHSww=="
+        r#".base64 "SIHs+AAAAEiJ4UiDwQg="
+call {vg_sha512_finalize_scratch}
+.base64 "SIHE+AAAAGYP78BmD+/JZg/v0mYP79tmD+/kZg/v7WYP7/ZmD+//ZkUP78BmRQ/vyWZFD+/SZkUP79tmRQ/v5GZFD+/tZkUP7/ZmRQ/v/0Ux20iD7AhIgewAAQAA8w9/hCSQAAAA8w9/hCSAAAAA8w9/RCRw8w9/RCRg8w9/RCRQ8w9/RCRA8w9/RCQw8w9/RCQg8w9/RCQQSIHEAAEAAEiDxAgxwDHJMdIx9jH/RTHARTHJRTHSww=="
 .p2align 6"#,
-        vg_sha512_compress = sym super::sha512::vg_sha512_compress::vg_sha512_compress,
+        vg_sha512_finalize_scratch = sym super::sha512::vg_sha512_finalize_scratch::vg_sha512_finalize_scratch,
     )
 }
 

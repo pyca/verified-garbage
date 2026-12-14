@@ -50,7 +50,7 @@ def encS (j : Nat) : Prog isa := .seq (.block (lea .rdi (.r12, 1024 * j) ++ lea 
 /-- The products of `kgNtt`: `NTT(s[j])` in place and `NTT(e[j])` to `e`, for
 each `j < k` (`keygen_mul`'s first loop, from `e`'s `u16`s at `se + 512k`). -/
 def nttsN : Prog isa :=
-  .seq (.block [.alu .add .r15 (.imm (BitVec.ofNat 32 (512 * L.k))), .mov32 .r14 (.imm (BitVec.ofNat 32 L.k))])
+  .seq (.block [.alu .add .r15 (.imm (BitVec.ofNat 32 (512 * L.k))), .mov32 .r14 (.imm (BitVec.ofNat 32 (2 * L.k)))])
     (.loop nttK16 .ne)
 
 /-- `vg_mlkem*_kpke_keygen_ntt` of the parameter set `L`, with the arithmetic of `A`. -/

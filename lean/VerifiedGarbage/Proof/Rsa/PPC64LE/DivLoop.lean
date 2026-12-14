@@ -13,6 +13,9 @@ import VerifiedGarbage.Proof.Rsa.PPC64LE.WordLoops
 import VerifiedGarbage.Proof.Bignum.PPC64LE.MontFios
 import VerifiedGarbage.Proof.Framework.PPC64LE.Carry
 public import VerifiedGarbage.Proof.Rsa.PPC64LE.KeyOps
+import VerifiedGarbage.Proof.Framework.PPC64LE.CallOf
+import VerifiedGarbage.Proof.Framework.PPC64LE.Call
+import VerifiedGarbage.Proof.Framework.PPC64LE.Step
 
 /-! ### `Rsa.PPC64LE.Div`, which this module and modules that import it used -/
 
@@ -668,5 +671,180 @@ theorem div_ok {s : State} {B : Addr} {Z w N q r d t : Nat} (h : Ws s B Z w N)
     obtain ⟨e1, e2⟩ := vx hD0
     rw [divIter_done hD0 hN₀] at e1 e2
     exact ⟨e1, e2⟩
+
+/-! ## The divisions as functions -/
+
+open VG.Impl.Rsa.PPC64LE.Keys (ptr)
+
+/-- A word of a frame's array `L` that the frame leaves alone. -/
+theorem keep_readW {B : Addr} {w : Nat} {js : List Nat} {m m' : Mem} (h : KeyWorkspace.Keep B w js [] m m')
+    {L : Nat} (hL : ∀ j ∈ js, j ≠ L) (hfit : arr w L + S w ≤ 2 ^ 64) :
+    m'.readW (off B (arr w L)) 64 = m.readW (off B (arr w L)) 64 := by
+  have hS : 8 ≤ S w := by simp only [S]; omega_arith
+  refine Mem.readW_congr fun i hi => h _ fun r hr => ?_
+  simp only [ranges, List.map_nil, List.append_nil, List.mem_map] at hr
+  obtain ⟨j, hj, rfl⟩ := hr
+  have hd := arr_disj (w := w) (hL j hj)
+  have hi8 : i < 8 := by simpa using hi
+  rw [ofs_off B (by omega_arith)]
+  simp only
+  omega_arith
+
+/-- `callAt name body j L`: `body` on the base moved up by `j` arrays, the link
+register kept in array `L`'s first word. -/
+theorem callAt_ok {s : State} {B : Addr} {Z w N j L N' : Nat} (h : Ws s B Z w N) (hL : L < N) (hN : N ≤ 256)
+    (hj : j < 2 ^ 15) (hN' : arr w (j + N') ≤ Z)
+    {name : String} {body : Prog isa} {rs : List Reg} (h29 : Reg.r29 ∉ rs) (h30 : Reg.r30 ∉ rs)
+    (h31 : Reg.r31 ∉ rs) {js : List Nat} (hjs : ∀ x ∈ js, j + x ≠ L ∧ j + x < N)
+    {P : State → Prop}
+    (hb : ∀ t, Ws t (B + BitVec.ofNat 64 (j * S w)) (Z - j * S w) w N' →
+      KeyWorkspace.Keep B w [L] [] s.mem t.mem →
+      (∀ r ∉ [Reg.r0, .r5, .r11, .r12, .r31], t.gpr r = s.gpr r) →
+      WP isa body t fun u => KeyWorkspace.Keep (B + BitVec.ofNat 64 (j * S w)) w js [] t.mem u.mem ∧
+        Keep rs t u ∧ P u) :
+    WP isa (VG.Impl.Rsa.PPC64LE.Div.callAt name body j L) s fun v => Ws v B Z w N ∧
+      KeyWorkspace.Keep B w (L :: js.map (j + ·)) [] s.mem v.mem ∧
+      Keep (.r0 :: .r5 :: .r11 :: .r12 :: rs) s v ∧ ∃ u, v.mem = u.mem ∧ P u := by
+  have hS : S w = 4 * (w + 2) := rfl
+  have := h.wle
+  have nw := h.nowrap
+  obtain fL := h.arr_fit hL
+  rw [VG.Impl.Rsa.PPC64LE.Div.callAt]
+  -- `lr` to array `L`, then `r31` up.
+  have pre : WP isa (.block (.mflr .r0 :: ptr .r5 L ++ [.store .d .r0 .r5 0, .li .r0 j, .mul .r0 .r0 .r30,
+      .add .r31 .r31 .r0])) s fun u => u.mem = s.mem.writeW (off B (arr w L)) s.lr ∧
+        u.gpr .r31 = B + BitVec.ofNat 64 (j * S w) ∧ Keep [.r0, .r5, .r31] s u := by
+    refine VG.PPC64LE.WP.cons exec_mflr ?_
+    obtain h1 : Ws (s.write .r0 s.lr) B Z w N := h.of_keep (Keep.write s .r0 s.lr)
+    refine ptr_ok h1 (by decide) (by decide) (by decide) (show L < 2 ^ 15 by omega_arith) ?_
+    refine VG.PPC64LE.WP.cons (exec_store_d (by decide) (by decide) ?_) ?_
+    · simp only [gpr_write, wr_write, ite_true, BitVec.add_zero]
+      exact h.scr.st (show arr w L + 8 ≤ Z by omega_arith)
+    refine VG.PPC64LE.WP.cons (exec_li hj) (VG.PPC64LE.WP.cons exec_mul
+      (VG.PPC64LE.WP.cons exec_add (WP.block_nil ?_)))
+    refine ⟨?_, ?_, ⟨fun r hr => ?_, rfl, rfl, rfl, rfl⟩⟩
+    · simp [gpr_write, mem_write]
+    · simp [gpr_write, h.r30, h.r31, BitVec.ofNat_mul]
+    · simp only [List.mem_cons, List.not_mem_nil, or_false, not_or] at hr
+      simp [gpr_write, hr.1, hr.2.1, hr.2.2]
+  refine WP.seq (WP.mono pre fun u ⟨um, u31, ku⟩ => ?_)
+  obtain hu : Ws u.callEntry (B + BitVec.ofNat 64 (j * S w)) (Z - j * S w) w N' :=
+    h.up hN' ((State.callEntry_gpr _ (by decide)).trans (ku.gpr _ (by decide)))
+      ((State.callEntry_gpr _ (by decide)).trans (ku.gpr _ (by decide)))
+      ((State.callEntry_gpr _ (by decide)).trans u31) (by rw [State.callEntry_wr, ku.wr])
+  obtain kL : KeyWorkspace.Keep B w [L] [] s.mem u.callEntry.mem := by
+    rw [State.callEntry_mem, um]
+    exact KeyWorkspace.Keep.of_arr (d := 0) (by simpa using writeW_outside s.mem B (d := arr w L) s.lr (by omega_arith))
+      (by simp only [S]; omega_arith) (by simp)
+  refine WP.seq (WP.mono (WP.callOf (s := u) (Q := fun x =>
+      KeyWorkspace.Keep (B + BitVec.ofNat 64 (j * S w)) w js [] u.callEntry.mem x.mem ∧ Keep rs u.callEntry x ∧ P x)
+    (WP.mono (hb _ hu kL fun r hr => by
+      simp only [List.mem_cons, List.not_mem_nil, or_false, not_or] at hr
+      rw [State.callEntry_gpr _ (by simp [linkRegs, hr.1, hr.2.2.1, hr.2.2.2.1]), ku.gpr _ (by simp [hr.1, hr.2.1, hr.2.2.2.2])])
+      fun x ⟨kx, rx, px⟩ => ⟨rx.lr, kx, rx, px⟩)) fun x ⟨kx, rx, px⟩ => ?_)
+  obtain kx' : KeyWorkspace.Keep B w (js.map (j + ·)) [] u.callEntry.mem x.mem :=
+    Keep_up kx fun y hy => h.fit64 (hjs y hy).2
+  obtain x31 : x.gpr .r31 = B + BitVec.ofNat 64 (j * S w) := by
+    rw [rx.gpr _ h31, State.callEntry_gpr _ (by decide), u31]
+  obtain x30 : x.gpr .r30 = BitVec.ofNat 64 (S w) := by
+    rw [rx.gpr _ h30, State.callEntry_gpr _ (by decide), ku.gpr _ (by decide), h.r30]
+  obtain x29 : x.gpr .r29 = BitVec.ofNat 64 w := by
+    rw [rx.gpr _ h29, State.callEntry_gpr _ (by decide), ku.gpr _ (by decide), h.r29]
+  obtain xwr : x.wr = s.wr := by rw [rx.wr, State.callEntry_wr, ku.wr]
+  refine VG.PPC64LE.WP.cons (exec_li hj) (VG.PPC64LE.WP.cons exec_mul (VG.PPC64LE.WP.cons exec_sub ?_))
+  generalize hy : ((x.write .r0 (BitVec.ofNat 64 j)).write .r0 _).write .r31 _ = y
+  obtain y31 : y.gpr .r31 = B := by
+    rw [← hy]; simp [gpr_write, x31, x30, BitVec.ofNat_mul, BitVec.add_sub_cancel]
+  obtain ky : Keep [.r0, .r31] x y := by
+    rw [← hy]
+    exact (((Keep.write _ _ _).trans (Keep.write _ _ _)).trans (Keep.write _ _ _)).mono (by decide)
+  obtain hwy : Ws y B Z w N := ⟨h.scr.congr (by rw [ky.wr, xwr]), h.fits, h.wpos, h.wle,
+    (ky.gpr _ (by decide)).trans x29, (ky.gpr _ (by decide)).trans x30, y31⟩
+  refine ptr_ok hwy (by decide) (by decide) (by decide) (show L < 2 ^ 15 by omega_arith) ?_
+  refine VG.PPC64LE.WP.cons (exec_load_d (by decide) (by decide) ?_) (VG.PPC64LE.WP.cons exec_mtlr (WP.block_nil ?_))
+  · simp only [gpr_write, rd_write, wr_write, ite_true, BitVec.add_zero]
+    exact hwy.scr.ld (show arr w L + 8 ≤ Z by omega_arith)
+  obtain ym : y.mem = x.mem := by rw [← hy]; rfl
+  obtain lrv : x.mem.readW (off B (arr w L)) 64 = s.lr := by
+    rw [keep_readW kx' (fun y hy => by
+        simp only [List.mem_map] at hy
+        obtain ⟨z, hz, rfl⟩ := hy
+        exact (hjs z hz).1) (h.fit64 hL),
+      State.callEntry_mem, um]
+    exact Mem.readW_writeW_self64 _ _ _
+  refine ⟨⟨h.scr.congr (by simp [wr_write, ky.wr, xwr]), h.fits, h.wpos, h.wle, ?_, ?_, ?_⟩, ?_, ?_, x, ?_, px⟩
+  · simp [gpr_write, ky.gpr _ (show Reg.r29 ∉ [Reg.r0, .r31] by decide), x29]
+  · simp [gpr_write, ky.gpr _ (show Reg.r30 ∉ [Reg.r0, .r31] by decide), x30]
+  · simp [gpr_write, y31]
+  · simp only [mem_write, ym]
+    exact KeyWorkspace.Keep.join (js := L :: js.map (j + ·)) (ds := []) kL kx' (by simp) (by simp)
+      (fun z hz => List.mem_cons_of_mem _ hz) (by simp)
+  · refine ⟨fun r hr => ?_, ?_, ?_, ?_, ?_⟩
+    · simp only [List.mem_cons, not_or] at hr
+      by_cases e31 : r = .r31
+      · subst e31; simp [gpr_write, y31, h.r31]
+      · simp only [gpr_write, hr.1, hr.2.1, ite_false]
+        rw [ky.gpr _ (by simp [hr.1, e31]), rx.gpr _ hr.2.2.2.2, State.callEntry_gpr _ (by
+            simp [linkRegs, hr.1, hr.2.2.1, hr.2.2.2.1]),
+          ku.gpr _ (by simp [hr.1, hr.2.1, e31])]
+    · simp [rd_write, ky.rd, rx.rd, ku.rd]
+    · simp [wr_write, ky.wr, xwr]
+    · show y.sp = s.sp
+      rw [ky.sp, rx.sp, State.callEntry_sp, ku.sp]
+    · show (y.write Reg.r5 (off B (arr w L))).mem.readW ((y.write Reg.r5 (off B (arr w L))).gpr .r5 + BitVec.ofNat 64 0) 64 = s.lr
+      rw [mem_write, gpr_write, ite_eq_left rfl, BitVec.add_zero, ym, lrv]
+  · simp [mem_write, ym]
+
+/-- A word of array `k`'s extra digits, outside a frame without `k`. -/
+theorem keep_w32 {B : Addr} {w : Nat} {js : List Nat} {m m' : Mem} (h : KeyWorkspace.Keep B w js [] m m')
+    {k : Nat} (hk : ∀ j ∈ js, j ≠ k) (fit : arr w k + S w ≤ 2 ^ 64) :
+    w32 m' B (arr w k + 4 * w) = w32 m B (arr w k + 4 * w) := by
+  have hS : 4 * w + 4 ≤ S w := by simp only [S]; omega_arith
+  have := Outs.val32 (k := 1) (d := arr w k + 4 * w) h (fun r hr => ?_) (by omega_arith)
+  · simpa only [val32, Nat.mul_zero, Nat.add_zero] using this
+  simp only [ranges, List.map_nil, List.append_nil, List.mem_map] at hr
+  obtain ⟨j, hj, rfl⟩ := hr
+  have := arr_disj (w := w) (hk j hj)
+  simp only
+  omega_arith
+
+/-- `divCall j L`: `div j (j + 1) (j + 2) (j + 3)` by a call of `vg_rsa_key_div`. -/
+theorem divCall_ok {s : State} {B : Addr} {Z w N j L : Nat} (h : Ws s B Z w N) (hjN : j + 4 ≤ N) (hL : L < N)
+    (hLj : L < j ∨ j + 4 ≤ L) (hN : N ≤ 256) (hdz : w32 s.mem B (arr w (j + 2) + 4 * w) = 0) :
+    WP isa (VG.Impl.Rsa.PPC64LE.Div.divCall j L) s fun u => Ws u B Z w N ∧
+      KeyWorkspace.Keep B w [L, j, j + 1, j + 3] [] s.mem u.mem ∧
+      Keep (.r0 :: .r5 :: .r11 :: .r12 :: stepRegs) s u ∧
+      (0 < num s.mem B w (j + 2) → num u.mem B w j = num s.mem B w j / num s.mem B w (j + 2) ∧
+        num1 u.mem B w (j + 1) = num s.mem B w j % num s.mem B w (j + 2)) := by
+  have hj : j < 2 ^ 15 := by omega_arith
+  obtain hN4 : arr w (j + 4) ≤ Z := Nat.le_trans (VG.Proof.Rsa.KeyWorkspace.arr_mono hjN) h.fits
+  obtain f : ∀ k < 4, arr w (j + k) + S w ≤ 2 ^ 64 := fun k hk => h.fit64 (by omega_arith)
+  refine WP.mono (callAt_ok (N' := 4) (js := [0, 1, 3]) (rs := stepRegs) h hL hN hj (by simpa using hN4)
+    (by decide) (by decide) (by decide) (fun x hx => by
+      simp only [List.mem_cons, List.not_mem_nil, or_false] at hx
+      rcases hx with rfl | rfl | rfl <;> omega_arith)
+    (P := fun u => 0 < num s.mem B w (j + 2) →
+      num u.mem (B + BitVec.ofNat 64 (j * S w)) w 0 = num s.mem B w j / num s.mem B w (j + 2) ∧
+      num1 u.mem (B + BitVec.ofNat 64 (j * S w)) w 1 = num s.mem B w j % num s.mem B w (j + 2))
+    fun t ht kt _ => ?_) fun v ⟨hv, kv, rv, u, vu, pu⟩ => ⟨hv, by simpa using kv, rv, fun pos => ?_⟩
+  · obtain e : ∀ k < 4, num t.mem (B + BitVec.ofNat 64 (j * S w)) w k = num s.mem B w (j + k) := fun k hk => by
+      rw [num_up]; exact kt.num (by simp only [List.mem_singleton, forall_eq]; omega_arith) (by simp) (f k hk)
+    have hdz' : w32 t.mem (B + BitVec.ofNat 64 (j * S w)) (arr w 2 + 4 * w) = 0 := by
+      rw [w32_up, ← Nat.add_assoc, arr_up, keep_w32 kt (by simp only [List.mem_singleton, forall_eq]; omega_arith)
+        (f 2 (by decide)), hdz]
+    refine WP.mono (div_ok ht (by decide) (by decide) (by decide) (by decide) (by decide) (by decide) (by decide)
+      (by decide) (by decide) (by decide) (by decide) hdz') fun u ⟨_, ku, rk, vu⟩ => ⟨ku, rk, fun pos => ?_⟩
+    have e0 := e 0 (by decide)
+    have e2 := e 2 (by decide)
+    rw [Nat.add_zero] at e0
+    rw [e0, e2] at vu
+    exact vu pos
+  · obtain ⟨p1, p2⟩ := pu pos
+    have n0 := num_up u.mem B w j 0
+    rw [Nat.add_zero] at n0
+    refine ⟨by rw [vu, ← n0, p1], ?_⟩
+    show val32 _ _ _ _ = _
+    rw [vu, ← val32_up' u.mem B w j 1 (w + 1)]
+    exact p2
 
 end VG.Proof.Rsa.PPC64LE.Keys

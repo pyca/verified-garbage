@@ -51,7 +51,7 @@ open VG.Impl.Ecdsa.Verify.X86
 def vFrontCode : Prog isa := Impl.Ecdsa.Verify.X86.Cfg.combFront p256Comb
 materialize_code vFrontCode
 
-theorem vFront_rel : RelCT isa (VG.X86.Taint.Agree vFrontτ) vFrontCode (fun _ _ => True) :=
+theorem vFront_rel : RelCT isa (VG.X86.Taint.Agree (vFrontτ 24)) vFrontCode (fun _ _ => True) :=
   RelCT.taint (A := taint) _ (fun _ _ h => h) (by taint_decide)
 
 end VG.Proof.Ecdsa.Verify.X86

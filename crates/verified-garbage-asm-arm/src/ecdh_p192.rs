@@ -398,78 +398,10 @@ mov r10, lr
 mov r0, r12
 bl {vg_p192_mul}
 mov lr, r10
-ldr r4, [r12, #184]
-str r4, [r12, #760]
-ldr r4, [r12, #188]
-str r4, [r12, #764]
-ldr r4, [r12, #192]
-str r4, [r12, #768]
-ldr r4, [r12, #196]
-str r4, [r12, #772]
-ldr r4, [r12, #200]
-str r4, [r12, #776]
-ldr r4, [r12, #204]
-str r4, [r12, #780]
-mov r11, #192
-21:
-sub r11, r11, #1
 mov r10, lr
 mov r0, r12
-movw r1, #760
-movw r2, #760
-movw r3, #760
-bl {vg_p192_mul_mod_p}
+bl {vg_p192_inv_mod_p}
 mov lr, r10
-mov r10, lr
-mov r0, r12
-movw r1, #784
-movw r2, #760
-movw r3, #448
-bl {vg_p192_mul_mod_p}
-mov lr, r10
-add r4, r12, r11
-add r4, r4, #4096
-ldrb r4, [r4, #192]
-mov r5, #0
-sub r10, r5, r4
-ldr r4, [r12, #760]
-ldr r5, [r12, #784]
-eor r5, r5, r4
-and r5, r5, r10
-eor r4, r4, r5
-str r4, [r12, #760]
-ldr r4, [r12, #764]
-ldr r5, [r12, #788]
-eor r5, r5, r4
-and r5, r5, r10
-eor r4, r4, r5
-str r4, [r12, #764]
-ldr r4, [r12, #768]
-ldr r5, [r12, #792]
-eor r5, r5, r4
-and r5, r5, r10
-eor r4, r4, r5
-str r4, [r12, #768]
-ldr r4, [r12, #772]
-ldr r5, [r12, #796]
-eor r5, r5, r4
-and r5, r5, r10
-eor r4, r4, r5
-str r4, [r12, #772]
-ldr r4, [r12, #776]
-ldr r5, [r12, #800]
-eor r5, r5, r4
-and r5, r5, r10
-eor r4, r4, r5
-str r4, [r12, #776]
-ldr r4, [r12, #780]
-ldr r5, [r12, #804]
-eor r5, r5, r4
-and r5, r5, r10
-eor r4, r4, r5
-str r4, [r12, #780]
-cmp r11, #0
-bne 21b
 mov r10, lr
 mov r0, r12
 movw r1, #880
@@ -556,6 +488,7 @@ bx lr
         vg_p192_add_mod_p = sym super::ec_p192::vg_p192_add_mod_p::vg_p192_add_mod_p,
         vg_p192_sub_mod_p = sym super::ec_p192::vg_p192_sub_mod_p::vg_p192_sub_mod_p,
         vg_p192_mul = sym super::ecdh_p192::vg_p192_mul::vg_p192_mul,
+        vg_p192_inv_mod_p = sym super::ec_p192::vg_p192_inv_mod_p::vg_p192_inv_mod_p,
         vg_ec192_check_range_d = sym super::ec_p192::vg_ec192_check_range_d::vg_ec192_check_range_d,
         VG_P192_FRAME_CONSTS = sym super::consts::VG_P192_FRAME_CONSTS,
     )
@@ -962,78 +895,10 @@ mov r10, lr
 mov r0, r12
 bl {vg_p192_mul_umaal}
 mov lr, r10
-ldr r4, [r12, #184]
-str r4, [r12, #760]
-ldr r4, [r12, #188]
-str r4, [r12, #764]
-ldr r4, [r12, #192]
-str r4, [r12, #768]
-ldr r4, [r12, #196]
-str r4, [r12, #772]
-ldr r4, [r12, #200]
-str r4, [r12, #776]
-ldr r4, [r12, #204]
-str r4, [r12, #780]
-mov r11, #192
-21:
-sub r11, r11, #1
 mov r10, lr
 mov r0, r12
-movw r1, #760
-movw r2, #760
-movw r3, #760
-bl {vg_p192_mul_mod_p_umaal}
+bl {vg_p192_inv_mod_p_umaal}
 mov lr, r10
-mov r10, lr
-mov r0, r12
-movw r1, #784
-movw r2, #760
-movw r3, #448
-bl {vg_p192_mul_mod_p_umaal}
-mov lr, r10
-add r4, r12, r11
-add r4, r4, #4096
-ldrb r4, [r4, #192]
-mov r5, #0
-sub r10, r5, r4
-ldr r4, [r12, #760]
-ldr r5, [r12, #784]
-eor r5, r5, r4
-and r5, r5, r10
-eor r4, r4, r5
-str r4, [r12, #760]
-ldr r4, [r12, #764]
-ldr r5, [r12, #788]
-eor r5, r5, r4
-and r5, r5, r10
-eor r4, r4, r5
-str r4, [r12, #764]
-ldr r4, [r12, #768]
-ldr r5, [r12, #792]
-eor r5, r5, r4
-and r5, r5, r10
-eor r4, r4, r5
-str r4, [r12, #768]
-ldr r4, [r12, #772]
-ldr r5, [r12, #796]
-eor r5, r5, r4
-and r5, r5, r10
-eor r4, r4, r5
-str r4, [r12, #772]
-ldr r4, [r12, #776]
-ldr r5, [r12, #800]
-eor r5, r5, r4
-and r5, r5, r10
-eor r4, r4, r5
-str r4, [r12, #776]
-ldr r4, [r12, #780]
-ldr r5, [r12, #804]
-eor r5, r5, r4
-and r5, r5, r10
-eor r4, r4, r5
-str r4, [r12, #780]
-cmp r11, #0
-bne 21b
 mov r10, lr
 mov r0, r12
 movw r1, #880
@@ -1120,6 +985,7 @@ bx lr
         vg_p192_add_mod_p_umaal = sym super::ec_p192::vg_p192_add_mod_p_umaal::vg_p192_add_mod_p_umaal,
         vg_p192_sub_mod_p_umaal = sym super::ec_p192::vg_p192_sub_mod_p_umaal::vg_p192_sub_mod_p_umaal,
         vg_p192_mul_umaal = sym super::ecdh_p192::vg_p192_mul_umaal::vg_p192_mul_umaal,
+        vg_p192_inv_mod_p_umaal = sym super::ec_p192::vg_p192_inv_mod_p_umaal::vg_p192_inv_mod_p_umaal,
         vg_ec192_check_range_d = sym super::ec_p192::vg_ec192_check_range_d::vg_ec192_check_range_d,
         VG_P192_FRAME_CONSTS = sym super::consts::VG_P192_FRAME_CONSTS,
     )

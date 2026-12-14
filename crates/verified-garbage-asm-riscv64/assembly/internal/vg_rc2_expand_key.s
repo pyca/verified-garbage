@@ -240,594 +240,83 @@ vg_rc2_expand_key:
 	addi a5, a5, 1
 	sub a7, a5, a1
 	bnez a7, 20b
+	addi a0, ra, 0
 	addi a7, zero, 128
 	sub a7, a5, a7
 	beqz a7, 21f
-22:
-	add a6, a3, a5
-	addi a6, a6, -1
-	lbu t0, 0(a6)
-	sub a6, a5, a1
-	add a6, a3, a6
-	lbu t1, 0(a6)
-	add t0, t0, t1
-	slli t0, t0, 56
-	srli t0, t0, 56
-	srli t3, t0, 3
-	addi t2, zero, 1
-	sll t3, t2, t3
-	slli t2, t3, 63
-	srai t2, t2, 63
-	ld t1, 0(a4)
-	and t1, t1, t2
-	slli t2, t3, 62
-	srai t2, t2, 63
-	ld a7, 8(a4)
-	and a7, a7, t2
-	or t1, t1, a7
-	slli t2, t3, 61
-	srai t2, t2, 63
-	ld a7, 16(a4)
-	and a7, a7, t2
-	or t1, t1, a7
-	slli t2, t3, 60
-	srai t2, t2, 63
-	ld a7, 24(a4)
-	and a7, a7, t2
-	or t1, t1, a7
-	slli t2, t3, 59
-	srai t2, t2, 63
-	ld a7, 32(a4)
-	and a7, a7, t2
-	or t1, t1, a7
-	slli t2, t3, 58
-	srai t2, t2, 63
-	ld a7, 40(a4)
-	and a7, a7, t2
-	or t1, t1, a7
-	slli t2, t3, 57
-	srai t2, t2, 63
-	ld a7, 48(a4)
-	and a7, a7, t2
-	or t1, t1, a7
-	slli t2, t3, 56
-	srai t2, t2, 63
-	ld a7, 56(a4)
-	and a7, a7, t2
-	or t1, t1, a7
-	slli t2, t3, 55
-	srai t2, t2, 63
-	ld a7, 64(a4)
-	and a7, a7, t2
-	or t1, t1, a7
-	slli t2, t3, 54
-	srai t2, t2, 63
-	ld a7, 72(a4)
-	and a7, a7, t2
-	or t1, t1, a7
-	slli t2, t3, 53
-	srai t2, t2, 63
-	ld a7, 80(a4)
-	and a7, a7, t2
-	or t1, t1, a7
-	slli t2, t3, 52
-	srai t2, t2, 63
-	ld a7, 88(a4)
-	and a7, a7, t2
-	or t1, t1, a7
-	slli t2, t3, 51
-	srai t2, t2, 63
-	ld a7, 96(a4)
-	and a7, a7, t2
-	or t1, t1, a7
-	slli t2, t3, 50
-	srai t2, t2, 63
-	ld a7, 104(a4)
-	and a7, a7, t2
-	or t1, t1, a7
-	slli t2, t3, 49
-	srai t2, t2, 63
-	ld a7, 112(a4)
-	and a7, a7, t2
-	or t1, t1, a7
-	slli t2, t3, 48
-	srai t2, t2, 63
-	ld a7, 120(a4)
-	and a7, a7, t2
-	or t1, t1, a7
-	slli t2, t3, 47
-	srai t2, t2, 63
-	ld a7, 128(a4)
-	and a7, a7, t2
-	or t1, t1, a7
-	slli t2, t3, 46
-	srai t2, t2, 63
-	ld a7, 136(a4)
-	and a7, a7, t2
-	or t1, t1, a7
-	slli t2, t3, 45
-	srai t2, t2, 63
-	ld a7, 144(a4)
-	and a7, a7, t2
-	or t1, t1, a7
-	slli t2, t3, 44
-	srai t2, t2, 63
-	ld a7, 152(a4)
-	and a7, a7, t2
-	or t1, t1, a7
-	slli t2, t3, 43
-	srai t2, t2, 63
-	ld a7, 160(a4)
-	and a7, a7, t2
-	or t1, t1, a7
-	slli t2, t3, 42
-	srai t2, t2, 63
-	ld a7, 168(a4)
-	and a7, a7, t2
-	or t1, t1, a7
-	slli t2, t3, 41
-	srai t2, t2, 63
-	ld a7, 176(a4)
-	and a7, a7, t2
-	or t1, t1, a7
-	slli t2, t3, 40
-	srai t2, t2, 63
-	ld a7, 184(a4)
-	and a7, a7, t2
-	or t1, t1, a7
-	slli t2, t3, 39
-	srai t2, t2, 63
-	ld a7, 192(a4)
-	and a7, a7, t2
-	or t1, t1, a7
-	slli t2, t3, 38
-	srai t2, t2, 63
-	ld a7, 200(a4)
-	and a7, a7, t2
-	or t1, t1, a7
-	slli t2, t3, 37
-	srai t2, t2, 63
-	ld a7, 208(a4)
-	and a7, a7, t2
-	or t1, t1, a7
-	slli t2, t3, 36
-	srai t2, t2, 63
-	ld a7, 216(a4)
-	and a7, a7, t2
-	or t1, t1, a7
-	slli t2, t3, 35
-	srai t2, t2, 63
-	ld a7, 224(a4)
-	and a7, a7, t2
-	or t1, t1, a7
-	slli t2, t3, 34
-	srai t2, t2, 63
-	ld a7, 232(a4)
-	and a7, a7, t2
-	or t1, t1, a7
-	slli t2, t3, 33
-	srai t2, t2, 63
-	ld a7, 240(a4)
-	and a7, a7, t2
-	or t1, t1, a7
-	slli t2, t3, 32
-	srai t2, t2, 63
-	ld a7, 248(a4)
-	and a7, a7, t2
-	or t1, t1, a7
-	andi t2, t0, 7
-	slli t2, t2, 3
-	srl t1, t1, t2
-	slli t1, t1, 56
-	srli t1, t1, 56
-	add a6, a3, a5
-	sb t1, 0(a6)
-	addi a5, a5, 1
-	addi a7, zero, 128
-	sub a7, a5, a7
-	bnez a7, 22b
+	add a5, a3, a5
+	sub a6, a3, a5
+	addi a5, a5, -1
+	addi a1, zero, 1
+	addi a3, a3, 127
+	call {vg_rc2_pi_loop}
+	addi a3, a3, -127
 21:
-	addi t4, a2, 7
-	srli t4, t4, 3
-	addi a5, zero, 128
-	sub a5, a5, t4
 	slli a6, a2, 61
 	srli a6, a6, 61
 	addi t2, zero, 255
 	addi t0, a6, -1
-	beqz t0, 23f
-	j 24f
+	beqz t0, 22f
+	j 23f
+22:
+	addi t2, zero, 1
 23:
-	addi t2, zero, 1
-24:
 	addi t0, a6, -2
-	beqz t0, 25f
-	j 26f
-25:
+	beqz t0, 24f
+	j 25f
+24:
 	addi t2, zero, 3
-26:
+25:
 	addi t0, a6, -3
-	beqz t0, 27f
-	j 28f
-27:
+	beqz t0, 26f
+	j 27f
+26:
 	addi t2, zero, 7
-28:
+27:
 	addi t0, a6, -4
-	beqz t0, 29f
-	j 210f
-29:
+	beqz t0, 28f
+	j 29f
+28:
 	addi t2, zero, 15
-210:
+29:
 	addi t0, a6, -5
-	beqz t0, 211f
-	j 212f
-211:
+	beqz t0, 210f
+	j 211f
+210:
 	addi t2, zero, 31
-212:
+211:
 	addi t0, a6, -6
-	beqz t0, 213f
-	j 214f
-213:
+	beqz t0, 212f
+	j 213f
+212:
 	addi t2, zero, 63
-214:
+213:
 	addi t0, a6, -7
-	beqz t0, 215f
-	j 216f
-215:
+	beqz t0, 214f
+	j 215f
+214:
 	addi t2, zero, 127
-216:
-	add a6, a3, a5
-	lbu t0, 0(a6)
+215:
+	addi a2, a2, 7
+	srli a2, a2, 3
+	addi a5, a3, 128
+	sub a5, a5, a2
+	lbu t0, 0(a5)
 	and t0, t0, t2
-	srli t3, t0, 3
-	addi t2, zero, 1
-	sll t3, t2, t3
-	slli t2, t3, 63
-	srai t2, t2, 63
-	ld t1, 0(a4)
-	and t1, t1, t2
-	slli t2, t3, 62
-	srai t2, t2, 63
-	ld a7, 8(a4)
-	and a7, a7, t2
-	or t1, t1, a7
-	slli t2, t3, 61
-	srai t2, t2, 63
-	ld a7, 16(a4)
-	and a7, a7, t2
-	or t1, t1, a7
-	slli t2, t3, 60
-	srai t2, t2, 63
-	ld a7, 24(a4)
-	and a7, a7, t2
-	or t1, t1, a7
-	slli t2, t3, 59
-	srai t2, t2, 63
-	ld a7, 32(a4)
-	and a7, a7, t2
-	or t1, t1, a7
-	slli t2, t3, 58
-	srai t2, t2, 63
-	ld a7, 40(a4)
-	and a7, a7, t2
-	or t1, t1, a7
-	slli t2, t3, 57
-	srai t2, t2, 63
-	ld a7, 48(a4)
-	and a7, a7, t2
-	or t1, t1, a7
-	slli t2, t3, 56
-	srai t2, t2, 63
-	ld a7, 56(a4)
-	and a7, a7, t2
-	or t1, t1, a7
-	slli t2, t3, 55
-	srai t2, t2, 63
-	ld a7, 64(a4)
-	and a7, a7, t2
-	or t1, t1, a7
-	slli t2, t3, 54
-	srai t2, t2, 63
-	ld a7, 72(a4)
-	and a7, a7, t2
-	or t1, t1, a7
-	slli t2, t3, 53
-	srai t2, t2, 63
-	ld a7, 80(a4)
-	and a7, a7, t2
-	or t1, t1, a7
-	slli t2, t3, 52
-	srai t2, t2, 63
-	ld a7, 88(a4)
-	and a7, a7, t2
-	or t1, t1, a7
-	slli t2, t3, 51
-	srai t2, t2, 63
-	ld a7, 96(a4)
-	and a7, a7, t2
-	or t1, t1, a7
-	slli t2, t3, 50
-	srai t2, t2, 63
-	ld a7, 104(a4)
-	and a7, a7, t2
-	or t1, t1, a7
-	slli t2, t3, 49
-	srai t2, t2, 63
-	ld a7, 112(a4)
-	and a7, a7, t2
-	or t1, t1, a7
-	slli t2, t3, 48
-	srai t2, t2, 63
-	ld a7, 120(a4)
-	and a7, a7, t2
-	or t1, t1, a7
-	slli t2, t3, 47
-	srai t2, t2, 63
-	ld a7, 128(a4)
-	and a7, a7, t2
-	or t1, t1, a7
-	slli t2, t3, 46
-	srai t2, t2, 63
-	ld a7, 136(a4)
-	and a7, a7, t2
-	or t1, t1, a7
-	slli t2, t3, 45
-	srai t2, t2, 63
-	ld a7, 144(a4)
-	and a7, a7, t2
-	or t1, t1, a7
-	slli t2, t3, 44
-	srai t2, t2, 63
-	ld a7, 152(a4)
-	and a7, a7, t2
-	or t1, t1, a7
-	slli t2, t3, 43
-	srai t2, t2, 63
-	ld a7, 160(a4)
-	and a7, a7, t2
-	or t1, t1, a7
-	slli t2, t3, 42
-	srai t2, t2, 63
-	ld a7, 168(a4)
-	and a7, a7, t2
-	or t1, t1, a7
-	slli t2, t3, 41
-	srai t2, t2, 63
-	ld a7, 176(a4)
-	and a7, a7, t2
-	or t1, t1, a7
-	slli t2, t3, 40
-	srai t2, t2, 63
-	ld a7, 184(a4)
-	and a7, a7, t2
-	or t1, t1, a7
-	slli t2, t3, 39
-	srai t2, t2, 63
-	ld a7, 192(a4)
-	and a7, a7, t2
-	or t1, t1, a7
-	slli t2, t3, 38
-	srai t2, t2, 63
-	ld a7, 200(a4)
-	and a7, a7, t2
-	or t1, t1, a7
-	slli t2, t3, 37
-	srai t2, t2, 63
-	ld a7, 208(a4)
-	and a7, a7, t2
-	or t1, t1, a7
-	slli t2, t3, 36
-	srai t2, t2, 63
-	ld a7, 216(a4)
-	and a7, a7, t2
-	or t1, t1, a7
-	slli t2, t3, 35
-	srai t2, t2, 63
-	ld a7, 224(a4)
-	and a7, a7, t2
-	or t1, t1, a7
-	slli t2, t3, 34
-	srai t2, t2, 63
-	ld a7, 232(a4)
-	and a7, a7, t2
-	or t1, t1, a7
-	slli t2, t3, 33
-	srai t2, t2, 63
-	ld a7, 240(a4)
-	and a7, a7, t2
-	or t1, t1, a7
-	slli t2, t3, 32
-	srai t2, t2, 63
-	ld a7, 248(a4)
-	and a7, a7, t2
-	or t1, t1, a7
-	andi t2, t0, 7
-	slli t2, t2, 3
-	srl t1, t1, t2
-	slli t1, t1, 56
-	srli t1, t1, 56
-	add a6, a3, a5
-	sb t1, 0(a6)
-	beqz a5, 217f
-218:
-	addi a5, a5, -1
-	add a6, a3, a5
-	lbu t0, 1(a6)
-	add a6, a5, t4
-	add a6, a3, a6
-	lbu t1, 0(a6)
-	xor t0, t0, t1
-	srli t3, t0, 3
-	addi t2, zero, 1
-	sll t3, t2, t3
-	slli t2, t3, 63
-	srai t2, t2, 63
-	ld t1, 0(a4)
-	and t1, t1, t2
-	slli t2, t3, 62
-	srai t2, t2, 63
-	ld a7, 8(a4)
-	and a7, a7, t2
-	or t1, t1, a7
-	slli t2, t3, 61
-	srai t2, t2, 63
-	ld a7, 16(a4)
-	and a7, a7, t2
-	or t1, t1, a7
-	slli t2, t3, 60
-	srai t2, t2, 63
-	ld a7, 24(a4)
-	and a7, a7, t2
-	or t1, t1, a7
-	slli t2, t3, 59
-	srai t2, t2, 63
-	ld a7, 32(a4)
-	and a7, a7, t2
-	or t1, t1, a7
-	slli t2, t3, 58
-	srai t2, t2, 63
-	ld a7, 40(a4)
-	and a7, a7, t2
-	or t1, t1, a7
-	slli t2, t3, 57
-	srai t2, t2, 63
-	ld a7, 48(a4)
-	and a7, a7, t2
-	or t1, t1, a7
-	slli t2, t3, 56
-	srai t2, t2, 63
-	ld a7, 56(a4)
-	and a7, a7, t2
-	or t1, t1, a7
-	slli t2, t3, 55
-	srai t2, t2, 63
-	ld a7, 64(a4)
-	and a7, a7, t2
-	or t1, t1, a7
-	slli t2, t3, 54
-	srai t2, t2, 63
-	ld a7, 72(a4)
-	and a7, a7, t2
-	or t1, t1, a7
-	slli t2, t3, 53
-	srai t2, t2, 63
-	ld a7, 80(a4)
-	and a7, a7, t2
-	or t1, t1, a7
-	slli t2, t3, 52
-	srai t2, t2, 63
-	ld a7, 88(a4)
-	and a7, a7, t2
-	or t1, t1, a7
-	slli t2, t3, 51
-	srai t2, t2, 63
-	ld a7, 96(a4)
-	and a7, a7, t2
-	or t1, t1, a7
-	slli t2, t3, 50
-	srai t2, t2, 63
-	ld a7, 104(a4)
-	and a7, a7, t2
-	or t1, t1, a7
-	slli t2, t3, 49
-	srai t2, t2, 63
-	ld a7, 112(a4)
-	and a7, a7, t2
-	or t1, t1, a7
-	slli t2, t3, 48
-	srai t2, t2, 63
-	ld a7, 120(a4)
-	and a7, a7, t2
-	or t1, t1, a7
-	slli t2, t3, 47
-	srai t2, t2, 63
-	ld a7, 128(a4)
-	and a7, a7, t2
-	or t1, t1, a7
-	slli t2, t3, 46
-	srai t2, t2, 63
-	ld a7, 136(a4)
-	and a7, a7, t2
-	or t1, t1, a7
-	slli t2, t3, 45
-	srai t2, t2, 63
-	ld a7, 144(a4)
-	and a7, a7, t2
-	or t1, t1, a7
-	slli t2, t3, 44
-	srai t2, t2, 63
-	ld a7, 152(a4)
-	and a7, a7, t2
-	or t1, t1, a7
-	slli t2, t3, 43
-	srai t2, t2, 63
-	ld a7, 160(a4)
-	and a7, a7, t2
-	or t1, t1, a7
-	slli t2, t3, 42
-	srai t2, t2, 63
-	ld a7, 168(a4)
-	and a7, a7, t2
-	or t1, t1, a7
-	slli t2, t3, 41
-	srai t2, t2, 63
-	ld a7, 176(a4)
-	and a7, a7, t2
-	or t1, t1, a7
-	slli t2, t3, 40
-	srai t2, t2, 63
-	ld a7, 184(a4)
-	and a7, a7, t2
-	or t1, t1, a7
-	slli t2, t3, 39
-	srai t2, t2, 63
-	ld a7, 192(a4)
-	and a7, a7, t2
-	or t1, t1, a7
-	slli t2, t3, 38
-	srai t2, t2, 63
-	ld a7, 200(a4)
-	and a7, a7, t2
-	or t1, t1, a7
-	slli t2, t3, 37
-	srai t2, t2, 63
-	ld a7, 208(a4)
-	and a7, a7, t2
-	or t1, t1, a7
-	slli t2, t3, 36
-	srai t2, t2, 63
-	ld a7, 216(a4)
-	and a7, a7, t2
-	or t1, t1, a7
-	slli t2, t3, 35
-	srai t2, t2, 63
-	ld a7, 224(a4)
-	and a7, a7, t2
-	or t1, t1, a7
-	slli t2, t3, 34
-	srai t2, t2, 63
-	ld a7, 232(a4)
-	and a7, a7, t2
-	or t1, t1, a7
-	slli t2, t3, 33
-	srai t2, t2, 63
-	ld a7, 240(a4)
-	and a7, a7, t2
-	or t1, t1, a7
-	slli t2, t3, 32
-	srai t2, t2, 63
-	ld a7, 248(a4)
-	and a7, a7, t2
-	or t1, t1, a7
-	andi t2, t0, 7
-	slli t2, t2, 3
-	srl t1, t1, t2
-	slli t1, t1, 56
-	srli t1, t1, 56
-	add a6, a3, a5
-	sb t1, 0(a6)
-	bnez a5, 218b
-217:
+	sb t0, 0(a5)
+	addi a3, a5, 0
+	addi a1, zero, 0
+	addi a6, a4, 209
+	sub a6, a6, a5
+	call {vg_rc2_pi_loop}
+	add a3, a5, a2
+	addi a3, a3, -128
+	beq a5, a3, 216f
+	addi a6, a2, 0
+	addi a1, zero, -1
+	call {vg_rc2_pi_loop}
+216:
+	addi ra, a0, 0
 	ret
 	.p2align 6
 	.option pop

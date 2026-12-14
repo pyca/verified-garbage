@@ -67,7 +67,7 @@ theorem pk_ok (hC : Weierstrass.Law Spec.BrainpoolP384r1.curve) {s₀ : State}
 theorem pk_ct (hC : Weierstrass.Law Spec.BrainpoolP384r1.curve) :
     ConstantTime isa (PkCombPre brainpoolp384r1Comb) (PkCombPub brainpoolp384r1d) publicKeyBrainpoolP384r1 :=
   publicKeyComb_ct (d := brainpoolp384r1d) (brainpoolp384r1Comb_ok) hC (brainpoolp384r1Comb_tables hC) rfl brainpoolp384r1Comb_shape
-    (brainpoolp384r1Comb_gMul hC) pkCT (PkCombSp.of pk_sp).g
+    (brainpoolp384r1Comb_gMul hC) pkCT (PkCombSp.of pk_sp)
 
 abbrev pkSpec : Contract isa :=
   Spec.EcKey.BrainpoolP384r1.inst.publicKeyContract (X86.abi.withConsts brainpoolp384r1Comb.combConsts) 28

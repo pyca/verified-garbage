@@ -81,6 +81,7 @@ abbrev finW : List Nat := [ACC, PT, TMP, XM, X, XN, W]
 /-- `Z^(p-2)`, `x`, the last checks and the result. -/
 theorem vtail_ok (hc : CfgOk c) {s₀ : State} {base : Addr}
     {Q₁ Q₂ : Nat → Fe c.C → Fe c.C → Fe c.C → Prop} {s : State} (hP : Pts c s₀ base Q₁ Q₂ s)
+    (hnp : ¬(c.C.n < c.C.p ∧ c.C.p ≤ 2 * c.C.n))
     (hst : ∀ r ∈ s₀.wr, Region.Disjoint (below (s₀.gpr .esp) c.stk) r)
     (hsp₁ : SpOk c.pPow c.stk) (hsp₂ : SpOk (Impl.Ecdsa.Verify.X86.Cfg.final c) c.stk) :
     WP isa (.seq c.pPow (Impl.Ecdsa.Verify.X86.Cfg.final c)) s fun s' =>
@@ -101,7 +102,7 @@ theorem vtail_ok (hc : CfgOk c) {s₀ : State} {base : Addr}
   obtain hf : c.sl FLAG + 4 ≤ size := by have := sl_le c h7 (i := FLAG) (by decide); omega_arith
   -- `Z^(p-2)`.
   refine WP.seq (hP.keep.withSp hsp₁ (WP.mono (pPow_ok hc hP.scr (hP.keep.stack24 hst) hP.keep.sp24 hsp₁.1
-    (modP_of hc F.mp) hP.rz_lt F.onep hP.t₁ (show c.C.p - 2 < 2 ^ (64 * c.n) by have := hc.p_lt; omega_arith))
+    (modP_of hc F.mp) hP.rz_lt F.onep (fun h => hP.t₁ (tab₁_proj rfl hnp h)) (show c.C.p - 2 < 2 ^ (64 * c.n) by have := hc.p_lt; omega_arith))
     fun s₁ ⟨K₁, U₁, lt₁, v₁⟩ f₁ => ?_))
   obtain hs₁ := hP.scr.of_keeps K₁ (by decide)
   obtain F₁ := F.unch h7 hn fixedOk_pwW U₁
@@ -167,7 +168,8 @@ theorem vtail_ok (hc : CfgOk c) {s₀ : State} {base : Addr}
     · obtain ⟨i, hi, rfl⟩ := List.mem_map.mp hw
       exact ⟨(c.sl i, 8 * c.n), List.mem_append_left _ (List.mem_map_of_mem (hl i hi)),
         Nat.le_refl _, Nat.le_refl _⟩
-    · exact ⟨w, List.mem_append_right _ (List.mem_cons_of_mem _ hw), Nat.le_refl _, Nat.le_refl _⟩
+    · exact ⟨w, List.mem_append_right _ (List.mem_cons_of_mem _ (List.mem_cons_of_mem _ hw)),
+        Nat.le_refl _, Nat.le_refl _⟩
   obtain cv1 : ∀ w ∈ pwW c, ∃ w' ∈ pwW c finW, w'.1 ≤ w.1 ∧ w.1 + w.2 ≤ w'.1 + w'.2 := fun w hw => by
     rcases List.mem_append.mp hw with hw | hw
     · obtain ⟨i, hi, rfl⟩ := List.mem_map.mp hw

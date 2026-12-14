@@ -25,12 +25,12 @@ that it returns without secret residue. -/
 
 namespace Fn
 
-open VG.Impl.Scrub.AArch64 (scrubAll withClears)
+open VG.Impl.Scrub.AArch64 (scrubAllC withClears)
 
 /-- `vg_ec_brainpoolp320r1_public_key`: its code, then the registers it writes cleared, but its
 result. -/
 def publicKeyBrainpoolP320r1 : Prog VG.AArch64.isa :=
-  scrubAll 0 32
+  scrubAllC 0 32
     ⟨[.x1, .x2, .x3, .x4, .x5, .x6, .x7, .x8, .x9, .x10, .x11, .x12, .x13, .x14, .x15, .x16,
       .x17],
      [.v0, .v1, .v2, .v3, .v4, .v5, .v6, .v7, .v16, .v17, .v18, .v19, .v20, .v21, .v22,
@@ -41,7 +41,7 @@ def publicKeyBrainpoolP320r1 : Prog VG.AArch64.isa :=
 /-- `vg_ec_brainpoolp320r1_compress_public_key`: its code, then the registers it writes cleared, but its
 result. -/
 def compressBrainpoolP320r1 : Prog VG.AArch64.isa :=
-  scrubAll 0 32
+  scrubAllC 0 32
     ⟨[.x1, .x2, .x3, .x4, .x5, .x6, .x7, .x8, .x9, .x10, .x11, .x12, .x13, .x14, .x15, .x16,
       .x17],
      [.v27, .v28, .v30, .v31],
@@ -51,7 +51,7 @@ def compressBrainpoolP320r1 : Prog VG.AArch64.isa :=
 /-- `vg_ec_brainpoolp320r1_decompress_public_key`: its code, then the registers it writes cleared, but its
 result. -/
 def decompressBrainpoolP320r1 : Prog VG.AArch64.isa :=
-  scrubAll 0 32
+  scrubAllC 0 32
     ⟨[.x1, .x2, .x3, .x4, .x5, .x6, .x7, .x8, .x9, .x10, .x11, .x12, .x13, .x14, .x15, .x16,
       .x17],
      [.v16, .v17, .v29],

@@ -114,7 +114,7 @@ vg_hmac_sha512_256_init:
 	addi %r1, %r1, 1904
 21:
 	li %r0, 0
-	stdu %r1, -1952(%r1)
+	stdu %r1, -2000(%r1)
 	addi %r12, %r1, 32
 	std %r0, 0(%r12)
 	std %r0, 8(%r12)
@@ -176,7 +176,13 @@ vg_hmac_sha512_256_init:
 	std %r0, 104(%r12)
 	std %r0, 112(%r12)
 	std %r0, 120(%r12)
-	addi %r1, %r1, 1952
+	std %r0, 128(%r12)
+	std %r0, 136(%r12)
+	std %r0, 144(%r12)
+	std %r0, 152(%r12)
+	std %r0, 160(%r12)
+	std %r0, 168(%r12)
+	addi %r1, %r1, 2000
 	li %r3, 0
 	li %r4, 0
 	li %r5, 0
@@ -395,7 +401,7 @@ vg_hmac_sha512_256_finalize:
 	mtlr %r0
 	addi %r1, %r1, 1904
 	li %r0, 0
-	stdu %r1, -1952(%r1)
+	stdu %r1, -2000(%r1)
 	addi %r12, %r1, 32
 	std %r0, 0(%r12)
 	std %r0, 8(%r12)
@@ -457,7 +463,13 @@ vg_hmac_sha512_256_finalize:
 	std %r0, 104(%r12)
 	std %r0, 112(%r12)
 	std %r0, 120(%r12)
-	addi %r1, %r1, 1952
+	std %r0, 128(%r12)
+	std %r0, 136(%r12)
+	std %r0, 144(%r12)
+	std %r0, 152(%r12)
+	std %r0, 160(%r12)
+	std %r0, 168(%r12)
+	addi %r1, %r1, 2000
 	li %r3, 0
 	li %r4, 0
 	li %r5, 0

@@ -18,8 +18,9 @@ frame), and the key argument waits in the core's first slot (`keySlot`).
 `prepare` saves the caller's `s0`–`s11`, sets the masks and builds the table
 of bitsliced round keys in the order of the direction `d` (`keys d`, from
 the schedule at `a0`); `crypt` saves them, transforms the sixteen blocks of
-the tail buffer (`crypt16`, the core's buffer: slot `ecbSlot + tailSlot` of
-the frame), and restores them.
+the tail buffer (a call of `crypt16Fn`, ECB's, on the core's buffer: slot
+`ecbSlot + tailSlot` of the frame), and restores them; its return address
+waits in the core's last slot (`raAddr`) during the call.
 
 ECB keeps only `ra`, `a1`, `a2`, `a4` and `a5` (its base), and memory is
 secret to the analysis of constant time, so the modes' state (`s1`–`s3`,
@@ -76,9 +77,17 @@ def corePrepare (d : Dir) : Prog isa :=
   .seq (.block ([.store .d .a0 Modes.RISCV64.sb (8 * keySlot)] ++ coreIn ++ setSlots (keyMasks ++ bsKs) ++ park))
     (.seq (keys d) (.block unpark))
 
+/-- `t6` at the core's last slot, after ECB's scratch buffer, where the core's
+return address waits while `crypt16Fn` runs: outside everything it writes. -/
+def raAddr : List Instr := [.addi .t6 sb 2032, .addi .t6 .t6 ((8 * slots - 2032 : Nat) : Int)]
+
+/-- `crypt16Fn`, the core's return address waiting in the core's last slot. -/
+def crypt16Kept : Prog isa :=
+  .seq (.block (raAddr ++ [.store .d .ra .t6 0])) (.seq crypt16Fn (.block (raAddr ++ [.load .d .ra .t6 0])))
+
 /-- The sixteen blocks of the tail buffer. -/
 def coreCrypt : Prog isa :=
-  .seq (.block (coreIn ++ park ++ slotAddr .a0 tableEnd)) (.seq crypt16 (.block unpark))
+  .seq (.block (coreIn ++ park ++ slotAddr .a0 tableEnd)) (.seq crypt16Kept (.block unpark))
 
 /-- SM4's core for the modes, in the direction `d`. -/
 def inlineCore (d : Dir) : Modes.RISCV64.Core where

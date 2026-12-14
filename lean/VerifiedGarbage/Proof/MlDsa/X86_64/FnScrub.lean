@@ -611,7 +611,7 @@ theorem pkTr_scrubbed {api : Api} (V : Variant) (p : Spec.MlDsa.Params)
   have := V.side
   have hf : Fill V.callee.vec.level (fun _ => 0) (Impl.MlDsa.X86_64.PkTr.pkTr hole p) r.code := by
     rw [hc]; fill_calls
-  have h := verifiedScrubbedAllFill r V.callee.vec hpost hf (sse_le _) (Nat.le_refl _) [] hn hb ht ha pkTr_lit
+  have h := verifiedScrubbedAllFill (lm := Impl.Scrub.X86_64.loopMin) r V.callee.vec hpost hf (sse_le _) (Nat.le_refl _) [] hn hb ht ha pkTr_lit
   rwa [hc] at h
 
 theorem pkTr44_stub : stubSide (Impl.MlDsa.X86_64.PkTr.pkTr hole Spec.MlDsa.mlDsa44) VecLevel.sse.level (fun _ => 0) 32 [] = true := by

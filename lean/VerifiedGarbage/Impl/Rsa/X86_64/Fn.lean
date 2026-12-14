@@ -65,7 +65,7 @@ def privatePrecompute : Prog isa := privatePrecomputeVia "vg_rsa_mont_mul" MontF
 def privatePrecomputeAdx : Prog isa := privatePrecomputeVia "vg_rsa_mont_mul_adx" MontFn.mulAdx
 
 /-- `Spec.Rsa.crtValuesApi`'s function as emitted. -/
-def crtValues : Prog isa := scrubAll .sse 32 16 KeyCalls.CrtValues.codeCall
+def crtValues : Prog isa := scrubAll .sse 32 24 KeyCalls.CrtValues.codeCall
 
 /-- `Spec.Rsa.recoverPrimesDetApi`'s function as emitted. -/
 def recoverPrimesDet : Prog isa := scrubAll .sse 32 16 KeyCalls.RecoverDet.codeCall

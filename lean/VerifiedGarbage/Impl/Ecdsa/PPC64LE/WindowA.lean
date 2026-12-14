@@ -8,7 +8,7 @@ public import VerifiedGarbage.Impl.Weierstrass.JacDblA
 
 `Window.lean`'s windows for a curve with any `a` (the brainpool curves), as
 RISC-V's `Impl/Ecdsa/RISCV64/WindowA.lean` is for RISC-V's: the same table,
-nibbles, scan and loop (`Window.Cfg.entry`, `select`, `copyPt`), with the
+nibbles, scan and loop (`Window.Cfg.entry`, `selectCall`, `copyPt`), with the
 complete addition for any `a` (`rcb`, which reads `a` at `AP` and `3 b` at
 the slot `b3`, `B3P` in the signature's layout) in place of `rcb3`, and
 the Jacobian doubling for any `a` (`dblJa`, dbl-2007-bl, `a` at `AP`) in
@@ -21,7 +21,7 @@ address is `r3` plus a constant, plus `4 j` for the nibble's bits.
 namespace VG.Impl.Ecdsa.PPC64LE.WindowA
 
 open VG.PPC64LE VG.Impl.Mont VG.Impl.Weierstrass VG.Impl.Weierstrass.PPC64LE VG.Impl.Ecdsa.PPC64LE
-open VG.Impl.Ecdsa.PPC64LE.Window.Cfg (slots entry zeroPt rPt dPt tPt copyPt select windows buildWith)
+open VG.Impl.Ecdsa.PPC64LE.Window.Cfg (slots entry zeroPt rPt dPt tPt copyPt selectCall windows buildWith)
 
 namespace Cfg
 
@@ -45,7 +45,7 @@ def quad (b3 : Nat) : Prog isa :=
 def step (b3 : Nat) : Prog isa :=
   .seq (.block [decCounter]) <|
   .seq (quad c b3) <|
-  .seq (.block (select c)) <|
+  .seq (selectCall c) <|
   .seq (fprog c.SP (rcb (slots c b3) (rPt c) (dPt c) (tPt c))) (.block (copyPt c (rPt c) (tPt c)))
 
 /-- `R = [k]P`: the table, `R = O`, then the windows. -/

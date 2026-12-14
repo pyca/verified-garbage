@@ -27,9 +27,12 @@ openssl-sys = { version = "0.9.117", optional = true }
 foreign-types = { version = "0.3", optional = true }
 
 [features]
-# OpenSSL 3.2+ supplies Argon2; the benchmark runners use 3.0.
-# On a supported host, use `cargo bench --features openssl-argon2` and
+# These need an OpenSSL newer than the runners' 3.0: the Benchmarks workflow
+# builds one (its `openssl_version`) on every Linux runner, cross-compiled
+# for ARMv7 and Thumb, and enables each `openssl-*` feature there. On a
+# supported host, use e.g. `cargo bench --features openssl-argon2` and
 # `cargo test --features openssl-argon2 --test argon2` for the comparison.
+# OpenSSL 3.2+ supplies Argon2.
 openssl-argon2 = []
 # OpenSSL 3.2+ supplies AES-GCM-SIV.
 openssl-gcm-siv = []
@@ -37,6 +40,8 @@ openssl-gcm-siv = []
 openssl-mldsa = []
 # OpenSSL 3.5+ supplies ML-KEM.
 openssl-mlkem = ["dep:openssl-sys", "dep:foreign-types"]
+# OpenSSL 3.5+ supplies SLH-DSA.
+openssl-slhdsa = ["dep:openssl-sys", "dep:foreign-types"]
 
 [dev-dependencies]
 # AWS-LC, built from source by aws-lc-sys (with only a C compiler, on every

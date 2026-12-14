@@ -62,4 +62,9 @@ theorem ecb_spSafe {c : Prog isa} (h : c.allInstrs (fun i => !isa.writesSp i) = 
   withStackScratch_spSafe (by decide)
     (by simp only [Code.all, Code.all_of_allInstrs h, wipe_spSafe, Bool.and_self])
 
+/-- `ecb_spSafe`, in a frame its code leaves unwiped (`ecb_framedU`). -/
+theorem ecb_spSafeU {c : Prog isa} (h : c.allInstrs (fun i => !isa.writesSp i) = true) :
+    (Impl.StackScratch.X86_64.withStackScratch 1032 .rcx c).all (fun i => !isa.writesSp i) = true :=
+  withStackScratch_spSafe (by decide) (Code.all_of_allInstrs h)
+
 end VG.Proof.TripleDes.X86_64

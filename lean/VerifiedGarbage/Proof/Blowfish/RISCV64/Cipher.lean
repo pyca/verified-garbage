@@ -327,12 +327,12 @@ private theorem keep_callEntry (s : State) : Keep linkRegs s s.callEntry :=
 
 /-- A call of the block function (`cipherCall`): `cipher_run` from the
 call's entry, which the function returns from, since it keeps `ra`. -/
-theorem cipherCall_run {s : State} (E : LookEnv s) (up : Bool) :
-    WP isa (cipherCall up) s fun t =>
+theorem cipherCall_run {s : State} (E : LookEnv s) :
+    WP isa cipherCall s fun t =>
       (lo (t.gpr .a3), lo (t.gpr .a4)) =
-        feistel (scheduleAt s.mem (s.gpr .a7)) (ord up) (lo (s.gpr .a3)) (lo (s.gpr .a4)) ∧
+        feistel (scheduleAt s.mem (s.gpr .a7)) (ord true) (lo (s.gpr .a3)) (lo (s.gpr .a4)) ∧
       Keep cRegsC s t ∧ t.mem = s.mem := by
-  obtain ⟨tr, t, et, ht, hk, hm⟩ := cipher_run (E.keep (keep_callEntry s) (by decide)) up
+  obtain ⟨tr, t, et, ht, hk, hm⟩ := cipher_run (E.keep (keep_callEntry s) (by decide)) true
   have hret : isa.ret s.callEntry t = some t := by
     simp only [isa, RISCV64.ret]; exact ite_eq_left (hk.gpr (r := .ra) (by decide))
   have g : ∀ r, r ∉ linkRegs → s.callEntry.gpr r = s.gpr r := fun r hr => State.callEntry_gpr s hr

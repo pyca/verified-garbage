@@ -251,16 +251,33 @@ def elemOrder : Prog isa :=
 exactly when it is above 1, below p, and its q-th power modulo p is 1. -/
 def checkElem : Prog isa := .seq (loadArr 4) (andThen elemRange elemOrder (.block []))
 
+/-- `rd :=` the address of array 25's first word, which no check uses, through `rd`. -/
+def lrSlot (rd : Reg) : List Instr := [.li rd 25, .mul rd rd .r29, .add rd rd .r10]
+
+/-- `checkElem` as the function `vg_dsa_check_elem`, for the number at `r3`:
+the call leaves unknowns in `r0`, `r11` and `r12`, so it takes the address in
+`r3`, sets `r11` again (`enterP`), and keeps `r25`, where its caller waits
+with its return address and which `powWin` writes, in array 25. -/
+def elemFn : Prog isa :=
+  .seq (.block [.addi .r12 .r3 0]) (.seq (.block enterP) (.seq (.block (lrSlot .r3 ++ [.store .d .r25 .r3 0]))
+    (.seq checkElem (.block (lrSlot .r3 ++ [.load .d .r25 .r3 0])))))
+
+/-- The number at `ptr`'s `r12` checked by a call of `vg_dsa_check_elem`, the
+return address waiting in `r25`. -/
+def elemCall (ptr : List Instr) : Prog isa :=
+  .seq (.block ptr) (.seq (.block [.addi .r3 .r12 0, .mflr .r25])
+    (.seq (.call "vg_dsa_check_elem" elemFn) (.block [.mtlr .r25])))
+
 /-- The check of the domain p||q||g at `r27`: sizes, oddness, `p mod q = 1`
 and g; then `rest`, or `fail`. In the P space after it, with p in array 0 and
 `R² mod p` in array 24. -/
 def checkParams (rest fail : Prog isa) : Prog isa :=
-  sizes (odds (andThen pModQ (.seq setupPCall (andThen (.seq (.block ptrG) checkElem) rest fail)) fail) fail) fail
+  sizes (odds (andThen pModQ (.seq setupPCall (andThen (elemCall ptrG) rest fail)) fail) fail) fail
 
 /-- The check of the key's public part: the domain's (`checkParams`), then y;
 then `rest`, or `fail`. In the P space after it, with p in array 0 and
 `R² mod p` in array 24. -/
 def checkKey (rest fail : Prog isa) : Prog isa :=
-  checkParams (andThen (.seq (.block ptrY) checkElem) rest fail) fail
+  checkParams (andThen (elemCall ptrY) rest fail) fail
 
 end VG.Impl.Dsa.PPC64LE

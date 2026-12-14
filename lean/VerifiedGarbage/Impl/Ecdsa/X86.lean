@@ -57,8 +57,10 @@ def minv (m : Nat) : Nat :=
   let inv := (List.range 6).foldl (fun x _ => x * ((2 + 2 ^ 64 - m * x % 2 ^ 64) % 2 ^ 64) % 2 ^ 64) 1
   (2 ^ 64 - inv) % 2 ^ 64
 
-/-- The working space: the saved registers in bytes `[0, 16)`, then
-slots of `n` words (`slot n i`) from byte 64, then the inversions' table
+/-- The working space: the saved registers in bytes `[0, 16)`, the copy
+of a modulus the inversions' shared function reads in `[16, 48)` (`invMod`),
+the comb's table address at byte 60 (`combPtr`), then slots of `n` words
+(`slot n i`) from byte 64, then the inversions' table
 (`invAt`), then the field arithmetic's own working space (its `64 n` bytes
 below byte 4096), then the tables of bits (`bitsAt`). -/
 def slot (n i : Nat) : Nat := 64 + 8 * n * i
@@ -119,6 +121,11 @@ def bitsAt (n j : Nat) : Nat := 4096 + (64 * n + 4) * j
 /-- The batched inversions' table (320 bytes): after the slots. -/
 def invAt (n : Nat) : Nat := slot n nslots
 
+/-- Where the inversions' shared function reads the modulus: bytes 16 to 47,
+between the saved registers and the comb's table address (`combPtr`), which
+nothing else uses. -/
+def invMod : Nat := 16
+
 /-- The arguments the setup reads: the working space, `k`, `d` and the hash
 (the functions built on the signature's code read some of them from the same
 argument), and the slot, if any, holding a hash to shift. -/
@@ -128,10 +135,22 @@ structure Args where
   d : Nat
   e : Nat
   hs : Option Nat
+  /-- Whether the function reads the table of `k`'s bits. -/
+  t₀ : Bool := true
+  /-- Whether it reads the table of `p - 2`'s bits, where the curve's
+  `Z^(p-2)` reads one (`Cfg.readsP`). -/
+  t₁ : Bool := true
+  /-- Whether it reads the table of `n - 2`'s bits, where the curve's
+  `k^(n-2)` reads one (`Cfg.readsN`). -/
+  t₂ : Bool := true
+  /-- Whether it reads the table of `p - 2`'s bits only for a curve with
+  `p > 2 n` or `p < n` (verification's, which compares projective
+  coordinates otherwise). -/
+  proj : Bool := false
 
 /-- The signature's: `(out, d, digest, k, scratch)`, shifting the hash in
 `E`. -/
-abbrev Args.sign : Args := ⟨4, 3, 1, 2, some E⟩
+abbrev Args.sign : Args := { sc := 4, k := 3, d := 1, e := 2, hs := some E }
 
 /-- The offset from `esp` of the argument holding the working space, which
 the ladder's calls of the point functions read it again from
@@ -198,6 +217,11 @@ structure Cfg where
   folded : Bool := false
   /-- Whether the comb's scans of its table are calls of shared functions (`TCombCfg.selFn`). -/
   selFn : Bool := false
+  /-- Whether the setup's constants and tables of bits, `Z^(p-2)` and the
+  checks of a public key are internal functions that the functions running
+  them call (`vg_<curve>_setup`, `vg_<curve>_inv_mod_p`,
+  `vg_<curve>_check_key`), rather than code of their own in each. -/
+  calls : Bool := false
 
 namespace Cfg
 
@@ -459,12 +483,29 @@ def gMul : Prog isa :=
 def powP : PowCfg := ⟨c.MP', c.sl ACC, c.sl PT, c.sl RZ, c.sl ONEP, bitsAt c.n 1, 64 * c.n⟩
 def powN : PowCfg := ⟨c.MN', c.sl ACC, c.sl PT, c.sl KM, c.sl ONEN, bitsAt c.n 2, 64 * c.n⟩
 
-def invP : InvCfg := InvCfg.ofMod c.MP' c.SP (c.sl ACC) (c.sl RZ) (invAt c.n) c.C.p
-def invN : InvCfg := InvCfg.ofMod c.MN' c.SN (c.sl ACC) (c.sl KM) (invAt c.n) c.C.n
+def invP : InvCfg := InvCfg.ofMod c.MP' c.SP (c.sl ACC) (c.sl RZ) (invAt c.n) invMod c.C.p
+def invN : InvCfg := InvCfg.ofMod c.MN' c.SN (c.sl ACC) (c.sl KM) (invAt c.n) invMod c.C.n
+
+/-- Whether `pPow` reads the table of the bits of `p - 2`: neither by
+divsteps nor by an addition chain (`powField`). -/
+def readsP : Bool :=
+  !decide (c.n = 4 ∧ c.divsteps = true) && !decide (c.C.p = p256Prime) && !decide (c.C.p = Impl.Weierstrass.X86.Mont.p521Prime)
+
+/-- Whether `nPow` reads the table of the bits of `n - 2`: not by divsteps. -/
+def readsN : Bool := !decide (c.n = 4 ∧ c.divsteps = true)
+
+/-- Whether the functions of the arguments `A` write the table of `p - 2`'s
+bits: where they read it. -/
+def tab₁ (A : Args) : Bool :=
+  A.t₁ && c.readsP && !(A.proj && decide (c.C.n < c.C.p ∧ c.C.p ≤ 2 * c.C.n))
+
+/-- Whether they write the table of `n - 2`'s bits. -/
+def tab₂ (A : Args) : Bool := A.t₂ && c.readsN
 
 /-- Batched divsteps invert field elements of four words, where the curve
 says so (`divsteps`). -/
-def pPow : Prog isa := if c.n = 4 ∧ c.divsteps = true then c.invP.inv "vg_inv256_mod_p" else powField c.powP c.SP c.C.p
+def pPow : Prog isa := if c.n = 4 ∧ c.divsteps = true then c.invP.inv "vg_inv256_mod_p" else
+  if c.calls then .call s!"vg_{c.SP.curve}_inv_mod_p" (powField c.powP c.SP c.C.p) else powField c.powP c.SP c.C.p
 
 /-- Batched divsteps invert scalars of four words, where the curve says so
 (`divsteps`). -/
@@ -511,6 +552,28 @@ def setupWith (A : Args) : List Instr :=
   c.shiftCode A.hs ++
   c.consts.flatMap (fun (i, x) => setConst c.n (c.sl i) x) ++
   ([.mov .eax (.imm (BitVec.allOnes 32)), .store (sc (c.sl FLAG)) .eax] : List Instr)
+
+/-- `setupWith` up to the constants: the saves, the working space to `edi`,
+and `k`, `d` and the hash read and shifted. -/
+def setupLoads (A : Args) : List Instr :=
+  c.prepTable A ++ ([.mov .eax (.mem (argOp A.sc))] : List Instr) ++ saveCode ++
+  ([.mov .edi (.reg .eax), .mov .ebx (.mem (argOp A.k))] : List Instr) ++ loadBytes c.C.len c.n (c.sl K) .ebx ++
+  ([.mov .ebx (.mem (argOp A.d))] : List Instr) ++ loadBytes c.C.len c.n (c.sl D) .ebx ++
+  ([.mov .ebx (.mem (argOp A.e))] : List Instr) ++ loadBytes c.C.len c.n (c.sl E) .ebx ++
+  c.shiftCode A.hs
+
+/-- The rest of `setupWith`: the constants, `R = (0 : 1 : 0)` and the flag. -/
+def setupConsts : List Instr :=
+  c.consts.flatMap (fun (i, x) => setConst c.n (c.sl i) x) ++
+  ([.mov .eax (.imm (BitVec.allOnes 32)), .store (sc (c.sl FLAG)) .eax] : List Instr)
+
+/-- `vg_<curve>_setup`'s body: `setupConsts`, then the tables of the bits of
+`k`, and of `p - 2` and `n - 2` where the curve reads them (`readsP`,
+`readsN`), on the working space at `edi`. -/
+def setupBody : Prog isa :=
+  .seq (.block c.setupConsts) <|
+  .seq (bits (c.sl K) (bitsAt c.n 0) (8 * c.n)) <|
+  .seq (optBits c.readsP (c.sl EXPP) (bitsAt c.n 1) (8 * c.n)) (optBits c.readsN (c.sl EXPN) (bitsAt c.n 2) (8 * c.n))
 
 /-- The setup of `sign`. -/
 def setup : List Instr := c.setupWith .sign
@@ -569,12 +632,16 @@ def scalar : Prog isa :=
     Mont.mulCall c.SN (c.sl SS) (c.sl SM) (c.sl ONE),
     .block (c.checkNonzero (c.sl SS) ++ c.finish)]
 
-/-- `vg_ecdsa_<curve>_sign`. -/
+/-- The setup and the tables of bits that the functions of the arguments `A`
+read (`Args.t₀`, `tab₁`, `tab₂`): inline, or, where the curve calls them
+(`calls`), `setupLoads` and a call of `vg_<curve>_setup` (`setupBody`),
+which every function of the curve shares. -/
 def prepareWith (A : Args) : Prog isa :=
+  if c.calls then .seq (.block (c.setupLoads A)) (.call s!"vg_{c.SP.curve}_setup" c.setupBody) else
   .seq (.block (c.setupWith A)) <|
-  .seq (bits (c.sl K) (bitsAt c.n 0) (8 * c.n)) <|
-  .seq (bits (c.sl EXPP) (bitsAt c.n 1) (8 * c.n)) <|
-  .seq (bits (c.sl EXPN) (bitsAt c.n 2) (8 * c.n)) (.block [])
+  .seq (optBits A.t₀ (c.sl K) (bitsAt c.n 0) (8 * c.n)) <|
+  .seq (optBits (c.tab₁ A) (c.sl EXPP) (bitsAt c.n 1) (8 * c.n)) <|
+  .seq (optBits (c.tab₂ A) (c.sl EXPN) (bitsAt c.n 2) (8 * c.n)) (.block [])
 
 def signPrep : Prog isa := c.prepareWith .sign
 

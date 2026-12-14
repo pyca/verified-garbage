@@ -149,9 +149,10 @@ end VG.Impl.Ed448.X86_64.Verify
 namespace VG.Impl.Ed448.X86_64.Verify.Fn
 
 open VG.X86_64
-open VG.Impl.Scrub.X86_64 (scrubAll)
+open VG.Impl.Scrub.X86_64 (scrubAll loopMinCold)
 
 /-- `vg_ed448_verify`, with the field arithmetic `v`, as emitted: its code, then its cleanup. -/
 def verify (v : Impl.Ed448.X86_64.FieldVariant) : Prog isa := scrubAll .sse 32 280 (_root_.VG.Impl.Ed448.X86_64.Verify.verifyFor v)
+  (lm := loopMinCold)
 
 end VG.Impl.Ed448.X86_64.Verify.Fn

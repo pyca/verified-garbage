@@ -15,7 +15,7 @@ slot of `scratch`, to the bytes after the key, and sets the flag
 (`keepMat`).
 
 `vg_mlkem768_decaps_matrix` reads `Â` from there where the flag is set
-(`decapsMat`): decapsulation without the matrix's pairs. The PRF outputs the
+(`decapsM`): decapsulation without the matrix's pairs. The PRF outputs the
 pairs would have computed are computed two at a time, in the two states of a
 pair, while the third state absorbs one of the first blocks of `z ‖ c`, by
 one call of the three-state permutation each (`jPrf`); the rest of
@@ -50,7 +50,7 @@ def keyGenM (sha3 : Bool) (hash : FixedHashCallers.HashFn) (c : Impl.Sha3.AArch6
 /-! ## Decapsulation with `Â` from `dk` -/
 
 /-- Block `b` of `S` into the third state: a full block by the shared
-function, called directly (`decapsMat` keeps the link register, saved in its
+function, called directly (`decapsM` keeps the link register, saved in its
 prologue, nowhere else), the last one inline. -/
 def absorbTop (S : Hybrid.HSrc) (b : Nat) : Prog isa :=
   if 136 * b + 136 ≤ S.len then
@@ -90,22 +90,20 @@ def jTopFrom (c : Impl.Sha3.AArch64.Callee) (L : KemLay) (j : Nat) : Prog isa :=
   seqs ((List.range (Hybrid.blocks (Kem16.jSrc L) - j)).map fun i =>
     .seq (absorbTop (Kem16.jSrc L) (j + i)) (Kem16.kgPerm c))
 
-/-- The decapsulation with `Â` after the key: `m'`, `G` and `z ‖ c` to
-`scratch` (as `decaps`), the PRF outputs the matrix's pairs compute in
-`decaps` with `J(z ‖ c)` (`jPrf`, `jTopFrom`), `J(z ‖ c)` to `JB`, then
-`decaps`'s re-encryption, reading `Â` after the key, and selection. -/
-def decapsMat (sha3 : Bool) (hash : FixedHashCallers.HashFn) (prf : Nat → Nat → Prog isa)
-    (c : Impl.Sha3.AArch64.Callee) (L : KemLay) (via : Bool := false) : Prog isa :=
-  let n := placed L (Hybrid.hashPairs (Kem16.jSrc L))
-  seqs [FixedHashDecaps.deStartUsing hash L, .block (Kem16.startJ L),
-    seqs ((List.range ((n + 1) / 2)).map (jPrf (via := via) sha3 L)), jTopFrom c L ((n + 1) / 2), .block Kem16.tailJ,
-    deRestP prf L n .key]
-
-/-- `vg_mlkem768_decaps_matrix`'s body: the flag after `Â` into `x9`, then
-`decaps` where it is zero, out of line, and `decapsMat` where it is not. -/
+/-- `vg_mlkem768_decaps_matrix`'s body: `m'`, `G` and `z ‖ c` to `scratch`,
+which both ways share; then the flag after `Â` (from `dk`, in `x25`) into
+`x9`, and where it is zero, out of line, the rest of `decaps`. Where it is
+not: the PRF outputs the matrix's pairs compute in `decaps`, with `J(z ‖ c)`
+(`jPrf`, `jTopFrom`), `J(z ‖ c)` to `JB`, then `decaps`'s re-encryption,
+reading `Â` after the key, and selection. -/
 def decapsM (sha3 : Bool) (hash : FixedHashCallers.HashFn) (prf : Nat → Nat → Prog isa)
     (c : Impl.Sha3.AArch64.Callee) (L : KemLay) (via : Bool := false) : Prog isa :=
-  .seq (.block [.ldr .x .x9 .x0 (L.dkLen + 512 * (L.k * L.k))])
-    (Code.iteCold (.zero .x .x9) (decaps sha3 hash prf L via) (decapsMat (via := via) sha3 hash prf c L))
+  let n := placed L (Hybrid.hashPairs (Kem16.jSrc L))
+  .seq (FixedHashDecaps.deStartUsing hash L)
+    (.seq (.block (Kem16.startJ L ++ [.ldr .x .x9 .x25 (L.dkLen + 512 * (L.k * L.k))]))
+      (Code.iteCold (.zero .x .x9)
+        (.seq (matrixP (via := via) sha3 L (Kem16.jSrc L) (.block Kem16.tailJ)) (deRestP prf L n))
+        (seqs [seqs ((List.range ((n + 1) / 2)).map (jPrf (via := via) sha3 L)), jTopFrom c L ((n + 1) / 2),
+          .block Kem16.tailJ, deRestP prf L n .key])))
 
 end VG.Impl.MlKem.AArch64.Kem16P

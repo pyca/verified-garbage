@@ -405,14 +405,14 @@ theorem ofNat_shr1 (x : BitVec 64) : x >>> 1 = BitVec.ofNat 64 (x.toNat / 2) := 
   have := x.isLt
   omega_arith
 
-theorem ofNat_digits60 (w : Nat) (hw : w ≤ 256) :
-    (BitVec.ofNat 64 60 * BitVec.ofNat 64 (S w)) >>> 2 = BitVec.ofNat 64 (60 * (w + 2)) := by
+theorem ofNat_digits62 (w : Nat) (hw : w ≤ 256) :
+    (BitVec.ofNat 64 62 * BitVec.ofNat 64 (S w)) >>> 2 = BitVec.ofNat 64 (62 * (w + 2)) := by
   rw [← BitVec.ofNat_mul]
   apply BitVec.eq_of_toNat_eq
   rw [BitVec.toNat_ushiftRight, BitVec.toNat_ofNat, BitVec.toNat_ofNat, Nat.shiftRight_eq_div_pow]
   simp only [S]
-  rw [Nat.mod_eq_of_lt (show 60 * (4 * (w + 2)) < 2 ^ 64 by omega_arith),
-    Nat.mod_eq_of_lt (show 60 * (w + 2) < 2 ^ 64 by omega_arith)]
+  rw [Nat.mod_eq_of_lt (show 62 * (4 * (w + 2)) < 2 ^ 64 by omega_arith),
+    Nat.mod_eq_of_lt (show 62 * (w + 2) < 2 ^ 64 by omega_arith)]
   omega_arith
 
 theorem zero_bounds {w Z : Nat} (f : arr w nArr ≤ Z) (hw : w ≤ 256) :
@@ -436,7 +436,7 @@ theorem setup_ok {s0 s : State} (h : Base s0 s) (h22 : s.gpr .r22 = s0.gpr .r8) 
         (u.gpr .r29 = BitVec.ofNat 64 (kW s0) ∧ u.gpr .r30 = BitVec.ofNat 64 (S (kW s0)) ∧
           u.gpr .r8 = BitVec.ofNat 64 (nArr * (kW s0 + 2)) ∧ u.mem = s.mem) ∧ Keep [.r8, .r29, .r30] s u := by
     refine WP.keep _ ?_ (by decide)
-    prun [VG.Impl.Rsa.PPC64LE.Keys.stride, h22, ofNat_shr1, ofNat_stride, ofNat_digits60 _ hw, nArr]
+    prun [VG.Impl.Rsa.PPC64LE.Keys.stride, h22, ofNat_shr1, ofNat_stride, ofNat_digits62 _ hw, nArr]
   refine WP.mono hb fun u ⟨⟨u29, u30, u8, um⟩, ku⟩ => ?_
   obtain hu : Ws u (kB s0) (kZ s0) (kW s0) nArr :=
     ⟨hs.congr ku.wr, fits, by omega_arith, Nat.le_trans hw (by decide), u29, u30, (ku.gpr _ (by decide)).trans h.r31⟩

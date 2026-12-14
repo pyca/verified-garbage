@@ -105,8 +105,6 @@ structure Front (c : Cfg) (s₀ : State) (base : Addr) (s : State) : Prop extend
   rx : sv c base s RX = 0
   ry : sv c base s RY = c.mont 1
   rz : sv c base s RZ = 0
-  t₁ : ∀ t < 64 * c.n, s.mem (off base (bitsAt c.n 1 + t)) = if (c.C.p - 2).testBit t then 1 else 0
-  t₂ : ∀ t < 64 * c.n, s.mem (off base (bitsAt c.n 2 + t)) = if (c.C.n - 2).testBit t then 1 else 0
   flag : flagW c base s = mask64 (KeyOk c s₀)
   px_lt : sv c base s PX < c.C.p
   py_lt : sv c base s PY < c.C.p
@@ -145,37 +143,40 @@ theorem flag_le (h7 : c.n < 10) : ∀ w ∈ [(c.sl FLAG, 8)], w.1 + w.2 ≤ size
   have hsz : size = 8192 := rfl
   rw [List.mem_singleton.mp hw]; have := sl_le c h7 (i := FLAG) (by decide); dsimp only; omega_arith
 
-theorem prefix_eq (c : Cfg) : Impl.Ecdsa.Verify.PPC64LE.Cfg.prefix' c =
-    .seq (.seq (c.setupWith Args.verify) (.block [mov .r12 .r5]))
-      (.seq (bits (c.sl K) (bitsAt c.n 0) (8 * c.n)) (.seq (bits (c.sl EXPP) (bitsAt c.n 1) (8 * c.n))
-      (.seq (bits (c.sl EXPN) (bitsAt c.n 2) (8 * c.n)) (.block [])))) := rfl
-
 theorem loadS_eq (c : Cfg) : Impl.Ecdsa.Verify.PPC64LE.Cfg.loadS c =
     .addi .r6 .r12 c.C.len :: loadBytes c.C.len c.n (c.sl PT) .r6 := rfl
 
-/-- The setup, `sig` to `r12`, and the tables. -/
+/-- The setup, and `sig` to `r12` (and for `keepInline`'s curve the table of
+`r`'s bits). -/
 theorem prefix_ok (hc : CfgOk c) {s₀ : State} {extra : List Region} (hp : VPre c s₀ extra) :
     WP isa (Impl.Ecdsa.Verify.PPC64LE.Cfg.prefix' c) s₀ fun s =>
-      St₁ c Args.verify s₀ (s₀.gpr .r6) (BitVec.allOnes 64) s ∧ s.gpr .r12 = s₀.gpr .r5 := by
+      St₀ c Args.verify s₀ (s₀.gpr .r6) (BitVec.allOnes 64) s ∧ s.gpr .r12 = s₀.gpr .r5 := by
   have h7 := hc.n10
-  rw [prefix_eq]
-  refine WP.seq (WP.seq (WP.mono (stage₀' hc hp.setup) fun s₁ ⟨S₁, kp₁⟩ =>
-    wp_step exec_mov (WP.block_nil ?_)))
-  replace S₁ : St₀ c Args.verify s₀ (s₀.gpr .r6) (BitVec.allOnes 64) s₁ := S₁
-  obtain kw : Kp [.r12] s₁ (s₁.write .r12 (s₁.gpr .r5)) := Kp.write _ _ (by decide)
-  obtain S₁' : St₀ c Args.verify s₀ (s₀.gpr .r6) (BitVec.allOnes 64) (s₁.write .r12 (s₁.gpr .r5)) :=
-    ⟨S₁.toKeep.step h7 (kw.rk (rs' := [.r12])) (W := []) (hU := Unch.refl _ _ _)
-      (hW := fun _ h => absurd h List.not_mem_nil) (hWs := fun _ h => absurd h List.not_mem_nil),
-      S₁.k, S₁.d, S₁.e, S₁.rx, S₁.ry, S₁.rz, S₁.expp, S₁.expn, S₁.flag⟩
-  obtain r12₁ : (s₁.write .r12 (s₁.gpr .r5)).gpr .r12 = s₀.gpr .r5 := by
+  have head : WP isa (.seq (c.setupWith Args.verify) (.block [mov .r12 .r5])) s₀ fun s =>
+      St₀ c Args.verify s₀ (s₀.gpr .r6) (BitVec.allOnes 64) s ∧ s.gpr .r12 = s₀.gpr .r5 := by
+    refine WP.seq (WP.mono (stage₀' hc hp.setup) fun s₁ ⟨S₁, kp₁⟩ =>
+      wp_step exec_mov (WP.block_nil ?_))
+    replace S₁ : St₀ c Args.verify s₀ (s₀.gpr .r6) (BitVec.allOnes 64) s₁ := S₁
+    obtain kw : Kp [.r12] s₁ (s₁.write .r12 (s₁.gpr .r5)) := Kp.write _ _ (by decide)
+    refine ⟨⟨S₁.toKeep.step h7 (kw.rk (rs' := [.r12])) (W := []) (hU := Unch.refl _ _ _)
+        (hW := fun _ h => absurd h List.not_mem_nil) (hWs := fun _ h => absurd h List.not_mem_nil),
+        S₁.k, S₁.d, S₁.e, S₁.rx, S₁.ry, S₁.rz, S₁.expp, S₁.expn, S₁.flag⟩, ?_⟩
     simp only [write_gpr, ite_true]; exact kp₁.gpr _ (by decide)
-  exact tables_ok hc S₁' fun s₂ S₂ kb => WP.block_nil ⟨S₂, by rw [kb.gpr _ (by decide), r12₁]⟩
+  unfold Impl.Ecdsa.Verify.PPC64LE.Cfg.prefix'
+  split
+  · refine WP.seq (WP.mono head fun s₁ ⟨S₁, r12₁⟩ => tables_ok hc S₁ fun s₂ S₂ kb U _ => WP.block_nil ?_)
+    have hn := S₁.ws.nowrap
+    obtain v : ∀ {i}, i < 45 → sv c (s₀.gpr .r6) s₂ i = sv c (s₀.gpr .r6) s₁ i := fun hi =>
+      sv_unch U h7 hn hi (apart_tbl h7 hi 0)
+    exact ⟨⟨S₂.toKeep, S₂.k, S₂.d, S₂.e, S₂.rx, S₂.ry, S₂.rz, (v (by decide)).trans S₁.expp,
+      (v (by decide)).trans S₁.expn, S₂.flag⟩, by rw [kb.gpr _ (by decide), r12₁]⟩
+  · exact head
 
-/-- The setup and tables, `s`, and the checks of the key. -/
+/-- The setup, `s`, and the checks of the key. -/
 theorem front_ok (hc : CfgOk c) {s₀ : State} {extra : List Region} (hp : VPre c s₀ extra) {rest : Prog isa}
     {Q : State → Prop} (h : ∀ s, Front c s₀ (s₀.gpr .r6) s → WP isa rest s Q) :
     WP isa (.seq (Impl.Ecdsa.Verify.PPC64LE.Cfg.prefix' c) (.seq (.block (Impl.Ecdsa.Verify.PPC64LE.Cfg.loadS c))
-      (.seq (.block (Impl.Ecdh.PPC64LE.Cfg.peerAt c .r14)) (.seq (Impl.Ecdh.PPC64LE.Cfg.valCall c) rest)))) s₀ Q := by
+      (.seq (Impl.Ecdh.PPC64LE.Cfg.peerAt c .r14) (.seq (Impl.Ecdh.PPC64LE.Cfg.valCall c) rest)))) s₀ Q := by
   have h0 := hc.n0
   have h7 := hc.n10
   have hl8 := hc.len8
@@ -216,7 +217,7 @@ theorem front_ok (hc : CfgOk c) {s₀ : State} {extra : List Region} (hp : VPre 
     (by rw [hq₃, K₃.rk.rd, K₃.rk.wr, hp.rd]; simp) (by rw [hq₃]; exact hpk) K₃.fixed.mp)
     fun s₄ ⟨hw₄, k₄, U₄, r2₄, bp₄, x₄, y₄, f₄⟩ => ?_)
   rw [hq₃] at x₄ y₄ f₄
-  obtain K₄ := K₃.step h7 (k₄.rk (rs' := peerClob)) (hU := U₄)
+  obtain K₄ := K₃.step h7 k₄ (hU := U₄)
     (hW := (fixedOk_slW (by decide)).append fixedOk_flag) (hWs := le_append (slW_le h7 (by decide)) (flag_le h7))
   obtain e₄ : ∀ {i}, i < 45 → i ∉ [R2P, BP, E, QY] → i ≠ FLAG → sv c base s₄ i = sv c base s₃ i :=
     fun hi hl hf => sv_unch U₄ h7 hn hi (apart_append (apart_slW hl) (apart_flag h0 hf))
@@ -261,8 +262,7 @@ theorem front_ok (hc : CfgOk c) {s₀ : State} {extra : List Region} (hp : VPre 
     by rw [a₅ (i := RX) (by decide) (by decide) (by decide) (by decide) (by decide), S₂.rx],
     by rw [a₅ (i := RY) (by decide) (by decide) (by decide) (by decide) (by decide), S₂.ry],
     by rw [a₅ (i := RZ) (by decide) (by decide) (by decide) (by decide) (by decide), S₂.rz],
-    fun t ht => by rw [t₅ (j := 1) (by decide) t ht, S₂.t₁ t ht],
-    fun t ht => by rw [t₅ (j := 2) (by decide) t ht, S₂.t₂ t ht], f₅, px_lt, py_lt, px, py⟩
+    f₅, px_lt, py_lt, px, py⟩
   · rw [a₅ (i := K) (by decide) (by decide) (by decide) (by decide) (by decide), S₂.k]
     exact Nat.shiftRight_zero
   · rw [a₅ (i := D) (by decide) (by decide) (by decide) (by decide) (by decide), S₂.d]
@@ -305,7 +305,6 @@ structure Mid (c : Cfg) (s₀ : State) (base : Addr) (s : State) : Prop extends 
   rx : sv c base s RX = 0
   ry : sv c base s RY = c.mont 1
   rz : sv c base s RZ = 0
-  t₁ : ∀ t < 64 * c.n, s.mem (off base (bitsAt c.n 1 + t)) = if (c.C.p - 2).testBit t then 1 else 0
   flag : flagW c base s =
     mask64 (KeyOk c s₀ ∧ (0 < sigR c s₀ ∧ sigR c s₀ < c.C.n) ∧ (0 < sigS c s₀ ∧ sigS c s₀ < c.C.n))
   px_lt : sv c base s PX < c.C.p
@@ -324,8 +323,8 @@ structure Mid (c : Cfg) (s₀ : State) (base : Addr) (s : State) : Prop extends 
     Fin.ofNat c.C.n (sigR c s₀) * Fin.ofNat c.C.n (sigS c s₀) ^ (c.C.n - 2)
 
 theorem scalars_eq (c : Cfg) : Impl.Ecdsa.Verify.PPC64LE.Cfg.scalars c =
-    .seq (.block (c.checkRange (c.sl K) ++ c.checkRange (c.sl PT)))
-      (mulCall c.SN (c.sl SM') (c.sl PT) (c.sl R2N)) := rfl
+    .seq (c.rangeCall K "k") (.seq (c.rangeCall PT "s")
+      (mulCall c.SN (c.sl SM') (c.sl PT) (c.sl R2N))) := rfl
 
 theorem uv_eq (c : Cfg) : Impl.Ecdsa.Verify.PPC64LE.Cfg.uv c =
     .seq (mulCall c.SN (c.sl EM') (c.sl D) (c.sl R2N))
@@ -368,13 +367,13 @@ theorem mid_ok (hc : CfgOk c) {s₀ : State} {base : Addr} {s : State}
   rw [scalars_eq]
   -- The checks.
   refine WP.seq (WP.seq ?_)
-  refine wp_append (WP.mono (checkRange_ok c hF.ws.ws hF.ws.at3 (sl_al c K) h0 (hl (by decide)) (hl (by decide)) hfl)
-    fun s₁ ⟨f₁, k₁, O₁⟩ => ?_)
-  obtain K₁ := hF.toKeep.step h7 (k₁.rk (rs' := [.r0, .r4, .r5, .r6, .r7, .r8, .r9])) (hU := O₁.unch)
+  refine WP.mono (rangeCall_ok c hF.ws.ws hF.ws.at3 "k" (sl_al c K) h0 (hl (by decide)) (hl (by decide)) hfl)
+    fun s₁ ⟨f₁, k₁, O₁⟩ => ?_
+  obtain K₁ := hF.toKeep.step h7 k₁ (hU := O₁.unch)
     (hW := fixedOk_flag) (hWs := flag_le h7)
-  refine WP.mono (checkRange_ok c K₁.ws.ws K₁.ws.at3 (sl_al c PT) h0 (hl (by decide)) (hl (by decide)) hfl)
-    fun s₂ ⟨f₂, k₂, O₂⟩ => ?_
-  obtain K₂ := K₁.step h7 (k₂.rk (rs' := [.r0, .r4, .r5, .r6, .r7, .r8, .r9])) (hU := O₂.unch)
+  refine WP.seq (WP.mono (rangeCall_ok c K₁.ws.ws K₁.ws.at3 "s" (sl_al c PT) h0 (hl (by decide)) (hl (by decide)) hfl)
+    fun s₂ ⟨f₂, k₂, O₂⟩ => ?_)
+  obtain K₂ := K₁.step h7 k₂ (hU := O₂.unch)
     (hW := fixedOk_flag) (hWs := flag_le h7)
   obtain v₂ : ∀ {i}, i < 45 → i ≠ FLAG → sv c base s₂ i = sv c base s i := fun hi hf =>
     (sv_unch O₂.unch h7 hn hi (apart_flag h0 hf)).trans (sv_unch O₁.unch h7 hn hi (apart_flag h0 hf))
@@ -465,7 +464,7 @@ theorem mid_ok (hc : CfgOk c) {s₀ : State} {base : Addr} {s : State}
   refine ⟨K₁₀,
     by rw [a (i := RX) (by decide) (by decide) (by decide), hF.rx],
     by rw [a (i := RY) (by decide) (by decide) (by decide), hF.ry],
-    by rw [a (i := RZ) (by decide) (by decide) (by decide), hF.rz], fun t ht => ?_,
+    by rw [a (i := RZ) (by decide) (by decide) (by decide), hF.rz],
     by rw [f₁₀, f₉, f₈, f₇, f₆, f₅, f₄, f₃, flag₂],
     by rw [a (i := PX) (by decide) (by decide) (by decide)]; exact hF.px_lt,
     by rw [a (i := PY) (by decide) (by decide) (by decide)]; exact hF.py_lt,
@@ -481,10 +480,6 @@ theorem mid_ok (hc : CfgOk c) {s₀ : State} {base : Addr} {s : State}
     lt₁₀,
     by rw [toM_one_mul hnR (by rw [e₁₀, show sv c base s₉ ONE = 1 from K₉.fixed.one]),
       v₉ (i := VM) (by decide) (by decide), vm₈]⟩
-  rw [t₁₀ (j := 1) (by decide) t ht, t₉ (j := 1) (by decide) t ht, t₈ (j := 1) (by decide) t ht,
-    t₇ (j := 1) (by decide) t ht, t₆ (j := 1) (by decide) t ht, t₅ (j := 1) (by decide) t ht,
-    t₄ (j := 1) (by decide) t ht, t₃ (j := 1) (by decide) t ht, t₂ (j := 1) (by decide) t ht]
-  exact hF.t₁ t ht
 
 end VG.Proof.Ecdsa.Verify.PPC64LE
 
@@ -704,7 +699,6 @@ theorem sum_ok (hc : CfgOk c) {s₀ : State} {base : Addr} {s : State} (K₀ : K
 /-- After `[u]G + [v]Q`: `R` represents `[u]G + [v]P`. -/
 structure Pts (c : Cfg) (s₀ : State) (base : Addr) (u v : Nat) (P : Point c.C) (s : State) : Prop
     extends Keep c s₀ base s where
-  t₁ : ∀ t < 64 * c.n, s.mem (off base (bitsAt c.n 1 + t)) = if (c.C.p - 2).testBit t then 1 else 0
   flag : flagW c base s =
     mask64 (KeyOk c s₀ ∧ (0 < sigR c s₀ ∧ sigR c s₀ < c.C.n) ∧ (0 < sigS c s₀ ∧ sigS c s₀ < c.C.n))
   rm_lt : sv c base s RM' < c.C.n
@@ -915,18 +909,11 @@ theorem ladders_ok (hc : CfgOk c) (h3 : 3 ≤ c.n) (hC : Law c.C) {s₀ : State}
       tmv c.C c.n base s₅ (c.sl i) = tmv c.C c.n base s₂ (c.sl j) := fun hi e => by
     show toM _ _ (sv c base s₅ _) = toM _ _ (sv c base s₂ _)
     rw [u₅ hi, e]
-  refine ⟨K₆, fun t ht => ?_, by rw [fl₆]; exact hM.flag, by rw [rm₆]; exact hM.rm_lt, by rw [rm₆]; exact hM.rm,
+  refine ⟨K₆, by rw [fl₆]; exact hM.flag, by rw [rm₆]; exact hM.rm_lt, by rw [rm₆]; exact hM.rm,
     rz₆, Rep.add hC (hC.onCurve_mul hc.onG _) (hC.onCurve_mul hP _)
       (by rw [Nat.shiftRight_zero] at R₂; exact R₂) (by rw [Nat.shiftRight_zero] at R₅; exact R₅)
       (by refine Eq.symm ?_
           rw [t₆, ha K₅.fixed, hb K₅.fixed, tU (by decide) ux₃, tU (by decide) uy₃, tU (by decide) uz₃])⟩
-  rw [tbl_unch U₆ h7 (j := 1) (by decide) ht (apart_append (tbl_apart_slW h7 (by decide) 1 t) (tbl_apart_own h7 1 t)),
-    tbl_unch U₅ h7 (j := 1) (by decide) ht (tbL (by decide) (by decide) ht),
-    tbl_unch U₄ h7 (j := 1) (by decide) ht (tbl_apart_scW h7 (by decide) ht),
-    tbl_unch U₃ h7 (j := 1) (by decide) ht (tbl_apart_slW h7 (by decide) 1 t),
-    tbl_unch U₂ h7 (j := 1) (by decide) ht (tbL (by decide) (by decide) ht),
-    tbl_unch U₁ h7 (j := 1) (by decide) ht (tbl_apart_scW h7 (by decide) ht)]
-  exact hM.t₁ t ht
 
 /-! ## `[u]G + [v]Q` by one chain of doublings, for at most six words -/
 
@@ -1102,12 +1089,8 @@ theorem jointPts_ok (hc : CfgOk c) (h3 : 3 ≤ c.n) (h6 : c.n ≤ 6) (hC : Law c
     rw [flagOk U₃ (apart_jointW h3 h6 (by decide) (by decide)), flagOk O₂.unch (apart_tbl h7 (by decide) 3),
       flagOk O₁.unch (apart_tbl h7 (by decide) 0)]
   obtain rm₃ : sv c base s₃ RM' = sv c base s RM' := W₃ (by decide) (by decide)
-  refine ⟨K₃, fun t ht => ?_, by rw [fl₃]; exact hM.flag, by rw [rm₃]; exact hM.rm_lt, by rw [rm₃]; exact hM.rm,
+  refine ⟨K₃, by rw [fl₃]; exact hM.flag, by rw [rm₃]; exact hM.rm_lt, by rw [rm₃]; exact hM.rm,
     l₃ _ (List.mem_cons_of_mem _ (List.mem_cons_of_mem _ (List.mem_singleton_self _))), r₃⟩
-  rw [tbl_unch U₃ h7 (j := 1) (by decide) ht (tbl_apart_jointW h3 h6 1 t),
-    tbl_unch O₂.unch h7 (j := 1) (by decide) ht (tbl_apart_tbl (by decide) ht),
-    tbl_unch O₁.unch h7 (j := 1) (by decide) ht (tbl_apart_tbl (by decide) ht)]
-  exact hM.t₁ t ht
 
 /-- `[u]G + [v]Q`, into `R`: by one chain of doublings for at most six
 words, else by the two ladders and the sum. -/
@@ -1352,7 +1335,7 @@ structure VKeep (s₀ s' : State) : Prop where
 
 theorem verifyWith_eq (c : Cfg) (pts : Prog isa) : Impl.Ecdsa.Verify.PPC64LE.Cfg.verifyWith c pts =
     .seq (Impl.Ecdsa.Verify.PPC64LE.Cfg.prefix' c) (.seq (.block (Impl.Ecdsa.Verify.PPC64LE.Cfg.loadS c))
-      (.seq (.block (Impl.Ecdh.PPC64LE.Cfg.peerAt c .r14)) (.seq (Impl.Ecdh.PPC64LE.Cfg.valCall c)
+      (.seq (Impl.Ecdh.PPC64LE.Cfg.peerAt c .r14) (.seq (Impl.Ecdh.PPC64LE.Cfg.valCall c)
       (.seq (Impl.Ecdsa.Verify.PPC64LE.Cfg.scalars c) (.seq c.invN
       (.seq (Impl.Ecdsa.Verify.PPC64LE.Cfg.uv c) (.seq pts
       (.seq c.invP (Impl.Ecdsa.Verify.PPC64LE.Cfg.final c))))))))) := rfl

@@ -171,7 +171,7 @@ def DrawBefore (len drawBytes : Nat) (p : DrawPublic) (s : State) : Prop :=
 
 def DrawCopyReady (len drawBytes : Nat) (p : DrawPublic) (s : State) : Prop :=
   s.gpr .rsi = off p.prime.rp (p.used + (drawBytes - len)) ∧ s.gpr .rdi = p.prime.p ∧
-    s.gpr .rcx = BitVec.ofNat 64 len ∧ s.gpr .rdx = BitVec.ofNat 64 (8 * len)
+    s.gpr .rcx = BitVec.ofNat 64 len ∧ s.gpr .rdx = BitVec.ofNat 64 (8 * len) ∧ s.gpr .rsp = p.prime.sp
 
 theorem drawCopy_ct (len drawBytes : Nat) :
     RelCT isa (Two (DrawBefore len drawBytes))
@@ -190,15 +190,16 @@ theorem drawCopy_ct (len drawBytes : Nat) :
     rw [← h.2.1, ← h.2.2]
     exact WP.mono (drawCopyArgs_ok hs.ready.good p.prime.dims.z p.prime.lenDraw hs.rand hs.ptr hs.used
       hs.draw hs.len)
-      fun t ⟨_, hsi, hdi, hcx, hdx, _, _⟩ => ⟨hsi, hdi, hcx, hdx⟩
-  · exact two_taint [.rdi, .rsi, .rcx, .rdx] (by
+      fun t ⟨_, hsi, hdi, hcx, hdx, _, k⟩ => ⟨hsi, hdi, hcx, hdx, (k.gpr (by decide)).trans hs.stack⟩
+  · exact two_taint [.rdi, .rsi, .rcx, .rdx, .rsp] (by
       intro p s t hs ht r hr
       simp only [List.mem_cons, List.not_mem_nil, or_false] at hr
-      rcases hr with rfl | rfl | rfl | rfl
+      rcases hr with rfl | rfl | rfl | rfl | rfl
       · exact hs.2.1.trans ht.2.1.symm
       · exact hs.1.trans ht.1.symm
       · exact hs.2.2.1.trans ht.2.2.1.symm
-      · exact hs.2.2.2.trans ht.2.2.2.symm) (by taint_decide)
+      · exact hs.2.2.2.1.trans ht.2.2.2.1.symm
+      · exact hs.2.2.2.2.trans ht.2.2.2.2.symm) (by taint_decide)
 
 end VG.Proof.Dsa.X86_64.Generation
 

@@ -129,9 +129,13 @@ def select : List Instr :=
   [ld .x3 (c.sl FLAG)] ++
   sel c.n (c.sl PX) (c.sl GX) (c.sl QXM) ++ sel c.n (c.sl PY) (c.sl GY) (c.sl QYM)
 
-/-- The function of P-192's products, which the check of a point calls: the calls would slow the
-other curves' key compression, P-256's because its inline squares are cheaper than products. -/
-def checkMul : Option String := if c.C.p = Impl.Weierstrass.Mont.p192p.m then Mont.regsName c.n c.C.p else none
+/-- The function of P-192's and P-224's products, which the check of a point calls: the calls would
+slow the other curves' key compression, P-256's because its inline squares are cheaper than
+products. -/
+def checkMul : Option String :=
+  if c.C.p = Impl.Weierstrass.Mont.p192p.m ∨ c.C.p = Impl.Weierstrass.Mont.p224p.m then
+    Mont.regsName c.n c.C.p
+  else none
 
 /-- P-384's and P-521's products, which the check of a point calls: their squares are faster than
 the products. The others are calls of the field's shared product or of its function for products of

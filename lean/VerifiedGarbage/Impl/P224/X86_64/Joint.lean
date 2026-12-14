@@ -22,19 +22,24 @@ def p224GTab : CombData :=
 /-- P-224 for verification: `p224` with `pubVerify` (`n < p ≤ 2n`), whose
 final check compares `x mod n` with `r` in projective coordinates, and with
 the table of its generator digits (`gtab`) in place of the signed comb's,
-which only signing and key generation run. Signing and ECDH, which never
+which only signing and key generation run; the products of the final check
+calls of `vg_p224_mul_p` (`verifyColdFn`). Signing and ECDH, which never
 read `pubVerify`, keep `p224`. -/
-def p224v : Cfg := { p224 with pubVerify := true, gtab := some p224GTab, gtop := none, hmb := 0, hfix := [] }
+def p224v : Cfg :=
+  { p224 with
+    pubVerify := true, gtab := some p224GTab, gtop := none, hmb := 0, hfix := [],
+    verifyColdFn := some "vg_p224_mul_p" }
 
 /-- The joint loop's working space, P-256's on four words: the cached `Z²`,
 `Z³` of the eight entries at `4000`, the selected pair at `5408`, and the
 generator's digits at `6000`. Its additions and doublings are calls of
 `vg_p224_jac_add_cached`, `vg_p224_jac_add_affine` and `vg_p224_jac_double`
-(`Proof/Weierstrass/PointOpsContract.lean`). -/
+(`Proof/Weierstrass/PointOpsContract.lean`), and the table's `E`'s `Z²` and `Z³`
+calls of `vg_p224_mul_p` (`coldFn`). -/
 def publicJoint : Joint.Cfg :=
   ⟨p224v.winCfg Impl.Ecdh.X86_64.PX Impl.Ecdh.X86_64.PY Impl.Ecdh.X86_64.BP,
     6000,"VG_P224_GTAB",4000,5408,some Impl.Weierstrass.PointOps.p224,false,false,false,7,
-    Impl.Weierstrass.dblJMul,false,false,0,false⟩
+    Impl.Weierstrass.dblJMul,false,false,0,false,some "vg_p224_mul_p"⟩
 
 /-- `publicJoint` for the proofs: the additions' calls run the end of the
 addition inline (`Joint.Cfg.flat`), the code of `publicJoint` with its calls

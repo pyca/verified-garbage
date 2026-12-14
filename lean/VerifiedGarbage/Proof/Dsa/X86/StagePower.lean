@@ -274,20 +274,18 @@ theorem corePower2_ok {s : State} {base : Addr} {size len expLen n m output : Na
   have ek : (expLen + 3) / 4 ≤ 2 * n := by omega_using [hn, he]
   have Wscr := hs.of_keeps Ksw (by decide)
   have roomW : Pow.Room (w.gpr .esp) base size := by rw [Ksw.1 _ (by decide)]; exact room
-  refine WP.seq (WP.mono (Pow.core2_ok Wscr (roomW.callRoom Wscr.nowrap) cz (by omega_using [hn, h4]) hn48
+  refine WP.seq (WP.mono (Pow.call2_ok Wscr roomW cz hused (by omega_using [hn, h4]) hn48
     (by omega_using [he4]) ek Mw hm1 hodd) fun v ⟨Vv, Ov, Kv⟩ => ?_)
   refine WP.mono (coreStore_ok (Wscr.of_keeps Kv (by decide)) hz hn.symm (by omega_using [cz, b6])
     (by omega_using [h4]) hl hw4 ho (by omega_using [hfar, b6])) fun t ⟨Vt, Kt, Ot⟩ => ?_
   refine ⟨by rw [Vt, Vv, Aw, Ew, Yw, Vw], ?_, ?_⟩
-  · have Of : StackOuts base (s.gpr .esp) [(0, contextBytes n), (output, len)] w.mem v.mem := by
-      have O' := Ov.stackOuts roomW Wscr.nowrap hused
-      rw [Ksw.1 _ (by decide)] at O'
-      refine O'.mono fun r hr => ⟨(0, contextBytes n), by simp, Nat.zero_le _, ?_⟩
-      simp only [Pow.coreRanges, List.mem_cons, List.not_mem_nil, or_false] at hr
-      rcases hr with rfl | rfl <;> dsimp only <;> omega
+  · rw [Ksw.1 _ (by decide)] at Ov
+    have Of : StackOuts base (s.gpr .esp) [(0, contextBytes n), (output, len)] w.mem v.mem :=
+      Ov.mono fun r hr => ⟨(0, contextBytes n), by simp, by omega_using [],
+        by simpa only [Nat.zero_add] using Pow.scratch_fits (Nat.le_refl _) r hr⟩
     exact ((StackOuts.of_outs (Outs.of_outside Opre (by simp))).trans Of).trans
       (StackOuts.of_outs (Outs.of_outside Ot (by simp)))
-  · exact ((Ksw.mono (by decide)).trans Kv).trans (Kt.mono (by decide))
+  · exact ((Ksw.mono (by decide)).trans (Kv.mono (by decide))).trans (Kt.mono (by decide))
 
 end VG.Proof.Dsa.X86
 

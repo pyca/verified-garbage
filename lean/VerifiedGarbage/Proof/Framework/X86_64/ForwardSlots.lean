@@ -296,13 +296,6 @@ theorem storedS_mem : ∀ {u : State} {j : Nat} {fns : List String}, 8 * (j + fn
 
 /-! ## The callee's entry -/
 
-theorem copiedD_syms (bytes : Nat) (u : State) : ∀ m, (copiedD bytes u m).syms = u.syms
-  | 0 => rfl
-  | m + 1 => by rw [copiedD, ← copiedD_syms bytes u m]; rfl
-
-theorem fwdState_syms (sig : Sig) (bytes : Nat) (s : State) : (fwdState sig bytes s).syms = s.syms := by
-  rw [fwdState, copiedD_syms]; rfl
-
 /-- The callee's entry: after the frame's push, the copies, the stores and
 the call, with the caller's permissions and the frame's. -/
 def calleeS (sig : Sig) (bytes : Nat) (fns : List String) (s : State) : State :=

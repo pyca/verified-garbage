@@ -3,6 +3,7 @@ module
 public import VerifiedGarbage.Impl.Argon2.Arm.Compress
 public import VerifiedGarbage.Spec.Argon2.Contract
 public import VerifiedGarbage.Impl.Argon2.Arm.Initial
+public import VerifiedGarbage.Impl.Words.Arm
 
 /-!
 # Argon2 on ARMv7: filling the memory
@@ -79,9 +80,9 @@ def dependentWord : Prog isa :=
 /-- `r2 := scratch + d` -/
 def scratchAt (d : Nat) : List Instr := [ld .r2 (argOff scratchArg), .dp .add .r2 .r2 (.imm (BitVec.ofNat 32 d))]
 
-/-- Zero `scratch[d, d + 1024)`. -/
-def clearAt (d : Nat) : List Instr :=
-  scratchAt d ++ .mov .r0 (.imm 0) :: (List.range 256).map fun k => .str .r0 .r2 (4 * k)
+/-- Zero `scratch[d, d + 1024)`, eight words an iteration (`r0`, `r1` and
+`r2` clobbered). -/
+def clearAt (d : Nat) : Prog isa := .seq (.block (scratchAt d)) (Impl.Words.Arm.zeroLoop .r0 .r2 .r1 8 32)
 
 /-- The words of the address-generation input block (its other words are
 zero): pass, lane, slice, blocks, passes, type and counter (§3.4.1.2). -/
@@ -102,10 +103,12 @@ def stage (x y out : Nat) : Prog isa :=
       .dp .add .r1 .r3 (.imm (BitVec.ofNat 32 y)), .dp .add .r2 .r3 (.imm (BitVec.ofNat 32 out))])
     compressCall
 
+/-- The input block at `scratch + 5120`, and a zero block at `scratch + 7168`. -/
+def inputBlock : Prog isa := .seq (clearAt 5120) (.seq (clearAt 7168) (.block addressHeader))
+
 /-- The address block: G(0, G(0, input)). -/
 def addressCalls : Prog isa :=
-  .seq (.block (clearAt 5120 ++ clearAt 7168 ++ addressHeader))
-    (.seq (stage 7168 5120 4096) (stage 7168 4096 6144))
+  .seq inputBlock (.seq (stage 7168 5120 4096) (stage 7168 4096 6144))
 
 /-- `r0 :=` the counter of the address block for the index; Z if it is the
 cached one. -/

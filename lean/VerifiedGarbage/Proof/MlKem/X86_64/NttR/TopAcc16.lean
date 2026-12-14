@@ -422,4 +422,165 @@ theorem nttR16_ok {pb : List Instr} {d : Reg} (hc : check pb d = true) (hd : d =
     · show s3.wr = s.wr
       rw [hr3.wr]; exact k1.2.2
 
+/-! ## The NTT in two parts: pass A, then pass B
+
+`nttR pb` and `nttR16 pb` run the same pass B from the same symbolic state
+(`stA16_toBA`). `headA_ok` and `head16_ok` run the prologue and pass A, of
+`u32`s and of `u16`s, to that state (`Mid`); `tailB_ok` runs pass B from it.
+Code may then share one pass B after either pass A (`KpkeMul.nttK16`). -/
+
+/-- After the prologue and pass A from `s` (`s1` after the prologue): the
+words of `F` in the symbolic state pass B starts from. -/
+def Mid (d : Reg) (s s1 s2 : State) (F : Poly) : Prop :=
+  ∃ (W : WPoly) (σA : St), stA = some σA ∧ Model fwdRules (Lf W) (Of W) ∧ PolyRep 1 W F ∧ Ctx (rsB d) s1 ∧
+    Rel (rsB d) (Lf W) (Of W) (toB σA) s1 s2 ∧ s1.gpr d = s.gpr d ∧ s1.gpr .rsi = s.gpr .rsi ∧ s1.mem = s.mem ∧
+    Keep [.rax, .r8] s s1
+
+theorem stA_some : ∃ σ, stA = some σ := by
+  obtain ⟨_, σ, _, h, _⟩ := stA16_toBA
+  exact ⟨σ, h⟩
+
+/-- `Ctx` from the permissions `rd` and `wr`, which those of `s` cover. -/
+theorem Ctx.covers {rs : List Rg} {s : State} {rd wr : List Region} (h : Ctx rs (s.withRegions rd wr))
+    (hc : Covers (rd ++ wr) (s.rd ++ s.wr)) (hw : Covers wr s.wr) : Ctx rs s :=
+  ⟨fun k hk => hc _ _ (h.rd k hk), fun k hk hw' => hw _ _ (h.wr k hk hw'), h.sep, h.short, h.r8⟩
+
+/-- The prologue and pass A, of the `u32`s at `rdi`. -/
+theorem headA_ok {d : Reg} (hd : d = .rdi ∨ d = .r10) {s : State} {rd wr : List Region}
+    (hc : Covers (rd ++ wr) (s.rd ++ s.wr)) (hcw : Covers wr s.wr)
+    (hS : pR (s.gpr .rsi) ∈ wr) (hI : pR (s.gpr .rdi) ∈ rd ++ wr) (hO : pR (s.gpr d) ∈ wr)
+    (hDI : (pR (s.gpr .rdi)).Disjoint (pR (s.gpr .rsi))) (hDO : (pR (s.gpr d)).Disjoint (pR (s.gpr .rsi)))
+    (hred : Reduced s.mem (s.gpr .rdi)) :
+    WP isa (.block (pro ++ passA)) s fun s2 => ∃ s1, Mid d s s1 s2 (polyAt s.mem (s.gpr .rdi)) := by
+  obtain ⟨σA, hA⟩ := stA_some
+  rw [WP.block_append_iff]
+  refine WP.mono (pro_ok s) fun s1 ⟨h8, hq, hm1, k1⟩ => ?_
+  have g : ∀ r, r ≠ .rax → r ≠ .r8 → s1.gpr r = s.gpr r := fun r h1 h2 =>
+    k1.1 r (by simp only [List.mem_cons, List.not_mem_nil, or_false, not_or]; exact ⟨h1, h2⟩)
+  have gdi : s1.gpr .rdi = s.gpr .rdi := g _ (by decide) (by decide)
+  have gsi : s1.gpr .rsi = s.gpr .rsi := g _ (by decide) (by decide)
+  have gd : s1.gpr d = s.gpr d := g _ (by rcases hd with rfl | rfl <;> decide) (by rcases hd with rfl | rfl <;> decide)
+  let W := inW s.mem (s.gpr .rdi)
+  let F := polyAt s.mem (s.gpr .rdi)
+  have hW : ∀ p < 256, (W[p]!).toNat = (F[p]!).val := fun p hp => by
+    rw [inW_get _ _ hp, (reduced_words hred hp).2, VG.Proof.MlKem.polyAt_val hred (by rw [n_eq]; exact hp)]
+  have hM : Model fwdRules (Lf W) (Of W) := model W fun p hp => by
+    rw [hW p hp]; have := (F[p]!).isLt; simp only [q] at this; omega_arith
+  have hrep : PolyRep 1 W F := fun p hp => VG.Proof.MlKem.X86_64.Rep.of_can (hW p hp)
+  have hrel0 : Rel rsA (Lf W) (Of W) initA s1 s1 := by
+    refine initA_rel (fun p hp => ?_) (fun p hp => ?_) hq
+    · show (LW W 0)[p]! = _
+      rw [gdi, hm1]; exact inW_get _ _ hp
+    · rw [gdi, hm1]; exact (reduced_words hred hp).1
+  have hc1 : Covers (rd ++ wr) (s1.rd ++ s1.wr) := by rw [k1.2.1, k1.2.2]; exact hc
+  have hw1 : Covers wr s1.wr := by rw [k1.2.2]; exact hcw
+  have cA : Ctx rsA s1 := Ctx.covers (rd := rd) (wr := wr) (ctx2 (s := s1.withRegions rd wr)
+    (by simp only [State.withRegions_gpr, State.withRegions_wr, gsi]; exact hS)
+    (by simp only [State.withRegions_gpr, State.withRegions_rd, State.withRegions_wr, gdi]; exact hI)
+    (fun h => by cases h) (by simp only [State.withRegions_gpr, gdi, gsi]; exact hDI) h8) hc1 hw1
+  have cB : Ctx (rsB d) s1 := Ctx.covers (rd := rd) (wr := wr) (ctx2 (s := s1.withRegions rd wr)
+    (by simp only [State.withRegions_gpr, State.withRegions_wr, gsi]; exact hS)
+    (by simp only [State.withRegions_gpr, State.withRegions_rd, State.withRegions_wr, gd]; exact List.mem_append_right _ hO)
+    (fun _ => by simp only [State.withRegions_gpr, State.withRegions_wr, gd]; exact hO)
+    (by simp only [State.withRegions_gpr, gd, gsi]; exact hDO) h8) hc1 hw1
+  exact WP.mono (run_ok hM cA passA hrel0 hA) fun s2 hr2 =>
+    ⟨s1, W, σA, hA, hM, hrep, cB, reframe hr2, gd, gsi, hm1, k1⟩
+
+/-- The prologue and pass A, of the `u16`s at `rdi`. -/
+theorem head16_ok {d : Reg} (hd : d = .rdi ∨ d = .r10) {s : State} {rd wr : List Region}
+    (hc : Covers (rd ++ wr) (s.rd ++ s.wr)) (hcw : Covers wr s.wr)
+    (hS : pR (s.gpr .rsi) ∈ wr) (hI : sR (s.gpr .rdi) ∈ rd ++ wr) (hO : pR (s.gpr d) ∈ wr)
+    (hDI : (sR (s.gpr .rdi)).Disjoint (pR (s.gpr .rsi))) (hDO : (pR (s.gpr d)).Disjoint (pR (s.gpr .rsi)))
+    (hred : ReducedW 16 s.mem (s.gpr .rdi)) :
+    WP isa (.block (pro ++ passA16)) s fun s2 => ∃ s1, Mid d s s1 s2 (polyAtW 16 s.mem (s.gpr .rdi)) := by
+  obtain ⟨σ₁₆, σA, h16, hA, heq⟩ := stA16_toBA
+  rw [WP.block_append_iff]
+  refine WP.mono (pro_ok s) fun s1 ⟨h8, hq, hm1, k1⟩ => ?_
+  have g : ∀ r, r ≠ .rax → r ≠ .r8 → s1.gpr r = s.gpr r := fun r h1 h2 =>
+    k1.1 r (by simp only [List.mem_cons, List.not_mem_nil, or_false, not_or]; exact ⟨h1, h2⟩)
+  have gdi : s1.gpr .rdi = s.gpr .rdi := g _ (by decide) (by decide)
+  have gsi : s1.gpr .rsi = s.gpr .rsi := g _ (by decide) (by decide)
+  have gd : s1.gpr d = s.gpr d := g _ (by rcases hd with rfl | rfl <;> decide) (by rcases hd with rfl | rfl <;> decide)
+  let W := inW16 s.mem (s.gpr .rdi)
+  let F := polyAtW 16 s.mem (s.gpr .rdi)
+  have hW : ∀ p < 256, (W[p]!).toNat = (F[p]!).val := fun p hp => by
+    rw [inW16_get _ _ hp, ← coeffAtW16_word, VG.Proof.MlKem.polyIsW_toNat (f := F) ⟨hred, rfl⟩ (by rw [n_eq]; exact hp)]
+  have hM : Model fwdRules (Lf W) (Of W) := model W fun p hp => by
+    rw [hW p hp]; have := (F[p]!).isLt; simp only [q] at this; omega
+  have hrep : PolyRep 1 W F := fun p hp => VG.Proof.MlKem.X86_64.Rep.of_can (hW p hp)
+  have hrel0 : Rel rsA16 (Lf W) (Of W) initA16 s1 s1 := by
+    refine initA16_rel (fun p hp => ?_) hq
+    show (LW W 0)[p]! = _
+    rw [gdi, hm1]; exact inW16_get _ _ hp
+  have hc1 : Covers (rd ++ wr) (s1.rd ++ s1.wr) := by rw [k1.2.1, k1.2.2]; exact hc
+  have hw1 : Covers wr s1.wr := by rw [k1.2.2]; exact hcw
+  have cA : Ctx rsA16 s1 := Ctx.covers (rd := rd) (wr := wr) (ctx16 (s := s1.withRegions rd wr)
+    (by simp only [State.withRegions_gpr, State.withRegions_wr, gsi]; exact hS)
+    (by simp only [State.withRegions_gpr, State.withRegions_rd, State.withRegions_wr, gdi]; exact hI)
+    (by simp only [State.withRegions_gpr, gdi, gsi]; exact hDI) h8) hc1 hw1
+  have cB : Ctx (rsB d) s1 := Ctx.covers (rd := rd) (wr := wr) (ctx2 (s := s1.withRegions rd wr)
+    (by simp only [State.withRegions_gpr, State.withRegions_wr, gsi]; exact hS)
+    (by simp only [State.withRegions_gpr, State.withRegions_rd, State.withRegions_wr, gd]; exact List.mem_append_right _ hO)
+    (fun _ => by simp only [State.withRegions_gpr, State.withRegions_wr, gd]; exact hO)
+    (by simp only [State.withRegions_gpr, gd, gsi]; exact hDO) h8) hc1 hw1
+  refine WP.mono (run_ok hM cA passA16 hrel0 h16) fun s2 hr2 => ?_
+  have hr2' := reframe (d := d) hr2
+  rw [toB_eq_of_toBA heq] at hr2'
+  exact ⟨s1, W, σA, hA, hM, hrep, cB, hr2', gd, gsi, hm1, k1⟩
+
+/-- Pass B, from the state of `Mid`: `NTT(F)` at `d`. -/
+theorem tailB_ok {pb : List Instr} {d : Reg} (hc : check pb d = true) {s s1 s2 : State} {F : Poly}
+    (h : Mid d s s1 s2 F) :
+    WP isa (.block (pb ++ ([.vop .vzeroupper] : List Instr))) s2 fun s3 => PolyIs s3.mem (s.gpr d) (ntt F) ∧
+      Frame [pR (s.gpr d), pR (s.gpr .rsi)] s.mem s3.mem ∧ Keep [.rax, .r8] s s3 := by
+  obtain ⟨W, σA, hA, hM, hrep, cB, hr2, gd, gsi, hm1, k1⟩ := h
+  unfold check at hc
+  split at hc <;> [skip; cases hc]
+  rename_i σA' hA'
+  have e : σA = σA' := Option.some.inj (hA.symm.trans hA')
+  subst e
+  split at hc <;> [skip; cases hc]
+  rename_i σB hB
+  rw [WP.block_append_iff]
+  refine WP.mono (run_ok hM cB pb hr2 hB) fun s3 hr3 => ?_
+  refine WP.block_cons_iff.2 ⟨_, rfl, WP.block_nil ⟨?_, ?_, ?_⟩⟩
+  · have hb : rbase (rsB d) s1 1 = s.gpr d := by simp [rbase, rsB, gd]
+    refine VG.Proof.MlKem.polyIs_of_toNat fun p hp => ?_
+    rw [n_eq] at hp
+    have h0 := hr3.mem 1 (2 * p) (by simp [rsB]) (by simp [rlen, rsB]; omega_arith)
+    have h1 := hr3.mem 1 (2 * p + 1) (by simp [rsB]) (by simp [rlen, rsB]; omega_arith)
+    rw [outOk_get hc (by omega_arith), hb] at h0 h1
+    rw [ite_eq_left_of_eq_true _ _ (eq_true (by omega_arith)), show 2 * p / 2 = p by omega_arith] at h0
+    rw [ite_eq_right_of_eq_false _ _ (eq_false (by omega_arith))] at h1
+    have e0 := h0.eq rfl
+    have e1 := h1.eq rfl
+    show (coeffAt s3.mem (s.gpr d) p).toNat = _
+    rw [coeff_words, toNat_app16, e0, e1]
+    simp only [E.eval]
+    rw [Of_ntt W F hrep hp]
+    simp only [BitVec.toNat_ofNat, Nat.zero_mod, Nat.zero_mul, Nat.zero_add]
+  · intro x hx
+    show s3.mem x = s.mem x
+    rw [← hm1]
+    refine hr3.fr x fun k hk hw hlt => ?_
+    simp only [rsB, List.length_cons, List.length_nil] at hk
+    rcases (by omega_arith : k = 0 ∨ k = 1) with rfl | rfl
+    · refine hx (pR (s.gpr .rsi)) (by simp) ?_
+      simp only [rbase, rlen, rsB, List.getD_cons_zero, gsi] at hlt
+      rw [Offset.lt_iff x _ (by decide)] at hlt
+      show (x - s.gpr .rsi).toNat + 1 ≤ 1024
+      simp only [oS] at hlt; omega_arith
+    · refine hx (pR (s.gpr d)) (by simp) ?_
+      simp only [rbase, rlen, rsB, List.getD_cons_succ, List.getD_cons_zero, gd] at hlt
+      rw [Offset.lt_iff x _ (by decide)] at hlt
+      show (x - s.gpr d).toNat + 1 ≤ 1024
+      omega_arith
+  · refine ⟨fun r hr => ?_, ?_, ?_⟩
+    · show s3.gpr r = s.gpr r
+      rw [hr3.gpr]; exact k1.1 r hr
+    · show s3.rd = s.rd
+      rw [hr3.rd]; exact k1.2.1
+    · show s3.wr = s.wr
+      rw [hr3.wr]; exact k1.2.2
+
 end VG.Proof.MlKem.X86_64.NttR

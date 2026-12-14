@@ -40,6 +40,23 @@ theorem body_readArg {n e : Nat} {s t : State} {tr : List Leak}
         simp only [show s.ea (at_ .esp 4) = argAddr s 0 from rfl, h, ↓reduceIte, Option.map_none] at H
         cases H
 
+theorem body2_readArg {n : Nat} {s t : State} {tr : List Leak}
+    (E : Exec isa (body2 n) s tr t) :
+    readSrc s (.mem (at_ .esp 4)) = some (arg s 0) := by
+  change s.load32 (argAddr s 0) = some (arg s 0)
+  unfold State.load32
+  split
+  · rfl
+  · rename_i h
+    cases E with
+    | seq E _ =>
+      cases E with
+      | block H =>
+        simp only [save, slots, List.map_cons, List.map_nil, List.cons_append, List.nil_append,
+          execBlock, isa, exec, readSrc, State.load32] at H
+        simp only [show s.ea (at_ .esp 4) = argAddr s 0 from rfl, h, ↓reduceIte, Option.map_none] at H
+        cases H
+
 /-- What a call of the exponentiation needs of a run: the working space at `edi`, the stack its
 call uses apart from it, and the modulus `m`, which is public, odd and above 1. -/
 def CallIn (n size m : Nat) (s : State) : Prop :=
@@ -145,6 +162,61 @@ theorem call_relCT (n e size m : Nat) (hn : 2 ≤ n) (hn48 : n ≤ 48) (he : 1 <
       (Impl.Dsa.X86.Pow.call n e) (fun _ _ => True) := by
   unfold Impl.Dsa.X86.Pow.call
   refine RelCT.seq ?_ (framed_relCT n e size m hn hn48 he hen)
+  intro s t tr ur sf tf H E F
+  have W (s : State) : WP isa (.block [.mov .eax (.imm (BitVec.ofNat 32 (arg2 n e)))]) s
+      (fun t => VG.Proof.Mont.X86.Keeps [.eax] s t ∧ t.mem = s.mem ∧ t.gpr .eax = BitVec.ofNat 32 (arg2 n e)) :=
+    wp_movS rfl fun _ U _ => WP.block_nil ⟨U.keeps, U.mem, U.gpr⟩
+  have K := wp_result (W s) E
+  have L := wp_result (W t) F
+  have keep : ∀ {u v : State}, VG.Proof.Mont.X86.Keeps [.eax] u v → v.mem = u.mem → CallIn n size m u → CallIn n size m v :=
+    fun K M ⟨base, hs, R, hz, hm, h1, hodd⟩ =>
+      ⟨base, hs.of_keeps K (by decide), by rw [K.1 _ (by decide)]; exact R, hz, M ▸ hm, h1, hodd⟩
+  refine ⟨?_, ?_⟩
+  · cases E with
+    | block E => cases F with
+      | block F =>
+        simp only [execBlock, isa, exec, readSrc, Option.map_some, addrs, srcAddrs, List.map_nil,
+          List.nil_append, Option.some.injEq, Prod.mk.injEq] at E F
+        exact E.2.symm.trans F.2
+  · dsimp only
+    rw [K.1.1 .esp (by decide), L.1.1 .esp (by decide), K.1.1 .edi (by decide), L.1.1 .edi (by decide)]
+    exact ⟨H.1, H.2.1, keep K.1 K.2.1 H.2.2.1, keep L.1 L.2.1 H.2.2.2, K.2.2, L.2.2⟩
+
+
+theorem framed2_relCT (n e size m : Nat) (hn : 6 ≤ n) (hn48 : n ≤ 48) (he : 0 < e) (hen : e ≤ 2 * n) :
+    RelCT isa (fun s t => s.gpr .esp = t.gpr .esp ∧ s.gpr .edi = t.gpr .edi ∧ CallIn n size m s ∧ CallIn n size m t ∧
+      s.gpr .eax = BitVec.ofNat 32 (arg2 n e) ∧ t.gpr .eax = BitVec.ofNat 32 (arg2 n e))
+      (.frame (.push [.eax, .edi]) (.call (name2 n) (body2 n)) (.pop .eax 2))
+      (fun _ _ => True) := by
+  refine RelCT.frame (R := fun _ _ => True) (fun _ _ H => H.1) ?_
+  rintro _ _ tr ur sf tf ⟨s, t, ⟨SP, DI, C₁, C₂, X₁, X₂⟩, rfl, rfl⟩ E F
+  have fit : 12 ≤ (s.gpr .esp).toNat := by obtain ⟨_, _, ⟨h, _⟩, _⟩ := C₁; omega_using [h]
+  cases E with
+  | call C E R =>
+    cases F with
+    | call D F S =>
+      rw [call_callEntry, Option.some.injEq] at C D
+      subst C D
+      have sp : (pushed [Reg.eax, .edi] s).callEntry.gpr .esp =
+          (pushed [Reg.eax, .edi] t).callEntry.gpr .esp := by
+        rw [callEntry_esp', callEntry_esp', SP]
+      have args : arg (pushed [Reg.eax, .edi] s).callEntry 0 =
+          arg (pushed [Reg.eax, .edi] t).callEntry 0 := by
+        rw [callEntry_arg (rs := [.eax, .edi]) (s := s) fit (by decide) (by decide),
+          callEntry_arg (rs := [.eax, .edi]) (s := t) (by rw [← SP]; exact fit) (by decide) (by decide)]
+        exact DI
+      have traces := (body2_relCT n e size m hn hn48 he hen) _ _ _ _ _ _
+        ⟨sp, args, body2_readArg E, body2_readArg F, bodyIn_of C₁, bodyIn_of C₂, argIn_of C₁ X₁, argIn_of C₂ X₂⟩ E F
+      have r := (ret_gpr R .esp).1
+      have q := (ret_gpr S .esp).1
+      refine ⟨?_, trivial⟩
+      simp only [r, q, State.callEntry_esp, pushed_esp, SP, traces.1]
+
+theorem call2_relCT (n e size m : Nat) (hn : 6 ≤ n) (hn48 : n ≤ 48) (he : 0 < e) (hen : e ≤ 2 * n) :
+    RelCT isa (fun s t => s.gpr .esp = t.gpr .esp ∧ s.gpr .edi = t.gpr .edi ∧ CallIn n size m s ∧ CallIn n size m t)
+      (Impl.Dsa.X86.Pow.call2 n e) (fun _ _ => True) := by
+  unfold Impl.Dsa.X86.Pow.call2
+  refine RelCT.seq ?_ (framed2_relCT n e size m hn hn48 he hen)
   intro s t tr ur sf tf H E F
   have W (s : State) : WP isa (.block [.mov .eax (.imm (BitVec.ofNat 32 (arg2 n e)))]) s
       (fun t => VG.Proof.Mont.X86.Keeps [.eax] s t ∧ t.mem = s.mem ∧ t.gpr .eax = BitVec.ofNat 32 (arg2 n e)) :=

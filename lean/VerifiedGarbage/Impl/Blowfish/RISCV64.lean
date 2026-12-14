@@ -295,19 +295,33 @@ def cipher2 (up : Bool) : Prog isa :=
 
 /-! ## The block functions as internal functions
 
-ECB, key expansion and the modes call one function for each direction and
-count of blocks, `cipher up` (`vg_blowfish_cipher_encrypt`, `_decrypt`) and
-`cipher2 up` (`vg_blowfish_cipher2_…`). Neither writes `ra`, `a0`–`a2`,
-`a7`, `s0` or `s11`, nor calls anything, so `ra` keeps its return address;
-a caller keeps its own return address elsewhere. -/
+ECB, key expansion and the modes call one function for each count of
+blocks, encrypting: `cipher true` (`vg_blowfish_cipher`) and `cipher2 true`
+(`vg_blowfish_cipher2`). Decryption is encryption with the P-array in
+reverse order (`Spec.Blowfish.decryptWords`), so a function that decrypts
+reverses the P-array of its copy of the schedule once (`revP`) and calls
+the same functions. Neither writes `ra`, `a0`–`a2`, `a7`, `s0` or `s11`,
+nor calls anything, so `ra` keeps its return address; a caller keeps its
+own return address elsewhere. -/
 
-def dirName (up : Bool) : String := if up then "encrypt" else "decrypt"
+/-- A call of `cipher true`. -/
+def cipherCall : Prog isa := .call "vg_blowfish_cipher" (cipher true)
 
-/-- A call of `cipher up`. -/
-def cipherCall (up : Bool) : Prog isa := .call ("vg_blowfish_cipher_" ++ dirName up) (cipher up)
+/-- A call of `cipher2 true`. -/
+def cipher2Call : Prog isa := .call "vg_blowfish_cipher2" (cipher2 true)
 
-/-- A call of `cipher2 up`. -/
-def cipher2Call (up : Bool) : Prog isa := .call ("vg_blowfish_cipher2_" ++ dirName up) (cipher2 up)
+/-- Words `k` and `17 - k` of the P-array at `t1` exchanged, through `t2` and `t3`. -/
+def swapP (k : Nat) : List Instr :=
+  [.load .w .t2 .t1 (4 * k), .load .w .t3 .t1 (4 * (17 - k)), .store .w .t3 .t1 (4 * k),
+   .store .w .t2 .t1 (4 * (17 - k))]
+
+/-- The P-array of the schedule at `b + o` reversed in place, if decrypting
+(not `up`): `t1` at it, then its first nine words exchanged with the last
+nine. -/
+def revP (up : Bool) (b : Reg) (o : Nat) : List Instr :=
+  if up then [] else
+    [.addi .t1 b 2047, .addi .t1 .t1 2047, .addi .t1 .t1 ((o + pOff - 4094 : Nat) : Int)] ++
+      (List.range 9).flatMap swapP
 
 /-! ## ECB
 
@@ -332,16 +346,17 @@ def storeBlock2 : List Instr :=
 /-- The pairs of blocks left, into `t1`. -/
 def pairsLeft : Instr := .shift .srl .d .t1 cnt 1
 
-/-- In the frame: the schedule copied there, the pairs of blocks, the last
-block if one is left, and the frame zeroed; `ra` waits in `a0` (the
+/-- In the frame: the schedule copied there (its P-array reversed if
+decrypting), the pairs of blocks, the last block if one is left, and the
+frame zeroed; `ra` waits in `a0` (the
 schedule's argument, copied) while the block functions are called. -/
 def ecbMain (up : Bool) : Prog isa :=
   .seq (.block ([.addSp sch 0, .addi rowPtr sch 0] ++ li4168)) (.seq (copyLoop .t1 .a0 rowPtr tmp)
-    (.seq (.block [.addi .a0 .ra 0, pairsLeft])
+    (.seq (.block (revP up sch 0 ++ [.addi .a0 .ra 0, pairsLeft]))
       (.seq (.ite (.zero .t1) (.block [])
-          (.loop (.seq (.block loadBlock2) (.seq (cipher2Call up) (.block (storeBlock2 ++ [pairsLeft]))))
+          (.loop (.seq (.block loadBlock2) (.seq cipher2Call (.block (storeBlock2 ++ [pairsLeft]))))
             (.nonzero .t1)))
-        (.seq (.ite (.zero cnt) (.block []) (.seq (.block loadBlock) (.seq (cipherCall up) (.block storeBlock))))
+        (.seq (.ite (.zero cnt) (.block []) (.seq (.block loadBlock) (.seq cipherCall (.block storeBlock))))
           (.seq (.block [.addi .ra .a0 0]) wipe)))))
 
 /-- The callee-saved registers block B uses, and their offsets in their frame. -/
@@ -407,7 +422,7 @@ def storeP : List Instr :=
 /-- The first nine encryptions replace the P-array, a pair of entries each. -/
 def encryptP : Prog isa :=
   .seq (.block [.addi .a1 sch 2047, .addi .a1 .a1 2047, .addi .a1 .a1 2, .li .a0 9])
-    (.loop (.seq (cipherCall true) (.block storeP)) (.nonzero .a0))
+    (.loop (.seq cipherCall (.block storeP)) (.nonzero .a0))
 
 /-- The bytes of the word in `x` into the planes of the S-box entry at
 `a1 + e`. -/
@@ -425,7 +440,7 @@ def storeS : Prog isa :=
 
 /-- The other 512 replace the S-boxes. -/
 def encryptS : Prog isa :=
-  .seq (.block [.addi .a1 sch 0, .li .a0 512]) (.loop (.seq (cipherCall true) storeS) (.nonzero .a0))
+  .seq (.block [.addi .a1 sch 0, .li .a0 512]) (.loop (.seq cipherCall storeS) (.nonzero .a0))
 
 /-- The frame's last doubleword (at 4168), where key expansion keeps `ra`
 while it calls the block function, into `t0`. -/

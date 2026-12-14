@@ -25,18 +25,21 @@ open VG.Impl.Rsa.X86.KeyCheck VG.Impl.Rsa.X86.KeyCheckRt
 /-- The bytes of the return address and the arguments. -/
 def argSpan (full : Bool) : Nat := 4 * (VG.Impl.Rsa.X86.KeyCheck.scratchArg full + 3)
 
-/-- The arguments, `edi` and `esp`. -/
+/-- The arguments, `edi` and `esp`, and the stack of two calls deep below them. -/
 def τV (full : Bool) : VG.X86.Taint.T :=
-  { regs := .ofList [.edi, .esp], flags := false, argLen := argSpan full, room := 4 }
+  { regs := .ofList [.edi, .esp], flags := false, argLen := argSpan full, room := 8 }
 
-/-- The taint checks of `mulRows` for `o`, `a`, `b`. -/
-structure RowsCk (full : Bool) (o a b : Nat) (rows : Option Nat) : Prop where
-  c₀ : ∃ hint, (VG.Taint.check sseTaint (τV full) (.seq (.seq (VG.Impl.Rsa.X86.KeyRt.zeroWide (lay full) o)
-    (VG.Impl.Rsa.X86.KeyRt.zeroWide (lay full) (o + 1)))
+/-- `τV` inside a function the checks call: its return address below the arguments. -/
+def τC (full : Bool) : VG.X86.Taint.T := { τV full with stk := [none] }
+
+/-- The taint checks of `mulRows` for `o`, `a`, `b`, from `τ`, at the layout `L`. -/
+structure RowsCk (τ : VG.X86.Taint.T) (L : VG.Impl.Rsa.X86.KeyRt.Lay) (o a b : Nat) (rows : Option Nat) : Prop where
+  c₀ : ∃ hint, (VG.Taint.check sseTaint τ (.seq (.seq (VG.Impl.Rsa.X86.KeyRt.zeroWide L o)
+    (VG.Impl.Rsa.X86.KeyRt.zeroWide L (o + 1)))
     (.block [.mov .eax (.imm 0), .store (VG.Impl.Mont.X86.sc VG.Impl.Rsa.X86.WordModRt.oJ) .eax])) hint).isSome = true
-  c₁ : ∃ hint, (VG.Taint.check sseTaint (τV full) (.block (VG.Proof.Rsa.X86.WordRt.rowHead (lay full) b)) hint).isSome = true
-  c₂ : ∃ hint, (VG.Taint.check sseTaint { τV full with regs := .ofList [.edi, .esp, .eax, .ebx] }
-    (.seq (.block (VG.Proof.Rsa.X86.WordRt.rowH₂ (lay full) o a)) (VG.Proof.Rsa.X86.WordRt.rowTail (lay full) o a b rows))
+  c₁ : ∃ hint, (VG.Taint.check sseTaint τ (.block (VG.Proof.Rsa.X86.WordRt.rowHead L b)) hint).isSome = true
+  c₂ : ∃ hint, (VG.Taint.check sseTaint { τ with regs := .ofList [.edi, .esp, .eax, .ebx] }
+    (.seq (.block (VG.Proof.Rsa.X86.WordRt.rowH₂ L o a)) (VG.Proof.Rsa.X86.WordRt.rowTail L o a b rows))
     hint).isSome = true
 
 /-- The taint checks of `mulHalf` for `o`, `a`, `b`. -/
@@ -49,14 +52,14 @@ structure HalfCk (full : Bool) (o a b : Nat) : Prop where
     (.seq (.block (VG.Proof.Rsa.X86.WordRt.rowH₂ (lay full) o a true))
       (VG.Proof.Rsa.X86.WordRt.rowTail (lay full) o a b none true)) hint).isSome = true
 
-/-- The taint checks of `wordMod` for `x`, `r`, `m`. -/
-structure ModCk (full : Bool) (x r m : Nat) (top : Option Nat) : Prop where
-  c₀ : ∃ hint, (VG.Taint.check sseTaint (τV full) (.seq (.seq (.block (VG.Impl.Rsa.X86.WordModRt.orTop (lay full) (pLenArg full) m))
-      (VG.Impl.Rsa.X86.WordModRt.recip (lay full))) (VG.Impl.Rsa.X86.WordModRt.seed (lay full) (pLenArg full) x r top))
+/-- The taint checks of `wordMod` for `x`, `r`, `m`, from `τ`, at the layout `L` with `p`'s length argument `ml`. -/
+structure ModCk (τ : VG.X86.Taint.T) (L : VG.Impl.Rsa.X86.KeyRt.Lay) (ml x r m : Nat) (top : Option Nat) : Prop where
+  c₀ : ∃ hint, (VG.Taint.check sseTaint τ (.seq (.seq (.block (VG.Impl.Rsa.X86.WordModRt.orTop L ml m))
+      (VG.Impl.Rsa.X86.WordModRt.recip L)) (VG.Impl.Rsa.X86.WordModRt.seed L ml x r top))
     hint).isSome = true
-  c₁ : ∃ hint, (VG.Taint.check sseTaint (τV full) (.block (VG.Proof.Rsa.X86.WordRt.digitHead (lay full) x)) hint).isSome = true
-  c₂ : ∃ hint, (VG.Taint.check sseTaint { τV full with regs := .ofList [.edi, .esp, .eax, .ebx] }
-    (.seq (.block VG.Proof.Rsa.X86.WordRt.digitH₂) (VG.Proof.Rsa.X86.WordRt.digitTail (lay full) (pLenArg full) x r m aT))
+  c₁ : ∃ hint, (VG.Taint.check sseTaint τ (.block (VG.Proof.Rsa.X86.WordRt.digitHead L x)) hint).isSome = true
+  c₂ : ∃ hint, (VG.Taint.check sseTaint { τ with regs := .ofList [.edi, .esp, .eax, .ebx] }
+    (.seq (.block VG.Proof.Rsa.X86.WordRt.digitH₂) (VG.Proof.Rsa.X86.WordRt.digitTail L ml x r m aT))
     hint).isSome = true
 
 
@@ -67,16 +70,26 @@ structure WCk (full : Bool) : Prop where
   ltQI : ∃ hint, (VG.Taint.check sseTaint (τV full) (VG.Impl.Rsa.X86.Keys.seqs (ltA full aQI aP)) hint).isSome = true
   ltD : ∃ hint, (VG.Taint.check sseTaint (τV full) (VG.Impl.Rsa.X86.Keys.seqs (ltA full aD aN)) hint).isSome = true
   eqOne : ∃ hint, (VG.Taint.check sseTaint (τV full) (VG.Impl.Rsa.X86.Keys.seqs (eqA full aA aOne)) hint).isSome = true
-  eqDP : ∃ hint, (VG.Taint.check sseTaint (τV full) (VG.Impl.Rsa.X86.Keys.seqs (eqA full aVR aDP)) hint).isSome = true
-  eqDQ : ∃ hint, (VG.Taint.check sseTaint (τV full) (VG.Impl.Rsa.X86.Keys.seqs (eqA full aVR aDQ)) hint).isSome = true
-  rDP : RowsCk full aY aDP aE (some 2)
-  rDQ : RowsCk full aY aDQ aE (some 2)
+  rDP : RowsCk (τV full) (lay full) aY aDP aE (some 2)
+  rDQ : RowsCk (τV full) (lay full) aY aDQ aE (some 2)
   rQI : HalfCk full aY aQ aQI
-  mM1 : ModCk full aY aA aM1 (some 2)
-  mM2 : ModCk full aY aA aM2 (some 2)
-  mP : ModCk full aY aA aP none
-  dM1 : ModCk full aD aVR aM1 none
-  dM2 : ModCk full aD aVR aM2 none
+  mM1 : ModCk (τV full) (lay full) (pLenArg full) aY aA aM1 (some 2)
+  mM2 : ModCk (τV full) (lay full) (pLenArg full) aY aA aM2 (some 2)
+  mP : ModCk (τV full) (lay full) (pLenArg full) aY aA aP none
+
+/-- The taint checks of the word steps' pieces the full key's checks call, and of the copies of their
+operands. -/
+structure CallCk (full : Bool) : Prop where
+  cDP : ∃ hint, (VG.Taint.check sseTaint (τV full) (VG.Impl.Rsa.X86.KeyRt.copy (lay full) aVQ aDP) hint).isSome = true
+  cDQ : ∃ hint, (VG.Taint.check sseTaint (τV full) (VG.Impl.Rsa.X86.KeyRt.copy (lay full) aVQ aDQ) hint).isSome = true
+  cM1 : ∃ hint, (VG.Taint.check sseTaint (τV full) (VG.Impl.Rsa.X86.KeyRt.copy (lay full) aVT aM1) hint).isSome = true
+  cM2 : ∃ hint, (VG.Taint.check sseTaint (τV full) (VG.Impl.Rsa.X86.KeyRt.copy (lay full) aVT aM2) hint).isSome = true
+  lt : ∃ hint, (VG.Taint.check sseTaint (τC full) (VG.Impl.Rsa.X86.Keys.seqs (ltA full aVQ aVT 1)) hint).isSome = true
+  eqOne : ∃ hint, (VG.Taint.check sseTaint (τC full) (VG.Impl.Rsa.X86.Keys.seqs (eqA full aA aOne 1)) hint).isSome = true
+  eqQ : ∃ hint, (VG.Taint.check sseTaint (τC full) (VG.Impl.Rsa.X86.Keys.seqs (eqA full aVR aVQ 1)) hint).isSome = true
+  rE : RowsCk (τC full) (lay full 1) aY aVQ aE (some 2)
+  mE : ModCk (τC full) (lay full 1) (pLenArg full 1) aY aA aVT (some 2)
+  mD : ModCk (τC full) (lay full 1) (pLenArg full 1) aD aVR aVT none
 
 /-- The bit-by-bit branch. -/
 def bitsBranch (full : Bool) : Prog isa :=
@@ -84,14 +97,14 @@ def bitsBranch (full : Bool) : Prog isa :=
 
 /-- The word branch. -/
 def wordBranch (full : Bool) : Prog isa :=
-  if full then VG.Impl.Rsa.X86.Keys.seqs [wordProducts full, dWords full] else wordProducts full
+  if full then VG.Impl.Rsa.X86.Keys.seqs [wordCalls full, dWords full] else wordProducts full
 
 /-- The taint checks of the pieces of `sized`. -/
 structure KcCk (full : Bool) : Prop where
   loads : ∃ hint, (VG.Taint.check sseTaint (τV full) (loads full) hint).isSome = true
   first : ∃ hint, (VG.Taint.check sseTaint (τV full) (.seq (.block (VG.Impl.Rsa.X86.KeyRt.setOne (lay full) aOne))
     (.block (VG.Impl.Rsa.X86.KeyRt.bitOf (lay full) sMask aP))) hint).isSome = true
-  rows : RowsCk full aVQ aP aQ none
+  rows : RowsCk (τV full) (lay full) aVQ aP aQ none
   eqAcc : ∃ hint, (VG.Taint.check sseTaint (τV full) (.seq (VG.Impl.Rsa.X86.WordModRt.eqWide (lay full) sF aVQ aN)
     (.block acc)) hint).isSome = true
   pre : ∃ hint, (VG.Taint.check sseTaint (τV full) (VG.Impl.Rsa.X86.Keys.seqs
@@ -102,6 +115,7 @@ structure KcCk (full : Bool) : Prop where
     (.block [.mov .eax (.mem (VG.Impl.Mont.X86.sc sG)), .alu .cmp .eax (.imm 0)]) hint).isSome = true
   bits : ∃ hint, (VG.Taint.check sseTaint (τV full) (bitsBranch full) hint).isSome = true
   word : WCk full
+  calls : CallCk full
   last : ∃ hint, (VG.Taint.check sseTaint (τV full) (.block [.mov .eax (.mem (VG.Impl.Mont.X86.sc sMask))]) hint).isSome = true
   bal : ∃ hint, (VG.Taint.check sseTaint (τV full)
     (.block (VG.Impl.Rsa.X86.WordModRt.balanced (lay full) 1 (pLenArg full) (qLenArg full) aN sG)) hint).isSome = true
@@ -112,8 +126,9 @@ the kernel analyses the code they share once, and the hints are computed in
 one evaluation. -/
 theorem kcCkBoth : KcCk true ∧ KcCk false := by
   refine ⟨?_, ?_⟩ <;>
-    refine ⟨?_, ?_, ⟨?_, ?_, ?_⟩, ?_, ?_, ?_, ?_, ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_, ⟨?_, ?_, ?_⟩, ⟨?_, ?_, ?_⟩, ⟨?_, ?_, ?_⟩,
-      ⟨?_, ?_, ?_⟩, ⟨?_, ?_, ?_⟩, ⟨?_, ?_, ?_⟩, ⟨?_, ?_, ?_⟩, ⟨?_, ?_, ?_⟩⟩, ?_, ?_, ⟨?_, ?_, ?_⟩⟩
+    refine ⟨?_, ?_, ⟨?_, ?_, ?_⟩, ?_, ?_, ?_, ?_, ⟨?_, ?_, ?_, ?_, ?_, ⟨?_, ?_, ?_⟩, ⟨?_, ?_, ?_⟩, ⟨?_, ?_, ?_⟩,
+      ⟨?_, ?_, ?_⟩, ⟨?_, ?_, ?_⟩, ⟨?_, ?_, ?_⟩⟩,
+      ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_, ⟨?_, ?_, ?_⟩, ⟨?_, ?_, ?_⟩, ⟨?_, ?_, ?_⟩⟩, ?_, ?_, ⟨?_, ?_, ?_⟩⟩
   all_goals refine ⟨?_, ?_⟩
   taint_decide_all
 

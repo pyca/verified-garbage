@@ -2,6 +2,7 @@ module
 
 public import VerifiedGarbage.Impl.Bignum.AArch64.ProductEight
 public import VerifiedGarbage.Impl.Bignum.AArch64.SquareEightRaw
+public import VerifiedGarbage.Impl.Bignum.AArch64.SquareEightDispatch
 public import VerifiedGarbage.Impl.AArch64Sh
 
 /-! # The Montgomery products' pieces, called, on AArch64
@@ -87,7 +88,7 @@ def squareEight (o a : Nat) : Prog isa :=
 def eight (o a b : Nat) : Prog isa :=
  if a = b ∧ o ≠ Public.aN then
   .seq (.block guard)
-   (.ite (.nonzero .x .x3) (.ite (.zero .x .x4) (squareEight o a) (blocked o a a)) (blocked o a a))
+   (.seq SquareEightDispatch.oneTest (.ite (.nonzero .x .x3) (squareEight o a) (blocked o a a)))
  else blocked o a b
 
 /-- The products, the link register kept meanwhile. -/

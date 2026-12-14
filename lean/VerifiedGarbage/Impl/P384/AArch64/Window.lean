@@ -101,13 +101,29 @@ def affS (i : Nat) : List Step := [
   ⟨.mul, 3, 12, 3⟩,
   ⟨.mul, 33 + 2 * i, 33 + 2 * i, 3⟩]
 
+/-- The sums `3 P`, …, `15 P`, which both tables compute first: a function, `x30` in lane 0 of `v31`, which its callees do not
+write. -/
+def tfwdHead : Prog isa :=
+  .call "vg_p384_table_head" <| .seq (.block [.vop (.ins .d2 .v31 0 .x30)]) <|
+  .seq (.seq start <| .seq (steps [⟨.mul, 32, 14, 13⟩]) <| .seq dbl1 (steps (dbluS ++ (List.range 7).flatMap zadduS)))
+    (.block [.umov .x .x30 .v31 0])
+
 /-- The sums `3 P`, …, `(2 w + 1) P`, and in slot 12 the last one's `Z` times `R²`. -/
 def tfwdW (w : Nat) : Prog isa :=
-  .seq start <| .seq (steps [⟨.mul, 32, 14, 13⟩]) <| .seq dbl1 <|
-  .seq (steps (dbluS ++ (List.range w).flatMap zadduS ++ ([⟨.mul, 12, 2, 13⟩] : List Step))) (step ⟨.mul, 12, 12, 13⟩)
+  .seq tfwdHead <|
+  .seq (steps ((List.range (w - 7)).flatMap (fun i => zadduS (7 + i)) ++ ([⟨.mul, 12, 2, 13⟩] : List Step))) (step ⟨.mul, 12, 12, 13⟩)
+
+/-- The steps of `tbackW w`. -/
+def tbackS (w : Nat) : List Step := (List.range w).flatMap (fun i => affS (w - i) ++ ([⟨.mul, 12, 12, 16 + w - i⟩] : List Step)) ++ affS 0
+
+/-- The last entries of the table in affine coordinates, the first eight, which both tables do last: a function, `x30` in lane 0
+of `v31`, which its callees do not write. -/
+def tbackTail : Prog isa :=
+  .call "vg_p384_table_back" <| .seq (.block [.vop (.ins .d2 .v31 0 .x30)]) <| .seq (steps (tbackS 7)) (.block [.umov .x .x30 .v31 0])
 
 /-- The sums in affine coordinates, from the inverse of the last one's `Z` in slot 12. -/
-def tbackW (w : Nat) : Prog isa := steps ((List.range w).flatMap (fun i => affS (w - i) ++ ([⟨.mul, 12, 12, 16 + w - i⟩] : List Step)) ++ affS 0)
+def tbackW (w : Nat) : Prog isa :=
+  .seq (steps ((List.range (w - 7)).flatMap (fun i => affS (w - i) ++ ([⟨.mul, 12, 12, 16 + w - i⟩] : List Step)))) tbackTail
 
 /-- The table of eight entries. -/
 def tfwd : Prog isa := tfwdW 7

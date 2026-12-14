@@ -293,19 +293,6 @@ def saltFits : List Instr :=
 /-- `Y` (2048 bytes), for `maskBytes` with a zero mask. -/
 def clrY : List Instr := sp0 :: (atS .r0 oY ++ [mw .r2 0, mw .lr 2048])
 
-/-- The digest `mHash` (argument `j`) after the 8 zero bytes of `Y`, for
-`copyBytes`. -/
-def cpDig (j : Nat) : List Instr := sp0 :: (atS .r0 (oY + 8) ++ [ld .r1 (argOff frameBytes j), mw .lr (dig H)])
-
-/-- `ℓ = 8 + hLen + sLen` (`sLen` the argument `j`) and
-`nbm = ⌊(ℓ + L) / B⌋ + 1`. -/
-def lenSet (j : Nat) : List Instr :=
-  [sp0, ld .r0 (argOff frameBytes j), mw .r1 (8 + dig H), .dp .add .r0 .r0 (.reg .r1), st .r0 sL, mw .r1 (lenL H),
-    .dp .add .r0 .r0 (.reg .r1), .mov .r0 (.shifted .r0 .lsr (lgB H)), .dp .add .r0 .r0 (.imm 1), st .r0 sNb]
-
-/-- `Y` cleared and the digest after its 8 zero bytes. -/
-def yDig (j : Nat) : Prog isa := seqs [.block clrY, maskBytes, .block (cpDig H j), copyBytes]
-
 /-! ## Signing
 
 `sign(out = r0, out_len = r1, n = r2, n_len = r3, e, e_len, p, p_len, q,
@@ -316,16 +303,19 @@ argument `j` is at `argOff frameBytes j` in the inner frame. -/
 /-- Argument `j`'s place. -/
 abbrev arg (j : Nat) : Nat := argOff frameBytes j
 
-/-- `scratch` to its slot; `n`, `k`, `salt_len` and `hLen + 1` for `params`. -/
+/-- `scratch` to its slot; `n`, `k` and `salt_len` for `params`, and the
+table `hash` (our argument 22) to `r11`, whose digest length `verifyChkD`
+makes `hLen + 1`. -/
 def signChk : List Instr :=
-  [sp0, ld .r0 (arg 20), st .r0 sS, ld .r0 (arg 2), ld .r1 (arg 3), ld .r2 (arg 19), mw .r11 (dig H + 1)]
+  [sp0, ld .r0 (arg 20), st .r0 sS, ld .r0 (arg 2), ld .r1 (arg 3), ld .r2 (arg 19), ld .r11 (arg 22)]
 
 /-- Zeros to `out`, for `maskBytes`, and 0 returned. -/
 def signFail : Prog isa :=
   seqs [.block [sp0, ld .r0 (arg 0), ld .lr (arg 3), mw .r2 0], maskBytes, .block [mw .r0 0]]
 
-/-- The salt after `mHash` in `Y`, if it is not empty. -/
-def cpSalt : List Instr := sp0 :: (atS .r0 (oY + 8 + dig H) ++ [ld .r1 (arg 18), ld .lr (arg 19), .cmp .lr (.imm 0)])
+/-- The salt (`r1`, `lr` bytes) after `mHash` in `Y` (`r0`, its digest length,
+from the table `hash` in `r2`, added by `fxSaltD`), if it is not empty. -/
+def cpSalt : List Instr := sp0 :: (atS .r0 (oY + 8) ++ [ld .r1 (arg 18), ld .lr (arg 19), ld .r2 (arg 22)])
 
 /-- `EM`'s `k` bytes, for `maskBytes` with a zero mask. -/
 def clrEm : List Instr := sp0 :: (atS .r0 oEm ++ [mw .r2 0, ld .lr (arg 3)])
@@ -338,8 +328,9 @@ def saltPos : List Instr :=
 /-- `0x01`, then `r0` after it; the flags of an empty salt. -/
 def put1 : List Instr := [mw .r2 1, .strb .r2 .r0 0, .dp .add .r0 .r0 (.imm 1), .cmp .lr (.imm 0)]
 
-/-- `H` (the digest) to `DB + dbLen`, for `copyBytes`. -/
-def putH : List Instr := sp0 :: (atDb .r0 ++ addSlot .r0 sDb ++ atS .r1 oDig ++ [mw .lr (dig H)])
+/-- `H` (the digest) to `DB + dbLen`, for `copyBytes`, its length the table
+`hash`'s digest length (`lr`, loaded by `cpDigVD`). -/
+def putH : List Instr := sp0 :: (atDb .r0 ++ addSlot .r0 sDb ++ atS .r1 oDig ++ [ld .lr (arg 22)])
 
 /-- `EM`'s last byte. -/
 def bcSet : List Instr := sp0 :: (atS .r0 oEm ++ [ld .r1 (arg 3), .dp .add .r0 .r0 (.reg .r1), .dp .sub .r0 .r0 (.imm 1)])

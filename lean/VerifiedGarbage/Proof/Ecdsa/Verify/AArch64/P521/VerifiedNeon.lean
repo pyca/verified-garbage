@@ -64,7 +64,7 @@ theorem verifyNeon_scrubbed (hL : Weierstrass.Law Spec.P521.curve) (hO : Weierst
     VerifiedScrubbed AArch64.target Impl.Ecdsa.Verify.AArch64.Fn.verifyHashP521Neon
       (Spec.Ecdsa.P521.inst.verifyHashContract (AArch64.abi.withConsts P521Joint.consts) 80
         Spec.Ecdsa.P521.scratchWords) 32 :=
-  AArch64.Scrub.verifiedScrubbedAll (api := Spec.Ecdsa.P521.verifyHashApi)
+  AArch64.Scrub.verifiedScrubbedAllC (api := Spec.Ecdsa.P521.verifyHashApi)
     { code := Impl.Ecdsa.AArch64.VerifyHash.verifyHash Spec.Ecdsa.P521.inst.curve.len true verifyP521Neon
       verified := verifyHashNeon_verified_wide hL hO hI hT } _
     (Proof.EcKey.AArch64.Scrub.verifyHashOk_consts _ _ _ Spec.Ecdsa.P521.scratchWords) (by dsimp only; lit_decide)

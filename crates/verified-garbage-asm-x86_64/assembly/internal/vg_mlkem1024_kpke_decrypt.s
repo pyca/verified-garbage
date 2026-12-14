@@ -15,16 +15,33 @@ vg_mlkem1024_kpke_decrypt:
 	mov rbp, rsi
 	mov r15, rdi
 	mov r13, rdx
-	mov rdi, r13
+	mov r12, r13
+	mov r14, rbx
+	add r14, 4096
+20:
+	mov rax, rbx
+	add rax, 8192
+	cmp r14, rax
+	je 21f
+	mov rdi, r12
 	add rdi, 0
 	mov esi, 352
 	mov edx, 11
+	mov rcx, r14
+	add rcx, 0
+	jmp 22f
+21:
+	mov rdi, r12
+	add rdi, 0
+	mov esi, 160
+	mov edx, 5
 	mov rcx, rbx
-	add rcx, 4096
+	add rcx, 13312
+22:
 	mov edx, edx
 	mov rsi, rcx
 	cmp edx, 5
-	je 20f
+	je 23f
 	lea rax, {VG_MLKEM_YCONSTS}
 	vmovdqu ymm8, YMMWORD PTR [rax+256]
 	lea rax, {VG_MLKEM_YCONSTS}
@@ -38,7 +55,7 @@ vg_mlkem1024_kpke_decrypt:
 	vmovq xmm11, rax
 	vpbroadcastd ymm11, xmm11
 	mov ecx, 31
-22:
+25:
 	vbroadcasti128 ymm0, XMMWORD PTR [rdi]
 	vpshufb ymm0, ymm0, ymm8
 	vpsrlvd ymm0, ymm0, ymm9
@@ -55,7 +72,7 @@ vg_mlkem1024_kpke_decrypt:
 	add rdi, 11
 	add rsi, 32
 	sub rcx, 1
-	jne 22b
+	jne 25b
 	sub rdi, 5
 	vbroadcasti128 ymm0, XMMWORD PTR [rdi]
 	vpshufb ymm0, ymm0, ymm12
@@ -71,8 +88,8 @@ vg_mlkem1024_kpke_decrypt:
 	vpsrld ymm1, ymm1, 11
 	vmovdqu YMMWORD PTR [rsi], ymm1
 	vzeroupper
-	jmp 21f
-20:
+	jmp 24f
+23:
 	lea rax, {VG_MLKEM_YCONSTS}
 	vmovdqu ymm8, YMMWORD PTR [rax+352]
 	lea rax, {VG_MLKEM_YCONSTS}
@@ -90,463 +107,70 @@ vg_mlkem1024_kpke_decrypt:
 	vmovq xmm14, rax
 	vpbroadcastd ymm14, xmm14
 	mov ecx, 15
-23:
-	vbroadcasti128 ymm0, XMMWORD PTR [rdi]
-	vpshufb ymm1, ymm0, ymm8
-	vpsrlvd ymm1, ymm1, ymm12
-	vpand ymm1, ymm1, ymm13
-	vpslld ymm2, ymm1, 8
-	vpaddd ymm2, ymm2, ymm1
-	vpslld ymm3, ymm1, 12
-	vpslld ymm4, ymm1, 10
-	vpsubd ymm3, ymm3, ymm4
-	vpaddd ymm2, ymm2, ymm3
-	vpaddd ymm2, ymm2, ymm14
-	vpsrld ymm2, ymm2, 5
-	vmovdqu YMMWORD PTR [rsi], ymm2
-	vpshufb ymm1, ymm0, ymm9
-	vpsrlvd ymm1, ymm1, ymm12
-	vpand ymm1, ymm1, ymm13
-	vpslld ymm2, ymm1, 8
-	vpaddd ymm2, ymm2, ymm1
-	vpslld ymm3, ymm1, 12
-	vpslld ymm4, ymm1, 10
-	vpsubd ymm3, ymm3, ymm4
-	vpaddd ymm2, ymm2, ymm3
-	vpaddd ymm2, ymm2, ymm14
-	vpsrld ymm2, ymm2, 5
-	vmovdqu YMMWORD PTR [rsi+32], ymm2
-	add rdi, 10
-	add rsi, 64
-	sub rcx, 1
-	jne 23b
-	sub rdi, 6
-	vbroadcasti128 ymm0, XMMWORD PTR [rdi]
-	vpshufb ymm1, ymm0, ymm10
-	vpsrlvd ymm1, ymm1, ymm12
-	vpand ymm1, ymm1, ymm13
-	vpslld ymm2, ymm1, 8
-	vpaddd ymm2, ymm2, ymm1
-	vpslld ymm3, ymm1, 12
-	vpslld ymm4, ymm1, 10
-	vpsubd ymm3, ymm3, ymm4
-	vpaddd ymm2, ymm2, ymm3
-	vpaddd ymm2, ymm2, ymm14
-	vpsrld ymm2, ymm2, 5
-	vmovdqu YMMWORD PTR [rsi], ymm2
-	vpshufb ymm1, ymm0, ymm11
-	vpsrlvd ymm1, ymm1, ymm12
-	vpand ymm1, ymm1, ymm13
-	vpslld ymm2, ymm1, 8
-	vpaddd ymm2, ymm2, ymm1
-	vpslld ymm3, ymm1, 12
-	vpslld ymm4, ymm1, 10
-	vpsubd ymm3, ymm3, ymm4
-	vpaddd ymm2, ymm2, ymm3
-	vpaddd ymm2, ymm2, ymm14
-	vpsrld ymm2, ymm2, 5
-	vmovdqu YMMWORD PTR [rsi+32], ymm2
-	vzeroupper
-21:
-	mov rdi, r13
-	add rdi, 352
-	mov esi, 352
-	mov edx, 11
-	mov rcx, rbx
-	add rcx, 5120
-	mov edx, edx
-	mov rsi, rcx
-	cmp edx, 5
-	je 24f
-	lea rax, {VG_MLKEM_YCONSTS}
-	vmovdqu ymm8, YMMWORD PTR [rax+256]
-	lea rax, {VG_MLKEM_YCONSTS}
-	vmovdqu ymm12, YMMWORD PTR [rax+288]
-	lea rax, {VG_MLKEM_YCONSTS}
-	vmovdqu ymm9, YMMWORD PTR [rax+320]
-	mov eax, 2047
-	vmovq xmm10, rax
-	vpbroadcastd ymm10, xmm10
-	mov eax, 1024
-	vmovq xmm11, rax
-	vpbroadcastd ymm11, xmm11
-	mov ecx, 31
 26:
 	vbroadcasti128 ymm0, XMMWORD PTR [rdi]
-	vpshufb ymm0, ymm0, ymm8
-	vpsrlvd ymm0, ymm0, ymm9
-	vpand ymm0, ymm0, ymm10
-	vpslld ymm1, ymm0, 8
-	vpaddd ymm1, ymm1, ymm0
-	vpslld ymm2, ymm0, 12
-	vpslld ymm3, ymm0, 10
-	vpsubd ymm2, ymm2, ymm3
-	vpaddd ymm1, ymm1, ymm2
-	vpaddd ymm1, ymm1, ymm11
-	vpsrld ymm1, ymm1, 11
-	vmovdqu YMMWORD PTR [rsi], ymm1
-	add rdi, 11
-	add rsi, 32
+	vpshufb ymm1, ymm0, ymm8
+	vpsrlvd ymm1, ymm1, ymm12
+	vpand ymm1, ymm1, ymm13
+	vpslld ymm2, ymm1, 8
+	vpaddd ymm2, ymm2, ymm1
+	vpslld ymm3, ymm1, 12
+	vpslld ymm4, ymm1, 10
+	vpsubd ymm3, ymm3, ymm4
+	vpaddd ymm2, ymm2, ymm3
+	vpaddd ymm2, ymm2, ymm14
+	vpsrld ymm2, ymm2, 5
+	vmovdqu YMMWORD PTR [rsi], ymm2
+	vpshufb ymm1, ymm0, ymm9
+	vpsrlvd ymm1, ymm1, ymm12
+	vpand ymm1, ymm1, ymm13
+	vpslld ymm2, ymm1, 8
+	vpaddd ymm2, ymm2, ymm1
+	vpslld ymm3, ymm1, 12
+	vpslld ymm4, ymm1, 10
+	vpsubd ymm3, ymm3, ymm4
+	vpaddd ymm2, ymm2, ymm3
+	vpaddd ymm2, ymm2, ymm14
+	vpsrld ymm2, ymm2, 5
+	vmovdqu YMMWORD PTR [rsi+32], ymm2
+	add rdi, 10
+	add rsi, 64
 	sub rcx, 1
 	jne 26b
-	sub rdi, 5
+	sub rdi, 6
 	vbroadcasti128 ymm0, XMMWORD PTR [rdi]
-	vpshufb ymm0, ymm0, ymm12
-	vpsrlvd ymm0, ymm0, ymm9
-	vpand ymm0, ymm0, ymm10
-	vpslld ymm1, ymm0, 8
-	vpaddd ymm1, ymm1, ymm0
-	vpslld ymm2, ymm0, 12
-	vpslld ymm3, ymm0, 10
-	vpsubd ymm2, ymm2, ymm3
-	vpaddd ymm1, ymm1, ymm2
-	vpaddd ymm1, ymm1, ymm11
-	vpsrld ymm1, ymm1, 11
-	vmovdqu YMMWORD PTR [rsi], ymm1
+	vpshufb ymm1, ymm0, ymm10
+	vpsrlvd ymm1, ymm1, ymm12
+	vpand ymm1, ymm1, ymm13
+	vpslld ymm2, ymm1, 8
+	vpaddd ymm2, ymm2, ymm1
+	vpslld ymm3, ymm1, 12
+	vpslld ymm4, ymm1, 10
+	vpsubd ymm3, ymm3, ymm4
+	vpaddd ymm2, ymm2, ymm3
+	vpaddd ymm2, ymm2, ymm14
+	vpsrld ymm2, ymm2, 5
+	vmovdqu YMMWORD PTR [rsi], ymm2
+	vpshufb ymm1, ymm0, ymm11
+	vpsrlvd ymm1, ymm1, ymm12
+	vpand ymm1, ymm1, ymm13
+	vpslld ymm2, ymm1, 8
+	vpaddd ymm2, ymm2, ymm1
+	vpslld ymm3, ymm1, 12
+	vpslld ymm4, ymm1, 10
+	vpsubd ymm3, ymm3, ymm4
+	vpaddd ymm2, ymm2, ymm3
+	vpaddd ymm2, ymm2, ymm14
+	vpsrld ymm2, ymm2, 5
+	vmovdqu YMMWORD PTR [rsi+32], ymm2
 	vzeroupper
-	jmp 25f
 24:
-	lea rax, {VG_MLKEM_YCONSTS}
-	vmovdqu ymm8, YMMWORD PTR [rax+352]
-	lea rax, {VG_MLKEM_YCONSTS}
-	vmovdqu ymm9, YMMWORD PTR [rax+384]
-	lea rax, {VG_MLKEM_YCONSTS}
-	vmovdqu ymm10, YMMWORD PTR [rax+416]
-	lea rax, {VG_MLKEM_YCONSTS}
-	vmovdqu ymm11, YMMWORD PTR [rax+448]
-	lea rax, {VG_MLKEM_YCONSTS}
-	vmovdqu ymm12, YMMWORD PTR [rax+480]
-	mov eax, 31
-	vmovq xmm13, rax
-	vpbroadcastd ymm13, xmm13
-	mov eax, 16
-	vmovq xmm14, rax
-	vpbroadcastd ymm14, xmm14
-	mov ecx, 15
-27:
-	vbroadcasti128 ymm0, XMMWORD PTR [rdi]
-	vpshufb ymm1, ymm0, ymm8
-	vpsrlvd ymm1, ymm1, ymm12
-	vpand ymm1, ymm1, ymm13
-	vpslld ymm2, ymm1, 8
-	vpaddd ymm2, ymm2, ymm1
-	vpslld ymm3, ymm1, 12
-	vpslld ymm4, ymm1, 10
-	vpsubd ymm3, ymm3, ymm4
-	vpaddd ymm2, ymm2, ymm3
-	vpaddd ymm2, ymm2, ymm14
-	vpsrld ymm2, ymm2, 5
-	vmovdqu YMMWORD PTR [rsi], ymm2
-	vpshufb ymm1, ymm0, ymm9
-	vpsrlvd ymm1, ymm1, ymm12
-	vpand ymm1, ymm1, ymm13
-	vpslld ymm2, ymm1, 8
-	vpaddd ymm2, ymm2, ymm1
-	vpslld ymm3, ymm1, 12
-	vpslld ymm4, ymm1, 10
-	vpsubd ymm3, ymm3, ymm4
-	vpaddd ymm2, ymm2, ymm3
-	vpaddd ymm2, ymm2, ymm14
-	vpsrld ymm2, ymm2, 5
-	vmovdqu YMMWORD PTR [rsi+32], ymm2
-	add rdi, 10
-	add rsi, 64
-	sub rcx, 1
-	jne 27b
-	sub rdi, 6
-	vbroadcasti128 ymm0, XMMWORD PTR [rdi]
-	vpshufb ymm1, ymm0, ymm10
-	vpsrlvd ymm1, ymm1, ymm12
-	vpand ymm1, ymm1, ymm13
-	vpslld ymm2, ymm1, 8
-	vpaddd ymm2, ymm2, ymm1
-	vpslld ymm3, ymm1, 12
-	vpslld ymm4, ymm1, 10
-	vpsubd ymm3, ymm3, ymm4
-	vpaddd ymm2, ymm2, ymm3
-	vpaddd ymm2, ymm2, ymm14
-	vpsrld ymm2, ymm2, 5
-	vmovdqu YMMWORD PTR [rsi], ymm2
-	vpshufb ymm1, ymm0, ymm11
-	vpsrlvd ymm1, ymm1, ymm12
-	vpand ymm1, ymm1, ymm13
-	vpslld ymm2, ymm1, 8
-	vpaddd ymm2, ymm2, ymm1
-	vpslld ymm3, ymm1, 12
-	vpslld ymm4, ymm1, 10
-	vpsubd ymm3, ymm3, ymm4
-	vpaddd ymm2, ymm2, ymm3
-	vpaddd ymm2, ymm2, ymm14
-	vpsrld ymm2, ymm2, 5
-	vmovdqu YMMWORD PTR [rsi+32], ymm2
-	vzeroupper
-25:
-	mov rdi, r13
-	add rdi, 704
-	mov esi, 352
-	mov edx, 11
-	mov rcx, rbx
-	add rcx, 6144
-	mov edx, edx
-	mov rsi, rcx
-	cmp edx, 5
-	je 28f
-	lea rax, {VG_MLKEM_YCONSTS}
-	vmovdqu ymm8, YMMWORD PTR [rax+256]
-	lea rax, {VG_MLKEM_YCONSTS}
-	vmovdqu ymm12, YMMWORD PTR [rax+288]
-	lea rax, {VG_MLKEM_YCONSTS}
-	vmovdqu ymm9, YMMWORD PTR [rax+320]
-	mov eax, 2047
-	vmovq xmm10, rax
-	vpbroadcastd ymm10, xmm10
-	mov eax, 1024
-	vmovq xmm11, rax
-	vpbroadcastd ymm11, xmm11
-	mov ecx, 31
-210:
-	vbroadcasti128 ymm0, XMMWORD PTR [rdi]
-	vpshufb ymm0, ymm0, ymm8
-	vpsrlvd ymm0, ymm0, ymm9
-	vpand ymm0, ymm0, ymm10
-	vpslld ymm1, ymm0, 8
-	vpaddd ymm1, ymm1, ymm0
-	vpslld ymm2, ymm0, 12
-	vpslld ymm3, ymm0, 10
-	vpsubd ymm2, ymm2, ymm3
-	vpaddd ymm1, ymm1, ymm2
-	vpaddd ymm1, ymm1, ymm11
-	vpsrld ymm1, ymm1, 11
-	vmovdqu YMMWORD PTR [rsi], ymm1
-	add rdi, 11
-	add rsi, 32
-	sub rcx, 1
-	jne 210b
-	sub rdi, 5
-	vbroadcasti128 ymm0, XMMWORD PTR [rdi]
-	vpshufb ymm0, ymm0, ymm12
-	vpsrlvd ymm0, ymm0, ymm9
-	vpand ymm0, ymm0, ymm10
-	vpslld ymm1, ymm0, 8
-	vpaddd ymm1, ymm1, ymm0
-	vpslld ymm2, ymm0, 12
-	vpslld ymm3, ymm0, 10
-	vpsubd ymm2, ymm2, ymm3
-	vpaddd ymm1, ymm1, ymm2
-	vpaddd ymm1, ymm1, ymm11
-	vpsrld ymm1, ymm1, 11
-	vmovdqu YMMWORD PTR [rsi], ymm1
-	vzeroupper
-	jmp 29f
-28:
-	lea rax, {VG_MLKEM_YCONSTS}
-	vmovdqu ymm8, YMMWORD PTR [rax+352]
-	lea rax, {VG_MLKEM_YCONSTS}
-	vmovdqu ymm9, YMMWORD PTR [rax+384]
-	lea rax, {VG_MLKEM_YCONSTS}
-	vmovdqu ymm10, YMMWORD PTR [rax+416]
-	lea rax, {VG_MLKEM_YCONSTS}
-	vmovdqu ymm11, YMMWORD PTR [rax+448]
-	lea rax, {VG_MLKEM_YCONSTS}
-	vmovdqu ymm12, YMMWORD PTR [rax+480]
-	mov eax, 31
-	vmovq xmm13, rax
-	vpbroadcastd ymm13, xmm13
-	mov eax, 16
-	vmovq xmm14, rax
-	vpbroadcastd ymm14, xmm14
-	mov ecx, 15
-211:
-	vbroadcasti128 ymm0, XMMWORD PTR [rdi]
-	vpshufb ymm1, ymm0, ymm8
-	vpsrlvd ymm1, ymm1, ymm12
-	vpand ymm1, ymm1, ymm13
-	vpslld ymm2, ymm1, 8
-	vpaddd ymm2, ymm2, ymm1
-	vpslld ymm3, ymm1, 12
-	vpslld ymm4, ymm1, 10
-	vpsubd ymm3, ymm3, ymm4
-	vpaddd ymm2, ymm2, ymm3
-	vpaddd ymm2, ymm2, ymm14
-	vpsrld ymm2, ymm2, 5
-	vmovdqu YMMWORD PTR [rsi], ymm2
-	vpshufb ymm1, ymm0, ymm9
-	vpsrlvd ymm1, ymm1, ymm12
-	vpand ymm1, ymm1, ymm13
-	vpslld ymm2, ymm1, 8
-	vpaddd ymm2, ymm2, ymm1
-	vpslld ymm3, ymm1, 12
-	vpslld ymm4, ymm1, 10
-	vpsubd ymm3, ymm3, ymm4
-	vpaddd ymm2, ymm2, ymm3
-	vpaddd ymm2, ymm2, ymm14
-	vpsrld ymm2, ymm2, 5
-	vmovdqu YMMWORD PTR [rsi+32], ymm2
-	add rdi, 10
-	add rsi, 64
-	sub rcx, 1
-	jne 211b
-	sub rdi, 6
-	vbroadcasti128 ymm0, XMMWORD PTR [rdi]
-	vpshufb ymm1, ymm0, ymm10
-	vpsrlvd ymm1, ymm1, ymm12
-	vpand ymm1, ymm1, ymm13
-	vpslld ymm2, ymm1, 8
-	vpaddd ymm2, ymm2, ymm1
-	vpslld ymm3, ymm1, 12
-	vpslld ymm4, ymm1, 10
-	vpsubd ymm3, ymm3, ymm4
-	vpaddd ymm2, ymm2, ymm3
-	vpaddd ymm2, ymm2, ymm14
-	vpsrld ymm2, ymm2, 5
-	vmovdqu YMMWORD PTR [rsi], ymm2
-	vpshufb ymm1, ymm0, ymm11
-	vpsrlvd ymm1, ymm1, ymm12
-	vpand ymm1, ymm1, ymm13
-	vpslld ymm2, ymm1, 8
-	vpaddd ymm2, ymm2, ymm1
-	vpslld ymm3, ymm1, 12
-	vpslld ymm4, ymm1, 10
-	vpsubd ymm3, ymm3, ymm4
-	vpaddd ymm2, ymm2, ymm3
-	vpaddd ymm2, ymm2, ymm14
-	vpsrld ymm2, ymm2, 5
-	vmovdqu YMMWORD PTR [rsi+32], ymm2
-	vzeroupper
-29:
-	mov rdi, r13
-	add rdi, 1056
-	mov esi, 352
-	mov edx, 11
-	mov rcx, rbx
-	add rcx, 7168
-	mov edx, edx
-	mov rsi, rcx
-	cmp edx, 5
-	je 212f
-	lea rax, {VG_MLKEM_YCONSTS}
-	vmovdqu ymm8, YMMWORD PTR [rax+256]
-	lea rax, {VG_MLKEM_YCONSTS}
-	vmovdqu ymm12, YMMWORD PTR [rax+288]
-	lea rax, {VG_MLKEM_YCONSTS}
-	vmovdqu ymm9, YMMWORD PTR [rax+320]
-	mov eax, 2047
-	vmovq xmm10, rax
-	vpbroadcastd ymm10, xmm10
-	mov eax, 1024
-	vmovq xmm11, rax
-	vpbroadcastd ymm11, xmm11
-	mov ecx, 31
-214:
-	vbroadcasti128 ymm0, XMMWORD PTR [rdi]
-	vpshufb ymm0, ymm0, ymm8
-	vpsrlvd ymm0, ymm0, ymm9
-	vpand ymm0, ymm0, ymm10
-	vpslld ymm1, ymm0, 8
-	vpaddd ymm1, ymm1, ymm0
-	vpslld ymm2, ymm0, 12
-	vpslld ymm3, ymm0, 10
-	vpsubd ymm2, ymm2, ymm3
-	vpaddd ymm1, ymm1, ymm2
-	vpaddd ymm1, ymm1, ymm11
-	vpsrld ymm1, ymm1, 11
-	vmovdqu YMMWORD PTR [rsi], ymm1
-	add rdi, 11
-	add rsi, 32
-	sub rcx, 1
-	jne 214b
-	sub rdi, 5
-	vbroadcasti128 ymm0, XMMWORD PTR [rdi]
-	vpshufb ymm0, ymm0, ymm12
-	vpsrlvd ymm0, ymm0, ymm9
-	vpand ymm0, ymm0, ymm10
-	vpslld ymm1, ymm0, 8
-	vpaddd ymm1, ymm1, ymm0
-	vpslld ymm2, ymm0, 12
-	vpslld ymm3, ymm0, 10
-	vpsubd ymm2, ymm2, ymm3
-	vpaddd ymm1, ymm1, ymm2
-	vpaddd ymm1, ymm1, ymm11
-	vpsrld ymm1, ymm1, 11
-	vmovdqu YMMWORD PTR [rsi], ymm1
-	vzeroupper
-	jmp 213f
-212:
-	lea rax, {VG_MLKEM_YCONSTS}
-	vmovdqu ymm8, YMMWORD PTR [rax+352]
-	lea rax, {VG_MLKEM_YCONSTS}
-	vmovdqu ymm9, YMMWORD PTR [rax+384]
-	lea rax, {VG_MLKEM_YCONSTS}
-	vmovdqu ymm10, YMMWORD PTR [rax+416]
-	lea rax, {VG_MLKEM_YCONSTS}
-	vmovdqu ymm11, YMMWORD PTR [rax+448]
-	lea rax, {VG_MLKEM_YCONSTS}
-	vmovdqu ymm12, YMMWORD PTR [rax+480]
-	mov eax, 31
-	vmovq xmm13, rax
-	vpbroadcastd ymm13, xmm13
-	mov eax, 16
-	vmovq xmm14, rax
-	vpbroadcastd ymm14, xmm14
-	mov ecx, 15
-215:
-	vbroadcasti128 ymm0, XMMWORD PTR [rdi]
-	vpshufb ymm1, ymm0, ymm8
-	vpsrlvd ymm1, ymm1, ymm12
-	vpand ymm1, ymm1, ymm13
-	vpslld ymm2, ymm1, 8
-	vpaddd ymm2, ymm2, ymm1
-	vpslld ymm3, ymm1, 12
-	vpslld ymm4, ymm1, 10
-	vpsubd ymm3, ymm3, ymm4
-	vpaddd ymm2, ymm2, ymm3
-	vpaddd ymm2, ymm2, ymm14
-	vpsrld ymm2, ymm2, 5
-	vmovdqu YMMWORD PTR [rsi], ymm2
-	vpshufb ymm1, ymm0, ymm9
-	vpsrlvd ymm1, ymm1, ymm12
-	vpand ymm1, ymm1, ymm13
-	vpslld ymm2, ymm1, 8
-	vpaddd ymm2, ymm2, ymm1
-	vpslld ymm3, ymm1, 12
-	vpslld ymm4, ymm1, 10
-	vpsubd ymm3, ymm3, ymm4
-	vpaddd ymm2, ymm2, ymm3
-	vpaddd ymm2, ymm2, ymm14
-	vpsrld ymm2, ymm2, 5
-	vmovdqu YMMWORD PTR [rsi+32], ymm2
-	add rdi, 10
-	add rsi, 64
-	sub rcx, 1
-	jne 215b
-	sub rdi, 6
-	vbroadcasti128 ymm0, XMMWORD PTR [rdi]
-	vpshufb ymm1, ymm0, ymm10
-	vpsrlvd ymm1, ymm1, ymm12
-	vpand ymm1, ymm1, ymm13
-	vpslld ymm2, ymm1, 8
-	vpaddd ymm2, ymm2, ymm1
-	vpslld ymm3, ymm1, 12
-	vpslld ymm4, ymm1, 10
-	vpsubd ymm3, ymm3, ymm4
-	vpaddd ymm2, ymm2, ymm3
-	vpaddd ymm2, ymm2, ymm14
-	vpsrld ymm2, ymm2, 5
-	vmovdqu YMMWORD PTR [rsi], ymm2
-	vpshufb ymm1, ymm0, ymm11
-	vpsrlvd ymm1, ymm1, ymm12
-	vpand ymm1, ymm1, ymm13
-	vpslld ymm2, ymm1, 8
-	vpaddd ymm2, ymm2, ymm1
-	vpslld ymm3, ymm1, 12
-	vpslld ymm4, ymm1, 10
-	vpsubd ymm3, ymm3, ymm4
-	vpaddd ymm2, ymm2, ymm3
-	vpaddd ymm2, ymm2, ymm14
-	vpsrld ymm2, ymm2, 5
-	vmovdqu YMMWORD PTR [rsi+32], ymm2
-	vzeroupper
-213:
+	add r12, 352
+	add r14, 1024
+	mov rax, rbx
+	add rax, 9216
+	cmp r14, rax
+	jne 20b
 	mov rdi, rbp
 	add rdi, 0
 	mov rsi, rbx
@@ -565,7 +189,7 @@ vg_mlkem1024_kpke_decrypt:
 	vmovq xmm11, rax
 	vpbroadcastd ymm11, xmm11
 	mov ecx, 31
-216:
+27:
 	vbroadcasti128 ymm0, XMMWORD PTR [rdi]
 	vpshufb ymm0, ymm0, ymm8
 	vpsrlvd ymm0, ymm0, ymm9
@@ -578,7 +202,7 @@ vg_mlkem1024_kpke_decrypt:
 	add rdi, 12
 	add rsi, 32
 	sub rcx, 1
-	jne 216b
+	jne 27b
 	sub rdi, 4
 	vbroadcasti128 ymm0, XMMWORD PTR [rdi]
 	vpshufb ymm0, ymm0, ymm12
@@ -608,7 +232,7 @@ vg_mlkem1024_kpke_decrypt:
 	vmovq xmm11, rax
 	vpbroadcastd ymm11, xmm11
 	mov ecx, 31
-217:
+28:
 	vbroadcasti128 ymm0, XMMWORD PTR [rdi]
 	vpshufb ymm0, ymm0, ymm8
 	vpsrlvd ymm0, ymm0, ymm9
@@ -621,7 +245,7 @@ vg_mlkem1024_kpke_decrypt:
 	add rdi, 12
 	add rsi, 32
 	sub rcx, 1
-	jne 217b
+	jne 28b
 	sub rdi, 4
 	vbroadcasti128 ymm0, XMMWORD PTR [rdi]
 	vpshufb ymm0, ymm0, ymm12
@@ -651,7 +275,7 @@ vg_mlkem1024_kpke_decrypt:
 	vmovq xmm11, rax
 	vpbroadcastd ymm11, xmm11
 	mov ecx, 31
-218:
+29:
 	vbroadcasti128 ymm0, XMMWORD PTR [rdi]
 	vpshufb ymm0, ymm0, ymm8
 	vpsrlvd ymm0, ymm0, ymm9
@@ -664,7 +288,7 @@ vg_mlkem1024_kpke_decrypt:
 	add rdi, 12
 	add rsi, 32
 	sub rcx, 1
-	jne 218b
+	jne 29b
 	sub rdi, 4
 	vbroadcasti128 ymm0, XMMWORD PTR [rdi]
 	vpshufb ymm0, ymm0, ymm12
@@ -694,7 +318,7 @@ vg_mlkem1024_kpke_decrypt:
 	vmovq xmm11, rax
 	vpbroadcastd ymm11, xmm11
 	mov ecx, 31
-219:
+210:
 	vbroadcasti128 ymm0, XMMWORD PTR [rdi]
 	vpshufb ymm0, ymm0, ymm8
 	vpsrlvd ymm0, ymm0, ymm9
@@ -707,7 +331,7 @@ vg_mlkem1024_kpke_decrypt:
 	add rdi, 12
 	add rsi, 32
 	sub rcx, 1
-	jne 219b
+	jne 210b
 	sub rdi, 4
 	vbroadcasti128 ymm0, XMMWORD PTR [rdi]
 	vpshufb ymm0, ymm0, ymm12
@@ -719,139 +343,6 @@ vg_mlkem1024_kpke_decrypt:
 	vpaddd ymm0, ymm0, ymm1
 	vmovdqu YMMWORD PTR [rsi], ymm0
 	vzeroupper
-	mov rdi, r13
-	add rdi, 1408
-	mov esi, 160
-	mov edx, 5
-	mov rcx, rbx
-	add rcx, 13312
-	mov edx, edx
-	mov rsi, rcx
-	cmp edx, 5
-	je 220f
-	lea rax, {VG_MLKEM_YCONSTS}
-	vmovdqu ymm8, YMMWORD PTR [rax+256]
-	lea rax, {VG_MLKEM_YCONSTS}
-	vmovdqu ymm12, YMMWORD PTR [rax+288]
-	lea rax, {VG_MLKEM_YCONSTS}
-	vmovdqu ymm9, YMMWORD PTR [rax+320]
-	mov eax, 2047
-	vmovq xmm10, rax
-	vpbroadcastd ymm10, xmm10
-	mov eax, 1024
-	vmovq xmm11, rax
-	vpbroadcastd ymm11, xmm11
-	mov ecx, 31
-222:
-	vbroadcasti128 ymm0, XMMWORD PTR [rdi]
-	vpshufb ymm0, ymm0, ymm8
-	vpsrlvd ymm0, ymm0, ymm9
-	vpand ymm0, ymm0, ymm10
-	vpslld ymm1, ymm0, 8
-	vpaddd ymm1, ymm1, ymm0
-	vpslld ymm2, ymm0, 12
-	vpslld ymm3, ymm0, 10
-	vpsubd ymm2, ymm2, ymm3
-	vpaddd ymm1, ymm1, ymm2
-	vpaddd ymm1, ymm1, ymm11
-	vpsrld ymm1, ymm1, 11
-	vmovdqu YMMWORD PTR [rsi], ymm1
-	add rdi, 11
-	add rsi, 32
-	sub rcx, 1
-	jne 222b
-	sub rdi, 5
-	vbroadcasti128 ymm0, XMMWORD PTR [rdi]
-	vpshufb ymm0, ymm0, ymm12
-	vpsrlvd ymm0, ymm0, ymm9
-	vpand ymm0, ymm0, ymm10
-	vpslld ymm1, ymm0, 8
-	vpaddd ymm1, ymm1, ymm0
-	vpslld ymm2, ymm0, 12
-	vpslld ymm3, ymm0, 10
-	vpsubd ymm2, ymm2, ymm3
-	vpaddd ymm1, ymm1, ymm2
-	vpaddd ymm1, ymm1, ymm11
-	vpsrld ymm1, ymm1, 11
-	vmovdqu YMMWORD PTR [rsi], ymm1
-	vzeroupper
-	jmp 221f
-220:
-	lea rax, {VG_MLKEM_YCONSTS}
-	vmovdqu ymm8, YMMWORD PTR [rax+352]
-	lea rax, {VG_MLKEM_YCONSTS}
-	vmovdqu ymm9, YMMWORD PTR [rax+384]
-	lea rax, {VG_MLKEM_YCONSTS}
-	vmovdqu ymm10, YMMWORD PTR [rax+416]
-	lea rax, {VG_MLKEM_YCONSTS}
-	vmovdqu ymm11, YMMWORD PTR [rax+448]
-	lea rax, {VG_MLKEM_YCONSTS}
-	vmovdqu ymm12, YMMWORD PTR [rax+480]
-	mov eax, 31
-	vmovq xmm13, rax
-	vpbroadcastd ymm13, xmm13
-	mov eax, 16
-	vmovq xmm14, rax
-	vpbroadcastd ymm14, xmm14
-	mov ecx, 15
-223:
-	vbroadcasti128 ymm0, XMMWORD PTR [rdi]
-	vpshufb ymm1, ymm0, ymm8
-	vpsrlvd ymm1, ymm1, ymm12
-	vpand ymm1, ymm1, ymm13
-	vpslld ymm2, ymm1, 8
-	vpaddd ymm2, ymm2, ymm1
-	vpslld ymm3, ymm1, 12
-	vpslld ymm4, ymm1, 10
-	vpsubd ymm3, ymm3, ymm4
-	vpaddd ymm2, ymm2, ymm3
-	vpaddd ymm2, ymm2, ymm14
-	vpsrld ymm2, ymm2, 5
-	vmovdqu YMMWORD PTR [rsi], ymm2
-	vpshufb ymm1, ymm0, ymm9
-	vpsrlvd ymm1, ymm1, ymm12
-	vpand ymm1, ymm1, ymm13
-	vpslld ymm2, ymm1, 8
-	vpaddd ymm2, ymm2, ymm1
-	vpslld ymm3, ymm1, 12
-	vpslld ymm4, ymm1, 10
-	vpsubd ymm3, ymm3, ymm4
-	vpaddd ymm2, ymm2, ymm3
-	vpaddd ymm2, ymm2, ymm14
-	vpsrld ymm2, ymm2, 5
-	vmovdqu YMMWORD PTR [rsi+32], ymm2
-	add rdi, 10
-	add rsi, 64
-	sub rcx, 1
-	jne 223b
-	sub rdi, 6
-	vbroadcasti128 ymm0, XMMWORD PTR [rdi]
-	vpshufb ymm1, ymm0, ymm10
-	vpsrlvd ymm1, ymm1, ymm12
-	vpand ymm1, ymm1, ymm13
-	vpslld ymm2, ymm1, 8
-	vpaddd ymm2, ymm2, ymm1
-	vpslld ymm3, ymm1, 12
-	vpslld ymm4, ymm1, 10
-	vpsubd ymm3, ymm3, ymm4
-	vpaddd ymm2, ymm2, ymm3
-	vpaddd ymm2, ymm2, ymm14
-	vpsrld ymm2, ymm2, 5
-	vmovdqu YMMWORD PTR [rsi], ymm2
-	vpshufb ymm1, ymm0, ymm11
-	vpsrlvd ymm1, ymm1, ymm12
-	vpand ymm1, ymm1, ymm13
-	vpslld ymm2, ymm1, 8
-	vpaddd ymm2, ymm2, ymm1
-	vpslld ymm3, ymm1, 12
-	vpslld ymm4, ymm1, 10
-	vpsubd ymm3, ymm3, ymm4
-	vpaddd ymm2, ymm2, ymm3
-	vpaddd ymm2, ymm2, ymm14
-	vpsrld ymm2, ymm2, 5
-	vmovdqu YMMWORD PTR [rsi+32], ymm2
-	vzeroupper
-221:
 	mov rdi, rbx
 	add rdi, 12288
 	mov rsi, rbx
@@ -940,7 +431,7 @@ vg_mlkem1024_kpke_decrypt:
 	mov QWORD PTR [r10+248], r9
 	mov r9, rbx
 	add r9, 1024
-224:
+211:
 	mov rdi, r13
 	mov rsi, rbx
 	mov r10, r9
@@ -1726,7 +1217,7 @@ vg_mlkem1024_kpke_decrypt:
 	add r13, 1024
 	add r9, 512
 	sub r14, 1
-	jne 224b
+	jne 211b
 	mov rdi, rbp
 	mov rsi, r12
 	mov rdx, rbx
@@ -1741,7 +1232,7 @@ vg_mlkem1024_kpke_decrypt:
 	mov r8, rcx
 	add r8, 3328
 	mov ecx, 8
-225:
+212:
 	vmovdqu ymm13, YMMWORD PTR [r8]
 	vmovdqu ymm0, YMMWORD PTR [rsi]
 	vmovdqu ymm1, YMMWORD PTR [rsi+32]
@@ -1888,7 +1379,7 @@ vg_mlkem1024_kpke_decrypt:
 	add rdi, 64
 	add r8, 32
 	sub rcx, 1
-	jne 225b
+	jne 212b
 	mov rdi, rbp
 	mov rsi, rbx
 	mov eax, 218172673
@@ -2829,7 +2320,7 @@ vg_mlkem1024_kpke_decrypt:
 	vmovq xmm15, rax
 	vpbroadcastd ymm15, xmm15
 	mov ecx, 32
-226:
+213:
 	vmovdqu ymm0, YMMWORD PTR [rdi]
 	vmovdqu ymm1, YMMWORD PTR [rsi]
 	vpsubd ymm0, ymm0, ymm1
@@ -2840,7 +2331,7 @@ vg_mlkem1024_kpke_decrypt:
 	add rdi, 32
 	add rsi, 32
 	sub rcx, 1
-	jne 226b
+	jne 213b
 	vzeroupper
 	mov rdi, rbx
 	add rdi, 13312
@@ -2851,9 +2342,9 @@ vg_mlkem1024_kpke_decrypt:
 	mov esi, esi
 	mov r8, rdx
 	cmp esi, 1
-	je 227f
+	je 214f
 	cmp esi, 4
-	je 229f
+	je 216f
 	lea rax, {VG_MLKEM_YCONSTS}
 	vmovdqu ymm8, YMMWORD PTR [rax+512]
 	lea rax, {VG_MLKEM_YCONSTS}
@@ -2869,7 +2360,7 @@ vg_mlkem1024_kpke_decrypt:
 	vmovq xmm13, rax
 	vpbroadcastd ymm13, xmm13
 	mov ecx, 31
-231:
+218:
 	vmovdqu ymm0, YMMWORD PTR [rdi]
 	vpslld ymm1, ymm0, 17
 	vpslld ymm2, ymm0, 15
@@ -2898,7 +2389,7 @@ vg_mlkem1024_kpke_decrypt:
 	add rdi, 32
 	add r8, 10
 	sub rcx, 1
-	jne 231b
+	jne 218b
 	vpsrldq xmm4, xmm1, 4
 	vmovdqu ymm0, YMMWORD PTR [rdi]
 	vpslld ymm1, ymm0, 17
@@ -2929,8 +2420,8 @@ vg_mlkem1024_kpke_decrypt:
 	sub r8, 6
 	vmovdqu XMMWORD PTR [r8], xmm1
 	vzeroupper
-	jmp 230f
-229:
+	jmp 217f
+216:
 	lea rax, {VG_MLKEM_YCONSTS}
 	vmovdqu ymm8, YMMWORD PTR [rax+640]
 	lea rax, {VG_MLKEM_YCONSTS}
@@ -2942,7 +2433,7 @@ vg_mlkem1024_kpke_decrypt:
 	vmovq xmm13, rax
 	vpbroadcastd ymm13, xmm13
 	mov ecx, 8
-232:
+219:
 	vmovdqu ymm0, YMMWORD PTR [rdi]
 	vpslld ymm1, ymm0, 11
 	vpslld ymm2, ymm0, 9
@@ -3021,11 +2512,11 @@ vg_mlkem1024_kpke_decrypt:
 	add rdi, 128
 	add r8, 16
 	sub rcx, 1
-	jne 232b
+	jne 219b
 	vzeroupper
-230:
-	jmp 228f
-227:
+217:
+	jmp 215f
+214:
 	lea rax, {VG_MLKEM_YCONSTS}
 	vmovdqu ymm8, YMMWORD PTR [rax+704]
 	lea rax, {VG_MLKEM_YCONSTS}
@@ -3041,7 +2532,7 @@ vg_mlkem1024_kpke_decrypt:
 	vmovq xmm13, rax
 	vpbroadcastd ymm13, xmm13
 	mov ecx, 8
-233:
+220:
 	vmovdqu ymm0, YMMWORD PTR [rdi]
 	vpslld ymm1, ymm0, 8
 	vpslld ymm2, ymm0, 6
@@ -3100,9 +2591,9 @@ vg_mlkem1024_kpke_decrypt:
 	add rdi, 128
 	add r8, 4
 	sub rcx, 1
-	jne 233b
+	jne 220b
 	vzeroupper
-228:
+215:
 	mov r15, QWORD PTR [rbx+14376]
 	mov r14, QWORD PTR [rbx+14368]
 	mov r13, QWORD PTR [rbx+14360]

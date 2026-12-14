@@ -212,7 +212,7 @@ theorem recode_eq (p : Nat) : recode l p = [.block (recBlk l p), .loop (.block (
 structure RegT (l : VG.Impl.Rsa.X86_64.CrtIfma.Lay) : Prop where
   sel0 : TOk [.rdi, .r8] (arrSel l 0 (arrs l))
   sel1 : TOk [.rdi, .r8] (arrSel l 1 (arrs l))
-  tail : TOk [.rsi, .r11, .r8] (.block (to52 l ++ ([.alu .sub .r8 (.imm 1)] : List Instr)))
+  tail : TOk [.rsi, .r11, .r8] (.seq (.block (to52 l)) (.block [.alu .sub .r8 (.imm 1)]))
   k00 : TOk [.rdi, .r11] (.block (k0Tail l 0))
   k01 : TOk [.rdi, .r11] (.block (k0Tail l 1))
   eZ : TOk [.r11] (.block (eZero l))
@@ -619,7 +619,7 @@ theorem arrLoop_rt (hl : AmmOk l) {p sp sl : Nat} {q : RegPub} {s : State} (h : 
 
 /-- `arrLoop` is constant time. -/
 theorem arrLoop_ct (hl : AmmOk l) {p sp sl : Nat} (hsel : TOk [.rdi, .r8] (arrSel l p (arrs l)))
-    (htail : TOk [.rsi, .r11, .r8] (.block (to52 l ++ ([.alu .sub .r8 (.imm 1)] : List Instr)))) :
+    (htail : TOk [.rsi, .r11, .r8] (.seq (.block (to52 l)) (.block [.alu .sub .r8 (.imm 1)]))) :
     RelCT isa (Two (RT l p sp sl)) (arrLoop l p) (Two fun q s => RT l p sp sl q s ∧ s.gpr .r12 = mask52) := by
   obtain ⟨_, hsel⟩ := hsel
   obtain ⟨_, htail⟩ := htail
@@ -632,7 +632,7 @@ theorem arrLoop_ct (hl : AmmOk l) {p sp sl : Nat} (hsel : TOk [.rdi, .r8] (arrSe
       fun s' hg hm hrd hwr _ => hk s' (hRT.of_frm (rs := []) (by rw [hm]; exact Frm.refl _ _ _) (by simp)
         (⟨fun r _ => by rw [hg], hrd, hwr⟩ : Keep [] s s')) (by rw [hg])
   have hbody : RelCT isa (Two fun (a : RegPub × Nat) s => a.2 < 5 ∧ LoopI l p sp sl a.1 a.2 s)
-      (.seq (arrSel l p (arrs l)) (.block (to52 l ++ ([.alu .sub .r8 (.imm 1)] : List Instr)))) fun _ _ => True := by
+      (.seq (arrSel l p (arrs l)) (.seq (.block (to52 l)) (.block [.alu .sub .r8 (.imm 1)]))) fun _ _ => True := by
     refine RelCT.seq (two_piece (Ψ := SelO l p) [.rdi, .r8] (pins_eqs (fun a r => if r = .rdi then off a.1.B a.1.o
       else BitVec.ofNat 64 (5 - a.2)) fun a s h r hr => ?_) hsel fun a s h => ?_)
       (two_taint [.rsi, .r11, .r8] (pins_eqs (fun a r => if r = .rsi then off (off a.1.B a.1.o) (slot l.W (arrJ l a.2))
@@ -668,8 +668,7 @@ theorem arrLoop_ct (hl : AmmOk l) {p sp sl : Nat} (hsel : TOk [.rdi, .r8] (arrSe
   have hDp : l.D * p ≤ l.D ∧ l.D * p + l.D ≤ l.nl * l.D ∧ l.nl * l.D ≤ 2 * l.D := ⟨D_le hl hp, lane_end hl hp, (nlD_le hl).2⟩
   have A := arr52r_ok hl c'.scr c'.rdi c'.hdr c'.ia hoa haZ hp hj.2 hj.1
   rw [arr52, WP.block_append_iff] at A
-  refine WP.mono A fun u hu => ?_
-  rw [WP.block_append_iff]
+  refine WP.mono A fun u hu => WP.seq ?_
   refine WP.mono hu fun v ⟨_, f, k, h12, _⟩ => ?_
   have hv := hRT.of_frm f (fun r hr => by
     rw [List.mem_singleton.mp hr]; simp only; have := hj.2; omega_using [this, haZ, hDp]) k

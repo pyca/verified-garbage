@@ -10,6 +10,9 @@ import VerifiedGarbage.Proof.Ed25519.Arm.InitFields
 import VerifiedGarbage.Proof.Ed25519.Arm.ScalarCodec
 public import VerifiedGarbage.Spec.Ed25519.Contract
 public import VerifiedGarbage.Impl.Ed25519.Arm.Scalar
+public import VerifiedGarbage.Impl.Ed25519.Arm.ScalarABI
+import VerifiedGarbage.Proof.Ed25519.Arm.PackField
+import VerifiedGarbage.Proof.Framework.Arm.CallBody
 import VerifiedGarbage.Proof.Ed25519.Scalar
 import VerifiedGarbage.Proof.Ed25519.Bytes
 import VerifiedGarbage.Proof.Framework.Arm.Exec
@@ -25,8 +28,9 @@ import VerifiedGarbage.Proof.Framework.AddrArith
 (`scalarRow_ok`, the loop invariant `MulDInv`), the sum `T`
 (`scalarSum_ok`), its top folded in (`scalarTop_ok`, `scalarLow_ok`) and the
 subtraction of `L` (`scalarCondSub_ok`); `Proof/Ed25519/Arm/ScalarPass.lean`
-has the numbers. `scalarReduceEngine` unpacks 64 bytes into `ACC` first
-(`scalarReduceEngine_ok`).
+has the numbers. `scalarUnpackWide` unpacks 64 bytes into `ACC` first
+(`scalarUnpackWide_ok`), and `scalarTail` writes the result to `out`
+(`scalarTail_ok`), which reduction and multiply-add call (`scalarTailCall_ok`).
 -/
 
 @[expose] public section
@@ -680,73 +684,115 @@ theorem scalarFold_ok {s : State} (hc : Ctx b s)
     apply congrArg (· % L)
     omega_using [me]
 
-/-! The complete 64-byte integer at `r12`, unpacked into `ACC` and reduced. -/
+/-! The complete 64-byte integer at `r12`, unpacked into `ACC`. -/
 
-def scalarRegions (b : BitVec 32) : List Region := [scalarFoldR b, ⟨State.addr b + BitVec.ofNat 64 ACC, 128⟩]
-
-structure ScalarBodyKeep (b : BitVec 32) (s t : State) : Prop where
-  rest : Rest scalarBodyClob s t
-  frame : Frame (scalarRegions b) s.mem t.mem
-
-theorem ScalarBodyKeep.ctx {s t : State} (h : ScalarBodyKeep b s t) (hc : Ctx b s) : Ctx b t :=
-  hc.of_rest h.rest (by decide)
-
-theorem scalarReduceEngine_ok {p : BitVec 32} {s : State} (hc : Ctx b s)
+theorem scalarUnpackWide_ok {p : BitVec 32} {s : State} (hc : Ctx b s)
     (hp : s.gpr .r12 = p) (hfit : p.toNat + 64 ≤ 2 ^ 32)
     (hread : ∀ n < 64, InRegions (s.rd ++ s.wr) (State.addr p + BitVec.ofNat 64 n) 1)
-    (hsep : ∀ r ∈ scalarRegions b, (⟨State.addr p, 64⟩ : Region).Disjoint r) :
-    WP isa scalarReduceEngine s fun t => ScalarBodyKeep b s t ∧
-      Lim t.mem (State.addr b) SR ∧
-      V t.mem (State.addr b) SR = decodeLE (bytesAt s.mem (State.addr p) 64) % L := by
+    (sepA : (⟨State.addr p, 64⟩ : Region).Disjoint ⟨State.addr b + BitVec.ofNat 64 ACC, 128⟩) :
+    WP isa (.block scalarUnpackWide) s fun t => Rest scalarBodyClob s t ∧
+      Frame [⟨State.addr b + BitVec.ofNat 64 ACC, 128⟩] s.mem t.mem ∧
+      (∀ k < 32, accw ACC t.mem (State.addr b) k < 65536) ∧
+      val16 (accw ACC t.mem (State.addr b)) 32 = decodeLE (bytesAt s.mem (State.addr p) 64) := by
   have hA : ACC = 1472 := rfl
-  obtain sepA : (⟨State.addr p, 64⟩ : Region).Disjoint ⟨State.addr b + BitVec.ofNat 64 ACC, 128⟩ :=
-    hsep _ (List.mem_cons_of_mem _ (List.mem_singleton_self _))
   obtain inA : ∀ {o n : Nat}, 1472 ≤ o → o + n ≤ 1600 →
       (⟨State.addr b + BitVec.ofNat 64 o, n⟩ : Region).Sub ⟨State.addr b + BitVec.ofNat 64 ACC, 128⟩ :=
     fun ho hn => Offset.sub _ ho (by omega_using [hA, hn])
-  unfold scalarReduceEngine
-  refine WP.seq (WP.append (unpackField_ok (p := p) (o := ACC) (src := 0) hc (by decide) (by decide) hp
+  unfold scalarUnpackWide
+  refine WP.append (unpackField_ok (p := p) (o := ACC) (src := 0) hc (by decide) (by decide) hp
     (by omega_using [hfit])
     (fun i hi => by simpa only [Nat.zero_add] using hread i (by omega_using [hi]))
     (by rw [BitVec.add_zero]
         exact (sepA.sub_left (Region.sub_prefix (by decide))).sub_right (inA (by decide) (by decide))))
-    fun u ⟨ku, fu, lu, vu⟩ => ?_)
+    fun u ⟨ku, fu, lu, vu⟩ => ?_
   obtain hcu := hc.of_rest ku (by decide)
   refine WP.mono (unpackField_ok (p := p) (o := ACC + 64) (src := 32) hcu (by decide) (by decide)
     ((ku.gpr _ (by decide)).trans hp) (by omega_using [hfit])
     (fun i hi => by rw [ku.rd, ku.wr]; exact hread (32 + i) (by omega_using [hi]))
     ((sepA.sub_left (Offset.sub_base _ (by decide))).sub_right (inA (by decide) (by decide))))
     fun v ⟨kv, fv, lv, vv⟩ => ?_
-  obtain hcv := hcu.of_rest kv (by decide)
   obtain av : ∀ k < 16, limb v.mem (State.addr b) ACC k = limb u.mem (State.addr b) ACC k :=
     fun k hk => wd_outside fv (.inl (by omega_arith)) (by omega_using [hA, hk]) (by decide)
-  obtain la : ∀ k < 32, accw ACC v.mem (State.addr b) k < 65536 := by
-    intro k hk
+  refine ⟨(ku.mono (by decide)).trans (kv.mono (by decide)), ?_, ?_, ?_⟩
+  · obtain fu' : Frame [⟨State.addr b + BitVec.ofNat 64 ACC, 128⟩] s.mem u.mem := fu.sub fun z hz =>
+      ⟨_, List.mem_singleton_self _, by rw [List.mem_singleton.mp hz]; exact inA (by decide) (by decide)⟩
+    obtain fv' : Frame [⟨State.addr b + BitVec.ofNat 64 ACC, 128⟩] u.mem v.mem := fv.sub fun z hz =>
+      ⟨_, List.mem_singleton_self _, by rw [List.mem_singleton.mp hz]; exact inA (by decide) (by decide)⟩
+    exact fu'.trans fv'
+  · intro k hk
     rcases Nat.lt_or_ge k 16 with hk16 | hk16
     · rw [show accw ACC v.mem (State.addr b) k = limb v.mem (State.addr b) ACC k from rfl, av k hk16]
       exact lu k hk16
     · have he : accw ACC v.mem (State.addr b) k = limb v.mem (State.addr b) (ACC + 64) (k - 16) := by
         unfold accw limb; rw [show ACC + 4 * k = ACC + 64 + 4 * (k - 16) by omega_arith]
       rw [he]; exact lv _ (by omega_arith)
-  refine WP.mono (scalarFold_ok hcv la) fun t ⟨kt, ft, lt, vt⟩ => ⟨⟨(ku.mono (by decide)).trans
-    ((kv.mono (by decide)).trans kt), ?_⟩, lt, ?_⟩
-  · obtain fu' : Frame (scalarRegions b) s.mem u.mem := fu.sub fun z hz =>
-      ⟨_, List.mem_cons_of_mem _ (List.mem_singleton_self _), by
-        rw [List.mem_singleton.mp hz]; exact inA (by decide) (by decide)⟩
-    obtain fv' : Frame (scalarRegions b) u.mem v.mem := fv.sub fun z hz =>
-      ⟨_, List.mem_cons_of_mem _ (List.mem_singleton_self _), by
-        rw [List.mem_singleton.mp hz]; exact inA (by decide) (by decide)⟩
-    exact fu'.trans (fv'.trans (ft.mono fun z hz => by
-      rw [List.mem_singleton.mp hz]; exact List.mem_cons_self))
-  · rw [vt, wide_split, show V v.mem (State.addr b) ACC = V u.mem (State.addr b) ACC from
+  · rw [wide_split, show V v.mem (State.addr b) ACC = V u.mem (State.addr b) ACC from
       val16_congr av, vu, vv, BitVec.add_zero]
     rw [packedV_frame fu (fun z hz => by
       rw [List.mem_singleton.mp hz]
       exact (sepA.sub_left (Offset.sub_base _ (by decide))).sub_right (inA (by decide) (by decide)))]
-    apply congrArg (· % L)
     change _ = decodeLE (Spec.X25519.bytesAt s.mem _ (32 + 32))
     rw [VG.Proof.X25519.bytesAt_add, decodeLE_append, VG.Proof.X25519.length_bytesAt]
     change _ = decodeLE (bytesAt s.mem _ 32) + 256 ^ 32 * decodeLE (bytesAt s.mem _ 32)
     rw [scalar_packed_decode, scalar_packed_decode]
+
+/-! The tail that reduction and multiply-add share: the 32 limbs at `ACC`
+modulo `L`, to `out` (in `r8`). -/
+
+/-- What the tail changes. -/
+abbrev scalarTailClob : List Reg := [.r1, .r2, .r3, .r4, .r5, .r6, .r7, .r9, .r12]
+
+theorem scalarTail_ok {p : BitVec 32} {s : State} (hc : Ctx b s)
+    (la : ∀ k < 32, accw ACC s.mem (State.addr b) k < 65536) (hp : s.gpr .r8 = p)
+    (hfit : p.toNat + 32 ≤ 2 ^ 32) (hw : (⟨State.addr p, 32⟩ : Region) ∈ s.wr)
+    (hsep : (⟨State.addr p, 32⟩ : Region).Disjoint ⟨State.addr b, 8192⟩) :
+    WP isa scalarTail s fun t => Rest scalarTailClob s t ∧
+      Frame [scalarFoldR b, ⟨State.addr p, 32⟩] s.mem t.mem ∧
+      bytesAt t.mem (State.addr p) 32 =
+        Spec.Ed25519.encodeLE 32 (val16 (accw ACC s.mem (State.addr b)) 32 % L) := by
+  unfold scalarTail
+  refine WP.seq (WP.mono (scalarFold_ok hc la) fun u ⟨ku, fu, lu, vu⟩ => ?_)
+  obtain hcu := hc.of_rest ku (by decide)
+  rw [scalarPack]
+  simp only [List.cons_append, List.nil_append]
+  refine wp_mov (op2_reg _ _) fun v hv => ?_
+  obtain hcv := hcu.of_rest (hv.rest (ws := [.r12]) (by decide)) (by decide)
+  refine WP.mono (packField_ok (p := p) (a := SR) (dst := 0) hcv (by decide) (hv.mem ▸ lu) (by decide)
+    (hv.gpr.trans ((ku.gpr _ (by decide)).trans hp)) (by omega_using [hfit])
+    (fun i hi => by
+      rw [hv.wr, ku.wr]
+      simpa only [Nat.zero_add] using in_base hw (by omega_using [hi]) (by omega_using [hi]))
+    (by simpa only [BitVec.add_zero] using
+      hsep.symm.sub_left (Offset.sub_base _ (by decide : SR + 64 ≤ 8192))))
+    fun t ⟨kt, ft, vt⟩ => ?_
+  refine ⟨(ku.mono (by decide)).trans ((hv.rest (by decide)).trans (kt.mono (by decide))), ?_, ?_⟩
+  · obtain ft' : Frame [⟨State.addr p, 32⟩] u.mem t.mem := by
+      rw [← hv.mem]; simpa only [BitVec.add_zero] using ft
+    exact (fu.mono (by simp)).trans (ft'.mono (by simp))
+  · rw [scalar_packed_encode]
+    obtain e : packedV t.mem (State.addr p) = V v.mem (State.addr b) SR := by
+      simpa only [BitVec.add_zero] using vt
+    rw [e, hv.mem, vu]
+
+/-- The call of the tail, the caller's `lr` kept in `r11`. -/
+theorem scalarTailCall_ok {p : BitVec 32} {s : State} (hc : Ctx b s)
+    (la : ∀ k < 32, accw ACC s.mem (State.addr b) k < 65536) (hp : s.gpr .r8 = p)
+    (hfit : p.toNat + 32 ≤ 2 ^ 32) (hw : (⟨State.addr p, 32⟩ : Region) ∈ s.wr)
+    (hsep : (⟨State.addr p, 32⟩ : Region).Disjoint ⟨State.addr b, 8192⟩) :
+    WP isa scalarTailCall s fun t => Rest (.r11 :: .lr :: scalarTailClob) s t ∧
+      t.gpr .r11 = s.gpr .lr ∧ Frame [scalarFoldR b, ⟨State.addr p, 32⟩] s.mem t.mem ∧
+      bytesAt t.mem (State.addr p) 32 =
+        Spec.Ed25519.encodeLE 32 (val16 (accw ACC s.mem (State.addr b)) 32 % L) := by
+  unfold scalarTailCall
+  refine WP.seq (wp_mov (op2_reg _ _) fun u hu => WP.block_nil ?_)
+  obtain k0 : Rest [.r11, .r12, .lr] s u.callEntry :=
+    (hu.rest (by decide)).trans ((⟨fun r hr => State.callEntry_gpr u (by simpa [linkRegs] using hr),
+      rfl, rfl, rfl⟩ : Rest [.r12, .lr] u u.callEntry).mono (by decide))
+  obtain mu : u.callEntry.mem = s.mem := by rw [State.callEntry_mem, hu.mem]
+  refine WP.callBody (WP.mono (scalarTail_ok (hc.of_rest k0 (by decide)) (by rw [mu]; exact la)
+    ((k0.gpr _ (by decide)).trans hp) hfit (by rw [k0.wr]; exact hw) hsep) fun t ⟨kt, ft, bt⟩ =>
+      ⟨kt.gpr _ (by decide), (k0.mono (by decide)).trans (kt.mono (by decide)), ?_, by rw [← mu]; exact ft,
+        by rw [bt, mu]⟩)
+  rw [kt.gpr _ (by decide), State.callEntry_gpr u (by decide), hu.gpr]
 
 end VG.Proof.Ed25519.Arm

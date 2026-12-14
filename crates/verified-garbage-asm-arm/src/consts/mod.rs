@@ -75,6 +75,10 @@ mod vg_ffdh_vetted_groups;
 pub use vg_ffdh_vetted_groups::VG_FFDH_VETTED_GROUPS;
 
 #[rustfmt::skip]
+mod vg_mldsa_zero_rnd;
+pub use vg_mldsa_zero_rnd::VG_MLDSA_ZERO_RND;
+
+#[rustfmt::skip]
 mod vg_p192_frame_consts;
 pub use vg_p192_frame_consts::VG_P192_FRAME_CONSTS;
 

@@ -53,6 +53,9 @@ theorem signComb_sp : X86.SpOk signP256Comb p256Comb.stk := ⟨NoSp.of_all (by l
 theorem signComb_spMul : X86.SpOk (p256Comb.signWithMul p256Comb.gMul) 24 :=
   X86.SpOk.right (a := p256Comb.tableAddr) signComb_sp
 
+theorem signComb_spPrep : X86.SpOk p256Comb.signPrep p256Comb.stk :=
+  X86.SpOk.left signComb_spMul
+
 theorem signComb_spG : X86.SpOk p256Comb.gMul 24 :=
   X86.SpOk.left (X86.SpOk.right (a := p256Comb.signPrep) signComb_spMul)
 

@@ -9,7 +9,7 @@ namespace VG.Impl.EcKey.Compressed.X86
 
 open VG VG.X86 VG.Impl.Mont.X86 VG.Impl.Weierstrass.X86 VG.Impl.Ecdsa.X86
 
-def args : Args := ⟨2, 1, 1, 1, none⟩
+def args : Args := { sc := 2, k := 1, d := 1, e := 1, hs := none }
 
 def compressTag (c : Cfg) : List Instr :=
   [.mov .eax (.mem (sc (c.sl Ecdh.X86.QY))), .alu .and .eax (.imm 1),

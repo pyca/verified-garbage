@@ -96,6 +96,10 @@ def encode : Prog isa :=
         (.seq (.block [.addi .r11 .r9 11, .sub .r11 .r5 .r11, .lsr .d .r11 .r11 63])
           (.ite (.nonzero .d .r11) fail write))))
 
+/-- `encode`, a function of its own, which signing, verification and
+recovery call. -/
+def encodeCall : Prog isa := .call "vg_rsa_pkcs1_encode" encode
+
 /-- `r7 := OR of [r4 + i] ^ [r5 + i]` for `i < r6` (at least 1): zero
 exactly when the two buffers are equal. It writes `r4` to `r9`. -/
 def compare : Prog isa :=

@@ -99,16 +99,27 @@ def minv32 : List Instr := [ldh .r12 hMinv, .lsl .r12 .r12 32, .lsr .d .r12 .r12
 def regsBack : List Instr :=
   [.addi .r10 .r31 hdrBytes, ldh .r11 hW, .lsl .r11 .r11 1, ldh .r29 hStride] ++ minv32
 
-/-- `−N⁻¹`, `R² mod N` into array 1 (by `r2c`, with the bases of arrays 1–3
-in `r5`, `r8` and `r9` and `−N⁻¹ mod 2³²` in `r12`), `R mod N` into array 6
-(the product of `R² mod N` and 1, in array 7), `N − R mod N` into array 10,
-`R mod N` copied into array 9, and the exponent. -/
-def montPrepWith (r2c : Prog isa) : Prog isa :=
-  .seq (.block (minv64 ++ base .r5 1 ++ base .r8 2 ++ base .r9 3)) (.seq r2c
+/-- What follows `R² mod N` (in array 1): `r11 := 2 w` again, from the
+arrays' size `8 (w + 2)` in `r29`, and `r12` from `−N⁻¹` in the header (a
+call changes both), `R mod N` into array 6 (the product
+of `R² mod N` and 1, in array 7), `N − R mod N` into array 10, `R mod N`
+copied into array 9, and the exponent. -/
+def montTail : Prog isa :=
+  .seq (.block ([.lsr .d .r11 .r29 2, .subi .r11 .r11 4] ++ minv32))
     (.seq PublicChecked.one (.seq (montOp 6 1 7)
       (.seq (.block (base .r8 0 ++ base .r9 10 ++ base .r10 6)) (.seq subMod
         (.seq (.block ([.addi .r10 .r31 hdrBytes] ++ base .r15 6 ++ base .r14 9)) (.seq copyWords
-          VG.Impl.MillerRabin.PPC64LE.expSetup)))))))
+          VG.Impl.MillerRabin.PPC64LE.expSetup))))))
+
+/-- The internal function of `montTail`, which every prime search calls. -/
+def montTailName : String := "vg_miller_rabin_mont_tail"
+
+/-- `−N⁻¹`, `R² mod N` into array 1 (by `r2c`, with the bases of arrays 1–3
+in `r5`, `r8` and `r9` and `−N⁻¹ mod 2³²` in `r12`), then a call of
+`montTail`. The callers keep their return address in memory, so the call
+needs no save of the link register. -/
+def montPrepWith (r2c : Prog isa) : Prog isa :=
+  .seq (.block (minv64 ++ base .r5 1 ++ base .r8 2 ++ base .r9 3)) (.seq r2c (.call montTailName montTail))
 
 /-- `montPrepWith`, `R² mod N` by `128 w` doublings. -/
 def montPrep : Prog isa := montPrepWith Precompute.r2

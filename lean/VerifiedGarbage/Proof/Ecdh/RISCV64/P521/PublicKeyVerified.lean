@@ -91,9 +91,14 @@ def pkRVC : Contract isa where
   post := pkRV.post
   pub s₁ s₂ := pkRV.pub s₁ s₂ ∧ s₁.syms Impl.Ecdsa.RISCV64.CombU.p521Sym = s₂.syms Impl.Ecdsa.RISCV64.CombU.p521Sym
 
+/-- The kit of `vg_ec_p521_public_key`, whose constants are in place
+(`call := false`); its ECDH and decompression, by `kit`, call
+`vg_p521_consts`. -/
+def pkE : Kit := { kit with call := false }
+
 /-- The curve's kit for its public key. -/
 def pkit : PkKit where
-  E := kit
+  E := pkE
   gmulN := VG.Impl.Ecdsa.RISCV64.CombU.mulGP521Name
   gmulC := VG.Impl.Ecdsa.RISCV64.CombU.mulGP521
   GT0 := fun s => ConstsOk Impl.Ecdsa.RISCV64.CombU.p521CombConsts 0 s
@@ -122,7 +127,7 @@ theorem pointOut_ok {s : State} {base out : Addr} (hw : WsReg s base) (h2 : s.gp
   kit.pointOut_ok hw h2 hfit hout hdis ha7 hfl (by omega_using [hxo, hxo']) (by omega_using [hyo, hyo'])
 
 /-- The contract's postcondition is the kit's. -/
-theorem post_eq : pkRV.post = kit.pkPost := by kernel_rfl
+theorem post_eq : pkRV.post = pkE.pkPost := by kernel_rfl
 
 theorem pk_rv (hL : VG.Proof.Weierstrass.Law W) (s : State) (hs : pkRVC.pre s) :
     ∃ t s', Exec isa publicKeyP521 s t s' ∧ abiPreserved s s' ∧ pkRVC.post s s' := by

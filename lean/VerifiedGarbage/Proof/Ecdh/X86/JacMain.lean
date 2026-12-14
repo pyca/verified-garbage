@@ -24,13 +24,15 @@ open VG.Proof.Ecdsa.X86 VG.Proof.Ecdsa.Verify.X86
 open VG.Impl.Ecdh.X86 (QY R2P BP QXM QYM W0 W1 W2 W3 PX PY Args.ecdh)
 variable {c : Cfg}
 
-theorem exchangeJacWindow_eq (c : Cfg) : Impl.Ecdh.X86.Cfg.exchangeJacWindow c =
+theorem exchangeJacWindow_eq (c : Cfg) (hcall : c.calls = false) : Impl.Ecdh.X86.Cfg.exchangeJacWindow c =
     .seq (.seq (.block (c.setupWith Args.ecdh))
-      (.seq (bits (c.sl K) (bitsAt c.n 0) (8 * c.n)) (.seq (bits (c.sl EXPP) (bitsAt c.n 1) (8 * c.n))
-      (.seq (bits (c.sl EXPN) (bitsAt c.n 2) (8 * c.n)) (.block [])))))
+      (.seq (optBits Args.ecdh.t₀ (c.sl K) (bitsAt c.n 0) (8 * c.n))
+      (.seq (optBits (c.tab₁ Args.ecdh) (c.sl EXPP) (bitsAt c.n 1) (8 * c.n))
+      (.seq (optBits (c.tab₂ Args.ecdh) (c.sl EXPN) (bitsAt c.n 2) (8 * c.n)) (.block [])))))
       (.seq (.block (Impl.Ecdh.X86.Cfg.peer c)) (.seq (Impl.Ecdh.X86.Cfg.validate c)
-      (.seq (Impl.Ecdh.X86.Cfg.jwinMul c) (.seq c.pPow (Impl.Ecdh.X86.Cfg.middle c))))) :=
-  rfl
+      (.seq (Impl.Ecdh.X86.Cfg.jwinMul c) (.seq c.pPow (Impl.Ecdh.X86.Cfg.middle c))))) := by
+  simp only [Impl.Ecdh.X86.Cfg.exchangeJacWindow, Impl.Ecdh.X86.Cfg.prefix', Cfg.prepareWith, hcall,
+    Bool.false_eq_true, ite_false]
 
 /-- The stack the parts of `exchangeJacWindow` use. -/
 structure EJSp (c : Cfg) : Prop where
@@ -39,8 +41,8 @@ structure EJSp (c : Cfg) : Prop where
   pPow : SpOk c.pPow c.stk
   ops : SpOk (ecOps c) c.stk
 
-theorem EJSp.of (h : SpOk (Impl.Ecdh.X86.Cfg.exchangeJacWindow c) c.stk) : EJSp c := by
-  rw [exchangeJacWindow_eq] at h
+theorem EJSp.of (hcall : c.calls = false) (h : SpOk (Impl.Ecdh.X86.Cfg.exchangeJacWindow c) c.stk) : EJSp c := by
+  rw [exchangeJacWindow_eq c hcall] at h
   have h₁ := h.right.right
   have h₂ := h₁.right.right.right
   rw [middle_split] at h₂
@@ -48,11 +50,11 @@ theorem EJSp.of (h : SpOk (Impl.Ecdh.X86.Cfg.exchangeJacWindow c) c.stk) : EJSp 
 
 /-- `vg_ecdh_<curve>` computes the specification's shared secret and restores
 the callee-saved registers. -/
-theorem exchangeJacWindow_ok (hc : CfgOk c) (hn4 : c.n = 4) (hd0 : c.dep = 0) (hC : Law c.C) (ham3 : AM3 c.C)
+theorem exchangeJacWindow_ok (hc : CfgOk c) (hcall : c.calls = false) (hn4 : c.n = 4) (hd0 : c.dep = 0) (hC : Law c.C) (ham3 : AM3 c.C)
     (hO : PrimeOrder c.C) (hn17 : c.C.n%32=17) (hn64 : 64≤c.C.n)
     (hsp : SpOk (Impl.Ecdh.X86.Cfg.exchangeJacWindow c) c.stk) {s₀ : State} (hp : EPre c s₀) :
     WP isa (Impl.Ecdh.X86.Cfg.exchangeJacWindow c) s₀ fun s' => EKeep c s₀ s' ∧ EPost c s₀ s' := by
-  obtain H := EJSp.of hsp
+  obtain H := EJSp.of hcall hsp
   have h0 := hc.n0
   have h7 := hc.n10
   have hlhi := hc.len_hi
@@ -61,10 +63,10 @@ theorem exchangeJacWindow_ok (hc : CfgOk c) (hn4 : c.n = 4) (hd0 : c.dep = 0) (h
   obtain hpR := unitMod_pow_two hc.p_odd (64 * c.n)
   have hp3 := hc.p_ge
   obtain h4 : (s₀.gpr .esp).toNat + 4 + 4 * 4 ≤ 2 ^ 32 := by have := hp.sp_fit; omega_using [this]
-  rw [exchangeJacWindow_eq]
-  refine WP.seq (stage₁ hc hp.setup fun s₂ S₂ => WP.block_nil ?_)
+  rw [exchangeJacWindow_eq c hcall]
+  refine WP.seq (stage₁G (fun h => h) (fun h => h) (fun h => h) hc hp.setup fun s₂ S₂ => WP.block_nil ?_)
   have hn := S₂.scr.nowrap
-  have W₂ : Outside (ptr s₀ 3) 0 size s₀.mem s₂.mem := S₂.ws
+  have W₂ : Outside (ptr s₀ 3) 0 size s₀.mem s₂.mem := S₂.ws_out hcall
   obtain hq : ∀ t : State, t.gpr .esp = s₂.gpr .esp → t.rd ++ t.wr = s₂.rd ++ s₂.wr →
       Outside (ptr s₀ 3) 0 size s₂.mem t.mem → readSrc t (.mem (Cfg.argOp 2)) = some (arg s₀ 2) :=
     fun t he hrw ho => argLoad_ok (i := 2) ⟨_, by rw [hp.rd]; simp, arg_containsN h4 (by decide)⟩
@@ -113,7 +115,7 @@ theorem exchangeJacWindow_ok (hc : CfgOk c) (hn4 : c.n = 4) (hd0 : c.dep = 0) (h
     by rw [wr₄, K₃.wr], F₄, w₄, S₂.sp_lo⟩
   refine jwinPow_ok hc hn4 hd0 hC ham3 hO hn17 hn64 K₄ hp.stk_wr H.window H.pPow (peerPt_onCurve hc _ _ _)
     (by unfold peerPt; split <;> intro he <;> cases he) px_lt py_lt hQ'
-    (fun t ht => by rw [t₄ (j := 1) (by decide) t ht, S₂.t₁ t ht]) fun s₅ L w₅ => ?_
+    (fun h t ht => by rw [t₄ (j := 1) (by decide) t ht, S₂.t₁ (tab₁_of rfl rfl h) t ht]) fun s₅ L w₅ => ?_
   have hs₅ := L.scr
   obtain F₅ := F₄.unch h7 hn ((jwinW_fixed hn4).append fixedOk_pwW)
     L.unch

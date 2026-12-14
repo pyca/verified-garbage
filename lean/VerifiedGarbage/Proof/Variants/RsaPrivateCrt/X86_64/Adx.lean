@@ -6,7 +6,7 @@ public import VerifiedGarbage.Proof.Rsa.X86_64.PrivImpl
 public import VerifiedGarbage.Proof.Bignum.X86_64.Ifma.CTMain
 public import VerifiedGarbage.Proof.Rsa.X86_64.Calls
 public import VerifiedGarbage.Proof.Bignum.X86_64.CrtCTExpL
-public import VerifiedGarbage.Proof.Bignum.X86_64.MontSqFn
+public import VerifiedGarbage.Proof.Bignum.X86_64.MontSq
 public import VerifiedGarbage.Proof.Rsa.X86_64.CallMont
 public import VerifiedGarbage.Proof.Bignum.X86_64.CrtExpL
 import VerifiedGarbage.Proof.Bignum.Amm52
@@ -121,14 +121,14 @@ def variant : CrtImpl where
   pubOp := VG.Proof.Variants.RsaPublicPrecomputed.X86_64.Adx.variant
   nameP := "vg_rsa_private_crt_precomputed" ++ "_adx"
   codeP := Impl.Rsa.X86_64.Crt.codeP CallMont.adx.mm
-    (Impl.Rsa.X86_64.Crt.expLoop5S CallMont.lazyAdx CallMont.adx.mm Impl.Rsa.X86_64.Crt.tabSelectV)
+    (Impl.Rsa.X86_64.Crt.expLoop5S (CallMont.adx.mm Impl.Bignum.X86_64.Public.aY Impl.Bignum.X86_64.Public.aY Impl.Bignum.X86_64.Public.aY) CallMont.adx.mm Impl.Rsa.X86_64.Crt.tabSelectV)
   depthP := by decide +kernel
   okP := crtP_call_ok2 (by decide +kernel)
-    (crtCodeP_correct Mont.fnAdx (CrtExpL.w5S Mont.fnAdx MontS.fnLazyAdx) (by decide +kernel))
+    (crtCodeP_correct Mont.fnAdx (CrtExpL.w5S Mont.fnAdx Mont.fnAdx.toS) (by decide +kernel))
   ctP := crtP_call_ct2 (by decide +kernel)
-    (crtCodeP_correct Mont.fnAdx (CrtExpL.w5S Mont.fnAdx MontS.fnLazyAdx) (by decide +kernel))
-    (crtCodeP_constantTime Mont.fnAdx (CrtExpL.w5S Mont.fnAdx MontS.fnLazyAdx)
-      (CrtExpL.w5S_ct Mont.fnAdx MontS.fnLazyAdx))
+    (crtCodeP_correct Mont.fnAdx (CrtExpL.w5S Mont.fnAdx Mont.fnAdx.toS) (by decide +kernel))
+    (crtCodeP_constantTime Mont.fnAdx (CrtExpL.w5S Mont.fnAdx Mont.fnAdx.toS)
+      (CrtExpL.w5S_ct Mont.fnAdx Mont.fnAdx.toS))
   nospP := noSp_of (by decide +kernel)
   spSafeP := Code.all_of_spTest (by decide +kernel)
   level := .avx

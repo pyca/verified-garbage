@@ -265,9 +265,10 @@ theorem cpS_vp (P : EP) (hP : ∃ σ, In h.D P σ) :
     · rw [ite_eq_right hr]; exact ho i hi (by omega_arith)
 
 /-- `H` after `DB`. -/
-theorem putH_vp (P : EP) (hP : ∃ σ, In h.D P σ) :
+theorem putH_vp {g : RsaOaep.Arm.OHash} {f : MdFns} {fg : Impl.RsaOaep.Arm.Fns} {dn : String} (P : EP)
+    (Q : TF h g f fg dn P) (hP : ∃ σ, In h.D P σ) :
     VP (fun σ s => Ctx (P.lay h.D) P.scr σ s ∧ Ke h P σ s.mem ∧ EMv P s.mem (emA h P σ))
-      (.seq (.block (putH h.sh)) Impl.Bignum.Arm.copyBytes)
+      (.seq (.block putH) (.seq (.block cpDigVD) Impl.Bignum.Arm.copyBytes))
       (fun σ s => Ctx (P.lay h.D) P.scr σ s ∧ Ke h P σ s.mem ∧ EMv P s.mem (emB h P σ)) := by
   obtain ⟨σ₀, hi₀⟩ := hP
   have hg := hi₀.geo
@@ -285,10 +286,19 @@ theorem putH_vp (P : EP) (hP : ∃ σ, In h.D P σ) :
   have e3 : oY = 1024 := rfl
   have e4 : oDig = 4928 := rfl
   have fit := hg.fit
-  refine VP.seq (G := fun σ s => (Ctx (P.lay h.D) P.scr σ s ∧ Ke h P σ s.mem ∧ EMv P s.mem (emA h P σ)) ∧
+  refine VP.seq (G := fun σ s => ((Ctx (P.lay h.D) P.scr σ s ∧ Ke h P σ s.mem ∧ EMv P s.mem (emA h P σ)) ∧
+      s.gpr .r0 = P.scr + BitVec.ofNat 32 (oEm + lo P + dbN h P) ∧ s.gpr .r1 = P.scr + BitVec.ofNat 32 oDig) ∧
+      s.gpr .lr = P.hd ∧ s.gpr .r12 = P.B)
+    (VP.blk (blkOk rfl) (fun _ _ _ _ h₁ h₂ => h₁.1.st.sp.trans h₂.1.st.sp.symm) fun σ s ⟨hc, hk, he⟩ => ?_)
+    (VP.seq (G := fun σ s => (Ctx (P.lay h.D) P.scr σ s ∧ Ke h P σ s.mem ∧ EMv P s.mem (emA h P σ)) ∧
       s.gpr .r0 = P.scr + BitVec.ofNat 32 (oEm + lo P + dbN h P) ∧ s.gpr .r1 = P.scr + BitVec.ofNat 32 oDig ∧
       s.gpr .lr = BitVec.ofNat 32 h.D)
-    (VP.blk (blkOk rfl) (fun _ _ _ _ h₁ h₂ => h₁.1.st.sp.trans h₂.1.st.sp.symm) fun σ s ⟨hc, hk, he⟩ => ?_)
+    (tabD_vp h Q (rest := []) ⟨_, by taint_decide⟩
+      (fun σ s ⟨⟨⟨hc, hk, _⟩, _, _⟩, lr, r12⟩ => ⟨hc.st, hk.1.1, lr, r12⟩)
+      fun σ s ⟨⟨⟨hc, hk, he⟩, r0, r1⟩, _, _⟩ => WP.block_nil ⟨⟨Ctx.setReg_iff.mpr hc, hk, he⟩,
+        by simp only [VG.Arm.RegUpd.gpr_setReg, reduceCtorEq, ↓reduceIte, r0],
+        by simp only [VG.Arm.RegUpd.gpr_setReg, reduceCtorEq, ↓reduceIte, r1],
+        by simp only [VG.Arm.RegUpd.gpr_setReg, ↓reduceIte]⟩)
     ((copy_vp (hg.wbuf (o := oEm + lo P + dbN h P) (n := h.D) (by omega_arith) hD0)
       (hg.rbuf (o := oDig) (n := h.D) (by omega_arith) hD0)
       (by rw [hg.addr (by omega_arith), hg.addr (by omega_arith)]; exact Geo.sep (by omega_arith) (by omega_arith) (by omega_arith)) hD0
@@ -296,14 +306,16 @@ theorem putH_vp (P : EP) (hP : ∃ σ, In h.D P σ) :
       (Inv := fun σ m => Ke h P σ m ∧ ∀ i < P.K, (i < lo P + dbN h P ∨ lo P + dbN h P + h.D ≤ i) →
         m (sa P.scr (oEm + i)) = emA h P σ i) fun σ m m' ⟨hk, ho⟩ hf' => ?_).mono
       (fun σ s ⟨⟨hc, hk, he⟩, r0, r1, lr⟩ => ⟨hc, ⟨hk, fun i hi _ => he i hi⟩, r0, r1, lr, fun i hi => by
-        rw [hg.byteAt_scr (by omega_arith)]; exact hk.2 i hi⟩) fun σ s ⟨hc, ⟨hk, ho⟩, hs⟩ => ⟨hc, hk, fun i hi => ?_⟩)
-  · have hw : WP isa (.block (putH h.sh)) s fun t => t.mem = s.mem ∧ t.rd = s.rd ∧ t.wr = s.wr ∧ t.sp = s.sp ∧
+        rw [hg.byteAt_scr (by omega_arith)]; exact hk.2 i hi⟩) fun σ s ⟨hc, ⟨hk, ho⟩, hs⟩ => ⟨hc, hk, fun i hi => ?_⟩))
+  · obtain ⟨a22, r22, v22⟩ := argAt hk.1.1 hc.st (j := 22) (by decide)
+    replace v22 : s.mem.readW ((P.lay h.D).fr (arg 22)) 32 = P.hd := v22
+    have hw : WP isa (.block putH) s fun t => t.mem = s.mem ∧ t.rd = s.rd ∧ t.wr = s.wr ∧ t.sp = s.sp ∧
         t.gpr .r0 = P.scr + BitVec.ofNat 32 (oEm + lo P + dbN h P) ∧ t.gpr .r1 = P.scr + BitVec.ofNat 32 oDig ∧
-        t.gpr .lr = BitVec.ofNat 32 h.D := by
+        t.gpr .lr = P.hd ∧ t.gpr .r12 = P.B := by
       prun [putH, atDb, atS, addSlot, sp0, ld, mw, hc.st.sp, hc.aFr hg, hc.rFr hg, hc.slotS, hk.1.2.2.2.1,
         hk.1.2.2.2.2, movw_val (show oEm < 2 ^ 16 by decide), movw_val (show oDig < 2 ^ 16 by decide),
-        movw_val (show dig h.sh < 2 ^ 16 by show h.D < 2 ^ 16; omega_arith), BitVec.add_assoc, BitVec.ofNat_add_ofNat]
-    exact WP.mono hw fun t ⟨m, rd, wr, sp, r0, r1, lr⟩ => ⟨⟨hc.regs rd wr sp m, m ▸ hk, m ▸ he⟩, r0, r1, lr⟩
+        a22, r22, v22, arg_lt, BitVec.add_assoc, BitVec.ofNat_add_ofNat]
+    exact WP.mono hw fun t ⟨m, rd, wr, sp, r0, r1, lr, r12⟩ => ⟨⟨⟨hc.regs rd wr sp m, m ▸ hk, m ▸ he⟩, r0, r1⟩, lr, r12⟩
   · rw [hg.addr (by omega_arith)] at hf'
     refine ⟨hk.keep h hg hf' (by omega_arith), fun i hi hr => ?_⟩
     rw [← ho i hi hr]
@@ -404,8 +416,10 @@ theorem Hs_length (P : EP) (σ : State) : (Hs h P σ).length = h.D := by
   rw [Hs, ← h.hash]; have := (PssHash.valid h).2 (Mp h P σ); rw [this, h.glen]
 
 /-- MGF1's slots: its source `H` and its destination `DB`. -/
-theorem slots_vp (P : EP) (hP : ∃ σ, In h.D P σ) :
-    VP (fun σ s => Ctx (P.lay h.D) P.scr σ s ∧ Ke h P σ s.mem ∧ EMv P s.mem (emC h P σ)) (.block (mgfSlots h.sh))
+theorem slots_vp {g : RsaOaep.Arm.OHash} {f : MdFns} {fg : Impl.RsaOaep.Arm.Fns} {dn : String} (P : EP)
+    (Q : TF h g f fg dn P) (hP : ∃ σ, In h.D P σ) :
+    VP (fun σ s => Ctx (P.lay h.D) P.scr σ s ∧ Ke h P σ s.mem ∧ EMv P s.mem (emC h P σ))
+      (.seq (.block (mgfSlotsV 22)) (.block mgfSlotsVD))
       (fun σ s => Ctx (P.lay h.D) P.scr σ s ∧ (Ke h P σ s.mem ∧
         RsaOaep.Arm.Sl (P.lay h.D) P.scr (oEm + lo P + dbN h P) h.D (oEm + lo P) (dbN h P) s.mem) ∧
         EMv P s.mem (emC h P σ)) := by
@@ -413,16 +427,30 @@ theorem slots_vp (P : EP) (hP : ∃ σ, In h.D P σ) :
   have hg := hi₀.geo
   obtain ⟨σ', ok⟩ := hg.ok
   have hD : h.D ≤ 64 := by have := h.D_le; have := h.N_le; omega_arith
-  refine VP.blk (blkOk rfl) (fun _ _ _ _ h₁ h₂ => h₁.1.st.sp.trans h₂.1.st.sp.symm) fun σ s ⟨hc, hk, he⟩ => ?_
+  refine VP.seq (G := fun σ s => (Ctx (P.lay h.D) P.scr σ s ∧ Ke h P σ s.mem ∧ EMv P s.mem (emC h P σ)) ∧
+      s.gpr .r0 = P.scr + BitVec.ofNat 32 oEm + BitVec.ofNat 32 (lo P) ∧ s.gpr .r1 = BitVec.ofNat 32 (dbN h P) ∧
+      s.gpr .r2 = P.scr + BitVec.ofNat 32 oEm + BitVec.ofNat 32 (lo P) + BitVec.ofNat 32 (dbN h P) ∧
+      s.gpr .r3 = P.hd ∧ s.gpr .r12 = P.B)
+    (VP.blk (blkOk rfl) (fun _ _ _ _ h₁ h₂ => h₁.1.st.sp.trans h₂.1.st.sp.symm) fun σ s ⟨hc, hk, he⟩ => ?_)
+    (tabD_vp h Q ⟨_, by taint_decide⟩ (fun σ s ⟨⟨hc, hk, _⟩, _, _, _, r3, r12⟩ => ⟨hc.st, hk.1.1, r3, r12⟩)
+      fun σ s ⟨⟨hc, hk, he⟩, r0, r1, r2, _, r12⟩ => ?_)
+  · obtain ⟨a22, r22, v22⟩ := argAt hk.1.1 hc.st (j := 22) (by decide)
+    replace v22 : s.mem.readW ((P.lay h.D).fr (arg 22)) 32 = P.hd := v22
+    have hw : WP isa (.block (mgfSlotsV 22)) s fun t => t.mem = s.mem ∧ t.rd = s.rd ∧ t.wr = s.wr ∧ t.sp = s.sp ∧
+        t.gpr .r0 = P.scr + BitVec.ofNat 32 oEm + BitVec.ofNat 32 (lo P) ∧ t.gpr .r1 = BitVec.ofNat 32 (dbN h P) ∧
+        t.gpr .r2 = P.scr + BitVec.ofNat 32 oEm + BitVec.ofNat 32 (lo P) + BitVec.ofNat 32 (dbN h P) ∧
+        t.gpr .r3 = P.hd ∧ t.gpr .r12 = P.B := by
+      prun [mgfSlotsV, atDb, atS, addSlot, sp0, ld, mw, hc.st.sp, hc.aFr hg, hc.rFr hg, hc.slotS,
+        hk.1.2.2.2.1, hk.1.2.2.2.2, movw_val (show oEm < 2 ^ 16 by decide), a22, r22, v22, arg_lt]
+    exact WP.mono hw fun t ⟨m, rd, wr, sp, r0, r1, r2, r3, r12⟩ =>
+      ⟨⟨hc.regs rd wr sp m, m ▸ hk, fun i hi => by rw [m]; exact he i hi⟩, r0, r1, r2, r3, r12⟩
   let L := P.lay h.D
-  have hw : WP isa (.block (mgfSlots h.sh)) s fun t =>
+  have hw : WP isa (.block (mgfSlotsVD.tail)) (s.setReg .r3 (BitVec.ofNat 32 h.D)) fun t =>
       t.mem = (((s.mem.writeW (L.fr Impl.RsaOaep.Arm.sDst) (P.scr + BitVec.ofNat 32 oEm + BitVec.ofNat 32 (lo P))).writeW
         (L.fr Impl.RsaOaep.Arm.sDstLen) (BitVec.ofNat 32 (dbN h P))).writeW (L.fr Impl.RsaOaep.Arm.sSrc)
           (P.scr + BitVec.ofNat 32 oEm + BitVec.ofNat 32 (lo P) + BitVec.ofNat 32 (dbN h P))).writeW
         (L.fr Impl.RsaOaep.Arm.sSrcLen) (BitVec.ofNat 32 h.D) ∧ t.rd = s.rd ∧ t.wr = s.wr ∧ t.sp = s.sp := by
-    prun [mgfSlots, atDb, atS, addSlot, sp0, ld, mw, st, hc.st.sp, hc.aFr hg, hc.rFr hg, hc.wFr hg, hc.slotS,
-      hk.1.2.2.2.1, hk.1.2.2.2.2, movw_val (show oEm < 2 ^ 16 by decide),
-      movw_val (show dig h.sh < 2 ^ 16 by show h.D < 2 ^ 16; omega_arith), Impl.RsaOaep.Arm.sSrc,
+    prun [mgfSlotsVD, List.tail, st, r0, r1, r2, r12, hc.wFr hg, hc.aFr hg, Impl.RsaOaep.Arm.sSrc,
       Impl.RsaOaep.Arm.sSrcLen, Impl.RsaOaep.Arm.sDst, Impl.RsaOaep.Arm.sDstLen]
     rfl
   refine WP.mono hw fun t ⟨m, rd, wr, sp⟩ => ?_
@@ -464,7 +492,7 @@ the hash function `g` of the table `mgf1`. -/
 theorem mask_vp {g : RsaOaep.Arm.OHash} {f : MdFns} {fg : Impl.RsaOaep.Arm.Fns} {dn : String} (P : EP)
     (Q : TF h g f fg dn P) (hP : ∃ σ, In h.D P σ) :
     VP (fun σ s => (Ctx (P.lay h.D) P.scr σ s ∧ Ke h P σ s.mem ∧ EMv P s.mem (emC h P σ)) ∧ s.syms = σ.syms)
-      (mgfPart fg h.sh 23)
+      (mgfPartV fg 23 22)
       (fun σ s => (Ctx (P.lay h.D) P.scr σ s ∧ Ko h P σ s.mem ∧
         (∀ i < dbN h P, s.mem (sa P.scr (oEm + lo P + i)) = dbv h P σ i ^^^ (mkS h g.G P σ).getD i 0) ∧
         ∀ i < h.D, s.mem (sa P.scr (oEm + lo P + dbN h P + i)) = (Hs h P σ).getD i 0) ∧ s.syms = σ.syms) := by
@@ -498,9 +526,9 @@ theorem mask_vp {g : RsaOaep.Arm.OHash} {f : MdFns} {fg : Impl.RsaOaep.Arm.Fns} 
       exact hf' _ fun r hr => RsaOaep.Arm.mgfW_byte g hg fd (o := oEm + (P.K - 1)) (by omega_arith) (by omega_arith) r
         hr _ (Region.contains_self _ _)⟩)
     (j := 23) (by simp) hi₀.tbl (fun σ m hk => Q.t σ hk.1.1.tabT) Q.gne
-  refine (VP.syms (slots_vp h P ⟨σ₀, hi₀⟩)).seq ((RsaOaep.Arm.mgf_vp g mp (arg_lt (by decide))
+  refine VP.assoc ((VP.syms (slots_vp h P Q ⟨σ₀, hi₀⟩)).seq ((RsaOaep.Arm.mgf_vp g mp (arg_lt (by decide))
     (dstv := dbv h P)).mono (fun σ s ⟨⟨hc, ⟨hk, hs⟩, he⟩, sy⟩ => ⟨⟨hc, ⟨⟨hk.1, fun i hi => ?_, ?_⟩, hs⟩, fun i hi => ?_,
-      fun i hi => ?_⟩, sy⟩) fun σ s ⟨⟨hc, ⟨hk, _⟩, hd, hh⟩, sy⟩ => ⟨⟨hc, hk, hd, hh⟩, sy⟩)
+      fun i hi => ?_⟩, sy⟩) fun σ s ⟨⟨hc, ⟨hk, _⟩, hd, hh⟩, sy⟩ => ⟨⟨hc, hk, hd, hh⟩, sy⟩))
   · rw [he i (by omega_arith)]
     unfold emC emB emA
     rw [ite_eq_right (by omega_arith), ite_eq_left (by omega_arith), ite_eq_left hi]
@@ -591,18 +619,21 @@ theorem top_vp (G : Spec.Mgf1.Hash) (P : EP) (hP : ∃ σ, In h.D P σ) :
 
 /-- The encoding, when everything fits. -/
 theorem enc_vp {g : RsaOaep.Arm.OHash} {f : MdFns} {fg : Impl.RsaOaep.Arm.Fns} {dn : String} (P : EP)
-    (Q : TF h g f fg dn P) (hP : ∃ σ, In h.D P σ) :
-    VP (fun σ s => E0 h P σ s ∧ s.syms = σ.syms) (signEnc f fg h.sh)
+    (Q : TF h g f fg dn P) (hP : ∃ σ, In h.D P σ) (hidx : Spec.HashTable.index h.G < 8)
+    (hsh : h.sh = ofIdx (Spec.HashTable.index h.G)) :
+    VP (fun σ s => E0 h P σ s ∧ s.syms = σ.syms) (signEnc f fg)
       (fun σ s => (Ctx (P.lay h.D) P.scr σ s ∧ Kp h P σ s.mem ∧ EMv P s.mem (emF h g.G P σ)) ∧ s.syms = σ.syms) := by
-  show VP _ (.seq (yDig h.sh 16) (.seq (.block (cpSalt h.sh)) (.seq (.ite .eq (.block []) Impl.Bignum.Arm.copyBytes)
-    (.seq (.block (lenSet h.sh 19)) (.seq (ctHash f h.sh 22) (.seq (.block clrEm) (.seq Impl.Bignum.Arm.maskBytes
+  show VP _ (.seq (yDigV 16 22) (.seq (.block cpSalt) (.seq (.block fxSaltD) (.seq (.ite .eq (.block [])
+    Impl.Bignum.Arm.copyBytes) (.seq (byClass (fun H => seqs [.block (lenSetV 19 22), .block lenSetVD,
+      .block (lenSetVE H), ctHash f H 22]) 22) (.seq (.block clrEm) (.seq Impl.Bignum.Arm.maskBytes
     (.seq (.block saltPos) (.seq (.block put1) (.seq (.ite .eq (.block []) Impl.Bignum.Arm.copyBytes)
-    (.seq (.block (putH h.sh)) (.seq Impl.Bignum.Arm.copyBytes (.seq (.block bcSet) (.seq (.block bcPut)
-    (.seq (mgfPart fg h.sh 23) (.seq (.block topSet) (.block topAnd))))))))))))))))) _
-  exact (VP.syms (yDig_sg h P hP)).seq (VP.assoc ((VP.syms (salt_vp h P hP)).seq ((VP.syms (lenSet_vp h P)).seq
-    ((hash_vp h P Q hP).seq (VP.assoc ((VP.syms (clr_vp h P hP)).seq (VP.assoc ((VP.syms (one_vp h P hP)).seq
-    ((VP.syms (cpS_vp h P hP)).seq (VP.assoc ((VP.syms (putH_vp h P hP)).seq (VP.assoc ((VP.syms (bc_vp h P hP)).seq
-    ((mask_vp h P Q hP).seq (VP.syms (top_vp h g.G P hP))))))))))))))))
+    (.seq (.block putH) (.seq (.block cpDigVD) (.seq Impl.Bignum.Arm.copyBytes (.seq (.block bcSet)
+    (.seq (.block bcPut) (.seq (mgfPartV fg 23 22) (.seq (.block topSet) (.block topAnd)))))))))))))))))) _
+  exact (VP.syms (yDig_sg h P Q hP)).seq (VP.seq3 (VP.syms (salt_vp h P Q hP))
+    ((hashC_vp h P Q hP hidx hsh).seq (VP.assoc ((VP.syms (clr_vp h P hP)).seq
+    (VP.assoc ((VP.syms (one_vp h P hP)).seq ((VP.syms (cpS_vp h P hP)).seq
+    (VP.seq3 (VP.syms (putH_vp h P Q hP)) (VP.assoc ((VP.syms (bc_vp h P hP)).seq
+    ((mask_vp h P Q hP).seq (VP.syms (top_vp h g.G P hP)))))))))))))
 
 end VG.Proof.RsaPss.Arm.Sg
 

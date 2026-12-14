@@ -13,6 +13,9 @@ import VerifiedGarbage.Proof.Rsa.PPC64LE.Seqs
 import VerifiedGarbage.Proof.Rsa.PPC64LE.IbOps
 import VerifiedGarbage.Proof.Mont.PPC64LE.Row
 import VerifiedGarbage.Proof.Bignum.LongDivision
+import VerifiedGarbage.Proof.Framework.PPC64LE.CallOf
+import VerifiedGarbage.Proof.Framework.PPC64LE.Call
+import VerifiedGarbage.Proof.Framework.PPC64LE.Step
 
 /-!
 # Division by words for the RSA key checks on PPC64LE: correct
@@ -1144,5 +1147,99 @@ theorem divG_ok (q : Bool) {s : State} {B : Addr} {Z w N a r m t sv D A v : Nat}
         rcases hx with rfl | rfl
         · exact ⟨_, F _ (.inl rfl), by simp, by simp; omega_arith⟩
         · exact ⟨(arr w a, 8 * A), by simp, by simp, by simp⟩
+
+/-! ## As a function -/
+
+theorem wordsVal_up (m : Mem) (B : Addr) (c : Nat) :
+    ∀ (k d : Nat), wordsVal m (B + BitVec.ofNat 64 c) d k = wordsVal m B (c + d) k
+  | 0, _ => rfl
+  | k + 1, d => by
+    rw [wordsVal, wordsVal, word, word, off_up, wordsVal_up m B c k (d + 8), Nat.add_assoc]
+
+theorem wordsVal_up' (m : Mem) (B : Addr) (w k j n : Nat) :
+    wordsVal m (B + BitVec.ofNat 64 (k * S w)) (arr w j) n = wordsVal m B (arr w (k + j)) n := by
+  rw [wordsVal_up, arr_up]
+
+/-- `divWCall j top`: `divW (j + 4) (j + 1) (j + 2) (j + 3) j top` by a call of its function,
+the link register in `r24`. -/
+theorem divWCall_ok {s : State} {B : Addr} {Z w N j wd : Nat} (h : Ws s B Z w N) (hjN : j + 5 ≤ N)
+    (hN : N ≤ 256) (hw : w = 4 * wd) (hwd : 4 ≤ wd) {top : Option Nat} (hk : ∀ k, top = some k → k ≤ wd)
+    (hT : 2 ^ (64 * (wd - 1)) ≤ wordsVal s.mem B (arr w (j + 2)) wd) :
+    WP isa (VG.Impl.Rsa.PPC64LE.KeyDiv.divWCall j top) s fun u =>
+      (wordsVal s.mem B (arr w (j + 4)) (2 * wd) < 2 ^ (64 * xw wd top) →
+        num u.mem B w (j + 1) = num s.mem B w (j + 4) % wordsVal s.mem B (arr w (j + 2)) wd) ∧
+      Ws u B Z w N ∧ Keep (.r24 :: divRegs) s u ∧ KeyWorkspace.Keep B w [j + 1, j + 3, j] [] s.mem u.mem := by
+  have hj : j < 2 ^ 15 := by omega_arith
+  obtain hN5 : arr w (j + 5) ≤ Z := Nat.le_trans (VG.Proof.Rsa.KeyWorkspace.arr_mono hjN) h.fits
+  obtain f : ∀ k < 5, arr w (j + k) + S w ≤ 2 ^ 64 := fun k hk => h.fit64 (by omega_arith)
+  rw [VG.Impl.Rsa.PPC64LE.KeyDiv.divWCall]
+  have pre : WP isa (.block [.li .r0 j, .mul .r0 .r0 .r30, .add .r31 .r31 .r0, .mflr .r24]) s fun u =>
+      u.mem = s.mem ∧ u.gpr .r31 = B + BitVec.ofNat 64 (j * S w) ∧ u.gpr .r24 = s.lr ∧ Keep [.r0, .r31, .r24] s u := by
+    refine VG.PPC64LE.WP.cons (exec_li hj) (VG.PPC64LE.WP.cons exec_mul (VG.PPC64LE.WP.cons exec_add
+      (VG.PPC64LE.WP.cons exec_mflr (WP.block_nil ⟨rfl, ?_, ?_, ⟨fun r hr => ?_, rfl, rfl, rfl, rfl⟩⟩))))
+    · simp [gpr_write, h.r30, h.r31, BitVec.ofNat_mul]
+    · show (State.write _ .r24 _).gpr .r24 = s.lr
+      simp only [gpr_write, ite_true]; rfl
+    · simp only [List.mem_cons, List.not_mem_nil, or_false, not_or] at hr
+      simp [gpr_write, hr.1, hr.2.1, hr.2.2]
+  refine WP.seq (WP.mono pre fun u ⟨um, u31, u24, ku⟩ => ?_)
+  obtain hu : Ws u.callEntry (B + BitVec.ofNat 64 (j * S w)) (Z - j * S w) w 5 :=
+    h.up (by simpa using hN5) ((State.callEntry_gpr _ (by decide)).trans (ku.gpr _ (by decide)))
+      ((State.callEntry_gpr _ (by decide)).trans (ku.gpr _ (by decide)))
+      ((State.callEntry_gpr _ (by decide)).trans u31) (by rw [State.callEntry_wr, ku.wr])
+  obtain eW : ∀ k < 5, ∀ n, wordsVal u.callEntry.mem (B + BitVec.ofNat 64 (j * S w)) (arr w k) n =
+      wordsVal s.mem B (arr w (j + k)) n := fun k _ n => by rw [State.callEntry_mem, um, wordsVal_up']
+  refine WP.seq (WP.mono (WP.callOf (s := u) (Q := fun x =>
+      (wordsVal u.callEntry.mem (B + BitVec.ofNat 64 (j * S w)) (arr w 4) (2 * wd) < 2 ^ (64 * xw wd top) →
+        num x.mem (B + BitVec.ofNat 64 (j * S w)) w 1 =
+          num u.callEntry.mem (B + BitVec.ofNat 64 (j * S w)) w 4 %
+            wordsVal u.callEntry.mem (B + BitVec.ofNat 64 (j * S w)) (arr w 2) wd) ∧
+      Keep divRegs u.callEntry x ∧
+      KeyWorkspace.Keep (B + BitVec.ofNat 64 (j * S w)) w [1, 3, 0] [] u.callEntry.mem x.mem)
+    (WP.mono (divWAt_ok hu (by decide) (by decide) (by decide) (by decide) (by decide) (by decide) (by decide)
+      (by decide) (by decide) (by decide) (by decide) (by decide) (by decide) (by decide) (by decide) hw hwd hk
+      (by rw [eW 2 (by decide)]; exact hT)) fun x ⟨vx, _, rx, kx⟩ => ⟨rx.lr, vx, rx, kx⟩))
+    fun x ⟨vx, rx, kx⟩ => ?_)
+  obtain kx' : KeyWorkspace.Keep B w ([1, 3, 0].map (j + ·)) [] u.callEntry.mem x.mem :=
+    Keep_up kx fun y hy => by
+      simp only [List.mem_cons, List.not_mem_nil, or_false] at hy
+      rcases hy with rfl | rfl | rfl <;> exact f _ (by decide)
+  obtain x31 : x.gpr .r31 = B + BitVec.ofNat 64 (j * S w) := by
+    rw [rx.gpr _ (by decide), State.callEntry_gpr _ (by decide), u31]
+  obtain x30 : x.gpr .r30 = BitVec.ofNat 64 (S w) := by
+    rw [rx.gpr _ (by decide), State.callEntry_gpr _ (by decide), ku.gpr _ (by decide), h.r30]
+  obtain x29 : x.gpr .r29 = BitVec.ofNat 64 w := by
+    rw [rx.gpr _ (by decide), State.callEntry_gpr _ (by decide), ku.gpr _ (by decide), h.r29]
+  obtain x24 : x.gpr .r24 = s.lr := by rw [rx.gpr _ (by decide), State.callEntry_gpr _ (by decide), u24]
+  refine VG.PPC64LE.WP.cons exec_mtlr (VG.PPC64LE.WP.cons (exec_li hj) (VG.PPC64LE.WP.cons exec_mul
+    (VG.PPC64LE.WP.cons exec_sub (WP.block_nil ⟨?_, ⟨h.scr.congr (by simp [rx.wr, ku.wr]), h.fits, h.wpos,
+      h.wle, ?_, ?_, ?_⟩, ⟨fun r hr => ?_, ?_, ?_, ?_, ?_⟩, ?_⟩))))
+  · intro hlt
+    have n1 := num_up x.mem B w j 1
+    rw [mem_write, mem_write, mem_write, ← n1, vx (by rw [eW 4 (by decide)]; exact hlt), num_up,
+      State.callEntry_mem, um, wordsVal_up']
+  · simp [gpr_write, x29]
+  · simp [gpr_write, x30]
+  · simp [gpr_write, x31, x30, BitVec.ofNat_mul, BitVec.add_sub_cancel]
+  · by_cases e31 : r = .r31
+    · subst e31; simp [gpr_write, x31, x30, BitVec.ofNat_mul, BitVec.add_sub_cancel, h.r31]
+    · have r0 : r ≠ .r0 := fun e => hr (by rw [e]; decide)
+      simp only [gpr_write, e31, ite_false, r0]
+      rw [rx.gpr _ (fun hm => hr (List.mem_cons_of_mem _ hm)),
+        State.callEntry_gpr _ (fun hm => hr (List.mem_cons_of_mem _ ((by decide : ∀ x ∈ linkRegs, x ∈ divRegs) r hm))),
+        ku.gpr _ (by
+          simp only [List.mem_cons, List.not_mem_nil, or_false]
+          rintro (rfl | rfl | rfl)
+          exacts [hr (by decide), e31 rfl, hr (by decide)])]
+  · simp [rx.rd, ku.rd]
+  · simp [rx.wr, ku.wr]
+  · show x.sp = s.sp
+    rw [rx.sp, State.callEntry_sp, ku.sp]
+  · simp [x24]
+  · simp only [mem_write]
+    have := kx'
+    simp only [List.map_cons, List.map_nil] at this
+    rw [State.callEntry_mem, um] at this
+    exact this
 
 end VG.Proof.Rsa.PPC64LE.KeyDiv

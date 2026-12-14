@@ -266,6 +266,10 @@ structure Cfg where
   /-- The function of the products modulo `p` that decompression runs once
   (`coldFB`), if any, in general arithmetic as `coldFn`. -/
   decFn : Option String := none
+  /-- The function of the products modulo `p` that the public joint
+  verification's tail runs once (`Verify.X86_64.Cfg.jointTail`), if any, in
+  general arithmetic as `coldFn`. -/
+  verifyColdFn : Option String := none
   /-- For `vg_<curve>_mul_base` (`mulBase`), if not 0: the rounds of
   Hamburg's signed comb from the tables of `gtab`, whose additions are those
   for `a = -3`, mixed but for the doubling (`gMulM3`), in place of `comb`'s. -/

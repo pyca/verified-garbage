@@ -9,7 +9,9 @@ public import VerifiedGarbage.Impl.Rsa.X86.WordModRt
 `KeyCheck`'s checks without a copy per width: the arrays, header words and
 schedule are `KeyCheck`'s, every operation `KeyRt`'s, with the width from
 the modulus's length `n_len` (argument 1) and the working space `scratch`
-(argument 16 for the full key, 14 for the CRT key).
+(argument 16 for the full key, 14 for the CRT key). Inside a call every stack
+argument is one slot further (`k = 1`): the word steps' pieces that the full
+key's checks repeat are functions it calls.
 -/
 
 @[expose] public section
@@ -18,19 +20,19 @@ open VG VG.X86 VG.Impl.Mont.X86 VG.Impl.Bignum.X86 VG.Impl.Rsa.X86.Keys VG.Impl.
 open VG.Impl.Rsa.X86.KeyCheck (sF sMask aZ aOne aN aE aP aQ aDP aDQ aQI aD aM1 aM2 aVQ aVR aVD aVT aY aX aA aT aW
   nArr acc inputs scratchArg qLenArg entry failure)
 
-/-- `n_len` and `scratch`. -/
-def lay (full : Bool) : Lay := { len := 1, ws := scratchArg full }
+/-- `n_len` and `scratch`, `k` slots further inside `k` calls. -/
+def lay (full : Bool) (k : Nat := 0) : Lay := { len := 1 + k, ws := scratchArg full + k }
 
 variable (full : Bool)
 
-def ltA (a b : Nat) : List (Prog isa) :=
-  [sub3 (lay full) aW a b, .block [.store (sc sF) .ebx], .block acc]
+def ltA (a b : Nat) (k : Nat := 0) : List (Prog isa) :=
+  [sub3 (lay full k) aW a b, .block [.store (sc sF) .ebx], .block acc]
 
-def eqA (a b : Nat) : List (Prog isa) := [eqS (lay full) sF a b aW, .block acc]
+def eqA (a b : Nat) (k : Nat := 0) : List (Prog isa) := [eqS (lay full k) sF a b aW, .block acc]
 
 def divSet (a d : Nat) : List (Prog isa) := [copy (lay full) aVQ a, copy (lay full) aVD d]
 
-def division : Prog isa := KeyRt.div (lay full) aVQ aVR aVD aVT VG.Impl.Rsa.X86.Chain.loop
+def division (k : Nat := 0) : Prog isa := KeyRt.div (lay full k) aVQ aVR aVD aVT VG.Impl.Rsa.X86.Chain.loop
 
 /-! ## The three product checks, in one loop
 
@@ -77,19 +79,19 @@ def productCheck : Prog isa := seqs ([choose full] ++ ltA full aX aVD ++
 def products : Prog isa := .seq (.block [.mov .esi (.imm 3)]) (.loop (productCheck full) .ne)
 
 /-- The cdecl argument holding `p`'s length in bytes. -/
-def pLenArg : Nat := if full then 7 else 5
+def pLenArg (k : Nat := 0) : Nat := (if full then 7 else 5) + k
 
 /-- The header word holding the guard (`WordModRt.balanced`), which the word steps need. -/
 def sG : Nat := 144
 
 /-- `[m] = [x] mod [m']` by word steps, `m'` of `p`'s length (under the guard, `q`'s too). -/
-def wordMod (x r m : Nat) (top : Option Nat := none) : Prog isa :=
-  WordModRt.wordMod (lay full) (pLenArg full) x r m aT top
+def wordMod (x r m : Nat) (top : Option Nat := none) (k : Nat := 0) : Prog isa :=
+  WordModRt.wordMod (lay full k) (pLenArg full k) x r m aT top
 
 /-- `[x] < [m]` and `e [x] ≡ 1 (mod [m])`: the product `e x` (`e`'s two words) by word steps, over
 its `W' + 2` words (`x < m`, of `p`'s length). -/
-def eWord (x m : Nat) : List (Prog isa) :=
-  ltA full x m ++ [WordModRt.mulShort (lay full) aY x aE, wordMod full aY aA m (some 2)] ++ eqA full aA aOne
+def eWord (x m : Nat) (k : Nat := 0) : List (Prog isa) :=
+  ltA full x m k ++ [WordModRt.mulShort (lay full k) aY x aE, wordMod full aY aA m (some 2) k] ++ eqA full aA aOne k
 
 /-- `qInv < p` and `q qInv mod p = 1`: the product `q qInv`, over the primes' `w / 2` words (the
 guard's), reduced by word steps into `aA` from its `w` words in `aY`. -/
@@ -120,17 +122,37 @@ def dChecks1 : Prog isa := seqs (ltA full aD aN ++ divSet full aD aM1)
 def dChecks2 : Prog isa := seqs (eqA full aVR aDP ++ divSet full aD aM2)
 def dChecks3 : Prog isa := seqs (eqA full aVR aDQ)
 
-/-- `d < n`, then `d mod (p - 1) = dP` and `d mod (q - 1) = dQ` by word steps. -/
-def dWords : Prog isa := seqs (ltA full aD aN ++ [wordMod full aD aVR aM1] ++ eqA full aVR aDP ++
-  [wordMod full aD aVR aM2] ++ eqA full aVR aDQ)
+/-! ## The full key's repeated pieces, as calls
 
-/-- The same by `KeyRt.div`. -/
-def dBits : Prog isa := seqs [dChecks1 full, division full, dChecks2 full, division full, dChecks3 full]
+Each runs on copies of its operands in `aVQ` and `aVT`, which the checks around it do not keep. -/
+
+/-- `eWord x m` on copies of `x` and `m`, as a call of `vg_rsa_check_key_eword`. -/
+def eCall (x m : Nat) : List (Prog isa) :=
+  [copy (lay full) aVQ x, copy (lay full) aVT m, .call "vg_rsa_check_key_eword" (seqs (eWord full aVQ aVT 1))]
+
+/-- `[aVR] = [aD] mod [aVT]` by word steps, compared with `[aVQ]`, inside a call. -/
+def dWord : Prog isa := seqs ([wordMod full aD aVR aVT none 1] ++ eqA full aVR aVQ 1)
+
+/-- `d mod [m] = [x]`, on copies of `m` and `x`, as a call of `vg_rsa_check_key_dword`. -/
+def dCall (x m : Nat) : List (Prog isa) :=
+  [copy (lay full) aVT m, copy (lay full) aVQ x, .call "vg_rsa_check_key_dword" (dWord full)]
+
+/-- The division, as a call of `vg_rsa_check_key_div`. -/
+def divCall : Prog isa := .call "vg_rsa_check_key_div" (division full 1)
+
+/-- `wordProducts`, its checks of `dP` and `dQ` as calls. -/
+def wordCalls : Prog isa := seqs (eCall full aDP aM1 ++ eCall full aDQ aM2 ++ qInvWord full)
+
+/-- `d < n`, then `d mod (p - 1) = dP` and `d mod (q - 1) = dQ` by word steps, as calls. -/
+def dWords : Prog isa := seqs (ltA full aD aN ++ dCall full aDP aM1 ++ dCall full aDQ aM2)
+
+/-- The same by `KeyRt.div`, as calls. -/
+def dBits : Prog isa := seqs [dChecks1 full, divCall full, dChecks2 full, divCall full, dChecks3 full]
 
 /-- The product checks then those of `d`, by word steps under the guard (read once), else bit
 by bit. -/
 def keyBody : Prog isa := seqs [start full,
-  crtChecks full (seqs [wordProducts full, dWords full]) (seqs [products full, dBits full])]
+  crtChecks full (seqs [wordCalls full, dWords full]) (seqs [products full, dBits full])]
 
 def loadInputs : List (Nat × Nat) → Prog isa
   | [] => .block []

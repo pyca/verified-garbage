@@ -28,7 +28,7 @@ beqz t0, 20f
 beqz s3, 22f
 23:
 .base64 "g2IKAiMoWgKDYkoCIypaApMPCn+Tjw9/k48PCiOwHwA="
-call {vg_blowfish_modes_crypt_encrypt}
+call {vg_blowfish_modes_crypt}
 .base64 "kw8Kf5OPD3+Tjw8Kg7APAINiCgMjIFoCg2JKAyMiWgKDQgkAg0MZAKIDs+JyAINDKQDCA7PicgCDQzkA4gOz4nIAA2MKA7PCYgAjAFkAk9OCAKMAeQCT0wIBIwF5AJPTggGjAXkAg0JJAINDWQCiA7PicgCDQ2kAwgOz4nIAg0N5AOIDs+JyAANjSgOzwmIAIwJZAJPTggCjAnkAk9MCASMDeQCT04IBowN5ACEJ/Rk="
 bnez s3, 23b
 22:
@@ -37,7 +37,7 @@ j 21f
 beqz s3, 24f
 25:
 .base64 "g2IKAiMoWgKDYkoCIypaApMPCn+Tjw9/k48PCiOwHwA="
-call {vg_blowfish_modes_crypt_encrypt}
+call {vg_blowfish_modes_crypt}
 .base64 "kw8Kf5OPD3+Tjw8Kg7APAINiCgMjIFoCg2JKAyMiWgKDYgkAA2MKA7PCYgAjIFkAg2JJAANjSgOzwmIAIyJZACEJ/Rk="
 bnez s3, 25b
 24:
@@ -62,7 +62,7 @@ bnez t2, 29b
 .p2align 6
 .option pop"#,
         vg_blowfish_modes_prepare = sym super::blowfish::vg_blowfish_modes_prepare::vg_blowfish_modes_prepare,
-        vg_blowfish_modes_crypt_encrypt = sym super::blowfish::vg_blowfish_modes_crypt_encrypt::vg_blowfish_modes_crypt_encrypt,
+        vg_blowfish_modes_crypt = sym super::blowfish::vg_blowfish_modes_crypt::vg_blowfish_modes_crypt,
     )
 }
 
@@ -91,7 +91,7 @@ beqz t0, 20f
 beqz s3, 22f
 23:
 .base64 "g2IKAiMoWgKDYkoCIypaApMPCn+Tjw9/k48PCiOwHwA="
-call {vg_blowfish_modes_crypt_encrypt}
+call {vg_blowfish_modes_crypt}
 .base64 "kw8Kf5OPD3+Tjw8Kg7APAKFC"
 bltu s3, t0, 24f
 .base64 "g2IKAyMgWgKDYkoDIyJaAoNCCQCDQxkAogOz4nIAg0MpAMIDs+JyAINDOQDiA7PicgADYwoDs8JiACMAWQCT04IAowB5AJPTAgEjAXkAk9OCAaMBeQCDQkkAg0NZAKIDs+JyAINDaQDCA7PicgCDQ3kA4gOz4nIAA2NKA7PCYgAjAlkAk9OCAKMCeQCT0wIBIwN5AJPTggGjA3kAIQnhGQ=="
@@ -109,7 +109,7 @@ j 21f
 beqz s3, 27f
 28:
 .base64 "g2IKAiMoWgKDYkoCIypaApMPCn+Tjw9/k48PCiOwHwA="
-call {vg_blowfish_modes_crypt_encrypt}
+call {vg_blowfish_modes_crypt}
 .base64 "kw8Kf5OPD3+Tjw8Kg7APAKFC"
 bltu s3, t0, 29f
 .base64 "g2IKAyMgWgKDYkoDIyJaAoNiCQADYwoDs8JiACMgWQCDYkkAA2NKA7PCYgAjIlkAIQnhGQ=="
@@ -143,6 +143,6 @@ bnez t2, 215b
 .p2align 6
 .option pop"#,
         vg_blowfish_modes_prepare = sym super::blowfish::vg_blowfish_modes_prepare::vg_blowfish_modes_prepare,
-        vg_blowfish_modes_crypt_encrypt = sym super::blowfish::vg_blowfish_modes_crypt_encrypt::vg_blowfish_modes_crypt_encrypt,
+        vg_blowfish_modes_crypt = sym super::blowfish::vg_blowfish_modes_crypt::vg_blowfish_modes_crypt,
     )
 }

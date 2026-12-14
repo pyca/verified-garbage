@@ -22,19 +22,25 @@ def secp256k1GTab : CombData :=
 
 /-- secp256k1 for verification: `secp256k1` with `pubVerify` (`n < p ≤ 2n`),
 whose final check compares `x mod n` with `r` in projective coordinates, and
-with the table of its generator digits (`gtab`). Signing and ECDH, which
-never read either, keep `secp256k1`. -/
-def secp256k1v : Cfg := { secp256k1 with pubVerify := true, gtab := some secp256k1GTab }
+with the table of its generator digits (`gtab`); the products of the final
+check calls of `vg_secp256k1_mul_p` (`verifyColdFn`). Signing and ECDH,
+which never read these, keep `secp256k1`. -/
+def secp256k1v : Cfg :=
+  { secp256k1 with
+    pubVerify := true, gtab := some secp256k1GTab,
+    verifyColdFn := some "vg_secp256k1_mul_p" }
 
 /-- The joint loop's working space, P-256's on four words: the cached `Z²`,
 `Z³` of the eight entries at `4000`, the selected pair at `5408`, and the
 generator's digits of width nine (`gw`), in sixteen bits each, at `6000`.
 The digits' additions are calls (`pts`), and they and the table of `Q`'s odd
-multiples double equal points for `a = 0` (`dblJ0`). -/
+multiples double equal points for `a = 0` (`dblJ0`); the table's `E`'s `Z²`
+and `Z³` are calls of `vg_secp256k1_mul_p` (`coldFn`). -/
 def publicJoint : Joint.Cfg :=
   { K := secp256k1v.winCfg Impl.Ecdh.X86_64.PX Impl.Ecdh.X86_64.PY Impl.Ecdh.X86_64.BP,
     gBits := 6000, tsym := "VG_SECP256K1_GTAB", cache := 4000, selected := 5408,
-    pts := some Impl.Weierstrass.PointOps.secp256k1, gw := 9, dbl := dblJ0 }
+    pts := some Impl.Weierstrass.PointOps.secp256k1, gw := 9, dbl := dblJ0,
+    coldFn := some "vg_secp256k1_mul_p" }
 
 /-- `publicJoint` for the proofs: the additions' calls run the end of the
 addition inline (`Joint.Cfg.flat`), the code of `publicJoint` with its calls

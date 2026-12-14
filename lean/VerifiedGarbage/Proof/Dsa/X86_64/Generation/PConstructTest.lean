@@ -38,6 +38,7 @@ import VerifiedGarbage.Proof.Sha512.X86_64.Avx2Rolled.Lit
 import VerifiedGarbage.Proof.Sha512.X86_64.Rolled.Lit
 import VerifiedGarbage.Proof.Sha512.X86_64.ShaNi.Lit
 import VerifiedGarbage.Proof.Framework.Offset
+import VerifiedGarbage.Proof.Ffdh.X86_64.ParameterCandidate.WitnessCut
 import VerifiedGarbage.Proof.Framework.OmegaLit
 import VerifiedGarbage.Proof.Framework.RegionsSub
 import VerifiedGarbage.Proof.Framework.TaintBatch
@@ -157,7 +158,8 @@ theorem pHashOne_ok {G : Impl.Pbkdf2.Md.X86_64.Stream} (hG : Calls.StreamOK G)
     (hwr : ∀ i < len, InRegions s.wr (off op i) 1)
     (hwd : ∀ i < len, InRegions s.wr (off dp i) 1)
     (hsep : ∀ i < len, ∀ k < len, off rp i ≠ off op k)
-    (hbuf : HashBufferSeparate F S op len) (hdbuf : HashBufferSeparate F S dp len) (hh : HashSlots G W s) :
+    (hbuf : HashBufferSeparate F S op len) (hdbuf : HashBufferSeparate F S dp len) (hh : HashSlots G W s)
+    (hdstk : (⟨dp, len⟩ : Region).Disjoint (retR F)) :
     WP isa (Impl.Dsa.X86_64.Generation.pHashOne G len count j) s fun t =>
       Lay t F S ∧ t.rd = s.rd ∧ t.wr = s.wr ∧
       (∀ r ∈ calleeSaved, t.gpr r = s.gpr r) ∧
@@ -192,10 +194,21 @@ theorem pHashOne_ok {G : Impl.Pbkdf2.Md.X86_64.Stream} (hG : Calls.StreamOK G)
       rw [hdl] at hi hk
       rw [off_off]
       exact Ne.symm (hdbuf.scratch k hk (oDig + i) (by dsimp only [oDig, oRsa]; omega_using [hlen, hi])))
+    (by
+      intro i hi
+      rw [hdl] at hi
+      rw [kv.gpr (by decide), Lu.rsp]
+      exact ⟨VG.Proof.Ffdh.X86_64.ParameterCandidate.ret_apart
+          (Lu.dRS.sub_right (Offset.sub_base S (by dsimp only [oDig, oRsa]; omega_using [hlen] : oDig + len ≤ oRsa)))
+          (by decide) (by decide) (by omega_using [hlen]) hi,
+        VG.Proof.Ffdh.X86_64.ParameterCandidate.ret_apart hdstk.symm (by decide) (by decide) (by omega_using [hlen]) hi⟩)
   rw [hdl] at hcopy
   refine WP.mono hcopy fun t ⟨hout, hf, kt⟩ => ?_
   have Rv : Rep v.mem F S V' W := hm ▸ Ru
-  have Rt := rep_of_external_write Rv hdbuf hf
+  have hsv : v.gpr .rsp = F := (kv.gpr (by decide)).trans Lu.rsp
+  have hf' : ∀ a, (∀ i < len, a ≠ off dp i) → ¬ (retR F).Contains a 1 → t.mem a = v.mem a :=
+    fun a ha hr => hf a ha (by rw [hsv]; exact fun hc => hr (below_sub (by decide) (by decide) _ hc))
+  have Rt := rep_of_external_write_ret Rv hdbuf Lu.dRS hf'
   have Lv := Lu.congr (kv.gpr (by decide)) kv.2.2 (by rw [hm])
   refine ⟨lay_of_rep Lv Rv Rt rfl (kt.gpr (by decide)) kt.2.2,
     kt.2.1.trans (kv.2.1.trans rdu), kt.2.2.trans (kv.2.2.trans wru), ?_, ?_, ⟨V', Rt⟩, hout⟩
@@ -204,8 +217,8 @@ theorem pHashOne_ok {G : Impl.Pbkdf2.Md.X86_64.Stream} (hG : Calls.StreamOK G)
       keep_cs' kv (cs_disj _ (by decide)) r hr, csu r hr]
   · have hft : Frame [⟨dp, len⟩, ⟨op, len⟩, ⟨S, oRsa⟩, retR F] u.mem t.mem := by
       intro a ha
-      rw [hf a (fun i hi => fun he => ha ⟨dp, len⟩ (by simp) (he ▸
-        Offset.contains_base dp (by omega_using [hi]) (by omega_using [hlen, hi]))), hm]
+      rw [hf' a (fun i hi => fun he => ha ⟨dp, len⟩ (by simp) (he ▸
+        Offset.contains_base dp (by omega_using [hi]) (by omega_using [hlen, hi]))) (ha (retR F) (by simp)), hm]
     exact (hfu.mono (by simp)).trans hft
 
 end VG.Proof.Dsa.X86_64.Generation
@@ -248,7 +261,8 @@ theorem hashStep_ok {G : Impl.Pbkdf2.Md.X86_64.Stream} (hG : Calls.StreamOK G)
   refine WP.mono (pHashOne_ok hG hHh hsize p.width hd p.count_le hk
     (by omega_using [p.carry, hk]) rfl hs.layout R hs.hashArgs
     p.seed_slot p.wrapped_slot p.output_slot p.offset_slot hs.seedRead hs.wrappedWrite hw hsep
-    p.wrapped_sep (p.dest_sep k) hh) fun t ⟨Lt, rd, wr, cs, hf, Rt, hout⟩ => ?_
+    p.wrapped_sep (p.dest_sep k) hh (p.output_stack.sub_left (p.dest_sub k)))
+    fun t ⟨Lt, rd, wr, cs, hf, Rt, hout⟩ => ?_
   have hframe : Frame p.changed s.mem t.mem := hf.sub (by
     intro r hr
     simp only [List.mem_cons, List.not_mem_nil, or_false] at hr

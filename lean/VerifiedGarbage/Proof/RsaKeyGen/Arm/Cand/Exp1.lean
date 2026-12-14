@@ -109,8 +109,8 @@ theorem toS3 {E : State → Prop} {A : State → Nat → Nat} {L : List Nat} {V 
   h.mono hA hV
 
 /-- `c − 1`, `e`, and whether `gcd(c − 1, e) = 1`: Z iff it is. -/
-theorem gcdCheck_vp [VG.Proof.Rsa.Arm.Keys.InvLaw] {E : State → Prop} (hE : ∀ σ, E σ → In P σ) :
-    VP (S2 P E) (seqs gcdCheck) (fun σ s => S3 P E σ s ∧ s.z = decide (V3 P σ sG = 1)) := by
+theorem gcdCheck_vp [VG.Proof.Rsa.Arm.Keys.InvLaw] {um : Bool} {E : State → Prop} (hE : ∀ σ, E σ → In P σ) :
+    VP (S2 P E) (seqs (gcdCheck um)) (fun σ s => S3 P E σ s ∧ s.z = decide (V3 P σ sG = 1)) := by
   simp only [gcdCheck, seqs]
   refine VP.seq (St.psub3 subCm1_taint (by decide) (by simp) (by simp) (by decide) (by decide)) ?_
   refine VP.seq (St.pldPtr (o1 := foE) (o2 := aoEl) (v1 := fun P => P.eP) (v2 := fun P => BitVec.ofNat 32 P.el)

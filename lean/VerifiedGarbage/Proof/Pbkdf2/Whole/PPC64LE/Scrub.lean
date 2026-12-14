@@ -922,7 +922,7 @@ theorem sha384_scrubbed :
   verifiedScrubbedAll (api := Spec.Hmac.sha384I.pbkdf2Api) {
       code := Impl.StackScratch.PPC64LE.withStackScratch (pbkFrame Spec.Hmac.sha384I) .r10 sha384F.pbkdf2
       verified := Proof.Pbkdf2.Whole.PPC64LE.Sha384.pbkdf2 }
-    5440 ⟨true, true, [.r4, .r5, .r6, .r7, .r8, .r9, .r10, .r11, .r12], false,
+    5488 ⟨true, true, [.r4, .r5, .r6, .r7, .r8, .r9, .r10, .r11, .r12], false,
       [.v0, .v1, .v2, .v3, .v4, .v5, .v6, .v7, .v8, .v9, .v10, .v11, .v12, .v13, .v14, .v15, .v16,
        .v17, .v18, .v19], []⟩
     (pbkdf2Out Spec.Hmac.sha384I _)
@@ -937,7 +937,7 @@ theorem sha512_scrubbed :
   verifiedScrubbedAll (api := Spec.Hmac.sha512I.pbkdf2Api) {
       code := Impl.StackScratch.PPC64LE.withStackScratch (pbkFrame Spec.Hmac.sha512I) .r10 sha512F.pbkdf2
       verified := Proof.Pbkdf2.Whole.PPC64LE.Sha512.pbkdf2 }
-    5440 ⟨true, true, [.r4, .r5, .r6, .r7, .r8, .r9, .r10, .r11, .r12], false,
+    5488 ⟨true, true, [.r4, .r5, .r6, .r7, .r8, .r9, .r10, .r11, .r12], false,
       [.v0, .v1, .v2, .v3, .v4, .v5, .v6, .v7, .v8, .v9, .v10, .v11, .v12, .v13, .v14, .v15, .v16,
        .v17, .v18, .v19], []⟩
     (pbkdf2Out Spec.Hmac.sha512I _)
@@ -952,7 +952,7 @@ theorem sha512_224_scrubbed :
   verifiedScrubbedAll (api := Spec.Hmac.sha512_224I.pbkdf2Api) {
       code := Impl.StackScratch.PPC64LE.withStackScratch (pbkFrame Spec.Hmac.sha512_224I) .r10 sha512_224F.pbkdf2
       verified := Proof.Pbkdf2.Whole.PPC64LE.Sha512_224.pbkdf2 }
-    5440 ⟨true, true, [.r4, .r5, .r6, .r7, .r8, .r9, .r10, .r11, .r12], false,
+    5488 ⟨true, true, [.r4, .r5, .r6, .r7, .r8, .r9, .r10, .r11, .r12], false,
       [.v0, .v1, .v2, .v3, .v4, .v5, .v6, .v7, .v8, .v9, .v10, .v11, .v12, .v13, .v14, .v15, .v16,
        .v17, .v18, .v19], []⟩
     (pbkdf2Out Spec.Hmac.sha512_224I _)
@@ -967,7 +967,7 @@ theorem sha512_256_scrubbed :
   verifiedScrubbedAll (api := Spec.Hmac.sha512_256I.pbkdf2Api) {
       code := Impl.StackScratch.PPC64LE.withStackScratch (pbkFrame Spec.Hmac.sha512_256I) .r10 sha512_256F.pbkdf2
       verified := Proof.Pbkdf2.Whole.PPC64LE.Sha512_256.pbkdf2 }
-    5440 ⟨true, true, [.r4, .r5, .r6, .r7, .r8, .r9, .r10, .r11, .r12], false,
+    5488 ⟨true, true, [.r4, .r5, .r6, .r7, .r8, .r9, .r10, .r11, .r12], false,
       [.v0, .v1, .v2, .v3, .v4, .v5, .v6, .v7, .v8, .v9, .v10, .v11, .v12, .v13, .v14, .v15, .v16,
        .v17, .v18, .v19], []⟩
     (pbkdf2Out Spec.Hmac.sha512_256I _)

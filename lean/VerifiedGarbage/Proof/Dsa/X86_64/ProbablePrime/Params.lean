@@ -178,5 +178,7 @@ def params {bits : Nat} (hb : Supported bits) {s : State} (A : PrimeABI bits s) 
   tapeStack := by
     rw [bytesAt_length]
     exact (A.stackRand.sub_left (below_frame_sub s)).symm
+  bufferStack := ((A.stackWs.sub_left (below_frame_sub s)).sub_right (ws_sub A (by
+    rcases hb with rfl | rfl | rfl | rfl | rfl <;> decide))).symm
 
 end VG.Proof.Dsa.X86_64.ProbablePrime

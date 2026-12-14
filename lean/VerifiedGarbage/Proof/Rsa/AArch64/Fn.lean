@@ -178,7 +178,7 @@ open VG.AArch64 VG.AArch64.Scrub
 theorem publicPrecompute :
     VerifiedScrubbed target Impl.Rsa.AArch64.Fn.publicPrecompute
       (Spec.Rsa.publicPrecomputeContract abi) 32 :=
-  verifiedScrubbedAll (api := Spec.Rsa.publicPrecomputeApi)
+  verifiedScrubbedAllC (api := Spec.Rsa.publicPrecomputeApi)
     { code := Impl.Rsa.AArch64.Precompute.code Impl.Bignum.AArch64.SquareEightCall.mm,
       verified := Proof.Bignum.AArch64.precompute_verified Proof.Bignum.AArch64.Mont.base } _
     (Scrub.publicPrecomputeOk _) (by dsimp only; lit_decide)
@@ -193,20 +193,20 @@ theorem privatePrecompute :
 
 theorem crtValues [InvLaw] :
     VerifiedScrubbed target Impl.Rsa.AArch64.Fn.crtValues (Spec.Rsa.crtValuesContract abi) 32 :=
-  verifiedScrubbedAll (api := Spec.Rsa.crtValuesApi)
+  verifiedScrubbedAllC (api := Spec.Rsa.crtValuesApi)
     { code := Impl.Rsa.AArch64.Keys.CrtValues.code, verified := cv_verified } _
     (Scrub.crtValuesOk _) (by dsimp only; lit_decide)
 
 theorem recoverPrimesDet [GcdLaw VG.Impl.Rsa.AArch64.RecoverDet.gcdB] :
     VerifiedScrubbed target Impl.Rsa.AArch64.Fn.recoverPrimesDet
       (Spec.Rsa.recoverPrimesDetContract abi) 32 :=
-  verifiedScrubbedAll (api := Spec.Rsa.recoverPrimesDetApi)
+  verifiedScrubbedAllC (api := Spec.Rsa.recoverPrimesDetApi)
     { code := Impl.Rsa.AArch64.RecoverDet.codeCall, verified := Rd.rd_call_verified } _
     (Scrub.recoverPrimesDetOk _) (by dsimp only; lit_decide)
 
 theorem checkKey :
     VerifiedScrubbed target Impl.Rsa.AArch64.Fn.checkKey (Spec.Rsa.checkKeyContract abi) 32 :=
-  verifiedScrubbedAll (api := Spec.Rsa.checkKeyApi)
+  verifiedScrubbedAllC (api := Spec.Rsa.checkKeyApi)
     { code := Impl.Rsa.AArch64.CheckKey.code, verified := ck_verified } _
     (Scrub.checkKeyOk _) (by dsimp only; lit_decide)
 

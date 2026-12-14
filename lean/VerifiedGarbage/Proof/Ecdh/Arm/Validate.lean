@@ -333,7 +333,7 @@ structure LadPost (c : Cfg) (base : Addr) (Q : Nat → Fe c.C → Fe c.C → Fe 
   scr : Scr s' base size
   rest : Rest powClob s s'
   unch : Unch base ((slWkP c [RX, RY, RZ, T0, T1, T2, T3, T4, T5, DX, DY, DZ, T0, T1, T2, T3, T4, T5,
-    TX, TY, TZ, TMP] ++ genX c) ++ slWk c [ACC, PT, TMP]) s.mem s'.mem
+    TX, TY, TZ, TMP] ++ genX c) ++ slWk c [ACC, PT, TMP, T5]) s.mem s'.mem
   q : Q 0 (tmv c.C c.n base s' (c.sl RX)) (tmv c.C c.n base s' (c.sl RY)) (tmv c.C c.n base s' (c.sl RZ))
   acc_lt : sv c base s' ACC < c.C.p
   acc : toM c.C.p (2 ^ (64 * c.n)) (sv c base s' ACC) = tmv c.C c.n base s' (c.sl RZ) ^ (c.C.p - 2)
@@ -355,7 +355,7 @@ theorem ladPow_ok (hc : CfgOk c) (hC : Law c.C) {base : Addr} {s : State} (hs : 
     (ht₁ : ∀ t < 64 * c.n, s.mem (off base (bitsAt c.n 1 + t)) = if (c.C.p - 2).testBit t then 1 else 0)
     {rest : Prog isa} {R : State → Prop}
     (h : ∀ s', LadPost c base (fun j X Y Z => Rep c.C X Y Z (mul (k >>> j) P)) s s' → WP isa rest s' R) :
-    WP isa (.seq (c.qMul PX PY) (.seq (pow c.powP c.SP c.umaal) rest)) s R := by
+    WP isa (.seq (c.qMul PX PY) (.seq (c.inv c.powP c.SP) rest)) s R := by
   have h0 := hc.n0
   have h7 := hc.n10
   have hn := hs.nowrap
@@ -374,7 +374,7 @@ theorem ladPow_ok (hc : CfgOk c) (hC : Law c.C) {base : Addr} {s : State} (hs : 
   obtain F₅ := F.unch h7 hn ((fixedOk_slWkP h7 (by decide)).append (fixedOk_genX h7)) U₅
   obtain rz₅ : wordsVal s₅.mem base (c.sl RZ) c.n < c.C.p :=
     L₅ (c.sl RZ) (List.mem_cons_of_mem _ (List.mem_cons_of_mem _ (List.mem_singleton_self _)))
-  refine WP.seq (WP.mono (pow_ok (P := c.powP) (e := c.C.p - 2) (powLayP hc) (powWkP hc) hc.fp hpR
+  refine WP.seq (WP.mono (inv_ok h7 rfl rfl (invApart_P c) (P := c.powP) (e := c.C.p - 2) (powLayP hc) (powWkP hc) hc.fp hpR
     (bitsAt_lt hc (j := 1) (by decide)) hs₅ hf₅ M₅ rz₅
     F₅.onep (fun t ht => by
       show s₅.mem (off base (bitsAt c.n 1 + t)) = _
@@ -382,8 +382,7 @@ theorem ladPow_ok (hc : CfgOk c) (hC : Law c.C) {base : Addr} {s : State} (hs : 
         (apart_append (tbl_apart_slWkP h7 (by decide)) (tbl_apart_genX h7 (by decide) ht))]
       exact ht₁ t ht)
     (show c.C.p - 2 < 2 ^ (64 * c.n) by have := hc.p_lt; omega_arith) henc) fun s₆ ⟨K₆, U₆, lt₆, v₆⟩ => h s₆ ?_)
-  rw [powWxP_eq] at U₆
-  obtain r₆ : ∀ {i}, i < 45 → i ∉ [ACC, PT, TMP] → sv c base s₆ i = sv c base s₅ i := fun hi h₁ =>
+  obtain r₆ : ∀ {i}, i < 45 → i ∉ [ACC, PT, TMP, T5] → sv c base s₆ i = sv c base s₅ i := fun hi h₁ =>
     sv_unch U₆ h7 hn hi (apart_slWk h7 hi h₁)
   refine ⟨hs₅.of_rest K₆ (by decide), K₅.trans K₆, U₅.trans U₆, ?_, lt₆, ?_, ?_⟩
   · show Rep c.C (toM _ _ (sv c base s₆ RX)) (toM _ _ (sv c base s₆ RY)) (toM _ _ (sv c base s₆ RZ))

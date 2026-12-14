@@ -22,10 +22,10 @@ def checkP256 : Prog isa := Cfg.checkFn p256
 /-- `vg_ecdh_p256`, with `[d]P` by windows (`Impl/Ecdsa/RISCV64/Window.lean`). -/
 def ecdhP256 : Prog isa :=
   Cfg.ecdhFn p256 "vg_p256_check_point" "vg_p256_mul" checkP256
-    Window.mulP256
+    Window.mulP256 false
 
 /-- `vg_ec_p256_public_key`, with `[d]G` by the comb, `vg_p256_mul_g`. -/
-def publicKeyP256 : Prog isa := Cfg.publicKeyFn p256 Comb.mulGP256Name Comb.mulGP256
+def publicKeyP256 : Prog isa := Cfg.publicKeyFn p256 Comb.mulGP256Name Comb.mulGP256 false
 
 end VG.Impl.Ecdh.RISCV64
 

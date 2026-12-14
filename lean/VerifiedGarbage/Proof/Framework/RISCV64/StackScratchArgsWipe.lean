@@ -27,27 +27,14 @@ namespace VG.RISCV64
 open VG.Impl.StackScratch.RISCV64
 
 /-- `wipeFrom off words` from `u`, with the `words` doublewords at
-`sp + off` in the region `R`, which `u` may write: `wipe_run` from an
-offset. -/
-theorem wipeFrom_run (R : Region) (u : State) (off words : Nat) (hoff : off < 2048) (hR : R ∈ u.wr)
-    (hal : (u.sp + BitVec.ofNat 64 off).toNat % 8 = 0)
+`sp + off` in the region `R`, which `u` may write: `wipeAt_run`. -/
+theorem wipeFrom_run (R : Region) (u : State) (off words : Nat) (hoff : off < 2048) (hw : words < 512)
+    (hR : R ∈ u.wr) (hal : (u.sp + BitVec.ofNat 64 off).toNat % 8 = 0)
     (hc : ∀ k < words, R.Contains (u.sp + BitVec.ofNat 64 off + BitVec.ofNat 64 (8 * k)) 8) :
-    ∃ u', execBlock isa (wipeFrom off words) u =
-        some (u', wipeTrace (u.sp + BitVec.ofNat 64 off) words) ∧
-      Frame [R] u.mem u'.mem ∧ (∀ r, r ≠ .t5 → r ≠ .t6 → u'.gpr r = u.gpr r) ∧ u'.sp = u.sp ∧
-      u'.rd = u.rd ∧ u'.wr = u.wr := by
-  have h5 : ((u.write .t5 (u.sp + BitVec.ofNat 64 off)).write .t6 (BitVec.ofInt 64 0)).gpr .t5 =
-      u.sp + BitVec.ofNat 64 off := by
-    simp [State.write]
-  obtain ⟨u', he, hf, ho, sp', rd', wr'⟩ := wipeChunks_run R (words / 256) words
-    ((u.write .t5 (u.sp + BitVec.ofNat 64 off)).write .t6 (BitVec.ofInt 64 0))
-    (by simpa [State.write]) (by rw [h5]; exact hal) (by omega_using []) (by rw [h5]; exact hc)
-  refine ⟨u', ?_, by simpa [State.write] using hf, fun r h5' h6 => ?_, by rw [sp']; rfl,
-    by rw [rd']; rfl, by rw [wr']; rfl⟩
-  · simp only [wipeFrom, execBlock, isa, exec, hoff, ↓reduceIte]
-    simp only [show imm12 (0 : Int) = true by decide, ↓reduceIte, Option.map_some, he, h5, addrs,
-      List.map_nil, List.nil_append]
-  · rw [ho r h5']; simp [State.write, h5', h6]
+    ∃ u', Exec isa (wipeFrom off words) u (wipeTraceAt (u.sp + BitVec.ofNat 64 off) words) u' ∧
+      Frame [R] u.mem u'.mem ∧ (∀ r, r ≠ .t4 → r ≠ .t5 → r ≠ .t6 → u'.gpr r = u.gpr r) ∧
+      u'.sp = u.sp ∧ u'.rd = u.rd ∧ u'.wr = u.wr :=
+  wipeAt_run R u off words hoff hw hR hal hc
 
 section
 variable {sig : Sig} {nm : String} {e : Elem} {n : Nat}
@@ -109,7 +96,7 @@ theorem Verified.stackScratchArgsWiped {c : Prog isa} {words : Nat}
       Frame [bufA e n bytes m s] s₃.mem s₄.mem ∧
       Exec isa (withStackScratchArgsWiped bytes m words c) s
         (setArgsTrace bytes (s.sp - BitVec.ofNat 64 bytes) m ++
-          (t ++ wipeTrace (s.sp - BitVec.ofNat 64 bytes + BitVec.ofNat 64 (8 + 8 * m)) words))
+          (t ++ wipeTraceAt (s.sp - BitVec.ofNat 64 bytes + BitVec.ofNat 64 (8 + 8 * m)) words))
         (popState bytes s s₄) ∧
       abiPreserved s (popState bytes s s₄) ∧
       Frame [⟨s.sp - BitVec.ofNat 64 bytes, bytes⟩] s₄.mem (popState bytes s s₄).mem ∧
@@ -126,24 +113,26 @@ theorem Verified.stackScratchArgsWiped {c : Prog isa} {words : Nat}
     have hEal : (s.sp - BitVec.ofNat 64 bytes).toNat % 8 = 0 := by
       rw [toNat_sub_ofNat' (by omega_using [hsb])]; omega_using [hal, hb.2.2]
     obtain ⟨u', hblk, hfr, hu', hsp', -⟩ := wipeFrom_run (bufA e n bytes m s) s₃ (8 + 8 * m) words hoff
+      (by have : argStep bytes ≤ 2032 := Nat.min_le_right _ _; omega_using [hw, hb, this])
       (by rw [hwr₃]; simp [narrowA, oldRegions, State.withRegions])
       (by rw [hsp₃]; exact Spill.al8 hEal (by omega_using []))
       (fun k hk'' => by
         rw [hsp₃]
         exact Offset.contains_base _ (by omega_using [hw, hk'']) (by omega_using [hb.1, hw, hk'', hsb]))
-    have he' := Exec.seq he (Exec.block hblk)
+    have he' := Exec.seq he hblk
     have ha' : abiPreserved (narrowA sig e n bytes m s) u' := by
       refine ⟨fun q hq => ?_, hsp'.trans ha.2.1, ?_⟩
-      · have h5 : q ≠ .t5 := by rintro rfl; simp [preserved] at hq
+      · have h4 : q ≠ .t4 := by rintro rfl; simp [preserved] at hq
+        have h5 : q ≠ .t5 := by rintro rfl; simp [preserved] at hq
         have h6 : q ≠ .t6 := by rintro rfl; simp [preserved] at hq
-        rw [hu' q h5 h6]
+        rw [hu' q h4 h5 h6]
         exact ha.1 q hq
-      · rw [hu' _ (by decide) (by decide)]
+      · rw [hu' _ (by decide) (by decide) (by decide)]
         exact ha.2.2
     obtain ⟨hex, habi, hm, hg⟩ := withStackScratchArgs_run hk hl hb hs he' ha'
     refine ⟨t, s₃, u', he, hq, hfr, ?_, habi, hm, ?_⟩
     · rw [hsp₃] at hex; exact hex
-    · rw [hg]; exact hu' _ (by decide) (by decide)
+    · rw [hg]; exact hu' _ (by decide) (by decide) (by decide)
   refine ⟨fun s hs => ?_, fun s₁ s₂ t₁ t₂ s₁' s₂' h₁ h₂ hp e₁ e₂ => ?_, hsat⟩
   · obtain ⟨t, s₃, s₄, -, hq, hfr, hex, ha, hm, hr0⟩ := hrun s hs
     refine ⟨_, _, hex, ha, ?_⟩

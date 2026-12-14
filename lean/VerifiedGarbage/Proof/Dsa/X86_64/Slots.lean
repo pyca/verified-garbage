@@ -58,7 +58,7 @@ theorem scrubAbi_fns (x : String) (xs : List String) : ScrubAbi (abi.withFns (x 
 addresses of the functions it calls indirectly (`Abi.withFns`), with its
 whole stack wiped: no secret residue, as two runs agree on where every
 function it calls indirectly is (`Verified.scrubM`). -/
-theorem scrubbedFns {sig : Sig} {pre : Curry (sig.words abi.ptrBits) (Mem → Prop)} {post : sig.Post abi.ptrBits}
+theorem scrubbedFns {lm : Nat} {sig : Sig} {pre : Curry (sig.words abi.ptrBits) (Mem → Prop)} {post : sig.Post abi.ptrBits}
     {wa : Bool} {leak : Option (Curry (sig.words abi.ptrBits) (Mem → List Nat))} {c : Prog isa} {x : String}
     {xs : List String} (v : VecLevel) (stack : Nat)
     (h : Verified target c (sig.contract (abi.withFns (x :: xs)) pre post wa stack leak))
@@ -66,7 +66,7 @@ theorem scrubbedFns {sig : Sig} {pre : Curry (sig.words abi.ptrBits) (Mem → Pr
     (hins : c.allInstrs (Ins v.level) = true) (hin : ∀ n ∈ UpperLock.inames c, n ∈ x :: xs)
     (hl : litSide stack 32 = true) (hrb : sig.retBits 64 = 32)
     (hpost : PostOut (sig.contract (abi.withFns (x :: xs)) pre post wa stack leak) 32) :
-    VerifiedScrubbed target (scrubAll v 32 stack c) (sig.contract (abi.withFns (x :: xs)) pre post wa stack leak)
+    VerifiedScrubbed target (scrubAll v 32 stack c (lm := lm)) (sig.contract (abi.withFns (x :: xs)) pre post wa stack leak)
       32 := by
   have hl' := hl
   simp only [litSide, Bool.and_eq_true, beq_iff_eq] at hl'
@@ -97,11 +97,53 @@ theorem scrubbedFns {sig : Sig} {pre : Curry (sig.words abi.ptrBits) (Mem → Pr
     ((gsAll_cover ks q hq).elim (fun h => absurd h hg) (fun h => absurd h hp))
   have hrb' : sig.retBits (abi.withFns (x :: xs)).ptrBits = 32 := hrb
   rw [← hrb'] at ht hpost ⊢
-  have key := Verified.scrubM (f := .avx) (scrubAbi_fns x xs) h (SpSafe.of_all hsp) hd
+  have key := Verified.scrubM (f := .avx) (lm := lm) (scrubAbi_fns x xs) h (SpSafe.of_all hsp) hd
     hcs hst hcv' hlv' (fun _ => mxSame_of_noLoad hmx) (.inl (by rw [hrb'])) hpost hres ht (.inl mem_xregs)
     (fun _ => mem_xregs) (fun _ _ e => absurd e (by decide)) hgk
   exact VerifiedScrubbed.kSeq key.1 (key.2 fun s₁ s₂ hp n hn => (pub_withFns.mp hp).2 n (hin n hn))
     (fun ty _ h => by cases ty <;> cases h) hpost
+
+/-- The functions of public address of code that calls the multiplication
+`x` and the squaring `y` indirectly, each listed once: `y` is `x` where the
+squarings are the multiplication's (`Mont.toS`). -/
+def pubFns (x y : String) : List String := x :: if x = y then [] else [y]
+
+theorem mem_pubFns {x y n : String} (h : n ∈ [x, y]) : n ∈ pubFns x y := by
+  unfold pubFns
+  split
+  · rename_i hxy; subst hxy; simpa using h
+  · exact h
+
+/-- Code verified with the addresses of `x` and `y` public is verified with
+those of `pubFns x y` public: the same functions. -/
+theorem Verified.dedupFns {sig : Sig} {pre : Curry (sig.words abi.ptrBits) (Mem → Prop)} {post : sig.Post abi.ptrBits}
+    {wa : Bool} {leak : Option (Curry (sig.words abi.ptrBits) (Mem → List Nat))} {stack : Nat} {c : Prog isa}
+    {x y : String} (h : Verified target c (sig.contract (abi.withFns [x, y]) pre post wa stack leak)) :
+    Verified target c (sig.contract (abi.withFns (pubFns x y)) pre post wa stack leak) := by
+  obtain ⟨hc, ht, hs⟩ := h
+  refine ⟨hc, fun s₁ s₂ t₁ t₂ s₁' s₂' h₁ h₂ hp e₁ e₂ => ht s₁ s₂ t₁ t₂ s₁' s₂' h₁ h₂ ?_ e₁ e₂, hs⟩
+  obtain ⟨hp, hf⟩ := pub_withFns.mp hp
+  exact pub_withFns.mpr ⟨hp, fun g hg => hf g (by
+    simp only [List.mem_cons, List.not_mem_nil, or_false] at hg
+    rcases hg with rfl | rfl
+    · exact List.mem_cons_self
+    · split
+      · rename_i hxy; rw [hxy]; exact List.mem_cons_self
+      · exact List.mem_cons_of_mem _ List.mem_cons_self)⟩
+
+/-- `scrubbedFns` for code that calls `x` and `y` indirectly, with each
+function of public address listed once (`pubFns`). -/
+theorem scrubbedPubFns {lm : Nat} {sig : Sig} {pre : Curry (sig.words abi.ptrBits) (Mem → Prop)} {post : sig.Post abi.ptrBits}
+    {wa : Bool} {leak : Option (Curry (sig.words abi.ptrBits) (Mem → List Nat))} {c : Prog isa} {x y : String}
+    (v : VecLevel) (stack : Nat)
+    (h : Verified target c (sig.contract (abi.withFns [x, y]) pre post wa stack leak))
+    (hsp : c.all (fun i => !isa.writesSp i) = true) (hd : c.x86_64Depth ≤ stack)
+    (hins : c.allInstrs (Ins v.level) = true) (hin : ∀ n ∈ UpperLock.inames c, n ∈ [x, y])
+    (hl : litSide stack 32 = true) (hrb : sig.retBits 64 = 32)
+    (hpost : PostOut (sig.contract (abi.withFns (pubFns x y)) pre post wa stack leak) 32) :
+    VerifiedScrubbed target (scrubAll v 32 stack c (lm := lm)) (sig.contract (abi.withFns (pubFns x y)) pre post wa stack leak)
+      32 :=
+  scrubbedFns v stack (Verified.dedupFns h) hsp hd hins (fun n hn => mem_pubFns (hin n hn)) hl hrb hpost
 
 /-! ## What the contracts read of memory
 
@@ -434,7 +476,7 @@ theorem verify_sat : ∃ s, (Spec.Dsa.verifyPrevalidatedContract abi 72).pre s :
 contract in constant time and returns without secret residue. -/
 theorem verify_scrubbed (A : SlotBackend) :
     VerifiedScrubbed target (Fn.verifyPrevalidatedS A.backend.level A.nm A.ns A.bm A.bs)
-      (Spec.Dsa.verifyPrevalidatedApi.contract (X86_64.abi.withFns [A.nm, A.ns]) 72) 32 := by
+      (Spec.Dsa.verifyPrevalidatedApi.contract (X86_64.abi.withFns (pubFns A.nm A.ns)) 72) 32 := by
   have e := A.ok.verify
   have hb := prevalidated_slot_verified (fns := [A.nm, A.ns]) A.M A.Sq e.inl
     (by simp only [List.length_cons, List.length_nil]; decide) A.verifyIn A.verifyMx
@@ -470,7 +512,7 @@ theorem verify_scrubbed (A : SlotBackend) :
           dsimp only [Curry.apply, ArgWord.ofRaw]
           erw [bytes_of hb.1, bytes_of hb.2.1, bytes_of hb.2.2.1]
           rfl)
-  exact scrubbedFns A.backend.level 72 hw (forwardS_spSafe e.sp) e.wdepth e.ins e.inames (by decide) rfl
+  exact scrubbedPubFns A.backend.level 72 hw (forwardS_spSafe e.sp) e.wdepth e.ins e.inames (by decide) rfl
     (Proof.Dsa.X86_64.Scrub.verifyPrevalidatedOut 72)
 
 theorem validatePublic_sat40 : ∃ s, (Spec.Dsa.validatePublicKeyContract abi 40).pre s := by
@@ -482,7 +524,7 @@ theorem validatePublic_sat40 : ∃ s, (Spec.Dsa.validatePublicKeyContract abi 40
 constant time and returns without secret residue. -/
 theorem validatePublic_scrubbed (A : SlotBackend) :
     VerifiedScrubbed target (Fn.validatePublicKeyS A.backend.level A.nm A.ns A.bm A.bs)
-      (Spec.Dsa.validatePublicKeyApi.contract (X86_64.abi.withFns [A.nm, A.ns]) 40) 32 := by
+      (Spec.Dsa.validatePublicKeyApi.contract (X86_64.abi.withFns (pubFns A.nm A.ns)) 40) 32 := by
   have e := A.ok.validate
   have hb := validating_slot_verified (fns := [A.nm, A.ns]) A.M A.Sq e.inl
     (by simp only [List.length_cons, List.length_nil]; decide) A.validateIn A.validateMx
@@ -510,7 +552,7 @@ theorem validatePublic_scrubbed (A : SlotBackend) :
           dsimp only [Curry.apply, ArgWord.ofRaw]
           erw [bytes_of hb.1]
           rfl)
-  exact scrubbedFns A.backend.level 40 hw (forwardS_spSafe e.sp) e.wdepth e.ins e.inames (by decide) rfl
+  exact scrubbedPubFns A.backend.level 40 hw (forwardS_spSafe e.sp) e.wdepth e.ins e.inames (by decide) rfl
     (Proof.Dsa.X86_64.Scrub.validatePublicKeyOut 40)
 
 theorem validatePrivate_sat40 : ∃ s, (Spec.Dsa.validatePrivateKeyContract abi 40).pre s := by
@@ -522,7 +564,7 @@ theorem validatePrivate_sat40 : ∃ s, (Spec.Dsa.validatePrivateKeyContract abi 
 constant time and returns without secret residue. -/
 theorem validatePrivate_scrubbed (A : SlotBackend) :
     VerifiedScrubbed target (Fn.validatePrivateKeyS A.backend.level A.nm A.ns A.bm A.bs)
-      (Spec.Dsa.validatePrivateKeyApi.contract (X86_64.abi.withFns [A.nm, A.ns]) 40) 32 := by
+      (Spec.Dsa.validatePrivateKeyApi.contract (X86_64.abi.withFns (pubFns A.nm A.ns)) 40) 32 := by
   have e := A.ok.validatePrivate
   have hb := validating_private_slot_verified (fns := [A.nm, A.ns]) A.M A.Sq e.inl
     (by simp only [List.length_cons, List.length_nil]; decide) A.validatePrivateIn A.validatePrivateMx
@@ -550,7 +592,7 @@ theorem validatePrivate_scrubbed (A : SlotBackend) :
           dsimp only [Curry.apply, ArgWord.ofRaw]
           erw [bytes_of hb.1]
           rfl)
-  exact scrubbedFns A.backend.level 40 hw (forwardS_spSafe e.sp) e.wdepth e.ins e.inames (by decide) rfl
+  exact scrubbedPubFns A.backend.level 40 hw (forwardS_spSafe e.sp) e.wdepth e.ins e.inames (by decide) rfl
     (Proof.Dsa.X86_64.Scrub.validatePrivateKeyOut 40)
 
 theorem deriveKey_sat56 : ∃ s, (Spec.Dsa.deriveKeyContract abi 56).pre s := by
@@ -562,7 +604,7 @@ theorem deriveKey_sat56 : ∃ s, (Spec.Dsa.deriveKeyContract abi 56).pre s := by
 constant time and returns without secret residue. -/
 theorem deriveKey_scrubbed (A : SlotBackend) :
     VerifiedScrubbed target (Fn.deriveKeyS A.backend.level A.nm A.ns A.bm A.bs)
-      (Spec.Dsa.deriveKeyApi.contract (X86_64.abi.withFns [A.nm, A.ns]) 56) 32 := by
+      (Spec.Dsa.deriveKeyApi.contract (X86_64.abi.withFns (pubFns A.nm A.ns)) 56) 32 := by
   have e := A.ok.derive
   have hb := derive_slot_verified (fns := [A.nm, A.ns]) A.M A.Sq e.inl
     (by simp only [List.length_cons, List.length_nil]; decide) A.deriveIn A.deriveMx
@@ -598,7 +640,7 @@ theorem deriveKey_scrubbed (A : SlotBackend) :
           dsimp only [Curry.apply, ArgWord.ofRaw]
           erw [bytes_of hb.2.1, bytes_of hb.2.2.1]
           rfl)
-  exact scrubbedFns A.backend.level 56 hw (forwardS_spSafe e.sp) e.wdepth e.ins e.inames (by decide) rfl
+  exact scrubbedPubFns A.backend.level 56 hw (forwardS_spSafe e.sp) e.wdepth e.ins e.inames (by decide) rfl
     (Proof.Dsa.X86_64.Scrub.deriveKeyOut 56)
 
 theorem validatePublic_spSafe (A : SlotBackend) :

@@ -3,6 +3,8 @@ module
 import VerifiedGarbage.Proof.Framework.KernelRfl
 public import VerifiedGarbage.Proof.Rsa.AArch64.PrivImpl
 public import VerifiedGarbage.Proof.Bignum.AArch64.CrtWindowBase
+import VerifiedGarbage.Proof.Bignum.AArch64.CrtCallLit
+import VerifiedGarbage.Proof.Framework.Lit
 public import VerifiedGarbage.Proof.Bignum.AArch64.PcVerified
 public import VerifiedGarbage.Proof.Rsa.AArch64.FoldedChecked
 public import VerifiedGarbage.Proof.Bignum.AArch64.BlockedRedcAdd
@@ -116,14 +118,37 @@ asks for.
 
 @[expose] public section
 
+namespace VG.Proof.Bignum.AArch64.WindowFive
+
+open VG VG.AArch64
+
+/-- `vg_rsa_crt_exp` keeps the high half of `v26`, which holds its caller's link. -/
+theorem crtExp_lane : ∀ i ∈ instrs (VG.Impl.Rsa.AArch64.WindowFive.expBody called.code
+    WindowVector.selector.code Mont.calledProductEight.mm), keepsLane .v26 1 i = true := by
+  have e : VG.Impl.Rsa.AArch64.WindowFive.expBody called.code WindowVector.selector.code
+      Mont.calledProductEight.mm = VG.Impl.Rsa.AArch64.WindowFive.crtExp := by kernel_rfl
+  have h : VG.Impl.Rsa.AArch64.WindowFive.crtExpAnon.allInstrs (keepsLane .v26 1) = true := by lit_decide
+  rw [Code.allInstrs_eq, List.all_eq_true, VG.Impl.Rsa.AArch64.WindowFive.crtExpAnon,
+    VG.Impl.Rsa.AArch64.WindowFive.instrs_eraseNames] at h
+  rw [e]
+  exact fun i hi => h i hi
+
+theorem base_verified : Verified target code (Proof.Rsa.privateCrtContract abi 0) :=
+  verified called Mont.calledProductEight WindowVector.selector crtExp_lane
+
+theorem given_verified : Verified target codeGiven Proof.Rsa.AArch64.privateCrtProductContract :=
+  verifiedGiven called Mont.calledProductEight WindowVector.selector crtExp_lane
+
+end VG.Proof.Bignum.AArch64.WindowFive
+
 namespace VG.Proof.Variants.RsaPrivateCrt.AArch64.Base
 
 open VG.AArch64 VG.Proof.Bignum VG.Proof.Bignum.AArch64
 
-/-- What the kernel evaluates of the four functions: that none has a frame or touches DIT. One
-declaration states it of all of them, since the kernel remembers what it has evaluated only
-within a declaration: each function's code is built once for its two checks, and the two
-exponentiations are built of the same code. -/
+open VG.Impl.Rsa.AArch64.WindowFive (privAnon givenAnon precomputeAnon checkedAnon crtWindow crtSelect
+  noFrames_eraseNames all_eraseNames) in
+/-- What the kernel evaluates of the four functions: that none has a frame or touches DIT, of
+their literals without their calls' names (`CrtCallLit.lean`), which neither check reads. -/
 theorem checks :
     ((WindowFive.code.noFrames = true ∧ WindowFive.code.all (fun i => !i.touchesDit) = true) ∧
       WindowFive.codeGiven.noFrames = true ∧ WindowFive.codeGiven.all (fun i => !i.touchesDit) = true) ∧
@@ -131,7 +156,20 @@ theorem checks :
       (Impl.Rsa.AArch64.Precompute.code Mont.base.mm).all (fun i => !i.touchesDit) = true) ∧
     (Impl.Rsa.AArch64.Folded.checked Mont.calledProductEight.mm).noFrames = true ∧
       (Impl.Rsa.AArch64.Folded.checked Mont.calledProductEight.mm).all (fun i => !i.touchesDit) = true := by
-  decide +kernel
+  have h : ((privAnon.noFrames = true ∧ privAnon.all (fun i => !i.touchesDit) = true) ∧
+      givenAnon.noFrames = true ∧ givenAnon.all (fun i => !i.touchesDit) = true) ∧
+      (precomputeAnon.noFrames = true ∧ precomputeAnon.all (fun i => !i.touchesDit) = true) ∧
+      checkedAnon.noFrames = true ∧ checkedAnon.all (fun i => !i.touchesDit) = true := by
+    lit_decide
+  have e : WindowFive.code = Impl.Rsa.AArch64.WindowFive.code crtWindow crtSelect
+      Impl.Bignum.AArch64.MulFixedCall.mm := by kernel_rfl
+  have eg : WindowFive.codeGiven = Impl.Rsa.AArch64.WindowFive.codeGiven crtWindow crtSelect
+      Impl.Bignum.AArch64.MulFixedCall.mm := by kernel_rfl
+  have eb : Mont.base.mm = Impl.Bignum.AArch64.SquareEightCall.mm := rfl
+  have ep : Mont.calledProductEight.mm = Impl.Bignum.AArch64.MulFixedCall.mm := rfl
+  rw [e, eg, eb, ep]
+  simpa only [privAnon, givenAnon, precomputeAnon, checkedAnon, noFrames_eraseNames, all_eraseNames]
+    using h
 
 def variant : Proof.Rsa.AArch64.CrtImpl where
   name := "vg_rsa_private_crt"

@@ -585,7 +585,7 @@ with the message at `scratch + sMsg`, then `finalize` into `V`
 (`vfin_ok`) or `K` (`vmfin_ok`): `V = HMAC_K(V)` from a new `K`, saving the
 states (`hmacVS_ok`), or from the saved ones (`hmacVR_ok`);
 `K = HMAC_K(V ‖ m)` (`hmacKB_ok`). With the message `b ‖ d ‖ h` or `b`
-(`msg_ok`): steps d–e and f–g (`rekeyFull_ok`) and h.3 (`rekey_ok`). They
+(`msg_ok`): steps d–e and f–g (`rekeyStep_ok`, `Cand.lean`) and h.3 (`rekey_ok`). They
 change only `scratch`, the stack below the frame, `K` and `V` (`KVW`).
 
 HMAC's two states just after `init` with the key `K` depend only on `K`, so
@@ -986,18 +986,6 @@ theorem rekey_gen (hL : L.Ok) (hq : HOk P L) {t : State} (hc : Ctx L g m₀ t) {
       exact .inl (Offset.sub_base _ (by anums)))).trans hfw).trans hf'
   · rw [hk', hkw, hku, hvu, hbu, List.append_assoc]
   · rw [hv', hk', hvw, hvu]
-
-/-- `K = HMAC_K(V ‖ b ‖ d ‖ h)`, then `V = HMAC_K(V)` (steps d–e, f–g). -/
-theorem rekeyFull_ok (hL : L.Ok) (hq : HOk P L) {t : State} (hc : Ctx L g m₀ t) (b : Nat)
-    (hS : b ≠ 0 → SavedK P L t.mem (kOf P L t.mem)) :
-    WP isa ((cfgOf P).rekeyFull b) t fun t' => Ctx L g m₀ t' ∧ Frame (KVW L) t.mem t'.mem ∧
-      kOf P L t'.mem = P.mac (kOf P L t.mem) (vOf P L t.mem ++ [BitVec.ofNat 8 b] ++
-        (Spec.Sha256.bytesAt t.mem L.d P.Q ++ hOf P L t.mem)) ∧
-      vOf P L t'.mem = P.mac (kOf P L t'.mem) (vOf P L t.mem) ∧ SavedK P L t'.mem (kOf P L t'.mem) := by
-  unfold Cfg.rekeyFull
-  refine WP.mono (rekey_gen (full := true) hL hq hc (decide (b = 0)) fun h => hS (by simpa using h))
-    fun t' h => ?_
-  simpa using h
 
 /-- `K = HMAC_K(V ‖ 0x00)`, then `V = HMAC_K(V)` (step h.3). -/
 theorem rekey_ok (hL : L.Ok) (hq : HOk P L) {t : State} (hc : Ctx L g m₀ t) :

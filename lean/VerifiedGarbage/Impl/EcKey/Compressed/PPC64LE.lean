@@ -48,7 +48,7 @@ def compressFinish (c : Cfg) : List Instr :=
 /-- `vg_ec_<curve>_compress_public_key`. -/
 def compress (c : Cfg) : Prog isa :=
   .seq (setup c) <|
-  .seq (.block (Ecdh.PPC64LE.Cfg.peerAt c .r12)) <|
+  .seq (Ecdh.PPC64LE.Cfg.peerAt c .r12) <|
   .seq (Ecdh.PPC64LE.Cfg.valCall c) (.block (compressFinish c))
 
 end VG.Impl.EcKey.Compressed.PPC64LE

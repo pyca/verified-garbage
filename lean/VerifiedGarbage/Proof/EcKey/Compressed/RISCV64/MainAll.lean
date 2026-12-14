@@ -432,10 +432,10 @@ theorem p_lt : E.c.C.p < 2 ^ (64 * E.c.n) :=
 mask of that byte being `02` or `03` and of `x < p`, the constants and the
 root's exponent. -/
 theorem dsetup_ok {s : State} (hs : E.DPre s) :
-    WP isa (.block (saveCode .a2 ++ E.load (E.c.sl CX) .a1 1 ++ Cfg.parCode E.c .a1 ++
-      Cfg.tagMask .a1 ++ sdAt .a7 wb (E.c.sl FLAG) ++ constCode E.c ++
+    WP isa (.seq (.block (saveCode .a2 ++ E.load (E.c.sl CX) .a1 1 ++ Cfg.parCode E.c .a1 ++
+      Cfg.tagMask .a1 ++ sdAt .a7 wb (E.c.sl FLAG))) (.seq (constsP E.c E.call) (.block (
       setConst E.c.n (E.c.sl EXPS) ((E.c.C.p + 1) / 4) ++ ltMask E.c.n (E.c.sl CX) (E.c.sl MP) ++
-      andFlag E.c)) s fun s' => E.DPost s s' := by
+      andFlag E.c)))) s fun s' => E.DPost s s' := by
   obtain ⟨hrd, hwr, hpo, hpw, how, hfo, hfp, hfs, hal⟩ := hs
   obtain hL := E.Ln
   obtain h9 := E.n9
@@ -444,6 +444,7 @@ theorem dsetup_ok {s : State} (hs : E.DPre s) :
   obtain top : ∀ i, i < 45 → E.c.sl i + 8 * E.c.n ≤ 2 ^ 64 := fun i hi => Nat.le_trans (fit i hi) (by decide)
   generalize hb : s.gpr .a2 = base at hwr hpw how hfs hal
   obtain hwr' : (⟨base, 8192⟩ : Region) ∈ s.wr := by rw [hwr]; simp
+  refine WP.seq ?_
   simp only [List.append_assoc]
   refine WP.block_append (WP.mono (TKit.save_ok hb hwr' hfs hal)
     fun s₁ ⟨hw₁, h3₁, o₁, g₁, rd₁, wr₁, sp₁, U₁, w0, w1, w2, w3, w4⟩ => ?_)
@@ -478,12 +479,11 @@ theorem dsetup_ok {s : State} (hs : E.DPre s) :
       rw [a1₄, u₄.rd, u₄.wr, u₃a.rd, u₃a.wr, u₃.rd, u₃.wr]; exact in₂))
     fun s₅ ⟨r₅, m₅, g₅⟩ => ?_)
   obtain hw₅ := hw₄.of_rest r₅
-  refine sdAt_ws hw₅ (by decide) (d := E.c.sl FLAG) (by kit_slots E) (sl8 _ _) fun s₆ u₆ => ?_
+  rw [← List.append_nil (sdAt _ _ _)]
+  refine sdAt_ws hw₅ (by decide) (d := E.c.sl FLAG) (by kit_slots E) (sl8 _ _) fun s₆ u₆ => WP.block_nil ?_
   obtain hw₆ := hw₅.of_kp (Kp.of_mupd u₆)
-  -- The constants and the root's exponent.
-  rw [constCode_eq]
-  refine WP.block_append (WP.mono (TKit.consts_ok E.c E.n9 _ hw₆ (TKit.consts_le E.c) (consts_nodup E.c))
-    fun s₇ ⟨r₇, U₇, e₇⟩ => ?_)
+  -- The constants, by `constsP`, and the root's exponent.
+  refine WP.seq (WP.mono (TKit.constsP_ok E.c E.n9 E.call hw₆) fun s₇ ⟨_, r₇, U₇, e₇⟩ => ?_)
   obtain hw₇ := hw₆.of_rest r₇
   refine WP.block_append (WP.mono (setConst_ok E.c.n hw₇ (o := E.c.sl EXPS) (x := (E.c.C.p + 1) / 4) (sl8 _ _)
     (fit _ (by decide))) fun s₈ ⟨r₈, O₈, e₈⟩ => ?_)
@@ -508,7 +508,7 @@ theorem dsetup_ok {s : State} (hs : E.DPre s) :
   obtain hp4 : ∀ x ∈ preserved, x ∉ [Reg.t0] := by decide
   obtain hp5 : ∀ x ∈ preserved, x ≠ .t0 := by decide
   obtain gp : ∀ x ∈ preserved, s₁₀.gpr x = s₁.gpr x := fun x hx => by
-    rw [r₁₀.gpr _ (hp4 x hx), r₉.gpr _ (hp3 x hx), r₈.gpr _ (hp2 x hx), r₇.gpr _ (hp2 x hx), u₆.gpr,
+    rw [r₁₀.gpr _ (hp4 x hx), r₉.gpr _ (hp3 x hx), r₈.gpr _ (hp2 x hx), r₇.gpr _ (preserved_not_link x hx), u₆.gpr,
       r₅.gpr _ (hp1 x hx), u₄.gpr, u₃a.other _ (hp5 x hx), u₃.other _ (hp5 x hx), r₂.gpr _ (hp2 x hx)]
   obtain b₂ : s₂.mem (s.gpr .a1) = s.mem (s.gpr .a1) := by
     obtain h1 := bytesAt_unch (U₁.trans O₂.unch) (q := s.gpr .a1) (n := 1) (by kit_ranges (first | decide | kit_slots E))
@@ -956,9 +956,9 @@ theorem neg_ofNat {p : Nat} [NeZero p] {v : Nat} (hv : v < p) : Fin.ofNat p ((p 
 
 /-- `vg_ec_<curve>_decompress_public_key`, as the kit reads and writes its numbers. -/
 def decompProg : Prog isa :=
-  .seq (.block (saveCode .a2 ++ E.load (E.c.sl CX) .a1 1 ++ Cfg.parCode E.c .a1 ++ Cfg.tagMask .a1 ++
-    sdAt .a7 wb (E.c.sl FLAG) ++ constCode E.c ++ setConst E.c.n (E.c.sl EXPS) ((E.c.C.p + 1) / 4) ++
-    ltMask E.c.n (E.c.sl CX) (E.c.sl MP) ++ andFlag E.c)) <|
+  .seq (.seq (.block (saveCode .a2 ++ E.load (E.c.sl CX) .a1 1 ++ Cfg.parCode E.c .a1 ++ Cfg.tagMask .a1 ++
+    sdAt .a7 wb (E.c.sl FLAG))) (.seq (constsP E.c E.call) (.block (setConst E.c.n (E.c.sl EXPS) ((E.c.C.p + 1) / 4) ++
+    ltMask E.c.n (E.c.sl CX) (E.c.sl MP) ++ andFlag E.c)))) <|
   .seq (fprog E.c.FP (Cfg.rhsOps E.c)) <|
   .seq (pow (Cfg.sqrtP E.c) E.c.FP) <|
   .seq (fprog E.c.FP (Cfg.rootOps E.c)) <|

@@ -164,24 +164,36 @@ theorem sv_out {base : Addr} {m m' : Mem} {j : Nat} (h : Outside base (c.sl j) (
   have := sl_le c h7 hi
   exact h.wordsVal (sl_apart c hij) (by omega_using [hn, this])
 
-/-- The constants, the key's `x` and `y`, and the checks of its first byte,
-`x` and `y`. `hq` reads the key's pointer in any state that changed only the working
+theorem peerFront_eq (c : Cfg) (i : Nat) : Impl.Ecdh.X86.Cfg.peerFront c i =
+    setConst c.n (c.sl R2P) (c.R * c.R % c.C.p) ++ (setConst c.n (c.sl BP) (c.mont c.C.b) ++
+    (([.mov .ebx (.mem (Cfg.argOp i)), .alu .add .ebx (.imm 1)] : List Instr) ++
+    (loadBytes c.C.len c.n (c.sl E) .ebx ++ (([.alu .add .ebx (.imm (BitVec.ofNat 32 c.C.len))] : List Instr) ++
+    (loadBytes c.C.len c.n (c.sl QY) .ebx ++ Impl.Ecdh.X86.Cfg.checkLeadAt c i))))) := by
+  simp only [Impl.Ecdh.X86.Cfg.peerFront, Impl.Ecdh.X86.Cfg.consts, List.flatMap_cons, List.flatMap_nil,
+    List.append_nil, List.append_assoc]
+
+theorem peerAt_split (c : Cfg) (i : Nat) : Impl.Ecdh.X86.Cfg.peerAt c i =
+    Impl.Ecdh.X86.Cfg.peerFront c i ++
+      (Impl.Ecdh.X86.Cfg.checkLtP c (c.sl E) ++ Impl.Ecdh.X86.Cfg.checkLtP c (c.sl QY)) := by
+  rw [peer_eq, peerFront_eq]; simp only [List.append_assoc]
+
+/-- The constants, the key's `x` and `y`, and the check of its first byte.
+`hq` reads the key's pointer in any state that changed only the working
 space since `s`. -/
-theorem peer_ok (hc : CfgOk c) {base : Addr} {s : State} (hs : Scr s base size c.dep) {q32 : BitVec 32}
+theorem peerFront_ok (hc : CfgOk c) {base : Addr} {s : State} (hs : Scr s base size c.dep) {q32 : BitVec 32}
     {i : Nat} (hq : ∀ t : State, t.gpr .esp = s.gpr .esp → t.rd ++ t.wr = s.rd ++ s.wr →
       Outside base 0 size s.mem t.mem → readSrc t (.mem (Cfg.argOp i)) = some q32)
     (hqfit : q32.toNat + (1 + 2 * c.C.len) ≤ 2 ^ 32)
     (hin : (⟨q32.setWidth 64, 1 + 2 * c.C.len⟩ : Region) ∈ s.rd ++ s.wr)
-    (hd : Region.Disjoint ⟨q32.setWidth 64, 1 + 2 * c.C.len⟩ ⟨base, size⟩) (hmp : sv c base s MP = c.C.p) :
-    WP isa (.block (Impl.Ecdh.X86.Cfg.peerAt c i)) s fun s' =>
+    (hd : Region.Disjoint ⟨q32.setWidth 64, 1 + 2 * c.C.len⟩ ⟨base, size⟩) :
+    WP isa (.block (Impl.Ecdh.X86.Cfg.peerFront c i)) s fun s' =>
       Scr s' base size c.dep ∧ Keeps [.eax, .ebx, .edx] s s' ∧
       Unch base (slW c [R2P, BP, E, QY] ++ [(c.sl FLAG, 4)]) s.mem s'.mem ∧
       sv c base s' R2P = c.R * c.R % c.C.p ∧ sv c base s' BP = c.mont c.C.b ∧
       sv c base s' E = ofBytes (Spec.Ecdsa.bytesAt s.mem (q32.setWidth 64 + BitVec.ofNat 64 1) c.C.len) ∧
       sv c base s' QY =
         ofBytes (Spec.Ecdsa.bytesAt s.mem (q32.setWidth 64 + BitVec.ofNat 64 (1 + c.C.len)) c.C.len) ∧
-      flagW c base s' = flagW c base s &&& mask32 (s.mem (q32.setWidth 64) = 4) &&&
-        mask32 (sv c base s' E < c.C.p) &&& mask32 (sv c base s' QY < c.C.p) := by
+      flagW c base s' = flagW c base s &&& mask32 (s.mem (q32.setWidth 64) = 4) := by
   have h0 := hc.n0
   have h7 := hc.n10
   have hn := hs.nowrap
@@ -197,7 +209,7 @@ theorem peer_ok (hc : CfgOk c) {base : Addr} {s : State} (hs : Scr s base size c
   obtain hE := sl_le c h7 (i := E) (by decide)
   obtain hM := sl_le c h7 (i := MP) (by decide)
   generalize hq64 : q32.setWidth 64 = q at hin hd ⊢
-  rw [peer_eq]
+  rw [peerFront_eq]
   -- The constants.
   refine WP.block_append (WP.mono (setConst_ok hs hR2 (show c.R * c.R % c.C.p < 2 ^ (64 * c.n) from
     Nat.lt_trans (Nat.mod_lt _ (by omega_using [hp3])) hpl)) fun s₁ ⟨e₁, k₁, O₁⟩ => ?_)
@@ -255,25 +267,20 @@ theorem peer_ok (hc : CfgOk c) {base : Addr} {s : State} (hs : Scr s base size c
     ((W₂.trans (O₅.mono (Nat.zero_le _) (by omega_using [hE]))).trans (O₇.mono (Nat.zero_le _) (by omega_using [hY])))
   obtain hrw₇ : s₇.rd ++ s₇.wr = s.rd ++ s.wr := by rw [k₇'.2.1, k₇'.2.2]
   -- the first byte
-  refine WP.block_append (WP.mono (checkLead_ok c hs₇ (hq s₇ (k₇'.1 _ (by decide)) hrw₇ W₇)
+  refine (WP.mono (checkLead_ok c hs₇ (hq s₇ (k₇'.1 _ (by decide)) hrw₇ W₇)
     ⟨_, by rw [hrw₇]; exact hin, by
       have := Offset.contains_base q (d := 0) (n := 1) (k := 1 + 2 * c.C.len) (by omega_using []) (by omega_using [])
       rw [BitVec.add_zero] at this; rw [hq64]; exact this⟩ hF) fun s₈ ⟨f₈, k₈, O₈⟩ => ?_)
   rw [hq64] at f₈
   obtain hs₈ := hs₇.of_keeps k₈ (by decide)
-  -- `x < p`
-  refine WP.block_append (WP.mono (checkLtP_ok c hs₈ h0 hE hM hF) fun s₉ ⟨f₉, k₉, O₉⟩ => ?_)
-  obtain hs₉ := hs₈.of_keeps k₉ (by decide)
-  -- `y < p`
-  refine WP.mono (checkLtP_ok c hs₉ h0 hY hM hF) fun s₁₀ ⟨f₁₀, k₁₀, O₁₀⟩ => ?_
   -- The slots.
   obtain v₇ : ∀ {i}, i < 45 → i ≠ R2P → i ≠ BP → i ≠ E → i ≠ QY →
       wordsVal s₇.mem base (c.sl i) c.n = wordsVal s.mem base (c.sl i) c.n :=
     fun hi h₁ h₂ h₃ h₄ => by
       rw [sv_out O₇ h7 hn hi h₄, sv_out O₅ h7 hn hi h₃, sv_out O₂ h7 hn hi h₂, sv_out O₁ h7 hn hi h₁]
-  obtain v₁₀ : ∀ {i}, i < 45 → i ≠ FLAG →
-      wordsVal s₁₀.mem base (c.sl i) c.n = wordsVal s₇.mem base (c.sl i) c.n := fun hi hf =>
-    ((sv_flag O₁₀ h0 h7 hn hi hf).trans (sv_flag O₉ h0 h7 hn hi hf)).trans (sv_flag O₈ h0 h7 hn hi hf)
+  obtain v₈ : ∀ {i}, i < 45 → i ≠ FLAG →
+      wordsVal s₈.mem base (c.sl i) c.n = wordsVal s₇.mem base (c.sl i) c.n := fun hi hf =>
+    sv_flag O₈ h0 h7 hn hi hf
   obtain flag₇ : flagW c base s₇ = flagW c base s := by
     obtain hap : ∀ {j}, j < 45 → j ≠ FLAG → c.sl FLAG + 4 ≤ c.sl j ∨ c.sl j + 8 * c.n ≤ c.sl FLAG :=
       fun hj hjf => by have := sl_apart c (Ne.symm hjf) (i := FLAG); omega_using [hl8, hlhi, this]
@@ -281,47 +288,94 @@ theorem peer_ok (hc : CfgOk c) {base : Addr} {s : State} (hs : Scr s base size c
       BitVec.eq_of_toNat_eq (O₅.w32 (hap (j := E) (by decide) (by decide)) (by omega_using [hsz, hF])),
       BitVec.eq_of_toNat_eq (O₂.w32 (hap (j := BP) (by decide) (by decide)) (by omega_using [hsz, hF])),
       BitVec.eq_of_toNat_eq (O₁.w32 (hap (j := R2P) (by decide) (by decide)) (by omega_using [hsz, hF]))]
-  obtain mp₇ : wordsVal s₇.mem base (c.sl MP) c.n = c.C.p :=
-    (v₇ (i := MP) (by decide) (by decide) (by decide) (by decide) (by decide)).trans hmp
-  obtain xE : sv c base s₁₀ E = ofBytes (Spec.Ecdsa.bytesAt s.mem (q + BitVec.ofNat 64 1) c.C.len) := by
-    show wordsVal s₁₀.mem _ _ _ = _
-    rw [v₁₀ (i := E) (by decide) (by decide), sv_out O₇ h7 hn (by decide) (by decide), e₅]
+  obtain xE : sv c base s₈ E = ofBytes (Spec.Ecdsa.bytesAt s.mem (q + BitVec.ofNat 64 1) c.C.len) := by
+    show wordsVal s₈.mem _ _ _ = _
+    rw [v₈ (i := E) (by decide) (by decide), sv_out O₇ h7 hn (by decide) (by decide), e₅]
     exact congrArg Spec.Weierstrass.ofBytes (bytesAt_keep W₂ ((hd.sub_left (Offset.sub_base q (by omega_using []))))
       (by omega_using [hsz]) (by omega_using [hbt₆]))
-  obtain yQ : sv c base s₁₀ QY =
+  obtain yQ : sv c base s₈ QY =
       ofBytes (Spec.Ecdsa.bytesAt s.mem (q + BitVec.ofNat 64 (1 + c.C.len)) c.C.len) := by
-    show wordsVal s₁₀.mem _ _ _ = _
-    rw [v₁₀ (i := QY) (by decide) (by decide), e₇]
+    show wordsVal s₈.mem _ _ _ = _
+    rw [v₈ (i := QY) (by decide) (by decide), e₇]
     exact congrArg Spec.Weierstrass.ofBytes (bytesAt_keep (W₂.trans (O₅.mono (Nat.zero_le _) (by omega_using [hE])))
       (hd.sub_left (Offset.sub_base q (by omega_using []))) (by omega_using [hsz]) (by omega_using [hbt₆]))
-  refine ⟨hs₉.of_keeps k₁₀ (by decide), ?_, ?_, ?_, ?_, xE, yQ, ?_⟩
-  · exact (((k₇'.mono (by decide)).widen k₈).widen k₉).widen k₁₀
-  · have U := (((((O₁.unch.trans O₂.unch).trans O₅.unch).trans O₇.unch).trans O₈.unch).trans
-      O₉.unch).trans O₁₀.unch
+  refine ⟨hs₈, (k₇'.mono (by decide)).widen k₈, ?_, ?_, ?_, xE, yQ, ?_⟩
+  · have U := ((((O₁.unch.trans O₂.unch).trans O₅.unch).trans O₇.unch).trans O₈.unch)
     refine U.mono fun w hw => ?_
     simp only [List.mem_append, List.mem_cons, List.not_mem_nil, or_false,
       List.map_cons, List.map_nil, slW] at hw ⊢
     grind
-  · show wordsVal s₁₀.mem _ _ _ = _
-    rw [v₁₀ (i := R2P) (by decide) (by decide), sv_out O₇ h7 hn (by decide) (by decide),
+  · show wordsVal s₈.mem _ _ _ = _
+    rw [v₈ (i := R2P) (by decide) (by decide), sv_out O₇ h7 hn (by decide) (by decide),
       sv_out O₅ h7 hn (by decide) (by decide), sv_out O₂ h7 hn (by decide) (by decide), e₁]
-  · show wordsVal s₁₀.mem _ _ _ = _
-    rw [v₁₀ (i := BP) (by decide) (by decide), sv_out O₇ h7 hn (by decide) (by decide),
+  · show wordsVal s₈.mem _ _ _ = _
+    rw [v₈ (i := BP) (by decide) (by decide), sv_out O₇ h7 hn (by decide) (by decide),
       sv_out O₅ h7 hn (by decide) (by decide), e₂]
-  · have mp₈ : wordsVal s₈.mem base (c.sl MP) c.n = c.C.p := by
-      rw [sv_flag O₈ h0 h7 hn (i := MP) (by decide) (by decide)]; exact mp₇
-    obtain mp₉ : wordsVal s₉.mem base (c.sl MP) c.n = c.C.p := by
-      rw [sv_flag O₉ h0 h7 hn (i := MP) (by decide) (by decide)]; exact mp₈
-    obtain e₈ : wordsVal s₈.mem base (c.sl E) c.n = sv c base s₁₀ E := by
-      rw [sv_flag O₈ h0 h7 hn (i := E) (by decide) (by decide)]
-      exact (((sv_flag O₁₀ h0 h7 hn (i := E) (by decide) (by decide)).trans
-        (sv_flag O₉ h0 h7 hn (i := E) (by decide) (by decide))).trans
-        (sv_flag O₈ h0 h7 hn (i := E) (by decide) (by decide))).symm
-    obtain y₉ : wordsVal s₉.mem base (c.sl QY) c.n = sv c base s₁₀ QY :=
-      (sv_flag O₁₀ h0 h7 hn (i := QY) (by decide) (by decide)).symm
-    obtain lead₇ : s₇.mem q = s.mem q := by
+  · obtain lead₇ : s₇.mem q = s.mem q := by
       have := keep_of_disjoint' W₇ hd (by omega_using [hsz]) (i := 0) (by omega_using []) (by omega_using [hbt₆])
       rwa [BitVec.add_zero] at this
-    rw [f₁₀, f₉, f₈, flag₇, lead₇, e₈, mp₈, y₉, mp₉]
+    rw [f₈, flag₇, lead₇]
+
+/-- The checks of `x < p` and `y < p`: only the flag changes. -/
+theorem checks_ok (hc : CfgOk c) {base : Addr} {s : State} (hs : Scr s base size c.dep)
+    (hmp : sv c base s MP = c.C.p) :
+    WP isa (.block (Impl.Ecdh.X86.Cfg.checkLtP c (c.sl E) ++ Impl.Ecdh.X86.Cfg.checkLtP c (c.sl QY))) s fun s' =>
+      Scr s' base size c.dep ∧ Keeps [.eax, .edx] s s' ∧ Outside base (c.sl FLAG) 4 s.mem s'.mem ∧
+      flagW c base s' = flagW c base s &&& mask32 (sv c base s E < c.C.p) &&& mask32 (sv c base s QY < c.C.p) := by
+  have h0 := hc.n0
+  have h7 := hc.n10
+  have hn := hs.nowrap
+  have hsz : size = 8192 := rfl
+  obtain hF : c.sl FLAG + 4 ≤ size := by have := sl_le c h7 (i := FLAG) (by decide); omega_arith
+  obtain hY := sl_le c h7 (i := QY) (by decide)
+  obtain hE := sl_le c h7 (i := E) (by decide)
+  obtain hM := sl_le c h7 (i := MP) (by decide)
+  refine WP.block_append (WP.mono (checkLtP_ok c hs h0 hE hM hF) fun s₉ ⟨f₉, k₉, O₉⟩ => ?_)
+  obtain hs₉ := hs.of_keeps k₉ (by decide)
+  refine WP.mono (checkLtP_ok c hs₉ h0 hY hM hF) fun s₁₀ ⟨f₁₀, k₁₀, O₁₀⟩ => ⟨hs₉.of_keeps k₁₀ (by decide),
+    k₉.trans k₁₀, O₉.trans O₁₀, ?_⟩
+  obtain mp₉ : wordsVal s₉.mem base (c.sl MP) c.n = c.C.p := by
+    rw [sv_flag O₉ h0 h7 hn (i := MP) (by decide) (by decide)]; exact hmp
+  rw [f₁₀, f₉, mp₉, sv_flag O₉ h0 h7 hn (i := QY) (by decide) (by decide)]
+  exact congrArg (fun v => flagW c base s &&& mask32 (wordsVal s.mem base (c.sl E) c.n < v) &&&
+    mask32 (wordsVal s.mem base (c.sl QY) c.n < c.C.p)) hmp
+
+/-- The constants, the key's `x` and `y`, and the checks of its first byte,
+`x` and `y`. `hq` reads the key's pointer in any state that changed only the working
+space since `s`. -/
+theorem peer_ok (hc : CfgOk c) {base : Addr} {s : State} (hs : Scr s base size c.dep) {q32 : BitVec 32}
+    {i : Nat} (hq : ∀ t : State, t.gpr .esp = s.gpr .esp → t.rd ++ t.wr = s.rd ++ s.wr →
+      Outside base 0 size s.mem t.mem → readSrc t (.mem (Cfg.argOp i)) = some q32)
+    (hqfit : q32.toNat + (1 + 2 * c.C.len) ≤ 2 ^ 32)
+    (hin : (⟨q32.setWidth 64, 1 + 2 * c.C.len⟩ : Region) ∈ s.rd ++ s.wr)
+    (hd : Region.Disjoint ⟨q32.setWidth 64, 1 + 2 * c.C.len⟩ ⟨base, size⟩) (hmp : sv c base s MP = c.C.p) :
+    WP isa (.block (Impl.Ecdh.X86.Cfg.peerAt c i)) s fun s' =>
+      Scr s' base size c.dep ∧ Keeps [.eax, .ebx, .edx] s s' ∧
+      Unch base (slW c [R2P, BP, E, QY] ++ [(c.sl FLAG, 4)]) s.mem s'.mem ∧
+      sv c base s' R2P = c.R * c.R % c.C.p ∧ sv c base s' BP = c.mont c.C.b ∧
+      sv c base s' E = ofBytes (Spec.Ecdsa.bytesAt s.mem (q32.setWidth 64 + BitVec.ofNat 64 1) c.C.len) ∧
+      sv c base s' QY =
+        ofBytes (Spec.Ecdsa.bytesAt s.mem (q32.setWidth 64 + BitVec.ofNat 64 (1 + c.C.len)) c.C.len) ∧
+      flagW c base s' = flagW c base s &&& mask32 (s.mem (q32.setWidth 64) = 4) &&&
+        mask32 (sv c base s' E < c.C.p) &&& mask32 (sv c base s' QY < c.C.p) := by
+  have h0 := hc.n0
+  have h7 := hc.n10
+  have hn := hs.nowrap
+  rw [peerAt_split, WP.block_append_iff]
+  refine WP.mono (peerFront_ok hc hs hq hqfit hin hd) fun s₈ ⟨hs₈, k₈, U₈, r2, bp, xE, yQ, f₈⟩ =>
+    WP.mono (checks_ok hc hs₈ ?_) fun s₁₀ ⟨hs₁₀, k₁₀, O₁₀, f₁₀⟩ => ⟨hs₁₀, k₈.widen k₁₀, U₈.trans O₁₀.unch |>.mono ?_,
+      ?_, ?_, ?_, ?_, ?_⟩
+  · exact (sv_unch U₈ h7 hn (i := MP) (by decide) (apart_append (apart_slW (by decide)) (apart_flag h0 (by decide)))).trans hmp
+  · intro w hw
+    rcases List.mem_append.mp hw with hw | hw
+    · exact hw
+    · exact List.mem_append_right _ hw
+  · exact (sv_flag O₁₀ h0 h7 hn (i := R2P) (by decide) (by decide)).trans r2
+  · exact (sv_flag O₁₀ h0 h7 hn (i := BP) (by decide) (by decide)).trans bp
+  · exact (sv_flag O₁₀ h0 h7 hn (i := E) (by decide) (by decide)).trans xE
+  · exact (sv_flag O₁₀ h0 h7 hn (i := QY) (by decide) (by decide)).trans yQ
+  · obtain eE : sv c base s₁₀ E = sv c base s₈ E := sv_flag O₁₀ h0 h7 hn (i := E) (by decide) (by decide)
+    obtain eQ : sv c base s₁₀ QY = sv c base s₈ QY := sv_flag O₁₀ h0 h7 hn (i := QY) (by decide) (by decide)
+    rw [f₁₀, f₈, eE, eQ]
 
 end VG.Proof.Ecdh.X86

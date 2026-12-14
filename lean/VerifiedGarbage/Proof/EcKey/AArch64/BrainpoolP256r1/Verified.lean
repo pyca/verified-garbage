@@ -201,7 +201,7 @@ returns without secret residue. -/
 theorem pk_scrubbed (hL : Weierstrass.Law Spec.BrainpoolP256r1.curve) (hI : Weierstrass.AArch64.InvSounds) :
     VerifiedScrubbed AArch64.target Impl.EcKey.AArch64.Fn.publicKeyBrainpoolP256r1
       (Spec.EcKey.BrainpoolP256r1.inst.publicKeyContract (AArch64.abi.withConsts combCfg.combConsts)) 32 :=
-  AArch64.Scrub.verifiedScrubbedAll (api := Spec.EcKey.BrainpoolP256r1.publicKeyApi)
+  AArch64.Scrub.verifiedScrubbedAllC (api := Spec.EcKey.BrainpoolP256r1.publicKeyApi)
     { code := publicKeyBrainpoolP256r1, verified := pk_verified hL hI } _
     (Proof.EcKey.AArch64.Scrub.publicKeyOk_consts _ _ _) (by dsimp only; lit_decide)
 

@@ -299,7 +299,7 @@ def PHashCopyBefore (len count : Nat) (p : PHashPublic) (s : State) : Prop :=
 
 def PHashCopyReady (len count j : Nat) (p : PHashPublic) (s : State) : Prop :=
   s.gpr .rsi = off p.plan.S oDig ∧ s.gpr .rdi = off p.plan.output ((count - j) * len) ∧
-    s.gpr .rcx = BitVec.ofNat 64 len ∧ s.gpr .rdx = BitVec.ofNat 64 (8 * len)
+    s.gpr .rcx = BitVec.ofNat 64 len ∧ s.gpr .rdx = BitVec.ofNat 64 (8 * len) ∧ s.gpr .rsp = p.plan.F
 
 theorem pSeedHash_copyReady {G : Impl.Pbkdf2.Md.X86_64.Stream} (hG : Calls.StreamOK G)
     {H : Spec.Mgf1.Hash} (hmatch : ∀ x, H.hash x = hG.SH.H.hash x)
@@ -340,7 +340,7 @@ theorem hashCopyArgs_ct (len count j : Nat) (hlen : len = 20 ∨ len = 32) (hc :
   · intro p s h
     obtain ⟨V, W, R, hout⟩ := h.2.1
     exact WP.mono (hashCopyArgs_ok (j := j) hlen hc h.1 R hout)
-      fun _ ⟨a, b, c, d, _, _⟩ => ⟨a, b, c, d⟩
+      fun _ ⟨a, b, c, d, _, k⟩ => ⟨a, b, c, d, (k.gpr (by decide)).trans h.1.rsp⟩
 
 theorem pHashOne_ct {G : Impl.Pbkdf2.Md.X86_64.Stream} (hG : Calls.StreamOK G)
     (n : Nat) (hn : n = 2 ∨ n = 3 ∨ n = 6) (H : Spec.Mgf1.Hash)
@@ -355,11 +355,12 @@ theorem pHashOne_ct {G : Impl.Pbkdf2.Md.X86_64.Stream} (hG : Calls.StreamOK G)
   apply VG.Proof.Ffdh.X86_64.ParameterCandidate.witnessCut_ct
   intro p s t hs ht r hr
   simp only [List.mem_cons, List.not_mem_nil, or_false] at hr
-  rcases hr with rfl | rfl | rfl | rfl
+  rcases hr with rfl | rfl | rfl | rfl | rfl
   · exact hs.2.1.trans ht.2.1.symm
   · exact hs.1.trans ht.1.symm
   · exact hs.2.2.1.trans ht.2.2.1.symm
-  · exact hs.2.2.2.trans ht.2.2.2.symm
+  · exact hs.2.2.2.1.trans ht.2.2.2.1.symm
+  · exact hs.2.2.2.2.trans ht.2.2.2.2.symm
 
 end VG.Proof.Dsa.X86_64.Generation
 end
@@ -1796,7 +1797,7 @@ def PackBefore (p : PackPublic) (s : State) : Prop :=
 
 def PackReady (src dst len : Nat) (p : PackPublic) (s : State) : Prop :=
   s.gpr .rsi = off p.B src ∧ s.gpr .rdi = off p.B dst ∧
-  s.gpr .rcx = BitVec.ofNat 64 len ∧ s.gpr .rdx = BitVec.ofNat 64 (8 * len)
+  s.gpr .rcx = BitVec.ofNat 64 len ∧ s.gpr .rdx = BitVec.ofNat 64 (8 * len) ∧ s.gpr .rsp = p.F
 
 theorem packPart_ct (src dst len : Nat) (hs : src < 2 ^ 31) (hd : dst < 2 ^ 31) (hl : len ≤ 1024)
     {hc : VG.Taint.Hint VG.X86_64.Taint.T}
@@ -1808,16 +1809,17 @@ theorem packPart_ct (src dst len : Nat) (hs : src < 2 ^ 31) (hd : dst < 2 ^ 31) 
     obtain rfl := List.mem_singleton.mp hr
     exact hs.1.rsp.trans ht.1.rsp.symm
   · intro p s ⟨L, V, W, R, hb⟩
-    exact WP.mono (packArgs_ok L R hs hd hl) fun t ⟨hsi, hdi, hcx, hdx, _, _⟩ =>
-      ⟨hb ▸ hsi, hb ▸ hdi, hcx, hdx⟩
+    exact WP.mono (packArgs_ok L R hs hd hl) fun t ⟨hsi, hdi, hcx, hdx, _, k⟩ =>
+      ⟨hb ▸ hsi, hb ▸ hdi, hcx, hdx, (k.gpr (by decide)).trans L.rsp⟩
   · apply VG.Proof.Ffdh.X86_64.ParameterCandidate.witnessCut_ct
     intro p s t hs ht r hr
     simp only [List.mem_cons, List.not_mem_nil, or_false] at hr
-    rcases hr with rfl | rfl | rfl | rfl
+    rcases hr with rfl | rfl | rfl | rfl | rfl
     · exact hs.2.1.trans ht.2.1.symm
     · exact hs.1.trans ht.1.symm
     · exact hs.2.2.1.trans ht.2.2.1.symm
-    · exact hs.2.2.2.trans ht.2.2.2.symm
+    · exact hs.2.2.2.1.trans ht.2.2.2.1.symm
+    · exact hs.2.2.2.2.trans ht.2.2.2.2.symm
 
 end VG.Proof.Dsa.X86_64.Generation
 end
@@ -1878,13 +1880,19 @@ theorem packPart_memory {p : GenerationContext} {s : State} (h : GenerationMemor
     (by simpa only [bl, GenerationGeometry.part] using p.geo.frame_part dstBound)
     (by simpa only [bl, GenerationGeometry.part, GenerationGeometry.hash] using
       p.geo.parts_disjoint hashBound dstBound (Or.inl (by unfold VG.Impl.Dsa.Generation.Layout.hash oRsa packed at *; omega_using [hdst])))
+    (by simpa only [bl, GenerationGeometry.part] using
+      (p.geo.stack_part srcBound).sub_left (below_sub (a := 16) (by decide) (by decide)))
+    (by simpa only [bl, GenerationGeometry.part] using
+      (p.geo.stack_part dstBound).sub_left (below_sub (a := 16) (by decide) (by decide)))
   rw [bl] at run
   refine WP.mono run fun t ⟨_, Lt, Rt, ft, kt⟩ => ?_
   have ff : Frame p.changed s.mem t.mem := by
     apply GenerationContext.frame_parts ft
     intro r hr
-    rcases List.mem_singleton.mp hr with rfl
-    exact ⟨⟨p.geo.B, usedBytes p.geo.pLen⟩, by simp [GenerationContext.changed], p.geo.part_sub dstBound⟩
+    simp only [List.mem_cons, List.not_mem_nil, or_false] at hr
+    rcases hr with rfl | rfl
+    · exact ⟨⟨p.geo.B, usedBytes p.geo.pLen⟩, by simp [GenerationContext.changed], p.geo.part_sub dstBound⟩
+    · exact ⟨below p.geo.F 192, by simp [GenerationContext.changed], below_sub (by decide) (by decide)⟩
   exact ⟨W, h.frame Lt ⟨V, Rt⟩ (fun _ _ => rfl) ff kt.2.1 kt.2.2⟩
 
 end VG.Proof.Dsa.X86_64.Generation

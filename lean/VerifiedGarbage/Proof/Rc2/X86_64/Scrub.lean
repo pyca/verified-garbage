@@ -14,6 +14,7 @@ import VerifiedGarbage.Proof.Rc2.CbcScratch
 import VerifiedGarbage.Proof.Rc2.X86_64.Cbc.Lit
 import VerifiedGarbage.Proof.Rc2.X86_64.Lit
 import VerifiedGarbage.Proof.Rc2.X86_64.Stream.Lit
+import VerifiedGarbage.Proof.Rc2.X86_64.SharedLit
 meta import VerifiedGarbage.Spec.Rc2.Contract
 meta import VerifiedGarbage.Proof.Framework.X86_64.Scrub
 meta import VerifiedGarbage.Proof.Framework.X86_64.ResidueScrub
@@ -25,6 +26,7 @@ meta import VerifiedGarbage.Proof.Rc2.CbcScratch
 meta import VerifiedGarbage.Proof.Rc2.X86_64.Cbc.Lit
 meta import VerifiedGarbage.Proof.Rc2.X86_64.Lit
 meta import VerifiedGarbage.Proof.Rc2.X86_64.Stream.Lit
+meta import VerifiedGarbage.Proof.Rc2.X86_64.SharedLit
 
 /-!
 # RC2 on x86-64, without secret residue
@@ -47,7 +49,7 @@ open VG.X86_64 VG.X86_64.Scrub
 
 /-! ## Postconditions -/
 
-theorem cbcInitOut : PostOut (Spec.Rc2.cbcInitContract X86_64.abi 600) (Spec.Rc2.cbcInitSig.retBits 64) :=
+theorem cbcInitOut : PostOut (Spec.Rc2.cbcInitContract X86_64.abi 608) (Spec.Rc2.cbcInitSig.retBits 64) :=
   postOut_of_local (leak := none) ScrubAbi.plain (Proof.Rc2.cbcInitPostOut_local _)
 
 theorem cbcEncryptChainedOut :
@@ -63,11 +65,12 @@ theorem cbcDecryptChainedOut :
 /-- `vg_rc2_cbc_init` as emitted (`Impl.Rc2.X86_64.Fn.cbcInit`) meets its
 contract in constant time and returns without secret residue. -/
 theorem cbcInit_scrubbed :
-    VerifiedScrubbed target Impl.Rc2.X86_64.Fn.cbcInit (Spec.Rc2.cbcInitApi.contract X86_64.abi 600) 32 :=
+    VerifiedScrubbed target Impl.Rc2.X86_64.Fn.cbcInit (Spec.Rc2.cbcInitApi.contract X86_64.abi 608) 32 :=
   verifiedScrubbedSel (api := Spec.Rc2.cbcInitApi)
-    { code := Impl.StackScratch.X86_64.withStackArgScratchWiped 592 0 72 Impl.Rc2.X86_64.Stream.init
-      stack := 600
-      verified := Proof.Rc2.X86_64.Stream.init_framed } .sse [(0, 2)] cbcInitOut (RScrub.pubOk_nil _)
+    { code := Impl.StackScratch.X86_64.withStackArgScratchWiped 592 0 72
+        (Impl.Rc2.X86_64.Shared.init Impl.Rc2.X86_64.Shared.piCall)
+      stack := 608
+      verified := Proof.Rc2.X86_64.Stream.init_framed } .sse [(8, 2)] cbcInitOut (RScrub.pubOk_nil _)
     (by taint_decide)
 
 /-- `vg_rc2_cbc_encrypt_chained` as emitted (`Impl.Rc2.X86_64.Fn.cbcEncryptChained`). -/

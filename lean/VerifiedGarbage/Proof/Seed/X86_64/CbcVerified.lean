@@ -109,13 +109,13 @@ theorem cbcDecryptChained_verified :
 
 /-- CBC decryption with its working space on the stack. -/
 theorem cbcDecryptChained_framed :
-    Verified X86_64.target (Impl.StackScratch.X86_64.withStackScratchWiped 1544 .r8 192 (Shared.cbcDecryptChained Impl.Seed.X86_64.Shared.roundCall))
+    Verified X86_64.target (Impl.StackScratch.X86_64.withStackScratch 1544 .r8 (Shared.cbcDecryptChained Impl.Seed.X86_64.Shared.roundCall))
       (Spec.Seed.cbcDecryptChainedContract X86_64.abi 1560) :=
-  X86_64.Verified.stackScratchWipedRecut (sig := Spec.Seed.cbcChainedSig) (nm := "scratch") (e := .u64)
+  X86_64.Verified.stackScratchRecut (sig := Spec.Seed.cbcChainedSig) (nm := "scratch") (e := .u64)
     (n := 192) (post := Proof.Seed.cbcDecChainedPost X86_64.abi.ptrBits) (wa := true) (stack := 8)
     (bytes := 1544) (old := Shared.cbcDecryptChained id) (d := 1)
     (by lit_decide) (by lit_decide) Shared.cbcDecryptChained_inlineAll (Verified.of_merge Shared.cbcDecryptChained_merge cbcDecryptChained_verified) (by decide) (by decide) (by decide) (by decide)
-    (Code.all_of_spTest (by lit_decide)) (by lit_decide) (by decide)
+    (Code.all_of_spTest (by lit_decide)) (by lit_decide)
     (Proof.Seed.cbcDecChainedPostOut_local _)
     (X86_64.sat_regs (by decide) (by decide) (by decide +kernel) (by rw [Curry.apply_const]; trivial))
 
@@ -162,13 +162,13 @@ theorem cbcEncryptChained_verified :
 
 /-- CBC encryption with its working space on the stack. -/
 theorem cbcEncryptChained_framed :
-    Verified X86_64.target (Impl.StackScratch.X86_64.withStackScratchWiped 1544 .r8 192 (Shared.cbcEncryptChained Impl.Seed.X86_64.Shared.roundCall))
+    Verified X86_64.target (Impl.StackScratch.X86_64.withStackScratch 1544 .r8 (Shared.cbcEncryptChained Impl.Seed.X86_64.Shared.roundCall))
       (Spec.Seed.cbcEncryptChainedContract X86_64.abi 1560) :=
-  X86_64.Verified.stackScratchWipedRecut (sig := Spec.Seed.cbcChainedSig) (nm := "scratch") (e := .u64)
+  X86_64.Verified.stackScratchRecut (sig := Spec.Seed.cbcChainedSig) (nm := "scratch") (e := .u64)
     (n := 192) (post := Proof.Seed.cbcEncChainedPost X86_64.abi.ptrBits) (wa := true) (stack := 8)
     (bytes := 1544) (old := Shared.cbcEncryptChained id) (d := 1)
     (by lit_decide) (by lit_decide) Shared.cbcEncryptChained_inlineAll (Verified.of_merge Shared.cbcEncryptChained_merge cbcEncryptChained_verified) (by decide) (by decide) (by decide) (by decide)
-    (Code.all_of_spTest (by lit_decide)) (by lit_decide) (by decide)
+    (Code.all_of_spTest (by lit_decide)) (by lit_decide)
     (Proof.Seed.cbcEncChainedPostOut_local _)
     (X86_64.sat_regs (by decide) (by decide) (by decide +kernel) (by rw [Curry.apply_const]; trivial))
 

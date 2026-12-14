@@ -220,8 +220,8 @@ private theorem prepared_rounds (q : Bool) (c : Checks) {s₁ s₂ : State} (h :
   have heq := minv_unique (by rw [Nat.mod_mod_of_dvd _ (by decide)]; exact h₁.2.1) hi₁ hi₂
   cases heq
   let wp := h₁.1.1.base.witnessParams q mi₁ h₁.2.1
-  let dp : DrawPublic := ⟨wp, off d.p.rp d.used, d.used, d.p.rand.drop d.used, d.wr⟩
-  let pp : PolicyPublic := ⟨dp, d.p.sp, 0, d.p.phaseChecks q c⟩
+  let dp : DrawPublic := ⟨wp, off d.p.rp d.used, d.used, d.p.rand.drop d.used, d.wr, d.p.sp⟩
+  let pp : PolicyPublic := ⟨dp, 0, d.p.phaseChecks q c⟩
   have hchecks : 0 < pp.checks ∧ pp.checks < 2 ^ 31 := checksCount_pos c _
   refine ⟨pp, ?_, ?_⟩
   · exact ⟨⟨h₁.1.1.drawState hp₁ h₁.2.1 hr₁, h₁.1.2.1, h₁.1.2.2⟩,

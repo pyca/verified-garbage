@@ -37,6 +37,7 @@ public import VerifiedGarbage.Proof.MlKem.X86_64.CompressEncode
 public import VerifiedGarbage.Proof.MlKem.X86_64.DecodeDecompress
 public import VerifiedGarbage.Impl.MlDsa.X86_64.Message
 public import VerifiedGarbage.Proof.MlDsa.X86_64.Message.SignVerified
+public import VerifiedGarbage.Proof.MlDsa.X86_64.Message.Forward
 public import VerifiedGarbage.Proof.MlDsa.X86_64.Message.SignCT
 public import VerifiedGarbage.Proof.MlDsa.X86_64.Message.SignCorrect
 public import VerifiedGarbage.Proof.MlDsa.X86_64.Verify.Instrs
@@ -285,6 +286,55 @@ theorem signMessage_depth {n : String} {c : Prog isa} {p : Spec.MlDsa.Params} {f
   simp only [Nat.max_le]
   omega
 
+/-! ## The hedged message signing, a call of the shared code -/
+
+theorem forward_ins {k : Nat} {d : String} {c : Prog isa} (hc : c.allInstrs (Ins k) = true) :
+    (Impl.ForwardCall.X86_64.forward 24 2 d c).allInstrs (Ins k) = true := by
+  simp only [Impl.ForwardCall.X86_64.forward, Code.allInstrs, hc, Bool.and_true]
+  rfl
+
+theorem forward_inames {d : String} {c : Prog isa} :
+    UpperLock.inames (Impl.ForwardCall.X86_64.forward 24 2 d c) = UpperLock.inames c := by
+  simp only [Impl.ForwardCall.X86_64.forward, UpperLock.inames, List.nil_append]
+
+theorem forward_depth {d : String} {c : Prog isa} (hc : c.x86_64Depth ≤ 272) :
+    (Impl.ForwardCall.X86_64.forward 24 2 d c).x86_64Depth ≤ 304 := by
+  simp only [Impl.ForwardCall.X86_64.forward, Code.x86_64Depth, Instr.frameBytes, Nat.zero_max]
+  exact Nat.add_le_add_right (Nat.add_le_add_right hc 8) 24
+
+open VG.Proof.MlDsa.X86_64.Message (runSat_pre patch patch_bytes patch_readW) in
+open VG.Proof.MlDsa.X86_64.Verify (PrimsOk) in
+open VG.Proof.MlDsa.X86_64.Verify.Prepare (prepareSecret_correct) in
+open VG.Proof.MlDsa.X86_64.Message (signPSat) in
+open VG.Impl.MlDsa.X86_64.Verify (Prims) in
+/-- `signPrepared_sat`, with the 304 bytes of stack of the call of the shared code. -/
+theorem signPrepared_sat304 {P : Prims} (C : PrimsOk P) {p : Spec.MlDsa.Params} (hp : p ∈ Proof.MlDsa.X86_64.Message.params) :
+    ∃ s, (Spec.MlDsa.preparedSignMessageContract p X86_64.abi 304).pre s := by
+  have hsz : p.skLen < 0x10000 ∧ Spec.MlDsa.preparedSecretKeyBytes p < 0x7000 := by
+    simp only [Proof.MlDsa.X86_64.Message.params, List.mem_cons, List.not_mem_nil, or_false] at hp
+    rcases hp with rfl | rfl | rfl <;> decide
+  obtain ⟨_, s', _, _, _, hk⟩ := prepareSecret_correct C hp _ (runSat_pre hsz.1 (by omega_using [hsz]))
+  have hk' : Spec.MlDsa.PreparedSecretKey p (signPSat p s'.mem).mem 0x1000 :=
+    Proof.MlDsa.X86_64.Sign.prepared_congr (patch_bytes (by simp only [BitVec.reduceToNat]; omega_using [hsz])
+      (by decide)) hk
+  refine ⟨signPSat p s'.mem, ?_⟩
+  have a0 : stackArg (signPSat p s'.mem) 0 = 0xB000 := by
+    rw [stackArg, show stackArgAddr (signPSat p s'.mem) 0 = 0x80008 from rfl]
+    exact (patch_readW (by decide) (by decide) (by decide)).trans (by decide)
+  have a1 : stackArg (signPSat p s'.mem) 1 = 0x10000 := by
+    rw [stackArg, show stackArgAddr (signPSat p s'.mem) 1 = 0x80010 from rfl]
+    exact (patch_readW (by decide) (by decide) (by decide)).trans (by decide)
+  have b0 : stackArgAddr (signPSat p s'.mem) 0 = 0x80008 := rfl
+  simp only [Proof.MlDsa.X86_64.Message.params, List.mem_cons, List.not_mem_nil, or_false] at hp
+  rcases hp with rfl | rfl | rfl <;>
+    sig_pre [Spec.MlDsa.preparedSignMessageContract, Spec.MlDsa.preparedSignMessageSig, X86_64.abi, X86_64.argRegs,
+      List.range, List.range.loop] <;> sig_and_intros <;> (try simp only [a0, a1, b0])
+  all_goals first
+    | exact hk'
+    | rfl
+    | decide
+    | exact Region.disjoint_of_sep (by decide)
+
 /-- What the cleanup needs of the entry of `v`'s variant of ML-DSA-44's signing, which calls the body `b`. -/
 theorem shared44 (v : ArithImpl) (V : Variant) (b : String) :
     (Impl.MlDsa.X86_64.Fn.signShared b (primsWith v.code true V.callee) Spec.MlDsa.mlDsa44).allInstrs (Ins (vlevel v V).level) = true ∧
@@ -331,35 +381,39 @@ theorem preparedSign44_spSafe (v : ArithImpl) (V : Variant) :
 
 /-- `Spec.MlDsa.signMessage44Api`'s function as emitted over `v` meets its contract in constant time
 and returns without secret residue. -/
-theorem signMessage44_scrubbed (v : ArithImpl) (V : Variant) :
-    VerifiedScrubbed target (Impl.MlDsa.X86_64.Fn.signMessage (vlevel v V) (Proof.MlDsa.signWithCacheName "mldsa44" ++ v.code.sfx) (Proof.MlDsa.signWithCacheName "mldsa44" ++ "_body") (primsWith v.code true V.callee) Spec.MlDsa.mlDsa44 0)
-      ((Spec.MlDsa.signMessage44Api).contract (X86_64.abi.withFns (Proof.MlDsa.X86_64.Message.viaNames v V.toPermutation Spec.MlDsa.mlDsa44)) 272) 32 := by
+theorem signMessage44_scrubbed (v : ArithImpl) (V : Variant) (d : String) :
+    VerifiedScrubbed target (Impl.MlDsa.X86_64.Fn.signMessage (vlevel v V) d (Proof.MlDsa.signWithCacheName "mldsa44" ++ v.code.sfx) (Proof.MlDsa.signWithCacheName "mldsa44" ++ "_body") (primsWith v.code true V.callee) Spec.MlDsa.mlDsa44 0)
+      ((Spec.MlDsa.signMessage44Api).contract (X86_64.abi.withFns (Proof.MlDsa.X86_64.Message.viaNames v V.toPermutation Spec.MlDsa.mlDsa44)) 304) 32 := by
   have hs := shared44 v V (Proof.MlDsa.signWithCacheName "mldsa44" ++ "_body")
-  obtain ⟨hlv, hmx⟩ := allInstrs_level (Nat.le_refl _) (signMessage_ins (Nat.zero_le _) (n := (Proof.MlDsa.signWithCacheName "mldsa44" ++ v.code.sfx)) 0 hs.1)
-  exact verifiedScrubbedAllFns (vlevel v V) (Proof.MlDsa.X86_64.Message.signMessage_verifiedF (Proof.MlDsa.X86_64.Message.signViaFn v V.toPermutation (List.mem_cons_self ..) _) (List.mem_cons_self ..))
-    (PostOut.withFns (VG.Proof.MlDsa.X86_64.Scrub.signMessageOut Spec.MlDsa.mlDsa44 _)) (Proof.MlDsa.X86_64.Message.signMessage_spSafe (shared44_sp v V (Proof.MlDsa.signWithCacheName "mldsa44" ++ "_body")) 0)
-    (signMessage_depth (Proof.MlDsa.X86_64.Message.signViaFn v V.toPermutation (List.mem_cons_self ..) (Proof.MlDsa.signWithCacheName "mldsa44" ++ "_body")).depth) hlv (mxSame_of_noLoad hmx) (by rw [signMessage_inames]; exact hs.2)
+  obtain ⟨hlv, hmx⟩ := allInstrs_level (Nat.le_refl _) (forward_ins (d := d) (signMessage_ins (Nat.zero_le _) (n := (Proof.MlDsa.signWithCacheName "mldsa44" ++ v.code.sfx)) 0 hs.1))
+  have hsp := Proof.MlDsa.X86_64.Message.signMessage_spSafe (shared44_sp v V (Proof.MlDsa.signWithCacheName "mldsa44" ++ "_body")) 0 (p := Spec.MlDsa.mlDsa44) (n := (Proof.MlDsa.signWithCacheName "mldsa44" ++ v.code.sfx))
+  have hd := signMessage_depth (n := (Proof.MlDsa.signWithCacheName "mldsa44" ++ v.code.sfx)) (p := Spec.MlDsa.mlDsa44) (flag := 0) (Proof.MlDsa.X86_64.Message.signViaFn v V.toPermutation (List.mem_cons_self ..) (Proof.MlDsa.signWithCacheName "mldsa44" ++ "_body")).depth
+  exact verifiedScrubbedAllFns (vlevel v V) (Proof.MlDsa.X86_64.Message.signMessageFwd_verifiedF (d := d) (Proof.MlDsa.X86_64.Message.signViaFn v V.toPermutation (List.mem_cons_self ..) _) (List.mem_cons_self ..) hsp hd)
+    (PostOut.withFns (VG.Proof.MlDsa.X86_64.Scrub.signMessageOut Spec.MlDsa.mlDsa44 _)) (VG.X86_64.forward_spSafe hsp)
+    (forward_depth hd) hlv (mxSame_of_noLoad hmx) (by rw [forward_inames, signMessage_inames]; exact hs.2)
 
-theorem signMessage44_spSafe (v : ArithImpl) (V : Variant) :
-    (Impl.MlDsa.X86_64.Fn.signMessage (vlevel v V) (Proof.MlDsa.signWithCacheName "mldsa44" ++ v.code.sfx) (Proof.MlDsa.signWithCacheName "mldsa44" ++ "_body") (primsWith v.code true V.callee) Spec.MlDsa.mlDsa44 0).all
+theorem signMessage44_spSafe (v : ArithImpl) (V : Variant) (d : String) :
+    (Impl.MlDsa.X86_64.Fn.signMessage (vlevel v V) d (Proof.MlDsa.signWithCacheName "mldsa44" ++ v.code.sfx) (Proof.MlDsa.signWithCacheName "mldsa44" ++ "_body") (primsWith v.code true V.callee) Spec.MlDsa.mlDsa44 0).all
       (fun i => !isa.writesSp i) = true :=
-  scrubKs_spSafe (Proof.MlDsa.X86_64.Message.signMessage_spSafe (shared44_sp v V (Proof.MlDsa.signWithCacheName "mldsa44" ++ "_body")) 0)
+  scrubKs_spSafe (VG.X86_64.forward_spSafe (Proof.MlDsa.X86_64.Message.signMessage_spSafe (shared44_sp v V (Proof.MlDsa.signWithCacheName "mldsa44" ++ "_body")) 0))
 
 /-- `(Spec.MlDsa.preparedSignMessageApi Spec.MlDsa.mlDsa44 "mldsa44" "ML-DSA-44")`'s function as emitted over `v` meets its contract in constant time
 and returns without secret residue. -/
-theorem preparedSignMessage44_scrubbed (v : ArithImpl) (V : Variant) :
-    VerifiedScrubbed target (Impl.MlDsa.X86_64.Fn.signMessage (vlevel v V) (Proof.MlDsa.signWithCacheName "mldsa44" ++ v.code.sfx) (Proof.MlDsa.signWithCacheName "mldsa44" ++ "_body") (primsWith v.code true V.callee) Spec.MlDsa.mlDsa44 1)
-      (((Spec.MlDsa.preparedSignMessageApi Spec.MlDsa.mlDsa44 "mldsa44" "ML-DSA-44")).contract (X86_64.abi.withFns (Proof.MlDsa.X86_64.Message.viaNames v V.toPermutation Spec.MlDsa.mlDsa44)) 272) 32 := by
+theorem preparedSignMessage44_scrubbed (v : ArithImpl) (V : Variant) (d : String) :
+    VerifiedScrubbed target (Impl.MlDsa.X86_64.Fn.signMessage (vlevel v V) d (Proof.MlDsa.signWithCacheName "mldsa44" ++ v.code.sfx) (Proof.MlDsa.signWithCacheName "mldsa44" ++ "_body") (primsWith v.code true V.callee) Spec.MlDsa.mlDsa44 1)
+      (((Spec.MlDsa.preparedSignMessageApi Spec.MlDsa.mlDsa44 "mldsa44" "ML-DSA-44")).contract (X86_64.abi.withFns (Proof.MlDsa.X86_64.Message.viaNames v V.toPermutation Spec.MlDsa.mlDsa44)) 304) 32 := by
   have hs := shared44 v V (Proof.MlDsa.signWithCacheName "mldsa44" ++ "_body")
-  obtain ⟨hlv, hmx⟩ := allInstrs_level (Nat.le_refl _) (signMessage_ins (Nat.zero_le _) (n := (Proof.MlDsa.signWithCacheName "mldsa44" ++ v.code.sfx)) 1 hs.1)
-  exact verifiedScrubbedAllFns (vlevel v V) (Proof.MlDsa.X86_64.Message.signMessagePrepared_verifiedF (Proof.MlDsa.X86_64.Message.signViaFn v V.toPermutation (List.mem_cons_self ..) _) (List.mem_cons_self ..) (signPrepared_sat (Proof.MlDsa.X86_64.Verify.prims_okWith v) (List.mem_cons_self ..)))
-    (PostOut.withFns (VG.Proof.MlDsa.X86_64.Scrub.preparedSignMessageOut Spec.MlDsa.mlDsa44 _)) (Proof.MlDsa.X86_64.Message.signMessage_spSafe (shared44_sp v V (Proof.MlDsa.signWithCacheName "mldsa44" ++ "_body")) 1)
-    (signMessage_depth (Proof.MlDsa.X86_64.Message.signViaFn v V.toPermutation (List.mem_cons_self ..) (Proof.MlDsa.signWithCacheName "mldsa44" ++ "_body")).depth) hlv (mxSame_of_noLoad hmx) (by rw [signMessage_inames]; exact hs.2)
+  obtain ⟨hlv, hmx⟩ := allInstrs_level (Nat.le_refl _) (forward_ins (d := d) (signMessage_ins (Nat.zero_le _) (n := (Proof.MlDsa.signWithCacheName "mldsa44" ++ v.code.sfx)) 1 hs.1))
+  have hsp := Proof.MlDsa.X86_64.Message.signMessage_spSafe (shared44_sp v V (Proof.MlDsa.signWithCacheName "mldsa44" ++ "_body")) 1 (p := Spec.MlDsa.mlDsa44) (n := (Proof.MlDsa.signWithCacheName "mldsa44" ++ v.code.sfx))
+  have hd := signMessage_depth (n := (Proof.MlDsa.signWithCacheName "mldsa44" ++ v.code.sfx)) (p := Spec.MlDsa.mlDsa44) (flag := 1) (Proof.MlDsa.X86_64.Message.signViaFn v V.toPermutation (List.mem_cons_self ..) (Proof.MlDsa.signWithCacheName "mldsa44" ++ "_body")).depth
+  exact verifiedScrubbedAllFns (vlevel v V) (Proof.MlDsa.X86_64.Message.signMessagePreparedFwd_verifiedF (d := d) (Proof.MlDsa.X86_64.Message.signViaFn v V.toPermutation (List.mem_cons_self ..) _) (List.mem_cons_self ..) (signPrepared_sat (Proof.MlDsa.X86_64.Verify.prims_okWith v) (List.mem_cons_self ..)) (signPrepared_sat304 (Proof.MlDsa.X86_64.Verify.prims_okWith v) (List.mem_cons_self ..)) hsp hd)
+    (PostOut.withFns (VG.Proof.MlDsa.X86_64.Scrub.preparedSignMessageOut Spec.MlDsa.mlDsa44 _)) (VG.X86_64.forward_spSafe hsp)
+    (forward_depth hd) hlv (mxSame_of_noLoad hmx) (by rw [forward_inames, signMessage_inames]; exact hs.2)
 
-theorem preparedSignMessage44_spSafe (v : ArithImpl) (V : Variant) :
-    (Impl.MlDsa.X86_64.Fn.signMessage (vlevel v V) (Proof.MlDsa.signWithCacheName "mldsa44" ++ v.code.sfx) (Proof.MlDsa.signWithCacheName "mldsa44" ++ "_body") (primsWith v.code true V.callee) Spec.MlDsa.mlDsa44 1).all
+theorem preparedSignMessage44_spSafe (v : ArithImpl) (V : Variant) (d : String) :
+    (Impl.MlDsa.X86_64.Fn.signMessage (vlevel v V) d (Proof.MlDsa.signWithCacheName "mldsa44" ++ v.code.sfx) (Proof.MlDsa.signWithCacheName "mldsa44" ++ "_body") (primsWith v.code true V.callee) Spec.MlDsa.mlDsa44 1).all
       (fun i => !isa.writesSp i) = true :=
-  scrubKs_spSafe (Proof.MlDsa.X86_64.Message.signMessage_spSafe (shared44_sp v V (Proof.MlDsa.signWithCacheName "mldsa44" ++ "_body")) 1)
+  scrubKs_spSafe (VG.X86_64.forward_spSafe (Proof.MlDsa.X86_64.Message.signMessage_spSafe (shared44_sp v V (Proof.MlDsa.signWithCacheName "mldsa44" ++ "_body")) 1))
 
 theorem body65_eq (v : ArithImpl) (K : Callee) :
     Impl.MlDsa.X86_64.Sign.sign (primsWith v.code true K) Spec.MlDsa.mlDsa65 =
@@ -420,35 +474,39 @@ theorem preparedSign65_spSafe (v : ArithImpl) (V : Variant) :
 
 /-- `Spec.MlDsa.signMessage65Api`'s function as emitted over `v` meets its contract in constant time
 and returns without secret residue. -/
-theorem signMessage65_scrubbed (v : ArithImpl) (V : Variant) :
-    VerifiedScrubbed target (Impl.MlDsa.X86_64.Fn.signMessage (vlevel v V) (Proof.MlDsa.signWithCacheName "mldsa65" ++ v.code.sfx) (Proof.MlDsa.signWithCacheName "mldsa65" ++ "_body") (primsWith v.code true V.callee) Spec.MlDsa.mlDsa65 0)
-      ((Spec.MlDsa.signMessage65Api).contract (X86_64.abi.withFns (Proof.MlDsa.X86_64.Message.viaNames v V.toPermutation Spec.MlDsa.mlDsa65)) 272) 32 := by
+theorem signMessage65_scrubbed (v : ArithImpl) (V : Variant) (d : String) :
+    VerifiedScrubbed target (Impl.MlDsa.X86_64.Fn.signMessage (vlevel v V) d (Proof.MlDsa.signWithCacheName "mldsa65" ++ v.code.sfx) (Proof.MlDsa.signWithCacheName "mldsa65" ++ "_body") (primsWith v.code true V.callee) Spec.MlDsa.mlDsa65 0)
+      ((Spec.MlDsa.signMessage65Api).contract (X86_64.abi.withFns (Proof.MlDsa.X86_64.Message.viaNames v V.toPermutation Spec.MlDsa.mlDsa65)) 304) 32 := by
   have hs := shared65 v V (Proof.MlDsa.signWithCacheName "mldsa65" ++ "_body")
-  obtain ⟨hlv, hmx⟩ := allInstrs_level (Nat.le_refl _) (signMessage_ins (Nat.zero_le _) (n := (Proof.MlDsa.signWithCacheName "mldsa65" ++ v.code.sfx)) 0 hs.1)
-  exact verifiedScrubbedAllFns (vlevel v V) (Proof.MlDsa.X86_64.Message.signMessage_verifiedF (Proof.MlDsa.X86_64.Message.signViaFn v V.toPermutation (List.mem_cons_of_mem _ (List.mem_cons_self ..)) _) (List.mem_cons_of_mem _ (List.mem_cons_self ..)))
-    (PostOut.withFns (VG.Proof.MlDsa.X86_64.Scrub.signMessageOut Spec.MlDsa.mlDsa65 _)) (Proof.MlDsa.X86_64.Message.signMessage_spSafe (shared65_sp v V (Proof.MlDsa.signWithCacheName "mldsa65" ++ "_body")) 0)
-    (signMessage_depth (Proof.MlDsa.X86_64.Message.signViaFn v V.toPermutation (List.mem_cons_of_mem _ (List.mem_cons_self ..)) (Proof.MlDsa.signWithCacheName "mldsa65" ++ "_body")).depth) hlv (mxSame_of_noLoad hmx) (by rw [signMessage_inames]; exact hs.2)
+  obtain ⟨hlv, hmx⟩ := allInstrs_level (Nat.le_refl _) (forward_ins (d := d) (signMessage_ins (Nat.zero_le _) (n := (Proof.MlDsa.signWithCacheName "mldsa65" ++ v.code.sfx)) 0 hs.1))
+  have hsp := Proof.MlDsa.X86_64.Message.signMessage_spSafe (shared65_sp v V (Proof.MlDsa.signWithCacheName "mldsa65" ++ "_body")) 0 (p := Spec.MlDsa.mlDsa65) (n := (Proof.MlDsa.signWithCacheName "mldsa65" ++ v.code.sfx))
+  have hd := signMessage_depth (n := (Proof.MlDsa.signWithCacheName "mldsa65" ++ v.code.sfx)) (p := Spec.MlDsa.mlDsa65) (flag := 0) (Proof.MlDsa.X86_64.Message.signViaFn v V.toPermutation (List.mem_cons_of_mem _ (List.mem_cons_self ..)) (Proof.MlDsa.signWithCacheName "mldsa65" ++ "_body")).depth
+  exact verifiedScrubbedAllFns (vlevel v V) (Proof.MlDsa.X86_64.Message.signMessageFwd_verifiedF (d := d) (Proof.MlDsa.X86_64.Message.signViaFn v V.toPermutation (List.mem_cons_of_mem _ (List.mem_cons_self ..)) _) (List.mem_cons_of_mem _ (List.mem_cons_self ..)) hsp hd)
+    (PostOut.withFns (VG.Proof.MlDsa.X86_64.Scrub.signMessageOut Spec.MlDsa.mlDsa65 _)) (VG.X86_64.forward_spSafe hsp)
+    (forward_depth hd) hlv (mxSame_of_noLoad hmx) (by rw [forward_inames, signMessage_inames]; exact hs.2)
 
-theorem signMessage65_spSafe (v : ArithImpl) (V : Variant) :
-    (Impl.MlDsa.X86_64.Fn.signMessage (vlevel v V) (Proof.MlDsa.signWithCacheName "mldsa65" ++ v.code.sfx) (Proof.MlDsa.signWithCacheName "mldsa65" ++ "_body") (primsWith v.code true V.callee) Spec.MlDsa.mlDsa65 0).all
+theorem signMessage65_spSafe (v : ArithImpl) (V : Variant) (d : String) :
+    (Impl.MlDsa.X86_64.Fn.signMessage (vlevel v V) d (Proof.MlDsa.signWithCacheName "mldsa65" ++ v.code.sfx) (Proof.MlDsa.signWithCacheName "mldsa65" ++ "_body") (primsWith v.code true V.callee) Spec.MlDsa.mlDsa65 0).all
       (fun i => !isa.writesSp i) = true :=
-  scrubKs_spSafe (Proof.MlDsa.X86_64.Message.signMessage_spSafe (shared65_sp v V (Proof.MlDsa.signWithCacheName "mldsa65" ++ "_body")) 0)
+  scrubKs_spSafe (VG.X86_64.forward_spSafe (Proof.MlDsa.X86_64.Message.signMessage_spSafe (shared65_sp v V (Proof.MlDsa.signWithCacheName "mldsa65" ++ "_body")) 0))
 
 /-- `(Spec.MlDsa.preparedSignMessageApi Spec.MlDsa.mlDsa65 "mldsa65" "ML-DSA-65")`'s function as emitted over `v` meets its contract in constant time
 and returns without secret residue. -/
-theorem preparedSignMessage65_scrubbed (v : ArithImpl) (V : Variant) :
-    VerifiedScrubbed target (Impl.MlDsa.X86_64.Fn.signMessage (vlevel v V) (Proof.MlDsa.signWithCacheName "mldsa65" ++ v.code.sfx) (Proof.MlDsa.signWithCacheName "mldsa65" ++ "_body") (primsWith v.code true V.callee) Spec.MlDsa.mlDsa65 1)
-      (((Spec.MlDsa.preparedSignMessageApi Spec.MlDsa.mlDsa65 "mldsa65" "ML-DSA-65")).contract (X86_64.abi.withFns (Proof.MlDsa.X86_64.Message.viaNames v V.toPermutation Spec.MlDsa.mlDsa65)) 272) 32 := by
+theorem preparedSignMessage65_scrubbed (v : ArithImpl) (V : Variant) (d : String) :
+    VerifiedScrubbed target (Impl.MlDsa.X86_64.Fn.signMessage (vlevel v V) d (Proof.MlDsa.signWithCacheName "mldsa65" ++ v.code.sfx) (Proof.MlDsa.signWithCacheName "mldsa65" ++ "_body") (primsWith v.code true V.callee) Spec.MlDsa.mlDsa65 1)
+      (((Spec.MlDsa.preparedSignMessageApi Spec.MlDsa.mlDsa65 "mldsa65" "ML-DSA-65")).contract (X86_64.abi.withFns (Proof.MlDsa.X86_64.Message.viaNames v V.toPermutation Spec.MlDsa.mlDsa65)) 304) 32 := by
   have hs := shared65 v V (Proof.MlDsa.signWithCacheName "mldsa65" ++ "_body")
-  obtain ⟨hlv, hmx⟩ := allInstrs_level (Nat.le_refl _) (signMessage_ins (Nat.zero_le _) (n := (Proof.MlDsa.signWithCacheName "mldsa65" ++ v.code.sfx)) 1 hs.1)
-  exact verifiedScrubbedAllFns (vlevel v V) (Proof.MlDsa.X86_64.Message.signMessagePrepared_verifiedF (Proof.MlDsa.X86_64.Message.signViaFn v V.toPermutation (List.mem_cons_of_mem _ (List.mem_cons_self ..)) _) (List.mem_cons_of_mem _ (List.mem_cons_self ..)) (signPrepared_sat (Proof.MlDsa.X86_64.Verify.prims_okWith v) (List.mem_cons_of_mem _ (List.mem_cons_self ..))))
-    (PostOut.withFns (VG.Proof.MlDsa.X86_64.Scrub.preparedSignMessageOut Spec.MlDsa.mlDsa65 _)) (Proof.MlDsa.X86_64.Message.signMessage_spSafe (shared65_sp v V (Proof.MlDsa.signWithCacheName "mldsa65" ++ "_body")) 1)
-    (signMessage_depth (Proof.MlDsa.X86_64.Message.signViaFn v V.toPermutation (List.mem_cons_of_mem _ (List.mem_cons_self ..)) (Proof.MlDsa.signWithCacheName "mldsa65" ++ "_body")).depth) hlv (mxSame_of_noLoad hmx) (by rw [signMessage_inames]; exact hs.2)
+  obtain ⟨hlv, hmx⟩ := allInstrs_level (Nat.le_refl _) (forward_ins (d := d) (signMessage_ins (Nat.zero_le _) (n := (Proof.MlDsa.signWithCacheName "mldsa65" ++ v.code.sfx)) 1 hs.1))
+  have hsp := Proof.MlDsa.X86_64.Message.signMessage_spSafe (shared65_sp v V (Proof.MlDsa.signWithCacheName "mldsa65" ++ "_body")) 1 (p := Spec.MlDsa.mlDsa65) (n := (Proof.MlDsa.signWithCacheName "mldsa65" ++ v.code.sfx))
+  have hd := signMessage_depth (n := (Proof.MlDsa.signWithCacheName "mldsa65" ++ v.code.sfx)) (p := Spec.MlDsa.mlDsa65) (flag := 1) (Proof.MlDsa.X86_64.Message.signViaFn v V.toPermutation (List.mem_cons_of_mem _ (List.mem_cons_self ..)) (Proof.MlDsa.signWithCacheName "mldsa65" ++ "_body")).depth
+  exact verifiedScrubbedAllFns (vlevel v V) (Proof.MlDsa.X86_64.Message.signMessagePreparedFwd_verifiedF (d := d) (Proof.MlDsa.X86_64.Message.signViaFn v V.toPermutation (List.mem_cons_of_mem _ (List.mem_cons_self ..)) _) (List.mem_cons_of_mem _ (List.mem_cons_self ..)) (signPrepared_sat (Proof.MlDsa.X86_64.Verify.prims_okWith v) (List.mem_cons_of_mem _ (List.mem_cons_self ..))) (signPrepared_sat304 (Proof.MlDsa.X86_64.Verify.prims_okWith v) (List.mem_cons_of_mem _ (List.mem_cons_self ..))) hsp hd)
+    (PostOut.withFns (VG.Proof.MlDsa.X86_64.Scrub.preparedSignMessageOut Spec.MlDsa.mlDsa65 _)) (VG.X86_64.forward_spSafe hsp)
+    (forward_depth hd) hlv (mxSame_of_noLoad hmx) (by rw [forward_inames, signMessage_inames]; exact hs.2)
 
-theorem preparedSignMessage65_spSafe (v : ArithImpl) (V : Variant) :
-    (Impl.MlDsa.X86_64.Fn.signMessage (vlevel v V) (Proof.MlDsa.signWithCacheName "mldsa65" ++ v.code.sfx) (Proof.MlDsa.signWithCacheName "mldsa65" ++ "_body") (primsWith v.code true V.callee) Spec.MlDsa.mlDsa65 1).all
+theorem preparedSignMessage65_spSafe (v : ArithImpl) (V : Variant) (d : String) :
+    (Impl.MlDsa.X86_64.Fn.signMessage (vlevel v V) d (Proof.MlDsa.signWithCacheName "mldsa65" ++ v.code.sfx) (Proof.MlDsa.signWithCacheName "mldsa65" ++ "_body") (primsWith v.code true V.callee) Spec.MlDsa.mlDsa65 1).all
       (fun i => !isa.writesSp i) = true :=
-  scrubKs_spSafe (Proof.MlDsa.X86_64.Message.signMessage_spSafe (shared65_sp v V (Proof.MlDsa.signWithCacheName "mldsa65" ++ "_body")) 1)
+  scrubKs_spSafe (VG.X86_64.forward_spSafe (Proof.MlDsa.X86_64.Message.signMessage_spSafe (shared65_sp v V (Proof.MlDsa.signWithCacheName "mldsa65" ++ "_body")) 1))
 
 theorem body87_eq (v : ArithImpl) (K : Callee) :
     Impl.MlDsa.X86_64.Sign.sign (primsWith v.code true K) Spec.MlDsa.mlDsa87 =
@@ -509,34 +567,38 @@ theorem preparedSign87_spSafe (v : ArithImpl) (V : Variant) :
 
 /-- `Spec.MlDsa.signMessage87Api`'s function as emitted over `v` meets its contract in constant time
 and returns without secret residue. -/
-theorem signMessage87_scrubbed (v : ArithImpl) (V : Variant) :
-    VerifiedScrubbed target (Impl.MlDsa.X86_64.Fn.signMessage (vlevel v V) (Proof.MlDsa.signWithCacheName "mldsa87" ++ v.code.sfx) (Proof.MlDsa.signWithCacheName "mldsa87" ++ "_body") (primsWith v.code true V.callee) Spec.MlDsa.mlDsa87 0)
-      ((Spec.MlDsa.signMessage87Api).contract (X86_64.abi.withFns (Proof.MlDsa.X86_64.Message.viaNames v V.toPermutation Spec.MlDsa.mlDsa87)) 272) 32 := by
+theorem signMessage87_scrubbed (v : ArithImpl) (V : Variant) (d : String) :
+    VerifiedScrubbed target (Impl.MlDsa.X86_64.Fn.signMessage (vlevel v V) d (Proof.MlDsa.signWithCacheName "mldsa87" ++ v.code.sfx) (Proof.MlDsa.signWithCacheName "mldsa87" ++ "_body") (primsWith v.code true V.callee) Spec.MlDsa.mlDsa87 0)
+      ((Spec.MlDsa.signMessage87Api).contract (X86_64.abi.withFns (Proof.MlDsa.X86_64.Message.viaNames v V.toPermutation Spec.MlDsa.mlDsa87)) 304) 32 := by
   have hs := shared87 v V (Proof.MlDsa.signWithCacheName "mldsa87" ++ "_body")
-  obtain ⟨hlv, hmx⟩ := allInstrs_level (Nat.le_refl _) (signMessage_ins (Nat.zero_le _) (n := (Proof.MlDsa.signWithCacheName "mldsa87" ++ v.code.sfx)) 0 hs.1)
-  exact verifiedScrubbedAllFns (vlevel v V) (Proof.MlDsa.X86_64.Message.signMessage_verifiedF (Proof.MlDsa.X86_64.Message.signViaFn v V.toPermutation (List.mem_cons_of_mem _ (List.mem_cons_of_mem _ (List.mem_cons_self ..))) _) (List.mem_cons_of_mem _ (List.mem_cons_of_mem _ (List.mem_cons_self ..))))
-    (PostOut.withFns (VG.Proof.MlDsa.X86_64.Scrub.signMessageOut Spec.MlDsa.mlDsa87 _)) (Proof.MlDsa.X86_64.Message.signMessage_spSafe (shared87_sp v V (Proof.MlDsa.signWithCacheName "mldsa87" ++ "_body")) 0)
-    (signMessage_depth (Proof.MlDsa.X86_64.Message.signViaFn v V.toPermutation (List.mem_cons_of_mem _ (List.mem_cons_of_mem _ (List.mem_cons_self ..))) (Proof.MlDsa.signWithCacheName "mldsa87" ++ "_body")).depth) hlv (mxSame_of_noLoad hmx) (by rw [signMessage_inames]; exact hs.2)
+  obtain ⟨hlv, hmx⟩ := allInstrs_level (Nat.le_refl _) (forward_ins (d := d) (signMessage_ins (Nat.zero_le _) (n := (Proof.MlDsa.signWithCacheName "mldsa87" ++ v.code.sfx)) 0 hs.1))
+  have hsp := Proof.MlDsa.X86_64.Message.signMessage_spSafe (shared87_sp v V (Proof.MlDsa.signWithCacheName "mldsa87" ++ "_body")) 0 (p := Spec.MlDsa.mlDsa87) (n := (Proof.MlDsa.signWithCacheName "mldsa87" ++ v.code.sfx))
+  have hd := signMessage_depth (n := (Proof.MlDsa.signWithCacheName "mldsa87" ++ v.code.sfx)) (p := Spec.MlDsa.mlDsa87) (flag := 0) (Proof.MlDsa.X86_64.Message.signViaFn v V.toPermutation (List.mem_cons_of_mem _ (List.mem_cons_of_mem _ (List.mem_cons_self ..))) (Proof.MlDsa.signWithCacheName "mldsa87" ++ "_body")).depth
+  exact verifiedScrubbedAllFns (vlevel v V) (Proof.MlDsa.X86_64.Message.signMessageFwd_verifiedF (d := d) (Proof.MlDsa.X86_64.Message.signViaFn v V.toPermutation (List.mem_cons_of_mem _ (List.mem_cons_of_mem _ (List.mem_cons_self ..))) _) (List.mem_cons_of_mem _ (List.mem_cons_of_mem _ (List.mem_cons_self ..))) hsp hd)
+    (PostOut.withFns (VG.Proof.MlDsa.X86_64.Scrub.signMessageOut Spec.MlDsa.mlDsa87 _)) (VG.X86_64.forward_spSafe hsp)
+    (forward_depth hd) hlv (mxSame_of_noLoad hmx) (by rw [forward_inames, signMessage_inames]; exact hs.2)
 
-theorem signMessage87_spSafe (v : ArithImpl) (V : Variant) :
-    (Impl.MlDsa.X86_64.Fn.signMessage (vlevel v V) (Proof.MlDsa.signWithCacheName "mldsa87" ++ v.code.sfx) (Proof.MlDsa.signWithCacheName "mldsa87" ++ "_body") (primsWith v.code true V.callee) Spec.MlDsa.mlDsa87 0).all
+theorem signMessage87_spSafe (v : ArithImpl) (V : Variant) (d : String) :
+    (Impl.MlDsa.X86_64.Fn.signMessage (vlevel v V) d (Proof.MlDsa.signWithCacheName "mldsa87" ++ v.code.sfx) (Proof.MlDsa.signWithCacheName "mldsa87" ++ "_body") (primsWith v.code true V.callee) Spec.MlDsa.mlDsa87 0).all
       (fun i => !isa.writesSp i) = true :=
-  scrubKs_spSafe (Proof.MlDsa.X86_64.Message.signMessage_spSafe (shared87_sp v V (Proof.MlDsa.signWithCacheName "mldsa87" ++ "_body")) 0)
+  scrubKs_spSafe (VG.X86_64.forward_spSafe (Proof.MlDsa.X86_64.Message.signMessage_spSafe (shared87_sp v V (Proof.MlDsa.signWithCacheName "mldsa87" ++ "_body")) 0))
 
 /-- `(Spec.MlDsa.preparedSignMessageApi Spec.MlDsa.mlDsa87 "mldsa87" "ML-DSA-87")`'s function as emitted over `v` meets its contract in constant time
 and returns without secret residue. -/
-theorem preparedSignMessage87_scrubbed (v : ArithImpl) (V : Variant) :
-    VerifiedScrubbed target (Impl.MlDsa.X86_64.Fn.signMessage (vlevel v V) (Proof.MlDsa.signWithCacheName "mldsa87" ++ v.code.sfx) (Proof.MlDsa.signWithCacheName "mldsa87" ++ "_body") (primsWith v.code true V.callee) Spec.MlDsa.mlDsa87 1)
-      (((Spec.MlDsa.preparedSignMessageApi Spec.MlDsa.mlDsa87 "mldsa87" "ML-DSA-87")).contract (X86_64.abi.withFns (Proof.MlDsa.X86_64.Message.viaNames v V.toPermutation Spec.MlDsa.mlDsa87)) 272) 32 := by
+theorem preparedSignMessage87_scrubbed (v : ArithImpl) (V : Variant) (d : String) :
+    VerifiedScrubbed target (Impl.MlDsa.X86_64.Fn.signMessage (vlevel v V) d (Proof.MlDsa.signWithCacheName "mldsa87" ++ v.code.sfx) (Proof.MlDsa.signWithCacheName "mldsa87" ++ "_body") (primsWith v.code true V.callee) Spec.MlDsa.mlDsa87 1)
+      (((Spec.MlDsa.preparedSignMessageApi Spec.MlDsa.mlDsa87 "mldsa87" "ML-DSA-87")).contract (X86_64.abi.withFns (Proof.MlDsa.X86_64.Message.viaNames v V.toPermutation Spec.MlDsa.mlDsa87)) 304) 32 := by
   have hs := shared87 v V (Proof.MlDsa.signWithCacheName "mldsa87" ++ "_body")
-  obtain ⟨hlv, hmx⟩ := allInstrs_level (Nat.le_refl _) (signMessage_ins (Nat.zero_le _) (n := (Proof.MlDsa.signWithCacheName "mldsa87" ++ v.code.sfx)) 1 hs.1)
-  exact verifiedScrubbedAllFns (vlevel v V) (Proof.MlDsa.X86_64.Message.signMessagePrepared_verifiedF (Proof.MlDsa.X86_64.Message.signViaFn v V.toPermutation (List.mem_cons_of_mem _ (List.mem_cons_of_mem _ (List.mem_cons_self ..))) _) (List.mem_cons_of_mem _ (List.mem_cons_of_mem _ (List.mem_cons_self ..))) (signPrepared_sat (Proof.MlDsa.X86_64.Verify.prims_okWith v) (List.mem_cons_of_mem _ (List.mem_cons_of_mem _ (List.mem_cons_self ..)))))
-    (PostOut.withFns (VG.Proof.MlDsa.X86_64.Scrub.preparedSignMessageOut Spec.MlDsa.mlDsa87 _)) (Proof.MlDsa.X86_64.Message.signMessage_spSafe (shared87_sp v V (Proof.MlDsa.signWithCacheName "mldsa87" ++ "_body")) 1)
-    (signMessage_depth (Proof.MlDsa.X86_64.Message.signViaFn v V.toPermutation (List.mem_cons_of_mem _ (List.mem_cons_of_mem _ (List.mem_cons_self ..))) (Proof.MlDsa.signWithCacheName "mldsa87" ++ "_body")).depth) hlv (mxSame_of_noLoad hmx) (by rw [signMessage_inames]; exact hs.2)
+  obtain ⟨hlv, hmx⟩ := allInstrs_level (Nat.le_refl _) (forward_ins (d := d) (signMessage_ins (Nat.zero_le _) (n := (Proof.MlDsa.signWithCacheName "mldsa87" ++ v.code.sfx)) 1 hs.1))
+  have hsp := Proof.MlDsa.X86_64.Message.signMessage_spSafe (shared87_sp v V (Proof.MlDsa.signWithCacheName "mldsa87" ++ "_body")) 1 (p := Spec.MlDsa.mlDsa87) (n := (Proof.MlDsa.signWithCacheName "mldsa87" ++ v.code.sfx))
+  have hd := signMessage_depth (n := (Proof.MlDsa.signWithCacheName "mldsa87" ++ v.code.sfx)) (p := Spec.MlDsa.mlDsa87) (flag := 1) (Proof.MlDsa.X86_64.Message.signViaFn v V.toPermutation (List.mem_cons_of_mem _ (List.mem_cons_of_mem _ (List.mem_cons_self ..))) (Proof.MlDsa.signWithCacheName "mldsa87" ++ "_body")).depth
+  exact verifiedScrubbedAllFns (vlevel v V) (Proof.MlDsa.X86_64.Message.signMessagePreparedFwd_verifiedF (d := d) (Proof.MlDsa.X86_64.Message.signViaFn v V.toPermutation (List.mem_cons_of_mem _ (List.mem_cons_of_mem _ (List.mem_cons_self ..))) _) (List.mem_cons_of_mem _ (List.mem_cons_of_mem _ (List.mem_cons_self ..))) (signPrepared_sat (Proof.MlDsa.X86_64.Verify.prims_okWith v) (List.mem_cons_of_mem _ (List.mem_cons_of_mem _ (List.mem_cons_self ..)))) (signPrepared_sat304 (Proof.MlDsa.X86_64.Verify.prims_okWith v) (List.mem_cons_of_mem _ (List.mem_cons_of_mem _ (List.mem_cons_self ..)))) hsp hd)
+    (PostOut.withFns (VG.Proof.MlDsa.X86_64.Scrub.preparedSignMessageOut Spec.MlDsa.mlDsa87 _)) (VG.X86_64.forward_spSafe hsp)
+    (forward_depth hd) hlv (mxSame_of_noLoad hmx) (by rw [forward_inames, signMessage_inames]; exact hs.2)
 
-theorem preparedSignMessage87_spSafe (v : ArithImpl) (V : Variant) :
-    (Impl.MlDsa.X86_64.Fn.signMessage (vlevel v V) (Proof.MlDsa.signWithCacheName "mldsa87" ++ v.code.sfx) (Proof.MlDsa.signWithCacheName "mldsa87" ++ "_body") (primsWith v.code true V.callee) Spec.MlDsa.mlDsa87 1).all
+theorem preparedSignMessage87_spSafe (v : ArithImpl) (V : Variant) (d : String) :
+    (Impl.MlDsa.X86_64.Fn.signMessage (vlevel v V) d (Proof.MlDsa.signWithCacheName "mldsa87" ++ v.code.sfx) (Proof.MlDsa.signWithCacheName "mldsa87" ++ "_body") (primsWith v.code true V.callee) Spec.MlDsa.mlDsa87 1).all
       (fun i => !isa.writesSp i) = true :=
-  scrubKs_spSafe (Proof.MlDsa.X86_64.Message.signMessage_spSafe (shared87_sp v V (Proof.MlDsa.signWithCacheName "mldsa87" ++ "_body")) 1)
+  scrubKs_spSafe (VG.X86_64.forward_spSafe (Proof.MlDsa.X86_64.Message.signMessage_spSafe (shared87_sp v V (Proof.MlDsa.signWithCacheName "mldsa87" ++ "_body")) 1))
 
 end VG.Proof.MlDsa.X86_64.SignScrub

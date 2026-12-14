@@ -13,7 +13,7 @@ import VerifiedGarbage.Proof.Framework.Offset
 import VerifiedGarbage.Proof.Framework.AddrArith
 import VerifiedGarbage.Proof.Framework.RISCV64.Exec
 import VerifiedGarbage.Proof.Framework.RISCV64.Syms
-import VerifiedGarbage.Proof.Framework.RISCV64.CallAny
+public import VerifiedGarbage.Proof.Framework.RISCV64.CallAny
 import VerifiedGarbage.Proof.Weierstrass.Words
 import VerifiedGarbage.Proof.Weierstrass.PointFacts
 import VerifiedGarbage.Proof.Mont.Read
@@ -251,6 +251,19 @@ theorem wp_syms_frame {is : List Instr} {s : State} {R : State → Prop}
     simp only [sdepth, Region.Contains]
     omega_using []
 
+/-- `wp_syms_frame`, for code with calls but no frames. -/
+theorem wp_syms_frameP {p : Prog isa} (hd : sdepth p = 0) {s : State} {R : State → Prop}
+    (h : WP isa p s fun s' => s'.syms = s.syms → Frame s.wr s.mem s'.mem → R s') :
+    WP isa p s R := by
+  obtain ⟨t, s', he, hr⟩ := h
+  have hf := Exec.frameAny he (by rw [hd]; decide)
+  refine ⟨t, s', he, hr (Exec.syms he) fun x hx => hf x fun r hr' => ?_⟩
+  rcases List.mem_append.mp hr' with h | h
+  · exact hx r h
+  · simp only [List.mem_singleton] at h; subst h
+    simp only [hd, Region.Contains]
+    omega_using []
+
 /-- The own working space of the field's functions is past every slot. -/
 theorem own_ge {c : Cfg} (n9 : c.n ≤ 9) : c.sl 45 + 8 ≤ own c.n := by
   obtain h := rvOwn_cases c.n
@@ -473,9 +486,9 @@ theorem mulCall_kit {F : Field} (hF : FieldOk F) {k p : Nat} (hk : F.S.k = k) (h
 /-- `chainPow_ok`, for a field of `k` words modulo `p`. -/
 theorem chainPow_kit {F : Field} {P : ChainCfg} (hF : FieldOk F) {k p : Nat} [NeZero p] (hk : F.S.k = k)
     (hm : F.S.m = p) (hL : ChainLayR P k) (hU : UnitMod p (2 ^ (64 * k)))
-    {base : Addr} {s : State} {e one : Nat} (hs : WsReg s base) (hone : one + 8 * k ≤ own k)
+    {base : Addr} {s : State} {e one : Nat} {loops : Bool} (hs : WsReg s base) (hone : one + 8 * k ≤ own k)
     (hone' : one < 4095) (hO : wordsVal s.mem base one k = 2 ^ (64 * k) % p) (hC : ChainOkR P e) :
-    WP isa (chainPow P one F) s fun s' => Kc s s' ∧ Unch base (chainWx P k) s.mem s'.mem ∧
+    WP isa (chainPow P one F loops) s fun s' => Kc s s' ∧ Unch base (chainWx P k) s.mem s'.mem ∧
       wordsVal s'.mem base P.acc k < p ∧
       toM p (2 ^ (64 * k)) (wordsVal s'.mem base P.acc k) =
         toM p (2 ^ (64 * k)) (wordsVal s.mem base P.base k) ^ e := by
@@ -484,11 +497,11 @@ theorem chainPow_kit {F : Field} {P : ChainCfg} (hF : FieldOk F) {k p : Nat} [Ne
 /-- `chainCall_ok`, for a field of `k` words modulo `p`. -/
 theorem chainCall_kit {F : Field} {P : ChainCfg} (hF : FieldOk F) {k p : Nat} [NeZero p] (hk : F.S.k = k)
     (hm : F.S.m = p) (hL : ChainLayR P k) (hU : UnitMod p (2 ^ (64 * k))) {name : String}
-    {base : Addr} {s : State} {e one sv : Nat} (hs : WsReg s base) (hone : one + 8 * k ≤ own k)
+    {base : Addr} {s : State} {e one sv : Nat} {loops : Bool} (hs : WsReg s base) (hone : one + 8 * k ≤ own k)
     (hone' : one < 4095) (hO : wordsVal s.mem base one k = 2 ^ (64 * k) % p) (hC : ChainOkR P e)
     (hsv : sv < 4095) (hsv8 : sv % 8 = 0) (hsW : ∀ w ∈ chainWx P k, sv + 8 ≤ w.1 ∨ w.1 + w.2 ≤ sv)
     (hsb : sv + 8 ≤ P.base ∨ P.base + 8 * k ≤ sv) (hso : sv + 8 ≤ one ∨ one + 8 * k ≤ sv) :
-    WP isa (chainCall name P one F sv) s fun s' => Kc s s' ∧ Unch base ((sv, 8) :: chainWx P k) s.mem s'.mem ∧
+    WP isa (chainCall name P one F sv loops) s fun s' => Kc s s' ∧ Unch base ((sv, 8) :: chainWx P k) s.mem s'.mem ∧
       wordsVal s'.mem base P.acc k < p ∧
       toM p (2 ^ (64 * k)) (wordsVal s'.mem base P.acc k) =
         toM p (2 ^ (64 * k)) (wordsVal s.mem base P.base k) ^ e := by
@@ -1227,6 +1240,31 @@ theorem tailW_one (c : Cfg) (h9 : c.n ≤ 9) :
 /-- The constants' slots. -/
 theorem consts_le (c : Cfg) : ∀ e ∈ consts c, e.1 ≤ 55 := fun e he =>
   (by decide : ∀ i ∈ cslots, i ≤ 55) _ (mem_cslots he)
+
+/-- The constants' code pushes no frames. -/
+theorem sdepth_constsP (c : Cfg) (call : Bool) : sdepth (constsP c call) = 0 := by cases call <;> rfl
+
+/-- The constants, in place or by a call of their function (`constsP`), which
+writes no `ra`: either changes only the registers a call may (`linkRegs`). -/
+theorem constsP_ok (c : Cfg) (h9 : c.n ≤ 9) (call : Bool) {s : State} {base : Addr} (hw : WsReg s base) :
+    WP isa (constsP c call) s fun s' =>
+      WsReg s' base ∧ Rest linkRegs s s' ∧ Unch base ((consts c).map fun e => (c.sl e.1, 8 * c.n)) s.mem s'.mem ∧
+      ∀ e ∈ consts c, sv c base s' e.1 = e.2 % 2 ^ (64 * c.n) := by
+  cases call
+  · show WP isa (.block (constCode c)) s _
+    rw [constCode_eq]
+    exact WP.mono (TKit.consts_ok c h9 (consts c) hw (consts_le c) (consts_nodup c))
+      fun s' ⟨r, U, e⟩ => ⟨hw.of_rest r, r.mono (by decide), U, e⟩
+  obtain kc : Rest linkRegs s s.callEntry :=
+    ⟨fun r hr => State.callEntry_gpr s hr, rfl, rfl, rfl⟩
+  obtain hwc := hw.of_rest kc
+  obtain ⟨tr, t, he, r, U, e⟩ := TKit.consts_ok c h9 (consts c) hwc (consts_le c) (consts_nodup c)
+  have hret : isa.ret s.callEntry t = some t := by
+    simp only [isa, ret]
+    exact ite_eq_left_of_eq_true _ _ (eq_true (r.gpr .ra (by decide)))
+  refine ⟨_, t, Exec.call (call_callEntry s) (by rw [constCode_eq]; exact he) hret,
+    hwc.of_rest r, ⟨fun x hx => ?_, r.rd, r.wr, r.sp⟩, U, e⟩
+  rw [r.gpr x fun h => hx (by simp only [linkRegs, List.mem_cons] at h ⊢; rcases h with h | h <;> simp_all), kc.gpr x hx]
 
 end TKit
 

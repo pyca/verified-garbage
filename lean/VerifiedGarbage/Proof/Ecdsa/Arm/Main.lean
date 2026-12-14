@@ -25,6 +25,7 @@ import VerifiedGarbage.Proof.Ecdsa.Arm.Setup
 import VerifiedGarbage.Proof.Weierstrass.Words
 import VerifiedGarbage.Spec.X25519
 import VerifiedGarbage.Proof.Framework.Arm.Call
+import VerifiedGarbage.Proof.Framework.Arm.CallBody
 
 /-! ### `Weierstrass.Arm.Rep`, which this module and modules that import it used -/
 
@@ -1227,7 +1228,7 @@ namespace VG.Proof.Ecdsa.Arm
 open VG VG.Arm VG.Impl.Mont.Arm VG.Impl.Mont VG.Impl.Weierstrass.Arm VG.Impl.Weierstrass
 open VG.Impl.Ecdsa.Arm
 open VG.Proof.Mont.Arm VG.Proof.Mont VG.Proof.Weierstrass.Arm VG.Proof.Weierstrass Spec.Weierstrass
-open VG.Proof.X25519.Arm (Rest)
+open VG.Proof.X25519.Arm (Rest Upd wp_mov wp_str wp_ldr op2_reg)
 
 variable {c : Cfg} {A : Args}
 
@@ -1252,6 +1253,140 @@ theorem slWk_le (h7 : c.n < 10) {l : List Nat} (hl : ∀ i ∈ l, i < 45) : ∀ 
     exact sl_le c h7 (hl i hi)
   · rw [List.mem_singleton.mp hw]
     exact wk_le c h7 (M := c.MP') rfl
+
+/-! ### Inversions
+
+`Cfg.inv P S`, the power `pow P S` (`pow_ok`), inline or by a call of
+`vg_<curve>_inv_mod_<p|n>` (`Cfg.invCall`), which keeps its return address in
+`T5`'s first word (`Cfg.invSave`): it writes what the power writes and `T5`. -/
+
+/-- The slots an inversion reads are apart from `T5`'s first word, where the
+call keeps its return address. -/
+abbrev InvApart (c : Cfg) (P : PowCfg) : Prop := ∀ a ∈ [P.base, P.one, P.M.mo], ∃ i, a = c.sl i ∧ i ≠ T5
+
+theorem invApart_P (c : Cfg) : InvApart c c.powP := fun a ha => by
+  simp only [List.mem_cons, List.not_mem_nil, or_false] at ha
+  rcases ha with rfl | rfl | rfl <;> exact ⟨_, rfl, by decide⟩
+
+theorem invApart_N (c : Cfg) : InvApart c c.powN := fun a ha => by
+  simp only [List.mem_cons, List.not_mem_nil, or_false] at ha
+  rcases ha with rfl | rfl | rfl <;> exact ⟨_, rfl, by decide⟩
+
+/-- `Cfg.inv P S`: `[acc] = [base]^e` in Montgomery form, as `pow_ok`, by
+the call or inline; only `powClob`, the power's slots and `T5` change. -/
+theorem inv_ok (h7 : c.n < 10) {P : PowCfg} {S : Impl.Weierstrass.Mont.Modulus} {base : Addr} {m e : Nat}
+    [NeZero m] (hPn : P.M.n = c.n) (hPw : powWx P c.wk = slWk c [ACC, PT, TMP]) (hX : InvApart c P)
+    (hL : PowLay P size 8192) (hW : PowWk P size c.wk) (hF : VG.Proof.Weierstrass.Arm.FnOk P.M c.wk S m)
+    (hm : UnitMod m (2 ^ (64 * P.M.n))) (hb8 : P.bits < 8192) {s : State}
+    (hs : Scr s base size) (hf : Far s base 8192)
+    (hM : ModOkW P.M size m s.mem base) (hB : wordsVal s.mem base P.base P.M.n < m)
+    (hO : wordsVal s.mem base P.one P.M.n = 2 ^ (64 * P.M.n) % m)
+    (hbits : ∀ t < P.nbits, s.mem (off base (P.bits + t)) = if e.testBit t then 1 else 0)
+    (he : e < 2 ^ P.nbits) (henc : encodable (BitVec.ofNat 32 P.nbits) = true) :
+    WP isa (c.inv P S) s fun s' => Rest powClob s s' ∧ Unch base (slWk c [ACC, PT, TMP, T5]) s.mem s'.mem ∧
+      wordsVal s'.mem base P.acc P.M.n < m ∧
+      toM m (2 ^ (64 * P.M.n)) (wordsVal s'.mem base P.acc P.M.n) =
+        toM m (2 ^ (64 * P.M.n)) (wordsVal s.mem base P.base P.M.n) ^ e := by
+  have hn := hs.nowrap
+  have hsz : size = 4096 := rfl
+  obtain h0 : 0 < c.n := hPn ▸ hM.n0
+  obtain hXe : c.invSave = c.sl T5 := rfl
+  obtain hXw : c.invSave + 8 * c.n ≤ c.wk := sl_below_wk c h7 (i := T5) (by decide)
+  obtain hwk : c.wk + 64 * c.n ≤ size := wk_le c h7 (M := c.MP') rfl
+  obtain hsub : ∀ w ∈ slWk c [ACC, PT, TMP], w ∈ slWk c [ACC, PT, TMP, T5] := fun w hw => by
+    simp only [slWk, slW, List.map_cons, List.map_nil, List.cons_append, List.nil_append,
+      List.mem_cons, List.not_mem_nil, or_false] at hw ⊢
+    rcases hw with h | h | h | h <;> simp only [h, true_or, or_true]
+  unfold Cfg.inv
+  split
+  case isFalse =>
+    exact WP.mono (pow_ok hL hW hF hm hb8 hs hf hM hB hO hbits he henc) fun s' ⟨K, U, L, V⟩ =>
+      ⟨K, U.mono fun w hw => hsub w (hPw ▸ hw), L, V⟩
+  -- The word at `invSave` apart from what the power reads and writes.
+  obtain hXa : ∀ a ∈ [P.base, P.one, P.M.mo], a + 8 * P.M.n ≤ c.invSave ∨ c.invSave + 4 ≤ a := fun a ha => by
+    obtain ⟨i, rfl, hi⟩ := hX a ha
+    rw [hPn]
+    rcases sl_apart c hi with h | h
+    · exact .inl h
+    · exact .inr (by omega_arith)
+  obtain hXp : ∀ w ∈ powWx P c.wk, c.invSave + 4 ≤ w.1 ∨ w.1 + w.2 ≤ c.invSave := fun w hw => by
+    rw [hPw] at hw
+    rcases apart_slWk h7 (i := T5) (by decide) (by decide) w hw with h | h
+    · exact .inl (by omega_arith)
+    · exact .inr h
+  have hbw := hW.bits
+  rw [Cfg.invCall, Cfg.invFnOf]
+  refine WP.seq (wp_mov (op2_reg _ _) fun s₁ u₁ => wp_mov (op2_reg _ _) fun s₂ u₂ => WP.block_nil ?_)
+  refine WP.seq (WP.callBody ?_)
+  refine WP.seq (wp_mov (op2_reg _ _) fun s₃ u₃ => WP.block_nil ?_)
+  obtain g12 : s₃.gpr .r12 = s.gpr .r12 := by
+    rw [u₃.gpr, State.callEntry_gpr _ (by decide), u₂.gpr, u₁.other _ (by decide)]
+  obtain hs₃ : Scr s₃ base size := ⟨by rw [g12]; exact hs.wb,
+    by rw [u₃.wr, State.callEntry_wr, u₂.wr, u₁.wr]; exact hs.wr, hn, hs.small⟩
+  refine WP.seq (wp_str (hs₃.off_lt (by omega_arith))
+    (hs₃.ea (by omega_arith)) (hs₃.write (by omega_arith))
+    fun s₄ m₄ => WP.block_nil ?_)
+  refine WP.seq (wp_mov (op2_reg _ _) fun s₅ u₅ => WP.block_nil ?_)
+  obtain M₁₃ : s₃.mem = s.mem := by rw [u₃.mem, State.callEntry_mem, u₂.mem, u₁.mem]
+  obtain O₄ : Unch base [(c.invSave, 4)] s.mem s₅.mem := by
+    rw [u₅.mem, m₄.mem, ← M₁₃]
+    exact (writeW32_outside _ _ _ (by omega_arith)).unch
+  obtain K₃₅ : Rest [.lr] s₃ s₅ := (m₄.rest _).trans (u₅.rest (by simp))
+  obtain hs₅ : Scr s₅ base size := hs₃.of_rest K₃₅ (by simp)
+  obtain hf₅ : Far s₅ base 8192 := ⟨by rw [K₃₅.wr, u₃.wr, State.callEntry_wr, u₂.wr, u₁.wr]; exact hf.wr, hf.nowrap⟩
+  obtain hX₂ : ∀ {a}, a ∈ [P.base, P.one, P.M.mo] → ∀ w ∈ [(c.invSave, 4)], a + 8 * P.M.n ≤ w.1 ∨ w.1 + w.2 ≤ a :=
+    fun ha w hw => by rw [List.mem_singleton.mp hw]; exact hXa _ ha
+  have hbase := hL.base
+  have hone := hL.one
+  have hLb := hL.bits
+  obtain wB : wordsVal s₅.mem base P.base P.M.n = wordsVal s.mem base P.base P.M.n :=
+    O₄.wordsVal (hX₂ (by simp)) (by omega_arith)
+  obtain wO : wordsVal s₅.mem base P.one P.M.n = wordsVal s.mem base P.one P.M.n :=
+    O₄.wordsVal (hX₂ (by simp)) (by omega_arith)
+  refine WP.seq (WP.mono (pow_ok hL hW hF hm hb8 hs₅ hf₅ (hM.unch O₄ (hX₂ (by simp)) (by omega_arith))
+    (by rw [wB]; exact hB) (by rw [wO]; exact hO)
+    (fun t ht => by
+      rw [O₄.byte (fun w hw => by
+        rw [List.mem_singleton.mp hw]; exact .inr (by omega_arith))
+        (by omega_arith)]
+      exact hbits t ht) he henc) fun s₆ ⟨K₆, U₆, L₆, V₆⟩ => ?_)
+  refine WP.seq (wp_mov (op2_reg _ _) fun s₇ u₇ => WP.block_nil ?_)
+  obtain hs₇ : Scr s₇ base size := (hs₅.of_rest K₆ (by decide)).of_rest (u₇.rest (ws := [.r10]) (by simp)) (by decide)
+  refine wp_ldr (hs₇.off_lt (by omega_arith))
+    (hs₇.ea (by omega_arith)) (hs₇.read (by omega_arith))
+    fun s₈ u₈ => WP.block_nil ⟨?_, ?_⟩
+  · -- The return address, from `invSave`.
+    rw [u₈.gpr, u₇.mem, Unch.readW32 U₆ hXp (by omega_arith), u₅.mem, m₄.mem, Mem.readW_writeW_self32, u₃.other _ (by decide)]
+  refine wp_mov (op2_reg _ _) fun s₉ u₉ => WP.block_nil ?_
+  obtain M₉ : s₉.mem = s₆.mem := by rw [u₉.mem, u₈.mem, u₇.mem]
+  obtain l₉ : s₉.gpr .lr = s.gpr .lr := by
+    rw [u₉.gpr, u₈.other _ (by decide), u₇.gpr, K₆.gpr _ (by decide), u₅.gpr, m₄.gpr, u₃.other _ (by decide),
+      State.callEntry_gpr _ (by decide), u₂.other _ (by decide), u₁.gpr]
+  obtain K₁₂ : Rest [.r10, .r0] s s₂ := (u₁.rest (by simp)).trans (u₂.rest (by simp))
+  refine ⟨⟨fun r hr => ?_, ?_, ?_, ?_⟩, ?_, ?_, ?_⟩
+  · by_cases hl : r = .lr
+    · subst hl; exact l₉
+    by_cases h12 : r = .r12
+    · subst h12
+      rw [u₉.other _ (by decide), u₈.other _ (by decide), u₇.other _ (by decide), K₆.gpr _ (by decide),
+        K₃₅.gpr _ (by simp)]
+      exact g12
+    obtain hr' : r ∉ [Reg.r10, .r0] := fun h => hr (by simp only [List.mem_cons, List.not_mem_nil, or_false] at h; rcases h with rfl | rfl <;> decide)
+    rw [u₉.other _ hl, u₈.other _ hl, u₇.other _ (fun e => hr (by rw [e]; decide)), K₆.gpr _ hr,
+      K₃₅.gpr _ (by simp [hl]), u₃.other _ h12,
+      State.callEntry_gpr _ (by simp only [linkRegs, List.mem_cons, List.not_mem_nil, or_false, not_or]; exact ⟨h12, hl⟩),
+      K₁₂.gpr _ hr']
+  · rw [u₉.rd, u₈.rd, u₇.rd, K₆.rd, K₃₅.rd, u₃.rd, State.callEntry_rd, K₁₂.rd]
+  · rw [u₉.wr, u₈.wr, u₇.wr, K₆.wr, K₃₅.wr, u₃.wr, State.callEntry_wr, K₁₂.wr]
+  · rw [u₉.sp, u₈.sp, u₇.sp, K₆.sp, K₃₅.sp, u₃.sp, State.callEntry_sp, K₁₂.sp]
+  · rw [M₉]
+    refine (O₄.trans U₆).cover fun w hw => ?_
+    rcases List.mem_append.mp hw with hw | hw
+    · rw [List.mem_singleton.mp hw]
+      exact ⟨(c.sl T5, 8 * c.n), by simp, Nat.le_refl _, by omega_arith⟩
+    · exact ⟨w, hsub w (hPw ▸ hw), Nat.le_refl _, Nat.le_refl _⟩
+  · rw [M₉]; exact L₆
+  · rw [M₉, V₆, wB]
 
 theorem flag_le (h0 : 0 < c.n) (h7 : c.n < 10) : ∀ w ∈ [(c.sl FLAG, 4)], w.1 + w.2 ≤ size := by
   intro w hw
@@ -1340,7 +1475,7 @@ def GeneratorPost (c : Cfg) (base : Addr) (k : Nat) (s t : State) : Prop :=
 theorem stage₂With (hc : CfgOk c) {s₀ : State} {base : Addr} {s : State} (hS : St₁ c A s₀ base s)
     {generator : Prog isa} (hMul : WP isa generator s (GeneratorPost c base (kv c A s₀) s))
     {rest : Prog isa} {Q : State → Prop} (h : ∀ s', St₂ c A s₀ base s' → WP isa rest s' Q) :
-    WP isa (.seq generator (.seq (pow c.powP c.SP c.umaal) rest)) s Q := by
+    WP isa (.seq generator (.seq (c.inv c.powP c.SP) rest)) s Q := by
   have h0 := hc.n0
   have h7 := hc.n10
   have hn := hS.scr.nowrap
@@ -1355,7 +1490,7 @@ theorem stage₂With (hc : CfgOk c) {s₀ : State} {base : Addr} {s : State} (hS
   obtain hs₅ := hS.scr.of_rest K₅ (by decide)
   obtain hf₅ := hS.far.of_rest K₅
   obtain F₅ := F.unch h7 hn ((fixedOk_slWkP h7 (by decide)).append (fixedOk_genX h7)) U₅
-  refine WP.seq (WP.mono (pow_ok (P := c.powP) (e := c.C.p - 2) (powLayP hc) (powWkP hc) hc.fp hpR
+  refine WP.seq (WP.mono (inv_ok h7 rfl rfl (invApart_P c) (P := c.powP) (e := c.C.p - 2) (powLayP hc) (powWkP hc) hc.fp hpR
     (bitsAt_lt hc (j := 1) (by decide)) hs₅ hf₅ M₅
     (L₅ (c.sl RZ) (List.mem_cons_of_mem _ (List.mem_cons_of_mem _ (List.mem_singleton_self _)))) F₅.onep
     (fun t ht => by
@@ -1364,14 +1499,13 @@ theorem stage₂With (hc : CfgOk c) {s₀ : State} {base : Addr} {s : State} (hS
         (apart_append (tbl_apart_slWkP h7 (by decide)) (tbl_apart_genX h7 (by decide) ht))]
       exact hS.t₁ t ht)
     (show c.C.p - 2 < 2 ^ (64 * c.n) by have := hc.p_lt; omega_arith) henc) fun s₆ ⟨K₆, U₆, lt₆, v₆⟩ => h s₆ ?_)
-  rw [powWxP_eq] at U₆
-  obtain e₆ : ∀ {i}, i < 45 → i ∉ [ACC, PT, TMP] →
+  obtain e₆ : ∀ {i}, i < 45 → i ∉ [ACC, PT, TMP, T5] →
       i ∉ [RX, RY, RZ, T0, T1, T2, T3, T4, T5, DX, DY, DZ, T0, T1, T2, T3, T4, T5, TX, TY, TZ, TMP] →
       sv c base s₆ i = sv c base s i := fun hi h₁ h₂ =>
     (sv_unch U₆ h7 hn hi (apart_slWk h7 hi h₁)).trans (sv_unch U₅ h7 hn hi
       (apart_append (apart_slWkP h7 hi h₂) (apart_genX h7 hi fun h => h₁ (by
         simp only [List.mem_cons, List.not_mem_nil, or_false] at h ⊢; omega_using [h]))))
-  obtain r₆ : ∀ {i}, i < 45 → i ∉ [ACC, PT, TMP] → sv c base s₆ i = sv c base s₅ i := fun hi h₁ =>
+  obtain r₆ : ∀ {i}, i < 45 → i ∉ [ACC, PT, TMP, T5] → sv c base s₆ i = sv c base s₅ i := fun hi h₁ =>
     sv_unch U₆ h7 hn hi (apart_slWk h7 hi h₁)
   obtain K₅₆ : Rest work s s₆ := (K₅.mono powClob_work).trans (K₆.mono powClob_work)
   refine ⟨⟨hs₅.of_rest K₆ (by decide), hf₅.of_rest K₆, hS.rest.trans (K₅₆.mono (by simp)), by rw [K₅₆.gpr _ (by decide), hS.lr],
@@ -1422,7 +1556,7 @@ structure St₃ (c : Cfg) (A : Args) (s₀ : State) (base : Addr) (s : State) : 
 /-- `x`, `r`, `k R mod n` and the checks, then `k^(n-2)`. -/
 theorem stage₃ (hc : CfgOk c) {s₀ : State} {base : Addr} {s : State} (hS : St₂ c A s₀ base s)
     {rest : Prog isa} {Q : State → Prop} (h : ∀ s', St₃ c A s₀ base s' → WP isa rest s' Q) :
-    WP isa (.seq c.middle (.seq (pow c.powN c.SN c.umaal) rest)) s Q := by
+    WP isa (.seq c.middle (.seq (c.inv c.powN c.SN) rest)) s Q := by
   have h0 := hc.n0
   have h7 := hc.n10
   have hn := hS.scr.nowrap
@@ -1444,7 +1578,7 @@ theorem stage₃ (hc : CfgOk c) {s₀ : State} {base : Addr} {s : State} (hS : S
     sv_flag O₈ h0 h7 hn hi hf
   obtain e₇ : ∀ {i}, i < 45 → i ∉ [XM, X, RR, KM, TMP] → sv c base s₇ i = sv c base s i := fun hi hl =>
     sv_unch Mp.unch h7 hn hi (apart_slWk h7 hi hl)
-  refine WP.seq (WP.mono (pow_ok (P := c.powN) (e := c.C.n - 2) (powLayN hc) (powWkN hc) hc.fn hnR
+  refine WP.seq (WP.mono (inv_ok h7 rfl rfl (invApart_N c) (P := c.powN) (e := c.C.n - 2) (powLayN hc) (powWkN hc) hc.fn hnR
     (bitsAt_lt hc (j := 2) (by decide)) hs₈ hf₈
     (modN_of hc F₈.mn) (lt_of_eq_of_lt (e₈ (i := KM) (by decide) (by decide)) Mp.km_lt) F₈.onen
     (fun t ht => by
@@ -1453,11 +1587,10 @@ theorem stage₃ (hc : CfgOk c) {s₀ : State} {base : Addr} {s : State} (hS : S
         tbl_unch Mp.unch h7 (j := 2) (by decide) ht (tbl_apart_slWk h7 (by decide))]
       exact hS.t₂ t ht)
     (show c.C.n - 2 < 2 ^ (64 * c.n) by have := hc.n_lt; omega_arith) henc) fun s₉ ⟨K₉, U₉, lt₉, v₉⟩ => h s₉ ?_)
-  rw [powWxN_eq] at U₉
-  obtain e₉ : ∀ {i}, i < 45 → i ∉ [ACC, PT, TMP] → sv c base s₉ i = sv c base s₈ i := fun hi hl =>
+  obtain e₉ : ∀ {i}, i < 45 → i ∉ [ACC, PT, TMP, T5] → sv c base s₉ i = sv c base s₈ i := fun hi hl =>
     sv_unch U₉ h7 hn hi (apart_slWk h7 hi hl)
   -- The slots `middle` and the power do not write.
-  obtain a₉ : ∀ {i}, i < 45 → i ∉ [ACC, PT, TMP] → i ≠ FLAG → i ∉ [XM, X, RR, KM, TMP] →
+  obtain a₉ : ∀ {i}, i < 45 → i ∉ [ACC, PT, TMP, T5] → i ≠ FLAG → i ∉ [XM, X, RR, KM, TMP] →
       sv c base s₉ i = sv c base s i := fun hi h₁ h₂ h₃ =>
     ((e₉ hi h₁).trans (e₈ hi h₂)).trans (e₇ hi h₃)
   obtain x₉ : sv c base s₉ X = sv c base s₇ X :=

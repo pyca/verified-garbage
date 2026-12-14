@@ -141,18 +141,18 @@ vg_triple_des_cfb64_decrypt:
 	bne 24b
 	str r9, [r8, #0]
 	str r10, [r8, #4]
-	str r0, [r3, #304]
-	str r1, [r3, #308]
-	str r2, [r3, #312]
-	str r12, [r3, #316]
+	str r0, [r3, #308]
+	str r1, [r3, #312]
+	str r2, [r3, #316]
+	str r12, [r3, #320]
 	str r8, [r3, #356]
 	bl {vg_triple_des_transpose}
 	bl {vg_triple_des_passes_encrypt}
 	bl {vg_triple_des_transpose}
-	ldr r0, [r3, #304]
-	ldr r1, [r3, #308]
-	ldr r2, [r3, #312]
-	ldr r12, [r3, #316]
+	ldr r0, [r3, #308]
+	ldr r1, [r3, #312]
+	ldr r2, [r3, #316]
+	ldr r12, [r3, #320]
 	ldr r8, [r3, #356]
 	add r4, r3, #32
 	mov r5, r1

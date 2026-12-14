@@ -305,13 +305,13 @@ jne 274b
 .base64 "SIuHiAAAAEiLj5gAAAAPtgQISImHqAAAALgCAAAASImHoAAAAA=="
 277:
 .base64 "ugYAAAC5BgAAAEG4BgAAAA=="
-call {vg_rsa_lazy_mont_mul}
+call {vg_rsa_mont_mul}
 .base64 "ugYAAAC5BgAAAEG4BgAAAA=="
-call {vg_rsa_lazy_mont_mul}
+call {vg_rsa_mont_mul}
 .base64 "ugYAAAC5BgAAAEG4BgAAAA=="
-call {vg_rsa_lazy_mont_mul}
+call {vg_rsa_mont_mul}
 .base64 "ugYAAAC5BgAAAEG4BgAAAA=="
-call {vg_rsa_lazy_mont_mul}
+call {vg_rsa_mont_mul}
 .base64 "SIuXqAAAAEiJ0EgBwEgBwEgBwEgBwEiJh6gAAABIweoESIPiD0iJl9gAAABIi4fIAAAASImH0AAAADHASImH4AAAAA=="
 278:
 .base64 "TIu/4AAAAEiLj9AAAABMi2cwTYnjSYPDAk0B200B200B202J5UmDxQFJ0e1NAe1Ii19oTYn+SYPGAEwzt9gAAABJg/4BTRn2Zk0PbsZmRQ9swE2J/kmDxgFMM7fYAAAASYP+AU0Z9mZND27OZkUPbMlNif5Jg8YCTDO32AAAAEmD/gFNGfZmTQ9u1mZFD2zSTYn+SYPGA0wzt9gAAABJg/4BTRn2Zk0Pbt5mRQ9s202J/kmDxgRMM7fYAAAASYP+AU0Z9mZND27mZkUPbORNif5Jg8YFTDO32AAAAEmD/gFNGfZmTQ9u7mZFD2ztTYn+SYPGBkwzt9gAAABJg/4BTRn2Zk0PbvZmRQ9s9k2J/kmDxgdMM7fYAAAASYP+AU0Z9mZND27+ZkUPbP9Nif5Jg8YASYP2CEmD/gFNGfZmSQ9u/mYPbP9IicpMAdpIidZMAd5IifVMAd1JiehNAdhNicFNAdlNicpNAdpMidBMAdhFMfY="
@@ -524,13 +524,13 @@ jne 2124b
 .base64 "SIuHiAAAAEiLj5gAAAAPtgQISImHqAAAALgCAAAASImHoAAAAA=="
 2127:
 .base64 "ugYAAAC5BgAAAEG4BgAAAA=="
-call {vg_rsa_lazy_mont_mul}
+call {vg_rsa_mont_mul}
 .base64 "ugYAAAC5BgAAAEG4BgAAAA=="
-call {vg_rsa_lazy_mont_mul}
+call {vg_rsa_mont_mul}
 .base64 "ugYAAAC5BgAAAEG4BgAAAA=="
-call {vg_rsa_lazy_mont_mul}
+call {vg_rsa_mont_mul}
 .base64 "ugYAAAC5BgAAAEG4BgAAAA=="
-call {vg_rsa_lazy_mont_mul}
+call {vg_rsa_mont_mul}
 .base64 "SIuXqAAAAEiJ0EgBwEgBwEgBwEgBwEiJh6gAAABIweoESIPiD0iJl9gAAABIi4fIAAAASImH0AAAADHASImH4AAAAA=="
 2128:
 .base64 "TIu/4AAAAEiLj9AAAABMi2cwTYnjSYPDAk0B200B200B202J5UmDxQFJ0e1NAe1Ii19oTYn+SYPGAEwzt9gAAABJg/4BTRn2Zk0PbsZmRQ9swE2J/kmDxgFMM7fYAAAASYP+AU0Z9mZND27OZkUPbMlNif5Jg8YCTDO32AAAAEmD/gFNGfZmTQ9u1mZFD2zSTYn+SYPGA0wzt9gAAABJg/4BTRn2Zk0Pbt5mRQ9s202J/kmDxgRMM7fYAAAASYP+AU0Z9mZND27mZkUPbORNif5Jg8YFTDO32AAAAEmD/gFNGfZmTQ9u7mZFD2ztTYn+SYPGBkwzt9gAAABJg/4BTRn2Zk0PbvZmRQ9s9k2J/kmDxgdMM7fYAAAASYP+AU0Z9mZND27+ZkUPbP9Nif5Jg8YASYP2CEmD/gFNGfZmSQ9u/mYPbP9IicpMAdpIidZMAd5IifVMAd1JiehNAdhNicFNAdlNicpNAdpMidBMAdhFMfY="
@@ -647,6 +647,5 @@ jne 2152b
 .base64 "ww=="
 .p2align 6"#,
         vg_rsa_mont_mul = sym crate::rsa::vg_rsa_mont_mul::vg_rsa_mont_mul,
-        vg_rsa_lazy_mont_mul = sym crate::rsa::vg_rsa_lazy_mont_mul::vg_rsa_lazy_mont_mul,
     )
 }

@@ -31,13 +31,13 @@ def expandKey : Prog isa :=
 
 /-- `Spec.Blowfish.ecbEncryptApi`'s function as emitted. -/
 def ecbEncrypt : Prog isa :=
-  scrubSel .sse 0 264 [(0, 17)]
-    (Impl.StackScratch.X86_64.withStackScratchWiped 264 .rcx 2 Impl.Blowfish.X86_64.encrypt)
+  scrubSel .sse 0 272 [(8, 17)]
+    (Impl.StackScratch.X86_64.withStackScratchWiped 264 .rcx 2 Impl.Blowfish.X86_64.Shared.ecbEncrypt)
 
 /-- `Spec.Blowfish.ecbDecryptApi`'s function as emitted. -/
 def ecbDecrypt : Prog isa :=
-  scrubSel .sse 0 264 [(0, 17)]
-    (Impl.StackScratch.X86_64.withStackScratchWiped 264 .rcx 2 Impl.Blowfish.X86_64.decrypt)
+  scrubSel .sse 0 272 [(8, 17)]
+    (Impl.StackScratch.X86_64.withStackScratchWiped 264 .rcx 2 Impl.Blowfish.X86_64.Shared.ecbDecrypt)
 
 /-- `Spec.Blowfish.cbcEncryptChainedApi`'s function as emitted. -/
 def cbcEncrypt : Prog isa :=

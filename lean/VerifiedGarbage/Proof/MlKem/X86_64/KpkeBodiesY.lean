@@ -134,6 +134,10 @@ structure NInv (Ev : List Poly) (se j : Nat) (s : State) : Prop extends Base k s
     PolyIs s.mem (sP s₀ + BitVec.ofNat 64 (1024 * j')) (polyAt s₀.mem (sP s₀ + BitVec.ofNat 64 (1024 * j')))
   tdone : ∀ j' < j, PolyIs s.mem (tP s₀ + BitVec.ofNat 64 (1024 * j')) (Ev[j']!)
 
+theorem NInv.setFlags {k : Nat} {s₀ : State} {Ev : List Poly} {se j : Nat} {s : State}
+    (h : NInv k s₀ Ev se j s) (a b c d : Option Bool) : NInv k s₀ Ev se j (s.setFlags a b c d) :=
+  ⟨⟨h.rbx, h.rsp, h.rd, h.wr, h.frame, h.saved⟩, h.r12, h.r15, h.rbp, h.r13, h.sdone, h.srest, h.tdone⟩
+
 /-- After `i` iterations of the second loop, with `ê = Ev` and the rows `rA`
 of `Â`, `ra` bytes between their polynomials. -/
 structure RInvG (Ev : List Poly) (ra : Nat) (rA : Nat → List Poly) (R : AccRep) (T : TabRep) (i : Nat) (s : State) :
@@ -647,9 +651,8 @@ include hp hk hB
 `e` and `row` the rows of `Â` (`rA`, `ra` bytes between their polynomials). -/
 theorem wp_allg (hk0 : 0 < k) {term row : Prog isa} {se ra : Nat} {rA : Nat → List Poly}
     (hEl : (eVec s₀.mem (eP s₀)).length = k)
-    (hterm : ∀ j < k, ∀ s, NInv k s₀ ((eVec s₀.mem (eP s₀)).map ntt) se j s → WP isa term s fun s' =>
-      NInv k s₀ ((eVec s₀.mem (eP s₀)).map ntt) se (j + 1) s' ∧ s'.gpr .r14 = s.gpr .r14 - 1 ∧
-        s'.zf = some (s.gpr .r14 - 1 == 0))
+    (hterm : ∀ s, NInv k s₀ ((eVec s₀.mem (eP s₀)).map ntt) se 0 s → s.gpr .r14 = BitVec.ofNat 64 (2 * k) →
+      WP isa (.loop term .ne) s (NInv k s₀ ((eVec s₀.mem (eP s₀)).map ntt) se k))
     (hM : (aMat s₀.mem (aP s₀)).length = k) (hrA : ∀ i < k, (aMat s₀.mem (aP s₀)).getD i [] = rA i)
     (hrow : ∀ i < k, ∀ s, RInvG k s₀ ((eVec s₀.mem (eP s₀)).map ntt) ra rA R T i s → WP isa row s fun s' =>
       RInvG k s₀ ((eVec s₀.mem (eP s₀)).map ntt) ra rA R T (i + 1) s' ∧
@@ -663,7 +666,7 @@ theorem wp_allg (hk0 : 0 < k) {term row : Prog isa} {se ra : Nat} {rA : Nat → 
   refine Spill.save_then .r8 KpkeMul.slots (fun p hp' => ⟨_, hcw, in_c (by
     have := DecMul.slots_bound p hp'; omega_arith)⟩) ?_
   refine WP.mono (Q := fun (s1 : State) => s1.gpr .rbx = cP s₀ ∧ s1.gpr .rbp = tP s₀ ∧ s1.gpr .r12 = sP s₀ ∧
-      s1.gpr .r13 = aP s₀ ∧ s1.gpr .r15 = eP s₀ ∧ s1.gpr .r14 = BitVec.ofNat 64 k ∧ s1.gpr .rsp = s₀.gpr .rsp ∧
+      s1.gpr .r13 = aP s₀ ∧ s1.gpr .r15 = eP s₀ ∧ s1.gpr .r14 = BitVec.ofNat 64 (2 * k) ∧ s1.gpr .rsp = s₀.gpr .rsp ∧
       s1.rd = s₀.rd ∧ s1.wr = s₀.wr ∧ s1.mem = Spill.saveMem s₀.mem (cP s₀) s₀.gpr KpkeMul.slots) (by
         vrunm
         apply BitVec.eq_of_toNat_eq
@@ -694,8 +697,7 @@ theorem wp_allg (hk0 : 0 < k) {term row : Prog isa} {se ra : Nat} {rA : Nat → 
       hfC2.sub fun r hr => ⟨r, by simp at hr ⊢; exact .inr (.inr hr), fun _ h => h⟩,
       hsv.frame f2 fun p hp' r hr => (hmx r hr).sub_left (sub_hi (DecMul.slots_bound p hp').1
         (by have := (DecMul.slots_bound p hp').2; omega_arith))⟩
-    refine WP.seq (wp_countdown (cnt := .r14) (N := k) (by omega_arith) hk0 (NInv k s₀ ((eVec s₀.mem (eP s₀)).map ntt) se)
-      (fun j hj u hI _ => hterm j hj u hI) (fun u hN => ?_)
+    refine WP.seq (WP.mono (hterm _
       ⟨hb2, by rw [k2.gpr (by decide), h112, Nat.mul_zero, add_ofNat_zero],
         by rw [k2.gpr (by decide), h115, Nat.mul_zero, add_ofNat_zero],
         by rw [k2.gpr (by decide), h1bp, Nat.mul_zero, add_ofNat_zero], by rw [k2.gpr (by decide), h113],
@@ -704,7 +706,7 @@ theorem wp_allg (hk0 : 0 < k) {term row : Prog isa} {se ra : Nat} {rA : Nat → 
           simp only [List.mem_singleton] at hr; subst hr; exact (dSC hp :).sub_left (sub_v _ hj'))
           ⟨redS hp j' hj', rfl⟩,
         fun _ h => absurd h (Nat.not_lt_zero _)⟩
-      (by rw [k2.gpr (by decide), h114]))
+      (by rw [k2.gpr (by decide), h114])) fun u hN => ?_)
     refine WP.seq (WP.mono (mid_ok hp hk hB (R := R) (T := T) (ra := ra) (rA := rA) hN) fun u2 ⟨hR0, h14⟩ => ?_)
     exact wp_countdown (cnt := .r14) (N := k) (by omega_arith) hk0 (RInvG k s₀ ((eVec s₀.mem (eP s₀)).map ntt) ra rA R T)
       (fun i hi u hR _ => hrow i hi u hR) (fun u hR => ⟨hR.toBase, hR.shat, hR.tdone⟩) hR0 h14

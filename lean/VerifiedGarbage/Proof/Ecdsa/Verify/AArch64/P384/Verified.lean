@@ -313,8 +313,8 @@ theorem near_D (hc : CfgOk p384) (H : Crv C) (hT : CombOkW C 9 1 Impl.P384.p384G
   · exact h.f.sp.trans (h.k.now hc).sp
   · have a := n.k.now hc
     obtain ⟨f, f1, e1⟩ := h.f
-    refine WP.mono_syms (tback_ok H n.v.x0 f1 h.l e1 s ((ar_at a.w.scr).of n.f) rfl) fun t ⟨⟨q, k⟩, g⟩ e => ⟨y, ⟨n.k, n.d, n.f.trans g, e.trans n.e, n.v.kv (V := [VG.Impl.P384.AArch64.OV]) (by rw [M.ln, M.ln, k.v _ (by decide)]) ?_⟩, q⟩
-    exact (Kv.refl tR [VG.Impl.P384.AArch64.OV] (fun j => j < 450) _).trans k (by decide) (fun _ h => h) fun i h => by simp only [tfW] at h; omega
+    refine WP.mono_syms (tback_ok H n.v.x0 f1 h.l e1 s ((ar_at a.w.scr).of n.f) rfl) fun t ⟨⟨q, k⟩, g⟩ e => ⟨y, ⟨n.k, n.d, n.f.trans g, e.trans n.e, n.v.kv (V := [.v31, VG.Impl.P384.AArch64.OV]) (by rw [M.ln, M.ln, k.v _ (by decide)]) ?_⟩, q⟩
+    exact (Kv.refl tR [.v31, VG.Impl.P384.AArch64.OV] (fun j => j < 450) _).trans k (by decide) (fun _ h => h) fun i h => by simp only [tfW] at h; omega
   · have a := n.k.now hc
     have u := fr_mem n.f
     have m {d : Nat} (h : d + 1 ≤ 4096) : s.mem (off p.base d) = y.mem (off p.base d) := u.byte (fun w hw => by rw [List.mem_singleton.mp hw]; exact .inl h) (by omega)

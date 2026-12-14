@@ -344,7 +344,7 @@ theorem tableTwice_ct :
   VG.Taint.constantTime (A:=taint) (Taint.ofRegs [.rdi]) (fun _ _ _ _ h => h) (by taint_decide)
 
 /-- `E`'s `Z²` and `Z³`, for the table's cached additions. -/
-theorem cacheE_ct : ScratchCT (fprogB publicJointF.K.M (Joint.cacheE publicJointF)).inline :=
+theorem cacheE_ct : ScratchCT (coldFB publicJointF.coldFn publicJointF.K.M (Joint.cacheE publicJointF)).inline :=
   VG.Taint.constantTime (A:=taint) (Taint.ofRegs [.rdi]) (fun _ _ _ _ h => h) (by taint_decide)
 
 /-- `vg_secp256k1_jac_add_cached` keeps the table's counter in `rbx`. -/
@@ -787,7 +787,7 @@ theorem table_call_ok : JointTableCallOk publicJointF Impl.Weierstrass.PointOps.
     exact jR1
   -- `E`'s `Z²` and `Z³`
   apply WP.seq
-  refine WP.mono (fprogB_ok lay hm (Joint.cacheE publicJointF) I2 (by decide +kernel) (by decide +kernel))
+  refine WP.mono (coldFB_ok lay hm (Joint.cacheE publicJointF) I2 (by decide +kernel) (by decide +kernel))
     fun d ⟨kd,id⟩ => ?_
   obtain hsd := kd.scr hsc
   obtain cr := cacheE_run (tmv C 4 base c)
@@ -1045,7 +1045,7 @@ theorem table_call_ct : JointTableCallCT publicJointF Impl.Weierstrass.PointOps.
       (by decide +kernel) (fun _ hx => List.mem_append_right _ (List.mem_append_left _ hx)) tableTwice_ct)))
   -- `E`'s `Z²` and `Z³`
   apply RelCT.seq (fieldProgram_relCT cacheE_ct (fun s hi =>
-    WP.mono (fprogB_ok lay hm (Joint.cacheE publicJointF) hi (by decide +kernel) (by decide +kernel))
+    WP.mono (coldFB_ok lay hm (Joint.cacheE publicJointF) hi (by decide +kernel) (by decide +kernel))
       (fun _ h => h.2)))
   -- `Q` in the first entry and `R`, and the counter
   rw [List.append_assoc]

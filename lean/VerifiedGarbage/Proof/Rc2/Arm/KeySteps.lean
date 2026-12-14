@@ -16,7 +16,7 @@ namespace VG.Proof.Rc2.Arm
 
 open VG VG.Arm VG.Arm.RegUpd VG.Impl.Rc2.Arm VG.Proof.Rc2.Word32
 
-def keyTemps : List Reg := [.r12, .r0, .r3, .r9, .r10, .r11, .lr]
+def keyTemps : List Reg := [.r12, .r0, .r2, .r3, .r9, .r10, .r11, .lr]
 
 /-- The public zero flag controls the key-expansion loops. -/
 def zeroFlag (s : State) : Option Bool := some s.z
@@ -68,7 +68,7 @@ theorem fillInput_ok (s : State)
     (readLo : InRegions (s.rd ++ s.wr) (State.addr (s.gpr .r6 + s.gpr .r0 - 1)) 1)
     (readHi : InRegions (s.rd ++ s.wr) (State.addr (s.gpr .r6 + (s.gpr .r0 - s.gpr .r5))) 1) :
     ∃ s', runBlock isa fillInput s = some s' ∧
-      s'.gpr .r12 = (s.mem (State.addr (s.gpr .r6 + s.gpr .r0 - 1))).setWidth 32 +
+      s'.gpr .r3 = (s.mem (State.addr (s.gpr .r6 + s.gpr .r0 - 1))).setWidth 32 +
         (s.mem (State.addr (s.gpr .r6 + (s.gpr .r0 - s.gpr .r5)))).setWidth 32 ∧
       Keep [.r12, .r3, .r9, .lr] s s' := by
   refine ⟨_, by
@@ -95,7 +95,7 @@ theorem fillOutput_ok (s : State)
     ∃ s', runBlock isa fillFinish s = some s' ∧
       s'.gpr .r0 = s.gpr .r0 + 1 ∧
       zeroFlag s' = some ((s.gpr .r0 + 1 - 128) == 0) ∧
-      Keep keyTemps {s with mem := s.mem.writeW (State.addr (s.gpr .r6 + s.gpr .r0)) ((s.gpr .r12).setWidth 8)} s' := by
+      Keep keyTemps {s with mem := s.mem.writeW (State.addr (s.gpr .r6 + s.gpr .r0)) ((s.gpr .r3).setWidth 8)} s' := by
   refine ⟨_, by
     simp (config := {decide := true}) only [fillFinish, storeKey, List.cons_append, List.nil_append, runBlock_cons, runStep_some,
       runBlock_nil, exec, Op2.eval, Option.map_some, State.store8,
@@ -117,8 +117,8 @@ theorem fillOutput_ok (s : State)
 theorem reduceInput_ok (s : State)
     (readable : InRegions (s.rd ++ s.wr) (State.addr (s.gpr .r6 + s.gpr .r0)) 1) :
     ∃ s', runBlock isa reduceInput s = some s' ∧
-      s'.gpr .r12 = (s.mem (State.addr (s.gpr .r6 + s.gpr .r0))).setWidth 32 &&& s.gpr .r2 ∧
-      Keep [.r12, .lr] s s' := by
+      s'.gpr .r3 = (s.mem (State.addr (s.gpr .r6 + s.gpr .r0))).setWidth 32 &&& s.gpr .r2 ∧
+      Keep [.r12, .r3, .lr] s s' := by
   refine ⟨_, by
     simp (config := {decide := true}) only [reduceInput, runBlock_cons, runStep_some,
       runBlock_nil, exec, Op2.eval, Option.map_some, State.load8,
@@ -130,8 +130,9 @@ theorem reduceInput_ok (s : State)
   · constructor
     · intro r hr
       have h8 : r ≠ .r12 := by intro h; subst r; exact hr (by decide)
+      have h3 : r ≠ .r3 := by intro h; subst r; exact hr (by decide)
       have h9 : r ≠ .lr := by intro h; subst r; exact hr (by decide)
-      simp only [gpr_setReg, h8, h9, ite_false]
+      simp only [gpr_setReg, h8, h3, h9, ite_false]
     · rfl
     · rfl
     · rfl
@@ -139,7 +140,7 @@ theorem reduceInput_ok (s : State)
 theorem storeByte_ok (s : State)
     (writable : InRegions s.wr (State.addr (s.gpr .r6 + s.gpr .r0)) 1) :
     ∃ s', runBlock isa storeKey s = some s' ∧ s'.gpr .r0 = s.gpr .r0 ∧
-      Keep [.lr] {s with mem := s.mem.writeW (State.addr (s.gpr .r6 + s.gpr .r0)) ((s.gpr .r12).setWidth 8)} s' := by
+      Keep [.lr] {s with mem := s.mem.writeW (State.addr (s.gpr .r6 + s.gpr .r0)) ((s.gpr .r3).setWidth 8)} s' := by
   refine ⟨_, by
     simp only [reduceCtorEq, ↓reduceIte, Nat.reduceLT, storeKey, runBlock_cons, runStep_some,
       runBlock_nil, exec, Op2.eval, Option.map_some, State.store8,
@@ -161,7 +162,7 @@ theorem descendInput_ok (s : State)
     (readHi : InRegions (s.rd ++ s.wr) (State.addr (s.gpr .r6 + (s.gpr .r0 - 1 + s.gpr .r1))) 1) :
     ∃ s', runBlock isa descendInput s = some s' ∧
       s'.gpr .r0 = s.gpr .r0 - 1 ∧
-      s'.gpr .r12 = (s.mem (State.addr (s.gpr .r6 + (s.gpr .r0 - 1) + 1))).setWidth 32 ^^^
+      s'.gpr .r3 = (s.mem (State.addr (s.gpr .r6 + (s.gpr .r0 - 1) + 1))).setWidth 32 ^^^
         (s.mem (State.addr (s.gpr .r6 + (s.gpr .r0 - 1 + s.gpr .r1)))).setWidth 32 ∧
       Keep [.r12, .r0, .r3, .r9, .lr] s s' := by
   refine ⟨_, by

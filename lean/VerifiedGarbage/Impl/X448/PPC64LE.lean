@@ -57,10 +57,11 @@ The inversion `z2^(p-2)` is an addition chain (446 squarings and 15
 multiplications, in the ladder's temporaries), its runs of squarings counted
 by `r12` (`invertW`, of any multiplication; `invert`, of `mul`).
 
-The inversion's products are calls of one function, `vg_x448_mul_core`
-(`mulC`, `invertCall`), which Ed448's base-point encoding's inversion calls
-too: the caller passes its `r12` and `r0` in `r4` and `r5`, which the core
-moves back, so the chain's counter survives. `vg_x448` saves `r15`–`r31`,
+The ladder's products, the inversion's and the last one are calls of one
+function, `vg_x448_mul_core` (`mulC`, `invertCall`), which Ed448's point
+operations and base-point encoding's inversion call too: the caller passes its `r12` and `r0` in `r4` and `r5`, which the core
+moves back, so the ladder's counter and `swap` and the chain's counter
+survive. `vg_x448` saves `r15`–`r31`,
 which `mul` uses, and its return address, which the call changes, at `NV`
 before the ladder, and restores them before the final reduction. The only branches are on the loop
 counters, and every address is a pointer plus a constant or a counter, so
@@ -324,12 +325,12 @@ def stepHead : List Instr :=
 in order. -/
 def step : Prog isa :=
   .seq (.block stepHead) <|
-  .seq (.block (add A X2 Z2)) <| .seq (mul AA A A) <| .seq (.block (sub B X2 Z2)) <|
-  .seq (mul BB B B) <| .seq (.block (sub E AA BB)) <| .seq (.block (add C X3 Z3)) <|
-  .seq (.block (sub D X3 Z3)) <| .seq (mul DA D A) <| .seq (mul CB C B) <|
-  .seq (.block (add X3 DA CB)) <| .seq (mul X3 X3 X3) <| .seq (.block (sub Z3 DA CB)) <|
-  .seq (mul Z3 Z3 Z3) <| .seq (mul Z3 X1 Z3) <| .seq (mul X2 AA BB) <| .seq (.block (mulA24 Z2 E)) <|
-  .seq (.block (add Z2 AA Z2)) <| .seq (mul Z2 E Z2) (.block [])
+  .seq (.block (add A X2 Z2)) <| .seq (mulC AA A A) <| .seq (.block (sub B X2 Z2)) <|
+  .seq (mulC BB B B) <| .seq (.block (sub E AA BB)) <| .seq (.block (add C X3 Z3)) <|
+  .seq (.block (sub D X3 Z3)) <| .seq (mulC DA D A) <| .seq (mulC CB C B) <|
+  .seq (.block (add X3 DA CB)) <| .seq (mulC X3 X3 X3) <| .seq (.block (sub Z3 DA CB)) <|
+  .seq (mulC Z3 Z3 Z3) <| .seq (mulC Z3 X1 Z3) <| .seq (mulC X2 AA BB) <| .seq (.block (mulA24 Z2 E)) <|
+  .seq (.block (add Z2 AA Z2)) <| .seq (mulC Z2 E Z2) (.block [])
 
 /-- The 448 iterations, for `t` from 447 down to 0, with `swap = 0`. -/
 def ladder : Prog isa :=
@@ -451,7 +452,7 @@ def nvSlots : List (Reg × Nat) := slotsOf nvR 17 ++ [(.r0, 136)]
 def afterSetup : Prog isa :=
   .seq (.block (.mflr .r0 :: stdsAt NV nvSlots)) <|
   .seq bits <| .seq ladder <| .seq (.block lastSwap) <| .seq invertCall <|
-  .seq (mul X2 X2 R) (.block (ldsAt NV nvSlots ++ .mtlr .r0 :: freeze))
+  .seq (mulC X2 X2 R) (.block (ldsAt NV nvSlots ++ .mtlr .r0 :: freeze))
 
 def x448 : Prog isa := .seq (.block setup) afterSetup
 

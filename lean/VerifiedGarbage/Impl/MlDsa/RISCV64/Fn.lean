@@ -7,6 +7,7 @@ public import VerifiedGarbage.Impl.MlDsa.RISCV64.Sign.Inst
 public import VerifiedGarbage.Impl.MlDsa.RISCV64.Verify.Inst
 public import VerifiedGarbage.Impl.MlDsa.RISCV64.Message
 public import VerifiedGarbage.Impl.Scrub.RISCV64
+public import VerifiedGarbage.Impl.CallRa.RISCV64
 
 /-!
 # ML-DSA on RISC-V, as emitted
@@ -14,11 +15,15 @@ public import VerifiedGarbage.Impl.Scrub.RISCV64
 Each function is its code, then its cleanup (`Impl.Scrub.RISCV64.scrubAll`):
 the caller-saved registers cleared but the bits of its result (none for
 `pk_tr` and the preparation of keys, 32 for the others), and the stack its
-frames use (1072 to 1184 bytes), so that it returns without secret residue.
+frames use (1072 to 1200 bytes), so that it returns without secret residue.
 Signing and verifying a message call the signing or verification of a
 message representative as the internal `vg_mldsa*_sign_core`, … (an `_core`
 suffix to each name), whose code is that of the exported functions without
-the clearing, so that the stack is cleared once.
+the clearing, so that the stack is cleared once. Signing a message is itself
+the internal `vg_mldsa*_sign_message_core` (`..._prepared_core`), which the
+hedged function calls in a frame that keeps its return address (`callRa`),
+as the deterministic one does (`Deterministic.lean`): its code is emitted
+once.
 -/
 
 @[expose] public section
@@ -27,6 +32,7 @@ namespace VG.Impl.MlDsa.RISCV64.Fn
 
 open VG.RISCV64
 open VG.Impl.Scrub.RISCV64 (scrubAll)
+open VG.Impl.CallRa.RISCV64 (callRa)
 
 /-- `vg_mldsa44_keygen`. -/
 def keyGen44 : Prog isa := scrubAll 32 1168 KeyGen.keyGen44
@@ -78,12 +84,13 @@ def verifyPrepared44 : Prog isa := scrubAll 32 1184 (Verify.verify44E true)
 
 /-- `vg_mldsa44_sign_message`. -/
 def signMessage44 : Prog isa :=
-  scrubAll 32 1184 (Message.signMessage (Spec.MlDsa.sign44Api.name ++ "_core") Sign.sign44 Spec.MlDsa.mlDsa44)
+  scrubAll 32 1200 (callRa "vg_mldsa44_sign_message_core"
+    (Message.signMessage (Spec.MlDsa.sign44Api.name ++ "_core") Sign.sign44 Spec.MlDsa.mlDsa44))
 
 /-- `vg_mldsa44_sign_message_prepared`. -/
 def preparedSignMessage44 : Prog isa :=
-  scrubAll 32 1184 (Message.signMessage (s!"vg_{"mldsa44"}_sign_prepared" ++ "_core")
-    (Sign.sign44E true) Spec.MlDsa.mlDsa44)
+  scrubAll 32 1200 (callRa "vg_mldsa44_sign_message_prepared_core"
+    (Message.signMessage (s!"vg_{"mldsa44"}_sign_prepared" ++ "_core") (Sign.sign44E true) Spec.MlDsa.mlDsa44))
 
 /-- `vg_mldsa44_verify_message_cached`. -/
 def verifyMessageCached44 : Prog isa :=
@@ -109,12 +116,13 @@ def verifyPrepared65 : Prog isa := scrubAll 32 1184 (Verify.verify65E true)
 
 /-- `vg_mldsa65_sign_message`. -/
 def signMessage65 : Prog isa :=
-  scrubAll 32 1184 (Message.signMessage (Spec.MlDsa.sign65Api.name ++ "_core") Sign.sign65 Spec.MlDsa.mlDsa65)
+  scrubAll 32 1200 (callRa "vg_mldsa65_sign_message_core"
+    (Message.signMessage (Spec.MlDsa.sign65Api.name ++ "_core") Sign.sign65 Spec.MlDsa.mlDsa65))
 
 /-- `vg_mldsa65_sign_message_prepared`. -/
 def preparedSignMessage65 : Prog isa :=
-  scrubAll 32 1184 (Message.signMessage (s!"vg_{"mldsa65"}_sign_prepared" ++ "_core")
-    (Sign.sign65E true) Spec.MlDsa.mlDsa65)
+  scrubAll 32 1200 (callRa "vg_mldsa65_sign_message_prepared_core"
+    (Message.signMessage (s!"vg_{"mldsa65"}_sign_prepared" ++ "_core") (Sign.sign65E true) Spec.MlDsa.mlDsa65))
 
 /-- `vg_mldsa65_verify_message_cached`. -/
 def verifyMessageCached65 : Prog isa :=
@@ -140,12 +148,13 @@ def verifyPrepared87 : Prog isa := scrubAll 32 1184 (Verify.verify87E true)
 
 /-- `vg_mldsa87_sign_message`. -/
 def signMessage87 : Prog isa :=
-  scrubAll 32 1184 (Message.signMessage (Spec.MlDsa.sign87Api.name ++ "_core") Sign.sign87 Spec.MlDsa.mlDsa87)
+  scrubAll 32 1200 (callRa "vg_mldsa87_sign_message_core"
+    (Message.signMessage (Spec.MlDsa.sign87Api.name ++ "_core") Sign.sign87 Spec.MlDsa.mlDsa87))
 
 /-- `vg_mldsa87_sign_message_prepared`. -/
 def preparedSignMessage87 : Prog isa :=
-  scrubAll 32 1184 (Message.signMessage (s!"vg_{"mldsa87"}_sign_prepared" ++ "_core")
-    (Sign.sign87E true) Spec.MlDsa.mlDsa87)
+  scrubAll 32 1200 (callRa "vg_mldsa87_sign_message_prepared_core"
+    (Message.signMessage (s!"vg_{"mldsa87"}_sign_prepared" ++ "_core") (Sign.sign87E true) Spec.MlDsa.mlDsa87))
 
 /-- `vg_mldsa87_verify_message_cached`. -/
 def verifyMessageCached87 : Prog isa :=

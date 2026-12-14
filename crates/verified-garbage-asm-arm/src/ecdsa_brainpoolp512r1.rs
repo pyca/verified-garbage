@@ -1039,158 +1039,10 @@ movw r2, #1984
 movw r3, #704
 bl {vg_brainpoolp512r1_mul_mod_n}
 mov lr, r10
-ldr r4, [r12, #768]
-str r4, [r12, #1920]
-ldr r4, [r12, #772]
-str r4, [r12, #1924]
-ldr r4, [r12, #776]
-str r4, [r12, #1928]
-ldr r4, [r12, #780]
-str r4, [r12, #1932]
-ldr r4, [r12, #784]
-str r4, [r12, #1936]
-ldr r4, [r12, #788]
-str r4, [r12, #1940]
-ldr r4, [r12, #792]
-str r4, [r12, #1944]
-ldr r4, [r12, #796]
-str r4, [r12, #1948]
-ldr r4, [r12, #800]
-str r4, [r12, #1952]
-ldr r4, [r12, #804]
-str r4, [r12, #1956]
-ldr r4, [r12, #808]
-str r4, [r12, #1960]
-ldr r4, [r12, #812]
-str r4, [r12, #1964]
-ldr r4, [r12, #816]
-str r4, [r12, #1968]
-ldr r4, [r12, #820]
-str r4, [r12, #1972]
-ldr r4, [r12, #824]
-str r4, [r12, #1976]
-ldr r4, [r12, #828]
-str r4, [r12, #1980]
-mov r11, #512
-25:
-sub r11, r11, #1
 mov r10, lr
 mov r0, r12
-movw r1, #1920
-movw r2, #1920
-movw r3, #1920
-bl {vg_brainpoolp512r1_mul_mod_n}
+bl {vg_brainpoolp512r1_inv_mod_n}
 mov lr, r10
-mov r10, lr
-mov r0, r12
-movw r1, #1984
-movw r2, #1920
-movw r3, #2432
-bl {vg_brainpoolp512r1_mul_mod_n}
-mov lr, r10
-add r4, r12, r11
-add r4, r4, #4096
-ldrb r4, [r4, #1024]
-mov r5, #0
-sub r10, r5, r4
-ldr r4, [r12, #1920]
-ldr r5, [r12, #1984]
-eor r5, r5, r4
-and r5, r5, r10
-eor r4, r4, r5
-str r4, [r12, #1920]
-ldr r4, [r12, #1924]
-ldr r5, [r12, #1988]
-eor r5, r5, r4
-and r5, r5, r10
-eor r4, r4, r5
-str r4, [r12, #1924]
-ldr r4, [r12, #1928]
-ldr r5, [r12, #1992]
-eor r5, r5, r4
-and r5, r5, r10
-eor r4, r4, r5
-str r4, [r12, #1928]
-ldr r4, [r12, #1932]
-ldr r5, [r12, #1996]
-eor r5, r5, r4
-and r5, r5, r10
-eor r4, r4, r5
-str r4, [r12, #1932]
-ldr r4, [r12, #1936]
-ldr r5, [r12, #2000]
-eor r5, r5, r4
-and r5, r5, r10
-eor r4, r4, r5
-str r4, [r12, #1936]
-ldr r4, [r12, #1940]
-ldr r5, [r12, #2004]
-eor r5, r5, r4
-and r5, r5, r10
-eor r4, r4, r5
-str r4, [r12, #1940]
-ldr r4, [r12, #1944]
-ldr r5, [r12, #2008]
-eor r5, r5, r4
-and r5, r5, r10
-eor r4, r4, r5
-str r4, [r12, #1944]
-ldr r4, [r12, #1948]
-ldr r5, [r12, #2012]
-eor r5, r5, r4
-and r5, r5, r10
-eor r4, r4, r5
-str r4, [r12, #1948]
-ldr r4, [r12, #1952]
-ldr r5, [r12, #2016]
-eor r5, r5, r4
-and r5, r5, r10
-eor r4, r4, r5
-str r4, [r12, #1952]
-ldr r4, [r12, #1956]
-ldr r5, [r12, #2020]
-eor r5, r5, r4
-and r5, r5, r10
-eor r4, r4, r5
-str r4, [r12, #1956]
-ldr r4, [r12, #1960]
-ldr r5, [r12, #2024]
-eor r5, r5, r4
-and r5, r5, r10
-eor r4, r4, r5
-str r4, [r12, #1960]
-ldr r4, [r12, #1964]
-ldr r5, [r12, #2028]
-eor r5, r5, r4
-and r5, r5, r10
-eor r4, r4, r5
-str r4, [r12, #1964]
-ldr r4, [r12, #1968]
-ldr r5, [r12, #2032]
-eor r5, r5, r4
-and r5, r5, r10
-eor r4, r4, r5
-str r4, [r12, #1968]
-ldr r4, [r12, #1972]
-ldr r5, [r12, #2036]
-eor r5, r5, r4
-and r5, r5, r10
-eor r4, r4, r5
-str r4, [r12, #1972]
-ldr r4, [r12, #1976]
-ldr r5, [r12, #2040]
-eor r5, r5, r4
-and r5, r5, r10
-eor r4, r4, r5
-str r4, [r12, #1976]
-ldr r4, [r12, #1980]
-ldr r5, [r12, #2044]
-eor r5, r5, r4
-and r5, r5, r10
-eor r4, r4, r5
-str r4, [r12, #1980]
-cmp r11, #0
-bne 25b
 mov r10, lr
 mov r0, r12
 movw r1, #2624
@@ -1985,158 +1837,10 @@ ldr r4, [r12, #1336]
 str r4, [r12, #1144]
 ldr r4, [r12, #1340]
 str r4, [r12, #1148]
-ldr r4, [r12, #384]
-str r4, [r12, #1920]
-ldr r4, [r12, #388]
-str r4, [r12, #1924]
-ldr r4, [r12, #392]
-str r4, [r12, #1928]
-ldr r4, [r12, #396]
-str r4, [r12, #1932]
-ldr r4, [r12, #400]
-str r4, [r12, #1936]
-ldr r4, [r12, #404]
-str r4, [r12, #1940]
-ldr r4, [r12, #408]
-str r4, [r12, #1944]
-ldr r4, [r12, #412]
-str r4, [r12, #1948]
-ldr r4, [r12, #416]
-str r4, [r12, #1952]
-ldr r4, [r12, #420]
-str r4, [r12, #1956]
-ldr r4, [r12, #424]
-str r4, [r12, #1960]
-ldr r4, [r12, #428]
-str r4, [r12, #1964]
-ldr r4, [r12, #432]
-str r4, [r12, #1968]
-ldr r4, [r12, #436]
-str r4, [r12, #1972]
-ldr r4, [r12, #440]
-str r4, [r12, #1976]
-ldr r4, [r12, #444]
-str r4, [r12, #1980]
-mov r11, #512
-26:
-sub r11, r11, #1
 mov r10, lr
 mov r0, r12
-movw r1, #1920
-movw r2, #1920
-movw r3, #1920
-bl {vg_brainpoolp512r1_mul_mod_p}
+bl {vg_brainpoolp512r1_inv_mod_p}
 mov lr, r10
-mov r10, lr
-mov r0, r12
-movw r1, #1984
-movw r2, #1920
-movw r3, #1088
-bl {vg_brainpoolp512r1_mul_mod_p}
-mov lr, r10
-add r4, r12, r11
-add r4, r4, #4096
-ldrb r4, [r4, #512]
-mov r5, #0
-sub r10, r5, r4
-ldr r4, [r12, #1920]
-ldr r5, [r12, #1984]
-eor r5, r5, r4
-and r5, r5, r10
-eor r4, r4, r5
-str r4, [r12, #1920]
-ldr r4, [r12, #1924]
-ldr r5, [r12, #1988]
-eor r5, r5, r4
-and r5, r5, r10
-eor r4, r4, r5
-str r4, [r12, #1924]
-ldr r4, [r12, #1928]
-ldr r5, [r12, #1992]
-eor r5, r5, r4
-and r5, r5, r10
-eor r4, r4, r5
-str r4, [r12, #1928]
-ldr r4, [r12, #1932]
-ldr r5, [r12, #1996]
-eor r5, r5, r4
-and r5, r5, r10
-eor r4, r4, r5
-str r4, [r12, #1932]
-ldr r4, [r12, #1936]
-ldr r5, [r12, #2000]
-eor r5, r5, r4
-and r5, r5, r10
-eor r4, r4, r5
-str r4, [r12, #1936]
-ldr r4, [r12, #1940]
-ldr r5, [r12, #2004]
-eor r5, r5, r4
-and r5, r5, r10
-eor r4, r4, r5
-str r4, [r12, #1940]
-ldr r4, [r12, #1944]
-ldr r5, [r12, #2008]
-eor r5, r5, r4
-and r5, r5, r10
-eor r4, r4, r5
-str r4, [r12, #1944]
-ldr r4, [r12, #1948]
-ldr r5, [r12, #2012]
-eor r5, r5, r4
-and r5, r5, r10
-eor r4, r4, r5
-str r4, [r12, #1948]
-ldr r4, [r12, #1952]
-ldr r5, [r12, #2016]
-eor r5, r5, r4
-and r5, r5, r10
-eor r4, r4, r5
-str r4, [r12, #1952]
-ldr r4, [r12, #1956]
-ldr r5, [r12, #2020]
-eor r5, r5, r4
-and r5, r5, r10
-eor r4, r4, r5
-str r4, [r12, #1956]
-ldr r4, [r12, #1960]
-ldr r5, [r12, #2024]
-eor r5, r5, r4
-and r5, r5, r10
-eor r4, r4, r5
-str r4, [r12, #1960]
-ldr r4, [r12, #1964]
-ldr r5, [r12, #2028]
-eor r5, r5, r4
-and r5, r5, r10
-eor r4, r4, r5
-str r4, [r12, #1964]
-ldr r4, [r12, #1968]
-ldr r5, [r12, #2032]
-eor r5, r5, r4
-and r5, r5, r10
-eor r4, r4, r5
-str r4, [r12, #1968]
-ldr r4, [r12, #1972]
-ldr r5, [r12, #2036]
-eor r5, r5, r4
-and r5, r5, r10
-eor r4, r4, r5
-str r4, [r12, #1972]
-ldr r4, [r12, #1976]
-ldr r5, [r12, #2040]
-eor r5, r5, r4
-and r5, r5, r10
-eor r4, r4, r5
-str r4, [r12, #1976]
-ldr r4, [r12, #1980]
-ldr r5, [r12, #2044]
-eor r5, r5, r4
-and r5, r5, r10
-eor r4, r4, r5
-str r4, [r12, #1980]
-cmp r11, #0
-bne 26b
 mov r10, lr
 mov r0, r12
 movw r1, #2240
@@ -2264,7 +1968,7 @@ sub sp, sp, #96
 add r12, sp, #0
 mov r2, #0
 mov r3, #3
-27:
+25:
 str r2, [r12, #0]
 str r2, [r12, #4]
 str r2, [r12, #8]
@@ -2275,7 +1979,7 @@ str r2, [r12, #24]
 str r2, [r12, #28]
 add r12, r12, #32
 subs r3, r3, #1
-bne 27b
+bne 25b
 add sp, sp, #96
 mov r1, #0
 mov r2, #0
@@ -2292,8 +1996,10 @@ bx lr
         vg_ec512_check_range_k = sym super::ecdsa_brainpoolp512r1::vg_ec512_check_range_k::vg_ec512_check_range_k,
         vg_ec512_check_range_pt = sym super::ecdsa_brainpoolp512r1::vg_ec512_check_range_pt::vg_ec512_check_range_pt,
         vg_brainpoolp512r1_mul_mod_n = sym super::ecdsa_brainpoolp512r1::vg_brainpoolp512r1_mul_mod_n::vg_brainpoolp512r1_mul_mod_n,
+        vg_brainpoolp512r1_inv_mod_n = sym super::ecdsa_brainpoolp512r1::vg_brainpoolp512r1_inv_mod_n::vg_brainpoolp512r1_inv_mod_n,
         vg_brainpoolp512r1_mul_g = sym super::ec_brainpoolp512r1::vg_brainpoolp512r1_mul_g::vg_brainpoolp512r1_mul_g,
         vg_brainpoolp512r1_mul_public = sym super::ecdsa_brainpoolp512r1::vg_brainpoolp512r1_mul_public::vg_brainpoolp512r1_mul_public,
+        vg_brainpoolp512r1_inv_mod_p = sym super::ec_brainpoolp512r1::vg_brainpoolp512r1_inv_mod_p::vg_brainpoolp512r1_inv_mod_p,
         vg_brainpoolp512r1_sub_mod_n = sym super::ecdsa_brainpoolp512r1::vg_brainpoolp512r1_sub_mod_n::vg_brainpoolp512r1_sub_mod_n,
         VG_BRAINPOOLP512R1_FRAME_CONSTS = sym super::consts::VG_BRAINPOOLP512R1_FRAME_CONSTS,
     )
@@ -3341,158 +3047,10 @@ movw r2, #1984
 movw r3, #704
 bl {vg_brainpoolp512r1_mul_mod_n_umaal}
 mov lr, r10
-ldr r4, [r12, #768]
-str r4, [r12, #1920]
-ldr r4, [r12, #772]
-str r4, [r12, #1924]
-ldr r4, [r12, #776]
-str r4, [r12, #1928]
-ldr r4, [r12, #780]
-str r4, [r12, #1932]
-ldr r4, [r12, #784]
-str r4, [r12, #1936]
-ldr r4, [r12, #788]
-str r4, [r12, #1940]
-ldr r4, [r12, #792]
-str r4, [r12, #1944]
-ldr r4, [r12, #796]
-str r4, [r12, #1948]
-ldr r4, [r12, #800]
-str r4, [r12, #1952]
-ldr r4, [r12, #804]
-str r4, [r12, #1956]
-ldr r4, [r12, #808]
-str r4, [r12, #1960]
-ldr r4, [r12, #812]
-str r4, [r12, #1964]
-ldr r4, [r12, #816]
-str r4, [r12, #1968]
-ldr r4, [r12, #820]
-str r4, [r12, #1972]
-ldr r4, [r12, #824]
-str r4, [r12, #1976]
-ldr r4, [r12, #828]
-str r4, [r12, #1980]
-mov r11, #512
-25:
-sub r11, r11, #1
 mov r10, lr
 mov r0, r12
-movw r1, #1920
-movw r2, #1920
-movw r3, #1920
-bl {vg_brainpoolp512r1_mul_mod_n_umaal}
+bl {vg_brainpoolp512r1_inv_mod_n_umaal}
 mov lr, r10
-mov r10, lr
-mov r0, r12
-movw r1, #1984
-movw r2, #1920
-movw r3, #2432
-bl {vg_brainpoolp512r1_mul_mod_n_umaal}
-mov lr, r10
-add r4, r12, r11
-add r4, r4, #4096
-ldrb r4, [r4, #1024]
-mov r5, #0
-sub r10, r5, r4
-ldr r4, [r12, #1920]
-ldr r5, [r12, #1984]
-eor r5, r5, r4
-and r5, r5, r10
-eor r4, r4, r5
-str r4, [r12, #1920]
-ldr r4, [r12, #1924]
-ldr r5, [r12, #1988]
-eor r5, r5, r4
-and r5, r5, r10
-eor r4, r4, r5
-str r4, [r12, #1924]
-ldr r4, [r12, #1928]
-ldr r5, [r12, #1992]
-eor r5, r5, r4
-and r5, r5, r10
-eor r4, r4, r5
-str r4, [r12, #1928]
-ldr r4, [r12, #1932]
-ldr r5, [r12, #1996]
-eor r5, r5, r4
-and r5, r5, r10
-eor r4, r4, r5
-str r4, [r12, #1932]
-ldr r4, [r12, #1936]
-ldr r5, [r12, #2000]
-eor r5, r5, r4
-and r5, r5, r10
-eor r4, r4, r5
-str r4, [r12, #1936]
-ldr r4, [r12, #1940]
-ldr r5, [r12, #2004]
-eor r5, r5, r4
-and r5, r5, r10
-eor r4, r4, r5
-str r4, [r12, #1940]
-ldr r4, [r12, #1944]
-ldr r5, [r12, #2008]
-eor r5, r5, r4
-and r5, r5, r10
-eor r4, r4, r5
-str r4, [r12, #1944]
-ldr r4, [r12, #1948]
-ldr r5, [r12, #2012]
-eor r5, r5, r4
-and r5, r5, r10
-eor r4, r4, r5
-str r4, [r12, #1948]
-ldr r4, [r12, #1952]
-ldr r5, [r12, #2016]
-eor r5, r5, r4
-and r5, r5, r10
-eor r4, r4, r5
-str r4, [r12, #1952]
-ldr r4, [r12, #1956]
-ldr r5, [r12, #2020]
-eor r5, r5, r4
-and r5, r5, r10
-eor r4, r4, r5
-str r4, [r12, #1956]
-ldr r4, [r12, #1960]
-ldr r5, [r12, #2024]
-eor r5, r5, r4
-and r5, r5, r10
-eor r4, r4, r5
-str r4, [r12, #1960]
-ldr r4, [r12, #1964]
-ldr r5, [r12, #2028]
-eor r5, r5, r4
-and r5, r5, r10
-eor r4, r4, r5
-str r4, [r12, #1964]
-ldr r4, [r12, #1968]
-ldr r5, [r12, #2032]
-eor r5, r5, r4
-and r5, r5, r10
-eor r4, r4, r5
-str r4, [r12, #1968]
-ldr r4, [r12, #1972]
-ldr r5, [r12, #2036]
-eor r5, r5, r4
-and r5, r5, r10
-eor r4, r4, r5
-str r4, [r12, #1972]
-ldr r4, [r12, #1976]
-ldr r5, [r12, #2040]
-eor r5, r5, r4
-and r5, r5, r10
-eor r4, r4, r5
-str r4, [r12, #1976]
-ldr r4, [r12, #1980]
-ldr r5, [r12, #2044]
-eor r5, r5, r4
-and r5, r5, r10
-eor r4, r4, r5
-str r4, [r12, #1980]
-cmp r11, #0
-bne 25b
 mov r10, lr
 mov r0, r12
 movw r1, #2624
@@ -4287,158 +3845,10 @@ ldr r4, [r12, #1336]
 str r4, [r12, #1144]
 ldr r4, [r12, #1340]
 str r4, [r12, #1148]
-ldr r4, [r12, #384]
-str r4, [r12, #1920]
-ldr r4, [r12, #388]
-str r4, [r12, #1924]
-ldr r4, [r12, #392]
-str r4, [r12, #1928]
-ldr r4, [r12, #396]
-str r4, [r12, #1932]
-ldr r4, [r12, #400]
-str r4, [r12, #1936]
-ldr r4, [r12, #404]
-str r4, [r12, #1940]
-ldr r4, [r12, #408]
-str r4, [r12, #1944]
-ldr r4, [r12, #412]
-str r4, [r12, #1948]
-ldr r4, [r12, #416]
-str r4, [r12, #1952]
-ldr r4, [r12, #420]
-str r4, [r12, #1956]
-ldr r4, [r12, #424]
-str r4, [r12, #1960]
-ldr r4, [r12, #428]
-str r4, [r12, #1964]
-ldr r4, [r12, #432]
-str r4, [r12, #1968]
-ldr r4, [r12, #436]
-str r4, [r12, #1972]
-ldr r4, [r12, #440]
-str r4, [r12, #1976]
-ldr r4, [r12, #444]
-str r4, [r12, #1980]
-mov r11, #512
-26:
-sub r11, r11, #1
 mov r10, lr
 mov r0, r12
-movw r1, #1920
-movw r2, #1920
-movw r3, #1920
-bl {vg_brainpoolp512r1_mul_mod_p_umaal}
+bl {vg_brainpoolp512r1_inv_mod_p_umaal}
 mov lr, r10
-mov r10, lr
-mov r0, r12
-movw r1, #1984
-movw r2, #1920
-movw r3, #1088
-bl {vg_brainpoolp512r1_mul_mod_p_umaal}
-mov lr, r10
-add r4, r12, r11
-add r4, r4, #4096
-ldrb r4, [r4, #512]
-mov r5, #0
-sub r10, r5, r4
-ldr r4, [r12, #1920]
-ldr r5, [r12, #1984]
-eor r5, r5, r4
-and r5, r5, r10
-eor r4, r4, r5
-str r4, [r12, #1920]
-ldr r4, [r12, #1924]
-ldr r5, [r12, #1988]
-eor r5, r5, r4
-and r5, r5, r10
-eor r4, r4, r5
-str r4, [r12, #1924]
-ldr r4, [r12, #1928]
-ldr r5, [r12, #1992]
-eor r5, r5, r4
-and r5, r5, r10
-eor r4, r4, r5
-str r4, [r12, #1928]
-ldr r4, [r12, #1932]
-ldr r5, [r12, #1996]
-eor r5, r5, r4
-and r5, r5, r10
-eor r4, r4, r5
-str r4, [r12, #1932]
-ldr r4, [r12, #1936]
-ldr r5, [r12, #2000]
-eor r5, r5, r4
-and r5, r5, r10
-eor r4, r4, r5
-str r4, [r12, #1936]
-ldr r4, [r12, #1940]
-ldr r5, [r12, #2004]
-eor r5, r5, r4
-and r5, r5, r10
-eor r4, r4, r5
-str r4, [r12, #1940]
-ldr r4, [r12, #1944]
-ldr r5, [r12, #2008]
-eor r5, r5, r4
-and r5, r5, r10
-eor r4, r4, r5
-str r4, [r12, #1944]
-ldr r4, [r12, #1948]
-ldr r5, [r12, #2012]
-eor r5, r5, r4
-and r5, r5, r10
-eor r4, r4, r5
-str r4, [r12, #1948]
-ldr r4, [r12, #1952]
-ldr r5, [r12, #2016]
-eor r5, r5, r4
-and r5, r5, r10
-eor r4, r4, r5
-str r4, [r12, #1952]
-ldr r4, [r12, #1956]
-ldr r5, [r12, #2020]
-eor r5, r5, r4
-and r5, r5, r10
-eor r4, r4, r5
-str r4, [r12, #1956]
-ldr r4, [r12, #1960]
-ldr r5, [r12, #2024]
-eor r5, r5, r4
-and r5, r5, r10
-eor r4, r4, r5
-str r4, [r12, #1960]
-ldr r4, [r12, #1964]
-ldr r5, [r12, #2028]
-eor r5, r5, r4
-and r5, r5, r10
-eor r4, r4, r5
-str r4, [r12, #1964]
-ldr r4, [r12, #1968]
-ldr r5, [r12, #2032]
-eor r5, r5, r4
-and r5, r5, r10
-eor r4, r4, r5
-str r4, [r12, #1968]
-ldr r4, [r12, #1972]
-ldr r5, [r12, #2036]
-eor r5, r5, r4
-and r5, r5, r10
-eor r4, r4, r5
-str r4, [r12, #1972]
-ldr r4, [r12, #1976]
-ldr r5, [r12, #2040]
-eor r5, r5, r4
-and r5, r5, r10
-eor r4, r4, r5
-str r4, [r12, #1976]
-ldr r4, [r12, #1980]
-ldr r5, [r12, #2044]
-eor r5, r5, r4
-and r5, r5, r10
-eor r4, r4, r5
-str r4, [r12, #1980]
-cmp r11, #0
-bne 26b
 mov r10, lr
 mov r0, r12
 movw r1, #2240
@@ -4566,7 +3976,7 @@ sub sp, sp, #96
 add r12, sp, #0
 mov r2, #0
 mov r3, #3
-27:
+25:
 str r2, [r12, #0]
 str r2, [r12, #4]
 str r2, [r12, #8]
@@ -4577,7 +3987,7 @@ str r2, [r12, #24]
 str r2, [r12, #28]
 add r12, r12, #32
 subs r3, r3, #1
-bne 27b
+bne 25b
 add sp, sp, #96
 mov r1, #0
 mov r2, #0
@@ -4594,8 +4004,10 @@ bx lr
         vg_ec512_check_range_k = sym super::ecdsa_brainpoolp512r1::vg_ec512_check_range_k::vg_ec512_check_range_k,
         vg_ec512_check_range_pt = sym super::ecdsa_brainpoolp512r1::vg_ec512_check_range_pt::vg_ec512_check_range_pt,
         vg_brainpoolp512r1_mul_mod_n_umaal = sym super::ecdsa_brainpoolp512r1::vg_brainpoolp512r1_mul_mod_n_umaal::vg_brainpoolp512r1_mul_mod_n_umaal,
+        vg_brainpoolp512r1_inv_mod_n_umaal = sym super::ecdsa_brainpoolp512r1::vg_brainpoolp512r1_inv_mod_n_umaal::vg_brainpoolp512r1_inv_mod_n_umaal,
         vg_brainpoolp512r1_mul_g_umaal = sym super::ec_brainpoolp512r1::vg_brainpoolp512r1_mul_g_umaal::vg_brainpoolp512r1_mul_g_umaal,
         vg_brainpoolp512r1_mul_public_umaal = sym super::ecdsa_brainpoolp512r1::vg_brainpoolp512r1_mul_public_umaal::vg_brainpoolp512r1_mul_public_umaal,
+        vg_brainpoolp512r1_inv_mod_p_umaal = sym super::ec_brainpoolp512r1::vg_brainpoolp512r1_inv_mod_p_umaal::vg_brainpoolp512r1_inv_mod_p_umaal,
         vg_brainpoolp512r1_sub_mod_n_umaal = sym super::ecdsa_brainpoolp512r1::vg_brainpoolp512r1_sub_mod_n_umaal::vg_brainpoolp512r1_sub_mod_n_umaal,
         VG_BRAINPOOLP512R1_FRAME_CONSTS = sym super::consts::VG_BRAINPOOLP512R1_FRAME_CONSTS,
     )
@@ -4750,6 +4162,14 @@ pub(crate) mod vg_brainpoolp512r1_add_mod_n;
 #[rustfmt::skip]
 #[path = "internal/vg_brainpoolp512r1_add_mod_n_umaal.rs"]
 pub(crate) mod vg_brainpoolp512r1_add_mod_n_umaal;
+
+#[rustfmt::skip]
+#[path = "internal/vg_brainpoolp512r1_inv_mod_n.rs"]
+pub(crate) mod vg_brainpoolp512r1_inv_mod_n;
+
+#[rustfmt::skip]
+#[path = "internal/vg_brainpoolp512r1_inv_mod_n_umaal.rs"]
+pub(crate) mod vg_brainpoolp512r1_inv_mod_n_umaal;
 
 #[rustfmt::skip]
 #[path = "internal/vg_brainpoolp512r1_mul_mod_n.rs"]

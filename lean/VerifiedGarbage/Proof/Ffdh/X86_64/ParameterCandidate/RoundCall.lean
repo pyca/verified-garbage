@@ -39,6 +39,7 @@ structure RoundRoom (p : WitnessParams) (rp : Addr) (bs : List Byte) (s : State)
   size : 128 ≤ (s.gpr .rsp).toNat
   root : Region.Disjoint ⟨p.O, p.Z⟩ (below (s.gpr .rsp) 128)
   rand : ∀ i < bs.length, ¬(below (s.gpr .rsp) 128).Contains (off rp i) 1
+  out : ∀ i < p.len, ¬(below (s.gpr .rsp) 128).Contains (off p.op i) 1
 
 theorem RoundRoom.call {p : WitnessParams} {rp : Addr} {bs : List Byte} {s : State}
     (h : RoundRoom p rp bs s) : Caller.Room s p.I p.IZ :=
@@ -46,13 +47,13 @@ theorem RoundRoom.call {p : WitnessParams} {rp : Addr} {bs : List Byte} {s : Sta
 
 theorem RoundRoom.congr {p : WitnessParams} {rp : Addr} {bs : List Byte} {s t : State}
     (h : RoundRoom p rp bs s) (hsp : t.gpr .rsp = s.gpr .rsp) : RoundRoom p rp bs t :=
-  ⟨by rw [hsp]; exact h.size, by rw [hsp]; exact h.root, by rw [hsp]; exact h.rand⟩
+  ⟨by rw [hsp]; exact h.size, by rw [hsp]; exact h.root, by rw [hsp]; exact h.rand, by rw [hsp]; exact h.out⟩
 
 theorem RoundRoom.after_draw {p : WitnessParams} {rp : Addr} {bs : List Byte} {s t : State}
     {regs : List Reg} (h : RoundRoom p rp bs s) (k : Keep regs s t) (hsp : .rsp ∉ regs) (n : Nat) :
     RoundRoom p (off rp n) (bs.drop n) t := by
   have hs := k.gpr hsp
-  refine ⟨by rw [hs]; exact h.size, by rw [hs]; exact h.root, ?_⟩
+  refine ⟨by rw [hs]; exact h.size, by rw [hs]; exact h.root, ?_, by rw [hs]; exact h.out⟩
   intro i hi
   rw [hs]
   change ¬(below (s.gpr .rsp) 128).Contains (off (off rp n) i) 1
@@ -487,6 +488,28 @@ open VG VG.X86_64 VG.Proof.Bignum VG.Proof.Bignum.X86_64 VG.Proof.Rsa.X86_64
 open VG.Impl.Ffdh.X86_64.ParameterCandidate VG.Impl.Bignum.X86_64.Public
 open VG.Proof.MlKem.X86_64
 
+/-- `words_outside_bytes` of a write that may also change the 128 bytes below
+`sp`, which the workspace is apart from. -/
+theorem words_outside_stack {B op sp : Addr} {Z len : Nat} {m m' : Mem} (hz : Z ≤ 2 ^ 64)
+    (hf : ∀ a, (∀ i < len, a ≠ off op i) → ¬ (below sp 128).Contains a 1 → m' a = m a)
+    (hs : ∀ i < len, Z ≤ ofs B (off op i)) (hroot : Region.Disjoint ⟨B, Z⟩ (below sp 128)) :
+    ∀ d, d + 8 ≤ Z → word m' B d = word m B d := by
+  intro d hd
+  apply Mem.readW_congr
+  intro i hi
+  have ha : off B d + BitVec.ofNat 64 i = off B (d + i) := by
+    simp only [off, BitVec.add_assoc, BitVec.ofNat_add]
+  rw [ha]
+  apply hf
+  · intro j hj he
+    have hs' := hs j hj
+    rw [← he] at hs'
+    have heq := ofs_off B (d := d + i) (i := 0) (by omega_using [hz, hd, hi])
+    simp only [BitVec.add_zero, Nat.add_zero] at heq
+    rw [heq] at hs'
+    omega_using [hd, hi, hs']
+  · exact hroot _ (Offset.contains_base B (by omega_using [hd, hi]) (by omega_using [hz, hd, hi]))
+
 theorem cutRestore_ok {p : WitnessParams} {s₀ s : State} {rp : Addr} {bs : List Byte}
     (hready : ModulusReady s₀ p.I p.IZ p.w p.mi p.N) (hwr : s.wr = s₀.wr)
     (hwords : ∀ d, d + 8 ≤ p.IZ → word s.mem p.I d = word s₀.mem p.I d)
@@ -496,13 +519,13 @@ theorem cutRestore_ok {p : WitnessParams} {s₀ s : State} {rp : Addr} {bs : Lis
     (hdi : s.gpr .rdi = p.op) (hsi : s.gpr .rsi = rp) (hbp : s.gpr .rbp = p.I)
     (hcx : s.gpr .rcx = BitVec.ofNat 64 p.len) (hdx : s.gpr .rdx = BitVec.ofNat 64 p.bits)
     (hsrc : Src s p.O p.Z rp bs) (ho : OutOk s p.O p.Z p.op p.len)
-    (ha : Apart p.op p.len rp bs.length) (hbl : bs.length = p.len) :
+    (ha : Apart p.op p.len rp bs.length) (hbl : bs.length = p.len) (hroom : RoundRoom p rp bs s) :
     WP isa cutRestore s fun t => ModulusReady t p.I p.IZ p.w p.mi p.N ∧
       t.gpr .rsi = p.op ∧ t.gpr .rcx = BitVec.ofNat 64 p.len ∧
       Spec.Rsa.os2ip (Spec.Rsa.bytesAt t.mem p.op p.len) = Spec.Rsa.os2ip bs % 2 ^ p.bits ∧
       (∀ d, d + 8 ≤ p.Z → word t.mem p.O d = word s.mem p.O d) ∧
       (∀ d, d + 8 ≤ p.IZ → word t.mem p.I d = word s.mem p.I d) ∧
-      DrawFrame p s.mem t.mem ∧ Keep (.rdi :: mmRegs) s t := by
+      RoundFrame p (s.gpr .rsp) s.mem t.mem ∧ Keep (.rdi :: mmRegs) s t := by
   have hz64 : p.Z ≤ 2 ^ 64 := Nat.le_trans (Nat.le_add_left _ _) hs.nowrap
   have hiz64 : p.IZ ≤ 2 ^ 64 := by unfold WitnessParams.IZ; omega_using [hz64]
   have hi := output_inner ho hz64
@@ -515,11 +538,17 @@ theorem cutRestore_ok {p : WitnessParams} {s₀ s : State} {rp : Addr} {bs : Lis
     (fun i hi => by
       rw [hsrc.val i hi]
       simp only [List.getD_eq_getElem?_getD, List.getElem?_eq_getElem hi, Option.getD_some])
-    (fun i hi j hj he => ha j (by omega_using [hbl, hj]) i hi he.symm)) fun u ⟨_, hv, hf, k⟩ => ?_)
-  have hf' : ∀ a, (∀ i < p.len, a ≠ off p.op i) → u.mem a = s.mem a := by
+    (fun i hi j hj he => ha j (by omega_using [hbl, hj]) i hi he.symm)
+    (fun i hi => ⟨fun hc => hroom.rand i hi (below_sub (by decide) (by decide) _ hc),
+      fun hc => hroom.out i (by omega_using [hbl, hi]) (below_sub (by decide) (by decide) _ hc)⟩))
+    fun u ⟨_, hv, hf, k⟩ => ?_)
+  have hf₀ : ∀ a, (∀ i < p.len, a ≠ off p.op i) → ¬ (below (s.gpr .rsp) 8).Contains a 1 → u.mem a = s.mem a := by
     simpa only [hbl] using hf
-  have hwO := words_outside_bytes hz64 hf' ho.sep
-  have hwI := words_outside_bytes hiz64 hf' hi.sep
+  have hf' : ∀ a, (∀ i < p.len, a ≠ off p.op i) → ¬ (below (s.gpr .rsp) 128).Contains a 1 → u.mem a = s.mem a :=
+    fun a ha hs => hf₀ a ha fun hc => hs (below_sub (by decide) (by decide) _ hc)
+  have hwO := words_outside_stack hz64 hf' ho.sep hroom.root
+  have hwI := words_outside_stack hiz64 hf' hi.sep
+    (hroom.root.sub_left (Offset.sub_base p.O (by omega_using [p.space_bounds.2.2])))
   have hI136 : 136 ≤ p.IZ := by
     have hroom := p.room
     unfold WitnessParams.IZ
@@ -549,7 +578,7 @@ theorem cutRestore_ok {p : WitnessParams} {s₀ s : State} {rp : Addr} {bs : Lis
   · rw [hmt]
     simpa only [hbl] using hv
   · rw [hmt]
-    exact DrawFrame.of_bytes hf'
+    exact fun a _ ho hs => hf' a ho hs
 
 end VG.Proof.Ffdh.X86_64.ParameterCandidate
 
@@ -627,13 +656,13 @@ open VG.Impl.Ffdh.X86_64.ParameterCandidate VG.Impl.Bignum.X86_64.Public
 open VG.Proof.MlKem.X86_64
 
 theorem drawPrefix_ok {p : WitnessParams} {rp : Addr} {used : Nat} {bs : List Byte} {s : State}
-    (h : DrawState p rp used bs s) (havail : p.len ≤ bs.length) :
+    (h : DrawState p rp used bs s) (havail : p.len ≤ bs.length) (hroom : RoundRoom p rp bs s) :
     WP isa drawPrefix s fun t =>
       DrawState p (off rp p.len) (used + p.len) (bs.drop p.len) t ∧
       wv t.mem p.I (slot p.w aXm) p.w = Spec.Rsa.os2ip (bs.take p.len) % 2 ^ p.bits ∧
       (∀ j < 32, word t.mem p.O (8 * j) =
         word (advanceMem s.mem p.O rp p.len bs.length used) p.O (8 * j)) ∧
-      DrawFrame p s.mem t.mem ∧ Keep mmRegs s t := by
+      RoundFrame p (s.gpr .rsp) s.mem t.mem ∧ Keep mmRegs s t := by
   have hz64 : p.Z ≤ 2 ^ 64 := Nat.le_trans (Nat.le_add_left _ _) h.scr.nowrap
   have houter : Scr s p.O 256 := by
     simpa [off] using h.scr.sub (o := 0) (n := 256) p.space_bounds.1 (by decide)
@@ -643,6 +672,12 @@ theorem drawPrefix_ok {p : WitnessParams} {rp : Addr} {used : Nat} {bs : List By
     h.link h.outPtr h.ptr h.left h.usedWord h.len h.bits hl64 havail)
     fun u ⟨hm, hsi, hdi, hbp, hcx, hdx, k⟩ => ?_)
   have hmem : u.mem = advanceMem s.mem p.O rp p.len bs.length used := hm
+  have hsu : u.gpr .rsp = s.gpr .rsp := k.gpr (by decide)
+  have hroomu : RoundRoom p rp (bs.take p.len) u := by
+    refine ⟨by rw [hsu]; exact hroom.size, by rw [hsu]; exact hroom.root, fun i hi => ?_,
+      by rw [hsu]; exact hroom.out⟩
+    rw [hsu]
+    exact hroom.rand i (by rw [List.length_take] at hi; omega_using [hi])
   have hfa : Frm p.O [(8 * oRandPtr, 24)] s.mem u.mem := by rw [hmem]; exact advanceMem_frame _ _ _ _ _ _
   have hfai : InScr p.O p.Z s.mem u.mem :=
     InScr.of_frm hfa (by
@@ -671,8 +706,9 @@ theorem drawPrefix_ok {p : WitnessParams} {rp : Addr} {used : Nat} {bs : List By
     ((hstatic _ (by decide) (by decide) (by decide) (by decide)).trans h.len)
     hdi hsi hbp hcx hdx hsrc ho
     (fun i hi j hj => h.apart i hi j (by rw [List.length_take] at hj; omega_using [hj]))
-    (by rw [List.length_take, Nat.min_eq_left havail]))
+    (by rw [List.length_take, Nat.min_eq_left havail]) hroomu)
     fun v ⟨hrv, hsiv, hcxv, hv, hwO, hwIv, hfv, kv⟩ => ?_)
+  rw [hsu] at hfv
   have hkov := k.trans kv
   have hov : OutOk v p.O p.Z p.op p.len :=
     ⟨fun i hi => by rw [hkov.2.2]; exact h.out.wr i hi, h.out.sep⟩
@@ -700,11 +736,17 @@ theorem drawPrefix_ok {p : WitnessParams} {rp : Addr} {used : Nat} {bs : List By
       omega_using []), hwIv (8 * VG.Impl.Rsa.X86_64.Crt.sLink) p.space_bounds.2.1,
       hwI (8 * VG.Impl.Rsa.X86_64.Crt.sLink) p.space_bounds.2.1]
     exact h.link
-  have hf : DrawFrame p s.mem t.mem :=
-    ((DrawFrame.of_scr hfai).trans hfv).trans (DrawFrame.of_inner hft hfit hz64)
+  have hf : RoundFrame p (s.gpr .rsp) s.mem t.mem :=
+    ((DrawFrame.of_scr hfai).round.trans hfv).trans (DrawFrame.of_inner hft hfit hz64).round
   have kk : Keep (.rdi :: mmRegs) s t := ((k.trans kv).trans kt).mono (by decide)
   have kk' : Keep mmRegs s t := keep_modulus kk (hrt.good.rdi.trans h.ready.good.rdi.symm)
-  refine ⟨h.after_sample havail hrt hl (fun j hj _ => hh j hj) hf kk', ?_, hh, hf, kk'⟩
+  have hsrc : Src t p.O p.Z rp bs :=
+    ⟨fun i hi => by rw [kk'.2.1, kk'.2.2]; exact h.rand.rd i hi,
+      fun i hi => by
+        rw [hf _ (h.rand.out i hi) (fun j hj he => h.apart j hj i hi he.symm) (hroom.rand i hi)]
+        exact h.rand.val i hi,
+      h.rand.out⟩
+  refine ⟨h.after_sample havail hrt hl (fun j hj _ => hh j hj) hsrc kk', ?_, hh, hf, kk'⟩
   rw [hxm, hv]
 
 end VG.Proof.Ffdh.X86_64.ParameterCandidate
@@ -729,7 +771,7 @@ open VG.Impl.Ffdh.X86_64.ParameterCandidate VG.Impl.Bignum.X86_64.Public
 open VG.Proof.MlKem.X86_64
 
 theorem drawSample_ok {p : WitnessParams} {rp : Addr} {used : Nat} {bs : List Byte} {s : State}
-    (h : DrawState p rp used bs s) (havail : p.len ≤ bs.length) :
+    (h : DrawState p rp used bs s) (havail : p.len ≤ bs.length) (hroom : RoundRoom p rp bs s) :
     WP isa drawSample s fun t =>
       let a := Spec.Rsa.os2ip (bs.take p.len) % 2 ^ p.bits
       DrawState p (off rp p.len) (used + p.len) (bs.drop p.len) t ∧
@@ -737,11 +779,11 @@ theorem drawSample_ok {p : WitnessParams} {rp : Addr} {used : Nat} {bs : List By
       word t.mem p.O (8 * oStatus) = 1 ∧
       (∀ j < 32, j ≠ oStatus → word t.mem p.O (8 * j) =
         word (advanceMem s.mem p.O rp p.len bs.length used) p.O (8 * j)) ∧
-      DrawFrame p s.mem t.mem ∧ Keep mmRegs s t := by
+      RoundFrame p (s.gpr .rsp) s.mem t.mem ∧ Keep mmRegs s t := by
   have hz64 : p.Z ≤ 2 ^ 64 := Nat.le_trans (Nat.le_add_left _ _) h.scr.nowrap
   unfold drawSample
   simp only [VG.Impl.Bignum.X86_64.seqs]
-  refine WP.seq (WP.mono (drawPrefix_ok h havail) fun u ⟨hu, hx, hh, hf, k⟩ => ?_)
+  refine WP.seq (WP.mono (drawPrefix_ok h havail hroom) fun u ⟨hu, hx, hh, hf, k⟩ => ?_)
   refine WP.seq (WP.mono (witnessRange_ok hu.ready p.dims p.odd hx)
     fun v ⟨_, hz, hrv, hxv, hfr, kr⟩ => ?_)
   have hfit : ∀ r ∈ [(slot p.w aTmp, 8 * p.w), (8 * VG.Impl.Ffdh.X86_64.Domain.sF, 8)],
@@ -770,7 +812,7 @@ theorem drawSample_ok {p : WitnessParams} {rp : Addr} {used : Nat} {bs : List By
   refine WP.mono (drawFinish_ok hv.ready.good.scr p.space_bounds.2.1 houter hv.ready.good.rdi hv.link)
     fun t ⟨hm, hzf, kt⟩ => ?_
   obtain ⟨ht, hxt, hht, hft⟩ := hv.status_write (1#64) hm kt ((kt.gpr (by decide)).trans hv.ready.good.rdi)
-  refine ⟨ht, hxt.trans hxv, hzf.trans hz, ?_, ?_, (hf.trans hfv).trans hft,
+  refine ⟨ht, hxt.trans hxv, hzf.trans hz, ?_, ?_, (hf.trans hfv.round).trans hft.round,
     ((k.trans kr).trans kt).mono (by decide)⟩
   · rw [hm]; exact word_writeW_self _ _ _ _
   · intro j hj hne
@@ -799,10 +841,11 @@ def DrawStep (p : WitnessParams) (rp : Addr) (used : Nat) (bs : List Byte) (s t 
       t.zf = some (!decide (2 ≤ drawValue p bs ∧ drawValue p bs < p.N - 1)) ∧
       word t.mem p.O (8 * oStatus) = 1
    else DrawState p rp used bs t ∧ t.zf = some false ∧ word t.mem p.O (8 * oStatus) = 0) ∧
-    DrawSaved p s.mem t.mem ∧ DrawFrame p s.mem t.mem ∧ Keep mmRegs s t
+    DrawSaved p s.mem t.mem ∧ RoundFrame p (s.gpr .rsp) s.mem t.mem ∧ Keep mmRegs s t
 
 theorem drawBody_ok {p : WitnessParams} {rp : Addr} {used : Nat} {bs : List Byte} {s : State}
-    (h : DrawState p rp used bs s) : WP isa drawBody s (DrawStep p rp used bs s) := by
+    (h : DrawState p rp used bs s) (hroom : RoundRoom p rp bs s) :
+    WP isa drawBody s (DrawStep p rp used bs s) := by
   have houter : Scr s p.O 256 := by
     simpa [off] using h.scr.sub (o := 0) (n := 256) p.space_bounds.1 (by decide)
   unfold drawBody
@@ -810,14 +853,15 @@ theorem drawBody_ok {p : WitnessParams} {rp : Addr} {used : Nat} {bs : List Byte
     h.link h.left h.len (by omega_using [h.countBound]) (by omega_using [p.width_bounds.2.2.2.1]))
     fun u ⟨hcf, hm, k⟩ => ?_)
   have hu := h.same_mem hm k ((k.gpr (by decide)).trans h.ready.good.rdi)
+  have hsu : u.gpr .rsp = s.gpr .rsp := k.gpr (by decide)
   by_cases havail : p.len ≤ bs.length
   · refine WP.ite false (by simp [eval, hcf, show ¬bs.length < p.len by omega_using [havail]]) (by simp) (fun _ => ?_)
-    refine WP.mono (drawSample_ok hu havail) fun t ⟨ht, hx, hz, hs, hh, hf, kt⟩ => ?_
+    refine WP.mono (drawSample_ok hu havail (hroom.congr hsu)) fun t ⟨ht, hx, hz, hs, hh, hf, kt⟩ => ?_
     simp only [DrawStep, ite_eq_left havail]
     refine ⟨⟨ht, hx, hz, hs⟩, ?_, ?_, (k.trans kt).mono (by decide)⟩
     · intro j hj h12 h13 h14 h19
       rw [hh j hj h19, advanceMem_saved _ _ _ _ _ _ j hj h12 h13 h14, hm]
-    · rw [← hm]; exact hf
+    · rw [← hm, ← hsu]; exact hf
   · have hshort : bs.length < p.len := by omega_using [havail]
     refine WP.ite true (by simp [eval, hcf, hshort]) (fun _ => ?_) (by simp)
     have houteru : Scr u p.O 256 := houter.congr k.2.2
@@ -829,7 +873,7 @@ theorem drawBody_ok {p : WitnessParams} {rp : Addr} {used : Nat} {bs : List Byte
     · rw [hmt]; exact word_writeW_self _ _ _ _
     · intro j hj _ _ _ h19
       rw [hh j hj h19, hm]
-    · rw [← hm]; exact hf
+    · rw [← hm]; exact hf.round
 
 end VG.Proof.Ffdh.X86_64.ParameterCandidate
 
@@ -853,7 +897,7 @@ def DrawPost (p : WitnessParams) (rp : Addr) (used : Nat) (bs : List Byte) (s t 
       | none => word t.mem p.O (8 * oStatus) = 0
       | some (a, rest) => word t.mem p.O (8 * oStatus) = 1 ∧ rest = bs.drop n ∧
           wv t.mem p.I (slot p.w aXm) p.w = a) ∧
-    t.zf = some false ∧ DrawSaved p s.mem t.mem ∧ DrawFrame p s.mem t.mem ∧ Keep mmRegs s t
+    t.zf = some false ∧ DrawSaved p s.mem t.mem ∧ RoundFrame p (s.gpr .rsp) s.mem t.mem ∧ Keep mmRegs s t
 
 private theorem draw_equation (p : WitnessParams) (bs : List Byte) :
     Spec.Ffdh.drawWitness p.N bs =
@@ -870,10 +914,12 @@ private theorem draw_equation (p : WitnessParams) (bs : List Byte) :
 /-- Every retry consumes a positive number of bytes. Accepted witnesses,
 exhaustion, and the exact consumed count agree with the octet-tape spec. -/
 theorem drawWitness_ok {p : WitnessParams} {rp : Addr} {used : Nat} {bs : List Byte} {s : State}
-    (h : DrawState p rp used bs s) : WP isa drawWitness s (DrawPost p rp used bs s) := by
+    (h : DrawState p rp used bs s) (hroom : RoundRoom p rp bs s) :
+    WP isa drawWitness s (DrawPost p rp used bs s) := by
   induction bs using (measure List.length).wf.induction generalizing rp used s with
   | h bs ih =>
-    obtain ⟨trace, u, he, hstep, hs, hf, k⟩ := drawBody_ok h
+    obtain ⟨trace, u, he, hstep, hs, hf, k⟩ := drawBody_ok h hroom
+    have hsu : u.gpr .rsp = s.gpr .rsp := k.gpr (by decide)
     have hspec := draw_equation p bs
     by_cases havail : p.len ≤ bs.length
     · simp only [ite_eq_left havail] at hstep
@@ -890,7 +936,8 @@ theorem drawWitness_ok {p : WitnessParams} {rp : Addr} {used : Nat} {bs : List B
           omega_using [havail, p.width_bounds.2.2.1]
         have hspec' : Spec.Ffdh.drawWitness p.N bs = Spec.Ffdh.drawWitness p.N (bs.drop p.len) := by
           simpa only [ite_eq_left havail, ite_eq_right ha] using hspec
-        obtain ⟨trace', t, he', n, hn, ht, hr, hzt, hs', hf', k'⟩ := ih _ hdrop hu
+        obtain ⟨trace', t, he', n, hn, ht, hr, hzt, hs', hf', k'⟩ := ih _ hdrop hu (hroom.after_draw k (by decide) p.len)
+        rw [hsu] at hf'
         have hzf : isa.eval .e u = some true := by simp only [eval, hz, ha, decide_false, Bool.not_false]
         refine ⟨_, t, Exec.loopNext he hzf he', p.len + n, ?_, ?_, ?_, hzt, hs.trans hs', hf.trans hf',
           (k.trans k').mono (by decide)⟩

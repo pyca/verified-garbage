@@ -2,6 +2,7 @@ module
 
 public import VerifiedGarbage.Impl.MlKem.Arm.Ntt
 public import VerifiedGarbage.Impl.Sha3.Arm.Stream
+public import VerifiedGarbage.Impl.Words.Arm
 
 /-!
 # ML-KEM on 32-bit ARM: `SampleNTT`, and calling the SHA-3 sponge
@@ -61,6 +62,11 @@ def squeezeCall : Prog isa :=
 def zeroState (b : Reg) : List Instr :=
   .mov .r12 (.imm 0) :: (List.range 50).flatMap fun k => [.str .r12 b (4 * k)]
 
+/-- The Keccak state at `[b]` zeroed by a loop, five words an iteration,
+through `r0`, `r1` and `r12`. -/
+def zeroStateLoop (b : Reg) : Prog isa :=
+  .seq (.block [.mov .r0 (.reg b)]) (Impl.Words.Arm.zeroLoop .r12 .r0 .r1 5 10)
+
 /-! ## `SampleNTT` -/
 
 /-- Our caller's registers saved, the arguments moved to `r4`–`r6`. -/
@@ -117,7 +123,7 @@ def loopInit (N : Nat) : List Instr :=
 
 /-- From the zeroed state, the `N` chunks of the first `3 · N` bytes of the XOF output. -/
 def sampleTry (N : Nat) : Prog isa :=
-  .seq (.block (zeroState .r6))
+  .seq (zeroStateLoop .r6)
   (.seq (.seq (.block absorbSeedArgs) absorbCall)
   (.seq (.seq (.block padArgs) padCall)
   (.seq (.seq (.block (squeezeArgs (3 * N))) squeezeCall)

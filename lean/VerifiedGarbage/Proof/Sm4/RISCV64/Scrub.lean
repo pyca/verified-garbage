@@ -156,16 +156,10 @@ theorem ecb_ct (dir : Dir) : ConstantTime isa (ecbRISCV64 dir).pre (ecbRISCV64 d
   · exact VG.Taint.constantTime (A := taint) (Taint.ofRegs [.a0, .a1, .a2, .a3])
       (ecbTaint_agree .decrypt) (by taint_decide)
 
-/-- The registers ECB writes: all but `ra`. -/
-def ecbWrites : List Reg :=
-  [.t0, .t1, .t2, .s0, .s1, .a0, .a1, .a2, .a3, .a4, .a5, .a6, .a7, .s2, .s3, .s4, .s5, .s6, .s7, .s8, .s9,
-   .s10, .s11, .t3, .t4, .t5, .t6]
-
 theorem ecb_correct (dir : Dir) (s : State) (hs : (ecbRISCV64 dir).pre s) :
     ∃ t s', Exec isa (ecb dir) s t s' ∧ abiPreserved s s' ∧ (ecbRISCV64 dir).post s s' := by
-  have hn : callFree (ecb dir) = true := by cases dir <;> lit_decide
-  obtain ⟨t, s', he, ⟨h₁, h₂⟩, hk⟩ := WP.keep ecbWrites (ecb_wp dir hs) (by cases dir <;> lit_decide) hn
-  refine ⟨t, s', he, ⟨fun r hr => ?_, Exec.sp he, hk.gpr (by decide)⟩, h₂⟩
+  obtain ⟨t, s', he, h₁, hra, h₂⟩ := ecb_wp dir hs
+  refine ⟨t, s', he, ⟨fun r hr => ?_, Exec.sp he, hra⟩, h₂⟩
   simp only [preserved, List.mem_cons, List.not_mem_nil, or_false] at hr
   rcases hr with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl
   · exact h₁ 0 (by omega_using [])
@@ -214,7 +208,7 @@ theorem ecbFrameSat_pre (d : Spec.Sm4.Direction) :
 
 /-- ECB in the direction `dir`, with its working space on the stack. -/
 theorem ecb_framed (dir : Dir) :
-    Verified target (Impl.StackScratch.RISCV64.withStackScratchWiped 3168 .a3 396 (ecb dir))
+    Verified target (Impl.StackScratch.RISCV64.withStackScratchWiped 3168 .a3 396 (ecb dir) (loop := false))
       (Spec.Sm4.ecbContract abi (specDirRISCV64 dir) 3168) :=
   RISCV64.Verified.stackScratchWiped (sig := Spec.Sm4.ecbSig) (nm := "scratch") (e := .u64)
     (n := 396) (post := Spec.Sm4.ecbPost (specDirRISCV64 dir) abi.ptrBits) (wa := true) (stack := 0)
@@ -1357,6 +1351,7 @@ theorem ecbEncrypt_scrubbed :
       (Spec.Sm4.ecbContract RISCV64.abi (Proof.Sm4.specDirRISCV64 Impl.Sm4.RISCV64.Dir.encrypt) 3168) 0 :=
   verifiedScrubbedSel (api := Spec.Sm4.ecbEncryptApi) (W := 3168) (rb := 0)
     { code := Impl.StackScratch.RISCV64.withStackScratchWiped 3168 .a3 396 (Impl.Sm4.RISCV64.ecb .encrypt)
+        (loop := false)
       verified := Proof.Sm4.RISCV64.ecb_framed .encrypt }
     _ [] (ecbEncryptOut _) (by lit_decide) (hbp_nil _) ⟨_, by taint_decide_ct⟩
 
@@ -1367,6 +1362,7 @@ theorem ecbDecrypt_scrubbed :
       (Spec.Sm4.ecbContract RISCV64.abi (Proof.Sm4.specDirRISCV64 Impl.Sm4.RISCV64.Dir.decrypt) 3168) 0 :=
   verifiedScrubbedSel (api := Spec.Sm4.ecbDecryptApi) (W := 3168) (rb := 0)
     { code := Impl.StackScratch.RISCV64.withStackScratchWiped 3168 .a3 396 (Impl.Sm4.RISCV64.ecb .decrypt)
+        (loop := false)
       verified := Proof.Sm4.RISCV64.ecb_framed .decrypt }
     _ [] (ecbDecryptOut _) (by lit_decide) (hbp_nil _) ⟨_, by taint_decide_ct⟩
 

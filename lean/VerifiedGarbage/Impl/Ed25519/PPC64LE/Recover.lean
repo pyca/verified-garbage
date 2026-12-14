@@ -43,7 +43,7 @@ def recoverSuccess : Prog isa := .seq (fieldCode recoverSuccessOps) (.block [.li
 def recoverInvalid : Prog isa := .block [.li .r17 0]
 
 def recoverAdjustSign : Prog isa :=
-  .seq (.block (freeze 0 ++ recoverParity))
+  .seq (.seq (freeze 0) (.block recoverParity))
     (.seq (.ite (.zero .d .r5) (.block []) (fieldCode [.const 5 0, .sub 0 5 0])) recoverSuccess)
 
 def signTest : List Instr := [.load .d .r5 .r6 SIGN]
@@ -63,7 +63,7 @@ def splitYSign : List Instr :=
   [.load .w .r7 .r6 (offset 1 + 28), .lsr .d .r8 .r7 31, .store .d .r8 .r6 SIGN] ++ low31 ++
     [.store .w .r7 .r6 (offset 1 + 28)]
 
-def canonicalY : Prog isa := .seq (.block (freeze 1)) (.block (wordsEqual (offset 1) FR))
+def canonicalY : Prog isa := .seq (freeze 1) (.block (wordsEqual (offset 1) FR))
 
 def pointDecodeLoad : Prog isa :=
   .seq (.block (unpackField (offset 1) 0 ++ splitYSign)) canonicalY

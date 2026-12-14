@@ -107,6 +107,10 @@ mod vg_mldsa_secret_tables;
 pub use vg_mldsa_secret_tables::VG_MLDSA_SECRET_TABLES;
 
 #[rustfmt::skip]
+mod vg_mldsa_zero_rnd;
+pub use vg_mldsa_zero_rnd::VG_MLDSA_ZERO_RND;
+
+#[rustfmt::skip]
 mod vg_mlkem16_intt_zetas;
 pub use vg_mlkem16_intt_zetas::VG_MLKEM16_INTT_ZETAS;
 

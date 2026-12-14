@@ -1,0 +1,104 @@
+// The functions of `src/internal/vg_slhdsa_sha2_thash1_n16.rs` of `verified-garbage-asm-aarch64`, as text: generated from
+// Lean (`lean/VerifiedGarbage/TCB/Rust.lean`) with them, and not compiled.
+// Each instruction the printer encodes is here as its text, and in
+// `src/` as its machine code, which `lean/VerifiedGarbage/TCB/<ISA>/Encode.lean`
+// gives.
+
+vg_slhdsa_sha2_thash1_n16:
+	str x19, [x4, #880]
+	str x20, [x4, #888]
+	str x21, [x4, #896]
+	str x22, [x4, #904]
+	str x23, [x4, #912]
+	str x30, [x4, #920]
+	add x19, x4, #0
+	add x20, x0, #0
+	add x21, x1, #0
+	add x22, x2, #0
+	add x23, x2, #46
+	lsr x23, x23, #6
+	ldr x9, [x19, #3072]
+	str x9, [x19, #736]
+	ldr x9, [x19, #3080]
+	str x9, [x19, #744]
+	ldr x9, [x19, #3088]
+	str x9, [x19, #752]
+	ldr x9, [x19, #3096]
+	str x9, [x19, #760]
+	movz x9, #0, lsl #0
+	add x12, x19, #0
+	lsl x10, x23, #3
+20:
+	str x9, [x12, #0]
+	add x12, x12, #8
+	sub x10, x10, #1
+	cbnz x10, 20b
+	add x12, x19, x22
+	sub x12, x12, #26
+	movz x9, #128, lsl #0
+	strb w9, [x12, #0]
+	lsl x12, x23, #6
+	add x12, x19, x12
+	sub x12, x12, #8
+	add x9, x22, #38
+	lsl x9, x9, #3
+	rev x9, x9
+	str x9, [x12, #0]
+	ldr x9, [x19, #736]
+	str x9, [x19, #704]
+	ldr x9, [x19, #744]
+	str x9, [x19, #712]
+	ldr x9, [x19, #752]
+	str x9, [x19, #720]
+	ldr x9, [x19, #760]
+	str x9, [x19, #728]
+	ldrb w9, [x20, #19]
+	strb w9, [x19, #0]
+	ldr x9, [x20, #24]
+	add x12, x19, #1
+	str x9, [x12, #0]
+	ldrb w9, [x20, #35]
+	strb w9, [x19, #9]
+	ldr w9, [x20, #36]
+	add x12, x19, #10
+	str w9, [x12, #0]
+	ldr x9, [x20, #40]
+	add x12, x19, #14
+	str x9, [x12, #0]
+	sub x10, x22, #48
+	lsr x10, x10, #3
+	add x11, x20, #48
+	add x12, x19, #22
+21:
+	ldr x9, [x11, #0]
+	str x9, [x12, #0]
+	add x11, x11, #8
+	add x12, x12, #8
+	sub x10, x10, #1
+	cbnz x10, 21b
+	add x0, x19, #704
+	add x1, x19, #0
+	add x2, x23, #0
+	add x3, x19, #768
+	bl {vg_sha256_compress}
+	ldr w9, [x19, #704]
+	rev w9, w9
+	str w9, [x20, #48]
+	ldr w9, [x19, #708]
+	rev w9, w9
+	str w9, [x20, #52]
+	ldr w9, [x19, #712]
+	rev w9, w9
+	str w9, [x20, #56]
+	ldr w9, [x19, #716]
+	rev w9, w9
+	str w9, [x20, #60]
+	add x20, x20, x21
+	ldr x20, [x19, #888]
+	ldr x21, [x19, #896]
+	ldr x22, [x19, #904]
+	ldr x23, [x19, #912]
+	ldr x30, [x19, #920]
+	ldr x19, [x19, #880]
+	ret
+	.p2align 6

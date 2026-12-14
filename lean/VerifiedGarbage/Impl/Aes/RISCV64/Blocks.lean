@@ -114,6 +114,6 @@ def decrypt4 : Prog isa :=
       (.block (invRoundA ++ invLastFx ++ fromBs)))
 
 def encryptBlocks : Prog isa := blocks true encrypt4
-def decryptBlocks : Prog isa := blocks false decrypt4
+def decryptBlocks : Prog isa := blocks true decrypt4
 
 end VG.Impl.Aes.RISCV64

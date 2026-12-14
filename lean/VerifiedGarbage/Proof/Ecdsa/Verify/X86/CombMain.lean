@@ -77,7 +77,8 @@ theorem VKeep.ret {s₀ s' : State} {extra : List Region} (hp : VPre c s₀ extr
 
 /-- The stack the parts of `verify` use. -/
 structure VSp (c : Cfg) : Prop where
-  validate : SpOk (Impl.Ecdh.X86.Cfg.validate c) c.stk
+  prep : SpOk (c.prepareWith Impl.Ecdsa.Verify.X86.Args.verify) c.stk
+  check : SpOk (Impl.Ecdh.X86.Cfg.checkKey c 0) c.stk
   scalars : SpOk (Impl.Ecdsa.Verify.X86.Cfg.scalars c) c.stk
   nPow : SpOk (Impl.Ecdsa.Verify.X86.Cfg.sPow c) c.stk
   uv : SpOk (Impl.Ecdsa.Verify.X86.Cfg.uv c) c.stk
@@ -86,9 +87,8 @@ structure VSp (c : Cfg) : Prop where
   final : SpOk (Impl.Ecdsa.Verify.X86.Cfg.final c) c.stk
 
 theorem VSp.of (h : SpOk (Impl.Ecdsa.Verify.X86.Cfg.verify c) c.stk) : VSp c := by
-  have h₁ := h.right.right.right
-  have h₂ := h₁.right
-  exact ⟨h₁.left, h₂.left, h₂.right.left, h₂.right.right.left, h₂.right.right.right.left,
+  have h₂ := h.right.right.right
+  exact ⟨h.left, h.right.right.left, h₂.left, h₂.right.left, h₂.right.right.left, h₂.right.right.right.left,
     h₂.right.right.right.right.left, h₂.right.right.right.right.right⟩
 
 /-- What the slots of `a`, `3b` and `G` stand for. -/
@@ -108,13 +108,14 @@ theorem consts_tmv (hc : CfgOk c) {base : Addr} {g : Reg → BitVec 32} {s : Sta
 /-- `vg_ecdsa_<curve>_verify` returns whether the specification's
 verification holds, and restores the callee-saved registers. -/
 theorem verify_ok (hc : CfgOk c) (hC : Law c.C) (hcomb : c.comb = none)
+    (hnp : ¬(c.C.n < c.C.p ∧ c.C.p ≤ 2 * c.C.n))
     (hu0 : stackUse (Impl.Weierstrass.X86.Mont.mulFn c.SP.k c.SP.m) = 0)
     (hsp : SpOk (Impl.Ecdsa.Verify.X86.Cfg.verify c) c.stk)
-    {s₀ : State} (hp : VPre c s₀) :
+    {s₀ : State} (hp : VPre c s₀) (hks : KeyStk c s₀ := by intro h; exact absurd h (by decide)) :
     WP isa (Impl.Ecdsa.Verify.X86.Cfg.verify c) s₀ fun s' => VKeep c s₀ s' ∧ VPost c s₀ s' := by
   have hpR := unitMod_pow_two hc.p_odd (64 * c.n)
   have H := VSp.of hsp
-  refine front_ok hc hp H.validate fun s₁ hF => mid_ok hc hF hp.stk_wr H.scalars H.nPow H.uv fun s₂ hM => ?_
+  refine front_ok hc hp H.prep H.check hks fun s₁ hF => mid_ok hc hF hp.stk_wr H.scalars H.nPow H.uv fun s₂ hM => ?_
   have F₂ := hM.fixed
   obtain ⟨ha, hb, h1⟩ := consts_tmv hc F₂
   -- The point the second ladder multiplies.
@@ -147,7 +148,7 @@ theorem verify_ok (hc : CfgOk c) (hC : Law c.C) (hcomb : c.comb = none)
     (step_rep' (L := Impl.Ecdh.X86.Cfg.ladderQ c) (base := ptr s₀ 3) (s := s₂) hC hPc ha hb hQ h0)
     (by rw [shiftRight_eq_zero hv, mul_zero_pt]; exact rep_infinity' hC) H.points
     fun s₃ hP => ?_
-  refine WP.mono (vtail_ok hc hP hp.stk_wr H.pPow H.final) fun s' ⟨saved, esp, frame, xo, hxo, hx, ret⟩ =>
+  refine WP.mono (vtail_ok hc hP hnp hp.stk_wr H.pPow H.final) fun s' ⟨saved, esp, frame, xo, hxo, hx, ret⟩ =>
     ⟨⟨saved, esp, frame⟩, ?_⟩
   obtain ⟨X1, Y1, Z1, X2, Y2, Z2, q1, q2, hsum⟩ := hP.pt
   have q1' : Rep c.C X1 Y1 Z1 (mul (sv c (ptr s₀ 3) s₂ U) (G c.C)) := by
@@ -572,7 +573,7 @@ theorem tail_dispatch_ok (hc : CfgOk c) (hC : Law c.C) {s₀ : State} {base : Ad
   · rw [ite_eq_left h] at hsp ⊢
     exact projectiveFinal_ok hc hC h.1 h.2 hP hk hsp
   · rw [ite_eq_right h] at hsp ⊢
-    exact vtail_ok hc hP hst hsp.left hsp.right
+    exact vtail_ok hc hP h hst hsp.left hsp.right
 
 end VG.Proof.Ecdsa.Verify.X86
 
@@ -596,7 +597,8 @@ variable {c : Cfg}
 
 /-- The stack the parts of `verifyCombBody` use. -/
 structure VCSp (c : Cfg) : Prop where
-  validate : SpOk (Impl.Ecdh.X86.Cfg.validate c) c.stk
+  prep : SpOk (c.prepareWith Impl.Ecdsa.Verify.X86.Args.verify) c.stk
+  check : SpOk (Impl.Ecdh.X86.Cfg.checkKey c 0) c.stk
   scalars : SpOk (Impl.Ecdsa.Verify.X86.Cfg.scalars c) c.stk
   nPow : SpOk (Impl.Ecdsa.Verify.X86.Cfg.sPow c) c.stk
   uv : SpOk (Impl.Ecdsa.Verify.X86.Cfg.uv c) c.stk
@@ -604,14 +606,13 @@ structure VCSp (c : Cfg) : Prop where
   tail : SpOk (Impl.Ecdsa.Verify.X86.Cfg.tail c) c.stk
 
 theorem VCSp.of (h : SpOk (Impl.Ecdsa.Verify.X86.Cfg.verifyCombBody c) c.stk) : VCSp c := by
-  have h₁ := h.left.right.right.right.left
   have h₂ := h.right.left
   have h₃ := h.right.right
-  exact ⟨h₁, h₂.left, h₂.right.left, h₂.right.right.left, h₃.left, h₃.right⟩
+  exact ⟨h.left.left, h.left.right.right.left, h₂.left, h₂.right.left, h₂.right.right.left, h₃.left, h₃.right⟩
 
 theorem verifyCombBody_ok (hc : CfgOk c) (hC : Law c.C) (hne : c.C.n < 2 ^ (8 * c.C.len)) (hT : CombTbls c)
     (hCo : ∀ d, c.comb = some d → CombOk c d) (ham3 : c.n = 4 ∧ c.combJac = true → AM3 c.C)
-    {s₀ : State} {extra : List Region} (hp : VPre c s₀ extra)
+    {s₀ : State} {extra : List Region} (hp : VPre c s₀ extra) (hks : KeyStk c s₀)
     (hTb : ∀ d, c.comb = some d → TblMem s₀ ((s₀.gpr .eax).setWidth 64) (c.combWords d) ∧
       (∀ i < (c.combWords d).length, ∀ b < 8,
         size ≤ ofs (ptr s₀ 3) ((s₀.gpr .eax).setWidth 64 + BitVec.ofNat 64 (8 * i) + BitVec.ofNat 64 b)) ∧
@@ -621,7 +622,7 @@ theorem verifyCombBody_ok (hc : CfgOk c) (hC : Law c.C) (hne : c.C.n < 2 ^ (8 * 
     WP isa (Impl.Ecdsa.Verify.X86.Cfg.verifyCombBody c) s₀ fun s' => VKeep c s₀ s' ∧ VPost c s₀ s' := by
   obtain hpR := unitMod_pow_two hc.p_odd (64 * c.n)
   obtain H := VCSp.of hsp
-  refine WP.seq (WP.mono (front_ok hc hp H.validate (rest := .block []) (fun _ h => WP.block_nil h))
+  refine WP.seq (WP.mono (front_ok hc hp H.prep H.check hks (rest := .block []) (fun _ h => WP.block_nil h))
     fun s₁ hF => ?_)
   refine WP.seq (WP.mono (mid_ok hc hF hp.stk_wr H.scalars H.nPow H.uv (rest := .block []) (fun _ h => WP.block_nil h))
     fun s₂ hM => ?_)

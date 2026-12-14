@@ -187,9 +187,9 @@ what the modes need of a core of one-word blocks
 (`Proof.Modes.X86_64.BlockSpec`), with the key a schedule, its cipher
 encryption (`up`) or decryption (`dirCipher`), and the key ready when the
 schedule is at `rdi`, readable and outside every writable region (`SchedAt`),
-where nothing the modes or the core write can reach it. `crypt` is the ECB
-functions' block code (`loadBlock_run`, `cipher_run`, `storeBlock_run`) on
-the buffer.
+where nothing the modes or the core write can reach it. `crypt` sets the
+direction (`dirSet_run`) and runs the ECB functions' block code
+(`loadBlock_run`, `cipherR_run`, `storeBlock_run`) on the buffer.
 
 `crypt_keepsIv`: `crypt` keeps `xmm15`, its upper half zero, which it puts
 back from `r14` after the block code, which keeps `r14` (`gprSafe`).
@@ -266,9 +266,24 @@ theorem prepare_wp {up : Bool} {s : State} {B : Addr} {rs : List Region} {k : Sc
 
 theorem saveIv_run (s : State) :
     ∃ s', runBlock isa saveIv s = some s' ∧ (∀ g, g ≠ .r14 → s'.gpr g = s.gpr g) ∧
-      s'.mem = s.mem ∧ s'.rd = s.rd ∧ s'.wr = s.wr :=
+      s'.mem = s.mem ∧ s'.rd = s.rd ∧ s'.wr = s.wr ∧ s'.xmm = s.xmm :=
   ⟨s.setReg .r14 ((s.xmm .xmm15).extractLsb' 0 64), by simp only [saveIv, runBlock_cons, runStep_some,
-    runBlock_nil, exec], fun _ h => gpr_setReg_of_ne _ _ h, rfl, rfl, rfl⟩
+    runBlock_nil, exec], fun _ h => gpr_setReg_of_ne _ _ h, rfl, rfl, rfl, rfl⟩
+
+/-- `movR_ok`, keeping the vector registers. -/
+theorem movR_okX (s : State) (d r : Reg) :
+    ∃ s', runBlock isa [movR d r] s = some s' ∧ s'.gpr d = s.gpr r ∧
+      (∀ r', r' ≠ d → s'.gpr r' = s.gpr r') ∧ s'.mem = s.mem ∧ s'.rd = s.rd ∧ s'.wr = s.wr ∧ s'.xmm = s.xmm :=
+  ⟨s.setReg d (s.gpr r), by simp only [movR, runBlock_cons, runStep_some, runBlock_nil, exec, readSrc, Option.map_some],
+    by simp only [gpr_setReg_self], fun r' hr => by simp only [gpr_setReg_of_ne _ _ hr], rfl, rfl, rfl, rfl⟩
+
+/-- `addImm_ok`, keeping the vector registers. -/
+theorem addImm_okX (s : State) (r : Reg) (v : BitVec 32) :
+    ∃ s', runBlock isa [.alu .add r (.imm v)] s = some s' ∧
+      s'.gpr r = s.gpr r + v.signExtend 64 ∧ (∀ r', r' ≠ r → s'.gpr r' = s.gpr r') ∧
+      s'.mem = s.mem ∧ s'.rd = s.rd ∧ s'.wr = s.wr ∧ s'.xmm = s.xmm := by
+  obtain ⟨t, e, h1, h2, h3, h4⟩ := add_imm_run s r v
+  exact ⟨t, by rw [runBlock_cons, e, runStep_some, runBlock_nil], h1, h2, by rw [h4], by rw [h4], by rw [h4], h3⟩
 
 theorem restoreIv_run (s : State) :
     ∃ s', runBlock isa restoreIv s = some s' ∧ s'.gpr = s.gpr ∧ s'.mem = s.mem ∧ s'.rd = s.rd ∧ s'.wr = s.wr :=
@@ -295,18 +310,27 @@ theorem crypt_wp {up : Bool} {s : State} {B : Addr} {k : Schedule} (hB : s.gpr s
   obtain ⟨p, hp, hK, hS⟩ := hr
   have hw := hs.wr
   rw [total_eq] at hw
+  -- The direction.
+  obtain ⟨s₀, e₀, dir₀, ax₀, g₀, -, u₀⟩ := dirSet_run s up
   -- `xmm15` to `r14`.
-  obtain ⟨s₁, e₁, g₁, m₁, rd₁, wr₁⟩ := saveIv_run s
+  obtain ⟨s₁, e₁, g₁', m₁', rd₁', wr₁', x₁⟩ := saveIv_run s₀
+  obtain g₁ : ∀ g, g ≠ .r14 → g ≠ .rax → g ≠ .r11 → s₁.gpr g = s.gpr g := fun g h1 h2 h3 => by
+    rw [g₁' _ h1, g₀ _ h2 h3]
+  obtain m₁ : s₁.mem = s.mem := by rw [m₁', u₀]
+  obtain rd₁ : s₁.rd = s.rd := by rw [rd₁', u₀]
+  obtain wr₁ : s₁.wr = s.wr := by rw [wr₁', u₀]
   show WP isa (cryptCode up) s _
+  apply WP.seq
+  refine WP.of_runBlock ⟨s₀, e₀, ?_⟩
   apply WP.seq
   refine WP.of_runBlock ⟨s₁, e₁, ?_⟩
   -- The setup.
-  obtain ⟨t₁, f₁, r₁, o₁, n₁, d₁, w₁⟩ := movR_ok s₁ .rdx sb
-  obtain ⟨t₂, f₂, r₂, o₂, n₂, d₂, w₂⟩ := movR_ok t₁ .rsi sb
-  obtain ⟨t₃, f₃, r₃, o₃, n₃, d₃, w₃⟩ := movR_ok t₂ .rcx sb
-  obtain ⟨t₄, f₄, r₄, o₄, n₄, d₄, w₄⟩ := addImm_ok t₃ .rcx (BitVec.ofNat 32 (8 * wsSlot))
+  obtain ⟨t₁, f₁, r₁, o₁, n₁, d₁, w₁, x₁'⟩ := movR_okX s₁ .rdx sb
+  obtain ⟨t₂, f₂, r₂, o₂, n₂, d₂, w₂, x₂'⟩ := movR_okX t₁ .rsi sb
+  obtain ⟨t₃, f₃, r₃, o₃, n₃, d₃, w₃, x₃'⟩ := movR_okX t₂ .rcx sb
+  obtain ⟨t₄, f₄, r₄, o₄, n₄, d₄, w₄, x₄'⟩ := addImm_okX t₃ .rcx (BitVec.ofNat 32 (8 * wsSlot))
   obtain ⟨t₅, f₅, x₅a, x₅b, x₅c, x₅d, g₅, u₅⟩ := constants_run t₄
-  obtain sb₁ : s₁.gpr sb = B := by rw [g₁ _ (by decide), hB]
+  obtain sb₁ : s₁.gpr sb = B := by rw [g₁ _ (by decide) (by decide) (by decide), hB]
   obtain mem₅ : t₅.mem = s.mem := by rw [u₅, n₄, n₃, n₂, n₁, m₁]
   obtain rd₅ : t₅.rd = s.rd := by rw [u₅, d₄, d₃, d₂, d₁, rd₁]
   obtain wr₅ : t₅.wr = s.wr := by rw [u₅, w₄, w₃, w₂, w₁, wr₁]
@@ -322,7 +346,7 @@ theorem crypt_wp {up : Bool} {s : State} {B : Addr} {k : Schedule} (hB : s.gpr s
   obtain rdx₆ : t₆.gpr .rdx = B := by
     rw [g₆ _ (by decide), g₅ _ (by decide), o₄ _ (by decide), o₃ _ (by decide), o₂ _ (by decide), r₁, sb₁]
   obtain rdi₆ : t₆.gpr .rdi = p := by
-    rw [g₆' _ (by decide) (by decide) (by decide) (by decide), g₁ _ (by decide), hp]
+    rw [g₆' _ (by decide) (by decide) (by decide) (by decide), g₁ _ (by decide) (by decide) (by decide), hp]
   obtain rsi₆ : t₆.gpr .rsi = B := by rw [g₆ _ (by decide), rsi₅]
   obtain rcx₆ : t₆.gpr .rcx = wsAddr B := by
     rw [g₆ _ (by decide), g₅ _ (by decide), r₄, r₃, o₂ _ (by decide), o₁ _ (by decide), sb₁,
@@ -337,7 +361,12 @@ theorem crypt_wp {up : Bool} {s : State} {B : Addr} {k : Schedule} (hB : s.gpr s
       by rw [k₆ _ (by decide) (by decide), x₅a], by rw [k₆ _ (by decide) (by decide), x₅b],
       by rw [k₆ _ (by decide) (by decide), x₅c]⟩, by decide, by decide, fun i hi => inSch _ 4 (by omega_using [hi])⟩
   apply WP.seq
-  refine WP.mono (cipher_run CE up) fun t₇ ⟨c₁, c₂, O⟩ => ?_
+  obtain dir₆ : (t₆.xmm dirReg).extractLsb' 0 64 = dirStride up := by
+    rw [k₆ _ (by decide) (by decide), x₅d _ (by decide) (by decide) (by decide) (by decide), x₄', x₃', x₂', x₁', x₁]
+    exact dir₀
+  obtain ax₆ : t₆.gpr .rax = BitVec.ofNat 64 (4 * ord up 0) := by
+    rw [g₆' _ (by decide) (by decide) (by decide) (by decide), g₁' _ (by decide)]; exact ax₀
+  refine WP.mono (cipherR_run CE dir₆ ax₆) fun t₇ ⟨c₁, c₂, O, _⟩ => ?_
   obtain mem₇ : t₇.mem = s.mem := by rw [O.upd, mem₆]
   obtain rd₇ : t₇.rd = s.rd := by rw [O.upd, rd₆]
   obtain wr₇ : t₇.wr = s.wr := by rw [O.upd, wr₆]
@@ -361,7 +390,7 @@ theorem crypt_wp {up : Bool} {s : State} {B : Addr} {k : Schedule} (hB : s.gpr s
     ⟨Region.sub_prefix (by decide), Offset.sub_base B (by simp only [wsSlot]; omega_using [])⟩
   obtain kp : ∀ g, g ≠ .r14 → g ≠ .rdx → g ≠ .rsi → g ≠ .rcx → g ≠ .rax → g ≠ .r8 →
       g ≠ .r9 → g ≠ .r10 → g ≠ .r11 → t₁₀.gpr g = s.gpr g := fun g h1 h3 h5 h6 h7 h8 h9 h10 h11 => by
-    rw [g₁₀, o₉ _ h9, g₈ _ h11, g₇ _ h7 h8 h9 h10 h11, g₆' _ h3 h5 h6 h11, g₁ _ h1]
+    rw [g₁₀, o₉ _ h9, g₈ _ h11, g₇ _ h7 h8 h9 h10 h11, g₆' _ h3 h5 h6 h11, g₁ _ h1 h7 h11]
   obtain rd₁₀ : t₁₀.rd = s.rd := by rw [d₁₀, d₉, e₈, rd₇]
   obtain wr₁₀ : t₁₀.wr = s.wr := by rw [w₁₀, w₉, e₈, wr₇]
   refine ⟨by rw [g₁₀, r₉, g₈ _ (by decide), g₇ _ (by decide) (by decide) (by decide) (by decide) (by decide),
@@ -425,7 +454,7 @@ theorem movq_lo {v : BitVec 128} (h : v.extractLsb' 64 64 = 0) : (0 : BitVec 64)
 
 theorem gprSafe_setup : gprSafe .r14 (.block setup) = true := by decide
 
-theorem gprSafe_cipher (up : Bool) : gprSafe .r14 (cipher .rdi up) = true := by cases up <;> decide
+theorem gprSafe_cipher : gprSafe .r14 (cipherR .rdi) = true := by decide
 
 theorem gprSafe_finish : gprSafe .r14 (.block finish) = true := by decide
 
@@ -433,6 +462,18 @@ theorem gprSafe_finish : gprSafe .r14 (.block finish) = true := by decide
 theorem crypt_keepsIv (up : Bool) : KeepsIv (dirCore up).crypt := by
   intro s t s' h hz
   cases h with
+  | seq e₀ e =>
+  cases e₀ with
+  | block b₀ =>
+  rename_i s₀ _ _
+  obtain x15 : s₀.xmm Impl.Modes.X86_64.Core.ivX = s.xmm Impl.Modes.X86_64.Core.ivX := by
+    refine execBlock_keep (M := isa) (fun s : State => s.xmm Impl.Modes.X86_64.Core.ivX) (ok := fun i => i ∈ dirSet up)
+      (fun {i s s'} hi he => ?_) (fun _ h => h) b₀
+    simp only [dirSet, List.mem_cons, List.not_mem_nil, or_false] at hi
+    rcases hi with rfl | rfl | rfl <;> simp only [exec, readSrc, readSrc32, Option.map_some, Option.some.injEq] at he <;>
+      subst he <;> rfl
+  rw [← x15] at hz ⊢
+  cases e with
   | seq e₁ e₂ =>
     cases e₁ with
     | block b₁ =>
@@ -449,7 +490,7 @@ theorem crypt_keepsIv (up : Bool) : KeepsIv (dirCore up).crypt := by
               simp only [restoreIv, execBlock, exec, Option.map_some, Option.some.injEq, Prod.mk.injEq] at b₈
               obtain k14 : s₄.gpr .r14 = s₁.gpr .r14 :=
                 ((keepsGpr_of_gprSafe gprSafe_finish _ _ _ e₇).trans
-                  (keepsGpr_of_gprSafe (gprSafe_cipher up) _ _ _ e₅)).trans
+                  (keepsGpr_of_gprSafe gprSafe_cipher _ _ _ e₅)).trans
                   (keepsGpr_of_gprSafe gprSafe_setup _ _ _ e₃)
               rw [← b₁.1] at k14
               rw [← b₈.1]

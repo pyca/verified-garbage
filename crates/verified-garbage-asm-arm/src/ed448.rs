@@ -2636,12 +2636,20 @@ pub(crate) mod vg_ed448_scalar_mul_add;
 pub(crate) mod vg_ed448_scalar_reduce;
 
 #[rustfmt::skip]
+#[path = "internal/vg_ed448_scalar_step.rs"]
+pub(crate) mod vg_ed448_scalar_step;
+
+#[rustfmt::skip]
 #[path = "internal/vg_ed448_verify_equation.rs"]
 pub(crate) mod vg_ed448_verify_equation;
 
 #[rustfmt::skip]
 #[path = "internal/vg_gf448_r16_add.rs"]
 pub(crate) mod vg_gf448_r16_add;
+
+#[rustfmt::skip]
+#[path = "internal/vg_gf448_r16_freeze.rs"]
+pub(crate) mod vg_gf448_r16_freeze;
 
 #[rustfmt::skip]
 #[path = "internal/vg_gf448_r16_mul.rs"]

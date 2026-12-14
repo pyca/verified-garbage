@@ -2,6 +2,7 @@ module
 
 public import VerifiedGarbage.Proof.Weierstrass.X86_64.TComb
 import VerifiedGarbage.Proof.Weierstrass.X86_64.Loop
+import VerifiedGarbage.Proof.Weierstrass.X86_64.WinJacDbls
 import VerifiedGarbage.Proof.Weierstrass.WindowJ
 import VerifiedGarbage.Proof.Framework.Block
 public import VerifiedGarbage.Impl.Weierstrass.X86_64.WindowJ
@@ -64,13 +65,12 @@ theorem quadG_ok {K : WinCfg} {C : Curve} {base : Addr} {size k : Nat} (hL : Win
       InvJ C (tmv C K.M.n base s' K.R.x) (tmv C K.M.n base s' K.R.y) (tmv C K.M.n base s' K.R.z)
         (mul (16 * e) P) := by
   obtain ⟨-, -, ro_lt, -⟩ := hS.ro_tmv hL hF
-  obtain ⟨aRD, aDR, -⟩ := hL.rcbApart_winJ
+  obtain ⟨aRD, -, -⟩ := hL.rcbApart_winJ
   obtain oR := pt_other (K := K) (p := K.R) (Or.inl rfl)
   obtain oD := pt_other (K := K) (p := K.D) (Or.inr (Or.inr rfl))
   obtain sl := fun (P : Pt) (h : ∀ x ∈ [P.x, P.y, P.z], x ∈ winOther K) x (hx : x ∈ [P.x, P.y, P.z]) =>
     winOther_mem (h x hx)
   obtain w2 := winJ_sl oD (sl _ oR) (sl _ oR)
-  obtain w3 := winJ_sl oR (sl _ oD) (sl _ oD)
   let V := [K.R.x, K.R.y, K.R.z, K.S.a, K.S.b3, K.zero]
   obtain V0 : ∀ x ∈ V, x ∈ winSlots K ∧ wordsVal s.mem base x K.M.n < C.p := by
     intro x hx
@@ -83,18 +83,25 @@ theorem quadG_ok {K : WinCfg} {C : Curve} {base : Addr} {size k : Nat} (hL : Win
   obtain I₀ : Inv K.M base size C.p (· ∈ winSlots K) V (tmv C K.M.n base s) s :=
     ⟨hS.scr, hS.mod, fun x hx => (V0 x hx).1, fun x hx => (V0 x hx).2, fun _ _ => rfl⟩
   obtain hQ := fun (a : Nat) => hC.onCurve_mul hP a
+  obtain ⟨rxy, rxz, ryz, hRo, -, -, -, -, -, -⟩ := hL.other_ne
+  have nR : (jacCoords K.R).Nodup := by simp [jacCoords, rxy, rxz, ryz]
+  have inD : ∀ x ∈ jacCoords K.D, x ∈ rcbW K.S K.D := by
+    intro x hx; simp only [jacCoords, List.mem_cons, List.not_mem_nil, or_false] at hx
+    rcases hx with rfl | rfl | rfl <;> simp [rcbW]
+  have nRD : ∀ x ∈ jacCoords K.D, ∀ y ∈ jacCoords K.R, x ≠ y := fun x hx y hy e =>
+    hRo y hy (by rw [← e]; exact List.mem_append_right _ (inD x hx))
   rw [WinCfg.quadG]
   simp only [Code.inline]
-  refine WP.seq (WP.mono (quadStart_ok s hb) fun s₂ ⟨b₂, kc₂⟩ => ?_)
+  refine WP.seq (WP.mono (addRbx_ok s (c := 16384) (by decide) hb) fun s₂ ⟨b₂, kc₂⟩ => ?_)
   let LI := fun j st => WinStR K C base size Rp P s₀ st ∧
     st.gpr .rbx = BitVec.ofNat 64 (i + 4096 * j) ∧ ∃ E : Nat → Fe C,
     Inv K.M base size C.p (· ∈ winSlots K) V E st ∧
-    InvJ C (E K.R.x) (E K.R.y) (E K.R.z) (mul (4 ^ (2 - j) * e) P)
-  obtain start : LI 2 s₂ := ⟨hS.rbxKeeps hL kc₂, b₂, _, I₀.rbxKeeps kc₂, by simpa using hR⟩
-  obtain body : ∀ j st, 1 ≤ j → j ≤ 2 → LI j st →
-      WP isa (WinCfg.jacPairOn K K.R K.D).inline st fun st' => LI (j - 1) st' ∧ st'.cf = some (decide (j - 1 = 0)) := by
+    InvJ C (E K.R.x) (E K.R.y) (E K.R.z) (mul (2 ^ (4 - j) * e) P)
+  obtain start : LI 4 s₂ := ⟨hS.rbxKeeps hL kc₂, b₂, _, I₀.rbxKeeps kc₂, by simpa using hR⟩
+  obtain body : ∀ j st, 1 ≤ j → j ≤ 4 → LI j st →
+      WP isa (WinCfg.dblCopy K id).inline st fun st' => LI (j - 1) st' ∧ st'.cf = some (decide (j - 1 = 0)) := by
     intro j st hj hj' ⟨S, b, E, I, J⟩
-    simp only [WinCfg.jacPairOn, WinCfg.double, dblJXChoice_eq]
+    simp only [WinCfg.dblCopy, id, WinCfg.double, dblJXChoice_eq, Code.inline]
     refine WP.seq (WP.mono (winN_ok hL hp (dblJXChoiceN_ok (K.M.n ≤ 6 : Bool)) aRD w2.1 w2.2 I (by
       intro x hx
       simp only [rcbR, V, List.mem_cons, List.not_mem_nil, or_false] at hx ⊢
@@ -103,29 +110,28 @@ theorem quadG_ok {K : WinCfg} {C : Curve} {base : Addr} {size k : Nat} (hL : Win
     obtain S₁' := S.next hL I₁'.scr (k₁'.mono clob_powClob) U₁'
     obtain J₁' := InvJ.dbl' hC hM3 (hQ _) J (v₁'.trans (dblJXChoiceN_run (K.M.n ≤ 6 : Bool) _))
     rw [hC.double hP] at J₁'
-    refine WP.seq (WP.mono (winN_ok hL hp (dblJXChoiceN_ok (K.M.n ≤ 6 : Bool)) aDR w3.1 w3.2 I₁' (by
+    rw [WP.block_append_iff]
+    refine WP.mono (winPointCopy_ok hL nR nRD oR I₁' (by
       intro x hx
-      simp only [rcbR, V, List.mem_cons, List.not_mem_nil, or_false, List.cons_append,
-        List.nil_append] at hx ⊢
-      rcases hx with h | h | h | h | h | h | h | h <;> simp only [h, true_or, or_true]))
-      fun st₂ ⟨k₂', U₂', E₂', I₂', _, v₂'⟩ => ?_)
-    obtain S₂' := S₁'.next hL I₂'.scr (k₂'.mono clob_powClob) U₂'
-    obtain J₂' := InvJ.dbl' hC hM3 (hQ _) J₁' (v₂'.trans (dblJXChoiceN_run (K.M.n ≤ 6 : Bool) _))
-    rw [hC.double hP] at J₂'
-    obtain ar : 2 * (2 * (4 ^ (2 - j) * e)) = 4 ^ (2 - (j - 1)) * e := by
-      obtain hj12 : j = 1 ∨ j = 2 := by omega_using [hj, hj']
-      rcases hj12 with rfl | rfl <;> simp <;> omega_using []
-    rw [ar] at J₂'
-    obtain b' : st₂.gpr .rbx = BitVec.ofNat 64 (i + 4096 * j) := by
-      rw [k₂'.gpr _ (rbx_not_clob _), k₁'.gpr _ (rbx_not_clob _), b]
-    refine WP.mono (quadCount_ok st₂ hi hj hj' b') fun st₃ ⟨b₃, c₃, kc₃⟩ => ?_
-    obtain I₂'' : Inv K.M base size C.p (· ∈ winSlots K) V E₂' st₂ :=
-      I₂'.sub (by
+      simp only [jacCoords, List.mem_append, List.mem_cons, List.not_mem_nil, or_false] at hx ⊢
+      rcases hx with h | h | h <;> simp [h])) fun c₂ ⟨kc₂, Uc₂, Ec₂, Ic₂, vc₂⟩ => ?_
+    obtain Sc₂ := S₁'.next hL Ic₂.scr (kc₂.mono clob_powClob) Uc₂
+    simp only [Prod.mk.injEq] at vc₂
+    obtain b' : c₂.gpr .rbx = BitVec.ofNat 64 (i + 4096 * j) := by
+      rw [kc₂.gpr _ (rbx_not_clob _), k₁'.gpr _ (rbx_not_clob _), b]
+    refine WP.mono (dblCount_ok c₂ hi hj (by omega_using [hj']) b') fun st₃ ⟨b₃, c₃, kc₃⟩ => ?_
+    obtain I₃' : Inv K.M base size C.p (· ∈ winSlots K) V Ec₂ c₂ :=
+      Ic₂.sub (by
         intro x hx
-        simp only [V, List.mem_cons, List.mem_append, List.not_mem_nil, or_false] at hx ⊢
+        simp only [V, jacCoords, List.mem_cons, List.mem_append, List.not_mem_nil, or_false] at hx ⊢
         rcases hx with h | h | h | h | h | h <;> simp [h])
-    exact ⟨⟨S₂'.rbxKeeps hL kc₃, b₃, E₂', I₂''.rbxKeeps kc₃, J₂'⟩, c₃⟩
-  refine WP.mono (quadLoop_ok body (fun _ h => h) start) fun s₅ ⟨S₅, b₅, E₅, I₅, J₅⟩ => ?_
+    obtain ar : 2 * (2 ^ (4 - j) * e) = 2 ^ (4 - (j - 1)) * e := by
+      obtain hj4 : j = 1 ∨ j = 2 ∨ j = 3 ∨ j = 4 := by omega_using [hj, hj']
+      rcases hj4 with rfl | rfl | rfl | rfl <;> simp <;> omega_using []
+    rw [ar] at J₁'
+    refine ⟨⟨Sc₂.rbxKeeps hL kc₃, b₃, Ec₂, I₃'.rbxKeeps kc₃, ?_⟩, c₃⟩
+    rw [vc₂.1, vc₂.2.1, vc₂.2.2]; exact J₁'
+  refine WP.mono (aeLoop_ok body (fun _ h => h) (by decide) start) fun s₅ ⟨S₅, b₅, E₅, I₅, J₅⟩ => ?_
   obtain rb₅ : s₅.gpr .rbx = s.gpr .rbx := by simpa only [Nat.mul_zero, Nat.add_zero, hb] using b₅
   obtain J₅ : InvJ C (E₅ K.R.x) (E₅ K.R.y) (E₅ K.R.z) (mul (16 * e) P) := by simpa using J₅
   obtain hRV : ∀ x ∈ [K.R.x, K.R.y, K.R.z], x ∈ V := by
@@ -658,8 +664,8 @@ theorem winStepJ_ok {K : WinCfg} {C : Curve} {base : Addr} {size k : Nat} (hL : 
   obtain hbits₅ : ∀ t < 4 * K.J, s₅'.mem (off base (K.bits + t)) = if k.testBit t then 1 else 0 := by
     rw [k₅.2.1]; exact hbits₅
   refine WP.seq (WP.ite false (by show s₅'.zf = some false; rw [z₅]; simp; omega_using [hj]) (fun h => absurd h (by decide)) fun _ => ?_)
-  refine WP.seq (WP.mono (winEntryR_ok hL hX (RepA.infinity hC) RepA.negY (P := P) hpn hone_lt hone
-    S₅.scr S₅.mod (i := j - 1) (by omega_using [hjn, hJ]) hx₅ hbits₅ hz₅ S₅.tbl) fun s₆ h₆ => WP.seq (WP.mono h₆
+  refine WP.seq (WP.block_append_iff.mpr (WP.mono (winEntryR_ok hL hX (RepA.infinity hC) RepA.negY (P := P) hpn hone_lt hone
+    S₅.scr S₅.mod (i := j - 1) (by omega_using [hjn, hJ]) hx₅ hbits₅ hz₅ S₅.tbl) fun s₆ h₆ => WP.mono h₆
       fun s₇ E₇ => ?_))
   have hn := S₅.scr.nowrap
   obtain S₇ := S₅.next hL E₇.scr (E₇.keep.mono clob_powClob) (E₇.unch.mono (entryW_loopW K))
@@ -907,8 +913,8 @@ theorem stepLast_ok {K : WinCfg} {C : Curve} {base : Addr} {size k : Nat} (hL : 
       have := hL.bits
       rw [S₅.unch.byte (fun w hw => by have := hL.bits_w w hw; omega_arith) (by have := S₅.scr.nowrap; omega_arith)]
       exact hF.bits t ht
-  refine WP.seq (WP.mono (winEntryR_ok hL hX (RepA.infinity hC) RepA.negY (P := P) hpn hone_lt hone
-    S₅.scr S₅.mod (i := 0) (by omega_arith) hx₅ hbits₅ hz₅ S₅.tbl) fun s₆ h₆ => WP.seq (WP.mono h₆
+  refine WP.seq (WP.block_append_iff.mpr (WP.mono (winEntryR_ok hL hX (RepA.infinity hC) RepA.negY (P := P) hpn hone_lt hone
+    S₅.scr S₅.mod (i := 0) (by omega_arith) hx₅ hbits₅ hz₅ S₅.tbl) fun s₆ h₆ => WP.mono h₆
       fun s₇ E₇ => ?_))
   have hn := S₅.scr.nowrap
   obtain S₇ := S₅.next hL E₇.scr (E₇.keep.mono clob_powClob) (E₇.unch.mono (entryW_loopW K))

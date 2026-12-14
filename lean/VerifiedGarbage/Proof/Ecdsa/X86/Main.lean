@@ -936,7 +936,7 @@ structure St₂ (c : Cfg) (A : Args) (s₀ : State) (base : Addr) (s : State) : 
   d : sv c base s D = dv c A s₀
   e : sv c base s E = ev c A s₀
   flag : flagW c base s = BitVec.allOnes 32
-  t₂ : ∀ t < 64 * c.n, s.mem (off base (bitsAt c.n 2 + t)) = if (c.C.n - 2).testBit t then 1 else 0
+  t₂ : c.tab₂ A = true → ∀ t < 64 * c.n, s.mem (off base (bitsAt c.n 2 + t)) = if (c.C.n - 2).testBit t then 1 else 0
   rep : Rep c.C (tmv c.C c.n base s (c.sl RX)) (tmv c.C c.n base s (c.sl RY))
     (tmv c.C c.n base s (c.sl RZ)) (mul (kv c A s₀) (G c.C))
   acc_lt : sv c base s ACC < c.C.p
@@ -974,7 +974,7 @@ theorem flag_unchG {base : Addr} {l : List Nat} {m m' : Mem} (hu : Unch base (sl
 /-- `[k]G` (`gen`), then `Z^(p-2)`. -/
 theorem stage₂ (hc : CfgOk c) (hC : Law c.C) (hcomb : c.comb = none)
     (hu0 : stackUse (Impl.Weierstrass.X86.Mont.mulFn c.SP.k c.SP.m) = 0) {s₀ : State} {base : Addr} {s : State}
-    (hS : St₁ c A s₀ base s)
+    (hS : St₁ c A s₀ base s) (hA : A.t₀ = true ∧ A.t₁ = true ∧ A.proj = false)
     (hst : ∀ r ∈ s₀.wr, Region.Disjoint (below (s₀.gpr .esp) c.stk) r)
     (hsp₁ : SpOk (c.gen A.ao) c.stk) (hsp₂ : SpOk c.pPow c.stk)
     {rest : Prog isa} {Q : State → Prop} (h : ∀ s', St₂ c A s₀ base s' → WP isa rest s' Q) :
@@ -1023,7 +1023,7 @@ theorem stage₂ (hc : CfgOk c) (hC : Law c.C) (hcomb : c.comb = none)
     (lt_of_eq_of_lt F.onep (Nat.mod_lt _ (by omega_arith))) (lt_of_eq_of_lt F.zero (by omega_arith))
     (lt_of_eq_of_lt F.gx (hmont _)) (lt_of_eq_of_lt F.gy (hmont _))
     (lt_of_eq_of_lt hS.rx (by omega_arith)) (lt_of_eq_of_lt hS.ry (hmont _)) (lt_of_eq_of_lt hS.rz (by omega_arith))
-    hstep hR hO (fun _ => hS.k) (fun _ => hS.t₀)) fun s₅ ⟨K₅, U₅, L₅, R₅, _⟩ f₅ => ?_))
+    hstep hR hO (fun _ => hS.k) (fun _ => hS.t₀ hA.1)) fun s₅ ⟨K₅, U₅, L₅, R₅, _⟩ f₅ => ?_))
   rw [Nat.shiftRight_zero] at R₅
   rw [Point.ladWp, ladWx_at] at U₅
   obtain hs₅ := hS.scr.of_keeps K₅ (by decide)
@@ -1033,10 +1033,10 @@ theorem stage₂ (hc : CfgOk c) (hC : Law c.C) (hcomb : c.comb = none)
     by rw [K₅.2.2, hS.wr], F₅, f₅, hS.sp_lo⟩
   refine WP.seq (k₅.withSp hsp₂ (WP.mono (pPow_ok hc hs₅ (k₅.stack24 hst) k₅.sp24 hsp₂.1 (modP_of hc F₅.mp)
     (L₅ (c.sl RZ) (List.mem_cons_of_mem _ (List.mem_cons_of_mem _ (List.mem_singleton_self _)))) F₅.onep
-    (fun t ht => by
+    (fun hr t ht => by
       show s₅.mem (off base (bitsAt c.n 1 + t)) = _
       rw [tbl_unch U₅ h7 (j := 1) (by decide) ht (tbl_apart_slWkG (by decide) (by decide) (by decide) ht)]
-      exact hS.t₁ t ht)
+      exact hS.t₁ (tab₁_of hA.2.1 hA.2.2 hr) t ht)
     (show c.C.p - 2 < 2 ^ (64 * c.n) by have := hc.p_lt; omega_arith)) fun s₆ ⟨K₆, U₆, lt₆, v₆⟩ f₆ => h s₆ ?_))
   obtain e₆ : ∀ {i}, i < 45 → i ∉ [ACC, PT, TMP] →
       i ∉ [RX, RY, RZ, T0, T1, T2, T3, T4, T5, DX, DY, DZ, T0, T1, T2, T3, T4, T5, TX, TY, TZ, TMP] →
@@ -1052,10 +1052,10 @@ theorem stage₂ (hc : CfgOk c) (hC : Law c.C) (hcomb : c.comb = none)
     by rw [e₆ (by decide) (by decide) (by decide), hS.e],
     by rw [flagW, flag_unch_pwW U₆ h7 h0 hn, flag_unchG U₅ h7 h0 hn (by decide), ← flagW, hS.flag],
     ?_, ?_, lt₆, ?_, ?_⟩
-  · intro t ht
+  · intro h t ht
     rw [tbl_unch U₆ h7 (j := 2) (by decide) ht (tbl_apart_pwW (by decide) ht),
       tbl_unch U₅ h7 (j := 2) (by decide) ht (tbl_apart_slWkG (by decide) (by decide) (by decide) ht)]
-    exact hS.t₂ t ht
+    exact hS.t₂ h t ht
   · show Rep c.C (toM _ _ (sv c base s₆ RX)) (toM _ _ (sv c base s₆ RY)) (toM _ _ (sv c base s₆ RZ)) _
     rw [r₆ (i := RX) (by decide) (by decide), r₆ (i := RY) (by decide) (by decide),
       r₆ (i := RZ) (by decide) (by decide)]
@@ -1082,7 +1082,7 @@ structure St₃ (c : Cfg) (A : Args) (s₀ : State) (base : Addr) (s : State) : 
   acc : toM c.C.n (2 ^ (64 * c.n)) (sv c base s ACC) = Fin.ofNat c.C.n (kv c A s₀) ^ (c.C.n - 2)
 
 /-- `x`, `r`, `k R mod n` and the checks, then `k^(n-2)`. -/
-theorem stage₃ (hc : CfgOk c) {s₀ : State} {base : Addr} {s : State} (hS : St₂ c A s₀ base s)
+theorem stage₃ (hc : CfgOk c) {s₀ : State} {base : Addr} {s : State} (hS : St₂ c A s₀ base s) (hA : A.t₂ = true)
     (hst : ∀ r ∈ s₀.wr, Region.Disjoint (below (s₀.gpr .esp) c.stk) r)
     (hsp₁ : SpOk c.middle c.stk) (hsp₂ : SpOk c.nPow c.stk) {rest : Prog isa} {Q : State → Prop} (h : ∀ s', St₃ c A s₀ base s' → WP isa rest s' Q) :
     WP isa (.seq c.middle (.seq c.nPow rest)) s Q := by
@@ -1107,11 +1107,11 @@ theorem stage₃ (hc : CfgOk c) {s₀ : State} {base : Addr} {s : State} (hS : S
     by rw [k₈.2.1, Mp.rd, hS.rd], by rw [k₈.2.2, Mp.wr, hS.wr], F₈, w₈, hS.sp_lo⟩
   refine WP.seq (K₈.withSp hsp₂ (WP.mono (nPow_ok hc hs₈ (K₈.stack24 hst) K₈.sp24 hsp₂.1
     (modN_of hc F₈.mn) (lt_of_eq_of_lt (e₈ (i := KM) (by decide) (by decide)) Mp.km_lt) F₈.onen
-    (fun t ht => by
+    (fun hr t ht => by
       show s₈.mem (off base (bitsAt c.n 2 + t)) = _
       rw [tbl_unch O₈.unch h7 (j := 2) (by decide) ht (tbl_apart_flag h0 2 t),
         tbl_unch Mp.unch h7 (j := 2) (by decide) ht (tbl_apart_slWk (by decide) (by decide) ht)]
-      exact hS.t₂ t ht)
+      exact hS.t₂ (tab₂_of hA hr) t ht)
     (show c.C.n - 2 < 2 ^ (64 * c.n) by have := hc.n_lt; omega_arith)) fun s₉ ⟨K₉, U₉, lt₉, v₉⟩ w₉ => h s₉ ?_))
   obtain e₉ : ∀ {i}, i < 45 → i ∉ [ACC, PT, TMP] → sv c base s₉ i = sv c base s₈ i := fun hi hl =>
     sv_unch U₉ h7 hn hi (apart_pwW hi hl)
@@ -1311,7 +1311,7 @@ theorem sign_ok (hc : CfgOk c) (hC : Law c.C) (hcomb : c.comb = none)
     WP isa c.sign s₀ fun s' => SignKeep c s₀ s' ∧ SignPost c s₀ s' := by
   obtain H := SignSp.of hsp
   rw [sign_eq]
-  exact stage₁ hc hp.setup fun _ S₁ => stage₂ hc hC hcomb hu0 S₁ hp.stk_wr H.ladder H.pPow fun _ S₂ =>
-    stage₃ hc S₂ hp.stk_wr H.middle H.nPow fun _ S₃ => stage₄ hc hC hp rfl S₃ H.scalar
+  exact stage₁ hc hp.setup fun _ S₁ => stage₂ hc hC hcomb hu0 S₁ ⟨rfl, rfl, rfl⟩ hp.stk_wr H.ladder H.pPow fun _ S₂ =>
+    stage₃ hc S₂ rfl hp.stk_wr H.middle H.nPow fun _ S₃ => stage₄ hc hC hp rfl S₃ H.scalar
 
 end VG.Proof.Ecdsa.X86

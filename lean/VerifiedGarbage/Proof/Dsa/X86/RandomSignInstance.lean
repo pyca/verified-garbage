@@ -17,6 +17,7 @@ public import VerifiedGarbage.Proof.Framework.Contract
 public import VerifiedGarbage.TCB.X86.Target
 public import VerifiedGarbage.Proof.Dsa.X86.PrevalidatedSignCT
 import VerifiedGarbage.Proof.Dsa.X86.PublicDomain
+import VerifiedGarbage.Proof.Framework.Lit
 
 /-! ### `Dsa.X86.RandomSignCT`, which only this module used -/
 
@@ -42,7 +43,7 @@ theorem drop_take_prefix {α : Type} (xs : List α) {p q n : Nat} (h : p + q ≤
 
 /-- Two entries with the same public data: the same arguments, q, public
 key bytes, status and trace. -/
-theorem random_public {s t : State} (H : (randomSignCheckedContract abi 232).pub s t) :
+theorem random_public {s t : State} (H : (randomSignCheckedContract abi 236).pub s t) :
     pubOf s = pubOf t ∧ keyLeak s = keyLeak t ∧ (rResult s).status = (rResult t).status ∧
       (rResult s).trace = (rResult t).trace := by
   sig_pub [randomSignCheckedContract, Spec.Dsa.randomSignSig, abi, argSlots, argVal, argBytes] at H
@@ -83,8 +84,8 @@ theorem alloc_push {s₀ : State} (A : RandomSignABI s₀) :
 
 /-- `vg_dsa_sign_random` leaks only what its contract makes public. -/
 theorem randomSign_constantTime (F : SignFn) :
-    ConstantTime isa (fun s => (randomSignCheckedContract abi 232).pre s ∧ KeyValid F.valid s)
-      (randomSignCheckedContract abi 232).pub (code F.name F.code) := by
+    ConstantTime isa (fun s => (randomSignCheckedContract abi 236).pre s ∧ KeyValid F.valid s)
+      (randomSignCheckedContract abi 236).pub (code F.name F.code) := by
   intro s t tsa tsb u w ⟨hs, hvs⟩ ⟨ht, hvt⟩ hpub ea eb
   have As := randomSignABI_of hs
   have At' := randomSignABI_of ht
@@ -108,7 +109,7 @@ end
 end
 
 
-/-! # The randomized signer, calling the fully checked `vg_dsa_sign` or `vg_dsa_sign_prevalidated` (x86) -/
+/-! # The randomized signer, calling a supplied-nonce signer (x86) -/
 
 -- Formerly `VerifiedGarbage/Proof/Dsa/X86/RandomSignVerified.lean`, which only this module imported.
 section
@@ -134,7 +135,7 @@ def randomSignSatState : State where
   rd := [⟨0x2000, 424⟩, ⟨0x5000, 0⟩, ⟨0x6000, 0⟩]
   wr := [⟨0x1000, 40⟩, ⟨0x7000, 8⟩, ⟨0x8000, 16896⟩, ⟨0x20004, 52⟩]
 
-theorem randomSign_satisfiable : ∃ s, (randomSignCheckedContract abi 232).pre s := by
+theorem randomSign_satisfiable : ∃ s, (randomSignCheckedContract abi 236).pre s := by
   have a0 : arg randomSignSatState 0 = 0x1000 := by decide
   have a1 : arg randomSignSatState 1 = 40 := by decide
   have a2 : arg randomSignSatState 2 = 0x7000 := by decide
@@ -156,13 +157,13 @@ theorem randomSign_satisfiable : ∃ s, (randomSignCheckedContract abi 232).pre 
 
 /-- A signer that accepts every key, in the randomized wrapper. -/
 theorem randomSign_verified (F : SignFn) (hall : ∀ s, KeyValid F.valid s) :
-    Verified target (code F.name F.code) (randomSignCheckedContract abi 232) :=
+    Verified target (code F.name F.code) (randomSignCheckedContract abi 236) :=
   ⟨fun s h => randomSign_correct F s h (hall s),
     fun s t tr ur sf tf hs ht => randomSign_constantTime F s t tr ur sf tf ⟨hs, hall s⟩ ⟨ht, hall t⟩,
     randomSign_satisfiable⟩
 
-theorem randomPrevalidated_pre {s : State} (h : (Spec.Dsa.randomSignPrevalidatedContract abi 232).pre s) :
-    (randomSignCheckedContract abi 232).pre s ∧ KeyValid Spec.Dsa.validatePrivateKeyBytes s := by
+theorem randomPrevalidated_pre {s : State} (h : (Spec.Dsa.randomSignPrevalidatedContract abi 236).pre s) :
+    (randomSignCheckedContract abi 236).pre s ∧ KeyValid Spec.Dsa.validatePrivateKeyBytes s := by
   sig_pre [Spec.Dsa.randomSignPrevalidatedContract, Spec.Dsa.randomSignSig, abi, argSlots, argVal, argBytes,
     stackBelow] at h
   sig_split h
@@ -170,9 +171,9 @@ theorem randomPrevalidated_pre {s : State} (h : (Spec.Dsa.randomSignPrevalidated
   sig_pre [randomSignCheckedContract, Spec.Dsa.randomSignSig, abi, argSlots, argVal, argBytes, stackBelow]
   sig_and_intros <;> with_reducible assumption
 
-theorem randomPrevalidated_of_pre {s : State} (h : (randomSignCheckedContract abi 232).pre s)
+theorem randomPrevalidated_of_pre {s : State} (h : (randomSignCheckedContract abi 236).pre s)
     (hv : KeyValid Spec.Dsa.validatePrivateKeyBytes s) :
-    (Spec.Dsa.randomSignPrevalidatedContract abi 232).pre s := by
+    (Spec.Dsa.randomSignPrevalidatedContract abi 236).pre s := by
   unfold KeyValid rInput at hv
   sig_pre [randomSignCheckedContract, Spec.Dsa.randomSignSig, abi, argSlots, argVal, argBytes, stackBelow] at h
   sig_pre [Spec.Dsa.randomSignPrevalidatedContract, Spec.Dsa.randomSignSig, abi, argSlots, argVal, argBytes,
@@ -193,7 +194,7 @@ def randomPrevalidatedSatState : State where
   wr := randomSignSatState.wr
 
 theorem randomPrevalidated_satisfiable :
-    ∃ s, (Spec.Dsa.randomSignPrevalidatedContract abi 232).pre s := by
+    ∃ s, (Spec.Dsa.randomSignPrevalidatedContract abi 236).pre s := by
   have a0 : arg randomPrevalidatedSatState 0 = 0x1000 := by decide
   have a1 : arg randomPrevalidatedSatState 1 = 40 := by decide
   have a2 : arg randomPrevalidatedSatState 2 = 0x7000 := by decide
@@ -209,7 +210,7 @@ theorem randomPrevalidated_satisfiable :
   have a12 : arg randomPrevalidatedSatState 12 = 2112 := by decide
   have e : argAddr randomPrevalidatedSatState 0 = 0x20004 := by decide
   have esp : randomPrevalidatedSatState.gpr .esp = 0x20000 := rfl
-  have ho : ∃ s, (randomSignCheckedContract abi 232).pre s ∧ s = randomPrevalidatedSatState := by
+  have ho : ∃ s, (randomSignCheckedContract abi 236).pre s ∧ s = randomPrevalidatedSatState := by
     sig_implies_sat [randomSignCheckedContract, Spec.Dsa.randomSignSig, abi, argSlots, argVal, argBytes,
       stackBelow] [a0, a1, a2, a3, a4, a5, a6, a7, a8, a9, a10, a11, a12, e, esp, randomPrevalidatedSatState,
       randomSignSatState] using randomPrevalidatedSatState
@@ -230,7 +231,7 @@ theorem randomPrevalidated_satisfiable :
 
 /-- A signer for validated keys, in the randomized wrapper. -/
 theorem randomSignPrevalidated_verified (F : SignFn) (hF : F.valid = Spec.Dsa.validatePrivateKeyBytes) :
-    Verified target (code F.name F.code) (Spec.Dsa.randomSignPrevalidatedContract abi 232) := by
+    Verified target (code F.name F.code) (Spec.Dsa.randomSignPrevalidatedContract abi 236) := by
   obtain ⟨name, code, valid, verified, noSp, depth⟩ := F
   subst hF
   exact ⟨fun s h => randomSign_correct ⟨name, code, _, verified, noSp, depth⟩ s
@@ -250,21 +251,26 @@ open VG VG.X86 VG.Impl.Dsa.X86
 
 /-! ## Signing for a validated private key against `signContractWith validatePrivateKeyBytes` -/
 
-/-- The fully checked signer, against `signContractWith` of a predicate
-every key satisfies. -/
-theorem signing_verified_with :
-    Verified target (Entry.operation true) (signContractWith (fun _ _ _ => true) abi 108) :=
-  Verified.of_narrow signing_verified (fun s => s) (fun _ s => s)
-    (fun _ h => (signWith_pre h).1) (fun _ _ _ _ e => e) (fun _ _ _ _ _ ha hp => ⟨ha, hp⟩)
-    (fun _ _ _ _ h => h)
-    (by obtain ⟨s, hs⟩ := signing_verified.2.2; exact ⟨s, signWith_of_pre hs rfl⟩)
+/-- The calling convention's facts for the signer for a validated private key,
+whose calls' bodies use the 112 bytes below `esp`. -/
+theorem signingDeepABI_of {s : State} (h : (Spec.Dsa.signContract abi 112).pre s) :
+    SigningABI s ∧ SigningDeep s := by
+  sig_pre [Spec.Dsa.signContract, Spec.Dsa.signSig, abi, argSlots, argVal, argBytes, stackBelow] at h
+  sig_split h
+  have D : SigningDeep s := by constructor <;> with_reducible assumption
+  refine ⟨?_, D⟩
+  refine ⟨by have := D.stackLow; omega, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_,
+    below108_of D.stackLow D.belowScratch, below108_of D.stackLow D.belowKey,
+    below108_of D.stackLow D.belowNonce, below108_of D.stackLow D.belowDigest,
+    ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩ <;> with_reducible assumption
 
 theorem prevalidatedSigningCorrect (s : State)
-    (h : (signContractWith Spec.Dsa.validatePrivateKeyBytes abi 108).pre s) :
+    (h : (signContractWith Spec.Dsa.validatePrivateKeyBytes abi 112).pre s) :
     ∃ trace t, Exec isa PrevalidatedSign.sign s trace t ∧ abiPreserved s t ∧
-      (signContractWith Spec.Dsa.validatePrivateKeyBytes abi 108).post s t := by
+      (signContractWith Spec.Dsa.validatePrivateKeyBytes abi 112).post s t := by
   obtain ⟨hp, hv⟩ := signWith_pre h
-  obtain ⟨trace, t, E, V, B, ABI, _⟩ := prevalidatedSigningOperation_spec (signingABI_of hp) hv
+  obtain ⟨A, A4⟩ := signingDeepABI_of hp
+  obtain ⟨trace, t, E, V, B, ABI, _⟩ := prevalidatedSigningOperation_spec A A4 hv
   refine ⟨trace, t, E, ABI, ?_⟩
   sig_post [signContractWith, Spec.Dsa.signSig, abi, argSlots, argVal, argBytes]
   change ((t.gpr .edx ++ t.gpr .eax).setWidth 32).toNat = _ ∧ _
@@ -272,14 +278,15 @@ theorem prevalidatedSigningCorrect (s : State)
   exact ⟨V, B⟩
 
 theorem prevalidatedSigningConstantTime :
-    ConstantTime isa (signContractWith Spec.Dsa.validatePrivateKeyBytes abi 108).pre
-      (signContractWith Spec.Dsa.validatePrivateKeyBytes abi 108).pub PrevalidatedSign.sign := by
+    ConstantTime isa (signContractWith Spec.Dsa.validatePrivateKeyBytes abi 112).pre
+      (signContractWith Spec.Dsa.validatePrivateKeyBytes abi 112).pub PrevalidatedSign.sign := by
   intro s t tr ur sf tf S T H E F
   change (Spec.Dsa.signContract abi 108).pub s t at H
   have Args := signingPublicArgs H
   have Domain := signingPublicDomain H
-  exact prevalidatedSigningOperation_agrees (signingABI_of (signWith_pre S).1)
-    (signingABI_of (signWith_pre T).1) Args.2 Args.1 Domain.1 Domain.2 E F
+  exact prevalidatedSigningOperation_agrees (signingDeepABI_of (signWith_pre S).1).1
+    (signingDeepABI_of (signWith_pre S).1).2 (signingDeepABI_of (signWith_pre T).1).1 Args.2 Args.1
+    Domain.1 Domain.2 E F
 
 /-- `signingSatState` with `validPrivateKeyWitness` at `0x2000`. -/
 def prevalidatedSignSatState : State where
@@ -294,7 +301,7 @@ def prevalidatedSignSatState : State where
   wr := signingSatState.wr
 
 theorem prevalidatedSignSatisfiable :
-    ∃ s, (signContractWith Spec.Dsa.validatePrivateKeyBytes abi 108).pre s := by
+    ∃ s, (signContractWith Spec.Dsa.validatePrivateKeyBytes abi 112).pre s := by
   have a0 : arg prevalidatedSignSatState 0 = 4096 := by decide
   have a1 : arg prevalidatedSignSatState 1 = 40 := by decide
   have a2 : arg prevalidatedSignSatState 2 = 8192 := by decide
@@ -308,7 +315,7 @@ theorem prevalidatedSignSatisfiable :
   have a10 : arg prevalidatedSignSatState 10 = 2048 := by decide
   have e : argAddr prevalidatedSignSatState 0 = 0x20004 := by decide
   have esp : prevalidatedSignSatState.gpr .esp = 0x20000 := rfl
-  have ho : ∃ s, (Spec.Dsa.signContract abi 108).pre s ∧ s = prevalidatedSignSatState := by
+  have ho : ∃ s, (Spec.Dsa.signContract abi 112).pre s ∧ s = prevalidatedSignSatState := by
     sig_implies_sat [Spec.Dsa.signContract, Spec.Dsa.signSig, abi, argSlots, argVal, argBytes, stackBelow]
       [a0, a1, a2, a3, a4, a5, a6, a7, a8, a9, a10, e, esp, prevalidatedSignSatState, signingSatState]
       using prevalidatedSignSatState
@@ -327,19 +334,10 @@ theorem prevalidatedSignSatisfiable :
   exact VG.Proof.Dsa.validPrivateKeyWitness_valid
 
 theorem prevalidatedSigning_verified :
-    Verified target PrevalidatedSign.sign (signContractWith Spec.Dsa.validatePrivateKeyBytes abi 108) :=
+    Verified target PrevalidatedSign.sign (signContractWith Spec.Dsa.validatePrivateKeyBytes abi 112) :=
   ⟨prevalidatedSigningCorrect, prevalidatedSigningConstantTime, prevalidatedSignSatisfiable⟩
 
 /-! ## The randomized signer's instances -/
-
-/-- The fully checked supplied-nonce signer. -/
-def signFn : SignFn where
-  name := "vg_dsa_sign"
-  code := Entry.operation true
-  valid := fun _ _ _ => true
-  verified := signing_verified_with
-  noSp := NoSp.of_all (by decide +kernel)
-  depth := by decide +kernel
 
 /-- The supplied-nonce signer for a validated private key, as registered. -/
 def prevalidatedSignFn : SignFn where
@@ -347,12 +345,12 @@ def prevalidatedSignFn : SignFn where
   code := PrevalidatedSign.sign
   valid := Spec.Dsa.validatePrivateKeyBytes
   verified := prevalidatedSigning_verified
-  noSp := NoSp.of_all (by decide +kernel)
-  depth := by decide +kernel
+  noSp := NoSp.of_all (by lit_decide)
+  depth := by lit_decide
 
 theorem randomSigningPrevalidated_verified :
     Verified target (RandomSign.code prevalidatedSignFn.name prevalidatedSignFn.code)
-      (Spec.Dsa.randomSignPrevalidatedContract abi 232) :=
+      (Spec.Dsa.randomSignPrevalidatedContract abi 236) :=
   randomSignPrevalidated_verified prevalidatedSignFn rfl
 
 end VG.Proof.Dsa.X86

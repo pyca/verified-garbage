@@ -188,8 +188,7 @@ SIMD register. -/
 structure RfcT (c : Impl.Ecdsa.Rfc6979.AArch64.Cfg) : Prop where
   xArgs : TaintOk [] c.xArgs
   reduce : c.big = false → TaintOk [] c.reduce
-  msgF₀ : TaintOk [.x9, .x10, .x15] (c.msg 0 true)
-  msgF₁ : TaintOk [.x9, .x10, .x15] (c.msg 1 true)
+  msgS : TaintOk [.x9, .x10, .x15] c.msgStep
   updM : TaintOk [] (Cfg.updMArgs (1 + 2 * c.len))
   finM : TaintOk [] (Cfg.finArgs (1 + 2 * c.len) fK)
   tStep : TaintOk [] c.tStep
@@ -199,8 +198,7 @@ structure RfcT (c : Impl.Ecdsa.Rfc6979.AArch64.Cfg) : Prop where
   convT : c.big = true → TaintOk [.x0] (c.convB fT c.sh)
   iXArgs : OkB c.xArgs
   iReduce : OkB c.reduce
-  iMsgF₀ : OkB (c.msg 0 true)
-  iMsgF₁ : OkB (c.msg 1 true)
+  iMsgS : OkB c.msgStep
   iUpdM : OkB (Cfg.updMArgs (1 + 2 * c.len))
   iFinM : OkB (Cfg.finArgs (1 + 2 * c.len) fK)
   iTStep : OkB c.tStep
@@ -212,13 +210,13 @@ structure RfcT (c : Impl.Ecdsa.Rfc6979.AArch64.Cfg) : Prop where
 /-- `RfcT` of a curve's blocks, by evaluating them. -/
 macro "rfcT_decide" : tactic => `(tactic| exact
   { xArgs := ⟨_, by taint_decide⟩, reduce := by exact (Function.const _ ⟨_, by taint_decide⟩),
-    msgF₀ := ⟨_, by taint_decide⟩, msgF₁ := ⟨_, by taint_decide⟩, updM := ⟨_, by taint_decide⟩,
+    msgS := ⟨_, by taint_decide⟩, updM := ⟨_, by taint_decide⟩,
     finM := ⟨_, by taint_decide⟩, tStep := ⟨_, by taint_decide⟩, coreArgs := ⟨_, by taint_decide⟩,
     xcArgs := by exact (Function.const _ ⟨_, by taint_decide⟩),
     convC := by exact (Function.const _ ⟨_, by taint_decide⟩),
     convT := by exact (Function.const _ ⟨_, by taint_decide⟩),
-    iXArgs := by decide +kernel, iReduce := by decide +kernel, iMsgF₀ := by decide +kernel,
-    iMsgF₁ := by decide +kernel, iUpdM := by decide +kernel, iFinM := by decide +kernel,
+    iXArgs := by decide +kernel, iReduce := by decide +kernel, iMsgS := by decide +kernel,
+    iUpdM := by decide +kernel, iFinM := by decide +kernel,
     iTStep := by decide +kernel, iCoreArgs := by decide +kernel, iXcArgs := by decide +kernel,
     iConvC := by decide +kernel, iConvT := by decide +kernel })
 

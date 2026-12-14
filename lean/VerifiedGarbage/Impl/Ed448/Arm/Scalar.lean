@@ -113,29 +113,39 @@ def reduceT (o : Nat) : List Instr :=
 /-- The remainder at `o` and the chunk in `r11` folded and reduced. -/
 def step (o : Nat) : List Instr := fold o ++ reduceT o
 
+/-- `vg_ed448_scalar_step`, `step RA`: every chunk of every input and of the
+product is folded into the remainder at `RA` by a call of it. A call leaves
+unknown values in `r12` and `lr`: the callers keep their pointers in `r7`
+and their return address in `r8`. -/
+def stepCall : Prog isa := .call "vg_ed448_scalar_step" (.block (step RA))
+
 /-! ## Reducing an input -/
 
-/-- The next two bytes from the top of the input at `r12` into `r11`
+/-- The next two bytes from the top of the input at `r7` into `r11`
 (`r10` counts its bytes down). -/
 def readBytes : List Instr :=
-  [.dp .sub .r10 .r10 (.imm 2), .dp .add .r2 .r12 (.reg .r10), .ldrb .r11 .r2 0, .ldrb .r3 .r2 1,
+  [.dp .sub .r10 .r10 (.imm 2), .dp .add .r2 .r7 (.reg .r10), .ldrb .r11 .r2 0, .ldrb .r3 .r2 1,
     .dp .add .r11 .r11 (.shifted .r3 .lsl 8)]
 
-def byteStep (o : Nat) : List Instr := readBytes ++ step o ++ [.cmp .r10 (.imm 0)]
+def byteStep : Prog isa := .seq (.block readBytes) (.seq stepCall (.block [.cmp .r10 (.imm 0)]))
 
 /-- The remainder at `o` set to zero. -/
 def zeroR (o : Nat) : List Instr :=
   .mov .r3 (.imm 0) :: (List.range 28).flatMap fun k => [.str .r3 .r0 (o + 4 * k)]
 
-/-- The remainder at `o` of the 114 bytes at `r12`. -/
-def reduce114 (o : Nat) : Prog isa :=
-  .seq (.block (zeroR o ++ [.mov .r10 (.imm 114)])) (.loop (.block (byteStep o)) .ne)
+/-- The remainder at `RA` of the 114 bytes at `r7`. -/
+def reduce114 : Prog isa :=
+  .seq (.block (zeroR RA ++ [.mov .r10 (.imm 114)])) (.loop byteStep .ne)
 
-/-- The remainder at `o` of the 57 bytes at `r12`: their top byte, then the
+/-- The remainder at `RA` of the 57 bytes at `r7`: their top byte, then the
 twenty-eight chunks below it. -/
-def reduce57 (o : Nat) : Prog isa :=
-  .seq (.block (zeroR o ++ [.ldrb .r3 .r12 56, .str .r3 .r0 o, .mov .r10 (.imm 56)]))
-    (.loop (.block (byteStep o)) .ne)
+def reduce57 : Prog isa :=
+  .seq (.block (zeroR RA ++ [.ldrb .r3 .r7 56, .str .r3 .r0 RA, .mov .r10 (.imm 56)]))
+    (.loop byteStep .ne)
+
+/-- The remainder at `RA` copied to `o`. -/
+def copyR (o : Nat) : List Instr :=
+  (List.range 28).flatMap fun k => [.ldr .r3 .r0 (RA + 4 * k), .str .r3 .r0 (o + 4 * k)]
 
 /-! ## Entry and exit -/
 
@@ -163,9 +173,9 @@ def finish (o : Nat) : List Instr := .ldr .r12 .r0 OUT :: output o
 
 /-- `vg_ed448_scalar_reduce(out = r0, wide = r1, scratch = r2)`. -/
 def scalarReduce : Prog isa :=
-  .seq (.block (saveAt .r2 ++ [.str .r0 .r2 OUT, .mov .r0 (.reg .r2), .mov .r12 (.reg .r1),
-    .movw .r6 0xffff])) <|
-  .seq (reduce114 RA) (.block (finish RA))
+  .seq (.block (saveAt .r2 ++ [.str .r0 .r2 OUT, .mov .r0 (.reg .r2), .mov .r7 (.reg .r1),
+    .movw .r6 0xffff, .mov .r8 (.reg .lr)])) <|
+  .seq reduce114 (.block (.mov .lr (.reg .r8) :: finish RA))
 
 /-! ## Multiply-add -/
 
@@ -175,13 +185,15 @@ def argReg : Nat → Reg
 
 /-- The working space (the stack argument) into `r12`, the callee-saved
 registers and the arguments `out`, `r`, `k` and `s` saved there (from
-`OUT`), and its base into `r0`. -/
+`OUT`), its base into `r0`, and the return address into `r8`. -/
 def mulAddArgs : List Instr :=
   [.ldrSp .r12 0] ++ saveAt .r12 ++ (List.range 4).flatMap (fun i => [.str (argReg i) .r12 (OUT + 4 * i)]) ++
-    [.mov .r0 (.reg .r12), .movw .r6 0xffff]
+    [.mov .r0 (.reg .r12), .movw .r6 0xffff, .mov .r8 (.reg .lr)]
 
-/-- The remainder at `o` of the 57 bytes at the address saved at `off`. -/
-def reduceArg (off o : Nat) : Prog isa := .seq (.block [.ldr .r12 .r0 off]) (reduce57 o)
+/-- The remainder at `o` of the 57 bytes at the address saved at `off`:
+reduced at `RA`, then copied to `o`. -/
+def reduceArg (off o : Nat) : Prog isa :=
+  .seq (.block [.ldr .r7 .r0 off]) (.seq reduce57 (.block (copyR o)))
 
 /-- `k`, `s` and `r` (saved at `OUT + 8`, `OUT + 12`, `OUT + 4`) reduced to
 `SK`, `SS` and `SR`. -/
@@ -200,11 +212,11 @@ bytes down). -/
 def readLimb : List Instr :=
   [.dp .sub .r10 .r10 (.imm 4), .dp .add .r2 .r0 (.reg .r10), .ldr .r11 .r2 ACC]
 
-def limbStep : List Instr := readLimb ++ step RA ++ [.cmp .r10 (.imm 0)]
+def limbStep : Prog isa := .seq (.block readLimb) (.seq stepCall (.block [.cmp .r10 (.imm 0)]))
 
 /-- The remainder at `RA` of the fifty-six product limbs at `ACC`. -/
 def reduceProduct : Prog isa :=
-  .seq (.block (zeroR RA ++ [.mov .r10 (.imm 224)])) (.loop (.block limbStep) .ne)
+  .seq (.block (zeroR RA ++ [.mov .r10 (.imm 224)])) (.loop limbStep .ne)
 
 /-- The sum of the product's remainder and the reduced `r`, into `TF`. -/
 def addPass : List Instr := [.mov .r5 (.imm 0)] ++ carryPass .r0 TF addSrc
@@ -213,9 +225,11 @@ def addPass : List Instr := [.mov .r5 (.imm 0)] ++ carryPass .r0 TF addSrc
 `k mod L` to `SK`, `s mod L` to `SS`, `r mod L` to `SR`; their product's
 limbs at `ACC`, reduced to `RA`, plus `SR` into `TF`, reduced. The output's
 address is loaded before the product: the rows store through `r7`, an
-address the taint analysis does not track. -/
+address the taint analysis does not track. It is kept in `r7` across the
+calls of the product's reduction, which change `r12`. -/
 def scalarMulAdd : Prog isa :=
   .seq (.block mulAddArgs) <| .seq inputs <| .seq (.block [.ldr .r12 .r0 OUT]) <| .seq product <|
-    .seq reduceProduct <| .block (addPass ++ reduceT RA ++ output RA)
+    .seq (.block [.mov .r7 (.reg .r12)]) <| .seq reduceProduct <|
+    .block ([.mov .r12 (.reg .r7)] ++ addPass ++ reduceT RA ++ .mov .lr (.reg .r8) :: output RA)
 
 end VG.Impl.Ed448.Arm

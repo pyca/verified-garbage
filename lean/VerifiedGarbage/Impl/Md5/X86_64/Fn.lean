@@ -26,14 +26,18 @@ def init : Prog isa :=
   scrubSel .sse 0 0 []
     (Impl.Md5.X86_64.Stream.init)
 
-/-- `Spec.Md5.updateApi`'s function as emitted. -/
+/-- `Spec.Md5.updateApi`'s function as emitted: a call of `vg_md5_update_scratch`,
+which HMAC-MD5's functions call too, with its working space in a frame of its own. -/
 def update : Prog isa :=
-  scrubSel .sse 0 64 []
-    (Impl.StackScratch.X86_64.withStackScratch 56 .r8 Impl.Md5.X86_64.Stream.update)
+  scrubSel .sse 0 72 []
+    (Impl.StackScratch.X86_64.withStackScratch 56 .r8
+      (.call "vg_md5_update_scratch" Impl.Md5.X86_64.Stream.update))
 
-/-- `Spec.Md5.finalizeApi`'s function as emitted. -/
+/-- `Spec.Md5.finalizeApi`'s function as emitted: a call of `vg_md5_finalize_scratch`,
+which HMAC-MD5's functions call too, with its working space in a frame of its own. -/
 def finalize : Prog isa :=
-  scrubSel .sse 0 64 []
-    (Impl.StackScratch.X86_64.withStackScratch 56 .rcx Impl.Md5.X86_64.Stream.finalize)
+  scrubSel .sse 0 72 []
+    (Impl.StackScratch.X86_64.withStackScratch 56 .rcx
+      (.call "vg_md5_finalize_scratch" Impl.Md5.X86_64.Stream.finalize))
 
 end VG.Impl.Md5.X86_64.Fn

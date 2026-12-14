@@ -11,6 +11,9 @@ length or the public round counter. The sixteen 28-bit rotations are
 selected by FIPS 46-3's schedule; no secret-indexed table is read. Registers
 r12/r13 hold C/D; r14 is the round counter and r15 the output pointer.
 The three schedules are stored in the specification's canonical layout.
+As emitted (`expandKeyCall`), each key's schedule is a call of one function,
+`vg_triple_des_key_schedule`, where `expandKey`, which the proofs run, holds
+that code inline.
 -/
 
 @[expose] public section
@@ -27,12 +30,15 @@ def save : List Instr :=
 def restore : List Instr :=
   savedRegs.zipIdx.map fun (r, i) => .mov r (.mem (memOp .rcx (8 * i)))
 
-def load (offset component : Nat) : List Instr :=
-  ([.mov .rax (.mem (memOp .rdi offset)), .bswap .rax] : List Instr) ++
-    permuteCode Spec.TripleDes.pc1 64 .rbx .rax .rbp ++
-    [rr .r12 .rbx, .shift .shr .r12 28, rr .r13 .rbx,
-     .alu .and .r13 (.imm 0x0fffffff), imm .r14 0, rr .r15 .rdx,
-     .alu .add .r15 (.imm (BitVec.ofNat 32 (128 * component)))]
+/-- A key's word, byte-swapped into `rax`, and the address of its schedule in `r15`. -/
+def keyPrefix (offset component : Nat) : List Instr :=
+  [.mov .rax (.mem (memOp .rdi offset)), .bswap .rax, rr .r15 .rdx,
+   .alu .add .r15 (.imm (BitVec.ofNat 32 (128 * component)))]
+
+/-- C and D, the halves of PC-1's result, in `r12` and `r13`, and the round counter. -/
+def split : List Instr :=
+  [rr .r12 .rbx, .shift .shr .r12 28, rr .r13 .rbx,
+   .alu .and .r13 (.imm 0x0fffffff), imm .r14 0]
 
 def rotate28 (r : Reg) (n : Nat) : List Instr :=
   [rr .rax r, .shift .shr .rax (28 - n), .shift .ror r (64 - n),
@@ -54,8 +60,13 @@ def storeRound : List Instr :=
     ([.store (memOp .r15 0) .rbx, .alu .add .r15 (.imm 8),
      .alu .add .r14 (.imm 1), .alu .cmp .r14 (.imm 16)] : List Instr)
 
+/-- One DES key's schedule, of the word in `rax`, stored at `r15`: the code every key shares. -/
+def schedule : Prog isa :=
+  .seq (.block (permuteCode Spec.TripleDes.pc1 64 .rbx .rax .rbp ++ split))
+    (.loop (.seq rotation (.block storeRound)) .ne)
+
 def component (offset index : Nat) : Prog isa :=
-  .seq (.block (load offset index)) (.loop (.seq rotation (.block storeRound)) .ne)
+  .seq (.block (keyPrefix offset index)) schedule
 
 /-- EDE2 reuses the first schedule rather than expanding K1 again. -/
 def copyThird : List Instr :=
@@ -68,5 +79,20 @@ def expandKey : Prog isa :=
       (.seq (component 8 1)
         (.seq (.block [.alu .cmp .rsi (.imm 16)])
           (.seq (.ite .e (.block copyThird) (component 16 2)) (.block restore)))))
+
+/-- `schedule` as a function of its own, `vg_triple_des_key_schedule`. -/
+def scheduleCall : Prog isa := .call "vg_triple_des_key_schedule" schedule
+
+/-- `component`, calling `scheduleCall`. -/
+def componentCall (offset index : Nat) : Prog isa :=
+  .seq (.block (keyPrefix offset index)) scheduleCall
+
+/-- `vg_triple_des_expand_key` as emitted: `expandKey`, whose three schedules call one function. -/
+def expandKeyCall : Prog isa :=
+  .seq (.block save)
+    (.seq (componentCall 0 0)
+      (.seq (componentCall 8 1)
+        (.seq (.block [.alu .cmp .rsi (.imm 16)])
+          (.seq (.ite .e (.block copyThird) (componentCall 16 2)) (.block restore)))))
 
 end VG.Impl.TripleDes.X86_64.Key

@@ -12,8 +12,8 @@ uses, as on 32-bit ARM (`Impl/Ecdh/Arm.lean`):
 
 1. the signature's setup, reading the working space from `scratch` (`r6`)
    and `k`, `d` and the hash all from `d` (`Args.ecdh`), and `peer` (`r5`)
-   to `r12`, which the setup and the tables keep;
-2. the signature's tables of bits;
+   to `r12`, which the setup and the table keep;
+2. the signature's table of bits;
 3. `R² mod p` and `b R mod p` to slots of their own, the peer's `x` (at
    `peer + 1`) to the hash's slot and its `y` to another, and into the flag
    the masks of the peer's first byte being `04`, `x < p` and `y < p`;
@@ -82,23 +82,33 @@ def checkLtP (a : Nat) : List Instr := c.ltM (c.sl MP) a ++ c.andFlag
 def checkZero (a : Nat) : List Instr :=
   c.nonzero a ++ ([.li .r4 0, .sub .r5 .r4 .r5, .subi .r5 .r5 1] : List Instr) ++ c.andFlag
 
-/-- The first byte of the key `q` points to is `04`: the flag `&=` its mask,
-through `r4`, `r5` and `r7` (all ones iff `byte ^ 4 = 0`, the top bit of
-`(byte ^ 4) - 1`, negated). -/
-def checkLead (q : Reg) : List Instr :=
-  ([.lbz .r4 q 0, .li .r7 4, .logic .xor .r4 .r4 .r7, .subi .r4 .r4 1, .lsr .d .r4 .r4 63,
+/-- The byte in `r4` is `04`: the flag `&=` its mask, through `r4`, `r5` and
+`r7` (all ones iff `byte ^ 4 = 0`, the top bit of `(byte ^ 4) - 1`,
+negated). -/
+def checkLeadTail : List Instr :=
+  ([.li .r7 4, .logic .xor .r4 .r4 .r7, .subi .r4 .r4 1, .lsr .d .r4 .r4 63,
     .li .r5 0, .sub .r5 .r5 .r4] : List Instr) ++ c.andFlag
 
+/-- The checks of the key's first byte (in `r4`), `x` and `y`: the body of
+`vg_ec<n>_check_peer`, which depends only on the number of words, so that
+every curve of `n` words shares it. -/
+def peerCheck : List Instr := checkLeadTail c ++ checkLtP c (c.sl E) ++ checkLtP c (c.sl QY)
+
 /-- The constants, the `x` and `y` of the key `q` points to (through `r6`,
-from its byte 1), and the checks of its first byte, `x` and `y`. -/
-def peerAt (q : Reg) : List Instr :=
+from its byte 1), and its first byte to `r4`. -/
+def peerLoad (q : Reg) : List Instr :=
   (consts c).flatMap (fun (i, x) => VG.Impl.Mont.PPC64LE.setConst c.n (c.sl i) x) ++
   ([.addi .r6 q 1] : List Instr) ++ loadBytes c.C.len c.n (c.sl E) .r6 ++
   ([.addi .r6 .r6 c.C.len] : List Instr) ++ loadBytes c.C.len c.n (c.sl QY) .r6 ++
-  checkLead c q ++ checkLtP c (c.sl E) ++ checkLtP c (c.sl QY)
+  [.lbz .r4 q 0]
+
+/-- `peerLoad q`, then the checks of the first byte, `x` and `y` by a call
+of `vg_ec<n>_check_peer` (`peerCheck`, `shareCall`). -/
+def peerAt (q : Reg) : Prog isa :=
+  .seq (.block (peerLoad c q)) (shareCall c.n ("vg_ec" ++ wordsTag c.n ++ "_check_peer") (.block (peerCheck c)))
 
 /-- The setup, keeping the peer's key's pointer (`r5`) in `r12`, which the
-setup and the tables of bits keep. -/
+setup and the table of bits keep. -/
 def setup : Prog isa := .seq (c.setupWith Args.ecdh) (.block [mov .r12 .r5])
 
 /-- `y² - (x³ + a x + b)`, from `x R` and `y R`, to `W1`. -/
@@ -136,16 +146,14 @@ of `d` and `Z`, and the result. -/
 def middle : Prog isa :=
   progs [mulCall c.SP (c.sl XM) (c.sl RX) (c.sl ACC),
     mulCall c.SP (c.sl X) (c.sl XM) (c.sl ONE),
-    .block (c.checkRange (c.sl D) ++ c.checkNonzero (c.sl RZ) ++ finish c)]
+    c.rangeCall D "d", .block (c.checkNonzero (c.sl RZ) ++ finish c)]
 
 /-- `vg_ecdh_<curve>`, with `[d]P` by `mul` (from the point at `PX`, `PY`,
 `ONEP` and the table of `d`'s bits, into `R`). -/
 def exchangeWith (mul : Prog isa) : Prog isa :=
   .seq (setup c) <|
   .seq (bits (c.sl K) (bitsAt c.n 0) (8 * c.n)) <|
-  .seq (bits (c.sl EXPP) (bitsAt c.n 1) (8 * c.n)) <|
-  .seq (bits (c.sl EXPN) (bitsAt c.n 2) (8 * c.n)) <|
-  .seq (.block (peerAt c .r12)) <|
+  .seq (peerAt c .r12) <|
   .seq (valCall c) <|
   .seq mul <| .seq c.invP (middle c)
 

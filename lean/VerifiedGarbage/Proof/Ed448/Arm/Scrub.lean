@@ -104,9 +104,9 @@ theorem signCached_stack (u : Bool) : armStack (Impl.Ed448.Arm.SignCached.code u
   obtain ⟨q1, -⟩ := squeeze_codeOk
   rw [Nat.le_zero] at a1 p1 q1
   simp only [
-    Impl.Ed448.Arm.reduce114, Impl.Ed448.Arm.reduce57, Impl.Ed448.Arm.scalarReduce,
+    Impl.Ed448.Arm.reduce114, Impl.Ed448.Arm.byteStep, Impl.Ed448.Arm.stepCall, Impl.Ed448.Arm.reduce57, Impl.Ed448.Arm.scalarReduce,
     Impl.Ed448.Arm.reduceArg, Impl.Ed448.Arm.inputs, Impl.Ed448.Arm.product,
-    Impl.Ed448.Arm.reduceProduct, Impl.Ed448.Arm.scalarMulAdd, Impl.Ed448.Arm.baseBits,
+    Impl.Ed448.Arm.reduceProduct, Impl.Ed448.Arm.limbStep, Impl.Ed448.Arm.scalarMulAdd, Impl.Ed448.Arm.baseBits,
     Impl.Ed448.Arm.combStep, Impl.Ed448.Arm.combLoop, Impl.Ed448.Arm.baseEncode,
     Impl.Ed448.Arm.scalarBase, Impl.Ed448.Arm.Shake.zeroState, Impl.Ed448.Arm.Shake.absorb,
     Impl.Ed448.Arm.Shake.pad, Impl.Ed448.Arm.Shake.squeeze, Impl.Ed448.Arm.SignCached.seedHash,
@@ -127,10 +127,11 @@ theorem signCached_fns (u : Bool) :
   obtain ⟨-, p2⟩ := pad_codeOk
   obtain ⟨-, q2⟩ := squeeze_codeOk
   have hr : noIcall Impl.Ed448.Arm.scalarReduce = true := by
-    simp only [Impl.Ed448.Arm.scalarReduce, Impl.Ed448.Arm.reduce114, noIcall, Bool.and_self]
+    simp only [Impl.Ed448.Arm.scalarReduce, Impl.Ed448.Arm.reduce114, Impl.Ed448.Arm.byteStep, Impl.Ed448.Arm.stepCall, noIcall, Bool.and_self]
   have hm : noIcall Impl.Ed448.Arm.scalarMulAdd = true := by
-    simp only [Impl.Ed448.Arm.scalarMulAdd, Impl.Ed448.Arm.reduce57, Impl.Ed448.Arm.reduceProduct,
-      Impl.Ed448.Arm.product, Impl.Ed448.Arm.inputs, Impl.Ed448.Arm.reduceArg, noIcall, Bool.and_self]
+    simp only [Impl.Ed448.Arm.scalarMulAdd, Impl.Ed448.Arm.reduce57, Impl.Ed448.Arm.reduceProduct, Impl.Ed448.Arm.limbStep,
+      Impl.Ed448.Arm.byteStep, Impl.Ed448.Arm.stepCall, Impl.Ed448.Arm.product, Impl.Ed448.Arm.inputs,
+      Impl.Ed448.Arm.reduceArg, noIcall, Bool.and_self]
   simp only [fnsCall, Impl.Ed448.Arm.SignCached.code, Impl.Ed448.Arm.SignCached.body,
     Impl.Ed448.Arm.SignCached.seedHash, Impl.Ed448.Arm.SignCached.prune, Impl.Ed448.Arm.SignCached.nonceHash,
     Impl.Ed448.Arm.SignCached.chalHash, Impl.Ed448.Arm.SignCached.baseCall, Impl.Ed448.Arm.scalarBaseSlot,
@@ -148,7 +149,7 @@ theorem verify_stack (u : Bool) : armStack (Impl.Ed448.Arm.Verify.code u) ≤ 28
   obtain ⟨q1, -⟩ := squeeze_codeOk
   rw [Nat.le_zero] at a1 p1 q1
   simp only [
-    Impl.Ed448.Arm.reduce114, Impl.Ed448.Arm.scalarReduce, Impl.Ed448.Arm.Shake.zeroState,
+    Impl.Ed448.Arm.reduce114, Impl.Ed448.Arm.byteStep, Impl.Ed448.Arm.stepCall, Impl.Ed448.Arm.scalarReduce, Impl.Ed448.Arm.Shake.zeroState,
     Impl.Ed448.Arm.Shake.absorb, Impl.Ed448.Arm.Shake.pad, Impl.Ed448.Arm.Shake.squeeze,
     Impl.Ed448.Arm.Verify.hash, Impl.Ed448.Arm.Verify.body, Impl.Ed448.Arm.Verify.code,
     Impl.Ed448.Arm.Verify.equationCall, Impl.Ed448.Arm.Verify.equation, armStack_viaSlotAt,
@@ -172,7 +173,7 @@ theorem verify_fns (u : Bool) :
   obtain ⟨-, p2⟩ := pad_codeOk
   obtain ⟨-, q2⟩ := squeeze_codeOk
   have hr : noIcall Impl.Ed448.Arm.scalarReduce = true := by
-    simp only [Impl.Ed448.Arm.scalarReduce, Impl.Ed448.Arm.reduce114, noIcall, Bool.and_self]
+    simp only [Impl.Ed448.Arm.scalarReduce, Impl.Ed448.Arm.reduce114, Impl.Ed448.Arm.byteStep, Impl.Ed448.Arm.stepCall, noIcall, Bool.and_self]
   simp only [fnsCall, Impl.Ed448.Arm.Verify.code, Impl.Ed448.Arm.Verify.body, Impl.Ed448.Arm.Verify.hash,
     Impl.Ed448.Arm.Verify.equationCall, Impl.Ed448.Arm.Shake.zeroState, Impl.Ed448.Arm.Shake.absorb,
     Impl.Ed448.Arm.Shake.pad, Impl.Ed448.Arm.Shake.squeeze, Impl.Ed25519.Arm.Whole.callWith,

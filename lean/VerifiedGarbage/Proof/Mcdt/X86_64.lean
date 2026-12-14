@@ -399,7 +399,7 @@ theorem enter_scrubbed :
   have e : Impl.Mcdt.X86_64.enterCall = Impl.Scrub.X86_64.scrubWith .sse 32 (Scrub.xsFor false [0])
       (Impl.Scrub.X86_64.psOf [0]) [.rcx, .rdx] [0] [8] enter .avx := by kernel_rfl
   rw [e]
-  have h := Scrub.scrubSideG_ok (api := Spec.Mcdt.enterApi) { code := enter, stack := 8, verified := verified }
+  have h := Scrub.scrubSideG_ok (lm := Impl.Scrub.X86_64.loopMin) (api := Spec.Mcdt.enterApi) { code := enter, stack := 8, verified := verified }
     .sse .avx false [0] [8] [.rcx, .rdx] (by lit_decide) enterOut (RScrub.resOk_allC _ _ (by decide) rfl)
     (by decide)
   exact ⟨h.1, h.2.noResidue (by unfold Impl.Scrub.X86_64.kRegsOf; rfl), fun ty _ h => by cases ty <;> cases h⟩

@@ -47,9 +47,11 @@ structure Fixed (c : Cfg) (base : Addr) (g : Reg → BitVec 32) (m : Mem) : Prop
   saved : ∀ rd ∈ Cfg.saved, m.readW (off base rd.2) 32 = g rd.1
   table : c.comb.isSome = true → m.readW (off base Cfg.combPtr) 32 = g .eax
 
-/-- What a phase writes misses the constants and the saved registers. -/
+/-- What a phase writes misses the constants and the saved registers: the
+temporary area, the copy of a modulus the inversions' shared function reads
+(`invMod`), and slots from `12` on. -/
 def FixedOk (c : Cfg) (W : List (Nat × Nat)) : Prop :=
-  ∀ w ∈ W, (w.1 = c.sl TMP ∧ w.2 = 8 * c.n) ∨ c.sl 12 ≤ w.1
+  ∀ w ∈ W, ((w.1 = c.sl TMP ∧ w.2 = 8 * c.n) ∨ w = (invMod, 32)) ∨ c.sl 12 ≤ w.1
 
 /-- The ranges of numbered slots. -/
 abbrev slW (c : Cfg) (l : List Nat) : List (Nat × Nat) := l.map fun i => (c.sl i, 8 * c.n)
@@ -61,7 +63,7 @@ theorem fixedOk_slW {l : List Nat} (hl : ∀ i ∈ l, i = TMP ∨ 12 ≤ i) : Fi
   intro w hw
   obtain ⟨i, hi, rfl⟩ := List.mem_map.mp hw
   rcases hl i hi with h | h
-  · exact Or.inl ⟨by rw [h], rfl⟩
+  · exact Or.inl (Or.inl ⟨by rw [h], rfl⟩)
   · refine Or.inr ?_
     rcases Nat.eq_or_lt_of_le h with h | h
     · rw [h]
@@ -93,8 +95,9 @@ theorem fixedOk_wk (hn : c.n < 10 := by n10) : FixedOk c (wkW c) := by
 theorem fixed_apart {W : List (Nat × Nat)} (hW : FixedOk c W) {i : Nat} (hi : i < 12) (hit : i ≠ TMP) :
     ∀ w ∈ W, c.sl i + 8 * c.n ≤ w.1 ∨ w.1 + w.2 ≤ c.sl i := by
   intro w hw
-  rcases hW w hw with ⟨h1, h2⟩ | h
+  rcases hW w hw with (⟨h1, h2⟩ | rfl) | h
   · rw [h1, h2]; exact sl_apart c hit
+  · exact Or.inr (by simp only [invMod, sl_eq]; omega_using [])
   · exact Or.inl (Nat.le_trans (sl_lt c hi) h)
 
 theorem Fixed.unch {base : Addr} {g : Reg → BitVec 32} {m m' : Mem} (h : Fixed c base g m)
@@ -110,14 +113,16 @@ theorem Fixed.unch {base : Addr} {g : Reg → BitVec 32} {m m' : Mem} (h : Fixed
     (e ONEN (by decide) (by decide)).trans h.onen, fun p hp => ?_, ?_⟩
   · have : p.2 + 4 ≤ 16 := by revert p; decide
     refine (Unch.readW32 hu (d := p.2) (fun w hw => Or.inl ?_) (by omega_using [this])).trans (h.saved p hp)
-    rcases hW w hw with ⟨h1, -⟩ | h
+    rcases hW w hw with (⟨h1, -⟩ | rfl) | h
     · rw [h1, sl_eq]; omega_using [this]
+    · simp only [invMod]; omega_using [this]
     · rw [sl_eq] at h; omega_using [this, h]
   · intro ht
-    refine (Unch.readW32 hu (d := Cfg.combPtr) (fun w hw => Or.inl ?_) (by decide)).trans (h.table ht)
-    rcases hW w hw with ⟨h1, -⟩ | h
-    · rw [h1, sl_eq]; exact Nat.le_add_right _ _
-    · rw [sl_eq] at h; exact Nat.le_trans (Nat.le_add_right _ _) h
+    refine (Unch.readW32 hu (d := Cfg.combPtr) (fun w hw => ?_) (by decide)).trans (h.table ht)
+    rcases hW w hw with (⟨h1, -⟩ | rfl) | h
+    · rw [h1, sl_eq]; exact Or.inl (Nat.le_add_right _ _)
+    · exact Or.inr (by decide)
+    · rw [sl_eq] at h; exact Or.inl (Nat.le_trans (Nat.le_add_right _ _) h)
 
 
 /-- A slot apart from the ranges of other numbered slots. -/

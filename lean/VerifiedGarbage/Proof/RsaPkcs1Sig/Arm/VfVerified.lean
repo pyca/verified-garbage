@@ -58,7 +58,7 @@ theorem encArgs_vp : VP (C2 P) (.block encArgs) (C3 P) :=
     fun _ _ h => encArgs_wp h
 
 theorem encode_vp : VP (C3 P) Impl.RsaPkcs1Sig.Arm.encode (C4 P) :=
-  VP.taint [.r0, .r1, .r2, .r3, .lr] encode_taint (fun _ _ _ _ h₁ h₂ r hr => by
+  VP.taint [.r0, .r1, .r2, .r3, .r4] encode_taint (fun _ _ _ _ h₁ h₂ r hr => by
     obtain ⟨-, -, a0, a1, a2, a3, a4⟩ := h₁
     obtain ⟨-, -, b0, b1, b2, b3, b4⟩ := h₂
     simp only [List.mem_cons, List.not_mem_nil, or_false] at hr

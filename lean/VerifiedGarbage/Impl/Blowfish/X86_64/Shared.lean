@@ -7,8 +7,9 @@ public import VerifiedGarbage.Impl.Blowfish.X86_64.Modes
 # Blowfish on x86-64, sharing code
 
 The modes of `Modes.lean` and `FbFinal.lean` as emitted: each calls the
-core's parts, functions that all of them share, where the functions there,
-which the proofs run, hold them inline. Key expansion likewise calls one
+core's block code, one function for both directions, where the functions
+there, which the proofs run, hold it inline. The ECB functions likewise
+call one function for both directions, which holds ECB's loop. Key expansion likewise calls one
 function for its 521 encryptions, where `Impl.Blowfish.X86_64.expandKey`
 holds that code inline twice.
 -/
@@ -19,12 +20,15 @@ namespace VG.Impl.Blowfish.X86_64.Shared
 
 open VG.X86_64
 
-/-- The name of the core's block code in the direction `up`. -/
-def cryptName (up : Bool) : String := if up then "vg_blowfish_mode_encrypt" else "vg_blowfish_mode_decrypt"
-
 /-- Blowfish's core in the direction `up`, calling its block code. -/
 def core (up : Bool) : Impl.Modes.X86_64.Core :=
-  { dirCore up with crypt := .call (cryptName up) (dirCore up).crypt }
+  { dirCore up with crypt := .seq (.block (dirSet up)) (.call "vg_blowfish_mode_crypt" cryptBlock) }
+
+/-- `vg_blowfish_ecb_encrypt`. -/
+def ecbEncrypt : Prog isa := .seq (.block (dirSet true)) (.call "vg_blowfish_ecb_crypt" ecbBlocks)
+
+/-- `vg_blowfish_ecb_decrypt`. -/
+def ecbDecrypt : Prog isa := .seq (.block (dirSet false)) (.call "vg_blowfish_ecb_crypt" ecbBlocks)
 
 /-- `vg_blowfish_cbc_encrypt_chained`. -/
 def cbcEncryptChained : Prog isa := (core true).cbcEncryptChained modeRegs
