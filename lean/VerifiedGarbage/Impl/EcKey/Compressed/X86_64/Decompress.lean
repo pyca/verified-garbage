@@ -145,6 +145,36 @@ def decompress (c : Cfg) : Prog isa :=
     coldFB c.decFn c.MP' (rhsOps c), recoverCoordinate c,
     .block (decompressFinish c)]
 
+/-! ## The square root's power with its multiply as a call
+
+On a curve with `p ≡ 3 (mod 4)` whose products modulo `p` are a function
+(`MP'.fn`), the power of `rootPower` runs its multiply by the base as a
+call of it (`opProg`); its square stays written out. -/
+
+/-- `powBody` with its multiply by the base by `opProg`, a call where `P.M`
+names the function of its products. -/
+def powBodyC (P : PowCfg) : Prog isa :=
+  .seq (.block ([.alu .sub .rbx (.imm 1)] ++ Mont.X86_64.mul P.M P.acc P.acc P.acc)) <|
+  .seq (opProg P.M (.mul P.tmp P.acc P.base)) <|
+    .block (bitMask P.bits ++ sel P.M.n P.acc P.acc P.tmp ++ [.alu .test .rbx (.reg .rbx)])
+
+/-- `pow` over `powBodyC`. -/
+def powC (P : PowCfg) : Prog isa :=
+  .seq (.block (copy P.M.n P.acc P.one ++ [.mov32 .rbx (.imm (BitVec.ofNat 32 P.nbits))]))
+    (.loop (powBodyC P) .ne)
+
+/-- `rootPower` over `powC`. -/
+def rootPowerC (c : Cfg) (e table : Nat) : Prog isa :=
+  progs [.block (setConst c.n (c.sl EXPP) e),
+    bits (c.sl EXPP) (bitsAt c.n table) (8 * c.n), powC (rootPow c ACC table)]
+
+/-- `decompress` for `p ≡ 3 (mod 4)`, its square root by `rootPowerC`. -/
+def decompressC (c : Cfg) : Prog isa :=
+  progs [.block args, c.setupC none, .block (decompressPeer c),
+    coldFB c.decFn c.MP' (rhsOps c),
+    .seq (rootPowerC c ((c.C.p + 1) / 4) 2) (.seq (selectRoot c) (checkRoot c)),
+    .block (decompressFinish c)]
+
 end VG.Impl.EcKey.Compressed.X86_64
 
 namespace VG.Impl.EcKey.Compressed.X86_64.Fn
@@ -154,5 +184,10 @@ open VG.Impl.Scrub.X86_64 (scrubAll)
 
 /-- `vg_ec_<curve>_decompress_public_key` as emitted, with the configuration `c`: its code, then its cleanup. -/
 def decompress (c : VG.Impl.Ecdsa.X86_64.Cfg) : Prog isa := scrubAll .sse 32 8 (_root_.VG.Impl.EcKey.Compressed.X86_64.decompress c)
+
+
+/-- `vg_ec_<curve>_decompress_public_key` as emitted for a curve with
+`p ≡ 3 (mod 4)` (`decompressC`): its code, then its cleanup. -/
+def decompressC (c : VG.Impl.Ecdsa.X86_64.Cfg) : Prog isa := scrubAll .sse 32 8 (_root_.VG.Impl.EcKey.Compressed.X86_64.decompressC c)
 
 end VG.Impl.EcKey.Compressed.X86_64.Fn
