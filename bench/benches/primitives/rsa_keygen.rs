@@ -38,11 +38,12 @@ pub fn bench(c: &mut Criterion) {
     let mut g = c.benchmark_group("rsa_keygen_generate");
     g.sample_size(10);
     let sizes = [
+        (512, KeySize::Rsa2048),
         (2048, KeySize::Rsa2048),
         (3072, KeySize::Rsa3072),
         (4096, KeySize::Rsa4096),
     ];
-    for &(bits, size) in &sizes[..if cfg!(target_arch = "arm") { 1 } else { 3 }] {
+    for &(bits, size) in &sizes[..if cfg!(target_arch = "arm") { 2 } else { 4 }] {
         let rand = OnceCell::new();
         g.bench(BenchmarkId::new(VG, bits / 8), |b| {
             let rand = rand.get_or_init(|| {
