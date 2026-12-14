@@ -261,4 +261,18 @@ def thash4Contract (F : Thash4Fam) (n : Nat) : Contract isa where
   pub s₁ s₂ := s₁.gpr .x0 = s₂.gpr .x0 ∧ s₁.gpr .x1 = s₂.gpr .x1 ∧ s₁.gpr .x2 = s₂.gpr .x2 ∧
     s₁.gpr .x3 = s₂.gpr .x3 ∧ s₁.gpr .x4 = s₂.gpr .x4 ∧ s₁.sp = s₂.sp
 
+/-- The contract of `thash1` of the family `F`: `thash4`'s, but only lane
+0's output; it may change what `thash4` may. -/
+def thash1Contract (F : Thash4Fam) (n : Nat) : Contract isa where
+  pre := Thash4Pre F n
+  post s s' :=
+    (F.Tab (key s n) s.mem (s.gpr .x4) → bytesAt s'.mem (outAt s 0) n = F.th (key s n) (msg s 0) n) ∧
+      Frame (thash4Changes n s) s.mem s'.mem
+  pub := (thash4Contract F n).pub
+
+/-- A `thash4` is a `thash1`. -/
+theorem verified_thash1 {F : Thash4Fam} {n : Nat} {c : Prog isa} (h : Verified AArch64.target c (thash4Contract F n)) :
+    Verified AArch64.target c (thash1Contract F n) :=
+  ⟨fun s hs => (h.1 s hs).imp fun _ ⟨s', e, a, ho, hf⟩ => ⟨s', e, a, fun ht => ho ht 0 (by decide), hf⟩, h.2.1, h.2.2⟩
+
 end VG.Proof.SlhDsa.AArch64

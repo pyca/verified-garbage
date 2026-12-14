@@ -57,6 +57,7 @@ theorem node0_eq (hz : Sz p) {σ : State} {sig : Addr} {pk a M : List Byte} (ha 
 
 /-- `xmssPk`, from its precondition: its postcondition and the calling convention. -/
 theorem xmssPk_wp (hz : Sz p) (T : Thash4Impl p.family p.n) {f : Impl.SlhDsa.AArch64.Shake.Fns} (ht : f.t4 = T.code)
+    (ht1 : f.t1 = T.t1)
     (hh1 : 1 ≤ p.hp) (hh : p.hp ≤ 9) {s : State} (hpre : (xmssPkContract p).pre s) :
     WP isa (Impl.SlhDsa.AArch64.Verify.xmssPk p f) s fun s' =>
       abiPreserved s s' ∧ (xmssPkContract p).post s s' := by
@@ -80,7 +81,7 @@ theorem xmssPk_wp (hz : Sz p) (T : Thash4Impl p.family p.n) {f : Impl.SlhDsa.AAr
   rw [eM'] at hu
   refine WP.seq (permTable_ok hz hR hu h22 hD fun u' hu' h22' => ?_)
   refine WP.seq (WP.mono (chains_ok hz T ht hR hidx32 ha hD hu' h22') fun u₁ ⟨X₁, hE₁⟩ => ?_)
-  refine WP.seq (WP.mono (wotsPk_ok hz T ht hR hidx32 X₁ hE₁) fun u₂ ⟨X₂, hW⟩ => ?_)
+  refine WP.seq (WP.mono (wotsPk_ok hz T ht1 hR hidx32 X₁ hE₁) fun u₂ ⟨X₂, hW⟩ => ?_)
   refine WP.seq (wp_movz fun u₃ v₃ => wp_mov fun u₄ v₄ => MlKem.AArch64.wp_nil ?_)
   have K4 : Keep [.x25, .x26] u₂ u₄ := (upOnly v₃).keep.trans (upOnly v₄).keep
   have m4 : u₄.mem = u₂.mem := by rw [v₄.mem, v₃.mem]
@@ -90,7 +91,7 @@ theorem xmssPk_wp (hz : Sz p) (T : Thash4Impl p.family p.n) {f : Impl.SlhDsa.AAr
       by rw [v₄.other _ (by decide), v₃.gpr]; rfl,
       by rw [v₄.gpr, v₃.other _ (by decide), X₂.x20, Nat.pow_zero, Nat.div_one]; exact ofNat_of_toNat rfl,
       by rw [m4, hW, path]⟩
-  refine WP.seq (WP.mono (path_ok hz T ht hR hidx32 hh1 hh P₀) fun w hw => ?_)
+  refine WP.seq (WP.mono (path_ok hz T ht1 hR hidx32 hh1 hh P₀) fun w hw => ?_)
   have hw' : (⟨S, 65536⟩ : Region) ∈ w.wr := by rw [hw.xk.wr]; exact hwS
   rw [restore_eq]
   refine copyWords_ok (t := .x19) (sr := .x19) (d₂ := Layout.oMsg) (d₁ := Layout.laneA 0 + (p.n + 32)) (w := p.n / 8)

@@ -38,9 +38,9 @@ open VG.Impl.Scrub.AArch64 (scrubAll Clear)
 abbrev fnsOf {φ : Family} {n : Nat} (p : Params) (T : Thash4Impl φ n) (set : String) : Impl.SlhDsa.AArch64.Shake.Fns :=
   Impl.SlhDsa.AArch64.Shake.Fns.ofVariant p T.sha3 T.sfx set
 
-/-- The functions `f`, with `thash4`'s code a hole and nothing before the trees. -/
+/-- The functions `f`, with `thash4`'s and `thash1`'s code holes and nothing before the trees. -/
 def stubOf (f : Impl.SlhDsa.AArch64.Shake.Fns) : Impl.SlhDsa.AArch64.Shake.Fns :=
-  { f with t4 := .block [], prep := .block [] }
+  { f with t4 := .block [], t1 := .block [], prep := .block [] }
 
 /-- The functions `f` with nothing before the trees. -/
 abbrev noPrep (f : Impl.SlhDsa.AArch64.Shake.Fns) : Impl.SlhDsa.AArch64.Shake.Fns := { f with prep := .block [] }

@@ -25,7 +25,8 @@ verification is public, so its code may branch on them.
   last group repeats the last chain), each lane running from step `digit` to 14,
   its value put back after every earlier step of the group (`wots_pkFromSig`,
   Algorithm 8); `T_len` of them in lane 0 of `B`; then `h′` `H`s up the
-  authentication path, in lane 0 of `A`.
+  authentication path, in lane 0 of `A`. These two hash lane 0 alone
+  (`Fns.t1`).
 * `verify(pk = x0, msg = x1, msg_len = x2, ctx = x3, ctx_len = x4,
   sig = x5, sig_len = x6, scratch = x7) -> w0` (`slh_verify`, Algorithm 24,
   and `slh_verify_internal`, Algorithm 20): 0 at once if `ctx_len ≥ 256` or
@@ -233,7 +234,7 @@ def wotsPk : Prog isa :=
       setFieldR .x19 (Layout.laneB 0 + (layout p).adrsOff + 20) .x20 ++
       setField .x19 (Layout.laneB 0 + (layout p).adrsOff + 24) 0 ++
       setField .x19 (Layout.laneB 0 + (layout p).adrsOff + 28) 0))
-    (.seq (thashCall (layout p) f.t4name f.t4 Layout.oB Layout.strideB (p.n + 32 + p.len * p.n))
+    (.seq (thashCall (layout p) f.t1name f.t1 Layout.oB Layout.strideB (p.n + 32 + p.len * p.n))
       (.block (copyWords .x19 (Layout.laneA 0 + (layout p).msgOff) .x19 (Layout.laneB 0 + (layout p).msgOff) (p.n / 8))))
 
 /-- Height `z` (`x25`) of the path, in lane 0 of `A`: the node and the
@@ -251,7 +252,7 @@ def pathBody : Prog isa :=
           setField .x19 (Layout.laneA 0 + (layout p).adrsOff + 20) 0 ++
           [.addImm .x .x10 .x25 1] ++ setFieldR .x19 (Layout.laneA 0 + (layout p).adrsOff + 24) .x10 ++
           [.lsr .x .x26 .x26 1] ++ setFieldR .x19 (Layout.laneA 0 + (layout p).adrsOff + 28) .x26))
-        (.seq (thashCall (layout p) f.t4name f.t4 Layout.oA Layout.strideA (3 * p.n + 32))
+        (.seq (thashCall (layout p) f.t1name f.t1 Layout.oA Layout.strideA (3 * p.n + 32))
           (.block [.addImm .x .x25 .x25 1, .subImm .x .x9 .x25 p.hp]))))
 
 /-- `xmssPk` for `p`. -/

@@ -72,5 +72,10 @@ def Thash4Impl.ofX2 (n : Nat) (hn : n = 16 ∨ n = 24 ∨ n = 32) (v : Proof.Sha
   verified := thash4_verified n hn v.sha3
   side := thash4_side n hn v.sha3
   depth := thash4_depth n hn v.sha3
+  t1 := Impl.SlhDsa.AArch64.Thash4.thash4 n v.sha3
+  t1_eq _ := rfl
+  t1_verified := verified_thash1 (thash4_verified n hn v.sha3)
+  t1_side := thash4_side n hn v.sha3
+  t1_depth := thash4_depth n hn v.sha3
 
 end VG.Proof.SlhDsa.AArch64

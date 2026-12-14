@@ -325,6 +325,7 @@ variable (hz : Sz p) {σ₁ σ₂ : State} {S sig : Addr} {pk₁ a₁ pk₂ a₂
   (hidx₁ : (σ₁.gpr .x1).toNat < 2 ^ 32) (hidx₂ : (σ₂.gpr .x1).toNat < 2 ^ 32)
   (hsp : σ₁.sp = σ₂.sp) (hx1 : σ₁.gpr .x1 = σ₂.gpr .x1) (T : Thash4Impl p.family p.n)
   {f : Impl.SlhDsa.AArch64.Shake.Fns} (ht : f.t4 = T.code)
+  (ht1 : f.t1 = T.t1)
 
 include hz hR₁ hR₂ hidx₁ hidx₂ hsp hx1 ht in
 /-- A step of a group in two runs. -/
@@ -437,7 +438,7 @@ theorem chains_rel (ha₁ : a₁.length = 16) (ha₂ : a₂.length = 16) (hD : �
     (groups_step hz T ht hR₁ hidx₁ ha₁ hD) (groups_step hz T ht hR₂ hidx₂ ha₂ hD) (nG p))
     (fun _ _ h => h) fun _ _ _ => trivial
 
-include hz hR₁ hR₂ hidx₁ hidx₂ hsp hx1 ht in
+include hz hR₁ hR₂ hidx₁ hidx₂ hsp hx1 ht1 in
 /-- The WOTS⁺ public key in two runs. -/
 theorem wotsPk_rel :
     RelCT isa (fun a b => XK p σ₁ S sig pk₁ a₁ D a ∧ XK p σ₂ S sig pk₂ a₂ D b)
@@ -461,19 +462,19 @@ theorem wotsPk_rel :
         (Q := XK _ _ S sig _ _ D) fun t' k f _ => WP.block_nil (XK.step hz h (by decide) k f (bW_safe hz))
       simp only [List.append_nil] at this; exact this
   have tB : ∀ {σ : State} {pk a : List Byte}, Regions σ S [⟨sig, p.xmssSigLen⟩] ⟨S, 0⟩ → ∀ t,
-      XK p σ S sig pk a D t → WP isa (Impl.SlhDsa.AArch64.thashCall ⟨p.n, p.len⟩ f.t4name T.code Layout.oB
+      XK p σ S sig pk a D t → WP isa (Impl.SlhDsa.AArch64.thashCall ⟨p.n, p.len⟩ f.t1name T.t1 Layout.oB
         Layout.strideB (p.n + 32 + p.len * p.n)) t (XK p σ S sig pk a D) :=
-    fun hR t h => thB_ok hz T f.t4name h.x19 (by rw [h.wr]; exact TreeBase.regions_scr hR) hfit rfl
+    fun hR t h => thB_ok hz T f.t1name h.x19 (by rw [h.wr]; exact TreeBase.regions_scr hR) hfit rfl
       h.spLe h.stkS fun t' r' w' sp' g' v' _ f' => XK.call hz h r' w' sp' g' v' f' (t4chB_safe hz)
   unfold Impl.SlhDsa.AArch64.Verify.wotsPk
-  rw [ht]
+  rw [ht1]
   refine relSeq (ct_fieldsB hz fun x y ⟨hx, hy⟩ => ⟨(ag_xk hsp hx1 hx hy).1, fun r hr => by
       simp only [List.mem_cons, List.not_mem_nil, or_false] at hr
       rcases hr with rfl | rfl
       · exact (ag_xk hsp hx1 hx hy).2.1
       · exact (ag_xk hsp hx1 hx hy).2.2.1⟩)
     (fB hR₁ hidx₁) (fB hR₂ hidx₂) ?_
-  refine relSeq (Fors.tcall_ct T f.t4name ⟨p.n, p.len⟩ rfl hn32 (hlo := hz.fok.lenT) (fun h => ct_argsW hz h) (by decide) (by decide)
+  refine relSeq (Fors.tcall1_ct T f.t1name ⟨p.n, p.len⟩ rfl hn32 (hlo := hz.fok.lenT) (fun h => ct_argsW hz h) (by decide) (by decide)
       (by decide) (by omega) (by omega) (by simp only [Layout.strideB]; omega) (by simp only [Layout.strideB]; omega)
       hfit (fun a h => ⟨h.x19, by rw [h.wr]; exact TreeBase.regions_scr hR₁⟩)
       (fun b h => ⟨h.x19, by rw [h.wr]; exact TreeBase.regions_scr hR₂⟩) (fun a b ha hb => (ag_xk hsp hx1 ha hb).1)
@@ -482,7 +483,7 @@ theorem wotsPk_rel :
   exact ct_copyW hz fun x y ⟨hx, hy⟩ => ⟨(ag_xk hsp hx1 hx hy).1, fun r hr => by
     simp only [List.mem_singleton] at hr; subst hr; exact (ag_xk hsp hx1 hx hy).2.1⟩
 
-include hz hR₁ hR₂ hidx₁ hidx₂ hsp hx1 ht in
+include hz hR₁ hR₂ hidx₁ hidx₂ hsp hx1 ht1 in
 /-- Height `z` of the path in two runs. -/
 theorem pathBody_rel (hh : p.hp = 3 ∨ p.hp = 4 ∨ p.hp = 8 ∨ p.hp = 9) {node₁ node₂ : List Byte} {z : Nat}
     (hzh : z < p.hp) :
@@ -504,13 +505,13 @@ theorem pathBody_rel (hh : p.hp = 3 ∨ p.hp = 4 ∨ p.hp = 8 ∨ p.hp = 9) {nod
         fun t' k f _ _ => WP.block_nil (XK.step hz h.xk (by decide) k f (aF_safe hz))
       simp only [List.append_nil] at this; exact this
   have tP : ∀ {σ : State} {pk a : List Byte}, Regions σ S [⟨sig, p.xmssSigLen⟩] ⟨S, 0⟩ → ∀ t,
-      XK p σ S sig pk a D t → WP isa (Impl.SlhDsa.AArch64.thashCall ⟨p.n, p.len⟩ f.t4name T.code Layout.oA
+      XK p σ S sig pk a D t → WP isa (Impl.SlhDsa.AArch64.thashCall ⟨p.n, p.len⟩ f.t1name T.t1 Layout.oA
         Layout.strideA (3 * p.n + 32)) t fun w => w.sp = σ.sp :=
-    fun hR t h => WP.mono (Fors.tcall_wp T f.t4name ⟨p.n, p.len⟩ rfl hn32 (hlo := hz.fok.lenH) (by decide) (by decide) (by decide)
+    fun hR t h => WP.mono (Fors.tcall1_wp T f.t1name ⟨p.n, p.len⟩ rfl hn32 (hlo := hz.fok.lenH) (by decide) (by decide) (by decide)
       (by omega) (by omega) (by simp only [Layout.strideA]; omega) (by simp only [Layout.strideA]; omega) h.x19
       (by rw [h.wr]; exact TreeBase.regions_scr hR) hfit h.spLe h.stkS) fun w hw => by rw [hw.1, h.sp]
   unfold Impl.SlhDsa.AArch64.Verify.pathBody
-  rw [ht]
+  rw [ht1]
   refine relSeq (ct_pb1 hz fun x y ⟨hx, hy⟩ => ⟨(ag_xk hsp hx1 hx.xk hy.xk).1, fun r hr => by
       simp only [List.mem_cons, List.not_mem_nil, or_false] at hr
       rcases hr with rfl | rfl | rfl
@@ -532,7 +533,7 @@ theorem pathBody_rel (hh : p.hp = 3 ∨ p.hp = 4 ∨ p.hp = 8 ∨ p.hp = 9) {nod
       · rw [hx.x25, hy.x25]
       · rw [hx.x26, hy.x26, hx1]⟩)
     (fA hR₁ hidx₁) (fA hR₂ hidx₂) ?_
-  refine relSeq (Fors.tcall_ct T f.t4name ⟨p.n, p.len⟩ rfl hn32 (hlo := hz.fok.lenH) (fun h => ct_argsP hz h) (by decide) (by decide)
+  refine relSeq (Fors.tcall1_ct T f.t1name ⟨p.n, p.len⟩ rfl hn32 (hlo := hz.fok.lenH) (fun h => ct_argsP hz h) (by decide) (by decide)
       (by decide) (by omega) (by omega) (by simp only [Layout.strideA]; omega) (by simp only [Layout.strideA]; omega)
       hfit (fun a h => ⟨h.x19, by rw [h.wr]; exact TreeBase.regions_scr hR₁⟩)
       (fun b h => ⟨h.x19, by rw [h.wr]; exact TreeBase.regions_scr hR₂⟩) (fun a b ha hb => (ag_xk hsp hx1 ha hb).1)
@@ -540,7 +541,7 @@ theorem pathBody_rel (hh : p.hp = 3 ∨ p.hp = 4 ∨ p.hp = 8 ∨ p.hp = 9) {nod
     (tP hR₁) (tP hR₂) ?_
   exact ct_ptail hh fun x y ⟨hx, hy⟩ => ⟨by rw [hx, hy, hsp], fun _ h => absurd h List.not_mem_nil⟩
 
-include hz hR₁ hR₂ hidx₁ hidx₂ hsp hx1 ht in
+include hz hR₁ hR₂ hidx₁ hidx₂ hsp hx1 ht1 in
 /-- The path's loop in two runs. -/
 theorem path_rel (hh : p.hp = 3 ∨ p.hp = 4 ∨ p.hp = 8 ∨ p.hp = 9) {node₁ node₂ : List Byte} :
     RelCT isa (fun a b => (1 ≤ p.hp ∧ p.hp ≤ p.hp ∧ PI p σ₁ S sig pk₁ a₁ D node₁ (p.hp - p.hp) a) ∧
@@ -549,10 +550,10 @@ theorem path_rel (hh : p.hp = 3 ∨ p.hp = 4 ∨ p.hp = 8 ∨ p.hp = 9) {node₁
   have hh9 : p.hp ≤ 9 := by omega
   exact RelCT.mono (relLoop (fun m => decide (m ≠ 1)) (· - 1) (fun m => by
       by_cases hm : 1 ≤ m ∧ m ≤ p.hp
-      · exact RelCT.mono (pathBody_rel hz hR₁ hR₂ hidx₁ hidx₂ hsp hx1 T ht hh (z := p.hp - m) (by omega))
+      · exact RelCT.mono (pathBody_rel hz hR₁ hR₂ hidx₁ hidx₂ hsp hx1 T ht1 hh (z := p.hp - m) (by omega))
           (fun a b ⟨⟨_, _, ha⟩, ⟨_, _, hb⟩⟩ => ⟨ha, hb⟩) fun _ _ h => h
       · exact RelCT.of_false fun a b ⟨⟨h1, h2, _⟩, _⟩ => hm ⟨h1, h2⟩)
-    (path_step hz T ht hR₁ hidx₁ hh9) (path_step hz T ht hR₂ hidx₂ hh9) p.hp) (fun _ _ h => h) fun _ _ _ => trivial
+    (path_step hz T ht1 hR₁ hidx₁ hh9) (path_step hz T ht1 hR₂ hidx₂ hh9) p.hp) (fun _ _ h => h) fun _ _ _ => trivial
 
 end
 
@@ -606,7 +607,7 @@ theorem perm_rel (hz : Sz p) {σ₁ σ₂ : State} {S sig : Addr} {pk₁ a₁ pk
 
 /-- Two runs of `xmssPk` from states of its precondition that agree on its public data leak the same trace. -/
 theorem xmssPk_ct (hz : Sz p) (hh : p.hp = 3 ∨ p.hp = 4 ∨ p.hp = 8 ∨ p.hp = 9) (T : Thash4Impl p.family p.n)
-    {f : Impl.SlhDsa.AArch64.Shake.Fns} (ht : f.t4 = T.code) :
+    {f : Impl.SlhDsa.AArch64.Shake.Fns} (ht : f.t4 = T.code) (ht1 : f.t1 = T.t1) :
     ConstantTime isa (xmssPkContract p).pre (xmssPkContract p).pub (Impl.SlhDsa.AArch64.Verify.xmssPk p f) := by
   have hh9 : p.hp ≤ 9 := by omega
   have hh1 : 1 ≤ p.hp := by omega
@@ -663,15 +664,15 @@ theorem xmssPk_ct (hz : Sz p) (hh : p.hp = 3 ∨ p.hp = 4 ∨ p.hp = 8 ∨ p.hp 
       (B₂ := fun u => XK p s₂ S (s₁.gpr .x2) pk₂ a₂ (wotsDigits p M) u ∧
         bytesAt u.mem (at' S (Layout.laneA 0 + p.n + 32)) p.n = (famOf p).th pk₂ (pk₂ ++ adrsOf a₂ 1 (s₂.gpr .x1).toNat 0 0 ++
           (List.range p.len).flatMap (chainEnd p s₂ (s₁.gpr .x2) pk₂ a₂ (wotsDigits p M))) p.n)
-      (RelCT.mono (wotsPk_rel hz hR₁ hR₂' hidx₁ hidx₂ hsp hx1 T ht) (fun a b ⟨ha, hb⟩ => ⟨ha.1, hb.1⟩) fun _ _ h => h)
-      (fun a ⟨h, hE⟩ => wotsPk_ok hz T ht hR₁ hidx₁ h hE) (fun b ⟨h, hE⟩ => wotsPk_ok hz T ht hR₂' hidx₂ h hE) ?_
+      (RelCT.mono (wotsPk_rel hz hR₁ hR₂' hidx₁ hidx₂ hsp hx1 T ht1) (fun a b ⟨ha, hb⟩ => ⟨ha.1, hb.1⟩) fun _ _ h => h)
+      (fun a ⟨h, hE⟩ => wotsPk_ok hz T ht1 hR₁ hidx₁ h hE) (fun b ⟨h, hE⟩ => wotsPk_ok hz T ht1 hR₂' hidx₂ h hE) ?_
     refine relSeq (ct_pinit fun x y ⟨hx, hy⟩ => ⟨(ag_xk hsp hx1 hx.1 hy.1).1, fun r hr => by
         simp only [List.mem_singleton] at hr; subst hr; exact (ag_xk hsp hx1 hx.1 hy.1).2.2.1⟩)
       (fun a ⟨h, hn⟩ => pinit_ok hz h hn) (fun b ⟨h, hn⟩ => pinit_ok hz h hn) ?_
-    refine relSeq (RelCT.mono (path_rel hz hR₁ hR₂' hidx₁ hidx₂ hsp hx1 T ht hh) (fun a b ⟨ha, hb⟩ =>
+    refine relSeq (RelCT.mono (path_rel hz hR₁ hR₂' hidx₁ hidx₂ hsp hx1 T ht1 hh) (fun a b ⟨ha, hb⟩ =>
         ⟨⟨hh1, Nat.le_refl _, by rw [Nat.sub_self]; exact ha⟩, ⟨hh1, Nat.le_refl _, by rw [Nat.sub_self]; exact hb⟩⟩)
         fun _ _ h => h)
-      (fun a h => path_ok hz T ht hR₁ hidx₁ hh1 hh9 h) (fun b h => path_ok hz T ht hR₂' hidx₂ hh1 hh9 h) ?_
+      (fun a h => path_ok hz T ht1 hR₁ hidx₁ hh1 hh9 h) (fun b h => path_ok hz T ht1 hR₂' hidx₂ hh1 hh9 h) ?_
     exact ct_xepi hz fun x y ⟨hx, hy⟩ => ⟨(ag_xk hsp hx1 hx.xk hy.xk).1, fun r hr => by
       simp only [List.mem_singleton] at hr; subst hr; exact (ag_xk hsp hx1 hx.xk hy.xk).2.1⟩
   exact (hct _ _ _ _ _ _ ⟨rfl, rfl⟩ e₁ e₂).1
@@ -680,19 +681,20 @@ theorem xmssPk_ct (hz : Sz p) (hh : p.hp = 3 ∨ p.hp = 4 ∨ p.hp = 8 ∨ p.hp 
 
 /-- The first part of `Verified`. -/
 theorem xmssPk_correct (hz : Sz p) (hh : p.hp = 3 ∨ p.hp = 4 ∨ p.hp = 8 ∨ p.hp = 9) (T : Thash4Impl p.family p.n)
-    {f : Impl.SlhDsa.AArch64.Shake.Fns} (ht : f.t4 = T.code) :
+    {f : Impl.SlhDsa.AArch64.Shake.Fns} (ht : f.t4 = T.code) (ht1 : f.t1 = T.t1) :
     ∀ s, (xmssPkContract p).pre s → ∃ t s', Exec isa (Impl.SlhDsa.AArch64.Verify.xmssPk p f) s t s' ∧
       abiPreserved s s' ∧ (xmssPkContract p).post s s' := fun s h => by
-  obtain ⟨t, s', e, abi, post⟩ := xmssPk_wp hz T ht (by omega) (by omega) h
+  obtain ⟨t, s', e, abi, post⟩ := xmssPk_wp hz T ht ht1 (by omega) (by omega) h
   exact ⟨t, s', e, abi, post⟩
 
-theorem xmssPk_depth (p : Params) (f : Impl.SlhDsa.AArch64.Shake.Fns) (h : f.t4.aarch64Depth ≤ 2) :
+theorem xmssPk_depth (p : Params) (f : Impl.SlhDsa.AArch64.Shake.Fns) (h : f.t4.aarch64Depth ≤ 2)
+    (h1 : f.t1.aarch64Depth ≤ 2) :
     (Impl.SlhDsa.AArch64.Verify.xmssPk p f).aarch64Depth ≤ 2 := by
   simp only [Impl.SlhDsa.AArch64.Verify.xmssPk, Impl.SlhDsa.AArch64.Verify.chainGroup,
     Impl.SlhDsa.AArch64.Verify.stepBody, Impl.SlhDsa.AArch64.Verify.restoreLane, Impl.SlhDsa.AArch64.Verify.wotsPk,
     Impl.SlhDsa.AArch64.Verify.pathBody, Impl.SlhDsa.AArch64.Verify.permTable, Impl.SlhDsa.AArch64.Verify.permDigit,
     Impl.SlhDsa.AArch64.thashCall, Code.aarch64Depth, Nat.max_le, h,
-    Nat.zero_le, and_self]
+    Nat.zero_le, and_self, h1]
 
 def xS : Addr := BitVec.ofNat 64 0x100000
 def xSig : Addr := BitVec.ofNat 64 0x200000
@@ -738,14 +740,14 @@ theorem xmssPkSat_pre (hz : Sz p) (hh : p.hp = 3 ∨ p.hp = 4 ∨ p.hp = 8 ∨ p
 /-- `xmssPk` meets `xmssPkContract`, for the six SHAKE parameter sets and
 every implementation of `thash4`. -/
 theorem xmssPk_verified (hz : Sz p) (hh : p.hp = 3 ∨ p.hp = 4 ∨ p.hp = 8 ∨ p.hp = 9) (T : Thash4Impl p.family p.n)
-    {f : Impl.SlhDsa.AArch64.Shake.Fns} (ht : f.t4 = T.code) :
+    {f : Impl.SlhDsa.AArch64.Shake.Fns} (ht : f.t4 = T.code) (ht1 : f.t1 = T.t1) :
     Verified AArch64.target (Impl.SlhDsa.AArch64.Verify.xmssPk p f) (xmssPkContract p) :=
-  ⟨xmssPk_correct hz hh T ht, xmssPk_ct hz hh T ht, ⟨xmssPkSat p, xmssPkSat_pre hz hh⟩⟩
+  ⟨xmssPk_correct hz hh T ht ht1, xmssPk_ct hz hh T ht ht1, ⟨xmssPkSat p, xmssPkSat_pre hz hh⟩⟩
 
 /-- A call of `xmssPk`, given its precondition at the call's entry (narrowed
 to the regions `rd` and `wr`). -/
 theorem xmssPkcall_ok (hz : Sz p) (hh : p.hp = 3 ∨ p.hp = 4 ∨ p.hp = 8 ∨ p.hp = 9) (T : Thash4Impl p.family p.n)
-    {f : Impl.SlhDsa.AArch64.Shake.Fns} (ht : f.t4 = T.code) (fn : String) {s : State} {rd wr : List Region}
+    {f : Impl.SlhDsa.AArch64.Shake.Fns} (ht : f.t4 = T.code) (ht1 : f.t1 = T.t1) (fn : String) {s : State} {rd wr : List Region}
     (hpre : (xmssPkContract p).pre (s.callEntry.withRegions rd wr))
     (hc : Covers (rd ++ wr) (s.rd ++ s.wr)) (hw : Covers wr s.wr) {Q : State → Prop}
     (hQ : ∀ s', s'.rd = s.rd → s'.wr = s.wr → s'.sp = s.sp → Frame (wr ++ [below s.sp t4Stack]) s.mem s'.mem →
@@ -753,7 +755,7 @@ theorem xmssPkcall_ok (hz : Sz p) (hh : p.hp = 3 ∨ p.hp = 4 ∨ p.hp = 8 ∨ p
       (∀ r ∈ preservedV, (s'.v r).extractLsb' 0 64 = (s.v r).extractLsb' 0 64) →
       (xmssPkContract p).post (s.callEntry.withRegions rd wr) (s'.withRegions rd wr) → Q s') :
     WP isa (.call fn (Impl.SlhDsa.AArch64.Verify.xmssPk p f)) s Q :=
-  Proof.Sha3.AArch64.callVD (xmssPk_correct hz hh T ht) hpre hc hw (D := 32)
-    (Nat.mul_le_mul_left 16 (xmssPk_depth p f (by rw [ht]; exact T.depth))) (by decide) hQ
+  Proof.Sha3.AArch64.callVD (xmssPk_correct hz hh T ht ht1) hpre hc hw (D := 32)
+    (Nat.mul_le_mul_left 16 (xmssPk_depth p f (by rw [ht]; exact T.depth) (by rw [ht1]; exact T.t1_depth))) (by decide) hQ
 
 end VG.Proof.SlhDsa.AArch64.XmssPk

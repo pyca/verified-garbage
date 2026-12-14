@@ -95,7 +95,7 @@ cbnz x9, 24b
 cbnz x9, 22b
 .inst 0x52a02009,0xb90e6269,0x5ac00a89,0xb90e6669,0x52a00009,0xb90e6a69,0x52a00009,0xb90e6e69
 .inst 0x91390260,0xd2811401,0xd2804c02,0x9100c003,0x91000264
-bl {vg_slhdsa_sha2_thash4_n16}
+bl {vg_slhdsa_sha2_thash1_n16}
 .inst 0x3dc39e70,0x3d831e70,0xd2800019,0x9100029a
 29:
 .inst 0x9100032c,0xd37ced8c,0x8b15018c,0x9108c18c,0xd2800029,0x8a090349
@@ -107,12 +107,13 @@ b 211f
 211:
 .inst 0x52a04009,0xb90c6269,0x52a00009,0xb90c6669,0x9100072a,0x5ac00949,0xb90c6a69,0xd341ff5a
 .inst 0x5ac00b49,0xb90c6e69,0x91310260,0xd2801001,0xd2800a02,0x9100c003,0x91000264
-bl {vg_slhdsa_sha2_thash4_n16}
+bl {vg_slhdsa_sha2_thash1_n16}
 .inst 0x91000739,0xd1002729
 cbnz x9, 29b
 .inst 0x3dc31e70,0x3d81f270,0xf9424674,0xf9424a75,0xf9424e76,0xf9425277,0xf9425678,0xf9425a79
 .inst 0xf9425e7a,0xf942627e,0xf9424273,0xd65f03c0
 .p2align 6",
         vg_slhdsa_sha2_thash4_n16 = sym crate::slhdsa_sha2_128s::vg_slhdsa_sha2_thash4_n16::vg_slhdsa_sha2_thash4_n16,
+        vg_slhdsa_sha2_thash1_n16 = sym crate::slhdsa_sha2_128s::vg_slhdsa_sha2_thash1_n16::vg_slhdsa_sha2_thash1_n16,
     )
 }

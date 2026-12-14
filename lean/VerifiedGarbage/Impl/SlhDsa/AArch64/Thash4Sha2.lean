@@ -181,4 +181,10 @@ def thash4 (name : String) (code : Prog isa) : Prog isa :=
       (.seq (lane name code) (.seq (lane name code) (.seq (lane name code) (.seq (lane name code)
         (.block restore))))))
 
+/-- `thash1` over the compression function `name` (code `code`): `thash4`'s
+first lane alone, for the hashes whose other lanes no one reads (`T_len` and
+the authentication path in verification). -/
+def thash1 (name : String) (code : Prog isa) : Prog isa :=
+  .seq (.block (save ++ args ++ midCopy)) (.seq padding (.seq (lane name code) (.block restore)))
+
 end VG.Impl.SlhDsa.AArch64.Thash4Sha2

@@ -102,7 +102,7 @@ theorem lblock_ok {p : Params} (hz : Sz p) {σ t : State} (hK : VG p σ) (hc : C
 
 /-- One layer. -/
 theorem layer_ok {p : Params} (hp : VPar p) (hh : p.hp = 3 ∨ p.hp = 4 ∨ p.hp = 8 ∨ p.hp = 9)
-    {f : Impl.SlhDsa.AArch64.Shake.Fns} (T : Thash4Impl p.family p.n) (ht : f.t4 = T.code)
+    {f : Impl.SlhDsa.AArch64.Shake.Fns} (T : Thash4Impl p.family p.n) (ht : f.t4 = T.code) (ht1 : f.t1 = T.t1)
     (g : Impl.SlhDsa.AArch64.Verify.VFns) {σ t : State} (hK : VG p σ) (hsl : (σ.gpr .x6).toNat = p.sigLen)
     {j : Nat} (hj : j < p.d) (hL : LI p σ j t) :
     WP isa (Impl.SlhDsa.AArch64.Verify.layerBody p f g) t fun w =>
@@ -135,7 +135,7 @@ theorem layer_ok {p : Params} (hp : VPar p) (hh : p.hp = 3 ∨ p.hp = 4 ∨ p.hp
       [⟨σ.gpr .x5 + BitVec.ofNat 64 (p.n + p.forsSigLen + j * p.xmssSigLen), p.xmssSigLen⟩]
       [⟨σ.gpr .x7, scratchLen⟩, ⟨σ.gpr .x7, 0⟩]).gpr r = u.gpr r :=
     fun r h => by rw [State.withRegions_gpr, State.callEntry_gpr _ h]
-  refine WP.seq (XmssPk.xmssPkcall_ok hz hh T ht g.xmssPkName ⟨⟨by rw [State.withRegions_rd, hg _ (by decide), hu2],
+  refine WP.seq (XmssPk.xmssPkcall_ok hz hh T ht ht1 g.xmssPkName ⟨⟨by rw [State.withRegions_rd, hg _ (by decide), hu2],
       by rw [State.withRegions_wr, hg _ (by decide), h0], by rw [hg _ (by decide), h0]; exact hK.f_scr,
       by rw [hg _ (by decide), h0]; have := hK.f_scr; simp only [scratchLen] at this; simp; omega,
       by rw [hg _ (by decide), h0]; exact empty_disj _ _,
@@ -199,7 +199,7 @@ theorem layer_ok {p : Params} (hp : VPar p) (hh : p.hp = 3 ∨ p.hp = 4 ∨ p.hp
 
 /-- The layers. -/
 theorem loop_ok {p : Params} (hp : VPar p) (hh : p.hp = 3 ∨ p.hp = 4 ∨ p.hp = 8 ∨ p.hp = 9)
-    {f : Impl.SlhDsa.AArch64.Shake.Fns} (T : Thash4Impl p.family p.n) (ht : f.t4 = T.code)
+    {f : Impl.SlhDsa.AArch64.Shake.Fns} (T : Thash4Impl p.family p.n) (ht : f.t4 = T.code) (ht1 : f.t1 = T.t1)
     (g : Impl.SlhDsa.AArch64.Verify.VFns) {σ t : State} (hK : VG p σ) (hsl : (σ.gpr .x6).toNat = p.sigLen)
     (hL : LI p σ 0 t) :
     WP isa (.loop (Impl.SlhDsa.AArch64.Verify.layerBody p f g) (.nonzero .x .x9)) t (LI p σ p.d) := by
@@ -208,7 +208,7 @@ theorem loop_ok {p : Params} (hp : VPar p) (hh : p.hp = 3 ∨ p.hp = 4 ∨ p.hp 
   refine WP.loop (M := isa) (Inv := fun (n : Nat) (u : State) => ∃ j, j < p.d ∧ n = p.d - j ∧ LI p σ j u)
     (fun n s hs => ?_) p.d t (show ∃ j, j < p.d ∧ p.d = p.d - j ∧ LI p σ j t from ⟨0, by omega, by omega, hL⟩)
   obtain ⟨j, hj, hn, hs⟩ := hs
-  refine WP.mono (layer_ok hp hh T ht g hK hsl hj hs) fun s' ⟨hs', h9⟩ => ?_
+  refine WP.mono (layer_ok hp hh T ht ht1 g hK hsl hj hs) fun s' ⟨hs', h9⟩ => ?_
   rw [MlKem.AArch64.eval_nonzero, h9]
   by_cases e : j + 1 = p.d
   · left

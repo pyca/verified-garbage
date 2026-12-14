@@ -57,6 +57,10 @@ Keccak of the sponge functions. -/
 structure Fns where
   t4name : String
   t4 : Prog isa
+  /-- `thash1`, lane 0 of `thash4` alone, for the hashes whose other lanes no
+  one reads: for SHAKE, `thash4` itself. -/
+  t1name : String
+  t1 : Prog isa
   wotsName : String
   levelsName : String
   xmssName : String
@@ -86,6 +90,8 @@ shares, and `vg_slhdsa_shake_xmss_{set}{sfx}` and
 def Fns.ofVariant (sha3 : Bool) (sfx : String) (set : String) : Fns where
   t4name := s!"vg_slhdsa_shake_thash4_n{p.n}{sfx}"
   t4 := Thash4.thash4 p.n sha3
+  t1name := s!"vg_slhdsa_shake_thash4_n{p.n}{sfx}"
+  t1 := Thash4.thash4 p.n sha3
   wotsName := s!"vg_slhdsa_shake_wots4_n{p.n}{sfx}"
   levelsName := s!"vg_slhdsa_shake_levels_n{p.n}{sfx}"
   xmssName := s!"vg_slhdsa_shake_xmss_{set}{sfx}"
@@ -94,13 +100,16 @@ def Fns.ofVariant (sha3 : Bool) (sfx : String) (set : String) : Fns where
   prep := .block []
 
 /-- The functions of the SHA2 parameter set `p`, named `set`, over the
-`thash4` `t4` whose names end with `sfx`: `vg_slhdsa_sha2_thash4_n16{sfx}`,
+`thash4` `t4` and `thash1` `t1` whose names end with `sfx`:
+`vg_slhdsa_sha2_thash4_n16{sfx}`, `vg_slhdsa_sha2_thash1_n16{sfx}`,
 … as `Fns.ofVariant` names them for SHAKE. Their code hashes nothing with
 Keccak, so `keccak` is the general registers' (which nothing calls); `prep`
 computes `thash4`'s table. -/
-def Fns.ofSha2 (t4 prep : Prog isa) (sfx : String) (set : String) : Fns where
+def Fns.ofSha2 (t4 t1 prep : Prog isa) (sfx : String) (set : String) : Fns where
   t4name := s!"vg_slhdsa_sha2_thash4_n{p.n}{sfx}"
   t4 := t4
+  t1name := s!"vg_slhdsa_sha2_thash1_n{p.n}{sfx}"
+  t1 := t1
   wotsName := s!"vg_slhdsa_sha2_wots4_n{p.n}{sfx}"
   levelsName := s!"vg_slhdsa_sha2_levels_n{p.n}{sfx}"
   xmssName := s!"vg_slhdsa_sha2_xmss_{set}{sfx}"

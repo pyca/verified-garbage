@@ -159,6 +159,51 @@ theorem thA_ok (hz : Sz p) {n : Nat} (hn : n = p.n) (T : Thash4Impl p.family n) 
       show Layout.oA = Layout.laneA 0 from rfl] at this
     exact this
 
+/-- `thashCall` of `thash1` on the lanes `A`, with messages of `len` bytes: lane 0's output. -/
+theorem thA1_ok (hz : Sz p) {n : Nat} (hn : n = p.n) (T : Thash4Impl p.family n) (name : String) {t : State} {S : Addr}
+    (h19 : t.gpr .x19 = S) (hw : (⟨S, 65536⟩ : Region) ∈ t.wr) (hfit : S.toNat + 65536 ≤ 2 ^ 64)
+    {len : Nat} (hl : len = 2 * p.n + 32 ∨ len = 3 * p.n + 32)
+    (hsp : t4Stack ≤ t.sp.toNat) (hstk : (below t.sp t4Stack).Disjoint ⟨S, 65536⟩) {Q : State → Prop}
+    (K : ∀ t', t'.rd = t.rd → t'.wr = t.wr → t'.sp = t.sp → (∀ r ∈ preserved, r ≠ .x30 → t'.gpr r = t.gpr r) →
+      (∀ r ∈ preservedV, (t'.v r).extractLsb' 0 64 = (t.v r).extractLsb' 0 64) →
+      ((famOf p).Tab (bytesAt t.mem (at' S Layout.oA) p.n) t.mem S →
+        bytesAt t'.mem (at' S (Layout.laneA 0 + p.n + 32)) p.n =
+          (famOf p).th (bytesAt t.mem (at' S (Layout.laneA 0)) p.n) (bytesAt t.mem (at' S (Layout.laneA 0)) len) p.n) →
+      Frame (Wots4.t4ch p.n S Layout.oA Layout.strideA t.sp) t.mem t'.mem → Q t') :
+    WP isa (Impl.SlhDsa.AArch64.thashCall ⟨p.n, p.len⟩ name T.t1 Layout.oA Layout.strideA len) t Q := by
+  subst hn
+  have hlo : (famOf p).LenOk p.n len := by rcases hl with rfl | rfl; exacts [hz.fok.lenF, hz.fok.lenH]
+  have hn32 := hz.n32
+  have hn8 := hz.n8
+  have hn16 := hz.n16
+  have hlen : len < 65536 := by omega_using [hl, hn32]
+  refine WP.seq (WP.mono (Q := fun (u : State) => u.gpr .x0 = at' S Layout.oA ∧ u.gpr .x1 = BitVec.ofNat 64 Layout.strideA ∧
+      u.gpr .x2 = BitVec.ofNat 64 len ∧ u.gpr .x3 = at' S (Layout.oA + p.n + 32) ∧ u.gpr .x4 = S ∧
+      Only [.x0, .x1, .x2, .x3, .x4] t u) ?_ ?_)
+  · simp only [Impl.SlhDsa.AArch64.thashArgs, Impl.SlhDsa.AArch64.lea, show Layout.oA < 4096 by decide, ↓reduceIte,
+      List.cons_append, List.nil_append]
+    refine MlKem.AArch64.wp_addImm (by decide) fun u₁ o₁ e₁ => MlKem.AArch64.wp_movz fun u₂ o₂ e₂ =>
+      MlKem.AArch64.wp_movz fun u₃ o₃ e₃ => MlKem.AArch64.wp_addImm (by simp only [Layout.msgOff]; omega)
+      fun u₄ o₄ e₄ => MlKem.AArch64.wp_addImm (by decide) fun u₅ o₅ e₅ => MlKem.AArch64.wp_nil ?_
+    refine ⟨?_, ?_, ?_, ?_, ?_, ((((o₁.trans o₂).trans o₃).trans o₄).trans o₅).mono (by simp)⟩
+    · rw [o₅.get .x0, o₄.get .x0, o₃.get .x0, o₂.get .x0, e₁, h19]
+    · rw [o₅.get .x1, o₄.get .x1, o₃.get .x1, e₂, imm16 (by decide)]
+    · rw [o₅.get .x2, o₄.get .x2, e₃, imm16 hlen]
+    · rw [o₅.get .x3, e₄, o₃.get .x0, o₂.get .x0, e₁, h19, addr_add]; rfl
+    · rw [e₅, BitVec.add_zero, o₄.get .x19, o₃.get .x19, o₂.get .x19, o₁.get .x19, h19]
+  · intro u ⟨u0, u1, u2, u3, u4, ou⟩
+    refine Wots4.t1call_ok' T name (S := S) (o := Layout.oA) (st := Layout.strideA) (len := len)
+      (by rw [ou.wr]; exact hw) hfit (by decide) (by decide) u0 u1 u2 u3 u4 (by omega_using [hl])
+      (by omega_using [hl, hn8]) (by simp only [Layout.strideA]; omega_using [hl, hn32])
+      (by simp only [Layout.strideA]; omega_using [hn32]) hlo (by rw [ou.sp]; exact hsp) (by rw [ou.sp]; exact hstk)
+      fun t' r' w' sp' g' v' b' f' => K t' (by rw [r', ou.rd])
+      (by rw [w', ou.wr]) (by rw [sp', ou.sp]) (fun r hr h30 => by
+        rw [g' r hr h30, ou.gpr r (by revert r; decide)]) (fun r hr => by rw [v' r hr, ou.vcs r hr])
+      (fun ht => ?_) (by rw [ou.mem, ou.sp] at f'; exact f')
+    have := b' (by rw [ou.mem]; exact ht)
+    rw [ou.mem, show Layout.oA = Layout.laneA 0 from rfl] at this
+    exact this
+
 /-! ## A lane's signature value back -/
 
 /-- `chainSig` and the copy of chain `c`'s signature value to lane `k`'s message. -/

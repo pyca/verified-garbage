@@ -676,6 +676,14 @@ pub(crate) mod vg_slhdsa_sha2_levels_n16;
 pub(crate) mod vg_slhdsa_sha2_levels_n16_sha2;
 
 #[rustfmt::skip]
+#[path = "internal/vg_slhdsa_sha2_thash1_n16.rs"]
+pub(crate) mod vg_slhdsa_sha2_thash1_n16;
+
+#[rustfmt::skip]
+#[path = "internal/vg_slhdsa_sha2_thash1_n16_sha2.rs"]
+pub(crate) mod vg_slhdsa_sha2_thash1_n16_sha2;
+
+#[rustfmt::skip]
 #[path = "internal/vg_slhdsa_sha2_thash4_n16.rs"]
 pub(crate) mod vg_slhdsa_sha2_thash4_n16;
 

@@ -486,7 +486,7 @@ vg_slhdsa_sha2_xmsspk_128s:
 	movz x2, #608, lsl #0
 	add x3, x0, #48
 	add x4, x19, #0
-	bl {vg_slhdsa_sha2_thash4_n16}
+	bl {vg_slhdsa_sha2_thash1_n16}
 	ldr q16, [x19, #3696]
 	str q16, [x19, #3184]
 	movz x25, #0, lsl #0
@@ -523,7 +523,7 @@ vg_slhdsa_sha2_xmsspk_128s:
 	movz x2, #80, lsl #0
 	add x3, x0, #48
 	add x4, x19, #0
-	bl {vg_slhdsa_sha2_thash4_n16}
+	bl {vg_slhdsa_sha2_thash1_n16}
 	add x25, x25, #1
 	sub x9, x25, #9
 	cbnz x9, 29b

@@ -41,7 +41,7 @@ structure Sha2Impl where
 
 /-- The functions of the parameter set named `set` over the variant `V`. -/
 abbrev Sha2Impl.fns (V : Sha2Impl) (set : String) : Impl.SlhDsa.AArch64.Sha2.Fns :=
-  ⟨Impl.SlhDsa.AArch64.Shake.Fns.ofSha2 sha2_128s V.T.code
+  ⟨Impl.SlhDsa.AArch64.Shake.Fns.ofSha2 sha2_128s V.T.code V.T.t1
     (Impl.SlhDsa.AArch64.Thash4Sha2.prep Impl.SlhDsa.AArch64.Layout.oPkSeed V.C.name V.C.code) V.T.sfx set,
     Sign.hsOf V.C⟩
 
@@ -237,20 +237,25 @@ theorem depth_verifyWith (p : Params) (f : Impl.SlhDsa.AArch64.Shake.Fns) (g : I
     forsPk_noPrep, vlayer_noPrep]
   omega
 
+/-- The functions `f`, with `thash4`'s calls holes of the first kind, the
+one-lane `thash`'s of the second, and nothing before the trees. -/
+def stubV (f : Impl.SlhDsa.AArch64.Shake.Fns) : Impl.SlhDsa.AArch64.Shake.Fns :=
+  { stubOf f with t1 := .seq (.block []) (.block []) }
+
 theorem verifyS_fill (f : Impl.SlhDsa.AArch64.Shake.Fns) (g : Impl.SlhDsa.AArch64.Verify.VFns) :
     Impl.SlhDsa.AArch64.Verify.verifyWith sha2_128s
         (Impl.SlhDsa.AArch64.Verify.verifyBodyWith sha2_128s (noPrep f) g (.block [])) =
-      Code.fillCalls f.t4name f.t4 (Impl.SlhDsa.AArch64.Verify.verifyWith sha2_128s
-        (Impl.SlhDsa.AArch64.Verify.verifyBodyWith sha2_128s (stubOf f) g (.block []))) := by
+      Code.fill2 (.call f.t4name f.t4) (.call f.t1name f.t1) (Impl.SlhDsa.AArch64.Verify.verifyWith sha2_128s
+        (Impl.SlhDsa.AArch64.Verify.verifyBodyWith sha2_128s (stubV f) g (.block []))) := by
   kernel_rfl
 
-/-- What the kernel evaluates of verification, with `thash4` a hole of depth
-2 and no hash of the message. -/
+/-- What the kernel evaluates of verification, with `thash4` and the one-lane
+`thash` holes of depth 2 and no hash of the message. -/
 theorem stubV_ok (f : Impl.SlhDsa.AArch64.Shake.Fns) (g : Impl.SlhDsa.AArch64.Verify.VFns) :
     sideAll (fun i => !i.writesDit) (Impl.SlhDsa.AArch64.Verify.verifyWith sha2_128s
-        (Impl.SlhDsa.AArch64.Verify.verifyBodyWith sha2_128s (stubOf f) g (.block []))) = true ∧
-      Nat.ble (Code.aarch64Depth2 2 0 (Impl.SlhDsa.AArch64.Verify.verifyWith sha2_128s
-        (Impl.SlhDsa.AArch64.Verify.verifyBodyWith sha2_128s (stubOf f) g (.block [])))) 3 = true :=
+        (Impl.SlhDsa.AArch64.Verify.verifyBodyWith sha2_128s (stubV f) g (.block []))) = true ∧
+      Nat.ble (Code.aarch64Depth2 2 2 (Impl.SlhDsa.AArch64.Verify.verifyWith sha2_128s
+        (Impl.SlhDsa.AArch64.Verify.verifyBodyWith sha2_128s (stubV f) g (.block [])))) 3 = true :=
   ⟨by kernel_rfl, by kernel_rfl⟩
 
 theorem verify_side (V : Sha2Impl) (set : String) :
@@ -258,22 +263,23 @@ theorem verify_side (V : Sha2Impl) (set : String) :
       (Impl.SlhDsa.AArch64.Sha2.verify sha2_128s (V.fns set) (V.vfns set)).aarch64Depth ≤ 3 := by
   obtain ⟨hI, hU, hF, dI, dU, dF⟩ := stream_side V.C
   have h := stubV_ok (V.fns set).toFns (V.vfns set)
-  have h0 := verifyS_fill (V.fns set).toFns (V.vfns set)
+  obtain ⟨hs, hd⟩ := side_depth_of_fill2 (verifyS_fill (V.fns set).toFns (V.vfns set))
+    (a := .call _ V.T.code) (b := .call _ V.T.t1) (da := 2) (db := 2)
+    (by simpa only [sideAll] using V.T.side) (by simpa only [Code.aarch64Depth] using V.T.depth)
+    (by simpa only [sideAll] using V.T.t1_side) (by simpa only [Code.aarch64Depth] using V.T.t1_depth)
+    h.1 (Nat.le_of_ble_eq_true h.2)
   have hp := prep_side V.C
-  refine ⟨sideAll_verifyWith ?_ (hashD_side hI hU hF _) hp.1, ?_⟩
-  · rw [h0]; exact sideAll_fillCalls V.T.side h.1
-  · refine Nat.le_trans (depth_verifyWith _ _ _ _) (Nat.max_le.mpr ⟨?_, Nat.max_le.mpr
+  refine ⟨sideAll_verifyWith hs (hashD_side hI hU hF _) hp.1, ?_⟩
+  exact Nat.le_trans (depth_verifyWith _ _ _ _) (Nat.max_le.mpr ⟨hd, Nat.max_le.mpr
       ⟨Nat.le_trans (hashD_depth dI dU dF _) (by decide), Nat.le_trans hp.2 (by decide)⟩⟩)
-    rw [h0]
-    exact Nat.le_trans (Sign.depth_fillCalls _ _ _ V.T.depth) (Nat.le_of_ble_eq_true h.2)
 
 theorem verify_scrubbed (V : Sha2Impl) :
     VerifiedScrubbed AArch64.target (Impl.SlhDsa.AArch64.Fn.verifySha2 sha2_128s (V.fns "128s") (V.vfns "128s"))
       (verifySha2_128sApi.contract AArch64.abi 48) 32 := by
   have hv : Verified AArch64.target (Impl.SlhDsa.AArch64.Sha2.verify sha2_128s (V.fns "128s") (V.vfns "128s"))
       (Spec.SlhDsa.verifyContract sha2_128s AArch64.abi 48) :=
-    Verified.of_correct (VerifyTop.verify2_correct V.C rfl V.T rfl _ rfl)
-      (VerifyTop.verify2_ct V.C rfl V.T rfl _ rfl)
+    Verified.of_correct (VerifyTop.verify2_correct V.C rfl V.T rfl rfl _ rfl)
+      (VerifyTop.verify2_ct V.C rfl V.T rfl rfl _ rfl)
       (VerifyTop.vg_implies sz)
   have hs := verify_side V "128s"
   exact verifiedScrubbedClearAll hv (VerifyTop.verifyOk _) ⟨by decide, by decide, by decide⟩ (by omega) hs.1

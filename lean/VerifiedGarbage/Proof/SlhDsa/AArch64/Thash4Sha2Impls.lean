@@ -37,7 +37,7 @@ function's suffix.
 namespace VG.Proof.SlhDsa.AArch64.Thash4Sha2
 
 open VG VG.AArch64
-open VG.Proof.SlhDsa.AArch64 (sha2Fam Thash4Pre thash4Contract Thash4Impl Thash4Fam)
+open VG.Proof.SlhDsa.AArch64 (sha2Fam Thash4Pre thash4Contract thash1Contract Thash4Impl Thash4Fam)
 
 /-- A state `thash4`'s precondition holds in, for SHA2. -/
 def sat : State where
@@ -84,6 +84,16 @@ theorem ct_sha2 : ConstantTime isa (thash4Contract sha2Fam 16).pre (thash4Contra
   Taint.constantTime_of_exists (A := VectorTaint.taint) (VectorTaint.ofRegs [.x0, .x1, .x2, .x3, .x4])
     (fun _ _ _ _ h => agree h) ⟨_, by taint_decide⟩
 
+theorem ct_scalar1 : ConstantTime isa (thash1Contract sha2Fam 16).pre (thash1Contract sha2Fam 16).pub
+    (Impl.SlhDsa.AArch64.Thash4Sha2.thash1 "vg_sha256_compress" Impl.Sha256.AArch64.compress) :=
+  LaneTaint.constantTime (VG.AArch64.Taint.ofRegs [.x0, .x1, .x2, .x3, .x4]) (fun _ _ _ _ h => agreeL h)
+    (hc := _) (by taint_decide)
+
+theorem ct_sha2_1 : ConstantTime isa (thash1Contract sha2Fam 16).pre (thash1Contract sha2Fam 16).pub
+    (Impl.SlhDsa.AArch64.Thash4Sha2.thash1 "vg_sha256_compress_sha2" Impl.Sha256.AArch64.Sha2.compress) :=
+  Taint.constantTime_of_exists (A := VectorTaint.taint) (VectorTaint.ofRegs [.x0, .x1, .x2, .x3, .x4])
+    (fun _ _ _ _ h => agree h) ⟨_, by taint_decide⟩
+
 /-- SHA2's `thash4` over the compression function with the SHA-2
 instructions (FEAT_SHA256). -/
 def sha2_16 : Thash4Impl .sha2 16 where
@@ -96,6 +106,13 @@ def sha2_16 : Thash4Impl .sha2 16 where
       exact ⟨t, s', he, h1, h2⟩, ct_sha2, ⟨_, sat_pre⟩⟩
   side := by lit_decide
   depth := by lit_decide
+  t1 := Impl.SlhDsa.AArch64.Thash4Sha2.thash1 "vg_sha256_compress_sha2" Impl.Sha256.AArch64.Sha2.compress
+  t1_eq h := nomatch h
+  t1_verified := ⟨fun _ hs => by
+      obtain ⟨t, s', he, h1, h2⟩ := correct1 Proof.Sha256.AArch64.Sha2.backend hs
+      exact ⟨t, s', he, h1, h2⟩, ct_sha2_1, ⟨_, sat_pre⟩⟩
+  t1_side := by lit_decide
+  t1_depth := by lit_decide
 
 /-- SHA2's `thash4` over the compression function in general registers. -/
 def scalar16 : Thash4Impl .sha2 16 where
@@ -108,5 +125,12 @@ def scalar16 : Thash4Impl .sha2 16 where
       exact ⟨t, s', he, h1, h2⟩, ct_scalar, ⟨_, sat_pre⟩⟩
   side := by lit_decide
   depth := by lit_decide
+  t1 := Impl.SlhDsa.AArch64.Thash4Sha2.thash1 "vg_sha256_compress" Impl.Sha256.AArch64.compress
+  t1_eq h := nomatch h
+  t1_verified := ⟨fun _ hs => by
+      obtain ⟨t, s', he, h1, h2⟩ := correct1 Proof.Sha256.AArch64.Scalar.backend hs
+      exact ⟨t, s', he, h1, h2⟩, ct_scalar1, ⟨_, sat_pre⟩⟩
+  t1_side := by lit_decide
+  t1_depth := by lit_decide
 
 end VG.Proof.SlhDsa.AArch64.Thash4Sha2

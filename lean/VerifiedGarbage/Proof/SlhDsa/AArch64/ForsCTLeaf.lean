@@ -112,6 +112,60 @@ theorem tcall_wp (T : Thash4Impl p.family p.n) (name : String) (L : Layout) (hLn
   rw [g r hr h30, hu.other r (by revert r; decide) (by revert r; decide) (by revert r; decide) (by revert r; decide)
     (by revert r; decide)]
 
+/-- A call of `thash1` on the lanes at `o`, in two runs with `scratch` in `x19`
+and the same stack pointer. -/
+theorem tcall1_ct (T : Thash4Impl p.family p.n) (name : String) (L : Layout) (hLn : L.n = p.n) (hn32 : p.n ≤ 32)
+    {o st len : Nat}
+    (hct : ∀ {P : State → State → Prop}, Agree P [.x19] → RelCT isa P (.block (thashArgs L o st len)) fun _ _ => True)
+    (ho : 1024 ≤ o) (ho' : o < 4096) (hol : o + 4 * st ≤ 65536) (hlp : 0 < len) (hlm : len % 8 = 0)
+    (hll : len ≤ st) (hno : p.n + 32 + p.n ≤ st) (hlo : (famOf p).LenOk p.n len) {S : Addr}
+    (hfit : S.toNat + 65536 ≤ 2 ^ 64) {A₁ A₂ : State → Prop} (h₁ : ∀ a, A₁ a → a.gpr .x19 = S ∧ (⟨S, 65536⟩ : Region) ∈ a.wr)
+    (h₂ : ∀ b, A₂ b → b.gpr .x19 = S ∧ (⟨S, 65536⟩ : Region) ∈ b.wr)
+    (hsp : ∀ a b, A₁ a → A₂ b → a.sp = b.sp)
+    (hs₁ : ∀ a, A₁ a → t4Stack ≤ a.sp.toNat ∧ (below a.sp t4Stack).Disjoint ⟨S, 65536⟩)
+    (hs₂ : ∀ b, A₂ b → t4Stack ≤ b.sp.toNat ∧ (below b.sp t4Stack).Disjoint ⟨S, 65536⟩) :
+    RelCT isa (fun a b => A₁ a ∧ A₂ b) (Impl.SlhDsa.AArch64.thashCall L name T.t1 o st len) fun _ _ => True := by
+  have hst : st < 65536 := by omega
+  unfold Impl.SlhDsa.AArch64.thashCall
+  refine relSeq (B₁ := fun u => ∃ a, A₁ a ∧ TA L.n S o st len a u) (B₂ := fun u => ∃ b, A₂ b ∧ TA L.n S o st len b u)
+    (hct fun a b ⟨ha, hb⟩ => ⟨hsp a b ha hb, fun r hr => by
+      simp only [List.mem_singleton] at hr; subst hr; rw [(h₁ a ha).1, (h₂ b hb).1]⟩)
+    (fun a ha => WP.mono (targs_wp L ho' hst (by omega) (by omega) (h₁ a ha).1) fun u hu => ⟨a, ha, hu⟩)
+    (fun b hb => WP.mono (targs_wp L ho' hst (by omega) (by omega) (h₂ b hb).1) fun u hu => ⟨b, hb, hu⟩) ?_
+  refine RelCT.call T.t1_verified.1 T.t1_verified.2.1 ((famOf p).rds S) (Wots4.t4wr S o st) fun u v ⟨⟨a, ha, hu⟩, ⟨b, hb, hv⟩⟩ => ?_
+  have hu3 := hu.x3
+  have hv3 := hv.x3
+  rw [hLn] at hu3 hv3
+  obtain ⟨c₁, w₁⟩ := Wots4.t4cov (F := famOf p) (s := u) (by rw [hu.wr]; exact (h₁ a ha).2) hol
+  obtain ⟨c₂, w₂⟩ := Wots4.t4cov (F := famOf p) (s := v) (by rw [hv.wr]; exact (h₂ b hb).2) hol
+  refine ⟨Wots4.t4pre hfit ho hol hu.x0 hu.x1 hu.x2 hu3 hu.x4 hlp hlm hll hno hlo (by rw [hu.sp]; exact (hs₁ a ha).1)
+      (by rw [hu.sp]; exact (hs₁ a ha).2),
+    Wots4.t4pre hfit ho hol hv.x0 hv.x1 hv.x2 hv3 hv.x4 hlp hlm hll hno hlo (by rw [hv.sp]; exact (hs₂ b hb).1)
+      (by rw [hv.sp]; exact (hs₂ b hb).2), ⟨?_, ?_, ?_, ?_, ?_, ?_⟩, c₁, w₁, c₂, w₂⟩
+  · rw [Wots4.ce_gpr _ _ (by decide), Wots4.ce_gpr _ _ (by decide), hu.x0, hv.x0]
+  · rw [Wots4.ce_gpr _ _ (by decide), Wots4.ce_gpr _ _ (by decide), hu.x1, hv.x1]
+  · rw [Wots4.ce_gpr _ _ (by decide), Wots4.ce_gpr _ _ (by decide), hu.x2, hv.x2]
+  · rw [Wots4.ce_gpr _ _ (by decide), Wots4.ce_gpr _ _ (by decide), hu3, hv3]
+  · rw [Wots4.ce_gpr _ _ (by decide), Wots4.ce_gpr _ _ (by decide), hu.x4, hv.x4]
+  · simp only [State.withRegions_sp, State.callEntry_sp]; rw [hu.sp, hv.sp, hsp a b ha hb]
+
+/-- A call of `thash1` on the lanes at `o`, from `scratch` in `x19`: what it keeps. -/
+theorem tcall1_wp (T : Thash4Impl p.family p.n) (name : String) (L : Layout) (hLn : L.n = p.n) (hn32 : p.n ≤ 32)
+    {o st len : Nat} (ho : 1024 ≤ o) (ho' : o < 4096) (hol : o + 4 * st ≤ 65536) (hlp : 0 < len)
+    (hlm : len % 8 = 0) (hll : len ≤ st) (hno : p.n + 32 + p.n ≤ st) (hlo : (famOf p).LenOk p.n len) {S : Addr} {t : State}
+    (h19 : t.gpr .x19 = S) (hw : (⟨S, 65536⟩ : Region) ∈ t.wr) (hfit : S.toNat + 65536 ≤ 2 ^ 64)
+    (hsp : t4Stack ≤ t.sp.toNat) (hstk : (below t.sp t4Stack).Disjoint ⟨S, 65536⟩) :
+    WP isa (Impl.SlhDsa.AArch64.thashCall L name T.t1 o st len) t fun t' =>
+      t'.sp = t.sp ∧ t'.wr = t.wr ∧ ∀ r ∈ preserved, r ≠ .x30 → t'.gpr r = t.gpr r := by
+  unfold Impl.SlhDsa.AArch64.thashCall
+  refine WP.seq (WP.mono (targs_wp L ho' (by omega) (by omega) (by omega) h19) fun u hu => ?_)
+  have hu3 := hu.x3
+  rw [hLn] at hu3
+  refine Wots4.t1call_ok' T name (by rw [hu.wr]; exact hw) hfit ho hol hu.x0 hu.x1 hu.x2 hu3 hu.x4 hlp hlm hll hno hlo
+    (by rw [hu.sp]; exact hsp) (by rw [hu.sp]; exact hstk) fun s' _ w sp g _ _ _ => ⟨by rw [sp, hu.sp], by rw [w, hu.wr], fun r hr h30 => ?_⟩
+  rw [g r hr h30, hu.other r (by revert r; decide) (by revert r; decide) (by revert r; decide) (by revert r; decide)
+    (by revert r; decide)]
+
 /-! ## Four leaves -/
 
 /-- What every part of `leafBody` but the last needs and keeps: the leaf
