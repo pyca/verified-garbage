@@ -15,7 +15,7 @@ is a public counter or pointer; the index is only ever an operand of the
 masks' arithmetic.
 
 Every argument is on the stack (cdecl): the schedule's address is read from
-it where needed (at `esp + sch`, 4 for ECB and 12 for key expansion). The
+it where needed (at `esp + sch`). The
 working space `scratch` is at `ebp` throughout: our caller's `ebx`, `esi`,
 `edi` and `ebp` at 0–15, the halves xL and xR at 16 and 20, F at 24, the
 P-array pointer at 28, and the functions' own pointer and counter at 32 and
@@ -28,7 +28,15 @@ instruction stores four bytes of an XMM register.
 `cipher sch up` is the block function: the halves at `ebp + 16` and
 `ebp + 20` become their encryption (`up`) or decryption under the schedule
 whose address is at `esp + sch`, changing only `eax`–`edi` but `ebp`, the
-XMM registers, the flags and the working space's bytes 16–31.
+XMM registers, the flags and the working space's bytes 16–31. The functions
+call it rather than hold it inline, a block costing some 16,000
+instructions: `blockCall up`, the internal functions
+`vg_blowfish_encrypt_block` and `vg_blowfish_decrypt_block`, for ECB and the
+modes, whose schedule's address is their first argument (at `esp + 8` in
+the callee, past its return address), and `keyEncrypt`,
+`vg_blowfish_key_encrypt`, for key expansion, whose schedule's address is
+its third (at `esp + 16`). Each call uses four bytes of stack, its return
+address.
 
 The pointer and counter stay public for the taint analysis that proves
 constant time as long as nothing secret is stored at an address it cannot
@@ -178,6 +186,14 @@ def cipher (sch : Nat) (up : Bool) : Prog isa :=
         .alu .xor .eax (.mem (at_ .ebp xrOff)), .store (at_ .ebp xlOff) .eax,
         .store (at_ .ebp xrOff) .ecx]))
 
+/-- The name of the block function of the direction `up` for ECB and the modes. -/
+def blockName (up : Bool) : String := if up then "vg_blowfish_encrypt_block" else "vg_blowfish_decrypt_block"
+
+/-- A call of the block function of the direction `up` under the schedule
+whose address is the caller's first stack argument (`esp + 4`, `esp + 8` in
+the callee). -/
+def blockCall (up : Bool) : Prog isa := .call (blockName up) (cipher 8 up)
+
 /-! ## Our caller's registers, in the working space -/
 
 /-- The working space (the fourth argument) into `ebp`, our caller's `ebx`,
@@ -214,7 +230,7 @@ def ecb (up : Bool) : Prog isa :=
   .seq (.block (save ++ [.mov .ecx (.mem (at_ .esp 8)), .store (at_ .ebp ptrOff) .ecx,
       .mov .ecx (.mem (at_ .esp 12)), .store (at_ .ebp cntOff) .ecx, .alu .test .ecx (.reg .ecx)]))
     (.seq (.ite .e (.block [])
-        (.loop (.seq (.block loadBlock) (.seq (cipher 4 up) (.block storeBlock))) .ne))
+        (.loop (.seq (.block loadBlock) (.seq (blockCall up) (.block storeBlock))) .ne))
       (.block restore))
 
 def encrypt : Prog isa := ecb true
@@ -275,8 +291,6 @@ def encryptPWith (blk : Prog isa) : Prog isa :=
       .mov .ecx (imm 9), .store (at_ .ebp cntOff) .ecx])
     (.loop (.seq blk (.block storeP)) .ne)
 
-def encryptP : Prog isa := encryptPWith (cipher 12 true)
-
 /-- The bytes of the word in `eax` into the planes of the S-box entry at
 `ebx + e`. -/
 def storeEntry (e : Nat) : List Instr :=
@@ -299,8 +313,6 @@ def encryptSWith (blk : Prog isa) : Prog isa :=
       .store (at_ .ebp cntOff) .ecx])
     (.loop (.seq blk storeS) .ne)
 
-def encryptS : Prog isa := encryptSWith (cipher 12 true)
-
 /-- Key expansion with the block function `blk` for its 521 encryptions. -/
 def expandKeyWith (blk : Prog isa) : Prog isa :=
   .seq (.block (save ++ initSchedule))
@@ -308,6 +320,11 @@ def expandKeyWith (blk : Prog isa) : Prog isa :=
       (.seq (.block [.mov .eax (imm 0), .store (at_ .ebp xlOff) .eax, .store (at_ .ebp xrOff) .eax])
         (.seq (encryptPWith blk) (.seq (encryptSWith blk) (.block restore)))))
 
-def expandKey : Prog isa := expandKeyWith (cipher 12 true)
+/-- Key expansion's block function: a call of the encryption under the
+schedule whose address is the caller's third stack argument (`esp + 12`,
+`esp + 16` in the callee). -/
+def keyEncrypt : Prog isa := .call "vg_blowfish_key_encrypt" (cipher 16 true)
+
+def expandKey : Prog isa := expandKeyWith keyEncrypt
 
 end VG.Impl.Blowfish.X86

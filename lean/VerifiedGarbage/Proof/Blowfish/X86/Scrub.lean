@@ -243,7 +243,7 @@ theorem ofbFinalOut (stack : Nat) : PostOut (ofbFinalContract X86.abi stack) (of
 /-- `Spec.Blowfish.expandKeyApi` as emitted (`Impl.Blowfish.X86.Fn.expandKey`) meets its contract
 in constant time and returns without secret residue. -/
 theorem expandKey_scrubbed :
-    VerifiedScrubbed X86.target Impl.Blowfish.X86.Fn.expandKey (Spec.Blowfish.expandKeyContract X86.abi 84) 0 :=
+    VerifiedScrubbed X86.target Impl.Blowfish.X86.Fn.expandKey (Spec.Blowfish.expandKeyContract X86.abi 88) 0 :=
   verifiedScrubbedAll (api := Spec.Blowfish.expandKeyApi)
     { code := Impl.StackScratch.X86.withStackScratchWiped 84 3 10 Impl.Blowfish.X86.expandKey
       verified := Proof.Blowfish.X86.expandKey_framed }
@@ -252,7 +252,7 @@ theorem expandKey_scrubbed :
 /-- `Spec.Blowfish.ecbEncryptApi` as emitted (`Impl.Blowfish.X86.Fn.ecbEncrypt`) meets its contract
 in constant time and returns without secret residue. -/
 theorem ecbEncrypt_scrubbed :
-    VerifiedScrubbed X86.target Impl.Blowfish.X86.Fn.ecbEncrypt (Spec.Blowfish.ecbContract X86.abi (Proof.Blowfish.X86.dir true) 276) 0 :=
+    VerifiedScrubbed X86.target Impl.Blowfish.X86.Fn.ecbEncrypt (Spec.Blowfish.ecbContract X86.abi (Proof.Blowfish.X86.dir true) 280) 0 :=
   verifiedScrubbedAll (api := Spec.Blowfish.ecbEncryptApi)
     { code := Impl.StackScratch.X86.withStackScratchWiped 276 3 10 Impl.Blowfish.X86.encrypt
       verified := Proof.Blowfish.X86.ecb_framed true }
@@ -261,7 +261,7 @@ theorem ecbEncrypt_scrubbed :
 /-- `Spec.Blowfish.ecbDecryptApi` as emitted (`Impl.Blowfish.X86.Fn.ecbDecrypt`) meets its contract
 in constant time and returns without secret residue. -/
 theorem ecbDecrypt_scrubbed :
-    VerifiedScrubbed X86.target Impl.Blowfish.X86.Fn.ecbDecrypt (Spec.Blowfish.ecbContract X86.abi (Proof.Blowfish.X86.dir false) 276) 0 :=
+    VerifiedScrubbed X86.target Impl.Blowfish.X86.Fn.ecbDecrypt (Spec.Blowfish.ecbContract X86.abi (Proof.Blowfish.X86.dir false) 280) 0 :=
   verifiedScrubbedAll (api := Spec.Blowfish.ecbDecryptApi)
     { code := Impl.StackScratch.X86.withStackScratchWiped 276 3 10 Impl.Blowfish.X86.decrypt
       verified := Proof.Blowfish.X86.ecb_framed false }
@@ -270,21 +270,21 @@ theorem ecbDecrypt_scrubbed :
 /-- The residue analyses of the functions' code, in one kernel evaluation
 (`taint_decide_ct_all`), which analyses the code they share once. -/
 theorem residue :
-    rtaint.Ends (RTaint.init 112 0) Impl.Blowfish.X86.Fn.cbcEncryptChained (RTaint.done 0) ∧
-    rtaint.Ends (RTaint.init 112 0) Impl.Blowfish.X86.Fn.cbcDecryptChained (RTaint.done 0) ∧
-    rtaint.Ends (RTaint.init 112 0) Impl.Blowfish.X86.Fn.cfbEncrypt (RTaint.done 0) ∧
-    rtaint.Ends (RTaint.init 112 0) Impl.Blowfish.X86.Fn.cfbDecrypt (RTaint.done 0) ∧
-    rtaint.Ends (RTaint.init 112 0) Impl.Blowfish.X86.Fn.cfbEncryptFinal (RTaint.done 0) ∧
-    rtaint.Ends (RTaint.init 112 0) Impl.Blowfish.X86.Fn.cfbDecryptFinal (RTaint.done 0) ∧
-    rtaint.Ends (RTaint.init 112 0) Impl.Blowfish.X86.Fn.ofb (RTaint.done 0) ∧
-    rtaint.Ends (RTaint.init 112 0) Impl.Blowfish.X86.Fn.ofbFinal (RTaint.done 0) := by
+    rtaint.Ends (RTaint.init 116 0) Impl.Blowfish.X86.Fn.cbcEncryptChained (RTaint.done 0) ∧
+    rtaint.Ends (RTaint.init 116 0) Impl.Blowfish.X86.Fn.cbcDecryptChained (RTaint.done 0) ∧
+    rtaint.Ends (RTaint.init 116 0) Impl.Blowfish.X86.Fn.cfbEncrypt (RTaint.done 0) ∧
+    rtaint.Ends (RTaint.init 116 0) Impl.Blowfish.X86.Fn.cfbDecrypt (RTaint.done 0) ∧
+    rtaint.Ends (RTaint.init 116 0) Impl.Blowfish.X86.Fn.cfbEncryptFinal (RTaint.done 0) ∧
+    rtaint.Ends (RTaint.init 116 0) Impl.Blowfish.X86.Fn.cfbDecryptFinal (RTaint.done 0) ∧
+    rtaint.Ends (RTaint.init 116 0) Impl.Blowfish.X86.Fn.ofb (RTaint.done 0) ∧
+    rtaint.Ends (RTaint.init 116 0) Impl.Blowfish.X86.Fn.ofbFinal (RTaint.done 0) := by
   taint_decide_ct_all
 
 /-- `Spec.Blowfish.cbcEncryptChainedApi` as emitted (`Impl.Blowfish.X86.Fn.cbcEncryptChained`) meets its contract
 in constant time and returns without secret residue. -/
 theorem cbcEncryptChained_scrubbed :
-    VerifiedScrubbed X86.target Impl.Blowfish.X86.Fn.cbcEncryptChained (Spec.Blowfish.cbcEncryptChainedContract X86.abi 112) 0 :=
-  verifiedScrubbedSel (api := Spec.Blowfish.cbcEncryptChainedApi) (W := 112)
+    VerifiedScrubbed X86.target Impl.Blowfish.X86.Fn.cbcEncryptChained (Spec.Blowfish.cbcEncryptChainedContract X86.abi 116) 0 :=
+  verifiedScrubbedSel (api := Spec.Blowfish.cbcEncryptChainedApi) (W := 116)
     { code := Impl.StackScratch.X86.withStackScratchWiped 112 4 22 Impl.Blowfish.X86.cbcEncryptChained
       verified := Proof.Blowfish.X86.Cbc.cbcEncryptChained_framed }
     Impl.Blowfish.X86.Fn.modeWords (cbcEncryptOut _) (by decide) residue.1
@@ -292,8 +292,8 @@ theorem cbcEncryptChained_scrubbed :
 /-- `Spec.Blowfish.cbcDecryptChainedApi` as emitted (`Impl.Blowfish.X86.Fn.cbcDecryptChained`) meets its contract
 in constant time and returns without secret residue. -/
 theorem cbcDecryptChained_scrubbed :
-    VerifiedScrubbed X86.target Impl.Blowfish.X86.Fn.cbcDecryptChained (Spec.Blowfish.cbcDecryptChainedContract X86.abi 112) 0 :=
-  verifiedScrubbedSel (api := Spec.Blowfish.cbcDecryptChainedApi) (W := 112)
+    VerifiedScrubbed X86.target Impl.Blowfish.X86.Fn.cbcDecryptChained (Spec.Blowfish.cbcDecryptChainedContract X86.abi 116) 0 :=
+  verifiedScrubbedSel (api := Spec.Blowfish.cbcDecryptChainedApi) (W := 116)
     { code := Impl.StackScratch.X86.withStackScratchWiped 112 4 22 Impl.Blowfish.X86.cbcDecryptChained
       verified := Proof.Blowfish.X86.Cbc.cbcDecryptChained_framed }
     Impl.Blowfish.X86.Fn.modeWords (cbcDecryptOut _) (by decide) residue.2.1
@@ -301,8 +301,8 @@ theorem cbcDecryptChained_scrubbed :
 /-- `Spec.Blowfish.cfbEncryptApi` as emitted (`Impl.Blowfish.X86.Fn.cfbEncrypt`) meets its contract
 in constant time and returns without secret residue. -/
 theorem cfbEncrypt_scrubbed :
-    VerifiedScrubbed X86.target Impl.Blowfish.X86.Fn.cfbEncrypt (Spec.Blowfish.cfbEncryptContract X86.abi 112) 0 :=
-  verifiedScrubbedSel (api := Spec.Blowfish.cfbEncryptApi) (W := 112)
+    VerifiedScrubbed X86.target Impl.Blowfish.X86.Fn.cfbEncrypt (Spec.Blowfish.cfbEncryptContract X86.abi 116) 0 :=
+  verifiedScrubbedSel (api := Spec.Blowfish.cfbEncryptApi) (W := 116)
     { code := Impl.StackScratch.X86.withStackScratchWiped 112 4 22 Impl.Blowfish.X86.cfbEncrypt
       verified := Proof.Blowfish.X86.Fb.cfbEncrypt_framed }
     Impl.Blowfish.X86.Fn.modeWords (cfbEncryptOut _) (by decide) residue.2.2.1
@@ -310,8 +310,8 @@ theorem cfbEncrypt_scrubbed :
 /-- `Spec.Blowfish.cfbDecryptApi` as emitted (`Impl.Blowfish.X86.Fn.cfbDecrypt`) meets its contract
 in constant time and returns without secret residue. -/
 theorem cfbDecrypt_scrubbed :
-    VerifiedScrubbed X86.target Impl.Blowfish.X86.Fn.cfbDecrypt (Spec.Blowfish.cfbDecryptContract X86.abi 112) 0 :=
-  verifiedScrubbedSel (api := Spec.Blowfish.cfbDecryptApi) (W := 112)
+    VerifiedScrubbed X86.target Impl.Blowfish.X86.Fn.cfbDecrypt (Spec.Blowfish.cfbDecryptContract X86.abi 116) 0 :=
+  verifiedScrubbedSel (api := Spec.Blowfish.cfbDecryptApi) (W := 116)
     { code := Impl.StackScratch.X86.withStackScratchWiped 112 4 22 Impl.Blowfish.X86.cfbDecrypt
       verified := Proof.Blowfish.X86.Fb.cfbDecrypt_framed }
     Impl.Blowfish.X86.Fn.modeWords (cfbDecryptOut _) (by decide) residue.2.2.2.1
@@ -319,8 +319,8 @@ theorem cfbDecrypt_scrubbed :
 /-- `Spec.Blowfish.cfbEncryptFinalApi` as emitted (`Impl.Blowfish.X86.Fn.cfbEncryptFinal`) meets its contract
 in constant time and returns without secret residue. -/
 theorem cfbEncryptFinal_scrubbed :
-    VerifiedScrubbed X86.target Impl.Blowfish.X86.Fn.cfbEncryptFinal (Spec.Blowfish.cfbEncryptFinalContract X86.abi 112) 0 :=
-  verifiedScrubbedSel (api := Spec.Blowfish.cfbEncryptFinalApi) (W := 112)
+    VerifiedScrubbed X86.target Impl.Blowfish.X86.Fn.cfbEncryptFinal (Spec.Blowfish.cfbEncryptFinalContract X86.abi 116) 0 :=
+  verifiedScrubbedSel (api := Spec.Blowfish.cfbEncryptFinalApi) (W := 116)
     { code := Impl.StackScratch.X86.withStackScratchWiped 112 4 22 Impl.Blowfish.X86.cfbEncryptFinal
       verified := Proof.Blowfish.X86.FbFinal.cfbEncryptFinal_framed }
     Impl.Blowfish.X86.Fn.modeWords (cfbEncryptFinalOut _) (by decide) residue.2.2.2.2.1
@@ -328,8 +328,8 @@ theorem cfbEncryptFinal_scrubbed :
 /-- `Spec.Blowfish.cfbDecryptFinalApi` as emitted (`Impl.Blowfish.X86.Fn.cfbDecryptFinal`) meets its contract
 in constant time and returns without secret residue. -/
 theorem cfbDecryptFinal_scrubbed :
-    VerifiedScrubbed X86.target Impl.Blowfish.X86.Fn.cfbDecryptFinal (Spec.Blowfish.cfbDecryptFinalContract X86.abi 112) 0 :=
-  verifiedScrubbedSel (api := Spec.Blowfish.cfbDecryptFinalApi) (W := 112)
+    VerifiedScrubbed X86.target Impl.Blowfish.X86.Fn.cfbDecryptFinal (Spec.Blowfish.cfbDecryptFinalContract X86.abi 116) 0 :=
+  verifiedScrubbedSel (api := Spec.Blowfish.cfbDecryptFinalApi) (W := 116)
     { code := Impl.StackScratch.X86.withStackScratchWiped 112 4 22 Impl.Blowfish.X86.cfbDecryptFinal
       verified := Proof.Blowfish.X86.FbFinal.cfbDecryptFinal_framed }
     Impl.Blowfish.X86.Fn.modeWords (cfbDecryptFinalOut _) (by decide) residue.2.2.2.2.2.1
@@ -337,8 +337,8 @@ theorem cfbDecryptFinal_scrubbed :
 /-- `Spec.Blowfish.ofbApi` as emitted (`Impl.Blowfish.X86.Fn.ofb`) meets its contract
 in constant time and returns without secret residue. -/
 theorem ofb_scrubbed :
-    VerifiedScrubbed X86.target Impl.Blowfish.X86.Fn.ofb (Spec.Blowfish.ofbContract X86.abi 112) 0 :=
-  verifiedScrubbedSel (api := Spec.Blowfish.ofbApi) (W := 112)
+    VerifiedScrubbed X86.target Impl.Blowfish.X86.Fn.ofb (Spec.Blowfish.ofbContract X86.abi 116) 0 :=
+  verifiedScrubbedSel (api := Spec.Blowfish.ofbApi) (W := 116)
     { code := Impl.StackScratch.X86.withStackScratchWiped 112 4 22 Impl.Blowfish.X86.ofb
       verified := Proof.Blowfish.X86.Fb.ofb_framed }
     Impl.Blowfish.X86.Fn.modeWords (ofbOut _) (by decide) residue.2.2.2.2.2.2.1
@@ -346,8 +346,8 @@ theorem ofb_scrubbed :
 /-- `Spec.Blowfish.ofbFinalApi` as emitted (`Impl.Blowfish.X86.Fn.ofbFinal`) meets its contract
 in constant time and returns without secret residue. -/
 theorem ofbFinal_scrubbed :
-    VerifiedScrubbed X86.target Impl.Blowfish.X86.Fn.ofbFinal (Spec.Blowfish.ofbFinalContract X86.abi 112) 0 :=
-  verifiedScrubbedSel (api := Spec.Blowfish.ofbFinalApi) (W := 112)
+    VerifiedScrubbed X86.target Impl.Blowfish.X86.Fn.ofbFinal (Spec.Blowfish.ofbFinalContract X86.abi 116) 0 :=
+  verifiedScrubbedSel (api := Spec.Blowfish.ofbFinalApi) (W := 116)
     { code := Impl.StackScratch.X86.withStackScratchWiped 112 4 22 Impl.Blowfish.X86.ofbFinal
       verified := Proof.Blowfish.X86.FbFinal.ofbFinal_framed }
     Impl.Blowfish.X86.Fn.modeWords (ofbFinalOut _) (by decide) residue.2.2.2.2.2.2.2

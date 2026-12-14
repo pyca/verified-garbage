@@ -13,6 +13,9 @@ import VerifiedGarbage.Proof.Framework.X86.SseDword
 import VerifiedGarbage.Proof.Framework.X86.Sse
 import VerifiedGarbage.Proof.Framework.X86.SseRegUpd
 import VerifiedGarbage.Proof.Rc2.PairMem
+public import VerifiedGarbage.Proof.Framework.X86.Call
+import VerifiedGarbage.Proof.Framework.X86.CallBody
+import VerifiedGarbage.Proof.Framework.X86.Wp
 
 /-! ### `Blowfish.X86.Cipher`, which this module and modules that import it used -/
 
@@ -684,7 +687,8 @@ end
 `cipher_run`: `cipher sch up` takes the halves at `ebp + 16` and `ebp + 20`
 to their encryption (`up`) or decryption under the schedule whose address is
 at `esp + sch`, changing only `eax`–`edi` but `ebp`, the flags and the
-working space's bytes 16–31.
+working space's bytes 16–31. `cipher_call`: a call of it, whose return
+address is in the four bytes below `esp`.
 -/
 
 @[expose] public section
@@ -1016,6 +1020,64 @@ theorem cipher_run {sch : Nat} {S B : BitVec 32} {s : State} (E : CipherEnv sch 
     Mem.readW_writeW_self32, Mem.readW_writeW_self32, feistel_eq, ← V.halves, BitVec.xor_comm,
     BitVec.xor_comm (pEntry _ _)]
 
+/-! ## A call of the block function -/
+
+/-- `d + 4` bytes above `sp - 4` is `d` bytes above `sp`. -/
+theorem addr_call (sp : BitVec 32) (d : Nat) : addr (sp - 4) (d + 4) = addr sp d := by
+  unfold addr
+  congr 1
+  rw [show (4 : BitVec 32) = BitVec.ofNat 32 4 from rfl]
+  apply BitVec.eq_of_toNat_eq
+  have := sp.isLt
+  simp only [BitVec.toNat_add, BitVec.toNat_sub, BitVec.toNat_ofNat]
+  omega_using []
+
+/-- **A call of the block function**, whose schedule's address is `sch + 4`
+bytes above the callee's stack pointer, `sch` above the caller's: what
+`cipher_run` gives, and the call's return address, in the four bytes below
+`esp`, which are apart from the working space, the schedule and its address. -/
+theorem cipher_call {sch : Nat} {S B : BitVec 32} {s : State} (E : CipherEnv sch S B s) (up : Bool) (n : String)
+    (hsp : 4 ≤ (s.gpr .esp).toNat) (dB : Region.Disjoint ⟨B.setWidth 64, 40⟩ (below (s.gpr .esp) 4))
+    (dS : Region.Disjoint ⟨S.setWidth 64, 4168⟩ (below (s.gpr .esp) 4))
+    (dA : Region.Disjoint ⟨addr (s.gpr .esp) sch, 4⟩ (below (s.gpr .esp) 4)) :
+    WP isa (.call n (cipher (sch + 4) up)) s fun t =>
+      (t.mem.readW (slot B 16) 32, t.mem.readW (slot B 20) 32) =
+        feistel (scheduleAt s.mem (S.setWidth 64)) (ord up) (s.mem.readW (slot B 16) 32)
+          (s.mem.readW (slot B 20) 32) ∧
+      Keep lookRegs s t ∧ Frame (cRegion B ++ [below (s.gpr .esp) 4]) s.mem t.mem := by
+  obtain cm : s.callEntry.mem = s.mem.writeW ((s.gpr .esp - BitVec.ofNat 32 4).setWidth 64) (s.unknowns 0) :=
+    State.callEntry_mem s
+  obtain fc : Frame [below (s.gpr .esp) 4] s.mem s.callEntry.mem := by
+    rw [cm]; exact (Frame.refl _ _).writeW (List.mem_singleton_self _) _ (below_top (Nat.le_refl 4) hsp (by decide))
+  obtain esp' : s.callEntry.gpr .esp = s.gpr .esp - 4 := State.callEntry_esp s
+  obtain dB' : ∀ d, d + 4 ≤ 40 → ∀ r ∈ [below (s.gpr .esp) 4], Region.Disjoint ⟨slot B d, 4⟩ r :=
+    fun d hd r hr => by
+      rw [List.mem_singleton.mp hr]; exact dB.sub_left (Offset.sub_base _ (by omega_using [hd]))
+  obtain CE : CipherEnv (sch + 4) S B s.callEntry := by
+    refine ⟨(State.callEntry_gpr s (by decide)).trans E.bp, E.bfit, E.bw, ?_, ?_, E.fit, E.rd, E.sepS, ?_⟩
+    · rw [esp', addr_call]; exact E.schRd
+    · rw [esp', addr_call, fc.readW (Region.contains_self _ _) (fun r hr => by
+        rw [List.mem_singleton.mp hr]; exact dA) (by decide)]
+      exact E.schVal
+    · rw [esp', addr_call]; exact E.sepA
+  refine WP.callBody (WP.mono (cipher_run CE up) fun u ⟨hres, hk, hf⟩ => ⟨(hk.gpr (by decide)).trans esp', ?_, ?_⟩)
+  · obtain dR : ∀ r ∈ cRegion B, Region.Disjoint (below (s.gpr .esp) 4) r := fun r hr => by
+      rw [List.mem_singleton.mp hr]; exact (dB.sub_left (Offset.sub_base _ (by decide))).symm
+    have h := hf.readW (r := below (s.gpr .esp) 4) (w := 32) (Region.contains_self _ _) dR (by decide)
+    rw [cm] at h
+    rw [show (s.gpr .esp - 4) = s.gpr .esp - BitVec.ofNat 32 4 from rfl]
+    exact h.trans (Mem.readW_writeW_self32 _ _ _)
+  · obtain U := VG.X86.Wp.Upd.setReg u .esp (s.gpr .esp)
+    refine ⟨?_, ⟨fun r hr => ?_, by rw [U.rd, hk.2.1]; rfl, by rw [U.wr, hk.2.2]; rfl⟩, ?_⟩
+    · rw [U.mem, hres, scheduleAt_eq_of_frame _ fc (fun r hr => by rw [List.mem_singleton.mp hr]; exact dS),
+        fc.readW (Region.contains_self _ _) (dB' 16 (by decide)) (by decide),
+        fc.readW (Region.contains_self _ _) (dB' 20 (by decide)) (by decide)]
+    · by_cases h : r = .esp
+      · subst h; exact U.gpr
+      · rw [U.other r h, hk.gpr hr, State.callEntry_gpr s h]
+    · rw [U.mem]
+      refine (fc.mono fun r hr => List.mem_append_right _ hr).trans (hf.mono fun r hr => List.mem_append_left _ hr)
+
 end VG.Proof.Blowfish.X86
 
 end
@@ -1026,7 +1088,9 @@ end
 # Blowfish on x86 (32-bit): ECB
 
 `ecb_correct`: every block becomes its encryption or decryption, one at a
-time; our caller's registers are saved in the working space and restored.
+time, by a call of the block function (`blockCall`), whose return address is
+in the four bytes below `esp` (`stkR`); our caller's registers are saved in
+the working space and restored.
 -/
 
 @[expose] public section
@@ -1162,9 +1226,30 @@ abbrev dataR (s : State) : Region := ⟨(arg s 1).setWidth 64, 8 * (arg s 2).toN
 abbrev scrR (s : State) : Region := ⟨(arg s 3).setWidth 64, 256⟩
 abbrev argR (s : State) : Region := ⟨argAddr s 0, 16⟩
 abbrev retR (s : State) : Region := ⟨(s.gpr .esp).setWidth 64, 4⟩
+/-- The four bytes below `esp`, where a call of the block function stores its return address. -/
+abbrev stkR (s : State) : Region := below (s.gpr .esp) 4
+
+/-- The four bytes below `esp` are apart from the arguments and the return address. -/
+theorem stk_above {s : State} (fsp : (s.gpr .esp).toNat + 20 ≤ 2 ^ 32) (hlo : 4 ≤ (s.gpr .esp).toNat) :
+    (stkR s).Disjoint (argR s) ∧ (stkR s).Disjoint (retR s) := by
+  have e : (s.gpr .esp - BitVec.ofNat 32 4).setWidth 64 = (s.gpr .esp).setWidth 64 - BitVec.ofNat 64 4 :=
+    VG.X86.Taint.sub_setWidth hlo
+  have ea : argAddr s 0 = (s.gpr .esp).setWidth 64 + BitVec.ofNat 64 4 := addr_eq (by omega_using [fsp])
+  refine ⟨?_, ?_⟩
+  · show Region.Disjoint ⟨(s.gpr .esp - BitVec.ofNat 32 4).setWidth 64, 4⟩ ⟨argAddr s 0, 16⟩
+    rw [e, ea]; exact Offset.disjoint_below_above _ (by omega_using [])
+  · show Region.Disjoint ⟨(s.gpr .esp - BitVec.ofNat 32 4).setWidth 64, 4⟩ _
+    have := Offset.disjoint_below_above ((s.gpr .esp).setWidth 64) (m := 4) (a := 0) (l := 4) (by omega_using [])
+    rw [BitVec.add_zero] at this
+    rw [e]; exact this
+
+/-- The four bytes below `sp`, as the contracts state them. -/
+theorem below4 {sp : BitVec 32} (h : 4 ≤ sp.toNat) : below sp 4 = ⟨sp.setWidth 64 - 4#64, 4⟩ := by
+  simp only [below]; rw [VG.X86.Taint.sub_setWidth h]
 
 /-- What ECB may assume: the schedule and the arguments readable, the `n`
-blocks and the working space writable, apart, none wrapping around. -/
+blocks and the working space writable, apart, none wrapping around, and the
+four bytes below `esp` apart from them. -/
 structure EcbPre (s : State) : Prop where
   rd : s.rd = [schR s, argR s]
   wr : s.wr = [dataR s, scrR s]
@@ -1179,6 +1264,10 @@ structure EcbPre (s : State) : Prop where
   fD : (arg s 1).toNat + 8 * (arg s 2).toNat ≤ 2 ^ 32
   fB : (arg s 3).toNat + 256 ≤ 2 ^ 32
   fsp : (s.gpr .esp).toNat + 20 ≤ 2 ^ 32
+  stkK : (stkR s).Disjoint (schR s)
+  stkD : (stkR s).Disjoint (dataR s)
+  stkB : (stkR s).Disjoint (scrR s)
+  hlo : 4 ≤ (s.gpr .esp).toNat
 
 /-- Our caller's `ebx`, `esi`, `edi` and `ebp` (of `s₀`) in the working space at `B`. -/
 def Saved (m : Mem) (B : BitVec 32) (s₀ : State) : Prop :=
@@ -1206,7 +1295,7 @@ structure EInv (s : State) (up : Bool) (k : Nat) (u : State) : Prop where
     blockOut (scheduleAt s.mem ((arg s 0).setWidth 64)) up (blockAt s.mem (wAt ((arg s 1).setWidth 64) b))
   rest : ∀ b, k ≤ b → b < (arg s 2).toNat →
     blockAt u.mem (wAt ((arg s 1).setWidth 64) b) = blockAt s.mem (wAt ((arg s 1).setWidth 64) b)
-  frame : Frame [dataR s, scrR s] s.mem u.mem
+  frame : Frame [dataR s, scrR s, stkR s] s.mem u.mem
   rd : u.rd = s.rd
   wr : u.wr = s.wr
 
@@ -1223,11 +1312,15 @@ theorem contains_pre (a : Addr) {n k : Nat} (h : n ≤ k) : Region.Contains ⟨a
 theorem mem_two {α : Type} {a b x : α} (h : x ∈ [a, b]) : x = a ∨ x = b := by
   simpa only [List.mem_cons, List.not_mem_nil, or_false] using h
 
+theorem mem_three {α : Type} {a b c x : α} (h : x ∈ [a, b, c]) : x = a ∨ x = b ∨ x = c := by
+  simpa only [List.mem_cons, List.not_mem_nil, or_false] using h
+
 theorem ecb_step {s : State} (h : EcbPre s) (up : Bool) {k : Nat} (hk : k < (arg s 2).toNat) {u : State}
     (I : EInv s up k u) :
-    WP isa (.seq (.block loadBlock) (.seq (cipher 4 up) (.block storeBlock))) u fun u' =>
+    WP isa (.seq (.block loadBlock) (.seq (blockCall up) (.block storeBlock))) u fun u' =>
       EInv s up (k + 1) u' ∧ u'.zf = some (BitVec.ofNat 32 ((arg s 2).toNat - (k + 1)) == 0) := by
-  obtain ⟨hrd, hwr, kd, kb, db, ad, ab, retD, retB, fK, fD, fB, fsp⟩ := h
+  obtain ⟨hrd, hwr, kd, kb, db, ad, ab, retD, retB, fK, fD, fB, fsp, stkK, stkD, stkB, hlo⟩ := h
+  obtain ⟨sA, -⟩ := stk_above fsp hlo
   let S := arg s 0
   let D := arg s 1
   let B := arg s 3
@@ -1262,19 +1355,22 @@ theorem ecb_step {s : State} (h : EcbPre s) (up : Bool) {k : Nat} (hk : k < (arg
   obtain F1 : Frame (cRegion B) u.mem u₁.mem := by
     rw [lm]; exact frame_slot (frame_slot (Frame.refl _ _) (by decide) (by decide) _) (by decide) (by decide) _
   -- what stays: the arguments, the schedule, the data
-  obtain argOk : ∀ {m : Mem}, Frame [dataR s, scrR s] s.mem m → m.readW (argAddr s 0) 32 = S := fun hf =>
-    hf.readW (contains_pre _ (by decide)) (fun r hr => (mem_two hr).elim (· ▸ ad) (· ▸ ab)) (by decide)
-  obtain schOk : ∀ {m : Mem}, Frame [dataR s, scrR s] s.mem m →
+  obtain argOk : ∀ {m : Mem}, Frame [dataR s, scrR s, stkR s] s.mem m → m.readW (argAddr s 0) 32 = S := fun hf =>
+    hf.readW (contains_pre _ (by decide))
+      (fun r hr => (mem_three hr).elim (· ▸ ad) fun h => h.elim (· ▸ ab) (· ▸ sA.symm)) (by decide)
+  obtain schOk : ∀ {m : Mem}, Frame [dataR s, scrR s, stkR s] s.mem m →
       scheduleAt m (S.setWidth 64) = scheduleAt s.mem (S.setWidth 64) := fun hf =>
-    scheduleAt_eq_of_frame _ hf fun r hr => (mem_two hr).elim (· ▸ kd) (· ▸ kb)
-  obtain wide : ∀ {m m' : Mem}, Frame (cRegion B) m m' → Frame [dataR s, scrR s] m m' := fun hf =>
-    hf.sub fun r hr => by
-      simp only [List.mem_singleton] at hr; subst hr
-      exact ⟨_, List.mem_cons_of_mem _ List.mem_cons_self, Offset.sub_base _ (by omega_arith)⟩
-  obtain hF1 : Frame [dataR s, scrR s] s.mem u₁.mem := I.frame.trans (wide F1)
+    scheduleAt_eq_of_frame _ hf fun r hr => (mem_three hr).elim (· ▸ kd) fun h => h.elim (· ▸ kb) (· ▸ stkK.symm)
+  obtain wide : ∀ {m m' : Mem}, Frame (cRegion B ++ [stkR s]) m m' → Frame [dataR s, scrR s, stkR s] m m' :=
+    fun hf => hf.sub fun r hr => by
+      rcases List.mem_append.mp hr with hr | hr <;> simp only [List.mem_singleton] at hr <;> subst hr
+      · exact ⟨_, List.mem_cons_of_mem _ List.mem_cons_self, Offset.sub_base _ (by omega_arith)⟩
+      · exact ⟨_, by simp, fun _ h => h⟩
+  obtain hF1 : Frame [dataR s, scrR s, stkR s] s.mem u₁.mem :=
+    I.frame.trans (wide (F1.mono fun r hr => List.mem_append_left _ hr))
   -- the cipher
+  obtain e1 : u₁.gpr .esp = s.gpr .esp := (lk.gpr (by decide)).trans I.esp
   obtain CE : CipherEnv 4 S B u₁ := by
-    obtain e1 : u₁.gpr .esp = s.gpr .esp := (lk.gpr (by decide)).trans I.esp
     refine ⟨(lk.gpr (by decide)).trans I.ebp, bfit, ?_, ?_, ?_, fK, fun o ho => ?_, ?_, ?_⟩
     · rw [lk.2.2]; exact inRegions_pre (N := 256) ⟨_, bR, Region.contains_self _ _⟩ (by decide)
     · rw [keep_reads lk, hrw, e1]
@@ -1285,15 +1381,19 @@ theorem ecb_step {s : State} (h : EcbPre s) (up : Bool) {k : Nat} (hk : k < (arg
     · exact (kb.symm.sub_left (Region.sub_prefix (by decide)))
     · rw [e1]; exact (ab.symm.sub_left (Region.sub_prefix (by decide))).sub_right (Region.sub_prefix (by decide))
   apply WP.seq
-  refine WP.mono (cipher_run CE up) fun u₂ ⟨c12, ck, cf⟩ => ?_
+  refine WP.mono (cipher_call CE up (blockName up) (by rw [e1]; exact hlo)
+    (by rw [e1]; exact (stkB.sub_right (Region.sub_prefix (by decide))).symm) (by rw [e1]; exact stkK.symm)
+    (by rw [e1]; exact (sA.sub_right (Region.sub_prefix (by decide))).symm)) fun u₂ ⟨c12, ck, cf⟩ => ?_
+  rw [e1] at cf
   -- the block out
   obtain k₂ : Keep lookRegs u u₂ := (lk.trans ck).mono (by decide)
-  obtain F2 : Frame (cRegion B) u.mem u₂.mem := F1.trans cf
+  obtain F2 : Frame (cRegion B ++ [stkR s]) u.mem u₂.mem := (F1.mono fun r hr => List.mem_append_left _ hr).trans cf
   obtain past : ∀ d, 32 ≤ d → d + 4 ≤ 40 → u₂.mem.readW (slot B d) 32 = u.mem.readW (slot B d) 32 :=
     fun d h1 h2 => F2.readW (r := ⟨slot B d, 4⟩) (contains_pre _ (by decide)) (fun r hr => by
-      simp only [List.mem_singleton] at hr; subst hr
-      exact Offset.disjoint (B.setWidth 64) (d := d) (n := 4) (e := 16) (k := 16) (by omega_arith) (by omega_arith)
-        (by omega_arith)) (by decide)
+      rcases List.mem_append.mp hr with hr | hr <;> simp only [List.mem_singleton] at hr <;> subst hr
+      · exact Offset.disjoint (B.setWidth 64) (d := d) (n := 4) (e := 16) (k := 16) (by omega_arith)
+          (by omega_arith) (by omega_arith)
+      · exact (stkB.sub_right (Offset.sub_base _ (by omega_arith))).symm) (by decide)
   obtain w₂ : ∀ d, d + 4 ≤ 40 → InRegions u₂.wr (slot B d) 4 := fun d hd => by rw [k₂.2.2]; exact wS d hd
   refine WP.mono (WP.keep [.eax, .ebx, .edx] (storeBlock_run u₂ (C := BitVec.ofNat 32 ((arg s 2).toNat - k))
     ((k₂.gpr (by decide)).trans I.ebp) bfit (region_in (w₂ 16 (by decide))) (region_in (w₂ 20 (by decide)))
@@ -1312,18 +1412,20 @@ theorem ecb_step {s : State} (h : EcbPre s) (up : Bool) {k : Nat} (hk : k < (arg
       BitVec.ofNat 32 ((arg s 2).toNat - (k + 1)) := by
     apply BitVec.eq_of_toNat_eq; simp only [BitVec.toNat_sub, BitVec.toNat_ofNat]; omega_arith
   -- the step's writes: the block and the working space's bytes 16–39
-  obtain FS : Frame [⟨Pa, 8⟩, ⟨slot B 16, 24⟩] u.mem u₃.mem := by
+  obtain FS : Frame [⟨Pa, 8⟩, ⟨slot B 16, 24⟩, stkR s] u.mem u₃.mem := by
     refine (F2.sub fun r hr => ?_).trans (MF.sub fun r hr => ?_)
-    · simp only [List.mem_singleton] at hr; subst hr
-      exact ⟨_, List.mem_cons_of_mem _ List.mem_cons_self, Offset.sub _ (by decide) (by decide)⟩
+    · rcases List.mem_append.mp hr with hr | hr <;> simp only [List.mem_singleton] at hr <;> subst hr
+      · exact ⟨_, List.mem_cons_of_mem _ List.mem_cons_self, Offset.sub _ (by decide) (by decide)⟩
+      · exact ⟨_, by simp, fun _ h => h⟩
     · rcases mem_two hr with rfl | rfl
       · exact ⟨_, List.mem_cons_self, Region.sub_prefix (by decide)⟩
       · exact ⟨_, List.mem_cons_of_mem _ List.mem_cons_self, Offset.sub _ (by decide) (by decide)⟩
-  obtain dOther : ∀ b, b < (arg s 2).toNat → b ≠ k → ∀ r ∈ [(⟨Pa, 8⟩ : Region), ⟨slot B 16, 24⟩],
+  obtain dOther : ∀ b, b < (arg s 2).toNat → b ≠ k → ∀ r ∈ [(⟨Pa, 8⟩ : Region), ⟨slot B 16, 24⟩, stkR s],
       (⟨wAt (D.setWidth 64) b, 8⟩ : Region).Disjoint r := fun b hb hne r hr => by
-    rcases mem_two hr with rfl | rfl
+    rcases mem_three hr with rfl | rfl | rfl
     · exact Offset.disjoint _ (by omega_arith) (by omega_arith) (by omega_arith)
     · exact (db.sub_left (Offset.sub_base _ (by omega_arith))).sub_right subW
+    · exact (stkD.sub_right (Offset.sub_base _ (by omega_arith))).symm
   obtain other : ∀ b, b < (arg s 2).toNat → b ≠ k →
       blockAt u₃.mem (wAt (D.setWidth 64) b) = blockAt u.mem (wAt (D.setWidth 64) b) :=
     fun b hb hne => blockAt_frame FS (dOther b hb hne)
@@ -1332,9 +1434,10 @@ theorem ecb_step {s : State} (h : EcbPre s) (up : Bool) {k : Nat} (hk : k < (arg
     by rw [M32, ofs_add]; congr 2, by rw [M36, hcnt], ?_, fun b hb => ?_, fun b h1 h2 => ?_, ?_, ?_, ?_⟩,
     by rw [sz, hcnt]⟩
   · refine I.saved.frame FS fun r hr => ?_
-    rcases mem_two hr with rfl | rfl
+    rcases mem_three hr with rfl | rfl | rfl
     · exact (db.symm.sub_left (Region.sub_prefix (by decide))).sub_right subK
     · exact Offset.base_disjoint _ (by decide) (by omega_arith)
+    · exact (stkB.sub_right (Region.sub_prefix (by decide))).symm
   · by_cases hbk : b = k
     · subst hbk
       obtain e16 : u₁.mem.readW (slot B 16) 32 = decodeWord (blockAt u.mem Pa) 0 := by
@@ -1347,9 +1450,10 @@ theorem ecb_step {s : State} (h : EcbPre s) (up : Bool) {k : Nat} (hk : k < (arg
     · rw [other b (by omega_arith) hbk]; exact I.done b (by omega_arith)
   · rw [other b h2 (by omega_arith)]; exact I.rest b (by omega_arith) h2
   · refine I.frame.trans (FS.sub fun r hr => ?_)
-    rcases mem_two hr with rfl | rfl
+    rcases mem_three hr with rfl | rfl | rfl
     · exact ⟨_, List.mem_cons_self, subK⟩
     · exact ⟨_, List.mem_cons_of_mem _ List.mem_cons_self, subW⟩
+    · exact ⟨_, by simp, fun _ h => h⟩
   · rw [k₃.2.1, I.rd]
   · rw [k₃.2.2, I.wr]
 
@@ -1387,7 +1491,7 @@ theorem ecb_start {s : State} (h : EcbPre s) :
       u.mem = ((savedMem s.mem (arg s 3) (s.gpr .ebx) (s.gpr .esi) (s.gpr .edi) (s.gpr .ebp)).writeW
         (slot (arg s 3) 32) (arg s 1)).writeW (slot (arg s 3) 36) (arg s 2) ∧
       u.gpr .ebp = arg s 3 ∧ u.zf = some (arg s 2 &&& arg s 2 == 0) := by
-  obtain ⟨hrd, hwr, kd, kb, db, ad, ab, retD, retB, fK, fD, fB, fsp⟩ := h
+  obtain ⟨hrd, hwr, kd, kb, db, ad, ab, retD, retB, fK, fD, fB, fsp, -, -, -, -⟩ := h
   obtain bfit : (arg s 3).toNat + 40 ≤ 2 ^ 32 := by omega_arith
   obtain bR : scrR s ∈ s.wr := by rw [hwr]; exact List.mem_cons_of_mem _ List.mem_cons_self
   obtain wS : ∀ d, d + 4 ≤ 40 → InRegions s.wr (slot (arg s 3) d) 4 := fun d hd =>
@@ -1453,7 +1557,8 @@ def EcbPost (s : State) (up : Bool) (t : State) : Prop :=
 theorem ecb_correct {s : State} (h : EcbPre s) (up : Bool) :
     WP isa (Impl.Blowfish.X86.ecb up) s (EcbPost s up) := by
   have H := h
-  obtain ⟨hrd, hwr, kd, kb, db, ad, ab, retD, retB, fK, fD, fB, fsp⟩ := H
+  obtain ⟨hrd, hwr, kd, kb, db, ad, ab, retD, retB, fK, fD, fB, fsp, stkK, stkD, stkB, hlo⟩ := H
+  obtain ⟨-, sR⟩ := stk_above fsp hlo
   let B := arg s 3
   have eB : B.toNat = (arg s 3).toNat := rfl
   obtain bfit : B.toNat + 40 ≤ 2 ^ 32 := by omega_arith
@@ -1500,8 +1605,8 @@ theorem ecb_correct {s : State} (h : EcbPre s) (up : Bool) :
       exacts [tb, ts, td, tp, (tk.gpr (by decide)).trans I.esp]
     · rw [tm]
       refine I.frame.readW (r := retR s) (contains_pre _ (by decide)) (fun r hr => ?_) (by decide)
-      rcases mem_two hr with rfl | rfl
-      exacts [retD, retB]
+      rcases mem_three hr with rfl | rfl | rfl
+      exacts [retD, retB, sR.symm]
   apply WP.seq
   rw [BitVec.and_self] at uz
   refine WP.ite (arg s 2 == 0) (by rw [eval_e, uz]) (fun hz => ?_) (fun hz => ?_)

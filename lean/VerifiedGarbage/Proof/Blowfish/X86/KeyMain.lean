@@ -358,8 +358,9 @@ space, at `ebp + 32` and `ebp + 36`.
 The block function is any code that meets `BlkOk`: where `cipher 12 true`
 may run, it leaves the halves encrypted, changing only a lookup's registers,
 the halves' slots and the regions `X`, which are apart from the schedule,
-the working space's 64 bytes and the argument (`EncEnv`). `cipher 12 true`
-is one, with no such region (`blkOk_cipher`).
+the working space's 64 bytes and the argument (`EncEnv`). The baseline's,
+a call of `cipher 16 true` (`keyEncrypt`), is one, whose return address is
+in the four bytes below `esp` (`blkOk_call`).
 -/
 
 @[expose] public section
@@ -412,9 +413,18 @@ def BlkOk (blk : Prog isa) (K B : BitVec 32) (X : List Region) (s₀ : State) : 
           (u.mem.readW (slot B 20) 32) ∧
       Keep lookRegs u u' ∧ Frame (cRegion B ++ X) u.mem u'.mem
 
-/-- The block function of the baseline's key expansion writes nothing else. -/
-theorem blkOk_cipher (K B : BitVec 32) (s₀ : State) : BlkOk (cipher 12 true) K B [] s₀ := fun _ E _ _ _ => by
-  rw [List.append_nil]; exact cipher_run E true
+/-- The block function of the baseline's key expansion, a call, writes
+besides the halves' slots only its return address, below `esp`. -/
+theorem blkOk_call {K B : BitVec 32} {s₀ : State} (hlo : 4 ≤ (s₀.gpr .esp).toNat)
+    (dK : Region.Disjoint ⟨K.setWidth 64, 4168⟩ (below (s₀.gpr .esp) 4))
+    (dB : Region.Disjoint ⟨B.setWidth 64, 64⟩ (below (s₀.gpr .esp) 4))
+    (dA : Region.Disjoint ⟨addr (s₀.gpr .esp) 12, 4⟩ (below (s₀.gpr .esp) 4)) :
+    BlkOk keyEncrypt K B [below (s₀.gpr .esp) 4] s₀ := fun u E hesp _ _ => by
+  have h := cipher_call E true "vg_blowfish_key_encrypt" (by rw [hesp]; exact hlo)
+    (by rw [hesp]; exact dB.sub_left (Region.sub_prefix (by decide))) (by rw [hesp]; exact dK)
+    (by rw [hesp]; exact dA)
+  rw [hesp] at h
+  exact h
 
 theorem EncEnv.wK {K B : BitVec 32} {X : List Region} {s₀ u : State} (E : EncEnv K B X s₀) (hw : u.wr = s₀.wr) {o n : Nat}
     (h : o + n ≤ 4168) : InRegions u.wr (K.setWidth 64 + BitVec.ofNat 64 o) n := by
@@ -953,7 +963,8 @@ end
 written, the key XORed into the P-array, the 521 encryptions by any block
 function that fits (`BlkOk`), and the registers restored; the working space
 is of `W` bytes, of which key expansion itself uses 64. `expandKey_correct`
-is the baseline's, with `cipher 12 true` and 64 bytes.
+is the baseline's, with a call of `cipher 16 true` (`keyEncrypt`) and 64
+bytes.
 -/
 
 @[expose] public section
@@ -1164,8 +1175,14 @@ theorem expandKeyWith_correct {blk : Prog isa} {X : List Region} {s : State} {W 
       exacts [rs, rb.sub_right (Region.sub_prefix (by decide))]
     · exact (hX r hr).2.2.2
 
-/-- The baseline's key expansion. -/
-theorem expandKey_correct {s : State} (h : KeyPre s) : WP isa Impl.Blowfish.X86.expandKey s (KeyPost s) :=
-  expandKeyWith_correct h (X := []) (fun _ h => absurd h List.not_mem_nil) (blkOk_cipher _ _ _)
+/-- The baseline's key expansion, with four bytes of stack apart from the
+schedule and the working space. -/
+theorem expandKey_correct {s : State} (h : KeyPre s) (hlo : 4 ≤ (s.gpr .esp).toNat)
+    (dK : (kSchR s).Disjoint (stkR s)) (dB : (kBufR s).Disjoint (stkR s)) :
+    WP isa Impl.Blowfish.X86.expandKey s (KeyPost s) := by
+  obtain ⟨sA, sR⟩ := stk_above h.fsp hlo
+  exact expandKeyWith_correct h (X := [stkR s])
+    (fun r hr => by rw [List.mem_singleton.mp hr]; exact ⟨dK, dB, sA.symm, sR.symm⟩)
+    (blkOk_call hlo dK dB (sA.sub_right (argR_sub s h.fsp (i := 2) (by decide))).symm)
 
 end VG.Proof.Blowfish.X86

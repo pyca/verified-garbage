@@ -24,60 +24,61 @@ namespace VG.Impl.Blowfish.X86.Fn
 
 open VG.X86
 
-/-- The doublewords of the 112 bytes below `esp` that the residue analysis finds
-`cbcEncryptChained`, `cbcDecryptChained`, `cfbEncrypt`, `cfbDecrypt`, `cfbEncryptFinal`, `cfbDecryptFinal`, `ofb`, `ofbFinal` may leave different in two runs. -/
-def modeWords : List Nat := [0, 1, 2, 3, 4, 5]
+/-- The doublewords of the 116 bytes below `esp` that the residue analysis finds
+`cbcEncryptChained`, `cbcDecryptChained`, `cfbEncrypt`, `cfbDecrypt`, `cfbEncryptFinal`, `cfbDecryptFinal`, `ofb`, `ofbFinal` may leave different in two runs:
+the block function's return address, and the header of the working space's frame. -/
+def modeWords : List Nat := [0, 1, 2, 3, 4, 5, 6]
 
 /-- `Spec.Blowfish.expandKeyApi`'s function as emitted. -/
 def expandKey : Prog isa :=
-  Impl.Scrub.X86.scrubAll 0 84 (Impl.StackScratch.X86.withStackScratchWiped 84 3 10 Impl.Blowfish.X86.expandKey)
+  Impl.Scrub.X86.scrubAll 0 88 (Impl.StackScratch.X86.withStackScratchWiped 84 3 10 Impl.Blowfish.X86.expandKey)
 
 /-- `Spec.Blowfish.ecbEncryptApi`'s function as emitted. -/
 def ecbEncrypt : Prog isa :=
-  Impl.Scrub.X86.scrubAll 0 276 (Impl.StackScratch.X86.withStackScratchWiped 276 3 10 Impl.Blowfish.X86.encrypt)
+  Impl.Scrub.X86.scrubAll 0 280 (Impl.StackScratch.X86.withStackScratchWiped 276 3 10 Impl.Blowfish.X86.encrypt)
 
 /-- `Spec.Blowfish.ecbDecryptApi`'s function as emitted. -/
 def ecbDecrypt : Prog isa :=
-  Impl.Scrub.X86.scrubAll 0 276 (Impl.StackScratch.X86.withStackScratchWiped 276 3 10 Impl.Blowfish.X86.decrypt)
+  Impl.Scrub.X86.scrubAll 0 280 (Impl.StackScratch.X86.withStackScratchWiped 276 3 10 Impl.Blowfish.X86.decrypt)
 
 /-- `Spec.Blowfish.cbcEncryptChainedApi`'s function as emitted. -/
 def cbcEncryptChained : Prog isa :=
-  Impl.Scrub.X86.scrubSel 0 112 modeWords
+  Impl.Scrub.X86.scrubSel 0 116 modeWords
     (Impl.StackScratch.X86.withStackScratchWiped 112 4 22 Impl.Blowfish.X86.cbcEncryptChained)
 
 /-- `Spec.Blowfish.cbcDecryptChainedApi`'s function as emitted. -/
 def cbcDecryptChained : Prog isa :=
-  Impl.Scrub.X86.scrubSel 0 112 modeWords
+  Impl.Scrub.X86.scrubSel 0 116 modeWords
     (Impl.StackScratch.X86.withStackScratchWiped 112 4 22 Impl.Blowfish.X86.cbcDecryptChained)
 
 /-- `Spec.Blowfish.cfbEncryptApi`'s function as emitted. -/
 def cfbEncrypt : Prog isa :=
-  Impl.Scrub.X86.scrubSel 0 112 modeWords
+  Impl.Scrub.X86.scrubSel 0 116 modeWords
     (Impl.StackScratch.X86.withStackScratchWiped 112 4 22 Impl.Blowfish.X86.cfbEncrypt)
 
 /-- `Spec.Blowfish.cfbDecryptApi`'s function as emitted. -/
 def cfbDecrypt : Prog isa :=
-  Impl.Scrub.X86.scrubSel 0 112 modeWords
+  Impl.Scrub.X86.scrubSel 0 116 modeWords
     (Impl.StackScratch.X86.withStackScratchWiped 112 4 22 Impl.Blowfish.X86.cfbDecrypt)
 
 /-- `Spec.Blowfish.cfbEncryptFinalApi`'s function as emitted. -/
 def cfbEncryptFinal : Prog isa :=
-  Impl.Scrub.X86.scrubSel 0 112 modeWords
+  Impl.Scrub.X86.scrubSel 0 116 modeWords
     (Impl.StackScratch.X86.withStackScratchWiped 112 4 22 Impl.Blowfish.X86.cfbEncryptFinal)
 
 /-- `Spec.Blowfish.cfbDecryptFinalApi`'s function as emitted. -/
 def cfbDecryptFinal : Prog isa :=
-  Impl.Scrub.X86.scrubSel 0 112 modeWords
+  Impl.Scrub.X86.scrubSel 0 116 modeWords
     (Impl.StackScratch.X86.withStackScratchWiped 112 4 22 Impl.Blowfish.X86.cfbDecryptFinal)
 
 /-- `Spec.Blowfish.ofbApi`'s function as emitted. -/
 def ofb : Prog isa :=
-  Impl.Scrub.X86.scrubSel 0 112 modeWords
+  Impl.Scrub.X86.scrubSel 0 116 modeWords
     (Impl.StackScratch.X86.withStackScratchWiped 112 4 22 Impl.Blowfish.X86.ofb)
 
 /-- `Spec.Blowfish.ofbFinalApi`'s function as emitted. -/
 def ofbFinal : Prog isa :=
-  Impl.Scrub.X86.scrubSel 0 112 modeWords
+  Impl.Scrub.X86.scrubSel 0 116 modeWords
     (Impl.StackScratch.X86.withStackScratchWiped 112 4 22 Impl.Blowfish.X86.ofbFinal)
 
 end VG.Impl.Blowfish.X86.Fn

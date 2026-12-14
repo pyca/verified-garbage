@@ -10,13 +10,14 @@ public import VerifiedGarbage.Impl.Modes.CbcChained
 `dirCore up`: ECB's block (`Impl/Blowfish/X86.lean`) as a core for the
 modes (`Impl/Modes/X86/Seq.lean`), whose key is the schedule (the first stack
 argument), read in place: the block function reads the schedule's address
-from its stack argument at every round, and `prepare` has nothing to do. Its
+from its stack argument at every round, and `prepare` has nothing to do;
+the block function is called (`blockCall`), with four bytes of stack. Its
 slots: ECB's 40-byte working space (slots 0 to 9), at the scratch buffer's
 base, then the buffer's one block (slots 10 and 11); 22 slots in all, with
 the modes' (`[u64; 11]`).
 
 `crypt` points `ebp` at the scratch buffer, writes the buffer's address to
-ECB's data pointer and loads the block into the halves (`loadBlock`), runs
+ECB's data pointer and loads the block into the halves (`loadBlock`), calls
 the block function, encrypting (`up`) or decrypting, and stores the halves
 back to the buffer through `ebp` (rather than through the data pointer, as
 ECB's `storeBlock` does: the analysis of constant time then knows the stores
@@ -49,7 +50,7 @@ def modeStore : List Instr :=
 
 /-- The buffer's block, encrypted (`up`) or decrypted. -/
 def modeCrypt (up : Bool) : Prog isa :=
-  .seq (.block (modeSetup ++ loadBlock)) (.seq (cipher 4 up) (.block modeStore))
+  .seq (.block (modeSetup ++ loadBlock)) (.seq (blockCall up) (.block modeStore))
 
 /-- Blowfish's core for the modes, encrypting (`up`) or decrypting. -/
 def dirCore (up : Bool) : Modes.X86.Core where
@@ -60,6 +61,7 @@ def dirCore (up : Bool) : Modes.X86.Core where
   buf := 10
   G := 1
   bw := 2
+  stack := 4
 
 /-- `vg_blowfish_cbc_encrypt_chained`, with its scratch buffer as the fifth argument. -/
 def cbcEncryptChained : Prog isa := (dirCore true).seq (Modes.Mode.cbcEncChained 2)

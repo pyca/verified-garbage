@@ -53,38 +53,21 @@ jne 21b
 /// * `iv` must be valid for reads and writes of 8 bytes.
 /// * `data` must be valid for reads and writes of `8 * n` bytes.
 /// * `iv` and `data` must not overlap each other or `schedule` (distinct Rust objects never do).
-/// * None of `schedule`, `iv` and `data` may overlap the arguments on the stack, overlap the return address on the stack or the 112 bytes of stack below it, or wrap around the end of the address space (no Rust object does).
+/// * None of `schedule`, `iv` and `data` may overlap the arguments on the stack, overlap the return address on the stack or the 116 bytes of stack below it, or wrap around the end of the address space (no Rust object does).
 #[unsafe(naked)]
 pub(crate) unsafe extern "C" fn vg_blowfish_cbc_encrypt_chained(schedule: *const [u8; 4168], iv: *mut [u8; 8], data: *mut [u8; 8], n: usize) {
     core::arch::naked_asm!(
         r#".base64 "jWQkkItEJHSJRCQEi0QkeIlEJAiLRCR8iUQkDIuEJIAAAACJRCQQieCDwBiJRCQUi0QkFIlYMIlwNIl4OIloPInHi3QkCIsGiUdIi0YEiUdMi0QkDIlHQItEJBCJR0SFwA=="
 je 20f
 21:
-.base64 "i3dAi29EiwYzR0iJRyiLRgQzR0yJRyyJ/Ynrg8MoiV0gi10giwMPyIlFEItDBA/IiUUUi1wkBIHDABAAAIldHA=="
-22:
-.base64 "i10ciwuLRRAxyIlFEIt1EMHuGIHm/wAAAIn3Zg/vwGYP78lmD+/SZg/v24tcJAQ="
-23:
-.base64 "g/8QGdJmD27yZg9w9gCD7xDzD287Zg/b/mYP68fzD2+7AAEAAGYP2/5mD+vP8w9vuwACAABmD9v+Zg/r1/MPb7sAAwAAZg/b/mYP69+DwxCLTCQEKdmB+QD///8="
-jne 23b
-.base64 "Zg9v4GYPYuFmD2rBZg9v6mYPYutmD2rTifKD4giD+gEZ0mYPbvJmD3D2AGYP7+BmD9vmZg/v4GYP7+pmD9vuZg/v6mYPb8xmD2zlZg9tzYnyg+IEg/oBGdJmD27yZg9w9gBmD+/hZg/b5mYP7+GJ8oPiAoP6ARnSZg9u8mYPcPYAZg9vxGYPctAQZg/v4GYP2+ZmD+/gifKD4gGD+gEZ0mYPbvJmD3D2AGYPb8RmD3LQCGYP7+BmD9vmZg/v4GYPcvQYZg9y1BhmD3DE9WYPcvAIZg/r4GYPcMQCZg9y8BBmD+vgi00UZg9uwWYPYsRmD9ZFFIt1EMHuEIHm/wAAAIn3Zg/vwGYP78lmD+/SZg/v24tcJAQ="
-24:
-.base64 "g/8QGdJmD27yZg9w9gCD7xDzD2+7AAQAAGYP2/5mD+vH8w9vuwAFAABmD9v+Zg/rz/MPb7sABgAAZg/b/mYP69fzD2+7AAcAAGYP2/5mD+vfg8MQi0wkBCnZgfkA////"
-jne 24b
-.base64 "Zg9v4GYPYuFmD2rBZg9v6mYPYutmD2rTifKD4giD+gEZ0mYPbvJmD3D2AGYP7+BmD9vmZg/v4GYP7+pmD9vuZg/v6mYPb8xmD2zlZg9tzYnyg+IEg/oBGdJmD27yZg9w9gBmD+/hZg/b5mYP7+GJ8oPiAoP6ARnSZg9u8mYPcPYAZg9vxGYPctAQZg/v4GYP2+ZmD+/gifKD4gGD+gEZ0mYPbvJmD3D2AGYPb8RmD3LQCGYP7+BmD9vmZg/v4GYPcvQYZg9y1BhmD3DE9WYPcvAIZg/r4GYPcMQCZg9y8BBmD+vgi00YZg9uwWYP/uCLTRRmD27BZg9ixGYP1kUUi3UQwe4Igeb/AAAAifdmD+/AZg/vyWYP79JmD+/bi1wkBA=="
-25:
-.base64 "g/8QGdJmD27yZg9w9gCD7xDzD2+7AAgAAGYP2/5mD+vH8w9vuwAJAABmD9v+Zg/rz/MPb7sACgAAZg/b/mYP69fzD2+7AAsAAGYP2/5mD+vfg8MQi0wkBCnZgfkA////"
-jne 25b
-.base64 "Zg9v4GYPYuFmD2rBZg9v6mYPYutmD2rTifKD4giD+gEZ0mYPbvJmD3D2AGYP7+BmD9vmZg/v4GYP7+pmD9vuZg/v6mYPb8xmD2zlZg9tzYnyg+IEg/oBGdJmD27yZg9w9gBmD+/hZg/b5mYP7+GJ8oPiAoP6ARnSZg9u8mYPcPYAZg9vxGYPctAQZg/v4GYP2+ZmD+/gifKD4gGD+gEZ0mYPbvJmD3D2AGYPb8RmD3LQCGYP7+BmD9vmZg/v4GYPcvQYZg9y1BhmD3DE9WYPcvAIZg/r4GYPcMQCZg9y8BBmD+vgi00YZg9uwWYP7+CLTRRmD27BZg9ixGYP1kUUi3UQgeb/AAAAifdmD+/AZg/vyWYP79JmD+/bi1wkBA=="
-26:
-.base64 "g/8QGdJmD27yZg9w9gCD7xDzD2+7AAwAAGYP2/5mD+vH8w9vuwANAABmD9v+Zg/rz/MPb7sADgAAZg/b/mYP69fzD2+7AA8AAGYP2/5mD+vfg8MQi0wkBCnZgfkA////"
-jne 26b
-.base64 "Zg9v4GYPYuFmD2rBZg9v6mYPYutmD2rTifKD4giD+gEZ0mYPbvJmD3D2AGYP7+BmD9vmZg/v4GYP7+pmD9vuZg/v6mYPb8xmD2zlZg9tzYnyg+IEg/oBGdJmD27yZg9w9gBmD+/hZg/b5mYP7+GJ8oPiAoP6ARnSZg9u8mYPcPYAZg9vxGYPctAQZg/v4GYP2+ZmD+/gifKD4gGD+gEZ0mYPbvJmD3D2AGYPb8RmD3LQCGYP7+BmD9vmZg/v4GYPcvQYZg9y1BhmD3DE9WYPcvAIZg/r4GYPcMQCZg9y8BBmD+vgi00YZg9uwWYP/uCLTRRmD27BZg9ixGYP1kUUi0UUM0UYi00QiU0UiUUQi10cg8MEiV0ci0wkBCnZgfnA7///"
-jne 22b
-.base64 "i10ciwszTRCLQwQzRRSJRRCJTRSLRRAPyIlFKItFFA/IiUUsie+Ld0CLb0SLRyiJR0iLRyyJR0yLRyiJBotHLIlGBIPGCIPtAYl3QIlvRA=="
+.base64 "i3dAi29EiwYzR0iJRyiLRgQzR0yJRyyJ/Ynrg8MoiV0gi10giwMPyIlFEItDBA/IiUUU"
+call {vg_blowfish_encrypt_block}
+.base64 "i0UQD8iJRSiLRRQPyIlFLInvi3dAi29Ei0coiUdIi0csiUdMi0coiQaLRyyJRgSDxgiD7QGJd0CJb0Q="
 jne 21b
 20:
-.base64 "i3QkCItHSIkGi0dMiUYEi18wi3c0i288i384Zg/vwLkAAAAA8w9/RCQY8w9/RCQo8w9/RCQ48w9/RCRI8w9/RCRYiUwkaIlMJGyNZCRwjWQkkLkAAAAAiQwkiUwkBIlMJAiJTCQMiUwkEIlMJBSNZCRwuAAAAAC6AAAAADHJZg/vwGYP78lmD+/SZg/v22YP7+RmD+/tZg/v9mYP7//D"
+.base64 "i3QkCItHSIkGi0dMiUYEi18wi3c0i288i384Zg/vwLkAAAAA8w9/RCQY8w9/RCQo8w9/RCQ48w9/RCRI8w9/RCRYiUwkaIlMJGyNZCRwjWQkjLkAAAAAiQwkiUwkBIlMJAiJTCQMiUwkEIlMJBSJTCQYjWQkdLgAAAAAugAAAAAxyWYP78BmD+/JZg/v0mYP79tmD+/kZg/v7WYP7/ZmD+//ww=="
 .p2align 6"#,
+        vg_blowfish_encrypt_block = sym super::blowfish::vg_blowfish_encrypt_block::vg_blowfish_encrypt_block,
     )
 }
 
@@ -170,37 +153,20 @@ jne 29b
 /// * `iv` must be valid for reads and writes of 8 bytes.
 /// * `data` must be valid for reads and writes of `8 * n` bytes.
 /// * `iv` and `data` must not overlap each other or `schedule` (distinct Rust objects never do).
-/// * None of `schedule`, `iv` and `data` may overlap the arguments on the stack, overlap the return address on the stack or the 112 bytes of stack below it, or wrap around the end of the address space (no Rust object does).
+/// * None of `schedule`, `iv` and `data` may overlap the arguments on the stack, overlap the return address on the stack or the 116 bytes of stack below it, or wrap around the end of the address space (no Rust object does).
 #[unsafe(naked)]
 pub(crate) unsafe extern "C" fn vg_blowfish_cbc_decrypt_chained(schedule: *const [u8; 4168], iv: *mut [u8; 8], data: *mut [u8; 8], n: usize) {
     core::arch::naked_asm!(
         r#".base64 "jWQkkItEJHSJRCQEi0QkeIlEJAiLRCR8iUQkDIuEJIAAAACJRCQQieCDwBiJRCQUi0QkFIlYMIlwNIl4OIloPInHi3QkCIsGiUdIi0YEiUdMi0QkDIlHQItEJBCJR0SFwA=="
 je 20f
 21:
-.base64 "i3dAi29EiwaJRyiLRgSJRyyJ/Ynrg8MoiV0gi10giwMPyIlFEItDBA/IiUUUi1wkBIHDQBAAAIldHA=="
-22:
-.base64 "i10ci0sEi0UQMciJRRCLdRDB7hiB5v8AAACJ92YP78BmD+/JZg/v0mYP79uLXCQE"
-23:
-.base64 "g/8QGdJmD27yZg9w9gCD7xDzD287Zg/b/mYP68fzD2+7AAEAAGYP2/5mD+vP8w9vuwACAABmD9v+Zg/r1/MPb7sAAwAAZg/b/mYP69+DwxCLTCQEKdmB+QD///8="
-jne 23b
-.base64 "Zg9v4GYPYuFmD2rBZg9v6mYPYutmD2rTifKD4giD+gEZ0mYPbvJmD3D2AGYP7+BmD9vmZg/v4GYP7+pmD9vuZg/v6mYPb8xmD2zlZg9tzYnyg+IEg/oBGdJmD27yZg9w9gBmD+/hZg/b5mYP7+GJ8oPiAoP6ARnSZg9u8mYPcPYAZg9vxGYPctAQZg/v4GYP2+ZmD+/gifKD4gGD+gEZ0mYPbvJmD3D2AGYPb8RmD3LQCGYP7+BmD9vmZg/v4GYPcvQYZg9y1BhmD3DE9WYPcvAIZg/r4GYPcMQCZg9y8BBmD+vgi00UZg9uwWYPYsRmD9ZFFIt1EMHuEIHm/wAAAIn3Zg/vwGYP78lmD+/SZg/v24tcJAQ="
-24:
-.base64 "g/8QGdJmD27yZg9w9gCD7xDzD2+7AAQAAGYP2/5mD+vH8w9vuwAFAABmD9v+Zg/rz/MPb7sABgAAZg/b/mYP69fzD2+7AAcAAGYP2/5mD+vfg8MQi0wkBCnZgfkA////"
-jne 24b
-.base64 "Zg9v4GYPYuFmD2rBZg9v6mYPYutmD2rTifKD4giD+gEZ0mYPbvJmD3D2AGYP7+BmD9vmZg/v4GYP7+pmD9vuZg/v6mYPb8xmD2zlZg9tzYnyg+IEg/oBGdJmD27yZg9w9gBmD+/hZg/b5mYP7+GJ8oPiAoP6ARnSZg9u8mYPcPYAZg9vxGYPctAQZg/v4GYP2+ZmD+/gifKD4gGD+gEZ0mYPbvJmD3D2AGYPb8RmD3LQCGYP7+BmD9vmZg/v4GYPcvQYZg9y1BhmD3DE9WYPcvAIZg/r4GYPcMQCZg9y8BBmD+vgi00YZg9uwWYP/uCLTRRmD27BZg9ixGYP1kUUi3UQwe4Igeb/AAAAifdmD+/AZg/vyWYP79JmD+/bi1wkBA=="
-25:
-.base64 "g/8QGdJmD27yZg9w9gCD7xDzD2+7AAgAAGYP2/5mD+vH8w9vuwAJAABmD9v+Zg/rz/MPb7sACgAAZg/b/mYP69fzD2+7AAsAAGYP2/5mD+vfg8MQi0wkBCnZgfkA////"
-jne 25b
-.base64 "Zg9v4GYPYuFmD2rBZg9v6mYPYutmD2rTifKD4giD+gEZ0mYPbvJmD3D2AGYP7+BmD9vmZg/v4GYP7+pmD9vuZg/v6mYPb8xmD2zlZg9tzYnyg+IEg/oBGdJmD27yZg9w9gBmD+/hZg/b5mYP7+GJ8oPiAoP6ARnSZg9u8mYPcPYAZg9vxGYPctAQZg/v4GYP2+ZmD+/gifKD4gGD+gEZ0mYPbvJmD3D2AGYPb8RmD3LQCGYP7+BmD9vmZg/v4GYPcvQYZg9y1BhmD3DE9WYPcvAIZg/r4GYPcMQCZg9y8BBmD+vgi00YZg9uwWYP7+CLTRRmD27BZg9ixGYP1kUUi3UQgeb/AAAAifdmD+/AZg/vyWYP79JmD+/bi1wkBA=="
-26:
-.base64 "g/8QGdJmD27yZg9w9gCD7xDzD2+7AAwAAGYP2/5mD+vH8w9vuwANAABmD9v+Zg/rz/MPb7sADgAAZg/b/mYP69fzD2+7AA8AAGYP2/5mD+vfg8MQi0wkBCnZgfkA////"
-jne 26b
-.base64 "Zg9v4GYPYuFmD2rBZg9v6mYPYutmD2rTifKD4giD+gEZ0mYPbvJmD3D2AGYP7+BmD9vmZg/v4GYP7+pmD9vuZg/v6mYPb8xmD2zlZg9tzYnyg+IEg/oBGdJmD27yZg9w9gBmD+/hZg/b5mYP7+GJ8oPiAoP6ARnSZg9u8mYPcPYAZg9vxGYPctAQZg/v4GYP2+ZmD+/gifKD4gGD+gEZ0mYPbvJmD3D2AGYPb8RmD3LQCGYP7+BmD9vmZg/v4GYPcvQYZg9y1BhmD3DE9WYPcvAIZg/r4GYPcMQCZg9y8BBmD+vgi00YZg9uwWYP/uCLTRRmD27BZg9ixGYP1kUUi0UUM0UYi00QiU0UiUUQi10cg+sEiV0ci0wkBCnZgfkA8P//"
-jne 22b
-.base64 "i10ci0sEM00QiwMzRRSJRRCJTRSLRRAPyIlFKItFFA/IiUUsie+Ld0CLb0SLRygzR0iJRyiLRywzR0yJRyyLBolHSItGBIlHTItHKIkGi0csiUYEg8YIg+0BiXdAiW9E"
+.base64 "i3dAi29EiwaJRyiLRgSJRyyJ/Ynrg8MoiV0gi10giwMPyIlFEItDBA/IiUUU"
+call {vg_blowfish_decrypt_block}
+.base64 "i0UQD8iJRSiLRRQPyIlFLInvi3dAi29Ei0coM0dIiUcoi0csM0dMiUcsiwaJR0iLRgSJR0yLRyiJBotHLIlGBIPGCIPtAYl3QIlvRA=="
 jne 21b
 20:
-.base64 "i3QkCItHSIkGi0dMiUYEi18wi3c0i288i384Zg/vwLkAAAAA8w9/RCQY8w9/RCQo8w9/RCQ48w9/RCRI8w9/RCRYiUwkaIlMJGyNZCRwjWQkkLkAAAAAiQwkiUwkBIlMJAiJTCQMiUwkEIlMJBSNZCRwuAAAAAC6AAAAADHJZg/vwGYP78lmD+/SZg/v22YP7+RmD+/tZg/v9mYP7//D"
+.base64 "i3QkCItHSIkGi0dMiUYEi18wi3c0i288i384Zg/vwLkAAAAA8w9/RCQY8w9/RCQo8w9/RCQ48w9/RCRI8w9/RCRYiUwkaIlMJGyNZCRwjWQkjLkAAAAAiQwkiUwkBIlMJAiJTCQMiUwkEIlMJBSJTCQYjWQkdLgAAAAAugAAAAAxyWYP78BmD+/JZg/v0mYP79tmD+/kZg/v7WYP7/ZmD+//ww=="
 .p2align 6"#,
+        vg_blowfish_decrypt_block = sym super::blowfish::vg_blowfish_decrypt_block::vg_blowfish_decrypt_block,
     )
 }

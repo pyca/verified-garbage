@@ -47,13 +47,14 @@ section
 (`Proof.Modes.X86.CoreSpec`), with the key the schedule at the address in the
 first stack argument, read in place, its cipher `Spec.Blowfish.cipher` or
 `Spec.Blowfish.invCipher` under it, and the key ready whenever that schedule
-and its address are still there, apart from every writable region (`Ready`):
-`prepare` does nothing.
+and its address are still there, apart from every writable region, and the
+four bytes of stack its call of the block function uses apart from them and
+from the scratch buffer (`ReadyCall`): `prepare` does nothing.
 
 `Fits cs w n`: what the lemmas about the functions need of a core and its
 `CoreSpec` (its key a schedule through the first stack argument, blocks of
 two words, `n` bytes of stack, a scratch buffer of `w` 64-bit words), which
-this core has with 11 words and no stack (`dirFits`).
+this core has with 11 words and four bytes of stack (`dirFits`).
 -/
 
 @[expose] public section
@@ -82,11 +83,6 @@ and from every writable region. -/
 def KeyArgs (s : State) (rs : List Region) (k : Schedule) : Prop :=
   ∃ S, SchedAt s k S ∧ Apart S (s.ea (at_ .esp 4)) rs ∧ Apart S (s.ea (at_ .esp 4)) s.wr
 
-/-- The schedule through the first stack argument, apart from every writable
-region. -/
-def Ready (s : State) (k : Schedule) : Prop :=
-  ∃ S, SchedAt s k S ∧ Apart S (s.ea (at_ .esp 4)) s.wr
-
 theorem Apart.sub {S : BitVec 32} {a : Addr} {ws rs : List Region} (h : Apart S a ws)
     (hs : ∀ r ∈ rs, ∃ r' ∈ ws, Region.Sub r r') : Apart S a rs := fun r hr => by
   obtain ⟨r', hr', hsub⟩ := hs r hr
@@ -102,14 +98,6 @@ theorem SchedAt.frame {s s' : State} {k : Schedule} {S : BitVec 32} {rs : List R
   · rw [hea, hf.readW (Region.contains_self _ _) (fun r hr => (ha r hr).2) (by decide), hv]
   · rw [hk, scheduleAt_eq_of_frame _ hf fun r hr => (ha r hr).1]
 
-theorem Ready.frame {s s' : State} {k : Schedule} {rs : List Region} (h : Ready s k)
-    (hesp : s'.gpr .esp = s.gpr .esp) (hrd : s'.rd = s.rd) (hwr : s'.wr = s.wr) (hf : Frame rs s.mem s'.mem)
-    (hs : ∀ r ∈ rs, ∃ r' ∈ s.wr, Region.Sub r r') : Ready s' k := by
-  obtain ⟨S, hS, ha⟩ := h
-  obtain hea : s'.ea (at_ .esp 4) = s.ea (at_ .esp 4) := by
-    show (s'.gpr .esp + _).setWidth 64 = (s.gpr .esp + _).setWidth 64; rw [hesp]
-  exact ⟨S, hS.frame (ha.sub hs) hesp hrd hwr hf, by rw [hwr, hea]; exact ha⟩
-
 theorem keyArgs_congr {s s' : State} {rs : List Region} {k : Schedule} (h : KeyArgs s rs k)
     (hesp : s'.gpr .esp = s.gpr .esp) (hrd : s'.rd = s.rd) (hwr : s'.wr = s.wr) (hf : Frame rs s.mem s'.mem) :
     KeyArgs s' rs k := by
@@ -117,6 +105,46 @@ theorem keyArgs_congr {s s' : State} {rs : List Region} {k : Schedule} (h : KeyA
   obtain hea : s'.ea (at_ .esp 4) = s.ea (at_ .esp 4) := by
     show (s'.gpr .esp + _).setWidth 64 = (s.gpr .esp + _).setWidth 64; rw [hesp]
   exact ⟨S, hS.frame ha hesp hrd hwr hf, by rw [hea]; exact ha, by rw [hwr, hea]; exact hw⟩
+
+/-- What the functions give a core with `n` bytes of stack of the key:
+`KeyArgs`, and the stack apart from the regions `rs`, from the schedule and
+from the argument that holds its address. -/
+def KeyArgsN (n : Nat) (s : State) (rs : List Region) (k : Schedule) : Prop :=
+  KeyArgs s rs k ∧ (∀ r ∈ rs, Region.Disjoint (stkRegion (s.gpr .esp) n) r) ∧
+    Region.Disjoint (stkRegion (s.gpr .esp) n) ⟨(arg s 0).setWidth 64, 4168⟩ ∧
+    Region.Disjoint (stkRegion (s.gpr .esp) n) ⟨s.ea (at_ .esp 4), 4⟩
+
+theorem ea_esp_congr {s s' : State} (h : s'.gpr .esp = s.gpr .esp) : s'.ea (at_ .esp 4) = s.ea (at_ .esp 4) := by
+  show (s'.gpr .esp + _).setWidth 64 = (s.gpr .esp + _).setWidth 64; rw [h]
+
+theorem keyArgsN_frame {n : Nat} {s s' : State} {rs : List Region} {k : Schedule} (h : KeyArgsN n s rs k)
+    (hesp : s'.gpr .esp = s.gpr .esp) (hrd : s'.rd = s.rd) (hwr : s'.wr = s.wr) (hf : Frame rs s.mem s'.mem) :
+    KeyArgsN n s' rs k := by
+  obtain ⟨hk, d1, d2, d3⟩ := h
+  obtain ⟨S, hS, ha, hw⟩ := hk
+  obtain e : arg s' 0 = arg s 0 := by
+    show s'.mem.readW (s'.ea (at_ .esp 4)) 32 = s.mem.readW (s.ea (at_ .esp 4)) 32
+    rw [ea_esp_congr hesp]
+    exact hf.readW (Region.contains_self _ _) (fun r hr => (ha r hr).2) (by decide)
+  exact ⟨keyArgs_congr ⟨S, hS, ha, hw⟩ hesp hrd hwr hf, by rw [hesp]; exact d1, by rw [hesp, e]; exact d2,
+    by rw [hesp, ea_esp_congr hesp]; exact d3⟩
+
+/-- The key ready for a core with `total` slots at `B` that calls the block
+function: the schedule through the first stack argument, apart from every
+writable region, and the call's four bytes of stack apart from the schedule,
+from that argument and from the scratch buffer. -/
+def ReadyCall (total : Nat) (s : State) (B : BitVec 32) (k : Schedule) : Prop :=
+  ∃ S, SchedAt s k S ∧ Apart S (s.ea (at_ .esp 4)) s.wr ∧
+    Region.Disjoint (stkRegion (s.gpr .esp) 4) ⟨S.setWidth 64, 4168⟩ ∧
+    Region.Disjoint (stkRegion (s.gpr .esp) 4) ⟨s.ea (at_ .esp 4), 4⟩ ∧
+    Region.Disjoint (stkRegion (s.gpr .esp) 4) ⟨B.setWidth 64, 4 * total⟩ ∧ B.toNat + 4 * total ≤ 2 ^ 32
+
+theorem readyCall_frame {n : Nat} {s s' : State} {B : BitVec 32} {k : Schedule} {rs : List Region}
+    (h : ReadyCall n s B k) (hesp : s'.gpr .esp = s.gpr .esp) (hrd : s'.rd = s.rd) (hwr : s'.wr = s.wr)
+    (hf : Frame rs s.mem s'.mem) (hs : ∀ r ∈ rs, ∃ r' ∈ s.wr, Region.Sub r r') : ReadyCall n s' B k := by
+  obtain ⟨S, hS, ha, d1, d2, d3, hfit⟩ := h
+  exact ⟨S, hS.frame (ha.sub hs) hesp hrd hwr hf, by rw [hwr, ea_esp_congr hesp]; exact ha, by rw [hesp]; exact d1,
+    by rw [hesp, ea_esp_congr hesp]; exact d2, by rw [hesp]; exact d3, hfit⟩
 
 /-! ## The block -/
 
@@ -158,13 +186,15 @@ theorem stored_block (m : Mem) (Pa : Addr) (L R : BitVec 32) :
 theorem dirCore_total (up : Bool) : (dirCore up).total = 22 := rfl
 theorem crypt_wp (up : Bool) {s : State} {B : BitVec 32} {k : Schedule}
     (hB : s.gpr VG.Impl.Modes.X86.sb = B) (hs : VG.Proof.Modes.X86.ScrIn s B (dirCore up).total)
-    (hr : Ready s k) :
+    (hr : ReadyCall (dirCore up).total s B k) (hsp : (dirCore up).stack ≤ (s.gpr .esp).toNat) :
     WP isa (dirCore up).crypt s fun s' => s'.gpr VG.Impl.Modes.X86.sb = B ∧ s'.gpr .esp = s.gpr .esp ∧
-      Ready s' k ∧ Frame [coreRegion (dirCore up) B, stkRegion (s.gpr .esp) (dirCore up).stack] s.mem s'.mem ∧
+      ReadyCall (dirCore up).total s' B k ∧
+      Frame [coreRegion (dirCore up) B, stkRegion (s.gpr .esp) (dirCore up).stack] s.mem s'.mem ∧
       (∀ j < (dirCore up).G, Spec.Aes.bytesAt s'.mem (blkAddr (dirCore up) B j) (4 * (dirCore up).bw) =
         dirCipher up k (Spec.Aes.bytesAt s.mem (blkAddr (dirCore up) B j) (4 * (dirCore up).bw))) ∧
       s'.rd = s.rd ∧ s'.wr = s.wr := by
-  obtain ⟨S, ⟨hin, hv, hk, hsch, hSfit⟩, ha⟩ := hr
+  obtain ⟨S, ⟨hin, hv, hk, hsch, hSfit⟩, ha, dSK, dSA, dSB, -⟩ := hr
+  have hsp' : 4 ≤ (s.gpr .esp).toNat := hsp
   have hB' : s.gpr .edi = B := hB
   have hfit := hs.fit
   rw [dirCore_total] at hfit
@@ -178,7 +208,7 @@ theorem crypt_wp (up : Bool) {s : State} {B : BitVec 32} {k : Schedule}
   obtain aA := (ha _ scr).2
   let Pa := slot B 40
   obtain e44 : Pa + BitVec.ofNat 64 4 = slot B 44 := Offset.add_add _ _ _
-  show WP isa (.seq (.block (modeSetup ++ loadBlock)) (.seq (cipher 4 up) (.block modeStore))) s _
+  show WP isa (.seq (.block (modeSetup ++ loadBlock)) (.seq (blockCall up) (.block modeStore))) s _
   apply WP.seq
   rw [WP.block_append_iff]
   refine WP.mono (WP.keep [.ebp, .ebx] (setup_run s hB' bfit (wS 32 (by decide))) (by decide))
@@ -225,13 +255,19 @@ theorem crypt_wp (up : Bool) {s : State} {B : BitVec 32} {k : Schedule}
     · rw [keep_reads k₁₂]; exact ⟨_, hsch, Offset.contains_base _ (by omega_using [ho]) (by omega_using [ho])⟩
     · exact aS.symm.sub_left (Region.sub_prefix (by decide))
     · rw [esp₂, ← hea]; exact aA.symm.sub_left (Region.sub_prefix (by decide))
+  obtain sub40 : Region.Sub ⟨B.setWidth 64, 40⟩ ⟨B.setWidth 64, 4 * 22⟩ := Region.sub_prefix (by decide)
   apply WP.seq
-  refine WP.mono (cipher_run CE up) fun u₃ ⟨c₃, ck₃, cf₃⟩ => ?_
+  refine WP.mono (cipher_call CE up (blockName up) (by rw [esp₂]; exact hsp')
+    (by rw [esp₂]; exact (dSB.sub_right sub40).symm) (by rw [esp₂]; exact dSK.symm)
+    (by rw [esp₂, ← hea]; exact dSA.symm)) fun u₃ ⟨c₃, ck₃, cf₃⟩ => ?_
+  rw [esp₂] at cf₃
   obtain k₃ : Keep [.ebp, .ebx, .eax, .ecx, .edx, .esi, .edi] s u₃ := (k₁₂.trans ck₃).mono (by decide)
-  obtain F₃ : Frame [⟨B.setWidth 64, 48⟩] s.mem u₃.mem :=
-    F₂.trans (cf₃.sub fun r hr => by
-      simp only [List.mem_singleton] at hr; subst hr
-      exact ⟨_, List.mem_singleton_self _, Offset.sub_base _ (by decide)⟩)
+  obtain F₃ : Frame [⟨B.setWidth 64, 48⟩, stkRegion (s.gpr .esp) 4] s.mem u₃.mem :=
+    (F₂.mono fun r hr => by
+        simp only [List.mem_singleton] at hr; subst hr; exact List.mem_cons_self).trans (cf₃.sub fun r hr => by
+      rcases List.mem_append.mp hr with hr | hr <;> simp only [List.mem_singleton] at hr <;> subst hr
+      · exact ⟨_, List.mem_cons_self, Offset.sub_base _ (by decide)⟩
+      · exact ⟨_, List.mem_cons_of_mem _ List.mem_cons_self, fun _ h => h⟩)
   obtain w₃ : ∀ d, d + 4 ≤ 48 → InRegions u₃.wr (slot B d) 4 := fun d hd => by rw [k₃.2.2]; exact wS d hd
   -- the block out
   refine WP.mono (WP.keep [.eax, .edi] (store_run u₃ ((ck₃.gpr (by decide)).trans CE.bp) bfit
@@ -240,20 +276,21 @@ theorem crypt_wp (up : Bool) {s : State} {B : BitVec 32} {k : Schedule}
     fun u₄ ⟨⟨m₄, di₄⟩, k₄⟩ => ?_
   obtain k₄' : Keep [.ebp, .ebx, .eax, .ecx, .edx, .esi, .edi] s u₄ := (k₃.trans k₄).mono (by decide)
   obtain esp₄ : u₄.gpr .esp = s.gpr .esp := k₄'.gpr (by decide)
-  obtain F₄ : Frame [⟨B.setWidth 64, 48⟩] s.mem u₄.mem := by
+  obtain F₄ : Frame [⟨B.setWidth 64, 48⟩, stkRegion (s.gpr .esp) 4] s.mem u₄.mem := by
     rw [m₄]
-    exact (F₃.writeW (List.mem_singleton_self _) _ (Offset.contains_base _ (d := 40) (n := 4) (by decide)
-      (by decide))).writeW (List.mem_singleton_self _) _ (Offset.contains_base _ (d := 44) (n := 4) (by decide)
+    exact (F₃.writeW List.mem_cons_self _ (Offset.contains_base _ (d := 40) (n := 4) (by decide)
+      (by decide))).writeW List.mem_cons_self _ (Offset.contains_base _ (d := 44) (n := 4) (by decide)
       (by decide))
   have rd₄ : u₄.rd = s.rd := k₄'.2.1
   have wr₄ : u₄.wr = s.wr := k₄'.2.2
   obtain hS : SchedAt s k S := ⟨hin, hv, hk, hsch, hSfit⟩
-  refine ⟨di₄, esp₄, ⟨S, hS.frame apS esp₄ rd₄ wr₄ (wide F₄),
-      by rw [wr₄, show u₄.ea (at_ .esp 4) = s.ea (at_ .esp 4) by
-        show (u₄.gpr .esp + _).setWidth 64 = (s.gpr .esp + _).setWidth 64; rw [esp₄]]; exact ha⟩,
-    F₄.sub fun r hr => ?_, fun j hj => ?_, rd₄, wr₄⟩
-  · simp only [List.mem_singleton] at hr; subst hr
-    exact ⟨_, List.mem_cons_self, fun _ h => h⟩
+  obtain apS' : Apart S (s.ea (at_ .esp 4)) [⟨B.setWidth 64, 48⟩, stkRegion (s.gpr .esp) 4] := fun r hr => by
+    rcases mem_two hr with rfl | rfl
+    · exact ⟨aS.sub_right core48, aA.sub_right core48⟩
+    · exact ⟨dSK.symm, dSA.symm⟩
+  refine ⟨di₄, esp₄, ⟨S, hS.frame apS' esp₄ rd₄ wr₄ F₄, by rw [wr₄, ea_esp_congr esp₄]; exact ha,
+      by rw [esp₄]; exact dSK, by rw [esp₄, ea_esp_congr esp₄]; exact dSA, by rw [esp₄]; exact dSB, hfit⟩,
+    F₄, fun j hj => ?_, rd₄, wr₄⟩
   · obtain rfl : j = 0 := by simp only [dirCore] at hj; omega_using [hj]
     obtain hba : blkAddr (dirCore up) B 0 = Pa := by
       simp only [blkAddr, slotA, dirCore, Offset.add_add]; rfl
@@ -275,27 +312,21 @@ theorem crypt_wp (up : Bool) {s : State} {B : BitVec 32} {k : Schedule}
 def dirCoreSpec (up : Bool) : CoreSpec (dirCore up) where
   Key := Schedule
   cipher := dirCipher up
-  KeyArgs := KeyArgs
-  Ready s B k := Ready s k ∧ B.toNat + 4 * (dirCore up).total ≤ 2 ^ 32
+  KeyArgs := KeyArgsN 4
+  Ready := ReadyCall (dirCore up).total
   cipher_len _ _ := dirCipher_len _ _ _
   layout := ⟨by simp only [dirCore]; decide, .inl rfl, by simp only [dirCore]; omega_using [],
     by simp only [dirCore]; omega_using []⟩
-  keyArgs_congr h e r w _ f := keyArgs_congr h e r w f
-  ready_frame h e r w _ hf hs _ := ⟨h.1.frame e r w hf hs, h.2⟩
-  prepare_wp hB hs _ hk _ := by
-    obtain ⟨S, hS, -, hw⟩ := hk
-    refine WP.block_nil ⟨⟨⟨S, hS, hw⟩, hs.fit⟩, hB, rfl, Frame.refl _ _, rfl, rfl⟩
-  crypt_wp hB hs hr _ := WP.mono (crypt_wp up hB hs hr.1) fun _ ⟨b, e, r, h⟩ => ⟨b, e, ⟨r, hr.2⟩, h⟩
+  keyArgs_congr h e r w _ f := keyArgsN_frame h e r w f
+  ready_frame h e r w _ hf hs _ := readyCall_frame h e r w hf hs
+  prepare_wp hB hs hR hk _ := by
+    obtain ⟨⟨S, hS, -, hw⟩, hsr, hsk, hsa⟩ := hk
+    obtain e : arg _ 0 = S := hS.2.1
+    rw [e] at hsk
+    exact WP.block_nil ⟨⟨S, hS, hw, hsk, hsa, hsr _ hR, hs.fit⟩, hB, rfl, Frame.refl _ _, rfl, rfl⟩
+  crypt_wp hB hs hr hsp := crypt_wp up hB hs hr hsp
 
 /-! ## Cores that fit the functions -/
-
-/-- What the functions give a core with `n` bytes of stack of the key:
-`KeyArgs`, and the stack apart from the regions `rs`, from the schedule and
-from the argument that holds its address. -/
-def KeyArgsN (n : Nat) (s : State) (rs : List Region) (k : Schedule) : Prop :=
-  KeyArgs s rs k ∧ (∀ r ∈ rs, Region.Disjoint (stkRegion (s.gpr .esp) n) r) ∧
-    Region.Disjoint (stkRegion (s.gpr .esp) n) ⟨(arg s 0).setWidth 64, 4168⟩ ∧
-    Region.Disjoint (stkRegion (s.gpr .esp) n) ⟨s.ea (at_ .esp 4), 4⟩
 
 /-- A core of Blowfish's modes on x86 with its `CoreSpec`, as the lemmas
 about the functions take it (`scr_eq`, `Fb.seqPre_of`, `Fb.keyArgs_of` and
@@ -311,8 +342,8 @@ structure Fits {c : VG.Impl.Modes.X86.Core} (cs : CoreSpec c) (w n : Nat) where
   stack : c.stack = n
   total : c.total = 2 * w
 
-/-- The core a block at a time fits, with 11 words and no stack. -/
-def dirFits (up : Bool) : Fits (dirCoreSpec up) 11 0 := ⟨id, fun h => h.1, rfl, rfl, rfl, rfl⟩
+/-- The core a block at a time fits, with 11 words and four bytes of stack. -/
+def dirFits (up : Bool) : Fits (dirCoreSpec up) 11 4 := ⟨id, id, rfl, rfl, rfl, rfl⟩
 
 end VG.Proof.Blowfish.X86
 
@@ -328,7 +359,7 @@ end
 (`Fits cs w n`) whose cipher is Blowfish's, with the working space, `w`
 64-bit words, as a fifth argument and `n` bytes of stack below `esp`
 (`fbX86 w n`); `ofb_wp_x86`, `cfbEncrypt_wp`, `cfbDecrypt_wp` are those of
-Blowfish's core (`dirCoreSpec true`, 11 words, no stack). The contract's
+Blowfish's core (`dirCoreSpec true`, 11 words, four bytes of stack). The contract's
 narrowing (`fb_verified`) and the initial taint (`fbTaint w n`) are for any
 `w` and `n`. The chaining value is written back, so it is
 writable, and the taint analysis knows the argument words holding the
@@ -345,9 +376,6 @@ open VG VG.X86 VG.Impl.Blowfish.X86
 
 theorem disjoint_empty (r : Region) (a : Addr) : Region.Disjoint ⟨a, 0⟩ r := fun _ h => by
   simp only [Region.Contains] at h; omega_arith
-
-/-- No byte below the stack pointer: apart from every region. -/
-theorem below0 (e : BitVec 32) (r : Region) : Region.Disjoint (below e 0) r := disjoint_empty _ _
 
 /-- The scratch buffer of a core that fits is the fifth argument's `w` words. -/
 theorem scr_eq {c : VG.Impl.Modes.X86.Core} {cs : Proof.Modes.X86.CoreSpec c} {w n : Nat} (f : Fits cs w n)
@@ -383,7 +411,7 @@ namespace VG.Proof.Blowfish.X86.Fb
 open VG VG.X86 VG.Impl.Blowfish.X86 VG.Impl.Modes
 open VG.Proof.Modes.X86 (SeqPre ofb_wp cfbEnc_wp cfbDec_wp)
 open VG.Proof.Modes.X86 (stkRegion)
-open VG.Proof.Blowfish.X86 (scr_eq disjoint_empty KeyArgs KeyArgsN Fits dirFits stk_apart below0 dirCoreSpec
+open VG.Proof.Blowfish.X86 (scr_eq disjoint_empty KeyArgs KeyArgsN Fits dirFits stk_apart below4 dirCoreSpec
   cbcBlocksAt_chunks)
 
 /-- Blowfish under the schedule at the first argument. -/
@@ -552,16 +580,16 @@ theorem cfbDecrypt_wp_of (f : Fits cs w n) (hc : ∀ k, cs.cipher (f.toKey k) = 
 
 end
 
-theorem ofb_wp_x86 {s₀ : State} (hp : (fbX86 11 0 ofbPost).pre s₀) :
-    WP isa ofb s₀ fun s' => abiPreserved s₀ s' ∧ (fbX86 11 0 ofbPost).post s₀ s' :=
+theorem ofb_wp_x86 {s₀ : State} (hp : (fbX86 11 4 ofbPost).pre s₀) :
+    WP isa ofb s₀ fun s' => abiPreserved s₀ s' ∧ (fbX86 11 4 ofbPost).post s₀ s' :=
   ofb_wp_of (dirFits true) (fun _ => rfl) hp
 
-theorem cfbEncrypt_wp {s₀ : State} (hp : (fbX86 11 0 cfbEncPost).pre s₀) :
-    WP isa cfbEncrypt s₀ fun s' => abiPreserved s₀ s' ∧ (fbX86 11 0 cfbEncPost).post s₀ s' :=
+theorem cfbEncrypt_wp {s₀ : State} (hp : (fbX86 11 4 cfbEncPost).pre s₀) :
+    WP isa cfbEncrypt s₀ fun s' => abiPreserved s₀ s' ∧ (fbX86 11 4 cfbEncPost).post s₀ s' :=
   cfbEncrypt_wp_of (dirFits true) (fun _ => rfl) hp
 
-theorem cfbDecrypt_wp {s₀ : State} (hp : (fbX86 11 0 cfbDecPost).pre s₀) :
-    WP isa cfbDecrypt s₀ fun s' => abiPreserved s₀ s' ∧ (fbX86 11 0 cfbDecPost).post s₀ s' :=
+theorem cfbDecrypt_wp {s₀ : State} (hp : (fbX86 11 4 cfbDecPost).pre s₀) :
+    WP isa cfbDecrypt s₀ fun s' => abiPreserved s₀ s' ∧ (fbX86 11 4 cfbDecPost).post s₀ s' :=
   cfbDecrypt_wp_of (dirFits true) (fun _ => rfl) hp
 
 /-! ## Constant time -/
@@ -623,16 +651,16 @@ theorem fbTaint_agree {w n : Nat} {post : State → State → Prop} {s₁ s₂ :
       Mem.readW_byte s₁.mem _ (Nat.mod_lt _ (by omega_arith)), Mem.readW_byte s₂.mem _ (Nat.mod_lt _ (by omega_arith))]
     exact congrArg _ (ha _ (by omega_arith))
 
-theorem ofb_ct : ConstantTime isa (fbX86 11 0 ofbPost).pre (fbX86 11 0 ofbPost).pub ofb :=
-  VG.Taint.constantTime (A := VG.X86.sseTaint) (fbTaint 11 0) (fun _ _ h₁ h₂ hp => fbTaint_agree h₁ h₂ hp)
+theorem ofb_ct : ConstantTime isa (fbX86 11 4 ofbPost).pre (fbX86 11 4 ofbPost).pub ofb :=
+  VG.Taint.constantTime (A := VG.X86.sseTaint) (fbTaint 11 4) (fun _ _ h₁ h₂ hp => fbTaint_agree h₁ h₂ hp)
     (by taint_decide)
 
-theorem cfbEncrypt_ct : ConstantTime isa (fbX86 11 0 cfbEncPost).pre (fbX86 11 0 cfbEncPost).pub cfbEncrypt :=
-  VG.Taint.constantTime (A := VG.X86.sseTaint) (fbTaint 11 0) (fun _ _ h₁ h₂ hp => fbTaint_agree h₁ h₂ hp)
+theorem cfbEncrypt_ct : ConstantTime isa (fbX86 11 4 cfbEncPost).pre (fbX86 11 4 cfbEncPost).pub cfbEncrypt :=
+  VG.Taint.constantTime (A := VG.X86.sseTaint) (fbTaint 11 4) (fun _ _ h₁ h₂ hp => fbTaint_agree h₁ h₂ hp)
     (by taint_decide)
 
-theorem cfbDecrypt_ct : ConstantTime isa (fbX86 11 0 cfbDecPost).pre (fbX86 11 0 cfbDecPost).pub cfbDecrypt :=
-  VG.Taint.constantTime (A := VG.X86.sseTaint) (fbTaint 11 0) (fun _ _ h₁ h₂ hp => fbTaint_agree h₁ h₂ hp)
+theorem cfbDecrypt_ct : ConstantTime isa (fbX86 11 4 cfbDecPost).pre (fbX86 11 4 cfbDecPost).pub cfbDecrypt :=
+  VG.Taint.constantTime (A := VG.X86.sseTaint) (fbTaint 11 4) (fun _ _ h₁ h₂ hp => fbTaint_agree h₁ h₂ hp)
     (by taint_decide)
 
 /-! ## The contracts -/
@@ -690,7 +718,7 @@ def satState : State where
   wr := [⟨0x2000, 8⟩, ⟨0x3000, 0⟩, ⟨0x4000, 88⟩, ⟨0x8004, 20⟩]
 
 theorem wide_implies_ofb :
-    (wideContract 11 0 ofbPost).Implies (Proof.Blowfish.fbScratchContract X86.abi 11 Proof.Blowfish.ofbPost) := by
+    (wideContract 11 4 ofbPost).Implies (Proof.Blowfish.fbScratchContract X86.abi 11 Proof.Blowfish.ofbPost 4) := by
   refine { pre := ?_, post := ?_, pub := ?_, sat := ?_ }
   · intro s h
     sig_pre [Proof.Blowfish.fbScratchContract, Proof.Blowfish.fbScratchSig, Spec.Blowfish.ofbSig, Proof.Blowfish.ofbPost, X86.abi, X86.argSlots, X86.argVal, X86.argBytes, wideContract, fbX86, ofbPost] at h
@@ -702,15 +730,16 @@ theorem wide_implies_ofb :
       | with_reducible assumption
       | with_reducible exact Region.Disjoint.symm ‹_›
       | omega_arith
-      | with_reducible exact below0 _ _
+      | (rw [below4 ‹4 ≤ (s.gpr Reg.esp).toNat›]; first | with_reducible assumption | with_reducible exact Region.Disjoint.symm ‹_›)
       | (simp only [Nat.mul_comm] at *; first | with_reducible assumption | with_reducible exact Region.Disjoint.symm ‹_›)
+      | (simp only [Nat.mul_comm] at *; rw [below4 ‹4 ≤ (s.gpr Reg.esp).toNat›]; first | with_reducible assumption | with_reducible exact Region.Disjoint.symm ‹_›)
   · sig_implies_post [Proof.Blowfish.fbScratchContract, Proof.Blowfish.fbScratchSig, Spec.Blowfish.ofbSig, Proof.Blowfish.ofbPost, X86.abi, X86.argSlots, X86.argVal, X86.argBytes, wideContract, fbX86, ofbPost, ciph, ivAt, dataAt]
   · sig_implies_pub [Proof.Blowfish.fbScratchContract, Proof.Blowfish.fbScratchSig, Spec.Blowfish.ofbSig, Proof.Blowfish.ofbPost, X86.abi, X86.argSlots, X86.argVal, X86.argBytes, wideContract, fbX86, ofbPost]
   · sig_implies_sat [Proof.Blowfish.fbScratchContract, Proof.Blowfish.fbScratchSig, Spec.Blowfish.ofbSig, Proof.Blowfish.ofbPost, X86.abi, X86.argSlots, X86.argVal, X86.argBytes, wideContract, fbX86, ofbPost]
       [satState, arg, argAddr, Mem.readW, Mem.read] using satState
 
 theorem wide_implies_cfbEnc :
-    (wideContract 11 0 cfbEncPost).Implies (Proof.Blowfish.fbScratchContract X86.abi 11 Proof.Blowfish.cfbEncPost) := by
+    (wideContract 11 4 cfbEncPost).Implies (Proof.Blowfish.fbScratchContract X86.abi 11 Proof.Blowfish.cfbEncPost 4) := by
   refine { pre := ?_, post := ?_, pub := ?_, sat := ?_ }
   · intro s h
     sig_pre [Proof.Blowfish.fbScratchContract, Proof.Blowfish.fbScratchSig, Spec.Blowfish.ofbSig, Proof.Blowfish.cfbEncPost, X86.abi, X86.argSlots, X86.argVal, X86.argBytes, wideContract, fbX86, cfbEncPost] at h
@@ -722,15 +751,16 @@ theorem wide_implies_cfbEnc :
       | with_reducible assumption
       | with_reducible exact Region.Disjoint.symm ‹_›
       | omega_arith
-      | with_reducible exact below0 _ _
+      | (rw [below4 ‹4 ≤ (s.gpr Reg.esp).toNat›]; first | with_reducible assumption | with_reducible exact Region.Disjoint.symm ‹_›)
       | (simp only [Nat.mul_comm] at *; first | with_reducible assumption | with_reducible exact Region.Disjoint.symm ‹_›)
+      | (simp only [Nat.mul_comm] at *; rw [below4 ‹4 ≤ (s.gpr Reg.esp).toNat›]; first | with_reducible assumption | with_reducible exact Region.Disjoint.symm ‹_›)
   · sig_implies_post [Proof.Blowfish.fbScratchContract, Proof.Blowfish.fbScratchSig, Spec.Blowfish.ofbSig, Proof.Blowfish.cfbEncPost, X86.abi, X86.argSlots, X86.argVal, X86.argBytes, wideContract, fbX86, cfbEncPost, ciph, ivAt, dataAt]
   · sig_implies_pub [Proof.Blowfish.fbScratchContract, Proof.Blowfish.fbScratchSig, Spec.Blowfish.ofbSig, Proof.Blowfish.cfbEncPost, X86.abi, X86.argSlots, X86.argVal, X86.argBytes, wideContract, fbX86, cfbEncPost]
   · sig_implies_sat [Proof.Blowfish.fbScratchContract, Proof.Blowfish.fbScratchSig, Spec.Blowfish.ofbSig, Proof.Blowfish.cfbEncPost, X86.abi, X86.argSlots, X86.argVal, X86.argBytes, wideContract, fbX86, cfbEncPost]
       [satState, arg, argAddr, Mem.readW, Mem.read] using satState
 
 theorem wide_implies_cfbDec :
-    (wideContract 11 0 cfbDecPost).Implies (Proof.Blowfish.fbScratchContract X86.abi 11 Proof.Blowfish.cfbDecPost) := by
+    (wideContract 11 4 cfbDecPost).Implies (Proof.Blowfish.fbScratchContract X86.abi 11 Proof.Blowfish.cfbDecPost 4) := by
   refine { pre := ?_, post := ?_, pub := ?_, sat := ?_ }
   · intro s h
     sig_pre [Proof.Blowfish.fbScratchContract, Proof.Blowfish.fbScratchSig, Spec.Blowfish.ofbSig, Proof.Blowfish.cfbDecPost, X86.abi, X86.argSlots, X86.argVal, X86.argBytes, wideContract, fbX86, cfbDecPost] at h
@@ -742,8 +772,9 @@ theorem wide_implies_cfbDec :
       | with_reducible assumption
       | with_reducible exact Region.Disjoint.symm ‹_›
       | omega_arith
-      | with_reducible exact below0 _ _
+      | (rw [below4 ‹4 ≤ (s.gpr Reg.esp).toNat›]; first | with_reducible assumption | with_reducible exact Region.Disjoint.symm ‹_›)
       | (simp only [Nat.mul_comm] at *; first | with_reducible assumption | with_reducible exact Region.Disjoint.symm ‹_›)
+      | (simp only [Nat.mul_comm] at *; rw [below4 ‹4 ≤ (s.gpr Reg.esp).toNat›]; first | with_reducible assumption | with_reducible exact Region.Disjoint.symm ‹_›)
   · sig_implies_post [Proof.Blowfish.fbScratchContract, Proof.Blowfish.fbScratchSig, Spec.Blowfish.ofbSig, Proof.Blowfish.cfbDecPost, X86.abi, X86.argSlots, X86.argVal, X86.argBytes, wideContract, fbX86, cfbDecPost, ciph, ivAt, dataAt]
   · sig_implies_pub [Proof.Blowfish.fbScratchContract, Proof.Blowfish.fbScratchSig, Spec.Blowfish.ofbSig, Proof.Blowfish.cfbDecPost, X86.abi, X86.argSlots, X86.argVal, X86.argBytes, wideContract, fbX86, cfbDecPost]
   · sig_implies_sat [Proof.Blowfish.fbScratchContract, Proof.Blowfish.fbScratchSig, Spec.Blowfish.ofbSig, Proof.Blowfish.cfbDecPost, X86.abi, X86.argSlots, X86.argVal, X86.argBytes, wideContract, fbX86, cfbDecPost]
@@ -763,7 +794,7 @@ def frameSat : State where
   wr := [⟨0x2000, 8⟩, ⟨0x3000, 0⟩, ⟨0x8004, 16⟩]
 
 theorem frameSat_pre (post : Spec.Blowfish.ofbSig.Post X86.abi.ptrBits) :
-    ∃ s, (Spec.Blowfish.ofbSig.contract X86.abi (post := post) (writeArgs := true) (stack := 112)).pre s := by
+    ∃ s, (Spec.Blowfish.ofbSig.contract X86.abi (post := post) (writeArgs := true) (stack := 116)).pre s := by
   implies_sat [Spec.Blowfish.ofbSig, X86.abi, X86.argSlots, X86.argVal, X86.argBytes]
     [frameSat, X86.arg, X86.argAddr, Mem.readW, Mem.read] using frameSat
 
@@ -800,23 +831,23 @@ theorem fb_verified {w n : Nat} {post : State → State → Prop} {c : Prog isa}
     narrow_blowfish_x86_fbverified
     exact h
 
-theorem ofb_verified : Verified X86.target ofb (Proof.Blowfish.fbScratchContract X86.abi 11 Proof.Blowfish.ofbPost) :=
+theorem ofb_verified : Verified X86.target ofb (Proof.Blowfish.fbScratchContract X86.abi 11 Proof.Blowfish.ofbPost 4) :=
   fb_verified (fun _ hs => ofb_wp_x86 hs) ofb_ct (fun _ _ _ _ _ _ h => h) wide_implies_ofb
 
 theorem cfbEncrypt_verified :
-    Verified X86.target cfbEncrypt (Proof.Blowfish.fbScratchContract X86.abi 11 Proof.Blowfish.cfbEncPost) :=
+    Verified X86.target cfbEncrypt (Proof.Blowfish.fbScratchContract X86.abi 11 Proof.Blowfish.cfbEncPost 4) :=
   fb_verified (fun _ hs => cfbEncrypt_wp hs) cfbEncrypt_ct (fun _ _ _ _ _ _ h => h) wide_implies_cfbEnc
 
 theorem cfbDecrypt_verified :
-    Verified X86.target cfbDecrypt (Proof.Blowfish.fbScratchContract X86.abi 11 Proof.Blowfish.cfbDecPost) :=
+    Verified X86.target cfbDecrypt (Proof.Blowfish.fbScratchContract X86.abi 11 Proof.Blowfish.cfbDecPost 4) :=
   fb_verified (fun _ hs => cfbDecrypt_wp hs) cfbDecrypt_ct (fun _ _ _ _ _ _ h => h) wide_implies_cfbDec
 
 /-- `ofb` with its working space on the stack. -/
 theorem ofb_framed :
     Verified X86.target (Impl.StackScratch.X86.withStackScratchWiped 112 4 22 ofb)
-      (Spec.Blowfish.ofbContract X86.abi 112) :=
+      (Spec.Blowfish.ofbContract X86.abi 116) :=
   X86.Verified.stackScratchWiped (sig := Spec.Blowfish.ofbSig) (nm := "scratch") (e := .u64)
-    (n := 11) (post := Proof.Blowfish.ofbPost X86.abi.ptrBits) (wa := true) (stack := 0)
+    (n := 11) (post := Proof.Blowfish.ofbPost X86.abi.ptrBits) (wa := true) (stack := 4)
     (bytes := 112) ofb_verified (by decide) (by lit_decide) (by lit_decide) (by decide)
     (fun _ _ _ _ _ _ => by rw [Curry.apply_const]; trivial)
     (Proof.Blowfish.ofbPost_local _) (Proof.Blowfish.ofbPostOut_local _) (frameSat_pre _)
@@ -824,9 +855,9 @@ theorem ofb_framed :
 /-- `cfbEncrypt` with its working space on the stack. -/
 theorem cfbEncrypt_framed :
     Verified X86.target (Impl.StackScratch.X86.withStackScratchWiped 112 4 22 cfbEncrypt)
-      (Spec.Blowfish.cfbEncryptContract X86.abi 112) :=
+      (Spec.Blowfish.cfbEncryptContract X86.abi 116) :=
   X86.Verified.stackScratchWiped (sig := Spec.Blowfish.cfbSig) (nm := "scratch") (e := .u64)
-    (n := 11) (post := Proof.Blowfish.cfbEncPost X86.abi.ptrBits) (wa := true) (stack := 0)
+    (n := 11) (post := Proof.Blowfish.cfbEncPost X86.abi.ptrBits) (wa := true) (stack := 4)
     (bytes := 112) cfbEncrypt_verified (by decide) (by lit_decide) (by lit_decide) (by decide)
     (fun _ _ _ _ _ _ => by rw [Curry.apply_const]; trivial)
     (Proof.Blowfish.cfbEncPost_local _) (Proof.Blowfish.cfbEncPostOut_local _) (frameSat_pre _)
@@ -834,9 +865,9 @@ theorem cfbEncrypt_framed :
 /-- `cfbDecrypt` with its working space on the stack. -/
 theorem cfbDecrypt_framed :
     Verified X86.target (Impl.StackScratch.X86.withStackScratchWiped 112 4 22 cfbDecrypt)
-      (Spec.Blowfish.cfbDecryptContract X86.abi 112) :=
+      (Spec.Blowfish.cfbDecryptContract X86.abi 116) :=
   X86.Verified.stackScratchWiped (sig := Spec.Blowfish.cfbSig) (nm := "scratch") (e := .u64)
-    (n := 11) (post := Proof.Blowfish.cfbDecPost X86.abi.ptrBits) (wa := true) (stack := 0)
+    (n := 11) (post := Proof.Blowfish.cfbDecPost X86.abi.ptrBits) (wa := true) (stack := 4)
     (bytes := 112) cfbDecrypt_verified (by decide) (by lit_decide) (by lit_decide) (by decide)
     (fun _ _ _ _ _ _ => by rw [Curry.apply_const]; trivial)
     (Proof.Blowfish.cfbDecPost_local _) (Proof.Blowfish.cfbDecPostOut_local _) (frameSat_pre _)

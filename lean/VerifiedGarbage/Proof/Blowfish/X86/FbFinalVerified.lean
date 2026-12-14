@@ -50,7 +50,7 @@ namespace VG.Proof.Blowfish.X86.FbFinal
 
 open VG VG.X86 VG.Impl.Blowfish.X86 VG.Impl.Modes
 open VG.Proof.Modes.X86 (SeqPre byteMode stkRegion)
-open VG.Proof.Blowfish.X86 (scr_eq disjoint_empty KeyArgs Fits dirFits stk_apart below0 dirCoreSpec)
+open VG.Proof.Blowfish.X86 (scr_eq disjoint_empty KeyArgs Fits dirFits stk_apart below4 dirCoreSpec)
 open VG.Proof.Blowfish.X86.Fb (ciph fbTaint frameSat)
 
 /-- The functions' postconditions. -/
@@ -191,12 +191,12 @@ theorem cfbDecryptFinal_wp_of (f : Fits cs w n) (hc : ∀ k, cs.cipher (f.toKey 
 
 end
 
-theorem cfbEncryptFinal_wp {s₀ : State} (hp : (finalX86 11 0 encPost).pre s₀) :
-    WP isa cfbEncryptFinal s₀ fun s' => abiPreserved s₀ s' ∧ (finalX86 11 0 encPost).post s₀ s' :=
+theorem cfbEncryptFinal_wp {s₀ : State} (hp : (finalX86 11 4 encPost).pre s₀) :
+    WP isa cfbEncryptFinal s₀ fun s' => abiPreserved s₀ s' ∧ (finalX86 11 4 encPost).post s₀ s' :=
   cfbEncryptFinal_wp_of (dirFits true) (fun _ => rfl) hp
 
-theorem cfbDecryptFinal_wp {s₀ : State} (hp : (finalX86 11 0 decPost).pre s₀) :
-    WP isa cfbDecryptFinal s₀ fun s' => abiPreserved s₀ s' ∧ (finalX86 11 0 decPost).post s₀ s' :=
+theorem cfbDecryptFinal_wp {s₀ : State} (hp : (finalX86 11 4 decPost).pre s₀) :
+    WP isa cfbDecryptFinal s₀ fun s' => abiPreserved s₀ s' ∧ (finalX86 11 4 decPost).post s₀ s' :=
   cfbDecryptFinal_wp_of (dirFits true) (fun _ => rfl) hp
 
 /-! ## Constant time -/
@@ -252,12 +252,12 @@ theorem fbTaint_agree {w n : Nat} {post : State → State → Prop} {s₁ s₂ :
       Mem.readW_byte s₁.mem _ (Nat.mod_lt _ (by omega_arith)), Mem.readW_byte s₂.mem _ (Nat.mod_lt _ (by omega_arith))]
     exact congrArg _ (ha _ (by omega_arith))
 
-theorem cfbEncryptFinal_ct : ConstantTime isa (finalX86 11 0 encPost).pre (finalX86 11 0 encPost).pub cfbEncryptFinal :=
-  VG.Taint.constantTime (A := VG.X86.sseTaint) (fbTaint 11 0) (fun _ _ h₁ h₂ hp => fbTaint_agree h₁ h₂ hp)
+theorem cfbEncryptFinal_ct : ConstantTime isa (finalX86 11 4 encPost).pre (finalX86 11 4 encPost).pub cfbEncryptFinal :=
+  VG.Taint.constantTime (A := VG.X86.sseTaint) (fbTaint 11 4) (fun _ _ h₁ h₂ hp => fbTaint_agree h₁ h₂ hp)
     (by taint_decide)
 
-theorem cfbDecryptFinal_ct : ConstantTime isa (finalX86 11 0 decPost).pre (finalX86 11 0 decPost).pub cfbDecryptFinal :=
-  VG.Taint.constantTime (A := VG.X86.sseTaint) (fbTaint 11 0) (fun _ _ h₁ h₂ hp => fbTaint_agree h₁ h₂ hp)
+theorem cfbDecryptFinal_ct : ConstantTime isa (finalX86 11 4 decPost).pre (finalX86 11 4 decPost).pub cfbDecryptFinal :=
+  VG.Taint.constantTime (A := VG.X86.sseTaint) (fbTaint 11 4) (fun _ _ h₁ h₂ hp => fbTaint_agree h₁ h₂ hp)
     (by taint_decide)
 
 /-! ## The contracts -/
@@ -320,14 +320,14 @@ abbrev finalSig : Sig := Proof.Modes.finalSig "schedule" .u8 4168 8
 /-- The final encryption's contract with the working space as an argument. -/
 abbrev encScratch : Contract isa :=
   Sig.scratchContract X86.abi finalSig "scratch" .u64 11 (Curry.const (fun _ => True) _)
-    (Proof.Modes.encFinalPost ciphAt 8 X86.abi.ptrBits) true 0
+    (Proof.Modes.encFinalPost ciphAt 8 X86.abi.ptrBits) true 4
 
 /-- The final decryption's contract with the working space as an argument. -/
 abbrev decScratch : Contract isa :=
   Sig.scratchContract X86.abi finalSig "scratch" .u64 11 (Curry.const (fun _ => True) _)
-    (Proof.Modes.decFinalPost ciphAt 8 X86.abi.ptrBits) true 0
+    (Proof.Modes.decFinalPost ciphAt 8 X86.abi.ptrBits) true 4
 
-theorem wide_implies_enc : (wideContract 11 0 encPost).Implies encScratch := by
+theorem wide_implies_enc : (wideContract 11 4 encPost).Implies encScratch := by
   refine { pre := ?_, post := ?_, pub := ?_, sat := ?_ }
   · intro s h
     sig_pre [Sig.scratchContract, Sig.withScratch, Curry.withScratch, Curry.app, Proof.Modes.finalSig,
@@ -342,8 +342,9 @@ theorem wide_implies_enc : (wideContract 11 0 encPost).Implies encScratch := by
       | with_reducible assumption
       | with_reducible exact Region.Disjoint.symm ‹_›
       | omega_arith
-      | with_reducible exact below0 _ _
+      | (rw [below4 ‹4 ≤ (s.gpr Reg.esp).toNat›]; first | with_reducible assumption | with_reducible exact Region.Disjoint.symm ‹_›)
       | (simp only [Nat.mul_comm] at *; first | with_reducible assumption | with_reducible exact Region.Disjoint.symm ‹_›)
+      | (simp only [Nat.mul_comm] at *; rw [below4 ‹4 ≤ (s.gpr Reg.esp).toNat›]; first | with_reducible assumption | with_reducible exact Region.Disjoint.symm ‹_›)
   · sig_implies_post [Sig.scratchContract, Sig.withScratch, Curry.withScratch, Curry.app, Proof.Modes.finalSig,
       Proof.Modes.encFinalPost, X86.abi, X86.argSlots, X86.argVal, X86.argBytes, wideContract, finalX86, encPost,
       ciph, ciphAt]
@@ -353,7 +354,7 @@ theorem wide_implies_enc : (wideContract 11 0 encPost).Implies encScratch := by
       Proof.Modes.encFinalPost, X86.abi, X86.argSlots, X86.argVal, X86.argBytes, wideContract, finalX86, encPost]
       [satState, arg, argAddr, Mem.readW, Mem.read] using satState
 
-theorem wide_implies_dec : (wideContract 11 0 decPost).Implies decScratch := by
+theorem wide_implies_dec : (wideContract 11 4 decPost).Implies decScratch := by
   refine { pre := ?_, post := ?_, pub := ?_, sat := ?_ }
   · intro s h
     sig_pre [Sig.scratchContract, Sig.withScratch, Curry.withScratch, Curry.app, Proof.Modes.finalSig,
@@ -368,8 +369,9 @@ theorem wide_implies_dec : (wideContract 11 0 decPost).Implies decScratch := by
       | with_reducible assumption
       | with_reducible exact Region.Disjoint.symm ‹_›
       | omega_arith
-      | with_reducible exact below0 _ _
+      | (rw [below4 ‹4 ≤ (s.gpr Reg.esp).toNat›]; first | with_reducible assumption | with_reducible exact Region.Disjoint.symm ‹_›)
       | (simp only [Nat.mul_comm] at *; first | with_reducible assumption | with_reducible exact Region.Disjoint.symm ‹_›)
+      | (simp only [Nat.mul_comm] at *; rw [below4 ‹4 ≤ (s.gpr Reg.esp).toNat›]; first | with_reducible assumption | with_reducible exact Region.Disjoint.symm ‹_›)
   · sig_implies_post [Sig.scratchContract, Sig.withScratch, Curry.withScratch, Curry.app, Proof.Modes.finalSig,
       Proof.Modes.decFinalPost, X86.abi, X86.argSlots, X86.argVal, X86.argBytes, wideContract, finalX86, decPost,
       ciph, ciphAt]
@@ -419,7 +421,7 @@ theorem cfbDecryptFinal_verified : Verified X86.target cfbDecryptFinal decScratc
   final_verified (fun _ hs => cfbDecryptFinal_wp hs) cfbDecryptFinal_ct (fun _ _ _ _ _ _ h => h) wide_implies_dec
 
 theorem frameSat_pre (post : Spec.Blowfish.cfbFinalSig.Post X86.abi.ptrBits) :
-    ∃ s, (Spec.Blowfish.cfbFinalSig.contract X86.abi (post := post) (writeArgs := true) (stack := 112)).pre s := by
+    ∃ s, (Spec.Blowfish.cfbFinalSig.contract X86.abi (post := post) (writeArgs := true) (stack := 116)).pre s := by
   implies_sat [Spec.Blowfish.cfbFinalSig, X86.abi, X86.argSlots, X86.argVal, X86.argBytes]
     [frameSat, X86.arg, X86.argAddr, Mem.readW, Mem.read] using frameSat
 
@@ -430,9 +432,9 @@ theorem ciphAt_congr : ∀ m₁ m₂ k, (∀ i < 4168, m₂ (k + BitVec.ofNat 64
 /-- The final CFB64 encryption with its working space on the stack. -/
 theorem cfbEncryptFinal_framed :
     Verified X86.target (Impl.StackScratch.X86.withStackScratchWiped 112 4 22 cfbEncryptFinal)
-      (Spec.Blowfish.cfbEncryptFinalContract X86.abi 112) :=
+      (Spec.Blowfish.cfbEncryptFinalContract X86.abi 116) :=
   X86.Verified.stackScratchWiped (sig := Spec.Blowfish.cfbFinalSig) (nm := "scratch") (e := .u64)
-    (n := 11) (post := Proof.Modes.encFinalPost ciphAt 8 X86.abi.ptrBits) (wa := true) (stack := 0)
+    (n := 11) (post := Proof.Modes.encFinalPost ciphAt 8 X86.abi.ptrBits) (wa := true) (stack := 4)
     (bytes := 112) cfbEncryptFinal_verified (by decide) (by lit_decide) (by lit_decide) (by decide)
     (fun _ _ _ _ _ _ => by rw [Curry.apply_const]; trivial)
     (Proof.Modes.encFinalPost_inLocal _ ciphAt_congr) (Proof.Modes.encFinalPost_local _) (frameSat_pre _)
@@ -440,9 +442,9 @@ theorem cfbEncryptFinal_framed :
 /-- The final CFB64 decryption with its working space on the stack. -/
 theorem cfbDecryptFinal_framed :
     Verified X86.target (Impl.StackScratch.X86.withStackScratchWiped 112 4 22 cfbDecryptFinal)
-      (Spec.Blowfish.cfbDecryptFinalContract X86.abi 112) :=
+      (Spec.Blowfish.cfbDecryptFinalContract X86.abi 116) :=
   X86.Verified.stackScratchWiped (sig := Spec.Blowfish.cfbFinalSig) (nm := "scratch") (e := .u64)
-    (n := 11) (post := Proof.Modes.decFinalPost ciphAt 8 X86.abi.ptrBits) (wa := true) (stack := 0)
+    (n := 11) (post := Proof.Modes.decFinalPost ciphAt 8 X86.abi.ptrBits) (wa := true) (stack := 4)
     (bytes := 112) cfbDecryptFinal_verified (by decide) (by lit_decide) (by lit_decide) (by decide)
     (fun _ _ _ _ _ _ => by rw [Curry.apply_const]; trivial)
     (Proof.Modes.decFinalPost_inLocal _ ciphAt_congr) (Proof.Modes.decFinalPost_local _) (frameSat_pre _)
@@ -461,20 +463,20 @@ theorem ofbFinal_wp_of {c : VG.Impl.Modes.X86.Core} {cs : Proof.Modes.X86.CoreSp
   WP.mono (Proof.Modes.X86.ofbFinal_wp cs (seqPre_of f hp) rfl rfl (keyArgs_of f hp))
     fun _ ⟨h1, h2⟩ => by bf_final_eq f hc h2; exact ⟨h1, h2⟩
 
-theorem ofbFinal_wp {s₀ : State} (hp : (finalX86 11 0 ofbPost).pre s₀) :
-    WP isa ofbFinal s₀ fun s' => abiPreserved s₀ s' ∧ (finalX86 11 0 ofbPost).post s₀ s' :=
+theorem ofbFinal_wp {s₀ : State} (hp : (finalX86 11 4 ofbPost).pre s₀) :
+    WP isa ofbFinal s₀ fun s' => abiPreserved s₀ s' ∧ (finalX86 11 4 ofbPost).post s₀ s' :=
   ofbFinal_wp_of (dirFits true) (fun _ => rfl) hp
 
-theorem ofbFinal_ct : ConstantTime isa (finalX86 11 0 ofbPost).pre (finalX86 11 0 ofbPost).pub ofbFinal :=
-  VG.Taint.constantTime (A := VG.X86.sseTaint) (fbTaint 11 0) (fun _ _ h₁ h₂ hp => fbTaint_agree h₁ h₂ hp)
+theorem ofbFinal_ct : ConstantTime isa (finalX86 11 4 ofbPost).pre (finalX86 11 4 ofbPost).pub ofbFinal :=
+  VG.Taint.constantTime (A := VG.X86.sseTaint) (fbTaint 11 4) (fun _ _ h₁ h₂ hp => fbTaint_agree h₁ h₂ hp)
     (by taint_decide)
 
 /-- The final OFB function's contract with the working space as an argument. -/
 abbrev ofbScratch : Contract isa :=
   Sig.scratchContract X86.abi finalSig "scratch" .u64 11 (Curry.const (fun _ => True) _)
-    (Proof.Modes.ofbFinalPost ciphAt 8 X86.abi.ptrBits) true 0
+    (Proof.Modes.ofbFinalPost ciphAt 8 X86.abi.ptrBits) true 4
 
-theorem wide_implies_ofb : (wideContract 11 0 ofbPost).Implies ofbScratch := by
+theorem wide_implies_ofb : (wideContract 11 4 ofbPost).Implies ofbScratch := by
   refine { pre := ?_, post := ?_, pub := ?_, sat := ?_ }
   · intro s h
     sig_pre [Sig.scratchContract, Sig.withScratch, Curry.withScratch, Curry.app, Proof.Modes.finalSig,
@@ -489,8 +491,9 @@ theorem wide_implies_ofb : (wideContract 11 0 ofbPost).Implies ofbScratch := by
       | with_reducible assumption
       | with_reducible exact Region.Disjoint.symm ‹_›
       | omega_arith
-      | with_reducible exact below0 _ _
+      | (rw [below4 ‹4 ≤ (s.gpr Reg.esp).toNat›]; first | with_reducible assumption | with_reducible exact Region.Disjoint.symm ‹_›)
       | (simp only [Nat.mul_comm] at *; first | with_reducible assumption | with_reducible exact Region.Disjoint.symm ‹_›)
+      | (simp only [Nat.mul_comm] at *; rw [below4 ‹4 ≤ (s.gpr Reg.esp).toNat›]; first | with_reducible assumption | with_reducible exact Region.Disjoint.symm ‹_›)
   · sig_implies_post [Sig.scratchContract, Sig.withScratch, Curry.withScratch, Curry.app, Proof.Modes.finalSig,
       Proof.Modes.ofbFinalPost, X86.abi, X86.argSlots, X86.argVal, X86.argBytes, wideContract, finalX86, ofbPost,
       ciph, ciphAt]
@@ -504,16 +507,16 @@ theorem ofbFinal_verified : Verified X86.target ofbFinal ofbScratch :=
   final_verified (fun _ hs => ofbFinal_wp hs) ofbFinal_ct (fun _ _ _ _ _ _ h => h) wide_implies_ofb
 
 theorem ofbFrameSat_pre (post : Spec.Blowfish.ofbFinalSig.Post X86.abi.ptrBits) :
-    ∃ s, (Spec.Blowfish.ofbFinalSig.contract X86.abi (post := post) (writeArgs := true) (stack := 112)).pre s := by
+    ∃ s, (Spec.Blowfish.ofbFinalSig.contract X86.abi (post := post) (writeArgs := true) (stack := 116)).pre s := by
   implies_sat [Spec.Blowfish.ofbFinalSig, X86.abi, X86.argSlots, X86.argVal, X86.argBytes]
     [frameSat, X86.arg, X86.argAddr, Mem.readW, Mem.read] using frameSat
 
 /-- The final OFB function with its working space on the stack. -/
 theorem ofbFinal_framed :
     Verified X86.target (Impl.StackScratch.X86.withStackScratchWiped 112 4 22 ofbFinal)
-      (Spec.Blowfish.ofbFinalContract X86.abi 112) :=
+      (Spec.Blowfish.ofbFinalContract X86.abi 116) :=
   X86.Verified.stackScratchWiped (sig := Spec.Blowfish.ofbFinalSig) (nm := "scratch") (e := .u64)
-    (n := 11) (post := Proof.Modes.ofbFinalPost ciphAt 8 X86.abi.ptrBits) (wa := true) (stack := 0)
+    (n := 11) (post := Proof.Modes.ofbFinalPost ciphAt 8 X86.abi.ptrBits) (wa := true) (stack := 4)
     (bytes := 112) ofbFinal_verified (by decide) (by lit_decide) (by lit_decide) (by decide)
     (fun _ _ _ _ _ _ => by rw [Curry.apply_const]; trivial)
     (Proof.Modes.ofbFinalPost_inLocal _ ciphAt_congr) (Proof.Modes.ofbFinalPost_local _) (ofbFrameSat_pre _)
