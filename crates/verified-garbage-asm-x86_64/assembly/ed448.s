@@ -1443,22 +1443,14 @@ vg_ed448_verify_adx:
 	sub rsp, 8
 	mov QWORD PTR [rsp], r11
 	sub rsp, 272
-	movdqu XMMWORD PTR [rsp+256], xmm0
-	movdqu XMMWORD PTR [rsp+240], xmm0
-	movdqu XMMWORD PTR [rsp+224], xmm0
-	movdqu XMMWORD PTR [rsp+208], xmm0
-	movdqu XMMWORD PTR [rsp+192], xmm0
-	movdqu XMMWORD PTR [rsp+176], xmm0
-	movdqu XMMWORD PTR [rsp+160], xmm0
-	movdqu XMMWORD PTR [rsp+144], xmm0
-	movdqu XMMWORD PTR [rsp+128], xmm0
-	movdqu XMMWORD PTR [rsp+112], xmm0
-	movdqu XMMWORD PTR [rsp+96], xmm0
-	movdqu XMMWORD PTR [rsp+80], xmm0
-	movdqu XMMWORD PTR [rsp+64], xmm0
-	movdqu XMMWORD PTR [rsp+48], xmm0
-	movdqu XMMWORD PTR [rsp+32], xmm0
-	movdqu XMMWORD PTR [rsp+16], xmm0
+	mov ecx, 256
+22:
+	movdqu XMMWORD PTR [rsp+rcx*1], xmm0
+	movdqu XMMWORD PTR [rsp+rcx*1-16], xmm0
+	movdqu XMMWORD PTR [rsp+rcx*1-32], xmm0
+	movdqu XMMWORD PTR [rsp+rcx*1-48], xmm0
+	sub ecx, 64
+	jne 22b
 	movdqu XMMWORD PTR [rsp], xmm0
 	add rsp, 272
 	add rsp, 8
@@ -1674,22 +1666,14 @@ vg_ed448_verify:
 	sub rsp, 8
 	mov QWORD PTR [rsp], r11
 	sub rsp, 272
-	movdqu XMMWORD PTR [rsp+256], xmm0
-	movdqu XMMWORD PTR [rsp+240], xmm0
-	movdqu XMMWORD PTR [rsp+224], xmm0
-	movdqu XMMWORD PTR [rsp+208], xmm0
-	movdqu XMMWORD PTR [rsp+192], xmm0
-	movdqu XMMWORD PTR [rsp+176], xmm0
-	movdqu XMMWORD PTR [rsp+160], xmm0
-	movdqu XMMWORD PTR [rsp+144], xmm0
-	movdqu XMMWORD PTR [rsp+128], xmm0
-	movdqu XMMWORD PTR [rsp+112], xmm0
-	movdqu XMMWORD PTR [rsp+96], xmm0
-	movdqu XMMWORD PTR [rsp+80], xmm0
-	movdqu XMMWORD PTR [rsp+64], xmm0
-	movdqu XMMWORD PTR [rsp+48], xmm0
-	movdqu XMMWORD PTR [rsp+32], xmm0
-	movdqu XMMWORD PTR [rsp+16], xmm0
+	mov ecx, 256
+22:
+	movdqu XMMWORD PTR [rsp+rcx*1], xmm0
+	movdqu XMMWORD PTR [rsp+rcx*1-16], xmm0
+	movdqu XMMWORD PTR [rsp+rcx*1-32], xmm0
+	movdqu XMMWORD PTR [rsp+rcx*1-48], xmm0
+	sub ecx, 64
+	jne 22b
 	movdqu XMMWORD PTR [rsp], xmm0
 	add rsp, 272
 	add rsp, 8

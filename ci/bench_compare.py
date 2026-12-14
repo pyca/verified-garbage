@@ -196,13 +196,14 @@ FRESH_COPIES = re.compile(
     r"|pbkdf2-hmac-sha(?:384|512)|sha(?:384|512)(?:-224|-256)?$|mlkem(?:768|1024)_"
     r"|hmac-sha(?:384|512)(?:-224|-256)?(?:-verify)?$"
     r"|sha(?:224|256)$|(?:hmac|pbkdf2-hmac)-sha(?:224|256)(?:-verify)?$|x(?:25519|448)_(?:public_key|generate)$|ed(?:25519|448)_(?:keygen|sign)$"
-    r"|rsa_pkcs1_(?:sign|verify)$|dsa_(?:sign|verify)(?:_cold)?_q\d+$)")
+    r"|rsa_pkcs1_(?:sign|verify)$|dsa_(?:sign|verify)(?:_cold)?_q\d+$"
+    r"|rsa_pss_sha256_mgf1_sha256_verify$|pbkdf2-hmac-(?:md5|sha1)$|argon2id$|mldsa(?:44|65|87)_(?:sign|verify)(?:_deterministic)?(?:_prepared)?$|ed448_verify$|dsa_generate_key_q\d+$)")
 # The `VG_BENCH_MODULES` of the copies' runs when the sides are not
 # interleaved (which select each benchmark by `VG_BENCHES`): the modules
 # whose benchmarks hold those groups. The binary sets up every selected
 # benchmark before criterion's filter applies (RSA keys of up to 4096 bits
 # among them), which took about 110 s of each copy's run with every module.
-FRESH_COPIES_MODULES = ("rsa_pkcs1_sig dsa chacha20poly1305 aes blowfish camellia cast5 idea rc2 seed sm4 triple_des cmac_triple_des sha512 mlkem sha256 x25519 ed25519 x448 ed448 ecdsa_p192"
+FRESH_COPIES_MODULES = ("rsa_pss pbkdf2_md5 pbkdf2_sha1 pbkdf2_sha224 pbkdf2_sha256 argon2 mldsa44 mldsa65 mldsa87 rsa_pkcs1_sig dsa chacha20poly1305 aes blowfish camellia cast5 idea rc2 seed sm4 triple_des cmac_triple_des sha512 mlkem sha256 x25519 ed25519 x448 ed448 ecdsa_p192"
                         " ecdh_p192 ec_p192_compressed ecdsa_p224 ecdh_p224 ec_p224_compressed ecdsa_p256 ecdh_p256"
                         " ec_p256_compressed ecdsa_p384 ecdh_p384 ec_p384_compressed ecdsa_p521 ecdh_p521"
                         " ec_p521_compressed ecdsa_secp256k1 ecdh_secp256k1 ec_secp256k1_compressed"
@@ -565,7 +566,7 @@ def main():
     p.add_argument("head", type=pathlib.Path)
     p.add_argument("--summary", type=pathlib.Path)
     p.add_argument("--rounds", type=int, default=1)
-    p.add_argument("--copies", type=int, default=8,
+    p.add_argument("--copies", type=int, default=16,
                    help="copies of each binary that run the groups of FRESH_COPIES (1: only the binary)")
     p.add_argument("--confirm", type=int, default=2,
                    help="runs of each side again for the benchmarks over the threshold")
