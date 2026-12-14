@@ -39,96 +39,85 @@ cmp r0, #128
 bne 21f
 b 22f
 21:
-23:
-add lr, r6, r0
-sub lr, lr, #1
-ldrb r12, [lr, #0]
-sub r9, r0, r5
-add lr, r6, r9
-ldrb r3, [lr, #0]
-add r3, r12, r3
-bl {vg_rc2_pi_lookup}
-add lr, r6, r0
-strb r3, [lr, #0]
-add r0, r0, #1
-cmp r0, #128
-bne 23b
+add r0, r6, r0
+sub r4, r6, r0
+sub r0, r0, #1
+movw r1, #1
+add r5, r6, #127
+bl {vg_rc2_pi_loop}
 22:
-add r1, r7, #7
-lsr r1, r1, #3
-movw r0, #128
-sub r0, r0, r1
 mov r9, r7
 lsl r9, r9, #29
 lsr r9, r9, #29
 movw r2, #255
 cmp r9, #1
-beq 24f
-b 25f
-24:
+beq 23f
+b 24f
+23:
 movw r2, #1
-25:
+24:
 cmp r9, #2
-beq 26f
-b 27f
-26:
+beq 25f
+b 26f
+25:
 movw r2, #3
-27:
+26:
 cmp r9, #3
-beq 28f
-b 29f
-28:
+beq 27f
+b 28f
+27:
 movw r2, #7
-29:
+28:
 cmp r9, #4
-beq 210f
-b 211f
-210:
+beq 29f
+b 210f
+29:
 movw r2, #15
-211:
+210:
 cmp r9, #5
-beq 212f
-b 213f
-212:
+beq 211f
+b 212f
+211:
 movw r2, #31
-213:
+212:
 cmp r9, #6
-beq 214f
-b 215f
-214:
+beq 213f
+b 214f
+213:
 movw r2, #63
-215:
+214:
 cmp r9, #7
-beq 216f
-b 217f
-216:
+beq 215f
+b 216f
+215:
 movw r2, #127
+216:
+add r7, r7, #7
+lsr r7, r7, #3
+add r0, r6, #128
+sub r0, r0, r7
+ldrb r12, [r0, #0]
+and r12, r12, r2
+strb r12, [r0, #0]
+mov r5, r0
+movw r1, #0
+movw r4, #:lower16:({VG_RC2_PITABLE} - (2f + 2 * (3f - 2f)))
+movt r4, #:upper16:({VG_RC2_PITABLE} - (2f + 2 * (3f - 2f)))
+2:
+add r4, pc
+3:
+add r4, r4, #209
+sub r4, r4, r0
+bl {vg_rc2_pi_loop}
+cmp r0, r6
+bne 217f
+b 218f
 217:
-add lr, r6, r0
-ldrb r12, [lr, #0]
-and r3, r12, r2
-bl {vg_rc2_pi_lookup}
-add lr, r6, r0
-strb r3, [lr, #0]
-cmp r0, #0
-bne 218f
-b 219f
+mov r4, r7
+mvn r1, #0
+mov r5, r6
+bl {vg_rc2_pi_loop}
 218:
-220:
-sub r0, r0, #1
-add lr, r6, r0
-add lr, lr, #1
-ldrb r12, [lr, #0]
-add r9, r0, r1
-add lr, r6, r9
-ldrb r3, [lr, #0]
-eor r3, r12, r3
-bl {vg_rc2_pi_lookup}
-add lr, r6, r0
-strb r3, [lr, #0]
-cmp r0, #0
-bne 220b
-219:
 mov r12, r8
 ldr r8, [r12, #0]
 ldr r4, [r12, #4]
@@ -141,6 +130,7 @@ ldr r11, [r12, #28]
 ldr lr, [r12, #32]
 bx lr
 .p2align 6",
-        vg_rc2_pi_lookup = sym crate::rc2::vg_rc2_pi_lookup::vg_rc2_pi_lookup,
+        vg_rc2_pi_loop = sym crate::rc2::vg_rc2_pi_loop::vg_rc2_pi_loop,
+        VG_RC2_PITABLE = sym crate::consts::VG_RC2_PITABLE,
     )
 }

@@ -1,10 +1,22 @@
-// The functions of `src/internal/vg_rc2_pi_lookup.rs` of `verified-garbage-asm-arm`, as text: generated from
+// The functions of `src/internal/vg_rc2_pi_loop.rs` of `verified-garbage-asm-arm`, as text: generated from
 // Lean (`lean/VerifiedGarbage/TCB/Rust.lean`) with them, and not compiled.
 // Each instruction the printer encodes is here as its text, and in
 // `src/` as its machine code, which `lean/VerifiedGarbage/TCB/<ISA>/Encode.lean`
 // gives.
 
-vg_rc2_pi_lookup:
+vg_rc2_pi_loop:
+	ldrb r3, [r0, #0]
+20:
+	add r0, r0, r1
+	add r12, r0, r4
+	ldrb r12, [r12, #0]
+	cmp r1, #1
+	beq 21f
+	eor r3, r3, r12
+	b 22f
+21:
+	add r3, r3, r12
+22:
 	lsl r3, r3, #24
 	lsr r3, r3, #24
 	movw r2, #:lower16:({VG_RC2_PITABLE}
@@ -252,5 +264,8 @@ vg_rc2_pi_lookup:
 	sub r10, r10, r9
 	mla r9, r10, r12, r9
 	and r3, r9, #255
+	strb r3, [r0, #0]
+	cmp r0, r5
+	bne 20b
 	bx lr
 	.p2align 6
