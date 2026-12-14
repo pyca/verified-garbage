@@ -6,7 +6,9 @@ public import VerifiedGarbage.Spec.MlDsa.Contract
 public import VerifiedGarbage.Spec.MlDsa.PkTr
 public import VerifiedGarbage.Spec.MlDsa.PreparedKey
 public import VerifiedGarbage.Spec.MlDsa.CachedVerify
+public import VerifiedGarbage.Spec.MlDsa.Deterministic
 import VerifiedGarbage.Proof.MlDsa.X86.Scrub
+import VerifiedGarbage.Proof.MlDsa.X86.DetScrub
 import VerifiedGarbage.Proof.Framework.Registration
 import VerifiedGarbage.Proof.Sha3.X86.Lit
 import VerifiedGarbage.Proof.Framework.X86.Lit
@@ -115,6 +117,30 @@ public def artifacts : List (Artifact X86.target) := [
     code := Impl.MlDsa.X86.Fn.preparedSignMessage Spec.MlDsa.mlDsa87 "mldsa87"
     verified := Proof.MlDsa.X86.Scrub.preparedSignMessage_scrubbed Proof.MlDsa.X86.Scrub.inst87 "ML-DSA-87"
     spSafe := Proof.MlDsa.X86.Scrub.preparedSignMessage_spSafe Proof.MlDsa.X86.Scrub.inst87 },
+  Spec.MlDsa.signMessageDeterministic44Api.artifact X86.target {
+    code := Impl.MlDsa.X86.Deterministic.signMessage Spec.MlDsa.mlDsa44 "mldsa44"
+    verified := Proof.MlDsa.X86.Scrub.signMessageDeterministic_scrubbed Proof.MlDsa.X86.Scrub.inst44 "ML-DSA-44"
+    spSafe := Proof.MlDsa.X86.Scrub.signMessageDeterministic_spSafe Proof.MlDsa.X86.Scrub.inst44 },
+  Spec.MlDsa.signMessageDeterministic65Api.artifact X86.target {
+    code := Impl.MlDsa.X86.Deterministic.signMessage Spec.MlDsa.mlDsa65 "mldsa65"
+    verified := Proof.MlDsa.X86.Scrub.signMessageDeterministic_scrubbed Proof.MlDsa.X86.Scrub.inst65 "ML-DSA-65"
+    spSafe := Proof.MlDsa.X86.Scrub.signMessageDeterministic_spSafe Proof.MlDsa.X86.Scrub.inst65 },
+  Spec.MlDsa.signMessageDeterministic87Api.artifact X86.target {
+    code := Impl.MlDsa.X86.Deterministic.signMessage Spec.MlDsa.mlDsa87 "mldsa87"
+    verified := Proof.MlDsa.X86.Scrub.signMessageDeterministic_scrubbed Proof.MlDsa.X86.Scrub.inst87 "ML-DSA-87"
+    spSafe := Proof.MlDsa.X86.Scrub.signMessageDeterministic_spSafe Proof.MlDsa.X86.Scrub.inst87 },
+  Spec.MlDsa.preparedSignMessageDeterministic44Api.artifact X86.target {
+    code := Impl.MlDsa.X86.Deterministic.preparedSignMessage Spec.MlDsa.mlDsa44 "mldsa44"
+    verified := Proof.MlDsa.X86.Scrub.preparedSignMessageDeterministic_scrubbed Proof.MlDsa.X86.Scrub.inst44 "ML-DSA-44"
+    spSafe := Proof.MlDsa.X86.Scrub.preparedSignMessageDeterministic_spSafe Proof.MlDsa.X86.Scrub.inst44 },
+  Spec.MlDsa.preparedSignMessageDeterministic65Api.artifact X86.target {
+    code := Impl.MlDsa.X86.Deterministic.preparedSignMessage Spec.MlDsa.mlDsa65 "mldsa65"
+    verified := Proof.MlDsa.X86.Scrub.preparedSignMessageDeterministic_scrubbed Proof.MlDsa.X86.Scrub.inst65 "ML-DSA-65"
+    spSafe := Proof.MlDsa.X86.Scrub.preparedSignMessageDeterministic_spSafe Proof.MlDsa.X86.Scrub.inst65 },
+  Spec.MlDsa.preparedSignMessageDeterministic87Api.artifact X86.target {
+    code := Impl.MlDsa.X86.Deterministic.preparedSignMessage Spec.MlDsa.mlDsa87 "mldsa87"
+    verified := Proof.MlDsa.X86.Scrub.preparedSignMessageDeterministic_scrubbed Proof.MlDsa.X86.Scrub.inst87 "ML-DSA-87"
+    spSafe := Proof.MlDsa.X86.Scrub.preparedSignMessageDeterministic_spSafe Proof.MlDsa.X86.Scrub.inst87 },
   Spec.MlDsa.verify44Api.artifact X86.target {
     code := Impl.MlDsa.X86.Fn.verify Spec.MlDsa.mlDsa44 "mldsa44"
     verified := Proof.MlDsa.X86.Scrub.verify_scrubbed Proof.MlDsa.X86.Scrub.inst44 "ML-DSA-44"

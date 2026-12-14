@@ -414,6 +414,129 @@ pub unsafe fn vg_mldsa65_sign_message_prepared_auto(_dit: verified_garbage_cpu::
     unsafe { core::mem::transmute::<*mut (), Impl>(CHOSEN.load(core::sync::atomic::Ordering::Relaxed))(sk, msg, msg_len, ctx, ctx_len, rnd, sig, scratch) }
 }
 
+/// ML-DSA-65 deterministic signing, the deterministic variant of `ML-DSA.Sign(sk, M, ctx)` (FIPS 204 Algorithm 2) with `rnd ← {0}^32` (line 5): with the private key `*sk`, the `msg_len` bytes of the message at `msg` and the `ctx_len` bytes of the context string at `ctx`, writes the signature of the formatted message `M′ = 0 ‖ ctx_len ‖ ctx ‖ M` (line 10), `ML-DSA.Sign_internal(sk, M′, {0}^32)` (Algorithm 7), to `*sig`: what `vg_mldsa65_sign_message` writes with `*rnd` 32 zero bytes. Returns 1 on success. Returns 0 if a loop reaches its bound, which is at least the limit of FIPS 204 Appendix C, Table 3 (this happens with probability about 2^-256 or less): the outputs are then unspecified, and the caller must destroy them and treat the operation as failed. Returns 2 if `ctx_len` is greater than 255 (FIPS 204 returns the error indication `⊥`): `*sig` is then unchanged.
+///
+/// Contract: `VG.Spec.MlDsa.signMessageDeterministicContract`. Constant time but for `ρ` and the rejection sampling: timing may depend on the pointers, on `msg_len` and `ctx_len`, on `ρ` (the first 32 bytes of `*sk`), on the number of iterations of the signing loop, the commitment hash of each and which validity check rejected it, and on the hint of the signature (`signMessageLeak`), but not on anything else of the key, the message or the context string.
+///
+/// It runs the first of these implementations that applies, in the order its registration file lists them: `vg_mldsa65_sign_message_deterministic_sha3` if the target's vendor is `apple` (or `VG_CPU_FEATURES` names every feature it needs) and the CPU supports its features (`VG_MLDSA65_SIGN_MESSAGE_DETERMINISTIC_SHA3_FEATURES`); `vg_mldsa65_sign_message_deterministic_x2_sha3` if the CPU supports its features (`VG_MLDSA65_SIGN_MESSAGE_DETERMINISTIC_X2_SHA3_FEATURES`); or else `vg_mldsa65_sign_message_deterministic`, which needs no CPU feature. It chooses on its first call, and calls the one it chose from then on without choosing again. Each has this documentation but for its stack (whose requirements here are the largest) and what it writes.
+///
+/// It returns without secret residue: what it leaves in the registers, the flags and the stack below the caller's stack pointer is determined by what its caller left there and by public data (`Target.noResidue`).
+///
+/// # Safety
+///
+/// * `sk` must be valid for reads of 4032 bytes.
+/// * `msg` must be valid for reads of `msg_len` bytes.
+/// * `ctx` must be valid for reads of `ctx_len` bytes.
+/// * `sig` must be valid for reads and writes of 3309 bytes.
+/// * `scratch` must be valid for reads and writes of 104448 bytes.
+/// * `sk` must have been written by `vg_mldsa65_keygen`.
+/// * `scratch` is working space: on return it holds intermediate values, which the caller must destroy (FIPS 204 §3.6.3).
+/// * `sig` and `scratch` must not overlap each other, `sk`, `msg` or `ctx` (distinct Rust objects never do).
+/// * None of `sk`, `msg`, `ctx`, `sig` and `scratch` may overlap the 144 bytes of stack below the stack pointer, or wrap around the end of the address space (no Rust object does).
+#[allow(clippy::too_many_arguments)]
+#[inline]
+pub unsafe fn vg_mldsa65_sign_message_deterministic_auto(_dit: verified_garbage_cpu::Dit<'_>, sk: *const [u8; 4032], msg: *const u8, msg_len: usize, ctx: *const u8, ctx_len: usize, sig: *mut [u8; 3309], scratch: *mut [u64; 13056]) -> u32 {
+    /// The type of the implementations.
+    type Impl = unsafe extern "C" fn(sk: *const [u8; 4032], msg: *const u8, msg_len: usize, ctx: *const u8, ctx_len: usize, sig: *mut [u8; 3309], scratch: *mut [u64; 13056]) -> u32;
+    /// The implementation to run on this CPU (`VG.Rust.dispatcher`): one that needs only
+    /// features the CPU has.
+    #[cold]
+    fn select() -> Impl {
+        let cpu = verified_garbage_cpu::detected();
+        if (cfg!(target_vendor = "apple") || verified_garbage_cpu::requested(crate::mldsa65::VG_MLDSA65_SIGN_MESSAGE_DETERMINISTIC_SHA3_FEATURES))
+            && (const { verified_garbage_cpu::target_contains(crate::mldsa65::VG_MLDSA65_SIGN_MESSAGE_DETERMINISTIC_SHA3_FEATURES) }
+            || cpu.contains(crate::mldsa65::VG_MLDSA65_SIGN_MESSAGE_DETERMINISTIC_SHA3_FEATURES))
+        {
+            return crate::mldsa65::vg_mldsa65_sign_message_deterministic_sha3;
+        }
+        if const { verified_garbage_cpu::target_contains(crate::mldsa65::VG_MLDSA65_SIGN_MESSAGE_DETERMINISTIC_X2_SHA3_FEATURES) }
+            || cpu.contains(crate::mldsa65::VG_MLDSA65_SIGN_MESSAGE_DETERMINISTIC_X2_SHA3_FEATURES)
+        {
+            return crate::mldsa65::vg_mldsa65_sign_message_deterministic_x2_sha3;
+        }
+        crate::mldsa65::vg_mldsa65_sign_message_deterministic
+    }
+    /// The first call: chooses the implementation, records it in `CHOSEN` for the calls
+    /// after it, and runs it.
+    #[cold]
+    unsafe extern "C" fn first(sk: *const [u8; 4032], msg: *const u8, msg_len: usize, ctx: *const u8, ctx_len: usize, sig: *mut [u8; 3309], scratch: *mut [u64; 13056]) -> u32 {
+        let f = select();
+        CHOSEN.store(f as *mut (), core::sync::atomic::Ordering::Relaxed);
+        // SAFETY: the caller's obligations, which are those of every implementation, `f`
+        // among them, and the CPU has the features `f` needs.
+        unsafe { f(sk, msg, msg_len, ctx, ctx_len, sig, scratch) }
+    }
+    /// The function to call: `first`, until it records the implementation it chose.
+    static CHOSEN: core::sync::atomic::AtomicPtr<()> =
+        core::sync::atomic::AtomicPtr::new(first as Impl as *mut ());
+    // SAFETY: `CHOSEN` only ever holds a pointer to a function of the type `Impl`: `first`,
+    // or an implementation `select` returned, which needs only features the CPU has. Calling
+    // either carries the caller's obligations, which are those of every implementation.
+    unsafe { core::mem::transmute::<*mut (), Impl>(CHOSEN.load(core::sync::atomic::Ordering::Relaxed))(sk, msg, msg_len, ctx, ctx_len, sig, scratch) }
+}
+
+/// ML-DSA-65 deterministic signing with a prepared private key: `vg_mldsa65_sign_message_deterministic` (with its results, timing and leakage) of the private key that `*sk` begins with.
+///
+/// Contract: `VG.Spec.MlDsa.preparedSignMessageDeterministicContract`.
+///
+/// It runs the first of these implementations that applies, in the order its registration file lists them: `vg_mldsa65_sign_message_prepared_deterministic_sha3` if the target's vendor is `apple` (or `VG_CPU_FEATURES` names every feature it needs) and the CPU supports its features (`VG_MLDSA65_SIGN_MESSAGE_PREPARED_DETERMINISTIC_SHA3_FEATURES`); `vg_mldsa65_sign_message_prepared_deterministic_x2_sha3` if the CPU supports its features (`VG_MLDSA65_SIGN_MESSAGE_PREPARED_DETERMINISTIC_X2_SHA3_FEATURES`); or else `vg_mldsa65_sign_message_prepared_deterministic`, which needs no CPU feature. It chooses on its first call, and calls the one it chose from then on without choosing again. Each has this documentation but for its stack (whose requirements here are the largest) and what it writes.
+///
+/// It returns without secret residue: what it leaves in the registers, the flags and the stack below the caller's stack pointer is determined by what its caller left there and by public data (`Target.noResidue`).
+///
+/// # Safety
+///
+/// * `sk` must be valid for reads of 21440 bytes.
+/// * `msg` must be valid for reads of `msg_len` bytes.
+/// * `ctx` must be valid for reads of `ctx_len` bytes.
+/// * `sig` must be valid for reads and writes of 3309 bytes.
+/// * `scratch` must be valid for reads and writes of 104448 bytes.
+/// * `sk` must have been written by `vg_mldsa65_prepare_signing_key` from a private key written by `vg_mldsa65_keygen`, and not changed since.
+/// * `*sk` holds private key material, which the caller must destroy (FIPS 204 §3.6.3).
+/// * `scratch` is working space: on return it holds intermediate values, which the caller must destroy (FIPS 204 §3.6.3).
+/// * `sig` and `scratch` must not overlap each other, `sk`, `msg` or `ctx` (distinct Rust objects never do).
+/// * None of `sk`, `msg`, `ctx`, `sig` and `scratch` may overlap the 144 bytes of stack below the stack pointer, or wrap around the end of the address space (no Rust object does).
+#[allow(clippy::too_many_arguments)]
+#[inline]
+pub unsafe fn vg_mldsa65_sign_message_prepared_deterministic_auto(_dit: verified_garbage_cpu::Dit<'_>, sk: *const [u8; 21440], msg: *const u8, msg_len: usize, ctx: *const u8, ctx_len: usize, sig: *mut [u8; 3309], scratch: *mut [u64; 13056]) -> u32 {
+    /// The type of the implementations.
+    type Impl = unsafe extern "C" fn(sk: *const [u8; 21440], msg: *const u8, msg_len: usize, ctx: *const u8, ctx_len: usize, sig: *mut [u8; 3309], scratch: *mut [u64; 13056]) -> u32;
+    /// The implementation to run on this CPU (`VG.Rust.dispatcher`): one that needs only
+    /// features the CPU has.
+    #[cold]
+    fn select() -> Impl {
+        let cpu = verified_garbage_cpu::detected();
+        if (cfg!(target_vendor = "apple") || verified_garbage_cpu::requested(crate::mldsa65::VG_MLDSA65_SIGN_MESSAGE_PREPARED_DETERMINISTIC_SHA3_FEATURES))
+            && (const { verified_garbage_cpu::target_contains(crate::mldsa65::VG_MLDSA65_SIGN_MESSAGE_PREPARED_DETERMINISTIC_SHA3_FEATURES) }
+            || cpu.contains(crate::mldsa65::VG_MLDSA65_SIGN_MESSAGE_PREPARED_DETERMINISTIC_SHA3_FEATURES))
+        {
+            return crate::mldsa65::vg_mldsa65_sign_message_prepared_deterministic_sha3;
+        }
+        if const { verified_garbage_cpu::target_contains(crate::mldsa65::VG_MLDSA65_SIGN_MESSAGE_PREPARED_DETERMINISTIC_X2_SHA3_FEATURES) }
+            || cpu.contains(crate::mldsa65::VG_MLDSA65_SIGN_MESSAGE_PREPARED_DETERMINISTIC_X2_SHA3_FEATURES)
+        {
+            return crate::mldsa65::vg_mldsa65_sign_message_prepared_deterministic_x2_sha3;
+        }
+        crate::mldsa65::vg_mldsa65_sign_message_prepared_deterministic
+    }
+    /// The first call: chooses the implementation, records it in `CHOSEN` for the calls
+    /// after it, and runs it.
+    #[cold]
+    unsafe extern "C" fn first(sk: *const [u8; 21440], msg: *const u8, msg_len: usize, ctx: *const u8, ctx_len: usize, sig: *mut [u8; 3309], scratch: *mut [u64; 13056]) -> u32 {
+        let f = select();
+        CHOSEN.store(f as *mut (), core::sync::atomic::Ordering::Relaxed);
+        // SAFETY: the caller's obligations, which are those of every implementation, `f`
+        // among them, and the CPU has the features `f` needs.
+        unsafe { f(sk, msg, msg_len, ctx, ctx_len, sig, scratch) }
+    }
+    /// The function to call: `first`, until it records the implementation it chose.
+    static CHOSEN: core::sync::atomic::AtomicPtr<()> =
+        core::sync::atomic::AtomicPtr::new(first as Impl as *mut ());
+    // SAFETY: `CHOSEN` only ever holds a pointer to a function of the type `Impl`: `first`,
+    // or an implementation `select` returned, which needs only features the CPU has. Calling
+    // either carries the caller's obligations, which are those of every implementation.
+    unsafe { core::mem::transmute::<*mut (), Impl>(CHOSEN.load(core::sync::atomic::Ordering::Relaxed))(sk, msg, msg_len, ctx, ctx_len, sig, scratch) }
+}
+
 /// ML-DSA-65 verification of a signature of a message representative, `ML-DSA.Verify_internal(pk, M′, σ)` (FIPS 204 Algorithm 8) with `μ` computed by the caller: with the public key `*pk`, the 64-byte message representative `μ = H(H(pk, 64) ‖ M′, 64)` at `mu` and the signature `*sig`, returns 1 if the signature is valid, and 0 if it is not or if a loop reaches its bound, which is at least the limit of FIPS 204 Appendix C, Table 3 (this happens with probability about 2^-256 or less).
 ///
 /// Contract: `VG.Spec.MlDsa.verifyContract`. Not constant time: timing may depend on the public key, the message representative and the signature.

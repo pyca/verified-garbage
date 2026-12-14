@@ -33,6 +33,7 @@ macro_rules! ml_dsa {
         sign: $sign:path,
         verify: $verify:path,
         sign_message: $sign_message:path,
+        sign_message_deterministic: $sign_message_deterministic:path,
         verify_message_cached: $verify_message_cached:path,
         pk_tr: $pk_tr:path,
         prepare_sign: $prepare_sign:path,
@@ -40,6 +41,7 @@ macro_rules! ml_dsa {
         sign_prepared: $sign_prepared:path,
         verify_prepared: $verify_prepared:path,
         sign_message_prepared: $sign_message_prepared:path,
+        sign_message_prepared_deterministic: $sign_message_prepared_deterministic:path,
         verify_message_prepared: $verify_message_prepared:path,
         pk: $pk:literal,
         sk: $sk:literal,
@@ -52,6 +54,24 @@ macro_rules! ml_dsa {
     ) => {
         use $crate::zeroize::zeroize;
         use $crate::error::{InvalidSignature, MlDsaError};
+
+        /// The result of a function that signs a message, from what it
+        /// returned and the signature it wrote.
+        fn message_result(r: u32, mut sig: [u8; $sig]) -> Result<[u8; $sig], MlDsaError> {
+            match r {
+                1 => Ok(sig),
+                // The contract leaves `sig` as it was: zeros.
+                2 => Err(MlDsaError::ContextTooLong),
+                // A loop reaches its bound with probability about 2^-256
+                // or less.
+                // NO-COVERAGE-START
+                _ => {
+                    zeroize(&mut sig);
+                    Err(MlDsaError::LoopBound)
+                }
+                // NO-COVERAGE-END
+            }
+        }
 
         /// The working space of key generation.
         type KeygenScratch = [u64; $keygen_scratch];
@@ -258,9 +278,27 @@ macro_rules! ml_dsa {
             /// recommends the hedged [`sign`](Self::sign) where side channels
             /// are a concern.
             pub fn sign_deterministic(&self, msg: &[u8], ctx: &[u8]) -> Result<[u8; $sig], MlDsaError> {
-                self.sign_with(msg, ctx, &[0; 32])
+                $crate::dit::enter!(dit);
+                let mut sig = [0u8; $sig];
+                // The verified contracts accept arbitrary initial scratch bytes.
+                let mut scratch = $crate::align::CacheAligned(core::mem::MaybeUninit::<MessageScratch>::uninit());
+                let (m, m_len, c, c_len) = (msg.as_ptr(), msg.len(), ctx.as_ptr(), ctx.len());
+                // SAFETY: `self.sk`, `sig` and `scratch` are valid for reads
+                // (and, for the last two, writes) of their sizes, and `msg`
+                // and `ctx` for reads of their lengths; they are distinct Rust
+                // objects, so they do not overlap each other or the stack, or
+                // wrap around the end of the address space. `self.sk` was
+                // written by the key generation.
+                // The dispatcher calls only an implementation the CPU has the
+                // features of.
+                let r = unsafe {
+                    $sign_message_deterministic(dit, &self.sk, m, m_len, c, c_len, &mut sig, scratch.0.as_mut_ptr())
+                };
+                $crate::zeroize::zeroize(core::slice::from_mut(&mut scratch));
+                message_result(r, sig)
             }
 
+            #[cfg(feature = "getrandom")]
             fn sign_with(&self, msg: &[u8], ctx: &[u8], rnd: &[u8; 32]) -> Result<[u8; $sig], MlDsaError> {
                 $crate::dit::enter!(dit);
                 let mut sig = [0u8; $sig];
@@ -279,19 +317,7 @@ macro_rules! ml_dsa {
                     $sign_message(dit, &self.sk, m, m_len, c, c_len, rnd, &mut sig, scratch.0.as_mut_ptr())
                 };
                 $crate::zeroize::zeroize(core::slice::from_mut(&mut scratch));
-                match r {
-                    1 => Ok(sig),
-                    // The contract leaves `sig` as it was: zeros.
-                    2 => Err(MlDsaError::ContextTooLong),
-                    // A loop reaches its bound with probability about 2^-256
-                    // or less.
-                    // NO-COVERAGE-START
-                    _ => {
-                        zeroize(&mut sig);
-                        Err(MlDsaError::LoopBound)
-                    }
-                    // NO-COVERAGE-END
-                }
+                message_result(r, sig)
             }
 
             /// Sign the 64-byte message representative `mu` using FIPS 204
@@ -518,9 +544,27 @@ macro_rules! ml_dsa {
 
             #[doc = concat!("What [`", stringify!($SigningKey), "::sign_deterministic`] gives with the key it was prepared from.")]
             pub fn sign_deterministic(&self, msg: &[u8], ctx: &[u8]) -> Result<[u8; $sig], MlDsaError> {
-                self.sign_with(msg, ctx, &[0; 32])
+                $crate::dit::enter!(dit);
+                let mut sig = [0u8; $sig];
+                // The verified contracts accept arbitrary initial scratch bytes.
+                let mut scratch = $crate::align::CacheAligned(core::mem::MaybeUninit::<MessageScratch>::uninit());
+                let (m, m_len, c, c_len) = (msg.as_ptr(), msg.len(), ctx.as_ptr(), ctx.len());
+                // SAFETY: `self.prepared`, `sig` and `scratch` are valid for
+                // reads (and, for the last two, writes) of their sizes, and
+                // `msg` and `ctx` for reads of their lengths; they are
+                // distinct Rust objects, so they do not overlap each other or
+                // the stack, or wrap around the end of the address space.
+                // `self.prepared` is the prepared key of `self.key.sk`, which
+                // the key generation wrote. The dispatcher calls only an
+                // implementation the CPU has the features of.
+                let r = unsafe {
+                    $sign_message_prepared_deterministic(dit, &self.prepared.0, m, m_len, c, c_len, &mut sig, scratch.0.as_mut_ptr())
+                };
+                $crate::zeroize::zeroize(core::slice::from_mut(&mut scratch));
+                message_result(r, sig)
             }
 
+            #[cfg(feature = "getrandom")]
             fn sign_with(&self, msg: &[u8], ctx: &[u8], rnd: &[u8; 32]) -> Result<[u8; $sig], MlDsaError> {
                 $crate::dit::enter!(dit);
                 let mut sig = [0u8; $sig];
@@ -539,19 +583,7 @@ macro_rules! ml_dsa {
                     $sign_message_prepared(dit, &self.prepared.0, m, m_len, c, c_len, rnd, &mut sig, scratch.0.as_mut_ptr())
                 };
                 $crate::zeroize::zeroize(core::slice::from_mut(&mut scratch));
-                match r {
-                    1 => Ok(sig),
-                    // The contract leaves `sig` as it was: zeros.
-                    2 => Err(MlDsaError::ContextTooLong),
-                    // A loop reaches its bound with probability about 2^-256
-                    // or less.
-                    // NO-COVERAGE-START
-                    _ => {
-                        zeroize(&mut sig);
-                        Err(MlDsaError::LoopBound)
-                    }
-                    // NO-COVERAGE-END
-                }
+                message_result(r, sig)
             }
         }
     };

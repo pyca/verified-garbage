@@ -18,6 +18,7 @@ public import VerifiedGarbage.Spec.MlDsa.Contract
 public import VerifiedGarbage.Spec.MlDsa.PkTr
 public import VerifiedGarbage.Spec.MlDsa.PreparedKey
 public import VerifiedGarbage.Spec.MlDsa.CachedVerify
+public import VerifiedGarbage.Spec.MlDsa.Deterministic
 import VerifiedGarbage.Artifacts.EcP384.AArch64
 import VerifiedGarbage.Artifacts.EcP521.AArch64
 import VerifiedGarbage.Artifacts.EcdhP384.AArch64

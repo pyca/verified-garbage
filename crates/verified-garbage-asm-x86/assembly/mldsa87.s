@@ -5730,6 +5730,578 @@ vg_mldsa87_sign_message_prepared:
 	ret
 	.p2align 6
 
+vg_mldsa87_sign_message_deterministic:
+	lea esp, [esp-68]
+	mov eax, DWORD PTR [esp+72]
+	mov DWORD PTR [esp+4], eax
+	mov eax, DWORD PTR [esp+76]
+	mov DWORD PTR [esp+8], eax
+	mov eax, DWORD PTR [esp+80]
+	mov DWORD PTR [esp+12], eax
+	mov eax, DWORD PTR [esp+84]
+	mov DWORD PTR [esp+16], eax
+	mov eax, DWORD PTR [esp+88]
+	mov DWORD PTR [esp+20], eax
+	mov eax, DWORD PTR [esp+92]
+	mov DWORD PTR [esp+24], eax
+	mov eax, DWORD PTR [esp+96]
+	mov DWORD PTR [esp+28], eax
+	mov eax, esp
+	add eax, 36
+	mov DWORD PTR [esp+32], eax
+	mov eax, DWORD PTR [esp+32]
+	mov ecx, DWORD PTR [esp+28]
+	mov DWORD PTR [esp+32], ecx
+	mov ecx, DWORD PTR [esp+24]
+	mov DWORD PTR [esp+28], ecx
+	mov DWORD PTR [esp+24], eax
+	mov ecx, 0
+	mov DWORD PTR [eax], ecx
+	mov DWORD PTR [eax+4], ecx
+	mov DWORD PTR [eax+8], ecx
+	mov DWORD PTR [eax+12], ecx
+	mov DWORD PTR [eax+16], ecx
+	mov DWORD PTR [eax+20], ecx
+	mov DWORD PTR [eax+24], ecx
+	mov DWORD PTR [eax+28], ecx
+	push ebx
+	push esi
+	push edi
+	push ebp
+	mov eax, DWORD PTR [esp+36]
+	cmp eax, 256
+	jae 20f
+	mov esi, DWORD PTR [esp+48]
+	add esi, 144384
+	mov eax, 0
+	mov BYTE PTR [esi+944], al
+	mov eax, DWORD PTR [esp+36]
+	mov BYTE PTR [esi+945], al
+	mov eax, 0
+	mov DWORD PTR [esi], eax
+	mov DWORD PTR [esi+4], eax
+	mov DWORD PTR [esi+8], eax
+	mov DWORD PTR [esi+12], eax
+	mov DWORD PTR [esi+16], eax
+	mov DWORD PTR [esi+20], eax
+	mov DWORD PTR [esi+24], eax
+	mov DWORD PTR [esi+28], eax
+	mov DWORD PTR [esi+32], eax
+	mov DWORD PTR [esi+36], eax
+	mov DWORD PTR [esi+40], eax
+	mov DWORD PTR [esi+44], eax
+	mov DWORD PTR [esi+48], eax
+	mov DWORD PTR [esi+52], eax
+	mov DWORD PTR [esi+56], eax
+	mov DWORD PTR [esi+60], eax
+	mov DWORD PTR [esi+64], eax
+	mov DWORD PTR [esi+68], eax
+	mov DWORD PTR [esi+72], eax
+	mov DWORD PTR [esi+76], eax
+	mov DWORD PTR [esi+80], eax
+	mov DWORD PTR [esi+84], eax
+	mov DWORD PTR [esi+88], eax
+	mov DWORD PTR [esi+92], eax
+	mov DWORD PTR [esi+96], eax
+	mov DWORD PTR [esi+100], eax
+	mov DWORD PTR [esi+104], eax
+	mov DWORD PTR [esi+108], eax
+	mov DWORD PTR [esi+112], eax
+	mov DWORD PTR [esi+116], eax
+	mov DWORD PTR [esi+120], eax
+	mov DWORD PTR [esi+124], eax
+	mov DWORD PTR [esi+128], eax
+	mov DWORD PTR [esi+132], eax
+	mov DWORD PTR [esi+136], eax
+	mov DWORD PTR [esi+140], eax
+	mov DWORD PTR [esi+144], eax
+	mov DWORD PTR [esi+148], eax
+	mov DWORD PTR [esi+152], eax
+	mov DWORD PTR [esi+156], eax
+	mov DWORD PTR [esi+160], eax
+	mov DWORD PTR [esi+164], eax
+	mov DWORD PTR [esi+168], eax
+	mov DWORD PTR [esi+172], eax
+	mov DWORD PTR [esi+176], eax
+	mov DWORD PTR [esi+180], eax
+	mov DWORD PTR [esi+184], eax
+	mov DWORD PTR [esi+188], eax
+	mov DWORD PTR [esi+192], eax
+	mov DWORD PTR [esi+196], eax
+	mov edx, 0
+	mov eax, esi
+	add eax, 0
+	mov ecx, 136
+	mov ebx, DWORD PTR [esp+20]
+	add ebx, 64
+	mov ebp, 64
+	mov edi, esi
+	add edi, 200
+	push edi
+	push ebp
+	push ebx
+	push edx
+	push ecx
+	push eax
+	call {vg_keccak_absorb_scratch}
+	pop ecx
+	pop ecx
+	pop ecx
+	pop ecx
+	pop ecx
+	pop ecx
+	mov edx, 64
+	mov eax, esi
+	add eax, 0
+	mov ecx, 136
+	mov ebx, esi
+	add ebx, 944
+	mov ebp, 2
+	mov edi, esi
+	add edi, 200
+	push edi
+	push ebp
+	push ebx
+	push edx
+	push ecx
+	push eax
+	call {vg_keccak_absorb_scratch}
+	pop ecx
+	pop ecx
+	pop ecx
+	pop ecx
+	pop ecx
+	pop ecx
+	mov edx, 66
+	mov eax, esi
+	add eax, 0
+	mov ecx, 136
+	mov ebx, DWORD PTR [esp+32]
+	mov ebp, DWORD PTR [esp+36]
+	mov edi, esi
+	add edi, 200
+	push edi
+	push ebp
+	push ebx
+	push edx
+	push ecx
+	push eax
+	call {vg_keccak_absorb_scratch}
+	pop ecx
+	pop ecx
+	pop ecx
+	pop ecx
+	pop ecx
+	pop ecx
+	mov edx, eax
+	mov eax, esi
+	add eax, 0
+	mov ecx, 136
+	mov ebx, DWORD PTR [esp+24]
+	mov ebp, DWORD PTR [esp+28]
+	mov edi, esi
+	add edi, 200
+	push edi
+	push ebp
+	push ebx
+	push edx
+	push ecx
+	push eax
+	call {vg_keccak_absorb_scratch}
+	pop ecx
+	pop ecx
+	pop ecx
+	pop ecx
+	pop ecx
+	pop ecx
+	mov edx, eax
+	mov eax, esi
+	add eax, 0
+	mov ecx, 136
+	mov ebx, 31
+	mov edi, esi
+	add edi, 200
+	push edi
+	push ebx
+	push edx
+	push ecx
+	push eax
+	call {vg_keccak_pad_scratch}
+	pop eax
+	pop eax
+	pop eax
+	pop eax
+	pop eax
+	mov eax, esi
+	add eax, 0
+	mov ecx, 136
+	mov edx, 0
+	mov ebx, esi
+	add ebx, 840
+	mov ebp, 64
+	mov edi, esi
+	add edi, 200
+	push edi
+	push ebp
+	push ebx
+	push edx
+	push ecx
+	push eax
+	call {vg_keccak_squeeze_scratch}
+	pop eax
+	pop eax
+	pop eax
+	pop eax
+	pop eax
+	pop eax
+	mov eax, DWORD PTR [esp+20]
+	mov ecx, esi
+	add ecx, 840
+	mov edx, DWORD PTR [esp+40]
+	mov ebx, DWORD PTR [esp+44]
+	mov edi, DWORD PTR [esp+48]
+	push edi
+	push ebx
+	push edx
+	push ecx
+	push eax
+	call {vg_mldsa87_sign_entry}
+	pop ecx
+	pop ecx
+	pop ecx
+	pop ecx
+	pop ecx
+	jmp 21f
+20:
+	mov eax, 2
+21:
+	mov esi, DWORD PTR [esp+8]
+	mov edi, DWORD PTR [esp+4]
+	mov ebp, DWORD PTR [esp]
+	pop ebx
+	pop ebx
+	pop ebx
+	pop ebx
+	lea esp, [esp+68]
+	pxor xmm0, xmm0
+	mov ecx, 0
+	lea esp, [esp-244]
+	movdqu XMMWORD PTR [esp], xmm0
+	movdqu XMMWORD PTR [esp+16], xmm0
+	movdqu XMMWORD PTR [esp+32], xmm0
+	movdqu XMMWORD PTR [esp+48], xmm0
+	movdqu XMMWORD PTR [esp+64], xmm0
+	movdqu XMMWORD PTR [esp+80], xmm0
+	movdqu XMMWORD PTR [esp+96], xmm0
+	movdqu XMMWORD PTR [esp+112], xmm0
+	movdqu XMMWORD PTR [esp+128], xmm0
+	movdqu XMMWORD PTR [esp+144], xmm0
+	movdqu XMMWORD PTR [esp+160], xmm0
+	movdqu XMMWORD PTR [esp+176], xmm0
+	movdqu XMMWORD PTR [esp+192], xmm0
+	movdqu XMMWORD PTR [esp+208], xmm0
+	movdqu XMMWORD PTR [esp+224], xmm0
+	mov DWORD PTR [esp+240], ecx
+	lea esp, [esp+244]
+	mov edx, 0
+	xor ecx, ecx
+	pxor xmm0, xmm0
+	pxor xmm1, xmm1
+	pxor xmm2, xmm2
+	pxor xmm3, xmm3
+	pxor xmm4, xmm4
+	pxor xmm5, xmm5
+	pxor xmm6, xmm6
+	pxor xmm7, xmm7
+	ret
+	.p2align 6
+
+vg_mldsa87_sign_message_prepared_deterministic:
+	lea esp, [esp-68]
+	mov eax, DWORD PTR [esp+72]
+	mov DWORD PTR [esp+4], eax
+	mov eax, DWORD PTR [esp+76]
+	mov DWORD PTR [esp+8], eax
+	mov eax, DWORD PTR [esp+80]
+	mov DWORD PTR [esp+12], eax
+	mov eax, DWORD PTR [esp+84]
+	mov DWORD PTR [esp+16], eax
+	mov eax, DWORD PTR [esp+88]
+	mov DWORD PTR [esp+20], eax
+	mov eax, DWORD PTR [esp+92]
+	mov DWORD PTR [esp+24], eax
+	mov eax, DWORD PTR [esp+96]
+	mov DWORD PTR [esp+28], eax
+	mov eax, esp
+	add eax, 36
+	mov DWORD PTR [esp+32], eax
+	mov eax, DWORD PTR [esp+32]
+	mov ecx, DWORD PTR [esp+28]
+	mov DWORD PTR [esp+32], ecx
+	mov ecx, DWORD PTR [esp+24]
+	mov DWORD PTR [esp+28], ecx
+	mov DWORD PTR [esp+24], eax
+	mov ecx, 0
+	mov DWORD PTR [eax], ecx
+	mov DWORD PTR [eax+4], ecx
+	mov DWORD PTR [eax+8], ecx
+	mov DWORD PTR [eax+12], ecx
+	mov DWORD PTR [eax+16], ecx
+	mov DWORD PTR [eax+20], ecx
+	mov DWORD PTR [eax+24], ecx
+	mov DWORD PTR [eax+28], ecx
+	push ebx
+	push esi
+	push edi
+	push ebp
+	mov eax, DWORD PTR [esp+36]
+	cmp eax, 256
+	jae 20f
+	mov esi, DWORD PTR [esp+48]
+	add esi, 144384
+	mov eax, 0
+	mov BYTE PTR [esi+944], al
+	mov eax, DWORD PTR [esp+36]
+	mov BYTE PTR [esi+945], al
+	mov eax, 0
+	mov DWORD PTR [esi], eax
+	mov DWORD PTR [esi+4], eax
+	mov DWORD PTR [esi+8], eax
+	mov DWORD PTR [esi+12], eax
+	mov DWORD PTR [esi+16], eax
+	mov DWORD PTR [esi+20], eax
+	mov DWORD PTR [esi+24], eax
+	mov DWORD PTR [esi+28], eax
+	mov DWORD PTR [esi+32], eax
+	mov DWORD PTR [esi+36], eax
+	mov DWORD PTR [esi+40], eax
+	mov DWORD PTR [esi+44], eax
+	mov DWORD PTR [esi+48], eax
+	mov DWORD PTR [esi+52], eax
+	mov DWORD PTR [esi+56], eax
+	mov DWORD PTR [esi+60], eax
+	mov DWORD PTR [esi+64], eax
+	mov DWORD PTR [esi+68], eax
+	mov DWORD PTR [esi+72], eax
+	mov DWORD PTR [esi+76], eax
+	mov DWORD PTR [esi+80], eax
+	mov DWORD PTR [esi+84], eax
+	mov DWORD PTR [esi+88], eax
+	mov DWORD PTR [esi+92], eax
+	mov DWORD PTR [esi+96], eax
+	mov DWORD PTR [esi+100], eax
+	mov DWORD PTR [esi+104], eax
+	mov DWORD PTR [esi+108], eax
+	mov DWORD PTR [esi+112], eax
+	mov DWORD PTR [esi+116], eax
+	mov DWORD PTR [esi+120], eax
+	mov DWORD PTR [esi+124], eax
+	mov DWORD PTR [esi+128], eax
+	mov DWORD PTR [esi+132], eax
+	mov DWORD PTR [esi+136], eax
+	mov DWORD PTR [esi+140], eax
+	mov DWORD PTR [esi+144], eax
+	mov DWORD PTR [esi+148], eax
+	mov DWORD PTR [esi+152], eax
+	mov DWORD PTR [esi+156], eax
+	mov DWORD PTR [esi+160], eax
+	mov DWORD PTR [esi+164], eax
+	mov DWORD PTR [esi+168], eax
+	mov DWORD PTR [esi+172], eax
+	mov DWORD PTR [esi+176], eax
+	mov DWORD PTR [esi+180], eax
+	mov DWORD PTR [esi+184], eax
+	mov DWORD PTR [esi+188], eax
+	mov DWORD PTR [esi+192], eax
+	mov DWORD PTR [esi+196], eax
+	mov edx, 0
+	mov eax, esi
+	add eax, 0
+	mov ecx, 136
+	mov ebx, DWORD PTR [esp+20]
+	add ebx, 64
+	mov ebp, 64
+	mov edi, esi
+	add edi, 200
+	push edi
+	push ebp
+	push ebx
+	push edx
+	push ecx
+	push eax
+	call {vg_keccak_absorb_scratch}
+	pop ecx
+	pop ecx
+	pop ecx
+	pop ecx
+	pop ecx
+	pop ecx
+	mov edx, 64
+	mov eax, esi
+	add eax, 0
+	mov ecx, 136
+	mov ebx, esi
+	add ebx, 944
+	mov ebp, 2
+	mov edi, esi
+	add edi, 200
+	push edi
+	push ebp
+	push ebx
+	push edx
+	push ecx
+	push eax
+	call {vg_keccak_absorb_scratch}
+	pop ecx
+	pop ecx
+	pop ecx
+	pop ecx
+	pop ecx
+	pop ecx
+	mov edx, 66
+	mov eax, esi
+	add eax, 0
+	mov ecx, 136
+	mov ebx, DWORD PTR [esp+32]
+	mov ebp, DWORD PTR [esp+36]
+	mov edi, esi
+	add edi, 200
+	push edi
+	push ebp
+	push ebx
+	push edx
+	push ecx
+	push eax
+	call {vg_keccak_absorb_scratch}
+	pop ecx
+	pop ecx
+	pop ecx
+	pop ecx
+	pop ecx
+	pop ecx
+	mov edx, eax
+	mov eax, esi
+	add eax, 0
+	mov ecx, 136
+	mov ebx, DWORD PTR [esp+24]
+	mov ebp, DWORD PTR [esp+28]
+	mov edi, esi
+	add edi, 200
+	push edi
+	push ebp
+	push ebx
+	push edx
+	push ecx
+	push eax
+	call {vg_keccak_absorb_scratch}
+	pop ecx
+	pop ecx
+	pop ecx
+	pop ecx
+	pop ecx
+	pop ecx
+	mov edx, eax
+	mov eax, esi
+	add eax, 0
+	mov ecx, 136
+	mov ebx, 31
+	mov edi, esi
+	add edi, 200
+	push edi
+	push ebx
+	push edx
+	push ecx
+	push eax
+	call {vg_keccak_pad_scratch}
+	pop eax
+	pop eax
+	pop eax
+	pop eax
+	pop eax
+	mov eax, esi
+	add eax, 0
+	mov ecx, 136
+	mov edx, 0
+	mov ebx, esi
+	add ebx, 840
+	mov ebp, 64
+	mov edi, esi
+	add edi, 200
+	push edi
+	push ebp
+	push ebx
+	push edx
+	push ecx
+	push eax
+	call {vg_keccak_squeeze_scratch}
+	pop eax
+	pop eax
+	pop eax
+	pop eax
+	pop eax
+	pop eax
+	mov eax, DWORD PTR [esp+20]
+	mov ecx, esi
+	add ecx, 840
+	mov edx, DWORD PTR [esp+40]
+	mov ebx, DWORD PTR [esp+44]
+	mov edi, DWORD PTR [esp+48]
+	push edi
+	push ebx
+	push edx
+	push ecx
+	push eax
+	call {vg_mldsa87_sign_prepared_entry}
+	pop ecx
+	pop ecx
+	pop ecx
+	pop ecx
+	pop ecx
+	jmp 21f
+20:
+	mov eax, 2
+21:
+	mov esi, DWORD PTR [esp+8]
+	mov edi, DWORD PTR [esp+4]
+	mov ebp, DWORD PTR [esp]
+	pop ebx
+	pop ebx
+	pop ebx
+	pop ebx
+	lea esp, [esp+68]
+	pxor xmm0, xmm0
+	mov ecx, 0
+	lea esp, [esp-244]
+	movdqu XMMWORD PTR [esp], xmm0
+	movdqu XMMWORD PTR [esp+16], xmm0
+	movdqu XMMWORD PTR [esp+32], xmm0
+	movdqu XMMWORD PTR [esp+48], xmm0
+	movdqu XMMWORD PTR [esp+64], xmm0
+	movdqu XMMWORD PTR [esp+80], xmm0
+	movdqu XMMWORD PTR [esp+96], xmm0
+	movdqu XMMWORD PTR [esp+112], xmm0
+	movdqu XMMWORD PTR [esp+128], xmm0
+	movdqu XMMWORD PTR [esp+144], xmm0
+	movdqu XMMWORD PTR [esp+160], xmm0
+	movdqu XMMWORD PTR [esp+176], xmm0
+	movdqu XMMWORD PTR [esp+192], xmm0
+	movdqu XMMWORD PTR [esp+208], xmm0
+	movdqu XMMWORD PTR [esp+224], xmm0
+	mov DWORD PTR [esp+240], ecx
+	lea esp, [esp+244]
+	mov edx, 0
+	xor ecx, ecx
+	pxor xmm0, xmm0
+	pxor xmm1, xmm1
+	pxor xmm2, xmm2
+	pxor xmm3, xmm3
+	pxor xmm4, xmm4
+	pxor xmm5, xmm5
+	pxor xmm6, xmm6
+	pxor xmm7, xmm7
+	ret
+	.p2align 6
+
 vg_mldsa87_verify:
 	push ebx
 	push esi

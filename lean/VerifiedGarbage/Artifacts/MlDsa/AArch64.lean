@@ -6,6 +6,7 @@ public import VerifiedGarbage.Spec.MlDsa.Contract
 public import VerifiedGarbage.Spec.MlDsa.PkTr
 public import VerifiedGarbage.Spec.MlDsa.PreparedKey
 public import VerifiedGarbage.Spec.MlDsa.CachedVerify
+public import VerifiedGarbage.Spec.MlDsa.Deterministic
 import VerifiedGarbage.Proof.MlDsa.AArch64.Scrub
 import VerifiedGarbage.Proof.Framework.Registration
 import VerifiedGarbage.Proof.Variants.Keccak.AArch64
@@ -148,6 +149,47 @@ def artifacts : List (Artifact AArch64.target) :=
 
 end VG.Artifacts.MlDsa.AArch64.SignMessage
 
+-- ML-DSA (FIPS 204) on AArch64: signing messages deterministically
+namespace VG.Artifacts.MlDsa.AArch64.SignMessageDeterministic
+open VG VG.Spec.MlDsa
+
+/-- Signing a message deterministically, with the key's bytes and with a
+prepared key, for each parameter set. -/
+def artifacts : List (Artifact AArch64.target) :=
+  VG.Proof.Variants.Keccak.AArch64.pairedVariants.flatMap fun (v : Proof.Sha3.AArch64.Permutation) => [
+    signMessageDeterministic44Api.artifact AArch64.target {
+      suffix := v.callee.fnSuffix
+      vendor := v.vendor
+      code := Impl.MlDsa.AArch64.Deterministic.signMessage v.callee mlDsa44 "mldsa44" false
+      verified := Proof.MlDsa.AArch64.Fn.signMessageDet44 v false },
+    preparedSignMessageDeterministic44Api.artifact AArch64.target {
+      suffix := v.callee.fnSuffix
+      vendor := v.vendor
+      code := Impl.MlDsa.AArch64.Deterministic.signMessage v.callee mlDsa44 "mldsa44" true
+      verified := Proof.MlDsa.AArch64.Fn.signMessageDet44 v true },
+    signMessageDeterministic65Api.artifact AArch64.target {
+      suffix := v.callee.fnSuffix
+      vendor := v.vendor
+      code := Impl.MlDsa.AArch64.Deterministic.signMessage v.callee mlDsa65 "mldsa65" false
+      verified := Proof.MlDsa.AArch64.Fn.signMessageDet65 v false },
+    preparedSignMessageDeterministic65Api.artifact AArch64.target {
+      suffix := v.callee.fnSuffix
+      vendor := v.vendor
+      code := Impl.MlDsa.AArch64.Deterministic.signMessage v.callee mlDsa65 "mldsa65" true
+      verified := Proof.MlDsa.AArch64.Fn.signMessageDet65 v true },
+    signMessageDeterministic87Api.artifact AArch64.target {
+      suffix := v.callee.fnSuffix
+      vendor := v.vendor
+      code := Impl.MlDsa.AArch64.Deterministic.signMessage v.callee mlDsa87 "mldsa87" false
+      verified := Proof.MlDsa.AArch64.Fn.signMessageDet87 v false },
+    preparedSignMessageDeterministic87Api.artifact AArch64.target {
+      suffix := v.callee.fnSuffix
+      vendor := v.vendor
+      code := Impl.MlDsa.AArch64.Deterministic.signMessage v.callee mlDsa87 "mldsa87" true
+      verified := Proof.MlDsa.AArch64.Fn.signMessageDet87 v true }]
+
+end VG.Artifacts.MlDsa.AArch64.SignMessageDeterministic
+
 -- ML-DSA (FIPS 204) verification on AArch64
 namespace VG.Artifacts.MlDsa.AArch64.Verify
 open VG VG.Spec.MlDsa
@@ -256,6 +298,7 @@ public def artifacts : List (Artifact AArch64.target) :=
       verified := Proof.MlDsa.AArch64.Fn.prepareSecret87 }] ++
   Sign.artifacts ++
   SignMessage.artifacts ++
+  SignMessageDeterministic.artifacts ++
   Verify.artifacts ++
   VerifyMessageCached.artifacts
 

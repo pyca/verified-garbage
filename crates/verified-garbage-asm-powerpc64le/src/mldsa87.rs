@@ -1048,6 +1048,119 @@ bl {vg_mldsa87_sign_prepared_core}
     )
 }
 
+/// ML-DSA-87 deterministic signing, the deterministic variant of `ML-DSA.Sign(sk, M, ctx)` (FIPS 204 Algorithm 2) with `rnd ← {0}^32` (line 5): with the private key `*sk`, the `msg_len` bytes of the message at `msg` and the `ctx_len` bytes of the context string at `ctx`, writes the signature of the formatted message `M′ = 0 ‖ ctx_len ‖ ctx ‖ M` (line 10), `ML-DSA.Sign_internal(sk, M′, {0}^32)` (Algorithm 7), to `*sig`: what `vg_mldsa87_sign_message` writes with `*rnd` 32 zero bytes. Returns 1 on success. Returns 0 if a loop reaches its bound, which is at least the limit of FIPS 204 Appendix C, Table 3 (this happens with probability about 2^-256 or less): the outputs are then unspecified, and the caller must destroy them and treat the operation as failed. Returns 2 if `ctx_len` is greater than 255 (FIPS 204 returns the error indication `⊥`): `*sig` is then unchanged.
+///
+/// Contract: `VG.Spec.MlDsa.signMessageDeterministicContract`. Constant time but for `ρ` and the rejection sampling: timing may depend on the pointers, on `msg_len` and `ctx_len`, on `ρ` (the first 32 bytes of `*sk`), on the number of iterations of the signing loop, the commitment hash of each and which validity check rejected it, and on the hint of the signature (`signMessageLeak`), but not on anything else of the key, the message or the context string.
+///
+/// It returns without secret residue: what it leaves in the registers, the flags and the stack below the caller's stack pointer is determined by what its caller left there and by public data (`Target.noResidue`).
+///
+/// # Safety
+///
+/// * `sk` must be valid for reads of 4896 bytes.
+/// * `msg` must be valid for reads of `msg_len` bytes.
+/// * `ctx` must be valid for reads of `ctx_len` bytes.
+/// * `sig` must be valid for reads and writes of 4627 bytes.
+/// * `scratch` must be valid for reads and writes of 145408 bytes.
+/// * `sk` must have been written by `vg_mldsa87_keygen`.
+/// * `scratch` is working space: on return it holds intermediate values, which the caller must destroy (FIPS 204 §3.6.3).
+/// * `sig` and `scratch` must not overlap each other, `sk`, `msg` or `ctx` (distinct Rust objects never do).
+/// * None of `sk`, `msg`, `ctx`, `sig` and `scratch` may overlap the 240 bytes of stack below the stack pointer, or wrap around the end of the address space (no Rust object does).
+#[unsafe(naked)]
+pub(crate) unsafe extern "C" fn vg_mldsa87_sign_message_deterministic(sk: *const [u8; 4896], msg: *const u8, msg_len: usize, ctx: *const u8, ctx_len: usize, sig: *mut [u8; 4627], scratch: *mut [u64; 18176]) -> u32 {
+    core::arch::naked_asm!(
+        r#".base64 "AABJOQAAKDmmAgh8"
+bcl 20, 31, 2f
+2:
+mflr %r8
+addis %r8, %r8, ({VG_MLDSA_ZERO_RND} - 2b)@ha
+addi %r8, %r8, ({VG_MLDSA_ZERO_RND} - 2b)@l
+.base64 "pgMIfALC63gAACso"
+beq %cr0, 20f
+.base64 "AgBgOA=="
+b 21f
+20:
+.base64 "AgCAPQA0jGEUYop9pgIIfIgDzPqQA+z6mAMM+6ADLPuoA0z7sANs+7gDjPvAA6z7yAPM+9ADDPgAAMM6AADkOgAABTsAACY7AABHOwAAaDsAAIk7AACqOwAAzDsAAAA42AMemNkDXpsAAAA4AAAe+AgAHvgQAB74GAAe+CAAHvgoAB74MAAe+DgAHvhAAB74SAAe+FAAHvhYAB74YAAe+GgAHvhwAB74eAAe+IAAHviIAB74kAAe+JgAHvigAB74qAAe+LAAHvi4AB74wAAe+AAAoDgAAH44iACAOEAA1jhAAOA4yAAeOQ=="
+bl {vg_keccak_absorb_scratch}
+.base64 "AACjOAAAfjiIAIA42APeOAIA4DjIAB45"
+bl {vg_keccak_absorb_scratch}
+.base64 "AACjOAAAfjiIAIA4AADZOAAA+jjIAB45"
+bl {vg_keccak_absorb_scratch}
+.base64 "AACjOAAAfjiIAIA4AADXOAAA+DjIAB45"
+bl {vg_keccak_absorb_scratch}
+.base64 "AACjOAAAfjiIAIA4HwDAOMgA/jg="
+bl {vg_keccak_pad_scratch}
+.base64 "AAB+OIgAgDgAAKA4SAPeOEAA4DjIAB45"
+bl {vg_keccak_squeeze_scratch}
+.base64 "AAB2OEgDnjgAALs4AADcOAAA/Tg="
+bl {vg_mldsa87_sign_core}
+.base64 "0AMe6IgD3uqQA/7qmAMe66ADPuuoA17rsAN+67gDnuvAA77ryAPe66YDCHw="
+21:
+.base64 "AAAAOEH/IfggAIE5AAAM+AgADPgQAAz4GAAM+CAADPgoAAz4MAAM+DgADPhAAAz4SAAM+FAADPhYAAz4YAAM+GgADPhwAAz4eAAM+IAADPiIAAz4kAAM+JgADPjAACE4xgdjeCIAY3gAAIA4AACgOAAAwDgAAOA4AAAAOQAAIDkAAEA5AABgOQAAgDnEBAAQxAwhEMQUQhDEHGMQxCSEEMQspRDENMYQxDznEMRECBHETCkRxFRKEcRcaxHEZIwRxGytEcR0zhHEfO8RxIQQEsSMMRLElFISxJxzEtAEAPDQDCHw0BRC8NAcY/DQJITw0Cyl8NA0xvDQPOfw0EQI8dBMKfHQVErx0Fxr8dBkjPEgAIBO""#,
+        vg_keccak_absorb_scratch = sym super::ed448::vg_keccak_absorb_scratch::vg_keccak_absorb_scratch,
+        vg_keccak_pad_scratch = sym super::ed448::vg_keccak_pad_scratch::vg_keccak_pad_scratch,
+        vg_keccak_squeeze_scratch = sym super::ed448::vg_keccak_squeeze_scratch::vg_keccak_squeeze_scratch,
+        vg_mldsa87_sign_core = sym super::mldsa87::vg_mldsa87_sign_core::vg_mldsa87_sign_core,
+        VG_MLDSA_ZERO_RND = sym super::consts::VG_MLDSA_ZERO_RND,
+    )
+}
+
+/// ML-DSA-87 deterministic signing with a prepared private key: `vg_mldsa87_sign_message_deterministic` (with its results, timing and leakage) of the private key that `*sk` begins with.
+///
+/// Contract: `VG.Spec.MlDsa.preparedSignMessageDeterministicContract`.
+///
+/// It returns without secret residue: what it leaves in the registers, the flags and the stack below the caller's stack pointer is determined by what its caller left there and by public data (`Target.noResidue`).
+///
+/// # Safety
+///
+/// * `sk` must be valid for reads of 28448 bytes.
+/// * `msg` must be valid for reads of `msg_len` bytes.
+/// * `ctx` must be valid for reads of `ctx_len` bytes.
+/// * `sig` must be valid for reads and writes of 4627 bytes.
+/// * `scratch` must be valid for reads and writes of 145408 bytes.
+/// * `sk` must have been written by `vg_mldsa87_prepare_signing_key` from a private key written by `vg_mldsa87_keygen`, and not changed since.
+/// * `*sk` holds private key material, which the caller must destroy (FIPS 204 §3.6.3).
+/// * `scratch` is working space: on return it holds intermediate values, which the caller must destroy (FIPS 204 §3.6.3).
+/// * `sig` and `scratch` must not overlap each other, `sk`, `msg` or `ctx` (distinct Rust objects never do).
+/// * None of `sk`, `msg`, `ctx`, `sig` and `scratch` may overlap the 240 bytes of stack below the stack pointer, or wrap around the end of the address space (no Rust object does).
+#[unsafe(naked)]
+pub(crate) unsafe extern "C" fn vg_mldsa87_sign_message_prepared_deterministic(sk: *const [u8; 28448], msg: *const u8, msg_len: usize, ctx: *const u8, ctx_len: usize, sig: *mut [u8; 4627], scratch: *mut [u64; 18176]) -> u32 {
+    core::arch::naked_asm!(
+        r#".base64 "AABJOQAAKDmmAgh8"
+bcl 20, 31, 2f
+2:
+mflr %r8
+addis %r8, %r8, ({VG_MLDSA_ZERO_RND} - 2b)@ha
+addi %r8, %r8, ({VG_MLDSA_ZERO_RND} - 2b)@l
+.base64 "pgMIfALC63gAACso"
+beq %cr0, 20f
+.base64 "AgBgOA=="
+b 21f
+20:
+.base64 "AgCAPQA0jGEUYop9pgIIfIgDzPqQA+z6mAMM+6ADLPuoA0z7sANs+7gDjPvAA6z7yAPM+9ADDPgAAMM6AADkOgAABTsAACY7AABHOwAAaDsAAIk7AACqOwAAzDsAAAA42AMemNkDXpsAAAA4AAAe+AgAHvgQAB74GAAe+CAAHvgoAB74MAAe+DgAHvhAAB74SAAe+FAAHvhYAB74YAAe+GgAHvhwAB74eAAe+IAAHviIAB74kAAe+JgAHvigAB74qAAe+LAAHvi4AB74wAAe+AAAoDgAAH44iACAOEAA1jhAAOA4yAAeOQ=="
+bl {vg_keccak_absorb_scratch}
+.base64 "AACjOAAAfjiIAIA42APeOAIA4DjIAB45"
+bl {vg_keccak_absorb_scratch}
+.base64 "AACjOAAAfjiIAIA4AADZOAAA+jjIAB45"
+bl {vg_keccak_absorb_scratch}
+.base64 "AACjOAAAfjiIAIA4AADXOAAA+DjIAB45"
+bl {vg_keccak_absorb_scratch}
+.base64 "AACjOAAAfjiIAIA4HwDAOMgA/jg="
+bl {vg_keccak_pad_scratch}
+.base64 "AAB+OIgAgDgAAKA4SAPeOEAA4DjIAB45"
+bl {vg_keccak_squeeze_scratch}
+.base64 "AAB2OEgDnjgAALs4AADcOAAA/Tg="
+bl {vg_mldsa87_sign_prepared_core}
+.base64 "0AMe6IgD3uqQA/7qmAMe66ADPuuoA17rsAN+67gDnuvAA77ryAPe66YDCHw="
+21:
+.base64 "AAAAOEH/IfggAIE5AAAM+AgADPgQAAz4GAAM+CAADPgoAAz4MAAM+DgADPhAAAz4SAAM+FAADPhYAAz4YAAM+GgADPhwAAz4eAAM+IAADPiIAAz4kAAM+JgADPjAACE4xgdjeCIAY3gAAIA4AACgOAAAwDgAAOA4AAAAOQAAIDkAAEA5AABgOQAAgDnEBAAQxAwhEMQUQhDEHGMQxCSEEMQspRDENMYQxDznEMRECBHETCkRxFRKEcRcaxHEZIwRxGytEcR0zhHEfO8RxIQQEsSMMRLElFISxJxzEtAEAPDQDCHw0BRC8NAcY/DQJITw0Cyl8NA0xvDQPOfw0EQI8dBMKfHQVErx0Fxr8dBkjPEgAIBO""#,
+        vg_keccak_absorb_scratch = sym super::ed448::vg_keccak_absorb_scratch::vg_keccak_absorb_scratch,
+        vg_keccak_pad_scratch = sym super::ed448::vg_keccak_pad_scratch::vg_keccak_pad_scratch,
+        vg_keccak_squeeze_scratch = sym super::ed448::vg_keccak_squeeze_scratch::vg_keccak_squeeze_scratch,
+        vg_mldsa87_sign_prepared_core = sym super::mldsa87::vg_mldsa87_sign_prepared_core::vg_mldsa87_sign_prepared_core,
+        VG_MLDSA_ZERO_RND = sym super::consts::VG_MLDSA_ZERO_RND,
+    )
+}
+
 /// ML-DSA-87 verification of a signature of a message representative, `ML-DSA.Verify_internal(pk, M′, σ)` (FIPS 204 Algorithm 8) with `μ` computed by the caller: with the public key `*pk`, the 64-byte message representative `μ = H(H(pk, 64) ‖ M′, 64)` at `mu` and the signature `*sig`, returns 1 if the signature is valid, and 0 if it is not or if a loop reaches its bound, which is at least the limit of FIPS 204 Appendix C, Table 3 (this happens with probability about 2^-256 or less).
 ///
 /// Contract: `VG.Spec.MlDsa.verifyContract`. Not constant time: timing may depend on the public key, the message representative and the signature.

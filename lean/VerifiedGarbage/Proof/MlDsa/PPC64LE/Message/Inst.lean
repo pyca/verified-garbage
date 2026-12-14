@@ -194,11 +194,13 @@ theorem verifyMessageCached_sat : ∃ s, (msgVK p false PPC64LE.abi 240).pre s :
     | decide
     | exact Region.disjoint_of_sep (by decide)
 
-theorem signMessage_sat : ∃ s, (msgSK p false PPC64LE.abi 240).pre s := by
-  refine ⟨msSat p, ?_⟩
+/-- `msSat` satisfies `signMessageContract`'s precondition with 240 bytes of stack. -/
+theorem signMessage_pre : (msgSK p false PPC64LE.abi 240).pre (msSat p) := by
   simp only [msgSK, Bool.false_eq_true, ↓reduceIte]
   rcases hp3 with rfl | rfl | rfl
   all_goals sig_sat_check [signMessageContract, signMessageSig, PPC64LE.abi, PPC64LE.argRegs, msSat]
+
+theorem signMessage_sat : ∃ s, (msgSK p false PPC64LE.abi 240).pre s := ⟨_, signMessage_pre hp3⟩
 
 /-- A state that satisfies `preparedSignMessageContract`'s precondition,
 with the memory `m`, a prepared private key at `0x10000`. -/
@@ -212,9 +214,10 @@ def pmsSat (p : Params) (m : Mem) : State where
   rd := [⟨0x10000, preparedSecretKeyBytes p⟩, ⟨0x8000, 0⟩, ⟨0x9000, 0⟩, ⟨0xA000, 32⟩]
   wr := [⟨0xB000, p.sigLen⟩, ⟨0x20000, messageScratchWords p * 8⟩]
 
-theorem preparedSignMessage_sat : ∃ s, (msgSK p true PPC64LE.abi 240).pre s := by
-  obtain ⟨m, hm⟩ := PreparedKey.secret_mem hp3
-  refine ⟨pmsSat p m, ?_⟩
+/-- `pmsSat` satisfies `preparedSignMessageContract`'s precondition with 240
+bytes of stack, where `m` holds a prepared private key at `0x10000`. -/
+theorem preparedSignMessage_pre {m : Mem} (hm : PreparedSecretKey p m 0x10000) :
+    (msgSK p true PPC64LE.abi 240).pre (pmsSat p m) := by
   simp only [msgSK, ↓reduceIte]
   rcases hp3 with rfl | rfl | rfl
   all_goals
@@ -225,6 +228,10 @@ theorem preparedSignMessage_sat : ∃ s, (msgSK p true PPC64LE.abi 240).pre s :=
       | rfl
       | decide
       | exact Region.disjoint_of_sep (by decide)
+
+theorem preparedSignMessage_sat : ∃ s, (msgSK p true PPC64LE.abi 240).pre s := by
+  obtain ⟨m, hm⟩ := PreparedKey.secret_mem hp3
+  exact ⟨_, preparedSignMessage_pre hp3 hm⟩
 
 /-- Some memory holds a prepared public key at `0x10000`, and `tr` of it at `0xC000`. -/
 theorem pv_mem : ∃ m : Mem, PreparedPublicKey p m 0x10000 ∧
