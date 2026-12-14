@@ -42,7 +42,7 @@ pub fn bench(c: &mut Criterion) {
         (3072, KeySize::Rsa3072),
         (4096, KeySize::Rsa4096),
     ];
-    for &(bits, size) in &sizes[..if cfg!(target_arch = "arm") { 1 } else { 3 }] {
+    for &(bits, size) in &sizes[..1] {
         let rand = OnceCell::new();
         g.bench(BenchmarkId::new(VG, bits / 8), |b| {
             let rand = rand.get_or_init(|| {
