@@ -630,6 +630,18 @@ pub(crate) mod vg_mlkem_compress_encode;
 pub(crate) mod vg_mlkem_decode_decompress;
 
 #[rustfmt::skip]
+#[path = "internal/vg_mlkem_dot4_1024_1024.rs"]
+pub(crate) mod vg_mlkem_dot4_1024_1024;
+
+#[rustfmt::skip]
+#[path = "internal/vg_mlkem_dot4_2048_1024.rs"]
+pub(crate) mod vg_mlkem_dot4_2048_1024;
+
+#[rustfmt::skip]
+#[path = "internal/vg_mlkem_dot4_4096_1024.rs"]
+pub(crate) mod vg_mlkem_dot4_4096_1024;
+
+#[rustfmt::skip]
 #[path = "internal/vg_mlkem_extra_pair_w16.rs"]
 pub(crate) mod vg_mlkem_extra_pair_w16;
 

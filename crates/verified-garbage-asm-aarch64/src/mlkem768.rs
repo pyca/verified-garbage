@@ -588,3 +588,15 @@ pub(crate) mod vg_mlkem768_pair_prf_840_1176_4248_944_17560_6_0_3;
 #[rustfmt::skip]
 #[path = "internal/vg_mlkem768_pair_prf_840_1176_4248_944_17560_7_4_3.rs"]
 pub(crate) mod vg_mlkem768_pair_prf_840_1176_4248_944_17560_7_4_3;
+
+#[rustfmt::skip]
+#[path = "internal/vg_mlkem_dot3_1024_1024.rs"]
+pub(crate) mod vg_mlkem_dot3_1024_1024;
+
+#[rustfmt::skip]
+#[path = "internal/vg_mlkem_dot3_1536_1024.rs"]
+pub(crate) mod vg_mlkem_dot3_1536_1024;
+
+#[rustfmt::skip]
+#[path = "internal/vg_mlkem_dot3_3072_1024.rs"]
+pub(crate) mod vg_mlkem_dot3_3072_1024;
