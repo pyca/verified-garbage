@@ -16,13 +16,14 @@ open VG.X86_64 VG.Impl.Mont.X86_64 VG.Impl.Mont VG.Impl.Weierstrass.X86_64 VG.Im
 
 /-- The window method of `vg_ecdh_p521`: `Cfg.mulQJ4`, but the end of its
 complete additions, of the table and of the last iteration, a call of one
-function, `vg_p521_rcb3_tail`. -/
+function, `vg_p521_rcb3_tail`, and its doublings calls of one function,
+`vg_p521_ecdh_double` (`WinCfg.quadG`). -/
 def mulQJ4P521 : Prog isa :=
   let c := Impl.Ecdsa.X86_64.p521
   let K := c.winCfg PX PY BP
   .seq (.block (Cfg.maskK c)) <| .seq (c.winPrep (c.sl Impl.Ecdsa.X86_64.K)) <|
     WinCfg.windowJ K (Cfg.invWinProg c) (WinCfg.rcb3Call K "vg_p521_rcb3_tail" K.E K.P K.D)
-      (WinCfg.rcb3Call K "vg_p521_rcb3_tail" K.R K.E K.D)
+      (WinCfg.rcb3Call K "vg_p521_rcb3_tail" K.R K.E K.D) (.call "vg_p521_ecdh_double")
 
 /-- `vg_ecdh_p521`. -/
 def exchangeP521 : Prog isa := Cfg.exchangeWith Impl.Ecdsa.X86_64.p521 mulQJ4P521
