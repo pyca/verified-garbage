@@ -72,12 +72,19 @@ pub mod openssl_slhdsa {
 /// Defines `bench` for the parameter set `$name`
 /// (`"slhdsa_shake_128f"`, the groups' prefix) of the module `$module`,
 /// whose keys are `$SigningKey` and `$VerifyingKey`, named `$ossl` in
-/// OpenSSL.
+/// OpenSSL, on the architectures the module supports: x86-64 and AArch64,
+/// or those of a leading `cfg(...);`.
 macro_rules! slhdsa_bench {
     ($name:literal, $module:ident, $SigningKey:ident, $VerifyingKey:ident, $ossl:literal, $sig:literal) => {
+        super::slhdsa::slhdsa_bench!(
+            cfg(any(target_arch = "x86_64", target_arch = "aarch64"));
+            $name, $module, $SigningKey, $VerifyingKey, $ossl, $sig
+        );
+    };
+    (cfg($cfg:meta); $name:literal, $module:ident, $SigningKey:ident, $VerifyingKey:ident, $ossl:literal, $sig:literal) => {
         use criterion::Criterion;
 
-        #[cfg(any(target_arch = "x86_64", target_arch = "aarch64"))]
+        #[cfg($cfg)]
         pub fn bench(c: &mut Criterion) {
             use std::hint::black_box;
 
@@ -165,7 +172,7 @@ macro_rules! slhdsa_bench {
             g.finish();
         }
 
-        #[cfg(not(any(target_arch = "x86_64", target_arch = "aarch64")))]
+        #[cfg(not($cfg))]
         pub fn bench(_: &mut Criterion) {}
     };
 }
