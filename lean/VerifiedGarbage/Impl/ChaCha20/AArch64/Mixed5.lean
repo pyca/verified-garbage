@@ -73,7 +73,7 @@ def spill : Prog isa := .seq (.block [.addImm .x .x1 .x20 0])
   (.block VG.Impl.ChaCha20.AArch64.finish)
 
 def finish : Prog isa := .seq (.block restoreArgs)
-  (.seq (.block (counter 4 true)) VG.Impl.ChaCha20.AArch64.Neon4.finishCall)
+  (.seq (.block (counter 4 true)) (.block VG.Impl.ChaCha20.AArch64.Neon4.finish))
 
 def last : Prog isa := .seq (.block [.addImm .x .x1 .x1 256])
   (.seq (.block ((List.finRange 4).flatMap xorLastRow)) (.block [.subImm .x .x1 .x1 256]))
