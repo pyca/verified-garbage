@@ -13,6 +13,7 @@ public import VerifiedGarbage.Impl.AesOfb.Arm.Final
 public import VerifiedGarbage.Impl.AesXts.ArmUnit
 public import VerifiedGarbage.Impl.StackScratch.Arm
 public import VerifiedGarbage.Impl.Scrub.Arm
+public import VerifiedGarbage.Impl.CallFwd.Arm
 
 /-!
 # AES and its modes on ARMv7, as emitted
@@ -25,7 +26,9 @@ and the registers a callee may change, set to constants.
 The `_final` functions of CTR, CFB128 and OFB call the code of the
 whole-block ones without the cleanup, under names of their own
 (`vg_aes_ctr_entry`, …), which the emitter writes as internal functions:
-their own cleanup covers the frames of that call.
+their own cleanup covers the frames of that call. `vg_aes_cfb128_decrypt`
+is a call of `vg_aes_cfb128_decrypt_entry` with its arguments (`callFwd`),
+so that the code is in the crate once.
 -/
 
 @[expose] public section
@@ -59,7 +62,8 @@ def ctrFinal : Prog isa := scrubAll 0 88 (withStackScratch 72 2 Impl.AesCtr.Arm.
 def cfbEncrypt : Prog isa := scrubAll 0 8 Impl.AesCfb.Arm.encrypt
 
 /-- `vg_aes_cfb128_decrypt`. -/
-def cfbDecrypt : Prog isa := scrubAll 0 8 Impl.AesCfb.Arm.decrypt
+def cfbDecrypt : Prog isa :=
+  scrubAll 0 32 (Impl.CallFwd.Arm.callFwd 2 "vg_aes_cfb128_decrypt_entry" Impl.AesCfb.Arm.decrypt)
 
 /-- `vg_aes_cfb128_encrypt_final`. -/
 def cfbEncryptFinal : Prog isa := scrubAll 0 72 (withStackScratch 56 2 Impl.AesCfb.Arm.encryptFinal)

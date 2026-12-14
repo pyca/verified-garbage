@@ -24,6 +24,7 @@ import VerifiedGarbage.Proof.Aes.ScrubLocal
 import VerifiedGarbage.Proof.AesCbc.Arm.Body
 import VerifiedGarbage.Proof.AesCbc.Wipe
 import VerifiedGarbage.Proof.AesEcb.Wipe
+import VerifiedGarbage.Proof.Framework.Arm.CallFwd
 import VerifiedGarbage.Proof.Framework.Arm.Contract
 import VerifiedGarbage.Proof.Framework.Arm.RegScratchWipe
 import VerifiedGarbage.Proof.Framework.Contract
@@ -379,6 +380,51 @@ theorem expandKey_code :
     CodeOk (Impl.StackScratch.Arm.withRegScratch 512 .r3 Impl.Aes.Arm.expandKey) 512 := by
   lit_decide
 
+/-! ## CFB128 decryption: a call of its code
+
+`vg_aes_cfb128_decrypt` calls its code under the name
+`vg_aes_cfb128_decrypt_final` calls it by (`callFwd`), with its arguments:
+its contract reads the memory on entry only within the buffers. -/
+
+theorem cfbDecryptFwd_code :
+    CodeOk (Impl.CallFwd.Arm.callFwd 2 "vg_aes_cfb128_decrypt_entry" Impl.AesCfb.Arm.decrypt) 32 :=
+  ⟨by rw [armStack_callFwd]; exact Nat.add_le_add_right (Nat.add_le_add_right cfbDecrypt_code.1 _) _,
+    by simp only [Impl.CallFwd.Arm.callFwd, noIcall, cfbDecrypt_code.2, Bool.and_self]⟩
+
+theorem cfbDecryptSat32 : ∃ s, (Spec.Cfb.aesDecryptContract abi 32).pre s := by
+  implies_sat [Spec.Cfb.aesDecryptContract, Spec.Cfb.aesSig, Spec.Cbc.aesSig, Arm.abi, Arm.argRegs,
+    Arm.reduceClassify, Arm.Loc.val, Arm.State.addr]
+    [Proof.AesCfb.Arm.finalFrameSat, Proof.AesCfb.Arm.finalSat] using Proof.AesCfb.Arm.finalFrameSat
+
+/-- `vg_aes_cfb128_decrypt`, by its contract: the call of its code. -/
+theorem cfbDecryptFwd_verified :
+    Verified Arm.target (Impl.CallFwd.Arm.callFwd 2 "vg_aes_cfb128_decrypt_entry" Impl.AesCfb.Arm.decrypt)
+      (Spec.Cfb.aesDecryptContract abi 32) :=
+  Verified.callFwd (sig := Spec.Cfb.aesSig) (k := 2)
+    (Proof.AesCfb.decrypt_keyed Proof.AesCfb.Arm.decrypt_verified) rfl rfl rfl (by decide) cfbDecrypt_code.1
+    (fun vs _ _ hl _ h => by
+      match vs, hl with
+      | [_, _, _, _, _, _], _ => exact h)
+    (fun vs m₁ m₂ m' r hl hb h => by
+      match vs, hl with
+      | [sch, rd, iv, dt, ln, sc], _ =>
+        simp only [Spec.Cfb.aesSig, Spec.Cbc.aesSig, Sig.bufs, List.mem_cons, List.not_mem_nil, or_false,
+          forall_eq_or_imp, forall_eq] at hb
+        intro key hk
+        have e := h key ((Proof.AesEcb.keySchedule_congr (agree_le hb.1 (Nat.le_refl 240))).mp hk)
+        rwa [← blocksAt_of0 (p := ArgWord.addr.ofRaw dt) hb.2.2.1 (len_le ln 16),
+          ← bytesAt_of0 (p := ArgWord.addr.ofRaw iv) (n := 16) hb.2.1 (Nat.le_refl _)] at e)
+    (fun vs m m₁ m₂ r hl hb h => by
+      match vs, hl with
+      | [sch, rd, iv, dt, ln, sc], _ =>
+        simp only [Spec.Cfb.aesSig, Spec.Cbc.aesSig, Sig.bufs, List.mem_cons, List.not_mem_nil, or_false,
+          forall_eq_or_imp, forall_eq] at hb
+        show ∀ key, Spec.Aes.KeySchedule m sch _ key → Spec.Cbc.blocksAt m₂ dt _ = _ ∧ Spec.Aes.bytesAt m₂ iv 16 = _
+        intro key hk
+        rw [blocksAt_of0 hb.2.2.1 (len_le ln 16), bytesAt_of0 (n := 16) hb.2.1 (Nat.le_refl _)]
+        exact h key hk)
+    cfbDecryptSat32 trivial
+
 end VG.Proof.Aes.Arm.Scrub
 
 namespace VG.Proof.Aes.Arm.Fn
@@ -479,11 +525,11 @@ theorem cfbEncrypt : VerifiedScrubbed target Impl.Aes.Arm.Fn.cfbEncrypt (Spec.Cf
     (Scrub.cfbEncryptOut _) (scrubSideF_of Scrub.cfbEncrypt_code Scrub.frameOk_8 _)
 
 /-- `vg_aes_cfb128_decrypt`. -/
-theorem cfbDecrypt : VerifiedScrubbed target Impl.Aes.Arm.Fn.cfbDecrypt (Spec.Cfb.aesDecryptContract abi 8) 0 :=
+theorem cfbDecrypt : VerifiedScrubbed target Impl.Aes.Arm.Fn.cfbDecrypt (Spec.Cfb.aesDecryptContract abi 32) 0 :=
   verifiedScrubbedAll (api := Spec.Cfb.aesDecryptApi)
-    { code := Impl.AesCfb.Arm.decrypt
-      verified := Proof.AesCfb.decrypt_keyed Proof.AesCfb.Arm.decrypt_verified }
-    (Scrub.cfbDecryptOut _) (scrubSideF_of Scrub.cfbDecrypt_code Scrub.frameOk_8 _)
+    { code := Impl.CallFwd.Arm.callFwd 2 "vg_aes_cfb128_decrypt_entry" Impl.AesCfb.Arm.decrypt
+      verified := Scrub.cfbDecryptFwd_verified }
+    (Scrub.cfbDecryptOut _) (scrubSideF_of Scrub.cfbDecryptFwd_code Scrub.frameOk_32 _)
 
 /-- `vg_aes_cfb128_encrypt_final`. -/
 theorem cfbEncryptFinal : VerifiedScrubbed target Impl.Aes.Arm.Fn.cfbEncryptFinal (Spec.Cfb.aesEncryptFinalContract abi 72) 0 :=
