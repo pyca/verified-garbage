@@ -262,6 +262,14 @@ pub(crate) mod vg_aes_gcm_stream_init_core;
 pub(crate) mod vg_aes_gcm_stream_verify_core;
 
 #[rustfmt::skip]
+#[path = "internal/vg_aes_gcm_tag_counter.rs"]
+pub(crate) mod vg_aes_gcm_tag_counter;
+
+#[rustfmt::skip]
+#[path = "internal/vg_aes_gcm_tag_finish.rs"]
+pub(crate) mod vg_aes_gcm_tag_finish;
+
+#[rustfmt::skip]
 #[path = "internal/vg_aes_neon_decrypt8.rs"]
 pub(crate) mod vg_aes_neon_decrypt8;
 
