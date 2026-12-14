@@ -54,10 +54,10 @@ def keySearchShared (mulName : String) (mul : Prog isa) (roundName : String) (ro
 multiplication `mulName` (code `mul`) and the Miller–Rabin round `roundName`
 (code `round`), its cleanup at the level `v`: it calls `keySearchShared` with
 their addresses. Its frame (40 bytes), its call (8) and `keySearchShared`
-(552) use 600 bytes of stack. -/
+(560) use 608 bytes of stack. -/
 def keySearchVia (v : VecLevel) (mulName : String) (mul : Prog isa) (roundName : String) (round : Prog isa) :
     Prog isa :=
-  scrubAll v 32 600 (ForwardCall.X86_64.forwardS 40 2 [mulName, roundName] "vg_rsa_generate_shared"
+  scrubAll v 32 608 (ForwardCall.X86_64.forwardS 40 2 [mulName, roundName] "vg_rsa_generate_shared"
     (keySearchShared mulName mul roundName round))
 
 end VG.Impl.RsaKeyGen.X86_64.Fn
