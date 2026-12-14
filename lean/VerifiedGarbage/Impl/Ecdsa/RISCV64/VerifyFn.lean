@@ -10,7 +10,8 @@ public import VerifiedGarbage.Spec.Ecdsa.P384
 # ECDSA verification over P-256 and P-384 on RISC-V, as emitted
 
 `vg_ecdsa_p256_verify` and `vg_ecdsa_p384_verify`: `VerifyHash.verifyHash` of
-the curve's verification (`VerifyComb.lean`), then its cleanup
+the curve's verification (`VerifyComb.lean`; P-256's with the hash's bytes
+copied and zeroed by unrolled byte stores, `bytes`), then its cleanup
 (`Impl.Scrub.RISCV64.scrubAll`): the caller-saved registers cleared but the 32
 bits of its result, and the 80 bytes of stack its frames use zeroed, so that
 it returns without secret residue.
@@ -28,7 +29,7 @@ open VG.RISCV64
 def verifyP256 : Prog isa :=
   Impl.Scrub.RISCV64.scrubAll 32 80
     (Impl.Ecdsa.RISCV64.VerifyHash.verifyHash Spec.Ecdsa.P256.inst.curve.len false
-      Impl.Ecdsa.RISCV64.VerifyComb.verifyP256)
+      Impl.Ecdsa.RISCV64.VerifyComb.verifyP256 true)
 
 /-- `vg_ecdsa_p384_verify` as emitted. -/
 def verifyP384 : Prog isa :=

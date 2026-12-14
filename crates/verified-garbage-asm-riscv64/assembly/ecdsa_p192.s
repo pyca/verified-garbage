@@ -11,211 +11,35 @@ vg_ecdsa_p192_verify:
 	addi a5, sp, 0
 	addi t0, zero, 24
 	bltu a2, t0, 20f
+	addi t2, a5, 0
+22:
 	lbu t1, 0(a1)
-	sb t1, 0(a5)
-	lbu t1, 1(a1)
-	sb t1, 1(a5)
-	lbu t1, 2(a1)
-	sb t1, 2(a5)
-	lbu t1, 3(a1)
-	sb t1, 3(a5)
-	lbu t1, 4(a1)
-	sb t1, 4(a5)
-	lbu t1, 5(a1)
-	sb t1, 5(a5)
-	lbu t1, 6(a1)
-	sb t1, 6(a5)
-	lbu t1, 7(a1)
-	sb t1, 7(a5)
-	lbu t1, 8(a1)
-	sb t1, 8(a5)
-	lbu t1, 9(a1)
-	sb t1, 9(a5)
-	lbu t1, 10(a1)
-	sb t1, 10(a5)
-	lbu t1, 11(a1)
-	sb t1, 11(a5)
-	lbu t1, 12(a1)
-	sb t1, 12(a5)
-	lbu t1, 13(a1)
-	sb t1, 13(a5)
-	lbu t1, 14(a1)
-	sb t1, 14(a5)
-	lbu t1, 15(a1)
-	sb t1, 15(a5)
-	lbu t1, 16(a1)
-	sb t1, 16(a5)
-	lbu t1, 17(a1)
-	sb t1, 17(a5)
-	lbu t1, 18(a1)
-	sb t1, 18(a5)
-	lbu t1, 19(a1)
-	sb t1, 19(a5)
-	lbu t1, 20(a1)
-	sb t1, 20(a5)
-	lbu t1, 21(a1)
-	sb t1, 21(a5)
-	lbu t1, 22(a1)
-	sb t1, 22(a5)
-	lbu t1, 23(a1)
-	sb t1, 23(a5)
+	sb t1, 0(t2)
+	addi a1, a1, 1
+	addi t2, t2, 1
+	addi t0, t0, -1
+	bnez t0, 22b
 	j 21f
 20:
 	addi t1, zero, 0
-	sb t1, 0(a5)
-	addi t1, zero, 0
-	sb t1, 1(a5)
-	addi t1, zero, 0
-	sb t1, 2(a5)
-	addi t1, zero, 0
-	sb t1, 3(a5)
-	addi t1, zero, 0
-	sb t1, 4(a5)
-	addi t1, zero, 0
-	sb t1, 5(a5)
-	addi t1, zero, 0
-	sb t1, 6(a5)
-	addi t1, zero, 0
-	sb t1, 7(a5)
-	addi t1, zero, 0
-	sb t1, 8(a5)
-	addi t1, zero, 0
-	sb t1, 9(a5)
-	addi t1, zero, 0
-	sb t1, 10(a5)
-	addi t1, zero, 0
-	sb t1, 11(a5)
-	addi t1, zero, 0
-	sb t1, 12(a5)
-	addi t1, zero, 0
-	sb t1, 13(a5)
-	addi t1, zero, 0
-	sb t1, 14(a5)
-	addi t1, zero, 0
-	sb t1, 15(a5)
-	addi t1, zero, 0
-	sb t1, 16(a5)
-	addi t1, zero, 0
-	sb t1, 17(a5)
-	addi t1, zero, 0
-	sb t1, 18(a5)
-	addi t1, zero, 0
-	sb t1, 19(a5)
-	addi t1, zero, 0
-	sb t1, 20(a5)
-	addi t1, zero, 0
-	sb t1, 21(a5)
-	addi t1, zero, 0
-	sb t1, 22(a5)
-	addi t1, zero, 0
-	sb t1, 23(a5)
-	addi t1, zero, 0
-	sb t1, 24(a5)
-	addi t1, zero, 0
-	sb t1, 25(a5)
-	addi t1, zero, 0
-	sb t1, 26(a5)
-	addi t1, zero, 0
-	sb t1, 27(a5)
-	addi t1, zero, 0
-	sb t1, 28(a5)
-	addi t1, zero, 0
-	sb t1, 29(a5)
-	addi t1, zero, 0
-	sb t1, 30(a5)
-	addi t1, zero, 0
-	sb t1, 31(a5)
-	addi t1, zero, 0
-	sb t1, 32(a5)
-	addi t1, zero, 0
-	sb t1, 33(a5)
-	addi t1, zero, 0
-	sb t1, 34(a5)
-	addi t1, zero, 0
-	sb t1, 35(a5)
-	addi t1, zero, 0
-	sb t1, 36(a5)
-	addi t1, zero, 0
-	sb t1, 37(a5)
-	addi t1, zero, 0
-	sb t1, 38(a5)
-	addi t1, zero, 0
-	sb t1, 39(a5)
-	addi t1, zero, 0
-	sb t1, 40(a5)
-	addi t1, zero, 0
-	sb t1, 41(a5)
-	addi t1, zero, 0
-	sb t1, 42(a5)
-	addi t1, zero, 0
-	sb t1, 43(a5)
-	addi t1, zero, 0
-	sb t1, 44(a5)
-	addi t1, zero, 0
-	sb t1, 45(a5)
-	addi t1, zero, 0
-	sb t1, 46(a5)
-	addi t1, zero, 0
-	sb t1, 47(a5)
-	addi t1, zero, 0
-	sb t1, 48(a5)
-	addi t1, zero, 0
-	sb t1, 49(a5)
-	addi t1, zero, 0
-	sb t1, 50(a5)
-	addi t1, zero, 0
-	sb t1, 51(a5)
-	addi t1, zero, 0
-	sb t1, 52(a5)
-	addi t1, zero, 0
-	sb t1, 53(a5)
-	addi t1, zero, 0
-	sb t1, 54(a5)
-	addi t1, zero, 0
-	sb t1, 55(a5)
-	addi t1, zero, 0
-	sb t1, 56(a5)
-	addi t1, zero, 0
-	sb t1, 57(a5)
-	addi t1, zero, 0
-	sb t1, 58(a5)
-	addi t1, zero, 0
-	sb t1, 59(a5)
-	addi t1, zero, 0
-	sb t1, 60(a5)
-	addi t1, zero, 0
-	sb t1, 61(a5)
-	addi t1, zero, 0
-	sb t1, 62(a5)
-	addi t1, zero, 0
-	sb t1, 63(a5)
-	addi t1, zero, 0
-	sb t1, 64(a5)
-	addi t1, zero, 0
-	sb t1, 65(a5)
-	addi t1, zero, 0
-	sb t1, 66(a5)
-	addi t1, zero, 0
-	sb t1, 67(a5)
-	addi t1, zero, 0
-	sb t1, 68(a5)
-	addi t1, zero, 0
-	sb t1, 69(a5)
-	addi t1, zero, 0
-	sb t1, 70(a5)
-	addi t1, zero, 0
-	sb t1, 71(a5)
+	addi t2, a5, 0
+	addi t0, zero, 9
+23:
+	sd t1, 0(t2)
+	addi t2, t2, 8
+	addi t0, t0, -1
+	bnez t0, 23b
 	addi t2, a5, 24
 	sub t2, t2, a2
-	beqz a2, 22f
-23:
+	beqz a2, 24f
+25:
 	lbu t1, 0(a1)
 	sb t1, 0(t2)
 	addi a1, a1, 1
 	addi t2, t2, 1
 	addi a2, a2, -1
-	bnez a2, 23b
-22:
+	bnez a2, 25b
+24:
 21:
 	addi a1, a5, 0
 	addi a2, a3, 0
@@ -4389,7 +4213,7 @@ vg_ecdsa_p192_verify:
 	ld t0, 184(s0)
 	sd t0, 600(s0)
 	addi s1, zero, 128
-24:
+26:
 	addi s1, s1, -1
 	srli t1, s1, 5
 	slli t1, t1, 3
@@ -5690,7 +5514,7 @@ vg_ecdsa_p192_verify:
 	addi a2, zero, 576
 	addi a3, zero, 832
 	call {vg_p192_add_mod_p}
-	bnez s1, 24b
+	bnez s1, 26b
 	call {vg_p192_inv_mod_p}
 	addi a0, s0, 0
 	addi a1, zero, 608
