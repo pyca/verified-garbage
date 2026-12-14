@@ -1777,6 +1777,7 @@ vg_camellia_expand_key:
 	li %r7, 0
 	li %r8, 0
 	li %r9, 0
+	li %r10, 0
 	li %r11, 0
 	li %r12, 0
 	blr
