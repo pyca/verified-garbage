@@ -1,6 +1,9 @@
 module
 
 public import VerifiedGarbage.Proof.Ecdsa.PPC64LE.Layout
+public import VerifiedGarbage.Proof.Framework.PPC64LE.Call
+public import VerifiedGarbage.Proof.Weierstrass.PPC64LE.Pow
+import VerifiedGarbage.Proof.Framework.PPC64LE.CallOf
 import VerifiedGarbage.Proof.Weierstrass.Words
 import VerifiedGarbage.Proof.Weierstrass.PPC64LE.Copy
 import VerifiedGarbage.Proof.Ecdsa.PPC64LE.Setup
@@ -277,6 +280,25 @@ theorem checkRange_ok (c : Cfg) {s : State} {base : Addr} {size : Nat} (hs : Ws 
   · rw [m']
     simp only [write_mem, m₂]
     exact writeW_outside _ _ _ (by omega_using [hF, hnw])
+
+
+/-- What a call leaves: the link registers changed, nothing else. -/
+theorem rk_callEntry (s : State) : Rk [.r0, .r11, .r12] s s.callEntry :=
+  ⟨fun _ hr => State.callEntry_gpr s (by simpa only [linkRegs] using hr), rfl, rfl, rfl⟩
+
+/-- `checkRange` of slot `i` by a call (`rangeCall`): as `checkRange_ok`, the
+call also changing the link registers. -/
+theorem rangeCall_ok (c : Cfg) {s : State} {base : Addr} {size : Nat} (hs : Ws s base size)
+    (h3 : At s base .r3 0) {i : Nat} (nm : String) (ha4 : c.sl i % 4 = 0) (hn : 0 < c.n)
+    (ha : c.sl i + 8 * c.n ≤ size) (hmn : c.sl MN + 8 * c.n ≤ size) (hF : c.sl FLAG + 8 ≤ size) :
+    WP isa (c.rangeCall i nm) s fun s' =>
+      flagW c base s' = flagW c base s &&&
+        mask64 (0 < wordsVal s.mem base (c.sl i) c.n ∧
+          wordsVal s.mem base (c.sl i) c.n < wordsVal s.mem base (c.sl MN) c.n) ∧
+      Rk [.r0, .r4, .r5, .r6, .r7, .r8, .r9, .r11, .r12] s s' ∧ Outside base (c.sl FLAG) 8 s.mem s'.mem :=
+  WP.callOf (WP.mono (checkRange_ok c (s := s.callEntry) ⟨hs.wr, hs.small⟩
+    (by rw [At, State.callEntry_gpr _ (by decide)]; exact h3) ha4 hn ha hmn hF)
+    fun _ ⟨f, k, O⟩ => ⟨k.lr, f, ((rk_callEntry s).mono (by decide)).trans (k.rk (rs' := _)), O⟩)
 
 /-- `[a] ≠ 0`: the flag `&=` its mask. -/
 theorem checkNonzero_ok (c : Cfg) {s : State} {base : Addr} {size : Nat} (hs : Ws s base size)

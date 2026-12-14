@@ -105,6 +105,12 @@ def FLAG := 44
 /-- The number of slots. -/
 def nslots := 45
 
+/-- The number of words, as a name's digit (`Nat.repr` would not reduce where
+the code is evaluated as a literal), for the functions every curve of `n`
+words shares. -/
+def wordsTag : Nat → String
+  | 3 => "3" | 4 => "4" | 5 => "5" | 6 => "6" | 7 => "7" | 8 => "8" | 9 => "9" | _ => "n"
+
 /-- The tables of bits, of `64 n` bytes each, after the field arithmetic's own
 working space: `k`'s (`j = 0`), and the tables other code keeps there (`j >
 0`). -/
@@ -280,13 +286,18 @@ def checkRange (a : Nat) : List Instr :=
 /-- `[a] ≠ 0`: the flag `&=` its mask. -/
 def checkNonzero (a : Nat) : List Instr := c.nonzero a ++ c.andFlag
 
+/-- `checkRange` of slot `i` as a call of `vg_ec<n>_check_<nm>`, which depends
+only on the number of words, so that every curve of `n` words shares it. -/
+def rangeCall (i : Nat) (nm : String) : Prog isa :=
+  .call ("vg_ec" ++ wordsTag c.n ++ "_check_" ++ nm) (.block (c.checkRange (c.sl i)))
+
 /-- `x = X Z⁻¹`, `r = x mod n`, `k R mod n`, and the checks of `d`, `k`, `r`. -/
 def middle : Prog isa :=
   progs [mulCall c.SP (c.sl XM) (c.sl RX) (c.sl ACC),
     mulCall c.SP (c.sl X) (c.sl XM) (c.sl ONE),
     addCall c.SN (c.sl RR) (c.sl X) (c.sl ZERO),
     mulCall c.SN (c.sl KM) (c.sl K) (c.sl R2N),
-    .block (c.checkRange (c.sl D) ++ c.checkRange (c.sl K) ++ c.checkNonzero (c.sl RR))]
+    c.rangeCall D "d", c.rangeCall K "k", .block (c.checkNonzero (c.sl RR))]
 
 /-- The callee-saved registers and `lr` restored, through `r0`. -/
 def restore : List Instr :=

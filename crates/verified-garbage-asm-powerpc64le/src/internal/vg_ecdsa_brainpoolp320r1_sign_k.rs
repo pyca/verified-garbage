@@ -39,7 +39,9 @@ bl {vg_brainpoolp320r1_mul_mod_p}
 bl {vg_brainpoolp320r1_add_mod_n}
 .base64 "CAaAOBgFoDjQAcA4"
 bl {vg_brainpoolp320r1_mul_mod_n}
-.base64 "AAAAOP//AGD//wBkAQDAOEAF44BoAAOBFALnfFA46HwUMud8IgDmeEQF44BsAAOBFALnfFA46HwUMud8IgDmeEgF44BwAAOBFALnfFA46HwUMud8IgDmeEwF44B0AAOBFALnfFA46HwUMud8IgDmeFAF44B4AAOBFALnfFA46HwUMud8IgDmeFQF44B8AAOBFALnfFA46HwUMud8IgDmeFgF44CAAAOBFALnfFA46HwUMud8IgDmeFwF44CEAAOBFALnfFA46HwUMud8IgDmeGAF44CIAAOBFALnfFA46HwUMud8IgDmeGQF44CMAAOBFALnfFA46HwUMud8IgDmeP//pjh4K6l8QAWj6EgFg+h4I6V8UAWD6HgjpXxYBYPoeCOlfGAFg+h4I6V8AACAOFAghXx4K4R84A+EeAAAoDhQKKR8OEilfCAHg+g4KIR8IAeD+AAAADj//wBg//8AZAEAwDgYBeOAaAADgRQC53xQOOh8FDLnfCIA5ngcBeOAbAADgRQC53xQOOh8FDLnfCIA5nggBeOAcAADgRQC53xQOOh8FDLnfCIA5ngkBeOAdAADgRQC53xQOOh8FDLnfCIA5ngoBeOAeAADgRQC53xQOOh8FDLnfCIA5ngsBeOAfAADgRQC53xQOOh8FDLnfCIA5ngwBeOAgAADgRQC53xQOOh8FDLnfCIA5ng0BeOAhAADgRQC53xQOOh8FDLnfCIA5ng4BeOAiAADgRQC53xQOOh8FDLnfCIA5ng8BeOAjAADgRQC53xQOOh8FDLnfCIA5nj//6Y4eCupfBgFo+ggBYPoeCOlfCgFg+h4I6V8MAWD6HgjpXw4BYPoeCOlfAAAgDhQIIV8eCuEfOAPhHgAAKA4UCikfDhIpXwgB4PoOCiEfCAHg/jgBaPo6AWD6HgjpXzwBYPoeCOlfPgFg+h4I6V8AAaD6HgjpXwAAIA4UCCFfHgrhHzgD4R4AACgOFAopHwgB4PoOCiEfCAHg/g="
+bl {vg_ec5_check_d}
+bl {vg_ec5_check_k}
+.base64 "4AWj6OgFg+h4I6V88AWD6HgjpXz4BYPoeCOlfAAGg+h4I6V8AACAOFAghXx4K4R84A+EeAAAoDhQKKR8IAeD6DgohHwgB4P4"
 bl {vg_brainpoolp320r1_inv_mod_n}
 .base64 "MAaAOOAFoDjQAcA4"
 bl {vg_brainpoolp320r1_mul_mod_n}
@@ -61,6 +63,8 @@ bl {vg_brainpoolp320r1_mul_mod_n}
         vg_brainpoolp320r1_mul_mod_p = sym crate::ec_brainpoolp320r1::vg_brainpoolp320r1_mul_mod_p::vg_brainpoolp320r1_mul_mod_p,
         vg_brainpoolp320r1_add_mod_n = sym crate::ecdsa_brainpoolp320r1::vg_brainpoolp320r1_add_mod_n::vg_brainpoolp320r1_add_mod_n,
         vg_brainpoolp320r1_mul_mod_n = sym crate::ecdsa_brainpoolp320r1::vg_brainpoolp320r1_mul_mod_n::vg_brainpoolp320r1_mul_mod_n,
+        vg_ec5_check_d = sym crate::ec_brainpoolp320r1::vg_ec5_check_d::vg_ec5_check_d,
+        vg_ec5_check_k = sym crate::ecdsa_brainpoolp320r1::vg_ec5_check_k::vg_ec5_check_k,
         vg_brainpoolp320r1_inv_mod_n = sym crate::ecdsa_brainpoolp320r1::vg_brainpoolp320r1_inv_mod_n::vg_brainpoolp320r1_inv_mod_n,
         VG_BRAINPOOLP320R1_FRAME_CONSTS = sym crate::consts::VG_BRAINPOOLP320R1_FRAME_CONSTS,
     )
