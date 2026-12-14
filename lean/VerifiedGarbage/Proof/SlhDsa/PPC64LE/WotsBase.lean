@@ -11,6 +11,8 @@ import VerifiedGarbage.Proof.Framework.PPC64LE.Exec
 import VerifiedGarbage.Proof.Framework.Offset
 import VerifiedGarbage.Proof.Framework.Omega
 
+-- separate module: the calls of `thash4` and `Base`, which the proofs of `levels`, FORS and XMSS import, as AArch64's.
+
 /-!
 # SLH-DSA on PPC64LE: `wotsLeaves4`, its calls of `thash4`, prologue and setup
 
@@ -295,7 +297,7 @@ theorem wp_range_map {f : Nat → Instr} {P : Nat → State → Prop} (K : Nat) 
   rw [List.map_eq_flatMap]
   exact wp_range_flatMap K h0 hs
 
-theorem saveRegs_eq : saveRegs 0 .r3 Wots.saved = [.mflr .r0, .store .d .r0 .r3 (Layout.oSave 0 6)] ++
+theorem saveRegs_eq : saveRegs 0 .r3 Wots.saved = ([.mflr .r0, .store .d .r0 .r3 (Layout.oSave 0 6)] : List Instr) ++
     (List.range 6).map fun i => .store .d (Wots.saved.getD i .r19) .r3 (Layout.oSave 0 0 + 8 * i) := rfl
 
 /-- `mflr d`. -/
