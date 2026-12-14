@@ -18,13 +18,16 @@ If `ctx_len ≥ 256` (`ctx_len >> 8 ≠ 0`) they return 2 at once. Otherwise
 they work in the 1 KiB after the working space of the function on `μ` (at
 `oE p`, from `scratch`; its address is kept in `r7`): the Keccak state (200
 bytes), the sponge functions' working space (640 bytes), `μ` (64 bytes), the
-caller's `r7` and `lr`, the arguments (at the offsets `f*`) and the two bytes
-`0 ‖ ctx_len` of the formatted message. To compute that address they keep
+caller's `r7` and `lr`, the arguments (at the offsets `f*`), the two bytes
+`0 ‖ ctx_len` of the formatted message, and the return address of the call
+that computes `μ` (`oRA`). To compute that address they keep
 the caller's `r7` for a moment in the first word of `scratch`, which the
 function on `μ` overwrites later anyway.
 
 * Signing computes `μ = H(tr ‖ 0 ‖ ctx_len ‖ ctx ‖ M, 64)`, with `tr` the 64
-  bytes of `sk` at 64, and calls `vg_mldsa*_sign(sk, μ, rnd, sig, scratch)`,
+  bytes of `sk` at 64 (by a call of `vg_mldsa_mu_hash`, `muBody`, with `tr`
+  in `r3`: one function that every parameter set's signing and verification
+  share), and calls `vg_mldsa*_sign(sk, μ, rnd, sig, scratch)`,
   whose fifth argument it pushes in a frame around the call.
 * Verification with a cached `tr` computes `μ` likewise from the 64 bytes at
   `tr` (saved in the slot of `rnd`), and calls
@@ -68,6 +71,8 @@ def fSig : Nat := 936
 def fScr : Nat := 940
 /-- The two bytes of the formatted message. -/
 def oHdr : Nat := 944
+/-- The return address of the call of `muBody`. -/
+def oRA : Nat := 948
 
 /-! ## Entry and exit -/
 
@@ -107,6 +112,8 @@ inductive Arg
   | imm (v : Nat)
   /-- `r0`. -/
   | ret
+  /-- `r3` (where the call of `muBody` takes `tr`). -/
+  | r3
 
 /-- Move the argument `a` into `d`. -/
 def Arg.mov (d : Reg) : Arg → List Instr
@@ -115,6 +122,9 @@ def Arg.mov (d : Reg) : Arg → List Instr
   | .off o => [.movw d (BitVec.ofNat 16 o), .dp .add d .r7 (.reg d)]
   | .imm v => [.movw d (BitVec.ofNat 16 v)]
   | .ret => [.mov d (.reg .r0)]
+  | .r3 => match d with
+    | .r3 => []
+    | _ => [.mov d (.reg .r3)]
 
 /-- Move the arguments into their registers, in order. -/
 def setArgs (as : List (Reg × Arg)) : List Instr := as.flatMap fun (d, a) => a.mov d
@@ -139,11 +149,17 @@ def ksqz : Prog isa :=
   .seq (.block (setArgs [(.r0, .off oST), (.r1, .imm 136), (.r2, .imm 0), (.r3, .off oMU), (.r12, .imm 64),
     (.lr, .off oKS)])) Impl.MlKem.Arm.squeezeCall
 
-/-- `μ = H(tr ‖ 0 ‖ ctx_len ‖ ctx ‖ M, 64)`, for the 64 bytes `tr` at `tr`. -/
-def muHash (tr : Arg) : Prog isa :=
-  .seq zeroSt (.seq (kabs tr (.imm 64) (.imm 0)) (.seq (kabs (.off oHdr) (.imm 2) (.imm 64))
-    (.seq (kabs (.slot fCtx) (.slot fCtxLen) (.imm 66)) (.seq (kabs (.slot fMsg) (.slot fLen) .ret)
-      (.seq (kpad .ret) ksqz)))))
+/-- `μ = H(tr ‖ 0 ‖ ctx_len ‖ ctx ‖ M, 64)`, for the 64 bytes at `r3`, with
+the return address kept at `r7 + oRA` across the sponge functions' calls:
+the body of `vg_mldsa_mu_hash`, one function for every parameter set. -/
+def muBody : Prog isa :=
+  .seq (.block [.str .lr .r7 oRA]) (.seq zeroSt (.seq (kabs .r3 (.imm 64) (.imm 0))
+    (.seq (kabs (.off oHdr) (.imm 2) (.imm 64)) (.seq (kabs (.slot fCtx) (.slot fCtxLen) (.imm 66))
+      (.seq (kabs (.slot fMsg) (.slot fLen) .ret) (.seq (kpad .ret) (.seq ksqz (.block [.ldr .lr .r7 oRA]))))))))
+
+/-- `μ` for the 64 bytes `tr` at `tr`: `tr` to `r3`, and a call of `muBody`
+(it writes `r0`–`r3`, `r12` and `lr`). -/
+def muHash (tr : Arg) : Prog isa := .seq (.block (tr.mov .r3)) (.call "vg_mldsa_mu_hash" muBody)
 
 /-! ## The functions -/
 

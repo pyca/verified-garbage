@@ -1052,11 +1052,12 @@ theorem signMessage_wp {p : Params} {prepared : Bool} {n : String} {c : Prog isa
     have hst : Region.Sub ⟨(slay p prepared s).ST, 200⟩ (slay p prepared s).SC := by
       have := hL.sub_sc (e := 0) (k := 200) (by omega_using [])
       simpa only [x0] using this
-    refine WP.seq (WP.seq (WP.mono (muHash_ok hL hc (tr := .slotOff fKey 64) (by decide) rfl
+    refine WP.seq (WP.seq (WP.mono (muHash_ok hL hc (tr := .slotOff fKey 64) (by decide)
       (fun t' hc' => hc'.slotOffV hL 64) hfit ⟨_, List.mem_append_left _ hL.inKey, wtr⟩
       ((hL.xKey.symm.sub_left wtr.sub).sub_right hst)
       ((hL.xKey.symm.sub_left wtr.sub).sub_right (hL.sub_sc (by omega_using [] : 200 + 640 ≤ 1024)))
-      (hL.kKey.sub_right wtr.sub)) fun t₁ ⟨hc₁, hμ⟩ => ?_))
+      (hL.kKey.sub_right wtr.sub)
+      ((hL.xKey.symm.sub_left wtr.sub).sub_right (hL.sub_sc (by decide : 948 + 4 ≤ 1024)))) fun t₁ ⟨hc₁, hμ⟩ => ?_))
     have hm₀ : s1.mem = s.mem := o1.mem
     have hkey : SecretKeyOk p prepared t₁.mem (State.addr (s.gpr .r0)) := fun hpr =>
       VG.Proof.MlDsa.PreparedKey.preparedSecretKey_of_bytes (by

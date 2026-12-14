@@ -218,6 +218,43 @@ theorem keep (hc : Ctx L g m₀ t) (hL : L.Ok) (hrd : t'.rd = t.rd) (hwr : t'.wr
   · exact ⟨L.SC, by simp, (h.trans ((within_base L.X (by decide : 904 ≤ 1024)).trans hL.xs_sc)).sub⟩
   · exact ⟨L.STK, by simp, h⟩
 
+/-- The word at `X + 948`, where the call of `muBody` keeps its return
+address: apart from the saves, and from what lies within `W` or in `STK`. -/
+theorem ra_saves {d n : Nat} (hd : d + n ≤ 44) :
+    Region.Disjoint ⟨L.X + BitVec.ofNat 64 (904 + d), n⟩ ⟨L.X + BitVec.ofNat 64 948, 4⟩ :=
+  Offset.disjoint _ (.inl (by omega_using [hd])) (by omega_using [hd]) (by omega_using [])
+
+theorem ra_disj (hL : L.Ok) {r : Region} (hr : Within r L.W ∨ Region.Sub r L.STK) :
+    Region.Disjoint ⟨L.X + BitVec.ofNat 64 948, 4⟩ r :=
+  hL.sv_disj hr (d := 44) (n := 4) (by decide)
+
+/-- The word at `X + 948` after code that writes memory only within `W` and `STK`. -/
+theorem ra_keep (hL : L.Ok) {m m' : Mem} {rs : List Region} (hf : Frame rs m m')
+    (hrs : ∀ r ∈ rs, Within r L.W ∨ Region.Sub r L.STK) :
+    m'.readW (L.X + BitVec.ofNat 64 948) 32 = m.readW (L.X + BitVec.ofNat 64 948) 32 :=
+  hf.readW (Region.contains_self _ _) (fun r hr => ra_disj hL (hrs r hr)) (by decide)
+
+/-- The store of the return address at `X + 948`. -/
+theorem keepRA (hc : Ctx L g m₀ t) (hL : L.Ok) (hrd : t'.rd = t.rd) (hwr : t'.wr = t.wr) (hsp : t'.sp = t.sp)
+    (hg : ∀ r ∈ preserved, r ≠ .lr → t'.gpr r = t.gpr r)
+    (hf : Frame [⟨L.X + BitVec.ofNat 64 948, 4⟩] t.mem t'.mem) : Ctx L g m₀ t' := by
+  have keep : ∀ d, d + 4 ≤ 44 → t'.mem.readW (L.X + BitVec.ofNat 64 (904 + d)) 32 =
+      t.mem.readW (L.X + BitVec.ofNat 64 (904 + d)) 32 := fun d h =>
+    hf.readW (Region.contains_self _ _) (fun r hr => by
+      simp only [List.mem_singleton] at hr; subst hr; exact ra_saves h) (by decide)
+  have khdr : bytesAt t'.mem (L.X + BitVec.ofNat 64 (904 + 40)) 2 =
+      bytesAt t.mem (L.X + BitVec.ofNat 64 (904 + 40)) 2 :=
+    Proof.MlKem.bytesAt_congr fun i hi =>
+      hf.bytes (R := ⟨_, 2⟩) (fun r hr => by
+        simp only [List.mem_singleton] at hr; subst hr; exact ra_saves (by decide)) (by show 2 ≤ 2 ^ 64; decide) hi
+  refine ⟨hrd.trans hc.rd, hwr.trans hc.wr, hsp.trans hc.sp, (hg .r7 (by decide) (by decide)).trans hc.r7,
+    fun r hr h7 hl => (hg r hr hl).trans (hc.cs r hr h7 hl),
+    (keep 0 (by decide)).trans hc.s7, (keep 4 (by decide)).trans hc.sLR,
+    fun j hj => (keep _ (by omega_using [hj])).trans (hc.slot j hj), khdr.trans hc.hdr,
+    hc.frame.trans (Frame.sub hf fun r hr => ?_)⟩
+  simp only [List.mem_singleton] at hr; subst hr
+  exact ⟨L.SC, by simp, hL.sub_sc (by decide)⟩
+
 /-- A byte of a region apart from `scratch` and `STK`, as on entry. -/
 theorem bytesAt_eq (hc : Ctx L g m₀ t) {p : Addr} {n : Nat} (hx : L.SC.Disjoint ⟨p, n⟩)
     (hk : L.STK.Disjoint ⟨p, n⟩) (hn : n ≤ 2 ^ 64) : bytesAt t.mem p n = bytesAt m₀ p n :=
