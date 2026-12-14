@@ -1,5 +1,7 @@
 module
 
+-- separate module: the taint analyses of the blocks, for the seven parameter sets, which the correctness proofs do not need
+
 public import VerifiedGarbage.Proof.SlhDsa.PPC64LE.KeyGenCT
 public import VerifiedGarbage.Impl.SlhDsa.PPC64LE.Verify
 import VerifiedGarbage.Proof.Framework.Lit
