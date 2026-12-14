@@ -61,11 +61,24 @@ def front : Prog isa :=
   .call "vg_p521_verify_front" <|
     .seq (.block [.vop (.dup .d2 .v27 .x30)]) <| .seq frontBody (.block [.umov .x .x30 .v27 0])
 
+/-- What both variants run after the sum: `x = rZ` and `x = (r+n)Z` as two differences in field Montgomery form. -/
+def backBody : Prog isa :=
+  .seq (.block (Cfg.projectivePrepare p521)) <|
+  .seq (Cfg.projectiveConvert p521) (fprogB p521.MP' (Cfg.projectiveOps p521.sl) true)
+
+/-- `backBody` as a function both variants call: `x30` in `v27`, which neither it nor the functions it calls write. -/
+def back : Prog isa :=
+  .call "vg_p521_verify_back" <|
+    .seq (.block [.vop (.dup .d2 .v27 .x30)]) <| .seq backBody (.block [.umov .x .x30 .v27 0])
+
+/-- `Cfg.tail p521` with its arithmetic called. -/
+def tail : Prog isa := .seq back (.block (Cfg.projectiveChecks p521))
+
 /-- The verification, its doublings `dbl` and its mixed additions `madd`. -/
 def verify (dbl : Prog isa := Fe58.AArch64.dbl1) (madd : Prog isa := Fe58.AArch64.maddF) : Prog isa :=
   .seq (.block (Cfg.args p521)) <| .seq (VG.Impl.Ecdh.AArch64.Cfg.prefixWith p521 (some D)) <|
   .seq (.block (Cfg.loadS p521)) <| .seq (.block (VG.Impl.Ecdh.AArch64.Cfg.peer p521)) <|
   .seq (VG.Impl.Ecdh.AArch64.Cfg.validate p521) <|
-  .seq front <| .seq (points dbl madd) (Cfg.tail p521)
+  .seq front <| .seq (points dbl madd) tail
 
 end VG.Impl.Ecdsa.Verify.AArch64.P521Limbs

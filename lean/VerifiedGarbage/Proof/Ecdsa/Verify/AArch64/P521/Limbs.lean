@@ -70,15 +70,22 @@ open VG.Impl.Ecdsa.Verify.AArch64 (U V)
 variable {c : Cfg}
 
 /-- `verify_of_joint`, its scalars a call (`front`) that establishes what `mid_ok` does. -/
-theorem verify_of_front (hc : CfgOk c) {ts : String} {ws : List (BitVec 64)} (hC : Law c.C) (front points program : Prog isa)
+theorem verify_of_front (hc : CfgOk c) {ts : String} {ws : List (BitVec 64)} (hC : Law c.C) (front points tail program : Prog isa)
     (heq : program =
       .seq (.block (Impl.Ecdsa.Verify.AArch64.Cfg.args c)) (.seq (.seq (c.setupP (some D))
       (.seq (bits (c.sl K) (bitsAt c.n 0) (8*c.n)) (.block [])))
       (.seq (.block (Impl.Ecdsa.Verify.AArch64.Cfg.loadS c)) (.seq (.block (Impl.Ecdh.AArch64.Cfg.peer c))
       (.seq (Impl.Ecdh.AArch64.Cfg.validate c) (.seq front
-      (.seq points (Impl.Ecdsa.Verify.AArch64.Cfg.tail c))))))))
+      (.seq points tail)))))))
     (hfront : ∀ {s₀ : State} {base : Addr} {g : Reg → BitVec 64} {s : State}, Front c s₀ base g s →
       WP isa front s fun t => Mid c s₀ base g t)
+    (htail : ∀ {s₀ : State} {base : Addr} {g : Reg → BitVec 64} {s : State}, FinalState c s₀ base g s →
+      WP isa tail s fun s' =>
+      (∀ r ∈ VG.Impl.Ecdsa.AArch64.Cfg.saved.map Prod.fst, s'.gpr r = g r) ∧ ∃ xo, xo < c.C.p ∧
+        Fin.ofNat c.C.p xo = tmv c.C c.n base s (c.sl RX) * tmv c.C c.n base s (c.sl RZ) ^ (c.C.p - 2) ∧
+        (s'.gpr .x0).setWidth 32 = if (KeyOk c s₀ ∧ (0 < sigR c s₀ ∧ sigR c s₀ < c.C.n) ∧
+          (0 < sigS c s₀ ∧ sigS c s₀ < c.C.n)) ∧ sv c base s RZ ≠ 0 ∧
+          Fin.ofNat c.C.n xo = Fin.ofNat c.C.n (sigR c s₀) then 1 else 0)
     (hpoints : ∀ {s₀ : State} {base : Addr} {g : Reg → BitVec 64} {s : State},
       Mid c s₀ base g s → TblPreW ws s₀ (s₀.syms ts) base →
       ∀ {P : Point c.C},onCurve c.C P=true →
@@ -104,7 +111,7 @@ theorem verify_of_front (hc : CfgOk c) {ts : String} {ws : List (BitVec 64)} (hC
     rw [h1]
     exact peerPt_rep hC _ _ _ hM.px hM.py
   refine WP.seq (WP.mono (hpoints hM hp.tbl hPc hQ) fun s₃ ⟨hP,hR⟩ => ?_)
-  refine WP.mono (tail_dispatch_ok hc hC hP) fun s' ⟨saved,xo,hxo,hx,ret⟩ =>
+  refine WP.mono (htail hP) fun s' ⟨saved,xo,hxo,hx,ret⟩ =>
     ⟨fun r hr => (saved r hr).trans (hg r hr),?_⟩
   -- The arguments as the specification reads them.
   have hlen : (Spec.Ecdsa.bytesAt s₀.mem (s₀.gpr .x0) (1 + 2 * c.C.len)).length = 2 * c.C.len + 1 := by
@@ -146,15 +153,15 @@ theorem verify_of_front (hc : CfgOk c) {ts : String} {ws : List (BitVec 64)} (hC
   · rw [ite_eq_left (decide_eq_true (hiff.mpr h)), ite_eq_left h]
   · rw [ite_eq_right (fun h' => h (hiff.mp (of_decide_eq_true h'))), ite_eq_right h]
 
-theorem front_cut {front points : Prog isa} {s s' : State} {t : List Leak}
+theorem front_cut {front points tail : Prog isa} {s s' : State} {t : List Leak}
     (he : Exec isa (.seq (.block (Impl.Ecdsa.Verify.AArch64.Cfg.args c)) <| .seq (Impl.Ecdh.AArch64.Cfg.prefixWith c (some D)) <|
       .seq (.block (Impl.Ecdsa.Verify.AArch64.Cfg.loadS c)) <| .seq (.block (Impl.Ecdh.AArch64.Cfg.peer c)) <|
       .seq (Impl.Ecdh.AArch64.Cfg.validate c) <| .seq front <|
-      .seq points (Impl.Ecdsa.Verify.AArch64.Cfg.tail c)) s t s') :
+      .seq points tail) s t s') :
     ∃ a b tp tq tt, Exec isa (.seq (.block (Impl.Ecdsa.Verify.AArch64.Cfg.args c)) <| .seq (Impl.Ecdh.AArch64.Cfg.prefixWith c (some D)) <|
       .seq (.block (Impl.Ecdsa.Verify.AArch64.Cfg.loadS c)) <| .seq (.block (Impl.Ecdh.AArch64.Cfg.peer c)) <|
       .seq (Impl.Ecdh.AArch64.Cfg.validate c) front) s tp a ∧ Exec isa points a tq b ∧
-      Exec isa (Impl.Ecdsa.Verify.AArch64.Cfg.tail c) b tt s' ∧ t = tp ++ tq ++ tt := by
+      Exec isa tail b tt s' ∧ t = tp ++ tq ++ tt := by
   cases he with
   | seq e0 e => cases e with
     | seq e1 e => cases e with
@@ -689,6 +696,28 @@ theorem final_of (hc : CfgOk p521) {s₀ s t : State} {base : Addr} {g : Reg →
   · rw [same (by simp)]; exact h.rm_lt
   · rw [same (by simp)]; exact h.rm
 
+/-- A function whose link is in `v27`, which its body does not write, does what its body does from its entry, but
+for `x30`, which it restores. -/
+theorem link27_wp {n : String} {body : Prog isa} (hv : (instrs body).all (fun i => !vclobbers i .v27) = true)
+    {s : State} {Q : State → Prop}
+    (h : WP isa body (s.callEntry.setV .v27 (ofVDwords (s.callEntry.gpr .x30) (s.callEntry.gpr .x30))) fun v =>
+      Q (v.write .x .x30 ((v.v .v27).extractLsb' 0 64))) :
+    WP isa (.call n (.seq (.block [.vop (.dup .d2 .v27 .x30)]) (.seq body (.block [.umov .x .x30 .v27 0])))) s Q := by
+  obtain ⟨t, v, e, hQ⟩ := h
+  have dup : Exec isa (.block [.vop (.dup .d2 .v27 .x30)]) s.callEntry []
+      (s.callEntry.setV .v27 (ofVDwords (s.callEntry.gpr .x30) (s.callEntry.gpr .x30))) :=
+    Exec.block_iff.mpr (execBlock_one (CallLink.run_dup s.callEntry .v27 .x30) rfl)
+  have umov : Exec isa (.block [.umov .x .x30 .v27 0]) v [] (v.write .x .x30 ((v.v .v27).extractLsb' 0 64)) :=
+    Exec.block_iff.mpr (execBlock_one (CallLink.run_umov v .x30 .v27) rfl)
+  have kv : v.v .v27 = (s.callEntry.setV .v27 (ofVDwords (s.callEntry.gpr .x30) (s.callEntry.gpr .x30))).v .v27 :=
+    Exec.vec (fun i hi => by simpa using List.all_eq_true.mp hv i hi) e
+  have h30 : (v.write .x .x30 ((v.v .v27).extractLsb' 0 64)).gpr .x30 = s.callEntry.gpr .x30 := by
+    rw [RegUpd.gpr_write_self, BitVec.setWidth_eq, kv, RegUpd.v_setV_self, CallLink.ofVDwords_low]
+  have ret : isa.ret s.callEntry (v.write .x .x30 ((v.v .v27).extractLsb' 0 64)) =
+      some (v.write .x .x30 ((v.v .v27).extractLsb' 0 64)) := by
+    simp only [isa, VG.AArch64.ret, h30, ↓reduceIte]
+  exact ⟨_, _, Exec.call (call_callEntry s) (Exec.seq dup (Exec.seq e umov)) ret, hQ⟩
+
 /-! ## The scalars, which both variants call -/
 
 theorem front_v27 : (instrs frontBody).all (fun i => !vclobbers i .v27) = true := by
@@ -697,35 +726,45 @@ theorem front_v27 : (instrs frontBody).all (fun i => !vclobbers i .v27) = true :
 /-- `frontBody` as the function `front`: from the key's check, what `mid_ok` gives. -/
 theorem front_wp (hc : CfgOk p521) {s₀ : State} {base : Addr} {g : Reg → BitVec 64} {s : State}
     (hF : Front p521 s₀ base g s) : WP isa front s fun t => Mid p521 s₀ base g t := by
-  let u := s.callEntry.setV .v27 (ofVDwords (s.callEntry.gpr .x30) (s.callEntry.gpr .x30))
-  have hFu : Front p521 s₀ base g u := { hF with scr := ⟨hF.scr.x0, hF.scr.wr, hF.scr.nowrap, hF.scr.enc⟩ }
-  obtain ⟨t, v, e, hM⟩ := mid_ok hc hFu (rest := .block []) fun s' hM => WP.block_nil hM
-  have dup : Exec isa (.block [.vop (.dup .d2 .v27 .x30)]) s.callEntry [] u :=
-    Exec.block_iff.mpr (execBlock_one (CallLink.run_dup s.callEntry .v27 .x30) rfl)
-  have umov : Exec isa (.block [.umov .x .x30 .v27 0]) v [] (v.write .x .x30 ((v.v .v27).extractLsb' 0 64)) :=
-    Exec.block_iff.mpr (execBlock_one (CallLink.run_umov v .x30 .v27) rfl)
-  have kv : v.v .v27 = u.v .v27 := Exec.vec (fun i hi => by simpa using List.all_eq_true.mp front_v27 i hi) e
-  have h30 : (v.write .x .x30 ((v.v .v27).extractLsb' 0 64)).gpr .x30 = s.callEntry.gpr .x30 := by
-    rw [RegUpd.gpr_write_self, BitVec.setWidth_eq, kv, RegUpd.v_setV_self, CallLink.ofVDwords_low]
-  have ret : isa.ret s.callEntry (v.write .x .x30 ((v.v .v27).extractLsb' 0 64)) =
-      some (v.write .x .x30 ((v.v .v27).extractLsb' 0 64)) := by
-    simp only [isa, VG.AArch64.ret, h30, ↓reduceIte]
-  exact ⟨_, _, Exec.call (call_callEntry s) (Exec.seq dup (Exec.seq e umov)) ret,
-    { hM with scr := ⟨hM.scr.x0, hM.scr.wr, hM.scr.nowrap, hM.scr.enc⟩ }⟩
+  have hFu : Front p521 s₀ base g (s.callEntry.setV .v27 (ofVDwords (s.callEntry.gpr .x30) (s.callEntry.gpr .x30))) :=
+    { hF with scr := ⟨hF.scr.x0, hF.scr.wr, hF.scr.nowrap, hF.scr.enc⟩ }
+  exact link27_wp front_v27 (WP.mono (mid_ok hc hFu (rest := .block []) fun _ hM => WP.block_nil hM)
+    fun _ hM => { hM with scr := ⟨hM.scr.x0, hM.scr.wr, hM.scr.nowrap, hM.scr.enc⟩ })
 
 theorem frontPrefix_ok (hc : CfgOk p521) {s₀ : State} (hp : VPreT p521 "VG_P521_GTAB" gwords s₀) :
     WP isa Joint.frontPrefix s₀ fun t => ∃ g, Mid p521 s₀ (s₀.gpr .x3) g t :=
   front_ok hc hp.front fun g _ _ hF => WP.mono (front_wp hc hF) fun _ h => ⟨g, h⟩
 
+/-! ## The final arithmetic, which both variants call -/
+
+theorem back_v27 : (instrs backBody).all (fun i => !vclobbers i .v27) = true := by
+  rw [← Code.allInstrs_eq]; lit_decide
+
+theorem tail_ok (hc : CfgOk p521) (hC : Law C) {s₀ : State} {base : Addr} {g : Reg → BitVec 64}
+    {s : State} (hP : FinalState p521 s₀ base g s) :
+    WP isa tail s fun s' =>
+      (∀ r ∈ VG.Impl.Ecdsa.AArch64.Cfg.saved.map Prod.fst, s'.gpr r = g r) ∧ ∃ xo, xo < p521.C.p ∧
+        Fin.ofNat p521.C.p xo = tmv p521.C p521.n base s (p521.sl RX) * tmv p521.C p521.n base s (p521.sl RZ) ^ (p521.C.p - 2) ∧
+        (s'.gpr .x0).setWidth 32 = if (KeyOk p521 s₀ ∧ (0 < sigR p521 s₀ ∧ sigR p521 s₀ < p521.C.n) ∧
+          (0 < sigS p521 s₀ ∧ sigS p521 s₀ < p521.C.n)) ∧ sv p521 base s RZ ≠ 0 ∧
+          Fin.ofNat p521.C.n xo = Fin.ofNat p521.C.n (sigR p521 s₀) then 1 else 0 := by
+  have hs := hP.scr
+  refine projectiveFinalWith_ok hc.toBaseCfgOk hC (by decide +kernel) (Nat.le_of_lt hc.p_lt_2n) hP (link27_wp back_v27 ?_)
+  exact WP.mono (projectiveArithmetic_ok hc.toBaseCfgOk (s := s.callEntry.setV .v27
+      (ofVDwords (s.callEntry.gpr .x30) (s.callEntry.gpr .x30))) ⟨hs.x0, hs.wr, hs.nowrap, hs.enc⟩
+      hP.fixed.mp hP.rx_lt hP.rz_lt)
+    fun _ ⟨h, U, mn, wlt, xnlt, wv, xnv⟩ => ⟨⟨h.x0, h.wr, h.nowrap, h.enc⟩, U, mn, wlt, xnlt, wv, xnv⟩
+
 theorem verify_cut {dbl madd : Prog isa} {s s' : State} {t : List Leak} (he : Exec isa (verify dbl madd) s t s') :
     ∃ a b tp tq tt, Exec isa Joint.frontPrefix s tp a ∧ Exec isa (points dbl madd) a tq b ∧
-      Exec isa (Impl.Ecdsa.Verify.AArch64.Cfg.tail p521) b tt s' ∧ t = tp ++ tq ++ tt :=
-  front_cut (c := p521) (front := front) he
+      Exec isa (tail) b tt s' ∧ t = tp ++ tq ++ tt :=
+  front_cut (c := p521) (front := front) (tail := tail) he
 
 
 theorem verify_ok (hc : CfgOk p521) (H : Crv C) (hT : CombOkW C 9 1 Impl.P521.p521G9 Impl.P521.p521G9Start) {dbl : Prog isa} (hD : ∀ b : VG.Proof.Fe58.AArch64.Area, VG.Proof.Fe58.AArch64.DblOk C b dbl) (hdc : VG.Proof.Fe58.AArch64.Joint.CT [.x0] dbl) {madd : Prog isa} (hA : ∀ b : VG.Proof.Fe58.AArch64.Area, VG.Proof.Fe58.AArch64.MaddOk C b madd) (hac : VG.Proof.Fe58.AArch64.Joint.CT [.x0] madd) {s : State} (hp : VPreT p521 "VG_P521_GTAB" gwords s) :
     WP isa (verify dbl madd) s fun t => (∀ r ∈ Cfg.saved.map Prod.fst, t.gpr r = s.gpr r) ∧ VPost p521 s t :=
-  verify_of_front hc H.law front (points dbl madd) (verify dbl madd) rfl (fun hF => front_wp hc hF) (fun {_} {base} {_} {_} hm ht {P} hP hr => by
+  verify_of_front hc H.law front (points dbl madd) tail (verify dbl madd) rfl (fun hF => front_wp hc hF)
+    (fun hP => tail_ok hc H.law hP) (fun {_} {base} {_} {_} hm ht {P} hP hr => by
     obtain ⟨l, t, he, f⟩ := (sum_ok hc H hT hD hdc hA hac hm ht hP hr).2.2
     exact ⟨l, t, he, final_of hc hm rfl f (Exec.rdwr he).1 (Exec.rdwr he).2.1, f.rep⟩) hp
 
@@ -773,9 +812,9 @@ by
   obtain ⟨hq, tailpub⟩ := points_relCT hc H hT hD hdc hA hac pre₁ pre₂ _ _ _ _ _ _ ⟨pub, m₁, by rw [base]; exact m₂, sp⟩ eq₁ eq₂
   rw [h₁, h₂, ht, hq, Joint.tail_ct _ _ _ _ _ _ trivial trivial tailpub et₁ et₂]
 
-theorem around_keep : (CallsKeepN Joint.frontPrefix ∧ KeepsUntouched Joint.frontPrefix) ∧ CallsKeepN (Impl.Ecdsa.Verify.AArch64.Cfg.tail p521) ∧ KeepsUntouched (Impl.Ecdsa.Verify.AArch64.Cfg.tail p521) := by
+theorem around_keep : (CallsKeepN Joint.frontPrefix ∧ KeepsUntouched Joint.frontPrefix) ∧ CallsKeepN (tail) ∧ KeepsUntouched (tail) := by
   have h1 : abiK Joint.frontPrefix = true := by lit_decide
-  have h2 : abiK (Impl.Ecdsa.Verify.AArch64.Cfg.tail p521) = true := by lit_decide
+  have h2 : abiK (tail) = true := by lit_decide
   exact ⟨⟨abiK_callsKeep h1, abiK_untouched h1⟩, abiK_callsKeep h2, abiK_untouched h2⟩
 
 /-- The registers that the verifier's first and last parts do not save. -/

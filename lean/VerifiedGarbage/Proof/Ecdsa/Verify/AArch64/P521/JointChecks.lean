@@ -58,7 +58,7 @@ theorem frontPrefix_ct : ConstantTime isa (fun _=>True)
 
 theorem double_ct : FieldCT P521Joint.double := by reg_ct [.x0]
 
-theorem tail_ct : FieldCT (VG.Impl.Ecdsa.Verify.AArch64.Cfg.tail p521) := by reg_ct [.x0]
+theorem tail_ct : FieldCT P521Limbs.tail := by reg_ct [.x0]
 theorem mixed_checks : JacMixedChecks P521Joint.K P521Joint.K.D P521Joint.K.E P521Joint.K.R where
   zero := by
     intro a ha

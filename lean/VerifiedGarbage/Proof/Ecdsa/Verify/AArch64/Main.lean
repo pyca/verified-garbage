@@ -610,11 +610,20 @@ open VG.Proof.Mont.AArch64 VG.Proof.Mont VG.Proof.Weierstrass.AArch64 VG.Proof.W
 open VG.Proof.Ecdsa.AArch64 VG.Proof.Ecdh.AArch64
 variable {c : VG.Impl.Ecdsa.AArch64.Cfg}
 
-/-- The inversion-free final check has the same result as affine conversion. -/
-theorem projectiveFinal_ok (hc : BaseCfgOk c) (hC : Law c.C) (hnp : c.C.n < c.C.p)
+/-- `projectiveFinal_ok`, from any code in place of its arithmetic that does what `projectiveArithmetic_ok`
+says of it. -/
+theorem projectiveFinalWith_ok (hc : BaseCfgOk c) (hC : Law c.C) (hnp : c.C.n < c.C.p)
     (hpn : c.C.p ≤ 2 * c.C.n) {s₀ : State} {base : Addr} {g : Reg → BitVec 64}
-    {s : State} (hP : FinalState c s₀ base g s) :
-    WP isa (Impl.Ecdsa.Verify.AArch64.Cfg.projectiveFinal c) s fun s' =>
+    {s : State} (hP : FinalState c s₀ base g s) {arith : Prog isa}
+    (harith : WP isa arith s fun t =>
+      Scr t base size ∧ Unch base (slW c projectiveAllW) s.mem t.mem ∧
+      sv c base t MN = c.C.p - c.C.n ∧ sv c base t W < c.C.p ∧ sv c base t XN < c.C.p ∧
+      toM c.C.p (2 ^ (64 * c.n)) (sv c base t W) =
+        tmv c.C c.n base s (c.sl RX) - Fin.ofNat c.C.p (sv c base s K) * tmv c.C c.n base s (c.sl RZ) ∧
+      toM c.C.p (2 ^ (64 * c.n)) (sv c base t XN) =
+        tmv c.C c.n base s (c.sl RX) -
+          (Fin.ofNat c.C.p (sv c base s K) + Fin.ofNat c.C.p c.C.n) * tmv c.C c.n base s (c.sl RZ)) :
+    WP isa (.seq arith (.block (Impl.Ecdsa.Verify.AArch64.Cfg.projectiveChecks c))) s fun s' =>
       (∀ r ∈ VG.Impl.Ecdsa.AArch64.Cfg.saved.map Prod.fst, s'.gpr r = g r) ∧ ∃ xo, xo < c.C.p ∧
         Fin.ofNat c.C.p xo = tmv c.C c.n base s (c.sl RX) * tmv c.C c.n base s (c.sl RZ) ^ (c.C.p - 2) ∧
         (s'.gpr .x0).setWidth 32 = if (KeyOk c s₀ ∧ (0 < sigR c s₀ ∧ sigR c s₀ < c.C.n) ∧
@@ -629,8 +638,7 @@ theorem projectiveFinal_ok (hc : BaseCfgOk c) (hC : Law c.C) (hnp : c.C.n < c.C.
   let fx := tmv c.C c.n base s (c.sl RX)
   let fz := tmv c.C c.n base s (c.sl RZ)
   let xo := (fx * fz ^ (c.C.p - 2)).val
-  rw [Impl.Ecdsa.Verify.AArch64.Cfg.projectiveFinal]
-  refine WP.seq (WP.mono (projectiveArithmetic_ok hc hP.scr hP.fixed.mp hP.rx_lt hP.rz_lt)
+  refine WP.seq (WP.mono harith
     fun t ⟨ht,U,mn,wlt,xnlt,wval,xnval⟩ => ?_)
   have v : ∀ {i}, i < 45 → i ∉ projectiveAllW → sv c base t i = sv c base s i :=
     fun hi hl => sv_unch U h7 hn hi (apart_slW hl)
@@ -664,6 +672,20 @@ theorem projectiveFinal_ok (hc : BaseCfgOk c) (hC : Law c.C) (hnp : c.C.n < c.C.
     · rintro ⟨ha,hz,hm⟩
       exact ⟨ha,hz,(Proof.Ecdsa.projective_matches hC hnp hpn (z.mpr hz) ha.2.1.2).mp hm⟩
   simpa only [iff] using ret
+
+
+/-- The inversion-free final check has the same result as affine conversion. -/
+theorem projectiveFinal_ok (hc : BaseCfgOk c) (hC : Law c.C) (hnp : c.C.n < c.C.p)
+    (hpn : c.C.p ≤ 2 * c.C.n) {s₀ : State} {base : Addr} {g : Reg → BitVec 64}
+    {s : State} (hP : FinalState c s₀ base g s) :
+    WP isa (Impl.Ecdsa.Verify.AArch64.Cfg.projectiveFinal c) s fun s' =>
+      (∀ r ∈ VG.Impl.Ecdsa.AArch64.Cfg.saved.map Prod.fst, s'.gpr r = g r) ∧ ∃ xo, xo < c.C.p ∧
+        Fin.ofNat c.C.p xo = tmv c.C c.n base s (c.sl RX) * tmv c.C c.n base s (c.sl RZ) ^ (c.C.p - 2) ∧
+        (s'.gpr .x0).setWidth 32 = if (KeyOk c s₀ ∧ (0 < sigR c s₀ ∧ sigR c s₀ < c.C.n) ∧
+          (0 < sigS c s₀ ∧ sigS c s₀ < c.C.n)) ∧ sv c base s RZ ≠ 0 ∧
+          Fin.ofNat c.C.n xo = Fin.ofNat c.C.n (sigR c s₀) then 1 else 0 := by
+  rw [Impl.Ecdsa.Verify.AArch64.Cfg.projectiveFinal]
+  exact projectiveFinalWith_ok hc hC hnp hpn hP (projectiveArithmetic_ok hc hP.scr hP.fixed.mp hP.rx_lt hP.rz_lt)
 
 theorem tail_dispatch_ok (hc : BaseCfgOk c) (hC : Law c.C) {s₀ : State} {base : Addr} {g : Reg → BitVec 64}
     {s : State} (hP : FinalState c s₀ base g s) :
