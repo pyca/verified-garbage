@@ -600,62 +600,11 @@ pub const VG_SHA256_FINALIZE_SHANI_FEATURES: verified_garbage_cpu::Features = ve
 #[unsafe(naked)]
 pub(crate) unsafe extern "sysv64" fn vg_sha256_finalize_shani(state: *mut [u8; 96], count: u64, out: *mut [u8; 32]) {
     core::arch::naked_asm!(
-        r#".base64 "SIPsOEiJ4UiDwQhIiRlIiWkITIlhEEyJaRhMiXEgTIl5KEiJ+0mJz0iJ1UmJ9EmJ9UmD5T9BuYAAAABFMfZJg/04"
-jae 20f
-jmp 21f
-20:
-.base64 "Qb4BAAAA"
-21:
-22:
-.base64 "TInoSIPgDw=="
-je 23f
-.base64 "Qbo/AAAATTnVTQ9C1UaITBMgSYPFAbhAAAAATYX2"
-je 25f
-jmp 26f
-25:
-.base64 "uDgAAAA="
-26:
-.base64 "RTHJTCnoSIP4CA=="
-jb 27f
-28:
-.base64 "Qbo4AAAATTnVTQ9C1U6JTBMgSYPFCEiD6AhIg/gI"
-jae 28b
-27:
-.base64 "SIXA"
-je 29f
-210:
-.base64 "Qbo/AAAATTnVTQ9C1UaITBMgSYPFAUiD6AE="
-jne 210b
-29:
-.base64 "TYX2"
-je 211f
-jmp 212f
-211:
-.base64 "TIngSAHASAHASAHASA/ISIlDWA=="
-212:
-jmp 24f
-23:
-.base64 "ZkkPbsFJg/0w"
-jae 213f
-214:
-.base64 "QbowAAAATTnVTQ9C1fNCD39EEyBmD+/ASYPFEEmD/TA="
-jb 214b
-213:
-.base64 "TYX2"
-je 215f
-jmp 216f
-215:
-.base64 "TIngSAHASAHASAHASA/IZkgPbvhmD3P/CGYP68c="
-216:
-.base64 "8w9/Q1A="
-24:
-.base64 "SIneSIPGIEiJ37oBAAAATIn5"
-call {vg_sha256_compress_shani}
-.base64 "SIn7SYnPRTHtRTHJSYPuAQ=="
-je 22b
-.base64 "iwMPyIlFAItDBA/IiUUEi0MID8iJRQiLQwwPyIlFDItDEA/IiUUQi0MUD8iJRRSLQxgPyIlFGItDHA/IiUUcSYsfSYtvCE2LZxBNi28YTYt3IE2LfyhIg8Q4Zg/vwGYP78lmD+/SZg/v22YP7+RmD+/tZg/v9mYP7/9mRQ/vwGZFD+/JZkUP79JmRQ/v22ZFD+/kZkUP7+1mRQ/v9mZFD+//SIPsCEiD7DhIg8Q4SIPECDHAMckx0jH2Mf9FMcBFMclFMdJFMdvD"
+        r#".base64 "SIPsOEiJ4UiDwQg="
+call {vg_sha256_finalize_scratch_shani}
+.base64 "SIPEOGYP78BmD+/JZg/v0mYP79tmD+/kZg/v7WYP7/ZmD+//ZkUP78BmRQ/vyWZFD+/SZkUP79tmRQ/v5GZFD+/tZkUP7/ZmRQ/v/0iD7AhIg+xASIPEQEiDxAgxwDHJMdIx9jH/RTHARTHJRTHSRTHbww=="
 .p2align 6"#,
-        vg_sha256_compress_shani = sym super::sha256::vg_sha256_compress_shani::vg_sha256_compress_shani,
+        vg_sha256_finalize_scratch_shani = sym super::sha256::vg_sha256_finalize_scratch_shani::vg_sha256_finalize_scratch_shani,
     )
 }
 
@@ -847,62 +796,11 @@ pub const VG_SHA256_FINALIZE_AVX2_FEATURES: verified_garbage_cpu::Features = ver
 #[unsafe(naked)]
 pub(crate) unsafe extern "sysv64" fn vg_sha256_finalize_avx2(state: *mut [u8; 96], count: u64, out: *mut [u8; 32]) {
     core::arch::naked_asm!(
-        r#".base64 "SIHsaAIAAEiJ4UiDwQhIiZkwAgAASImpOAIAAEyJoUACAABMialIAgAATImxUAIAAEyJuVgCAABIiftJic9IidVJifRJifVJg+U/QbmAAAAARTH2SYP9OA=="
-jae 20f
-jmp 21f
-20:
-.base64 "Qb4BAAAA"
-21:
-22:
-.base64 "TInoSIPgDw=="
-je 23f
-.base64 "Qbo/AAAATTnVTQ9C1UaITBMgSYPFAbhAAAAATYX2"
-je 25f
-jmp 26f
-25:
-.base64 "uDgAAAA="
-26:
-.base64 "RTHJTCnoSIP4CA=="
-jb 27f
-28:
-.base64 "Qbo4AAAATTnVTQ9C1U6JTBMgSYPFCEiD6AhIg/gI"
-jae 28b
-27:
-.base64 "SIXA"
-je 29f
-210:
-.base64 "Qbo/AAAATTnVTQ9C1UaITBMgSYPFAUiD6AE="
-jne 210b
-29:
-.base64 "TYX2"
-je 211f
-jmp 212f
-211:
-.base64 "TIngSAHASAHASAHASA/ISIlDWA=="
-212:
-jmp 24f
-23:
-.base64 "ZkkPbsFJg/0w"
-jae 213f
-214:
-.base64 "QbowAAAATTnVTQ9C1fNCD39EEyBmD+/ASYPFEEmD/TA="
-jb 214b
-213:
-.base64 "TYX2"
-je 215f
-jmp 216f
-215:
-.base64 "TIngSAHASAHASAHASA/IZkgPbvhmD3P/CGYP68c="
-216:
-.base64 "8w9/Q1A="
-24:
-.base64 "SIneSIPGIEiJ37oBAAAATIn5"
-call {vg_sha256_compress_avx2}
-.base64 "SIn7SYnPRTHtRTHJSYPuAQ=="
-je 22b
-.base64 "iwMPyIlFAItDBA/IiUUEi0MID8iJRQiLQwwPyIlFDItDEA/IiUUQi0MUD8iJRRSLQxgPyIlFGItDHA/IiUUcSYufMAIAAEmLrzgCAABNi6dAAgAATYuvSAIAAE2Lt1ACAABNi79YAgAASIHEaAIAAMX578DF8e/Jxenv0sXh79vF2e/kxdHv7cXJ7/bFwe//xEE578DEQTHvycRBKe/SxEEh79vEQRnv5MRBEe/txEEJ7/bEQQHv/0Ux20iD7AhIgexoAgAAxf5/hCT4AQAAxf5/hCTYAQAAxf5/hCS4AQAAxf5/hCSYAQAAxf5/hCR4AQAAxf5/hCRYAQAAxf5/hCQ4AQAAxf5/hCQYAQAAxf5/hCT4AAAAxf5/hCTYAAAAxf5/hCS4AAAAxf5/hCSYAAAAxf5/RCR4xf5/RCRYxf5/RCQ4xf5/RCQY8w9/RCQISIHEaAIAAEiDxAgxwDHJMdIx9jH/RTHARTHJRTHSww=="
+        r#".base64 "SIHsaAIAAEiJ4UiDwQg="
+call {vg_sha256_finalize_scratch_avx2}
+.base64 "SIHEaAIAAMX578DF8e/Jxenv0sXh79vF2e/kxdHv7cXJ7/bFwe//xEE578DEQTHvycRBKe/SxEEh79vEQRnv5MRBEe/txEEJ7/bEQQHv/0Ux20iD7AhIgexwAgAAxf5/hCQAAgAAxf5/hCTgAQAAxf5/hCTAAQAAxf5/hCSgAQAAxf5/hCSAAQAAxf5/hCRgAQAAxf5/hCRAAQAAxf5/hCQgAQAAxf5/hCQAAQAAxf5/hCTgAAAAxf5/hCTAAAAAxf5/hCSgAAAAxf5/hCSAAAAAxf5/RCRgxf5/RCRAxf5/RCQg8w9/RCQQSIHEcAIAAEiDxAgxwDHJMdIx9jH/RTHARTHJRTHSww=="
 .p2align 6"#,
-        vg_sha256_compress_avx2 = sym super::sha256::vg_sha256_compress_avx2::vg_sha256_compress_avx2,
+        vg_sha256_finalize_scratch_avx2 = sym super::sha256::vg_sha256_finalize_scratch_avx2::vg_sha256_finalize_scratch_avx2,
     )
 }
 
@@ -1086,62 +984,11 @@ jne 20b
 #[unsafe(naked)]
 pub(crate) unsafe extern "sysv64" fn vg_sha256_finalize(state: *mut [u8; 96], count: u64, out: *mut [u8; 32]) {
     core::arch::naked_asm!(
-        r#".base64 "SIHsqAAAAEiJ4UiDwQhIiVlwSIlpeEyJoYAAAABMiamIAAAATImxkAAAAEyJuZgAAABIiftJic9IidVJifRJifVJg+U/QbmAAAAARTH2SYP9OA=="
-jae 20f
-jmp 21f
-20:
-.base64 "Qb4BAAAA"
-21:
-22:
-.base64 "TInoSIPgDw=="
-je 23f
-.base64 "Qbo/AAAATTnVTQ9C1UaITBMgSYPFAbhAAAAATYX2"
-je 25f
-jmp 26f
-25:
-.base64 "uDgAAAA="
-26:
-.base64 "RTHJTCnoSIP4CA=="
-jb 27f
-28:
-.base64 "Qbo4AAAATTnVTQ9C1U6JTBMgSYPFCEiD6AhIg/gI"
-jae 28b
-27:
-.base64 "SIXA"
-je 29f
-210:
-.base64 "Qbo/AAAATTnVTQ9C1UaITBMgSYPFAUiD6AE="
-jne 210b
-29:
-.base64 "TYX2"
-je 211f
-jmp 212f
-211:
-.base64 "TIngSAHASAHASAHASA/ISIlDWA=="
-212:
-jmp 24f
-23:
-.base64 "ZkkPbsFJg/0w"
-jae 213f
-214:
-.base64 "QbowAAAATTnVTQ9C1fNCD39EEyBmD+/ASYPFEEmD/TA="
-jb 214b
-213:
-.base64 "TYX2"
-je 215f
-jmp 216f
-215:
-.base64 "TIngSAHASAHASAHASA/IZkgPbvhmD3P/CGYP68c="
-216:
-.base64 "8w9/Q1A="
-24:
-.base64 "SIneSIPGIEiJ37oBAAAATIn5"
-call {vg_sha256_compress}
-.base64 "SIn7SYnPRTHtRTHJSYPuAQ=="
-je 22b
-.base64 "iwMPyIlFAItDBA/IiUUEi0MID8iJRQiLQwwPyIlFDItDEA/IiUUQi0MUD8iJRRSLQxgPyIlFGItDHA/IiUUcSYtfcEmLb3hNi6eAAAAATYuviAAAAE2Lt5AAAABNi7+YAAAASIHEqAAAAGYP78BmD+/JZg/v0mYP79tmD+/kZg/v7WYP7/ZmD+//ZkUP78BmRQ/vyWZFD+/SZkUP79tmRQ/v5GZFD+/tZkUP7/ZmRQ/v/0Ux20iD7AhIgeyoAAAA8w9/RCRI8w9/RCQ48w9/RCQo8w9/RCQY8w9/RCQISIHEqAAAAEiDxAgxwDHJMdIx9jH/RTHARTHJRTHSww=="
+        r#".base64 "SIHsqAAAAEiJ4UiDwQg="
+call {vg_sha256_finalize_scratch}
+.base64 "SIHEqAAAAGYP78BmD+/JZg/v0mYP79tmD+/kZg/v7WYP7/ZmD+//ZkUP78BmRQ/vyWZFD+/SZkUP79tmRQ/v5GZFD+/tZkUP7/ZmRQ/v/0Ux20iD7AhIgeywAAAA8w9/RCRQ8w9/RCRA8w9/RCQw8w9/RCQg8w9/RCQQSIHEsAAAAEiDxAgxwDHJMdIx9jH/RTHARTHJRTHSww=="
 .p2align 6"#,
-        vg_sha256_compress = sym super::sha256::vg_sha256_compress::vg_sha256_compress,
+        vg_sha256_finalize_scratch = sym super::sha256::vg_sha256_finalize_scratch::vg_sha256_finalize_scratch,
     )
 }
 
