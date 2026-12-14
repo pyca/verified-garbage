@@ -25,7 +25,7 @@ def codecPre (inputLen outputLen : Nat) (wide : Bool) (stk : Nat := 28) (s : Sta
     args.Disjoint out ∧ args.Disjoint ws ∧ ret.Disjoint out ∧ ret.Disjoint ws ∧
     (arg s 0).toNat + outputLen ≤ 2 ^ 32 ∧ (arg s 1).toNat + inputLen ≤ 2 ^ 32 ∧
     (arg s 2).toNat + 8192 ≤ 2 ^ 32 ∧ (s.gpr .esp).toNat + 16 ≤ 2 ^ 32 ∧
-    stk ≤ (s.gpr .esp).toNat ∧ stack.Disjoint out ∧ stack.Disjoint ws
+    stk ≤ (s.gpr .esp).toNat ∧ stack.Disjoint out ∧ stack.Disjoint ws ∧ stack.Disjoint pk
 
 def compressContract (C : Spec.Weierstrass.Curve) (wide : Bool := false) (stk : Nat := 28) : Contract isa where
   pre := codecPre (2 * C.len + 1) (C.len + 1) wide stk

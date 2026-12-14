@@ -38,6 +38,8 @@ structure InputPre (c : Cfg) (len : Nat) (s : State) : Prop where
   sp_lo : c.stk ≤ (s.gpr .esp).toNat
   stk_sc : Region.Disjoint ⟨(s.gpr .esp).setWidth 64 - BitVec.ofNat 64 c.stk, c.stk⟩ ⟨ptr s 2, size⟩
   stk_wr : ∀ r ∈ s.wr, Region.Disjoint (below (s.gpr .esp) c.stk) r
+  /-- The key is apart from the return address of the constants' call. -/
+  pk_stk : Region.Disjoint ⟨ptr s 1, len⟩ (below (s.gpr .esp) 4)
 
 theorem args_idx {i : Nat} (hi : i ∈ Impl.EcKey.Compressed.X86.args.idx) : i < 3 := by
   simp only [Impl.EcKey.Compressed.X86.args, Args.idx, List.mem_cons, List.not_mem_nil, or_false] at hi
@@ -98,7 +100,7 @@ open VG.Proof.Mont VG.Proof.Mont.X86 VG.Proof.Weierstrass.X86
 
 theorem codec_input {c : Cfg} {inputLen outputLen : Nat} {s : State}
     (h : codecPre inputLen outputLen false (28 + c.dep) s) : InputPre c inputLen s := by
-  obtain ⟨hrd, hwr, _, _, hpk, _, hargs, _, _, _, hpf, hwf, hsp, hlo, hsout, hstk⟩ := h
+  obtain ⟨hrd, hwr, _, _, hpk, _, hargs, _, _, _, hpf, hwf, hsp, hlo, hsout, hstk, hspk⟩ := h
   have lo : c.stk ≤ (s.gpr .esp).toNat := Nat.le_trans (Cfg.stk_le c) hlo
   have stk : Region.Disjoint ⟨(s.gpr .esp).setWidth 64 - BitVec.ofNat 64 c.stk, c.stk⟩
       ⟨ptr s 2, size⟩ := by
@@ -113,8 +115,10 @@ theorem codec_input {c : Cfg} {inputLen outputLen : Nat} {s : State}
     rw [Taint.sub_setWidth hlo]
   have sub0 := below_le_sub (sp := s.gpr .esp) (Cfg.stk_le c) hlo
   rw [hbs] at sub0
+  have h4 := below_le_sub (sp := s.gpr .esp) (a := 4) (b := 28 + c.dep) (by omega_arith) hlo
+  rw [hbs] at h4
   refine ⟨by rw [hrd, hwr]; simp, by rw [hwr]; simp, hpk, hpf, hwf,
-    by rw [hrd, hwr]; simp, hargs, hsp, lo, stk, fun r hr => ?_⟩
+    by rw [hrd, hwr]; simp, hargs, hsp, lo, stk, fun r hr => ?_, (hspk.sub_left h4).symm⟩
   simp only [hwr, Bool.false_eq_true, ite_false, List.mem_cons, List.not_mem_nil, or_false] at hr
   rcases hr with rfl | rfl
   · exact hsout.sub_left sub0
@@ -157,28 +161,42 @@ open VG.Impl.Ecdh.X86 (QY R2P BP QXM QYM W0 W1 W2 W3 PY)
 
  theorem front_ok {c : Cfg} (hc : CfgOk c) {s₀ : State}
     (hp : InputPre c (1 + 2 * c.C.len) s₀) (hns : NoSp (.block (Impl.Ecdh.X86.Cfg.peerChecks c)))
+    (hspP : NoSp c.constsCall)
     {rest : Prog isa} {Q : State → Prop} (h : ∀ s, Front c s₀ s → WP isa rest s Q) :
-    WP isa (.seq (.block (c.setupWith Impl.EcKey.Compressed.X86.args))
+    WP isa (.seq (c.setupP Impl.EcKey.Compressed.X86.args)
       (.seq (Impl.Ecdh.X86.Cfg.peerCall c 1)
       (.seq (Impl.Ecdh.X86.Cfg.validate c) rest))) s₀ Q := by
   have h0 := hc.n0
   have h7 := hc.n10
+  have hlhi := hc.len_hi
   have hd : Region.Disjoint ⟨ptr s₀ 1, 1 + 2 * c.C.len⟩ ⟨ptr s₀ 2, size⟩ :=
     hp.disjoint
-  refine WP.seq (WP.mono (VG.Proof.Ecdsa.X86.setup_ok hc (input_setup hp (by omega_using []))) fun s₂ S => ?_)
+  refine WP.seq (WP.mono (VG.Proof.Ecdsa.X86.setupP_ok hc (input_setup hp (by omega_using [])) hp.stk_wr hspP)
+    fun s₂ S => ?_)
   change SetupPost c Impl.EcKey.Compressed.X86.args s₀ (ptr s₀ 2) s₂ at S
   have F₂ := setup_fixed S
   have hn := S.scr.nowrap
-  have W₂ : Outside (ptr s₀ 2) 0 size s₀.mem s₂.mem := S.unch.outside (by simp)
+  have W₂ : Frame [⟨ptr s₀ 2, size⟩, below (s₀.gpr .esp) 4] s₀.mem s₂.mem := S.ws
+  obtain hpd : ∀ r ∈ [⟨ptr s₀ 2, size⟩, below (s₀.gpr .esp) 4],
+      Region.Disjoint ⟨ptr s₀ 1, 1 + 2 * c.C.len⟩ r := fun r hr => by
+    simp only [List.mem_cons, List.not_mem_nil, or_false] at hr
+    rcases hr with rfl | rfl
+    · exact hd
+    · exact hp.pk_stk
   refine WP.seq (WP.mono (peerCall_ok hc S.scr (i := 1) (q32 := arg s₀ 1)
     (by
       intro t hesp hrw W
-      apply argLoad_ok (s₀ := s₀) (i := 1)
+      apply argLoad_frame (s₀ := s₀) (i := 1) (L := [⟨ptr s₀ 2, size⟩, below (s₀.gpr .esp) 4])
       · exact ⟨_, hp.args, arg_containsN (k := 3) (by have := hp.sp_fit; omega_using [this]) (by decide)⟩
-      · exact hp.args_sc.sub_left (arg_subN (k := 3) (by have := hp.sp_fit; omega_using [this]) (by decide))
+      · intro r hr
+        simp only [List.mem_cons, List.not_mem_nil, or_false] at hr
+        rcases hr with rfl | rfl
+        · exact hp.args_sc.sub_left (arg_subN (k := 3) (by have := hp.sp_fit; omega_using [this]) (by decide))
+        · exact arg_below4 (by have := hp.sp_fit; omega_arith)
+            (by have := hp.sp_lo; have := Cfg.stk_ge24 c; omega_arith)
       · exact hesp.trans (S.keep.1 _ (by decide))
       · rw [hrw, S.keep.2.1, S.keep.2.2]
-      · exact W₂.trans W)
+      · exact W₂.trans (frame_of_outside W List.mem_cons_self))
     hp.pk_fit (by rw [S.keep.2.1, S.keep.2.2]; exact hp.pk) hd F₂.mp
     (fun r hr => by
       rw [S.keep.2.2] at hr; rw [S.keep.1 _ (by decide)]
@@ -190,14 +208,16 @@ open VG.Impl.Ecdh.X86 (QY R2P BP QXM QYM W0 W1 W2 W3 PY)
   have x₃' : sv c (ptr s₀ 2) s₃ E = keyX c s₀ := by
     rw [x₃]
     congr 1
-    exact bytesAt_keep W₂ (hd.sub_left (Offset.sub_base _ (d := 1) (by omega_using []))) (by decide) (by have := hc.len_hi; omega_using [h7, this])
+    exact bytesAt_frame W₂ (fun r hr => (hpd r hr).sub_left (Offset.sub_base _ (d := 1) (by omega_using [])))
+      (by omega_arith)
   have y₃' : sv c (ptr s₀ 2) s₃ QY = keyY c s₀ := by
     rw [y₃]
     congr 1
-    exact bytesAt_keep W₂ (hd.sub_left (Offset.sub_base _ (d := 1 + c.C.len) (by omega_using [])))
-      (by decide) (by have := hc.len_hi; omega_using [h7, this])
+    exact bytesAt_frame W₂ (fun r hr => (hpd r hr).sub_left (Offset.sub_base _ (d := 1 + c.C.len) (by omega_using [])))
+      (by omega_arith)
   have lead₂ : s₂.mem (ptr s₀ 1) = s₀.mem (ptr s₀ 1) := by
-    have e := keep_of_disjoint' W₂ hd (by decide) (i := 0) (by have := hc.len8; omega_using []) (by have := hc.len_hi; omega_using [h7, this])
+    have e := W₂.bytes hpd (show 1 + 2 * c.C.len ≤ 2 ^ 64 by omega_arith) (i := 0)
+      (show 0 < 1 + 2 * c.C.len by omega_arith)
     simpa only [BitVec.add_zero] using e
   have flag₃ : flagW c (ptr s₀ 2) s₃ =
       mask32 ((s₀.mem (ptr s₀ 1) = 4 ∧ keyX c s₀ < c.C.p) ∧ keyY c s₀ < c.C.p) := by

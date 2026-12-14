@@ -64,8 +64,8 @@ theorem exchangeJacWindow_ok (hc : CfgOk c) (hcall : c.calls = false) (hn4 : c.n
   obtain hpR := unitMod_pow_two hc.p_odd (64 * c.n)
   have hp3 := hc.p_ge
   obtain h4 : (s₀.gpr .esp).toNat + 4 + 4 * 4 ≤ 2 ^ 32 := by have := hp.sp_fit; omega_using [this]
-  obtain hspP : SpOk c.constsCall c.stk := by
-    rw [exchangeJacWindow_eq c hcall] at hsp; exact hsp.left.left.right
+  obtain hspP : NoSp c.constsCall := by
+    rw [exchangeJacWindow_eq c hcall] at hsp; exact hsp.left.left.right.1
   rw [exchangeJacWindow_eq c hcall]
   refine WP.seq (stage₁G (fun h => h) (fun h => h) (fun h => h) hc hp.setup
     (setupP_ok hc hp.setup hp.stk_wr hspP) fun s₂ S₂ => WP.block_nil ?_)
