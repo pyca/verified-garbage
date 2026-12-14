@@ -7,6 +7,8 @@ import VerifiedGarbage.Impl.SlhDsa.X86_64.Fn
 import VerifiedGarbage.Proof.SlhDsa.X86_64.ScrubKeyGen
 import VerifiedGarbage.Proof.SlhDsa.X86_64.ScrubSign
 import VerifiedGarbage.Proof.SlhDsa.X86_64.ScrubVerify
+import VerifiedGarbage.Proof.SlhDsa.X86_64.SignDet
+import VerifiedGarbage.Proof.SlhDsa.X86_64.PublicKey
 import VerifiedGarbage.Proof.Variants.SlhDsaThash4.X86_64
 import VerifiedGarbage.Proof.Framework.SpecApis
 
@@ -28,6 +30,11 @@ def artifacts16 (T : Thash4Impl 16) : List (Artifact X86_64.target) := [
     code := Impl.SlhDsa.X86_64.Fn.sign T.level Spec.SlhDsa.shake_128s (Proof.SlhDsa.X86_64.KeyGen.fnsOf Spec.SlhDsa.shake_128s T "128s")
     verified := Proof.SlhDsa.X86_64.SignTop.sign128s_scrubbed T
     spSafe := Proof.SlhDsa.X86_64.SignTop.sign128s_spSafe T },
+  Spec.SlhDsa.signDeterministicShake_128sApi.artifact X86_64.target {
+    suffix := T.sfx
+    code := Impl.SlhDsa.X86_64.Fn.signDeterministic T.level Spec.SlhDsa.shake_128s (Proof.SlhDsa.X86_64.KeyGen.fnsOf Spec.SlhDsa.shake_128s T "128s") "128s" T.sfx
+    verified := Proof.SlhDsa.X86_64.SignDet.signDet128s_scrubbed T
+    spSafe := Proof.SlhDsa.X86_64.SignDet.signDet128s_spSafe T },
   Spec.SlhDsa.verifyShake_128sApi.artifact X86_64.target {
     suffix := T.sfx
     code := Impl.SlhDsa.X86_64.Fn.verify T.level Spec.SlhDsa.shake_128s (Proof.SlhDsa.X86_64.KeyGen.fnsOf Spec.SlhDsa.shake_128s T "128s") (Proof.SlhDsa.X86_64.VerifyTop.vfnsOf T "128s")
@@ -43,6 +50,11 @@ def artifacts16 (T : Thash4Impl 16) : List (Artifact X86_64.target) := [
     code := Impl.SlhDsa.X86_64.Fn.sign T.level Spec.SlhDsa.shake_128f (Proof.SlhDsa.X86_64.KeyGen.fnsOf Spec.SlhDsa.shake_128f T "128f")
     verified := Proof.SlhDsa.X86_64.SignTop.sign128f_scrubbed T
     spSafe := Proof.SlhDsa.X86_64.SignTop.sign128f_spSafe T },
+  Spec.SlhDsa.signDeterministicShake_128fApi.artifact X86_64.target {
+    suffix := T.sfx
+    code := Impl.SlhDsa.X86_64.Fn.signDeterministic T.level Spec.SlhDsa.shake_128f (Proof.SlhDsa.X86_64.KeyGen.fnsOf Spec.SlhDsa.shake_128f T "128f") "128f" T.sfx
+    verified := Proof.SlhDsa.X86_64.SignDet.signDet128f_scrubbed T
+    spSafe := Proof.SlhDsa.X86_64.SignDet.signDet128f_spSafe T },
   Spec.SlhDsa.verifyShake_128fApi.artifact X86_64.target {
     suffix := T.sfx
     code := Impl.SlhDsa.X86_64.Fn.verify T.level Spec.SlhDsa.shake_128f (Proof.SlhDsa.X86_64.KeyGen.fnsOf Spec.SlhDsa.shake_128f T "128f") (Proof.SlhDsa.X86_64.VerifyTop.vfnsOf T "128f")
@@ -60,15 +72,38 @@ def artifacts32 (T : Thash4Impl 32) : List (Artifact X86_64.target) := [
     code := Impl.SlhDsa.X86_64.Fn.sign T.level Spec.SlhDsa.shake_256s (Proof.SlhDsa.X86_64.KeyGen.fnsOf Spec.SlhDsa.shake_256s T "256s")
     verified := Proof.SlhDsa.X86_64.SignTop.sign256s_scrubbed T
     spSafe := Proof.SlhDsa.X86_64.SignTop.sign256s_spSafe T },
+  Spec.SlhDsa.signDeterministicShake_256sApi.artifact X86_64.target {
+    suffix := T.sfx
+    code := Impl.SlhDsa.X86_64.Fn.signDeterministic T.level Spec.SlhDsa.shake_256s (Proof.SlhDsa.X86_64.KeyGen.fnsOf Spec.SlhDsa.shake_256s T "256s") "256s" T.sfx
+    verified := Proof.SlhDsa.X86_64.SignDet.signDet256s_scrubbed T
+    spSafe := Proof.SlhDsa.X86_64.SignDet.signDet256s_spSafe T },
   Spec.SlhDsa.verifyShake_256sApi.artifact X86_64.target {
     suffix := T.sfx
     code := Impl.SlhDsa.X86_64.Fn.verify T.level Spec.SlhDsa.shake_256s (Proof.SlhDsa.X86_64.KeyGen.fnsOf Spec.SlhDsa.shake_256s T "256s") (Proof.SlhDsa.X86_64.VerifyTop.vfnsOf T "256s")
     verified := Proof.SlhDsa.X86_64.VerifyTop.verify256s_scrubbed T
     spSafe := Proof.SlhDsa.X86_64.VerifyTop.verify256s_spSafe T }]
 
+def publicKeys : List (Artifact X86_64.target) := [
+  Spec.SlhDsa.publicKeyShake_128sApi.artifact X86_64.target {
+    suffix := ""
+    code := Impl.SlhDsa.X86_64.Fn.publicKey Spec.SlhDsa.shake_128s
+    verified := Proof.SlhDsa.X86_64.PublicKey.publicKey128s_scrubbed
+    spSafe := Proof.SlhDsa.X86_64.PublicKey.publicKey128s_spSafe },
+  Spec.SlhDsa.publicKeyShake_128fApi.artifact X86_64.target {
+    suffix := ""
+    code := Impl.SlhDsa.X86_64.Fn.publicKey Spec.SlhDsa.shake_128f
+    verified := Proof.SlhDsa.X86_64.PublicKey.publicKey128f_scrubbed
+    spSafe := Proof.SlhDsa.X86_64.PublicKey.publicKey128f_spSafe },
+  Spec.SlhDsa.publicKeyShake_256sApi.artifact X86_64.target {
+    suffix := ""
+    code := Impl.SlhDsa.X86_64.Fn.publicKey Spec.SlhDsa.shake_256s
+    verified := Proof.SlhDsa.X86_64.PublicKey.publicKey256s_scrubbed
+    spSafe := Proof.SlhDsa.X86_64.PublicKey.publicKey256s_spSafe }]
+
 public def artifacts : List (Artifact X86_64.target) :=
   Proof.Variants.SlhDsaThash4.X86_64.variants16.flatMap artifacts16 ++
-  Proof.Variants.SlhDsaThash4.X86_64.variants32.flatMap artifacts32
+  Proof.Variants.SlhDsaThash4.X86_64.variants32.flatMap artifacts32 ++
+  publicKeys
 
 spec_apis artifacts
 

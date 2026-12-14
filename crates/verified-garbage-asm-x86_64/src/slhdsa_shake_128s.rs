@@ -37,7 +37,7 @@ call {vg_slhdsa_shake_xmss_128s_avx512vl}
 /// The CPU features `vg_slhdsa_shake_128s_sign_avx512vl` requires (`Artifact.features`).
 pub const VG_SLHDSA_SHAKE_128S_SIGN_AVX512VL_FEATURES: verified_garbage_cpu::Features = verified_garbage_cpu::Features(verified_garbage_cpu::feature::AVX | verified_garbage_cpu::feature::AVX512F | verified_garbage_cpu::feature::AVX2 | verified_garbage_cpu::feature::AVX512VL);
 
-/// SLH-DSA-SHAKE-128s signing, `slh_sign(M, ctx, SK)` (FIPS 205 Algorithm 22) on the randomness `*addrnd` (line 5): with the private key `*sk`, the `msg_len` bytes of the message at `msg` and the `ctx_len` bytes of the context string at `ctx`, writes the signature of the formatted message `M′ = 0 ‖ ctx_len ‖ ctx ‖ M` (line 8), `slh_sign_internal(M′, SK, addrnd)` (Algorithm 19), to `*sig`, and returns 1. Returns 2 if `ctx_len` is greater than 255 (FIPS 205 returns the error indication `⊥`): `*sig` is then unchanged.
+/// SLH-DSA-SHAKE-128s signing, `slh_sign(M, ctx, SK)` (FIPS 205 Algorithm 22) on the randomness `*addrnd` (line 4): with the private key `*sk`, the `msg_len` bytes of the message at `msg` and the `ctx_len` bytes of the context string at `ctx`, writes the signature of the formatted message `M′ = 0 ‖ ctx_len ‖ ctx ‖ M` (line 8), `slh_sign_internal(M′, SK, addrnd)` (Algorithm 19), to `*sig`, and returns 1. Returns 2 if `ctx_len` is greater than 255 (FIPS 205 returns the error indication `⊥`): `*sig` is then unchanged.
 ///
 /// Contract: `VG.Spec.SlhDsa.signContract`. Constant time but for what the signature reveals: timing may depend on the pointers, on `msg_len` and `ctx_len`, on the public key (the last `2n` bytes of `*sk`), on the message digest `H_msg(R, PK.seed, PK.root, M′)` and on the signature (`signLeak`), but not on anything else of the key, the message, the context string or the randomness.
 ///
@@ -112,6 +112,38 @@ jne 22b
         vg_keccak_squeeze_scratch = sym super::ed448::vg_keccak_squeeze_scratch::vg_keccak_squeeze_scratch,
         vg_slhdsa_shake_fors_128s_avx512vl = sym super::slhdsa_shake_128s::vg_slhdsa_shake_fors_128s_avx512vl::vg_slhdsa_shake_fors_128s_avx512vl,
         vg_slhdsa_shake_xmss_128s_avx512vl = sym super::slhdsa_shake_128s::vg_slhdsa_shake_xmss_128s_avx512vl::vg_slhdsa_shake_xmss_128s_avx512vl,
+    )
+}
+
+/// The CPU features `vg_slhdsa_shake_128s_sign_deterministic_avx512vl` requires (`Artifact.features`).
+pub const VG_SLHDSA_SHAKE_128S_SIGN_DETERMINISTIC_AVX512VL_FEATURES: verified_garbage_cpu::Features = verified_garbage_cpu::Features(verified_garbage_cpu::feature::AVX | verified_garbage_cpu::feature::AVX512F | verified_garbage_cpu::feature::AVX2 | verified_garbage_cpu::feature::AVX512VL);
+
+/// SLH-DSA-SHAKE-128s deterministic signing, the deterministic variant of `slh_sign(M, ctx, SK)` (FIPS 205 Algorithm 22, lines 4–7 skipped): with the private key `*sk`, the `msg_len` bytes of the message at `msg` and the `ctx_len` bytes of the context string at `ctx`, writes the signature of the formatted message `M′ = 0 ‖ ctx_len ‖ ctx ‖ M` (line 8), `slh_sign_internal(M′, SK)` (Algorithm 19) with `opt_rand ← PK.seed` (line 2; `PK.seed` is bytes `2n` to `3n - 1` of `*sk`), to `*sig`, and returns 1: what `vg_slhdsa_shake_128s_sign` writes with `addrnd` pointing at `PK.seed`. Returns 2 if `ctx_len` is greater than 255 (FIPS 205 returns the error indication `⊥`): `*sig` is then unchanged.
+///
+/// Contract: `VG.Spec.SlhDsa.signDeterministicContract`. Constant time but for what the signature reveals: timing may depend on the pointers, on `msg_len` and `ctx_len`, on the public key (the last `2n` bytes of `*sk`), on the message digest `H_msg(R, PK.seed, PK.root, M′)` and on the signature (`signLeak`), but not on anything else of the key, the message or the context string.
+///
+/// It returns without secret residue: what it leaves in the registers, the flags and the stack below the caller's stack pointer is determined by what its caller left there and by public data (`Target.noResidue`).
+///
+/// # Safety
+///
+/// * `sk` must be valid for reads of 64 bytes.
+/// * `msg` must be valid for reads of `msg_len` bytes.
+/// * `ctx` must be valid for reads of `ctx_len` bytes.
+/// * `sig` must be valid for reads and writes of 7856 bytes.
+/// * `scratch` must be valid for reads and writes of 65536 bytes.
+/// * `sk` must have been written by `vg_slhdsa_shake_128s_keygen`.
+/// * `scratch` is working space: on return it holds intermediate values, which the caller must destroy (FIPS 205 §3.1).
+/// * `sig` and `scratch` must not overlap each other, `sk`, `msg`, `ctx` or the arguments on the stack (distinct Rust objects never do).
+/// * None of `sk`, `msg`, `ctx`, `sig` and `scratch` may overlap the return address on the stack or the 144 bytes of stack below it, or wrap around the end of the address space (no Rust object does).
+/// * The CPU must support the `avx`, `avx512f`, `avx2` and `avx512vl` target features.
+#[unsafe(naked)]
+pub(crate) unsafe extern "sysv64" fn vg_slhdsa_shake_128s_sign_deterministic_avx512vl(sk: *const [u8; 64], msg: *const u8, msg_len: usize, ctx: *const u8, ctx_len: usize, sig: *mut [u8; 7856], scratch: *mut [u64; 8192]) -> u32 {
+    core::arch::naked_asm!(
+        r#".base64 "SIPsEEiLRCQYSIlEJAhMiQwkSYn5SYPBIA=="
+call {vg_slhdsa_shake_128s_sign_avx512vl}
+.base64 "SIPEEMX578DF8e/Jxenv0sXh79vF2e/kxdHv7cXJ7/bFwe//xEE578DEQTHvycRBKe/SxEEh79vEQRnv5MRBEe/txEEJ7/bEQQHv/2Kh/UDvwGKh9UDvyWKh7UDv0mKh5UDv22Kh3UDv5GKh1UDv7WKhzUDv9mKhxUDv/2IBvUDvwGIBtUDvyWIBrUDv0mIBpUDv22IBnUDv5GIBlUDv7WIBjUDv9mIBhUDv/0Ux20iD7AhMiRwkSIHsiAAAAMX+f0QkaMX+f0QkSMX+f0QkKMX+f0QkCEyJHCRIgcSIAAAASIPECInAMckx0jH2Mf9FMcBFMclFMdLD"
+.p2align 6"#,
+        vg_slhdsa_shake_128s_sign_avx512vl = sym super::slhdsa_shake_128s::vg_slhdsa_shake_128s_sign_avx512vl,
     )
 }
 
@@ -224,7 +256,7 @@ call {vg_slhdsa_shake_xmss_128s_avx2}
 /// The CPU features `vg_slhdsa_shake_128s_sign_avx2` requires (`Artifact.features`).
 pub const VG_SLHDSA_SHAKE_128S_SIGN_AVX2_FEATURES: verified_garbage_cpu::Features = verified_garbage_cpu::Features(verified_garbage_cpu::feature::AVX | verified_garbage_cpu::feature::AVX2);
 
-/// SLH-DSA-SHAKE-128s signing, `slh_sign(M, ctx, SK)` (FIPS 205 Algorithm 22) on the randomness `*addrnd` (line 5): with the private key `*sk`, the `msg_len` bytes of the message at `msg` and the `ctx_len` bytes of the context string at `ctx`, writes the signature of the formatted message `M′ = 0 ‖ ctx_len ‖ ctx ‖ M` (line 8), `slh_sign_internal(M′, SK, addrnd)` (Algorithm 19), to `*sig`, and returns 1. Returns 2 if `ctx_len` is greater than 255 (FIPS 205 returns the error indication `⊥`): `*sig` is then unchanged.
+/// SLH-DSA-SHAKE-128s signing, `slh_sign(M, ctx, SK)` (FIPS 205 Algorithm 22) on the randomness `*addrnd` (line 4): with the private key `*sk`, the `msg_len` bytes of the message at `msg` and the `ctx_len` bytes of the context string at `ctx`, writes the signature of the formatted message `M′ = 0 ‖ ctx_len ‖ ctx ‖ M` (line 8), `slh_sign_internal(M′, SK, addrnd)` (Algorithm 19), to `*sig`, and returns 1. Returns 2 if `ctx_len` is greater than 255 (FIPS 205 returns the error indication `⊥`): `*sig` is then unchanged.
 ///
 /// Contract: `VG.Spec.SlhDsa.signContract`. Constant time but for what the signature reveals: timing may depend on the pointers, on `msg_len` and `ctx_len`, on the public key (the last `2n` bytes of `*sk`), on the message digest `H_msg(R, PK.seed, PK.root, M′)` and on the signature (`signLeak`), but not on anything else of the key, the message, the context string or the randomness.
 ///
@@ -299,6 +331,38 @@ jne 22b
         vg_keccak_squeeze_scratch = sym super::ed448::vg_keccak_squeeze_scratch::vg_keccak_squeeze_scratch,
         vg_slhdsa_shake_fors_128s_avx2 = sym super::slhdsa_shake_128s::vg_slhdsa_shake_fors_128s_avx2::vg_slhdsa_shake_fors_128s_avx2,
         vg_slhdsa_shake_xmss_128s_avx2 = sym super::slhdsa_shake_128s::vg_slhdsa_shake_xmss_128s_avx2::vg_slhdsa_shake_xmss_128s_avx2,
+    )
+}
+
+/// The CPU features `vg_slhdsa_shake_128s_sign_deterministic_avx2` requires (`Artifact.features`).
+pub const VG_SLHDSA_SHAKE_128S_SIGN_DETERMINISTIC_AVX2_FEATURES: verified_garbage_cpu::Features = verified_garbage_cpu::Features(verified_garbage_cpu::feature::AVX | verified_garbage_cpu::feature::AVX2);
+
+/// SLH-DSA-SHAKE-128s deterministic signing, the deterministic variant of `slh_sign(M, ctx, SK)` (FIPS 205 Algorithm 22, lines 4–7 skipped): with the private key `*sk`, the `msg_len` bytes of the message at `msg` and the `ctx_len` bytes of the context string at `ctx`, writes the signature of the formatted message `M′ = 0 ‖ ctx_len ‖ ctx ‖ M` (line 8), `slh_sign_internal(M′, SK)` (Algorithm 19) with `opt_rand ← PK.seed` (line 2; `PK.seed` is bytes `2n` to `3n - 1` of `*sk`), to `*sig`, and returns 1: what `vg_slhdsa_shake_128s_sign` writes with `addrnd` pointing at `PK.seed`. Returns 2 if `ctx_len` is greater than 255 (FIPS 205 returns the error indication `⊥`): `*sig` is then unchanged.
+///
+/// Contract: `VG.Spec.SlhDsa.signDeterministicContract`. Constant time but for what the signature reveals: timing may depend on the pointers, on `msg_len` and `ctx_len`, on the public key (the last `2n` bytes of `*sk`), on the message digest `H_msg(R, PK.seed, PK.root, M′)` and on the signature (`signLeak`), but not on anything else of the key, the message or the context string.
+///
+/// It returns without secret residue: what it leaves in the registers, the flags and the stack below the caller's stack pointer is determined by what its caller left there and by public data (`Target.noResidue`).
+///
+/// # Safety
+///
+/// * `sk` must be valid for reads of 64 bytes.
+/// * `msg` must be valid for reads of `msg_len` bytes.
+/// * `ctx` must be valid for reads of `ctx_len` bytes.
+/// * `sig` must be valid for reads and writes of 7856 bytes.
+/// * `scratch` must be valid for reads and writes of 65536 bytes.
+/// * `sk` must have been written by `vg_slhdsa_shake_128s_keygen`.
+/// * `scratch` is working space: on return it holds intermediate values, which the caller must destroy (FIPS 205 §3.1).
+/// * `sig` and `scratch` must not overlap each other, `sk`, `msg`, `ctx` or the arguments on the stack (distinct Rust objects never do).
+/// * None of `sk`, `msg`, `ctx`, `sig` and `scratch` may overlap the return address on the stack or the 144 bytes of stack below it, or wrap around the end of the address space (no Rust object does).
+/// * The CPU must support the `avx` and `avx2` target features.
+#[unsafe(naked)]
+pub(crate) unsafe extern "sysv64" fn vg_slhdsa_shake_128s_sign_deterministic_avx2(sk: *const [u8; 64], msg: *const u8, msg_len: usize, ctx: *const u8, ctx_len: usize, sig: *mut [u8; 7856], scratch: *mut [u64; 8192]) -> u32 {
+    core::arch::naked_asm!(
+        r#".base64 "SIPsEEiLRCQYSIlEJAhMiQwkSYn5SYPBIA=="
+call {vg_slhdsa_shake_128s_sign_avx2}
+.base64 "SIPEEMX578DF8e/Jxenv0sXh79vF2e/kxdHv7cXJ7/bFwe//xEE578DEQTHvycRBKe/SxEEh79vEQRnv5MRBEe/txEEJ7/bEQQHv/0Ux20iD7AhMiRwkSIHsiAAAAMX+f0QkaMX+f0QkSMX+f0QkKMX+f0QkCEyJHCRIgcSIAAAASIPECInAMckx0jH2Mf9FMcBFMclFMdLD"
+.p2align 6"#,
+        vg_slhdsa_shake_128s_sign_avx2 = sym super::slhdsa_shake_128s::vg_slhdsa_shake_128s_sign_avx2,
     )
 }
 
@@ -404,7 +468,7 @@ call {vg_slhdsa_shake_xmss_128s}
     )
 }
 
-/// SLH-DSA-SHAKE-128s signing, `slh_sign(M, ctx, SK)` (FIPS 205 Algorithm 22) on the randomness `*addrnd` (line 5): with the private key `*sk`, the `msg_len` bytes of the message at `msg` and the `ctx_len` bytes of the context string at `ctx`, writes the signature of the formatted message `M′ = 0 ‖ ctx_len ‖ ctx ‖ M` (line 8), `slh_sign_internal(M′, SK, addrnd)` (Algorithm 19), to `*sig`, and returns 1. Returns 2 if `ctx_len` is greater than 255 (FIPS 205 returns the error indication `⊥`): `*sig` is then unchanged.
+/// SLH-DSA-SHAKE-128s signing, `slh_sign(M, ctx, SK)` (FIPS 205 Algorithm 22) on the randomness `*addrnd` (line 4): with the private key `*sk`, the `msg_len` bytes of the message at `msg` and the `ctx_len` bytes of the context string at `ctx`, writes the signature of the formatted message `M′ = 0 ‖ ctx_len ‖ ctx ‖ M` (line 8), `slh_sign_internal(M′, SK, addrnd)` (Algorithm 19), to `*sig`, and returns 1. Returns 2 if `ctx_len` is greater than 255 (FIPS 205 returns the error indication `⊥`): `*sig` is then unchanged.
 ///
 /// Contract: `VG.Spec.SlhDsa.signContract`. Constant time but for what the signature reveals: timing may depend on the pointers, on `msg_len` and `ctx_len`, on the public key (the last `2n` bytes of `*sk`), on the message digest `H_msg(R, PK.seed, PK.root, M′)` and on the signature (`signLeak`), but not on anything else of the key, the message, the context string or the randomness.
 ///
@@ -481,6 +545,34 @@ jne 22b
     )
 }
 
+/// SLH-DSA-SHAKE-128s deterministic signing, the deterministic variant of `slh_sign(M, ctx, SK)` (FIPS 205 Algorithm 22, lines 4–7 skipped): with the private key `*sk`, the `msg_len` bytes of the message at `msg` and the `ctx_len` bytes of the context string at `ctx`, writes the signature of the formatted message `M′ = 0 ‖ ctx_len ‖ ctx ‖ M` (line 8), `slh_sign_internal(M′, SK)` (Algorithm 19) with `opt_rand ← PK.seed` (line 2; `PK.seed` is bytes `2n` to `3n - 1` of `*sk`), to `*sig`, and returns 1: what `vg_slhdsa_shake_128s_sign` writes with `addrnd` pointing at `PK.seed`. Returns 2 if `ctx_len` is greater than 255 (FIPS 205 returns the error indication `⊥`): `*sig` is then unchanged.
+///
+/// Contract: `VG.Spec.SlhDsa.signDeterministicContract`. Constant time but for what the signature reveals: timing may depend on the pointers, on `msg_len` and `ctx_len`, on the public key (the last `2n` bytes of `*sk`), on the message digest `H_msg(R, PK.seed, PK.root, M′)` and on the signature (`signLeak`), but not on anything else of the key, the message or the context string.
+///
+/// It returns without secret residue: what it leaves in the registers, the flags and the stack below the caller's stack pointer is determined by what its caller left there and by public data (`Target.noResidue`).
+///
+/// # Safety
+///
+/// * `sk` must be valid for reads of 64 bytes.
+/// * `msg` must be valid for reads of `msg_len` bytes.
+/// * `ctx` must be valid for reads of `ctx_len` bytes.
+/// * `sig` must be valid for reads and writes of 7856 bytes.
+/// * `scratch` must be valid for reads and writes of 65536 bytes.
+/// * `sk` must have been written by `vg_slhdsa_shake_128s_keygen`.
+/// * `scratch` is working space: on return it holds intermediate values, which the caller must destroy (FIPS 205 §3.1).
+/// * `sig` and `scratch` must not overlap each other, `sk`, `msg`, `ctx` or the arguments on the stack (distinct Rust objects never do).
+/// * None of `sk`, `msg`, `ctx`, `sig` and `scratch` may overlap the return address on the stack or the 144 bytes of stack below it, or wrap around the end of the address space (no Rust object does).
+#[unsafe(naked)]
+pub(crate) unsafe extern "sysv64" fn vg_slhdsa_shake_128s_sign_deterministic(sk: *const [u8; 64], msg: *const u8, msg_len: usize, ctx: *const u8, ctx_len: usize, sig: *mut [u8; 7856], scratch: *mut [u64; 8192]) -> u32 {
+    core::arch::naked_asm!(
+        r#".base64 "SIPsEEiLRCQYSIlEJAhMiQwkSYn5SYPBIA=="
+call {vg_slhdsa_shake_128s_sign}
+.base64 "SIPEEGYP78BmD+/JZg/v0mYP79tmD+/kZg/v7WYP7/ZmD+//ZkUP78BmRQ/vyWZFD+/SZkUP79tmRQ/v5GZFD+/tZkUP7/ZmRQ/v/0Ux20iD7AhMiRwkSIHsiAAAAPMPf0QkePMPf0QkaPMPf0QkWPMPf0QkSPMPf0QkOPMPf0QkKPMPf0QkGPMPf0QkCEyJHCRIgcSIAAAASIPECInAMckx0jH2Mf9FMcBFMclFMdLD"
+.p2align 6"#,
+        vg_slhdsa_shake_128s_sign = sym super::slhdsa_shake_128s::vg_slhdsa_shake_128s_sign,
+    )
+}
+
 /// SLH-DSA-SHAKE-128s verification, `slh_verify(M, SIG, ctx, PK)` (FIPS 205 Algorithm 24): with the public key `*pk`, the `msg_len` bytes of the message at `msg`, the `ctx_len` bytes of the context string at `ctx` and the `sig_len` bytes of the signature at `sig`, returns 1 if the signature is valid, and 0 if it is not, if `ctx_len` is greater than 255, or if `sig_len` is not the length of a signature.
 ///
 /// Contract: `VG.Spec.SlhDsa.verifyContract`. Not constant time: timing may depend on the public key, the message, the context string and the signature.
@@ -549,6 +641,26 @@ jmp 26f
         vg_keccak_squeeze_scratch = sym super::ed448::vg_keccak_squeeze_scratch::vg_keccak_squeeze_scratch,
         vg_slhdsa_shake_forspk_128s = sym super::slhdsa_shake_128s::vg_slhdsa_shake_forspk_128s::vg_slhdsa_shake_forspk_128s,
         vg_slhdsa_shake_xmsspk_128s = sym super::slhdsa_shake_128s::vg_slhdsa_shake_xmsspk_128s::vg_slhdsa_shake_xmsspk_128s,
+    )
+}
+
+/// SLH-DSA-SHAKE-128s public key of a private key: with the private key `SK.seed ‖ SK.prf ‖ PK.seed ‖ PK.root` at `sk` (FIPS 205 §9.1, Figure 15), writes its last `2n` bytes, the public key `PK.seed ‖ PK.root` (Figure 16), to `*pk`. It checks nothing: for a private key written by `vg_slhdsa_shake_128s_keygen`, it is the public key written with it.
+///
+/// Contract: `VG.Spec.SlhDsa.publicKeyContract`. Constant time.
+///
+/// It returns without secret residue: what it leaves in the registers, the flags and the stack below the caller's stack pointer is determined by what its caller left there and by public data (`Target.noResidue`).
+///
+/// # Safety
+///
+/// * `sk` must be valid for reads of 64 bytes.
+/// * `pk` must be valid for reads and writes of 32 bytes.
+/// * `pk` must not overlap `sk` (distinct Rust objects never do).
+/// * Neither `sk` nor `pk` may overlap the return address on the stack, or wrap around the end of the address space (no Rust object does).
+#[unsafe(naked)]
+pub(crate) unsafe extern "sysv64" fn vg_slhdsa_shake_128s_public_key(sk: *const [u8; 64], pk: *mut [u8; 32]) {
+    core::arch::naked_asm!(
+        r#".base64 "SItHIEiJBkiLRyhIiUYISItHMEiJRhBIi0c4SIlGGGYP78BmD+/JZg/v0mYP79tmD+/kZg/v7WYP7/ZmD+//ZkUP78BmRQ/vyWZFD+/SZkUP79tmRQ/v5GZFD+/tZkUP7/ZmRQ/v/zHAMckx0jH2Mf9FMcBFMclFMdJFMdvD"
+.p2align 6"#,
     )
 }
 

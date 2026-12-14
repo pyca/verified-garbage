@@ -61,7 +61,7 @@ pub unsafe fn vg_slhdsa_shake_256s_keygen_auto(_dit: verified_garbage_cpu::Dit<'
     unsafe { core::mem::transmute::<*mut (), Impl>(CHOSEN.load(core::sync::atomic::Ordering::Relaxed))(seeds, sk, pk, scratch) }
 }
 
-/// SLH-DSA-SHAKE-256s signing, `slh_sign(M, ctx, SK)` (FIPS 205 Algorithm 22) on the randomness `*addrnd` (line 5): with the private key `*sk`, the `msg_len` bytes of the message at `msg` and the `ctx_len` bytes of the context string at `ctx`, writes the signature of the formatted message `M′ = 0 ‖ ctx_len ‖ ctx ‖ M` (line 8), `slh_sign_internal(M′, SK, addrnd)` (Algorithm 19), to `*sig`, and returns 1. Returns 2 if `ctx_len` is greater than 255 (FIPS 205 returns the error indication `⊥`): `*sig` is then unchanged.
+/// SLH-DSA-SHAKE-256s signing, `slh_sign(M, ctx, SK)` (FIPS 205 Algorithm 22) on the randomness `*addrnd` (line 4): with the private key `*sk`, the `msg_len` bytes of the message at `msg` and the `ctx_len` bytes of the context string at `ctx`, writes the signature of the formatted message `M′ = 0 ‖ ctx_len ‖ ctx ‖ M` (line 8), `slh_sign_internal(M′, SK, addrnd)` (Algorithm 19), to `*sig`, and returns 1. Returns 2 if `ctx_len` is greater than 255 (FIPS 205 returns the error indication `⊥`): `*sig` is then unchanged.
 ///
 /// Contract: `VG.Spec.SlhDsa.signContract`. Constant time but for what the signature reveals: timing may depend on the pointers, on `msg_len` and `ctx_len`, on the public key (the last `2n` bytes of `*sk`), on the message digest `H_msg(R, PK.seed, PK.root, M′)` and on the signature (`signLeak`), but not on anything else of the key, the message, the context string or the randomness.
 ///
@@ -123,6 +123,66 @@ pub unsafe fn vg_slhdsa_shake_256s_sign_auto(_dit: verified_garbage_cpu::Dit<'_>
     unsafe { core::mem::transmute::<*mut (), Impl>(CHOSEN.load(core::sync::atomic::Ordering::Relaxed))(sk, msg, msg_len, ctx, ctx_len, addrnd, sig, scratch) }
 }
 
+/// SLH-DSA-SHAKE-256s deterministic signing, the deterministic variant of `slh_sign(M, ctx, SK)` (FIPS 205 Algorithm 22, lines 4–7 skipped): with the private key `*sk`, the `msg_len` bytes of the message at `msg` and the `ctx_len` bytes of the context string at `ctx`, writes the signature of the formatted message `M′ = 0 ‖ ctx_len ‖ ctx ‖ M` (line 8), `slh_sign_internal(M′, SK)` (Algorithm 19) with `opt_rand ← PK.seed` (line 2; `PK.seed` is bytes `2n` to `3n - 1` of `*sk`), to `*sig`, and returns 1: what `vg_slhdsa_shake_256s_sign` writes with `addrnd` pointing at `PK.seed`. Returns 2 if `ctx_len` is greater than 255 (FIPS 205 returns the error indication `⊥`): `*sig` is then unchanged.
+///
+/// Contract: `VG.Spec.SlhDsa.signDeterministicContract`. Constant time but for what the signature reveals: timing may depend on the pointers, on `msg_len` and `ctx_len`, on the public key (the last `2n` bytes of `*sk`), on the message digest `H_msg(R, PK.seed, PK.root, M′)` and on the signature (`signLeak`), but not on anything else of the key, the message or the context string.
+///
+/// It runs the first of these implementations that applies, in the order its registration file lists them: `vg_slhdsa_shake_256s_sign_deterministic_avx512vl` if the CPU supports its features (`VG_SLHDSA_SHAKE_256S_SIGN_DETERMINISTIC_AVX512VL_FEATURES`); `vg_slhdsa_shake_256s_sign_deterministic_avx2` if the CPU supports its features (`VG_SLHDSA_SHAKE_256S_SIGN_DETERMINISTIC_AVX2_FEATURES`); or else `vg_slhdsa_shake_256s_sign_deterministic`, which needs no CPU feature. It chooses on its first call, and calls the one it chose from then on without choosing again. Each has this documentation but for its stack (whose requirements here are the largest) and what it writes.
+///
+/// It returns without secret residue: what it leaves in the registers, the flags and the stack below the caller's stack pointer is determined by what its caller left there and by public data (`Target.noResidue`).
+///
+/// # Safety
+///
+/// * `sk` must be valid for reads of 128 bytes.
+/// * `msg` must be valid for reads of `msg_len` bytes.
+/// * `ctx` must be valid for reads of `ctx_len` bytes.
+/// * `sig` must be valid for reads and writes of 29792 bytes.
+/// * `scratch` must be valid for reads and writes of 65536 bytes.
+/// * `sk` must have been written by `vg_slhdsa_shake_256s_keygen`.
+/// * `scratch` is working space: on return it holds intermediate values, which the caller must destroy (FIPS 205 §3.1).
+/// * `sig` and `scratch` must not overlap each other, `sk`, `msg`, `ctx` or the arguments on the stack (distinct Rust objects never do).
+/// * None of `sk`, `msg`, `ctx`, `sig` and `scratch` may overlap the return address on the stack or the 144 bytes of stack below it, or wrap around the end of the address space (no Rust object does).
+#[allow(clippy::too_many_arguments)]
+#[inline]
+pub unsafe fn vg_slhdsa_shake_256s_sign_deterministic_auto(_dit: verified_garbage_cpu::Dit<'_>, sk: *const [u8; 128], msg: *const u8, msg_len: usize, ctx: *const u8, ctx_len: usize, sig: *mut [u8; 29792], scratch: *mut [u64; 8192]) -> u32 {
+    /// The type of the implementations.
+    type Impl = unsafe extern "sysv64" fn(sk: *const [u8; 128], msg: *const u8, msg_len: usize, ctx: *const u8, ctx_len: usize, sig: *mut [u8; 29792], scratch: *mut [u64; 8192]) -> u32;
+    /// The implementation to run on this CPU (`VG.Rust.dispatcher`): one that needs only
+    /// features the CPU has.
+    #[cold]
+    fn select() -> Impl {
+        let cpu = verified_garbage_cpu::detected();
+        if const { verified_garbage_cpu::target_contains(crate::slhdsa_shake_256s::VG_SLHDSA_SHAKE_256S_SIGN_DETERMINISTIC_AVX512VL_FEATURES) }
+            || cpu.contains(crate::slhdsa_shake_256s::VG_SLHDSA_SHAKE_256S_SIGN_DETERMINISTIC_AVX512VL_FEATURES)
+        {
+            return crate::slhdsa_shake_256s::vg_slhdsa_shake_256s_sign_deterministic_avx512vl;
+        }
+        if const { verified_garbage_cpu::target_contains(crate::slhdsa_shake_256s::VG_SLHDSA_SHAKE_256S_SIGN_DETERMINISTIC_AVX2_FEATURES) }
+            || cpu.contains(crate::slhdsa_shake_256s::VG_SLHDSA_SHAKE_256S_SIGN_DETERMINISTIC_AVX2_FEATURES)
+        {
+            return crate::slhdsa_shake_256s::vg_slhdsa_shake_256s_sign_deterministic_avx2;
+        }
+        crate::slhdsa_shake_256s::vg_slhdsa_shake_256s_sign_deterministic
+    }
+    /// The first call: chooses the implementation, records it in `CHOSEN` for the calls
+    /// after it, and runs it.
+    #[cold]
+    unsafe extern "sysv64" fn first(sk: *const [u8; 128], msg: *const u8, msg_len: usize, ctx: *const u8, ctx_len: usize, sig: *mut [u8; 29792], scratch: *mut [u64; 8192]) -> u32 {
+        let f = select();
+        CHOSEN.store(f as *mut (), core::sync::atomic::Ordering::Relaxed);
+        // SAFETY: the caller's obligations, which are those of every implementation, `f`
+        // among them, and the CPU has the features `f` needs.
+        unsafe { f(sk, msg, msg_len, ctx, ctx_len, sig, scratch) }
+    }
+    /// The function to call: `first`, until it records the implementation it chose.
+    static CHOSEN: core::sync::atomic::AtomicPtr<()> =
+        core::sync::atomic::AtomicPtr::new(first as Impl as *mut ());
+    // SAFETY: `CHOSEN` only ever holds a pointer to a function of the type `Impl`: `first`,
+    // or an implementation `select` returned, which needs only features the CPU has. Calling
+    // either carries the caller's obligations, which are those of every implementation.
+    unsafe { core::mem::transmute::<*mut (), Impl>(CHOSEN.load(core::sync::atomic::Ordering::Relaxed))(sk, msg, msg_len, ctx, ctx_len, sig, scratch) }
+}
+
 /// SLH-DSA-SHAKE-256s verification, `slh_verify(M, SIG, ctx, PK)` (FIPS 205 Algorithm 24): with the public key `*pk`, the `msg_len` bytes of the message at `msg`, the `ctx_len` bytes of the context string at `ctx` and the `sig_len` bytes of the signature at `sig`, returns 1 if the signature is valid, and 0 if it is not, if `ctx_len` is greater than 255, or if `sig_len` is not the length of a signature.
 ///
 /// Contract: `VG.Spec.SlhDsa.verifyContract`. Not constant time: timing may depend on the public key, the message, the context string and the signature.
@@ -180,4 +240,25 @@ pub unsafe fn vg_slhdsa_shake_256s_verify_auto(_dit: verified_garbage_cpu::Dit<'
     // or an implementation `select` returned, which needs only features the CPU has. Calling
     // either carries the caller's obligations, which are those of every implementation.
     unsafe { core::mem::transmute::<*mut (), Impl>(CHOSEN.load(core::sync::atomic::Ordering::Relaxed))(pk, msg, msg_len, ctx, ctx_len, sig, sig_len, scratch) }
+}
+
+/// SLH-DSA-SHAKE-256s public key of a private key: with the private key `SK.seed ‖ SK.prf ‖ PK.seed ‖ PK.root` at `sk` (FIPS 205 §9.1, Figure 15), writes its last `2n` bytes, the public key `PK.seed ‖ PK.root` (Figure 16), to `*pk`. It checks nothing: for a private key written by `vg_slhdsa_shake_256s_keygen`, it is the public key written with it.
+///
+/// Contract: `VG.Spec.SlhDsa.publicKeyContract`. Constant time.
+///
+/// It runs `vg_slhdsa_shake_256s_public_key`, the only implementation of it on this target, which needs no CPU feature (`VG.Rust.Group`), so that the code calling it is the same on every target.
+///
+/// It returns without secret residue: what it leaves in the registers, the flags and the stack below the caller's stack pointer is determined by what its caller left there and by public data (`Target.noResidue`).
+///
+/// # Safety
+///
+/// * `sk` must be valid for reads of 128 bytes.
+/// * `pk` must be valid for reads and writes of 64 bytes.
+/// * `pk` must not overlap `sk` (distinct Rust objects never do).
+/// * Neither `sk` nor `pk` may overlap the return address on the stack, or wrap around the end of the address space (no Rust object does).
+#[allow(clippy::too_many_arguments)]
+#[inline]
+pub unsafe fn vg_slhdsa_shake_256s_public_key_auto(_dit: verified_garbage_cpu::Dit<'_>, sk: *const [u8; 128], pk: *mut [u8; 64]) {
+    // SAFETY: the caller's obligations, which are the base's; it needs no CPU feature.
+    unsafe { crate::slhdsa_shake_256s::vg_slhdsa_shake_256s_public_key(sk, pk) }
 }

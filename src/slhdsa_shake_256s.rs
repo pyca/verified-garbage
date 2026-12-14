@@ -17,7 +17,9 @@ crate::slhdsa_common::slh_dsa! {
     verifying_key: VerifyingKey256s,
     keygen: crate::arch::dispatch::slhdsa_shake_256s::vg_slhdsa_shake_256s_keygen_auto,
     sign: crate::arch::dispatch::slhdsa_shake_256s::vg_slhdsa_shake_256s_sign_auto,
+    sign_deterministic: crate::arch::dispatch::slhdsa_shake_256s::vg_slhdsa_shake_256s_sign_deterministic_auto,
     verify: crate::arch::dispatch::slhdsa_shake_256s::vg_slhdsa_shake_256s_verify_auto,
+    public_key: crate::arch::dispatch::slhdsa_shake_256s::vg_slhdsa_shake_256s_public_key_auto,
     n: 32,
     sig: 29792,
 }

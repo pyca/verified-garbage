@@ -6,7 +6,8 @@
 /// Defines the API of one SLH-DSA parameter set: its signing and verifying
 /// keys, named `$SigningKey` and `$VerifyingKey`, over the dispatchers
 /// (`_auto`, which run the best implementation the CPU supports) of its
-/// verified `keygen`, `sign` and `verify` functions, and its sizes.
+/// verified `keygen`, `sign`, `sign_deterministic`, `verify` and
+/// `public_key` functions, and its sizes.
 macro_rules! slh_dsa {
     (
         name: $name:literal,
@@ -14,7 +15,9 @@ macro_rules! slh_dsa {
         verifying_key: $VerifyingKey:ident,
         keygen: $keygen:path,
         sign: $sign:path,
+        sign_deterministic: $sign_deterministic:path,
         verify: $verify:path,
+        public_key: $public_key:path,
         n: $n:literal,
         sig: $sig:literal $(,)?
     ) => {
@@ -150,10 +153,16 @@ macro_rules! slh_dsa {
             /// FIPS 205 encodes it, which must have been written by key
             /// generation (this one, or another implementation's).
             pub fn from_bytes(bytes: &[u8; SK]) -> Self {
+                let dit = $crate::dit::public($crate::dit::Why::PublicKey);
                 let mut vk = $VerifyingKey { bytes: [0; PK] };
-                // The private key's last `2n` bytes are the public key,
-                // `PK.seed ‖ PK.root`: this copies no secret.
-                vk.bytes.copy_from_slice(&bytes[2 * $n..]);
+                // SAFETY: `bytes` and `vk.bytes` are valid for reads (and,
+                // for `vk.bytes`, writes) of their sizes; they are distinct
+                // Rust objects, so they do not overlap each other or the
+                // stack, or wrap around the end of the address space.
+                // `public_key` writes the private key's last `2n` bytes, the
+                // public key `PK.seed ‖ PK.root`, to `vk.bytes`
+                // (`VG.Spec.SlhDsa.publicKeyContract`).
+                unsafe { $public_key(dit, bytes, &mut vk.bytes) };
                 $SigningKey { sk: *bytes, vk }
             }
 
@@ -176,7 +185,7 @@ macro_rules! slh_dsa {
             pub fn sign(&self, msg: &[u8], ctx: &[u8]) -> Result<[u8; $sig], SlhDsaError> {
                 let mut addrnd = [0u8; $n];
                 getrandom::fill(&mut addrnd).map_err(|_| SlhDsaError::Randomness)?;
-                let r = self.sign_with(msg, ctx, addrnd.as_ptr());
+                let r = self.sign_internal(msg, ctx, &addrnd);
                 zeroize(&mut addrnd);
                 r
             }
@@ -186,7 +195,22 @@ macro_rules! slh_dsa {
             /// §3.2 recommends the hedged [`sign`](Self::sign) where side
             /// channels are a concern.
             pub fn sign_deterministic(&self, msg: &[u8], ctx: &[u8]) -> Result<[u8; $sig], SlhDsaError> {
-                self.sign_with(msg, ctx, self.sk[2 * $n..].as_ptr())
+                $crate::dit::enter!(dit);
+                let mut sig = [0u8; $sig];
+                // The verified contract accepts arbitrary initial scratch bytes.
+                let mut scratch = $crate::align::CacheAligned(core::mem::MaybeUninit::<Scratch>::uninit());
+                let (m, m_len, c, c_len) = (msg.as_ptr(), msg.len(), ctx.as_ptr(), ctx.len());
+                // SAFETY: `self.sk`, `sig` and `scratch` are valid for reads
+                // (and, for the last two, writes) of their sizes, and `msg`
+                // and `ctx` for reads of their lengths; `sig` and `scratch`
+                // are distinct Rust objects from the others, so they do not
+                // overlap them or the stack, or wrap around the end of the
+                // address space. `self.sk` was written by key generation.
+                // The dispatcher calls only an implementation the CPU has the
+                // features of.
+                let r = unsafe { $sign_deterministic(dit, &self.sk, m, m_len, c, c_len, &mut sig, scratch.0.as_mut_ptr()) };
+                $crate::zeroize::zeroize(core::slice::from_mut(&mut scratch));
+                signed(r, sig)
             }
 
             /// `slh_sign(M, ctx, SK)` (FIPS 205 Algorithm 22) with the
@@ -196,35 +220,33 @@ macro_rules! slh_dsa {
             /// an approved RBG, which [`sign`](Self::sign) draws.
             #[doc(hidden)]
             pub fn sign_internal(&self, msg: &[u8], ctx: &[u8], addrnd: &[u8; $n]) -> Result<[u8; $sig], SlhDsaError> {
-                self.sign_with(msg, ctx, addrnd.as_ptr())
-            }
-
-            /// Signing with the `n` bytes at `addrnd` (the caller's
-            /// randomness, or `PK.seed` in `self.sk`).
-            fn sign_with(&self, msg: &[u8], ctx: &[u8], addrnd: *const u8) -> Result<[u8; $sig], SlhDsaError> {
                 $crate::dit::enter!(dit);
                 let mut sig = [0u8; $sig];
                 // The verified contract accepts arbitrary initial scratch bytes.
                 let mut scratch = $crate::align::CacheAligned(core::mem::MaybeUninit::<Scratch>::uninit());
                 let (m, m_len, c, c_len) = (msg.as_ptr(), msg.len(), ctx.as_ptr(), ctx.len());
-                // SAFETY: `self.sk`, `sig` and `scratch` are valid for reads
-                // (and, for the last two, writes) of their sizes, `msg` and
-                // `ctx` for reads of their lengths, and `addrnd` for reads of
-                // `n` bytes (the caller's array, or bytes `2n` to `3n - 1` of
-                // `self.sk`); `sig` and `scratch` are distinct Rust objects
-                // from the others, so they do not overlap them or the stack,
-                // or wrap around the end of the address space. `self.sk` was
-                // written by key generation. The dispatcher calls only an
-                // implementation the CPU has the features of.
-                let r = unsafe {
-                    $sign(dit, &self.sk, m, m_len, c, c_len, addrnd.cast::<[u8; $n]>(), &mut sig, scratch.0.as_mut_ptr())
-                };
+                // SAFETY: `self.sk`, `addrnd`, `sig` and `scratch` are valid
+                // for reads (and, for the last two, writes) of their sizes,
+                // and `msg` and `ctx` for reads of their lengths; `sig` and
+                // `scratch` are distinct Rust objects from the others, so
+                // they do not overlap them or the stack, or wrap around the
+                // end of the address space. `self.sk` was written by key
+                // generation. The dispatcher calls only an implementation the
+                // CPU has the features of.
+                let r = unsafe { $sign(dit, &self.sk, m, m_len, c, c_len, addrnd, &mut sig, scratch.0.as_mut_ptr()) };
                 $crate::zeroize::zeroize(core::slice::from_mut(&mut scratch));
-                match r {
-                    1 => Ok(sig),
-                    // The contract leaves `sig` as it was: zeros.
-                    _ => Err(SlhDsaError::ContextTooLong),
-                }
+                signed(r, sig)
+            }
+        }
+
+        /// The result of signing: the signature if `sign` returned 1, and
+        /// otherwise the error for a context string longer than 255 bytes,
+        /// the only other result its contract allows.
+        fn signed(r: u32, sig: [u8; $sig]) -> Result<[u8; $sig], SlhDsaError> {
+            match r {
+                1 => Ok(sig),
+                // The contract leaves `sig` as it was: zeros.
+                _ => Err(SlhDsaError::ContextTooLong),
             }
         }
     };
