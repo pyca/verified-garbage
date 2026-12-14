@@ -28,6 +28,7 @@ public import VerifiedGarbage.Proof.Framework.AArch64.Call
 import VerifiedGarbage.Proof.Framework.AArch64.LaneSave
 import VerifiedGarbage.Proof.Framework.AArch64.RegUpd
 import VerifiedGarbage.Proof.Framework.AArch64.Exec
+import VerifiedGarbage.Proof.Framework.AArch64.Reduce
 meta import VerifiedGarbage.Impl.Rsa.AArch64.WindowCall
 meta import VerifiedGarbage.Proof.Bignum.AArch64.CrtWindowBody
 meta import VerifiedGarbage.Proof.Framework.AArch64.Call
@@ -925,6 +926,27 @@ theorem fastC_post {s : State} {P : Addr} {w v : Nat} {mi : BitVec 64} {X Xc : N
       he.mem ▸ yt, he.mem ▸ vt, he.mem ▸ nt, he.mem ▸ bt, he.mem ▸ ft,
       keep_of_end he hx lanes_free (by decide) (by decide) kt⟩
 
+/-- The one test's preparation: `x3` cleared where the width is not whole blocks. -/
+theorem oneTest_ok {u : State} {w : Nat} (h3 : u.gpr .x3 = BitVec.ofNat 64 (w / 16))
+    (h4 : u.gpr .x4 = BitVec.ofNat 64 (w % 8)) :
+    WP isa VG.Impl.Rsa.AArch64.WindowShared.oneTest u fun t =>
+      t.mem = u.mem ∧ t.gpr .x3 = BitVec.ofNat 64 (if w % 8 = 0 then w / 16 else 0) ∧
+        t.gpr .x4 = u.gpr .x4 ∧ Keep [.x3] u t := by
+  unfold VG.Impl.Rsa.AArch64.WindowShared.oneTest
+  by_cases hd : w % 8 = 0
+  · exact WP.ite true (by rw [eval_zero,h4,hd]; rfl)
+      (fun _ => WP.block_nil ⟨rfl, by rw [ite_eq_left hd]; exact h3, rfl, Keep.refl _ _⟩) (by simp)
+  · refine WP.ite false (by rw [eval_zero,h4,eq_zero_iff,BitVec.toNat_ofNat,
+      Nat.mod_eq_of_lt (show w%8 < 2^64 by omega_using []),decide_eq_false hd]) (by simp) (fun _ => ?_)
+    have e : exec (VG.Impl.Bignum.AArch64.movi .x3 0) u = some (u.write .x .x3 0) := by
+      simp only [VG.Impl.Bignum.AArch64.movi, reduceExec]
+      rfl
+    refine WP.block_cons_iff.mpr ⟨_, e, WP.block_nil ⟨rfl, ?_, ?_, ?_⟩⟩
+    · rw [RegUpd.gpr_write_self, ite_eq_right hd]; rfl
+    · exact RegUpd.gpr_write_of_ne _ _ _ (by decide)
+    · exact ⟨fun r hr => RegUpd.gpr_write_of_ne _ _ _ fun e => hr (by rw [e]; exact List.mem_singleton_self _),
+        rfl, rfl, rfl, fun _ _ => rfl⟩
+
 theorem guarded_ok {s : State} {P : Addr} {w v : Nat} {mi : BitVec 64} {X Xc : Nat}
     (hc : TableCtx s P w mi X Xc) (ht : CrtWindowFive.CTab s.mem P w X False 0)
     (hw : 2 ≤ w) (hw' : w < 2^30) (hy : wv s.mem P (slot w aY) w < X)
@@ -932,7 +954,10 @@ theorem guarded_ok {s : State} {P : Addr} {w v : Nat} {mi : BitVec 64} {X Xc : N
     WP isa code s (Post s P w mi X Xc v) := by
   unfold code VG.Impl.Rsa.AArch64.WindowShared.code
   refine WP.seq (WP.mono (BlockedRedc.guard_ok hc.good.scr hc.good.x0 hc.good.hdr
-    (Nat.le_refl _) (by omega_using [hw'])) fun u ⟨⟨hm,h3,h4⟩,ku⟩ => ?_)
+    (Nat.le_refl _) (by omega_using [hw'])) fun u₀ ⟨⟨hm₀,h3₀,h4₀⟩,ku₀⟩ => ?_)
+  refine WP.seq (WP.mono (oneTest_ok h3₀ h4₀) fun u ⟨hm₁,h3,_,ku₁⟩ => ?_)
+  have hm : u.mem = s.mem := hm₁.trans hm₀
+  have ku : Keep [.x12, .x3, .x4] s u := (ku₀.trans ku₁).mono (by decide)
   have cu := hc.of_win (by rw [hm]; exact Frm.refl _ _ _) ku.wr (ku.gpr .x0 (by decide))
   have lift {c : Prog isa} (hp : WP isa c u (Post u P w mi X Xc v)) :
       WP isa c u (Post s P w mi X Xc v) := WP.mono hp fun t ⟨ct,yt,vt,nt,bt,ft,kt⟩ => by
@@ -941,16 +966,16 @@ theorem guarded_ok {s : State} {P : Addr} {w v : Nat} {mi : BitVec 64} {X Xc : N
   have slow := lift (WP.mono (WindowFive.windowBody_raw_ok Mont.productEight WindowVector.selector
     cu (hm ▸ ht) hw hw' (hm ▸ hy) hv (hm ▸ hnib))
     (fun _ ⟨ct,yt,vt,nt,bt,ft,kt,_⟩ => ⟨ct,yt,vt,nt,bt,ft,kt⟩))
-  by_cases hfast : 16 ≤ w
-  · refine WP.ite true (by rw [eval_nonzero,h3,ne_zero_iff,BitVec.toNat_ofNat,
-      Nat.mod_eq_of_lt (show w/16 < 2^64 by omega_using [hw']),decide_eq_true (show w/16 ≠ 0 by omega_using [hfast])])
-      (fun _ => ?_) (by simp)
-    by_cases hd : w % 8 = 0
-    · exact WP.ite true (by rw [eval_zero,h4,hd]; rfl)
-        (fun _ => lift (fastC_post (fast_ok cu (hm ▸ ht) hfast hw' hd hv (hm ▸ hnib)))) (by simp)
-    · exact WP.ite false (by rw [eval_zero,h4,eq_zero_iff,BitVec.toNat_ofNat,
-        Nat.mod_eq_of_lt (show w%8 < 2^64 by omega_using []),decide_eq_false hd]) (by simp) (fun _ => slow)
-  · exact WP.ite false (by rw [eval_nonzero,h3,show w/16 = 0 by omega_using [hfast]]; rfl) (by simp) (fun _ => slow)
+  by_cases hfast : 16 ≤ w ∧ w % 8 = 0
+  · refine WP.ite true (by rw [eval_nonzero,h3,ite_eq_left hfast.2,ne_zero_iff,BitVec.toNat_ofNat,
+      Nat.mod_eq_of_lt (show w/16 < 2^64 by omega_using [hw']),
+      decide_eq_true (show w/16 ≠ 0 by omega_using [hfast.1])])
+      (fun _ => lift (fastC_post (fast_ok cu (hm ▸ ht) hfast.1 hw' hfast.2 hv (hm ▸ hnib)))) (by simp)
+  · have z : (if w % 8 = 0 then w / 16 else 0) = 0 := by
+      by_cases hd : w % 8 = 0
+      · rw [ite_eq_left hd]; omega_using [hfast, hd]
+      · rw [ite_eq_right hd]
+    exact WP.ite false (by rw [eval_nonzero,h3,z]; rfl) (by simp) (fun _ => slow)
 
 end VG.Proof.Bignum.AArch64.WindowShared
 
@@ -977,33 +1002,46 @@ theorem guard_post (p : XPub) (s : State) (h : RawWindowPre p s) :
   have hf : Frm (off p.B p.o) (crtWinRanges p.wx) s.mem t.mem := by rw [hm]; exact Frm.refl _ _ _
   exact ⟨⟨mi,X,Xc,v,hc.of_win hf kt.wr (kt.gpr .x0 (by decide)),hm ▸ ht,hm ▸ hy,hw,hw',hv,hm ▸ hn⟩,h3,h4⟩
 
-theorem guard_fast {p : XPub} {s : State} (h : GuardPre p s)
-    (h3 : isa.eval (.nonzero .x .x3) s = some true)
-    (h4 : isa.eval (.zero .x .x4) s = some true) : FastPre p s := by
+/-- After the one test's preparation: `x3` is the width in blocks of 16 where it is whole blocks of 8. -/
+structure GuardOne (p : XPub) (s : State) : Prop where
+  raw : RawWindowPre p s
+  one : s.gpr .x3 = BitVec.ofNat 64 (if p.wx % 8 = 0 then p.wx/16 else 0)
+
+theorem oneTest_post (p : XPub) (s : State) (h : GuardPre p s) :
+    WP isa VG.Impl.Rsa.AArch64.WindowShared.oneTest s (GuardOne p) := by
   obtain ⟨mi,X,Xc,v,hc,ht,hy,hw,hw',hv,hn⟩ := h.raw
-  rw [eval_nonzero,h.width,ne_zero_iff,BitVec.toNat_ofNat,
-    Nat.mod_eq_of_lt (show p.wx/16 < 2^64 by omega_using [hw'])] at h3
-  rw [eval_zero,h.rem,eq_zero_iff,BitVec.toNat_ofNat,
-    Nat.mod_eq_of_lt (show p.wx%8 < 2^64 by omega_using [])] at h4
-  have hh3 := of_decide_eq_true (Option.some.inj h3)
-  have hh4 := of_decide_eq_true (Option.some.inj h4)
-  exact ⟨mi,X,Xc,v,hc,ht,by omega_using [hh3],hw',hh4,hv,hn⟩
+  refine WP.mono (oneTest_ok h.width h.rem) fun t ⟨hm,h3,_,kt⟩ => ?_
+  have hf : Frm (off p.B p.o) (crtWinRanges p.wx) s.mem t.mem := by rw [hm]; exact Frm.refl _ _ _
+  exact ⟨⟨mi,X,Xc,v,hc.of_win hf kt.wr (kt.gpr .x0 (by decide)),hm ▸ ht,hm ▸ hy,hw,hw',hv,hm ▸ hn⟩,h3⟩
+
+theorem guard_fast {p : XPub} {s : State} (h : GuardOne p s)
+    (h3 : isa.eval (.nonzero .x .x3) s = some true) : FastPre p s := by
+  obtain ⟨mi,X,Xc,v,hc,ht,hy,hw,hw',hv,hn⟩ := h.raw
+  by_cases hd : p.wx % 8 = 0
+  · rw [eval_nonzero,h.one,ite_eq_left hd,ne_zero_iff,BitVec.toNat_ofNat,
+      Nat.mod_eq_of_lt (show p.wx/16 < 2^64 by omega_using [hw'])] at h3
+    have hh3 := of_decide_eq_true (Option.some.inj h3)
+    exact ⟨mi,X,Xc,v,hc,ht,by omega_using [hh3],hw',hd,hv,hn⟩
+  · rw [eval_nonzero,h.one,ite_eq_right hd] at h3
+    exact absurd (Option.some.inj h3) (by decide)
 
 theorem code_ct : RelCT isa (Two RawWindowPre) code (fun _ _ => True) := by
   unfold code VG.Impl.Rsa.AArch64.WindowShared.code
   refine RelCT.seq (two_piece [.x0]
     (pins_x0B (fun p : XPub => off p.B p.o) (fun _ _ ⟨_,_,_,_,hc,_⟩ => hc.good.x0))
     (by taint_decide) guard_post) ?_
-  refine two_ite (Φ := GuardPre) ?_ ?_ ?_
+  refine RelCT.seq (two_piece [.x0, .x4]
+    (pins_of (fun p r => if r = .x0 then off p.B p.o else BitVec.ofNat 64 (p.wx%8)) fun p s hs r hr => by
+      simp only [List.mem_cons, List.not_mem_nil, or_false] at hr
+      rcases hr with rfl | rfl
+      · obtain ⟨_,_,_,_,hc,_⟩ := hs.raw; rw [ite_eq_left rfl]; exact hc.good.x0
+      · rw [ite_eq_right (by decide)]; exact hs.rem)
+    (by taint_decide) oneTest_post) ?_
+  refine two_ite (Φ := GuardOne) ?_ ?_ ?_
   · intro p s t hs ht
-    rw [eval_nonzero,eval_nonzero,hs.width,ht.width]
-  · refine two_ite ?_ ?_ ?_
-    · intro p s t hs ht
-      rw [eval_zero,eval_zero,hs.1.rem,ht.1.rem]
-    · exact two_map id (fun _ _ h => guard_fast h.1.1 h.1.2 h.2)
-        (RelCT.of_inlK _ fastC_inl fastC_ok fast_ct)
-    · exact two_map id (fun _ _ h => h.1.1.raw)
-        (WindowFive.windowBody_raw_ct Mont.productEight WindowVector.selector)
+    rw [eval_nonzero,eval_nonzero,hs.one,ht.one]
+  · exact two_map id (fun _ _ h => guard_fast h.1 h.2)
+      (RelCT.of_inlK _ fastC_inl fastC_ok fast_ct)
   · exact two_map id (fun _ _ h => h.1.raw)
       (WindowFive.windowBody_raw_ct Mont.productEight WindowVector.selector)
 

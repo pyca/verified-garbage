@@ -29,8 +29,9 @@ def fast (r : Prog isa := BlockedRedc.redc) (f : Prog isa := FastFinish.code) : 
 def fastC : Prog isa := linked .v30 (fast ProductCalls.redc ProductCalls.finish) 1
 def guard : List Instr :=
  [ldh .x12 sW, .lsr .x .x3 .x12 4, movi .x4 7, .logic .and .x .x4 .x12 .x4]
+/-- `x3` cleared where the width is not whole blocks (`x4`), so that one test chooses the fast code. -/
+def oneTest : Prog isa := .ite (.zero .x .x4) (.block []) (.block [movi .x3 0])
 def code (fallback : Prog isa) : Prog isa :=
- .seq (.block guard)
-  (.ite (.nonzero .x .x3) (.ite (.zero .x .x4) fastC fallback) fallback)
+ .seq (.block guard) (.seq oneTest (.ite (.nonzero .x .x3) fastC fallback))
 
 end VG.Impl.Rsa.AArch64.WindowShared
