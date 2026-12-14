@@ -674,7 +674,7 @@ theorem stepB_ok (hH : HLay K size st nc) (hC : Law C) (hV : HVals K C P st nc t
   refine WP.withSp hsp (by rw [hsp₀]; exact hF.sp_lo) ?_
   unfold TCombCfg.stepB
   refine WP.seq (WP.mono (hentry_ok hH hC hV hpn Ip.scr (Ip.mod hL hM) hi hc Ip.esi (Ip.bits hL hH.kJ hF)
-    (Ip.zero hL hF) (Ip.tsym hL hF) tb hF.out) fun s₃ ⟨E₃, zE₃⟩ => ?_)
+    (Ip.zero hL hF) (Ip.tsym hL hF) tb hF.out fun _ => hF.apart4 hsp₀) fun s₃ ⟨E₃, zE₃⟩ => ?_)
   obtain hEW : ∀ w ∈ progW K.M K.wk [K.E.x, K.E.y, K.E.z, K.neg], w ∈ combWx K :=
     progW_combWx' en_ws
   obtain P₃ : HPre K base size s₀ (TCombCfg.hctr c i) s₃ :=

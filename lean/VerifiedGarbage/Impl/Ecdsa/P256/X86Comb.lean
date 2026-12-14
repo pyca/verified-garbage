@@ -20,6 +20,7 @@ def p256Comb : Cfg :=
   { p256 with
     comb := some p256d
     short := some (18, 2)
+    selFn := true
     fix := some (2731, Impl.P256.hcomb7G2731.1, Impl.P256.hcomb7G2731.2) }
 
 def signP256Comb : Prog isa := p256Comb.signComb

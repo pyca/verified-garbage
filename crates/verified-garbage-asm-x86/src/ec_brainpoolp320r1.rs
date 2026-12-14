@@ -79,3 +79,11 @@ pub(crate) mod vg_brainpoolp320r1_mul_mod_p;
 #[rustfmt::skip]
 #[path = "internal/vg_brainpoolp320r1_sub_mod_p.rs"]
 pub(crate) mod vg_brainpoolp320r1_sub_mod_p;
+
+#[rustfmt::skip]
+#[path = "internal/vg_sel_s80_o0_c5_h32.rs"]
+pub(crate) mod vg_sel_s80_o0_c5_h32;
+
+#[rustfmt::skip]
+#[path = "internal/vg_sel_s80_o0_c5_h8.rs"]
+pub(crate) mod vg_sel_s80_o0_c5_h8;

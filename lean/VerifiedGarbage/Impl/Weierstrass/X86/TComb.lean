@@ -74,6 +74,9 @@ structure TCombCfg where
   /-- The signed comb's row from `esi`'s low byte alone (`selectR`), for rows whose
   bytes `2²²` times are not a multiple of `2³²`. -/
   rowR : Bool := false
+  /-- Whether the signed comb's scans of a table (`selPassAtP`) are calls of functions that
+  every comb of the same scan shares (`selName`), rather than inline. -/
+  selFn : Bool := false
 
 /-- The accumulators of the selection: `xmm0`, `xmm1`, …, sixteen bytes of the
 entry each. -/
@@ -107,6 +110,20 @@ def eqMask (v : Nat) : List Instr :=
 
 /-- `[o] = [a]` for a point. -/
 def copyPt (n : Nat) (o a : Pt) : List Instr := copy (2 * n) o.x a.x ++ copy (2 * n) o.y a.y ++ copy (2 * n) o.z a.z
+
+/-- A decimal digit. -/
+def decDigit : Nat → String
+  | 0 => "0" | 1 => "1" | 2 => "2" | 3 => "3" | 4 => "4"
+  | 5 => "5" | 6 => "6" | 7 => "7" | 8 => "8" | _ => "9"
+
+/-- The decimal digits of `n`, of at most `k` digits, by structural recursion (which the kernel
+evaluates, as it does not `Nat.repr`). -/
+def decStrAux : Nat → Nat → String
+  | 0, _ => ""
+  | k + 1, n => (if n < 10 then "" else decStrAux k (n / 10)) ++ decDigit (n % 10)
+
+/-- `n` in decimal (`n < 10¹⁰`). -/
+def decStr (n : Nat) : String := decStrAux 10 n
 
 namespace TCombCfg
 
@@ -149,6 +166,26 @@ def selPassAt (c₀ cnt : Nat) : List Instr :=
   (List.range K.H).flatMap (fun m => K.selEntryAt c₀ cnt (m + 1)) ++
   (List.range cnt).map fun c => .movdquStore (sc (K.E.x + 16 * c₀ + 16 * c)) (selAcc c)
 
+/-- `selPassAt`'s scan, without its stores: the accumulators cleared and every entry kept under
+its mask. -/
+def selScanAt (c₀ cnt : Nat) : List Instr :=
+  (List.range cnt).map (fun c => .xop (.bin .pxor (selAcc c) (selAcc c))) ++
+  (List.range K.H).flatMap (fun m => K.selEntryAt c₀ cnt (m + 1))
+
+/-- `selPassAt`'s stores. -/
+def selStoreAt (c₀ cnt : Nat) : List Instr :=
+  (List.range cnt).map fun c => .movdquStore (sc (K.E.x + 16 * c₀ + 16 * c)) (selAcc c)
+
+/-- The name of the function of `selScanAt c₀ cnt`, which its code determines: the entries'
+stride, the pieces' offset, their number and the entries'. -/
+def selName (c₀ cnt : Nat) : String :=
+  "vg_sel_s" ++ decStr (16 * K.M.n) ++ "_o" ++ decStr (16 * c₀) ++ "_c" ++ decStr cnt ++ "_h" ++ decStr K.H
+
+/-- `selPassAt`, its scan a call of `selName` where `selFn`. -/
+def selPassAtP (c₀ cnt : Nat) : Prog isa :=
+  if K.selFn then .seq (.call (K.selName c₀ cnt) (.block (K.selScanAt c₀ cnt))) (.block (K.selStoreAt c₀ cnt))
+  else .block (K.selPassAt c₀ cnt)
+
 /-- The entry of table `esi` for the magnitude in `ebx` into `E`'s `x` and
 `y`: its `n` pieces of 16 bytes in one scan of the table, or, for more than the six
 accumulators, the first six in one and the others in a second. -/
@@ -167,6 +204,13 @@ def select : List Instr := K.selSetup ++ K.selPass ++ K.selOne
 
 /-- `select` through `selSetupR`. -/
 def selectR : List Instr := K.selSetupR ++ K.selPass ++ K.selOne
+
+/-- `selPass`, by `selPassAtP` for one scan of the table (coordinates of at most three words). -/
+def selPassP : Prog isa := if K.M.n ≤ 6 then K.selPassAtP 0 K.M.n else .block K.selPass
+
+/-- `selectR`, its scans calls where `selFn`. -/
+def selectRP : Prog isa :=
+  if K.selFn then .seq (.block K.selSetupR) (.seq K.selPassP (.block K.selOne)) else .block K.selectR
 
 /-- The digit's magnitude into `eax` and `ebx`: its window and `|k - H|`. -/
 def digit : List Instr := winIndex K.w ++ hornerBits K.bits K.w ++ magnitudeH K.H

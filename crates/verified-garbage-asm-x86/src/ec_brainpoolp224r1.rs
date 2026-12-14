@@ -88,3 +88,11 @@ pub(crate) mod vg_inv256;
 #[rustfmt::skip]
 #[path = "internal/vg_inv256_mod_p.rs"]
 pub(crate) mod vg_inv256_mod_p;
+
+#[rustfmt::skip]
+#[path = "internal/vg_sel_s64_o0_c4_h32.rs"]
+pub(crate) mod vg_sel_s64_o0_c4_h32;
+
+#[rustfmt::skip]
+#[path = "internal/vg_sel_s64_o0_c4_h8.rs"]
+pub(crate) mod vg_sel_s64_o0_c4_h8;

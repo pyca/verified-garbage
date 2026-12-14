@@ -76,3 +76,7 @@ pub(crate) mod vg_p256_mul_mod_p;
 #[rustfmt::skip]
 #[path = "internal/vg_p256_sub_mod_p.rs"]
 pub(crate) mod vg_p256_sub_mod_p;
+
+#[rustfmt::skip]
+#[path = "internal/vg_sel_s64_o0_c4_h64.rs"]
+pub(crate) mod vg_sel_s64_o0_c4_h64;

@@ -178,6 +178,11 @@ theorem CfgOk.withRowR (h : CfgOk c) (b : Bool) : CfgOk { c with rowR := b } := 
   rcases h with ⟨a, b, c', d', e, f, g, h, i, j, k, l, m, n, o, p, q, r, s, t, u⟩
   exact ⟨a, b, c', d', e, f, g, h, i, j, k, l, m, n, o, p, q, r, s, t, u⟩
 
+/-- ... and with its scans of the table as calls or not (`selFn`). -/
+theorem CfgOk.withSelFn (h : CfgOk c) (b : Bool) : CfgOk { c with selFn := b } := by
+  rcases h with ⟨a, b, c', d', e, f, g, h, i, j, k, l, m, n, o, p, q, r, s, t, u⟩
+  exact ⟨a, b, c', d', e, f, g, h, i, j, k, l, m, n, o, p, q, r, s, t, u⟩
+
 /-- ... and with its comb in four rounds or not (`hc4`). -/
 theorem CfgOk.withHc4 (h : CfgOk c) (b : Bool) : CfgOk { c with hc4 := b } := by
   rcases h with ⟨a, b, c', d', e, f, g, h, i, j, k, l, m, n, o, p, q, r, s, t, u⟩
