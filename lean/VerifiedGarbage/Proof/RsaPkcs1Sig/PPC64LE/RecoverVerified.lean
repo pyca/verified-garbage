@@ -79,7 +79,7 @@ theorem pubArgs_taint (h : Pins Φ []) : RelCT isa (Two Φ) (.block pubArgs) fun
   two_taint [] h (by taint_decide)
 
 theorem afterPub_taint (h : Pins Φ [.r28, .r29, .r30, .r31]) :
-    RelCT isa (Two Φ) (.seq (.block encArgs) (.seq encode (.seq tail (.block restore)))) fun _ _ => True :=
+    RelCT isa (Two Φ) (.seq (.block encArgs) (.seq encodeCall (.seq tail (.block restore)))) fun _ _ => True :=
   two_taint [.r28, .r29, .r30, .r31] h (by taint_decide)
 
 end
@@ -715,7 +715,7 @@ theorem encodeId_length {x : BitVec 32} {H em : List Byte} {k : Nat} (h : encode
 /-- After the call: the status kept, the encoding, the value to `out` or
 zeros, and the restores. -/
 theorem afterPub_ok {s t : State} (hp : PreR s) (hsig : stackArg s 0 = s.gpr .r6) (ha : AfterCall s t) :
-    WP isa (.seq (.block encArgs) (.seq encode (.seq tail (.block restore)))) t
+    WP isa (.seq (.block encArgs) (.seq encodeCall (.seq tail (.block restore)))) t
       fun w => Post s (freed frameBytes w) := by
   obtain hk1 := hp.k1; have hk2 := hp.k2; have hL1 := hp.len_pos; have hL2 := hp.len_le
   obtain hfin : ∀ y : State, Saves s y → (PreOk s → ∀ h,
@@ -773,7 +773,7 @@ theorem afterPub_ok {s t : State} (hp : PreR s) (hsig : stackArg s 0 = s.gpr .r6
   obtain hH : Spec.Rsa.bytesAt u₉.mem (u₉.gpr .r7) (u₉.gpr .r8).toNat =
       (em1 s t).drop ((s.gpr .r6).toNat - (s.gpr .r4).toNat) := by
     rw [e₉, r8₉]; exact hD₉
-  refine WP.seq (WP.mono (encode_ok hpre) fun w ⟨hK, hout⟩ => ?_)
+  refine WP.seq (WP.mono (encodeCall_ok hpre) fun w ⟨hK, _, hout⟩ => ?_)
   rw [hH] at hout
   change EOut u₉ w (encOut s t) at hout
   refine WP.seq ?_
@@ -782,7 +782,7 @@ theorem afterPub_ok {s t : State} (hp : PreR s) (hsig : stackArg s 0 = s.gpr .r6
   | none =>
     rw [heo] at hout
     obtain ⟨h0, hme⟩ := hout
-    obtain midw : RMid s w := mid₉.frameW1 hK hp.ks (e := oEM2) (n := 1024) (by decide) (by decide)
+    obtain midw : RMid s w := mid₉.callEntry.frameW1 hK hp.ks (e := oEM2) (n := 1024) (by decide) (by decide)
       (by rw [hme]; exact Frame.refl _ _)
     refine WP.ite true ((eval_zero w .r3).trans (by rw [h0]; rfl)) (fun _ => WP.mono (zeroKept_ok hp midw)
       fun y ⟨hy, r3y, oy⟩ => hfin y hy fun hc h hh => ?_) (by simp)
@@ -797,7 +797,7 @@ theorem afterPub_ok {s t : State} (hp : PreR s) (hsig : stackArg s 0 = s.gpr .r6
       rw [hme, r4₉]
       exact (frame_writeBytes _ _ _).sub fun r hr => by
         rw [List.mem_singleton.mp hr, hl']; exact ⟨_, List.mem_singleton_self _, Region.sub_prefix hk2⟩
-    obtain midw : RMid s w := mid₉.frameW1 hK hp.ks (by decide) (by decide) fw
+    obtain midw : RMid s w := mid₉.callEntry.frameW1 hK hp.ks (by decide) (by decide) fw
     obtain slotw : w.mem.readW (fb s + BitVec.ofNat 64 oSt) 64 = t.gpr .r3 := by
       rw [fw.readW (Region.contains_self _ _) (fun r hr => by
         rw [List.mem_singleton.mp hr]

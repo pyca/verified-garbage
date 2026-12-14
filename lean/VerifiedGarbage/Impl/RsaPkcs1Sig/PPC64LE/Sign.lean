@@ -13,7 +13,7 @@ thirteen on the stack (the Parameter Save Area at `r1 + 96`). As on AArch64
 (`Impl/RsaPkcs1Sig/AArch64/Sign.lean`), RFC 8017 §8.2.1 from verified
 functions:
 
-1. `encode` writes the encoding of `digest` to a buffer `EM` in the frame;
+1. `encode`, which it calls (`encodeCall`), writes the encoding of `digest` to a buffer `EM` in the frame;
    if that fails, zeros are written to `out` and 0 is returned;
 2. `vg_rsa_private_checked` (or, for `vg_rsa_pkcs1_sign_precomputed`,
    `vg_rsa_private_checked_precomputed`, given the key's precomputed values
@@ -107,7 +107,7 @@ def restore : List Instr :=
 
 /-- The body of the frame. -/
 def body (pc : Bool) : Prog isa :=
-  .seq (.block (save ++ encArgs)) (.seq encode (.seq (afterEnc pc) (.block restore)))
+  .seq (.block (save ++ encArgs)) (.seq encodeCall (.seq (afterEnc pc) (.block restore)))
 
 /-- `vg_rsa_pkcs1_sign`, or with `pc` `vg_rsa_pkcs1_sign_precomputed`. -/
 def codeG (pc : Bool) : Prog isa := .frame (.alloc frameBytes) (body pc) (.free frameBytes)
