@@ -28,7 +28,8 @@ def Mont.squareEight : Mont where
     unfold VG.Impl.Bignum.AArch64.SquareEightDispatch.mm VG.Impl.Bignum.AArch64.SquareEightDispatch.guarded
     have h := Mont.blocked.noV28
     split
-    · exact Bool.and_eq_true_iff.mpr ⟨by kernel_rfl, Bool.and_eq_true_iff.mpr ⟨Bool.and_eq_true_iff.mpr ⟨by kernel_rfl, h o a a⟩, h o a a⟩⟩
+    · exact Bool.and_eq_true_iff.mpr ⟨by kernel_rfl, Bool.and_eq_true_iff.mpr ⟨by kernel_rfl,
+        Bool.and_eq_true_iff.mpr ⟨by kernel_rfl, h o a a⟩⟩⟩
     · exact h o a b
   ok := by
     intro s B Z w minv hg hz hw hw' o a b ho ha hb d1 d2 d3 d4 d5 d6 hinv hB
