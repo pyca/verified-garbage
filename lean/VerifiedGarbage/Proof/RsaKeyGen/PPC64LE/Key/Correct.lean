@@ -223,7 +223,7 @@ open VG VG.PPC64LE VG.Proof.Mont VG.Proof.Bignum.PPC64LE VG.Proof.Rsa VG.Proof.R
 open VG.Proof.RsaKeyGen (halveStep halveIter halveIter_succ')
 open VG.Impl.Rsa.PPC64LE.Keys (seqs copy sub3 sel half aZero)
 open VG.Impl.RsaKeyGen.PPC64LE.Key (nArr aDv aT aS aOne aTwo aThree aPm aQm aU aV aF aU2 aV2 aG aL aDr aDt
-  X0 X1 X2 ltS notS andNotS halfSel halfStep halving gcdUV lcmPart divBy invOf mulTo cnt8)
+  aKQ aLr X0 X1 X2 ltS notS andNotS halfSel halfStep halving gcdUV lcmPart divBy invOf mulTo cnt8)
 open VG.Proof.Rsa.KeyWorkspace (arr S num slot)
 open VG.Proof.Rsa.PPC64LE (InvLaw)
 
@@ -476,10 +476,9 @@ theorem gcdUV_ok [InvLaw] (h : Ws s B Z w nArr) (ks : KS s.mem B w V F) (one : V
     by_cases hl : (if V aV % 2 = 0 then V aU else V aV) < 2 <;> simp only [hl, ↓reduceIte]
 
 /-- The arrays `lcmPart` writes. -/
-abbrev lcmArrs : List Nat := halvingArrs ++ gcdArrs ++ [aL, aDv, aDr, aDt]
+abbrev lcmArrs : List Nat := halvingArrs ++ gcdArrs ++ [aL, aDv, aDr, aDt, aKQ, aLr]
 
-theorem lcmPart_eq : lcmPart = .seq halving (.seq gcdUV (.seq (copy aL aF) (.seq (copy aDv aG)
-    (VG.Impl.Rsa.PPC64LE.Div.div aL aDr aDv aDt)))) := rfl
+theorem lcmPart_eq : lcmPart = .seq halving (.seq gcdUV (.seq (copy aL aF) (divBy aL aG))) := rfl
 
 /-- `[aL] := lcm(p - 1, q - 1)`. -/
 theorem lcmPart_ok [InvLaw] (h : Ws s B Z w nArr) (ks : KS s.mem B w V F) {L : Nat}
@@ -516,24 +515,22 @@ theorem lcmPart_ok [InvLaw] (h : Ws s B Z w nArr) (ks : KS s.mem B w V F) {L : N
     fun t2 ⟨h2, ⟨V2, F2, k2, o2, p2, e2⟩, f2, r2⟩ => ?_)
   refine WP.seq (WP.mono (copyE h2 k2 (o := aL) (a := aF)) fun t3 ⟨h3, k3, f3, r3⟩ => ?_)
   obtain ⟨V3, k3, e3, o3⟩ := k3.vx
-  refine WP.seq (WP.mono (copyE h3 k3 (o := aDv) (a := aG)) fun t4 ⟨h4, k4, f4, r4⟩ => ?_)
-  obtain ⟨V4, k4, e4, o4⟩ := k4.vx
-  refine WP.mono (divE h4 k4 (q := aL) (r := aDr) (t := aDt)) fun t ⟨ht, ⟨V5, k5, o5, e5⟩, f5, r5⟩ => ?_
-  have vG : V4 aDv = if (if v % 2 = 0 then u else v) < 2 then 1 else
+  refine WP.mono (divByE h3 k3 (q := aL) (d := aG)) fun t ⟨ht, ⟨V5, k5, o5, _, e5⟩, f5, r5⟩ => ?_
+  have vG : V3 aG = if (if v % 2 = 0 then u else v) < 2 then 1 else
       Nat.gcd (if v % 2 = 0 then v else u) (if v % 2 = 0 then u else v) := by
-    rw [e4, o3 aG (by decide), e2, eu, ev]
-  have hG : 0 < V4 aDv := by
+    rw [o3 aG (by decide), e2, eu, ev]
+  have hG : 0 < V3 aG := by
     rw [vG]
     by_cases hv : (if v % 2 = 0 then u else v) < 2
     · simp only [hv, ↓reduceIte]; omega_arith
     · simp only [hv, ↓reduceIte]; exact Nat.gcd_pos_of_pos_right _ (by omega_arith)
   refine ⟨ht, ⟨V5, F2, k5, fun j hj hn => ?_, fun d a b c => by rw [p2 d a b, p1 d a b c], ?_⟩,
-    (((f1.trans f2).trans f3).trans f4).trans f5, (((r1.trans' r2).trans' r3.mono).trans' r4.mono).trans' r5.mono⟩
+    ((f1.trans f2).trans f3).trans f5, ((r1.trans' r2).trans' r3.mono).trans' r5.mono⟩
   · simp only [lcmArrs, halvingArrs, gcdArrs, invOfArrs, List.cons_append, List.nil_append, List.mem_cons,
       List.not_mem_nil, or_false, not_or] at hn
     obtain ⟨n1, n2, n3, n4, n5, n6, n7, n8, n9, n10, n11, -, n12, n13, n14, n15, n16, n17, n18, n19, n20, n21,
-      n22, n23, n24, n25, n26, n27, n28, n29, n30, n31⟩ := hn
-    rw [o5 j hj n28 n30 n31, o4 j n29, o3 j n28]
+      n22, n23, n24, n25, n26, n27, n28, n29, n30, n31, n32, n33⟩ := hn
+    rw [o5 j hj n28 n32 n30 n29 n31 n33, o3 j n28]
     have a2 : j ∉ gcdArrs := by
       simp only [gcdArrs, invOfArrs, List.cons_append, List.nil_append, List.mem_cons, List.not_mem_nil,
         or_false, not_or]
@@ -543,7 +540,7 @@ theorem lcmPart_ok [InvLaw] (h : Ws s B Z w nArr) (ks : KS s.mem B w V F) {L : N
       simp only [halvingArrs, List.mem_cons, List.not_mem_nil, or_false, not_or]
       exact ⟨n1, n2, n3, n4, n5, n6, n7, n8, n9⟩
     exact o1 j hj a1
-  · rw [(e5 hG).1, o4 aL (by decide), e3, o2 aF (by decide) (by decide), ef, vG, LE.2]
+  · rw [(e5 hG).1, e3, o2 aF (by decide) (by decide), ef, vG, LE.2]
     congr 1
     by_cases hv : (if v % 2 = 0 then u else v) < 2
     · simp only [hv, ↓reduceIte, show (if v % 2 = 0 then u else v) ≤ 1 by omega_arith]
@@ -795,9 +792,8 @@ namespace VG.Proof.RsaKeyGen.PPC64LE.Key
 
 open VG VG.PPC64LE VG.Proof.Mont VG.Proof.Bignum.PPC64LE VG.Proof.Rsa VG.Proof.Rsa.PPC64LE.Keys
 open VG.Impl.Rsa.PPC64LE.Keys (seqs copy sub3 sel eqS aZero)
-open VG.Impl.Rsa.PPC64LE.Div (div)
 open VG.Impl.RsaKeyGen.PPC64LE.Key (nArr aDv aT aOne aTwo aThree aE aL aME aQd aR aDr aDt aTt aQt aRt aNc aDo
-  X0 X1 X2 X3 X4 X5 X6 ltS andNotS eFlags dOdd invOf mulTo addTo)
+  aKQ aLr X0 X1 X2 X3 X4 X5 X6 ltS andNotS eFlags dOdd invOf mulTo addTo divK divBy)
 open VG.Proof.Rsa.PPC64LE (InvLaw)
 open VG.Proof.Rsa.KeyWorkspace (arr S num slot)
 
@@ -829,11 +825,11 @@ theorem eFlags_ok (h : Ws s B Z w nArr) (ks : KS s.mem B w V F) (one : V aOne = 
     (f1.trans f2).trans ft, ((r1.trans' r2).trans' rt).mono⟩
 
 /-- The arrays `dOdd` writes. -/
-abbrev dOddArrs : List Nat := [aME, aQd, aDv, aR, aDr, aDt, aTt, aQt, aRt, aNc, aDo, aT] ++ invOfArrs ++ mulArrs
+abbrev dOddArrs : List Nat := [aME, aQd, aDv, aR, aDr, aDt, aTt, aQt, aRt, aNc, aDo, aT, aKQ, aLr] ++ invOfArrs ++ mulArrs
 
-theorem dOdd_eq : dOdd = seqs (([.block (andNotS X0 X5 X3), sel aME aThree aE X0, copy aQd aL, copy aDv aME,
-    div aQd aR aDv aDt, invOf aR aME VG.Impl.RsaKeyGen.PPC64LE.Key.nTwo, eqS X1 1 aOne, sub3 aTt aME 3, mulTo aQt aQd aTt [.li .r11 64],
-    mulTo aRt aR aTt [.li .r11 64], addTo aRt aOne aNc aZero, div aRt aDr aDv aDt, copy aDo aQt,
+theorem dOdd_eq : dOdd = seqs (([.block (andNotS X0 X5 X3), sel aME aThree aE X0, copy aQd aL,
+    divK aQd aR aME, invOf aR aME VG.Impl.RsaKeyGen.PPC64LE.Key.nTwo, eqS X1 1 aOne, sub3 aTt aME 3, mulTo aQt aQd aTt [.li .r11 64],
+    mulTo aRt aR aTt [.li .r11 64], addTo aRt aOne aNc aZero, divBy aRt aME, copy aDo aQt,
     addTo aDo aRt aNc aZero] : List (Prog isa)) ++ (ltS X2 aL aTwo ++ ([.block (andNotS X6 X2 X1)] : List (Prog isa)))) := rfl
 
 theorem li64_ok (u : State) : WP isa (.block [.li .r11 64]) u fun u' =>
@@ -873,22 +869,22 @@ theorem dOdd_ok [InvLaw] (h : Ws s B Z w nArr) (ks : KS s.mem B w V F) (hw : 10 
   -- `L = mE Q + R`.
   refine WP.seq (WP.mono (copyE h2 k2 (o := aQd) (a := aL)) fun t3 ⟨h3, k3, f3, r3⟩ => ?_)
   obtain ⟨V3, k3, e3, o3⟩ := k3.vx
-  refine WP.seq (WP.mono (copyE h3 k3 (o := aDv) (a := aME)) fun t4 ⟨h4, k4, f4, r4⟩ => ?_)
-  obtain ⟨V4, k4, e4, o4⟩ := k4.vx
-  obtain vDv : V4 aDv = mE (V aE) := by rw [e4, o3 aME (by decide), vME]
-  refine WP.seq (WP.mono (divE h4 k4 (q := aQd) (r := aR) (t := aDt)) fun t5 ⟨h5, ⟨V5, k5, o5, e5⟩, f5, r5⟩ => ?_)
-  obtain vL : V4 aQd = V aL := by rw [o4 aQd (by decide), e3, o2 aL (by decide)]
-  obtain vQ : V5 aQd = V aL / mE (V aE) := by rw [(e5 (by rw [vDv]; omega_arith)).1, vL, vDv]
-  obtain vR : V5 aR = V aL % mE (V aE) := by rw [(e5 (by rw [vDv]; omega_arith)).2, vL, vDv]
+  obtain vM3 : V3 aME = mE (V aE) := by rw [o3 aME (by decide), vME]
+  refine WP.seq (WP.mono (divKE h3 k3 (q := aQd) (r := aR) (d := aME)) fun t5 ⟨h5, ⟨V5, k5, o5, dv5, e5⟩, f5, r5⟩ => ?_)
+  obtain vDv : V5 aDv = mE (V aE) := by rw [dv5, vM3]
+  obtain vL : V3 aQd = V aL := by rw [e3, o2 aL (by decide)]
+  obtain vQ : V5 aQd = V aL / mE (V aE) := by rw [(e5 (by rw [vM3]; omega_arith)).1, vL, vM3]
+  obtain vR : V5 aR = V aL % mE (V aE) := by rw [(e5 (by rw [vM3]; omega_arith)).2, vL, vM3]
   -- `x = R⁻¹ mod mE`.
-  obtain c5 : ∀ j < nArr, j ≠ aME → j ≠ aQd → j ≠ aDv → j ≠ aR → j ≠ aDt → V5 j = V j := fun j hj a b c d f => by
-    rw [o5 j hj b d f, o4 j c, o3 j b, o2 j a]
+  obtain c5 : ∀ j < nArr, j ≠ aME → j ≠ aQd → j ≠ aDv → j ≠ aR → j ≠ aDt → j ≠ aKQ → j ≠ aDr → j ≠ aLr →
+      V5 j = V j := fun j hj a b c d f g i l => by
+    rw [o5 j hj b d g i c f l, o3 j b, o2 j a]
   obtain one5 : V5 aOne = 1 := by
-    rw [c5 aOne (by decide) (by decide) (by decide) (by decide) (by decide) (by decide), one]
+    rw [c5 aOne (by decide) (by decide) (by decide) (by decide) (by decide) (by decide) (by decide) (by decide) (by decide), one]
   obtain zero5 : V5 aZero = 0 := by
-    rw [c5 aZero (by decide) (by decide) (by decide) (by decide) (by decide) (by decide), zero]
+    rw [c5 aZero (by decide) (by decide) (by decide) (by decide) (by decide) (by decide) (by decide) (by decide) (by decide), zero]
   obtain vM5 : V5 aME = mE (V aE) := by
-    rw [o5 aME (by decide) (by decide) (by decide) (by decide), o4 aME (by decide), o3 aME (by decide), vME]
+    rw [o5 aME (by decide) (by decide) (by decide) (by decide) (by decide) (by decide) (by decide) (by decide), vM3]
   refine WP.seq (WP.mono (invOfE h5 k5 hw (a := aR) (m := aME) (hk := nTwo_width) (hn1 := by decide)
     (hnw := by omega_arith) (hfit := by omega_arith) (han := by rw [vR]; exact Nat.lt_trans (Nat.mod_lt _ (by omega_arith)) mlt)
     (hmn := by rw [vM5]; exact mlt) (odd := by rw [vM5]; exact mo.1) (gt := by rw [vM5]; exact mo.2))
@@ -909,12 +905,12 @@ theorem dOdd_ok [InvLaw] (h : Ws s B Z w nArr) (ks : KS s.mem B w V F) (hw : 10 
   obtain o68 : ∀ j < nArr, j ∉ invOfArrs → j ≠ aTt → V8 j = V5 j := fun j hj hi ht => by rw [o8 j ht, o6 j hj hi]
   refine WP.seq (WP.mono (mulToE h8 k8 (o := aQt) (a := aQd) (b := aTt) (K := 64) (hK := by decide)
     (hK' := by decide) (hk := fun u _ => li64_ok u) (hZ := by rw [o68 aZero (by decide) (by decide) (by decide),
-      c5 aZero (by decide) (by decide) (by decide) (by decide) (by decide) (by decide), zero]))
+      c5 aZero (by decide) (by decide) (by decide) (by decide) (by decide) (by decide) (by decide) (by decide) (by decide), zero]))
     fun t9 ⟨h9, ⟨V9, k9, o9, e9⟩, f9, r9⟩ => ?_)
   refine WP.seq (WP.mono (mulToE h9 k9 (o := aRt) (a := aR) (b := aTt) (K := 64) (hK := by decide)
     (hK' := by decide) (hk := fun u _ => li64_ok u) (hZ := by rw [o9 aZero (by decide) (by decide) (by decide),
       o68 aZero (by decide) (by decide) (by decide), c5 aZero (by decide) (by decide) (by decide) (by decide)
-      (by decide) (by decide), zero])) fun t10 ⟨h10, ⟨V10, k10, o10, e10⟩, f10, r10⟩ => ?_)
+      (by decide) (by decide) (by decide) (by decide) (by decide), zero])) fun t10 ⟨h10, ⟨V10, k10, o10, e10⟩, f10, r10⟩ => ?_)
   obtain tlt : V8 aTt < 2 ^ 64 := by rw [vT]; omega_arith
   obtain vQt : V10 aQt = V aL / mE (V aE) * (mE (V aE) - V6 3) := by
     obtain fit := odd_fits (L := V aL) (x := V6 3) mlt (by omega_arith)
@@ -930,34 +926,33 @@ theorem dOdd_ok [InvLaw] (h : Ws s B Z w nArr) (ks : KS s.mem B w V F) (hw : 10 
   -- `R t + 1`, `c = (R t + 1) / mE`, `d = Q t + c`.
   obtain z10 : V10 aZero = 0 := by
     rw [o10 aZero (by decide) (by decide) (by decide), o9 aZero (by decide) (by decide) (by decide), o68 aZero (by decide) (by decide)
-      (by decide), c5 aZero (by decide) (by decide) (by decide) (by decide) (by decide) (by decide), zero]
+      (by decide), c5 aZero (by decide) (by decide) (by decide) (by decide) (by decide) (by decide) (by decide) (by decide) (by decide), zero]
   obtain one10 : V10 aOne = 1 := by
     rw [o10 aOne (by decide) (by decide) (by decide), o9 aOne (by decide) (by decide) (by decide), o68 aOne (by decide) (by decide)
-      (by decide), c5 aOne (by decide) (by decide) (by decide) (by decide) (by decide) (by decide), one]
+      (by decide), c5 aOne (by decide) (by decide) (by decide) (by decide) (by decide) (by decide) (by decide) (by decide) (by decide), one]
   refine WP.seq (WP.mono (addToE h10 k10 (o := aRt) (a := aOne) (n := aNc) (z := aZero) (z0 := z10))
     fun t11 ⟨h11, k11, f11, r11⟩ => ?_)
   obtain ⟨V11, k11, e11, o11⟩ := k11.vx
   obtain fit := odd_fits (L := V aL) (x := V6 3) mlt (by omega_arith)
   obtain vRt1 : V11 aRt = V aL % mE (V aE) * (mE (V aE) - V6 3) + 1 := by
     rw [e11, vRt, one10, Nat.mod_eq_of_lt (by omega_arith)]
-  obtain vDv10 : V10 aDv = mE (V aE) := by
-    rw [o10 aDv (by decide) (by decide) (by decide), o9 aDv (by decide) (by decide) (by decide),
-      o68 aDv (by decide) (by decide) (by decide), o5 aDv (by decide) (by decide) (by decide) (by decide), vDv]
-  obtain vDv11 : V11 aDv = mE (V aE) := by rw [o11 aDv (by decide), upd_ne (by decide), vDv10]
-  refine WP.seq (WP.mono (divE h11 k11 (q := aRt) (r := aDr) (t := aDt)) fun t12 ⟨h12, ⟨V12, k12, o12, e12⟩, f12,
+  obtain vDv11 : V11 aME = mE (V aE) := by
+    rw [o11 aME (by decide), upd_ne (by decide), o10 aME (by decide) (by decide) (by decide),
+      o9 aME (by decide) (by decide) (by decide), o68 aME (by decide) (by decide) (by decide), vM5]
+  refine WP.seq (WP.mono (divByE h11 k11 (q := aRt) (d := aME)) fun t12 ⟨h12, ⟨V12, k12, o12, _, e12⟩, f12,
     r12⟩ => ?_)
   obtain vC : V12 aRt = (V aL % mE (V aE) * (mE (V aE) - V6 3) + 1) / mE (V aE) := by
     rw [(e12 (by rw [vDv11]; omega_arith)).1, vRt1, vDv11]
   refine WP.seq (WP.mono (copyE h12 k12 (o := aDo) (a := aQt)) fun t13 ⟨h13, k13, f13, r13⟩ => ?_)
   obtain ⟨V13, k13, e13, o13⟩ := k13.vx
   obtain z13 : V13 aZero = 0 := by
-    rw [o13 aZero (by decide), o12 aZero (by decide) (by decide) (by decide) (by decide), o11 aZero (by decide),
+    rw [o13 aZero (by decide), o12 aZero (by decide) (by decide) (by decide) (by decide) (by decide) (by decide) (by decide), o11 aZero (by decide),
       upd_ne (by decide), z10]
   refine WP.mono (addToE h13 k13 (o := aDo) (a := aRt) (n := aNc) (z := aZero) (z0 := z13))
     fun t14 ⟨h14, k14, f14, r14⟩ => ?_
   obtain ⟨V14, k14, e14, o14⟩ := k14.vx
   obtain vQt12 : V12 aQt = V aL / mE (V aE) * (mE (V aE) - V6 3) := by
-    rw [o12 aQt (by decide) (by decide) (by decide) (by decide), o11 aQt (by decide), upd_ne (by decide), vQt]
+    rw [o12 aQt (by decide) (by decide) (by decide) (by decide) (by decide) (by decide) (by decide), o11 aQt (by decide), upd_ne (by decide), vQt]
   obtain vDo : V14 aDo = V aL / mE (V aE) * (mE (V aE) - V6 3) +
       (V aL % mE (V aE) * (mE (V aE) - V6 3) + 1) / mE (V aE) := by
     rw [e14, e13, o13 aRt (by decide), vQt12, vC]
@@ -966,14 +961,14 @@ theorem dOdd_ok [InvLaw] (h : Ws s B Z w nArr) (ks : KS s.mem B w V F) (hw : 10 
   -- `X2` := `L < 2`, `X6` := `L ≥ 2` and `gcd(R, mE) = 1`.
   obtain vL14 : V14 aL = V aL := by
     rw [o14 aL (by decide), upd_ne (by decide), o13 aL (by decide), o12 aL (by decide) (by decide) (by decide)
-      (by decide), o11 aL (by decide), upd_ne (by decide), o10 aL (by decide) (by decide) (by decide),
+      (by decide) (by decide) (by decide) (by decide), o11 aL (by decide), upd_ne (by decide), o10 aL (by decide) (by decide) (by decide),
       o9 aL (by decide) (by decide) (by decide), o68 aL (by decide) (by decide) (by decide),
-      c5 aL (by decide) (by decide) (by decide) (by decide) (by decide) (by decide)]
+      c5 aL (by decide) (by decide) (by decide) (by decide) (by decide) (by decide) (by decide) (by decide) (by decide)]
   obtain vTwo14 : V14 aTwo = 2 := by
     rw [o14 aTwo (by decide), upd_ne (by decide), o13 aTwo (by decide), o12 aTwo (by decide) (by decide)
-      (by decide) (by decide), o11 aTwo (by decide), upd_ne (by decide), o10 aTwo (by decide) (by decide)
+      (by decide) (by decide) (by decide) (by decide) (by decide), o11 aTwo (by decide), upd_ne (by decide), o10 aTwo (by decide) (by decide)
       (by decide), o9 aTwo (by decide) (by decide) (by decide), o68 aTwo (by decide) (by decide) (by decide),
-      c5 aTwo (by decide) (by decide) (by decide) (by decide) (by decide) (by decide), two]
+      c5 aTwo (by decide) (by decide) (by decide) (by decide) (by decide) (by decide) (by decide) (by decide) (by decide), two]
   rw [wp_seqs_append (by simp [ltS]) (by simp)]
   refine WP.mono (ltSE h14 k14 (d := X2) (a := aL) (b := aTwo)) fun t15 ⟨h15, k15, f15, r15⟩ => ?_
   obtain ⟨V15, k15, e15, o15⟩ := k15.vx
@@ -988,22 +983,22 @@ theorem dOdd_ok [InvLaw] (h : Ws s B Z w nArr) (ks : KS s.mem B w V F) (hw : 10 
   · simp only [dOddArrs, invOfArrs, mulArrs, List.cons_append, List.nil_append, List.mem_cons,
       List.not_mem_nil, or_false, not_or] at hn
     obtain ⟨n1, n2, n3, n4, n5, n6, n7, n8, n9, n10, n11, n12, n13, n14, n15, n16, n17, n18, n19, n20, n21,
-      n22, n23, n24, n25, n26, n27, n28, n29, n30, n31⟩ := hn
+      n22, n23, n24, n25, n26, n27, n28, n29, n30, n31, n32, n33⟩ := hn
     obtain hi : j ∉ invOfArrs := by
       simp only [invOfArrs, List.mem_cons, List.not_mem_nil, or_false, not_or]
-      exact ⟨n13, n14, n15, n16, n17, n18, n19, n20, n21, n22, n23, n24, n25, n26⟩
+      exact ⟨n15, n16, n17, n18, n19, n20, n21, n22, n23, n24, n25, n26, n27, n28⟩
     obtain hm : j ∉ mulArrs := by
-      simp only [mulArrs, List.mem_cons, List.not_mem_nil, or_false, not_or]; exact ⟨n27, n28, n29, n30, n31⟩
-    rw [o15 j n12, o14 j n11, upd_ne n10, o13 j n11, o12 j hj n9 n5 n6, o11 j n9, upd_ne n10,
-      o10 j hj n9 hm, o9 j hj n8 hm, o8 j n7, o6 j hj hi, c5 j hj n1 n2 n3 n4 n6]
+      simp only [mulArrs, List.mem_cons, List.not_mem_nil, or_false, not_or]; exact ⟨n29, n30, n31, n32, n33⟩
+    rw [o15 j n12, o14 j n11, upd_ne n10, o13 j n11, o12 j hj n9 n13 n5 n3 n6 n14, o11 j n9, upd_ne n10,
+      o10 j hj n9 hm, o9 j hj n8 hm, o8 j n7, o6 j hj hi, c5 j hj n1 n2 n3 n4 n6 n13 n5 n14]
   · rw [p16 d e, p15 d c, p7 d b, p1 d a]
   · have one6 : V6 aOne = 1 := by rw [o6 aOne (by decide) (by decide), one5]
     rw [g16, g15, p15 X1 (by decide), g7, vL14, vTwo14, g6, one6]
     by_cases a : V aL < 2 <;> by_cases b : (V aL % mE (V aE)).gcd (mE (V aE)) = 1 <;> simp [a, b]
-  · exact ((((((((((((((f1.trans f2).trans f3).trans f4).trans f5).trans f6).trans f7).trans f8).trans f9).trans
+  · exact (((((((((((((f1.trans f2).trans f3).trans f5).trans f6).trans f7).trans f8).trans f9).trans
       f10).trans f11).trans f12).trans f13).trans f14).trans f15).trans f16
   · have K8 : Keep bodyRegs s t8 :=
-      ((((((r1.trans' r2).trans' r3).trans' r4).trans' r5).mono.trans' r6).trans' r7.mono).trans' r8.mono
+      (((((r1.trans' r2).trans' r3).mono.trans' r5).trans' r6).trans' r7.mono).trans' r8.mono
     exact (((((((K8.trans' r9.mono).trans' r10).trans' r11.mono).trans' r12.mono).trans' r13.mono).trans'
       r14.mono).trans' r15.mono).trans' r16.mono
 
@@ -1282,10 +1277,9 @@ namespace VG.Proof.RsaKeyGen.PPC64LE.Key
 
 open VG VG.PPC64LE VG.Proof.Mont VG.Proof.Bignum.PPC64LE VG.Proof.Rsa VG.Proof.Rsa.PPC64LE.Keys
 open VG.Impl.Rsa.PPC64LE.Keys (seqs copy sub3 sel eqS andS aZero bitOf)
-open VG.Impl.Rsa.PPC64LE.Div (div)
 open VG.Impl.RsaKeyGen.PPC64LE.Key (nArr aDv aT aS aOne aThree aE aP aQ aPm aQm aD aC aC33 aTop aN aQi aMq
-  aDP aDQ aQd aDt X0 X1 X2 X3 X4 X5 X6 X7 X8 ltS andNotS invOf smallPart qinvPart crtOf crtPart nPart
-  maskPart cnt8)
+  aDP aDQ aQd aDt aKQ aDr aLr X0 X1 X2 X3 X4 X5 X6 X7 X8 ltS andNotS invOf smallPart qinvPart crtOf crtPart nPart
+  maskPart cnt8 divK)
 open VG.Proof.Rsa.PPC64LE (InvLaw)
 open VG.Proof.Rsa.KeyWorkspace (arr S num slot)
 
@@ -1399,18 +1393,17 @@ theorem qinvPart_ok [InvLaw] (h : Ws s B Z w nArr) (ks : KS s.mem B w V F) (one 
   · rw [p6 X0 (by decide), p3 X0 (by decide), p2 X0 (by decide), g1]
 
 /-- The arrays `crtOf o` writes. -/
-abbrev crtArrs (o : Nat) : List Nat := [aS, aQd, aDv, aDt, o]
+abbrev crtArrs (o : Nat) : List Nat := [aS, aQd, aDv, aDt, o, aKQ, aDr, aLr]
 
 /-- `[o] := d mod [j]`, by 1 for `[j] = 0`. -/
 theorem crtOf_ok (h : Ws s B Z w nArr) (ks : KS s.mem B w V F) {o j : Nat} (ho : o < nArr := by decide)
     (hj : j < nArr := by decide) (hjS : aS ≠ j := by decide) (hoQ : aQd ≠ o := by decide)
-    (hoT : o ≠ aDt := by decide) (hoD : o ≠ aDv := by decide) (one : V aOne = 1) (zero : V aZero = 0) :
+    (hoR : o ≠ aDr := by decide) (hoD : o ≠ aDv := by decide) (one : V aOne = 1) (zero : V aZero = 0) :
     WP isa (crtOf o j) s fun t => Ws t B Z w nArr ∧
       (∃ V' F', KS t.mem B w V' F' ∧ (∀ k < nArr, k ∉ crtArrs o → V' k = V k) ∧
         (∀ d, d ≠ X2 → F' d = F d) ∧ V' o = V aD % (if V j = 0 then 1 else V j)) ∧
       KK B w s.mem t.mem ∧ Keep bodyRegs s t := by
-  change WP isa (.seq (eqS X2 j aZero) (.seq (sel aS j aOne X2) (.seq (copy aQd aD)
-    (.seq (copy aDv aS) (div aQd o aDv aDt))))) s _
+  change WP isa (.seq (eqS X2 j aZero) (.seq (sel aS j aOne X2) (.seq (copy aQd aD) (divK aQd o aS)))) s _
   refine WP.seq (WP.mono (eqSE h ks (d := X2) (a := j) (b := aZero) (ha := hj)) fun t1 ⟨h1, k1, f1, r1⟩ => ?_)
   obtain ⟨F1, k1, g1, p1⟩ := k1.fx
   refine WP.seq (WP.mono (selE h1 k1 (o := aS) (a := j) (b := aOne) (sl := X2) (ha := hj) (hoa := hjS)
@@ -1418,24 +1411,21 @@ theorem crtOf_ok (h : Ws s B Z w nArr) (ks : KS s.mem B w V F) {o j : Nat} (ho :
   obtain ⟨V2, k2, e2, o2⟩ := k2.vx
   refine WP.seq (WP.mono (copyE h2 k2 (o := aQd) (a := aD)) fun t3 ⟨h3, k3, f3, r3⟩ => ?_)
   obtain ⟨V3, k3, e3, o3⟩ := k3.vx
-  refine WP.seq (WP.mono (copyE h3 k3 (o := aDv) (a := aS)) fun t4 ⟨h4, k4, f4, r4⟩ => ?_)
-  obtain ⟨V4, k4, e4, o4⟩ := k4.vx
-  refine WP.mono (divE h4 k4 (q := aQd) (r := o) (t := aDt) (hr := ho) (hqr := hoQ) (hrt := hoT) (hrd := hoD))
-    fun t ⟨ht, ⟨V5, k5, o5, e5⟩, f5, r5⟩ => ?_
+  refine WP.mono (divKE h3 k3 (q := aQd) (r := o) (d := aS) (hr := ho) (hrK := ⟨Ne.symm hoQ, hoR, hoD⟩))
+    fun t ⟨ht, ⟨V5, k5, o5, _, e5⟩, f5, r5⟩ => ?_
   obtain vS : V2 aS = if V j = 0 then 1 else V j := by
     rw [e2, g1, zero, sel_flag, one]
-  obtain vDv : V4 aDv = if V j = 0 then 1 else V j := by
-    rw [e4, o3 aS (by decide), vS]
-  obtain pos : 0 < V4 aDv := by rw [vDv]; split <;> omega_arith
-  refine ⟨ht, ⟨V5, F1, k5, fun k hk hn => ?_, p1, ?_⟩, (((f1.trans f2).trans f3).trans f4).trans f5,
-    ((((r1.trans' r2).trans' r3).trans' r4).trans' r5).mono⟩
+  obtain vS3 : V3 aS = if V j = 0 then 1 else V j := by rw [o3 aS (by decide), vS]
+  obtain pos : 0 < V3 aS := by rw [vS3]; split <;> omega_arith
+  refine ⟨ht, ⟨V5, F1, k5, fun k hk hn => ?_, p1, ?_⟩, ((f1.trans f2).trans f3).trans f5,
+    (((r1.trans' r2).trans' r3).mono).trans' r5⟩
   · simp only [crtArrs, List.mem_cons, List.not_mem_nil, or_false, not_or] at hn
-    obtain ⟨n1, n2, n3, n4, n5⟩ := hn
-    rw [o5 k hk n2 n5 n4, o4 k n3, o3 k n2, o2 k n1]
-  · rw [(e5 pos).2, vDv, o4 aQd (by decide), e3, o2 aD (by decide)]
+    obtain ⟨n1, n2, n3, n4, n5, n6, n7, n8⟩ := hn
+    rw [o5 k hk n2 n5 n6 n7 n3 n4 n8, o3 k n2, o2 k n1]
+  · rw [(e5 pos).2, vS3, e3, o2 aD (by decide)]
 
 /-- The arrays `crtPart` writes. -/
-abbrev crtPartArrs : List Nat := [aS, aQd, aDv, aDt, aDP, aDQ]
+abbrev crtPartArrs : List Nat := [aS, aQd, aDv, aDt, aDP, aDQ, aKQ, aDr, aLr]
 
 /-- `dP` and `dQ`. -/
 theorem crtPart_ok (h : Ws s B Z w nArr) (ks : KS s.mem B w V F) (one : V aOne = 1) (zero : V aZero = 0) :
@@ -1453,8 +1443,8 @@ theorem crtPart_ok (h : Ws s B Z w nArr) (ks : KS s.mem B w V F) (one : V aOne =
   refine ⟨ht, ⟨V2, F2, k2, fun k hk hn => ?_, fun d a => by rw [p2 d a, p1 d a], ?_, ?_⟩, f1.trans f2,
     r1.trans' r2⟩
   · simp only [crtPartArrs, crtArrs, List.mem_cons, List.not_mem_nil, or_false, not_or] at hn o1 o2
-    obtain ⟨n1, n2, n3, n4, n5, n6⟩ := hn
-    rw [o2 k hk ⟨n1, n2, n3, n4, n6⟩, o1 k hk ⟨n1, n2, n3, n4, n5⟩]
+    obtain ⟨n1, n2, n3, n4, n5, n6, n7, n8, n9⟩ := hn
+    rw [o2 k hk ⟨n1, n2, n3, n4, n6, n7, n8, n9⟩, o1 k hk ⟨n1, n2, n3, n4, n5, n7, n8, n9⟩]
   · rw [o2 aDP (by decide) (by decide), e1]
   · rw [e2, o1 aD (by decide) (by decide), o1 aQm (by decide) (by decide)]
 

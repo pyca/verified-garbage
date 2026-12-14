@@ -521,7 +521,7 @@ end
 
 The blocks on the flag slots (`bitOf`, `andS`, `notS`, `andNotS`, `selS`) and
 on a digit (`setDigit`), with a continuation; `ltSE` (a comparison, through
-`aT`), `addToE` (a sum), `divE` (the division through `aDv`) and `invOfE`
+`aT`), `addToE` (a sum), `divByE` and `divKE` (the division through `aDv`) and `invOfE`
 (`invOf`: the inverse and the gcd).
 -/
 
@@ -532,9 +532,8 @@ namespace VG.Proof.RsaKeyGen.PPC64LE.Key
 open VG VG.PPC64LE VG.Proof.Mont VG.Proof.Bignum.PPC64LE VG.Proof.Rsa VG.Proof.Rsa.PPC64LE.Keys
 open VG.Impl.Rsa.PPC64LE.Keys (seqs copy sub3 sel half eqS bitOf andS stBorrow aM aNM aZero aT1
  aT3 aT4 sOdd sB sC)
-open VG.Impl.Rsa.PPC64LE.Div (div)
 open VG.Impl.RsaKeyGen.PPC64LE.Key (nArr aDv aT aOne X0 X1 X2 X3 X4 X5 X6 X7 X8 notS andNotS selS setDigit
-  ltS addTo invOf)
+  ltS addTo invOf aKQ aDr aDt aLr divBy divK)
 open VG.Proof.Rsa.KeyWorkspace (arr S num slot)
 
 /-! ## Slots -/
@@ -685,36 +684,83 @@ theorem addToE (h : Ws s B Z w nArr) (ks : KS s.mem B w V F) {o a n z : Nat} (ho
 
 /-! ## The division -/
 
-/-- `div q r aDv t`: `[q] := [q] / [aDv]`, `[r] := [q] mod [aDv]` (for a
-nonzero divisor), and `[t]` scratch. -/
-theorem divE (h : Ws s B Z w nArr) (ks : KS s.mem B w V F) {q r t : Nat} (hq : q < nArr := by decide)
-    (hr : r < nArr := by decide) (ht : t < nArr := by decide) (hqr : q ≠ r := by decide)
-    (hqt : q ≠ t := by decide) (hrt : r ≠ t := by decide) (hqd : q ≠ aDv := by decide)
-    (hrd : r ≠ aDv := by decide) (htd : t ≠ aDv := by decide) :
-    WP isa (div q r aDv t) s fun u => Ws u B Z w nArr ∧
-      (∃ V', KS u.mem B w V' F ∧ (∀ j < nArr, j ≠ q → j ≠ r → j ≠ t → V' j = V j) ∧
-        (0 < V aDv → V' q = V q / V aDv ∧ V' r = V q % V aDv)) ∧
-      KK B w s.mem u.mem ∧ Keep opsRegs s u := by
-  refine WP.mono (div_ok h hq hr (by decide) ht nArr_le hqr hqd hqt hrd hrt (Ne.symm htd) ks.dv)
-    fun u ⟨hu, ku, kr, v⟩ => ⟨hu, ⟨fun j => num u.mem B w j, ?_, fun j hj a b c => ?_, fun hd => ?_⟩,
-      KK.of ku (by intro j hj; simp only [List.mem_cons, List.not_mem_nil, or_false] at hj
-                   rcases hj with rfl | rfl | rfl <;> exact List.mem_range.mpr ‹_›) (by simp), kr.mono⟩
-  · refine ks.step ku (fit_of h) (fun j hj hn => ?_) (fun j _ => rfl) (fun _ _ _ => rfl)
-      (fun d hd => by simp at hd) (fun hd => ?_)
-    · simp only [List.mem_cons, List.not_mem_nil, or_false, not_or] at hn
-      rw [← ks.arrs j hj]
-      exact ku.num (by simp only [List.mem_cons, List.not_mem_nil, or_false]; omega) (by simp) (fit_of h j hj)
-    · simp only [List.mem_cons, List.not_mem_nil, or_false] at hd
-      rcases hd with e | e | e <;> [exact absurd e.symm hqd; exact absurd e.symm hrd; exact absurd e.symm htd]
-  · rw [← ks.arrs j hj]
-    exact ku.num (by simp only [List.mem_cons, List.not_mem_nil, or_false]; omega) (by simp) (fit_of h j hj)
-  · rw [← ks.arrs aDv (by decide)] at hd
-    obtain ⟨e1, e2⟩ := v hd
-    rw [← ks.arrs aDv (by decide), ← ks.arrs q hq]
-    refine ⟨e1, ?_⟩
-    have hl : num1 u.mem B w r < 2 ^ (32 * w) := by
-      rw [e2]; exact Nat.lt_of_lt_of_le (Nat.mod_lt _ hd) (Nat.le_of_lt (val32_lt _ _ _ _))
-    exact (VG.Proof.Rsa.PPC64LE.CrtValues.num_of_num1 hl).trans e2
+/-- `divBy q d`: `[q] := [q] / [d]`, `[aDr] := [q] mod [d]` (for a nonzero
+divisor), by a call of `vg_rsa_key_div` on `aKQ`–`aDt` (`[d]` copied to `aDv`),
+the return address in `aLr`. -/
+theorem divByE (h : Ws s B Z w nArr) (ks : KS s.mem B w V F) {q d : Nat} (hq : q < nArr := by decide)
+    (hd : d < nArr := by decide)
+    (hqK : q ≠ aKQ ∧ q ≠ aDr ∧ q ≠ aDv ∧ q ≠ aDt ∧ q ≠ aLr := by decide)
+    (hdK : d ≠ aKQ ∧ d ≠ aDv := by decide) :
+    WP isa (divBy q d) s fun u => Ws u B Z w nArr ∧
+      (∃ V', KS u.mem B w V' F ∧
+        (∀ j < nArr, j ≠ q → j ≠ aKQ → j ≠ aDr → j ≠ aDv → j ≠ aDt → j ≠ aLr → V' j = V j) ∧
+        V' aDv = V d ∧ (0 < V d → V' q = V q / V d ∧ V' aDr = V q % V d)) ∧
+      KK B w s.mem u.mem ∧ Keep bodyRegs s u := by
+  obtain ⟨q1, q2, q3, q4, q5⟩ := hqK
+  obtain ⟨d1, d2⟩ := hdK
+  unfold divBy
+  rw [wp_seqs_cons (List.cons_ne_nil _ _)]
+  refine WP.mono (copyE h ks (o := aKQ) (a := q) (by decide) hq (Ne.symm q1)) fun t1 ⟨h1, k1, f1, r1⟩ => ?_
+  obtain ⟨V1, k1, e1, o1⟩ := k1.vx
+  rw [wp_seqs_cons (List.cons_ne_nil _ _)]
+  refine WP.mono (copyE h1 k1 (o := aDv) (a := d) (by decide) hd (Ne.symm d2)) fun t2 ⟨h2, k2, f2, r2⟩ => ?_
+  obtain ⟨V2, k2, e2, o2⟩ := k2.vx
+  rw [wp_seqs_cons (List.cons_ne_nil _ _)]
+  refine WP.mono (divCall_ok h2 (j := aKQ) (L := aLr) (by decide) (by decide) (by decide) nArr_le k2.dv)
+    fun t3 ⟨h3, kk3, r3, v3⟩ => ?_
+  simp only [show aKQ + 1 = aDr from rfl, show aKQ + 2 = aDv from rfl, show aKQ + 3 = aDt from rfl] at kk3 v3
+  obtain fr3 : ∀ j < nArr, j ≠ aLr → j ≠ aKQ → j ≠ aDr → j ≠ aDt → num t3.mem B w j = V2 j :=
+    fun j hj a b c e => by
+      rw [← k2.arrs j hj]
+      exact kk3.num (fun x hx => by
+        simp only [List.mem_cons, List.not_mem_nil, or_false] at hx
+        rcases hx with rfl | rfl | rfl | rfl <;> [exact Ne.symm a; exact Ne.symm b; exact Ne.symm c; exact Ne.symm e])
+        (by simp) (fit_of h j hj)
+  obtain k3 : KS t3.mem B w (fun j => num t3.mem B w j) F :=
+    k2.step kk3 (fit_of h) (fun j hj hn => by
+        simp only [List.mem_cons, List.not_mem_nil, or_false, not_or] at hn
+        exact fr3 j hj hn.1 hn.2.1 hn.2.2.1 hn.2.2.2) (fun _ _ => rfl) (fun _ _ _ => rfl)
+      (fun d hd => by simp at hd) (fun hd => absurd hd (by decide))
+  rw [show ∀ x : Prog isa, seqs [x] = x from fun _ => rfl]
+  refine WP.mono (copyE h3 k3 (o := q) (a := aKQ) hq (by decide) q1) fun t ⟨ht, k4, f4, r4⟩ => ?_
+  obtain ⟨V4, k4, e4, o4⟩ := k4.vx
+  obtain vd : V2 aDv = V d := by rw [e2, o1 d d1]
+  refine ⟨ht, ⟨V4, k4, fun j hj a b c e f g => ?_, ?_, fun hp => ?_⟩, ?_, ?_⟩
+  · rw [o4 j a, fr3 j hj g b c f, o2 j e, o1 j b]
+  · rw [o4 aDv (Ne.symm q3), fr3 aDv (by decide) (by decide) (by decide) (by decide) (by decide), vd]
+  · rw [← vd, ← k2.arrs aDv (by decide)] at hp
+    obtain ⟨v1, v2⟩ := v3 hp
+    rw [k2.arrs aDv (by decide), vd, k2.arrs aKQ (by decide), o2 aKQ (by decide), e1] at v1 v2
+    refine ⟨by rw [e4, v1], ?_⟩
+    have hl : num1 t3.mem B w aDr < 2 ^ (32 * w) := by
+      rw [v2]; exact Nat.lt_of_lt_of_le (Nat.mod_lt _ (by rw [← vd, ← k2.arrs aDv (by decide)]; exact hp))
+        (Nat.le_of_lt (ks.lt hd))
+    rw [o4 aDr (Ne.symm q2)]
+    exact (VG.Proof.Rsa.PPC64LE.CrtValues.num_of_num1 hl).trans v2
+  · exact ((f1.trans f2).trans (KK.of kk3)).trans f4
+  · exact (((r1.trans r2).trans r3).trans r4).mono (by decide)
+
+/-- `divK q r d`: `divBy q d`, then the remainder copied to `[r]`. -/
+theorem divKE (h : Ws s B Z w nArr) (ks : KS s.mem B w V F) {q r d : Nat} (hq : q < nArr := by decide)
+    (hr : r < nArr := by decide) (hd : d < nArr := by decide)
+    (hqK : q ≠ aKQ ∧ q ≠ aDr ∧ q ≠ aDv ∧ q ≠ aDt ∧ q ≠ aLr := by decide)
+    (hrK : r ≠ q ∧ r ≠ aDr ∧ r ≠ aDv := by decide)
+    (hdK : d ≠ aKQ ∧ d ≠ aDv := by decide) :
+    WP isa (divK q r d) s fun u => Ws u B Z w nArr ∧
+      (∃ V', KS u.mem B w V' F ∧
+        (∀ j < nArr, j ≠ q → j ≠ r → j ≠ aKQ → j ≠ aDr → j ≠ aDv → j ≠ aDt → j ≠ aLr → V' j = V j) ∧
+        V' aDv = V d ∧ (0 < V d → V' q = V q / V d ∧ V' r = V q % V d)) ∧
+      KK B w s.mem u.mem ∧ Keep bodyRegs s u := by
+  obtain ⟨r1, r2, r3⟩ := hrK
+  unfold divK
+  refine WP.seq (WP.mono (divByE h ks hq hd hqK hdK) fun t1 ⟨h1, ⟨V1, k1, o1, dv1, e1⟩, f1, g1⟩ => ?_)
+  refine WP.mono (copyE h1 k1 (o := r) (a := aDr) hr (by decide) r2) fun t ⟨ht, k2, f2, g2⟩ => ?_
+  obtain ⟨V2, k2, e2, o2⟩ := k2.vx
+  refine ⟨ht, ⟨V2, k2, fun j hj a b c e f g i => ?_, ?_, fun hp => ?_⟩, f1.trans f2, (g1.trans g2).mono (by decide)⟩
+  · rw [o2 j b, o1 j hj a c e f g i]
+  · rw [o2 aDv (Ne.symm r3), dv1]
+  · obtain ⟨v1, v2⟩ := e1 hp
+    exact ⟨by rw [o2 q (Ne.symm r1), v1], by rw [e2, v2]⟩
 
 end
 

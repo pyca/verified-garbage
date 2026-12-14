@@ -547,4 +547,105 @@ theorem divP_ok {s : State} {B : Addr} {Z w N q r d t : Nat} (h : Ws s B Z w N)
     · exact (kx.trans ru).mono (by decide)
     · rw [← xd, ← xq]; exact vu
 
+/-- `divNCall j L`: `divN j (j + 1) (j + 2) (j + 3)` by a call of
+`vg_rsa_key_div_n`, the width `wd` in `r12` passed in `r6`. -/
+theorem divNCall_ok {s : State} {B : Addr} {Z w N j L wd : Nat} (h : Ws s B Z w N) (hjN : j + 4 ≤ N)
+    (hL : L < N) (hLj : L < j ∨ j + 4 ≤ L) (hN : N ≤ 256) (hdz : w32 s.mem B (arr w (j + 2) + 4 * w) = 0)
+    (h12 : s.gpr .r12 = BitVec.ofNat 64 wd) (hev : wd % 2 = 0) (h2 : 2 ≤ wd) (hwd : wd ≤ w)
+    (hlt : num s.mem B w (j + 2) < 2 ^ (32 * wd)) :
+    WP isa (VG.Impl.Rsa.PPC64LE.Div.divNCall j L) s fun u => Ws u B Z w N ∧
+      KeyWorkspace.Keep B w [L, j, j + 1, j + 3] [] s.mem u.mem ∧
+      Keep (.r0 :: .r5 :: .r11 :: .r12 :: .r12 :: stepRegs) s u ∧
+      (0 < num s.mem B w (j + 2) → num u.mem B w j = num s.mem B w j / num s.mem B w (j + 2) ∧
+        num1 u.mem B w (j + 1) = num s.mem B w j % num s.mem B w (j + 2)) := by
+  have hj : j < 2 ^ 15 := by omega_arith
+  have hS : S w = 4 * (w + 2) := rfl
+  have := h.wle
+  have nw := h.nowrap
+  obtain hN4 : arr w (j + 4) ≤ Z := Nat.le_trans (VG.Proof.Rsa.KeyWorkspace.arr_mono hjN) h.fits
+  obtain f : ∀ k < 4, arr w (j + k) + S w ≤ 2 ^ 64 := fun k hk => h.fit64 (by omega_arith)
+  obtain f3 := h.arr_fit (show j + 3 < N by omega_arith)
+  rw [VG.Impl.Rsa.PPC64LE.Div.divNCall, WP.seq_iff]
+  -- `wd` to `r6`.
+  have pre : WP isa (.block [.addi .r6 .r12 0]) s fun u =>
+      (u.gpr .r6 = BitVec.ofNat 64 wd ∧ u.mem = s.mem) ∧ Keep [.r6] s u := by
+    refine WP.keep _ ?_ (by decide)
+    prun [h12, BitVec.add_zero]
+  refine WP.mono pre fun s₁ ⟨⟨r₁, m₁⟩, k₁⟩ => ?_
+  obtain h₁ : Ws s₁ B Z w N := h.of_keep k₁
+  refine WP.mono (callAt_ok (N' := 4) (js := [0, 1, 3]) (rs := .r12 :: stepRegs) h₁ hL hN hj (by simpa using hN4)
+    (by decide) (by decide) (by decide) (fun x hx => by
+      simp only [List.mem_cons, List.not_mem_nil, or_false] at hx
+      rcases hx with rfl | rfl | rfl <;> omega_arith)
+    (P := fun u => 0 < num s.mem B w (j + 2) →
+      num u.mem (B + BitVec.ofNat 64 (j * S w)) w 0 = num s.mem B w j / num s.mem B w (j + 2) ∧
+      num1 u.mem (B + BitVec.ofNat 64 (j * S w)) w 1 = num s.mem B w j % num s.mem B w (j + 2))
+    fun t ht kt rt => ?_) fun v ⟨hv, kv, rv, u, vu, pu⟩ =>
+      ⟨hv, by rw [← m₁]; simpa using kv, (k₁.trans rv).mono (by decide), fun pos => ?_⟩
+  · obtain e : ∀ k < 3, num t.mem (B + BitVec.ofNat 64 (j * S w)) w k = num s.mem B w (j + k) := fun k hk => by
+      rw [num_up, ← m₁]
+      exact kt.num (by simp only [List.mem_singleton, forall_eq]; omega_arith) (by simp) (f k (by omega_arith))
+    have hdz' : w32 t.mem (B + BitVec.ofNat 64 (j * S w)) (arr w 2 + 4 * w) = 0 := by
+      rw [w32_up, ← Nat.add_assoc, arr_up, keep_w32 kt (by simp only [List.mem_singleton, forall_eq]; omega_arith)
+        (f 2 (by decide)), m₁, hdz]
+    obtain t6 : t.gpr .r6 = BitVec.ofNat 64 wd := by rw [rt _ (by decide), r₁]
+    rw [VG.Impl.Rsa.PPC64LE.Div.divNFn, WP.seq_iff]
+    refine WP.mono (WP.keep [.r12] (Q := fun x => x.gpr .r12 = BitVec.ofNat 64 wd ∧ x.mem = t.mem)
+      (by prun [t6, BitVec.add_zero]) (by decide)) fun t' ⟨⟨t'12, mt'⟩, kt'⟩ => ?_
+    obtain hwt : Ws t' (B + BitVec.ofNat 64 (j * S w)) (Z - j * S w) w 4 := ht.of_keep kt'
+    refine WP.mono (divN_ok hwt (by decide) (by decide) (by decide) (by decide) (by decide) (by decide) (by decide)
+      (by decide) (by decide) (by decide) (by decide) (by rw [mt']; exact hdz') t'12 hev h2 hwd
+      (by rw [mt', e 2 (by decide)]; exact hlt)) fun u ⟨_, ku, rk, vu⟩ => ⟨by rw [← mt']; exact ku,
+        (kt'.trans rk).mono (by decide), fun pos => ?_⟩
+    have e0 := e 0 (by decide)
+    have e2 := e 2 (by decide)
+    rw [Nat.add_zero] at e0
+    rw [mt', e0, e2] at vu
+    exact vu pos
+  · obtain ⟨p1, p2⟩ := pu pos
+    have n0 := num_up u.mem B w j 0
+    rw [Nat.add_zero] at n0
+    refine ⟨by rw [vu, ← n0, p1], ?_⟩
+    show val32 _ _ _ _ = _
+    rw [vu, ← val32_up' u.mem B w j 1 (w + 1)]
+    exact p2
+
+/-- `divPCall j L`: `divP j (j + 1) (j + 2) (j + 3)` by the calls. -/
+theorem divPCall_ok {s : State} {B : Addr} {Z w N j L : Nat} (h : Ws s B Z w N) (hjN : j + 4 ≤ N)
+    (hL : L < N) (hLj : L < j ∨ j + 4 ≤ L) (hN : N ≤ 256) (hdz : w32 s.mem B (arr w (j + 2) + 4 * w) = 0)
+    {Ln : Nat} (hlen : s.gpr .r12 = BitVec.ofNat 64 Ln) (hL1 : 1 ≤ Ln) (hLn : Ln < 2 ^ 32)
+    (hlt : num s.mem B w (j + 2) < 2 ^ (8 * Ln)) :
+    WP isa (VG.Impl.Rsa.PPC64LE.Div.divPCall j L) s fun u => Ws u B Z w N ∧
+      KeyWorkspace.Keep B w [L, j, j + 1, j + 3] [] s.mem u.mem ∧
+      Keep (.r0 :: .r5 :: .r11 :: .r12 :: stepRegs) s u ∧
+      (0 < num s.mem B w (j + 2) → num u.mem B w j = num s.mem B w j / num s.mem B w (j + 2) ∧
+        num1 u.mem B w (j + 1) = num s.mem B w j % num s.mem B w (j + 2)) := by
+  have := h.wle
+  have := h.wpos
+  rw [VG.Impl.Rsa.PPC64LE.Div.divPCall, WP.seq_iff]
+  refine WP.mono (WP.keep [.r0, .r12] (Q := fun x => x.gpr .r12 = BitVec.ofNat 64 (2 * ((Ln + 7) / 8)) ∧
+      x.gpr .r0 = BitVec.ofNat 64 (decide (w < 2 * ((Ln + 7) / 8))).toNat ∧ x.mem = s.mem)
+    (by prun [setWd, hlen, h.r29, setWd_r12 hLn,
+      setWd_r0 (show w < 2 ^ 32 by omega_arith) (show 2 * ((Ln + 7) / 8) < 2 ^ 32 by omega_arith)])
+    (by decide)) fun x ⟨⟨x12, x0, xm⟩, kx⟩ => ?_
+  obtain hx : Ws x B Z w N := h.of_keep kx
+  obtain xdz : w32 x.mem B (arr w (j + 2) + 4 * w) = 0 := by rw [xm]; exact hdz
+  obtain xd : num x.mem B w (j + 2) = num s.mem B w (j + 2) := by rw [xm]
+  obtain xq : num x.mem B w j = num s.mem B w j := by rw [xm]
+  refine WP.ite _ (VG.PPC64LE.eval_zero_ofNat x .r0 (k := (decide (w < 2 * ((Ln + 7) / 8))).toNat)
+    (by cases decide (w < 2 * ((Ln + 7) / 8)) <;> decide) x0) (fun e => ?_) (fun e => ?_)
+  · have hwd : 2 * ((Ln + 7) / 8) ≤ w := by
+      by_contra hc
+      rw [decide_eq_true (show w < 2 * ((Ln + 7) / 8) by omega_arith)] at e
+      simp at e
+    obtain hp : 2 ^ (8 * Ln) ≤ 2 ^ (32 * (2 * ((Ln + 7) / 8))) := Nat.pow_le_pow_right (by decide) (by omega_arith)
+    refine WP.mono (divNCall_ok hx hjN hL hLj hN xdz x12 (by omega_arith) (by omega_arith) hwd
+      (by rw [xd]; omega_arith)) fun u ⟨hu, ku, ru, vu⟩ => ⟨hu, by rw [← xm]; exact ku, ?_, ?_⟩
+    · exact (kx.trans ru).mono (by decide)
+    · rw [← xd, ← xq]; exact vu
+  · refine WP.mono (divCall_ok hx hjN hL hLj hN xdz) fun u ⟨hu, ku, ru, vu⟩ =>
+      ⟨hu, by rw [← xm]; exact ku, ?_, ?_⟩
+    · exact (kx.trans ru).mono (by decide)
+    · rw [← xd, ← xq]; exact vu
+
 end VG.Proof.Rsa.PPC64LE.Keys

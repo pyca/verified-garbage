@@ -88,9 +88,11 @@ def aF : Nat := 32
 def aU2 : Nat := 33
 def aV2 : Nat := 34
 def aG : Nat := 35
-def aL : Nat := 36
-def aDv : Nat := 37
-def aDr : Nat := 38
+/-- The division's quotient, remainder, divisor and temporary, in this order
+(`Div.divCall`). -/
+def aKQ : Nat := 36
+def aDr : Nat := 37
+def aDv : Nat := 38
 def aDt : Nat := 39
 def aME : Nat := 40
 def aQd : Nat := 41
@@ -112,8 +114,11 @@ def aMa : Nat := 56
 def aMb : Nat := 57
 def aMm : Nat := 58
 def aMn : Nat := 59
+def aL : Nat := 60
+/-- The division's return address (`Div.divCall`). -/
+def aLr : Nat := 61
 /-- The number of arrays. -/
-def nArr : Nat := 60
+def nArr : Nat := 62
 
 /-! ## The header
 
@@ -212,8 +217,12 @@ def nW : List Instr := [.addi .r11 .r29 0]
 def gcdUV : Prog isa := seqs ([.block (bitOf X0 aV ++ notS X0 X0), sel aU2 aU aV X0, sel aV2 aV aU X0] ++
   ltS X1 aV2 aTwo ++ [sel aS aV2 aThree X1, invOf aU2 aS nP, sel aG 1 aOne X1])
 
-/-- `[q] := [q] / [d]` (`[aDr]` := the remainder), through `aDv`. -/
-def divBy (q d : Nat) : Prog isa := seqs [copy aDv d, div q aDr aDv aDt]
+/-- `[q] := [q] / [d]` (`[aDr]` := the remainder), by a call of
+`vg_rsa_key_div` on `aKQ`–`aDt`. -/
+def divBy (q d : Nat) : Prog isa := seqs [copy aKQ q, copy aDv d, divCall aKQ aLr, copy q aKQ]
+
+/-- `[q] := [q] / [d]` and `[r] :=` the remainder. -/
+def divK (q r d : Nat) : Prog isa := .seq (divBy q d) (copy r aDr)
 
 /-- `[aL] := lcm(p - 1, q - 1)`. -/
 def lcmPart : Prog isa := seqs [halving, gcdUV, copy aL aF, divBy aL aG]
@@ -229,10 +238,10 @@ def eFlags : Prog isa := seqs ([.block (bitOf X3 aE), eqS X4 aE aOne] ++ ltS X5 
 /-- `e` odd and at least 3 (modulus `mE`, `e` or 3): `L = mE Q + R`,
 `x = R⁻¹ mod mE`, `t = mE - x`, `[aDo] := Q t + (R t + 1) / mE`, and
 `X6` := `L ≥ 2` and `gcd(R, mE) = 1`. -/
-def dOdd : Prog isa := seqs ([.block (andNotS X0 X5 X3), sel aME aThree aE X0, copy aQd aL, copy aDv aME,
-  div aQd aR aDv aDt, invOf aR aME nTwo, eqS X1 1 aOne, sub3 aTt aME 3,
+def dOdd : Prog isa := seqs ([.block (andNotS X0 X5 X3), sel aME aThree aE X0, copy aQd aL,
+  divK aQd aR aME, invOf aR aME nTwo, eqS X1 1 aOne, sub3 aTt aME 3,
   mulTo aQt aQd aTt [.li .r11 64], mulTo aRt aR aTt [.li .r11 64], addTo aRt aOne aNc aZero,
-  div aRt aDr aDv aDt, copy aDo aQt, addTo aDo aRt aNc aZero] ++ ltS X2 aL aTwo ++
+  divBy aRt aME, copy aDo aQt, addTo aDo aRt aNc aZero] ++ ltS X2 aL aTwo ++
   [.block (andNotS X6 X2 X1)])
 
 /-- `e = 1`: `X7` := `L ≠ 1`; `X6` and `[aS]` the odd case's or `e = 1`'s. -/
@@ -260,7 +269,7 @@ def qinvPart : Prog isa := seqs ([.block (bitOf X0 aP)] ++ ltS X1 aP aThree ++
 
 /-- `[o] := d mod [j]`, by 1 for `[j] = 0`. -/
 def crtOf (o j : Nat) : Prog isa :=
-  seqs [eqS X2 j aZero, sel aS j aOne X2, copy aQd aD, copy aDv aS, div aQd o aDv aDt]
+  seqs [eqS X2 j aZero, sel aS j aOne X2, copy aQd aD, divK aQd o aS]
 
 /-- `dP` into `aDP` and `dQ` into `aDQ`. -/
 def crtPart : Prog isa := seqs [crtOf aDP aPm, crtOf aDQ aQm]

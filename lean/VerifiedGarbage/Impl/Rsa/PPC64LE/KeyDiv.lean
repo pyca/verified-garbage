@@ -126,4 +126,25 @@ def divG (q : Bool) (a r m t sv : Nat) (dw aw : List Instr) : Prog isa := seqs [
 /-- `[r] := [a] mod [m]` and `[a] :=` the quotient. -/
 def divQ (a r m t sv : Nat) (dw aw : List Instr) : Prog isa := divG true a r m t sv dw aw
 
+/-! ## As functions
+
+`divW` as an internal function for every caller, on arrays 0–4 of a base
+`r31` that the caller moves up to array `j` and back: the save area `j`, the
+remainder `j + 1`, the divisor `j + 2`, the temporary `j + 3` and the dividend
+`j + 4`. The link register is kept in `r24`, which `divW` does not write: its
+callers save `r24` on entry and restore it on exit, and use it for nothing else. -/
+
+/-- `vg_rsa_key_div_w` (`top = none`) and `vg_rsa_key_div_w1` (`top = some 1`). -/
+def divWFn (top : Option Nat) : Prog isa := divW 4 1 2 3 0 top
+
+/-- The function's name for `top`. -/
+def divWName : Option Nat → String
+  | none => "vg_rsa_key_div_w"
+  | some k => s!"vg_rsa_key_div_w{k}"
+
+/-- `divW (j + 4) (j + 1) (j + 2) (j + 3) j top`, by a call of the function. -/
+def divWCall (j : Nat) (top : Option Nat := none) : Prog isa :=
+  .seq (.block [.li .r0 j, .mul .r0 .r0 .r30, .add .r31 .r31 .r0, .mflr .r24]) <|
+  .seq (.call (divWName top) (divWFn top)) (.block [.mtlr .r24, .li .r0 j, .mul .r0 .r0 .r30, .sub .r31 .r31 .r0])
+
 end VG.Impl.Rsa.PPC64LE.KeyDiv
