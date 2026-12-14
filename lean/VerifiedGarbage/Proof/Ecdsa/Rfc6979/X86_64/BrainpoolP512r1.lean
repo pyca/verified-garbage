@@ -81,24 +81,24 @@ def brainpoolp512r1 (hL : Weierstrass.Law Spec.BrainpoolP512r1.curve)
 /-! ## The function as emitted -/
 
 theorem brainpoolp512r1_stub (hL : Weierstrass.Law Spec.BrainpoolP512r1.curve) (hI : Weierstrass.X86_64.InvSounds) :
-    Shared.Scrub.WrapStub (brainpoolp512r1 hL hI) Spec.Ecdsa.Rfc6979.Curves.brainpoolp512r1.tries := by
-  dsimp only [Shared.Scrub.WrapStub, cfgS, cfgT, brainpoolp512r1]
+    Shared.Scrub.WrapStubG (brainpoolp512r1 hL hI) Spec.Ecdsa.Rfc6979.Curves.brainpoolp512r1.tries := by
+  dsimp only [Shared.Scrub.WrapStubG, Shared.Scrub.StubOk, cfgS, cfgT, brainpoolp512r1]
   exact ⟨by lit_decide, by decide, by decide, by lit_decide⟩
 
-/-- `vg_ecdsa_brainpoolp512r1_sign`, with the tables of `vs`, as emitted (`Impl.Ecdsa.Rfc6979.X86_64.Shared.Fn.sign`), its
+/-- `vg_ecdsa_brainpoolp512r1_sign`, with the tables of `vs`, as emitted (`Impl.Ecdsa.Rfc6979.X86_64.Shared.Fn.signG`), its
 cleanup included, meets its contract in constant time and returns without secret residue. -/
 theorem brainpoolp512r1T_scrubbed (hL : Weierstrass.Law Spec.BrainpoolP512r1.curve) (hI : Weierstrass.X86_64.InvSounds) (vs : List Proof.Pbkdf2.Md.X86_64.MdHash) (h : OK vs ∧ "VG_BRAINPOOLP512R1_COMB" ∉ Proof.HmacTable.X86_64.names vs ∧
       "VG_BRAINPOOLP512R1_COMB_TOP" ∉ Proof.HmacTable.X86_64.names vs)
     (hu : ∀ w ∈ vs, Proof.HmacTable.X86_64.HmacUp w) :
-    VerifiedScrubbed X86_64.target (Impl.Ecdsa.Rfc6979.X86_64.Shared.Fn.sign (cfgT (brainpoolp512r1 hL hI) Spec.Ecdsa.Rfc6979.Curves.brainpoolp512r1.tries vs))
+    VerifiedScrubbed X86_64.target (Impl.Ecdsa.Rfc6979.X86_64.Shared.Fn.signG (cfgT (brainpoolp512r1 hL hI) Spec.Ecdsa.Rfc6979.Curves.brainpoolp512r1.tries vs))
       (Shared.specKW Spec.Ecdsa.Rfc6979.Curves.brainpoolp512r1 Impl.Ecdsa.X86_64.brainpoolp512r1S.combConsts vs (brainpoolp512r1 hL hI).coreN
-        (Impl.Ecdsa.Rfc6979.X86_64.Shared.Fn.stack (cfgT (brainpoolp512r1 hL hI) Spec.Ecdsa.Rfc6979.Curves.brainpoolp512r1.tries vs))) 32 :=
-  Shared.Scrub.wrapT_scrubbed (R := (brainpoolp512r1 hL hI)) (T := Spec.Ecdsa.Rfc6979.Curves.brainpoolp512r1) ⟨rfl, by decide, by decide⟩ rfl h.1 (by decide)
+        (Impl.Ecdsa.Rfc6979.X86_64.Shared.Fn.stackG (cfgT (brainpoolp512r1 hL hI) Spec.Ecdsa.Rfc6979.Curves.brainpoolp512r1.tries vs))) 32 :=
+  Shared.Scrub.wrapTG_scrubbed (R := (brainpoolp512r1 hL hI)) (T := Spec.Ecdsa.Rfc6979.Curves.brainpoolp512r1) ⟨rfl, by decide, by decide⟩ rfl rfl h.1
     (fun k hk => Shared.sat_twoW (T := Spec.Ecdsa.Rfc6979.Curves.brainpoolp512r1) h.1 brainpoolp512r1SatMem h.2.1 h.2.2 (by decide) (by rw [brainpoolp512r1W_length]; decide) (by rw [brainpoolp512r1TW_length]; decide) brainpoolp512r1SatMem_held brainpoolp512r1SatMem_heldT (by decide) rfl _ k hk) hu (brainpoolp512r1_stub hL hI)
 
 theorem brainpoolp512r1T_spSafe (hL : Weierstrass.Law Spec.BrainpoolP512r1.curve) (hI : Weierstrass.X86_64.InvSounds) (vs : List Proof.Pbkdf2.Md.X86_64.MdHash) :
-    (Impl.Ecdsa.Rfc6979.X86_64.Shared.Fn.sign (cfgT (brainpoolp512r1 hL hI) Spec.Ecdsa.Rfc6979.Curves.brainpoolp512r1.tries vs)).all
+    (Impl.Ecdsa.Rfc6979.X86_64.Shared.Fn.signG (cfgT (brainpoolp512r1 hL hI) Spec.Ecdsa.Rfc6979.Curves.brainpoolp512r1.tries vs)).all
       (fun i => !VG.X86_64.isa.writesSp i) = true :=
-  Shared.Scrub.wrapT_spSafe _ _ _ (by decide) .sse
+  Shared.Scrub.wrapTG_spSafe _ _ _
 
 end VG.Proof.Ecdsa.Rfc6979.X86_64

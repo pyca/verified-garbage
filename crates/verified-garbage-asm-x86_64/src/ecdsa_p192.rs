@@ -100,18 +100,18 @@ call {vg_p192_mul_n}
 /// * The contents of `scratch` on return are unspecified and may contain secrets; the caller must destroy them after use.
 /// * `hmac` is a table of HMAC over the hash function of the digest, which RFC 6979 uses: the one of `VG.Spec.Mgf1.hashes` at the index in its first word of data (the HMAC tables of this crate, `fn_tables`, say which they name).
 /// * `out` and `scratch` must not overlap each other, `d`, `digest` or `hmac` (distinct Rust objects never do).
-/// * None of `out`, `d`, `digest`, `scratch` and `hmac` may overlap the return address on the stack or the 696 bytes of stack below it, or wrap around the end of the address space (no Rust object does).
+/// * None of `out`, `d`, `digest`, `scratch` and `hmac` may overlap the return address on the stack or the 704 bytes of stack below it, or wrap around the end of the address space (no Rust object does).
 /// * `hmac` must be the `as_ptr()` of one of the `Hmac` tables of functions of this crate (`fn_tables`), and the CPU must support the features its constant `<TABLE>_FEATURES` gives, if it has one.
 #[unsafe(naked)]
 pub(crate) unsafe extern "sysv64" fn vg_ecdsa_p192_sign(out: *mut [u8; 48], d: *const [u8; 24], digest: *const u8, digest_len: usize, scratch: *mut [u64; 1024], hmac: *const [usize; 6]) -> u32 {
     core::arch::naked_asm!(
-        r#".base64 "SIPsMA=="
+        r#".base64 "SIPsOA=="
 lea rax, [rip + {vg_ecdsa_p192_sign_k}]
-.base64 "SIkEJLgIAAAASIlEJAhIuDEo0rSxyWsUSIlEJBBIx8A2+N6ZSIlEJBhIx8D/////SIlEJCC4AAAAAEiJRCQo"
-call {vg_ecdsa_rfc6979_sign_q24}
-.base64 "SIPEMGYP78BmD+/JZg/v0mYP79tmD+/kZg/v7WYP7/ZmD+//ZkUP78BmRQ/vyWZFD+/SZkUP79tmRQ/v5GZFD+/tZkUP7/ZmRQ/v/0Ux20iD7AhMiRwkSIHssAIAAPMPf4QkoAIAAPMPf4QkkAIAAPMPf4QkgAIAAPMPf4QkcAIAAPMPf4QkYAIAAPMPf4QkUAIAAPMPf4QkQAIAAPMPf4QkMAIAAPMPf4QkIAIAAPMPf4QkEAIAAPMPf4QkAAIAAPMPf4Qk8AEAAPMPf4Qk4AEAAPMPf4Qk0AEAAPMPf4QkwAEAAPMPf4QksAEAAPMPf4QkoAEAAPMPf4QkkAEAAPMPf4QkgAEAAPMPf4QkcAEAAPMPf4QkYAEAAPMPf4QkUAEAAPMPf4QkQAEAAPMPf4QkMAEAAPMPf4QkIAEAAPMPf4QkEAEAAPMPf4QkAAEAAPMPf4Qk8AAAAPMPf4Qk4AAAAPMPf4Qk0AAAAPMPf4QkwAAAAPMPf4QksAAAAPMPf4QkoAAAAPMPf4QkkAAAAPMPf4QkgAAAAPMPf0QkcPMPf0QkYPMPf0QkUPMPf0QkQPMPf0QkMPMPf0QkIPMPf0QkEPMPfwQkSIHEsAIAAEiDxAiJwDHJMdIx9jH/RTHARTHJRTHSww=="
+.base64 "SIkEJLgIAAAASIlEJAi4GAAAAEiJRCQQSLgxKNK0sclrFEiJRCQYSMfANvjemUiJRCQgSMfA/////0iJRCQouAAAAABIiUQkMA=="
+call {vg_ecdsa_rfc6979_sign}
+.base64 "SIPEOGYP78BmD+/JZg/v0mYP79tmD+/kZg/v7WYP7/ZmD+//ZkUP78BmRQ/vyWZFD+/SZkUP79tmRQ/v5GZFD+/tZkUP7/ZmRQ/v/0Ux20iD7AhMiRwkSIHsuAIAAPMPf4QkqAIAAPMPf4QkmAIAAPMPf4QkiAIAAPMPf4QkeAIAAPMPf4QkaAIAAPMPf4QkWAIAAPMPf4QkSAIAAPMPf4QkOAIAAPMPf4QkKAIAAPMPf4QkGAIAAPMPf4QkCAIAAPMPf4Qk+AEAAPMPf4Qk6AEAAPMPf4Qk2AEAAPMPf4QkyAEAAPMPf4QkuAEAAPMPf4QkqAEAAPMPf4QkmAEAAPMPf4QkiAEAAPMPf4QkeAEAAPMPf4QkaAEAAPMPf4QkWAEAAPMPf4QkSAEAAPMPf4QkOAEAAPMPf4QkKAEAAPMPf4QkGAEAAPMPf4QkCAEAAPMPf4Qk+AAAAPMPf4Qk6AAAAPMPf4Qk2AAAAPMPf4QkyAAAAPMPf4QkuAAAAPMPf4QkqAAAAPMPf4QkmAAAAPMPf4QkiAAAAPMPf0QkePMPf0QkaPMPf0QkWPMPf0QkSPMPf0QkOPMPf0QkKPMPf0QkGPMPf0QkCEyJHCRIgcS4AgAASIPECInAMckx0jH2Mf9FMcBFMclFMdLD"
 .p2align 6"#,
-        vg_ecdsa_rfc6979_sign_q24 = sym super::ecdsa_p192::vg_ecdsa_rfc6979_sign_q24::vg_ecdsa_rfc6979_sign_q24,
+        vg_ecdsa_rfc6979_sign = sym super::ecdsa_brainpoolp224r1::vg_ecdsa_rfc6979_sign::vg_ecdsa_rfc6979_sign,
         vg_ecdsa_p192_sign_k = sym super::ecdsa_p192::vg_ecdsa_p192_sign_k::vg_ecdsa_p192_sign_k,
     )
 }
@@ -119,10 +119,6 @@ call {vg_ecdsa_rfc6979_sign_q24}
 #[rustfmt::skip]
 #[path = "internal/vg_ecdsa_p192_sign_k.rs"]
 pub(crate) mod vg_ecdsa_p192_sign_k;
-
-#[rustfmt::skip]
-#[path = "internal/vg_ecdsa_rfc6979_sign_q24.rs"]
-pub(crate) mod vg_ecdsa_rfc6979_sign_q24;
 
 #[rustfmt::skip]
 #[path = "internal/vg_p192_mul_n.rs"]

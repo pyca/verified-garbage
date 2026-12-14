@@ -92,7 +92,7 @@ def artifactsFor (vs : List Proof.Pbkdf2.Md.X86_64.MdHash)
   if hv : OK vs ∧ "VG_P224_HCOMB" ∉ names vs ∧ "VG_P224_HCOMB_TOP" ∉ names vs then [
     Spec.Ecdsa.Rfc6979.Curves.p224SignApi.artifact X86_64.target
       { tables := [("hmac", tables vs)]
-        code := Impl.Ecdsa.Rfc6979.X86_64.Shared.Fn.sign (Proof.Ecdsa.Rfc6979.X86_64.cfgT (p224 hasLaw.law hasLaw.inv) Spec.Ecdsa.Rfc6979.Curves.p224.tries vs)
+        code := Impl.Ecdsa.Rfc6979.X86_64.Shared.Fn.signG (Proof.Ecdsa.Rfc6979.X86_64.cfgT (p224 hasLaw.law hasLaw.inv) Spec.Ecdsa.Rfc6979.Curves.p224.tries vs)
         verified := Proof.Ecdsa.Rfc6979.X86_64.p224T_scrubbed hasLaw.law hasLaw.inv vs hv hu
         spSafe := Proof.Ecdsa.Rfc6979.X86_64.p224T_spSafe hasLaw.law hasLaw.inv vs }]
   else []

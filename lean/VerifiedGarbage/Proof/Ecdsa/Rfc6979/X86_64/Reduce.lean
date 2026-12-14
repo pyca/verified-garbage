@@ -403,6 +403,8 @@ structure Lay (dn : Nat) where
   f : Fns
   /-- The addresses of `H`'s HMAC functions, public. -/
   fa : String → Addr
+  /-- Further regions the code only reads (the slots of a caller's data). -/
+  xr : List Region
 
 namespace Lay
 
@@ -430,8 +432,10 @@ abbrev TS : Region := ⟨L.B + BitVec.ofNat 64 (240 + 8 * L.e), 8⟩
 abbrev LOW : Region := ⟨L.B, 208⟩
 /-- The frame above its pointers and the slots of `D` and `B`. -/
 abbrev HIGH : Region := ⟨L.B + BitVec.ofNat 64 256, 8 * L.e - 16⟩
-/-- The tables of constants. -/
-abbrev TBLs : List Region := Abi.constRegions L.sy L.cs
+/-- The tables of constants `core` reads. -/
+abbrev CR : List Region := Abi.constRegions L.sy L.cs
+/-- What the code reads but the buffers: the tables of constants, and `xr`. -/
+abbrev TBLs : List Region := L.CR ++ L.xr
 
 /-- What the contract says of where the buffers and the stack are (`d` and
 `digest`, which are only read, may overlap). -/
@@ -808,7 +812,7 @@ def lay (dn q e : Nat) (he : e = 48) (xs : Nat) (hx : xs = 0 ∨ xs = 8) (cs : L
     (H : Hash) (f : Fns) (s : State) : Lay dn :=
   ⟨s.gpr .rdi, s.gpr .rsi, s.gpr .rdx, s.gpr .rcx, s.gpr .r9, s.gpr .rsp - BitVec.ofNat 64 (248 + 8 * e), q, e,
     he, xs, hx, cs, fun n => if n ∈ cs.map Prod.fst then s.syms n else 0, H, f,
-    fun n => if n ∈ [H.hmacInitAnyN, H.updN, H.hmacFinN] then s.syms n else 0⟩
+    fun n => if n ∈ [H.hmacInitAnyN, H.updN, H.hmacFinN] then s.syms n else 0, []⟩
 
 /-- What the contract says of the table at `r9`, after the entry: it holds
 `H`'s HMAC functions, which an indirect call of `f`'s reaches, and `r10` and
@@ -829,8 +833,9 @@ theorem lay_sy (dn q e : Nat) (he : e = 48) (xs : Nat) (hx : xs = 0 ∨ xs = 8) 
 
 theorem lay_tbls (dn q e : Nat) (he : e = 48) (xs : Nat) (hx : xs = 0 ∨ xs = 8) (cs : List (String × List (BitVec 64))) {H : Hash} {f : Fns}
     (s : State) :
-    (lay dn q e he xs hx cs H f s).TBLs = Abi.constRegions (fun n => s.syms n) cs :=
-  constRegions_congr (lay_sy dn q e he xs hx (H := H) (f := f) s)
+    (lay dn q e he xs hx cs H f s).TBLs = Abi.constRegions (fun n => s.syms n) cs := by
+  rw [Lay.TBLs, show (lay dn q e he xs hx cs H f s).xr = [] from rfl, List.append_nil]
+  exact constRegions_congr (lay_sy dn q e he xs hx (H := H) (f := f) s)
 
 theorem lay_ok {cs : List (String × List (BitVec 64))} {I : Proof.Ecdsa.Rfc6979.Instance} {e : Nat}
     (he : e = 48) {xs : Nat} (hx : xs = 0 ∨ xs = 8) {H : Hash} {f : Fns} {ns : List String} {s : State}

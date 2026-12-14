@@ -79,23 +79,23 @@ def secp256k1 (hL : Weierstrass.Law Spec.Secp256k1.curve)
 /-! ## The function as emitted -/
 
 theorem secp256k1_stub (hL : Weierstrass.Law Spec.Secp256k1.curve) (hI : Weierstrass.X86_64.InvSounds) :
-    Shared.Scrub.WrapStub (secp256k1 hL hI) Spec.Ecdsa.Rfc6979.Curves.secp256k1.tries := by
-  dsimp only [Shared.Scrub.WrapStub, cfgS, cfgT, secp256k1]
+    Shared.Scrub.WrapStubG (secp256k1 hL hI) Spec.Ecdsa.Rfc6979.Curves.secp256k1.tries := by
+  dsimp only [Shared.Scrub.WrapStubG, Shared.Scrub.StubOk, cfgS, cfgT, secp256k1]
   exact ⟨by lit_decide, by decide, by decide, by lit_decide⟩
 
-/-- `vg_ecdsa_secp256k1_sign`, with the tables of `vs`, as emitted (`Impl.Ecdsa.Rfc6979.X86_64.Shared.Fn.sign`), its
+/-- `vg_ecdsa_secp256k1_sign`, with the tables of `vs`, as emitted (`Impl.Ecdsa.Rfc6979.X86_64.Shared.Fn.signG`), its
 cleanup included, meets its contract in constant time and returns without secret residue. -/
 theorem secp256k1T_scrubbed (hL : Weierstrass.Law Spec.Secp256k1.curve) (hI : Weierstrass.X86_64.InvSounds) (vs : List Proof.Pbkdf2.Md.X86_64.MdHash) (h : OK vs)
     (hu : ∀ w ∈ vs, Proof.HmacTable.X86_64.HmacUp w) :
-    VerifiedScrubbed X86_64.target (Impl.Ecdsa.Rfc6979.X86_64.Shared.Fn.sign (cfgT (secp256k1 hL hI) Spec.Ecdsa.Rfc6979.Curves.secp256k1.tries vs))
+    VerifiedScrubbed X86_64.target (Impl.Ecdsa.Rfc6979.X86_64.Shared.Fn.signG (cfgT (secp256k1 hL hI) Spec.Ecdsa.Rfc6979.Curves.secp256k1.tries vs))
       (Shared.specKW Spec.Ecdsa.Rfc6979.Curves.secp256k1 Impl.Ecdsa.X86_64.secp256k1.combConsts vs (secp256k1 hL hI).coreN
-        (Impl.Ecdsa.Rfc6979.X86_64.Shared.Fn.stack (cfgT (secp256k1 hL hI) Spec.Ecdsa.Rfc6979.Curves.secp256k1.tries vs))) 32 :=
-  Shared.Scrub.wrapT_scrubbed (R := (secp256k1 hL hI)) (T := Spec.Ecdsa.Rfc6979.Curves.secp256k1) ⟨rfl, by decide, by decide⟩ rfl h (by decide)
+        (Impl.Ecdsa.Rfc6979.X86_64.Shared.Fn.stackG (cfgT (secp256k1 hL hI) Spec.Ecdsa.Rfc6979.Curves.secp256k1.tries vs))) 32 :=
+  Shared.Scrub.wrapTG_scrubbed (R := (secp256k1 hL hI)) (T := Spec.Ecdsa.Rfc6979.Curves.secp256k1) ⟨rfl, by decide, by decide⟩ rfl rfl h
     (fun k hk => Shared.sat_nilW (T := Spec.Ecdsa.Rfc6979.Curves.secp256k1) h (by decide) rfl _ k hk) hu (secp256k1_stub hL hI)
 
 theorem secp256k1T_spSafe (hL : Weierstrass.Law Spec.Secp256k1.curve) (hI : Weierstrass.X86_64.InvSounds) (vs : List Proof.Pbkdf2.Md.X86_64.MdHash) :
-    (Impl.Ecdsa.Rfc6979.X86_64.Shared.Fn.sign (cfgT (secp256k1 hL hI) Spec.Ecdsa.Rfc6979.Curves.secp256k1.tries vs)).all
+    (Impl.Ecdsa.Rfc6979.X86_64.Shared.Fn.signG (cfgT (secp256k1 hL hI) Spec.Ecdsa.Rfc6979.Curves.secp256k1.tries vs)).all
       (fun i => !VG.X86_64.isa.writesSp i) = true :=
-  Shared.Scrub.wrapT_spSafe _ _ _ (by decide) .sse
+  Shared.Scrub.wrapTG_spSafe _ _ _
 
 end VG.Proof.Ecdsa.Rfc6979.X86_64

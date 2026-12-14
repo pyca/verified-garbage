@@ -146,10 +146,23 @@ structure CI (P : RfcHash) {dn : Nat} (L : Lay dn) (g : Reg → BitVec 64) (m₀
   t : tOf L u.mem (j * P.H.D) = (Spec.Ecdsa.Rfc6979.genT P.ok.SH.H K j V₀).1
   saved : SavedK P L u.mem K
 
-/-- One more `V`. -/
-theorem step_ok (hL : L.Ok) (hT : TabL P L) {t₀ : State} {K V₀ : List Byte} {j : Nat} (hj : (j + 1) * P.H.D ≤ 136)
+/-- What `tStep` does, of code `ts` in its place (`tStep_ok`): `T` longer
+by `D` bytes, and the carry flag set iff it is still shorter than `Q`. -/
+def TStepOk (P : RfcHash) {dn : Nat} (L : Lay dn) (g : Reg → BitVec 64) (m₀ : Mem) (ts : List Instr) : Prop :=
+  ∀ {u : State} {a : Nat}, Ctx L g m₀ u → tlen L u.mem = BitVec.ofNat 64 a → a + P.H.D < 2 ^ 63 →
+    WP isa (.block ts) u fun u' => Ctx L g m₀ u' ∧
+      Frame [⟨L.B + BitVec.ofNat 64 (24 + fTlen), 8⟩] u.mem u'.mem ∧
+      tlen L u'.mem = BitVec.ofNat 64 (a + P.H.D) ∧ u'.cf = some (decide (a + P.H.D < P.Q))
+
+/-- The candidate's step, with code `ts` in `tStep`'s place. -/
+abbrev candStepA (P : RfcHash) (ts : List Instr) : Prog isa :=
+  .seq (cfgOf P).hmacVR (.seq (.block Cfg.keepArgs) (.seq Cfg.cpLoop (.block ts)))
+
+/-- One more `V`, by code `ts` that does what `tStep` does. -/
+theorem step_okA (hL : L.Ok) (hT : TabL P L) {ts : List Instr} (hts : TStepOk P L g m₀ ts) {t₀ : State}
+    {K V₀ : List Byte} {j : Nat} (hj : (j + 1) * P.H.D ≤ 136)
     {u : State} (hI : CI P L g m₀ t₀ K V₀ j u) :
-    WP isa (cfgOf P).candStep u fun u' => CI P L g m₀ t₀ K V₀ (j + 1) u' ∧
+    WP isa (candStepA P ts) u fun u' => CI P L g m₀ t₀ K V₀ (j + 1) u' ∧
       u'.cf = some (decide ((j + 1) * P.H.D < P.Q)) := by
   have he := L.he
   have hnb := hL.nb
@@ -193,7 +206,7 @@ theorem step_ok (hL : L.Ok) (hT : TabL P L) {t₀ : State} {K V₀ : List Byte} 
       simp only [List.mem_singleton] at hr; subst hr
       exact Offset.disjoint _ (.inl (by simp only [fTlen, fT]; omega_using [])) (by simp only [fTlen]; omega_using [])
         (by simp only [fT]; omega_using [hj, hjD])) (by decide)
-  refine WP.mono (tStep_ok hL hT hc₃ hl₃ (by omega_using [hj, hjD])) fun u₄ ⟨hc₄, hf₄, hl₄, hcf₄⟩ => ?_
+  refine WP.mono (hts hc₃ hl₃ (by omega_using [hj, hjD])) fun u₄ ⟨hc₄, hf₄, hl₄, hcf₄⟩ => ?_
   -- What the copy and the length's store keep.
   have kp : ∀ {o n : Nat}, 24 ≤ o → o + n ≤ 24 + fTlen →
       Spec.Sha256.bytesAt u₄.mem (L.B + BitVec.ofNat 64 o) n = Spec.Sha256.bytesAt u₁.mem (L.B + BitVec.ofNat 64 o) n :=
@@ -248,6 +261,13 @@ theorem step_ok (hL : L.Ok) (hT : TabL P L) {t₀ : State} {K V₀ : List Byte} 
     · simp only [List.mem_singleton] at hr; subst hr
       exact (hL.stk_scr (by simp only [fTlen]; omega_using []) (by decide)).symm
 
+/-- One more `V`. -/
+theorem step_ok (hL : L.Ok) (hT : TabL P L) {t₀ : State} {K V₀ : List Byte} {j : Nat} (hj : (j + 1) * P.H.D ≤ 136)
+    {u : State} (hI : CI P L g m₀ t₀ K V₀ j u) :
+    WP isa (cfgOf P).candStep u fun u' => CI P L g m₀ t₀ K V₀ (j + 1) u' ∧
+      u'.cf = some (decide ((j + 1) * P.H.D < P.Q)) :=
+  step_okA hL hT (fun hc ha hn => tStep_ok hL hT hc ha hn) hj hI
+
 /-- The number of `V`s in a candidate: `⌈Q / D⌉`. -/
 abbrev RfcHash.nV (P : RfcHash) : Nat := (P.Q + P.H.D - 1) / P.H.D
 
@@ -281,10 +301,10 @@ theorem nV_eq (P : RfcHash) : Spec.Ecdsa.Rfc6979.blocks P.R.E.C P.H.D = P.nV := 
     rw [Nat.add_mul, Nat.one_mul, Nat.mul_left_comm]
   exact Nat.div_eq_of_lt_le (by omega_using [hl, e₁, h₁]) (by omega_using [hl, e₂, h₂])
 
-/-- The loop: `nV` `V`s. -/
-theorem loop_ok (hL : L.Ok) (hT : TabL P L) {t₀ : State} {K V₀ : List Byte} {u : State}
-    (hI : CI P L g m₀ t₀ K V₀ 0 u) :
-    WP isa (.loop (cfgOf P).candStep .b) u (CI P L g m₀ t₀ K V₀ P.nV) := by
+/-- The loop: `nV` `V`s, by code `ts` that does what `tStep` does. -/
+theorem loop_okA (hL : L.Ok) (hT : TabL P L) {ts : List Instr} (hts : TStepOk P L g m₀ ts) {t₀ : State}
+    {K V₀ : List Byte} {u : State} (hI : CI P L g m₀ t₀ K V₀ 0 u) :
+    WP isa (.loop (candStepA P ts) .b) u (CI P L g m₀ t₀ K V₀ P.nV) := by
   obtain ⟨hN1, hND, -⟩ := nV_facts P
   obtain ⟨-, -, -, -, -, -, -, hD64, -, -, -, -, -, -, -, hQ66, -, -⟩ := P.sizes
   refine WP.loop (M := isa) (fun (n : Nat) (s : State) => ∃ j, n = P.nV - j ∧ j < P.nV ∧ CI P L g m₀ t₀ K V₀ j s)
@@ -292,12 +312,18 @@ theorem loop_ok (hL : L.Ok) (hT : TabL P L) {t₀ : State} {K V₀ : List Byte} 
   rintro n s ⟨j, rfl, hj, hIj⟩
   have hb : (j + 1) * P.H.D ≤ 136 :=
     Nat.le_trans (Nat.mul_le_mul (show j + 1 ≤ P.nV by omega_using [hj]) (Nat.le_refl P.H.D)) (by omega_using [hND, hD64, hQ66])
-  refine WP.mono (step_ok hL hT hb hIj) fun s' ⟨hI', hcf⟩ => ?_
+  refine WP.mono (step_okA hL hT hts hb hIj) fun s' ⟨hI', hcf⟩ => ?_
   by_cases hlt : j + 1 < P.nV
   · exact .inr ⟨by show s'.cf = some true; rw [hcf, decide_eq_true ((nV_lt P j).mp hlt)],
       P.nV - (j + 1), by omega_using [hj], j + 1, rfl, hlt, hI'⟩
   · refine .inl ⟨by show s'.cf = some false; rw [hcf, decide_eq_false (fun h => hlt ((nV_lt P j).mpr h))], ?_⟩
     rw [show P.nV = j + 1 by omega_using [hj, hlt]]; exact hI'
+
+/-- The loop: `nV` `V`s. -/
+theorem loop_ok (hL : L.Ok) (hT : TabL P L) {t₀ : State} {K V₀ : List Byte} {u : State}
+    (hI : CI P L g m₀ t₀ K V₀ 0 u) :
+    WP isa (.loop (cfgOf P).candStep .b) u (CI P L g m₀ t₀ K V₀ P.nV) :=
+  loop_okA hL hT (fun hc ha hn => tStep_ok hL hT hc ha hn) hI
 
 /-! ## The candidate -/
 

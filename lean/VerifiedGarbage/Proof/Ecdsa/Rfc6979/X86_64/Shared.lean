@@ -7,6 +7,7 @@ public import VerifiedGarbage.Proof.Framework.X86_64.TableFill
 public import VerifiedGarbage.Proof.Framework.X86_64.ScrubUp
 public import VerifiedGarbage.Proof.Framework.X86_64.ScrubProved
 public import VerifiedGarbage.Proof.Ecdsa.Rfc6979.X86_64.Scrub
+public import VerifiedGarbage.Proof.Ecdsa.Rfc6979.X86_64.Generic
 import VerifiedGarbage.Proof.Framework.X86_64.ScrubCall
 import VerifiedGarbage.Proof.EcKey.X86_64.Scrub.Out
 import VerifiedGarbage.Proof.Framework.Mem
@@ -22,12 +23,15 @@ meta import VerifiedGarbage.Proof.Framework.Sig
 meta import VerifiedGarbage.Proof.Ecdsa.Rfc6979.X86_64.TableSat
 
 /-!
-# Deterministic ECDSA on x86-64: one signing function for each size of scalars
+# Deterministic ECDSA on x86-64: the signing functions' wrappers
 
 The internal function `vg_ecdsa_rfc6979_sign_q<Q>` (`Cfg.driver`) is
 `vg_ecdsa_<curve>_sign`'s code (`signCode`) with `n`, the number of
 candidates and `core` read from slots above its return address
 (`driver_slotted`), which `vg_ecdsa_<curve>_sign` (`Cfg.wrapper`) fills.
+`vg_ecdsa_rfc6979_sign` (`Cfg.driverG`, `Generic.lean`) reads `Q` from a slot
+too, which `Cfg.wrapperG` fills. Both wrappers are `Cfg.wrapperX`, whose
+proofs here take their driver's.
 -/
 
 @[expose] public section
@@ -494,68 +498,76 @@ theorem rfc_shift {cs : List (String × List (BitVec 64))} {I : Proof.Ecdsa.Rfc6
 
 end
 
-/-! ## The wrapper's entry: its frame and the stores of the slots -/
+/-! ## The wrapper's entry: its frame and the stores of the slots
+
+Either driver's caller (`Cfg.wrapperX`): `core`'s address and the words `dv`
+into a frame of `wbytes dv` bytes, then the call. -/
 
 section
-open VG.Impl.Ecdsa.Rfc6979.X86_64.Shared (valStores)
+open VG.Impl.Ecdsa.Rfc6979.X86_64.Shared (valStores wbytes)
 open VG.Impl.ForwardCall.X86_64 (storeAddrs)
 
+variable (c : Cfg) (dv : List (BitVec 64))
+
+theorem wbytes_eq : wbytes dv = 8 * (1 + dv.length) := rfl
+
 /-- The state after the wrapper's frame and its stores. -/
-def wstate (c : Cfg) (s : State) : State :=
-  storedV (storeState 0 c.coreN (allocState c.wrapBytes s)) 1 c.dataVals
+def wstate (s : State) : State :=
+  storedV (storeState 0 c.coreN (allocState (wbytes dv) s)) 1 dv
 
 /-- The frame's base, the slot of `core`'s address. -/
-abbrev wbase (c : Cfg) (s : State) : Addr := s.gpr .rsp - BitVec.ofNat 64 c.wrapBytes
+abbrev wbase (s : State) : Addr := s.gpr .rsp - BitVec.ofNat 64 (wbytes dv)
 
-theorem wrapBytes_eq (c : Cfg) : c.wrapBytes = 8 * (1 + c.dataVals.length) := rfl
-
-theorem wstate_rsp (c : Cfg) (s : State) : (wstate c s).gpr .rsp = wbase c s := by
+theorem wstate_rsp (s : State) : (wstate c dv s).gpr .rsp = wbase dv s := by
   simp [wstate, allocState_rsp']
-theorem wstate_gpr (c : Cfg) (s : State) {q : Reg} (h₁ : q ≠ .rax) (h₂ : q ≠ .rsp) :
-    (wstate c s).gpr q = s.gpr q := by
+theorem wstate_gpr (s : State) {q : Reg} (h₁ : q ≠ .rax) (h₂ : q ≠ .rsp) :
+    (wstate c dv s).gpr q = s.gpr q := by
   rw [wstate, storedV_gpr _ h₁, storeState_gpr _ _ _ h₁, allocState_gpr' _ _ h₂]
-@[simp] theorem wstate_rd (c : Cfg) (s : State) : (wstate c s).rd = s.rd := by simp [wstate, allocState, State.setReg, State.setFlags]
-@[simp] theorem wstate_wr (c : Cfg) (s : State) : (wstate c s).wr = ⟨wbase c s, c.wrapBytes⟩ :: s.wr := by
+@[simp] theorem wstate_rd (s : State) : (wstate c dv s).rd = s.rd := by
+  simp [wstate, allocState, State.setReg, State.setFlags]
+@[simp] theorem wstate_wr (s : State) : (wstate c dv s).wr = ⟨wbase dv s, wbytes dv⟩ :: s.wr := by
   simp [wstate, allocState]
-@[simp] theorem wstate_syms (c : Cfg) (s : State) : (wstate c s).syms = s.syms := by simp [wstate, allocState, State.setReg, State.setFlags]
-@[simp] theorem wstate_mxcsr (c : Cfg) (s : State) : (wstate c s).mxcsr = s.mxcsr := by simp [wstate, allocState, State.setReg, State.setFlags]
-@[simp] theorem wstate_unknowns (c : Cfg) (s : State) : (wstate c s).unknowns = s.unknowns := by
+@[simp] theorem wstate_syms (s : State) : (wstate c dv s).syms = s.syms := by
+  simp [wstate, allocState, State.setReg, State.setFlags]
+@[simp] theorem wstate_mxcsr (s : State) : (wstate c dv s).mxcsr = s.mxcsr := by
+  simp [wstate, allocState, State.setReg, State.setFlags]
+@[simp] theorem wstate_unknowns (s : State) : (wstate c dv s).unknowns = s.unknowns := by
   simp [wstate, allocState, State.setReg, State.setFlags]
 
 /-- The trace of the stores. -/
-def wtrace (c : Cfg) (s : State) : List Leak :=
-  storeTrace (wbase c s) 0 [c.coreN] ++ storeVTrace (wbase c s) 1 c.dataVals
+def wtrace (s : State) : List Leak :=
+  storeTrace (wbase dv s) 0 [c.coreN] ++ storeVTrace (wbase dv s) 1 dv
 
-theorem wpush (c : Cfg) {s : State} (hs : c.wrapBytes + 8 ≤ (s.gpr .rsp).toNat) (hb : c.wrapBytes < 4096) :
-    isa.push (.subRsp c.wrapBytes) s = some (allocState c.wrapBytes s) := by
+theorem wpush {s : State} (hs : wbytes dv + 8 ≤ (s.gpr .rsp).toNat) (hb : wbytes dv < 4096) :
+    isa.push (.subRsp (wbytes dv)) s = some (allocState (wbytes dv) s) := by
   simp only [isa, push, allocState]
-  exact ite_eq_left ⟨by rw [wrapBytes_eq]; omega, hb, by rw [wrapBytes_eq]; omega, by omega⟩
+  exact ite_eq_left ⟨by rw [wbytes_eq]; omega, hb, by rw [wbytes_eq]; omega, by omega⟩
 
-theorem wstores (c : Cfg) {s : State} (hs : c.wrapBytes + 8 ≤ (s.gpr .rsp).toNat) :
-    execBlock isa (storeAddrs 0 [c.coreN] ++ c.dataStores) (allocState c.wrapBytes s) =
-      some (wstate c s, wtrace c s) := by
-  have hrsp : (allocState c.wrapBytes s).gpr .rsp = wbase c s := allocState_rsp' _ _
-  have hframe : ∀ d, d + 8 ≤ c.wrapBytes → InRegions (allocState c.wrapBytes s).wr (wbase c s + BitVec.ofNat 64 d) 8 :=
+theorem wstores {s : State} (hs : wbytes dv + 8 ≤ (s.gpr .rsp).toNat) :
+    execBlock isa (storeAddrs 0 [c.coreN] ++ valStores 1 dv) (allocState (wbytes dv) s) =
+      some (wstate c dv s, wtrace c dv s) := by
+  have hrsp : (allocState (wbytes dv) s).gpr .rsp = wbase dv s := allocState_rsp' _ _
+  have hframe : ∀ d, d + 8 ≤ wbytes dv → InRegions (allocState (wbytes dv) s).wr (wbase dv s + BitVec.ofNat 64 d) 8 :=
     fun d hd => ⟨_, by simp [allocState], Offset.contains_base _ hd (by omega)⟩
   rw [execBlock_append, storesS_run (fun i hi => by
     rw [hrsp]; simp only [List.length_singleton] at hi
-    exact hframe _ (by rw [wrapBytes_eq]; omega))]
-  simp only [Option.bind_some, Cfg.dataStores]
+    exact hframe _ (by rw [wbytes_eq]; omega))]
+  simp only [Option.bind_some]
   rw [valStores_run (fun i hi => by
     simp only [storedS, storeState_rsp, storeState_wr, hrsp]
-    exact hframe _ (by rw [wrapBytes_eq]; omega))]
+    exact hframe _ (by rw [wbytes_eq]; omega))]
   simp only [storedS, storeState_rsp, hrsp, Option.map_some, wstate, wtrace]
 
 /-- The stores change only the frame, whose words then hold `core`'s address and the data. -/
-theorem wstate_mem (c : Cfg) {s : State} (hs : c.wrapBytes + 8 ≤ (s.gpr .rsp).toNat) :
-    Frame [⟨wbase c s, c.wrapBytes⟩] s.mem (wstate c s).mem ∧
-      (wstate c s).mem.readW (wbase c s) 64 = s.syms c.coreN ∧
-      ∀ k (h : k < c.dataVals.length), (wstate c s).mem.readW (wbase c s + BitVec.ofNat 64 (8 * (k + 1))) 64 =
-        c.dataVals[k] := by
-  have hB := wrapBytes_eq c
-  have hrsp : (allocState c.wrapBytes s).gpr .rsp = wbase c s := allocState_rsp' _ _
-  obtain ⟨f₁, v₁⟩ := storedS_mem (u := allocState c.wrapBytes s) (j := 0) (fns := [c.coreN]) (by simp)
-  obtain ⟨f₂, v₂⟩ := storedV_mem (u := storeState 0 c.coreN (allocState c.wrapBytes s)) (j := 1) (vs := c.dataVals)
+theorem wstate_mem {s : State} (hs : wbytes dv + 8 ≤ (s.gpr .rsp).toNat) :
+    Frame [⟨wbase dv s, wbytes dv⟩] s.mem (wstate c dv s).mem ∧
+      (wstate c dv s).mem.readW (wbase dv s) 64 = s.syms c.coreN ∧
+      ∀ k (h : k < dv.length), (wstate c dv s).mem.readW (wbase dv s + BitVec.ofNat 64 (8 * (k + 1))) 64 =
+        dv[k] := by
+  have hB := wbytes_eq dv
+  have hrsp : (allocState (wbytes dv) s).gpr .rsp = wbase dv s := allocState_rsp' _ _
+  obtain ⟨f₁, v₁⟩ := storedS_mem (u := allocState (wbytes dv) s) (j := 0) (fns := [c.coreN]) (by simp)
+  obtain ⟨f₂, v₂⟩ := storedV_mem (u := storeState 0 c.coreN (allocState (wbytes dv) s)) (j := 1) (vs := dv)
     (by omega)
   rw [storeState_rsp, hrsp] at f₂ v₂
   rw [hrsp] at f₁ v₁
@@ -568,7 +580,7 @@ theorem wstate_mem (c : Cfg) {s : State} (hs : c.wrapBytes + 8 ≤ (s.gpr .rsp).
         exact Offset.sub_base _ (by simp only [List.length_singleton]; omega) x hc)
     · simp only [List.mem_singleton] at hr; subst hr
       exact Offset.sub_base _ (by omega) x hc
-  · rw [wstate, f₂.readW (r := ⟨wbase c s, 8⟩) (Region.contains_self _ _) (fun r hr => by
+  · rw [wstate, f₂.readW (r := ⟨wbase dv s, 8⟩) (Region.contains_self _ _) (fun r hr => by
       rw [List.mem_singleton.mp hr]
       exact Offset.base_disjoint _ (by decide) (by omega)) (by decide)]
     exact hw1
@@ -583,69 +595,93 @@ section
 open VG.Proof.Pbkdf2.Md.X86_64 (MdHash)
 open VG.Proof.HmacTable.X86_64 (tables fnsOf names)
 open VG.Proof.Ecdsa.Rfc6979.X86_64
+open VG.Impl.Ecdsa.Rfc6979.X86_64.Shared (wbytes)
 
 variable {R : RfcCurve} {T : Spec.Ecdsa.Rfc6979.TableInstance} {vs : List MdHash}
+variable (c : Cfg) (dv : List (BitVec 64))
 
 theorem sub8 (x : Addr) (B : Nat) : x - BitVec.ofNat 64 B - 8 = x - BitVec.ofNat 64 (B + 8) := by
   rw [BitVec.sub_sub, BitVec.ofNat_add]; rfl
 
 /-- The driver's entry, from `s`. -/
-abbrev wentry (c : Cfg) (s : State) : State := (wstate c s).callEntry
+abbrev wentry (s : State) : State := (wstate c dv s).callEntry
 
 /-- The driver's entry with the regions of `s`. -/
-abbrev wnarrow (c : Cfg) (s : State) : State := (wentry c s).withRegions s.rd s.wr
+abbrev wnarrow (s : State) : State := (wentry c dv s).withRegions s.rd s.wr
 
-theorem wentry_rsp (c : Cfg) (s : State) :
-    (wentry c s).gpr .rsp = s.gpr .rsp - BitVec.ofNat 64 (c.wrapBytes + 8) := by
+theorem wentry_rsp (s : State) :
+    (wentry c dv s).gpr .rsp = s.gpr .rsp - BitVec.ofNat 64 (wbytes dv + 8) := by
   rw [State.callEntry_rsp, wstate_rsp, sub8]
 
-theorem wentry_gpr (c : Cfg) (s : State) {q : Reg} (h₁ : q ≠ .rax) (h₂ : q ≠ .rsp) :
-    (wentry c s).gpr q = s.gpr q := by
-  rw [State.callEntry_gpr _ h₂, wstate_gpr _ _ h₁ h₂]
+theorem wentry_gpr (s : State) {q : Reg} (h₁ : q ≠ .rax) (h₂ : q ≠ .rsp) :
+    (wentry c dv s).gpr q = s.gpr q := by
+  rw [State.callEntry_gpr _ h₂, wstate_gpr _ _ _ h₁ h₂]
+
+/-- Above the return address, the frame's base. -/
+theorem wentry_add8 (s : State) : (wentry c dv s).gpr .rsp + BitVec.ofNat 64 8 = wbase dv s := by
+  rw [State.callEntry_rsp, wstate_rsp]; exact BitVec.sub_add_cancel _ _
+
+theorem wnarrow_syms (s : State) : (wnarrow c dv s).syms = s.syms := by
+  simp only [wnarrow, wentry, State.withRegions, State.callEntry, State.setReg]
+  exact wstate_syms c dv s
+
+theorem wnarrow_gpr (s : State) {q : Reg} (h₁ : q ≠ .rax) (h₂ : q ≠ .rsp) : (wnarrow c dv s).gpr q = s.gpr q := by
+  rw [State.withRegions_gpr]; exact wentry_gpr c dv s h₁ h₂
 
 /-- The driver's entry changes only the frame and the return address. -/
-theorem wentry_mem (c : Cfg) {s : State} (hs : c.wrapBytes + 8 ≤ (s.gpr .rsp).toNat) :
-    Frame [⟨s.gpr .rsp - BitVec.ofNat 64 (c.wrapBytes + 8), c.wrapBytes + 8⟩] s.mem (wentry c s).mem := by
-  have hf := (wstate_mem c hs).1
-  have hB := wrapBytes_eq c
-  have hsub : Region.Sub ⟨wbase c s, c.wrapBytes⟩
-      ⟨s.gpr .rsp - BitVec.ofNat 64 (c.wrapBytes + 8), c.wrapBytes + 8⟩ :=
+theorem wentry_mem {s : State} (hs : wbytes dv + 8 ≤ (s.gpr .rsp).toNat) :
+    Frame [⟨s.gpr .rsp - BitVec.ofNat 64 (wbytes dv + 8), wbytes dv + 8⟩] s.mem (wentry c dv s).mem := by
+  have hf := (wstate_mem c dv hs).1
+  have hB := wbytes_eq dv
+  have hsub : Region.Sub ⟨wbase dv s, wbytes dv⟩
+      ⟨s.gpr .rsp - BitVec.ofNat 64 (wbytes dv + 8), wbytes dv + 8⟩ :=
     Offset.sub_below _ (by omega) (by omega)
-  have h₁ : Frame [⟨s.gpr .rsp - BitVec.ofNat 64 (c.wrapBytes + 8), c.wrapBytes + 8⟩] s.mem (wstate c s).mem :=
+  have h₁ : Frame [⟨s.gpr .rsp - BitVec.ofNat 64 (wbytes dv + 8), wbytes dv + 8⟩] s.mem (wstate c dv s).mem :=
     Frame.sub hf fun r hr => ⟨_, List.mem_singleton_self _, by rw [List.mem_singleton.mp hr]; exact hsub⟩
   refine Frame.writeW h₁ (List.mem_singleton_self _) _ ?_
   rw [wstate_rsp, sub8]
-  simpa using Offset.contains_base (s.gpr .rsp - BitVec.ofNat 64 (c.wrapBytes + 8)) (d := 0) (n := 8)
-    (k := c.wrapBytes + 8) (by omega) (by decide)
+  simpa using Offset.contains_base (s.gpr .rsp - BitVec.ofNat 64 (wbytes dv + 8)) (d := 0) (n := 8)
+    (k := wbytes dv + 8) (by omega) (by decide)
+
+/-- The frame's words at the driver's entry: the stores', past the call's push below them. -/
+theorem wentry_read {s : State} (hs : wbytes dv + 8 ≤ (s.gpr .rsp).toNat) {d : Nat} (hd : d + 8 ≤ wbytes dv) :
+    (wentry c dv s).mem.readW (wbase dv s + BitVec.ofNat 64 d) 64 =
+      (wstate c dv s).mem.readW (wbase dv s + BitVec.ofNat 64 d) 64 := by
+  have hB := wbytes_eq dv
+  have hf : Frame [⟨wbase dv s - BitVec.ofNat 64 8, 8⟩] (wstate c dv s).mem (wentry c dv s).mem := by
+    show Frame _ (wstate c dv s).mem ((wstate c dv s).mem.writeW ((wstate c dv s).gpr .rsp - 8) _)
+    rw [wstate_rsp]
+    exact Frame.writeW (Frame.refl _ _) (List.mem_singleton_self _) _ (Region.contains_self _ _)
+  exact hf.readW (r := ⟨wbase dv s + BitVec.ofNat 64 d, 8⟩) (Region.contains_self _ _) (fun r hr => by
+    rw [List.mem_singleton.mp hr]; exact Offset.disjoint_below _ (by omega)) (by decide)
 
 /-- The contract the proof of `signCode` is written against, at the driver's
 entry with the regions of `s`, from the wrapper's at `s`. -/
-theorem preW_entry (c : Cfg) {S : Nat} {w : MdHash} {s : State}
-    (h : PreWS R T vs (S + (c.wrapBytes + 8)) w s) : PreWS R T vs S w (wnarrow c s) := by
+theorem preW_entry {S : Nat} {w : MdHash} {s : State}
+    (h : PreWS R T vs (S + (wbytes dv + 8)) w s) : PreWS R T vs S w (wnarrow c dv s) := by
   obtain ⟨hS, -, -, -, -, -, -, -, -, -, -, -, -, -, -, -, -, -, -, -, -, -, -, -, -, tk, -⟩ := h.1
   simp only [entryOf, reduceCtorEq, ↓reduceIte] at hS tk
-  have hs : c.wrapBytes + 8 ≤ (s.gpr .rsp).toNat := by omega
-  have hm := wentry_mem c hs
+  have hs : wbytes dv + 8 ≤ (s.gpr .rsp).toNat := by omega
+  have hm := wentry_mem c dv hs
   have hg : ∀ r ∈ [Reg.rdi, .rsi, .rdx, .rcx, .r9, .r10, .r11],
-      (entryOf w (wnarrow c s)).gpr r = (entryOf w s).gpr r := by
+      (entryOf w (wnarrow c dv s)).gpr r = (entryOf w s).gpr r := by
     intro r hr
     simp only [List.mem_cons, List.not_mem_nil, or_false] at hr
     rcases hr with rfl | rfl | rfl | rfl | rfl | rfl | rfl <;>
       simp only [entryOf, State.withRegions_gpr, reduceCtorEq, ↓reduceIte] <;>
-      first | rfl | exact wentry_gpr c s (by decide) (by decide)
-  have hsp : (entryOf w (wnarrow c s)).gpr .rsp = (entryOf w s).gpr .rsp - BitVec.ofNat 64 (c.wrapBytes + 8) := by
+      first | rfl | exact wentry_gpr c dv s (by decide) (by decide)
+  have hsp : (entryOf w (wnarrow c dv s)).gpr .rsp = (entryOf w s).gpr .rsp - BitVec.ofNat 64 (wbytes dv + 8) := by
     simp only [entryOf, reduceCtorEq, ↓reduceIte, State.withRegions_gpr, State.callEntry_rsp, wstate_rsp, sub8]
   have hd : (⟨s.gpr .r9, 48⟩ : Region).Disjoint
-      ⟨s.gpr .rsp - BitVec.ofNat 64 (c.wrapBytes + 8), c.wrapBytes + 8⟩ := by
+      ⟨s.gpr .rsp - BitVec.ofNat 64 (wbytes dv + 8), wbytes dv + 8⟩ := by
     exact tk.sub_right (Offset.sub_below _ (by omega) (by omega))
-  have hm' : Frame [⟨(entryOf w s).gpr .rsp - BitVec.ofNat 64 (c.wrapBytes + 8), c.wrapBytes + 8⟩]
-      (entryOf w s).mem (entryOf w (wnarrow c s)).mem := hm
-  have hsy : (entryOf w (wnarrow c s)).syms = (entryOf w s).syms := by
+  have hm' : Frame [⟨(entryOf w s).gpr .rsp - BitVec.ofNat 64 (wbytes dv + 8), wbytes dv + 8⟩]
+      (entryOf w s).mem (entryOf w (wnarrow c dv s)).mem := hm
+  have hsy : (entryOf w (wnarrow c dv s)).syms = (entryOf w s).syms := by
     simp only [entryOf, State.withRegions, State.callEntry, State.setReg]
-    exact wstate_syms c s
-  have e9 : (wnarrow c s).gpr .r9 = s.gpr .r9 := by
-    rw [State.withRegions_gpr]; exact wentry_gpr c s (by decide) (by decide)
-  have em : (wnarrow c s).mem = (wentry c s).mem := rfl
+    exact wstate_syms c dv s
+  have e9 : (wnarrow c dv s).gpr .r9 = s.gpr .r9 := wnarrow_gpr c dv s (by decide) (by decide)
+  have em : (wnarrow c dv s).mem = (wentry c dv s).mem := rfl
   refine ⟨rfc_shift h.1 (by omega) hg hsp rfl rfl hsy hm', ?_, ?_, ?_⟩
   · rw [e9, em]; exact (tabWord_frame hm hd (d := 24) (by decide)).trans h.2.1
   · rw [e9, em]; exact (tabWord_frame hm hd (d := 32) (by decide)).trans h.2.2.1
@@ -660,75 +696,180 @@ open VG.Proof.Pbkdf2.Md.X86_64 (MdHash)
 open VG.Proof.HmacTable.X86_64 (tables fnsOf names)
 open VG.Proof.Ecdsa.Rfc6979.X86_64
 open VG.Impl.ForwardCall.X86_64 (storeAddrs)
+open VG.Impl.Ecdsa.Rfc6979.X86_64.Shared (valStores wbytes)
+
+variable (c : Cfg) (dv : List (BitVec 64))
 
 /-- The driver's entry, with the slots readable. -/
-abbrev wslot (c : Cfg) (s : State) : State :=
-  (wentry c s).withRegions (s.rd ++ [⟨wbase c s, c.wrapBytes⟩]) s.wr
+abbrev wslot (s : State) : State :=
+  (wentry c dv s).withRegions (s.rd ++ [⟨wbase dv s, wbytes dv⟩]) s.wr
+
+/-- A run from the driver's entry with the regions of `s` is one with the slots readable too. -/
+theorem slot_widen {p : Prog isa} {s : State} {t : List Leak} {k' : State}
+    (ek : Exec isa p (wnarrow c dv s) t k') :
+    Exec isa p (wslot c dv s) t (k'.withRegions (s.rd ++ [⟨wbase dv s, wbytes dv⟩]) s.wr) := by
+  have := Exec.widen ek (rd := s.rd ++ [⟨wbase dv s, wbytes dv⟩]) (wr := s.wr)
+    (Covers.of_mem fun r hr => by
+      simp only [State.withRegions_rd, State.withRegions_wr, List.mem_append] at hr ⊢
+      rcases hr with h | h
+      · exact .inl (.inl h)
+      · exact .inr h)
+    (Covers.of_mem fun r hr => by simpa using hr)
+  simp only [State.withRegions_withRegions] at this
+  exact this
+
+/-- A run from the driver's entry with the slots readable is one from its entry, where they are writable. -/
+theorem entry_of_slot {p : Prog isa} {s : State} {u : List Leak} {k' : State}
+    (eu : Exec isa p (wslot c dv s) u (k'.withRegions (s.rd ++ [⟨wbase dv s, wbytes dv⟩]) s.wr)) :
+    Exec isa p (wentry c dv s) u (k'.withRegions s.rd (⟨wbase dv s, wbytes dv⟩ :: s.wr)) := by
+  have eu2 := Exec.widen eu (rd := s.rd) (wr := ⟨wbase dv s, wbytes dv⟩ :: s.wr)
+    (Covers.of_mem fun r hr => by
+      simp only [State.withRegions_rd, State.withRegions_wr, List.mem_append, List.mem_cons] at hr ⊢
+      rcases hr with (h | h | h) | h
+      · exact .inl h
+      · exact .inr (.inl h)
+      · exact absurd h (List.not_mem_nil)
+      · exact .inr (.inr h))
+    (Covers.of_mem fun r hr => by simp only [State.withRegions_wr, List.mem_cons] at hr ⊢; exact .inr hr)
+  simp only [State.withRegions_withRegions] at eu2
+  have h₁ : (wentry c dv s).rd = s.rd := by simp
+  have h₂ : (wentry c dv s).wr = ⟨wbase dv s, wbytes dv⟩ :: s.wr := by simp
+  have hwe : (wentry c dv s).withRegions s.rd (⟨wbase dv s, wbytes dv⟩ :: s.wr) = wentry c dv s := by
+    rw [← h₁, ← h₂]; rfl
+  rw [hwe] at eu2
+  exact eu2
+
+/-- The wrapper's leakage, around the driver's `u`. -/
+def wfull (s : State) (u : List Leak) : List Leak :=
+  wtrace c dv s ++ ([.addr (wbase dv s - 8)] ++ u ++ [.addr (wbase dv s - 8)])
+
+/-- A run of the driver from its entry is one of the wrapper. -/
+theorem wrap_exec {name : String} {drv : Prog isa} {s : State} (hs : wbytes dv + 8 ≤ (s.gpr .rsp).toNat)
+    (hb : wbytes dv < 4096) {u : List Leak} {k' : State}
+    (he : Exec isa drv (wentry c dv s) u (k'.withRegions s.rd (⟨wbase dv s, wbytes dv⟩ :: s.wr)))
+    (hrsp : k'.gpr .rsp = (wentry c dv s).gpr .rsp)
+    (hret : k'.mem.readW (k'.gpr .rsp) 64 = (wentry c dv s).mem.readW ((wentry c dv s).gpr .rsp) 64) :
+    Exec isa (c.wrapperX dv name drv) s (wfull c dv s u) (fwdFinal (wbytes dv) s k') := by
+  have hB := wbytes_eq dv
+  have hz : (wentry c dv s).gpr .rsp = wbase dv s - 8 := by rw [State.callEntry_rsp, wstate_rsp]
+  have hr : isa.ret (wentry c dv s) (k'.withRegions s.rd (⟨wbase dv s, wbytes dv⟩ :: s.wr)) =
+      some ((k'.withRegions s.rd (⟨wbase dv s, wbytes dv⟩ :: s.wr)).setReg .rsp (k'.gpr .rsp + 8)) := by
+    simp only [isa, ret, State.withRegions_gpr, State.withRegions_mem]
+    exact ite_eq_left ⟨hrsp, hret⟩
+  have hpop : isa.pop (.addRsp (wbytes dv)) (allocState (wbytes dv) s)
+      ((k'.withRegions s.rd (⟨wbase dv s, wbytes dv⟩ :: s.wr)).setReg .rsp (k'.gpr .rsp + 8)) =
+        some (fwdFinal (wbytes dv) s k') := by
+    have h4 : ((k'.withRegions s.rd (⟨wbase dv s, wbytes dv⟩ :: s.wr)).setReg .rsp (k'.gpr .rsp + 8)).gpr .rsp =
+        (allocState (wbytes dv) s).gpr .rsp := by
+      simp only [State.setReg, ite_true, hrsp, hz, allocState_rsp', BitVec.sub_add_cancel]
+    have h5 : ((k'.withRegions s.rd (⟨wbase dv s, wbytes dv⟩ :: s.wr)).setReg .rsp (k'.gpr .rsp + 8)).wr =
+        (allocState (wbytes dv) s).wr := by
+      rfl
+    have h6 : (allocState (wbytes dv) s).wr.head? = some ⟨(allocState (wbytes dv) s).gpr .rsp, wbytes dv⟩ := by
+      simp [allocState, State.setReg, State.setFlags]
+    simp only [isa, pop]
+    rw [ite_eq_left ⟨by omega, hb, by omega, h4, h5, h6⟩]
+    simp only [fwdFinal, State.setReg, State.setFlags, State.withRegions, ite_true]
+    rfl
+  have hx := Exec.frame (wpush dv hs hb) (Exec.seq (Exec.block (wstores c dv hs))
+    (Exec.call (name := name) (call_callEntry (wstate c dv s)) he hr)) hpop
+  have ht : (isa.addrs (.subRsp (wbytes dv)) s).map Leak.addr ++ (wtrace c dv s ++
+      ((isa.callAddrs (wstate c dv s)).map Leak.addr ++ u ++
+        (isa.retAddrs (k'.withRegions s.rd (⟨wbase dv s, wbytes dv⟩ :: s.wr))).map Leak.addr)) ++
+      (isa.addrs (.addRsp (wbytes dv)) ((k'.withRegions s.rd (⟨wbase dv s, wbytes dv⟩ :: s.wr)).setReg .rsp
+        (k'.gpr .rsp + 8))).map Leak.addr = wfull c dv s u := by
+    have a₁ : isa.addrs (.subRsp (wbytes dv)) s = [] := rfl
+    have a₂ : ∀ x, isa.addrs (.addRsp (wbytes dv)) x = [] := fun _ => rfl
+    have a₃ : ∀ x : State, isa.callAddrs x = [x.gpr .rsp - 8] := fun _ => rfl
+    have a₄ : ∀ x : State, isa.retAddrs x = [x.gpr .rsp] := fun _ => rfl
+    rw [a₁, a₂, a₃, a₄, List.map_nil, List.nil_append, List.append_nil, State.withRegions_gpr, wstate_rsp, hrsp, hz]
+    rfl
+  exact ht ▸ hx
+
+/-- A run of the driver from its entry with the slots readable, keeping the
+callee-saved registers and its return address, is one of the wrapper. -/
+theorem wrap_run {name : String} {drv : Prog isa} {s : State} (hs : wbytes dv + 8 ≤ (s.gpr .rsp).toNat)
+    (hb : wbytes dv < 4096) {u : List Leak} {k' : State}
+    (f : Exec isa drv (wslot c dv s) u (k'.withRegions (s.rd ++ [⟨wbase dv s, wbytes dv⟩]) s.wr))
+    (hg : gprPreserved (wnarrow c dv s) k') :
+    Exec isa (c.wrapperX dv name drv) s (wfull c dv s u) (fwdFinal (wbytes dv) s k') := by
+  obtain ⟨hcs, hra⟩ := hg
+  have ewr : (wnarrow c dv s).gpr .rsp = (wentry c dv s).gpr .rsp := congrFun (State.withRegions_gpr _ _ _) .rsp
+  have ewm : (wnarrow c dv s).mem = (wentry c dv s).mem := rfl
+  have hrsp : k'.gpr .rsp = (wentry c dv s).gpr .rsp := (hcs .rsp (by decide)).trans ewr
+  exact wrap_exec c dv hs hb (entry_of_slot c dv f) hrsp (by rw [ewr, ewm] at hra; rw [hrsp]; exact hra)
+
+/-- Two runs of a wrapper whose driver's runs leak the same `u` leak the same. -/
+theorem wrap_det {name : String} {drv : Prog isa} {s₁ s₂ : State} (hs₁ : wbytes dv + 8 ≤ (s₁.gpr .rsp).toNat)
+    (hs₂ : wbytes dv + 8 ≤ (s₂.gpr .rsp).toNat) (hb : wbytes dv < 4096) (hsp : s₁.gpr .rsp = s₂.gpr .rsp)
+    {u : List Leak} {k₁ k₂ : State}
+    (f₁ : Exec isa drv (wslot c dv s₁) u (k₁.withRegions (s₁.rd ++ [⟨wbase dv s₁, wbytes dv⟩]) s₁.wr))
+    (f₂ : Exec isa drv (wslot c dv s₂) u (k₂.withRegions (s₂.rd ++ [⟨wbase dv s₂, wbytes dv⟩]) s₂.wr))
+    (hg₁ : gprPreserved (wnarrow c dv s₁) k₁) (hg₂ : gprPreserved (wnarrow c dv s₂) k₂)
+    {t₁ t₂ : List Leak} {s₁' s₂' : State}
+    (e₁ : Exec isa (c.wrapperX dv name drv) s₁ t₁ s₁') (e₂ : Exec isa (c.wrapperX dv name drv) s₂ t₂ s₂') :
+    t₁ = t₂ := by
+  rw [(Exec.det e₁ (wrap_run c dv hs₁ hb f₁ hg₁)).1, (Exec.det e₂ (wrap_run c dv hs₂ hb f₂ hg₂)).1]
+  simp only [wfull, wtrace, wbase, hsp]
 
 /-- The slots hold their values at the driver's entry, from a state whose
 writable regions and stack `D` bytes below the driver's entry are apart from
 the wrapper's frame. -/
-theorem wslot_inv (c : Cfg) {s : State} {D : Nat} (hs : c.wrapBytes + 8 ≤ (s.gpr .rsp).toNat)
-    (hD : D + c.wrapBytes + 8 ≤ (s.gpr .rsp).toNat)
-    (hw : ∀ r ∈ s.wr, (⟨wbase c s, c.wrapBytes⟩ : Region).Disjoint r) :
-    SlotInv (fnSlots c) ((wentry c s).gpr .rsp) D 0 (wslot c s) ∧
-      DataInv c.dataSlots ((wentry c s).gpr .rsp) D 0 (wslot c s) := by
-  have hB := wrapBytes_eq c
-  obtain ⟨-, m₀, mk⟩ := wstate_mem c hs
-  have e8 : (wentry c s).gpr .rsp + BitVec.ofNat 64 8 = wbase c s := by
-    rw [State.callEntry_rsp, wstate_rsp]; exact BitVec.sub_add_cancel _ _
-  have eK : ∀ k, (wentry c s).gpr .rsp + BitVec.ofNat 64 (8 * (k + 2)) =
-      wbase c s + BitVec.ofNat 64 (8 * (k + 1)) := fun k => by
+theorem wslot_inv {s : State} {D : Nat} (hs : wbytes c.dataVals + 8 ≤ (s.gpr .rsp).toNat)
+    (hD : D + wbytes c.dataVals + 8 ≤ (s.gpr .rsp).toNat)
+    (hw : ∀ r ∈ s.wr, (⟨wbase c.dataVals s, wbytes c.dataVals⟩ : Region).Disjoint r) :
+    SlotInv (fnSlots c) ((wentry c c.dataVals s).gpr .rsp) D 0 (wslot c c.dataVals s) ∧
+      DataInv c.dataSlots ((wentry c c.dataVals s).gpr .rsp) D 0 (wslot c c.dataVals s) := by
+  have hB := wbytes_eq c.dataVals
+  obtain ⟨-, m₀, mk⟩ := wstate_mem c c.dataVals hs
+  have e8 := wentry_add8 c c.dataVals s
+  have eK : ∀ k, (wentry c c.dataVals s).gpr .rsp + BitVec.ofNat 64 (8 * (k + 2)) =
+      wbase c.dataVals s + BitVec.ofNat 64 (8 * (k + 1)) := fun k => by
     rw [show 8 * (k + 2) = 8 + 8 * (k + 1) by omega, BitVec.ofNat_add, ← BitVec.add_assoc, e8]
-  have hsD : D + c.wrapBytes + 8 < 2 ^ 64 := by have := (s.gpr .rsp).isLt; omega
-  -- The frame's words at the driver's entry: the stores', past the call's push below them.
-  have hread : ∀ d, d + 8 ≤ c.wrapBytes →
-      (wslot c s).mem.readW (wbase c s + BitVec.ofNat 64 d) 64 =
-        (wstate c s).mem.readW (wbase c s + BitVec.ofNat 64 d) 64 := by
-    intro d hd
-    have hf : Frame [⟨wbase c s - BitVec.ofNat 64 8, 8⟩] (wstate c s).mem (wslot c s).mem := by
-      show Frame _ (wstate c s).mem ((wstate c s).mem.writeW ((wstate c s).gpr .rsp - 8) _)
-      rw [wstate_rsp]
-      exact Frame.writeW (Frame.refl _ _) (List.mem_singleton_self _) _ (Region.contains_self _ _)
-    exact hf.readW (r := ⟨wbase c s + BitVec.ofNat 64 d, 8⟩) (Region.contains_self _ _) (fun r hr => by
-      rw [List.mem_singleton.mp hr]; exact Offset.disjoint_below _ (by omega)) (by decide)
-  have hin : ∀ d, d + 8 ≤ c.wrapBytes →
-      InRegions ((wslot c s).rd ++ (wslot c s).wr) (wbase c s + BitVec.ofNat 64 d) 8 :=
-    fun d hd => ⟨⟨wbase c s, c.wrapBytes⟩, by simp, Offset.contains_base _ hd (by omega)⟩
-  have hoff : ∀ d, d + 8 ≤ c.wrapBytes + 8 →
-      (⟨(wentry c s).gpr .rsp + BitVec.ofNat 64 d, 8⟩ : Region).Disjoint (below ((wentry c s).gpr .rsp) D) :=
+  have hsD : D + wbytes c.dataVals + 8 < 2 ^ 64 := by have := (s.gpr .rsp).isLt; omega
+  have hread : ∀ d, d + 8 ≤ wbytes c.dataVals →
+      (wslot c c.dataVals s).mem.readW (wbase c.dataVals s + BitVec.ofNat 64 d) 64 =
+        (wstate c c.dataVals s).mem.readW (wbase c.dataVals s + BitVec.ofNat 64 d) 64 :=
+    fun d hd => wentry_read c c.dataVals hs hd
+  have hin : ∀ d, d + 8 ≤ wbytes c.dataVals →
+      InRegions ((wslot c c.dataVals s).rd ++ (wslot c c.dataVals s).wr) (wbase c.dataVals s + BitVec.ofNat 64 d) 8 :=
+    fun d hd => ⟨⟨wbase c.dataVals s, wbytes c.dataVals⟩, by simp, Offset.contains_base _ hd (by omega)⟩
+  have hoff : ∀ d, d + 8 ≤ wbytes c.dataVals + 8 →
+      (⟨(wentry c c.dataVals s).gpr .rsp + BitVec.ofNat 64 d, 8⟩ : Region).Disjoint
+        (below ((wentry c c.dataVals s).gpr .rsp) D) :=
     fun d hd => Offset.disjoint_below _ (by omega)
-  have hsub : ∀ d, d + 8 ≤ c.wrapBytes →
-      Region.Sub ⟨wbase c s + BitVec.ofNat 64 d, 8⟩ ⟨wbase c s, c.wrapBytes⟩ := fun d hd =>
+  have hsub : ∀ d, d + 8 ≤ wbytes c.dataVals →
+      Region.Sub ⟨wbase c.dataVals s + BitVec.ofNat 64 d, 8⟩ ⟨wbase c.dataVals s, wbytes c.dataVals⟩ := fun d hd =>
     Offset.sub_base _ hd
-  have e8' : (wentry c s).gpr .rsp + BitVec.ofNat 64 slotCore = wbase c s + BitVec.ofNat 64 0 := by
+  have e8' : (wentry c c.dataVals s).gpr .rsp + BitVec.ofNat 64 slotCore = wbase c.dataVals s + BitVec.ofNat 64 0 := by
     rw [show slotCore = 8 from rfl, e8]; exact (BitVec.add_zero _).symm
-  have hsyW : (wslot c s).syms = s.syms := by
+  have hsyW : (wslot c c.dataVals s).syms = s.syms := by
     simp only [wslot, wentry, State.withRegions, State.callEntry, State.setReg]
-    exact wstate_syms c s
-  have hlen : ∀ k, k < c.dataVals.length → 8 * (k + 1) + 8 ≤ c.wrapBytes := fun k hk => by omega
+    exact wstate_syms c c.dataVals s
+  have hlen : ∀ k, k < c.dataVals.length → 8 * (k + 1) + 8 ≤ wbytes c.dataVals := fun k hk => by omega
   refine ⟨⟨by simp, fun p hp => ?_, fun p hp r hr => ?_, fun p hp => ?_⟩,
     ⟨by simp, fun p hp => ?_, fun p hp r hr => ?_, fun p hp => ?_⟩⟩
   · simp only [fnSlots, List.mem_singleton] at hp; subst hp
-    show (wslot c s).load64 ((wentry c s).gpr .rsp + BitVec.ofNat 64 slotCore) = some ((wslot c s).syms c.coreN)
+    show (wslot c c.dataVals s).load64 ((wentry c c.dataVals s).gpr .rsp + BitVec.ofNat 64 slotCore) =
+      some ((wslot c c.dataVals s).syms c.coreN)
     rw [hsyW, e8']
     simp only [State.load64, hin 0 (by omega), ite_true]
     rw [hread 0 (by omega), BitVec.add_zero, m₀]
   · simp only [fnSlots, List.mem_singleton] at hp; subst hp
-    show Region.Disjoint ⟨(wentry c s).gpr .rsp + BitVec.ofNat 64 slotCore, 8⟩ r
+    show Region.Disjoint ⟨(wentry c c.dataVals s).gpr .rsp + BitVec.ofNat 64 slotCore, 8⟩ r
     rw [e8']
     exact (hw r (by simpa using hr)).sub_left (hsub 0 (by omega))
   · simp only [fnSlots, List.mem_singleton] at hp; subst hp
     exact hoff 8 (by omega)
   · obtain ⟨⟨v, k⟩, hk, rfl⟩ := List.mem_map.mp hp
     obtain ⟨hk', hv⟩ := List.getElem?_eq_some_iff.mp (List.mem_zipIdx_iff_getElem?.mp hk)
-    show (wslot c s).load64 _ = some v
+    show (wslot c c.dataVals s).load64 _ = some v
     rw [eK]
     simp only [State.load64, hin _ (hlen k hk'), ite_true]
     rw [hread _ (hlen k hk'), mk k hk', hv]
   · obtain ⟨⟨v, k⟩, hk, rfl⟩ := List.mem_map.mp hp
     have hk' := (List.getElem?_eq_some_iff.mp (List.mem_zipIdx_iff_getElem?.mp hk)).1
-    show Region.Disjoint ⟨(wentry c s).gpr .rsp + BitVec.ofNat 64 (8 * (k + 2)), 8⟩ r
+    show Region.Disjoint ⟨(wentry c c.dataVals s).gpr .rsp + BitVec.ofNat 64 (8 * (k + 2)), 8⟩ r
     rw [eK]
     exact (hw r (by simpa using hr)).sub_left (hsub _ (hlen k hk'))
   · obtain ⟨⟨v, k⟩, hk, rfl⟩ := List.mem_map.mp hp
@@ -763,64 +904,13 @@ theorem PreWS.stk {S : Nat} {w : MdHash} {s : State} (h : PreWS R T vs S w s) :
 
 end
 
-section
-open VG.Impl.ForwardCall.X86_64 (storeAddrs)
-
-/-- The wrapper's leakage, around the driver's `u`. -/
-def wfull (c : Cfg) (s : State) (u : List Leak) : List Leak :=
-  wtrace c s ++ ([.addr (wbase c s - 8)] ++ u ++ [.addr (wbase c s - 8)])
-
-/-- A run of the driver from its entry is one of the wrapper. -/
-theorem wrap_exec (c : Cfg) {s : State} (hs : c.wrapBytes + 8 ≤ (s.gpr .rsp).toNat) (hb : c.wrapBytes < 4096)
-    {u : List Leak} {k' : State}
-    (he : Exec isa c.driver (wentry c s) u (k'.withRegions s.rd (⟨wbase c s, c.wrapBytes⟩ :: s.wr)))
-    (hrsp : k'.gpr .rsp = (wentry c s).gpr .rsp)
-    (hret : k'.mem.readW (k'.gpr .rsp) 64 = (wentry c s).mem.readW ((wentry c s).gpr .rsp) 64) :
-    Exec isa c.wrapper s (wfull c s u) (fwdFinal c.wrapBytes s k') := by
-  have hB := wrapBytes_eq c
-  have hz : (wentry c s).gpr .rsp = wbase c s - 8 := by rw [State.callEntry_rsp, wstate_rsp]
-  have hr : isa.ret (wentry c s) (k'.withRegions s.rd (⟨wbase c s, c.wrapBytes⟩ :: s.wr)) =
-      some ((k'.withRegions s.rd (⟨wbase c s, c.wrapBytes⟩ :: s.wr)).setReg .rsp (k'.gpr .rsp + 8)) := by
-    simp only [isa, ret, State.withRegions_gpr, State.withRegions_mem]
-    exact ite_eq_left ⟨hrsp, hret⟩
-  have hpop : isa.pop (.addRsp c.wrapBytes) (allocState c.wrapBytes s)
-      ((k'.withRegions s.rd (⟨wbase c s, c.wrapBytes⟩ :: s.wr)).setReg .rsp (k'.gpr .rsp + 8)) =
-        some (fwdFinal c.wrapBytes s k') := by
-    have h4 : ((k'.withRegions s.rd (⟨wbase c s, c.wrapBytes⟩ :: s.wr)).setReg .rsp (k'.gpr .rsp + 8)).gpr .rsp =
-        (allocState c.wrapBytes s).gpr .rsp := by
-      simp only [State.setReg, ite_true, hrsp, hz, allocState_rsp', BitVec.sub_add_cancel]
-    have h5 : ((k'.withRegions s.rd (⟨wbase c s, c.wrapBytes⟩ :: s.wr)).setReg .rsp (k'.gpr .rsp + 8)).wr =
-        (allocState c.wrapBytes s).wr := by
-      rfl
-    have h6 : (allocState c.wrapBytes s).wr.head? = some ⟨(allocState c.wrapBytes s).gpr .rsp, c.wrapBytes⟩ := by
-      simp [allocState, State.setReg, State.setFlags]
-    simp only [isa, pop]
-    rw [ite_eq_left ⟨by omega, hb, by omega, h4, h5, h6⟩]
-    simp only [fwdFinal, State.setReg, State.setFlags, State.withRegions, ite_true]
-    rfl
-  have hx := Exec.frame (wpush c hs hb) (Exec.seq (Exec.block (wstores c hs))
-    (Exec.call (name := c.driverName) (call_callEntry (wstate c s)) he hr)) hpop
-  have ht : (isa.addrs (.subRsp c.wrapBytes) s).map Leak.addr ++ (wtrace c s ++
-      ((isa.callAddrs (wstate c s)).map Leak.addr ++ u ++
-        (isa.retAddrs (k'.withRegions s.rd (⟨wbase c s, c.wrapBytes⟩ :: s.wr))).map Leak.addr)) ++
-      (isa.addrs (.addRsp c.wrapBytes) ((k'.withRegions s.rd (⟨wbase c s, c.wrapBytes⟩ :: s.wr)).setReg .rsp
-        (k'.gpr .rsp + 8))).map Leak.addr = wfull c s u := by
-    have a₁ : isa.addrs (.subRsp c.wrapBytes) s = [] := rfl
-    have a₂ : ∀ x, isa.addrs (.addRsp c.wrapBytes) x = [] := fun _ => rfl
-    have a₃ : ∀ x : State, isa.callAddrs x = [x.gpr .rsp - 8] := fun _ => rfl
-    have a₄ : ∀ x : State, isa.retAddrs x = [x.gpr .rsp] := fun _ => rfl
-    rw [a₁, a₂, a₃, a₄, List.map_nil, List.nil_append, List.append_nil, State.withRegions_gpr, wstate_rsp, hrsp, hz]
-    rfl
-  exact ht ▸ hx
-
-end
-
 /-! ## The wrapper's correctness -/
 
 section
 open VG.Proof.Pbkdf2.Md.X86_64 (MdHash)
 open VG.Proof.HmacTable.X86_64 (tables fnsOf names)
 open VG.Proof.Ecdsa.Rfc6979.X86_64
+open VG.Impl.Ecdsa.Rfc6979.X86_64.Shared (wbytes)
 
 variable {R : RfcCurve} {T : Spec.Ecdsa.Rfc6979.TableInstance} {vs : List MdHash}
 
@@ -832,81 +922,64 @@ theorem bytesAt_frame {m m' : Mem} {F : Region} (hf : Frame [F] m m') {a : Addr}
     hf.bytes (R := ⟨a, n⟩) (fun r hr => by rw [List.mem_singleton.mp hr]; exact hd) hn (List.mem_range.mp hi)
 
 /-- The wrapper's frame lies in the stack the contract gives, below its `rsp`. -/
-theorem frame_sub (c : Cfg) {S : Nat} (s : State) :
-    Region.Sub ⟨wbase c s, c.wrapBytes⟩
-      ⟨s.gpr .rsp - BitVec.ofNat 64 (S + (c.wrapBytes + 8)), S + (c.wrapBytes + 8)⟩ :=
+theorem frame_sub (dv : List (BitVec 64)) {S : Nat} (s : State) :
+    Region.Sub ⟨wbase dv s, wbytes dv⟩
+      ⟨s.gpr .rsp - BitVec.ofNat 64 (S + (wbytes dv + 8)), S + (wbytes dv + 8)⟩ :=
   Offset.sub_below _ (by omega) (by omega)
 
-theorem entry_sub (c : Cfg) {S : Nat} (s : State) :
-    Region.Sub ⟨s.gpr .rsp - BitVec.ofNat 64 (c.wrapBytes + 8), c.wrapBytes + 8⟩
-      ⟨s.gpr .rsp - BitVec.ofNat 64 (S + (c.wrapBytes + 8)), S + (c.wrapBytes + 8)⟩ :=
+theorem entry_sub (dv : List (BitVec 64)) {S : Nat} (s : State) :
+    Region.Sub ⟨s.gpr .rsp - BitVec.ofNat 64 (wbytes dv + 8), wbytes dv + 8⟩
+      ⟨s.gpr .rsp - BitVec.ofNat 64 (S + (wbytes dv + 8)), S + (wbytes dv + 8)⟩ :=
   Offset.sub_below _ (by omega) (by omega)
 
-/-- A run of the wrapper from a state meeting the contract the proof is
-written against, `wrapBytes + 8` bytes further up the stack: from the run of
-`signCode` at the driver's entry (`signT_ok`), with the slots (`SlottedD.run`). -/
-theorem wrap_correct (hC : CurveT R T) (ht : T.tries < 2 ^ 32) {c : Cfg} (hc : cfgT R T.tries vs = c)
-    {w : MdHash} (hv : w ∈ vs) (hw : WOk w)
-    {s : State} (hp : PreWS R T vs (stackT R.xs + (c.wrapBytes + 8)) w s)
-    (hd : (signCode c).x86_64Depth ≤ stackT R.xs) (hb : c.wrapBytes < 4096) :
-    ∃ t k', Exec isa c.wrapper s t (fwdFinal c.wrapBytes s k') ∧
-      gprPreserved (wnarrow c s) k' ∧ (tabK R T vs).post (wnarrow c s) k' ∧
-      Frame ((wnarrow c s).wr ++ [below ((wnarrow c s).gpr .rsp) (stackT R.xs)]) (wnarrow c s).mem k'.mem := by
-  subst hc
-  obtain ⟨hS, hwr, ko, -, -, kc, -, -, -, -⟩ := hp.stk
-  have hs : (cfgT R T.tries vs).wrapBytes + 8 ≤ (s.gpr .rsp).toNat := by omega
-  have hk : (tabK R T vs).pre (wnarrow (cfgT R T.tries vs) s) := ⟨w, hv, hw, preW_entry _ hp⟩
-  obtain ⟨t, k', ek, ⟨hcs, hra⟩, hpost⟩ := signT_ok hC hk
+/-- The wrapper's frame lies apart from the writable regions. -/
+theorem frame_wr (dv : List (BitVec 64)) {S : Nat} {w : MdHash} {s : State}
+    (hp : PreWS R T vs (S + (wbytes dv + 8)) w s) : ∀ r ∈ s.wr, (⟨wbase dv s, wbytes dv⟩ : Region).Disjoint r := by
+  obtain ⟨-, hwr, ko, -, -, kc, -, -, -, -⟩ := hp.stk
+  intro r hr
+  rw [hwr] at hr
+  simp only [List.mem_cons, List.not_mem_nil, or_false] at hr
+  rcases hr with rfl | rfl
+  · exact ko.sub_left (frame_sub dv s)
+  · exact kc.sub_left (frame_sub dv s)
+
+/-- What a run of the wrapper `c.wrapperX dv name drv` from `s` gives: at the
+driver's entry, the contract's post and the callee-saved registers, and
+memory changed only in the writable regions and the stack. -/
+def WrapOk (R : RfcCurve) (T : Spec.Ecdsa.Rfc6979.TableInstance) (vs : List MdHash) (c : Cfg)
+    (dv : List (BitVec 64)) (name : String) (drv : Prog isa) (s : State) : Prop :=
+  ∃ t k', Exec isa (c.wrapperX dv name drv) s t (fwdFinal (wbytes dv) s k') ∧
+    gprPreserved (wnarrow c dv s) k' ∧ (tabK R T vs).post (wnarrow c dv s) k' ∧
+    Frame ((wnarrow c dv s).wr ++ [below ((wnarrow c dv s).gpr .rsp) (stackT R.xs)]) (wnarrow c dv s).mem k'.mem
+
+/-- `WrapOk` from every state meeting the contract the proof is written
+against, `wbytes dv + 8` bytes further up the stack. -/
+def WrapCor (R : RfcCurve) (T : Spec.Ecdsa.Rfc6979.TableInstance) (vs : List MdHash) (c : Cfg)
+    (dv : List (BitVec 64)) (name : String) (drv : Prog isa) : Prop :=
+  ∀ {w : MdHash}, w ∈ vs → WOk w → ∀ {s : State}, PreWS R T vs (stackT R.xs + (wbytes dv + 8)) w s →
+    WrapOk R T vs c dv name drv s
+
+/-- The wrapper of `vg_ecdsa_rfc6979_sign_q<Q>`: from the run of `signCode`
+at the driver's entry (`signT_ok`), with the slots (`SlottedD.run`). -/
+theorem wrap_correct (hC : CurveT R T) (ht : T.tries < 2 ^ 32)
+    (hd : (signCode (cfgT R T.tries vs)).x86_64Depth ≤ stackT R.xs)
+    (hb : wbytes (cfgT R T.tries vs).dataVals < 4096) :
+    WrapCor R T vs (cfgT R T.tries vs) (cfgT R T.tries vs).dataVals (cfgT R T.tries vs).driverName
+      (cfgT R T.tries vs).driver := by
+  intro w hv hw s hp
+  obtain ⟨hS, -⟩ := hp.stk
+  have hs : wbytes (cfgT R T.tries vs).dataVals + 8 ≤ (s.gpr .rsp).toNat := by omega
+  obtain ⟨t, k', ek, hg, hpost⟩ := signT_ok hC (⟨w, hv, hw, preW_entry _ _ hp⟩ :
+    (tabK R T vs).pre (wnarrow (cfgT R T.tries vs) (cfgT R T.tries vs).dataVals s))
   have hdT : (signCodeT R T.tries vs).x86_64Depth = (signCode (cfgT R T.tries vs)).x86_64Depth := rfl
   have hfr := Exec.stackFrame (SpSafe.of_all (signCode_sp R T.tries vs)) ek (by have := (s.gpr .rsp).isLt; omega)
-  -- The old run, with the slots readable.
-  have ek2 : Exec isa (signCode (cfgT R T.tries vs)) (wslot (cfgT R T.tries vs) s) t
-      (k'.withRegions (s.rd ++ [⟨wbase (cfgT R T.tries vs) s, (cfgT R T.tries vs).wrapBytes⟩]) s.wr) := by
-    have := Exec.widen ek (rd := s.rd ++ [⟨wbase (cfgT R T.tries vs) s, (cfgT R T.tries vs).wrapBytes⟩]) (wr := s.wr)
-      (Covers.of_mem fun r hr => by
-        simp only [State.withRegions_rd, State.withRegions_wr, List.mem_append] at hr ⊢
-        rcases hr with h | h
-        · exact .inl (.inl h)
-        · exact .inr h)
-      (Covers.of_mem fun r hr => by simpa using hr)
-    simp only [State.withRegions_withRegions] at this
-    exact this
-  have hwf : ∀ r ∈ s.wr, (⟨wbase (cfgT R T.tries vs) s, (cfgT R T.tries vs).wrapBytes⟩ : Region).Disjoint r :=
-    fun r hr => by
-      rw [hwr] at hr
-      simp only [List.mem_cons, List.not_mem_nil, or_false] at hr
-      rcases hr with rfl | rfl
-      · exact ko.sub_left (frame_sub _ (S := stackT R.xs) s)
-      · exact kc.sub_left (frame_sub _ (S := stackT R.xs) s)
-  obtain ⟨inv, dinv⟩ := wslot_inv _ hs (D := stackT R.xs) (by omega) hwf
+  obtain ⟨inv, dinv⟩ := wslot_inv _ hs (D := stackT R.xs) (by omega) (frame_wr _ hp)
   obtain ⟨u, eu⟩ := (driver_slotted _ ht).run (SpSafe.of_all (signCode_sp R T.tries vs))
-    (by omega) (by have := (s.gpr .rsp).isLt; omega) inv dinv ek2
-  have eu2 := Exec.widen eu (rd := s.rd) (wr := ⟨wbase (cfgT R T.tries vs) s, (cfgT R T.tries vs).wrapBytes⟩ :: s.wr)
-    (Covers.of_mem fun r hr => by
-      simp only [State.withRegions_rd, State.withRegions_wr, List.mem_append, List.mem_cons] at hr ⊢
-      rcases hr with (h | h | h) | h
-      · exact .inl h
-      · exact .inr (.inl h)
-      · exact absurd h (List.not_mem_nil)
-      · exact .inr (.inr h))
-    (Covers.of_mem fun r hr => by simp only [State.withRegions_wr, List.mem_cons] at hr ⊢; exact .inr hr)
-  simp only [State.withRegions_withRegions] at eu2
-  have hwe : (wentry (cfgT R T.tries vs) s).withRegions s.rd
-      (⟨wbase (cfgT R T.tries vs) s, (cfgT R T.tries vs).wrapBytes⟩ :: s.wr) = wentry (cfgT R T.tries vs) s := by
-    have h₁ : (wentry (cfgT R T.tries vs) s).rd = s.rd := by simp
-    have h₂ : (wentry (cfgT R T.tries vs) s).wr =
-        ⟨wbase (cfgT R T.tries vs) s, (cfgT R T.tries vs).wrapBytes⟩ :: s.wr := by simp
-    rw [← h₁, ← h₂]; rfl
-  rw [hwe] at eu2
-  have ewr : (wnarrow (cfgT R T.tries vs) s).gpr .rsp = (wentry (cfgT R T.tries vs) s).gpr .rsp :=
-    congrFun (State.withRegions_gpr _ _ _) .rsp
-  have ewm : (wnarrow (cfgT R T.tries vs) s).mem = (wentry (cfgT R T.tries vs) s).mem := rfl
-  have hrsp : k'.gpr .rsp = (wentry (cfgT R T.tries vs) s).gpr .rsp := (hcs .rsp (by decide)).trans ewr
-  have hra' : k'.mem.readW (k'.gpr .rsp) 64 =
-      (wentry (cfgT R T.tries vs) s).mem.readW ((wentry (cfgT R T.tries vs) s).gpr .rsp) 64 := by
-    have := hra; rw [ewr, ewm] at this; rw [hrsp]; exact this
-  have hfr' := Frame.below_mono hfr (hdT ▸ hd) (by have := (s.gpr .rsp).isLt; omega)
-  exact ⟨_, k', wrap_exec _ hs hb eu2 hrsp hra', ⟨hcs, hra⟩, hpost, hfr'⟩
+    (by omega) (by have := (s.gpr .rsp).isLt; omega) inv dinv
+    (slot_widen (p := signCode (cfgT R T.tries vs)) _ _ ek)
+  exact ⟨_, k', wrap_run _ _ hs hb eu hg, hg, hpost,
+    Frame.below_mono hfr (hdT ▸ hd) (by have := (s.gpr .rsp).isLt; omega)⟩
+
 end
 
 /-! ## The wrapper's constant time -/
@@ -915,152 +988,98 @@ section
 open VG.Proof.Pbkdf2.Md.X86_64 (MdHash)
 open VG.Proof.HmacTable.X86_64 (tables fnsOf names)
 open VG.Proof.Ecdsa.Rfc6979.X86_64
+open VG.Impl.Ecdsa.Rfc6979.X86_64.Shared (wbytes)
 
 variable {R : RfcCurve} {T : Spec.Ecdsa.Rfc6979.TableInstance} {vs : List MdHash}
 
 /-- RFC 6979's result at the driver's entry is the one at the wrapper's. -/
-theorem result_entry (c : Cfg) {S : Nat} {w : MdHash} {s : State}
-    (hp : PreWS R T vs (S + (c.wrapBytes + 8)) w s) :
-    (instOf T w).result (wnarrow c s).mem ((wnarrow c s).gpr .rsi) ((wnarrow c s).gpr .rdx) =
+theorem result_entry (c : Cfg) (dv : List (BitVec 64)) {S : Nat} {w : MdHash} {s : State}
+    (hp : PreWS R T vs (S + (wbytes dv + 8)) w s) :
+    (instOf T w).result (wnarrow c dv s).mem ((wnarrow c dv s).gpr .rsi) ((wnarrow c dv s).gpr .rdx) =
       (instOf T w).result s.mem (s.gpr .rsi) (s.gpr .rdx) := by
   obtain ⟨hS, -, -, kd, kg, -, -, nd, ng, -⟩ := hp.stk
-  have hs : c.wrapBytes + 8 ≤ (s.gpr .rsp).toNat := by omega
-  have hm := wentry_mem c hs
-  have e₁ : (wnarrow c s).gpr .rsi = s.gpr .rsi := by
-    rw [State.withRegions_gpr]; exact wentry_gpr c s (by decide) (by decide)
-  have e₂ : (wnarrow c s).gpr .rdx = s.gpr .rdx := by
-    rw [State.withRegions_gpr]; exact wentry_gpr c s (by decide) (by decide)
-  have em : (wnarrow c s).mem = (wentry c s).mem := rfl
-  rw [e₁, e₂, em]
+  have hs : wbytes dv + 8 ≤ (s.gpr .rsp).toNat := by omega
+  have hm := wentry_mem c dv hs
+  have em : (wnarrow c dv s).mem = (wentry c dv s).mem := rfl
+  rw [wnarrow_gpr c dv s (by decide) (by decide), wnarrow_gpr c dv s (by decide) (by decide), em]
   simp only [Proof.Ecdsa.Rfc6979.Instance.result, instOf]
-  rw [bytesAt_frame hm ((kd.sub_left (entry_sub c s)).symm) (by omega),
-    bytesAt_frame hm ((kg.sub_left (entry_sub c s)).symm) (by omega)]
+  rw [bytesAt_frame hm ((kd.sub_left (entry_sub dv s)).symm) (by omega),
+    bytesAt_frame hm ((kg.sub_left (entry_sub dv s)).symm) (by omega)]
 
-/-- Two runs of the wrapper from states whose public data agree leak the same:
-the runs of `signCode` at the driver's entries leak the same (`signT_ct`), and
-so do the driver's (`SlottedD.run₂`), around which the wrapper leaks only
-addresses below `rsp`. -/
-theorem wrap_ct (hC : CurveT R T) (ht : T.tries < 2 ^ 32) {c : Cfg} (hc : cfgT R T.tries vs = c)
-    (hin : ∀ n ∈ UpperLock.inames (signCode c), n ∈ names vs)
-    (hd : (signCode c).x86_64Depth ≤ stackT R.xs) (hb : c.wrapBytes < 4096)
-    {w : MdHash} (hv : w ∈ vs) (hw : WOk w) {s₁ s₂ : State}
-    (p₁ : PreWS R T vs (stackT R.xs + (c.wrapBytes + 8)) w s₁)
-    (p₂ : PreWS R T vs (stackT R.xs + (c.wrapBytes + 8)) w s₂)
-    (hpub : (rfcX86_64 R.E.combConsts (instOf T w) (stackT R.xs + (c.wrapBytes + 8)) (tabFacts w.H (fnsOf vs))
-      (names vs)).pub (entryOf w s₁) (entryOf w s₂))
-    (hfn : s₁.syms c.coreN = s₂.syms c.coreN)
-    {t₁ t₂ : List Leak} {s₁' s₂' : State} (e₁ : Exec isa c.wrapper s₁ t₁ s₁') (e₂ : Exec isa c.wrapper s₂ t₂ s₂') :
-    t₁ = t₂ := by
-  subst hc
+/-- The public data at the driver's entries agree, from the wrapper's. -/
+theorem pub_entry (c : Cfg) (dv : List (BitVec 64)) {w : MdHash} (hv : w ∈ vs) (hw : WOk w) {s₁ s₂ : State}
+    (p₁ : PreWS R T vs (stackT R.xs + (wbytes dv + 8)) w s₁)
+    (p₂ : PreWS R T vs (stackT R.xs + (wbytes dv + 8)) w s₂)
+    (hpub : (rfcX86_64 R.E.combConsts (instOf T w) (stackT R.xs + (wbytes dv + 8)) (tabFacts w.H (fnsOf vs))
+      (names vs)).pub (entryOf w s₁) (entryOf w s₂)) :
+    (tabK R T vs).pub (wnarrow c dv s₁) (wnarrow c dv s₂) := by
   obtain ⟨g₁, g₂, g₃, g₄, g₅, g₆, g₇, g₈, g₉⟩ := hpub
   simp only [entryOf, reduceCtorEq, ↓reduceIte] at g₁ g₂ g₃ g₄ g₅ g₆ g₇
-  obtain ⟨hS₁, hwr₁, ko₁, -, -, kc₁, -, -, -, -⟩ := p₁.stk
-  obtain ⟨hS₂, hwr₂, ko₂, -, -, kc₂, -, -, -, -⟩ := p₂.stk
-  have hs₁ : (cfgT R T.tries vs).wrapBytes + 8 ≤ (s₁.gpr .rsp).toNat := by omega
-  have hs₂ : (cfgT R T.tries vs).wrapBytes + 8 ≤ (s₂.gpr .rsp).toNat := by omega
-  have hk₁ : (tabK R T vs).pre (wnarrow (cfgT R T.tries vs) s₁) := ⟨w, hv, hw, preW_entry _ p₁⟩
-  have hk₂ : (tabK R T vs).pre (wnarrow (cfgT R T.tries vs) s₂) := ⟨w, hv, hw, preW_entry _ p₂⟩
-  obtain ⟨t₁', k₁', ek₁, ⟨hcs₁, hra₁⟩, -⟩ := signT_ok hC hk₁
-  obtain ⟨t₂', k₂', ek₂, ⟨hcs₂, hra₂⟩, -⟩ := signT_ok hC hk₂
-  have hsy : ∀ s, (wnarrow (cfgT R T.tries vs) s).syms = s.syms := fun s => by
-    simp only [wnarrow, wentry, State.withRegions, State.callEntry, State.setReg]
-    exact wstate_syms _ s
-  have hreg : ∀ s, ∀ q, q ≠ .rax → q ≠ .rsp → (wnarrow (cfgT R T.tries vs) s).gpr q = s.gpr q := fun s q h₁ h₂ => by
-    rw [State.withRegions_gpr]; exact wentry_gpr _ s h₁ h₂
-  -- The public data at the driver's entries agree.
-  have hpk : (tabK R T vs).pub (wnarrow (cfgT R T.tries vs) s₁) (wnarrow (cfgT R T.tries vs) s₂) := by
-    refine ⟨w, hv, hw, preW_entry _ p₁, preW_entry _ p₂, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩ <;>
-      simp only [entryOf, reduceCtorEq, ↓reduceIte]
-    · rw [State.withRegions_gpr, State.withRegions_gpr, wentry_rsp, wentry_rsp, g₁]
-    · rw [hreg _ _ (by decide) (by decide), hreg _ _ (by decide) (by decide), g₂]
-    · rw [hreg _ _ (by decide) (by decide), hreg _ _ (by decide) (by decide), g₃]
-    · rw [hreg _ _ (by decide) (by decide), hreg _ _ (by decide) (by decide), g₄]
-    · rw [hreg _ _ (by decide) (by decide), hreg _ _ (by decide) (by decide), g₅]
-    · rw [hreg _ _ (by decide) (by decide), hreg _ _ (by decide) (by decide), g₆]
-    · show ((instOf T w).result _ _ _).2 = ((instOf T w).result _ _ _).2
-      rw [result_entry _ p₁, result_entry _ p₂]; exact g₇
-    · intro c' hc'; rw [hsy, hsy]; exact g₈ c' hc'
-    · intro n hn; rw [hsy, hsy]; exact g₉ n hn
+  refine ⟨w, hv, hw, preW_entry c dv p₁, preW_entry c dv p₂, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩ <;>
+    simp only [entryOf, reduceCtorEq, ↓reduceIte]
+  · rw [State.withRegions_gpr, State.withRegions_gpr, wentry_rsp, wentry_rsp, g₁]
+  · rw [wnarrow_gpr c dv _ (by decide) (by decide), wnarrow_gpr c dv _ (by decide) (by decide), g₂]
+  · rw [wnarrow_gpr c dv _ (by decide) (by decide), wnarrow_gpr c dv _ (by decide) (by decide), g₃]
+  · rw [wnarrow_gpr c dv _ (by decide) (by decide), wnarrow_gpr c dv _ (by decide) (by decide), g₄]
+  · rw [wnarrow_gpr c dv _ (by decide) (by decide), wnarrow_gpr c dv _ (by decide) (by decide), g₅]
+  · rw [wnarrow_gpr c dv _ (by decide) (by decide), wnarrow_gpr c dv _ (by decide) (by decide), g₆]
+  · show ((instOf T w).result _ _ _).2 = ((instOf T w).result _ _ _).2
+    rw [result_entry c dv p₁, result_entry c dv p₂]; exact g₇
+  · intro c' hc'; rw [wnarrow_syms, wnarrow_syms]; exact g₈ c' hc'
+  · intro n hn; rw [wnarrow_syms, wnarrow_syms]; exact g₉ n hn
+
+/-- Two runs of the wrapper from states whose public data agree leak the same. -/
+def WrapCT (R : RfcCurve) (T : Spec.Ecdsa.Rfc6979.TableInstance) (vs : List MdHash) (c : Cfg)
+    (dv : List (BitVec 64)) (name : String) (drv : Prog isa) : Prop :=
+  ∀ {w : MdHash}, w ∈ vs → WOk w → ∀ {s₁ s₂ : State},
+    PreWS R T vs (stackT R.xs + (wbytes dv + 8)) w s₁ → PreWS R T vs (stackT R.xs + (wbytes dv + 8)) w s₂ →
+    (rfcX86_64 R.E.combConsts (instOf T w) (stackT R.xs + (wbytes dv + 8)) (tabFacts w.H (fnsOf vs))
+      (names vs)).pub (entryOf w s₁) (entryOf w s₂) → s₁.syms c.coreN = s₂.syms c.coreN →
+    ∀ {t₁ t₂ : List Leak} {s₁' s₂' : State},
+      Exec isa (c.wrapperX dv name drv) s₁ t₁ s₁' → Exec isa (c.wrapperX dv name drv) s₂ t₂ s₂' → t₁ = t₂
+
+/-- The wrapper of `vg_ecdsa_rfc6979_sign_q<Q>`: the runs of `signCode` at the
+driver's entries leak the same (`signT_ct`), and so do the driver's
+(`SlottedD.run₂`), around which the wrapper leaks only addresses below `rsp`. -/
+theorem wrap_ct (hC : CurveT R T) (ht : T.tries < 2 ^ 32)
+    (hin : ∀ n ∈ UpperLock.inames (signCode (cfgT R T.tries vs)), n ∈ names vs)
+    (hd : (signCode (cfgT R T.tries vs)).x86_64Depth ≤ stackT R.xs)
+    (hb : wbytes (cfgT R T.tries vs).dataVals < 4096) :
+    WrapCT R T vs (cfgT R T.tries vs) (cfgT R T.tries vs).dataVals (cfgT R T.tries vs).driverName
+      (cfgT R T.tries vs).driver := by
+  intro w hv hw s₁ s₂ p₁ p₂ hpub hfn t₁ t₂ s₁' s₂' e₁ e₂
+  have hpk := pub_entry (cfgT R T.tries vs) (cfgT R T.tries vs).dataVals hv hw p₁ p₂ hpub
+  obtain ⟨g₁, -, -, -, -, -, -, -, g₉⟩ := hpub
+  simp only [entryOf, reduceCtorEq, ↓reduceIte] at g₁
+  obtain ⟨hS₁, -⟩ := p₁.stk
+  obtain ⟨hS₂, -⟩ := p₂.stk
+  have hs₁ : wbytes (cfgT R T.tries vs).dataVals + 8 ≤ (s₁.gpr .rsp).toNat := by omega
+  have hs₂ : wbytes (cfgT R T.tries vs).dataVals + 8 ≤ (s₂.gpr .rsp).toNat := by omega
+  have hk₁ : (tabK R T vs).pre (wnarrow (cfgT R T.tries vs) (cfgT R T.tries vs).dataVals s₁) :=
+    ⟨w, hv, hw, preW_entry _ _ p₁⟩
+  have hk₂ : (tabK R T vs).pre (wnarrow (cfgT R T.tries vs) (cfgT R T.tries vs).dataVals s₂) :=
+    ⟨w, hv, hw, preW_entry _ _ p₂⟩
+  obtain ⟨t₁', k₁', ek₁, hg₁, -⟩ := signT_ok hC hk₁
+  obtain ⟨t₂', k₂', ek₂, hg₂, -⟩ := signT_ok hC hk₂
   have htt := signT_ct hC _ _ _ _ _ _ hk₁ hk₂ hpk ek₁ ek₂
-  have hdT : (signCodeT R T.tries vs).x86_64Depth = (signCode (cfgT R T.tries vs)).x86_64Depth := rfl
   have hsp := SpSafe.of_all (signCode_sp R T.tries vs)
-  -- The old runs, with the slots readable.
-  have widen₁ : ∀ {s : State} {t : List Leak} {k' : State},
-      Exec isa (signCode (cfgT R T.tries vs)) (wnarrow (cfgT R T.tries vs) s) t k' →
-      Exec isa (signCode (cfgT R T.tries vs)) (wslot (cfgT R T.tries vs) s) t
-        (k'.withRegions (s.rd ++ [⟨wbase (cfgT R T.tries vs) s, (cfgT R T.tries vs).wrapBytes⟩]) s.wr) :=
-    fun {s t k'} ek => by
-      have := Exec.widen ek (rd := s.rd ++ [⟨wbase (cfgT R T.tries vs) s, (cfgT R T.tries vs).wrapBytes⟩])
-        (wr := s.wr)
-        (Covers.of_mem fun r hr => by
-          simp only [State.withRegions_rd, State.withRegions_wr, List.mem_append] at hr ⊢
-          rcases hr with h | h
-          · exact .inl (.inl h)
-          · exact .inr h)
-        (Covers.of_mem fun r hr => by simpa using hr)
-      simp only [State.withRegions_withRegions] at this
-      exact this
-  have widen₂ : ∀ {s : State} {u : List Leak} {k' : State},
-      Exec isa (cfgT R T.tries vs).driver (wslot (cfgT R T.tries vs) s) u
-        (k'.withRegions (s.rd ++ [⟨wbase (cfgT R T.tries vs) s, (cfgT R T.tries vs).wrapBytes⟩]) s.wr) →
-      Exec isa (cfgT R T.tries vs).driver (wentry (cfgT R T.tries vs) s) u
-        (k'.withRegions s.rd (⟨wbase (cfgT R T.tries vs) s, (cfgT R T.tries vs).wrapBytes⟩ :: s.wr)) :=
-    fun {s u k'} eu => by
-      have eu2 := Exec.widen eu (rd := s.rd)
-        (wr := ⟨wbase (cfgT R T.tries vs) s, (cfgT R T.tries vs).wrapBytes⟩ :: s.wr)
-        (Covers.of_mem fun r hr => by
-          simp only [State.withRegions_rd, State.withRegions_wr, List.mem_append, List.mem_cons] at hr ⊢
-          rcases hr with (h | h | h) | h
-          · exact .inl h
-          · exact .inr (.inl h)
-          · exact absurd h (List.not_mem_nil)
-          · exact .inr (.inr h))
-        (Covers.of_mem fun r hr => by simp only [State.withRegions_wr, List.mem_cons] at hr ⊢; exact .inr hr)
-      simp only [State.withRegions_withRegions] at eu2
-      have h₁ : (wentry (cfgT R T.tries vs) s).rd = s.rd := by simp
-      have h₂ : (wentry (cfgT R T.tries vs) s).wr =
-          ⟨wbase (cfgT R T.tries vs) s, (cfgT R T.tries vs).wrapBytes⟩ :: s.wr := by simp
-      have hwe : (wentry (cfgT R T.tries vs) s).withRegions s.rd
-          (⟨wbase (cfgT R T.tries vs) s, (cfgT R T.tries vs).wrapBytes⟩ :: s.wr) = wentry (cfgT R T.tries vs) s := by
-        rw [← h₁, ← h₂]; rfl
-      rw [hwe] at eu2
-      exact eu2
-  have hwf : ∀ s, s.wr = [⟨s.gpr .rdi, 2 * T.ecdsa.curve.len⟩, ⟨s.gpr .r8, 8192⟩] →
-      (⟨s.gpr .rsp - BitVec.ofNat 64 (stackT R.xs + ((cfgT R T.tries vs).wrapBytes + 8)),
-        stackT R.xs + ((cfgT R T.tries vs).wrapBytes + 8)⟩ : Region).Disjoint ⟨s.gpr .rdi, 2 * T.ecdsa.curve.len⟩ →
-      (⟨s.gpr .rsp - BitVec.ofNat 64 (stackT R.xs + ((cfgT R T.tries vs).wrapBytes + 8)),
-        stackT R.xs + ((cfgT R T.tries vs).wrapBytes + 8)⟩ : Region).Disjoint ⟨s.gpr .r8, 8192⟩ →
-      ∀ r ∈ s.wr, (⟨wbase (cfgT R T.tries vs) s, (cfgT R T.tries vs).wrapBytes⟩ : Region).Disjoint r :=
-    fun s hwr ko kc r hr => by
-      rw [hwr] at hr
-      simp only [List.mem_cons, List.not_mem_nil, or_false] at hr
-      rcases hr with rfl | rfl
-      · exact ko.sub_left (frame_sub _ (S := stackT R.xs) s)
-      · exact kc.sub_left (frame_sub _ (S := stackT R.xs) s)
-  obtain ⟨inv₁, dinv₁⟩ := wslot_inv _ hs₁ (D := stackT R.xs) (by omega) (hwf s₁ hwr₁ ko₁ kc₁)
-  obtain ⟨inv₂, dinv₂⟩ := wslot_inv _ hs₂ (D := stackT R.xs) (by omega) (hwf s₂ hwr₂ ko₂ kc₂)
-  have hsp₂ : (wentry (cfgT R T.tries vs) s₂).gpr .rsp = (wentry (cfgT R T.tries vs) s₁).gpr .rsp := by
+  obtain ⟨inv₁, dinv₁⟩ := wslot_inv _ hs₁ (D := stackT R.xs) (by omega) (frame_wr _ p₁)
+  obtain ⟨inv₂, dinv₂⟩ := wslot_inv _ hs₂ (D := stackT R.xs) (by omega) (frame_wr _ p₂)
+  have hsp₂ : (wentry (cfgT R T.tries vs) (cfgT R T.tries vs).dataVals s₂).gpr .rsp =
+      (wentry (cfgT R T.tries vs) (cfgT R T.tries vs).dataVals s₁).gpr .rsp := by
     rw [wentry_rsp, wentry_rsp, g₁]
   rw [hsp₂] at inv₂ dinv₂
-  have hsyW : ∀ s, (wslot (cfgT R T.tries vs) s).syms = s.syms := fun s => by
-    simp only [wslot, wentry, State.withRegions, State.callEntry, State.setReg]
-    exact wstate_syms _ s
+  have hsyW : ∀ s, (wslot (cfgT R T.tries vs) (cfgT R T.tries vs).dataVals s).syms = s.syms := fun s =>
+    wnarrow_syms _ _ s
   obtain ⟨-, u, f₁, f₂⟩ := (driver_slotted _ ht).run₂ hsp (by omega) (by have := (s₁.gpr .rsp).isLt; omega)
     inv₁ inv₂ dinv₁ dinv₂
     (fun p hp => by
       simp only [fnSlots, List.mem_singleton] at hp; subst hp
       rw [hsyW, hsyW]; exact hfn)
     (fun n hn => by rw [hsyW, hsyW]; exact g₉ n (hin n hn))
-    (widen₁ ek₁) (widen₁ ek₂) (r₁ := []) (r₂ := []) (by rw [htt])
-  have ewr : ∀ s, (wnarrow (cfgT R T.tries vs) s).gpr .rsp = (wentry (cfgT R T.tries vs) s).gpr .rsp :=
-    fun s => congrFun (State.withRegions_gpr _ _ _) .rsp
-  have ewm : ∀ s, (wnarrow (cfgT R T.tries vs) s).mem = (wentry (cfgT R T.tries vs) s).mem := fun _ => rfl
-  have hrsp₁ : k₁'.gpr .rsp = (wentry (cfgT R T.tries vs) s₁).gpr .rsp := (hcs₁ .rsp (by decide)).trans (ewr s₁)
-  have hrsp₂ : k₂'.gpr .rsp = (wentry (cfgT R T.tries vs) s₂).gpr .rsp := (hcs₂ .rsp (by decide)).trans (ewr s₂)
-  have x₁ := wrap_exec _ hs₁ hb (widen₂ f₁) hrsp₁ (by have := hra₁; rw [ewr, ewm] at this; rw [hrsp₁]; exact this)
-  have x₂ := wrap_exec _ hs₂ hb (widen₂ f₂) hrsp₂ (by have := hra₂; rw [ewr, ewm] at this; rw [hrsp₂]; exact this)
-  rw [(Exec.det e₁ x₁).1, (Exec.det e₂ x₂).1]
-  simp only [wfull, wtrace, wbase, g₁]
+    (slot_widen (p := signCode (cfgT R T.tries vs)) _ _ ek₁)
+    (slot_widen (p := signCode (cfgT R T.tries vs)) _ _ ek₂) (r₁ := []) (r₂ := []) (by rw [htt])
+  exact wrap_det _ _ hs₁ hs₂ hb g₁ f₁ f₂ hg₁ hg₂ e₁ e₂
 
 end
 
@@ -1070,6 +1089,7 @@ section
 open VG.Proof.Pbkdf2.Md.X86_64 (MdHash)
 open VG.Proof.HmacTable.X86_64 (tables fnsOf names Coh tableOf mem_names tabOK_of held_tableOf hashAt_tableOf)
 open VG.Proof.Ecdsa.Rfc6979.X86_64
+open VG.Impl.Ecdsa.Rfc6979.X86_64.Shared (wbytes)
 
 variable {R : RfcCurve} {T : Spec.Ecdsa.Rfc6979.TableInstance} {vs : List MdHash}
 
@@ -1099,25 +1119,25 @@ theorem fwdFinal_mem (B : Nat) (s k' : State) :
     (fwdFinal B s k').mem = lose k'.mem (k'.gpr .rsp + 8) B k'.unknowns := rfl
 
 /-- The wrapper meets `tabKW`, and keeps the callee-saved registers and its return address. -/
-theorem wrapT_ok (hC : CurveT R T) (ht : T.tries < 2 ^ 32)
-    (hd : (signCode (cfgT R T.tries vs)).x86_64Depth ≤ stackT R.xs) (hb : (cfgT R T.tries vs).wrapBytes < 4096)
-    {s : State} (h : (tabKW R T vs (cfgT R T.tries vs).coreN ((cfgT R T.tries vs).wrapBytes + 8)).pre s) :
-    ∃ t s', Exec isa (cfgT R T.tries vs).wrapper s t s' ∧ gprPreserved s s' ∧
-      (tabKW R T vs (cfgT R T.tries vs).coreN ((cfgT R T.tries vs).wrapBytes + 8)).post s s' := by
+theorem wrapX_ok {c : Cfg} {dv : List (BitVec 64)} {name : String} {drv : Prog isa}
+    (hb : wbytes dv < 4096) (hcor : WrapCor R T vs c dv name drv) {s : State}
+    (h : (tabKW R T vs c.coreN (wbytes dv + 8)).pre s) :
+    ∃ t s', Exec isa (c.wrapperX dv name drv) s t s' ∧ gprPreserved s s' ∧
+      (tabKW R T vs c.coreN (wbytes dv + 8)).post s s' := by
   obtain ⟨w, hv, hw, hp⟩ := h
-  obtain ⟨t, k', he, ⟨hcs, -⟩, hpost, hfr⟩ := wrap_correct hC ht rfl hv hw hp hd hb
+  obtain ⟨t, k', he, ⟨hcs, -⟩, hpost, hfr⟩ := hcor hv hw hp
   obtain ⟨hS, hwr, ko, -, -, kc, ro, -, -, no⟩ := hp.stk
-  have hs : (cfgT R T.tries vs).wrapBytes + 8 ≤ (s.gpr .rsp).toNat := by omega
+  have hs : wbytes dv + 8 ≤ (s.gpr .rsp).toNat := by omega
   have hst : stackT R.xs ≤ 648 := by have := R.hxs; unfold stackT; omega
-  have hreg : ∀ q, q ≠ .rax → q ≠ .rsp → (wnarrow (cfgT R T.tries vs) s).gpr q = s.gpr q := fun q h₁ h₂ => by
-    rw [State.withRegions_gpr]; exact wentry_gpr _ s h₁ h₂
-  have hrsp : k'.gpr .rsp = s.gpr .rsp - BitVec.ofNat 64 ((cfgT R T.tries vs).wrapBytes + 8) := by
+  have hreg : ∀ q, q ≠ .rax → q ≠ .rsp → (wnarrow c dv s).gpr q = s.gpr q := fun q h₁ h₂ => by
+    rw [State.withRegions_gpr]; exact wentry_gpr _ _ s h₁ h₂
+  have hrsp : k'.gpr .rsp = s.gpr .rsp - BitVec.ofNat 64 (wbytes dv + 8) := by
     rw [hcs .rsp (by decide), State.withRegions_gpr, wentry_rsp]
-  have h8 : k'.gpr .rsp + 8 = wbase (cfgT R T.tries vs) s := by
+  have h8 : k'.gpr .rsp + 8 = wbase dv s := by
     rw [hrsp, ← sub8]; exact BitVec.sub_add_cancel _ _
   -- The frame's release loses only the frame, which lies apart from `out` and the return address.
-  have hlose : Frame [⟨wbase (cfgT R T.tries vs) s, (cfgT R T.tries vs).wrapBytes⟩] k'.mem
-      (fwdFinal (cfgT R T.tries vs).wrapBytes s k').mem := by
+  have hlose : Frame [⟨wbase dv s, wbytes dv⟩] k'.mem
+      (fwdFinal (wbytes dv) s k').mem := by
     rw [fwdFinal_mem, h8]; exact lose_frame _ _ _ _
   refine ⟨t, _, he, ⟨fun q hq => ?_, ?_⟩, fun w' hv' hw' hp' => ?_⟩
   · by_cases hq' : q = .rsp
@@ -1128,12 +1148,12 @@ theorem wrapT_ok (hC : CurveT R T) (ht : T.tries < 2 ^ 32)
       rw [fwdFinal_gpr _ _ _ hq', hcs q hq, hreg q hqa hq']
   · obtain ⟨⟨-, -, -, -, -, -, -, -, -, -, -, rc, -⟩, -⟩ := hp
     simp only [entryOf, reduceCtorEq, ↓reduceIte] at rc
-    have hret : (⟨s.gpr .rsp, 8⟩ : Region).Disjoint ⟨wbase (cfgT R T.tries vs) s, (cfgT R T.tries vs).wrapBytes⟩ :=
+    have hret : (⟨s.gpr .rsp, 8⟩ : Region).Disjoint ⟨wbase dv s, wbytes dv⟩ :=
       Offset.base_disjoint_below _ (by have := (s.gpr .rsp).isLt; omega)
     rw [hlose.readW (r := ⟨s.gpr .rsp, 8⟩) (Region.contains_self _ _) (fun r hr => by
       rw [List.mem_singleton.mp hr]; exact hret) (by decide)]
-    have hwn : (wnarrow (cfgT R T.tries vs) s).gpr .rsp =
-        s.gpr .rsp - BitVec.ofNat 64 ((cfgT R T.tries vs).wrapBytes + 8) := by
+    have hwn : (wnarrow c dv s).gpr .rsp =
+        s.gpr .rsp - BitVec.ofNat 64 (wbytes dv + 8) := by
       rw [State.withRegions_gpr, wentry_rsp]
     rw [hfr.readW (r := ⟨s.gpr .rsp, 8⟩) (Region.contains_self _ _) (fun r hr => by
       rcases List.mem_append.mp hr with hr | hr
@@ -1143,21 +1163,21 @@ theorem wrapT_ok (hC : CurveT R T) (ht : T.tries < 2 ^ 32)
         · exact ro
         · exact rc
       · rw [List.mem_singleton.mp hr, hwn]
-        exact (Offset.base_disjoint_below _ (n := stackT R.xs + ((cfgT R T.tries vs).wrapBytes + 8)) (k := 8)
+        exact (Offset.base_disjoint_below _ (n := stackT R.xs + (wbytes dv + 8)) (k := 8)
           (by have := (s.gpr .rsp).isLt; omega)).sub_right (below_below _ _ _)) (by decide)]
-    exact (wentry_mem _ hs).readW (r := ⟨s.gpr .rsp, 8⟩) (Region.contains_self _ _) (fun r hr => by
+    exact (wentry_mem _ _ hs).readW (r := ⟨s.gpr .rsp, 8⟩) (Region.contains_self _ _) (fun r hr => by
       rw [List.mem_singleton.mp hr]
       exact Offset.base_disjoint_below _ (by have := (s.gpr .rsp).isLt; omega)) (by decide)
-  · have hres : T.result w'.mgf.G w'.ok.SH.H (wnarrow (cfgT R T.tries vs) s).mem
-        ((wnarrow (cfgT R T.tries vs) s).gpr .rsi) ((wnarrow (cfgT R T.tries vs) s).gpr .rdx) =
+  · have hres : T.result w'.mgf.G w'.ok.SH.H (wnarrow c dv s).mem
+        ((wnarrow c dv s).gpr .rsi) ((wnarrow c dv s).gpr .rdx) =
           T.result w'.mgf.G w'.ok.SH.H s.mem (s.gpr .rsi) (s.gpr .rdx) := by
-      rw [← tresult_eq, ← tresult_eq, result_entry _ hp']
-    have hq := hpost w' hv' hw' (preW_entry _ hp')
+      rw [← tresult_eq, ← tresult_eq, result_entry _ _ hp']
+    have hq := hpost w' hv' hw' (preW_entry _ _ hp')
     rw [hres, hreg .rdi (by decide) (by decide)] at hq
-    have hax : (fwdFinal (cfgT R T.tries vs).wrapBytes s k').gpr .rax = k'.gpr .rax := fwdFinal_gpr _ _ _ (by decide)
-    have hby : Spec.Ecdsa.bytesAt (fwdFinal (cfgT R T.tries vs).wrapBytes s k').mem (s.gpr .rdi)
+    have hax : (fwdFinal (wbytes dv) s k').gpr .rax = k'.gpr .rax := fwdFinal_gpr _ _ _ (by decide)
+    have hby : Spec.Ecdsa.bytesAt (fwdFinal (wbytes dv) s k').mem (s.gpr .rdi)
         (2 * T.ecdsa.curve.len) = Spec.Ecdsa.bytesAt k'.mem (s.gpr .rdi) (2 * T.ecdsa.curve.len) :=
-      bytesAt_frame hlose ((ko.sub_left (frame_sub _ s)).symm) (by omega)
+      bytesAt_frame hlose ((ko.sub_left (frame_sub dv s)).symm) (by omega)
     rw [hax, hby]; exact hq
 
 end
@@ -1168,16 +1188,16 @@ section
 open VG.Proof.Pbkdf2.Md.X86_64 (MdHash)
 open VG.Proof.HmacTable.X86_64 (tables fnsOf names Coh tableOf mem_names tabOK_of held_tableOf hashAt_tableOf)
 open VG.Proof.Ecdsa.Rfc6979.X86_64
+open VG.Impl.Ecdsa.Rfc6979.X86_64.Shared (wbytes)
 
 variable {R : RfcCurve} {T : Spec.Ecdsa.Rfc6979.TableInstance} {vs : List MdHash}
 
 /-- Two runs of the wrapper whose public data agree leak the same. -/
-theorem wrapT_ct (hC : CurveT R T) (ht : T.tries < 2 ^ 32)
-    (hin : ∀ n ∈ UpperLock.inames (signCode (cfgT R T.tries vs)), n ∈ names vs)
-    (hd : (signCode (cfgT R T.tries vs)).x86_64Depth ≤ stackT R.xs) (hb : (cfgT R T.tries vs).wrapBytes < 4096) :
-    ConstantTime isa (tabKW R T vs (cfgT R T.tries vs).coreN ((cfgT R T.tries vs).wrapBytes + 8)).pre
-      (tabKW R T vs (cfgT R T.tries vs).coreN ((cfgT R T.tries vs).wrapBytes + 8)).pub (cfgT R T.tries vs).wrapper :=
-  fun _ _ _ _ _ _ _ _ ⟨_, hv, hw, p₁, p₂, hpub, hfn⟩ e₁ e₂ => wrap_ct hC ht rfl hin hd hb hv hw p₁ p₂ hpub hfn e₁ e₂
+theorem wrapX_ct {c : Cfg} {dv : List (BitVec 64)} {name : String} {drv : Prog isa}
+    (hct : WrapCT R T vs c dv name drv) :
+    ConstantTime isa (tabKW R T vs c.coreN (wbytes dv + 8)).pre (tabKW R T vs c.coreN (wbytes dv + 8)).pub
+      (c.wrapperX dv name drv) :=
+  fun _ _ _ _ _ _ _ _ ⟨_, hv, hw, p₁, p₂, hpub, hfn⟩ e₁ e₂ => hct hv hw p₁ p₂ hpub hfn e₁ e₂
 
 theorem tried_eqW {S : Nat} {w : MdHash} (hw : WOk w) {s : State} (hp : PreWS R T vs S w s) :
     T.tried 64 s.mem (s.gpr .rsi) (s.gpr .rdx) (s.gpr .r9) =
@@ -1260,7 +1280,7 @@ section
 open VG.Proof.Pbkdf2.Md.X86_64 (MdHash)
 open VG.Proof.HmacTable.X86_64 (tables fnsOf names)
 open VG.Proof.Ecdsa.Rfc6979.X86_64
-open VG.Impl.Ecdsa.Rfc6979.X86_64.Shared (valStores)
+open VG.Impl.Ecdsa.Rfc6979.X86_64.Shared (valStores wbytes)
 open VG.Impl.ForwardCall.X86_64 (storeAddrs storeAddr)
 
 variable {R : RfcCurve} {T : Spec.Ecdsa.Rfc6979.TableInstance} {vs : List MdHash}
@@ -1280,7 +1300,7 @@ theorem valStores_mem : ∀ {j : Nat} {vs : List (BitVec 64)} {i : Instr}, i ∈
       · exact .inl ⟨_, rfl⟩
     · exact valStores_mem h
 
-theorem wstores_mem (c : Cfg) {i : Instr} (h : i ∈ storeAddrs 0 [c.coreN] ++ c.dataStores) :
+theorem wstores_mem (c : Cfg) (dv : List (BitVec 64)) {i : Instr} (h : i ∈ storeAddrs 0 [c.coreN] ++ valStores 1 dv) :
     i = .leaSym .rax c.coreN ∨ (∃ m, i = .store m .rax) ∨ (∃ v, i = .mov32 .rax (.imm v)) ∨
       (∃ v, i = .movImm64 .rax v) := by
   rcases List.mem_append.mp h with h | h
@@ -1291,11 +1311,12 @@ theorem wstores_mem (c : Cfg) {i : Instr} (h : i ∈ storeAddrs 0 [c.coreN] ++ c
   · exact .inr (valStores_mem h)
 
 /-- A property of every instruction of the wrapper, from the driver's and the stores'. -/
-theorem wrapper_instrs (c : Cfg) {p : Instr → Bool} (hsub : p (.subRsp c.wrapBytes) = true)
-    (hadd : p (.addRsp c.wrapBytes) = true) (hs : ∀ i ∈ storeAddrs 0 [c.coreN] ++ c.dataStores, p i = true)
-    (hd : (instrs c.driver).all p = true) : (instrs c.wrapper).all p = true := by
-  have e : instrs c.wrapper = .subRsp c.wrapBytes ::
-      (storeAddrs 0 [c.coreN] ++ c.dataStores ++ instrs c.driver ++ [.addRsp c.wrapBytes]) := rfl
+theorem wrapperX_instrs (c : Cfg) (dv : List (BitVec 64)) (name : String) (drv : Prog isa) {p : Instr → Bool}
+    (hsub : p (.subRsp (wbytes dv)) = true) (hadd : p (.addRsp (wbytes dv)) = true)
+    (hs : ∀ i ∈ storeAddrs 0 [c.coreN] ++ valStores 1 dv, p i = true)
+    (hd : (instrs drv).all p = true) : (instrs (c.wrapperX dv name drv)).all p = true := by
+  have e : instrs (c.wrapperX dv name drv) = .subRsp (wbytes dv) ::
+      (storeAddrs 0 [c.coreN] ++ valStores 1 dv ++ instrs drv ++ [.addRsp (wbytes dv)]) := rfl
   rw [e, List.all_cons, List.all_append, List.all_append, List.all_cons, List.all_nil,
     List.all_eq_true.mpr hs, hd, hsub, hadd] <;> rfl
 
@@ -1306,36 +1327,196 @@ theorem driver_instrs (c : Cfg) (ht : c.tries < 2 ^ 32) {p : Instr → Bool} (hp
   rw [← Code.allInstrs_eq] at h ⊢
   exact (driver_slotted c ht).allInstrs hp hpD h
 
-theorem wrapper_mx (c : Cfg) (ht : c.tries < 2 ^ 32)
-    (h : (signCode c).allInstrs (fun i => !loadsMxcsr i) = true) :
-    c.wrapper.allInstrs (fun i => !loadsMxcsr i) = true := by
+theorem wrapperX_mx (c : Cfg) (dv : List (BitVec 64)) (name : String) {drv : Prog isa}
+    (h : drv.allInstrs (fun i => !loadsMxcsr i) = true) :
+    (c.wrapperX dv name drv).allInstrs (fun i => !loadsMxcsr i) = true := by
   rw [Code.allInstrs_eq] at h ⊢
-  refine wrapper_instrs c rfl rfl (fun i hi => ?_) (driver_instrs c ht (fun _ => rfl) (fun _ _ _ => rfl) h)
-  rcases wstores_mem c hi with rfl | ⟨_, rfl⟩ | ⟨_, rfl⟩ | ⟨_, rfl⟩ <;> rfl
+  refine wrapperX_instrs c dv name drv rfl rfl (fun i hi => ?_) h
+  rcases wstores_mem c dv hi with rfl | ⟨_, rfl⟩ | ⟨_, rfl⟩ | ⟨_, rfl⟩ <;> rfl
 
-theorem wrapper_sp (c : Cfg) (ht : c.tries < 2 ^ 32) (h : (signCode c).all (fun i => !isa.writesSp i) = true) :
-    c.wrapper.all (fun i => !isa.writesSp i) = true := by
-  have hdr : c.driver.all (fun i => !isa.writesSp i) = true :=
-    (driver_slotted c ht).all (fun _ => rfl) (fun r d hr => by simp [hr]) h
-  have hs : (storeAddrs 0 [c.coreN] ++ c.dataStores).all (fun i => !isa.writesSp i) = true :=
+theorem driver_mx (c : Cfg) (ht : c.tries < 2 ^ 32)
+    (h : (signCode c).allInstrs (fun i => !loadsMxcsr i) = true) :
+    c.driver.allInstrs (fun i => !loadsMxcsr i) = true := by
+  rw [Code.allInstrs_eq] at h ⊢
+  exact driver_instrs c ht (fun _ => rfl) (fun _ _ _ => rfl) h
+
+theorem wrapperX_sp (c : Cfg) (dv : List (BitVec 64)) (name : String) {drv : Prog isa}
+    (hdr : drv.all (fun i => !isa.writesSp i) = true) :
+    (c.wrapperX dv name drv).all (fun i => !isa.writesSp i) = true := by
+  have hs : (storeAddrs 0 [c.coreN] ++ valStores 1 dv).all (fun i => !isa.writesSp i) = true :=
     List.all_eq_true.mpr fun i hi => by
-      rcases wstores_mem c hi with rfl | ⟨_, rfl⟩ | ⟨_, rfl⟩ | ⟨_, rfl⟩ <;> rfl
-  have e : ∀ p : Instr → Bool, c.wrapper.all p = (p (.subRsp c.wrapBytes) &&
-      ((storeAddrs 0 [c.coreN] ++ c.dataStores).all p && c.driver.all p) && p (.addRsp c.wrapBytes)) :=
+      rcases wstores_mem c dv hi with rfl | ⟨_, rfl⟩ | ⟨_, rfl⟩ | ⟨_, rfl⟩ <;> rfl
+  have e : ∀ p : Instr → Bool, (c.wrapperX dv name drv).all p = (p (.subRsp (wbytes dv)) &&
+      ((storeAddrs 0 [c.coreN] ++ valStores 1 dv).all p && drv.all p) && p (.addRsp (wbytes dv))) :=
     fun _ => rfl
   rw [e, hs, hdr] <;> rfl
 
-/-- The wrapper meets the wrapper's contract, given a state that meets it. -/
+theorem wrapper_sp (c : Cfg) (ht : c.tries < 2 ^ 32) (h : (signCode c).all (fun i => !isa.writesSp i) = true) :
+    c.wrapper.all (fun i => !isa.writesSp i) = true :=
+  wrapperX_sp c _ _ ((driver_slotted c ht).all (fun _ => rfl) (fun r d hr => by simp [hr]) h)
+
+/-- A wrapper meets the wrapper's contract, given a state that meets it. -/
+theorem wrapX_verified (hsw : T.scratchWords = 1024) (hO : OK vs) {c : Cfg} {dv : List (BitVec 64)} {name : String}
+    {drv : Prog isa} (hb : wbytes dv < 4096) (hcor : WrapCor R T vs c dv name drv) (hct : WrapCT R T vs c dv name drv)
+    (hmx : drv.allInstrs (fun i => !loadsMxcsr i) = true)
+    (hsat : ∃ s, (specKW T R.E.combConsts vs c.coreN (stackT R.xs + (wbytes dv + 8))).pre s) :
+    Verified X86_64.target (c.wrapperX dv name drv)
+      (specKW T R.E.combConsts vs c.coreN (stackT R.xs + (wbytes dv + 8))) :=
+  Verified.of_correct (fun _ h => let ⟨t, s', he, hg, hp⟩ := wrapX_ok hb hcor h
+      ⟨t, s', he, abiPreserved_of_exec (wrapperX_mx c dv name hmx) he hg, hp⟩)
+    (wrapX_ct hct) (tab_impliesW hsw hO (by omega) hsat)
+
+/-- The wrapper of `vg_ecdsa_rfc6979_sign_q<Q>` meets the wrapper's contract. -/
 theorem wrap_verified (hC : CurveT R T) (hsw : T.scratchWords = 1024) (hO : OK vs) (ht : T.tries < 2 ^ 32)
     (hin : ∀ n ∈ UpperLock.inames (signCode (cfgT R T.tries vs)), n ∈ names vs)
-    (hd : (signCode (cfgT R T.tries vs)).x86_64Depth ≤ stackT R.xs) (hb : (cfgT R T.tries vs).wrapBytes < 4096)
+    (hd : (signCode (cfgT R T.tries vs)).x86_64Depth ≤ stackT R.xs) (hb : wbytes (cfgT R T.tries vs).dataVals < 4096)
     (hsat : ∃ s, (specKW T R.E.combConsts vs (cfgT R T.tries vs).coreN
-      (stackT R.xs + ((cfgT R T.tries vs).wrapBytes + 8))).pre s) :
+      (stackT R.xs + (wbytes (cfgT R T.tries vs).dataVals + 8))).pre s) :
     Verified X86_64.target (cfgT R T.tries vs).wrapper
-      (specKW T R.E.combConsts vs (cfgT R T.tries vs).coreN (stackT R.xs + ((cfgT R T.tries vs).wrapBytes + 8))) :=
-  Verified.of_correct (fun _ h => let ⟨t, s', he, hg, hp⟩ := wrapT_ok hC ht hd hb h
-      ⟨t, s', he, abiPreserved_of_exec (wrapper_mx _ ht (signCode_mx R T.tries vs)) he hg, hp⟩)
-    (wrapT_ct hC ht hin hd hb) (tab_impliesW hsw hO (by omega) hsat)
+      (specKW T R.E.combConsts vs (cfgT R T.tries vs).coreN
+        (stackT R.xs + (wbytes (cfgT R T.tries vs).dataVals + 8))) :=
+  wrapX_verified hsw hO hb (wrap_correct hC ht hd hb) (wrap_ct hC ht hin hd hb)
+    (driver_mx _ ht (signCode_mx R T.tries vs)) hsat
+
+end
+
+/-! ## The wrapper of `vg_ecdsa_rfc6979_sign`
+
+`Cfg.wrapperG` is `Cfg.wrapperX` with the words `dataValsG`: its slots, at
+the driver's entry, are those `driverG_ok` and `driverG_ct` (`Generic.lean`)
+read (`SlotPreW`). -/
+
+section
+open VG.Proof.Pbkdf2.Md.X86_64 (MdHash)
+open VG.Proof.HmacTable.X86_64 (tables fnsOf names)
+open VG.Proof.Ecdsa.Rfc6979.X86_64
+open VG.Impl.Ecdsa.Rfc6979.X86_64.Shared (wbytes)
+
+variable {R : RfcCurve} {T : Spec.Ecdsa.Rfc6979.TableInstance} {vs : List MdHash}
+
+theorem dataValsG_length (R : RfcCurve) (tries : Nat) (vs : List MdHash) :
+    (cfgT R tries vs).dataValsG.length = R.E.n + 2 := by
+  simp only [Cfg.dataValsG, List.length_cons, List.length_map, List.length_range]; rfl
+
+theorem wbytesG_eq (R : RfcCurve) (tries : Nat) (vs : List MdHash) :
+    wbytes (cfgT R tries vs).dataValsG = 24 + 8 * R.E.n := by
+  rw [wbytes_eq, dataValsG_length]; omega
+
+/-- The slots `driverG` reads, at its entry from the wrapper: the wrapper's frame. -/
+theorem slotsAt_wnarrow (R : RfcCurve) (tries : Nat) (vs : List MdHash) (s : State) :
+    slotsAt R (wnarrow (cfgT R tries vs) (cfgT R tries vs).dataValsG s) =
+      ⟨wbase (cfgT R tries vs).dataValsG s, wbytes (cfgT R tries vs).dataValsG⟩ := by
+  show (⟨(wnarrow (cfgT R tries vs) (cfgT R tries vs).dataValsG s).gpr .rsp + BitVec.ofNat 64 8,
+    24 + 8 * R.E.n⟩ : Region) = _
+  rw [State.withRegions_gpr, wentry_add8, wbytesG_eq]
+
+theorem start_wslotG (R : RfcCurve) (tries : Nat) (vs : List MdHash) (s : State) :
+    (wnarrow (cfgT R tries vs) (cfgT R tries vs).dataValsG s).withRegions
+      ((wnarrow (cfgT R tries vs) (cfgT R tries vs).dataValsG s).rd ++
+        [slotsAt R (wnarrow (cfgT R tries vs) (cfgT R tries vs).dataValsG s)])
+      (wnarrow (cfgT R tries vs) (cfgT R tries vs).dataValsG s).wr =
+      wslot (cfgT R tries vs) (cfgT R tries vs).dataValsG s := by
+  rw [slotsAt_wnarrow]
+  simp only [State.withRegions_withRegions, State.withRegions_rd, State.withRegions_wr]
+
+/-- A run ends with the regions it started with. -/
+theorem exec_regions {p : Prog isa} {a k : State} {u : List Leak} (h : Exec isa p a u k) :
+    Exec isa p a u (k.withRegions a.rd a.wr) := by
+  obtain ⟨hr, hw⟩ := Exec.rdwr h
+  rw [← hr, ← hw]; exact h
+
+/-- The slots hold what `vg_ecdsa_rfc6979_sign` reads, at its entry from the wrapper. -/
+theorem slotPreW_entry (hC : CurveT R T) {S : Nat} {w : MdHash} {s : State}
+    (hp : PreWS R T vs (S + (wbytes (cfgT R T.tries vs).dataValsG + 8)) w s) :
+    SlotPreW R T.tries (wnarrow (cfgT R T.tries vs) (cfgT R T.tries vs).dataValsG s) := by
+  obtain ⟨hS, -, ko, -, -, kc, -, -, -, -⟩ := hp.stk
+  have hB := wbytesG_eq R T.tries vs
+  have hL := dataValsG_length R T.tries vs
+  have hs : wbytes (cfgT R T.tries vs).dataValsG + 8 ≤ (s.gpr .rsp).toNat := by omega
+  obtain ⟨-, m₀, mk⟩ := wstate_mem (cfgT R T.tries vs) (cfgT R T.tries vs).dataValsG hs
+  have e8 := wentry_add8 (cfgT R T.tries vs) (cfgT R T.tries vs).dataValsG s
+  have ek : ∀ d, (wentry (cfgT R T.tries vs) (cfgT R T.tries vs).dataValsG s).gpr .rsp + BitVec.ofNat 64 (8 + d) =
+      wbase (cfgT R T.tries vs).dataValsG s + BitVec.ofNat 64 d := fun d => by
+    rw [BitVec.ofNat_add, ← BitVec.add_assoc, e8]
+  have rd : ∀ k (h : k < (cfgT R T.tries vs).dataValsG.length),
+      (wentry (cfgT R T.tries vs) (cfgT R T.tries vs).dataValsG s).mem.readW
+        ((wentry (cfgT R T.tries vs) (cfgT R T.tries vs).dataValsG s).gpr .rsp + BitVec.ofNat 64 (8 + 8 * (k + 1)))
+          64 = (cfgT R T.tries vs).dataValsG[k] := fun k h => by
+    rw [ek]; exact (wentry_read _ _ hs (by omega)).trans (mk k h)
+  have elen : T.ecdsa.curve.len = R.E.C.len := by rw [hC.ecdsa, R.curve]
+  have hsl := slotsAt_wnarrow R T.tries vs s
+  refine ⟨?_, ?_, ?_, ?_, ?_, ?_, fun j hj => ?_⟩
+  · show ((wentry (cfgT R T.tries vs) (cfgT R T.tries vs).dataValsG s).gpr .rsp).toNat + 8 + (24 + 8 * R.E.n) ≤ _
+    rw [wentry_rsp, VG.X86_64.toNat_sub_ofNat hs]
+    omega
+  · rw [hsl, wnarrow_gpr _ _ _ (by decide) (by decide), ← elen]
+    exact ko.sub_left (frame_sub _ s)
+  · rw [hsl, wnarrow_gpr _ _ _ (by decide) (by decide)]
+    exact kc.sub_left (frame_sub _ s)
+  · show (wentry (cfgT R T.tries vs) (cfgT R T.tries vs).dataValsG s).mem.readW
+      ((wentry (cfgT R T.tries vs) (cfgT R T.tries vs).dataValsG s).gpr .rsp + BitVec.ofNat 64 8) 64 =
+        (wnarrow (cfgT R T.tries vs) (cfgT R T.tries vs).dataValsG s).syms R.coreN
+    have h0 := wentry_read (cfgT R T.tries vs) (cfgT R T.tries vs).dataValsG hs (d := 0) (by omega)
+    rw [BitVec.add_zero] at h0
+    rw [e8, h0, m₀, wnarrow_syms]; rfl
+  · exact rd 0 (by omega)
+  · exact rd 1 (by omega)
+  · have h := rd (j + 2) (by omega)
+    rw [show 8 + 8 * (j + 2 + 1) = 32 + 8 * j by omega] at h
+    refine h.trans ?_
+    simp only [Cfg.dataValsG, List.getElem_cons_succ, List.getElem_map, List.getElem_range]; rfl
+
+/-- The wrapper of `vg_ecdsa_rfc6979_sign`: from the run of `driverG` at its
+entry, with the slots readable (`driverG_ok`). -/
+theorem wrap_correctG (hC : CurveT R T) (hA : R.big = false)
+    (hd : (cfgT R T.tries vs).driverG.x86_64Depth ≤ stackT R.xs)
+    (hb : wbytes (cfgT R T.tries vs).dataValsG < 4096) :
+    WrapCor R T vs (cfgT R T.tries vs) (cfgT R T.tries vs).dataValsG Cfg.driverNameG (cfgT R T.tries vs).driverG := by
+  intro w hv hw s hp
+  obtain ⟨hS, -⟩ := hp.stk
+  have hs : wbytes (cfgT R T.tries vs).dataValsG + 8 ≤ (s.gpr .rsp).toNat := by omega
+  obtain ⟨u, k, ek, hg, hpost⟩ := driverG_ok hC hA ⟨w, hv, hw, preW_entry _ _ hp⟩ (slotPreW_entry hC hp)
+  rw [start_wslotG] at ek
+  have ek' := exec_regions ek
+  have hfr := Exec.stackFrame (SpSafe.of_all (driverG_sp R T.tries vs)) ek' (by have := (s.gpr .rsp).isLt; omega)
+  exact ⟨_, k, wrap_run _ _ hs hb ek' hg, hg, hpost,
+    Frame.below_mono hfr hd (by have := (s.gpr .rsp).isLt; omega)⟩
+
+/-- The wrapper of `vg_ecdsa_rfc6979_sign`: the runs of `driverG` at its
+entries leak the same (`driverG_ct`), around which the wrapper leaks only
+addresses below `rsp`. -/
+theorem wrap_ctG (hC : CurveT R T) (hA : R.big = false) (hb : wbytes (cfgT R T.tries vs).dataValsG < 4096) :
+    WrapCT R T vs (cfgT R T.tries vs) (cfgT R T.tries vs).dataValsG Cfg.driverNameG (cfgT R T.tries vs).driverG := by
+  intro w hv hw s₁ s₂ p₁ p₂ hpub hfn t₁ t₂ s₁' s₂' e₁ e₂
+  have hpk := pub_entry (cfgT R T.tries vs) (cfgT R T.tries vs).dataValsG hv hw p₁ p₂ hpub
+  obtain ⟨g₁, -⟩ := hpub
+  simp only [entryOf, reduceCtorEq, ↓reduceIte] at g₁
+  obtain ⟨hS₁, -⟩ := p₁.stk
+  obtain ⟨hS₂, -⟩ := p₂.stk
+  have hs₁ : wbytes (cfgT R T.tries vs).dataValsG + 8 ≤ (s₁.gpr .rsp).toNat := by omega
+  have hs₂ : wbytes (cfgT R T.tries vs).dataValsG + 8 ≤ (s₂.gpr .rsp).toNat := by omega
+  have hk₁ : (tabK R T vs).pre (wnarrow (cfgT R T.tries vs) (cfgT R T.tries vs).dataValsG s₁) :=
+    ⟨w, hv, hw, preW_entry _ _ p₁⟩
+  have hk₂ : (tabK R T vs).pre (wnarrow (cfgT R T.tries vs) (cfgT R T.tries vs).dataValsG s₂) :=
+    ⟨w, hv, hw, preW_entry _ _ p₂⟩
+  have S₁ := slotPreW_entry hC p₁
+  have S₂ := slotPreW_entry hC p₂
+  obtain ⟨u₁, k₁, ek₁, hg₁, -⟩ := driverG_ok hC hA hk₁ S₁
+  obtain ⟨u₂, k₂, ek₂, hg₂, -⟩ := driverG_ok hC hA hk₂ S₂
+  obtain ⟨rfl, -⟩ := driverG_ct hC hA _ _ _ _ _ _ ⟨_, _, ⟨hk₁, hk₂, hpk, S₁, S₂, by
+    rw [wnarrow_syms, wnarrow_syms]; exact hfn⟩, rfl, rfl⟩ ek₁ ek₂
+  rw [start_wslotG] at ek₁ ek₂
+  exact wrap_det _ _ hs₁ hs₂ hb g₁ (exec_regions ek₁) (exec_regions ek₂) hg₁ hg₂ e₁ e₂
+
+/-- The wrapper of `vg_ecdsa_rfc6979_sign` meets the wrapper's contract. -/
+theorem wrap_verifiedG (hC : CurveT R T) (hA : R.big = false) (hsw : T.scratchWords = 1024) (hO : OK vs)
+    (hd : (cfgT R T.tries vs).driverG.x86_64Depth ≤ stackT R.xs) (hb : wbytes (cfgT R T.tries vs).dataValsG < 4096)
+    (hsat : ∃ s, (specKW T R.E.combConsts vs (cfgT R T.tries vs).coreN
+      (stackT R.xs + (wbytes (cfgT R T.tries vs).dataValsG + 8))).pre s) :
+    Verified X86_64.target (cfgT R T.tries vs).wrapperG
+      (specKW T R.E.combConsts vs (cfgT R T.tries vs).coreN
+        (stackT R.xs + (wbytes (cfgT R T.tries vs).dataValsG + 8))) :=
+  wrapX_verified hsw hO hb (wrap_correctG hC hA hd hb) (wrap_ctG hC hA hb) (driverG_mx R T.tries vs) hsat
 
 end
 
@@ -1736,6 +1917,7 @@ open VG.X86_64.Scrub VG.Impl.Scrub.X86_64
 open VG.Proof.Pbkdf2.Md.X86_64 (MdHash)
 open VG.Proof.HmacTable.X86_64 (HmacUp names fnsOf mem_names tables)
 open VG.Proof.Ecdsa.Rfc6979.X86_64
+open VG.Impl.Ecdsa.Rfc6979.X86_64.Shared (wbytes)
 
 /-- `signOut`, with `fn`'s address public. -/
 theorem signOutW (T : Spec.Ecdsa.Rfc6979.TableInstance) (cs : List (String × List (BitVec 64))) (fn : String)
@@ -1764,35 +1946,58 @@ theorem signOutW (T : Spec.Ecdsa.Rfc6979.TableInstance) (cs : List (String × Li
     revert h
     split <;> exact fun h => ⟨h.1, e.trans h.2⟩
 
+
+/-- A wrapper's stack: its frame's, its call's and the driver's. -/
+theorem wrapper_depthX (c : Cfg) (dv : List (BitVec 64)) (name : String) (drv : Prog isa) :
+    (c.wrapperX dv name drv).x86_64Depth = drv.x86_64Depth + 8 + wbytes dv := by
+  show max 0 (drv.x86_64Depth + 8) + wbytes dv = _
+  rw [Nat.zero_max]
+
 /-- The wrapper's stack: its frame's, its call's and the driver's. -/
 theorem wrapper_depth (c : Cfg) (ht : c.tries < 2 ^ 32) :
     c.wrapper.x86_64Depth = (signCode c).x86_64Depth + 8 + c.wrapBytes := by
-  have h := (driver_slotted c ht).depth
-  show max 0 (c.driver.x86_64Depth + 8) + c.wrapBytes = _
-  rw [h, Nat.zero_max]
+  rw [Cfg.wrapper, wrapper_depthX, (driver_slotted c ht).depth]; rfl
+
+/-- The table's functions, implemented, are what `TFillX` needs of them. -/
+theorem tfill_fns (R : RfcCurve) {vs : List MdHash} (hv : ∀ w ∈ vs, HmacUp w) :
+    (∀ q ∈ (fnsOf vs).init, upCallee q.2 24 = true ∧ q.1 ∈ names vs ++ [R.coreN]) ∧
+      (∀ q ∈ (fnsOf vs).upd, upCallee q.2 24 = true ∧ q.1 ∈ names vs ++ [R.coreN]) ∧
+      (∀ q ∈ (fnsOf vs).fin, upCallee q.2 24 = true ∧ q.1 ∈ names vs ++ [R.coreN]) := by
+  refine ⟨fun q hq => ?_, fun q hq => ?_, fun q hq => ?_⟩ <;> obtain ⟨w, hw, rfl⟩ := List.mem_map.mp hq
+  · exact ⟨(hv w hw).1, List.mem_append_left _ (mem_names hw).1⟩
+  · exact ⟨(hv w hw).2.1, List.mem_append_left _ (mem_names hw).2.1⟩
+  · exact ⟨(hv w hw).2.2, List.mem_append_left _ (mem_names hw).2.2⟩
 
 /-- The wrapper with stubs of the table's functions, and with their
 implementations. -/
 theorem wrap_tfill (R : RfcCurve) (tries : Nat) (vs : List MdHash) (hv : ∀ w ∈ vs, HmacUp w)
     (hcore : UpperLock.inames R.coreC = []) :
     TFillX 24 (names vs ++ [R.coreN]) (cfgS R tries).wrapper (cfgT R tries vs).wrapper := by
-  have hI : ∀ q ∈ (fnsOf vs).init, upCallee q.2 24 = true ∧ q.1 ∈ names vs ++ [R.coreN] := by
-    intro q hq; obtain ⟨w, hw, rfl⟩ := List.mem_map.mp hq
-    exact ⟨(hv w hw).1, List.mem_append_left _ (mem_names hw).1⟩
-  have hU : ∀ q ∈ (fnsOf vs).upd, upCallee q.2 24 = true ∧ q.1 ∈ names vs ++ [R.coreN] := by
-    intro q hq; obtain ⟨w, hw, rfl⟩ := List.mem_map.mp hq
-    exact ⟨(hv w hw).2.1, List.mem_append_left _ (mem_names hw).2.1⟩
-  have hF : ∀ q ∈ (fnsOf vs).fin, upCallee q.2 24 = true ∧ q.1 ∈ names vs ++ [R.coreN] := by
-    intro q hq; obtain ⟨w, hw, rfl⟩ := List.mem_map.mp hq
-    exact ⟨(hv w hw).2.2, List.mem_append_left _ (mem_names hw).2.2⟩
+  obtain ⟨hI, hU, hF⟩ := tfill_fns R hv
   have hn : R.coreN ∈ names vs ++ [R.coreN] := List.mem_append_right _ (List.mem_singleton_self _)
   tfill_calls
 
-/-- What the cleanup at the level `sse` needs of the wrapper with stubs of
-the table's functions, which the kernel evaluates once for each curve. -/
+/-- `wrap_tfill`, for the wrapper of `vg_ecdsa_rfc6979_sign`. -/
+theorem wrap_tfillG (R : RfcCurve) (tries : Nat) (vs : List MdHash) (hv : ∀ w ∈ vs, HmacUp w)
+    (hcore : UpperLock.inames R.coreC = []) :
+    TFillX 24 (names vs ++ [R.coreN]) (cfgS R tries).wrapperG (cfgT R tries vs).wrapperG := by
+  obtain ⟨hI, hU, hF⟩ := tfill_fns R hv
+  have hn : R.coreN ∈ names vs ++ [R.coreN] := List.mem_append_right _ (List.mem_singleton_self _)
+  tfill_calls
+
+/-- What the cleanup at the level `sse` needs of a wrapper `w` with stubs of
+the table's functions and its stack, which the kernel evaluates once for each
+curve. -/
+abbrev StubOk (R : RfcCurve) (w : Prog isa) (stack wb : Nat) : Prop :=
+  stubUp w stack = true ∧ litSide stack 32 = true ∧ wb < 4096 ∧ UpperLock.inames R.coreC = []
+
+/-- `StubOk` of the wrapper of `vg_ecdsa_rfc6979_sign_q<Q>`. -/
 def WrapStub (R : RfcCurve) (tries : Nat) : Prop :=
-  stubUp (cfgS R tries).wrapper (Impl.Ecdsa.Rfc6979.X86_64.Shared.Fn.stack (cfgS R tries)) = true ∧ litSide (Impl.Ecdsa.Rfc6979.X86_64.Shared.Fn.stack (cfgS R tries)) 32 = true ∧
-    (cfgS R tries).wrapBytes < 4096 ∧ UpperLock.inames R.coreC = []
+  StubOk R (cfgS R tries).wrapper (Impl.Ecdsa.Rfc6979.X86_64.Shared.Fn.stack (cfgS R tries)) (cfgS R tries).wrapBytes
+
+/-- `StubOk` of the wrapper of `vg_ecdsa_rfc6979_sign`. -/
+def WrapStubG (R : RfcCurve) (tries : Nat) : Prop :=
+  StubOk R (cfgS R tries).wrapperG (Impl.Ecdsa.Rfc6979.X86_64.Shared.Fn.stackG (cfgS R tries)) (cfgS R tries).wrapBytesG
 
 /-- `WrapStub`, for a cleanup of the level `v`. -/
 def WrapStubV (v : VecLevel) (R : RfcCurve) (tries : Nat) : Prop :=
@@ -1803,38 +2008,81 @@ def WrapStubV (v : VecLevel) (R : RfcCurve) (tries : Nat) : Prop :=
 section
 variable {R : RfcCurve} {T : Spec.Ecdsa.Rfc6979.TableInstance} {vs : List MdHash}
 
-theorem stack_eq (R : RfcCurve) (tries : Nat) (vs : List MdHash) :
-    stackT R.xs + ((cfgT R tries vs).wrapBytes + 8) = Impl.Ecdsa.Rfc6979.X86_64.Shared.Fn.stack (cfgT R tries vs) := by
+theorem stack_eqX (R : RfcCurve) (tries : Nat) (vs : List MdHash) (dv : List (BitVec 64)) :
+    stackT R.xs + (wbytes dv + 8) = (cfgT R tries vs).stack + 8 + wbytes dv := by
   show 256 + 8 * 48 + R.xs + _ = 256 + 8 * 48 + R.xs + 8 + _
   omega
 
-theorem stack_le (R : RfcCurve) (tries : Nat) (vs : List MdHash) (hb : (cfgT R tries vs).wrapBytes < 4096) :
-    Impl.Ecdsa.Rfc6979.X86_64.Shared.Fn.stack (cfgT R tries vs) ≤ 65536 := by
+/-- A state meeting the wrapper's contract, at its stack. -/
+theorem satX {dv : List (BitVec 64)} (hb : wbytes dv < 4096) {fn : String}
+    (hsat : ∀ k < 65536, ∃ s, (specKW T R.E.combConsts vs fn (k + 1)).pre s) :
+    ∃ s, (specKW T R.E.combConsts vs fn (stackT R.xs + (wbytes dv + 8))).pre s := by
   have := R.hxs
-  show 256 + 8 * 48 + R.xs + 8 + _ ≤ _
-  omega
+  obtain ⟨k, hk⟩ : ∃ k, stackT R.xs + (wbytes dv + 8) = k + 1 := ⟨stackT R.xs + (wbytes dv + 7), by omega⟩
+  have hle : stackT R.xs + (wbytes dv + 8) ≤ 65536 := by
+    show 256 + 8 * 48 + R.xs + _ ≤ _
+    omega
+  rw [hk]; exact hsat k (by omega)
 
-/-- The wrapper's code meets its contract, given the driver's depth. -/
+/-- A wrapper over a driver `b` (`a` with stubs of the table's functions), as
+emitted, its cleanup included, meets its contract in constant time and returns
+without secret residue: from its code's contract (`hV`), given its stack. -/
+theorem wrapX_scrubbed {dv : List (BitVec 64)} {name : String} {a b : Prog isa}
+    (hf : TFillX 24 (names vs ++ [R.coreN]) ((cfgS R T.tries).wrapperX dv name a)
+      ((cfgT R T.tries vs).wrapperX dv name b))
+    (hV : ((cfgS R T.tries).wrapperX dv name a).x86_64Depth ≤ (cfgT R T.tries vs).stack + 8 + wbytes dv →
+      Verified target ((cfgT R T.tries vs).wrapperX dv name b)
+        (specKW T R.E.combConsts vs R.coreN ((cfgT R T.tries vs).stack + 8 + wbytes dv)))
+    (hsp : b.all (fun i => !isa.writesSp i) = true)
+    (hup : stubUp ((cfgS R T.tries).wrapperX dv name a) ((cfgT R T.tries vs).stack + 8 + wbytes dv) = true)
+    (hl : litSide ((cfgT R T.tries vs).stack + 8 + wbytes dv) 32 = true) :
+    VerifiedScrubbed target
+      (scrubAll .sse 32 ((cfgT R T.tries vs).stack + 8 + wbytes dv) ((cfgT R T.tries vs).wrapperX dv name b))
+      (specKW T R.E.combConsts vs R.coreN ((cfgT R T.tries vs).stack + 8 + wbytes dv)) 32 := by
+  simp only [stubUp, lvAll_one, Bool.and_eq_true, decide_eq_true_eq] at hup
+  obtain ⟨⟨hd, hl1⟩, hup⟩ := hup
+  rw [upF_eq] at hup
+  exact verifiedScrubbedUpX (hV hd) (signOutW T R.E.combConsts R.coreN (tables vs) _)
+    (wrapperX_sp _ _ _ hsp) (Nat.le_trans hf.depth_le hd) (hf.all (fun c h => (TFill.upCallee_parts h).2.1) hl1)
+    (hf.up true hup) (fun f h => by
+      rcases List.mem_append.mp (hf.inames f h) with h | h
+      · exact List.mem_append_left _ (hmac_tables (ts := [("hmac", tables vs)]) rfl h)
+      · exact List.mem_append_right _ h) rfl hl
+
+/-- The wrapper of `vg_ecdsa_rfc6979_sign_q<Q>` meets its contract, given its depth. -/
 theorem wrap_verifiedS (hC : CurveT R T) (hsw : T.scratchWords = 1024) (hO : OK vs) (ht : T.tries < 2 ^ 32)
     (hv : ∀ w ∈ vs, HmacUp w) (hcore : UpperLock.inames R.coreC = [])
     (hd : (cfgS R T.tries).wrapper.x86_64Depth ≤ Impl.Ecdsa.Rfc6979.X86_64.Shared.Fn.stack (cfgS R T.tries))
     (hb : (cfgS R T.tries).wrapBytes < 4096)
     (hsat : ∀ k < 65536, ∃ s, (specKW T R.E.combConsts vs R.coreN (k + 1)).pre s) :
     Verified X86_64.target (cfgT R T.tries vs).wrapper
-      (specKW T R.E.combConsts vs R.coreN (Impl.Ecdsa.Rfc6979.X86_64.Shared.Fn.stack (cfgT R T.tries vs))) := by
+      (specKW T R.E.combConsts vs R.coreN ((cfgT R T.tries vs).stack + 8 + wbytes (cfgT R T.tries vs).dataVals)) := by
   have hf0 := sign_tfill R T.tries vs hv hcore
   have e := wrapper_depth (cfgS R T.tries) ht
   have e2 : Impl.Ecdsa.Rfc6979.X86_64.Shared.Fn.stack (cfgS R T.tries) = stackT R.xs + 8 + (cfgS R T.tries).wrapBytes := rfl
   have hdT : (signCode (cfgT R T.tries vs)).x86_64Depth ≤ (signCode (cfgS R T.tries)).x86_64Depth :=
     hf0.depth_le
   have hdS : (signCode (cfgT R T.tries vs)).x86_64Depth ≤ stackT R.xs := by omega
-  have h := wrap_verified hC hsw hO ht (fun n hn => hf0.inames n hn) hdS hb (by
-    obtain ⟨k, hk⟩ : ∃ k, stackT R.xs + ((cfgT R T.tries vs).wrapBytes + 8) = k + 1 :=
-      ⟨stackT R.xs + ((cfgT R T.tries vs).wrapBytes + 7), by omega⟩
-    have hle := stack_le R T.tries vs hb
-    rw [← stack_eq] at hle
-    rw [hk]; exact hsat k (by omega))
-  rw [stack_eq] at h
+  have h := wrap_verified hC hsw hO ht (fun n hn => hf0.inames n hn) hdS hb (satX hb hsat)
+  rw [stack_eqX R T.tries vs] at h
+  exact h
+
+/-- The wrapper of `vg_ecdsa_rfc6979_sign` meets its contract, given its depth. -/
+theorem wrap_verifiedSG (hC : CurveT R T) (hA : R.big = false) (hsw : T.scratchWords = 1024) (hO : OK vs)
+    (hv : ∀ w ∈ vs, HmacUp w) (hcore : UpperLock.inames R.coreC = [])
+    (hd : (cfgS R T.tries).wrapperG.x86_64Depth ≤ (cfgT R T.tries vs).stack + 8 + wbytes (cfgT R T.tries vs).dataValsG)
+    (hb : wbytes (cfgT R T.tries vs).dataValsG < 4096)
+    (hsat : ∀ k < 65536, ∃ s, (specKW T R.E.combConsts vs R.coreN (k + 1)).pre s) :
+    Verified X86_64.target (cfgT R T.tries vs).wrapperG
+      (specKW T R.E.combConsts vs R.coreN ((cfgT R T.tries vs).stack + 8 + wbytes (cfgT R T.tries vs).dataValsG)) := by
+  have hdT : (cfgT R T.tries vs).wrapperG.x86_64Depth ≤ (cfgS R T.tries).wrapperG.x86_64Depth :=
+    (wrap_tfillG R T.tries vs hv hcore).depth_le
+  have e : (cfgT R T.tries vs).wrapperG.x86_64Depth =
+      (cfgT R T.tries vs).driverG.x86_64Depth + 8 + wbytes (cfgT R T.tries vs).dataValsG := wrapper_depthX _ _ _ _
+  have e2 : (cfgT R T.tries vs).stack = stackT R.xs := rfl
+  have hdS : (cfgT R T.tries vs).driverG.x86_64Depth ≤ stackT R.xs := by omega
+  have h := wrap_verifiedG hC hA hsw hO hdS hb (satX hb hsat)
+  rw [stack_eqX R T.tries vs] at h
   exact h
 
 /-- `vg_ecdsa_<curve>_sign` on the curve `R`, with the tables of `vs`, as
@@ -1846,18 +2094,21 @@ theorem wrapT_scrubbed (hC : CurveT R T) (hsw : T.scratchWords = 1024) (hO : OK 
     VerifiedScrubbed target (Impl.Ecdsa.Rfc6979.X86_64.Shared.Fn.sign (cfgT R T.tries vs))
       (specKW T R.E.combConsts vs R.coreN (Impl.Ecdsa.Rfc6979.X86_64.Shared.Fn.stack (cfgT R T.tries vs))) 32 := by
   obtain ⟨hup, hl, hb, hcore⟩ := hs
-  have hf := wrap_tfill R T.tries vs hv hcore
-  simp only [stubUp, lvAll_one, Bool.and_eq_true, decide_eq_true_eq] at hup
-  obtain ⟨⟨hd, hl1⟩, hup⟩ := hup
-  rw [upF_eq] at hup
-  have e3 : Impl.Ecdsa.Rfc6979.X86_64.Shared.Fn.stack (cfgT R T.tries vs) = Impl.Ecdsa.Rfc6979.X86_64.Shared.Fn.stack (cfgS R T.tries) := rfl
-  exact verifiedScrubbedUpX (wrap_verifiedS hC hsw hO ht hv hcore hd hb hsat)
-    (signOutW T R.E.combConsts R.coreN (tables vs) _) (wrapper_sp _ ht (signCode_sp R T.tries vs))
-    (by rw [e3]; exact Nat.le_trans hf.depth_le hd) (hf.all (fun c h => (TFill.upCallee_parts h).2.1) hl1)
-    (hf.up true hup) (fun f h => by
-      rcases List.mem_append.mp (hf.inames f h) with h | h
-      · exact List.mem_append_left _ (hmac_tables (ts := [("hmac", tables vs)]) rfl h)
-      · exact List.mem_append_right _ h) rfl (by rw [e3]; exact hl)
+  exact wrapX_scrubbed (wrap_tfill R T.tries vs hv hcore) (fun hd => wrap_verifiedS hC hsw hO ht hv hcore hd hb hsat)
+    ((driver_slotted _ ht).all (fun _ => rfl) (fun r d hr => by simp [hr]) (signCode_sp R T.tries vs)) hup hl
+
+/-- `vg_ecdsa_<curve>_sign` on a curve `R` whose scalars are not `big`, with
+the tables of `vs`, calling `vg_ecdsa_rfc6979_sign`, as emitted
+(`Impl.Ecdsa.Rfc6979.X86_64.Shared.Fn.signG`), its cleanup included, meets its
+contract in constant time and returns without secret residue. -/
+theorem wrapTG_scrubbed (hC : CurveT R T) (hA : R.big = false) (hsw : T.scratchWords = 1024) (hO : OK vs)
+    (hsat : ∀ k < 65536, ∃ s, (specKW T R.E.combConsts vs R.coreN (k + 1)).pre s)
+    (hv : ∀ w ∈ vs, HmacUp w) (hs : WrapStubG R T.tries) :
+    VerifiedScrubbed target (Impl.Ecdsa.Rfc6979.X86_64.Shared.Fn.signG (cfgT R T.tries vs))
+      (specKW T R.E.combConsts vs R.coreN (Impl.Ecdsa.Rfc6979.X86_64.Shared.Fn.stackG (cfgT R T.tries vs))) 32 := by
+  obtain ⟨hup, hl, hb, hcore⟩ := hs
+  exact wrapX_scrubbed (wrap_tfillG R T.tries vs hv hcore)
+    (fun hd => wrap_verifiedSG hC hA hsw hO hv hcore hd hb hsat) (driverG_sp R T.tries vs) hup hl
 
 /-- `wrapT_scrubbed`, with a cleanup of the level `v`, at least `avx`'s. -/
 theorem wrapTV_scrubbed (v : VecLevel) (hv1 : 1 ≤ v.level) (hC : CurveT R T) (hsw : T.scratchWords = 1024)
@@ -1899,6 +2150,11 @@ theorem wrapTE_scrubbed (hC : CurveT R T) (hsw : T.scratchWords = 1024) (hO : OK
 theorem wrapT_spSafe (R : RfcCurve) (tries : Nat) (vs : List MdHash) (ht : tries < 2 ^ 32) (v : VecLevel) :
     (scrubAll v 32 (Impl.Ecdsa.Rfc6979.X86_64.Shared.Fn.stack (cfgT R tries vs)) (cfgT R tries vs).wrapper).all (fun i => !isa.writesSp i) = true :=
   X86_64.Scrub.scrubKs_spSafe (wrapper_sp _ ht (signCode_sp R tries vs))
+
+/-- `Impl.Ecdsa.Rfc6979.X86_64.Shared.Fn.signG` moves `rsp` only in its frames. -/
+theorem wrapTG_spSafe (R : RfcCurve) (tries : Nat) (vs : List MdHash) :
+    (Impl.Ecdsa.Rfc6979.X86_64.Shared.Fn.signG (cfgT R tries vs)).all (fun i => !isa.writesSp i) = true :=
+  X86_64.Scrub.scrubKs_spSafe (wrapperX_sp _ _ _ (driverG_sp R tries vs))
 
 end
 

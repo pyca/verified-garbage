@@ -619,18 +619,29 @@ theorem updV_step (hL : L.Ok) (hT : TabL P L) {k0 : List Byte} {u : State} (hu :
   exact ⟨hs, hmw ▸ hf⟩
 
 /-- The inner state, for the key `K₀`, holding `text`, updated with the message's `len` bytes. -/
-theorem updM_step (hL : L.Ok) (hT : TabL P L) {k0 text : List Byte} {u : State}
-    (hu : St P L g m₀ k0 text u) (ht : text.length = P.H.D) {len : Nat} (hlen : len ≤ 256) :
-    WP isa ((cfgOf P).updM len) u fun u' =>
+theorem updM_stepA (hL : L.Ok) (hT : TabL P L) {k0 text : List Byte} {u : State}
+    (hu : St P L g m₀ k0 text u) (ht : text.length = P.H.D) {len : Nat} (hlen : len ≤ 256) {args : List Instr}
+    (hA : WP isa (.block args) u fun u' => Ctx L g m₀ u' ∧
+      u'.mem = u.mem ∧ u'.gpr .rdi = L.scr + BitVec.ofNat 64 0 ∧
+      u'.gpr .rsi = BitVec.ofNat 64 (P.H.P.B + P.H.D) ∧
+      u'.gpr .rdx = L.scr + BitVec.ofNat 64 sMsg ∧ u'.gpr .rcx = BitVec.ofNat 64 len ∧
+      u'.gpr .r8 = L.scr + BitVec.ofNat 64 384) :
+    WP isa (.seq (.block args) (Cfg.tcall 1 (cfgOf P).f.upd)) u fun u' =>
       St P L g m₀ k0 (text ++ Spec.Sha256.bytesAt u.mem (L.scr + BitVec.ofNat 64 sMsg) len) u' ∧
       Frame (W L) u.mem u'.mem := by
-  refine WP.seq (WP.mono (updMArgs_ok hL hT hu.ctx (len := len) (by omega_using [hlen]))
-    fun w ⟨hcw, hmw, hdi, hsi, hdx, hcx, h8⟩ => ?_)
+  refine WP.seq (WP.mono hA fun w ⟨hcw, hmw, hdi, hsi, hdx, hcx, h8⟩ => ?_)
   obtain hw : St P L g m₀ k0 text w := ⟨hcw, hu.klen, hu.tlen, hmw ▸ hu.inner, hmw ▸ hu.outer⟩
   refine WP.mono (upd_call_ok hL hT hw (len := len) (.inr ⟨sMsg, rfl, by decide, by simp only [sMsg]; omega_using [hlen]⟩)
     hlen (by rw [ht]; nums) hdi (by rw [hsi, ht]) hdx hcx h8) fun u' ⟨hs, hf⟩ => ?_
   rw [hmw] at hs
   exact ⟨hs, hmw ▸ hf⟩
+
+theorem updM_step (hL : L.Ok) (hT : TabL P L) {k0 text : List Byte} {u : State}
+    (hu : St P L g m₀ k0 text u) (ht : text.length = P.H.D) {len : Nat} (hlen : len ≤ 256) :
+    WP isa ((cfgOf P).updM len) u fun u' =>
+      St P L g m₀ k0 (text ++ Spec.Sha256.bytesAt u.mem (L.scr + BitVec.ofNat 64 sMsg) len) u' ∧
+      Frame (W L) u.mem u'.mem :=
+  updM_stepA hL hT hu ht hlen (updMArgs_ok hL hT hu.ctx (len := len) (by omega_using [hlen]))
 
 /-! ## HMAC's `finalize` -/
 
@@ -699,14 +710,17 @@ theorem finA (hL : L.Ok) {w : State} (hcw : Ctx L g m₀ w) {cnt : Nat} {dst : N
 
 /-- HMAC's `finalize`, for the key `K₀` and the text `text`, of `D + len`
 bytes: the MAC in the frame at `dst`. -/
-theorem fin_step (hL : L.Ok) (hT : TabL P L) {k0 text : List Byte} {u : State} (hu : St P L g m₀ k0 text u)
-    {len dst : Nat} (ht : text.length = P.H.D + len) (hlen : len < 2 ^ 31) (hdst : dst + P.H.D ≤ 184) :
-    WP isa ((cfgOf P).fin len dst) u fun u' => Ctx L g m₀ u' ∧
+theorem fin_stepA (hL : L.Ok) (hT : TabL P L) {k0 text : List Byte} {u : State} (hu : St P L g m₀ k0 text u)
+    {len dst : Nat} (ht : text.length = P.H.D + len) (hdst : dst + P.H.D ≤ 184) {args : List Instr}
+    (hA : WP isa (.block args) u
+      fun u' => Ctx L g m₀ u' ∧ u'.mem = u.mem ∧ u'.gpr .rdi = L.scr + BitVec.ofNat 64 0 ∧
+        u'.gpr .rsi = L.scr + BitVec.ofNat 64 192 ∧ u'.gpr .rdx = BitVec.ofNat 64 (P.H.P.B + P.H.D + len) ∧
+        u'.gpr .rcx = L.B + BitVec.ofNat 64 (24 + dst) ∧ u'.gpr .r8 = L.scr + BitVec.ofNat 64 384) :
+    WP isa (.seq (.block args) (Cfg.tcall 2 (cfgOf P).f.fin)) u fun u' => Ctx L g m₀ u' ∧
       Frame (W L ++ [⟨L.B + BitVec.ofNat 64 (24 + dst), P.H.D⟩]) u.mem u'.mem ∧
       Spec.Sha256.bytesAt u'.mem (L.B + BitVec.ofNat 64 (24 + dst)) P.H.D =
         Spec.Hmac.hmacBlockKey P.ok.SH.H k0 text := by
-  refine WP.seq (WP.mono (finArgs_ok hL hT hu.ctx (len := len) (dst := dst) hlen (by omega_using [hdst]))
-    fun w ⟨hcw, hmw, hdi, hsi, hdx, hcx, h8⟩ => ?_)
+  refine WP.seq (WP.mono hA fun w ⟨hcw, hmw, hdi, hsi, hdx, hcx, h8⟩ => ?_)
   have hok := hcw.tabOk
   have htm := hcw.tabMem
   rw [hT.1, hT.2] at hok
@@ -741,6 +755,14 @@ theorem fin_step (hL : L.Ok) (hT : TabL P L) {k0 text : List Byte} {u : State} (
   · have hk := hu.klen
     exact hpost _ _ hk (by rw [hk]; have := hu.tlen; nums) (hm ▸ hu.inner)
       (by rw [ht]; congr 1; omega_using []) (hm ▸ hu.outer)
+
+theorem fin_step (hL : L.Ok) (hT : TabL P L) {k0 text : List Byte} {u : State} (hu : St P L g m₀ k0 text u)
+    {len dst : Nat} (ht : text.length = P.H.D + len) (hlen : len < 2 ^ 31) (hdst : dst + P.H.D ≤ 184) :
+    WP isa ((cfgOf P).fin len dst) u fun u' => Ctx L g m₀ u' ∧
+      Frame (W L ++ [⟨L.B + BitVec.ofNat 64 (24 + dst), P.H.D⟩]) u.mem u'.mem ∧
+      Spec.Sha256.bytesAt u'.mem (L.B + BitVec.ofNat 64 (24 + dst)) P.H.D =
+        Spec.Hmac.hmacBlockKey P.ok.SH.H k0 text :=
+  fin_stepA hL hT hu ht hdst (finArgs_ok hL hT hu.ctx (len := len) (dst := dst) hlen (by omega_using [hdst]))
 
 end VG.Proof.Ecdsa.Rfc6979.X86_64
 

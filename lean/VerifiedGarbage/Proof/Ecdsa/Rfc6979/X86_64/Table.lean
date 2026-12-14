@@ -203,7 +203,7 @@ abbrev coreSig (P : RfcHash) {dn : Nat} (L : Lay dn) (m : Mem) : Option (Nat × 
 
 /-- `core` reads the private key, the digest and `k`, `Q` bytes each, and the comb's tables. -/
 abbrev coreRd (P : RfcHash) {dn : Nat} (L : Lay dn) : List Region :=
-  [⟨L.d, P.Q⟩, ⟨dgArg P L, P.Q⟩, ⟨kArg P L, P.Q⟩] ++ L.TBLs
+  [⟨L.d, P.Q⟩, ⟨dgArg P L, P.Q⟩, ⟨kArg P L, P.Q⟩] ++ L.CR
 abbrev coreWr (P : RfcHash) {dn : Nat} (L : Lay dn) : List Region := [⟨L.out, 2 * P.Q⟩, L.SCR]
 
 /-- What `core`'s arguments need of the layout: the scalars' bytes, the
@@ -257,8 +257,8 @@ theorem ce_bytesAt {t : State} (hc : Ctx L g m₀ t) {p : Addr} {n : Nat}
 
 /-- The comb's tables, at the addresses the state gives their statics. -/
 theorem Ctx.tbls (hk : CoreOk P L) {t : State} (hc : Ctx L g m₀ t) :
-    Abi.constRegions (fun n => t.syms n) P.R.E.combConsts = L.TBLs := by
-  rw [Lay.TBLs, ← hk.2.1]; exact constRegions_congr hc.sy
+    Abi.constRegions (fun n => t.syms n) P.R.E.combConsts = L.CR := by
+  rw [Lay.CR, ← hk.2.1]; exact constRegions_congr hc.sy
 
 /-- The comb's tables, as on entry, on entry to a call from the frame. -/
 theorem tbl_held (hL : L.Ok) (hk : CoreOk P L) {t : State} (hc : Ctx L g m₀ t) :
@@ -267,7 +267,7 @@ theorem tbl_held (hL : L.Ok) (hk : CoreOk P L) {t : State} (hc : Ctx L g m₀ t)
   show t.callEntry.mem.readW (t.syms c.1 + BitVec.ofNat 64 (8 * i)) 64 = c.2.getD i 0
   rw [hc.sy c hcs]
   obtain ⟨hn, tO, tS, tK⟩ := hL.tbl ⟨L.sy c.1, 8 * c.2.length⟩
-    (List.mem_map_of_mem (f := fun c => (⟨L.sy c.1, 8 * c.2.length⟩ : Region)) hcs)
+    (List.mem_append_left _ (List.mem_map_of_mem (f := fun c => (⟨L.sy c.1, 8 * c.2.length⟩ : Region)) hcs))
   simp only at hn
   have hce : Frame [below (t.gpr .rsp) 8] t.mem t.callEntry.mem :=
     Frame.writeW (Frame.refl _ _) (List.mem_singleton_self _) _ (below_call _ (by omega_using []) (by omega_using []))
@@ -281,7 +281,8 @@ theorem tbl_held (hL : L.Ok) (hk : CoreOk P L) {t : State} (hc : Ctx L g m₀ t)
     rcases hr with rfl | rfl | rfl
     · exact tO
     · exact tS
-    · exact hL.xt _ (List.mem_map_of_mem (f := fun c => (⟨L.sy c.1, 8 * c.2.length⟩ : Region)) hcs)) (by decide)]
+    · exact hL.xt _ (List.mem_append_left _
+        (List.mem_map_of_mem (f := fun c => (⟨L.sy c.1, 8 * c.2.length⟩ : Region)) hcs))) (by decide)]
   exact hc.held c hcs i hi
 
 /-- What `core` changes: `out`, `scratch` and the return addresses of it and its calls. -/
@@ -307,7 +308,7 @@ theorem core_pre (hL : L.Ok) (hk : CoreOk P L) {t : State} (hc : Ctx L g m₀ t)
   have hT : ∀ T ∈ Abi.constRegions (fun n => t.syms n) P.R.E.combConsts, T.base.toNat + T.len ≤ 2 ^ 64 ∧
       ∀ r ∈ [L.OUT, L.SCR, ⟨L.B + BitVec.ofNat 64 16, 8⟩], T.Disjoint r := fun T hT => by
     rw [ht] at hT
-    obtain ⟨hn, tO, tS, tK⟩ := hL.tbl T hT
+    obtain ⟨hn, tO, tS, tK⟩ := hL.tbl T (List.mem_append_left _ hT)
     refine ⟨hn, fun r hr => ?_⟩
     simp only [List.mem_cons, List.not_mem_nil, or_false] at hr
     rcases hr with rfl | rfl | rfl
@@ -345,7 +346,7 @@ theorem core_clear (hL : L.Ok) (hk : CoreOk P L) (hxs : L.xs = P.R.xs) {t : Stat
   · rw [← hq]; exact (hL.xd.sub_left hX).symm
   · exact (coreArg_ok (P := P) hL (.inl rfl)).2.2.2.sub_right hs
   · exact (coreArg_ok (P := P) hL (.inr rfl)).2.2.2.sub_right hs
-  · exact (hL.xt r hr).sub_right hX
+  · exact (hL.xt r (List.mem_append_left _ hr)).sub_right hX
   · rw [show (⟨L.out, 2 * P.Q⟩ : Region) = L.OUT by simp only [Lay.OUT, hq]]; exact (hL.xo.sub_left hX).symm
   · exact (hL.xc.sub_left hX).symm
 
@@ -1695,9 +1696,10 @@ abbrev KA (P : RfcHash) (j : Nat) : Pr P := fun L m₀ u =>
   CpA P (fun L => L.B + BitVec.ofNat 64 (24 + fT + j * P.H.D)) (fun L => L.B + BitVec.ofNat 64 (24 + fV)) P.H.D
     L m₀ u ∧ TL P j L m₀ u
 
-/-- One `V`'s blocks and calls leak the same in both runs. -/
-theorem candStep_trace {j : Nat} (hj : j < P.nV) :
-    RelCT isa (Two P (CJ P j)) (cfgOf P).candStep fun _ _ => True := by
+/-- One `V`'s blocks and calls leak the same in both runs, with code `ts`,
+whose addresses depend only on `rsp`, in `tStep`'s place. -/
+theorem candStepA_trace {ts : List Instr} (hts : TaintOk [.rsp] ts) {j : Nat} (hj : j < P.nV) :
+    RelCT isa (Two P (CJ P j)) (candStepA P ts) fun _ _ => True := by
   obtain ⟨-, hND, -⟩ := nV_facts P
   obtain ⟨-, -, -, -, -, -, hD16, hD64, -, -, -, -, -, -, -, hQ66, -, -⟩ := P.sizes
   have hb : (j + 1) * P.H.D ≤ 136 :=
@@ -1708,7 +1710,7 @@ theorem candStep_trace {j : Nat} (hj : j < P.nV) :
       WP.mono (keepArgs_ok hL hk.tabL hc hl) fun u ⟨c, hm, si, di, cx, r8⟩ =>
         ⟨c, ⟨si, di, cx, r8⟩, by show tlen L u.mem = _; rw [hm]; exact hl⟩).seq
     ((two_wp (Ψ := TL P j) (cp_ct fun _ _ _ h => h.1) fun L g m₀ t hL hk hc ⟨⟨si, di, cx, r8⟩, hl⟩ => ?_).seq
-      (two_blk [.rsp] rspOnly (by exact (rT P).tStep))))
+      (two_blk [.rsp] rspOnly hts)))
   · obtain ⟨_, _, _, _, hI⟩ := hJ
     have hS : SavedK P L t.mem (kOf P L t.mem) := by rw [hI.k]; exact hI.saved
     refine WP.mono (hmacVR_ok hL hk.tabL hc hS) fun u ⟨hc₁, hf₁, _⟩ => ⟨hc₁, ?_⟩
@@ -1742,23 +1744,35 @@ theorem candStep_trace {j : Nat} (hj : j < P.nV) :
         exact Offset.disjoint _ (.inl (by simp only [fTlen, fT]; omega_using [])) (by simp only [fTlen]; omega_using [])
           (by simp only [fT]; omega_using [hb, hjD])) (by decide)
 
-/-- The loop of the candidate's `V`s, in two runs: at the same block. -/
-theorem candLoop_ct :
-    RelCT isa (Two P (CJ P 0)) (.loop (cfgOf P).candStep .b) (Two P (CJ P P.nV)) := by
+theorem candStep_trace {j : Nat} (hj : j < P.nV) :
+    RelCT isa (Two P (CJ P j)) (cfgOf P).candStep fun _ _ => True :=
+  candStepA_trace (by exact (rT P).tStep) hj
+
+/-- The loop of the candidate's `V`s, in two runs: at the same block, with
+code `ts` that does what `tStep` does (`TStepOk`) where `E` holds in `tStep`'s
+place, and `E` kept. -/
+theorem candLoopA_ct {E : Pr P} {ts : List Instr}
+    (hE : ∀ L m₀ (t u : State), E L m₀ t → u.syms = t.syms → E L m₀ u) (hts : TaintOk [.rsp] ts)
+    (hok : ∀ (L : Lay P.I.hashLen) m₀ (t : State), L.Ok → CoreOk P L → E L m₀ t → ∀ g, TStepOk P L g m₀ ts) :
+    RelCT isa (Two P fun L m₀ u => E L m₀ u ∧ CJ P 0 L m₀ u) (.loop (candStepA P ts) .b)
+      (Two P fun L m₀ u => E L m₀ u ∧ CJ P P.nV L m₀ u) := by
   obtain ⟨hN1, hND, -⟩ := nV_facts P
   obtain ⟨-, -, -, -, -, -, -, hD64, -, -, -, -, -, -, -, hQ66, -, -⟩ := P.sizes
-  have h := VG.RelCT.loop (M := isa) (c := .b) (Q := Two P (CJ P P.nV))
-    (fun n => fun s₁ s₂ => 0 < n ∧ n ≤ P.nV ∧ Two P (CJ P (P.nV - n)) s₁ s₂) (n := P.nV) (body := (cfgOf P).candStep)
+  have h := VG.RelCT.loop (M := isa) (c := .b) (Q := Two P fun L m₀ u => E L m₀ u ∧ CJ P P.nV L m₀ u)
+    (fun n => fun s₁ s₂ => 0 < n ∧ n ≤ P.nV ∧ Two P (fun L m₀ u => E L m₀ u ∧ CJ P (P.nV - n) L m₀ u) s₁ s₂)
+    (n := P.nV) (body := candStepA P ts)
     (fun n => by
       refine fun s₁ s₂ t₁ t₂ s₁' s₂' ⟨hn0, hnN, hp⟩ e₁ e₂ => ?_
       have hj : P.nV - n < P.nV := by omega_using [hN1, hn0]
       have hb : (P.nV - n + 1) * P.H.D ≤ 136 :=
         Nat.le_trans (Nat.mul_le_mul (show P.nV - n + 1 ≤ P.nV by omega_using [hN1, hn0]) (Nat.le_refl P.H.D)) (by omega_using [hND, hD64, hQ66])
-      obtain ⟨ht, hq⟩ := (two_wp (Ψ := fun L m₀ u => CJ P (P.nV - n + 1) L m₀ u ∧
-          u.cf = some (decide ((P.nV - n + 1) * P.H.D < P.Q))) (candStep_trace hj)
-        fun L g m₀ t hL hk hc ⟨g', t₀, K, V₀, hI⟩ => WP.mono (step_ok hL hk.tabL hb hI)
-          fun u ⟨hI', hcf⟩ => ⟨hI'.ctx.regen fun r h h' => (hI.ctx.cs r h h').symm.trans (hc.cs r h h'),
-            ⟨g', t₀, K, V₀, hI'⟩, hcf⟩) s₁ s₂ t₁ t₂ s₁' s₂' hp e₁ e₂
+      obtain ⟨ht, hq⟩ := (two_wp (Ψ := fun L m₀ u => (E L m₀ u ∧ CJ P (P.nV - n + 1) L m₀ u) ∧
+          u.cf = some (decide ((P.nV - n + 1) * P.H.D < P.Q)))
+          ((candStepA_trace hts hj).mono (fun _ _ => Two.mono fun _ _ _ h => h.2) fun _ _ h => h)
+        fun L g m₀ t hL hk hc ⟨hE₀, g', t₀, K, V₀, hI⟩ =>
+          WP.mono_syms (step_okA hL hk.tabL (hok L m₀ t hL hk hE₀ g') hb hI)
+          fun u ⟨hI', hcf⟩ sy => ⟨hI'.ctx.regen fun r h h' => (hI.ctx.cs r h h').symm.trans (hc.cs r h h'),
+            ⟨hE _ _ _ _ hE₀ sy, g', t₀, K, V₀, hI'⟩, hcf⟩) s₁ s₂ t₁ t₂ s₁' s₂' hp e₁ e₂
       refine ⟨ht, ?_, ?_, ?_⟩
       · obtain ⟨_, _, _, _, _, _, f₁, f₂⟩ := hq
         show s₁'.cf = s₂'.cf; rw [f₁.2, f₂.2]
@@ -1781,6 +1795,12 @@ theorem candLoop_ct :
         · exact f₂.1)
   exact h.mono (fun s₁ s₂ hp => ⟨hN1, Nat.le_refl _, by rwa [Nat.sub_self]⟩) fun _ _ h => h
 
+/-- The loop of the candidate's `V`s, in two runs: at the same block. -/
+theorem candLoop_ct :
+    RelCT isa (Two P (CJ P 0)) (.loop (cfgOf P).candStep .b) (Two P (CJ P P.nV)) :=
+  (candLoopA_ct (E := Tt P) (fun _ _ _ _ _ _ => trivial) (by exact (rT P).tStep)
+    fun L _ _ hL hk _ _ => fun hc ha hn => tStep_ok hL hk.tabL hc ha hn).mono
+    (fun _ _ => Two.mono fun _ _ _ h => ⟨trivial, h⟩) fun _ _ => Two.mono fun _ _ _ h => h.2
 
 theorem candTop_ct {Φ : Pr P} : RelCT isa (Two P Φ) (.block (cfgOf P).candTop) fun _ _ => True := by
   cases hb : P.R.big
@@ -1854,14 +1874,15 @@ theorem tryOne_trace {i : Nat} :
   · exact (rekey_piece.ct.seq (two_blk [.rsp] rspOnly ⟨_, by taint_decide⟩)).mono (fun _ _ h => h.1) fun _ _ h => h
   · exact (two_blk [.rsp] rspOnly ⟨_, by taint_decide⟩).mono (fun _ _ h => h.1) fun _ _ h => h
 
-/-- One candidate: both runs end, or both go on. -/
-theorem tryOne_ct {i : Nat} :
-    RelCT isa (Two P fun L m₀ t => LoopInv P L m₀ i t) (cfgOf P).tryOne fun s₁ s₂ =>
-      isa.eval .ne s₁ = isa.eval .ne s₂ ∧ (isa.eval .ne s₁ = some false → Two P (Exit P · · i) s₁ s₂) ∧
-        (isa.eval .ne s₁ = some true → Two P (LoopInv P · · (i + 1)) s₁ s₂) := by
-  refine (two_wp (Ψ := After P i) tryOne_trace fun _ _ _ _ hL hk hc hi => tryOne_ok hL hk hc hi).mono
-    (fun _ _ h => h) fun s₁ s₂ ⟨e, hL, hk, hx, c₁, c₂, f₁, f₂⟩ => ?_
-  -- A run that goes on has a later candidate to stop at, so the other cannot have stopped.
+/-- What two runs leave after a candidate, each with `E`: both runs end, or
+both go on (a run that goes on has a later candidate to stop at, so the other
+cannot have stopped). -/
+theorem after_two {E : Pr P} {i : Nat} {s₁ s₂ : State}
+    (h : Two P (fun L m₀ t => E L m₀ t ∧ After P i L m₀ t) s₁ s₂) :
+    isa.eval .ne s₁ = isa.eval .ne s₂ ∧
+      (isa.eval .ne s₁ = some false → Two P (fun L m₀ t => E L m₀ t ∧ Exit P L m₀ i t) s₁ s₂) ∧
+      (isa.eval .ne s₁ = some true → Two P (fun L m₀ t => E L m₀ t ∧ LoopInv P L m₀ (i + 1) t) s₁ s₂) := by
+  obtain ⟨e, hL, hk, hx, c₁, c₂, ⟨y₁, f₁⟩, ⟨y₂, f₂⟩⟩ := h
   have mixed : ∀ (m m' : Mem) (u u' : State), exitAt P e.1 m = exitAt P e.1 m' → Exit P e.1 m i u →
       LoopInv P e.1 m' (i + 1) u' → False := fun _ m' _ _ hx' hE hI => by
     have hgo : sigI P e.1 m' i = none ∧ i + 1 < P.I.tries := ⟨hI.fails i (by omega_using []), hI.lt⟩
@@ -1870,29 +1891,50 @@ theorem tryOne_ct {i : Nat} :
     · exact h hgo.1
     · omega
   rcases f₁ with ⟨d₁, x₁⟩ | ⟨d₁, x₁⟩ <;> rcases f₂ with ⟨d₂, x₂⟩ | ⟨d₂, x₂⟩
-  · exact ⟨d₁.trans d₂.symm, fun _ => ⟨e, hL, hk, hx, c₁, c₂, x₁, x₂⟩, fun h => absurd (h.symm.trans d₁) (by decide)⟩
+  · exact ⟨d₁.trans d₂.symm, fun _ => ⟨e, hL, hk, hx, c₁, c₂, ⟨y₁, x₁⟩, ⟨y₂, x₂⟩⟩,
+      fun h => absurd (h.symm.trans d₁) (by decide)⟩
   · exact (mixed _ _ _ _ hx x₁ x₂).elim
   · exact (mixed _ _ _ _ hx.symm x₂ x₁).elim
-  · exact ⟨d₁.trans d₂.symm, fun h => absurd (h.symm.trans d₁) (by decide), fun _ => ⟨e, hL, hk, hx, c₁, c₂, x₁, x₂⟩⟩
+  · exact ⟨d₁.trans d₂.symm, fun h => absurd (h.symm.trans d₁) (by decide),
+      fun _ => ⟨e, hL, hk, hx, c₁, c₂, ⟨y₁, x₁⟩, ⟨y₂, x₂⟩⟩⟩
+
+/-- One candidate: both runs end, or both go on. -/
+theorem tryOne_ct {i : Nat} :
+    RelCT isa (Two P fun L m₀ t => LoopInv P L m₀ i t) (cfgOf P).tryOne fun s₁ s₂ =>
+      isa.eval .ne s₁ = isa.eval .ne s₂ ∧ (isa.eval .ne s₁ = some false → Two P (Exit P · · i) s₁ s₂) ∧
+        (isa.eval .ne s₁ = some true → Two P (LoopInv P · · (i + 1)) s₁ s₂) :=
+  (two_wp (Ψ := After P i) tryOne_trace fun _ _ _ _ hL hk hc hi => tryOne_ok hL hk hc hi).mono
+    (fun _ _ h => h) fun _ _ h =>
+    have a := after_two (E := Tt P) (h.mono fun _ _ _ h => ⟨trivial, h⟩)
+    ⟨a.1, fun h => (a.2.1 h).mono fun _ _ _ h => h.2, fun h => (a.2.2 h).mono fun _ _ _ h => h.2⟩
 
 /-! ## The loop -/
 
 theorem next_n {T n : Nat} (h : T - n + 1 < T) : T - (T - n + 1) < n ∧ T - (T - (T - n + 1)) = T - n + 1 :=
   ⟨by omega_using [h], by omega_using [h]⟩
 
-theorem tries_ct :
-    RelCT isa (Two P fun L m₀ t => LoopInv P L m₀ 0 t) (.loop (cfgOf P).tryOne .ne)
-      (Two P fun L m₀ t => ∃ i, Exit P L m₀ i t) := by
-  have h : RelCT isa (Two P fun L m₀ t => LoopInv P L m₀ (P.I.tries - P.I.tries) t) (.loop (cfgOf P).tryOne .ne)
-      (Two P fun L m₀ t => ∃ i, Exit P L m₀ i t) :=
-    VG.RelCT.loop (M := isa) (fun n => Two P fun L m₀ t => LoopInv P L m₀ (P.I.tries - n) t)
-      (fun n => tryOne_ct.mono (fun _ _ h => h) fun _ _ ⟨he, hf, ht⟩ =>
+/-- The candidates' loop of a body `c` after which both runs end (`X`) or
+both go on (`I`), for at most `tries` candidates. -/
+theorem triesA_ct {I X : Nat → Pr P} {c : Prog isa}
+    (hone : ∀ i, RelCT isa (Two P (I i)) c fun s₁ s₂ => isa.eval .ne s₁ = isa.eval .ne s₂ ∧
+      (isa.eval .ne s₁ = some false → Two P (X i) s₁ s₂) ∧ (isa.eval .ne s₁ = some true → Two P (I (i + 1)) s₁ s₂))
+    (hlt : ∀ i L m₀ t, I i L m₀ t → i < P.I.tries) :
+    RelCT isa (Two P (I 0)) (.loop c .ne) (Two P fun L m₀ t => ∃ i, X i L m₀ t) := by
+  have h : RelCT isa (Two P (I (P.I.tries - P.I.tries))) (.loop c .ne) (Two P fun L m₀ t => ∃ i, X i L m₀ t) :=
+    VG.RelCT.loop (M := isa) (fun n => Two P (I (P.I.tries - n)))
+      (fun n => (hone _).mono (fun _ _ h => h) fun _ _ ⟨he, hf, ht⟩ =>
         ⟨he, fun h => (hf h).mono fun _ _ _ hx => ⟨_, hx⟩, fun h => by
           obtain ⟨e, hL, hk, hx, c₁, c₂, f₁, f₂⟩ := ht h
-          have hn := next_n f₁.lt
+          have hn := next_n (hlt _ _ _ _ f₁)
           refine ⟨P.I.tries - (P.I.tries - n + 1), hn.1, e, hL, hk, hx, c₁, c₂, ?_, ?_⟩ <;> rwa [hn.2]⟩)
       P.I.tries
   rwa [Nat.sub_self] at h
+
+theorem tries_ct :
+    RelCT isa (Two P fun L m₀ t => LoopInv P L m₀ 0 t) (.loop (cfgOf P).tryOne .ne)
+      (Two P fun L m₀ t => ∃ i, Exit P L m₀ i t) :=
+  triesA_ct (I := fun i L m₀ t => LoopInv P L m₀ i t) (X := fun i L m₀ t => Exit P L m₀ i t)
+    (fun _ => tryOne_ct) fun _ _ _ _ h => h.lt
 
 /-! ## The frame's body -/
 

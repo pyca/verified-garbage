@@ -160,7 +160,7 @@ def p521x (hL : Weierstrass.Law Spec.P521.curve)
 theorem p521_stub (hL : Weierstrass.Law Spec.P521.curve) (hO : Weierstrass.PrimeOrder Spec.P521.curve)
     (hI : Weierstrass.X86_64.InvSounds) :
     Shared.Scrub.WrapStub (p521 hL hO hI) Spec.Ecdsa.Rfc6979.Curves.p521.tries := by
-  dsimp only [Shared.Scrub.WrapStub, cfgS, cfgT, p521]
+  dsimp only [Shared.Scrub.WrapStub, Shared.Scrub.StubOk, cfgS, cfgT, p521]
   exact ⟨by lit_decide, by decide, by decide, by lit_decide⟩
 
 /-- `vg_ecdsa_p521_sign`, with the tables of `vs`, as emitted (`Impl.Ecdsa.Rfc6979.X86_64.Shared.Fn.sign`), its

@@ -79,24 +79,24 @@ def p224 (hL : Weierstrass.Law Spec.P224.curve)
 /-! ## The function as emitted -/
 
 theorem p224_stub (hL : Weierstrass.Law Spec.P224.curve) (hI : Weierstrass.X86_64.InvSounds) :
-    Shared.Scrub.WrapStub (p224 hL hI) Spec.Ecdsa.Rfc6979.Curves.p224.tries := by
-  dsimp only [Shared.Scrub.WrapStub, cfgS, cfgT, p224]
+    Shared.Scrub.WrapStubG (p224 hL hI) Spec.Ecdsa.Rfc6979.Curves.p224.tries := by
+  dsimp only [Shared.Scrub.WrapStubG, Shared.Scrub.StubOk, cfgS, cfgT, p224]
   exact ⟨by lit_decide, by decide, by decide, by lit_decide⟩
 
-/-- `vg_ecdsa_p224_sign`, with the tables of `vs`, as emitted (`Impl.Ecdsa.Rfc6979.X86_64.Shared.Fn.sign`), its
+/-- `vg_ecdsa_p224_sign`, with the tables of `vs`, as emitted (`Impl.Ecdsa.Rfc6979.X86_64.Shared.Fn.signG`), its
 cleanup included, meets its contract in constant time and returns without secret residue. -/
 theorem p224T_scrubbed (hL : Weierstrass.Law Spec.P224.curve) (hI : Weierstrass.X86_64.InvSounds) (vs : List Proof.Pbkdf2.Md.X86_64.MdHash) (h : OK vs ∧ "VG_P224_HCOMB" ∉ Proof.HmacTable.X86_64.names vs ∧
       "VG_P224_HCOMB_TOP" ∉ Proof.HmacTable.X86_64.names vs)
     (hu : ∀ w ∈ vs, Proof.HmacTable.X86_64.HmacUp w) :
-    VerifiedScrubbed X86_64.target (Impl.Ecdsa.Rfc6979.X86_64.Shared.Fn.sign (cfgT (p224 hL hI) Spec.Ecdsa.Rfc6979.Curves.p224.tries vs))
+    VerifiedScrubbed X86_64.target (Impl.Ecdsa.Rfc6979.X86_64.Shared.Fn.signG (cfgT (p224 hL hI) Spec.Ecdsa.Rfc6979.Curves.p224.tries vs))
       (Shared.specKW Spec.Ecdsa.Rfc6979.Curves.p224 Impl.Ecdsa.X86_64.p224.combConsts vs (p224 hL hI).coreN
-        (Impl.Ecdsa.Rfc6979.X86_64.Shared.Fn.stack (cfgT (p224 hL hI) Spec.Ecdsa.Rfc6979.Curves.p224.tries vs))) 32 :=
-  Shared.Scrub.wrapT_scrubbed (R := (p224 hL hI)) (T := Spec.Ecdsa.Rfc6979.Curves.p224) ⟨rfl, by decide, by decide⟩ rfl h.1 (by decide)
+        (Impl.Ecdsa.Rfc6979.X86_64.Shared.Fn.stackG (cfgT (p224 hL hI) Spec.Ecdsa.Rfc6979.Curves.p224.tries vs))) 32 :=
+  Shared.Scrub.wrapTG_scrubbed (R := (p224 hL hI)) (T := Spec.Ecdsa.Rfc6979.Curves.p224) ⟨rfl, by decide, by decide⟩ rfl rfl h.1
     (fun k hk => Shared.sat_twoW (T := Spec.Ecdsa.Rfc6979.Curves.p224) h.1 Proof.Ecdsa.X86_64.P224.satMem h.2.1 h.2.2 (by decide) (by rw [Proof.Ecdsa.X86_64.P224.p224W_length]; decide) (by rw [Proof.Ecdsa.X86_64.P224.p224TW_length]; decide) Proof.Ecdsa.X86_64.P224.satMem_held Proof.Ecdsa.X86_64.P224.satMem_heldT (by decide) rfl _ k hk) hu (p224_stub hL hI)
 
 theorem p224T_spSafe (hL : Weierstrass.Law Spec.P224.curve) (hI : Weierstrass.X86_64.InvSounds) (vs : List Proof.Pbkdf2.Md.X86_64.MdHash) :
-    (Impl.Ecdsa.Rfc6979.X86_64.Shared.Fn.sign (cfgT (p224 hL hI) Spec.Ecdsa.Rfc6979.Curves.p224.tries vs)).all
+    (Impl.Ecdsa.Rfc6979.X86_64.Shared.Fn.signG (cfgT (p224 hL hI) Spec.Ecdsa.Rfc6979.Curves.p224.tries vs)).all
       (fun i => !VG.X86_64.isa.writesSp i) = true :=
-  Shared.Scrub.wrapT_spSafe _ _ _ (by decide) .sse
+  Shared.Scrub.wrapTG_spSafe _ _ _
 
 end VG.Proof.Ecdsa.Rfc6979.X86_64

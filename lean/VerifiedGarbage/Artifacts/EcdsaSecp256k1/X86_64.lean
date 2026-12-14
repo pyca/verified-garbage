@@ -91,7 +91,7 @@ def artifactsFor (vs : List Proof.Pbkdf2.Md.X86_64.MdHash)
   if hv : OK vs then [
     Spec.Ecdsa.Rfc6979.Curves.secp256k1SignApi.artifact X86_64.target
       { tables := [("hmac", tables vs)]
-        code := Impl.Ecdsa.Rfc6979.X86_64.Shared.Fn.sign (Proof.Ecdsa.Rfc6979.X86_64.cfgT (secp256k1 hasLaw.law hasLaw.inv) Spec.Ecdsa.Rfc6979.Curves.secp256k1.tries vs)
+        code := Impl.Ecdsa.Rfc6979.X86_64.Shared.Fn.signG (Proof.Ecdsa.Rfc6979.X86_64.cfgT (secp256k1 hasLaw.law hasLaw.inv) Spec.Ecdsa.Rfc6979.Curves.secp256k1.tries vs)
         verified := Proof.Ecdsa.Rfc6979.X86_64.secp256k1T_scrubbed hasLaw.law hasLaw.inv vs hv hu
         spSafe := Proof.Ecdsa.Rfc6979.X86_64.secp256k1T_spSafe hasLaw.law hasLaw.inv vs }]
   else []
