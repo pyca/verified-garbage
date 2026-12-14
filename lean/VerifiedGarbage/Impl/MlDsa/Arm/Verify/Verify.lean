@@ -220,7 +220,7 @@ def row (r : Nat) : Prog isa :=
 /-- The NTTs of `z` and `c`, the rows, the hash and the comparison. -/
 def compute : Prog isa :=
   .seq (seqR (fun i => nttAt P (pZ i)) 0 p.ℓ) (.seq (nttAt P pC) (.seq (seqR (row P p) 0 p.k)
-    (.seq (hash 136 0x1f [⟨.r5, 0, 64⟩, ⟨.r7, oB, p.k * w1Len p⟩] [⟨.r7, oCT, p.ctildeLen⟩])
+    (.seq (hash 136 0x1f [⟨.r5, 0, 64⟩, ⟨.r7, oB, p.k * w1Len p⟩] [⟨.r7, oCT, p.ctildeLen⟩] false)
       (cmpAnd (sc oCT) (.r6, 0) p.ctildeLen))))
 
 def body : Prog isa :=

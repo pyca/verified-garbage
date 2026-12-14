@@ -106,7 +106,7 @@ theorem hashS {K : Nat → Bool}
     {rate sfx : Nat} (hrate : rate ∈ rates) (hre : encodable (BitVec.ofNat 32 rate) = true)
     (hse : encodable (BitVec.ofNat 32 sfx) = true) (hsfx : sfx < 256) {ins : List Piece} {q : Piece} (hne : ins ≠ [])
     (hin : ∀ p ∈ ins, PieceOk (hashLay L s K) ix s false p) (hq : PieceOk (hashLay L s K) ix s true q) :
-    WP isa (hash rate sfx ins [q]) s fun s' =>
+    WP isa (hash rate sfx ins [q] false) s fun s' =>
       Kept (L.RL [(0, 0, 200), (0, 200, 640), (1, 0, STK), (ix q.base, q.off, q.len)]) s s' ∧
       bytesAt s'.mem (L.A (ix q.base) q.off) q.len = squeezeFrom rate (absorb rate
         (pad rate (BitVec.ofNat 8 sfx) (ins.map ((hashLay L s K).pb ix s.mem)).flatten)) 0 q.len := by
@@ -261,7 +261,7 @@ theorem hashS_tr {K : Nat → Bool}
     (hse : encodable (BitVec.ofNat 32 sfx) = true) {ins : List Piece} {q : Piece} (hne : ins ≠ [])
     (hin : ∀ s, Site L Wb STK s → ∀ p ∈ ins, PieceOk (hashLay L s K) ix s false p)
     (hq : ∀ s, Site L Wb STK s → PieceOk (hashLay L s K) ix s true q) {P : State → State → Prop}
-    (hP : ∀ x y, P x y → Two L Wb STK x y) : RelCT isa P (hash rate sfx ins [q]) fun _ _ => True :=
+    (hP : ∀ x y, P x y → Two L Wb STK x y) : RelCT isa P (hash rate sfx ins [q] false) fun _ _ => True :=
   RelCT.mono (RelCT.exists_ fun (s₀ : State) =>
     hash_ct (P := fun a b => s₀ = a ∧ P a b) (L := hashLay L s₀ K) (idx := ix) hrate hre hse hne
       fun a b ⟨e, hab⟩ => by

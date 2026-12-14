@@ -4,6 +4,7 @@ public import VerifiedGarbage.Proof.MlKem.Arm.Keccak
 public import VerifiedGarbage.Proof.MlKem.KPke
 public import VerifiedGarbage.Proof.MlKem.Arm.Reduce
 import VerifiedGarbage.Proof.Framework.Range
+import VerifiedGarbage.Proof.Framework.Arm.ZeroLoop
 import VerifiedGarbage.Proof.MlKem.Arm.Add
 import VerifiedGarbage.Proof.Framework.Offset
 import VerifiedGarbage.Proof.Framework.AddrArith
@@ -164,6 +165,27 @@ theorem zeroWords_ok (b : Reg) {s₁ : State} (h12 : s₁.gpr .r12 = 0) (hfit : 
     · rw [Mem.readW_writeW_sep (Offset.sep _ (by omega_arith) (by omega_arith) (by omega_arith)) (by decide)]
       exact h.zero j (by omega_arith)
 
+/-- `zeroStateLoop b`: the 200 bytes of the state at `b` zeroed, nothing
+else written, and no register changed but `r0`, `r1` and `r12`. -/
+theorem zeroStateLoop_ok {b : Reg} {s : State} (hfit : (s.gpr b).toNat + 200 ≤ 2 ^ 32)
+    (hwr : ∀ k < 50, InRegions s.wr (State.addr (s.gpr b) + BitVec.ofNat 64 (4 * k)) 4) :
+    WP isa (zeroStateLoop b) s fun t =>
+      (∀ r, r ≠ .r0 → r ≠ .r1 → r ≠ .r12 → t.gpr r = s.gpr r) ∧ t.rd = s.rd ∧ t.wr = s.wr ∧ t.sp = s.sp ∧
+      Frame [⟨State.addr (s.gpr b), 200⟩] s.mem t.mem ∧
+      ∀ j < 50, t.mem.readW (State.addr (s.gpr b) + BitVec.ofNat 64 (4 * j)) 32 = 0 := by
+  refine WP.seq ?_
+  obtain hmov : WP isa (.block [.mov .r0 (.reg b)]) s fun t => t.gpr = (s.setReg .r0 (s.gpr b)).gpr ∧
+      t.mem = s.mem ∧ t.rd = s.rd ∧ t.wr = s.wr ∧ t.sp = s.sp := by
+    run_block []
+  refine WP.mono hmov fun t ⟨g, m, rd, wr, sp⟩ => ?_
+  obtain e0 : t.gpr .r0 = s.gpr b := by rw [g, RegUpd.gpr_setReg_self]
+  refine WP.mono (VG.Arm.ZeroLoop.zeroLoop_ok (z := .r12) (p := .r0) (c := .r1) (w := 5) (n := 10)
+    (by decide) (by decide) (by decide) (by decide) (by decide) (by decide) (by decide) (by decide)
+    (by rw [e0]; exact hfit) fun k hk => by rw [e0, wr]; exact hwr k hk)
+    fun u ⟨_, ku, rdu, wru, spu, _, fu, zu⟩ => ⟨fun r h0 h1 h12 => ?_, rdu.trans rd, wru.trans wr, spu.trans sp,
+      by rw [e0, m] at fu; exact fu, by rw [e0] at zu; exact zu⟩
+  rw [ku r h12 h0 h1, g, RegUpd.gpr_setReg_of_ne _ _ h0]
+
 theorem stateAt_zero {m : Mem} {p : Addr} (h : ∀ j < 50, m.readW (p + BitVec.ofNat 64 (4 * j)) 32 = 0) :
     stateAt m p = Spec.Sha3.zero := by
   apply Vector.ext
@@ -212,30 +234,18 @@ theorem save_ok {s₀ : State} (hp : Pre s₀) : WP isa (.block sampleSave) s₀
       (by decide)
 
 theorem zero_ok {s₀ s : State} (hp : Pre s₀) (h : SEnv s₀ s) :
-    WP isa (.block (zeroState .r6)) s fun s' => SEnv s₀ s' ∧ stateAt s'.mem (S s₀) = Spec.Sha3.zero := by
+    WP isa (zeroStateLoop .r6) s fun s' => SEnv s₀ s' ∧ stateAt s'.mem (S s₀) = Spec.Sha3.zero := by
   have fs := hp.fs
   obtain wS : ∀ {o n : Nat}, o + n ≤ 2048 → InRegions s₀.wr (S s₀ + BitVec.ofNat 64 o) n := fun h =>
     s_in hp h _ _ ⟨_, List.mem_singleton_self _, Region.contains_self _ _⟩
-  rw [zeroState, ← List.singleton_append, WP.block_append_iff]
-  obtain hmov : WP isa (.block [.mov .r12 (.imm 0)]) s fun s₃ => s₃.gpr = (s.setReg .r12 0).gpr ∧
-      s₃.mem = s.mem ∧ s₃.rd = s.rd ∧ s₃.wr = s.wr ∧ s₃.sp = s.sp := by
-    run_block []
-  refine WP.mono hmov fun s₃ ⟨g3, m3, rd3, wr3, sp3⟩ => ?_
-  obtain e36 : s₃.gpr .r6 = pscr s₀ := by rw [g3]; simp [State.setReg, h.r6]
-  refine WP.mono (zeroWords_ok .r6 (s₁ := s₃) (by rw [g3]; simp [State.setReg])
-    (by rw [e36]; exact fit_le (by decide) fs)
-    fun k hk => by rw [e36, wr3, h.wr]; exact wS (by omega_arith)) fun s₄ h₄ => ?_
-  have hf4 := h₄.frame
-  have hz4 := h₄.zero
-  rw [e36, m3] at hf4
-  rw [e36] at hz4
-  refine ⟨h.frame hp hf4 (fun r hr => ?_) ?_ ?_ ?_ (by rw [h₄.rd, rd3]) (by rw [h₄.wr, wr3])
-    (by rw [h₄.sp, sp3]), stateAt_zero hz4⟩
-  · rw [List.mem_singleton] at hr; subst hr
-    exact .inl ⟨0, 200, by decide, by rw [add_ofNat_zero]⟩
-  · rw [h₄.gpr, g3]; simp [State.setReg]
-  · rw [h₄.gpr, g3]; simp [State.setReg]
-  · rw [h₄.gpr, g3]; simp [State.setReg]
+  refine WP.mono (zeroStateLoop_ok (b := .r6) (by rw [h.r6]; exact fit_le (by decide) fs)
+    fun k hk => by rw [h.r6, h.wr]; exact wS (by omega_arith)) fun s₄ ⟨k4, rd4, wr4, sp4, hf4, hz4⟩ => ?_
+  rw [h.r6] at hf4 hz4
+  refine ⟨h.frame hp hf4 (fun r hr => ?_) (k4 .r4 (by decide) (by decide) (by decide))
+    (k4 .r5 (by decide) (by decide) (by decide)) (k4 .r6 (by decide) (by decide) (by decide)) rd4 wr4 sp4,
+    stateAt_zero hz4⟩
+  rw [List.mem_singleton] at hr; subst hr
+  exact .inl ⟨0, 200, by decide, by rw [add_ofNat_zero]⟩
 
 /-! ## The sponge -/
 
