@@ -42,6 +42,10 @@ meta import VerifiedGarbage.Proof.Framework.X86_64.Call
 meta import VerifiedGarbage.Proof.Rc2.X86_64.ConstantTime
 meta import VerifiedGarbage.Proof.Rc2.X86_64.Lookup
 meta import VerifiedGarbage.Proof.Rc2.X86_64.Lit
+public import VerifiedGarbage.Proof.Rc2.X86_64.SharedLit
+meta import VerifiedGarbage.Proof.Rc2.X86_64.SharedLit
+import VerifiedGarbage.Proof.Framework.X86_64.CallRecut
+import VerifiedGarbage.Proof.Framework.X86_64.FlagBranch
 
 /-! ### `Rc2.X86_64.Stream.Verified`, which only this module used -/
 
@@ -627,17 +631,34 @@ space. -/
 def initFrameSat : State :=
   { initSatState with rd := [⟨0x1000, 0⟩, ⟨0x2000, 0⟩], wr := [⟨0x3000, 144⟩] }
 
-theorem initFrameSat_pre : ∃ s, (Spec.Rc2.cbcInitContract X86_64.abi 600).pre s := by
+theorem initFrameSat_pre : ∃ s, (Spec.Rc2.cbcInitContract X86_64.abi 608).pre s := by
   implies_sat [Spec.Rc2.cbcInitContract, Spec.Rc2.cbcInitSig, Spec.Rc2.cbcInitPost, X86_64.abi,
     X86_64.argRegs] [initFrameSat, initSatState] using initFrameSat
 
+/-- `init`'s precondition, with stack for two return addresses. -/
+theorem initSat16 : ∃ s, (Proof.Rc2.cbcInitScratchContract abi 16).pre s := by
+  sig_implies_sat [Proof.Rc2.cbcInitScratchContract, Proof.Rc2.cbcInitScratchSig, Spec.Rc2.cbcInitPost, abi,
+    argRegs, initContract, publicRegs_seven, args_getD, stackArgs_one, List.append_eq]
+    [initSatState, stackArg, stackArgAddr, Mem.readW, Mem.read] using initSatState
+
+/-- `vg_rc2_cbc_init` as emitted, its key expansion calling the PITABLE
+look-up (`Impl.Rc2.X86_64.Shared.init`), in its frame: but for how it is cut
+into blocks, the code inline is `init` (`Shared.init_merge`); once inlined,
+the code calling is too (`Shared.init_inlineAll`), and its calls take the 16
+bytes of their return addresses below the frame. -/
 theorem init_framed :
     Verified X86_64.target
-      (Impl.StackScratch.X86_64.withStackArgScratchWiped 592 0 72 Impl.Rc2.X86_64.Stream.init)
-      (Spec.Rc2.cbcInitContract X86_64.abi 600) :=
+      (Impl.StackScratch.X86_64.withStackArgScratchWiped 592 0 72
+        (Impl.Rc2.X86_64.Shared.init Impl.Rc2.X86_64.Shared.piCall))
+      (Spec.Rc2.cbcInitContract X86_64.abi 608) :=
   X86_64.Verified.stackArgScratchWiped (sig := Spec.Rc2.cbcInitSig) (nm := "scratch") (e := .u64)
-    (n := 72) (post := Spec.Rc2.cbcInitPost X86_64.abi.ptrBits) (wa := true) (stack := 8)
-    (bytes := 592) (words := 72) init_verified (by decide) (by decide) (by decide)
+    (n := 72) (post := Spec.Rc2.cbcInitPost X86_64.abi.ptrBits) (wa := true) (stack := 16)
+    (bytes := 592) (words := 72)
+    (X86_64.Verified.recutArgsScratch (old := Impl.Rc2.X86_64.Shared.init id) (d := 1) (by lit_decide)
+      (by lit_decide) Shared.init_inlineAll
+      (X86_64.Verified.stack_mono (by decide) (Verified.of_merge Shared.init_merge init_verified) initSat16)
+      (by decide) (by decide) (fun vs m m₁ m₂ r hl _ => cbcInitPostOut_local _ vs m m₁ m₂ r hl))
+    (by decide) (by decide) (by decide)
     (Code.all_of_spTest (by lit_decide)) (by lit_decide) (by decide)
     (fun _ _ _ _ _ _ => by rw [Curry.apply_const]; trivial) (cbcInitPost_local _)
     (cbcInitPostOut_local _) initFrameSat_pre
