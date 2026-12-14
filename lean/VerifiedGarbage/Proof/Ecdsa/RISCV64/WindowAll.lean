@@ -7,6 +7,7 @@ public import VerifiedGarbage.Proof.Weierstrass.Jac
 import VerifiedGarbage.Proof.Ecdsa.RISCV64.Joint.Table
 import VerifiedGarbage.Proof.Framework.Offset
 import VerifiedGarbage.Proof.Framework.Omega
+import VerifiedGarbage.Proof.Framework.RISCV64.AlignNop
 import VerifiedGarbage.Proof.Weierstrass.PointFacts
 import VerifiedGarbage.Proof.Mont.Read
 import VerifiedGarbage.Proof.Weierstrass.RISCV64.Ladder
@@ -1198,6 +1199,18 @@ theorem body_ok (Kt : Kit) (hL : Law Kt.c.C) {base : Addr} {s : State} (hp : WPr
       PtOk Kt.c base s' (Kt.c.pt RX RY RZ) (mul (wordsVal s.mem base (Kt.c.sl K) Kt.c.n) (qOf Kt.c base s)) := by
   rw [Cfg.body]
   exact Kt.bodyOf_ok hL hp (Kt.build_ok hL hp)
+
+/-- `body_ok`, the windows' loop aligned (`.p2align 6`, a NOP). -/
+theorem bodyA_ok (Kt : Kit) (hL : Law Kt.c.C) {base : Addr} {s : State} (hp : WPre Kt.c base s) :
+    WP isa (Cfg.bodyA Kt.c Kt.dbl) s fun s' => Kc s s' ∧ Unch base (bodyW Kt.c) s.mem s'.mem ∧
+      PtOk Kt.c base s' (Kt.c.pt RX RY RZ) (mul (wordsVal s.mem base (Kt.c.sl K) Kt.c.n) (qOf Kt.c base s)) := by
+  obtain ⟨t, s', he, hq⟩ := Kt.body_ok hL hp
+  rw [Cfg.body, Cfg.bodyOf] at he
+  cases he with
+  | seq h1 h2 =>
+    cases h2 with
+    | seq h3 h4 =>
+      exact ⟨_, _, .seq h1 (.seq h3 ((congrFun (congrFun (congrFun exec_align_seq _) _) _).mpr h4)), hq⟩
 
 /-- `body_ok`, the table's additions unrolled. -/
 theorem bodyU_ok (Kt : Kit) (hL : Law Kt.c.C) {base : Addr} {s : State} (hp : WPre Kt.c base s) :
