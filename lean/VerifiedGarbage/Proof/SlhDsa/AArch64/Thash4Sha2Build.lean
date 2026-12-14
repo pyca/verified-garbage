@@ -4,6 +4,7 @@ public import VerifiedGarbage.Proof.SlhDsa.Thash4Sha2Spec
 public import VerifiedGarbage.Proof.SlhDsa.AArch64.Thash4Contract
 public import VerifiedGarbage.Impl.SlhDsa.AArch64.Thash4Sha2
 public import VerifiedGarbage.Proof.Sha3.AArch64.Permute
+import VerifiedGarbage.Proof.MlKem.AArch64.Vec
 import VerifiedGarbage.Proof.Framework.Omega
 import VerifiedGarbage.Proof.Framework.Offset
 import VerifiedGarbage.Proof.Framework.Block
@@ -755,9 +756,9 @@ theorem LKeep.lane (hp : Thash4Pre sha2Fam 16 σ) {s t : State} (h : LKeep σ s 
 
 /-- The hash value after the key's block to `work[ST]`. -/
 theorem midCopy_ok (hp : Thash4Pre sha2Fam 16 σ) {s : State} (hb : Base σ s) {f : Nat → Byte}
-    (hm : Cont s.mem (W σ + BitVec.ofNat 64 oMid) f 32) : ∀ i ≤ 4, WP isa (.block ((List.range i).flatMap fun i =>
-        [.ldr .x .x9 .x19 (oMid + 8 * i), .str .x .x9 .x19 (oSt + 8 * i)])) s
-      (fun t => LKeep σ s t ∧ Cont t.mem (W σ + BitVec.ofNat 64 oSt) f (8 * i) ∧
+    (hm : Cont s.mem (W σ + BitVec.ofNat 64 oMid) f 32) : ∀ i ≤ 2, WP isa (.block ((List.range i).flatMap fun i =>
+        [.ldrq .v16 .x19 (oMid + 16 * i), .strq .v16 .x19 (oSt + 16 * i)])) s
+      (fun t => LKeep σ s t ∧ Cont t.mem (W σ + BitVec.ofNat 64 oSt) f (16 * i) ∧
         Frame [⟨W σ + BitVec.ofNat 64 oSt, 32⟩] s.mem t.mem) := by
   have hW := (dims hp).work_fit
   have o₁ : oSt = 704 := rfl
@@ -770,22 +771,32 @@ theorem midCopy_ok (hp : Thash4Pre sha2Fam 16 σ) {s : State} (hb : Base σ s) {
     intro hi
     rw [List.range_succ, List.flatMap_append, List.flatMap_singleton]
     refine WP.block_append (WP.mono (ih (by omega)) fun t ⟨hk, c, fr⟩ => ?_)
-    refine wp_ldr (a := W σ + BitVec.ofNat 64 (oMid + 8 * i)) ⟨by omega, by omega⟩ (by rw [hk.base.x19])
+    refine Proof.MlKem.AArch64.wp_ldrq (a := W σ + BitVec.ofNat 64 (oMid + 16 * i)) ⟨by omega, by omega⟩ (by rw [hk.base.x19])
       (by rw [hk.base.rd, hk.base.wr]; exact rw_work hp rfl (by simp only [workLen]; omega)) fun t₁ u₁ => ?_
-    refine wp_str (a := W σ + BitVec.ofNat 64 oSt + BitVec.ofNat 64 (8 * i)) ⟨by omega, by omega⟩
-      (by rw [u₁.other _ (by decide), hk.base.x19, add_ofNat])
+    refine Proof.MlKem.AArch64.wp_strq (a := W σ + BitVec.ofNat 64 oSt + BitVec.ofNat 64 (16 * i)) ⟨by omega, by omega⟩
+      (by rw [u₁.gpr, hk.base.x19, add_ofNat])
       (by rw [u₁.wr, hk.base.wr, add_ofNat]; exact wr_work hp rfl (by simp only [workLen]; omega))
-      fun t₂ u₂ => WP.block_nil ⟨(hk.upd u₁ (by decide) (by decide)).store hp (d := oSt + 8 * i) (w := 64)
-        (.inl ⟨by omega, by omega⟩) (by rw [← add_ofNat]; exact u₂), ?_, ?_⟩
+      fun t₂ u₂ => ?_
+    have hk₁ : LKeep σ s t₁ := by
+      have h := hk.base
+      refine ⟨⟨by rw [u₁.rd, h.rd], by rw [u₁.wr, h.wr], by rw [u₁.sp, h.sp], by rw [u₁.gpr, h.x19],
+        by rw [u₁.gpr, h.x21], by rw [u₁.gpr, h.x22], by rw [u₁.gpr, h.x23], by rw [u₁.gpr]; exact h.others,
+        fun r hr => by rw [u₁.other r (by revert r; decide), h.vec r hr], by rw [u₁.mem]; exact h.saved,
+        by rw [u₁.mem]; exact h.frame⟩, by rw [u₁.gpr, hk.x20], by rw [u₁.mem]; exact hk.frame⟩
+    refine WP.block_nil ⟨hk₁.store hp (d := oSt + 16 * i) (w := 128) (v := t₁.v .v16)
+        (.inl ⟨by omega, by omega⟩) (by
+          rw [← add_ofNat]
+          exact ⟨u₂.gpr, by simpa only [Mem.writeW, Nat.reduceDiv, Nat.reduceMul, BitVec.setWidth_eq] using u₂.mem,
+            u₂.rd, u₂.wr, u₂.sp, u₂.v⟩), ?_, ?_⟩
     swap
     · rw [u₂.mem, u₁.mem]
-      exact fr.writeW (List.mem_singleton_self _) _ (by
-        rw [add_ofNat]; exact Offset.contains (W σ) (e := oSt) (d := oSt + 8 * i) (n := 64 / 8) (k := 32) (by omega)
+      exact fr.write (List.mem_singleton_self _) _ (by
+        rw [add_ofNat]; exact Offset.contains (W σ) (e := oSt) (d := oSt + 16 * i) (n := 16) (k := 32) (by omega)
           (by omega) (by omega))
-    rw [u₂.mem, u₁.gpr, u₁.mem, show 8 * (i + 1) = 8 * i + 8 by omega]
-    refine cont_writeW64 c (by omega) (by omega) (by omega) fun j hj _ => ?_
-    rw [byte_readW64 _ _ hj, add_ofNat, hk.work hp (q := oMid + 8 * i + j) (by omega) (by simp only [workLen]; omega),
-      ← hm (8 * i + j) (by omega),
+    rw [u₂.mem, u₁.v, u₁.mem, show 16 * (i + 1) = 16 * i + 16 by omega]
+    refine cont_write c (by omega) (by omega) (by omega) fun j hj _ => ?_
+    rw [Mem.extractLsb'_read _ _ hj, add_ofNat, hk.work hp (q := oMid + 16 * i + j) (by omega) (by simp only [workLen]; omega),
+      ← hm (16 * i + j) (by omega),
       add_ofNat, Nat.add_assoc]
 
 /-- The ADRS bytes' indices are the specification's. -/

@@ -44,14 +44,10 @@ vg_slhdsa_sha2_thash1_n16:
 	lsl x9, x9, #3
 	rev x9, x9
 	str x9, [x12, #0]
-	ldr x9, [x19, #736]
-	str x9, [x19, #704]
-	ldr x9, [x19, #744]
-	str x9, [x19, #712]
-	ldr x9, [x19, #752]
-	str x9, [x19, #720]
-	ldr x9, [x19, #760]
-	str x9, [x19, #728]
+	ldr q16, [x19, #736]
+	str q16, [x19, #704]
+	ldr q16, [x19, #752]
+	str q16, [x19, #720]
 	ldrb w9, [x20, #19]
 	strb w9, [x19, #0]
 	ldr x9, [x20, #24]

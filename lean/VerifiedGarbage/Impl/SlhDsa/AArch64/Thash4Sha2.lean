@@ -24,7 +24,8 @@ end of a message of `64 + 22 + |M|` bytes, in `nb = (len + 46) / 64`
 blocks at `work[BUF]`, of which it zeroes all `8·nb` quadwords, then
 stores `0x80` after the message's place (at `22 + |M| = len − 26`) and the
 bit length `8·(len + 38)`, big-endian, in the last eight bytes. For each lane,
-it copies the hash value at `work[MID]` to `work[ST]`, copies `ADRSᶜ`
+it copies the hash value at `work[MID]` to `work[ST]` with two 16-byte moves,
+matching the SHA-2 compression function’s state loads. It copies `ADRSᶜ`
 (`ADRS[3] ‖ ADRS[8 : 16] ‖ ADRS[19] ‖ ADRS[20 : 32]`, at `n` in the lane)
 with two byte, two quadword and a word move, and `M` a quadword at a time
 (`|M| = len − 48`, a positive multiple of 8), over the start of the blocks, which keeps the padding, compresses the
@@ -155,7 +156,7 @@ def adrsC : List Instr :=
 /-- The hash value after the key's block to `work[ST]`, and `ADRSᶜ` of the
 lane at `x20` to `work[BUF]`. -/
 def laneHead : List Instr :=
-  (List.range 4).flatMap (fun i => [.ldr .x .x9 .x19 (oMid + 8 * i), .str .x .x9 .x19 (oSt + 8 * i)]) ++ adrsC
+  (List.range 2).flatMap (fun i => [.ldrq .v16 .x19 (oMid + 16 * i), .strq .v16 .x19 (oSt + 16 * i)]) ++ adrsC
 
 /-- `M`, `(len − 48) / 8` quadwords from `x20 + 48`, to `work[BUF + 22]`. -/
 def msgCopy : Prog isa :=

@@ -199,7 +199,7 @@ theorem lane_ok (C : Proof.Sha256.AArch64.Compress) (hp : Thash4Pre sha2Fam 16 �
   have o₃ : oBuf = 0 := rfl
   unfold lane laneHead
   -- the hash value after the key's block, and `ADRSᶜ`
-  refine WP.seq (WP.block_append (WP.mono (midCopy_ok hp h.base h.mid 4 (Nat.le_refl _)) fun t₁ ⟨k₁, c₁, f₁⟩ => ?_))
+  refine WP.seq (WP.block_append (WP.mono (midCopy_ok hp h.base h.mid 2 (Nat.le_refl _)) fun t₁ ⟨k₁, c₁, f₁⟩ => ?_))
   have hl₁ : ∀ j < len σ, t₁.mem (laneP σ k + BitVec.ofNat 64 j) = σ.mem (laneP σ k + BitVec.ofNat 64 j) :=
     fun j hj => by rw [k₁.lane hp hk4 (by omega), h.lanes k (Nat.le_refl _) hk4 j (by omega)]
   refine WP.mono (adrsC_ok hp k₁.base hk4 (by rw [k₁.x20, h.x20]) hl₁) fun t₂ ⟨k₂, c₂, f₂⟩ => ?_
