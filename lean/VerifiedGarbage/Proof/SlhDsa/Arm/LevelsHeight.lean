@@ -396,7 +396,7 @@ theorem next_ok (hE : Entry p σ S AU c h z₀ pkSeed a16) (hz : Sz p) {r : Nat}
     wp_cmp (eval_imm (by decide)) fun v₈ g₈ f₈ => WP.block_nil ?_
   have hw₇ : v₇.mem = t₄.mem.writeW (at' S (Layout.oVar 3 5)) (v₆.gpr .r1) := by
     rw [w₇.mem, w₆.mem, w₅.mem, w₄.mem, w₃.mem, w₂.mem, w₁.mem]; rfl
-  have hb₈ : Base hE v₈ := (hb₆.v5 (t' := v₇) (by rw [hw₇, w₆.mem, w₅.mem]) w₇.rd w₇.wr w₇.sp
+  have hb₈ : Base hE v₈ := (hb₆.v5 (t' := v₇) w₇.mem w₇.rd w₇.wr w₇.sp
     fun r _ => by rw [w₇.gpr]).regs f₈.mem f₈.rd f₈.wr f₈.sp fun r _ => by rw [g₈]
   have g₈' : ∀ g, g ≠ .r6 → g ≠ .r7 → g ≠ .r10 → g ≠ .r11 → g ≠ .r1 → v₈.gpr g = t₄.gpr g := fun g a b c d e => by
     rw [g₈, w₇.gpr, w₆.other _ e, w₅.other _ e, w₄.other _ d, w₃.other _ c, w₂.other _ b, w₁.other _ a]
@@ -424,8 +424,8 @@ theorem next_ok (hE : Entry p σ S AU c h z₀ pkSeed a16) (hz : Sz p) {r : Nat}
       Nat.add_assoc]
   · rw [V5, f₈.mem, hw₇, Mem.readW_writeW_self32, hv1]
   · have hf₁ := node_fit hE (i := i) (by
-      have : 2 ^ (h - (r + 1)) ≤ 2 ^ h := pow_le
-      have := hE.cnt; omega_using [hi, this, ‹c = 2 ^ h›])
+      have hp : 2 ^ (h - (r + 1)) ≤ 2 ^ h := pow_le
+      have hc := hE.cnt; omega_using [hi, hp, hc])
     rw [bytesAt_frame hwf (fun x hx => by
         simp only [List.mem_singleton] at hx; subst hx
         rw [oVar3_eq]; exact dscr (Or.inr (by rw [oN_eq]; omega_using [])) (by omega_using [hf₁]) (by decide))
@@ -444,7 +444,8 @@ theorem next_ok (hE : Entry p σ S AU c h z₀ pkSeed a16) (hz : Sz p) {r : Nat}
       by_cases hlt : r' < r
       · rw [ite_eq_left hlt, ite_eq_left (by omega_using [hlt])]
       · rw [ite_eq_right hlt, ite_eq_right (by omega_using [hlt, e])]
-  · rw [f₈.z, g₈' _ (by decide) (by decide) (by decide) (by decide) (by decide), hLv.keep _ (by decide), h83]
+  · rw [f₈.z, w₇.gpr, w₆.other _ (by decide), w₅.other _ (by decide), w₄.other _ (by decide), w₃.other _ (by decide),
+      w₂.other _ (by decide), w₁.other _ (by decide), hLv.keep _ (by decide), h83]
     exact z_sub1 hP
 
 theorem wp_seq_seq {a b c : Prog isa} {s : State} {Q : State → Prop}

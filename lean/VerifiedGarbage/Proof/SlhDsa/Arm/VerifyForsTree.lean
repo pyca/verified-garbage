@@ -61,6 +61,8 @@ theorem forsLeaf_ok (hP : VP p) {σ : State} (c : Ctx p σ) {pk a : List Byte} {
   have hk := hP.k
   have hfit := c.fit
   have hL := leafNum_lt hP hIa ht
+  have hkn : p.k * p.n ≤ 33 * 32 := Nat.mul_le_mul hk hn
+  have hLA0 : Layout.laneA 0 = 2752 := rfl
   have hr4 := hu.fb.r4
   have hwr : (⟨State.addr (σ.gpr .r0), 65536⟩ : Region) ∈ u.wr := by rw [hu.fb.wr]; exact c.scr
   unfold Impl.SlhDsa.Arm.Verify.forsLeaf
@@ -137,14 +139,15 @@ theorem forsLeaf_ok (hP : VP p) {σ : State} (c : Ctx p σ) {pk a : List Byte} {
   rw [r4₇, esrc, Nat.mul_div_cancel' (Nat.dvd_of_mod_eq_zero hn4)] at v₈
   have hw8 : (⟨State.addr (σ.gpr .r0), 65536⟩ : Region) ∈ u₈.wr := by rw [v₈.keep.wr, k7.wr]; exact hwr
   -- what the block wrote
-  have fW : Frame [⟨at' (σ.gpr .r0) (fA p 16), 16 + p.n⟩] u.mem u₈.mem := by
+  have fW7 : Frame [⟨at' (σ.gpr .r0) (fA p 16), 16 + p.n⟩] u.mem u₇.mem := by
     have f4 := frame_widen (y := fA p 16) (L := 16 + p.n) v₄.frame (by lay) (by lay)
     have f5 := frame_widen (y := fA p 16) (L := 16 + p.n) v₅.frame (by lay) (by lay)
     have f6 := frame_widen (y := fA p 16) (L := 16 + p.n) v₆.frame (by lay) (by lay)
     have f7 := frame_widen (y := fA p 16) (L := 16 + p.n) v₇.frame (by lay) (by lay)
-    have f8 := frame_widen (y := fA p 16) (L := 16 + p.n) v₈.frame (by lay) (by lay)
     rw [m3] at f4
-    exact f4.trans (f5.trans (f6.trans (f7.trans f8)))
+    exact f4.trans (f5.trans (f6.trans f7))
+  have fW : Frame [⟨at' (σ.gpr .r0) (fA p 16), 16 + p.n⟩] u.mem u₈.mem :=
+    fW7.trans (frame_widen (y := fA p 16) (L := 16 + p.n) v₈.frame (by lay) (by lay))
   have b16 : bytesAt u₈.mem (at' (σ.gpr .r0) (fA p 16)) 4 = toByte 3 4 := by
     rw [keepB v₈.frame (by lay) (by lay) (by lay), keepB v₇.frame (by lay) (by lay) (by lay),
       keepB v₆.frame (by lay) (by lay) (by lay), keepB v₅.frame (by lay) (by lay) (by lay), v₄.bytes]
@@ -155,9 +158,48 @@ theorem forsLeaf_ok (hP : VP p) {σ : State} (c : Ctx p σ) {pk a : List Byte} {
     rw [keepB v₈.frame (by lay) (by lay) (by lay), keepB v₇.frame (by lay) (by lay) (by lay), v₆.bytes]
   have b28 : bytesAt u₈.mem (at' (σ.gpr .r0) (fA p 28)) 4 = toByte (leafNum p I t) 4 := by
     rw [keepB v₈.frame (by lay) (by lay) (by lay), v₇.bytes]
-  have fr7 : Frame (changes p (σ.gpr .r0)) σ.mem u₇.mem := by
-    refine hu.fb.frame.trans (frame_ch (fW.sub fun r hr => ?_) fun r hr => ?_ |>.trans ?_)
-    all_goals sorry
-  sorry
+  have hsd : Region.Disjoint ⟨sigAt p σ t 0, p.n⟩ ⟨at' (σ.gpr .r0) (fA p 16), 16 + p.n⟩ := by
+    have hd := c.reg.rd_scr _ List.mem_cons_self
+    exact (hd.sub_left (Offset.sub_base _ (by rw [Nat.add_zero]; omega))).sub_right
+      (by rw [← at0]; exact sub_scr _ (Nat.zero_le _) (by lay))
+  have bm : bytesAt u₈.mem (at' (σ.gpr .r0) (mA p)) p.n = bytesAt σ.mem (sigAt p σ t 0) p.n := by
+    rw [bytesAt_ext v₈.bytes, bytesAt_keep fW7 (fun r hr => by rw [List.mem_singleton.mp hr]; exact hsd) (by omega),
+      sigAt, Nat.add_zero, sig_keep hP c hu.fb.frame hts]
+  have g8 : ∀ r, r ≠ .r0 → r ≠ .r9 → r ≠ .r12 → u₈.gpr r = u.gpr r := fun r h0 h9 h12 => by
+    rw [v₈.gpr _ h12 h12, g7 _ h0 h9 h12]
+  have inW : ∀ r ∈ [(⟨at' (σ.gpr .r0) (fA p 16), 16 + p.n⟩ : Region)], InCh p (σ.gpr .r0) r := fun r hr => by
+    rw [List.mem_singleton.mp hr]; exact inCh_laneA0 hP _ (by lay) (by lay)
+  have ti8 : TI p σ pk a I t u₈ := hu.mono hP (by rw [v₈.keep.sp, k7.sp]) (by rw [v₈.keep.rd, k7.rd])
+    (by rw [v₈.keep.wr, k7.wr]) (fun r hr => g8 r (by rcases hr with h | h | h | h | h | h <;> subst h <;> decide)
+      (by rcases hr with h | h | h | h | h | h <;> subst h <;> decide)
+      (by rcases hr with h | h | h | h | h | h <;> subst h <;> decide)) fW inW
+    (fun r hr => by rw [List.mem_singleton.mp hr]; exact low_disj _ (.inl (by lay)) (by lay))
+    (fun r hr => by rw [List.mem_singleton.mp hr]; exact disj_scr _ (.inr (by lay)) (by lay) (by lay))
+  have r9₈ : u₈.gpr .r9 = BitVec.ofNat 32 (leafNum p I t) := by
+    rw [v₈.gpr _ (by decide) (by decide), v₇.gpr _ (by decide), v₆.gpr _ (by decide), v₅.gpr _ (by decide),
+      v₄.gpr _ (by decide), e3]
+  have hlen : (2 * p.n + 32) % 8 = 0 := by rcases hP.n with e | e <;> rw [e]
+  rw [ht4]
+  refine tcall_wp (o := Layout.oA) (st := Layout.strideA) (len := 2 * p.n + 32) (by lay) (by lay) (by omega) hlen
+    (by lay) (by lay) hP.fam.lenF hfit T f.t4name r4₈ hw8 fun w hrd hwr hsp hpres hfr hout => ?_
+  have hLA : Layout.oA = Layout.laneA 0 := rfl
+  rw [hLA] at hout hfr
+  have tdisj : ∀ x l, Layout.laneA 0 + p.n + 16 ≤ x → x + l ≤ Layout.laneA 0 + p.n + 32 →
+      ∀ r ∈ tch p.n (σ.gpr .r0) (Layout.laneA 0) Layout.strideA, Region.Disjoint ⟨at' (σ.gpr .r0) x, l⟩ r :=
+    fun x l h₁ h₂ => tch_disj _ (by lay) (by lay) (by lay) (by lay) fun k hk => .inl (by lay)
+  refine ⟨ti8.mono hP hsp hrd hwr (fun r hr => hpres r (by rcases hr with h | h | h | h | h | h <;> subst h <;> decide)
+      (by rcases hr with h | h | h | h | h | h <;> subst h <;> decide)) hfr (inCh_tchA hP _)
+      (tch_low _ (by lay) (by lay) (by lay))
+      (tch_disj _ (by lay) (by lay) (by lay) (by lay) fun k hk => .inr (by lay)),
+    ht, Nat.zero_le _, ?_, ?_, ?_, ?_⟩
+  · rw [hpres _ (by decide) (by decide), r9₈, Nat.pow_zero, Nat.div_one]
+  · rw [bytesAt_keep hfr (tdisj _ _ (by lay) (by lay)) (by omega), b16]
+  · rw [bytesAt_keep hfr (tdisj _ _ (by lay) (by lay)) (by omega), b20]
+  · have e₁ := ti8.fb.env.seedA 0 (by decide)
+    have e₂ := ti8.fb.env.adrsA 0 (by decide)
+    rw [show 2 * p.n + 32 = p.n + 32 + p.n by omega, lane_msg e₁ e₂ b16 b20 b24 b28, bm,
+      e₁, hP.fam.tw.F _ _ _ (env_pk_len ti8.fb.env) (Proof.SlhDsa.adrsOf_length (env_a_len ti8.fb.env) _ _ _ _)]
+      at hout
+    exact hout
 
 end VG.Proof.SlhDsa.Arm.VerifyFors
