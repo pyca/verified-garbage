@@ -28,12 +28,12 @@ def cbcInit : Prog isa := Impl.Save.X86_64.withSave [.rbp] <|
     (Impl.StackScratch.X86_64.withStackArgScratchWiped 592 0 72 Impl.Rc2.X86_64.Stream.init)
 
 /-- `Spec.Rc2.cbcEncryptChainedApi`'s function as emitted. -/
-def cbcEncryptChained : Prog isa :=
+def cbcEncryptChained : Prog isa := Impl.Save.X86_64.withSave [.rbp] <|
   scrubSel .sse 0 528 [(8, 1)]
     (Impl.StackScratch.X86_64.withStackScratchWiped 520 .r8 64 Impl.Rc2.X86_64.Cbc.encrypt)
 
 /-- `Spec.Rc2.cbcDecryptChainedApi`'s function as emitted. -/
-def cbcDecryptChained : Prog isa :=
+def cbcDecryptChained : Prog isa := Impl.Save.X86_64.withSave [.rbp] <|
   scrubSel .sse 0 528 [(8, 1)]
     (Impl.StackScratch.X86_64.withStackScratchWiped 520 .r8 64 Impl.Rc2.X86_64.Cbc.decrypt)
 

@@ -1,5 +1,6 @@
 module
 
+public import VerifiedGarbage.Proof.Framework.X86_64.ScrubSavedFns
 import VerifiedGarbage.Proof.Bignum.X86_64.CrtCTDefs
 public import VerifiedGarbage.Impl.Rsa.X86_64.Fn
 public import VerifiedGarbage.Proof.Framework.X86_64.ScrubProved
@@ -381,29 +382,37 @@ open VG.X86_64 VG.X86_64.Scrub VG.Impl.Rsa.X86_64
 theorem publicPrecompute_codeSp :
     (Precompute.code Fn.mmBase).all (fun i => !isa.writesSp i) = true := by sp_safe
 
+/-- What the frame that saves `rbp` needs of `vg_rsa_public_precompute`'s
+`Api`, from the witness `pcSatState`. -/
+theorem publicPrecompute_saveFacts : SaveFacts X86_64.abi Spec.Rsa.publicPrecomputeApi 8 :=
+  SaveFacts.of_sat rfl (by decide) (by decide) (by
+    show ∃ s, (Spec.Rsa.publicPrecomputeContract abi 16).pre s
+    sig_implies_sat [Spec.Rsa.publicPrecomputeContract, Spec.Rsa.publicPrecomputeSig, abi, argRegs, List.append_eq]
+      [Proof.Bignum.X86_64.pcSatState] using Proof.Bignum.X86_64.pcSatState)
+
 theorem publicPrecompute_scrubbed :
-    VerifiedScrubbed target Fn.publicPrecompute (Spec.Rsa.publicPrecomputeApi.contract X86_64.abi 8) 32 :=
-  verifiedScrubbedAll (api := Spec.Rsa.publicPrecomputeApi)
+    VerifiedScrubbed target Fn.publicPrecompute (Spec.Rsa.publicPrecomputeApi.contract X86_64.abi 16) 32 :=
+  verifiedScrubbedAllS (api := Spec.Rsa.publicPrecomputeApi) (hf := by exact publicPrecompute_saveFacts)
     { code := Precompute.code Fn.mmBase, stack := 8
       verified := Proof.Rsa.X86_64.Instances.precompute_verified, spSafe := publicPrecompute_codeSp }
     .sse (Proof.Rsa.X86_64.Scrub.publicPrecomputeOut 8)
 
 theorem publicPrecompute_spSafe : Fn.publicPrecompute.all (fun i => !isa.writesSp i) = true :=
-  scrubKs_spSafe publicPrecompute_codeSp
+  withSave_spSafe [.rbp] (scrubKs_spSafe publicPrecompute_codeSp)
 
 theorem publicPrecomputeAdx_codeSp :
     (Precompute.code Fn.mmAdx (Impl.Bignum.X86_64.R2Adx.choice Fn.mmAdx)).all (fun i => !isa.writesSp i) = true := by
   sp_safe
 
 theorem publicPrecomputeAdx_scrubbed :
-    VerifiedScrubbed target Fn.publicPrecomputeAdx (Spec.Rsa.publicPrecomputeApi.contract X86_64.abi 8) 32 :=
-  verifiedScrubbedAll (api := Spec.Rsa.publicPrecomputeApi)
+    VerifiedScrubbed target Fn.publicPrecomputeAdx (Spec.Rsa.publicPrecomputeApi.contract X86_64.abi 16) 32 :=
+  verifiedScrubbedAllS (api := Spec.Rsa.publicPrecomputeApi) (hf := by exact publicPrecompute_saveFacts)
     { code := Precompute.code Fn.mmAdx (Impl.Bignum.X86_64.R2Adx.choice Fn.mmAdx), stack := 8
       verified := Proof.Rsa.X86_64.Instances.precomputeAdx_verified, spSafe := publicPrecomputeAdx_codeSp }
     .sse (Proof.Rsa.X86_64.Scrub.publicPrecomputeOut 8)
 
 theorem publicPrecomputeAdx_spSafe : Fn.publicPrecomputeAdx.all (fun i => !isa.writesSp i) = true :=
-  scrubKs_spSafe publicPrecomputeAdx_codeSp
+  withSave_spSafe [.rbp] (scrubKs_spSafe publicPrecomputeAdx_codeSp)
 
 /-- A state meeting `privatePrecomputeContract`'s precondition with the
 stack its function as emitted uses: `ppSatState`. -/

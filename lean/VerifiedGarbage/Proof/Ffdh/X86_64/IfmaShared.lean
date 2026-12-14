@@ -1,5 +1,6 @@
 module
 
+public import VerifiedGarbage.Proof.Framework.X86_64.ScrubSavedFns
 public import VerifiedGarbage.Impl.Ffdh.X86_64.IfmaShared
 public import VerifiedGarbage.Proof.Ffdh.X86_64.DomainScrub
 public import VerifiedGarbage.Proof.Variants.MillerRabin.X86_64
@@ -215,8 +216,10 @@ public theorem public_scrubbed : VerifiedScrubbed target (Impl.Ffdh.X86_64.Fn.ch
       verified := public_verified } .evex (Proof.Ffdh.X86_64.Scrub.checkPublicOut 16)
 
 public theorem domain_scrubbed : VerifiedScrubbed target (Impl.Ffdh.X86_64.Fn.checkDomainIfma arith.mm)
-    (Spec.Ffdh.checkDomainApi.contract (abi.withConsts Impl.Ffdh.X86_64.VettedValidation.tableConsts) 16) 32 :=
-  verifiedScrubbedAll (api := Spec.Ffdh.checkDomainApi)
+    (Spec.Ffdh.checkDomainApi.contract (abi.withConsts Impl.Ffdh.X86_64.VettedValidation.tableConsts) 24) 32 :=
+  verifiedScrubbedAllS (api := Spec.Ffdh.checkDomainApi)
+    (hf := by exact (SaveFacts.of_sat rfl (by rw [artAbi_ptrBits]; decide) (by dsimp only; decide)
+      VettedValidation.sat24))
     { code := Impl.Ffdh.X86_64.IfmaShared.domainCode arith.mm
       verified := domain_verified } .evex
     (Proof.Ffdh.X86_64.Scrub.checkDomainOut 16 Impl.Ffdh.X86_64.VettedValidation.tableConsts)

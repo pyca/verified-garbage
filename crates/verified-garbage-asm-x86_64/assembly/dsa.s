@@ -406,20 +406,22 @@ vg_dsa_sign_random_prevalidated_adx:
 vg_dsa_validate_private_key_adx:
 	.cfi_startproc
 	.cfi_undefined 3
-	.cfi_undefined 6
 	.cfi_undefined 12
 	.cfi_undefined 13
 	.cfi_undefined 14
 	.cfi_undefined 15
+	push rbp
+	.cfi_def_cfa_offset 16
+	.cfi_offset 6, -16
 	sub rsp, 24
-	.cfi_def_cfa_offset 32
+	.cfi_def_cfa_offset 40
 	lea rax, {vg_rsa_mont_mul_adx}
 	mov QWORD PTR [rsp], rax
 	lea rax, {vg_rsa_lazy_mont_mul_adx}
 	mov QWORD PTR [rsp+8], rax
 	call {vg_dsa_validate_private_key_shared}
 	add rsp, 24
-	.cfi_def_cfa_offset 8
+	.cfi_def_cfa_offset 16
 	pxor xmm0, xmm0
 	pxor xmm1, xmm1
 	pxor xmm2, xmm2
@@ -438,16 +440,16 @@ vg_dsa_validate_private_key_adx:
 	pxor xmm15, xmm15
 	xor r11d, r11d
 	sub rsp, 8
-	.cfi_def_cfa_offset 16
+	.cfi_def_cfa_offset 24
 	mov QWORD PTR [rsp], r11
 	sub rsp, 32
-	.cfi_def_cfa_offset 48
+	.cfi_def_cfa_offset 56
 	movdqu XMMWORD PTR [rsp+16], xmm0
 	movdqu XMMWORD PTR [rsp], xmm0
 	add rsp, 32
-	.cfi_def_cfa_offset 16
+	.cfi_def_cfa_offset 24
 	add rsp, 8
-	.cfi_def_cfa_offset 8
+	.cfi_def_cfa_offset 16
 	mov eax, eax
 	xor ecx, ecx
 	xor edx, edx
@@ -456,6 +458,9 @@ vg_dsa_validate_private_key_adx:
 	xor r8d, r8d
 	xor r9d, r9d
 	xor r10d, r10d
+	pop rbp
+	.cfi_def_cfa_offset 8
+	.cfi_same_value 6
 	ret
 	.cfi_endproc
 	.p2align 6
@@ -463,20 +468,22 @@ vg_dsa_validate_private_key_adx:
 vg_dsa_validate_public_key_adx:
 	.cfi_startproc
 	.cfi_undefined 3
-	.cfi_undefined 6
 	.cfi_undefined 12
 	.cfi_undefined 13
 	.cfi_undefined 14
 	.cfi_undefined 15
+	push rbp
+	.cfi_def_cfa_offset 16
+	.cfi_offset 6, -16
 	sub rsp, 24
-	.cfi_def_cfa_offset 32
+	.cfi_def_cfa_offset 40
 	lea rax, {vg_rsa_mont_mul_adx}
 	mov QWORD PTR [rsp], rax
 	lea rax, {vg_rsa_lazy_mont_mul_adx}
 	mov QWORD PTR [rsp+8], rax
 	call {vg_dsa_validate_public_key_shared}
 	add rsp, 24
-	.cfi_def_cfa_offset 8
+	.cfi_def_cfa_offset 16
 	pxor xmm0, xmm0
 	pxor xmm1, xmm1
 	pxor xmm2, xmm2
@@ -495,16 +502,16 @@ vg_dsa_validate_public_key_adx:
 	pxor xmm15, xmm15
 	xor r11d, r11d
 	sub rsp, 8
-	.cfi_def_cfa_offset 16
+	.cfi_def_cfa_offset 24
 	mov QWORD PTR [rsp], r11
 	sub rsp, 32
-	.cfi_def_cfa_offset 48
+	.cfi_def_cfa_offset 56
 	movdqu XMMWORD PTR [rsp+16], xmm0
 	movdqu XMMWORD PTR [rsp], xmm0
 	add rsp, 32
-	.cfi_def_cfa_offset 16
+	.cfi_def_cfa_offset 24
 	add rsp, 8
-	.cfi_def_cfa_offset 8
+	.cfi_def_cfa_offset 16
 	mov eax, eax
 	xor ecx, ecx
 	xor edx, edx
@@ -513,6 +520,9 @@ vg_dsa_validate_public_key_adx:
 	xor r8d, r8d
 	xor r9d, r9d
 	xor r10d, r10d
+	pop rbp
+	.cfi_def_cfa_offset 8
+	.cfi_same_value 6
 	ret
 	.cfi_endproc
 	.p2align 6
@@ -1266,20 +1276,22 @@ vg_dsa_sign_random_prevalidated:
 vg_dsa_validate_private_key:
 	.cfi_startproc
 	.cfi_undefined 3
-	.cfi_undefined 6
 	.cfi_undefined 12
 	.cfi_undefined 13
 	.cfi_undefined 14
 	.cfi_undefined 15
+	push rbp
+	.cfi_def_cfa_offset 16
+	.cfi_offset 6, -16
 	sub rsp, 24
-	.cfi_def_cfa_offset 32
+	.cfi_def_cfa_offset 40
 	lea rax, {vg_rsa_mont_mul}
 	mov QWORD PTR [rsp], rax
 	lea rax, {vg_rsa_lazy_mont_mul}
 	mov QWORD PTR [rsp+8], rax
 	call {vg_dsa_validate_private_key_shared}
 	add rsp, 24
-	.cfi_def_cfa_offset 8
+	.cfi_def_cfa_offset 16
 	pxor xmm0, xmm0
 	pxor xmm1, xmm1
 	pxor xmm2, xmm2
@@ -1298,16 +1310,16 @@ vg_dsa_validate_private_key:
 	pxor xmm15, xmm15
 	xor r11d, r11d
 	sub rsp, 8
-	.cfi_def_cfa_offset 16
+	.cfi_def_cfa_offset 24
 	mov QWORD PTR [rsp], r11
 	sub rsp, 32
-	.cfi_def_cfa_offset 48
+	.cfi_def_cfa_offset 56
 	movdqu XMMWORD PTR [rsp+16], xmm0
 	movdqu XMMWORD PTR [rsp], xmm0
 	add rsp, 32
-	.cfi_def_cfa_offset 16
+	.cfi_def_cfa_offset 24
 	add rsp, 8
-	.cfi_def_cfa_offset 8
+	.cfi_def_cfa_offset 16
 	mov eax, eax
 	xor ecx, ecx
 	xor edx, edx
@@ -1316,6 +1328,9 @@ vg_dsa_validate_private_key:
 	xor r8d, r8d
 	xor r9d, r9d
 	xor r10d, r10d
+	pop rbp
+	.cfi_def_cfa_offset 8
+	.cfi_same_value 6
 	ret
 	.cfi_endproc
 	.p2align 6
@@ -1323,20 +1338,22 @@ vg_dsa_validate_private_key:
 vg_dsa_validate_public_key:
 	.cfi_startproc
 	.cfi_undefined 3
-	.cfi_undefined 6
 	.cfi_undefined 12
 	.cfi_undefined 13
 	.cfi_undefined 14
 	.cfi_undefined 15
+	push rbp
+	.cfi_def_cfa_offset 16
+	.cfi_offset 6, -16
 	sub rsp, 24
-	.cfi_def_cfa_offset 32
+	.cfi_def_cfa_offset 40
 	lea rax, {vg_rsa_mont_mul}
 	mov QWORD PTR [rsp], rax
 	lea rax, {vg_rsa_lazy_mont_mul}
 	mov QWORD PTR [rsp+8], rax
 	call {vg_dsa_validate_public_key_shared}
 	add rsp, 24
-	.cfi_def_cfa_offset 8
+	.cfi_def_cfa_offset 16
 	pxor xmm0, xmm0
 	pxor xmm1, xmm1
 	pxor xmm2, xmm2
@@ -1355,16 +1372,16 @@ vg_dsa_validate_public_key:
 	pxor xmm15, xmm15
 	xor r11d, r11d
 	sub rsp, 8
-	.cfi_def_cfa_offset 16
+	.cfi_def_cfa_offset 24
 	mov QWORD PTR [rsp], r11
 	sub rsp, 32
-	.cfi_def_cfa_offset 48
+	.cfi_def_cfa_offset 56
 	movdqu XMMWORD PTR [rsp+16], xmm0
 	movdqu XMMWORD PTR [rsp], xmm0
 	add rsp, 32
-	.cfi_def_cfa_offset 16
+	.cfi_def_cfa_offset 24
 	add rsp, 8
-	.cfi_def_cfa_offset 8
+	.cfi_def_cfa_offset 16
 	mov eax, eax
 	xor ecx, ecx
 	xor edx, edx
@@ -1373,6 +1390,9 @@ vg_dsa_validate_public_key:
 	xor r8d, r8d
 	xor r9d, r9d
 	xor r10d, r10d
+	pop rbp
+	.cfi_def_cfa_offset 8
+	.cfi_same_value 6
 	ret
 	.cfi_endproc
 	.p2align 6

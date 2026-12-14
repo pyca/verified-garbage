@@ -1,5 +1,6 @@
 module
 
+public import VerifiedGarbage.Proof.Framework.X86_64.ScrubSaved
 import VerifiedGarbage.Proof.Framework.Lit
 public import VerifiedGarbage.Proof.Framework.X86_64.ScrubProved
 public import VerifiedGarbage.Proof.Framework.Contract
@@ -2111,15 +2112,15 @@ def sm4Level : Impl.Scrub.X86_64.VecLevel := v.gh.level.join .sse
 /-- `Spec.Sm4.Gcm.initApi`'s function as emitted (`Impl.Sm4Gcm.X86_64.Fn.init`)
 meets its contract in constant time and returns without secret residue. -/
 theorem init_scrubbed :
-    VerifiedScrubbed target Impl.Sm4Gcm.X86_64.Fn.init (Spec.Sm4.Gcm.initApi.contract X86_64.abi 5800) 0 :=
-  verifiedScrubbedAll (api := Spec.Sm4.Gcm.initApi)
+    VerifiedScrubbed target Impl.Sm4Gcm.X86_64.Fn.init (Spec.Sm4.Gcm.initApi.contract X86_64.abi 5808) 0 :=
+  verifiedScrubbedAllS (api := Spec.Sm4.Gcm.initApi)
     { code := Impl.StackScratch.X86_64.withStackScratch 2568 .rdx init
       stack := 5800
       verified := init_framed
       spSafe := X86_64.withStackScratch_spSafe_of init_spSafe } .sse (initOut _)
 
 theorem init_spSafeFn : Impl.Sm4Gcm.X86_64.Fn.init.all (fun i => !VG.X86_64.isa.writesSp i) = true :=
-  scrubKs_spSafe (X86_64.withStackScratch_spSafe_of init_spSafe)
+  X86_64.withSave_spSafe _ (scrubKs_spSafe (X86_64.withStackScratch_spSafe_of init_spSafe))
 
 /-- `Spec.Sm4.Gcm.sealApi`'s function as emitted over `v`
 (`Impl.Sm4Gcm.X86_64.Fn.«seal»`) meets its contract in constant time and
@@ -2169,8 +2170,8 @@ returns without secret residue: its code is its code over a stub, with `v`'s
 `vg_ghash` where it calls it (`Fill`). -/
 theorem streamEncrypt_scrubbed :
     VerifiedScrubbed target (Impl.Sm4Gcm.X86_64.Fn.streamEncrypt (sm4Level v) v.callees)
-      (Spec.Sm4.Gcm.streamEncryptApi.contract X86_64.abi 4016) 0 :=
-  verifiedScrubbedAllFill (api := Spec.Sm4.Gcm.streamEncryptApi) (ks := 0) (n := fun _ => 0)
+      (Spec.Sm4.Gcm.streamEncryptApi.contract X86_64.abi 4024) 0 :=
+  verifiedScrubbedAllFillS (api := Spec.Sm4.Gcm.streamEncryptApi) (ks := 0) (n := fun _ => 0)
     (a := Impl.StackScratch.X86_64.withStackArgScratch 784 0 (streamEncrypt stubCallees))
     { suffix := v.gh.suffix
       code := Impl.StackScratch.X86_64.withStackArgScratch 784 0 (streamEncrypt v.callees)
@@ -2182,7 +2183,7 @@ theorem streamEncrypt_scrubbed :
 
 theorem streamEncrypt_spSafeFn :
     (Impl.Sm4Gcm.X86_64.Fn.streamEncrypt (sm4Level v) v.callees).all (fun i => !VG.X86_64.isa.writesSp i) = true :=
-  scrubKs_spSafe (X86_64.withStackArgScratch_spSafe (streamEncrypt_spSafe v))
+  X86_64.withSave_spSafe _ (scrubKs_spSafe (X86_64.withStackArgScratch_spSafe (streamEncrypt_spSafe v)))
 
 /-- `Spec.Sm4.Gcm.streamDecryptApi`'s function as emitted over `v`
 (`Impl.Sm4Gcm.X86_64.Fn.streamDecrypt`) meets its contract in constant time and
@@ -2190,8 +2191,8 @@ returns without secret residue: its code is its code over a stub, with `v`'s
 `vg_ghash` where it calls it (`Fill`). -/
 theorem streamDecrypt_scrubbed :
     VerifiedScrubbed target (Impl.Sm4Gcm.X86_64.Fn.streamDecrypt (sm4Level v) v.callees)
-      (Spec.Sm4.Gcm.streamDecryptApi.contract X86_64.abi 4016) 0 :=
-  verifiedScrubbedAllFill (api := Spec.Sm4.Gcm.streamDecryptApi) (ks := 0) (n := fun _ => 0)
+      (Spec.Sm4.Gcm.streamDecryptApi.contract X86_64.abi 4024) 0 :=
+  verifiedScrubbedAllFillS (api := Spec.Sm4.Gcm.streamDecryptApi) (ks := 0) (n := fun _ => 0)
     (a := Impl.StackScratch.X86_64.withStackArgScratch 784 0 (streamDecrypt stubCallees))
     { suffix := v.gh.suffix
       code := Impl.StackScratch.X86_64.withStackArgScratch 784 0 (streamDecrypt v.callees)
@@ -2203,7 +2204,7 @@ theorem streamDecrypt_scrubbed :
 
 theorem streamDecrypt_spSafeFn :
     (Impl.Sm4Gcm.X86_64.Fn.streamDecrypt (sm4Level v) v.callees).all (fun i => !VG.X86_64.isa.writesSp i) = true :=
-  scrubKs_spSafe (X86_64.withStackArgScratch_spSafe (streamDecrypt_spSafe v))
+  X86_64.withSave_spSafe _ (scrubKs_spSafe (X86_64.withStackArgScratch_spSafe (streamDecrypt_spSafe v)))
 
 /-- `Spec.Sm4.Gcm.streamFinishApi`'s function as emitted over `v`
 (`Impl.Sm4Gcm.X86_64.Fn.streamFinish`) meets its contract in constant time and
@@ -2211,8 +2212,8 @@ returns without secret residue: its code is its code over a stub, with `v`'s
 `vg_ghash` where it calls it (`Fill`). -/
 theorem streamFinish_scrubbed :
     VerifiedScrubbed target (Impl.Sm4Gcm.X86_64.Fn.streamFinish (sm4Level v) v.callees)
-      (Spec.Sm4.Gcm.streamFinishApi.contract X86_64.abi 4008) 0 :=
-  verifiedScrubbedAllFill (api := Spec.Sm4.Gcm.streamFinishApi) (ks := 0) (n := fun _ => 0)
+      (Spec.Sm4.Gcm.streamFinishApi.contract X86_64.abi 4016) 0 :=
+  verifiedScrubbedAllFillS (api := Spec.Sm4.Gcm.streamFinishApi) (ks := 0) (n := fun _ => 0)
     (a := Impl.StackScratch.X86_64.withStackScratch 776 .r9 (streamFinish stubCallees))
     { suffix := v.gh.suffix
       code := Impl.StackScratch.X86_64.withStackScratch 776 .r9 (streamFinish v.callees)
@@ -2224,7 +2225,7 @@ theorem streamFinish_scrubbed :
 
 theorem streamFinish_spSafeFn :
     (Impl.Sm4Gcm.X86_64.Fn.streamFinish (sm4Level v) v.callees).all (fun i => !VG.X86_64.isa.writesSp i) = true :=
-  scrubKs_spSafe (X86_64.withStackScratch_spSafe_of (streamFinish_spSafe v))
+  X86_64.withSave_spSafe _ (scrubKs_spSafe (X86_64.withStackScratch_spSafe_of (streamFinish_spSafe v)))
 
 /-- `Spec.Sm4.Gcm.streamVerifyApi`'s function as emitted over `v`
 (`Impl.Sm4Gcm.X86_64.Fn.streamVerify`) meets its contract in constant time and
@@ -2232,8 +2233,8 @@ returns without secret residue: its code is its code over a stub, with `v`'s
 `vg_ghash` where it calls it (`Fill`). -/
 theorem streamVerify_scrubbed :
     VerifiedScrubbed target (Impl.Sm4Gcm.X86_64.Fn.streamVerify (sm4Level v) v.callees)
-      (Spec.Sm4.Gcm.streamVerifyApi.contract X86_64.abi 4016) 32 :=
-  verifiedScrubbedAllFill (api := Spec.Sm4.Gcm.streamVerifyApi) (ks := 0) (n := fun _ => 0)
+      (Spec.Sm4.Gcm.streamVerifyApi.contract X86_64.abi 4024) 32 :=
+  verifiedScrubbedAllFillS (api := Spec.Sm4.Gcm.streamVerifyApi) (ks := 0) (n := fun _ => 0)
     (a := Impl.StackScratch.X86_64.withStackArgScratch 784 0 (streamVerify stubCallees))
     { suffix := v.gh.suffix
       code := Impl.StackScratch.X86_64.withStackArgScratch 784 0 (streamVerify v.callees)
@@ -2245,7 +2246,7 @@ theorem streamVerify_scrubbed :
 
 theorem streamVerify_spSafeFn :
     (Impl.Sm4Gcm.X86_64.Fn.streamVerify (sm4Level v) v.callees).all (fun i => !VG.X86_64.isa.writesSp i) = true :=
-  scrubKs_spSafe (X86_64.withStackArgScratch_spSafe (streamVerify_spSafe v))
+  X86_64.withSave_spSafe _ (scrubKs_spSafe (X86_64.withStackArgScratch_spSafe (streamVerify_spSafe v)))
 
 end Scrub
 

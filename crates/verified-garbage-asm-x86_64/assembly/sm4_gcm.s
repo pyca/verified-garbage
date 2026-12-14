@@ -7,13 +7,15 @@
 vg_sm4_gcm_init:
 	.cfi_startproc
 	.cfi_undefined 3
-	.cfi_undefined 6
 	.cfi_undefined 12
 	.cfi_undefined 13
 	.cfi_undefined 14
 	.cfi_undefined 15
+	push rbp
+	.cfi_def_cfa_offset 16
+	.cfi_offset 6, -16
 	sub rsp, 2568
-	.cfi_def_cfa_offset 2576
+	.cfi_def_cfa_offset 2584
 	mov rdx, rsp
 	add rdx, 8
 	mov QWORD PTR [rdx+128], rbx
@@ -44,7 +46,7 @@ vg_sm4_gcm_init:
 	mov r14, QWORD PTR [r15+160]
 	mov r15, QWORD PTR [r15+168]
 	add rsp, 2568
-	.cfi_def_cfa_offset 8
+	.cfi_def_cfa_offset 16
 	pxor xmm0, xmm0
 	pxor xmm1, xmm1
 	pxor xmm2, xmm2
@@ -63,10 +65,10 @@ vg_sm4_gcm_init:
 	pxor xmm15, xmm15
 	xor r11d, r11d
 	sub rsp, 8
-	.cfi_def_cfa_offset 16
+	.cfi_def_cfa_offset 24
 	mov QWORD PTR [rsp], r11
 	sub rsp, 4080
-	.cfi_def_cfa_offset 4096
+	.cfi_def_cfa_offset 4104
 	mov ecx, 4032
 20:
 	movdqu XMMWORD PTR [rsp+rcx*1+32], xmm0
@@ -79,7 +81,7 @@ vg_sm4_gcm_init:
 	movdqu XMMWORD PTR [rsp+16], xmm0
 	movdqu XMMWORD PTR [rsp], xmm0
 	sub rsp, 1712
-	.cfi_def_cfa_offset 5808
+	.cfi_def_cfa_offset 5816
 	mov ecx, 1664
 21:
 	movdqu XMMWORD PTR [rsp+rcx*1+32], xmm0
@@ -92,11 +94,11 @@ vg_sm4_gcm_init:
 	movdqu XMMWORD PTR [rsp+16], xmm0
 	movdqu XMMWORD PTR [rsp], xmm0
 	add rsp, 1712
-	.cfi_def_cfa_offset 4096
+	.cfi_def_cfa_offset 4104
 	add rsp, 4080
-	.cfi_def_cfa_offset 16
+	.cfi_def_cfa_offset 24
 	add rsp, 8
-	.cfi_def_cfa_offset 8
+	.cfi_def_cfa_offset 16
 	xor eax, eax
 	xor ecx, ecx
 	xor edx, edx
@@ -105,6 +107,9 @@ vg_sm4_gcm_init:
 	xor r8d, r8d
 	xor r9d, r9d
 	xor r10d, r10d
+	pop rbp
+	.cfi_def_cfa_offset 8
+	.cfi_same_value 6
 	ret
 	.cfi_endproc
 	.p2align 6
@@ -958,13 +963,15 @@ vg_sm4_gcm_open_vpclmul:
 vg_sm4_gcm_stream_encrypt_vpclmul:
 	.cfi_startproc
 	.cfi_undefined 3
-	.cfi_undefined 6
 	.cfi_undefined 12
 	.cfi_undefined 13
 	.cfi_undefined 14
 	.cfi_undefined 15
+	push rbp
+	.cfi_def_cfa_offset 16
+	.cfi_offset 6, -16
 	sub rsp, 784
-	.cfi_def_cfa_offset 792
+	.cfi_def_cfa_offset 800
 	mov rax, rsp
 	add rax, 16
 	mov QWORD PTR [rsp+8], rax
@@ -1183,7 +1190,7 @@ vg_sm4_gcm_stream_encrypt_vpclmul:
 	mov r14, QWORD PTR [r15+160]
 	mov r15, QWORD PTR [r15+168]
 	add rsp, 784
-	.cfi_def_cfa_offset 8
+	.cfi_def_cfa_offset 16
 	vpxor xmm0, xmm0, xmm0
 	vpxor xmm1, xmm1, xmm1
 	vpxor xmm2, xmm2, xmm2
@@ -1202,10 +1209,10 @@ vg_sm4_gcm_stream_encrypt_vpclmul:
 	vpxor xmm15, xmm15, xmm15
 	xor r11d, r11d
 	sub rsp, 8
-	.cfi_def_cfa_offset 16
+	.cfi_def_cfa_offset 24
 	mov QWORD PTR [rsp], r11
 	sub rsp, 4008
-	.cfi_def_cfa_offset 4024
+	.cfi_def_cfa_offset 4032
 	mov ecx, 3968
 223:
 	vmovdqu YMMWORD PTR [rsp+rcx*1+8], ymm0
@@ -1217,9 +1224,9 @@ vg_sm4_gcm_stream_encrypt_vpclmul:
 	vmovdqu YMMWORD PTR [rsp+8], ymm0
 	mov QWORD PTR [rsp], r11
 	add rsp, 4008
-	.cfi_def_cfa_offset 16
+	.cfi_def_cfa_offset 24
 	add rsp, 8
-	.cfi_def_cfa_offset 8
+	.cfi_def_cfa_offset 16
 	xor eax, eax
 	xor ecx, ecx
 	xor edx, edx
@@ -1228,6 +1235,9 @@ vg_sm4_gcm_stream_encrypt_vpclmul:
 	xor r8d, r8d
 	xor r9d, r9d
 	xor r10d, r10d
+	pop rbp
+	.cfi_def_cfa_offset 8
+	.cfi_same_value 6
 	ret
 	.cfi_endproc
 	.p2align 6
@@ -1235,13 +1245,15 @@ vg_sm4_gcm_stream_encrypt_vpclmul:
 vg_sm4_gcm_stream_decrypt_vpclmul:
 	.cfi_startproc
 	.cfi_undefined 3
-	.cfi_undefined 6
 	.cfi_undefined 12
 	.cfi_undefined 13
 	.cfi_undefined 14
 	.cfi_undefined 15
+	push rbp
+	.cfi_def_cfa_offset 16
+	.cfi_offset 6, -16
 	sub rsp, 784
-	.cfi_def_cfa_offset 792
+	.cfi_def_cfa_offset 800
 	mov rax, rsp
 	add rax, 16
 	mov QWORD PTR [rsp+8], rax
@@ -1460,7 +1472,7 @@ vg_sm4_gcm_stream_decrypt_vpclmul:
 	mov r14, QWORD PTR [r15+160]
 	mov r15, QWORD PTR [r15+168]
 	add rsp, 784
-	.cfi_def_cfa_offset 8
+	.cfi_def_cfa_offset 16
 	vpxor xmm0, xmm0, xmm0
 	vpxor xmm1, xmm1, xmm1
 	vpxor xmm2, xmm2, xmm2
@@ -1479,10 +1491,10 @@ vg_sm4_gcm_stream_decrypt_vpclmul:
 	vpxor xmm15, xmm15, xmm15
 	xor r11d, r11d
 	sub rsp, 8
-	.cfi_def_cfa_offset 16
+	.cfi_def_cfa_offset 24
 	mov QWORD PTR [rsp], r11
 	sub rsp, 4008
-	.cfi_def_cfa_offset 4024
+	.cfi_def_cfa_offset 4032
 	mov ecx, 3968
 223:
 	vmovdqu YMMWORD PTR [rsp+rcx*1+8], ymm0
@@ -1494,9 +1506,9 @@ vg_sm4_gcm_stream_decrypt_vpclmul:
 	vmovdqu YMMWORD PTR [rsp+8], ymm0
 	mov QWORD PTR [rsp], r11
 	add rsp, 4008
-	.cfi_def_cfa_offset 16
+	.cfi_def_cfa_offset 24
 	add rsp, 8
-	.cfi_def_cfa_offset 8
+	.cfi_def_cfa_offset 16
 	xor eax, eax
 	xor ecx, ecx
 	xor edx, edx
@@ -1505,6 +1517,9 @@ vg_sm4_gcm_stream_decrypt_vpclmul:
 	xor r8d, r8d
 	xor r9d, r9d
 	xor r10d, r10d
+	pop rbp
+	.cfi_def_cfa_offset 8
+	.cfi_same_value 6
 	ret
 	.cfi_endproc
 	.p2align 6
@@ -1512,13 +1527,15 @@ vg_sm4_gcm_stream_decrypt_vpclmul:
 vg_sm4_gcm_stream_finish_vpclmul:
 	.cfi_startproc
 	.cfi_undefined 3
-	.cfi_undefined 6
 	.cfi_undefined 12
 	.cfi_undefined 13
 	.cfi_undefined 14
 	.cfi_undefined 15
+	push rbp
+	.cfi_def_cfa_offset 16
+	.cfi_offset 6, -16
 	sub rsp, 776
-	.cfi_def_cfa_offset 784
+	.cfi_def_cfa_offset 792
 	mov r9, rsp
 	add r9, 8
 	mov QWORD PTR [r9+128], rbx
@@ -1616,7 +1633,7 @@ vg_sm4_gcm_stream_finish_vpclmul:
 	mov r14, QWORD PTR [r15+160]
 	mov r15, QWORD PTR [r15+168]
 	add rsp, 776
-	.cfi_def_cfa_offset 8
+	.cfi_def_cfa_offset 16
 	vpxor xmm0, xmm0, xmm0
 	vpxor xmm1, xmm1, xmm1
 	vpxor xmm2, xmm2, xmm2
@@ -1635,10 +1652,10 @@ vg_sm4_gcm_stream_finish_vpclmul:
 	vpxor xmm15, xmm15, xmm15
 	xor r11d, r11d
 	sub rsp, 8
-	.cfi_def_cfa_offset 16
+	.cfi_def_cfa_offset 24
 	mov QWORD PTR [rsp], r11
 	sub rsp, 4000
-	.cfi_def_cfa_offset 4016
+	.cfi_def_cfa_offset 4024
 	mov ecx, 3968
 24:
 	vmovdqu YMMWORD PTR [rsp+rcx*1], ymm0
@@ -1649,9 +1666,9 @@ vg_sm4_gcm_stream_finish_vpclmul:
 	jne 24b
 	vmovdqu YMMWORD PTR [rsp], ymm0
 	add rsp, 4000
-	.cfi_def_cfa_offset 16
+	.cfi_def_cfa_offset 24
 	add rsp, 8
-	.cfi_def_cfa_offset 8
+	.cfi_def_cfa_offset 16
 	xor eax, eax
 	xor ecx, ecx
 	xor edx, edx
@@ -1660,6 +1677,9 @@ vg_sm4_gcm_stream_finish_vpclmul:
 	xor r8d, r8d
 	xor r9d, r9d
 	xor r10d, r10d
+	pop rbp
+	.cfi_def_cfa_offset 8
+	.cfi_same_value 6
 	ret
 	.cfi_endproc
 	.p2align 6
@@ -1667,13 +1687,15 @@ vg_sm4_gcm_stream_finish_vpclmul:
 vg_sm4_gcm_stream_verify_vpclmul:
 	.cfi_startproc
 	.cfi_undefined 3
-	.cfi_undefined 6
 	.cfi_undefined 12
 	.cfi_undefined 13
 	.cfi_undefined 14
 	.cfi_undefined 15
+	push rbp
+	.cfi_def_cfa_offset 16
+	.cfi_offset 6, -16
 	sub rsp, 784
-	.cfi_def_cfa_offset 792
+	.cfi_def_cfa_offset 800
 	mov rax, rsp
 	add rax, 16
 	mov QWORD PTR [rsp+8], rax
@@ -1841,7 +1863,7 @@ vg_sm4_gcm_stream_verify_vpclmul:
 	mov r14, QWORD PTR [r15+160]
 	mov r15, QWORD PTR [r15+168]
 	add rsp, 784
-	.cfi_def_cfa_offset 8
+	.cfi_def_cfa_offset 16
 	vpxor xmm0, xmm0, xmm0
 	vpxor xmm1, xmm1, xmm1
 	vpxor xmm2, xmm2, xmm2
@@ -1860,10 +1882,10 @@ vg_sm4_gcm_stream_verify_vpclmul:
 	vpxor xmm15, xmm15, xmm15
 	xor r11d, r11d
 	sub rsp, 8
-	.cfi_def_cfa_offset 16
+	.cfi_def_cfa_offset 24
 	mov QWORD PTR [rsp], r11
 	sub rsp, 4008
-	.cfi_def_cfa_offset 4024
+	.cfi_def_cfa_offset 4032
 	mov ecx, 3968
 215:
 	vmovdqu YMMWORD PTR [rsp+rcx*1+8], ymm0
@@ -1875,9 +1897,9 @@ vg_sm4_gcm_stream_verify_vpclmul:
 	vmovdqu YMMWORD PTR [rsp+8], ymm0
 	mov QWORD PTR [rsp], r11
 	add rsp, 4008
-	.cfi_def_cfa_offset 16
+	.cfi_def_cfa_offset 24
 	add rsp, 8
-	.cfi_def_cfa_offset 8
+	.cfi_def_cfa_offset 16
 	mov eax, eax
 	xor ecx, ecx
 	xor edx, edx
@@ -1886,6 +1908,9 @@ vg_sm4_gcm_stream_verify_vpclmul:
 	xor r8d, r8d
 	xor r9d, r9d
 	xor r10d, r10d
+	pop rbp
+	.cfi_def_cfa_offset 8
+	.cfi_same_value 6
 	ret
 	.cfi_endproc
 	.p2align 6
@@ -2733,13 +2758,15 @@ vg_sm4_gcm_open_pclmul:
 vg_sm4_gcm_stream_encrypt_pclmul:
 	.cfi_startproc
 	.cfi_undefined 3
-	.cfi_undefined 6
 	.cfi_undefined 12
 	.cfi_undefined 13
 	.cfi_undefined 14
 	.cfi_undefined 15
+	push rbp
+	.cfi_def_cfa_offset 16
+	.cfi_offset 6, -16
 	sub rsp, 784
-	.cfi_def_cfa_offset 792
+	.cfi_def_cfa_offset 800
 	mov rax, rsp
 	add rax, 16
 	mov QWORD PTR [rsp+8], rax
@@ -2958,7 +2985,7 @@ vg_sm4_gcm_stream_encrypt_pclmul:
 	mov r14, QWORD PTR [r15+160]
 	mov r15, QWORD PTR [r15+168]
 	add rsp, 784
-	.cfi_def_cfa_offset 8
+	.cfi_def_cfa_offset 16
 	pxor xmm0, xmm0
 	pxor xmm1, xmm1
 	pxor xmm2, xmm2
@@ -2977,10 +3004,10 @@ vg_sm4_gcm_stream_encrypt_pclmul:
 	pxor xmm15, xmm15
 	xor r11d, r11d
 	sub rsp, 8
-	.cfi_def_cfa_offset 16
+	.cfi_def_cfa_offset 24
 	mov QWORD PTR [rsp], r11
 	sub rsp, 4008
-	.cfi_def_cfa_offset 4024
+	.cfi_def_cfa_offset 4032
 	mov ecx, 3968
 223:
 	movdqu XMMWORD PTR [rsp+rcx*1+24], xmm0
@@ -2993,9 +3020,9 @@ vg_sm4_gcm_stream_encrypt_pclmul:
 	movdqu XMMWORD PTR [rsp+8], xmm0
 	mov QWORD PTR [rsp], r11
 	add rsp, 4008
-	.cfi_def_cfa_offset 16
+	.cfi_def_cfa_offset 24
 	add rsp, 8
-	.cfi_def_cfa_offset 8
+	.cfi_def_cfa_offset 16
 	xor eax, eax
 	xor ecx, ecx
 	xor edx, edx
@@ -3004,6 +3031,9 @@ vg_sm4_gcm_stream_encrypt_pclmul:
 	xor r8d, r8d
 	xor r9d, r9d
 	xor r10d, r10d
+	pop rbp
+	.cfi_def_cfa_offset 8
+	.cfi_same_value 6
 	ret
 	.cfi_endproc
 	.p2align 6
@@ -3011,13 +3041,15 @@ vg_sm4_gcm_stream_encrypt_pclmul:
 vg_sm4_gcm_stream_decrypt_pclmul:
 	.cfi_startproc
 	.cfi_undefined 3
-	.cfi_undefined 6
 	.cfi_undefined 12
 	.cfi_undefined 13
 	.cfi_undefined 14
 	.cfi_undefined 15
+	push rbp
+	.cfi_def_cfa_offset 16
+	.cfi_offset 6, -16
 	sub rsp, 784
-	.cfi_def_cfa_offset 792
+	.cfi_def_cfa_offset 800
 	mov rax, rsp
 	add rax, 16
 	mov QWORD PTR [rsp+8], rax
@@ -3236,7 +3268,7 @@ vg_sm4_gcm_stream_decrypt_pclmul:
 	mov r14, QWORD PTR [r15+160]
 	mov r15, QWORD PTR [r15+168]
 	add rsp, 784
-	.cfi_def_cfa_offset 8
+	.cfi_def_cfa_offset 16
 	pxor xmm0, xmm0
 	pxor xmm1, xmm1
 	pxor xmm2, xmm2
@@ -3255,10 +3287,10 @@ vg_sm4_gcm_stream_decrypt_pclmul:
 	pxor xmm15, xmm15
 	xor r11d, r11d
 	sub rsp, 8
-	.cfi_def_cfa_offset 16
+	.cfi_def_cfa_offset 24
 	mov QWORD PTR [rsp], r11
 	sub rsp, 4008
-	.cfi_def_cfa_offset 4024
+	.cfi_def_cfa_offset 4032
 	mov ecx, 3968
 223:
 	movdqu XMMWORD PTR [rsp+rcx*1+24], xmm0
@@ -3271,9 +3303,9 @@ vg_sm4_gcm_stream_decrypt_pclmul:
 	movdqu XMMWORD PTR [rsp+8], xmm0
 	mov QWORD PTR [rsp], r11
 	add rsp, 4008
-	.cfi_def_cfa_offset 16
+	.cfi_def_cfa_offset 24
 	add rsp, 8
-	.cfi_def_cfa_offset 8
+	.cfi_def_cfa_offset 16
 	xor eax, eax
 	xor ecx, ecx
 	xor edx, edx
@@ -3282,6 +3314,9 @@ vg_sm4_gcm_stream_decrypt_pclmul:
 	xor r8d, r8d
 	xor r9d, r9d
 	xor r10d, r10d
+	pop rbp
+	.cfi_def_cfa_offset 8
+	.cfi_same_value 6
 	ret
 	.cfi_endproc
 	.p2align 6
@@ -3289,13 +3324,15 @@ vg_sm4_gcm_stream_decrypt_pclmul:
 vg_sm4_gcm_stream_finish_pclmul:
 	.cfi_startproc
 	.cfi_undefined 3
-	.cfi_undefined 6
 	.cfi_undefined 12
 	.cfi_undefined 13
 	.cfi_undefined 14
 	.cfi_undefined 15
+	push rbp
+	.cfi_def_cfa_offset 16
+	.cfi_offset 6, -16
 	sub rsp, 776
-	.cfi_def_cfa_offset 784
+	.cfi_def_cfa_offset 792
 	mov r9, rsp
 	add r9, 8
 	mov QWORD PTR [r9+128], rbx
@@ -3393,7 +3430,7 @@ vg_sm4_gcm_stream_finish_pclmul:
 	mov r14, QWORD PTR [r15+160]
 	mov r15, QWORD PTR [r15+168]
 	add rsp, 776
-	.cfi_def_cfa_offset 8
+	.cfi_def_cfa_offset 16
 	pxor xmm0, xmm0
 	pxor xmm1, xmm1
 	pxor xmm2, xmm2
@@ -3412,10 +3449,10 @@ vg_sm4_gcm_stream_finish_pclmul:
 	pxor xmm15, xmm15
 	xor r11d, r11d
 	sub rsp, 8
-	.cfi_def_cfa_offset 16
+	.cfi_def_cfa_offset 24
 	mov QWORD PTR [rsp], r11
 	sub rsp, 4000
-	.cfi_def_cfa_offset 4016
+	.cfi_def_cfa_offset 4024
 	mov ecx, 3968
 24:
 	movdqu XMMWORD PTR [rsp+rcx*1+16], xmm0
@@ -3427,9 +3464,9 @@ vg_sm4_gcm_stream_finish_pclmul:
 	movdqu XMMWORD PTR [rsp+16], xmm0
 	movdqu XMMWORD PTR [rsp], xmm0
 	add rsp, 4000
-	.cfi_def_cfa_offset 16
+	.cfi_def_cfa_offset 24
 	add rsp, 8
-	.cfi_def_cfa_offset 8
+	.cfi_def_cfa_offset 16
 	xor eax, eax
 	xor ecx, ecx
 	xor edx, edx
@@ -3438,6 +3475,9 @@ vg_sm4_gcm_stream_finish_pclmul:
 	xor r8d, r8d
 	xor r9d, r9d
 	xor r10d, r10d
+	pop rbp
+	.cfi_def_cfa_offset 8
+	.cfi_same_value 6
 	ret
 	.cfi_endproc
 	.p2align 6
@@ -3445,13 +3485,15 @@ vg_sm4_gcm_stream_finish_pclmul:
 vg_sm4_gcm_stream_verify_pclmul:
 	.cfi_startproc
 	.cfi_undefined 3
-	.cfi_undefined 6
 	.cfi_undefined 12
 	.cfi_undefined 13
 	.cfi_undefined 14
 	.cfi_undefined 15
+	push rbp
+	.cfi_def_cfa_offset 16
+	.cfi_offset 6, -16
 	sub rsp, 784
-	.cfi_def_cfa_offset 792
+	.cfi_def_cfa_offset 800
 	mov rax, rsp
 	add rax, 16
 	mov QWORD PTR [rsp+8], rax
@@ -3619,7 +3661,7 @@ vg_sm4_gcm_stream_verify_pclmul:
 	mov r14, QWORD PTR [r15+160]
 	mov r15, QWORD PTR [r15+168]
 	add rsp, 784
-	.cfi_def_cfa_offset 8
+	.cfi_def_cfa_offset 16
 	pxor xmm0, xmm0
 	pxor xmm1, xmm1
 	pxor xmm2, xmm2
@@ -3638,10 +3680,10 @@ vg_sm4_gcm_stream_verify_pclmul:
 	pxor xmm15, xmm15
 	xor r11d, r11d
 	sub rsp, 8
-	.cfi_def_cfa_offset 16
+	.cfi_def_cfa_offset 24
 	mov QWORD PTR [rsp], r11
 	sub rsp, 4008
-	.cfi_def_cfa_offset 4024
+	.cfi_def_cfa_offset 4032
 	mov ecx, 3968
 215:
 	movdqu XMMWORD PTR [rsp+rcx*1+24], xmm0
@@ -3654,9 +3696,9 @@ vg_sm4_gcm_stream_verify_pclmul:
 	movdqu XMMWORD PTR [rsp+8], xmm0
 	mov QWORD PTR [rsp], r11
 	add rsp, 4008
-	.cfi_def_cfa_offset 16
+	.cfi_def_cfa_offset 24
 	add rsp, 8
-	.cfi_def_cfa_offset 8
+	.cfi_def_cfa_offset 16
 	mov eax, eax
 	xor ecx, ecx
 	xor edx, edx
@@ -3665,6 +3707,9 @@ vg_sm4_gcm_stream_verify_pclmul:
 	xor r8d, r8d
 	xor r9d, r9d
 	xor r10d, r10d
+	pop rbp
+	.cfi_def_cfa_offset 8
+	.cfi_same_value 6
 	ret
 	.cfi_endproc
 	.p2align 6
@@ -4512,13 +4557,15 @@ vg_sm4_gcm_open:
 vg_sm4_gcm_stream_encrypt:
 	.cfi_startproc
 	.cfi_undefined 3
-	.cfi_undefined 6
 	.cfi_undefined 12
 	.cfi_undefined 13
 	.cfi_undefined 14
 	.cfi_undefined 15
+	push rbp
+	.cfi_def_cfa_offset 16
+	.cfi_offset 6, -16
 	sub rsp, 784
-	.cfi_def_cfa_offset 792
+	.cfi_def_cfa_offset 800
 	mov rax, rsp
 	add rax, 16
 	mov QWORD PTR [rsp+8], rax
@@ -4737,7 +4784,7 @@ vg_sm4_gcm_stream_encrypt:
 	mov r14, QWORD PTR [r15+160]
 	mov r15, QWORD PTR [r15+168]
 	add rsp, 784
-	.cfi_def_cfa_offset 8
+	.cfi_def_cfa_offset 16
 	pxor xmm0, xmm0
 	pxor xmm1, xmm1
 	pxor xmm2, xmm2
@@ -4756,10 +4803,10 @@ vg_sm4_gcm_stream_encrypt:
 	pxor xmm15, xmm15
 	xor r11d, r11d
 	sub rsp, 8
-	.cfi_def_cfa_offset 16
+	.cfi_def_cfa_offset 24
 	mov QWORD PTR [rsp], r11
 	sub rsp, 4008
-	.cfi_def_cfa_offset 4024
+	.cfi_def_cfa_offset 4032
 	mov ecx, 3968
 223:
 	movdqu XMMWORD PTR [rsp+rcx*1+24], xmm0
@@ -4772,9 +4819,9 @@ vg_sm4_gcm_stream_encrypt:
 	movdqu XMMWORD PTR [rsp+8], xmm0
 	mov QWORD PTR [rsp], r11
 	add rsp, 4008
-	.cfi_def_cfa_offset 16
+	.cfi_def_cfa_offset 24
 	add rsp, 8
-	.cfi_def_cfa_offset 8
+	.cfi_def_cfa_offset 16
 	xor eax, eax
 	xor ecx, ecx
 	xor edx, edx
@@ -4783,6 +4830,9 @@ vg_sm4_gcm_stream_encrypt:
 	xor r8d, r8d
 	xor r9d, r9d
 	xor r10d, r10d
+	pop rbp
+	.cfi_def_cfa_offset 8
+	.cfi_same_value 6
 	ret
 	.cfi_endproc
 	.p2align 6
@@ -4790,13 +4840,15 @@ vg_sm4_gcm_stream_encrypt:
 vg_sm4_gcm_stream_decrypt:
 	.cfi_startproc
 	.cfi_undefined 3
-	.cfi_undefined 6
 	.cfi_undefined 12
 	.cfi_undefined 13
 	.cfi_undefined 14
 	.cfi_undefined 15
+	push rbp
+	.cfi_def_cfa_offset 16
+	.cfi_offset 6, -16
 	sub rsp, 784
-	.cfi_def_cfa_offset 792
+	.cfi_def_cfa_offset 800
 	mov rax, rsp
 	add rax, 16
 	mov QWORD PTR [rsp+8], rax
@@ -5015,7 +5067,7 @@ vg_sm4_gcm_stream_decrypt:
 	mov r14, QWORD PTR [r15+160]
 	mov r15, QWORD PTR [r15+168]
 	add rsp, 784
-	.cfi_def_cfa_offset 8
+	.cfi_def_cfa_offset 16
 	pxor xmm0, xmm0
 	pxor xmm1, xmm1
 	pxor xmm2, xmm2
@@ -5034,10 +5086,10 @@ vg_sm4_gcm_stream_decrypt:
 	pxor xmm15, xmm15
 	xor r11d, r11d
 	sub rsp, 8
-	.cfi_def_cfa_offset 16
+	.cfi_def_cfa_offset 24
 	mov QWORD PTR [rsp], r11
 	sub rsp, 4008
-	.cfi_def_cfa_offset 4024
+	.cfi_def_cfa_offset 4032
 	mov ecx, 3968
 223:
 	movdqu XMMWORD PTR [rsp+rcx*1+24], xmm0
@@ -5050,9 +5102,9 @@ vg_sm4_gcm_stream_decrypt:
 	movdqu XMMWORD PTR [rsp+8], xmm0
 	mov QWORD PTR [rsp], r11
 	add rsp, 4008
-	.cfi_def_cfa_offset 16
+	.cfi_def_cfa_offset 24
 	add rsp, 8
-	.cfi_def_cfa_offset 8
+	.cfi_def_cfa_offset 16
 	xor eax, eax
 	xor ecx, ecx
 	xor edx, edx
@@ -5061,6 +5113,9 @@ vg_sm4_gcm_stream_decrypt:
 	xor r8d, r8d
 	xor r9d, r9d
 	xor r10d, r10d
+	pop rbp
+	.cfi_def_cfa_offset 8
+	.cfi_same_value 6
 	ret
 	.cfi_endproc
 	.p2align 6
@@ -5068,13 +5123,15 @@ vg_sm4_gcm_stream_decrypt:
 vg_sm4_gcm_stream_finish:
 	.cfi_startproc
 	.cfi_undefined 3
-	.cfi_undefined 6
 	.cfi_undefined 12
 	.cfi_undefined 13
 	.cfi_undefined 14
 	.cfi_undefined 15
+	push rbp
+	.cfi_def_cfa_offset 16
+	.cfi_offset 6, -16
 	sub rsp, 776
-	.cfi_def_cfa_offset 784
+	.cfi_def_cfa_offset 792
 	mov r9, rsp
 	add r9, 8
 	mov QWORD PTR [r9+128], rbx
@@ -5172,7 +5229,7 @@ vg_sm4_gcm_stream_finish:
 	mov r14, QWORD PTR [r15+160]
 	mov r15, QWORD PTR [r15+168]
 	add rsp, 776
-	.cfi_def_cfa_offset 8
+	.cfi_def_cfa_offset 16
 	pxor xmm0, xmm0
 	pxor xmm1, xmm1
 	pxor xmm2, xmm2
@@ -5191,10 +5248,10 @@ vg_sm4_gcm_stream_finish:
 	pxor xmm15, xmm15
 	xor r11d, r11d
 	sub rsp, 8
-	.cfi_def_cfa_offset 16
+	.cfi_def_cfa_offset 24
 	mov QWORD PTR [rsp], r11
 	sub rsp, 4000
-	.cfi_def_cfa_offset 4016
+	.cfi_def_cfa_offset 4024
 	mov ecx, 3968
 24:
 	movdqu XMMWORD PTR [rsp+rcx*1+16], xmm0
@@ -5206,9 +5263,9 @@ vg_sm4_gcm_stream_finish:
 	movdqu XMMWORD PTR [rsp+16], xmm0
 	movdqu XMMWORD PTR [rsp], xmm0
 	add rsp, 4000
-	.cfi_def_cfa_offset 16
+	.cfi_def_cfa_offset 24
 	add rsp, 8
-	.cfi_def_cfa_offset 8
+	.cfi_def_cfa_offset 16
 	xor eax, eax
 	xor ecx, ecx
 	xor edx, edx
@@ -5217,6 +5274,9 @@ vg_sm4_gcm_stream_finish:
 	xor r8d, r8d
 	xor r9d, r9d
 	xor r10d, r10d
+	pop rbp
+	.cfi_def_cfa_offset 8
+	.cfi_same_value 6
 	ret
 	.cfi_endproc
 	.p2align 6
@@ -5224,13 +5284,15 @@ vg_sm4_gcm_stream_finish:
 vg_sm4_gcm_stream_verify:
 	.cfi_startproc
 	.cfi_undefined 3
-	.cfi_undefined 6
 	.cfi_undefined 12
 	.cfi_undefined 13
 	.cfi_undefined 14
 	.cfi_undefined 15
+	push rbp
+	.cfi_def_cfa_offset 16
+	.cfi_offset 6, -16
 	sub rsp, 784
-	.cfi_def_cfa_offset 792
+	.cfi_def_cfa_offset 800
 	mov rax, rsp
 	add rax, 16
 	mov QWORD PTR [rsp+8], rax
@@ -5398,7 +5460,7 @@ vg_sm4_gcm_stream_verify:
 	mov r14, QWORD PTR [r15+160]
 	mov r15, QWORD PTR [r15+168]
 	add rsp, 784
-	.cfi_def_cfa_offset 8
+	.cfi_def_cfa_offset 16
 	pxor xmm0, xmm0
 	pxor xmm1, xmm1
 	pxor xmm2, xmm2
@@ -5417,10 +5479,10 @@ vg_sm4_gcm_stream_verify:
 	pxor xmm15, xmm15
 	xor r11d, r11d
 	sub rsp, 8
-	.cfi_def_cfa_offset 16
+	.cfi_def_cfa_offset 24
 	mov QWORD PTR [rsp], r11
 	sub rsp, 4008
-	.cfi_def_cfa_offset 4024
+	.cfi_def_cfa_offset 4032
 	mov ecx, 3968
 215:
 	movdqu XMMWORD PTR [rsp+rcx*1+24], xmm0
@@ -5433,9 +5495,9 @@ vg_sm4_gcm_stream_verify:
 	movdqu XMMWORD PTR [rsp+8], xmm0
 	mov QWORD PTR [rsp], r11
 	add rsp, 4008
-	.cfi_def_cfa_offset 16
+	.cfi_def_cfa_offset 24
 	add rsp, 8
-	.cfi_def_cfa_offset 8
+	.cfi_def_cfa_offset 16
 	mov eax, eax
 	xor ecx, ecx
 	xor edx, edx
@@ -5444,6 +5506,9 @@ vg_sm4_gcm_stream_verify:
 	xor r8d, r8d
 	xor r9d, r9d
 	xor r10d, r10d
+	pop rbp
+	.cfi_def_cfa_offset 8
+	.cfi_same_value 6
 	ret
 	.cfi_endproc
 	.p2align 6

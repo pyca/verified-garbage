@@ -15,6 +15,7 @@ public import VerifiedGarbage.Proof.Poly1305.X86_64.Frame
 public import VerifiedGarbage.Proof.Framework.X86_64.StackScratch
 public import VerifiedGarbage.Proof.Framework.X86_64.Registration
 public import VerifiedGarbage.Proof.Framework.X86_64.Save
+public import VerifiedGarbage.Proof.Framework.X86_64.ScrubSaved
 import VerifiedGarbage.Proof.Poly1305.Scratch
 import VerifiedGarbage.Proof.Poly1305.BlocksScratch
 import VerifiedGarbage.Proof.Framework.Offset
@@ -171,15 +172,21 @@ analysis of `v.upd` (`rtaintMx`, which takes its calls of `vg_mcdt_enter`
 as an operation). Where `v` loads MXCSR (in `vg_mcdt_enter`, on the path of
 many blocks only), two runs along the same path leave the same MXCSR, so
 the cleanup writes none. -/
+theorem update_saveFacts : VG.X86_64.SaveFacts VG.X86_64.abi Spec.Poly1305.updateApi 160 := by
+  save_facts
+
 theorem update_scrubbed (v : BlocksImpl) :
     VerifiedScrubbed target (Impl.Poly1305.X86_64.Fn.update v.upd.level v.upd.runs v.name v.code)
-      (Spec.Poly1305.updateApi.contract X86_64.abi 160) 0 :=
+      (Spec.Poly1305.updateApi.contract X86_64.abi (160 + 8)) 0 :=
   have ⟨_, hS, hc⟩ := v.upd.ok
-  verifiedScrubbedKs (updatePlain v) v.upd.level _ (updateOut _)
-    (RScrub.resOk_regOpsA (updatePlain v) rfl (RScrub.pubOk_nil _) hS hc (show (Impl.Scrub.X86_64.chunksA 160).sum = 160 by decide)) v.upd.side rfl rfl
+  Unscrubbed.saved (updatePlain v)
+    (verifiedScrubbedKs (updatePlain v) v.upd.level _ (updateOut _)
+      (RScrub.resOk_regOpsA (updatePlain v) rfl (RScrub.pubOk_nil _) hS hc (show (Impl.Scrub.X86_64.chunksA 160).sum = 160 by decide)) v.upd.side rfl rfl)
+    (scrubKs_spSafe (updatePlain v).spSafe) (scrubKs_depth v.upd.side) (scrubKs_inames_eq ..)
+    (tablesCall_of_side v.upd.side) (updateOut _) update_saveFacts
 
 theorem updateFn_spSafe (v : BlocksImpl) :
     (Impl.Poly1305.X86_64.Fn.update v.upd.level v.upd.runs v.name v.code).all
       (fun i => !VG.X86_64.isa.writesSp i) = true :=
-  scrubKs_spSafe (X86_64.withStackScratch_spSafe_of (update_spSafe v))
+  withSave_spSafe [.rbp] (scrubKs_spSafe (X86_64.withStackScratch_spSafe_of (update_spSafe v)))
 end VG.Proof.Poly1305.X86_64

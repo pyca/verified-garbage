@@ -1,5 +1,6 @@
 module
 
+public import VerifiedGarbage.Proof.Framework.X86_64.ScrubSavedFns
 public import VerifiedGarbage.Impl.AesOcb.X86_64.Fn
 public import VerifiedGarbage.Proof.Framework.X86_64.ScrubCall
 public import VerifiedGarbage.Spec.Ocb.Contract
@@ -70,16 +71,21 @@ the bytes it writes itself over an implementation whose encryption and key
 expansion need no working space (`BlocksImpl.free`), meets its contract in
 constant time and returns without secret residue: its code is its code over
 a stub, with `v`'s where it calls it (`Fill`). -/
+theorem ocbInit_saveFacts : SaveFacts X86_64.abi Spec.Ocb.initApi 2576 := by save_facts
+
+theorem ocbInitF_saveFacts : SaveFacts X86_64.abi Spec.Ocb.initApi 40 := by save_facts
+
 theorem ocbInit_scrubbed (v : BlocksImpl) :
     VerifiedScrubbed target (Impl.AesOcb.X86_64.Fn.init v.level v.free.isSome (Proof.AesOcb.X86_64.callees v))
-      (Spec.Ocb.initApi.contract X86_64.abi (if v.free.isSome then 40 else 2576)) 0 := by
+      (Spec.Ocb.initApi.contract X86_64.abi (if v.free.isSome then 40 + 8 else 2576 + 8)) 0 := by
   have := v.encSide
   have := v.decSide
   have := v.expandSide
   unfold Impl.AesOcb.X86_64.Fn.init
   rcases hf : v.free with _ | f
   · simp only [Option.isSome, Bool.false_eq_true, ↓reduceIte]
-    exact verifiedScrubbedAllFill (api := Spec.Ocb.initApi) (ks := 0) (n := fun _ => 0)
+    exact verifiedScrubbedAllFillS (api := Spec.Ocb.initApi) (ks := 0) (n := fun _ => 0)
+      (hsf := by exact ocbInit_saveFacts)
       (a := Impl.StackScratch.X86_64.withStackScratch 2568 .rcx (Impl.AesOcb.X86_64.init ⟨⟨"", .block []⟩, ⟨"", .block []⟩, ⟨"", .block []⟩⟩))
       { suffix := v.suffix
         code := Impl.StackScratch.X86_64.withStackScratch 2568 .rcx (Impl.AesOcb.X86_64.init ⟨v.enc, v.dec, v.expand⟩)
@@ -88,7 +94,8 @@ theorem ocbInit_scrubbed (v : BlocksImpl) :
         spSafe := VG.X86_64.withStackScratch_spSafe_of (Proof.AesOcb.X86_64.init_spSafe v) }
       v.level (ocbInitOut _) (by fill_calls) (Nat.zero_le _) (Nat.le_refl _)
   · simp only [Option.isSome, ↓reduceIte]
-    exact verifiedScrubbedAllFill (api := Spec.Ocb.initApi) (ks := 0) (n := fun _ => 0)
+    exact verifiedScrubbedAllFillS (api := Spec.Ocb.initApi) (ks := 0) (n := fun _ => 0)
+      (hsf := by exact ocbInitF_saveFacts)
       (a := Impl.StackScratch.X86_64.withStackScratch 32 .rcx (Impl.AesOcb.X86_64.init ⟨⟨"", .block []⟩, ⟨"", .block []⟩, ⟨"", .block []⟩⟩))
       { suffix := v.suffix
         code := Proof.Aes.X86_64.ocbInitCodeF v.enc v.dec v.expand
@@ -102,8 +109,8 @@ theorem ocbInit_spSafeFn (v : BlocksImpl) :
       (fun i => !VG.X86_64.isa.writesSp i) = true := by
   unfold Impl.AesOcb.X86_64.Fn.init
   split
-  · exact scrubKs_spSafe (VG.X86_64.withStackScratch_spSafe_of (Proof.AesOcb.X86_64.init_spSafe v))
-  · exact scrubKs_spSafe (VG.X86_64.withStackScratch_spSafe_of (Proof.AesOcb.X86_64.init_spSafe v))
+  · exact withSave_spSafe [.rbp] (scrubKs_spSafe (VG.X86_64.withStackScratch_spSafe_of (Proof.AesOcb.X86_64.init_spSafe v)))
+  · exact withSave_spSafe [.rbp] (scrubKs_spSafe (VG.X86_64.withStackScratch_spSafe_of (Proof.AesOcb.X86_64.init_spSafe v)))
 
 theorem sealOut (stack : Nat) :
     PostOut (Spec.Ocb.sealContract X86_64.abi stack) (Spec.Ocb.sealSig.retBits 64) :=

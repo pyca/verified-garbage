@@ -1,6 +1,7 @@
 module
 
 public import VerifiedGarbage.Impl.Scrub.X86_64.Fn
+public import VerifiedGarbage.Impl.Save.X86_64
 public import VerifiedGarbage.Impl.Dsa.X86_64.ParameterSearch
 public import VerifiedGarbage.Impl.Dsa.X86_64.RandomSign
 public import VerifiedGarbage.Impl.Dsa.X86_64.PrevalidatedSign
@@ -70,11 +71,13 @@ def slotted (bytes m : Nat) (name : String) (entry : Prog isa → (Nat → Nat �
 /-- `Spec.Dsa.validatePrivateKeyApi`'s function as emitted, calling the
 multiplication `nm` and the squaring `ns`. -/
 def validatePrivateKeyS (v : VecLevel) (nm ns : String) (bm bs : Prog isa) : Prog isa :=
-  scrubAll v 32 40 (slotted 24 0 "vg_dsa_validate_private_key_shared" (PrevalidatedSign.validate (sh := .call)) nm ns bm bs)
+  Impl.Save.X86_64.withSave [.rbp] <|
+    scrubAll v 32 40 (slotted 24 0 "vg_dsa_validate_private_key_shared" (PrevalidatedSign.validate (sh := .call)) nm ns bm bs)
 
 /-- `Spec.Dsa.validatePublicKeyApi`'s function as emitted, as `validatePrivateKeyS`. -/
 def validatePublicKeyS (v : VecLevel) (nm ns : String) (bm bs : Prog isa) : Prog isa :=
-  scrubAll v 32 40 (slotted 24 0 "vg_dsa_validate_public_key_shared" (Prevalidated.validate (sh := .call)) nm ns bm bs)
+  Impl.Save.X86_64.withSave [.rbp] <|
+    scrubAll v 32 40 (slotted 24 0 "vg_dsa_validate_public_key_shared" (Prevalidated.validate (sh := .call)) nm ns bm bs)
 
 /-- `Spec.Dsa.verifyPrevalidatedApi`'s function as emitted, as `validatePrivateKeyS`. -/
 def verifyPrevalidatedS (v : VecLevel) (nm ns : String) (bm bs : Prog isa) : Prog isa :=

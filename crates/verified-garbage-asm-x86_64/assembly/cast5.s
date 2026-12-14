@@ -836,11 +836,13 @@ vg_cast5_expand_key:
 vg_cast5_ecb_encrypt:
 	.cfi_startproc
 	.cfi_undefined 3
-	.cfi_undefined 6
 	.cfi_undefined 12
 	.cfi_undefined 13
 	.cfi_undefined 14
 	.cfi_undefined 15
+	push rbp
+	.cfi_def_cfa_offset 16
+	.cfi_offset 6, -16
 	mov QWORD PTR [r8+16], rbx
 	mov QWORD PTR [r8+24], rbp
 	mov QWORD PTR [r8+32], r12
@@ -1354,6 +1356,9 @@ vg_cast5_ecb_encrypt:
 	xor r9d, r9d
 	xor r10d, r10d
 	xor r11d, r11d
+	pop rbp
+	.cfi_def_cfa_offset 8
+	.cfi_same_value 6
 	ret
 	.cfi_endproc
 	.p2align 6
@@ -1361,11 +1366,13 @@ vg_cast5_ecb_encrypt:
 vg_cast5_ecb_decrypt:
 	.cfi_startproc
 	.cfi_undefined 3
-	.cfi_undefined 6
 	.cfi_undefined 12
 	.cfi_undefined 13
 	.cfi_undefined 14
 	.cfi_undefined 15
+	push rbp
+	.cfi_def_cfa_offset 16
+	.cfi_offset 6, -16
 	mov QWORD PTR [r8+16], rbx
 	mov QWORD PTR [r8+24], rbp
 	mov QWORD PTR [r8+32], r12
@@ -1881,6 +1888,9 @@ vg_cast5_ecb_decrypt:
 	xor r9d, r9d
 	xor r10d, r10d
 	xor r11d, r11d
+	pop rbp
+	.cfi_def_cfa_offset 8
+	.cfi_same_value 6
 	ret
 	.cfi_endproc
 	.p2align 6

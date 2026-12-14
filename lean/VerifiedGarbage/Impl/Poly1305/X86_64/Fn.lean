@@ -43,7 +43,7 @@ def finalize : Prog isa :=
 of `vg_poly1305_blocks` with symbol `name` and code `code`, whose cleanup is
 at the level `v` and wipes the runs `rs`. -/
 def update (v : VecLevel) (rs : List (Nat × Nat)) (name : String) (code : Prog isa) : Prog isa :=
-  scrubSel v 0 160 rs
+  Impl.Save.X86_64.withSave [.rbp] <| scrubSel v 0 160 rs
     (Impl.StackScratch.X86_64.withStackScratch 136 .r8 (Impl.Poly1305.X86_64.update name code))
 
 end VG.Impl.Poly1305.X86_64.Fn

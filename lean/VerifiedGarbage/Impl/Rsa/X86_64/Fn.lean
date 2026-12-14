@@ -1,5 +1,6 @@
 module
 
+public import VerifiedGarbage.Impl.Save.X86_64
 public import VerifiedGarbage.Impl.Scrub.X86_64.Fn
 public import VerifiedGarbage.Impl.Rsa.X86_64
 public import VerifiedGarbage.Impl.Rsa.X86_64.PrivPre
@@ -34,10 +35,10 @@ abbrev mmBase : Nat → Nat → Nat → Prog isa := MontFn.call "vg_rsa_mont_mul
 abbrev mmAdx : Nat → Nat → Nat → Prog isa := MontFn.call "vg_rsa_mont_mul_adx" MontFn.mulAdx
 
 /-- `Spec.Rsa.publicPrecomputeApi`'s function as emitted. -/
-def publicPrecompute : Prog isa := scrubAll .sse 32 8 (Precompute.code mmBase)
+def publicPrecompute : Prog isa := Impl.Save.X86_64.withSave [.rbp] <| scrubAll .sse 32 8 (Precompute.code mmBase)
 
 /-- `Spec.Rsa.publicPrecomputeApi`'s function with ADX as emitted. -/
-def publicPrecomputeAdx : Prog isa := scrubAll .sse 32 8 (Precompute.code mmAdx (R2Adx.choice mmAdx))
+def publicPrecomputeAdx : Prog isa := Impl.Save.X86_64.withSave [.rbp] <| scrubAll .sse 32 8 (Precompute.code mmAdx (R2Adx.choice mmAdx))
 
 /-- Montgomery multiplication as a call, through the slot `[rsp + d]`, of the
 function `name`, whose code is `body`. -/

@@ -3425,6 +3425,7 @@ L20:
 
 TEXT vg_mlkem768_encaps_h_vbmi2<>(SB), NOSPLIT|NOFRAME, $0-0
 	PCALIGN $64
+	PUSHQ BP
 	ADJSP $16
 	BYTE $0x4c; BYTE $0x89; BYTE $0x4c; BYTE $0x24; BYTE $0x08	// mov QWORD PTR [rsp+8], r9
 	CALL vg_mlkem768_encaps_h_body_vbmi2<>(SB)
@@ -3483,10 +3484,12 @@ TEXT vg_mlkem768_encaps_h_vbmi2<>(SB), NOSPLIT|NOFRAME, $0-0
 	BYTE $0x45; BYTE $0x31; BYTE $0xc9	// xor r9d, r9d
 	BYTE $0x45; BYTE $0x31; BYTE $0xd2	// xor r10d, r10d
 	BYTE $0xc5; BYTE $0xf4; BYTE $0x47; BYTE $0xc9	// kxorw k1, k1, k1
+	POPQ BP
 	RET
 
 TEXT vg_mlkem768_encaps_vbmi2<>(SB), NOSPLIT|NOFRAME, $0-0
 	PCALIGN $64
+	PUSHQ BP
 	ADJSP $16
 	BYTE $0x4c; BYTE $0x89; BYTE $0x44; BYTE $0x24; BYTE $0x08	// mov QWORD PTR [rsp+8], r8
 	CALL vg_mlkem768_encaps_body_vbmi2<>(SB)
@@ -3545,10 +3548,12 @@ TEXT vg_mlkem768_encaps_vbmi2<>(SB), NOSPLIT|NOFRAME, $0-0
 	BYTE $0x45; BYTE $0x31; BYTE $0xc9	// xor r9d, r9d
 	BYTE $0x45; BYTE $0x31; BYTE $0xd2	// xor r10d, r10d
 	BYTE $0xc5; BYTE $0xf4; BYTE $0x47; BYTE $0xc9	// kxorw k1, k1, k1
+	POPQ BP
 	RET
 
 TEXT vg_mlkem768_keygen_matrix_vbmi2<>(SB), NOSPLIT|NOFRAME, $0-0
 	PCALIGN $64
+	PUSHQ BP
 	ADJSP $16
 	BYTE $0x48; BYTE $0x89; BYTE $0x4c; BYTE $0x24; BYTE $0x08	// mov QWORD PTR [rsp+8], rcx
 	CALL vg_mlkem768_keygen_matrix_body_vbmi2<>(SB)
@@ -3607,10 +3612,12 @@ TEXT vg_mlkem768_keygen_matrix_vbmi2<>(SB), NOSPLIT|NOFRAME, $0-0
 	BYTE $0x45; BYTE $0x31; BYTE $0xc9	// xor r9d, r9d
 	BYTE $0x45; BYTE $0x31; BYTE $0xd2	// xor r10d, r10d
 	BYTE $0xc5; BYTE $0xf4; BYTE $0x47; BYTE $0xc9	// kxorw k1, k1, k1
+	POPQ BP
 	RET
 
 TEXT vg_mlkem768_decaps_matrix_vbmi2<>(SB), NOSPLIT|NOFRAME, $0-0
 	PCALIGN $64
+	PUSHQ BP
 	ADJSP $16
 	BYTE $0x48; BYTE $0x89; BYTE $0x4c; BYTE $0x24; BYTE $0x08	// mov QWORD PTR [rsp+8], rcx
 	CALL vg_mlkem768_decaps_matrix_body_vbmi2<>(SB)
@@ -3669,10 +3676,12 @@ TEXT vg_mlkem768_decaps_matrix_vbmi2<>(SB), NOSPLIT|NOFRAME, $0-0
 	BYTE $0x45; BYTE $0x31; BYTE $0xc9	// xor r9d, r9d
 	BYTE $0x45; BYTE $0x31; BYTE $0xd2	// xor r10d, r10d
 	BYTE $0xc5; BYTE $0xf4; BYTE $0x47; BYTE $0xc9	// kxorw k1, k1, k1
+	POPQ BP
 	RET
 
 TEXT vg_mlkem1024_encaps_h_vbmi2<>(SB), NOSPLIT|NOFRAME, $0-0
 	PCALIGN $64
+	PUSHQ BP
 	ADJSP $16
 	BYTE $0x4c; BYTE $0x89; BYTE $0x4c; BYTE $0x24; BYTE $0x08	// mov QWORD PTR [rsp+8], r9
 	CALL vg_mlkem1024_encaps_h_body_vbmi2<>(SB)
@@ -3731,10 +3740,12 @@ TEXT vg_mlkem1024_encaps_h_vbmi2<>(SB), NOSPLIT|NOFRAME, $0-0
 	BYTE $0x45; BYTE $0x31; BYTE $0xc9	// xor r9d, r9d
 	BYTE $0x45; BYTE $0x31; BYTE $0xd2	// xor r10d, r10d
 	BYTE $0xc5; BYTE $0xf4; BYTE $0x47; BYTE $0xc9	// kxorw k1, k1, k1
+	POPQ BP
 	RET
 
 TEXT vg_mlkem1024_encaps_vbmi2<>(SB), NOSPLIT|NOFRAME, $0-0
 	PCALIGN $64
+	PUSHQ BP
 	ADJSP $16
 	BYTE $0x4c; BYTE $0x89; BYTE $0x44; BYTE $0x24; BYTE $0x08	// mov QWORD PTR [rsp+8], r8
 	CALL vg_mlkem1024_encaps_body_vbmi2<>(SB)
@@ -3793,10 +3804,12 @@ TEXT vg_mlkem1024_encaps_vbmi2<>(SB), NOSPLIT|NOFRAME, $0-0
 	BYTE $0x45; BYTE $0x31; BYTE $0xc9	// xor r9d, r9d
 	BYTE $0x45; BYTE $0x31; BYTE $0xd2	// xor r10d, r10d
 	BYTE $0xc5; BYTE $0xf4; BYTE $0x47; BYTE $0xc9	// kxorw k1, k1, k1
+	POPQ BP
 	RET
 
 TEXT vg_mlkem1024_keygen_matrix_vbmi2<>(SB), NOSPLIT|NOFRAME, $0-0
 	PCALIGN $64
+	PUSHQ BP
 	ADJSP $16
 	BYTE $0x48; BYTE $0x89; BYTE $0x4c; BYTE $0x24; BYTE $0x08	// mov QWORD PTR [rsp+8], rcx
 	CALL vg_mlkem1024_keygen_matrix_body_vbmi2<>(SB)
@@ -3855,10 +3868,12 @@ TEXT vg_mlkem1024_keygen_matrix_vbmi2<>(SB), NOSPLIT|NOFRAME, $0-0
 	BYTE $0x45; BYTE $0x31; BYTE $0xc9	// xor r9d, r9d
 	BYTE $0x45; BYTE $0x31; BYTE $0xd2	// xor r10d, r10d
 	BYTE $0xc5; BYTE $0xf4; BYTE $0x47; BYTE $0xc9	// kxorw k1, k1, k1
+	POPQ BP
 	RET
 
 TEXT vg_mlkem1024_decaps_matrix_vbmi2<>(SB), NOSPLIT|NOFRAME, $0-0
 	PCALIGN $64
+	PUSHQ BP
 	ADJSP $16
 	BYTE $0x48; BYTE $0x89; BYTE $0x4c; BYTE $0x24; BYTE $0x08	// mov QWORD PTR [rsp+8], rcx
 	CALL vg_mlkem1024_decaps_matrix_body_vbmi2<>(SB)
@@ -3917,10 +3932,12 @@ TEXT vg_mlkem1024_decaps_matrix_vbmi2<>(SB), NOSPLIT|NOFRAME, $0-0
 	BYTE $0x45; BYTE $0x31; BYTE $0xc9	// xor r9d, r9d
 	BYTE $0x45; BYTE $0x31; BYTE $0xd2	// xor r10d, r10d
 	BYTE $0xc5; BYTE $0xf4; BYTE $0x47; BYTE $0xc9	// kxorw k1, k1, k1
+	POPQ BP
 	RET
 
 TEXT vg_mlkem768_encaps_h_avx512<>(SB), NOSPLIT|NOFRAME, $0-0
 	PCALIGN $64
+	PUSHQ BP
 	ADJSP $16
 	BYTE $0x4c; BYTE $0x89; BYTE $0x4c; BYTE $0x24; BYTE $0x08	// mov QWORD PTR [rsp+8], r9
 	CALL vg_mlkem768_encaps_h_body_avx512<>(SB)
@@ -3979,10 +3996,12 @@ TEXT vg_mlkem768_encaps_h_avx512<>(SB), NOSPLIT|NOFRAME, $0-0
 	BYTE $0x45; BYTE $0x31; BYTE $0xc9	// xor r9d, r9d
 	BYTE $0x45; BYTE $0x31; BYTE $0xd2	// xor r10d, r10d
 	BYTE $0xc5; BYTE $0xf4; BYTE $0x47; BYTE $0xc9	// kxorw k1, k1, k1
+	POPQ BP
 	RET
 
 TEXT vg_mlkem768_encaps_avx512<>(SB), NOSPLIT|NOFRAME, $0-0
 	PCALIGN $64
+	PUSHQ BP
 	ADJSP $16
 	BYTE $0x4c; BYTE $0x89; BYTE $0x44; BYTE $0x24; BYTE $0x08	// mov QWORD PTR [rsp+8], r8
 	CALL vg_mlkem768_encaps_body_avx512<>(SB)
@@ -4041,10 +4060,12 @@ TEXT vg_mlkem768_encaps_avx512<>(SB), NOSPLIT|NOFRAME, $0-0
 	BYTE $0x45; BYTE $0x31; BYTE $0xc9	// xor r9d, r9d
 	BYTE $0x45; BYTE $0x31; BYTE $0xd2	// xor r10d, r10d
 	BYTE $0xc5; BYTE $0xf4; BYTE $0x47; BYTE $0xc9	// kxorw k1, k1, k1
+	POPQ BP
 	RET
 
 TEXT vg_mlkem768_keygen_matrix_avx512<>(SB), NOSPLIT|NOFRAME, $0-0
 	PCALIGN $64
+	PUSHQ BP
 	ADJSP $16
 	BYTE $0x48; BYTE $0x89; BYTE $0x4c; BYTE $0x24; BYTE $0x08	// mov QWORD PTR [rsp+8], rcx
 	CALL vg_mlkem768_keygen_matrix_body_avx512<>(SB)
@@ -4103,10 +4124,12 @@ TEXT vg_mlkem768_keygen_matrix_avx512<>(SB), NOSPLIT|NOFRAME, $0-0
 	BYTE $0x45; BYTE $0x31; BYTE $0xc9	// xor r9d, r9d
 	BYTE $0x45; BYTE $0x31; BYTE $0xd2	// xor r10d, r10d
 	BYTE $0xc5; BYTE $0xf4; BYTE $0x47; BYTE $0xc9	// kxorw k1, k1, k1
+	POPQ BP
 	RET
 
 TEXT vg_mlkem768_decaps_matrix_avx512<>(SB), NOSPLIT|NOFRAME, $0-0
 	PCALIGN $64
+	PUSHQ BP
 	ADJSP $16
 	BYTE $0x48; BYTE $0x89; BYTE $0x4c; BYTE $0x24; BYTE $0x08	// mov QWORD PTR [rsp+8], rcx
 	CALL vg_mlkem768_decaps_matrix_body_avx512<>(SB)
@@ -4165,10 +4188,12 @@ TEXT vg_mlkem768_decaps_matrix_avx512<>(SB), NOSPLIT|NOFRAME, $0-0
 	BYTE $0x45; BYTE $0x31; BYTE $0xc9	// xor r9d, r9d
 	BYTE $0x45; BYTE $0x31; BYTE $0xd2	// xor r10d, r10d
 	BYTE $0xc5; BYTE $0xf4; BYTE $0x47; BYTE $0xc9	// kxorw k1, k1, k1
+	POPQ BP
 	RET
 
 TEXT vg_mlkem1024_encaps_h_avx512<>(SB), NOSPLIT|NOFRAME, $0-0
 	PCALIGN $64
+	PUSHQ BP
 	ADJSP $16
 	BYTE $0x4c; BYTE $0x89; BYTE $0x4c; BYTE $0x24; BYTE $0x08	// mov QWORD PTR [rsp+8], r9
 	CALL vg_mlkem1024_encaps_h_body_avx512<>(SB)
@@ -4227,10 +4252,12 @@ TEXT vg_mlkem1024_encaps_h_avx512<>(SB), NOSPLIT|NOFRAME, $0-0
 	BYTE $0x45; BYTE $0x31; BYTE $0xc9	// xor r9d, r9d
 	BYTE $0x45; BYTE $0x31; BYTE $0xd2	// xor r10d, r10d
 	BYTE $0xc5; BYTE $0xf4; BYTE $0x47; BYTE $0xc9	// kxorw k1, k1, k1
+	POPQ BP
 	RET
 
 TEXT vg_mlkem1024_encaps_avx512<>(SB), NOSPLIT|NOFRAME, $0-0
 	PCALIGN $64
+	PUSHQ BP
 	ADJSP $16
 	BYTE $0x4c; BYTE $0x89; BYTE $0x44; BYTE $0x24; BYTE $0x08	// mov QWORD PTR [rsp+8], r8
 	CALL vg_mlkem1024_encaps_body_avx512<>(SB)
@@ -4289,10 +4316,12 @@ TEXT vg_mlkem1024_encaps_avx512<>(SB), NOSPLIT|NOFRAME, $0-0
 	BYTE $0x45; BYTE $0x31; BYTE $0xc9	// xor r9d, r9d
 	BYTE $0x45; BYTE $0x31; BYTE $0xd2	// xor r10d, r10d
 	BYTE $0xc5; BYTE $0xf4; BYTE $0x47; BYTE $0xc9	// kxorw k1, k1, k1
+	POPQ BP
 	RET
 
 TEXT vg_mlkem1024_keygen_matrix_avx512<>(SB), NOSPLIT|NOFRAME, $0-0
 	PCALIGN $64
+	PUSHQ BP
 	ADJSP $16
 	BYTE $0x48; BYTE $0x89; BYTE $0x4c; BYTE $0x24; BYTE $0x08	// mov QWORD PTR [rsp+8], rcx
 	CALL vg_mlkem1024_keygen_matrix_body_avx512<>(SB)
@@ -4351,10 +4380,12 @@ TEXT vg_mlkem1024_keygen_matrix_avx512<>(SB), NOSPLIT|NOFRAME, $0-0
 	BYTE $0x45; BYTE $0x31; BYTE $0xc9	// xor r9d, r9d
 	BYTE $0x45; BYTE $0x31; BYTE $0xd2	// xor r10d, r10d
 	BYTE $0xc5; BYTE $0xf4; BYTE $0x47; BYTE $0xc9	// kxorw k1, k1, k1
+	POPQ BP
 	RET
 
 TEXT vg_mlkem1024_decaps_matrix_avx512<>(SB), NOSPLIT|NOFRAME, $0-0
 	PCALIGN $64
+	PUSHQ BP
 	ADJSP $16
 	BYTE $0x48; BYTE $0x89; BYTE $0x4c; BYTE $0x24; BYTE $0x08	// mov QWORD PTR [rsp+8], rcx
 	CALL vg_mlkem1024_decaps_matrix_body_avx512<>(SB)
@@ -4413,10 +4444,12 @@ TEXT vg_mlkem1024_decaps_matrix_avx512<>(SB), NOSPLIT|NOFRAME, $0-0
 	BYTE $0x45; BYTE $0x31; BYTE $0xc9	// xor r9d, r9d
 	BYTE $0x45; BYTE $0x31; BYTE $0xd2	// xor r10d, r10d
 	BYTE $0xc5; BYTE $0xf4; BYTE $0x47; BYTE $0xc9	// kxorw k1, k1, k1
+	POPQ BP
 	RET
 
 TEXT vg_mlkem768_encaps_h_avx2<>(SB), NOSPLIT|NOFRAME, $0-0
 	PCALIGN $64
+	PUSHQ BP
 	ADJSP $16
 	BYTE $0x4c; BYTE $0x89; BYTE $0x4c; BYTE $0x24; BYTE $0x08	// mov QWORD PTR [rsp+8], r9
 	CALL vg_mlkem768_encaps_h_body_avx2<>(SB)
@@ -4458,10 +4491,12 @@ TEXT vg_mlkem768_encaps_h_avx2<>(SB), NOSPLIT|NOFRAME, $0-0
 	BYTE $0x45; BYTE $0x31; BYTE $0xc0	// xor r8d, r8d
 	BYTE $0x45; BYTE $0x31; BYTE $0xc9	// xor r9d, r9d
 	BYTE $0x45; BYTE $0x31; BYTE $0xd2	// xor r10d, r10d
+	POPQ BP
 	RET
 
 TEXT vg_mlkem768_encaps_avx2<>(SB), NOSPLIT|NOFRAME, $0-0
 	PCALIGN $64
+	PUSHQ BP
 	ADJSP $16
 	BYTE $0x4c; BYTE $0x89; BYTE $0x44; BYTE $0x24; BYTE $0x08	// mov QWORD PTR [rsp+8], r8
 	CALL vg_mlkem768_encaps_body_avx2<>(SB)
@@ -4503,10 +4538,12 @@ TEXT vg_mlkem768_encaps_avx2<>(SB), NOSPLIT|NOFRAME, $0-0
 	BYTE $0x45; BYTE $0x31; BYTE $0xc0	// xor r8d, r8d
 	BYTE $0x45; BYTE $0x31; BYTE $0xc9	// xor r9d, r9d
 	BYTE $0x45; BYTE $0x31; BYTE $0xd2	// xor r10d, r10d
+	POPQ BP
 	RET
 
 TEXT vg_mlkem768_keygen_matrix_avx2<>(SB), NOSPLIT|NOFRAME, $0-0
 	PCALIGN $64
+	PUSHQ BP
 	ADJSP $16
 	BYTE $0x48; BYTE $0x89; BYTE $0x4c; BYTE $0x24; BYTE $0x08	// mov QWORD PTR [rsp+8], rcx
 	CALL vg_mlkem768_keygen_matrix_body_avx2<>(SB)
@@ -4548,10 +4585,12 @@ TEXT vg_mlkem768_keygen_matrix_avx2<>(SB), NOSPLIT|NOFRAME, $0-0
 	BYTE $0x45; BYTE $0x31; BYTE $0xc0	// xor r8d, r8d
 	BYTE $0x45; BYTE $0x31; BYTE $0xc9	// xor r9d, r9d
 	BYTE $0x45; BYTE $0x31; BYTE $0xd2	// xor r10d, r10d
+	POPQ BP
 	RET
 
 TEXT vg_mlkem768_decaps_matrix_avx2<>(SB), NOSPLIT|NOFRAME, $0-0
 	PCALIGN $64
+	PUSHQ BP
 	ADJSP $16
 	BYTE $0x48; BYTE $0x89; BYTE $0x4c; BYTE $0x24; BYTE $0x08	// mov QWORD PTR [rsp+8], rcx
 	CALL vg_mlkem768_decaps_matrix_body_avx2<>(SB)
@@ -4593,10 +4632,12 @@ TEXT vg_mlkem768_decaps_matrix_avx2<>(SB), NOSPLIT|NOFRAME, $0-0
 	BYTE $0x45; BYTE $0x31; BYTE $0xc0	// xor r8d, r8d
 	BYTE $0x45; BYTE $0x31; BYTE $0xc9	// xor r9d, r9d
 	BYTE $0x45; BYTE $0x31; BYTE $0xd2	// xor r10d, r10d
+	POPQ BP
 	RET
 
 TEXT vg_mlkem1024_encaps_h_avx2<>(SB), NOSPLIT|NOFRAME, $0-0
 	PCALIGN $64
+	PUSHQ BP
 	ADJSP $16
 	BYTE $0x4c; BYTE $0x89; BYTE $0x4c; BYTE $0x24; BYTE $0x08	// mov QWORD PTR [rsp+8], r9
 	CALL vg_mlkem1024_encaps_h_body_avx2<>(SB)
@@ -4638,10 +4679,12 @@ TEXT vg_mlkem1024_encaps_h_avx2<>(SB), NOSPLIT|NOFRAME, $0-0
 	BYTE $0x45; BYTE $0x31; BYTE $0xc0	// xor r8d, r8d
 	BYTE $0x45; BYTE $0x31; BYTE $0xc9	// xor r9d, r9d
 	BYTE $0x45; BYTE $0x31; BYTE $0xd2	// xor r10d, r10d
+	POPQ BP
 	RET
 
 TEXT vg_mlkem1024_encaps_avx2<>(SB), NOSPLIT|NOFRAME, $0-0
 	PCALIGN $64
+	PUSHQ BP
 	ADJSP $16
 	BYTE $0x4c; BYTE $0x89; BYTE $0x44; BYTE $0x24; BYTE $0x08	// mov QWORD PTR [rsp+8], r8
 	CALL vg_mlkem1024_encaps_body_avx2<>(SB)
@@ -4683,10 +4726,12 @@ TEXT vg_mlkem1024_encaps_avx2<>(SB), NOSPLIT|NOFRAME, $0-0
 	BYTE $0x45; BYTE $0x31; BYTE $0xc0	// xor r8d, r8d
 	BYTE $0x45; BYTE $0x31; BYTE $0xc9	// xor r9d, r9d
 	BYTE $0x45; BYTE $0x31; BYTE $0xd2	// xor r10d, r10d
+	POPQ BP
 	RET
 
 TEXT vg_mlkem1024_keygen_matrix_avx2<>(SB), NOSPLIT|NOFRAME, $0-0
 	PCALIGN $64
+	PUSHQ BP
 	ADJSP $16
 	BYTE $0x48; BYTE $0x89; BYTE $0x4c; BYTE $0x24; BYTE $0x08	// mov QWORD PTR [rsp+8], rcx
 	CALL vg_mlkem1024_keygen_matrix_body_avx2<>(SB)
@@ -4728,10 +4773,12 @@ TEXT vg_mlkem1024_keygen_matrix_avx2<>(SB), NOSPLIT|NOFRAME, $0-0
 	BYTE $0x45; BYTE $0x31; BYTE $0xc0	// xor r8d, r8d
 	BYTE $0x45; BYTE $0x31; BYTE $0xc9	// xor r9d, r9d
 	BYTE $0x45; BYTE $0x31; BYTE $0xd2	// xor r10d, r10d
+	POPQ BP
 	RET
 
 TEXT vg_mlkem1024_decaps_matrix_avx2<>(SB), NOSPLIT|NOFRAME, $0-0
 	PCALIGN $64
+	PUSHQ BP
 	ADJSP $16
 	BYTE $0x48; BYTE $0x89; BYTE $0x4c; BYTE $0x24; BYTE $0x08	// mov QWORD PTR [rsp+8], rcx
 	CALL vg_mlkem1024_decaps_matrix_body_avx2<>(SB)
@@ -4773,10 +4820,12 @@ TEXT vg_mlkem1024_decaps_matrix_avx2<>(SB), NOSPLIT|NOFRAME, $0-0
 	BYTE $0x45; BYTE $0x31; BYTE $0xc0	// xor r8d, r8d
 	BYTE $0x45; BYTE $0x31; BYTE $0xc9	// xor r9d, r9d
 	BYTE $0x45; BYTE $0x31; BYTE $0xd2	// xor r10d, r10d
+	POPQ BP
 	RET
 
 TEXT vg_mlkem768_encaps_h_avx<>(SB), NOSPLIT|NOFRAME, $0-0
 	PCALIGN $64
+	PUSHQ BP
 	ADJSP $16
 	BYTE $0x4c; BYTE $0x89; BYTE $0x4c; BYTE $0x24; BYTE $0x08	// mov QWORD PTR [rsp+8], r9
 	CALL vg_mlkem768_encaps_h_body<>(SB)
@@ -4818,10 +4867,12 @@ TEXT vg_mlkem768_encaps_h_avx<>(SB), NOSPLIT|NOFRAME, $0-0
 	BYTE $0x45; BYTE $0x31; BYTE $0xc0	// xor r8d, r8d
 	BYTE $0x45; BYTE $0x31; BYTE $0xc9	// xor r9d, r9d
 	BYTE $0x45; BYTE $0x31; BYTE $0xd2	// xor r10d, r10d
+	POPQ BP
 	RET
 
 TEXT vg_mlkem768_encaps_avx<>(SB), NOSPLIT|NOFRAME, $0-0
 	PCALIGN $64
+	PUSHQ BP
 	ADJSP $16
 	BYTE $0x4c; BYTE $0x89; BYTE $0x44; BYTE $0x24; BYTE $0x08	// mov QWORD PTR [rsp+8], r8
 	CALL vg_mlkem768_encaps_body<>(SB)
@@ -4863,10 +4914,12 @@ TEXT vg_mlkem768_encaps_avx<>(SB), NOSPLIT|NOFRAME, $0-0
 	BYTE $0x45; BYTE $0x31; BYTE $0xc0	// xor r8d, r8d
 	BYTE $0x45; BYTE $0x31; BYTE $0xc9	// xor r9d, r9d
 	BYTE $0x45; BYTE $0x31; BYTE $0xd2	// xor r10d, r10d
+	POPQ BP
 	RET
 
 TEXT vg_mlkem768_keygen_matrix_avx<>(SB), NOSPLIT|NOFRAME, $0-0
 	PCALIGN $64
+	PUSHQ BP
 	ADJSP $16
 	BYTE $0x48; BYTE $0x89; BYTE $0x4c; BYTE $0x24; BYTE $0x08	// mov QWORD PTR [rsp+8], rcx
 	CALL vg_mlkem768_keygen_body<>(SB)
@@ -4908,10 +4961,12 @@ TEXT vg_mlkem768_keygen_matrix_avx<>(SB), NOSPLIT|NOFRAME, $0-0
 	BYTE $0x45; BYTE $0x31; BYTE $0xc0	// xor r8d, r8d
 	BYTE $0x45; BYTE $0x31; BYTE $0xc9	// xor r9d, r9d
 	BYTE $0x45; BYTE $0x31; BYTE $0xd2	// xor r10d, r10d
+	POPQ BP
 	RET
 
 TEXT vg_mlkem768_decaps_matrix_avx<>(SB), NOSPLIT|NOFRAME, $0-0
 	PCALIGN $64
+	PUSHQ BP
 	ADJSP $16
 	BYTE $0x48; BYTE $0x89; BYTE $0x4c; BYTE $0x24; BYTE $0x08	// mov QWORD PTR [rsp+8], rcx
 	CALL vg_mlkem768_decaps_body<>(SB)
@@ -4953,10 +5008,12 @@ TEXT vg_mlkem768_decaps_matrix_avx<>(SB), NOSPLIT|NOFRAME, $0-0
 	BYTE $0x45; BYTE $0x31; BYTE $0xc0	// xor r8d, r8d
 	BYTE $0x45; BYTE $0x31; BYTE $0xc9	// xor r9d, r9d
 	BYTE $0x45; BYTE $0x31; BYTE $0xd2	// xor r10d, r10d
+	POPQ BP
 	RET
 
 TEXT vg_mlkem1024_encaps_h_avx<>(SB), NOSPLIT|NOFRAME, $0-0
 	PCALIGN $64
+	PUSHQ BP
 	ADJSP $16
 	BYTE $0x4c; BYTE $0x89; BYTE $0x4c; BYTE $0x24; BYTE $0x08	// mov QWORD PTR [rsp+8], r9
 	CALL vg_mlkem1024_encaps_h_body<>(SB)
@@ -4998,10 +5055,12 @@ TEXT vg_mlkem1024_encaps_h_avx<>(SB), NOSPLIT|NOFRAME, $0-0
 	BYTE $0x45; BYTE $0x31; BYTE $0xc0	// xor r8d, r8d
 	BYTE $0x45; BYTE $0x31; BYTE $0xc9	// xor r9d, r9d
 	BYTE $0x45; BYTE $0x31; BYTE $0xd2	// xor r10d, r10d
+	POPQ BP
 	RET
 
 TEXT vg_mlkem1024_encaps_avx<>(SB), NOSPLIT|NOFRAME, $0-0
 	PCALIGN $64
+	PUSHQ BP
 	ADJSP $16
 	BYTE $0x4c; BYTE $0x89; BYTE $0x44; BYTE $0x24; BYTE $0x08	// mov QWORD PTR [rsp+8], r8
 	CALL vg_mlkem1024_encaps_body<>(SB)
@@ -5043,10 +5102,12 @@ TEXT vg_mlkem1024_encaps_avx<>(SB), NOSPLIT|NOFRAME, $0-0
 	BYTE $0x45; BYTE $0x31; BYTE $0xc0	// xor r8d, r8d
 	BYTE $0x45; BYTE $0x31; BYTE $0xc9	// xor r9d, r9d
 	BYTE $0x45; BYTE $0x31; BYTE $0xd2	// xor r10d, r10d
+	POPQ BP
 	RET
 
 TEXT vg_mlkem1024_keygen_matrix_avx<>(SB), NOSPLIT|NOFRAME, $0-0
 	PCALIGN $64
+	PUSHQ BP
 	ADJSP $16
 	BYTE $0x48; BYTE $0x89; BYTE $0x4c; BYTE $0x24; BYTE $0x08	// mov QWORD PTR [rsp+8], rcx
 	CALL vg_mlkem1024_keygen_body<>(SB)
@@ -5088,10 +5149,12 @@ TEXT vg_mlkem1024_keygen_matrix_avx<>(SB), NOSPLIT|NOFRAME, $0-0
 	BYTE $0x45; BYTE $0x31; BYTE $0xc0	// xor r8d, r8d
 	BYTE $0x45; BYTE $0x31; BYTE $0xc9	// xor r9d, r9d
 	BYTE $0x45; BYTE $0x31; BYTE $0xd2	// xor r10d, r10d
+	POPQ BP
 	RET
 
 TEXT vg_mlkem1024_decaps_matrix_avx<>(SB), NOSPLIT|NOFRAME, $0-0
 	PCALIGN $64
+	PUSHQ BP
 	ADJSP $16
 	BYTE $0x48; BYTE $0x89; BYTE $0x4c; BYTE $0x24; BYTE $0x08	// mov QWORD PTR [rsp+8], rcx
 	CALL vg_mlkem1024_decaps_body<>(SB)
@@ -5133,10 +5196,12 @@ TEXT vg_mlkem1024_decaps_matrix_avx<>(SB), NOSPLIT|NOFRAME, $0-0
 	BYTE $0x45; BYTE $0x31; BYTE $0xc0	// xor r8d, r8d
 	BYTE $0x45; BYTE $0x31; BYTE $0xc9	// xor r9d, r9d
 	BYTE $0x45; BYTE $0x31; BYTE $0xd2	// xor r10d, r10d
+	POPQ BP
 	RET
 
 TEXT vg_mlkem768_encaps_h<>(SB), NOSPLIT|NOFRAME, $0-0
 	PCALIGN $64
+	PUSHQ BP
 	ADJSP $16
 	BYTE $0x4c; BYTE $0x89; BYTE $0x4c; BYTE $0x24; BYTE $0x08	// mov QWORD PTR [rsp+8], r9
 	CALL vg_mlkem768_encaps_h_body<>(SB)
@@ -5179,10 +5244,12 @@ TEXT vg_mlkem768_encaps_h<>(SB), NOSPLIT|NOFRAME, $0-0
 	BYTE $0x45; BYTE $0x31; BYTE $0xc0	// xor r8d, r8d
 	BYTE $0x45; BYTE $0x31; BYTE $0xc9	// xor r9d, r9d
 	BYTE $0x45; BYTE $0x31; BYTE $0xd2	// xor r10d, r10d
+	POPQ BP
 	RET
 
 TEXT vg_mlkem768_encaps<>(SB), NOSPLIT|NOFRAME, $0-0
 	PCALIGN $64
+	PUSHQ BP
 	ADJSP $16
 	BYTE $0x4c; BYTE $0x89; BYTE $0x44; BYTE $0x24; BYTE $0x08	// mov QWORD PTR [rsp+8], r8
 	CALL vg_mlkem768_encaps_body<>(SB)
@@ -5225,10 +5292,12 @@ TEXT vg_mlkem768_encaps<>(SB), NOSPLIT|NOFRAME, $0-0
 	BYTE $0x45; BYTE $0x31; BYTE $0xc0	// xor r8d, r8d
 	BYTE $0x45; BYTE $0x31; BYTE $0xc9	// xor r9d, r9d
 	BYTE $0x45; BYTE $0x31; BYTE $0xd2	// xor r10d, r10d
+	POPQ BP
 	RET
 
 TEXT vg_mlkem768_keygen_matrix<>(SB), NOSPLIT|NOFRAME, $0-0
 	PCALIGN $64
+	PUSHQ BP
 	ADJSP $16
 	BYTE $0x48; BYTE $0x89; BYTE $0x4c; BYTE $0x24; BYTE $0x08	// mov QWORD PTR [rsp+8], rcx
 	CALL vg_mlkem768_keygen_body<>(SB)
@@ -5271,10 +5340,12 @@ TEXT vg_mlkem768_keygen_matrix<>(SB), NOSPLIT|NOFRAME, $0-0
 	BYTE $0x45; BYTE $0x31; BYTE $0xc0	// xor r8d, r8d
 	BYTE $0x45; BYTE $0x31; BYTE $0xc9	// xor r9d, r9d
 	BYTE $0x45; BYTE $0x31; BYTE $0xd2	// xor r10d, r10d
+	POPQ BP
 	RET
 
 TEXT vg_mlkem768_decaps_matrix<>(SB), NOSPLIT|NOFRAME, $0-0
 	PCALIGN $64
+	PUSHQ BP
 	ADJSP $16
 	BYTE $0x48; BYTE $0x89; BYTE $0x4c; BYTE $0x24; BYTE $0x08	// mov QWORD PTR [rsp+8], rcx
 	CALL vg_mlkem768_decaps_body<>(SB)
@@ -5317,10 +5388,12 @@ TEXT vg_mlkem768_decaps_matrix<>(SB), NOSPLIT|NOFRAME, $0-0
 	BYTE $0x45; BYTE $0x31; BYTE $0xc0	// xor r8d, r8d
 	BYTE $0x45; BYTE $0x31; BYTE $0xc9	// xor r9d, r9d
 	BYTE $0x45; BYTE $0x31; BYTE $0xd2	// xor r10d, r10d
+	POPQ BP
 	RET
 
 TEXT vg_mlkem1024_encaps_h<>(SB), NOSPLIT|NOFRAME, $0-0
 	PCALIGN $64
+	PUSHQ BP
 	ADJSP $16
 	BYTE $0x4c; BYTE $0x89; BYTE $0x4c; BYTE $0x24; BYTE $0x08	// mov QWORD PTR [rsp+8], r9
 	CALL vg_mlkem1024_encaps_h_body<>(SB)
@@ -5363,10 +5436,12 @@ TEXT vg_mlkem1024_encaps_h<>(SB), NOSPLIT|NOFRAME, $0-0
 	BYTE $0x45; BYTE $0x31; BYTE $0xc0	// xor r8d, r8d
 	BYTE $0x45; BYTE $0x31; BYTE $0xc9	// xor r9d, r9d
 	BYTE $0x45; BYTE $0x31; BYTE $0xd2	// xor r10d, r10d
+	POPQ BP
 	RET
 
 TEXT vg_mlkem1024_encaps<>(SB), NOSPLIT|NOFRAME, $0-0
 	PCALIGN $64
+	PUSHQ BP
 	ADJSP $16
 	BYTE $0x4c; BYTE $0x89; BYTE $0x44; BYTE $0x24; BYTE $0x08	// mov QWORD PTR [rsp+8], r8
 	CALL vg_mlkem1024_encaps_body<>(SB)
@@ -5409,10 +5484,12 @@ TEXT vg_mlkem1024_encaps<>(SB), NOSPLIT|NOFRAME, $0-0
 	BYTE $0x45; BYTE $0x31; BYTE $0xc0	// xor r8d, r8d
 	BYTE $0x45; BYTE $0x31; BYTE $0xc9	// xor r9d, r9d
 	BYTE $0x45; BYTE $0x31; BYTE $0xd2	// xor r10d, r10d
+	POPQ BP
 	RET
 
 TEXT vg_mlkem1024_keygen_matrix<>(SB), NOSPLIT|NOFRAME, $0-0
 	PCALIGN $64
+	PUSHQ BP
 	ADJSP $16
 	BYTE $0x48; BYTE $0x89; BYTE $0x4c; BYTE $0x24; BYTE $0x08	// mov QWORD PTR [rsp+8], rcx
 	CALL vg_mlkem1024_keygen_body<>(SB)
@@ -5455,10 +5532,12 @@ TEXT vg_mlkem1024_keygen_matrix<>(SB), NOSPLIT|NOFRAME, $0-0
 	BYTE $0x45; BYTE $0x31; BYTE $0xc0	// xor r8d, r8d
 	BYTE $0x45; BYTE $0x31; BYTE $0xc9	// xor r9d, r9d
 	BYTE $0x45; BYTE $0x31; BYTE $0xd2	// xor r10d, r10d
+	POPQ BP
 	RET
 
 TEXT vg_mlkem1024_decaps_matrix<>(SB), NOSPLIT|NOFRAME, $0-0
 	PCALIGN $64
+	PUSHQ BP
 	ADJSP $16
 	BYTE $0x48; BYTE $0x89; BYTE $0x4c; BYTE $0x24; BYTE $0x08	// mov QWORD PTR [rsp+8], rcx
 	CALL vg_mlkem1024_decaps_body<>(SB)
@@ -5501,6 +5580,7 @@ TEXT vg_mlkem1024_decaps_matrix<>(SB), NOSPLIT|NOFRAME, $0-0
 	BYTE $0x45; BYTE $0x31; BYTE $0xc0	// xor r8d, r8d
 	BYTE $0x45; BYTE $0x31; BYTE $0xc9	// xor r9d, r9d
 	BYTE $0x45; BYTE $0x31; BYTE $0xd2	// xor r10d, r10d
+	POPQ BP
 	RET
 
 TEXT vg_mlkem1024_check_ek<>(SB), NOSPLIT|NOFRAME, $0-0

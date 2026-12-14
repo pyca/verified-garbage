@@ -1,5 +1,6 @@
 module
 
+public import VerifiedGarbage.Impl.Save.X86_64
 public import VerifiedGarbage.Impl.ForwardCall.X86_64Slots
 public import VerifiedGarbage.Impl.Bignum.X86_64.MontFn
 public import VerifiedGarbage.Impl.Scrub.X86_64.Fn
@@ -124,6 +125,6 @@ def derivePublic (v : VecLevel) (mul : Nat → Nat → Nat → Prog isa) (ex : N
 multiplication `mul` and the exponentiation `ex`, its cleanup at the level
 `v`. -/
 def checkDomain (v : VecLevel) (mul : Nat → Nat → Nat → Prog isa) (ex : Nat → Nat → List (Prog isa)) : Prog isa :=
-  scrubAll v 32 8 (VettedValidation.code (Domain.CheckDomain.code mul ex (r2 mul .call)))
+  Impl.Save.X86_64.withSave [.rbp] <| scrubAll v 32 8 (VettedValidation.code (Domain.CheckDomain.code mul ex (r2 mul .call)))
 
 end VG.Impl.Ffdh.X86_64.Fn

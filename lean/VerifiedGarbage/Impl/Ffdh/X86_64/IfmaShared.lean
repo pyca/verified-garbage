@@ -1,5 +1,6 @@
 module
 
+public import VerifiedGarbage.Impl.Save.X86_64
 public import VerifiedGarbage.Impl.Ffdh.X86_64.Fn
 public import VerifiedGarbage.Impl.Ffdh.X86_64.Ifma
 
@@ -57,6 +58,6 @@ def checkPrivateIfma : Prog isa := scrubAll .evex 32 16 (IfmaShared.privateCode 
 def derivePublicIfma : Prog isa := scrubAll .evex 32 16 (IfmaShared.deriveCode mul)
 
 /-- `Spec.Ffdh.checkDomainApi`'s function, as `checkPublicIfma`. -/
-def checkDomainIfma : Prog isa := scrubAll .evex 32 16 (IfmaShared.domainCode mul)
+def checkDomainIfma : Prog isa := Impl.Save.X86_64.withSave [.rbp] <| scrubAll .evex 32 16 (IfmaShared.domainCode mul)
 
 end VG.Impl.Ffdh.X86_64.Fn

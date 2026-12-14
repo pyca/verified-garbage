@@ -4,6 +4,7 @@ public import VerifiedGarbage.Proof.Framework.X86_64.ScrubSaved
 public import VerifiedGarbage.Proof.Framework.X86_64.ScrubFns
 public import VerifiedGarbage.Proof.Framework.X86_64.ForwardRegs
 public import VerifiedGarbage.Proof.Framework.X86_64.TableFill
+public import VerifiedGarbage.Proof.Framework.X86_64.ScrubFillG
 
 /-!
 # Cleanups of code that calls functions of public address, in a frame that saves `rbp` (x86-64)
@@ -315,6 +316,46 @@ theorem SaveFacts.of_sat {A : Abi isa} {api : Api}
     {stack : Nat} (hk : (api.sig.words A.ptrBits).length ≤ 6) (hr : stack + 16 ≤ 2 ^ 64)
     (hsat : ∃ s, (api.contract A (stack + 8)).pre s) : SaveFacts A api stack :=
   ⟨⟨_, _, _, contract_eq_of hc A⟩, hk, hr, hsat⟩
+
+/-- `SelScrub.scrubbed` in a frame that saves `rbp`. -/
+theorem SelScrub.scrubbedS {api : Api} (r : Unscrubbed api target) {n rb : Nat}
+    (a : SelScrub api.sig n rb r.code) (hpost : PostOut r.contract (retBitsOf r))
+    (hn : r.stack = n := by rfl) (hb : retBitsOf r = rb := by rfl) (ht : r.tables = [] := by rfl)
+    (hf : SaveFacts (artAbi r.consts api.sig r.tables) api r.stack := by save_facts)
+    {kc : Contract isa}
+    (hkc : api.contract (artAbi r.consts api.sig r.tables) (r.stack + 8) = kc := by exact rfl) :
+    VerifiedScrubbed target (Impl.Save.X86_64.withSave [.rbp] (scrubSel a.level rb n a.runs r.code)) kc rb := by
+  subst hkc
+  have h' := SelScrub.scrubbed r a hpost hn hb ht
+  subst hn hb
+  have hs := a.side
+  rw [← ht] at hs
+  exact Unscrubbed.saved r h' (scrubKs_spSafe r.spSafe) (scrubKs_depth hs) (scrubKs_inames_eq ..)
+    (tablesCall_of_side hs) hpost hf
+
+/-- `verifiedScrubbedAllFillG` in a frame that saves `rbp`. -/
+theorem verifiedScrubbedAllFillGS {api : Api} (r : Unscrubbed api target) (v : VecLevel) {a : Prog isa}
+    {ks k : Nat} {n : String → Nat} {stack rb : Nat}
+    (hpost : PostOut r.contract (retBitsOf r)) (hf : FillG k n a r.code)
+    (hks : ks ≤ k) (hk : k ≤ v.level) (ts : List (String × List FnTable) := [])
+    (hn : r.stack = stack := by rfl) (hb : retBitsOf r = rb := by rfl) (htb : r.tables = ts := by rfl)
+    (ha : stubSideG a ks n stack ts = true := by lit_decide)
+    (hl : litSide stack rb = true := by decide)
+    (hsf : SaveFacts (artAbi r.consts api.sig r.tables) api r.stack := by save_facts)
+    {kc : Contract isa}
+    (hkc : api.contract (artAbi r.consts api.sig r.tables) (r.stack + 8) = kc := by exact rfl) :
+    VerifiedScrubbed target (Impl.Save.X86_64.withSave [.rbp] (scrubAll v rb stack r.code)) kc rb := by
+  subst hkc
+  have h := verifiedScrubbedAllFillG r v hpost hf hks hk ts hn hb htb ha hl
+  subst hn hb htb
+  have ha' := ha
+  simp only [stubSideG, ble_depthGK, lvAll_eq, Bool.and_eq_true, decide_eq_true_eq] at ha'
+  obtain ⟨⟨hd, -⟩, ht⟩ := ha'
+  have hl' := hl
+  simp only [litSide, Bool.and_eq_true, beq_iff_eq] at hl'
+  have hic : tablesCall r.code r.tables = true := by rw [tablesCall, hf.inames_eq]; exact ht
+  exact Unscrubbed.saved r h (scrubKs_spSafe r.spSafe)
+    (scrubKs_depth_of (Nat.le_trans hf.depth_le hd) hl'.1.1.2) (scrubKs_inames_eq ..) hic hpost hsf
 
 end Scrub
 

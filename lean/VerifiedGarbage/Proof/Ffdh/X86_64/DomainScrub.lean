@@ -1,5 +1,6 @@
 module
 
+public import VerifiedGarbage.Proof.Framework.X86_64.ScrubSavedFns
 public import VerifiedGarbage.Impl.Ffdh.X86_64.Domain
 public import VerifiedGarbage.Impl.Ffdh.X86_64.Fn
 public import VerifiedGarbage.Proof.Ffdh.X86_64.CheckPrivate.Backend
@@ -371,8 +372,10 @@ theorem domain_fill (v : RoundImpl) (e : ExpImpl) :
 constant time and returns without secret residue. -/
 theorem domain_scrubbed (v : RoundImpl) (e : ExpImpl) :
     VerifiedScrubbed target (Impl.Ffdh.X86_64.Fn.checkDomain (level v e) v.mm (e.code v.mm))
-      (Spec.Ffdh.checkDomainApi.contract (X86_64.abi.withConsts Impl.Ffdh.X86_64.VettedValidation.tableConsts) 8) 32 :=
-  verifiedScrubbedAllFillG (api := Spec.Ffdh.checkDomainApi)
+      (Spec.Ffdh.checkDomainApi.contract (X86_64.abi.withConsts Impl.Ffdh.X86_64.VettedValidation.tableConsts) 16) 32 :=
+  verifiedScrubbedAllFillGS (api := Spec.Ffdh.checkDomainApi)
+    (hsf := by exact (SaveFacts.of_sat rfl (by rw [artAbi_ptrBits]; decide) (by dsimp only; decide)
+      VettedValidation.sat16))
     { code := VettedValidation.emittedCode v e
       verified := VettedValidation.verified v e
       spSafe := VettedValidation.sp_safe v e } _ (Proof.Ffdh.X86_64.Scrub.checkDomainOut 8 Impl.Ffdh.X86_64.VettedValidation.tableConsts)
@@ -380,6 +383,6 @@ theorem domain_scrubbed (v : RoundImpl) (e : ExpImpl) :
 
 theorem domain_spSafe (v : RoundImpl) (e : ExpImpl) :
     (Impl.Ffdh.X86_64.Fn.checkDomain (level v e) v.mm (e.code v.mm)).all (fun i => !isa.writesSp i) = true :=
-  scrubKs_spSafe (VettedValidation.sp_safe v e)
+  withSave_spSafe [.rbp] (scrubKs_spSafe (VettedValidation.sp_safe v e))
 
 end VG.Proof.Ffdh.X86_64.DomainScrub
