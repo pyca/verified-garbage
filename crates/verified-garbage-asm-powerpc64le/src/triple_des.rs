@@ -151,7 +151,19 @@ bne %cr0, 27b
 bne %cr0, 21b
 .base64 "MAJK6DgCyulAAurpSAIK6lACKupYAkrqYAJq6mgCiupwAqrqeALK6oAC6uqIAgrrkAIq65gCSuugAmrrqAKK67ACquu4AsrrwALq68gCCuimAwh8"
 20:
-.base64 "IACBOQAAADgAAAz4CAAM+BAADPgYAAz4IAAM+CgADPgwAAz4OAAM+EAADPhIAAz4UAAM+FgADPhgAAz4aAAM+HAADPh4AAz4gACMOewHDHyAAIw57AcMfIAAjDnsBwx8gACMOewHDHyAAIw57AcMfIAAjDnsBwx8gACMOewHDHwAAAz4CAAM+BAADPgYAAz4IAAM+CgADPgwAAz4OAAM+EAADPhIAAz4UAAM+FgADPhgAAz4aAAM+HAADPh4AAz4IAQhOAAAADgAAGA4AACAOAAAoDgAAMA4AADgOAAAADkAACA5AABAOQAAYDkAAIA5IACATg==""#,
+.base64 "IACBOQAAADgCAGA5"
+7500:
+.base64 "AAAM+AgADPgQAAz4GAAM+CAADPgoAAz4MAAM+DgADPhAAIw5//9rOQAAKyg="
+bne %cr0, 7500b
+.base64 "7AcMfAYAYDk="
+7501:
+.base64 "gACMOewHDHz//2s5AAArKA=="
+bne %cr0, 7501b
+.base64 "AgBgOQ=="
+7502:
+.base64 "AAAM+AgADPgQAAz4GAAM+CAADPgoAAz4MAAM+DgADPhAAIw5//9rOQAAKyg="
+bne %cr0, 7502b
+.base64 "IAQhOAAAADgAAGA4AACAOAAAoDgAAMA4AADgOAAAADkAACA5AABAOQAAYDkAAIA5IACATg==""#,
         vg_triple_des_transpose = sym super::triple_des::vg_triple_des_transpose::vg_triple_des_transpose,
         vg_triple_des_pass = sym super::triple_des::vg_triple_des_pass::vg_triple_des_pass,
     )
@@ -210,7 +222,19 @@ bne %cr0, 27b
 bne %cr0, 21b
 .base64 "MAJK6DgCyulAAurpSAIK6lACKupYAkrqYAJq6mgCiupwAqrqeALK6oAC6uqIAgrrkAIq65gCSuugAmrrqAKK67ACquu4AsrrwALq68gCCuimAwh8"
 20:
-.base64 "IACBOQAAADgAAAz4CAAM+BAADPgYAAz4IAAM+CgADPgwAAz4OAAM+EAADPhIAAz4UAAM+FgADPhgAAz4aAAM+HAADPh4AAz4gACMOewHDHyAAIw57AcMfIAAjDnsBwx8gACMOewHDHyAAIw57AcMfIAAjDnsBwx8gACMOewHDHwAAAz4CAAM+BAADPgYAAz4IAAM+CgADPgwAAz4OAAM+EAADPhIAAz4UAAM+FgADPhgAAz4aAAM+HAADPh4AAz4IAQhOAAAADgAAGA4AACAOAAAoDgAAMA4AADgOAAAADkAACA5AABAOQAAYDkAAIA5IACATg==""#,
+.base64 "IACBOQAAADgCAGA5"
+7503:
+.base64 "AAAM+AgADPgQAAz4GAAM+CAADPgoAAz4MAAM+DgADPhAAIw5//9rOQAAKyg="
+bne %cr0, 7503b
+.base64 "7AcMfAYAYDk="
+7504:
+.base64 "gACMOewHDHz//2s5AAArKA=="
+bne %cr0, 7504b
+.base64 "AgBgOQ=="
+7505:
+.base64 "AAAM+AgADPgQAAz4GAAM+CAADPgoAAz4MAAM+DgADPhAAIw5//9rOQAAKyg="
+bne %cr0, 7505b
+.base64 "IAQhOAAAADgAAGA4AACAOAAAoDgAAMA4AADgOAAAADkAACA5AABAOQAAYDkAAIA5IACATg==""#,
         vg_triple_des_transpose = sym super::triple_des::vg_triple_des_transpose::vg_triple_des_transpose,
         vg_triple_des_pass = sym super::triple_des::vg_triple_des_pass::vg_triple_des_pass,
     )
