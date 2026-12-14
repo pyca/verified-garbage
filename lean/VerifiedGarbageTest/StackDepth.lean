@@ -66,6 +66,7 @@ theorem x86_64_push {i : X86_64.Instr} {s s' : X86_64.State} (h : X86_64.push i 
   all_goals
     split at h <;> cases h
   · exact regs _ _
+  · exact regs _ _
   · rfl
 
 theorem x86_push {i : X86.Instr} {s s' : X86.State} (h : X86.push i s = some s') :
