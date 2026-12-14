@@ -98,13 +98,17 @@ theorem SS.kcov (h : SS G STK σ c s) : Covers (s.rd ++ [G.rK]) (s.rd ++ s.wr) �
     (Covers.of_mem fun r hr => by rw [List.mem_singleton] at hr; subst hr; exact inS)
   exact ⟨Covers.append (Covers.refl _) hw, hw⟩
 
+/-- Calls change no memory, and returns nothing. -/
+theorem callsKeepMemPPC64LE : regionModel.CallsKeepMem := fun _ _ _ _ hc hr =>
+  ⟨(call_eq hc).2.2.2.1, by rw [ret_eq hr]⟩
+
 /-- Code in the key working space alone, from a state of the search. -/
-theorem SS.ksWP (h : SS G STK σ c s) {code : Prog isa} (hn : code.noCalls = true) {P : State → Prop}
+theorem SS.ksWP (h : SS G STK σ c s) {code : Prog isa} (hn : code.noFrames = true) {P : State → Prop}
     (hwp : WP isa code (G.ksState s) P) {Q : State → Prop}
     (k : ∀ t, P (G.ksState t) → t.rd = s.rd → t.wr = s.wr → Frame [G.rK] s.mem t.mem → Q t) :
     WP isa code s Q := by
   refine regionModel.wp_narrow (r := s.rd) (w := [G.rK]) hwp h.kcov.1 h.kcov.2
-    (Code.noFrames_of_noCalls hn) (.inl hn) fun t s' _ hr hw' f p => ?_
+    hn (.inr callsKeepMemPPC64LE) fun t s' _ hr hw' f p => ?_
   have hr' : s'.rd = s.rd := hr
   refine k s' ?_ hr' hw' f
   show P (s'.withRegions s'.rd _)
@@ -211,7 +215,7 @@ section
 variable {G : GP} {c : Cfg} {X : State → Prop}
 
 /-- An operation in the key working space, from a state of the search. -/
-theorem SS.ksOp {STK : Nat} {σ s : State} (h : SS G STK σ c s) {code : Prog isa} (hn : code.noCalls = true)
+theorem SS.ksOp {STK : Nat} {σ s : State} (h : SS G STK σ c s) {code : Prog isa} (hn : code.noFrames = true)
     {js ds : List Nat} {P : State → Prop} {ws : List Reg}
     (hwp : WP isa code (G.ksState s) fun t => Ws t G.KB (kz G.pLen) G.w nArrs ∧
       KKeep G.KB G.w js ds s.mem t.mem ∧ P t ∧ VG.Proof.Bignum.PPC64LE.Keep ws (G.ksState s) t) {Q : State → Prop}
@@ -481,14 +485,14 @@ variable {G : GP} {STK : Nat} {σ : State} {c : Cfg} {s : State}
 
 /-- Code in the key working space, also reading the regions `rs`. -/
 theorem SS.ksWPr (h : SS G STK σ c s) {rs : List Region} (hrs : Covers rs (s.rd ++ s.wr)) {code : Prog isa}
-    (hn : code.noCalls = true) {P : State → Prop} (hwp : WP isa code (s.withRegions (s.rd ++ rs) [G.rK]) P)
+    (hn : code.noFrames = true) {P : State → Prop} (hwp : WP isa code (s.withRegions (s.rd ++ rs) [G.rK]) P)
     {Q : State → Prop}
     (k : ∀ t, P (t.withRegions (s.rd ++ rs) [G.rK]) → t.rd = s.rd → t.wr = s.wr → Frame [G.rK] s.mem t.mem →
       Q t) :
     WP isa code s Q :=
   regionModel.wp_narrow (r := s.rd ++ rs) (w := [G.rK]) hwp
     (Covers.append_left (Covers.append_left (Covers.left (Covers.refl _)) hrs) h.kcov.2.right) h.kcov.2
-    (Code.noFrames_of_noCalls hn) (.inl hn) fun _ s' _ hr hw' f p => k s' p hr hw' f
+    hn (.inr callsKeepMemPPC64LE) fun _ s' _ hr hw' f p => k s' p hr hw' f
 
 end
 

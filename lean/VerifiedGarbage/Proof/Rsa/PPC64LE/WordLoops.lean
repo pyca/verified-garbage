@@ -112,6 +112,62 @@ theorem subWLoop_ok {s : State} {B : Addr} {Z dO dA dB m : Nat} (hs : Scr s B Z)
     generalize 2 ^ (64 * i) = P at *
     grind
 
+/-- `[o] := [a] - [b]` over `m` words (`countLoop .r8 subWBodyK`, through `r12`), from the
+carry `c` (clear for a borrow in): the difference and the carry out. -/
+theorem subWLoopK_ok {s : State} {B : Addr} {Z dO dA dB m : Nat} (hs : Scr s B Z)
+    (h5 : s.gpr .r5 = off B dO) (h6 : s.gpr .r6 = off B dA) (h7 : s.gpr .r7 = off B dB)
+    (h8 : s.gpr .r8 = BitVec.ofNat 64 m) (hm : 1 ≤ m) (hm' : m < 2 ^ 32)
+    (hO : dO + 8 * m ≤ Z) (hA : dA + 8 * m ≤ Z) (hB : dB + 8 * m ≤ Z)
+    (aA : AheadW dO dA m) (aB : AheadW dO dB m) :
+    WP isa (countLoop .r8 subWBodyK) s fun t =>
+      wordsVal t.mem B dO m + wordsVal s.mem B dB m + (1 - s.ca.toNat) =
+        wordsVal s.mem B dA m + 2 ^ (64 * m) * (1 - t.ca.toNat) ∧
+      Outside B dO (8 * m) s.mem t.mem ∧ Keep loopRegsK s t ∧
+      t.gpr .r5 = off B (dO + 8 * m) ∧ t.gpr .r6 = off B (dA + 8 * m) ∧ t.gpr .r7 = off B (dB + 8 * m) := by
+  have hnw := hs.nowrap
+  let Inv : Nat → State → Prop := fun i t =>
+    t.gpr .r5 = off B (dO + 8 * i) ∧ t.gpr .r6 = off B (dA + 8 * i) ∧ t.gpr .r7 = off B (dB + 8 * i) ∧
+      Outside B dO (8 * i) s.mem t.mem ∧
+      wordsVal t.mem B dO i + wordsVal s.mem B dB i + (1 - s.ca.toNat) =
+        wordsVal s.mem B dA i + 2 ^ (64 * i) * (1 - t.ca.toNat) ∧
+      Keep loopRegsK s t
+  refine WP.mono (wp_countdown (body := .block (subWBodyK ++ ([.subi .r8 .r8 1] : List Instr)))
+    (cnt := .r8) (N := m) (by omega_arith) (by omega_arith) Inv
+    (fun i hi t ⟨j5, j6, j7, jout, jeq, jk⟩ hc => ?_)
+    ⟨by rw [h5]; rfl, by rw [h6]; rfl, by rw [h7]; rfl, Outside.refl _ _ _ _,
+      by simp [wordsVal], Keep.refl _ _⟩ h8)
+    fun t ⟨j5, j6, j7, jout, jeq, jk⟩ => ⟨jeq, jout, jk, j5, j6, j7⟩
+  have hst := (show WP isa (.block (subWBodyK ++ ([.subi .r8 .r8 1] : List Instr))) t fun t' =>
+      (t'.gpr .r5 = off B (dO + 8 * i + 8) ∧ t'.gpr .r6 = off B (dA + 8 * i + 8) ∧
+        t'.gpr .r7 = off B (dB + 8 * i + 8) ∧ t'.gpr .r8 = t.gpr .r8 - BitVec.ofNat 64 1 ∧
+        t'.ca = decide (2 ^ 64 ≤ (word t.mem B (dA + 8 * i)).toNat +
+          (2 ^ 64 - 1 - (word t.mem B (dB + 8 * i)).toNat) + t.ca.toNat) ∧
+        t'.mem = t.mem.writeW (off B (dO + 8 * i)) (BitVec.ofNat 64 ((word t.mem B (dA + 8 * i)).toNat +
+          (2 ^ 64 - 1 - (word t.mem B (dB + 8 * i)).toNat) + t.ca.toNat))) ∧ Keep loopRegsK t t' from by
+    refine WP.keep _ ?_ (by decide)
+    mcrun [subWBodyK, j5, j6, j7, exec_load_d, exec_store_d,
+      (hs.congr jk.wr).ld (show dA + 8 * i + 8 ≤ Z by omega_arith),
+      (hs.congr jk.wr).ld (show dB + 8 * i + 8 ≤ Z by omega_arith),
+      (hs.congr jk.wr).st (show dO + 8 * i + 8 ≤ Z by omega_arith)])
+  refine WP.mono hst fun t' ⟨⟨l5, l6, l7, l8, lc, lm⟩, lk⟩ => ⟨⟨?_, ?_, ?_, ?_, ?_, jk.trans' lk⟩, l8⟩
+  · rw [l5, show dO + 8 * i + 8 = dO + 8 * (i + 1) by omega_arith]
+  · rw [l6, show dA + 8 * i + 8 = dA + 8 * (i + 1) by omega_arith]
+  · rw [l7, show dB + 8 * i + 8 = dB + 8 * (i + 1) by omega_arith]
+  · rw [lm]
+    exact (jout.mono (Nat.le_refl _) (by omega_arith)).trans
+      ((writeW_outside _ B (d := dO + 8 * i) _ (by omega_arith)).mono (by omega_arith) (by omega_arith))
+  · have wa : word t.mem B (dA + 8 * i) = word s.mem B (dA + 8 * i) :=
+      jout.word (by have := aA.outside hi; omega_arith) (by omega_arith)
+    have wb : word t.mem B (dB + 8 * i) = word s.mem B (dB + 8 * i) :=
+      jout.word (by have := aB.outside hi; omega_arith) (by omega_arith)
+    have k := subW_arith (word t.mem B (dA + 8 * i)).toNat (word t.mem B (dB + 8 * i)).toNat t.ca.toNat
+      (BitVec.isLt _) (BitVec.isLt _) (by cases t.ca <;> decide)
+    rw [lm, lc, wordsVal_write_top _ _ _ _ _ (by omega_arith), wordsVal_succ_top s.mem B dB i,
+      wordsVal_succ_top s.mem B dA i, ← pow64_mul i, BitVec.toNat_ofNat]
+    rw [wa, wb] at k ⊢
+    generalize 2 ^ (64 * i) = P at *
+    grind
+
 /-- A word of the selection, on bit vectors. -/
 theorem selectW_arith (x y : BitVec 64) (b : Bool) :
     ((y ^^^ x) &&& (BitVec.ofNat 64 0 - BitVec.ofNat 64 (if b then 1 else 0))) ^^^ x = if b then y else x := by

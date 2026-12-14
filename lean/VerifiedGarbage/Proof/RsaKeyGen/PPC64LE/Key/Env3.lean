@@ -198,7 +198,7 @@ theorem sub3_self_ok {s : State} {B : Addr} {Z w N o b : Nat} (h : Ws s B Z w N)
     (ho : o < N) (hb : b < N) (hN : N ≤ 256) (hob : o ≠ b) :
     WP isa (sub3 o o b) s fun t => Ws t B Z w N ∧ KeyWorkspace.Keep B w [o] [] s.mem t.mem ∧
       num t.mem B w o + num s.mem B w b = num s.mem B w o + 2 ^ (32 * w) * (t.gpr .r9).toNat ∧
-      (t.gpr .r9).toNat ≤ 1 ∧ Keep opRegs s t :=
+      (t.gpr .r9).toNat ≤ 1 ∧ Keep subRegs s t :=
   sub3_gen_ok h ho ho hb hN (.inl (Nat.le_refl _)) (ahead_of_ne hob)
 
 /-- `sel o o b sl`: `[o] := [b]` if the slot `sl` is 1, kept if it is 0. -/
@@ -246,7 +246,7 @@ abbrev allSlots : List Nat := [X0, X1, X2, X3, X4, X5, X6, X7, X8, sOdd, sB, sC]
 abbrev allArrs : List Nat := List.range nArr
 
 /-- The registers the key routines change. -/
-abbrev opsRegs : List Reg := [.r0, .r3, .r4, .r5, .r6, .r7, .r8, .r9, .r10]
+abbrev opsRegs : List Reg := [.r0, .r3, .r4, .r5, .r6, .r7, .r8, .r9, .r10, .r12]
 
 /-- The registers the body changes, but for the entry's: also the loops' count. -/
 abbrev bodyRegs : List Reg := [.r0, .r3, .r4, .r5, .r6, .r7, .r8, .r9, .r10, .r11, .r12]

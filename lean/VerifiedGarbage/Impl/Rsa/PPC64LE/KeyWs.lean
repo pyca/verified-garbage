@@ -20,7 +20,8 @@ so their addresses and branches depend only on `w` and `B`. The word loops
 use `r5`–`r8` (pointers and the count), `r9` (the borrow, the carry or a
 mask) and `r0`, `r3` (temporaries), all volatile:
 
-* `sub3 o a b`: `[o] := [a] - [b]` modulo `2^(32 w)`, the borrow in `r9`.
+* `sub3 o a b`: `[o] := [a] - [b]` modulo `2^(32 w)`, the borrow in `r9`,
+  by a call of one function, `vg_rsa_key_sub`, which also changes `r10` and `r12`.
 * `sel o a b sl`: `[o] := [b]` if the slot `sl` holds 1, `[a]` if it holds 0.
 * `copy o a`: `[o] := [a]`.
 * `half j`: `[j] := ([j] + r9 · 2^(32 w)) / 2`, for `r9` 0 or 1.
@@ -74,13 +75,35 @@ def subWBody : List Instr :=
   [.load .d .r0 .r6 0, .load .d .r3 .r7 0, .sube .r0 .r0 .r3, .store .d .r0 .r5 0,
     .addi .r5 .r5 8, .addi .r6 .r6 8, .addi .r7 .r7 8]
 
-/-- `[o] := [a] - [b]`, the borrow out in `r9`: `w / 2` words with the carry
-bit, set first (`0 - 0` does not borrow). -/
-def sub3 (o a b : Nat) : Prog isa :=
-  .seq (.block (ptr .r5 o ++ ptr .r6 a ++ ptr .r7 b))
+/-- One digit of `[a] - [b]`, the borrow in `r9`, to `[o]`, through `r12`. -/
+def subBodyK : List Instr :=
+  [.load .w .r0 .r6 0, .load .w .r12 .r7 0, .sub .r0 .r0 .r12, .sub .r0 .r0 .r9,
+    .store .w .r0 .r5 0, .lsr .d .r9 .r0 63, .addi .r5 .r5 4, .addi .r6 .r6 4,
+    .addi .r7 .r7 4]
+
+/-- One word of `[a] - [b]`, the borrow in the carry bit, through `r12`. -/
+def subWBodyK : List Instr :=
+  [.load .d .r0 .r6 0, .load .d .r12 .r7 0, .sube .r0 .r0 .r12, .store .d .r0 .r5 0,
+    .addi .r5 .r5 8, .addi .r6 .r6 8, .addi .r7 .r7 8]
+
+/-- `r := B + hdr + r S`, for the index of an array in `r`. -/
+def ptrOf (r : Reg) : List Instr := [.mul r r .r30, .add r r .r31, .addi r r hdr]
+
+/-- `vg_rsa_key_sub`: `[r5] := [r6] - [r7]` for the indices of three arrays
+in `r5`–`r7`, the borrow out in `r9`: `w / 2` words with the carry bit, set
+first (`0 - 0` does not borrow), or `w` digits. -/
+def subFn : Prog isa :=
+  .seq (.block (ptrOf .r5 ++ ptrOf .r6 ++ ptrOf .r7))
     (evenW (.seq (.block [.lsr .d .r8 .r29 1, .subc .r0 .r8 .r8])
-        (.seq (countLoop .r8 subWBody) (.block [.li .r9 0, .adde .r9 .r9 .r9, .li .r0 1, .logic .xor .r9 .r9 .r0])))
-      (.seq (.block [.addi .r8 .r29 0, .li .r9 0]) (countLoop .r8 subBody)))
+        (.seq (countLoop .r8 subWBodyK) (.block [.li .r9 0, .adde .r9 .r9 .r9, .li .r0 1, .logic .xor .r9 .r9 .r0])))
+      (.seq (.block [.addi .r8 .r29 0, .li .r9 0]) (countLoop .r8 subBodyK)))
+
+/-- `[o] := [a] - [b]`, the borrow out in `r9`, by a call of
+`vg_rsa_key_sub`: the link register kept in `r10` around it, and `r11`
+(which a call may change) in `r3`. -/
+def sub3 (o a b : Nat) : Prog isa :=
+  seqs [.block [.mflr .r10, .li .r5 o, .li .r6 a, .li .r7 b, .addi .r3 .r11 0],
+    .call "vg_rsa_key_sub" subFn, .block [.mtlr .r10, .addi .r11 .r3 0]]
 
 /-- One digit of `mask ? [b] : [a]`, the mask in `r9`, to `[o]`. -/
 def selBody : List Instr :=

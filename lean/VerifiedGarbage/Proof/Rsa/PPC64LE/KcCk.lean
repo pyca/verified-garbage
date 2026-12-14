@@ -61,7 +61,7 @@ theorem addMod_ok {s : State} {B : Addr} {Z w N o a b m z t : Nat} (h : Ws s B Z
     (htz : t ≠ z) (htb : t ≠ b) (hat : a ≠ t) (hat1 : a ≠ t + 1) (hmt : m ≠ t) (hmt1 : m ≠ t + 1)
     (hmt2 : m ≠ t + 2) (hot1 : o ≠ t + 1) (hot2 : o ≠ t + 2) :
     WP isa (seqs (addMod o a b m z t)) s fun u => Ws u B Z w N ∧
-      KeyWorkspace.Keep B w [t, t + 1, t + 2, o] [sC] s.mem u.mem ∧ Keep opRegs s u ∧
+      KeyWorkspace.Keep B w [t, t + 1, t + 2, o] [sC] s.mem u.mem ∧ Keep subRegs s u ∧
       (num s.mem B w z = 0 → num s.mem B w a < num s.mem B w m → num s.mem B w b < num s.mem B w m →
         2 * num s.mem B w m ≤ 2 ^ (32 * w) →
         num u.mem B w o = (num s.mem B w a + num s.mem B w b) % num s.mem B w m) := by
@@ -107,7 +107,7 @@ theorem addMod_ok {s : State} {B : Addr} {Z w N o a b m z t : Nat} (h : Ws s B Z
 theorem mulHead_ok {s : State} {B : Addr} {Z w N z y x t : Nat} (h : Ws s B Z w N)
     (hN : N ≤ 256) (ht : t < N) (hz : z < N) (hy : y < N) (hx : x < N) (htz : t ≠ z) (htx : t ≠ x) :
     WP isa (mulHead z y x t) s fun u => Ws u B Z w N ∧ KeyWorkspace.Keep B w [t] [sB] s.mem u.mem ∧
-      Keep opRegs s u ∧
+      Keep subRegs s u ∧
       num u.mem B w t = (if num s.mem B w y % 2 = 0 then num s.mem B w z else num s.mem B w x) := by
   rw [mulHead, WP.seq_iff, ← List.append_nil (VG.Impl.Rsa.PPC64LE.Keys.bitOf sB y)]
   refine bitOf_ok h hy hN (by decide) fun t1 h1 k1 e1 r1 => WP.block_nil ?_
@@ -118,7 +118,7 @@ theorem mulHead_ok {s : State} {B : Addr} {Z w N z y x t : Nat} (h : Ws s B Z w 
 /-- `mulTail`: `[y]` halved, `r4` decremented. -/
 theorem mulTail_ok {s : State} {B : Addr} {Z w N y : Nat} (h : Ws s B Z w N) (hN : N ≤ 256) (hy : y < N) :
     WP isa (mulTail y) s fun u => Ws u B Z w N ∧ KeyWorkspace.Keep B w [y] [] s.mem u.mem ∧
-      Keep (.r4 :: opRegs) s u ∧ u.gpr .r4 = s.gpr .r4 - BitVec.ofNat 64 1 ∧
+      Keep (.r4 :: subRegs) s u ∧ u.gpr .r4 = s.gpr .r4 - BitVec.ofNat 64 1 ∧
       num u.mem B w y = num s.mem B w y / 2 := by
   rw [mulTail, wp_seqs_cons (List.cons_ne_nil _ _)]
   obtain b0 : WP isa (.block [.li .r9 0]) s fun u => (u.gpr .r9 = 0 ∧ u.mem = s.mem) ∧ Keep [.r9] s u := by
@@ -154,7 +154,7 @@ abbrev mulArrs (y x a t : Nat) : List Nat := [y, x, a, t, t + 1, t + 2, t + 3]
 theorem mulModStep_ok {s : State} {B : Addr} {Z w N z y x a m t : Nat} (h : Ws s B Z w N)
     (hN : N ≤ 256) (hi : MulIdx N z y x a m t) :
     WP isa (mulModStep z y x a m t) s fun u => Ws u B Z w N ∧
-      KeyWorkspace.Keep B w (mulArrs y x a t) [sB, sC] s.mem u.mem ∧ Keep (.r4 :: opRegs) s u ∧
+      KeyWorkspace.Keep B w (mulArrs y x a t) [sB, sC] s.mem u.mem ∧ Keep (.r4 :: subRegs) s u ∧
       u.gpr .r4 = s.gpr .r4 - BitVec.ofNat 64 1 ∧
       num u.mem B w y = num s.mem B w y / 2 ∧
       (num s.mem B w z = 0 → num s.mem B w a < num s.mem B w m → num s.mem B w x < num s.mem B w m →
@@ -232,7 +232,7 @@ theorem mulModStep_ok {s : State} {B : Addr} {Z w N z y x a m t : Nat} (h : Ws s
 structure MulI (s0 : State) (B : Addr) (Z w N z y x a m t : Nat) (i : Nat) (u : State) : Prop where
   ws : Ws u B Z w N
   keep : KeyWorkspace.Keep B w (mulArrs y x a t) [sB, sC] s0.mem u.mem
-  regs : Keep (.r4 :: opRegs) s0 u
+  regs : Keep (.r4 :: subRegs) s0 u
   yv : num u.mem B w y = num s0.mem B w y / 2 ^ i
   value : num s0.mem B w z = 0 → num s0.mem B w a < num s0.mem B w m → num s0.mem B w x < num s0.mem B w m →
     2 * num s0.mem B w m ≤ 2 ^ (32 * w) →
@@ -266,7 +266,7 @@ theorem mulMod_ok {s : State} {B : Addr} {Z w N z y x a m t k : Nat} (h : Ws s B
     (hN : N ≤ 256) (hi : MulIdx N z y x a m t) (hk : 0 < k) (hk' : k < 2 ^ 64)
     (c : s.gpr .r4 = BitVec.ofNat 64 k) :
     WP isa (mulMod z y x a m t) s fun u => Ws u B Z w N ∧
-      KeyWorkspace.Keep B w (mulArrs y x a t) [sB, sC] s.mem u.mem ∧ Keep (.r4 :: opRegs) s u ∧
+      KeyWorkspace.Keep B w (mulArrs y x a t) [sB, sC] s.mem u.mem ∧ Keep (.r4 :: subRegs) s u ∧
       (num s.mem B w z = 0 → num s.mem B w a < num s.mem B w m → num s.mem B w x < num s.mem B w m →
         2 * num s.mem B w m ≤ 2 ^ (32 * w) →
         num u.mem B w a = (num s.mem B w a + num s.mem B w y % 2 ^ k * num s.mem B w x) % num s.mem B w m) := by
@@ -748,7 +748,8 @@ open VG.Impl.Rsa.PPC64LE.KeyCheck
 open VG.Proof.Rsa.KeyWorkspace (arr S num slot Arrs upd upd_ne upd_self)
 
 theorem opRegs_body : ∀ x ∈ opRegs, x ∈ bodyRegs := by decide
-theorem r4opRegs_body : ∀ x ∈ (.r4 :: opRegs), x ∈ bodyRegs := by decide
+theorem subRegs_body : ∀ x ∈ subRegs, x ∈ bodyRegs := by decide
+theorem r4subRegs_body : ∀ x ∈ (.r4 :: subRegs), x ∈ bodyRegs := by decide
 
 theorem Stg.sub {g : Geo} {s0 s : State} {A : Nat → Nat} {live : List Nat} {c : Bool}
     (h : Stg g s0 A live c s) {live' : List Nat} (hs : ∀ j ∈ live', j ∈ live) : Stg g s0 A live' c s :=
@@ -811,7 +812,7 @@ theorem Stg.ltA_ok {g : Geo} {s0 s : State} {A : Nat → Nat} {live : List Nat} 
   refine WP.mono (sub3_ok h.ws (o := aW) (a := a) (b := b) (by decide) na nb (by decide) hWa hWb)
     fun t1 ⟨h1, k1, v1, b1, r1⟩ => ?_
   obtain g1 : Stg g s0 A live c t1 :=
-    h.next h1 k1 (by decide) (by simp) r1 opRegs_body
+    h.next h1 k1 (by decide) (by simp) r1 subRegs_body
       (h.arrs_keep k1 (fun j hj e => hW (by simp at e; exact e ▸ hj)) (by simp)) h.live_lt
       (h.vd_keep k1 (by decide) (by simp)) (h.mask_keep k1 (by simp))
   rw [show seqs [.block (stBorrow sF ++ acc)] = .block (stBorrow sF ++ acc) from rfl]
@@ -912,7 +913,7 @@ theorem Stg.mulA_ok {g : Geo} {s0 s : State} {A : Nat → Nat} {live : List Nat}
   refine ⟨num t.mem g.B g.w aA, fun hlt hM => ?_, ?_⟩
   · rw [gZ, gA, gX, gM, gY] at v5
     rw [v5 rfl (by omega_arith) hlt hM, Nat.zero_add]
-  · refine h4.next ht k5 (by decide) (by decide) r5 r4opRegs_body ?_
+  · refine h4.next ht k5 (by decide) (by decide) r5 r4subRegs_body ?_
       (fun j hj => (List.mem_cons.mp hj).elim (fun e => by rw [e]; decide) (h.live_lt j))
       (h4.vd_keep k5 (by decide) (by decide)) (h4.mask_keep k5 (by decide))
     intro j hj'

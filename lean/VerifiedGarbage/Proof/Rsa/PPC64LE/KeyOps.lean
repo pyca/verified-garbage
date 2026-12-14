@@ -2,6 +2,7 @@ module
 
 public import VerifiedGarbage.Proof.Rsa.PPC64LE.KeyWs
 public import VerifiedGarbage.Proof.Rsa.PPC64LE.Loops
+import VerifiedGarbage.Proof.Framework.PPC64LE.CallOf
 import VerifiedGarbage.Proof.Rsa.PPC64LE.EvenW
 import VerifiedGarbage.Proof.Rsa.PPC64LE.WordLoops
 import VerifiedGarbage.Proof.Bignum.PPC64LE.MontFios
@@ -26,7 +27,7 @@ for an odd one over digits (`Loops.lean`).
 namespace VG.Proof.Rsa.PPC64LE.Keys
 
 open VG VG.PPC64LE VG.PPC64LE.RegUpd VG.Proof.Mont VG.Proof.Bignum.PPC64LE VG.Proof.Rsa.PPC64LE.Loops
-open VG.Impl.Rsa.PPC64LE.Keys (ptr sub3 sel copy subBody selBody copyBody subWBody selWBody copyWBody countLoop)
+open VG.Impl.Rsa.PPC64LE.Keys (ptr ptrOf sub3 subFn seqs sel copy subBody selBody copyBody subWBody selWBody copyWBody countLoop)
 open VG.Proof.Rsa.KeyWorkspace (arr S num slot arr_disj)
 
 /-- The registers the operations may change. -/
@@ -43,7 +44,7 @@ theorem ptr3_ok {s : State} {B : Addr} {Z w N : Nat} (h : Ws s B Z w N) {o a b :
   refine ptr_ok (h.of_keep (Keep.write _ _ _)) (by decide) (by decide) (by decide) ha ?_
   refine ptr_ok ((h.of_keep (Keep.write _ _ _)).of_keep (Keep.write _ _ _)) (by decide) (by decide)
     (by decide) hb ?_
-  exact k _ (by simp [gpr_write]) (by simp [gpr_write]) (by simp [gpr_write])
+  exact k _ (by simp [Bignum.PPC64LE.gpr_write]) (by simp [Bignum.PPC64LE.gpr_write]) (by simp [Bignum.PPC64LE.gpr_write])
     (((Keep.write _ _ _).trans (Keep.write _ _ _)).trans (Keep.write _ _ _)) rfl
 
 /-- Two arrays apart are each ahead of the other. -/
@@ -61,22 +62,60 @@ theorem ptr3_ok' {s : State} {B : Addr} {Z w N : Nat} (h : Ws s B Z w N) {o a b 
   rw [WP.seq_iff, ← List.append_nil (ptr .r5 o ++ ptr .r6 a ++ ptr .r7 b)]
   exact ptr3_ok h ho ha hb fun t p5 p6 p7 kt mt => WP.block_nil (k t p5 p6 p7 kt mt)
 
-/-- `[o] := [a] - [b]` for `o` ahead of `a` and `b` (apart from them, or one
-of them), the borrow out in `r9`. -/
-theorem sub3_gen_ok {s : State} {B : Addr} {Z w N o a b : Nat} (h : Ws s B Z w N)
-    (ho : o < N) (ha : a < N) (hb : b < N) (hN : N ≤ 256) (aA : Ahead (arr w o) (arr w a) w)
+/-- The registers `vg_rsa_key_sub` changes. -/
+abbrev subFnRegs : List Reg := [.r0, .r5, .r6, .r7, .r8, .r9, .r12]
+
+/-- The registers `sub3` changes: those of `vg_rsa_key_sub`, and `r3` and
+`r10`, which keep `r11` and the link register around the call. -/
+abbrev subRegs : List Reg := [.r0, .r3, .r5, .r6, .r7, .r8, .r9, .r10, .r12]
+
+/-- `ptrOf r`: the index `j` in `r` made the address of array `j`. -/
+theorem ptrOf_ok {s : State} {B : Addr} {Z w N : Nat} (h : Ws s B Z w N) {r : Reg} (hr : r ≠ .r0)
+    (h31 : r ≠ .r31) {j : Nat} (hv : s.gpr r = BitVec.ofNat 64 j) {rest : List Instr}
+    {Q : State → Prop} (k : WP isa (.block rest) (s.write r (off B (arr w j))) Q) :
+    WP isa (.block (ptrOf r ++ rest)) s Q := by
+  rw [WP.block_append_iff]
+  refine WP.of_runBlock ?_
+  simp only [ptrOf, runBlock_cons, runStep_some, runBlock_nil, exec_mul, exec_add,
+    exec_addi hr (show KeyWorkspace.hdr < 2 ^ 15 by decide), Option.some.injEq,
+    exists_eq_left', Bignum.PPC64LE.gpr_write, ite_true, Ne.symm h31, ite_false, write_write, h.r30,
+    h.r31, hdr_eq, hv, ptr_val]
+  exact k
+
+/-- The addresses of three arrays from their indices in `r5`, `r6` and `r7`. -/
+theorem ptr3K_ok {s : State} {B : Addr} {Z w N : Nat} (h : Ws s B Z w N) {o a b : Nat}
+    (h5 : s.gpr .r5 = BitVec.ofNat 64 o) (h6 : s.gpr .r6 = BitVec.ofNat 64 a) (h7 : s.gpr .r7 = BitVec.ofNat 64 b)
+    {c : Prog isa} {Q : State → Prop}
+    (k : ∀ t, t.gpr .r5 = off B (arr w o) → t.gpr .r6 = off B (arr w a) → t.gpr .r7 = off B (arr w b) →
+      Keep [.r5, .r6, .r7] s t → t.mem = s.mem → WP isa c t Q) :
+    WP isa (.seq (.block (ptrOf .r5 ++ ptrOf .r6 ++ ptrOf .r7)) c) s Q := by
+  rw [WP.seq_iff, ← List.append_nil (ptrOf .r5 ++ ptrOf .r6 ++ ptrOf .r7), List.append_assoc,
+    List.append_assoc]
+  refine ptrOf_ok h (by decide) (by decide) h5 ?_
+  refine ptrOf_ok (h.of_keep (Keep.write _ _ _)) (by decide) (by decide)
+    (by rw [Bignum.PPC64LE.gpr_write]; exact h6) ?_
+  refine ptrOf_ok ((h.of_keep (Keep.write _ _ _)).of_keep (Keep.write _ _ _)) (by decide) (by decide)
+    (by rw [Bignum.PPC64LE.gpr_write, Bignum.PPC64LE.gpr_write]; exact h7) ?_
+  exact WP.block_nil (k _ (by simp [Bignum.PPC64LE.gpr_write]) (by simp [Bignum.PPC64LE.gpr_write]) (by simp [Bignum.PPC64LE.gpr_write])
+    (((Keep.write _ _ _).trans (Keep.write _ _ _)).trans (Keep.write _ _ _)) rfl)
+
+/-- `vg_rsa_key_sub`, the code `sub3` calls: `[o] := [a] - [b]` for `o` ahead
+of `a` and `b`, from their indices in `r5`–`r7`, the borrow out in `r9`. -/
+theorem subFn_ok {s : State} {B : Addr} {Z w N o a b : Nat} (h : Ws s B Z w N)
+    (h5 : s.gpr .r5 = BitVec.ofNat 64 o) (h6 : s.gpr .r6 = BitVec.ofNat 64 a) (h7 : s.gpr .r7 = BitVec.ofNat 64 b)
+    (ho : o < N) (ha : a < N) (hb : b < N) (aA : Ahead (arr w o) (arr w a) w)
     (aB : Ahead (arr w o) (arr w b) w) :
-    WP isa (sub3 o a b) s fun t => Ws t B Z w N ∧ KeyWorkspace.Keep B w [o] [] s.mem t.mem ∧
+    WP isa subFn s fun t => Ws t B Z w N ∧ KeyWorkspace.Keep B w [o] [] s.mem t.mem ∧
       num t.mem B w o + num s.mem B w b = num s.mem B w a + 2 ^ (32 * w) * (t.gpr .r9).toNat ∧
-      (t.gpr .r9).toNat ≤ 1 ∧ Keep opRegs s t := by
+      (t.gpr .r9).toNat ≤ 1 ∧ Keep subFnRegs s t := by
   obtain fo := h.arr_fit ho
   obtain fa := h.arr_fit ha
   obtain fb := h.arr_fit hb
   have hS : S w = 4 * (w + 2) := rfl
   have := h.wle
   have := h.wpos
-  rw [sub3]
-  refine ptr3_ok' h (by omega_arith) (by omega_arith) (by omega_arith) fun t p5 p6 p7 kt mt => ?_
+  rw [subFn]
+  refine ptr3K_ok h h5 h6 h7 fun t p5 p6 p7 kt mt => ?_
   obtain ht : Ws t B Z w N := h.of_keep kt
   refine evenW_ok ht (fun hev u mu ku => ?_) (fun hodd u mu ku => ?_)
   · -- Words, the borrow in the carry bit.
@@ -94,7 +133,7 @@ theorem sub3_gen_ok {s : State} {B : Addr} {Z w N o a b : Nat} (h : Ws s B Z w N
       rw [vc]; exact decide_eq_true (by have := (BitVec.ofNat 64 (w / 2)).isLt; omega_arith)
     obtain hv : Ws v B Z w N := hu.of_keep kv
     rw [WP.seq_iff]
-    refine WP.mono (subWLoop_ok hv.scr v5 v6 v7 v8 (by omega_arith) (by omega_arith) (by omega_arith) (by omega_arith) (by omega_arith)
+    refine WP.mono (subWLoopK_ok hv.scr v5 v6 v7 v8 (by omega_arith) (by omega_arith) (by omega_arith) (by omega_arith) (by omega_arith)
       (aheadW hev aA) (aheadW hev aB)) fun t' ⟨veq, out, kt', _⟩ => ?_
     obtain ht' : Ws t' B Z w N := hv.of_keep kt'
     refine WP.mono (WP.keep [.r0, .r9] (Q := fun x => x.gpr .r9 = BitVec.ofNat 64 (t'.ca.toNat) ^^^ 1#64 ∧
@@ -112,7 +151,7 @@ theorem sub3_gen_ok {s : State} {B : Addr} {Z w N o a b : Nat} (h : Ws s B Z w N
     · rw [xm, num_words _ _ hev, num_words _ _ hev, num_words _ _ hev, b9,
         show 32 * w = 64 * (w / 2) by omega_arith]
       simpa using veq
-    · exact Keep.mono (rs' := opRegs) ((((kt.trans ku).trans kv).trans kt').trans kx) (by decide)
+    · exact Keep.mono (rs' := subFnRegs) ((((kt.trans ku).trans kv).trans kt').trans kx) (by decide)
   · -- Digits, the borrow in `r9`.
     obtain hb' : WP isa (.block [.addi .r8 .r29 0, .li .r9 0]) u fun v =>
         (v.gpr .r5 = off B (arr w o) ∧ v.gpr .r6 = off B (arr w a) ∧ v.gpr .r7 = off B (arr w b) ∧
@@ -123,22 +162,77 @@ theorem sub3_gen_ok {s : State} {B : Addr} {Z w N o a b : Nat} (h : Ws s B Z w N
       rfl
     rw [WP.seq_iff]
     refine WP.mono hb' fun v ⟨⟨v5, v6, v7, v8, v9, vm⟩, kv⟩ => ?_
-    obtain k₁ : Keep opRegs s v := ((kt.trans ku).trans kv).mono (by decide)
+    obtain k₁ : Keep subFnRegs s v := ((kt.trans ku).trans kv).mono (by decide)
     obtain hv : Ws v B Z w N := h.of_keep k₁
-    refine WP.mono (subLoop_ok hv.scr v5 v6 v7 v8 (by rw [v9]; decide) h.wpos (by omega_arith) (by omega_arith)
+    refine WP.mono (subLoopK_ok hv.scr v5 v6 v7 v8 (by rw [v9]; decide) h.wpos (by omega_arith) (by omega_arith)
       (by omega_arith) (by omega_arith) aA aB) ?_
     intro t' ⟨b9, veq, out, kt'⟩
     rw [v9, vm, mu, mt] at veq
     rw [vm, mu, mt] at out
     exact ⟨hv.of_keep kt', KeyWorkspace.Keep.of_arr (d := 0) (by simpa only [Nat.add_zero] using out)
-      (by omega_arith) (by simp), by simpa using veq, b9, k₁.trans' kt'⟩
+      (by omega_arith) (by simp), by simpa using veq, b9, k₁.trans' (kt'.mono (by decide))⟩
+
+/-- The working space at a call's entry, which changes only `r0`, `r11` and `r12`. -/
+private theorem Ws.callEntry {s : State} {B : Addr} {Z w N : Nat} (h : Ws s B Z w N) : Ws s.callEntry B Z w N :=
+  ⟨h.scr.congr rfl, h.fits, h.wpos, h.wle, (State.callEntry_gpr _ (by decide)).trans h.r29,
+    (State.callEntry_gpr _ (by decide)).trans h.r30, (State.callEntry_gpr _ (by decide)).trans h.r31⟩
+
+/-- The link register and `r11` back from `r10` and `r3`. -/
+theorem restore_ok (t : State) : WP isa (.block [.mtlr .r10, .addi .r11 .r3 0]) t fun v =>
+    v.mem = t.mem ∧ v.lr = t.gpr .r10 ∧ v.gpr .r11 = t.gpr .r3 ∧ (∀ r, r ≠ .r11 → v.gpr r = t.gpr r) ∧
+      v.rd = t.rd ∧ v.wr = t.wr ∧ v.sp = t.sp := by
+  refine WP.of_runBlock ?_
+  simp only [runBlock_cons, runStep_some, runBlock_nil, exec_mtlr,
+    exec_addi (n := .r3) (imm := 0) (by decide) (by decide), Option.some.injEq, exists_eq_left']
+  refine ⟨rfl, rfl, ?_, fun r hr => ?_, rfl, rfl, rfl⟩
+  · simp [Bignum.PPC64LE.gpr_write]
+  · simp [Bignum.PPC64LE.gpr_write, hr]
+
+/-- `[o] := [a] - [b]` for `o` ahead of `a` and `b` (apart from them, or one
+of them), the borrow out in `r9`, by a call of `vg_rsa_key_sub`. -/
+theorem sub3_gen_ok {s : State} {B : Addr} {Z w N o a b : Nat} (h : Ws s B Z w N)
+    (ho : o < N) (ha : a < N) (hb : b < N) (hN : N ≤ 256) (aA : Ahead (arr w o) (arr w a) w)
+    (aB : Ahead (arr w o) (arr w b) w) :
+    WP isa (sub3 o a b) s fun t => Ws t B Z w N ∧ KeyWorkspace.Keep B w [o] [] s.mem t.mem ∧
+      num t.mem B w o + num s.mem B w b = num s.mem B w a + 2 ^ (32 * w) * (t.gpr .r9).toNat ∧
+      (t.gpr .r9).toNat ≤ 1 ∧ Keep subRegs s t := by
+  simp only [sub3, seqs]
+  refine WP.seq (WP.mono (WP.keep [.r3, .r5, .r6, .r7, .r10] (Q := fun u => u.gpr .r10 = s.lr ∧
+      u.gpr .r3 = s.gpr .r11 ∧ u.gpr .r5 = BitVec.ofNat 64 o ∧ u.gpr .r6 = BitVec.ofNat 64 a ∧
+      u.gpr .r7 = BitVec.ofNat 64 b ∧ u.mem = s.mem) ?_ rfl) fun u ⟨⟨u10, u3, u5, u6, u7, um⟩, ku⟩ => ?_)
+  · prun [exec_mflr, exec_li (imm := o) (show o < 2 ^ 15 by omega_arith),
+      exec_li (imm := a) (show a < 2 ^ 15 by omega_arith), exec_li (imm := b) (show b < 2 ^ 15 by omega_arith),
+      exec_addi (n := .r11) (imm := 0) (by decide) (by decide), BitVec.add_zero]
+  obtain hu : Ws u B Z w N := h.of_keep ku
+  refine WP.seq (WP.mono (WP.callOf (s := u) (WP.mono (subFn_ok hu.callEntry
+      ((State.callEntry_gpr _ (by decide)).trans u5) ((State.callEntry_gpr _ (by decide)).trans u6)
+      ((State.callEntry_gpr _ (by decide)).trans u7) ho ha hb aA aB) fun _ hq => And.intro hq.2.2.2.2.lr hq))
+    fun t ⟨tw, tk, tv, t9, kt⟩ => ?_)
+  simp only [State.callEntry_mem, um] at tk tv
+  refine WP.mono (restore_ok t) fun v ⟨vm, vl, v11, vg, vrd, vwr, vsp⟩ => ?_
+  obtain e3 : t.gpr .r3 = s.gpr .r11 := by
+    rw [kt.gpr _ (by decide), State.callEntry_gpr _ (by decide), u3]
+  obtain kg : ∀ r, r ∉ subRegs → v.gpr r = s.gpr r := fun r hr => by
+    by_cases e : r = .r11
+    · subst e; rw [v11, e3]
+    · have fn : ∀ x ∈ subFnRegs, x ∈ subRegs := by decide
+      have lk : ∀ x ∈ linkRegs, x ∈ subRegs ∨ x = .r11 := by decide
+      have pre : ∀ x ∈ [Reg.r3, .r5, .r6, .r7, .r10], x ∈ subRegs := by decide
+      rw [vg _ e, kt.gpr _ fun m => hr (fn _ m),
+        State.callEntry_gpr _ fun m => (lk _ m).elim hr e, ku.gpr _ fun m => hr (pre _ m)]
+  obtain kv : Keep subRegs s v := ⟨kg, by rw [vrd, kt.rd, State.callEntry_rd, ku.rd],
+    by rw [vwr, kt.wr, State.callEntry_wr, ku.wr], by rw [vsp, kt.sp, State.callEntry_sp, ku.sp],
+    by rw [vl, kt.gpr _ (by decide), State.callEntry_gpr _ (by decide), u10]⟩
+  exact ⟨⟨tw.scr.congr (by rw [vwr]), tw.fits, tw.wpos, tw.wle, (vg _ (by decide)).trans tw.r29,
+    (vg _ (by decide)).trans tw.r30, (vg _ (by decide)).trans tw.r31⟩, by rw [vm]; exact tk,
+    by rw [vm, vg _ (by decide)]; exact tv, by rw [vg _ (by decide)]; exact t9, kv⟩
 
 /-- `sub3 o a b`: `[o] := [a] - [b]` for arrays apart, the borrow out in `r9`. -/
 theorem sub3_ok {s : State} {B : Addr} {Z w N o a b : Nat} (h : Ws s B Z w N)
     (ho : o < N) (ha : a < N) (hb : b < N) (hN : N ≤ 256) (hoa : o ≠ a) (hob : o ≠ b) :
     WP isa (sub3 o a b) s fun t => Ws t B Z w N ∧ KeyWorkspace.Keep B w [o] [] s.mem t.mem ∧
       num t.mem B w o + num s.mem B w b = num s.mem B w a + 2 ^ (32 * w) * (t.gpr .r9).toNat ∧
-      (t.gpr .r9).toNat ≤ 1 ∧ Keep opRegs s t :=
+      (t.gpr .r9).toNat ≤ 1 ∧ Keep subRegs s t :=
   sub3_gen_ok h ho ha hb hN (ahead_of_ne hoa) (ahead_of_ne hob)
 
 /-- The mask of a slot holding 0 or 1. -/

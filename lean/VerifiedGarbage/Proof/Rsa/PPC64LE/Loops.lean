@@ -32,6 +32,9 @@ open VG VG.PPC64LE VG.Proof.Mont VG.Proof.Bignum.PPC64LE VG.Impl.Rsa.PPC64LE.Key
 /-- The registers the digit loops change. -/
 abbrev loopRegs : List Reg := [.r0, .r3, .r5, .r6, .r7, .r8, .r9]
 
+/-- The registers the loops of `vg_rsa_key_sub` change: `r12` for `r3`. -/
+abbrev loopRegsK : List Reg := [.r0, .r5, .r6, .r7, .r8, .r9, .r12]
+
 /-- The registers the selection changes: it keeps the mask. -/
 abbrev selRegs : List Reg := [.r0, .r3, .r5, .r6, .r7, .r8]
 
@@ -78,6 +81,62 @@ theorem subLoop_ok {s : State} {B : Addr} {Z dO dA dB n : Nat} (hs : Scr s B Z)
         t'.mem = t.mem.writeW (off B (dO + 4 * i)) (D.setWidth 32)) ∧ Keep loopRegs t t' from by
     refine WP.keep _ ?_ (by decide)
     prun [subBody, j5, j6, j7, (hs.congr jk.wr).ld (show dA + 4 * i + 4 ≤ Z by omega_arith),
+      (hs.congr jk.wr).ld (show dB + 4 * i + 4 ≤ Z by omega_arith),
+      (hs.congr jk.wr).st (show dO + 4 * i + 4 ≤ Z by omega_arith)])
+  refine WP.mono hst fun t' ⟨⟨l5, l6, l7, l9, l8, lm⟩, lk⟩ => ⟨⟨?_, ?_, ?_, ?_, ?_, ?_, jk.trans' lk⟩, l8⟩
+  · rw [l5, show dO + 4 * i + 4 = dO + 4 * (i + 1) by omega_arith]
+  · rw [l6, show dA + 4 * i + 4 = dA + 4 * (i + 1) by omega_arith]
+  · rw [l7, show dB + 4 * i + 4 = dB + 4 * (i + 1) by omega_arith]
+  · rw [l9]; exact (sub_arith _ _ _ j9).1
+  · rw [lm]
+    exact (jout.mono (Nat.le_refl _) (by omega_arith)).trans
+      ((writeW32_outside _ B (d := dO + 4 * i) _ (by omega_arith)).mono (by omega_arith) (by omega_arith))
+  · have wa : w32 t.mem B (dA + 4 * i) = w32 s.mem B (dA + 4 * i) :=
+      jout.w32 (by have := aA.outside hi; omega_arith) (by omega_arith)
+    have wb : w32 t.mem B (dB + 4 * i) = w32 s.mem B (dB + 4 * i) :=
+      jout.w32 (by have := aB.outside hi; omega_arith) (by omega_arith)
+    have k := (sub_arith (t.mem.readW (off B (dA + 4 * i)) 32) (t.mem.readW (off B (dB + 4 * i)) 32) _ j9).2
+    rw [lm, l9, val32_write_top _ _ _ _ _ (by omega_arith), val32_succ s.mem B dB i, val32_succ s.mem B dA i,
+      ← pow32_mul i]
+    change _ + _ + (_ + _ * w32 s.mem B (dB + 4 * i)) + _ = _ + _ * w32 s.mem B (dA + 4 * i) + _
+    rw [← wa, ← wb]
+    change (t.gpr .r9).toNat + _ + w32 t.mem B (dB + 4 * i) = w32 t.mem B (dA + 4 * i) + _ at k
+    grind
+
+/-- `[o] := [a] - [b]` over `n` digits (`countLoop .r8 subBodyK`, through `r12`), from the
+borrow `c` in `r9`: the difference and the borrow out. -/
+theorem subLoopK_ok {s : State} {B : Addr} {Z dO dA dB n : Nat} (hs : Scr s B Z)
+    (h5 : s.gpr .r5 = off B dO) (h6 : s.gpr .r6 = off B dA) (h7 : s.gpr .r7 = off B dB)
+    (h8 : s.gpr .r8 = BitVec.ofNat 64 n) (h9 : (s.gpr .r9).toNat ≤ 1) (hn : 1 ≤ n) (hn' : n < 2 ^ 32)
+    (hO : dO + 4 * n ≤ Z) (hA : dA + 4 * n ≤ Z) (hB : dB + 4 * n ≤ Z)
+    (aA : Ahead dO dA n) (aB : Ahead dO dB n) :
+    WP isa (countLoop .r8 subBodyK) s fun t =>
+      (t.gpr .r9).toNat ≤ 1 ∧
+      val32 t.mem B dO n + val32 s.mem B dB n + (s.gpr .r9).toNat =
+        val32 s.mem B dA n + 2 ^ (32 * n) * (t.gpr .r9).toNat ∧
+      Outside B dO (4 * n) s.mem t.mem ∧ Keep loopRegsK s t := by
+  have hnw := hs.nowrap
+  let Inv : Nat → State → Prop := fun i t =>
+    t.gpr .r5 = off B (dO + 4 * i) ∧ t.gpr .r6 = off B (dA + 4 * i) ∧ t.gpr .r7 = off B (dB + 4 * i) ∧
+      (t.gpr .r9).toNat ≤ 1 ∧ Outside B dO (4 * i) s.mem t.mem ∧
+      val32 t.mem B dO i + val32 s.mem B dB i + (s.gpr .r9).toNat =
+        val32 s.mem B dA i + 2 ^ (32 * i) * (t.gpr .r9).toNat ∧
+      Keep loopRegsK s t
+  refine WP.mono (wp_countdown (body := .block (subBodyK ++ ([.subi .r8 .r8 1] : List Instr)))
+    (cnt := .r8) (N := n) (by omega_arith) (by omega_arith) Inv
+    (fun i hi t ⟨j5, j6, j7, j9, jout, jeq, jk⟩ hc => ?_)
+    ⟨by rw [h5]; rfl, by rw [h6]; rfl, by rw [h7]; rfl, h9, Outside.refl _ _ _ _,
+      by simp [val32], Keep.refl _ _⟩ h8)
+    fun t ⟨_, _, _, j9, jout, jeq, jk⟩ => ⟨j9, jeq, jout, jk⟩
+  have hst := (show WP isa (.block (subBodyK ++ ([.subi .r8 .r8 1] : List Instr))) t fun t' =>
+      let D := (t.mem.readW (off B (dA + 4 * i)) 32).setWidth 64 -
+        (t.mem.readW (off B (dB + 4 * i)) 32).setWidth 64 - t.gpr .r9
+      (t'.gpr .r5 = off B (dO + 4 * i + 4) ∧ t'.gpr .r6 = off B (dA + 4 * i + 4) ∧
+        t'.gpr .r7 = off B (dB + 4 * i + 4) ∧ t'.gpr .r9 = D >>> 63 ∧
+        t'.gpr .r8 = t.gpr .r8 - BitVec.ofNat 64 1 ∧
+        t'.mem = t.mem.writeW (off B (dO + 4 * i)) (D.setWidth 32)) ∧ Keep loopRegsK t t' from by
+    refine WP.keep _ ?_ (by decide)
+    prun [subBodyK, j5, j6, j7, (hs.congr jk.wr).ld (show dA + 4 * i + 4 ≤ Z by omega_arith),
       (hs.congr jk.wr).ld (show dB + 4 * i + 4 ≤ Z by omega_arith),
       (hs.congr jk.wr).st (show dO + 4 * i + 4 ≤ Z by omega_arith)])
   refine WP.mono hst fun t' ⟨⟨l5, l6, l7, l9, l8, lm⟩, lk⟩ => ⟨⟨?_, ?_, ?_, ?_, ?_, ?_, jk.trans' lk⟩, l8⟩

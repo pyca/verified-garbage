@@ -496,7 +496,7 @@ theorem DS.sub3 (h : DS s0 b A live V ls s) {o a c : Nat} (ho : o < vN b) (ha : 
     (hc : (b, c) ∈ live) {live' : List (Bool × Nat)} (hl : ∀ e ∈ live', e ∈ live ∧ Sep (b, o) e) :
     WP isa (VG.Impl.Rsa.PPC64LE.Keys.sub3 o a c) s fun t =>
       DS s0 b (upd A b o (VG.Proof.Rsa.RecoverDet.wsub (32 * vw s0 b) (A b a) (A b c))) ((b, o) :: live') V ls t ∧
-      (t.gpr .r9).toNat = (if A b a < A b c then 1 else 0) ∧ Keep opRegs s t := by
+      (t.gpr .r9).toNat = (if A b a < A b c then 1 else 0) ∧ Keep subRegs s t := by
   refine WP.mono (sub3_gen_ok h.ws ho (h.ix ha) (h.ix hc) (vN_le b) (ahead_any _ _ _) (ahead_any _ _ _))
     fun t ⟨ws, k, e, r9, kr⟩ => ?_
   rw [h.val ha, h.val hc] at e
