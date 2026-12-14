@@ -167,7 +167,7 @@ in constant time and returns without secret residue. -/
 theorem cbcEncryptChained_scrubbed :
     VerifiedScrubbed X86.target Impl.TripleDes.X86.Fn.cbcEncryptChained (Spec.TripleDes.cbcEncryptChainedContract X86.abi 984) 0 :=
   verifiedScrubbedSel (api := Spec.TripleDes.cbcEncryptChainedApi) (W := 984)
-    { code := Impl.StackScratch.X86.withStackScratchWiped 968 4 236 Impl.TripleDes.X86.cbcEncryptChained
+    { code := Impl.StackScratch.X86.withStackScratchWiped 968 4 236 Impl.TripleDes.X86.cbcEncryptChained (lm := 4)
       verified := Proof.TripleDes.X86.Cbc.cbcEncryptChained_framed }
     Impl.TripleDes.X86.Fn.blockWords cbcEncryptOut (by decide) residue.2.2.1
 
@@ -185,7 +185,7 @@ in constant time and returns without secret residue. -/
 theorem cfbEncrypt_scrubbed :
     VerifiedScrubbed X86.target Impl.TripleDes.X86.Fn.cfbEncrypt (Spec.TripleDes.cfbEncryptContract X86.abi 984) 0 :=
   verifiedScrubbedSel (api := Spec.TripleDes.cfbEncryptApi) (W := 984)
-    { code := Impl.StackScratch.X86.withStackScratchWiped 968 4 236 Impl.TripleDes.X86.cfbEncrypt
+    { code := Impl.StackScratch.X86.withStackScratchWiped 968 4 236 Impl.TripleDes.X86.cfbEncrypt (lm := 4)
       verified := Proof.TripleDes.X86.Fb.cfbEncrypt_framed }
     Impl.TripleDes.X86.Fn.blockWords cfbEncryptOut (by decide) residue.2.2.2.2.1
 
@@ -203,7 +203,7 @@ in constant time and returns without secret residue. -/
 theorem cfbEncryptFinal_scrubbed :
     VerifiedScrubbed X86.target Impl.TripleDes.X86.Fn.cfbEncryptFinal (Spec.TripleDes.cfbEncryptFinalContract X86.abi 984) 0 :=
   verifiedScrubbedSel (api := Spec.TripleDes.cfbEncryptFinalApi) (W := 984)
-    { code := Impl.StackScratch.X86.withStackScratchWiped 968 4 236 Impl.TripleDes.X86.cfbEncryptFinal
+    { code := Impl.StackScratch.X86.withStackScratchWiped 968 4 236 Impl.TripleDes.X86.cfbEncryptFinal (lm := 4)
       verified := Proof.TripleDes.X86.FbFinal.cfbEncryptFinal_framed }
     Impl.TripleDes.X86.Fn.blockWords cfbEncryptFinalOut (by decide) residue.2.2.2.2.2.2.1
 
@@ -212,7 +212,7 @@ in constant time and returns without secret residue. -/
 theorem cfbDecryptFinal_scrubbed :
     VerifiedScrubbed X86.target Impl.TripleDes.X86.Fn.cfbDecryptFinal (Spec.TripleDes.cfbDecryptFinalContract X86.abi 984) 0 :=
   verifiedScrubbedSel (api := Spec.TripleDes.cfbDecryptFinalApi) (W := 984)
-    { code := Impl.StackScratch.X86.withStackScratchWiped 968 4 236 Impl.TripleDes.X86.cfbDecryptFinal
+    { code := Impl.StackScratch.X86.withStackScratchWiped 968 4 236 Impl.TripleDes.X86.cfbDecryptFinal (lm := 4)
       verified := Proof.TripleDes.X86.FbFinal.cfbDecryptFinal_framed }
     Impl.TripleDes.X86.Fn.blockWords cfbDecryptFinalOut (by decide) residue.2.2.2.2.2.2.2.1
 
@@ -221,7 +221,7 @@ in constant time and returns without secret residue. -/
 theorem cfb8Encrypt_scrubbed :
     VerifiedScrubbed X86.target Impl.TripleDes.X86.Fn.cfb8Encrypt (Spec.TripleDes.cfb8EncryptContract X86.abi 984) 0 :=
   verifiedScrubbedSel (api := Spec.TripleDes.cfb8EncryptApi) (W := 984)
-    { code := Impl.StackScratch.X86.withStackScratchWiped 968 4 236 Impl.TripleDes.X86.cfb8Encrypt
+    { code := Impl.StackScratch.X86.withStackScratchWiped 968 4 236 Impl.TripleDes.X86.cfb8Encrypt (lm := 4)
       verified := Proof.TripleDes.X86.Fb.cfb8Encrypt_framed }
     Impl.TripleDes.X86.Fn.blockWords cfb8EncryptOut (by decide) residue.2.2.2.2.2.2.2.2.1
 
@@ -230,7 +230,7 @@ in constant time and returns without secret residue. -/
 theorem cfb8Decrypt_scrubbed :
     VerifiedScrubbed X86.target Impl.TripleDes.X86.Fn.cfb8Decrypt (Spec.TripleDes.cfb8DecryptContract X86.abi 984) 0 :=
   verifiedScrubbedSel (api := Spec.TripleDes.cfb8DecryptApi) (W := 984)
-    { code := Impl.StackScratch.X86.withStackScratchWiped 968 4 236 Impl.TripleDes.X86.cfb8Decrypt
+    { code := Impl.StackScratch.X86.withStackScratchWiped 968 4 236 Impl.TripleDes.X86.cfb8Decrypt (lm := 4)
       verified := Proof.TripleDes.X86.Fb.cfb8Decrypt_framed }
     Impl.TripleDes.X86.Fn.blockWords cfb8DecryptOut (by decide) residue.2.2.2.2.2.2.2.2.2.1
 
@@ -239,7 +239,7 @@ in constant time and returns without secret residue. -/
 theorem ofb_scrubbed :
     VerifiedScrubbed X86.target Impl.TripleDes.X86.Fn.ofb (Spec.TripleDes.ofbContract X86.abi 984) 0 :=
   verifiedScrubbedSel (api := Spec.TripleDes.ofbApi) (W := 984)
-    { code := Impl.StackScratch.X86.withStackScratchWiped 968 4 236 Impl.TripleDes.X86.ofb
+    { code := Impl.StackScratch.X86.withStackScratchWiped 968 4 236 Impl.TripleDes.X86.ofb (lm := 4)
       verified := Proof.TripleDes.X86.Fb.ofb_framed }
     Impl.TripleDes.X86.Fn.blockWords ofbOut (by decide) residue.2.2.2.2.2.2.2.2.2.2.1
 
@@ -248,7 +248,7 @@ in constant time and returns without secret residue. -/
 theorem ofbFinal_scrubbed :
     VerifiedScrubbed X86.target Impl.TripleDes.X86.Fn.ofbFinal (Spec.TripleDes.ofbFinalContract X86.abi 984) 0 :=
   verifiedScrubbedSel (api := Spec.TripleDes.ofbFinalApi) (W := 984)
-    { code := Impl.StackScratch.X86.withStackScratchWiped 968 4 236 Impl.TripleDes.X86.ofbFinal
+    { code := Impl.StackScratch.X86.withStackScratchWiped 968 4 236 Impl.TripleDes.X86.ofbFinal (lm := 4)
       verified := Proof.TripleDes.X86.FbFinal.ofbFinal_framed }
     Impl.TripleDes.X86.Fn.blockWords ofbFinalOut (by decide) residue.2.2.2.2.2.2.2.2.2.2.2
 

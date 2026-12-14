@@ -207,7 +207,7 @@ theorem ciphAt_congr : ∀ m₁ m₂ k, (∀ i < 384, m₂ (k + BitVec.ofNat 64 
 
 /-- The final CFB64 encryption with its working space on the stack. -/
 theorem cfbEncryptFinal_framed :
-    Verified X86.target (Impl.StackScratch.X86.withStackScratchWiped 968 4 236 cfbEncryptFinal)
+    Verified X86.target (Impl.StackScratch.X86.withStackScratchWiped 968 4 236 cfbEncryptFinal (lm := 4))
       (Spec.TripleDes.cfbEncryptFinalContract X86.abi 984) :=
   X86.Verified.stackScratchWiped (sig := Spec.TripleDes.cfbFinalSig) (nm := "scratch") (e := .u64)
     (n := 118) (post := Proof.Modes.encFinalPost ciphAt 8 X86.abi.ptrBits) (wa := true) (stack := 16)
@@ -217,7 +217,7 @@ theorem cfbEncryptFinal_framed :
 
 /-- The final CFB64 decryption with its working space on the stack. -/
 theorem cfbDecryptFinal_framed :
-    Verified X86.target (Impl.StackScratch.X86.withStackScratchWiped 968 4 236 cfbDecryptFinal)
+    Verified X86.target (Impl.StackScratch.X86.withStackScratchWiped 968 4 236 cfbDecryptFinal (lm := 4))
       (Spec.TripleDes.cfbDecryptFinalContract X86.abi 984) :=
   X86.Verified.stackScratchWiped (sig := Spec.TripleDes.cfbFinalSig) (nm := "scratch") (e := .u64)
     (n := 118) (post := Proof.Modes.decFinalPost ciphAt 8 X86.abi.ptrBits) (wa := true) (stack := 16)
@@ -291,7 +291,7 @@ theorem ofbFrameSat_pre (post : Spec.TripleDes.ofbFinalSig.Post X86.abi.ptrBits)
 
 /-- The final OFB function with its working space on the stack. -/
 theorem ofbFinal_framed :
-    Verified X86.target (Impl.StackScratch.X86.withStackScratchWiped 968 4 236 ofbFinal)
+    Verified X86.target (Impl.StackScratch.X86.withStackScratchWiped 968 4 236 ofbFinal (lm := 4))
       (Spec.TripleDes.ofbFinalContract X86.abi 984) :=
   X86.Verified.stackScratchWiped (sig := Spec.TripleDes.ofbFinalSig) (nm := "scratch") (e := .u64)
     (n := 118) (post := Proof.Modes.ofbFinalPost ciphAt 8 X86.abi.ptrBits) (wa := true) (stack := 16)
