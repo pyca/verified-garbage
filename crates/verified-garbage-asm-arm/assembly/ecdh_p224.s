@@ -226,13 +226,15 @@ vg_ecdh_p224:
 	ldr r4, [r12, #1472]
 	and r4, r4, r5
 	str r4, [r12, #1472]
+	add r9, r12, #0
 	mov r10, lr
 	mov r0, r12
-	bl {vg_ec256_check_lt_p_x}
+	bl {vg_ec256_check_lt_p}
 	mov lr, r10
+	add r9, r12, #96
 	mov r10, lr
 	mov r0, r12
-	bl {vg_ec256_check_lt_p_y}
+	bl {vg_ec256_check_lt_p}
 	mov lr, r10
 	mov r10, lr
 	mov r0, r12
@@ -856,13 +858,15 @@ vg_ecdh_p224_umaal:
 	ldr r4, [r12, #1472]
 	and r4, r4, r5
 	str r4, [r12, #1472]
+	add r9, r12, #0
 	mov r10, lr
 	mov r0, r12
-	bl {vg_ec256_check_lt_p_x}
+	bl {vg_ec256_check_lt_p}
 	mov lr, r10
+	add r9, r12, #96
 	mov r10, lr
 	mov r0, r12
-	bl {vg_ec256_check_lt_p_y}
+	bl {vg_ec256_check_lt_p}
 	mov lr, r10
 	mov r10, lr
 	mov r0, r12

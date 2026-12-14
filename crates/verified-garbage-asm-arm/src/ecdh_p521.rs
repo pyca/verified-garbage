@@ -477,13 +477,15 @@ sub r5, r5, r4
 ldr r4, [r12, #3232]
 and r4, r4, r5
 str r4, [r12, #3232]
+add r9, r12, #0
 mov r10, lr
 mov r0, r12
-bl {vg_ec576_check_lt_p_x}
+bl {vg_ec576_check_lt_p}
 mov lr, r10
+add r9, r12, #216
 mov r10, lr
 mov r0, r12
-bl {vg_ec576_check_lt_p_y}
+bl {vg_ec576_check_lt_p}
 mov lr, r10
 mov r10, lr
 mov r0, r12
@@ -1206,8 +1208,7 @@ cmp r2, r2
 bx lr
 .p2align 6",
         vg_ec576_bit_tables = sym super::ec_p521::vg_ec576_bit_tables::vg_ec576_bit_tables,
-        vg_ec576_check_lt_p_x = sym super::ec_p521_compressed::vg_ec576_check_lt_p_x::vg_ec576_check_lt_p_x,
-        vg_ec576_check_lt_p_y = sym super::ec_p521_compressed::vg_ec576_check_lt_p_y::vg_ec576_check_lt_p_y,
+        vg_ec576_check_lt_p = sym super::ec_p521_compressed::vg_ec576_check_lt_p::vg_ec576_check_lt_p,
         vg_p521_mul_mod_p = sym super::ec_p521::vg_p521_mul_mod_p::vg_p521_mul_mod_p,
         vg_p521_add_mod_p = sym super::ec_p521::vg_p521_add_mod_p::vg_p521_add_mod_p,
         vg_p521_sub_mod_p = sym super::ec_p521::vg_p521_sub_mod_p::vg_p521_sub_mod_p,
@@ -1697,13 +1698,15 @@ sub r5, r5, r4
 ldr r4, [r12, #3232]
 and r4, r4, r5
 str r4, [r12, #3232]
+add r9, r12, #0
 mov r10, lr
 mov r0, r12
-bl {vg_ec576_check_lt_p_x}
+bl {vg_ec576_check_lt_p}
 mov lr, r10
+add r9, r12, #216
 mov r10, lr
 mov r0, r12
-bl {vg_ec576_check_lt_p_y}
+bl {vg_ec576_check_lt_p}
 mov lr, r10
 mov r10, lr
 mov r0, r12
@@ -2426,8 +2429,7 @@ cmp r2, r2
 bx lr
 .p2align 6",
         vg_ec576_bit_tables = sym super::ec_p521::vg_ec576_bit_tables::vg_ec576_bit_tables,
-        vg_ec576_check_lt_p_x = sym super::ec_p521_compressed::vg_ec576_check_lt_p_x::vg_ec576_check_lt_p_x,
-        vg_ec576_check_lt_p_y = sym super::ec_p521_compressed::vg_ec576_check_lt_p_y::vg_ec576_check_lt_p_y,
+        vg_ec576_check_lt_p = sym super::ec_p521_compressed::vg_ec576_check_lt_p::vg_ec576_check_lt_p,
         vg_p521_mul_mod_p_umaal = sym super::ec_p521::vg_p521_mul_mod_p_umaal::vg_p521_mul_mod_p_umaal,
         vg_p521_add_mod_p_umaal = sym super::ec_p521::vg_p521_add_mod_p_umaal::vg_p521_add_mod_p_umaal,
         vg_p521_sub_mod_p_umaal = sym super::ec_p521::vg_p521_sub_mod_p_umaal::vg_p521_sub_mod_p_umaal,

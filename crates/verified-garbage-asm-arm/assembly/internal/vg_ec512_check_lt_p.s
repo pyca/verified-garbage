@@ -1,14 +1,14 @@
-// The functions of `src/internal/vg_ec384_check_lt_p_y.rs` of `verified-garbage-asm-arm`, as text: generated from
+// The functions of `src/internal/vg_ec512_check_lt_p.rs` of `verified-garbage-asm-arm`, as text: generated from
 // Lean (`lean/VerifiedGarbage/TCB/Rust.lean`) with them, and not compiled.
 // Each instruction the printer encodes is here as its text, and in
 // `src/` as its machine code, which `lean/VerifiedGarbage/TCB/<ISA>/Encode.lean`
 // gives.
 
-vg_ec384_check_lt_p_y:
+vg_ec512_check_lt_p:
 	mov r12, r0
 	movw r6, #65535
 	mov r3, #1
-	ldr r7, [r12, #1792]
+	ldr r7, [r9, #2176]
 	ldr r8, [r12, #64]
 	and r4, r7, r6
 	and r5, r8, r6
@@ -22,7 +22,7 @@ vg_ec384_check_lt_p_y:
 	sub r4, r4, r5
 	add r4, r4, r3
 	lsr r3, r4, #16
-	ldr r7, [r12, #1796]
+	ldr r7, [r9, #2180]
 	ldr r8, [r12, #68]
 	and r4, r7, r6
 	and r5, r8, r6
@@ -36,7 +36,7 @@ vg_ec384_check_lt_p_y:
 	sub r4, r4, r5
 	add r4, r4, r3
 	lsr r3, r4, #16
-	ldr r7, [r12, #1800]
+	ldr r7, [r9, #2184]
 	ldr r8, [r12, #72]
 	and r4, r7, r6
 	and r5, r8, r6
@@ -50,7 +50,7 @@ vg_ec384_check_lt_p_y:
 	sub r4, r4, r5
 	add r4, r4, r3
 	lsr r3, r4, #16
-	ldr r7, [r12, #1804]
+	ldr r7, [r9, #2188]
 	ldr r8, [r12, #76]
 	and r4, r7, r6
 	and r5, r8, r6
@@ -64,7 +64,7 @@ vg_ec384_check_lt_p_y:
 	sub r4, r4, r5
 	add r4, r4, r3
 	lsr r3, r4, #16
-	ldr r7, [r12, #1808]
+	ldr r7, [r9, #2192]
 	ldr r8, [r12, #80]
 	and r4, r7, r6
 	and r5, r8, r6
@@ -78,7 +78,7 @@ vg_ec384_check_lt_p_y:
 	sub r4, r4, r5
 	add r4, r4, r3
 	lsr r3, r4, #16
-	ldr r7, [r12, #1812]
+	ldr r7, [r9, #2196]
 	ldr r8, [r12, #84]
 	and r4, r7, r6
 	and r5, r8, r6
@@ -92,7 +92,7 @@ vg_ec384_check_lt_p_y:
 	sub r4, r4, r5
 	add r4, r4, r3
 	lsr r3, r4, #16
-	ldr r7, [r12, #1816]
+	ldr r7, [r9, #2200]
 	ldr r8, [r12, #88]
 	and r4, r7, r6
 	and r5, r8, r6
@@ -106,7 +106,7 @@ vg_ec384_check_lt_p_y:
 	sub r4, r4, r5
 	add r4, r4, r3
 	lsr r3, r4, #16
-	ldr r7, [r12, #1820]
+	ldr r7, [r9, #2204]
 	ldr r8, [r12, #92]
 	and r4, r7, r6
 	and r5, r8, r6
@@ -120,7 +120,7 @@ vg_ec384_check_lt_p_y:
 	sub r4, r4, r5
 	add r4, r4, r3
 	lsr r3, r4, #16
-	ldr r7, [r12, #1824]
+	ldr r7, [r9, #2208]
 	ldr r8, [r12, #96]
 	and r4, r7, r6
 	and r5, r8, r6
@@ -134,7 +134,7 @@ vg_ec384_check_lt_p_y:
 	sub r4, r4, r5
 	add r4, r4, r3
 	lsr r3, r4, #16
-	ldr r7, [r12, #1828]
+	ldr r7, [r9, #2212]
 	ldr r8, [r12, #100]
 	and r4, r7, r6
 	and r5, r8, r6
@@ -148,7 +148,7 @@ vg_ec384_check_lt_p_y:
 	sub r4, r4, r5
 	add r4, r4, r3
 	lsr r3, r4, #16
-	ldr r7, [r12, #1832]
+	ldr r7, [r9, #2216]
 	ldr r8, [r12, #104]
 	and r4, r7, r6
 	and r5, r8, r6
@@ -162,7 +162,7 @@ vg_ec384_check_lt_p_y:
 	sub r4, r4, r5
 	add r4, r4, r3
 	lsr r3, r4, #16
-	ldr r7, [r12, #1836]
+	ldr r7, [r9, #2220]
 	ldr r8, [r12, #108]
 	and r4, r7, r6
 	and r5, r8, r6
@@ -176,9 +176,65 @@ vg_ec384_check_lt_p_y:
 	sub r4, r4, r5
 	add r4, r4, r3
 	lsr r3, r4, #16
+	ldr r7, [r9, #2224]
+	ldr r8, [r12, #112]
+	and r4, r7, r6
+	and r5, r8, r6
+	add r4, r4, r6
+	sub r4, r4, r5
+	add r4, r4, r3
+	lsr r3, r4, #16
+	lsr r4, r7, #16
+	lsr r5, r8, #16
+	add r4, r4, r6
+	sub r4, r4, r5
+	add r4, r4, r3
+	lsr r3, r4, #16
+	ldr r7, [r9, #2228]
+	ldr r8, [r12, #116]
+	and r4, r7, r6
+	and r5, r8, r6
+	add r4, r4, r6
+	sub r4, r4, r5
+	add r4, r4, r3
+	lsr r3, r4, #16
+	lsr r4, r7, #16
+	lsr r5, r8, #16
+	add r4, r4, r6
+	sub r4, r4, r5
+	add r4, r4, r3
+	lsr r3, r4, #16
+	ldr r7, [r9, #2232]
+	ldr r8, [r12, #120]
+	and r4, r7, r6
+	and r5, r8, r6
+	add r4, r4, r6
+	sub r4, r4, r5
+	add r4, r4, r3
+	lsr r3, r4, #16
+	lsr r4, r7, #16
+	lsr r5, r8, #16
+	add r4, r4, r6
+	sub r4, r4, r5
+	add r4, r4, r3
+	lsr r3, r4, #16
+	ldr r7, [r9, #2236]
+	ldr r8, [r12, #124]
+	and r4, r7, r6
+	and r5, r8, r6
+	add r4, r4, r6
+	sub r4, r4, r5
+	add r4, r4, r3
+	lsr r3, r4, #16
+	lsr r4, r7, #16
+	lsr r5, r8, #16
+	add r4, r4, r6
+	sub r4, r4, r5
+	add r4, r4, r3
+	lsr r3, r4, #16
 	sub r5, r3, #1
-	ldr r4, [r12, #2176]
+	ldr r4, [r12, #2880]
 	and r4, r4, r5
-	str r4, [r12, #2176]
+	str r4, [r12, #2880]
 	bx lr
 	.p2align 6

@@ -339,13 +339,15 @@ sub r5, r5, r4
 ldr r4, [r12, #2176]
 and r4, r4, r5
 str r4, [r12, #2176]
+add r9, r12, #0
 mov r10, lr
 mov r0, r12
-bl {vg_ec384_check_lt_p_x}
+bl {vg_ec384_check_lt_p}
 mov lr, r10
+add r9, r12, #144
 mov r10, lr
 mov r0, r12
-bl {vg_ec384_check_lt_p_y}
+bl {vg_ec384_check_lt_p}
 mov lr, r10
 mov r10, lr
 mov r0, r12
@@ -879,8 +881,7 @@ cmp r2, r2
 bx lr
 .p2align 6",
         vg_ec384_bit_tables = sym super::ec_brainpoolp384r1::vg_ec384_bit_tables::vg_ec384_bit_tables,
-        vg_ec384_check_lt_p_x = sym super::ec_brainpoolp384r1_compressed::vg_ec384_check_lt_p_x::vg_ec384_check_lt_p_x,
-        vg_ec384_check_lt_p_y = sym super::ec_brainpoolp384r1_compressed::vg_ec384_check_lt_p_y::vg_ec384_check_lt_p_y,
+        vg_ec384_check_lt_p = sym super::ec_brainpoolp384r1_compressed::vg_ec384_check_lt_p::vg_ec384_check_lt_p,
         vg_brainpoolp384r1_mul_mod_p = sym super::ec_brainpoolp384r1::vg_brainpoolp384r1_mul_mod_p::vg_brainpoolp384r1_mul_mod_p,
         vg_brainpoolp384r1_add_mod_p = sym super::ec_brainpoolp384r1::vg_brainpoolp384r1_add_mod_p::vg_brainpoolp384r1_add_mod_p,
         vg_brainpoolp384r1_sub_mod_p = sym super::ec_brainpoolp384r1::vg_brainpoolp384r1_sub_mod_p::vg_brainpoolp384r1_sub_mod_p,
@@ -1232,13 +1233,15 @@ sub r5, r5, r4
 ldr r4, [r12, #2176]
 and r4, r4, r5
 str r4, [r12, #2176]
+add r9, r12, #0
 mov r10, lr
 mov r0, r12
-bl {vg_ec384_check_lt_p_x}
+bl {vg_ec384_check_lt_p}
 mov lr, r10
+add r9, r12, #144
 mov r10, lr
 mov r0, r12
-bl {vg_ec384_check_lt_p_y}
+bl {vg_ec384_check_lt_p}
 mov lr, r10
 mov r10, lr
 mov r0, r12
@@ -1772,8 +1775,7 @@ cmp r2, r2
 bx lr
 .p2align 6",
         vg_ec384_bit_tables = sym super::ec_brainpoolp384r1::vg_ec384_bit_tables::vg_ec384_bit_tables,
-        vg_ec384_check_lt_p_x = sym super::ec_brainpoolp384r1_compressed::vg_ec384_check_lt_p_x::vg_ec384_check_lt_p_x,
-        vg_ec384_check_lt_p_y = sym super::ec_brainpoolp384r1_compressed::vg_ec384_check_lt_p_y::vg_ec384_check_lt_p_y,
+        vg_ec384_check_lt_p = sym super::ec_brainpoolp384r1_compressed::vg_ec384_check_lt_p::vg_ec384_check_lt_p,
         vg_brainpoolp384r1_mul_mod_p_umaal = sym super::ec_brainpoolp384r1::vg_brainpoolp384r1_mul_mod_p_umaal::vg_brainpoolp384r1_mul_mod_p_umaal,
         vg_brainpoolp384r1_add_mod_p_umaal = sym super::ec_brainpoolp384r1::vg_brainpoolp384r1_add_mod_p_umaal::vg_brainpoolp384r1_add_mod_p_umaal,
         vg_brainpoolp384r1_sub_mod_p_umaal = sym super::ec_brainpoolp384r1::vg_brainpoolp384r1_sub_mod_p_umaal::vg_brainpoolp384r1_sub_mod_p_umaal,

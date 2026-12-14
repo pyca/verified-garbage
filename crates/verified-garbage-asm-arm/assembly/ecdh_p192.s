@@ -185,13 +185,15 @@ vg_ecdh_p192:
 	ldr r4, [r12, #1120]
 	and r4, r4, r5
 	str r4, [r12, #1120]
+	add r9, r12, #0
 	mov r10, lr
 	mov r0, r12
-	bl {vg_ec192_check_lt_p_x}
+	bl {vg_ec192_check_lt_p}
 	mov lr, r10
+	add r9, r12, #72
 	mov r10, lr
 	mov r0, r12
-	bl {vg_ec192_check_lt_p_y}
+	bl {vg_ec192_check_lt_p}
 	mov lr, r10
 	mov r10, lr
 	mov r0, r12
@@ -714,13 +716,15 @@ vg_ecdh_p192_umaal:
 	ldr r4, [r12, #1120]
 	and r4, r4, r5
 	str r4, [r12, #1120]
+	add r9, r12, #0
 	mov r10, lr
 	mov r0, r12
-	bl {vg_ec192_check_lt_p_x}
+	bl {vg_ec192_check_lt_p}
 	mov lr, r10
+	add r9, r12, #72
 	mov r10, lr
 	mov r0, r12
-	bl {vg_ec192_check_lt_p_y}
+	bl {vg_ec192_check_lt_p}
 	mov lr, r10
 	mov r10, lr
 	mov r0, r12
