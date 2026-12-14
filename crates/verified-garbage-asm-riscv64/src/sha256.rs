@@ -316,10 +316,6 @@ bnez t2, 20b
 pub(crate) mod vg_sha256_compress;
 
 #[rustfmt::skip]
-#[path = "internal/vg_sha256_digest_words.rs"]
-pub(crate) mod vg_sha256_digest_words;
-
-#[rustfmt::skip]
 #[path = "internal/vg_sha256_finalize_core.rs"]
 pub(crate) mod vg_sha256_finalize_core;
 

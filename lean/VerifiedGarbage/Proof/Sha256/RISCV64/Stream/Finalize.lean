@@ -26,9 +26,7 @@ meta import VerifiedGarbage.Proof.Framework.RISCV64.ByteLoad
 Untrusted: everything here is checked by Lean. The structure of the PPC64LE
 proof (`Proof/Sha256/PPC64LE/Stream/Finalize.lean`), in a frame on the stack
 (`WP.alloc`), with the message length and the digest stored a byte at a
-time (`storeBE_ok`), the digest by a call of `vg_sha256_digest_words`
-(`digestCall_ok`) or inline (`out_upto`), as `finalizeWith` chooses
-(`digestOut_ok`).
+time (`storeBE_ok`).
 -/
 
 @[expose] public section
@@ -502,8 +500,9 @@ def prologue : List Instr :=
     .li .t1 0x80, .add .t3 .s1 .s5, .store .b .t1 .t3 32, .addi .s5 .s5 1,
     .addi .s6 .s5 7, .shift .srl .d .s6 .s6 6]
 
-theorem finalize_eq (call : Bool) : finalizeMainWith call N = .seq (.block (save ++ prologue))
-    (.seq (.loop finalizeBody (.zero .s6)) (digestOut call N)) := rfl
+theorem finalize_eq : finalizeMainWith N = .seq (.block (save ++ prologue))
+    (.seq (.loop finalizeBody (.zero .s6))
+      (.block ((List.range N).flatMap outW ++ restore))) := rfl
 
 /-- The state the frame's body starts in. -/
 abbrev inner (s₀ : State) : State := allocd frameBytes s₀
@@ -715,118 +714,32 @@ theorem epilogue_ok {s₀ : State} (hp : Pre N s₀) (hN : N ≤ 8) {sD : State}
     rw [← h.mem, ← hmem] at e'
     rw [e', hD.2 iv m ⟨hr, hc⟩, take_flatMap_wordBytes]
 
-/-- Words `n - j` to `n`, then `rest`. -/
-theorem out_upto {s₀ : State} (hp : Pre N s₀) (hN : N ≤ 8) {sD : State} (hD : Done s₀ sD) {n : Nat}
-    (hn : n ≤ N) {rest : List Instr} {Q : State → Prop}
-    (hrest : ∀ s, Out s₀ sD n s → WP isa (.block rest) s Q) :
-    ∀ j ≤ n, ∀ s, Out s₀ sD (n - j) s →
-      WP isa (.block (((List.range n).drop (n - j)).flatMap outW ++ rest)) s Q := by
+theorem out_all {s₀ : State} (hp : Pre N s₀) (hN : N ≤ 8) {sD : State} (hD : Done s₀ sD) :
+    ∀ j ≤ N, ∀ s, Out s₀ sD (N - j) s →
+      WP isa (.block (((List.range N).drop (N - j)).flatMap outW ++ restore)) s (Post N s₀) := by
   intro j
   induction j with
   | zero =>
     intro _ s h
     rw [Nat.sub_zero, List.drop_eq_nil_of_le (by simp), List.flatMap_nil, List.nil_append]
-    exact hrest s (by rwa [Nat.sub_zero] at h)
+    exact epilogue_ok hp hN hD (by rwa [Nat.sub_zero] at h)
   | succ j ih =>
     intro hj s h
     rw [List.drop_eq_getElem_cons (by simp; omega_using [hj]), List.flatMap_cons, List.append_assoc,
       List.getElem_range]
-    refine out_step hp hN hD (by omega_using [hn, hj]) h fun s' h' => ?_
-    rw [show n - (j + 1) + 1 = n - j by omega_using [hj]]
-    exact ih (by omega_using [hj]) s' (by rwa [show n - (j + 1) + 1 = n - j by omega_using [hj]] at h')
-
-/-- Words `a` to `b` (`outRange a b`), then `rest`. -/
-theorem outRange_ok {s₀ : State} (hp : Pre N s₀) (hN : N ≤ 8) {sD : State} (hD : Done s₀ sD) {a b : Nat}
-    (hab : a ≤ b) (hb : b ≤ N) {rest : List Instr} {Q : State → Prop}
-    (hrest : ∀ s, Out s₀ sD b s → WP isa (.block rest) s Q) {s : State} (h : Out s₀ sD a s) :
-    WP isa (.block (outRange a b ++ rest)) s Q := by
-  have := out_upto hp hN hD hb hrest (b - a) (by omega_using []) s
-    (by rwa [show b - (b - a) = a by omega_using [hab]])
-  rwa [show b - (b - a) = a by omega_using [hab]] at this
-
-/-- `outRange a b` writes only `t1` and `t2`. -/
-theorem outRange_dst (a b : Nat) {r : Reg} (h1 : r ≠ .t1) (h2 : r ≠ .t2) :
-    ∀ i ∈ outRange a b, dstOf i ≠ some r := by
-  intro i hi
-  simp only [outRange, List.mem_flatMap] at hi
-  obtain ⟨k, -, hk⟩ := hi
-  simp only [outW, loadLE32, storeBE, List.mem_append, List.mem_cons, List.mem_flatMap, List.mem_range,
-    List.not_mem_nil, or_false] at hk
-  rcases hk with hk | ⟨j, -, hk | hk⟩ <;> [rcases hk with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl;
-    subst hk; subst hk] <;> simp [dstOf, Ne.symm h1, Ne.symm h2]
-
-/-- `Out` after writing a register other than `s1`, `s2` and `s3`. -/
-theorem Out.upd {s₀ sD : State} {k : Nat} {s s' : State} (h : Out s₀ sD k s) {d : Reg} {v : BitVec 64}
-    (u : Upd s s' d v) (hd : d ∉ [Reg.s1, .s2, .s3]) : Out s₀ sD k s' :=
-  ⟨u.rd.trans h.rd, u.wr.trans h.wr, fun r hr => by
-    rw [u.other r (fun e => hd (e ▸ hr))]; exact h.keep r hr, u.sp.trans h.sp, u.mem.trans h.mem⟩
-
-/-- `Out` in the state a call starts in. -/
-theorem Out.callEntry {s₀ sD : State} {k : Nat} {s : State} (h : Out s₀ sD k s) : Out s₀ sD k s.callEntry :=
-  ⟨h.rd, h.wr, fun r hr => by
-    rw [State.callEntry_gpr _ (by revert r hr; decide)]; exact h.keep r hr, h.sp, h.mem⟩
-
-/-- `vg_sha256_digest_words`, with `a2 = N`: the first `N` words. -/
-theorem digestWords_ok {s₀ : State} (hp : Pre N s₀) (hN : N = 7 ∨ N = 8) {sD : State} (hD : Done s₀ sD)
-    {s : State} (h : Out s₀ sD 0 s) (ha2 : s.gpr .a2 = BitVec.ofNat 64 N) :
-    WP isa digestWords s fun s' => Out s₀ sD N s' ∧ s'.gpr .ra = s.gpr .ra := by
-  have hN8 : N ≤ 8 := by omega_using [hN]
-  unfold digestWords
-  refine WP.seq (WP.mono (WP.gprs (rs := [.a2, .ra]) (outRange_ok hp hN8 hD (a := 0) (b := 7) (by decide)
-      (by omega_using [hN]) (rest := [.li .t0 7]) (Q := fun s₂ => Out s₀ sD 7 s₂ ∧ s₂.gpr .t0 = BitVec.ofNat 64 7)
-      (fun s₁ h₁ => wp_li (imm := 7) (by decide) fun s₂ u₂ => WP.block_nil ⟨h₁.upd u₂ (by decide), u₂.gpr⟩) h)
-      (fun r hr i hi => by
-        simp only [instrs, List.mem_append, List.mem_cons, List.not_mem_nil, or_false] at hi
-        rcases hi with hi | rfl
-        · exact outRange_dst 0 7 (by revert r hr; decide) (by revert r hr; decide) i hi
-        · revert r hr; decide) (.inl rfl))
-    fun s₁ ⟨⟨h₁, ht₁⟩, hk₁⟩ => ?_)
-  have ha₁ : s₁.gpr .a2 = BitVec.ofNat 64 N := (hk₁ .a2 (by simp)).trans ha2
-  have hra₁ : s₁.gpr .ra = s.gpr .ra := hk₁ .ra (by simp)
-  refine WP.ite (decide (N = 7)) (by
-    show some (s₁.gpr .a2 == s₁.gpr .t0) = _
-    rw [ha₁, ht₁]; rcases hN with rfl | rfl <;> rfl) (fun hb => ?_) (fun hb => ?_)
-  · simp only [decide_eq_true_eq] at hb; subst hb
-    exact WP.block_nil ⟨h₁, hra₁⟩
-  · have h8 : N = 8 := by simp only [decide_eq_false_iff_not] at hb; omega_using [hN, hb]
-    subst h8
-    have := WP.gprs (rs := [.ra]) (outRange_ok hp hN8 hD (a := 7) (b := 8) (by decide) (by decide)
-      (rest := []) (fun s₂ h₂ => WP.block_nil (M := isa) (Q := Out s₀ sD 8) h₂) h₁)
-      (fun r hr i hi => by
-        simp only [instrs, List.append_nil] at hi
-        exact outRange_dst 7 8 (by revert r hr; decide) (by revert r hr; decide) i hi) (.inl rfl)
-    rw [List.append_nil] at this
-    exact WP.mono this fun s' ⟨h', hk'⟩ => ⟨h', (hk' .ra (by simp)).trans hra₁⟩
-
-/-- The digest, by a call of `vg_sha256_digest_words`. -/
-theorem digestCall_ok {s₀ : State} (hp : Pre N s₀) (hN : N = 7 ∨ N = 8) {sD : State} (hD : Done s₀ sD) :
-    WP isa (digestCall N) sD (Out s₀ sD N) := by
-  unfold digestCall
-  refine WP.seq (wp_li (imm := N) (by omega_using [hN]) fun s₁ u₁ => WP.block_nil ?_)
-  have h₁ : Out s₀ sD 0 s₁ :=
-    Out.upd ⟨hD.1.rd, hD.1.wr, fun _ _ => rfl, rfl, by simp [writeBytes_nil]⟩ u₁ (by decide)
-  obtain ⟨t, s', he, h', hra⟩ := digestWords_ok hp hN hD h₁.callEntry
-    (by rw [State.callEntry_gpr _ (by decide), u₁.gpr])
-  exact ⟨_, s', Exec.call (call_callEntry s₁) he (by simp only [isa, RISCV64.ret, hra, ↓reduceIte]), h'⟩
-
-/-- The digest and the epilogue, by the call or inline. -/
-theorem digestOut_ok {call : Bool} {s₀ : State} (hp : Pre N s₀) (hN : N ≤ 8) (hc : call = true → N = 7 ∨ N = 8)
-    {sD : State} (hD : Done s₀ sD) : WP isa (digestOut call N) sD (Post N s₀) := by
-  cases call
-  · have := out_upto hp hN hD (Nat.le_refl N) (rest := restore) (fun s h => epilogue_ok hp hN hD h) N
-      (Nat.le_refl _) sD ⟨hD.1.rd, hD.1.wr, fun _ _ => rfl, rfl, by simp [writeBytes_nil]⟩
-    rw [Nat.sub_self, List.drop_zero] at this
-    exact this
-  · exact WP.seq (WP.mono (digestCall_ok hp (hc rfl) hD) fun _ h => epilogue_ok hp hN hD h)
+    refine out_step hp hN hD (by omega_using [hj]) h fun s' h' => ?_
+    rw [show N - (j + 1) + 1 = N - j by omega_using [hj]]
+    exact ih (by omega_using [hj]) s' (by rwa [show N - (j + 1) + 1 = N - j by omega_using [hj]] at h')
 
 theorem prologue_nv : ∀ r ∈ nvRegs, ∀ i ∈ instrs (.block (save ++ prologue) : Prog isa),
     dstOf i ≠ some r := keepsN_all _ (by decide)
 
 /-- `finalize`'s body, in its frame: the callee-saved registers are kept. -/
-theorem correctMain {call : Bool} {s₀ : State} (hp : Pre N s₀) (hN : N ≤ 8) (hc : call = true → N = 7 ∨ N = 8)
-    (hu : ∀ r ∈ untouched, ∀ i ∈ instrs (finalizeMainWith call N), dstOf i ≠ some r)
-    (hnvo : ∀ r ∈ nvRegs, ∀ i ∈ instrs (digestOut call N), dstOf i ≠ some r) :
-    WP isa (finalizeMainWith call N) (inner s₀) fun s' => (∀ r ∈ preserved, s'.gpr r = s₀.gpr r) ∧
+theorem correctMain {s₀ : State} (hp : Pre N s₀) (hN : N ≤ 8)
+    (hu : ∀ r ∈ untouched, ∀ i ∈ instrs (finalizeMainWith N), dstOf i ≠ some r)
+    (hnvo : ∀ r ∈ nvRegs, ∀ i ∈ instrs (.block ((List.range N).flatMap outW ++ restore) : Prog isa),
+      dstOf i ≠ some r) :
+    WP isa (finalizeMainWith N) (inner s₀) fun s' => (∀ r ∈ preserved, s'.gpr r = s₀.gpr r) ∧
       s'.gpr .ra = s₀.gpr .ra ∧ s'.sp = scr s₀ ∧ s'.wr = scR s₀ :: s₀.wr ∧
       (Proof.Sha256.finalizeNRISCV64 N).post s₀ s' := by
   refine WP.mono (WP.gprs (Q := fun (s' : State) => Post N s₀ s' ∧ ∀ r ∈ nvRegs, s'.gpr r = s₀.gpr r) ?_
@@ -845,7 +758,9 @@ theorem correctMain {call : Bool} {s₀ : State} (hp : Pre N s₀) (hN : N ≤ 8
       rcases h with ⟨he, hD⟩ | ⟨he, rfl, hL'⟩
       · exact .inl ⟨he, hD, hnv''⟩
       · exact .inr ⟨he, 0, by omega_using [], ⟨0, hL'⟩, hnv''⟩
-    · refine WP.mono (WP.gprs (rs := nvRegs) (digestOut_ok hp hN hc hD) hnvo)
+    · have := out_all hp hN hD N (Nat.le_refl _) sD ⟨hD.1.rd, hD.1.wr, fun _ _ => rfl, rfl, by simp [writeBytes_nil]⟩
+      rw [Nat.sub_self, List.drop_zero] at this
+      refine WP.mono (WP.gprs (rs := nvRegs) this hnvo)
         fun s' ⟨h, hnv'⟩ => ⟨h, fun r hr => (hnv' r hr).trans (hnvD r hr)⟩
   · have key : ∀ r ∈ preserved, r ∈ untouched ∨ r ∈ nvRegs ∨ r ∈ saved.map Prod.fst := by decide
     rcases key r hr with hr' | hr' | hr'
@@ -854,12 +769,13 @@ theorem correctMain {call : Bool} {s₀ : State} (hp : Pre N s₀) (hN : N ≤ 8
     · obtain ⟨p, hp', rfl⟩ := List.mem_map.mp hr'
       exact hsv p hp'
 
-theorem correctN {call : Bool} {s₀ : State} (hp : Pre N s₀) (hN : N ≤ 8) (hc : call = true → N = 7 ∨ N = 8)
-    (hu : ∀ r ∈ untouched, ∀ i ∈ instrs (finalizeMainWith call N), dstOf i ≠ some r)
-    (hnvo : ∀ r ∈ nvRegs, ∀ i ∈ instrs (digestOut call N), dstOf i ≠ some r) :
-    WP isa (finalizeWith call N) s₀ fun s' => abiPreserved s₀ s' ∧ (Proof.Sha256.finalizeNRISCV64 N).post s₀ s' := by
+theorem correctN {s₀ : State} (hp : Pre N s₀) (hN : N ≤ 8)
+    (hu : ∀ r ∈ untouched, ∀ i ∈ instrs (finalizeMainWith N), dstOf i ≠ some r)
+    (hnvo : ∀ r ∈ nvRegs, ∀ i ∈ instrs (.block ((List.range N).flatMap outW ++ restore) : Prog isa),
+      dstOf i ≠ some r) :
+    WP isa (finalizeWith N) s₀ fun s' => abiPreserved s₀ s' ∧ (Proof.Sha256.finalizeNRISCV64 N).post s₀ s' := by
   refine WP.alloc (by decide) (by simp only [frameBytes]; exact hp.sp144)
-    (WP.mono (correctMain hp hN hc hu hnvo) fun s' ⟨hk, hra, hsp, hwr, hpost⟩ m u f => ?_)
+    (WP.mono (correctMain hp hN hu hnvo) fun s' ⟨hk, hra, hsp, hwr, hpost⟩ m u f => ?_)
   rw [freed_eq (by rw [hwr]; rfl) (by rw [hsp]; rfl)]
   -- The `free` loses the frame's bytes, which lie apart from the digest.
   refine ⟨⟨hk, rfl, hra⟩, fun iv msg hr hc => Eq.trans ?_ (hpost iv msg hr hc)⟩
@@ -870,13 +786,10 @@ theorem finalHash_length (iv : HashValue) (m : List Byte) : (Spec.Sha256.finalHa
     (Nat.le_refl _)
   rwa [List.take_of_length_le (by simp)] at this
 
-theorem untouched_8 : ∀ r ∈ untouched, ∀ i ∈ instrs (finalizeMainWith true 8), dstOf i ≠ some r :=
+theorem untouched_8 : ∀ r ∈ untouched, ∀ i ∈ instrs (finalizeMainWith 8), dstOf i ≠ some r :=
   keepsU_all _ (by rw [← Code.allInstrs_eq]; lit_decide)
 
-theorem untouched_8i : ∀ r ∈ untouched, ∀ i ∈ instrs (finalizeMainWith false 8), dstOf i ≠ some r :=
-  keepsU_all _ (by rw [← Code.allInstrs_eq]; lit_decide)
-
-theorem untouched_7 : ∀ r ∈ untouched, ∀ i ∈ instrs (finalizeMainWith false 7), dstOf i ≠ some r :=
+theorem untouched_7 : ∀ r ∈ untouched, ∀ i ∈ instrs (finalizeMainWith 7), dstOf i ≠ some r :=
   keepsU_all _ (by rw [← Code.allInstrs_eq]; lit_decide)
 
 /-- The initial taint: only the arguments are public. -/
@@ -897,37 +810,29 @@ def sat (N : Nat) : State where
   rd := []
   wr := [⟨0x1000, 96⟩, ⟨0x2000, 4 * N⟩]
 
-theorem finalizeN_verified {call : Bool} (hN : N ≤ 8) (hc : call = true → N = 7 ∨ N = 8)
-    (hu : ∀ r ∈ untouched, ∀ i ∈ instrs (finalizeMainWith call N), dstOf i ≠ some r)
-    (hnvo : ∀ r ∈ nvRegs, ∀ i ∈ instrs (digestOut call N), dstOf i ≠ some r)
+theorem finalizeN_verified (hN : N ≤ 8)
+    (hu : ∀ r ∈ untouched, ∀ i ∈ instrs (finalizeMainWith N), dstOf i ≠ some r)
+    (hnvo : ∀ r ∈ nvRegs, ∀ i ∈ instrs (.block ((List.range N).flatMap outW ++ restore) : Prog isa),
+      dstOf i ≠ some r)
     (hct : ConstantTime RISCV64.isa (Proof.Sha256.finalizeNRISCV64 N).pre (Proof.Sha256.finalizeNRISCV64 N).pub
-      (finalizeWith call N))
+      (finalizeWith N))
     (hsat : ∃ s, (Proof.Sha256.finalizeNRISCV64 N).pre s) :
-    Verified RISCV64.target (finalizeWith call N) (Proof.Sha256.finalizeNRISCV64 N) := by
+    Verified RISCV64.target (finalizeWith N) (Proof.Sha256.finalizeNRISCV64 N) := by
   refine ⟨fun s hs => ?_, hct, hsat⟩
-  obtain ⟨t, s', he, h⟩ := correctN (preN_of hs) hN hc hu hnvo
+  obtain ⟨t, s', he, h⟩ := correctN (preN_of hs) hN hu hnvo
   exact ⟨t, s', he, h⟩
 
 /-- SHA-256's `finalize`, all 8 words. -/
 theorem finalize_verified : Verified RISCV64.target finalize (Proof.Sha256.finalizeNRISCV64 8) :=
-  finalizeN_verified (by decide) (by decide) untouched_8 (keepsN_all _ (by decide))
+  finalizeN_verified (by decide) untouched_8 (keepsN_all _ (by decide))
     (VG.Taint.constantTime_of_exists (A := taint) (Taint.ofRegs [.a0, .a1, .a2])
       (fun _ _ _ _ hp => agree₀ hp) (by taint_decide_sum [VG.Proof.Sha256.RISCV64.compressSum]))
     ⟨sat 8, rfl, rfl, Region.disjoint_of_sep (by decide), by decide, by decide,
       Region.disjoint_of_sep (by decide), Region.disjoint_of_sep (by decide)⟩
 
-/-- SHA-256's `finalize` with the digest inline, the API's. -/
-theorem finalizeInline_verified :
-    Verified RISCV64.target finalizeInline (Proof.Sha256.finalizeNRISCV64 8) :=
-  finalizeN_verified (by decide) (by decide) untouched_8i (keepsN_all _ (by decide))
-    (VG.Taint.constantTime_of_exists (A := taint) (Taint.ofRegs [.a0, .a1, .a2])
-      (fun _ _ _ _ hp => agree₀ hp) (by taint_decide_sum [VG.Proof.Sha256.RISCV64.compressSum]))
-    ⟨sat 8, rfl, rfl, Region.disjoint_of_sep (by decide), by decide, by decide,
-      Region.disjoint_of_sep (by decide), Region.disjoint_of_sep (by decide)⟩
-
-/-- SHA-224's `finalize`, the first 7 words, inline. -/
+/-- SHA-224's `finalize`, the first 7 words. -/
 theorem finalize224_verified : Verified RISCV64.target finalize224 (Proof.Sha256.finalizeNRISCV64 7) :=
-  finalizeN_verified (by decide) (by decide) untouched_7 (keepsN_all _ (by decide))
+  finalizeN_verified (by decide) untouched_7 (keepsN_all _ (by decide))
     (VG.Taint.constantTime_of_exists (A := taint) (Taint.ofRegs [.a0, .a1, .a2])
       (fun _ _ _ _ hp => agree₀ hp) (by taint_decide_sum [VG.Proof.Sha256.RISCV64.compressSum]))
     ⟨sat 7, rfl, rfl, Region.disjoint_of_sep (by decide), by decide, by decide,
