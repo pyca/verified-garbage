@@ -224,11 +224,11 @@ vg_ec_p224_compress_public_key:
 	str r4, [r12, #1472]
 	mov r10, lr
 	mov r0, r12
-	bl {vg_p224_check_lt_p_x}
+	bl {vg_ec256_check_lt_p_x}
 	mov lr, r10
 	mov r10, lr
 	mov r0, r12
-	bl {vg_p224_check_lt_p_y}
+	bl {vg_ec256_check_lt_p_y}
 	mov lr, r10
 	mov r10, lr
 	mov r0, r12
@@ -1759,11 +1759,11 @@ vg_ec_p224_compress_public_key_umaal:
 	str r4, [r12, #1472]
 	mov r10, lr
 	mov r0, r12
-	bl {vg_p224_check_lt_p_x}
+	bl {vg_ec256_check_lt_p_x}
 	mov lr, r10
 	mov r10, lr
 	mov r0, r12
-	bl {vg_p224_check_lt_p_y}
+	bl {vg_ec256_check_lt_p_y}
 	mov lr, r10
 	mov r10, lr
 	mov r0, r12

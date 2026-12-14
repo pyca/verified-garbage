@@ -137,7 +137,7 @@ sub r4, r4, #1
 str r4, [r12, #1472]
 mov r6, lr
 mov r8, r12
-bl {vg_brainpoolp256r1_bit_tables}
+bl {vg_ec256_bit_tables}
 mov lr, r6
 mov r10, lr
 mov r0, r12
@@ -372,7 +372,7 @@ mov r12, #0
 cmp r2, r2
 bx lr
 .p2align 6",
-        vg_brainpoolp256r1_bit_tables = sym super::ec_brainpoolp256r1::vg_brainpoolp256r1_bit_tables::vg_brainpoolp256r1_bit_tables,
+        vg_ec256_bit_tables = sym super::ec_brainpoolp224r1::vg_ec256_bit_tables::vg_ec256_bit_tables,
         vg_brainpoolp256r1_mul_g = sym super::ec_brainpoolp256r1::vg_brainpoolp256r1_mul_g::vg_brainpoolp256r1_mul_g,
         vg_brainpoolp256r1_mul_mod_p = sym super::ec_brainpoolp256r1::vg_brainpoolp256r1_mul_mod_p::vg_brainpoolp256r1_mul_mod_p,
         vg_ec256_check_range_d = sym super::ec_brainpoolp224r1::vg_ec256_check_range_d::vg_ec256_check_range_d,
@@ -520,7 +520,7 @@ sub r4, r4, #1
 str r4, [r12, #1472]
 mov r6, lr
 mov r8, r12
-bl {vg_brainpoolp256r1_bit_tables}
+bl {vg_ec256_bit_tables}
 mov lr, r6
 mov r10, lr
 mov r0, r12
@@ -755,7 +755,7 @@ mov r12, #0
 cmp r2, r2
 bx lr
 .p2align 6",
-        vg_brainpoolp256r1_bit_tables = sym super::ec_brainpoolp256r1::vg_brainpoolp256r1_bit_tables::vg_brainpoolp256r1_bit_tables,
+        vg_ec256_bit_tables = sym super::ec_brainpoolp224r1::vg_ec256_bit_tables::vg_ec256_bit_tables,
         vg_brainpoolp256r1_mul_g_umaal = sym super::ec_brainpoolp256r1::vg_brainpoolp256r1_mul_g_umaal::vg_brainpoolp256r1_mul_g_umaal,
         vg_brainpoolp256r1_mul_mod_p_umaal = sym super::ec_brainpoolp256r1::vg_brainpoolp256r1_mul_mod_p_umaal::vg_brainpoolp256r1_mul_mod_p_umaal,
         vg_ec256_check_range_d = sym super::ec_brainpoolp224r1::vg_ec256_check_range_d::vg_ec256_check_range_d,
@@ -770,10 +770,6 @@ pub(crate) mod vg_brainpoolp256r1_add_mod_p;
 #[rustfmt::skip]
 #[path = "internal/vg_brainpoolp256r1_add_mod_p_umaal.rs"]
 pub(crate) mod vg_brainpoolp256r1_add_mod_p_umaal;
-
-#[rustfmt::skip]
-#[path = "internal/vg_brainpoolp256r1_bit_tables.rs"]
-pub(crate) mod vg_brainpoolp256r1_bit_tables;
 
 #[rustfmt::skip]
 #[path = "internal/vg_brainpoolp256r1_mul_g.rs"]

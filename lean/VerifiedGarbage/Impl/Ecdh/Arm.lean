@@ -93,9 +93,11 @@ def checkLead (q : Reg) : List Instr :=
   ([.ldrb .r4 q 0, .dp .eor .r4 .r4 (.imm 4), .dp .sub .r4 .r4 (.imm 1), .mov .r4 (.shifted .r4 .lsr 31),
     .mov .r5 (.imm 0), .dp .sub .r5 .r5 (.reg .r4)] : List Instr) ++ c.andFlag
 
-/-- `checkLtP a`, as the function `vg_<curve>_check_lt_p_<tag>`, `tag` naming the slot `a`. -/
+/-- `checkLtP a`, as the function `vg_ec<64 n>_check_lt_p_<tag>`, `tag` naming the slot `a`: its
+code depends only on `n` and the slots, so the curves of `n` words share it (as
+`Impl.Ecdsa.Arm.Cfg.checkRangeC`). -/
 def checkLtPC (tag : String) (a : Nat) : Prog isa :=
-  Impl.Ecdsa.Arm.Cfg.chkCall ("vg_" ++ c.SN.curve ++ "_check_lt_p_" ++ tag) (checkLtP c a)
+  Impl.Ecdsa.Arm.Cfg.chkCall ("vg_ec" ++ Impl.Ecdsa.Arm.Cfg.bitsTag c.n ++ "_check_lt_p_" ++ tag) (checkLtP c a)
 
 /-- The constants, the `x` and `y` of the key `q` points to (through `r6`,
 from its byte 1), and the check of its first byte. -/

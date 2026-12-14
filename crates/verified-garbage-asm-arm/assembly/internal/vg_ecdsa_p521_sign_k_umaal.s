@@ -320,7 +320,7 @@ vg_ecdsa_p521_sign_k_umaal:
 	str r4, [r12, #3232]
 	mov r6, lr
 	mov r8, r12
-	bl {vg_p521_bit_tables}
+	bl {vg_ec576_bit_tables}
 	mov lr, r6
 	mov r10, lr
 	mov r0, r12

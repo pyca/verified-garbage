@@ -327,7 +327,7 @@ sub r4, r4, #1
 str r4, [r12, #3232]
 mov r6, lr
 mov r8, r12
-bl {vg_p521_bit_tables}
+bl {vg_ec576_bit_tables}
 mov lr, r6
 mov r10, lr
 mov r0, r12
@@ -993,7 +993,7 @@ ldr r11, [r12, #28]
 ldr lr, [r12, #32]
 bx lr
 .p2align 6",
-        vg_p521_bit_tables = sym crate::ec_p521::vg_p521_bit_tables::vg_p521_bit_tables,
+        vg_ec576_bit_tables = sym crate::ec_p521::vg_ec576_bit_tables::vg_ec576_bit_tables,
         vg_p521_mul_g_umaal = sym crate::ec_p521::vg_p521_mul_g_umaal::vg_p521_mul_g_umaal,
         vg_p521_mul_mod_p_umaal = sym crate::ec_p521::vg_p521_mul_mod_p_umaal::vg_p521_mul_mod_p_umaal,
         vg_p521_add_mod_n_umaal = sym crate::ecdsa_p521::vg_p521_add_mod_n_umaal::vg_p521_add_mod_n_umaal,

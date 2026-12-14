@@ -138,7 +138,7 @@ sub r4, r4, #1
 str r4, [r12, #1472]
 mov r6, lr
 mov r8, r12
-bl {vg_secp256k1_bit_tables}
+bl {vg_ec256_bit_tables}
 mov lr, r6
 movw r4, #37025
 movt r4, #14
@@ -249,11 +249,11 @@ and r4, r4, r5
 str r4, [r12, #1472]
 mov r10, lr
 mov r0, r12
-bl {vg_secp256k1_check_lt_p_x}
+bl {vg_ec256_check_lt_p_x}
 mov lr, r10
 mov r10, lr
 mov r0, r12
-bl {vg_secp256k1_check_lt_p_y}
+bl {vg_ec256_check_lt_p_y}
 mov lr, r10
 mov r10, lr
 mov r0, r12
@@ -658,9 +658,9 @@ mov r12, #0
 cmp r2, r2
 bx lr
 .p2align 6",
-        vg_secp256k1_bit_tables = sym super::ec_secp256k1::vg_secp256k1_bit_tables::vg_secp256k1_bit_tables,
-        vg_secp256k1_check_lt_p_x = sym super::ec_secp256k1_compressed::vg_secp256k1_check_lt_p_x::vg_secp256k1_check_lt_p_x,
-        vg_secp256k1_check_lt_p_y = sym super::ec_secp256k1_compressed::vg_secp256k1_check_lt_p_y::vg_secp256k1_check_lt_p_y,
+        vg_ec256_bit_tables = sym super::ec_brainpoolp224r1::vg_ec256_bit_tables::vg_ec256_bit_tables,
+        vg_ec256_check_lt_p_x = sym super::ec_brainpoolp224r1_compressed::vg_ec256_check_lt_p_x::vg_ec256_check_lt_p_x,
+        vg_ec256_check_lt_p_y = sym super::ec_brainpoolp224r1_compressed::vg_ec256_check_lt_p_y::vg_ec256_check_lt_p_y,
         vg_secp256k1_mul_mod_p = sym super::ec_secp256k1::vg_secp256k1_mul_mod_p::vg_secp256k1_mul_mod_p,
         vg_secp256k1_add_mod_p = sym super::ec_secp256k1::vg_secp256k1_add_mod_p::vg_secp256k1_add_mod_p,
         vg_secp256k1_sub_mod_p = sym super::ec_secp256k1::vg_secp256k1_sub_mod_p::vg_secp256k1_sub_mod_p,
@@ -811,7 +811,7 @@ sub r4, r4, #1
 str r4, [r12, #1472]
 mov r6, lr
 mov r8, r12
-bl {vg_secp256k1_bit_tables}
+bl {vg_ec256_bit_tables}
 mov lr, r6
 movw r4, #37025
 movt r4, #14
@@ -922,11 +922,11 @@ and r4, r4, r5
 str r4, [r12, #1472]
 mov r10, lr
 mov r0, r12
-bl {vg_secp256k1_check_lt_p_x}
+bl {vg_ec256_check_lt_p_x}
 mov lr, r10
 mov r10, lr
 mov r0, r12
-bl {vg_secp256k1_check_lt_p_y}
+bl {vg_ec256_check_lt_p_y}
 mov lr, r10
 mov r10, lr
 mov r0, r12
@@ -1331,9 +1331,9 @@ mov r12, #0
 cmp r2, r2
 bx lr
 .p2align 6",
-        vg_secp256k1_bit_tables = sym super::ec_secp256k1::vg_secp256k1_bit_tables::vg_secp256k1_bit_tables,
-        vg_secp256k1_check_lt_p_x = sym super::ec_secp256k1_compressed::vg_secp256k1_check_lt_p_x::vg_secp256k1_check_lt_p_x,
-        vg_secp256k1_check_lt_p_y = sym super::ec_secp256k1_compressed::vg_secp256k1_check_lt_p_y::vg_secp256k1_check_lt_p_y,
+        vg_ec256_bit_tables = sym super::ec_brainpoolp224r1::vg_ec256_bit_tables::vg_ec256_bit_tables,
+        vg_ec256_check_lt_p_x = sym super::ec_brainpoolp224r1_compressed::vg_ec256_check_lt_p_x::vg_ec256_check_lt_p_x,
+        vg_ec256_check_lt_p_y = sym super::ec_brainpoolp224r1_compressed::vg_ec256_check_lt_p_y::vg_ec256_check_lt_p_y,
         vg_secp256k1_mul_mod_p_umaal = sym super::ec_secp256k1::vg_secp256k1_mul_mod_p_umaal::vg_secp256k1_mul_mod_p_umaal,
         vg_secp256k1_add_mod_p_umaal = sym super::ec_secp256k1::vg_secp256k1_add_mod_p_umaal::vg_secp256k1_add_mod_p_umaal,
         vg_secp256k1_sub_mod_p_umaal = sym super::ec_secp256k1::vg_secp256k1_sub_mod_p_umaal::vg_secp256k1_sub_mod_p_umaal,

@@ -119,7 +119,7 @@ vg_ecdh_brainpoolp224r1:
 	str r4, [r12, #1472]
 	mov r6, lr
 	mov r8, r12
-	bl {vg_brainpoolp224r1_bit_tables}
+	bl {vg_ec256_bit_tables}
 	mov lr, r6
 	movw r4, #22783
 	movt r4, #27453
@@ -228,11 +228,11 @@ vg_ecdh_brainpoolp224r1:
 	str r4, [r12, #1472]
 	mov r10, lr
 	mov r0, r12
-	bl {vg_brainpoolp224r1_check_lt_p_x}
+	bl {vg_ec256_check_lt_p_x}
 	mov lr, r10
 	mov r10, lr
 	mov r0, r12
-	bl {vg_brainpoolp224r1_check_lt_p_y}
+	bl {vg_ec256_check_lt_p_y}
 	mov lr, r10
 	mov r10, lr
 	mov r0, r12
@@ -749,7 +749,7 @@ vg_ecdh_brainpoolp224r1_umaal:
 	str r4, [r12, #1472]
 	mov r6, lr
 	mov r8, r12
-	bl {vg_brainpoolp224r1_bit_tables}
+	bl {vg_ec256_bit_tables}
 	mov lr, r6
 	movw r4, #22783
 	movt r4, #27453
@@ -858,11 +858,11 @@ vg_ecdh_brainpoolp224r1_umaal:
 	str r4, [r12, #1472]
 	mov r10, lr
 	mov r0, r12
-	bl {vg_brainpoolp224r1_check_lt_p_x}
+	bl {vg_ec256_check_lt_p_x}
 	mov lr, r10
 	mov r10, lr
 	mov r0, r12
-	bl {vg_brainpoolp224r1_check_lt_p_y}
+	bl {vg_ec256_check_lt_p_y}
 	mov lr, r10
 	mov r10, lr
 	mov r0, r12

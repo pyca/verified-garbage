@@ -128,7 +128,7 @@ sub r4, r4, #1
 str r4, [r12, #1472]
 mov r6, lr
 mov r8, r12
-bl {vg_secp256k1_bit_tables}
+bl {vg_ec256_bit_tables}
 mov lr, r6
 mov r10, lr
 mov r0, r12
@@ -520,7 +520,7 @@ ldr r11, [r12, #28]
 ldr lr, [r12, #32]
 bx lr
 .p2align 6",
-        vg_secp256k1_bit_tables = sym crate::ec_secp256k1::vg_secp256k1_bit_tables::vg_secp256k1_bit_tables,
+        vg_ec256_bit_tables = sym crate::ec_brainpoolp224r1::vg_ec256_bit_tables::vg_ec256_bit_tables,
         vg_secp256k1_mul_g = sym crate::ec_secp256k1::vg_secp256k1_mul_g::vg_secp256k1_mul_g,
         vg_secp256k1_mul_mod_p = sym crate::ec_secp256k1::vg_secp256k1_mul_mod_p::vg_secp256k1_mul_mod_p,
         vg_secp256k1_add_mod_n = sym crate::ecdsa_secp256k1::vg_secp256k1_add_mod_n::vg_secp256k1_add_mod_n,

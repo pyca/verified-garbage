@@ -126,7 +126,7 @@ sub r4, r4, #1
 str r4, [r12, #1472]
 mov r6, lr
 mov r8, r12
-bl {vg_brainpoolp224r1_bit_tables}
+bl {vg_ec256_bit_tables}
 mov lr, r6
 mov r10, lr
 mov r0, r12
@@ -510,7 +510,7 @@ ldr r11, [r12, #28]
 ldr lr, [r12, #32]
 bx lr
 .p2align 6",
-        vg_brainpoolp224r1_bit_tables = sym crate::ec_brainpoolp224r1::vg_brainpoolp224r1_bit_tables::vg_brainpoolp224r1_bit_tables,
+        vg_ec256_bit_tables = sym crate::ec_brainpoolp224r1::vg_ec256_bit_tables::vg_ec256_bit_tables,
         vg_brainpoolp224r1_mul_g_umaal = sym crate::ec_brainpoolp224r1::vg_brainpoolp224r1_mul_g_umaal::vg_brainpoolp224r1_mul_g_umaal,
         vg_brainpoolp224r1_mul_mod_p_umaal = sym crate::ec_brainpoolp224r1::vg_brainpoolp224r1_mul_mod_p_umaal::vg_brainpoolp224r1_mul_mod_p_umaal,
         vg_brainpoolp224r1_add_mod_n_umaal = sym crate::ecdsa_brainpoolp224r1::vg_brainpoolp224r1_add_mod_n_umaal::vg_brainpoolp224r1_add_mod_n_umaal,

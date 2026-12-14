@@ -166,7 +166,7 @@ vg_ecdsa_brainpoolp384r1_sign_k:
 	str r4, [r12, #2176]
 	mov r6, lr
 	mov r8, r12
-	bl {vg_brainpoolp384r1_bit_tables}
+	bl {vg_ec384_bit_tables}
 	mov lr, r6
 	mov r10, lr
 	mov r0, r12

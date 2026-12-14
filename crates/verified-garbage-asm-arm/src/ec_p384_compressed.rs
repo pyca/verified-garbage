@@ -336,11 +336,11 @@ and r4, r4, r5
 str r4, [r12, #2176]
 mov r10, lr
 mov r0, r12
-bl {vg_p384_check_lt_p_x}
+bl {vg_ec384_check_lt_p_x}
 mov lr, r10
 mov r10, lr
 mov r0, r12
-bl {vg_p384_check_lt_p_y}
+bl {vg_ec384_check_lt_p_y}
 mov lr, r10
 mov r10, lr
 mov r0, r12
@@ -656,8 +656,8 @@ mov r12, #0
 cmp r2, r2
 bx lr
 .p2align 6",
-        vg_p384_check_lt_p_x = sym super::ec_p384_compressed::vg_p384_check_lt_p_x::vg_p384_check_lt_p_x,
-        vg_p384_check_lt_p_y = sym super::ec_p384_compressed::vg_p384_check_lt_p_y::vg_p384_check_lt_p_y,
+        vg_ec384_check_lt_p_x = sym super::ec_brainpoolp384r1_compressed::vg_ec384_check_lt_p_x::vg_ec384_check_lt_p_x,
+        vg_ec384_check_lt_p_y = sym super::ec_brainpoolp384r1_compressed::vg_ec384_check_lt_p_y::vg_ec384_check_lt_p_y,
         vg_p384_mul_mod_p = sym super::ec_p384::vg_p384_mul_mod_p::vg_p384_mul_mod_p,
         vg_p384_add_mod_p = sym super::ec_p384::vg_p384_add_mod_p::vg_p384_add_mod_p,
         vg_p384_sub_mod_p = sym super::ec_p384::vg_p384_sub_mod_p::vg_p384_sub_mod_p,
@@ -1988,11 +1988,11 @@ and r4, r4, r5
 str r4, [r12, #2176]
 mov r10, lr
 mov r0, r12
-bl {vg_p384_check_lt_p_x}
+bl {vg_ec384_check_lt_p_x}
 mov lr, r10
 mov r10, lr
 mov r0, r12
-bl {vg_p384_check_lt_p_y}
+bl {vg_ec384_check_lt_p_y}
 mov lr, r10
 mov r10, lr
 mov r0, r12
@@ -2308,8 +2308,8 @@ mov r12, #0
 cmp r2, r2
 bx lr
 .p2align 6",
-        vg_p384_check_lt_p_x = sym super::ec_p384_compressed::vg_p384_check_lt_p_x::vg_p384_check_lt_p_x,
-        vg_p384_check_lt_p_y = sym super::ec_p384_compressed::vg_p384_check_lt_p_y::vg_p384_check_lt_p_y,
+        vg_ec384_check_lt_p_x = sym super::ec_brainpoolp384r1_compressed::vg_ec384_check_lt_p_x::vg_ec384_check_lt_p_x,
+        vg_ec384_check_lt_p_y = sym super::ec_brainpoolp384r1_compressed::vg_ec384_check_lt_p_y::vg_ec384_check_lt_p_y,
         vg_p384_mul_mod_p_umaal = sym super::ec_p384::vg_p384_mul_mod_p_umaal::vg_p384_mul_mod_p_umaal,
         vg_p384_add_mod_p_umaal = sym super::ec_p384::vg_p384_add_mod_p_umaal::vg_p384_add_mod_p_umaal,
         vg_p384_sub_mod_p_umaal = sym super::ec_p384::vg_p384_sub_mod_p_umaal::vg_p384_sub_mod_p_umaal,
@@ -3306,11 +3306,3 @@ bx lr
         VG_P384_FRAME_CONSTS = sym super::consts::VG_P384_FRAME_CONSTS,
     )
 }
-
-#[rustfmt::skip]
-#[path = "internal/vg_p384_check_lt_p_x.rs"]
-pub(crate) mod vg_p384_check_lt_p_x;
-
-#[rustfmt::skip]
-#[path = "internal/vg_p384_check_lt_p_y.rs"]
-pub(crate) mod vg_p384_check_lt_p_y;

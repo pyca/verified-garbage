@@ -252,6 +252,12 @@ def setupWith (A : Args) : Prog isa :=
 /-- The setup of `sign`. -/
 def setup : Prog isa := c.setupWith .sign
 
+/-- `64 n` in decimal, for the names of functions shared by the curves of `n` words (by cases, which
+the kernel evaluates where it would not evaluate `toString`). -/
+def bitsTag : Nat → String
+  | 3 => "192" | 4 => "256" | 5 => "320" | 6 => "384" | 8 => "512" | 9 => "576"
+  | _ => "w"
+
 /-- The tables of the bits of `k`, `p - 2` and `n - 2`, with the working space
 passed in `r8`. -/
 def tablesBody : Prog isa :=
@@ -259,13 +265,13 @@ def tablesBody : Prog isa :=
   .seq (bits (c.sl K) (bitsAt c.n 0) (8 * c.n)) <|
   .seq (bits (c.sl EXPP) (bitsAt c.n 1) (8 * c.n)) (bits (c.sl EXPN) (bitsAt c.n 2) (8 * c.n))
 
-/-- `tablesBody` as the function `vg_<curve>_bit_tables`, which every function
-of the curve that runs the setup calls: `lr` (`out`) is kept in `r6`, the
-working space is passed in `r8`, and the argument registers `r0`-`r3` are
-left. -/
+/-- `tablesBody` as the function `vg_ec<64 n>_bit_tables` (`bitsTag`), which every function
+that runs the setup calls: its code depends only on `n` and the slots, so the curves of `n` words
+share it (the emitter checks that every call of a name is of the same code). `lr` (`out`) is kept
+in `r6`, the working space is passed in `r8`, and the argument registers `r0`-`r3` are left. -/
 def tablesC : Prog isa :=
   .seq (.block [.mov .r6 (.reg .lr), .mov .r8 (.reg wb)]) <|
-  .seq (.call ("vg_" ++ c.SN.curve ++ "_bit_tables") c.tablesBody) (.block [.mov .lr (.reg .r6)])
+  .seq (.call ("vg_ec" ++ bitsTag c.n ++ "_bit_tables") c.tablesBody) (.block [.mov .lr (.reg .r6)])
 
 /-- `setupWith A`, then the tables of `k`, `p - 2` and `n - 2` (`tablesC`). -/
 def setupTables (A : Args) : Prog isa := .seq (c.setupWith A) c.tablesC
@@ -309,12 +315,6 @@ argument) is kept in `r10`, and the working space is passed in `r0`, which the f
 def chkCall (nm : String) (is : List Instr) : Prog isa :=
   .seq (.block [.mov .r10 (.reg .lr), .mov .r0 (.reg wb)])
     (.seq (.call nm (.block (.mov wb (.reg .r0) :: is))) (.block [.mov .lr (.reg .r10)]))
-
-/-- `64 n` in decimal, for the names of functions shared by the curves of `n` words (by cases, which
-the kernel evaluates where it would not evaluate `toString`). -/
-def bitsTag : Nat → String
-  | 3 => "192" | 4 => "256" | 5 => "320" | 6 => "384" | 8 => "512" | 9 => "576"
-  | _ => "w"
 
 /-- `checkRange a`, as the function `vg_ec<64 n>_check_range_<tag>`, `tag` naming the slot `a`:
 its code depends only on `n` and the slots, so the curves of `n` words share it (the emitter checks

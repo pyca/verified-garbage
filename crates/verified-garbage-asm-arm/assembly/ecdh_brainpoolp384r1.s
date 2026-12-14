@@ -166,7 +166,7 @@ vg_ecdh_brainpoolp384r1:
 	str r4, [r12, #2176]
 	mov r6, lr
 	mov r8, r12
-	bl {vg_brainpoolp384r1_bit_tables}
+	bl {vg_ec384_bit_tables}
 	mov lr, r6
 	movw r4, #19422
 	movt r4, #16566
@@ -325,11 +325,11 @@ vg_ecdh_brainpoolp384r1:
 	str r4, [r12, #2176]
 	mov r10, lr
 	mov r0, r12
-	bl {vg_brainpoolp384r1_check_lt_p_x}
+	bl {vg_ec384_check_lt_p_x}
 	mov lr, r10
 	mov r10, lr
 	mov r0, r12
-	bl {vg_brainpoolp384r1_check_lt_p_y}
+	bl {vg_ec384_check_lt_p_y}
 	mov lr, r10
 	mov r10, lr
 	mov r0, r12
@@ -1025,7 +1025,7 @@ vg_ecdh_brainpoolp384r1_umaal:
 	str r4, [r12, #2176]
 	mov r6, lr
 	mov r8, r12
-	bl {vg_brainpoolp384r1_bit_tables}
+	bl {vg_ec384_bit_tables}
 	mov lr, r6
 	movw r4, #19422
 	movt r4, #16566
@@ -1184,11 +1184,11 @@ vg_ecdh_brainpoolp384r1_umaal:
 	str r4, [r12, #2176]
 	mov r10, lr
 	mov r0, r12
-	bl {vg_brainpoolp384r1_check_lt_p_x}
+	bl {vg_ec384_check_lt_p_x}
 	mov lr, r10
 	mov r10, lr
 	mov r0, r12
-	bl {vg_brainpoolp384r1_check_lt_p_y}
+	bl {vg_ec384_check_lt_p_y}
 	mov lr, r10
 	mov r10, lr
 	mov r0, r12

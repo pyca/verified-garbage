@@ -271,7 +271,7 @@ sub r4, r4, #1
 str r4, [r12, #1120]
 mov r6, lr
 mov r8, r12
-bl {vg_p192_bit_tables}
+bl {vg_ec192_bit_tables}
 mov lr, r6
 add r6, r2, #24
 ldr r4, [r6, #20]
@@ -377,11 +377,11 @@ and r4, r4, r5
 str r4, [r12, #1120]
 mov r10, lr
 mov r0, r12
-bl {vg_p192_check_lt_p_x}
+bl {vg_ec192_check_lt_p_x}
 mov lr, r10
 mov r10, lr
 mov r0, r12
-bl {vg_p192_check_lt_p_y}
+bl {vg_ec192_check_lt_p_y}
 mov lr, r10
 mov r10, lr
 mov r0, r12
@@ -1312,9 +1312,9 @@ mov r12, #0
 cmp r2, r2
 bx lr
 .p2align 6",
-        vg_p192_bit_tables = sym super::ec_p192::vg_p192_bit_tables::vg_p192_bit_tables,
-        vg_p192_check_lt_p_x = sym super::ec_p192_compressed::vg_p192_check_lt_p_x::vg_p192_check_lt_p_x,
-        vg_p192_check_lt_p_y = sym super::ec_p192_compressed::vg_p192_check_lt_p_y::vg_p192_check_lt_p_y,
+        vg_ec192_bit_tables = sym super::ec_p192::vg_ec192_bit_tables::vg_ec192_bit_tables,
+        vg_ec192_check_lt_p_x = sym super::ec_p192_compressed::vg_ec192_check_lt_p_x::vg_ec192_check_lt_p_x,
+        vg_ec192_check_lt_p_y = sym super::ec_p192_compressed::vg_ec192_check_lt_p_y::vg_ec192_check_lt_p_y,
         vg_p192_mul_mod_p = sym super::ec_p192::vg_p192_mul_mod_p::vg_p192_mul_mod_p,
         vg_p192_add_mod_p = sym super::ec_p192::vg_p192_add_mod_p::vg_p192_add_mod_p,
         vg_p192_sub_mod_p = sym super::ec_p192::vg_p192_sub_mod_p::vg_p192_sub_mod_p,
@@ -1602,7 +1602,7 @@ sub r4, r4, #1
 str r4, [r12, #1120]
 mov r6, lr
 mov r8, r12
-bl {vg_p192_bit_tables}
+bl {vg_ec192_bit_tables}
 mov lr, r6
 add r6, r2, #24
 ldr r4, [r6, #20]
@@ -1708,11 +1708,11 @@ and r4, r4, r5
 str r4, [r12, #1120]
 mov r10, lr
 mov r0, r12
-bl {vg_p192_check_lt_p_x}
+bl {vg_ec192_check_lt_p_x}
 mov lr, r10
 mov r10, lr
 mov r0, r12
-bl {vg_p192_check_lt_p_y}
+bl {vg_ec192_check_lt_p_y}
 mov lr, r10
 mov r10, lr
 mov r0, r12
@@ -2643,9 +2643,9 @@ mov r12, #0
 cmp r2, r2
 bx lr
 .p2align 6",
-        vg_p192_bit_tables = sym super::ec_p192::vg_p192_bit_tables::vg_p192_bit_tables,
-        vg_p192_check_lt_p_x = sym super::ec_p192_compressed::vg_p192_check_lt_p_x::vg_p192_check_lt_p_x,
-        vg_p192_check_lt_p_y = sym super::ec_p192_compressed::vg_p192_check_lt_p_y::vg_p192_check_lt_p_y,
+        vg_ec192_bit_tables = sym super::ec_p192::vg_ec192_bit_tables::vg_ec192_bit_tables,
+        vg_ec192_check_lt_p_x = sym super::ec_p192_compressed::vg_ec192_check_lt_p_x::vg_ec192_check_lt_p_x,
+        vg_ec192_check_lt_p_y = sym super::ec_p192_compressed::vg_ec192_check_lt_p_y::vg_ec192_check_lt_p_y,
         vg_p192_mul_mod_p_umaal = sym super::ec_p192::vg_p192_mul_mod_p_umaal::vg_p192_mul_mod_p_umaal,
         vg_p192_add_mod_p_umaal = sym super::ec_p192::vg_p192_add_mod_p_umaal::vg_p192_add_mod_p_umaal,
         vg_p192_sub_mod_p_umaal = sym super::ec_p192::vg_p192_sub_mod_p_umaal::vg_p192_sub_mod_p_umaal,

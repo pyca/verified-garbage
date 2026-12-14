@@ -172,7 +172,7 @@ sub r4, r4, #1
 str r4, [r12, #2176]
 mov r6, lr
 mov r8, r12
-bl {vg_p384_bit_tables}
+bl {vg_ec384_bit_tables}
 mov lr, r6
 mov r10, lr
 mov r0, r12
@@ -676,7 +676,7 @@ ldr r11, [r12, #28]
 ldr lr, [r12, #32]
 bx lr
 .p2align 6",
-        vg_p384_bit_tables = sym crate::ec_p384::vg_p384_bit_tables::vg_p384_bit_tables,
+        vg_ec384_bit_tables = sym crate::ec_brainpoolp384r1::vg_ec384_bit_tables::vg_ec384_bit_tables,
         vg_p384_mul_g = sym crate::ec_p384::vg_p384_mul_g::vg_p384_mul_g,
         vg_p384_mul_mod_p = sym crate::ec_p384::vg_p384_mul_mod_p::vg_p384_mul_mod_p,
         vg_p384_add_mod_n = sym crate::ecdsa_p384::vg_p384_add_mod_n::vg_p384_add_mod_n,

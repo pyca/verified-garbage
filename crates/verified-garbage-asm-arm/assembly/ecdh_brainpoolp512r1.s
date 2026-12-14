@@ -210,7 +210,7 @@ vg_ecdh_brainpoolp512r1:
 	str r4, [r12, #2880]
 	mov r6, lr
 	mov r8, r12
-	bl {vg_brainpoolp512r1_bit_tables}
+	bl {vg_ec512_bit_tables}
 	mov lr, r6
 	movw r4, #61957
 	movt r4, #24920
@@ -417,11 +417,11 @@ vg_ecdh_brainpoolp512r1:
 	str r4, [r12, #2880]
 	mov r10, lr
 	mov r0, r12
-	bl {vg_brainpoolp512r1_check_lt_p_x}
+	bl {vg_ec512_check_lt_p_x}
 	mov lr, r10
 	mov r10, lr
 	mov r0, r12
-	bl {vg_brainpoolp512r1_check_lt_p_y}
+	bl {vg_ec512_check_lt_p_y}
 	mov lr, r10
 	mov r10, lr
 	mov r0, r12
@@ -1289,7 +1289,7 @@ vg_ecdh_brainpoolp512r1_umaal:
 	str r4, [r12, #2880]
 	mov r6, lr
 	mov r8, r12
-	bl {vg_brainpoolp512r1_bit_tables}
+	bl {vg_ec512_bit_tables}
 	mov lr, r6
 	movw r4, #61957
 	movt r4, #24920
@@ -1496,11 +1496,11 @@ vg_ecdh_brainpoolp512r1_umaal:
 	str r4, [r12, #2880]
 	mov r10, lr
 	mov r0, r12
-	bl {vg_brainpoolp512r1_check_lt_p_x}
+	bl {vg_ec512_check_lt_p_x}
 	mov lr, r10
 	mov r10, lr
 	mov r0, r12
-	bl {vg_brainpoolp512r1_check_lt_p_y}
+	bl {vg_ec512_check_lt_p_y}
 	mov lr, r10
 	mov r10, lr
 	mov r0, r12

@@ -144,7 +144,7 @@ vg_ecdsa_brainpoolp320r1_sign_k_umaal:
 	str r4, [r12, #1824]
 	mov r6, lr
 	mov r8, r12
-	bl {vg_brainpoolp320r1_bit_tables}
+	bl {vg_ec320_bit_tables}
 	mov lr, r6
 	mov r10, lr
 	mov r0, r12

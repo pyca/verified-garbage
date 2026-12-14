@@ -282,7 +282,7 @@ vg_ecdsa_p224_verify:
 	str r4, [r12, #1472]
 	mov r6, lr
 	mov r8, r12
-	bl {vg_p224_bit_tables}
+	bl {vg_ec256_bit_tables}
 	mov lr, r6
 	add r6, r2, #28
 	ldr r4, [r6, #24]
@@ -415,11 +415,11 @@ vg_ecdsa_p224_verify:
 	str r4, [r12, #1472]
 	mov r10, lr
 	mov r0, r12
-	bl {vg_p224_check_lt_p_x}
+	bl {vg_ec256_check_lt_p_x}
 	mov lr, r10
 	mov r10, lr
 	mov r0, r12
-	bl {vg_p224_check_lt_p_y}
+	bl {vg_ec256_check_lt_p_y}
 	mov lr, r10
 	mov r10, lr
 	mov r0, r12
@@ -1755,7 +1755,7 @@ vg_ecdsa_p224_verify_umaal:
 	str r4, [r12, #1472]
 	mov r6, lr
 	mov r8, r12
-	bl {vg_p224_bit_tables}
+	bl {vg_ec256_bit_tables}
 	mov lr, r6
 	add r6, r2, #28
 	ldr r4, [r6, #24]
@@ -1888,11 +1888,11 @@ vg_ecdsa_p224_verify_umaal:
 	str r4, [r12, #1472]
 	mov r10, lr
 	mov r0, r12
-	bl {vg_p224_check_lt_p_x}
+	bl {vg_ec256_check_lt_p_x}
 	mov lr, r10
 	mov r10, lr
 	mov r0, r12
-	bl {vg_p224_check_lt_p_y}
+	bl {vg_ec256_check_lt_p_y}
 	mov lr, r10
 	mov r10, lr
 	mov r0, r12

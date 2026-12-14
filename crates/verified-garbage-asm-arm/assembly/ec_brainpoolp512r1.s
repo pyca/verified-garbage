@@ -210,7 +210,7 @@ vg_ec_brainpoolp512r1_public_key:
 	str r4, [r12, #2880]
 	mov r6, lr
 	mov r8, r12
-	bl {vg_brainpoolp512r1_bit_tables}
+	bl {vg_ec512_bit_tables}
 	mov lr, r6
 	mov r10, lr
 	mov r0, r12
@@ -796,7 +796,7 @@ vg_ec_brainpoolp512r1_public_key_umaal:
 	str r4, [r12, #2880]
 	mov r6, lr
 	mov r8, r12
-	bl {vg_brainpoolp512r1_bit_tables}
+	bl {vg_ec512_bit_tables}
 	mov lr, r6
 	mov r10, lr
 	mov r0, r12

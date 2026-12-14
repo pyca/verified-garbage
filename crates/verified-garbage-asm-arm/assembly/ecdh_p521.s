@@ -232,7 +232,7 @@ vg_ecdh_p521:
 	str r4, [r12, #3232]
 	mov r6, lr
 	mov r8, r12
-	bl {vg_p521_bit_tables}
+	bl {vg_ec576_bit_tables}
 	mov lr, r6
 	movw r4, #0
 	movt r4, #0
@@ -463,11 +463,11 @@ vg_ecdh_p521:
 	str r4, [r12, #3232]
 	mov r10, lr
 	mov r0, r12
-	bl {vg_p521_check_lt_p_x}
+	bl {vg_ec576_check_lt_p_x}
 	mov lr, r10
 	mov r10, lr
 	mov r0, r12
-	bl {vg_p521_check_lt_p_y}
+	bl {vg_ec576_check_lt_p_y}
 	mov lr, r10
 	mov r10, lr
 	mov r0, r12
@@ -1418,7 +1418,7 @@ vg_ecdh_p521_umaal:
 	str r4, [r12, #3232]
 	mov r6, lr
 	mov r8, r12
-	bl {vg_p521_bit_tables}
+	bl {vg_ec576_bit_tables}
 	mov lr, r6
 	movw r4, #0
 	movt r4, #0
@@ -1649,11 +1649,11 @@ vg_ecdh_p521_umaal:
 	str r4, [r12, #3232]
 	mov r10, lr
 	mov r0, r12
-	bl {vg_p521_check_lt_p_x}
+	bl {vg_ec576_check_lt_p_x}
 	mov lr, r10
 	mov r10, lr
 	mov r0, r12
-	bl {vg_p521_check_lt_p_y}
+	bl {vg_ec576_check_lt_p_y}
 	mov lr, r10
 	mov r10, lr
 	mov r0, r12
