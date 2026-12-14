@@ -38,6 +38,14 @@ def brainpoolp512r1CombConsts : List (String × List (BitVec 64)) := [(brainpool
 def mulGeneratorBrainpoolP512r1 : Prog VG.PPC64LE.isa :=
   VG.Impl.Ecdsa.PPC64LE.brainpoolp512r1.hGenSWGFrom brainpoolp512r1Comb 4 VG.Impl.Ecdsa.PPC64LE.K
 
+/-- `mulGeneratorBrainpoolP512r1` after the table of `k`'s bits, which the
+signature and the public key of this curve keep (`keepInline`), though the
+comb does not read it. -/
+def mulGeneratorBitsBrainpoolP512r1 : Prog VG.PPC64LE.isa :=
+  .seq (bits (VG.Impl.Ecdsa.PPC64LE.brainpoolp512r1.sl VG.Impl.Ecdsa.PPC64LE.K)
+    (VG.Impl.Ecdsa.PPC64LE.bitsAt VG.Impl.Ecdsa.PPC64LE.brainpoolp512r1.n 0)
+    (8 * VG.Impl.Ecdsa.PPC64LE.brainpoolp512r1.n)) mulGeneratorBrainpoolP512r1
+
 /-- `R = [u]G` by the comb, from `u` in `XM` (the verification's `U`). -/
 def mulGeneratorVBrainpoolP512r1 : Prog VG.PPC64LE.isa :=
   VG.Impl.Ecdsa.PPC64LE.brainpoolp512r1.hGenSWGFrom brainpoolp512r1Comb 4 VG.Impl.Ecdsa.PPC64LE.XM
@@ -48,13 +56,13 @@ namespace VG.Impl.EcKey.PPC64LE
 
 /-- `vg_ec_brainpoolp512r1_public_key`, with `[d]G` by the comb. -/
 def publicKeyBrainpoolP512r1Comb : Prog VG.PPC64LE.isa :=
-  Cfg.publicKeyWith Impl.Ecdsa.PPC64LE.brainpoolp512r1 Weierstrass.PPC64LE.mulGeneratorBrainpoolP512r1
+  Cfg.publicKeyWith Impl.Ecdsa.PPC64LE.brainpoolp512r1 Weierstrass.PPC64LE.mulGeneratorBitsBrainpoolP512r1
 
 end VG.Impl.EcKey.PPC64LE
 
 namespace VG.Impl.Ecdsa.PPC64LE
 
 /-- `vg_ecdsa_brainpoolp512r1_sign`, with `[k]G` by the comb. -/
-def signBrainpoolP512r1Comb : Prog VG.PPC64LE.isa := brainpoolp512r1.signWith Weierstrass.PPC64LE.mulGeneratorBrainpoolP512r1
+def signBrainpoolP512r1Comb : Prog VG.PPC64LE.isa := brainpoolp512r1.signWith Weierstrass.PPC64LE.mulGeneratorBitsBrainpoolP512r1
 
 end VG.Impl.Ecdsa.PPC64LE

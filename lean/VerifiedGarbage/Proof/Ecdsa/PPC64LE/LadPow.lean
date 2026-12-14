@@ -745,9 +745,10 @@ theorem ladPow_ok (hc : CfgOk c) (h3 : 3 ≤ c.n) (hC : Law c.C) {gx gy : Nat} (
 after it. -/
 theorem genBits_ok (hc : CfgOk c) {s₀ : State} {base : Addr} {F : BitVec 64} {s : State}
     (S : St₀ c A s₀ base F s) {P : Point c.C} {gen : Prog isa}
-    (h : ∀ s', St₁ c A s₀ base F s' → WP isa gen s' (GeneratorPost c base (kv c A s₀) P s')) :
+    (h : ∀ s', St₁ c A s₀ base F s' → Unch base [(bitsAt c.n 0, 64 * c.n)] s.mem s'.mem → s'.syms = s.syms →
+      WP isa gen s' (GeneratorPost c base (kv c A s₀) P s')) :
     WP isa (.seq (bits (c.sl K) (bitsAt c.n 0) (8 * c.n)) gen) s (GeneratorPost c base (kv c A s₀) P s) :=
-  tables_ok hc S fun s' S' kb U => WP.mono (h s' S') fun _ ⟨rk, U', lt, rep⟩ =>
+  tables_ok hc S fun s' S' kb U sy => WP.mono (h s' S' U sy) fun _ ⟨rk, U', lt, rep⟩ =>
     ⟨(kb.rk (rs' := powClob) (by decide)).trans rk, (U.trans U').mono fun w hw => by
       simp only [List.mem_append, List.mem_singleton] at hw ⊢
       rcases hw with rfl | hw

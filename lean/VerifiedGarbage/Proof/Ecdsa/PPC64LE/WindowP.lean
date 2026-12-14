@@ -926,7 +926,7 @@ after the setup, meets `GeneratorPost`: for the signature and the public key
 (`Cfg.signWith`, `publicKeyWith`). -/
 theorem gen_ok (hL : Law C) {A : Args} {s₀ : State} {base : Addr} {F : BitVec 64} {s : State}
     (S : St₀ p192 A s₀ base F s) : WP isa genP192 s (GeneratorPost p192 base (kv p192 A s₀) (Spec.Weierstrass.G C) s) :=
-  Proof.Ecdsa.PPC64LE.genBits_ok p192_ok S fun _ S' => winGen_ok hL S'
+  Proof.Ecdsa.PPC64LE.genBits_ok p192_ok S fun _ S' _ _ => winGen_ok hL S'
 open VG.Proof.Ecdh.PPC64LE (MulPowOk) in
 /-- `[d]P` by `vg_p192_windows`, then `Z^(p-2)`, meet ECDH's `MulPowOk`. -/
 theorem mulPowOk (hL : Law C) (s₀ : State) :

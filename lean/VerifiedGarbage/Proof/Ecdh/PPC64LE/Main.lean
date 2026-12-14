@@ -292,11 +292,11 @@ theorem peer_ok (hc : CfgOk c) {base : Addr} {s : State} (hw : WsReg s base) {q 
   generalize hs₆ : s₅.write .r4 (b.setWidth 64) = s₆
   obtain k₆ : Kp [.r4] s₅ s₆ := hs₆ ▸ Kp.write _ _ (by decide)
   obtain hw₆ := hw₅.of_kp k₆
-  obtain m₆ : s₆.callEntry.mem = s₅.mem := by rw [State.callEntry_mem, ← hs₆, write_mem]
   -- the checks, by a call
-  refine WP.callOf (WP.mono (peerCheck_ok hc (s := s₆.callEntry) (b := b)
-    (hw₆.of_rk (rk_callEntry s₆)) (by rw [State.callEntry_gpr _ (by decide), ← hs₆]; simp only [write_gpr, ite_true]))
-    fun s₈ ⟨hw₈, k₈, UF, f₈⟩ => ⟨k₈.lr, ?_⟩)
+  refine WP.shareCall fun t rkt mt => WP.mono (peerCheck_ok hc (s := t) (b := b)
+    (hw₆.of_rk rkt) (by rw [rkt.gpr _ (by decide), ← hs₆]; simp only [write_gpr, ite_true]))
+    fun s₈ ⟨hw₈, k₈, UF, f₈⟩ => ⟨k₈.lr, ?_⟩
+  obtain m₆ : t.mem = s₅.mem := by rw [mt, ← hs₆, write_mem]
   rw [m₆] at UF f₈
   obtain apF : ∀ {i}, i < 45 → i ≠ FLAG → ∀ w ∈ [(c.sl FLAG, 8)], c.sl i + 8 * c.n ≤ w.1 ∨ w.1 + w.2 ≤ c.sl i :=
     fun hi hf => apart_flag h0 hf
@@ -315,7 +315,7 @@ theorem peer_ok (hc : CfgOk c) {base : Addr} {s : State} (hw : WsReg s base) {q 
     rw [v₈ (by decide) (by decide)]; exact e₅
   refine ⟨hw₈, ?_, ?_, ?_, ?_, xE, yQ, ?_⟩
   · exact (((K₅.rk (rs' := .r12 :: peerClob)).trans (k₆.rk (rs' := .r12 :: peerClob))).trans
-      ((rk_callEntry s₆).mono (by decide))).trans (k₈.rk (rs' := .r12 :: peerClob))
+      (rkt.mono (by decide))).trans (k₈.rk (rs' := .r12 :: peerClob))
   · have U := ((U₁'.trans U₁₅).trans UF)
     refine U.mono fun w hw => ?_
     simp only [List.mem_append, List.mem_cons, List.not_mem_nil, or_false,
@@ -335,7 +335,7 @@ theorem peer_ok (hc : CfgOk c) {base : Addr} {s : State} (hw : WsReg s base) {q 
           simp only [slW, List.map_cons, List.map_nil, List.mem_append, List.mem_cons, List.not_mem_nil,
             or_false] at hw ⊢; grind)).imp (fun h => by omega_arith) id
       exact (U₁'.trans U₁₅).word ap (by omega_arith)
-    obtain fE : flagW c base s₆.callEntry = flagW c base s₅ := by simp only [flagW, m₆]
+    obtain fE : flagW c base t = flagW c base s₅ := by simp only [flagW, m₆]
     obtain e₅' : wordsVal s₅.mem base (c.sl E) c.n = sv c base s₈ E := (v₈ (by decide) (by decide)).symm
     obtain y₅' : wordsVal s₅.mem base (c.sl QY) c.n = sv c base s₈ QY := (v₈ (by decide) (by decide)).symm
     rw [f₈, fE, fl₅, lead₅, e₅', y₅', show wordsVal s₅.mem base (c.sl MP) c.n = c.C.p from mp₅]
@@ -1143,7 +1143,7 @@ theorem exchangeWith_ok (hc : CfgOk c) (hC : Law c.C) {s₀ : State} {extra : Li
   obtain r12₁ : (s₁.write .r12 (s₁.gpr .r5)).gpr .r12 = s₀.gpr .r5 := by
     simp only [write_gpr, ite_true]; exact kp₁.gpr _ (by decide)
   -- The table of bits.
-  refine tables_ok hc S₁' fun s₂ S₂ kb _ => ?_
+  refine tables_ok hc S₁' fun s₂ S₂ kb _ _ => ?_
   obtain r12₂ : s₂.gpr .r12 = s₀.gpr .r5 := by rw [kb.gpr _ (by decide), r12₁]
   obtain W₂ : Outside base 0 size s₀.mem s₂.mem :=
     S₂.whole.outside fun w hw => by rw [List.mem_singleton.mp hw]; exact ⟨Nat.le_refl _, Nat.le_refl _⟩

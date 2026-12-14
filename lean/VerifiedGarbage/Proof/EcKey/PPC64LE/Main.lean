@@ -289,6 +289,6 @@ restores the callee-saved registers and `lr`. -/
 theorem publicKey_ok (hc : CfgOk c) (h3 : 3 ≤ c.n) (hC : Law c.C) {s₀ : State}
     {extra : List Region} (hp : PkPre c s₀ extra) :
     WP isa (Impl.EcKey.PPC64LE.Cfg.publicKey c) s₀ fun s' => PkKeep c s₀ s' ∧ PkPost c s₀ s' :=
-  publicKeyWith_ok hc h3 hC hp fun _ S₁ _ => genBits_ok hc S₁ fun _ S' => gen_ok hc h3 hC S'
+  publicKeyWith_ok hc h3 hC hp fun _ S₁ _ => genBits_ok hc S₁ fun _ S' _ _ => gen_ok hc h3 hC S'
 
 end VG.Proof.EcKey.PPC64LE

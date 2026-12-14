@@ -103,9 +103,9 @@ def peerLoad (q : Reg) : List Instr :=
   [.lbz .r4 q 0]
 
 /-- `peerLoad q`, then the checks of the first byte, `x` and `y` by a call
-of `vg_ec<n>_check_peer` (`peerCheck`). -/
+of `vg_ec<n>_check_peer` (`peerCheck`, `shareCall`). -/
 def peerAt (q : Reg) : Prog isa :=
-  .seq (.block (peerLoad c q)) (.call ("vg_ec" ++ wordsTag c.n ++ "_check_peer") (.block (peerCheck c)))
+  .seq (.block (peerLoad c q)) (shareCall c.n ("vg_ec" ++ wordsTag c.n ++ "_check_peer") (.block (peerCheck c)))
 
 /-- The setup, keeping the peer's key's pointer (`r5`) in `r12`, which the
 setup and the table of bits keep. -/

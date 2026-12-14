@@ -640,6 +640,6 @@ the callee-saved registers and `lr`, and changes only the working space and
 theorem sign_ok (hc : CfgOk c) (h3 : 3 ≤ c.n) (hC : Law c.C) {s₀ : State} {extra : List Region}
     (hp : Pre c s₀ extra) :
     WP isa c.sign s₀ fun s' => SignKeep c s₀ s' ∧ SignPost c s₀ s' :=
-  signWith_ok hc h3 hC hp fun _ S _ => genBits_ok hc S fun _ S' => gen_ok hc h3 hC S'
+  signWith_ok hc h3 hC hp fun _ S _ => genBits_ok hc S fun _ S' _ _ => gen_ok hc h3 hC S'
 
 end VG.Proof.Ecdsa.PPC64LE

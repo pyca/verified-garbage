@@ -298,7 +298,223 @@ vg_ecdh_brainpoolp512r1:
 	ldbrx %r8, %r6, %r9
 	std %r8, 2424(%r3)
 	lbz %r4, 0(%r12)
-	bl {vg_ec8_check_peer}
+	li %r7, 4
+	xor %r4, %r4, %r7
+	addi %r4, %r4, -1
+	rldicl %r4, %r4, 1, 63
+	li %r5, 0
+	subf %r5, %r4, %r5
+	ld %r4, 2880(%r3)
+	and %r4, %r4, %r5
+	std %r4, 2880(%r3)
+	li %r0, 0
+	ori %r0, %r0, 65535
+	oris %r0, %r0, 65535
+	li %r6, 1
+	lwz %r7, 2176(%r3)
+	lwz %r8, 64(%r3)
+	add %r7, %r7, %r0
+	subf %r7, %r8, %r7
+	add %r7, %r7, %r6
+	rldicl %r6, %r7, 32, 32
+	lwz %r7, 2180(%r3)
+	lwz %r8, 68(%r3)
+	add %r7, %r7, %r0
+	subf %r7, %r8, %r7
+	add %r7, %r7, %r6
+	rldicl %r6, %r7, 32, 32
+	lwz %r7, 2184(%r3)
+	lwz %r8, 72(%r3)
+	add %r7, %r7, %r0
+	subf %r7, %r8, %r7
+	add %r7, %r7, %r6
+	rldicl %r6, %r7, 32, 32
+	lwz %r7, 2188(%r3)
+	lwz %r8, 76(%r3)
+	add %r7, %r7, %r0
+	subf %r7, %r8, %r7
+	add %r7, %r7, %r6
+	rldicl %r6, %r7, 32, 32
+	lwz %r7, 2192(%r3)
+	lwz %r8, 80(%r3)
+	add %r7, %r7, %r0
+	subf %r7, %r8, %r7
+	add %r7, %r7, %r6
+	rldicl %r6, %r7, 32, 32
+	lwz %r7, 2196(%r3)
+	lwz %r8, 84(%r3)
+	add %r7, %r7, %r0
+	subf %r7, %r8, %r7
+	add %r7, %r7, %r6
+	rldicl %r6, %r7, 32, 32
+	lwz %r7, 2200(%r3)
+	lwz %r8, 88(%r3)
+	add %r7, %r7, %r0
+	subf %r7, %r8, %r7
+	add %r7, %r7, %r6
+	rldicl %r6, %r7, 32, 32
+	lwz %r7, 2204(%r3)
+	lwz %r8, 92(%r3)
+	add %r7, %r7, %r0
+	subf %r7, %r8, %r7
+	add %r7, %r7, %r6
+	rldicl %r6, %r7, 32, 32
+	lwz %r7, 2208(%r3)
+	lwz %r8, 96(%r3)
+	add %r7, %r7, %r0
+	subf %r7, %r8, %r7
+	add %r7, %r7, %r6
+	rldicl %r6, %r7, 32, 32
+	lwz %r7, 2212(%r3)
+	lwz %r8, 100(%r3)
+	add %r7, %r7, %r0
+	subf %r7, %r8, %r7
+	add %r7, %r7, %r6
+	rldicl %r6, %r7, 32, 32
+	lwz %r7, 2216(%r3)
+	lwz %r8, 104(%r3)
+	add %r7, %r7, %r0
+	subf %r7, %r8, %r7
+	add %r7, %r7, %r6
+	rldicl %r6, %r7, 32, 32
+	lwz %r7, 2220(%r3)
+	lwz %r8, 108(%r3)
+	add %r7, %r7, %r0
+	subf %r7, %r8, %r7
+	add %r7, %r7, %r6
+	rldicl %r6, %r7, 32, 32
+	lwz %r7, 2224(%r3)
+	lwz %r8, 112(%r3)
+	add %r7, %r7, %r0
+	subf %r7, %r8, %r7
+	add %r7, %r7, %r6
+	rldicl %r6, %r7, 32, 32
+	lwz %r7, 2228(%r3)
+	lwz %r8, 116(%r3)
+	add %r7, %r7, %r0
+	subf %r7, %r8, %r7
+	add %r7, %r7, %r6
+	rldicl %r6, %r7, 32, 32
+	lwz %r7, 2232(%r3)
+	lwz %r8, 120(%r3)
+	add %r7, %r7, %r0
+	subf %r7, %r8, %r7
+	add %r7, %r7, %r6
+	rldicl %r6, %r7, 32, 32
+	lwz %r7, 2236(%r3)
+	lwz %r8, 124(%r3)
+	add %r7, %r7, %r0
+	subf %r7, %r8, %r7
+	add %r7, %r7, %r6
+	rldicl %r6, %r7, 32, 32
+	addi %r5, %r6, -1
+	ld %r4, 2880(%r3)
+	and %r4, %r4, %r5
+	std %r4, 2880(%r3)
+	li %r0, 0
+	ori %r0, %r0, 65535
+	oris %r0, %r0, 65535
+	li %r6, 1
+	lwz %r7, 2368(%r3)
+	lwz %r8, 64(%r3)
+	add %r7, %r7, %r0
+	subf %r7, %r8, %r7
+	add %r7, %r7, %r6
+	rldicl %r6, %r7, 32, 32
+	lwz %r7, 2372(%r3)
+	lwz %r8, 68(%r3)
+	add %r7, %r7, %r0
+	subf %r7, %r8, %r7
+	add %r7, %r7, %r6
+	rldicl %r6, %r7, 32, 32
+	lwz %r7, 2376(%r3)
+	lwz %r8, 72(%r3)
+	add %r7, %r7, %r0
+	subf %r7, %r8, %r7
+	add %r7, %r7, %r6
+	rldicl %r6, %r7, 32, 32
+	lwz %r7, 2380(%r3)
+	lwz %r8, 76(%r3)
+	add %r7, %r7, %r0
+	subf %r7, %r8, %r7
+	add %r7, %r7, %r6
+	rldicl %r6, %r7, 32, 32
+	lwz %r7, 2384(%r3)
+	lwz %r8, 80(%r3)
+	add %r7, %r7, %r0
+	subf %r7, %r8, %r7
+	add %r7, %r7, %r6
+	rldicl %r6, %r7, 32, 32
+	lwz %r7, 2388(%r3)
+	lwz %r8, 84(%r3)
+	add %r7, %r7, %r0
+	subf %r7, %r8, %r7
+	add %r7, %r7, %r6
+	rldicl %r6, %r7, 32, 32
+	lwz %r7, 2392(%r3)
+	lwz %r8, 88(%r3)
+	add %r7, %r7, %r0
+	subf %r7, %r8, %r7
+	add %r7, %r7, %r6
+	rldicl %r6, %r7, 32, 32
+	lwz %r7, 2396(%r3)
+	lwz %r8, 92(%r3)
+	add %r7, %r7, %r0
+	subf %r7, %r8, %r7
+	add %r7, %r7, %r6
+	rldicl %r6, %r7, 32, 32
+	lwz %r7, 2400(%r3)
+	lwz %r8, 96(%r3)
+	add %r7, %r7, %r0
+	subf %r7, %r8, %r7
+	add %r7, %r7, %r6
+	rldicl %r6, %r7, 32, 32
+	lwz %r7, 2404(%r3)
+	lwz %r8, 100(%r3)
+	add %r7, %r7, %r0
+	subf %r7, %r8, %r7
+	add %r7, %r7, %r6
+	rldicl %r6, %r7, 32, 32
+	lwz %r7, 2408(%r3)
+	lwz %r8, 104(%r3)
+	add %r7, %r7, %r0
+	subf %r7, %r8, %r7
+	add %r7, %r7, %r6
+	rldicl %r6, %r7, 32, 32
+	lwz %r7, 2412(%r3)
+	lwz %r8, 108(%r3)
+	add %r7, %r7, %r0
+	subf %r7, %r8, %r7
+	add %r7, %r7, %r6
+	rldicl %r6, %r7, 32, 32
+	lwz %r7, 2416(%r3)
+	lwz %r8, 112(%r3)
+	add %r7, %r7, %r0
+	subf %r7, %r8, %r7
+	add %r7, %r7, %r6
+	rldicl %r6, %r7, 32, 32
+	lwz %r7, 2420(%r3)
+	lwz %r8, 116(%r3)
+	add %r7, %r7, %r0
+	subf %r7, %r8, %r7
+	add %r7, %r7, %r6
+	rldicl %r6, %r7, 32, 32
+	lwz %r7, 2424(%r3)
+	lwz %r8, 120(%r3)
+	add %r7, %r7, %r0
+	subf %r7, %r8, %r7
+	add %r7, %r7, %r6
+	rldicl %r6, %r7, 32, 32
+	lwz %r7, 2428(%r3)
+	lwz %r8, 124(%r3)
+	add %r7, %r7, %r0
+	subf %r7, %r8, %r7
+	add %r7, %r7, %r6
+	rldicl %r6, %r7, 32, 32
+	addi %r5, %r6, -1
+	ld %r4, 2880(%r3)
+	and %r4, %r4, %r5
+	std %r4, 2880(%r3)
 	bl {vg_brainpoolp512r1_validate}
 	bl {vg_brainpoolp512r1_windows}
 	bl {vg_brainpoolp512r1_inv_mod_p}
@@ -310,7 +526,133 @@ vg_ecdh_brainpoolp512r1:
 	li %r5, 2240
 	li %r6, 320
 	bl {vg_brainpoolp512r1_mul_mod_p}
-	bl {vg_ec8_check_d}
+	li %r0, 0
+	ori %r0, %r0, 65535
+	oris %r0, %r0, 65535
+	li %r6, 1
+	lwz %r7, 2112(%r3)
+	lwz %r8, 128(%r3)
+	add %r7, %r7, %r0
+	subf %r7, %r8, %r7
+	add %r7, %r7, %r6
+	rldicl %r6, %r7, 32, 32
+	lwz %r7, 2116(%r3)
+	lwz %r8, 132(%r3)
+	add %r7, %r7, %r0
+	subf %r7, %r8, %r7
+	add %r7, %r7, %r6
+	rldicl %r6, %r7, 32, 32
+	lwz %r7, 2120(%r3)
+	lwz %r8, 136(%r3)
+	add %r7, %r7, %r0
+	subf %r7, %r8, %r7
+	add %r7, %r7, %r6
+	rldicl %r6, %r7, 32, 32
+	lwz %r7, 2124(%r3)
+	lwz %r8, 140(%r3)
+	add %r7, %r7, %r0
+	subf %r7, %r8, %r7
+	add %r7, %r7, %r6
+	rldicl %r6, %r7, 32, 32
+	lwz %r7, 2128(%r3)
+	lwz %r8, 144(%r3)
+	add %r7, %r7, %r0
+	subf %r7, %r8, %r7
+	add %r7, %r7, %r6
+	rldicl %r6, %r7, 32, 32
+	lwz %r7, 2132(%r3)
+	lwz %r8, 148(%r3)
+	add %r7, %r7, %r0
+	subf %r7, %r8, %r7
+	add %r7, %r7, %r6
+	rldicl %r6, %r7, 32, 32
+	lwz %r7, 2136(%r3)
+	lwz %r8, 152(%r3)
+	add %r7, %r7, %r0
+	subf %r7, %r8, %r7
+	add %r7, %r7, %r6
+	rldicl %r6, %r7, 32, 32
+	lwz %r7, 2140(%r3)
+	lwz %r8, 156(%r3)
+	add %r7, %r7, %r0
+	subf %r7, %r8, %r7
+	add %r7, %r7, %r6
+	rldicl %r6, %r7, 32, 32
+	lwz %r7, 2144(%r3)
+	lwz %r8, 160(%r3)
+	add %r7, %r7, %r0
+	subf %r7, %r8, %r7
+	add %r7, %r7, %r6
+	rldicl %r6, %r7, 32, 32
+	lwz %r7, 2148(%r3)
+	lwz %r8, 164(%r3)
+	add %r7, %r7, %r0
+	subf %r7, %r8, %r7
+	add %r7, %r7, %r6
+	rldicl %r6, %r7, 32, 32
+	lwz %r7, 2152(%r3)
+	lwz %r8, 168(%r3)
+	add %r7, %r7, %r0
+	subf %r7, %r8, %r7
+	add %r7, %r7, %r6
+	rldicl %r6, %r7, 32, 32
+	lwz %r7, 2156(%r3)
+	lwz %r8, 172(%r3)
+	add %r7, %r7, %r0
+	subf %r7, %r8, %r7
+	add %r7, %r7, %r6
+	rldicl %r6, %r7, 32, 32
+	lwz %r7, 2160(%r3)
+	lwz %r8, 176(%r3)
+	add %r7, %r7, %r0
+	subf %r7, %r8, %r7
+	add %r7, %r7, %r6
+	rldicl %r6, %r7, 32, 32
+	lwz %r7, 2164(%r3)
+	lwz %r8, 180(%r3)
+	add %r7, %r7, %r0
+	subf %r7, %r8, %r7
+	add %r7, %r7, %r6
+	rldicl %r6, %r7, 32, 32
+	lwz %r7, 2168(%r3)
+	lwz %r8, 184(%r3)
+	add %r7, %r7, %r0
+	subf %r7, %r8, %r7
+	add %r7, %r7, %r6
+	rldicl %r6, %r7, 32, 32
+	lwz %r7, 2172(%r3)
+	lwz %r8, 188(%r3)
+	add %r7, %r7, %r0
+	subf %r7, %r8, %r7
+	add %r7, %r7, %r6
+	rldicl %r6, %r7, 32, 32
+	addi %r5, %r6, -1
+	or %r9, %r5, %r5
+	ld %r5, 2112(%r3)
+	ld %r4, 2120(%r3)
+	or %r5, %r5, %r4
+	ld %r4, 2128(%r3)
+	or %r5, %r5, %r4
+	ld %r4, 2136(%r3)
+	or %r5, %r5, %r4
+	ld %r4, 2144(%r3)
+	or %r5, %r5, %r4
+	ld %r4, 2152(%r3)
+	or %r5, %r5, %r4
+	ld %r4, 2160(%r3)
+	or %r5, %r5, %r4
+	ld %r4, 2168(%r3)
+	or %r5, %r5, %r4
+	li %r4, 0
+	subf %r4, %r5, %r4
+	or %r4, %r4, %r5
+	rldicl %r4, %r4, 1, 63
+	li %r5, 0
+	subf %r5, %r4, %r5
+	and %r5, %r5, %r9
+	ld %r4, 2880(%r3)
+	and %r4, %r4, %r5
+	std %r4, 2880(%r3)
 	ld %r5, 1088(%r3)
 	ld %r4, 1096(%r3)
 	or %r5, %r5, %r4

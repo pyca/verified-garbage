@@ -146,19 +146,31 @@ theorem flag_le (h7 : c.n < 10) : ∀ w ∈ [(c.sl FLAG, 8)], w.1 + w.2 ≤ size
 theorem loadS_eq (c : Cfg) : Impl.Ecdsa.Verify.PPC64LE.Cfg.loadS c =
     .addi .r6 .r12 c.C.len :: loadBytes c.C.len c.n (c.sl PT) .r6 := rfl
 
-/-- The setup, and `sig` to `r12`. -/
+/-- The setup, and `sig` to `r12` (and for `keepInline`'s curve the table of
+`r`'s bits). -/
 theorem prefix_ok (hc : CfgOk c) {s₀ : State} {extra : List Region} (hp : VPre c s₀ extra) :
     WP isa (Impl.Ecdsa.Verify.PPC64LE.Cfg.prefix' c) s₀ fun s =>
       St₀ c Args.verify s₀ (s₀.gpr .r6) (BitVec.allOnes 64) s ∧ s.gpr .r12 = s₀.gpr .r5 := by
   have h7 := hc.n10
-  refine WP.seq (WP.mono (stage₀' hc hp.setup) fun s₁ ⟨S₁, kp₁⟩ =>
-    wp_step exec_mov (WP.block_nil ?_))
-  replace S₁ : St₀ c Args.verify s₀ (s₀.gpr .r6) (BitVec.allOnes 64) s₁ := S₁
-  obtain kw : Kp [.r12] s₁ (s₁.write .r12 (s₁.gpr .r5)) := Kp.write _ _ (by decide)
-  refine ⟨⟨S₁.toKeep.step h7 (kw.rk (rs' := [.r12])) (W := []) (hU := Unch.refl _ _ _)
-      (hW := fun _ h => absurd h List.not_mem_nil) (hWs := fun _ h => absurd h List.not_mem_nil),
-      S₁.k, S₁.d, S₁.e, S₁.rx, S₁.ry, S₁.rz, S₁.expp, S₁.expn, S₁.flag⟩, ?_⟩
-  simp only [write_gpr, ite_true]; exact kp₁.gpr _ (by decide)
+  have head : WP isa (.seq (c.setupWith Args.verify) (.block [mov .r12 .r5])) s₀ fun s =>
+      St₀ c Args.verify s₀ (s₀.gpr .r6) (BitVec.allOnes 64) s ∧ s.gpr .r12 = s₀.gpr .r5 := by
+    refine WP.seq (WP.mono (stage₀' hc hp.setup) fun s₁ ⟨S₁, kp₁⟩ =>
+      wp_step exec_mov (WP.block_nil ?_))
+    replace S₁ : St₀ c Args.verify s₀ (s₀.gpr .r6) (BitVec.allOnes 64) s₁ := S₁
+    obtain kw : Kp [.r12] s₁ (s₁.write .r12 (s₁.gpr .r5)) := Kp.write _ _ (by decide)
+    refine ⟨⟨S₁.toKeep.step h7 (kw.rk (rs' := [.r12])) (W := []) (hU := Unch.refl _ _ _)
+        (hW := fun _ h => absurd h List.not_mem_nil) (hWs := fun _ h => absurd h List.not_mem_nil),
+        S₁.k, S₁.d, S₁.e, S₁.rx, S₁.ry, S₁.rz, S₁.expp, S₁.expn, S₁.flag⟩, ?_⟩
+    simp only [write_gpr, ite_true]; exact kp₁.gpr _ (by decide)
+  unfold Impl.Ecdsa.Verify.PPC64LE.Cfg.prefix'
+  split
+  · refine WP.seq (WP.mono head fun s₁ ⟨S₁, r12₁⟩ => tables_ok hc S₁ fun s₂ S₂ kb U _ => WP.block_nil ?_)
+    have hn := S₁.ws.nowrap
+    obtain v : ∀ {i}, i < 45 → sv c (s₀.gpr .r6) s₂ i = sv c (s₀.gpr .r6) s₁ i := fun hi =>
+      sv_unch U h7 hn hi (apart_tbl h7 hi 0)
+    exact ⟨⟨S₂.toKeep, S₂.k, S₂.d, S₂.e, S₂.rx, S₂.ry, S₂.rz, (v (by decide)).trans S₁.expp,
+      (v (by decide)).trans S₁.expn, S₂.flag⟩, by rw [kb.gpr _ (by decide), r12₁]⟩
+  · exact head
 
 /-- The setup, `s`, and the checks of the key. -/
 theorem front_ok (hc : CfgOk c) {s₀ : State} {extra : List Region} (hp : VPre c s₀ extra) {rest : Prog isa}

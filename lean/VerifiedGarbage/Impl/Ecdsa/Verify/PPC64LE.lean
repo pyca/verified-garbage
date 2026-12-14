@@ -78,9 +78,14 @@ namespace Cfg
 variable (c : Impl.Ecdsa.PPC64LE.Cfg)
 
 /-- The signature's setup, with verification's arguments, keeping `sig` in
-`r12` (no table of bits: the multiplications write those of `u` and `v`
-before they read one). -/
-def prefix' : Prog isa := .seq (c.setupWith Args.verify) (.block [mov .r12 .r5])
+`r12`; no table of bits, as the multiplications write those of `u` and `v`
+before they read one, but for `keepInline`'s curve, which keeps the table of
+`r`'s bits. -/
+def prefix' : Prog isa :=
+  if keepInline c.n then
+    .seq (.seq (c.setupWith Args.verify) (.block [mov .r12 .r5]))
+      (.seq (bits (c.sl K) (bitsAt c.n 0) (8 * c.n)) (.block []))
+  else .seq (c.setupWith Args.verify) (.block [mov .r12 .r5])
 
 /-- `s`, from `sig + len` through `r6`, into `PT`. -/
 def loadS : List Instr :=

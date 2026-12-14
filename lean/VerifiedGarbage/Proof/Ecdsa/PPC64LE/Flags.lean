@@ -286,8 +286,19 @@ theorem checkRange_ok (c : Cfg) {s : State} {base : Addr} {size : Nat} (hs : Ws 
 theorem rk_callEntry (s : State) : Rk [.r0, .r11, .r12] s s.callEntry :=
   ⟨fun _ hr => State.callEntry_gpr s (by simpa only [linkRegs] using hr), rfl, rfl, rfl⟩
 
-/-- `checkRange` of slot `i` by a call (`rangeCall`): as `checkRange_ok`, the
-call also changing the link registers. -/
+/-- Code shared by a call where several curves have the words (`shareCall`),
+else inline: from what it does from any state that differs from `s` only in
+the link registers, keeping the link register. -/
+theorem WP.shareCall {n : Nat} {name : String} {body : Prog isa} {s : State} {Q : State → Prop}
+    (h : ∀ t, Rk [.r0, .r11, .r12] s t → t.mem = s.mem → WP isa body t fun u => u.lr = t.lr ∧ Q u) :
+    WP isa (Impl.Ecdsa.PPC64LE.shareCall n name body) s Q := by
+  unfold Impl.Ecdsa.PPC64LE.shareCall
+  split
+  · exact WP.mono (h s (Rk.refl _ _) rfl) fun _ hu => hu.2
+  · exact WP.callOf (h _ (rk_callEntry s) rfl)
+
+/-- `checkRange` of slot `i` by `rangeCall`: as `checkRange_ok`, a call also
+changing the link registers. -/
 theorem rangeCall_ok (c : Cfg) {s : State} {base : Addr} {size : Nat} (hs : Ws s base size)
     (h3 : At s base .r3 0) {i : Nat} (nm : String) (ha4 : c.sl i % 4 = 0) (hn : 0 < c.n)
     (ha : c.sl i + 8 * c.n ≤ size) (hmn : c.sl MN + 8 * c.n ≤ size) (hF : c.sl FLAG + 8 ≤ size) :
@@ -296,9 +307,10 @@ theorem rangeCall_ok (c : Cfg) {s : State} {base : Addr} {size : Nat} (hs : Ws s
         mask64 (0 < wordsVal s.mem base (c.sl i) c.n ∧
           wordsVal s.mem base (c.sl i) c.n < wordsVal s.mem base (c.sl MN) c.n) ∧
       Rk [.r0, .r4, .r5, .r6, .r7, .r8, .r9, .r11, .r12] s s' ∧ Outside base (c.sl FLAG) 8 s.mem s'.mem :=
-  WP.callOf (WP.mono (checkRange_ok c (s := s.callEntry) ⟨hs.wr, hs.small⟩
-    (by rw [At, State.callEntry_gpr _ (by decide)]; exact h3) ha4 hn ha hmn hF)
-    fun _ ⟨f, k, O⟩ => ⟨k.lr, f, ((rk_callEntry s).mono (by decide)).trans (k.rk (rs' := _)), O⟩)
+  WP.shareCall fun t rk mt => WP.mono (checkRange_ok c (s := t) (base := base)
+    ⟨by rw [rk.wr]; exact hs.wr, hs.small⟩ (by rw [At, rk.gpr _ (by decide)]; exact h3) ha4 hn ha hmn hF)
+    fun _ ⟨f, k, O⟩ => ⟨k.lr, by rw [f, show flagW c base t = flagW c base s by simp only [flagW, mt], mt],
+      (rk.mono (by decide)).trans (k.rk (rs' := _)), by rw [← mt]; exact O⟩
 
 /-- `[a] ≠ 0`: the flag `&=` its mask. -/
 theorem checkNonzero_ok (c : Cfg) {s : State} {base : Addr} {size : Nat} (hs : Ws s base size)

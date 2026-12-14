@@ -112,6 +112,16 @@ words shares. -/
 def wordsTag : Nat → String
   | 3 => "3" | 4 => "4" | 5 => "5" | 6 => "6" | 7 => "7" | 8 => "8" | 9 => "9" | _ => "n"
 
+/-- Whether the curve of `n` words keeps its checks inline and the tables of
+bits other curves drop: brainpoolP512r1, the one curve of eight words, whose
+rows were measured more than 1% slower with them, at the same addresses of
+every other function (Benchmarks runs 49299843128 and 49309533754). -/
+def keepInline (n : Nat) : Bool := n == 8
+
+/-- `body` as a call of `name`, but inline for `keepInline`. -/
+def shareCall (n : Nat) (name : String) (body : Prog isa) : Prog isa :=
+  if keepInline n then body else .call name body
+
 /-- The tables of bits, of `64 n` bytes each, after the field arithmetic's own
 working space: `k`'s (`j = 0`), and the tables other code keeps there (`j >
 0`). -/
@@ -288,9 +298,10 @@ def checkRange (a : Nat) : List Instr :=
 def checkNonzero (a : Nat) : List Instr := c.nonzero a ++ c.andFlag
 
 /-- `checkRange` of slot `i` as a call of `vg_ec<n>_check_<nm>`, which depends
-only on the number of words, so that every curve of `n` words shares it. -/
+only on the number of words, so that every curve of `n` words shares it
+(`shareCall`). -/
 def rangeCall (i : Nat) (nm : String) : Prog isa :=
-  .call ("vg_ec" ++ wordsTag c.n ++ "_check_" ++ nm) (.block (c.checkRange (c.sl i)))
+  shareCall c.n ("vg_ec" ++ wordsTag c.n ++ "_check_" ++ nm) (.block (c.checkRange (c.sl i)))
 
 /-- `x = X Z⁻¹`, `r = x mod n`, `k R mod n`, and the checks of `d`, `k`, `r`. -/
 def middle : Prog isa :=

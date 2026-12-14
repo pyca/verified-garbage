@@ -176,7 +176,7 @@ theorem combSign_ok (hL : Weierstrass.Law Spec.BrainpoolP512r1.curve) (s : State
     ∃ t s', Exec isa signBrainpoolP512r1Comb s t s' ∧ abiPreserved s s' ∧ signPC.post s s' := by
   obtain ⟨hp, hk⟩ := hs
   obtain ⟨t, s', he, K, hpost⟩ := Tab.sign_okK brainpoolp512r1_ok (by decide) hL
-    (Proof.BrainpoolP512r1.PPC64LE.comb_generator_ok hL) (pre_of hp hk) hk (List.mem_append_left _ (List.mem_singleton_self _))
+    (Proof.BrainpoolP512r1.PPC64LE.combBits_generator_ok hL) (pre_of hp hk) hk (List.mem_append_left _ (List.mem_singleton_self _))
   exact ⟨t, s', he, K, post_of hpost⟩
 
 theorem combSign_ct : ConstantTime isa signPC.pre signPC.pub signBrainpoolP512r1Comb :=
