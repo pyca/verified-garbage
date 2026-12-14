@@ -76,3 +76,51 @@ pub(crate) mod vg_p256_mul_mod_p;
 #[rustfmt::skip]
 #[path = "internal/vg_p256_sub_mod_p.rs"]
 pub(crate) mod vg_p256_sub_mod_p;
+
+#[rustfmt::skip]
+#[path = "internal/vg_sel_s96_o0_c6_h16.rs"]
+pub(crate) mod vg_sel_s96_o0_c6_h16;
+
+#[rustfmt::skip]
+#[path = "internal/vg_sel_s64_o0_c4_h16.rs"]
+pub(crate) mod vg_sel_s64_o0_c4_h16;
+
+#[rustfmt::skip]
+#[path = "internal/vg_sel_s64_o0_c4_h8.rs"]
+pub(crate) mod vg_sel_s64_o0_c4_h8;
+
+#[rustfmt::skip]
+#[path = "internal/vg_sel_s64_o0_c4_h32.rs"]
+pub(crate) mod vg_sel_s64_o0_c4_h32;
+
+#[rustfmt::skip]
+#[path = "internal/vg_sel_s64_o0_c4_h2.rs"]
+pub(crate) mod vg_sel_s64_o0_c4_h2;
+
+#[rustfmt::skip]
+#[path = "internal/vg_sel_s80_o0_c5_h8.rs"]
+pub(crate) mod vg_sel_s80_o0_c5_h8;
+
+#[rustfmt::skip]
+#[path = "internal/vg_sel_s80_o0_c5_h32.rs"]
+pub(crate) mod vg_sel_s80_o0_c5_h32;
+
+#[rustfmt::skip]
+#[path = "internal/vg_sel_s144_o0_c6_h16.rs"]
+pub(crate) mod vg_sel_s144_o0_c6_h16;
+
+#[rustfmt::skip]
+#[path = "internal/vg_sel_s144_o96_c3_h16.rs"]
+pub(crate) mod vg_sel_s144_o96_c3_h16;
+
+#[rustfmt::skip]
+#[path = "internal/vg_sel_s192_o0_c6_h8.rs"]
+pub(crate) mod vg_sel_s192_o0_c6_h8;
+
+#[rustfmt::skip]
+#[path = "internal/vg_sel_s192_o96_c6_h8.rs"]
+pub(crate) mod vg_sel_s192_o96_c6_h8;
+
+#[rustfmt::skip]
+#[path = "internal/vg_sel_s64_o0_c4_h64.rs"]
+pub(crate) mod vg_sel_s64_o0_c4_h64;
