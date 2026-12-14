@@ -21,7 +21,7 @@ def compressFinish (c : Cfg) : List Instr :=
   [.mov .eax (.reg .ecx), .alu .and .eax (.imm 1)] ++ Cfg.restore
 
 def compress (c : Cfg) : Prog isa :=
-  .seq (.block (c.setupWith args)) <|
+  .seq (c.setupP args) <|
   .seq (Ecdh.X86.Cfg.peerCall c 1) <|
   .seq (Ecdh.X86.Cfg.validate c) (.block (compressFinish c))
 

@@ -87,7 +87,7 @@ def ecdhX86 : Contract X86.isa where
       args.Disjoint out ∧ args.Disjoint scratch ∧ ret.Disjoint out ∧ ret.Disjoint scratch ∧
       (arg s 0).toNat + 32 ≤ 2 ^ 32 ∧ (arg s 1).toNat + 32 ≤ 2 ^ 32 ∧ (arg s 2).toNat + 65 ≤ 2 ^ 32 ∧
       (arg s 3).toNat + 8192 ≤ 2 ^ 32 ∧ (s.gpr .esp).toNat + 20 ≤ 2 ^ 32 ∧
-      28 ≤ (s.gpr .esp).toNat ∧ stack.Disjoint out ∧ stack.Disjoint scratch
+      28 ≤ (s.gpr .esp).toNat ∧ stack.Disjoint out ∧ stack.Disjoint scratch ∧ stack.Disjoint peer
   post s s' :=
     match ex s.mem ((arg s 1).setWidth 64) ((arg s 2).setWidth 64) with
     | some z => BitVec.setWidth 32 (s'.gpr .edx ++ s'.gpr .eax) = 1 ∧
@@ -126,8 +126,17 @@ open VG.Proof.Mont.X86 VG.Proof.Mont VG.Proof.Weierstrass.X86 VG.Proof.Weierstra
 open VG.Proof.Ecdsa.X86 VG.Proof.Ecdsa.X86.Secp256k1
 
 theorem pre_of {s : State} (h : ecdhX86.pre s) : EPre secp256k1 s := by
-  obtain ⟨h1, h2, h3, h4, h5, h6, h7, h8, h9, h10, h11, h12, h13, h14, h15, h16, h17, h18, h19⟩ := h
+  obtain ⟨h1, h2, h3, h4, h5, h6, h7, h8, h9, h10, h11, h12, h13, h14, h15, h16, h17, h18, h19, -⟩ := h
   exact ⟨h1, h2, h3, h4, h5, h6, h7, h8, h9, h10, h11, h12, h13, h14, h15, h16, h17, h18, h19⟩
+
+/-- The peer's key is apart from the return address the setup's call stores. -/
+theorem peer_stk {s : State} (h : ecdhX86.pre s) :
+    Region.Disjoint ⟨ptr s 2, 1 + 2 * secp256k1.C.len⟩ (below (s.gpr .esp) 4) := by
+  obtain ⟨-, -, -, -, -, -, -, -, -, -, -, -, -, -, -, -, h17, -, -, h20⟩ := h
+  have e : stkR secp256k1 s = below (s.gpr .esp) 28 := stkR_eq_below h17
+  have h20' : (stkR secp256k1 s).Disjoint ⟨ptr s 2, 1 + 2 * secp256k1.C.len⟩ := h20
+  rw [e] at h20'
+  exact (h20'.sub_left (VG.Proof.Weierstrass.X86.below_le_sub (by decide) h17)).symm
 
 theorem post_of {s s' : State} (h : EPost secp256k1 s s') : ecdhX86.post s s' := by
   unfold EPost at h
@@ -150,7 +159,7 @@ theorem ecdh_sp : SpOk exchangeSecp256k1 24 := ⟨NoSp.of_all (by lit_decide), b
 theorem ecdh_x86 (hL : Weierstrass.Law Spec.Secp256k1.curve) (hI : Inv.InvSounds) (s : State) (hs : ecdhX86.pre s) :
     ∃ t s', Exec isa exchangeSecp256k1 s t s' ∧ abiPreserved s s' ∧ ecdhX86.post s s' := by
   have hp := pre_of hs
-  obtain ⟨t, s', he, K, hpost⟩ := exchange_ok (secp256k1_ok hI) hL ecdh_sp hp
+  obtain ⟨t, s', he, K, hpost⟩ := exchange_ok (secp256k1_ok hI) hL ecdh_sp hp (peer_stk hs)
   refine ⟨t, s', he, ⟨fun r hr => ?_, K.ret hp⟩, post_of hpost⟩
   simp only [calleeSaved, List.mem_cons, List.not_mem_nil, or_false] at hr
   rcases hr with rfl | rfl | rfl | rfl | rfl
@@ -245,7 +254,7 @@ def ecdhWide : Contract isa :=
       args.Disjoint out ∧ args.Disjoint scratch ∧ ret.Disjoint out ∧ ret.Disjoint scratch ∧
       (arg s 0).toNat + 32 ≤ 2 ^ 32 ∧ (arg s 1).toNat + 32 ≤ 2 ^ 32 ∧ (arg s 2).toNat + 65 ≤ 2 ^ 32 ∧
       (arg s 3).toNat + 8192 ≤ 2 ^ 32 ∧ (s.gpr .esp).toNat + 20 ≤ 2 ^ 32 ∧
-      28 ≤ (s.gpr .esp).toNat ∧ stack.Disjoint out ∧ stack.Disjoint scratch }
+      28 ≤ (s.gpr .esp).toNat ∧ stack.Disjoint out ∧ stack.Disjoint scratch ∧ stack.Disjoint peer }
 
 def ecdhRd (s : State) : List Region :=
   [⟨(arg s 1).setWidth 64, 32⟩, ⟨(arg s 2).setWidth 64, 65⟩, ⟨argAddr s 0, 16⟩]

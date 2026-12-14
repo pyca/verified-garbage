@@ -472,10 +472,11 @@ theorem setup_ok {c : Cfg} (hc : CfgOk c) {A : Args} {s : State} (hp : SetupPre 
   obtain hD := sl_le c h7 (i := D) (by decide)
   obtain hE := sl_le c h7 (i := E) (by decide)
   refine ⟨L.scr.of_keeps k' (by decide), L.keep.widen k', ?_, fun rd hrd => ?_, ?_, ?_, ?_, hcs, hf, fun ht => ?_⟩
-  · exact Unch.cover (L.ws.unch.trans U') fun w hw => by
-      rcases List.mem_append.mp hw with hw | hw
-      · exact ⟨w, hw, Nat.le_refl _, Nat.le_refl _⟩
-      · exact ⟨(0, size), List.mem_singleton_self _, Nat.zero_le _, (hin w hw).2⟩
+  · refine fun x hx => ?_
+    obtain hb := hx _ List.mem_cons_self
+    simp only [Region.Contains] at hb
+    obtain ho : size ≤ ofs (ptr s A.sc) x := by simp only [ofs]; omega_arith
+    rw [U' x fun w hw => Or.inr (by have := (hin w hw).2; omega_arith), L.ws x (Or.inr (by omega_arith))]
   · have hlt : rd.2 + 4 ≤ 16 := by revert rd; decide
     rw [Unch.readW32 U' (fun w hw => Or.inl (by have := (hin w hw).1; omega_arith)) (by omega_arith)]
     exact L.saved rd hrd
