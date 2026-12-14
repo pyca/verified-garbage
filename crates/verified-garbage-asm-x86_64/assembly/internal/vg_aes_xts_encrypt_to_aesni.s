@@ -5,6 +5,13 @@
 // gives.
 
 vg_aes_xts_encrypt_to_aesni:
+	.cfi_startproc
+	.cfi_undefined 3
+	.cfi_undefined 6
+	.cfi_undefined 12
+	.cfi_undefined 13
+	.cfi_undefined 14
+	.cfi_undefined 15
 	mov QWORD PTR [r9], rdi
 	mov QWORD PTR [r9+8], rsi
 	mov QWORD PTR [r9+16], r8
@@ -82,4 +89,5 @@ vg_aes_xts_encrypt_to_aesni:
 	mov r8, QWORD PTR [r9+16]
 	call {vg_aes_xts_encrypt_aesni}
 	ret
+	.cfi_endproc
 	.p2align 6

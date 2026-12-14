@@ -11,6 +11,10 @@
 #[unsafe(naked)]
 pub(crate) unsafe extern "sysv64" fn vg_rsa_crt_inverse_load() {
     core::arch::naked_asm!(
+        vg_cfi!(".cfi_startproc"),
+        vg_cfi!(".cfi_undefined 3"),
+        vg_cfi!(".cfi_undefined 12"),
+        vg_cfi!(".cfi_undefined 14"),
         r#"call {vg_rsa_clear_19}
 call {vg_rsa_clear_20}
 call {vg_rsa_clear_21}
@@ -25,8 +29,9 @@ call {vg_rsa_set_odd}
 call {vg_rsa_copy_words}
 .base64 "TYnsTInOSAH2SAH2SAH+SIHGAAEAAEyJy0gB20gB20wBy0gB20wBy0gB20wBy0gB+0iBwwABAAA="
 call {vg_rsa_copy_words}
-.base64 "ww=="
-.p2align 6"#,
+.base64 "ww==""#,
+        vg_cfi!(".cfi_endproc"),
+        r".p2align 6",
         vg_rsa_clear_19 = sym crate::rsa::vg_rsa_clear_19::vg_rsa_clear_19,
         vg_rsa_clear_20 = sym crate::rsa::vg_rsa_clear_20::vg_rsa_clear_20,
         vg_rsa_clear_21 = sym crate::rsa::vg_rsa_clear_21::vg_rsa_clear_21,

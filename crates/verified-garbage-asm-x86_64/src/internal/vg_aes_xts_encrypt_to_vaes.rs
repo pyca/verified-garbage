@@ -11,6 +11,13 @@
 #[unsafe(naked)]
 pub(crate) unsafe extern "sysv64" fn vg_aes_xts_encrypt_to_vaes() {
     core::arch::naked_asm!(
+        vg_cfi!(".cfi_startproc"),
+        vg_cfi!(".cfi_undefined 3"),
+        vg_cfi!(".cfi_undefined 6"),
+        vg_cfi!(".cfi_undefined 12"),
+        vg_cfi!(".cfi_undefined 13"),
+        vg_cfi!(".cfi_undefined 14"),
+        vg_cfi!(".cfi_undefined 15"),
         r#".base64 "SYk5SYlxCE2JQRBIic5MiddMicFIweEESIP5IA=="
 jb 20f
 .base64 "8w9vBvMPfwdBugAAAABJKfpJg+IPSYnISYPoIE050A=="
@@ -49,8 +56,9 @@ jne 211b
 21:
 .base64 "SIn5SYs5SYtxCE2LQRA="
 call {vg_aes_xts_encrypt_vaes}
-.base64 "ww=="
-.p2align 6"#,
+.base64 "ww==""#,
+        vg_cfi!(".cfi_endproc"),
+        r".p2align 6",
         vg_aes_xts_encrypt_vaes = sym crate::aes_xts::vg_aes_xts_encrypt_vaes::vg_aes_xts_encrypt_vaes,
     )
 }

@@ -5,6 +5,7 @@
 // gives.
 
 vg_mldsa_unpack_t1:
+	.cfi_startproc
 	mov ecx, 64
 20:
 	mov eax, DWORD PTR [rdi]
@@ -31,4 +32,5 @@ vg_mldsa_unpack_t1:
 	sub rcx, 1
 	jne 20b
 	ret
+	.cfi_endproc
 	.p2align 6

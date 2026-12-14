@@ -5,6 +5,13 @@
 // gives.
 
 vg_triple_des_encrypt_block:
+	.cfi_startproc
+	.cfi_undefined 3
+	.cfi_undefined 6
+	.cfi_undefined 12
+	.cfi_undefined 13
+	.cfi_undefined 14
+	.cfi_undefined 15
 	mov QWORD PTR [rdx], rbx
 	mov QWORD PTR [rdx+8], rbp
 	mov QWORD PTR [rdx+16], r12
@@ -2188,4 +2195,5 @@ vg_triple_des_encrypt_block:
 	mov rdi, QWORD PTR [rdx+48]
 	mov QWORD PTR [rsi], rax
 	ret
+	.cfi_endproc
 	.p2align 6

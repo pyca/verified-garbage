@@ -5,6 +5,9 @@
 // gives.
 
 vg_rsa_store_be:
+	.cfi_startproc
+	.cfi_undefined 6
+	.cfi_undefined 14
 	xor edx, edx
 	mov r14, rsi
 	add r14, rcx
@@ -26,4 +29,5 @@ vg_rsa_store_be:
 	cmp rdx, rcx
 	jne 20b
 	ret
+	.cfi_endproc
 	.p2align 6

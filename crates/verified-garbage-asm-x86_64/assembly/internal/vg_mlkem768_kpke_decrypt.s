@@ -5,6 +5,13 @@
 // gives.
 
 vg_mlkem768_kpke_decrypt:
+	.cfi_startproc
+	.cfi_undefined 3
+	.cfi_undefined 6
+	.cfi_undefined 12
+	.cfi_undefined 13
+	.cfi_undefined 14
+	.cfi_undefined 15
 	mov QWORD PTR [rcx+14336], rbx
 	mov QWORD PTR [rcx+14344], rbp
 	mov QWORD PTR [rcx+14352], r12
@@ -3796,4 +3803,5 @@ vg_mlkem768_kpke_decrypt:
 	mov rbp, QWORD PTR [rbx+14344]
 	mov rbx, QWORD PTR [rbx+14336]
 	ret
+	.cfi_endproc
 	.p2align 6

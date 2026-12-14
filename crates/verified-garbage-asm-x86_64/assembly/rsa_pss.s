@@ -5,7 +5,15 @@
 // gives.
 
 vg_rsa_pss_sign_precomputed_crt_ifma512:
+	.cfi_startproc
+	.cfi_undefined 3
+	.cfi_undefined 6
+	.cfi_undefined 12
+	.cfi_undefined 13
+	.cfi_undefined 14
+	.cfi_undefined 15
 	sub rsp, 392
+	.cfi_def_cfa_offset 400
 	mov QWORD PTR [rsp+328], rbx
 	mov QWORD PTR [rsp+336], rbp
 	mov QWORD PTR [rsp+344], r12
@@ -192,6 +200,7 @@ vg_rsa_pss_sign_precomputed_crt_ifma512:
 	mov rbp, QWORD PTR [rsp+336]
 	mov r12, QWORD PTR [rsp+344]
 	add rsp, 392
+	.cfi_def_cfa_offset 8
 	vpxor xmm0, xmm0, xmm0
 	vpxor xmm1, xmm1, xmm1
 	vpxor xmm2, xmm2, xmm2
@@ -226,8 +235,10 @@ vg_rsa_pss_sign_precomputed_crt_ifma512:
 	vpxorq zmm31, zmm31, zmm31
 	xor r11d, r11d
 	sub rsp, 8
+	.cfi_def_cfa_offset 16
 	mov QWORD PTR [rsp], r11
 	sub rsp, 3648
+	.cfi_def_cfa_offset 3664
 	mov ecx, 3584
 220:
 	vmovdqu YMMWORD PTR [rsp+rcx*1+32], ymm0
@@ -239,7 +250,9 @@ vg_rsa_pss_sign_precomputed_crt_ifma512:
 	vmovdqu YMMWORD PTR [rsp+32], ymm0
 	vmovdqu YMMWORD PTR [rsp], ymm0
 	add rsp, 3648
+	.cfi_def_cfa_offset 16
 	add rsp, 8
+	.cfi_def_cfa_offset 8
 	mov eax, eax
 	xor ecx, ecx
 	xor edx, edx
@@ -250,10 +263,19 @@ vg_rsa_pss_sign_precomputed_crt_ifma512:
 	xor r10d, r10d
 	kxorw k1, k1, k1
 	ret
+	.cfi_endproc
 	.p2align 6
 
 vg_rsa_pss_sign_precomputed_crt_ifma:
+	.cfi_startproc
+	.cfi_undefined 3
+	.cfi_undefined 6
+	.cfi_undefined 12
+	.cfi_undefined 13
+	.cfi_undefined 14
+	.cfi_undefined 15
 	sub rsp, 392
+	.cfi_def_cfa_offset 400
 	mov QWORD PTR [rsp+328], rbx
 	mov QWORD PTR [rsp+336], rbp
 	mov QWORD PTR [rsp+344], r12
@@ -440,6 +462,7 @@ vg_rsa_pss_sign_precomputed_crt_ifma:
 	mov rbp, QWORD PTR [rsp+336]
 	mov r12, QWORD PTR [rsp+344]
 	add rsp, 392
+	.cfi_def_cfa_offset 8
 	vpxor xmm0, xmm0, xmm0
 	vpxor xmm1, xmm1, xmm1
 	vpxor xmm2, xmm2, xmm2
@@ -474,8 +497,10 @@ vg_rsa_pss_sign_precomputed_crt_ifma:
 	vpxorq zmm31, zmm31, zmm31
 	xor r11d, r11d
 	sub rsp, 8
+	.cfi_def_cfa_offset 16
 	mov QWORD PTR [rsp], r11
 	sub rsp, 3648
+	.cfi_def_cfa_offset 3664
 	mov ecx, 3584
 220:
 	vmovdqu YMMWORD PTR [rsp+rcx*1+32], ymm0
@@ -487,7 +512,9 @@ vg_rsa_pss_sign_precomputed_crt_ifma:
 	vmovdqu YMMWORD PTR [rsp+32], ymm0
 	vmovdqu YMMWORD PTR [rsp], ymm0
 	add rsp, 3648
+	.cfi_def_cfa_offset 16
 	add rsp, 8
+	.cfi_def_cfa_offset 8
 	mov eax, eax
 	xor ecx, ecx
 	xor edx, edx
@@ -498,10 +525,19 @@ vg_rsa_pss_sign_precomputed_crt_ifma:
 	xor r10d, r10d
 	kxorw k1, k1, k1
 	ret
+	.cfi_endproc
 	.p2align 6
 
 vg_rsa_pss_sign_precomputed_crt_adx:
+	.cfi_startproc
+	.cfi_undefined 3
+	.cfi_undefined 6
+	.cfi_undefined 12
+	.cfi_undefined 13
+	.cfi_undefined 14
+	.cfi_undefined 15
 	sub rsp, 392
+	.cfi_def_cfa_offset 400
 	mov QWORD PTR [rsp+328], rbx
 	mov QWORD PTR [rsp+336], rbp
 	mov QWORD PTR [rsp+344], r12
@@ -688,6 +724,7 @@ vg_rsa_pss_sign_precomputed_crt_adx:
 	mov rbp, QWORD PTR [rsp+336]
 	mov r12, QWORD PTR [rsp+344]
 	add rsp, 392
+	.cfi_def_cfa_offset 8
 	vpxor xmm0, xmm0, xmm0
 	vpxor xmm1, xmm1, xmm1
 	vpxor xmm2, xmm2, xmm2
@@ -706,8 +743,10 @@ vg_rsa_pss_sign_precomputed_crt_adx:
 	vpxor xmm15, xmm15, xmm15
 	xor r11d, r11d
 	sub rsp, 8
+	.cfi_def_cfa_offset 16
 	mov QWORD PTR [rsp], r11
 	sub rsp, 3648
+	.cfi_def_cfa_offset 3664
 	mov ecx, 3584
 220:
 	vmovdqu YMMWORD PTR [rsp+rcx*1+32], ymm0
@@ -719,7 +758,9 @@ vg_rsa_pss_sign_precomputed_crt_adx:
 	vmovdqu YMMWORD PTR [rsp+32], ymm0
 	vmovdqu YMMWORD PTR [rsp], ymm0
 	add rsp, 3648
+	.cfi_def_cfa_offset 16
 	add rsp, 8
+	.cfi_def_cfa_offset 8
 	mov eax, eax
 	xor ecx, ecx
 	xor edx, edx
@@ -729,10 +770,19 @@ vg_rsa_pss_sign_precomputed_crt_adx:
 	xor r9d, r9d
 	xor r10d, r10d
 	ret
+	.cfi_endproc
 	.p2align 6
 
 vg_rsa_pss_sign_precomputed:
+	.cfi_startproc
+	.cfi_undefined 3
+	.cfi_undefined 6
+	.cfi_undefined 12
+	.cfi_undefined 13
+	.cfi_undefined 14
+	.cfi_undefined 15
 	sub rsp, 392
+	.cfi_def_cfa_offset 400
 	mov QWORD PTR [rsp+328], rbx
 	mov QWORD PTR [rsp+336], rbp
 	mov QWORD PTR [rsp+344], r12
@@ -919,6 +969,7 @@ vg_rsa_pss_sign_precomputed:
 	mov rbp, QWORD PTR [rsp+336]
 	mov r12, QWORD PTR [rsp+344]
 	add rsp, 392
+	.cfi_def_cfa_offset 8
 	pxor xmm0, xmm0
 	pxor xmm1, xmm1
 	pxor xmm2, xmm2
@@ -937,8 +988,10 @@ vg_rsa_pss_sign_precomputed:
 	pxor xmm15, xmm15
 	xor r11d, r11d
 	sub rsp, 8
+	.cfi_def_cfa_offset 16
 	mov QWORD PTR [rsp], r11
 	sub rsp, 3648
+	.cfi_def_cfa_offset 3664
 	mov ecx, 3648
 220:
 	movdqu XMMWORD PTR [rsp+rcx*1-16], xmm0
@@ -948,7 +1001,9 @@ vg_rsa_pss_sign_precomputed:
 	sub ecx, 64
 	jne 220b
 	add rsp, 3648
+	.cfi_def_cfa_offset 16
 	add rsp, 8
+	.cfi_def_cfa_offset 8
 	mov eax, eax
 	xor ecx, ecx
 	xor edx, edx
@@ -958,10 +1013,19 @@ vg_rsa_pss_sign_precomputed:
 	xor r9d, r9d
 	xor r10d, r10d
 	ret
+	.cfi_endproc
 	.p2align 6
 
 vg_rsa_pss_verify_precomputed_rsa_ifma:
+	.cfi_startproc
+	.cfi_undefined 3
+	.cfi_undefined 6
+	.cfi_undefined 12
+	.cfi_undefined 13
+	.cfi_undefined 14
+	.cfi_undefined 15
 	sub rsp, 392
+	.cfi_def_cfa_offset 400
 	mov QWORD PTR [rsp+328], rbx
 	mov QWORD PTR [rsp+336], rbp
 	mov QWORD PTR [rsp+344], r12
@@ -1107,6 +1171,7 @@ vg_rsa_pss_verify_precomputed_rsa_ifma:
 	mov rbp, QWORD PTR [rsp+336]
 	mov r12, QWORD PTR [rsp+344]
 	add rsp, 392
+	.cfi_def_cfa_offset 8
 	vpxor xmm0, xmm0, xmm0
 	vpxor xmm1, xmm1, xmm1
 	vpxor xmm2, xmm2, xmm2
@@ -1141,8 +1206,10 @@ vg_rsa_pss_verify_precomputed_rsa_ifma:
 	vpxorq zmm31, zmm31, zmm31
 	xor r11d, r11d
 	sub rsp, 8
+	.cfi_def_cfa_offset 16
 	mov QWORD PTR [rsp], r11
 	sub rsp, 800
+	.cfi_def_cfa_offset 816
 	vmovdqu YMMWORD PTR [rsp+768], ymm0
 	vmovdqu YMMWORD PTR [rsp+736], ymm0
 	vmovdqu YMMWORD PTR [rsp+704], ymm0
@@ -1169,7 +1236,9 @@ vg_rsa_pss_verify_precomputed_rsa_ifma:
 	vmovdqu YMMWORD PTR [rsp+32], ymm0
 	vmovdqu YMMWORD PTR [rsp], ymm0
 	add rsp, 800
+	.cfi_def_cfa_offset 16
 	add rsp, 8
+	.cfi_def_cfa_offset 8
 	mov eax, eax
 	xor ecx, ecx
 	xor edx, edx
@@ -1179,10 +1248,19 @@ vg_rsa_pss_verify_precomputed_rsa_ifma:
 	xor r9d, r9d
 	xor r10d, r10d
 	ret
+	.cfi_endproc
 	.p2align 6
 
 vg_rsa_pss_verify_precomputed_rsa_adx:
+	.cfi_startproc
+	.cfi_undefined 3
+	.cfi_undefined 6
+	.cfi_undefined 12
+	.cfi_undefined 13
+	.cfi_undefined 14
+	.cfi_undefined 15
 	sub rsp, 392
+	.cfi_def_cfa_offset 400
 	mov QWORD PTR [rsp+328], rbx
 	mov QWORD PTR [rsp+336], rbp
 	mov QWORD PTR [rsp+344], r12
@@ -1328,6 +1406,7 @@ vg_rsa_pss_verify_precomputed_rsa_adx:
 	mov rbp, QWORD PTR [rsp+336]
 	mov r12, QWORD PTR [rsp+344]
 	add rsp, 392
+	.cfi_def_cfa_offset 8
 	pxor xmm0, xmm0
 	pxor xmm1, xmm1
 	pxor xmm2, xmm2
@@ -1346,8 +1425,10 @@ vg_rsa_pss_verify_precomputed_rsa_adx:
 	pxor xmm15, xmm15
 	xor r11d, r11d
 	sub rsp, 8
+	.cfi_def_cfa_offset 16
 	mov QWORD PTR [rsp], r11
 	sub rsp, 800
+	.cfi_def_cfa_offset 816
 	movdqu XMMWORD PTR [rsp+784], xmm0
 	movdqu XMMWORD PTR [rsp+768], xmm0
 	movdqu XMMWORD PTR [rsp+752], xmm0
@@ -1399,7 +1480,9 @@ vg_rsa_pss_verify_precomputed_rsa_adx:
 	movdqu XMMWORD PTR [rsp+16], xmm0
 	movdqu XMMWORD PTR [rsp], xmm0
 	add rsp, 800
+	.cfi_def_cfa_offset 16
 	add rsp, 8
+	.cfi_def_cfa_offset 8
 	mov eax, eax
 	xor ecx, ecx
 	xor edx, edx
@@ -1409,10 +1492,19 @@ vg_rsa_pss_verify_precomputed_rsa_adx:
 	xor r9d, r9d
 	xor r10d, r10d
 	ret
+	.cfi_endproc
 	.p2align 6
 
 vg_rsa_pss_verify_precomputed:
+	.cfi_startproc
+	.cfi_undefined 3
+	.cfi_undefined 6
+	.cfi_undefined 12
+	.cfi_undefined 13
+	.cfi_undefined 14
+	.cfi_undefined 15
 	sub rsp, 392
+	.cfi_def_cfa_offset 400
 	mov QWORD PTR [rsp+328], rbx
 	mov QWORD PTR [rsp+336], rbp
 	mov QWORD PTR [rsp+344], r12
@@ -1558,6 +1650,7 @@ vg_rsa_pss_verify_precomputed:
 	mov rbp, QWORD PTR [rsp+336]
 	mov r12, QWORD PTR [rsp+344]
 	add rsp, 392
+	.cfi_def_cfa_offset 8
 	pxor xmm0, xmm0
 	pxor xmm1, xmm1
 	pxor xmm2, xmm2
@@ -1576,8 +1669,10 @@ vg_rsa_pss_verify_precomputed:
 	pxor xmm15, xmm15
 	xor r11d, r11d
 	sub rsp, 8
+	.cfi_def_cfa_offset 16
 	mov QWORD PTR [rsp], r11
 	sub rsp, 800
+	.cfi_def_cfa_offset 816
 	movdqu XMMWORD PTR [rsp+784], xmm0
 	movdqu XMMWORD PTR [rsp+768], xmm0
 	movdqu XMMWORD PTR [rsp+752], xmm0
@@ -1629,7 +1724,9 @@ vg_rsa_pss_verify_precomputed:
 	movdqu XMMWORD PTR [rsp+16], xmm0
 	movdqu XMMWORD PTR [rsp], xmm0
 	add rsp, 800
+	.cfi_def_cfa_offset 16
 	add rsp, 8
+	.cfi_def_cfa_offset 8
 	mov eax, eax
 	xor ecx, ecx
 	xor edx, edx
@@ -1639,4 +1736,5 @@ vg_rsa_pss_verify_precomputed:
 	xor r9d, r9d
 	xor r10d, r10d
 	ret
+	.cfi_endproc
 	.p2align 6

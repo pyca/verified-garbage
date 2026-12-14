@@ -5,6 +5,13 @@
 // gives.
 
 vg_blake2b_update_scratch_avx512:
+	.cfi_startproc
+	.cfi_undefined 3
+	.cfi_undefined 6
+	.cfi_undefined 12
+	.cfi_undefined 13
+	.cfi_undefined 14
+	.cfi_undefined 15
 	mov QWORD PTR [r8+512], rbx
 	mov QWORD PTR [r8+520], rbp
 	mov QWORD PTR [r8+528], r12
@@ -138,4 +145,5 @@ vg_blake2b_update_scratch_avx512:
 	mov r14, QWORD PTR [r15+544]
 	mov r15, QWORD PTR [r15+552]
 	ret
+	.cfi_endproc
 	.p2align 6

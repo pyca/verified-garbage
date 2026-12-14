@@ -11,6 +11,13 @@
 #[unsafe(naked)]
 pub(crate) unsafe extern "sysv64" fn vg_mlkem768_encrypt_mul() {
     core::arch::naked_asm!(
+        vg_cfi!(".cfi_startproc"),
+        vg_cfi!(".cfi_undefined 3"),
+        vg_cfi!(".cfi_undefined 6"),
+        vg_cfi!(".cfi_undefined 12"),
+        vg_cfi!(".cfi_undefined 13"),
+        vg_cfi!(".cfi_undefined 14"),
+        vg_cfi!(".cfi_undefined 15"),
         r#".base64 "SYmoAAwAAE2JoAgMAABNiagQDAAATYmwGAwAAE2JuCAMAABJiZgoDAAATInDSIn9SYn0SYnNSYnXQb4DAAAASInZSInvSIPHAGYP78C5QAAAAA=="
 20:
 .base64 "8w9/B0iDxxBIg+kB"
@@ -182,7 +189,8 @@ jne 241b
 jne 242b
 .base64 "SIHFAAQAAEmD7wE="
 jne 227b
-.base64 "SIurAAwAAEyLowgMAABMi6sQDAAATIuzGAwAAEyLuyAMAABIi5soDAAAww=="
-.p2align 6"#,
+.base64 "SIurAAwAAEyLowgMAABMi6sQDAAATIuzGAwAAEyLuyAMAABIi5soDAAAww==""#,
+        vg_cfi!(".cfi_endproc"),
+        r".p2align 6",
     )
 }

@@ -5,6 +5,13 @@
 // gives.
 
 vg_hmac_sha512_init_any_scratch:
+	.cfi_startproc
+	.cfi_undefined 3
+	.cfi_undefined 6
+	.cfi_undefined 12
+	.cfi_undefined 13
+	.cfi_undefined 14
+	.cfi_undefined 15
 	mov QWORD PTR [r8+432], rbx
 	mov QWORD PTR [r8+440], rbp
 	mov QWORD PTR [r8+448], r12
@@ -54,4 +61,5 @@ vg_hmac_sha512_init_any_scratch:
 	mov r14, QWORD PTR [r15+464]
 	mov r15, QWORD PTR [r15+472]
 	ret
+	.cfi_endproc
 	.p2align 6

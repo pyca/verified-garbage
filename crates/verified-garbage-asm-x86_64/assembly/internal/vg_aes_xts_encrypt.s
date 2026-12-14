@@ -5,6 +5,13 @@
 // gives.
 
 vg_aes_xts_encrypt:
+	.cfi_startproc
+	.cfi_undefined 3
+	.cfi_undefined 6
+	.cfi_undefined 12
+	.cfi_undefined 13
+	.cfi_undefined 14
+	.cfi_undefined 15
 	mov QWORD PTR [r9+2064], rbx
 	mov QWORD PTR [r9+2072], rbp
 	mov QWORD PTR [r9+2080], r12
@@ -77,4 +84,5 @@ vg_aes_xts_encrypt:
 	mov r14, QWORD PTR [r15+2096]
 	mov r15, QWORD PTR [r15+2104]
 	ret
+	.cfi_endproc
 	.p2align 6

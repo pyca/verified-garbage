@@ -11,7 +11,16 @@
 #[unsafe(naked)]
 pub(crate) unsafe extern "sysv64" fn vg_rsa_pkcs1_encrypt_precomputed_ifma() {
     core::arch::naked_asm!(
-        r#".base64 "SIHsWAQAAEyLlCSABAAATIucJIgEAABIi7QkcAQAAEiLhCR4BAAASIl8JCBIiVQkKEiJTCQwTIlEJDhMiUwkQEiJ50iDx1BIiTwkSIlMJAhMiVQkEEyJXCQYSInBMcCIRCRQuAIAAACIRCRRRTHSMdI="
+        vg_cfi!(".cfi_startproc"),
+        vg_cfi!(".cfi_undefined 3"),
+        vg_cfi!(".cfi_undefined 6"),
+        vg_cfi!(".cfi_undefined 12"),
+        vg_cfi!(".cfi_undefined 13"),
+        vg_cfi!(".cfi_undefined 14"),
+        vg_cfi!(".cfi_undefined 15"),
+        r#".base64 "SIHsWAQAAA==""#,
+        vg_cfi!(".cfi_def_cfa_offset 1120"),
+        r#".base64 "TIuUJIAEAABMi5wkiAQAAEiLtCRwBAAASIuEJHgEAABIiXwkIEiJVCQoSIlMJDBMiUQkOEyJTCRASInnSIPHUEiJPCRIiUwkCEyJVCQQTIlcJBhIicExwIhEJFC4AgAAAIhEJFFFMdIx0g=="
 20:
 .base64 "Qg+2BBZCiEQUUkiD+AFNGdtMCdpJg8IBSTnK"
 jne 20b
@@ -29,8 +38,11 @@ call {vg_rsa_public_precomputed_checked_ifma}
 24:
 .base64 "Qg+2BBdIIdBCiAQXMcBCiEQUUEmDwgFJOco="
 jne 24b
-.base64 "TInYSIHEWAQAAMM="
-.p2align 6"#,
+.base64 "TInYSIHEWAQAAA==""#,
+        vg_cfi!(".cfi_def_cfa_offset 8"),
+        r#".base64 "ww==""#,
+        vg_cfi!(".cfi_endproc"),
+        r".p2align 6",
         vg_rsa_public_precomputed_checked_ifma = sym crate::rsa::vg_rsa_public_precomputed_checked_ifma::vg_rsa_public_precomputed_checked_ifma,
     )
 }

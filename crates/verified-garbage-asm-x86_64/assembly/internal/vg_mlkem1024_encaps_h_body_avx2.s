@@ -5,6 +5,13 @@
 // gives.
 
 vg_mlkem1024_encaps_h_body_avx2:
+	.cfi_startproc
+	.cfi_undefined 3
+	.cfi_undefined 6
+	.cfi_undefined 12
+	.cfi_undefined 13
+	.cfi_undefined 14
+	.cfi_undefined 15
 	mov QWORD PTR [r9+840], rbx
 	mov QWORD PTR [r9+848], rbp
 	mov QWORD PTR [r9+856], r12
@@ -555,4 +562,5 @@ vg_mlkem1024_encaps_h_body_avx2:
 	mov rbp, QWORD PTR [rbx+848]
 	mov rbx, QWORD PTR [rbx+840]
 	ret
+	.cfi_endproc
 	.p2align 6

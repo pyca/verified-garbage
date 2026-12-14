@@ -11,7 +11,16 @@
 #[unsafe(naked)]
 pub(crate) unsafe extern "sysv64" fn vg_sha512_digest_core() {
     core::arch::naked_asm!(
-        r#".base64 "SIHsOAYAAEiJ4UiDwQhIgcHAAAAASImZMAUAAEiJqTgFAABMiaFABQAATImpSAUAAEyJsVAFAABMiblYBQAASYnPSInLSIHrwAAAAEmJ/UmJ9EiJ1UiJ30i4CMm882fmCWpIiQdIuDunyoSFrme7SIlHCEi4K/iU/nLzbjxIiUcQSLjxNh1fOvVPpUiJRxhIuNGC5q1/Ug5RSIlHIEi4H2w+K4xoBZtIiUcoSLhrvUH7q9mDH0iJRzBIuHkhfhMZzeBbSIlHOE2J5knB7gdNhfY="
+        vg_cfi!(".cfi_startproc"),
+        vg_cfi!(".cfi_undefined 3"),
+        vg_cfi!(".cfi_undefined 6"),
+        vg_cfi!(".cfi_undefined 12"),
+        vg_cfi!(".cfi_undefined 13"),
+        vg_cfi!(".cfi_undefined 14"),
+        vg_cfi!(".cfi_undefined 15"),
+        r#".base64 "SIHsOAYAAA==""#,
+        vg_cfi!(".cfi_def_cfa_offset 1600"),
+        r#".base64 "SInhSIPBCEiBwcAAAABIiZkwBQAASImpOAUAAEyJoUAFAABMialIBQAATImxUAUAAEyJuVgFAABJic9IictIgevAAAAASYn9SYn0SInVSInfSLgIybzzZ+YJakiJB0i4O6fKhIWuZ7tIiUcISLgr+JT+cvNuPEiJRxBIuPE2HV869U+lSIlHGEi40YLmrX9SDlFIiUcgSLgfbD4rjGgFm0iJRyhIuGu9Qfur2YMfSIlHMEi4eSF+ExnN4FtIiUc4TYnmScHuB02F9g=="
 je 20f
 .base64 "TInuSInfTInyTIn5"
 call {vg_sha512_compress}
@@ -58,8 +67,11 @@ call {vg_sha512_compress}
 212:
 .base64 "TIngSMHoPUgPyGZID274TIngSAHASAHASAHASA/IZkwPbsBmQQ9s+PMPb4OwAAAAZg/rx/MPf4OwAAAASIneSIPGQEiJ37oBAAAATIn5"
 call {vg_sha512_compress}
-.base64 "SIn7SYnPSIsDSA/ISIlFAEiLQwhID8hIiUUISItDEEgPyEiJRRBIi0MYSA/ISIlFGEiLQyBID8hIiUUgSItDKEgPyEiJRShIi0MwSA/ISIlFMEiLQzhID8hIiUU4Zg/vwPMPfwPzD39DEPMPf0Mg8w9/QzDzD39DQPMPf0NQ8w9/Q2DzD39DcPMPf4OAAAAA8w9/g5AAAADzD3+DoAAAAPMPf4OwAAAASYufMAUAAEmLrzgFAABNi6dABQAATYuvSAUAAE2Lt1AFAABNi79YBQAASIHEOAYAAMM="
-.p2align 6"#,
+.base64 "SIn7SYnPSIsDSA/ISIlFAEiLQwhID8hIiUUISItDEEgPyEiJRRBIi0MYSA/ISIlFGEiLQyBID8hIiUUgSItDKEgPyEiJRShIi0MwSA/ISIlFMEiLQzhID8hIiUU4Zg/vwPMPfwPzD39DEPMPf0Mg8w9/QzDzD39DQPMPf0NQ8w9/Q2DzD39DcPMPf4OAAAAA8w9/g5AAAADzD3+DoAAAAPMPf4OwAAAASYufMAUAAEmLrzgFAABNi6dABQAATYuvSAUAAE2Lt1AFAABNi79YBQAASIHEOAYAAA==""#,
+        vg_cfi!(".cfi_def_cfa_offset 8"),
+        r#".base64 "ww==""#,
+        vg_cfi!(".cfi_endproc"),
+        r".p2align 6",
         vg_sha512_compress = sym crate::sha512::vg_sha512_compress::vg_sha512_compress,
     )
 }

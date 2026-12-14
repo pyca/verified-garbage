@@ -5,6 +5,13 @@
 // gives.
 
 vg_p521_table_inv_ifma:
+	.cfi_startproc
+	.cfi_undefined 3
+	.cfi_undefined 6
+	.cfi_undefined 12
+	.cfi_undefined 13
+	.cfi_undefined 14
+	.cfi_undefined 15
 	mov r12, rsi
 	mov esi, 1704
 	mov edx, 2152
@@ -46,4 +53,5 @@ vg_p521_table_inv_ifma:
 	mov QWORD PTR [rdi+64], r15
 	sub rdi, 1704
 	ret
+	.cfi_endproc
 	.p2align 6

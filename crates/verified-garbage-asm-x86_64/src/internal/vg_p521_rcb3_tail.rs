@@ -11,6 +11,13 @@
 #[unsafe(naked)]
 pub(crate) unsafe extern "sysv64" fn vg_p521_rcb3_tail() {
     core::arch::naked_asm!(
+        vg_cfi!(".cfi_startproc"),
+        vg_cfi!(".cfi_undefined 3"),
+        vg_cfi!(".cfi_undefined 6"),
+        vg_cfi!(".cfi_undefined 12"),
+        vg_cfi!(".cfi_undefined 13"),
+        vg_cfi!(".cfi_undefined 14"),
+        vg_cfi!(".cfi_undefined 15"),
         r#".base64 "SYn0vggFAAC6CAUAALlQBQAA"
 call {vg_p521_mul_mod_p}
 .base64 "TInmSIHHuAYAAEiLL0yLRwhMi08QTItXGEyLXyBMi2coTItvMEyLdzhMi39ASIHHkAAAADHASIP4/0gTL0wTRwhME08QTBNXGEwTXyBME2coTBNvMEwTdzhME39ASIHHCP7//0yJ+EjB6AlIg/ABSCnFSYPYAEmD2QBJg9oASYPbAEmD3ABJg90ASYPeAEmD3wBJgef/AQAASIkvTIlHCEyJTxBMiVcYTIlfIEyJZyhMiW8wTIl3OEyJf0BIge9QBQAASIHHCAUAAEiLL0yLRwhMi08QTItXGEyLXyBMi2coTItvMEyLdzhMi39ASIPHSEgrL0wbRwhMG08QTBtXGEwbXyBMG2coTBtvMEwbdzhMG39ASYHHAAIAAEiDxwBMifhIwegJSIPwAUgpxUmD2ABJg9kASYPaAEmD2wBJg9wASYPdAEmD3gBJg98ASYHn/wEAAEiJL0yJRwhMiU8QTIlXGEyJXyBMiWcoTIlvMEyJdzhMiX9ASIHvUAUAAEmJ9L6YBQAAuoALAAC5SAcAAA=="
@@ -29,8 +36,9 @@ call {vg_p521_mul_mod_p}
 call {vg_p521_mul_mod_p}
 .base64 "TInmSYn0vgAHAAC6kAcAALm4BgAA"
 call {vg_p521_mul_mod_p}
-.base64 "TInmSIHHmAUAAEiLL0yLRwhMi08QTItXGEyLXyBMi2coTItvMEyLdzhMi39ASIHHaAEAADHASIP4/0gTL0wTRwhME08QTBNXGEwTXyBME2coTBNvMEwTdzhME39ASIHHmP7//0yJ+EjB6AlIg/ABSCnFSYPYAEmD2QBJg9oASYPbAEmD3ABJg90ASYPeAEmD3wBJgef/AQAASIkvTIlHCEyJTxBMiVcYTIlfIEyJZyhMiW8wTIl3OEyJf0BIge+YBQAAww=="
-.p2align 6"#,
+.base64 "TInmSIHHmAUAAEiLL0yLRwhMi08QTItXGEyLXyBMi2coTItvMEyLdzhMi39ASIHHaAEAADHASIP4/0gTL0wTRwhME08QTBNXGEwTXyBME2coTBNvMEwTdzhME39ASIHHmP7//0yJ+EjB6AlIg/ABSCnFSYPYAEmD2QBJg9oASYPbAEmD3ABJg90ASYPeAEmD3wBJgef/AQAASIkvTIlHCEyJTxBMiVcYTIlfIEyJZyhMiW8wTIl3OEyJf0BIge+YBQAAww==""#,
+        vg_cfi!(".cfi_endproc"),
+        r".p2align 6",
         vg_p521_mul_mod_p = sym crate::ec_p521::vg_p521_mul_mod_p::vg_p521_mul_mod_p,
     )
 }

@@ -5,7 +5,15 @@
 // gives.
 
 vg_rsa_pkcs1_decrypt_precomputed_sha256_shani_crt_ifma512:
+	.cfi_startproc
+	.cfi_undefined 3
+	.cfi_undefined 6
+	.cfi_undefined 12
+	.cfi_undefined 13
+	.cfi_undefined 14
+	.cfi_undefined 15
 	sub rsp, 200
+	.cfi_def_cfa_offset 208
 	mov rax, QWORD PTR [rsp+208]
 	mov QWORD PTR [rsp], rax
 	mov rax, QWORD PTR [rsp+216]
@@ -56,6 +64,7 @@ vg_rsa_pkcs1_decrypt_precomputed_sha256_shani_crt_ifma512:
 	mov QWORD PTR [rsp+184], rax
 	call {vg_rsa_pkcs1_decrypt_precomputed_shared}
 	add rsp, 200
+	.cfi_def_cfa_offset 8
 	vpxor xmm0, xmm0, xmm0
 	vpxor xmm1, xmm1, xmm1
 	vpxor xmm2, xmm2, xmm2
@@ -90,8 +99,10 @@ vg_rsa_pkcs1_decrypt_precomputed_sha256_shani_crt_ifma512:
 	vpxorq zmm31, zmm31, zmm31
 	xor r11d, r11d
 	sub rsp, 8
+	.cfi_def_cfa_offset 16
 	mov QWORD PTR [rsp], r11
 	sub rsp, 3984
+	.cfi_def_cfa_offset 4000
 	mov ecx, 3968
 20:
 	vmovdqu YMMWORD PTR [rsp+rcx*1-16], ymm0
@@ -102,7 +113,9 @@ vg_rsa_pkcs1_decrypt_precomputed_sha256_shani_crt_ifma512:
 	jne 20b
 	movdqu XMMWORD PTR [rsp], xmm0
 	add rsp, 3984
+	.cfi_def_cfa_offset 16
 	add rsp, 8
+	.cfi_def_cfa_offset 8
 	mov eax, eax
 	xor ecx, ecx
 	xor edx, edx
@@ -113,10 +126,19 @@ vg_rsa_pkcs1_decrypt_precomputed_sha256_shani_crt_ifma512:
 	xor r10d, r10d
 	kxorw k1, k1, k1
 	ret
+	.cfi_endproc
 	.p2align 6
 
 vg_rsa_pkcs1_decrypt_precomputed_sha256_shani_crt_ifma:
+	.cfi_startproc
+	.cfi_undefined 3
+	.cfi_undefined 6
+	.cfi_undefined 12
+	.cfi_undefined 13
+	.cfi_undefined 14
+	.cfi_undefined 15
 	sub rsp, 200
+	.cfi_def_cfa_offset 208
 	mov rax, QWORD PTR [rsp+208]
 	mov QWORD PTR [rsp], rax
 	mov rax, QWORD PTR [rsp+216]
@@ -167,6 +189,7 @@ vg_rsa_pkcs1_decrypt_precomputed_sha256_shani_crt_ifma:
 	mov QWORD PTR [rsp+184], rax
 	call {vg_rsa_pkcs1_decrypt_precomputed_shared}
 	add rsp, 200
+	.cfi_def_cfa_offset 8
 	vpxor xmm0, xmm0, xmm0
 	vpxor xmm1, xmm1, xmm1
 	vpxor xmm2, xmm2, xmm2
@@ -201,8 +224,10 @@ vg_rsa_pkcs1_decrypt_precomputed_sha256_shani_crt_ifma:
 	vpxorq zmm31, zmm31, zmm31
 	xor r11d, r11d
 	sub rsp, 8
+	.cfi_def_cfa_offset 16
 	mov QWORD PTR [rsp], r11
 	sub rsp, 3984
+	.cfi_def_cfa_offset 4000
 	mov ecx, 3968
 20:
 	vmovdqu YMMWORD PTR [rsp+rcx*1-16], ymm0
@@ -213,7 +238,9 @@ vg_rsa_pkcs1_decrypt_precomputed_sha256_shani_crt_ifma:
 	jne 20b
 	movdqu XMMWORD PTR [rsp], xmm0
 	add rsp, 3984
+	.cfi_def_cfa_offset 16
 	add rsp, 8
+	.cfi_def_cfa_offset 8
 	mov eax, eax
 	xor ecx, ecx
 	xor edx, edx
@@ -224,10 +251,19 @@ vg_rsa_pkcs1_decrypt_precomputed_sha256_shani_crt_ifma:
 	xor r10d, r10d
 	kxorw k1, k1, k1
 	ret
+	.cfi_endproc
 	.p2align 6
 
 vg_rsa_pkcs1_decrypt_precomputed_sha256_shani_crt_adx:
+	.cfi_startproc
+	.cfi_undefined 3
+	.cfi_undefined 6
+	.cfi_undefined 12
+	.cfi_undefined 13
+	.cfi_undefined 14
+	.cfi_undefined 15
 	sub rsp, 200
+	.cfi_def_cfa_offset 208
 	mov rax, QWORD PTR [rsp+208]
 	mov QWORD PTR [rsp], rax
 	mov rax, QWORD PTR [rsp+216]
@@ -278,6 +314,7 @@ vg_rsa_pkcs1_decrypt_precomputed_sha256_shani_crt_adx:
 	mov QWORD PTR [rsp+184], rax
 	call {vg_rsa_pkcs1_decrypt_precomputed_shared}
 	add rsp, 200
+	.cfi_def_cfa_offset 8
 	vpxor xmm0, xmm0, xmm0
 	vpxor xmm1, xmm1, xmm1
 	vpxor xmm2, xmm2, xmm2
@@ -296,8 +333,10 @@ vg_rsa_pkcs1_decrypt_precomputed_sha256_shani_crt_adx:
 	vpxor xmm15, xmm15, xmm15
 	xor r11d, r11d
 	sub rsp, 8
+	.cfi_def_cfa_offset 16
 	mov QWORD PTR [rsp], r11
 	sub rsp, 3984
+	.cfi_def_cfa_offset 4000
 	mov ecx, 3968
 20:
 	vmovdqu YMMWORD PTR [rsp+rcx*1-16], ymm0
@@ -308,7 +347,9 @@ vg_rsa_pkcs1_decrypt_precomputed_sha256_shani_crt_adx:
 	jne 20b
 	movdqu XMMWORD PTR [rsp], xmm0
 	add rsp, 3984
+	.cfi_def_cfa_offset 16
 	add rsp, 8
+	.cfi_def_cfa_offset 8
 	mov eax, eax
 	xor ecx, ecx
 	xor edx, edx
@@ -318,10 +359,19 @@ vg_rsa_pkcs1_decrypt_precomputed_sha256_shani_crt_adx:
 	xor r9d, r9d
 	xor r10d, r10d
 	ret
+	.cfi_endproc
 	.p2align 6
 
 vg_rsa_pkcs1_decrypt_precomputed_sha256_shani:
+	.cfi_startproc
+	.cfi_undefined 3
+	.cfi_undefined 6
+	.cfi_undefined 12
+	.cfi_undefined 13
+	.cfi_undefined 14
+	.cfi_undefined 15
 	sub rsp, 200
+	.cfi_def_cfa_offset 208
 	mov rax, QWORD PTR [rsp+208]
 	mov QWORD PTR [rsp], rax
 	mov rax, QWORD PTR [rsp+216]
@@ -372,6 +422,7 @@ vg_rsa_pkcs1_decrypt_precomputed_sha256_shani:
 	mov QWORD PTR [rsp+184], rax
 	call {vg_rsa_pkcs1_decrypt_precomputed_shared}
 	add rsp, 200
+	.cfi_def_cfa_offset 8
 	pxor xmm0, xmm0
 	pxor xmm1, xmm1
 	pxor xmm2, xmm2
@@ -390,8 +441,10 @@ vg_rsa_pkcs1_decrypt_precomputed_sha256_shani:
 	pxor xmm15, xmm15
 	xor r11d, r11d
 	sub rsp, 8
+	.cfi_def_cfa_offset 16
 	mov QWORD PTR [rsp], r11
 	sub rsp, 3984
+	.cfi_def_cfa_offset 4000
 	mov ecx, 3968
 20:
 	movdqu XMMWORD PTR [rsp+rcx*1], xmm0
@@ -402,7 +455,9 @@ vg_rsa_pkcs1_decrypt_precomputed_sha256_shani:
 	jne 20b
 	movdqu XMMWORD PTR [rsp], xmm0
 	add rsp, 3984
+	.cfi_def_cfa_offset 16
 	add rsp, 8
+	.cfi_def_cfa_offset 8
 	mov eax, eax
 	xor ecx, ecx
 	xor edx, edx
@@ -412,10 +467,19 @@ vg_rsa_pkcs1_decrypt_precomputed_sha256_shani:
 	xor r9d, r9d
 	xor r10d, r10d
 	ret
+	.cfi_endproc
 	.p2align 6
 
 vg_rsa_pkcs1_decrypt_precomputed_sha256_avx2_crt_ifma512:
+	.cfi_startproc
+	.cfi_undefined 3
+	.cfi_undefined 6
+	.cfi_undefined 12
+	.cfi_undefined 13
+	.cfi_undefined 14
+	.cfi_undefined 15
 	sub rsp, 200
+	.cfi_def_cfa_offset 208
 	mov rax, QWORD PTR [rsp+208]
 	mov QWORD PTR [rsp], rax
 	mov rax, QWORD PTR [rsp+216]
@@ -466,6 +530,7 @@ vg_rsa_pkcs1_decrypt_precomputed_sha256_avx2_crt_ifma512:
 	mov QWORD PTR [rsp+184], rax
 	call {vg_rsa_pkcs1_decrypt_precomputed_shared}
 	add rsp, 200
+	.cfi_def_cfa_offset 8
 	vpxor xmm0, xmm0, xmm0
 	vpxor xmm1, xmm1, xmm1
 	vpxor xmm2, xmm2, xmm2
@@ -500,8 +565,10 @@ vg_rsa_pkcs1_decrypt_precomputed_sha256_avx2_crt_ifma512:
 	vpxorq zmm31, zmm31, zmm31
 	xor r11d, r11d
 	sub rsp, 8
+	.cfi_def_cfa_offset 16
 	mov QWORD PTR [rsp], r11
 	sub rsp, 3984
+	.cfi_def_cfa_offset 4000
 	mov ecx, 3968
 20:
 	vmovdqu YMMWORD PTR [rsp+rcx*1-16], ymm0
@@ -512,7 +579,9 @@ vg_rsa_pkcs1_decrypt_precomputed_sha256_avx2_crt_ifma512:
 	jne 20b
 	movdqu XMMWORD PTR [rsp], xmm0
 	add rsp, 3984
+	.cfi_def_cfa_offset 16
 	add rsp, 8
+	.cfi_def_cfa_offset 8
 	mov eax, eax
 	xor ecx, ecx
 	xor edx, edx
@@ -523,10 +592,19 @@ vg_rsa_pkcs1_decrypt_precomputed_sha256_avx2_crt_ifma512:
 	xor r10d, r10d
 	kxorw k1, k1, k1
 	ret
+	.cfi_endproc
 	.p2align 6
 
 vg_rsa_pkcs1_decrypt_precomputed_sha256_avx2_crt_ifma:
+	.cfi_startproc
+	.cfi_undefined 3
+	.cfi_undefined 6
+	.cfi_undefined 12
+	.cfi_undefined 13
+	.cfi_undefined 14
+	.cfi_undefined 15
 	sub rsp, 200
+	.cfi_def_cfa_offset 208
 	mov rax, QWORD PTR [rsp+208]
 	mov QWORD PTR [rsp], rax
 	mov rax, QWORD PTR [rsp+216]
@@ -577,6 +655,7 @@ vg_rsa_pkcs1_decrypt_precomputed_sha256_avx2_crt_ifma:
 	mov QWORD PTR [rsp+184], rax
 	call {vg_rsa_pkcs1_decrypt_precomputed_shared}
 	add rsp, 200
+	.cfi_def_cfa_offset 8
 	vpxor xmm0, xmm0, xmm0
 	vpxor xmm1, xmm1, xmm1
 	vpxor xmm2, xmm2, xmm2
@@ -611,8 +690,10 @@ vg_rsa_pkcs1_decrypt_precomputed_sha256_avx2_crt_ifma:
 	vpxorq zmm31, zmm31, zmm31
 	xor r11d, r11d
 	sub rsp, 8
+	.cfi_def_cfa_offset 16
 	mov QWORD PTR [rsp], r11
 	sub rsp, 3984
+	.cfi_def_cfa_offset 4000
 	mov ecx, 3968
 20:
 	vmovdqu YMMWORD PTR [rsp+rcx*1-16], ymm0
@@ -623,7 +704,9 @@ vg_rsa_pkcs1_decrypt_precomputed_sha256_avx2_crt_ifma:
 	jne 20b
 	movdqu XMMWORD PTR [rsp], xmm0
 	add rsp, 3984
+	.cfi_def_cfa_offset 16
 	add rsp, 8
+	.cfi_def_cfa_offset 8
 	mov eax, eax
 	xor ecx, ecx
 	xor edx, edx
@@ -634,10 +717,19 @@ vg_rsa_pkcs1_decrypt_precomputed_sha256_avx2_crt_ifma:
 	xor r10d, r10d
 	kxorw k1, k1, k1
 	ret
+	.cfi_endproc
 	.p2align 6
 
 vg_rsa_pkcs1_decrypt_precomputed_sha256_avx2_crt_adx:
+	.cfi_startproc
+	.cfi_undefined 3
+	.cfi_undefined 6
+	.cfi_undefined 12
+	.cfi_undefined 13
+	.cfi_undefined 14
+	.cfi_undefined 15
 	sub rsp, 200
+	.cfi_def_cfa_offset 208
 	mov rax, QWORD PTR [rsp+208]
 	mov QWORD PTR [rsp], rax
 	mov rax, QWORD PTR [rsp+216]
@@ -688,6 +780,7 @@ vg_rsa_pkcs1_decrypt_precomputed_sha256_avx2_crt_adx:
 	mov QWORD PTR [rsp+184], rax
 	call {vg_rsa_pkcs1_decrypt_precomputed_shared}
 	add rsp, 200
+	.cfi_def_cfa_offset 8
 	vpxor xmm0, xmm0, xmm0
 	vpxor xmm1, xmm1, xmm1
 	vpxor xmm2, xmm2, xmm2
@@ -706,8 +799,10 @@ vg_rsa_pkcs1_decrypt_precomputed_sha256_avx2_crt_adx:
 	vpxor xmm15, xmm15, xmm15
 	xor r11d, r11d
 	sub rsp, 8
+	.cfi_def_cfa_offset 16
 	mov QWORD PTR [rsp], r11
 	sub rsp, 3984
+	.cfi_def_cfa_offset 4000
 	mov ecx, 3968
 20:
 	vmovdqu YMMWORD PTR [rsp+rcx*1-16], ymm0
@@ -718,7 +813,9 @@ vg_rsa_pkcs1_decrypt_precomputed_sha256_avx2_crt_adx:
 	jne 20b
 	movdqu XMMWORD PTR [rsp], xmm0
 	add rsp, 3984
+	.cfi_def_cfa_offset 16
 	add rsp, 8
+	.cfi_def_cfa_offset 8
 	mov eax, eax
 	xor ecx, ecx
 	xor edx, edx
@@ -728,10 +825,19 @@ vg_rsa_pkcs1_decrypt_precomputed_sha256_avx2_crt_adx:
 	xor r9d, r9d
 	xor r10d, r10d
 	ret
+	.cfi_endproc
 	.p2align 6
 
 vg_rsa_pkcs1_decrypt_precomputed_sha256_avx2:
+	.cfi_startproc
+	.cfi_undefined 3
+	.cfi_undefined 6
+	.cfi_undefined 12
+	.cfi_undefined 13
+	.cfi_undefined 14
+	.cfi_undefined 15
 	sub rsp, 200
+	.cfi_def_cfa_offset 208
 	mov rax, QWORD PTR [rsp+208]
 	mov QWORD PTR [rsp], rax
 	mov rax, QWORD PTR [rsp+216]
@@ -782,6 +888,7 @@ vg_rsa_pkcs1_decrypt_precomputed_sha256_avx2:
 	mov QWORD PTR [rsp+184], rax
 	call {vg_rsa_pkcs1_decrypt_precomputed_shared}
 	add rsp, 200
+	.cfi_def_cfa_offset 8
 	vpxor xmm0, xmm0, xmm0
 	vpxor xmm1, xmm1, xmm1
 	vpxor xmm2, xmm2, xmm2
@@ -800,8 +907,10 @@ vg_rsa_pkcs1_decrypt_precomputed_sha256_avx2:
 	vpxor xmm15, xmm15, xmm15
 	xor r11d, r11d
 	sub rsp, 8
+	.cfi_def_cfa_offset 16
 	mov QWORD PTR [rsp], r11
 	sub rsp, 3984
+	.cfi_def_cfa_offset 4000
 	mov ecx, 3968
 20:
 	vmovdqu YMMWORD PTR [rsp+rcx*1-16], ymm0
@@ -812,7 +921,9 @@ vg_rsa_pkcs1_decrypt_precomputed_sha256_avx2:
 	jne 20b
 	movdqu XMMWORD PTR [rsp], xmm0
 	add rsp, 3984
+	.cfi_def_cfa_offset 16
 	add rsp, 8
+	.cfi_def_cfa_offset 8
 	mov eax, eax
 	xor ecx, ecx
 	xor edx, edx
@@ -822,10 +933,19 @@ vg_rsa_pkcs1_decrypt_precomputed_sha256_avx2:
 	xor r9d, r9d
 	xor r10d, r10d
 	ret
+	.cfi_endproc
 	.p2align 6
 
 vg_rsa_pkcs1_decrypt_precomputed_crt_ifma512:
+	.cfi_startproc
+	.cfi_undefined 3
+	.cfi_undefined 6
+	.cfi_undefined 12
+	.cfi_undefined 13
+	.cfi_undefined 14
+	.cfi_undefined 15
 	sub rsp, 200
+	.cfi_def_cfa_offset 208
 	mov rax, QWORD PTR [rsp+208]
 	mov QWORD PTR [rsp], rax
 	mov rax, QWORD PTR [rsp+216]
@@ -876,6 +996,7 @@ vg_rsa_pkcs1_decrypt_precomputed_crt_ifma512:
 	mov QWORD PTR [rsp+184], rax
 	call {vg_rsa_pkcs1_decrypt_precomputed_shared}
 	add rsp, 200
+	.cfi_def_cfa_offset 8
 	vpxor xmm0, xmm0, xmm0
 	vpxor xmm1, xmm1, xmm1
 	vpxor xmm2, xmm2, xmm2
@@ -910,8 +1031,10 @@ vg_rsa_pkcs1_decrypt_precomputed_crt_ifma512:
 	vpxorq zmm31, zmm31, zmm31
 	xor r11d, r11d
 	sub rsp, 8
+	.cfi_def_cfa_offset 16
 	mov QWORD PTR [rsp], r11
 	sub rsp, 3984
+	.cfi_def_cfa_offset 4000
 	mov ecx, 3968
 20:
 	vmovdqu YMMWORD PTR [rsp+rcx*1-16], ymm0
@@ -922,7 +1045,9 @@ vg_rsa_pkcs1_decrypt_precomputed_crt_ifma512:
 	jne 20b
 	movdqu XMMWORD PTR [rsp], xmm0
 	add rsp, 3984
+	.cfi_def_cfa_offset 16
 	add rsp, 8
+	.cfi_def_cfa_offset 8
 	mov eax, eax
 	xor ecx, ecx
 	xor edx, edx
@@ -933,10 +1058,19 @@ vg_rsa_pkcs1_decrypt_precomputed_crt_ifma512:
 	xor r10d, r10d
 	kxorw k1, k1, k1
 	ret
+	.cfi_endproc
 	.p2align 6
 
 vg_rsa_pkcs1_decrypt_precomputed_crt_ifma:
+	.cfi_startproc
+	.cfi_undefined 3
+	.cfi_undefined 6
+	.cfi_undefined 12
+	.cfi_undefined 13
+	.cfi_undefined 14
+	.cfi_undefined 15
 	sub rsp, 200
+	.cfi_def_cfa_offset 208
 	mov rax, QWORD PTR [rsp+208]
 	mov QWORD PTR [rsp], rax
 	mov rax, QWORD PTR [rsp+216]
@@ -987,6 +1121,7 @@ vg_rsa_pkcs1_decrypt_precomputed_crt_ifma:
 	mov QWORD PTR [rsp+184], rax
 	call {vg_rsa_pkcs1_decrypt_precomputed_shared}
 	add rsp, 200
+	.cfi_def_cfa_offset 8
 	vpxor xmm0, xmm0, xmm0
 	vpxor xmm1, xmm1, xmm1
 	vpxor xmm2, xmm2, xmm2
@@ -1021,8 +1156,10 @@ vg_rsa_pkcs1_decrypt_precomputed_crt_ifma:
 	vpxorq zmm31, zmm31, zmm31
 	xor r11d, r11d
 	sub rsp, 8
+	.cfi_def_cfa_offset 16
 	mov QWORD PTR [rsp], r11
 	sub rsp, 3984
+	.cfi_def_cfa_offset 4000
 	mov ecx, 3968
 20:
 	vmovdqu YMMWORD PTR [rsp+rcx*1-16], ymm0
@@ -1033,7 +1170,9 @@ vg_rsa_pkcs1_decrypt_precomputed_crt_ifma:
 	jne 20b
 	movdqu XMMWORD PTR [rsp], xmm0
 	add rsp, 3984
+	.cfi_def_cfa_offset 16
 	add rsp, 8
+	.cfi_def_cfa_offset 8
 	mov eax, eax
 	xor ecx, ecx
 	xor edx, edx
@@ -1044,10 +1183,19 @@ vg_rsa_pkcs1_decrypt_precomputed_crt_ifma:
 	xor r10d, r10d
 	kxorw k1, k1, k1
 	ret
+	.cfi_endproc
 	.p2align 6
 
 vg_rsa_pkcs1_decrypt_precomputed_crt_adx:
+	.cfi_startproc
+	.cfi_undefined 3
+	.cfi_undefined 6
+	.cfi_undefined 12
+	.cfi_undefined 13
+	.cfi_undefined 14
+	.cfi_undefined 15
 	sub rsp, 200
+	.cfi_def_cfa_offset 208
 	mov rax, QWORD PTR [rsp+208]
 	mov QWORD PTR [rsp], rax
 	mov rax, QWORD PTR [rsp+216]
@@ -1098,6 +1246,7 @@ vg_rsa_pkcs1_decrypt_precomputed_crt_adx:
 	mov QWORD PTR [rsp+184], rax
 	call {vg_rsa_pkcs1_decrypt_precomputed_shared}
 	add rsp, 200
+	.cfi_def_cfa_offset 8
 	vpxor xmm0, xmm0, xmm0
 	vpxor xmm1, xmm1, xmm1
 	vpxor xmm2, xmm2, xmm2
@@ -1116,8 +1265,10 @@ vg_rsa_pkcs1_decrypt_precomputed_crt_adx:
 	vpxor xmm15, xmm15, xmm15
 	xor r11d, r11d
 	sub rsp, 8
+	.cfi_def_cfa_offset 16
 	mov QWORD PTR [rsp], r11
 	sub rsp, 3984
+	.cfi_def_cfa_offset 4000
 	mov ecx, 3968
 20:
 	vmovdqu YMMWORD PTR [rsp+rcx*1-16], ymm0
@@ -1128,7 +1279,9 @@ vg_rsa_pkcs1_decrypt_precomputed_crt_adx:
 	jne 20b
 	movdqu XMMWORD PTR [rsp], xmm0
 	add rsp, 3984
+	.cfi_def_cfa_offset 16
 	add rsp, 8
+	.cfi_def_cfa_offset 8
 	mov eax, eax
 	xor ecx, ecx
 	xor edx, edx
@@ -1138,10 +1291,19 @@ vg_rsa_pkcs1_decrypt_precomputed_crt_adx:
 	xor r9d, r9d
 	xor r10d, r10d
 	ret
+	.cfi_endproc
 	.p2align 6
 
 vg_rsa_pkcs1_decrypt_precomputed:
+	.cfi_startproc
+	.cfi_undefined 3
+	.cfi_undefined 6
+	.cfi_undefined 12
+	.cfi_undefined 13
+	.cfi_undefined 14
+	.cfi_undefined 15
 	sub rsp, 200
+	.cfi_def_cfa_offset 208
 	mov rax, QWORD PTR [rsp+208]
 	mov QWORD PTR [rsp], rax
 	mov rax, QWORD PTR [rsp+216]
@@ -1192,6 +1354,7 @@ vg_rsa_pkcs1_decrypt_precomputed:
 	mov QWORD PTR [rsp+184], rax
 	call {vg_rsa_pkcs1_decrypt_precomputed_shared}
 	add rsp, 200
+	.cfi_def_cfa_offset 8
 	pxor xmm0, xmm0
 	pxor xmm1, xmm1
 	pxor xmm2, xmm2
@@ -1210,8 +1373,10 @@ vg_rsa_pkcs1_decrypt_precomputed:
 	pxor xmm15, xmm15
 	xor r11d, r11d
 	sub rsp, 8
+	.cfi_def_cfa_offset 16
 	mov QWORD PTR [rsp], r11
 	sub rsp, 3984
+	.cfi_def_cfa_offset 4000
 	mov ecx, 3968
 20:
 	movdqu XMMWORD PTR [rsp+rcx*1], xmm0
@@ -1222,7 +1387,9 @@ vg_rsa_pkcs1_decrypt_precomputed:
 	jne 20b
 	movdqu XMMWORD PTR [rsp], xmm0
 	add rsp, 3984
+	.cfi_def_cfa_offset 16
 	add rsp, 8
+	.cfi_def_cfa_offset 8
 	mov eax, eax
 	xor ecx, ecx
 	xor edx, edx
@@ -1232,10 +1399,19 @@ vg_rsa_pkcs1_decrypt_precomputed:
 	xor r9d, r9d
 	xor r10d, r10d
 	ret
+	.cfi_endproc
 	.p2align 6
 
 vg_rsa_pkcs1_encrypt_random_ifma:
+	.cfi_startproc
+	.cfi_undefined 3
+	.cfi_undefined 6
+	.cfi_undefined 12
+	.cfi_undefined 13
+	.cfi_undefined 14
+	.cfi_undefined 15
 	sub rsp, 1160
+	.cfi_def_cfa_offset 1168
 	mov rax, r8
 	sub rax, QWORD PTR [rsp+1184]
 	sub rax, 3
@@ -1363,6 +1539,7 @@ vg_rsa_pkcs1_encrypt_random_ifma:
 	mov eax, r11d
 28:
 	add rsp, 1160
+	.cfi_def_cfa_offset 8
 	vpxor xmm0, xmm0, xmm0
 	vpxor xmm1, xmm1, xmm1
 	vpxor xmm2, xmm2, xmm2
@@ -1397,8 +1574,10 @@ vg_rsa_pkcs1_encrypt_random_ifma:
 	vpxorq zmm31, zmm31, zmm31
 	xor r11d, r11d
 	sub rsp, 8
+	.cfi_def_cfa_offset 16
 	mov QWORD PTR [rsp], r11
 	sub rsp, 2288
+	.cfi_def_cfa_offset 2304
 	mov ecx, 2176
 216:
 	vmovdqu YMMWORD PTR [rsp+rcx*1+80], ymm0
@@ -1412,7 +1591,9 @@ vg_rsa_pkcs1_encrypt_random_ifma:
 	vmovdqu YMMWORD PTR [rsp+16], ymm0
 	movdqu XMMWORD PTR [rsp], xmm0
 	add rsp, 2288
+	.cfi_def_cfa_offset 16
 	add rsp, 8
+	.cfi_def_cfa_offset 8
 	mov eax, eax
 	xor ecx, ecx
 	xor edx, edx
@@ -1422,10 +1603,19 @@ vg_rsa_pkcs1_encrypt_random_ifma:
 	xor r9d, r9d
 	xor r10d, r10d
 	ret
+	.cfi_endproc
 	.p2align 6
 
 vg_rsa_pkcs1_encrypt_random_adx:
+	.cfi_startproc
+	.cfi_undefined 3
+	.cfi_undefined 6
+	.cfi_undefined 12
+	.cfi_undefined 13
+	.cfi_undefined 14
+	.cfi_undefined 15
 	sub rsp, 1160
+	.cfi_def_cfa_offset 1168
 	mov rax, r8
 	sub rax, QWORD PTR [rsp+1184]
 	sub rax, 3
@@ -1553,6 +1743,7 @@ vg_rsa_pkcs1_encrypt_random_adx:
 	mov eax, r11d
 28:
 	add rsp, 1160
+	.cfi_def_cfa_offset 8
 	pxor xmm0, xmm0
 	pxor xmm1, xmm1
 	pxor xmm2, xmm2
@@ -1571,8 +1762,10 @@ vg_rsa_pkcs1_encrypt_random_adx:
 	pxor xmm15, xmm15
 	xor r11d, r11d
 	sub rsp, 8
+	.cfi_def_cfa_offset 16
 	mov QWORD PTR [rsp], r11
 	sub rsp, 2288
+	.cfi_def_cfa_offset 2304
 	mov ecx, 2240
 216:
 	movdqu XMMWORD PTR [rsp+rcx*1+32], xmm0
@@ -1585,7 +1778,9 @@ vg_rsa_pkcs1_encrypt_random_adx:
 	movdqu XMMWORD PTR [rsp+16], xmm0
 	movdqu XMMWORD PTR [rsp], xmm0
 	add rsp, 2288
+	.cfi_def_cfa_offset 16
 	add rsp, 8
+	.cfi_def_cfa_offset 8
 	mov eax, eax
 	xor ecx, ecx
 	xor edx, edx
@@ -1595,10 +1790,19 @@ vg_rsa_pkcs1_encrypt_random_adx:
 	xor r9d, r9d
 	xor r10d, r10d
 	ret
+	.cfi_endproc
 	.p2align 6
 
 vg_rsa_pkcs1_encrypt_random:
+	.cfi_startproc
+	.cfi_undefined 3
+	.cfi_undefined 6
+	.cfi_undefined 12
+	.cfi_undefined 13
+	.cfi_undefined 14
+	.cfi_undefined 15
 	sub rsp, 1160
+	.cfi_def_cfa_offset 1168
 	mov rax, r8
 	sub rax, QWORD PTR [rsp+1184]
 	sub rax, 3
@@ -1726,6 +1930,7 @@ vg_rsa_pkcs1_encrypt_random:
 	mov eax, r11d
 28:
 	add rsp, 1160
+	.cfi_def_cfa_offset 8
 	pxor xmm0, xmm0
 	pxor xmm1, xmm1
 	pxor xmm2, xmm2
@@ -1744,8 +1949,10 @@ vg_rsa_pkcs1_encrypt_random:
 	pxor xmm15, xmm15
 	xor r11d, r11d
 	sub rsp, 8
+	.cfi_def_cfa_offset 16
 	mov QWORD PTR [rsp], r11
 	sub rsp, 2288
+	.cfi_def_cfa_offset 2304
 	mov ecx, 2240
 216:
 	movdqu XMMWORD PTR [rsp+rcx*1+32], xmm0
@@ -1758,7 +1965,9 @@ vg_rsa_pkcs1_encrypt_random:
 	movdqu XMMWORD PTR [rsp+16], xmm0
 	movdqu XMMWORD PTR [rsp], xmm0
 	add rsp, 2288
+	.cfi_def_cfa_offset 16
 	add rsp, 8
+	.cfi_def_cfa_offset 8
 	mov eax, eax
 	xor ecx, ecx
 	xor edx, edx
@@ -1768,4 +1977,5 @@ vg_rsa_pkcs1_encrypt_random:
 	xor r9d, r9d
 	xor r10d, r10d
 	ret
+	.cfi_endproc
 	.p2align 6

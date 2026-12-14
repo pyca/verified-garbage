@@ -11,6 +11,7 @@
 #[unsafe(naked)]
 pub(crate) unsafe extern "sysv64" fn vg_aes_gcm_seal_blocks_prepared_vaes_vpclmul_avx512() {
     core::arch::naked_asm!(
+        vg_cfi!(".cfi_startproc"),
         r#".base64 "SYP5EA=="
 jb 20f
 .base64 "TItcJAhJg8N/SYPjwA=="
@@ -425,8 +426,9 @@ call {vg_aes_ctr32_to_vaes}
 call {vg_ghash_vpclmul}
 2122:
 21:
-.base64 "ww=="
-.p2align 6"#,
+.base64 "ww==""#,
+        vg_cfi!(".cfi_endproc"),
+        r".p2align 6",
         vg_aes_ctr32_to_vaes = sym crate::aes::vg_aes_ctr32_to_vaes::vg_aes_ctr32_to_vaes,
         vg_ghash_vpclmul = sym crate::gcm::vg_ghash_vpclmul::vg_ghash_vpclmul,
         VG_GCM_CONSTS = sym crate::consts::VG_GCM_CONSTS,

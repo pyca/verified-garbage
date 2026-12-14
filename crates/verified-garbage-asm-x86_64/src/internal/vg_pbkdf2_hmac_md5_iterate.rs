@@ -11,6 +11,13 @@
 #[unsafe(naked)]
 pub(crate) unsafe extern "sysv64" fn vg_pbkdf2_hmac_md5_iterate() {
     core::arch::naked_asm!(
+        vg_cfi!(".cfi_startproc"),
+        vg_cfi!(".cfi_undefined 3"),
+        vg_cfi!(".cfi_undefined 6"),
+        vg_cfi!(".cfi_undefined 12"),
+        vg_cfi!(".cfi_undefined 13"),
+        vg_cfi!(".cfi_undefined 14"),
+        vg_cfi!(".cfi_undefined 15"),
         r#".base64 "SYkYSYloCE2JYBBNiWgYTYlwIE2JeChNicdJifxJic1BidZMicNIg8MwTInFSIPFQIsGiUUAi0YEiUUEi0YIiUUIi0YMiUUMuIAAAACJRRAxwIlFFIlFGIlFHIlFIIlFJIlFKIlFLIlFMIlFNEG8UAAAAEyJ4EgBwEgBwEgBwEiJQ0hJifxNhfY="
 je 20f
 21:
@@ -21,8 +28,9 @@ call {vg_md5_compress}
 .base64 "SIn7SYnPiwOJRQCLQwSJRQSLQwiJRQiLQwyJRQyLRQBBM0UAQYlFAItFBEEzRQRBiUUEi0UIQTNFCEGJRQiLRQxBM0UMQYlFDEmD7gE="
 jne 21b
 20:
-.base64 "SYsfSYtvCE2LZxBNi28YTYt3IE2LfyjD"
-.p2align 6"#,
+.base64 "SYsfSYtvCE2LZxBNi28YTYt3IE2LfyjD""#,
+        vg_cfi!(".cfi_endproc"),
+        r".p2align 6",
         vg_md5_compress = sym crate::md5::vg_md5_compress::vg_md5_compress,
     )
 }

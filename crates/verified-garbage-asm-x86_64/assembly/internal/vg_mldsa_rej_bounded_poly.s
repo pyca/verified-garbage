@@ -5,6 +5,13 @@
 // gives.
 
 vg_mldsa_rej_bounded_poly:
+	.cfi_startproc
+	.cfi_undefined 3
+	.cfi_undefined 6
+	.cfi_undefined 12
+	.cfi_undefined 13
+	.cfi_undefined 14
+	.cfi_undefined 15
 	cmp esi, 2
 	je 20f
 	cmp r8d, 0
@@ -411,4 +418,5 @@ vg_mldsa_rej_bounded_poly:
 	mov rbx, QWORD PTR [rbx+2024]
 21:
 	ret
+	.cfi_endproc
 	.p2align 6

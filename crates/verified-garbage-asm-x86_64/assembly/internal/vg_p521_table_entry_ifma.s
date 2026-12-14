@@ -5,6 +5,8 @@
 // gives.
 
 vg_p521_table_entry_ifma:
+	.cfi_startproc
+	.cfi_undefined 3
 	sub rbx, 1
 	mov rax, rbx
 	shl rax, 5
@@ -187,4 +189,5 @@ vg_p521_table_entry_ifma:
 	vmovdqu64 YMMWORD PTR [rdx+320], ymm22
 	test rbx, rbx
 	ret
+	.cfi_endproc
 	.p2align 6

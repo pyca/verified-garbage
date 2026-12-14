@@ -5,6 +5,13 @@
 // gives.
 
 vg_ffdh_generate_key_precompute_adx:
+	.cfi_startproc
+	.cfi_undefined 3
+	.cfi_undefined 6
+	.cfi_undefined 12
+	.cfi_undefined 13
+	.cfi_undefined 14
+	.cfi_undefined 15
 	mov QWORD PTR [r9], rbx
 	mov QWORD PTR [r9+8], rbp
 	mov QWORD PTR [r9+16], r12
@@ -997,8 +1004,10 @@ vg_ffdh_generate_key_precompute_adx:
 	pxor xmm15, xmm15
 	xor r11d, r11d
 	sub rsp, 8
+	.cfi_def_cfa_offset 16
 	mov QWORD PTR [rsp], r11
 	add rsp, 8
+	.cfi_def_cfa_offset 8
 	mov eax, eax
 	xor ecx, ecx
 	xor edx, edx
@@ -1008,10 +1017,19 @@ vg_ffdh_generate_key_precompute_adx:
 	xor r9d, r9d
 	xor r10d, r10d
 	ret
+	.cfi_endproc
 	.p2align 6
 
 vg_ffdh_generate_key_search_cached_adx:
+	.cfi_startproc
+	.cfi_undefined 3
+	.cfi_undefined 6
+	.cfi_undefined 12
+	.cfi_undefined 13
+	.cfi_undefined 14
+	.cfi_undefined 15
 	sub rsp, 88
+	.cfi_def_cfa_offset 96
 	mov rax, QWORD PTR [rsp+96]
 	mov QWORD PTR [rsp], rax
 	mov rax, QWORD PTR [rsp+104]
@@ -1034,6 +1052,7 @@ vg_ffdh_generate_key_search_cached_adx:
 	mov QWORD PTR [rsp+72], rax
 	call {vg_ffdh_generate_key_search_cached_shared}
 	add rsp, 88
+	.cfi_def_cfa_offset 8
 	pxor xmm0, xmm0
 	pxor xmm1, xmm1
 	pxor xmm2, xmm2
@@ -1052,8 +1071,10 @@ vg_ffdh_generate_key_search_cached_adx:
 	pxor xmm15, xmm15
 	xor r11d, r11d
 	sub rsp, 8
+	.cfi_def_cfa_offset 16
 	mov QWORD PTR [rsp], r11
 	sub rsp, 160
+	.cfi_def_cfa_offset 176
 	movdqu XMMWORD PTR [rsp+144], xmm0
 	movdqu XMMWORD PTR [rsp+128], xmm0
 	movdqu XMMWORD PTR [rsp+112], xmm0
@@ -1065,7 +1086,9 @@ vg_ffdh_generate_key_search_cached_adx:
 	movdqu XMMWORD PTR [rsp+16], xmm0
 	movdqu XMMWORD PTR [rsp], xmm0
 	add rsp, 160
+	.cfi_def_cfa_offset 16
 	add rsp, 8
+	.cfi_def_cfa_offset 8
 	mov eax, eax
 	xor ecx, ecx
 	xor edx, edx
@@ -1075,9 +1098,17 @@ vg_ffdh_generate_key_search_cached_adx:
 	xor r9d, r9d
 	xor r10d, r10d
 	ret
+	.cfi_endproc
 	.p2align 6
 
 vg_ffdh_generate_key_precompute:
+	.cfi_startproc
+	.cfi_undefined 3
+	.cfi_undefined 6
+	.cfi_undefined 12
+	.cfi_undefined 13
+	.cfi_undefined 14
+	.cfi_undefined 15
 	mov QWORD PTR [r9], rbx
 	mov QWORD PTR [r9+8], rbp
 	mov QWORD PTR [r9+16], r12
@@ -1989,8 +2020,10 @@ vg_ffdh_generate_key_precompute:
 	pxor xmm15, xmm15
 	xor r11d, r11d
 	sub rsp, 8
+	.cfi_def_cfa_offset 16
 	mov QWORD PTR [rsp], r11
 	add rsp, 8
+	.cfi_def_cfa_offset 8
 	mov eax, eax
 	xor ecx, ecx
 	xor edx, edx
@@ -2000,10 +2033,19 @@ vg_ffdh_generate_key_precompute:
 	xor r9d, r9d
 	xor r10d, r10d
 	ret
+	.cfi_endproc
 	.p2align 6
 
 vg_ffdh_generate_key_search_cached:
+	.cfi_startproc
+	.cfi_undefined 3
+	.cfi_undefined 6
+	.cfi_undefined 12
+	.cfi_undefined 13
+	.cfi_undefined 14
+	.cfi_undefined 15
 	sub rsp, 88
+	.cfi_def_cfa_offset 96
 	mov rax, QWORD PTR [rsp+96]
 	mov QWORD PTR [rsp], rax
 	mov rax, QWORD PTR [rsp+104]
@@ -2026,6 +2068,7 @@ vg_ffdh_generate_key_search_cached:
 	mov QWORD PTR [rsp+72], rax
 	call {vg_ffdh_generate_key_search_cached_shared}
 	add rsp, 88
+	.cfi_def_cfa_offset 8
 	pxor xmm0, xmm0
 	pxor xmm1, xmm1
 	pxor xmm2, xmm2
@@ -2044,8 +2087,10 @@ vg_ffdh_generate_key_search_cached:
 	pxor xmm15, xmm15
 	xor r11d, r11d
 	sub rsp, 8
+	.cfi_def_cfa_offset 16
 	mov QWORD PTR [rsp], r11
 	sub rsp, 160
+	.cfi_def_cfa_offset 176
 	movdqu XMMWORD PTR [rsp+144], xmm0
 	movdqu XMMWORD PTR [rsp+128], xmm0
 	movdqu XMMWORD PTR [rsp+112], xmm0
@@ -2057,7 +2102,9 @@ vg_ffdh_generate_key_search_cached:
 	movdqu XMMWORD PTR [rsp+16], xmm0
 	movdqu XMMWORD PTR [rsp], xmm0
 	add rsp, 160
+	.cfi_def_cfa_offset 16
 	add rsp, 8
+	.cfi_def_cfa_offset 8
 	mov eax, eax
 	xor ecx, ecx
 	xor edx, edx
@@ -2067,9 +2114,11 @@ vg_ffdh_generate_key_search_cached:
 	xor r9d, r9d
 	xor r10d, r10d
 	ret
+	.cfi_endproc
 	.p2align 6
 
 vg_ffdh_parameter_generation_init:
+	.cfi_startproc
 	mov edx, edx
 	cmp rsi, 512
 	jb 20f
@@ -2162,9 +2211,11 @@ vg_ffdh_parameter_generation_init:
 	xor r10d, r10d
 	xor r11d, r11d
 	ret
+	.cfi_endproc
 	.p2align 6
 
 vg_ffdh_key_generation_init:
+	.cfi_startproc
 	cmp rsi, 64
 	jb 20f
 	cmp rsi, 1025
@@ -2217,9 +2268,17 @@ vg_ffdh_key_generation_init:
 	xor r10d, r10d
 	xor r11d, r11d
 	ret
+	.cfi_endproc
 	.p2align 6
 
 vg_ffdh_check_public_mr_adx_exp_ifma:
+	.cfi_startproc
+	.cfi_undefined 3
+	.cfi_undefined 6
+	.cfi_undefined 12
+	.cfi_undefined 13
+	.cfi_undefined 14
+	.cfi_undefined 15
 	mov QWORD PTR [r9], rbx
 	mov QWORD PTR [r9+8], rbp
 	mov QWORD PTR [r9+16], r12
@@ -2764,11 +2823,15 @@ vg_ffdh_check_public_mr_adx_exp_ifma:
 	vpxorq zmm31, zmm31, zmm31
 	xor r11d, r11d
 	sub rsp, 8
+	.cfi_def_cfa_offset 16
 	mov QWORD PTR [rsp], r11
 	sub rsp, 8
+	.cfi_def_cfa_offset 24
 	mov QWORD PTR [rsp], r11
 	add rsp, 8
+	.cfi_def_cfa_offset 16
 	add rsp, 8
+	.cfi_def_cfa_offset 8
 	mov eax, eax
 	xor ecx, ecx
 	xor edx, edx
@@ -2778,9 +2841,17 @@ vg_ffdh_check_public_mr_adx_exp_ifma:
 	xor r9d, r9d
 	xor r10d, r10d
 	ret
+	.cfi_endproc
 	.p2align 6
 
 vg_ffdh_exchange_mr_adx_exp_ifma:
+	.cfi_startproc
+	.cfi_undefined 3
+	.cfi_undefined 6
+	.cfi_undefined 12
+	.cfi_undefined 13
+	.cfi_undefined 14
+	.cfi_undefined 15
 	mov rax, QWORD PTR [rsp+32]
 	mov r10, QWORD PTR [rsp+8]
 	mov r11, QWORD PTR [rsp+16]
@@ -3271,11 +3342,15 @@ vg_ffdh_exchange_mr_adx_exp_ifma:
 	vpxorq zmm31, zmm31, zmm31
 	xor r11d, r11d
 	sub rsp, 8
+	.cfi_def_cfa_offset 16
 	mov QWORD PTR [rsp], r11
 	sub rsp, 8
+	.cfi_def_cfa_offset 24
 	mov QWORD PTR [rsp], r11
 	add rsp, 8
+	.cfi_def_cfa_offset 16
 	add rsp, 8
+	.cfi_def_cfa_offset 8
 	mov eax, eax
 	xor ecx, ecx
 	xor edx, edx
@@ -3285,9 +3360,17 @@ vg_ffdh_exchange_mr_adx_exp_ifma:
 	xor r9d, r9d
 	xor r10d, r10d
 	ret
+	.cfi_endproc
 	.p2align 6
 
 vg_ffdh_check_private_mr_adx_exp_ifma:
+	.cfi_startproc
+	.cfi_undefined 3
+	.cfi_undefined 6
+	.cfi_undefined 12
+	.cfi_undefined 13
+	.cfi_undefined 14
+	.cfi_undefined 15
 	mov rax, QWORD PTR [rsp+16]
 	mov r10, QWORD PTR [rsp+8]
 	mov QWORD PTR [rax], rbx
@@ -3953,11 +4036,15 @@ vg_ffdh_check_private_mr_adx_exp_ifma:
 	vpxorq zmm31, zmm31, zmm31
 	xor r11d, r11d
 	sub rsp, 8
+	.cfi_def_cfa_offset 16
 	mov QWORD PTR [rsp], r11
 	sub rsp, 8
+	.cfi_def_cfa_offset 24
 	mov QWORD PTR [rsp], r11
 	add rsp, 8
+	.cfi_def_cfa_offset 16
 	add rsp, 8
+	.cfi_def_cfa_offset 8
 	mov eax, eax
 	xor ecx, ecx
 	xor edx, edx
@@ -3967,9 +4054,17 @@ vg_ffdh_check_private_mr_adx_exp_ifma:
 	xor r9d, r9d
 	xor r10d, r10d
 	ret
+	.cfi_endproc
 	.p2align 6
 
 vg_ffdh_derive_public_mr_adx_exp_ifma:
+	.cfi_startproc
+	.cfi_undefined 3
+	.cfi_undefined 6
+	.cfi_undefined 12
+	.cfi_undefined 13
+	.cfi_undefined 14
+	.cfi_undefined 15
 	mov rax, QWORD PTR [rsp+16]
 	mov r10, QWORD PTR [rsp+8]
 	mov QWORD PTR [rax], rbx
@@ -4627,11 +4722,15 @@ vg_ffdh_derive_public_mr_adx_exp_ifma:
 	vpxorq zmm31, zmm31, zmm31
 	xor r11d, r11d
 	sub rsp, 8
+	.cfi_def_cfa_offset 16
 	mov QWORD PTR [rsp], r11
 	sub rsp, 8
+	.cfi_def_cfa_offset 24
 	mov QWORD PTR [rsp], r11
 	add rsp, 8
+	.cfi_def_cfa_offset 16
 	add rsp, 8
+	.cfi_def_cfa_offset 8
 	mov eax, eax
 	xor ecx, ecx
 	xor edx, edx
@@ -4641,9 +4740,17 @@ vg_ffdh_derive_public_mr_adx_exp_ifma:
 	xor r9d, r9d
 	xor r10d, r10d
 	ret
+	.cfi_endproc
 	.p2align 6
 
 vg_ffdh_check_domain_mr_adx_exp_ifma:
+	.cfi_startproc
+	.cfi_undefined 3
+	.cfi_undefined 6
+	.cfi_undefined 12
+	.cfi_undefined 13
+	.cfi_undefined 14
+	.cfi_undefined 15
 	mov r9, rcx
 	mov QWORD PTR [r9+128], rsi
 	mov QWORD PTR [r9+136], rdx
@@ -6132,11 +6239,15 @@ vg_ffdh_check_domain_mr_adx_exp_ifma:
 	vpxorq zmm31, zmm31, zmm31
 	xor r11d, r11d
 	sub rsp, 8
+	.cfi_def_cfa_offset 16
 	mov QWORD PTR [rsp], r11
 	sub rsp, 8
+	.cfi_def_cfa_offset 24
 	mov QWORD PTR [rsp], r11
 	add rsp, 8
+	.cfi_def_cfa_offset 16
 	add rsp, 8
+	.cfi_def_cfa_offset 8
 	mov eax, eax
 	xor ecx, ecx
 	xor edx, edx
@@ -6146,9 +6257,17 @@ vg_ffdh_check_domain_mr_adx_exp_ifma:
 	xor r9d, r9d
 	xor r10d, r10d
 	ret
+	.cfi_endproc
 	.p2align 6
 
 vg_ffdh_check_public_mr_adx:
+	.cfi_startproc
+	.cfi_undefined 3
+	.cfi_undefined 6
+	.cfi_undefined 12
+	.cfi_undefined 13
+	.cfi_undefined 14
+	.cfi_undefined 15
 	mov QWORD PTR [r9], rbx
 	mov QWORD PTR [r9+8], rbp
 	mov QWORD PTR [r9+16], r12
@@ -6811,8 +6930,10 @@ vg_ffdh_check_public_mr_adx:
 	pxor xmm15, xmm15
 	xor r11d, r11d
 	sub rsp, 8
+	.cfi_def_cfa_offset 16
 	mov QWORD PTR [rsp], r11
 	add rsp, 8
+	.cfi_def_cfa_offset 8
 	mov eax, eax
 	xor ecx, ecx
 	xor edx, edx
@@ -6822,9 +6943,17 @@ vg_ffdh_check_public_mr_adx:
 	xor r9d, r9d
 	xor r10d, r10d
 	ret
+	.cfi_endproc
 	.p2align 6
 
 vg_ffdh_exchange_mr_adx:
+	.cfi_startproc
+	.cfi_undefined 3
+	.cfi_undefined 6
+	.cfi_undefined 12
+	.cfi_undefined 13
+	.cfi_undefined 14
+	.cfi_undefined 15
 	mov rax, QWORD PTR [rsp+32]
 	mov r10, QWORD PTR [rsp+8]
 	mov r11, QWORD PTR [rsp+16]
@@ -7433,8 +7562,10 @@ vg_ffdh_exchange_mr_adx:
 	pxor xmm15, xmm15
 	xor r11d, r11d
 	sub rsp, 8
+	.cfi_def_cfa_offset 16
 	mov QWORD PTR [rsp], r11
 	add rsp, 8
+	.cfi_def_cfa_offset 8
 	mov eax, eax
 	xor ecx, ecx
 	xor edx, edx
@@ -7444,9 +7575,17 @@ vg_ffdh_exchange_mr_adx:
 	xor r9d, r9d
 	xor r10d, r10d
 	ret
+	.cfi_endproc
 	.p2align 6
 
 vg_ffdh_check_private_mr_adx:
+	.cfi_startproc
+	.cfi_undefined 3
+	.cfi_undefined 6
+	.cfi_undefined 12
+	.cfi_undefined 13
+	.cfi_undefined 14
+	.cfi_undefined 15
 	mov rax, QWORD PTR [rsp+16]
 	mov r10, QWORD PTR [rsp+8]
 	mov QWORD PTR [rax], rbx
@@ -8230,8 +8369,10 @@ vg_ffdh_check_private_mr_adx:
 	pxor xmm15, xmm15
 	xor r11d, r11d
 	sub rsp, 8
+	.cfi_def_cfa_offset 16
 	mov QWORD PTR [rsp], r11
 	add rsp, 8
+	.cfi_def_cfa_offset 8
 	mov eax, eax
 	xor ecx, ecx
 	xor edx, edx
@@ -8241,9 +8382,17 @@ vg_ffdh_check_private_mr_adx:
 	xor r9d, r9d
 	xor r10d, r10d
 	ret
+	.cfi_endproc
 	.p2align 6
 
 vg_ffdh_derive_public_mr_adx:
+	.cfi_startproc
+	.cfi_undefined 3
+	.cfi_undefined 6
+	.cfi_undefined 12
+	.cfi_undefined 13
+	.cfi_undefined 14
+	.cfi_undefined 15
 	mov rax, QWORD PTR [rsp+16]
 	mov r10, QWORD PTR [rsp+8]
 	mov QWORD PTR [rax], rbx
@@ -9019,8 +9168,10 @@ vg_ffdh_derive_public_mr_adx:
 	pxor xmm15, xmm15
 	xor r11d, r11d
 	sub rsp, 8
+	.cfi_def_cfa_offset 16
 	mov QWORD PTR [rsp], r11
 	add rsp, 8
+	.cfi_def_cfa_offset 8
 	mov eax, eax
 	xor ecx, ecx
 	xor edx, edx
@@ -9030,9 +9181,17 @@ vg_ffdh_derive_public_mr_adx:
 	xor r9d, r9d
 	xor r10d, r10d
 	ret
+	.cfi_endproc
 	.p2align 6
 
 vg_ffdh_check_domain_mr_adx:
+	.cfi_startproc
+	.cfi_undefined 3
+	.cfi_undefined 6
+	.cfi_undefined 12
+	.cfi_undefined 13
+	.cfi_undefined 14
+	.cfi_undefined 15
 	mov r9, rcx
 	mov QWORD PTR [r9+128], rsi
 	mov QWORD PTR [r9+136], rdx
@@ -10639,8 +10798,10 @@ vg_ffdh_check_domain_mr_adx:
 	pxor xmm15, xmm15
 	xor r11d, r11d
 	sub rsp, 8
+	.cfi_def_cfa_offset 16
 	mov QWORD PTR [rsp], r11
 	add rsp, 8
+	.cfi_def_cfa_offset 8
 	mov eax, eax
 	xor ecx, ecx
 	xor edx, edx
@@ -10650,9 +10811,17 @@ vg_ffdh_check_domain_mr_adx:
 	xor r9d, r9d
 	xor r10d, r10d
 	ret
+	.cfi_endproc
 	.p2align 6
 
 vg_ffdh_check_public:
+	.cfi_startproc
+	.cfi_undefined 3
+	.cfi_undefined 6
+	.cfi_undefined 12
+	.cfi_undefined 13
+	.cfi_undefined 14
+	.cfi_undefined 15
 	mov QWORD PTR [r9], rbx
 	mov QWORD PTR [r9+8], rbp
 	mov QWORD PTR [r9+16], r12
@@ -11234,8 +11403,10 @@ vg_ffdh_check_public:
 	pxor xmm15, xmm15
 	xor r11d, r11d
 	sub rsp, 8
+	.cfi_def_cfa_offset 16
 	mov QWORD PTR [rsp], r11
 	add rsp, 8
+	.cfi_def_cfa_offset 8
 	mov eax, eax
 	xor ecx, ecx
 	xor edx, edx
@@ -11245,9 +11416,17 @@ vg_ffdh_check_public:
 	xor r9d, r9d
 	xor r10d, r10d
 	ret
+	.cfi_endproc
 	.p2align 6
 
 vg_ffdh_exchange:
+	.cfi_startproc
+	.cfi_undefined 3
+	.cfi_undefined 6
+	.cfi_undefined 12
+	.cfi_undefined 13
+	.cfi_undefined 14
+	.cfi_undefined 15
 	mov rax, QWORD PTR [rsp+32]
 	mov r10, QWORD PTR [rsp+8]
 	mov r11, QWORD PTR [rsp+16]
@@ -11599,8 +11778,10 @@ vg_ffdh_exchange:
 	pxor xmm15, xmm15
 	xor r11d, r11d
 	sub rsp, 8
+	.cfi_def_cfa_offset 16
 	mov QWORD PTR [rsp], r11
 	add rsp, 8
+	.cfi_def_cfa_offset 8
 	mov eax, eax
 	xor ecx, ecx
 	xor edx, edx
@@ -11610,9 +11791,17 @@ vg_ffdh_exchange:
 	xor r9d, r9d
 	xor r10d, r10d
 	ret
+	.cfi_endproc
 	.p2align 6
 
 vg_ffdh_check_private:
+	.cfi_startproc
+	.cfi_undefined 3
+	.cfi_undefined 6
+	.cfi_undefined 12
+	.cfi_undefined 13
+	.cfi_undefined 14
+	.cfi_undefined 15
 	mov rax, QWORD PTR [rsp+16]
 	mov r10, QWORD PTR [rsp+8]
 	mov QWORD PTR [rax], rbx
@@ -12139,8 +12328,10 @@ vg_ffdh_check_private:
 	pxor xmm15, xmm15
 	xor r11d, r11d
 	sub rsp, 8
+	.cfi_def_cfa_offset 16
 	mov QWORD PTR [rsp], r11
 	add rsp, 8
+	.cfi_def_cfa_offset 8
 	mov eax, eax
 	xor ecx, ecx
 	xor edx, edx
@@ -12150,9 +12341,17 @@ vg_ffdh_check_private:
 	xor r9d, r9d
 	xor r10d, r10d
 	ret
+	.cfi_endproc
 	.p2align 6
 
 vg_ffdh_derive_public:
+	.cfi_startproc
+	.cfi_undefined 3
+	.cfi_undefined 6
+	.cfi_undefined 12
+	.cfi_undefined 13
+	.cfi_undefined 14
+	.cfi_undefined 15
 	mov rax, QWORD PTR [rsp+16]
 	mov r10, QWORD PTR [rsp+8]
 	mov QWORD PTR [rax], rbx
@@ -12671,8 +12870,10 @@ vg_ffdh_derive_public:
 	pxor xmm15, xmm15
 	xor r11d, r11d
 	sub rsp, 8
+	.cfi_def_cfa_offset 16
 	mov QWORD PTR [rsp], r11
 	add rsp, 8
+	.cfi_def_cfa_offset 8
 	mov eax, eax
 	xor ecx, ecx
 	xor edx, edx
@@ -12682,9 +12883,17 @@ vg_ffdh_derive_public:
 	xor r9d, r9d
 	xor r10d, r10d
 	ret
+	.cfi_endproc
 	.p2align 6
 
 vg_ffdh_check_domain:
+	.cfi_startproc
+	.cfi_undefined 3
+	.cfi_undefined 6
+	.cfi_undefined 12
+	.cfi_undefined 13
+	.cfi_undefined 14
+	.cfi_undefined 15
 	mov r9, rcx
 	mov QWORD PTR [r9+128], rsi
 	mov QWORD PTR [r9+136], rdx
@@ -14291,8 +14500,10 @@ vg_ffdh_check_domain:
 	pxor xmm15, xmm15
 	xor r11d, r11d
 	sub rsp, 8
+	.cfi_def_cfa_offset 16
 	mov QWORD PTR [rsp], r11
 	add rsp, 8
+	.cfi_def_cfa_offset 8
 	mov eax, eax
 	xor ecx, ecx
 	xor edx, edx
@@ -14302,10 +14513,19 @@ vg_ffdh_check_domain:
 	xor r9d, r9d
 	xor r10d, r10d
 	ret
+	.cfi_endproc
 	.p2align 6
 
 vg_ffdh_generate_parameters_ifma:
+	.cfi_startproc
+	.cfi_undefined 3
+	.cfi_undefined 6
+	.cfi_undefined 12
+	.cfi_undefined 13
+	.cfi_undefined 14
+	.cfi_undefined 15
 	sub rsp, 56
+	.cfi_def_cfa_offset 64
 	mov rax, QWORD PTR [rsp+64]
 	mov QWORD PTR [rsp], rax
 	mov rax, QWORD PTR [rsp+72]
@@ -14322,6 +14542,7 @@ vg_ffdh_generate_parameters_ifma:
 	mov QWORD PTR [rsp+48], rax
 	call {vg_ffdh_generate_parameters_shared}
 	add rsp, 56
+	.cfi_def_cfa_offset 8
 	vpxor xmm0, xmm0, xmm0
 	vpxor xmm1, xmm1, xmm1
 	vpxor xmm2, xmm2, xmm2
@@ -14356,8 +14577,10 @@ vg_ffdh_generate_parameters_ifma:
 	vpxorq zmm31, zmm31, zmm31
 	xor r11d, r11d
 	sub rsp, 8
+	.cfi_def_cfa_offset 16
 	mov QWORD PTR [rsp], r11
 	sub rsp, 216
+	.cfi_def_cfa_offset 232
 	vmovdqu YMMWORD PTR [rsp+184], ymm0
 	vmovdqu YMMWORD PTR [rsp+152], ymm0
 	vmovdqu YMMWORD PTR [rsp+120], ymm0
@@ -14367,7 +14590,9 @@ vg_ffdh_generate_parameters_ifma:
 	movdqu XMMWORD PTR [rsp+8], xmm0
 	mov QWORD PTR [rsp], r11
 	add rsp, 216
+	.cfi_def_cfa_offset 16
 	add rsp, 8
+	.cfi_def_cfa_offset 8
 	mov eax, eax
 	xor ecx, ecx
 	xor edx, edx
@@ -14378,10 +14603,19 @@ vg_ffdh_generate_parameters_ifma:
 	xor r10d, r10d
 	kxorw k1, k1, k1
 	ret
+	.cfi_endproc
 	.p2align 6
 
 vg_ffdh_generate_parameters_adx:
+	.cfi_startproc
+	.cfi_undefined 3
+	.cfi_undefined 6
+	.cfi_undefined 12
+	.cfi_undefined 13
+	.cfi_undefined 14
+	.cfi_undefined 15
 	sub rsp, 56
+	.cfi_def_cfa_offset 64
 	mov rax, QWORD PTR [rsp+64]
 	mov QWORD PTR [rsp], rax
 	mov rax, QWORD PTR [rsp+72]
@@ -14398,6 +14632,7 @@ vg_ffdh_generate_parameters_adx:
 	mov QWORD PTR [rsp+48], rax
 	call {vg_ffdh_generate_parameters_shared}
 	add rsp, 56
+	.cfi_def_cfa_offset 8
 	pxor xmm0, xmm0
 	pxor xmm1, xmm1
 	pxor xmm2, xmm2
@@ -14416,8 +14651,10 @@ vg_ffdh_generate_parameters_adx:
 	pxor xmm15, xmm15
 	xor r11d, r11d
 	sub rsp, 8
+	.cfi_def_cfa_offset 16
 	mov QWORD PTR [rsp], r11
 	sub rsp, 216
+	.cfi_def_cfa_offset 232
 	movdqu XMMWORD PTR [rsp+200], xmm0
 	movdqu XMMWORD PTR [rsp+184], xmm0
 	movdqu XMMWORD PTR [rsp+168], xmm0
@@ -14433,7 +14670,9 @@ vg_ffdh_generate_parameters_adx:
 	movdqu XMMWORD PTR [rsp+8], xmm0
 	mov QWORD PTR [rsp], r11
 	add rsp, 216
+	.cfi_def_cfa_offset 16
 	add rsp, 8
+	.cfi_def_cfa_offset 8
 	mov eax, eax
 	xor ecx, ecx
 	xor edx, edx
@@ -14443,10 +14682,19 @@ vg_ffdh_generate_parameters_adx:
 	xor r9d, r9d
 	xor r10d, r10d
 	ret
+	.cfi_endproc
 	.p2align 6
 
 vg_ffdh_generate_parameters:
+	.cfi_startproc
+	.cfi_undefined 3
+	.cfi_undefined 6
+	.cfi_undefined 12
+	.cfi_undefined 13
+	.cfi_undefined 14
+	.cfi_undefined 15
 	sub rsp, 56
+	.cfi_def_cfa_offset 64
 	mov rax, QWORD PTR [rsp+64]
 	mov QWORD PTR [rsp], rax
 	mov rax, QWORD PTR [rsp+72]
@@ -14463,6 +14711,7 @@ vg_ffdh_generate_parameters:
 	mov QWORD PTR [rsp+48], rax
 	call {vg_ffdh_generate_parameters_shared}
 	add rsp, 56
+	.cfi_def_cfa_offset 8
 	pxor xmm0, xmm0
 	pxor xmm1, xmm1
 	pxor xmm2, xmm2
@@ -14481,8 +14730,10 @@ vg_ffdh_generate_parameters:
 	pxor xmm15, xmm15
 	xor r11d, r11d
 	sub rsp, 8
+	.cfi_def_cfa_offset 16
 	mov QWORD PTR [rsp], r11
 	sub rsp, 216
+	.cfi_def_cfa_offset 232
 	movdqu XMMWORD PTR [rsp+200], xmm0
 	movdqu XMMWORD PTR [rsp+184], xmm0
 	movdqu XMMWORD PTR [rsp+168], xmm0
@@ -14498,7 +14749,9 @@ vg_ffdh_generate_parameters:
 	movdqu XMMWORD PTR [rsp+8], xmm0
 	mov QWORD PTR [rsp], r11
 	add rsp, 216
+	.cfi_def_cfa_offset 16
 	add rsp, 8
+	.cfi_def_cfa_offset 8
 	mov eax, eax
 	xor ecx, ecx
 	xor edx, edx
@@ -14508,4 +14761,5 @@ vg_ffdh_generate_parameters:
 	xor r9d, r9d
 	xor r10d, r10d
 	ret
+	.cfi_endproc
 	.p2align 6

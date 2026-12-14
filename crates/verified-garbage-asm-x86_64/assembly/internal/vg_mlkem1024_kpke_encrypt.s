@@ -5,6 +5,13 @@
 // gives.
 
 vg_mlkem1024_kpke_encrypt:
+	.cfi_startproc
+	.cfi_undefined 3
+	.cfi_undefined 6
+	.cfi_undefined 12
+	.cfi_undefined 13
+	.cfi_undefined 14
+	.cfi_undefined 15
 	mov QWORD PTR [r9+19456], rbx
 	mov QWORD PTR [r9+19464], rbp
 	mov QWORD PTR [r9+19472], r12
@@ -4084,4 +4091,5 @@ vg_mlkem1024_kpke_encrypt:
 	mov rbp, QWORD PTR [rbx+19464]
 	mov rbx, QWORD PTR [rbx+19456]
 	ret
+	.cfi_endproc
 	.p2align 6

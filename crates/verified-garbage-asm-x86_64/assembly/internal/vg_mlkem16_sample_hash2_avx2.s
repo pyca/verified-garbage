@@ -5,6 +5,12 @@
 // gives.
 
 vg_mlkem16_sample_hash2_avx2:
+	.cfi_startproc
+	.cfi_undefined 3
+	.cfi_undefined 6
+	.cfi_undefined 12
+	.cfi_undefined 13
+	.cfi_undefined 14
 	mov QWORD PTR [rdx+4384], rbx
 	mov QWORD PTR [rdx+4392], rbp
 	mov QWORD PTR [rdx+4400], r12
@@ -366,4 +372,5 @@ vg_mlkem16_sample_hash2_avx2:
 	jne 21b
 	call {vg_mlkem16_sample_tail_avx2}
 	ret
+	.cfi_endproc
 	.p2align 6

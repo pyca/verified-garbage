@@ -5,6 +5,8 @@
 // gives.
 
 vg_p521_add_or_set_ifma:
+	.cfi_startproc
+	.cfi_undefined 15
 	test r15, r15
 	je 20f
 	call {vg_p521_add_ifma}
@@ -282,4 +284,5 @@ vg_p521_add_or_set_ifma:
 	vpaddq ymm10, ymm10, ymm11
 21:
 	ret
+	.cfi_endproc
 	.p2align 6

@@ -11,9 +11,18 @@
 #[unsafe(naked)]
 pub(crate) unsafe extern "sysv64" fn vg_rsa_pkcs1_recover_precomputed_shared() {
     core::arch::naked_asm!(
+        vg_cfi!(".cfi_startproc"),
+        vg_cfi!(".cfi_undefined 3"),
+        vg_cfi!(".cfi_undefined 6"),
+        vg_cfi!(".cfi_undefined 12"),
+        vg_cfi!(".cfi_undefined 13"),
+        vg_cfi!(".cfi_undefined 14"),
+        vg_cfi!(".cfi_undefined 15"),
         r#".base64 "SItEJBhIOcg="
 jne 20f
-.base64 "SIHsWAgAAEiJfCQgSIl0JChIiVQkMEiJTCQ4TIlEJEBMiUwkSEiLhCRoCAAATIuUJHgIAABMi5wkgAgAAEiJBCRIiUwkCEyJVCQQTIlcJBhIic5IiedIg8dQSIuUJIgIAABIi4wkkAgAAP+UJJgIAABIiQQkSYngSYHAUAQAAEiLTCQ4SIuUJGAIAACJ0kyLTCQoSInmSIPGUEgBzkwpzoP6AA=="
+.base64 "SIHsWAgAAA==""#,
+        vg_cfi!(".cfi_def_cfa_offset 2144"),
+        r#".base64 "SIl8JCBIiXQkKEiJVCQwSIlMJDhMiUQkQEyJTCRISIuEJGgIAABMi5QkeAgAAEyLnCSACAAASIkEJEiJTCQITIlUJBBMiVwkGEiJzkiJ50iDx1BIi5QkiAgAAEiLjCSQCAAA/5QkmAgAAEiJBCRJieBJgcBQBAAASItMJDhIi5QkYAgAAInSTItMJChIieZIg8ZQSAHOTCnOg/oA"
 je 22f
 .base64 "g/oB"
 je 24f
@@ -207,15 +216,17 @@ jmp 257f
 .base64 "iAdIg8cBSYPqAQ=="
 jne 264b
 257:
-.base64 "SIHEWAgAAA=="
-jmp 21f
+.base64 "SIHEWAgAAA==""#,
+        vg_cfi!(".cfi_def_cfa_offset 8"),
+        r#"jmp 21f
 20:
 .base64 "SYn4SYnyMcA="
 265:
 .base64 "iAdIg8cBSYPqAQ=="
 jne 265b
 21:
-.base64 "ww=="
-.p2align 6"#,
+.base64 "ww==""#,
+        vg_cfi!(".cfi_endproc"),
+        r".p2align 6",
     )
 }

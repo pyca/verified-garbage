@@ -5,7 +5,15 @@
 // gives.
 
 vg_sm4_expand_key_core:
+	.cfi_startproc
+	.cfi_undefined 3
+	.cfi_undefined 6
+	.cfi_undefined 12
+	.cfi_undefined 13
+	.cfi_undefined 14
+	.cfi_undefined 15
 	sub rsp, 3144
+	.cfi_def_cfa_offset 3152
 	mov rdx, rsp
 	add rdx, 8
 	mov r9, rdx
@@ -3086,5 +3094,7 @@ vg_sm4_expand_key_core:
 	mov r14, QWORD PTR [r9+3104]
 	mov r15, QWORD PTR [r9+3112]
 	add rsp, 3144
+	.cfi_def_cfa_offset 8
 	ret
+	.cfi_endproc
 	.p2align 6

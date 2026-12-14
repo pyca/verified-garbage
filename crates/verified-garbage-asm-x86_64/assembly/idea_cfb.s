@@ -5,7 +5,15 @@
 // gives.
 
 vg_idea_cfb64_encrypt:
+	.cfi_startproc
+	.cfi_undefined 3
+	.cfi_undefined 6
+	.cfi_undefined 12
+	.cfi_undefined 13
+	.cfi_undefined 14
+	.cfi_undefined 15
 	sub rsp, 184
+	.cfi_def_cfa_offset 192
 	mov r8, rsp
 	add r8, 8
 	mov r9, r8
@@ -58,6 +66,7 @@ vg_idea_cfb64_encrypt:
 	movdqu XMMWORD PTR [rsp+152], xmm0
 	movdqu XMMWORD PTR [rsp+168], xmm0
 	add rsp, 184
+	.cfi_def_cfa_offset 8
 	pxor xmm0, xmm0
 	pxor xmm1, xmm1
 	pxor xmm2, xmm2
@@ -76,10 +85,14 @@ vg_idea_cfb64_encrypt:
 	pxor xmm15, xmm15
 	xor r11d, r11d
 	sub rsp, 8
+	.cfi_def_cfa_offset 16
 	sub rsp, 184
+	.cfi_def_cfa_offset 200
 	movdqu XMMWORD PTR [rsp+8], xmm0
 	add rsp, 184
+	.cfi_def_cfa_offset 16
 	add rsp, 8
+	.cfi_def_cfa_offset 8
 	xor eax, eax
 	xor ecx, ecx
 	xor edx, edx
@@ -89,10 +102,19 @@ vg_idea_cfb64_encrypt:
 	xor r9d, r9d
 	xor r10d, r10d
 	ret
+	.cfi_endproc
 	.p2align 6
 
 vg_idea_cfb64_decrypt:
+	.cfi_startproc
+	.cfi_undefined 3
+	.cfi_undefined 6
+	.cfi_undefined 12
+	.cfi_undefined 13
+	.cfi_undefined 14
+	.cfi_undefined 15
 	sub rsp, 184
+	.cfi_def_cfa_offset 192
 	mov r8, rsp
 	add r8, 8
 	mov r9, r8
@@ -146,6 +168,7 @@ vg_idea_cfb64_decrypt:
 	movdqu XMMWORD PTR [rsp+152], xmm0
 	movdqu XMMWORD PTR [rsp+168], xmm0
 	add rsp, 184
+	.cfi_def_cfa_offset 8
 	pxor xmm0, xmm0
 	pxor xmm1, xmm1
 	pxor xmm2, xmm2
@@ -164,10 +187,14 @@ vg_idea_cfb64_decrypt:
 	pxor xmm15, xmm15
 	xor r11d, r11d
 	sub rsp, 8
+	.cfi_def_cfa_offset 16
 	sub rsp, 184
+	.cfi_def_cfa_offset 200
 	movdqu XMMWORD PTR [rsp+8], xmm0
 	add rsp, 184
+	.cfi_def_cfa_offset 16
 	add rsp, 8
+	.cfi_def_cfa_offset 8
 	xor eax, eax
 	xor ecx, ecx
 	xor edx, edx
@@ -177,10 +204,19 @@ vg_idea_cfb64_decrypt:
 	xor r9d, r9d
 	xor r10d, r10d
 	ret
+	.cfi_endproc
 	.p2align 6
 
 vg_idea_cfb64_encrypt_final:
+	.cfi_startproc
+	.cfi_undefined 3
+	.cfi_undefined 6
+	.cfi_undefined 12
+	.cfi_undefined 13
+	.cfi_undefined 14
+	.cfi_undefined 15
 	sub rsp, 184
+	.cfi_def_cfa_offset 192
 	mov r8, rsp
 	add r8, 8
 	mov r9, r8
@@ -249,6 +285,7 @@ vg_idea_cfb64_encrypt_final:
 	movdqu XMMWORD PTR [rsp+152], xmm0
 	movdqu XMMWORD PTR [rsp+168], xmm0
 	add rsp, 184
+	.cfi_def_cfa_offset 8
 	pxor xmm0, xmm0
 	pxor xmm1, xmm1
 	pxor xmm2, xmm2
@@ -267,10 +304,14 @@ vg_idea_cfb64_encrypt_final:
 	pxor xmm15, xmm15
 	xor r11d, r11d
 	sub rsp, 8
+	.cfi_def_cfa_offset 16
 	sub rsp, 184
+	.cfi_def_cfa_offset 200
 	movdqu XMMWORD PTR [rsp+8], xmm0
 	add rsp, 184
+	.cfi_def_cfa_offset 16
 	add rsp, 8
+	.cfi_def_cfa_offset 8
 	xor eax, eax
 	xor ecx, ecx
 	xor edx, edx
@@ -280,10 +321,19 @@ vg_idea_cfb64_encrypt_final:
 	xor r9d, r9d
 	xor r10d, r10d
 	ret
+	.cfi_endproc
 	.p2align 6
 
 vg_idea_cfb64_decrypt_final:
+	.cfi_startproc
+	.cfi_undefined 3
+	.cfi_undefined 6
+	.cfi_undefined 12
+	.cfi_undefined 13
+	.cfi_undefined 14
+	.cfi_undefined 15
 	sub rsp, 184
+	.cfi_def_cfa_offset 192
 	mov r8, rsp
 	add r8, 8
 	mov r9, r8
@@ -353,6 +403,7 @@ vg_idea_cfb64_decrypt_final:
 	movdqu XMMWORD PTR [rsp+152], xmm0
 	movdqu XMMWORD PTR [rsp+168], xmm0
 	add rsp, 184
+	.cfi_def_cfa_offset 8
 	pxor xmm0, xmm0
 	pxor xmm1, xmm1
 	pxor xmm2, xmm2
@@ -371,10 +422,14 @@ vg_idea_cfb64_decrypt_final:
 	pxor xmm15, xmm15
 	xor r11d, r11d
 	sub rsp, 8
+	.cfi_def_cfa_offset 16
 	sub rsp, 184
+	.cfi_def_cfa_offset 200
 	movdqu XMMWORD PTR [rsp+8], xmm0
 	add rsp, 184
+	.cfi_def_cfa_offset 16
 	add rsp, 8
+	.cfi_def_cfa_offset 8
 	xor eax, eax
 	xor ecx, ecx
 	xor edx, edx
@@ -384,4 +439,5 @@ vg_idea_cfb64_decrypt_final:
 	xor r9d, r9d
 	xor r10d, r10d
 	ret
+	.cfi_endproc
 	.p2align 6

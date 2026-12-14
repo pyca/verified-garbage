@@ -11,12 +11,17 @@
 #[unsafe(naked)]
 pub(crate) unsafe extern "sysv64" fn vg_rsa_crt_divisor() {
     core::arch::naked_asm!(
+        vg_cfi!(".cfi_startproc"),
+        vg_cfi!(".cfi_undefined 3"),
+        vg_cfi!(".cfi_undefined 12"),
+        vg_cfi!(".cfi_undefined 14"),
         r#".base64 "TItnMEyLj+AAAABMictIAdtIAdtIAdtMActIAftIgcMAAQAASIsDSIPoAUiJAw=="
 call {vg_rsa_zero_2}
 .base64 "TItnMEyLj+AAAABMic5IAfZIAfZMAc5IAf5IgcYAAQAATInLSAHbSAH7SIHDAAEAAA=="
 call {vg_rsa_copy_words}
-.base64 "ww=="
-.p2align 6"#,
+.base64 "ww==""#,
+        vg_cfi!(".cfi_endproc"),
+        r".p2align 6",
         vg_rsa_zero_2 = sym crate::rsa::vg_rsa_zero_2::vg_rsa_zero_2,
         vg_rsa_copy_words = sym crate::rsa::vg_rsa_copy_words::vg_rsa_copy_words,
     )

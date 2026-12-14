@@ -5,7 +5,15 @@
 // gives.
 
 vg_dsa_probable_prime:
+	.cfi_startproc
+	.cfi_undefined 3
+	.cfi_undefined 6
+	.cfi_undefined 12
+	.cfi_undefined 13
+	.cfi_undefined 14
+	.cfi_undefined 15
 	sub rsp, 56
+	.cfi_def_cfa_offset 64
 	mov QWORD PTR [rsp], rbx
 	mov QWORD PTR [rsp+8], rbp
 	mov QWORD PTR [rsp+16], r12
@@ -407,5 +415,7 @@ vg_dsa_probable_prime:
 	mov r14, QWORD PTR [rsp+32]
 	mov r15, QWORD PTR [rsp+40]
 	add rsp, 56
+	.cfi_def_cfa_offset 8
 	ret
+	.cfi_endproc
 	.p2align 6

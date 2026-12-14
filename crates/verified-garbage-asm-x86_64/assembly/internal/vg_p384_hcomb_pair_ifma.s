@@ -5,6 +5,7 @@
 // gives.
 
 vg_p384_hcomb_pair_ifma:
+	.cfi_startproc
 	vmovdqu64 zmm30, ZMMWORD PTR [rdi+3696]
 	vbroadcasti64x4 zmm29, YMMWORD PTR [r10+136]
 	vpbroadcastq ymm0, QWORD PTR [rdi+3136]
@@ -96,4 +97,5 @@ vg_p384_hcomb_pair_ifma:
 	vpsubq zmm7, zmm7, zmm30
 	vmovdqu64 ZMMWORD PTR [r11+448], zmm7
 	ret
+	.cfi_endproc
 	.p2align 6

@@ -5,6 +5,13 @@
 // gives.
 
 vg_p521_mul_mod_p_adx:
+	.cfi_startproc
+	.cfi_undefined 3
+	.cfi_undefined 6
+	.cfi_undefined 12
+	.cfi_undefined 13
+	.cfi_undefined 14
+	.cfi_undefined 15
 	mov esi, esi
 	mov edx, edx
 	mov ecx, ecx
@@ -643,4 +650,5 @@ vg_p521_mul_mod_p_adx:
 	movq r14, xmm4
 	movq r15, xmm5
 	ret
+	.cfi_endproc
 	.p2align 6

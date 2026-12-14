@@ -5,7 +5,15 @@
 // gives.
 
 vg_blowfish_ofb:
+	.cfi_startproc
+	.cfi_undefined 3
+	.cfi_undefined 6
+	.cfi_undefined 12
+	.cfi_undefined 13
+	.cfi_undefined 14
+	.cfi_undefined 15
 	sub rsp, 96
+	.cfi_def_cfa_offset 104
 	mov r8, rsp
 	add r8, 8
 	mov r9, r8
@@ -50,6 +58,7 @@ vg_blowfish_ofb:
 	movdqu XMMWORD PTR [rsp+72], xmm0
 	mov QWORD PTR [rsp+88], r11
 	add rsp, 96
+	.cfi_def_cfa_offset 8
 	pxor xmm0, xmm0
 	pxor xmm1, xmm1
 	pxor xmm2, xmm2
@@ -68,10 +77,14 @@ vg_blowfish_ofb:
 	pxor xmm15, xmm15
 	xor r11d, r11d
 	sub rsp, 8
+	.cfi_def_cfa_offset 16
 	sub rsp, 96
+	.cfi_def_cfa_offset 112
 	movdqu XMMWORD PTR [rsp], xmm0
 	add rsp, 96
+	.cfi_def_cfa_offset 16
 	add rsp, 8
+	.cfi_def_cfa_offset 8
 	xor eax, eax
 	xor ecx, ecx
 	xor edx, edx
@@ -81,10 +94,19 @@ vg_blowfish_ofb:
 	xor r9d, r9d
 	xor r10d, r10d
 	ret
+	.cfi_endproc
 	.p2align 6
 
 vg_blowfish_ofb_final:
+	.cfi_startproc
+	.cfi_undefined 3
+	.cfi_undefined 6
+	.cfi_undefined 12
+	.cfi_undefined 13
+	.cfi_undefined 14
+	.cfi_undefined 15
 	sub rsp, 96
+	.cfi_def_cfa_offset 104
 	mov r8, rsp
 	add r8, 8
 	mov r9, r8
@@ -145,6 +167,7 @@ vg_blowfish_ofb_final:
 	movdqu XMMWORD PTR [rsp+72], xmm0
 	mov QWORD PTR [rsp+88], r11
 	add rsp, 96
+	.cfi_def_cfa_offset 8
 	pxor xmm0, xmm0
 	pxor xmm1, xmm1
 	pxor xmm2, xmm2
@@ -163,10 +186,14 @@ vg_blowfish_ofb_final:
 	pxor xmm15, xmm15
 	xor r11d, r11d
 	sub rsp, 8
+	.cfi_def_cfa_offset 16
 	sub rsp, 96
+	.cfi_def_cfa_offset 112
 	movdqu XMMWORD PTR [rsp], xmm0
 	add rsp, 96
+	.cfi_def_cfa_offset 16
 	add rsp, 8
+	.cfi_def_cfa_offset 8
 	xor eax, eax
 	xor ecx, ecx
 	xor edx, edx
@@ -176,4 +203,5 @@ vg_blowfish_ofb_final:
 	xor r9d, r9d
 	xor r10d, r10d
 	ret
+	.cfi_endproc
 	.p2align 6

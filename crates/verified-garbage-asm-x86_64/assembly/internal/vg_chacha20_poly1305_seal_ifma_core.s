@@ -5,10 +5,20 @@
 // gives.
 
 vg_chacha20_poly1305_seal_ifma_core:
+	.cfi_startproc
+	.cfi_undefined 3
+	.cfi_undefined 6
+	.cfi_undefined 12
+	.cfi_undefined 13
+	.cfi_undefined 14
+	.cfi_undefined 15
 	sub rsp, 8
+	.cfi_def_cfa_offset 16
 	mov rax, QWORD PTR [rsp+16]
 	mov QWORD PTR [rsp], rax
 	call {vg_chacha20_poly1305_seal_body_ifma}
 	add rsp, 8
+	.cfi_def_cfa_offset 8
 	ret
+	.cfi_endproc
 	.p2align 6

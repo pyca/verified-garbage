@@ -5,6 +5,10 @@
 // gives.
 
 vg_p224_comb_madd:
+	.cfi_startproc
+	.cfi_undefined 6
+	.cfi_undefined 12
+	.cfi_undefined 13
 	xor r8d, r8d
 	xor r9d, r9d
 	xor r10d, r10d
@@ -2799,4 +2803,5 @@ vg_p224_comb_madd:
 	mov QWORD PTR [rdi+656], r10
 	mov QWORD PTR [rdi+664], r11
 	ret
+	.cfi_endproc
 	.p2align 6

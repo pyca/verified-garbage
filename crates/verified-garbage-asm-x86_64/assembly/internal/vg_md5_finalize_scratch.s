@@ -5,6 +5,13 @@
 // gives.
 
 vg_md5_finalize_scratch:
+	.cfi_startproc
+	.cfi_undefined 3
+	.cfi_undefined 6
+	.cfi_undefined 12
+	.cfi_undefined 13
+	.cfi_undefined 14
+	.cfi_undefined 15
 	mov QWORD PTR [rcx], rbx
 	mov QWORD PTR [rcx+8], rbp
 	mov QWORD PTR [rcx+16], r12
@@ -132,4 +139,5 @@ vg_md5_finalize_scratch:
 	mov r14, QWORD PTR [r15+32]
 	mov r15, QWORD PTR [r15+40]
 	ret
+	.cfi_endproc
 	.p2align 6

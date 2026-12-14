@@ -5,6 +5,10 @@
 // gives.
 
 vg_p384_comb_negy:
+	.cfi_startproc
+	.cfi_undefined 6
+	.cfi_undefined 12
+	.cfi_undefined 13
 	mov r8, QWORD PTR [rdi+208]
 	mov r9, QWORD PTR [rdi+216]
 	mov r10, QWORD PTR [rdi+224]
@@ -79,4 +83,5 @@ vg_p384_comb_negy:
 	xor rax, rdx
 	mov QWORD PTR [rdi+1112], rax
 	ret
+	.cfi_endproc
 	.p2align 6

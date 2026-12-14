@@ -11,6 +11,7 @@
 #[unsafe(naked)]
 pub(crate) unsafe extern "sysv64" fn vg_mldsa_ntt_avx2() {
     core::arch::naked_asm!(
+        vg_cfi!(".cfi_startproc"),
         r#"lea r9, [rip + {VG_MLDSA_ZETAS_AVX2}]
 .base64 "uAHgfwDEYflu+MRCfVj/uP/ff/zEYflu8MRCfVj2uAngfgTEYflu2MRCfVjbSIn6QbgIAAAAuAEAAAA="
 20:
@@ -64,8 +65,9 @@ jne 211b
 212:
 .base64 "xf5vAsX+b1IgxAF+bywBxEF9cOX1SYPAIMX9cMDYxf1w0tjF/W/Ixf1swsX1bcrF/XDh9cTCdSjNxMJdKOTEwnUo1sTCbSjXxfXUysX1c9EgxMJdKNbEwm0o18Xd1OLF9evMxf362cX9/sHFpf7AxfVy0BfF7XLxF8X9+sLFhfXJxf36wcTBffrPxOJ9O8HFpf7bxfVy0xfF7XLxF8Xl+trFhfXJxeX62cTBZfrPxOJlO9nF/W/Ixf1iw8X1asvF/n8Cxf5/SiBIg8JASIPpAQ=="
 jne 212b
-.base64 "xfh3ww=="
-.p2align 6"#,
+.base64 "xfh3ww==""#,
+        vg_cfi!(".cfi_endproc"),
+        r".p2align 6",
         VG_MLDSA_ZETAS_AVX2 = sym crate::consts::VG_MLDSA_ZETAS_AVX2,
     )
 }

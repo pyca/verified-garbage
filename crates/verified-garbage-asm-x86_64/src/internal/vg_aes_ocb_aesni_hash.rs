@@ -11,6 +11,10 @@
 #[unsafe(naked)]
 pub(crate) unsafe extern "sysv64" fn vg_aes_ocb_aesni_hash() {
     core::arch::naked_asm!(
+        vg_cfi!(".cfi_startproc"),
+        vg_cfi!(".cfi_undefined 3"),
+        vg_cfi!(".cfi_undefined 12"),
+        vg_cfi!(".cfi_undefined 13"),
         r#".base64 "TYuf8AAAAE2Lp/gAAABJwewEZkUP7+RmRQ/v0kUx7UmD/Ag="
 jb 20f
 21:
@@ -134,7 +138,8 @@ je 236f
 235:
 .base64 "80UPbwJmQQ843cBmRA/v0A=="
 233:
-.base64 "80UPf1cwww=="
-.p2align 6"#,
+.base64 "80UPf1cwww==""#,
+        vg_cfi!(".cfi_endproc"),
+        r".p2align 6",
     )
 }

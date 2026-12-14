@@ -5,6 +5,7 @@
 // gives.
 
 vg_mlkem16_cbd2_avx512:
+	.cfi_startproc
 	lea r9, {VG_MLKEM_ZETAS_AVX512}
 	vmovdqu32 zmm1, ZMMWORD PTR [r9+10560]
 	vmovdqu32 zmm2, ZMMWORD PTR [r9+10624]
@@ -22,4 +23,5 @@ vg_mlkem16_cbd2_avx512:
 	jne 20b
 	vzeroupper
 	ret
+	.cfi_endproc
 	.p2align 6

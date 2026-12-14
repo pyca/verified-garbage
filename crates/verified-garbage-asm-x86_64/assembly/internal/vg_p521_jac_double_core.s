@@ -5,6 +5,13 @@
 // gives.
 
 vg_p521_jac_double_core:
+	.cfi_startproc
+	.cfi_undefined 3
+	.cfi_undefined 6
+	.cfi_undefined 12
+	.cfi_undefined 13
+	.cfi_undefined 14
+	.cfi_undefined 15
 	mov r12, rsi
 	mov esi, 1720
 	mov edx, 1216
@@ -541,4 +548,5 @@ vg_p521_jac_double_core:
 	mov QWORD PTR [rdi+64], r15
 	sub rdi, 1360
 	ret
+	.cfi_endproc
 	.p2align 6

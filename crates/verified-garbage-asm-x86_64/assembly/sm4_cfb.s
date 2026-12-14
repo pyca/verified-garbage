@@ -5,7 +5,15 @@
 // gives.
 
 vg_sm4_cfb128_encrypt:
+	.cfi_startproc
+	.cfi_undefined 3
+	.cfi_undefined 6
+	.cfi_undefined 12
+	.cfi_undefined 13
+	.cfi_undefined 14
+	.cfi_undefined 15
 	sub rsp, 3208
+	.cfi_def_cfa_offset 3216
 	mov r8, rsp
 	add r8, 8
 	mov r9, r8
@@ -62,6 +70,7 @@ vg_sm4_cfb128_encrypt:
 	mov r14, QWORD PTR [r9+3168]
 	mov r15, QWORD PTR [r9+3176]
 	add rsp, 3208
+	.cfi_def_cfa_offset 8
 	pxor xmm0, xmm0
 	pxor xmm1, xmm1
 	pxor xmm2, xmm2
@@ -80,8 +89,10 @@ vg_sm4_cfb128_encrypt:
 	pxor xmm15, xmm15
 	xor r11d, r11d
 	sub rsp, 8
+	.cfi_def_cfa_offset 16
 	mov QWORD PTR [rsp], r11
 	sub rsp, 3216
+	.cfi_def_cfa_offset 3232
 	mov ecx, 3200
 22:
 	movdqu XMMWORD PTR [rsp+rcx*1], xmm0
@@ -92,7 +103,9 @@ vg_sm4_cfb128_encrypt:
 	jne 22b
 	movdqu XMMWORD PTR [rsp], xmm0
 	add rsp, 3216
+	.cfi_def_cfa_offset 16
 	add rsp, 8
+	.cfi_def_cfa_offset 8
 	xor eax, eax
 	xor ecx, ecx
 	xor edx, edx
@@ -102,10 +115,19 @@ vg_sm4_cfb128_encrypt:
 	xor r9d, r9d
 	xor r10d, r10d
 	ret
+	.cfi_endproc
 	.p2align 6
 
 vg_sm4_cfb128_decrypt:
+	.cfi_startproc
+	.cfi_undefined 3
+	.cfi_undefined 6
+	.cfi_undefined 12
+	.cfi_undefined 13
+	.cfi_undefined 14
+	.cfi_undefined 15
 	sub rsp, 3208
+	.cfi_def_cfa_offset 3216
 	mov r8, rsp
 	add r8, 8
 	mov r9, r8
@@ -208,6 +230,7 @@ vg_sm4_cfb128_decrypt:
 	mov r14, QWORD PTR [r9+3168]
 	mov r15, QWORD PTR [r9+3176]
 	add rsp, 3208
+	.cfi_def_cfa_offset 8
 	pxor xmm0, xmm0
 	pxor xmm1, xmm1
 	pxor xmm2, xmm2
@@ -226,8 +249,10 @@ vg_sm4_cfb128_decrypt:
 	pxor xmm15, xmm15
 	xor r11d, r11d
 	sub rsp, 8
+	.cfi_def_cfa_offset 16
 	mov QWORD PTR [rsp], r11
 	sub rsp, 3216
+	.cfi_def_cfa_offset 3232
 	mov ecx, 3200
 210:
 	movdqu XMMWORD PTR [rsp+rcx*1], xmm0
@@ -238,7 +263,9 @@ vg_sm4_cfb128_decrypt:
 	jne 210b
 	movdqu XMMWORD PTR [rsp], xmm0
 	add rsp, 3216
+	.cfi_def_cfa_offset 16
 	add rsp, 8
+	.cfi_def_cfa_offset 8
 	xor eax, eax
 	xor ecx, ecx
 	xor edx, edx
@@ -248,10 +275,19 @@ vg_sm4_cfb128_decrypt:
 	xor r9d, r9d
 	xor r10d, r10d
 	ret
+	.cfi_endproc
 	.p2align 6
 
 vg_sm4_cfb128_encrypt_final:
+	.cfi_startproc
+	.cfi_undefined 3
+	.cfi_undefined 6
+	.cfi_undefined 12
+	.cfi_undefined 13
+	.cfi_undefined 14
+	.cfi_undefined 15
 	sub rsp, 3208
+	.cfi_def_cfa_offset 3216
 	mov r8, rsp
 	add r8, 8
 	mov r9, r8
@@ -324,6 +360,7 @@ vg_sm4_cfb128_encrypt_final:
 	mov r14, QWORD PTR [r9+3168]
 	mov r15, QWORD PTR [r9+3176]
 	add rsp, 3208
+	.cfi_def_cfa_offset 8
 	pxor xmm0, xmm0
 	pxor xmm1, xmm1
 	pxor xmm2, xmm2
@@ -342,8 +379,10 @@ vg_sm4_cfb128_encrypt_final:
 	pxor xmm15, xmm15
 	xor r11d, r11d
 	sub rsp, 8
+	.cfi_def_cfa_offset 16
 	mov QWORD PTR [rsp], r11
 	sub rsp, 3216
+	.cfi_def_cfa_offset 3232
 	mov ecx, 3200
 25:
 	movdqu XMMWORD PTR [rsp+rcx*1], xmm0
@@ -354,7 +393,9 @@ vg_sm4_cfb128_encrypt_final:
 	jne 25b
 	movdqu XMMWORD PTR [rsp], xmm0
 	add rsp, 3216
+	.cfi_def_cfa_offset 16
 	add rsp, 8
+	.cfi_def_cfa_offset 8
 	xor eax, eax
 	xor ecx, ecx
 	xor edx, edx
@@ -364,10 +405,19 @@ vg_sm4_cfb128_encrypt_final:
 	xor r9d, r9d
 	xor r10d, r10d
 	ret
+	.cfi_endproc
 	.p2align 6
 
 vg_sm4_cfb128_decrypt_final:
+	.cfi_startproc
+	.cfi_undefined 3
+	.cfi_undefined 6
+	.cfi_undefined 12
+	.cfi_undefined 13
+	.cfi_undefined 14
+	.cfi_undefined 15
 	sub rsp, 3208
+	.cfi_def_cfa_offset 3216
 	mov r8, rsp
 	add r8, 8
 	mov r9, r8
@@ -442,6 +492,7 @@ vg_sm4_cfb128_decrypt_final:
 	mov r14, QWORD PTR [r9+3168]
 	mov r15, QWORD PTR [r9+3176]
 	add rsp, 3208
+	.cfi_def_cfa_offset 8
 	pxor xmm0, xmm0
 	pxor xmm1, xmm1
 	pxor xmm2, xmm2
@@ -460,8 +511,10 @@ vg_sm4_cfb128_decrypt_final:
 	pxor xmm15, xmm15
 	xor r11d, r11d
 	sub rsp, 8
+	.cfi_def_cfa_offset 16
 	mov QWORD PTR [rsp], r11
 	sub rsp, 3216
+	.cfi_def_cfa_offset 3232
 	mov ecx, 3200
 25:
 	movdqu XMMWORD PTR [rsp+rcx*1], xmm0
@@ -472,7 +525,9 @@ vg_sm4_cfb128_decrypt_final:
 	jne 25b
 	movdqu XMMWORD PTR [rsp], xmm0
 	add rsp, 3216
+	.cfi_def_cfa_offset 16
 	add rsp, 8
+	.cfi_def_cfa_offset 8
 	xor eax, eax
 	xor ecx, ecx
 	xor edx, edx
@@ -482,4 +537,5 @@ vg_sm4_cfb128_decrypt_final:
 	xor r9d, r9d
 	xor r10d, r10d
 	ret
+	.cfi_endproc
 	.p2align 6

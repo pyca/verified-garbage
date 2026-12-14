@@ -5,6 +5,13 @@
 // gives.
 
 vg_chacha20_poly1305_finish_open_three:
+	.cfi_startproc
+	.cfi_undefined 3
+	.cfi_undefined 6
+	.cfi_undefined 12
+	.cfi_undefined 13
+	.cfi_undefined 14
+	.cfi_undefined 15
 	mov rax, r11
 	add rax, 5
 	mov rdx, rbx
@@ -89,4 +96,5 @@ vg_chacha20_poly1305_finish_open_three:
 	vmovdqu YMMWORD PTR [rsi+352], ymm12
 	vzeroupper
 	ret
+	.cfi_endproc
 	.p2align 6

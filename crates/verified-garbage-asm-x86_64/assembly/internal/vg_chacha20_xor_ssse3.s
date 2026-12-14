@@ -5,6 +5,13 @@
 // gives.
 
 vg_chacha20_xor_ssse3:
+	.cfi_startproc
+	.cfi_undefined 3
+	.cfi_undefined 6
+	.cfi_undefined 12
+	.cfi_undefined 13
+	.cfi_undefined 14
+	.cfi_undefined 15
 	movabs rax, 361421592464458498
 	mov QWORD PTR [rcx+272], rax
 	movabs rax, 940142975169071882
@@ -613,4 +620,5 @@ vg_chacha20_xor_ssse3:
 	mov rsi, rcx
 258:
 	ret
+	.cfi_endproc
 	.p2align 6

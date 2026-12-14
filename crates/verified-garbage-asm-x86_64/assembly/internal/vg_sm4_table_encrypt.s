@@ -5,6 +5,13 @@
 // gives.
 
 vg_sm4_table_encrypt:
+	.cfi_startproc
+	.cfi_undefined 3
+	.cfi_undefined 6
+	.cfi_undefined 12
+	.cfi_undefined 13
+	.cfi_undefined 14
+	.cfi_undefined 15
 	mov rsi, r9
 	add rsi, 1024
 	mov r15, 16
@@ -461,4 +468,5 @@ vg_sm4_table_encrypt:
 	mov rdi, r9
 	add rdi, 3072
 	ret
+	.cfi_endproc
 	.p2align 6

@@ -5,6 +5,13 @@
 // gives.
 
 vg_inv6:
+	.cfi_startproc
+	.cfi_undefined 3
+	.cfi_undefined 6
+	.cfi_undefined 12
+	.cfi_undefined 13
+	.cfi_undefined 14
+	.cfi_undefined 15
 	movq xmm0, rbx
 	movq xmm1, rbp
 	movq xmm2, r12
@@ -2147,4 +2154,5 @@ vg_inv6:
 	movq r14, xmm4
 	movq r15, xmm5
 	ret
+	.cfi_endproc
 	.p2align 6

@@ -19,7 +19,16 @@
 #[unsafe(naked)]
 pub(crate) unsafe extern "sysv64" fn vg_cmac_triple_des_stream_init(state: *mut [u64; 52], key: *const u8, key_len: usize) {
     core::arch::naked_asm!(
-        r#".base64 "SIPEgEiJ4UiDwQgxwEiJh5ABAABIifhIifdIidZIicJIiVkwSIlpOEyJYUBMiWlITIlxUEyJeVhJic9IidVIiwdID8hJiUdgSItHCEgPyEmJR2hIg/4Q"
+        vg_cfi!(".cfi_startproc"),
+        vg_cfi!(".cfi_undefined 3"),
+        vg_cfi!(".cfi_undefined 6"),
+        vg_cfi!(".cfi_undefined 12"),
+        vg_cfi!(".cfi_undefined 13"),
+        vg_cfi!(".cfi_undefined 14"),
+        vg_cfi!(".cfi_undefined 15"),
+        r#".base64 "SIPEgA==""#,
+        vg_cfi!(".cfi_def_cfa_offset 136"),
+        r#".base64 "SInhSIPBCDHASImHkAEAAEiJ+EiJ90iJ1kiJwkiJWTBIiWk4TIlhQEyJaUhMiXFQTIl5WEmJz0iJ1UiLB0gPyEmJR2BIi0cISA/ISYlHaEiD/hA="
 je 20f
 .base64 "SItHEA=="
 jmp 21f
@@ -32,8 +41,19 @@ jmp 21f
 jne 22b
 .base64 "SYnuSYHugAEAADHA"
 call {vg_cmac_triple_des_block}
-.base64 "SInBSMHpPzHSSCnKSIPiG0gBwEgx0EiJwUgPyUiJTQBIicFIwek/MdJIKcpIg+IbSAHASDHQSInBSA/JSIlNCEmLXzBJi284TYtnQE2Lb0hNi3dQTYt/WEiD7IBmD+/AZg/vyWYP79JmD+/bZg/v5GYP7+1mD+/2Zg/v/2ZFD+/AZkUP78lmRQ/v0mZFD+/bZkUP7+RmRQ/v7WZFD+/2ZkUP7/9FMdtIg+wITIkcJEiDxIDzD39EJHDzD39EJGDzD39EJFDzD39EJEDzD39EJDDzD39EJCDzD39EJBDzD38EJEiD7IBIg8QIMcAxyTHSMfYx/0UxwEUxyUUx0sM="
-.p2align 6"#,
+.base64 "SInBSMHpPzHSSCnKSIPiG0gBwEgx0EiJwUgPyUiJTQBIicFIwek/MdJIKcpIg+IbSAHASDHQSInBSA/JSIlNCEmLXzBJi284TYtnQE2Lb0hNi3dQTYt/WEiD7IA=""#,
+        vg_cfi!(".cfi_def_cfa_offset 8"),
+        r#".base64 "Zg/vwGYP78lmD+/SZg/v22YP7+RmD+/tZg/v9mYP7/9mRQ/vwGZFD+/JZkUP79JmRQ/v22ZFD+/kZkUP7+1mRQ/v9mZFD+//RTHbSIPsCA==""#,
+        vg_cfi!(".cfi_def_cfa_offset 16"),
+        r#".base64 "TIkcJEiDxIA=""#,
+        vg_cfi!(".cfi_def_cfa_offset 144"),
+        r#".base64 "8w9/RCRw8w9/RCRg8w9/RCRQ8w9/RCRA8w9/RCQw8w9/RCQg8w9/RCQQ8w9/BCRIg+yA""#,
+        vg_cfi!(".cfi_def_cfa_offset 16"),
+        r#".base64 "SIPECA==""#,
+        vg_cfi!(".cfi_def_cfa_offset 8"),
+        r#".base64 "McAxyTHSMfYx/0UxwEUxyUUx0sM=""#,
+        vg_cfi!(".cfi_endproc"),
+        r".p2align 6",
         vg_cmac_triple_des_block = sym super::cmac_triple_des::vg_cmac_triple_des_block::vg_cmac_triple_des_block,
     )
 }
@@ -53,7 +73,16 @@ call {vg_cmac_triple_des_block}
 #[unsafe(naked)]
 pub(crate) unsafe extern "sysv64" fn vg_cmac_triple_des_absorb(state: *mut [u64; 52], count: u64, data: *const u8, len: usize) {
     core::arch::naked_asm!(
-        r#".base64 "SIHsqAAAAEmJ4EmDwAhJiVh4TYmggAAAAE2JqIgAAABNibCQAAAATYm4mAAAAEiJ+0mJ1UmJzk2Jx0iF9g=="
+        vg_cfi!(".cfi_startproc"),
+        vg_cfi!(".cfi_undefined 3"),
+        vg_cfi!(".cfi_undefined 6"),
+        vg_cfi!(".cfi_undefined 12"),
+        vg_cfi!(".cfi_undefined 13"),
+        vg_cfi!(".cfi_undefined 14"),
+        vg_cfi!(".cfi_undefined 15"),
+        r#".base64 "SIHsqAAAAA==""#,
+        vg_cfi!(".cfi_def_cfa_offset 176"),
+        r#".base64 "SYngSYPACEmJWHhNiaCAAAAATYmoiAAAAE2JsJAAAABNibiYAAAASIn7SYnVSYnOTYnHSIX2"
 je 20f
 .base64 "SInwSIPoAUiD4AdIg8AB"
 jmp 21f
@@ -102,8 +131,19 @@ je 212f
 .base64 "Qw+2RBUAQogEEkmDwgFJOco="
 jne 213b
 212:
-.base64 "SYtfeE2Lp4AAAABNi6+IAAAATYu3kAAAAE2Lv5gAAABIgcSoAAAAZg/vwGYP78lmD+/SZg/v22YP7+RmD+/tZg/v9mYP7/9mRQ/vwGZFD+/JZkUP79JmRQ/v22ZFD+/kZkUP7+1mRQ/v9mZFD+//RTHbSIPsCEyJHCRIgeyoAAAA8w9/hCSYAAAA8w9/hCSIAAAA8w9/RCR48w9/RCRo8w9/RCRY8w9/RCRI8w9/RCQ48w9/RCQo8w9/RCQY8w9/RCQISIHEqAAAAEiDxAgxwDHJMdIx9jH/RTHARTHJRTHSww=="
-.p2align 6"#,
+.base64 "SYtfeE2Lp4AAAABNi6+IAAAATYu3kAAAAE2Lv5gAAABIgcSoAAAA""#,
+        vg_cfi!(".cfi_def_cfa_offset 8"),
+        r#".base64 "Zg/vwGYP78lmD+/SZg/v22YP7+RmD+/tZg/v9mYP7/9mRQ/vwGZFD+/JZkUP79JmRQ/v22ZFD+/kZkUP7+1mRQ/v9mZFD+//RTHbSIPsCA==""#,
+        vg_cfi!(".cfi_def_cfa_offset 16"),
+        r#".base64 "TIkcJEiB7KgAAAA=""#,
+        vg_cfi!(".cfi_def_cfa_offset 184"),
+        r#".base64 "8w9/hCSYAAAA8w9/hCSIAAAA8w9/RCR48w9/RCRo8w9/RCRY8w9/RCRI8w9/RCQ48w9/RCQo8w9/RCQY8w9/RCQISIHEqAAAAA==""#,
+        vg_cfi!(".cfi_def_cfa_offset 16"),
+        r#".base64 "SIPECA==""#,
+        vg_cfi!(".cfi_def_cfa_offset 8"),
+        r#".base64 "McAxyTHSMfYx/0UxwEUxyUUx0sM=""#,
+        vg_cfi!(".cfi_endproc"),
+        r".p2align 6",
         vg_cmac_triple_des_block = sym super::cmac_triple_des::vg_cmac_triple_des_block::vg_cmac_triple_des_block,
     )
 }
@@ -124,7 +164,16 @@ jne 213b
 #[unsafe(naked)]
 pub(crate) unsafe extern "sysv64" fn vg_cmac_triple_des_finish(state: *mut [u64; 52], count: u64, out: *mut [u8; 8]) {
     core::arch::naked_asm!(
-        r#".base64 "SIPEgEiJ4UiDwQhIi4eQAQAASIkCSYnISInxSInWSIn6SIHCmAEAAEiFyQ=="
+        vg_cfi!(".cfi_startproc"),
+        vg_cfi!(".cfi_undefined 3"),
+        vg_cfi!(".cfi_undefined 6"),
+        vg_cfi!(".cfi_undefined 12"),
+        vg_cfi!(".cfi_undefined 13"),
+        vg_cfi!(".cfi_undefined 14"),
+        vg_cfi!(".cfi_undefined 15"),
+        r#".base64 "SIPEgA==""#,
+        vg_cfi!(".cfi_def_cfa_offset 136"),
+        r#".base64 "SInhSIPBCEiLh5ABAABIiQJJichIifFIidZIifpIgcKYAQAASIXJ"
 je 20f
 .base64 "SIPpAUiD4QdIg8EB"
 20:
@@ -144,8 +193,19 @@ jmp 22f
 22:
 .base64 "SDNFAEgPyA=="
 call {vg_cmac_triple_des_block}
-.base64 "SA/ISIlFAEmLXzBJi284TYtnQE2Lb0hNi3dQTYt/WEiD7IBmD+/AZg/vyWYP79JmD+/bZg/v5GYP7+1mD+/2Zg/v/2ZFD+/AZkUP78lmRQ/v0mZFD+/bZkUP7+RmRQ/v7WZFD+/2ZkUP7/9FMdtIg+wITIkcJEiDxIDzD39EJHDzD39EJGDzD39EJFDzD39EJEDzD39EJDDzD39EJCDzD39EJBDzD38EJEiD7IBIg8QIMcAxyTHSMfYx/0UxwEUxyUUx0sM="
-.p2align 6"#,
+.base64 "SA/ISIlFAEmLXzBJi284TYtnQE2Lb0hNi3dQTYt/WEiD7IA=""#,
+        vg_cfi!(".cfi_def_cfa_offset 8"),
+        r#".base64 "Zg/vwGYP78lmD+/SZg/v22YP7+RmD+/tZg/v9mYP7/9mRQ/vwGZFD+/JZkUP79JmRQ/v22ZFD+/kZkUP7+1mRQ/v9mZFD+//RTHbSIPsCA==""#,
+        vg_cfi!(".cfi_def_cfa_offset 16"),
+        r#".base64 "TIkcJEiDxIA=""#,
+        vg_cfi!(".cfi_def_cfa_offset 144"),
+        r#".base64 "8w9/RCRw8w9/RCRg8w9/RCRQ8w9/RCRA8w9/RCQw8w9/RCQg8w9/RCQQ8w9/BCRIg+yA""#,
+        vg_cfi!(".cfi_def_cfa_offset 16"),
+        r#".base64 "SIPECA==""#,
+        vg_cfi!(".cfi_def_cfa_offset 8"),
+        r#".base64 "McAxyTHSMfYx/0UxwEUxyUUx0sM=""#,
+        vg_cfi!(".cfi_endproc"),
+        r".p2align 6",
         vg_cmac_triple_des_block = sym super::cmac_triple_des::vg_cmac_triple_des_block::vg_cmac_triple_des_block,
     )
 }

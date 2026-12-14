@@ -11,7 +11,16 @@
 #[unsafe(naked)]
 pub(crate) unsafe extern "sysv64" fn vg_chacha20_poly1305_seal_body_avx512() {
     core::arch::naked_asm!(
-        r#".base64 "SIHswAYAAEiLhCTIBgAASIlEJAhIieBIg8AYSIlEJBBIi0QkEEyLXCQISIkYSIloCEyJaBBMiXAYTIl4IEyJYChJicdNidxIidNIic1NicZNic1IuGV4cGFuZCAzSYlHQEi4Mi1ieXRlIGtJiUdISIsHSYlHUEiLRwhJiUdYSItHEEmJR2BIi0cYSYlHaIsGSMHgIEmJR3BIi0YESYlHeEi4ZXhwYW5kIDNJiYdgAgAASLgyLWJ5dGUga0mJh2gCAABIiwdJiYdwAgAASItHCEmJh3gCAABIi0cQSYmHgAIAAEiLRxhJiYeIAgAAiwZIweAgSYmHkAIAAEiLRgRJiYeYAgAAugAAAABJgf3BAwAA"
+        vg_cfi!(".cfi_startproc"),
+        vg_cfi!(".cfi_undefined 3"),
+        vg_cfi!(".cfi_undefined 6"),
+        vg_cfi!(".cfi_undefined 12"),
+        vg_cfi!(".cfi_undefined 13"),
+        vg_cfi!(".cfi_undefined 14"),
+        vg_cfi!(".cfi_undefined 15"),
+        r#".base64 "SIHswAYAAA==""#,
+        vg_cfi!(".cfi_def_cfa_offset 1736"),
+        r#".base64 "SIuEJMgGAABIiUQkCEiJ4EiDwBhIiUQkEEiLRCQQTItcJAhIiRhIiWgITIloEEyJcBhMiXggTIlgKEmJx02J3EiJ00iJzU2Jxk2JzUi4ZXhwYW5kIDNJiUdASLgyLWJ5dGUga0mJR0hIiwdJiUdQSItHCEmJR1hIi0cQSYlHYEiLRxhJiUdoiwZIweAgSYlHcEiLRgRJiUd4SLhleHBhbmQgM0mJh2ACAABIuDItYnl0ZSBrSYmHaAIAAEiLB0mJh3ACAABIi0cISYmHeAIAAEiLRxBJiYeAAgAASItHGEmJh4gCAACLBkjB4CBJiYeQAgAASItGBEmJh5gCAAC6AAAAAEmB/cEDAAA="
 jb 20f
 .base64 "TInqSIHi/wMAAEiDwj9Ig+LASIH6wQMAAA=="
 jb 22f
@@ -134,9 +143,12 @@ call {vg_poly1305_blocks_avx512}
 241:
 .base64 "TIn/SIHHwAEAAL4AAAAATIni"
 call {vg_poly1305_finalize_scratch}
-.base64 "SYn/SYHvwAEAAEmLH0mLbwhNi28QTYt3GE2LZyhNi38gSIHEwAYAAMM="
-25:
-jne 28f
+.base64 "SYn/SYHvwAEAAEmLH0mLbwhNi28QTYt3GE2LZyhNi38gSIHEwAYAAA==""#,
+        vg_cfi!(".cfi_def_cfa_offset 8"),
+        r#".base64 "ww=="
+25:"#,
+        vg_cfi!(".cfi_def_cfa_offset 1736"),
+        r#"jne 28f
 .base64 "SMfAAAAAAEjHwAAAAABIx8AAAAAASMfAAAAAAEjHwAAAAAC4AAAAAEiDwAE="
 28:
 .base64 "SInuSCnWSAHeRTHJSIP6CA=="
@@ -158,8 +170,9 @@ jne 213b
 call {vg_poly1305_blocks_avx512}
 .base64 "SYn/SYHvwAEAAA=="
 jmp 26b
-240:
-.base64 "TInuSCnWTAH2RTHJSIP6CA=="
+240:"#,
+        vg_cfi!(".cfi_def_cfa_offset 1736"),
+        r#".base64 "TInuSCnWTAH2RTHJSIP6CA=="
 jb 242f
 .base64 "SIsGSIPGCEiD6gg="
 je 244f
@@ -177,8 +190,9 @@ jne 246b
 .base64 "TIn/SIHHwAEAAEyJ/kiBxkACAABIiQZMiU4IugIAAAA="
 call {vg_poly1305_blocks_avx512}
 .base64 "SYn/SYHvwAEAAA=="
-jmp 241b
-.p2align 6"#,
+jmp 241b"#,
+        vg_cfi!(".cfi_endproc"),
+        r".p2align 6",
         vg_chacha20_xor_avx512 = sym crate::chacha20::vg_chacha20_xor_avx512::vg_chacha20_xor_avx512,
         vg_poly1305_init_core = sym crate::poly1305::vg_poly1305_init_core::vg_poly1305_init_core,
         vg_poly1305_blocks_avx512 = sym crate::poly1305::vg_poly1305_blocks_avx512::vg_poly1305_blocks_avx512,

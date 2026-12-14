@@ -5,6 +5,12 @@
 // gives.
 
 vg_ed25519_point_decode_adx:
+	.cfi_startproc
+	.cfi_undefined 6
+	.cfi_undefined 12
+	.cfi_undefined 13
+	.cfi_undefined 14
+	.cfi_undefined 15
 	mov rsi, QWORD PTR [rdx+24]
 	shr rsi, 63
 	mov r8, QWORD PTR [rdx]
@@ -1842,4 +1848,5 @@ vg_ed25519_point_decode_adx:
 23:
 21:
 	ret
+	.cfi_endproc
 	.p2align 6

@@ -5,7 +5,15 @@
 // gives.
 
 vg_mldsa44_verify_prepared_shared:
+	.cfi_startproc
+	.cfi_undefined 3
+	.cfi_undefined 6
+	.cfi_undefined 12
+	.cfi_undefined 13
+	.cfi_undefined 14
+	.cfi_undefined 15
 	mov r8d, 1
 	call {vg_mldsa44_verify_with_cache_shared}
 	ret
+	.cfi_endproc
 	.p2align 6

@@ -5,7 +5,15 @@
 // gives.
 
 vg_sha512_digest_core:
+	.cfi_startproc
+	.cfi_undefined 3
+	.cfi_undefined 6
+	.cfi_undefined 12
+	.cfi_undefined 13
+	.cfi_undefined 14
+	.cfi_undefined 15
 	sub rsp, 1592
+	.cfi_def_cfa_offset 1600
 	mov rcx, rsp
 	add rcx, 8
 	add rcx, 192
@@ -242,5 +250,7 @@ vg_sha512_digest_core:
 	mov r14, QWORD PTR [r15+1360]
 	mov r15, QWORD PTR [r15+1368]
 	add rsp, 1592
+	.cfi_def_cfa_offset 8
 	ret
+	.cfi_endproc
 	.p2align 6

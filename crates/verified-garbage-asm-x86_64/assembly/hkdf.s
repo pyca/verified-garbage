@@ -5,7 +5,15 @@
 // gives.
 
 vg_hkdf_key:
+	.cfi_startproc
+	.cfi_undefined 3
+	.cfi_undefined 6
+	.cfi_undefined 12
+	.cfi_undefined 13
+	.cfi_undefined 14
+	.cfi_undefined 15
 	sub rsp, 3104
+	.cfi_def_cfa_offset 3112
 	mov r11, rcx
 	mov rcx, rsi
 	mov rsi, rdx
@@ -17,6 +25,7 @@ vg_hkdf_key:
 	mov r11, QWORD PTR [r11]
 	call r11
 	add rsp, 3104
+	.cfi_def_cfa_offset 8
 	pxor xmm0, xmm0
 	pxor xmm1, xmm1
 	pxor xmm2, xmm2
@@ -35,8 +44,10 @@ vg_hkdf_key:
 	pxor xmm15, xmm15
 	xor r11d, r11d
 	sub rsp, 8
+	.cfi_def_cfa_offset 16
 	mov QWORD PTR [rsp], r11
 	sub rsp, 3128
+	.cfi_def_cfa_offset 3144
 	mov ecx, 3072
 20:
 	movdqu XMMWORD PTR [rsp+rcx*1+40], xmm0
@@ -50,7 +61,9 @@ vg_hkdf_key:
 	movdqu XMMWORD PTR [rsp+8], xmm0
 	mov QWORD PTR [rsp], r11
 	add rsp, 3128
+	.cfi_def_cfa_offset 16
 	add rsp, 8
+	.cfi_def_cfa_offset 8
 	xor eax, eax
 	xor ecx, ecx
 	xor edx, edx
@@ -60,10 +73,19 @@ vg_hkdf_key:
 	xor r9d, r9d
 	xor r10d, r10d
 	ret
+	.cfi_endproc
 	.p2align 6
 
 vg_hkdf_extract:
+	.cfi_startproc
+	.cfi_undefined 3
+	.cfi_undefined 6
+	.cfi_undefined 12
+	.cfi_undefined 13
+	.cfi_undefined 14
+	.cfi_undefined 15
 	sub rsp, 3520
+	.cfi_def_cfa_offset 3528
 	mov QWORD PTR [rsp], rbx
 	mov QWORD PTR [rsp+8], rbp
 	mov QWORD PTR [rsp+16], r12
@@ -107,6 +129,7 @@ vg_hkdf_extract:
 	mov r12, QWORD PTR [rsp+16]
 	mov r13, QWORD PTR [rsp+24]
 	add rsp, 3520
+	.cfi_def_cfa_offset 8
 	pxor xmm0, xmm0
 	pxor xmm1, xmm1
 	pxor xmm2, xmm2
@@ -125,8 +148,10 @@ vg_hkdf_extract:
 	pxor xmm15, xmm15
 	xor r11d, r11d
 	sub rsp, 8
+	.cfi_def_cfa_offset 16
 	mov QWORD PTR [rsp], r11
 	sub rsp, 3544
+	.cfi_def_cfa_offset 3560
 	mov ecx, 3520
 20:
 	movdqu XMMWORD PTR [rsp+rcx*1+8], xmm0
@@ -138,7 +163,9 @@ vg_hkdf_extract:
 	movdqu XMMWORD PTR [rsp+8], xmm0
 	mov QWORD PTR [rsp], r11
 	add rsp, 3544
+	.cfi_def_cfa_offset 16
 	add rsp, 8
+	.cfi_def_cfa_offset 8
 	xor eax, eax
 	xor ecx, ecx
 	xor edx, edx
@@ -148,10 +175,19 @@ vg_hkdf_extract:
 	xor r9d, r9d
 	xor r10d, r10d
 	ret
+	.cfi_endproc
 	.p2align 6
 
 vg_hkdf_expand:
+	.cfi_startproc
+	.cfi_undefined 3
+	.cfi_undefined 6
+	.cfi_undefined 12
+	.cfi_undefined 13
+	.cfi_undefined 14
+	.cfi_undefined 15
 	sub rsp, 2200
+	.cfi_def_cfa_offset 2208
 	mov QWORD PTR [rsp], rbx
 	mov QWORD PTR [rsp+8], rbp
 	mov QWORD PTR [rsp+16], r12
@@ -262,6 +298,7 @@ vg_hkdf_expand:
 	mov r14, QWORD PTR [rsp+32]
 	mov r15, QWORD PTR [rsp+40]
 	add rsp, 2200
+	.cfi_def_cfa_offset 8
 	pxor xmm0, xmm0
 	pxor xmm1, xmm1
 	pxor xmm2, xmm2
@@ -280,8 +317,10 @@ vg_hkdf_expand:
 	pxor xmm15, xmm15
 	xor r11d, r11d
 	sub rsp, 8
+	.cfi_def_cfa_offset 16
 	mov QWORD PTR [rsp], r11
 	sub rsp, 2224
+	.cfi_def_cfa_offset 2240
 	mov ecx, 2176
 26:
 	movdqu XMMWORD PTR [rsp+rcx*1+32], xmm0
@@ -294,7 +333,9 @@ vg_hkdf_expand:
 	movdqu XMMWORD PTR [rsp+16], xmm0
 	movdqu XMMWORD PTR [rsp], xmm0
 	add rsp, 2224
+	.cfi_def_cfa_offset 16
 	add rsp, 8
+	.cfi_def_cfa_offset 8
 	xor eax, eax
 	xor ecx, ecx
 	xor edx, edx
@@ -304,4 +345,5 @@ vg_hkdf_expand:
 	xor r9d, r9d
 	xor r10d, r10d
 	ret
+	.cfi_endproc
 	.p2align 6

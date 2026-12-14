@@ -5,6 +5,7 @@
 // gives.
 
 vg_blake2s_init:
+	.cfi_startproc
 	mov eax, -1150833019
 	mov DWORD PTR [rdi+4], eax
 	mov eax, 1013904242
@@ -70,10 +71,19 @@ vg_blake2s_init:
 	xor r10d, r10d
 	xor r11d, r11d
 	ret
+	.cfi_endproc
 	.p2align 6
 
 vg_blake2s_update_avx:
+	.cfi_startproc
+	.cfi_undefined 3
+	.cfi_undefined 6
+	.cfi_undefined 12
+	.cfi_undefined 13
+	.cfi_undefined 14
+	.cfi_undefined 15
 	sub rsp, 584
+	.cfi_def_cfa_offset 592
 	mov r8, rsp
 	add r8, 8
 	mov QWORD PTR [r8+512], rbx
@@ -209,6 +219,7 @@ vg_blake2s_update_avx:
 	mov r14, QWORD PTR [r15+544]
 	mov r15, QWORD PTR [r15+552]
 	add rsp, 584
+	.cfi_def_cfa_offset 8
 	vpxor xmm0, xmm0, xmm0
 	vpxor xmm1, xmm1, xmm1
 	vpxor xmm2, xmm2, xmm2
@@ -227,8 +238,10 @@ vg_blake2s_update_avx:
 	vpxor xmm15, xmm15, xmm15
 	xor r11d, r11d
 	sub rsp, 8
+	.cfi_def_cfa_offset 16
 	mov QWORD PTR [rsp], r11
 	sub rsp, 584
+	.cfi_def_cfa_offset 600
 	vmovdqu YMMWORD PTR [rsp+552], ymm0
 	vmovdqu YMMWORD PTR [rsp+520], ymm0
 	vmovdqu YMMWORD PTR [rsp+488], ymm0
@@ -248,7 +261,9 @@ vg_blake2s_update_avx:
 	vmovdqu YMMWORD PTR [rsp+40], ymm0
 	vmovdqu YMMWORD PTR [rsp+8], ymm0
 	add rsp, 584
+	.cfi_def_cfa_offset 16
 	add rsp, 8
+	.cfi_def_cfa_offset 8
 	xor eax, eax
 	xor ecx, ecx
 	xor edx, edx
@@ -258,10 +273,19 @@ vg_blake2s_update_avx:
 	xor r9d, r9d
 	xor r10d, r10d
 	ret
+	.cfi_endproc
 	.p2align 6
 
 vg_blake2s_finalize_avx:
+	.cfi_startproc
+	.cfi_undefined 3
+	.cfi_undefined 6
+	.cfi_undefined 12
+	.cfi_undefined 13
+	.cfi_undefined 14
+	.cfi_undefined 15
 	sub rsp, 584
+	.cfi_def_cfa_offset 592
 	mov rcx, rsp
 	add rcx, 8
 	mov QWORD PTR [rcx+512], rbx
@@ -319,6 +343,7 @@ vg_blake2s_finalize_avx:
 	mov r14, QWORD PTR [r15+544]
 	mov r15, QWORD PTR [r15+552]
 	add rsp, 584
+	.cfi_def_cfa_offset 8
 	vpxor xmm0, xmm0, xmm0
 	vpxor xmm1, xmm1, xmm1
 	vpxor xmm2, xmm2, xmm2
@@ -336,9 +361,13 @@ vg_blake2s_finalize_avx:
 	vpxor xmm14, xmm14, xmm14
 	vpxor xmm15, xmm15, xmm15
 	sub rsp, 8
+	.cfi_def_cfa_offset 16
 	sub rsp, 584
+	.cfi_def_cfa_offset 600
 	add rsp, 584
+	.cfi_def_cfa_offset 16
 	add rsp, 8
+	.cfi_def_cfa_offset 8
 	xor eax, eax
 	xor ecx, ecx
 	xor edx, edx
@@ -349,10 +378,19 @@ vg_blake2s_finalize_avx:
 	xor r10d, r10d
 	xor r11d, r11d
 	ret
+	.cfi_endproc
 	.p2align 6
 
 vg_blake2s_update:
+	.cfi_startproc
+	.cfi_undefined 3
+	.cfi_undefined 6
+	.cfi_undefined 12
+	.cfi_undefined 13
+	.cfi_undefined 14
+	.cfi_undefined 15
 	sub rsp, 584
+	.cfi_def_cfa_offset 592
 	mov r8, rsp
 	add r8, 8
 	mov QWORD PTR [r8+512], rbx
@@ -488,6 +526,7 @@ vg_blake2s_update:
 	mov r14, QWORD PTR [r15+544]
 	mov r15, QWORD PTR [r15+552]
 	add rsp, 584
+	.cfi_def_cfa_offset 8
 	pxor xmm0, xmm0
 	pxor xmm1, xmm1
 	pxor xmm2, xmm2
@@ -506,8 +545,10 @@ vg_blake2s_update:
 	pxor xmm15, xmm15
 	xor r11d, r11d
 	sub rsp, 8
+	.cfi_def_cfa_offset 16
 	mov QWORD PTR [rsp], r11
 	sub rsp, 584
+	.cfi_def_cfa_offset 600
 	movdqu XMMWORD PTR [rsp+568], xmm0
 	movdqu XMMWORD PTR [rsp+552], xmm0
 	movdqu XMMWORD PTR [rsp+536], xmm0
@@ -545,7 +586,9 @@ vg_blake2s_update:
 	movdqu XMMWORD PTR [rsp+24], xmm0
 	movdqu XMMWORD PTR [rsp+8], xmm0
 	add rsp, 584
+	.cfi_def_cfa_offset 16
 	add rsp, 8
+	.cfi_def_cfa_offset 8
 	xor eax, eax
 	xor ecx, ecx
 	xor edx, edx
@@ -555,10 +598,19 @@ vg_blake2s_update:
 	xor r9d, r9d
 	xor r10d, r10d
 	ret
+	.cfi_endproc
 	.p2align 6
 
 vg_blake2s_finalize:
+	.cfi_startproc
+	.cfi_undefined 3
+	.cfi_undefined 6
+	.cfi_undefined 12
+	.cfi_undefined 13
+	.cfi_undefined 14
+	.cfi_undefined 15
 	sub rsp, 584
+	.cfi_def_cfa_offset 592
 	mov rcx, rsp
 	add rcx, 8
 	mov QWORD PTR [rcx+512], rbx
@@ -616,6 +668,7 @@ vg_blake2s_finalize:
 	mov r14, QWORD PTR [r15+544]
 	mov r15, QWORD PTR [r15+552]
 	add rsp, 584
+	.cfi_def_cfa_offset 8
 	pxor xmm0, xmm0
 	pxor xmm1, xmm1
 	pxor xmm2, xmm2
@@ -634,7 +687,9 @@ vg_blake2s_finalize:
 	pxor xmm15, xmm15
 	xor r11d, r11d
 	sub rsp, 8
+	.cfi_def_cfa_offset 16
 	sub rsp, 584
+	.cfi_def_cfa_offset 600
 	movdqu XMMWORD PTR [rsp+264], xmm0
 	movdqu XMMWORD PTR [rsp+248], xmm0
 	movdqu XMMWORD PTR [rsp+232], xmm0
@@ -646,7 +701,9 @@ vg_blake2s_finalize:
 	movdqu XMMWORD PTR [rsp+24], xmm0
 	movdqu XMMWORD PTR [rsp+8], xmm0
 	add rsp, 584
+	.cfi_def_cfa_offset 16
 	add rsp, 8
+	.cfi_def_cfa_offset 8
 	xor eax, eax
 	xor ecx, ecx
 	xor edx, edx
@@ -656,4 +713,5 @@ vg_blake2s_finalize:
 	xor r9d, r9d
 	xor r10d, r10d
 	ret
+	.cfi_endproc
 	.p2align 6

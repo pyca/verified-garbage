@@ -5,6 +5,12 @@
 // gives.
 
 vg_dsa_range_mask_above_one:
+	.cfi_startproc
+	.cfi_undefined 3
+	.cfi_undefined 6
+	.cfi_undefined 12
+	.cfi_undefined 14
+	.cfi_undefined 15
 	mov r12, QWORD PTR [rdi+48]
 	mov rbx, QWORD PTR [rdi+72]
 	mov r10, QWORD PTR [rdi+64]
@@ -32,4 +38,5 @@ vg_dsa_range_mask_above_one:
 	xor rax, -1
 	and rax, rbp
 	ret
+	.cfi_endproc
 	.p2align 6

@@ -11,7 +11,20 @@
 #[unsafe(naked)]
 pub(crate) unsafe extern "sysv64" fn vg_dsa_parameter_search_1024() {
     core::arch::naked_asm!(
-        r#".base64 "SIPsMEiJHCRIiWwkCEyJZCQQTIlsJBhMiXQkIEyJfCQoSIPsIEiB7CgBAABIiYQk6AAAAEyJlCTwAAAATImcJPgAAABIiXwkMEiJdCQ4SImUJCgBAABIiUwkQEyJRCRISIlMJGhMiUQkeEiJTCRYMcBIiUQkYEiJRCRQTIlMJCi4gAAAAEiJhCSIAAAAuBQAAABIiYQkkAAAAEiJhCTgAAAASIuEJIgBAABIiYQkMAEAAEiLAEiJhCQ4AQAASItEJChIBQBgAABIiUQkGEiLRCQoSAVAYAAASIlEJCBIi0QkKEgFAEAAAEiJRCRwMcBIiYQkgAAAAA=="
+        vg_cfi!(".cfi_startproc"),
+        vg_cfi!(".cfi_undefined 3"),
+        vg_cfi!(".cfi_undefined 6"),
+        vg_cfi!(".cfi_undefined 12"),
+        vg_cfi!(".cfi_undefined 13"),
+        vg_cfi!(".cfi_undefined 14"),
+        vg_cfi!(".cfi_undefined 15"),
+        r#".base64 "SIPsMA==""#,
+        vg_cfi!(".cfi_def_cfa_offset 56"),
+        r#".base64 "SIkcJEiJbCQITIlkJBBMiWwkGEyJdCQgTIl8JChIg+wg""#,
+        vg_cfi!(".cfi_def_cfa_offset 88"),
+        r#".base64 "SIHsKAEAAA==""#,
+        vg_cfi!(".cfi_def_cfa_offset 384"),
+        r#".base64 "SImEJOgAAABMiZQk8AAAAEyJnCT4AAAASIl8JDBIiXQkOEiJlCQoAQAASIlMJEBMiUQkSEiJTCRoTIlEJHhIiUwkWDHASIlEJGBIiUQkUEyJTCQouIAAAABIiYQkiAAAALgUAAAASImEJJAAAABIiYQk4AAAAEiLhCSIAQAASImEJDABAABIiwBIiYQkOAEAAEiLRCQoSAUAYAAASIlEJBhIi0QkKEgFQGAAAEiJRCQgSItEJChIBQBAAABIiUQkcDHASImEJIAAAAA="
 20:
 .base64 "SIuEJIAAAABIiYQkQAEAAEiLjCQ4AQAASIXJ"
 je 21f
@@ -422,8 +435,15 @@ jmp 2112f
 2111:
 .base64 "uAMAAAA="
 2112:
-.base64 "SIHEKAEAAEiDxCBIixwkSItsJAhMi2QkEEyLbCQYTIt0JCBMi3wkKEiDxDDD"
-.p2align 6"#,
+.base64 "SIHEKAEAAA==""#,
+        vg_cfi!(".cfi_def_cfa_offset 88"),
+        r#".base64 "SIPEIA==""#,
+        vg_cfi!(".cfi_def_cfa_offset 56"),
+        r#".base64 "SIscJEiLbCQITItkJBBMi2wkGEyLdCQgTIt8JChIg8Qw""#,
+        vg_cfi!(".cfi_def_cfa_offset 8"),
+        r#".base64 "ww==""#,
+        vg_cfi!(".cfi_endproc"),
+        r".p2align 6",
         vg_sha1_init_core = sym crate::sha1::vg_sha1_init_core::vg_sha1_init_core,
         vg_dsa_generator_power = sym crate::dsa::vg_dsa_generator_power::vg_dsa_generator_power,
         vg_dsa_generation_check_parameters = sym crate::dsa::vg_dsa_generation_check_parameters::vg_dsa_generation_check_parameters,

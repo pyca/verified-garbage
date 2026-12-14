@@ -5,6 +5,13 @@
 // gives.
 
 vg_ed448_scalar_mul_add:
+	.cfi_startproc
+	.cfi_undefined 3
+	.cfi_undefined 6
+	.cfi_undefined 12
+	.cfi_undefined 13
+	.cfi_undefined 14
+	.cfi_undefined 15
 	mov QWORD PTR [r8], rbx
 	mov QWORD PTR [r8+8], rbp
 	mov QWORD PTR [r8+16], r12
@@ -814,4 +821,5 @@ vg_ed448_scalar_mul_add:
 	mov r14, QWORD PTR [rdi+32]
 	mov r15, QWORD PTR [rdi+40]
 	ret
+	.cfi_endproc
 	.p2align 6

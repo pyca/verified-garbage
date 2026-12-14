@@ -5,6 +5,13 @@
 // gives.
 
 vg_mlkem1024_keygen_body:
+	.cfi_startproc
+	.cfi_undefined 3
+	.cfi_undefined 6
+	.cfi_undefined 12
+	.cfi_undefined 13
+	.cfi_undefined 14
+	.cfi_undefined 15
 	mov QWORD PTR [rcx+840], rbx
 	mov QWORD PTR [rcx+848], rbp
 	mov QWORD PTR [rcx+856], r12
@@ -1104,4 +1111,5 @@ vg_mlkem1024_keygen_body:
 	mov rbp, QWORD PTR [rbx+848]
 	mov rbx, QWORD PTR [rbx+840]
 	ret
+	.cfi_endproc
 	.p2align 6

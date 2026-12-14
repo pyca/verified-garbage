@@ -5,6 +5,7 @@
 // gives.
 
 vg_mlkem768_check_ek:
+	.cfi_startproc
 	mov r8d, 0
 	mov ecx, 384
 20:
@@ -54,9 +55,11 @@ vg_mlkem768_check_ek:
 	xor r10d, r10d
 	xor r11d, r11d
 	ret
+	.cfi_endproc
 	.p2align 6
 
 vg_mlkem768_check_ek_avx2:
+	.cfi_startproc
 	lea rax, {VG_MLKEM_YCONSTS}
 	vmovdqu ymm8, YMMWORD PTR [rax+1184]
 	lea rax, {VG_MLKEM_YCONSTS}
@@ -115,10 +118,19 @@ vg_mlkem768_check_ek_avx2:
 	xor r10d, r10d
 	xor r11d, r11d
 	ret
+	.cfi_endproc
 	.p2align 6
 
 vg_mlkem768_encaps_h_vbmi2:
+	.cfi_startproc
+	.cfi_undefined 3
+	.cfi_undefined 6
+	.cfi_undefined 12
+	.cfi_undefined 13
+	.cfi_undefined 14
+	.cfi_undefined 15
 	sub rsp, 16
+	.cfi_def_cfa_offset 24
 	mov QWORD PTR [rsp+8], r9
 	call {vg_mlkem768_encaps_h_body_vbmi2}
 	mov QWORD PTR [rsp], rax
@@ -127,6 +139,7 @@ vg_mlkem768_encaps_h_vbmi2:
 	call {vg_zeroize_avx_core}
 	mov rax, QWORD PTR [rsp]
 	add rsp, 16
+	.cfi_def_cfa_offset 8
 	vpxor xmm0, xmm0, xmm0
 	vpxor xmm1, xmm1, xmm1
 	vpxor xmm2, xmm2, xmm2
@@ -161,12 +174,16 @@ vg_mlkem768_encaps_h_vbmi2:
 	vpxorq zmm31, zmm31, zmm31
 	xor r11d, r11d
 	sub rsp, 8
+	.cfi_def_cfa_offset 16
 	mov QWORD PTR [rsp], r11
 	sub rsp, 48
+	.cfi_def_cfa_offset 64
 	vmovdqu YMMWORD PTR [rsp+16], ymm0
 	movdqu XMMWORD PTR [rsp], xmm0
 	add rsp, 48
+	.cfi_def_cfa_offset 16
 	add rsp, 8
+	.cfi_def_cfa_offset 8
 	mov eax, eax
 	xor ecx, ecx
 	xor edx, edx
@@ -177,10 +194,19 @@ vg_mlkem768_encaps_h_vbmi2:
 	xor r10d, r10d
 	kxorw k1, k1, k1
 	ret
+	.cfi_endproc
 	.p2align 6
 
 vg_mlkem768_encaps_vbmi2:
+	.cfi_startproc
+	.cfi_undefined 3
+	.cfi_undefined 6
+	.cfi_undefined 12
+	.cfi_undefined 13
+	.cfi_undefined 14
+	.cfi_undefined 15
 	sub rsp, 16
+	.cfi_def_cfa_offset 24
 	mov QWORD PTR [rsp+8], r8
 	call {vg_mlkem768_encaps_body_vbmi2}
 	mov QWORD PTR [rsp], rax
@@ -189,6 +215,7 @@ vg_mlkem768_encaps_vbmi2:
 	call {vg_zeroize_avx_core}
 	mov rax, QWORD PTR [rsp]
 	add rsp, 16
+	.cfi_def_cfa_offset 8
 	vpxor xmm0, xmm0, xmm0
 	vpxor xmm1, xmm1, xmm1
 	vpxor xmm2, xmm2, xmm2
@@ -223,12 +250,16 @@ vg_mlkem768_encaps_vbmi2:
 	vpxorq zmm31, zmm31, zmm31
 	xor r11d, r11d
 	sub rsp, 8
+	.cfi_def_cfa_offset 16
 	mov QWORD PTR [rsp], r11
 	sub rsp, 48
+	.cfi_def_cfa_offset 64
 	vmovdqu YMMWORD PTR [rsp+16], ymm0
 	movdqu XMMWORD PTR [rsp], xmm0
 	add rsp, 48
+	.cfi_def_cfa_offset 16
 	add rsp, 8
+	.cfi_def_cfa_offset 8
 	mov eax, eax
 	xor ecx, ecx
 	xor edx, edx
@@ -239,10 +270,19 @@ vg_mlkem768_encaps_vbmi2:
 	xor r10d, r10d
 	kxorw k1, k1, k1
 	ret
+	.cfi_endproc
 	.p2align 6
 
 vg_mlkem768_keygen_matrix_vbmi2:
+	.cfi_startproc
+	.cfi_undefined 3
+	.cfi_undefined 6
+	.cfi_undefined 12
+	.cfi_undefined 13
+	.cfi_undefined 14
+	.cfi_undefined 15
 	sub rsp, 16
+	.cfi_def_cfa_offset 24
 	mov QWORD PTR [rsp+8], rcx
 	call {vg_mlkem768_keygen_matrix_body_vbmi2}
 	mov QWORD PTR [rsp], rax
@@ -251,6 +291,7 @@ vg_mlkem768_keygen_matrix_vbmi2:
 	call {vg_zeroize_avx_core}
 	mov rax, QWORD PTR [rsp]
 	add rsp, 16
+	.cfi_def_cfa_offset 8
 	vpxor xmm0, xmm0, xmm0
 	vpxor xmm1, xmm1, xmm1
 	vpxor xmm2, xmm2, xmm2
@@ -285,12 +326,16 @@ vg_mlkem768_keygen_matrix_vbmi2:
 	vpxorq zmm31, zmm31, zmm31
 	xor r11d, r11d
 	sub rsp, 8
+	.cfi_def_cfa_offset 16
 	mov QWORD PTR [rsp], r11
 	sub rsp, 48
+	.cfi_def_cfa_offset 64
 	vmovdqu YMMWORD PTR [rsp+16], ymm0
 	movdqu XMMWORD PTR [rsp], xmm0
 	add rsp, 48
+	.cfi_def_cfa_offset 16
 	add rsp, 8
+	.cfi_def_cfa_offset 8
 	mov eax, eax
 	xor ecx, ecx
 	xor edx, edx
@@ -301,10 +346,19 @@ vg_mlkem768_keygen_matrix_vbmi2:
 	xor r10d, r10d
 	kxorw k1, k1, k1
 	ret
+	.cfi_endproc
 	.p2align 6
 
 vg_mlkem768_decaps_matrix_vbmi2:
+	.cfi_startproc
+	.cfi_undefined 3
+	.cfi_undefined 6
+	.cfi_undefined 12
+	.cfi_undefined 13
+	.cfi_undefined 14
+	.cfi_undefined 15
 	sub rsp, 16
+	.cfi_def_cfa_offset 24
 	mov QWORD PTR [rsp+8], rcx
 	call {vg_mlkem768_decaps_matrix_body_vbmi2}
 	mov QWORD PTR [rsp], rax
@@ -313,6 +367,7 @@ vg_mlkem768_decaps_matrix_vbmi2:
 	call {vg_zeroize_avx_core}
 	mov rax, QWORD PTR [rsp]
 	add rsp, 16
+	.cfi_def_cfa_offset 8
 	vpxor xmm0, xmm0, xmm0
 	vpxor xmm1, xmm1, xmm1
 	vpxor xmm2, xmm2, xmm2
@@ -347,12 +402,16 @@ vg_mlkem768_decaps_matrix_vbmi2:
 	vpxorq zmm31, zmm31, zmm31
 	xor r11d, r11d
 	sub rsp, 8
+	.cfi_def_cfa_offset 16
 	mov QWORD PTR [rsp], r11
 	sub rsp, 48
+	.cfi_def_cfa_offset 64
 	vmovdqu YMMWORD PTR [rsp+16], ymm0
 	movdqu XMMWORD PTR [rsp], xmm0
 	add rsp, 48
+	.cfi_def_cfa_offset 16
 	add rsp, 8
+	.cfi_def_cfa_offset 8
 	mov eax, eax
 	xor ecx, ecx
 	xor edx, edx
@@ -363,10 +422,19 @@ vg_mlkem768_decaps_matrix_vbmi2:
 	xor r10d, r10d
 	kxorw k1, k1, k1
 	ret
+	.cfi_endproc
 	.p2align 6
 
 vg_mlkem768_encaps_h_avx512:
+	.cfi_startproc
+	.cfi_undefined 3
+	.cfi_undefined 6
+	.cfi_undefined 12
+	.cfi_undefined 13
+	.cfi_undefined 14
+	.cfi_undefined 15
 	sub rsp, 16
+	.cfi_def_cfa_offset 24
 	mov QWORD PTR [rsp+8], r9
 	call {vg_mlkem768_encaps_h_body_avx512}
 	mov QWORD PTR [rsp], rax
@@ -375,6 +443,7 @@ vg_mlkem768_encaps_h_avx512:
 	call {vg_zeroize_avx_core}
 	mov rax, QWORD PTR [rsp]
 	add rsp, 16
+	.cfi_def_cfa_offset 8
 	vpxor xmm0, xmm0, xmm0
 	vpxor xmm1, xmm1, xmm1
 	vpxor xmm2, xmm2, xmm2
@@ -409,12 +478,16 @@ vg_mlkem768_encaps_h_avx512:
 	vpxorq zmm31, zmm31, zmm31
 	xor r11d, r11d
 	sub rsp, 8
+	.cfi_def_cfa_offset 16
 	mov QWORD PTR [rsp], r11
 	sub rsp, 48
+	.cfi_def_cfa_offset 64
 	vmovdqu YMMWORD PTR [rsp+16], ymm0
 	movdqu XMMWORD PTR [rsp], xmm0
 	add rsp, 48
+	.cfi_def_cfa_offset 16
 	add rsp, 8
+	.cfi_def_cfa_offset 8
 	mov eax, eax
 	xor ecx, ecx
 	xor edx, edx
@@ -425,10 +498,19 @@ vg_mlkem768_encaps_h_avx512:
 	xor r10d, r10d
 	kxorw k1, k1, k1
 	ret
+	.cfi_endproc
 	.p2align 6
 
 vg_mlkem768_encaps_avx512:
+	.cfi_startproc
+	.cfi_undefined 3
+	.cfi_undefined 6
+	.cfi_undefined 12
+	.cfi_undefined 13
+	.cfi_undefined 14
+	.cfi_undefined 15
 	sub rsp, 16
+	.cfi_def_cfa_offset 24
 	mov QWORD PTR [rsp+8], r8
 	call {vg_mlkem768_encaps_body_avx512}
 	mov QWORD PTR [rsp], rax
@@ -437,6 +519,7 @@ vg_mlkem768_encaps_avx512:
 	call {vg_zeroize_avx_core}
 	mov rax, QWORD PTR [rsp]
 	add rsp, 16
+	.cfi_def_cfa_offset 8
 	vpxor xmm0, xmm0, xmm0
 	vpxor xmm1, xmm1, xmm1
 	vpxor xmm2, xmm2, xmm2
@@ -471,12 +554,16 @@ vg_mlkem768_encaps_avx512:
 	vpxorq zmm31, zmm31, zmm31
 	xor r11d, r11d
 	sub rsp, 8
+	.cfi_def_cfa_offset 16
 	mov QWORD PTR [rsp], r11
 	sub rsp, 48
+	.cfi_def_cfa_offset 64
 	vmovdqu YMMWORD PTR [rsp+16], ymm0
 	movdqu XMMWORD PTR [rsp], xmm0
 	add rsp, 48
+	.cfi_def_cfa_offset 16
 	add rsp, 8
+	.cfi_def_cfa_offset 8
 	mov eax, eax
 	xor ecx, ecx
 	xor edx, edx
@@ -487,10 +574,19 @@ vg_mlkem768_encaps_avx512:
 	xor r10d, r10d
 	kxorw k1, k1, k1
 	ret
+	.cfi_endproc
 	.p2align 6
 
 vg_mlkem768_keygen_matrix_avx512:
+	.cfi_startproc
+	.cfi_undefined 3
+	.cfi_undefined 6
+	.cfi_undefined 12
+	.cfi_undefined 13
+	.cfi_undefined 14
+	.cfi_undefined 15
 	sub rsp, 16
+	.cfi_def_cfa_offset 24
 	mov QWORD PTR [rsp+8], rcx
 	call {vg_mlkem768_keygen_matrix_body_avx512}
 	mov QWORD PTR [rsp], rax
@@ -499,6 +595,7 @@ vg_mlkem768_keygen_matrix_avx512:
 	call {vg_zeroize_avx_core}
 	mov rax, QWORD PTR [rsp]
 	add rsp, 16
+	.cfi_def_cfa_offset 8
 	vpxor xmm0, xmm0, xmm0
 	vpxor xmm1, xmm1, xmm1
 	vpxor xmm2, xmm2, xmm2
@@ -533,12 +630,16 @@ vg_mlkem768_keygen_matrix_avx512:
 	vpxorq zmm31, zmm31, zmm31
 	xor r11d, r11d
 	sub rsp, 8
+	.cfi_def_cfa_offset 16
 	mov QWORD PTR [rsp], r11
 	sub rsp, 48
+	.cfi_def_cfa_offset 64
 	vmovdqu YMMWORD PTR [rsp+16], ymm0
 	movdqu XMMWORD PTR [rsp], xmm0
 	add rsp, 48
+	.cfi_def_cfa_offset 16
 	add rsp, 8
+	.cfi_def_cfa_offset 8
 	mov eax, eax
 	xor ecx, ecx
 	xor edx, edx
@@ -549,10 +650,19 @@ vg_mlkem768_keygen_matrix_avx512:
 	xor r10d, r10d
 	kxorw k1, k1, k1
 	ret
+	.cfi_endproc
 	.p2align 6
 
 vg_mlkem768_decaps_matrix_avx512:
+	.cfi_startproc
+	.cfi_undefined 3
+	.cfi_undefined 6
+	.cfi_undefined 12
+	.cfi_undefined 13
+	.cfi_undefined 14
+	.cfi_undefined 15
 	sub rsp, 16
+	.cfi_def_cfa_offset 24
 	mov QWORD PTR [rsp+8], rcx
 	call {vg_mlkem768_decaps_matrix_body_avx512}
 	mov QWORD PTR [rsp], rax
@@ -561,6 +671,7 @@ vg_mlkem768_decaps_matrix_avx512:
 	call {vg_zeroize_avx_core}
 	mov rax, QWORD PTR [rsp]
 	add rsp, 16
+	.cfi_def_cfa_offset 8
 	vpxor xmm0, xmm0, xmm0
 	vpxor xmm1, xmm1, xmm1
 	vpxor xmm2, xmm2, xmm2
@@ -595,12 +706,16 @@ vg_mlkem768_decaps_matrix_avx512:
 	vpxorq zmm31, zmm31, zmm31
 	xor r11d, r11d
 	sub rsp, 8
+	.cfi_def_cfa_offset 16
 	mov QWORD PTR [rsp], r11
 	sub rsp, 48
+	.cfi_def_cfa_offset 64
 	vmovdqu YMMWORD PTR [rsp+16], ymm0
 	movdqu XMMWORD PTR [rsp], xmm0
 	add rsp, 48
+	.cfi_def_cfa_offset 16
 	add rsp, 8
+	.cfi_def_cfa_offset 8
 	mov eax, eax
 	xor ecx, ecx
 	xor edx, edx
@@ -611,10 +726,19 @@ vg_mlkem768_decaps_matrix_avx512:
 	xor r10d, r10d
 	kxorw k1, k1, k1
 	ret
+	.cfi_endproc
 	.p2align 6
 
 vg_mlkem768_encaps_h_avx2:
+	.cfi_startproc
+	.cfi_undefined 3
+	.cfi_undefined 6
+	.cfi_undefined 12
+	.cfi_undefined 13
+	.cfi_undefined 14
+	.cfi_undefined 15
 	sub rsp, 16
+	.cfi_def_cfa_offset 24
 	mov QWORD PTR [rsp+8], r9
 	call {vg_mlkem768_encaps_h_body_avx2}
 	mov QWORD PTR [rsp], rax
@@ -623,6 +747,7 @@ vg_mlkem768_encaps_h_avx2:
 	call {vg_zeroize_avx_core}
 	mov rax, QWORD PTR [rsp]
 	add rsp, 16
+	.cfi_def_cfa_offset 8
 	vpxor xmm0, xmm0, xmm0
 	vpxor xmm1, xmm1, xmm1
 	vpxor xmm2, xmm2, xmm2
@@ -641,12 +766,16 @@ vg_mlkem768_encaps_h_avx2:
 	vpxor xmm15, xmm15, xmm15
 	xor r11d, r11d
 	sub rsp, 8
+	.cfi_def_cfa_offset 16
 	mov QWORD PTR [rsp], r11
 	sub rsp, 48
+	.cfi_def_cfa_offset 64
 	vmovdqu YMMWORD PTR [rsp+16], ymm0
 	movdqu XMMWORD PTR [rsp], xmm0
 	add rsp, 48
+	.cfi_def_cfa_offset 16
 	add rsp, 8
+	.cfi_def_cfa_offset 8
 	mov eax, eax
 	xor ecx, ecx
 	xor edx, edx
@@ -656,10 +785,19 @@ vg_mlkem768_encaps_h_avx2:
 	xor r9d, r9d
 	xor r10d, r10d
 	ret
+	.cfi_endproc
 	.p2align 6
 
 vg_mlkem768_encaps_avx2:
+	.cfi_startproc
+	.cfi_undefined 3
+	.cfi_undefined 6
+	.cfi_undefined 12
+	.cfi_undefined 13
+	.cfi_undefined 14
+	.cfi_undefined 15
 	sub rsp, 16
+	.cfi_def_cfa_offset 24
 	mov QWORD PTR [rsp+8], r8
 	call {vg_mlkem768_encaps_body_avx2}
 	mov QWORD PTR [rsp], rax
@@ -668,6 +806,7 @@ vg_mlkem768_encaps_avx2:
 	call {vg_zeroize_avx_core}
 	mov rax, QWORD PTR [rsp]
 	add rsp, 16
+	.cfi_def_cfa_offset 8
 	vpxor xmm0, xmm0, xmm0
 	vpxor xmm1, xmm1, xmm1
 	vpxor xmm2, xmm2, xmm2
@@ -686,12 +825,16 @@ vg_mlkem768_encaps_avx2:
 	vpxor xmm15, xmm15, xmm15
 	xor r11d, r11d
 	sub rsp, 8
+	.cfi_def_cfa_offset 16
 	mov QWORD PTR [rsp], r11
 	sub rsp, 48
+	.cfi_def_cfa_offset 64
 	vmovdqu YMMWORD PTR [rsp+16], ymm0
 	movdqu XMMWORD PTR [rsp], xmm0
 	add rsp, 48
+	.cfi_def_cfa_offset 16
 	add rsp, 8
+	.cfi_def_cfa_offset 8
 	mov eax, eax
 	xor ecx, ecx
 	xor edx, edx
@@ -701,10 +844,19 @@ vg_mlkem768_encaps_avx2:
 	xor r9d, r9d
 	xor r10d, r10d
 	ret
+	.cfi_endproc
 	.p2align 6
 
 vg_mlkem768_keygen_matrix_avx2:
+	.cfi_startproc
+	.cfi_undefined 3
+	.cfi_undefined 6
+	.cfi_undefined 12
+	.cfi_undefined 13
+	.cfi_undefined 14
+	.cfi_undefined 15
 	sub rsp, 16
+	.cfi_def_cfa_offset 24
 	mov QWORD PTR [rsp+8], rcx
 	call {vg_mlkem768_keygen_matrix_body_avx2}
 	mov QWORD PTR [rsp], rax
@@ -713,6 +865,7 @@ vg_mlkem768_keygen_matrix_avx2:
 	call {vg_zeroize_avx_core}
 	mov rax, QWORD PTR [rsp]
 	add rsp, 16
+	.cfi_def_cfa_offset 8
 	vpxor xmm0, xmm0, xmm0
 	vpxor xmm1, xmm1, xmm1
 	vpxor xmm2, xmm2, xmm2
@@ -731,12 +884,16 @@ vg_mlkem768_keygen_matrix_avx2:
 	vpxor xmm15, xmm15, xmm15
 	xor r11d, r11d
 	sub rsp, 8
+	.cfi_def_cfa_offset 16
 	mov QWORD PTR [rsp], r11
 	sub rsp, 48
+	.cfi_def_cfa_offset 64
 	vmovdqu YMMWORD PTR [rsp+16], ymm0
 	movdqu XMMWORD PTR [rsp], xmm0
 	add rsp, 48
+	.cfi_def_cfa_offset 16
 	add rsp, 8
+	.cfi_def_cfa_offset 8
 	mov eax, eax
 	xor ecx, ecx
 	xor edx, edx
@@ -746,10 +903,19 @@ vg_mlkem768_keygen_matrix_avx2:
 	xor r9d, r9d
 	xor r10d, r10d
 	ret
+	.cfi_endproc
 	.p2align 6
 
 vg_mlkem768_decaps_matrix_avx2:
+	.cfi_startproc
+	.cfi_undefined 3
+	.cfi_undefined 6
+	.cfi_undefined 12
+	.cfi_undefined 13
+	.cfi_undefined 14
+	.cfi_undefined 15
 	sub rsp, 16
+	.cfi_def_cfa_offset 24
 	mov QWORD PTR [rsp+8], rcx
 	call {vg_mlkem768_decaps_matrix_body_avx2}
 	mov QWORD PTR [rsp], rax
@@ -758,6 +924,7 @@ vg_mlkem768_decaps_matrix_avx2:
 	call {vg_zeroize_avx_core}
 	mov rax, QWORD PTR [rsp]
 	add rsp, 16
+	.cfi_def_cfa_offset 8
 	vpxor xmm0, xmm0, xmm0
 	vpxor xmm1, xmm1, xmm1
 	vpxor xmm2, xmm2, xmm2
@@ -776,12 +943,16 @@ vg_mlkem768_decaps_matrix_avx2:
 	vpxor xmm15, xmm15, xmm15
 	xor r11d, r11d
 	sub rsp, 8
+	.cfi_def_cfa_offset 16
 	mov QWORD PTR [rsp], r11
 	sub rsp, 48
+	.cfi_def_cfa_offset 64
 	vmovdqu YMMWORD PTR [rsp+16], ymm0
 	movdqu XMMWORD PTR [rsp], xmm0
 	add rsp, 48
+	.cfi_def_cfa_offset 16
 	add rsp, 8
+	.cfi_def_cfa_offset 8
 	mov eax, eax
 	xor ecx, ecx
 	xor edx, edx
@@ -791,10 +962,19 @@ vg_mlkem768_decaps_matrix_avx2:
 	xor r9d, r9d
 	xor r10d, r10d
 	ret
+	.cfi_endproc
 	.p2align 6
 
 vg_mlkem768_encaps_h_avx:
+	.cfi_startproc
+	.cfi_undefined 3
+	.cfi_undefined 6
+	.cfi_undefined 12
+	.cfi_undefined 13
+	.cfi_undefined 14
+	.cfi_undefined 15
 	sub rsp, 16
+	.cfi_def_cfa_offset 24
 	mov QWORD PTR [rsp+8], r9
 	call {vg_mlkem768_encaps_h_body}
 	mov QWORD PTR [rsp], rax
@@ -803,6 +983,7 @@ vg_mlkem768_encaps_h_avx:
 	call {vg_zeroize_avx_core}
 	mov rax, QWORD PTR [rsp]
 	add rsp, 16
+	.cfi_def_cfa_offset 8
 	vpxor xmm0, xmm0, xmm0
 	vpxor xmm1, xmm1, xmm1
 	vpxor xmm2, xmm2, xmm2
@@ -821,12 +1002,16 @@ vg_mlkem768_encaps_h_avx:
 	vpxor xmm15, xmm15, xmm15
 	xor r11d, r11d
 	sub rsp, 8
+	.cfi_def_cfa_offset 16
 	mov QWORD PTR [rsp], r11
 	sub rsp, 48
+	.cfi_def_cfa_offset 64
 	vmovdqu YMMWORD PTR [rsp+16], ymm0
 	movdqu XMMWORD PTR [rsp], xmm0
 	add rsp, 48
+	.cfi_def_cfa_offset 16
 	add rsp, 8
+	.cfi_def_cfa_offset 8
 	mov eax, eax
 	xor ecx, ecx
 	xor edx, edx
@@ -836,10 +1021,19 @@ vg_mlkem768_encaps_h_avx:
 	xor r9d, r9d
 	xor r10d, r10d
 	ret
+	.cfi_endproc
 	.p2align 6
 
 vg_mlkem768_encaps_avx:
+	.cfi_startproc
+	.cfi_undefined 3
+	.cfi_undefined 6
+	.cfi_undefined 12
+	.cfi_undefined 13
+	.cfi_undefined 14
+	.cfi_undefined 15
 	sub rsp, 16
+	.cfi_def_cfa_offset 24
 	mov QWORD PTR [rsp+8], r8
 	call {vg_mlkem768_encaps_body}
 	mov QWORD PTR [rsp], rax
@@ -848,6 +1042,7 @@ vg_mlkem768_encaps_avx:
 	call {vg_zeroize_avx_core}
 	mov rax, QWORD PTR [rsp]
 	add rsp, 16
+	.cfi_def_cfa_offset 8
 	vpxor xmm0, xmm0, xmm0
 	vpxor xmm1, xmm1, xmm1
 	vpxor xmm2, xmm2, xmm2
@@ -866,12 +1061,16 @@ vg_mlkem768_encaps_avx:
 	vpxor xmm15, xmm15, xmm15
 	xor r11d, r11d
 	sub rsp, 8
+	.cfi_def_cfa_offset 16
 	mov QWORD PTR [rsp], r11
 	sub rsp, 48
+	.cfi_def_cfa_offset 64
 	vmovdqu YMMWORD PTR [rsp+16], ymm0
 	movdqu XMMWORD PTR [rsp], xmm0
 	add rsp, 48
+	.cfi_def_cfa_offset 16
 	add rsp, 8
+	.cfi_def_cfa_offset 8
 	mov eax, eax
 	xor ecx, ecx
 	xor edx, edx
@@ -881,10 +1080,19 @@ vg_mlkem768_encaps_avx:
 	xor r9d, r9d
 	xor r10d, r10d
 	ret
+	.cfi_endproc
 	.p2align 6
 
 vg_mlkem768_keygen_matrix_avx:
+	.cfi_startproc
+	.cfi_undefined 3
+	.cfi_undefined 6
+	.cfi_undefined 12
+	.cfi_undefined 13
+	.cfi_undefined 14
+	.cfi_undefined 15
 	sub rsp, 16
+	.cfi_def_cfa_offset 24
 	mov QWORD PTR [rsp+8], rcx
 	call {vg_mlkem768_keygen_body}
 	mov QWORD PTR [rsp], rax
@@ -893,6 +1101,7 @@ vg_mlkem768_keygen_matrix_avx:
 	call {vg_zeroize_avx_core}
 	mov rax, QWORD PTR [rsp]
 	add rsp, 16
+	.cfi_def_cfa_offset 8
 	vpxor xmm0, xmm0, xmm0
 	vpxor xmm1, xmm1, xmm1
 	vpxor xmm2, xmm2, xmm2
@@ -911,12 +1120,16 @@ vg_mlkem768_keygen_matrix_avx:
 	vpxor xmm15, xmm15, xmm15
 	xor r11d, r11d
 	sub rsp, 8
+	.cfi_def_cfa_offset 16
 	mov QWORD PTR [rsp], r11
 	sub rsp, 48
+	.cfi_def_cfa_offset 64
 	vmovdqu YMMWORD PTR [rsp+16], ymm0
 	movdqu XMMWORD PTR [rsp], xmm0
 	add rsp, 48
+	.cfi_def_cfa_offset 16
 	add rsp, 8
+	.cfi_def_cfa_offset 8
 	mov eax, eax
 	xor ecx, ecx
 	xor edx, edx
@@ -926,10 +1139,19 @@ vg_mlkem768_keygen_matrix_avx:
 	xor r9d, r9d
 	xor r10d, r10d
 	ret
+	.cfi_endproc
 	.p2align 6
 
 vg_mlkem768_decaps_matrix_avx:
+	.cfi_startproc
+	.cfi_undefined 3
+	.cfi_undefined 6
+	.cfi_undefined 12
+	.cfi_undefined 13
+	.cfi_undefined 14
+	.cfi_undefined 15
 	sub rsp, 16
+	.cfi_def_cfa_offset 24
 	mov QWORD PTR [rsp+8], rcx
 	call {vg_mlkem768_decaps_body}
 	mov QWORD PTR [rsp], rax
@@ -938,6 +1160,7 @@ vg_mlkem768_decaps_matrix_avx:
 	call {vg_zeroize_avx_core}
 	mov rax, QWORD PTR [rsp]
 	add rsp, 16
+	.cfi_def_cfa_offset 8
 	vpxor xmm0, xmm0, xmm0
 	vpxor xmm1, xmm1, xmm1
 	vpxor xmm2, xmm2, xmm2
@@ -956,12 +1179,16 @@ vg_mlkem768_decaps_matrix_avx:
 	vpxor xmm15, xmm15, xmm15
 	xor r11d, r11d
 	sub rsp, 8
+	.cfi_def_cfa_offset 16
 	mov QWORD PTR [rsp], r11
 	sub rsp, 48
+	.cfi_def_cfa_offset 64
 	vmovdqu YMMWORD PTR [rsp+16], ymm0
 	movdqu XMMWORD PTR [rsp], xmm0
 	add rsp, 48
+	.cfi_def_cfa_offset 16
 	add rsp, 8
+	.cfi_def_cfa_offset 8
 	mov eax, eax
 	xor ecx, ecx
 	xor edx, edx
@@ -971,10 +1198,19 @@ vg_mlkem768_decaps_matrix_avx:
 	xor r9d, r9d
 	xor r10d, r10d
 	ret
+	.cfi_endproc
 	.p2align 6
 
 vg_mlkem768_encaps_h:
+	.cfi_startproc
+	.cfi_undefined 3
+	.cfi_undefined 6
+	.cfi_undefined 12
+	.cfi_undefined 13
+	.cfi_undefined 14
+	.cfi_undefined 15
 	sub rsp, 16
+	.cfi_def_cfa_offset 24
 	mov QWORD PTR [rsp+8], r9
 	call {vg_mlkem768_encaps_h_body}
 	mov QWORD PTR [rsp], rax
@@ -983,6 +1219,7 @@ vg_mlkem768_encaps_h:
 	call {vg_zeroize_core}
 	mov rax, QWORD PTR [rsp]
 	add rsp, 16
+	.cfi_def_cfa_offset 8
 	pxor xmm0, xmm0
 	pxor xmm1, xmm1
 	pxor xmm2, xmm2
@@ -1001,13 +1238,17 @@ vg_mlkem768_encaps_h:
 	pxor xmm15, xmm15
 	xor r11d, r11d
 	sub rsp, 8
+	.cfi_def_cfa_offset 16
 	mov QWORD PTR [rsp], r11
 	sub rsp, 48
+	.cfi_def_cfa_offset 64
 	movdqu XMMWORD PTR [rsp+32], xmm0
 	movdqu XMMWORD PTR [rsp+16], xmm0
 	movdqu XMMWORD PTR [rsp], xmm0
 	add rsp, 48
+	.cfi_def_cfa_offset 16
 	add rsp, 8
+	.cfi_def_cfa_offset 8
 	mov eax, eax
 	xor ecx, ecx
 	xor edx, edx
@@ -1017,10 +1258,19 @@ vg_mlkem768_encaps_h:
 	xor r9d, r9d
 	xor r10d, r10d
 	ret
+	.cfi_endproc
 	.p2align 6
 
 vg_mlkem768_encaps:
+	.cfi_startproc
+	.cfi_undefined 3
+	.cfi_undefined 6
+	.cfi_undefined 12
+	.cfi_undefined 13
+	.cfi_undefined 14
+	.cfi_undefined 15
 	sub rsp, 16
+	.cfi_def_cfa_offset 24
 	mov QWORD PTR [rsp+8], r8
 	call {vg_mlkem768_encaps_body}
 	mov QWORD PTR [rsp], rax
@@ -1029,6 +1279,7 @@ vg_mlkem768_encaps:
 	call {vg_zeroize_core}
 	mov rax, QWORD PTR [rsp]
 	add rsp, 16
+	.cfi_def_cfa_offset 8
 	pxor xmm0, xmm0
 	pxor xmm1, xmm1
 	pxor xmm2, xmm2
@@ -1047,13 +1298,17 @@ vg_mlkem768_encaps:
 	pxor xmm15, xmm15
 	xor r11d, r11d
 	sub rsp, 8
+	.cfi_def_cfa_offset 16
 	mov QWORD PTR [rsp], r11
 	sub rsp, 48
+	.cfi_def_cfa_offset 64
 	movdqu XMMWORD PTR [rsp+32], xmm0
 	movdqu XMMWORD PTR [rsp+16], xmm0
 	movdqu XMMWORD PTR [rsp], xmm0
 	add rsp, 48
+	.cfi_def_cfa_offset 16
 	add rsp, 8
+	.cfi_def_cfa_offset 8
 	mov eax, eax
 	xor ecx, ecx
 	xor edx, edx
@@ -1063,10 +1318,19 @@ vg_mlkem768_encaps:
 	xor r9d, r9d
 	xor r10d, r10d
 	ret
+	.cfi_endproc
 	.p2align 6
 
 vg_mlkem768_keygen_matrix:
+	.cfi_startproc
+	.cfi_undefined 3
+	.cfi_undefined 6
+	.cfi_undefined 12
+	.cfi_undefined 13
+	.cfi_undefined 14
+	.cfi_undefined 15
 	sub rsp, 16
+	.cfi_def_cfa_offset 24
 	mov QWORD PTR [rsp+8], rcx
 	call {vg_mlkem768_keygen_body}
 	mov QWORD PTR [rsp], rax
@@ -1075,6 +1339,7 @@ vg_mlkem768_keygen_matrix:
 	call {vg_zeroize_core}
 	mov rax, QWORD PTR [rsp]
 	add rsp, 16
+	.cfi_def_cfa_offset 8
 	pxor xmm0, xmm0
 	pxor xmm1, xmm1
 	pxor xmm2, xmm2
@@ -1093,13 +1358,17 @@ vg_mlkem768_keygen_matrix:
 	pxor xmm15, xmm15
 	xor r11d, r11d
 	sub rsp, 8
+	.cfi_def_cfa_offset 16
 	mov QWORD PTR [rsp], r11
 	sub rsp, 48
+	.cfi_def_cfa_offset 64
 	movdqu XMMWORD PTR [rsp+32], xmm0
 	movdqu XMMWORD PTR [rsp+16], xmm0
 	movdqu XMMWORD PTR [rsp], xmm0
 	add rsp, 48
+	.cfi_def_cfa_offset 16
 	add rsp, 8
+	.cfi_def_cfa_offset 8
 	mov eax, eax
 	xor ecx, ecx
 	xor edx, edx
@@ -1109,10 +1378,19 @@ vg_mlkem768_keygen_matrix:
 	xor r9d, r9d
 	xor r10d, r10d
 	ret
+	.cfi_endproc
 	.p2align 6
 
 vg_mlkem768_decaps_matrix:
+	.cfi_startproc
+	.cfi_undefined 3
+	.cfi_undefined 6
+	.cfi_undefined 12
+	.cfi_undefined 13
+	.cfi_undefined 14
+	.cfi_undefined 15
 	sub rsp, 16
+	.cfi_def_cfa_offset 24
 	mov QWORD PTR [rsp+8], rcx
 	call {vg_mlkem768_decaps_body}
 	mov QWORD PTR [rsp], rax
@@ -1121,6 +1399,7 @@ vg_mlkem768_decaps_matrix:
 	call {vg_zeroize_core}
 	mov rax, QWORD PTR [rsp]
 	add rsp, 16
+	.cfi_def_cfa_offset 8
 	pxor xmm0, xmm0
 	pxor xmm1, xmm1
 	pxor xmm2, xmm2
@@ -1139,13 +1418,17 @@ vg_mlkem768_decaps_matrix:
 	pxor xmm15, xmm15
 	xor r11d, r11d
 	sub rsp, 8
+	.cfi_def_cfa_offset 16
 	mov QWORD PTR [rsp], r11
 	sub rsp, 48
+	.cfi_def_cfa_offset 64
 	movdqu XMMWORD PTR [rsp+32], xmm0
 	movdqu XMMWORD PTR [rsp+16], xmm0
 	movdqu XMMWORD PTR [rsp], xmm0
 	add rsp, 48
+	.cfi_def_cfa_offset 16
 	add rsp, 8
+	.cfi_def_cfa_offset 8
 	mov eax, eax
 	xor ecx, ecx
 	xor edx, edx
@@ -1155,4 +1438,5 @@ vg_mlkem768_decaps_matrix:
 	xor r9d, r9d
 	xor r10d, r10d
 	ret
+	.cfi_endproc
 	.p2align 6

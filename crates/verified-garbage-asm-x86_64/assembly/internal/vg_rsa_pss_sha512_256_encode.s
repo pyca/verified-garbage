@@ -5,7 +5,15 @@
 // gives.
 
 vg_rsa_pss_sha512_256_encode:
+	.cfi_startproc
+	.cfi_undefined 3
+	.cfi_undefined 6
+	.cfi_undefined 12
+	.cfi_undefined 13
+	.cfi_undefined 14
+	.cfi_undefined 15
 	sub rsp, 392
+	.cfi_def_cfa_offset 400
 	mov QWORD PTR [rsp+328], rbx
 	mov QWORD PTR [rsp+336], rbp
 	mov QWORD PTR [rsp+344], r12
@@ -355,5 +363,7 @@ vg_rsa_pss_sha512_256_encode:
 	mov rbp, QWORD PTR [rsp+336]
 	mov r12, QWORD PTR [rsp+344]
 	add rsp, 392
+	.cfi_def_cfa_offset 8
 	ret
+	.cfi_endproc
 	.p2align 6

@@ -5,6 +5,13 @@
 // gives.
 
 vg_gf448_r64_sqn_mul_adx:
+	.cfi_startproc
+	.cfi_undefined 3
+	.cfi_undefined 6
+	.cfi_undefined 12
+	.cfi_undefined 13
+	.cfi_undefined 14
+	.cfi_undefined 15
 	mov r8, QWORD PTR [rdi+1408]
 	mov r9, QWORD PTR [rdi+1416]
 	mov r10, QWORD PTR [rdi+1424]
@@ -532,4 +539,5 @@ vg_gf448_r64_sqn_mul_adx:
 	mov r12, QWORD PTR [rdi+1472]
 	mov r13, QWORD PTR [rdi+1480]
 	ret
+	.cfi_endproc
 	.p2align 6

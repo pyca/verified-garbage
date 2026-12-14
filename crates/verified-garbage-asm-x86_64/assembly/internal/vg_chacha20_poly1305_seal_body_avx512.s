@@ -5,7 +5,15 @@
 // gives.
 
 vg_chacha20_poly1305_seal_body_avx512:
+	.cfi_startproc
+	.cfi_undefined 3
+	.cfi_undefined 6
+	.cfi_undefined 12
+	.cfi_undefined 13
+	.cfi_undefined 14
+	.cfi_undefined 15
 	sub rsp, 1728
+	.cfi_def_cfa_offset 1736
 	mov rax, QWORD PTR [rsp+1736]
 	mov QWORD PTR [rsp+8], rax
 	mov rax, rsp
@@ -330,8 +338,10 @@ vg_chacha20_poly1305_seal_body_avx512:
 	mov r12, QWORD PTR [r15+40]
 	mov r15, QWORD PTR [r15+32]
 	add rsp, 1728
+	.cfi_def_cfa_offset 8
 	ret
 25:
+	.cfi_def_cfa_offset 1736
 	jne 28f
 	mov rax, 0
 	mov rax, 0
@@ -381,6 +391,7 @@ vg_chacha20_poly1305_seal_body_avx512:
 	sub r15, 448
 	jmp 26b
 240:
+	.cfi_def_cfa_offset 1736
 	mov rsi, r13
 	sub rsi, rdx
 	add rsi, r14
@@ -420,4 +431,5 @@ vg_chacha20_poly1305_seal_body_avx512:
 	mov r15, rdi
 	sub r15, 448
 	jmp 241b
+	.cfi_endproc
 	.p2align 6

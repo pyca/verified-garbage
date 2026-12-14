@@ -5,6 +5,9 @@
 // gives.
 
 vg_ffdh_ifma_to52_3072:
+	.cfi_startproc
+	.cfi_undefined 6
+	.cfi_undefined 12
 	mov r8d, 5
 20:
 	cmp r8, 5
@@ -506,4 +509,5 @@ vg_ffdh_ifma_to52_3072:
 	sub r8, 1
 	jne 20b
 	ret
+	.cfi_endproc
 	.p2align 6

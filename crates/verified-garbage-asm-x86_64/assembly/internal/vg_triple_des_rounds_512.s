@@ -5,6 +5,10 @@
 // gives.
 
 vg_triple_des_rounds_512:
+	.cfi_startproc
+	.cfi_undefined 3
+	.cfi_undefined 12
+	.cfi_undefined 13
 20:
 	mov rax, QWORD PTR [r8]
 	add r8, r9
@@ -834,4 +838,5 @@ vg_triple_des_rounds_512:
 	vmovdqu32 ZMMWORD PTR [rsi+4032], zmm0
 	sub r11, 1
 	ret
+	.cfi_endproc
 	.p2align 6

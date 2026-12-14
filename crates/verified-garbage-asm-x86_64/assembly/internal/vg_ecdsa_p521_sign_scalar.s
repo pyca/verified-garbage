@@ -5,6 +5,13 @@
 // gives.
 
 vg_ecdsa_p521_sign_scalar:
+	.cfi_startproc
+	.cfi_undefined 3
+	.cfi_undefined 6
+	.cfi_undefined 12
+	.cfi_undefined 13
+	.cfi_undefined 14
+	.cfi_undefined 15
 	mov rax, QWORD PTR [rdi+136]
 	mov QWORD PTR [rdi+1288], rax
 	mov rax, QWORD PTR [rdi+144]
@@ -315,4 +322,5 @@ vg_ecdsa_p521_sign_scalar:
 	mov r14, QWORD PTR [rdi+32]
 	mov r15, QWORD PTR [rdi+40]
 	ret
+	.cfi_endproc
 	.p2align 6

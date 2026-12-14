@@ -11,6 +11,13 @@
 #[unsafe(naked)]
 pub(crate) unsafe extern "sysv64" fn vg_rsa_private_precompute_shared() {
     core::arch::naked_asm!(
+        vg_cfi!(".cfi_startproc"),
+        vg_cfi!(".cfi_undefined 3"),
+        vg_cfi!(".cfi_undefined 6"),
+        vg_cfi!(".cfi_undefined 12"),
+        vg_cfi!(".cfi_undefined 13"),
+        vg_cfi!(".cfi_undefined 14"),
+        vg_cfi!(".cfi_undefined 15"),
         r#".base64 "TItcJBhMi1QkCEiLRCQQSYkbSYlrCE2JYxBNiWsYTYlzIE2JeyhJibuAAAAASYmTiAAAAEmJi5AAAABJibuoAAAATYmDmAAAAE2Ji6AAAABNiYPIAAAASYm74AAAAE2Jk7gAAABNiZPYAAAASYmDwAAAAEyJ30iJ8UgByUgByUgByUiLt4AAAAAxwA=="
 20:
 .base64 "iAZIg8YBSIPpAQ=="
@@ -361,7 +368,8 @@ jmp 22f
 jne 294b
 .base64 "SIsfSItvCEyLZxBMi28YTIt3IEyLfyg="
 22:
-.base64 "ww=="
-.p2align 6"#,
+.base64 "ww==""#,
+        vg_cfi!(".cfi_endproc"),
+        r".p2align 6",
     )
 }

@@ -11,6 +11,13 @@
 #[unsafe(naked)]
 pub(crate) unsafe extern "sysv64" fn vg_mlkem768_kpke_decrypt() {
     core::arch::naked_asm!(
+        vg_cfi!(".cfi_startproc"),
+        vg_cfi!(".cfi_undefined 3"),
+        vg_cfi!(".cfi_undefined 6"),
+        vg_cfi!(".cfi_undefined 12"),
+        vg_cfi!(".cfi_undefined 13"),
+        vg_cfi!(".cfi_undefined 14"),
+        vg_cfi!(".cfi_undefined 15"),
         r#".base64 "SImZADgAAEiJqQg4AABMiaEQOAAATImpGDgAAEyJsSA4AABMibkoOAAASInLSIn1SYn/SYnVTInvSIPHAL5AAQAAugoAAABIidlIgcEAEAAAidJIic6D+gE="
 je 20f
 .base64 "g/oE"
@@ -309,8 +316,9 @@ lea rax, [rip + {VG_MLKEM_YCONSTS}]
 jne 240b
 .base64 "xfh3"
 235:
-.base64 "TIu7KDgAAEyLsyA4AABMi6sYOAAATIujEDgAAEiLqwg4AABIi5sAOAAAww=="
-.p2align 6"#,
+.base64 "TIu7KDgAAEyLsyA4AABMi6sYOAAATIujEDgAAEiLqwg4AABIi5sAOAAAww==""#,
+        vg_cfi!(".cfi_endproc"),
+        r".p2align 6",
         VG_MLKEM_YCONSTS = sym crate::consts::VG_MLKEM_YCONSTS,
         VG_MLKEM_NTT_ZETAS = sym crate::consts::VG_MLKEM_NTT_ZETAS,
     )

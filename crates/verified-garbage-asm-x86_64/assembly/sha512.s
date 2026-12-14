@@ -5,6 +5,7 @@
 // gives.
 
 vg_sha384_init:
+	.cfi_startproc
 	movabs rax, -3766243637369397544
 	mov QWORD PTR [rdi], rax
 	movabs rax, 7105036623409894663
@@ -47,9 +48,11 @@ vg_sha384_init:
 	xor r10d, r10d
 	xor r11d, r11d
 	ret
+	.cfi_endproc
 	.p2align 6
 
 vg_sha512_init:
+	.cfi_startproc
 	movabs rax, 7640891576956012808
 	mov QWORD PTR [rdi], rax
 	movabs rax, -4942790177534073029
@@ -92,9 +95,11 @@ vg_sha512_init:
 	xor r10d, r10d
 	xor r11d, r11d
 	ret
+	.cfi_endproc
 	.p2align 6
 
 vg_sha512_224_init:
+	.cfi_startproc
 	movabs rax, -8341449602262348382
 	mov QWORD PTR [rdi], rax
 	movabs rax, 8350123849800275158
@@ -137,9 +142,11 @@ vg_sha512_224_init:
 	xor r10d, r10d
 	xor r11d, r11d
 	ret
+	.cfi_endproc
 	.p2align 6
 
 vg_sha512_256_init:
+	.cfi_startproc
 	movabs rax, 2463787394917988140
 	mov QWORD PTR [rdi], rax
 	movabs rax, -6965556091613846334
@@ -182,10 +189,19 @@ vg_sha512_256_init:
 	xor r10d, r10d
 	xor r11d, r11d
 	ret
+	.cfi_endproc
 	.p2align 6
 
 vg_sha384_finalize_shani:
+	.cfi_startproc
+	.cfi_undefined 3
+	.cfi_undefined 6
+	.cfi_undefined 12
+	.cfi_undefined 13
+	.cfi_undefined 14
+	.cfi_undefined 15
 	sub rsp, 56
+	.cfi_def_cfa_offset 64
 	mov rcx, rsp
 	add rcx, 8
 	mov QWORD PTR [rcx], rbx
@@ -335,6 +351,7 @@ vg_sha384_finalize_shani:
 	mov r14, QWORD PTR [r15+32]
 	mov r15, QWORD PTR [r15+40]
 	add rsp, 56
+	.cfi_def_cfa_offset 8
 	vpxor xmm0, xmm0, xmm0
 	vpxor xmm1, xmm1, xmm1
 	vpxor xmm2, xmm2, xmm2
@@ -352,9 +369,13 @@ vg_sha384_finalize_shani:
 	vpxor xmm14, xmm14, xmm14
 	vpxor xmm15, xmm15, xmm15
 	sub rsp, 8
+	.cfi_def_cfa_offset 16
 	sub rsp, 56
+	.cfi_def_cfa_offset 72
 	add rsp, 56
+	.cfi_def_cfa_offset 16
 	add rsp, 8
+	.cfi_def_cfa_offset 8
 	xor eax, eax
 	xor ecx, ecx
 	xor edx, edx
@@ -365,10 +386,19 @@ vg_sha384_finalize_shani:
 	xor r10d, r10d
 	xor r11d, r11d
 	ret
+	.cfi_endproc
 	.p2align 6
 
 vg_sha384_digest_shani:
+	.cfi_startproc
+	.cfi_undefined 3
+	.cfi_undefined 6
+	.cfi_undefined 12
+	.cfi_undefined 13
+	.cfi_undefined 14
+	.cfi_undefined 15
 	sub rsp, 264
+	.cfi_def_cfa_offset 272
 	mov rcx, rsp
 	add rcx, 8
 	add rcx, 192
@@ -599,6 +629,7 @@ vg_sha384_digest_shani:
 	mov r14, QWORD PTR [r15+32]
 	mov r15, QWORD PTR [r15+40]
 	add rsp, 264
+	.cfi_def_cfa_offset 8
 	vpxor xmm0, xmm0, xmm0
 	vpxor xmm1, xmm1, xmm1
 	vpxor xmm2, xmm2, xmm2
@@ -616,9 +647,13 @@ vg_sha384_digest_shani:
 	vpxor xmm14, xmm14, xmm14
 	vpxor xmm15, xmm15, xmm15
 	sub rsp, 8
+	.cfi_def_cfa_offset 16
 	sub rsp, 264
+	.cfi_def_cfa_offset 280
 	add rsp, 264
+	.cfi_def_cfa_offset 16
 	add rsp, 8
+	.cfi_def_cfa_offset 8
 	xor eax, eax
 	xor ecx, ecx
 	xor edx, edx
@@ -629,10 +664,19 @@ vg_sha384_digest_shani:
 	xor r10d, r10d
 	xor r11d, r11d
 	ret
+	.cfi_endproc
 	.p2align 6
 
 vg_sha384_finalize_avx2:
+	.cfi_startproc
+	.cfi_undefined 3
+	.cfi_undefined 6
+	.cfi_undefined 12
+	.cfi_undefined 13
+	.cfi_undefined 14
+	.cfi_undefined 15
 	sub rsp, 1384
+	.cfi_def_cfa_offset 1392
 	mov rcx, rsp
 	add rcx, 8
 	mov QWORD PTR [rcx+1328], rbx
@@ -782,6 +826,7 @@ vg_sha384_finalize_avx2:
 	mov r14, QWORD PTR [r15+1360]
 	mov r15, QWORD PTR [r15+1368]
 	add rsp, 1384
+	.cfi_def_cfa_offset 8
 	vpxor xmm0, xmm0, xmm0
 	vpxor xmm1, xmm1, xmm1
 	vpxor xmm2, xmm2, xmm2
@@ -800,7 +845,9 @@ vg_sha384_finalize_avx2:
 	vpxor xmm15, xmm15, xmm15
 	xor r11d, r11d
 	sub rsp, 8
+	.cfi_def_cfa_offset 16
 	sub rsp, 1384
+	.cfi_def_cfa_offset 1400
 	vmovdqu YMMWORD PTR [rsp+248], ymm0
 	vmovdqu YMMWORD PTR [rsp+216], ymm0
 	vmovdqu YMMWORD PTR [rsp+184], ymm0
@@ -811,7 +858,9 @@ vg_sha384_finalize_avx2:
 	vmovdqu YMMWORD PTR [rsp+24], ymm0
 	movdqu XMMWORD PTR [rsp+8], xmm0
 	add rsp, 1384
+	.cfi_def_cfa_offset 16
 	add rsp, 8
+	.cfi_def_cfa_offset 8
 	xor eax, eax
 	xor ecx, ecx
 	xor edx, edx
@@ -821,10 +870,19 @@ vg_sha384_finalize_avx2:
 	xor r9d, r9d
 	xor r10d, r10d
 	ret
+	.cfi_endproc
 	.p2align 6
 
 vg_sha384_digest_avx2:
+	.cfi_startproc
+	.cfi_undefined 3
+	.cfi_undefined 6
+	.cfi_undefined 12
+	.cfi_undefined 13
+	.cfi_undefined 14
+	.cfi_undefined 15
 	sub rsp, 1592
+	.cfi_def_cfa_offset 1600
 	mov rcx, rsp
 	add rcx, 8
 	add rcx, 192
@@ -1055,6 +1113,7 @@ vg_sha384_digest_avx2:
 	mov r14, QWORD PTR [r15+1360]
 	mov r15, QWORD PTR [r15+1368]
 	add rsp, 1592
+	.cfi_def_cfa_offset 8
 	vpxor xmm0, xmm0, xmm0
 	vpxor xmm1, xmm1, xmm1
 	vpxor xmm2, xmm2, xmm2
@@ -1073,7 +1132,9 @@ vg_sha384_digest_avx2:
 	vpxor xmm15, xmm15, xmm15
 	xor r11d, r11d
 	sub rsp, 8
+	.cfi_def_cfa_offset 16
 	sub rsp, 1592
+	.cfi_def_cfa_offset 1608
 	vmovdqu YMMWORD PTR [rsp+440], ymm0
 	vmovdqu YMMWORD PTR [rsp+408], ymm0
 	vmovdqu YMMWORD PTR [rsp+376], ymm0
@@ -1084,7 +1145,9 @@ vg_sha384_digest_avx2:
 	vmovdqu YMMWORD PTR [rsp+216], ymm0
 	movdqu XMMWORD PTR [rsp+200], xmm0
 	add rsp, 1592
+	.cfi_def_cfa_offset 16
 	add rsp, 8
+	.cfi_def_cfa_offset 8
 	xor eax, eax
 	xor ecx, ecx
 	xor edx, edx
@@ -1094,10 +1157,19 @@ vg_sha384_digest_avx2:
 	xor r9d, r9d
 	xor r10d, r10d
 	ret
+	.cfi_endproc
 	.p2align 6
 
 vg_sha384_finalize:
+	.cfi_startproc
+	.cfi_undefined 3
+	.cfi_undefined 6
+	.cfi_undefined 12
+	.cfi_undefined 13
+	.cfi_undefined 14
+	.cfi_undefined 15
 	sub rsp, 248
+	.cfi_def_cfa_offset 256
 	mov rcx, rsp
 	add rcx, 8
 	mov QWORD PTR [rcx+192], rbx
@@ -1247,6 +1319,7 @@ vg_sha384_finalize:
 	mov r14, QWORD PTR [r15+224]
 	mov r15, QWORD PTR [r15+232]
 	add rsp, 248
+	.cfi_def_cfa_offset 8
 	pxor xmm0, xmm0
 	pxor xmm1, xmm1
 	pxor xmm2, xmm2
@@ -1265,7 +1338,9 @@ vg_sha384_finalize:
 	pxor xmm15, xmm15
 	xor r11d, r11d
 	sub rsp, 8
+	.cfi_def_cfa_offset 16
 	sub rsp, 248
+	.cfi_def_cfa_offset 264
 	movdqu XMMWORD PTR [rsp+136], xmm0
 	movdqu XMMWORD PTR [rsp+120], xmm0
 	movdqu XMMWORD PTR [rsp+104], xmm0
@@ -1276,7 +1351,9 @@ vg_sha384_finalize:
 	movdqu XMMWORD PTR [rsp+24], xmm0
 	movdqu XMMWORD PTR [rsp+8], xmm0
 	add rsp, 248
+	.cfi_def_cfa_offset 16
 	add rsp, 8
+	.cfi_def_cfa_offset 8
 	xor eax, eax
 	xor ecx, ecx
 	xor edx, edx
@@ -1286,10 +1363,19 @@ vg_sha384_finalize:
 	xor r9d, r9d
 	xor r10d, r10d
 	ret
+	.cfi_endproc
 	.p2align 6
 
 vg_sha384_digest:
+	.cfi_startproc
+	.cfi_undefined 3
+	.cfi_undefined 6
+	.cfi_undefined 12
+	.cfi_undefined 13
+	.cfi_undefined 14
+	.cfi_undefined 15
 	sub rsp, 456
+	.cfi_def_cfa_offset 464
 	mov rcx, rsp
 	add rcx, 8
 	add rcx, 192
@@ -1520,6 +1606,7 @@ vg_sha384_digest:
 	mov r14, QWORD PTR [r15+224]
 	mov r15, QWORD PTR [r15+232]
 	add rsp, 456
+	.cfi_def_cfa_offset 8
 	pxor xmm0, xmm0
 	pxor xmm1, xmm1
 	pxor xmm2, xmm2
@@ -1538,7 +1625,9 @@ vg_sha384_digest:
 	pxor xmm15, xmm15
 	xor r11d, r11d
 	sub rsp, 8
+	.cfi_def_cfa_offset 16
 	sub rsp, 456
+	.cfi_def_cfa_offset 472
 	movdqu XMMWORD PTR [rsp+328], xmm0
 	movdqu XMMWORD PTR [rsp+312], xmm0
 	movdqu XMMWORD PTR [rsp+296], xmm0
@@ -1549,7 +1638,9 @@ vg_sha384_digest:
 	movdqu XMMWORD PTR [rsp+216], xmm0
 	movdqu XMMWORD PTR [rsp+200], xmm0
 	add rsp, 456
+	.cfi_def_cfa_offset 16
 	add rsp, 8
+	.cfi_def_cfa_offset 8
 	xor eax, eax
 	xor ecx, ecx
 	xor edx, edx
@@ -1559,10 +1650,19 @@ vg_sha384_digest:
 	xor r9d, r9d
 	xor r10d, r10d
 	ret
+	.cfi_endproc
 	.p2align 6
 
 vg_sha512_update_shani:
+	.cfi_startproc
+	.cfi_undefined 3
+	.cfi_undefined 6
+	.cfi_undefined 12
+	.cfi_undefined 13
+	.cfi_undefined 14
+	.cfi_undefined 15
 	sub rsp, 56
+	.cfi_def_cfa_offset 64
 	mov r8, rsp
 	add r8, 8
 	mov QWORD PTR [r8], rbx
@@ -1708,6 +1808,7 @@ vg_sha512_update_shani:
 	mov r14, QWORD PTR [r15+32]
 	mov r15, QWORD PTR [r15+40]
 	add rsp, 56
+	.cfi_def_cfa_offset 8
 	vpxor xmm0, xmm0, xmm0
 	vpxor xmm1, xmm1, xmm1
 	vpxor xmm2, xmm2, xmm2
@@ -1725,9 +1826,13 @@ vg_sha512_update_shani:
 	vpxor xmm14, xmm14, xmm14
 	vpxor xmm15, xmm15, xmm15
 	sub rsp, 8
+	.cfi_def_cfa_offset 16
 	sub rsp, 56
+	.cfi_def_cfa_offset 72
 	add rsp, 56
+	.cfi_def_cfa_offset 16
 	add rsp, 8
+	.cfi_def_cfa_offset 8
 	xor eax, eax
 	xor ecx, ecx
 	xor edx, edx
@@ -1738,10 +1843,19 @@ vg_sha512_update_shani:
 	xor r10d, r10d
 	xor r11d, r11d
 	ret
+	.cfi_endproc
 	.p2align 6
 
 vg_sha512_finalize_shani:
+	.cfi_startproc
+	.cfi_undefined 3
+	.cfi_undefined 6
+	.cfi_undefined 12
+	.cfi_undefined 13
+	.cfi_undefined 14
+	.cfi_undefined 15
 	sub rsp, 56
+	.cfi_def_cfa_offset 64
 	mov rcx, rsp
 	add rcx, 8
 	mov QWORD PTR [rcx], rbx
@@ -1897,6 +2011,7 @@ vg_sha512_finalize_shani:
 	mov r14, QWORD PTR [r15+32]
 	mov r15, QWORD PTR [r15+40]
 	add rsp, 56
+	.cfi_def_cfa_offset 8
 	vpxor xmm0, xmm0, xmm0
 	vpxor xmm1, xmm1, xmm1
 	vpxor xmm2, xmm2, xmm2
@@ -1914,9 +2029,13 @@ vg_sha512_finalize_shani:
 	vpxor xmm14, xmm14, xmm14
 	vpxor xmm15, xmm15, xmm15
 	sub rsp, 8
+	.cfi_def_cfa_offset 16
 	sub rsp, 56
+	.cfi_def_cfa_offset 72
 	add rsp, 56
+	.cfi_def_cfa_offset 16
 	add rsp, 8
+	.cfi_def_cfa_offset 8
 	xor eax, eax
 	xor ecx, ecx
 	xor edx, edx
@@ -1927,10 +2046,19 @@ vg_sha512_finalize_shani:
 	xor r10d, r10d
 	xor r11d, r11d
 	ret
+	.cfi_endproc
 	.p2align 6
 
 vg_sha512_digest_shani:
+	.cfi_startproc
+	.cfi_undefined 3
+	.cfi_undefined 6
+	.cfi_undefined 12
+	.cfi_undefined 13
+	.cfi_undefined 14
+	.cfi_undefined 15
 	sub rsp, 264
+	.cfi_def_cfa_offset 272
 	mov rcx, rsp
 	add rcx, 8
 	add rcx, 192
@@ -2167,6 +2295,7 @@ vg_sha512_digest_shani:
 	mov r14, QWORD PTR [r15+32]
 	mov r15, QWORD PTR [r15+40]
 	add rsp, 264
+	.cfi_def_cfa_offset 8
 	vpxor xmm0, xmm0, xmm0
 	vpxor xmm1, xmm1, xmm1
 	vpxor xmm2, xmm2, xmm2
@@ -2184,9 +2313,13 @@ vg_sha512_digest_shani:
 	vpxor xmm14, xmm14, xmm14
 	vpxor xmm15, xmm15, xmm15
 	sub rsp, 8
+	.cfi_def_cfa_offset 16
 	sub rsp, 264
+	.cfi_def_cfa_offset 280
 	add rsp, 264
+	.cfi_def_cfa_offset 16
 	add rsp, 8
+	.cfi_def_cfa_offset 8
 	xor eax, eax
 	xor ecx, ecx
 	xor edx, edx
@@ -2197,10 +2330,19 @@ vg_sha512_digest_shani:
 	xor r10d, r10d
 	xor r11d, r11d
 	ret
+	.cfi_endproc
 	.p2align 6
 
 vg_sha512_update_avx2:
+	.cfi_startproc
+	.cfi_undefined 3
+	.cfi_undefined 6
+	.cfi_undefined 12
+	.cfi_undefined 13
+	.cfi_undefined 14
+	.cfi_undefined 15
 	sub rsp, 1384
+	.cfi_def_cfa_offset 1392
 	mov r8, rsp
 	add r8, 8
 	mov QWORD PTR [r8+1328], rbx
@@ -2346,6 +2488,7 @@ vg_sha512_update_avx2:
 	mov r14, QWORD PTR [r15+1360]
 	mov r15, QWORD PTR [r15+1368]
 	add rsp, 1384
+	.cfi_def_cfa_offset 8
 	vpxor xmm0, xmm0, xmm0
 	vpxor xmm1, xmm1, xmm1
 	vpxor xmm2, xmm2, xmm2
@@ -2364,7 +2507,9 @@ vg_sha512_update_avx2:
 	vpxor xmm15, xmm15, xmm15
 	xor r11d, r11d
 	sub rsp, 8
+	.cfi_def_cfa_offset 16
 	sub rsp, 1384
+	.cfi_def_cfa_offset 1400
 	vmovdqu YMMWORD PTR [rsp+248], ymm0
 	vmovdqu YMMWORD PTR [rsp+216], ymm0
 	vmovdqu YMMWORD PTR [rsp+184], ymm0
@@ -2375,7 +2520,9 @@ vg_sha512_update_avx2:
 	vmovdqu YMMWORD PTR [rsp+24], ymm0
 	movdqu XMMWORD PTR [rsp+8], xmm0
 	add rsp, 1384
+	.cfi_def_cfa_offset 16
 	add rsp, 8
+	.cfi_def_cfa_offset 8
 	xor eax, eax
 	xor ecx, ecx
 	xor edx, edx
@@ -2385,10 +2532,19 @@ vg_sha512_update_avx2:
 	xor r9d, r9d
 	xor r10d, r10d
 	ret
+	.cfi_endproc
 	.p2align 6
 
 vg_sha512_finalize_avx2:
+	.cfi_startproc
+	.cfi_undefined 3
+	.cfi_undefined 6
+	.cfi_undefined 12
+	.cfi_undefined 13
+	.cfi_undefined 14
+	.cfi_undefined 15
 	sub rsp, 1384
+	.cfi_def_cfa_offset 1392
 	mov rcx, rsp
 	add rcx, 8
 	mov QWORD PTR [rcx+1328], rbx
@@ -2544,6 +2700,7 @@ vg_sha512_finalize_avx2:
 	mov r14, QWORD PTR [r15+1360]
 	mov r15, QWORD PTR [r15+1368]
 	add rsp, 1384
+	.cfi_def_cfa_offset 8
 	vpxor xmm0, xmm0, xmm0
 	vpxor xmm1, xmm1, xmm1
 	vpxor xmm2, xmm2, xmm2
@@ -2562,7 +2719,9 @@ vg_sha512_finalize_avx2:
 	vpxor xmm15, xmm15, xmm15
 	xor r11d, r11d
 	sub rsp, 8
+	.cfi_def_cfa_offset 16
 	sub rsp, 1384
+	.cfi_def_cfa_offset 1400
 	vmovdqu YMMWORD PTR [rsp+248], ymm0
 	vmovdqu YMMWORD PTR [rsp+216], ymm0
 	vmovdqu YMMWORD PTR [rsp+184], ymm0
@@ -2573,7 +2732,9 @@ vg_sha512_finalize_avx2:
 	vmovdqu YMMWORD PTR [rsp+24], ymm0
 	movdqu XMMWORD PTR [rsp+8], xmm0
 	add rsp, 1384
+	.cfi_def_cfa_offset 16
 	add rsp, 8
+	.cfi_def_cfa_offset 8
 	xor eax, eax
 	xor ecx, ecx
 	xor edx, edx
@@ -2583,10 +2744,19 @@ vg_sha512_finalize_avx2:
 	xor r9d, r9d
 	xor r10d, r10d
 	ret
+	.cfi_endproc
 	.p2align 6
 
 vg_sha512_digest_avx2:
+	.cfi_startproc
+	.cfi_undefined 3
+	.cfi_undefined 6
+	.cfi_undefined 12
+	.cfi_undefined 13
+	.cfi_undefined 14
+	.cfi_undefined 15
 	sub rsp, 1592
+	.cfi_def_cfa_offset 1600
 	mov rcx, rsp
 	add rcx, 8
 	add rcx, 192
@@ -2823,6 +2993,7 @@ vg_sha512_digest_avx2:
 	mov r14, QWORD PTR [r15+1360]
 	mov r15, QWORD PTR [r15+1368]
 	add rsp, 1592
+	.cfi_def_cfa_offset 8
 	vpxor xmm0, xmm0, xmm0
 	vpxor xmm1, xmm1, xmm1
 	vpxor xmm2, xmm2, xmm2
@@ -2841,7 +3012,9 @@ vg_sha512_digest_avx2:
 	vpxor xmm15, xmm15, xmm15
 	xor r11d, r11d
 	sub rsp, 8
+	.cfi_def_cfa_offset 16
 	sub rsp, 1592
+	.cfi_def_cfa_offset 1608
 	vmovdqu YMMWORD PTR [rsp+440], ymm0
 	vmovdqu YMMWORD PTR [rsp+408], ymm0
 	vmovdqu YMMWORD PTR [rsp+376], ymm0
@@ -2852,7 +3025,9 @@ vg_sha512_digest_avx2:
 	vmovdqu YMMWORD PTR [rsp+216], ymm0
 	movdqu XMMWORD PTR [rsp+200], xmm0
 	add rsp, 1592
+	.cfi_def_cfa_offset 16
 	add rsp, 8
+	.cfi_def_cfa_offset 8
 	xor eax, eax
 	xor ecx, ecx
 	xor edx, edx
@@ -2862,10 +3037,19 @@ vg_sha512_digest_avx2:
 	xor r9d, r9d
 	xor r10d, r10d
 	ret
+	.cfi_endproc
 	.p2align 6
 
 vg_sha512_update:
+	.cfi_startproc
+	.cfi_undefined 3
+	.cfi_undefined 6
+	.cfi_undefined 12
+	.cfi_undefined 13
+	.cfi_undefined 14
+	.cfi_undefined 15
 	sub rsp, 248
+	.cfi_def_cfa_offset 256
 	mov r8, rsp
 	add r8, 8
 	mov QWORD PTR [r8+192], rbx
@@ -3011,6 +3195,7 @@ vg_sha512_update:
 	mov r14, QWORD PTR [r15+224]
 	mov r15, QWORD PTR [r15+232]
 	add rsp, 248
+	.cfi_def_cfa_offset 8
 	pxor xmm0, xmm0
 	pxor xmm1, xmm1
 	pxor xmm2, xmm2
@@ -3029,7 +3214,9 @@ vg_sha512_update:
 	pxor xmm15, xmm15
 	xor r11d, r11d
 	sub rsp, 8
+	.cfi_def_cfa_offset 16
 	sub rsp, 248
+	.cfi_def_cfa_offset 264
 	movdqu XMMWORD PTR [rsp+136], xmm0
 	movdqu XMMWORD PTR [rsp+120], xmm0
 	movdqu XMMWORD PTR [rsp+104], xmm0
@@ -3040,7 +3227,9 @@ vg_sha512_update:
 	movdqu XMMWORD PTR [rsp+24], xmm0
 	movdqu XMMWORD PTR [rsp+8], xmm0
 	add rsp, 248
+	.cfi_def_cfa_offset 16
 	add rsp, 8
+	.cfi_def_cfa_offset 8
 	xor eax, eax
 	xor ecx, ecx
 	xor edx, edx
@@ -3050,10 +3239,19 @@ vg_sha512_update:
 	xor r9d, r9d
 	xor r10d, r10d
 	ret
+	.cfi_endproc
 	.p2align 6
 
 vg_sha512_finalize:
+	.cfi_startproc
+	.cfi_undefined 3
+	.cfi_undefined 6
+	.cfi_undefined 12
+	.cfi_undefined 13
+	.cfi_undefined 14
+	.cfi_undefined 15
 	sub rsp, 248
+	.cfi_def_cfa_offset 256
 	mov rcx, rsp
 	add rcx, 8
 	mov QWORD PTR [rcx+192], rbx
@@ -3209,6 +3407,7 @@ vg_sha512_finalize:
 	mov r14, QWORD PTR [r15+224]
 	mov r15, QWORD PTR [r15+232]
 	add rsp, 248
+	.cfi_def_cfa_offset 8
 	pxor xmm0, xmm0
 	pxor xmm1, xmm1
 	pxor xmm2, xmm2
@@ -3227,7 +3426,9 @@ vg_sha512_finalize:
 	pxor xmm15, xmm15
 	xor r11d, r11d
 	sub rsp, 8
+	.cfi_def_cfa_offset 16
 	sub rsp, 248
+	.cfi_def_cfa_offset 264
 	movdqu XMMWORD PTR [rsp+136], xmm0
 	movdqu XMMWORD PTR [rsp+120], xmm0
 	movdqu XMMWORD PTR [rsp+104], xmm0
@@ -3238,7 +3439,9 @@ vg_sha512_finalize:
 	movdqu XMMWORD PTR [rsp+24], xmm0
 	movdqu XMMWORD PTR [rsp+8], xmm0
 	add rsp, 248
+	.cfi_def_cfa_offset 16
 	add rsp, 8
+	.cfi_def_cfa_offset 8
 	xor eax, eax
 	xor ecx, ecx
 	xor edx, edx
@@ -3248,10 +3451,19 @@ vg_sha512_finalize:
 	xor r9d, r9d
 	xor r10d, r10d
 	ret
+	.cfi_endproc
 	.p2align 6
 
 vg_sha512_digest:
+	.cfi_startproc
+	.cfi_undefined 3
+	.cfi_undefined 6
+	.cfi_undefined 12
+	.cfi_undefined 13
+	.cfi_undefined 14
+	.cfi_undefined 15
 	sub rsp, 456
+	.cfi_def_cfa_offset 464
 	mov rcx, rsp
 	add rcx, 8
 	add rcx, 192
@@ -3488,6 +3700,7 @@ vg_sha512_digest:
 	mov r14, QWORD PTR [r15+224]
 	mov r15, QWORD PTR [r15+232]
 	add rsp, 456
+	.cfi_def_cfa_offset 8
 	pxor xmm0, xmm0
 	pxor xmm1, xmm1
 	pxor xmm2, xmm2
@@ -3506,7 +3719,9 @@ vg_sha512_digest:
 	pxor xmm15, xmm15
 	xor r11d, r11d
 	sub rsp, 8
+	.cfi_def_cfa_offset 16
 	sub rsp, 456
+	.cfi_def_cfa_offset 472
 	movdqu XMMWORD PTR [rsp+328], xmm0
 	movdqu XMMWORD PTR [rsp+312], xmm0
 	movdqu XMMWORD PTR [rsp+296], xmm0
@@ -3517,7 +3732,9 @@ vg_sha512_digest:
 	movdqu XMMWORD PTR [rsp+216], xmm0
 	movdqu XMMWORD PTR [rsp+200], xmm0
 	add rsp, 456
+	.cfi_def_cfa_offset 16
 	add rsp, 8
+	.cfi_def_cfa_offset 8
 	xor eax, eax
 	xor ecx, ecx
 	xor edx, edx
@@ -3527,10 +3744,19 @@ vg_sha512_digest:
 	xor r9d, r9d
 	xor r10d, r10d
 	ret
+	.cfi_endproc
 	.p2align 6
 
 vg_sha512_224_finalize_shani:
+	.cfi_startproc
+	.cfi_undefined 3
+	.cfi_undefined 6
+	.cfi_undefined 12
+	.cfi_undefined 13
+	.cfi_undefined 14
+	.cfi_undefined 15
 	sub rsp, 56
+	.cfi_def_cfa_offset 64
 	mov rcx, rsp
 	add rcx, 8
 	mov QWORD PTR [rcx], rbx
@@ -3674,6 +3900,7 @@ vg_sha512_224_finalize_shani:
 	mov r14, QWORD PTR [r15+32]
 	mov r15, QWORD PTR [r15+40]
 	add rsp, 56
+	.cfi_def_cfa_offset 8
 	vpxor xmm0, xmm0, xmm0
 	vpxor xmm1, xmm1, xmm1
 	vpxor xmm2, xmm2, xmm2
@@ -3691,9 +3918,13 @@ vg_sha512_224_finalize_shani:
 	vpxor xmm14, xmm14, xmm14
 	vpxor xmm15, xmm15, xmm15
 	sub rsp, 8
+	.cfi_def_cfa_offset 16
 	sub rsp, 56
+	.cfi_def_cfa_offset 72
 	add rsp, 56
+	.cfi_def_cfa_offset 16
 	add rsp, 8
+	.cfi_def_cfa_offset 8
 	xor eax, eax
 	xor ecx, ecx
 	xor edx, edx
@@ -3704,10 +3935,19 @@ vg_sha512_224_finalize_shani:
 	xor r10d, r10d
 	xor r11d, r11d
 	ret
+	.cfi_endproc
 	.p2align 6
 
 vg_sha512_224_digest_shani:
+	.cfi_startproc
+	.cfi_undefined 3
+	.cfi_undefined 6
+	.cfi_undefined 12
+	.cfi_undefined 13
+	.cfi_undefined 14
+	.cfi_undefined 15
 	sub rsp, 264
+	.cfi_def_cfa_offset 272
 	mov rcx, rsp
 	add rcx, 8
 	add rcx, 192
@@ -3932,6 +4172,7 @@ vg_sha512_224_digest_shani:
 	mov r14, QWORD PTR [r15+32]
 	mov r15, QWORD PTR [r15+40]
 	add rsp, 264
+	.cfi_def_cfa_offset 8
 	vpxor xmm0, xmm0, xmm0
 	vpxor xmm1, xmm1, xmm1
 	vpxor xmm2, xmm2, xmm2
@@ -3949,9 +4190,13 @@ vg_sha512_224_digest_shani:
 	vpxor xmm14, xmm14, xmm14
 	vpxor xmm15, xmm15, xmm15
 	sub rsp, 8
+	.cfi_def_cfa_offset 16
 	sub rsp, 264
+	.cfi_def_cfa_offset 280
 	add rsp, 264
+	.cfi_def_cfa_offset 16
 	add rsp, 8
+	.cfi_def_cfa_offset 8
 	xor eax, eax
 	xor ecx, ecx
 	xor edx, edx
@@ -3962,10 +4207,19 @@ vg_sha512_224_digest_shani:
 	xor r10d, r10d
 	xor r11d, r11d
 	ret
+	.cfi_endproc
 	.p2align 6
 
 vg_sha512_224_finalize_avx2:
+	.cfi_startproc
+	.cfi_undefined 3
+	.cfi_undefined 6
+	.cfi_undefined 12
+	.cfi_undefined 13
+	.cfi_undefined 14
+	.cfi_undefined 15
 	sub rsp, 1384
+	.cfi_def_cfa_offset 1392
 	mov rcx, rsp
 	add rcx, 8
 	mov QWORD PTR [rcx+1328], rbx
@@ -4109,6 +4363,7 @@ vg_sha512_224_finalize_avx2:
 	mov r14, QWORD PTR [r15+1360]
 	mov r15, QWORD PTR [r15+1368]
 	add rsp, 1384
+	.cfi_def_cfa_offset 8
 	vpxor xmm0, xmm0, xmm0
 	vpxor xmm1, xmm1, xmm1
 	vpxor xmm2, xmm2, xmm2
@@ -4127,7 +4382,9 @@ vg_sha512_224_finalize_avx2:
 	vpxor xmm15, xmm15, xmm15
 	xor r11d, r11d
 	sub rsp, 8
+	.cfi_def_cfa_offset 16
 	sub rsp, 1384
+	.cfi_def_cfa_offset 1400
 	vmovdqu YMMWORD PTR [rsp+248], ymm0
 	vmovdqu YMMWORD PTR [rsp+216], ymm0
 	vmovdqu YMMWORD PTR [rsp+184], ymm0
@@ -4138,7 +4395,9 @@ vg_sha512_224_finalize_avx2:
 	vmovdqu YMMWORD PTR [rsp+24], ymm0
 	movdqu XMMWORD PTR [rsp+8], xmm0
 	add rsp, 1384
+	.cfi_def_cfa_offset 16
 	add rsp, 8
+	.cfi_def_cfa_offset 8
 	xor eax, eax
 	xor ecx, ecx
 	xor edx, edx
@@ -4148,10 +4407,19 @@ vg_sha512_224_finalize_avx2:
 	xor r9d, r9d
 	xor r10d, r10d
 	ret
+	.cfi_endproc
 	.p2align 6
 
 vg_sha512_224_digest_avx2:
+	.cfi_startproc
+	.cfi_undefined 3
+	.cfi_undefined 6
+	.cfi_undefined 12
+	.cfi_undefined 13
+	.cfi_undefined 14
+	.cfi_undefined 15
 	sub rsp, 1592
+	.cfi_def_cfa_offset 1600
 	mov rcx, rsp
 	add rcx, 8
 	add rcx, 192
@@ -4376,6 +4644,7 @@ vg_sha512_224_digest_avx2:
 	mov r14, QWORD PTR [r15+1360]
 	mov r15, QWORD PTR [r15+1368]
 	add rsp, 1592
+	.cfi_def_cfa_offset 8
 	vpxor xmm0, xmm0, xmm0
 	vpxor xmm1, xmm1, xmm1
 	vpxor xmm2, xmm2, xmm2
@@ -4394,7 +4663,9 @@ vg_sha512_224_digest_avx2:
 	vpxor xmm15, xmm15, xmm15
 	xor r11d, r11d
 	sub rsp, 8
+	.cfi_def_cfa_offset 16
 	sub rsp, 1592
+	.cfi_def_cfa_offset 1608
 	vmovdqu YMMWORD PTR [rsp+440], ymm0
 	vmovdqu YMMWORD PTR [rsp+408], ymm0
 	vmovdqu YMMWORD PTR [rsp+376], ymm0
@@ -4405,7 +4676,9 @@ vg_sha512_224_digest_avx2:
 	vmovdqu YMMWORD PTR [rsp+216], ymm0
 	movdqu XMMWORD PTR [rsp+200], xmm0
 	add rsp, 1592
+	.cfi_def_cfa_offset 16
 	add rsp, 8
+	.cfi_def_cfa_offset 8
 	xor eax, eax
 	xor ecx, ecx
 	xor edx, edx
@@ -4415,10 +4688,19 @@ vg_sha512_224_digest_avx2:
 	xor r9d, r9d
 	xor r10d, r10d
 	ret
+	.cfi_endproc
 	.p2align 6
 
 vg_sha512_224_finalize:
+	.cfi_startproc
+	.cfi_undefined 3
+	.cfi_undefined 6
+	.cfi_undefined 12
+	.cfi_undefined 13
+	.cfi_undefined 14
+	.cfi_undefined 15
 	sub rsp, 248
+	.cfi_def_cfa_offset 256
 	mov rcx, rsp
 	add rcx, 8
 	mov QWORD PTR [rcx+192], rbx
@@ -4562,6 +4844,7 @@ vg_sha512_224_finalize:
 	mov r14, QWORD PTR [r15+224]
 	mov r15, QWORD PTR [r15+232]
 	add rsp, 248
+	.cfi_def_cfa_offset 8
 	pxor xmm0, xmm0
 	pxor xmm1, xmm1
 	pxor xmm2, xmm2
@@ -4580,7 +4863,9 @@ vg_sha512_224_finalize:
 	pxor xmm15, xmm15
 	xor r11d, r11d
 	sub rsp, 8
+	.cfi_def_cfa_offset 16
 	sub rsp, 248
+	.cfi_def_cfa_offset 264
 	movdqu XMMWORD PTR [rsp+136], xmm0
 	movdqu XMMWORD PTR [rsp+120], xmm0
 	movdqu XMMWORD PTR [rsp+104], xmm0
@@ -4591,7 +4876,9 @@ vg_sha512_224_finalize:
 	movdqu XMMWORD PTR [rsp+24], xmm0
 	movdqu XMMWORD PTR [rsp+8], xmm0
 	add rsp, 248
+	.cfi_def_cfa_offset 16
 	add rsp, 8
+	.cfi_def_cfa_offset 8
 	xor eax, eax
 	xor ecx, ecx
 	xor edx, edx
@@ -4601,10 +4888,19 @@ vg_sha512_224_finalize:
 	xor r9d, r9d
 	xor r10d, r10d
 	ret
+	.cfi_endproc
 	.p2align 6
 
 vg_sha512_224_digest:
+	.cfi_startproc
+	.cfi_undefined 3
+	.cfi_undefined 6
+	.cfi_undefined 12
+	.cfi_undefined 13
+	.cfi_undefined 14
+	.cfi_undefined 15
 	sub rsp, 456
+	.cfi_def_cfa_offset 464
 	mov rcx, rsp
 	add rcx, 8
 	add rcx, 192
@@ -4829,6 +5125,7 @@ vg_sha512_224_digest:
 	mov r14, QWORD PTR [r15+224]
 	mov r15, QWORD PTR [r15+232]
 	add rsp, 456
+	.cfi_def_cfa_offset 8
 	pxor xmm0, xmm0
 	pxor xmm1, xmm1
 	pxor xmm2, xmm2
@@ -4847,7 +5144,9 @@ vg_sha512_224_digest:
 	pxor xmm15, xmm15
 	xor r11d, r11d
 	sub rsp, 8
+	.cfi_def_cfa_offset 16
 	sub rsp, 456
+	.cfi_def_cfa_offset 472
 	movdqu XMMWORD PTR [rsp+328], xmm0
 	movdqu XMMWORD PTR [rsp+312], xmm0
 	movdqu XMMWORD PTR [rsp+296], xmm0
@@ -4858,7 +5157,9 @@ vg_sha512_224_digest:
 	movdqu XMMWORD PTR [rsp+216], xmm0
 	movdqu XMMWORD PTR [rsp+200], xmm0
 	add rsp, 456
+	.cfi_def_cfa_offset 16
 	add rsp, 8
+	.cfi_def_cfa_offset 8
 	xor eax, eax
 	xor ecx, ecx
 	xor edx, edx
@@ -4868,10 +5169,19 @@ vg_sha512_224_digest:
 	xor r9d, r9d
 	xor r10d, r10d
 	ret
+	.cfi_endproc
 	.p2align 6
 
 vg_sha512_256_finalize_shani:
+	.cfi_startproc
+	.cfi_undefined 3
+	.cfi_undefined 6
+	.cfi_undefined 12
+	.cfi_undefined 13
+	.cfi_undefined 14
+	.cfi_undefined 15
 	sub rsp, 56
+	.cfi_def_cfa_offset 64
 	mov rcx, rsp
 	add rcx, 8
 	mov QWORD PTR [rcx], rbx
@@ -5015,6 +5325,7 @@ vg_sha512_256_finalize_shani:
 	mov r14, QWORD PTR [r15+32]
 	mov r15, QWORD PTR [r15+40]
 	add rsp, 56
+	.cfi_def_cfa_offset 8
 	vpxor xmm0, xmm0, xmm0
 	vpxor xmm1, xmm1, xmm1
 	vpxor xmm2, xmm2, xmm2
@@ -5032,9 +5343,13 @@ vg_sha512_256_finalize_shani:
 	vpxor xmm14, xmm14, xmm14
 	vpxor xmm15, xmm15, xmm15
 	sub rsp, 8
+	.cfi_def_cfa_offset 16
 	sub rsp, 56
+	.cfi_def_cfa_offset 72
 	add rsp, 56
+	.cfi_def_cfa_offset 16
 	add rsp, 8
+	.cfi_def_cfa_offset 8
 	xor eax, eax
 	xor ecx, ecx
 	xor edx, edx
@@ -5045,10 +5360,19 @@ vg_sha512_256_finalize_shani:
 	xor r10d, r10d
 	xor r11d, r11d
 	ret
+	.cfi_endproc
 	.p2align 6
 
 vg_sha512_256_digest_shani:
+	.cfi_startproc
+	.cfi_undefined 3
+	.cfi_undefined 6
+	.cfi_undefined 12
+	.cfi_undefined 13
+	.cfi_undefined 14
+	.cfi_undefined 15
 	sub rsp, 264
+	.cfi_def_cfa_offset 272
 	mov rcx, rsp
 	add rcx, 8
 	add rcx, 192
@@ -5273,6 +5597,7 @@ vg_sha512_256_digest_shani:
 	mov r14, QWORD PTR [r15+32]
 	mov r15, QWORD PTR [r15+40]
 	add rsp, 264
+	.cfi_def_cfa_offset 8
 	vpxor xmm0, xmm0, xmm0
 	vpxor xmm1, xmm1, xmm1
 	vpxor xmm2, xmm2, xmm2
@@ -5290,9 +5615,13 @@ vg_sha512_256_digest_shani:
 	vpxor xmm14, xmm14, xmm14
 	vpxor xmm15, xmm15, xmm15
 	sub rsp, 8
+	.cfi_def_cfa_offset 16
 	sub rsp, 264
+	.cfi_def_cfa_offset 280
 	add rsp, 264
+	.cfi_def_cfa_offset 16
 	add rsp, 8
+	.cfi_def_cfa_offset 8
 	xor eax, eax
 	xor ecx, ecx
 	xor edx, edx
@@ -5303,10 +5632,19 @@ vg_sha512_256_digest_shani:
 	xor r10d, r10d
 	xor r11d, r11d
 	ret
+	.cfi_endproc
 	.p2align 6
 
 vg_sha512_256_finalize_avx2:
+	.cfi_startproc
+	.cfi_undefined 3
+	.cfi_undefined 6
+	.cfi_undefined 12
+	.cfi_undefined 13
+	.cfi_undefined 14
+	.cfi_undefined 15
 	sub rsp, 1384
+	.cfi_def_cfa_offset 1392
 	mov rcx, rsp
 	add rcx, 8
 	mov QWORD PTR [rcx+1328], rbx
@@ -5450,6 +5788,7 @@ vg_sha512_256_finalize_avx2:
 	mov r14, QWORD PTR [r15+1360]
 	mov r15, QWORD PTR [r15+1368]
 	add rsp, 1384
+	.cfi_def_cfa_offset 8
 	vpxor xmm0, xmm0, xmm0
 	vpxor xmm1, xmm1, xmm1
 	vpxor xmm2, xmm2, xmm2
@@ -5468,7 +5807,9 @@ vg_sha512_256_finalize_avx2:
 	vpxor xmm15, xmm15, xmm15
 	xor r11d, r11d
 	sub rsp, 8
+	.cfi_def_cfa_offset 16
 	sub rsp, 1384
+	.cfi_def_cfa_offset 1400
 	vmovdqu YMMWORD PTR [rsp+248], ymm0
 	vmovdqu YMMWORD PTR [rsp+216], ymm0
 	vmovdqu YMMWORD PTR [rsp+184], ymm0
@@ -5479,7 +5820,9 @@ vg_sha512_256_finalize_avx2:
 	vmovdqu YMMWORD PTR [rsp+24], ymm0
 	movdqu XMMWORD PTR [rsp+8], xmm0
 	add rsp, 1384
+	.cfi_def_cfa_offset 16
 	add rsp, 8
+	.cfi_def_cfa_offset 8
 	xor eax, eax
 	xor ecx, ecx
 	xor edx, edx
@@ -5489,10 +5832,19 @@ vg_sha512_256_finalize_avx2:
 	xor r9d, r9d
 	xor r10d, r10d
 	ret
+	.cfi_endproc
 	.p2align 6
 
 vg_sha512_256_digest_avx2:
+	.cfi_startproc
+	.cfi_undefined 3
+	.cfi_undefined 6
+	.cfi_undefined 12
+	.cfi_undefined 13
+	.cfi_undefined 14
+	.cfi_undefined 15
 	sub rsp, 1592
+	.cfi_def_cfa_offset 1600
 	mov rcx, rsp
 	add rcx, 8
 	add rcx, 192
@@ -5717,6 +6069,7 @@ vg_sha512_256_digest_avx2:
 	mov r14, QWORD PTR [r15+1360]
 	mov r15, QWORD PTR [r15+1368]
 	add rsp, 1592
+	.cfi_def_cfa_offset 8
 	vpxor xmm0, xmm0, xmm0
 	vpxor xmm1, xmm1, xmm1
 	vpxor xmm2, xmm2, xmm2
@@ -5735,7 +6088,9 @@ vg_sha512_256_digest_avx2:
 	vpxor xmm15, xmm15, xmm15
 	xor r11d, r11d
 	sub rsp, 8
+	.cfi_def_cfa_offset 16
 	sub rsp, 1592
+	.cfi_def_cfa_offset 1608
 	vmovdqu YMMWORD PTR [rsp+440], ymm0
 	vmovdqu YMMWORD PTR [rsp+408], ymm0
 	vmovdqu YMMWORD PTR [rsp+376], ymm0
@@ -5746,7 +6101,9 @@ vg_sha512_256_digest_avx2:
 	vmovdqu YMMWORD PTR [rsp+216], ymm0
 	movdqu XMMWORD PTR [rsp+200], xmm0
 	add rsp, 1592
+	.cfi_def_cfa_offset 16
 	add rsp, 8
+	.cfi_def_cfa_offset 8
 	xor eax, eax
 	xor ecx, ecx
 	xor edx, edx
@@ -5756,10 +6113,19 @@ vg_sha512_256_digest_avx2:
 	xor r9d, r9d
 	xor r10d, r10d
 	ret
+	.cfi_endproc
 	.p2align 6
 
 vg_sha512_256_finalize:
+	.cfi_startproc
+	.cfi_undefined 3
+	.cfi_undefined 6
+	.cfi_undefined 12
+	.cfi_undefined 13
+	.cfi_undefined 14
+	.cfi_undefined 15
 	sub rsp, 248
+	.cfi_def_cfa_offset 256
 	mov rcx, rsp
 	add rcx, 8
 	mov QWORD PTR [rcx+192], rbx
@@ -5903,6 +6269,7 @@ vg_sha512_256_finalize:
 	mov r14, QWORD PTR [r15+224]
 	mov r15, QWORD PTR [r15+232]
 	add rsp, 248
+	.cfi_def_cfa_offset 8
 	pxor xmm0, xmm0
 	pxor xmm1, xmm1
 	pxor xmm2, xmm2
@@ -5921,7 +6288,9 @@ vg_sha512_256_finalize:
 	pxor xmm15, xmm15
 	xor r11d, r11d
 	sub rsp, 8
+	.cfi_def_cfa_offset 16
 	sub rsp, 248
+	.cfi_def_cfa_offset 264
 	movdqu XMMWORD PTR [rsp+136], xmm0
 	movdqu XMMWORD PTR [rsp+120], xmm0
 	movdqu XMMWORD PTR [rsp+104], xmm0
@@ -5932,7 +6301,9 @@ vg_sha512_256_finalize:
 	movdqu XMMWORD PTR [rsp+24], xmm0
 	movdqu XMMWORD PTR [rsp+8], xmm0
 	add rsp, 248
+	.cfi_def_cfa_offset 16
 	add rsp, 8
+	.cfi_def_cfa_offset 8
 	xor eax, eax
 	xor ecx, ecx
 	xor edx, edx
@@ -5942,10 +6313,19 @@ vg_sha512_256_finalize:
 	xor r9d, r9d
 	xor r10d, r10d
 	ret
+	.cfi_endproc
 	.p2align 6
 
 vg_sha512_256_digest:
+	.cfi_startproc
+	.cfi_undefined 3
+	.cfi_undefined 6
+	.cfi_undefined 12
+	.cfi_undefined 13
+	.cfi_undefined 14
+	.cfi_undefined 15
 	sub rsp, 456
+	.cfi_def_cfa_offset 464
 	mov rcx, rsp
 	add rcx, 8
 	add rcx, 192
@@ -6170,6 +6550,7 @@ vg_sha512_256_digest:
 	mov r14, QWORD PTR [r15+224]
 	mov r15, QWORD PTR [r15+232]
 	add rsp, 456
+	.cfi_def_cfa_offset 8
 	pxor xmm0, xmm0
 	pxor xmm1, xmm1
 	pxor xmm2, xmm2
@@ -6188,7 +6569,9 @@ vg_sha512_256_digest:
 	pxor xmm15, xmm15
 	xor r11d, r11d
 	sub rsp, 8
+	.cfi_def_cfa_offset 16
 	sub rsp, 456
+	.cfi_def_cfa_offset 472
 	movdqu XMMWORD PTR [rsp+328], xmm0
 	movdqu XMMWORD PTR [rsp+312], xmm0
 	movdqu XMMWORD PTR [rsp+296], xmm0
@@ -6199,7 +6582,9 @@ vg_sha512_256_digest:
 	movdqu XMMWORD PTR [rsp+216], xmm0
 	movdqu XMMWORD PTR [rsp+200], xmm0
 	add rsp, 456
+	.cfi_def_cfa_offset 16
 	add rsp, 8
+	.cfi_def_cfa_offset 8
 	xor eax, eax
 	xor ecx, ecx
 	xor edx, edx
@@ -6209,4 +6594,5 @@ vg_sha512_256_digest:
 	xor r9d, r9d
 	xor r10d, r10d
 	ret
+	.cfi_endproc
 	.p2align 6

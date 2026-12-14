@@ -11,10 +11,17 @@
 #[unsafe(naked)]
 pub(crate) unsafe extern "sysv64" fn vg_mlkem16_sample8_fin_avx512() {
     core::arch::naked_asm!(
+        vg_cfi!(".cfi_startproc"),
+        vg_cfi!(".cfi_undefined 3"),
+        vg_cfi!(".cfi_undefined 6"),
+        vg_cfi!(".cfi_undefined 12"),
+        vg_cfi!(".cfi_undefined 13"),
+        vg_cfi!(".cfi_undefined 14"),
         r#".base64 "SImaIBEAAEiJqigRAABMiaIwEQAATImqOBEAAEyJskARAABIidNJifxJifVBvgEAAAA="
 call {vg_mlkem16_sample_fin_avx512}
-.base64 "ww=="
-.p2align 6"#,
+.base64 "ww==""#,
+        vg_cfi!(".cfi_endproc"),
+        r".p2align 6",
         vg_mlkem16_sample_fin_avx512 = sym crate::mlkem1024::vg_mlkem16_sample_fin_avx512::vg_mlkem16_sample_fin_avx512,
     )
 }

@@ -11,7 +11,16 @@
 #[unsafe(naked)]
 pub(crate) unsafe extern "sysv64" fn vg_rsa_pkcs1_sign_precomputed_shared() {
     core::arch::naked_asm!(
-        r#".base64 "SIHsqAQAAEiJfCRwSIl0JHhIiZQkgAAAAEiJjCSIAAAATImEJJAAAABMiYwkmAAAAEmJ4EmBwKAAAABIi5QksAQAAInSSIu0JLgEAABMi4wkwAQAAIP6AA=="
+        vg_cfi!(".cfi_startproc"),
+        vg_cfi!(".cfi_undefined 3"),
+        vg_cfi!(".cfi_undefined 6"),
+        vg_cfi!(".cfi_undefined 12"),
+        vg_cfi!(".cfi_undefined 13"),
+        vg_cfi!(".cfi_undefined 14"),
+        vg_cfi!(".cfi_undefined 15"),
+        r#".base64 "SIHsqAQAAA==""#,
+        vg_cfi!(".cfi_def_cfa_offset 1200"),
+        r#".base64 "SIl8JHBIiXQkeEiJlCSAAAAASImMJIgAAABMiYQkkAAAAEyJjCSYAAAASYngSYHAoAAAAEiLlCSwBAAAidJIi7QkuAQAAEyLjCTABAAAg/oA"
 je 20f
 .base64 "g/oB"
 je 22f
@@ -189,7 +198,10 @@ jmp 255f
 .base64 "iAdIg8cBSYPqAQ=="
 jne 257b
 255:
-.base64 "SIHEqAQAAMM="
-.p2align 6"#,
+.base64 "SIHEqAQAAA==""#,
+        vg_cfi!(".cfi_def_cfa_offset 8"),
+        r#".base64 "ww==""#,
+        vg_cfi!(".cfi_endproc"),
+        r".p2align 6",
     )
 }

@@ -5,7 +5,15 @@
 // gives.
 
 vg_triple_des_expand_key:
+	.cfi_startproc
+	.cfi_undefined 3
+	.cfi_undefined 6
+	.cfi_undefined 12
+	.cfi_undefined 13
+	.cfi_undefined 14
+	.cfi_undefined 15
 	sub rsp, 520
+	.cfi_def_cfa_offset 528
 	mov rcx, rsp
 	add rcx, 8
 	mov QWORD PTR [rcx], rbx
@@ -1337,6 +1345,7 @@ vg_triple_des_expand_key:
 	movdqu XMMWORD PTR [rsp+488], xmm0
 	movdqu XMMWORD PTR [rsp+504], xmm0
 	add rsp, 520
+	.cfi_def_cfa_offset 8
 	pxor xmm0, xmm0
 	pxor xmm1, xmm1
 	pxor xmm2, xmm2
@@ -1355,10 +1364,14 @@ vg_triple_des_expand_key:
 	pxor xmm15, xmm15
 	xor r11d, r11d
 	sub rsp, 8
+	.cfi_def_cfa_offset 16
 	sub rsp, 512
+	.cfi_def_cfa_offset 528
 	movdqu XMMWORD PTR [rsp], xmm0
 	add rsp, 512
+	.cfi_def_cfa_offset 16
 	add rsp, 8
+	.cfi_def_cfa_offset 8
 	xor eax, eax
 	xor ecx, ecx
 	xor edx, edx
@@ -1368,10 +1381,19 @@ vg_triple_des_expand_key:
 	xor r9d, r9d
 	xor r10d, r10d
 	ret
+	.cfi_endproc
 	.p2align 6
 
 vg_triple_des_ecb_encrypt_avx512:
+	.cfi_startproc
+	.cfi_undefined 3
+	.cfi_undefined 6
+	.cfi_undefined 12
+	.cfi_undefined 13
+	.cfi_undefined 14
+	.cfi_undefined 15
 	sub rsp, 1032
+	.cfi_def_cfa_offset 1040
 	mov rcx, rsp
 	add rcx, 8
 	cmp rdx, 512
@@ -1533,6 +1555,7 @@ vg_triple_des_ecb_encrypt_avx512:
 	movdqu XMMWORD PTR [rsp+1000], xmm0
 	movdqu XMMWORD PTR [rsp+1016], xmm0
 	add rsp, 1032
+	.cfi_def_cfa_offset 8
 	vpxor xmm0, xmm0, xmm0
 	vpxor xmm1, xmm1, xmm1
 	vpxor xmm2, xmm2, xmm2
@@ -1551,10 +1574,14 @@ vg_triple_des_ecb_encrypt_avx512:
 	vpxor xmm15, xmm15, xmm15
 	xor r11d, r11d
 	sub rsp, 8
+	.cfi_def_cfa_offset 16
 	sub rsp, 1040
+	.cfi_def_cfa_offset 1056
 	movdqu XMMWORD PTR [rsp+16], xmm0
 	add rsp, 1040
+	.cfi_def_cfa_offset 16
 	add rsp, 8
+	.cfi_def_cfa_offset 8
 	xor eax, eax
 	xor ecx, ecx
 	xor edx, edx
@@ -1564,10 +1591,19 @@ vg_triple_des_ecb_encrypt_avx512:
 	xor r9d, r9d
 	xor r10d, r10d
 	ret
+	.cfi_endproc
 	.p2align 6
 
 vg_triple_des_ecb_encrypt_avx2:
+	.cfi_startproc
+	.cfi_undefined 3
+	.cfi_undefined 6
+	.cfi_undefined 12
+	.cfi_undefined 13
+	.cfi_undefined 14
+	.cfi_undefined 15
 	sub rsp, 1032
+	.cfi_def_cfa_offset 1040
 	mov rcx, rsp
 	add rcx, 8
 	cmp rdx, 256
@@ -1685,6 +1721,7 @@ vg_triple_des_ecb_encrypt_avx2:
 	movdqu XMMWORD PTR [rsp+1000], xmm0
 	movdqu XMMWORD PTR [rsp+1016], xmm0
 	add rsp, 1032
+	.cfi_def_cfa_offset 8
 	vpxor xmm0, xmm0, xmm0
 	vpxor xmm1, xmm1, xmm1
 	vpxor xmm2, xmm2, xmm2
@@ -1703,10 +1740,14 @@ vg_triple_des_ecb_encrypt_avx2:
 	vpxor xmm15, xmm15, xmm15
 	xor r11d, r11d
 	sub rsp, 8
+	.cfi_def_cfa_offset 16
 	sub rsp, 1040
+	.cfi_def_cfa_offset 1056
 	movdqu XMMWORD PTR [rsp+16], xmm0
 	add rsp, 1040
+	.cfi_def_cfa_offset 16
 	add rsp, 8
+	.cfi_def_cfa_offset 8
 	xor eax, eax
 	xor ecx, ecx
 	xor edx, edx
@@ -1716,10 +1757,19 @@ vg_triple_des_ecb_encrypt_avx2:
 	xor r9d, r9d
 	xor r10d, r10d
 	ret
+	.cfi_endproc
 	.p2align 6
 
 vg_triple_des_ecb_encrypt:
+	.cfi_startproc
+	.cfi_undefined 3
+	.cfi_undefined 6
+	.cfi_undefined 12
+	.cfi_undefined 13
+	.cfi_undefined 14
+	.cfi_undefined 15
 	sub rsp, 1032
+	.cfi_def_cfa_offset 1040
 	mov rcx, rsp
 	add rcx, 8
 	call {vg_triple_des_ecb_encrypt_scratch}
@@ -1790,6 +1840,7 @@ vg_triple_des_ecb_encrypt:
 	movdqu XMMWORD PTR [rsp+1000], xmm0
 	movdqu XMMWORD PTR [rsp+1016], xmm0
 	add rsp, 1032
+	.cfi_def_cfa_offset 8
 	pxor xmm0, xmm0
 	pxor xmm1, xmm1
 	pxor xmm2, xmm2
@@ -1808,10 +1859,14 @@ vg_triple_des_ecb_encrypt:
 	pxor xmm15, xmm15
 	xor r11d, r11d
 	sub rsp, 8
+	.cfi_def_cfa_offset 16
 	sub rsp, 1040
+	.cfi_def_cfa_offset 1056
 	movdqu XMMWORD PTR [rsp+16], xmm0
 	add rsp, 1040
+	.cfi_def_cfa_offset 16
 	add rsp, 8
+	.cfi_def_cfa_offset 8
 	xor eax, eax
 	xor ecx, ecx
 	xor edx, edx
@@ -1821,10 +1876,19 @@ vg_triple_des_ecb_encrypt:
 	xor r9d, r9d
 	xor r10d, r10d
 	ret
+	.cfi_endproc
 	.p2align 6
 
 vg_triple_des_ecb_decrypt_avx512:
+	.cfi_startproc
+	.cfi_undefined 3
+	.cfi_undefined 6
+	.cfi_undefined 12
+	.cfi_undefined 13
+	.cfi_undefined 14
+	.cfi_undefined 15
 	sub rsp, 1032
+	.cfi_def_cfa_offset 1040
 	mov rcx, rsp
 	add rcx, 8
 	cmp rdx, 512
@@ -1986,6 +2050,7 @@ vg_triple_des_ecb_decrypt_avx512:
 	movdqu XMMWORD PTR [rsp+1000], xmm0
 	movdqu XMMWORD PTR [rsp+1016], xmm0
 	add rsp, 1032
+	.cfi_def_cfa_offset 8
 	vpxor xmm0, xmm0, xmm0
 	vpxor xmm1, xmm1, xmm1
 	vpxor xmm2, xmm2, xmm2
@@ -2004,10 +2069,14 @@ vg_triple_des_ecb_decrypt_avx512:
 	vpxor xmm15, xmm15, xmm15
 	xor r11d, r11d
 	sub rsp, 8
+	.cfi_def_cfa_offset 16
 	sub rsp, 1040
+	.cfi_def_cfa_offset 1056
 	movdqu XMMWORD PTR [rsp+16], xmm0
 	add rsp, 1040
+	.cfi_def_cfa_offset 16
 	add rsp, 8
+	.cfi_def_cfa_offset 8
 	xor eax, eax
 	xor ecx, ecx
 	xor edx, edx
@@ -2017,10 +2086,19 @@ vg_triple_des_ecb_decrypt_avx512:
 	xor r9d, r9d
 	xor r10d, r10d
 	ret
+	.cfi_endproc
 	.p2align 6
 
 vg_triple_des_ecb_decrypt_avx2:
+	.cfi_startproc
+	.cfi_undefined 3
+	.cfi_undefined 6
+	.cfi_undefined 12
+	.cfi_undefined 13
+	.cfi_undefined 14
+	.cfi_undefined 15
 	sub rsp, 1032
+	.cfi_def_cfa_offset 1040
 	mov rcx, rsp
 	add rcx, 8
 	cmp rdx, 256
@@ -2138,6 +2216,7 @@ vg_triple_des_ecb_decrypt_avx2:
 	movdqu XMMWORD PTR [rsp+1000], xmm0
 	movdqu XMMWORD PTR [rsp+1016], xmm0
 	add rsp, 1032
+	.cfi_def_cfa_offset 8
 	vpxor xmm0, xmm0, xmm0
 	vpxor xmm1, xmm1, xmm1
 	vpxor xmm2, xmm2, xmm2
@@ -2156,10 +2235,14 @@ vg_triple_des_ecb_decrypt_avx2:
 	vpxor xmm15, xmm15, xmm15
 	xor r11d, r11d
 	sub rsp, 8
+	.cfi_def_cfa_offset 16
 	sub rsp, 1040
+	.cfi_def_cfa_offset 1056
 	movdqu XMMWORD PTR [rsp+16], xmm0
 	add rsp, 1040
+	.cfi_def_cfa_offset 16
 	add rsp, 8
+	.cfi_def_cfa_offset 8
 	xor eax, eax
 	xor ecx, ecx
 	xor edx, edx
@@ -2169,10 +2252,19 @@ vg_triple_des_ecb_decrypt_avx2:
 	xor r9d, r9d
 	xor r10d, r10d
 	ret
+	.cfi_endproc
 	.p2align 6
 
 vg_triple_des_ecb_decrypt:
+	.cfi_startproc
+	.cfi_undefined 3
+	.cfi_undefined 6
+	.cfi_undefined 12
+	.cfi_undefined 13
+	.cfi_undefined 14
+	.cfi_undefined 15
 	sub rsp, 1032
+	.cfi_def_cfa_offset 1040
 	mov rcx, rsp
 	add rcx, 8
 	call {vg_triple_des_ecb_decrypt_scratch}
@@ -2243,6 +2335,7 @@ vg_triple_des_ecb_decrypt:
 	movdqu XMMWORD PTR [rsp+1000], xmm0
 	movdqu XMMWORD PTR [rsp+1016], xmm0
 	add rsp, 1032
+	.cfi_def_cfa_offset 8
 	pxor xmm0, xmm0
 	pxor xmm1, xmm1
 	pxor xmm2, xmm2
@@ -2261,10 +2354,14 @@ vg_triple_des_ecb_decrypt:
 	pxor xmm15, xmm15
 	xor r11d, r11d
 	sub rsp, 8
+	.cfi_def_cfa_offset 16
 	sub rsp, 1040
+	.cfi_def_cfa_offset 1056
 	movdqu XMMWORD PTR [rsp+16], xmm0
 	add rsp, 1040
+	.cfi_def_cfa_offset 16
 	add rsp, 8
+	.cfi_def_cfa_offset 8
 	xor eax, eax
 	xor ecx, ecx
 	xor edx, edx
@@ -2274,4 +2371,5 @@ vg_triple_des_ecb_decrypt:
 	xor r9d, r9d
 	xor r10d, r10d
 	ret
+	.cfi_endproc
 	.p2align 6

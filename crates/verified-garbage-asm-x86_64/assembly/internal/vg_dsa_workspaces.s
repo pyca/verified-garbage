@@ -5,6 +5,12 @@
 // gives.
 
 vg_dsa_workspaces:
+	.cfi_startproc
+	.cfi_undefined 3
+	.cfi_undefined 6
+	.cfi_undefined 12
+	.cfi_undefined 14
+	.cfi_undefined 15
 	mov r12d, 48
 	mov QWORD PTR [rdi+48], r12
 	xor eax, eax
@@ -257,4 +263,5 @@ vg_dsa_workspaces:
 	mov QWORD PTR [rdi+56], r15
 	mov rdi, QWORD PTR [rdi+128]
 	ret
+	.cfi_endproc
 	.p2align 6

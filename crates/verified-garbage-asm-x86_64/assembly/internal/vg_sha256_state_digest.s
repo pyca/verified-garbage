@@ -5,6 +5,9 @@
 // gives.
 
 vg_sha256_state_digest:
+	.cfi_startproc
+	.cfi_undefined 3
+	.cfi_undefined 6
 	mov r8, rbx
 	mov r9, rbp
 	mov rbx, rdi
@@ -36,4 +39,5 @@ vg_sha256_state_digest:
 	mov rbx, r8
 	mov rbp, r9
 	ret
+	.cfi_endproc
 	.p2align 6

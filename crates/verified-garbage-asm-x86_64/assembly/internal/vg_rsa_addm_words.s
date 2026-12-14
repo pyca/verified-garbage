@@ -5,6 +5,9 @@
 // gives.
 
 vg_rsa_addm_words:
+	.cfi_startproc
+	.cfi_undefined 6
+	.cfi_undefined 14
 	xor r14d, r14d
 20:
 	mov rax, QWORD PTR [r10+r14*8]
@@ -17,4 +20,5 @@ vg_rsa_addm_words:
 	cmp r14, r12
 	jne 20b
 	ret
+	.cfi_endproc
 	.p2align 6

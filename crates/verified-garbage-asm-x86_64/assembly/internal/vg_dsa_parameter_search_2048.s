@@ -5,7 +5,15 @@
 // gives.
 
 vg_dsa_parameter_search_2048:
+	.cfi_startproc
+	.cfi_undefined 3
+	.cfi_undefined 6
+	.cfi_undefined 12
+	.cfi_undefined 13
+	.cfi_undefined 14
+	.cfi_undefined 15
 	sub rsp, 48
+	.cfi_def_cfa_offset 56
 	mov QWORD PTR [rsp], rbx
 	mov QWORD PTR [rsp+8], rbp
 	mov QWORD PTR [rsp+16], r12
@@ -13,7 +21,9 @@ vg_dsa_parameter_search_2048:
 	mov QWORD PTR [rsp+32], r14
 	mov QWORD PTR [rsp+40], r15
 	sub rsp, 32
+	.cfi_def_cfa_offset 88
 	sub rsp, 296
+	.cfi_def_cfa_offset 384
 	mov QWORD PTR [rsp+232], rax
 	mov QWORD PTR [rsp+240], r10
 	mov QWORD PTR [rsp+248], r11
@@ -2387,7 +2397,9 @@ vg_dsa_parameter_search_2048:
 	mov eax, 3
 2121:
 	add rsp, 296
+	.cfi_def_cfa_offset 88
 	add rsp, 32
+	.cfi_def_cfa_offset 56
 	mov rbx, QWORD PTR [rsp]
 	mov rbp, QWORD PTR [rsp+8]
 	mov r12, QWORD PTR [rsp+16]
@@ -2395,5 +2407,7 @@ vg_dsa_parameter_search_2048:
 	mov r14, QWORD PTR [rsp+32]
 	mov r15, QWORD PTR [rsp+40]
 	add rsp, 48
+	.cfi_def_cfa_offset 8
 	ret
+	.cfi_endproc
 	.p2align 6

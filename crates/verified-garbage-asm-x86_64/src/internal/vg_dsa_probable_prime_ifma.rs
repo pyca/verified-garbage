@@ -11,7 +11,16 @@
 #[unsafe(naked)]
 pub(crate) unsafe extern "sysv64" fn vg_dsa_probable_prime_ifma() {
     core::arch::naked_asm!(
-        r#".base64 "SIPsOEiJHCRIiWwkCEyJZCQQTIlsJBhMiXQkIEyJfCQoTIlEJDBNichJidFIif5IgccAcAAATYnEScHsBrgEAAAASYH4AQEAAEwPQuBMiWcwMcBIiUc4TIngSIPAAkgBwEgBwEgBwEiJ+kiBwgABAABIiVdASAHCSIlXSEgBwkiJV1BIAcJIiVdYSAHCSIlXYEgBwkiJV2hIAcJIiVdwSAHCSIlXeEgBwkyJ4EiDwAJIweADSImH4AAAAEiJ8EgFAGgAAEiJh4AAAABMicJIweoDSInQQboYAAAASYH4oAAAAEkPRMJIiYeIAAAASImXkAAAALhAAAAAuoAAAABJgfgBCAAASA9DwkiJh5gAAAC4gGMAALpAYwAASYH4AQEAAEgPQsJIifJIAcJIiZegAAAATImPuAAAAEiJj8AAAAAxwEiJh8gAAABMi0dATItnMDHARTH2"
+        vg_cfi!(".cfi_startproc"),
+        vg_cfi!(".cfi_undefined 3"),
+        vg_cfi!(".cfi_undefined 6"),
+        vg_cfi!(".cfi_undefined 12"),
+        vg_cfi!(".cfi_undefined 13"),
+        vg_cfi!(".cfi_undefined 14"),
+        vg_cfi!(".cfi_undefined 15"),
+        r#".base64 "SIPsOA==""#,
+        vg_cfi!(".cfi_def_cfa_offset 64"),
+        r#".base64 "SIkcJEiJbCQITIlkJBBMiWwkGEyJdCQgTIl8JChMiUQkME2JyEmJ0UiJ/kiBxwBwAABNicRJwewGuAQAAABJgfgBAQAATA9C4EyJZzAxwEiJRzhMieBIg8ACSAHASAHASAHASIn6SIHCAAEAAEiJV0BIAcJIiVdISAHCSIlXUEgBwkiJV1hIAcJIiVdgSAHCSIlXaEgBwkiJV3BIAcJIiVd4SAHCTIngSIPAAkjB4ANIiYfgAAAASInwSAUAaAAASImHgAAAAEyJwkjB6gNIidBBuhgAAABJgfigAAAASQ9EwkiJh4gAAABIiZeQAAAAuEAAAAC6gAAAAEmB+AEIAABID0PCSImHmAAAALiAYwAAukBjAABJgfgBAQAASA9CwkiJ8kgBwkiJl6AAAABMiY+4AAAASImPwAAAADHASImHyAAAAEyLR0BMi2cwMcBFMfY="
 20:
 .base64 "S4kE8EmDxgFNOeY="
 jne 20b
@@ -100,8 +109,11 @@ jmp 28f
 .base64 "SIuH6AAAAEiD+AQ="
 je 26b
 25:
-.base64 "SIuHyAAAAEyLRCQwSYkASIuH6AAAAEiJwUjR6UgpyEiLHCRIi2wkCEyLZCQQTItsJBhMi3QkIEyLfCQoSIPEOMM="
-.p2align 6"#,
+.base64 "SIuHyAAAAEyLRCQwSYkASIuH6AAAAEiJwUjR6UgpyEiLHCRIi2wkCEyLZCQQTItsJBhMi3QkIEyLfCQoSIPEOA==""#,
+        vg_cfi!(".cfi_def_cfa_offset 8"),
+        r#".base64 "ww==""#,
+        vg_cfi!(".cfi_endproc"),
+        r".p2align 6",
         vg_rsa_keygen_trial = sym crate::rsa_keygen::vg_rsa_keygen_trial::vg_rsa_keygen_trial,
         vg_dsa_prime_setup_adx = sym crate::dsa::vg_dsa_prime_setup_adx::vg_dsa_prime_setup_adx,
         vg_rsa_mont_mul_adx = sym crate::rsa::vg_rsa_mont_mul_adx::vg_rsa_mont_mul_adx,

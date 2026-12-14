@@ -5,6 +5,8 @@
 // gives.
 
 vg_ifma_to52_3072:
+	.cfi_startproc
+	.cfi_undefined 6
 	mov rax, QWORD PTR [rsi]
 	and rax, r12
 	mov QWORD PTR [r11], rax
@@ -462,4 +464,5 @@ vg_ifma_to52_3072:
 	and rax, r12
 	mov QWORD PTR [r11+472], rax
 	ret
+	.cfi_endproc
 	.p2align 6

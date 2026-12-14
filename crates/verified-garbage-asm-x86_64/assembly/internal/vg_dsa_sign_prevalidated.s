@@ -5,7 +5,15 @@
 // gives.
 
 vg_dsa_sign_prevalidated:
+	.cfi_startproc
+	.cfi_undefined 3
+	.cfi_undefined 6
+	.cfi_undefined 12
+	.cfi_undefined 13
+	.cfi_undefined 14
+	.cfi_undefined 15
 	sub rsp, 56
+	.cfi_def_cfa_offset 64
 	mov rax, QWORD PTR [rsp+64]
 	mov QWORD PTR [rsp], rax
 	mov rax, QWORD PTR [rsp+72]
@@ -22,5 +30,7 @@ vg_dsa_sign_prevalidated:
 	mov QWORD PTR [rsp+48], rax
 	call {vg_dsa_sign_prevalidated_shared}
 	add rsp, 56
+	.cfi_def_cfa_offset 8
 	ret
+	.cfi_endproc
 	.p2align 6

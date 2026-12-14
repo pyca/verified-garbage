@@ -5,6 +5,8 @@
 // gives.
 
 vg_p384_comb_next:
+	.cfi_startproc
+	.cfi_undefined 3
 	mov QWORD PTR [rdi+2024], rbx
 	mov rax, rbx
 	sub rax, 1
@@ -74,4 +76,5 @@ vg_p384_comb_next:
 	pxor xmm11, xmm11
 	mov rbx, QWORD PTR [rdi+2024]
 	ret
+	.cfi_endproc
 	.p2align 6

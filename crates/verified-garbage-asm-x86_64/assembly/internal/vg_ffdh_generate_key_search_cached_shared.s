@@ -5,6 +5,13 @@
 // gives.
 
 vg_ffdh_generate_key_search_cached_shared:
+	.cfi_startproc
+	.cfi_undefined 3
+	.cfi_undefined 6
+	.cfi_undefined 12
+	.cfi_undefined 13
+	.cfi_undefined 14
+	.cfi_undefined 15
 	mov rax, QWORD PTR [rsp+56]
 	mov QWORD PTR [rax+32], r12
 	mov r12, rax
@@ -35,6 +42,7 @@ vg_ffdh_generate_key_search_cached_shared:
 	cmp rax, QWORD PTR [r12+16]
 	jb 25f
 	sub rsp, 56
+	.cfi_def_cfa_offset 64
 	mov rdi, QWORD PTR [r12+40]
 	mov rsi, QWORD PTR [r12+16]
 	mov rdx, QWORD PTR [r12+48]
@@ -55,6 +63,7 @@ vg_ffdh_generate_key_search_cached_shared:
 	mov QWORD PTR [rsp+48], rax
 	call {vg_ffdh_generate_key_cached_shared}
 	add rsp, 56
+	.cfi_def_cfa_offset 8
 	mov eax, eax
 	mov rcx, QWORD PTR [r12+16]
 	mov rdx, QWORD PTR [r12+72]
@@ -207,4 +216,5 @@ vg_ffdh_generate_key_search_cached_shared:
 	mov r12, QWORD PTR [r12+32]
 	mov QWORD PTR [rdx], rcx
 	ret
+	.cfi_endproc
 	.p2align 6

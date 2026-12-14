@@ -5,6 +5,13 @@
 // gives.
 
 vg_sha1_compress:
+	.cfi_startproc
+	.cfi_undefined 3
+	.cfi_undefined 6
+	.cfi_undefined 12
+	.cfi_undefined 13
+	.cfi_undefined 14
+	.cfi_undefined 15
 	mov QWORD PTR [rcx+64], rbx
 	mov QWORD PTR [rcx+72], rbp
 	mov QWORD PTR [rcx+80], r12
@@ -1432,4 +1439,5 @@ vg_sha1_compress:
 	mov r14, QWORD PTR [rcx+96]
 	mov r15, QWORD PTR [rcx+104]
 	ret
+	.cfi_endproc
 	.p2align 6

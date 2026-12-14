@@ -5,6 +5,13 @@
 // gives.
 
 vg_p521_joint:
+	.cfi_startproc
+	.cfi_undefined 3
+	.cfi_undefined 6
+	.cfi_undefined 12
+	.cfi_undefined 13
+	.cfi_undefined 14
+	.cfi_undefined 15
 	mov r8, QWORD PTR [rdi+2512]
 	mov r9, QWORD PTR [rdi+2520]
 	mov r10, QWORD PTR [rdi+2528]
@@ -3786,4 +3793,5 @@ vg_p521_joint:
 	test rbx, rbx
 	jne 217b
 	ret
+	.cfi_endproc
 	.p2align 6

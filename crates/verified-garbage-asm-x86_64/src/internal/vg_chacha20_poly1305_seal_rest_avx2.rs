@@ -11,6 +11,13 @@
 #[unsafe(naked)]
 pub(crate) unsafe extern "sysv64" fn vg_chacha20_poly1305_seal_rest_avx2() {
     core::arch::naked_asm!(
+        vg_cfi!(".cfi_startproc"),
+        vg_cfi!(".cfi_undefined 3"),
+        vg_cfi!(".cfi_undefined 6"),
+        vg_cfi!(".cfi_undefined 12"),
+        vg_cfi!(".cfi_undefined 13"),
+        vg_cfi!(".cfi_undefined 14"),
+        vg_cfi!(".cfi_undefined 15"),
         r#"jb 20f
 21:
 call {vg_chacha20_poly1305_setup}
@@ -63,8 +70,9 @@ call {vg_chacha20_poly1305_rounds3_one}
 call {vg_chacha20_poly1305_xor_last}
 27:
 23:
-.base64 "ww=="
-.p2align 6"#,
+.base64 "ww==""#,
+        vg_cfi!(".cfi_endproc"),
+        r".p2align 6",
         vg_chacha20_poly1305_setup = sym crate::chacha20::vg_chacha20_poly1305_setup::vg_chacha20_poly1305_setup,
         vg_chacha20_poly1305_rounds4_avx2 = sym crate::chacha20::vg_chacha20_poly1305_rounds4_avx2::vg_chacha20_poly1305_rounds4_avx2,
         vg_chacha20_poly1305_rounds3_avx2 = sym crate::chacha20::vg_chacha20_poly1305_rounds3_avx2::vg_chacha20_poly1305_rounds3_avx2,

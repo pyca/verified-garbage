@@ -11,13 +11,21 @@
 #[unsafe(naked)]
 pub(crate) unsafe extern "sysv64" fn vg_rsa_check_reduce_one() {
     core::arch::naked_asm!(
+        vg_cfi!(".cfi_startproc"),
+        vg_cfi!(".cfi_undefined 3"),
+        vg_cfi!(".cfi_undefined 6"),
+        vg_cfi!(".cfi_undefined 12"),
+        vg_cfi!(".cfi_undefined 13"),
+        vg_cfi!(".cfi_undefined 14"),
+        vg_cfi!(".cfi_undefined 15"),
         r#"call {vg_rsa_copy_words}
 .base64 "SItfcEyLV2BMi0dISIt3aEyLT1A="
 call {vg_rsa_check_reduce}
 .base64 "TItnMEiLX3BMi1d4Me0="
 call {vg_rsa_xor_words}
-.base64 "SIP9AUgZ7Ugjr7AAAABIia+wAAAAww=="
-.p2align 6"#,
+.base64 "SIP9AUgZ7Ugjr7AAAABIia+wAAAAww==""#,
+        vg_cfi!(".cfi_endproc"),
+        r".p2align 6",
         vg_rsa_copy_words = sym crate::rsa::vg_rsa_copy_words::vg_rsa_copy_words,
         vg_rsa_check_reduce = sym crate::rsa::vg_rsa_check_reduce::vg_rsa_check_reduce,
         vg_rsa_xor_words = sym crate::rsa::vg_rsa_xor_words::vg_rsa_xor_words,

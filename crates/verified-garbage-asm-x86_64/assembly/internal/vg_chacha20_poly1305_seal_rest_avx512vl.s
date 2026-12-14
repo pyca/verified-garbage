@@ -5,6 +5,13 @@
 // gives.
 
 vg_chacha20_poly1305_seal_rest_avx512vl:
+	.cfi_startproc
+	.cfi_undefined 3
+	.cfi_undefined 6
+	.cfi_undefined 12
+	.cfi_undefined 13
+	.cfi_undefined 14
+	.cfi_undefined 15
 	jb 20f
 21:
 	call {vg_chacha20_poly1305_setup}
@@ -280,4 +287,5 @@ vg_chacha20_poly1305_seal_rest_avx512vl:
 27:
 23:
 	ret
+	.cfi_endproc
 	.p2align 6

@@ -5,6 +5,13 @@
 // gives.
 
 vg_p384_mul_base:
+	.cfi_startproc
+	.cfi_undefined 3
+	.cfi_undefined 6
+	.cfi_undefined 12
+	.cfi_undefined 13
+	.cfi_undefined 14
+	.cfi_undefined 15
 	mov QWORD PTR [rdi+1456], rbx
 	mov QWORD PTR [rdi+1464], rbp
 	mov QWORD PTR [rdi+1472], r12
@@ -461,4 +468,5 @@ vg_p384_mul_base:
 	mov r14, QWORD PTR [rdi+1488]
 	mov r15, QWORD PTR [rdi+1496]
 	ret
+	.cfi_endproc
 	.p2align 6

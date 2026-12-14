@@ -5,6 +5,10 @@
 // gives.
 
 vg_secp256k1_jac_add_tail:
+	.cfi_startproc
+	.cfi_undefined 6
+	.cfi_undefined 12
+	.cfi_undefined 13
 	mov rdx, QWORD PTR [rdi+896]
 	or rdx, QWORD PTR [rdi+904]
 	or rdx, QWORD PTR [rdi+912]
@@ -1999,4 +2003,5 @@ vg_secp256k1_jac_add_tail:
 23:
 21:
 	ret
+	.cfi_endproc
 	.p2align 6

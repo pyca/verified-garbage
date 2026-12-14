@@ -5,7 +5,15 @@
 // gives.
 
 vg_ecdsa_p521_verify_ifma:
+	.cfi_startproc
+	.cfi_undefined 3
+	.cfi_undefined 6
+	.cfi_undefined 12
+	.cfi_undefined 13
+	.cfi_undefined 14
+	.cfi_undefined 15
 	sub rsp, 88
+	.cfi_def_cfa_offset 96
 	mov r9, rsp
 	add r9, 8
 	cmp rdx, 66
@@ -1510,6 +1518,7 @@ vg_ecdsa_p521_verify_ifma:
 221:
 	call {vg_ecdsa_p521_verify_tail_adx}
 	add rsp, 88
+	.cfi_def_cfa_offset 8
 	vpxor xmm0, xmm0, xmm0
 	vpxor xmm1, xmm1, xmm1
 	vpxor xmm2, xmm2, xmm2
@@ -1544,14 +1553,18 @@ vg_ecdsa_p521_verify_ifma:
 	vpxorq zmm31, zmm31, zmm31
 	xor r11d, r11d
 	sub rsp, 8
+	.cfi_def_cfa_offset 16
 	mov QWORD PTR [rsp], r11
 	sub rsp, 112
+	.cfi_def_cfa_offset 128
 	vmovdqu YMMWORD PTR [rsp+80], ymm0
 	vmovdqu YMMWORD PTR [rsp+48], ymm0
 	vmovdqu YMMWORD PTR [rsp+16], ymm0
 	movdqu XMMWORD PTR [rsp], xmm0
 	add rsp, 112
+	.cfi_def_cfa_offset 16
 	add rsp, 8
+	.cfi_def_cfa_offset 8
 	mov eax, eax
 	xor ecx, ecx
 	xor edx, edx
@@ -1561,10 +1574,19 @@ vg_ecdsa_p521_verify_ifma:
 	xor r9d, r9d
 	xor r10d, r10d
 	ret
+	.cfi_endproc
 	.p2align 6
 
 vg_ecdsa_p521_verify_avx2:
+	.cfi_startproc
+	.cfi_undefined 3
+	.cfi_undefined 6
+	.cfi_undefined 12
+	.cfi_undefined 13
+	.cfi_undefined 14
+	.cfi_undefined 15
 	sub rsp, 88
+	.cfi_def_cfa_offset 96
 	mov r9, rsp
 	add r9, 8
 	cmp rdx, 66
@@ -2981,6 +3003,7 @@ vg_ecdsa_p521_verify_avx2:
 221:
 	call {vg_ecdsa_p521_verify_tail}
 	add rsp, 88
+	.cfi_def_cfa_offset 8
 	vpxor xmm0, xmm0, xmm0
 	vpxor xmm1, xmm1, xmm1
 	vpxor xmm2, xmm2, xmm2
@@ -2999,14 +3022,18 @@ vg_ecdsa_p521_verify_avx2:
 	vpxor xmm15, xmm15, xmm15
 	xor r11d, r11d
 	sub rsp, 8
+	.cfi_def_cfa_offset 16
 	mov QWORD PTR [rsp], r11
 	sub rsp, 112
+	.cfi_def_cfa_offset 128
 	vmovdqu YMMWORD PTR [rsp+80], ymm0
 	vmovdqu YMMWORD PTR [rsp+48], ymm0
 	vmovdqu YMMWORD PTR [rsp+16], ymm0
 	movdqu XMMWORD PTR [rsp], xmm0
 	add rsp, 112
+	.cfi_def_cfa_offset 16
 	add rsp, 8
+	.cfi_def_cfa_offset 8
 	mov eax, eax
 	xor ecx, ecx
 	xor edx, edx
@@ -3016,10 +3043,19 @@ vg_ecdsa_p521_verify_avx2:
 	xor r9d, r9d
 	xor r10d, r10d
 	ret
+	.cfi_endproc
 	.p2align 6
 
 vg_ecdsa_p521_verify:
+	.cfi_startproc
+	.cfi_undefined 3
+	.cfi_undefined 6
+	.cfi_undefined 12
+	.cfi_undefined 13
+	.cfi_undefined 14
+	.cfi_undefined 15
 	sub rsp, 88
+	.cfi_def_cfa_offset 96
 	mov r9, rsp
 	add r9, 8
 	cmp rdx, 66
@@ -3170,6 +3206,7 @@ vg_ecdsa_p521_verify:
 	call {vg_p521_joint}
 	call {vg_ecdsa_p521_verify_tail}
 	add rsp, 88
+	.cfi_def_cfa_offset 8
 	pxor xmm0, xmm0
 	pxor xmm1, xmm1
 	pxor xmm2, xmm2
@@ -3188,8 +3225,10 @@ vg_ecdsa_p521_verify:
 	pxor xmm15, xmm15
 	xor r11d, r11d
 	sub rsp, 8
+	.cfi_def_cfa_offset 16
 	mov QWORD PTR [rsp], r11
 	sub rsp, 112
+	.cfi_def_cfa_offset 128
 	movdqu XMMWORD PTR [rsp+96], xmm0
 	movdqu XMMWORD PTR [rsp+80], xmm0
 	movdqu XMMWORD PTR [rsp+64], xmm0
@@ -3198,7 +3237,9 @@ vg_ecdsa_p521_verify:
 	movdqu XMMWORD PTR [rsp+16], xmm0
 	movdqu XMMWORD PTR [rsp], xmm0
 	add rsp, 112
+	.cfi_def_cfa_offset 16
 	add rsp, 8
+	.cfi_def_cfa_offset 8
 	mov eax, eax
 	xor ecx, ecx
 	xor edx, edx
@@ -3208,88 +3249,172 @@ vg_ecdsa_p521_verify:
 	xor r9d, r9d
 	xor r10d, r10d
 	ret
+	.cfi_endproc
 	.p2align 6
 
 vg_ecdsa_p521_sign_ifma:
+	.cfi_startproc
+	.cfi_undefined 3
+	.cfi_undefined 6
+	.cfi_undefined 12
+	.cfi_undefined 13
+	.cfi_undefined 14
+	.cfi_undefined 15
 	mov rcx, r8
 	mov r10, QWORD PTR [r9+32]
 	mov r11, QWORD PTR [r9+40]
 	push r9
+	.cfi_def_cfa_offset 16
 	push rax
+	.cfi_def_cfa_offset 24
 	push rax
+	.cfi_def_cfa_offset 32
 	push rax
+	.cfi_def_cfa_offset 40
 	push rax
+	.cfi_def_cfa_offset 48
 	push rax
+	.cfi_def_cfa_offset 56
 	push rax
+	.cfi_def_cfa_offset 64
 	push rax
+	.cfi_def_cfa_offset 72
 	push rax
+	.cfi_def_cfa_offset 80
 	push rax
+	.cfi_def_cfa_offset 88
 	push rax
+	.cfi_def_cfa_offset 96
 	push rax
+	.cfi_def_cfa_offset 104
 	push rax
+	.cfi_def_cfa_offset 112
 	push rax
+	.cfi_def_cfa_offset 120
 	push rax
+	.cfi_def_cfa_offset 128
 	push rax
+	.cfi_def_cfa_offset 136
 	push rax
+	.cfi_def_cfa_offset 144
 	push rax
+	.cfi_def_cfa_offset 152
 	push rax
+	.cfi_def_cfa_offset 160
 	push rax
+	.cfi_def_cfa_offset 168
 	push rax
+	.cfi_def_cfa_offset 176
 	push rax
+	.cfi_def_cfa_offset 184
 	push rax
+	.cfi_def_cfa_offset 192
 	push rax
+	.cfi_def_cfa_offset 200
 	push rax
+	.cfi_def_cfa_offset 208
 	push rax
+	.cfi_def_cfa_offset 216
 	push rax
+	.cfi_def_cfa_offset 224
 	push rax
+	.cfi_def_cfa_offset 232
 	push rax
+	.cfi_def_cfa_offset 240
 	push rax
+	.cfi_def_cfa_offset 248
 	push rax
+	.cfi_def_cfa_offset 256
 	push rax
+	.cfi_def_cfa_offset 264
 	push rax
+	.cfi_def_cfa_offset 272
 	push rax
+	.cfi_def_cfa_offset 280
 	push rax
+	.cfi_def_cfa_offset 288
 	push rax
+	.cfi_def_cfa_offset 296
 	push rax
+	.cfi_def_cfa_offset 304
 	push rax
+	.cfi_def_cfa_offset 312
 	push rax
+	.cfi_def_cfa_offset 320
 	push rax
+	.cfi_def_cfa_offset 328
 	push rax
+	.cfi_def_cfa_offset 336
 	push rax
+	.cfi_def_cfa_offset 344
 	push rax
+	.cfi_def_cfa_offset 352
 	push rax
+	.cfi_def_cfa_offset 360
 	push rax
+	.cfi_def_cfa_offset 368
 	push rax
+	.cfi_def_cfa_offset 376
 	push rax
+	.cfi_def_cfa_offset 384
 	push r11
+	.cfi_def_cfa_offset 392
 	push r10
+	.cfi_def_cfa_offset 400
 	push rdi
+	.cfi_def_cfa_offset 408
 	push rsi
+	.cfi_def_cfa_offset 416
 	push rdx
+	.cfi_def_cfa_offset 424
 	push rcx
+	.cfi_def_cfa_offset 432
 	push rax
+	.cfi_def_cfa_offset 440
 	push rax
+	.cfi_def_cfa_offset 448
 	push rax
+	.cfi_def_cfa_offset 456
 	push rax
+	.cfi_def_cfa_offset 464
 	push rax
+	.cfi_def_cfa_offset 472
 	push rax
+	.cfi_def_cfa_offset 480
 	push rax
+	.cfi_def_cfa_offset 488
 	push rax
+	.cfi_def_cfa_offset 496
 	push rax
+	.cfi_def_cfa_offset 504
 	push rax
+	.cfi_def_cfa_offset 512
 	push rax
+	.cfi_def_cfa_offset 520
 	push rax
+	.cfi_def_cfa_offset 528
 	push rax
+	.cfi_def_cfa_offset 536
 	push rax
+	.cfi_def_cfa_offset 544
 	push rax
+	.cfi_def_cfa_offset 552
 	push rax
+	.cfi_def_cfa_offset 560
 	push rax
+	.cfi_def_cfa_offset 568
 	push rax
+	.cfi_def_cfa_offset 576
 	push rax
+	.cfi_def_cfa_offset 584
 	push rax
+	.cfi_def_cfa_offset 592
 	push rax
+	.cfi_def_cfa_offset 600
 	push rax
+	.cfi_def_cfa_offset 608
 	push rax
+	.cfi_def_cfa_offset 616
 	xor eax, eax
 	mov QWORD PTR [rsp+320], rax
 	xor eax, eax
@@ -4107,81 +4232,157 @@ vg_ecdsa_p521_sign_ifma:
 	mov QWORD PTR [rsp+584], rcx
 	mov QWORD PTR [rsp+592], rcx
 	pop rcx
+	.cfi_def_cfa_offset 608
 	pop rcx
+	.cfi_def_cfa_offset 600
 	pop rcx
+	.cfi_def_cfa_offset 592
 	pop rcx
+	.cfi_def_cfa_offset 584
 	pop rcx
+	.cfi_def_cfa_offset 576
 	pop rcx
+	.cfi_def_cfa_offset 568
 	pop rcx
+	.cfi_def_cfa_offset 560
 	pop rcx
+	.cfi_def_cfa_offset 552
 	pop rcx
+	.cfi_def_cfa_offset 544
 	pop rcx
+	.cfi_def_cfa_offset 536
 	pop rcx
+	.cfi_def_cfa_offset 528
 	pop rcx
+	.cfi_def_cfa_offset 520
 	pop rcx
+	.cfi_def_cfa_offset 512
 	pop rcx
+	.cfi_def_cfa_offset 504
 	pop rcx
+	.cfi_def_cfa_offset 496
 	pop rcx
+	.cfi_def_cfa_offset 488
 	pop rcx
+	.cfi_def_cfa_offset 480
 	pop rcx
+	.cfi_def_cfa_offset 472
 	pop rcx
+	.cfi_def_cfa_offset 464
 	pop rcx
+	.cfi_def_cfa_offset 456
 	pop rcx
+	.cfi_def_cfa_offset 448
 	pop rcx
+	.cfi_def_cfa_offset 440
 	pop rcx
+	.cfi_def_cfa_offset 432
 	pop rcx
+	.cfi_def_cfa_offset 424
 	pop rcx
+	.cfi_def_cfa_offset 416
 	pop rcx
+	.cfi_def_cfa_offset 408
 	pop rcx
+	.cfi_def_cfa_offset 400
 	pop rcx
+	.cfi_def_cfa_offset 392
 	pop rcx
+	.cfi_def_cfa_offset 384
 	pop rcx
+	.cfi_def_cfa_offset 376
 	pop rcx
+	.cfi_def_cfa_offset 368
 	pop rcx
+	.cfi_def_cfa_offset 360
 	pop rcx
+	.cfi_def_cfa_offset 352
 	pop rcx
+	.cfi_def_cfa_offset 344
 	pop rcx
+	.cfi_def_cfa_offset 336
 	pop rcx
+	.cfi_def_cfa_offset 328
 	pop rcx
+	.cfi_def_cfa_offset 320
 	pop rcx
+	.cfi_def_cfa_offset 312
 	pop rcx
+	.cfi_def_cfa_offset 304
 	pop rcx
+	.cfi_def_cfa_offset 296
 	pop rcx
+	.cfi_def_cfa_offset 288
 	pop rcx
+	.cfi_def_cfa_offset 280
 	pop rcx
+	.cfi_def_cfa_offset 272
 	pop rcx
+	.cfi_def_cfa_offset 264
 	pop rcx
+	.cfi_def_cfa_offset 256
 	pop rcx
+	.cfi_def_cfa_offset 248
 	pop rcx
+	.cfi_def_cfa_offset 240
 	pop rcx
+	.cfi_def_cfa_offset 232
 	pop rcx
+	.cfi_def_cfa_offset 224
 	pop rcx
+	.cfi_def_cfa_offset 216
 	pop rcx
+	.cfi_def_cfa_offset 208
 	pop rcx
+	.cfi_def_cfa_offset 200
 	pop rcx
+	.cfi_def_cfa_offset 192
 	pop rcx
+	.cfi_def_cfa_offset 184
 	pop rcx
+	.cfi_def_cfa_offset 176
 	pop rcx
+	.cfi_def_cfa_offset 168
 	pop rcx
+	.cfi_def_cfa_offset 160
 	pop rcx
+	.cfi_def_cfa_offset 152
 	pop rcx
+	.cfi_def_cfa_offset 144
 	pop rcx
+	.cfi_def_cfa_offset 136
 	pop rcx
+	.cfi_def_cfa_offset 128
 	pop rcx
+	.cfi_def_cfa_offset 120
 	pop rcx
+	.cfi_def_cfa_offset 112
 	pop rcx
+	.cfi_def_cfa_offset 104
 	pop rcx
+	.cfi_def_cfa_offset 96
 	pop rcx
+	.cfi_def_cfa_offset 88
 	pop rcx
+	.cfi_def_cfa_offset 80
 	pop rcx
+	.cfi_def_cfa_offset 72
 	pop rcx
+	.cfi_def_cfa_offset 64
 	pop rcx
+	.cfi_def_cfa_offset 56
 	pop rcx
+	.cfi_def_cfa_offset 48
 	pop rcx
+	.cfi_def_cfa_offset 40
 	pop rcx
+	.cfi_def_cfa_offset 32
 	pop rcx
+	.cfi_def_cfa_offset 24
 	pop rcx
+	.cfi_def_cfa_offset 16
 	pop rcx
+	.cfi_def_cfa_offset 8
 	vpxor xmm0, xmm0, xmm0
 	vpxor xmm1, xmm1, xmm1
 	vpxor xmm2, xmm2, xmm2
@@ -4216,8 +4417,10 @@ vg_ecdsa_p521_sign_ifma:
 	vpxorq zmm31, zmm31, zmm31
 	xor r11d, r11d
 	sub rsp, 8
+	.cfi_def_cfa_offset 16
 	mov QWORD PTR [rsp], r11
 	sub rsp, 632
+	.cfi_def_cfa_offset 648
 	vmovdqu YMMWORD PTR [rsp+600], ymm0
 	vmovdqu YMMWORD PTR [rsp+568], ymm0
 	vmovdqu YMMWORD PTR [rsp+536], ymm0
@@ -4240,7 +4443,9 @@ vg_ecdsa_p521_sign_ifma:
 	movdqu XMMWORD PTR [rsp+8], xmm0
 	mov QWORD PTR [rsp], r11
 	add rsp, 632
+	.cfi_def_cfa_offset 16
 	add rsp, 8
+	.cfi_def_cfa_offset 8
 	mov eax, eax
 	xor ecx, ecx
 	xor edx, edx
@@ -4250,88 +4455,172 @@ vg_ecdsa_p521_sign_ifma:
 	xor r9d, r9d
 	xor r10d, r10d
 	ret
+	.cfi_endproc
 	.p2align 6
 
 vg_ecdsa_p521_sign_avx2:
+	.cfi_startproc
+	.cfi_undefined 3
+	.cfi_undefined 6
+	.cfi_undefined 12
+	.cfi_undefined 13
+	.cfi_undefined 14
+	.cfi_undefined 15
 	mov rcx, r8
 	mov r10, QWORD PTR [r9+32]
 	mov r11, QWORD PTR [r9+40]
 	push r9
+	.cfi_def_cfa_offset 16
 	push rax
+	.cfi_def_cfa_offset 24
 	push rax
+	.cfi_def_cfa_offset 32
 	push rax
+	.cfi_def_cfa_offset 40
 	push rax
+	.cfi_def_cfa_offset 48
 	push rax
+	.cfi_def_cfa_offset 56
 	push rax
+	.cfi_def_cfa_offset 64
 	push rax
+	.cfi_def_cfa_offset 72
 	push rax
+	.cfi_def_cfa_offset 80
 	push rax
+	.cfi_def_cfa_offset 88
 	push rax
+	.cfi_def_cfa_offset 96
 	push rax
+	.cfi_def_cfa_offset 104
 	push rax
+	.cfi_def_cfa_offset 112
 	push rax
+	.cfi_def_cfa_offset 120
 	push rax
+	.cfi_def_cfa_offset 128
 	push rax
+	.cfi_def_cfa_offset 136
 	push rax
+	.cfi_def_cfa_offset 144
 	push rax
+	.cfi_def_cfa_offset 152
 	push rax
+	.cfi_def_cfa_offset 160
 	push rax
+	.cfi_def_cfa_offset 168
 	push rax
+	.cfi_def_cfa_offset 176
 	push rax
+	.cfi_def_cfa_offset 184
 	push rax
+	.cfi_def_cfa_offset 192
 	push rax
+	.cfi_def_cfa_offset 200
 	push rax
+	.cfi_def_cfa_offset 208
 	push rax
+	.cfi_def_cfa_offset 216
 	push rax
+	.cfi_def_cfa_offset 224
 	push rax
+	.cfi_def_cfa_offset 232
 	push rax
+	.cfi_def_cfa_offset 240
 	push rax
+	.cfi_def_cfa_offset 248
 	push rax
+	.cfi_def_cfa_offset 256
 	push rax
+	.cfi_def_cfa_offset 264
 	push rax
+	.cfi_def_cfa_offset 272
 	push rax
+	.cfi_def_cfa_offset 280
 	push rax
+	.cfi_def_cfa_offset 288
 	push rax
+	.cfi_def_cfa_offset 296
 	push rax
+	.cfi_def_cfa_offset 304
 	push rax
+	.cfi_def_cfa_offset 312
 	push rax
+	.cfi_def_cfa_offset 320
 	push rax
+	.cfi_def_cfa_offset 328
 	push rax
+	.cfi_def_cfa_offset 336
 	push rax
+	.cfi_def_cfa_offset 344
 	push rax
+	.cfi_def_cfa_offset 352
 	push rax
+	.cfi_def_cfa_offset 360
 	push rax
+	.cfi_def_cfa_offset 368
 	push rax
+	.cfi_def_cfa_offset 376
 	push rax
+	.cfi_def_cfa_offset 384
 	push r11
+	.cfi_def_cfa_offset 392
 	push r10
+	.cfi_def_cfa_offset 400
 	push rdi
+	.cfi_def_cfa_offset 408
 	push rsi
+	.cfi_def_cfa_offset 416
 	push rdx
+	.cfi_def_cfa_offset 424
 	push rcx
+	.cfi_def_cfa_offset 432
 	push rax
+	.cfi_def_cfa_offset 440
 	push rax
+	.cfi_def_cfa_offset 448
 	push rax
+	.cfi_def_cfa_offset 456
 	push rax
+	.cfi_def_cfa_offset 464
 	push rax
+	.cfi_def_cfa_offset 472
 	push rax
+	.cfi_def_cfa_offset 480
 	push rax
+	.cfi_def_cfa_offset 488
 	push rax
+	.cfi_def_cfa_offset 496
 	push rax
+	.cfi_def_cfa_offset 504
 	push rax
+	.cfi_def_cfa_offset 512
 	push rax
+	.cfi_def_cfa_offset 520
 	push rax
+	.cfi_def_cfa_offset 528
 	push rax
+	.cfi_def_cfa_offset 536
 	push rax
+	.cfi_def_cfa_offset 544
 	push rax
+	.cfi_def_cfa_offset 552
 	push rax
+	.cfi_def_cfa_offset 560
 	push rax
+	.cfi_def_cfa_offset 568
 	push rax
+	.cfi_def_cfa_offset 576
 	push rax
+	.cfi_def_cfa_offset 584
 	push rax
+	.cfi_def_cfa_offset 592
 	push rax
+	.cfi_def_cfa_offset 600
 	push rax
+	.cfi_def_cfa_offset 608
 	push rax
+	.cfi_def_cfa_offset 616
 	xor eax, eax
 	mov QWORD PTR [rsp+320], rax
 	xor eax, eax
@@ -5149,81 +5438,157 @@ vg_ecdsa_p521_sign_avx2:
 	mov QWORD PTR [rsp+584], rcx
 	mov QWORD PTR [rsp+592], rcx
 	pop rcx
+	.cfi_def_cfa_offset 608
 	pop rcx
+	.cfi_def_cfa_offset 600
 	pop rcx
+	.cfi_def_cfa_offset 592
 	pop rcx
+	.cfi_def_cfa_offset 584
 	pop rcx
+	.cfi_def_cfa_offset 576
 	pop rcx
+	.cfi_def_cfa_offset 568
 	pop rcx
+	.cfi_def_cfa_offset 560
 	pop rcx
+	.cfi_def_cfa_offset 552
 	pop rcx
+	.cfi_def_cfa_offset 544
 	pop rcx
+	.cfi_def_cfa_offset 536
 	pop rcx
+	.cfi_def_cfa_offset 528
 	pop rcx
+	.cfi_def_cfa_offset 520
 	pop rcx
+	.cfi_def_cfa_offset 512
 	pop rcx
+	.cfi_def_cfa_offset 504
 	pop rcx
+	.cfi_def_cfa_offset 496
 	pop rcx
+	.cfi_def_cfa_offset 488
 	pop rcx
+	.cfi_def_cfa_offset 480
 	pop rcx
+	.cfi_def_cfa_offset 472
 	pop rcx
+	.cfi_def_cfa_offset 464
 	pop rcx
+	.cfi_def_cfa_offset 456
 	pop rcx
+	.cfi_def_cfa_offset 448
 	pop rcx
+	.cfi_def_cfa_offset 440
 	pop rcx
+	.cfi_def_cfa_offset 432
 	pop rcx
+	.cfi_def_cfa_offset 424
 	pop rcx
+	.cfi_def_cfa_offset 416
 	pop rcx
+	.cfi_def_cfa_offset 408
 	pop rcx
+	.cfi_def_cfa_offset 400
 	pop rcx
+	.cfi_def_cfa_offset 392
 	pop rcx
+	.cfi_def_cfa_offset 384
 	pop rcx
+	.cfi_def_cfa_offset 376
 	pop rcx
+	.cfi_def_cfa_offset 368
 	pop rcx
+	.cfi_def_cfa_offset 360
 	pop rcx
+	.cfi_def_cfa_offset 352
 	pop rcx
+	.cfi_def_cfa_offset 344
 	pop rcx
+	.cfi_def_cfa_offset 336
 	pop rcx
+	.cfi_def_cfa_offset 328
 	pop rcx
+	.cfi_def_cfa_offset 320
 	pop rcx
+	.cfi_def_cfa_offset 312
 	pop rcx
+	.cfi_def_cfa_offset 304
 	pop rcx
+	.cfi_def_cfa_offset 296
 	pop rcx
+	.cfi_def_cfa_offset 288
 	pop rcx
+	.cfi_def_cfa_offset 280
 	pop rcx
+	.cfi_def_cfa_offset 272
 	pop rcx
+	.cfi_def_cfa_offset 264
 	pop rcx
+	.cfi_def_cfa_offset 256
 	pop rcx
+	.cfi_def_cfa_offset 248
 	pop rcx
+	.cfi_def_cfa_offset 240
 	pop rcx
+	.cfi_def_cfa_offset 232
 	pop rcx
+	.cfi_def_cfa_offset 224
 	pop rcx
+	.cfi_def_cfa_offset 216
 	pop rcx
+	.cfi_def_cfa_offset 208
 	pop rcx
+	.cfi_def_cfa_offset 200
 	pop rcx
+	.cfi_def_cfa_offset 192
 	pop rcx
+	.cfi_def_cfa_offset 184
 	pop rcx
+	.cfi_def_cfa_offset 176
 	pop rcx
+	.cfi_def_cfa_offset 168
 	pop rcx
+	.cfi_def_cfa_offset 160
 	pop rcx
+	.cfi_def_cfa_offset 152
 	pop rcx
+	.cfi_def_cfa_offset 144
 	pop rcx
+	.cfi_def_cfa_offset 136
 	pop rcx
+	.cfi_def_cfa_offset 128
 	pop rcx
+	.cfi_def_cfa_offset 120
 	pop rcx
+	.cfi_def_cfa_offset 112
 	pop rcx
+	.cfi_def_cfa_offset 104
 	pop rcx
+	.cfi_def_cfa_offset 96
 	pop rcx
+	.cfi_def_cfa_offset 88
 	pop rcx
+	.cfi_def_cfa_offset 80
 	pop rcx
+	.cfi_def_cfa_offset 72
 	pop rcx
+	.cfi_def_cfa_offset 64
 	pop rcx
+	.cfi_def_cfa_offset 56
 	pop rcx
+	.cfi_def_cfa_offset 48
 	pop rcx
+	.cfi_def_cfa_offset 40
 	pop rcx
+	.cfi_def_cfa_offset 32
 	pop rcx
+	.cfi_def_cfa_offset 24
 	pop rcx
+	.cfi_def_cfa_offset 16
 	pop rcx
+	.cfi_def_cfa_offset 8
 	vpxor xmm0, xmm0, xmm0
 	vpxor xmm1, xmm1, xmm1
 	vpxor xmm2, xmm2, xmm2
@@ -5242,8 +5607,10 @@ vg_ecdsa_p521_sign_avx2:
 	vpxor xmm15, xmm15, xmm15
 	xor r11d, r11d
 	sub rsp, 8
+	.cfi_def_cfa_offset 16
 	mov QWORD PTR [rsp], r11
 	sub rsp, 632
+	.cfi_def_cfa_offset 648
 	vmovdqu YMMWORD PTR [rsp+600], ymm0
 	vmovdqu YMMWORD PTR [rsp+568], ymm0
 	vmovdqu YMMWORD PTR [rsp+536], ymm0
@@ -5266,7 +5633,9 @@ vg_ecdsa_p521_sign_avx2:
 	movdqu XMMWORD PTR [rsp+8], xmm0
 	mov QWORD PTR [rsp], r11
 	add rsp, 632
+	.cfi_def_cfa_offset 16
 	add rsp, 8
+	.cfi_def_cfa_offset 8
 	mov eax, eax
 	xor ecx, ecx
 	xor edx, edx
@@ -5276,88 +5645,172 @@ vg_ecdsa_p521_sign_avx2:
 	xor r9d, r9d
 	xor r10d, r10d
 	ret
+	.cfi_endproc
 	.p2align 6
 
 vg_ecdsa_p521_sign:
+	.cfi_startproc
+	.cfi_undefined 3
+	.cfi_undefined 6
+	.cfi_undefined 12
+	.cfi_undefined 13
+	.cfi_undefined 14
+	.cfi_undefined 15
 	mov rcx, r8
 	mov r10, QWORD PTR [r9+32]
 	mov r11, QWORD PTR [r9+40]
 	push r9
+	.cfi_def_cfa_offset 16
 	push rax
+	.cfi_def_cfa_offset 24
 	push rax
+	.cfi_def_cfa_offset 32
 	push rax
+	.cfi_def_cfa_offset 40
 	push rax
+	.cfi_def_cfa_offset 48
 	push rax
+	.cfi_def_cfa_offset 56
 	push rax
+	.cfi_def_cfa_offset 64
 	push rax
+	.cfi_def_cfa_offset 72
 	push rax
+	.cfi_def_cfa_offset 80
 	push rax
+	.cfi_def_cfa_offset 88
 	push rax
+	.cfi_def_cfa_offset 96
 	push rax
+	.cfi_def_cfa_offset 104
 	push rax
+	.cfi_def_cfa_offset 112
 	push rax
+	.cfi_def_cfa_offset 120
 	push rax
+	.cfi_def_cfa_offset 128
 	push rax
+	.cfi_def_cfa_offset 136
 	push rax
+	.cfi_def_cfa_offset 144
 	push rax
+	.cfi_def_cfa_offset 152
 	push rax
+	.cfi_def_cfa_offset 160
 	push rax
+	.cfi_def_cfa_offset 168
 	push rax
+	.cfi_def_cfa_offset 176
 	push rax
+	.cfi_def_cfa_offset 184
 	push rax
+	.cfi_def_cfa_offset 192
 	push rax
+	.cfi_def_cfa_offset 200
 	push rax
+	.cfi_def_cfa_offset 208
 	push rax
+	.cfi_def_cfa_offset 216
 	push rax
+	.cfi_def_cfa_offset 224
 	push rax
+	.cfi_def_cfa_offset 232
 	push rax
+	.cfi_def_cfa_offset 240
 	push rax
+	.cfi_def_cfa_offset 248
 	push rax
+	.cfi_def_cfa_offset 256
 	push rax
+	.cfi_def_cfa_offset 264
 	push rax
+	.cfi_def_cfa_offset 272
 	push rax
+	.cfi_def_cfa_offset 280
 	push rax
+	.cfi_def_cfa_offset 288
 	push rax
+	.cfi_def_cfa_offset 296
 	push rax
+	.cfi_def_cfa_offset 304
 	push rax
+	.cfi_def_cfa_offset 312
 	push rax
+	.cfi_def_cfa_offset 320
 	push rax
+	.cfi_def_cfa_offset 328
 	push rax
+	.cfi_def_cfa_offset 336
 	push rax
+	.cfi_def_cfa_offset 344
 	push rax
+	.cfi_def_cfa_offset 352
 	push rax
+	.cfi_def_cfa_offset 360
 	push rax
+	.cfi_def_cfa_offset 368
 	push rax
+	.cfi_def_cfa_offset 376
 	push rax
+	.cfi_def_cfa_offset 384
 	push r11
+	.cfi_def_cfa_offset 392
 	push r10
+	.cfi_def_cfa_offset 400
 	push rdi
+	.cfi_def_cfa_offset 408
 	push rsi
+	.cfi_def_cfa_offset 416
 	push rdx
+	.cfi_def_cfa_offset 424
 	push rcx
+	.cfi_def_cfa_offset 432
 	push rax
+	.cfi_def_cfa_offset 440
 	push rax
+	.cfi_def_cfa_offset 448
 	push rax
+	.cfi_def_cfa_offset 456
 	push rax
+	.cfi_def_cfa_offset 464
 	push rax
+	.cfi_def_cfa_offset 472
 	push rax
+	.cfi_def_cfa_offset 480
 	push rax
+	.cfi_def_cfa_offset 488
 	push rax
+	.cfi_def_cfa_offset 496
 	push rax
+	.cfi_def_cfa_offset 504
 	push rax
+	.cfi_def_cfa_offset 512
 	push rax
+	.cfi_def_cfa_offset 520
 	push rax
+	.cfi_def_cfa_offset 528
 	push rax
+	.cfi_def_cfa_offset 536
 	push rax
+	.cfi_def_cfa_offset 544
 	push rax
+	.cfi_def_cfa_offset 552
 	push rax
+	.cfi_def_cfa_offset 560
 	push rax
+	.cfi_def_cfa_offset 568
 	push rax
+	.cfi_def_cfa_offset 576
 	push rax
+	.cfi_def_cfa_offset 584
 	push rax
+	.cfi_def_cfa_offset 592
 	push rax
+	.cfi_def_cfa_offset 600
 	push rax
+	.cfi_def_cfa_offset 608
 	push rax
+	.cfi_def_cfa_offset 616
 	xor eax, eax
 	mov QWORD PTR [rsp+320], rax
 	xor eax, eax
@@ -6175,81 +6628,157 @@ vg_ecdsa_p521_sign:
 	mov QWORD PTR [rsp+584], rcx
 	mov QWORD PTR [rsp+592], rcx
 	pop rcx
+	.cfi_def_cfa_offset 608
 	pop rcx
+	.cfi_def_cfa_offset 600
 	pop rcx
+	.cfi_def_cfa_offset 592
 	pop rcx
+	.cfi_def_cfa_offset 584
 	pop rcx
+	.cfi_def_cfa_offset 576
 	pop rcx
+	.cfi_def_cfa_offset 568
 	pop rcx
+	.cfi_def_cfa_offset 560
 	pop rcx
+	.cfi_def_cfa_offset 552
 	pop rcx
+	.cfi_def_cfa_offset 544
 	pop rcx
+	.cfi_def_cfa_offset 536
 	pop rcx
+	.cfi_def_cfa_offset 528
 	pop rcx
+	.cfi_def_cfa_offset 520
 	pop rcx
+	.cfi_def_cfa_offset 512
 	pop rcx
+	.cfi_def_cfa_offset 504
 	pop rcx
+	.cfi_def_cfa_offset 496
 	pop rcx
+	.cfi_def_cfa_offset 488
 	pop rcx
+	.cfi_def_cfa_offset 480
 	pop rcx
+	.cfi_def_cfa_offset 472
 	pop rcx
+	.cfi_def_cfa_offset 464
 	pop rcx
+	.cfi_def_cfa_offset 456
 	pop rcx
+	.cfi_def_cfa_offset 448
 	pop rcx
+	.cfi_def_cfa_offset 440
 	pop rcx
+	.cfi_def_cfa_offset 432
 	pop rcx
+	.cfi_def_cfa_offset 424
 	pop rcx
+	.cfi_def_cfa_offset 416
 	pop rcx
+	.cfi_def_cfa_offset 408
 	pop rcx
+	.cfi_def_cfa_offset 400
 	pop rcx
+	.cfi_def_cfa_offset 392
 	pop rcx
+	.cfi_def_cfa_offset 384
 	pop rcx
+	.cfi_def_cfa_offset 376
 	pop rcx
+	.cfi_def_cfa_offset 368
 	pop rcx
+	.cfi_def_cfa_offset 360
 	pop rcx
+	.cfi_def_cfa_offset 352
 	pop rcx
+	.cfi_def_cfa_offset 344
 	pop rcx
+	.cfi_def_cfa_offset 336
 	pop rcx
+	.cfi_def_cfa_offset 328
 	pop rcx
+	.cfi_def_cfa_offset 320
 	pop rcx
+	.cfi_def_cfa_offset 312
 	pop rcx
+	.cfi_def_cfa_offset 304
 	pop rcx
+	.cfi_def_cfa_offset 296
 	pop rcx
+	.cfi_def_cfa_offset 288
 	pop rcx
+	.cfi_def_cfa_offset 280
 	pop rcx
+	.cfi_def_cfa_offset 272
 	pop rcx
+	.cfi_def_cfa_offset 264
 	pop rcx
+	.cfi_def_cfa_offset 256
 	pop rcx
+	.cfi_def_cfa_offset 248
 	pop rcx
+	.cfi_def_cfa_offset 240
 	pop rcx
+	.cfi_def_cfa_offset 232
 	pop rcx
+	.cfi_def_cfa_offset 224
 	pop rcx
+	.cfi_def_cfa_offset 216
 	pop rcx
+	.cfi_def_cfa_offset 208
 	pop rcx
+	.cfi_def_cfa_offset 200
 	pop rcx
+	.cfi_def_cfa_offset 192
 	pop rcx
+	.cfi_def_cfa_offset 184
 	pop rcx
+	.cfi_def_cfa_offset 176
 	pop rcx
+	.cfi_def_cfa_offset 168
 	pop rcx
+	.cfi_def_cfa_offset 160
 	pop rcx
+	.cfi_def_cfa_offset 152
 	pop rcx
+	.cfi_def_cfa_offset 144
 	pop rcx
+	.cfi_def_cfa_offset 136
 	pop rcx
+	.cfi_def_cfa_offset 128
 	pop rcx
+	.cfi_def_cfa_offset 120
 	pop rcx
+	.cfi_def_cfa_offset 112
 	pop rcx
+	.cfi_def_cfa_offset 104
 	pop rcx
+	.cfi_def_cfa_offset 96
 	pop rcx
+	.cfi_def_cfa_offset 88
 	pop rcx
+	.cfi_def_cfa_offset 80
 	pop rcx
+	.cfi_def_cfa_offset 72
 	pop rcx
+	.cfi_def_cfa_offset 64
 	pop rcx
+	.cfi_def_cfa_offset 56
 	pop rcx
+	.cfi_def_cfa_offset 48
 	pop rcx
+	.cfi_def_cfa_offset 40
 	pop rcx
+	.cfi_def_cfa_offset 32
 	pop rcx
+	.cfi_def_cfa_offset 24
 	pop rcx
+	.cfi_def_cfa_offset 16
 	pop rcx
+	.cfi_def_cfa_offset 8
 	pxor xmm0, xmm0
 	pxor xmm1, xmm1
 	pxor xmm2, xmm2
@@ -6268,8 +6797,10 @@ vg_ecdsa_p521_sign:
 	pxor xmm15, xmm15
 	xor r11d, r11d
 	sub rsp, 8
+	.cfi_def_cfa_offset 16
 	mov QWORD PTR [rsp], r11
 	sub rsp, 632
+	.cfi_def_cfa_offset 648
 	movdqu XMMWORD PTR [rsp+616], xmm0
 	movdqu XMMWORD PTR [rsp+600], xmm0
 	movdqu XMMWORD PTR [rsp+584], xmm0
@@ -6311,7 +6842,9 @@ vg_ecdsa_p521_sign:
 	movdqu XMMWORD PTR [rsp+8], xmm0
 	mov QWORD PTR [rsp], r11
 	add rsp, 632
+	.cfi_def_cfa_offset 16
 	add rsp, 8
+	.cfi_def_cfa_offset 8
 	mov eax, eax
 	xor ecx, ecx
 	xor edx, edx
@@ -6321,4 +6854,5 @@ vg_ecdsa_p521_sign:
 	xor r9d, r9d
 	xor r10d, r10d
 	ret
+	.cfi_endproc
 	.p2align 6

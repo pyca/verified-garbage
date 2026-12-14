@@ -5,6 +5,13 @@
 // gives.
 
 vg_dsa_sign_prevalidated_shared:
+	.cfi_startproc
+	.cfi_undefined 3
+	.cfi_undefined 6
+	.cfi_undefined 12
+	.cfi_undefined 13
+	.cfi_undefined 14
+	.cfi_undefined 15
 	mov r11, QWORD PTR [rsp+32]
 	mov QWORD PTR [r11], rbx
 	mov QWORD PTR [r11+8], rbp
@@ -1409,4 +1416,5 @@ vg_dsa_sign_prevalidated_shared:
 	mov r15, QWORD PTR [rdi+40]
 21:
 	ret
+	.cfi_endproc
 	.p2align 6

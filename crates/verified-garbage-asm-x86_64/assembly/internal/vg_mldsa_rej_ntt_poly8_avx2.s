@@ -5,6 +5,13 @@
 // gives.
 
 vg_mldsa_rej_ntt_poly8_avx2:
+	.cfi_startproc
+	.cfi_undefined 3
+	.cfi_undefined 6
+	.cfi_undefined 12
+	.cfi_undefined 13
+	.cfi_undefined 14
+	.cfi_undefined 15
 	mov QWORD PTR [rdx+9088], rbx
 	mov QWORD PTR [rdx+9096], r12
 	mov QWORD PTR [rdx+9104], r13
@@ -178,4 +185,5 @@ vg_mldsa_rej_ntt_poly8_avx2:
 	mov r13, QWORD PTR [rdx+9104]
 	mov r14, QWORD PTR [rdx+9112]
 	ret
+	.cfi_endproc
 	.p2align 6

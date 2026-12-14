@@ -11,7 +11,16 @@
 #[unsafe(naked)]
 pub(crate) unsafe extern "sysv64" fn vg_rsa_private_checked_precomputed() {
     core::arch::naked_asm!(
-        r#".base64 "SIHsmAwAAEiJfCRwSIlUJHhIiYwkgAAAAEyJhCSIAAAATImMJJAAAABIi4QksAwAAEiJBCRIi4QkuAwAAEiJRCQISIuEJMAMAABIiUQkEEiLhCTIDAAASIlEJBhIi4Qk0AwAAEiJRCQgSIuEJNgMAABIiUQkKEiLhCTgDAAASIlEJDBIi4Qk6AwAAEiJRCQ4SIuEJPAMAABIiUQkQEiLhCT4DAAASIlEJEhIi4QkAA0AAEiJRCRQSIuEJAgNAABIiUQkWEiJ50iBx6gAAABIic5Mi4QkoAwAAEmJyUiLhCQQDQAASIlEJGBIi4QkGA0AAEiJRCRo"
+        vg_cfi!(".cfi_startproc"),
+        vg_cfi!(".cfi_undefined 3"),
+        vg_cfi!(".cfi_undefined 6"),
+        vg_cfi!(".cfi_undefined 12"),
+        vg_cfi!(".cfi_undefined 13"),
+        vg_cfi!(".cfi_undefined 14"),
+        vg_cfi!(".cfi_undefined 15"),
+        r#".base64 "SIHsmAwAAA==""#,
+        vg_cfi!(".cfi_def_cfa_offset 3232"),
+        r#".base64 "SIl8JHBIiVQkeEiJjCSAAAAATImEJIgAAABMiYwkkAAAAEiLhCSwDAAASIkEJEiLhCS4DAAASIlEJAhIi4QkwAwAAEiJRCQQSIuEJMgMAABIiUQkGEiLhCTQDAAASIlEJCBIi4Qk2AwAAEiJRCQoSIuEJOAMAABIiUQkMEiLhCToDAAASIlEJDhIi4Qk8AwAAEiJRCRASIuEJPgMAABIiUQkSEiLhCQADQAASIlEJFBIi4QkCA0AAEiJRCRYSInnSIHHqAAAAEiJzkyLhCSgDAAASYnJSIuEJBANAABIiUQkYEiLhCQYDQAASIlEJGg="
 call {vg_rsa_private_crt_precomputed}
 .base64 "SImEJJgAAAC4AQAAAEiJhCSgAAAASIt8JHBIi7QkgAAAAEiLlCQQDQAASIuMJIAAAABIg8EHSMHpA0gByUyLhCSIAAAATIuMJJAAAABIieBIBagAAABIiQQkSIuEJIAAAABIiUQkCEiLhCQADQAASIlEJBBIi4QkCA0AAEiJRCQY"
 call {vg_rsa_public_precomputed_checked}
@@ -23,8 +32,11 @@ jne 20b
 21:
 .base64 "Qg+2hBSoAAAATCHIQogEFzHAQoiEFKgAAABJg8IBSTnK"
 jne 21b
-.base64 "TInYSIHEmAwAAMM="
-.p2align 6"#,
+.base64 "TInYSIHEmAwAAA==""#,
+        vg_cfi!(".cfi_def_cfa_offset 8"),
+        r#".base64 "ww==""#,
+        vg_cfi!(".cfi_endproc"),
+        r".p2align 6",
         vg_rsa_private_crt_precomputed = sym crate::rsa::vg_rsa_private_crt_precomputed::vg_rsa_private_crt_precomputed,
         vg_rsa_public_precomputed_checked = sym crate::rsa::vg_rsa_public_precomputed_checked::vg_rsa_public_precomputed_checked,
     )

@@ -5,6 +5,13 @@
 // gives.
 
 vg_p384_mul_base_avx2_noadx:
+	.cfi_startproc
+	.cfi_undefined 3
+	.cfi_undefined 6
+	.cfi_undefined 12
+	.cfi_undefined 13
+	.cfi_undefined 14
+	.cfi_undefined 15
 	mov QWORD PTR [rdi+6080], rbx
 	mov QWORD PTR [rdi+6088], rbp
 	mov QWORD PTR [rdi+6096], r12
@@ -1497,4 +1504,5 @@ vg_p384_mul_base_avx2_noadx:
 	mov r14, QWORD PTR [rdi+6112]
 	mov r15, QWORD PTR [rdi+6120]
 	ret
+	.cfi_endproc
 	.p2align 6

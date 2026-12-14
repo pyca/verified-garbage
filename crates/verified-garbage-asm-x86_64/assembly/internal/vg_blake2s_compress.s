@@ -5,6 +5,13 @@
 // gives.
 
 vg_blake2s_compress:
+	.cfi_startproc
+	.cfi_undefined 3
+	.cfi_undefined 6
+	.cfi_undefined 12
+	.cfi_undefined 13
+	.cfi_undefined 14
+	.cfi_undefined 15
 	mov QWORD PTR [r9+296], rbx
 	mov QWORD PTR [r9+304], rbp
 	mov QWORD PTR [r9+312], r12
@@ -1567,4 +1574,5 @@ vg_blake2s_compress:
 	mov r14, QWORD PTR [r9+328]
 	mov r15, QWORD PTR [r9+336]
 	ret
+	.cfi_endproc
 	.p2align 6

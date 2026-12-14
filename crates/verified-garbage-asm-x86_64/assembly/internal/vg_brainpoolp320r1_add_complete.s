@@ -5,6 +5,12 @@
 // gives.
 
 vg_brainpoolp320r1_add_complete:
+	.cfi_startproc
+	.cfi_undefined 3
+	.cfi_undefined 6
+	.cfi_undefined 12
+	.cfi_undefined 13
+	.cfi_undefined 14
 	mov r8, 624
 	mov r9, 864
 	call {vg_brainpoolp320r1_mul_p}
@@ -919,4 +925,5 @@ vg_brainpoolp320r1_add_complete:
 	mov QWORD PTR [rdi+848], r11
 	mov QWORD PTR [rdi+856], r12
 	ret
+	.cfi_endproc
 	.p2align 6

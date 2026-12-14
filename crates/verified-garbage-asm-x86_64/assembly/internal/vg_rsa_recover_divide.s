@@ -5,6 +5,13 @@
 // gives.
 
 vg_rsa_recover_divide:
+	.cfi_startproc
+	.cfi_undefined 3
+	.cfi_undefined 6
+	.cfi_undefined 12
+	.cfi_undefined 13
+	.cfi_undefined 14
+	.cfi_undefined 15
 20:
 	mov r12, QWORD PTR [rdi+48]
 	mov r9, QWORD PTR [rdi+224]
@@ -188,4 +195,5 @@ vg_rsa_recover_divide:
 	mov QWORD PTR [rdi+200], rax
 	jne 20b
 	ret
+	.cfi_endproc
 	.p2align 6

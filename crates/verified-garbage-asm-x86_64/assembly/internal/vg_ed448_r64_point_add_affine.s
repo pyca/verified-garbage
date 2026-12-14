@@ -5,6 +5,13 @@
 // gives.
 
 vg_ed448_r64_point_add_affine:
+	.cfi_startproc
+	.cfi_undefined 3
+	.cfi_undefined 6
+	.cfi_undefined 12
+	.cfi_undefined 13
+	.cfi_undefined 14
+	.cfi_undefined 15
 	movq xmm0, rbp
 	movq xmm1, r12
 	movq xmm2, r13
@@ -611,4 +618,5 @@ vg_ed448_r64_point_add_affine:
 	movq r14, xmm3
 	movq r15, xmm4
 	ret
+	.cfi_endproc
 	.p2align 6

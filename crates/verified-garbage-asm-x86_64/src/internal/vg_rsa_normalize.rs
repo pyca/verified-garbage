@@ -11,7 +11,10 @@
 #[unsafe(naked)]
 pub(crate) unsafe extern "sysv64" fn vg_rsa_normalize() {
     core::arch::naked_asm!(
-        r#".base64 "TItnMEyLj+AAAABNicpNAdJNAdJNAdJNAcpJAfpJgcIAAQAASdHsS4tE4vhIugAAAAAAAACASAnQS4lE4vjD"
-.p2align 6"#,
+        vg_cfi!(".cfi_startproc"),
+        vg_cfi!(".cfi_undefined 12"),
+        r#".base64 "TItnMEyLj+AAAABNicpNAdJNAdJNAdJNAcpJAfpJgcIAAQAASdHsS4tE4vhIugAAAAAAAACASAnQS4lE4vjD""#,
+        vg_cfi!(".cfi_endproc"),
+        r".p2align 6",
     )
 }

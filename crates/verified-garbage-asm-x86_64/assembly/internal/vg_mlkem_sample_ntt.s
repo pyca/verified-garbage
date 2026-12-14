@@ -5,6 +5,13 @@
 // gives.
 
 vg_mlkem_sample_ntt:
+	.cfi_startproc
+	.cfi_undefined 3
+	.cfi_undefined 6
+	.cfi_undefined 12
+	.cfi_undefined 13
+	.cfi_undefined 14
+	.cfi_undefined 15
 	mov QWORD PTR [rdx+1680], rbx
 	mov QWORD PTR [rdx+1688], rbp
 	mov QWORD PTR [rdx+1696], rdi
@@ -188,4 +195,5 @@ vg_mlkem_sample_ntt:
 	mov rbp, QWORD PTR [rbx+1688]
 	mov rbx, QWORD PTR [rbx+1680]
 	ret
+	.cfi_endproc
 	.p2align 6

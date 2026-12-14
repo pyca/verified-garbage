@@ -5,6 +5,13 @@
 // gives.
 
 vg_p521_to_w_avx2_noadx:
+	.cfi_startproc
+	.cfi_undefined 3
+	.cfi_undefined 6
+	.cfi_undefined 12
+	.cfi_undefined 13
+	.cfi_undefined 14
+	.cfi_undefined 15
 	call {vg_p521_words_avx2}
 	add rdi, 1072
 	mov rbp, QWORD PTR [rdi]
@@ -163,4 +170,5 @@ vg_p521_to_w_avx2_noadx:
 	call {vg_p521_mul_mod_p}
 	mov rsi, r12
 	ret
+	.cfi_endproc
 	.p2align 6

@@ -5,7 +5,15 @@
 // gives.
 
 vg_chacha20_poly1305_seal_split_avx512:
+	.cfi_startproc
+	.cfi_undefined 3
+	.cfi_undefined 6
+	.cfi_undefined 12
+	.cfi_undefined 13
+	.cfi_undefined 14
+	.cfi_undefined 15
 	sub rsp, 1736
+	.cfi_def_cfa_offset 1744
 	mov rax, QWORD PTR [rsp+1744]
 	mov QWORD PTR [rsp+8], rax
 	mov rax, QWORD PTR [rsp+1752]
@@ -126,10 +134,15 @@ vg_chacha20_poly1305_seal_split_avx512:
 	mov r11, QWORD PTR [rsp+24]
 	mov rax, QWORD PTR [rsp+8]
 	push r9
+	.cfi_def_cfa_offset 1752
 	push r8
+	.cfi_def_cfa_offset 1760
 	push r10
+	.cfi_def_cfa_offset 1768
 	push r11
+	.cfi_def_cfa_offset 1776
 	push rax
+	.cfi_def_cfa_offset 1784
 	mov r8, rax
 	mov r9, QWORD PTR [rsp+56]
 	mov rax, QWORD PTR [rsp+16]
@@ -463,13 +476,20 @@ vg_chacha20_poly1305_seal_split_avx512:
 	mov r12, QWORD PTR [r15+40]
 	mov r15, QWORD PTR [r15+32]
 	pop rax
+	.cfi_def_cfa_offset 1776
 	pop rax
+	.cfi_def_cfa_offset 1768
 	pop rax
+	.cfi_def_cfa_offset 1760
 	pop rax
+	.cfi_def_cfa_offset 1752
 	pop rax
+	.cfi_def_cfa_offset 1744
 	add rsp, 1736
+	.cfi_def_cfa_offset 8
 	ret
 221:
+	.cfi_def_cfa_offset 1784
 	jne 224f
 	mov rax, 0
 	mov rax, 0
@@ -519,6 +539,7 @@ vg_chacha20_poly1305_seal_split_avx512:
 	sub r15, 448
 	jmp 222b
 256:
+	.cfi_def_cfa_offset 1784
 	mov rsi, r13
 	sub rsi, rdx
 	add rsi, r14
@@ -558,4 +579,5 @@ vg_chacha20_poly1305_seal_split_avx512:
 	mov r15, rdi
 	sub r15, 448
 	jmp 257b
+	.cfi_endproc
 	.p2align 6

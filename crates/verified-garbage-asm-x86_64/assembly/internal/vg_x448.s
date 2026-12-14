@@ -5,6 +5,13 @@
 // gives.
 
 vg_x448:
+	.cfi_startproc
+	.cfi_undefined 3
+	.cfi_undefined 6
+	.cfi_undefined 12
+	.cfi_undefined 13
+	.cfi_undefined 14
+	.cfi_undefined 15
 	mov QWORD PTR [rcx], rbx
 	mov QWORD PTR [rcx+8], rbp
 	mov QWORD PTR [rcx+16], r12
@@ -381,4 +388,5 @@ vg_x448:
 	mov r14, QWORD PTR [rdi+32]
 	mov r15, QWORD PTR [rdi+40]
 	ret
+	.cfi_endproc
 	.p2align 6

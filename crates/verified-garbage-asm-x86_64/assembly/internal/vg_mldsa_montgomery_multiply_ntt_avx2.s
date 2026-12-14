@@ -5,6 +5,7 @@
 // gives.
 
 vg_mldsa_montgomery_multiply_ntt_avx2:
+	.cfi_startproc
 	mov r8, rdi
 	vmovdqu ymm6, YMMWORD PTR [rdi+992]
 	mov eax, 8380417
@@ -65,4 +66,5 @@ vg_mldsa_montgomery_multiply_ntt_avx2:
 	vmovdqu YMMWORD PTR [rdi], ymm3
 	vzeroupper
 	ret
+	.cfi_endproc
 	.p2align 6

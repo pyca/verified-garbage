@@ -5,7 +5,15 @@
 // gives.
 
 vg_argon2_blake2b_avx512_g_avx512:
+	.cfi_startproc
+	.cfi_undefined 3
+	.cfi_undefined 6
+	.cfi_undefined 12
+	.cfi_undefined 13
+	.cfi_undefined 14
+	.cfi_undefined 15
 	sub rsp, 136
+	.cfi_def_cfa_offset 144
 	mov rax, QWORD PTR [rsp+144]
 	mov QWORD PTR [rsp], rax
 	mov rax, QWORD PTR [rsp+152]
@@ -40,6 +48,7 @@ vg_argon2_blake2b_avx512_g_avx512:
 	mov QWORD PTR [rsp+120], rax
 	call {vg_argon2_shared}
 	add rsp, 136
+	.cfi_def_cfa_offset 8
 	vpxor xmm0, xmm0, xmm0
 	vpxor xmm1, xmm1, xmm1
 	vpxor xmm2, xmm2, xmm2
@@ -58,8 +67,10 @@ vg_argon2_blake2b_avx512_g_avx512:
 	vpxor xmm15, xmm15, xmm15
 	xor r11d, r11d
 	sub rsp, 8
+	.cfi_def_cfa_offset 16
 	mov QWORD PTR [rsp], r11
 	sub rsp, 480
+	.cfi_def_cfa_offset 496
 	vmovdqu YMMWORD PTR [rsp+448], ymm0
 	vmovdqu YMMWORD PTR [rsp+416], ymm0
 	vmovdqu YMMWORD PTR [rsp+384], ymm0
@@ -76,7 +87,9 @@ vg_argon2_blake2b_avx512_g_avx512:
 	vmovdqu YMMWORD PTR [rsp+32], ymm0
 	vmovdqu YMMWORD PTR [rsp], ymm0
 	add rsp, 480
+	.cfi_def_cfa_offset 16
 	add rsp, 8
+	.cfi_def_cfa_offset 8
 	xor eax, eax
 	xor ecx, ecx
 	xor edx, edx
@@ -86,10 +99,19 @@ vg_argon2_blake2b_avx512_g_avx512:
 	xor r9d, r9d
 	xor r10d, r10d
 	ret
+	.cfi_endproc
 	.p2align 6
 
 vg_argon2_blake2b_avx2_g_avx512:
+	.cfi_startproc
+	.cfi_undefined 3
+	.cfi_undefined 6
+	.cfi_undefined 12
+	.cfi_undefined 13
+	.cfi_undefined 14
+	.cfi_undefined 15
 	sub rsp, 136
+	.cfi_def_cfa_offset 144
 	mov rax, QWORD PTR [rsp+144]
 	mov QWORD PTR [rsp], rax
 	mov rax, QWORD PTR [rsp+152]
@@ -124,6 +146,7 @@ vg_argon2_blake2b_avx2_g_avx512:
 	mov QWORD PTR [rsp+120], rax
 	call {vg_argon2_shared}
 	add rsp, 136
+	.cfi_def_cfa_offset 8
 	vpxor xmm0, xmm0, xmm0
 	vpxor xmm1, xmm1, xmm1
 	vpxor xmm2, xmm2, xmm2
@@ -142,8 +165,10 @@ vg_argon2_blake2b_avx2_g_avx512:
 	vpxor xmm15, xmm15, xmm15
 	xor r11d, r11d
 	sub rsp, 8
+	.cfi_def_cfa_offset 16
 	mov QWORD PTR [rsp], r11
 	sub rsp, 480
+	.cfi_def_cfa_offset 496
 	vmovdqu YMMWORD PTR [rsp+448], ymm0
 	vmovdqu YMMWORD PTR [rsp+416], ymm0
 	vmovdqu YMMWORD PTR [rsp+384], ymm0
@@ -160,7 +185,9 @@ vg_argon2_blake2b_avx2_g_avx512:
 	vmovdqu YMMWORD PTR [rsp+32], ymm0
 	vmovdqu YMMWORD PTR [rsp], ymm0
 	add rsp, 480
+	.cfi_def_cfa_offset 16
 	add rsp, 8
+	.cfi_def_cfa_offset 8
 	xor eax, eax
 	xor ecx, ecx
 	xor edx, edx
@@ -170,10 +197,19 @@ vg_argon2_blake2b_avx2_g_avx512:
 	xor r9d, r9d
 	xor r10d, r10d
 	ret
+	.cfi_endproc
 	.p2align 6
 
 vg_argon2_blake2b_avx2_g_avx2:
+	.cfi_startproc
+	.cfi_undefined 3
+	.cfi_undefined 6
+	.cfi_undefined 12
+	.cfi_undefined 13
+	.cfi_undefined 14
+	.cfi_undefined 15
 	sub rsp, 136
+	.cfi_def_cfa_offset 144
 	mov rax, QWORD PTR [rsp+144]
 	mov QWORD PTR [rsp], rax
 	mov rax, QWORD PTR [rsp+152]
@@ -208,6 +244,7 @@ vg_argon2_blake2b_avx2_g_avx2:
 	mov QWORD PTR [rsp+120], rax
 	call {vg_argon2_shared}
 	add rsp, 136
+	.cfi_def_cfa_offset 8
 	vpxor xmm0, xmm0, xmm0
 	vpxor xmm1, xmm1, xmm1
 	vpxor xmm2, xmm2, xmm2
@@ -226,8 +263,10 @@ vg_argon2_blake2b_avx2_g_avx2:
 	vpxor xmm15, xmm15, xmm15
 	xor r11d, r11d
 	sub rsp, 8
+	.cfi_def_cfa_offset 16
 	mov QWORD PTR [rsp], r11
 	sub rsp, 480
+	.cfi_def_cfa_offset 496
 	vmovdqu YMMWORD PTR [rsp+448], ymm0
 	vmovdqu YMMWORD PTR [rsp+416], ymm0
 	vmovdqu YMMWORD PTR [rsp+384], ymm0
@@ -244,7 +283,9 @@ vg_argon2_blake2b_avx2_g_avx2:
 	vmovdqu YMMWORD PTR [rsp+32], ymm0
 	vmovdqu YMMWORD PTR [rsp], ymm0
 	add rsp, 480
+	.cfi_def_cfa_offset 16
 	add rsp, 8
+	.cfi_def_cfa_offset 8
 	xor eax, eax
 	xor ecx, ecx
 	xor edx, edx
@@ -254,10 +295,19 @@ vg_argon2_blake2b_avx2_g_avx2:
 	xor r9d, r9d
 	xor r10d, r10d
 	ret
+	.cfi_endproc
 	.p2align 6
 
 vg_argon2:
+	.cfi_startproc
+	.cfi_undefined 3
+	.cfi_undefined 6
+	.cfi_undefined 12
+	.cfi_undefined 13
+	.cfi_undefined 14
+	.cfi_undefined 15
 	sub rsp, 136
+	.cfi_def_cfa_offset 144
 	mov rax, QWORD PTR [rsp+144]
 	mov QWORD PTR [rsp], rax
 	mov rax, QWORD PTR [rsp+152]
@@ -292,6 +342,7 @@ vg_argon2:
 	mov QWORD PTR [rsp+120], rax
 	call {vg_argon2_shared}
 	add rsp, 136
+	.cfi_def_cfa_offset 8
 	pxor xmm0, xmm0
 	pxor xmm1, xmm1
 	pxor xmm2, xmm2
@@ -310,8 +361,10 @@ vg_argon2:
 	pxor xmm15, xmm15
 	xor r11d, r11d
 	sub rsp, 8
+	.cfi_def_cfa_offset 16
 	mov QWORD PTR [rsp], r11
 	sub rsp, 480
+	.cfi_def_cfa_offset 496
 	movdqu XMMWORD PTR [rsp+464], xmm0
 	movdqu XMMWORD PTR [rsp+448], xmm0
 	movdqu XMMWORD PTR [rsp+432], xmm0
@@ -343,7 +396,9 @@ vg_argon2:
 	movdqu XMMWORD PTR [rsp+16], xmm0
 	movdqu XMMWORD PTR [rsp], xmm0
 	add rsp, 480
+	.cfi_def_cfa_offset 16
 	add rsp, 8
+	.cfi_def_cfa_offset 8
 	xor eax, eax
 	xor ecx, ecx
 	xor edx, edx
@@ -353,4 +408,5 @@ vg_argon2:
 	xor r9d, r9d
 	xor r10d, r10d
 	ret
+	.cfi_endproc
 	.p2align 6

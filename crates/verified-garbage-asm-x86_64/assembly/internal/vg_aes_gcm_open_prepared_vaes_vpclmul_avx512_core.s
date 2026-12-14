@@ -5,10 +5,18 @@
 // gives.
 
 vg_aes_gcm_open_prepared_vaes_vpclmul_avx512_core:
+	.cfi_startproc
+	.cfi_undefined 3
+	.cfi_undefined 6
+	.cfi_undefined 12
+	.cfi_undefined 13
+	.cfi_undefined 14
+	.cfi_undefined 15
 	mov rax, QWORD PTR [rdi+1024]
 	cmp rax, 48
 	jae 20f
 	sub rsp, 2608
+	.cfi_def_cfa_offset 2616
 	mov rax, QWORD PTR [rsp+2616]
 	mov QWORD PTR [rsp+8], rax
 	mov rax, QWORD PTR [rsp+2624]
@@ -845,8 +853,10 @@ vg_aes_gcm_open_prepared_vaes_vpclmul_avx512_core:
 	mov rax, r15
 	add rax, 448
 	push rax
+	.cfi_def_cfa_offset 2624
 	call {vg_aes_gcm_decrypt_blocks_vaes_vpclmul_avx512}
 	pop rax
+	.cfi_def_cfa_offset 2616
 	mov rax, QWORD PTR [r15+208]
 	mov rcx, rax
 	and rcx, 15
@@ -1080,9 +1090,11 @@ vg_aes_gcm_open_prepared_vaes_vpclmul_avx512_core:
 	mov r14, QWORD PTR [r15+160]
 	mov r15, QWORD PTR [r15+168]
 	add rsp, 2608
+	.cfi_def_cfa_offset 8
 21:
 	ret
 225:
+	.cfi_def_cfa_offset 2616
 	mov rax, rdi
 	sub rax, r15
 	shr rax, 4
@@ -1137,7 +1149,9 @@ vg_aes_gcm_open_prepared_vaes_vpclmul_avx512_core:
 229:
 	jmp 226b
 20:
+	.cfi_def_cfa_offset 8
 	sub rsp, 2608
+	.cfi_def_cfa_offset 2616
 	mov rax, QWORD PTR [rsp+2616]
 	mov QWORD PTR [rsp+8], rax
 	mov rax, QWORD PTR [rsp+2624]
@@ -1797,8 +1811,10 @@ vg_aes_gcm_open_prepared_vaes_vpclmul_avx512_core:
 	mov rax, r15
 	add rax, 448
 	push rax
+	.cfi_def_cfa_offset 2624
 	call {vg_aes_gcm_decrypt_blocks_prepared_vaes_vpclmul_avx512}
 	pop rax
+	.cfi_def_cfa_offset 2616
 	mov rax, QWORD PTR [r15+208]
 	mov rcx, rax
 	and rcx, 15
@@ -2265,8 +2281,10 @@ vg_aes_gcm_open_prepared_vaes_vpclmul_avx512_core:
 	mov rax, r15
 	add rax, 448
 	push rax
+	.cfi_def_cfa_offset 2624
 	call {vg_aes_gcm_decrypt_blocks_prepared_vaes_vpclmul_avx512}
 	pop rax
+	.cfi_def_cfa_offset 2616
 	mov rax, QWORD PTR [r15+208]
 	mov rcx, rax
 	and rcx, 15
@@ -2501,8 +2519,10 @@ vg_aes_gcm_open_prepared_vaes_vpclmul_avx512_core:
 	mov r14, QWORD PTR [r15+160]
 	mov r15, QWORD PTR [r15+168]
 	add rsp, 2608
+	.cfi_def_cfa_offset 8
 	jmp 21b
 295:
+	.cfi_def_cfa_offset 2616
 	mov rax, rdi
 	sub rax, r15
 	shr rax, 4
@@ -2556,4 +2576,5 @@ vg_aes_gcm_open_prepared_vaes_vpclmul_avx512_core:
 	vmovdqu8 ZMMWORD PTR [rdi+r10*1] {k1}, zmm4
 299:
 	jmp 296b
+	.cfi_endproc
 	.p2align 6

@@ -5,6 +5,13 @@
 // gives.
 
 vg_chacha20_poly1305_open_body_ifma:
+	.cfi_startproc
+	.cfi_undefined 3
+	.cfi_undefined 6
+	.cfi_undefined 12
+	.cfi_undefined 13
+	.cfi_undefined 14
+	.cfi_undefined 15
 	mov rax, QWORD PTR [rsp+16]
 	mov QWORD PTR [rax], rbx
 	mov QWORD PTR [rax+8], rbp
@@ -356,6 +363,7 @@ vg_chacha20_poly1305_open_body_ifma:
 	mov r15, QWORD PTR [r15+32]
 	ret
 25:
+	.cfi_def_cfa_offset 8
 	jne 28f
 	mov rax, 0
 	mov rax, 0
@@ -405,6 +413,7 @@ vg_chacha20_poly1305_open_body_ifma:
 	sub r15, 448
 	jmp 26b
 215:
+	.cfi_def_cfa_offset 8
 	mov rsi, r13
 	sub rsi, rdx
 	add rsi, r12
@@ -444,4 +453,5 @@ vg_chacha20_poly1305_open_body_ifma:
 	mov r15, rdi
 	sub r15, 448
 	jmp 216b
+	.cfi_endproc
 	.p2align 6

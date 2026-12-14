@@ -5,6 +5,8 @@
 // gives.
 
 vg_brainpoolp384r1_setup:
+	.cfi_startproc
+	.cfi_undefined 14
 	mov QWORD PTR [r8], rbx
 	mov QWORD PTR [r8+8], rbp
 	mov QWORD PTR [r8+16], r12
@@ -220,4 +222,5 @@ vg_brainpoolp384r1_setup:
 	mov QWORD PTR [rdi+2176], rax
 	mov rsi, r14
 	ret
+	.cfi_endproc
 	.p2align 6

@@ -5,6 +5,7 @@
 // gives.
 
 vg_sha512_256_init_core:
+	.cfi_startproc
 	movabs rax, 2463787394917988140
 	mov QWORD PTR [rdi], rax
 	movabs rax, -6965556091613846334
@@ -22,4 +23,5 @@ vg_sha512_256_init_core:
 	movabs rax, 1060366662362279074
 	mov QWORD PTR [rdi+56], rax
 	ret
+	.cfi_endproc
 	.p2align 6

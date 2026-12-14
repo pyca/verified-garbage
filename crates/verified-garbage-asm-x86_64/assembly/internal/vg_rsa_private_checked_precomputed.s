@@ -5,7 +5,15 @@
 // gives.
 
 vg_rsa_private_checked_precomputed:
+	.cfi_startproc
+	.cfi_undefined 3
+	.cfi_undefined 6
+	.cfi_undefined 12
+	.cfi_undefined 13
+	.cfi_undefined 14
+	.cfi_undefined 15
 	sub rsp, 3224
+	.cfi_def_cfa_offset 3232
 	mov QWORD PTR [rsp+112], rdi
 	mov QWORD PTR [rsp+120], rdx
 	mov QWORD PTR [rsp+128], rcx
@@ -107,5 +115,7 @@ vg_rsa_private_checked_precomputed:
 	jne 21b
 	mov rax, r11
 	add rsp, 3224
+	.cfi_def_cfa_offset 8
 	ret
+	.cfi_endproc
 	.p2align 6

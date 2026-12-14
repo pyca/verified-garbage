@@ -5,6 +5,13 @@
 // gives.
 
 vg_p384_jac_add_affine:
+	.cfi_startproc
+	.cfi_undefined 3
+	.cfi_undefined 6
+	.cfi_undefined 12
+	.cfi_undefined 13
+	.cfi_undefined 14
+	.cfi_undefined 15
 	movq xmm8, rbp
 	movq xmm9, r12
 	movq xmm10, r13
@@ -1848,4 +1855,5 @@ vg_p384_jac_add_affine:
 	movq r14, xmm11
 	movq r15, xmm12
 	ret
+	.cfi_endproc
 	.p2align 6

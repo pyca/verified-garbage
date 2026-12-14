@@ -11,13 +11,26 @@
 #[unsafe(naked)]
 pub(crate) unsafe extern "sysv64" fn vg_rsa_prime_search_shared() {
     core::arch::naked_asm!(
-        r#".base64 "SIHsoAAAAEyJZCQgSYnkSYl8JChJiXQkMEmJVCQ4SYlMJEBNiUQkSE2JTCRQSIuEJKgAAABJiUQkWEiLhCSwAAAASYlEJGBIi4QkuAAAAEmJRCRoSIuEJMAAAABJiUQkcEiLhCTIAAAASYlEJHhIi4Qk0AAAAEmJhCSQAAAASIsISYkMJEmJdCQISInxSMHhD0gB8UmJTCQQMcBJiUQkGEmJhCSAAAAA"
+        vg_cfi!(".cfi_startproc"),
+        vg_cfi!(".cfi_undefined 3"),
+        vg_cfi!(".cfi_undefined 6"),
+        vg_cfi!(".cfi_undefined 12"),
+        vg_cfi!(".cfi_undefined 13"),
+        vg_cfi!(".cfi_undefined 14"),
+        vg_cfi!(".cfi_undefined 15"),
+        r#".base64 "SIHsoAAAAA==""#,
+        vg_cfi!(".cfi_def_cfa_offset 168"),
+        r#".base64 "TIlkJCBJieRJiXwkKEmJdCQwSYlUJDhJiUwkQE2JRCRITYlMJFBIi4QkqAAAAEmJRCRYSIuEJLAAAABJiUQkYEiLhCS4AAAASYlEJGhIi4QkwAAAAEmJRCRwSIuEJMgAAABJiUQkeEiLhCTQAAAASYmEJJAAAABIiwhJiQwkSYl0JAhIifFIweEPSAHxSYlMJBAxwEmJRCQYSYmEJIAAAAA="
 20:
 .base64 "SYsEJEiFwA=="
 je 21f
-.base64 "SIPsKEmLfCQoSYt0JDBJi1QkOEmLTCRATYtEJEhNi0wkUEmLRCRYSIkEJEmLRCRgSIlEJAhJi0QkaEiJRCQQSYtEJHBIiUQkGEmLRCR4SIlEJCA="
+.base64 "SIPsKA==""#,
+        vg_cfi!(".cfi_def_cfa_offset 208"),
+        r#".base64 "SYt8JChJi3QkMEmLVCQ4SYtMJEBNi0QkSE2LTCRQSYtEJFhIiQQkSYtEJGBIiUQkCEmLRCRoSIlEJBBJi0QkcEiJRCQYSYtEJHhIiUQkIA=="
 call {vg_rsa_keygen_candidate_shared}
-.base64 "SIPEKInASIP4AQ=="
+.base64 "SIPEKA==""#,
+        vg_cfi!(".cfi_def_cfa_offset 168"),
+        r#".base64 "icBIg/gB"
 je 23f
 .base64 "SIXA"
 je 25f
@@ -60,8 +73,11 @@ jne 214b
 22:
 .base64 "SYuEJIgAAABIg/gE"
 je 20b
-.base64 "SYuEJJAAAABJiwwkSYtUJAhJi3QkEEmLfCQYTYtEJDhNi4wkgAAAAE2LlCSIAAAATYtcJCBIiQhIiVAISIlwEEiJeBhNiQhMidBNidxIgcSgAAAAww=="
-.p2align 6"#,
+.base64 "SYuEJJAAAABJiwwkSYtUJAhJi3QkEEmLfCQYTYtEJDhNi4wkgAAAAE2LlCSIAAAATYtcJCBIiQhIiVAISIlwEEiJeBhNiQhMidBNidxIgcSgAAAA""#,
+        vg_cfi!(".cfi_def_cfa_offset 8"),
+        r#".base64 "ww==""#,
+        vg_cfi!(".cfi_endproc"),
+        r".p2align 6",
         vg_rsa_keygen_candidate_shared = sym crate::rsa_keygen::vg_rsa_keygen_candidate_shared::vg_rsa_keygen_candidate_shared,
     )
 }

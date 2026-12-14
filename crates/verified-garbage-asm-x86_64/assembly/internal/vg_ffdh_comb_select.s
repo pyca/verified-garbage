@@ -5,6 +5,10 @@
 // gives.
 
 vg_ffdh_comb_select:
+	.cfi_startproc
+	.cfi_undefined 3
+	.cfi_undefined 12
+	.cfi_undefined 14
 	xor eax, eax
 	mov QWORD PTR [rdi+176], rax
 20:
@@ -37,4 +41,5 @@ vg_ffdh_comb_select:
 	cmp rax, 32
 	jne 20b
 	ret
+	.cfi_endproc
 	.p2align 6

@@ -5,6 +5,13 @@
 // gives.
 
 vg_bignum_r2_steps:
+	.cfi_startproc
+	.cfi_undefined 3
+	.cfi_undefined 6
+	.cfi_undefined 12
+	.cfi_undefined 13
+	.cfi_undefined 14
+	.cfi_undefined 15
 	mov QWORD PTR [rdi+208], rcx
 20:
 	mov rbx, QWORD PTR [rdi+96]
@@ -138,4 +145,5 @@ vg_bignum_r2_steps:
 	mov QWORD PTR [rdi+208], rcx
 	jne 20b
 	ret
+	.cfi_endproc
 	.p2align 6

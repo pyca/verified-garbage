@@ -11,7 +11,9 @@
 #[unsafe(naked)]
 pub(crate) unsafe extern "sysv64" fn vg_p384_comb_fold() {
     core::arch::naked_asm!(
-        r#".base64 "ZkQPb+BmRQ9t5GZBD+vEZkQPb+FmRQ9t5GZBD+vMZkQPb+JmRQ9t5GZBD+vUZkQPb+NmRQ9t5GZBD+vcZkQPb+RmRQ9t5GZBD+vkZkQPb+VmRQ9t5GZBD+vsZkQPb+ZmRQ9t5GZBD+v0ZkQPb+dmRQ9t5GZBD+v8ZkUPb+BmRQ9t5GZFD+vEZkUPb+FmRQ9t5GZFD+vMZkUPb+JmRQ9t5GZFD+vUZkUPb+NmRQ9t5GZFD+vcZg9swfMPf4cABAAAZg9s0/MPf5cQBAAAZg9s5fMPf6cgBAAAZg9s9/MPf7cwBAAAZkUPbMHzRA9/h0AEAABmRQ9s0/NED3+XUAQAAMM="
-.p2align 6"#,
+        vg_cfi!(".cfi_startproc"),
+        r#".base64 "ZkQPb+BmRQ9t5GZBD+vEZkQPb+FmRQ9t5GZBD+vMZkQPb+JmRQ9t5GZBD+vUZkQPb+NmRQ9t5GZBD+vcZkQPb+RmRQ9t5GZBD+vkZkQPb+VmRQ9t5GZBD+vsZkQPb+ZmRQ9t5GZBD+v0ZkQPb+dmRQ9t5GZBD+v8ZkUPb+BmRQ9t5GZFD+vEZkUPb+FmRQ9t5GZFD+vMZkUPb+JmRQ9t5GZFD+vUZkUPb+NmRQ9t5GZFD+vcZg9swfMPf4cABAAAZg9s0/MPf5cQBAAAZg9s5fMPf6cgBAAAZg9s9/MPf7cwBAAAZkUPbMHzRA9/h0AEAABmRQ9s0/NED3+XUAQAAMM=""#,
+        vg_cfi!(".cfi_endproc"),
+        r".p2align 6",
     )
 }

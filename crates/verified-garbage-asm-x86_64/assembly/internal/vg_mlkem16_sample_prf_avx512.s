@@ -5,6 +5,12 @@
 // gives.
 
 vg_mlkem16_sample_prf_avx512:
+	.cfi_startproc
+	.cfi_undefined 3
+	.cfi_undefined 6
+	.cfi_undefined 12
+	.cfi_undefined 13
+	.cfi_undefined 14
 	mov QWORD PTR [rdx+4384], rbx
 	mov QWORD PTR [rdx+4392], rbp
 	mov QWORD PTR [rdx+4400], r12
@@ -289,4 +295,5 @@ vg_mlkem16_sample_prf_avx512:
 	jne 20b
 	call {vg_mlkem16_sample_tail_avx512}
 	ret
+	.cfi_endproc
 	.p2align 6

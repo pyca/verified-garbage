@@ -5,6 +5,13 @@
 // gives.
 
 vg_p192_mul:
+	.cfi_startproc
+	.cfi_undefined 3
+	.cfi_undefined 6
+	.cfi_undefined 12
+	.cfi_undefined 13
+	.cfi_undefined 14
+	.cfi_undefined 15
 	mov QWORD PTR [rdi+1504], rbx
 	mov QWORD PTR [rdi+1512], rbp
 	mov QWORD PTR [rdi+1520], r12
@@ -662,4 +669,5 @@ vg_p192_mul:
 	mov r14, QWORD PTR [rdi+1536]
 	mov r15, QWORD PTR [rdi+1544]
 	ret
+	.cfi_endproc
 	.p2align 6

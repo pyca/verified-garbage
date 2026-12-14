@@ -5,6 +5,8 @@
 // gives.
 
 vg_rsa_zero_words:
+	.cfi_startproc
+	.cfi_undefined 14
 	xor eax, eax
 	xor r14d, r14d
 20:
@@ -15,4 +17,5 @@ vg_rsa_zero_words:
 	mov QWORD PTR [r8+r12*8], rax
 	mov QWORD PTR [r8+r12*8+8], rax
 	ret
+	.cfi_endproc
 	.p2align 6

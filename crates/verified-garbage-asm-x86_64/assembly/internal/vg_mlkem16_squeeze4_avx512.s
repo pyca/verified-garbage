@@ -5,6 +5,7 @@
 // gives.
 
 vg_mlkem16_squeeze4_avx512:
+	.cfi_startproc
 	mov rdi, rbx
 	mov rsi, rbx
 	add rsi, 800
@@ -342,4 +343,5 @@ vg_mlkem16_squeeze4_avx512:
 	mov rax, QWORD PTR [rbx+664]
 	mov QWORD PTR [rbp+1672], rax
 	ret
+	.cfi_endproc
 	.p2align 6

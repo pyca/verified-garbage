@@ -5,6 +5,13 @@
 // gives.
 
 vg_p521_jac_add_tail:
+	.cfi_startproc
+	.cfi_undefined 3
+	.cfi_undefined 6
+	.cfi_undefined 12
+	.cfi_undefined 13
+	.cfi_undefined 14
+	.cfi_undefined 15
 	mov rdx, QWORD PTR [rdi+1936]
 	or rdx, QWORD PTR [rdi+1944]
 	or rdx, QWORD PTR [rdi+1952]
@@ -333,4 +340,5 @@ vg_p521_jac_add_tail:
 23:
 21:
 	ret
+	.cfi_endproc
 	.p2align 6

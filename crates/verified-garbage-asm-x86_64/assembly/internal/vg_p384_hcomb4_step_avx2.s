@@ -5,6 +5,9 @@
 // gives.
 
 vg_p384_hcomb4_step_avx2:
+	.cfi_startproc
+	.cfi_undefined 3
+	.cfi_undefined 12
 	sub rbx, 16
 	call {vg_p384_hcomb_point_avx2}
 	add rbx, 16
@@ -632,4 +635,5 @@ vg_p384_hcomb4_step_avx2:
 	vmovdqu YMMWORD PTR [rdi+2976], ymm10
 	sub rbx, 1
 	ret
+	.cfi_endproc
 	.p2align 6

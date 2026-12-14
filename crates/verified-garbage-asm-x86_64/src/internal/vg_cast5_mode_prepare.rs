@@ -11,7 +11,9 @@
 #[unsafe(naked)]
 pub(crate) unsafe extern "sysv64" fn vg_cast5_mode_prepare() {
     core::arch::naked_asm!(
-        r#".base64 "SIsHSYlBKEiLRwhJiUEwSItHEEmJQThIi0cYSYlBQEiLRyBJiUFISItHKEmJQVBIi0cwSYlBWEiLRzhJiUFgSItHQEmJQWhIi0dISYlBcEiLR1BJiUF4SItHWEmJgYAAAABIi0dgSYmBiAAAAEiLR2hJiYGQAAAASItHcEmJgZgAAABIi0d4SYmBoAAAAMM="
-.p2align 6"#,
+        vg_cfi!(".cfi_startproc"),
+        r#".base64 "SIsHSYlBKEiLRwhJiUEwSItHEEmJQThIi0cYSYlBQEiLRyBJiUFISItHKEmJQVBIi0cwSYlBWEiLRzhJiUFgSItHQEmJQWhIi0dISYlBcEiLR1BJiUF4SItHWEmJgYAAAABIi0dgSYmBiAAAAEiLR2hJiYGQAAAASItHcEmJgZgAAABIi0d4SYmBoAAAAMM=""#,
+        vg_cfi!(".cfi_endproc"),
+        r".p2align 6",
     )
 }

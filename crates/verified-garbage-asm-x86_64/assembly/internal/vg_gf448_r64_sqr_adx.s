@@ -5,6 +5,12 @@
 // gives.
 
 vg_gf448_r64_sqr_adx:
+	.cfi_startproc
+	.cfi_undefined 6
+	.cfi_undefined 12
+	.cfi_undefined 13
+	.cfi_undefined 14
+	.cfi_undefined 15
 	xor r9d, r9d
 	xor r10d, r10d
 	xor r11d, r11d
@@ -236,4 +242,5 @@ vg_gf448_r64_sqr_adx:
 	adc r13, 0
 	adc r14, 0
 	ret
+	.cfi_endproc
 	.p2align 6

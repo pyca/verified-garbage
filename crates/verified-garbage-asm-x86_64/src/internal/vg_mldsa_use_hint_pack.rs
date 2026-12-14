@@ -11,6 +11,7 @@
 #[unsafe(naked)]
 pub(crate) unsafe extern "sysv64" fn vg_mldsa_use_hint_pack() {
     core::arch::naked_asm!(
+        vg_cfi!(".cfi_startproc"),
         r#".base64 "idKB+gD/AwBJicg="
 je 20f
 .base64 "uP90AQBmTA9uwGZFD3DAALgWWBZYZkwPbshmRQ9wyQC4LAAsAGZMD27QZkUPcNIAuAEAQABmTA9u2GZFD3DbALgBAAAQZkwPbuBmRQ9w5AC46ALoAmZMD27wZkUPcPYAuHQBdAFmTA9u+GZFD3D/ALkIAAAA"
@@ -24,7 +25,8 @@ jmp 21f
 .base64 "8w9vBvMPb04g8w9vF/MPb18gZkEP/sBmQQ/+yGYPctAIZg9y0QhmD2vBZg9r02YPb8hmQQ/lwWYPcdAJZg9v2GZBD9XeZkEP/d9mD/nZZg9x4w9mD9vaZg/922YP+cJmD/3DZkEP28JmQQ/1w2YPb+DzD29GQPMPb05g8w9vV0DzD29fYGZBD/7AZkEP/shmD3LQCGYPctEIZg9rwWYPa9NmD2/IZkEP5cFmD3HQCWYPb9hmQQ/V3mZBD/3fZg/52WYPceMPZg/b2mYP/dtmD/nCZg/9w2ZBD9vCZkEP9cNmD2vgZkEP9eRmD2/s8w9vRhDzD29OMPMPb1cQ8w9vXzBmQQ/+wGZBD/7IZg9y0AhmD3LRCGYPa8FmD2vTZg9vyGZBD+XBZg9x0AlmD2/YZkEP1d5mQQ/932YP+dlmD3HjD2YP29pmD/3bZg/5wmYP/cNmQQ/bwmZBD/XDZg9v4PMPb0ZQ8w9vTnDzD29XUPMPb19wZkEP/sBmQQ/+yGYPctAIZg9y0QhmD2vBZg9r02YPb8hmQQ/lwWYPcdAJZg9v2GZBD9XeZkEP/d9mD/nZZg9x4w9mD9vaZg/922YP+cJmD/3DZkEP28JmQQ/1w2YPa+BmQQ/15GYPcvQQZg/r5fNBD38gSYPAEEiBx4AAAABIgcaAAAAASIPpAQ=="
 jne 23b
 21:
-.base64 "ww=="
-.p2align 6"#,
+.base64 "ww==""#,
+        vg_cfi!(".cfi_endproc"),
+        r".p2align 6",
     )
 }

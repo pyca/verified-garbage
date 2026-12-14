@@ -5,6 +5,11 @@
 // gives.
 
 vg_cmac_triple_des_block:
+	.cfi_startproc
+	.cfi_undefined 3
+	.cfi_undefined 12
+	.cfi_undefined 13
+	.cfi_undefined 14
 	mov r12, rax
 	ror r12, 2
 	mov r9, 268435520
@@ -946,4 +951,5 @@ vg_cmac_triple_des_block:
 	and rcx, r9
 	xor rax, rcx
 	ret
+	.cfi_endproc
 	.p2align 6

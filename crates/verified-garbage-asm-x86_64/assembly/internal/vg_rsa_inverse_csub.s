@@ -5,6 +5,9 @@
 // gives.
 
 vg_rsa_inverse_csub:
+	.cfi_startproc
+	.cfi_undefined 6
+	.cfi_undefined 14
 	xor ebp, ebp
 	mov r8, r9
 	add r8, r8
@@ -36,4 +39,5 @@ vg_rsa_inverse_csub:
 	call {vg_rsa_sub_words}
 	call {vg_rsa_select_words}
 	ret
+	.cfi_endproc
 	.p2align 6

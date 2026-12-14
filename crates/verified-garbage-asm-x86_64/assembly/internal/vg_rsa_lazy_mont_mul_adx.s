@@ -5,6 +5,13 @@
 // gives.
 
 vg_rsa_lazy_mont_mul_adx:
+	.cfi_startproc
+	.cfi_undefined 3
+	.cfi_undefined 6
+	.cfi_undefined 12
+	.cfi_undefined 13
+	.cfi_undefined 14
+	.cfi_undefined 15
 	mov edx, edx
 	mov ecx, ecx
 	mov r8d, r8d
@@ -2419,4 +2426,5 @@ vg_rsa_lazy_mont_mul_adx:
 	movdqu XMMWORD PTR [rdi+224], xmm6
 	movdqu XMMWORD PTR [rdi+240], xmm7
 	ret
+	.cfi_endproc
 	.p2align 6

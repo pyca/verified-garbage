@@ -5,8 +5,10 @@
 // gives.
 
 vg_selftest_add:
+	.cfi_startproc
 	mov rax, rdi
 	add rax, rsi
 	xor r11d, r11d
 	ret
+	.cfi_endproc
 	.p2align 6

@@ -11,7 +11,16 @@
 #[unsafe(naked)]
 pub(crate) unsafe extern "sysv64" fn vg_rsa_pkcs1_decrypt_precomputed_body() {
     core::arch::naked_asm!(
-        r#".base64 "SIHs2AAAAEiJfCRwSIlUJHhIiYwkgAAAAEyJhCSIAAAATImMJJAAAABIi4Qk4AAAAEiJhCSYAAAASIuEJOgAAABIiYQkoAAAAEiLhCTwAAAASImEJKgAAABIi4Qk+AAAAEiJhCSwAAAASIuEJFgBAABIiYQkuAAAAEiLhCT4AAAASIkEJEiLhCQAAQAASIlEJAhIi4QkCAEAAEiJRCQQSIuEJBABAABIiUQkGEiLhCQYAQAASIlEJCBIi4QkIAEAAEiJRCQoSIuEJCgBAABIiUQkMEiLhCQwAQAASIlEJDhIi4QkOAEAAEiJRCRASIuEJEABAABIiUQkSEiLhCRIAQAASIlEJFBIi4QkUAEAAEiJRCRYSIuEJFgBAABIiUQkYEiLhCRgAQAASIlEJGhMicZIicpMicFNichMi4wkmAAAAEiLRCRwSImEJMgAAABIi0QkeEiJhCTQAAAASIuEJGgBAABIiUQkcEiLhCRwAQAASIlEJHj/lCSoAgAATIucJMgAAABMiVwkcEyLnCTQAAAATIlcJHhIiYQkwAAAAEiLvCS4AAAASIuMJIgAAABFMdIxwA=="
+        vg_cfi!(".cfi_startproc"),
+        vg_cfi!(".cfi_undefined 3"),
+        vg_cfi!(".cfi_undefined 6"),
+        vg_cfi!(".cfi_undefined 12"),
+        vg_cfi!(".cfi_undefined 13"),
+        vg_cfi!(".cfi_undefined 14"),
+        vg_cfi!(".cfi_undefined 15"),
+        r#".base64 "SIHs2AAAAA==""#,
+        vg_cfi!(".cfi_def_cfa_offset 224"),
+        r#".base64 "SIl8JHBIiVQkeEiJjCSAAAAATImEJIgAAABMiYwkkAAAAEiLhCTgAAAASImEJJgAAABIi4Qk6AAAAEiJhCSgAAAASIuEJPAAAABIiYQkqAAAAEiLhCT4AAAASImEJLAAAABIi4QkWAEAAEiJhCS4AAAASIuEJPgAAABIiQQkSIuEJAABAABIiUQkCEiLhCQIAQAASIlEJBBIi4QkEAEAAEiJRCQYSIuEJBgBAABIiUQkIEiLhCQgAQAASIlEJChIi4QkKAEAAEiJRCQwSIuEJDABAABIiUQkOEiLhCQ4AQAASIlEJEBIi4QkQAEAAEiJRCRISIuEJEgBAABIiUQkUEiLhCRQAQAASIlEJFhIi4QkWAEAAEiJRCRgSIuEJGABAABIiUQkaEyJxkiJykyJwU2JyEyLjCSYAAAASItEJHBIiYQkyAAAAEiLRCR4SImEJNAAAABIi4QkaAEAAEiJRCRwSIuEJHABAABIiUQkeP+UJKgCAABMi5wkyAAAAEyJXCRwTIucJNAAAABMiVwkeEiJhCTAAAAASIu8JLgAAABIi4wkiAAAAEUx0jHA"
 20:
 .base64 "QoiEF3AJAABJg8IBSTnK"
 jne 20b
@@ -45,8 +54,11 @@ jne 26b
 27:
 .base64 "D7YED0QPtgQOTDHATCHQTDHASYnISTnQTRnASYPw/00h2EwhwIgED0iDwQFMOck="
 jne 27b
-.base64 "SIuEJMAAAABIgcTYAAAAww=="
-.p2align 6"#,
+.base64 "SIuEJMAAAABIgcTYAAAA""#,
+        vg_cfi!(".cfi_def_cfa_offset 8"),
+        r#".base64 "ww==""#,
+        vg_cfi!(".cfi_endproc"),
+        r".p2align 6",
         vg_sha256_init_core = sym crate::sha256::vg_sha256_init_core::vg_sha256_init_core,
     )
 }
