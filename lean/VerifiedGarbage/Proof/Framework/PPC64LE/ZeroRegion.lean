@@ -310,7 +310,7 @@ and `r11 = m` zero the offsets of those rounds and leave `r11` zero. -/
 theorem loop_gen (body : List Instr) (q : Addr) (B : Nat) (R : Nat → Addr) (lo st : Nat)
     (T : Nat → List Leak) (K : Nat)
     (hpass : ∀ i < K, ∀ u : State, u.gpr .r0 = 0 → u.gpr .r12 = R i → ⟨q, B⟩ ∈ u.wr →
-      ∃ g : Reg → BitVec 64, execBlock isa (body ++ [.subi .r11 .r11 1]) u =
+      ∃ g : Reg → BitVec 64, execBlock isa (body ++ ([.subi .r11 .r11 1] : List Instr)) u =
           some ({ u with gpr := g, mem := zeroOn q (lo + st * i) (lo + st * (i + 1)) u.mem }, T i) ∧
         g .r12 = R (i + 1) ∧ g .r11 = u.gpr .r11 - 1 ∧ ∀ r, r ≠ .r11 → r ≠ .r12 → g r = u.gpr r) :
     ∀ (m i : Nat) (u : State), 0 < m → i + m ≤ K → K < 2 ^ 15 → u.gpr .r0 = 0 → u.gpr .r12 = R i →
@@ -357,7 +357,7 @@ theorem loop_gen (body : List Instr) (q : Addr) (B : Nat) (R : Nat → Addr) (lo
 theorem ctrLoop_run (body : List Instr) (q : Addr) (B : Nat) (R : Nat → Addr) (lo st : Nat)
     (T : Nat → List Leak) (k : Nat)
     (hpass : ∀ i < k, ∀ u : State, u.gpr .r0 = 0 → u.gpr .r12 = R i → ⟨q, B⟩ ∈ u.wr →
-      ∃ g : Reg → BitVec 64, execBlock isa (body ++ [.subi .r11 .r11 1]) u =
+      ∃ g : Reg → BitVec 64, execBlock isa (body ++ ([.subi .r11 .r11 1] : List Instr)) u =
           some ({ u with gpr := g, mem := zeroOn q (lo + st * i) (lo + st * (i + 1)) u.mem }, T i) ∧
         g .r12 = R (i + 1) ∧ g .r11 = u.gpr .r11 - 1 ∧ ∀ r, r ≠ .r11 → r ≠ .r12 → g r = u.gpr r)
     (hk0 : 0 < k) (hk : k < 2 ^ 15) (u : State) (h0 : u.gpr .r0 = 0) (h12 : u.gpr .r12 = R 0)
@@ -381,7 +381,8 @@ theorem ctrLoop_run (body : List Instr) (q : Addr) (B : Nat) (R : Nat → Addr) 
 moved past them. -/
 theorem pass_run (q : Addr) (B o : Nat) (hB : B < 4096) (hqB : q.toNat + B ≤ 2 ^ 64) (ho : o + 64 ≤ B)
     (u : State) (h0 : u.gpr .r0 = 0) (h12 : u.gpr .r12 = q + BitVec.ofNat 64 o) (hw : ⟨q, B⟩ ∈ u.wr) :
-    ∃ g : Reg → BitVec 64, execBlock isa ((stores 0 8 ++ [.addi .r12 .r12 64]) ++ [.subi .r11 .r11 1]) u =
+    ∃ g : Reg → BitVec 64,
+      execBlock isa ((stores 0 8 ++ ([.addi .r12 .r12 64] : List Instr)) ++ ([.subi .r11 .r11 1] : List Instr)) u =
         some ({ u with gpr := g, mem := zeroOn q o (o + 64) u.mem }, storesTr (q + BitVec.ofNat 64 o) 0 8) ∧
       g .r12 = q + BitVec.ofNat 64 (o + 64) ∧ g .r11 = u.gpr .r11 - 1 ∧
       ∀ r, r ≠ .r11 → r ≠ .r12 → g r = u.gpr r := by
