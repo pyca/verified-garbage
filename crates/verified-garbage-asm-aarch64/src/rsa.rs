@@ -3004,6 +3004,10 @@ pub(crate) mod vg_rsa_private_checked_precomputed;
 pub(crate) mod vg_rsa_private_crt_precomputed;
 
 #[rustfmt::skip]
+#[path = "internal/vg_rsa_crt_exp.rs"]
+pub(crate) mod vg_rsa_crt_exp;
+
+#[rustfmt::skip]
 #[path = "internal/vg_rsa_public_precomputed_checked.rs"]
 pub(crate) mod vg_rsa_public_precomputed_checked;
 
