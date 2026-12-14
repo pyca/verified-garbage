@@ -218,13 +218,13 @@ theorem head_disj (hE : Entry p σ S AU idx c h z₀ pkSeed a16) (hz : Sz p) {a 
   intro R hR
   simp only [lch, levelsChanges, List.mem_append, List.mem_map, List.mem_range, List.mem_cons, List.not_mem_nil,
     or_false] at hR
-  have ha : 3136 ≤ a := h₁
-  have ha' : a + l ≤ 12480 := h₂
+  have ha : 3216 ≤ a := h₁
+  have ha' : a + l ≤ 12560 := h₂
   rcases hR with (⟨k, hk, rfl⟩ | rfl | rfl | rfl) | rfl | rfl
-  · exact Entry.dscr (h₃ k hk) (by omega_using [ha']) (by rw [laneA_eq]; omega_using [hk, hn])
+  · exact dscr (h₃ k hk) (by omega_using [ha']) (by rw [laneA_eq]; omega_using [hk, hn])
   · exact Offset.disjoint_base S (by simp only [workUsed]; omega_using [ha]) (by omega_using [ha'])
-  · exact Entry.dscr (Or.inr (by rw [oFrame3_eq, frameLen_eq]; omega_using [ha])) (by omega_using [ha']) (by decide)
-  · exact Entry.dscr (Or.inl (by rw [oN_eq]; omega_using [ha'])) (by omega_using [ha']) (by omega_using [hfit])
+  · exact dscr (Or.inr (by rw [oFrame3_eq, frameLen_eq]; omega_using [ha])) (by omega_using [ha']) (by decide)
+  · exact dscr (Or.inl (by rw [oN_eq]; omega_using [ha'])) (by omega_using [ha']) (by omega_using [hfit])
   · exact (hE.reg.out_scr.sub_right (Offset.sub_base S (by rw [oSigTmp_eq]; omega_using [ha']))).symm
   · exact (hE.stk.sub_right (Offset.sub_base S (by omega_using [ha']))).symm
 
@@ -242,9 +242,9 @@ theorem Base.env {hE : Entry p σ S AU idx c h z₀ pkSeed a16} (hz : Sz p) {t :
       (by omega_using [ho, hn])
   have hB : ∀ {k o l : Nat}, k < 4 → o + l ≤ p.n + 16 → bytesAt t.mem (at' S (Layout.laneB k + o)) l =
       bytesAt σ.mem (at' S (Layout.laneB k + o)) l := fun hk ho =>
-    bytesAt_frame hb.frame (head_disj hE hz (by rw [laneB_eq]; simp only [Layout.oA]; omega_using [])
-      (by rw [laneB_eq, oN_eq]; omega_using [hk, ho, hn]) fun k' hk' => by
-        rw [laneA_eq, laneB_eq]; exact Or.inr (by omega_using [hk', hn]))
+    bytesAt_frame hb.frame (head_disj hE hz (by rw [TreeBase.laneB_eq]; simp only [Layout.oA]; omega_using [])
+      (by rw [TreeBase.laneB_eq, oN_eq]; omega_using [hk, ho, hn]) fun k' hk' => by
+        rw [laneA_eq, TreeBase.laneB_eq]; exact Or.inr (by omega_using [hk', hn]))
       (by omega_using [ho, hn])
   refine ⟨fun k hk => ?_, fun k hk => ?_, fun k hk => ?_, fun k hk => ?_⟩
   · have := hA (o := 0) (l := p.n) hk (by omega_using [])
@@ -257,11 +257,11 @@ theorem Base.env {hE : Entry p σ S AU idx c h z₀ pkSeed a16} (hz : Sz p) {t :
 /-! ## The four lanes -/
 
 theorem levelLanes_eq (L : Layout) : Tree.levelLanes L =
-    ([.addImm .x .x10 .x22 1, .add .x .x11 .x27 .x24, .addImm .x .x12 .x24 0] : List Instr) ++ mulN L.n .x12 .x13 ++
-      ([.add .x .x12 .x12 .x12, .add .x .x12 .x12 .x20] : List Instr) ++ (List.range 4).flatMap (Tree.nodeLane L) := rfl
+    ([.addi .r10 .r22 1, .add .r11 .r27 .r24, Thash4.mov .r12 .r24] : List Instr) ++ mulN L.n .r12 .r8 ++
+      ([.add .r12 .r12 .r12, .add .r12 .r12 .r20] : List Instr) ++ (List.range 4).flatMap (Tree.nodeLane L) := rfl
 
 /-- The temporaries of the groups. -/
-abbrev GT : List Reg := [.x9, .x10, .x11, .x12, .x13, .x14]
+abbrev GT : List Reg := [.r9, .r10, .r11, .r12, .r8, .r7]
 
 theorem gt_ne {g : Reg} (hg : g ∉ GT) (r : Reg) (hr : r ∈ GT := by decide) : g ≠ r := fun e => hg (e ▸ hr)
 
