@@ -459,11 +459,11 @@ open VG.Impl.RsaKeyGen.AArch64.Candidate (loadE kE kElen)
 modulus. -/
 abbrev qinvPre : List (Prog isa) := [zeroA aU, copyA aU aQa] ++ (constA 3 ++ (ltA aPa aC ++
     (([.block (([mov .x10 .x15] : List Instr) ++ (evenMaskOf aPa ++ ([.logic .orr .x .x15 .x15 .x10] : List Instr))),
-      zeroA aM, copyA aM aPa] : List (Prog isa)) ++ (selC aM ++ invFrom aM))))
+      zeroA aM, copyA aM aPa] : List (Prog isa)) ++ (selC aM ++ ([invFromC] : List (Prog isa))))))
 
 theorem qinvPart_eq : qinvPart = qinvPre ++
-    (([inverseAt halfW aU aV aX₁ aX₂ aM aT] : List (Prog isa)) ++ gcdIsOne) := by
-  simp only [qinvPart, qinvPre, List.append_assoc]
+    (([inverseAt halfW aU aV aX₁ aX₂ aM aT] : List (Prog isa)) ++ ([gcdIsOneC] : List (Prog isa))) := by
+  simp only [qinvPart, qinvPre, List.append_assoc, List.cons_append, List.nil_append]
 
 /-- The modulus of `qInv`: `p` if it is odd and at least 3, else 3. -/
 abbrev qMod (P : Nat) : Nat := if (decide (P % 2 = 1) && !decide (P < 3)) = true then P else 3
@@ -541,13 +541,13 @@ theorem qinvPre_k {I : KIn} {s₀ s : State} (h : KS I s₀ s) {P Q : Nat}
   obtain vC₈ : av I s₈.mem aC = 3 := by
     rw [f₈.av (by decide) (by decide) (by decide) hZ, f₇.av (by decide) (by decide) (by decide) hZ, hm₆, c3]
   -- `[aM] := M`.
-  refine wp_seqs_append (by simp [selC]) (by simp [invFrom]) (WP.mono (selC_k h₈ (j := aM) (by decide) (by decide)
+  refine wp_seqs_append (by simp [selC]) (by simp) (WP.mono (selC_k h₈ (j := aM) (by decide) (by decide)
     (c := pv) (by rw [k₈.gpr .x15 (by decide), k₇.gpr .x15 (by decide), h15₆])) fun s₉ ⟨h₉, f₉, v₉, _, _⟩ => ?_)
   rw [v₈, vC₈] at v₉
   obtain hM : (if pv = true then 3 else P) = qMod P := by rw [← hpv]; exact qMod_bad P
   rw [hM] at v₉
   -- `[aV] := [aM]`.
-  refine WP.mono (invFrom_k h₉ (j := aM) (by decide) (by decide)) fun s₁₀ ⟨h₁₀, f₁₀, vV₁₀, _, _⟩ => ?_
+  refine WP.mono (invFromC_k h₉) fun s₁₀ ⟨h₁₀, f₁₀, vV₁₀, _, _⟩ => ?_
   obtain hok10 : [Rc.arr aV, Rc.arr aX₁, Rc.arr aX₂].all Rc.ok = true := by decide
   obtain vM₁₀ : av I s₁₀.mem aM = qMod P := by rw [f₁₀.av hok10 (by decide) (by decide) hZ, v₉]
   obtain vU₁₀ : av I s₁₀.mem aU = Q := by
@@ -572,7 +572,7 @@ theorem qinvPart_k [VG.Proof.Rsa.AArch64.InvLaw] {I : KIn} {s₀ s : State} (h :
     fun s₁₀ ⟨h₁₀, f₁₀, vU₁₀, vV₁₀, vM₁₀⟩ => ?_)
   obtain hMo := qMod_odd P
   -- The inverse, at the primes' width.
-  refine wp_seqs_append (by simp) (by simp [gcdIsOne, constA]) ?_
+  refine wp_seqs_append (by simp) (by simp) ?_
   simp only [seqs]
   refine WP.mono (inverseHalf_k h₁₀ L (iU := aU) (iV := aV) (iX₁ := aX₁) (iX₂ := aX₂) (iM := aM) (iT := aT)
     (by decide) (by decide) (by decide) (by decide) (by decide) (by decide) (by decide) (by decide) (by decide)
@@ -584,7 +584,7 @@ theorem qinvPart_k [VG.Proof.Rsa.AArch64.InvLaw] {I : KIn} {s₀ s : State} (h :
   obtain hokI : [Rc.arr aU, Rc.arr aV, Rc.arr aX₁, Rc.arr aX₂, Rc.arr aT].all Rc.ok = true := by decide
   obtain ok₁₁ : word s₁₁.mem I.B (8 * kOk) = mask ok := by
     rw [f₁₁.word hokI (by decide) (by decide), f₁₀.word (by decide) (by decide) (by decide), hok]
-  refine WP.mono (gcdIsOne_k h₁₁ ok₁₁) fun t ⟨ht, f₁₂, ok₁₂⟩ => ?_
+  refine WP.mono (gcdIsOneC_k h₁₁ ok₁₁) fun t ⟨ht, f₁₂, ok₁₂⟩ => ?_
   rw [hg₁₁] at ok₁₂ hdv₁₁
   obtain vX : av I t.mem aX₂ = av I s₁₁.mem aX₂ := f₁₂.av (by decide) (by decide) (by decide) hZ
   refine ⟨ht, ?_, ok₁₂, by rw [vX]; exact hdv₁₁, by rw [vX]; exact hx₁₁⟩
@@ -637,29 +637,18 @@ theorem crtPart_k {I : KIn} {s₀ s : State} (h : KS I s₀ s) {d a b : Nat} (hd
   obtain vD₁ : av I s₁.mem aDd = d := by rw [f₁.av hok1 (by decide) (by decide) hZ, hd]
   refine wp_seqs_append (by simp) (by simp [divisorOf]) ?_
   simp only [seqs]
-  refine WP.seq (WP.mono (zeroA_k h₁ (j := aU) (by decide)) fun s₂ ⟨h₂, f₂, _, _⟩ =>
-    WP.seq (WP.mono (copyA_k h₂ (o := aU) (a := aDd) (by decide) (by decide) (by decide)) fun s₃ ⟨h₃, f₃, v₃, _, _⟩ =>
-      WP.seq (WP.mono (divmod_k h₃ (iQ := aU) (iR := aV) (iD := aM) (iT := aT) (by decide) (by decide) (by decide)
-        (by decide) (by decide) (by decide) (by decide) (by decide) (by decide) (by decide)) fun s₄ ⟨h₄, f₄, d₄⟩ =>
-        WP.seq (WP.mono (zeroA_k h₄ (j := aX₁) (by decide)) fun s₅ ⟨h₅, f₅, _, _⟩ =>
-          WP.mono (copyA_k h₅ (o := aX₁) (a := aV) (by decide) (by decide) (by decide))
-            fun s₆ ⟨h₆, f₆, v₆, _, _⟩ => ?_))))
-  obtain vM₃ : av I s₃.mem aM = dv a := by
-    rw [f₃.av (by decide) (by decide) (by decide) hZ, f₂.av (by decide) (by decide) (by decide) hZ, v₁]
-  obtain vU₃ : av I s₃.mem aU = d := by rw [v₃, f₂.av (by decide) (by decide) (by decide) hZ, vD₁]
-  rw [vM₃, vU₃] at d₄
-  obtain hR := (d₄ (hdv a)).1
-  obtain hlt : d % dv a < dv a := Nat.mod_lt _ (hdv a)
-  obtain vM₁W : dv a < 2 ^ (64 * I.W) := by rw [← v₁]; exact wv_lt _ _ _ _
+  refine WP.seq (WP.mono (modDdC_k h₁ (by rw [v₁]; exact hdv a)) fun s₄ ⟨h₄, f₄, d₄⟩ =>
+    WP.seq (WP.mono (zeroA_k h₄ (j := aX₁) (by decide)) fun s₅ ⟨h₅, f₅, _, _⟩ =>
+      WP.mono (copyA_k h₅ (o := aX₁) (a := aV) (by decide) (by decide) (by decide))
+        fun s₆ ⟨h₆, f₆, v₆, _, _⟩ => ?_))
+  rw [v₁, vD₁] at d₄
   obtain vX₆ : av I s₆.mem aX₁ = d % dv a := by
-    rw [v₆, f₅.av (by decide) (by decide) (by decide) hZ, ← hR]
-    exact wv_low_of_lt (by omega_using []) (by rw [hR]; omega_using [hlt, vM₁W])
+    rw [v₆, f₅.av (by decide) (by decide) (by decide) hZ, d₄]
   obtain hok4 : [Rc.arr aU, Rc.arr aV, Rc.arr aT].all Rc.ok = true := by decide
   obtain pres6 : ∀ j, j < 16 → j ≠ aU → j ≠ aV → j ≠ aT → j ≠ aX₁ → av I s₆.mem j = av I s₁.mem j :=
     fun j hj h1 h2 h3 h4 => by
       rw [f₆.av (by decide) hj (by simp [h4]) hZ, f₅.av (by decide) hj (by simp [h4]) hZ,
-        f₄.av hok4 hj (by simp [h1, h2, h3]) hZ, f₃.av (by decide) hj (by simp [h1]) hZ,
-        f₂.av (by decide) hj (by simp [h1]) hZ]
+        f₄.av hok4 hj (by simp [h1, h2, h3]) hZ]
   obtain vQm₆ : av I s₆.mem aQm = b := by
     rw [pres6 aQm (by decide) (by decide) (by decide) (by decide) (by decide), f₁.av hok1 (by decide) (by decide) hZ,
       hb]
@@ -671,25 +660,10 @@ theorem crtPart_k {I : KIn} {s₀ s : State} (h : KS I s₀ s) {d a b : Nat} (hd
   rw [vQm₆] at v₇
   obtain vD₇ : av I s₇.mem aDd = d := by rw [f₇.av hok1 (by decide) (by decide) hZ, vD₆]
   obtain vX₇ : av I s₇.mem aX₁ = d % dv a := by rw [f₇.av hok1 (by decide) (by decide) hZ, vX₆]
-  simp only [seqs]
-  refine WP.seq (WP.mono (zeroA_k h₇ (j := aU) (by decide)) fun s₈ ⟨h₈, f₈, _, _⟩ =>
-    WP.seq (WP.mono (copyA_k h₈ (o := aU) (a := aDd) (by decide) (by decide) (by decide)) fun s₉ ⟨h₉, f₉, v₉, _, _⟩ =>
-      WP.mono (divmod_k h₉ (iQ := aU) (iR := aV) (iD := aM) (iT := aT) (by decide) (by decide) (by decide)
-        (by decide) (by decide) (by decide) (by decide) (by decide) (by decide) (by decide))
-        fun t ⟨ht, f₁₀, d₁₀⟩ => ?_))
-  obtain vM₉ : av I s₉.mem aM = dv b := by
-    rw [f₉.av (by decide) (by decide) (by decide) hZ, f₈.av (by decide) (by decide) (by decide) hZ, v₇]
-  obtain vU₉ : av I s₉.mem aU = d := by rw [v₉, f₈.av (by decide) (by decide) (by decide) hZ, vD₇]
-  rw [vM₉, vU₉] at d₁₀
-  obtain hR' := (d₁₀ (hdv b)).1
-  obtain vMb : dv b < 2 ^ (64 * I.W) := by rw [← v₇]; exact wv_lt _ _ _ _
-  refine ⟨ht, ?_, ?_, ?_⟩
-  · exact (((((((((f₁.trans f₂).trans f₃).trans f₄).trans f₅).trans f₆).trans f₇).trans f₈).trans f₉).trans
-      f₁₀).mono (by decide)
-  · rw [f₁₀.av hok4 (by decide) (by decide) hZ, f₉.av (by decide) (by decide) (by decide) hZ,
-      f₈.av (by decide) (by decide) (by decide) hZ, vX₇]
-  · rw [← hR']
-    exact wv_low_of_lt (by omega_using []) (by rw [hR']; exact Nat.lt_trans (Nat.mod_lt _ (hdv b)) vMb)
+  refine WP.mono (modDdC_k h₇ (by rw [v₇]; exact hdv b)) fun t ⟨ht, f₈, d₈⟩ => ?_
+  rw [v₇, vD₇] at d₈
+  exact ⟨ht, ((((((f₁.trans f₄).trans f₅).trans f₆).trans f₇).trans f₈)).mono (by decide),
+    by rw [f₈.av hok4 (by decide) (by decide) hZ, vX₇], d₈⟩
 
 end VG.Proof.RsaKeyGen.AArch64.Key
 
@@ -949,6 +923,10 @@ theorem gcdIsOneT_ct0 {F : KIn → State → Prop} : RelCT isa (Two (KG F)) (seq
   exact (two_taint [.x0] (pins_kg NF) (by taint_decide) :
     RelCT isa _ (.block [ldh .x3 kOk, .logic .and .x .x15 .x15 .x3, sth .x15 kOk]) fun _ _ => True)
 
+/-- `gcdIsOneC`, with no postcondition. -/
+theorem gcdIsOneCT_ct0 {F : KIn → State → Prop} : RelCT isa (Two (KG F)) (seqs [gcdIsOneC]) fun _ _ => True :=
+  RelCT.of_inlK lanes gcdIsOneC_inl gcdIsOneC_okK gcdIsOneT_ct0
+
 theorem divisorOfT_eq (j : Nat) : divisorOf j = [zeroA aM, copyA aM j] ++ (constA 0 ++ (eqMask j aC ++
     ([.block (ws ++ (base aM .x16 ++ ([ld .x3 .x16, movi .x4 1, .logic .and .x .x4 .x15 .x4,
       .logic .orr .x .x3 .x3 .x4, st .x3 .x16] : List Instr)))] : List (Prog isa)))) := by
@@ -1046,19 +1024,12 @@ theorem qinvPreT_ct0 : RelCT isa (Two (KG KokM)) (seqs qinvPre) fun _ _ => True 
     exact RelCT.seq qinvBlkT_ct (RelCT.seq (zeroA_ct (by decide) (sX _ (by decide)) (by taint_decide))
       (copyA_ct (by decide) (by decide) (by decide) (sX _ (by decide)) (by taint_decide)))
   -- `[aM] := M`.
-  refine rs_app (by simp [selC]) (by simp [invFrom]) (selC_ct (F := fun I t => KokM I t ∧ TopZ aU I t)
+  refine rs_app (by simp [selC]) (by simp) (selC_ct (F := fun I t => KokM I t ∧ TopZ aU I t)
     (by decide) (by decide) (stab_and (sK _ _ (by decide) (by decide)) (sT _ _ (by decide) (by decide)))
     (by taint_decide)) ?_
   -- `[aV] := [aM]`.
-  exact (show RelCT isa _ (seqs (([zeroA aV] : List (Prog isa)) ++ ([copyA aV aM, zeroA aX₁, .block (setOneA aX₁),
-      zeroA aX₂] : List (Prog isa)))) _ from
-    rs_app (by simp) (by simp) (zeroA_ct (by decide)
-      (stab_and (sK [.arr aV] _ (by decide) (by decide)) (sT [.arr aV] _ (by decide) (by decide)))
-      (by taint_decide))
-      (invStart_ct (o := aV) (a := aM) (by decide) (by decide) (by decide) (by decide) (by decide) (by decide)
-        (by decide) (stab_and (sK [.arr aV, .arr aX₁, .arr aX₂] _ (by decide) (by decide))
-          (sT [.arr aV, .arr aX₁, .arr aX₂] _ (by decide) (by decide))) (by taint_decide))).mono
-    (fun _ _ h => h) fun _ _ _ => trivial
+  exact (invFromC_ct (stab_and (sK [.arr aV, .arr aX₁, .arr aX₂] _ (by decide) (by decide))
+    (sT [.arr aV, .arr aX₁, .arr aX₂] _ (by decide) (by decide)))).mono (fun _ _ h => h) fun _ _ _ => trivial
 
 /-- `qinvPart`, with no postcondition, from `TF`: the inverse at the
 primes' width, from `qinvPre_k`'s `[aU] = q` and `[aV] = [aM] = qMod p`. -/
@@ -1073,12 +1044,12 @@ theorem qinvPartT_ct0 [VG.Proof.Rsa.AArch64.InvLaw] : RelCT isa (Two (KG TF)) (s
         ⟨ht, ⟨c, (f.word (by decide) (by decide) (by decide)).trans hok⟩, by dsimp only [AvEq]; rw [vV, vM],
           by dsimp only [Fits]; rw [vU]; exact L.Q_lt,
           by dsimp only [Fits]; rw [vM]; exact qMod_lt L.P_lt (by have := L.pl1; omega_arith)⟩) ?_
-  refine rs_app (R := Two (KG KokM)) (by simp) (by simp [gcdIsOne, constA])
+  refine rs_app (R := Two (KG KokM)) (by simp) (by simp)
     (show RelCT isa _ (seqs [inverseAt halfW aU aV aX₁ aX₂ aM aT]) _ from
     inverseHalf_ct (F := KokM) (by decide) (by decide) (by decide) (by decide) (by decide) (by decide)
     (by decide) (by decide) (by decide) (by decide) (by decide) (by decide) (by decide) (by decide) (by decide)
     (by decide) (by decide) (by decide) (by decide) (by decide) (by decide) (sK _ _ (by decide) (by decide))
-    (by taint_decide)) gcdIsOneT_ct0
+    (by taint_decide)) gcdIsOneCT_ct0
 
 /-- `qinvPart` keeps `TF`. -/
 theorem qinvPart_ct [VG.Proof.Rsa.AArch64.InvLaw] : RelCT isa (Two (KG TF)) (seqs qinvPart) (Two (KG TF)) :=
@@ -1088,27 +1059,33 @@ theorem qinvPart_ct [VG.Proof.Rsa.AArch64.InvLaw] : RelCT isa (Two (KG TF)) (seq
 
 /-! ## `dP`, `dQ` and `n` -/
 
-theorem crtPartT_eq : crtPart = divisorOf aPm ++ (([zeroA aU, copyA aU aDd, divmod aU aV aM aT, zeroA aX₁,
-    copyA aX₁ aV] : List (Prog isa)) ++ (divisorOf aQm ++ ([zeroA aU, copyA aU aDd, divmod aU aV aM aT] :
-      List (Prog isa)))) := by
+/-- `modDdC` leaks the same. -/
+theorem modDdC_ct : RelCT isa (Two (KG NF)) modDdC (Two (KG NF)) := by
+  refine kg_ct (RelCT.of_inlK lanes modDdC_inl modDdC_okK (RelCT.seq (zeroA_ct (by decide) (stab_nf _ _)
+    (by taint_decide)) (RelCT.seq (copyA_ct (by decide) (by decide) (by decide) (stab_nf _ _) (by taint_decide))
+      (RelCT.drop (divmod_ct (F := NF) (by decide) (by decide) (by decide) (by decide) (by decide) (by decide)
+        (by decide) (by decide) (by decide) (by decide) (stab_nf _ _) (by taint_decide) (by taint_decide))))))
+    fun I _ s h _ _ => ?_
+  refine WP.mono (called_k modDdC_inl modDdC_okK h (Q := fun _ => True) ?_) fun _ ⟨ht, _⟩ => ⟨ht, trivial⟩
+  exact WP.seq (WP.mono (zeroA_k h (j := aU) (by decide)) fun s₂ ⟨h₂, _⟩ =>
+    WP.seq (WP.mono (copyA_k h₂ (o := aU) (a := aDd) (by decide) (by decide) (by decide)) fun s₃ ⟨h₃, _⟩ =>
+      WP.mono (divmod_k h₃ (iQ := aU) (iR := aV) (iD := aM) (iT := aT) (by decide) (by decide) (by decide)
+        (by decide) (by decide) (by decide) (by decide) (by decide) (by decide) (by decide)) fun _ ⟨ht, _⟩ =>
+          ⟨ht, trivial⟩))
+
+theorem crtPartT_eq : crtPart = divisorOf aPm ++ (([modDdC, zeroA aX₁, copyA aX₁ aV] : List (Prog isa)) ++
+    (divisorOf aQm ++ ([modDdC] : List (Prog isa)))) := by
   simp only [crtPart, List.append_assoc]
 
 /-- `crtPart`, with no postcondition. -/
 theorem crtPartT_ct0 : RelCT isa (Two (KG NF)) (seqs crtPart) fun _ _ => True := by
-  have tail : RelCT isa (Two (KG NF)) (seqs [zeroA aU, copyA aU aDd, divmod aU aV aM aT]) (Two (KG NF)) :=
-    RelCT.seq (zeroA_ct (by decide) (stab_nf _ _) (by taint_decide))
-      (RelCT.seq (copyA_ct (by decide) (by decide) (by decide) (stab_nf _ _) (by taint_decide))
-        (divmod_ct (by decide) (by decide) (by decide) (by decide) (by decide) (by decide) (by decide) (by decide)
-          (by decide) (by decide) (stab_nf _ _) (by taint_decide) (by taint_decide)))
   rw [crtPartT_eq]
   refine rs_app (by simp [divisorOf]) (by simp) (divisorOfT_ct (j := aPm) (by decide) (by decide) (by decide)
     (by taint_decide) (by taint_decide)) ?_
-  refine rs_app (by simp) (by simp [divisorOf]) (show RelCT isa _ (seqs (([zeroA aU, copyA aU aDd,
-    divmod aU aV aM aT] : List (Prog isa)) ++ ([zeroA aX₁, copyA aX₁ aV] : List (Prog isa)))) _ from
-      rs_app (by simp) (by simp) tail (RelCT.seq (zeroA_ct (by decide) (stab_nf _ _) (by taint_decide))
-        (copyA_ct (by decide) (by decide) (by decide) (stab_nf _ _) (by taint_decide)))) ?_
+  refine rs_app (by simp) (by simp [divisorOf]) (RelCT.seq modDdC_ct (RelCT.seq (zeroA_ct (by decide) (stab_nf _ _)
+    (by taint_decide)) (copyA_ct (by decide) (by decide) (by decide) (stab_nf _ _) (by taint_decide)))) ?_
   exact RelCT.drop (rs_app (by simp [divisorOf]) (by simp) (divisorOfT_ct (j := aQm) (by decide) (by decide)
-    (by decide) (by taint_decide) (by taint_decide)) tail)
+    (by decide) (by taint_decide) (by taint_decide)) modDdC_ct)
 
 /-- `crtPart` keeps `TF`. -/
 theorem crtPart_ct : RelCT isa (Two (KG TF)) (seqs crtPart) (Two (KG TF)) :=

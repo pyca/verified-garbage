@@ -818,6 +818,20 @@ theorem invStart_ct {F : KIn → State → Prop} {o a : Nat} (ho : o < 16) (ha :
       sE [.arr aX₂] ok2 (by simp [ho2]) (by simp [ha2]) I s t h.hZ he f (k.mono (by decide)),
       stab_av _ (by decide) (by decide) (by decide) I s t h.hZ h1 f k, av_of_full z (Nat.two_pow_pos _)⟩
 
+/-- `invFromC`: what `inverse` modulo `[aM]` needs of `v`, `x₁` and `x₂`. -/
+theorem invFromC_ct {F : KIn → State → Prop} (hF : Stab F [.arr aV, .arr aX₁, .arr aX₂] allR) :
+    RelCT isa (Two (KG F)) invFromC
+      (Two (KG fun I t => F I t ∧ AvEq aV aM I t ∧ AvIs aX₁ 1 I t ∧ AvIs aX₂ 0 I t)) := by
+  refine kg_ct (RelCT.of_inlK lanes invFromC_inl invFromC_okK ?_) fun I _ s h _ hf =>
+    WP.mono (invFromC_k h) fun t ⟨ht, f, v, x₁, x₂⟩ => ⟨ht, hF I s t h.hZ hf f (h.between ht),
+      v.trans (f.av (by decide) (by decide) (by decide) h.hZ).symm, x₁, x₂⟩
+  exact (show RelCT isa _ (seqs (([zeroA aV] : List (Prog isa)) ++ ([copyA aV aM, zeroA aX₁, .block (setOneA aX₁),
+      zeroA aX₂] : List (Prog isa)))) _ from
+    rs_app (by simp) (by simp) (zeroA_ct (F := NF) (by decide) (stab_nf _ _) (by taint_decide))
+      (invStart_ct (F := NF) (o := aV) (a := aM) (by decide) (by decide) (by decide) (by decide) (by decide)
+        (by decide) (by decide) (stab_nf _ _) (by taint_decide))).mono
+    (fun _ _ h => two_kg (fun _ _ _ => trivial) h) fun _ _ _ => trivial
+
 theorem gcdSwap_eq : evenMaskOf aV ++ (([mov .x14 .x12] : List Instr) ++ (base aU .x16 ++ base aV .x17)) =
     ws ++ (base aV .x16 ++ (([ld .x3 .x16, movi .x4 1, .logic .and .x .x3 .x3 .x4, .subImm .x .x15 .x3 1] :
       List Instr) ++ (([mov .x14 .x12] : List Instr) ++ (base aU .x16 ++ base aV .x17)))) := by

@@ -164,6 +164,10 @@ cbnz x10, 220b
 pub(crate) mod vg_rsa_keygen_candidate;
 
 #[rustfmt::skip]
+#[path = "internal/vg_rsa_keygen_gcd_is_one.rs"]
+pub(crate) mod vg_rsa_keygen_gcd_is_one;
+
+#[rustfmt::skip]
 #[path = "internal/vg_rsa_keygen_inverse.rs"]
 pub(crate) mod vg_rsa_keygen_inverse;
 
@@ -172,5 +176,13 @@ pub(crate) mod vg_rsa_keygen_inverse;
 pub(crate) mod vg_rsa_keygen_inverse_bits;
 
 #[rustfmt::skip]
+#[path = "internal/vg_rsa_keygen_inverse_start.rs"]
+pub(crate) mod vg_rsa_keygen_inverse_start;
+
+#[rustfmt::skip]
 #[path = "internal/vg_rsa_keygen_key.rs"]
 pub(crate) mod vg_rsa_keygen_key;
+
+#[rustfmt::skip]
+#[path = "internal/vg_rsa_keygen_mod_d.rs"]
+pub(crate) mod vg_rsa_keygen_mod_d;

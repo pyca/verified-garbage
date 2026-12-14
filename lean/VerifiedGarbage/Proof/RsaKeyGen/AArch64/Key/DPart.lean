@@ -203,10 +203,10 @@ theorem dEven_eq : dEven = loadEv ++ (divisorOf aL ++
     (ltA aL aC ++ (([.block (([mov .x10 .x15] : List Instr) ++ evenMaskOf aL ++
         ([.logic .orr .x .x15 .x15 .x10, mov .x10 .x15] : List Instr) ++ notMask ++
         ([sth .x15 kOk, mov .x15 .x10] : List Instr)),
-      zeroA aM, copyA aM aL] : List (Prog isa)) ++ (selC aM ++ (invFrom aM ++
-    (([inverse aU aV aX₁ aX₂ aM aT] : List (Prog isa)) ++ (gcdIsOne ++
+      zeroA aM, copyA aM aL] : List (Prog isa)) ++ (selC aM ++ (([invFromC] : List (Prog isa)) ++
+    (([inverse aU aV aX₁ aX₂ aM aT] : List (Prog isa)) ++ (([gcdIsOneC] : List (Prog isa)) ++
     ([zeroA aDd, copyA aDd aX₂] : List (Prog isa))))))))))) := by
-  simp only [dEven, List.append_assoc]
+  simp only [dEven, List.append_assoc, List.cons_append, List.nil_append]
 
 /-- `dEven`, for an even `e` (any `L`: `divmod` divides `e`, a word, by `L` or 1). -/
 theorem dEven_k [VG.Proof.Rsa.AArch64.InvLaw] {I : KIn} {s₀ s : State} (h : KS I s₀ s) {e L : Nat} (he64 : e < 2 ^ 64)
@@ -275,7 +275,7 @@ theorem dEven_k [VG.Proof.Rsa.AArch64.InvLaw] {I : KIn} {s₀ s : State} (h : KS
     rw [f₁₂.av (by decide) (by decide) (by decide) hZ, f₁₁.av (by decide) (by decide) (by decide) hZ,
       f₁₀'.av hokO (by decide) (by decide) hZ, c3]
   rw [f₁₁.av (by decide) (by decide) (by decide) hZ, vL₁₀] at v₁₂
-  refine wp_seqs_append (by simp [selC]) (by simp [invFrom]) (WP.mono (selC_k h₁₂ (j := aM) (by decide) (by decide)
+  refine wp_seqs_append (by simp [selC]) (by simp) (WP.mono (selC_k h₁₂ (j := aM) (by decide) (by decide)
     (c := bad) (by rw [k₁₂.gpr .x15 (by decide), k₁₁.gpr .x15 (by decide), h15₁₀])) fun s₁₃ ⟨h₁₃, f₁₃, v₁₃, _, _⟩ => ?_)
   rw [v₁₂, vC₁₂] at v₁₃
   generalize hM : (if bad = true then 3 else L) = M at v₁₃
@@ -288,7 +288,7 @@ theorem dEven_k [VG.Proof.Rsa.AArch64.InvLaw] {I : KIn} {s₀ s : State} (h : KS
     · have := hgood hb; simp only [Bool.false_eq_true, ite_false]; omega_using [this]
     · simp
   -- The inverse modulo `M`.
-  refine wp_seqs_append (by simp [invFrom]) (by simp) (WP.mono (invFrom_k h₁₃ (j := aM) (by decide) (by decide))
+  refine wp_seqs_append (by simp) (by simp) (WP.mono (invFromC_k h₁₃)
     fun s₁₄ ⟨h₁₄, f₁₄, vV₁₄, vX₁₁₄, vX₂₁₄⟩ => ?_)
   obtain hok14 : [Rc.arr aV, Rc.arr aX₁, Rc.arr aX₂].all Rc.ok = true := by decide
   obtain hokM : [Rc.arr aM].all Rc.ok = true := by decide
@@ -304,7 +304,7 @@ theorem dEven_k [VG.Proof.Rsa.AArch64.InvLaw] {I : KIn} {s₀ s : State} (h : KS
     obtain ⟨a5, b5⟩ := presU f₁₀' hokO (by decide)
     obtain ⟨a6, b6⟩ := presU f₈ (by decide) (by decide)
     exact ⟨by rw [a1, a2, a3, a4, a5, a6, vU₇], by rw [b1, b2, b3, b4, b5, b6, tU₇]⟩
-  refine wp_seqs_append (by simp) (by simp [gcdIsOne, constA]) ?_
+  refine wp_seqs_append (by simp) (by simp) ?_
   simp only [seqs]
   refine WP.mono (inverse_k h₁₄ (iU := aU) (iV := aV) (iX₁ := aX₁) (iX₂ := aX₂) (iM := aM) (iT := aT)
     (by decide) (by decide) (by decide) (by decide) (by decide) (by decide) (by decide) (by decide) (by decide)
@@ -319,7 +319,7 @@ theorem dEven_k [VG.Proof.Rsa.AArch64.InvLaw] {I : KIn} {s₀ s : State} (h : KS
     rw [f₁₅.word hokI (by decide) (by decide), f₁₄.word hok14 (by decide) (by decide),
       f₁₃.word hokM (by decide) (by decide), f₁₂.word hokM (by decide) (by decide),
       f₁₁.word hokM (by decide) (by decide), ok₁₀]
-  refine wp_seqs_append (by simp [gcdIsOne, constA]) (by simp) (WP.mono (gcdIsOne_k h₁₅ ok₁₅)
+  refine wp_seqs_append (by simp) (by simp) (WP.mono (gcdIsOneC_k h₁₅ ok₁₅)
     fun s₁₆ ⟨h₁₆, f₁₆, ok₁₆⟩ => ?_)
   rw [hg₁₅] at ok₁₆
   -- `[aDd] := x`.
@@ -482,14 +482,14 @@ theorem dOddD_ok {I : KIn} {s₀ s : State} (h : KS I s₀ s) :
     (((k₂.trans k35).gpr .x12 (by decide))).trans h12, h7⟩, (k13.trans (k₄.trans k₅)).mono (by decide)⟩
 
 theorem dOdd_eq : dOdd = loadEv ++ (([zeroA aQt, copyA aQt aL, divmod aQt aR aE aT, zeroA aU, copyA aU aR, copyA aM aE] :
-    List (Prog isa)) ++ (invFrom aM ++ (([inverse aU aV aX₁ aX₂ aM aT] : List (Prog isa)) ++ (lGe2 ++ (gcdIsOne ++
+    List (Prog isa)) ++ (([invFromC] : List (Prog isa)) ++ (([inverse aU aV aX₁ aX₂ aM aT] : List (Prog isa)) ++ (lGe2 ++ (([gcdIsOneC] : List (Prog isa)) ++
     ([.block ([ldh .x3 kEv] ++ minv ++ ws ++ base aX₂ .x16 ++ base aR .x17 ++
         ([ldh .x1 kEv, ld .x3 .x16, .sub .x .x1 .x1 .x3, ld .x3 .x17, .mul .x .x3 .x3 .x1, .addImm .x .x3 .x3 1,
           .mul .x .x10 .x3 .x4] : List Instr)),
       zeroA aDd,
       .block (ws ++ base aDd .x8 ++ ([st .x10 .x8] : List Instr) ++ base aQt .x9 ++ ([movi .x7 0] : List Instr)),
       mulAddRow] : List (Prog isa))))))) := by
-  simp only [dOdd, List.append_assoc]
+  simp only [dOdd, List.append_assoc, List.cons_append, List.nil_append]
 
 /-- `dOdd`, for an odd `e ≥ 3`. -/
 theorem dOdd_k [VG.Proof.Rsa.AArch64.InvLaw] {I : KIn} {s₀ s : State} (h : KS I s₀ s) {e L : Nat} (he3 : 3 ≤ e) (he64 : e < 2 ^ 64)
@@ -506,7 +506,7 @@ theorem dOdd_k [VG.Proof.Rsa.AArch64.InvLaw] {I : KIn} {s₀ s : State} (h : KS 
   obtain vE₁ : av I s₁.mem aE = e := av_of_full e₁ (lt_pow_W h he64)
   obtain vL₁ : av I s₁.mem aL = L := by rw [f₁.av (by decide) (by decide) (by decide) hZ, hL]
   -- `L = e Q + R`.
-  refine wp_seqs_append (by simp) (by simp [invFrom]) ?_
+  refine wp_seqs_append (by simp) (by simp) ?_
   simp only [seqs]
   refine WP.seq (WP.mono (zeroA_k h₁ (j := aQt) (by decide)) fun s₂ ⟨h₂, f₂, _, _, _⟩ =>
     WP.seq (WP.mono (copyA_k h₂ (o := aQt) (a := aL) (by decide) (by decide) (by decide)) fun s₃ ⟨h₃, f₃, v₃, _, _⟩ =>
@@ -542,7 +542,7 @@ theorem dOdd_k [VG.Proof.Rsa.AArch64.InvLaw] {I : KIn} {s₀ s : State} (h : KS 
     fun s₆a ⟨h₆a, fc, vm, _, _⟩ => ?_
   have vM₆a : av I s₆a.mem aM = e := vm.trans vE₆
   -- `x = R⁻¹ mod e`.
-  refine wp_seqs_append (by simp [invFrom]) (by simp) (WP.mono (invFrom_k h₆a (j := aM) (by decide) (by decide))
+  refine wp_seqs_append (by simp) (by simp) (WP.mono (invFromC_k h₆a)
     fun s₇ ⟨h₇, fi, vV₇, vX₁₇, vX₂₇⟩ => ?_)
   have f₇ : KF I.B I.W [Rc.arr aM, Rc.arr aV, Rc.arr aX₁, Rc.arr aX₂] s₆.mem s₇.mem :=
     (fc.trans fi).mono (by decide)
@@ -564,11 +564,11 @@ theorem dOdd_k [VG.Proof.Rsa.AArch64.InvLaw] {I : KIn} {s₀ s : State} (h : KS 
   obtain vL₈ : av I s₈.mem aL = L := by
     rw [f₈.av hokI (by decide) (by decide) hZ, f₇.av hok7 (by decide) (by decide) hZ, vL₆]
   -- `kOk := ` the masks of `L ≥ 2` and `gcd(R, e) = 1`.
-  refine wp_seqs_append (by simp [lGe2, constA]) (by simp [gcdIsOne, constA]) (WP.mono (lGe2_k h₈)
+  refine wp_seqs_append (by simp [lGe2, constA]) (by simp) (WP.mono (lGe2_k h₈)
     fun s₉ ⟨h₉, f₉, ok₉⟩ => ?_)
   rw [vL₈] at ok₉
   obtain vV₉ : av I s₉.mem aV = Nat.gcd (L % e) e := by rw [f₉.av (by decide) (by decide) (by decide) hZ, hg₈]
-  refine wp_seqs_append (by simp [gcdIsOne, constA]) (by simp) (WP.mono (gcdIsOne_k h₉ ok₉)
+  refine wp_seqs_append (by simp) (by simp) (WP.mono (gcdIsOneC_k h₉ ok₉)
     fun s₁₀ ⟨h₁₀, f₁₀, ok₁₀⟩ => ?_)
   rw [vV₉] at ok₁₀
   obtain hokC : [Rc.arr aC, Rc.hdr kOk].all Rc.ok = true := by decide
