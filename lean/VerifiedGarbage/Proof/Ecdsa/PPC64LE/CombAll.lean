@@ -88,7 +88,7 @@ the contract lists (with, for a curve whose setup copies its constants from
 their table, that table: `Pre.tbl`). -/
 theorem sign_okK (hc : CfgOk c) (h3 : 3 ≤ c.n) (hL : VG.Proof.Weierstrass.Law c.C) {tsym : String}
     {words : List (BitVec 64)} {generator : Prog isa}
-    (hgen : ∀ {A : Args} {s₀ : State} {base : Addr} {F : BitVec 64} {s : State}, St₁ c A s₀ base F s →
+    (hgen : ∀ {A : Args} {s₀ : State} {base : Addr} {F : BitVec 64} {s : State}, St₀ c A s₀ base F s →
       ∀ {T : Addr}, TableMem s T words → s.syms tsym = T →
       Region.Disjoint ⟨T, 8 * words.length⟩ ⟨base, 8192⟩ →
       WP isa generator s (GeneratorPost c base (kv c A s₀) (G c.C) s))
@@ -105,7 +105,7 @@ theorem sign_okK (hc : CfgOk c) (h3 : 3 ≤ c.n) (hL : VG.Proof.Weierstrass.Law 
 
 theorem sign_ok (hc : CfgOk c) (h3 : 3 ≤ c.n) (hL : VG.Proof.Weierstrass.Law c.C) {tsym : String}
     {words : List (BitVec 64)} {generator : Prog isa}
-    (hgen : ∀ {A : Args} {s₀ : State} {base : Addr} {F : BitVec 64} {s : State}, St₁ c A s₀ base F s →
+    (hgen : ∀ {A : Args} {s₀ : State} {base : Addr} {F : BitVec 64} {s : State}, St₀ c A s₀ base F s →
       ∀ {T : Addr}, TableMem s T words → s.syms tsym = T →
       Region.Disjoint ⟨T, 8 * words.length⟩ ⟨base, 8192⟩ →
       WP isa generator s (GeneratorPost c base (kv c A s₀) (G c.C) s))

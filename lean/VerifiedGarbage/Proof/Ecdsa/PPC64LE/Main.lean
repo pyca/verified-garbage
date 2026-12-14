@@ -612,15 +612,11 @@ theorem stage₄ (hc : CfgOk c) (hC : Law c.C) {s₀ : State} {extra : List Regi
     refine ⟨by rw [r3, hdc]; rfl, ?_⟩
     rw [bytes, hdc]; rfl
 
-theorem sign_eq (c : Cfg) : c.sign = .seq (c.setupWith Args.sign)
-    (.seq (bits (c.sl K) (bitsAt c.n 0) (8 * c.n))
-    (.seq (c.qMul GX GY) (.seq c.invP (.seq c.middle
-      (.seq c.invN c.scalar))))) := rfl
+theorem sign_eq (c : Cfg) : c.sign = c.signWith c.genBits := rfl
 
 theorem signWith_eq (c : Cfg) (generator : Prog isa) : c.signWith generator = .seq (c.setupWith Args.sign)
-    (.seq (bits (c.sl K) (bitsAt c.n 0) (8 * c.n))
     (.seq generator (.seq c.invP (.seq c.middle
-      (.seq c.invN c.scalar))))) := rfl
+      (.seq c.invN c.scalar)))) := rfl
 
 /-- `vg_ecdsa_<curve>_sign` with `R = [k]G` by any `generator` meeting
 `GeneratorPost` after the setup and the tables computes the specification's
@@ -628,11 +624,10 @@ signature, restores the callee-saved registers and `lr`, and changes only
 the working space and `out`. -/
 theorem signWith_ok (hc : CfgOk c) (h3 : 3 ≤ c.n) (hC : Law c.C) {s₀ : State} {extra : List Region}
     (hp : Pre c s₀ extra) {generator : Prog isa}
-    (hMul : ∀ s, St₁ c .sign s₀ (s₀.gpr .r7) (BitVec.allOnes 64) s → s.syms = s₀.syms →
+    (hMul : ∀ s, St₀ c .sign s₀ (s₀.gpr .r7) (BitVec.allOnes 64) s → s.syms = s₀.syms →
       WP isa generator s (GeneratorPost c (s₀.gpr .r7) (kv c .sign s₀) (G c.C) s)) :
     WP isa (c.signWith generator) s₀ fun s' => SignKeep c s₀ s' ∧ SignPost c s₀ s' := by
-  obtain setupRun := stage₁ hc hp.setup (A := .sign) (rest := .block [])
-    (Q := fun s => St₁ c .sign s₀ (s₀.gpr .r7) (BitVec.allOnes 64) s) (fun _ S => WP.block_nil S)
+  obtain setupRun := stage₀ hc hp.setup (A := .sign)
   obtain run := VG.PPC64LE.WP.mono_syms setupRun fun s₁ S₁ sy => stage₂With hc h3 S₁ (hMul s₁ S₁ sy)
     (rest := .seq c.middle (.seq c.invN c.scalar)) fun s₂ S₂ =>
       stage₃ hc S₂ fun s₃ S₃ => stage₄ hc hC hp S₃
@@ -644,21 +639,7 @@ the callee-saved registers and `lr`, and changes only the working space and
 `out`. -/
 theorem sign_ok (hc : CfgOk c) (h3 : 3 ≤ c.n) (hC : Law c.C) {s₀ : State} {extra : List Region}
     (hp : Pre c s₀ extra) :
-    WP isa c.sign s₀ fun s' => SignKeep c s₀ s' ∧ SignPost c s₀ s' := by
-  obtain hpR := unitMod_pow_two hc.p_odd (64 * c.n)
-  have hp3 := hc.p_ge
-  obtain hmont : ∀ x, c.mont x < c.C.p := fun x => Nat.mod_lt _ (by omega_arith)
-  rw [sign_eq]
-  refine stage₁ hc hp.setup fun s₁ S₁ => ?_
-  have F := S₁.fixed
-  obtain hG : Rep c.C (tmv c.C c.n (s₀.gpr .r7) s₁ (c.sl GX)) (tmv c.C c.n (s₀.gpr .r7) s₁ (c.sl GY))
-      (tmv c.C c.n (s₀.gpr .r7) s₁ (c.sl ONEP)) (G c.C) := by
-    show Rep c.C (toM _ _ (wordsVal s₁.mem _ (c.sl GX) c.n)) (toM _ _ (wordsVal s₁.mem _ (c.sl GY) c.n))
-      (toM _ _ (wordsVal s₁.mem _ (c.sl ONEP) c.n)) (G c.C)
-    rw [F.gx, F.gy, F.onep, toM_cmont hc, toM_cmont hc, toM_one hpR]
-    exact rep_affine' hC _ _
-  exact stage₂ hc h3 hC (gx := GX) (gy := GY) (by decide) (by decide) (by decide) (by decide) S₁ hc.onG hG
-    (lt_of_eq_of_lt F.gx (hmont _)) (lt_of_eq_of_lt F.gy (hmont _)) fun s₂ S₂ =>
-      stage₃ hc S₂ fun s₃ S₃ => stage₄ hc hC hp S₃
+    WP isa c.sign s₀ fun s' => SignKeep c s₀ s' ∧ SignPost c s₀ s' :=
+  signWith_ok hc h3 hC hp fun _ S _ => genBits_ok hc S fun _ S' => gen_ok hc h3 hC S'
 
 end VG.Proof.Ecdsa.PPC64LE

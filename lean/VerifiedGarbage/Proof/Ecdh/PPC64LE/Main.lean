@@ -1143,7 +1143,7 @@ theorem exchangeWith_ok (hc : CfgOk c) (hC : Law c.C) {s₀ : State} {extra : Li
   obtain r12₁ : (s₁.write .r12 (s₁.gpr .r5)).gpr .r12 = s₀.gpr .r5 := by
     simp only [write_gpr, ite_true]; exact kp₁.gpr _ (by decide)
   -- The table of bits.
-  refine tables_ok hc S₁' fun s₂ S₂ kb => ?_
+  refine tables_ok hc S₁' fun s₂ S₂ kb _ => ?_
   obtain r12₂ : s₂.gpr .r12 = s₀.gpr .r5 := by rw [kb.gpr _ (by decide), r12₁]
   obtain W₂ : Outside base 0 size s₀.mem s₂.mem :=
     S₂.whole.outside fun w hw => by rw [List.mem_singleton.mp hw]; exact ⟨Nat.le_refl _, Nat.le_refl _⟩
