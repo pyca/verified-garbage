@@ -199,13 +199,21 @@ def mulPrep (f₁ g₁ f₂ g₂ : Fo) : List Instr :=
   ((List.range 9).flatMap fun i => [stq i (SL + 16 * i), vo (.shift .shl .s4 (V 27) (V i) 1), stq 27 (SL + 144 + 16 * i)]) ++
   prep g₁ g₂
 
+/-- After `mulPrep`: the products' columns, carried and packed into the registers `C (2 t)`. -/
+def mulCore : List Instr :=
+  shifted ++ products (fun i c => some (SL + (if c = 1 then 0 else 144) + 16 * i)) mulTerms ++ carry ++ carry ++ pack
+
 /-- After `mulPrep`: the products, into `o₁` and `o₂`. -/
-def mulRest (o₁ o₂ : Nat) : List Instr :=
-  shifted ++ products (fun i c => some (SL + (if c = 1 then 0 else 144) + 16 * i)) mulTerms ++ finish o₁ o₂
+def mulRest (o₁ o₂ : Nat) : List Instr := mulCore ++ store o₁ o₂
 
 def sqr2 (f₁ f₂ : Fo) (o₁ o₂ : Nat) : List Instr := prep f₁ f₂ ++ sqrRest o₁ o₂
 
 def mul2 (f₁ g₁ f₂ g₂ : Fo) (o₁ o₂ : Nat) : List Instr := mulPrep f₁ g₁ f₂ g₂ ++ mulRest o₁ o₂
+
+/-- `mul2`, with `mulCore` a function of its own, which leaves `x9` as it is: `x30` waits in `x9`. -/
+def mul2C (f₁ g₁ f₂ g₂ : Fo) (o₁ o₂ : Nat) : Prog isa :=
+  .seq (.block (mulPrep f₁ g₁ f₂ g₂ ++ [.addImm .x .x9 .x30 0]))
+    (.seq (.call "vg_p521_mul58_neon_core" (.block mulCore)) (.block (.addImm .x .x30 .x9 0 :: store o₁ o₂)))
 
 /-! ## A doubling -/
 
@@ -249,22 +257,25 @@ def scalO (e : Fo) (f : Option Fo) (o : Nat) (ad : Ad := .no) : List Instr × Li
 def maddNH : List Step := [⟨7, .sc 1 6, none, .no⟩]
 def maddNT : List Step := [⟨5, .diff 7 5, some (.diff 8 4), .one 1 10⟩]
 
-/-- The affine point in slots 13 and 14 added to the accumulator, as `maddS 13 14`, between its first and last steps,
-its products two at a time in AdvSIMD: `b = Z a` (8) and `u = x a` (10); `c = h²` (12) and `Z = Z h` (6) for
-`h = u - X`; `e = h c` (10) and `w = X c` (8), with `v = y b` (7) in scalar code; and `q = Y e` (10, and again in slot 2,
-which nothing reads), with `X = r² - e - 2 w` for `r = v - Y` in scalar code. -/
-def maddNcode : List Instr :=
-  save ++ consts ++
-  mul2 (.sc 1 6) (.sc 1 7) (.sc 1 13) (.sc 1 7) 8 10 ++
-  mul2 (.diff 10 4) (.diff 10 4) (.sc 1 6) (.diff 10 4) 12 6 ++
+/-- The mixed addition's last two pairs of products and the restore of `v8`–`v15`. -/
+def maddNlast : List Instr :=
   hyb (mulPrep (.diff 10 4) (.sc 1 12) (.sc 1 4) (.sc 1 12)) (mulRest 10 8) (scalO (.sc 1 14) (some (.sc 1 8)) 7) ++
   hyb (mulPrep (.sc 1 5) (.sc 1 10) (.sc 1 5) (.sc 1 10)) (mulRest 10 2) (scalO (.diff 7 5) none 4 (.two 1 10 2 8)) ++
   restore
 
+/-- The affine point in slots 13 and 14 added to the accumulator, as `maddS 13 14`, between its first and last steps,
+its products two at a time in AdvSIMD: `b = Z a` (8) and `u = x a` (10); `c = h²` (12) and `Z = Z h` (6) for
+`h = u - X`; `e = h c` (10) and `w = X c` (8), with `v = y b` (7) in scalar code; and `q = Y e` (10, and again in slot 2,
+which nothing reads), with `X = r² - e - 2 w` for `r = v - Y` in scalar code. -/
+def maddNcode : Prog isa :=
+  .seq (.block (save ++ consts)) <|
+  .seq (.seq (mul2C (.sc 1 6) (.sc 1 7) (.sc 1 13) (.sc 1 7) 8 10) (mul2C (.diff 10 4) (.diff 10 4) (.sc 1 6) (.diff 10 4) 12 6))
+    (.block maddNlast)
+
 /-- The mixed addition, its products two at a time in AdvSIMD where they do not wait on each other: its first and last
-steps in scalar code, in functions of their own, and the others in a function that calls none. -/
+steps in scalar code, in functions of their own, and the others in a function that calls only `mulCore`'s. -/
 def maddN : Prog isa :=
   .seq (stepsFn "vg_p521_madd58_neon_head" maddNH) <|
-    .seq (.call "vg_p521_madd58_neon" (.block maddNcode)) (stepsFn "vg_p521_madd58_neon_tail" maddNT)
+    .seq (.call "vg_p521_madd58_neon" maddNcode) (stepsFn "vg_p521_madd58_neon_tail" maddNT)
 
 end VG.Impl.Fe58.AArch64.Neon
