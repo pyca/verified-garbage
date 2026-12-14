@@ -37,7 +37,7 @@ def cbcDec : Prog isa :=
 
 /-- `vg_camellia_expand_key`, as emitted. -/
 def expandKey : Prog isa :=
-  scrubAll 0 0 ⟨true, true, [.r4, .r6, .r7, .r8, .r9, .r11, .r12], false, [], []⟩
+  scrubAll 0 0 ⟨true, true, [.r4, .r6, .r7, .r8, .r9, .r10, .r11, .r12], false, [], []⟩
     (Impl.StackScratch.PPC64LE.withStackScratchWiped 3344 .r6 414 Impl.Camellia.PPC64LE.expandKey)
 
 /-- `vg_camellia_ecb_encrypt`, as emitted. -/

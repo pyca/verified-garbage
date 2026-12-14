@@ -422,7 +422,7 @@ theorem expandKey_scrubbed :
       code := Impl.StackScratch.PPC64LE.withStackScratchWiped 3344 .r6 414 Impl.Camellia.PPC64LE.expandKey
       verified := Proof.Camellia.PPC64LE.expandKey_framed }
     3344 .r6 414 Impl.Camellia.PPC64LE.expandKey
-    ⟨true, true, [.r4, .r6, .r7, .r8, .r9, .r11, .r12], false, [], []⟩ rfl (expandKeyOut _) (by dsimp only; lit_decide)
+    ⟨true, true, [.r4, .r6, .r7, .r8, .r9, .r10, .r11, .r12], false, [], []⟩ rfl (expandKeyOut _) (by dsimp only; lit_decide)
 
 /-- `vg_camellia_ecb_encrypt` as emitted (`Impl.Camellia.PPC64LE.Fn.ecbEnc`) meets
 its contract in constant time and returns without secret residue. -/
