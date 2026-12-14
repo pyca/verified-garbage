@@ -2,6 +2,7 @@ module
 
 public import VerifiedGarbage.Impl.Blowfish.X86_64.Shared
 import VerifiedGarbage.Proof.Blowfish.X86_64.FbFinalLit
+import VerifiedGarbage.Proof.Blowfish.X86_64.Lit
 import VerifiedGarbage.Proof.Blowfish.X86_64.ModesLit
 import VerifiedGarbage.Proof.Framework.KernelRfl
 public import VerifiedGarbage.Proof.Framework.X86_64.CallInlineN
@@ -12,6 +13,7 @@ import VerifiedGarbage.Proof.Framework.Taint
 import VerifiedGarbage.Proof.Framework.X86_64.Lit
 meta import VerifiedGarbage.Impl.Blowfish.X86_64.Shared
 meta import VerifiedGarbage.Proof.Blowfish.X86_64.FbFinalLit
+meta import VerifiedGarbage.Proof.Blowfish.X86_64.Lit
 meta import VerifiedGarbage.Proof.Blowfish.X86_64.ModesLit
 meta import VerifiedGarbage.Proof.Framework.Lit
 meta import VerifiedGarbage.Proof.Framework.Mem
@@ -19,12 +21,14 @@ meta import VerifiedGarbage.Proof.Framework.RegionsSub
 meta import VerifiedGarbage.Proof.Framework.Taint
 meta import VerifiedGarbage.Proof.Framework.X86_64.Lit
 
-/-! # Blowfish's modes calling the core's shared code, as literals, and their inlined forms, and key expansion's -/
+/-! # Blowfish's ECB functions and modes calling the code they share, as literals, and their inlined forms, and key expansion's -/
 
 @[expose] public section
 
 namespace VG
 
+materialize_code Impl.Blowfish.X86_64.Shared.ecbEncrypt
+materialize_code Impl.Blowfish.X86_64.Shared.ecbDecrypt
 materialize_code Impl.Blowfish.X86_64.Shared.cbcEncryptChained
 materialize_code Impl.Blowfish.X86_64.Shared.cbcDecryptChained
 materialize_code Impl.Blowfish.X86_64.Shared.ofb
@@ -45,6 +49,10 @@ end VG
 namespace VG.Proof.Blowfish.X86_64.Shared
 
 open VG VG.X86_64 VG.Impl.Blowfish.X86_64
+
+theorem ecbEncrypt_inlineAll : Shared.ecbEncrypt.inlineAll = encrypt.inlineAll := by kernel_rfl
+
+theorem ecbDecrypt_inlineAll : Shared.ecbDecrypt.inlineAll = decrypt.inlineAll := by kernel_rfl
 
 theorem cbcEncryptChained_inlineAll : Shared.cbcEncryptChained.inlineAll = cbcEncryptChained.inlineAll := by kernel_rfl
 

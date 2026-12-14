@@ -29,7 +29,10 @@ vg_blowfish_cbc_encrypt_chained:
 22:
 	mov rax, QWORD PTR [r12]
 	mov QWORD PTR [r9], rax
-	call {vg_blowfish_mode_encrypt}
+	mov r11, 4
+	movq xmm5, r11
+	mov eax, 0
+	call {vg_blowfish_mode_crypt}
 	mov rax, QWORD PTR [r9]
 	mov QWORD PTR [r12], rax
 	sub r13, 1
@@ -138,7 +141,10 @@ vg_blowfish_cbc_decrypt_chained:
 	add rbx, 8
 	sub rcx, 1
 	jne 25b
-	call {vg_blowfish_mode_decrypt}
+	mov r11, -4
+	movq xmm5, r11
+	mov eax, 68
+	call {vg_blowfish_mode_crypt}
 	mov rcx, 1
 	cmp r13, 1
 	jb 26f

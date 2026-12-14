@@ -1,10 +1,10 @@
-// The functions of `src/internal/vg_blowfish_mode_decrypt.rs` of `verified-garbage-asm-x86_64`, as text: generated from
+// The functions of `src/internal/vg_blowfish_mode_crypt.rs` of `verified-garbage-asm-x86_64`, as text: generated from
 // Lean (`lean/VerifiedGarbage/TCB/Rust.lean`) with them, and not compiled.
 // Each instruction the printer encodes is here as its text, and in
 // `src/` as its machine code, which `lean/VerifiedGarbage/TCB/<ISA>/Encode.lean`
 // gives.
 
-vg_blowfish_mode_decrypt:
+vg_blowfish_mode_crypt:
 	movq r14, xmm15
 	mov rdx, r9
 	mov rsi, r9
@@ -31,7 +31,6 @@ vg_blowfish_mode_decrypt:
 	mov r11d, DWORD PTR [rsi+4]
 	bswap r11d
 	movq xmm1, r11
-	mov eax, 68
 	mov r10d, 16
 20:
 	mov r11d, DWORD PTR [rdi+rax*1+4096]
@@ -441,15 +440,19 @@ vg_blowfish_mode_decrypt:
 	movdqa xmm12, xmm0
 	movdqa xmm0, xmm1
 	movdqa xmm1, xmm12
-	sub rax, 4
+	movq r11, xmm5
+	add rax, r11
 	sub r10, 1
 	jne 20b
-	mov r11d, DWORD PTR [rdi+4100]
+	mov r11d, DWORD PTR [rdi+rax*1+4096]
 	movq xmm12, r11
 	pxor xmm0, xmm12
-	mov r11d, DWORD PTR [rdi+4096]
+	movq r11, xmm5
+	add rax, r11
+	mov r11d, DWORD PTR [rdi+rax*1+4096]
 	movq xmm12, r11
 	pxor xmm1, xmm12
+	xor eax, 68
 	movdqu XMMWORD PTR [rcx], xmm1
 	mov r11d, DWORD PTR [rcx]
 	bswap r11d
