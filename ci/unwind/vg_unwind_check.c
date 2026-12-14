@@ -31,8 +31,8 @@
  *
  * SYMFILE lists one function a line, "<hex address> <hex size> <name>", the
  * address as the symbol table gives it (`nm -S`), then any of the words
- * "strict", for a function whose rules recover every callee-saved register:
- * a walk from inside a call of it that stops fails; and "internal", for a
+ * "strict", for a function whose rules recover `rbp`, at whose frames
+ * libunwind goes on walking: a walk from inside a call of it that stops fails; and "internal", for a
  * function only the verified functions call, whose callers' registers are
  * not checked. `-c` is the number of calls
  * of each function to check (default 2), `-s` the most instructions to step
@@ -353,7 +353,7 @@ static void check(void *ui, const struct entry *e, uint64_t rip) {
       e->f->stops++;
       if (e->f->strict)
         fail(e, rip, "the unwind stopped in %s, %d frames up, though the rules of %s "
-             "recover every callee-saved register", find(ip)->name, depth, e->f->name);
+             "recover rbp", find(ip)->name, depth, e->f->name);
       goto out;
     }
     if (r < 0) {

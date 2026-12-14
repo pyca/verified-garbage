@@ -81,13 +81,13 @@ def symbols(binary, keep):
 
 
 def recovering():
-    """The x86-64 functions whose rules recover every callee-saved register
-    (`status.txt`): a walk from inside them, or anything they call, must not
-    stop."""
+    """The x86-64 functions whose rules recover `rbp` (`status.WALK_REG`,
+    `status.txt`), at whose frames libunwind goes on walking: a walk from
+    inside them, or anything they call, must not stop."""
     full = set()
     for s in status.ROOT.joinpath("crates", "verified-garbage-asm-x86_64", "assembly").glob("*.s"):
         for name, cfi, undef in status.functions(s):
-            if cfi and not undef:
+            if cfi and status.WALK_REG["x86_64"] not in undef:
                 full.add(name)
     return full
 
@@ -103,7 +103,7 @@ def internal_names():
 
 def mark_strict(syms):
     """`syms` with the flags of each function: "strict" if its rules recover
-    every callee-saved register, "internal" if it is an internal function, whose
+    `rbp`, "internal" if it is an internal function, whose
     rules leave the registers it writes as in its caller (`TCB/Unwind.lean`)."""
     full = recovering()
     internal = internal_names()

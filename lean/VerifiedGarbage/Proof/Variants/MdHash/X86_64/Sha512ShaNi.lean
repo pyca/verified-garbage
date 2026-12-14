@@ -89,7 +89,8 @@ theorem update_ok : ∃ h : VG.Taint.Hint VG.X86_64.RTaint.FT,
         (Impl.Scrub.X86_64.chunksA updF.stack)) = true :=
   VG.X86_64.Scrub.SelScrub.ok_of [] (by taint_decide_lit)
 
-def update : Proof.Pbkdf2.Md.X86_64.StreamFnS updF.api := ⟨updF, (updOutS compress (.inl rfl) Proof.Sha512.X86_64.Stream.shani_verified0), ⟨.avx, [], update_ok, stream_sides.1⟩, rfl⟩
+def update : Proof.Pbkdf2.Md.X86_64.StreamFnS updF.api := ⟨updF, (updOutS compress (.inl rfl) Proof.Sha512.X86_64.Stream.shani_verified0), ⟨.avx, [], update_ok, stream_sides.1⟩, rfl,
+  by save_facts⟩
 
 theorem finalize_ok : ∃ h : VG.Taint.Hint VG.X86_64.RTaint.FT,
     (VG.Taint.check VG.X86_64.RTaint.rtaint (VG.X86_64.RScrub.init finF.api.sig finF.stack []) finF.code h).any
@@ -97,7 +98,8 @@ theorem finalize_ok : ∃ h : VG.Taint.Hint VG.X86_64.RTaint.FT,
         (Impl.Scrub.X86_64.chunksA finF.stack)) = true :=
   VG.X86_64.Scrub.SelScrub.ok_of [] (by taint_decide_lit)
 
-def finalize : Proof.Pbkdf2.Md.X86_64.StreamFnS finF.api := ⟨finF, (finOutS compress (.inl rfl) Proof.Sha512.X86_64.Stream.shani_verified0), ⟨.avx, [], finalize_ok, stream_sides.2.1⟩, rfl⟩
+def finalize : Proof.Pbkdf2.Md.X86_64.StreamFnS finF.api := ⟨finF, (finOutS compress (.inl rfl) Proof.Sha512.X86_64.Stream.shani_verified0), ⟨.avx, [], finalize_ok, stream_sides.2.1⟩, rfl,
+  by save_facts⟩
 
 theorem digest_ok : ∃ h : VG.Taint.Hint VG.X86_64.RTaint.FT,
     (VG.Taint.check VG.X86_64.RTaint.rtaint (VG.X86_64.RScrub.init digF.api.sig digF.stack []) digF.code h).any
@@ -105,7 +107,8 @@ theorem digest_ok : ∃ h : VG.Taint.Hint VG.X86_64.RTaint.FT,
         (Impl.Scrub.X86_64.chunksA digF.stack)) = true :=
   VG.X86_64.Scrub.SelScrub.ok_of [] (by taint_decide_lit)
 
-def digest : Proof.Pbkdf2.Md.X86_64.StreamFnS digF.api := ⟨digF, (digOutS compress (.inl rfl) Proof.Sha512.X86_64.Stream.shani_verified0), ⟨.avx, [], digest_ok, stream_sides.2.2.1⟩, rfl⟩
+def digest : Proof.Pbkdf2.Md.X86_64.StreamFnS digF.api := ⟨digF, (digOutS compress (.inl rfl) Proof.Sha512.X86_64.Stream.shani_verified0), ⟨.avx, [], digest_ok, stream_sides.2.2.1⟩, rfl,
+  by save_facts⟩
 
 theorem finalize384_ok : ∃ h : VG.Taint.Hint VG.X86_64.RTaint.FT,
     (VG.Taint.check VG.X86_64.RTaint.rtaint (VG.X86_64.RScrub.init fin384F.api.sig fin384F.stack []) fin384F.code h).any
@@ -113,7 +116,8 @@ theorem finalize384_ok : ∃ h : VG.Taint.Hint VG.X86_64.RTaint.FT,
         (Impl.Scrub.X86_64.chunksA fin384F.stack)) = true :=
   VG.X86_64.Scrub.SelScrub.ok_of [] (by taint_decide_lit)
 
-def finalize384 : Proof.Pbkdf2.Md.X86_64.StreamFnS fin384F.api := ⟨fin384F, (fin384OutS compress (.inl rfl) Proof.Sha512.X86_64.Stream.shani_verified0), ⟨.avx, [], finalize384_ok, stream_sides.2.2.2.1⟩, rfl⟩
+def finalize384 : Proof.Pbkdf2.Md.X86_64.StreamFnS fin384F.api := ⟨fin384F, (fin384OutS compress (.inl rfl) Proof.Sha512.X86_64.Stream.shani_verified0), ⟨.avx, [], finalize384_ok, stream_sides.2.2.2.1⟩, rfl,
+  by save_facts⟩
 
 theorem digest384_ok : ∃ h : VG.Taint.Hint VG.X86_64.RTaint.FT,
     (VG.Taint.check VG.X86_64.RTaint.rtaint (VG.X86_64.RScrub.init dig384F.api.sig dig384F.stack []) dig384F.code h).any
@@ -121,7 +125,8 @@ theorem digest384_ok : ∃ h : VG.Taint.Hint VG.X86_64.RTaint.FT,
         (Impl.Scrub.X86_64.chunksA dig384F.stack)) = true :=
   VG.X86_64.Scrub.SelScrub.ok_of [] (by taint_decide_lit)
 
-def digest384 : Proof.Pbkdf2.Md.X86_64.StreamFnS dig384F.api := ⟨dig384F, (dig384OutS compress (.inl rfl) Proof.Sha512.X86_64.Stream.shani_verified0), ⟨.avx, [], digest384_ok, stream_sides.2.2.2.2.1⟩, rfl⟩
+def digest384 : Proof.Pbkdf2.Md.X86_64.StreamFnS dig384F.api := ⟨dig384F, (dig384OutS compress (.inl rfl) Proof.Sha512.X86_64.Stream.shani_verified0), ⟨.avx, [], digest384_ok, stream_sides.2.2.2.2.1⟩, rfl,
+  by save_facts⟩
 
 theorem finalize512_256_ok : ∃ h : VG.Taint.Hint VG.X86_64.RTaint.FT,
     (VG.Taint.check VG.X86_64.RTaint.rtaint (VG.X86_64.RScrub.init fin512_256F.api.sig fin512_256F.stack []) fin512_256F.code h).any
@@ -129,7 +134,8 @@ theorem finalize512_256_ok : ∃ h : VG.Taint.Hint VG.X86_64.RTaint.FT,
         (Impl.Scrub.X86_64.chunksA fin512_256F.stack)) = true :=
   VG.X86_64.Scrub.SelScrub.ok_of [] (by taint_decide_lit)
 
-def finalize512_256 : Proof.Pbkdf2.Md.X86_64.StreamFnS fin512_256F.api := ⟨fin512_256F, (fin512_256OutS compress (.inl rfl) Proof.Sha512.X86_64.Stream.shani_verified0), ⟨.avx, [], finalize512_256_ok, stream_sides.2.2.2.2.2.1⟩, rfl⟩
+def finalize512_256 : Proof.Pbkdf2.Md.X86_64.StreamFnS fin512_256F.api := ⟨fin512_256F, (fin512_256OutS compress (.inl rfl) Proof.Sha512.X86_64.Stream.shani_verified0), ⟨.avx, [], finalize512_256_ok, stream_sides.2.2.2.2.2.1⟩, rfl,
+  by save_facts⟩
 
 theorem digest512_256_ok : ∃ h : VG.Taint.Hint VG.X86_64.RTaint.FT,
     (VG.Taint.check VG.X86_64.RTaint.rtaint (VG.X86_64.RScrub.init dig512_256F.api.sig dig512_256F.stack []) dig512_256F.code h).any
@@ -137,7 +143,8 @@ theorem digest512_256_ok : ∃ h : VG.Taint.Hint VG.X86_64.RTaint.FT,
         (Impl.Scrub.X86_64.chunksA dig512_256F.stack)) = true :=
   VG.X86_64.Scrub.SelScrub.ok_of [] (by taint_decide_lit)
 
-def digest512_256 : Proof.Pbkdf2.Md.X86_64.StreamFnS dig512_256F.api := ⟨dig512_256F, (dig512_256OutS compress (.inl rfl) Proof.Sha512.X86_64.Stream.shani_verified0), ⟨.avx, [], digest512_256_ok, stream_sides.2.2.2.2.2.2.1⟩, rfl⟩
+def digest512_256 : Proof.Pbkdf2.Md.X86_64.StreamFnS dig512_256F.api := ⟨dig512_256F, (dig512_256OutS compress (.inl rfl) Proof.Sha512.X86_64.Stream.shani_verified0), ⟨.avx, [], digest512_256_ok, stream_sides.2.2.2.2.2.2.1⟩, rfl,
+  by save_facts⟩
 
 theorem finalize512_224_ok : ∃ h : VG.Taint.Hint VG.X86_64.RTaint.FT,
     (VG.Taint.check VG.X86_64.RTaint.rtaint (VG.X86_64.RScrub.init fin512_224F.api.sig fin512_224F.stack []) fin512_224F.code h).any
@@ -145,7 +152,8 @@ theorem finalize512_224_ok : ∃ h : VG.Taint.Hint VG.X86_64.RTaint.FT,
         (Impl.Scrub.X86_64.chunksA fin512_224F.stack)) = true :=
   VG.X86_64.Scrub.SelScrub.ok_of [] (by taint_decide_lit)
 
-def finalize512_224 : Proof.Pbkdf2.Md.X86_64.StreamFnS fin512_224F.api := ⟨fin512_224F, (fin512_224OutS compress (.inl rfl) Proof.Sha512.X86_64.Stream.shani_verified0), ⟨.avx, [], finalize512_224_ok, stream_sides.2.2.2.2.2.2.2.1⟩, rfl⟩
+def finalize512_224 : Proof.Pbkdf2.Md.X86_64.StreamFnS fin512_224F.api := ⟨fin512_224F, (fin512_224OutS compress (.inl rfl) Proof.Sha512.X86_64.Stream.shani_verified0), ⟨.avx, [], finalize512_224_ok, stream_sides.2.2.2.2.2.2.2.1⟩, rfl,
+  by save_facts⟩
 
 theorem digest512_224_ok : ∃ h : VG.Taint.Hint VG.X86_64.RTaint.FT,
     (VG.Taint.check VG.X86_64.RTaint.rtaint (VG.X86_64.RScrub.init dig512_224F.api.sig dig512_224F.stack []) dig512_224F.code h).any
@@ -153,7 +161,8 @@ theorem digest512_224_ok : ∃ h : VG.Taint.Hint VG.X86_64.RTaint.FT,
         (Impl.Scrub.X86_64.chunksA dig512_224F.stack)) = true :=
   VG.X86_64.Scrub.SelScrub.ok_of [] (by taint_decide_lit)
 
-def digest512_224 : Proof.Pbkdf2.Md.X86_64.StreamFnS dig512_224F.api := ⟨dig512_224F, (dig512_224OutS compress (.inl rfl) Proof.Sha512.X86_64.Stream.shani_verified0), ⟨.avx, [], digest512_224_ok, stream_sides.2.2.2.2.2.2.2.2⟩, rfl⟩
+def digest512_224 : Proof.Pbkdf2.Md.X86_64.StreamFnS dig512_224F.api := ⟨dig512_224F, (dig512_224OutS compress (.inl rfl) Proof.Sha512.X86_64.Stream.shani_verified0), ⟨.avx, [], digest512_224_ok, stream_sides.2.2.2.2.2.2.2.2⟩, rfl,
+  by save_facts⟩
 
 end Scrub
 

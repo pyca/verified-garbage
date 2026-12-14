@@ -14,7 +14,9 @@ import VerifiedGarbage.Proof.Framework.X86_64.Abi
 public import VerifiedGarbage.Proof.Framework.X86_64.Scrub
 import VerifiedGarbage.Proof.Framework.X86_64.Unwind
 import VerifiedGarbage.Proof.Framework.Offset
-import VerifiedGarbage.Proof.Framework.X86_64.StackScratch
+import VerifiedGarbage.Proof.Framework.AddrArith
+import VerifiedGarbage.Proof.Framework.Sig
+public import VerifiedGarbage.Proof.Framework.X86_64.StackScratch
 
 /-!
 # Saving the caller's registers in a frame (x86-64)
@@ -1014,6 +1016,376 @@ theorem VerifiedScrubbed.withSaveRegs {rs : List Reg} (hrs : SaveRegs rs) {c : P
     exact ⟨⟨rfl, hmx⟩, ha⟩
   exact VerifiedScrubbed.withSave hrs h hsp hd (by omega_using [hst]) hroom hpre hpost hpub
     (fun _ _ _ _ _ n hn' => by rw [hi] at hn'; exact absurd hn' List.not_mem_nil) hsat
+
+/-! ## Every calling convention of an artifact
+
+A contract under `(abi.withConsts cs).withTables sig ts`, the convention of
+every x86-64 artifact (`Unscrubbed.ofSig`), sees the state through its
+regions, memory, symbols and argument registers, which a push changes none
+of, and through `rsp`, which only its reserved stack and its public data
+mention: `SaveAbi` says what a save frame needs of it. -/
+
+theorem argRegs_saveIn0 (rs : List Reg) (s : State) (k : Nat) :
+    (argRegs.take k).map (saveIn0 rs s).gpr = (argRegs.take k).map s.gpr := by
+  have ha : ∀ q ∈ argRegs, q ≠ .rsp := by decide
+  exact List.map_congr_left fun q hq => saveIn_gpr s (ha q (List.mem_of_mem_take hq))
+
+theorem fnAddr_saveIn0 (rs : List Reg) (s : State) (f : String) :
+    isa.fnAddr (saveIn0 rs s) f = isa.fnAddr s f := by
+  show (saveIn0 rs s).syms f = s.syms f
+  rw [saveIn0_syms]
+
+theorem tableWords_saveIn0 (rs : List Reg) (s : State) (T : FnTable) :
+    T.words isa (saveIn0 rs s) = T.words isa s := by
+  show List.map (isa.fnAddr (saveIn0 rs s)) T.fns ++ T.data = List.map (isa.fnAddr s) T.fns ++ T.data
+  rw [show isa.fnAddr (saveIn0 rs s) = isa.fnAddr s from funext (fnAddr_saveIn0 rs s)]
+
+/-- The values of at most six words of arguments, under a convention whose
+arguments are `abi`'s. -/
+theorem abi_args_regs {ws : List Nat} (hk : ws.length ≤ 6) :
+    abi.args ws = some fun s => (argRegs.take ws.length).map s.gpr := by
+  have hk' : ws.length ≤ argRegs.length := hk
+  simp only [abi, hk', ite_true]
+
+theorem abi_argArea_regs {ws : List Nat} (hk : ws.length ≤ 6) (s : State) : abi.argArea ws s = [] := by
+  have h0 : ws.length - argRegs.length = 0 := by
+    have : argRegs.length = 6 := rfl
+    omega_using [hk, this]
+  simp only [abi, h0, ite_true]
+
+/-- What a save frame needs of a calling convention, for a function whose
+arguments are all in registers: its readable regions are the state's, its
+reserved stack after the push lies in the one before, and its public data
+of two states is that of the states after the push. -/
+structure SaveAbi (A : Abi isa) : Prop where
+  rd : ∀ rs s, A.rd (saveIn0 rs s) = A.rd s
+  wf : ∀ ws n rs s, SaveRegs rs → ws.length ≤ 6 → A.wf ws (n + 8 * rs.length) s →
+    A.wf ws n (saveIn0 rs s)
+  pub : ∀ rs s₁ s₂, A.pub s₁ s₂ → A.pub (saveIn0 rs s₁) (saveIn0 rs s₂)
+  mono : ∀ ws n k s, A.wf ws (n + k) s → A.wf ws n s
+
+theorem abi_wf_saveIn0 {ws : List Nat} {n : Nat} {rs : List Reg} {s : State} (hrs : SaveRegs rs)
+    (hk : ws.length ≤ 6) (h : abi.wf ws (n + 8 * rs.length) s) :
+    abi.wf ws n (saveIn0 rs s) ∧ n + 8 * rs.length ≤ (s.gpr .rsp).toNat := by
+  have hn : 1 ≤ rs.length := List.length_pos_iff.mpr hrs.1
+  have hle : n + 8 * rs.length ≤ (s.gpr .rsp).toNat := by
+    rcases Scrub.abi_wf_stack h with h | h
+    · omega_using [h, hn]
+    · exact h
+  refine ⟨?_, hle⟩
+  have hk' : ws.length ≤ argRegs.length := hk
+  simp only [abi, hk', ite_true]
+  cases n with
+  | zero => trivial
+  | succ m =>
+    show m + 1 ≤ ((saveIn0 rs s).gpr .rsp).toNat
+    rw [saveIn0_rsp_toNat (by omega_using [hle])]
+    omega_using [hle]
+
+/-- `abi.wf` holds of less stack if it holds of more. -/
+theorem abi_wf_iff {ws : List Nat} {n : Nat} {s : State} :
+    abi.wf ws n s ↔ (n = 0 ∨ n ≤ (s.gpr .rsp).toNat) ∧
+      (ws.length ≤ argRegs.length ∨ (s.gpr .rsp).toNat + 8 * (ws.length - argRegs.length + 1) ≤ 2 ^ 64) := by
+  by_cases hc : ws.length ≤ argRegs.length <;> cases n <;> simp [abi, hc]
+
+theorem abi_wf_mono {ws : List Nat} {n k : Nat} {s : State} (h : abi.wf ws (n + k) s) : abi.wf ws n s := by
+  rw [abi_wf_iff] at h ⊢
+  obtain ⟨h1, h2⟩ := h
+  refine ⟨?_, h2⟩
+  rcases h1 with h1 | h1
+  · exact .inl (by omega_using [h1])
+  · by_cases h0 : n = 0
+    · exact .inl h0
+    · exact .inr (by omega_using [h1])
+
+/-- The reserved stack of `abi` for `n` bytes lies in that for `n + k`. -/
+theorem abi_reserved_mono {n k : Nat} {s : State} (hk : n + k < 2 ^ 64) {t : Region}
+    (h : ∀ r ∈ abi.reserved (n + k) s, t.Disjoint r) : ∀ r ∈ abi.reserved n s, t.Disjoint r := by
+  intro r hr
+  rcases List.mem_cons.mp hr with rfl | hr
+  · exact h _ (List.mem_cons_self ..)
+  · cases n with
+    | zero => simp [stackBelow] at hr
+    | succ m =>
+      simp only [stackBelow, List.mem_singleton] at hr
+      subst hr
+      have hb := h (below (s.gpr .rsp) (m + 1 + k)) (List.mem_cons_of_mem _ (by
+        show _ ∈ stackBelow _ _
+        rw [stackBelow_pos _ (by omega_using [])]; exact List.mem_singleton_self _))
+      refine hb.sub_right fun x hx => ?_
+      have := Offset.below_sub_below (s.gpr .rsp) (m := m + 1) (d := 0) (r := m + 1 + k) (by omega_using []) hk x hx
+      simpa using this
+
+theorem SaveAbi.plain : SaveAbi abi where
+  rd rs s := saveIn0_rd rs s
+  wf _ _ _ _ hrs hk h := (abi_wf_saveIn0 hrs hk h).1
+  pub rs s₁ s₂ h := by
+    obtain ⟨hsp, hmx⟩ := h
+    refine ⟨?_, ?_⟩
+    · rw [saveIn0_gpr, saveIn0_gpr, saveIn_rsp, saveIn_rsp, hsp]
+    · rw [saveIn0_mxcsr, saveIn0_mxcsr]; exact hmx
+  mono _ _ _ _ h := abi_wf_mono h
+
+/-- The reserved stack after the push lies in the one before. -/
+theorem abi_reserved_saveIn0 {rs : List Reg} (hrs : SaveRegs rs) (s : State) (n : Nat) {t : Region}
+    (h : ∀ r ∈ abi.reserved (n + 8 * rs.length) s, t.Disjoint r) :
+    ∀ r ∈ abi.reserved n (saveIn0 rs s), t.Disjoint r := by
+  have hn : 1 ≤ rs.length := List.length_pos_iff.mpr hrs.1
+  intro r hr
+  have hb : t.Disjoint (below (s.gpr .rsp) (n + 8 * rs.length)) := by
+    refine h _ (List.mem_cons_of_mem _ ?_)
+    show _ ∈ stackBelow _ _
+    rw [stackBelow_pos _ (by omega_using [hn])]; exact List.mem_singleton_self _
+  exact (hb.symm.sub_left (saveIn0_reserved hrs s n r hr)).symm
+
+theorem SaveAbi.consts (cs : List (String × List (BitVec 64))) : SaveAbi (abi.withConsts cs) := by
+  cases cs with
+  | nil => exact SaveAbi.plain
+  | cons c cs =>
+    refine ⟨fun rs s => ?_, fun ws n rs s hrs hk h => ?_, fun rs s₁ s₂ h => ?_, fun ws n k s h => ?_⟩
+    · show (abi.rd (saveIn0 rs s)).take _ = (abi.rd s).take _
+      rw [show abi.rd (saveIn0 rs s) = abi.rd s from saveIn0_rd rs s]
+    · obtain ⟨hw, hdrop, hheld, hdis, hal⟩ := h
+      have hrd : abi.rd (saveIn0 rs s) = abi.rd s := saveIn0_rd rs s
+      have hsy : (fun name => (saveIn0 rs s).syms name) = fun name => s.syms name := by
+        rw [saveIn0_syms]
+      refine ⟨(abi_wf_saveIn0 hrs hk hw).1, ?_, ?_, fun t ht => ?_, ?_⟩
+      · show (abi.rd (saveIn0 rs s)).drop _ = Abi.constRegions (fun name => (saveIn0 rs s).syms name) _
+        rw [hrd, hsy]; exact hdrop
+      · show Abi.constsHeld (saveIn0 rs s).mem (fun name => (saveIn0 rs s).syms name) _
+        rw [saveIn0_mem, hsy]; exact hheld
+      · change t ∈ Abi.constRegions (fun name => (saveIn0 rs s).syms name) _ at ht
+        rw [hsy] at ht
+        obtain ⟨hb, hwr, hres⟩ := hdis t ht
+        refine ⟨hb, fun r hr => hwr r ?_, abi_reserved_saveIn0 hrs s n hres⟩
+        change r ∈ (saveIn0 rs s).wr at hr
+        rw [saveIn0_wr] at hr; exact hr
+      · show ∀ t ∈ Abi.constRegions (fun name => (saveIn0 rs s).syms name) _, _
+        rw [hsy]; exact hal
+    · obtain ⟨hp, hc⟩ := h
+      refine ⟨SaveAbi.plain.pub rs s₁ s₂ hp, fun x hx => ?_⟩
+      show (saveIn0 rs s₁).syms x.1 = (saveIn0 rs s₂).syms x.1
+      rw [saveIn0_syms, saveIn0_syms]; exact hc x hx
+    · obtain ⟨hw, hdrop, hheld, hdis, hal⟩ := h
+      have hlt : n + k < 2 ^ 64 := by
+        rcases Scrub.abi_wf_stack hw with h0 | h0
+        · omega_using [h0]
+        · have := (s.gpr .rsp).isLt; omega_using [h0, this]
+      exact ⟨abi_wf_mono hw, hdrop, hheld, fun t ht => ⟨(hdis t ht).1, (hdis t ht).2.1,
+        abi_reserved_mono hlt (hdis t ht).2.2⟩, hal⟩
+
+theorem SaveAbi.tables {A : Abi isa} (hA : Scrub.ScrubAbi A) (hS : SaveAbi A) {sig : Sig}
+    (hk : (sig.words A.ptrBits).length ≤ 6) (ts : List (String × List FnTable)) :
+    SaveAbi (A.withTables sig ts) := by
+  cases ts with
+  | nil => exact hS
+  | cons t ts =>
+    refine ⟨hS.rd, fun ws n rs s hrs hk' h => ?_, fun rs s₁ s₂ h => ?_,
+      fun ws n k s h => ⟨hS.mono ws n k s h.1, h.2⟩⟩
+    · obtain ⟨hw, ht, hf⟩ := h
+      refine ⟨hS.wf ws n rs s hrs hk' hw, ?_, ?_⟩
+      · rw [hA.args, abi_args_regs hk'] at ht ⊢
+        simp only [argRegs_saveIn0, hA.mem, saveIn0_mem, tableWords_saveIn0]
+        rw [hA.mem] at ht; exact ht
+      · show List.Pairwise (fun f g => f ≠ g → isa.fnAddr (saveIn0 rs s) f ≠ isa.fnAddr (saveIn0 rs s) g) _
+        rw [show isa.fnAddr (saveIn0 rs s) = isa.fnAddr s from funext (fnAddr_saveIn0 rs s)]; exact hf
+    · obtain ⟨hp, hf, ht⟩ := h
+      refine ⟨hS.pub rs s₁ s₂ hp, fun f hf' => ?_, ?_⟩
+      · rw [fnAddr_saveIn0, fnAddr_saveIn0]; exact hf f hf'
+      · have hk'' : ((sig.words A.ptrBits).map (·.bits A.ptrBits)).length ≤ 6 := by
+          rw [List.length_map]; exact hk
+        rw [hA.args, abi_args_regs hk''] at ht ⊢
+        simp only [argRegs_saveIn0, hA.mem, saveIn0_mem, tableWords_saveIn0]
+        rw [hA.mem, hA.mem] at ht; exact ht
+
+/-- The calling convention of every x86-64 artifact whose arguments are all
+in registers. -/
+theorem SaveAbi.of (cs : List (String × List (BitVec 64))) {sig : Sig}
+    (hk : (sig.words abi.ptrBits).length ≤ 6) (ts : List (String × List FnTable)) :
+    SaveAbi ((abi.withConsts cs).withTables sig ts) :=
+  (SaveAbi.consts cs).tables (Scrub.ScrubAbi.consts cs) (by
+    have : (abi.withConsts cs).ptrBits = abi.ptrBits := by cases cs <;> rfl
+    rw [this]; exact hk) ts
+
+/-- `withSave` of a function whose arguments are all in registers, under any
+calling convention of an artifact (`SaveAbi.of`): its contract is the one
+`c` meets, with the `8 * rs.length` bytes of the frame added to its stack.
+Its postcondition reads the memory on return only within its buffers, and
+of the result only its `rb'` bits (`hpostOut`), and its code calls
+indirectly only functions whose addresses are public (`hsy`,
+`Scrub.tablesCall_syms`). -/
+theorem VerifiedScrubbed.withSaveAbi {A : Abi isa} (hA : Scrub.ScrubAbi A) (hS : SaveAbi A)
+    {rs : List Reg} (hrs : SaveRegs rs) {c : Prog isa} {rb : Nat} {sig : Sig}
+    {pre : Curry (sig.words A.ptrBits) (Mem → Prop)} {post : sig.Post A.ptrBits} {wa : Bool}
+    {stack : Nat} {leak : Option (Curry (sig.words A.ptrBits) (Mem → List Nat))}
+    (h : VerifiedScrubbed target c (sig.contract A pre post wa stack leak) rb)
+    (hk : (sig.words A.ptrBits).length ≤ 6)
+    (hst : 8 * rs.length + stack + 8 ≤ 2 ^ 64)
+    (hsp : c.all (fun i => !isa.writesSp i) = true) (hd : c.x86_64Depth ≤ stack)
+    (hsy : ∀ s₁ s₂, (sig.contract A pre post wa (stack + 8 * rs.length) leak).pub s₁ s₂ →
+      ∀ n ∈ UpperLock.inames c, s₁.syms n = s₂.syms n)
+    {rb' : Nat} (hpostOut : Scrub.PostOut (sig.contract A pre post wa (stack + 8 * rs.length) leak) rb')
+    (hsat : ∃ s, (sig.contract A pre post wa (stack + 8 * rs.length) leak).pre s) :
+    VerifiedScrubbed target (VG.Impl.Save.X86_64.withSave rs c)
+      (sig.contract A pre post wa (stack + 8 * rs.length) leak) rb := by
+  have hn : 1 ≤ rs.length := List.length_pos_iff.mpr hrs.1
+  have hk' : ((sig.words A.ptrBits).map (·.bits A.ptrBits)).length ≤ 6 := by
+    rw [List.length_map]; exact hk
+  have hargs : A.args ((sig.words A.ptrBits).map (·.bits A.ptrBits)) = some fun s =>
+      (argRegs.take ((sig.words A.ptrBits).map (·.bits A.ptrBits)).length).map s.gpr := by
+    rw [hA.args, abi_args_regs hk']
+  have harea : ∀ s, A.argArea ((sig.words A.ptrBits).map (·.bits A.ptrBits)) s = [] := fun s => by
+    rw [hA.argArea, abi_argArea_regs hk']
+  have hroom : ∀ s, (sig.contract A pre post wa (stack + 8 * rs.length) leak).pre s →
+      SaveRoom rs stack s := by
+    intro s hs
+    obtain ⟨hst', hdis⟩ := Scrub.contract_pre_scrub hA hs
+    refine ⟨?_, fun r hr => ⟨((hdis r hr).2 (by omega_using [hn])).symm, ((hdis r hr).1).symm⟩⟩
+    rcases hst' with h0 | h0
+    · omega_using [h0, hn]
+    · exact h0
+  have hpre : ∀ s, (sig.contract A pre post wa (stack + 8 * rs.length) leak).pre s →
+      (sig.contract A pre post wa stack leak).pre (saveIn0 rs s) := by
+    intro s hs
+    simp only [Sig.contract, hargs, argRegs_saveIn0, hA.mem, saveIn0_mem, hS.rd, hA.wr, saveIn0_wr,
+      harea] at hs ⊢
+    obtain ⟨hwf, hrd, hwr, hpw, hres, hb, hp⟩ := hs
+    refine ⟨hS.wf _ _ _ _ hrs hk' hwf, hrd, hwr, hpw, fun r hr a ha => ?_, hb, hp⟩
+    rw [hA.reserved] at hres hr
+    exact (abi_reserved_saveIn0 hrs s stack (t := a.1) (fun q hq => (hres q hq a ha).symm) r hr).symm
+  have hpost : ∀ s r, (sig.contract A pre post wa (stack + 8 * rs.length) leak).pre s →
+      r.gpr .rsp = s.gpr .rsp - BitVec.ofNat 64 (8 * rs.length) →
+      (sig.contract A pre post wa stack leak).post (saveIn0 rs s) r →
+      (sig.contract A pre post wa (stack + 8 * rs.length) leak).post s (saveEnd rs s r) := by
+    intro s r hs hr hq
+    have hq' : (sig.contract A pre post wa (stack + 8 * rs.length) leak).post s r := by
+      simp only [Sig.contract, hargs, argRegs_saveIn0, hA.mem, saveIn0_mem] at hq ⊢
+      exact hq
+    refine hpostOut s r (saveEnd rs s r) hs hq' (fun a ⟨q, hq₁, ha⟩ => ?_) ?_
+    · have hns : ¬ (slots rs s).Contains a 1 := slots_disjoint ((hroom s hs).2 q hq₁).1 a ha
+      show lose (overlay (slots rs s) (saveIn rs s).mem r.mem) (r.gpr .rsp) _ _ a = r.mem a
+      simp only [lose, overlay, hns, ite_false]
+      rw [hr]
+      have : ¬ (a - (s.gpr .rsp - BitVec.ofNat 64 (8 * rs.length))).toNat < 8 * rs.length := fun h' =>
+        hns (by simp only [slots, Region.Contains]; omega_using [h'])
+      simp only [this, ite_false]
+    · have hx : (saveEnd rs s r).gpr .rax = r.gpr .rax :=
+        (popRegs_eq _ rs.reverse).2.2.2 .rax (by decide) fun hm => hrs.rax (List.mem_reverse.mp hm)
+      rw [hx]
+  have hpub : ∀ s₁ s₂, (sig.contract A pre post wa (stack + 8 * rs.length) leak).pre s₁ →
+      (sig.contract A pre post wa (stack + 8 * rs.length) leak).pre s₂ →
+      (sig.contract A pre post wa (stack + 8 * rs.length) leak).pub s₁ s₂ →
+      s₁.gpr .rsp = s₂.gpr .rsp ∧
+        (sig.contract A pre post wa stack leak).pub (saveIn0 rs s₁) (saveIn0 rs s₂) := by
+    intro s₁ s₂ _ _ hp
+    refine ⟨Scrub.contract_pub_rsp hA hp, ?_⟩
+    simp only [Sig.contract, hargs, argRegs_saveIn0, hA.mem, saveIn0_mem] at hp ⊢
+    obtain ⟨hl, hr⟩ := hp
+    refine ⟨?_, hr⟩
+    cases leak with
+    | none => exact hS.pub rs s₁ s₂ hl
+    | some f => exact ⟨hS.pub rs s₁ s₂ hl.1, hl.2⟩
+  exact VerifiedScrubbed.withSave hrs h hsp hd (by omega_using [hst]) hroom hpre hpost hpub
+    (fun s₁ s₂ _ _ hp => hsy s₁ s₂ hp) hsat
+
+/-- A contract's precondition for `n + k` bytes of stack implies that for
+`n`: it reserves more stack. -/
+theorem contract_pre_mono {A : Abi isa} (hA : Scrub.ScrubAbi A) (hS : SaveAbi A) {sig : Sig}
+    {pre : Curry (sig.words A.ptrBits) (Mem → Prop)} {post : sig.Post A.ptrBits} {wa : Bool} {n k : Nat}
+    {leak : Option (Curry (sig.words A.ptrBits) (Mem → List Nat))} {s : State}
+    (h : (sig.contract A pre post wa (n + k) leak).pre s) : (sig.contract A pre post wa n leak).pre s := by
+  have hlt : n + k < 2 ^ 64 := by
+    rcases (Scrub.contract_pre_scrub hA h).1 with h0 | h0
+    · omega_using [h0]
+    · have := (s.gpr .rsp).isLt; omega_using [h0, this]
+  simp only [Sig.contract] at h ⊢
+  split at h
+  · exact h.elim
+  · obtain ⟨hwf, hrd, hwr, hpw, hres, hb, hp⟩ := h
+    refine ⟨hS.mono _ _ _ _ hwf, hrd, hwr, hpw, fun r hr a ha => ?_, hb, hp⟩
+    rw [hA.reserved] at hres hr
+    exact (abi_reserved_mono hlt (t := a.1) (fun q hq => (hres q hq a ha).symm) r hr).symm
+
+/-- `PostOut` of a contract holds of it with more stack. -/
+theorem postOut_mono {A : Abi isa} (hA : Scrub.ScrubAbi A) (hS : SaveAbi A) {sig : Sig}
+    {pre : Curry (sig.words A.ptrBits) (Mem → Prop)} {post : sig.Post A.ptrBits} {wa : Bool} {n k rb : Nat}
+    {leak : Option (Curry (sig.words A.ptrBits) (Mem → List Nat))}
+    (h : Scrub.PostOut (sig.contract A pre post wa n leak) rb) :
+    Scrub.PostOut (sig.contract A pre post wa (n + k) leak) rb :=
+  fun s u u' hs hp hm hr => h s u u' (contract_pre_mono hA hS hs) hp hm hr
+
+/-- A function called from outside, `c`, in a frame that saves `rbp`
+(`saveRegs_rbp`), so that a walk of the stack goes on to its caller wherever
+`c` and the functions it calls write `rbp` (`TCB/Unwind.lean`). Its contract
+is `c`'s with 8 more bytes of stack, which must be satisfiable (`hsat`); the
+other conditions are on `c`'s contract, the `PostOut` of its cleanup, and on
+its code, evaluated. -/
+theorem VerifiedScrubbed.saveRbp {A : Abi isa} (hA : Scrub.ScrubAbi A) (hS : SaveAbi A)
+    {c : Prog isa} {rb : Nat} {sig : Sig}
+    {pre : Curry (sig.words A.ptrBits) (Mem → Prop)} {post : sig.Post A.ptrBits} {wa : Bool}
+    {stack : Nat} {leak : Option (Curry (sig.words A.ptrBits) (Mem → List Nat))}
+    (h : VerifiedScrubbed target c (sig.contract A pre post wa stack leak) rb)
+    (hsp : c.all (fun i => !isa.writesSp i) = true)
+    {rb' : Nat} (hpost : Scrub.PostOut (sig.contract A pre post wa stack leak) rb')
+    (hsat : ∃ s, (sig.contract A pre post wa (stack + 8) leak).pre s)
+    (hk : (sig.words A.ptrBits).length ≤ 6 := by decide)
+    (hst : stack + 16 ≤ 2 ^ 64 := by decide)
+    (hd : c.x86_64Depth ≤ stack := by lit_decide)
+    (hsy : ∀ s₁ s₂, (sig.contract A pre post wa (stack + 8) leak).pub s₁ s₂ →
+      ∀ n ∈ UpperLock.inames c, s₁.syms n = s₂.syms n := by
+      exact fun _ _ _ n hn => absurd hn (by rw [show UpperLock.inames _ = [] by lit_decide]; exact List.not_mem_nil)) :
+    VerifiedScrubbed target (VG.Impl.Save.X86_64.withSave [.rbp] c)
+      (sig.contract A pre post wa (stack + 8) leak) rb :=
+  VerifiedScrubbed.withSaveAbi hA hS saveRegs_rbp h hk
+    (by simp only [List.length_cons, List.length_nil]; omega_using [hst]) hsp hd hsy
+    (postOut_mono hA hS hpost) hsat
+
+/-- What `VerifiedScrubbed.saveRbp` needs of a function's `Api` on x86-64,
+for a function whose calls and frames use `stack` bytes of stack: its
+contract is one `Sig.contract` for every stack (`uniform`), its arguments
+are all in registers, the stack with the frame does not wrap, and the
+contract with the frame's 8 bytes is satisfiable. -/
+structure SaveFacts (api : Api) (stack : Nat) : Prop where
+  uniform : ∃ pre post leak, ∀ n,
+    api.contract abi n = api.sig.contract abi pre post api.writeArgs n leak
+  regs : (api.sig.words abi.ptrBits).length ≤ 6
+  room : stack + 16 ≤ 2 ^ 64
+  sat : ∃ s, (api.contract abi (stack + 8)).pre s
+
+/-- A contract whose arguments are all in registers is satisfiable at any
+stack up to `2⁶³` if `satRegs` satisfies it (`sat_regs`). -/
+theorem sat_api {api : Api} {pre : Curry (api.sig.words abi.ptrBits) (Mem → Prop)}
+    {post : api.sig.Post abi.ptrBits} {leak : Option (Curry (api.sig.words abi.ptrBits) (Mem → List Nat))}
+    (hu : ∀ n, api.contract abi n = api.sig.contract abi pre post api.writeArgs n leak) {n : Nat}
+    (hk : (api.sig.words abi.ptrBits).length ≤ 6) (hs : n ≤ 2 ^ 63)
+    (hc : Sig.check abi api.sig api.writeArgs n (satRegs api.sig) = true)
+    (hp : Curry.apply (api.sig.words abi.ptrBits) pre (regArgs api.sig (satRegs api.sig)) (fun _ => 0)) :
+    ∃ s, (api.contract abi n).pre s := by
+  rw [hu]
+  obtain ⟨s, h⟩ := sat_regs (post := post) hk hs hc hp
+  exact ⟨s, h⟩
+
+/-- `SaveFacts` of an `Api` whose contract has no precondition beyond the
+calling convention's, from what the kernel evaluates. -/
+theorem SaveFacts.of_const {api : Api} {post : api.sig.Post abi.ptrBits}
+    {leak : Option (Curry (api.sig.words abi.ptrBits) (Mem → List Nat))} {stack : Nat}
+    (hu : ∀ n, api.contract abi n =
+      api.sig.contract abi (Curry.const (fun _ => True) _) post api.writeArgs n leak)
+    (hk : (api.sig.words abi.ptrBits).length ≤ 6) (hr : stack + 16 ≤ 2 ^ 64) (hs : stack + 8 ≤ 2 ^ 63)
+    (hc : Sig.check abi api.sig api.writeArgs (stack + 8) (satRegs api.sig) = true) :
+    SaveFacts api stack :=
+  ⟨⟨_, _, _, hu⟩, hk, hr, sat_api hu hk hs hc (by rw [Curry.apply_const]; trivial)⟩
+
+/-- Proves `SaveFacts api stack` for an `api` whose contract has no
+precondition beyond the calling convention's (`SaveFacts.of_const`): the
+contract's equation by unfolding `Api.contract` first, so that unification
+reaches the `Sig.contract` it is made of, and the rest by evaluation. -/
+syntax "save_facts" : tactic
+macro_rules
+  | `(tactic| save_facts) => `(tactic| (
+      refine VG.X86_64.SaveFacts.of_const (post := ?p) (leak := ?l) (fun _ => ?h)
+        (by decide) (by decide) (by decide) (by decide)
+      case h => unfold VG.Api.contract; exact rfl))
 
 end
 
