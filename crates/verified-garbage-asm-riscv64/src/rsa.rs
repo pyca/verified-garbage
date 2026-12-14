@@ -2745,10 +2745,6 @@ pub(crate) mod vg_rsa_inverse_divsteps;
 pub(crate) mod vg_rsa_pkcs1_decrypt_precomputed_body;
 
 #[rustfmt::skip]
-#[path = "internal/vg_rsa_pkcs1_encode.rs"]
-pub(crate) mod vg_rsa_pkcs1_encode;
-
-#[rustfmt::skip]
 #[path = "internal/vg_rsa_pkcs1_encrypt_precomputed.rs"]
 pub(crate) mod vg_rsa_pkcs1_encrypt_precomputed;
 

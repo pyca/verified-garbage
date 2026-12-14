@@ -58,6 +58,7 @@ structure AtEnc (s t : State) : Prop extends SMid [] s t where
   a3 : (t.gpr .a3).toNat = hid s
   a4 : t.gpr .a4 = s.gpr .a7
   a5 : t.gpr .a5 = stackArg s 0
+  t6 : t.gpr .t6 = stackArgAddr s 0
 
 /-- Our stack argument `j`, in memory changed only in the stack. -/
 theorem arg_frame {s : State} (h : SPre pc s) {m : Mem} (hm : Frame [kR s] s.mem m) {j : Nat} (hj : j < nA pc) :
@@ -130,7 +131,8 @@ theorem setup_ok {s : State} (h : SPre pc s) :
     a4 := by
       rw [o.get .a4, e₁₁, o₁₀.get .a7, o₉.get .a7, o₈.get .a7, o₇.get .a7, o₆.get .a7, o₅.get .a7, o₄.get .a7,
         o₃.get .a7, o₂.get .a7, o₁.get .a7, gv .a7 (by decide)]
-    a5 := e }
+    a5 := e
+    t6 := by rw [o.get .t6, t6₁₁] }
 
 /-- A byte of `EM` is in our frame. -/
 theorem em_in {s : State} (h : SPre pc s) (rs : List Region) {i : Nat} (hi : i < (s.gpr .a3).toNat) :
@@ -162,6 +164,7 @@ theorem encodeId_len {x : Nat} {H em : List Byte} {k : Nat} (h : encodeId x H k 
 
 /-- After `encode`. -/
 structure AtAft (s u : State) : Prop extends SMid [] s u where
+  t6 : u.gpr .t6 = stackArgAddr s 0
   enc : match encOut s with
     | some em => u.gpr .a0 = 1 ∧ Spec.Rsa.bytesAt u.mem (fb s + BitVec.ofNat 64 oEM) (s.gpr .a3).toNat = em
     | none => u.gpr .a0 = 0
@@ -193,6 +196,6 @@ theorem enc_ok {s t : State} (h : SPre pc s) (A : AtEnc s t) :
       rw [eo.2, ← hl]; exact Proof.RsaPkcs1Sig.bytesAt_writeBytes _ _ _ (by omega_using [hl])
   obtain ⟨hf, he⟩ := hf
   have hm := A.frameMem (f := oEM) (n := (s.gpr .a3).toNat) (.inl (by decide)) (by unfold oEM frameBytes; omega_using [hk]) hf
-  exact ⟨A.keep kp hm.1 hm.2, he⟩
+  exact ⟨A.keep kp hm.1 hm.2, (kp.get .t6).trans A.t6, he⟩
 
 end VG.Proof.RsaPkcs1Sig.RISCV64.Sign
