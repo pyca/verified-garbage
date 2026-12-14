@@ -16,5 +16,6 @@ def brainpoolp384r1 : Cfg where
   C := Spec.BrainpoolP384r1.curve
   SP := Impl.Weierstrass.Mont.brainpoolp384r1p
   SN := Impl.Weierstrass.Mont.brainpoolp384r1n
+  inlCompress := true
 
 end VG.Impl.Ecdsa.X86

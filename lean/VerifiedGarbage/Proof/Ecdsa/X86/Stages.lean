@@ -167,15 +167,12 @@ theorem arg_below4 {s : State} {i : Nat} (hfit : (s.gpr .esp).toNat + 8 + 4 * i 
 `vg_<curve>_consts`, which writes its return address below `esp`. -/
 theorem setupP_ok (hc : CfgOk c) {s₀ : State} (hp : SetupPre c A s₀)
     (hst : ∀ r ∈ s₀.wr, Region.Disjoint (below (s₀.gpr .esp) c.stk) r)
-    (hsp : SpOk c.constsCall c.stk) :
+    (hns : NoSp c.constsCall) :
     WP isa (c.setupP A) s₀ (SetupPost c A s₀ (ptr s₀ A.sc)) := by
   have h7 := hc.n10
   have hsz : size = 8192 := rfl
   obtain he : 24 + (c.stk - 24) = c.stk := by have := Cfg.stk_ge24 c; omega_arith
-  obtain hspB : SpOk (.block c.setupConsts : Prog isa) (20 + (c.stk - 24)) :=
-    ⟨hsp.1, by
-      have h := hsp.2; have := Cfg.stk_ge24 c
-      change stackUse (.block c.setupConsts : Prog isa) + 4 ≤ c.stk at h; omega_arith⟩
+  obtain hspB : SpOk (.block c.setupConsts : Prog isa) (20 + (c.stk - 24)) := ⟨hns, Nat.zero_le _⟩
   refine WP.seq (WP.mono (setupLoads_ok hc hp) fun s₁ L => ?_)
   obtain esp₁ : s₁.gpr .esp = s₀.gpr .esp := L.keep.1 _ (by decide)
   obtain hst₁ : ∀ r ∈ s₁.wr, Region.Disjoint (below (s₁.gpr .esp) (24 + (c.stk - 24))) r := fun r hr => by
@@ -243,6 +240,18 @@ theorem setupP_ok (hc : CfgOk c) {s₀ : State} (hp : SetupPre c A s₀)
   · rw [show sv c (ptr s₀ A.sc) (u.setReg .esp (s₁.gpr .esp)) E = sv c (ptr s₀ A.sc) u E from rfl,
       svS (by decide) (by decide)]; exact L.e
   · rw [me, rdW (d := Cfg.combPtr) (by decide)]; exact L.table ht
+
+/-- `setupQ`: the setup inline, or `setupP`. -/
+theorem setupQ_ok (hc : CfgOk c) {s₀ : State} (hp : SetupPre c A s₀)
+    (hst : ∀ r ∈ s₀.wr, Region.Disjoint (below (s₀.gpr .esp) c.stk) r) {inl : Bool} {n : Nat}
+    (hsp : SpOk (c.setupQ inl A) n) :
+    WP isa (c.setupQ inl A) s₀ (SetupPost c A s₀ (ptr s₀ A.sc)) := by
+  unfold Cfg.setupQ at hsp ⊢
+  split
+  · exact setup_ok hc hp
+  · rename_i h
+    rw [ite_eq_right_iff.mpr fun h' => absurd h' h] at hsp
+    exact setupP_ok hc hp hst hsp.right.1
 
 /-- The setup, then the tables where `b₀`, `b₁` and `b₂` say, at least those
 the functions of `A` read. -/
@@ -602,7 +611,7 @@ theorem prep_wp (hc : CfgOk c) {s₀ : State} (hp : SetupPre c A s₀)
     exact stage₁C hc hp hst hsp.right
   · rename_i hcall
     rw [ite_eq_right_iff.mpr fun h => absurd h hcall] at hsp
-    exact stage₁G (fun h => h) (fun h => h) (fun h => h) hc hp (setupP_ok hc hp hst hsp.left.right)
+    exact stage₁G (fun h => h) (fun h => h) (fun h => h) hc hp (setupP_ok hc hp hst hsp.left.right.1)
       fun _ h => WP.block_nil h
 
 /-- `prep_wp`, then `rest`. -/

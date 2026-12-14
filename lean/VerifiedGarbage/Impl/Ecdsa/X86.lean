@@ -220,6 +220,12 @@ structure Cfg where
   them call (`vg_<curve>_setup`, `vg_<curve>_inv_mod_p`,
   `vg_<curve>_check_key`), rather than code of their own in each. -/
   calls : Bool := false
+  /-- Whether the public key's compression keeps the constants inline
+  (`setupQ`) rather than calling `vg_<curve>_consts`, where the call was
+  measured slower. -/
+  inlCompress : Bool := false
+  /-- The same for the decompression. -/
+  inlDecompress : Bool := false
 
 /-- The number of 64-bit words, as a name's digit (`Nat.repr` would not
 reduce where the code is evaluated as a literal), for the functions every
@@ -577,6 +583,9 @@ def constsCall : Prog isa := .call s!"vg_{c.SP.curve}_consts" (.block c.setupCon
 
 /-- `setupWith`, its constants a call of `vg_<curve>_consts`. -/
 def setupP (A : Args) : Prog isa := .seq (.block (c.setupLoads A)) c.constsCall
+
+/-- `setupWith` inline (`inl`), or `setupP`. -/
+def setupQ (inl : Bool) (A : Args) : Prog isa := if inl then .block (c.setupWith A) else c.setupP A
 
 /-- `vg_<curve>_setup`'s body: `setupConsts`, then the tables of the bits of
 `k`, and of `p - 2` and `n - 2` where the curve reads them (`readsP`,
