@@ -29,7 +29,9 @@ hint `h` (polynomials 0 to 7, of which the first `k`), `z` (8 to 14), `c`
 2. `z[i] = BitUnpack` of the `i`-th piece of `σ` (polynomial `8 + i`), and
    `r11 ← r11 ∧ (‖z[i]‖∞ < γ₁ - β)`; it returns 0 if one of them is not.
 3. `ρ` (`pk[0 : 32]`) to `SB`, and `Â[r, s] = RejNTTPoly(ρ ‖ s ‖ r)`
-   (polynomial `20 + 8r + s`); `c = SampleInBall(c̃)` (polynomial 15). Each
+   (polynomial `20 + 8r + s`), by a loop over the entries in row order with
+   `s` in `r9` and `r` in `r10` (`aLoop`); `c = SampleInBall(c̃)`
+   (polynomial 15). Each
    sampler's result is ANDed into `r11`. `RejNTTPoly` zeroes its output
    when it fails (`sampledZ`); that of `SampleInBall` is masked with its
    result (`sampled`): a sampler that fails leaves its output unspecified,
@@ -188,17 +190,31 @@ def zOne (i : Nat) : Prog isa :=
   .seq (bitUnpackAt P (.r6, p.ctildeLen + lenZ p * i) (lenZ p) (p.γ₁ - 1) p.γ₁ (pZ i))
     (.seq (normLtAt P (pZ i) (p.γ₁ - p.β)) (.block and11))
 
-/-- `Â[r, s]`, entry `e = 8r + s`. -/
-def aOne (e : Nat) : Prog isa :=
-  .seq (.block (setB (sc (oSB + 32)) (e % 8) ++ setB (sc (oSB + 33)) (e / 8)))
-    (sampledZ (rejNttAt P (pS (20 + e))))
+/-- `r1 ←` the address of `Â[r, s]`, polynomial `20 + 8r + s`, with `s` in
+`r9` and `r` in `r10`. -/
+def aPtr : List Instr :=
+  Arg.instrs .r1 (.ptr (pS 20)) ++ ([.dp .add .r1 .r1 (.shifted .r10 .lsl 13), .dp .add .r1 .r1 (.shifted .r9 .lsl 10)] :
+    List Instr)
 
-/-- The entries `8r + s` of row `r` of `Â`. -/
-def aRow (r : Nat) : Prog isa := seqR (aOne P) (8 * r) p.ℓ
+/-- `Â[r, s]`, with `s` in `r9` and `r` in `r10`: `s` and `r` to the seed, and
+`RejNTTPoly` of it to polynomial `20 + 8r + s`. -/
+def aEntry : Prog isa :=
+  .seq (.block (([.strb .r9 .r7 (oSB + 32), .strb .r10 .r7 (oSB + 33)] : List Instr) ++ aPtr))
+    (sampledZ (callAt "vg_mldsa_rej_ntt_poly" P.rejNtt [(.r0, .ptr (sc oSB)), (.r2, .ptr (sc oSS))]))
+
+/-- The next entry in row order: `s ← s + 1`, or `s ← 0` and `r ← r + 1` at
+the end of a row; then `Z` set iff `r = k`. -/
+def aStep : Prog isa :=
+  .seq (.block [.dp .add .r9 .r9 (.imm 1), .cmp .r9 (.imm (BitVec.ofNat 32 p.ℓ))])
+    (.seq (.ite .eq (.block [.mov .r9 (.imm 0), .dp .add .r10 .r10 (.imm 1)]) (.block []))
+      (.block [.cmp .r10 (.imm (BitVec.ofNat 32 p.k))]))
+
+/-- The `kℓ` entries of `Â`, by a loop in row order (`r9`, `r10` from 0). -/
+def aLoop : Prog isa := .seq (.block [.mov .r9 (.imm 0), .mov .r10 (.imm 0)]) (.loop (.seq (aEntry P) (aStep p)) .ne)
 
 /-- `ρ` to `SB`, `Â`, and `c`. -/
 def samples : Prog isa :=
-  .seq (copy .r4 0 .r7 oSB 32) (.seq (seqR (aRow P p) 0 p.k)
+  .seq (copy .r4 0 .r7 oSB 32) (.seq (aLoop P p)
     (sampled (ballAt P (.r6, 0) p.ctildeLen p.τ pC) pC))
 
 /-- `Σₛ Â[r, s] ẑ[s]` to `W`. -/
