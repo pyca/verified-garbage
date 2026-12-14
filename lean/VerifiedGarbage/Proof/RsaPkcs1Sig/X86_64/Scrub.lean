@@ -673,7 +673,7 @@ theorem pub_view {a s t : State} (S : Sib a s) (h : J1 s t) :
     rw [entryBytes he _ _ hp.dKe hp.des.symm (by have := hp.wE; omega_using []), S.e]
 
 theorem call_ct (v : PublicImpl) : RelCT isa (Two (At J1)) (.call v.name v.code) fun _ _ => True := by
-  refine RelCT.callEx (k := ⟨pdContract.clear.pre, pdChkContract.post, pdContract.pub, none⟩) v.ok v.ct fun t₁ t₂ ⟨a, ⟨s₁, S₁, j₁⟩, ⟨s₂, S₂, j₂⟩⟩ => ?_
+  refine RelCT.callEx (k := ⟨(pdContract.clearN 2).pre, pdChkContract.post, pdContract.pub, none⟩) v.ok v.ct fun t₁ t₂ ⟨a, ⟨s₁, S₁, j₁⟩, ⟨s₂, S₂, j₂⟩⟩ => ?_
   obtain ⟨r₁, a0₁, a1₁, a2₁, a3₁, n₁, e₁⟩ := pub_view S₁ j₁
   obtain ⟨r₂, a0₂, a1₂, a2₂, a3₂, n₂, e₂⟩ := pub_view S₂ j₂
   obtain ⟨c₁, w₁⟩ := call_covers (Pc.pre_of S₁.1) j₁.2.2.2.2.2.2.2.2.2.2.2 j₁.1

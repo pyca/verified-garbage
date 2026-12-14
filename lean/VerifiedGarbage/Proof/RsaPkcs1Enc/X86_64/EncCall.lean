@@ -690,7 +690,7 @@ theorem below_eq (s : State) : below (fb s) 8 = ⟨kb s, 8⟩ := by
 
 /-- Words of the frame below `EM` are apart from what the call writes. -/
 theorem slot_apart {s : State} (hp : EPre s) {d n : Nat} (hd : d + n ≤ frameBytes) :
-    ∀ r ∈ pubWr s ++ [below (fb s) 16], (⟨off (fb s) d, n⟩ : Region).Disjoint r := by
+    ∀ r ∈ pubWr s ++ [below (fb s) 24], (⟨off (fb s) d, n⟩ : Region).Disjoint r := by
   have ⟨hK1, _⟩ := kb_toNat hp
   have e3 : frameBytes = 1112 := rfl
   have hsi := hp.hsi

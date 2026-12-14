@@ -256,14 +256,14 @@ theorem call_covers {s t : State} (hp : PPre s) (h : PreCall s t) :
 
 /-- What it is given is apart from the return address of its calls. -/
 theorem call_clear {s t : State} (hp : PPre s) (hsp : t.gpr .rsp = fb s) :
-    Clear (hole (t.gpr .rsp - 8)) (t.callEntry.withRegions (callRd s) (pubWr s)) := by
+    Clear (holeN (t.gpr .rsp - 8) 2) (t.callEntry.withRegions (callRd s) (pubWr s)) := by
   rw [hsp]
-  have hB : Region.Sub (hole (fb s - 8)) (below (fb s) 16) := Rsa.X86_64.hole_below16 _
-  have sH : Region.Sub (hole (fb s - 8)) (stkR s) := fun x h => ret2_sub s x (hB x h)
+  have hB : Region.Sub (holeN (fb s - 8) 2) (below (fb s) 24) := Rsa.X86_64.holeN2_below24 _
+  have sH : Region.Sub (holeN (fb s - 8) 2) (stkR s) := fun x h => ret2_sub s x (hB x h)
   have hk2 := hp.k2
   have e2 : oEM = 80 := rfl
   have e3 : frameBytes = 1112 := rfl
-  have hin : ∀ {d n : Nat}, d + n ≤ frameBytes → (⟨off (fb s) d, n⟩ : Region).Disjoint (hole (fb s - 8)) :=
+  have hin : ∀ {d n : Nat}, d + n ≤ frameBytes → (⟨off (fb s) d, n⟩ : Region).Disjoint (holeN (fb s - 8) 2) :=
     fun h => (slot_apart hp.toEPre h _ (List.mem_append_right _ (List.mem_singleton_self _))).sub_right hB
   intro r hr
   simp only [State.withRegions_rd, State.withRegions_wr, callRd, pubWr, List.cons_append, List.nil_append,
@@ -775,7 +775,7 @@ theorem pub_view {a s t : State} (S : PR a s) (h : Pc.J5 s t) :
     exact S'.e
 
 theorem call_ct (v : PublicImpl) : RelCT isa (Two (At PR Pc.J5)) (.call v.name v.code) fun _ _ => True := by
-  refine RelCT.callEx (k := ⟨pdContract.clear.pre, pdChkContract.post, pdContract.pub, none⟩) v.ok v.ct fun t₁ t₂ ⟨a, ⟨s₁, S₁, j₁⟩, ⟨s₂, S₂, j₂⟩⟩ => ?_
+  refine RelCT.callEx (k := ⟨(pdContract.clearN 2).pre, pdChkContract.post, pdContract.pub, none⟩) v.ok v.ct fun t₁ t₂ ⟨a, ⟨s₁, S₁, j₁⟩, ⟨s₂, S₂, j₂⟩⟩ => ?_
   obtain ⟨r₁, a0₁, a1₁, a2₁, a3₁, n₁, e₁⟩ := pub_view S₁ j₁
   obtain ⟨r₂, a0₂, a1₂, a2₂, a3₂, n₂, e₂⟩ := pub_view S₂ j₂
   obtain ⟨c₁, w₁⟩ := call_covers (pre_of S₁.1) j₁.1
@@ -784,8 +784,8 @@ theorem call_ct (v : PublicImpl) : RelCT isa (Two (At PR Pc.J5)) (.call v.name v
       (t₂.callEntry.withRegions (callRd s₂) (pubWr s₂)) :=
     ⟨regs_eq (r₁.trans r₂.symm), a0₁.trans a0₂.symm, a1₁.trans a1₂.symm, a2₁.trans a2₂.symm,
       a3₁.trans a3₂.symm, n₁.trans n₂.symm, e₁.trans e₂.symm⟩
-  have p₁ := And.intro (call_pre (pre_of S₁.1) j₁) (by rw [State.withRegions_gpr, State.callEntry_rsp]; exact call_clear (pre_of S₁.1) j₁.1.rsp : Clear (hole ((t₁.callEntry.withRegions (callRd s₁) (pubWr s₁)).gpr .rsp)) _)
-  have p₂ := And.intro (call_pre (pre_of S₂.1) j₂) (by rw [State.withRegions_gpr, State.callEntry_rsp]; exact call_clear (pre_of S₂.1) j₂.1.rsp : Clear (hole ((t₂.callEntry.withRegions (callRd s₂) (pubWr s₂)).gpr .rsp)) _)
+  have p₁ := And.intro (call_pre (pre_of S₁.1) j₁) (by rw [State.withRegions_gpr, State.callEntry_rsp]; exact call_clear (pre_of S₁.1) j₁.1.rsp : Clear (holeN ((t₁.callEntry.withRegions (callRd s₁) (pubWr s₁)).gpr .rsp) 2) _)
+  have p₂ := And.intro (call_pre (pre_of S₂.1) j₂) (by rw [State.withRegions_gpr, State.callEntry_rsp]; exact call_clear (pre_of S₂.1) j₂.1.rsp : Clear (holeN ((t₂.callEntry.withRegions (callRd s₂) (pubWr s₂)).gpr .rsp) 2) _)
   exact ⟨callRd s₁, pubWr s₁, callRd s₂, pubWr s₂, p₁, p₂, hpub, c₁, w₁, c₂, w₂, by rw [j₁.1.rsp, j₂.1.rsp, (pr_sib _ _ S₁).fb, (pr_sib _ _ S₂).fb]⟩
 
 theorem call_two (v : PublicImpl) : RelCT isa (Two (At PR Pc.J5)) (.call v.name v.code) (Two (At PR AfterCall)) :=

@@ -214,7 +214,7 @@ def scrR (s : State) : Region := ⟨stackArg s 4, (stackArg s 5).toNat * 8⟩
 theorem fb_eq (s : State) : fb s = off (s.gpr .rsp - BitVec.ofNat 64 (frameBytes + 8)) 8 :=
   Offset.sub_ofNat_eq _ (by decide)
 
-theorem fb_stk (s : State) : fb s = off (s.gpr .rsp - BitVec.ofNat 64 encStack) 16 :=
+theorem fb_stk (s : State) : fb s = off (s.gpr .rsp - BitVec.ofNat 64 encStack) 24 :=
   Offset.sub_ofNat_eq _ (by decide)
 
 theorem fb_toNat {s : State} (hp : EPre s) : (fb s).toNat + frameBytes + 8 + 48 ≤ 2 ^ 64 ∧
@@ -228,8 +228,8 @@ theorem frame_sub (s : State) {d n : Nat} (h : d + n ≤ frameBytes) : Region.Su
   exact Offset.sub_base _ (by unfold frameBytes at h; unfold encStack frameBytes; omega_using [h])
 
 /-- The return address of a call from the frame, and of the callee's calls. -/
-theorem ret2_sub (s : State) : Region.Sub (below (fb s) 16) (stkR s) := by
-  rw [show below (fb s) 16 = ⟨s.gpr .rsp - BitVec.ofNat 64 encStack, 16⟩ by
+theorem ret2_sub (s : State) : Region.Sub (below (fb s) 24) (stkR s) := by
+  rw [show below (fb s) 24 = ⟨s.gpr .rsp - BitVec.ofNat 64 encStack, 24⟩ by
     simp only [below, fb, BitVec.sub_sub, ← BitVec.ofNat_add]; rfl]
   exact Region.sub_prefix (by decide)
 

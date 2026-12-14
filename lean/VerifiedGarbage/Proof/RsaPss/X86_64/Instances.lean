@@ -420,7 +420,7 @@ theorem cpub {a s₁ s₂ t₁ t₂ : State} (S₁ : CSib (tsH := tsH) (tsG := t
 theorem pcall_ct (impl : PublicImpl) :
     RelCT isa (Two (CAt (tsH := tsH) (tsG := tsG) (JP H))) (.call impl.name impl.code)
       (Two (CAt (tsH := tsH) (tsG := tsG) (JQ H))) := by
-  refine two_post (RelCT.callEx (k := ⟨pdContract.clear.pre, pdChkContract.post, pdContract.pub, none⟩)
+  refine two_post (RelCT.callEx (k := ⟨(pdContract.clearN 2).pre, pdChkContract.post, pdContract.pub, none⟩)
     impl.ok impl.ct fun t₁ t₂ ⟨a, ⟨s₁, S₁, h₁⟩, ⟨s₂, S₂, h₂⟩⟩ => ?_)
     fun a t ⟨s, S, h⟩ => ?_
   · have hpub := cpub S₁ h₁ S₂ h₂

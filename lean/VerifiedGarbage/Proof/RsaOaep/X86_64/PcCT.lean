@@ -813,7 +813,7 @@ theorem pub_view {a s t : State} (S : ESib H G (PP H ts T₁ T) a s) (h : EWPP s
 
 theorem call_ct (v : PublicImpl) : RelCT isa (Two (EAt H G (PP H ts T₁ T) EWPP)) (.call v.name v.code)
     fun _ _ => True := by
-  refine RelCT.callEx (k := ⟨pdContract.clear.pre, pdChkContract.post, pdContract.pub, none⟩) v.ok v.ct fun t₁ t₂ ⟨a, ⟨s₁, S₁, j₁⟩, ⟨s₂, S₂, j₂⟩⟩ => ?_
+  refine RelCT.callEx (k := ⟨(pdContract.clearN 2).pre, pdChkContract.post, pdContract.pub, none⟩) v.ok v.ct fun t₁ t₂ ⟨a, ⟨s₁, S₁, j₁⟩, ⟨s₂, S₂, j₂⟩⟩ => ?_
   have hp₁ := S₁.2.2.1.toPPre
   have hp₂ := S₂.2.2.1.toPPre
   obtain ⟨r₁, g₁, n₁, e₁⟩ := pub_view S₁ j₁
