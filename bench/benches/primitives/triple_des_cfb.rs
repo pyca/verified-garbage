@@ -28,12 +28,15 @@ pub fn bench(c: &mut Criterion) {
 
     let key: Vec<_> = (0..24).map(|i| (17 * i + 3) as u8).collect();
     let iv = [0x3c; 8];
-    for (operation, encrypt, mode) in [
-        ("encrypt", true, Mode::Encrypt),
-        ("decrypt", false, Mode::Decrypt),
+    let tail: [usize; 2] = [5, 69];
+    for (operation, encrypt, mode, sizes) in [
+        ("encrypt", true, Mode::Encrypt, &SIZES[..]),
+        ("decrypt", false, Mode::Decrypt, &SIZES[..]),
+        ("encrypt-tail", true, Mode::Encrypt, &tail[..]),
+        ("decrypt-tail", false, Mode::Decrypt, &tail[..]),
     ] {
         let mut group = c.benchmark_group(format!("triple-des-cfb64-{operation}"));
-        for size in SIZES {
+        for size in sizes.iter().copied() {
             group.throughput(Throughput::Bytes(size as u64));
             let data = vec![0x5a; size];
             let mut buffer = crate::InPlace::new(size, &data);
