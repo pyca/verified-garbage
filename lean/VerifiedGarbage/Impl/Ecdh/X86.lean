@@ -137,17 +137,27 @@ def peerFront (i : Nat) : List Instr :=
   ([.alu .add .ebx (.imm (BitVec.ofNat 32 c.C.len))] : List Instr) ++ loadBytes c.C.len c.n (c.sl QY) .ebx ++
   checkLeadAt c i
 
+/-- `vg_ec<n>_check_peer`'s body: the checks of `x < p` and `y < p`, on the
+working space at `edi`, which depend only on the number of words, so that
+every curve of `n` words shares them. -/
+def peerChecks : List Instr := checkLtP c (c.sl E) ++ checkLtP c (c.sl QY)
+
+/-- `peerAt`, its checks of `x` and `y` by a call of `vg_ec<n>_check_peer`
+(`peerChecks`). -/
+def peerCall (i : Nat) : Prog isa :=
+  .seq (.block (peerFront c i)) (.call ("vg_ec" ++ wordsTag c.n ++ "_check_peer") (.block (peerChecks c)))
+
 /-- `vg_<curve>_check_key`'s body: the checks of `x < p` and `y < p`, then
 `validate`, on the working space at `edi`. -/
 def checkBody : Prog isa :=
   .seq (.block (checkLtP c (c.sl E) ++ checkLtP c (c.sl QY))) (validate c)
 
 /-- The checks of the key that argument `i` points to, and the point
-multiplied: `peerAt` and `validate`, or, where the curve calls them
+multiplied: `peerCall` and `validate`, or, where the curve calls them
 (`calls`), `peerFront` and a call of `vg_<curve>_check_key` (`checkBody`). -/
 def checkKey (i : Nat) : Prog isa :=
   if c.calls then .seq (.block (peerFront c i)) (.call s!"vg_{c.SP.curve}_check_key" (checkBody c))
-  else .seq (.block (peerAt c i)) (validate c)
+  else .seq (peerCall c i) (validate c)
 
 /-- The ladder of the signature, from the point at `PX`, `PY`, `ONEP`
 (verification's `[v]Q`). -/

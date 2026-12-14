@@ -403,6 +403,76 @@ theorem fixedOk_outW (hn : c.n < 10) : FixedOk c [Mont.outW] := fun w hw => by
   have hsz : size = 8192 := rfl
   exact Or.inr (by have := sl_le c hn (i := 12) (by decide); show _ ≤ 8192; omega_arith)
 
+/-- `peerCall i`: as `peer_ok`, with the checks of `x` and `y` by a call of
+`vg_ec<n>_check_peer`, whose return address is below `esp`, past the
+working space. -/
+theorem peerCall_ok (hc : CfgOk c) {base : Addr} {s : State} (hs : Scr s base size c.dep) {q32 : BitVec 32}
+    {i : Nat} (hq : ∀ t : State, t.gpr .esp = s.gpr .esp → t.rd ++ t.wr = s.rd ++ s.wr →
+      Outside base 0 size s.mem t.mem → readSrc t (.mem (Cfg.argOp i)) = some q32)
+    (hqfit : q32.toNat + (1 + 2 * c.C.len) ≤ 2 ^ 32)
+    (hin : (⟨q32.setWidth 64, 1 + 2 * c.C.len⟩ : Region) ∈ s.rd ++ s.wr)
+    (hd : Region.Disjoint ⟨q32.setWidth 64, 1 + 2 * c.C.len⟩ ⟨base, size⟩) (hmp : sv c base s MP = c.C.p)
+    (hst : ∀ r ∈ s.wr, Region.Disjoint (below (s.gpr .esp) (24 + c.dep)) r)
+    (hsp24 : 24 + c.dep ≤ (s.gpr .esp).toNat) (hns : NoSp (.block (Impl.Ecdh.X86.Cfg.peerChecks c))) :
+    WP isa (Impl.Ecdh.X86.Cfg.peerCall c i) s fun s' =>
+      Scr s' base size c.dep ∧ Keeps [.eax, .ebx, .edx] s s' ∧
+      Unch base (slW c [R2P, BP, E, QY] ++ [(c.sl FLAG, 4)] ++ [Mont.outW]) s.mem s'.mem ∧
+      sv c base s' R2P = c.R * c.R % c.C.p ∧ sv c base s' BP = c.mont c.C.b ∧
+      sv c base s' E = ofBytes (Spec.Ecdsa.bytesAt s.mem (q32.setWidth 64 + BitVec.ofNat 64 1) c.C.len) ∧
+      sv c base s' QY =
+        ofBytes (Spec.Ecdsa.bytesAt s.mem (q32.setWidth 64 + BitVec.ofNat 64 (1 + c.C.len)) c.C.len) ∧
+      flagW c base s' = flagW c base s &&& mask32 (s.mem (q32.setWidth 64) = 4) &&&
+        mask32 (sv c base s' E < c.C.p) &&& mask32 (sv c base s' QY < c.C.p) := by
+  have h0 := hc.n0
+  have h7 := hc.n10
+  have hn := hs.nowrap
+  have hsz : size = 8192 := rfl
+  unfold Impl.Ecdh.X86.Cfg.peerCall
+  refine WP.seq (WP.mono (peerFront_ok hc hs hq hqfit hin hd) fun s₈ ⟨hs₈, k₈, U₈, r2, bp, xE, yQ, f₈⟩ => ?_)
+  obtain esp₈ : s₈.gpr .esp = s.gpr .esp := k₈.1 _ (by decide)
+  obtain hst₈ : ∀ r ∈ s₈.wr, Region.Disjoint (below (s₈.gpr .esp) (24 + c.dep)) r := fun r hr => by
+    rw [k₈.2.2] at hr; rw [esp₈]; exact hst r hr
+  obtain hsp₈ : 24 + c.dep ≤ (s₈.gpr .esp).toNat := by rw [esp₈]; exact hsp24
+  obtain ⟨hsE, -, -, U₀, -, -⟩ := callEntry_ws hs₈ hst₈ hsp₈
+  obtain ap0 : ∀ {j}, j < 45 → ∀ w ∈ [Mont.outW], c.sl j + 8 * c.n ≤ w.1 ∨ w.1 + w.2 ≤ c.sl j :=
+    fun hj w hw => by rw [List.mem_singleton.mp hw]; exact Or.inl (by have := sl_le c h7 hj; omega_arith)
+  obtain sv0 : ∀ {j}, j < 45 → sv c base s₈.callEntry j = sv c base s₈ j := fun hj =>
+    U₀.wordsVal (ap0 hj) (by have := sl_le c h7 hj; omega_arith)
+  obtain flE : flagW c base s₈.callEntry = flagW c base s₈ := by
+    simp only [flagW]
+    exact Unch.readW32 U₀ (fun w hw => by
+      rw [List.mem_singleton.mp hw]
+      exact Or.inl (show c.sl FLAG + 4 ≤ 8192 by have := sl_le c h7 (i := FLAG) (by decide); omega_arith))
+      (by have := sl_le c h7 (i := FLAG) (by decide); omega_arith)
+  obtain hmpE : sv c base s₈.callEntry MP = c.C.p := by
+    rw [sv0 (by decide)]
+    exact (sv_unch U₈ h7 hn (i := MP) (by decide)
+      (apart_append (apart_slW (by decide)) (apart_flag h0 (by decide)))).trans hmp
+  refine WP.mono (WP.callWs hs₈ hst₈ hsp₈ ⟨hns, Nat.zero_le _⟩ ?_) fun s' ⟨_, q⟩ => q
+  refine WP.mono (checks_ok hc hsE hmpE) fun u ⟨hsu, k₉, O₉, f₉⟩ => ?_
+  obtain e₉ : ∀ {j}, j < 45 → j ≠ FLAG → sv c base u j = sv c base s₈ j := fun hj hf =>
+    (sv_flag O₉ h0 h7 hn hj hf).trans (sv0 hj)
+  obtain gE : ∀ r, r ∉ [Reg.eax, .edx] → r ≠ .esp → u.gpr r = s₈.gpr r := fun r hr he => by
+    rw [k₉.1 r hr, State.callEntry_gpr _ he]
+  refine ⟨k₉.mono (by decide), hs₈.of_eq (by rw [RegUpd.gpr_setReg_of_ne _ _ (by decide), gE _ (by decide) (by decide)])
+      (by rw [RegUpd.gpr_setReg_self]) (by rw [RegUpd.wr_setReg, k₉.2.2, State.callEntry_wr]),
+    ⟨fun r hr => ?_, by rw [RegUpd.rd_setReg, k₉.2.1, State.callEntry_rd, k₈.2.1],
+      by rw [RegUpd.wr_setReg, k₉.2.2, State.callEntry_wr, k₈.2.2]⟩,
+    ((U₈.trans U₀).trans O₉.unch).mono fun w hw => ?_,
+    (e₉ (by decide) (by decide)).trans r2, (e₉ (by decide) (by decide)).trans bp,
+    (e₉ (by decide) (by decide)).trans xE, (e₉ (by decide) (by decide)).trans yQ, ?_⟩
+  · by_cases he : r = .esp
+    · rw [he, RegUpd.gpr_setReg_self, esp₈]
+    · rw [RegUpd.gpr_setReg_of_ne _ _ he,
+        gE r (fun h => hr ((show ∀ x ∈ [Reg.eax, .edx], x ∈ [Reg.eax, .ebx, .edx] by decide) r h)) he, k₈.1 r hr]
+  · rcases List.mem_append.mp hw with hw | hw
+    · exact hw
+    · exact List.mem_append_left _ (List.mem_append_right _ hw)
+  · change flagW c base u = _
+    rw [f₉, flE, f₈, sv0 (by decide), sv0 (by decide)]
+    change _ = _ &&& _ &&& mask32 (sv c base u E < c.C.p) &&& mask32 (sv c base u QY < c.C.p)
+    rw [e₉ (j := E) (by decide) (by decide), e₉ (j := QY) (by decide) (by decide)]
+
 /-- The checks of the key that argument `i` points to, and the point
 multiplied (`checkKey`), from a state whose flag is all ones. -/
 theorem checkKey_ok (hc : CfgOk c) {base : Addr} {s : State} (hs : Scr s base size c.dep)
@@ -492,16 +562,28 @@ theorem checkKey_ok (hc : CfgOk c) {base : Addr} {s : State} (hs : Scr s base si
             exact List.mem_append_right _ (List.mem_append_left _ (List.mem_append_right _ (by simp [wkW])))
         · exact List.mem_append_right _ (List.mem_append_right _ hw)
       · exact List.mem_append_right _ hw
-  · refine WP.seq (WP.mono (peer_ok hc hs hq hqfit hin hd hmp) fun s₃ ⟨hs₃, k₃, U₃, r2, bp, xE, yQ, f₃⟩ => ?_)
+  · rename_i hcall
+    rw [ite_eq_right hcall] at hsp
+    obtain hde := Cfg.stk_ge24d c
+    refine WP.seq (WP.mono (peerCall_ok hc hs hq hqfit hin hd hmp
+      (fun r hr => (hst r hr).sub_left (below_le_sub hde hsp24)) (Nat.le_trans hde hsp24) (SpOk.right (SpOk.left hsp)).1)
+      fun s₃ ⟨hs₃, k₃, U₃, r2, bp, xE, yQ, f₃⟩ => ?_)
     obtain F₃ : Fixed c base g s₃.mem :=
-      F.unch h7 hn ((fixedOk_slW (l := [R2P, BP, E, QY]) (by decide)).append fixedOk_flag) U₃
+      F.unch h7 hn (((fixedOk_slW (l := [R2P, BP, E, QY]) (by decide)).append fixedOk_flag).append
+        (fixedOk_outW h7)) U₃
     obtain hf₃ : flagW c base s₃ = mask32 ((s.mem (q32.setWidth 64) = 4 ∧
         sv c base s₃ E < c.C.p) ∧ sv c base s₃ QY < c.C.p) := by
       rw [f₃, hfl, BitVec.allOnes_and, mask32_and, mask32_and]
     refine WP.mono (validate_ok hc hs₃ F₃ r2 bp hf₃) fun u ⟨hsu, gu, rdu, wru, Uv, V⟩ => ?_
     obtain ⟨eX, eY, rest⟩ := ck_of_validate (z := u) hc hn rfl rfl rfl V Uv
     refine ⟨hsu, fun r hr => by rw [gu r hr, k₃.1 r (fun h => hr ((show ∀ x ∈ [Reg.eax, .ebx, .edx], x ∈ clob by decide) r h))],
-      by rw [rdu, k₃.2.1], by rw [wru, k₃.2.2], U₃.trans Uv, eX.trans xE, eY.trans yQ, rest⟩
+      by rw [rdu, k₃.2.1], by rw [wru, k₃.2.2], (U₃.trans Uv).mono fun w hw => ?_, eX.trans xE, eY.trans yQ, rest⟩
+    rcases List.mem_append.mp hw with hw | hw
+    · rcases List.mem_append.mp hw with hw | hw
+      · exact List.mem_append_left _ hw
+      · rw [List.mem_singleton.mp hw]
+        exact List.mem_append_right _ (List.mem_append_left _ (List.mem_append_right _ (by simp [wkW])))
+    · exact List.mem_append_right _ hw
 
 /-!
 ## `[d]P` and `Z^(p-2)`

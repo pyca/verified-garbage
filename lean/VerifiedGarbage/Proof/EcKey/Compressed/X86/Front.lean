@@ -37,6 +37,7 @@ structure InputPre (c : Cfg) (len : Nat) (s : State) : Prop where
   sp_fit : (s.gpr .esp).toNat + 16 ≤ 2 ^ 32
   sp_lo : c.stk ≤ (s.gpr .esp).toNat
   stk_sc : Region.Disjoint ⟨(s.gpr .esp).setWidth 64 - BitVec.ofNat 64 c.stk, c.stk⟩ ⟨ptr s 2, size⟩
+  stk_wr : ∀ r ∈ s.wr, Region.Disjoint (below (s.gpr .esp) c.stk) r
 
 theorem args_idx {i : Nat} (hi : i ∈ Impl.EcKey.Compressed.X86.args.idx) : i < 3 := by
   simp only [Impl.EcKey.Compressed.X86.args, Args.idx, List.mem_cons, List.not_mem_nil, or_false] at hi
@@ -97,7 +98,7 @@ open VG.Proof.Mont VG.Proof.Mont.X86 VG.Proof.Weierstrass.X86
 
 theorem codec_input {c : Cfg} {inputLen outputLen : Nat} {s : State}
     (h : codecPre inputLen outputLen false (28 + c.dep) s) : InputPre c inputLen s := by
-  obtain ⟨hrd, hwr, _, _, hpk, _, hargs, _, _, _, hpf, hwf, hsp, hlo, _, hstk⟩ := h
+  obtain ⟨hrd, hwr, _, _, hpk, _, hargs, _, _, _, hpf, hwf, hsp, hlo, hsout, hstk⟩ := h
   have lo : c.stk ≤ (s.gpr .esp).toNat := Nat.le_trans (Cfg.stk_le c) hlo
   have stk : Region.Disjoint ⟨(s.gpr .esp).setWidth 64 - BitVec.ofNat 64 c.stk, c.stk⟩
       ⟨ptr s 2, size⟩ := by
@@ -106,8 +107,18 @@ theorem codec_input {c : Cfg} {inputLen outputLen : Nat} {s : State}
       ⟨((s.gpr .esp) - BitVec.ofNat 32 (28 + c.dep)).setWidth 64, 28 + c.dep⟩ at sub
     rw [Taint.sub_setWidth lo, Taint.sub_setWidth hlo] at sub
     exact hstk.sub_left sub
-  exact ⟨by rw [hrd, hwr]; simp, by rw [hwr]; simp, hpk, hpf, hwf,
-    by rw [hrd, hwr]; simp, hargs, hsp, lo, stk⟩
+  have hbs : below (s.gpr .esp) (28 + c.dep) =
+      ⟨(s.gpr .esp).setWidth 64 - BitVec.ofNat 64 (28 + c.dep), 28 + c.dep⟩ := by
+    change (⟨((s.gpr .esp) - BitVec.ofNat 32 (28 + c.dep)).setWidth 64, 28 + c.dep⟩ : Region) = _
+    rw [Taint.sub_setWidth hlo]
+  have sub0 := below_le_sub (sp := s.gpr .esp) (Cfg.stk_le c) hlo
+  rw [hbs] at sub0
+  refine ⟨by rw [hrd, hwr]; simp, by rw [hwr]; simp, hpk, hpf, hwf,
+    by rw [hrd, hwr]; simp, hargs, hsp, lo, stk, fun r hr => ?_⟩
+  simp only [hwr, Bool.false_eq_true, ite_false, List.mem_cons, List.not_mem_nil, or_false] at hr
+  rcases hr with rfl | rfl
+  · exact hsout.sub_left sub0
+  · exact hstk.sub_left sub0
 
 end VG.Proof.EcKey.Compressed.X86
 
@@ -145,10 +156,10 @@ open VG.Impl.Ecdh.X86 (QY R2P BP QXM QYM W0 W1 W2 W3 PY)
   wr : s.wr = s₀.wr
 
  theorem front_ok {c : Cfg} (hc : CfgOk c) {s₀ : State}
-    (hp : InputPre c (1 + 2 * c.C.len) s₀) {rest : Prog isa} {Q : State → Prop}
-    (h : ∀ s, Front c s₀ s → WP isa rest s Q) :
+    (hp : InputPre c (1 + 2 * c.C.len) s₀) (hns : NoSp (.block (Impl.Ecdh.X86.Cfg.peerChecks c)))
+    {rest : Prog isa} {Q : State → Prop} (h : ∀ s, Front c s₀ s → WP isa rest s Q) :
     WP isa (.seq (.block (c.setupWith Impl.EcKey.Compressed.X86.args))
-      (.seq (.block (Impl.Ecdh.X86.Cfg.peerAt c 1))
+      (.seq (Impl.Ecdh.X86.Cfg.peerCall c 1)
       (.seq (Impl.Ecdh.X86.Cfg.validate c) rest))) s₀ Q := by
   have h0 := hc.n0
   have h7 := hc.n10
@@ -159,7 +170,7 @@ open VG.Impl.Ecdh.X86 (QY R2P BP QXM QYM W0 W1 W2 W3 PY)
   have F₂ := setup_fixed S
   have hn := S.scr.nowrap
   have W₂ : Outside (ptr s₀ 2) 0 size s₀.mem s₂.mem := S.unch.outside (by simp)
-  refine WP.seq (WP.mono (peer_ok hc S.scr (i := 1) (q32 := arg s₀ 1)
+  refine WP.seq (WP.mono (peerCall_ok hc S.scr (i := 1) (q32 := arg s₀ 1)
     (by
       intro t hesp hrw W
       apply argLoad_ok (s₀ := s₀) (i := 1)
@@ -168,9 +179,14 @@ open VG.Impl.Ecdh.X86 (QY R2P BP QXM QYM W0 W1 W2 W3 PY)
       · exact hesp.trans (S.keep.1 _ (by decide))
       · rw [hrw, S.keep.2.1, S.keep.2.2]
       · exact W₂.trans W)
-    hp.pk_fit (by rw [S.keep.2.1, S.keep.2.2]; exact hp.pk) hd F₂.mp)
+    hp.pk_fit (by rw [S.keep.2.1, S.keep.2.2]; exact hp.pk) hd F₂.mp
+    (fun r hr => by
+      rw [S.keep.2.2] at hr; rw [S.keep.1 _ (by decide)]
+      exact (hp.stk_wr r hr).sub_left (below_le_sub (Cfg.stk_ge24d c) hp.sp_lo))
+    (by rw [S.keep.1 _ (by decide)]; exact Nat.le_trans (Cfg.stk_ge24d c) hp.sp_lo) hns)
     fun s₃ ⟨hs₃, k₃, U₃, r2₃, bp₃, x₃, y₃, f₃⟩ => ?_)
-  have F₃ := F₂.unch h7 hn ((fixedOk_slW (l := [R2P, BP, E, QY]) (by decide)).append fixedOk_flag) U₃
+  have F₃ := F₂.unch h7 hn (((fixedOk_slW (l := [R2P, BP, E, QY]) (by decide)).append fixedOk_flag).append
+    (fixedOk_outW h7)) U₃
   have x₃' : sv c (ptr s₀ 2) s₃ E = keyX c s₀ := by
     rw [x₃]
     congr 1
