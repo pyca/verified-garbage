@@ -206,22 +206,47 @@ def steps : List (Nat × Nat) → Prog isa
   | [] => .block []
   | st :: rest => .seq (step P F st) (steps rest)
 
+/-- `r` steps `(4, d)`, `d ≠ 0`: `s1` from `4 r` down, a squaring each, and
+the multiplication by `x^d` where `s1` is a multiple of 4. -/
+def run4 (r d : Nat) : Prog isa :=
+  .seq (.block [.li ctr (4 * r : Nat)]) <|
+  .loop (.seq (.block [decCounter]) <| .seq (mulCall F P.acc P.acc P.acc) <|
+    .seq (.block [.logicImm .and .t0 ctr 3])
+      (.ite (.zero .t0) (mulCall F P.acc P.acc (P.slot ((d - 1) / 2))) (.block []))) more
+
+/-- The runs of equal steps: `(r, st)`, `r` copies of `st`. -/
+def runs : List (Nat × Nat) → List (Nat × (Nat × Nat))
+  | [] => []
+  | st :: rest => match runs rest with
+    | (r, st') :: tl => if st = st' then (r + 1, st) :: tl else (1, st) :: (r, st') :: tl
+    | [] => [(1, st)]
+
+/-- The steps by their runs: a run of four or more steps `(4, d)`, `d ≠ 0`, by
+`run4`, the others one by one. -/
+def stepsRuns : List (Nat × (Nat × Nat)) → Prog isa
+  | [] => .block []
+  | (r, (c, d)) :: rest =>
+    .seq (if 4 ≤ r ∧ r < 512 ∧ c = 4 ∧ d ≠ 0 then run4 P F r d else steps P F (List.replicate r (c, d)))
+      (stepsRuns rest)
+
 end ChainR
 
 /-- `[acc] = [base]^e` (in Montgomery form) for the chain of `e`, with
 `R mod m` at `one`. -/
-def chainPow (P : ChainCfg) (one : Nat) (F : Field) : Prog isa :=
-  .seq (ChainR.table P F one) (.seq (.block (copy P.M.n P.acc (P.slot ((P.first - 1) / 2)))) (ChainR.steps P F P.steps))
+def chainPow (P : ChainCfg) (one : Nat) (F : Field) (loops : Bool := false) : Prog isa :=
+  .seq (ChainR.table P F one) (.seq (.block (copy P.M.n P.acc (P.slot ((P.first - 1) / 2))))
+    (if loops then ChainR.stepsRuns P F (ChainR.runs P.steps) else ChainR.steps P F P.steps))
 
 /-- `chainPow` as the code of a function of its own: its calls of the
 field's functions write `ra`, so it keeps `ra` at `sv` in the working space
 around them. -/
-def chainFn (P : ChainCfg) (one : Nat) (F : Field) (sv : Nat) : Prog isa :=
-  .seq (.block (sdAt .ra wb sv)) (.seq (chainPow P one F) (.block (ldAt .ra wb sv)))
+def chainFn (P : ChainCfg) (one : Nat) (F : Field) (sv : Nat) (loops : Bool := false) : Prog isa :=
+  .seq (.block (sdAt .ra wb sv)) (.seq (chainPow P one F loops) (.block (ldAt .ra wb sv)))
 
 /-- A call of `name`, whose code is `chainFn P one F sv`: one copy of the
 chain for all of its callers. -/
-def chainCall (name : String) (P : ChainCfg) (one : Nat) (F : Field) (sv : Nat) : Prog isa :=
-  .call name (chainFn P one F sv)
+def chainCall (name : String) (P : ChainCfg) (one : Nat) (F : Field) (sv : Nat) (loops : Bool := false) :
+    Prog isa :=
+  .call name (chainFn P one F sv loops)
 
 end VG.Impl.Weierstrass.RISCV64
