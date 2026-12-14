@@ -5,6 +5,7 @@ public import VerifiedGarbage.Proof.Rsa.Divstep.OddInputDef
 import VerifiedGarbage.Proof.Rsa.Divstep.OddInput
 public import VerifiedGarbage.Proof.Rsa.Divstep.InvResult
 import VerifiedGarbage.Proof.Framework.Block
+public import VerifiedGarbage.Proof.Framework.PPC64LE.CallOf
 import VerifiedGarbage.Proof.Framework.Omega
 import VerifiedGarbage.Proof.Rsa.PPC64LE.KeyOps
 import VerifiedGarbage.Proof.Bignum.PPC64LE.MontRound
@@ -87,25 +88,7 @@ theorem writeW64_outside (m : Mem) (base : Addr) {d : Nat} (v : BitVec 64) (h : 
   simp only [ofs] at hx
   omega_using [hx]
 
-/-- `save`: `d` and the matrix stored to the window. -/
-theorem save_ok {t : State} {B : Addr} {Z w N n c : Nat} (h : Ctx t B Z w N n c) :
-    WP isa (.block save) t fun u => (u.mem = ((((t.mem.writeW (off B (arr w aW)) (t.gpr .r3)).writeW
-      (off B (arr w aW + 8)) (t.gpr .r6)).writeW (off B (arr w aW + 16)) (t.gpr .r7)).writeW
-      (off B (arr w aW + 24)) (t.gpr .r8)).writeW (off B (arr w aW + 32)) (t.gpr .r9)) ∧ Keep [.r4] t u := by
-  obtain hW : aW < N := by have := h.room; unfold aW; omega_using [this]
-  obtain fW := h.ws.arr_fit hW
-  have hS : S w = 4 * (w + 2) := rfl
-  have := h.wbig
-  have hnw := h.ws.nowrap
-  refine WP.keep _ ?_ (by decide)
-  have hs := h.ws.scr
-  prun [save, ptr, wD, wU, wV, wQ, wR, exec_li (imm := aW) (by decide),
-    exec_addi (n := .r4) (imm := KeyWorkspace.hdr) (by decide) (by decide), hdr_eq, h.ptr aW,
-    (hs.congr (by rfl)).st (show arr w aW + 8 ≤ Z by omega_using [fW, hS]), hs.st (show arr w aW + 8 + 8 ≤ Z by omega_using [fW, hS, this]),
-    hs.st (show arr w aW + 16 + 8 ≤ Z by omega_using [fW, hS, this]), hs.st (show arr w aW + 24 + 8 ≤ Z by omega_using [fW, hS, this]),
-    hs.st (show arr w aW + 32 + 8 ≤ Z by omega_using [fW, hS, this])]
-
-/-- The words of `save`'s stores, read back. -/
+/-- The words of `saveStores`, read back. -/
 theorem save_read (m : Mem) (B : Addr) (d : Nat) (hd : d + 40 ≤ 2 ^ 64) (a b c e f : BitVec 64) :
     let m' := ((((m.writeW (off B d) a).writeW (off B (d + 8)) b).writeW (off B (d + 16)) c).writeW
       (off B (d + 24)) e).writeW (off B (d + 32)) f
@@ -150,18 +133,12 @@ structure BS (s : State) (B : Addr) (w n p iv : Nat) (I : Divstep.IState) : Prop
 /-- The words the batch's divsteps leave. -/
 abbrev mat (I : Divstep.IState) : MSt := msteps 59 (MSt.init I.d I.f I.g)
 
-/-- `start`, 59 divsteps and `save`: `d` and the matrix of 59 divsteps from
-`(d, f, g)` in the window. -/
-theorem head_ok {s : State} {B : Addr} {Z w N n c : Nat} {I : Divstep.IState}
-    (h : Ctx s B Z w N n c) (hst : BG s B w n I) (hN : N ≤ 256)
-    (hd : |I.d| + 2 * 59 < 2 ^ 62) (hf : I.f % 2 = 1) :
-    WP isa (.block (start ++ wsteps 59 ++ save)) s fun t => Ctx t B Z w N n c ∧
-      KeyWorkspace.Keep B w [aW] [] s.mem t.mem ∧ Outside B (arr w aW) 40 s.mem t.mem ∧
-      t.mem.readW (off B (arr w aW + wD)) 64 = BitVec.ofInt 64 (mat I).d ∧
-      t.mem.readW (off B (arr w aW + wU)) 64 = BitVec.ofInt 64 (mat I).u ∧
-      t.mem.readW (off B (arr w aW + wV)) 64 = BitVec.ofInt 64 (mat I).v ∧
-      t.mem.readW (off B (arr w aW + wQ)) 64 = BitVec.ofInt 64 (mat I).q ∧
-      t.mem.readW (off B (arr w aW + wR)) 64 = BitVec.ofInt 64 (mat I).r ∧ Keep kRegs s t := by
+/-- `start`: the low words of `f` and `g`, `d` from the window, and the identity matrix. -/
+theorem start_ok {s : State} {B : Addr} {Z w N n c : Nat} (h : Ctx s B Z w N n c) :
+    WP isa (.block start) s fun t => (regsW t = ⟨s.mem.readW (off B (arr w aW)) 64,
+      word s.mem B (arr w aF), word s.mem B (arr w aG),
+      BitVec.ofNat 64 1, BitVec.ofNat 64 0, BitVec.ofNat 64 0, BitVec.ofNat 64 1⟩ ∧ t.mem = s.mem) ∧
+      Keep kRegs s t := by
   obtain hW : aW < N := by have := h.room; unfold aW; omega
   obtain hFN : aF < N := by have := h.room; unfold aF; omega_using [this]
   obtain hGN : aG < N := by have := h.room; unfold aG; omega_using [this]
@@ -170,40 +147,158 @@ theorem head_ok {s : State} {B : Addr} {Z w N n c : Nat} {I : Divstep.IState}
   obtain fG := h.ws.arr_fit hGN
   have hS : S w = 4 * (w + 2) := rfl
   have := h.wbig
-  have hnw := h.ws.nowrap
-  rw [WP.block_append_iff, WP.block_append_iff]
-  -- The start: the low words, `d` and the identity.
-  obtain hs1 : WP isa (.block start) s fun t => (regsW t = ⟨BitVec.ofInt 64 I.d,
+  refine WP.keep _ ?_ (by decide)
+  prun [start, ldW, ptr, regsW, wD, word, exec_load_d, exec_li (imm := aF) (by decide),
+    exec_li (imm := aG) (by decide), exec_li (imm := aW) (by decide),
+    exec_addi (n := .r5) (imm := KeyWorkspace.hdr) (by decide) (by decide),
+    exec_addi (n := .r3) (imm := KeyWorkspace.hdr) (by decide) (by decide),
+    hdr_eq, h.ptr aF, h.ptr aG, h.ptr aW, h.ws.scr.ld (show arr w aF + 8 ≤ Z by omega_using [fF, hS]),
+    h.ws.scr.ld (show arr w aG + 8 ≤ Z by omega_using [fG, hS]), h.ws.scr.ld (show arr w aW + 8 ≤ Z by omega_using [fW, hS])]
+
+/-- The context at a call's entry, which changes only `r0`, `r11` and `r12`. -/
+theorem Ctx.callEntry {s : State} {B : Addr} {Z w N n c : Nat} (h : Ctx s B Z w N n c) :
+    Ctx s.callEntry B Z w N n c :=
+  ⟨⟨h.ws.scr.congr rfl, h.ws.fits, h.ws.wpos, h.ws.wle, (State.callEntry_gpr _ (by decide)).trans h.ws.r29,
+      (State.callEntry_gpr _ (by decide)).trans h.ws.r30, (State.callEntry_gpr _ (by decide)).trans h.ws.r31⟩,
+    (State.callEntry_gpr _ (by decide)).trans h.r10, h.npos, h.nw, h.room, h.cb, h.wbig, h.fit⟩
+
+/-- `divsteps`, the code of `vg_rsa_divsteps59`: `start` and 59 divsteps, 58
+two at a time counted in the low word of `r10` (`stepsLoop_ok`) and one more,
+`n` and the count of the batches left, below `2^32`, rotated into its high
+word and back. -/
+theorem divsteps_ok {s : State} {B : Addr} {Z w N n c : Nat} (h : Ctx s B Z w N n c)
+    (hc : n + 2 ^ 15 * c < 2 ^ 32) :
+    WP isa divsteps s fun t => (regsW t = Divstep.wsteps 59 ⟨s.mem.readW (off B (arr w aW)) 64,
       word s.mem B (arr w aF), word s.mem B (arr w aG),
       BitVec.ofNat 64 1, BitVec.ofNat 64 0, BitVec.ofNat 64 0, BitVec.ofNat 64 1⟩ ∧ t.mem = s.mem) ∧
       Keep kRegs s t := by
-    obtain hd0 : s.mem.readW (off B (arr w aW)) 64 = BitVec.ofInt 64 I.d := by
-      simpa only [wD, Nat.add_zero] using hst.d
-    refine WP.keep _ ?_ (by decide)
-    prun [start, ldW, ptr, regsW, wD, word, exec_load_d, exec_li (imm := aF) (by decide),
-      exec_li (imm := aG) (by decide), exec_li (imm := aW) (by decide),
-      exec_addi (n := .r5) (imm := KeyWorkspace.hdr) (by decide) (by decide),
-      exec_addi (n := .r3) (imm := KeyWorkspace.hdr) (by decide) (by decide),
-      hdr_eq, h.ptr aF, h.ptr aG, h.ptr aW, h.ws.scr.ld (show arr w aF + 8 ≤ Z by omega_using [fF, hS]),
-      h.ws.scr.ld (show arr w aG + 8 ≤ Z by omega_using [fG, hS]), h.ws.scr.ld (show arr w aW + 8 ≤ Z by omega_using [fW, hS]), hd0]
-  refine WP.mono hs1 fun t1 ⟨⟨r1, m1⟩, k1⟩ => ?_
-  refine WP.mono (wsteps_ok 59 t1) fun t2 ⟨⟨r2, m2⟩, k2⟩ => ?_
-  obtain h2 := h.of_keep (k1.trans' k2)
+  refine WP.mono (WP.keep (.r10 :: kRegs) (Q := fun t => (regsW t = Divstep.wsteps 59 ⟨s.mem.readW (off B (arr w aW)) 64,
+      word s.mem B (arr w aF), word s.mem B (arr w aG),
+      BitVec.ofNat 64 1, BitVec.ofNat 64 0, BitVec.ofNat 64 0, BitVec.ofNat 64 1⟩ ∧ t.mem = s.mem) ∧
+      t.gpr .r10 = s.gpr .r10) ?_ (by decide)) fun t ⟨⟨q, e⟩, k⟩ =>
+    ⟨q, ⟨fun r hr => if h' : r = .r10 then h' ▸ e else k.gpr r (by simp [h', hr]), k.rd, k.wr, k.sp, k.lr⟩⟩
+  simp only [divsteps, seqs]
+  refine WP.seq (WP.block_append_iff.mpr (WP.mono (start_ok h) fun t1 ⟨⟨r1, m1⟩, k1⟩ => ?_))
+  obtain e10 : t1.gpr .r10 = BitVec.ofNat 64 (n + 2 ^ 15 * c) := (k1.gpr _ (by decide)).trans h.r10
+  refine WP.block_cons_iff.mpr ⟨_, exec_rotr_d (d := .r10) (n := .r10) (sh := 32) (by decide),
+    WP.block_cons_iff.mpr ⟨_, exec_addi (d := .r10) (n := .r10) (imm := 29) (by decide) (by decide), WP.block_nil ?_⟩⟩
+  obtain e2 : (((t1.write .r10 ((t1.gpr .r10).rotateRight 32)).write .r10
+      ((t1.write .r10 ((t1.gpr .r10).rotateRight 32)).gpr .r10 + BitVec.ofNat 64 29))).gpr .r10 =
+      BitVec.ofNat 64 ((n + 2 ^ 15 * c) * 2 ^ 32 + 29) := by
+    simp only [gpr_write, ite_true]
+    rw [e10, rot32_in hc, BitVec.ofNat_add_ofNat]
+  refine WP.seq (WP.mono (stepsLoop_ok hc e2) fun t3 ⟨⟨r3, m3⟩, e3⟩ => ?_)
+  rw [WP.block_append_iff]
+  refine WP.mono (wstepCode_ok t3) fun t4 ⟨⟨r4, m4⟩, k4⟩ => ?_
+  refine WP.block_cons_iff.mpr ⟨_, exec_rotr_d (d := .r10) (n := .r10) (sh := 32) (by decide), WP.block_nil ?_⟩
+  refine ⟨⟨?_, by rw [mem_write, m4, m3, mem_write, mem_write, m1]⟩, ?_⟩
+  · rw [regsW_write10, r4, r3, regsW_write10, regsW_write10, r1, ← Divstep.wsteps_succ]
+  · simp only [gpr_write, ite_true]
+    rw [k4.gpr _ (by decide), e3, rot32_out hc, h.r10]
+
+/-- The link register into the window's word `wU`. -/
+theorem pre_ok {s : State} {B : Addr} {Z w N n c : Nat} (h : Ctx s B Z w N n c) :
+    WP isa (.block (.mflr .r0 :: ptr .r4 aW ++ ([.store .d .r0 .r4 wU] : List Instr))) s fun u =>
+      u.mem = s.mem.writeW (off B (arr w aW + 8)) s.lr ∧ Keep [.r0, .r4] s u := by
+  obtain hW : aW < N := by have := h.room; unfold aW; omega
+  obtain fW := h.ws.arr_fit hW
+  have hS : S w = 4 * (w + 2) := rfl
+  have := h.wbig
+  refine WP.keep _ ?_ (by decide)
+  prun [ptr, wU, exec_mflr, exec_li (imm := aW) (by decide),
+    exec_addi (n := .r4) (imm := KeyWorkspace.hdr) (by decide) (by decide), hdr_eq, h.ptr aW,
+    h.ws.scr.st (show arr w aW + 8 + 8 ≤ Z by omega_using [fW, hS, this])]
+
+/-- The link register back from the window's word `wU`, then `saveStores`. -/
+theorem post_ok {t : State} {B : Addr} {Z w N n c : Nat} (h : Ctx t B Z w N n c) :
+    WP isa (.block (ptr .r4 aW ++ ([.load .d .r0 .r4 wU, .mtlr .r0] : List Instr) ++ saveStores)) t fun u =>
+      u.mem = ((((t.mem.writeW (off B (arr w aW)) (t.gpr .r3)).writeW
+        (off B (arr w aW + 8)) (t.gpr .r6)).writeW (off B (arr w aW + 16)) (t.gpr .r7)).writeW
+        (off B (arr w aW + 24)) (t.gpr .r8)).writeW (off B (arr w aW + 32)) (t.gpr .r9) ∧
+      u.lr = t.mem.readW (off B (arr w aW + 8)) 64 ∧ (∀ r, r ∉ [Reg.r0, .r4] → u.gpr r = t.gpr r) ∧
+      u.rd = t.rd ∧ u.wr = t.wr ∧ u.sp = t.sp := by
+  obtain hW : aW < N := by have := h.room; unfold aW; omega_using [this]
+  obtain fW := h.ws.arr_fit hW
+  have hS : S w = 4 * (w + 2) := rfl
+  have := h.wbig
+  have hs := h.ws.scr
+  prun [saveStores, ptr, wD, wU, wV, wQ, wR, exec_li (imm := aW) (by decide), exec_mtlr,
+    exec_addi (n := .r4) (imm := KeyWorkspace.hdr) (by decide) (by decide), hdr_eq, h.ptr aW,
+    exec_load_d, hs.ld (show arr w aW + 8 + 8 ≤ Z by omega_using [fW, hS, this]),
+    (hs.congr (by rfl)).st (show arr w aW + 8 ≤ Z by omega_using [fW, hS]), hs.st (show arr w aW + 8 + 8 ≤ Z by omega_using [fW, hS, this]),
+    hs.st (show arr w aW + 16 + 8 ≤ Z by omega_using [fW, hS, this]), hs.st (show arr w aW + 24 + 8 ≤ Z by omega_using [fW, hS, this]),
+    hs.st (show arr w aW + 32 + 8 ≤ Z by omega_using [fW, hS, this])]
+  intro r hr
+  simp only [List.mem_cons, List.not_mem_nil, or_false, not_or] at hr
+  simp [hr.1, hr.2]
+
+/-- `head`: `start`, 59 divsteps (by a call of `vg_rsa_divsteps59`) and
+`saveStores`: `d` and the matrix of 59 divsteps from `(d, f, g)` in the window. -/
+theorem head_ok {s : State} {B : Addr} {Z w N n c : Nat} {I : Divstep.IState}
+    (h : Ctx s B Z w N n c) (hc : n + 2 ^ 15 * c < 2 ^ 32) (hst : BG s B w n I) (hN : N ≤ 256)
+    (hd : |I.d| + 2 * 59 < 2 ^ 62) (hf : I.f % 2 = 1) :
+    WP isa head s fun t => Ctx t B Z w N n c ∧
+      KeyWorkspace.Keep B w [aW] [] s.mem t.mem ∧ Outside B (arr w aW) 40 s.mem t.mem ∧
+      t.mem.readW (off B (arr w aW + wD)) 64 = BitVec.ofInt 64 (mat I).d ∧
+      t.mem.readW (off B (arr w aW + wU)) 64 = BitVec.ofInt 64 (mat I).u ∧
+      t.mem.readW (off B (arr w aW + wV)) 64 = BitVec.ofInt 64 (mat I).v ∧
+      t.mem.readW (off B (arr w aW + wQ)) 64 = BitVec.ofInt 64 (mat I).q ∧
+      t.mem.readW (off B (arr w aW + wR)) 64 = BitVec.ofInt 64 (mat I).r ∧ Keep kRegs s t := by
+  obtain hW : aW < N := by have := h.room; unfold aW; omega
+  obtain fW := h.ws.arr_fit hW
+  have hS : S w = 4 * (w + 2) := rfl
+  have := h.wbig
+  have hnw := h.ws.nowrap
+  obtain hF : arr w aF + 8 ≤ arr w aW + 8 := by
+    have := KeyWorkspace.arr_end (w := w) (show aF < aW by decide); omega_using [this, hS]
+  obtain hG : arr w aG + 8 ≤ arr w aW + 8 := by
+    have := KeyWorkspace.arr_end (w := w) (show aG < aW by decide); omega_using [this, hS]
+  simp only [head, seqs]
+  -- The link register into the window.
+  refine WP.seq (WP.mono (pre_ok h) fun u ⟨um, uk⟩ => ?_)
+  obtain hu : Ctx u B Z w N n c := h.of_keep (uk.mono (by decide))
+  obtain o1 : Outside B (arr w aW + 8) 8 s.mem u.mem := by
+    rw [um]; exact writeW64_outside _ _ _ (by omega_using [fW, hS, this, hnw])
+  obtain ed : u.mem.readW (off B (arr w aW)) 64 = BitVec.ofInt 64 I.d := by
+    rw [Outside.readW64 o1 (by omega_using []) (by omega_using [fW, hS, this, hnw])]
+    simpa only [wD, Nat.add_zero] using hst.d
+  obtain eF : word u.mem B (arr w aF) = word s.mem B (arr w aF) :=
+    Outside.readW64 o1 (.inl hF) (by omega_using [fW, hS, this, hnw, hF])
+  obtain eG : word u.mem B (arr w aG) = word s.mem B (arr w aG) :=
+    Outside.readW64 o1 (.inl hG) (by omega_using [fW, hS, this, hnw, hG])
+  -- The divsteps, by a call.
+  obtain ds := divsteps_ok hu.callEntry hc
+  refine WP.seq (WP.mono (WP.callOf (s := u) (WP.mono ds fun _ hq => And.intro hq.2.lr hq))
+    fun t2 ⟨⟨r2, m2⟩, k2⟩ => ?_)
+  simp only [State.callEntry_mem, ed, eF, eG] at r2 m2
+  obtain h2 : Ctx t2 B Z w N n c := hu.callEntry.of_keep k2
   -- The words of the divsteps.
-  obtain rel : (regsW t1).rel (MSt.init I.d I.f I.g) 59 := by
-    rw [r1]
-    exact ⟨rfl, rfl, rfl, rfl, rfl, low59 hst.f, low59 hst.g⟩
+  obtain rel : (⟨BitVec.ofInt 64 I.d, word s.mem B (arr w aF), word s.mem B (arr w aG),
+      BitVec.ofNat 64 1, BitVec.ofNat 64 0, BitVec.ofNat 64 0, BitVec.ofNat 64 1⟩ : WSt).rel
+      (MSt.init I.d I.f I.g) 59 :=
+    ⟨rfl, rfl, rfl, rfl, rfl, low59 hst.f, low59 hst.g⟩
   obtain R := Divstep.wsteps_rel (by decide) rel (by simpa [MSt.init] using hd) hf 59 (Nat.le_refl _)
   rw [← r2] at R
   obtain ⟨Rd, Ru, Rv, Rq, Rr, -, -⟩ := R
-  refine WP.mono (save_ok h2) fun t3 ⟨m3, k3⟩ => ?_
+  -- The link register back, and `saveStores`.
+  refine WP.mono (post_ok h2) fun t3 ⟨m3, l3, g3, rd3, wr3, sp3⟩ => ?_
   obtain ⟨e0, e1, e2, e3, e4, out⟩ := save_read t2.mem B (arr w aW) (by omega_using [fW, hS, this, hnw]) (t2.gpr .r3) (t2.gpr .r6)
     (t2.gpr .r7) (t2.gpr .r8) (t2.gpr .r9)
   rw [← m3] at e0 e1 e2 e3 e4 out
-  rw [m2, m1] at out
-  obtain k : Keep kRegs s t3 := (k1.trans' k2).trans' (k3.mono (by decide))
-  refine ⟨h.of_keep k, KeyWorkspace.Keep.of_arr (d := 0) (by simpa only [Nat.add_zero] using out) (by omega_using [hS, this])
-    (by simp), out, ?_, ?_, ?_, ?_, ?_, k⟩
+  rw [m2] at out
+  obtain out' : Outside B (arr w aW) 40 s.mem t3.mem :=
+    (o1.mono (by omega_using []) (by omega_using [])).trans out
+  obtain k : Keep kRegs s t3 := by
+    refine ⟨fun r hr => ?_, rd3.trans (k2.rd.trans uk.rd), wr3.trans (k2.wr.trans uk.wr),
+      sp3.trans (k2.sp.trans uk.sp), ?_⟩
+    · rw [g3 r fun h' => hr ((show ∀ x ∈ [Reg.r0, .r4], x ∈ kRegs by decide) r h'), k2.gpr r hr,
+        State.callEntry_gpr _ fun h' => hr (by
+          simp only [linkRegs, List.mem_cons, List.not_mem_nil, or_false] at h'
+          rcases h' with rfl | rfl | rfl <;> decide),
+        uk.gpr r fun h' => hr ((show ∀ x ∈ [Reg.r0, .r4], x ∈ kRegs by decide) r h')]
+    · rw [l3, m2, um, Mem.readW_writeW_self64]
+  refine ⟨h.of_keep k, KeyWorkspace.Keep.of_arr (d := 0) (by simpa only [Nat.add_zero] using out') (by omega_using [hS, this])
+    (by simp), out', ?_, ?_, ?_, ?_, ?_, k⟩
   · simpa only [wD, Nat.add_zero] using e0.trans Rd
   · exact e1.trans Ru
   · exact e2.trans Rv
@@ -756,7 +851,7 @@ theorem countDown_ok {t : State} {B : Addr} {Z w N n c : Nat} (h : Ctx t B Z w N
 /-- A batch: `Divstep.batchS 59`, and the count of the batches left, `c`, in
 `r10` and whether it is zero in `r3`. -/
 theorem batch_ok [Divstep.TcSLaw] {s : State} {B : Addr} {Z w N n c p iv : Nat} {I : Divstep.IState}
-    (h : Ctx s B Z w N n (c + 1)) (hst : BS s B w n p iv I)
+    (h : Ctx s B Z w N n (c + 1)) (hc : n + 2 ^ 15 * (c + 1) < 2 ^ 32) (hst : BS s B w n p iv I)
     (hN : N ≤ 256) (hd : |I.d| + 2 * 59 < 2 ^ 62) (hodd : I.f % 2 = 1)
     (hF : |I.f| ≤ 2 ^ (64 * nu n) * 2 ^ 3) (hG : |I.g| ≤ 2 ^ (64 * nu n) * 2 ^ 3)
     (ha : -(p : Int) < I.a ∧ I.a < 2 * p) (hb : -(p : Int) < I.b ∧ I.b < 2 * p)
@@ -783,7 +878,7 @@ theorem batch_ok [Divstep.TcSLaw] {s : State} {B : Addr} {Z w N n c p iv : Nat} 
   obtain hk0 : 8 * nu n ≤ S w := by omega_using [hS, this]
   simp only [batch, seqs, update]
   rw [WP.seq_iff]
-  refine WP.mono (head_ok h hst.toBG hN hd hodd) fun t1 ⟨h1, K1, out1, d1, u1, v1, q1, r1, k1⟩ => ?_
+  refine WP.mono (head_ok h hc hst.toBG hN hd hodd) fun t1 ⟨h1, K1, out1, d1, u1, v1, q1, r1, k1⟩ => ?_
   obtain fW := fit _ nW
   obtain iv1 : (t1.mem.readW (off B (arr w aW + wIv)) 64).toNat = iv := by
     rw [Outside.readW64 out1 (by unfold wIv; omega_using []) (by unfold wIv; omega_arith)]; exact hst.iv
@@ -859,7 +954,7 @@ theorem batch_ok [Divstep.TcSLaw] {s : State} {B : Addr} {Z w N n c p iv : Nat} 
 /-- A batch of `f` and `g` alone: the next `d`, `f` and `g`, and the count of the batches left, `c`, in
 `r10` and whether it is zero in `r3`. -/
 theorem batchG_ok [Divstep.TcSLaw] {s : State} {B : Addr} {Z w N n c p iv : Nat} {I : Divstep.IState}
-    (h : Ctx s B Z w N n (c + 1)) (hst : BG s B w n I)
+    (h : Ctx s B Z w N n (c + 1)) (hc : n + 2 ^ 15 * (c + 1) < 2 ^ 32) (hst : BG s B w n I)
     (hN : N ≤ 256) (hd : |I.d| + 2 * 59 < 2 ^ 62) (hodd : I.f % 2 = 1)
     (hF : |I.f| ≤ 2 ^ (64 * nu n) * 2 ^ 3) (hG : |I.g| ≤ 2 ^ (64 * nu n) * 2 ^ 3) :
     WP isa batchG s fun t => Ctx t B Z w N n c ∧ BG t B w n (Divstep.batchS 59 p iv I) ∧
@@ -879,7 +974,7 @@ theorem batchG_ok [Divstep.TcSLaw] {s : State} {B : Addr} {Z w N n c p iv : Nat}
   obtain hk : 8 * (nu n + 1) ≤ S w := by omega_using [hS, this]
   simp only [batchG, seqs, updateGS]
   rw [WP.seq_iff]
-  refine WP.mono (head_ok h hst hN hd hodd) fun t1 ⟨h1, K1, out1, d1, u1, v1, q1, r1, k1⟩ => ?_
+  refine WP.mono (head_ok h hc hst hN hd hodd) fun t1 ⟨h1, K1, out1, d1, u1, v1, q1, r1, k1⟩ => ?_
   obtain fW := fit _ nW
   obtain kv1 : ∀ j, j ≠ aW → j < N → ∀ k, 8 * k ≤ S w → wordsVal t1.mem B (arr w j) k = wordsVal s.mem B (arr w j) k :=
     fun j hj hjN k hk => keep_wv K1 hk (by simp [Ne.symm hj]) (by simp) (fit _ hjN)
@@ -964,7 +1059,7 @@ theorem loop_ok [Divstep.TcSLaw] {s : State} {B : Addr} {Z w N n p iv x : Nat} (
     ⟨by simpa using h, hst, KeyWorkspace.Keep.refl _ _ _ _ _, Keep.refl _ _⟩
   obtain ⟨bd, fo, fb, gb, ha, hb⟩ := run_bounds (k := k) odd hinv pc xc
   rw [show 3 * nu n + 2 - k = (3 * nu n + 2 - k - 1) + 1 by omega_using [hk]] at Ht
-  refine WP.mono (batch_ok Ht It hN (by push_cast at bd ⊢; omega_using [hn, hw, hk, bd]) fo fb gb ha hb hp0 pc hinv)
+  refine WP.mono (batch_ok Ht (by have := h.nw; omega_using [this, hn, hw, hk]) It hN (by push_cast at bd ⊢; omega_using [hn, hw, hk, bd]) fo fb gb ha hb hp0 pc hinv)
     fun u ⟨Hu, Iu, ru, Ku, ku⟩ => ?_
   rw [show 3 * nu n + 2 - k - 1 = 3 * nu n + 2 - (k + 1) by omega_using []] at Hu
   exact ⟨⟨Hu, Iu, Kt.trans Ku, kt.trans' ku⟩, by rw [ru]; omega_using [hk]⟩
@@ -985,7 +1080,7 @@ theorem loopG_ok [Divstep.TcSLaw] {s : State} {B : Addr} {Z w N n p iv x : Nat} 
     ⟨by simpa using h, hst, KeyWorkspace.Keep.refl _ _ _ _ _, Keep.refl _ _⟩
   obtain ⟨bd, fo, fb, gb, -, -⟩ := run_bounds (k := k) odd hinv pc xc
   rw [show 3 * nu n + 2 - k = (3 * nu n + 2 - k - 1) + 1 by omega_using [hk]] at Ht
-  refine WP.mono (batchG_ok (p := p) (iv := iv) Ht It hN (by push_cast at bd ⊢; omega_using [hn, hw, hk, bd]) fo fb gb)
+  refine WP.mono (batchG_ok (p := p) (iv := iv) Ht (by have := h.nw; omega_using [this, hn, hw, hk]) It hN (by push_cast at bd ⊢; omega_using [hn, hw, hk, bd]) fo fb gb)
     fun u ⟨Hu, Iu, ru, Ku, ku⟩ => ?_
   rw [show 3 * nu n + 2 - k - 1 = 3 * nu n + 2 - (k + 1) by omega_using []] at Hu
   exact ⟨⟨Hu, Iu, Kt.trans Ku, kt.trans' ku⟩, by rw [ru]; omega_using [hk]⟩

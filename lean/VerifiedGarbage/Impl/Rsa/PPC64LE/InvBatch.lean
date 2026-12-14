@@ -22,7 +22,9 @@ and 5, `ν + 1` words in two's complement; the coefficients `a`, `b` in arrays
 end); `m` with a zero word `ν` in array 2; `d`, the batch's matrix and
 `-m⁻¹ mod 2^64` in words of array 14 (the window). Each batch runs 59
 divsteps on the low words of `f` and `g` (`Proof/Divstep/WordDef.lean`'s
-`wstep`, unrolled, in `r3`–`r9` with `r0`, `r11`, `r12`), then updates `f`,
+`wstep`, two at a time in a loop counted in `r10`, in `r3`–`r9` with `r0`,
+`r11`, `r12`:
+`divsteps`, a function of its own that every batch calls), then updates `f`,
 `g` and `a`, `b` in place, one pass over the words of each pair (`updateG`,
 `updateAB`), both rows of the matrix at once: `u x + v y` and `q x + r y`
 accumulated in two signed 128-bit accumulators, each product's low word by
@@ -143,18 +145,35 @@ def wstepCode : List Instr :=
     .logic .and .r0 .r8 .r12, .add .r6 .r6 .r0, .add .r6 .r6 .r6,
     .logic .and .r0 .r9 .r12, .add .r7 .r7 .r0, .add .r7 .r7 .r7]
 
-/-- `k` divsteps, unrolled. -/
-def wsteps (k : Nat) : List Instr := (List.replicate k wstepCode).flatten
-
 /-- The low words of `f` and `g`, `d`, and the identity matrix. -/
 def start : List Instr :=
   ptr .r5 aF ++ [.load .d .r4 .r5 0] ++ ptr .r5 aG ++ [.load .d .r5 .r5 0] ++ ldW .r3 wD ++
     [.li .r6 1, .li .r7 0, .li .r8 0, .li .r9 1]
 
-/-- `d` and the matrix to the window. -/
-def save : List Instr :=
-  ptr .r4 aW ++ [.store .d .r3 .r4 wD, .store .d .r6 .r4 wU, .store .d .r7 .r4 wV,
-    .store .d .r8 .r4 wQ, .store .d .r9 .r4 wR]
+/-- `d` and the matrix to the window, its address in `r4`. -/
+def saveStores : List Instr :=
+  [.store .d .r3 .r4 wD, .store .d .r6 .r4 wU, .store .d .r7 .r4 wV, .store .d .r8 .r4 wQ, .store .d .r9 .r4 wR]
+
+/-- 58 of the divsteps, two at a time, counted down in the low word of `r10`. -/
+def stepsLoop : Prog isa :=
+  .loop (.block (wstepCode ++ wstepCode ++ ([.subi .r10 .r10 1] : List Instr))) (.nonzero .w .r10)
+
+/-- `start` and the 59 divsteps (`stepsLoop` and one more), the code of a
+function of its own, `vg_rsa_divsteps59`, which leaves `d` and the matrix in
+registers: `n` and the batches' count, below `2^32`, rotated into the high
+word of `r10` around the loop, its count 29 in the low word. -/
+def divsteps : Prog isa :=
+  seqs [.block (start ++ ([.rotr .d .r10 .r10 32, .addi .r10 .r10 29] : List Instr)), stepsLoop,
+    .block (wstepCode ++ ([.rotr .d .r10 .r10 32] : List Instr))]
+
+/-- `start`, the 59 divsteps (`divsteps`, by a call), and `d` and the matrix
+to the window (`saveStores`): the link register kept in the window's word
+`wU` around the call, which `start` does not read and `saveStores` then
+writes. -/
+def head : Prog isa := seqs [
+  .block (.mflr .r0 :: ptr .r4 aW ++ [.store .d .r0 .r4 wU]),
+  .call "vg_rsa_divsteps59" divsteps,
+  .block (ptr .r4 aW ++ [.load .d .r0 .r4 wU, .mtlr .r0] ++ saveStores)]
 
 /-! ## The array operations -/
 
@@ -263,13 +282,13 @@ def update : Prog isa := seqs [.block spill, updateG, updateAB, .block restore]
 def countDown : List Instr := [.subi .r10 .r10 32768, .lsr .d .r3 .r10 15]
 
 /-- A batch. -/
-def batch : Prog isa := seqs [.block (start ++ wsteps 59 ++ save), update, .block countDown]
+def batch : Prog isa := seqs [head, update, .block countDown]
 
 /-- The update of `f` and `g` alone, the borrowed registers saved around it. -/
 def updateGS : Prog isa := seqs [.block spill, updateG, .block restore]
 
 /-- A batch of `f` and `g` alone, for `gcd`. -/
-def batchG : Prog isa := seqs [.block (start ++ wsteps 59 ++ save), updateGS, .block countDown]
+def batchG : Prog isa := seqs [head, updateGS, .block countDown]
 
 /-! ## The start -/
 

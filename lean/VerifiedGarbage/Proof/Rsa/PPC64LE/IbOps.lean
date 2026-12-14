@@ -19,8 +19,9 @@ import VerifiedGarbage.Proof.Framework.Block
 /-! # The batched inverse on PPC64LE: the divsteps
 
 `wstepCode_ok`: one divstep's code leaves in `r3`–`r9` the words of
-`Proof/Divstep/WordDef.lean`'s `wstep` of their values; `wsteps_ok`: `k` of
-them, `wsteps k`.
+`Proof/Divstep/WordDef.lean`'s `wstep` of their values; `stepsLoop_ok`: 58 of
+them, `Divstep.wsteps 58`, two at a time in the loop counted in the low word
+of `r10`.
 -/
 
 @[expose] public section
@@ -51,16 +52,84 @@ theorem wstepCode_ok (s : State) :
   simp only [wstep, low_bit, Divstep.shl1]
   rfl
 
-/-- `k` divsteps, unrolled. -/
-theorem wsteps_ok (k : Nat) (s : State) :
-    WP isa (.block (wsteps k)) s fun t =>
-      (regsW t = Divstep.wsteps k (regsW s) ∧ t.mem = s.mem) ∧ Keep kRegs s t := by
-  induction k generalizing s with
-  | zero => exact WP.block_nil ⟨⟨rfl, rfl⟩, Keep.refl _ _⟩
-  | succ k ih =>
-    rw [wsteps, List.replicate_succ, List.flatten_cons, WP.block_append_iff]
-    refine WP.mono (wstepCode_ok s) fun t ⟨⟨e, m⟩, k₁⟩ => WP.mono (ih t) fun u ⟨⟨e₂, m₂⟩, k₂⟩ =>
-      ⟨⟨by rw [e₂, e]; rfl, m₂.trans m⟩, k₁.trans' k₂⟩
+/-- A loop counted down in the low word of `cr`, of `n` turns. -/
+theorem count_loopW {body : Prog isa} {cr : Reg} {n : Nat} (hn : 0 < n) (I : Nat → State → Prop)
+    (hstep : ∀ k < n, ∀ s, I k s →
+      WP isa body s fun s' => I (k + 1) s' ∧ (((s'.gpr cr).setWidth 32).toNat ≠ 0 ↔ k + 1 ≠ n))
+    {s : State} (h0 : I 0 s) : WP isa (.loop body (.nonzero .w cr)) s (I n) := by
+  refine WP.loop (M := isa) (fun m s => ∃ k, m = n - k ∧ k < n ∧ I k s) ?_ n s ⟨0, by omega_using [], hn, h0⟩
+  rintro m s ⟨k, rfl, hk, hi⟩
+  refine WP.mono (hstep k hk s hi) fun s' ⟨hi', hc⟩ => ?_
+  have hz : isa.eval (.nonzero .w cr) s' = some (decide (k + 1 ≠ n)) := by
+    have e : ((s'.gpr cr).setWidth 32 != 0) = decide (((s'.gpr cr).setWidth 32).toNat ≠ 0) := by
+      refine Bool.eq_iff_iff.mpr ?_
+      rw [bne_iff_ne, decide_eq_true_iff]
+      exact ⟨fun h e => h (BitVec.eq_of_toNat_eq (e.trans rfl)), fun h e => h (by rw [e]; rfl)⟩
+    simp only [eval, State.read, Size.bits]
+    rw [e]
+    exact congrArg some (decide_eq_decide.mpr hc)
+  by_cases hl : k + 1 = n
+  · refine .inl ⟨by rw [hz]; simp [hl], ?_⟩
+    rwa [hl] at hi'
+  · exact .inr ⟨by rw [hz]; simp [hl], n - (k + 1), by omega_using [hk], k + 1, rfl, by omega_using [hk, hl], hi'⟩
+
+/-- `x` below `2^32` rotated into the high word. -/
+theorem rot32_in {x : Nat} (hx : x < 2 ^ 32) :
+    (BitVec.ofNat 64 x).rotateRight 32 = BitVec.ofNat 64 (x * 2 ^ 32) := by
+  apply BitVec.eq_of_toNat_eq
+  rw [BitVec.toNat_rotateRight, BitVec.toNat_ofNat, BitVec.toNat_ofNat, Nat.mod_eq_of_lt (by omega_using [hx]),
+    show 32 % 64 = 32 from rfl, show 64 - 32 = 32 from rfl, Nat.shiftRight_eq_div_pow, Nat.shiftLeft_eq,
+    Nat.div_eq_of_lt hx, Nat.zero_or]
+
+/-- `x` in the high word rotated back. -/
+theorem rot32_out {x : Nat} (hx : x < 2 ^ 32) :
+    (BitVec.ofNat 64 (x * 2 ^ 32)).rotateRight 32 = BitVec.ofNat 64 x := by
+  apply BitVec.eq_of_toNat_eq
+  rw [BitVec.toNat_rotateRight, BitVec.toNat_ofNat, BitVec.toNat_ofNat,
+    Nat.mod_eq_of_lt (show x * 2 ^ 32 < 2 ^ 64 by omega_using [hx]), Nat.mod_eq_of_lt (show x < 2 ^ 64 by omega_using [hx]),
+    show 32 % 64 = 32 from rfl, show 64 - 32 = 32 from rfl, Nat.shiftRight_eq_div_pow, Nat.shiftLeft_eq,
+    Nat.mul_div_cancel _ (by decide), Nat.mul_assoc, show (2 : Nat) ^ 32 * 2 ^ 32 = 2 ^ 64 from rfl,
+    Nat.mul_mod_left, Nat.or_zero]
+
+/-- The count `j` in the low word below `x`. -/
+theorem lo32_count {x j : Nat} (hx : x < 2 ^ 32) (hj : j < 2 ^ 32) :
+    ((BitVec.ofNat 64 (x * 2 ^ 32 + j)).setWidth 32).toNat = j := by
+  rw [BitVec.toNat_setWidth, BitVec.toNat_ofNat]
+  omega_using [hx, hj]
+
+/-- The count decremented. -/
+theorem dec_count {x j : Nat} (hx : x < 2 ^ 32) (hj : j < 2 ^ 32) :
+    BitVec.ofNat 64 (x * 2 ^ 32 + (j + 1)) - BitVec.ofNat 64 1 = BitVec.ofNat 64 (x * 2 ^ 32 + j) := by
+  apply BitVec.eq_of_toNat_eq
+  rw [BitVec.toNat_sub, BitVec.toNat_ofNat, BitVec.toNat_ofNat, BitVec.toNat_ofNat]
+  omega_using [hx, hj]
+
+/-- A write of `r10` leaves the divsteps' words. -/
+theorem regsW_write10 (s : State) (v : BitVec 64) : regsW (s.write .r10 v) = regsW s := by
+  simp only [regsW, gpr_write]; rfl
+
+/-- 58 of the divsteps (`stepsLoop`), two at a time, counted down in the low
+word of `r10` from 29, `x` above it. -/
+theorem stepsLoop_ok {s : State} {x : Nat} (hx : x < 2 ^ 32)
+    (h10 : s.gpr .r10 = BitVec.ofNat 64 (x * 2 ^ 32 + 29)) :
+    WP isa stepsLoop s fun t =>
+      (regsW t = Divstep.wsteps 58 (regsW s) ∧ t.mem = s.mem) ∧ t.gpr .r10 = BitVec.ofNat 64 (x * 2 ^ 32) := by
+  refine WP.mono (count_loopW (n := 29) (by decide) (fun k t => (regsW t = Divstep.wsteps (2 * k) (regsW s) ∧
+      t.mem = s.mem) ∧ t.gpr .r10 = BitVec.ofNat 64 (x * 2 ^ 32 + (29 - k)))
+    (fun k hk t ⟨⟨e, m⟩, r⟩ => ?_) ⟨⟨rfl, rfl⟩, by rw [h10, Nat.sub_zero]⟩) fun t ⟨a, b⟩ =>
+      ⟨a, by rw [b, Nat.sub_self, Nat.add_zero]⟩
+  rw [WP.block_append_iff, WP.block_append_iff]
+  refine WP.mono (wstepCode_ok t) fun u ⟨⟨eu, mu⟩, ku⟩ => WP.mono (wstepCode_ok u) fun v ⟨⟨ev, mv⟩, kv⟩ => ?_
+  refine WP.block_cons_iff.mpr ⟨_, exec_subi (d := .r10) (n := .r10) (imm := 1) (by decide) (by decide), WP.block_nil ?_⟩
+  obtain r' : v.gpr .r10 = BitVec.ofNat 64 (x * 2 ^ 32 + ((29 - (k + 1)) + 1)) := by
+    rw [kv.gpr _ (by decide), ku.gpr _ (by decide), r, show 29 - (k + 1) + 1 = 29 - k by omega_using [hk]]
+  rw [r', dec_count hx (by omega_using [])]
+  refine ⟨⟨⟨?_, mv.trans (mu.trans m)⟩, by simp only [gpr_write, ite_true]⟩, ?_⟩
+  · rw [regsW_write10, ev, eu, e, show 2 * (k + 1) = 2 * k + 1 + 1 by omega_using [], Divstep.wsteps_succ,
+      Divstep.wsteps_succ]
+  · simp only [gpr_write, ite_true]
+    rw [lo32_count hx (by omega_using [])]
+    omega_using [hk]
 
 end VG.Proof.Rsa.PPC64LE.InvBatch
 

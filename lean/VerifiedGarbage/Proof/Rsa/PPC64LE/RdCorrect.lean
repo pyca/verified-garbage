@@ -14,6 +14,8 @@ import VerifiedGarbage.Proof.Rsa.RecoverDetWords
 import VerifiedGarbage.Proof.Rsa.PPC64LE.CvCorrect
 import VerifiedGarbage.Proof.Bignum.Octets
 import VerifiedGarbage.Proof.Framework.Block
+import VerifiedGarbage.Proof.Framework.Lit
+import VerifiedGarbage.Proof.Framework.PPC64LE.Inline
 import VerifiedGarbage.Proof.Framework.Omega
 import VerifiedGarbage.Proof.Framework.PPC64LE.Step
 import VerifiedGarbage.Proof.Rsa.PPC64LE.CvBytes
@@ -891,12 +893,17 @@ theorem rd_correct (s : State) (h : rdP.pre s) :
     ∃ tr t, Exec isa VG.Impl.Rsa.PPC64LE.RecoverDet.code s tr t ∧ abiPreserved s t ∧ rdP.post s t := by
   have hv := rdP_pre h
   show WP isa VG.Impl.Rsa.PPC64LE.RecoverDet.code s fun t => abiPreserved s t ∧ rdP.post s t
-  have hw := WP.keep rdRegs (c := VG.Impl.Rsa.PPC64LE.RecoverDet.code) (s := s) (Q := fun t => t.sp = s.sp ∧
-    t.lr = s.lr ∧ (∀ r ∈ preserved, r ≠ .r2 → t.gpr r = s.gpr r) ∧ rdP.post s t) ?_ (by decide +kernel)
-    (by decide +kernel)
-  · refine WP.mono hw fun t ⟨⟨tsp, tlr, hr, post⟩, kt⟩ => ⟨⟨fun r hr' => ?_, tsp, tlr⟩, post⟩
+  -- No instruction writes `r2`, and calls keep it.
+  obtain h2 : ((instrs VG.Impl.Rsa.PPC64LE.RecoverDet.code).all fun i => dstOf i != some .r2) = true := by
+    lit_decide
+  rw [List.all_eq_true] at h2
+  suffices hw : WP isa VG.Impl.Rsa.PPC64LE.RecoverDet.code s fun t => t.sp = s.sp ∧
+      t.lr = s.lr ∧ (∀ r ∈ preserved, r ≠ .r2 → t.gpr r = s.gpr r) ∧ rdP.post s t by
+    obtain ⟨tr, t, he, tsp, tlr, hr, post⟩ := hw
+    refine ⟨tr, t, he, ⟨fun r hr' => ?_, tsp, tlr⟩, post⟩
     by_cases e : r = .r2
-    · subst e; exact kt.gpr (r := .r2) (by decide)
+    · subst e
+      exact Exec.gpr (fun i hi => by simpa using h2 i hi) he (.inr (by decide))
     · exact hr r hr' e
   unfold VG.Impl.Rsa.PPC64LE.RecoverDet.code
   refine WP.seq (WP.mono (entry_ok hv) fun s1 e1 => ?_)
