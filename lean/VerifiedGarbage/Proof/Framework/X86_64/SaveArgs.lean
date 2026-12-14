@@ -1214,4 +1214,76 @@ theorem argsNoResidue {c : Prog isa} {rb : Nat}
 
 end
 
+section
+variable {sig : Sig} {pre : Curry (sig.words abi.ptrBits) (Mem → Prop)} {post : sig.Post abi.ptrBits}
+  {wa : Bool} {stack b : Nat} {leak : Option (Curry (sig.words abi.ptrBits) (Mem → List Nat))}
+
+/-- A function with stack arguments, `c`, in a frame that saves `rbp` and
+copies its stack arguments below it (`withSaveArgs`), so that a walk of the
+stack goes on to its caller wherever `c` and the functions it calls write
+`rbp` (`TCB/Unwind.lean`). Its contract is `c`'s with the frames' `b + 8`
+bytes more stack. The precondition, postcondition and leak read memory only
+within the function's buffers and lists of slices (`hpre`, `hpost`,
+`hleak`), and the postcondition the memory on return only within them
+(`hpostOut`). -/
+theorem VerifiedScrubbed.saveArgs {c : Prog isa} {rb : Nat}
+    (h : VerifiedScrubbed target c (sig.contract abi pre post wa stack leak) rb)
+    (hk : 6 ≤ (sig.words abi.ptrBits).length) (hm : 0 < nStack sig)
+    (hb : 8 * nStack sig + 8 ≤ b ∧ b < 4096 ∧ b % 8 = 0)
+    (hsp : c.all (fun i => !isa.writesSp i) = true) (hd : c.x86_64Depth ≤ stack)
+    (hpre : ∀ vs m₁ m₂, vs.length = (sig.words abi.ptrBits).length →
+      (∀ b ∈ Sig.bufs sig.params vs, ∀ a, b.1.Contains a 1 → m₁ a = m₂ a) →
+      (∀ r ∈ Sig.lists abi.ptrBits m₁ sig.params vs, ∀ a, r.Contains a 1 → m₁ a = m₂ a) →
+      Curry.apply (sig.words abi.ptrBits) pre vs m₁ → Curry.apply (sig.words abi.ptrBits) pre vs m₂)
+    (hpost : ∀ vs m₁ m₂ m' r, vs.length = (sig.words abi.ptrBits).length →
+      (∀ b ∈ Sig.bufs sig.params vs, ∀ a, b.1.Contains a 1 → m₁ a = m₂ a) →
+      (∀ r ∈ Sig.lists abi.ptrBits m₁ sig.params vs, ∀ a, r.Contains a 1 → m₁ a = m₂ a) →
+      Curry.apply (sig.words abi.ptrBits) post vs m₁ m' r →
+        Curry.apply (sig.words abi.ptrBits) post vs m₂ m' r)
+    {rb' : Nat} (hpostOut : Scrub.PostOut (sig.contract abi pre post wa (stack + b + 8) leak) rb')
+    (hleak : Sig.LeakLocalL abi.ptrBits sig leak)
+    (hsy : ∀ s₁ s₂, (sig.contract abi pre post wa (stack + b + 8) leak).pre s₁ →
+      (sig.contract abi pre post wa (stack + b + 8) leak).pre s₂ →
+      (sig.contract abi pre post wa (stack + b + 8) leak).pub s₁ s₂ →
+      ∀ n ∈ UpperLock.inames c, s₁.syms n = s₂.syms n)
+    (hsat : ∃ s, (sig.contract abi pre post wa (stack + b + 8) leak).pre s)
+    (hst : stack + b + 16 ≤ 2 ^ 64) :
+    VerifiedScrubbed target (withSaveArgs b (nStack sig) c)
+      (sig.contract abi pre post wa (stack + b + 8) leak) rb := by
+  have hin : VerifiedScrubbed target (argsFrame b (nStack sig) c)
+      (argsKin (sig.contract abi pre post wa (stack + b + 8) leak)) rb :=
+    ⟨argsVerified h.verified hk hm hb hsp hd hpre hpost hpostOut hleak hsat,
+      argsNoResidue h.verified h.noResidue hk hm hb hsp hd hpre hpost hpostOut hleak hsy,
+      RetAbi.x86_64 _ _⟩
+  have hroom : ∀ s, (sig.contract abi pre post wa (stack + b + 8) leak).pre s →
+      SaveRoom [.rbp] (stack + b) s := by
+    intro s hs
+    obtain ⟨hst', hdis⟩ := Scrub.contract_pre_scrub Scrub.ScrubAbi.plain hs
+    refine ⟨?_, fun r hr => ⟨((hdis r hr).2 (by omega_using [])).symm, ((hdis r hr).1).symm⟩⟩
+    rcases hst' with h0 | h0
+    · omega_using [h0]
+    · exact h0
+  have hD : 8 * [Reg.rbp].length + (stack + b) + 8 ≤ 2 ^ 64 := by
+    simp only [List.length_cons, List.length_nil]
+    omega_using [hst]
+  rw [withSaveArgs_eq]
+  refine VerifiedScrubbed.withSave saveRegs_rbp hin (argsFrame_spSafe hsp) (argsFrame_depth hd) hD hroom
+    (fun s hs => ⟨s, hs, rfl⟩) (fun s r hs hr hq => ?_) (fun s₁ s₂ h₁ h₂ hp => ?_)
+    (fun s₁ s₂ h₁ h₂ hp n hn => hsy s₁ s₂ h₁ h₂ hp n (by rwa [argsFrame_inames] at hn)) hsat
+  · have hq' := hq s rfl hs
+    refine hpostOut s r (saveEnd [.rbp] s r) hs hq' (fun a ⟨q, hq₁, ha⟩ => ?_) ?_
+    · have hns : ¬ (saveSlots [.rbp] s).Contains a 1 := slots_disjoint ((hroom s hs).2 q hq₁).1 a ha
+      show lose (overlay (saveSlots [.rbp] s) (saveIn [.rbp] s).mem r.mem) (r.gpr .rsp) _ _ a = r.mem a
+      simp only [lose, overlay, hns, ite_false]
+      rw [hr]
+      have : ¬ (a - (s.gpr .rsp - BitVec.ofNat 64 (8 * [Reg.rbp].length))).toNat < 8 * [Reg.rbp].length :=
+        fun h' => hns (by simp only [saveSlots, Region.Contains]; omega_using [h'])
+      simp only [this, ite_false]
+    · have hx : (saveEnd [.rbp] s r).gpr .rax = r.gpr .rax :=
+        (popRegs_eq _ [Reg.rbp].reverse).2.2.2 .rax (by decide) fun hm => saveRegs_rbp.rax (List.mem_reverse.mp hm)
+      rw [hx]
+  · exact ⟨Scrub.contract_pub_rsp Scrub.ScrubAbi.plain hp, s₁, s₂, rfl, rfl, h₁, h₂, hp⟩
+
+end
+
 end VG.X86_64
