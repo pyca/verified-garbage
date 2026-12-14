@@ -6,6 +6,7 @@ import VerifiedGarbage.Proof.Framework.Arm.Contract
 import VerifiedGarbage.Proof.Framework.Contract
 public import VerifiedGarbage.Proof.Framework.Arm.Call
 import VerifiedGarbage.Proof.Framework.Arm.RelCT
+import VerifiedGarbage.Proof.Framework.Arm.Align
 import VerifiedGarbage.Proof.Mont.Arm.Dyn.Inverse
 import VerifiedGarbage.Proof.Framework.KernelRfl
 public import VerifiedGarbage.Proof.Mont.Arm.Dyn.Context
@@ -2267,6 +2268,7 @@ theorem exponentiate2_ok {n size m expWords : Nat} {base : Addr} {s : State}
       val32 s₂.mem base (slot n i) q = val32 s.mem base (slot n i) q := fun i q hi h9 hq => by
     rw [K₂.val32 (by omega_arith) hq h9 (by omega_arith) (.inl (by omega_arith)) nw', Kp₁ i q hi hq]
   refine WP.seq (wp_movw fun s₃ u₃ => WP.block_nil ?_)
+  refine wp_align.2 ?_
   refine WP.seq (WP.mono (jointLoop_ok (c₂.of_upd u₃ (by decide)) he hen hew
     (b1 := val32 s.mem base (slot n 8) (2 * n)) (b2 := val32 s.mem base (slot n 28) (2 * n))
     (fun j hj => by

@@ -269,11 +269,14 @@ def windowStep2 (n expWords : Nat) : Prog isa :=
 
 /-- `[resS] = [baseS]^[expS] · [base2S]^[exp2S] mod m`, the exponents
 `expWords` words each, with a public number of iterations; the exponents are
-consumed. -/
+consumed. The loop starts on a 64-byte boundary (`align 6`), in A32 and in
+Thumb, so that where it lies in the processor's fetch blocks does not depend
+on the code before it in the function. -/
 def exponentiate2 (n expWords : Nat) : Prog isa :=
   .seq (table2 umaal n) <|
   .seq (mul umaal (contextMod n) invO (accS n) (resS n) (rrS n) (oneS n)) <|
   .seq (.block [.movw .lr (BitVec.ofNat 16 (16 * expWords))]) <|
+  .seq (.block [.align 6]) <|
   .seq (.loop (windowStep2 umaal n expWords) .ne)
     (mul umaal (contextMod n) invO (accS n) (resS n) (resS n) (oneS n))
 

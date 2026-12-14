@@ -3879,6 +3879,7 @@ add r1, r1, #4
 cmp r10, r9
 bne 295b
 movw lr, #128
+.p2align 6
 296:
 movw r10, #1040
 add r10, r12, r10
@@ -6577,6 +6578,7 @@ add r1, r1, #4
 cmp r10, r9
 bne 2241b
 movw lr, #80
+.p2align 6
 2242:
 movw r10, #528
 add r10, r12, r10
@@ -11504,6 +11506,7 @@ add r1, r1, #4
 cmp r8, r9
 bne 297b
 movw lr, #128
+.p2align 6
 298:
 movw r10, #1040
 add r10, r12, r10
@@ -14692,6 +14695,7 @@ add r1, r1, #4
 cmp r8, r9
 bne 2253b
 movw lr, #80
+.p2align 6
 2254:
 movw r10, #528
 add r10, r12, r10

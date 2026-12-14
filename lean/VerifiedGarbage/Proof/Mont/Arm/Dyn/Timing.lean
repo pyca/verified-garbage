@@ -386,14 +386,15 @@ theorem exponentiate2_relCT (n expWords : Nat) :
       (taintU.le (wsT false false)) = some true := by cases umaal <;> exact ⟨_, by taint_decide⟩
   refine relCT_of_check (h := .seq (wsT false false)
     (.seq (wsT false false) h₀ (.seq (wsT false false) h₀ (.seq (wsT false false) h₀ h₂)))
-    (.seq (wsT false false) h₁ (.seq (wsT false true) (.block [])
-      (.seq (wsT false true) (.loop (wsT false true) h₃) h₄)))) ?_
+    (.seq (wsT false false) h₁ (.seq (wsT false true) (.block []) (.seq (wsT false true) (.block [])
+      (.seq (wsT false true) (.loop (wsT false true) h₃) h₄))))) ?_
   unfold exponentiate2 table2
   refine check_seq_of (check_seq_of (check_erased_map (mulC_eraseOff ..) (wsT_noBase _ _) H₀)
     (check_seq_of (check_erased_map (mulC_eraseOff ..) (wsT_noBase _ _) H₀)
       (check_seq_of (check_erased_map (mulC_eraseOff ..) (wsT_noBase _ _) H₀) H₂))) ?_
   refine check_seq_of (check_erased_map (mul_eraseOff ..) (wsT_noBase _ _) H₁) ?_
   refine check_seq_of (check_erased_map (c₀ := .block [.movw .lr 0]) rfl (wsT_noBase _ _) rfl) ?_
+  refine check_seq_of (check_erased_map (c₀ := .block [.align 6]) rfl (wsT_noBase _ _) rfl) ?_
   refine check_seq_of (check_loop_of rfl H₃) ?_
   exact check_erased_map (mul_eraseOff ..) (wsT_noBase _ _) H₄
 
