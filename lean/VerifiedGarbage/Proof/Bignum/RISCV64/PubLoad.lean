@@ -29,30 +29,57 @@ open VG VG.RISCV64 VG.RISCV64.RegUpd VG.Proof.Mont VG.Impl.Bignum VG.Impl.Bignum
 open VG.Proof.Bignum.RISCV64
 open VG.Proof.Bignum (slot)
 
-theorem base_cons (rd : Reg) (j : Nat) :
-    base rd (j + 1) = base rd j ++ ([.add rd rd .s5] : List Instr) := by
-  simp only [base, List.replicate_succ', List.cons_append]
+theorem baseAdds_cons (rd : Reg) (j : Nat) :
+    baseAdds rd (j + 1) = baseAdds rd j ++ ([.add rd rd .s5] : List Instr) := by
+  simp only [baseAdds, List.replicate_succ', List.cons_append]
 
-/-- `base rd j`, array 0 at `a7` and the arrays' size in `s5`. -/
-theorem base_ok {t : State} {B : Addr} {w : Nat} {rd : Reg} (hrd5 : rd ≠ .s5)
+/-- `baseAdds rd j`, array 0 at `a7` and the arrays' size in `s5`. -/
+theorem baseAdds_ok {t : State} {B : Addr} {w : Nat} {rd : Reg} (hrd5 : rd ≠ .s5)
     (h7 : t.gpr .a7 = off B (slot w 0)) (h5 : t.gpr .s5 = BitVec.ofNat 64 (8 * (w + 2))) :
-    ∀ j, WP isa (.block (base rd j)) t fun t' =>
+    ∀ j, WP isa (.block (baseAdds rd j)) t fun t' =>
       (t'.gpr rd = off B (slot w j) ∧ t'.mem = t.mem) ∧ Keep [rd] t t'
   | 0 => by
-    simp only [base, List.replicate_zero]
+    simp only [baseAdds, List.replicate_zero]
     apply WP.of_runBlock
     refine ⟨t.write rd (off B (slot w 0)), ?_, ⟨by simp [gpr_write], rfl⟩, Keep.write _ _ _⟩
     simp only [runBlock_cons, runBlock_nil, exec_addi (show imm12 0 by decide), runStep_some,
       BitVec.ofInt_ofNat, BitVec.add_zero, h7]
   | j + 1 => by
-    rw [base_cons, WP.block_append_iff]
-    refine WP.mono (base_ok hrd5 h7 h5 j) fun t₁ ⟨⟨h1, m1⟩, k1⟩ => ?_
+    rw [baseAdds_cons, WP.block_append_iff]
+    refine WP.mono (baseAdds_ok hrd5 h7 h5 j) fun t₁ ⟨⟨h1, m1⟩, k1⟩ => ?_
     apply WP.of_runBlock
     simp only [runBlock_cons, exec_add, runStep_some, runBlock_nil, h1,
       (k1.gpr (r := .s5) (by simpa using Ne.symm hrd5)).trans h5]
     refine ⟨_, rfl, ⟨?_, m1⟩, (k1.trans (Keep.write _ _ _)).mono (by simp)⟩
     rw [gpr_write, ite_eq_left_iff.mpr fun e => absurd rfl e, off_add, show slot w (j + 1) = slot w j + 8 * (w + 2) by
       unfold slot; rw [Nat.add_mul, Nat.one_mul]; omega_using []]
+
+/-- `base rd j`, array 0 at `a7` and the arrays' size in `s5`. -/
+theorem base_ok {t : State} {B : Addr} {w : Nat} {rd : Reg} (hrd5 : rd ≠ .s5)
+    (h7 : t.gpr .a7 = off B (slot w 0)) (h5 : t.gpr .s5 = BitVec.ofNat 64 (8 * (w + 2))) (j : Nat) :
+    WP isa (.block (base rd j)) t fun t' =>
+      (t'.gpr rd = off B (slot w j) ∧ t'.mem = t.mem) ∧ Keep [rd] t t' := by
+  unfold base
+  split
+  · rename_i hc
+    obtain ⟨-, hj, hrd7⟩ := hc
+    apply WP.of_runBlock
+    simp only [runBlock_cons, exec_li (show imm12 (j : Int) by unfold imm12; omega_using [hj]), exec_mul, exec_add,
+      runStep_some, runBlock_nil]
+    refine ⟨_, rfl, ⟨?_, rfl⟩, ((Keep.write _ _ _).trans ((Keep.write _ _ _).trans (Keep.write _ _ _))).mono (by simp)⟩
+    rw [gpr_write, ite_eq_left_iff.mpr fun e => absurd rfl e, gpr_write, ite_eq_left_iff.mpr fun e => absurd rfl e,
+      gpr_write, ite_eq_left_iff.mpr fun e => absurd rfl e, gpr_write, ite_eq_right_iff.mpr fun e => absurd e.symm hrd5,
+      gpr_write, ite_eq_right_iff.mpr fun e => absurd e.symm hrd7, gpr_write,
+      ite_eq_right_iff.mpr fun e => absurd e.symm hrd7, h5, h7, BitVec.add_comm]
+    obtain hm : BitVec.ofInt 64 (j : Int) * BitVec.ofNat 64 (8 * (w + 2)) = BitVec.ofNat 64 (j * (8 * (w + 2))) := by
+      rw [BitVec.ofInt_natCast]
+      apply BitVec.eq_of_toNat_eq
+      simp only [BitVec.toNat_mul, BitVec.toNat_ofNat, Nat.mul_mod, Nat.mod_mod]
+    rw [hm, off_add]
+    unfold slot
+    congr 1
+    omega_using []
+  · exact baseAdds_ok hrd5 h7 h5 j
 
 /-- A word of a buffer apart from the working space, unchanged by writes to
 it. -/

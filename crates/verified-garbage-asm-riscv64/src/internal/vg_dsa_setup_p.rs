@@ -51,7 +51,7 @@ bnez t5, 28b
 .base64 "BUQA4pOVcgAWhZqG"
 call {vg_bignum_doublings}
 23:
-.base64 "4oBGjlaeVp5WnlaeVp5WnlaeVp5WnlaeVp5WnlaeVp5WnlaeVp5WnlaeVp5WnlaeVp5WnsaO1p4TjyIA"
+.base64 "4oBhTjMOXgNGnsaO1p4TjyIA"
 29:
 .base64 "A7QOACMwjgAhDqEOfR8="
 bnez t5, 29b

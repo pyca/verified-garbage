@@ -80,29 +80,17 @@ vg_rsa_keygen_candidate:
 	add t2, t2, s5
 	add t2, t2, s5
 	sd t2, 96(s6)
-	addi t2, a7, 0
-	add t2, t2, s5
-	add t2, t2, s5
-	add t2, t2, s5
-	add t2, t2, s5
-	add t2, t2, s5
+	addi t2, zero, 5
+	mul t2, t2, s5
+	add t2, t2, a7
 	sd t2, 104(s6)
-	addi t2, a7, 0
-	add t2, t2, s5
-	add t2, t2, s5
-	add t2, t2, s5
-	add t2, t2, s5
-	add t2, t2, s5
-	add t2, t2, s5
+	addi t2, zero, 6
+	mul t2, t2, s5
+	add t2, t2, a7
 	sd t2, 112(s6)
-	addi t2, a7, 0
-	add t2, t2, s5
-	add t2, t2, s5
-	add t2, t2, s5
-	add t2, t2, s5
-	add t2, t2, s5
-	add t2, t2, s5
-	add t2, t2, s5
+	addi t2, zero, 7
+	mul t2, t2, s5
+	add t2, t2, a7
 	sd t2, 120(s6)
 	addi t3, a7, 0
 	addi t5, zero, 35
@@ -150,35 +138,9 @@ vg_rsa_keygen_candidate:
 	sd t2, 176(s11)
 	ld t2, 152(s11)
 	beqz t2, 26f
-	addi t2, a7, 0
-	add t2, t2, s5
-	add t2, t2, s5
-	add t2, t2, s5
-	add t2, t2, s5
-	add t2, t2, s5
-	add t2, t2, s5
-	add t2, t2, s5
-	add t2, t2, s5
-	add t2, t2, s5
-	add t2, t2, s5
-	add t2, t2, s5
-	add t2, t2, s5
-	add t2, t2, s5
-	add t2, t2, s5
-	add t2, t2, s5
-	add t2, t2, s5
-	add t2, t2, s5
-	add t2, t2, s5
-	add t2, t2, s5
-	add t2, t2, s5
-	add t2, t2, s5
-	add t2, t2, s5
-	add t2, t2, s5
-	add t2, t2, s5
-	add t2, t2, s5
-	add t2, t2, s5
-	add t2, t2, s5
-	add t2, t2, s5
+	addi t2, zero, 28
+	mul t2, t2, s5
+	add t2, t2, a7
 	addi a7, t2, 0
 	ld s7, 144(s11)
 	ld s8, 112(s11)
@@ -203,65 +165,12 @@ vg_rsa_keygen_candidate:
 	bnez t5, 29b
 	addi a7, s6, 256
 	addi a5, a7, 0
-	addi a6, a7, 0
-	add a6, a6, s5
-	add a6, a6, s5
-	add a6, a6, s5
-	add a6, a6, s5
-	add a6, a6, s5
-	add a6, a6, s5
-	add a6, a6, s5
-	add a6, a6, s5
-	add a6, a6, s5
-	add a6, a6, s5
-	add a6, a6, s5
-	add a6, a6, s5
-	add a6, a6, s5
-	add a6, a6, s5
-	add a6, a6, s5
-	add a6, a6, s5
-	add a6, a6, s5
-	add a6, a6, s5
-	add a6, a6, s5
-	add a6, a6, s5
-	add a6, a6, s5
-	add a6, a6, s5
-	add a6, a6, s5
-	add a6, a6, s5
-	add a6, a6, s5
-	add a6, a6, s5
-	add a6, a6, s5
-	add a6, a6, s5
-	add a6, a6, s5
-	addi t2, a7, 0
-	add t2, t2, s5
-	add t2, t2, s5
-	add t2, t2, s5
-	add t2, t2, s5
-	add t2, t2, s5
-	add t2, t2, s5
-	add t2, t2, s5
-	add t2, t2, s5
-	add t2, t2, s5
-	add t2, t2, s5
-	add t2, t2, s5
-	add t2, t2, s5
-	add t2, t2, s5
-	add t2, t2, s5
-	add t2, t2, s5
-	add t2, t2, s5
-	add t2, t2, s5
-	add t2, t2, s5
-	add t2, t2, s5
-	add t2, t2, s5
-	add t2, t2, s5
-	add t2, t2, s5
-	add t2, t2, s5
-	add t2, t2, s5
-	add t2, t2, s5
-	add t2, t2, s5
-	add t2, t2, s5
-	add t2, t2, s5
+	addi a6, zero, 29
+	mul a6, a6, s5
+	add a6, a6, a7
+	addi t2, zero, 28
+	mul t2, t2, s5
+	add t2, t2, a7
 	addi a7, t2, 0
 	addi t3, a5, 0
 	addi t4, a6, 0
@@ -288,66 +197,12 @@ vg_rsa_keygen_candidate:
 	sub s4, s1, s0
 	addi a7, s6, 256
 	addi s9, s4, 0
-	addi a5, a7, 0
-	add a5, a5, s5
-	add a5, a5, s5
-	add a5, a5, s5
-	add a5, a5, s5
-	add a5, a5, s5
-	add a5, a5, s5
-	add a5, a5, s5
-	add a5, a5, s5
-	add a5, a5, s5
-	add a5, a5, s5
-	add a5, a5, s5
-	add a5, a5, s5
-	add a5, a5, s5
-	add a5, a5, s5
-	add a5, a5, s5
-	add a5, a5, s5
-	add a5, a5, s5
-	add a5, a5, s5
-	add a5, a5, s5
-	add a5, a5, s5
-	add a5, a5, s5
-	add a5, a5, s5
-	add a5, a5, s5
-	add a5, a5, s5
-	add a5, a5, s5
-	add a5, a5, s5
-	add a5, a5, s5
-	add a5, a5, s5
-	addi a6, a7, 0
-	add a6, a6, s5
-	add a6, a6, s5
-	add a6, a6, s5
-	add a6, a6, s5
-	add a6, a6, s5
-	add a6, a6, s5
-	add a6, a6, s5
-	add a6, a6, s5
-	add a6, a6, s5
-	add a6, a6, s5
-	add a6, a6, s5
-	add a6, a6, s5
-	add a6, a6, s5
-	add a6, a6, s5
-	add a6, a6, s5
-	add a6, a6, s5
-	add a6, a6, s5
-	add a6, a6, s5
-	add a6, a6, s5
-	add a6, a6, s5
-	add a6, a6, s5
-	add a6, a6, s5
-	add a6, a6, s5
-	add a6, a6, s5
-	add a6, a6, s5
-	add a6, a6, s5
-	add a6, a6, s5
-	add a6, a6, s5
-	add a6, a6, s5
-	add a6, a6, s5
+	addi a5, zero, 28
+	mul a5, a5, s5
+	add a5, a5, a7
+	addi a6, zero, 30
+	mul a6, a6, s5
+	add a6, a6, a7
 	addi t2, a7, 0
 	addi a7, t2, 0
 	addi t3, a5, 0
@@ -374,99 +229,15 @@ vg_rsa_keygen_candidate:
 	addi s1, zero, 0
 	sub s4, s1, s0
 	addi a7, s6, 256
-	addi a5, a7, 0
-	add a5, a5, s5
-	add a5, a5, s5
-	add a5, a5, s5
-	add a5, a5, s5
-	add a5, a5, s5
-	add a5, a5, s5
-	add a5, a5, s5
-	add a5, a5, s5
-	add a5, a5, s5
-	add a5, a5, s5
-	add a5, a5, s5
-	add a5, a5, s5
-	add a5, a5, s5
-	add a5, a5, s5
-	add a5, a5, s5
-	add a5, a5, s5
-	add a5, a5, s5
-	add a5, a5, s5
-	add a5, a5, s5
-	add a5, a5, s5
-	add a5, a5, s5
-	add a5, a5, s5
-	add a5, a5, s5
-	add a5, a5, s5
-	add a5, a5, s5
-	add a5, a5, s5
-	add a5, a5, s5
-	add a5, a5, s5
-	add a5, a5, s5
-	add a5, a5, s5
-	addi a6, a7, 0
-	add a6, a6, s5
-	add a6, a6, s5
-	add a6, a6, s5
-	add a6, a6, s5
-	add a6, a6, s5
-	add a6, a6, s5
-	add a6, a6, s5
-	add a6, a6, s5
-	add a6, a6, s5
-	add a6, a6, s5
-	add a6, a6, s5
-	add a6, a6, s5
-	add a6, a6, s5
-	add a6, a6, s5
-	add a6, a6, s5
-	add a6, a6, s5
-	add a6, a6, s5
-	add a6, a6, s5
-	add a6, a6, s5
-	add a6, a6, s5
-	add a6, a6, s5
-	add a6, a6, s5
-	add a6, a6, s5
-	add a6, a6, s5
-	add a6, a6, s5
-	add a6, a6, s5
-	add a6, a6, s5
-	add a6, a6, s5
-	add a6, a6, s5
-	addi a2, a7, 0
-	add a2, a2, s5
-	add a2, a2, s5
-	add a2, a2, s5
-	add a2, a2, s5
-	add a2, a2, s5
-	add a2, a2, s5
-	add a2, a2, s5
-	add a2, a2, s5
-	add a2, a2, s5
-	add a2, a2, s5
-	add a2, a2, s5
-	add a2, a2, s5
-	add a2, a2, s5
-	add a2, a2, s5
-	add a2, a2, s5
-	add a2, a2, s5
-	add a2, a2, s5
-	add a2, a2, s5
-	add a2, a2, s5
-	add a2, a2, s5
-	add a2, a2, s5
-	add a2, a2, s5
-	add a2, a2, s5
-	add a2, a2, s5
-	add a2, a2, s5
-	add a2, a2, s5
-	add a2, a2, s5
-	add a2, a2, s5
-	add a2, a2, s5
-	add a2, a2, s5
-	add a2, a2, s5
+	addi a5, zero, 30
+	mul a5, a5, s5
+	add a5, a5, a7
+	addi a6, zero, 29
+	mul a6, a6, s5
+	add a6, a6, a7
+	addi a2, zero, 31
+	mul a2, a2, s5
+	add a2, a2, a7
 	addi s4, s9, 0
 	addi t3, a5, 0
 	addi t4, a6, 0
@@ -484,144 +255,24 @@ vg_rsa_keygen_candidate:
 	addi a0, a0, 8
 	addi t5, t5, -1
 	bnez t5, 212b
-	addi t3, a7, 0
-	add t3, t3, s5
-	add t3, t3, s5
-	add t3, t3, s5
-	add t3, t3, s5
-	add t3, t3, s5
-	add t3, t3, s5
-	add t3, t3, s5
-	add t3, t3, s5
-	add t3, t3, s5
-	add t3, t3, s5
-	add t3, t3, s5
-	add t3, t3, s5
-	add t3, t3, s5
-	add t3, t3, s5
-	add t3, t3, s5
-	add t3, t3, s5
-	add t3, t3, s5
-	add t3, t3, s5
-	add t3, t3, s5
-	add t3, t3, s5
-	add t3, t3, s5
-	add t3, t3, s5
-	add t3, t3, s5
-	add t3, t3, s5
-	add t3, t3, s5
-	add t3, t3, s5
-	add t3, t3, s5
-	add t3, t3, s5
-	add t3, t3, s5
-	add t3, t3, s5
-	add t3, t3, s5
-	add t3, t3, s5
+	addi t3, zero, 32
+	mul t3, t3, s5
+	add t3, t3, a7
 	slli t4, t0, 3
 	add t3, t3, t4
 	addi t3, t3, -16
 	addi t2, zero, 1
 	slli t2, t2, 28
 	sd t2, 0(t3)
-	addi a5, a7, 0
-	add a5, a5, s5
-	add a5, a5, s5
-	add a5, a5, s5
-	add a5, a5, s5
-	add a5, a5, s5
-	add a5, a5, s5
-	add a5, a5, s5
-	add a5, a5, s5
-	add a5, a5, s5
-	add a5, a5, s5
-	add a5, a5, s5
-	add a5, a5, s5
-	add a5, a5, s5
-	add a5, a5, s5
-	add a5, a5, s5
-	add a5, a5, s5
-	add a5, a5, s5
-	add a5, a5, s5
-	add a5, a5, s5
-	add a5, a5, s5
-	add a5, a5, s5
-	add a5, a5, s5
-	add a5, a5, s5
-	add a5, a5, s5
-	add a5, a5, s5
-	add a5, a5, s5
-	add a5, a5, s5
-	add a5, a5, s5
-	add a5, a5, s5
-	add a5, a5, s5
-	add a5, a5, s5
-	add a5, a5, s5
-	addi a6, a7, 0
-	add a6, a6, s5
-	add a6, a6, s5
-	add a6, a6, s5
-	add a6, a6, s5
-	add a6, a6, s5
-	add a6, a6, s5
-	add a6, a6, s5
-	add a6, a6, s5
-	add a6, a6, s5
-	add a6, a6, s5
-	add a6, a6, s5
-	add a6, a6, s5
-	add a6, a6, s5
-	add a6, a6, s5
-	add a6, a6, s5
-	add a6, a6, s5
-	add a6, a6, s5
-	add a6, a6, s5
-	add a6, a6, s5
-	add a6, a6, s5
-	add a6, a6, s5
-	add a6, a6, s5
-	add a6, a6, s5
-	add a6, a6, s5
-	add a6, a6, s5
-	add a6, a6, s5
-	add a6, a6, s5
-	add a6, a6, s5
-	add a6, a6, s5
-	add a6, a6, s5
-	add a6, a6, s5
-	add a6, a6, s5
-	add a6, a6, s5
-	addi t2, a7, 0
-	add t2, t2, s5
-	add t2, t2, s5
-	add t2, t2, s5
-	add t2, t2, s5
-	add t2, t2, s5
-	add t2, t2, s5
-	add t2, t2, s5
-	add t2, t2, s5
-	add t2, t2, s5
-	add t2, t2, s5
-	add t2, t2, s5
-	add t2, t2, s5
-	add t2, t2, s5
-	add t2, t2, s5
-	add t2, t2, s5
-	add t2, t2, s5
-	add t2, t2, s5
-	add t2, t2, s5
-	add t2, t2, s5
-	add t2, t2, s5
-	add t2, t2, s5
-	add t2, t2, s5
-	add t2, t2, s5
-	add t2, t2, s5
-	add t2, t2, s5
-	add t2, t2, s5
-	add t2, t2, s5
-	add t2, t2, s5
-	add t2, t2, s5
-	add t2, t2, s5
-	add t2, t2, s5
+	addi a5, zero, 32
+	mul a5, a5, s5
+	add a5, a5, a7
+	addi a6, zero, 33
+	mul a6, a6, s5
+	add a6, a6, a7
+	addi t2, zero, 31
+	mul t2, t2, s5
+	add t2, t2, a7
 	addi a7, t2, 0
 	addi t3, a5, 0
 	addi t4, a6, 0
@@ -669,41 +320,9 @@ vg_rsa_keygen_candidate:
 	beqz t2, 217f
 	addi t2, s10, -1
 	beqz t2, 219f
-	addi t3, a7, 0
-	add t3, t3, s5
-	add t3, t3, s5
-	add t3, t3, s5
-	add t3, t3, s5
-	add t3, t3, s5
-	add t3, t3, s5
-	add t3, t3, s5
-	add t3, t3, s5
-	add t3, t3, s5
-	add t3, t3, s5
-	add t3, t3, s5
-	add t3, t3, s5
-	add t3, t3, s5
-	add t3, t3, s5
-	add t3, t3, s5
-	add t3, t3, s5
-	add t3, t3, s5
-	add t3, t3, s5
-	add t3, t3, s5
-	add t3, t3, s5
-	add t3, t3, s5
-	add t3, t3, s5
-	add t3, t3, s5
-	add t3, t3, s5
-	add t3, t3, s5
-	add t3, t3, s5
-	add t3, t3, s5
-	add t3, t3, s5
-	add t3, t3, s5
-	add t3, t3, s5
-	add t3, t3, s5
-	add t3, t3, s5
-	add t3, t3, s5
-	add t3, t3, s5
+	addi t3, zero, 34
+	mul t3, t3, s5
+	add t3, t3, a7
 	addi t4, a7, 0
 	addi t5, t0, 0
 221:
@@ -713,41 +332,9 @@ vg_rsa_keygen_candidate:
 	addi t4, t4, 8
 	addi t5, t5, -1
 	bnez t5, 221b
-	addi t3, a7, 0
-	add t3, t3, s5
-	add t3, t3, s5
-	add t3, t3, s5
-	add t3, t3, s5
-	add t3, t3, s5
-	add t3, t3, s5
-	add t3, t3, s5
-	add t3, t3, s5
-	add t3, t3, s5
-	add t3, t3, s5
-	add t3, t3, s5
-	add t3, t3, s5
-	add t3, t3, s5
-	add t3, t3, s5
-	add t3, t3, s5
-	add t3, t3, s5
-	add t3, t3, s5
-	add t3, t3, s5
-	add t3, t3, s5
-	add t3, t3, s5
-	add t3, t3, s5
-	add t3, t3, s5
-	add t3, t3, s5
-	add t3, t3, s5
-	add t3, t3, s5
-	add t3, t3, s5
-	add t3, t3, s5
-	add t3, t3, s5
-	add t3, t3, s5
-	add t3, t3, s5
-	add t3, t3, s5
-	add t3, t3, s5
-	add t3, t3, s5
-	add t3, t3, s5
+	addi t3, zero, 34
+	mul t3, t3, s5
+	add t3, t3, a7
 	ld t2, 0(t3)
 	addi t2, t2, -1
 	sd t2, 0(t3)
@@ -962,14 +549,9 @@ vg_rsa_keygen_candidate:
 	addi s8, s8, -1
 	bnez s8, 232b
 	sd t1, 56(s6)
-	addi t3, a7, 0
-	add t3, t3, s5
-	add t3, t3, s5
-	add t3, t3, s5
-	add t3, t3, s5
-	add t3, t3, s5
-	add t3, t3, s5
-	add t3, t3, s5
+	addi t3, zero, 7
+	mul t3, t3, s5
+	add t3, t3, a7
 	addi t5, t0, 0
 	addi s0, zero, 0
 233:
@@ -977,33 +559,19 @@ vg_rsa_keygen_candidate:
 	addi t3, t3, 8
 	addi t5, t5, -1
 	bnez t5, 233b
-	addi t3, a7, 0
-	add t3, t3, s5
-	add t3, t3, s5
-	add t3, t3, s5
-	add t3, t3, s5
-	add t3, t3, s5
-	add t3, t3, s5
-	add t3, t3, s5
+	addi t3, zero, 7
+	mul t3, t3, s5
+	add t3, t3, a7
 	addi s0, zero, 1
 	sd s0, 0(t3)
-	addi a2, a7, 0
-	add a2, a2, s5
-	add a2, a2, s5
-	add a2, a2, s5
-	add a2, a2, s5
-	add a2, a2, s5
-	add a2, a2, s5
+	addi a2, zero, 6
+	mul a2, a2, s5
+	add a2, a2, a7
 	addi a3, a7, 0
 	add a3, a3, s5
-	addi a4, a7, 0
-	add a4, a4, s5
-	add a4, a4, s5
-	add a4, a4, s5
-	add a4, a4, s5
-	add a4, a4, s5
-	add a4, a4, s5
-	add a4, a4, s5
+	addi a4, zero, 7
+	mul a4, a4, s5
+	add a4, a4, a7
 	addi a5, a7, 0
 	add a5, a5, s5
 	add a5, a5, s5
@@ -1015,24 +583,12 @@ vg_rsa_keygen_candidate:
 	addi a1, t1, 0
 	call {vg_bignum_mont_tail}
 	addi a5, a7, 0
-	addi a6, a7, 0
-	add a6, a6, s5
-	add a6, a6, s5
-	add a6, a6, s5
-	add a6, a6, s5
-	add a6, a6, s5
-	add a6, a6, s5
-	add a6, a6, s5
-	add a6, a6, s5
-	add a6, a6, s5
-	add a6, a6, s5
-	addi t2, a7, 0
-	add t2, t2, s5
-	add t2, t2, s5
-	add t2, t2, s5
-	add t2, t2, s5
-	add t2, t2, s5
-	add t2, t2, s5
+	addi a6, zero, 10
+	mul a6, a6, s5
+	add a6, a6, a7
+	addi t2, zero, 6
+	mul t2, t2, s5
+	add t2, t2, a7
 	addi a7, t2, 0
 	addi t3, a5, 0
 	addi t4, a6, 0
@@ -1059,30 +615,15 @@ vg_rsa_keygen_candidate:
 	sub s4, s1, s0
 	addi a7, s6, 256
 	addi s4, zero, -1
-	addi a5, a7, 0
-	add a5, a5, s5
-	add a5, a5, s5
-	add a5, a5, s5
-	add a5, a5, s5
-	add a5, a5, s5
-	add a5, a5, s5
-	addi a6, a7, 0
-	add a6, a6, s5
-	add a6, a6, s5
-	add a6, a6, s5
-	add a6, a6, s5
-	add a6, a6, s5
-	add a6, a6, s5
-	addi a2, a7, 0
-	add a2, a2, s5
-	add a2, a2, s5
-	add a2, a2, s5
-	add a2, a2, s5
-	add a2, a2, s5
-	add a2, a2, s5
-	add a2, a2, s5
-	add a2, a2, s5
-	add a2, a2, s5
+	addi a5, zero, 6
+	mul a5, a5, s5
+	add a5, a5, a7
+	addi a6, zero, 6
+	mul a6, a6, s5
+	add a6, a6, a7
+	addi a2, zero, 9
+	mul a2, a2, s5
+	add a2, a2, a7
 	addi t3, a5, 0
 	addi t4, a6, 0
 	addi a0, a2, 0
@@ -1118,67 +659,17 @@ vg_rsa_keygen_candidate:
 	addi t2, zero, 0
 	sub t2, t2, s0
 	and s0, s0, t2
-	addi t3, a7, 0
-	add t3, t3, s5
-	add t3, t3, s5
-	add t3, t3, s5
-	add t3, t3, s5
-	add t3, t3, s5
-	add t3, t3, s5
-	add t3, t3, s5
-	add t3, t3, s5
-	add t3, t3, s5
-	add t3, t3, s5
-	add t3, t3, s5
-	add t3, t3, s5
-	add t3, t3, s5
-	add t3, t3, s5
-	add t3, t3, s5
-	add t3, t3, s5
-	add t3, t3, s5
-	add t3, t3, s5
-	add t3, t3, s5
-	add t3, t3, s5
-	add t3, t3, s5
-	add t3, t3, s5
-	add t3, t3, s5
-	add t3, t3, s5
-	add t3, t3, s5
-	add t3, t3, s5
-	add t3, t3, s5
+	addi t3, zero, 27
+	mul t3, t3, s5
+	add t3, t3, a7
 	slli t2, t0, 3
 	add t3, t3, t2
 	sd s0, 0(t3)
 	addi s3, zero, -1
 	addi t3, a7, 0
-	addi t4, a7, 0
-	add t4, t4, s5
-	add t4, t4, s5
-	add t4, t4, s5
-	add t4, t4, s5
-	add t4, t4, s5
-	add t4, t4, s5
-	add t4, t4, s5
-	add t4, t4, s5
-	add t4, t4, s5
-	add t4, t4, s5
-	add t4, t4, s5
-	add t4, t4, s5
-	add t4, t4, s5
-	add t4, t4, s5
-	add t4, t4, s5
-	add t4, t4, s5
-	add t4, t4, s5
-	add t4, t4, s5
-	add t4, t4, s5
-	add t4, t4, s5
-	add t4, t4, s5
-	add t4, t4, s5
-	add t4, t4, s5
-	add t4, t4, s5
-	add t4, t4, s5
-	add t4, t4, s5
-	add t4, t4, s5
+	addi t4, zero, 27
+	mul t4, t4, s5
+	add t4, t4, a7
 	ld s0, 0(t3)
 	addi t3, t3, 8
 	addi t5, t0, -1
@@ -1201,34 +692,9 @@ vg_rsa_keygen_candidate:
 	and s4, s4, s3
 	xor s4, s4, s0
 	sd s4, 0(t4)
-	addi t3, a7, 0
-	add t3, t3, s5
-	add t3, t3, s5
-	add t3, t3, s5
-	add t3, t3, s5
-	add t3, t3, s5
-	add t3, t3, s5
-	add t3, t3, s5
-	add t3, t3, s5
-	add t3, t3, s5
-	add t3, t3, s5
-	add t3, t3, s5
-	add t3, t3, s5
-	add t3, t3, s5
-	add t3, t3, s5
-	add t3, t3, s5
-	add t3, t3, s5
-	add t3, t3, s5
-	add t3, t3, s5
-	add t3, t3, s5
-	add t3, t3, s5
-	add t3, t3, s5
-	add t3, t3, s5
-	add t3, t3, s5
-	add t3, t3, s5
-	add t3, t3, s5
-	add t3, t3, s5
-	add t3, t3, s5
+	addi t3, zero, 27
+	mul t3, t3, s5
+	add t3, t3, a7
 	slli t2, t0, 3
 	add t3, t3, t2
 	ld t3, 0(t3)
@@ -1242,62 +708,12 @@ vg_rsa_keygen_candidate:
 	addi t2, zero, 0
 	sltu s3, t2, t3
 	sub s3, t2, s3
-	addi t3, a7, 0
-	add t3, t3, s5
-	add t3, t3, s5
-	add t3, t3, s5
-	add t3, t3, s5
-	add t3, t3, s5
-	add t3, t3, s5
-	add t3, t3, s5
-	add t3, t3, s5
-	add t3, t3, s5
-	add t3, t3, s5
-	add t3, t3, s5
-	add t3, t3, s5
-	add t3, t3, s5
-	add t3, t3, s5
-	add t3, t3, s5
-	add t3, t3, s5
-	add t3, t3, s5
-	add t3, t3, s5
-	add t3, t3, s5
-	add t3, t3, s5
-	add t3, t3, s5
-	add t3, t3, s5
-	add t3, t3, s5
-	add t3, t3, s5
-	add t3, t3, s5
-	add t3, t3, s5
-	add t3, t3, s5
-	addi t4, a7, 0
-	add t4, t4, s5
-	add t4, t4, s5
-	add t4, t4, s5
-	add t4, t4, s5
-	add t4, t4, s5
-	add t4, t4, s5
-	add t4, t4, s5
-	add t4, t4, s5
-	add t4, t4, s5
-	add t4, t4, s5
-	add t4, t4, s5
-	add t4, t4, s5
-	add t4, t4, s5
-	add t4, t4, s5
-	add t4, t4, s5
-	add t4, t4, s5
-	add t4, t4, s5
-	add t4, t4, s5
-	add t4, t4, s5
-	add t4, t4, s5
-	add t4, t4, s5
-	add t4, t4, s5
-	add t4, t4, s5
-	add t4, t4, s5
-	add t4, t4, s5
-	add t4, t4, s5
-	add t4, t4, s5
+	addi t3, zero, 27
+	mul t3, t3, s5
+	add t3, t3, a7
+	addi t4, zero, 27
+	mul t4, t4, s5
+	add t4, t4, a7
 	ld s0, 0(t3)
 	addi t3, t3, 8
 	addi t5, t0, -1
@@ -1320,34 +736,9 @@ vg_rsa_keygen_candidate:
 	and s4, s4, s3
 	xor s4, s4, s0
 	sd s4, 0(t4)
-	addi t3, a7, 0
-	add t3, t3, s5
-	add t3, t3, s5
-	add t3, t3, s5
-	add t3, t3, s5
-	add t3, t3, s5
-	add t3, t3, s5
-	add t3, t3, s5
-	add t3, t3, s5
-	add t3, t3, s5
-	add t3, t3, s5
-	add t3, t3, s5
-	add t3, t3, s5
-	add t3, t3, s5
-	add t3, t3, s5
-	add t3, t3, s5
-	add t3, t3, s5
-	add t3, t3, s5
-	add t3, t3, s5
-	add t3, t3, s5
-	add t3, t3, s5
-	add t3, t3, s5
-	add t3, t3, s5
-	add t3, t3, s5
-	add t3, t3, s5
-	add t3, t3, s5
-	add t3, t3, s5
-	add t3, t3, s5
+	addi t3, zero, 27
+	mul t3, t3, s5
+	add t3, t3, a7
 	slli t2, t0, 3
 	add t3, t3, t2
 	ld t3, 0(t3)
@@ -1361,62 +752,12 @@ vg_rsa_keygen_candidate:
 	addi t2, zero, 0
 	sltu s3, t2, t3
 	sub s3, t2, s3
-	addi t3, a7, 0
-	add t3, t3, s5
-	add t3, t3, s5
-	add t3, t3, s5
-	add t3, t3, s5
-	add t3, t3, s5
-	add t3, t3, s5
-	add t3, t3, s5
-	add t3, t3, s5
-	add t3, t3, s5
-	add t3, t3, s5
-	add t3, t3, s5
-	add t3, t3, s5
-	add t3, t3, s5
-	add t3, t3, s5
-	add t3, t3, s5
-	add t3, t3, s5
-	add t3, t3, s5
-	add t3, t3, s5
-	add t3, t3, s5
-	add t3, t3, s5
-	add t3, t3, s5
-	add t3, t3, s5
-	add t3, t3, s5
-	add t3, t3, s5
-	add t3, t3, s5
-	add t3, t3, s5
-	add t3, t3, s5
-	addi t4, a7, 0
-	add t4, t4, s5
-	add t4, t4, s5
-	add t4, t4, s5
-	add t4, t4, s5
-	add t4, t4, s5
-	add t4, t4, s5
-	add t4, t4, s5
-	add t4, t4, s5
-	add t4, t4, s5
-	add t4, t4, s5
-	add t4, t4, s5
-	add t4, t4, s5
-	add t4, t4, s5
-	add t4, t4, s5
-	add t4, t4, s5
-	add t4, t4, s5
-	add t4, t4, s5
-	add t4, t4, s5
-	add t4, t4, s5
-	add t4, t4, s5
-	add t4, t4, s5
-	add t4, t4, s5
-	add t4, t4, s5
-	add t4, t4, s5
-	add t4, t4, s5
-	add t4, t4, s5
-	add t4, t4, s5
+	addi t3, zero, 27
+	mul t3, t3, s5
+	add t3, t3, a7
+	addi t4, zero, 27
+	mul t4, t4, s5
+	add t4, t4, a7
 	ld s0, 0(t3)
 	addi t3, t3, 8
 	addi t5, t0, -1
@@ -1439,34 +780,9 @@ vg_rsa_keygen_candidate:
 	and s4, s4, s3
 	xor s4, s4, s0
 	sd s4, 0(t4)
-	addi t3, a7, 0
-	add t3, t3, s5
-	add t3, t3, s5
-	add t3, t3, s5
-	add t3, t3, s5
-	add t3, t3, s5
-	add t3, t3, s5
-	add t3, t3, s5
-	add t3, t3, s5
-	add t3, t3, s5
-	add t3, t3, s5
-	add t3, t3, s5
-	add t3, t3, s5
-	add t3, t3, s5
-	add t3, t3, s5
-	add t3, t3, s5
-	add t3, t3, s5
-	add t3, t3, s5
-	add t3, t3, s5
-	add t3, t3, s5
-	add t3, t3, s5
-	add t3, t3, s5
-	add t3, t3, s5
-	add t3, t3, s5
-	add t3, t3, s5
-	add t3, t3, s5
-	add t3, t3, s5
-	add t3, t3, s5
+	addi t3, zero, 27
+	mul t3, t3, s5
+	add t3, t3, a7
 	slli t2, t0, 3
 	add t3, t3, t2
 	ld t3, 0(t3)
@@ -1480,62 +796,12 @@ vg_rsa_keygen_candidate:
 	addi t2, zero, 0
 	sltu s3, t2, t3
 	sub s3, t2, s3
-	addi t3, a7, 0
-	add t3, t3, s5
-	add t3, t3, s5
-	add t3, t3, s5
-	add t3, t3, s5
-	add t3, t3, s5
-	add t3, t3, s5
-	add t3, t3, s5
-	add t3, t3, s5
-	add t3, t3, s5
-	add t3, t3, s5
-	add t3, t3, s5
-	add t3, t3, s5
-	add t3, t3, s5
-	add t3, t3, s5
-	add t3, t3, s5
-	add t3, t3, s5
-	add t3, t3, s5
-	add t3, t3, s5
-	add t3, t3, s5
-	add t3, t3, s5
-	add t3, t3, s5
-	add t3, t3, s5
-	add t3, t3, s5
-	add t3, t3, s5
-	add t3, t3, s5
-	add t3, t3, s5
-	add t3, t3, s5
-	addi t4, a7, 0
-	add t4, t4, s5
-	add t4, t4, s5
-	add t4, t4, s5
-	add t4, t4, s5
-	add t4, t4, s5
-	add t4, t4, s5
-	add t4, t4, s5
-	add t4, t4, s5
-	add t4, t4, s5
-	add t4, t4, s5
-	add t4, t4, s5
-	add t4, t4, s5
-	add t4, t4, s5
-	add t4, t4, s5
-	add t4, t4, s5
-	add t4, t4, s5
-	add t4, t4, s5
-	add t4, t4, s5
-	add t4, t4, s5
-	add t4, t4, s5
-	add t4, t4, s5
-	add t4, t4, s5
-	add t4, t4, s5
-	add t4, t4, s5
-	add t4, t4, s5
-	add t4, t4, s5
-	add t4, t4, s5
+	addi t3, zero, 27
+	mul t3, t3, s5
+	add t3, t3, a7
+	addi t4, zero, 27
+	mul t4, t4, s5
+	add t4, t4, a7
 	ld s0, 0(t3)
 	addi t3, t3, 8
 	addi t5, t0, -1
@@ -1651,13 +917,9 @@ vg_rsa_keygen_candidate:
 	add a5, a5, s5
 	add a5, a5, s5
 	add a5, a5, s5
-	addi a6, a7, 0
-	add a6, a6, s5
-	add a6, a6, s5
-	add a6, a6, s5
-	add a6, a6, s5
-	add a6, a6, s5
-	add a6, a6, s5
+	addi a6, zero, 6
+	mul a6, a6, s5
+	add a6, a6, a7
 	addi t3, a5, 0
 	addi t4, a6, 0
 	addi a0, a7, 0
@@ -1725,13 +987,9 @@ vg_rsa_keygen_candidate:
 	add a6, a6, s5
 	add a6, a6, s5
 	add a6, a6, s5
-	addi a2, a7, 0
-	add a2, a2, s5
-	add a2, a2, s5
-	add a2, a2, s5
-	add a2, a2, s5
-	add a2, a2, s5
-	add a2, a2, s5
+	addi a2, zero, 6
+	mul a2, a2, s5
+	add a2, a2, a7
 	addi t3, a5, 0
 	addi t4, a6, 0
 	addi a0, a2, 0
@@ -1749,20 +1007,12 @@ vg_rsa_keygen_candidate:
 	addi t5, t5, -1
 	bnez t5, 250b
 	addi s4, zero, -1
-	addi a5, a7, 0
-	add a5, a5, s5
-	add a5, a5, s5
-	add a5, a5, s5
-	add a5, a5, s5
-	add a5, a5, s5
-	add a5, a5, s5
-	addi a6, a7, 0
-	add a6, a6, s5
-	add a6, a6, s5
-	add a6, a6, s5
-	add a6, a6, s5
-	add a6, a6, s5
-	add a6, a6, s5
+	addi a5, zero, 6
+	mul a5, a5, s5
+	add a5, a5, a7
+	addi a6, zero, 6
+	mul a6, a6, s5
+	add a6, a6, a7
 	addi a2, a7, 0
 	add a2, a2, s5
 	add a2, a2, s5
@@ -1787,12 +1037,9 @@ vg_rsa_keygen_candidate:
 	ld t2, 16(s6)
 	add t2, t2, s9
 	sd t2, 16(s6)
-	addi a2, a7, 0
-	add a2, a2, s5
-	add a2, a2, s5
-	add a2, a2, s5
-	add a2, a2, s5
-	add a2, a2, s5
+	addi a2, zero, 5
+	mul a2, a2, s5
+	add a2, a2, a7
 	addi a3, a7, 0
 	add a3, a3, s5
 	add a3, a3, s5

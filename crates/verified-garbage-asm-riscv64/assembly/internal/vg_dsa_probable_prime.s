@@ -70,29 +70,17 @@ vg_dsa_probable_prime:
 	add t2, t2, s5
 	add t2, t2, s5
 	sd t2, 96(s6)
-	addi t2, a7, 0
-	add t2, t2, s5
-	add t2, t2, s5
-	add t2, t2, s5
-	add t2, t2, s5
-	add t2, t2, s5
+	addi t2, zero, 5
+	mul t2, t2, s5
+	add t2, t2, a7
 	sd t2, 104(s6)
-	addi t2, a7, 0
-	add t2, t2, s5
-	add t2, t2, s5
-	add t2, t2, s5
-	add t2, t2, s5
-	add t2, t2, s5
-	add t2, t2, s5
+	addi t2, zero, 6
+	mul t2, t2, s5
+	add t2, t2, a7
 	sd t2, 112(s6)
-	addi t2, a7, 0
-	add t2, t2, s5
-	add t2, t2, s5
-	add t2, t2, s5
-	add t2, t2, s5
-	add t2, t2, s5
-	add t2, t2, s5
-	add t2, t2, s5
+	addi t2, zero, 7
+	mul t2, t2, s5
+	add t2, t2, a7
 	sd t2, 120(s6)
 	addi s7, a0, 0
 	addi s8, a6, 0
@@ -203,14 +191,9 @@ vg_dsa_probable_prime:
 	addi s1, zero, 0
 	sub t1, s1, s0
 	sd t1, 56(s6)
-	addi t3, a7, 0
-	add t3, t3, s5
-	add t3, t3, s5
-	add t3, t3, s5
-	add t3, t3, s5
-	add t3, t3, s5
-	add t3, t3, s5
-	add t3, t3, s5
+	addi t3, zero, 7
+	mul t3, t3, s5
+	add t3, t3, a7
 	addi t5, t0, 0
 	addi s0, zero, 0
 27:
@@ -218,33 +201,19 @@ vg_dsa_probable_prime:
 	addi t3, t3, 8
 	addi t5, t5, -1
 	bnez t5, 27b
-	addi t3, a7, 0
-	add t3, t3, s5
-	add t3, t3, s5
-	add t3, t3, s5
-	add t3, t3, s5
-	add t3, t3, s5
-	add t3, t3, s5
-	add t3, t3, s5
+	addi t3, zero, 7
+	mul t3, t3, s5
+	add t3, t3, a7
 	addi s0, zero, 1
 	sd s0, 0(t3)
-	addi a2, a7, 0
-	add a2, a2, s5
-	add a2, a2, s5
-	add a2, a2, s5
-	add a2, a2, s5
-	add a2, a2, s5
-	add a2, a2, s5
+	addi a2, zero, 6
+	mul a2, a2, s5
+	add a2, a2, a7
 	addi a3, a7, 0
 	add a3, a3, s5
-	addi a4, a7, 0
-	add a4, a4, s5
-	add a4, a4, s5
-	add a4, a4, s5
-	add a4, a4, s5
-	add a4, a4, s5
-	add a4, a4, s5
-	add a4, a4, s5
+	addi a4, zero, 7
+	mul a4, a4, s5
+	add a4, a4, a7
 	addi a5, a7, 0
 	add a5, a5, s5
 	add a5, a5, s5
@@ -256,24 +225,12 @@ vg_dsa_probable_prime:
 	addi a1, t1, 0
 	call {vg_bignum_mont_tail}
 	addi a5, a7, 0
-	addi a6, a7, 0
-	add a6, a6, s5
-	add a6, a6, s5
-	add a6, a6, s5
-	add a6, a6, s5
-	add a6, a6, s5
-	add a6, a6, s5
-	add a6, a6, s5
-	add a6, a6, s5
-	add a6, a6, s5
-	add a6, a6, s5
-	addi t2, a7, 0
-	add t2, t2, s5
-	add t2, t2, s5
-	add t2, t2, s5
-	add t2, t2, s5
-	add t2, t2, s5
-	add t2, t2, s5
+	addi a6, zero, 10
+	mul a6, a6, s5
+	add a6, a6, a7
+	addi t2, zero, 6
+	mul t2, t2, s5
+	add t2, t2, a7
 	addi a7, t2, 0
 	addi t3, a5, 0
 	addi t4, a6, 0
@@ -300,30 +257,15 @@ vg_dsa_probable_prime:
 	sub s4, s1, s0
 	addi a7, s6, 256
 	addi s4, zero, -1
-	addi a5, a7, 0
-	add a5, a5, s5
-	add a5, a5, s5
-	add a5, a5, s5
-	add a5, a5, s5
-	add a5, a5, s5
-	add a5, a5, s5
-	addi a6, a7, 0
-	add a6, a6, s5
-	add a6, a6, s5
-	add a6, a6, s5
-	add a6, a6, s5
-	add a6, a6, s5
-	add a6, a6, s5
-	addi a2, a7, 0
-	add a2, a2, s5
-	add a2, a2, s5
-	add a2, a2, s5
-	add a2, a2, s5
-	add a2, a2, s5
-	add a2, a2, s5
-	add a2, a2, s5
-	add a2, a2, s5
-	add a2, a2, s5
+	addi a5, zero, 6
+	mul a5, a5, s5
+	add a5, a5, a7
+	addi a6, zero, 6
+	mul a6, a6, s5
+	add a6, a6, a7
+	addi a2, zero, 9
+	mul a2, a2, s5
+	add a2, a2, a7
 	addi t3, a5, 0
 	addi t4, a6, 0
 	addi a0, a2, 0
@@ -359,67 +301,17 @@ vg_dsa_probable_prime:
 	addi t2, zero, 0
 	sub t2, t2, s0
 	and s0, s0, t2
-	addi t3, a7, 0
-	add t3, t3, s5
-	add t3, t3, s5
-	add t3, t3, s5
-	add t3, t3, s5
-	add t3, t3, s5
-	add t3, t3, s5
-	add t3, t3, s5
-	add t3, t3, s5
-	add t3, t3, s5
-	add t3, t3, s5
-	add t3, t3, s5
-	add t3, t3, s5
-	add t3, t3, s5
-	add t3, t3, s5
-	add t3, t3, s5
-	add t3, t3, s5
-	add t3, t3, s5
-	add t3, t3, s5
-	add t3, t3, s5
-	add t3, t3, s5
-	add t3, t3, s5
-	add t3, t3, s5
-	add t3, t3, s5
-	add t3, t3, s5
-	add t3, t3, s5
-	add t3, t3, s5
-	add t3, t3, s5
+	addi t3, zero, 27
+	mul t3, t3, s5
+	add t3, t3, a7
 	slli t2, t0, 3
 	add t3, t3, t2
 	sd s0, 0(t3)
 	addi s3, zero, -1
 	addi t3, a7, 0
-	addi t4, a7, 0
-	add t4, t4, s5
-	add t4, t4, s5
-	add t4, t4, s5
-	add t4, t4, s5
-	add t4, t4, s5
-	add t4, t4, s5
-	add t4, t4, s5
-	add t4, t4, s5
-	add t4, t4, s5
-	add t4, t4, s5
-	add t4, t4, s5
-	add t4, t4, s5
-	add t4, t4, s5
-	add t4, t4, s5
-	add t4, t4, s5
-	add t4, t4, s5
-	add t4, t4, s5
-	add t4, t4, s5
-	add t4, t4, s5
-	add t4, t4, s5
-	add t4, t4, s5
-	add t4, t4, s5
-	add t4, t4, s5
-	add t4, t4, s5
-	add t4, t4, s5
-	add t4, t4, s5
-	add t4, t4, s5
+	addi t4, zero, 27
+	mul t4, t4, s5
+	add t4, t4, a7
 	ld s0, 0(t3)
 	addi t3, t3, 8
 	addi t5, t0, -1
@@ -442,34 +334,9 @@ vg_dsa_probable_prime:
 	and s4, s4, s3
 	xor s4, s4, s0
 	sd s4, 0(t4)
-	addi t3, a7, 0
-	add t3, t3, s5
-	add t3, t3, s5
-	add t3, t3, s5
-	add t3, t3, s5
-	add t3, t3, s5
-	add t3, t3, s5
-	add t3, t3, s5
-	add t3, t3, s5
-	add t3, t3, s5
-	add t3, t3, s5
-	add t3, t3, s5
-	add t3, t3, s5
-	add t3, t3, s5
-	add t3, t3, s5
-	add t3, t3, s5
-	add t3, t3, s5
-	add t3, t3, s5
-	add t3, t3, s5
-	add t3, t3, s5
-	add t3, t3, s5
-	add t3, t3, s5
-	add t3, t3, s5
-	add t3, t3, s5
-	add t3, t3, s5
-	add t3, t3, s5
-	add t3, t3, s5
-	add t3, t3, s5
+	addi t3, zero, 27
+	mul t3, t3, s5
+	add t3, t3, a7
 	slli t2, t0, 3
 	add t3, t3, t2
 	ld t3, 0(t3)
@@ -483,62 +350,12 @@ vg_dsa_probable_prime:
 	addi t2, zero, 0
 	sltu s3, t2, t3
 	sub s3, t2, s3
-	addi t3, a7, 0
-	add t3, t3, s5
-	add t3, t3, s5
-	add t3, t3, s5
-	add t3, t3, s5
-	add t3, t3, s5
-	add t3, t3, s5
-	add t3, t3, s5
-	add t3, t3, s5
-	add t3, t3, s5
-	add t3, t3, s5
-	add t3, t3, s5
-	add t3, t3, s5
-	add t3, t3, s5
-	add t3, t3, s5
-	add t3, t3, s5
-	add t3, t3, s5
-	add t3, t3, s5
-	add t3, t3, s5
-	add t3, t3, s5
-	add t3, t3, s5
-	add t3, t3, s5
-	add t3, t3, s5
-	add t3, t3, s5
-	add t3, t3, s5
-	add t3, t3, s5
-	add t3, t3, s5
-	add t3, t3, s5
-	addi t4, a7, 0
-	add t4, t4, s5
-	add t4, t4, s5
-	add t4, t4, s5
-	add t4, t4, s5
-	add t4, t4, s5
-	add t4, t4, s5
-	add t4, t4, s5
-	add t4, t4, s5
-	add t4, t4, s5
-	add t4, t4, s5
-	add t4, t4, s5
-	add t4, t4, s5
-	add t4, t4, s5
-	add t4, t4, s5
-	add t4, t4, s5
-	add t4, t4, s5
-	add t4, t4, s5
-	add t4, t4, s5
-	add t4, t4, s5
-	add t4, t4, s5
-	add t4, t4, s5
-	add t4, t4, s5
-	add t4, t4, s5
-	add t4, t4, s5
-	add t4, t4, s5
-	add t4, t4, s5
-	add t4, t4, s5
+	addi t3, zero, 27
+	mul t3, t3, s5
+	add t3, t3, a7
+	addi t4, zero, 27
+	mul t4, t4, s5
+	add t4, t4, a7
 	ld s0, 0(t3)
 	addi t3, t3, 8
 	addi t5, t0, -1
@@ -561,34 +378,9 @@ vg_dsa_probable_prime:
 	and s4, s4, s3
 	xor s4, s4, s0
 	sd s4, 0(t4)
-	addi t3, a7, 0
-	add t3, t3, s5
-	add t3, t3, s5
-	add t3, t3, s5
-	add t3, t3, s5
-	add t3, t3, s5
-	add t3, t3, s5
-	add t3, t3, s5
-	add t3, t3, s5
-	add t3, t3, s5
-	add t3, t3, s5
-	add t3, t3, s5
-	add t3, t3, s5
-	add t3, t3, s5
-	add t3, t3, s5
-	add t3, t3, s5
-	add t3, t3, s5
-	add t3, t3, s5
-	add t3, t3, s5
-	add t3, t3, s5
-	add t3, t3, s5
-	add t3, t3, s5
-	add t3, t3, s5
-	add t3, t3, s5
-	add t3, t3, s5
-	add t3, t3, s5
-	add t3, t3, s5
-	add t3, t3, s5
+	addi t3, zero, 27
+	mul t3, t3, s5
+	add t3, t3, a7
 	slli t2, t0, 3
 	add t3, t3, t2
 	ld t3, 0(t3)
@@ -602,62 +394,12 @@ vg_dsa_probable_prime:
 	addi t2, zero, 0
 	sltu s3, t2, t3
 	sub s3, t2, s3
-	addi t3, a7, 0
-	add t3, t3, s5
-	add t3, t3, s5
-	add t3, t3, s5
-	add t3, t3, s5
-	add t3, t3, s5
-	add t3, t3, s5
-	add t3, t3, s5
-	add t3, t3, s5
-	add t3, t3, s5
-	add t3, t3, s5
-	add t3, t3, s5
-	add t3, t3, s5
-	add t3, t3, s5
-	add t3, t3, s5
-	add t3, t3, s5
-	add t3, t3, s5
-	add t3, t3, s5
-	add t3, t3, s5
-	add t3, t3, s5
-	add t3, t3, s5
-	add t3, t3, s5
-	add t3, t3, s5
-	add t3, t3, s5
-	add t3, t3, s5
-	add t3, t3, s5
-	add t3, t3, s5
-	add t3, t3, s5
-	addi t4, a7, 0
-	add t4, t4, s5
-	add t4, t4, s5
-	add t4, t4, s5
-	add t4, t4, s5
-	add t4, t4, s5
-	add t4, t4, s5
-	add t4, t4, s5
-	add t4, t4, s5
-	add t4, t4, s5
-	add t4, t4, s5
-	add t4, t4, s5
-	add t4, t4, s5
-	add t4, t4, s5
-	add t4, t4, s5
-	add t4, t4, s5
-	add t4, t4, s5
-	add t4, t4, s5
-	add t4, t4, s5
-	add t4, t4, s5
-	add t4, t4, s5
-	add t4, t4, s5
-	add t4, t4, s5
-	add t4, t4, s5
-	add t4, t4, s5
-	add t4, t4, s5
-	add t4, t4, s5
-	add t4, t4, s5
+	addi t3, zero, 27
+	mul t3, t3, s5
+	add t3, t3, a7
+	addi t4, zero, 27
+	mul t4, t4, s5
+	add t4, t4, a7
 	ld s0, 0(t3)
 	addi t3, t3, 8
 	addi t5, t0, -1
@@ -680,34 +422,9 @@ vg_dsa_probable_prime:
 	and s4, s4, s3
 	xor s4, s4, s0
 	sd s4, 0(t4)
-	addi t3, a7, 0
-	add t3, t3, s5
-	add t3, t3, s5
-	add t3, t3, s5
-	add t3, t3, s5
-	add t3, t3, s5
-	add t3, t3, s5
-	add t3, t3, s5
-	add t3, t3, s5
-	add t3, t3, s5
-	add t3, t3, s5
-	add t3, t3, s5
-	add t3, t3, s5
-	add t3, t3, s5
-	add t3, t3, s5
-	add t3, t3, s5
-	add t3, t3, s5
-	add t3, t3, s5
-	add t3, t3, s5
-	add t3, t3, s5
-	add t3, t3, s5
-	add t3, t3, s5
-	add t3, t3, s5
-	add t3, t3, s5
-	add t3, t3, s5
-	add t3, t3, s5
-	add t3, t3, s5
-	add t3, t3, s5
+	addi t3, zero, 27
+	mul t3, t3, s5
+	add t3, t3, a7
 	slli t2, t0, 3
 	add t3, t3, t2
 	ld t3, 0(t3)
@@ -721,62 +438,12 @@ vg_dsa_probable_prime:
 	addi t2, zero, 0
 	sltu s3, t2, t3
 	sub s3, t2, s3
-	addi t3, a7, 0
-	add t3, t3, s5
-	add t3, t3, s5
-	add t3, t3, s5
-	add t3, t3, s5
-	add t3, t3, s5
-	add t3, t3, s5
-	add t3, t3, s5
-	add t3, t3, s5
-	add t3, t3, s5
-	add t3, t3, s5
-	add t3, t3, s5
-	add t3, t3, s5
-	add t3, t3, s5
-	add t3, t3, s5
-	add t3, t3, s5
-	add t3, t3, s5
-	add t3, t3, s5
-	add t3, t3, s5
-	add t3, t3, s5
-	add t3, t3, s5
-	add t3, t3, s5
-	add t3, t3, s5
-	add t3, t3, s5
-	add t3, t3, s5
-	add t3, t3, s5
-	add t3, t3, s5
-	add t3, t3, s5
-	addi t4, a7, 0
-	add t4, t4, s5
-	add t4, t4, s5
-	add t4, t4, s5
-	add t4, t4, s5
-	add t4, t4, s5
-	add t4, t4, s5
-	add t4, t4, s5
-	add t4, t4, s5
-	add t4, t4, s5
-	add t4, t4, s5
-	add t4, t4, s5
-	add t4, t4, s5
-	add t4, t4, s5
-	add t4, t4, s5
-	add t4, t4, s5
-	add t4, t4, s5
-	add t4, t4, s5
-	add t4, t4, s5
-	add t4, t4, s5
-	add t4, t4, s5
-	add t4, t4, s5
-	add t4, t4, s5
-	add t4, t4, s5
-	add t4, t4, s5
-	add t4, t4, s5
-	add t4, t4, s5
-	add t4, t4, s5
+	addi t3, zero, 27
+	mul t3, t3, s5
+	add t3, t3, a7
+	addi t4, zero, 27
+	mul t4, t4, s5
+	add t4, t4, a7
 	ld s0, 0(t3)
 	addi t3, t3, 8
 	addi t5, t0, -1
@@ -900,13 +567,9 @@ vg_dsa_probable_prime:
 	add a5, a5, s5
 	add a5, a5, s5
 	add a5, a5, s5
-	addi a6, a7, 0
-	add a6, a6, s5
-	add a6, a6, s5
-	add a6, a6, s5
-	add a6, a6, s5
-	add a6, a6, s5
-	add a6, a6, s5
+	addi a6, zero, 6
+	mul a6, a6, s5
+	add a6, a6, a7
 	addi t3, a5, 0
 	addi t4, a6, 0
 	addi a0, a7, 0
@@ -981,12 +644,9 @@ vg_dsa_probable_prime:
 	and t2, t2, t4
 	sd t2, 0(t3)
 224:
-	addi a2, a7, 0
-	add a2, a2, s5
-	add a2, a2, s5
-	add a2, a2, s5
-	add a2, a2, s5
-	add a2, a2, s5
+	addi a2, zero, 5
+	mul a2, a2, s5
+	add a2, a2, a7
 	addi a3, a7, 0
 	add a3, a3, s5
 	add a3, a3, s5

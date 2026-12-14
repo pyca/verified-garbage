@@ -178,13 +178,9 @@ vg_ffdh_generate_key_cached:
 	add t2, t2, a4
 	sub t2, a3, t2
 	beqz t2, 211f
-	addi t3, a7, 0
-	add t3, t3, s5
-	add t3, t3, s5
-	add t3, t3, s5
-	add t3, t3, s5
-	add t3, t3, s5
-	add t3, t3, s5
+	addi t3, zero, 6
+	mul t3, t3, s5
+	add t3, t3, a7
 	addi t4, a7, 0
 	addi t5, t0, 0
 213:
@@ -194,13 +190,9 @@ vg_ffdh_generate_key_cached:
 	addi t4, t4, 8
 	addi t5, t5, -1
 	bnez t5, 213b
-	addi t3, a7, 0
-	add t3, t3, s5
-	add t3, t3, s5
-	add t3, t3, s5
-	add t3, t3, s5
-	add t3, t3, s5
-	add t3, t3, s5
+	addi t3, zero, 6
+	mul t3, t3, s5
+	add t3, t3, a7
 	ld s0, 0(t3)
 	xori s0, s0, 1
 	sd s0, 0(t3)
@@ -263,12 +255,9 @@ vg_ffdh_generate_key_cached:
 	sub s4, s1, s0
 	addi a7, s6, 256
 	addi s9, s4, 0
-	addi t3, a7, 0
-	add t3, t3, s5
-	add t3, t3, s5
-	add t3, t3, s5
-	add t3, t3, s5
-	add t3, t3, s5
+	addi t3, zero, 5
+	mul t3, t3, s5
+	add t3, t3, a7
 	addi t5, t0, 0
 	addi s0, zero, 0
 217:
@@ -282,12 +271,9 @@ vg_ffdh_generate_key_cached:
 	add t3, t3, s5
 	add t3, t3, s5
 	add t3, t3, s5
-	addi t4, a7, 0
-	add t4, t4, s5
-	add t4, t4, s5
-	add t4, t4, s5
-	add t4, t4, s5
-	add t4, t4, s5
+	addi t4, zero, 5
+	mul t4, t4, s5
+	add t4, t4, a7
 	addi t5, t0, 0
 	addi s1, zero, 0
 218:
@@ -352,14 +338,9 @@ vg_ffdh_generate_key_cached:
 	addi t4, t4, 8
 	addi t5, t5, -1
 	bnez t5, 221b
-	addi t3, a7, 0
-	add t3, t3, s5
-	add t3, t3, s5
-	add t3, t3, s5
-	add t3, t3, s5
-	add t3, t3, s5
-	add t3, t3, s5
-	add t3, t3, s5
+	addi t3, zero, 7
+	mul t3, t3, s5
+	add t3, t3, a7
 	addi t5, t0, 0
 	addi s0, zero, 0
 222:
@@ -367,33 +348,19 @@ vg_ffdh_generate_key_cached:
 	addi t3, t3, 8
 	addi t5, t5, -1
 	bnez t5, 222b
-	addi t3, a7, 0
-	add t3, t3, s5
-	add t3, t3, s5
-	add t3, t3, s5
-	add t3, t3, s5
-	add t3, t3, s5
-	add t3, t3, s5
-	add t3, t3, s5
+	addi t3, zero, 7
+	mul t3, t3, s5
+	add t3, t3, a7
 	addi s0, zero, 1
 	sd s0, 0(t3)
-	addi a2, a7, 0
-	add a2, a2, s5
-	add a2, a2, s5
-	add a2, a2, s5
-	add a2, a2, s5
-	add a2, a2, s5
-	add a2, a2, s5
+	addi a2, zero, 6
+	mul a2, a2, s5
+	add a2, a2, a7
 	addi a3, a7, 0
 	add a3, a3, s5
-	addi a4, a7, 0
-	add a4, a4, s5
-	add a4, a4, s5
-	add a4, a4, s5
-	add a4, a4, s5
-	add a4, a4, s5
-	add a4, a4, s5
-	add a4, a4, s5
+	addi a4, zero, 7
+	mul a4, a4, s5
+	add a4, a4, a7
 	addi a5, a7, 0
 	add a5, a5, s5
 	add a5, a5, s5
@@ -406,27 +373,15 @@ vg_ffdh_generate_key_cached:
 	call {vg_bignum_mont_tail}
 	addi s9, s7, 0
 223:
-	addi a2, a7, 0
-	add a2, a2, s5
-	add a2, a2, s5
-	add a2, a2, s5
-	add a2, a2, s5
-	add a2, a2, s5
-	add a2, a2, s5
-	addi a3, a7, 0
-	add a3, a3, s5
-	add a3, a3, s5
-	add a3, a3, s5
-	add a3, a3, s5
-	add a3, a3, s5
-	add a3, a3, s5
-	addi a4, a7, 0
-	add a4, a4, s5
-	add a4, a4, s5
-	add a4, a4, s5
-	add a4, a4, s5
-	add a4, a4, s5
-	add a4, a4, s5
+	addi a2, zero, 6
+	mul a2, a2, s5
+	add a2, a2, a7
+	addi a3, zero, 6
+	mul a3, a3, s5
+	add a3, a3, a7
+	addi a4, zero, 6
+	mul a4, a4, s5
+	add a4, a4, a7
 	addi a5, a7, 0
 	add a5, a5, s5
 	add a5, a5, s5
@@ -568,12 +523,9 @@ vg_ffdh_generate_key_cached:
 	add a6, a6, s5
 	add a6, a6, s5
 	add a6, a6, s5
-	addi a2, a7, 0
-	add a2, a2, s5
-	add a2, a2, s5
-	add a2, a2, s5
-	add a2, a2, s5
-	add a2, a2, s5
+	addi a2, zero, 5
+	mul a2, a2, s5
+	add a2, a2, a7
 	addi t3, a5, 0
 	addi t4, a6, 0
 	addi a0, a2, 0
@@ -617,12 +569,9 @@ vg_ffdh_generate_key_cached:
 	add a5, a5, s5
 	add a5, a5, s5
 	add a5, a5, s5
-	addi a6, a7, 0
-	add a6, a6, s5
-	add a6, a6, s5
-	add a6, a6, s5
-	add a6, a6, s5
-	add a6, a6, s5
+	addi a6, zero, 5
+	mul a6, a6, s5
+	add a6, a6, a7
 	addi a2, a7, 0
 	add a2, a2, s5
 	add a2, a2, s5
@@ -647,20 +596,12 @@ vg_ffdh_generate_key_cached:
 	addi a3, a3, 1
 	addi t2, a3, -32
 	bnez t2, 235b
-	addi a2, a7, 0
-	add a2, a2, s5
-	add a2, a2, s5
-	add a2, a2, s5
-	add a2, a2, s5
-	add a2, a2, s5
-	add a2, a2, s5
-	addi a3, a7, 0
-	add a3, a3, s5
-	add a3, a3, s5
-	add a3, a3, s5
-	add a3, a3, s5
-	add a3, a3, s5
-	add a3, a3, s5
+	addi a2, zero, 6
+	mul a2, a2, s5
+	add a2, a2, a7
+	addi a3, zero, 6
+	mul a3, a3, s5
+	add a3, a3, a7
 	addi a4, a7, 0
 	add a4, a4, s5
 	add a4, a4, s5
@@ -683,21 +624,12 @@ vg_ffdh_generate_key_cached:
 	add a2, a2, s5
 	add a2, a2, s5
 	add a2, a2, s5
-	addi a3, a7, 0
-	add a3, a3, s5
-	add a3, a3, s5
-	add a3, a3, s5
-	add a3, a3, s5
-	add a3, a3, s5
-	add a3, a3, s5
-	addi a4, a7, 0
-	add a4, a4, s5
-	add a4, a4, s5
-	add a4, a4, s5
-	add a4, a4, s5
-	add a4, a4, s5
-	add a4, a4, s5
-	add a4, a4, s5
+	addi a3, zero, 6
+	mul a3, a3, s5
+	add a3, a3, a7
+	addi a4, zero, 7
+	mul a4, a4, s5
+	add a4, a4, a7
 	addi a5, a7, 0
 	add a5, a5, s5
 	add a5, a5, s5
@@ -708,12 +640,9 @@ vg_ffdh_generate_key_cached:
 	addi a0, t0, 0
 	addi a1, t1, 0
 	call {vg_bignum_mont_tail}
-	addi t3, a7, 0
-	add t3, t3, s5
-	add t3, t3, s5
-	add t3, t3, s5
-	add t3, t3, s5
-	add t3, t3, s5
+	addi t3, zero, 5
+	mul t3, t3, s5
+	add t3, t3, a7
 	addi t5, t0, 0
 	addi s0, zero, 0
 240:
@@ -721,14 +650,9 @@ vg_ffdh_generate_key_cached:
 	addi t3, t3, 8
 	addi t5, t5, -1
 	bnez t5, 240b
-	addi t3, a7, 0
-	add t3, t3, s5
-	add t3, t3, s5
-	add t3, t3, s5
-	add t3, t3, s5
-	add t3, t3, s5
-	add t3, t3, s5
-	add t3, t3, s5
+	addi t3, zero, 7
+	mul t3, t3, s5
+	add t3, t3, a7
 	addi t5, t0, 0
 	addi s0, zero, 0
 241:
@@ -736,23 +660,14 @@ vg_ffdh_generate_key_cached:
 	addi t3, t3, 8
 	addi t5, t5, -1
 	bnez t5, 241b
-	addi t3, a7, 0
-	add t3, t3, s5
-	add t3, t3, s5
-	add t3, t3, s5
-	add t3, t3, s5
-	add t3, t3, s5
-	add t3, t3, s5
-	add t3, t3, s5
+	addi t3, zero, 7
+	mul t3, t3, s5
+	add t3, t3, a7
 	addi s0, zero, 1
 	sd s0, 0(t3)
-	addi t3, a7, 0
-	add t3, t3, s5
-	add t3, t3, s5
-	add t3, t3, s5
-	add t3, t3, s5
-	add t3, t3, s5
-	add t3, t3, s5
+	addi t3, zero, 6
+	mul t3, t3, s5
+	add t3, t3, a7
 	addi t4, a7, 0
 	addi t5, t0, 0
 242:
@@ -762,13 +677,9 @@ vg_ffdh_generate_key_cached:
 	addi t4, t4, 8
 	addi t5, t5, -1
 	bnez t5, 242b
-	addi t3, a7, 0
-	add t3, t3, s5
-	add t3, t3, s5
-	add t3, t3, s5
-	add t3, t3, s5
-	add t3, t3, s5
-	add t3, t3, s5
+	addi t3, zero, 6
+	mul t3, t3, s5
+	add t3, t3, a7
 	ld s0, 0(t3)
 	xori s0, s0, 1
 	sd s0, 0(t3)
@@ -779,12 +690,9 @@ vg_ffdh_generate_key_cached:
 	add t3, t3, s5
 	add t3, t3, s5
 	add t3, t3, s5
-	addi t4, a7, 0
-	add t4, t4, s5
-	add t4, t4, s5
-	add t4, t4, s5
-	add t4, t4, s5
-	add t4, t4, s5
+	addi t4, zero, 5
+	mul t4, t4, s5
+	add t4, t4, a7
 	addi t5, t0, 0
 	addi s1, zero, 0
 243:
@@ -808,14 +716,9 @@ vg_ffdh_generate_key_cached:
 	add t3, t3, s5
 	add t3, t3, s5
 	add t3, t3, s5
-	addi t4, a7, 0
-	add t4, t4, s5
-	add t4, t4, s5
-	add t4, t4, s5
-	add t4, t4, s5
-	add t4, t4, s5
-	add t4, t4, s5
-	add t4, t4, s5
+	addi t4, zero, 7
+	mul t4, t4, s5
+	add t4, t4, a7
 	addi t5, t0, 0
 	addi s1, zero, 0
 244:
@@ -839,13 +742,9 @@ vg_ffdh_generate_key_cached:
 	add t3, t3, s5
 	add t3, t3, s5
 	add t3, t3, s5
-	addi t4, a7, 0
-	add t4, t4, s5
-	add t4, t4, s5
-	add t4, t4, s5
-	add t4, t4, s5
-	add t4, t4, s5
-	add t4, t4, s5
+	addi t4, zero, 6
+	mul t4, t4, s5
+	add t4, t4, a7
 	addi t5, t0, 0
 	addi s1, zero, 0
 245:

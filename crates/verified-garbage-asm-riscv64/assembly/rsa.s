@@ -406,13 +406,9 @@ vg_rsa_private_precompute:
 	srli t2, t2, 63
 	addi t3, zero, 0
 	sub s9, t3, t2
-	addi a5, a7, 0
-	add a5, a5, s5
-	add a5, a5, s5
-	add a5, a5, s5
-	add a5, a5, s5
-	add a5, a5, s5
-	add a5, a5, s5
+	addi a5, zero, 6
+	mul a5, a5, s5
+	add a5, a5, a7
 	addi a6, a7, 0
 	add a6, a6, s5
 	add a6, a6, s5
@@ -444,14 +440,9 @@ vg_rsa_private_precompute:
 	sub s4, s1, s0
 	addi a7, ra, 0
 	and s9, s9, s4
-	addi a5, a7, 0
-	add a5, a5, s5
-	add a5, a5, s5
-	add a5, a5, s5
-	add a5, a5, s5
-	add a5, a5, s5
-	add a5, a5, s5
-	add a5, a5, s5
+	addi a5, zero, 7
+	mul a5, a5, s5
+	add a5, a5, a7
 	addi a6, a7, 0
 	add a6, a6, s5
 	add a6, a6, s5
@@ -486,13 +477,9 @@ vg_rsa_private_precompute:
 	sub s4, s1, s0
 	addi a7, ra, 0
 	and s9, s9, s4
-	addi t3, a7, 0
-	add t3, t3, s5
-	add t3, t3, s5
-	add t3, t3, s5
-	add t3, t3, s5
-	add t3, t3, s5
-	add t3, t3, s5
+	addi t3, zero, 6
+	mul t3, t3, s5
+	add t3, t3, a7
 	addi t5, t0, 0
 	addi s0, zero, 0
 218:
@@ -505,22 +492,15 @@ vg_rsa_private_precompute:
 	add a0, a0, s5
 	add a0, a0, s5
 	add a0, a0, s5
-	addi a1, a7, 0
-	add a1, a1, s5
-	add a1, a1, s5
-	add a1, a1, s5
-	add a1, a1, s5
-	add a1, a1, s5
-	add a1, a1, s5
+	addi a1, zero, 6
+	mul a1, a1, s5
+	add a1, a1, a7
 219:
 	ld a6, 0(a0)
 	addi t3, a1, 0
-	addi t4, a7, 0
-	add t4, t4, s5
-	add t4, t4, s5
-	add t4, t4, s5
-	add t4, t4, s5
-	add t4, t4, s5
+	addi t4, zero, 5
+	mul t4, t4, s5
+	add t4, t4, a7
 	addi t5, t1, 0
 	addi s1, zero, 0
 220:
@@ -544,13 +524,9 @@ vg_rsa_private_precompute:
 	addi a1, a1, 8
 	addi a3, a3, -1
 	bnez a3, 219b
-	addi a5, a7, 0
-	add a5, a5, s5
-	add a5, a5, s5
-	add a5, a5, s5
-	add a5, a5, s5
-	add a5, a5, s5
-	add a5, a5, s5
+	addi a5, zero, 6
+	mul a5, a5, s5
+	add a5, a5, a7
 	addi a6, a7, 0
 	add a6, a6, s5
 	add a6, a6, s5
@@ -645,12 +621,9 @@ vg_rsa_private_precompute:
 	andi t2, t2, 3
 	or s0, s0, t2
 	sd s0, 0(t3)
-	addi t3, a7, 0
-	add t3, t3, s5
-	add t3, t3, s5
-	add t3, t3, s5
-	add t3, t3, s5
-	add t3, t3, s5
+	addi t3, zero, 5
+	mul t3, t3, s5
+	add t3, t3, a7
 	addi t5, t0, 0
 224:
 	ld s0, 0(t3)
@@ -659,25 +632,17 @@ vg_rsa_private_precompute:
 	addi t3, t3, 8
 	addi t5, t5, -1
 	bnez t5, 224b
-	addi t3, a7, 0
-	add t3, t3, s5
-	add t3, t3, s5
-	add t3, t3, s5
-	add t3, t3, s5
-	add t3, t3, s5
+	addi t3, zero, 5
+	mul t3, t3, s5
+	add t3, t3, a7
 	ld s0, 0(t3)
 	xori t2, s9, -1
 	andi t2, t2, 3
 	or s0, s0, t2
 	sd s0, 0(t3)
-	addi t3, a7, 0
-	add t3, t3, s5
-	add t3, t3, s5
-	add t3, t3, s5
-	add t3, t3, s5
-	add t3, t3, s5
-	add t3, t3, s5
-	add t3, t3, s5
+	addi t3, zero, 7
+	mul t3, t3, s5
+	add t3, t3, a7
 	addi t5, t0, 0
 225:
 	ld s0, 0(t3)
@@ -912,13 +877,9 @@ vg_rsa_private_precompute:
 	srli s10, s11, 4
 	addi s10, s10, -1
 243:
-	addi t3, a7, 0
-	add t3, t3, s5
-	add t3, t3, s5
-	add t3, t3, s5
-	add t3, t3, s5
-	add t3, t3, s5
-	add t3, t3, s5
+	addi t3, zero, 6
+	mul t3, t3, s5
+	add t3, t3, a7
 	addi t4, s9, 0
 	addi t5, t0, 0
 244:
@@ -929,21 +890,12 @@ vg_rsa_private_precompute:
 	addi t5, t5, -1
 	bnez t5, 244b
 	addi s9, t4, 0
-	addi a2, a7, 0
-	add a2, a2, s5
-	add a2, a2, s5
-	add a2, a2, s5
-	add a2, a2, s5
-	add a2, a2, s5
-	add a2, a2, s5
-	add a2, a2, s5
-	addi a3, a7, 0
-	add a3, a3, s5
-	add a3, a3, s5
-	add a3, a3, s5
-	add a3, a3, s5
-	add a3, a3, s5
-	add a3, a3, s5
+	addi a2, zero, 7
+	mul a2, a2, s5
+	add a2, a2, a7
+	addi a3, zero, 6
+	mul a3, a3, s5
+	add a3, a3, a7
 	addi a4, a7, 0
 	add a4, a4, s5
 	addi a5, a7, 0
@@ -1112,14 +1064,9 @@ vg_rsa_private_precompute:
 	srli t2, t2, 63
 	bnez t2, 250b
 249:
-	addi t3, a7, 0
-	add t3, t3, s5
-	add t3, t3, s5
-	add t3, t3, s5
-	add t3, t3, s5
-	add t3, t3, s5
-	add t3, t3, s5
-	add t3, t3, s5
+	addi t3, zero, 7
+	mul t3, t3, s5
+	add t3, t3, a7
 	addi t4, a7, 0
 	add t4, t4, s5
 	add t4, t4, s5
@@ -1407,13 +1354,9 @@ vg_rsa_private_precompute:
 	srli s10, s11, 4
 	addi s10, s10, -1
 266:
-	addi t3, a7, 0
-	add t3, t3, s5
-	add t3, t3, s5
-	add t3, t3, s5
-	add t3, t3, s5
-	add t3, t3, s5
-	add t3, t3, s5
+	addi t3, zero, 6
+	mul t3, t3, s5
+	add t3, t3, a7
 	addi t4, s9, 0
 	addi t5, t0, 0
 267:
@@ -1424,21 +1367,12 @@ vg_rsa_private_precompute:
 	addi t5, t5, -1
 	bnez t5, 267b
 	addi s9, t4, 0
-	addi a2, a7, 0
-	add a2, a2, s5
-	add a2, a2, s5
-	add a2, a2, s5
-	add a2, a2, s5
-	add a2, a2, s5
-	add a2, a2, s5
-	add a2, a2, s5
-	addi a3, a7, 0
-	add a3, a3, s5
-	add a3, a3, s5
-	add a3, a3, s5
-	add a3, a3, s5
-	add a3, a3, s5
-	add a3, a3, s5
+	addi a2, zero, 7
+	mul a2, a2, s5
+	add a2, a2, a7
+	addi a3, zero, 6
+	mul a3, a3, s5
+	add a3, a3, a7
 	addi a4, a7, 0
 	add a4, a4, s5
 	addi a5, a7, 0
@@ -1607,14 +1541,9 @@ vg_rsa_private_precompute:
 	srli t2, t2, 63
 	bnez t2, 273b
 272:
-	addi t3, a7, 0
-	add t3, t3, s5
-	add t3, t3, s5
-	add t3, t3, s5
-	add t3, t3, s5
-	add t3, t3, s5
-	add t3, t3, s5
-	add t3, t3, s5
+	addi t3, zero, 7
+	mul t3, t3, s5
+	add t3, t3, a7
 	addi t4, a7, 0
 	add t4, t4, s5
 	add t4, t4, s5

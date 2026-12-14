@@ -88,9 +88,16 @@ def checkE : List Instr :=
     .logic .and .t2 .t2 .t3, .shift .sll .d .t3 .t4 33, .sub .t3 .s7 .t3, .shift .srl .d .t3 .t3 63,
     .logic .and .t2 .t2 .t3, .li .t3 0, .sub .s9 .t3 .t2, .shift .sll .d .s7 .s7 31]
 
-/-- `rd :=` the base of array `j`: array 0's plus `j` arrays. -/
-def base (rd : Reg) (j : Nat) : List Instr :=
+/-- `rd :=` array 0's base plus `j` arrays, by additions. -/
+def baseAdds (rd : Reg) (j : Nat) : List Instr :=
   .addi rd .a7 0 :: List.replicate j (.add rd rd .s5)
+
+/-- `rd :=` the base of array `j`: array 0's plus `j` arrays. From 5 arrays
+on, `j` times the arrays' size by a multiplication (8 bytes, and no longer
+a chain than the five additions it replaces), but into `a7` itself;
+otherwise by additions (`baseAdds`). -/
+def base (rd : Reg) (j : Nat) : List Instr :=
+  if 5 ≤ j ∧ j < 2048 ∧ rd ≠ .a7 then [.li rd j, .mul rd rd .s5, .add rd rd .a7] else baseAdds rd j
 
 /-- `n` (`w` words at `pre`, `a2`) into array 0 and `R² mod n` (the next `w`)
 into array 1. -/

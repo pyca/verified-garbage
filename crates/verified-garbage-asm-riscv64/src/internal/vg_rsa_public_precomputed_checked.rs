@@ -45,22 +45,22 @@ bnez t5, 26b
 27:
 .base64 "AzkOAIM5BQAzNDkBMwk5QbM0SQEzCUlBM2qUACOwLgEhDqEOIQV9Hw=="
 bnez t5, 27b
-.base64 "AzkOADM0SQGBRDOKhECz/EwBRo5WnlaeVp5WnlaeVp5WnhaPAUQ="
+.base64 "AzkOADM0SQGBRDOKhECz/EwBHU4zDl4DRp4WjwFE"
 28:
 .base64 "IzCOACEOfR8="
 bnez t5, 28b
-.base64 "Ro5WnlaeVp5WnlaeVp5WngVEIzCOAEaGVpZWllaWVpZWllaWxobWltaW1pbWlkaHVpfGh9aX1pdGiFaYVphWmBaFmoU="
+.base64 "HU4zDl4DRp4FRCMwjgAZRjMGVgNGlsaG1pbWltaW1pZGh1aXxofWl9aXRohWmFaYVpgWhZqF"
 call {vg_bignum_mont_tail}
 .base64 "EwwQAg=="
 29:
 .base64 "E977A4YLfRx9HjN+jgE="
 bnez t3, 29b
-.base64 "fVrGh9aX1pfWl9aX1pfWl0aIVphWmFaYVphWmFaYRoZWllaWVpZWllaWPo7CjjKFFo8="
+.base64 "fVqZR7OHVwPGlxlIMwhYA0aYFUYzBlYDRpY+jsKOMoUWjw=="
 210:
 .base64 "A7kOAIM5DgCzySkBs/lJAbPJKQEjMDUBIQ6hDiEFfR8="
 bnez t5, 210b
 bnez s8, 211f
-.base64 "RoZWllaWVpZWlsaG1pbWltaW1pbWltaW1pZGh1aXVpdWl1aXVpfGh9aX1pdGiFaYVphWmBaFmoU="
+.base64 "RoZWllaWVpZWlp1Gs4ZWA8aWFUczB1cDRpfGh9aX1pdGiFaYVphWmBaFmoU="
 call {vg_bignum_mont_tail}
 j 212f
 211:
@@ -69,27 +69,27 @@ bnez s8, 213f
 j 214f
 213:
 215:
-.base64 "RoZWllaWVpZWllaWxobWltaW1pbWltaWxofWl9aXRohWmBaFmoU="
+.base64 "FUYzBlYDRpaVRrOGVgPGlsaH1pfWl0aIVpgWhZqF"
 call {vg_bignum_mont_sqr}
 .base64 "E977A4YL"
 bnez t3, 216f
 j 217f
 216:
-.base64 "RoZWllaWVpZWllaWxobWltaW1pbWltaWRodWl1aXVpdWl1aXVpfGh9aX1pdGiFaYVphWmBaFmoU="
+.base64 "FUYzBlYDRpaVRrOGVgPGlhlHMwdXA0aXxofWl9aXRohWmFaYVpgWhZqF"
 call {vg_bignum_mont_tail}
 217:
 .base64 "fRw="
 bnez s8, 215b
 214:
-.base64 "RoZWllaWVpZWllaWxobWltaW1pbWltaWxofWl9aXRohWmBaFmoU="
+.base64 "FUYzBlYDRpaVRrOGVgPGlsaH1pfWl0aIVpgWhZqF"
 call {vg_bignum_mont_sqr}
 .base64 "E977Aw=="
 bnez t3, 218f
-.base64 "RoZWllaWVpZWlsaG1pbWltaW1pbWltaW1pZGh1aXVpdWl1aXVpfGh9aX1pdGiFaYVphWmBaFmoU="
+.base64 "RoZWllaWVpZWlp1Gs4ZWA8aWFUczB1cDRpfGh9aX1pdGiFaYVphWmBaFmoU="
 call {vg_bignum_mont_tail}
 j 219f
 218:
-.base64 "RoZWllaWVpZWlsaG1pbWltaW1pZGh1aXVpdWl1aXVpfGh9aX1pdGiFaYVphWmBaFmoU="
+.base64 "RoZWllaWVpZWlsaG1pbWltaW1pYVRzMHVwNGl8aH1pfWl0aIVphWmFaYFoWahQ=="
 call {vg_bignum_mont_tail}
 219:
 212:
