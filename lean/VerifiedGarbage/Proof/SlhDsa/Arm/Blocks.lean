@@ -651,7 +651,7 @@ theorem WordsPost.trans {s s₁ s₂ : State} {t : Reg} {D : Addr} {a c : Nat} {
 /-- A write of a register the post allows, before. -/
 theorem WordsPost.of_upd {s s₀ s' : State} {d t : Reg} {v : BitVec 32} {a : Addr} {len : Nat} {f : Nat → Byte}
     (u : Upd s s₀ d v) (hd : d = .r12 ∨ d = t) (h : WordsPost s₀ s' t a len f) : WordsPost s s' t a len f := by
-  refine ⟨fun r h₁ h₂ => by rw [h.gpr r h₁ h₂, u.other r (by rcases hd with rfl | rfl <;> assumption)],
+  refine ⟨fun r h₁ h₂ => by rw [h.gpr r h₁ h₂, u.other r (by rcases hd with rfl | rfl <;> with_reducible assumption)],
     (upd_keep u).trans h.keep, h.bytes, ?_⟩
   rw [← u.mem]; exact h.frame
 
