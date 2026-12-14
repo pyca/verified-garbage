@@ -52,16 +52,16 @@ def signPrecomputed (v : VecLevel) (privName : String) (priv : Prog isa) : Prog 
 
 /-- `Spec.RsaPkcs1Sig.verifyPrecomputedApi`'s function as emitted, which calls
 `verifyShared` with the address of the public operation `pub` named `pubName`:
-the cleanup zeroes the 2232 bytes of stack its frame (72), its call (8) and
-`verifyShared` (2152) use. -/
+the cleanup zeroes the 2240 bytes of stack its frame (72), its call (8) and
+`verifyShared` (2160) use. -/
 def verifyPrecomputed (v : VecLevel) (pubName : String) (pub : Prog isa) : Prog isa :=
-  scrubAll v 32 2232 (forwardS 72 7 [pubName] "vg_rsa_pkcs1_verify_precomputed_shared" (verifyShared pubName pub))
+  scrubAll v 32 2240 (forwardS 72 7 [pubName] "vg_rsa_pkcs1_verify_precomputed_shared" (verifyShared pubName pub))
 
 /-- `Spec.RsaPkcs1Sig.recoverPrecomputedApi`'s function as emitted, which
 calls `recoverShared` with the address of the public operation `pub` named
-`pubName`: the cleanup zeroes the 2232 bytes of stack its frame (72), its call
-(8) and `recoverShared` (2152) use. -/
+`pubName`: the cleanup zeroes the 2240 bytes of stack its frame (72), its call
+(8) and `recoverShared` (2160) use. -/
 def recoverPrecomputed (v : VecLevel) (pubName : String) (pub : Prog isa) : Prog isa :=
-  scrubAll v 32 2232 (forwardS 72 7 [pubName] "vg_rsa_pkcs1_recover_precomputed_shared" (recoverShared pubName pub))
+  scrubAll v 32 2240 (forwardS 72 7 [pubName] "vg_rsa_pkcs1_recover_precomputed_shared" (recoverShared pubName pub))
 
 end VG.Impl.RsaPkcs1Sig.X86_64.Fn
