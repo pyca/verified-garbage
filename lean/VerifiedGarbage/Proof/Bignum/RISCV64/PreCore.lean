@@ -178,7 +178,7 @@ theorem wordsVal_eq_wv (m : Mem) (P : Addr) (d W : Nat) : wordsVal m P d W = VG.
 
 /-- The registers the arithmetic writes. -/
 def coreRegs : List Reg :=
-  [.a0, .a1, .a3, .a4, .a6, .t1, .t2, .t3, .t4, .t5, .t6, .s0, .s1, .s2, .s3, .s4]
+  [.a0, .a1, .a3, .a4, .a6, .t1, .t2, .t3, .t4, .t5, .t6, .s0, .s1, .s2, .s3, .s4, .s8]
 
 /-- From the state after `setup`: `pre` and the return value, with only the
 arrays and `pre` changed. -/
@@ -228,25 +228,31 @@ theorem core_ok {s : State} {P N S : Addr} {Z k w : Nat} (hs : Scr s S Z) (hp : 
     obtain hf := VG.Proof.Bignum.valid_facts hv hk
     rw [← hw] at hf
     obtain hN₂ : 2 ^ (64 * (w - 1)) ≤ wordsVal s₂.mem S (slot w 0) w := by rw [m₂, hv₁]; exact hf.2.2
-    refine WP.seq (WP.mono (lz_ok (dN := slot w 0) hs₂ (by rw [g .a7 (by decide), ha7])
-      (by rw [g .t0 (by decide), ht0]) (by omega_arith) (slot_al8 w 0) (by omega_arith) (topW_pos (by omega_arith) hN₂)) fun s₂' ⟨⟨hz, _, _, mz⟩, kz⟩ => ?_)
+    -- The return address into `s8`.
+    refine WP.seq (WP.mono (WP.keep [.s8] (Q := fun u => u.gpr .s8 = s₂.gpr .ra ∧ u.mem = s₂.mem)
+      (by brun [BitVec.add_zero]) (by rfl) (by rfl)) fun s₂' ⟨⟨r8, mz⟩, kz⟩ => ?_)
     obtain gz : ∀ r ∈ [Reg.a2, .a5, .a6, .a7, .t0], s₂'.gpr r = s₂.gpr r := fun r hr =>
       kz.gpr (by revert r hr; decide)
     rw [← mz] at hN₂
-    refine WP.seq (WP.mono (r2Words_ok (hs₂.congr kz.2.2) (by rw [gz .a2 (by decide), g .a2 (by decide), ha2])
+    refine WP.seq (WP.mono (r2WordsCall_ok (hs₂.congr kz.2.2) (by rw [gz .a2 (by decide), g .a2 (by decide), ha2])
       (by rw [gz .a6 (by decide), g .a6 (by decide), ha6])
       (by rw [gz .a7 (by decide), g .a7 (by decide), ha7]) (by rw [gz .t0 (by decide), g .t0 (by decide), ht0])
-      (by rw [hz, mz]) (by omega_arith) (by omega_arith) (by omega_arith) hN₂
-      (by rw [mz, m₂, hv₁]; exact hf.1)) fun s₃ ⟨⟨hx₃, out₃⟩, k₃⟩ => ?_)
-    rw [mz] at hx₃ out₃
-    obtain k13 := (k12.trans kz).trans k₃
+      (by omega_arith) (by omega_arith) (by omega_arith) hN₂
+      (by rw [mz, m₂, hv₁]; exact hf.1)) fun s₃' ⟨⟨hx₃, out₃⟩, k₃'⟩ => ?_)
+    -- The return address back from `s8`.
+    refine WP.seq (WP.mono (WP.keep [.ra] (Q := fun u => u.gpr .ra = s₃'.gpr .s8 ∧ u.mem = s₃'.mem)
+      (by brun [BitVec.add_zero]) (by rfl) (by rfl)) fun s₃ ⟨⟨rra, m₃⟩, kra⟩ => ?_)
+    rw [mz, ← m₃] at hx₃ out₃
+    obtain k₃ : Keep (r2WordsCallRegs ++ [.s8, .ra]) s₂ s₃ := (kz.trans (k₃'.trans kra)).mono (by decide)
+    obtain hra₃ : s₃.gpr .ra = s₂.gpr .ra := by rw [rra, k₃'.gpr (by decide), r8]
+    obtain k13 := k12.trans k₃
     refine WP.seq (WP.mono (write_ok (P := P) (dN := slot w 0) (dX := slot w 1) (hs.congr k13.2.2)
       (hp.congr k13.2.2) (by rw [k13.gpr (r := .s5) (by decide) |>.trans h5]; simp)
       (by rw [k13.gpr (r := .a7) (by decide), ha7]) (by rw [k13.gpr (r := .a2) (by decide), ha2])
       (by rw [k13.gpr (r := .t0) (by decide), ht0]) (by omega_arith) hw' (al 0) (al 1)
       (by omega_arith) (by omega_arith) (Nat.le_refl _) hPS) fun s₄ ⟨⟨hwN, hwX, out₄⟩, k₄⟩ => ?_)
     refine WP.mono (WP.keep [.a0] (Q := fun t => t.gpr .a0 = 1 ∧ t.mem = s₄.mem) (by brun [exec_li]; rfl)
-      (by rfl) (by rfl)) fun t ⟨⟨t0', tm⟩, k₅⟩ => ⟨⟨?_, ?_⟩, ((k13.trans k₄).trans k₅).mono (by decide)⟩
+      (by rfl) (by rfl)) fun t ⟨⟨t0', tm⟩, k₅⟩ => ⟨⟨?_, ?_⟩, ?_⟩
     · have hN0 : wordsVal s₃.mem S (slot w 0) w = Spec.Rsa.os2ip (Spec.Rsa.bytesAt s.mem N k) := by
         rw [Outside.wordsVal out₃ (by omega_arith) (by omega_arith), m₂, hv₁]
       obtain hX : wordsVal s₃.mem S (slot w 1) w =
@@ -266,6 +272,12 @@ theorem core_ok {s : State} {P N S : Addr} {Z k w : Nat} (hs : Scr s S Z) (hp : 
       refine ((fr₁.mono (by simp)).trans ?_).trans ((frame_of_outside0 out₄ (Nat.le_refl _)).mono (by simp))
       exact (frame_of_outside (d := hdrBytes) (L := 40 * (w + 2)) (Z := Z) (fun x hx => out₃ x hx)
         (by omega_arith) (by omega_arith) (by omega_arith) hnw).mono (by simp)
+    · obtain kt := (k13.trans k₄).trans k₅
+      refine ⟨fun r hr => ?_, kt.2.1, kt.2.2⟩
+      by_cases e : r = .ra
+      · subst e
+        rw [k₅.gpr (by decide), k₄.gpr (by decide), hra₃, k12.gpr (by decide)]
+      · exact kt.gpr (by revert e hr; cases r <;> decide)
   · have hv : Spec.Rsa.modulusValid (Spec.Rsa.os2ip (Spec.Rsa.bytesAt s.mem N k)) k = false := by
       cases h : Spec.Rsa.modulusValid (Spec.Rsa.os2ip (Spec.Rsa.bytesAt s.mem N k)) k
       · rfl

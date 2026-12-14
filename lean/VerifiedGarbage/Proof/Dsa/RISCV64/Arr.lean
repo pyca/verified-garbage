@@ -638,7 +638,7 @@ theorem rrHiC_ok {s : State} {B : Addr} {Z w : Nat} (h : Env s B Z w) (hb : Base
   have hw48 := h.w48
   have hZ := h.hZ
   obtain e : ∀ j, slot w j = 256 + j * (8 * (w + 2)) := fun _ => rfl
-  obtain e0 := e 0; have e4 := e 4; have e28 := e 28
+  obtain e4 := e 4; have e28 := e 28
   unfold rrHiC
   refine WP.seq (WP.mono (WP.keep [.t3] (Q := fun u => u.gpr .t3 = BitVec.ofNat 64 4 ∧ u.mem = s.mem)
     (by brun [exec_li_lit (show 4 < 2048 by decide)]) (by rfl) (by rfl)) fun s₁ ⟨⟨a3, m1⟩, k1⟩ => ?_)
@@ -649,15 +649,9 @@ theorem rrHiC_ok {s : State} {B : Addr} {Z w : Nat} (h : Env s B Z w) (hb : Base
   · refine WP.mono (rrSqrC_ok E hB hodd hN (by rw [m1, k1.gpr (by decide)]; exact hinv)) fun t ⟨q, k⟩ =>
       ⟨q, (k1.trans k).mono (by decide)⟩
   · obtain hw4 : 4 ≤ w := by have := of_decide_eq_false hc; omega_using [this]
-    obtain hT := topW_pos (m := s₁.mem) (B := B) (w := w) (by omega_using [hw2]) (Nat.le_of_lt hN)
-    refine WP.seq (WP.mono (lz_ok E.hs E.a7 E.t0 (by omega_using [hw2]) (slot_al w 0) (by omega_using [hZ, e0, e28]) hT)
-      fun s₂ ⟨⟨a1, _, _, m2⟩, k2⟩ => ?_)
-    obtain E2 := E.keep k2
-    obtain hB2 := hB.keep k2
-    rw [← m2] at hodd hN a1 ⊢
-    exact WP.mono (r2Words_ok E2.hs hB2.a2 hB2.a6 E2.a7 E2.t0 a1 hw4 (by omega_using [hw48])
+    exact WP.mono (r2WordsCall_ok E.hs hB.a2 hB.a6 E.a7 E.t0 hw4 (by omega_using [hw48])
       (by omega_using [hZ, e4, e28]) (Nat.le_of_lt hN) hodd) fun t ⟨q, k⟩ =>
-        ⟨q, ((k1.trans k2).trans k).mono (by decide)⟩
+        ⟨q, (k1.trans k).mono (by decide)⟩
 
 /-- The branch of `rrC` and `rrS`: `R² mod m` into array 1, for an odd `m ≥ 2` in array 0,
 `-m⁻¹ mod 2⁶⁴` in `t1` and the top word in `s0`, changing only arrays 1–3. -/

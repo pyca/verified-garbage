@@ -175,9 +175,9 @@ def rrSqrC : Prog isa :=
 
 /-- `R² mod m` into array 1, for an odd `m` whose top word is not zero and
 `-m⁻¹ mod 2⁶⁴` in `t1`: by `rrSqrC` for `w < 4`, else by long division
-(`Precompute.r2Words`). -/
+(`Precompute.r2Words`, by a call of `vg_bignum_r2_words`, which leaves `t1`). -/
 def rrHiC : Prog isa :=
-  .seq (.block [.li .t3 4]) (.ite (.ltu .t0 .t3) rrSqrC (.seq Precompute.lz Precompute.r2Words))
+  .seq (.block [.li .t3 4]) (.ite (.ltu .t0 .t3) rrSqrC Precompute.r2WordsCall)
 
 /-- `copy o a`, after `ra` is loaded again from the header's `hSig`. -/
 def copyRa (o a : Nat) : Prog isa :=

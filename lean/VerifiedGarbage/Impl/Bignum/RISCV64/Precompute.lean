@@ -372,10 +372,26 @@ def write : Prog isa :=
 def zeroPre : Prog isa :=
   .seq (.block [.addi .t3 .s5 0]) (.seq zeroWords zeroWords)
 
+/-- `vg_bignum_r2_words`: `lz` and `r2Words` as a function of its own, which
+`core` and DSA's `R² mod m` (`Impl/Dsa/RISCV64/Common.lean`'s `rrHiC`)
+share. `w` and the caller's `t1` arrive in `a0` and `a1` (a call leaves
+`t0`–`t6` unknown), and it moves them to `t0` and `t1`, which `lz` and
+`r2Words` read or leave. -/
+def r2WordsFn : Prog isa := .seq (.block [.addi .t0 .a0 0, .addi .t1 .a1 0]) (.seq lz r2Words)
+
+/-- A call of `vg_bignum_r2_words`, `w` and `t1` passed from `t0` and `t1`:
+as `lz` then `r2Words`, but for `ra` and `t2`. -/
+def r2WordsCall : Prog isa :=
+  .seq (.block [.addi .a0 .t0 0, .addi .a1 .t1 0]) (.call "vg_bignum_r2_words" r2WordsFn)
+
 /-- Load and check `n`, then write `n` and `R² mod n` to `pre` and return 1,
-or zero `pre` and return 0. -/
+or zero `pre` and return 0. `R² mod n` is a call (`r2WordsCall`), so the
+return address is kept in `s8` (`k`, which nothing reads after `check`)
+meanwhile. -/
 def core : Prog isa :=
-  .seq loadN (.seq check (.ite (.zero .s0) (.seq lz (.seq r2Words (.seq write (.block [.li .a0 1]))))
+  .seq loadN (.seq check (.ite (.zero .s0)
+    (.seq (.block [.addi .s8 .ra 0]) (.seq r2WordsCall (.seq (.block [.addi .ra .s8 0])
+      (.seq write (.block [.li .a0 1])))))
     (.seq zeroPre (.block [.li .a0 0]))))
 
 /-- `vg_rsa_public_precompute(pre, pre_len, n, n_len, scratch, scratch_len)`. -/

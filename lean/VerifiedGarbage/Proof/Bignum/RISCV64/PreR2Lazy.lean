@@ -9,6 +9,7 @@ import VerifiedGarbage.Proof.Bignum.WordStepLazy
 import VerifiedGarbage.Proof.Bignum.WordDiv
 import VerifiedGarbage.Proof.Mont.WordsCanonical
 import VerifiedGarbage.Proof.Framework.Omega
+import VerifiedGarbage.Proof.Framework.RISCV64.Call
 
 /-!
 # The precomputed values of an RSA modulus on RISC-V: lazy steps of long division
@@ -24,7 +25,8 @@ words, its top word not zero) 63 bits a step with the remainder kept in
   congruent to `V` (`WordStep.lazy_step`), for any `mid` that sets `t6`;
 * `finish_ok`: `x := ⌊V / 2^63⌋ mod n`, for `⌊V / 2^63⌋ < 2 n`;
 * `r2Words_ok`: `x := 2^(128 w) mod n`, by `r2Init`, the `S` steps with zero
-  chunks (`r2Steps_ok`) and `finish`.
+  chunks (`r2Steps_ok`) and `finish`;
+* `r2WordsCall_ok`: the same, after `lz`, by a call of `vg_bignum_r2_words`.
 -/
 
 @[expose] public section
@@ -1152,5 +1154,71 @@ theorem r2Words_ok {s : State} {B : Addr} {Z w : Nat} (hs : Scr s B Z)
   · exact Outside.trans O3 (Outside.trans (Outside.mono o4 (Nat.le_refl _) (by omega_using []))
       (Outside.mono to (Nat.le_refl _) (by omega_using [])))
   · exact (k14.trans tk).mono (by decide)
+
+/-! ## `lz` and `r2Words` by a call -/
+
+/-- A call's code run from the call's entry state, which leaves `ra` as it
+found it, returns. -/
+private theorem wp_callRet {name : String} {body : Prog isa} {s : State} {Q : State → Prop}
+    (h : WP isa body s.callEntry fun u => u.gpr .ra = s.callEntry.gpr .ra ∧ Q u) :
+    WP isa (.call name body) s Q := by
+  obtain ⟨t, u, he, hra, hq⟩ := h
+  have hret : isa.ret s.callEntry u = some u := by
+    simp only [isa, ret]; exact ite_eq_left_of_eq_true _ _ (eq_true hra)
+  exact ⟨_, u, Exec.call (call_callEntry s) he hret, hq⟩
+
+/-- The registers `r2WordsCall` writes: `r2Words`'s, `ra`, and `t2`, which
+the call leaves unknown. -/
+def r2WordsCallRegs : List Reg := .ra :: .t2 :: r2WordsRegs
+
+/-- `r2WordsCall`: `lz`, then `r2Words` (`r2Words_ok`), by a call of
+`vg_bignum_r2_words`, which leaves `t0` and `t1`. -/
+theorem r2WordsCall_ok {s : State} {B : Addr} {Z w : Nat} (hs : Scr s B Z)
+    (h2 : s.gpr .a2 = off B (slot w 1)) (h6 : s.gpr .a6 = off B (slot w 3))
+    (h7 : s.gpr .a7 = off B (slot w 0)) (ht0 : s.gpr .t0 = BitVec.ofNat 64 w)
+    (hw : 4 ≤ w) (hw' : w ≤ 128) (hZ : slot w 4 ≤ Z)
+    (hN : 2 ^ (64 * (w - 1)) ≤ wordsVal s.mem B (slot w 0) w) (hodd : wordsVal s.mem B (slot w 0) w % 2 = 1) :
+    WP isa r2WordsCall s fun t =>
+      (wordsVal t.mem B (slot w 1) w = 2 ^ (128 * w) % wordsVal s.mem B (slot w 0) w ∧
+        Outside B (slot w 1) (24 * (w + 2)) s.mem t.mem) ∧ Keep r2WordsCallRegs s t := by
+  obtain e : ∀ j, slot w j = hdrBytes + j * (8 * (w + 2)) := fun _ => rfl
+  obtain e0 := e 0; have e4 := e 4
+  unfold r2WordsCall
+  refine WP.seq (WP.mono (WP.keep [.a0, .a1]
+    (Q := fun t => t.gpr .a0 = s.gpr .t0 ∧ t.gpr .a1 = s.gpr .t1 ∧ t.mem = s.mem) (by brun [BitVec.add_zero]) (by rfl))
+    fun s₁ ⟨⟨a0₁, a1₁, m₁⟩, k₁⟩ => ?_)
+  refine wp_callRet ?_
+  obtain ce : ∀ r, r ∉ linkRegs → s₁.callEntry.gpr r = s₁.gpr r := fun r hr => State.callEntry_gpr s₁ hr
+  unfold r2WordsFn
+  refine WP.seq (WP.mono (WP.keep [.t0, .t1]
+    (Q := fun t => t.gpr .t0 = s.gpr .t0 ∧ t.gpr .t1 = s.gpr .t1 ∧ t.mem = s.mem)
+      (by brun [ce .a0 (by decide), ce .a1 (by decide), a0₁, a1₁, m₁, State.callEntry_mem, BitVec.add_zero]) (by rfl))
+    fun e ⟨⟨t0e, t1e, me⟩, ke⟩ => ?_)
+  obtain g : ∀ r, r ∉ [Reg.t0, .t1] → r ∉ linkRegs → r ∉ [Reg.a0, .a1] → e.gpr r = s.gpr r :=
+    fun r h1 h2 h3 => by rw [ke.gpr h1, ce r h2, k₁.gpr h3]
+  obtain hse : Scr e B Z := hs.congr (by rw [ke.2.2, State.callEntry_wr, k₁.2.2])
+  rw [← me] at hN hodd ⊢
+  refine WP.seq (WP.mono (lz_ok (dN := slot w 0) hse
+    (by rw [g _ (by decide) (by decide) (by decide)]; exact h7) (t0e.trans ht0) (by omega_using [hw])
+    (slot_al8 w 0) (by omega_using [hZ, e0, e4]) (topW_pos (by omega_using [hw]) hN))
+    fun e₂ ⟨⟨hz, _, _, mz⟩, kz⟩ => ?_)
+  obtain gz : ∀ r, r ∉ [Reg.t3, .s0, .s1, .a1, .t5] → e₂.gpr r = e.gpr r := fun r h => kz.gpr h
+  rw [← mz] at hN hodd ⊢
+  refine WP.mono (r2Words_ok (hse.congr kz.2.2)
+    (by rw [gz _ (by decide), g _ (by decide) (by decide) (by decide)]; exact h2)
+    (by rw [gz _ (by decide), g _ (by decide) (by decide) (by decide)]; exact h6)
+    (by rw [gz _ (by decide), g _ (by decide) (by decide) (by decide)]; exact h7)
+    (by rw [gz _ (by decide)]; exact t0e.trans ht0) (by rw [hz, mz]) hw hw' hZ hN hodd)
+    fun t ⟨h, k⟩ => ⟨?_, h, ?_⟩
+  · rw [k.gpr (by decide), gz _ (by decide), ke.gpr (by decide)]
+  · refine ⟨fun r hr => ?_, k.2.1.trans (kz.2.1.trans (ke.2.1.trans ((State.callEntry_rd s₁).trans k₁.2.1))),
+      k.2.2.trans (kz.2.2.trans (ke.2.2.trans ((State.callEntry_wr s₁).trans k₁.2.2)))⟩
+    obtain key : r = .t0 ∨ r = .t1 ∨ (r ∉ r2WordsRegs ∧ r ∉ [Reg.t3, .s0, .s1, .a1, .t5] ∧ r ∉ [Reg.t0, .t1] ∧
+        r ∉ linkRegs ∧ r ∉ [Reg.a0, .a1]) := by
+      cases r <;> simp [r2WordsCallRegs, r2WordsRegs, linkRegs] at hr ⊢
+    rcases key with rfl | rfl | ⟨h1, h2, h3, h4, h5⟩
+    · rw [k.gpr (by decide), gz _ (by decide)]; exact t0e
+    · rw [k.gpr (by decide), gz _ (by decide)]; exact t1e
+    · rw [k.gpr h1, gz _ h2]; exact g r h3 h4 h5
 
 end VG.Proof.Bignum.RISCV64
