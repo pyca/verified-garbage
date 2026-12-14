@@ -33,6 +33,6 @@ materialize_code exp4096 := Impl.Rsa.X86_64.PubIfma.exp65537 Impl.Rsa.X86_64.Pub
 
 materialize_code pubIfma := Impl.Rsa.X86_64.PubIfma.checked
   (Impl.Bignum.X86_64.MontFn.call "vg_rsa_mont_mul_adx" Impl.Bignum.X86_64.MontFn.mulAdx)
-  Impl.Rsa.X86_64.PubIfma.ammCall Impl.Rsa.X86_64.PubIfma.to52Call
+  Impl.Rsa.X86_64.PubIfma.ammCall Impl.Rsa.X86_64.CrtIfma.to52Call
 
 end VG.Proof.Bignum.X86_64.Ifma.Pub
