@@ -953,26 +953,6 @@ theorem seqR_ok {f : Nat → Prog isa} {I : Nat → State → Prop} :
     rw [show a + (n + 1) = a + 1 + n by omega_arith]
     exact seqR_ok n (a + 1) (fun k hk hk' => h k (by omega_arith) (by omega_arith)) s₁ h₁
 
-/-- `seqOk`: each piece from `I k` to `I (k + 1)`, and `I k` kept by the
-test of `r11` after it; it ends in `I k` after the last piece, or after the
-first that leaves `r15 = 0`. -/
-theorem seqOk_ok {D : Nat} {f : Nat → Prog isa} {I : Nat → State → Prop} :
-    ∀ (n a : Nat), (∀ k, a < k → k ≤ a + n → ∀ s s₁, I k s → PPostB D s s₁ [] →
-        CS s s₁ → s₁.mem = s.mem → I k s₁) →
-      (∀ k, a ≤ k → k < a + n → ∀ s, I k s → WP isa (f k) s (I (k + 1))) →
-      ∀ s, I a s → WP isa (seqOk f a n) s fun s' => ∃ k, a ≤ k ∧ k ≤ a + n ∧ I k s' ∧
-        (k = a + n ∨ (s'.gpr .r11) = 0)
-  | 0, a, _, _, s, hs => WP.block_nil ⟨a, Nat.le_refl _, by omega_using [], hs, .inl rfl⟩
-  | n + 1, a, hst, h, s, hs => by
-    rw [seqOk]
-    refine WP.seq (WP.mono (h a (Nat.le_refl _) (by omega_using []) s hs) fun s₁ h₁ => ?_)
-    refine ifOkElse_ok (D := D) (fun s₂ hP hcs hm _ => ?_) fun s₂ hP hcs hm he => ?_
-    · refine WP.mono (seqOk_ok n (a + 1) (fun k hk hk' => hst k (by omega_using [hk]) (by omega_using [hk']))
-        (fun k hk hk' => h k (by omega_using [hk]) (by omega_using [hk'])) s₂ (hst _ (by omega_using []) (by omega_using []) _ _ h₁ hP hcs hm))
-        fun s' ⟨k, hk, hk', hI, hk''⟩ => ⟨k, by omega_using [hk], by omega_using [hk'], hI, hk''.imp (fun _ => by omega_arith) id⟩
-    · exact WP.block_nil ⟨a + 1, by omega_using [], by omega_using [], hst _ (by omega_using []) (by omega_using []) _ _ h₁ hP hcs hm,
-        .inr (by rw [hcs _ (by decide) (by decide)]; exact he)⟩
-
 theorem seqR_tr {f : Nat → Prog isa} {R : Nat → State → State → Prop} :
     ∀ (n a : Nat), (∀ k, a ≤ k → k < a + n → RelCT isa (R k) (f k) (R (k + 1))) →
       RelCT isa (R a) (seqR f a n) (R (a + n))

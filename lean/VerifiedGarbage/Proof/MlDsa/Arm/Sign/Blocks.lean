@@ -13,8 +13,9 @@ import VerifiedGarbage.Proof.Framework.Contract
 
 As on x86-64: what the function's own instructions do, in its layout: copies
 (`copy_okB`, with ML-KEM's `copy_loop`), stores of a byte or of a word
-(`setB_okB`, `setW_okB`), the AND of a result into `r11` (`and11_ok`), and the
-counters in `scratch` (`addW_ok`, `decW_ok`).
+(`setB_okB`, `setW_okB`), the AND of a result into `r11` (`and11_ok`), the
+counters in `scratch` (`addW_ok`, `decW_ok`), and the loops over polynomials
+(`loopOk_ok`, `loopR_ok`).
 -/
 
 @[expose] public section
@@ -286,5 +287,141 @@ theorem decW_ok (p : Ptr) (ho : p.2 < 4096) (h0 : p.1 ≠ .r0) (s : State)
   run_block [hw, hr, ho, h0]
   refine ⟨trivial, fun r hr => ?_, rfl, rfl, rfl⟩
   simp only [List.mem_singleton] at hr; simp [hr]
+
+/-! ## Loops over polynomials, with the index in `r10` -/
+
+/-- A block that writes `r10` alone, and flags, leaves `PostB`. -/
+theorem post10 {D : Nat} {s s' : State} (k : Keep [.r10] s s') {W : List Region} : PostB D s s' W :=
+  ⟨k.rd, k.wr, fun r hr => k.gpr r (by revert hr; decide +revert), k.sp, by rw [k.mem]; exact Frame.refl _ _⟩
+
+/-- The index of a loop from 0. -/
+theorem zero10_ok (s : State) (D : Nat) : WP isa (.block [.mov .r10 (.imm 0)]) s fun s' => PPostB D s s' [] ∧
+    s'.gpr .r11 = s.gpr .r11 ∧ s'.gpr .r10 = BitVec.ofNat 32 0 := by
+  have h : WP isa (.block [.mov .r10 (.imm 0)]) s fun s' => s'.gpr .r10 = BitVec.ofNat 32 0 ∧ Keep [.r10] s s' := by
+    run_block []
+    refine ⟨trivial, fun r hr => ?_, rfl, rfl, rfl, rfl⟩
+    simp only [List.mem_singleton] at hr; simp [hr]
+  exact WP.mono h fun s' ⟨h10, k⟩ => ⟨post10 k, k.gpr _ (by decide), h10⟩
+
+theorem add10 {x : BitVec 32} {k : Nat} (h : x = BitVec.ofNat 32 k) : x + 1 = BitVec.ofNat 32 (k + 1) := by
+  rw [h, BitVec.ofNat_add]; rfl
+
+theorem cmp10 {k n : Nat} (hn : n < 256) (hk : k < n) :
+    (BitVec.ofNat 32 (k + 1) == BitVec.ofNat 32 n) = decide (k + 1 = n) := by
+  rw [Bool.eq_iff_iff, beq_iff_eq, decide_eq_true_eq]
+  refine ⟨fun h => ?_, fun h => by rw [h]⟩
+  have := congrArg BitVec.toNat h
+  simp only [BitVec.toNat_ofNat] at this
+  omega_arith
+
+theorem okCmp_ok {n k : Nat} (D : Nat) (hn : n < 256) (hk : k < n) {s : State}
+    (h10 : s.gpr .r10 = BitVec.ofNat 32 (k + 1)) :
+    WP isa (.block [.cmp .r10 (.imm (BitVec.ofNat 32 n))]) s fun s' => PPostB D s s' [] ∧
+      s'.gpr .r11 = s.gpr .r11 ∧ s'.gpr .r10 = s.gpr .r10 ∧ s'.z = decide (k + 1 = n) := by
+  have enc := encodable_small hn
+  have h : WP isa (.block [.cmp .r10 (.imm (BitVec.ofNat 32 n))]) s fun s' =>
+      s'.z = (s.gpr .r10 == BitVec.ofNat 32 n) ∧ Keep [] s s' := by
+    run_block [enc]
+    refine ⟨?_, fun r hr => ?_, rfl, rfl, rfl, rfl⟩
+    · rw [Bool.eq_iff_iff, beq_iff_eq, beq_iff_eq, BitVec.sub_eq_iff_eq_add]
+      show _ = 0#32 + _ ↔ _
+      rw [BitVec.zero_add]
+    · simp
+  refine WP.mono h fun s' ⟨z, k'⟩ => ⟨post10 (k'.mono fun _ h => absurd h List.not_mem_nil), k'.gpr _ List.not_mem_nil,
+    k'.gpr _ List.not_mem_nil, by rw [z, h10, cmp10 hn hk]⟩
+
+/-- `okStep` after the check of polynomial `k`. -/
+theorem okStep_ok {n k : Nat} (D : Nat) (hn : n < 256) (hk : k < n) {s : State}
+    (h10 : s.gpr .r10 = BitVec.ofNat 32 k) :
+    WP isa (okStep n) s fun s' => PPostB D s s' [] ∧ s'.gpr .r11 = s.gpr .r11 ∧
+      s'.gpr .r10 = BitVec.ofNat 32 (k + 1) ∧ s'.z = decide (s.gpr .r11 = 0 ∨ k + 1 = n) := by
+  have h : WP isa (.block [.dp .add .r10 .r10 (.imm 1), .cmp .r11 (.imm 0)]) s fun s' =>
+      s'.gpr .r10 = s.gpr .r10 + 1 ∧ s'.z = (s.gpr .r11 == 0) ∧ Keep [.r10] s s' := by
+    run_block []
+    refine ⟨trivial, by simp, fun r hr => ?_, rfl, rfl, rfl, rfl⟩
+    simp only [List.mem_singleton] at hr; simp [hr]
+  refine WP.seq (WP.mono h fun s₁ ⟨g10, z, k₁⟩ => ?_)
+  rw [add10 h10] at g10
+  have P₁ : PPostB D s s₁ [] := post10 k₁
+  have e11 : s₁.gpr .r11 = s.gpr .r11 := k₁.gpr _ (by decide)
+  refine WP.ite (M := isa) (!(s.gpr .r11 == 0)) (show some (!s₁.z) = _ by rw [z]) (fun hb => ?_) fun hb => ?_
+  · have hne : s.gpr .r11 ≠ 0 := by simpa using hb
+    refine WP.mono (okCmp_ok D hn hk g10) fun s₂ ⟨P₂, f11, f10, z₂⟩ => ⟨PostB.trans P₁ P₂ (fun _ h => h) fun _ h => absurd h List.not_mem_nil,
+      f11.trans e11, f10.trans g10, ?_⟩
+    rw [z₂]; simp only [hne, false_or]
+  · have he : s.gpr .r11 = 0 := by simpa using hb
+    refine WP.block_nil ⟨P₁, e11, g10, ?_⟩
+    rw [z]; simp only [he, true_or, decide_true, beq_self_eq_true]
+
+/-- The end of an iteration of `loopR`. -/
+theorem rStep_ok {n k : Nat} (D : Nat) (hn : n < 256) (hk : k < n) {s : State}
+    (h10 : s.gpr .r10 = BitVec.ofNat 32 k) :
+    WP isa (.block [.dp .add .r10 .r10 (.imm 1), .cmp .r10 (.imm (BitVec.ofNat 32 n))]) s fun s' => PPostB D s s' [] ∧
+      s'.gpr .r11 = s.gpr .r11 ∧ s'.gpr .r10 = BitVec.ofNat 32 (k + 1) ∧ s'.z = decide (k + 1 = n) := by
+  rw [show ([.dp .add .r10 .r10 (.imm 1), .cmp .r10 (.imm (BitVec.ofNat 32 n))] : List Instr) =
+    [.dp .add .r10 .r10 (.imm 1)] ++ [.cmp .r10 (.imm (BitVec.ofNat 32 n))] from rfl, WP.block_append_iff]
+  have h : WP isa (.block [.dp .add .r10 .r10 (.imm 1)]) s fun s' =>
+      s'.gpr .r10 = s.gpr .r10 + 1 ∧ Keep [.r10] s s' := by
+    run_block []
+    refine ⟨trivial, fun r hr => ?_, rfl, rfl, rfl, rfl⟩
+    simp only [List.mem_singleton] at hr; simp [hr]
+  refine WP.mono h fun s₁ ⟨g10, k₁⟩ => ?_
+  rw [add10 h10] at g10
+  exact WP.mono (okCmp_ok D hn hk g10) fun s₂ ⟨P₂, f11, f10, z₂⟩ =>
+    ⟨PostB.trans (W₁ := []) (post10 k₁) P₂ (fun _ h => h) fun _ h => absurd h List.not_mem_nil,
+      f11.trans (k₁.gpr _ (by decide)), f10.trans g10, z₂⟩
+
+theorem eval_ne (s : State) {b : Bool} (h : s.z = b) : isa.eval .ne s = some (!b) := by rw [← h]; rfl
+
+/-- `loopOk` under invariants: each check from `I k` to `I (k + 1)` with its
+index in `r10`, and `I k` kept by the code between them (but for its index);
+it ends in `I k` after the last check, or after the first that leaves
+`r11 = 0`. -/
+theorem loopOk_ok {D n : Nat} (h0 : 0 < n) (hn : n < 256) {body : Prog isa} {I : Nat → State → Prop}
+    (hst : ∀ k ≤ n, ∀ s s₁, I k s → PPostB D s s₁ [] → s₁.gpr .r11 = s.gpr .r11 → I k s₁)
+    (h : ∀ k < n, ∀ s, I k s → s.gpr .r10 = BitVec.ofNat 32 k →
+      WP isa body s fun s' => I (k + 1) s' ∧ s'.gpr .r10 = s.gpr .r10) {s : State} (hs : I 0 s) :
+    WP isa (loopOk body n) s fun s' => ∃ k ≤ n, I k s' ∧ (k = n ∨ s'.gpr .r11 = 0) := by
+  refine WP.seq (WP.mono (zero10_ok s D) fun s₁ ⟨P₁, e₁, g₁⟩ => ?_)
+  refine WP.loop (M := isa) (fun m s => ∃ k, m = n - k ∧ k < n ∧ I k s ∧ s.gpr .r10 = BitVec.ofNat 32 k)
+    (fun m s ⟨k, hm, hk, hI, h10⟩ => ?_) n s₁ ⟨0, rfl, h0, hst 0 (Nat.zero_le _) _ _ hs P₁ e₁, g₁⟩
+  refine WP.seq (WP.mono (h k hk s hI h10) fun s₂ ⟨I₂, g₂⟩ => ?_)
+  refine WP.mono (okStep_ok D hn hk (g₂.trans h10)) fun s₃ ⟨P₃, e₃, g₃, z₃⟩ => ?_
+  have I₃ := hst (k + 1) hk _ _ I₂ P₃ e₃
+  rw [eval_ne s₃ z₃]
+  by_cases hd : s₂.gpr .r11 = 0 ∨ k + 1 = n
+  · refine .inl ⟨by rw [decide_eq_true hd]; rfl, k + 1, hk, I₃, hd.symm.imp id fun h => e₃.trans h⟩
+  · have hne : ¬ k + 1 = n := fun h => hd (.inr h)
+    exact .inr ⟨by rw [decide_eq_false hd]; rfl, n - (k + 1), by omega_using [hm, hk], k + 1, rfl, by omega_using [hk, hne], I₃, g₃⟩
+
+/-- `loopR` under invariants, as `loopOk_ok`. -/
+theorem loopR_ok {D n : Nat} (h0 : 0 < n) (hn : n < 256) {body : Prog isa} {I : Nat → State → Prop}
+    (hst : ∀ k ≤ n, ∀ s s₁, I k s → PPostB D s s₁ [] → s₁.gpr .r11 = s.gpr .r11 → I k s₁)
+    (h : ∀ k < n, ∀ s, I k s → s.gpr .r10 = BitVec.ofNat 32 k →
+      WP isa body s fun s' => I (k + 1) s' ∧ s'.gpr .r10 = s.gpr .r10) {s : State} (hs : I 0 s) :
+    WP isa (loopR body n) s (I n) := by
+  refine WP.seq (WP.mono (zero10_ok s D) fun s₁ ⟨P₁, e₁, g₁⟩ => ?_)
+  refine WP.loop (M := isa) (fun m s => ∃ k, m = n - k ∧ k < n ∧ I k s ∧ s.gpr .r10 = BitVec.ofNat 32 k)
+    (fun m s ⟨k, hm, hk, hI, h10⟩ => ?_) n s₁ ⟨0, rfl, h0, hst 0 (Nat.zero_le _) _ _ hs P₁ e₁, g₁⟩
+  refine WP.seq (WP.mono (h k hk s hI h10) fun s₂ ⟨I₂, g₂⟩ => ?_)
+  refine WP.mono (rStep_ok D hn hk (g₂.trans h10)) fun s₃ ⟨P₃, e₃, g₃, z₃⟩ => ?_
+  have I₃ := hst (k + 1) hk _ _ I₂ P₃ e₃
+  rw [eval_ne s₃ z₃]
+  by_cases hd : k + 1 = n
+  · exact .inl ⟨by rw [decide_eq_true hd]; rfl, hd ▸ I₃⟩
+  · exact .inr ⟨by rw [decide_eq_false hd]; rfl, n - (k + 1), by omega_using [hm, hk], k + 1, rfl, by omega_using [hk, hd], I₃, g₃⟩
+
+theorem okStep_tr (n : Nat) : RelCT isa (fun x y => x.gpr .r11 = y.gpr .r11) (okStep n) fun _ _ => True := by
+  have h : ∀ s : State, WP isa (.block [.dp .add .r10 .r10 (.imm 1), .cmp .r11 (.imm 0)]) s fun s' =>
+      s'.z = (s.gpr .r11 == 0) := fun s => by
+    run_block []
+    simp
+  refine RelCT.seq (postDep (block_nomem_tr fun i hi s => by
+      simp only [List.mem_cons, List.not_mem_nil, or_false] at hi; rcases hi with rfl | rfl <;> rfl)
+    (F := fun x x₁ => x₁.z = (x.gpr .r11 == 0)) (fun x y _ => ⟨h x, h y⟩) (Q := fun x₁ y₁ => x₁.z = y₁.z)
+    fun x y _ _ hp h1 h2 => by rw [h1, h2, hp]) (RelCT.ite (fun x y h => ?_) ?_ ?_)
+  · rw [eval_ne x h, eval_ne y rfl]
+  · exact block_nomem_tr fun i hi s => by simp only [List.mem_singleton] at hi; subst hi; rfl
+  · exact block_nomem_tr fun _ hi => absurd hi List.not_mem_nil
 
 end VG.Proof.MlDsa.Arm.Sign

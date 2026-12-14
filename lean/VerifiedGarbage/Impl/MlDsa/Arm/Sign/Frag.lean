@@ -109,15 +109,18 @@ def copy (dst src : Ptr) (n : Nat) : Prog isa :=
 A call's arguments are pointers or immediates (`Arg`), moved into the
 argument registers `r0`–`r3`, `r12` and `lr` in order (`setArgs`). -/
 
-/-- An argument: a pointer, or an immediate. -/
+/-- An argument: a pointer, an immediate, or the pointer to polynomial `r10`
+of an array of them at `p`, `p + 1024 r10` (in a loop over them). -/
 inductive Arg
   | ptr (p : Ptr)
   | imm (v : Nat)
+  | ix (p : Ptr)
 
 /-- Move the argument `a` into `d`. -/
 def Arg.mov (d : Reg) : Arg → List Instr
   | .ptr p => lea d p
   | .imm v => movi d v
+  | .ix p => lea d p ++ ([.dp .add d d (.shifted .r10 .lsl 10)] : List Instr)
 
 /-- The registers the arguments are moved into, in order. -/
 abbrev argRegs6 : List Reg := [.r0, .r1, .r2, .r3, .r12, .lr]
@@ -243,10 +246,25 @@ def ifOkElse (t e : Prog isa) : Prog isa := .seq (.block [.cmp .r11 (.imm 0)]) (
 /-- `c` if `r11 ≠ 0`. -/
 def ifOk (c : Prog isa) : Prog isa := ifOkElse c (.block [])
 
-/-- Run checks in order, stopping after the first failed polynomial. -/
-def seqOk (f : Nat → Prog isa) (a : Nat) : Nat → Prog isa
-  | 0 => .block []
-  | n + 1 => .seq (f a) (ifOk (seqOk f (a + 1) n))
+/-! ## Loops over polynomials
+
+With the index in `r10`, from 0; the body computes its polynomials' pointers
+from it (`Arg.ix`). -/
+
+/-- The body for each of `n` polynomials. -/
+def loopR (body : Prog isa) (n : Nat) : Prog isa :=
+  .seq (.block [.mov .r10 (.imm 0)]) (.loop (.seq body
+    (.block [.dp .add .r10 .r10 (.imm 1), .cmp .r10 (.imm (BitVec.ofNat 32 n))])) .ne)
+
+/-- After a check in `loopOk`: the next index, and `Z` set iff the check
+failed (`r11 = 0`) or it was the last. -/
+def okStep (n : Nat) : Prog isa :=
+  .seq (.block [.dp .add .r10 .r10 (.imm 1), .cmp .r11 (.imm 0)])
+    (.ite .ne (.block [.cmp .r10 (.imm (BitVec.ofNat 32 n))]) (.block []))
+
+/-- The check `body` of each of `n` polynomials, stopping after the first that fails. -/
+def loopOk (body : Prog isa) (n : Nat) : Prog isa :=
+  .seq (.block [.mov .r10 (.imm 0)]) (.loop (.seq body (okStep n)) .ne)
 
 /-- Load `scratch` (the fifth argument, on the stack) into `r12`, save the
 caller's `r4`–`r11` and `lr` at `scratch + 840`, keep `scratch` in `r7` and

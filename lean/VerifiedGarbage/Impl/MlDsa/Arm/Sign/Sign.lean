@@ -11,7 +11,8 @@ public import VerifiedGarbage.Spec.MlDsa
 representative `μ` given (`Spec.MlDsa.signMu`), for the parameter set `p`,
 as calls of the primitives `P` and the sponge functions (`Frag.lean`), as
 on x86-64. It keeps `scratch` in `r7`, `sk` in `r4`, `mu` in `r5`, `rnd` in
-`r6` and `sig` in `r8`, the AND of the results so far in `r11`, and saves
+`r6` and `sig` in `r8`, the AND of the results so far in `r11`, the index of
+the loops over the polynomials of a check in `r10`, and saves
 its caller's `r4`–`r11` and `lr` in `scratch`.
 
 1. `ρ` (the first 32 bytes of `sk`) to `RS`, the seed of `RejNTTPoly`, and
@@ -147,22 +148,31 @@ def commit : Prog isa :=
   .seq (seqR (maskR P p) 0 p.ℓ) (.seq (seqR (rowW P p) 0 p.k) (.seq (seqR (w1R P p) 0 p.k)
     (shakeAt [((.r5, 0), 64), (sc oW1, p.k * w1Len p)] (sc oCT) (cLen p))))
 
-/-- `z[r] = y[r] + NTT⁻¹(ĉ ŝ₁[r])` (in `y[r]`), and its norm. -/
-def zR (r : Nat) : Prog isa :=
-  .seq (mulAt P t1P cP (s1P p r)) (.seq (invNttAt P t1P) (.seq (addAt P (yP p r) t1P)
-    (normAt P (yP p r) (p.γ₁ - p.β))))
+/-- `z[r] = y[r] + NTT⁻¹(ĉ ŝ₁[r])` (in `y[r]`), and its norm, for the `r` in `r10`. -/
+def zX : Prog isa :=
+  .seq (callR "vg_mldsa_multiply_ntt" P.mul [.ptr t1P, .ptr cP, .ix (s1P p 0)]) (.seq (invNttAt P t1P)
+    (.seq (callR "vg_mldsa_add" P.add [.ix (yP p 0), .ptr t1P])
+      (.seq (callR "vg_mldsa_norm_lt" P.normLt [.ix (yP p 0), .imm (p.γ₁ - p.β)])
+        (.block [.dp .and .r11 .r11 (.reg .r0)]))))
 
-/-- `w[i] - NTT⁻¹(ĉ ŝ₂[i])` (in `w[i]`), and the norm of its `LowBits`. -/
-def r0R (i : Nat) : Prog isa :=
-  .seq (mulAt P t1P cP (s2P p i)) (.seq (invNttAt P t1P) (.seq (subAt P (wP p i) t1P)
-    (.seq (lowBitsAt P (wP p i) p.γ₂ t2P) (normAt P t2P (p.γ₂ - p.β)))))
+/-- `w[i] - NTT⁻¹(ĉ ŝ₂[i])` (in `w[i]`), and the norm of its `LowBits`, for the `i` in `r10`. -/
+def r0X : Prog isa :=
+  .seq (callR "vg_mldsa_multiply_ntt" P.mul [.ptr t1P, .ptr cP, .ix (s2P p 0)]) (.seq (invNttAt P t1P)
+    (.seq (callR "vg_mldsa_sub" P.sub [.ix (wP p 0), .ptr t1P])
+      (.seq (callR "vg_mldsa_low_bits" P.lowBits [.ix (wP p 0), .imm p.γ₂, .ptr t2P])
+        (normAt P t2P (p.γ₂ - p.β)))))
 
 /-- `ct₀[i] = NTT⁻¹(ĉ t̂₀[i])` and its norm, `w[i] - cs₂[i] + ct₀[i]` (in `w[i]`),
-`-ct₀[i]` (in `T4`), and `h[i] = MakeHint(-ct₀[i], w[i] - cs₂[i] + ct₀[i])`. -/
-def hR (i : Nat) : Prog isa :=
-  .seq (mulAt P t3P cP (t0P p i)) (.seq (invNttAt P t3P) (.seq (normAt P t3P p.γ₂)
-    (.seq (copy t4P (wP p i) 1024) (.seq (addAt P (wP p i) t3P) (.seq (subAt P t4P (wP p i))
-      (makeHintAt P t4P (wP p i) p.γ₂ (hP i)))))))
+`-ct₀[i]` (in `T4`), and `h[i] = MakeHint(-ct₀[i], w[i] - cs₂[i] + ct₀[i])`,
+for the `i` in `r10`. -/
+def hX : Prog isa :=
+  .seq (callR "vg_mldsa_multiply_ntt" P.mul [.ptr t3P, .ptr cP, .ix (t0P p 0)]) (.seq (invNttAt P t3P)
+    (.seq (normAt P t3P p.γ₂)
+      (.seq (.seq (.block (setArgsTo [.r0, .r1, .r2] [.ix (wP p 0), .ptr t4P, .imm (1024 / 4)])) (.loop (.block copyWBody) .ne))
+        (.seq (callR "vg_mldsa_add" P.add [.ix (wP p 0), .ptr t3P])
+          (.seq (callR "vg_mldsa_sub" P.sub [.ptr t4P, .ix (wP p 0)])
+            (.seq (callR "vg_mldsa_make_hint" P.makeHint [.ptr t4P, .ix (wP p 0), .imm p.γ₂, .ix (hP 0)])
+              (.block [.ldr .r1 .r7 oONES, .dp .add .r1 .r1 (.reg .r0), .str .r1 .r7 oONES])))))))
 
 /-- `r11 ← r11 ∧ (ONES ≤ ω)`: `ONES - (ω + 1)` is negative exactly then. -/
 def onesOk : List Instr :=
@@ -172,13 +182,13 @@ def onesOk : List Instr :=
 /-- Check low-part norms until one polynomial fails, then construct hints
 only when every low-part norm passed. -/
 def checksR0 : Prog isa :=
-  .seq (seqOk (r0R P p) 0 p.k) (ifOk (.seq (seqR (hR P p) 0 p.k) (.block (onesOk p))))
+  .seq (loopOk (r0X P p) p.k) (ifOk (.seq (loopR (hX P p) p.k) (.block (onesOk p))))
 
 /-- Check response norms and low-part norms polynomial by polynomial,
 skipping the remaining phases as soon as a check fails. -/
 def checks : Prog isa :=
   .seq (nttAt P cP) (.seq (.block (([.mov .r11 (.imm 1)] : List Instr) ++ setW (sc oONES) 0))
-    (.seq (seqOk (zR P p) 0 p.ℓ) (.seq (ifOk (checksR0 P p))
+    (.seq (loopOk (zX P p) p.ℓ) (.seq (ifOk (checksR0 P p))
       (ifOkElse (.block (setW (sc oCNT) 1))
         (.block [.ldr .r0 .r7 oKAP, .dp .add .r0 .r0 (.imm (BitVec.ofNat 32 p.ℓ)), .str .r0 .r7 oKAP])))))
 

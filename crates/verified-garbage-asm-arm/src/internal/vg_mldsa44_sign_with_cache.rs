@@ -1316,6 +1316,8 @@ mov r11, #1
 movw r0, #0
 movt r0, #0
 str r0, [r7, #904]
+mov r10, #0
+216:
 movw r0, #6144
 movt r0, #0
 add r0, r7, r0
@@ -1325,6 +1327,7 @@ add r1, r7, r1
 movw r2, #26624
 movt r2, #0
 add r2, r7, r2
+add r2, r2, r10, lsl #10
 bl {vg_mldsa_multiply_ntt}
 movw r0, #6144
 movt r0, #0
@@ -1336,6 +1339,7 @@ bl {vg_mldsa_inv_ntt}
 movw r0, #14336
 movt r0, #0
 add r0, r7, r0
+add r0, r0, r10, lsl #10
 movw r1, #6144
 movt r1, #0
 add r1, r7, r1
@@ -1343,125 +1347,25 @@ bl {vg_mldsa_add}
 movw r0, #14336
 movt r0, #0
 add r0, r7, r0
+add r0, r0, r10, lsl #10
 movw r1, #65458
 movt r1, #1
 bl {vg_mldsa_norm_lt}
 and r11, r11, r0
+add r10, r10, #1
 cmp r11, #0
-bne 216f
-b 217f
-216:
-movw r0, #6144
-movt r0, #0
-add r0, r7, r0
-movw r1, #5120
-movt r1, #0
-add r1, r7, r1
-movw r2, #27648
-movt r2, #0
-add r2, r7, r2
-bl {vg_mldsa_multiply_ntt}
-movw r0, #6144
-movt r0, #0
-add r0, r7, r0
-movw r1, #3072
-movt r1, #0
-add r1, r7, r1
-bl {vg_mldsa_inv_ntt}
-movw r0, #15360
-movt r0, #0
-add r0, r7, r0
-movw r1, #6144
-movt r1, #0
-add r1, r7, r1
-bl {vg_mldsa_add}
-movw r0, #15360
-movt r0, #0
-add r0, r7, r0
-movw r1, #65458
-movt r1, #1
-bl {vg_mldsa_norm_lt}
-and r11, r11, r0
-cmp r11, #0
-bne 218f
-b 219f
-218:
-movw r0, #6144
-movt r0, #0
-add r0, r7, r0
-movw r1, #5120
-movt r1, #0
-add r1, r7, r1
-movw r2, #28672
-movt r2, #0
-add r2, r7, r2
-bl {vg_mldsa_multiply_ntt}
-movw r0, #6144
-movt r0, #0
-add r0, r7, r0
-movw r1, #3072
-movt r1, #0
-add r1, r7, r1
-bl {vg_mldsa_inv_ntt}
-movw r0, #16384
-movt r0, #0
-add r0, r7, r0
-movw r1, #6144
-movt r1, #0
-add r1, r7, r1
-bl {vg_mldsa_add}
-movw r0, #16384
-movt r0, #0
-add r0, r7, r0
-movw r1, #65458
-movt r1, #1
-bl {vg_mldsa_norm_lt}
-and r11, r11, r0
-cmp r11, #0
-bne 220f
-b 221f
-220:
-movw r0, #6144
-movt r0, #0
-add r0, r7, r0
-movw r1, #5120
-movt r1, #0
-add r1, r7, r1
-movw r2, #29696
-movt r2, #0
-add r2, r7, r2
-bl {vg_mldsa_multiply_ntt}
-movw r0, #6144
-movt r0, #0
-add r0, r7, r0
-movw r1, #3072
-movt r1, #0
-add r1, r7, r1
-bl {vg_mldsa_inv_ntt}
-movw r0, #17408
-movt r0, #0
-add r0, r7, r0
-movw r1, #6144
-movt r1, #0
-add r1, r7, r1
-bl {vg_mldsa_add}
-movw r0, #17408
-movt r0, #0
-add r0, r7, r0
-movw r1, #65458
-movt r1, #1
-bl {vg_mldsa_norm_lt}
-and r11, r11, r0
-cmp r11, #0
-bne 222f
-222:
-221:
-219:
+bne 217f
+b 218f
 217:
+cmp r10, #4
+218:
+bne 216b
 cmp r11, #0
-bne 223f
-b 224f
-223:
+bne 219f
+b 220f
+219:
+mov r10, #0
+221:
 movw r0, #6144
 movt r0, #0
 add r0, r7, r0
@@ -1471,6 +1375,7 @@ add r1, r7, r1
 movw r2, #30720
 movt r2, #0
 add r2, r7, r2
+add r2, r2, r10, lsl #10
 bl {vg_mldsa_multiply_ntt}
 movw r0, #6144
 movt r0, #0
@@ -1482,6 +1387,7 @@ bl {vg_mldsa_inv_ntt}
 movw r0, #22528
 movt r0, #0
 add r0, r7, r0
+add r0, r0, r10, lsl #10
 movw r1, #6144
 movt r1, #0
 add r1, r7, r1
@@ -1489,6 +1395,7 @@ bl {vg_mldsa_sub}
 movw r0, #22528
 movt r0, #0
 add r0, r7, r0
+add r0, r0, r10, lsl #10
 movw r1, #29696
 movt r1, #1
 movw r2, #7168
@@ -1502,148 +1409,20 @@ movw r1, #29618
 movt r1, #1
 bl {vg_mldsa_norm_lt}
 and r11, r11, r0
+add r10, r10, #1
 cmp r11, #0
-bne 225f
-b 226f
-225:
-movw r0, #6144
-movt r0, #0
-add r0, r7, r0
-movw r1, #5120
-movt r1, #0
-add r1, r7, r1
-movw r2, #31744
-movt r2, #0
-add r2, r7, r2
-bl {vg_mldsa_multiply_ntt}
-movw r0, #6144
-movt r0, #0
-add r0, r7, r0
-movw r1, #3072
-movt r1, #0
-add r1, r7, r1
-bl {vg_mldsa_inv_ntt}
-movw r0, #23552
-movt r0, #0
-add r0, r7, r0
-movw r1, #6144
-movt r1, #0
-add r1, r7, r1
-bl {vg_mldsa_sub}
-movw r0, #23552
-movt r0, #0
-add r0, r7, r0
-movw r1, #29696
-movt r1, #1
-movw r2, #7168
-movt r2, #0
-add r2, r7, r2
-bl {vg_mldsa_low_bits}
-movw r0, #7168
-movt r0, #0
-add r0, r7, r0
-movw r1, #29618
-movt r1, #1
-bl {vg_mldsa_norm_lt}
-and r11, r11, r0
+bne 222f
+b 223f
+222:
+cmp r10, #4
+223:
+bne 221b
 cmp r11, #0
-bne 227f
-b 228f
-227:
-movw r0, #6144
-movt r0, #0
-add r0, r7, r0
-movw r1, #5120
-movt r1, #0
-add r1, r7, r1
-movw r2, #32768
-movt r2, #0
-add r2, r7, r2
-bl {vg_mldsa_multiply_ntt}
-movw r0, #6144
-movt r0, #0
-add r0, r7, r0
-movw r1, #3072
-movt r1, #0
-add r1, r7, r1
-bl {vg_mldsa_inv_ntt}
-movw r0, #24576
-movt r0, #0
-add r0, r7, r0
-movw r1, #6144
-movt r1, #0
-add r1, r7, r1
-bl {vg_mldsa_sub}
-movw r0, #24576
-movt r0, #0
-add r0, r7, r0
-movw r1, #29696
-movt r1, #1
-movw r2, #7168
-movt r2, #0
-add r2, r7, r2
-bl {vg_mldsa_low_bits}
-movw r0, #7168
-movt r0, #0
-add r0, r7, r0
-movw r1, #29618
-movt r1, #1
-bl {vg_mldsa_norm_lt}
-and r11, r11, r0
-cmp r11, #0
-bne 229f
-b 230f
-229:
-movw r0, #6144
-movt r0, #0
-add r0, r7, r0
-movw r1, #5120
-movt r1, #0
-add r1, r7, r1
-movw r2, #33792
-movt r2, #0
-add r2, r7, r2
-bl {vg_mldsa_multiply_ntt}
-movw r0, #6144
-movt r0, #0
-add r0, r7, r0
-movw r1, #3072
-movt r1, #0
-add r1, r7, r1
-bl {vg_mldsa_inv_ntt}
-movw r0, #25600
-movt r0, #0
-add r0, r7, r0
-movw r1, #6144
-movt r1, #0
-add r1, r7, r1
-bl {vg_mldsa_sub}
-movw r0, #25600
-movt r0, #0
-add r0, r7, r0
-movw r1, #29696
-movt r1, #1
-movw r2, #7168
-movt r2, #0
-add r2, r7, r2
-bl {vg_mldsa_low_bits}
-movw r0, #7168
-movt r0, #0
-add r0, r7, r0
-movw r1, #29618
-movt r1, #1
-bl {vg_mldsa_norm_lt}
-and r11, r11, r0
-cmp r11, #0
-bne 231f
-231:
-230:
-228:
+bne 224f
+b 225f
+224:
+mov r10, #0
 226:
-cmp r11, #0
-bne 232f
-b 233f
-232:
 movw r0, #8192
 movt r0, #0
 add r0, r7, r0
@@ -1653,6 +1432,7 @@ add r1, r7, r1
 movw r2, #34816
 movt r2, #0
 add r2, r7, r2
+add r2, r2, r10, lsl #10
 bl {vg_mldsa_multiply_ntt}
 movw r0, #8192
 movt r0, #0
@@ -1671,21 +1451,23 @@ and r11, r11, r0
 movw r0, #22528
 movt r0, #0
 add r0, r7, r0
+add r0, r0, r10, lsl #10
 movw r1, #9216
 movt r1, #0
 add r1, r7, r1
 movw r2, #256
 movt r2, #0
-234:
+227:
 ldr r3, [r0, #0]
 str r3, [r1, #0]
 add r0, r0, #4
 add r1, r1, #4
 subs r2, r2, #1
-bne 234b
+bne 227b
 movw r0, #22528
 movt r0, #0
 add r0, r7, r0
+add r0, r0, r10, lsl #10
 movw r1, #8192
 movt r1, #0
 add r1, r7, r1
@@ -1696,6 +1478,7 @@ add r0, r7, r0
 movw r1, #22528
 movt r1, #0
 add r1, r7, r1
+add r1, r1, r10, lsl #10
 bl {vg_mldsa_sub}
 movw r0, #9216
 movt r0, #0
@@ -1703,245 +1486,46 @@ add r0, r7, r0
 movw r1, #22528
 movt r1, #0
 add r1, r7, r1
+add r1, r1, r10, lsl #10
 movw r2, #29696
 movt r2, #1
 movw r3, #10240
 movt r3, #0
 add r3, r7, r3
+add r3, r3, r10, lsl #10
 bl {vg_mldsa_make_hint}
 ldr r1, [r7, #904]
 add r1, r1, r0
 str r1, [r7, #904]
-movw r0, #8192
-movt r0, #0
-add r0, r7, r0
-movw r1, #5120
-movt r1, #0
-add r1, r7, r1
-movw r2, #35840
-movt r2, #0
-add r2, r7, r2
-bl {vg_mldsa_multiply_ntt}
-movw r0, #8192
-movt r0, #0
-add r0, r7, r0
-movw r1, #3072
-movt r1, #0
-add r1, r7, r1
-bl {vg_mldsa_inv_ntt}
-movw r0, #8192
-movt r0, #0
-add r0, r7, r0
-movw r1, #29696
-movt r1, #1
-bl {vg_mldsa_norm_lt}
-and r11, r11, r0
-movw r0, #23552
-movt r0, #0
-add r0, r7, r0
-movw r1, #9216
-movt r1, #0
-add r1, r7, r1
-movw r2, #256
-movt r2, #0
-235:
-ldr r3, [r0, #0]
-str r3, [r1, #0]
-add r0, r0, #4
-add r1, r1, #4
-subs r2, r2, #1
-bne 235b
-movw r0, #23552
-movt r0, #0
-add r0, r7, r0
-movw r1, #8192
-movt r1, #0
-add r1, r7, r1
-bl {vg_mldsa_add}
-movw r0, #9216
-movt r0, #0
-add r0, r7, r0
-movw r1, #23552
-movt r1, #0
-add r1, r7, r1
-bl {vg_mldsa_sub}
-movw r0, #9216
-movt r0, #0
-add r0, r7, r0
-movw r1, #23552
-movt r1, #0
-add r1, r7, r1
-movw r2, #29696
-movt r2, #1
-movw r3, #11264
-movt r3, #0
-add r3, r7, r3
-bl {vg_mldsa_make_hint}
-ldr r1, [r7, #904]
-add r1, r1, r0
-str r1, [r7, #904]
-movw r0, #8192
-movt r0, #0
-add r0, r7, r0
-movw r1, #5120
-movt r1, #0
-add r1, r7, r1
-movw r2, #36864
-movt r2, #0
-add r2, r7, r2
-bl {vg_mldsa_multiply_ntt}
-movw r0, #8192
-movt r0, #0
-add r0, r7, r0
-movw r1, #3072
-movt r1, #0
-add r1, r7, r1
-bl {vg_mldsa_inv_ntt}
-movw r0, #8192
-movt r0, #0
-add r0, r7, r0
-movw r1, #29696
-movt r1, #1
-bl {vg_mldsa_norm_lt}
-and r11, r11, r0
-movw r0, #24576
-movt r0, #0
-add r0, r7, r0
-movw r1, #9216
-movt r1, #0
-add r1, r7, r1
-movw r2, #256
-movt r2, #0
-236:
-ldr r3, [r0, #0]
-str r3, [r1, #0]
-add r0, r0, #4
-add r1, r1, #4
-subs r2, r2, #1
-bne 236b
-movw r0, #24576
-movt r0, #0
-add r0, r7, r0
-movw r1, #8192
-movt r1, #0
-add r1, r7, r1
-bl {vg_mldsa_add}
-movw r0, #9216
-movt r0, #0
-add r0, r7, r0
-movw r1, #24576
-movt r1, #0
-add r1, r7, r1
-bl {vg_mldsa_sub}
-movw r0, #9216
-movt r0, #0
-add r0, r7, r0
-movw r1, #24576
-movt r1, #0
-add r1, r7, r1
-movw r2, #29696
-movt r2, #1
-movw r3, #12288
-movt r3, #0
-add r3, r7, r3
-bl {vg_mldsa_make_hint}
-ldr r1, [r7, #904]
-add r1, r1, r0
-str r1, [r7, #904]
-movw r0, #8192
-movt r0, #0
-add r0, r7, r0
-movw r1, #5120
-movt r1, #0
-add r1, r7, r1
-movw r2, #37888
-movt r2, #0
-add r2, r7, r2
-bl {vg_mldsa_multiply_ntt}
-movw r0, #8192
-movt r0, #0
-add r0, r7, r0
-movw r1, #3072
-movt r1, #0
-add r1, r7, r1
-bl {vg_mldsa_inv_ntt}
-movw r0, #8192
-movt r0, #0
-add r0, r7, r0
-movw r1, #29696
-movt r1, #1
-bl {vg_mldsa_norm_lt}
-and r11, r11, r0
-movw r0, #25600
-movt r0, #0
-add r0, r7, r0
-movw r1, #9216
-movt r1, #0
-add r1, r7, r1
-movw r2, #256
-movt r2, #0
-237:
-ldr r3, [r0, #0]
-str r3, [r1, #0]
-add r0, r0, #4
-add r1, r1, #4
-subs r2, r2, #1
-bne 237b
-movw r0, #25600
-movt r0, #0
-add r0, r7, r0
-movw r1, #8192
-movt r1, #0
-add r1, r7, r1
-bl {vg_mldsa_add}
-movw r0, #9216
-movt r0, #0
-add r0, r7, r0
-movw r1, #25600
-movt r1, #0
-add r1, r7, r1
-bl {vg_mldsa_sub}
-movw r0, #9216
-movt r0, #0
-add r0, r7, r0
-movw r1, #25600
-movt r1, #0
-add r1, r7, r1
-movw r2, #29696
-movt r2, #1
-movw r3, #13312
-movt r3, #0
-add r3, r7, r3
-bl {vg_mldsa_make_hint}
-ldr r1, [r7, #904]
-add r1, r1, r0
-str r1, [r7, #904]
+add r10, r10, #1
+cmp r10, #4
+bne 226b
 ldr r0, [r7, #904]
 sub r0, r0, #81
 lsr r0, r0, #31
 and r11, r11, r0
-233:
-224:
+225:
+220:
 cmp r11, #0
-bne 238f
+bne 228f
 ldr r0, [r7, #896]
 add r0, r0, #4
 str r0, [r7, #896]
-b 239f
-238:
+b 229f
+228:
 movw r0, #1
 movt r0, #0
 str r0, [r7, #888]
-239:
+229:
 215:
 ldr r0, [r7, #888]
 subs r0, r0, #1
 str r0, [r7, #888]
 bne 28b
 cmp r11, #0
-bne 240f
-b 241f
-240:
+bne 230f
+b 231f
+230:
 movw r0, #1040
 movt r0, #0
 add r0, r7, r0
@@ -1950,13 +1534,13 @@ movt r1, #0
 add r1, r8, r1
 movw r2, #8
 movt r2, #0
-242:
+232:
 ldr r3, [r0, #0]
 str r3, [r1, #0]
 add r0, r0, #4
 add r1, r1, #4
 subs r2, r2, #1
-bne 242b
+bne 232b
 movw r0, #14336
 movt r0, #0
 add r0, r7, r0
@@ -2032,7 +1616,7 @@ movt r12, #0
 push {{r12, lr}}
 bl {vg_mldsa_hint_bit_pack}
 ldr r12, [sp], #8
-241:
+231:
 22:
 mov r0, r11
 mov r3, r7

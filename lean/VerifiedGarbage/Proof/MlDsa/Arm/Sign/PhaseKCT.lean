@@ -143,6 +143,48 @@ theorem Fam.zero {s : State} {b m : Nat} {f : Nat → Poly} (h : Fam s b m f) :
   rw [Nat.add_zero, Nat.zero_add]
   exact h j hj
 
+/-! ## The pieces, for a polynomial
+
+The checks of polynomial `r` or `i` as code of their own, with the pointers
+at their offsets: the loops' bodies, which compute them from the index in
+`r10`, run as these do (`zX_ixd`, `r0X_ixd`, `hX_ixd`). -/
+
+section
+variable (P : Prims) (p : Params)
+
+/-- `z[r] = y[r] + NTT⁻¹(ĉ ŝ₁[r])` (in `y[r]`), and its norm (`zX`). -/
+def zR (r : Nat) : Prog isa :=
+  .seq (mulAt P t1P cP (s1P p r)) (.seq (invNttAt P t1P) (.seq (addAt P (yP p r) t1P)
+    (normAt P (yP p r) (p.γ₁ - p.β))))
+
+/-- `w[i] - NTT⁻¹(ĉ ŝ₂[i])` (in `w[i]`), and the norm of its `LowBits` (`r0X`). -/
+def r0R (i : Nat) : Prog isa :=
+  .seq (mulAt P t1P cP (s2P p i)) (.seq (invNttAt P t1P) (.seq (subAt P (wP p i) t1P)
+    (.seq (lowBitsAt P (wP p i) p.γ₂ t2P) (normAt P t2P (p.γ₂ - p.β)))))
+
+/-- `ct₀[i]` and its norm, `w[i] - cs₂[i] + ct₀[i]`, `-ct₀[i]` and `h[i]` (`hX`). -/
+def hR (i : Nat) : Prog isa :=
+  .seq (mulAt P t3P cP (t0P p i)) (.seq (invNttAt P t3P) (.seq (normAt P t3P p.γ₂)
+    (.seq (copy t4P (wP p i) 1024) (.seq (addAt P (wP p i) t3P) (.seq (subAt P t4P (wP p i))
+      (makeHintAt P t4P (wP p i) p.γ₂ (hP i)))))))
+
+end
+
+/-- The pointer to polynomial `b + i` is that to `b` at the index `i` in `r10`. -/
+theorem pS_ix {s : State} {i : Nat} (h : s.gpr .r10 = BitVec.ofNat 32 i) (b : Nat) :
+    (Arg.ptr (pS (b + i))).val s = (Arg.ix (pS (b + 0))).val s :=
+  Arg.val_ix h _ _ _ (by simp only [oP]; omega_arith)
+
+theorem normAt_r10 {P : Prims} {D : Nat} (hP : PrimsOk P D) {rbs wbs : List (Reg × Nat)} {s : State}
+    (L : Lay D rbs wbs s) {f : Ptr} {B : Nat} (hB : B < 2 ^ 32) (hc : normChk (rbs ++ wbs) f = true)
+    (hr : Reduced s.mem (pa s f)) :
+    WP isa (normAt P f B) s fun s' => PPostB D s s' [] ∧ s'.gpr .r10 = s.gpr .r10 := by
+  refine WP.seq (WP.mono (normCall_ok hP L hB hc hr) fun s1 ⟨hP1, hcs1, _⟩ => ?_)
+  refine WP.mono (and11_ok s1) fun s2 ⟨_, k2⟩ => ?_
+  obtain ⟨hP2, hcs2⟩ := postB11 (D := D) k2 ([] : List Region)
+  exact ⟨PostB.trans hP1 hP2 (fun r h => h) fun _ h => absurd h List.not_mem_nil,
+    (hcs2 _ (by decide) (by decide) (by decide)).trans (hcs1 _ (by decide) (by decide))⟩
+
 /-! ## The checks' state -/
 
 /-- The checks of iteration `t`, once `SampleInBall` succeeded: `ĉ = NTT(c)`. -/
@@ -237,6 +279,31 @@ theorem zR_ok {P : Prims} {D : Nat} (hP : PrimsOk P D) {p : Params} {σ : State}
   rw [h4, hz3.2]
   exact bit_congr forall_lt_succ
 
+theorem zX_ixd {P : Prims} {D : Nat} (hP : PrimsOk P D) {p : Params} {σ : State} {t r : Nat}
+    (hc : zChk p r = true) {s : State} (h : IZ p D σ t r s) (h10 : s.gpr .r10 = BitVec.ofNat 32 r) :
+    Ixd (zR P p r) (zX P p) s := by
+  simp only [zChk, Bool.and_eq_true, decide_eq_true_eq] at hc
+  obtain ⟨⟨⟨⟨⟨⟨⟨⟨⟨⟨⟨⟨⟨⟨⟨cm, ci⟩, ca⟩, cn⟩, z1⟩, z2⟩, _⟩, _⟩, y1⟩, y2⟩, _⟩, _⟩, _⟩, _⟩, hB⟩, hr⟩ := hc
+  have L := h.1.b.l.st.lay
+  unfold zR zX
+  refine Ixd.seq (J := fun s => IZb p D σ t r s ∧ Reduced s.mem (pa s t1P)) L (sgB_bases p)
+    (callR_eqv rfl rfl (by simp only [List.map_cons, List.map_nil, pS_ix h10]))
+    (WP.mono (mulAt_ok hP L cm h.1.b.c.1 (h.1.b.l.k.d.s1 r hr).1) fun x' ⟨hP', hcs, hq⟩ =>
+      ⟨⟨_, hP'⟩, hcs _ (by decide) (by decide), h.1.step hP' z1 y1, by rw [hP'.pa (pS_bases 1)]; exact hq.1⟩)
+    fun s1 L1 e1 ⟨I1, r1⟩ => ?_
+  refine Ixd.seq (J := fun s => IZb p D σ t r s ∧ Reduced s.mem (pa s t1P)) L1 (sgB_bases p) (fun _ _ => .rfl)
+    (WP.mono (ipAt_ok (t := nttInv) hP.invNtt L1 ci r1) fun x' ⟨hP', hcs, hq⟩ =>
+      ⟨⟨_, hP'⟩, hcs _ (by decide) (by decide), I1.step hP' z2 y2, by rw [hP'.pa (pS_bases 1)]; exact hq.1⟩)
+    fun s2 L2 e2 ⟨I2, r2⟩ => ?_
+  have g2 := (e2.trans e1).trans h10
+  refine Ixd.seq (J := fun s => Reduced s.mem (pa s (yP p r))) L2 (sgB_bases p)
+    (callR_eqv rfl rfl (by simp only [List.map_cons, List.map_nil, pS_ix g2]))
+    (WP.mono (addAt_ok hP L2 ca (I2.y 0 (by omega_using [hr])).1 r2) fun x' ⟨hP', hcs, hq⟩ =>
+      ⟨⟨_, hP'⟩, hcs _ (by decide) (by decide), by rw [hP'.pa (pS_bases _)]; exact hq.1⟩)
+    fun s3 L3 e3 r3 => ?_
+  exact ⟨Eqv.seq (callR_eqv rfl rfl (by simp only [List.map_cons, List.map_nil, pS_ix (e3.trans g2)])),
+    WP.mono (normAt_r10 hP L3 hB cn r3) fun _ h => h.2⟩
+
 /-! ## `r₀` -/
 
 /-- The checks of `r₀[j]` for `j < i` (`w[j]` is `w[j] - cs₂[j]`), with `z` checked and `ONES = 0`. -/
@@ -324,6 +391,36 @@ theorem r0R_ok {P : Prims} {D : Nat} (hP : PrimsOk P D) {p : Params} {σ : State
   rw [h5, hP4.pa (by decide), hq4.2]
   exact bit_congr ⟨fun ⟨⟨a, b⟩, c⟩ => ⟨a, forall_lt_succ.mp ⟨b, c⟩⟩,
     fun ⟨a, b⟩ => ⟨⟨a, (forall_lt_succ.mpr b).1⟩, (forall_lt_succ.mpr b).2⟩⟩
+
+theorem r0X_ixd {P : Prims} {D : Nat} (hP : PrimsOk P D) {p : Params} {σ : State} {t i : Nat}
+    (hc : rChk p i = true) {s : State} (h : IR p D σ t i s) (h10 : s.gpr .r10 = BitVec.ofNat 32 i) :
+    Ixd (r0R P p i) (r0X P p) s := by
+  simp only [rChk, Bool.and_eq_true, decide_eq_true_eq] at hc
+  obtain ⟨⟨⟨⟨⟨⟨⟨⟨⟨⟨⟨⟨⟨⟨⟨⟨⟨⟨cm, ci⟩, ca⟩, cl⟩, cn⟩, z1⟩, z2⟩, _⟩, _⟩, _⟩, y1⟩, y2⟩, _⟩, _⟩, _⟩, _⟩, hB⟩,
+    hγ⟩, hi⟩ := hc
+  have L := h.1.b.l.st.lay
+  unfold r0R r0X
+  refine Ixd.seq (J := fun s => IRb p D σ t i s ∧ Reduced s.mem (pa s t1P)) L (sgB_bases p)
+    (callR_eqv rfl rfl (by simp only [List.map_cons, List.map_nil, pS_ix h10]))
+    (WP.mono (mulAt_ok hP L cm h.1.b.c.1 (h.1.b.l.k.d.s2 i hi).1) fun x' ⟨hP', hcs, hq⟩ =>
+      ⟨⟨_, hP'⟩, hcs _ (by decide) (by decide), h.1.step hP' z1 y1, by rw [hP'.pa (pS_bases 1)]; exact hq.1⟩)
+    fun s1 L1 e1 ⟨I1, r1⟩ => ?_
+  refine Ixd.seq (J := fun s => IRb p D σ t i s ∧ Reduced s.mem (pa s t1P)) L1 (sgB_bases p) (fun _ _ => .rfl)
+    (WP.mono (ipAt_ok (t := nttInv) hP.invNtt L1 ci r1) fun x' ⟨hP', hcs, hq⟩ =>
+      ⟨⟨_, hP'⟩, hcs _ (by decide) (by decide), I1.step hP' z2 y2, by rw [hP'.pa (pS_bases 1)]; exact hq.1⟩)
+    fun s2 L2 e2 ⟨I2, r2⟩ => ?_
+  have g2 := (e2.trans e1).trans h10
+  refine Ixd.seq (J := fun s => Reduced s.mem (pa s (wP p i))) L2 (sgB_bases p)
+    (callR_eqv rfl rfl (by simp only [List.map_cons, List.map_nil, pS_ix g2]))
+    (WP.mono (subAt_ok hP L2 ca (I2.w 0 (by omega_using [hi])).1 r2) fun x' ⟨hP', hcs, hq⟩ =>
+      ⟨⟨_, hP'⟩, hcs _ (by decide) (by decide), by rw [hP'.pa (pS_bases _)]; exact hq.1⟩)
+    fun s3 L3 e3 r3 => ?_
+  refine Ixd.seq (J := fun s => Reduced s.mem (pa s t2P)) L3 (sgB_bases p)
+    (callR_eqv rfl rfl (by simp only [List.map_cons, List.map_nil, pS_ix (e3.trans g2)]))
+    (WP.mono (lowBitsAt_ok hP L3 hγ cl r3) fun x' ⟨hP', hcs, hq⟩ =>
+      ⟨⟨_, hP'⟩, hcs _ (by decide) (by decide), by rw [hP'.pa (pS_bases 2)]; exact hq.1⟩)
+    fun s4 L4 e4 r4 => ?_
+  exact ⟨fun _ _ => .rfl, WP.mono (normAt_r10 hP L4 hB cn r4) fun _ h => h.2⟩
 
 /-! ## Hints and their 1s -/
 
@@ -535,6 +632,59 @@ theorem hR_ok {P : Prims} {D : Nat} (hP : PrimsOk P D) {p : Params} {σ : State}
     exact bit_congr ⟨fun ⟨⟨a, b⟩, c⟩ => ⟨a, forall_lt_succ.mp ⟨b, c⟩⟩,
       fun ⟨a, b⟩ => ⟨⟨a, (forall_lt_succ.mpr b).1⟩, (forall_lt_succ.mpr b).2⟩⟩
 
+theorem hX_ixd {P : Prims} {D : Nat} (hP : PrimsOk P D) {p : Params} {σ : State} {t i : Nat}
+    (hc : hChk2 p i = true) {s : State} (h : IH p D σ t i s) (h10 : s.gpr .r10 = BitVec.ofNat 32 i) :
+    Ixd (hR P p i) (hX P p) s := by
+  simp only [hChk2, Bool.and_eq_true, decide_eq_true_eq] at hc
+  obtain ⟨⟨⟨⟨⟨⟨⟨⟨⟨⟨⟨⟨⟨⟨⟨⟨⟨⟨⟨⟨⟨⟨⟨⟨⟨⟨⟨⟨⟨⟨⟨⟨cm, ci⟩, cn⟩, cc⟩, ca⟩, cs⟩, ch⟩, g1⟩, g2⟩, g3⟩, g4⟩, _⟩, g6⟩, _⟩, _⟩,
+    _⟩, _⟩, o1⟩, o2⟩, o3⟩, o4⟩, _⟩, _⟩, t3⟩, t4⟩, u5⟩, _⟩, _⟩, i2⟩, hγ'⟩, hγ⟩, hi⟩, _⟩ := hc
+  have f6 : keepB (sgB p) [(t4P, 1024)] (wP p i) 1024 = true := by
+    simp only [hfam, Bool.and_eq_true] at g6
+    exact famChk_one (b := wBase p) g6.1.1.2 (show i < i + 1 by omega_using [])
+  have L := h.1.b.l.st.lay
+  let J : State → Prop := fun s => IHb p D σ t i i s ∧ Reduced s.mem (pa s t3P)
+  unfold hR hX
+  refine Ixd.seq (J := J) L (sgB_bases p)
+    (callR_eqv rfl rfl (by simp only [List.map_cons, List.map_nil, pS_ix h10]))
+    (WP.mono (mulAt_ok hP L cm h.1.b.c.1 (h.1.b.l.k.d.t0 i hi).1) fun x' ⟨hP', hcs, hq⟩ =>
+      ⟨⟨_, hP'⟩, hcs _ (by decide) (by decide), h.1.step hP' g1 o1, by rw [hP'.pa (pS_bases 3)]; exact hq.1⟩)
+    fun s1 L1 e1 ⟨I1, r1⟩ => ?_
+  refine Ixd.seq (J := J) L1 (sgB_bases p) (fun _ _ => .rfl)
+    (WP.mono (ipAt_ok (t := nttInv) hP.invNtt L1 ci r1) fun x' ⟨hP', hcs, hq⟩ =>
+      ⟨⟨_, hP'⟩, hcs _ (by decide) (by decide), I1.step hP' g2 o2, by rw [hP'.pa (pS_bases 3)]; exact hq.1⟩)
+    fun s2 L2 e2 ⟨I2, r2⟩ => ?_
+  refine Ixd.seq (J := J) L2 (sgB_bases p) (fun _ _ => .rfl)
+    (WP.mono (normAt_r10 hP L2 hγ' cn r2) fun x' ⟨hP', e⟩ =>
+      ⟨⟨_, hP'⟩, e, I2.step hP' g3 o3, L2.keepRed hP' t3 r2⟩)
+    fun s3 L3 e3 ⟨I3, r3⟩ => ?_
+  have g3' := ((e3.trans e2).trans e1).trans h10
+  refine Ixd.seq (J := fun s => J s ∧ Reduced s.mem (pa s t4P)) L3 (sgB_bases p)
+    (setArgs_eqv (ds := [.r0, .r1, .r2]) (as := [.ptr (wP p i), .ptr t4P, .imm (1024 / 4)]) (by decide) rfl rfl
+      (by simp only [List.map_cons, List.map_nil, pS_ix g3']))
+    (WP.mono (copy_okB L3 cc) fun x' ⟨hP', hcs, hb⟩ =>
+      ⟨⟨_, hP'⟩, hcs _ (by decide) (by decide), ⟨I3.step hP' g4 o4, L3.keepRed hP' t4 r3⟩,
+        by rw [hP'.pa (pS_bases 4)]; exact reduced_congr₂ (bytes_of_bytesAt hb) (I3.w' 0 (by omega_using [hi])).1⟩)
+    fun s4 L4 e4 ⟨⟨I4, r4⟩, q4⟩ => ?_
+  have g4' := e4.trans g3'
+  refine Ixd.seq (J := fun s => Reduced s.mem (pa s t4P) ∧ Reduced s.mem (pa s (wP p i))) L4 (sgB_bases p)
+    (callR_eqv rfl rfl (by simp only [List.map_cons, List.map_nil, pS_ix g4']))
+    (WP.mono (addAt_ok hP L4 ca (I4.w' 0 (by omega_using [hi])).1 r4) fun x' ⟨hP', hcs, hq⟩ =>
+      ⟨⟨_, hP'⟩, hcs _ (by decide) (by decide), L4.keepRed hP' u5 q4, by rw [hP'.pa (pS_bases _)]; exact hq.1⟩)
+    fun s5 L5 e5 ⟨q5, w5⟩ => ?_
+  have g5' := e5.trans g4'
+  refine Ixd.seq (J := fun s => Reduced s.mem (pa s t4P) ∧ Reduced s.mem (pa s (wP p i))) L5 (sgB_bases p)
+    (callR_eqv rfl rfl (by simp only [List.map_cons, List.map_nil, pS_ix g5']))
+    (WP.mono (subAt_ok hP L5 cs q5 w5) fun x' ⟨hP', hcs, hq⟩ =>
+      ⟨⟨_, hP'⟩, hcs _ (by decide) (by decide), by rw [hP'.pa (pS_bases 4)]; exact hq.1, L5.keepRed hP' f6 w5⟩)
+    fun s6 L6 e6 ⟨q6, w6⟩ => ?_
+  refine Ixd.seq (J := fun _ => True) L6 (sgB_bases p)
+    (callR_eqv rfl rfl (by simp only [List.map_cons, List.map_nil, pS_ix (e6.trans g5')]))
+    (WP.mono (hintCall_ok hP L6 hγ ch q6 w6) fun x' ⟨hP', hcs, _⟩ =>
+      ⟨⟨_, hP'⟩, hcs _ (by decide) (by decide), trivial⟩)
+    fun s7 L7 e7 _ => ?_
+  have ao : State.addr (s7.gpr .r7 + BitVec.ofNat 32 oONES) = pa s7 (sc oONES) := L7.pa32W (p := sc oONES) i2 (by decide)
+  exact ⟨fun _ _ => .rfl, WP.mono (onesAdd_ok s7 (by rw [ao]; exact L7.iW i2)) fun _ h => h.2.1 _ (by decide)⟩
+
 /-! ## `ω` -/
 
 theorem onesOk_run (p : Params) (hω : p.ω + 1 < 256) (s : State)
@@ -598,8 +748,10 @@ structure EF (p : Params) (D : Nat) (σ : State) (t : Nat) (s : State) : Prop wh
 
 /-- What the branches between the groups of checks need of the layout. -/
 def ksChk2 (p : Params) : Bool :=
-  zfam p [] p.ℓ && famChk (sgB p) [] (yBase p + p.ℓ) (p.ℓ - p.ℓ) && rfam p [] p.k &&
-    famChk (sgB p) [] (wBase p + p.k) (p.k - p.k)
+  ((List.range (p.ℓ + 1)).all fun r => zfam p [] r && famChk (sgB p) [] (yBase p + r) (p.ℓ - r)) &&
+    ((List.range (p.k + 1)).all fun i => rfam p [] i && famChk (sgB p) [] (wBase p + i) (p.k - i)) &&
+    ((List.range (p.k + 1)).all fun i => hfam p [] i i) && keepB (sgB p) [] (sc oONES) 4 && decide (0 < p.k) &&
+    decide (p.k < 256)
 
 def ksCoreChk (p : Params) : Bool :=
   ipChk (sgB p) (sgW p) cP && icwChk p [(cP, 1024), (sc oPS, 1024)] p.k &&
@@ -635,6 +787,15 @@ theorem ksChk_branches {p : Params} (h : ksChk p = true) : ksChk2 p = true := by
   obtain h' : ksCoreChk p = true ∧ ksChk2 p = true := by simpa only [ksChk, Bool.and_eq_true] using h
   exact h'.2
 
+theorem ksChk2_spec {p : Params} (hc : ksChk p = true) :
+    (∀ r ≤ p.ℓ, zfam p [] r = true ∧ famChk (sgB p) [] (yBase p + r) (p.ℓ - r) = true) ∧
+    (∀ i ≤ p.k, rfam p [] i = true ∧ famChk (sgB p) [] (wBase p + i) (p.k - i) = true) ∧
+    (∀ i ≤ p.k, hfam p [] i i = true) ∧ keepB (sgB p) [] (sc oONES) 4 = true ∧ 0 < p.k ∧ p.k < 256 := by
+  have h := ksChk_branches hc
+  simp only [ksChk2, Bool.and_eq_true, List.all_eq_true, List.mem_range, decide_eq_true_eq] at h
+  obtain ⟨⟨⟨⟨⟨h1, h2⟩, h3⟩, h4⟩, h5⟩, h6⟩ := h
+  exact ⟨fun r hr => h1 r (Nat.lt_succ_of_le hr), fun i hi => h2 i (Nat.lt_succ_of_le hi),
+    fun i hi => h3 i (Nat.lt_succ_of_le hi), h4, h5, h6⟩
 
 theorem ksChk_spec {p : Params} (hc : ksChk p = true) : ∀ {Q : Prop}, (ipChk (sgB p) (sgW p) cP = true →
     icwChk p [(cP, 1024), (sc oPS, 1024)] p.k = true →
@@ -775,25 +936,26 @@ theorem kBranch_ok {D : Nat} {p : Params} (hc : ksChk p = true) {σ : State} {t 
       B8.l.t_lt, B8.l.rej⟩
     rw [hP9'.pa (by decide), hm9, Mem.readW_writeW_self32, B8.l.kap, ← BitVec.ofNat_add, Nat.mul_succ]
 
-/-- The test of `r11` after `z[k - 1]` keeps the checks of `z`. -/
-theorem IZ.stable {p : Params} {D : Nat} (hc : ksChk p = true) {σ : State} {t k : Nat} (hk0 : 0 < k)
+/-- The code between the checks of `z` keeps them. -/
+theorem IZ.stable {p : Params} {D : Nat} (hc : ksChk p = true) {σ : State} {t k : Nat}
     (hk : k ≤ p.ℓ) {s s₁ : State} (h : IZ p D σ t k s) (hP : PPostB D s s₁ [])
-    (hcs : CS s s₁) : IZ p D σ t k s₁ := by
-  refine ksChk_spec hc fun _ _ _ _ _ _ _ hz _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ => ?_
-  obtain hc' := hz (k - 1) (by omega_using [hk0, hk])
-  simp only [zChk, Bool.and_eq_true, decide_eq_true_eq, show k - 1 + 1 = k by omega_using [hk0]] at hc'
-  obtain ⟨⟨⟨⟨⟨⟨⟨⟨⟨⟨⟨⟨⟨⟨⟨_, _⟩, _⟩, _⟩, _⟩, _⟩, _⟩, z4⟩, _⟩, _⟩, _⟩, y4⟩, _⟩, _⟩, _⟩, _⟩ := hc'
-  exact ⟨h.1.step hP z4 y4, by rw [hcs _ (by decide) (by decide), h.2]⟩
+    (e : s₁.gpr .r11 = s.gpr .r11) : IZ p D σ t k s₁ := by
+  obtain ⟨d1, d2⟩ := (ksChk2_spec hc).1 k hk
+  exact ⟨h.1.step hP d1 d2, by rw [e, h.2]⟩
 
-/-- The test of `r11` after `r₀[i - 1]` keeps the checks of `r₀`. -/
-theorem IR.stable {p : Params} {D : Nat} (hc : ksChk p = true) {σ : State} {t i : Nat} (hi0 : 0 < i)
+/-- The code between the checks of `r₀` keeps them. -/
+theorem IR.stable {p : Params} {D : Nat} (hc : ksChk p = true) {σ : State} {t i : Nat}
     (hi : i ≤ p.k) {s s₁ : State} (h : IR p D σ t i s) (hP : PPostB D s s₁ [])
-    (hcs : CS s s₁) : IR p D σ t i s₁ := by
-  refine ksChk_spec hc fun _ _ _ _ _ _ _ _ hr _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ => ?_
-  obtain hc' := hr (i - 1) (by omega_using [hi0, hi])
-  simp only [rChk, Bool.and_eq_true, decide_eq_true_eq, show i - 1 + 1 = i by omega_using [hi0]] at hc'
-  obtain ⟨⟨⟨⟨⟨⟨⟨⟨⟨⟨⟨⟨⟨⟨⟨⟨⟨⟨_, _⟩, _⟩, _⟩, _⟩, _⟩, _⟩, _⟩, _⟩, z5⟩, _⟩, _⟩, _⟩, _⟩, y5⟩, _⟩, _⟩, _⟩, _⟩ := hc'
-  exact ⟨h.1.step hP z5 y5, by rw [hcs _ (by decide) (by decide), h.2]⟩
+    (e : s₁.gpr .r11 = s.gpr .r11) : IR p D σ t i s₁ := by
+  obtain ⟨d1, d2⟩ := (ksChk2_spec hc).2.1 i hi
+  exact ⟨h.1.step hP d1 d2, by rw [e, h.2]⟩
+
+/-- The code between the hints keeps them. -/
+theorem IH.stable {p : Params} {D : Nat} (hc : ksChk p = true) {σ : State} {t i : Nat}
+    (hi : i ≤ p.k) {s s₁ : State} (h : IH p D σ t i s) (hP : PPostB D s s₁ [])
+    (e : s₁.gpr .r11 = s.gpr .r11) : IH p D σ t i s₁ := by
+  obtain ⟨_, _, d1, d2, _⟩ := ksChk2_spec hc
+  exact ⟨h.1.step hP (d1 i hi) d2, by rw [e, h.2]⟩
 
 /-- The checks of `z` stopped after `z[k - 1]`, the last or the first that
 failed: `r11` says whether `z` passed. -/
@@ -834,46 +996,38 @@ theorem checksR0_ok {P : Prims} {D : Nat} (hP : PrimsOk P D) {p : Params} (hc : 
     {σ : State} {t : Nat} {s : State} (h : IR p D σ t 0 s) :
     WP isa (checksR0 P p) s (KO p D σ t) := by
   refine ksChk_spec hc fun _ _ _ _ _ _ _ _ hr hh _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ => ?_
-  obtain hc2 := ksChk_branches hc
-  simp only [ksChk2, Bool.and_eq_true] at hc2
-  obtain ⟨⟨⟨_, _⟩, d3⟩, d4⟩ := hc2
+  obtain ⟨_, _, _, _, hk0, hk1⟩ := ksChk2_spec hc
   unfold checksR0
-  refine WP.seq (WP.mono (seqOk_ok (D := D) (I := fun i => IR p D σ t i) p.k 0
-    (fun i hi hi' s s₁ h hP hcs _ => IR.stable hc (by omega_using [hi]) (by omega_using [hi']) h hP hcs)
-    (fun i _ hi s hs => r0R_ok hP (hr i (by omega_arith)) hs) s h) fun s6 ⟨i, _, hi, hs6, hd⟩ => ?_)
-  rw [Nat.zero_add] at hi hd
+  refine WP.seq (WP.mono (loopOk_ok (D := D) (I := fun i => IR p D σ t i) hk0 hk1
+    (fun i hi s s₁ h hP e => IR.stable hc hi h hP e)
+    (fun i hi s hs h10 => (r0X_ixd hP (hr i hi) hs h10).wp (r0R_ok hP (hr i hi) hs)) h) fun s6 ⟨i, hi, hs6, hd⟩ => ?_)
   obtain h15 := IR.done hi hs6 hd
   refine ifOkElse_ok (D := D) (fun s7 hP7 hcs7 _ hne => ?_) (fun s7 hP7 hcs7 _ he => ?_)
   · have hik : i = p.k := hd.resolve_right hne
     subst hik
-    obtain I7 : IR p D σ t p.k s7 := ⟨hs6.1.step hP7 d3 d4, by rw [hcs7 _ (by decide) (by decide), hs6.2]⟩
-    refine WP.seq (WP.mono (seqR_ok (I := fun i => IH p D σ t i) p.k 0 (fun i _ hi s hs => hR_ok hP (hh i (by omega_arith)) hs)
-      s7 I7.ih) fun s8 hs8 => ?_)
-    rw [Nat.zero_add] at hs8
-    exact onesOk_ok hc hs8
+    have I7 : IR p D σ t p.k s7 := IR.stable hc hi hs6 hP7 (hcs7 _ (by decide) (by decide))
+    exact WP.seq (WP.mono (loopR_ok (D := D) (I := fun i => IH p D σ t i) hk0 hk1
+      (fun i hi s s₁ h hP e => IH.stable hc hi h hP e)
+      (fun i hi s hs h10 => (hX_ixd hP (hh i hi) hs h10).wp (hR_ok hP (hh i hi) hs)) I7.ih) fun s8 hs8 => onesOk_ok hc hs8)
   · exact WP.block_nil_iff.mpr (kFail_ko hc hs6.1.b h15 (fun hp => ⟨hp.1, hp.2.1⟩) hP7 hcs7 he)
 
 theorem checks_ok {P : Prims} {D : Nat} (hP : PrimsOk P D) {p : Params} (hc : ksChk p = true)
     {σ : State} {t : Nat}
     {s : State} (h : KA p D σ t s) :
     WP isa (checks P p) s fun s' => EP p D σ t s' ∨ EF p D σ t s' := by
-  refine ksChk_spec hc fun _ _ _ _ _ _ _ hz _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ => ?_
-  obtain hc2' := ksChk_branches hc
-  simp only [ksChk2, Bool.and_eq_true] at hc2'
-  obtain ⟨⟨⟨d1, d2⟩, _⟩, _⟩ := hc2'
+  refine ksChk_spec hc fun _ _ _ _ _ _ _ hz _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ hl1 _ hl0 _ _ => ?_
   unfold checks
   refine WP.seq (WP.mono (cntt_ok hP hc h) fun s1 h1 => ?_)
   refine WP.seq (WP.mono (kInit_ok hc h1) fun s3 I3 => ?_)
-  refine WP.seq (WP.mono (seqOk_ok (D := D) (I := fun r => IZ p D σ t r) p.ℓ 0
-    (fun k hk hk' s s₁ h hP hcs _ => IZ.stable hc (by omega_using [hk]) (by omega_using [hk']) h hP hcs)
-    (fun r _ hr s hs => zR_ok hP (hz r (by omega_arith)) hs) s3 I3) fun s4 ⟨k, _, hk, hs4, hd⟩ => ?_)
-  rw [Nat.zero_add] at hk hd
+  refine WP.seq (WP.mono (loopOk_ok (D := D) (I := fun r => IZ p D σ t r) hl0 hl1
+    (fun r hr s s₁ h hP e => IZ.stable hc hr h hP e)
+    (fun r hr s hs h10 => (zX_ixd hP (hz r hr) hs h10).wp (zR_ok hP (hz r hr) hs)) I3) fun s4 ⟨k, hk, hs4, hd⟩ => ?_)
   obtain h15 := IZ.done hk hs4 hd
   refine WP.seq (WP.mono (ifOkElse_ok (D := D) (Q := KO p D σ t) (fun s5 hP5 hcs5 _ hne => ?_)
     (fun s5 hP5 hcs5 _ he => ?_)) fun s7 h7 => kBranch_ok hc h7)
   · have hkl : k = p.ℓ := hd.resolve_right hne
     subst hkl
-    obtain I5 : IZ p D σ t p.ℓ s5 := ⟨hs4.1.step hP5 d1 d2, by rw [hcs5 _ (by decide) (by decide), hs4.2]⟩
+    have I5 : IZ p D σ t p.ℓ s5 := IZ.stable hc hk hs4 hP5 (hcs5 _ (by decide) (by decide))
     exact checksR0_ok hP hc I5.ir
   · exact WP.block_nil_iff.mpr (kFail_ko hc hs4.1.b h15 (fun hp => hp.1) hP5 hcs5 he)
 
@@ -1069,66 +1223,121 @@ theorem ifOkElse_RS {E I It Ie Q : State → State → Prop} {t e : Prog isa}
         hIe _ _ _ i₂ hy cy my (by rw [← hq σ₁ σ₂ x₀ y₀ p₁ p₂ hpub hE i₁ i₂]; exact he)⟩) fun _ _ h => h)
 
 omit hP in
-/-- `seqOk` on runs related by `RS`, whose `r11` agree after each piece:
-both stop after the same piece. -/
-theorem seqOk_RS {f : Nat → Prog isa} {E : State → State → Prop} {I : Nat → State → State → Prop} :
-    ∀ (n a : Nat), (∀ k, a < k → k ≤ a + n → ∀ σ₁ σ₂ x y, (signK p D).pre σ₁ → (signK p D).pre σ₂ →
-        (signK p D).pub σ₁ σ₂ → E σ₁ σ₂ → I k σ₁ x → I k σ₂ y →
-        (x.gpr .r11) = (y.gpr .r11)) →
-      (∀ k, a < k → k ≤ a + n → ∀ σ x x₁, I k σ x → PPostB D x x₁ [] →
-        CS x x₁ → x₁.mem = x.mem → I k σ x₁) →
-      (∀ k, a ≤ k → k < a + n → RelCT isa (RS p D E (I k)) (f k) (RS p D E (I (k + 1)))) →
-      RelCT isa (RS p D E (I a)) (seqOk f a n) (RS p D E fun σ s => ∃ k, a ≤ k ∧ k ≤ a + n ∧ I k σ s ∧
-        (k = a + n ∨ (s.gpr .r11) = 0))
-  | 0, a, _, _, _ => RelCT.mono nil_tr (fun _ _ h => h) fun _ _ ⟨σ₁, σ₂, p₁, p₂, hpub, he, i₁, i₂⟩ =>
-      ⟨σ₁, σ₂, p₁, p₂, hpub, he, ⟨a, Nat.le_refl _, by omega_using [], i₁, .inl rfl⟩,
-        ⟨a, Nat.le_refl _, by omega_using [], i₂, .inl rfl⟩⟩
-  | n + 1, a, hq, hst, h => by
-    rw [seqOk]
-    refine RelCT.seq (h a (Nat.le_refl _) (by omega_using [])) ?_
-    refine ifOkElse_RS (It := I (a + 1)) (Ie := fun σ s => I (a + 1) σ s ∧ (s.gpr .r11) = 0)
-      (hq (a + 1) (by omega_using []) (by omega_using [])) (fun σ x x₁ i hP hcs hm _ => hst _ (by omega_using []) (by omega_using []) _ _ _ i hP hcs hm)
-      (fun σ x x₁ i hP hcs hm he => ⟨hst _ (by omega_using []) (by omega_using []) _ _ _ i hP hcs hm, by rw [hcs _ (by decide) (by decide)]; exact he⟩)
-      (RelCT.mono (seqOk_RS n (a + 1) (fun k hk hk' => hq k (by omega_using [hk]) (by omega_using [hk']))
-          (fun k hk hk' => hst k (by omega_using [hk]) (by omega_using [hk'])) fun k hk hk' => h k (by omega_using [hk]) (by omega_using [hk']))
-        (fun _ _ h => h) fun _ _ ⟨σ₁, σ₂, p₁, p₂, hpub, he, ⟨k₁, a₁, b₁, c₁, d₁⟩, ⟨k₂, a₂, b₂, c₂, d₂⟩⟩ =>
-          ⟨σ₁, σ₂, p₁, p₂, hpub, he, ⟨k₁, by omega_using [a₁], by omega_using [b₁], c₁, d₁.imp (fun _ => by omega_arith) id⟩,
-            ⟨k₂, by omega_using [a₂], by omega_using [b₂], c₂, d₂.imp (fun _ => by omega_arith) id⟩⟩)
-      (RelCT.mono nil_tr (fun _ _ h => h) fun _ _ ⟨σ₁, σ₂, p₁, p₂, hpub, he, ⟨i₁, z₁⟩, ⟨i₂, z₂⟩⟩ =>
-        ⟨σ₁, σ₂, p₁, p₂, hpub, he, ⟨a + 1, by omega_using [], by omega_using [], i₁, .inr z₁⟩, ⟨a + 1, by omega_using [], by omega_using [], i₂, .inr z₂⟩⟩)
+/-- An iteration of a loop over polynomials on runs related by `RS`: its body
+and the code after it (`c`), which leaves `I` and the next index. -/
+theorem iter_RS {E : State → State → Prop} {I I' : State → State → Prop} {J : State → Prop} {body c : Prog isa}
+    {k : Nat} (htr : RelCT isa (RS p D E fun σ s => I σ s ∧ s.gpr .r10 = BitVec.ofNat 32 k) body fun _ _ => True)
+    (hok : ∀ σ s, I σ s → s.gpr .r10 = BitVec.ofNat 32 k →
+      WP isa body s fun s' => I' σ s' ∧ s'.gpr .r10 = s.gpr .r10)
+    (hc : RelCT isa (RS p D E fun σ s => I' σ s ∧ s.gpr .r10 = BitVec.ofNat 32 k) c fun _ _ => True)
+    (hw : ∀ σ s, I' σ s → s.gpr .r10 = BitVec.ofNat 32 k → WP isa c s fun s' => I' σ s' ∧ J s') :
+    RelCT isa (RS p D E fun σ s => I σ s ∧ s.gpr .r10 = BitVec.ofNat 32 k) (.seq body c)
+      (RS p D E fun σ s => I' σ s ∧ J s) :=
+  RelCT.seq (liftR (fun σ s _ h => WP.mono (hok σ s h.1 h.2) fun _ h' => ⟨h'.1, h'.2.trans h.2⟩) htr)
+    (liftR (fun σ s _ h => hw σ s h.1 h.2) hc)
+
+omit hP in
+/-- `loopOk` on runs related by `RS`, whose `r11` agree after each check:
+both stop after the same one. -/
+theorem loopOk_RS {body : Prog isa} {E : State → State → Prop} {I : Nat → State → State → Prop} {n : Nat}
+    (h0 : 0 < n) (hn : n < 256)
+    (hq : ∀ k ≤ n, ∀ σ₁ σ₂ x y, E σ₁ σ₂ → I k σ₁ x → I k σ₂ y → x.gpr .r11 = y.gpr .r11)
+    (hst : ∀ k ≤ n, ∀ σ s s₁, I k σ s → PPostB D s s₁ [] → s₁.gpr .r11 = s.gpr .r11 → I k σ s₁)
+    (hok : ∀ k < n, ∀ σ s, I k σ s → s.gpr .r10 = BitVec.ofNat 32 k →
+      WP isa body s fun s' => I (k + 1) σ s' ∧ s'.gpr .r10 = s.gpr .r10)
+    (htr : ∀ k < n, RelCT isa (RS p D E fun σ s => I k σ s ∧ s.gpr .r10 = BitVec.ofNat 32 k) body fun _ _ => True) :
+    RelCT isa (RS p D E (I 0)) (loopOk body n)
+      (RS p D E fun σ s => ∃ k ≤ n, I k σ s ∧ (k = n ∨ s.gpr .r11 = 0)) := by
+  refine RelCT.seq (R := RS p D E fun σ s => I 0 σ s ∧ s.gpr .r10 = BitVec.ofNat 32 0)
+    (liftR (fun σ s _ h => WP.mono (zero10_ok s D) fun s₁ ⟨P₁, e₁, g₁⟩ => ⟨hst 0 (Nat.zero_le _) _ _ _ h P₁ e₁, g₁⟩)
+      (block_nomem_tr fun i hi s => by simp only [List.mem_singleton] at hi; subst hi; rfl)) ?_
+  refine RelCT.mono (RelCT.loop (M := isa) (fun m x y => ∃ k, m = n - k ∧ k < n ∧
+    RS p D E (fun σ s => I k σ s ∧ s.gpr .r10 = BitVec.ofNat 32 k) x y) (fun m => ?_) n)
+    (fun x y h => ⟨0, rfl, h0, h⟩) fun _ _ h => h
+  intro s₁ s₂ t₁ t₂ s₁' s₂' ⟨k, hm, hk, hr⟩ e₁ e₂
+  obtain ⟨ht, σ₁, σ₂, p₁, p₂, hpub, he, ⟨i₁, g₁, z₁⟩, ⟨i₂, g₂, z₂⟩⟩ := iter_RS (I' := I (k + 1))
+    (J := fun s => s.gpr .r10 = BitVec.ofNat 32 (k + 1) ∧ s.z = decide (s.gpr .r11 = 0 ∨ k + 1 = n))
+    (htr k hk) (hok k hk)
+    (RelCT.mono (okStep_tr n) (fun x y ⟨σ₁, σ₂, _, _, _, he, i₁, i₂⟩ => hq (k + 1) hk σ₁ σ₂ x y he i₁.1 i₂.1) fun _ _ h => h)
+    (fun σ s h g => WP.mono (okStep_ok D hn hk g) fun s' ⟨P', e', g', z'⟩ =>
+      ⟨hst (k + 1) hk _ _ _ h P' e', g', by rw [z', e']⟩) _ _ _ _ _ _ hr e₁ e₂
+  have hz : s₁'.z = s₂'.z := by rw [z₁, z₂, hq (k + 1) hk σ₁ σ₂ _ _ he i₁ i₂]
+  refine ⟨ht, by rw [eval_ne s₁' hz, eval_ne s₂' rfl], fun h => ?_, fun h => ?_⟩
+  · have d : ∀ {s : State}, s.z = decide (s.gpr .r11 = 0 ∨ k + 1 = n) → s.z = true → k + 1 = n ∨ s.gpr .r11 = 0 :=
+      fun hd ht => (of_decide_eq_true (hd.symm.trans ht)).symm
+    have t₁ : s₁'.z = true := by simpa using (eval_ne s₁' rfl).symm.trans h
+    exact ⟨σ₁, σ₂, p₁, p₂, hpub, he, ⟨k + 1, hk, i₁, d z₁ t₁⟩, ⟨k + 1, hk, i₂, d z₂ (hz ▸ t₁)⟩⟩
+  · have t₁ : s₁'.z = false := by simpa using (eval_ne s₁' rfl).symm.trans h
+    have hne : k + 1 ≠ n := fun h => of_decide_eq_false (z₁.symm.trans t₁) (.inr h)
+    exact ⟨n - (k + 1), by omega_using [hm, hk], k + 1, rfl, by omega_using [hk, hne],
+      σ₁, σ₂, p₁, p₂, hpub, he, ⟨i₁, g₁⟩, ⟨i₂, g₂⟩⟩
+
+omit hP in
+/-- `loopR` on runs related by `RS`. -/
+theorem loopR_RS {body : Prog isa} {E : State → State → Prop} {I : Nat → State → State → Prop} {n : Nat}
+    (h0 : 0 < n) (hn : n < 256)
+    (hst : ∀ k ≤ n, ∀ σ s s₁, I k σ s → PPostB D s s₁ [] → s₁.gpr .r11 = s.gpr .r11 → I k σ s₁)
+    (hok : ∀ k < n, ∀ σ s, I k σ s → s.gpr .r10 = BitVec.ofNat 32 k →
+      WP isa body s fun s' => I (k + 1) σ s' ∧ s'.gpr .r10 = s.gpr .r10)
+    (htr : ∀ k < n, RelCT isa (RS p D E fun σ s => I k σ s ∧ s.gpr .r10 = BitVec.ofNat 32 k) body fun _ _ => True) :
+    RelCT isa (RS p D E (I 0)) (loopR body n) (RS p D E (I n)) := by
+  refine RelCT.seq (R := RS p D E fun σ s => I 0 σ s ∧ s.gpr .r10 = BitVec.ofNat 32 0)
+    (liftR (fun σ s _ h => WP.mono (zero10_ok s D) fun s₁ ⟨P₁, e₁, g₁⟩ => ⟨hst 0 (Nat.zero_le _) _ _ _ h P₁ e₁, g₁⟩)
+      (block_nomem_tr fun i hi s => by simp only [List.mem_singleton] at hi; subst hi; rfl)) ?_
+  refine RelCT.mono (RelCT.loop (M := isa) (fun m x y => ∃ k, m = n - k ∧ k < n ∧
+    RS p D E (fun σ s => I k σ s ∧ s.gpr .r10 = BitVec.ofNat 32 k) x y) (fun m => ?_) n)
+    (fun x y h => ⟨0, rfl, h0, h⟩) fun _ _ h => h
+  intro s₁ s₂ t₁ t₂ s₁' s₂' ⟨k, hm, hk, hr⟩ e₁ e₂
+  obtain ⟨ht, σ₁, σ₂, p₁, p₂, hpub, he, ⟨i₁, g₁, z₁⟩, ⟨i₂, g₂, z₂⟩⟩ := iter_RS (I' := I (k + 1))
+    (J := fun s => s.gpr .r10 = BitVec.ofNat 32 (k + 1) ∧ s.z = decide (k + 1 = n))
+    (htr k hk) (hok k hk) (block_nomem_tr fun i hi s => by
+      simp only [List.mem_cons, List.not_mem_nil, or_false] at hi; rcases hi with rfl | rfl <;> rfl)
+    (fun σ s h g => WP.mono (rStep_ok D hn hk g) fun s' ⟨P', e', g', z'⟩ =>
+      ⟨hst (k + 1) hk _ _ _ h P' e', g', z'⟩) _ _ _ _ _ _ hr e₁ e₂
+  refine ⟨ht, by rw [eval_ne s₁' z₁, eval_ne s₂' z₂], fun h => ?_, fun h => ?_⟩
+  · have e : k + 1 = n := by simpa using (eval_ne s₁' z₁).symm.trans h
+    exact ⟨σ₁, σ₂, p₁, p₂, hpub, he, e ▸ i₁, e ▸ i₂⟩
+  · have hne : k + 1 ≠ n := by simpa using (eval_ne s₁' z₁).symm.trans h
+    exact ⟨n - (k + 1), by omega_using [hm, hk], k + 1, rfl, by omega_using [hk, hne],
+      σ₁, σ₂, p₁, p₂, hpub, he, ⟨i₁, g₁⟩, ⟨i₂, g₂⟩⟩
+
+omit hP in
+/-- The leakage of a loop's body, from that of the piece it runs as. -/
+theorem ixd_tr {E I : State → State → Prop} {c c' : Prog isa} {k : Nat} (hI : ∀ σ s, I σ s → St p D σ s)
+    (hx : ∀ σ s, I σ s → s.gpr .r10 = BitVec.ofNat 32 k → Ixd c c' s)
+    (ht : RelCT isa (fun x y => LRel D (sgR p) (sgW p) x y ∧ (∃ σ, I σ x) ∧ ∃ σ, I σ y) c fun _ _ => True) :
+    RelCT isa (RS p D E fun σ s => I σ s ∧ s.gpr .r10 = BitVec.ofNat 32 k) c' fun _ _ => True :=
+  Eqv.tr (RelCT.mono ht (fun _ _ ⟨σ₁, σ₂, _, _, hpub, _, i₁, i₂⟩ =>
+      ⟨lrel_of hpub (hI _ _ i₁.1) (hI _ _ i₂.1), ⟨σ₁, i₁.1⟩, ⟨σ₂, i₂.1⟩⟩) fun _ _ h => h)
+    fun _ _ ⟨_, _, _, _, _, _, i₁, i₂⟩ => ⟨(hx _ _ i₁.1 i₁.2).1, (hx _ _ i₂.1 i₂.2).1⟩
 
 theorem checksR0_tr (hc : ksChk p = true) {E : State → State → Prop} {t : Nat}
     (hE : ∀ σ₁ σ₂, E σ₁ σ₂ → (sampleInBall p.τ maxBounds.ball (CTv p σ₁ (p.ℓ * t))).isSome →
       (sampleInBall p.τ maxBounds.ball (CTv p σ₂ (p.ℓ * t))).isSome → ChecksAgree p t σ₁ σ₂) :
     RelCT isa (RS p D E fun σ s => IR p D σ t 0 s) (checksR0 P p) (RS p D E fun σ s => KO p D σ t s) := by
   refine ksChk_spec hc fun _ _ _ _ _ _ _ _ hr hh _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ => ?_
-  have hc2' := ksChk_branches hc
-  simp only [ksChk2, Bool.and_eq_true] at hc2'
-  obtain ⟨⟨⟨_, _⟩, d3⟩, d4⟩ := hc2'
+  obtain ⟨_, _, _, _, hk0, hk1⟩ := ksChk2_spec hc
   unfold checksR0
-  refine RelCT.seq (seqOk_RS (I := fun i σ s => IR p D σ t i s) p.k 0
-    (fun i hi hi' σ₁ σ₂ x y _ _ _ he i₁ i₂ => by
-      rw [i₁.2, i₂.2, bit_congr ((hE σ₁ σ₂ he i₁.1.b.some i₂.1.b.some).2.1 i (by omega_using [hi']))])
-    (fun i hi hi' σ x x₁ h hP hcs _ => IR.stable hc (by omega_using [hi]) (by omega_using [hi']) h hP hcs)
-    fun i _ hi => liftL (T := fun s => ∃ σ, IR p D σ t i s)
-      (fun σ s h => ⟨h.1.b.l.st, σ, h⟩) (fun _ _ _ h => r0R_ok hP (hr i (by omega_using [hi])) h) (r0R_trL hP (hr i (by omega_using [hi])))) ?_
+  refine RelCT.seq (loopOk_RS (I := fun i σ s => IR p D σ t i s) hk0 hk1
+    (fun i hi σ₁ σ₂ x y he i₁ i₂ => by
+      rw [i₁.2, i₂.2, bit_congr ((hE σ₁ σ₂ he i₁.1.b.some i₂.1.b.some).2.1 i hi)])
+    (fun i hi σ x x₁ h hP e => IR.stable hc hi h hP e)
+    (fun i hi σ s h h10 => (r0X_ixd hP (hr i hi) h h10).wp (r0R_ok hP (hr i hi) h))
+    fun i hi => ixd_tr (fun _ _ h => h.1.b.l.st) (fun _ _ h h10 => r0X_ixd hP (hr i hi) h h10) (r0R_trL hP (hr i hi))) ?_
   refine ifOkElse_RS (It := fun σ s => IH p D σ t 0 s) (Ie := fun σ s => KO p D σ t s)
-    (fun σ₁ σ₂ x y _ _ _ he ⟨i₁, _, hi₁, I₁, hd₁⟩ ⟨i₂, _, hi₂, I₂, hd₂⟩ => by
-      rw [Nat.zero_add] at hi₁ hd₁ hi₂ hd₂
+    (fun σ₁ σ₂ x y _ _ _ he ⟨i₁, hi₁, I₁, hd₁⟩ ⟨i₂, hi₂, I₂, hd₂⟩ => by
       rw [IR.done hi₁ I₁ hd₁, IR.done hi₂ I₂ hd₂,
         bit_congr ((hE σ₁ σ₂ he I₁.1.b.some I₂.1.b.some).2.1 p.k (Nat.le_refl _))])
-    (fun σ x x₁ ⟨i, _, hi, I, hd⟩ hP hcs _ hne => by
-      rw [Nat.zero_add] at hi hd
+    (fun σ x x₁ ⟨i, hi, I, hd⟩ hP hcs _ hne => by
       have hik : i = p.k := hd.resolve_right hne
       subst hik
-      exact IR.ih (⟨I.1.step hP d3 d4, by rw [hcs _ (by decide) (by decide), I.2]⟩ : IR p D σ t p.k x₁))
-    (fun σ x x₁ ⟨i, _, hi, I, hd⟩ hP hcs _ he => by
-      rw [Nat.zero_add] at hi hd
+      exact IR.ih (IR.stable hc hi I hP (hcs _ (by decide) (by decide))))
+    (fun σ x x₁ ⟨i, hi, I, hd⟩ hP hcs _ he => by
       exact kFail_ko hc I.1.b (IR.done hi I hd) (fun hp => ⟨hp.1, hp.2.1⟩) hP hcs he) ?_ nil_tr
-  refine RelCT.seq (R := RS p D E fun σ s => IH p D σ t p.k s) (RelCT.mono (seqR_tr (R := fun i => RS p D E
-    fun σ s => IH p D σ t i s) p.k 0 fun i _ hi => liftL (T := fun s => ∃ σ, IH p D σ t i s)
-      (fun σ s h => ⟨h.1.b.l.st, σ, h⟩) (fun _ _ _ h => hR_ok hP (hh i (by omega_using [hi])) h) (hR_trL hP (hh i (by omega_using [hi]))))
-    (fun _ _ h => h) fun x y h => by rwa [Nat.zero_add] at h) ?_
+  refine RelCT.seq (R := RS p D E fun σ s => IH p D σ t p.k s) (loopR_RS (I := fun i σ s => IH p D σ t i s) hk0 hk1
+    (fun i hi σ x x₁ h hP e => IH.stable hc hi h hP e)
+    (fun i hi σ s h h10 => (hX_ixd hP (hh i hi) h h10).wp (hR_ok hP (hh i hi) h))
+    fun i hi => ixd_tr (fun _ _ h => h.1.b.l.st) (fun _ _ h h10 => hX_ixd hP (hh i hi) h h10) (hR_trL hP (hh i hi))) ?_
   exact liftT (fun _ _ h => h.1.b.l.st) (fun _ _ _ h => onesOk_ok hc h) (block_tr rfl fun x y h => lrel_r7 h)
 
 theorem checks_tr (hc : ksChk p = true) {E : State → State → Prop} {t : Nat}
@@ -1136,35 +1345,29 @@ theorem checks_tr (hc : ksChk p = true) {E : State → State → Prop} {t : Nat}
       (sampleInBall p.τ maxBounds.ball (CTv p σ₂ (p.ℓ * t))).isSome → ChecksAgree p t σ₁ σ₂) :
     RelCT isa (RS p D E fun σ s => KA p D σ t s) (checks P p)
       (RS p D E fun σ s => EP p D σ t s ∨ EF p D σ t s) := by
-  refine ksChk_spec hc fun c1 _ _ _ _ _ _ hz _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ => ?_
-  have hc2' := ksChk_branches hc
-  simp only [ksChk2, Bool.and_eq_true] at hc2'
-  obtain ⟨⟨⟨d1, d2⟩, _⟩, _⟩ := hc2'
+  refine ksChk_spec hc fun c1 _ _ _ _ _ _ hz _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ hl1 _ hl0 _ _ => ?_
   unfold checks
   refine RelCT.seq (R := RS p D E fun σ s => KN p D σ t s)
     (liftL (T := fun s => Reduced s.mem (pa s cP)) (fun σ s h => ⟨h.c.l.st, h.cc.1⟩)
       (fun _ _ _ h => cntt_ok hP hc h) (ipAt_tr (t := ntt) hP.ntt c1)) ?_
   refine RelCT.seq (R := RS p D E fun σ s => IZ p D σ t 0 s)
     (liftT (fun _ _ h => h.b.l.st) (fun _ _ _ h => kInit_ok hc h) (block_tr rfl fun x y h => lrel_r7 h)) ?_
-  refine RelCT.seq (seqOk_RS (I := fun r σ s => IZ p D σ t r s) p.ℓ 0
-    (fun r hr hr' σ₁ σ₂ x y _ _ _ he i₁ i₂ => by
-      rw [i₁.2, i₂.2, bit_congr ((hE σ₁ σ₂ he i₁.1.b.some i₂.1.b.some).1 r (by omega_using [hr']))])
-    (fun r hr hr' σ x x₁ h hP hcs _ => IZ.stable hc (by omega_using [hr]) (by omega_using [hr']) h hP hcs)
-    fun r _ hr => liftL (T := fun s => ∃ σ, IZ p D σ t r s)
-      (fun σ s h => ⟨h.1.b.l.st, σ, h⟩) (fun _ _ _ h => zR_ok hP (hz r (by omega_using [hr])) h) (zR_trL hP (hz r (by omega_using [hr])))) ?_
+  refine RelCT.seq (loopOk_RS (I := fun r σ s => IZ p D σ t r s) hl0 hl1
+    (fun r hr σ₁ σ₂ x y he i₁ i₂ => by
+      rw [i₁.2, i₂.2, bit_congr ((hE σ₁ σ₂ he i₁.1.b.some i₂.1.b.some).1 r hr)])
+    (fun r hr σ x x₁ h hP e => IZ.stable hc hr h hP e)
+    (fun r hr σ s h h10 => (zX_ixd hP (hz r hr) h h10).wp (zR_ok hP (hz r hr) h))
+    fun r hr => ixd_tr (fun _ _ h => h.1.b.l.st) (fun _ _ h h10 => zX_ixd hP (hz r hr) h h10) (zR_trL hP (hz r hr))) ?_
   refine RelCT.seq (R := RS p D E fun σ s => KO p D σ t s)
     (ifOkElse_RS (It := fun σ s => IR p D σ t 0 s) (Ie := fun σ s => KO p D σ t s)
-      (fun σ₁ σ₂ x y _ _ _ he ⟨k₁, _, hk₁, I₁, hd₁⟩ ⟨k₂, _, hk₂, I₂, hd₂⟩ => by
-        rw [Nat.zero_add] at hk₁ hd₁ hk₂ hd₂
+      (fun σ₁ σ₂ x y _ _ _ he ⟨k₁, hk₁, I₁, hd₁⟩ ⟨k₂, hk₂, I₂, hd₂⟩ => by
         rw [IZ.done hk₁ I₁ hd₁, IZ.done hk₂ I₂ hd₂,
           bit_congr ((hE σ₁ σ₂ he I₁.1.b.some I₂.1.b.some).1 p.ℓ (Nat.le_refl _))])
-      (fun σ x x₁ ⟨k, _, hk, I, hd⟩ hP hcs _ hne => by
-        rw [Nat.zero_add] at hk hd
+      (fun σ x x₁ ⟨k, hk, I, hd⟩ hP hcs _ hne => by
         have hkl : k = p.ℓ := hd.resolve_right hne
         subst hkl
-        exact IZ.ir (⟨I.1.step hP d1 d2, by rw [hcs _ (by decide) (by decide), I.2]⟩ : IZ p D σ t p.ℓ x₁))
-      (fun σ x x₁ ⟨k, _, hk, I, hd⟩ hP hcs _ he => by
-        rw [Nat.zero_add] at hk hd
+        exact IZ.ir (IZ.stable hc hk I hP (hcs _ (by decide) (by decide))))
+      (fun σ x x₁ ⟨k, hk, I, hd⟩ hP hcs _ he => by
         exact kFail_ko hc I.1.b (IZ.done hk I hd) (fun hp => hp.1) hP hcs he)
       (checksR0_tr hP hc hE) nil_tr) ?_
   refine liftR (fun _ _ _ h => kBranch_ok hc h) (ifOkElse_tr (D := D) (fun x y h => ?_)
