@@ -38,6 +38,9 @@ pub const USES: &[&str] = &["mldsa65", "mldsa_common", "mldsa", "sha3"];
 ))]
 const MESSAGES: usize = 256;
 
+/// BENCH ONLY: the messages each iteration signs or verifies, the same on both sides.
+const PASS: usize = 16;
+
 #[cfg(any(
     target_arch = "x86_64",
     target_arch = "x86",
@@ -154,8 +157,9 @@ pub fn bench(c: &mut Criterion) {
     let mut g = c.benchmark_group("mldsa65_sign_deterministic");
     g.bench(BenchmarkId::new(VG, 3309), |b| {
         b.iter(|| {
-            i = (i + 1) % MESSAGES;
-            key.sign_deterministic(black_box(&msgs[i]), b"").unwrap()
+            for m in &msgs[..PASS] {
+                black_box(key.sign_deterministic(black_box(m), b"").unwrap());
+            }
         })
     });
     g.finish();
@@ -201,10 +205,9 @@ pub fn bench(c: &mut Criterion) {
     let mut g = c.benchmark_group("mldsa65_sign_deterministic_prepared");
     g.bench(BenchmarkId::new(VG, 3309), |b| {
         b.iter(|| {
-            i = (i + 1) % MESSAGES;
-            prepared
-                .sign_deterministic(black_box(&msgs[i]), b"")
-                .unwrap()
+            for m in &msgs[..PASS] {
+                black_box(prepared.sign_deterministic(black_box(m), b"").unwrap());
+            }
         })
     });
     g.finish();
@@ -278,47 +281,41 @@ pub fn bench(c: &mut Criterion) {
     }
     let mut g = c.benchmark_group("mldsa65_sign_mu");
     g.bench(BenchmarkId::new(VG, mu_sigs[0].len()), |b| {
-        let mut i = 0;
         b.iter(|| {
-            let sig = key
-                .sign_mu(black_box(&mus[i]), black_box(&rnds[i]))
-                .unwrap();
-            i = (i + 1) % MESSAGES;
-            sig
+            for (mu, rnd) in mus.iter().zip(&rnds).take(PASS) {
+                black_box(key.sign_mu(black_box(mu), black_box(rnd)).unwrap());
+            }
         })
     });
     g.finish();
     let mut g = c.benchmark_group("mldsa65_sign_mu_prepared");
     g.bench(BenchmarkId::new(VG, mu_sigs[0].len()), |b| {
-        let mut i = 0;
         b.iter(|| {
-            let sig = prepared
-                .sign_mu(black_box(&mus[i]), black_box(&rnds[i]))
-                .unwrap();
-            i = (i + 1) % MESSAGES;
-            sig
+            for (mu, rnd) in mus.iter().zip(&rnds).take(PASS) {
+                black_box(prepared.sign_mu(black_box(mu), black_box(rnd)).unwrap());
+            }
         })
     });
     g.finish();
     let mut g = c.benchmark_group("mldsa65_verify_mu_prepared");
     g.bench(BenchmarkId::new(VG, 64), |b| {
-        let mut i = 0;
         b.iter(|| {
-            prepared_public
-                .verify_mu(black_box(&mus[i]), black_box(&mu_sigs[i]))
-                .unwrap();
-            i = (i + 1) % MESSAGES;
+            for (mu, sig) in mus.iter().zip(&mu_sigs).take(PASS) {
+                prepared_public
+                    .verify_mu(black_box(mu), black_box(sig))
+                    .unwrap();
+            }
         })
     });
     g.finish();
     let mut g = c.benchmark_group("mldsa65_verify_mu");
     g.bench(BenchmarkId::new(VG, 64), |b| {
-        let mut i = 0;
         b.iter(|| {
-            key.verifying_key()
-                .verify_mu(black_box(&mus[i]), black_box(&mu_sigs[i]))
-                .unwrap();
-            i = (i + 1) % MESSAGES;
+            for (mu, sig) in mus.iter().zip(&mu_sigs).take(PASS) {
+                key.verifying_key()
+                    .verify_mu(black_box(mu), black_box(sig))
+                    .unwrap();
+            }
         })
     });
     g.finish();
