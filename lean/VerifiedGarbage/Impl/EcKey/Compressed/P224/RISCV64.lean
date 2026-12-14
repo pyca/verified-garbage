@@ -9,8 +9,8 @@ public import VerifiedGarbage.Impl.Scrub.RISCV64
 /-!
 # P-224's point compression and decompression on RISC-V
 
-As P-256's (`Impl/EcKey/Compressed/RISCV64.lean`), with P-224's numbers of
-28 bytes (`loadNum4`, `storeNum4`), and, as `p ≡ 1 (mod 4)`, the square root
+As P-384's (`Impl/EcKey/Compressed/RISCV64.lean`), with P-224's numbers of
+28 bytes, and, as `p ≡ 1 (mod 4)`, the square root
 by a table of `Impl/EcKey/Compressed/RootTable.lean` (`root224`, with
 `p - 1 = q 16^24` and `c = 11^q`): in Montgomery's form,
 
@@ -71,12 +71,7 @@ def SS (m : Nat) : Nat := 55 + m
 def GS (e : Nat) : Nat := 79 + e
 
 /-- `vg_ec_p224_compress_public_key`. -/
-def compressP224 : Prog isa :=
-  .seq (.block (saveCode .a2 ++ loadNum4 3 (p224.sl CX) .a1 1 ++ loadNum4 3 (p224.sl CY) .a1 29 ++
-    leadMask .a1 ++ sdAt .a7 wb (p224.sl FLAG) ++ constCode p224)) <|
-  .seq (wsCall "vg_p224_check_point" checkP224) <|
-  .block (ldAt .a7 wb (p224.sl FLAG) ++ [.load .d .t0 wb (p224.sl CY), .logicImm .and .t0 .t0 1, .addi .t0 .t0 2,
-      .logic .and .t0 .t0 .a7, .store .b .t0 .s2 0] ++ storeNum4 3 (p224.sl CX) .s2 1 ++ retCode p224)
+def compressP224 : Prog isa := Cfg.compressFn p224 "vg_p224_check_point" checkP224
 
 /-! ## The pieces -/
 
@@ -179,9 +174,10 @@ def restore456 : List Instr := [.load .d .s4 wb 40, .load .d .s5 wb 48, .load .d
 
 /-- Up to the digits: the setup, `rhs`, `w`, `r`, `t`, its powers and the last row. -/
 def front224 : Prog isa :=
-  .seq (.seq (.block (saveCode .a2 ++ loadNum4 3 (p224.sl CX) .a1 1 ++ parCode p224 .a1 ++ tagMask .a1 ++
-    sdAt .a7 wb (p224.sl FLAG))) (.seq (constsP p224 true) (.block (ltMask 4 (p224.sl CX) (p224.sl MP) ++
-    andFlag p224)))) <|
+  .seq (.seq (.block (saveCode .a2)) <|
+    .seq (ldP p224 true (p224.sl CX) .a1 1) <|
+    .seq (.block (parCode p224 .a1 ++ tagMask .a1 ++ sdAt .a7 wb (p224.sl FLAG))) <|
+    .seq (constsP p224 true) (.block (ltMask 4 (p224.sl CX) (p224.sl MP) ++ andFlag p224))) <|
   .seq (fprog p224Field (rhsOps p224)) <|
   .seq (chainPow wChain (p224.sl ONEP) p224Field) <|
   .seq (fprog p224Field tonOps) <|
@@ -193,9 +189,7 @@ def tail224 : Prog isa :=
   .seq rootMul <|
   .seq (.block restore456) <|
   .seq (fprog p224Field (rootOps p224)) <|
-  .block (zeroMask 4 (p224.sl DIF) ++ andFlag p224 ++ parMask p224 Y1 ++
-    sel 4 (p224.sl YF) (p224.sl Y1) (p224.sl Y2) ++ sameMask p224 YF ++ andFlag p224 ++
-    ldAt .a7 wb (p224.sl FLAG) ++ pointOut224 CX YF)
+  dfin p224 true
 
 /-- `vg_ec_p224_decompress_public_key`. -/
 def decompressP224 : Prog isa := .seq front224 (.seq (digits 24) tail224)

@@ -156,23 +156,27 @@ structure DPost (s s' : State) : Prop where
   far : ∀ x, 8192 ≤ ofs (s.gpr .a2) x → s'.mem x = s.mem x
 
 theorem dsetup_ok {s : State} (hs : DPre s) :
-    WP isa (.seq (.block (saveCode .a2 ++ loadNum4 3 (p224.sl CX) .a1 1 ++ Cfg.parCode p224 .a1 ++
-      Cfg.tagMask .a1 ++ sdAt .a7 wb (p224.sl FLAG))) (.seq (constsP p224 true) (.block (ltMask 4 (p224.sl CX)
-      (p224.sl MP) ++ andFlag p224)))) s fun s' => DPost s s' := by
+    WP isa (.seq (.block (saveCode .a2)) <|
+      .seq (Cfg.ldP p224 true (p224.sl CX) .a1 1) <|
+      .seq (.block (Cfg.parCode p224 .a1 ++ Cfg.tagMask .a1 ++ sdAt .a7 wb (p224.sl FLAG))) <|
+      .seq (constsP p224 true) (.block (ltMask 4 (p224.sl CX) (p224.sl MP) ++ andFlag p224))) s fun s' =>
+      DPost s s' := by
   obtain ⟨hrd, hwr, hpo, hpw, how, hfo, hfp, hfs, hal, -⟩ := hs
   generalize hb : s.gpr .a2 = base at hwr hpw how hfs hal
   obtain hwr' : (⟨base, 8192⟩ : Region) ∈ s.wr := by rw [hwr]; simp
-  refine WP.seq ?_
-  simp only [List.append_assoc]
-  refine WP.block_append (WP.mono (save_ok hb hwr' hfs hal)
+  refine WP.seq (WP.mono (save_ok hb hwr' hfs hal)
     fun s₁ ⟨hw₁, h3₁, o₁, g₁, rd₁, wr₁, sp₁, U₁, w0, w1, w2, w3, w4⟩ => ?_)
   obtain a1 : s₁.gpr .a1 = s.gpr .a1 := g₁ _ (by decide) (by decide) (by decide)
   obtain rdp : (⟨s.gpr .a1, 29⟩ : Region) ∈ s₁.rd ++ s₁.wr := by rw [rd₁, wr₁, hrd]; simp
-  -- `x`.
-  refine WP.block_append (WP.mono (loadNum4_ok 3 hw₁ (o := p224.sl CX) (p := .a1) (off := 1) (by decide)
-    (by decide) (by decide) (by decide) (by rw [a1]; exact in_rd4 rdp (by omega_using []))
-    (fun j hj => by rw [a1]; exact in_rd8 rdp (by omega_using [hj]))
-    (fun i hi => by rw [a1]; exact out_of_disj hpw hfp (by omega_using [hi]))) fun s₂ ⟨r₂, O₂, e₂⟩ => ?_)
+  -- `x`, by `vg_ec_load_be28`.
+  refine WP.seq (WP.mono (kit.ldP_ok (i := CX) (p := .a1) (f := 1) (R := 29) hw₁ (by decide) (by decide)
+    (by decide) (by decide) (by decide) (by rw [a1]; exact rdp)
+    (fun j hj => by
+      obtain hL : kit.L = 28 := rfl
+      rw [a1]; exact out_of_disj hpw hfp (by omega_using [hj, hL]))) fun s₂ ⟨r₂, O₂', e₂'⟩ => ?_)
+  have O₂ : Outside base (p224.sl CX) 32 s₁.mem s₂.mem := O₂'
+  have e₂ : wordsVal s₂.mem base (p224.sl CX) 4 =
+      ofBytes (bytesAt s₁.mem (s₁.gpr .a1 + BitVec.ofNat 64 1) 28) := e₂'
   obtain hw₂ := hw₁.of_rest r₂
   obtain a1₂ : s₂.gpr .a1 = s.gpr .a1 := by rw [r₂.gpr _ (by decide), a1]
   obtain in₂ : InRegions (s₂.rd ++ s₂.wr) (s.gpr .a1) 1 := by
@@ -180,6 +184,8 @@ theorem dsetup_ok {s : State} (hs : DPre s) :
     have := Offset.contains_base (s.gpr .a1) (d := 0) (n := 1) (k := 29) (by decide) (by decide)
     exact ⟨_, rdp, by simpa using this⟩
   -- The first byte's low bit.
+  refine WP.seq ?_
+  simp only [List.append_assoc]
   rw [Cfg.parCode, List.cons_append, List.cons_append, List.cons_append, List.nil_append]
   refine wp_lbu (off := 0) (by decide) (by rw [a1₂, BitVec.add_zero]) in₂ fun s₃ u₃ => ?_
   refine WP.cons (exec_logicImm (by decide)) ?_
@@ -224,7 +230,8 @@ theorem dsetup_ok {s : State} (hs : DPre s) :
   obtain hp5 : ∀ x ∈ preserved, x ≠ .t0 := by decide
   obtain gp : ∀ x ∈ preserved, s₁₀.gpr x = s₁.gpr x := fun x hx => by
     rw [r₁₀.gpr _ (hp4 x hx), r₉.gpr _ (hp3 x hx), r₇.gpr _ (preserved_not_link x hx), u₆.gpr,
-      r₅.gpr _ (hp1 x hx), u₄.gpr, u₃a.other _ (hp5 x hx), u₃.other _ (hp5 x hx), r₂.gpr _ (hp2 x hx)]
+      r₅.gpr _ (hp1 x hx), u₄.gpr, u₃a.other _ (hp5 x hx), u₃.other _ (hp5 x hx),
+      r₂.gpr _ (VG.Proof.Ecdh.RISCV64.preserved_not_ld x hx)]
   obtain b₂ : s₂.mem (s.gpr .a1) = s.mem (s.gpr .a1) := by
     obtain h1 := bytesAt_unch (U₁.trans O₂.unch) (q := s.gpr .a1) (n := 1) (by decide)
       (by simpa using sep_at' hpw hfp (off := 0) (k := 1) (by omega_using []))
@@ -315,9 +322,7 @@ theorem dfin_ok {s : State} {base out : Addr} (hw : WsReg s base) (h2 : s.gpr .s
     (hdis : (⟨out, 57⟩ : Region).Disjoint ⟨base, 8192⟩)
     {c : Bool} (hF : word s.mem base FL = maskOf c) {pr : Nat}
     (hpr : (word s.mem base (p224.sl PAR)).toNat % 2 = pr) :
-    WP isa (.block (zeroMask p224.n (p224.sl DIF) ++ andFlag p224 ++ Cfg.parMask p224 Y1 ++
-      sel p224.n (p224.sl YF) (p224.sl Y1) (p224.sl Y2) ++ Cfg.sameMask p224 YF ++ andFlag p224 ++
-      ldAt .a7 wb (p224.sl FLAG) ++ pointOut224 CX YF)) s fun s' =>
+    WP isa (Cfg.dfin p224 true) s fun s' =>
       s'.gpr .a0 = (if (c && decide (sv base s DIF = 0)) &&
           decide ((if sv base s Y1 % 2 ≠ pr then sv base s Y2 else sv base s Y1) % 2 = pr) then 1 else 0) ∧
       bytesAt s'.mem out 57 = (if (c && decide (sv base s DIF = 0)) &&
