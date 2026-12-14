@@ -1548,125 +1548,13 @@ vg_mldsa65_sign_prepared:
 	.p2align 6
 
 vg_mldsa65_sign_message_avx512:
-	cmp r8, 256
-	jb 20f
-	mov eax, 2
-	jmp 21f
-20:
-	mov r10, QWORD PTR [rsp+8]
-	mov r11, QWORD PTR [rsp+16]
-	mov eax, 0
-	push rdi
-	push rsi
-	push rdx
-	push rcx
-	push r8
-	push r10
-	push r9
-	push r11
-	push rax
-	mov BYTE PTR [rsp+1], r8b
-	mov rdi, QWORD PTR [rsp+8]
-	add rdi, 103424
-	mov eax, 0
-	mov QWORD PTR [rdi], rax
-	mov QWORD PTR [rdi+8], rax
-	mov QWORD PTR [rdi+16], rax
-	mov QWORD PTR [rdi+24], rax
-	mov QWORD PTR [rdi+32], rax
-	mov QWORD PTR [rdi+40], rax
-	mov QWORD PTR [rdi+48], rax
-	mov QWORD PTR [rdi+56], rax
-	mov QWORD PTR [rdi+64], rax
-	mov QWORD PTR [rdi+72], rax
-	mov QWORD PTR [rdi+80], rax
-	mov QWORD PTR [rdi+88], rax
-	mov QWORD PTR [rdi+96], rax
-	mov QWORD PTR [rdi+104], rax
-	mov QWORD PTR [rdi+112], rax
-	mov QWORD PTR [rdi+120], rax
-	mov QWORD PTR [rdi+128], rax
-	mov QWORD PTR [rdi+136], rax
-	mov QWORD PTR [rdi+144], rax
-	mov QWORD PTR [rdi+152], rax
-	mov QWORD PTR [rdi+160], rax
-	mov QWORD PTR [rdi+168], rax
-	mov QWORD PTR [rdi+176], rax
-	mov QWORD PTR [rdi+184], rax
-	mov QWORD PTR [rdi+192], rax
-	mov rdi, QWORD PTR [rsp+8]
-	add rdi, 103424
-	mov esi, 136
-	mov edx, 0
-	mov rcx, QWORD PTR [rsp+64]
-	add rcx, 64
-	mov r8d, 64
-	mov r9, QWORD PTR [rsp+8]
-	add r9, 103624
-	call {vg_keccak_absorb_scratch}
-	mov rdi, QWORD PTR [rsp+8]
-	add rdi, 103424
-	mov esi, 136
-	mov edx, 64
-	mov rcx, rsp
-	mov r8d, 2
-	mov r9, QWORD PTR [rsp+8]
-	add r9, 103624
-	call {vg_keccak_absorb_scratch}
-	mov rdi, QWORD PTR [rsp+8]
-	add rdi, 103424
-	mov esi, 136
-	mov edx, 66
-	mov rcx, QWORD PTR [rsp+40]
-	mov r8, QWORD PTR [rsp+32]
-	mov r9, QWORD PTR [rsp+8]
-	add r9, 103624
-	call {vg_keccak_absorb_scratch}
-	mov rdi, QWORD PTR [rsp+8]
-	add rdi, 103424
-	mov esi, 136
-	mov rdx, rax
-	mov rcx, QWORD PTR [rsp+56]
-	mov r8, QWORD PTR [rsp+48]
-	mov r9, QWORD PTR [rsp+8]
-	add r9, 103624
-	call {vg_keccak_absorb_scratch}
-	mov rdi, QWORD PTR [rsp+8]
-	add rdi, 103424
-	mov esi, 136
-	mov rdx, rax
-	mov ecx, 31
-	mov r8, QWORD PTR [rsp+8]
-	add r8, 103624
-	call {vg_keccak_pad_scratch}
-	mov rdi, QWORD PTR [rsp+8]
-	add rdi, 103424
-	mov esi, 136
-	mov edx, 0
-	mov rcx, QWORD PTR [rsp+8]
-	add rcx, 104264
-	mov r8d, 64
-	mov r9, QWORD PTR [rsp+8]
-	add r9, 103624
-	call {vg_keccak_squeeze_scratch}
-	mov rdi, QWORD PTR [rsp+64]
-	mov rsi, QWORD PTR [rsp+8]
-	add rsi, 104264
-	mov rdx, QWORD PTR [rsp+16]
-	mov rcx, QWORD PTR [rsp+24]
-	mov r8, QWORD PTR [rsp+8]
-	mov r9d, 0
-	call {vg_mldsa65_sign_with_cache_avx512}
-	pop r11
-	pop r11
-	pop r11
-	pop r11
-	pop r11
-	pop r11
-	pop r11
-	pop r11
-	pop r11
-21:
+	sub rsp, 24
+	mov rax, QWORD PTR [rsp+32]
+	mov QWORD PTR [rsp], rax
+	mov rax, QWORD PTR [rsp+40]
+	mov QWORD PTR [rsp+8], rax
+	call {vg_mldsa65_sign_message_core_avx512}
+	add rsp, 24
 	vpxor xmm0, xmm0, xmm0
 	vpxor xmm1, xmm1, xmm1
 	vpxor xmm2, xmm2, xmm2
@@ -1702,7 +1590,8 @@ vg_mldsa65_sign_message_avx512:
 	xor r11d, r11d
 	sub rsp, 8
 	mov QWORD PTR [rsp], r11
-	sub rsp, 264
+	sub rsp, 296
+	vmovdqu YMMWORD PTR [rsp+264], ymm0
 	vmovdqu YMMWORD PTR [rsp+232], ymm0
 	vmovdqu YMMWORD PTR [rsp+200], ymm0
 	vmovdqu YMMWORD PTR [rsp+168], ymm0
@@ -1712,7 +1601,7 @@ vg_mldsa65_sign_message_avx512:
 	vmovdqu YMMWORD PTR [rsp+40], ymm0
 	vmovdqu YMMWORD PTR [rsp+8], ymm0
 	mov QWORD PTR [rsp], r11
-	add rsp, 264
+	add rsp, 296
 	add rsp, 8
 	mov eax, eax
 	xor ecx, ecx
@@ -1727,125 +1616,13 @@ vg_mldsa65_sign_message_avx512:
 	.p2align 6
 
 vg_mldsa65_sign_message_prepared_avx512:
-	cmp r8, 256
-	jb 20f
-	mov eax, 2
-	jmp 21f
-20:
-	mov r10, QWORD PTR [rsp+8]
-	mov r11, QWORD PTR [rsp+16]
-	mov eax, 0
-	push rdi
-	push rsi
-	push rdx
-	push rcx
-	push r8
-	push r10
-	push r9
-	push r11
-	push rax
-	mov BYTE PTR [rsp+1], r8b
-	mov rdi, QWORD PTR [rsp+8]
-	add rdi, 103424
-	mov eax, 0
-	mov QWORD PTR [rdi], rax
-	mov QWORD PTR [rdi+8], rax
-	mov QWORD PTR [rdi+16], rax
-	mov QWORD PTR [rdi+24], rax
-	mov QWORD PTR [rdi+32], rax
-	mov QWORD PTR [rdi+40], rax
-	mov QWORD PTR [rdi+48], rax
-	mov QWORD PTR [rdi+56], rax
-	mov QWORD PTR [rdi+64], rax
-	mov QWORD PTR [rdi+72], rax
-	mov QWORD PTR [rdi+80], rax
-	mov QWORD PTR [rdi+88], rax
-	mov QWORD PTR [rdi+96], rax
-	mov QWORD PTR [rdi+104], rax
-	mov QWORD PTR [rdi+112], rax
-	mov QWORD PTR [rdi+120], rax
-	mov QWORD PTR [rdi+128], rax
-	mov QWORD PTR [rdi+136], rax
-	mov QWORD PTR [rdi+144], rax
-	mov QWORD PTR [rdi+152], rax
-	mov QWORD PTR [rdi+160], rax
-	mov QWORD PTR [rdi+168], rax
-	mov QWORD PTR [rdi+176], rax
-	mov QWORD PTR [rdi+184], rax
-	mov QWORD PTR [rdi+192], rax
-	mov rdi, QWORD PTR [rsp+8]
-	add rdi, 103424
-	mov esi, 136
-	mov edx, 0
-	mov rcx, QWORD PTR [rsp+64]
-	add rcx, 64
-	mov r8d, 64
-	mov r9, QWORD PTR [rsp+8]
-	add r9, 103624
-	call {vg_keccak_absorb_scratch}
-	mov rdi, QWORD PTR [rsp+8]
-	add rdi, 103424
-	mov esi, 136
-	mov edx, 64
-	mov rcx, rsp
-	mov r8d, 2
-	mov r9, QWORD PTR [rsp+8]
-	add r9, 103624
-	call {vg_keccak_absorb_scratch}
-	mov rdi, QWORD PTR [rsp+8]
-	add rdi, 103424
-	mov esi, 136
-	mov edx, 66
-	mov rcx, QWORD PTR [rsp+40]
-	mov r8, QWORD PTR [rsp+32]
-	mov r9, QWORD PTR [rsp+8]
-	add r9, 103624
-	call {vg_keccak_absorb_scratch}
-	mov rdi, QWORD PTR [rsp+8]
-	add rdi, 103424
-	mov esi, 136
-	mov rdx, rax
-	mov rcx, QWORD PTR [rsp+56]
-	mov r8, QWORD PTR [rsp+48]
-	mov r9, QWORD PTR [rsp+8]
-	add r9, 103624
-	call {vg_keccak_absorb_scratch}
-	mov rdi, QWORD PTR [rsp+8]
-	add rdi, 103424
-	mov esi, 136
-	mov rdx, rax
-	mov ecx, 31
-	mov r8, QWORD PTR [rsp+8]
-	add r8, 103624
-	call {vg_keccak_pad_scratch}
-	mov rdi, QWORD PTR [rsp+8]
-	add rdi, 103424
-	mov esi, 136
-	mov edx, 0
-	mov rcx, QWORD PTR [rsp+8]
-	add rcx, 104264
-	mov r8d, 64
-	mov r9, QWORD PTR [rsp+8]
-	add r9, 103624
-	call {vg_keccak_squeeze_scratch}
-	mov rdi, QWORD PTR [rsp+64]
-	mov rsi, QWORD PTR [rsp+8]
-	add rsi, 104264
-	mov rdx, QWORD PTR [rsp+16]
-	mov rcx, QWORD PTR [rsp+24]
-	mov r8, QWORD PTR [rsp+8]
-	mov r9d, 1
-	call {vg_mldsa65_sign_with_cache_avx512}
-	pop r11
-	pop r11
-	pop r11
-	pop r11
-	pop r11
-	pop r11
-	pop r11
-	pop r11
-	pop r11
-21:
+	sub rsp, 24
+	mov rax, QWORD PTR [rsp+32]
+	mov QWORD PTR [rsp], rax
+	mov rax, QWORD PTR [rsp+40]
+	mov QWORD PTR [rsp+8], rax
+	call {vg_mldsa65_sign_message_prepared_core_avx512}
+	add rsp, 24
 	vpxor xmm0, xmm0, xmm0
 	vpxor xmm1, xmm1, xmm1
 	vpxor xmm2, xmm2, xmm2
@@ -1881,7 +1658,8 @@ vg_mldsa65_sign_message_prepared_avx512:
 	xor r11d, r11d
 	sub rsp, 8
 	mov QWORD PTR [rsp], r11
-	sub rsp, 264
+	sub rsp, 296
+	vmovdqu YMMWORD PTR [rsp+264], ymm0
 	vmovdqu YMMWORD PTR [rsp+232], ymm0
 	vmovdqu YMMWORD PTR [rsp+200], ymm0
 	vmovdqu YMMWORD PTR [rsp+168], ymm0
@@ -1891,7 +1669,7 @@ vg_mldsa65_sign_message_prepared_avx512:
 	vmovdqu YMMWORD PTR [rsp+40], ymm0
 	vmovdqu YMMWORD PTR [rsp+8], ymm0
 	mov QWORD PTR [rsp], r11
-	add rsp, 264
+	add rsp, 296
 	add rsp, 8
 	mov eax, eax
 	xor ecx, ecx
@@ -1906,125 +1684,13 @@ vg_mldsa65_sign_message_prepared_avx512:
 	.p2align 6
 
 vg_mldsa65_sign_message_avx2:
-	cmp r8, 256
-	jb 20f
-	mov eax, 2
-	jmp 21f
-20:
-	mov r10, QWORD PTR [rsp+8]
-	mov r11, QWORD PTR [rsp+16]
-	mov eax, 0
-	push rdi
-	push rsi
-	push rdx
-	push rcx
-	push r8
-	push r10
-	push r9
-	push r11
-	push rax
-	mov BYTE PTR [rsp+1], r8b
-	mov rdi, QWORD PTR [rsp+8]
-	add rdi, 103424
-	mov eax, 0
-	mov QWORD PTR [rdi], rax
-	mov QWORD PTR [rdi+8], rax
-	mov QWORD PTR [rdi+16], rax
-	mov QWORD PTR [rdi+24], rax
-	mov QWORD PTR [rdi+32], rax
-	mov QWORD PTR [rdi+40], rax
-	mov QWORD PTR [rdi+48], rax
-	mov QWORD PTR [rdi+56], rax
-	mov QWORD PTR [rdi+64], rax
-	mov QWORD PTR [rdi+72], rax
-	mov QWORD PTR [rdi+80], rax
-	mov QWORD PTR [rdi+88], rax
-	mov QWORD PTR [rdi+96], rax
-	mov QWORD PTR [rdi+104], rax
-	mov QWORD PTR [rdi+112], rax
-	mov QWORD PTR [rdi+120], rax
-	mov QWORD PTR [rdi+128], rax
-	mov QWORD PTR [rdi+136], rax
-	mov QWORD PTR [rdi+144], rax
-	mov QWORD PTR [rdi+152], rax
-	mov QWORD PTR [rdi+160], rax
-	mov QWORD PTR [rdi+168], rax
-	mov QWORD PTR [rdi+176], rax
-	mov QWORD PTR [rdi+184], rax
-	mov QWORD PTR [rdi+192], rax
-	mov rdi, QWORD PTR [rsp+8]
-	add rdi, 103424
-	mov esi, 136
-	mov edx, 0
-	mov rcx, QWORD PTR [rsp+64]
-	add rcx, 64
-	mov r8d, 64
-	mov r9, QWORD PTR [rsp+8]
-	add r9, 103624
-	call {vg_keccak_absorb_scratch}
-	mov rdi, QWORD PTR [rsp+8]
-	add rdi, 103424
-	mov esi, 136
-	mov edx, 64
-	mov rcx, rsp
-	mov r8d, 2
-	mov r9, QWORD PTR [rsp+8]
-	add r9, 103624
-	call {vg_keccak_absorb_scratch}
-	mov rdi, QWORD PTR [rsp+8]
-	add rdi, 103424
-	mov esi, 136
-	mov edx, 66
-	mov rcx, QWORD PTR [rsp+40]
-	mov r8, QWORD PTR [rsp+32]
-	mov r9, QWORD PTR [rsp+8]
-	add r9, 103624
-	call {vg_keccak_absorb_scratch}
-	mov rdi, QWORD PTR [rsp+8]
-	add rdi, 103424
-	mov esi, 136
-	mov rdx, rax
-	mov rcx, QWORD PTR [rsp+56]
-	mov r8, QWORD PTR [rsp+48]
-	mov r9, QWORD PTR [rsp+8]
-	add r9, 103624
-	call {vg_keccak_absorb_scratch}
-	mov rdi, QWORD PTR [rsp+8]
-	add rdi, 103424
-	mov esi, 136
-	mov rdx, rax
-	mov ecx, 31
-	mov r8, QWORD PTR [rsp+8]
-	add r8, 103624
-	call {vg_keccak_pad_scratch}
-	mov rdi, QWORD PTR [rsp+8]
-	add rdi, 103424
-	mov esi, 136
-	mov edx, 0
-	mov rcx, QWORD PTR [rsp+8]
-	add rcx, 104264
-	mov r8d, 64
-	mov r9, QWORD PTR [rsp+8]
-	add r9, 103624
-	call {vg_keccak_squeeze_scratch}
-	mov rdi, QWORD PTR [rsp+64]
-	mov rsi, QWORD PTR [rsp+8]
-	add rsi, 104264
-	mov rdx, QWORD PTR [rsp+16]
-	mov rcx, QWORD PTR [rsp+24]
-	mov r8, QWORD PTR [rsp+8]
-	mov r9d, 0
-	call {vg_mldsa65_sign_with_cache_avx2}
-	pop r11
-	pop r11
-	pop r11
-	pop r11
-	pop r11
-	pop r11
-	pop r11
-	pop r11
-	pop r11
-21:
+	sub rsp, 24
+	mov rax, QWORD PTR [rsp+32]
+	mov QWORD PTR [rsp], rax
+	mov rax, QWORD PTR [rsp+40]
+	mov QWORD PTR [rsp+8], rax
+	call {vg_mldsa65_sign_message_core_avx2}
+	add rsp, 24
 	vpxor xmm0, xmm0, xmm0
 	vpxor xmm1, xmm1, xmm1
 	vpxor xmm2, xmm2, xmm2
@@ -2044,7 +1710,8 @@ vg_mldsa65_sign_message_avx2:
 	xor r11d, r11d
 	sub rsp, 8
 	mov QWORD PTR [rsp], r11
-	sub rsp, 264
+	sub rsp, 296
+	vmovdqu YMMWORD PTR [rsp+264], ymm0
 	vmovdqu YMMWORD PTR [rsp+232], ymm0
 	vmovdqu YMMWORD PTR [rsp+200], ymm0
 	vmovdqu YMMWORD PTR [rsp+168], ymm0
@@ -2054,7 +1721,7 @@ vg_mldsa65_sign_message_avx2:
 	vmovdqu YMMWORD PTR [rsp+40], ymm0
 	vmovdqu YMMWORD PTR [rsp+8], ymm0
 	mov QWORD PTR [rsp], r11
-	add rsp, 264
+	add rsp, 296
 	add rsp, 8
 	mov eax, eax
 	xor ecx, ecx
@@ -2068,125 +1735,13 @@ vg_mldsa65_sign_message_avx2:
 	.p2align 6
 
 vg_mldsa65_sign_message_prepared_avx2:
-	cmp r8, 256
-	jb 20f
-	mov eax, 2
-	jmp 21f
-20:
-	mov r10, QWORD PTR [rsp+8]
-	mov r11, QWORD PTR [rsp+16]
-	mov eax, 0
-	push rdi
-	push rsi
-	push rdx
-	push rcx
-	push r8
-	push r10
-	push r9
-	push r11
-	push rax
-	mov BYTE PTR [rsp+1], r8b
-	mov rdi, QWORD PTR [rsp+8]
-	add rdi, 103424
-	mov eax, 0
-	mov QWORD PTR [rdi], rax
-	mov QWORD PTR [rdi+8], rax
-	mov QWORD PTR [rdi+16], rax
-	mov QWORD PTR [rdi+24], rax
-	mov QWORD PTR [rdi+32], rax
-	mov QWORD PTR [rdi+40], rax
-	mov QWORD PTR [rdi+48], rax
-	mov QWORD PTR [rdi+56], rax
-	mov QWORD PTR [rdi+64], rax
-	mov QWORD PTR [rdi+72], rax
-	mov QWORD PTR [rdi+80], rax
-	mov QWORD PTR [rdi+88], rax
-	mov QWORD PTR [rdi+96], rax
-	mov QWORD PTR [rdi+104], rax
-	mov QWORD PTR [rdi+112], rax
-	mov QWORD PTR [rdi+120], rax
-	mov QWORD PTR [rdi+128], rax
-	mov QWORD PTR [rdi+136], rax
-	mov QWORD PTR [rdi+144], rax
-	mov QWORD PTR [rdi+152], rax
-	mov QWORD PTR [rdi+160], rax
-	mov QWORD PTR [rdi+168], rax
-	mov QWORD PTR [rdi+176], rax
-	mov QWORD PTR [rdi+184], rax
-	mov QWORD PTR [rdi+192], rax
-	mov rdi, QWORD PTR [rsp+8]
-	add rdi, 103424
-	mov esi, 136
-	mov edx, 0
-	mov rcx, QWORD PTR [rsp+64]
-	add rcx, 64
-	mov r8d, 64
-	mov r9, QWORD PTR [rsp+8]
-	add r9, 103624
-	call {vg_keccak_absorb_scratch}
-	mov rdi, QWORD PTR [rsp+8]
-	add rdi, 103424
-	mov esi, 136
-	mov edx, 64
-	mov rcx, rsp
-	mov r8d, 2
-	mov r9, QWORD PTR [rsp+8]
-	add r9, 103624
-	call {vg_keccak_absorb_scratch}
-	mov rdi, QWORD PTR [rsp+8]
-	add rdi, 103424
-	mov esi, 136
-	mov edx, 66
-	mov rcx, QWORD PTR [rsp+40]
-	mov r8, QWORD PTR [rsp+32]
-	mov r9, QWORD PTR [rsp+8]
-	add r9, 103624
-	call {vg_keccak_absorb_scratch}
-	mov rdi, QWORD PTR [rsp+8]
-	add rdi, 103424
-	mov esi, 136
-	mov rdx, rax
-	mov rcx, QWORD PTR [rsp+56]
-	mov r8, QWORD PTR [rsp+48]
-	mov r9, QWORD PTR [rsp+8]
-	add r9, 103624
-	call {vg_keccak_absorb_scratch}
-	mov rdi, QWORD PTR [rsp+8]
-	add rdi, 103424
-	mov esi, 136
-	mov rdx, rax
-	mov ecx, 31
-	mov r8, QWORD PTR [rsp+8]
-	add r8, 103624
-	call {vg_keccak_pad_scratch}
-	mov rdi, QWORD PTR [rsp+8]
-	add rdi, 103424
-	mov esi, 136
-	mov edx, 0
-	mov rcx, QWORD PTR [rsp+8]
-	add rcx, 104264
-	mov r8d, 64
-	mov r9, QWORD PTR [rsp+8]
-	add r9, 103624
-	call {vg_keccak_squeeze_scratch}
-	mov rdi, QWORD PTR [rsp+64]
-	mov rsi, QWORD PTR [rsp+8]
-	add rsi, 104264
-	mov rdx, QWORD PTR [rsp+16]
-	mov rcx, QWORD PTR [rsp+24]
-	mov r8, QWORD PTR [rsp+8]
-	mov r9d, 1
-	call {vg_mldsa65_sign_with_cache_avx2}
-	pop r11
-	pop r11
-	pop r11
-	pop r11
-	pop r11
-	pop r11
-	pop r11
-	pop r11
-	pop r11
-21:
+	sub rsp, 24
+	mov rax, QWORD PTR [rsp+32]
+	mov QWORD PTR [rsp], rax
+	mov rax, QWORD PTR [rsp+40]
+	mov QWORD PTR [rsp+8], rax
+	call {vg_mldsa65_sign_message_prepared_core_avx2}
+	add rsp, 24
 	vpxor xmm0, xmm0, xmm0
 	vpxor xmm1, xmm1, xmm1
 	vpxor xmm2, xmm2, xmm2
@@ -2206,7 +1761,8 @@ vg_mldsa65_sign_message_prepared_avx2:
 	xor r11d, r11d
 	sub rsp, 8
 	mov QWORD PTR [rsp], r11
-	sub rsp, 264
+	sub rsp, 296
+	vmovdqu YMMWORD PTR [rsp+264], ymm0
 	vmovdqu YMMWORD PTR [rsp+232], ymm0
 	vmovdqu YMMWORD PTR [rsp+200], ymm0
 	vmovdqu YMMWORD PTR [rsp+168], ymm0
@@ -2216,7 +1772,7 @@ vg_mldsa65_sign_message_prepared_avx2:
 	vmovdqu YMMWORD PTR [rsp+40], ymm0
 	vmovdqu YMMWORD PTR [rsp+8], ymm0
 	mov QWORD PTR [rsp], r11
-	add rsp, 264
+	add rsp, 296
 	add rsp, 8
 	mov eax, eax
 	xor ecx, ecx
@@ -2230,125 +1786,13 @@ vg_mldsa65_sign_message_prepared_avx2:
 	.p2align 6
 
 vg_mldsa65_sign_message:
-	cmp r8, 256
-	jb 20f
-	mov eax, 2
-	jmp 21f
-20:
-	mov r10, QWORD PTR [rsp+8]
-	mov r11, QWORD PTR [rsp+16]
-	mov eax, 0
-	push rdi
-	push rsi
-	push rdx
-	push rcx
-	push r8
-	push r10
-	push r9
-	push r11
-	push rax
-	mov BYTE PTR [rsp+1], r8b
-	mov rdi, QWORD PTR [rsp+8]
-	add rdi, 103424
-	mov eax, 0
-	mov QWORD PTR [rdi], rax
-	mov QWORD PTR [rdi+8], rax
-	mov QWORD PTR [rdi+16], rax
-	mov QWORD PTR [rdi+24], rax
-	mov QWORD PTR [rdi+32], rax
-	mov QWORD PTR [rdi+40], rax
-	mov QWORD PTR [rdi+48], rax
-	mov QWORD PTR [rdi+56], rax
-	mov QWORD PTR [rdi+64], rax
-	mov QWORD PTR [rdi+72], rax
-	mov QWORD PTR [rdi+80], rax
-	mov QWORD PTR [rdi+88], rax
-	mov QWORD PTR [rdi+96], rax
-	mov QWORD PTR [rdi+104], rax
-	mov QWORD PTR [rdi+112], rax
-	mov QWORD PTR [rdi+120], rax
-	mov QWORD PTR [rdi+128], rax
-	mov QWORD PTR [rdi+136], rax
-	mov QWORD PTR [rdi+144], rax
-	mov QWORD PTR [rdi+152], rax
-	mov QWORD PTR [rdi+160], rax
-	mov QWORD PTR [rdi+168], rax
-	mov QWORD PTR [rdi+176], rax
-	mov QWORD PTR [rdi+184], rax
-	mov QWORD PTR [rdi+192], rax
-	mov rdi, QWORD PTR [rsp+8]
-	add rdi, 103424
-	mov esi, 136
-	mov edx, 0
-	mov rcx, QWORD PTR [rsp+64]
-	add rcx, 64
-	mov r8d, 64
-	mov r9, QWORD PTR [rsp+8]
-	add r9, 103624
-	call {vg_keccak_absorb_scratch}
-	mov rdi, QWORD PTR [rsp+8]
-	add rdi, 103424
-	mov esi, 136
-	mov edx, 64
-	mov rcx, rsp
-	mov r8d, 2
-	mov r9, QWORD PTR [rsp+8]
-	add r9, 103624
-	call {vg_keccak_absorb_scratch}
-	mov rdi, QWORD PTR [rsp+8]
-	add rdi, 103424
-	mov esi, 136
-	mov edx, 66
-	mov rcx, QWORD PTR [rsp+40]
-	mov r8, QWORD PTR [rsp+32]
-	mov r9, QWORD PTR [rsp+8]
-	add r9, 103624
-	call {vg_keccak_absorb_scratch}
-	mov rdi, QWORD PTR [rsp+8]
-	add rdi, 103424
-	mov esi, 136
-	mov rdx, rax
-	mov rcx, QWORD PTR [rsp+56]
-	mov r8, QWORD PTR [rsp+48]
-	mov r9, QWORD PTR [rsp+8]
-	add r9, 103624
-	call {vg_keccak_absorb_scratch}
-	mov rdi, QWORD PTR [rsp+8]
-	add rdi, 103424
-	mov esi, 136
-	mov rdx, rax
-	mov ecx, 31
-	mov r8, QWORD PTR [rsp+8]
-	add r8, 103624
-	call {vg_keccak_pad_scratch}
-	mov rdi, QWORD PTR [rsp+8]
-	add rdi, 103424
-	mov esi, 136
-	mov edx, 0
-	mov rcx, QWORD PTR [rsp+8]
-	add rcx, 104264
-	mov r8d, 64
-	mov r9, QWORD PTR [rsp+8]
-	add r9, 103624
-	call {vg_keccak_squeeze_scratch}
-	mov rdi, QWORD PTR [rsp+64]
-	mov rsi, QWORD PTR [rsp+8]
-	add rsi, 104264
-	mov rdx, QWORD PTR [rsp+16]
-	mov rcx, QWORD PTR [rsp+24]
-	mov r8, QWORD PTR [rsp+8]
-	mov r9d, 0
-	call {vg_mldsa65_sign_with_cache}
-	pop r11
-	pop r11
-	pop r11
-	pop r11
-	pop r11
-	pop r11
-	pop r11
-	pop r11
-	pop r11
-21:
+	sub rsp, 24
+	mov rax, QWORD PTR [rsp+32]
+	mov QWORD PTR [rsp], rax
+	mov rax, QWORD PTR [rsp+40]
+	mov QWORD PTR [rsp+8], rax
+	call {vg_mldsa65_sign_message_core}
+	add rsp, 24
 	pxor xmm0, xmm0
 	pxor xmm1, xmm1
 	pxor xmm2, xmm2
@@ -2368,7 +1812,9 @@ vg_mldsa65_sign_message:
 	xor r11d, r11d
 	sub rsp, 8
 	mov QWORD PTR [rsp], r11
-	sub rsp, 264
+	sub rsp, 296
+	movdqu XMMWORD PTR [rsp+280], xmm0
+	movdqu XMMWORD PTR [rsp+264], xmm0
 	movdqu XMMWORD PTR [rsp+248], xmm0
 	movdqu XMMWORD PTR [rsp+232], xmm0
 	movdqu XMMWORD PTR [rsp+216], xmm0
@@ -2386,7 +1832,7 @@ vg_mldsa65_sign_message:
 	movdqu XMMWORD PTR [rsp+24], xmm0
 	movdqu XMMWORD PTR [rsp+8], xmm0
 	mov QWORD PTR [rsp], r11
-	add rsp, 264
+	add rsp, 296
 	add rsp, 8
 	mov eax, eax
 	xor ecx, ecx
@@ -2400,125 +1846,13 @@ vg_mldsa65_sign_message:
 	.p2align 6
 
 vg_mldsa65_sign_message_prepared:
-	cmp r8, 256
-	jb 20f
-	mov eax, 2
-	jmp 21f
-20:
-	mov r10, QWORD PTR [rsp+8]
-	mov r11, QWORD PTR [rsp+16]
-	mov eax, 0
-	push rdi
-	push rsi
-	push rdx
-	push rcx
-	push r8
-	push r10
-	push r9
-	push r11
-	push rax
-	mov BYTE PTR [rsp+1], r8b
-	mov rdi, QWORD PTR [rsp+8]
-	add rdi, 103424
-	mov eax, 0
-	mov QWORD PTR [rdi], rax
-	mov QWORD PTR [rdi+8], rax
-	mov QWORD PTR [rdi+16], rax
-	mov QWORD PTR [rdi+24], rax
-	mov QWORD PTR [rdi+32], rax
-	mov QWORD PTR [rdi+40], rax
-	mov QWORD PTR [rdi+48], rax
-	mov QWORD PTR [rdi+56], rax
-	mov QWORD PTR [rdi+64], rax
-	mov QWORD PTR [rdi+72], rax
-	mov QWORD PTR [rdi+80], rax
-	mov QWORD PTR [rdi+88], rax
-	mov QWORD PTR [rdi+96], rax
-	mov QWORD PTR [rdi+104], rax
-	mov QWORD PTR [rdi+112], rax
-	mov QWORD PTR [rdi+120], rax
-	mov QWORD PTR [rdi+128], rax
-	mov QWORD PTR [rdi+136], rax
-	mov QWORD PTR [rdi+144], rax
-	mov QWORD PTR [rdi+152], rax
-	mov QWORD PTR [rdi+160], rax
-	mov QWORD PTR [rdi+168], rax
-	mov QWORD PTR [rdi+176], rax
-	mov QWORD PTR [rdi+184], rax
-	mov QWORD PTR [rdi+192], rax
-	mov rdi, QWORD PTR [rsp+8]
-	add rdi, 103424
-	mov esi, 136
-	mov edx, 0
-	mov rcx, QWORD PTR [rsp+64]
-	add rcx, 64
-	mov r8d, 64
-	mov r9, QWORD PTR [rsp+8]
-	add r9, 103624
-	call {vg_keccak_absorb_scratch}
-	mov rdi, QWORD PTR [rsp+8]
-	add rdi, 103424
-	mov esi, 136
-	mov edx, 64
-	mov rcx, rsp
-	mov r8d, 2
-	mov r9, QWORD PTR [rsp+8]
-	add r9, 103624
-	call {vg_keccak_absorb_scratch}
-	mov rdi, QWORD PTR [rsp+8]
-	add rdi, 103424
-	mov esi, 136
-	mov edx, 66
-	mov rcx, QWORD PTR [rsp+40]
-	mov r8, QWORD PTR [rsp+32]
-	mov r9, QWORD PTR [rsp+8]
-	add r9, 103624
-	call {vg_keccak_absorb_scratch}
-	mov rdi, QWORD PTR [rsp+8]
-	add rdi, 103424
-	mov esi, 136
-	mov rdx, rax
-	mov rcx, QWORD PTR [rsp+56]
-	mov r8, QWORD PTR [rsp+48]
-	mov r9, QWORD PTR [rsp+8]
-	add r9, 103624
-	call {vg_keccak_absorb_scratch}
-	mov rdi, QWORD PTR [rsp+8]
-	add rdi, 103424
-	mov esi, 136
-	mov rdx, rax
-	mov ecx, 31
-	mov r8, QWORD PTR [rsp+8]
-	add r8, 103624
-	call {vg_keccak_pad_scratch}
-	mov rdi, QWORD PTR [rsp+8]
-	add rdi, 103424
-	mov esi, 136
-	mov edx, 0
-	mov rcx, QWORD PTR [rsp+8]
-	add rcx, 104264
-	mov r8d, 64
-	mov r9, QWORD PTR [rsp+8]
-	add r9, 103624
-	call {vg_keccak_squeeze_scratch}
-	mov rdi, QWORD PTR [rsp+64]
-	mov rsi, QWORD PTR [rsp+8]
-	add rsi, 104264
-	mov rdx, QWORD PTR [rsp+16]
-	mov rcx, QWORD PTR [rsp+24]
-	mov r8, QWORD PTR [rsp+8]
-	mov r9d, 1
-	call {vg_mldsa65_sign_with_cache}
-	pop r11
-	pop r11
-	pop r11
-	pop r11
-	pop r11
-	pop r11
-	pop r11
-	pop r11
-	pop r11
-21:
+	sub rsp, 24
+	mov rax, QWORD PTR [rsp+32]
+	mov QWORD PTR [rsp], rax
+	mov rax, QWORD PTR [rsp+40]
+	mov QWORD PTR [rsp+8], rax
+	call {vg_mldsa65_sign_message_prepared_core}
+	add rsp, 24
 	pxor xmm0, xmm0
 	pxor xmm1, xmm1
 	pxor xmm2, xmm2
@@ -2538,7 +1872,9 @@ vg_mldsa65_sign_message_prepared:
 	xor r11d, r11d
 	sub rsp, 8
 	mov QWORD PTR [rsp], r11
-	sub rsp, 264
+	sub rsp, 296
+	movdqu XMMWORD PTR [rsp+280], xmm0
+	movdqu XMMWORD PTR [rsp+264], xmm0
 	movdqu XMMWORD PTR [rsp+248], xmm0
 	movdqu XMMWORD PTR [rsp+232], xmm0
 	movdqu XMMWORD PTR [rsp+216], xmm0
@@ -2556,7 +1892,7 @@ vg_mldsa65_sign_message_prepared:
 	movdqu XMMWORD PTR [rsp+24], xmm0
 	movdqu XMMWORD PTR [rsp+8], xmm0
 	mov QWORD PTR [rsp], r11
-	add rsp, 264
+	add rsp, 296
 	add rsp, 8
 	mov eax, eax
 	xor ecx, ecx
@@ -2570,19 +1906,13 @@ vg_mldsa65_sign_message_prepared:
 	.p2align 6
 
 vg_mldsa65_sign_message_deterministic_avx512:
-	sub rsp, 56
-	mov rax, QWORD PTR [rsp+64]
+	sub rsp, 24
+	mov rax, QWORD PTR [rsp+32]
 	mov QWORD PTR [rsp+8], rax
 	mov QWORD PTR [rsp], r9
-	mov eax, 0
-	mov QWORD PTR [rsp+16], rax
-	mov QWORD PTR [rsp+24], rax
-	mov QWORD PTR [rsp+32], rax
-	mov QWORD PTR [rsp+40], rax
-	mov r9, rsp
-	add r9, 16
-	call {vg_mldsa65_sign_message_rnd_avx512}
-	add rsp, 56
+	lea r9, {VG_MLDSA_ZERO_RND}
+	call {vg_mldsa65_sign_message_core_avx512}
+	add rsp, 24
 	vpxor xmm0, xmm0, xmm0
 	vpxor xmm1, xmm1, xmm1
 	vpxor xmm2, xmm2, xmm2
@@ -2618,8 +1948,7 @@ vg_mldsa65_sign_message_deterministic_avx512:
 	xor r11d, r11d
 	sub rsp, 8
 	mov QWORD PTR [rsp], r11
-	sub rsp, 328
-	vmovdqu YMMWORD PTR [rsp+296], ymm0
+	sub rsp, 296
 	vmovdqu YMMWORD PTR [rsp+264], ymm0
 	vmovdqu YMMWORD PTR [rsp+232], ymm0
 	vmovdqu YMMWORD PTR [rsp+200], ymm0
@@ -2630,7 +1959,7 @@ vg_mldsa65_sign_message_deterministic_avx512:
 	vmovdqu YMMWORD PTR [rsp+40], ymm0
 	vmovdqu YMMWORD PTR [rsp+8], ymm0
 	mov QWORD PTR [rsp], r11
-	add rsp, 328
+	add rsp, 296
 	add rsp, 8
 	mov eax, eax
 	xor ecx, ecx
@@ -2645,19 +1974,13 @@ vg_mldsa65_sign_message_deterministic_avx512:
 	.p2align 6
 
 vg_mldsa65_sign_message_prepared_deterministic_avx512:
-	sub rsp, 56
-	mov rax, QWORD PTR [rsp+64]
+	sub rsp, 24
+	mov rax, QWORD PTR [rsp+32]
 	mov QWORD PTR [rsp+8], rax
 	mov QWORD PTR [rsp], r9
-	mov eax, 0
-	mov QWORD PTR [rsp+16], rax
-	mov QWORD PTR [rsp+24], rax
-	mov QWORD PTR [rsp+32], rax
-	mov QWORD PTR [rsp+40], rax
-	mov r9, rsp
-	add r9, 16
-	call {vg_mldsa65_sign_message_prepared_rnd_avx512}
-	add rsp, 56
+	lea r9, {VG_MLDSA_ZERO_RND}
+	call {vg_mldsa65_sign_message_prepared_core_avx512}
+	add rsp, 24
 	vpxor xmm0, xmm0, xmm0
 	vpxor xmm1, xmm1, xmm1
 	vpxor xmm2, xmm2, xmm2
@@ -2693,8 +2016,7 @@ vg_mldsa65_sign_message_prepared_deterministic_avx512:
 	xor r11d, r11d
 	sub rsp, 8
 	mov QWORD PTR [rsp], r11
-	sub rsp, 328
-	vmovdqu YMMWORD PTR [rsp+296], ymm0
+	sub rsp, 296
 	vmovdqu YMMWORD PTR [rsp+264], ymm0
 	vmovdqu YMMWORD PTR [rsp+232], ymm0
 	vmovdqu YMMWORD PTR [rsp+200], ymm0
@@ -2705,7 +2027,7 @@ vg_mldsa65_sign_message_prepared_deterministic_avx512:
 	vmovdqu YMMWORD PTR [rsp+40], ymm0
 	vmovdqu YMMWORD PTR [rsp+8], ymm0
 	mov QWORD PTR [rsp], r11
-	add rsp, 328
+	add rsp, 296
 	add rsp, 8
 	mov eax, eax
 	xor ecx, ecx
@@ -2720,19 +2042,13 @@ vg_mldsa65_sign_message_prepared_deterministic_avx512:
 	.p2align 6
 
 vg_mldsa65_sign_message_deterministic_avx2:
-	sub rsp, 56
-	mov rax, QWORD PTR [rsp+64]
+	sub rsp, 24
+	mov rax, QWORD PTR [rsp+32]
 	mov QWORD PTR [rsp+8], rax
 	mov QWORD PTR [rsp], r9
-	mov eax, 0
-	mov QWORD PTR [rsp+16], rax
-	mov QWORD PTR [rsp+24], rax
-	mov QWORD PTR [rsp+32], rax
-	mov QWORD PTR [rsp+40], rax
-	mov r9, rsp
-	add r9, 16
-	call {vg_mldsa65_sign_message_rnd_avx2}
-	add rsp, 56
+	lea r9, {VG_MLDSA_ZERO_RND}
+	call {vg_mldsa65_sign_message_core_avx2}
+	add rsp, 24
 	vpxor xmm0, xmm0, xmm0
 	vpxor xmm1, xmm1, xmm1
 	vpxor xmm2, xmm2, xmm2
@@ -2752,8 +2068,7 @@ vg_mldsa65_sign_message_deterministic_avx2:
 	xor r11d, r11d
 	sub rsp, 8
 	mov QWORD PTR [rsp], r11
-	sub rsp, 328
-	vmovdqu YMMWORD PTR [rsp+296], ymm0
+	sub rsp, 296
 	vmovdqu YMMWORD PTR [rsp+264], ymm0
 	vmovdqu YMMWORD PTR [rsp+232], ymm0
 	vmovdqu YMMWORD PTR [rsp+200], ymm0
@@ -2764,7 +2079,7 @@ vg_mldsa65_sign_message_deterministic_avx2:
 	vmovdqu YMMWORD PTR [rsp+40], ymm0
 	vmovdqu YMMWORD PTR [rsp+8], ymm0
 	mov QWORD PTR [rsp], r11
-	add rsp, 328
+	add rsp, 296
 	add rsp, 8
 	mov eax, eax
 	xor ecx, ecx
@@ -2778,19 +2093,13 @@ vg_mldsa65_sign_message_deterministic_avx2:
 	.p2align 6
 
 vg_mldsa65_sign_message_prepared_deterministic_avx2:
-	sub rsp, 56
-	mov rax, QWORD PTR [rsp+64]
+	sub rsp, 24
+	mov rax, QWORD PTR [rsp+32]
 	mov QWORD PTR [rsp+8], rax
 	mov QWORD PTR [rsp], r9
-	mov eax, 0
-	mov QWORD PTR [rsp+16], rax
-	mov QWORD PTR [rsp+24], rax
-	mov QWORD PTR [rsp+32], rax
-	mov QWORD PTR [rsp+40], rax
-	mov r9, rsp
-	add r9, 16
-	call {vg_mldsa65_sign_message_prepared_rnd_avx2}
-	add rsp, 56
+	lea r9, {VG_MLDSA_ZERO_RND}
+	call {vg_mldsa65_sign_message_prepared_core_avx2}
+	add rsp, 24
 	vpxor xmm0, xmm0, xmm0
 	vpxor xmm1, xmm1, xmm1
 	vpxor xmm2, xmm2, xmm2
@@ -2810,8 +2119,7 @@ vg_mldsa65_sign_message_prepared_deterministic_avx2:
 	xor r11d, r11d
 	sub rsp, 8
 	mov QWORD PTR [rsp], r11
-	sub rsp, 328
-	vmovdqu YMMWORD PTR [rsp+296], ymm0
+	sub rsp, 296
 	vmovdqu YMMWORD PTR [rsp+264], ymm0
 	vmovdqu YMMWORD PTR [rsp+232], ymm0
 	vmovdqu YMMWORD PTR [rsp+200], ymm0
@@ -2822,7 +2130,7 @@ vg_mldsa65_sign_message_prepared_deterministic_avx2:
 	vmovdqu YMMWORD PTR [rsp+40], ymm0
 	vmovdqu YMMWORD PTR [rsp+8], ymm0
 	mov QWORD PTR [rsp], r11
-	add rsp, 328
+	add rsp, 296
 	add rsp, 8
 	mov eax, eax
 	xor ecx, ecx
@@ -2836,19 +2144,13 @@ vg_mldsa65_sign_message_prepared_deterministic_avx2:
 	.p2align 6
 
 vg_mldsa65_sign_message_deterministic:
-	sub rsp, 56
-	mov rax, QWORD PTR [rsp+64]
+	sub rsp, 24
+	mov rax, QWORD PTR [rsp+32]
 	mov QWORD PTR [rsp+8], rax
 	mov QWORD PTR [rsp], r9
-	mov eax, 0
-	mov QWORD PTR [rsp+16], rax
-	mov QWORD PTR [rsp+24], rax
-	mov QWORD PTR [rsp+32], rax
-	mov QWORD PTR [rsp+40], rax
-	mov r9, rsp
-	add r9, 16
-	call {vg_mldsa65_sign_message_rnd}
-	add rsp, 56
+	lea r9, {VG_MLDSA_ZERO_RND}
+	call {vg_mldsa65_sign_message_core}
+	add rsp, 24
 	pxor xmm0, xmm0
 	pxor xmm1, xmm1
 	pxor xmm2, xmm2
@@ -2868,9 +2170,7 @@ vg_mldsa65_sign_message_deterministic:
 	xor r11d, r11d
 	sub rsp, 8
 	mov QWORD PTR [rsp], r11
-	sub rsp, 328
-	movdqu XMMWORD PTR [rsp+312], xmm0
-	movdqu XMMWORD PTR [rsp+296], xmm0
+	sub rsp, 296
 	movdqu XMMWORD PTR [rsp+280], xmm0
 	movdqu XMMWORD PTR [rsp+264], xmm0
 	movdqu XMMWORD PTR [rsp+248], xmm0
@@ -2890,7 +2190,7 @@ vg_mldsa65_sign_message_deterministic:
 	movdqu XMMWORD PTR [rsp+24], xmm0
 	movdqu XMMWORD PTR [rsp+8], xmm0
 	mov QWORD PTR [rsp], r11
-	add rsp, 328
+	add rsp, 296
 	add rsp, 8
 	mov eax, eax
 	xor ecx, ecx
@@ -2904,19 +2204,13 @@ vg_mldsa65_sign_message_deterministic:
 	.p2align 6
 
 vg_mldsa65_sign_message_prepared_deterministic:
-	sub rsp, 56
-	mov rax, QWORD PTR [rsp+64]
+	sub rsp, 24
+	mov rax, QWORD PTR [rsp+32]
 	mov QWORD PTR [rsp+8], rax
 	mov QWORD PTR [rsp], r9
-	mov eax, 0
-	mov QWORD PTR [rsp+16], rax
-	mov QWORD PTR [rsp+24], rax
-	mov QWORD PTR [rsp+32], rax
-	mov QWORD PTR [rsp+40], rax
-	mov r9, rsp
-	add r9, 16
-	call {vg_mldsa65_sign_message_prepared_rnd}
-	add rsp, 56
+	lea r9, {VG_MLDSA_ZERO_RND}
+	call {vg_mldsa65_sign_message_prepared_core}
+	add rsp, 24
 	pxor xmm0, xmm0
 	pxor xmm1, xmm1
 	pxor xmm2, xmm2
@@ -2936,9 +2230,7 @@ vg_mldsa65_sign_message_prepared_deterministic:
 	xor r11d, r11d
 	sub rsp, 8
 	mov QWORD PTR [rsp], r11
-	sub rsp, 328
-	movdqu XMMWORD PTR [rsp+312], xmm0
-	movdqu XMMWORD PTR [rsp+296], xmm0
+	sub rsp, 296
 	movdqu XMMWORD PTR [rsp+280], xmm0
 	movdqu XMMWORD PTR [rsp+264], xmm0
 	movdqu XMMWORD PTR [rsp+248], xmm0
@@ -2958,7 +2250,7 @@ vg_mldsa65_sign_message_prepared_deterministic:
 	movdqu XMMWORD PTR [rsp+24], xmm0
 	movdqu XMMWORD PTR [rsp+8], xmm0
 	mov QWORD PTR [rsp], r11
-	add rsp, 328
+	add rsp, 296
 	add rsp, 8
 	mov eax, eax
 	xor ecx, ecx

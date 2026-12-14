@@ -8,6 +8,7 @@ public import VerifiedGarbage.Impl.MlDsa.X86_64.Verify.Verify
 public import VerifiedGarbage.Impl.MlDsa.X86_64.Message
 public import VerifiedGarbage.Impl.MlDsa.X86_64.PkTr
 public import VerifiedGarbage.Impl.MlDsa.X86_64.PreparedKey
+public import VerifiedGarbage.Impl.ForwardCall.X86_64
 
 /-! # ML-DSA on x86-64: the functions as emitted
 
@@ -50,10 +51,14 @@ emitted, calling the signing over the functions `P` as `n`, whose body is `b`. -
 def signEntry (v : VecLevel) (n b : String) (P : Sign.Prims) (p : Spec.MlDsa.Params) (flag : Nat) : Prog isa :=
   scrubAll v 32 200 (Sign.entry n (signShared b P p) flag)
 
-/-- `vg_mldsa*_sign_message` or `vg_mldsa*_sign_message_prepared` as emitted. -/
-def signMessage (v : VecLevel) (n b : String) (P : Sign.Prims) (p : Spec.MlDsa.Params) (flag : Nat) :
+/-- `vg_mldsa*_sign_message` or `vg_mldsa*_sign_message_prepared` as emitted:
+a call, which forwards its two stack arguments (`ForwardCall.X86_64.forward`),
+of the message signing (`Message.signMessage`) as the internal function `d`,
+which the deterministic functions call too (`Deterministic.signMessage`).
+Its frame (24 bytes), its call (8) and `d` (272) use 304 bytes of stack. -/
+def signMessage (v : VecLevel) (d n b : String) (P : Sign.Prims) (p : Spec.MlDsa.Params) (flag : Nat) :
     Prog isa :=
-  scrubAll v 32 272 (Message.signMessage n (signShared b P p) p flag)
+  scrubAll v 32 304 (ForwardCall.X86_64.forward 24 2 d (Message.signMessage n (signShared b P p) p flag))
 
 /-- The verification over the functions `P`, called through slots: 104 bytes
 above `rsp` on entry, which is where both the entry on `μ` (`verifyEntry`)

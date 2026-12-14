@@ -99,6 +99,10 @@ mod vg_mldsa_w1_tbl;
 pub use vg_mldsa_w1_tbl::VG_MLDSA_W1_TBL;
 
 #[rustfmt::skip]
+mod vg_mldsa_zero_rnd;
+pub use vg_mldsa_zero_rnd::VG_MLDSA_ZERO_RND;
+
+#[rustfmt::skip]
 mod vg_mldsa_zetas;
 pub use vg_mldsa_zetas::VG_MLDSA_ZETAS;
 
