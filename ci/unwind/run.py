@@ -92,9 +92,13 @@ def recovering():
     return full
 
 
-# An internal function, which only the verified functions call: its module is
-# `internal` (`Rust.Internal`).
-INTERNAL = re.compile(r"^verified_garbage_asm_x86_64::internal::")
+
+
+def internal_names():
+    """The internal functions, which only the verified functions call
+    (`Rust.Internal`): one file each, `src/internal/<name>.rs`, whatever module
+    of the crate declares them."""
+    return {f[:-3] for f in os.listdir(os.path.join(CRATE_SRC, "internal")) if f.endswith(".rs")}
 
 
 def mark_strict(syms):
@@ -102,6 +106,7 @@ def mark_strict(syms):
     every callee-saved register, "internal" if it is an internal function, whose
     rules leave the registers it writes as in its caller (`TCB/Unwind.lean`)."""
     full = recovering()
+    internal = internal_names()
     out = []
     for line in syms:
         name = line.split(maxsplit=2)[2].strip()
@@ -109,7 +114,7 @@ def mark_strict(syms):
         flags = ""
         if m and m.group(1) in full:
             flags += " strict"
-        if INTERNAL.match(name):
+        if m and m.group(1) in internal:
             flags += " internal"
         out.append(line.rstrip("\n") + flags + "\n" if flags else line)
     return out
