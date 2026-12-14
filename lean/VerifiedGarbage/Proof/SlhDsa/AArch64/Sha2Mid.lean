@@ -78,7 +78,7 @@ structure MK (s : State) (S : Addr) (t : State) : Prop where
 theorem MK.upd {t t' : State} (h : MK s S t) {d : Reg} {v : BitVec 64} (u : Upd t t' d v)
     (hd : d = .x0 ∨ d = .x1 ∨ d = .x2 ∨ d = .x3 ∨ d = .x9) : MK s S t' :=
   ⟨fun r a b c e f => by
-      rw [u.other r (by rcases hd with rfl | rfl | rfl | rfl | rfl <;> assumption), h.gpr r a b c e f],
+      rw [u.other r (by rcases hd with rfl | rfl | rfl | rfl | rfl <;> with_reducible assumption), h.gpr r a b c e f],
     by rw [u.rd, h.rd], by rw [u.wr, h.wr], by rw [u.sp, h.sp], by rw [u.vec, h.vec], by rw [u.mem]; exact h.frame⟩
 
 theorem MK.store (hfit : S.toNat + 65536 ≤ 2 ^ 64) {t t' : State} (h : MK s S t) {d : Nat} {v : BitVec 64}

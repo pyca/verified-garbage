@@ -20,8 +20,9 @@ verification is public, so its code may branch on them.
 * `xmssPk(scratch = x0, idx = x1, sig = x2)` writes the root the XMSS
   signature at `sig` of the `n` bytes at `oMsg` by the key pair `idx` gives
   (`xmss_pkFromSig`, Algorithm 11) to `oMsg`: the digits of
-  `msg` (`Xmss.digits`), the ends of its WOTS⁺ chains four at a time (a last
-  group repeats the last chain), each lane running from step `digit` to 14,
+  `msg` (`Xmss.digits`), the chains in the order of their digits
+  (`permTable`), the ends of its WOTS⁺ chains four at a time in that order (a
+  last group repeats the last chain), each lane running from step `digit` to 14,
   its value put back after every earlier step of the group (`wots_pkFromSig`,
   Algorithm 8); `T_len` of them in lane 0 of `B`; then `h′` `H`s up the
   authentication path, in lane 0 of `A`.
@@ -143,12 +144,43 @@ def xsaved : List Reg := [.x19, .x20, .x21, .x22, .x23, .x24, .x25, .x26, .x30]
 
 def xpro : List Instr := saveRegs 1 .x0 xsaved ++ [mov .x19 .x0, mov .x20 .x1, mov .x21 .x2]
 
-/-- Lane `k`'s chain `c = min(c₀ + k, len - 1)` in `x10` and its digit in `x11`. -/
-def chainOf (k' : Nat) : List Instr :=
+/-- The chains in the order of their digits, a byte each, in frame 2 (that
+of `forsPk`, which is not running). -/
+def oPerm : Nat := Layout.oFrame 2
+
+/-- Chain `c` (`x10`) to the next place (`x12`) of the table, which moves
+on if its digit is `d` (`x14`); then `c + 1`, with `x9 = 0` after the last
+chain. -/
+def permStep : List Instr :=
+  [.add .x .x11 .x19 .x10, .ldrb .x11 .x11 Layout.oDigits, .logic .eor .x .x11 .x11 .x14, .subImm .x .x11 .x11 1,
+    .lsr .x .x11 .x11 63, .add .x .x13 .x19 .x12, .strb .x10 .x13 oPerm, .add .x .x12 .x12 .x11,
+    .addImm .x .x10 .x10 1, .subImm .x .x9 .x10 p.len]
+
+/-- The chains whose digit is `d` (`x14`), in order; then `d + 1`, with
+`x9 = 0` after digit 15. -/
+def permDigit : Prog isa :=
+  .seq (.block [.movz .x .x10 0 0])
+    (.seq (.loop (.block (permStep p)) (.nonzero .x .x9)) (.block [.addImm .x .x14 .x14 1, .subImm .x .x9 .x14 16]))
+
+/-- The table: the chains in the order of their digits, so that the four
+chains of a group have digits close together and its steps, from the least
+of them, are few. -/
+def permTable : Prog isa :=
+  .seq (.block [.movz .x .x14 0 0, .movz .x .x12 0 0]) (.loop (permDigit p) (.nonzero .x .x9))
+
+/-- Lane `k`'s chain `c`, the table's entry at `min(c₀ + k, len - 1)`, in
+`x10`. -/
+def chainIdx (k' : Nat) : List Instr :=
   [.addImm .x .x10 .x22 k', .movz .x .x13 (BitVec.ofNat 16 (p.len - 1)) 0, .sub .x .x13 .x13 .x10,
     .lsr .x .x13 .x13 63, .subImm .x .x14 .x10 (p.len - 1), .movz .x .x15 0 0, .sub .x .x15 .x15 .x13,
     .logic .and .x .x14 .x14 .x15, .sub .x .x10 .x10 .x14,
-    .add .x .x11 .x19 .x10, .ldrb .x11 .x11 Layout.oDigits]
+    .add .x .x10 .x19 .x10, .ldrb .x10 .x10 oPerm]
+
+/-- Chain `c`'s (`x10`) digit in `x11`. -/
+def chainDig : List Instr := [.add .x .x11 .x19 .x10, .ldrb .x11 .x11 Layout.oDigits]
+
+/-- Lane `k`'s chain `c` in `x10` and its digit in `x11`. -/
+def chainOf (k' : Nat) : List Instr := chainIdx p k' ++ chainDig
 
 /-- `x12 ← sig + c·n`, chain `c`'s signature value. -/
 def chainSig : List Instr := [mov .x12 .x10] ++ mulN p.n .x12 .x13 ++ [.add .x .x12 .x12 .x21]
@@ -225,12 +257,12 @@ def pathBody : Prog isa :=
 /-- `xmssPk` for `p`. -/
 def xmssPk : Prog isa :=
   .seq (.block (xpro ++ Xmss.digits (layout p) ++ [.movz .x .x22 0 0]))
-    (.seq (.loop (chainGroup p f) (.nonzero .x .x9))
+    (.seq (permTable p) (.seq (.loop (chainGroup p f) (.nonzero .x .x9))
       (.seq (wotsPk p f)
         (.seq (.block [.movz .x .x25 0 0, mov .x26 .x20])
           (.seq (.loop (pathBody p f) (.nonzero .x .x9))
             (.block (copyWords .x19 Layout.oMsg .x19 (Layout.laneA 0 + (layout p).msgOff) (p.n / 8) ++
-              restoreRegs 1 xsaved))))))
+              restoreRegs 1 xsaved)))))))
 
 end Xmss
 

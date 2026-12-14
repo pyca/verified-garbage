@@ -66,10 +66,10 @@ structure SI (p : Params) (σ tg : State) (S sig : Addr) (pk a : List Byte) (D :
   x22 : t.gpr .x22 = BitVec.ofNat 64 (4 * g)
   x23 : t.gpr .x23 = BitVec.ofNat 64 j
   x24 : t.gpr .x24 = BitVec.ofNat 64 t₀
-  fields : ∀ k < 4, LaneF p t.mem S k (σ.gpr .x1).toNat (cOf p g k)
+  fields : ∀ k < 4, LaneF p t.mem S k (σ.gpr .x1).toNat (cOf p D g k)
   msg : ∀ k < 4, bytesAt t.mem (at' S (Layout.laneA k + p.n + 32)) p.n =
-    V p pk a (σ.gpr .x1).toNat (cOf p g k) (D.getD (cOf p g k) 0)
-      (bytesAt σ.mem (sig + BitVec.ofNat 64 (cOf p g k * p.n)) p.n) t₀ j
+    V p pk a (σ.gpr .x1).toNat (cOf p D g k) (D.getD (cOf p D g k) 0)
+      (bytesAt σ.mem (sig + BitVec.ofNat 64 (cOf p D g k * p.n)) p.n) t₀ j
   frame : Frame (aW p S σ.sp) tg.mem t.mem
 
 /-! ## The hash addresses -/
@@ -204,35 +204,35 @@ theorem sigCopy_ok (hz : Sz p) {k c : Nat} (hk : k < 4) (hc : c < p.len) {t : St
 /-- `restoreLane k` after step `j`: lane `k`'s message is its signature value
 back if its digit is above `j`. -/
 theorem restoreLane_ok (hz : Sz p) {g k j : Nat} (hg : 4 * g < p.len) (hk : k < 4) (hj : j < 16) {t : State}
-    {S sig : Addr} (hI : LaneIn p S sig t) (h22 : t.gpr .x22 = BitVec.ofNat 64 (4 * g))
+    {S sig : Addr} {D : List Nat} (hI : LaneIn p S sig t) (hT : TblOk p D S t.mem) (h22 : t.gpr .x22 = BitVec.ofNat 64 (4 * g))
     (h23 : t.gpr .x23 = BitVec.ofNat 64 j) {Q : State → Prop}
     (K : ∀ t', Keep [.x9, .x10, .x11, .x12, .x13, .x14, .x15] t t' →
       Frame [⟨at' S (Layout.laneA k + p.n + 32), p.n⟩] t.mem t'.mem →
       bytesAt t'.mem (at' S (Layout.laneA k + p.n + 32)) p.n =
-        (if j < digitAt t.mem S (cOf p g k) then bytesAt t.mem (sig + BitVec.ofNat 64 (cOf p g k * p.n)) p.n
+        (if j < digitAt t.mem S (cOf p D g k) then bytesAt t.mem (sig + BitVec.ofNat 64 (cOf p D g k * p.n)) p.n
           else bytesAt t.mem (at' S (Layout.laneA k + p.n + 32)) p.n) → Q t') :
     WP isa (Impl.SlhDsa.AArch64.Verify.restoreLane p k) t Q := by
   have hl := hz.len
   have hn32 := hz.n32
-  have hcl : cOf p g k < p.len := by simp only [cOf]; omega_using [hl, hn32]
+  have hcl : cOf p D g k < p.len := cOf_lt hz hT.dlt g k
   refine WP.seq ?_
-  refine chainOf_ok hz hg hk hI.x19 h22 hI.scr fun t₁ o₁ c₁ d₁ => wp_subr fun t₂ u₂ => wp_lsr (sh := 63) (by decide)
+  refine chainOf_ok hz hg hk hI.x19 h22 hI.scr hT fun t₁ o₁ c₁ d₁ => wp_subr fun t₂ u₂ => wp_lsr (sh := 63) (by decide)
     fun t₃ u₃ => MlKem.AArch64.wp_nil ?_
-  have hd16 : digitAt t.mem S (cOf p g k) < 2 ^ 63 := by
-    have := (t.mem (at' S (Layout.oDigits + cOf p g k))).isLt; simp only [digitAt]; omega_using [this]
-  have v13 : t₃.gpr .x13 = BitVec.ofNat 64 (if j < digitAt t.mem S (cOf p g k) then 1 else 0) := by
+  have hd16 : digitAt t.mem S (cOf p D g k) < 2 ^ 63 := by
+    have := (t.mem (at' S (Layout.oDigits + cOf p D g k))).isLt; simp only [digitAt]; omega_using [this]
+  have v13 : t₃.gpr .x13 = BitVec.ofNat 64 (if j < digitAt t.mem S (cOf p D g k) then 1 else 0) := by
     rw [u₃.gpr, u₂.gpr, o₁.get .x23, h23, d₁, lt_bit (by omega_using [hj]) hd16]
   have K3 : Keep [.x10, .x13, .x14, .x15, .x11, .x13, .x13] t t₃ := (o₁.keep.trans (upOnly u₂).keep).trans (upOnly u₃).keep
   have m3 : t₃.mem = t.mem := by rw [u₃.mem, u₂.mem, o₁.mem]
   have hI3 : LaneIn p S sig t₃ := ⟨by rw [K3.get .x19, hI.x19], by rw [K3.get .x21, hI.x21],
     by rw [K3.get .x20]; exact hI.x20, by rw [K3.wr]; exact hI.scr, by rw [K3.rd]; exact hI.insig, hI.dsig, hI.slen⟩
-  have x10₃ : t₃.gpr .x10 = BitVec.ofNat 64 (cOf p g k) := by rw [u₃.other _ (by decide), u₂.other _ (by decide), c₁]
+  have x10₃ : t₃.gpr .x10 = BitVec.ofNat 64 (cOf p D g k) := by rw [u₃.other _ (by decide), u₂.other _ (by decide), c₁]
   refine WP.ite (t₃.gpr .x13 == 0) (MlKem.AArch64.eval_zero _ _) (fun hb => ?_) (fun hb => ?_)
-  · have hn : ¬ j < digitAt t.mem S (cOf p g k) := by
+  · have hn : ¬ j < digitAt t.mem S (cOf p D g k) := by
       intro h; simp only [v13, h, ↓reduceIte] at hb; exact absurd hb (by decide)
     refine WP.block_nil (K t₃ (K3.mono (by simp)) (by rw [m3]; exact Frame.refl _ _) ?_)
     simp only [hn, ↓reduceIte, m3]
-  · have hy : j < digitAt t.mem S (cOf p g k) := by
+  · have hy : j < digitAt t.mem S (cOf p D g k) := by
       by_contra h; simp only [v13, h, ↓reduceIte] at hb; exact absurd hb (by decide)
     have := sigCopy_ok hz hk hcl hI3 x10₃ (is := []) fun t' k' f' b' => WP.block_nil (K t' ((K3.trans k').mono (by simp))
       (by rw [m3] at f'; exact f') (by simp only [b', hy, ↓reduceIte, m3]))
@@ -312,7 +312,7 @@ structure Mid (p : Params) (σ tg t : State) (S sig : Addr) (pk a : List Byte) (
   x22 : u.gpr .x22 = BitVec.ofNat 64 (4 * g)
   x23 : u.gpr .x23 = BitVec.ofNat 64 j
   x24 : u.gpr .x24 = BitVec.ofNat 64 t₀
-  fields : ∀ k < 4, LaneF p u.mem S k (σ.gpr .x1).toNat (cOf p g k)
+  fields : ∀ k < 4, LaneF p u.mem S k (σ.gpr .x1).toNat (cOf p D g k)
   frame : Frame (aW p S σ.sp) tg.mem u.mem
 
 /-- Lane `k`'s restore within a step, then `rest`. -/
@@ -321,16 +321,16 @@ theorem restore_step (hz : Sz p) (hR : Regions σ S [⟨sig, p.xmssSigLen⟩] �
     (hM : Mid p σ tg t S sig pk a D g t₀ j t) {rest : Prog isa} {Q : State → Prop}
     (K : ∀ t', Mid p σ tg t S sig pk a D g t₀ j t' →
       bytesAt t'.mem (at' S (Layout.laneA k + p.n + 32)) p.n =
-        (if j < D.getD (cOf p g k) 0 then bytesAt σ.mem (sig + BitVec.ofNat 64 (cOf p g k * p.n)) p.n
+        (if j < D.getD (cOf p D g k) 0 then bytesAt σ.mem (sig + BitVec.ofNat 64 (cOf p D g k * p.n)) p.n
           else bytesAt t.mem (at' S (Layout.laneA k + p.n + 32)) p.n) →
       (∀ k' < 4, k' ≠ k → bytesAt t'.mem (at' S (Layout.laneA k' + p.n + 32)) p.n =
         bytesAt t.mem (at' S (Layout.laneA k' + p.n + 32)) p.n) → WP isa rest t' Q) :
     WP isa (.seq (Impl.SlhDsa.AArch64.Verify.restoreLane p k) rest) t Q := by
   have hn32 := hz.n32
   have hl := hz.len
-  have hcl : cOf p g k < p.len := by simp only [cOf]; omega_using [hl, hn32]
+  have hcl : cOf p D g k < p.len := cOf_lt hz hM.xk.dlt g k
   have eA : ∀ i, Layout.laneA i = 3136 + 128 * i := fun _ => rfl
-  refine WP.seq (restoreLane_ok hz hg hk hj (hM.xk.laneIn hR hidx) hM.x22 hM.x23 fun t' k' f' b' => ?_)
+  refine WP.seq (restoreLane_ok hz hg hk hj (hM.xk.laneIn hR hidx) hM.xk.tb hM.x22 hM.x23 fun t' k' f' b' => ?_)
   have hW : ∀ r ∈ [(⟨at' S (Layout.laneA k + p.n + 32), p.n⟩ : Region)], ∃ o l, r = ⟨at' S o, l⟩ ∧ Safe p o l :=
     fun r hr => by
       simp only [List.mem_singleton] at hr; subst hr
@@ -340,7 +340,7 @@ theorem restore_step (hz : Sz p) (hR : Regions σ S [⟨sig, p.xmssSigLen⟩] �
     TreeBase.bytesAt_frame f' (fun r hr => by
       simp only [List.mem_singleton] at hr; subst hr
       exact Offset.disjoint S h₁ (by omega) (by rw [eA]; omega)) (by omega)
-  have dig : digitAt t.mem S (cOf p g k) = D.getD (cOf p g k) 0 := hM.xk.dig _ hcl
+  have dig : digitAt t.mem S (cOf p D g k) = D.getD (cOf p D g k) 0 := hM.xk.dig _ hcl
   refine K t' ⟨XK.step hz hM.xk (by decide) k' f' hW, by rw [k'.get .x22, hM.x22], by rw [k'.get .x23, hM.x23],
     by rw [k'.get .x24, hM.x24], fun i hi => ?_, hM.frame.trans (f'.sub fun r hr => ?_)⟩ ?_ ?_
   · have F := hM.fields i hi
@@ -351,7 +351,7 @@ theorem restore_step (hz : Sz p) (hR : Regions σ S [⟨sig, p.xmssSigLen⟩] �
     exact aW_sub hz hk (by omega) (by simp only [Layout.strideA]; omega)
   · rw [b', dig, hM.xk.sigB hz hR (by
       rw [xmssSigLen_eq', ← Nat.succ_mul]
-      exact Nat.le_trans (Nat.mul_le_mul_right _ (show cOf p g k + 1 ≤ p.len by omega_using [hcl])) (Nat.le_add_right _ _))]
+      exact Nat.le_trans (Nat.mul_le_mul_right _ (show cOf p D g k + 1 ≤ p.len by omega_using [hcl])) (Nat.le_add_right _ _))]
   · intro k₂ hk₂ hne
     exact dj (by rw [eA, eA]; omega) (by rw [eA]; omega)
 
@@ -402,7 +402,7 @@ theorem step_ok (hz : Sz p) (T : Thash4Impl p.family p.n) {f : Impl.SlhDsa.AArch
   rw [← List.append_nil (List.flatMap _ _)]
   refine hfields_ok hz hS.xk.x19 hwS (by omega) hS.x23 fun t₁ k₁ f₁ b₁ => MlKem.AArch64.wp_nil ?_
   have X₁ : XK p σ S sig pk a D t₁ := XK.step hz hS.xk (by decide) k₁ f₁ (hW_safe hz)
-  have F₁ : ∀ k < 4, LaneF p t₁.mem S k (σ.gpr .x1).toNat (cOf p g k) := fun k hk => by
+  have F₁ : ∀ k < 4, LaneF p t₁.mem S k (σ.gpr .x1).toNat (cOf p D g k) := fun k hk => by
     have F := hS.fields k hk
     have dj : ∀ {o l : Nat}, (o + l ≤ Layout.laneA k + p.n + 28) → Layout.laneA k ≤ o →
         bytesAt t₁.mem (at' S o) l = bytesAt t.mem (at' S o) l := fun h₁ h₂ =>
@@ -439,7 +439,7 @@ theorem step_ok (hz : Sz p) (T : Thash4Impl p.family p.n) {f : Impl.SlhDsa.AArch
         rcases hr with rfl | rfl
         · exact Offset.disjoint_base S hw (by omega)
         · exact (X₁.stkS.sub_right (TreeBase.sub_scr S hb)).symm) (by omega)
-  have F₂ : ∀ k < 4, LaneF p t₂.mem S k (σ.gpr .x1).toNat (cOf p g k) := fun k hk => by
+  have F₂ : ∀ k < 4, LaneF p t₂.mem S k (σ.gpr .x1).toNat (cOf p D g k) := fun k hk => by
     have F := F₁ k hk
     have h' : ∀ {o : Nat}, Layout.laneA k + p.n + 16 ≤ o → o + 4 ≤ Layout.laneA k + p.n + 32 →
         bytesAt t₂.mem (at' S o) 4 = bytesAt t₁.mem (at' S o) 4 := fun h₁ h₂ =>
@@ -448,9 +448,9 @@ theorem step_ok (hz : Sz p) (T : Thash4Impl p.family p.n) {f : Impl.SlhDsa.AArch
     exact ⟨by rw [h' (by omega) (by omega)]; exact F.ty, by rw [h' (by omega) (by omega)]; exact F.kp,
       by rw [h' (by omega) (by omega)]; exact F.ch⟩
   have Fv : ∀ k < 4, bytesAt t₂.mem (at' S (Layout.laneA k + p.n + 32)) p.n =
-      F p pk (adrsOf a 0 (σ.gpr .x1).toNat (cOf p g k) j)
-        (V p pk a (σ.gpr .x1).toNat (cOf p g k) (D.getD (cOf p g k) 0)
-          (bytesAt σ.mem (sig + BitVec.ofNat 64 (cOf p g k * p.n)) p.n) t₀ j) := fun k hk => by
+      F p pk (adrsOf a 0 (σ.gpr .x1).toNat (cOf p D g k) j)
+        (V p pk a (σ.gpr .x1).toNat (cOf p D g k) (D.getD (cOf p D g k) 0)
+          (bytesAt σ.mem (sig + BitVec.ofNat 64 (cOf p D g k * p.n)) p.n) t₀ j) := fun k hk => by
     rw [b₂ (X₁.env.tabAt (o := Layout.oA) (.inl rfl)) k hk, X₁.env.seedA 0 (by decide), lane_bytes hk X₁.env (F₁ k hk) (b₁ k hk), M₁ k hk, hS.msg k hk,
       F_th hz _ X₁.env.pk_len (VG.Proof.SlhDsa.adrsOf_length X₁.env.a16_len _ _ _ _)]
   have hgx : ∀ r ∈ [Reg.x22, .x23, .x24], t₂.gpr r = t.gpr r := fun r hr => by
