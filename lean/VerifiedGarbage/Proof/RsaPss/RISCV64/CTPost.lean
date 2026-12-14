@@ -201,9 +201,9 @@ theorem salt_wp {a t : State} (h : BL D W a t) (x : Xa a t) (hsl : (stackArg a 0
 
 include hF hD in
 theorem hashFixed_wp {a t : State} (h : BL D W a t) (h6 : t.gpr .s6 = stackArg a 0)
-    (hsl : (stackArg a 0).toNat + 8 + D ≤ 1880) : WP isa (hashFixed W.H dLen W.M.be W.f 6) t (BL D W a) := by
+    (hsl : (stackArg a 0).toNat + 8 + D ≤ 1880) : WP isa (hashFixedF W.f 6 dLen) t (BL D W a) := by
   obtain ⟨s, P, g, b, y⟩ := h
-  exact WP.mono (hashFixedG_ok P.1.F hF P.2.1 P.1.al hD (sl := (stackArg a 0).toNat) (by rw [h6, ofNat_toNat]) b (fun hb _ k => wp_dLen hb (Kept.refl [] _) fun u o e => k u o (by rw [e, hD])) y
+  exact WP.mono (hashFixedFG_ok P.1.F hF P.2.1 P.1.al hD (sl := (stackArg a 0).toNat) (by rw [h6, ofNat_toNat]) b (fun hb _ k => wp_dLen hb (Kept.refl [] _) fun u o e => k u o (by rw [e, hD])) y
     (by omega_using [hsl])) fun t' ⟨⟨b', _⟩, y'⟩ => ⟨s, P, g, b', y'⟩
 
 theorem copyDb_wp {a t : State} (h : BL D W a t) :
@@ -218,9 +218,9 @@ theorem shift_wp {a t : State} (h : BL D W a t) {pos : Nat} (hp : pos < (dbLen D
 
 include hF hD in
 theorem hashAny_wp {a t : State} (h : BL D W a t) {sl : Nat} (hsl : sl < (dbLen D a).toNat)
-    (h11 : t.gpr .s11 = BitVec.ofNat 64 sl) : WP isa (hashAny W.H W.f 6) t (BL D W a) := by
+    (h11 : t.gpr .s11 = BitVec.ofNat 64 sl) : WP isa (hashAnyF W.f 6) t (BL D W a) := by
   obtain ⟨s, P, g, b, y⟩ := h
-  exact WP.mono_syms (hashAny_ok (agree_lay P.1 g.1) W.hH hF P.2.1 hD b y hsl h11) fun t' ⟨b', _⟩ y' =>
+  exact WP.mono_syms (hashAnyF_ok (agree_lay P.1 g.1) W.hH hF P.2.1 hD b y hsl h11) fun t' ⟨b', _⟩ y' =>
     ⟨s, P, g, b', y'.trans y⟩
 
 theorem Pos11.keep {a t t' : State} (h : Pos11 D a t) (g : Kept mpR t t') : Pos11 D a t' := by
@@ -232,7 +232,7 @@ include cH hF hD hG cG hFG hGh hGl hGv in
 theorem post_ct : RelCT isa (Two fun a t => BL D W a t ∧ Xa a t ∧ Fit D a)
     (.seq (.block acc0) (.seq (.block spill) (.seq (.block dbArgs) (.seq (mgfXorT W.g 7)
       (.seq (.block reload) (.seq (.block clearTop) (.seq scan (.seq (.block posCheck) (.seq lenCheck
-      (finish W.H W.M.be W.f)))))))))) fun _ _ => True := by
+      (finish W.f)))))))))) fun _ _ => True := by
   let P0 := fun (a t : State) => BL D W a t ∧ Xa a t ∧ Fit D a
   refine two_seq (Ψ := P0) (acc0_taint (bl_pins (an := id) (fun _ _ h => h.1) [.s0, .s1, .s3]))
     (fun a t h => WP.mono (acc0_wp h.1 h.2.1) fun t' ⟨b, x⟩ => ⟨b, x, h.2.2⟩) ?_

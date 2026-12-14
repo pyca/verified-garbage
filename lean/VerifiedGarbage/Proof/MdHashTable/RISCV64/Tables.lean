@@ -170,9 +170,12 @@ theorem tabM_of {S : State → Addr} {s : State} {j : Nat} (hj : frameBytes + 8 
     (hT : Sig.tableRegion 64 p 11 ∈ s.rd) (hkT : (kR s).Disjoint (Sig.tableRegion 64 p 11))
     (hST : (SC S s).Disjoint (Sig.tableRegion 64 p 11))
     {vs : List MVar} (hc : Coh vs) (hd : (names vs).Pairwise fun f g => f ≠ g → s.syms f ≠ s.syms g)
-    {v : MVar} (hv : v ∈ vs) (hh : Abi.tableHeld 64 s.mem p (FnTable.words isa s (tableOf v))) :
+    {v : MVar} (hv : v ∈ vs) (hh : Abi.tableHeld 64 s.mem p (FnTable.words isa s (tableOf v)))
+    (hI : idx v < 8) (hsh : v.w.H.b = (Impl.RsaPss.RISCV64.ofIdx (Impl.RsaPss.RISCV64.famOf (idx v))).b ∧
+      v.w.H.N = (Impl.RsaPss.RISCV64.ofIdx (Impl.RsaPss.RISCV64.famOf (idx v))).N ∧
+      v.M.be = Impl.RsaPss.RISCV64.beOf (Impl.RsaPss.RISCV64.famOf (idx v))) :
     TabM v.M (digName v) (fnsOf vs) j S s p := by
-  obtain ⟨hm, -⟩ := held_tableOf hh
+  obtain ⟨hm, hi⟩ := held_tableOf hh
   rw [words_tableOf] at hh
   have hD : s.mem.readW (p + BitVec.ofNat 64 (8 * 6)) 64 = BitVec.ofNat 64 v.w.H.D :=
     (hh 6 (by simp)).trans (by rw [v.w.l.len]; rfl)
@@ -181,7 +184,7 @@ theorem tabM_of {S : State → Addr} {s : State} {j : Nat} (hj : frameBytes + 8 
   refine ⟨hj, harg, hargA, ⟨A, hA, hAc⟩, (hkA.sub_right hAs).symm, (hSA.sub_right hAs).symm, hpA, hpw,
     fun k hk => ⟨_, hT, Offset.contains_base p (by show 8 * k + 8 ≤ 11 * (64 / 8); omega_using [hk]) (by omega_using [hk])⟩,
     fun k hk' => (hkT.sub_right (hk k hk')).symm, fun k hk' => (hST.sub_right (hk k hk')).symm, hm, hD,
-    tabOKM_of hc hd hv⟩
+    ⟨idx v, hI, hi, hsh⟩, tabOKM_of hc hd hv⟩
 
 /-- The functions an indirect call of a table's `init`, `update` and
 `finalize` may reach, those of `vs`: what RSAES-OAEP and MGF1 call. -/

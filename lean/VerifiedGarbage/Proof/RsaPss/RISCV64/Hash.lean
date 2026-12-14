@@ -392,6 +392,25 @@ theorem padAll_ok {dl : Reg → List Instr} {sl : Nat} {t : State} (h6 : t.gpr .
 
 end
 
+/-- `hashAny` depends on the hash function only through its block size and
+the size of its hash value. -/
+theorem hashAny_shape {H H' : Hash} (hb : H.b = H'.b) (hN : H.N = H'.N) (f : MdFns) (j : Nat) :
+    hashAny H f j = hashAny H' f j := by
+  obtain ⟨b, N, D, _, _, _, _, _, _, _⟩ := H
+  obtain ⟨b', N', D', _, _, _, _, _, _, _⟩ := H'
+  simp only at hb hN
+  subst hb hN
+  rfl
+
+/-- `hashFixed` depends on the hash function only through its block size. -/
+theorem hashFixed_shape {H H' : Hash} (hb : H.b = H'.b) (dl : Reg → List Instr) (be : Bool) (f : MdFns)
+    (j : Nat) : hashFixed H dl be f j = hashFixed H' dl be f j := by
+  obtain ⟨b, N, D, _, _, _, _, _, _, _⟩ := H
+  obtain ⟨b', N', D', _, _, _, _, _, _, _⟩ := H'
+  simp only at hb
+  subst hb
+  rfl
+
 section
 variable {S : State → Addr} {vf : State → Reg → BitVec 64} {s : State} (F : Fits S s) {H : Hash}
   {hH : HashOK H} (hF : H.F ≤ 208) {M : MdL H hH} {dN : String} {f : MdFns} {j : Nat} {p : Addr}
@@ -477,6 +496,21 @@ theorem hashFixedG_ok (hal : (S s).toNat % 8 = 0) {D : Nat} (hD : H.D = D) {dl :
     obtain hdl := M.md.digest_length (M.md.stateAt t₂₃.mem (off (S s) oSt))
     rw [m', bytesAt_wb_take _ _ _ (by omega_using [hDN, hdl]) (by omega_using [hN, hdl]), k₂₃.mem, c₂₁, iv₂₀, hc, M.hash]
     subst hl; rfl
+
+/-- `hashFixedF`: `hashFixed` for the family of the table's hash function,
+which has `H`'s shape. -/
+theorem hashFixedFG_ok (hal : (S s).toNat % 8 = 0) {D : Nat} (hD : H.D = D) {dl : Reg → List Instr} {sl : Nat}
+    {t : State} (h6 : t.gpr .s6 = BitVec.ofNat 64 sl) (h : Base S vf s t) (hdl : DL dl H.D S vf s t)
+    (sy : t.syms = s.syms) (hsl : 8 + D + sl ≤ 1880) :
+    WP isa (hashFixedF f j dl) t fun t' => (Base S vf s t' ∧ (∀ r ∈ preserved, t'.gpr r = t.gpr r) ∧
+      Same (S s) t t' [(oSt, H.S), (oDig, 64), (oCs, 144), (oY, 2048)] ∧
+      Spec.Sha256.bytesAt t'.mem (off (S s) oDig) H.D =
+        hH.SH.H.hash (Spec.Sha256.bytesAt t.mem (off (S s) oY) (8 + D + sl))) ∧ t'.syms = s.syms :=
+  famSel_ok T h (fun I _ eb _ ebe => by rw [ebe]; exact hashFixed_shape eb.symm _ _ _ _)
+    fun t₁ o₁ y₁ => WP.mono (hashFixedG_ok F hF T hal hD (by rw [o₁.get .s6]; exact h6) (h.only F o₁)
+      (hdl.of fun r hr => o₁.gpr r (by revert r hr; decide)) (y₁.trans sy) hsl)
+      fun t' ⟨⟨b', g', m', d'⟩, y'⟩ => ⟨⟨b', fun r hr => (g' r hr).trans (o₁.gpr r (by revert r hr; decide)),
+        fun o ho hr => by rw [m' o ho hr, o₁.mem], by rw [d', o₁.mem]⟩, y'⟩
 
 end
 

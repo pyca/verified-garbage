@@ -94,7 +94,7 @@ theorem post_ok (hD : H.D = D) {Hs : Spec.Mgf1.Hash} (hHh : ∀ x, Hs.hash x = h
     (x : Xs s t) (hfit : anyL s = 0 → (stackArg s 0).toNat + 1 ≤ dN) :
     WP isa (.seq (.block acc0) (.seq (.block spill) (.seq (.block dbArgs) (.seq (mgfXorT g 7)
       (.seq (.block reload) (.seq (.block clearTop) (.seq scan (.seq (.block posCheck) (.seq lenCheck
-      (finish H M.be f)))))))))) t fun t' => Base Sp (vP D) s t' ∧
+      (finish f)))))))))) t fun t' => Base Sp (vP D) s t' ∧
       t'.gpr .a0 = if Res Gs (view t.mem (Sp s)) D lN dN c (s.gpr .a1).toNat (mh D s) (anyL s) (stackArg s 0) Hs
         then 1#64 else 0#64 := by
   have F := L.F
