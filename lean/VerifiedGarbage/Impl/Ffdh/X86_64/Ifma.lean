@@ -93,9 +93,11 @@ def code (mul : Nat → Nat → Nat → Prog isa) (sp sl : Nat) : List (Prog isa
 def bits : String :=
   if l.W = 32 then "2048" else if l.W = 48 then "3072" else "4096"
 
-/-- Conversion kernels shared by every exponentiation using this layout. -/
+/-- Conversion kernels shared by every exponentiation using this layout:
+`to52` by a call of the function every user of the layout's `W` and `R`
+calls (`CrtIfma.to52Call`), the result's first block by a call of its own. -/
 def conversionCall (code : Prog isa) : Prog isa :=
-  if code = arrLoop l 0 then .call ("vg_ffdh_ifma_to52_" ++ bits l) code
+  if code = arrLoop l 0 then arrLoop l 0 (to52Call l)
   else if code = (result l 0).headD (.block []) then .call ("vg_ffdh_ifma_to64_" ++ bits l) code
   else code
 

@@ -243,7 +243,51 @@ vg_ffdh_exp_ifma:
 	sub rcx, 1
 	mov QWORD PTR [rdi+240], rcx
 	jne 214b
-	call {vg_ffdh_ifma_to52_4096}
+	mov r8d, 5
+218:
+	cmp r8, 5
+	je 219f
+	cmp r8, 4
+	je 221f
+	cmp r8, 3
+	je 223f
+	cmp r8, 2
+	je 225f
+	mov rsi, QWORD PTR [rdi+112]
+	mov r11, QWORD PTR [rdi+232]
+	add r11, 14016
+	movabs r12, 4503599627370495
+	jmp 226f
+225:
+	mov rsi, QWORD PTR [rdi+112]
+	mov r11, QWORD PTR [rdi+232]
+	add r11, 672
+	movabs r12, 4503599627370495
+226:
+	jmp 224f
+223:
+	mov rsi, QWORD PTR [rdi+96]
+	mov r11, QWORD PTR [rdi+232]
+	add r11, 1312
+	movabs r12, 4503599627370495
+224:
+	jmp 222f
+221:
+	mov rsi, QWORD PTR [rdi+104]
+	mov r11, QWORD PTR [rdi+232]
+	add r11, 13344
+	movabs r12, 4503599627370495
+222:
+	jmp 220f
+219:
+	mov rsi, QWORD PTR [rdi+64]
+	mov r11, QWORD PTR [rdi+232]
+	add r11, 0
+	movabs r12, 4503599627370495
+220:
+	call {vg_ifma_to52_4096}
+	sub r8, 1
+	jne 218b
 	mov r11, QWORD PTR [rdi+232]
 	add r11, 0
 	mov rax, QWORD PTR [rdi+56]
@@ -322,19 +366,19 @@ vg_ffdh_exp_ifma:
 	mov rcx, QWORD PTR [rax+168]
 	add r11, 13344
 	sub r11, rcx
-218:
+227:
 	movzx eax, BYTE PTR [rsi]
 	mov BYTE PTR [r11], al
 	add rsi, 1
 	add r11, 1
 	sub rcx, 1
-	jne 218b
+	jne 227b
 	mov rbx, QWORD PTR [rdi+232]
 	mov rbp, QWORD PTR [rbx+14664]
 	mov r13d, 2592
-219:
+228:
 	cmp r13, 3872
-	jb 220f
+	jb 229f
 	mov r8, rbx
 	add r8, r13
 	sub r8, 640
@@ -342,20 +386,20 @@ vg_ffdh_exp_ifma:
 	add r9, 1312
 	mov r11, rbx
 	add r11, r13
-	jmp 221f
-220:
+	jmp 230f
+229:
 	mov r8, rbx
 	add r8, r13
 	sub r8, 1920
 	mov r9, rbx
 	add r9, 13344
 	mov r11, r8
-221:
+230:
 	call {vg_ifma_mont_mul_4096}
 	cmp r13, 3232
-	je 222f
-	jmp 223f
-222:
+	je 231f
+	jmp 232f
+231:
 	vmovdqu64 ymm0, YMMWORD PTR [rbx+672]
 	vmovdqu64 YMMWORD PTR [rbx+2592], ymm0
 	vmovdqu64 ymm0, YMMWORD PTR [rbx+704]
@@ -436,14 +480,14 @@ vg_ffdh_exp_ifma:
 	vmovdqu64 YMMWORD PTR [rbx+3808], ymm0
 	vmovdqu64 ymm0, YMMWORD PTR [rbx+1920]
 	vmovdqu64 YMMWORD PTR [rbx+3840], ymm0
-223:
+232:
 	add r13, 640
 	cmp r13, 12832
-	jne 219b
+	jne 228b
 	mov r13, rbp
-224:
+233:
 	cmp r13, 1024
-	je 225f
+	je 234f
 	mov r8, r13
 	shr r8, 1
 	mov rdx, r13
@@ -481,7 +525,7 @@ vg_ffdh_exp_ifma:
 	vpxorq ymm17, ymm17, ymm17
 	vpxorq ymm18, ymm18, ymm18
 	vpxorq ymm19, ymm19, ymm19
-227:
+236:
 	mov rax, rcx
 	xor rax, rdx
 	cmp rax, 1
@@ -531,7 +575,7 @@ vg_ffdh_exp_ifma:
 	add r8, 640
 	add rcx, 1
 	cmp rcx, 16
-	jne 227b
+	jne 236b
 	vmovdqu64 YMMWORD PTR [rbx+1952], ymm0
 	vmovdqu64 YMMWORD PTR [rbx+1984], ymm1
 	vmovdqu64 YMMWORD PTR [rbx+2016], ymm2
@@ -553,8 +597,8 @@ vg_ffdh_exp_ifma:
 	vmovdqu64 YMMWORD PTR [rbx+2528], ymm18
 	vmovdqu64 YMMWORD PTR [rbx+2560], ymm19
 	mov r15d, 5
-	jmp 226f
-225:
+	jmp 235f
+234:
 	vmovdqu64 ymm0, YMMWORD PTR [rbx+14016]
 	vmovdqu64 YMMWORD PTR [rbx+1952], ymm0
 	vmovdqu64 ymm0, YMMWORD PTR [rbx+14048]
@@ -596,36 +640,36 @@ vg_ffdh_exp_ifma:
 	vmovdqu64 ymm0, YMMWORD PTR [rbx+14624]
 	vmovdqu64 YMMWORD PTR [rbx+2560], ymm0
 	mov r15d, 1
-226:
-228:
+235:
+237:
 	cmp r15, 1
-	je 229f
+	je 238f
 	mov r8, rbx
 	add r8, 672
 	mov r9, rbx
 	add r9, 672
 	mov r11, rbx
 	add r11, 672
-	jmp 230f
-229:
+	jmp 239f
+238:
 	mov r8, rbx
 	add r8, 672
 	mov r9, rbx
 	add r9, 1952
 	mov r11, rbx
 	add r11, 672
-230:
+239:
 	call {vg_ifma_mont_mul_4096}
 	sub r15, 1
-	jne 228b
+	jne 237b
 	add r13, 1
 	cmp r13, 1025
-	jne 224b
+	jne 233b
 	vzeroupper
 	call {vg_ffdh_ifma_to64_4096}
 	xor ebp, ebp
 	xor r14d, r14d
-231:
+240:
 	add rbp, rbp
 	mov rax, QWORD PTR [r8+r14*8]
 	sbb rax, QWORD PTR [r10+r14*8]
@@ -633,13 +677,13 @@ vg_ffdh_exp_ifma:
 	sbb rbp, rbp
 	add r14, 1
 	cmp r14, r12
-	jne 231b
+	jne 240b
 	mov rax, QWORD PTR [r8+r12*8]
 	add rbp, rbp
 	sbb rax, 0
 	sbb rbp, rbp
 	xor r14d, r14d
-232:
+241:
 	mov rax, QWORD PTR [r8+r14*8]
 	mov rdx, QWORD PTR [rsi+r14*8]
 	xor rax, rdx
@@ -648,7 +692,7 @@ vg_ffdh_exp_ifma:
 	mov QWORD PTR [rbx+r14*8], rax
 	add r14, 1
 	cmp r14, r12
-	jne 232b
+	jne 241b
 	mov rax, QWORD PTR [rdi+232]
 	mov rcx, QWORD PTR [rax+14672]
 	mov QWORD PTR [rdi+240], rcx
@@ -670,15 +714,15 @@ vg_ffdh_exp_ifma:
 	mov rsi, QWORD PTR [rdi+112]
 	mov rbx, QWORD PTR [rdi+104]
 	xor r14d, r14d
-233:
+242:
 	mov rax, QWORD PTR [rsi+r14*8]
 	mov QWORD PTR [rbx+r14*8], rax
 	add r14, 1
 	cmp r14, r12
-	jne 233b
+	jne 242b
 	mov ecx, 96
 	mov QWORD PTR [rdi+240], rcx
-234:
+243:
 	mov rbx, QWORD PTR [rdi+104]
 	mov r10, QWORD PTR [rdi+64]
 	mov r8, QWORD PTR [rdi+80]
@@ -686,7 +730,7 @@ vg_ffdh_exp_ifma:
 	mov rsi, QWORD PTR [rdi+88]
 	xor ebp, ebp
 	xor r14d, r14d
-235:
+244:
 	add rbp, rbp
 	mov rax, QWORD PTR [rbx+r14*8]
 	adc rax, rax
@@ -694,14 +738,14 @@ vg_ffdh_exp_ifma:
 	sbb rbp, rbp
 	add r14, 1
 	cmp r14, r12
-	jne 235b
+	jne 244b
 	xor eax, eax
 	add rbp, rbp
 	adc rax, 0
 	mov QWORD PTR [r8+r12*8], rax
 	xor ebp, ebp
 	xor r14d, r14d
-236:
+245:
 	add rbp, rbp
 	mov rax, QWORD PTR [r8+r14*8]
 	sbb rax, QWORD PTR [r10+r14*8]
@@ -709,13 +753,13 @@ vg_ffdh_exp_ifma:
 	sbb rbp, rbp
 	add r14, 1
 	cmp r14, r12
-	jne 236b
+	jne 245b
 	mov rax, QWORD PTR [r8+r12*8]
 	add rbp, rbp
 	sbb rax, 0
 	sbb rbp, rbp
 	xor r14d, r14d
-237:
+246:
 	mov rax, QWORD PTR [r8+r14*8]
 	mov rdx, QWORD PTR [rsi+r14*8]
 	xor rax, rdx
@@ -724,12 +768,56 @@ vg_ffdh_exp_ifma:
 	mov QWORD PTR [rbx+r14*8], rax
 	add r14, 1
 	cmp r14, r12
-	jne 237b
+	jne 246b
 	mov rcx, QWORD PTR [rdi+240]
 	sub rcx, 1
 	mov QWORD PTR [rdi+240], rcx
-	jne 234b
-	call {vg_ffdh_ifma_to52_3072}
+	jne 243b
+	mov r8d, 5
+247:
+	cmp r8, 5
+	je 248f
+	cmp r8, 4
+	je 250f
+	cmp r8, 3
+	je 252f
+	cmp r8, 2
+	je 254f
+	mov rsi, QWORD PTR [rdi+112]
+	mov r11, QWORD PTR [rdi+232]
+	add r11, 10528
+	movabs r12, 4503599627370495
+	jmp 255f
+254:
+	mov rsi, QWORD PTR [rdi+112]
+	mov r11, QWORD PTR [rdi+232]
+	add r11, 512
+	movabs r12, 4503599627370495
+255:
+	jmp 253f
+252:
+	mov rsi, QWORD PTR [rdi+96]
+	mov r11, QWORD PTR [rdi+232]
+	add r11, 992
+	movabs r12, 4503599627370495
+253:
+	jmp 251f
+250:
+	mov rsi, QWORD PTR [rdi+104]
+	mov r11, QWORD PTR [rdi+232]
+	add r11, 10016
+	movabs r12, 4503599627370495
+251:
+	jmp 249f
+248:
+	mov rsi, QWORD PTR [rdi+64]
+	mov r11, QWORD PTR [rdi+232]
+	add r11, 0
+	movabs r12, 4503599627370495
+249:
+	call {vg_ifma_to52_3072}
+	sub r8, 1
+	jne 247b
 	mov r11, QWORD PTR [rdi+232]
 	add r11, 0
 	mov rax, QWORD PTR [rdi+56]
@@ -792,19 +880,19 @@ vg_ffdh_exp_ifma:
 	mov rcx, QWORD PTR [rax+168]
 	add r11, 10016
 	sub r11, rcx
-238:
+256:
 	movzx eax, BYTE PTR [rsi]
 	mov BYTE PTR [r11], al
 	add rsi, 1
 	add r11, 1
 	sub rcx, 1
-	jne 238b
+	jne 256b
 	mov rbx, QWORD PTR [rdi+232]
 	mov rbp, QWORD PTR [rbx+11016]
 	mov r13d, 1952
-239:
+257:
 	cmp r13, 2912
-	jb 240f
+	jb 258f
 	mov r8, rbx
 	add r8, r13
 	sub r8, 480
@@ -812,20 +900,20 @@ vg_ffdh_exp_ifma:
 	add r9, 992
 	mov r11, rbx
 	add r11, r13
-	jmp 241f
-240:
+	jmp 259f
+258:
 	mov r8, rbx
 	add r8, r13
 	sub r8, 1440
 	mov r9, rbx
 	add r9, 10016
 	mov r11, r8
-241:
+259:
 	call {vg_ifma_mont_mul_3072}
 	cmp r13, 2432
-	je 242f
-	jmp 243f
-242:
+	je 260f
+	jmp 261f
+260:
 	vmovdqu64 ymm0, YMMWORD PTR [rbx+512]
 	vmovdqu64 YMMWORD PTR [rbx+1952], ymm0
 	vmovdqu64 ymm0, YMMWORD PTR [rbx+544]
@@ -886,14 +974,14 @@ vg_ffdh_exp_ifma:
 	vmovdqu64 YMMWORD PTR [rbx+2848], ymm0
 	vmovdqu64 ymm0, YMMWORD PTR [rbx+1440]
 	vmovdqu64 YMMWORD PTR [rbx+2880], ymm0
-243:
+261:
 	add r13, 480
 	cmp r13, 9632
-	jne 239b
+	jne 257b
 	mov r13, rbp
-244:
+262:
 	cmp r13, 768
-	je 245f
+	je 263f
 	mov r8, r13
 	shr r8, 1
 	mov rdx, r13
@@ -926,7 +1014,7 @@ vg_ffdh_exp_ifma:
 	vpxorq ymm12, ymm12, ymm12
 	vpxorq ymm13, ymm13, ymm13
 	vpxorq ymm14, ymm14, ymm14
-247:
+265:
 	mov rax, rcx
 	xor rax, rdx
 	cmp rax, 1
@@ -966,7 +1054,7 @@ vg_ffdh_exp_ifma:
 	add r8, 480
 	add rcx, 1
 	cmp rcx, 16
-	jne 247b
+	jne 265b
 	vmovdqu64 YMMWORD PTR [rbx+1472], ymm0
 	vmovdqu64 YMMWORD PTR [rbx+1504], ymm1
 	vmovdqu64 YMMWORD PTR [rbx+1536], ymm2
@@ -983,8 +1071,8 @@ vg_ffdh_exp_ifma:
 	vmovdqu64 YMMWORD PTR [rbx+1888], ymm13
 	vmovdqu64 YMMWORD PTR [rbx+1920], ymm14
 	mov r15d, 5
-	jmp 246f
-245:
+	jmp 264f
+263:
 	vmovdqu64 ymm0, YMMWORD PTR [rbx+10528]
 	vmovdqu64 YMMWORD PTR [rbx+1472], ymm0
 	vmovdqu64 ymm0, YMMWORD PTR [rbx+10560]
@@ -1016,36 +1104,36 @@ vg_ffdh_exp_ifma:
 	vmovdqu64 ymm0, YMMWORD PTR [rbx+10976]
 	vmovdqu64 YMMWORD PTR [rbx+1920], ymm0
 	mov r15d, 1
-246:
-248:
+264:
+266:
 	cmp r15, 1
-	je 249f
+	je 267f
 	mov r8, rbx
 	add r8, 512
 	mov r9, rbx
 	add r9, 512
 	mov r11, rbx
 	add r11, 512
-	jmp 250f
-249:
+	jmp 268f
+267:
 	mov r8, rbx
 	add r8, 512
 	mov r9, rbx
 	add r9, 1472
 	mov r11, rbx
 	add r11, 512
-250:
+268:
 	call {vg_ifma_mont_mul_3072}
 	sub r15, 1
-	jne 248b
+	jne 266b
 	add r13, 1
 	cmp r13, 769
-	jne 244b
+	jne 262b
 	vzeroupper
 	call {vg_ffdh_ifma_to64_3072}
 	xor ebp, ebp
 	xor r14d, r14d
-251:
+269:
 	add rbp, rbp
 	mov rax, QWORD PTR [r8+r14*8]
 	sbb rax, QWORD PTR [r10+r14*8]
@@ -1053,13 +1141,13 @@ vg_ffdh_exp_ifma:
 	sbb rbp, rbp
 	add r14, 1
 	cmp r14, r12
-	jne 251b
+	jne 269b
 	mov rax, QWORD PTR [r8+r12*8]
 	add rbp, rbp
 	sbb rax, 0
 	sbb rbp, rbp
 	xor r14d, r14d
-252:
+270:
 	mov rax, QWORD PTR [r8+r14*8]
 	mov rdx, QWORD PTR [rsi+r14*8]
 	xor rax, rdx
@@ -1068,7 +1156,7 @@ vg_ffdh_exp_ifma:
 	mov QWORD PTR [rbx+r14*8], rax
 	add r14, 1
 	cmp r14, r12
-	jne 252b
+	jne 270b
 	mov rax, QWORD PTR [rdi+232]
 	mov rcx, QWORD PTR [rax+11024]
 	mov QWORD PTR [rdi+240], rcx
@@ -1090,15 +1178,15 @@ vg_ffdh_exp_ifma:
 	mov rsi, QWORD PTR [rdi+112]
 	mov rbx, QWORD PTR [rdi+104]
 	xor r14d, r14d
-253:
+271:
 	mov rax, QWORD PTR [rsi+r14*8]
 	mov QWORD PTR [rbx+r14*8], rax
 	add r14, 1
 	cmp r14, r12
-	jne 253b
+	jne 271b
 	mov ecx, 64
 	mov QWORD PTR [rdi+240], rcx
-254:
+272:
 	mov rbx, QWORD PTR [rdi+104]
 	mov r10, QWORD PTR [rdi+64]
 	mov r8, QWORD PTR [rdi+80]
@@ -1106,7 +1194,7 @@ vg_ffdh_exp_ifma:
 	mov rsi, QWORD PTR [rdi+88]
 	xor ebp, ebp
 	xor r14d, r14d
-255:
+273:
 	add rbp, rbp
 	mov rax, QWORD PTR [rbx+r14*8]
 	adc rax, rax
@@ -1114,14 +1202,14 @@ vg_ffdh_exp_ifma:
 	sbb rbp, rbp
 	add r14, 1
 	cmp r14, r12
-	jne 255b
+	jne 273b
 	xor eax, eax
 	add rbp, rbp
 	adc rax, 0
 	mov QWORD PTR [r8+r12*8], rax
 	xor ebp, ebp
 	xor r14d, r14d
-256:
+274:
 	add rbp, rbp
 	mov rax, QWORD PTR [r8+r14*8]
 	sbb rax, QWORD PTR [r10+r14*8]
@@ -1129,13 +1217,13 @@ vg_ffdh_exp_ifma:
 	sbb rbp, rbp
 	add r14, 1
 	cmp r14, r12
-	jne 256b
+	jne 274b
 	mov rax, QWORD PTR [r8+r12*8]
 	add rbp, rbp
 	sbb rax, 0
 	sbb rbp, rbp
 	xor r14d, r14d
-257:
+275:
 	mov rax, QWORD PTR [r8+r14*8]
 	mov rdx, QWORD PTR [rsi+r14*8]
 	xor rax, rdx
@@ -1144,12 +1232,56 @@ vg_ffdh_exp_ifma:
 	mov QWORD PTR [rbx+r14*8], rax
 	add r14, 1
 	cmp r14, r12
-	jne 257b
+	jne 275b
 	mov rcx, QWORD PTR [rdi+240]
 	sub rcx, 1
 	mov QWORD PTR [rdi+240], rcx
-	jne 254b
-	call {vg_ffdh_ifma_to52_2048}
+	jne 272b
+	mov r8d, 5
+276:
+	cmp r8, 5
+	je 277f
+	cmp r8, 4
+	je 279f
+	cmp r8, 3
+	je 281f
+	cmp r8, 2
+	je 283f
+	mov rsi, QWORD PTR [rdi+112]
+	mov r11, QWORD PTR [rdi+232]
+	add r11, 7040
+	movabs r12, 4503599627370495
+	jmp 284f
+283:
+	mov rsi, QWORD PTR [rdi+112]
+	mov r11, QWORD PTR [rdi+232]
+	add r11, 352
+	movabs r12, 4503599627370495
+284:
+	jmp 282f
+281:
+	mov rsi, QWORD PTR [rdi+96]
+	mov r11, QWORD PTR [rdi+232]
+	add r11, 672
+	movabs r12, 4503599627370495
+282:
+	jmp 280f
+279:
+	mov rsi, QWORD PTR [rdi+104]
+	mov r11, QWORD PTR [rdi+232]
+	add r11, 6688
+	movabs r12, 4503599627370495
+280:
+	jmp 278f
+277:
+	mov rsi, QWORD PTR [rdi+64]
+	mov r11, QWORD PTR [rdi+232]
+	add r11, 0
+	movabs r12, 4503599627370495
+278:
+	call {vg_ifma_to52_2048}
+	sub r8, 1
+	jne 276b
 	mov r11, QWORD PTR [rdi+232]
 	add r11, 0
 	mov rax, QWORD PTR [rdi+56]
@@ -1196,19 +1328,19 @@ vg_ffdh_exp_ifma:
 	mov rcx, QWORD PTR [rax+168]
 	add r11, 6688
 	sub r11, rcx
-258:
+285:
 	movzx eax, BYTE PTR [rsi]
 	mov BYTE PTR [r11], al
 	add rsi, 1
 	add r11, 1
 	sub rcx, 1
-	jne 258b
+	jne 285b
 	mov rbx, QWORD PTR [rdi+232]
 	mov rbp, QWORD PTR [rbx+7368]
 	mov r13d, 1312
-259:
+286:
 	cmp r13, 1952
-	jb 260f
+	jb 287f
 	mov r8, rbx
 	add r8, r13
 	sub r8, 320
@@ -1216,20 +1348,20 @@ vg_ffdh_exp_ifma:
 	add r9, 672
 	mov r11, rbx
 	add r11, r13
-	jmp 261f
-260:
+	jmp 288f
+287:
 	mov r8, rbx
 	add r8, r13
 	sub r8, 960
 	mov r9, rbx
 	add r9, 6688
 	mov r11, r8
-261:
+288:
 	call {vg_ifma_mont_mul_2048}
 	cmp r13, 1632
-	je 262f
-	jmp 263f
-262:
+	je 289f
+	jmp 290f
+289:
 	vmovdqu64 ymm0, YMMWORD PTR [rbx+352]
 	vmovdqu64 YMMWORD PTR [rbx+1312], ymm0
 	vmovdqu64 ymm0, YMMWORD PTR [rbx+384]
@@ -1270,14 +1402,14 @@ vg_ffdh_exp_ifma:
 	vmovdqu64 YMMWORD PTR [rbx+1888], ymm0
 	vmovdqu64 ymm0, YMMWORD PTR [rbx+960]
 	vmovdqu64 YMMWORD PTR [rbx+1920], ymm0
-263:
+290:
 	add r13, 320
 	cmp r13, 6432
-	jne 259b
+	jne 286b
 	mov r13, rbp
-264:
+291:
 	cmp r13, 512
-	je 265f
+	je 292f
 	mov r8, r13
 	shr r8, 1
 	mov rdx, r13
@@ -1305,7 +1437,7 @@ vg_ffdh_exp_ifma:
 	vpxorq ymm7, ymm7, ymm7
 	vpxorq ymm8, ymm8, ymm8
 	vpxorq ymm9, ymm9, ymm9
-267:
+294:
 	mov rax, rcx
 	xor rax, rdx
 	cmp rax, 1
@@ -1335,7 +1467,7 @@ vg_ffdh_exp_ifma:
 	add r8, 320
 	add rcx, 1
 	cmp rcx, 16
-	jne 267b
+	jne 294b
 	vmovdqu64 YMMWORD PTR [rbx+992], ymm0
 	vmovdqu64 YMMWORD PTR [rbx+1024], ymm1
 	vmovdqu64 YMMWORD PTR [rbx+1056], ymm2
@@ -1347,8 +1479,8 @@ vg_ffdh_exp_ifma:
 	vmovdqu64 YMMWORD PTR [rbx+1248], ymm8
 	vmovdqu64 YMMWORD PTR [rbx+1280], ymm9
 	mov r15d, 5
-	jmp 266f
-265:
+	jmp 293f
+292:
 	vmovdqu64 ymm0, YMMWORD PTR [rbx+7040]
 	vmovdqu64 YMMWORD PTR [rbx+992], ymm0
 	vmovdqu64 ymm0, YMMWORD PTR [rbx+7072]
@@ -1370,36 +1502,36 @@ vg_ffdh_exp_ifma:
 	vmovdqu64 ymm0, YMMWORD PTR [rbx+7328]
 	vmovdqu64 YMMWORD PTR [rbx+1280], ymm0
 	mov r15d, 1
-266:
-268:
+293:
+295:
 	cmp r15, 1
-	je 269f
+	je 296f
 	mov r8, rbx
 	add r8, 352
 	mov r9, rbx
 	add r9, 352
 	mov r11, rbx
 	add r11, 352
-	jmp 270f
-269:
+	jmp 297f
+296:
 	mov r8, rbx
 	add r8, 352
 	mov r9, rbx
 	add r9, 992
 	mov r11, rbx
 	add r11, 352
-270:
+297:
 	call {vg_ifma_mont_mul_2048}
 	sub r15, 1
-	jne 268b
+	jne 295b
 	add r13, 1
 	cmp r13, 513
-	jne 264b
+	jne 291b
 	vzeroupper
 	call {vg_ffdh_ifma_to64_2048}
 	xor ebp, ebp
 	xor r14d, r14d
-271:
+298:
 	add rbp, rbp
 	mov rax, QWORD PTR [r8+r14*8]
 	sbb rax, QWORD PTR [r10+r14*8]
@@ -1407,13 +1539,13 @@ vg_ffdh_exp_ifma:
 	sbb rbp, rbp
 	add r14, 1
 	cmp r14, r12
-	jne 271b
+	jne 298b
 	mov rax, QWORD PTR [r8+r12*8]
 	add rbp, rbp
 	sbb rax, 0
 	sbb rbp, rbp
 	xor r14d, r14d
-272:
+299:
 	mov rax, QWORD PTR [r8+r14*8]
 	mov rdx, QWORD PTR [rsi+r14*8]
 	xor rax, rdx
@@ -1422,7 +1554,7 @@ vg_ffdh_exp_ifma:
 	mov QWORD PTR [rbx+r14*8], rax
 	add r14, 1
 	cmp r14, r12
-	jne 272b
+	jne 299b
 	mov rax, QWORD PTR [rdi+232]
 	mov rcx, QWORD PTR [rax+7376]
 	mov QWORD PTR [rdi+240], rcx
