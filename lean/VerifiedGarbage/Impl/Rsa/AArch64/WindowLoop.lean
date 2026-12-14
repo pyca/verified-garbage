@@ -49,11 +49,4 @@ def expRun (window : Prog isa) (mul : Nat → Nat → Nat → Prog isa) (select 
 def expLoop (window : Prog isa) (mul : Nat → Nat → Nat → Prog isa) (select : Prog isa)
     (sp sl : Nat) : Prog isa := .seq (expHead mul sp sl) (expRun window mul select)
 
-open VG.Impl.Rsa.AArch64.Crt VG.Impl.Bignum.Public VG.Impl.Bignum.Crt in
-/-- The q phase with the wider exponentiation table. -/
-def qPhase (window : Prog isa) (mul : Nat → Nat → Nat → Prog isa) (select : Prog isa) : List (Prog isa) :=
-  gPow mul sWsQ ++ [.block [enterQ]] ++ redc mul aY ++ copyArr aY aXc ++
-  [.block [leave], mul aY aXm aY, .block [enterQ]] ++ redc mul aY ++
-  [expLoop window mul select sDq sQlen, mul aY aY aOne, .block [leave]]
-
 end VG.Impl.Rsa.AArch64.WindowFive

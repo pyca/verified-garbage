@@ -3,6 +3,8 @@ module
 import VerifiedGarbage.Proof.Framework.KernelRfl
 public import VerifiedGarbage.Proof.Rsa.AArch64.PrivImpl
 public import VerifiedGarbage.Proof.Bignum.AArch64.CrtWindowBase
+import VerifiedGarbage.Proof.Bignum.AArch64.CrtCallLit
+import VerifiedGarbage.Proof.Framework.Lit
 public import VerifiedGarbage.Proof.Bignum.AArch64.PcVerified
 public import VerifiedGarbage.Proof.Rsa.AArch64.FoldedChecked
 public import VerifiedGarbage.Proof.Bignum.AArch64.BlockedRedcAdd
@@ -115,6 +117,29 @@ asks for.
 -/
 
 @[expose] public section
+
+namespace VG.Proof.Bignum.AArch64.WindowFive
+
+open VG VG.AArch64
+
+/-- `vg_rsa_crt_exp` keeps the high half of `v26`, which holds its caller's link. -/
+theorem crtExp_lane : ∀ i ∈ instrs (VG.Impl.Rsa.AArch64.WindowFive.expBody called.code
+    WindowVector.selector.code Mont.calledProductEight.mm), keepsLane .v26 1 i = true := by
+  have e : VG.Impl.Rsa.AArch64.WindowFive.expBody called.code WindowVector.selector.code
+      Mont.calledProductEight.mm = VG.Impl.Rsa.AArch64.WindowFive.crtExp := by kernel_rfl
+  have h : VG.Impl.Rsa.AArch64.WindowFive.crtExpAnon.allInstrs (keepsLane .v26 1) = true := by lit_decide
+  rw [Code.allInstrs_eq, List.all_eq_true, VG.Impl.Rsa.AArch64.WindowFive.crtExpAnon,
+    VG.Impl.Rsa.AArch64.WindowFive.instrs_eraseNames] at h
+  rw [e]
+  exact fun i hi => h i hi
+
+theorem base_verified : Verified target code (Proof.Rsa.privateCrtContract abi 0) :=
+  verified called Mont.calledProductEight WindowVector.selector crtExp_lane
+
+theorem given_verified : Verified target codeGiven Proof.Rsa.AArch64.privateCrtProductContract :=
+  verifiedGiven called Mont.calledProductEight WindowVector.selector crtExp_lane
+
+end VG.Proof.Bignum.AArch64.WindowFive
 
 namespace VG.Proof.Variants.RsaPrivateCrt.AArch64.Base
 

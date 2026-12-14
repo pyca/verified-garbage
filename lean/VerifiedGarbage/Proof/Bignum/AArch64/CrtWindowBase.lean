@@ -9,6 +9,7 @@ import VerifiedGarbage.Proof.Framework.ModArith
 public import VerifiedGarbage.Impl.Rsa.AArch64.WindowDispatch
 public import VerifiedGarbage.Proof.Rsa.Contract
 import VerifiedGarbage.Proof.Bignum.AArch64.CrtWindowCodeCT
+import VerifiedGarbage.Proof.Bignum.AArch64.CrtExpCall
 import VerifiedGarbage.Proof.Bignum.AArch64.CrtCode
 public import VerifiedGarbage.Proof.Bignum.AArch64.CrtFront
 import VerifiedGarbage.Proof.Bignum.AArch64.PubValid
@@ -1289,7 +1290,9 @@ open VG.Proof.Rsa.AArch64 (crtA)
 
 /-- `vg_rsa_private_crt` with Montgomery multiplication `M` and the key
 checks `C`, for a key with `G n p q`. -/
-theorem crtCodeWith_correct (W : Window) (M : Mont) (S : Selector) {C : List (Prog isa)}
+theorem crtCodeWith_correct (W : Window) (M : Mont) (S : Selector)
+    (hlane : ∀ i ∈ instrs (VG.Impl.Rsa.AArch64.WindowFive.expBody W.code S.code M.mm), keepsLane .v26 1 i = true)
+    {C : List (Prog isa)}
     {G : Nat → Nat → Nat → Prop} (hC : ChecksOk C G) (s : State) (h : crtA.pre s)
     (hG : G (Spec.Rsa.os2ip (Spec.Rsa.bytesAt s.mem (s.gpr .x2) (s.gpr .x3).toNat))
       (Spec.Rsa.os2ip (Spec.Rsa.bytesAt s.mem (s.gpr .x6) (s.gpr .x7).toNat))
@@ -1321,14 +1324,15 @@ theorem crtCodeWith_correct (W : Window) (M : Mont) (S : Selector) {C : List (Pr
       fun t hp => crtCode_fin h₁ k₂ hp (fun h => absurd h (by rw [hv]; decide)) fun _ => ⟨rfl, rfl⟩
   · have hv : Spec.Rsa.modulusValid (Spec.Rsa.os2ip (Spec.Rsa.bytesAt s.mem (s.gpr .x2) (s.gpr .x3).toNat))
         (s.gpr .x3).toNat = true := by simpa using hb
-    exact WP.mono (dispatch_ok W M S hpre hv hC hG) fun t ⟨Mk, hp, hiff⟩ => crtCode_fin h₁ k₂ hp
+    exact WP.mono (ExpCall.mainCall_ok W M S hlane hpre hv hC hG) fun t ⟨Mk, hp, hiff⟩ => crtCode_fin h₁ k₂ hp
       (fun _ => ⟨hiff, rfl⟩) fun h => absurd h (by rw [hv]; decide)
 
 /-- `vg_rsa_private_crt` with Montgomery multiplication `M`. -/
-theorem crtCode_correct (W : Window) (M : Mont) (S : Selector) (s : State) (h : crtA.pre s) :
+theorem crtCode_correct (W : Window) (M : Mont) (S : Selector)
+    (hlane : ∀ i ∈ instrs (VG.Impl.Rsa.AArch64.WindowFive.expBody W.code S.code M.mm), keepsLane .v26 1 i = true) (s : State) (h : crtA.pre s) :
     ∃ t s', Exec isa (VG.Impl.Rsa.AArch64.WindowFive.code W.code S.code M.mm) s t s' ∧ abiPreserved s s' ∧
       crtA.post s s' :=
-  crtCodeWith_correct W M S checks_okG s h trivial
+  crtCodeWith_correct W M S hlane checks_okG s h trivial
 
 end VG.Proof.Bignum.AArch64.WindowFive
 
@@ -1344,17 +1348,19 @@ against `privateCrtProductContract`, for keys that have it. -/
 namespace VG.Proof.Bignum.AArch64.WindowFive
 open VG VG.AArch64
 
-theorem verified (W : Window) (M : Mont) (S : Selector) :
+theorem verified (W : Window) (M : Mont) (S : Selector)
+    (hlane : ∀ i ∈ instrs (VG.Impl.Rsa.AArch64.WindowFive.expBody W.code S.code M.mm), keepsLane .v26 1 i = true) :
     Verified AArch64.target (VG.Impl.Rsa.AArch64.WindowFive.code W.code S.code M.mm)
       (Proof.Rsa.privateCrtContract abi 0) :=
-  Verified.of_correct (crtCode_correct W M S) (crtCode_constantTime_of W M S) crt_implies
+  Verified.of_correct (crtCode_correct W M S hlane) (crtCode_constantTime_of W M S hlane) crt_implies
 
-theorem verifiedGiven (W : Window) (M : Mont) (S : Selector) :
+theorem verifiedGiven (W : Window) (M : Mont) (S : Selector)
+    (hlane : ∀ i ∈ instrs (VG.Impl.Rsa.AArch64.WindowFive.expBody W.code S.code M.mm), keepsLane .v26 1 i = true) :
     Verified AArch64.target (VG.Impl.Rsa.AArch64.WindowFive.codeGiven W.code S.code M.mm)
       Proof.Rsa.AArch64.privateCrtProductContract :=
   Verified.of_correct (k := Proof.Rsa.AArch64.crtPA)
-    (fun s (h : Proof.Rsa.AArch64.crtPA.pre s) => crtCodeWith_correct W M S checksGiven_okG s h.1 h.2)
-    (crtCodeWith_constantTime W M S checksGiven_ct checksGiven_okG) crtP_implies
+    (fun s (h : Proof.Rsa.AArch64.crtPA.pre s) => crtCodeWith_correct W M S hlane checksGiven_okG s h.1 h.2)
+    (crtCodeWith_constantTime W M S hlane checksGiven_ct checksGiven_okG) crtP_implies
 
 end VG.Proof.Bignum.AArch64.WindowFive
 
@@ -1435,14 +1441,8 @@ def called : Window := WindowCall.outlined body "vg_rsa_square_window5" body_kee
 def code : Prog isa :=
   VG.Impl.Rsa.AArch64.WindowFive.code called.code WindowVector.selector.code Mont.calledProductEight.mm
 
-theorem base_verified : Verified target code (Proof.Rsa.privateCrtContract abi 0) :=
-  verified called Mont.calledProductEight WindowVector.selector
-
 /-- `vg_rsa_private_crt_precomputed`: `code` without the check `p q = n`. -/
 def codeGiven : Prog isa :=
   VG.Impl.Rsa.AArch64.WindowFive.codeGiven called.code WindowVector.selector.code Mont.calledProductEight.mm
-
-theorem given_verified : Verified target codeGiven Proof.Rsa.AArch64.privateCrtProductContract :=
-  verifiedGiven called Mont.calledProductEight WindowVector.selector
 
 end VG.Proof.Bignum.AArch64.WindowFive

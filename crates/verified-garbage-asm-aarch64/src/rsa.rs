@@ -2908,6 +2908,10 @@ pub(crate) mod vg_rsa_check_wdiv;
 pub(crate) mod vg_rsa_crt_divmod;
 
 #[rustfmt::skip]
+#[path = "internal/vg_rsa_crt_exp.rs"]
+pub(crate) mod vg_rsa_crt_exp;
+
+#[rustfmt::skip]
 #[path = "internal/vg_rsa_crt_wdiv.rs"]
 pub(crate) mod vg_rsa_crt_wdiv;
 
