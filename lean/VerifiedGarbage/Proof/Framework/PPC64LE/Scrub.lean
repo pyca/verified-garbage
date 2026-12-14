@@ -518,11 +518,11 @@ theorem frame_pop {b : Nat} (hb : FrameOk b) {s₁ s₃ : State} (hsp : s₃.sp 
   simp only [isa, pop, h1, h2, h3, hsp, hw, hh, and_self, ite_true]
 
 /-- `wipeFrame b` from `r1 = p`: it leaves `frameM` in memory, uses `b / 4`
-unknowns, and changes no register but `r12`. -/
+unknowns, and changes no register but `r11` and `r12`. -/
 theorem wipeFrame_run {b : Nat} (hb : FrameOk b) (u : State) (hs : b ≤ u.sp.toNat) (h0 : u.gpr .r0 = 0) :
-    Exec isa (wipeFrame b) u (frameTr b u.sp)
-      { u.write .r12 (zeroEnd (u.sp - BitVec.ofNat 64 b + 32) (b - 32)) with
-          mem := frameM b u.sp u.unknowns u.mem, unknowns := fun n => u.unknowns (n + b / 4) } := by
+    ∃ g : Reg → BitVec 64, (∀ r, r ≠ .r11 → r ≠ .r12 → g r = u.gpr r) ∧
+      Exec isa (wipeFrame b) u (frameTr b u.sp)
+        { u with gpr := g, mem := frameM b u.sp u.unknowns u.mem, unknowns := fun n => u.unknowns (n + b / 4) } := by
   have hp := u.sp.isLt
   obtain ⟨hb1, hb2, hb3⟩ := hb
   have hq : (u.sp - BitVec.ofNat 64 b).toNat = u.sp.toNat - b := toNat_sub_ofNat _ _ hs
@@ -537,23 +537,21 @@ theorem wipeFrame_run {b : Nat} (hb : FrameOk b) (u : State) (hs : b ≤ u.sp.to
   have hs₁sp : s₁.sp = u.sp - BitVec.ofNat 64 b := by rw [← hs₁]
   have hs₁wr : s₁.wr = ⟨u.sp - BitVec.ofNat 64 b + 32, b - 32⟩ :: u.wr := by rw [← hs₁]
   have hs₁g : s₁.gpr = u.gpr := by rw [← hs₁]
-  have hst := zeroRegion_run (u.sp - BitVec.ofNat 64 b + 32) (b - 32) (by omega_using [hb2])
+  have hadd : execBlock isa [.addSp .r12 32] s₁ = some (s₁.write .r12 (s₁.sp + BitVec.ofNat 64 32), []) := by
+    simp only [execBlock, isa, exec, show 32 < 2 ^ 15 by decide, ite_true, Option.map_some, addrs,
+      List.map_nil, List.append_nil]
+  obtain ⟨g, hst, gr⟩ := zeroRegion_run (u.sp - BitVec.ofNat 64 b + 32) (b - 32) (by omega_using [hb2])
     (by omega_using [hb3, hb1]) (by omega_using [hq32, hs, hp]) (s₁.write .r12 (s₁.sp + BitVec.ofNat 64 32))
     (by rw [RegUpd.gpr_write_of_ne _ _ (by decide), hs₁g, h0])
     (by rw [RegUpd.gpr_write_self, hs₁sp]; rfl)
     (by rw [RegUpd.wr_write, hs₁wr]; exact List.mem_cons_self)
-  have hblk : execBlock isa (.addSp .r12 32 :: zeroRegion (b - 32)) s₁ =
-      some ({ s₁.write .r12 (zeroEnd (u.sp - BitVec.ofNat 64 b + 32) (b - 32)) with
-        mem := zeroOn (u.sp - BitVec.ofNat 64 b + 32) 0 (b - 32) s₁.mem },
-        [] ++ zeroTr (u.sp - BitVec.ofNat 64 b + 32) (b - 32)) := by
-    simp only [execBlock, isa, exec, show 32 < 2 ^ 15 by decide, ite_true, hst, Option.map_some, addrs,
-      List.map_nil, RegUpd.mem_write, write_write12]
-  generalize hs₃ : ({ s₁.write .r12 (zeroEnd (u.sp - BitVec.ofNat 64 b + 32) (b - 32)) with
-    mem := zeroOn (u.sp - BitVec.ofNat 64 b + 32) 0 (b - 32) s₁.mem } : State) = s₃
-    at hblk
+  generalize hs₃ : ({ s₁.write .r12 (s₁.sp + BitVec.ofNat 64 32) with
+      gpr := g,
+      mem := zeroOn (u.sp - BitVec.ofNat 64 b + 32) 0 (b - 32) (s₁.write .r12 (s₁.sp + BitVec.ofNat 64 32)).mem } :
+      State) = s₃ at hst
   have hpop := frame_pop (s₁ := s₁) (s₃ := s₃) ⟨hb1, hb2, hb3⟩ (by rw [← hs₃]; rfl) (by rw [← hs₃]; rfl)
     (by rw [hs₁wr, hs₁sp]; rfl)
-  have ef := Exec.frame (M := isa) (i := Instr.alloc b) (j := Instr.free b) hpush (.block hblk) hpop
+  have ef := Exec.frame (M := isa) (i := Instr.alloc b) (j := Instr.free b) hpush (Exec.seq (.block hadd) hst) hpop
   have et : (List.map Leak.addr (isa.addrs (.alloc b) u) ++
       ([] ++ zeroTr (u.sp - BitVec.ofNat 64 b + 32) (b - 32)) ++
       List.map Leak.addr (isa.addrs (.free b) s₃)) = frameTr b u.sp := by
@@ -562,13 +560,13 @@ theorem wipeFrame_run {b : Nat} (hb : FrameOk b) (u : State) (hs : b ≤ u.sp.to
   have es : ({ s₃ with
       sp := s₃.sp + BitVec.ofNat 64 b, wr := s₃.wr.tail,
       mem := lose s₃.mem s₃.sp b s₃.unknowns, unknowns := fun n => s₃.unknowns (n + b / 4) } : State) =
-      { u.write .r12 (zeroEnd (u.sp - BitVec.ofNat 64 b + 32) (b - 32)) with
-          mem := frameM b u.sp u.unknowns u.mem, unknowns := fun n => u.unknowns (n + b / 4) } := by
+      { u with gpr := g, mem := frameM b u.sp u.unknowns u.mem, unknowns := fun n => u.unknowns (n + b / 4) } := by
     subst hs₃ hs₁
     cases u
     simp only [State.write, List.tail_cons, BitVec.sub_add_cancel, frameM]
   rw [es] at ef
-  exact ef
+  refine ⟨g, fun r h₁ h₂ => ?_, ef⟩
+  rw [gr r h₁ h₂, RegUpd.gpr_write_of_ne _ _ h₂, hs₁g]
 
 /-- The levels of the wipe are valid: each frame is (with the frame of 32
 bytes more that zeroes it, but the last), and each but the first is at least
@@ -614,9 +612,9 @@ def wipeM : List Nat → Addr → (Nat → BitVec 64) → Mem → Mem
       (p - BitVec.ofNat 64 c) c (fun n => U (n + (c + 32) / 4 + wipeK (c' :: cs)))
 
 /-- `wipe cs` leaves `wipeM` in memory, uses `wipeK cs` unknowns, and
-changes no register but `r12`, and none without levels. -/
+changes no register but `r11` and `r12`, and none without levels. -/
 theorem wipe_run : ∀ (cs : List Nat) (u : State), ChunksOk cs → cs.sum ≤ u.sp.toNat → cs = [] ∨ u.gpr .r0 = 0 →
-    ∃ g : Reg → BitVec 64, (∀ r, r ≠ .r12 ∨ cs = [] → g r = u.gpr r) ∧
+    ∃ g : Reg → BitVec 64, (∀ r, (r ≠ .r11 ∧ r ≠ .r12) ∨ cs = [] → g r = u.gpr r) ∧
       Exec isa (wipe cs) u (wipeTr cs u.sp)
         { u with
           gpr := g, mem := wipeM cs u.sp u.unknowns u.mem,
@@ -631,8 +629,8 @@ theorem wipe_run : ∀ (cs : List Nat) (u : State), ChunksOk cs → cs.sum ≤ u
     rw [this]; exact .block rfl
   | [c], u, hv, hs, h0 => by
     simp only [List.sum_cons, List.sum_nil, Nat.add_zero] at hs
-    exact ⟨_, fun r hr => RegUpd.gpr_write_of_ne _ _ (hr.resolve_right (by simp)),
-      wipeFrame_run hv.frame u hs (h0.resolve_left (by simp))⟩
+    obtain ⟨g, gr, e⟩ := wipeFrame_run hv.frame u hs (h0.resolve_left (by simp))
+    exact ⟨g, fun r hr => gr r (hr.resolve_right (by simp)).1 (hr.resolve_right (by simp)).2, e⟩
   | c :: c' :: cs, u, hv, hs, h0 => by
     replace h0 := h0.resolve_left (by simp)
     have hp := u.sp.isLt
@@ -640,14 +638,14 @@ theorem wipe_run : ∀ (cs : List Nat) (u : State), ChunksOk cs → cs.sum ≤ u
     have hf32 := hv.frame32
     have hc' := (hv.1 c' (by simp)).1
     simp only [List.sum_cons] at hs
-    have e₁ := wipeFrame_run hf32 u (by omega_using [hs, hc']) h0
-    generalize hu₁ : ({ u.write .r12 (zeroEnd (u.sp - BitVec.ofNat 64 (c + 32) + 32) (c + 32 - 32)) with
+    obtain ⟨g₁, g₁r, e₁⟩ := wipeFrame_run hf32 u (by omega_using [hs, hc']) h0
+    generalize hu₁ : ({ u with
+        gpr := g₁,
         mem := frameM (c + 32) u.sp u.unknowns u.mem,
         unknowns := fun n => u.unknowns (n + (c + 32) / 4) } : State) = u₁ at e₁
-    have hu₁sp : u₁.sp = u.sp := by rw [← hu₁]; rfl
-    have hu₁wr : u₁.wr = u.wr := by rw [← hu₁]; rfl
-    have hu₁r0 : u₁.gpr .r0 = 0 := by rw [← hu₁]; exact (RegUpd.gpr_write_of_ne u (zeroEnd (u.sp - BitVec.ofNat 64 (c + 32) + 32) (c + 32 - 32))
-      (show ¬ Reg.r0 = .r12 by decide)).trans h0
+    have hu₁sp : u₁.sp = u.sp := by rw [← hu₁]
+    have hu₁wr : u₁.wr = u.wr := by rw [← hu₁]
+    have hu₁r0 : u₁.gpr .r0 = 0 := by rw [← hu₁]; exact (g₁r .r0 (by decide) (by decide)).trans h0
     have hpush := frame_push hfc u₁ (by rw [hu₁sp]; omega_using [hs, hc'])
     generalize hs₁ : ({ u₁ with
         sp := u₁.sp - BitVec.ofNat 64 c,
@@ -665,7 +663,7 @@ theorem wipe_run : ∀ (cs : List Nat) (u : State), ChunksOk cs → cs.sum ≤ u
     have ef := Exec.seq e₁ (Exec.frame (M := isa) (i := Instr.alloc c) (j := Instr.free c) hpush e₂ hpop)
     refine ⟨g, fun r hr => ?_, ?_⟩
     · replace hr := hr.resolve_right (by simp)
-      rw [hg r (.inl hr), ← hs₁, ← hu₁]; exact RegUpd.gpr_write_of_ne _ _ hr
+      rw [hg r (.inl hr), ← hs₁, ← hu₁]; exact g₁r r hr.1 hr.2
     · have et : frameTr (c + 32) u.sp ++ (List.map Leak.addr (isa.addrs (.alloc c) u₁) ++
           wipeTr (c' :: cs) s₁.sp ++ List.map Leak.addr (isa.addrs (.free c) s₃)) =
           wipeTr (c :: c' :: cs) u.sp := by
@@ -679,7 +677,7 @@ theorem wipe_run : ∀ (cs : List Nat) (u : State), ChunksOk cs → cs.sum ≤ u
             unknowns := fun n => u.unknowns (n + wipeK (c :: c' :: cs)) } := by
         subst hs₃ hs₁ hu₁
         cases u
-        simp only [State.write, List.tail_cons, BitVec.sub_add_cancel, State.mk.injEq, true_and, and_true,
+        simp only [List.tail_cons, BitVec.sub_add_cancel, State.mk.injEq, true_and, and_true,
           wipeM, wipeK]
         constructor
         · congr 1; funext n; congr 1; omega
@@ -991,7 +989,7 @@ theorem tail_run {rb : Nat} {cs : List Nat} {cl : Clear} (hv : ChunksOk cs) (hwf
     intro hc
     rw [hu₄, hu₃, ← hu₂]
     simp only [hr0gs, ite_false, show Reg.r0 ≠ .r3 by decide, false_and]
-    exact (hg .r0 (.inl (by decide))).trans (h0₁ (hwf.r0 (.inr hc)))
+    exact (hg .r0 (.inl ⟨by decide, by decide⟩)).trans (h0₁ (hwf.r0 (.inr hc)))
   have h₅ := last_run u₄ cl.ca cl.vs h40
   have h₆ := zeroFs_run cl.fs { u₄ with
       vpr := fun v => if v ∈ cl.vs then 0 else u₄.vpr v
@@ -1014,17 +1012,19 @@ theorem tail_run {rb : Nat} {cs : List Nat} {cl : Clear} (hv : ChunksOk cs) (hwf
     · by_cases h0 : r = .r0
       · subst h0
         by_cases hb : cl.r0 = true
-        · simp [hb, hg .r0 (.inl (by decide))]
-        · simp [hb, hg .r0 (.inl (by decide))]
+        · simp [hb, hg .r0 (.inl ⟨by decide, by decide⟩)]
+        · simp [hb, hg .r0 (.inl ⟨by decide, by decide⟩)]
       · have hgr : g r = u.gpr r ∧ g .r3 = u.gpr .r3 := by
           refine ⟨?_, ?_⟩
-          · by_cases h12 : r = .r12
-            · subst h12
-              have hc : cs = [] := by
-                by_contra hc; exact h (hwf.r12 hc)
+          · by_cases h12 : r = .r11 ∨ r = .r12
+            · have hc : cs = [] := by
+                by_contra hc
+                rcases h12 with rfl | rfl
+                · exact h (hwf.r11 hc)
+                · exact h (hwf.r12 hc)
               rw [hg _ (.inr hc)]; simp [h0]
-            · rw [hg r (.inl h12)]; simp [h0]
-          · rw [hg .r3 (.inl (by decide))]; simp
+            · rw [hg r (.inl (not_or.mp h12))]; simp [h0]
+          · rw [hg .r3 (.inl ⟨by decide, by decide⟩)]; simp
         simp [h, h0, hgr.1, hgr.2]
   rw [es] at e
   exact e
