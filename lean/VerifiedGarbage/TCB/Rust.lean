@@ -1917,6 +1917,28 @@ def mcdtReach (own : ByName (Bool × List String)) : (fuel : Nat) → List Strin
         let (y, seen) := mcdtReach own fuel calls seen
         (acc || x || y, seen.insert n (x || y))
 
+/-- The calls of functions in `c`, and in the code of the functions it calls, after those
+of `acc` (reversed): each call whose code calls functions of other names (`newCalls.same`)
+than the code of every call of the same function in `seen`, which has those, and the result
+those too. The code of an indirect call is not printed (`Code.icall`), so two calls of a
+function, which print alike (`checkCalls`), may reach different functions through it:
+`needsMcdtAll` goes through the code of each such call, not only of the first
+(`internalsOf`). -/
+def mcdtCalls {M : ISA} : Prog M → ByName (List (Prog M)) × List (String × Prog M) →
+    ByName (List (Prog M)) × List (String × Prog M)
+  | .block _, st => st
+  | .seq a b, st | .ite _ a b, st => mcdtCalls b (mcdtCalls a st)
+  | .loop b _, st | .frame _ b _, st => mcdtCalls b st
+  | .call n b, (seen, acc) =>
+    let bs := (seen.find? n).getD []
+    if bs.any (newCalls.same b ·) then (seen, acc)
+    else mcdtCalls b (seen.insert n (b :: bs), (n, b) :: acc)
+  | .icall _ n b next, (seen, acc) =>
+    mcdtCalls next <|
+      let bs := (seen.find? n).getD []
+      if bs.any (newCalls.same b ·) then (seen, acc)
+      else mcdtCalls b (seen.insert n (b :: bs), (n, b) :: acc)
+
 /-- `needsMcdt` of each artifact of `l`, by its name, computed
 once for each: `targetFiles` asks it of an artifact several times (`checkMcdt`,
 and its dispatcher), after `checkCalls`. The code of
@@ -1926,14 +1948,24 @@ its text (`Printer.mcdt`), as is where the printer lays out the code a
 successful `vg_mcdt_enter` guards: so the answer for the function as emitted is that for
 the code of each call of it, and each function's code is
 gone through once (`mcdtOwn`, on one of `tasks` tasks), not once for each call of it and of
-every function that calls it (`mcdtReach`). -/
+every function that calls it (`mcdtReach`). What the code of a call of a function may call
+indirectly is not printed (`Code.icall`'s callee is called through memory), so two calls of
+the same function may call different functions through it: the code of each call of a
+function that calls functions of other names than the calls before it is gone through
+(`mcdtCalls`), the functions a function calls are those of all of them, and it has an
+instruction that counts if one of them does. -/
 def needsMcdtAll {T : EmitTarget} (l : Linked T) : ByName Bool :=
-  let fns := l.ps.map (fun p => (p.own.name, p.own.code)) ++ l.hs.map fun h => (h.name, h.code)
+  let arts := l.ps.map fun p => (p.own.name, p.own.code)
+  let seen : ByName (List (Prog T.isa)) := arts.foldl (init := {}) fun m (n, c) => m.insertIfNew n [c]
+  let fns := arts ++ (l.ps.foldl (init := (seen, [])) fun st p => mcdtCalls p.own.code st).2.reverse
   let indexed := fns.zipIdx
   let parts := (List.range tasks).map fun j => Task.spawn fun _ =>
     (indexed.filter (·.2 % tasks == j)).map fun ((n, c), _) => (n, mcdtOwn T.printer c)
   let own : ByName (Bool × List String) :=
-    (parts.flatMap Task.get).foldl (init := {}) fun m (n, r) => m.insertIfNew n r
+    (parts.flatMap Task.get).foldl (init := {}) fun m (n, (x, calls)) =>
+      match m.find? n with
+      | some (y, calls') => m.insert n (y || x, calls' ++ calls)
+      | none => m.insert n (x, calls)
   -- The answer for each function, as the answer for the list of it alone.
   (fns.foldl (init := ({} : ByName Bool)) fun seen (n, _) =>
     (mcdtReach own (fns.length + 1) [n] seen).2)
