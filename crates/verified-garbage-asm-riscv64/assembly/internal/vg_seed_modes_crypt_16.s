@@ -1,10 +1,10 @@
-// The functions of `src/internal/vg_seed_modes_crypt_decrypt_16.rs` of `verified-garbage-asm-riscv64`, as text: generated from
+// The functions of `src/internal/vg_seed_modes_crypt_16.rs` of `verified-garbage-asm-riscv64`, as text: generated from
 // Lean (`lean/VerifiedGarbage/TCB/Rust.lean`) with them, and not compiled.
 // Each instruction the printer encodes is here as its text, and in
 // `src/` as its machine code, which `lean/VerifiedGarbage/TCB/<ISA>/Encode.lean`
 // gives.
 
-vg_seed_modes_crypt_decrypt_16:
+vg_seed_modes_crypt_16:
 	.option push
 	.option arch, +m, +c
 	addi t0, s4, 48
@@ -143,7 +143,9 @@ vg_seed_modes_crypt_decrypt_16:
 	addi a1, s1, 0
 	addi a2, s2, 0
 	addi ra, s3, 0
-	addi a0, a0, 120
+	srai t0, a4, 63
+	andi t0, t0, 120
+	add a0, a0, t0
 	addi t2, zero, 16
 	addi t3, a5, 1032
 	addi t4, a5, 0
@@ -196,7 +198,6 @@ vg_seed_modes_crypt_decrypt_16:
 	addi t4, t4, 4
 	addi t2, t2, -1
 	bnez t2, 20b
-	addi a4, zero, 16
 21:
 	lbu t5, 0(a0)
 	lbu t0, 1(a0)
@@ -2429,10 +2430,17 @@ vg_seed_modes_crypt_decrypt_16:
 	ld t1, 824(a5)
 	sd t1, 696(a5)
 	sd t0, 824(a5)
-	addi a0, a0, -8
-	addi a4, a4, -1
+	srai t0, a4, 63
+	ori t0, t0, 1
+	sub a4, a4, t0
+	slli t0, t0, 3
+	add a0, a0, t0
 	bnez a4, 21b
-	addi a0, a0, 128
+	slli t0, t0, 4
+	sub a0, a0, t0
+	srai t0, t0, 63
+	andi t0, t0, 120
+	sub a0, a0, t0
 	addi t2, zero, 16
 	addi t3, a5, 1032
 	addi t4, a5, 0
@@ -2477,7 +2485,6 @@ vg_seed_modes_crypt_decrypt_16:
 	addi t4, t4, 4
 	addi t2, t2, -1
 	bnez t2, 22b
-	addi a0, a0, -120
 	ld s0, 936(a5)
 	ld s1, 944(a5)
 	ld s2, 952(a5)

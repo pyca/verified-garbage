@@ -436,7 +436,8 @@ vg_seed_cbc_decrypt_chained:
 	addi t6, s4, 2032
 	addi t6, t6, -688
 	sd ra, 0(t6)
-	call {vg_seed_modes_crypt_decrypt_16}
+	addi a4, zero, -16
+	call {vg_seed_modes_crypt_16}
 	addi t6, s4, 2032
 	addi t6, t6, -688
 	ld ra, 0(t6)
@@ -603,7 +604,8 @@ vg_seed_cbc_decrypt_chained:
 	addi t6, s4, 2032
 	addi t6, t6, -688
 	sd ra, 0(t6)
-	call {vg_seed_modes_crypt_decrypt_16}
+	addi a4, zero, -16
+	call {vg_seed_modes_crypt_16}
 	addi t6, s4, 2032
 	addi t6, t6, -688
 	ld ra, 0(t6)
@@ -770,7 +772,8 @@ vg_seed_cbc_decrypt_chained:
 	addi t6, s4, 2032
 	addi t6, t6, -688
 	sd ra, 0(t6)
-	call {vg_seed_modes_crypt_decrypt_16}
+	addi a4, zero, -16
+	call {vg_seed_modes_crypt_16}
 	addi t6, s4, 2032
 	addi t6, t6, -688
 	ld ra, 0(t6)
@@ -937,7 +940,8 @@ vg_seed_cbc_decrypt_chained:
 	addi t6, s4, 2032
 	addi t6, t6, -688
 	sd ra, 0(t6)
-	call {vg_seed_modes_crypt_decrypt_16}
+	addi a4, zero, -16
+	call {vg_seed_modes_crypt_16}
 	addi t6, s4, 2032
 	addi t6, t6, -688
 	ld ra, 0(t6)
@@ -1095,7 +1099,8 @@ vg_seed_cbc_decrypt_chained:
 	addi t6, s4, 2032
 	addi t6, t6, -688
 	sd ra, 0(t6)
-	call {vg_seed_modes_crypt_decrypt_16}
+	addi a4, zero, -16
+	call {vg_seed_modes_crypt_16}
 	addi t6, s4, 2032
 	addi t6, t6, -688
 	ld ra, 0(t6)
@@ -1219,7 +1224,8 @@ vg_seed_cbc_decrypt_chained:
 	addi t6, s4, 2032
 	addi t6, t6, -688
 	sd ra, 0(t6)
-	call {vg_seed_modes_crypt_decrypt_16}
+	addi a4, zero, -16
+	call {vg_seed_modes_crypt_16}
 	addi t6, s4, 2032
 	addi t6, t6, -688
 	ld ra, 0(t6)
@@ -1290,7 +1296,8 @@ vg_seed_cbc_decrypt_chained:
 	addi t6, s4, 2032
 	addi t6, t6, -688
 	sd ra, 0(t6)
-	call {vg_seed_modes_crypt_decrypt_16}
+	addi a4, zero, -16
+	call {vg_seed_modes_crypt_16}
 	addi t6, s4, 2032
 	addi t6, t6, -688
 	ld ra, 0(t6)
@@ -1361,7 +1368,8 @@ vg_seed_cbc_decrypt_chained:
 	addi t6, s4, 2032
 	addi t6, t6, -688
 	sd ra, 0(t6)
-	call {vg_seed_modes_crypt_decrypt_16}
+	addi a4, zero, -16
+	call {vg_seed_modes_crypt_16}
 	addi t6, s4, 2032
 	addi t6, t6, -688
 	ld ra, 0(t6)
@@ -1432,7 +1440,8 @@ vg_seed_cbc_decrypt_chained:
 	addi t6, s4, 2032
 	addi t6, t6, -688
 	sd ra, 0(t6)
-	call {vg_seed_modes_crypt_decrypt_16}
+	addi a4, zero, -16
+	call {vg_seed_modes_crypt_16}
 	addi t6, s4, 2032
 	addi t6, t6, -688
 	ld ra, 0(t6)
@@ -1494,7 +1503,8 @@ vg_seed_cbc_decrypt_chained:
 	addi t6, s4, 2032
 	addi t6, t6, -688
 	sd ra, 0(t6)
-	call {vg_seed_modes_crypt_decrypt_16}
+	addi a4, zero, -16
+	call {vg_seed_modes_crypt_16}
 	addi t6, s4, 2032
 	addi t6, t6, -688
 	ld ra, 0(t6)

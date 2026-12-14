@@ -160,13 +160,9 @@ bnez a2, 21b
 }
 
 #[rustfmt::skip]
-#[path = "internal/vg_seed_modes_crypt_decrypt_16.rs"]
-pub(crate) mod vg_seed_modes_crypt_decrypt_16;
+#[path = "internal/vg_seed_modes_crypt_16.rs"]
+pub(crate) mod vg_seed_modes_crypt_16;
 
 #[rustfmt::skip]
 #[path = "internal/vg_seed_modes_crypt_encrypt_1.rs"]
 pub(crate) mod vg_seed_modes_crypt_encrypt_1;
-
-#[rustfmt::skip]
-#[path = "internal/vg_seed_modes_crypt_encrypt_16.rs"]
-pub(crate) mod vg_seed_modes_crypt_encrypt_16;
