@@ -7,8 +7,10 @@ public import VerifiedGarbage.Spec.X25519
 # Powers in curve25519's field on x86 (32-bit)
 
 `pow250Call` runs the addition chain of ref10's `fe_invert` up to
-`a^(2^250 - 1)` for `a` at byte 128 of the working space (`aAt`), inline in
-its caller: it copies `a` to `AC` and leaves `a^11` at byte 512 (`E0`) and
+`a^(2^250 - 1)` for `a` at byte 128 of the working space (`aAt`), the body of
+the internal function `vg_gf25519_r32_pow250` (`powCall`), which X25519's and
+Ed25519's inversions (`invert`) and Ed25519's square root call: it copies `a`
+to `AC` and leaves `a^11` at byte 512 (`E0`) and
 `a^(2^250 - 1)` at byte 544 (`E1`), with the temporaries `E2` and `E3`.
 Each of its products is a call of `vg_gf25519_r32_mul` (`mulFn`), and each
 run of squarings a call of `vg_gf25519_r32_sqn` (`sqnFn`), both internal
@@ -17,7 +19,8 @@ functions with the working space in `edi`: the operands copied to `OpA` (and
 `OpA = OpA · OpB`, and `vg_gf25519_r32_sqn` squares `OpA` `eax` times, counted by
 `esi` (`eax ≥ 1`). Each saves the callee-saved registers at `SAVE` and
 restores them, and uses no stack; the chain uses the 4 bytes of stack below
-`esp` of a call's return address, and changes `eax`, `ecx`, `edx`, the
+`esp` of a call's return address (a call of `vg_gf25519_r32_pow250` the 8
+below it), and changes `eax`, `ecx`, `edx`, the
 flags and bytes 512 to 1023 of the working space. Every address is `edi`
 plus a constant, and the only branches are on the counters: only the
 pointer may affect timing.
@@ -51,12 +54,6 @@ def OpB : Nat := 704
 
 /-- Where the functions save `ebx`, `esi`, `edi` and `ebp`. -/
 def SAVE : Nat := 928
-
-/-- `[o] = [a]^(2^n)`, for `n ≥ 1`: `a` copied to `o` (unless they are the
-same element), then `n` squarings in place, counted by `esi`. -/
-def sqn (o a n : Nat) : Prog isa :=
-  .seq (.block ((if o = a then [] else copy o a) ++ [.mov .esi (.imm (BitVec.ofNat 32 n))]))
-    (.loop (.block (mul o o o ++ [.alu .sub .esi (.imm 1)])) .ne)
 
 /-- The registers restored from `SAVE`, through `edx = ws`. -/
 def exit : List Instr :=
@@ -97,9 +94,17 @@ def chain : Prog isa :=
   .seq (csqn E3 E2 100) <| .seq (cmul E2 E3 E2) <|                            -- a^(2^200 - 1)
   .seq (csqn E2 E2 50) (cmul E1 E2 E1)                                        -- a^(2^250 - 1)
 
-/-- The chain, inline: `a` copied to `AC`, then `chain`. It changes `eax`,
-`ecx`, `edx`, the flags, bytes 512 to 1023 of the working space and the 4
-bytes below `esp`. -/
+/-- The chain: `a` copied to `AC`, then `chain`. It changes `eax`, `ecx`,
+`edx`, the flags, bytes 512 to 1023 of the working space and the 4 bytes
+below `esp`. -/
 def pow250Call : Prog isa := .seq (.block (copy AC aAt)) chain
+
+/-- `vg_gf25519_r32_pow250`, the chain as a function, with the working space in `edi`: a call
+of it changes what the chain does and the 8 bytes below `esp`. -/
+def powCall : Prog isa := .call "vg_gf25519_r32_pow250" pow250Call
+
+/-- `[E1] = a^(p-2)`, for `a` at `aAt`: the chain (`powCall`), then five squarings and a
+product by `a^11`, by calls (ref10's `fe_invert`). -/
+def invert : Prog isa := .seq powCall (.seq (csqn E1 E1 5) (cmul E1 E1 E0))
 
 end VG.Impl.X25519.X86.Field32

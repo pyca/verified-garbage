@@ -627,9 +627,9 @@ section
 /-!
 # X25519 on x86 (32-bit): the inversion
 
-`z2` copied to byte 128, the addition chain (`Field32.pow250Call`, through
-`pow250Call_ok'`), then five squarings and a product (`Field32`'s `sqnC` and
-`mulC`) leave `invert z2` in `E1` (`invert_ok`). The copy overwrites the
+`z2` copied to byte 128, the addition chain (a call of
+`vg_gf25519_r32_pow250`, `powCall_ok'`), then five squarings and a product, by
+calls (`Field32`'s `csqnS` and `cmulS`), leave `invert z2` in `E1` (`invert_ok`). The copy overwrites the
 scalar's bits and the call the 8 bytes of stack below `esp`: from then on,
 what holds is `After`.
 -/
@@ -640,7 +640,7 @@ namespace VG.Proof.X25519.X86
 
 open VG VG.X86 VG.Impl.X25519.X86 VG.Spec.X25519
 open VG.Proof.X25519 (pw pw_mul sqn_pw pow_pw)
-open VG.Proof.X25519.X86.Field32 (Cs CSpec cenv opMul opSqn sqnC mulC pow250Call_ok')
+open VG.Proof.X25519.X86.Field32 (Cs SSpec cenv opMul opSqn csqnS cmulS powCall_ok')
 
 /-- What holds after the inversion: `Base` without the scalar's bits, with
 the 8 bytes of stack below `esp` on entry (`callStk s₀`) changed too. -/
@@ -682,9 +682,9 @@ theorem invert_tail (z : Fe) :
   exact congrArg (pw z) (by decide)
 
 theorem tail_spec (x : BitVec 32) :
-    CSpec x (.seq (Field32.sqn Field32.E1 Field32.E1 5) (.block (mul Field32.E1 Field32.E1 Field32.E0)))
+    SSpec 4096 x (.seq (Field32.csqn Field32.E1 Field32.E1 5) (Field32.cmul Field32.E1 Field32.E1 Field32.E0))
       (fun e => opMul 1 1 0 (opSqn 1 1 5 e)) :=
-  (sqnC x 1 1 5 (by decide) (by decide)).seq (mulC x 1 1 0)
+  (csqnS x 1 1 5 (by decide) (by decide)).seq (cmulS x 1 1 0)
 
 /-- The inversion, from `Base` with the stack below `esp` apart from the working space. -/
 theorem invert_ok {x : BitVec 32} {k : Nat} {s₀ s : State} (h : Base x k s₀ s)
@@ -698,40 +698,46 @@ theorem invert_ok {x : BitVec 32} {k : Nat} {s₀ s : State} (h : Base x k s₀ 
   obtain a₁ := h.after.of_frame k₁.edi k₁.esp k₁.rd k₁.wr f₁ (by decide) (by decide) (by decide)
   obtain z₁ : F s₁.mem x Impl.X25519.X86.Field32.aAt = F s.mem x Z2 := congrArg toFe e₁
   obtain x₁ : F s₁.mem x X2 = F s.mem x X2 := congrArg toFe (fe_frame1 f₁ hfit (by decide) (by decide) (by decide))
-  -- The call.
+  -- The call, then five squarings and `z^11`, by calls.
   obtain cs₁ : callStk s₁ = callStk s₀ := by rw [callStk, callStk, a₁.esp]
-  refine WP.seq (WP.mono (pow250Call_ok' a₁.ctx (by rw [a₁.esp]; exact hE) (cs₁ ▸ hd))
-    fun s₂ ⟨k₂, f₂, p₁, p₀⟩ => ?_)
+  refine WP.seq (WP.mono (powCall_ok' a₁.ctx (by rw [a₁.esp]; exact hE) (cs₁ ▸ hd))
+    fun s₂ ⟨k₂, f₂, p₁, p₀, _⟩ => ?_)
   rw [cs₁] at f₂
-  obtain w₂ : ∀ d, d + 4 ≤ 512 → wd s₂.mem x d = wd s₁.mem x d := fun d hd' =>
-    wd_frame f₂ fun r hr => by
+  obtain sp₂ : s₂.gpr .esp = s₀.gpr .esp := k₂.esp.trans a₁.esp
+  obtain b4 : Region.Sub (below (s₂.gpr .esp) 4) (callStk s₀) := by
+    rw [sp₂]; exact below_sub (by decide) hE
+  refine WP.mono (tail_spec x s₂ (k₂.ctx a₁.ctx) (by rw [sp₂]; omega_using [hE]) (hd.sub_right b4))
+    fun s₃ ⟨k₃, e₃⟩ => ?_
+  obtain f₃ : Frame [sub x 512 512, callStk s₀] s₁.mem s₃.mem := f₂.trans (k₃.frame.sub fun r hr => by
+    simp only [List.mem_cons, List.not_mem_nil, or_false] at hr
+    rcases hr with rfl | rfl
+    · exact ⟨_, List.mem_cons_self .., fun _ h => h⟩
+    · exact ⟨_, List.mem_cons_of_mem _ List.mem_cons_self, b4⟩)
+  obtain k₂₃ : Keep s₁ s₃ := k₂.trans k₃.keep
+  obtain w₃ : ∀ d, d + 4 ≤ 512 → wd s₃.mem x d = wd s₁.mem x d := fun d hd' =>
+    wd_frame f₃ fun r hr => by
       simp only [List.mem_cons, List.not_mem_nil, or_false] at hr
       rcases hr with rfl | rfl
       · exact sub_disj (by omega_using [hfit, hd']) (by omega_using [hfit]) (.inl hd')
       · exact hd.sub_left (by
           rw [scR_eq]; exact sub_sub hfit (Nat.zero_le _) (by omega_using [hd']) (by omega_using [hd']))
-  obtain a₂ : After x s₀ s₂ := by
-    refine ⟨k₂.ctx a₁.ctx, k₂.esp.trans a₁.esp, k₂.rd.trans a₁.rd, k₂.wr.trans a₁.wr,
-      a₁.frame.trans (f₂.sub fun r hr => ?_), a₁.saved.of_readW fun p hp => ?_⟩
+  refine ⟨?_, ?_, ?_⟩
+  · refine ⟨k₂₃.ctx a₁.ctx, k₂₃.esp.trans a₁.esp, k₂₃.rd.trans a₁.rd, k₂₃.wr.trans a₁.wr,
+      a₁.frame.trans (f₃.sub fun r hr => ?_), a₁.saved.of_readW fun p hp => ?_⟩
     · simp only [List.mem_cons, List.not_mem_nil, or_false] at hr
       rcases hr with rfl | rfl
       · exact ⟨_, List.mem_cons_self .., by
           rw [scR_eq]; exact sub_sub hfit (Nat.zero_le _) (by decide) (by decide)⟩
       · exact ⟨_, List.mem_cons_of_mem _ List.mem_cons_self, Region.sub_prefix (Nat.le_refl _)⟩
     · have := savedSlots_bound p hp
-      exact w₂ _ (by omega_using [this])
-  obtain x₂ : F s₂.mem x X2 = F s₁.mem x X2 :=
-    congrArg toFe (fe_frame fun j hj => w₂ _ (by simp only [X2]; omega_using [hj]))
-  -- Five squarings and `z^11`.
-  refine WP.mono (tail_spec x s₂ a₂.ctx) fun s₃ ⟨k₃, e₃⟩ => ?_
-  refine ⟨a₂.of_frame k₃.edi k₃.esp k₃.rd k₃.wr k₃.frame (by decide) (by decide) (by decide), ?_, ?_⟩
+      exact w₃ _ (by omega_using [this])
   · change cenv s₃.mem x 1 = _
     rw [e₃]
     simp only [opMul, opSqn, Fun.update_self, Fun.update_of_ne (show (0 : Cs) ≠ 1 by decide)]
     change VG.Proof.X25519.sqn (F s₂.mem x Field32.E1) 5 * F s₂.mem x Field32.E0 = _
     rw [p₁, p₀, z₁, invert_tail]
-  · rw [← x₁, ← x₂]
-    exact congrArg toFe (fe_frame1 k₃.frame hfit (by decide) (by decide) (by decide))
+  · rw [← x₁]
+    exact congrArg toFe (fe_frame fun j hj => w₃ _ (by simp only [X2]; omega_using [hj]))
 
 end VG.Proof.X25519.X86
 
