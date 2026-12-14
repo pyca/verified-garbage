@@ -1,5 +1,8 @@
 module
 
+import VerifiedGarbage.Proof.Framework.AArch64.InterleavePairs
+import VerifiedGarbage.Proof.Framework.AArch64.SimdMem64
+import VerifiedGarbage.Proof.MlKem.AArch64.Vec
 import VerifiedGarbage.Proof.Framework.Offset
 public import VerifiedGarbage.Impl.Argon2.AArch64.SegmentSetup
 public import VerifiedGarbage.Impl.Argon2.AArch64.FillSegment
@@ -187,57 +190,46 @@ theorem word_ok (s : State) (i : Nat) (hi : i < 128)
       t.gpr = s.gpr ∧ t.rd = s.rd ∧ t.wr = s.wr ∧ t.sp = s.sp :=
   AddressHeader.registerWord_ok s i .x8 hi hw
 
-theorem prefix_ok (n : Nat) (hn : n ≤ 128) (s : State) (zero : s.gpr .x8 = 0)
+/-- `n` 16-byte stores of the zeroed `v0` are `2 n` of the words. -/
+theorem pairs_ok (n : Nat) (hn : n ≤ 64) (s : State) (zero : s.v .v0 = 0)
     (write : Covers [⟨s.gpr .x0, 1024⟩] s.wr) :
-    WP isa (.block (words n)) s fun t =>
-      t.mem = MemoryInit.clearMem s.mem (s.gpr .x0) n ∧
+    WP isa (.block ((List.range n).map fun i => .strq .v0 .x0 (16 * i))) s fun t =>
+      t.mem = MemoryInit.clearMem s.mem (s.gpr .x0) (2 * n) ∧ t.v = s.v ∧
       t.gpr = s.gpr ∧ t.rd = s.rd ∧ t.wr = s.wr ∧ t.sp = s.sp := by
   induction n with
-  | zero => exact WP.block_nil ⟨rfl, rfl, rfl, rfl, rfl⟩
+  | zero => exact WP.block_nil ⟨rfl, rfl, rfl, rfl, rfl, rfl⟩
   | succ n ih =>
-    simp only [words, List.range_succ, List.flatMap_append, List.flatMap_cons,
-      List.flatMap_nil, List.append_nil]
+    rw [List.range_succ, List.map_append]
     apply WP.block_append
     refine (ih (by omega_using [hn])).mono ?_
-    rintro a ⟨mem, regs, rd, wr, mx⟩
-    have hw : InRegions a.wr (off (a.gpr .x0) (8 * n)) 8 := by
-      rw [regs, wr]
-      exact write _ _ ⟨⟨s.gpr .x0, 1024⟩, by simp,
-        Offset.contains_base _ (d := 8 * n) (n := 8) (k := 1024) (by omega_using [hn]) (by omega_using [hn])⟩
-    refine (word_ok a n (by omega_using [hn]) hw).mono ?_
-    rintro t ⟨mem', regs', rd', wr', mx'⟩
-    refine ⟨?_, regs'.trans regs, rd'.trans rd, wr'.trans wr, mx'.trans mx⟩
-    rw [mem', regs, zero, mem]
+    rintro a ⟨mem, vec, regs, rd, wr, mx⟩
+    refine MlKem.AArch64.wp_strq (a := s.gpr .x0 + BitVec.ofNat 64 (16 * n)) ⟨by omega_using [], by omega_using [hn]⟩
+      (by rw [regs]) (by
+        rw [wr]
+        exact write _ _ ⟨⟨s.gpr .x0, 1024⟩, by simp,
+          Offset.contains_base _ (d := 16 * n) (n := 16) (k := 1024) (by omega_using [hn]) (by omega_using [hn])⟩)
+      fun t ht => WP.block_nil ⟨?_, ht.v.trans vec, ht.gpr.trans regs, ht.rd.trans rd, ht.wr.trans wr, ht.sp.trans mx⟩
+    rw [ht.mem, vec, zero, show (0 : BitVec 128) = ofVDwords 0 0 from by decide, write16_dwords,
+      show 16 * n = 8 * (2 * n) by omega_using [], BitVec.add_assoc, ← BitVec.ofNat_add, mem]
     rfl
-
-theorem zero_ok (s : State) :
-    WP isa (.block [VG.Impl.Argon2.AArch64.Instructions.imm .x8 0].flatten) s fun t =>
-      t.gpr .x8 = 0 ∧ (∀ r, r ≠ .x8 → t.gpr r = s.gpr r) ∧
-      t.mem = s.mem ∧ t.rd = s.rd ∧ t.wr = s.wr ∧ t.sp = s.sp := by
-  apply WP.of_runBlock
-  simp only [VG.Impl.Argon2.AArch64.Instructions.imm,
-    show 0 < 65536 from by decide, ite_true, List.flatten_cons, List.flatten_nil,
-    List.cons_append, List.nil_append, runBlock_cons, runStep_some, runBlock_nil,
-    exec, Size.bits, Nat.reduceMul, Nat.reduceLT, BitVec.shiftLeft_zero,
-    RegUpd.gpr_write, Option.some.injEq, exists_eq_left']
-  refine ⟨rfl, ?_, rfl, rfl, rfl, rfl⟩
-  intro r hr
-  exact ite_eq_right hr
 
 theorem code_ok (s : State) (write : Covers [⟨s.gpr .x0, 1024⟩] s.wr) :
     WP isa code s fun t => blockAt t.mem (s.gpr .x0) = zeroBlock ∧
       Frame [⟨s.gpr .x0, 1024⟩] s.mem t.mem ∧ CopyKeeps s t ∧ t.sp = s.sp := by
   unfold code
-  refine WP.seq ((zero_ok s).mono ?_)
-  rintro a ⟨zero, regs, mem, rd, wr, mx⟩
-  have dest : a.gpr .x0 = s.gpr .x0 := regs .x0 (by decide)
-  have write' : Covers [⟨a.gpr .x0, 1024⟩] a.wr := by rw [dest, wr]; exact write
-  refine (prefix_ok 128 (by decide) a zero write').mono ?_
-  rintro t ⟨mem', regs', rd', wr', mx'⟩
+  refine MlKem.AArch64.wp_vop (d := .v0) (x := 0) rfl fun a ha => ?_
+  refine Interleave.WP.of_expand ?_
+  rw [show (Impl.Sha3.AArch64.zeroQ .v0 .x0 0 64).flatMap Interleave.expand =
+    (List.range 64).map (fun i => .strq .v0 .x0 (16 * i)) from rfl]
+  refine (pairs_ok 64 (Nat.le_refl _) a ha.v (by rw [ha.gpr, ha.wr]; exact write)).mono ?_
+  rintro t ⟨mem', _, regs', rd', wr', mx'⟩
+  have regs : t.gpr = s.gpr := regs'.trans ha.gpr
+  have rd := rd'.trans ha.rd
+  have wr := wr'.trans ha.wr
+  have mx := mx'.trans ha.sp
   have cleared : t.mem = MemoryInit.clearMem s.mem (s.gpr .x0) 128 := by
-    rw [mem', mem, dest]
-  refine ⟨?_, ?_, ⟨fun r hr _ => (congrFun regs' r).trans (regs r hr), rd'.trans rd, wr'.trans wr⟩,
-    mx'.trans mx⟩
+    rw [mem', ha.mem, ha.gpr]
+  refine ⟨?_, ?_, ⟨fun r _ _ => congrFun regs r, rd, wr⟩, mx⟩
   · rw [cleared]
     apply Vector.ext
     intro i hi
