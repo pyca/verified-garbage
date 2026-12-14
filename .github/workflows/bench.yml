@@ -50,6 +50,10 @@ on:
         description: Also run OpenSSL and aws-lc-rs, for reference, in a comparison with a commit (a run without one always does)
         type: boolean
         default: false
+      openssl_version:
+        description: The OpenSSL release that the x86_64 and aarch64 jobs on Linux build and compare with, linked statically, with the comparisons that need more than the runners' OpenSSL 3.0 (SLH-DSA, ML-DSA, ML-KEM, Argon2, AES-GCM-SIV); one of OPENSSL_SHA256's (empty for the runner's own OpenSSL, without them)
+        required: false
+        default: 4.1.0
       openssl_with_features:
         description: With `openssl`, run OpenSSL and aws-lc-rs under VG_CPU_FEATURES configurations too (VG_CPU_FEATURES does not restrict them; see `openssl_ia32cap` and `openssl_armcap`)
         type: boolean
@@ -200,6 +204,63 @@ jobs:
             /crates/verified-garbage-asm-*/Cargo.toml
             /crates/verified-garbage-asm-${{ matrix.asm }}/
             !/crates/verified-garbage-asm-*/assembly/
+      # The runners' OpenSSL 3.0 has none of the newer algorithms, whose
+      # benchmarks then run without OpenSSL; x86-64 and AArch64 build a
+      # release (`openssl_version`) once per runner image, and link it
+      # statically (bench_compare.py's `--features` adds the comparisons).
+      - name: Choose OpenSSL
+        id: openssl
+        if: ${{ inputs.openssl_version && runner.os == 'Linux' && (matrix.arch == 'x86_64' || matrix.arch == 'aarch64') && !inputs.test_filter }}
+        env:
+          VERSION: ${{ inputs.openssl_version }}
+        run: |
+          # Each release's source, as its release page publishes the SHA-256.
+          case "$VERSION" in
+            4.1.0) sha256=50c17baf54cb008f6ce42d50deb4b28050a1aad711636cabd4b241c7e90cc2fd ;;
+            *) echo "::error::No SHA-256 for OpenSSL $VERSION: add it to this step"; exit 1 ;;
+          esac
+          echo "sha256=$sha256" >> "$GITHUB_OUTPUT"
+          echo "dir=$HOME/openssl-$VERSION" >> "$GITHUB_OUTPUT"
+      - name: Restore OpenSSL ${{ inputs.openssl_version }}
+        id: openssl-cache
+        if: ${{ steps.openssl.outcome == 'success' }}
+        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: ${{ steps.openssl.outputs.dir }}
+          key: openssl-${{ inputs.openssl_version }}-${{ matrix.os }}
+      - name: Build OpenSSL ${{ inputs.openssl_version }}
+        if: ${{ steps.openssl.outcome == 'success' && !steps.openssl-cache.outputs.cache-hit }}
+        env:
+          VERSION: ${{ inputs.openssl_version }}
+          SHA256: ${{ steps.openssl.outputs.sha256 }}
+          PREFIX: ${{ steps.openssl.outputs.dir }}
+        run: |
+          src="$RUNNER_TEMP/openssl-src"
+          mkdir -p "$src"
+          curl -sSfL --retry 3 -o "$src/openssl.tar.gz" "https://github.com/openssl/openssl/releases/download/openssl-$VERSION/openssl-$VERSION.tar.gz"
+          echo "$SHA256  $src/openssl.tar.gz" | sha256sum -c -
+          tar -xzf "$src/openssl.tar.gz" -C "$src"
+          cd "$src/openssl-$VERSION"
+          ./Configure --prefix="$PREFIX" --libdir=lib no-shared no-tests no-docs
+          make -j"$(nproc)" build_sw > /dev/null
+          make install_sw > /dev/null
+      - name: Save OpenSSL ${{ inputs.openssl_version }}
+        if: ${{ steps.openssl.outcome == 'success' && !steps.openssl-cache.outputs.cache-hit }}
+        uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: ${{ steps.openssl.outputs.dir }}
+          key: openssl-${{ inputs.openssl_version }}-${{ matrix.os }}
+      - name: Use OpenSSL ${{ inputs.openssl_version }}
+        if: ${{ steps.openssl.outcome == 'success' }}
+        env:
+          PREFIX: ${{ steps.openssl.outputs.dir }}
+        run: |
+          {
+            echo "OPENSSL_DIR=$PREFIX"
+            echo "OPENSSL_STATIC=1"
+            echo "PATH=$PREFIX/bin:$PATH"
+            echo "BENCH_FEATURES=openssl-argon2,openssl-gcm-siv,openssl-mldsa,openssl-mlkem,openssl-slhdsa"
+          } >> "$GITHUB_ENV"
       - name: Record CPU and OpenSSL capabilities
         run: |
           openssl version -a
@@ -300,8 +361,8 @@ jobs:
           if [ "$RUNNER_OS" = macOS ]; then export OPENSSL_DIR="$(brew --prefix openssl@3)"; fi
           # The results file (ci/bench_report.py's format) says which run,
           # branch and runner measured it, for the report job's page.
-          python3 head/ci/bench_compare.py base head --rounds "$ROUNDS" --modules "$MODULES" --groups "$BENCH_GROUPS" --shard "$SHARD" --arch "$ARCH" --summary "$GITHUB_STEP_SUMMARY" $OPENSSL $OPENSSL_WITH_FEATURES \
-            --json bench-results.json --meta "runner=$RUNNER_LABEL" --meta "ref=$GITHUB_REF_NAME" \
+          python3 head/ci/bench_compare.py base head --rounds "$ROUNDS" --modules "$MODULES" --groups "$BENCH_GROUPS" --shard "$SHARD" --arch "$ARCH" --summary "$GITHUB_STEP_SUMMARY" $OPENSSL $OPENSSL_WITH_FEATURES --features "${BENCH_FEATURES:-}" \
+            --json bench-results.json --meta "runner=$RUNNER_LABEL" --meta "openssl=$(openssl version)" --meta "ref=$GITHUB_REF_NAME" \
             --meta "run=$GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID"
       - name: Record per-run benchmark estimates
         if: ${{ always() && !cancelled() && !inputs.test_filter && (steps.benchmark.outcome == 'success' || steps.benchmark.outcome == 'failure') }}

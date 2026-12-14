@@ -1063,6 +1063,28 @@ class Budget(unittest.TestCase):
         self.assertIn('--groups "$BENCH_GROUPS"', workflow)
 
 
+class Features(unittest.TestCase):
+    """`--features` less those a side's benchmark crate does not declare."""
+
+    def test_only_declared_features(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            pathlib.Path(tmp, 'Cargo.toml').write_text('[package]\nname = "b"\n\n[features]\nopenssl-mlkem = []\nopenssl-mldsa = []\n')
+            crate = pathlib.Path(tmp)
+            self.assertEqual(bench_compare.declared(['openssl-mldsa', 'openssl-slhdsa', 'openssl-mlkem'], crate),
+                             'openssl-mldsa,openssl-mlkem')
+            self.assertEqual(bench_compare.declared([], crate), '')
+
+    def test_the_workflow_builds_every_openssl_comparison(self):
+        workflow = (pathlib.Path(__file__).parent.parent / '.github/workflows/bench.yml').read_text()
+        features = re.search(r'BENCH_FEATURES=([\w,-]+)', workflow).group(1).split(',')
+        import tomllib
+        manifest = tomllib.loads((pathlib.Path(__file__).parent.parent / 'bench/Cargo.toml').read_text())
+        declared = [f for f in manifest['features'] if f.startswith('openssl-')]
+        self.assertTrue(declared)
+        self.assertEqual(sorted(set(declared) - set(features)), [])
+        self.assertIn('--features "${BENCH_FEATURES:-}"', workflow)
+
+
 class CpuFeatures(unittest.TestCase):
     """`VG_CPU_FEATURES` less the features a checkout's src/cpu.rs does not
     know, from its table of names and bits or an older list of names."""
