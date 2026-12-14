@@ -67,7 +67,7 @@ theorem pk_ok (hC : Weierstrass.Law Spec.P224.curve) {s₀ : State}
 theorem pk_ct (hC : Weierstrass.Law Spec.P224.curve) :
     ConstantTime isa (PkCombPre p224Comb) (PkCombPub p224d) publicKeyP224 :=
   publicKeyComb_ct (d := p224d) (p224Comb_ok) hC (p224Comb_tables hC) rfl p224Comb_shape
-    (p224Comb_gMul hC) pkCT (PkCombSp.of pk_sp).g
+    (p224Comb_gMul hC) pkCT (PkCombSp.of pk_sp)
 
 abbrev pkSpec : Contract isa :=
   Spec.EcKey.P224.inst.publicKeyContract (X86.abi.withConsts p224Comb.combConsts) 24

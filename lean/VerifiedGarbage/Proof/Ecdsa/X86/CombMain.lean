@@ -108,7 +108,7 @@ theorem signCombBody_ok (hc : CfgOk c) (hC : Law c.C) (hT : CombTbls c)
         size ≤ ofs (ptr s₀ 4) ((s₀.gpr .eax).setWidth 64 + BitVec.ofNat 64 (8 * i) + BitVec.ofNat 64 b)) ∧
       ∀ r ∈ s₀.wr ++ [below (s₀.gpr .esp) c.stk],
         Region.Disjoint ⟨(s₀.gpr .eax).setWidth 64, 8 * (c.combWords d).length⟩ r)
-    (hsp₁ : SpOk c.gMul c.stk) (hsp : SpOk c.signTail c.stk) :
+    (hsp₀ : SpOk c.signPrep c.stk) (hsp₁ : SpOk c.gMul c.stk) (hsp : SpOk c.signTail c.stk) :
     WP isa (c.signWithMul c.gMul) s₀ fun s' => SignKeep c s₀ s' ∧ SignPost c s₀ s' :=
   have h₂ := hsp.right
   have h₃ := h₂.right
@@ -116,8 +116,7 @@ theorem signCombBody_ok (hc : CfgOk c) (hC : Law c.C) (hT : CombTbls c)
     have h := h₃.right
     rw [scalar_split] at h
     exact (SpOk.split _ _ _ h).1
-  WP.seq (WP.mono (stage₁ hc hp.setup (rest := .block [])
-    (Q := St₁ c .sign s₀ (ptr s₀ 4)) (fun _ h => WP.block_nil h))
+  WP.seq (WP.mono (prep_wp hc hp.setup hp.stk_wr hsp₀)
     fun _ S₁ => stage₂Comb hc hC hT hCo S₁ hTb hp.stk_wr hsp₁ hsp.left fun _ S₂ =>
       stage₃ hc S₂ hp.stk_wr h₂.left h₃.left fun _ S₃ => stage₄ hc hC hp rfl S₃ h₄)
 

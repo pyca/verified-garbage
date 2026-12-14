@@ -81,11 +81,7 @@ namespace Cfg
 variable (c : Impl.Ecdsa.X86.Cfg)
 
 /-- The signature's setup, with verification's arguments, and tables of bits. -/
-def prefix' : Prog isa :=
-  .seq (.block (c.setupWith Args.verify)) <|
-  .seq (bits (c.sl K) (bitsAt c.n 0) (8 * c.n)) <|
-  .seq (bits (c.sl EXPP) (bitsAt c.n 1) (8 * c.n)) <|
-  .seq (bits (c.sl EXPN) (bitsAt c.n 2) (8 * c.n)) (.block [])
+def prefix' : Prog isa := c.prepareWith Args.verify
 
 /-- `s`, from `sig + len` through `ebx`, into `PT`. -/
 def loadS : List Instr :=
@@ -253,13 +249,12 @@ def back : Prog isa :=
 /-- `vg_ecdsa_<curve>_verify`. -/
 def verify : Prog isa :=
   .seq (prefix' c) <| .seq (.block (loadS c)) <|
-  .seq (.block (Impl.Ecdh.X86.Cfg.peerAt c 0)) <| .seq (Impl.Ecdh.X86.Cfg.validate c) (back c)
+  .seq (Impl.Ecdh.X86.Cfg.checkKey c 0) (back c)
 
 /-- Key validation before scalar arithmetic. -/
 def combFront : Prog isa :=
   .seq (prefix' c) <| .seq (.block (loadS c)) <|
-  .seq (.block (Impl.Ecdh.X86.Cfg.peerAt c 0)) <|
-  .seq (Impl.Ecdh.X86.Cfg.validate c) (.block [])
+  .seq (Impl.Ecdh.X86.Cfg.checkKey c 0) (.block [])
 
 /-- Scalar arithmetic before multiplying the two points. -/
 def combMid : Prog isa :=

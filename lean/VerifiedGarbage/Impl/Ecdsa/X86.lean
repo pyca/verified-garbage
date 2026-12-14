@@ -196,6 +196,11 @@ structure Cfg where
   teeth in each round, the rounds one loop (`TCombCfg.combSF`, of the configuration of `J + 1`
   combs and no top comb). -/
   folded : Bool := false
+  /-- Whether the setup's constants and tables of bits, `Z^(p-2)` and the
+  checks of a public key are internal functions that the functions running
+  them call (`vg_<curve>_setup`, `vg_<curve>_inv_mod_p`,
+  `vg_<curve>_check_key`), rather than code of their own in each. -/
+  calls : Bool := false
 
 namespace Cfg
 
@@ -461,7 +466,8 @@ def invN : InvCfg := InvCfg.ofMod c.MN' c.SN (c.sl ACC) (c.sl KM) (invAt c.n) c.
 
 /-- Batched divsteps invert field elements of four words, where the curve
 says so (`divsteps`). -/
-def pPow : Prog isa := if c.n = 4 ∧ c.divsteps = true then c.invP.inv "vg_inv256_mod_p" else powField c.powP c.SP c.C.p
+def pPow : Prog isa := if c.n = 4 ∧ c.divsteps = true then c.invP.inv "vg_inv256_mod_p" else
+  if c.calls then .call s!"vg_{c.SP.curve}_inv_mod_p" (powField c.powP c.SP c.C.p) else powField c.powP c.SP c.C.p
 
 /-- Batched divsteps invert scalars of four words, where the curve says so
 (`divsteps`). -/
@@ -508,6 +514,27 @@ def setupWith (A : Args) : List Instr :=
   c.shiftCode A.hs ++
   c.consts.flatMap (fun (i, x) => setConst c.n (c.sl i) x) ++
   ([.mov .eax (.imm (BitVec.allOnes 32)), .store (sc (c.sl FLAG)) .eax] : List Instr)
+
+/-- `setupWith` up to the constants: the saves, the working space to `edi`,
+and `k`, `d` and the hash read and shifted. -/
+def setupLoads (A : Args) : List Instr :=
+  c.prepTable A ++ ([.mov .eax (.mem (argOp A.sc))] : List Instr) ++ saveCode ++
+  ([.mov .edi (.reg .eax), .mov .ebx (.mem (argOp A.k))] : List Instr) ++ loadBytes c.C.len c.n (c.sl K) .ebx ++
+  ([.mov .ebx (.mem (argOp A.d))] : List Instr) ++ loadBytes c.C.len c.n (c.sl D) .ebx ++
+  ([.mov .ebx (.mem (argOp A.e))] : List Instr) ++ loadBytes c.C.len c.n (c.sl E) .ebx ++
+  c.shiftCode A.hs
+
+/-- The rest of `setupWith`: the constants, `R = (0 : 1 : 0)` and the flag. -/
+def setupConsts : List Instr :=
+  c.consts.flatMap (fun (i, x) => setConst c.n (c.sl i) x) ++
+  ([.mov .eax (.imm (BitVec.allOnes 32)), .store (sc (c.sl FLAG)) .eax] : List Instr)
+
+/-- `vg_<curve>_setup`'s body: `setupConsts`, then the tables of the bits of
+`k`, `p - 2` and `n - 2`, on the working space at `edi`. -/
+def setupBody : Prog isa :=
+  .seq (.block c.setupConsts) <|
+  .seq (bits (c.sl K) (bitsAt c.n 0) (8 * c.n)) <|
+  .seq (bits (c.sl EXPP) (bitsAt c.n 1) (8 * c.n)) (bits (c.sl EXPN) (bitsAt c.n 2) (8 * c.n))
 
 /-- The setup of `sign`. -/
 def setup : List Instr := c.setupWith .sign
@@ -566,8 +593,11 @@ def scalar : Prog isa :=
     Mont.mulCall c.SN (c.sl SS) (c.sl SM) (c.sl ONE),
     .block (c.checkNonzero (c.sl SS) ++ c.finish)]
 
-/-- `vg_ecdsa_<curve>_sign`. -/
+/-- The setup and the tables of bits, with the arguments `A`: inline, or,
+where the curve calls them (`calls`), `setupLoads` and a call of
+`vg_<curve>_setup` (`setupBody`). -/
 def prepareWith (A : Args) : Prog isa :=
+  if c.calls then .seq (.block (c.setupLoads A)) (.call s!"vg_{c.SP.curve}_setup" c.setupBody) else
   .seq (.block (c.setupWith A)) <|
   .seq (bits (c.sl K) (bitsAt c.n 0) (8 * c.n)) <|
   .seq (bits (c.sl EXPP) (bitsAt c.n 1) (8 * c.n)) <|

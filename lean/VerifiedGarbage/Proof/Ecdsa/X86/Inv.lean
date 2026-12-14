@@ -166,6 +166,38 @@ theorem invCall_ok {p : Nat} [NeZero p] (sound : InvSound p) {P : InvCfg} {name 
         toM p (2 ^ 256) (val32 s.mem base P.base 8) ^ (p - 2) :=
   sound L hp hR (hs.mono hd) hst hsp24 hsp hM hB ok
 
+/-- A call of a Montgomery function uses 20 bytes of stack beyond its body's. -/
+theorem stackUse_callOp (f : String) (body : Prog isa) (o a b : Nat) :
+    stackUse (Mont.callOp f body o a b) = stackUse body + 20 := by
+  simp only [Mont.callOp, stackUse, frameBytes, List.length_cons, List.length_nil, Nat.zero_max, Nat.add_assoc]
+
+/-- The field's powers use the stack of their multiplication's calls. -/
+theorem powField_stackUse (P : PowCfg) (F : Impl.Weierstrass.Mont.Modulus) (m : Nat) :
+    stackUse (powField P F m) ≤ stackUse (Mont.mulFn F.k F.m) + 20 := by
+  obtain hop : ∀ op, stackUse (powerOpOf P F (Mont.mulFn F.k F.m) op) ≤ stackUse (Mont.mulFn F.k F.m) + 20 := by
+    intro op
+    cases op with
+    | save => simp only [powerOpOf, stackUse]; exact Nat.zero_le _
+    | squares n =>
+      cases n with
+      | zero => simp only [powerOpOf, squareRunOf, stackUse]; exact Nat.zero_le _
+      | succ n =>
+        simp only [powerOpOf, squareRunOf, stackUse, stackUse_callOp, Nat.max_le]; omega_arith
+    | mulBase => simp only [powerOpOf, stackUse_callOp, Nat.le_refl]
+    | mulSaved => simp only [powerOpOf, stackUse_callOp, Nat.le_refl]
+  obtain hch : ∀ ops, stackUse (powerChainOf P F (Mont.mulFn F.k F.m) ops) ≤
+      stackUse (Mont.mulFn F.k F.m) + 20 := by
+    intro ops
+    induction ops with
+    | nil => simp only [powerChainOf, stackUse]; exact Nat.zero_le _
+    | cons op ops ih => simp only [powerChainOf, stackUse, Nat.max_le]; exact ⟨hop op, ih⟩
+  unfold powField
+  split
+  · simp only [p256Power, powerChain, stackUse, Nat.max_le]; exact ⟨Nat.zero_le _, hch p256PowerOps⟩
+  · split
+    · simp only [chainPower, powerChain, stackUse, Nat.max_le]; exact ⟨Nat.zero_le _, hch p521PowerOps⟩
+    · simp only [pow, powBody, Mont.mulCall, stackUse, stackUse_callOp, Nat.max_le]; omega_arith
+
 theorem pPow_ok (hc : CfgOk c) {base : Addr} {s : State} (hs : Scr s base size c.dep)
     (hst : ∀ r ∈ s.wr, Region.Disjoint (below (s.gpr .esp) (24 + c.dep)) r)
     (hsp24 : 24 + c.dep ≤ (s.gpr .esp).toNat) (hsp : NoSp c.pPow)
@@ -193,8 +225,47 @@ theorem pPow_ok (hc : CfgOk c) {base : Addr} {s : State} (hs : Scr s base size c
     refine WP.mono H fun z ⟨K, U, lt, v⟩ => ⟨K.mono (by decide), Unch.cover U (invW_pwW h4 rfl), ?_, ?_⟩
     · simpa only [h4, wordsVal_eq_val32, InvCfg.ofMod] using lt
     · simpa only [h4, wordsVal_eq_val32, InvCfg.ofMod] using v
-  · exact WP.mono (powField_ok (P := c.powP) (powLayP hc) (powWkP hc) hR hs hM hB hO hbits he)
-      fun z ⟨K, U, lt, v⟩ => ⟨K.mono (by decide), Unch.cover U (powW_pwW (powWxP_eq c)), lt, v⟩
+  · rename_i hslow
+    split
+    · -- `vg_<curve>_inv_mod_p`: the power, called.
+      rename_i hcall
+      obtain hspB : SpOk (powField c.powP c.SP c.C.p) (20 + c.dep) := by
+        refine ⟨fun i hi => hsp i (by rw [Cfg.pPow, ite_eq_right hslow, ite_eq_left hcall]; exact hi), ?_⟩
+        have h := powField_stackUse c.powP c.SP c.C.p
+        rw [Mont.stackUse_mulFn hc.fp.2.2] at h
+        show _ ≤ 20 + Mont.mulDepth c.SP
+        omega_using [h]
+      obtain ⟨hsE, -, -, U₀, -, -⟩ := callEntry_ws hs hst hsp24
+      obtain hn := hs.nowrap
+      have hsz : size = 8192 := rfl
+      obtain ap : ∀ {i}, i < 45 → ∀ w ∈ [Mont.outW], c.sl i + 8 * c.n ≤ w.1 ∨ w.1 + w.2 ≤ c.sl i :=
+        fun hi w hw => by rw [List.mem_singleton.mp hw]; exact Or.inl (by have := sl_le c hc.n10 hi; omega_arith)
+      obtain sv0 : ∀ {i}, i < 45 → wordsVal s.callEntry.mem base (c.sl i) c.n = wordsVal s.mem base (c.sl i) c.n :=
+        fun hi => U₀.wordsVal (ap hi) (by have := sl_le c hc.n10 hi; omega_arith)
+      obtain bt0 : ∀ t < 64 * c.n, s.callEntry.mem (off base (bitsAt c.n 1 + t)) = s.mem (off base (bitsAt c.n 1 + t)) :=
+        fun t ht => U₀.byte (fun w hw => by
+          rw [List.mem_singleton.mp hw]
+          exact Or.inl (show bitsAt c.n 1 + t + 1 ≤ 8192 by have := bitsAt_le c hc.n10 (j := 1) (by decide); omega_arith))
+          (by have := bitsAt_le c hc.n10 (j := 1) (by decide); omega_arith)
+      obtain hM' : ModOkW c.MP' size c.C.p s.callEntry.mem base := hM.unch U₀ (fun w hw => by
+        rw [List.mem_singleton.mp hw]; exact Or.inl (by have := hM.mo; omega_arith)) (by omega_arith)
+      refine WP.mono (WP.callWs hs hst hsp24 hspB (Q := fun z => Unch base (pwW c) s.mem z.mem ∧
+        wordsVal z.mem base (c.sl ACC) c.n < c.C.p ∧
+        toM c.C.p (2 ^ (64 * c.n)) (wordsVal z.mem base (c.sl ACC) c.n) =
+          toM c.C.p (2 ^ (64 * c.n)) (wordsVal s.mem base (c.sl RZ) c.n) ^ (c.C.p - 2))
+        (WP.mono (powField_ok (P := c.powP) (powLayP hc) (powWkP hc) hR hsE hM'
+          (by simp only [Cfg.powP, Cfg.MP']; rw [sv0 (by decide)]; exact hB)
+          (by simp only [Cfg.powP, Cfg.MP']; rw [sv0 (by decide)]; exact hO)
+          (fun t ht => by simp only [Cfg.powP] at ht ⊢; rw [bt0 t ht]; exact hbits t ht) he)
+          fun u ⟨K, U, lt, v⟩ => ⟨K, ?_, lt, ?_⟩)) fun z ⟨K, q⟩ => ⟨K, q⟩
+      · exact Unch.cover (U₀.trans U) fun w hw => by
+          rcases List.mem_append.mp hw with hw | hw
+          · rw [List.mem_singleton.mp hw]
+            exact ⟨Mont.outW, by simp [pwW, wkW], Nat.le_refl _, Nat.le_refl _⟩
+          · exact powW_pwW (powWxP_eq c) w hw
+      · simp only [Cfg.powP, Cfg.MP'] at v; rw [sv0 (by decide)] at v; exact v
+    · exact WP.mono (powField_ok (P := c.powP) (powLayP hc) (powWkP hc) hR hs hM hB hO hbits he)
+        fun z ⟨K, U, lt, v⟩ => ⟨K.mono (by decide), Unch.cover U (powW_pwW (powWxP_eq c)), lt, v⟩
 
 theorem nPow_ok (hc : CfgOk c) {base : Addr} {s : State} (hs : Scr s base size c.dep)
     (hst : ∀ r ∈ s.wr, Region.Disjoint (below (s.gpr .esp) (24 + c.dep)) r)

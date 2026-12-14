@@ -67,7 +67,7 @@ theorem pk_ok (hC : Weierstrass.Law Spec.BrainpoolP224r1.curve) (hI : Weierstras
 theorem pk_ct (hC : Weierstrass.Law Spec.BrainpoolP224r1.curve) (hI : Weierstrass.X86.Inv.InvSounds) :
     ConstantTime isa (PkCombPre brainpoolp224r1Comb) (PkCombPub brainpoolp224r1d) publicKeyBrainpoolP224r1 :=
   publicKeyComb_ct (d := brainpoolp224r1d) (brainpoolp224r1Comb_ok hI) hC (brainpoolp224r1Comb_tables hC) rfl brainpoolp224r1Comb_shape
-    (brainpoolp224r1Comb_gMul hC hI) pkCT (PkCombSp.of pk_sp).g
+    (brainpoolp224r1Comb_gMul hC hI) pkCT (PkCombSp.of pk_sp)
 
 abbrev pkSpec : Contract isa :=
   Spec.EcKey.BrainpoolP224r1.inst.publicKeyContract (X86.abi.withConsts brainpoolp224r1Comb.combConsts) 28

@@ -270,8 +270,7 @@ theorem signCombBody_rel (hc : CfgOk c) (hC : Law c.C)
     (F₂ := fun t => St₁ c .sign t₀ (ptr t₀ 4) t)
     (fun _ _ h => by
       rcases h with ⟨rfl, rfl⟩
-      exact ⟨stage₁ hc hp.setup (fun _ h => WP.block_nil h),
-        stage₁ hc hq.setup (fun _ h => WP.block_nil h)⟩)
+      exact ⟨prep_wp hc hp.setup hp.stk_wr hsp.left, prep_wp hc hq.setup hq.stk_wr hsp.left⟩)
   have hCo : ∀ d', c.comb = some d' → CombOk c d' := by
     intro d' h
     have e : d = d' := Option.some.inj (hcd.symm.trans h)
@@ -346,8 +345,8 @@ theorem CombSignPre.sp4 {s : State} (hp : CombSignPre c s) : 4 ≤ (s.gpr .esp).
 and preserves the cdecl ABI, including the return address. -/
 theorem signComb_ok (hc : CfgOk c) (hC : Law c.C) (hT : CombTbls c)
     (hCo : ∀ d, c.comb = some d → CombOk c d)
-    {d : CombData} (hcd : c.comb = some d) (hsp₁ : SpOk c.gMul c.stk) (hsp : SpOk c.signTail c.stk)
-    {s₀ : State} (hp : CombSignPre c s₀) :
+    {d : CombData} (hcd : c.comb = some d) (hsp₀ : SpOk c.signPrep c.stk) (hsp₁ : SpOk c.gMul c.stk)
+    (hsp : SpOk c.signTail c.stk) {s₀ : State} (hp : CombSignPre c s₀) :
     WP isa c.signComb s₀ fun s' => abiPreserved s₀ s' ∧ SignPost c s₀ s' := by
   unfold Cfg.signComb Cfg.tableAddr
   rw [hcd]
@@ -367,7 +366,7 @@ theorem signComb_ok (hc : CfgOk c) (hC : Law c.C) (hT : CombTbls c)
   refine WP.mono (signCombBody_ok hc hC hT hCo hp₁ (fun d' hd' => by
     have : d' = d := Option.some.inj (hd'.symm.trans hcd)
     subst d'
-    rw [P.addr]; exact ht) hsp₁ hsp) fun s₂ ⟨K, post⟩ => ?_
+    rw [P.addr]; exact ht) hsp₀ hsp₁ hsp) fun s₂ ⟨K, post⟩ => ?_
   have hAbi := K.abi hp₁
   refine ⟨⟨fun r hr => ?_, ?_⟩, ?_⟩
   · exact (hAbi.1 r hr).trans (P.gpr r (by

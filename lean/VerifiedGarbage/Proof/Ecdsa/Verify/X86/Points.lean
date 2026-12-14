@@ -168,26 +168,44 @@ theorem loadS_eq (c : Cfg) : Impl.Ecdsa.Verify.X86.Cfg.loadS c =
       loadBytes c.C.len c.n (c.sl PT) .ebx := by
   simp only [Impl.Ecdsa.Verify.X86.Cfg.loadS, List.cons_append, List.nil_append]
 
+/-- Where the setup is a call (`calls`), the key and the signature are apart
+from the return address it stores below `esp`. -/
+abbrev KeyStk (c : Cfg) (s₀ : State) : Prop :=
+  c.calls = true → Region.Disjoint ⟨ptr s₀ 0, 1 + 2 * c.C.len⟩ (below (s₀.gpr .esp) 4) ∧
+    Region.Disjoint ⟨ptr s₀ 2, 2 * c.C.len⟩ (below (s₀.gpr .esp) 4)
+
 /-- The setup and tables, `s`, and the checks of the key. -/
 theorem front_ok (hc : CfgOk c) {s₀ : State} {extra : List Region} (hp : VPre c s₀ extra)
-    (hsp : SpOk (Impl.Ecdh.X86.Cfg.validate c) c.stk) {rest : Prog isa} {Q : State → Prop}
+    (hsp₀ : SpOk (c.prepareWith Args.verify) c.stk) (hsp : SpOk (Impl.Ecdh.X86.Cfg.checkKey c 0) c.stk)
+    (hks : KeyStk c s₀) {rest : Prog isa} {Q : State → Prop}
     (h : ∀ s, Front c s₀ (ptr s₀ 3) s → WP isa rest s Q) :
     WP isa (.seq (Impl.Ecdsa.Verify.X86.Cfg.prefix' c) (.seq (.block (Impl.Ecdsa.Verify.X86.Cfg.loadS c))
-      (.seq (.block (Impl.Ecdh.X86.Cfg.peerAt c 0)) (.seq (Impl.Ecdh.X86.Cfg.validate c) rest)))) s₀ Q := by
+      (.seq (Impl.Ecdh.X86.Cfg.checkKey c 0) rest))) s₀ Q := by
   have h0 := hc.n0
   have h7 := hc.n10
   have hsz : size = 8192 := rfl
   have hl8 := hc.len8
   have hlhi := hc.len_hi
   obtain h4 : (s₀.gpr .esp).toNat + 4 + 4 * 4 ≤ 2 ^ 32 := by have := hp.sp_fit; omega_arith
-  refine WP.seq (stage₁ hc hp.setup fun s₂ S₂ => WP.block_nil ?_)
+  refine prep_ok hc hp.setup hp.stk_wr hsp₀ fun s₂ S₂ => ?_
   have hn := S₂.scr.nowrap
-  have W₂ : Outside (ptr s₀ 3) 0 size s₀.mem s₂.mem := S₂.ws
+  obtain W₂ : Frame (⟨ptr s₀ 3, size⟩ :: c.retR s₀) s₀.mem s₂.mem := S₂.ws
+  obtain hrA : ∀ r ∈ c.retR s₀, r = below (s₀.gpr .esp) 4 ∧ c.calls = true := fun r hr => by
+    unfold Cfg.retR at hr
+    split at hr
+    · exact ⟨List.mem_singleton.mp hr, by assumption⟩
+    · exact absurd hr List.not_mem_nil
   obtain hrw₂ : s₂.rd ++ s₂.wr = s₀.rd ++ s₀.wr := by rw [S₂.rd, S₂.wr]
   obtain hload : ∀ {i}, i < 4 → ∀ t : State, t.gpr .esp = s₂.gpr .esp → t.rd ++ t.wr = s₂.rd ++ s₂.wr →
       Outside (ptr s₀ 3) 0 size s₂.mem t.mem → readSrc t (.mem (Cfg.argOp i)) = some (arg s₀ i) :=
-    fun hi t he hrw ho => argLoad_ok ⟨_, by rw [hp.rd]; simp, arg_containsN h4 hi⟩
-      (hp.args_sc.sub_left (arg_subN h4 hi)) (he.trans S₂.esp) (hrw.trans hrw₂) (W₂.trans ho)
+    fun hi t he hrw ho => argLoad_frame ⟨_, by rw [hp.rd]; simp, arg_containsN h4 hi⟩
+      (fun r hr => by
+        rcases List.mem_cons.mp hr with rfl | hr
+        · exact hp.args_sc.sub_left (arg_subN h4 hi)
+        · rw [(hrA r hr).1]
+          exact arg_below4 (by have := hp.sp_fit; omega_arith)
+            (by have := hp.sp_lo; have := Cfg.stk_ge24 c; omega_arith))
+      (he.trans S₂.esp) (hrw.trans hrw₂) (W₂.trans (frame_of_outside ho List.mem_cons_self))
   -- `s`.
   obtain hPT := sl_le c h7 (i := PT) (by decide)
   rw [loadS_eq]
@@ -220,68 +238,71 @@ theorem front_ok (hc : CfgOk c) {s₀ : State} {extra : List Region} (hp : VPre 
   obtain v₃ : ∀ {i}, i < 45 → i ≠ PT → sv c (ptr s₀ 3) s₃ i = sv c (ptr s₀ 3) s₂ i := fun hi hl =>
     sv_unch U₃ h7 hn hi (apart_slW (by simpa using hl))
   obtain pt₃ : sv c (ptr s₀ 3) s₃ PT = sigS c s₀ := by
-    rw [sv, e₃, bytesAt_keep W₂ (hp.sig_sc.sub_left (Offset.sub_base _ (by omega_arith))) (by omega_arith)
+    rw [sv, e₃, bytesAt_frame W₂ (fun r hr => by
+      rcases List.mem_cons.mp hr with rfl | hr
+      · exact hp.sig_sc.sub_left (Offset.sub_base _ (by omega_arith))
+      · rw [(hrA r hr).1]; exact (hks (hrA r hr).2).2.sub_left (Offset.sub_base _ (by omega_arith)))
       (by omega_arith)]
   obtain W₃ : Outside (ptr s₀ 3) 0 size s₂.mem s₃.mem := O₃.mono (Nat.zero_le _) (by omega_arith)
+  obtain W₃' : Frame (⟨ptr s₀ 3, size⟩ :: c.retR s₀) s₀.mem s₃.mem :=
+    W₂.trans (frame_of_outside W₃ List.mem_cons_self)
   obtain hrw₃ : s₃.rd ++ s₃.wr = s₂.rd ++ s₂.wr := by rw [K₃.2.1, K₃.2.2]
-  -- The key.
-  refine WP.seq (WP.mono (peer_ok hc hs₃ (i := 0) (fun t he hrw ho => hload (by decide) t
-      (he.trans (K₃.1 _ (by decide))) (hrw.trans hrw₃) (W₃.trans ho))
-    hp.pk_fit (by rw [hrw₃, hrw₂, hp.rd]; simp) hp.pk_sc F₃.mp)
-    fun s₄ ⟨hs₄, k₄, U₄, r2₄, bp₄, x₄, y₄, f₄⟩ => ?_)
-  obtain F₄ := F₃.unch h7 hn ((fixedOk_slW (l := [R2P, BP, E, QY]) (by decide)).append fixedOk_flag) U₄
-  obtain e₄ : ∀ {i}, i < 45 → i ∉ [R2P, BP, E, QY] → i ≠ FLAG →
-      sv c (ptr s₀ 3) s₄ i = sv c (ptr s₀ 3) s₃ i := fun hi hl hf =>
-    sv_unch U₄ h7 hn hi (apart_append (apart_slW hl) (apart_flag h0 hf))
-  obtain W₃' : Outside (ptr s₀ 3) 0 size s₀.mem s₃.mem := W₂.trans W₃
-  obtain x₄' : sv c (ptr s₀ 3) s₄ E = keyX c s₀ := by
-    rw [x₄, bytesAt_keep W₃' (hp.pk_sc.sub_left (Offset.sub_base _ (by omega_arith))) (by omega_arith) (by omega_arith)]
-  obtain y₄' : sv c (ptr s₀ 3) s₄ QY = keyY c s₀ := by
-    rw [y₄, bytesAt_keep W₃' (hp.pk_sc.sub_left (Offset.sub_base _ (by omega_arith))) (by omega_arith) (by omega_arith)]
-  obtain hq0 : s₃.mem (ptr s₀ 0) = s₀.mem (ptr s₀ 0) := by
-    have := keep_of_disjoint' W₃' hp.pk_sc (by omega_arith) (i := 0) (by omega_arith) (by omega_arith)
-    rwa [BitVec.add_zero] at this
-  obtain hf₄ : flagW c (ptr s₀ 3) s₄ = mask32 (((s₀.mem (ptr s₀ 0) = 4 ∧
-      sv c (ptr s₀ 3) s₄ E < c.C.p) ∧ sv c (ptr s₀ 3) s₄ QY < c.C.p)) := by
-    rw [f₄, flagW, flag_unch (U₃.mono fun w hw => List.mem_append_left _ hw) h7 h0 hn (l := [PT])
-      (by decide), ← flagW, S₂.flag, BitVec.allOnes_and, mask32_and, mask32_and]
-    simp only [hq0]
+  obtain hkd : ∀ r ∈ (⟨ptr s₀ 3, size⟩ :: c.retR s₀), Region.Disjoint ⟨ptr s₀ 0, 1 + 2 * c.C.len⟩ r :=
+    fun r hr => by
+      rcases List.mem_cons.mp hr with rfl | hr
+      · exact hp.pk_sc
+      · rw [(hrA r hr).1]; exact (hks (hrA r hr).2).1
   obtain hsc : (⟨ptr s₀ 3, size⟩ : Region) ∈ s₀.wr ++ [below (s₀.gpr .esp) c.stk] :=
     List.mem_append_left _ (by rw [hp.wr]; simp)
-  obtain hW4 : ∀ w ∈ slW c [R2P, BP, E, QY] ++ [(c.sl FLAG, 4)], w.1 + w.2 ≤ size :=
-    le_append (slW_le h7 (by decide)) (flag_le h0 h7)
-  obtain K₄ : Keep c s₀ (ptr s₀ 3) s₄ := ⟨hs₄, by rw [k₄.1 _ (by decide), K₃.1 _ (by decide), S₂.esp],
-    by rw [k₄.2.1, K₃.2.1, S₂.rd], by rw [k₄.2.2, K₃.2.2, S₂.wr], F₄,
-    (S₂.whole.trans (frame_of_unch U₃ (slW_le h7 (by decide)) hsc)).trans (frame_of_unch U₄ hW4 hsc),
-    S₂.sp_lo⟩
-  refine WP.seq (K₄.withSp hsp (WP.mono (validate_ok hc hs₄ F₄ r2₄ bp₄ hf₄)
-    fun s₅ ⟨hs₅, g₅, rd₅, wr₅, U₅, f₅, px_lt, py_lt, px, py⟩ w₅ => h s₅ ?_))
-  obtain F₅ := F₄.unch h7 hn ((fixedOk_slWk (l := [QXM, QYM, TMP, W0, W1, W2, W3, PY]) (by decide)).append
-    fixedOk_flag) U₅
-  obtain e₅ : ∀ {i}, i < 45 → i ∉ [QXM, QYM, TMP, W0, W1, W2, W3, PY] → i ≠ FLAG →
-      sv c (ptr s₀ 3) s₅ i = sv c (ptr s₀ 3) s₄ i := fun hi hl hf =>
-    sv_unch U₅ h7 hn hi (apart_append (apart_slWk hi hl) (apart_flag h0 hf))
+  obtain KK₃ : Keep c s₀ (ptr s₀ 3) s₃ := ⟨hs₃, by rw [K₃.1 _ (by decide), S₂.esp],
+    by rw [K₃.2.1, S₂.rd], by rw [K₃.2.2, S₂.wr], F₃,
+    S₂.whole.trans (frame_of_unch U₃ (slW_le h7 (by decide)) hsc), S₂.sp_lo⟩
+  obtain hfl₃ : flagW c (ptr s₀ 3) s₃ = BitVec.allOnes 32 := by
+    rw [flagW, flag_unch (U₃.mono fun w hw => List.mem_append_left _ hw) h7 h0 hn (l := [PT])
+      (by decide), ← flagW, S₂.flag]
+  -- The key.
+  refine WP.seq (KK₃.withSp hsp (WP.mono (checkKey_ok hc hs₃ F₃ (i := 0) (fun t he hrw ho => hload (by decide) t
+      (he.trans (K₃.1 _ (by decide))) (hrw.trans hrw₃) (W₃.trans ho))
+    hp.pk_fit (by rw [hrw₃, hrw₂, hp.rd]; simp) hp.pk_sc hfl₃
+    (fun r hr => by rw [KK₃.wr] at hr; rw [KK₃.esp]; exact hp.stk_wr r hr) (by rw [KK₃.esp]; exact hp.sp_lo) hsp)
+    fun s₅ ⟨hs₅, g₅, rd₅, wr₅, U₅, x₅, y₅, f₅, px_lt, py_lt, px, py⟩ w₅ => h s₅ ?_))
+  obtain F₅ := F₃.unch h7 hn (((fixedOk_slW (l := [R2P, BP, E, QY]) (by decide)).append fixedOk_flag).append
+    ((fixedOk_slWk (l := [QXM, QYM, TMP, W0, W1, W2, W3, PY]) (by decide)).append fixedOk_flag)) U₅
   obtain a₅ : ∀ {i}, i < 45 → i ∉ [QXM, QYM, TMP, W0, W1, W2, W3, PY] → i ∉ [R2P, BP, E, QY] → i ≠ FLAG →
       i ≠ PT → sv c (ptr s₀ 3) s₅ i = sv c (ptr s₀ 3) s₂ i := fun hi h₁ h₂ hf hp =>
-    ((e₅ hi h₁ hf).trans (e₄ hi h₂ hf)).trans (v₃ hi hp)
+    (sv_unch U₅ h7 hn hi (apart_append (apart_append (apart_slW h₂) (apart_flag h0 hf))
+      (apart_append (apart_slWk hi h₁) (apart_flag h0 hf)))).trans (v₃ hi hp)
   obtain t₅ : ∀ {j}, j < 3 → ∀ t < 64 * c.n,
       s₅.mem (off (ptr s₀ 3) (bitsAt c.n j + t)) = s₂.mem (off (ptr s₀ 3) (bitsAt c.n j + t)) :=
     fun hj t ht => by
-      rw [tbl_unch U₅ h7 hj ht (apart_append (tbl_apart_slWk (by decide) hj ht) (tbl_apart_flag h0 _ t)),
-        tbl_unch U₄ h7 hj ht (apart_append (tbl_apart_slW (by decide) _ t) (tbl_apart_flag h0 _ t)),
+      rw [tbl_unch U₅ h7 hj ht (apart_append
+          (apart_append (tbl_apart_slW (by decide) _ t) (tbl_apart_flag h0 _ t))
+          (apart_append (tbl_apart_slWk (by decide) hj ht) (tbl_apart_flag h0 _ t))),
         tbl_unch U₃ h7 hj ht (tbl_apart_slW (by decide) _ t)]
-  obtain hok : PeerOk c (ptr s₀ 3) s₄ ((s₀.mem (ptr s₀ 0) = 4 ∧ sv c (ptr s₀ 3) s₄ E < c.C.p) ∧
-      sv c (ptr s₀ 3) s₄ QY < c.C.p) = KeyOk c s₀ := by
-    rw [PeerOk, x₄', y₄']
+  obtain x₅' : sv c (ptr s₀ 3) s₅ E = keyX c s₀ := by
+    rw [x₅, bytesAt_frame W₃' (fun r hr => (hkd r hr).sub_left (Offset.sub_base _ (by omega_arith)))
+      (by omega_arith)]
+  obtain y₅' : sv c (ptr s₀ 3) s₅ QY = keyY c s₀ := by
+    rw [y₅, bytesAt_frame W₃' (fun r hr => (hkd r hr).sub_left (Offset.sub_base _ (by omega_arith)))
+      (by omega_arith)]
+  obtain hq0 : s₃.mem (ptr s₀ 0) = s₀.mem (ptr s₀ 0) := by
+    have := W₃'.bytes hkd (show 1 + 2 * c.C.len ≤ 2 ^ 64 by omega_arith) (i := 0)
+      (show 0 < 1 + 2 * c.C.len by omega_arith)
+    rwa [BitVec.add_zero] at this
+  rw [hq0] at f₅ px py
+  obtain hok : PeerOk c (ptr s₀ 3) s₅ ((s₀.mem (ptr s₀ 0) = 4 ∧ sv c (ptr s₀ 3) s₅ E < c.C.p) ∧
+      sv c (ptr s₀ 3) s₅ QY < c.C.p) = KeyOk c s₀ := by
+    rw [PeerOk, x₅', y₅']
   simp only [hok] at f₅ px py
-  rw [x₄'] at px
-  rw [y₄'] at py
-  refine ⟨hs₅, by rw [wr₅, k₄.2.2, K₃.2.2, S₂.wr], by rw [rd₅, k₄.2.1, K₃.2.1, S₂.rd],
-    by rw [g₅ _ (by decide), k₄.1 _ (by decide), K₃.1 _ (by decide), S₂.esp], F₅,
+  rw [x₅'] at px
+  rw [y₅'] at py
+  refine ⟨hs₅, by rw [wr₅, KK₃.wr], by rw [rd₅, KK₃.rd],
+    by rw [g₅ _ (by decide), KK₃.esp], F₅,
     by rw [a₅ (i := K) (by decide) (by decide) (by decide) (by decide) (by decide), S₂.k, kv_eq (A := Args.verify) rfl],
     by rw [a₅ (i := D) (by decide) (by decide) (by decide) (by decide) (by decide), S₂.d]
        show _ >>> shAt c (some D) D = _; rw [shAt_self],
-    by rw [e₅ (i := PT) (by decide) (by decide) (by decide), e₄ (by decide) (by decide) (by decide), pt₃],
+    (sv_unch U₅ h7 hn (i := PT) (by decide) (apart_append (apart_append (apart_slW (by decide))
+      (apart_flag h0 (by decide))) (apart_append (apart_slWk (by decide) (by decide)) (apart_flag h0 (by decide))))).trans pt₃,
     by rw [a₅ (i := RX) (by decide) (by decide) (by decide) (by decide) (by decide), S₂.rx],
     by rw [a₅ (i := RY) (by decide) (by decide) (by decide) (by decide) (by decide), S₂.ry],
     by rw [a₅ (i := RZ) (by decide) (by decide) (by decide) (by decide) (by decide), S₂.rz],

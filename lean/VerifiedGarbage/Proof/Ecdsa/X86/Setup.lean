@@ -7,6 +7,7 @@ import VerifiedGarbage.Proof.Weierstrass.X86.Copy
 import VerifiedGarbage.Proof.Mont.X86.Instr
 import VerifiedGarbage.Proof.Weierstrass.Words
 import VerifiedGarbage.Proof.Framework.Offset
+import VerifiedGarbage.Proof.Ecdsa.X86.Fixed
 
 /-!
 # ECDSA on x86 (32-bit): the setup
@@ -284,10 +285,24 @@ theorem setup_eq (c : Cfg) (A : Args) : c.setupWith A =
     ([.mov .eax (.imm (BitVec.allOnes 32)), .store (sc (c.sl FLAG)) .eax] : List Instr))))))))))) := by
   simp only [Cfg.setupWith, List.append_assoc, List.cons_append, List.nil_append]
 
-theorem setup_ok {c : Cfg} (hc : CfgOk c) {A : Args} {s : State} (hp : SetupPre c A s) :
-    WP isa (.block (c.setupWith A)) s (SetupPost c A s (ptr s A.sc)) := by
+theorem setupWith_split (c : Cfg) (A : Args) : c.setupWith A = c.setupLoads A ++ c.setupConsts := by
+  simp only [Cfg.setupWith, Cfg.setupLoads, Cfg.setupConsts, List.append_assoc]
+
+/-- What `setupLoads A` leaves, from the state `s₀` at entry, with the
+working space at `base`: `SetupPost` but for the constants and the flag. -/
+structure LoadPost (c : Cfg) (A : Args) (s₀ : State) (base : Addr) (s : State) : Prop where
+  scr : Scr s base size c.dep
+  keep : Keeps [.eax, .ebx, .edx, .edi] s₀ s
+  ws : Outside base 0 size s₀.mem s.mem
+  saved : ∀ rd ∈ Cfg.saved, s.mem.readW (off base rd.2) 32 = s₀.gpr rd.1
+  k : sv c base s K = ofBytes (Spec.Ecdsa.bytesAt s₀.mem (ptr s₀ A.k) c.C.len) >>> shAt c A.hs K
+  d : sv c base s D = ofBytes (Spec.Ecdsa.bytesAt s₀.mem (ptr s₀ A.d) c.C.len) >>> shAt c A.hs D
+  e : sv c base s E = ofBytes (Spec.Ecdsa.bytesAt s₀.mem (ptr s₀ A.e) c.C.len) >>> shAt c A.hs E
+  table : c.comb.isSome = true → s.mem.readW (off base Cfg.combPtr) 32 = s₀.gpr .eax
+
+theorem setupLoads_ok {c : Cfg} (hc : CfgOk c) {A : Args} {s : State} (hp : SetupPre c A s) :
+    WP isa (.block (c.setupLoads A)) s (LoadPost c A s (ptr s A.sc)) := by
   have h7 := hc.n10
-  have h0 := hc.n0
   have hsz : size = 8192 := rfl
   have hfit := hp.sc_fit
   obtain hbn : (ptr s A.sc).toNat = (arg s A.sc).toNat := by
@@ -295,7 +310,8 @@ theorem setup_ok {c : Cfg} (hc : CfgOk c) {A : Args} {s : State} (hp : SetupPre 
   have hw := hp.wr
   obtain mem : ∀ {i}, i = A.sc ∨ i = A.k ∨ i = A.d ∨ i = A.e → i ∈ A.idx := fun h => by
     simp only [Args.idx, List.mem_cons, List.not_mem_nil, or_false]; exact h
-  rw [setup_eq, WP.block_append_iff]
+  simp only [Cfg.setupLoads, List.append_assoc, List.cons_append, List.nil_append]
+  rw [WP.block_append_iff]
   refine WP.mono (prepTable_ok hp) fun sP ⟨kP, OP, ptrP⟩ => ?_
   obtain OPfull : Outside (ptr s A.sc) 0 size s.mem sP.mem := OP.mono (by decide) (by decide)
   -- The working space's base, and the saves.
@@ -345,71 +361,132 @@ theorem setup_ok {c : Cfg} (hc : CfgOk c) {A : Args} {s : State} (hp : SetupPre 
   rw [u₈.mem] at O₉
   obtain hs₉ := hs₈.of_keeps k₉ (by decide)
   -- the shift
-  refine WP.block_append (WP.mono (setupShift_ok hc hp.shift hs₉) fun sS ⟨fK, fD, fE, kS, OS⟩ => ?_)
+  refine WP.mono (setupShift_ok hc hp.shift hs₉) fun sS ⟨fK, fD, fE, kS, OS⟩ => ?_
   obtain hsS := hs₉.of_keeps kS (by decide)
-  -- the constants
-  refine WP.block_append (WP.mono (setupConsts_ok hc c.consts hsS (consts_bounds hc) (consts_nodup c))
-    fun s₁₀ ⟨e₁₀, k₁₀, U₁₀⟩ => ?_)
-  obtain hs₁₀ := hsS.of_keeps k₁₀ (by decide)
-  obtain hsl0 : c.sl 0 = 64 := by rw [sl_eq]; omega_arith
-  obtain O₁₀ : Outside (ptr s A.sc) (c.sl 0) (8 * c.n * 17) sS.mem s₁₀.mem := U₁₀.outside fun w hw => by
-    obtain ⟨ix, hix, rfl⟩ := List.mem_map.mp hw
-    have := sl_lt c (consts_bounds hc ix hix).1
-    have : c.sl 0 ≤ c.sl ix.1 := by rw [hsl0, sl_eq]; omega_arith
-    exact ⟨this, by rw [sl_eq c 17] at *; omega_arith⟩
-  -- the flag
-  refine wp_movS rfl fun s₁₁ u₁₁ _ => ?_
-  obtain hs₁₁ := hs₁₀.of_keeps u₁₁.keeps (by decide)
-  obtain hF := sl_le c h7 (i := FLAG) (by decide)
-  refine wp_storeS (hs₁₁.ea (d := c.sl FLAG) (by omega_arith)) (hs₁₁.write (d := c.sl FLAG) (n := 4) (by omega_arith))
-    fun s' m' => WP.block_nil ?_
-  obtain O' : Outside (ptr s A.sc) (c.sl FLAG) 4 s₁₀.mem s'.mem := by
-    rw [m'.mem, u₁₁.mem]; exact writeW32_outside _ _ _ (by omega_arith)
   -- Everything after the saves writes only in `[64, size)`.
-  obtain h17 := sl_le c h7 (i := 17) (by decide)
   obtain hK := sl_le c h7 (i := K) (by decide)
   obtain hD := sl_le c h7 (i := D) (by decide)
   obtain hE := sl_le c h7 (i := E) (by decide)
   obtain hK17 := sl_lt c (i := 17) (j := K) (by decide)
   obtain hDK := sl_lt c (i := K) (j := D) (by decide)
   obtain hED := sl_lt c (i := D) (j := E) (by decide)
-  obtain hFE := sl_lt c (i := E) (j := FLAG) (by decide)
-  obtain h0 : c.sl 0 + 8 * c.n * 17 = c.sl 17 := by rw [sl_eq, sl_eq]; omega_arith
-  obtain Ol : Outside (ptr s A.sc) 64 (size - 64) s₃.mem s'.mem := by
-    exact (((((O₅.mono (by omega_arith) (by omega_arith)).trans (O₇.mono (by omega_arith) (by omega_arith))).trans
-      (O₉.mono (by omega_arith) (by omega_arith))).trans (OS.mono (by omega_arith) (by omega_arith))).trans
-      (O₁₀.mono (by omega_arith) (by omega_arith))).trans (O'.mono (by omega_arith) (by omega_arith))
-  obtain K' : Keeps [.eax, .ebx, .edx, .edi] s s' :=
-    (((((((((((kP.mono (rs' := [.eax, .ebx, .edx, .edi]) (by decide) |>.widen u₁.keeps).widen
+  obtain h17 : 64 ≤ c.sl 17 := by rw [sl_eq]; omega_arith
+  obtain Ol : Outside (ptr s A.sc) 64 (size - 64) s₃.mem sS.mem := by
+    exact (((O₅.mono (by omega_arith) (by omega_arith)).trans (O₇.mono (by omega_arith) (by omega_arith))).trans
+      (O₉.mono (by omega_arith) (by omega_arith))).trans (OS.mono (by omega_arith) (by omega_arith))
+  obtain K' : Keeps [.eax, .ebx, .edx, .edi] s sS :=
+    (((((((((kP.mono (rs' := [.eax, .ebx, .edx, .edi]) (by decide) |>.widen u₁.keeps).widen
       (⟨fun r _ => by rw [g₂], rd₂, wr₂⟩ : Keeps [] s₁ s₂)).widen u₃.keeps).widen
-      u₄.keeps).widen k₅).widen u₆.keeps).widen k₇).widen u₈.keeps).widen k₉).widen kS).widen k₁₀).widen
-      (u₁₁.keeps.trans (m'.keeps _))
-  refine ⟨hs₁₁.of_keeps (m'.keeps []) (by decide), K', ?_, fun rd hrd => ?_, ?_, ?_, ?_, fun ix hix => ?_, ?_, ?_⟩
-  · exact (O₃.trans (Ol.mono (Nat.zero_le _) (by omega_arith))).unch
+      u₄.keeps).widen k₅).widen u₆.keeps).widen k₇).widen u₈.keeps).widen k₉).widen kS
+  refine ⟨hsS, K', O₃.trans (Ol.mono (Nat.zero_le _) (by omega_arith)), fun rd hrd => ?_, ?_, ?_, ?_, ?_⟩
   · have hlt : rd.2 + 4 ≤ 16 := by revert rd; decide
     obtain hne : rd.1 ≠ .eax := by revert rd; decide
     obtain hw32 := Ol.w32 (d := rd.2) (by omega_arith) (by omega_arith)
     rw [BitVec.eq_of_toNat_eq hw32, u₃.mem, sv₂ rd hrd, u₁.other _ hne, kP.1 _ ((show ∀ rd ∈ Cfg.saved, rd.1 ∉ [Reg.edx] from by decide) rd hrd)]
-  · show wordsVal s'.mem _ _ _ = _
-    rw [(O'.unch).wordsVal (fun w hw => by simp at hw; rw [hw]; simp; omega_arith) (by omega_arith),
-      O₁₀.wordsVal (by omega_arith) (by omega_arith), fK, O₉.wordsVal (by omega_arith) (by omega_arith),
-      O₇.wordsVal (by omega_arith) (by omega_arith), e₅]
-  · show wordsVal s'.mem _ _ _ = _
-    rw [(O'.unch).wordsVal (fun w hw => by simp at hw; rw [hw]; simp; omega_arith) (by omega_arith),
-      O₁₀.wordsVal (by omega_arith) (by omega_arith), fD, O₉.wordsVal (by omega_arith) (by omega_arith), e₇]
-  · show wordsVal s'.mem _ _ _ = _
-    rw [(O'.unch).wordsVal (fun w hw => by simp at hw; rw [hw]; simp; omega_arith) (by omega_arith),
-      O₁₀.wordsVal (by omega_arith) (by omega_arith), fE, e₉]
+  · show wordsVal sS.mem _ _ _ = _
+    rw [fK, O₉.wordsVal (by omega_arith) (by omega_arith), O₇.wordsVal (by omega_arith) (by omega_arith), e₅]
+  · show wordsVal sS.mem _ _ _ = _
+    rw [fD, O₉.wordsVal (by omega_arith) (by omega_arith), e₇]
+  · show wordsVal sS.mem _ _ _ = _
+    rw [fE, e₉]
+  · intro ht
+    obtain e₁ := Ol.w32 (d := Cfg.combPtr) (by decide) (by decide)
+    obtain e₂ := O₂.w32 (d := Cfg.combPtr) (by decide) (by decide)
+    rw [BitVec.eq_of_toNat_eq e₁, u₃.mem, BitVec.eq_of_toNat_eq e₂, u₁.mem]
+    exact ptrP ht
+
+/-- The slots of the constants. -/
+abbrev constW (c : Cfg) : List (Nat × Nat) := c.consts.map fun ix => (c.sl ix.1, 8 * c.n)
+
+/-- `setupConsts`: the constants in their slots and the flag all ones, from
+any state with the working space at `edi`; only `eax`, their slots and the
+flag change. -/
+theorem setupConstsB_ok {c : Cfg} (hc : CfgOk c) {t : State} {base : Addr} {dd : Nat}
+    (hs : Scr t base size dd) :
+    WP isa (.block c.setupConsts) t fun t' =>
+      (∀ ix ∈ c.consts, sv c base t' ix.1 = ix.2) ∧ flagW c base t' = BitVec.allOnes 32 ∧
+      Keeps [.eax] t t' ∧ Unch base (constW c ++ [(c.sl FLAG, 4)]) t.mem t'.mem := by
+  have h7 := hc.n10
+  have h0 := hc.n0
+  have hn := hs.nowrap
+  rw [Cfg.setupConsts, WP.block_append_iff]
+  refine WP.mono (setupConsts_ok hc c.consts hs (consts_bounds hc) (consts_nodup c))
+    fun s₁₀ ⟨e₁₀, k₁₀, U₁₀⟩ => ?_
+  obtain hs₁₀ := hs.of_keeps k₁₀ (by decide)
+  refine wp_movS rfl fun s₁₁ u₁₁ _ => ?_
+  obtain hs₁₁ := hs₁₀.of_keeps u₁₁.keeps (by decide)
+  obtain hF := sl_le c h7 (i := FLAG) (by decide)
+  refine wp_storeS (hs₁₁.ea (d := c.sl FLAG) (by omega_arith)) (hs₁₁.write (d := c.sl FLAG) (n := 4) (by omega_arith))
+    fun s' m' => WP.block_nil ?_
+  obtain O' : Outside base (c.sl FLAG) 4 s₁₀.mem s'.mem := by
+    rw [m'.mem, u₁₁.mem]; exact writeW32_outside _ _ _ (by omega_arith)
+  refine ⟨fun ix hix => ?_, ?_, k₁₀.trans (u₁₁.keeps.trans (m'.keeps _)), U₁₀.trans O'.unch⟩
   · have := sl_lt c (consts_bounds hc ix hix).1
     have := sl_lt c (i := ix.1) (j := FLAG) (by have := (consts_bounds hc ix hix).1; show ix.1 < 44; omega_arith)
     have := sl_le c h7 (i := ix.1) (by have := (consts_bounds hc ix hix).1; omega_arith)
     show wordsVal s'.mem _ _ _ = _
     rw [(O'.unch).wordsVal (fun w hw => by simp at hw; rw [hw]; simp; omega_arith) (by omega_arith), e₁₀ ix hix]
   · rw [flagW, m'.mem, Mem.readW_writeW_self32, u₁₁.gpr]
-  · intro ht
-    obtain e₁ := Ol.w32 (d := Cfg.combPtr) (by decide) (by decide)
-    obtain e₂ := O₂.w32 (d := Cfg.combPtr) (by decide) (by decide)
-    rw [BitVec.eq_of_toNat_eq e₁, u₃.mem, BitVec.eq_of_toNat_eq e₂, u₁.mem]
-    exact ptrP ht
+
+/-- The constants' slots and the flag are in `[64, size)`. -/
+theorem constW_flag_in {c : Cfg} (hc : CfgOk c) : ∀ w ∈ constW c ++ [(c.sl FLAG, 4)], 64 ≤ w.1 ∧ w.1 + w.2 ≤ size := by
+  have h7 := hc.n10
+  have h0 := hc.n0
+  intro w hw
+  rcases List.mem_append.mp hw with hw | hw
+  · obtain ⟨ix, hix, rfl⟩ := List.mem_map.mp hw
+    have hb := (consts_bounds hc ix hix).1
+    have := sl_le c h7 (i := ix.1) (by omega_arith)
+    exact ⟨by rw [sl_eq]; omega_arith, this⟩
+  · rw [List.mem_singleton.mp hw]
+    have := sl_le c h7 (i := FLAG) (by decide)
+    exact ⟨by rw [sl_eq]; omega_arith, by dsimp only; omega_arith⟩
+
+/-- Slots from `17` are apart from the constants' and below the flag's. -/
+theorem apart_constW {c : Cfg} (hc : CfgOk c) {i : Nat} (hi : 17 ≤ i) (hi' : i < 44) :
+    ∀ w ∈ constW c ++ [(c.sl FLAG, 4)], c.sl i + 8 * c.n ≤ w.1 ∨ w.1 + w.2 ≤ c.sl i := by
+  have h7 := hc.n10
+  intro w hw
+  rcases List.mem_append.mp hw with hw | hw
+  · obtain ⟨ix, hix, rfl⟩ := List.mem_map.mp hw
+    have hb := (consts_bounds hc ix hix).1
+    refine Or.inr (Nat.le_trans (sl_lt c (i := ix.1) (j := 17) hb) ?_)
+    rcases Nat.lt_or_eq_of_le hi with h | h
+    · exact Nat.le_trans (Nat.le_add_right _ _) (sl_lt c h)
+    · rw [h]
+  · rw [List.mem_singleton.mp hw]
+    exact Or.inl (sl_lt c (i := i) (j := FLAG) hi')
+
+theorem setup_ok {c : Cfg} (hc : CfgOk c) {A : Args} {s : State} (hp : SetupPre c A s) :
+    WP isa (.block (c.setupWith A)) s (SetupPost c A s (ptr s A.sc)) := by
+  have h7 := hc.n10
+  rw [setupWith_split, WP.block_append_iff]
+  refine WP.mono (setupLoads_ok hc hp) fun s₁ L => WP.mono (setupConstsB_ok hc L.scr)
+    fun s' ⟨hcs, hf, k', U'⟩ => ?_
+  have hn := L.scr.nowrap
+  obtain hin := constW_flag_in (c := c) hc
+  obtain apK := apart_constW (c := c) hc (i := K) (by decide) (by decide)
+  obtain apD := apart_constW (c := c) hc (i := D) (by decide) (by decide)
+  obtain apE := apart_constW (c := c) hc (i := E) (by decide) (by decide)
+  obtain hK := sl_le c h7 (i := K) (by decide)
+  obtain hD := sl_le c h7 (i := D) (by decide)
+  obtain hE := sl_le c h7 (i := E) (by decide)
+  refine ⟨L.scr.of_keeps k' (by decide), L.keep.widen k', ?_, fun rd hrd => ?_, ?_, ?_, ?_, hcs, hf, fun ht => ?_⟩
+  · exact Unch.cover (L.ws.unch.trans U') fun w hw => by
+      rcases List.mem_append.mp hw with hw | hw
+      · exact ⟨w, hw, Nat.le_refl _, Nat.le_refl _⟩
+      · exact ⟨(0, size), List.mem_singleton_self _, Nat.zero_le _, (hin w hw).2⟩
+  · have hlt : rd.2 + 4 ≤ 16 := by revert rd; decide
+    rw [Unch.readW32 U' (fun w hw => Or.inl (by have := (hin w hw).1; omega_arith)) (by omega_arith)]
+    exact L.saved rd hrd
+  · show wordsVal s'.mem _ _ _ = _
+    rw [U'.wordsVal apK (by omega_arith)]; exact L.k
+  · show wordsVal s'.mem _ _ _ = _
+    rw [U'.wordsVal apD (by omega_arith)]; exact L.d
+  · show wordsVal s'.mem _ _ _ = _
+    rw [U'.wordsVal apE (by omega_arith)]; exact L.e
+  · rw [Unch.readW32 U' (fun w hw => Or.inl (by have := (hin w hw).1; simp only [Cfg.combPtr]; omega_arith))
+      (by simp only [Cfg.combPtr]; omega_arith)]
+    exact L.table ht
 
 end VG.Proof.Ecdsa.X86

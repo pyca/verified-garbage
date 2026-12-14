@@ -2,9 +2,11 @@ module
 
 public import VerifiedGarbage.Proof.Ecdsa.X86.Fixed
 public import VerifiedGarbage.Proof.Weierstrass.X86.LadderP
-import VerifiedGarbage.Proof.Ecdsa.X86.Setup
+public import VerifiedGarbage.Proof.Ecdsa.X86.Setup
 import VerifiedGarbage.Proof.Weierstrass.X86.Bits
 import VerifiedGarbage.Proof.Mont.X86.Instr
+import VerifiedGarbage.Proof.Ecdsa.X86.CallWs
+import VerifiedGarbage.Proof.Framework.X86.RegUpd
 
 /-!
 # ECDSA on x86 (32-bit): the setup and the tables of bits
@@ -111,6 +113,11 @@ theorem flag_le (h0 : 0 < c.n) (h7 : c.n < 10) : ∀ w ∈ [(c.sl FLAG, 4)], w.1
   dsimp only
   omega_arith
 
+/-- Where a call of the setup leaves its return address, if it is one
+(`calls`). -/
+def _root_.VG.Impl.Ecdsa.X86.Cfg.retR (c : Cfg) (s₀ : State) : List Region :=
+  if c.calls then [below (s₀.gpr .esp) 4] else []
+
 /-- After the setup and the tables. -/
 structure St₁ (c : Cfg) (A : Args) (s₀ : State) (base : Addr) (s : State) : Prop extends Keep c s₀ base s where
   k : sv c base s K = kv c A s₀
@@ -124,8 +131,9 @@ structure St₁ (c : Cfg) (A : Args) (s₀ : State) (base : Addr) (s : State) : 
   t₁ : ∀ t < 64 * c.n, s.mem (off base (bitsAt c.n 1 + t)) = if (c.C.p - 2).testBit t then 1 else 0
   t₂ : ∀ t < 64 * c.n, s.mem (off base (bitsAt c.n 2 + t)) = if (c.C.n - 2).testBit t then 1 else 0
   gpr : ∀ r, r ∉ [.eax, .ebx, .edx, .esi, .edi] → s.gpr r = s₀.gpr r
-  /-- The setup and the tables write only the working space. -/
-  ws : Outside base 0 size s₀.mem s.mem
+  /-- The setup and the tables write only the working space, and, where
+  they are a call (`calls`), the return address below `esp`. -/
+  ws : Frame (⟨base, size⟩ :: c.retR s₀) s₀.mem s.mem
   /-- The argument holding the working space, for the ladder's calls of the
   point functions. -/
   arg : 28 ≤ c.stk → Point.LadArg s base A.ao
@@ -187,7 +195,8 @@ theorem stage₁ (hc : CfgOk c) {s₀ : State} (hp : SetupPre c A s₀) {rest : 
     by rw [v₄ (by decide), P.k], by rw [v₄ (by decide), P.d], by rw [v₄ (by decide), P.e],
     by rw [v₄ (by decide)]; exact hc' (RX, 0) (by simp [Cfg.consts]),
     by rw [v₄ (by decide)]; exact hc' (RY, c.mont 1) (by simp [Cfg.consts]),
-    by rw [v₄ (by decide)]; exact hc' (RZ, 0) (by simp [Cfg.consts]), ?_, ?_, ?_, ?_, K₄.1, hws, ?_⟩
+    by rw [v₄ (by decide)]; exact hc' (RZ, 0) (by simp [Cfg.consts]), ?_, ?_, ?_, ?_, K₄.1,
+    frame_of_outside hws List.mem_cons_self, ?_⟩
   · exact (fx.unch h7 hn (fixedOk_tbl 0) u₂ |>.unch h7 hn (fixedOk_tbl 1) u₃).unch h7 hn (fixedOk_tbl 2) u₄
   · have hF := sl_le c h7 (i := FLAG) (by decide)
     obtain ap : ∀ j, ∀ w ∈ [(bitsAt c.n j, 64 * c.n)], c.sl FLAG + 4 ≤ w.1 ∨ w.1 + w.2 ≤ c.sl FLAG :=
@@ -219,6 +228,270 @@ theorem stage₁ (hc : CfgOk c) {s₀ : State} (hp : SetupPre c A s₀) {rest : 
       (by rw [esp₄]; have := hp.sp_fit _ hsc; simp only [Args.ao]; omega_arith) hn (by rw [esp₄]; exact hp.stk_sc)
       (by rw [esp₄, K₄.2.1, K₄.2.2]; exact hp.arg_in _ hsc) (by rw [esp₄, he]; exact hv)
       (by rw [esp₄]; exact hp.arg_sc _ hsc)
+
+/-- Where the setup is not a call, it writes only the working space. -/
+theorem St₁.ws_out {s₀ s : State} {base : Addr} (S : St₁ c A s₀ base s) (h : c.calls = false) :
+    Outside base 0 size s₀.mem s.mem := fun x hx => S.ws x fun r hr hcx => by
+  simp only [Cfg.retR, h, Bool.false_eq_true, ite_false, List.mem_singleton] at hr
+  subst hr
+  simp only [Region.Contains] at hcx
+  simp only [ofs] at hx
+  omega_arith
+
+/-- The tables of bits `vg_<curve>_setup` writes. -/
+abbrev tblW (c : Cfg) : List (Nat × Nat) :=
+  [(bitsAt c.n 0, 64 * c.n), (bitsAt c.n 1, 64 * c.n), (bitsAt c.n 2, 64 * c.n)]
+
+/-- `vg_<curve>_setup`'s body, from any state with the working space at
+`edi`: the constants, the flag, and the tables of the bits of `k` (from
+its slot), `p - 2` and `n - 2`; only `eax`, `ebx`, `edx` and `esi`, and
+those ranges change. -/
+theorem setupBody_ok (hc : CfgOk c) {t : State} {base : Addr} {dd : Nat} (hs : Scr t base size dd) :
+    WP isa c.setupBody t fun t' =>
+      (∀ ix ∈ c.consts, sv c base t' ix.1 = ix.2) ∧ flagW c base t' = BitVec.allOnes 32 ∧
+      (∀ x < 64 * c.n, t'.mem (off base (bitsAt c.n 0 + x)) = if (sv c base t K).testBit x then 1 else 0) ∧
+      (∀ x < 64 * c.n, t'.mem (off base (bitsAt c.n 1 + x)) = if (c.C.p - 2).testBit x then 1 else 0) ∧
+      (∀ x < 64 * c.n, t'.mem (off base (bitsAt c.n 2 + x)) = if (c.C.n - 2).testBit x then 1 else 0) ∧
+      Keeps [.eax, .ebx, .edx, .esi] t t' ∧ Unch base (constW c ++ [(c.sl FLAG, 4)] ++ tblW c) t.mem t'.mem := by
+  have h0 := hc.n0
+  have h7 := hc.n10
+  have hn := hs.nowrap
+  unfold Cfg.setupBody
+  refine WP.seq (WP.mono (setupConstsB_ok hc hs) fun s₁ ⟨hc', hf, k₁, U₁⟩ => ?_)
+  obtain hs₁ := hs.of_keeps k₁ (by decide)
+  obtain hsep : ∀ {i : Nat}, i < 45 → ∀ j, c.sl i + 8 * c.n ≤ bitsAt c.n j ∨ bitsAt c.n j + 64 * c.n ≤ c.sl i :=
+    fun hi j => Or.inl (by have := sl_below_bits c hi j 0; omega_arith)
+  obtain hsz : ∀ {j}, j < 3 → bitsAt c.n j + 64 * c.n ≤ size := fun hj => bitsAt_le c h7 hj
+  refine WP.seq (WP.mono (bits_ok hs₁ h0 (sl_le c h7 (i := K) (by decide)) (hsz (j := 0) (by decide))
+    (hsep (i := K) (by decide) 0)) fun s₂ ⟨b₂, k₂, O₂⟩ => ?_)
+  obtain hs₂ := hs₁.of_keeps k₂ (by decide)
+  refine WP.seq (WP.mono (bits_ok hs₂ h0 (sl_le c h7 (i := EXPP) (by decide)) (hsz (j := 1) (by decide))
+    (hsep (i := EXPP) (by decide) 1)) fun s₃ ⟨b₃, k₃, O₃⟩ => ?_)
+  obtain hs₃ := hs₂.of_keeps k₃ (by decide)
+  refine WP.mono (bits_ok hs₃ h0 (sl_le c h7 (i := EXPN) (by decide)) (hsz (j := 2) (by decide))
+    (hsep (i := EXPN) (by decide) 2)) fun s₄ ⟨b₄, k₄, O₄⟩ => ?_
+  have u₂ := O₂.unch
+  have u₃ := O₃.unch
+  have u₄ := O₄.unch
+  obtain v₄ : ∀ {i}, i < 45 → sv c base s₄ i = sv c base s₁ i := fun hi =>
+    (sv_unch u₄ h7 hn hi (apart_tbl hi 2)).trans
+      ((sv_unch u₃ h7 hn hi (apart_tbl hi 1)).trans (sv_unch u₂ h7 hn hi (apart_tbl hi 0)))
+  obtain hK : sv c base s₁ K = sv c base t K :=
+    U₁.wordsVal (apart_constW hc (i := K) (by decide) (by decide)) (by have := sl_le c h7 (i := K) (by decide); omega_arith)
+  refine ⟨fun ix hix => ?_, ?_, ?_, ?_, ?_, ((k₁.mono (by decide)).widen k₂).widen k₃ |>.widen k₄, ?_⟩
+  · rw [v₄ (by have := (consts_bounds hc ix hix).1; omega_arith)]; exact hc' ix hix
+  · have hF := sl_le c h7 (i := FLAG) (by decide)
+    obtain ap : ∀ j, ∀ w ∈ [(bitsAt c.n j, 64 * c.n)], c.sl FLAG + 4 ≤ w.1 ∨ w.1 + w.2 ≤ c.sl FLAG :=
+      fun j w hw => by
+        rw [List.mem_singleton.mp hw]
+        have := sl_below_bits c (i := FLAG) (by decide) j 0
+        exact Or.inl (by dsimp only; omega_arith)
+    rw [flagW, Unch.readW32 u₄ (ap 2) (by omega_arith), Unch.readW32 u₃ (ap 1) (by omega_arith),
+      Unch.readW32 u₂ (ap 0) (by omega_arith), ← flagW, hf]
+  · intro x hx
+    rw [tbl_unch u₄ h7 (j := 0) (by decide) hx (tbl_apart_tbl (by decide) hx),
+      tbl_unch u₃ h7 (j := 0) (by decide) hx (tbl_apart_tbl (by decide) hx), b₂ x hx]
+    exact congrArg (fun v => if Nat.testBit v x then (1 : BitVec 8) else 0) hK
+  · intro x hx
+    obtain e := hc' (EXPP, c.C.p - 2) (by simp [Cfg.consts])
+    rw [tbl_unch u₄ h7 (j := 1) (by decide) hx (tbl_apart_tbl (by decide) hx), b₃ x hx,
+      sv_unch u₂ h7 hn (i := EXPP) (by decide) (apart_tbl (by decide) 0)]
+    exact congrArg (fun v => if Nat.testBit v x then (1 : BitVec 8) else 0) e
+  · intro x hx
+    obtain e := hc' (EXPN, c.C.n - 2) (by simp [Cfg.consts])
+    rw [b₄ x hx, sv_unch u₃ h7 hn (i := EXPN) (by decide) (apart_tbl (by decide) 1),
+      sv_unch u₂ h7 hn (i := EXPN) (by decide) (apart_tbl (by decide) 0)]
+    exact congrArg (fun v => if Nat.testBit v x then (1 : BitVec 8) else 0) e
+  · exact ((U₁.trans u₂).trans u₃).trans u₄
+
+/-- The bytes of a range apart from the regions a change of memory is in. -/
+theorem bytesAt_frame {rs : List Region} {m m' : Mem} (hf : Frame rs m m') {P : Addr} {n : Nat}
+    (hd : ∀ r ∈ rs, Region.Disjoint ⟨P, n⟩ r) (hn : n ≤ 2 ^ 64) :
+    Spec.Ecdsa.bytesAt m' P n = Spec.Ecdsa.bytesAt m P n := by
+  simp only [Spec.Ecdsa.bytesAt]
+  refine List.map_congr_left fun i hi => ?_
+  simp only [List.mem_range] at hi
+  exact hf.bytes (R := ⟨P, n⟩) hd hn hi
+
+/-- An argument's slot is apart from the 4 bytes below `esp`. -/
+theorem arg_below4 {s : State} {i : Nat} (hfit : (s.gpr .esp).toNat + 8 + 4 * i ≤ 2 ^ 32)
+    (h4 : 4 ≤ (s.gpr .esp).toNat) : Region.Disjoint ⟨argAddr s i, 4⟩ (below (s.gpr .esp) 4) :=
+  ((below_disjoint_args (n := 4) (k := 4 * (i + 1)) h4 (by omega_arith) (by omega_arith)).symm).sub_left
+    (arg_subN (k := i + 1) (by omega_arith) (by omega_arith))
+
+/-- The setup and the tables as a call of `vg_<curve>_setup`, after
+`setupLoads`. -/
+theorem stage₁C (hc : CfgOk c) {s₀ : State} (hp : SetupPre c A s₀) (hcall : c.calls = true)
+    (hst : ∀ r ∈ s₀.wr, Region.Disjoint (below (s₀.gpr .esp) c.stk) r)
+    (hsp : SpOk (.call s!"vg_{c.SP.curve}_setup" c.setupBody) c.stk) :
+    WP isa (.seq (.block (c.setupLoads A)) (.call s!"vg_{c.SP.curve}_setup" c.setupBody)) s₀
+      (St₁ c A s₀ (ptr s₀ A.sc)) := by
+  have h0 := hc.n0
+  have h7 := hc.n10
+  have hsz : size = 8192 := rfl
+  obtain he : 24 + (c.stk - 24) = c.stk := by have := Cfg.stk_ge24 c; omega_arith
+  obtain hspB : SpOk c.setupBody (20 + (c.stk - 24)) :=
+    ⟨hsp.1, by
+      have h := hsp.2; have := Cfg.stk_ge24 c
+      change stackUse c.setupBody + 4 ≤ c.stk at h; omega_arith⟩
+  refine WP.seq (WP.mono (setupLoads_ok hc hp) fun s₁ L => ?_)
+  obtain esp₁ : s₁.gpr .esp = s₀.gpr .esp := L.keep.1 _ (by decide)
+  obtain hst₁ : ∀ r ∈ s₁.wr, Region.Disjoint (below (s₁.gpr .esp) (24 + (c.stk - 24))) r := fun r hr => by
+    rw [L.keep.2.2] at hr; rw [esp₁, he]; exact hst r hr
+  obtain hsp₁ : 24 + (c.stk - 24) ≤ (s₁.gpr .esp).toNat := by rw [esp₁, he]; exact hp.sp_lo
+  obtain ⟨hsE, -, fr, U₀, -, -⟩ := callEntry_ws L.scr hst₁ hsp₁
+  have hn := L.scr.nowrap
+  refine WP.mono (WP.callWs L.scr hst₁ hsp₁ hspB (Q := St₁ c A s₀ (ptr s₀ A.sc))
+    (WP.mono (setupBody_ok hc hsE) fun u ⟨hc', hf, b0, b1, b2, KB, U⟩ => ⟨KB.mono (by decide), ?_⟩))
+    fun s₂ ⟨_, S⟩ => S
+  -- The state after the call: `u` with `esp` back.
+  have hrA := (show c.retR s₀ = [below (s₀.gpr .esp) 4] by simp [Cfg.retR, hcall])
+  obtain U' : Unch (ptr s₀ A.sc) ([Mont.outW] ++ (constW c ++ [(c.sl FLAG, 4)] ++ tblW c)) s₁.mem u.mem :=
+    U₀.trans U
+  obtain hin : ∀ w ∈ constW c ++ [(c.sl FLAG, 4)] ++ tblW c, 64 ≤ w.1 ∧ w.1 + w.2 ≤ size := by
+    intro w hw
+    rcases List.mem_append.mp hw with hw | hw
+    · exact constW_flag_in hc w hw
+    · simp only [tblW, List.mem_cons, List.not_mem_nil, or_false] at hw
+      have e := sl_below_bits c (i := 0) (by decide) 0 0
+      rcases hw with rfl | rfl | rfl
+      · exact ⟨by rw [bitsAt_eq]; omega_arith, bitsAt_le c h7 (j := 0) (by decide)⟩
+      · exact ⟨by rw [bitsAt_eq]; omega_arith, bitsAt_le c h7 (j := 1) (by decide)⟩
+      · exact ⟨by rw [bitsAt_eq]; omega_arith, bitsAt_le c h7 (j := 2) (by decide)⟩
+  obtain ap16 : ∀ {d}, d + 4 ≤ 64 → ∀ w ∈ [Mont.outW] ++ (constW c ++ [(c.sl FLAG, 4)] ++ tblW c),
+      d + 4 ≤ w.1 ∨ w.1 + w.2 ≤ d := fun hd w hw => by
+    rcases List.mem_append.mp hw with hw | hw
+    · rw [List.mem_singleton.mp hw]; exact Or.inl (by dsimp only; omega_arith)
+    · exact Or.inl (by have := (hin w hw).1; omega_arith)
+  obtain apS : ∀ {i}, 17 ≤ i → i < 44 →
+      ∀ w ∈ [Mont.outW] ++ (constW c ++ [(c.sl FLAG, 4)] ++ tblW c), c.sl i + 8 * c.n ≤ w.1 ∨ w.1 + w.2 ≤ c.sl i :=
+    fun h17 h44 w hw => by
+      rcases List.mem_append.mp hw with hw | hw
+      · rw [List.mem_singleton.mp hw]
+        exact Or.inl (by have := sl_le c h7 (i := 44) (by decide); have := sl_lt c h44; dsimp only; omega_arith)
+      rcases List.mem_append.mp hw with hw | hw
+      · exact apart_constW hc h17 h44 w hw
+      · simp only [tblW, List.mem_cons, List.not_mem_nil, or_false] at hw
+        rcases hw with rfl | rfl | rfl
+        · exact Or.inl (by have := sl_below_bits c (i := 44) (by decide) 0 0; have := sl_lt c h44; omega_arith)
+        · exact Or.inl (by have := sl_below_bits c (i := 44) (by decide) 1 0; have := sl_lt c h44; omega_arith)
+        · exact Or.inl (by have := sl_below_bits c (i := 44) (by decide) 2 0; have := sl_lt c h44; omega_arith)
+  obtain svS : ∀ {i}, 17 ≤ i → i < 44 → sv c (ptr s₀ A.sc) u i = sv c (ptr s₀ A.sc) s₁ i := fun h17 h44 =>
+    U'.wordsVal (apS h17 h44) (by have := sl_le c h7 (i := 44) (by decide); have := sl_lt c h44; omega_arith)
+  obtain svE : sv c (ptr s₀ A.sc) s₁.callEntry K = sv c (ptr s₀ A.sc) s₁ K :=
+    U₀.wordsVal (fun w hw => by
+        rw [List.mem_singleton.mp hw]; exact Or.inl (by have := sl_le c h7 (i := K) (by decide); dsimp only; omega_arith))
+      (by have := sl_le c h7 (i := K) (by decide); omega_arith)
+  obtain rdW : ∀ {d}, d + 4 ≤ 64 → u.mem.readW (off (ptr s₀ A.sc) d) 32 = s₁.mem.readW (off (ptr s₀ A.sc) d) 32 :=
+    fun hd => Unch.readW32 U' (ap16 hd) (by omega_arith)
+  obtain hgpr : ∀ r, r ∉ [Reg.eax, .ebx, .edx, .esi, .esp] → u.gpr r = s₁.gpr r := fun r hr => by
+    rw [(KB.mono (rs' := [.eax, .ebx, .edx, .esi, .esp]) (by decide)).1 r hr,
+      State.callEntry_gpr _ (fun h => hr (by subst h; decide))]
+  obtain esp₂ : (u.setReg .esp (s₁.gpr .esp)).gpr .esp = s₀.gpr .esp := by
+    rw [RegUpd.gpr_setReg_self, esp₁]
+  obtain g₂ : ∀ r, r ≠ .esp → (u.setReg .esp (s₁.gpr .esp)).gpr r = u.gpr r := fun r hr =>
+    RegUpd.gpr_setReg_of_ne _ _ hr
+  obtain wr₂ : (u.setReg .esp (s₁.gpr .esp)).wr = s₀.wr := by
+    rw [RegUpd.wr_setReg, KB.2.2, State.callEntry_wr, L.keep.2.2]
+  obtain rd₂ : (u.setReg .esp (s₁.gpr .esp)).rd = s₀.rd := by
+    rw [RegUpd.rd_setReg, KB.2.1, State.callEntry_rd, L.keep.2.1]
+  obtain me : (u.setReg .esp (s₁.gpr .esp)).mem = u.mem := rfl
+  obtain hs₂ : Scr (u.setReg .esp (s₁.gpr .esp)) (ptr s₀ A.sc) size c.dep :=
+    L.scr.of_eq (by rw [g₂ _ (by decide), hgpr _ (by decide)]) (by rw [esp₂, esp₁])
+      (by rw [wr₂, L.keep.2.2])
+  have hcs : ∀ ix ∈ c.consts, sv c (ptr s₀ A.sc) (u.setReg .esp (s₁.gpr .esp)) ix.1 = ix.2 := hc'
+  -- Memory: the working space and the return address below `esp`.
+  obtain F₁ : Frame [⟨ptr s₀ A.sc, size⟩, below (s₀.gpr .esp) 4] s₀.mem s₁.mem :=
+    frame_of_outside L.ws List.mem_cons_self
+  obtain F₂ : Frame [⟨ptr s₀ A.sc, size⟩, below (s₀.gpr .esp) 4] s₁.mem s₁.callEntry.mem := by
+    rw [esp₁] at fr; exact fr.mono fun r hr => by rw [List.mem_singleton.mp hr]; simp
+  obtain F₃ : Frame [⟨ptr s₀ A.sc, size⟩, below (s₀.gpr .esp) 4] s₁.callEntry.mem u.mem :=
+    frame_of_outside (U.outside fun w hw => ⟨Nat.zero_le _, by have := (hin w hw).2; omega_arith⟩)
+      List.mem_cons_self
+  obtain WS : Frame [⟨ptr s₀ A.sc, size⟩, below (s₀.gpr .esp) 4] s₀.mem u.mem := (F₁.trans F₂).trans F₃
+  have hsc : A.sc ∈ A.idx := List.mem_cons_self
+  obtain sv₂ : ∀ rd ∈ Cfg.saved, (u.setReg .esp (s₁.gpr .esp)).mem.readW (off (ptr s₀ A.sc) rd.2) 32 =
+      s₀.gpr rd.1 := fun rd hrd => by
+    have hlt : rd.2 + 4 ≤ 64 := by revert rd; decide
+    rw [me, rdW hlt]; exact L.saved rd hrd
+  obtain tb₂ : c.comb.isSome = true →
+      (u.setReg .esp (s₁.gpr .esp)).mem.readW (off (ptr s₀ A.sc) Cfg.combPtr) 32 = s₀.gpr .eax := fun ht => by
+    rw [me, rdW (d := Cfg.combPtr) (by decide)]; exact L.table ht
+  obtain wh₂ : Frame (s₀.wr ++ [below (s₀.gpr .esp) c.stk]) s₀.mem (u.setReg .esp (s₁.gpr .esp)).mem := by
+    rw [me]
+    refine WS.sub fun r hr => ?_
+    simp only [List.mem_cons, List.not_mem_nil, or_false] at hr
+    rcases hr with rfl | rfl
+    · exact ⟨_, List.mem_append_left _ hp.wr, fun _ h => h⟩
+    · exact ⟨_, List.mem_append_right _ (List.mem_singleton_self _),
+        below_le_sub (by have := Cfg.stk_ge24 c; omega_arith) hp.sp_lo⟩
+  refine ⟨⟨hs₂, esp₂, rd₂, wr₂,
+    ⟨hcs (MP, c.C.p) (by simp [Cfg.consts]), hcs (MN, c.C.n) (by simp [Cfg.consts]),
+      hcs (ZERO, 0) (by simp [Cfg.consts]), hcs (ONE, 1) (by simp [Cfg.consts]),
+      (hcs (ONEP, c.mont 1) (by simp [Cfg.consts])).trans (by simp only [Cfg.mont, Cfg.R, Nat.one_mul]),
+      hcs (AP, c.mont c.C.a) (by simp [Cfg.consts]), hcs (B3P, c.mont (3 * c.C.b)) (by simp [Cfg.consts]),
+      hcs (GX, c.mont c.C.gx) (by simp [Cfg.consts]), hcs (GY, c.mont c.C.gy) (by simp [Cfg.consts]),
+      hcs (R2N, c.R * c.R % c.C.n) (by simp [Cfg.consts]), hcs (ONEN, c.R % c.C.n) (by simp [Cfg.consts]),
+      sv₂, tb₂⟩, wh₂, hp.sp_lo⟩,
+    by rw [show sv c (ptr s₀ A.sc) (u.setReg .esp (s₁.gpr .esp)) K = sv c (ptr s₀ A.sc) u K from rfl,
+      svS (by decide) (by decide)]; exact L.k,
+    by rw [show sv c (ptr s₀ A.sc) (u.setReg .esp (s₁.gpr .esp)) D = sv c (ptr s₀ A.sc) u D from rfl,
+      svS (by decide) (by decide)]; exact L.d,
+    by rw [show sv c (ptr s₀ A.sc) (u.setReg .esp (s₁.gpr .esp)) E = sv c (ptr s₀ A.sc) u E from rfl,
+      svS (by decide) (by decide)]; exact L.e,
+    hcs (RX, 0) (by simp [Cfg.consts]), hcs (RY, c.mont 1) (by simp [Cfg.consts]),
+    hcs (RZ, 0) (by simp [Cfg.consts]), hf,
+    fun x hx => by rw [me, b0 x hx, svE, L.k], b1, b2, fun r hr => ?_, by rw [hrA, me]; exact WS, fun h28 => ?_⟩
+  · by_cases he : r = .esp
+    · rw [he, esp₂]
+    · rw [g₂ r he, hgpr r (fun h => by
+        simp only [List.mem_cons, List.not_mem_nil, or_false] at h hr
+        rcases h with h | h | h | h | h
+        · exact hr (.inl h)
+        · exact hr (.inr (.inl h))
+        · exact hr (.inr (.inr (.inl h)))
+        · exact hr (.inr (.inr (.inr (.inl h))))
+        · exact he h), L.keep.1 r (fun h => by
+        simp only [List.mem_cons, List.not_mem_nil, or_false] at h hr
+        rcases h with h | h | h | h
+        · exact hr (.inl h)
+        · exact hr (.inr (.inl h))
+        · exact hr (.inr (.inr (.inl h)))
+        · exact hr (.inr (.inr (.inr (.inr h)))))]
+  · obtain hv : (u.setReg .esp (s₁.gpr .esp)).mem.readW (argAddr s₀ A.sc) 32 = arg s₀ A.sc := by
+      rw [me, WS.readW (Region.contains_self _ _) (fun r hr => by
+        simp only [List.mem_cons, List.not_mem_nil, or_false] at hr
+        rcases hr with rfl | rfl
+        · exact hp.arg_sc _ hsc
+        · exact arg_below4 (hp.sp_fit _ hsc) (by have := Cfg.stk_ge24 c; have := hp.sp_lo; omega_arith)) (by decide)]
+      rfl
+    obtain he : (u.setReg .esp (s₁.gpr .esp)).gpr .edi = arg s₀ A.sc := by
+      have := congrArg (BitVec.setWidth 32) hs₂.edi
+      simpa only [ptr, BitVec.setWidth_setWidth_of_le _ (by decide : 32 ≤ 64), BitVec.setWidth_eq] using this
+    refine Point.LadArg.of h28 (by rw [esp₂]; exact hp.sp_lo)
+      (by rw [esp₂]; have := hp.sp_fit _ hsc; simp only [Args.ao]; omega_arith) hn (by rw [esp₂]; exact hp.stk_sc)
+      (by rw [esp₂, rd₂, wr₂]; exact hp.arg_in _ hsc) (by rw [esp₂, he]; exact hv)
+      (by rw [esp₂]; exact hp.arg_sc _ hsc)
+
+/-- The setup and the tables, as the curve has them (`prepareWith`). -/
+theorem prep_wp (hc : CfgOk c) {s₀ : State} (hp : SetupPre c A s₀)
+    (hst : ∀ r ∈ s₀.wr, Region.Disjoint (below (s₀.gpr .esp) c.stk) r)
+    (hsp : SpOk (c.prepareWith A) c.stk) :
+    WP isa (c.prepareWith A) s₀ (St₁ c A s₀ (ptr s₀ A.sc)) := by
+  unfold Cfg.prepareWith at hsp ⊢
+  split
+  · rename_i hcall
+    rw [ite_eq_left hcall] at hsp
+    exact stage₁C hc hp hcall hst hsp.right
+  · exact stage₁ hc hp fun _ h => WP.block_nil h
+
+/-- `prep_wp`, then `rest`. -/
+theorem prep_ok (hc : CfgOk c) {s₀ : State} (hp : SetupPre c A s₀)
+    (hst : ∀ r ∈ s₀.wr, Region.Disjoint (below (s₀.gpr .esp) c.stk) r)
+    (hsp : SpOk (c.prepareWith A) c.stk) {rest : Prog isa} {Q : State → Prop}
+    (h : ∀ s, St₁ c A s₀ (ptr s₀ A.sc) s → WP isa rest s Q) :
+    WP isa (.seq (c.prepareWith A) rest) s₀ Q :=
+  WP.seq (WP.mono (prep_wp hc hp hst hsp) h)
 
 theorem toM_cmont (hc : CfgOk c) (x : Nat) : toM c.C.p (2 ^ (64 * c.n)) (c.mont x) = Fin.ofNat c.C.p x :=
   toM_mont (unitMod_pow_two hc.p_odd _)

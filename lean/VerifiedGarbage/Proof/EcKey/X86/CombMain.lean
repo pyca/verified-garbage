@@ -392,12 +392,12 @@ theorem publicKeyCombBody_ok (hc : CfgOk c) (hC : Law c.C) (hT : CombTbls c)
         size ≤ ofs (ptr s₀ 2) ((s₀.gpr .eax).setWidth 64 + BitVec.ofNat 64 (8 * i) + BitVec.ofNat 64 b)) ∧
       ∀ r ∈ s₀.wr ++ [below (s₀.gpr .esp) c.stk],
         Region.Disjoint ⟨(s₀.gpr .eax).setWidth 64, 8 * (c.combWords d).length⟩ r)
+    (hsp₀ : SpOk (c.prepareWith Args.publicKey) c.stk)
     (hsp₁ : SpOk c.gMul c.stk) (hsp₂ : SpOk c.pPow c.stk) (hsp₃ : SpOk (pkOps c) c.stk) :
     WP isa (.seq (c.prepareWith Args.publicKey) (.seq c.gMul (.seq c.pPow
       (Impl.EcKey.X86.Cfg.middle c)))) s₀ fun s' => PkKeep c s₀ s' ∧ PkPost c s₀ s' := by
   have hpR := unitMod_pow_two hc.p_odd (64 * c.n)
-  refine WP.seq (WP.mono (stage₁ hc hp.setup (rest := .block [])
-    (Q := St₁ c Args.publicKey s₀ (ptr s₀ 2)) (fun _ h => WP.block_nil h)) fun s₁ S₁ => ?_)
+  refine WP.seq (WP.mono (prep_wp hc hp.setup hp.stk_wr hsp₀) fun s₁ S₁ => ?_)
   refine stage₂Comb hc hC hT hCo S₁ hTb hp.stk_wr hsp₁ hsp₂ fun s₂ S₂ => ?_
   have h3 : (s₀.gpr .esp).toNat + 4 + 4 * 3 ≤ 2 ^ 32 := by have := hp.sp_fit; omega_using [this]
   refine WP.mono (middle_ok hc S₂.toKeep S₂.acc_lt S₂.flag hsp₃

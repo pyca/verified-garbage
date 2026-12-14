@@ -73,11 +73,7 @@ namespace Cfg
 variable (c : Impl.Ecdsa.X86.Cfg)
 
 /-- The signature's setup, with ECDH's arguments, and tables of bits. -/
-def prefix' : Prog isa :=
-  .seq (.block (c.setupWith Args.ecdh)) <|
-  .seq (bits (c.sl K) (bitsAt c.n 0) (8 * c.n)) <|
-  .seq (bits (c.sl EXPP) (bitsAt c.n 1) (8 * c.n)) <|
-  .seq (bits (c.sl EXPN) (bitsAt c.n 2) (8 * c.n)) (.block [])
+def prefix' : Prog isa := c.prepareWith Args.ecdh
 
 /-- The constants ECDH adds to the signature's. -/
 def consts : List (Nat × Nat) := [(R2P, c.R * c.R % c.C.p), (BP, c.mont c.C.b)]
@@ -133,6 +129,26 @@ def validate : Prog isa :=
   .seq (Mont.mulCall c.SP (c.sl QYM) (c.sl QY) (c.sl R2P)) <|
   .seq (fprog c.SP (curveOps c)) (.block (checkZero c (c.sl W1) ++ select c))
 
+/-- `peerAt` up to its checks of `x` and `y`: the constants, `x` and `y`, and
+the check of the key's first byte. -/
+def peerFront (i : Nat) : List Instr :=
+  (consts c).flatMap (fun (i, x) => setConst c.n (c.sl i) x) ++
+  ([.mov .ebx (.mem (Cfg.argOp i)), .alu .add .ebx (.imm 1)] : List Instr) ++ loadBytes c.C.len c.n (c.sl E) .ebx ++
+  ([.alu .add .ebx (.imm (BitVec.ofNat 32 c.C.len))] : List Instr) ++ loadBytes c.C.len c.n (c.sl QY) .ebx ++
+  checkLeadAt c i
+
+/-- `vg_<curve>_check_key`'s body: the checks of `x < p` and `y < p`, then
+`validate`, on the working space at `edi`. -/
+def checkBody : Prog isa :=
+  .seq (.block (checkLtP c (c.sl E) ++ checkLtP c (c.sl QY))) (validate c)
+
+/-- The checks of the key that argument `i` points to, and the point
+multiplied: `peerAt` and `validate`, or, where the curve calls them
+(`calls`), `peerFront` and a call of `vg_<curve>_check_key` (`checkBody`). -/
+def checkKey (i : Nat) : Prog isa :=
+  if c.calls then .seq (.block (peerFront c i)) (.call s!"vg_{c.SP.curve}_check_key" (checkBody c))
+  else .seq (.block (peerAt c i)) (validate c)
+
 /-- The ladder of the signature, from the point at `PX`, `PY`, `ONEP`
 (verification's `[v]Q`). -/
 def ladderQ : LadderCfg := { c.ladderCfg with G := c.pt PX PY ONEP }
@@ -152,7 +168,7 @@ def middle : Prog isa :=
 
 /-- `vg_ecdh_<curve>`. -/
 def exchange : Prog isa :=
-  .seq (prefix' c) <| .seq (.block (peer c)) <| .seq (validate c) <|
+  .seq (prefix' c) <| .seq (checkKey c 2) <|
   .seq (c.ecdhMul PX PY) <| .seq c.pPow (middle c)
 
 end Cfg

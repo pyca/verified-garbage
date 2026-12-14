@@ -58,7 +58,7 @@ theorem coreX_comb (hc : CfgOk c) (hL : Weierstrass.Law c.C) (hT : CombTbls c) (
   have hm := signComb_spMul hsp
   have hG : SpOk c.gMul c.stk := SpOk.left (SpOk.right (a := c.signPrep) hm)
   have hTl : SpOk c.signTail c.stk := SpOk.right (SpOk.right (a := c.signPrep) hm)
-  obtain ⟨tr, t, he, ha, hp⟩ := signComb_ok hc hL hT co hcd hG hTl (coreComb_pre h)
+  obtain ⟨tr, t, he, ha, hp⟩ := signComb_ok hc hL hT co hcd (SpOk.left hm) hG hTl (coreComb_pre h)
   refine ⟨tr, t, he, ha, ?_⟩
   simp only [coreK, coreSigOf, SignPost, ptr, BitVec.setWidth_append_eq_right] at hp ⊢
   generalize Spec.Ecdsa.signWith c.C

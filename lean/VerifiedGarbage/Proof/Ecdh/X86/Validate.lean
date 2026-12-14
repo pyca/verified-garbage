@@ -12,6 +12,8 @@ import VerifiedGarbage.Proof.Ecdsa.X86.SlotOps
 import VerifiedGarbage.Proof.Weierstrass.X86.Copy
 import VerifiedGarbage.Proof.Mont.X86.Instr
 import VerifiedGarbage.Proof.Ecdsa.X86.CallWs
+import VerifiedGarbage.Proof.Ecdsa.X86.Scalar
+import VerifiedGarbage.Proof.Framework.X86.RegUpd
 
 /-!
 # ECDH on x86 (32-bit): the peer's point, `[d]P` and `Z^(p-2)`
@@ -321,6 +323,185 @@ theorem validate_ok (hc : CfgOk c) {base : Addr} {s : State} (hs : Scr s base si
     · rw [qy, Mp.y]
     · show toM _ _ (wordsVal s₄.mem base (c.sl GY) c.n) = _
       rw [F₄.gy, toM_cmont hc]
+
+/-- What the checks of the key write. -/
+abbrev ckW (c : Cfg) : List (Nat × Nat) :=
+  slW c [R2P, BP, E, QY] ++ [(c.sl FLAG, 4)] ++ (slWk c [QXM, QYM, TMP, W0, W1, W2, W3, PY] ++ [(c.sl FLAG, 4)])
+
+/-- What the checks of the key leave, from `s`, with the key at `q`. -/
+abbrev CkPost (c : Cfg) (base : Addr) (s : State) (q : Addr) (s' : State) : Prop :=
+  Scr s' base size c.dep ∧ (∀ r, r ∉ clob → s'.gpr r = s.gpr r) ∧ s'.rd = s.rd ∧ s'.wr = s.wr ∧
+    Unch base (ckW c) s.mem s'.mem ∧
+    sv c base s' E = ofBytes (Spec.Ecdsa.bytesAt s.mem (q + BitVec.ofNat 64 1) c.C.len) ∧
+    sv c base s' QY = ofBytes (Spec.Ecdsa.bytesAt s.mem (q + BitVec.ofNat 64 (1 + c.C.len)) c.C.len) ∧
+    flagW c base s' = mask32 (PeerOk c base s' ((s.mem q = 4 ∧ sv c base s' E < c.C.p) ∧ sv c base s' QY < c.C.p)) ∧
+    sv c base s' PX < c.C.p ∧ sv c base s' PY < c.C.p ∧
+    toM c.C.p (2 ^ (64 * c.n)) (sv c base s' PX) =
+      (if PeerOk c base s' ((s.mem q = 4 ∧ sv c base s' E < c.C.p) ∧ sv c base s' QY < c.C.p)
+        then Fin.ofNat c.C.p (sv c base s' E) else Fin.ofNat c.C.p c.C.gx) ∧
+    toM c.C.p (2 ^ (64 * c.n)) (sv c base s' PY) =
+      (if PeerOk c base s' ((s.mem q = 4 ∧ sv c base s' E < c.C.p) ∧ sv c base s' QY < c.C.p)
+        then Fin.ofNat c.C.p (sv c base s' QY) else Fin.ofNat c.C.p c.C.gy)
+
+/-- `validate`'s result, from a state `t` whose `x` and `y` are `X` and `Y`
+and whose flag holds the checks so far, as `CkPost` states it. -/
+theorem ck_of_validate (hc : CfgOk c) {base : Addr} {s t u z : State} {q : Addr} {X Y : Nat}
+    (hn : base.toNat + size ≤ 2 ^ 32)
+    (hX : sv c base t E = X) (hY : sv c base t QY = Y)
+    (hzm : z.mem = u.mem)
+    (V : flagW c base u = mask32 (PeerOk c base t ((s.mem q = 4 ∧ X < c.C.p) ∧ Y < c.C.p)) ∧
+      sv c base u PX < c.C.p ∧ sv c base u PY < c.C.p ∧
+      toM c.C.p (2 ^ (64 * c.n)) (sv c base u PX) =
+        (if PeerOk c base t ((s.mem q = 4 ∧ X < c.C.p) ∧ Y < c.C.p) then Fin.ofNat c.C.p (sv c base t E)
+          else Fin.ofNat c.C.p c.C.gx) ∧
+      toM c.C.p (2 ^ (64 * c.n)) (sv c base u PY) =
+        (if PeerOk c base t ((s.mem q = 4 ∧ X < c.C.p) ∧ Y < c.C.p) then Fin.ofNat c.C.p (sv c base t QY)
+          else Fin.ofNat c.C.p c.C.gy))
+    (Uv : Unch base (slWk c [QXM, QYM, TMP, W0, W1, W2, W3, PY] ++ [(c.sl FLAG, 4)]) t.mem u.mem) :
+    sv c base z E = X ∧ sv c base z QY = Y ∧
+    flagW c base z = mask32 (PeerOk c base z ((s.mem q = 4 ∧ sv c base z E < c.C.p) ∧ sv c base z QY < c.C.p)) ∧
+    sv c base z PX < c.C.p ∧ sv c base z PY < c.C.p ∧
+    toM c.C.p (2 ^ (64 * c.n)) (sv c base z PX) =
+      (if PeerOk c base z ((s.mem q = 4 ∧ sv c base z E < c.C.p) ∧ sv c base z QY < c.C.p)
+        then Fin.ofNat c.C.p (sv c base z E) else Fin.ofNat c.C.p c.C.gx) ∧
+    toM c.C.p (2 ^ (64 * c.n)) (sv c base z PY) =
+      (if PeerOk c base z ((s.mem q = 4 ∧ sv c base z E < c.C.p) ∧ sv c base z QY < c.C.p)
+        then Fin.ofNat c.C.p (sv c base z QY) else Fin.ofNat c.C.p c.C.gy) := by
+  have h0 := hc.n0
+  have h7 := hc.n10
+  obtain eE : sv c base z E = sv c base t E := by
+    show wordsVal z.mem _ _ _ = _
+    rw [hzm]; exact sv_unch Uv h7 hn (by decide) (apart_append (apart_slWk (by decide) (by decide)) (apart_flag h0 (by decide)))
+  obtain eQ : sv c base z QY = sv c base t QY := by
+    show wordsVal z.mem _ _ _ = _
+    rw [hzm]; exact sv_unch Uv h7 hn (by decide) (apart_append (apart_slWk (by decide) (by decide)) (apart_flag h0 (by decide)))
+  obtain ⟨f, px, py, ex, ey⟩ := V
+  obtain hP : PeerOk c base z ((s.mem q = 4 ∧ sv c base z E < c.C.p) ∧ sv c base z QY < c.C.p) ↔
+      PeerOk c base t ((s.mem q = 4 ∧ X < c.C.p) ∧ Y < c.C.p) := by
+    simp only [PeerOk]; rw [eE, eQ, hX, hY]
+  obtain fw : flagW c base z = flagW c base u := by simp only [flagW]; rw [hzm]
+  obtain pxz : sv c base z PX = sv c base u PX := by show wordsVal z.mem _ _ _ = _; rw [hzm]
+  obtain pyz : sv c base z PY = sv c base u PY := by show wordsVal z.mem _ _ _ = _; rw [hzm]
+  refine ⟨eE.trans hX, eQ.trans hY, ?_, by rw [pxz]; exact px, by rw [pyz]; exact py, ?_, ?_⟩
+  · rw [fw, f]
+    unfold mask32
+    by_cases h : PeerOk c base t ((s.mem q = 4 ∧ X < c.C.p) ∧ Y < c.C.p)
+    · rw [ite_eq_left h, ite_eq_left (hP.mpr h)]
+    · rw [ite_eq_right h, ite_eq_right (fun h' => h (hP.mp h'))]
+  · rw [pxz, ex]
+    by_cases h : PeerOk c base t ((s.mem q = 4 ∧ X < c.C.p) ∧ Y < c.C.p)
+    · rw [ite_eq_left h, ite_eq_left (hP.mpr h), eE]
+    · rw [ite_eq_right h, ite_eq_right (fun h' => h (hP.mp h'))]
+  · rw [pyz, ey]
+    by_cases h : PeerOk c base t ((s.mem q = 4 ∧ X < c.C.p) ∧ Y < c.C.p)
+    · rw [ite_eq_left h, ite_eq_left (hP.mpr h), eQ]
+    · rw [ite_eq_right h, ite_eq_right (fun h' => h (hP.mp h'))]
+
+/-- `[outW]` misses the constants and the saved registers. -/
+theorem fixedOk_outW (hn : c.n < 10) : FixedOk c [Mont.outW] := fun w hw => by
+  rw [List.mem_singleton.mp hw]
+  have hsz : size = 8192 := rfl
+  exact Or.inr (by have := sl_le c hn (i := 12) (by decide); show _ ≤ 8192; omega_arith)
+
+/-- The checks of the key that argument `i` points to, and the point
+multiplied (`checkKey`), from a state whose flag is all ones. -/
+theorem checkKey_ok (hc : CfgOk c) {base : Addr} {s : State} (hs : Scr s base size c.dep)
+    {g : Reg → BitVec 32} (F : Fixed c base g s.mem) {q32 : BitVec 32} {i : Nat}
+    (hq : ∀ t : State, t.gpr .esp = s.gpr .esp → t.rd ++ t.wr = s.rd ++ s.wr →
+      Outside base 0 size s.mem t.mem → readSrc t (.mem (Cfg.argOp i)) = some q32)
+    (hqfit : q32.toNat + (1 + 2 * c.C.len) ≤ 2 ^ 32)
+    (hin : (⟨q32.setWidth 64, 1 + 2 * c.C.len⟩ : Region) ∈ s.rd ++ s.wr)
+    (hd : Region.Disjoint ⟨q32.setWidth 64, 1 + 2 * c.C.len⟩ ⟨base, size⟩)
+    (hfl : flagW c base s = BitVec.allOnes 32)
+    (hst : ∀ r ∈ s.wr, Region.Disjoint (below (s.gpr .esp) c.stk) r)
+    (hsp24 : c.stk ≤ (s.gpr .esp).toNat)
+    (hsp : SpOk (Impl.Ecdh.X86.Cfg.checkKey c i) c.stk) :
+    WP isa (Impl.Ecdh.X86.Cfg.checkKey c i) s (CkPost c base s (q32.setWidth 64)) := by
+  have h0 := hc.n0
+  have h7 := hc.n10
+  have hn := hs.nowrap
+  have hsz : size = 8192 := rfl
+  obtain hmp := F.mp
+  unfold Impl.Ecdh.X86.Cfg.checkKey at hsp ⊢
+  split
+  · rename_i hcall
+    rw [ite_eq_left hcall] at hsp
+    obtain he : 24 + (c.stk - 24) = c.stk := by have := Cfg.stk_ge24 c; omega_arith
+    obtain hde : c.dep ≤ c.stk - 24 := by have := Cfg.stk_ge24d c; omega_arith
+    obtain hspB : SpOk (Impl.Ecdh.X86.Cfg.checkBody c) (20 + (c.stk - 24)) :=
+      ⟨(SpOk.right hsp).1, by
+        have h := (SpOk.right hsp).2; have := Cfg.stk_ge24 c
+        change stackUse (Impl.Ecdh.X86.Cfg.checkBody c) + 4 ≤ c.stk at h; omega_arith⟩
+    refine WP.seq (WP.mono (peerFront_ok hc hs hq hqfit hin hd) fun s₈ ⟨hs₈, k₈, U₈, r2, bp, xE, yQ, f₈⟩ => ?_)
+    obtain esp₈ : s₈.gpr .esp = s.gpr .esp := k₈.1 _ (by decide)
+    obtain hst₈ : ∀ r ∈ s₈.wr, Region.Disjoint (below (s₈.gpr .esp) (24 + (c.stk - 24))) r := fun r hr => by
+      rw [k₈.2.2] at hr; rw [esp₈, he]; exact hst r hr
+    obtain hsp₈ : 24 + (c.stk - 24) ≤ (s₈.gpr .esp).toNat := by rw [esp₈, he]; exact hsp24
+    obtain ⟨hsE', -, -, U₀, -, -⟩ := callEntry_ws hs₈ hst₈ hsp₈
+    obtain hsE := hsE'.mono hde
+    obtain ap0 : ∀ {j}, j < 45 → ∀ w ∈ [Mont.outW], c.sl j + 8 * c.n ≤ w.1 ∨ w.1 + w.2 ≤ c.sl j :=
+      fun hj w hw => by rw [List.mem_singleton.mp hw]; exact Or.inl (by have := sl_le c h7 hj; omega_arith)
+    obtain sv0 : ∀ {j}, j < 45 → sv c base s₈.callEntry j = sv c base s₈ j := fun hj =>
+      U₀.wordsVal (ap0 hj) (by have := sl_le c h7 hj; omega_arith)
+    obtain UE : Unch base (slW c [R2P, BP, E, QY] ++ [(c.sl FLAG, 4)] ++ [Mont.outW]) s.mem s₈.callEntry.mem :=
+      U₈.trans U₀
+    obtain FE : Fixed c base g s₈.callEntry.mem :=
+      F.unch h7 hn (((fixedOk_slW (l := [R2P, BP, E, QY]) (by decide)).append fixedOk_flag).append
+        (fixedOk_outW h7)) UE
+    obtain flE : flagW c base s₈.callEntry = flagW c base s₈ := by
+      simp only [flagW]
+      exact Unch.readW32 U₀ (fun w hw => by
+        rw [List.mem_singleton.mp hw]
+        exact Or.inl (show c.sl FLAG + 4 ≤ 8192 by have := sl_le c h7 (i := FLAG) (by decide); omega_arith))
+        (by have := sl_le c h7 (i := FLAG) (by decide); omega_arith)
+    refine WP.mono (WP.callWs hs₈ hst₈ hsp₈ hspB (Q := CkPost c base s (q32.setWidth 64)) ?_) fun s' ⟨_, q⟩ => q
+    unfold Impl.Ecdh.X86.Cfg.checkBody
+    refine WP.seq (WP.mono (checks_ok hc hsE FE.mp) fun s₉ ⟨hs₉, k₉, O₉, f₉⟩ => ?_)
+    obtain F₉ : Fixed c base g s₉.mem := FE.unch h7 hn fixedOk_flag O₉.unch
+    obtain e₉ : ∀ {j}, j < 45 → j ≠ FLAG → sv c base s₉ j = sv c base s₈ j := fun hj hf =>
+      (sv_flag O₉ h0 h7 hn hj hf).trans (sv0 hj)
+    obtain hf₉ : flagW c base s₉ = mask32 ((s.mem (q32.setWidth 64) = 4 ∧
+        sv c base s₉ E < c.C.p) ∧ sv c base s₉ QY < c.C.p) := by
+      rw [f₉, flE, f₈, hfl, BitVec.allOnes_and, sv0 (by decide), sv0 (by decide), mask32_and, mask32_and,
+        e₉ (j := E) (by decide) (by decide), e₉ (j := QY) (by decide) (by decide)]
+    refine WP.mono (validate_ok hc hs₉ F₉ (by rw [e₉ (by decide) (by decide)]; exact r2)
+      (by rw [e₉ (by decide) (by decide)]; exact bp) hf₉)
+      fun u ⟨hsu, gu, rdu, wru, Uv, V⟩ => ?_
+    obtain ⟨eX, eY, rest⟩ := ck_of_validate (z := u.setReg .esp (s₈.gpr .esp)) hc hn rfl rfl rfl V Uv
+    obtain gE : ∀ r, r ∉ clob → u.gpr r = s₈.callEntry.gpr r := fun r hr => by
+      rw [gu r hr, k₉.1 r (fun h => hr ((show ∀ x ∈ [Reg.eax, .edx], x ∈ clob by decide) r h))]
+    refine ⟨⟨fun r hr => gE r (fun h => hr ((show ∀ x ∈ clob, x ∈ powClob by decide) r h)),
+      by rw [rdu, k₉.2.1], by rw [wru, k₉.2.2]⟩, ?_⟩
+    refine ⟨hs₈.of_eq (by rw [RegUpd.gpr_setReg_of_ne _ _ (by decide), gE _ (by decide),
+        State.callEntry_gpr _ (by decide)]) (by rw [RegUpd.gpr_setReg_self])
+        (by rw [RegUpd.wr_setReg, wru, k₉.2.2, State.callEntry_wr]),
+      fun r hr => ?_, by rw [RegUpd.rd_setReg, rdu, k₉.2.1, State.callEntry_rd, k₈.2.1],
+      by rw [RegUpd.wr_setReg, wru, k₉.2.2, State.callEntry_wr, k₈.2.2], ?_,
+      eX.trans ((e₉ (j := E) (by decide) (by decide)).trans xE),
+      eY.trans ((e₉ (j := QY) (by decide) (by decide)).trans yQ), rest⟩
+    · by_cases he : r = .esp
+      · rw [he, RegUpd.gpr_setReg_self, esp₈]
+      · rw [RegUpd.gpr_setReg_of_ne _ _ he, gE r hr, State.callEntry_gpr _ he,
+          k₈.1 r (fun h => hr ((show ∀ x ∈ [Reg.eax, .ebx, .edx], x ∈ clob by decide) r h))]
+    · refine ((UE.trans O₉.unch).trans Uv).mono fun w hw => ?_
+      rcases List.mem_append.mp hw with hw | hw
+      · rcases List.mem_append.mp hw with hw | hw
+        · rcases List.mem_append.mp hw with hw | hw
+          · exact List.mem_append_left _ hw
+          · rw [List.mem_singleton.mp hw]
+            exact List.mem_append_right _ (List.mem_append_left _ (List.mem_append_right _ (by simp [wkW])))
+        · exact List.mem_append_right _ (List.mem_append_right _ hw)
+      · exact List.mem_append_right _ hw
+  · refine WP.seq (WP.mono (peer_ok hc hs hq hqfit hin hd hmp) fun s₃ ⟨hs₃, k₃, U₃, r2, bp, xE, yQ, f₃⟩ => ?_)
+    obtain F₃ : Fixed c base g s₃.mem :=
+      F.unch h7 hn ((fixedOk_slW (l := [R2P, BP, E, QY]) (by decide)).append fixedOk_flag) U₃
+    obtain hf₃ : flagW c base s₃ = mask32 ((s.mem (q32.setWidth 64) = 4 ∧
+        sv c base s₃ E < c.C.p) ∧ sv c base s₃ QY < c.C.p) := by
+      rw [f₃, hfl, BitVec.allOnes_and, mask32_and, mask32_and]
+    refine WP.mono (validate_ok hc hs₃ F₃ r2 bp hf₃) fun u ⟨hsu, gu, rdu, wru, Uv, V⟩ => ?_
+    obtain ⟨eX, eY, rest⟩ := ck_of_validate (z := u) hc hn rfl rfl rfl V Uv
+    refine ⟨hsu, fun r hr => by rw [gu r hr, k₃.1 r (fun h => hr ((show ∀ x ∈ [Reg.eax, .ebx, .edx], x ∈ clob by decide) r h))],
+      by rw [rdu, k₃.2.1], by rw [wru, k₃.2.2], U₃.trans Uv, eX.trans xE, eY.trans yQ, rest⟩
 
 /-!
 ## `[d]P` and `Z^(p-2)`

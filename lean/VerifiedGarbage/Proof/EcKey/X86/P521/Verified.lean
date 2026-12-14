@@ -67,7 +67,7 @@ theorem pk_ok (hC : Weierstrass.Law Spec.P521.curve) {s₀ : State}
 theorem pk_ct (hC : Weierstrass.Law Spec.P521.curve) :
     ConstantTime isa (PkCombPre p521Comb) (PkCombPub p521d) publicKeyP521 :=
   publicKeyComb_ct (d := p521d) (p521Comb_ok) hC (p521Comb_tables hC) rfl p521Comb_shape
-    (p521Comb_gMul hC) pkCT (PkCombSp.of pk_sp).g
+    (p521Comb_gMul hC) pkCT (PkCombSp.of pk_sp)
 
 abbrev pkSpec : Contract isa :=
   Spec.EcKey.P521.inst.publicKeyContract (X86.abi.withConsts p521Comb.combConsts) 24

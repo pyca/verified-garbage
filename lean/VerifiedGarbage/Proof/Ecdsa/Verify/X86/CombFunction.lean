@@ -256,7 +256,7 @@ theorem vComb_ok (hC : Weierstrass.Law Spec.P256.curve) (hI : Weierstrass.X86.In
   have hp₁ := hp.toVPre.symAddr P hp.sp4
   have ht := vPrefixTables (d := p256d) rfl hp P
   refine WP.mono (verifyCombBody_ok (p256Comb_ok hI) hC p256Comb_nEnc (p256Comb_tables hC) hCo
-    (fun _ => p256Comb_am3) hp₁
+    (fun _ => p256Comb_am3) hp₁ (hp.keyStk P)
     (fun d hd => by have e : p256d = d := Option.some.inj hd; subst d; exact ht)
     (Cfg.stk_comb (d := p256d) rfl) signComb_spG vCombBody_sp)
     fun s₂ ⟨K, post⟩ => ?_
@@ -314,7 +314,7 @@ theorem vComb_ct (hC : Weierstrass.Law Spec.P256.curve) (hI : Weierstrass.X86.In
   have ht₂ := vPrefixTables (d := p256d) rfl hq Q
   have hg' : s.gpr .eax = t.gpr .eax := by rw [P.addr, Q.addr, hg]
   exact vCombBody_rel (d := p256d) (p256Comb_ok hI) hC p256Comb_nEnc (p256Comb_tables hC) rfl p256Comb_shape
-    (fun _ => p256Comb_am3) p256VerifyCT hp₁ hq₁ ht₁ ht₂ he' ha'
+    (fun _ => p256Comb_am3) p256VerifyCT hp₁ hq₁ (hp.keyStk P) (hq.keyStk Q) ht₁ ht₂ he' ha'
     (vPoints_rel (p256Comb_ok hI) hC (p256Comb_tables hC) p256Comb_shape p256Comb_am3 hp₁ hq₁ ht₁ ht₂
       he' ha' hpub hg' signComb_spG)
     signComb_spG vCombBody_sp _ _ _ _ _ _ ⟨rfl, rfl⟩ e₁ e₂
