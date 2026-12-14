@@ -817,4 +817,224 @@ theorem hashR_ok {p : Spec.SlhDsa.Params} (h16 : p.n = 16)
 
 end HEnv
 
+/-! ## The digest -/
+
+theorem bytesAt_add (m : Mem) (A : Addr) (x y : Nat) :
+    bytesAt m A (x + y) = bytesAt m A x ++ bytesAt m (A + BitVec.ofNat 64 x) y := by
+  simp only [bytesAt, List.range_add, List.map_append, List.map_map]
+  congr 1
+  apply List.map_congr_left
+  intro i _
+  simp only [Function.comp_apply, BitVec.ofNat_add, BitVec.add_assoc]
+
+theorem mgfPrep_eq {p : Spec.SlhDsa.Params} (h16 : p.n = 16) (r : Reg) :
+    Impl.SlhDsa.PPC64LE.Sha2.mgfPrep p r = copyWords .r19 oMb r 0 2 ++
+      (copyWords .r19 (oMb + 16) .r19 Layout.oPkSeed 2 ++
+        ([.li .r9 0, .store .w .r9 .r19 (oMb + 64)] : List Instr)) := by
+  simp only [Impl.SlhDsa.PPC64LE.Sha2.mgfPrep, h16, List.append_assoc]
+
+namespace HEnv
+variable (E : HEnv)
+
+theorem in_piece {A : Addr} {l : Nat} (hp : E.Piece A l) {t : State} (hc : E.C t) : InRegions (t.rd ++ t.wr) A l :=
+  hp.cov t hc A l ⟨_, List.mem_singleton_self _, Region.contains_self _ _⟩
+
+/-- MGF1's seed around the hash at `oMb + 32`: `R` (16 bytes at `r`) and
+`PK.seed` before it, the counter 0 after it. -/
+theorem mgf_ok {p : Spec.SlhDsa.Params} (h16 : p.n = 16) {r : Reg} (hr : r ∈ E.R) (hr7 : r ≠ .r7) (hr0 : r ≠ .r0)
+    (pR : E.Piece (E.val r) 16) (sR : Region.Disjoint ⟨E.val r, 16⟩ ⟨E.S, 65536⟩)
+    {t : State} (hc : E.C t) {Q : State → Prop}
+    (k : ∀ t', E.C t' → bytesAt t'.mem (at' E.S oMb) 68 = bytesAt t.mem (E.val r) 16 ++
+        bytesAt t.mem (at' E.S Layout.oPkSeed) 16 ++ bytesAt t.mem (at' E.S (oMb + 32)) 32 ++ [0, 0, 0, 0] →
+      Frame [⟨at' E.S oMb, 68⟩] t.mem t'.mem → Q t') :
+    WP isa (.block (Impl.SlhDsa.PPC64LE.Sha2.mgfPrep p r)) t Q := by
+  have oP : Layout.oPkSeed = 1728 := rfl
+  have hb := E.r19 hc
+  have hR := E.cst hc r hr
+  rw [mgfPrep_eq h16]
+  refine WP.block_append (WP.mono (Blocks.copyWords_ok (s := t) (t := .r19) (sr := r) (d₁ := 0) (d₂ := oMb) (w := 2)
+    ⟨by decide, by decide⟩ ⟨hr7, hr0⟩ (by decide) (by decide)
+    (by rw [hR, BitVec.add_zero]; exact E.in_piece pR hc)
+    (by rw [hb]; exact E.in_scr hc rfl (by rw [oMb_eq]; omega))
+    (by rw [hb, hR, BitVec.add_zero]; exact (sR.sub_right (E.sub_scr (by rw [oMb_eq]; omega))).symm)
+    (by decide) (by decide)) fun t₂ c₂ => ?_)
+  have hb₂ : t₂.gpr .r19 = E.S := by rw [c₂.gpr _ (by decide), hb]
+  refine WP.block_append (WP.mono (Blocks.copyWords_ok (s := t₂) (t := .r19) (sr := .r19) (d₁ := Layout.oPkSeed)
+    (d₂ := oMb + 16) (w := 2) ⟨by decide, by decide⟩ ⟨by decide, by decide⟩ (by decide) (by decide)
+    (by rw [hb₂]; exact E.in_scr' hc c₂.wr (by rw [oP]; omega))
+    (by rw [hb₂]; exact E.in_scr hc c₂.wr (by rw [oMb_eq]; omega))
+    (by rw [hb₂]; exact E.disj_scr (.inr (by rw [oMb_eq, oP]; omega)) (by rw [oMb_eq]; omega) (by rw [oP]; omega))
+    (by decide) (by decide)) fun t₃ c₃ => ?_)
+  have hb₃ : t₃.gpr .r19 = E.S := by rw [c₃.gpr _ (by decide), hb₂]
+  refine wp_li (is := [.store .w .r9 .r19 (oMb + 64)]) (by decide) fun t₄ u₄ =>
+    wp_sw (a := at' E.S (oMb + 64)) (by decide) (by decide) (by rw [u₄.other _ (by decide), hb₃])
+      (by rw [u₄.wr, c₃.wr, c₂.wr]; exact E.in_scr hc rfl (by rw [oMb_eq]; omega)) fun t₆ u₆ => WP.block_nil ?_
+  have f₂ : Frame [⟨at' E.S oMb, 16⟩] t.mem t₂.mem := by have := c₂.frame; rwa [hb] at this
+  have f₃ : Frame [⟨at' E.S (oMb + 16), 16⟩] t₂.mem t₃.mem := by have := c₃.frame; rwa [hb₂] at this
+  have m₆ : t₆.mem = t₃.mem.writeW (at' E.S (oMb + 64)) ((BitVec.ofNat 64 0).setWidth 32) := by
+    rw [u₆.mem, u₄.gpr, u₄.mem]
+  have f₆ : Frame [⟨at' E.S (oMb + 64), 4⟩] t₃.mem t₆.mem := by
+    rw [m₆]; exact Blocks.frame_writeW (w := 32) _ _ _ (by decide)
+  have dis : ∀ {o l o' l' : Nat}, (o + l ≤ o' ∨ o' + l' ≤ o) → o + l ≤ 68 → o' + l' ≤ 68 →
+      ∀ q ∈ [(⟨at' E.S (oMb + o'), l'⟩ : Region)], Region.Disjoint ⟨at' E.S (oMb + o), l⟩ q := by
+    intro o l o' l' h h₁ h₂ q hq
+    simp only [List.mem_singleton] at hq; subst hq
+    exact E.disj_scr (by omega) (by rw [oMb_eq]; omega) (by rw [oMb_eq]; omega)
+  have e0 : at' E.S oMb = at' E.S (oMb + 0) := rfl
+  have sub : ∀ {o l : Nat}, o + l ≤ 68 → ∀ q ∈ [(⟨at' E.S (oMb + o), l⟩ : Region)],
+      ∃ q' ∈ [(⟨at' E.S oMb, 68⟩ : Region)], Region.Sub q q' := fun h q hq => by
+    simp only [List.mem_singleton] at hq; subst hq
+    exact ⟨_, List.mem_singleton_self _, Offset.sub E.S (by omega) (by omega)⟩
+  have F : Frame [⟨at' E.S oMb, 68⟩] t.mem t₆.mem :=
+    ((f₂.sub (sub (o := 0) (by omega))).trans (f₃.sub (sub (by omega)))).trans (f₆.sub (sub (by omega)))
+  refine k t₆ (E.call (rs := [⟨at' E.S oMb, 68⟩]) hc (by rw [u₆.rd, u₄.rd, c₃.rd, c₂.rd])
+      (by rw [u₆.wr, u₄.wr, c₃.wr, c₂.wr]) (by rw [u₆.sp, u₄.sp, c₃.sp, c₂.sp])
+      (fun q hq => by
+        have n9 : q ≠ .r9 := by intro e; subst e; revert hq; decide
+        have n7 : q ≠ .r7 := by intro e; subst e; revert hq; decide
+        rw [u₆.gpr, u₄.other q n9, c₃.gpr q n7, c₂.gpr q n7]) F
+      fun q hq => by
+        simp only [List.mem_singleton] at hq; subst hq
+        exact E.workFree (by decide) (by decide)) ?_ F
+  -- the bytes, in four parts
+  rw [show (68 : Nat) = 16 + (16 + (32 + 4)) from rfl, bytesAt_add, bytesAt_add, bytesAt_add,
+    Thash4Sha2.add_ofNat, Thash4Sha2.add_ofNat, Thash4Sha2.add_ofNat]
+  show bytesAt t₆.mem (at' E.S oMb) 16 ++ (bytesAt t₆.mem (at' E.S (oMb + 16)) 16 ++
+    (bytesAt t₆.mem (at' E.S (oMb + 32)) 32 ++ bytesAt t₆.mem (at' E.S (oMb + 64)) 4)) = _
+  have p1 : bytesAt t₆.mem (at' E.S oMb) 16 = bytesAt t.mem (E.val r) 16 := by
+    rw [bytesAt_frame f₆ (by rw [e0]; exact dis (by omega) (by omega) (by omega)) (by decide),
+      bytesAt_frame f₃ (by rw [e0]; exact dis (by omega) (by omega) (by omega)) (by decide)]
+    exact Blocks.bytesAt_ext fun q hq => by
+      have := c₂.bytes q hq; rwa [hb, hR, BitVec.add_zero] at this
+  have p2 : bytesAt t₆.mem (at' E.S (oMb + 16)) 16 = bytesAt t.mem (at' E.S Layout.oPkSeed) 16 := by
+    rw [bytesAt_frame f₆ (dis (by omega) (by omega) (by omega)) (by decide)]
+    have e3 : bytesAt t₃.mem (at' E.S (oMb + 16)) 16 = bytesAt t₂.mem (at' E.S Layout.oPkSeed) 16 :=
+      Blocks.bytesAt_ext fun q hq => by have := c₃.bytes q hq; rwa [hb₂] at this
+    rw [e3]
+    exact bytesAt_frame f₂ (fun q hq => by
+      simp only [List.mem_singleton] at hq; subst hq
+      exact E.disj_scr (.inl (by rw [oMb_eq, oP]; omega)) (by rw [oP]; omega) (by rw [oMb_eq]; omega)) (by decide)
+  have p3 : bytesAt t₆.mem (at' E.S (oMb + 32)) 32 = bytesAt t.mem (at' E.S (oMb + 32)) 32 := by
+    rw [bytesAt_frame f₆ (dis (by omega) (by omega) (by omega)) (by decide),
+      bytesAt_frame f₃ (dis (by omega) (by omega) (by omega)) (by decide),
+      bytesAt_frame f₂ (by rw [e0]; exact dis (by omega) (by omega) (by omega)) (by decide)]
+  have p4 : bytesAt t₆.mem (at' E.S (oMb + 64)) 4 = [0, 0, 0, 0] := by
+    rw [m₆, Blocks.bytesAt_writeW32]; rfl
+  rw [p1, p2, p3, p4]
+  simp only [List.append_assoc]
+
+/-- `hashD`: the digest `SHA-256(R ‖ PK.seed ‖ D ‖ toByte(0, 4))`, `D` being
+`SHA-256(R ‖ PK.seed ‖ PK.root ‖ M′)`, `R` the 16 bytes at `r`, to `oDigest`. -/
+theorem hashD_ok {p : Spec.SlhDsa.Params} (h16 : p.n = 16)
+    (r20 : .r20 ∈ E.R) (r21 : .r21 ∈ E.R) (r22 : .r22 ∈ E.R) (r23 : .r23 ∈ E.R)
+    {r : Reg} (hr : r ∈ E.R) (hr7 : r ≠ .r7) (hr0 : r ≠ .r0)
+    (pR : E.Piece (E.val r) 16) (sR : Region.Disjoint ⟨E.val r, 16⟩ ⟨E.S, 65536⟩)
+    (pctx : E.Piece (E.val .r22) (E.val .r23).toNat) (pmsg : E.Piece (E.val .r20) (E.val .r21).toNat)
+    (hlen : 50 + (E.val .r23).toNat + (E.val .r21).toNat < 2 ^ 64)
+    (hDf : E.Free ⟨at' E.S Layout.oDigest, 32⟩)
+    {t : State} (hc : E.C t) {Q : State → Prop}
+    (k : ∀ t', E.C t' → bytesAt t'.mem (at' E.S Layout.oDigest) 32 = Spec.Sha256.hash (bytesAt t.mem (E.val r) 16 ++
+        bytesAt t.mem (at' E.S Layout.oPkSeed) 16 ++ Spec.Sha256.hash (bytesAt t.mem (E.val r) 16 ++
+          bytesAt t.mem (at' E.S Layout.oPkSeed) 16 ++ bytesAt t.mem (at' E.S Layout.oPkRoot) 16 ++
+          bytesAt t.mem (at' E.S Layout.oHdr) 2 ++ bytesAt t.mem (E.val .r22) (E.val .r23).toNat ++
+          bytesAt t.mem (E.val .r20) (E.val .r21).toNat) ++ [0, 0, 0, 0]) →
+      Frame [hashW E.S, ⟨at' E.S Layout.oDigest, 32⟩, below E.SP 48] t.mem t'.mem → Q t') :
+    WP isa (Impl.SlhDsa.PPC64LE.Sha2.hashD p r) t Q := by
+  have oP : Layout.oPkSeed = 1728 := rfl
+  have oD : Layout.oDigest = 1792 := rfl
+  have l23 := (E.val .r23).isLt
+  have l21 := (E.val .r21).isLt
+  unfold Impl.SlhDsa.PPC64LE.Sha2.hashD
+  have e : ([([Impl.SlhDsa.PPC64LE.Thash4.mov .r5 r], p.n), ([.addi .r5 .r19 Layout.oPkSeed], p.n),
+      ([.addi .r5 .r19 Layout.oPkRoot], p.n)] : List (List Instr × Nat)) =
+      ([([Impl.SlhDsa.PPC64LE.Thash4.mov .r5 r], 16, E.val r),
+        ([.addi .r5 .r19 Layout.oPkSeed], 16, at' E.S Layout.oPkSeed),
+        ([.addi .r5 .r19 Layout.oPkRoot], 16, at' E.S Layout.oPkRoot)] : List (List Instr × Nat × Addr)).map
+        fun q => (q.1, q.2.1) := by simp [h16]
+  rw [e, h16]
+  -- the hash of the message
+  refine WP.seq (E.hashM_ok r20 r21 r22 r23
+    (fun q hq => by
+      simp only [List.mem_cons, List.not_mem_nil, or_false] at hq
+      rcases hq with rfl | rfl | rfl
+      · exact ⟨E.mv_reg0 (by decide) hr0 hr, pR⟩
+      · exact ⟨E.mv_lea (d := .r5) (o := Layout.oPkSeed) (by decide) (by decide),
+          E.piece_scr (o := Layout.oPkSeed) (l := 16) (by decide)⟩
+      · exact ⟨E.mv_lea (d := .r5) (o := Layout.oPkRoot) (by decide) (by decide),
+          E.piece_scr (o := Layout.oPkRoot) (l := 16) (by decide)⟩)
+      (by simp only [List.map_cons, List.map_nil, List.sum_cons, List.sum_nil]; decide) pctx pmsg
+      (by simp only [List.map_cons, List.map_nil, List.sum_cons, List.sum_nil]; omega)
+      (dst := [.addi .r5 .r19 (oMb + 2 * 16)]) (D := at' E.S (oMb + 32))
+      (E.mv_lea (d := .r5) (by decide) (by decide))
+      (fun _ hc' => E.covers_scr hc' (by rw [oMb_eq]; omega))
+      (E.disj_scr (.inl (by decide)) (by rw [oMb_eq]; omega) (by rw [oHs_eq]; omega))
+      (E.stk_scr (by rw [oMb_eq]; omega))
+      (E.workFree (by decide) (by decide)) hc fun t₁ c₁ hd₁ hf₁ => ?_)
+  -- MGF1's seed
+  refine WP.seq (E.mgf_ok h16 hr hr7 hr0 pR sR c₁ fun t₂ c₂ hb₂ hf₂ => ?_)
+  -- its hash
+  simp only [Impl.SlhDsa.PPC64LE.Sha2.imm]
+  refine WP.seq (E.init_ok c₂ fun t₃ c₃ hR₃ hf₃ => ?_)
+  have pMb : E.Piece (at' E.S oMb) 68 := E.piece_scr (by decide)
+  refine WP.seq (E.upd_ok (c := 0) (l := 2 * 16 + 36) (A := at' E.S oMb)
+    (E.mv_imm (d := .r4) (by decide) (by decide)) (E.mv_lea (by decide) (by decide))
+    (E.mv_imm (d := .r6) (by decide) (by decide)) pMb c₃ hR₃ rfl fun t₄ c₄ hR₄ hf₄ => ?_)
+  refine E.fin_ok (c := 2 * 16 + 36) (E.mv_imm (d := .r4) (by decide) (by decide))
+    (E.mv_lea (d := .r5) (o := Layout.oDigest) (by decide) (by decide))
+    (fun _ hc' => E.covers_scr hc' (by rw [oD]; omega))
+    (E.disj_scr (.inl (by decide)) (by rw [oD]; omega) (by rw [oHs_eq]; omega))
+    (E.stk_scr (by rw [oD]; omega)) hDf c₄ hR₄
+    (by rw [List.nil_append, bytesAt_len]) (by decide)
+    fun t' c' hd' hf' => k t' c' ?_ ?_
+  · -- the bytes
+    have hmb : bytesAt t₃.mem (at' E.S oMb) 68 = bytesAt t₂.mem (at' E.S oMb) 68 := E.keep pMb hf₃
+    have hx : ∀ {X : Region}, X.Disjoint (workR E.S) → X.Disjoint ⟨at' E.S (oMb + 32), 32⟩ →
+        (below E.SP 48).Disjoint X → X.len ≤ 2 ^ 64 →
+        bytesAt t₁.mem X.base X.len = bytesAt t.mem X.base X.len := fun hw hd hk hl =>
+      bytesAt_frame hf₁ (fun q hq => by
+        simp only [List.mem_cons, List.not_mem_nil, or_false] at hq
+        rcases hq with rfl | rfl | rfl
+        exacts [hw, hd, hk.symm]) hl
+    have hRt : bytesAt t₁.mem (E.val r) 16 = bytesAt t.mem (E.val r) 16 :=
+      hx (X := ⟨E.val r, 16⟩) pR.work (sR.sub_right (E.sub_scr (by rw [oMb_eq]; omega))) pR.stk
+        (show 16 ≤ 2 ^ 64 by decide)
+    have hPt : bytesAt t₁.mem (at' E.S Layout.oPkSeed) 16 = bytesAt t.mem (at' E.S Layout.oPkSeed) 16 :=
+      hx (X := ⟨at' E.S Layout.oPkSeed, 16⟩)
+        (E.disj_scr (.inl (by rw [oP, oHs_eq]; omega)) (by rw [oP]; omega) (by rw [oHs_eq]; omega))
+        (E.disj_scr (.inl (by rw [oP, oMb_eq]; omega)) (by rw [oP]; omega) (by rw [oMb_eq]; omega))
+        (E.stk_scr (by rw [oP]; omega)) (show 16 ≤ 2 ^ 64 by decide)
+    rw [List.nil_append, hmb, hb₂, hRt, hPt, hd₁] at hd'
+    rw [hd']
+    simp only [List.flatMap_cons, List.flatMap_nil, List.append_nil, List.append_assoc]
+  · -- the frame
+    have lift : ∀ {rs : List Region} {m m' : Mem}, Frame rs m m' →
+        (∀ q ∈ rs, ∃ q' ∈ [hashW E.S, ⟨at' E.S Layout.oDigest, 32⟩, below E.SP 48], Region.Sub q q') →
+        Frame [hashW E.S, ⟨at' E.S Layout.oDigest, 32⟩, below E.SP 48] m m' := fun hf h => hf.sub h
+    have iW : ∃ q ∈ [hashW E.S, ⟨at' E.S Layout.oDigest, 32⟩, below E.SP 48], Region.Sub (workR E.S) q :=
+      ⟨_, List.mem_cons_self .., E.work_hashW⟩
+    have iB : ∃ q ∈ [hashW E.S, ⟨at' E.S Layout.oDigest, 32⟩, below E.SP 48], Region.Sub (below E.SP 48) q :=
+      ⟨below E.SP 48, by simp, fun _ h => h⟩
+    have iD : ∃ q ∈ [hashW E.S, ⟨at' E.S Layout.oDigest, 32⟩, below E.SP 48],
+        Region.Sub ⟨at' E.S Layout.oDigest, 32⟩ q := ⟨⟨at' E.S Layout.oDigest, 32⟩, by simp, fun _ h => h⟩
+    have iM : ∀ {o l : Nat}, oMb ≤ o → o + l ≤ oMb + 68 →
+        ∃ q ∈ [hashW E.S, ⟨at' E.S Layout.oDigest, 32⟩, below E.SP 48], Region.Sub ⟨at' E.S o, l⟩ q :=
+      fun h₁ h₂ => ⟨_, List.mem_cons_self .., E.sub_hashW (by rw [oKp_eq]; rw [oMb_eq] at h₁; omega)
+        (by rw [oKp_eq]; rw [oMb_eq] at h₂; omega)⟩
+    have l3 : ∀ q ∈ [workR E.S, below E.SP 48],
+        ∃ q' ∈ [hashW E.S, ⟨at' E.S Layout.oDigest, 32⟩, below E.SP 48], Region.Sub q q' := fun q hq => by
+      simp only [List.mem_cons, List.not_mem_nil, or_false] at hq
+      rcases hq with rfl | rfl
+      exacts [iW, iB]
+    refine (lift hf₁ fun q hq => ?_).trans ((lift hf₂ fun q hq => ?_).trans ((lift hf₃ l3).trans
+      ((lift hf₄ l3).trans (lift hf' fun q hq => ?_))))
+    · simp only [List.mem_cons, List.not_mem_nil, or_false] at hq
+      rcases hq with rfl | rfl | rfl
+      exacts [iW, iM (by omega) (by omega), iB]
+    · simp only [List.mem_singleton] at hq; subst hq; exact iM (Nat.le_refl _) (by omega)
+    · simp only [List.mem_cons, List.not_mem_nil, or_false] at hq
+      rcases hq with rfl | rfl | rfl
+      exacts [iW, iD, iB]
+
+end HEnv
+
 end VG.Proof.SlhDsa.PPC64LE.Sha2Hash

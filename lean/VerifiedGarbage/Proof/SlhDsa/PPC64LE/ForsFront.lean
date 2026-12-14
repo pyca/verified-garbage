@@ -79,6 +79,9 @@ theorem upK {s s' : State} {d : Reg} {x : BitVec 64} (h : Upd s s' d x) : Keep [
 theorem muK {s s' : State} {m : Mem} (h : Mupd s s' m) : Keep [] s s' :=
   ⟨fun r _ => by rw [h.gpr], h.rd, h.wr, h.sp⟩
 
+theorem addr_add (p : Addr) (a b : Nat) : p + BitVec.ofNat 64 a + BitVec.ofNat 64 b = p + BitVec.ofNat 64 (a + b) :=
+  Blocks.ofNat_add' p a b
+
 theorem notin_of {r : Reg} {L l : List Reg} (hr : r ∉ L) (hl : ∀ x ∈ l, x ∈ L := by decide) : r ∉ l :=
   fun h => hr (hl r h)
 
