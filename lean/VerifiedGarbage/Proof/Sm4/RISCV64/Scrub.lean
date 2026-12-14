@@ -156,16 +156,10 @@ theorem ecb_ct (dir : Dir) : ConstantTime isa (ecbRISCV64 dir).pre (ecbRISCV64 d
   · exact VG.Taint.constantTime (A := taint) (Taint.ofRegs [.a0, .a1, .a2, .a3])
       (ecbTaint_agree .decrypt) (by taint_decide)
 
-/-- The registers ECB writes: all but `ra`. -/
-def ecbWrites : List Reg :=
-  [.t0, .t1, .t2, .s0, .s1, .a0, .a1, .a2, .a3, .a4, .a5, .a6, .a7, .s2, .s3, .s4, .s5, .s6, .s7, .s8, .s9,
-   .s10, .s11, .t3, .t4, .t5, .t6]
-
 theorem ecb_correct (dir : Dir) (s : State) (hs : (ecbRISCV64 dir).pre s) :
     ∃ t s', Exec isa (ecb dir) s t s' ∧ abiPreserved s s' ∧ (ecbRISCV64 dir).post s s' := by
-  have hn : callFree (ecb dir) = true := by cases dir <;> lit_decide
-  obtain ⟨t, s', he, ⟨h₁, h₂⟩, hk⟩ := WP.keep ecbWrites (ecb_wp dir hs) (by cases dir <;> lit_decide) hn
-  refine ⟨t, s', he, ⟨fun r hr => ?_, Exec.sp he, hk.gpr (by decide)⟩, h₂⟩
+  obtain ⟨t, s', he, h₁, hra, h₂⟩ := ecb_wp dir hs
+  refine ⟨t, s', he, ⟨fun r hr => ?_, Exec.sp he, hra⟩, h₂⟩
   simp only [preserved, List.mem_cons, List.not_mem_nil, or_false] at hr
   rcases hr with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl
   · exact h₁ 0 (by omega_using [])

@@ -25,7 +25,8 @@ allocates on the stack. As on PPC64LE (`Impl/Sm4/PPC64LE/Ecb.lean`):
   pairs of round keys are unrolled.
 * Each group of up to sixteen blocks is copied to the tail buffer,
   bitsliced, run through the 32 rounds (eight times four, the state's words
-  taking the new words in turn), and copied back.
+  taking the new words in turn), and copied back. The sixteen blocks are an
+  internal function (`crypt16Fn`), which the modes call too.
 
 `a0` (the schedule's copy, then the table's end), `a1` (the data), `a2` (the
 blocks left), `a3` (the round key's entry), `a4` (the group's blocks),
@@ -104,9 +105,17 @@ def copyOut : Prog isa :=
   .seq groupCount
     (.seq (.block (slotAddr .t1 tailSlot ++ [movR .t2 .a1, shlI .t3 .a4 4])) (copyAny .t4 .t1 .t2 .t3))
 
+/-- `crypt16`, called: the internal function `vg_sm4_crypt16`, which ECB and
+the modes share. It keeps `ra`, `a0`–`a2`, `a4` and `a5`. -/
+def crypt16Fn : Prog isa := .call "vg_sm4_crypt16" crypt16
+
+/-- `crypt16Fn`, ECB's return address waiting in `a4` (which `copyOut`
+sets again). -/
+def crypt16Saved : Prog isa := .seq (.block [movR .a4 .ra]) (.seq crypt16Fn (.block [movR .ra .a4]))
+
 /-- Sixteen blocks, or the last one to fifteen, and on to the next. -/
 def group : Prog isa :=
-  .seq copyIn (.seq crypt16 (.seq copyOut (.block [.sub .a2 .a2 .a4, .addi .a1 .a1 256])))
+  .seq copyIn (.seq crypt16Saved (.seq copyOut (.block [.sub .a2 .a2 .a4, .addi .a1 .a1 256])))
 
 /-- The code with its working space at `sr` and the table built by `k`:
 the table, then the groups. -/
