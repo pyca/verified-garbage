@@ -67,6 +67,27 @@ pub fn bench(c: &mut Criterion) {
         }
         group.finish();
     }
+
+    // Bench only: short calls on one reused context (no key expansion), and empty ones.
+    let key24: [u8; 24] = std::array::from_fn(|i| (17 * i + 3) as u8);
+    for (suffix, size) in [("update", 8usize), ("empty", 0)] {
+        let mut group = c.benchmark_group(format!("triple-des-cbc-encrypt-{suffix}"));
+        let mut ctx = TripleDesCbcEncryptor::new(&key24, &[0x3c; 8]).unwrap();
+        let mut buffer = vec![0x5a_u8; size];
+        group.bench(BenchmarkId::new(VG, size), |b| {
+            b.iter(|| ctx.encrypt(black_box(&mut buffer)).unwrap())
+        });
+        group.finish();
+    }
+    for (suffix, size) in [("update", 8usize), ("empty", 0)] {
+        let mut group = c.benchmark_group(format!("triple-des-cbc-decrypt-{suffix}"));
+        let mut ctx = TripleDesCbcDecryptor::new(&key24, &[0x3c; 8]).unwrap();
+        let mut buffer = vec![0x5a_u8; size];
+        group.bench(BenchmarkId::new(VG, size), |b| {
+            b.iter(|| ctx.decrypt(black_box(&mut buffer)).unwrap())
+        });
+        group.finish();
+    }
 }
 
 #[cfg(not(any(
