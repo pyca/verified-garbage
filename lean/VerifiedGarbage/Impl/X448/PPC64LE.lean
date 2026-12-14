@@ -324,12 +324,12 @@ def stepHead : List Instr :=
 in order. -/
 def step : Prog isa :=
   .seq (.block stepHead) <|
-  .seq (.block (add A X2 Z2)) <| .seq (mul AA A A) <| .seq (.block (sub B X2 Z2)) <|
-  .seq (mul BB B B) <| .seq (.block (sub E AA BB)) <| .seq (.block (add C X3 Z3)) <|
-  .seq (.block (sub D X3 Z3)) <| .seq (mul DA D A) <| .seq (mul CB C B) <|
-  .seq (.block (add X3 DA CB)) <| .seq (mul X3 X3 X3) <| .seq (.block (sub Z3 DA CB)) <|
-  .seq (mul Z3 Z3 Z3) <| .seq (mul Z3 X1 Z3) <| .seq (mul X2 AA BB) <| .seq (.block (mulA24 Z2 E)) <|
-  .seq (.block (add Z2 AA Z2)) <| .seq (mul Z2 E Z2) (.block [])
+  .seq (.block (add A X2 Z2)) <| .seq (mulC AA A A) <| .seq (.block (sub B X2 Z2)) <|
+  .seq (mulC BB B B) <| .seq (.block (sub E AA BB)) <| .seq (.block (add C X3 Z3)) <|
+  .seq (.block (sub D X3 Z3)) <| .seq (mulC DA D A) <| .seq (mulC CB C B) <|
+  .seq (.block (add X3 DA CB)) <| .seq (mulC X3 X3 X3) <| .seq (.block (sub Z3 DA CB)) <|
+  .seq (mulC Z3 Z3 Z3) <| .seq (mulC Z3 X1 Z3) <| .seq (mulC X2 AA BB) <| .seq (.block (mulA24 Z2 E)) <|
+  .seq (.block (add Z2 AA Z2)) <| .seq (mulC Z2 E Z2) (.block [])
 
 /-- The 448 iterations, for `t` from 447 down to 0, with `swap = 0`. -/
 def ladder : Prog isa :=
@@ -451,7 +451,7 @@ def nvSlots : List (Reg × Nat) := slotsOf nvR 17 ++ [(.r0, 136)]
 def afterSetup : Prog isa :=
   .seq (.block (.mflr .r0 :: stdsAt NV nvSlots)) <|
   .seq bits <| .seq ladder <| .seq (.block lastSwap) <| .seq invertCall <|
-  .seq (mul X2 X2 R) (.block (ldsAt NV nvSlots ++ .mtlr .r0 :: freeze))
+  .seq (mulC X2 X2 R) (.block (ldsAt NV nvSlots ++ .mtlr .r0 :: freeze))
 
 def x448 : Prog isa := .seq (.block setup) afterSetup
 

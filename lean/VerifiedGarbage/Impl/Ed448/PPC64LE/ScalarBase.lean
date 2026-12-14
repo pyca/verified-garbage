@@ -44,7 +44,7 @@ pointers can affect timing.
 namespace VG.Impl.Ed448.PPC64LE
 
 open VG.PPC64LE
-open VG.Impl.X448.PPC64LE (mul add sub cswap invertCall freeze bitsBody BITS R X2 Z2 slotsOf stdsAt ldsAt nvR)
+open VG.Impl.X448.PPC64LE (mul mulC add sub cswap invertCall freeze bitsBody BITS R X2 Z2 slotsOf stdsAt ldsAt nvR)
 
 /-! ## The slots -/
 
@@ -167,7 +167,7 @@ inductive COp where
   | sub (o x y : Nat)
 
 def COp.code : COp → Prog isa
-  | .mul o x y => Impl.X448.PPC64LE.mul o x y
+  | .mul o x y => Impl.X448.PPC64LE.mulC o x y
   | .add o x y => .block (Impl.X448.PPC64LE.add o x y)
   | .sub o x y => .block (Impl.X448.PPC64LE.sub o x y)
 
@@ -193,11 +193,16 @@ def combAddOps : List COp :=
     .add U6 U1 U4, .add U7 RX RY, .add U8 SX SY, .mul U7 U7 U8, .mul U8 RZ U5, .sub U7 U7 U2,
     .sub U7 U7 U3, .mul RX U8 U7, .mul U8 RZ U6, .sub U7 U3 U2, .mul RY U8 U7, .mul RZ U5 U6]
 
+/-- A function of field operations: its products calls of
+`vg_x448_mul_core`, which give `r12` back, so the return address waits in
+`r12` around them. -/
+def lrKept (p : Prog isa) : Prog isa := .seq (.block [.mflr .r12]) (.seq p (.block [.mtlr .r12]))
+
 /-- The doubling, a function. -/
-def callDbl : Prog isa := .call "vg_ed448_r32_double" (opsProg combDblOps)
+def callDbl : Prog isa := .call "vg_ed448_r32_double" (lrKept (opsProg combDblOps))
 
 /-- The affine addition, a function. -/
-def callAdd : Prog isa := .call "vg_ed448_r32_add_affine" (opsProg combAddOps)
+def callAdd : Prog isa := .call "vg_ed448_r32_add_affine" (lrKept (opsProg combAddOps))
 
 /-- The table at `CTAB`. -/
 def tabBuild : List Instr :=

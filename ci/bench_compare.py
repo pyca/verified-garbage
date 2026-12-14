@@ -195,7 +195,7 @@ FRESH_COPIES = re.compile(
     r"|(?:aes|blowfish|camellia|cast5|idea|rc2|seed|sm4|triple-des|3des|tdes|quic-hp-aes)-"
     r"|pbkdf2-hmac-sha(?:384|512)|sha(?:384|512)(?:-224|-256)?$|mlkem(?:768|1024)_"
     r"|hmac-sha(?:384|512)(?:-224|-256)?(?:-verify)?$"
-    r"|sha(?:224|256)$|(?:hmac|pbkdf2-hmac)-sha(?:224|256)(?:-verify)?$|x(?:25519|448)_(?:public_key|generate)$|ed(?:25519|448)_(?:keygen|sign)$"
+    r"|sha(?:224|256)$|(?:hmac|pbkdf2-hmac)-sha(?:224|256)(?:-verify)?$|x25519_(?:public_key|generate)$|ed25519_(?:keygen|sign)$|x448(?:_public_key|_generate)?$|ed448_(?:keygen|sign|verify)$"
     r"|rsa_pkcs1_(?:sign|verify)$|dsa_(?:sign|verify)(?:_cold)?_q\d+$)")
 # The `VG_BENCH_MODULES` of the copies' runs when the sides are not
 # interleaved (which select each benchmark by `VG_BENCHES`): the modules
