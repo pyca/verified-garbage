@@ -20,8 +20,12 @@ def checkP521 : Prog isa := Cfg.checkFn p521
 /-- `vg_ecdh_p521`. -/
 def ecdhP521 : Prog isa := Cfg.ecdhFn p521 "vg_p521_check_point" "vg_p521_mul" checkP521 mulP521
 
-/-- `vg_ec_p521_public_key`, with `[d]G` by the comb, `vg_p521_mul_g`. -/
-def publicKeyP521 : Prog isa := Cfg.publicKeyFn p521 CombU.mulGP521Name CombU.mulGP521
+/-- `vg_ec_p521_public_key`, with `[d]G` by the comb, `vg_p521_mul_g`, and
+the constants in place rather than by a call of `vg_p521_consts`
+(`call := false`), which measured slower here; its ECDH and decompression
+call it. -/
+def publicKeyP521 : Prog isa :=
+  Cfg.publicKeyFn p521 CombU.mulGP521Name CombU.mulGP521 (call := false)
 
 end VG.Impl.Ecdh.RISCV64
 
