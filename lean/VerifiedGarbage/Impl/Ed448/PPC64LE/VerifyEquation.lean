@@ -285,7 +285,7 @@ def projOps : List COp :=
     .sub TF TY TZ, .add TG TY TZ, .add TH RX RY, .add TX PX PY, .mul TH TH TX, .mul TX TA TF,
     .sub TH TH TC, .sub TH TH TD, .mul TX TX TH, .mul TY TA TG, .sub TH TD TC, .mul TY TY TH, .mul TZ TF TG]
 
-def callProj : Prog isa := .call "vg_ed448_r32_add" (opsProg projOps)
+def callProj : Prog isa := .call "vg_ed448_r32_add" (lrKept (opsProg projOps))
 
 /-- `-A` (with `Z = 1`) into `R` and the table's entry 0, `R` doubled and
 into `P`, `R` back from entry 0, and the counter of the other entries. -/
