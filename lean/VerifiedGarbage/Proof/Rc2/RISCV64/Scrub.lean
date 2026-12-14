@@ -109,8 +109,9 @@ section
 /-!
 # RC2 on RISC-V: the steps of key expansion
 
-`piLookup_run`: the scan of PITABLE in the working space leaves `pi q` in
-`t1`. Each step of the loops (`copy_run`, `fill_run`, `reduce_run`,
+`piScan_run`: the scan of PITABLE in the working space leaves `pi q` in
+`t1`; `piCall_run`: so does a call of the lookup, `vg_rc2_pi_lookup`, with
+`q` in `a6`, which keeps `ra`. Each step of the loops (`copy_run`, `fill_run`, `reduce_run`,
 `descend_run`) stores one byte of `L`.
 -/
 
@@ -128,9 +129,9 @@ theorem byte_lane (q : BitVec 64) : (q &&& BitVec.ofNat 64 7).toNat = q.toNat % 
     Nat.and_two_pow_sub_one_eq_mod]
 
 /-- The scan of PITABLE at `a4`. -/
-theorem piLookup_run (s : State) {W : Addr} (hW : s.gpr .a4 = W) (hal : W.toNat % 8 = 0) (hq : (s.gpr .t0).toNat < 256)
+theorem piScan_run (s : State) {W : Addr} (hW : s.gpr .a4 = W) (hal : W.toNat % 8 = 0) (hq : (s.gpr .t0).toNat < 256)
     (hr : ∀ k < 32, InRegions (s.rd ++ s.wr) (W + BitVec.ofNat 64 (8 * k)) 8) (hP : Proof.Rc2.PiHeld s.mem W) :
-    WP isa piLookup s fun t =>
+    WP isa piScan s fun t =>
       t.gpr .t1 = (Spec.Rc2.pi ((s.gpr .t0).setWidth 8)).setWidth 64 ∧
       Keep [.a7, .t1, .t2, .t3] s t ∧ t.mem = s.mem := by
   refine WP.mono (scan_run piRegs s hW hal (rows := 32) (by decide) (laneBits := 7) (by decide)
@@ -184,8 +185,13 @@ theorem ext_add (a b : BitVec 8) : ((a.setWidth 64 + b.setWidth 64) <<< 56) >>> 
     Nat.mod_eq_of_lt (show a.toNat + b.toNat < 2 ^ 64 by omega_using [])]
   omega_using []
 
-/-- The registers the steps of key expansion write. -/
-abbrev keyTemps : List Reg := [.a7, .a5, .a6, .t0, .t1, .t2, .t3]
+/-- The registers the steps of key expansion write, with those a call
+leaves unknown. -/
+abbrev keyTemps : List Reg := [.a7, .a5, .a6, .ra, .t0, .t1, .t2, .t3, .t4, .t5, .t6]
+
+/-- The registers a call of the lookup writes: those the lookup writes, and
+those the call leaves unknown. -/
+abbrev piCallRegs : List Reg := [.a7, .ra, .t0, .t1, .t2, .t3, .t4, .t5, .t6]
 
 /-- The scan's environment: PITABLE at `W` in the working space at `a4`. -/
 structure PiEnv (W : Addr) (s : State) : Prop where
@@ -198,14 +204,44 @@ theorem PiEnv.keep {W : Addr} {s t : State} (E : PiEnv W s) {rs : List Reg} (k :
     (h7 : Reg.a4 ∉ rs) (hm : t.mem = s.mem) : PiEnv W t :=
   ⟨by rw [k.gpr h7]; exact E.a4, E.al, fun j hj => by rw [k.2.1, k.2.2]; exact E.rd j hj, by rw [hm]; exact E.held⟩
 
-/-- A byte through the scan and into `L[i]`: the scan and `storeKey`. -/
-theorem piStore_run (s : State) {W : Addr} (E : PiEnv W s) (hq : (s.gpr .t0).toNat < 256)
+/-- A call of the lookup, `vg_rc2_pi_lookup`: `t1 := PITABLE[a6]`. The
+lookup runs from the state the call leaves (`State.callEntry`) and keeps
+`ra`, so it returns; only `piCallRegs` are written. -/
+theorem piCall_run (s : State) {W : Addr} (E : PiEnv W s) (hq : (s.gpr .a6).toNat < 256) :
+    WP isa piCall s fun t =>
+      t.gpr .t1 = (Spec.Rc2.pi ((s.gpr .a6).setWidth 8)).setWidth 64 ∧ Keep piCallRegs s t ∧ t.mem = s.mem := by
+  obtain e6 : s.callEntry.gpr .a6 = s.gpr .a6 := State.callEntry_gpr s (by decide)
+  obtain e4 : s.callEntry.gpr .a4 = W := (State.callEntry_gpr s (by decide)).trans E.a4
+  obtain ⟨tr, s', he, h1, k, m⟩ : WP isa piLookup s.callEntry fun t =>
+      t.gpr .t1 = (Spec.Rc2.pi ((s.gpr .a6).setWidth 8)).setWidth 64 ∧
+        Keep [.t0, .a7, .t1, .t2, .t3] s.callEntry t ∧ t.mem = s.mem := by
+    unfold piLookup
+    apply WP.seq
+    refine WP.mono (WP.keep [.t0] (c := .block [.addi .t0 .a6 0]) (Q := fun t =>
+        t.gpr .t0 = s.gpr .a6 ∧ t.mem = s.callEntry.mem) (by rrun [e6]) (by rfl) rfl)
+      fun t₁ ⟨⟨a₁, m₁⟩, k₁⟩ => ?_
+    rw [State.callEntry_mem] at m₁
+    refine WP.mono (piScan_run t₁ (by rw [k₁.gpr (by decide), e4]) E.al (by rw [a₁]; exact hq)
+      (fun j hj => by rw [k₁.2.1, k₁.2.2]; exact E.rd j hj) (by rw [m₁]; exact E.held))
+      fun t ⟨t1, k₂, m₂⟩ => ⟨by rw [t1, a₁], (k₁.trans k₂).mono (by simp), by rw [m₂, m₁]⟩
+  refine ⟨_, s', .call (call_callEntry s) he ?_, h1, ⟨fun r hr => ?_, by rw [k.2.1]; rfl, by rw [k.2.2]; rfl⟩, m⟩
+  · simp only [isa, ret]
+    exact ite_eq_left_of_eq_true _ _ (eq_true (k.gpr (by decide)))
+  · simp only [piCallRegs, List.mem_cons, List.not_mem_nil, or_false, not_or] at hr
+    obtain ⟨h7, hra, h0, h1, h2, h3, h4, h5, h6⟩ := hr
+    rw [k.gpr (by simp only [List.mem_cons, List.not_mem_nil, or_false, not_or]; exact ⟨h0, h7, h1, h2, h3⟩),
+      State.callEntry_gpr s (by
+        simp only [linkRegs, List.mem_cons, List.not_mem_nil, or_false, not_or]
+        exact ⟨hra, h0, h1, h2, h3, h4, h5, h6⟩)]
+
+/-- A byte through the lookup and into `L[i]`: the call and `storeKey`. -/
+theorem piStore_run (s : State) {W : Addr} (E : PiEnv W s) (hq : (s.gpr .a6).toNat < 256)
     (hw : InRegions s.wr (s.gpr .a3 + s.gpr .a5) 1) :
-    WP isa (.seq piLookup (.block storeKey)) s fun t =>
-      t.mem = s.mem.writeW (s.gpr .a3 + s.gpr .a5) (Spec.Rc2.pi ((s.gpr .t0).setWidth 8)) ∧
-      Keep [.a7, .t1, .t2, .t3, .a6] s t := by
+    WP isa (.seq piCall (.block storeKey)) s fun t =>
+      t.mem = s.mem.writeW (s.gpr .a3 + s.gpr .a5) (Spec.Rc2.pi ((s.gpr .a6).setWidth 8)) ∧
+      Keep (piCallRegs ++ ([.a6] : List Reg)) s t := by
   apply WP.seq
-  refine WP.mono (piLookup_run s E.a4 E.al hq E.rd E.held) fun t₁ ⟨a₁, k₁, m₁⟩ => ?_
+  refine WP.mono (piCall_run s E hq) fun t₁ ⟨a₁, k₁, m₁⟩ => ?_
   have h6 : t₁.gpr .a3 = s.gpr .a3 := k₁.gpr (by decide)
   have h8 : t₁.gpr .a5 = s.gpr .a5 := k₁.gpr (by decide)
   refine WP.mono (WP.keep [.a6] (c := .block storeKey) (Q := fun t =>
@@ -227,14 +263,14 @@ theorem fill_run (s : State) {W : Addr} (E : PiEnv W s)
   unfold fillKey
   apply WP.seq
   refine WP.mono (WP.keep [.a6, .t0, .t1] (c := .block fillInput) (Q := fun t =>
-      t.gpr .t0 = (s.mem (s.gpr .a3 + s.gpr .a5 - 1#64) + s.mem (s.gpr .a3 + (s.gpr .a5 - s.gpr .a1))).setWidth 64 ∧
+      t.gpr .a6 = (s.mem (s.gpr .a3 + s.gpr .a5 - 1#64) + s.mem (s.gpr .a3 + (s.gpr .a5 - s.gpr .a1))).setWidth 64 ∧
       t.mem = s.mem) (by unfold fillInput mask; rrun [hlo, hhi, ext_add])
     (by rfl) rfl) fun t₁ ⟨⟨a₁, m₁⟩, k₁⟩ => ?_
   have h6 : t₁.gpr .a3 = s.gpr .a3 := k₁.gpr (by decide)
   have h8 : t₁.gpr .a5 = s.gpr .a5 := k₁.gpr (by decide)
   apply WP.seq
-  refine WP.mono (piLookup_run t₁ (E.keep k₁ (by decide) m₁).a4 E.al (by rw [a₁]; exact ext_lt _)
-    (E.keep k₁ (by decide) m₁).rd (E.keep k₁ (by decide) m₁).held) fun t₂ ⟨a₂, k₂, m₂⟩ => ?_
+  refine WP.mono (piCall_run t₁ (E.keep k₁ (by decide) m₁) (by rw [a₁]; exact ext_lt _))
+    fun t₂ ⟨a₂, k₂, m₂⟩ => ?_
   have h6' : t₂.gpr .a3 = s.gpr .a3 := by rw [k₂.gpr (by decide), h6]
   have h8' : t₂.gpr .a5 = s.gpr .a5 := by rw [k₂.gpr (by decide), h8]
   refine WP.mono (WP.keep [.a7, .a5, .a6] (c := .block fillFinish) (Q := fun t =>
@@ -251,11 +287,11 @@ theorem reduce_run (s : State) {W : Addr} (E : PiEnv W s) (hr : InRegions (s.rd 
     WP isa reduceKey s fun t =>
       t.mem = s.mem.writeW (s.gpr .a3 + s.gpr .a5)
         (Spec.Rc2.pi (s.mem (s.gpr .a3 + s.gpr .a5) &&& (s.gpr .t2).setWidth 8)) ∧
-      Keep [.a7, .a6, .t0, .t1, .t2, .t3] s t := by
+      Keep (.a6 :: .t0 :: piCallRegs) s t := by
   unfold reduceKey
   apply WP.seq
   refine WP.mono (WP.keep [.a6, .t0] (c := .block reduceInput) (Q := fun t =>
-      t.gpr .t0 = (s.mem (s.gpr .a3 + s.gpr .a5) &&& (s.gpr .t2).setWidth 8).setWidth 64 ∧
+      t.gpr .a6 = (s.mem (s.gpr .a3 + s.gpr .a5) &&& (s.gpr .t2).setWidth 8).setWidth 64 ∧
       t.mem = s.mem) (by unfold reduceInput; rrun [hr, ext_and])
     (by rfl) rfl) fun t₁ ⟨⟨a₁, m₁⟩, k₁⟩ => ?_
   have h6 : t₁.gpr .a3 = s.gpr .a3 := k₁.gpr (by decide)
@@ -266,20 +302,20 @@ theorem reduce_run (s : State) {W : Addr} (E : PiEnv W s) (hr : InRegions (s.rd 
 
 theorem descend_run (s : State) {W : Addr} (E : PiEnv W s)
     (hlo : InRegions (s.rd ++ s.wr) (s.gpr .a3 + (s.gpr .a5 - 1#64) + 1#64) 1)
-    (hhi : InRegions (s.rd ++ s.wr) (s.gpr .a3 + (s.gpr .a5 - 1#64 + s.gpr .t4)) 1)
+    (hhi : InRegions (s.rd ++ s.wr) (s.gpr .a3 + (s.gpr .a5 - 1#64 + s.gpr .a2)) 1)
     (hw : InRegions s.wr (s.gpr .a3 + (s.gpr .a5 - 1#64)) 1) :
     WP isa descendKey s fun t =>
       t.gpr .a5 = s.gpr .a5 - 1#64 ∧
       t.mem = s.mem.writeW (s.gpr .a3 + (s.gpr .a5 - 1#64))
         (Spec.Rc2.pi (s.mem (s.gpr .a3 + (s.gpr .a5 - 1#64) + 1#64) ^^^
-          s.mem (s.gpr .a3 + (s.gpr .a5 - 1#64 + s.gpr .t4)))) ∧
+          s.mem (s.gpr .a3 + (s.gpr .a5 - 1#64 + s.gpr .a2)))) ∧
       Keep keyTemps s t := by
   unfold descendKey
   apply WP.seq
   refine WP.mono (WP.keep [.a5, .a6, .t0, .t1] (c := .block descendInput) (Q := fun t =>
       t.gpr .a5 = s.gpr .a5 - 1#64 ∧
-      t.gpr .t0 = (s.mem (s.gpr .a3 + (s.gpr .a5 - 1#64) + 1#64) ^^^
-        s.mem (s.gpr .a3 + (s.gpr .a5 - 1#64 + s.gpr .t4))).setWidth 64 ∧
+      t.gpr .a6 = (s.mem (s.gpr .a3 + (s.gpr .a5 - 1#64) + 1#64) ^^^
+        s.mem (s.gpr .a3 + (s.gpr .a5 - 1#64 + s.gpr .a2))).setWidth 64 ∧
       t.mem = s.mem) (by unfold descendInput; rrun [hlo, hhi, ext_xor])
     (by rfl) rfl) fun t₁ ⟨⟨i₁, a₁, m₁⟩, k₁⟩ => ?_
   have h6 : t₁.gpr .a3 = s.gpr .a3 := k₁.gpr (by decide)
@@ -301,7 +337,8 @@ section
 # RC2 on RISC-V: the loops of key expansion
 
 Each loop keeps `KEnv` (the arguments, PITABLE in the working space and the
-key) and builds `L` in the schedule (`Proof.Rc2.BytesPrefix`): `copy_loop`, `fill_loop`, `descend_loop`.
+key; `a0` holds the key's address `K` in the copy, and the return address
+`A` after it; `a2` holds `effective_bits`, or `T8` in the descending loop) and builds `L` in the schedule (`Proof.Rc2.BytesPrefix`): `copy_loop`, `fill_loop`, `descend_loop`.
 -/
 
 @[expose] public section
@@ -311,8 +348,8 @@ namespace VG.Proof.Rc2.RISCV64
 open VG VG.RISCV64 VG.Impl.Rc2.RISCV64
 
 /-- What the loops keep. -/
-structure KEnv (K S W : Addr) (len bits : Nat) (key : List Byte) (s : State) : Prop where
-  a0 : s.gpr .a0 = K
+structure KEnv (K A S W : Addr) (len bits : Nat) (key : List Byte) (s : State) : Prop where
+  a0 : s.gpr .a0 = A
   a1 : s.gpr .a1 = BitVec.ofNat 64 len
   a2 : s.gpr .a2 = BitVec.ofNat 64 bits
   a3 : s.gpr .a3 = S
@@ -327,18 +364,18 @@ structure KRegions (K S W : Addr) (len : Nat) : Prop where
   kS : (⟨K, len⟩ : Region).Disjoint ⟨S, 128⟩
   SW : (⟨S, 128⟩ : Region).Disjoint ⟨W, 512⟩
 
-theorem KEnv.keep {K S W : Addr} {len bits : Nat} {key : List Byte} {s t : State}
-    (E : KEnv K S W len bits key s) {rs : List Reg} (k : Keep rs s t)
+theorem KEnv.keep {K A S W : Addr} {len bits : Nat} {key : List Byte} {s t : State}
+    (E : KEnv K A S W len bits key s) {rs : List Reg} (k : Keep rs s t)
     (h : Reg.a0 ∉ rs ∧ Reg.a1 ∉ rs ∧ Reg.a2 ∉ rs ∧ Reg.a3 ∉ rs ∧ Reg.a4 ∉ rs) (hm : t.mem = s.mem) :
-    KEnv K S W len bits key t :=
+    KEnv K A S W len bits key t :=
   ⟨by rw [k.gpr h.1]; exact E.a0, by rw [k.gpr h.2.1]; exact E.a1, by rw [k.gpr h.2.2.1]; exact E.a2,
     by rw [k.gpr h.2.2.2.1]; exact E.a3, E.pi.keep k h.2.2.2.2 hm, by rw [k.2.1]; exact E.rd,
     by rw [k.2.2]; exact E.wr, by rw [hm]; exact E.key⟩
 
 /-- After a step that writes byte `i` of `L`. -/
-theorem KEnv.write {K S W : Addr} {len bits : Nat} {key : List Byte} {s t : State}
-    (E : KEnv K S W len bits key s) (R : KRegions K S W len) (k : Keep keyTemps s t) {i : Nat} (hi : i < 128)
-    {b : Byte} (hm : t.mem = s.mem.writeW (S + BitVec.ofNat 64 i) b) : KEnv K S W len bits key t := by
+theorem KEnv.write {K A S W : Addr} {len bits : Nat} {key : List Byte} {s t : State}
+    (E : KEnv K A S W len bits key s) (R : KRegions K S W len) (k : Keep keyTemps s t) {i : Nat} (hi : i < 128)
+    {b : Byte} (hm : t.mem = s.mem.writeW (S + BitVec.ofNat 64 i) b) : KEnv K A S W len bits key t := by
   have F : Frame [⟨S, 128⟩] s.mem t.mem := by
     rw [hm]; exact (Frame.refl _ _).writeW List.mem_cons_self _ (Offset.contains_base _ (by omega_arith) (by omega_arith))
   refine ⟨by rw [k.gpr (by decide)]; exact E.a0, by rw [k.gpr (by decide)]; exact E.a1,
@@ -352,31 +389,33 @@ theorem KEnv.write {K S W : Addr} {len bits : Nat} {key : List Byte} {s t : Stat
     exact E.key c hc
 
 theorem copy_loop {K S W : Addr} {len bits : Nat} {key : List Byte}
-    (R : KRegions K S W len) (s : State) (E : KEnv K S W len bits key s) (h8 : s.gpr .a5 = 0#64) :
+    (R : KRegions K S W len) (s : State) (E : KEnv K K S W len bits key s) (h8 : s.gpr .a5 = 0#64) :
     WP isa (.loop (.block copyKey) (.nonzero .a7)) s fun t =>
-      KEnv K S W len bits key t ∧ t.gpr .a5 = BitVec.ofNat 64 len ∧
-        Proof.Rc2.BytesPrefix t.mem S (Proof.Rc2.fill key 0) len := by
+      KEnv K K S W len bits key t ∧ t.gpr .a5 = BitVec.ofNat 64 len ∧
+        Proof.Rc2.BytesPrefix t.mem S (Proof.Rc2.fill key 0) len ∧ t.gpr .ra = s.gpr .ra := by
   have hl := R.hlen
-  refine countLoop _ _ (fun i t => KEnv K S W len bits key t ∧ t.gpr .a5 = BitVec.ofNat 64 i ∧
-      Proof.Rc2.BytesPrefix t.mem S (Proof.Rc2.fill key 0) i) len (fun i hi t ⟨E, h8, P⟩ => ?_) 0 (by omega_arith) s
-    ⟨E, h8, fun _ h => absurd h (Nat.not_lt_zero _)⟩
+  refine countLoop _ _ (fun i t => KEnv K K S W len bits key t ∧ t.gpr .a5 = BitVec.ofNat 64 i ∧
+      Proof.Rc2.BytesPrefix t.mem S (Proof.Rc2.fill key 0) i ∧ t.gpr .ra = s.gpr .ra) len
+    (fun i hi t ⟨E, h8, P, hra⟩ => ?_) 0 (by omega_arith) s
+    ⟨E, h8, fun _ h => absurd h (Nat.not_lt_zero _), rfl⟩
   refine WP.mono (copy_run t (by rw [E.rd, E.wr, E.a0, h8]; exact ⟨⟨K, len⟩, by simp, Offset.contains_base _ (by omega_arith) (by omega_arith)⟩)
     (by rw [E.wr, E.a3, h8]; exact ⟨⟨S, 128⟩, by simp, Offset.contains_base _ (by omega_arith) (by omega_arith)⟩))
     fun t' ⟨a, b, m, k⟩ => ?_
   rw [E.a3, E.a0, h8, E.key i hi] at m
-  refine ⟨⟨E.write R (k.mono (by simp)) (by omega_arith) m, by rw [a, h8, succ_ofNat], ?_⟩, ?_⟩
+  refine ⟨⟨E.write R (k.mono (by simp)) (by omega_arith) m, by rw [a, h8, succ_ofNat], ?_,
+    by rw [k.gpr (by decide), hra]⟩, ?_⟩
   · rw [m, ← Proof.Rc2.initial_set key i]
     exact P.extend (by omega_arith) _
   · rw [b, h8, E.a1, succ_ofNat, sub_bne (by omega_arith) (by omega_arith)]
 
-theorem fill_loop {K S W : Addr} {len bits : Nat} {key : List Byte}
-    (R : KRegions K S W len) (hk : key.length = len) (hl : len < 128) (s : State) (E : KEnv K S W len bits key s)
+theorem fill_loop {K A S W : Addr} {len bits : Nat} {key : List Byte}
+    (R : KRegions K S W len) (hk : key.length = len) (hl : len < 128) (s : State) (E : KEnv K A S W len bits key s)
     (h8 : s.gpr .a5 = BitVec.ofNat 64 len) (P : Proof.Rc2.BytesPrefix s.mem S (Proof.Rc2.fill key 0) len) :
     WP isa (.loop fillKey (.nonzero .a7)) s fun t =>
-      KEnv K S W len bits key t ∧ t.gpr .a5 = BitVec.ofNat 64 128 ∧
+      KEnv K A S W len bits key t ∧ t.gpr .a5 = BitVec.ofNat 64 128 ∧
         Proof.Rc2.BytesPrefix t.mem S (Proof.Rc2.fill key (128 - len)) 128 := by
   have hl1 := R.hlen
-  refine countLoop _ _ (fun i t => KEnv K S W len bits key t ∧ t.gpr .a5 = BitVec.ofNat 64 i ∧
+  refine countLoop _ _ (fun i t => KEnv K A S W len bits key t ∧ t.gpr .a5 = BitVec.ofNat 64 i ∧
       Proof.Rc2.BytesPrefix t.mem S (Proof.Rc2.fill key (i - len)) i ∧ len ≤ i) 128
     (fun i hi t ⟨E, h8, P, hli⟩ => ?_) len hl s ⟨E, h8, by rw [Nat.sub_self]; exact P, Nat.le_refl _⟩
     |> fun h => WP.mono h fun t ⟨a, b, c, _⟩ => ⟨a, b, c⟩
@@ -402,16 +441,16 @@ theorem fill_loop {K S W : Addr} {len bits : Nat} {key : List Byte}
     exact P.extend (by omega_arith) _
   · rw [b, h8, succ_ofNat, sub_bne (by omega_arith) (by omega_arith)]
 
-theorem descend_loop {K S W : Addr} {len bits : Nat} {key : List Byte}
+theorem descend_loop {K A S W : Addr} {len : Nat} {key : List Byte}
     (R : KRegions K S W len) {t8 : Nat} (ht8 : 1 ≤ t8 ∧ t8 < 128) (l : Proof.Rc2.KeyBytes) (s : State)
-    (E : KEnv K S W len bits key s) (h8 : s.gpr .a5 = BitVec.ofNat 64 (128 - t8))
-    (h14 : s.gpr .t4 = BitVec.ofNat 64 t8) (P : Proof.Rc2.BytesPrefix s.mem S l 128) :
+    (E : KEnv K A S W len t8 key s) (h8 : s.gpr .a5 = BitVec.ofNat 64 (128 - t8))
+    (P : Proof.Rc2.BytesPrefix s.mem S l 128) :
     WP isa (.loop descendKey (.nonzero .a5)) s fun t =>
-      KEnv K S W len bits key t ∧ Proof.Rc2.BytesPrefix t.mem S (Proof.Rc2.descend l t8 (128 - t8)) 128 := by
-  refine countLoop _ _ (fun j t => KEnv K S W len bits key t ∧ t.gpr .a5 = BitVec.ofNat 64 (128 - t8 - j) ∧
-      t.gpr .t4 = BitVec.ofNat 64 t8 ∧ Proof.Rc2.BytesPrefix t.mem S (Proof.Rc2.descend l t8 j) 128) (128 - t8)
-    (fun j hj t ⟨E, h8, h14, P⟩ => ?_) 0 (by omega_arith) s ⟨E, by rw [h8, Nat.sub_zero], h14, P⟩
-    |> fun h => WP.mono h fun t ⟨a, _, _, c⟩ => ⟨a, c⟩
+      KEnv K A S W len t8 key t ∧ Proof.Rc2.BytesPrefix t.mem S (Proof.Rc2.descend l t8 (128 - t8)) 128 := by
+  refine countLoop _ _ (fun j t => KEnv K A S W len t8 key t ∧ t.gpr .a5 = BitVec.ofNat 64 (128 - t8 - j) ∧
+      Proof.Rc2.BytesPrefix t.mem S (Proof.Rc2.descend l t8 j) 128) (128 - t8)
+    (fun j hj t ⟨E, h8, P⟩ => ?_) 0 (by omega_arith) s ⟨E, by rw [h8, Nat.sub_zero], P⟩
+    |> fun h => WP.mono h fun t ⟨a, _, c⟩ => ⟨a, c⟩
   have hd : t.gpr .a5 - 1#64 = BitVec.ofNat 64 (127 - t8 - j) := by
     rw [h8, Offset.ofNat_sub_ofNat (by omega_arith), show 128 - t8 - j - 1 = 127 - t8 - j by omega_arith]
   have inS : ∀ c < 128, InRegions t.wr (S + BitVec.ofNat 64 c) 1 := fun c hc => by
@@ -420,13 +459,13 @@ theorem descend_loop {K S W : Addr} {len bits : Nat} {key : List Byte}
     obtain ⟨r, hr, hc⟩ := inS c hc; exact ⟨r, List.mem_append_right _ hr, hc⟩
   have lo : t.gpr .a3 + (t.gpr .a5 - 1#64) + 1#64 = S + BitVec.ofNat 64 (127 - t8 - j + 1) := by
     rw [E.a3, hd, Offset.add_add]
-  have hi' : t.gpr .a3 + (t.gpr .a5 - 1#64 + t.gpr .t4) = S + BitVec.ofNat 64 (127 - t8 - j + t8) := by
-    rw [E.a3, hd, h14, BitVec.ofNat_add_ofNat]
+  have hi' : t.gpr .a3 + (t.gpr .a5 - 1#64 + t.gpr .a2) = S + BitVec.ofNat 64 (127 - t8 - j + t8) := by
+    rw [E.a3, hd, E.a2, BitVec.ofNat_add_ofNat]
   refine WP.mono (descend_run t E.pi (by rw [lo]; exact inS' _ (by omega_arith)) (by rw [hi']; exact inS' _ (by omega_arith))
     (by rw [E.a3, hd]; exact inS _ (by omega_arith))) fun t' ⟨a, m, k⟩ => ?_
   rw [lo, hi', E.a3, hd, P _ (by omega_arith), P _ (by omega_arith)] at m
   refine ⟨⟨E.write R k (by omega_arith) m, by rw [a, hd, show 128 - t8 - (j + 1) = 127 - t8 - j by omega_arith],
-    by rw [k.gpr (by decide), h14], ?_⟩, ?_⟩
+    ?_⟩, ?_⟩
   · rw [m, Proof.Rc2.descend_succ]
     exact P.write (by decide) (by omega_arith) _
   · rw [a, hd, ofNat_bne_zero' (by omega_arith)]
@@ -448,7 +487,7 @@ section
 
 `piInit_run`: PITABLE's doublewords, from immediates, into the working space.
 `maskCode_run`: `TM`, chosen by branches on the public `effective_bits mod 8`.
-`reduceSetup_run`: `T8` and the index of the reduction.
+`reduceSetup_run`: `T8` (in `a2`) and the index of the reduction.
 -/
 
 @[expose] public section
@@ -589,10 +628,10 @@ theorem maskVal_eq {bits : Nat} : maskVal (bits % 8) = 255 % 2 ^ (8 + bits - 8 *
     exact this _ (Nat.mod_lt _ (by decide)) h
 
 theorem reduceSetup_run (u : State) {bits : Nat} (hb : bits ≤ 1024) (h5 : u.gpr .a2 = BitVec.ofNat 64 bits) :
-    WP isa (.block reduceSetup) u fun t => t.gpr .t4 = BitVec.ofNat 64 ((bits + 7) / 8) ∧
-      t.gpr .a5 = BitVec.ofNat 64 (128 - (bits + 7) / 8) ∧ t.mem = u.mem ∧ Keep [.a5, .t4] u t := by
-  refine WP.mono (WP.keep [.a5, .t4] (c := .block reduceSetup) (Q := fun t =>
-      t.gpr .t4 = BitVec.ofNat 64 ((bits + 7) / 8) ∧ t.gpr .a5 = BitVec.ofNat 64 (128 - (bits + 7) / 8) ∧
+    WP isa (.block reduceSetup) u fun t => t.gpr .a2 = BitVec.ofNat 64 ((bits + 7) / 8) ∧
+      t.gpr .a5 = BitVec.ofNat 64 (128 - (bits + 7) / 8) ∧ t.mem = u.mem ∧ Keep [.a5, .a2] u t := by
+  refine WP.mono (WP.keep [.a5, .a2] (c := .block reduceSetup) (Q := fun t =>
+      t.gpr .a2 = BitVec.ofNat 64 ((bits + 7) / 8) ∧ t.gpr .a5 = BitVec.ofNat 64 (128 - (bits + 7) / 8) ∧
         t.mem = u.mem) ?_ (by rfl) rfl)
     fun t ⟨⟨a, b, c⟩, d⟩ => ⟨a, b, c, d⟩
   have e14 : (BitVec.ofNat 64 bits + BitVec.ofNat 64 7) >>> 3 = BitVec.ofNat 64 ((bits + 7) / 8) := by
@@ -626,19 +665,22 @@ namespace VG.Proof.Rc2.RISCV64
 open VG VG.RISCV64 VG.Impl.Rc2.RISCV64
 
 theorem copyFill_run {K S W : Addr} {len bits : Nat} {key : List Byte}
-    (R : KRegions K S W len) (hk : key.length = len) (s : State) (E : KEnv K S W len bits key s)
+    (R : KRegions K S W len) (hk : key.length = len) (s : State) (E : KEnv K K S W len bits key s)
     (h8 : s.gpr .a5 = 0#64) :
     WP isa expandCopyFill s fun t =>
-      KEnv K S W len bits key t ∧ Proof.Rc2.BytesPrefix t.mem S (Proof.Rc2.fill key (128 - len)) 128 := by
+      KEnv K (s.gpr .ra) S W len bits key t ∧ Proof.Rc2.BytesPrefix t.mem S (Proof.Rc2.fill key (128 - len)) 128 := by
   have hl := R.hlen
   unfold expandCopyFill
   apply WP.seq
-  refine WP.mono (copy_loop R s E h8) fun t₁ ⟨E₁, a₁, P₁⟩ => ?_
+  refine WP.mono (copy_loop R s E h8) fun t₁ ⟨E₁, a₁, P₁, r₁⟩ => ?_
   apply WP.seq
-  refine WP.mono (WP.keep [.a7] (c := .block [.li .a7 128, .sub .a7 .a5 .a7]) (Q := fun t =>
-      t.gpr .a7 = BitVec.ofNat 64 len - BitVec.ofNat 64 128 ∧ t.mem = t₁.mem) (by rrun [a₁])
-    (by rfl) rfl) fun t₂ ⟨⟨a₂, m₂⟩, k₂⟩ => ?_
-  have E₂ := E₁.keep k₂ (by decide) m₂
+  refine WP.mono (WP.keep [.a0, .a7] (c := .block [.addi .a0 .ra 0, .li .a7 128, .sub .a7 .a5 .a7]) (Q := fun t =>
+      t.gpr .a0 = s.gpr .ra ∧ t.gpr .a7 = BitVec.ofNat 64 len - BitVec.ofNat 64 128 ∧ t.mem = t₁.mem)
+    (by rrun [a₁, r₁]) (by rfl) rfl) fun t₂ ⟨⟨h0, a₂, m₂⟩, k₂⟩ => ?_
+  have E₂ : KEnv K (s.gpr .ra) S W len bits key t₂ :=
+    ⟨h0, by rw [k₂.gpr (by decide)]; exact E₁.a1, by rw [k₂.gpr (by decide)]; exact E₁.a2,
+      by rw [k₂.gpr (by decide)]; exact E₁.a3, E₁.pi.keep k₂ (by decide) m₂, by rw [k₂.2.1]; exact E₁.rd,
+      by rw [k₂.2.2]; exact E₁.wr, by rw [m₂]; exact E₁.key⟩
   have hb : isa.eval (.zero .a7) t₂ = some (decide (len = 128)) := by
     rw [Steps.eval_zero, a₂]
     exact congrArg some (Offset.ofNat_sub_ofNat_beq (by omega_arith) (by omega_arith))
@@ -654,34 +696,36 @@ theorem setWidth_ofNat8 (x : Nat) : (BitVec.ofNat 64 x).setWidth 8 = BitVec.ofNa
   simp only [BitVec.toNat_setWidth, BitVec.toNat_ofNat]
   exact Nat.mod_mod_of_dvd _ (by decide)
 
-theorem reducePhase_run {K S W : Addr} {len bits : Nat} {key : List Byte}
-    (R : KRegions K S W len) (hb : 1 ≤ bits ∧ bits ≤ 1024) (s : State) (E : KEnv K S W len bits key s)
+theorem reducePhase_run {K A S W : Addr} {len bits : Nat} {key : List Byte}
+    (R : KRegions K S W len) (hb : 1 ≤ bits ∧ bits ≤ 1024) (s : State) (E : KEnv K A S W len bits key s)
     {l : Proof.Rc2.KeyBytes} (P : Proof.Rc2.BytesPrefix s.mem S l 128) :
     WP isa expandReduce s fun t =>
-      KEnv K S W len bits key t ∧ Proof.Rc2.BytesPrefix t.mem S
+      KEnv K A S W len ((bits + 7) / 8) key t ∧ Proof.Rc2.BytesPrefix t.mem S
         (Proof.Rc2.descend (Proof.Rc2.reduce l bits) ((bits + 7) / 8) (128 - (bits + 7) / 8)) 128 := by
   let t8 := (bits + 7) / 8
   have ht8 : 1 ≤ t8 ∧ t8 ≤ 128 := ⟨by omega_arith, by omega_arith⟩
   unfold expandReduce
   apply WP.seq
-  refine WP.mono (reduceSetup_run s hb.2 E.a2) fun t₁ ⟨a₁, b₁, m₁, k₁⟩ => ?_
+  refine WP.mono (maskCode_run s (by omega_arith) E.a2) fun t₁ ⟨a₁, m₁, k₁⟩ => ?_
   have E₁ := E.keep k₁ (by decide) m₁
   apply WP.seq
-  refine WP.mono (maskCode_run t₁ (by omega_arith) E₁.a2) fun t₂ ⟨a₂, m₂, k₂⟩ => ?_
-  have E₂ := E₁.keep k₂ (by decide) m₂
-  have h8₂ : t₂.gpr .a5 = BitVec.ofNat 64 (128 - t8) := by rw [k₂.gpr (by decide), b₁]
-  have at₂ : t₂.gpr .a3 + t₂.gpr .a5 = S + BitVec.ofNat 64 (128 - t8) := by rw [E₂.a3, h8₂]
+  refine WP.mono (reduceSetup_run t₁ hb.2 E₁.a2) fun t₂ ⟨a₂, b₂, m₂, k₂⟩ => ?_
+  have E₂ : KEnv K A S W len t8 key t₂ :=
+    ⟨by rw [k₂.gpr (by decide)]; exact E₁.a0, by rw [k₂.gpr (by decide)]; exact E₁.a1, a₂,
+      by rw [k₂.gpr (by decide)]; exact E₁.a3, E₁.pi.keep k₂ (by decide) m₂, by rw [k₂.2.1]; exact E₁.rd,
+      by rw [k₂.2.2]; exact E₁.wr, by rw [m₂]; exact E₁.key⟩
+  have at₂ : t₂.gpr .a3 + t₂.gpr .a5 = S + BitVec.ofNat 64 (128 - t8) := by rw [E₂.a3, b₂]
   have inS : InRegions t₂.wr (S + BitVec.ofNat 64 (128 - t8)) 1 := by
     rw [E₂.wr]; exact ⟨⟨S, 128⟩, by simp, Offset.contains_base _ (by omega_arith) (by omega_arith)⟩
   apply WP.seq
   refine WP.mono (reduce_run t₂ E₂.pi (by rw [at₂]; obtain ⟨r, hr, hc⟩ := inS; exact ⟨r, List.mem_append_right _ hr, hc⟩)
     (by rw [at₂]; exact inS)) fun t₃ ⟨m₃, k₃⟩ => ?_
   have P₂ : Proof.Rc2.BytesPrefix t₂.mem S l 128 := by rw [m₂, m₁]; exact P
-  rw [at₂, a₂, setWidth_ofNat8, P₂ _ (by omega_arith), maskVal_eq] at m₃
+  rw [at₂, k₂.gpr (by decide), a₁, setWidth_ofNat8, P₂ _ (by omega_arith), maskVal_eq] at m₃
   have E₃ := E₂.write R (k₃.mono (by simp)) (by omega_arith) m₃
   have P₃ : Proof.Rc2.BytesPrefix t₃.mem S (Proof.Rc2.reduce l bits) 128 := by
     rw [m₃]; exact P₂.write (by decide) (by omega_arith) _
-  have h8₃ : t₃.gpr .a5 = BitVec.ofNat 64 (128 - t8) := by rw [k₃.gpr (by decide), h8₂]
+  have h8₃ : t₃.gpr .a5 = BitVec.ofNat 64 (128 - t8) := by rw [k₃.gpr (by decide), b₂]
   have hz : isa.eval (.zero .a5) t₃ = some (decide (128 - t8 = 0)) := by
     rw [Steps.eval_zero, h8₃, Steps.ofNat_beq_zero (by omega_arith)]
   refine WP.ite _ hz (fun ht => WP.block_nil ⟨E₃, ?_⟩) (fun hf => ?_)
@@ -689,8 +733,7 @@ theorem reducePhase_run {K S W : Addr} {len bits : Nat} {key : List Byte}
     show Proof.Rc2.BytesPrefix t₃.mem S (Proof.Rc2.descend (Proof.Rc2.reduce l bits) t8 (128 - t8)) 128
     rw [e]; exact P₃
   · have e : 128 - t8 ≠ 0 := of_decide_eq_false hf
-    exact descend_loop R ⟨ht8.1, by omega_arith⟩ _ t₃ E₃ h8₃
-      (by rw [k₃.gpr (by decide), k₂.gpr (by decide), a₁]) P₃
+    exact descend_loop R ⟨ht8.1, by omega_arith⟩ _ t₃ E₃ h8₃ P₃
 
 /-- What key expansion may assume. -/
 structure KeyPre (s : State) : Prop where
@@ -710,7 +753,8 @@ def KeyPost (s s' : State) : Prop :=
 theorem bytesAt_length (m : Mem) (p : Addr) (n : Nat) : (Spec.Rc2.bytesAt m p n).length = n := by
   simp [Spec.Rc2.bytesAt]
 
-theorem expandKey_wp {s : State} (h : KeyPre s) : WP isa expandKey s (KeyPost s) := by
+theorem expandKey_wp {s : State} (h : KeyPre s) :
+    WP isa expandKey s fun s' => KeyPost s s' ∧ s'.gpr .ra = s.gpr .ra := by
   let K := s.gpr .a0
   let len := (s.gpr .a1).toNat
   let bits := (s.gpr .a2).toNat
@@ -729,7 +773,7 @@ theorem expandKey_wp {s : State} (h : KeyPre s) : WP isa expandKey s (KeyPost s)
   refine WP.mono (WP.keep [.a5] (c := .block [.li .a5 0]) (Q := fun t => t.gpr .a5 = 0#64 ∧ t.mem = t₁.mem)
     (by rrun) (by rfl) rfl) fun t₀ ⟨⟨a₀, m₀⟩, k₀⟩ => ?_
   have k01 := k₁.trans k₀
-  have E₀ : KEnv K S W len bits key t₀ := by
+  have E₀ : KEnv K K S W len bits key t₀ := by
     refine ⟨k01.gpr (by decide), by rw [k01.gpr (by decide)]; exact (BitVec.ofNat_toNat _ _).trans (BitVec.setWidth_eq _) |>.symm,
       by rw [k01.gpr (by decide)]; exact (BitVec.ofNat_toNat _ _).trans (BitVec.setWidth_eq _) |>.symm,
       k01.gpr (by decide), ⟨k01.gpr (by decide), h.al, fun j hj => ?_, by rw [m₀]; exact held⟩,
@@ -743,9 +787,13 @@ theorem expandKey_wp {s : State} (h : KeyPre s) : WP isa expandKey s (KeyPost s)
   have hk : key.length = len := bytesAt_length _ _ _
   apply WP.seq
   refine WP.mono (copyFill_run R hk t₀ E₀ a₀) fun t₂ ⟨E₂, P₂⟩ => ?_
-  refine WP.mono (reducePhase_run R ⟨hv.2.2.1, hv.2.2.2⟩ t₂ E₂ P₂) fun t₃ ⟨_, P₃⟩ => ?_
+  apply WP.seq
+  refine WP.mono (reducePhase_run R ⟨hv.2.2.1, hv.2.2.2⟩ t₂ E₂ P₂) fun t₃ ⟨E₃, P₃⟩ => ?_
+  refine WP.mono (WP.keep [.ra] (c := .block [.addi .ra .a0 0]) (Q := fun t =>
+      t.gpr .ra = t₃.gpr .a0 ∧ t.mem = t₃.mem) (by rrun) (by rfl) rfl) fun t₄ ⟨⟨r₄, m₄⟩, _⟩ =>
+    ⟨?_, by rw [r₄, E₃.a0, k01.gpr (by decide)]⟩
   refine Proof.Rc2.scheduleAt_expanded ?_
-  rw [Proof.Rc2.expandBytes_eq, hk]
+  rw [Proof.Rc2.expandBytes_eq, hk, m₄]
   exact P₃
 
 end VG.Proof.Rc2.RISCV64
@@ -775,15 +823,21 @@ def keyC : Contract isa where
   pub s₁ s₂ := s₁.gpr .a0 = s₂.gpr .a0 ∧ s₁.gpr .a1 = s₂.gpr .a1 ∧ s₁.gpr .a2 = s₂.gpr .a2 ∧
     s₁.gpr .a3 = s₂.gpr .a3 ∧ s₁.gpr .a4 = s₂.gpr .a4 ∧ s₁.sp = s₂.sp
 
-/-- The registers key expansion writes: no preserved register, nor `ra`. -/
-def keyWrites : List Reg := [.a5, .a6, .a7, .t0, .t1, .t2, .t3, .t4]
+/-- The registers key expansion's instructions write, its calls' included:
+no preserved register. `ra`, which the calls change, is restored from `a0`
+(`expandKey_wp`). -/
+def keyWrites : List Reg := [.a0, .a2, .a5, .a6, .a7, .ra, .t0, .t1, .t2, .t3]
 
-theorem expandKey_ok (hw : writesOnly keyWrites expandKey = true) (hn : callFree expandKey = true)
-    (s : State) (hs : keyC.pre s) :
+theorem expandKey_ok (hw : writesOnly keyWrites expandKey = true) (s : State) (hs : keyC.pre s) :
     ∃ t s', Exec isa expandKey s t s' ∧ abiPreserved s s' ∧ keyC.post s s' := by
   obtain ⟨rd, wr, al, kS, kW, SW, valid⟩ := hs
-  obtain ⟨t, s', he, hp, hk⟩ := WP.keep keyWrites (expandKey_wp ⟨valid, rd, wr, al, kS, kW, SW⟩) hw hn
-  exact ⟨t, s', he, abiPreserved_of_keep he hk (by decide) (by decide), hp⟩
+  obtain ⟨t, s', he, hp, hra⟩ := expandKey_wp ⟨valid, rd, wr, al, kS, kW, SW⟩
+  refine ⟨t, s', he, ⟨fun r hr => Exec.gpr (fun i hi hd => ?_) he (.inr (preserved_not_link r hr)), Exec.sp he, hra⟩, hp⟩
+  unfold writesOnly at hw
+  rw [Code.allInstrs_eq, List.all_eq_true] at hw
+  have hh := hw i hi
+  rw [hd] at hh
+  exact (show ∀ r ∈ preserved, r ∉ keyWrites by decide) r hr (List.contains_iff_mem.mp hh)
 
 end VG.Proof.Rc2.RISCV64
 
@@ -1008,7 +1062,7 @@ theorem initBody_wp (s : State) (h : InitPre s)
   obtain C128 : Region.Sub ⟨C, 128⟩ ⟨C, 144⟩ := Region.sub_prefix (by decide)
   obtain W512r : Region.Sub ⟨W, 512⟩ ⟨W, 576⟩ := Region.sub_prefix (by decide)
   apply WP.seq
-  refine WP.call (k := keyC) (expandKey_ok (by lit_decide) (by lit_decide)) (rd := [⟨K, (s.gpr .a1).toNat⟩]) (wr := [⟨C, 128⟩, ⟨W, 512⟩]) ?_ ?_ ?_
+  refine WP.call (k := keyC) (expandKey_ok (by lit_decide)) (rd := [⟨K, (s.gpr .a1).toNat⟩]) (wr := [⟨C, 128⟩, ⟨W, 512⟩]) ?_ ?_ ?_
     (fun t₃ rd₃ wr₃ _ F₃ P₃ _ post₃ => ?_) expandKey_noFrames
   · simp only [keyC, State.withRegions_rd, State.withRegions_wr, State.withRegions_gpr]
     rw [State.callEntry_gpr _ (by decide), State.callEntry_gpr _ (by decide), State.callEntry_gpr _ (by decide),
