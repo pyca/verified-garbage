@@ -152,15 +152,11 @@ def chkCall6 (nm : String) (is : List Instr) : Prog isa :=
   .seq (.block [.mov .r6 (.reg .lr), .mov .r0 (.reg wb)])
     (.seq (.call nm (.block (.mov wb (.reg .r0) :: is))) (.block [.mov .lr (.reg .r6)]))
 
-/-- The curves whose `zeroSel` stays inline: P-256, whose code is kept as it is, and
-brainpoolP320r1, the only curve of 10 words, whose function no other curve would share. -/
-def zeroSelInline : List String := ["p256", "brainpoolp320r1"]
-
 /-- `zeroSel`, as the function `vg_ec<64 n>_select_on_curve`, which ECDH, the compression of a
 key and verification call: its code depends only on `n` and the slots, so the curves of `n` words
-share it (as `checkLtPC`); inline for the curves of `zeroSelInline`. -/
+share it (as `checkLtPC`); inline for P-256, whose code is kept as it is. -/
 def zeroSelC : Prog isa :=
-  if !zeroSelInline.contains c.SP.curve then
+  if c.SP.curve != "p256" then
     chkCall6 ("vg_ec" ++ Impl.Ecdsa.Arm.Cfg.bitsTag c.n ++ "_select_on_curve") (zeroSel c)
   else .block (zeroSel c)
 
