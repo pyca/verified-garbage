@@ -606,8 +606,4 @@ def code (g : Prog isa := gcdW 6 12 7) (sh : String → Prog isa → Prog isa :=
   .seq (.block (Recover.entry ++ ([.mov .rdx (.mem (hdr sN)), .mov .rcx (.mem (hdr sK))] : List Instr) ++ invalid))
     (.ite .ne Recover.fail (main g sh))
 
-/-- `vg_rsa_recover_primes_det` as emitted: its GCD's divsteps and the pieces
-that occur many times by calls. -/
-def codeCall : Prog isa := code (gcdW 6 12 7 Inv.divsCall .call) .call
-
 end VG.Impl.Rsa.X86_64.Keys.RecoverDet

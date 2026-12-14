@@ -43,6 +43,8 @@ import VerifiedGarbage.Proof.Bignum.X86_64.Ifma.Main
 import VerifiedGarbage.Proof.Rsa.X86_64.IfmaLit
 public import VerifiedGarbage.Proof.Rsa.X86_64.CallMont
 public import VerifiedGarbage.Proof.Framework.X86_64.CallInlineN
+public import VerifiedGarbage.Proof.Framework.Nf
+public import VerifiedGarbage.Impl.Rsa.X86_64.KeyCalls
 import VerifiedGarbage.Proof.Bignum.X86_64.CallPost
 import VerifiedGarbage.Proof.Framework.KernelRfl
 import VerifiedGarbage.Proof.Framework.Offset
@@ -57,7 +59,9 @@ section
 
 `cvContract` states the shared contract on the registers and the stack
 (`cv_implies`); with correctness (`cvCode_correct`) and constant time
-(`cvCode_constantTime`) of its inlined form, `CrtValues.codeCall` is verified
+(`cvCode_constantTime`) of its inlined form, the code as emitted
+(`KeyCalls.CrtValues.codeCall`), which inlined is that code up to how its
+sequences nest (`cv_nf`), is verified
 (`cv_verified`).
 -/
 
@@ -125,13 +129,16 @@ theorem cv_patch (s b : State) (hv : Mem) (u : Nat → BitVec 64) (hs : cvContra
   · rw [← hcx]; exact ⟨by simp, Nat.le_of_lt (BitVec.isLt _)⟩
   · rw [← hr9]; exact ⟨by simp, Nat.le_of_lt (BitVec.isLt _)⟩
 
-theorem cv_inline : CrtValues.codeCall.inlineAll = CrtValues.code := by kernel_rfl
+/-- Inlined, the code as emitted is the code as proven, up to how its sequences nest. -/
+theorem cv_nf : Impl.Rsa.X86_64.KeyCalls.CrtValues.codeCall.inlineAll.nf = CrtValues.code.nf := by kernel_rfl
 
 /-- `vg_rsa_crt_values`, given the checks of its code that the registration file evaluates. -/
-theorem cv_verified [InvLaw] (hc : CrtValues.codeCall.InlineOkN 2 = true)
+theorem cv_verified [InvLaw] (hc : Impl.Rsa.X86_64.KeyCalls.CrtValues.codeCall.InlineOkN 2 = true)
     (hmx : CrtValues.code.allInstrs (fun i => !loadsMxcsr i) = true) :
-    Verified target CrtValues.codeCall (Spec.Rsa.crtValuesContract abi 16) :=
-  Verified.of_inlineAll hc (by decide) (cv_inline ▸ cvCode_correct hmx) (cv_inline ▸ cvCode_constantTime) cv_implies
+    Verified target Impl.Rsa.X86_64.KeyCalls.CrtValues.codeCall (Spec.Rsa.crtValuesContract abi 16) :=
+  Verified.of_inlineAll hc (by decide)
+    (fun s hs => let ⟨t, s', e, h⟩ := cvCode_correct hmx s hs; ⟨t, s', (Exec.iff_of_nf_eq cv_nf).mpr e, h⟩)
+    (ConstantTime.of_nf_eq cv_nf cvCode_constantTime) cv_implies
     (fun _ h => Sig.clearN_of_pre (d := 1) h)
     (fun s b hv u hs hp => cv_patch s b hv u (cv_implies.pre s hs) (Sig.clearN_of_pre (d := 1) hs) hp)
     (fun _ _ _ _ h => Sig.rsp_of_pub h)
@@ -253,7 +260,7 @@ def keySatState : State where
     ⟨0x4400, 1⟩, ⟨0x6008, 96⟩]
   wr := [⟨0x8000, 8448⟩]
 
-theorem key_implies : keyContract.Implies (Spec.Rsa.checkKeyContract abi 8) where
+theorem key_implies : keyContract.Implies (Spec.Rsa.checkKeyContract abi 16) where
   pre := by
     intro s h
     sig_pre [Spec.Rsa.checkKeyContract, Spec.Rsa.checkKeySig, abi, argRegs, keyContract, stackArgs_twelve, List.append_eq, List.range, List.range.loop] at h
@@ -284,7 +291,9 @@ end
 
 Its inlined form is correct (`keyCode_correct`) and constant time
 (`keyCode_constantTime`), and the contract on the registers and the stack
-implies the shared one (`key_implies`), so `CheckKey.codeCall` is verified
+implies the shared one (`key_implies`), so the code as emitted
+(`KeyCalls.CheckKey.codeCall`), which inlined is that code up to how its
+sequences nest (`key_nf`), is verified
 (`key_verified`).
 -/
 
@@ -294,14 +303,17 @@ namespace VG.Proof.Rsa.X86_64.Key
 
 open VG VG.X86_64 VG.Impl.Rsa.X86_64.CheckKey
 
-theorem key_inline : codeCall.inlineAll = code := by kernel_rfl
+/-- Inlined, the code as emitted is the code as proven, up to how its sequences nest. -/
+theorem key_nf : Impl.Rsa.X86_64.KeyCalls.CheckKey.codeCall.inlineAll.nf = code.nf := by kernel_rfl
 
 /-- `vg_rsa_check_key`, given the checks of its code that the registration file evaluates. -/
-theorem key_verified (hc : codeCall.InlineOkN 1 = true)
+theorem key_verified (hc : Impl.Rsa.X86_64.KeyCalls.CheckKey.codeCall.InlineOkN 2 = true)
     (hmx : code.allInstrs (fun i => !loadsMxcsr i) = true) :
-    Verified target codeCall (Spec.Rsa.checkKeyContract abi 8) :=
-  Verified.of_inlineAll hc (by decide) (key_inline ▸ keyCode_correct hmx) (key_inline ▸ keyCode_constantTime)
-    key_implies (fun _ h => Sig.clearN_of_pre (d := 0) h) (fun _ _ _ _ _ hp => hp) (fun _ _ _ _ h => Sig.rsp_of_pub h)
+    Verified target Impl.Rsa.X86_64.KeyCalls.CheckKey.codeCall (Spec.Rsa.checkKeyContract abi 16) :=
+  Verified.of_inlineAll hc (by decide)
+    (fun s hs => let ⟨t, s', e, h⟩ := keyCode_correct hmx s hs; ⟨t, s', (Exec.iff_of_nf_eq key_nf).mpr e, h⟩)
+    (ConstantTime.of_nf_eq key_nf keyCode_constantTime)
+    key_implies (fun _ h => Sig.clearN_of_pre (d := 1) h) (fun _ _ _ _ _ hp => hp) (fun _ _ _ _ h => Sig.rsp_of_pub h)
 
 end VG.Proof.Rsa.X86_64.Key
 
@@ -338,18 +350,18 @@ theorem precomputeAdx_verified :
     (by decide +kernel) rfl (by decide +kernel)
 
 theorem crtValues_verified :
-    Verified target (Impl.Rsa.X86_64.Keys.CrtValues.codeCall)
+    Verified target (Impl.Rsa.X86_64.KeyCalls.CrtValues.codeCall)
       (Spec.Rsa.crtValuesContract abi 16) :=
   cv_verified (by decide +kernel) (by decide +kernel)
 
 theorem checkKey_verified :
-    Verified target (Impl.Rsa.X86_64.CheckKey.codeCall)
-      (Spec.Rsa.checkKeyContract abi 8) :=
+    Verified target (Impl.Rsa.X86_64.KeyCalls.CheckKey.codeCall)
+      (Spec.Rsa.checkKeyContract abi 16) :=
   Key.key_verified (by decide +kernel) (by decide +kernel)
 
 /-- `vg_rsa_recover_primes_det`, with the batched inverse's instance. -/
 theorem recoverDet_verified :
-    Verified target Impl.Rsa.X86_64.Keys.RecoverDet.codeCall (Spec.Rsa.recoverPrimesDetContract abi 8) :=
+    Verified target Impl.Rsa.X86_64.KeyCalls.RecoverDet.codeCall (Spec.Rsa.recoverPrimesDetContract abi 16) :=
   Rd.rd_verified (by decide +kernel) (by decide +kernel)
 
 end VG.Proof.Rsa.X86_64.Instances
@@ -495,37 +507,37 @@ theorem privatePrecomputeAdx_scrubbed :
 theorem privatePrecomputeAdx_spSafe : Fn.privatePrecomputeAdx.all (fun i => !isa.writesSp i) = true :=
   scrubKs_spSafe (forwardS_spSafe ((privatePrecompute_slotted _ _).all (fun _ => rfl) privatePrecomputeAdx_codeSp))
 
-theorem crtValues_codeSp : Keys.CrtValues.codeCall.all (fun i => !isa.writesSp i) = true := by sp_safe
+theorem crtValues_codeSp : KeyCalls.CrtValues.codeCall.all (fun i => !isa.writesSp i) = true := by sp_safe
 
 theorem crtValues_scrubbed :
     VerifiedScrubbed target Fn.crtValues (Spec.Rsa.crtValuesApi.contract X86_64.abi 16) 32 :=
   verifiedScrubbedAll (api := Spec.Rsa.crtValuesApi)
-    { code := Keys.CrtValues.codeCall, stack := 16
+    { code := KeyCalls.CrtValues.codeCall, stack := 16
       verified := Proof.Rsa.X86_64.Instances.crtValues_verified, spSafe := crtValues_codeSp }
     .sse (Proof.Rsa.X86_64.Scrub.crtValuesOut 16)
 
 theorem crtValues_spSafe : Fn.crtValues.all (fun i => !isa.writesSp i) = true := scrubKs_spSafe crtValues_codeSp
 
-theorem recoverPrimesDet_codeSp : Keys.RecoverDet.codeCall.all (fun i => !isa.writesSp i) = true := by sp_safe
+theorem recoverPrimesDet_codeSp : KeyCalls.RecoverDet.codeCall.all (fun i => !isa.writesSp i) = true := by sp_safe
 
 theorem recoverPrimesDet_scrubbed :
-    VerifiedScrubbed target Fn.recoverPrimesDet (Spec.Rsa.recoverPrimesDetApi.contract X86_64.abi 8) 32 :=
+    VerifiedScrubbed target Fn.recoverPrimesDet (Spec.Rsa.recoverPrimesDetApi.contract X86_64.abi 16) 32 :=
   verifiedScrubbedAll (api := Spec.Rsa.recoverPrimesDetApi)
-    { code := Keys.RecoverDet.codeCall, stack := 8
+    { code := KeyCalls.RecoverDet.codeCall, stack := 16
       verified := Proof.Rsa.X86_64.Instances.recoverDet_verified, spSafe := recoverPrimesDet_codeSp }
-    .sse (Proof.Rsa.X86_64.Scrub.recoverPrimesDetOut 8)
+    .sse (Proof.Rsa.X86_64.Scrub.recoverPrimesDetOut 16)
 
 theorem recoverPrimesDet_spSafe : Fn.recoverPrimesDet.all (fun i => !isa.writesSp i) = true :=
   scrubKs_spSafe recoverPrimesDet_codeSp
 
-theorem checkKey_codeSp : CheckKey.codeCall.all (fun i => !isa.writesSp i) = true := by sp_safe
+theorem checkKey_codeSp : KeyCalls.CheckKey.codeCall.all (fun i => !isa.writesSp i) = true := by sp_safe
 
 theorem checkKey_scrubbed :
-    VerifiedScrubbed target Fn.checkKey (Spec.Rsa.checkKeyApi.contract X86_64.abi 8) 32 :=
+    VerifiedScrubbed target Fn.checkKey (Spec.Rsa.checkKeyApi.contract X86_64.abi 16) 32 :=
   verifiedScrubbedAll (api := Spec.Rsa.checkKeyApi)
-    { code := CheckKey.codeCall, stack := 8
+    { code := KeyCalls.CheckKey.codeCall, stack := 16
       verified := Proof.Rsa.X86_64.Instances.checkKey_verified, spSafe := checkKey_codeSp }
-    .sse (Proof.Rsa.X86_64.Scrub.checkKeyOut 8)
+    .sse (Proof.Rsa.X86_64.Scrub.checkKeyOut 16)
 
 theorem checkKey_spSafe : Fn.checkKey.all (fun i => !isa.writesSp i) = true := scrubKs_spSafe checkKey_codeSp
 

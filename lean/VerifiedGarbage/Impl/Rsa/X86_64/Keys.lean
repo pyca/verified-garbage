@@ -575,9 +575,6 @@ def inverseNS (iU iV iX₂ iM : Nat) (dv : Prog isa := .block Inv.divs)
 def inverseCall (iU iV iX₂ iM : Nat) : Prog isa :=
   seqs (Inv.load iU iM .call ++ [.call "vg_rsa_inverse" (Inv.rest iV iX₂ .call)])
 
-/-- `inverseNS`, its divsteps by calls. -/
-def inverseSCall (iU iV iX₂ iM : Nat) : Prog isa := inverseNS iU iV iX₂ iM Inv.divsCall .call
-
 /-- The inverse (`inv`, `inverseN` or its call) at the width `w`. -/
 def inverse (iU iV iX₂ iM : Nat) (inv : Nat → Nat → Nat → Nat → Prog isa := inverseN) : Prog isa :=
   .seq (.block (ws ++ ([.mov .r13 (.reg .r12)] : List Instr))) (inv iU iV iX₂ iM)
@@ -874,9 +871,6 @@ def code (inv : Nat → Nat → Nat → Nat → Prog isa := inverseN)
     (invS : Nat → Nat → Nat → Nat → Prog isa := (inverseNS · · · ·)) (sh : String → Prog isa → Prog isa := fun _ c => c) : Prog isa :=
   .seq (.block (entry ++ ([.mov .rdx (.mem (hdr sN)), .mov .rcx (.mem (hdr sK))] : List Instr) ++ invalid))
     (.ite .ne fail (main inv invS sh))
-
-/-- `vg_rsa_crt_values`, its inverses and the pieces that occur many times by calls. -/
-def codeCall : Prog isa := code inverseCall inverseSCall .call
 
 end CrtValues
 

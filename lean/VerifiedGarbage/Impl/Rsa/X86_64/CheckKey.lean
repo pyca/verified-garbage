@@ -119,7 +119,4 @@ def code (sh : String → Prog isa → Prog isa := fun _ c => c) : Prog isa := s
     (seqs [.block (([.store (hdr sEv) .r11, .mov .rdx (.mem (hdr sN)), .mov .rcx (.mem (hdr sK))] : List Instr) ++ invalid),
       .ite .ne (.block fail) (main sh)])]
 
-/-- `vg_rsa_check_key` as emitted: the pieces that occur many times by calls. -/
-def codeCall : Prog isa := code .call
-
 end VG.Impl.Rsa.X86_64.CheckKey

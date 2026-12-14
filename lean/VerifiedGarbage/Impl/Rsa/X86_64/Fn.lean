@@ -6,6 +6,7 @@ public import VerifiedGarbage.Impl.Rsa.X86_64.PrivPre
 public import VerifiedGarbage.Impl.Rsa.X86_64.Keys
 public import VerifiedGarbage.Impl.Rsa.X86_64.RecoverDet
 public import VerifiedGarbage.Impl.Rsa.X86_64.CheckKey
+public import VerifiedGarbage.Impl.Rsa.X86_64.KeyCalls
 public import VerifiedGarbage.Impl.Bignum.X86_64.MontFn
 public import VerifiedGarbage.Impl.Bignum.X86_64.MontFnAdx
 public import VerifiedGarbage.Impl.Bignum.X86_64.R2Adx
@@ -64,12 +65,12 @@ def privatePrecompute : Prog isa := privatePrecomputeVia "vg_rsa_mont_mul" MontF
 def privatePrecomputeAdx : Prog isa := privatePrecomputeVia "vg_rsa_mont_mul_adx" MontFn.mulAdx
 
 /-- `Spec.Rsa.crtValuesApi`'s function as emitted. -/
-def crtValues : Prog isa := scrubAll .sse 32 16 Keys.CrtValues.codeCall
+def crtValues : Prog isa := scrubAll .sse 32 16 KeyCalls.CrtValues.codeCall
 
 /-- `Spec.Rsa.recoverPrimesDetApi`'s function as emitted. -/
-def recoverPrimesDet : Prog isa := scrubAll .sse 32 8 Keys.RecoverDet.codeCall
+def recoverPrimesDet : Prog isa := scrubAll .sse 32 16 KeyCalls.RecoverDet.codeCall
 
 /-- `Spec.Rsa.checkKeyApi`'s function as emitted. -/
-def checkKey : Prog isa := scrubAll .sse 32 8 CheckKey.codeCall
+def checkKey : Prog isa := scrubAll .sse 32 16 KeyCalls.CheckKey.codeCall
 
 end VG.Impl.Rsa.X86_64.Fn

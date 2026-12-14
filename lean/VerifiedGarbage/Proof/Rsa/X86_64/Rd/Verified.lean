@@ -2,6 +2,9 @@ module
 
 -- separate module: it builds in parallel with the batched inverse's proofs (`InvInstance`, which imports the divstep algebra), which only `Instances` brings in
 public import VerifiedGarbage.Proof.Framework.Sig
+public import VerifiedGarbage.Proof.Framework.X86_64.CallInlineN
+public import VerifiedGarbage.Impl.Rsa.X86_64.KeyCalls
+public import VerifiedGarbage.Proof.Framework.Nf
 public import VerifiedGarbage.Proof.Framework.Contract
 public import VerifiedGarbage.Proof.Rsa.X86_64.InvLaw
 public import VerifiedGarbage.Spec.Rsa.RecoverDet
@@ -1990,7 +1993,9 @@ end
 
 `rdContract` states the shared contract on the registers and the stack
 (`rd_implies`); with correctness (`rdCode_correct`) and constant time
-(`rdCode_constantTime`) of its inlined form, `RecoverDet.codeCall` is verified
+(`rdCode_constantTime`) of its inlined form, the code as emitted
+(`KeyCalls.RecoverDet.codeCall`), which inlined is that code up to how its
+sequences nest (`rd_nf`), is verified
 (`rd_verified`).
 -/
 
@@ -2020,7 +2025,7 @@ def rpSatState : State where
   rd := [⟨0x2000, 64⟩, ⟨0x3000, 1⟩, ⟨0x3100, 1⟩, ⟨0x6008, 48⟩]
   wr := [⟨0x1000, 64⟩, ⟨0x1100, 64⟩, ⟨0x8000, 8448⟩]
 
-theorem rd_implies : rdContract.Implies (Spec.Rsa.recoverPrimesDetContract abi 8) where
+theorem rd_implies : rdContract.Implies (Spec.Rsa.recoverPrimesDetContract abi 16) where
   pre := by
     intro s h
     -- Twice: the stack arguments' list evaluates only on the second pass.
@@ -2053,8 +2058,8 @@ theorem rd_implies : rdContract.Implies (Spec.Rsa.recoverPrimesDetContract abi 8
     rpPre, stackArgs_six, List.append_eq] [rpSatState, stackArg, stackArgAddr, Mem.readW, Mem.read] using rpSatState
 
 theorem rd_patch (s b : State) (hv : Mem) (u : Nat → BitVec 64) (hs : rdContract.pre s)
-    (hc : Clear (hole (s.gpr .rsp)) s) (hp : rdContract.post s b) :
-    rdContract.post s (b.patch (hole (s.gpr .rsp)) hv u) := by
+    (hc : Clear (holeN (s.gpr .rsp) 2) s) (hp : rdContract.post s b) :
+    rdContract.post s (b.patch (holeN (s.gpr .rsp) 2) hv u) := by
   obtain ⟨hwr, hpl, hql⟩ : s.wr = [⟨s.gpr .rdi, (s.gpr .rsi).toNat⟩, ⟨s.gpr .rdx, (s.gpr .rcx).toNat⟩,
       ⟨stackArg s 4, (stackArg s 5).toNat * 8⟩] ∧ (s.gpr .rsi).toNat = (s.gpr .r9).toNat ∧
       (s.gpr .rcx).toNat = (s.gpr .r9).toNat := by
@@ -2069,13 +2074,18 @@ theorem rd_patch (s b : State) (hv : Mem) (u : Nat → BitVec 64) (hs : rdContra
   · rw [← hpl]; exact ⟨by simp, Nat.le_of_lt (BitVec.isLt _)⟩
   · rw [← hql]; exact ⟨by simp, Nat.le_of_lt (BitVec.isLt _)⟩
 
-theorem rd_inline : RecoverDet.codeCall.inline = RecoverDet.code := by kernel_rfl
+/-- Inlined, the code as emitted is the code as proven, up to how its sequences nest. -/
+theorem rd_nf : Impl.Rsa.X86_64.KeyCalls.RecoverDet.codeCall.inlineAll.nf = RecoverDet.code.nf := by kernel_rfl
 
 /-- `vg_rsa_recover_primes_det`, given the checks of its code that the registration file evaluates. -/
-theorem rd_verified [InvLaw] (hc : RecoverDet.codeCall.InlineOk = true)
+theorem rd_verified [InvLaw] (hc : Impl.Rsa.X86_64.KeyCalls.RecoverDet.codeCall.InlineOkN 2 = true)
     (hmx : RecoverDet.code.allInstrs (fun i => !loadsMxcsr i) = true) :
-    Verified target RecoverDet.codeCall (Spec.Rsa.recoverPrimesDetContract abi 8) :=
-  Verified.of_inline_sig hc (rd_inline ▸ rdCode_correct hmx) (rd_inline ▸ rdCode_constantTime) rd_implies
-    (fun _ h => Sig.clear_of_pre h) (fun _ _ _ _ h => Sig.rsp_of_pub h) rd_patch
+    Verified target Impl.Rsa.X86_64.KeyCalls.RecoverDet.codeCall (Spec.Rsa.recoverPrimesDetContract abi 16) :=
+  Verified.of_inlineAll hc (by decide)
+    (fun s hs => let ⟨t, s', e, h⟩ := rdCode_correct hmx s hs; ⟨t, s', (Exec.iff_of_nf_eq rd_nf).mpr e, h⟩)
+    (ConstantTime.of_nf_eq rd_nf rdCode_constantTime) rd_implies
+    (fun _ h => Sig.clearN_of_pre (d := 1) h)
+    (fun s b hv u hs hp => rd_patch s b hv u (rd_implies.pre s hs) (Sig.clearN_of_pre (d := 1) hs) hp)
+    (fun _ _ _ _ h => Sig.rsp_of_pub h)
 
 end VG.Proof.Rsa.X86_64.Rd

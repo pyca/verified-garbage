@@ -439,74 +439,33 @@ jne 26b
 call {vg_rsa_word_guard}
 je 27f
 .base64 "TItnMEyLj+AAAABMi6+oAAAASIuHuAAAAEk5xUwPQuhJg8UHScHtAw=="
-call {vg_rsa_clear_19}
-call {vg_rsa_clear_20}
-call {vg_rsa_clear_21}
-call {vg_rsa_clear_22}
-call {vg_rsa_clear_23}
-call {vg_rsa_clear_24}
-call {vg_rsa_clear_25}
-.base64 "TYnsTInOSAH+SIHGAAEAAEyJy0gB20wBy0gB20gB20gB20wBy0gB+0iBwwABAAA="
-call {vg_rsa_copy_words}
-call {vg_rsa_set_odd}
-.base64 "TYnMScHsA0mD7AJMic5IAfZMAc5IAfZIAfZIAfZMAc5IAf5IgcYAAQAATInLSAHbSAHbSAHbTAHLSAHbTAHLSAH7SIHDAAEAAA=="
-call {vg_rsa_copy_words}
-.base64 "TYnsTInOSAH2SAH2SAH+SIHGAAEAAEyJy0gB20gB20wBy0gB20wBy0gB20wBy0gB+0iBwwABAAA="
-call {vg_rsa_copy_words}
+call {vg_rsa_crt_inverse_load}
 call {vg_rsa_inverse}
 jmp 28f
 27:
 .base64 "TItnMEyLj+AAAABMi6+oAAAASIuHuAAAAEk5xUwPQuhJg8UHScHtAw=="
-call {vg_rsa_clear_19}
-call {vg_rsa_clear_20}
-call {vg_rsa_clear_21}
-call {vg_rsa_clear_22}
-call {vg_rsa_clear_23}
-call {vg_rsa_clear_24}
-call {vg_rsa_clear_25}
-.base64 "TYnsTInOSAH+SIHGAAEAAEyJy0gB20wBy0gB20gB20gB20wBy0gB+0iBwwABAAA="
-call {vg_rsa_copy_words}
-call {vg_rsa_set_odd}
-.base64 "TYnMScHsA0mD7AJMic5IAfZMAc5IAfZIAfZIAfZMAc5IAf5IgcYAAQAATInLSAHbSAHbSAHbTAHLSAHbTAHLSAH7SIHDAAEAAA=="
-call {vg_rsa_copy_words}
-.base64 "TYnsTInOSAH2SAH2SAH+SIHGAAEAAEyJy0gB20gB20wBy0gB20wBy0gB20wBy0gB+0iBwwABAAA="
-call {vg_rsa_copy_words}
-.base64 "TYnMScHsA0mD7AJNichNAcBNAcBNAchNAcBNAchNAcBNAchJAfhJgcAAAQAASYsASIPgAUiD6AFJicdJg8QBMe1MictIAdtIAdtMActIAdtIAdtIAftIgcMAAQAATYnKTQHSTQHKTQHSTQHSTQHSTQHKSQH6SYHCAAEAAA=="
-call {vg_rsa_addm_words}
-.base64 "TYnMScHsA0mD7AJMictIAdtIAdtMActIAdtMActIAdtIAftIgcMAAQAAuAEAAABIiQNNicxJwewDSYPsAk2JyE0BwE0ByE0BwE0BwE0BwE0ByEkB+EmBwAABAABJixhIidlIidhI9+G+AgAAAEgpxkiJyEj35kiJwUiJ2Ej34b4CAAAASCnGSInISPfmSInBSInYSPfhvgIAAABIKcZIichI9+ZIicFIidhI9+G+AgAAAEgpxkiJyEj35kiJwUiJ2Ej34b4CAAAASCnGSInISPfmSInBRTH/SSnPTYnITQHATQHATQHATQHASQH4SYHAAAEAAE2JeFC4AQAAAEmJQBhNie9Mie5MAe5MAe5Ig8YCSIn/SIHHAAEAAEwBz0wBz0wBz0wBz0wBz0wBz0wBz0wBz0wBz0wBz0wBz0wBz0wBz0wBz0wBz0wBzw=="
+call {vg_rsa_crt_inverse_load}
+call {vg_rsa_inverse_start}
 29:
 call {vg_rsa_divsteps}
-.base64 "SYn4TQHITQHITQHISYPHAUnB5wNNAcdIi08gTIt3KEyLVyBMI1dASItHKEgjR0hJAcJFMdtMi2cwTCMnSItHOEgjRwhJAcRFMe1JiwBIM0dASPfhSQHCSRHTS4sECEgzR0hJ9+ZJAcJJEdNJiwBIMwdIi1cwSPfiSQHESRHVS4sECEgzRwhIi1c4SPfiSQHESRHVTInTTYnaRTHbTInlTYnsRTHtSYPACA=="
+call {vg_rsa_inverse_fg_row}
+.base64 "SYn4TQHITQHITQHITQHITQHISYPHAUnB5wNNAcdIi08gSItvKEyLVyBMI1dASItHKEgjR0hJAcJFMdtFMeRJiwBIM0dASPfhSQHCSRHTSYPUAEuLBAhIM0dISPflSQHCSRHTSYPUAEyJ0EiLV1BI9+JIiUcQS4sEiEiLVxBI9+JJAcJJEdNJg9QATYnaTYnjRTHkTItvMEwjL0iLRzhII0cISQHFRTH2MdtJiwBIMwdIi1cwSPfiSQHFSRHWSIPTAEuLBAhIM0cISItXOEj34kkBxUkR1kiD0wBMiehIi1dQSPfiSIlHWEuLBIhIi1dYSPfiSQHFSRHWSIPTAE2J9UmJ3jHbSYPACA=="
 210:
-.base64 "SYsASDNHQEj34UkBwkkR00uLBAhIM0dISffmSQHCSRHTSYsASDMHSItXMEj34kkBxEkR1UuLBAhIM0cISItXOEj34kkBxEkR1UiJ2EjB6DtMidNJweIFTAHQSYlA+E2J2kUx20iJ6EjB6DtMieVJweQFTAHgS4lECPhNiexFMe1Jg8AITTn4"
-jne 210b
-.base64 "SInYSMHoPzHSSCnCSMHiBUiJ2EjB6DtIAdBJiUD4SInoSMHoPzHSSCnCSMHiBUiJ6EjB6DtIAdBLiUQI+EiJ+EwByEwByEwByEkpx0nB7wNJg+8BSYn4TQHITQHITQHITQHITQHISYPHAUnB5wNNAcdIi08gSItvKEyLVyBMI1dASItHKEgjR0hJAcJFMdtFMeRJiwBIM0dASPfhSQHCSRHTSYPUAEuLBAhIM0dISPflSQHCSRHTSYPUAEyJ0EiLV1BI9+JIiUcQS4sEiEiLVxBI9+JJAcJJEdNJg9QATYnaTYnjRTHkTItvMEwjL0iLRzhII0cISQHFRTH2MdtJiwBIMwdIi1cwSPfiSQHFSRHWSIPTAEuLBAhIM0cISItXOEj34kkBxUkR1kiD0wBMiehIi1dQSPfiSIlHWEuLBIhIi1dYSPfiSQHFSRHWSIPTAE2J9UmJ3jHbSYPACA=="
-211:
 .base64 "SYsASDNHQEj34UkBwkkR00mD1ABLiwQISDNHSEj35UkBwkkR00mD1ABLiwSISItXEEj34kkBwkkR00mD1ABJiwBIMwdIi1cwSPfiSQHFSRHWSIPTAEuLBAhIM0cISItXOEj34kkBxUkR1kiD0wBLiwSISItXWEj34kkBxUkR1kiD0wBNiVD4T4lsCPhNidpNieNFMeRNifVJid4x20mDwAhNOfg="
-jne 211b
+jne 210b
 .base64 "SYtA+EjB6D8x0kgpwkiJ0EgzR0BIi08gSPfhSQHCSRHTSYPUAEmLQPhIweg/MdJIKcJIidBIMwdIi08wSPfhSQHFSRHWSIPTAEuLRAj4SMHoPzHSSCnCSInQSDNHSEiLTyhI9+FJAcJJEdNJg9QAS4tECPhIweg/MdJIKcJIidBIM0cISItPOEj34UkBxUkR1kiD0wBNiVD4T4lsCPhIifhMAchMAchMAchMAchMAchJKcdJwe8DSYPvAUiD7gE="
 jne 29b
 .base64 "SIHvAAEAAEwpz0wpz0wpz0wpz0wpz0wpz0wpz0wpz0wpz0wpz0wpz0wpz0wpz0wpz0wpz0wpz02J/Q=="
 call {vg_rsa_clear_23}
 .base64 "TYnsSYPEAU2JyE0BwE0BwE0ByE0BwE0BwE0ByEkB+EmBwAABAABLiwToSMHoP0Ux/0kpxzHtTInLSAHbSAHbTAHLSAHbTAHLSAHbTAHLSAH7SIHDAAEAAE2Jyk0B0k0Byk0B0k0B0k0B0k0BykkB+kmBwgABAAA="
 call {vg_rsa_addm_words}
-.base64 "Me1NichNAcBNAcBNAchNAcBNAchNAcBNAchJAfhJgcAAAQAATYnKTQHSTQHKTQHSTQHSTQHSTQHKSQH6SYHCAAEAAEyJzkgB9kwBzkgB9kgB9kgB9kgB/kiBxgABAAA="
-call {vg_rsa_sub_words}
-call {vg_rsa_select_words}
+call {vg_rsa_inverse_csub}
 .base64 "Me1NichNAcBNAchNAcBNAcBNAcBNAchJAfhJgcAAAQAATYnKTQHSTQHSTQHKTQHSTQHKTQHSTQHKSQH6SYHCAAEAAEyJzkgB9kwBzkgB9kgB9kgB9kgB/kiBxgABAAA="
 call {vg_rsa_sub_words}
 .base64 "TInLSAHbSAHbSAHbTAHLSAHbTAHLSAH7SIHDAAEAAEqLBOtIweg/SIPoAUiJxU2JyE0BwE0BwE0ByE0BwE0ByE0BwE0ByEkB+EmBwAABAABMic5IAfZMAc5IAfZIAfZIAfZIAf5IgcYAAQAA"
 call {vg_rsa_select_words}
-.base64 "Me1NichNAcBNAcBNAchNAcBNAchNAcBNAchJAfhJgcAAAQAATYnKTQHSTQHKTQHSTQHSTQHSTQHKSQH6SYHCAAEAAEyJzkgB9kwBzkgB9kgB9kgB9kgB/kiBxgABAAA="
-call {vg_rsa_sub_words}
-call {vg_rsa_select_words}
-call {vg_rsa_clear_21}
-.base64 "TYnsSYPEATHtTYnITQHATQHATQHITQHATQHATQHISQH4SYHAAAEAAE2Jyk0B0k0B0k0B0k0Byk0B0k0BykkB+kmBwgABAABMic5IAfZMAc5IAfZIAfZIAfZIAf5IgcYAAQAA"
-call {vg_rsa_sub_words}
-.base64 "TInLSAHbSAHbSAHbTAHLSAHbTAHLSAH7SIHDAAEAAEqLBOtIweg/Me1IKcVNichNAcBNAcBNAchNAcBNAcBNAchJAfhJgcAAAQAATInOSAH2SAH2SAH2TAHOSAH2TAHOSAH+SIHGAAEAAA=="
-call {vg_rsa_select_words}
-.base64 "TInLSAHbSAHbSAHbTAHLSAHbTAHLSAH7SIHDAAEAAEqLBOtIweg/SIPoAUiJxU2JyE0BwE0BwE0ByE0BwE0BwE0ByEkB+EmBwAABAABMic5IAfZMAc5IAfZIAfZIAfZIAf5IgcYAAQAA"
-call {vg_rsa_select_words}
+call {vg_rsa_inverse_csub}
+call {vg_rsa_inverse_abs}
 .base64 "TYnMScHsA0mD7AJMic5IAfZIAfZMAc5IAfZIAfZMAc5IAf5IgcYAAQAATInLSAHbTAHLSAH7SIHDAAEAAA=="
 call {vg_rsa_copy_words}
 .base64 "TYnMScHsA0mD7AJMic5IAfZIAfZMAc5IAfZMAc5IAfZMAc5IAf5IgcYAAQAATInLSAHbTAHLSAHbTAHLSAH7SIHDAAEAAA=="
@@ -517,17 +476,17 @@ call {vg_rsa_zero_9}
 call {vg_rsa_xor_words}
 .base64 "SIP9AUgZ7Ugjr7AAAABIia+wAAAATItnMEyLj+AAAABIi5eIAAAA"
 call {vg_rsa_word_guard}
-je 212f
-jmp 213f
-212:
+je 211f
+jmp 212f
+211:
 call {vg_rsa_zero_10}
 .base64 "TItnMEyLj+AAAABMic5IAfZIAfZMAc5IAf5IgcYAAQAATInLSAHbSAHbTAHLSAHbSAH7SIHDAAEAAA=="
 call {vg_rsa_copy_words}
 call {vg_rsa_zero_5}
 .base64 "TItnMEyLj+AAAABJ0exMieBIweAETCngSIPACkiJwUiD4T9IwegGSMHgA0mDxAFNichNAcBNAchNAcBNAchJAfhJgcAAAQAATInOSAH2SAH2TAHOSAH+SIHGAAEAAEgBxkmLAEjT4EiJBkG+AQAAAA=="
-214:
+213:
 .base64 "S4sE8EjT4EuLVPD4SNHqSIPxP0jT6kiD8T9IAdBKiQT2SYPGAU055g=="
-jne 214b
+jne 213b
 call {vg_rsa_zero_9}
 .base64 "TItnMEyLj+AAAABMic5IAf5IgcYAAQAATInLSAHbSAHbSAHbTAHLSAH7SIHDAAEAAA=="
 call {vg_rsa_copy_words}
@@ -544,72 +503,46 @@ call {vg_rsa_zero_7}
 call {vg_rsa_copy_words}
 .base64 "TItnMEyLj+AAAABMic5IAfZIAfZMAc5IAfZIAf5IgcYAAQAATInLSAHbSAHbTAHLSAH7SIHDAAEAAA=="
 call {vg_rsa_copy_words}
-213:
+212:
 .base64 "TItnMEyLj+AAAABIi5eIAAAA"
 call {vg_rsa_word_guard}
-je 215f
+je 214f
 call {vg_rsa_zero_9}
 .base64 "TItnMEyLj+AAAABMic5IAf5IgcYAAQAATInLSAHbSAHbSAHbTAHLSAH7SIHDAAEAAA=="
 call {vg_rsa_copy_words}
-.base64 "TItnMEyLj+AAAABMictIAdtIAdtIAdtMActIAftIgcMAAQAASIsDSIPoAUiJAw=="
-call {vg_rsa_zero_2}
-.base64 "TItnMEyLj+AAAABMic5IAfZIAfZMAc5IAf5IgcYAAQAATInLSAHbSAH7SIHDAAEAAA=="
-call {vg_rsa_copy_words}
+call {vg_rsa_crt_divisor}
 .base64 "TItnMEyLj+AAAABNichNAcBNAchJAfhJgcAAAQAATYnjTQHbTQHbTQHbTQHbTQHbTQHbRTHt"
 call {vg_rsa_zero_words}
 call {vg_rsa_divide_2_3_9_8}
-jmp 216f
-215:
+jmp 215f
+214:
 call {vg_rsa_zero_9}
 .base64 "TItnMEyLj+AAAABMic5IAf5IgcYAAQAATInLSAHbSAHbSAHbTAHLSAH7SIHDAAEAAA=="
 call {vg_rsa_copy_words}
-.base64 "TItnMEyLj+AAAABMictIAdtIAdtIAdtMActIAftIgcMAAQAASIsDSIPoAUiJAw=="
-call {vg_rsa_zero_2}
-.base64 "TItnMEyLj+AAAABMic5IAfZIAfZMAc5IAf5IgcYAAQAATInLSAHbSAH7SIHDAAEAAA=="
-call {vg_rsa_copy_words}
-call {vg_rsa_normalize}
-call {vg_rsa_zero_3}
-.base64 "TItnMEyLj+AAAABMieBJ0exMKeBIg8ABSMHgA0yJzkgB9kgB9kwBzkgB/kiBxgABAABIAcZMictIAdtMActIAftIgcMAAQAASYPsAQ=="
-call {vg_rsa_copy_words}
-call {vg_rsa_recip_setup}
-call {vg_rsa_recip}
-.base64 "TItnMEyLj+AAAABMic1IAe1IAe1IAe1IAe1IAf1IgcUAAQAATIngSdHsTCngSIPAAUiJRRA="
-call {vg_rsa_divide_words}
-216:
+call {vg_rsa_crt_divisor}
+call {vg_rsa_word_divide}
+215:
 call {vg_rsa_zero_6}
 .base64 "TItnMEyLj+AAAABMic5IAfZMAc5IAf5IgcYAAQAATInLSAHbTAHLSAHbSAH7SIHDAAEAAA=="
 call {vg_rsa_copy_words}
 .base64 "TItnMEyLj+AAAABIi5eIAAAA"
 call {vg_rsa_word_guard}
-je 217f
+je 216f
 call {vg_rsa_zero_9}
 .base64 "TItnMEyLj+AAAABMic5IAfZIAfZIAf5IgcYAAQAATInLSAHbSAHbSAHbTAHLSAH7SIHDAAEAAA=="
 call {vg_rsa_copy_words}
-.base64 "TItnMEyLj+AAAABMictIAdtIAdtIAdtMActIAftIgcMAAQAASIsDSIPoAUiJAw=="
-call {vg_rsa_zero_2}
-.base64 "TItnMEyLj+AAAABMic5IAfZIAfZMAc5IAf5IgcYAAQAATInLSAHbSAH7SIHDAAEAAA=="
-call {vg_rsa_copy_words}
+call {vg_rsa_crt_divisor}
 .base64 "TItnMEyLj+AAAABNichNAcBNAchJAfhJgcAAAQAATYnjTQHbTQHbTQHbTQHbTQHbTQHbRTHt"
 call {vg_rsa_zero_words}
 call {vg_rsa_divide_2_3_9_8}
-jmp 218f
-217:
+jmp 217f
+216:
 call {vg_rsa_zero_9}
 .base64 "TItnMEyLj+AAAABMic5IAfZIAfZIAf5IgcYAAQAATInLSAHbSAHbSAHbTAHLSAH7SIHDAAEAAA=="
 call {vg_rsa_copy_words}
-.base64 "TItnMEyLj+AAAABMictIAdtIAdtIAdtMActIAftIgcMAAQAASIsDSIPoAUiJAw=="
-call {vg_rsa_zero_2}
-.base64 "TItnMEyLj+AAAABMic5IAfZIAfZMAc5IAf5IgcYAAQAATInLSAHbSAH7SIHDAAEAAA=="
-call {vg_rsa_copy_words}
-call {vg_rsa_normalize}
-call {vg_rsa_zero_3}
-.base64 "TItnMEyLj+AAAABMieBJ0exMKeBIg8ABSMHgA0yJzkgB9kgB9kwBzkgB/kiBxgABAABIAcZMictIAdtMActIAftIgcMAAQAASYPsAQ=="
-call {vg_rsa_copy_words}
-call {vg_rsa_recip_setup}
-call {vg_rsa_recip}
-.base64 "TItnMEyLj+AAAABMic1IAe1IAe1IAe1IAe1IAf1IgcUAAQAATIngSdHsTCngSIPAAUiJRRA="
-call {vg_rsa_divide_words}
-218:
+call {vg_rsa_crt_divisor}
+call {vg_rsa_word_divide}
+217:
 .base64 "TItnMEyLj+AAAABMictIAdtMActIAdtMActIAftIgcMAAQAASIu3oAAAAEiLj6gAAABMi7+wAAAA"
 call {vg_rsa_store_be}
 .base64 "TItnMEyLj+AAAABMictIAdtMActIAdtIAftIgcMAAQAASIu3gAAAAEiLj6gAAABMi7+wAAAA"
@@ -620,17 +553,17 @@ call {vg_rsa_store_be}
 jmp 21f
 20:
 .base64 "SIu3gAAAAEiLj6gAAAAxwA=="
+218:
+.base64 "iAZIg8YBSIPpAQ=="
+jne 218b
+.base64 "SIu3mAAAAEiLj7gAAAAxwA=="
 219:
 .base64 "iAZIg8YBSIPpAQ=="
 jne 219b
-.base64 "SIu3mAAAAEiLj7gAAAAxwA=="
+.base64 "SIu3oAAAAEiLj6gAAAAxwA=="
 220:
 .base64 "iAZIg8YBSIPpAQ=="
 jne 220b
-.base64 "SIu3oAAAAEiLj6gAAAAxwA=="
-221:
-.base64 "iAZIg8YBSIPpAQ=="
-jne 221b
 .base64 "McBIix9Ii28ITItnEEyLbxhMi3cgTIt/KA=="
 21:
 .base64 "Zg/vwGYP78lmD+/SZg/v22YP7+RmD+/tZg/v9mYP7/9mRQ/vwGZFD+/JZkUP79JmRQ/v22ZFD+/kZkUP7+1mRQ/v9mZFD+//RTHbSIPsCEyJHCRIg+wITIkcJEiDxAhIg8QIicAxyTHSMfYx/0UxwEUxyUUx0sM="
@@ -641,20 +574,18 @@ jne 221b
         vg_rsa_zero_4 = sym super::rsa::vg_rsa_zero_4::vg_rsa_zero_4,
         vg_rsa_zero_5 = sym super::rsa::vg_rsa_zero_5::vg_rsa_zero_5,
         vg_rsa_word_guard = sym super::rsa::vg_rsa_word_guard::vg_rsa_word_guard,
-        vg_rsa_clear_19 = sym super::rsa::vg_rsa_clear_19::vg_rsa_clear_19,
-        vg_rsa_clear_20 = sym super::rsa::vg_rsa_clear_20::vg_rsa_clear_20,
-        vg_rsa_clear_21 = sym super::rsa::vg_rsa_clear_21::vg_rsa_clear_21,
-        vg_rsa_clear_22 = sym super::rsa::vg_rsa_clear_22::vg_rsa_clear_22,
-        vg_rsa_clear_23 = sym super::rsa::vg_rsa_clear_23::vg_rsa_clear_23,
-        vg_rsa_clear_24 = sym super::rsa::vg_rsa_clear_24::vg_rsa_clear_24,
-        vg_rsa_clear_25 = sym super::rsa::vg_rsa_clear_25::vg_rsa_clear_25,
-        vg_rsa_copy_words = sym super::rsa::vg_rsa_copy_words::vg_rsa_copy_words,
-        vg_rsa_set_odd = sym super::rsa::vg_rsa_set_odd::vg_rsa_set_odd,
+        vg_rsa_crt_inverse_load = sym super::rsa::vg_rsa_crt_inverse_load::vg_rsa_crt_inverse_load,
         vg_rsa_inverse = sym super::rsa::vg_rsa_inverse::vg_rsa_inverse,
-        vg_rsa_addm_words = sym super::rsa::vg_rsa_addm_words::vg_rsa_addm_words,
+        vg_rsa_inverse_start = sym super::rsa::vg_rsa_inverse_start::vg_rsa_inverse_start,
         vg_rsa_divsteps = sym super::rsa::vg_rsa_divsteps::vg_rsa_divsteps,
+        vg_rsa_inverse_fg_row = sym super::rsa::vg_rsa_inverse_fg_row::vg_rsa_inverse_fg_row,
+        vg_rsa_clear_23 = sym super::rsa::vg_rsa_clear_23::vg_rsa_clear_23,
+        vg_rsa_addm_words = sym super::rsa::vg_rsa_addm_words::vg_rsa_addm_words,
+        vg_rsa_inverse_csub = sym super::rsa::vg_rsa_inverse_csub::vg_rsa_inverse_csub,
         vg_rsa_sub_words = sym super::rsa::vg_rsa_sub_words::vg_rsa_sub_words,
         vg_rsa_select_words = sym super::rsa::vg_rsa_select_words::vg_rsa_select_words,
+        vg_rsa_inverse_abs = sym super::rsa::vg_rsa_inverse_abs::vg_rsa_inverse_abs,
+        vg_rsa_copy_words = sym super::rsa::vg_rsa_copy_words::vg_rsa_copy_words,
         vg_rsa_zero_9 = sym super::rsa::vg_rsa_zero_9::vg_rsa_zero_9,
         vg_rsa_xor_words = sym super::rsa::vg_rsa_xor_words::vg_rsa_xor_words,
         vg_rsa_zero_10 = sym super::rsa::vg_rsa_zero_10::vg_rsa_zero_10,
@@ -664,9 +595,10 @@ jne 221b
         vg_rsa_recip = sym super::rsa::vg_rsa_recip::vg_rsa_recip,
         vg_rsa_divide_words = sym super::rsa::vg_rsa_divide_words::vg_rsa_divide_words,
         vg_rsa_zero_7 = sym super::rsa::vg_rsa_zero_7::vg_rsa_zero_7,
-        vg_rsa_zero_2 = sym super::rsa::vg_rsa_zero_2::vg_rsa_zero_2,
+        vg_rsa_crt_divisor = sym super::rsa::vg_rsa_crt_divisor::vg_rsa_crt_divisor,
         vg_rsa_zero_words = sym super::rsa::vg_rsa_zero_words::vg_rsa_zero_words,
         vg_rsa_divide_2_3_9_8 = sym super::rsa::vg_rsa_divide_2_3_9_8::vg_rsa_divide_2_3_9_8,
+        vg_rsa_word_divide = sym super::rsa::vg_rsa_word_divide::vg_rsa_word_divide,
         vg_rsa_zero_6 = sym super::rsa::vg_rsa_zero_6::vg_rsa_zero_6,
         vg_rsa_store_be = sym super::rsa::vg_rsa_store_be::vg_rsa_store_be,
     )
@@ -693,7 +625,7 @@ jne 221b
 /// * `scratch_len` must be at least `16 * n_len + 32`.
 /// * The contents of `scratch` on return are unspecified and may contain secrets; the caller must destroy them after use.
 /// * `p`, `q` and `scratch` must not overlap each other, `n`, `e`, `d` or the arguments on the stack (distinct Rust objects never do).
-/// * None of `p`, `q`, `n`, `e`, `d` and `scratch` may overlap the return address on the stack or the 8 bytes of stack below it, or wrap around the end of the address space (no Rust object does).
+/// * None of `p`, `q`, `n`, `e`, `d` and `scratch` may overlap the return address on the stack or the 16 bytes of stack below it, or wrap around the end of the address space (no Rust object does).
 #[unsafe(naked)]
 pub(crate) unsafe extern "sysv64" fn vg_rsa_recover_primes_det(p: *mut u8, p_len: usize, q: *mut u8, q_len: usize, n: *const u8, n_len: usize, e: *const u8, e_len: usize, d: *const u8, d_len: usize, scratch: *mut u64, scratch_len: usize) -> u32 {
     core::arch::naked_asm!(
@@ -710,60 +642,25 @@ call {vg_rsa_load_be}
 call {vg_rsa_zero_9}
 .base64 "TItnMEyLj+AAAABMictIAdtIAdtIAdtMActIAftIgcMAAQAASIu3uAAAAEiLj8AAAAA="
 call {vg_rsa_load_be}
-.base64 "TItnMEyLj+AAAABNichNAcBNAcBNAchNAcBJAfhJgcAAAQAAMcBFMfY="
-22:
-.base64 "S4kE8EmDxgFNOeY="
-jne 22b
-.base64 "S4kE4EuJROAITItnMEyLj+AAAABNichNAcBNAcBNAchNAcBNAchJAfhJgcAAAQAAMcBFMfY="
-23:
-.base64 "S4kE8EmDxgFNOeY="
-jne 23b
-.base64 "S4kE4EuJROAITItnMEyLj+AAAABMictIAdtIAdtIAdtIAftIgcMAAQAATYnKTQHSTQHSTQHKTQHSSQH6SYHCAAEAAE2Jz00B/00B/00B/00Bz0kB/0mBxwABAABMi5+gAAAASYPDB0nB6wNFMe0="
-24:
-.base64 "SosM602J6E0BwE0BwE0BwE0B0E2J+THtRTH2"
-25:
-.base64 "S4sE8Uj34UsDBPBIg9IASAHoSIPSAEuJBPBIidVJg8YBTTnm"
-jne 25b
-.base64 "S4sE4EgB6EuJBOBLi0TgCEiD0ABLiUTgCEmDxQFNOd0="
-jne 24b
-.base64 "TIunkAAAAEmDxAdJwewDSYPEAU0B5EmDxAJMiWcwTIngSIPAAkgBwEgBwEgBwEiJ+kiBwgABAABIiVdASAHCSIlXSEgBwkiJV1BIAcJIiVdYSAHCSIlXYEgBwkiJV2hIAcJIiVdwSAHCSIlXeEgBwkyJ4EiDwAJIAcBIAcBIAcBIiYfgAAAATItnMEyLj+AAAABNichJAfhJgcAAAQAAMcBFMfY="
-26:
-.base64 "S4kE8EmDxgFNOeY="
-jne 26b
-.base64 "S4kE4EuJROAITItnMEyLj+AAAABMictIAftIgcMAAQAAuAEAAABIiQNMi2cwTIuP4AAAADHtTYnITQHATQHATQHISQH4SYHAAAEAAE2JykkB+kmBwgABAABMic5IAfZIAf5IgcYAAQAARTH2"
-27:
-.base64 "SAHtS4sE8EsbBPJKiQT2SBntSYPGAU055g=="
-jne 27b
-.base64 "SIP9AUgZ7Ugjr7AAAABIia+wAAAATItnMEyLj+AAAAAx7U2JyE0BwEkB+EmBwAABAABNicpJAfpJgcIAAQAATInOSAH2TAHOSAH+SIHGAAEAAEUx9g=="
-28:
-.base64 "SAHtS4sE8EsbBPJKiQT2SBntSYPGAU055g=="
-jne 28b
-.base64 "SIP9AUgZ7Ugjr7AAAABIia+wAAAATIunkAAAAEmDxAdJwewDSYPEAUyJZzBMieBIg8ACSAHASAHASAHASIn6SIHCAAEAAEiJV0BIAcJIiVdISAHCSIlXUEgBwkiJV1hIAcJIiVdgSAHCSIlXaEgBwkiJV3BIAcJIiVd4SAHCTIngSIPAAkgBwEgBwEgBwEiJh+AAAABMi2cwTIuP4AAAAE2JyE0BwE0ByE0BwEkB+EmBwAABAAAxwEUx9g=="
-29:
-.base64 "S4kE8EmDxgFNOeY="
-jne 29b
-.base64 "S4kE4EuJROAITItnMEyLj+AAAABMic5IAfZIAfZIAf5IgcYAAQAATInLSAHbTAHLSAHbSAH7SIHDAAEAAEUx9g=="
-210:
-.base64 "SosE9kqJBPNJg8YBTTnm"
-jne 210b
-.base64 "TItnMEyLj+AAAABNichNAcBNAchNAcBNAchJAfhJgcAAAQAAMcBFMfY="
-211:
-.base64 "S4kE8EmDxgFNOeY="
-jne 211b
-.base64 "S4kE4EuJROAITItnMEyLj+AAAAAx7UmJ+EmBwAABAABNicpNAdJJAfpJgcIAAQAATInOSAH2TAHOSAH2TAHOSAH+SIHGAAEAAEUx9g=="
-212:
-.base64 "SAHtS4sE8EsbBPJKiQT2SBntSYPGAU055g=="
-jne 212b
-.base64 "TItnMEyLj+AAAABNichNAcBNAchNAcBNAcBJAfhJgcAAAQAAMcBFMfY="
-213:
-.base64 "S4kE8EmDxgFNOeY="
-jne 213b
-.base64 "S4kE4EuJROAITItnMEyLj+AAAABNichNAcBNAchNAcBNAcBNAchJAfhJgcAAAQAAMcBFMfY="
-214:
-.base64 "S4kE8EmDxgFNOeY="
-jne 214b
-.base64 "S4kE4EuJROAITItnMEyLj+AAAABJg/xC"
-jb 215f
+call {vg_rsa_recover_prod}
+call {vg_rsa_recover_wide}
+call {vg_rsa_zero_1}
+.base64 "TItnMEyLj+AAAABMictIAftIgcMAAQAAuAEAAABIiQNMi2cwTIuP4AAAADHtTYnITQHATQHATQHISQH4SYHAAAEAAE2JykkB+kmBwgABAABMic5IAfZIAf5IgcYAAQAA"
+call {vg_rsa_sub_words}
+.base64 "SIP9AUgZ7Ugjr7AAAABIia+wAAAATItnMEyLj+AAAAAx7U2JyE0BwEkB+EmBwAABAABNicpJAfpJgcIAAQAATInOSAH2TAHOSAH+SIHGAAEAAA=="
+call {vg_rsa_sub_words}
+.base64 "SIP9AUgZ7Ugjr7AAAABIia+wAAAA"
+call {vg_rsa_recover_narrow}
+call {vg_rsa_zero_6}
+.base64 "TItnMEyLj+AAAABMic5IAfZIAfZIAf5IgcYAAQAATInLSAHbTAHLSAHbSAH7SIHDAAEAAA=="
+call {vg_rsa_copy_words}
+call {vg_rsa_zero_7}
+.base64 "TItnMEyLj+AAAAAx7UmJ+EmBwAABAABNicpNAdJJAfpJgcIAAQAATInOSAH2TAHOSAH2TAHOSAH+SIHGAAEAAA=="
+call {vg_rsa_sub_words}
+call {vg_rsa_zero_12}
+call {vg_rsa_zero_13}
+.base64 "TItnMEyLj+AAAABJg/xC"
+jb 22f
 .base64 "TItnMEyLj+AAAABMictIAdtMActIAdtMActIAftIgcMAAQAATYnKTQHSTQHKTQHSSQH6SYHCAAEAADHtQbxAAAAA"
 call {vg_rsa_or2_words}
 .base64 "SIP9AUgZ7UiD9f9Iia/YAAAA"
@@ -780,9 +677,9 @@ call {vg_rsa_zero_15}
 .base64 "TItnMEyLj+AAAABNAeRJg8QCSYPsQEyJzkgB9kgB9kgB/kiBxgABAABMictIAdtMActIAdtMActIAdtIAftIgcMAAQAASIHDAAIAAA=="
 call {vg_rsa_copy_words}
 call {vg_rsa_select_wide_4_14}
-215:
+22:
 .base64 "TItnMEyLj+AAAABJg/wi"
-jb 216f
+jb 23f
 .base64 "TItnMEyLj+AAAABMictIAdtMActIAdtMActIAftIgcMAAQAATYnKTQHSTQHKTQHSSQH6SYHCAAEAADHtQbwgAAAA"
 call {vg_rsa_or2_words}
 .base64 "SIP9AUgZ7UiD9f9Iia/YAAAA"
@@ -799,9 +696,9 @@ call {vg_rsa_zero_15}
 .base64 "TItnMEyLj+AAAABNAeRJg8QCSYPsIEyJzkgB9kgB9kgB/kiBxgABAABMictIAdtMActIAdtMActIAdtIAftIgcMAAQAASIHDAAEAAA=="
 call {vg_rsa_copy_words}
 call {vg_rsa_select_wide_4_14}
-216:
+23:
 .base64 "TItnMEyLj+AAAABJg/wS"
-jb 217f
+jb 24f
 .base64 "TItnMEyLj+AAAABMictIAdtMActIAdtMActIAftIgcMAAQAATYnKTQHSTQHKTQHSSQH6SYHCAAEAADHtQbwQAAAA"
 call {vg_rsa_or2_words}
 .base64 "SIP9AUgZ7UiD9f9Iia/YAAAA"
@@ -818,9 +715,9 @@ call {vg_rsa_zero_15}
 .base64 "TItnMEyLj+AAAABNAeRJg8QCSYPsEEyJzkgB9kgB9kgB/kiBxgABAABMictIAdtMActIAdtMActIAdtIAftIgcMAAQAASIHDgAAAAA=="
 call {vg_rsa_copy_words}
 call {vg_rsa_select_wide_4_14}
-217:
+24:
 .base64 "TItnMEyLj+AAAABJg/wK"
-jb 218f
+jb 25f
 .base64 "TItnMEyLj+AAAABMictIAdtMActIAdtMActIAftIgcMAAQAATYnKTQHSTQHKTQHSSQH6SYHCAAEAADHtQbwIAAAA"
 call {vg_rsa_or2_words}
 .base64 "SIP9AUgZ7UiD9f9Iia/YAAAA"
@@ -837,9 +734,9 @@ call {vg_rsa_zero_15}
 .base64 "TItnMEyLj+AAAABNAeRJg8QCSYPsCEyJzkgB9kgB9kgB/kiBxgABAABMictIAdtMActIAdtMActIAdtIAftIgcMAAQAASIPDQA=="
 call {vg_rsa_copy_words}
 call {vg_rsa_select_wide_4_14}
-218:
+25:
 .base64 "TItnMEyLj+AAAABJg/wG"
-jb 219f
+jb 26f
 .base64 "TItnMEyLj+AAAABMictIAdtMActIAdtMActIAftIgcMAAQAATYnKTQHSTQHKTQHSSQH6SYHCAAEAADHtQbwEAAAA"
 call {vg_rsa_or2_words}
 .base64 "SIP9AUgZ7UiD9f9Iia/YAAAA"
@@ -856,9 +753,9 @@ call {vg_rsa_zero_15}
 .base64 "TItnMEyLj+AAAABNAeRJg8QCSYPsBEyJzkgB9kgB9kgB/kiBxgABAABMictIAdtMActIAdtMActIAdtIAftIgcMAAQAASIPDIA=="
 call {vg_rsa_copy_words}
 call {vg_rsa_select_wide_4_14}
-219:
+26:
 .base64 "TItnMEyLj+AAAABJg/wE"
-jb 220f
+jb 27f
 .base64 "TItnMEyLj+AAAABMictIAdtMActIAdtMActIAftIgcMAAQAATYnKTQHSTQHKTQHSSQH6SYHCAAEAADHtQbwCAAAA"
 call {vg_rsa_or2_words}
 .base64 "SIP9AUgZ7UiD9f9Iia/YAAAA"
@@ -875,9 +772,9 @@ call {vg_rsa_zero_15}
 .base64 "TItnMEyLj+AAAABNAeRJg8QCSYPsAkyJzkgB9kgB9kgB/kiBxgABAABMictIAdtMActIAdtMActIAdtIAftIgcMAAQAASIPDEA=="
 call {vg_rsa_copy_words}
 call {vg_rsa_select_wide_4_14}
-220:
+27:
 .base64 "TItnMEyLj+AAAABJg/wD"
-jb 221f
+jb 28f
 .base64 "TItnMEyLj+AAAABMictIAdtMActIAdtMActIAftIgcMAAQAATYnKTQHSTQHKTQHSSQH6SYHCAAEAADHtQbwBAAAA"
 call {vg_rsa_or2_words}
 .base64 "SIP9AUgZ7UiD9f9Iia/YAAAA"
@@ -894,7 +791,7 @@ call {vg_rsa_zero_15}
 .base64 "TItnMEyLj+AAAABNAeRJg8QCSYPsAUyJzkgB9kgB9kgB/kiBxgABAABMictIAdtMActIAdtMActIAdtIAftIgcMAAQAASIPDCA=="
 call {vg_rsa_copy_words}
 call {vg_rsa_select_wide_4_14}
-221:
+28:
 .base64 "TItnMEyLj+AAAABMictIAdtMActIAdtMActIAftIgcMAAQAATYnKTQHSTQHKTQHSSQH6SYHCAAEAAEiLA0kLAkjB4CBIicVIg/0BSBntSIP1/0iJr9gAAABMi2cwTIuP4AAAAE2JyE0BwE0ByE0BwE0ByEkB+EmBwAABAABMic5IAfZMAc5IAfZMAc5IAfZIAf5IgcYAAQAAuSAAAAA="
 call {vg_rsa_shr_words}
 call {vg_rsa_select_7_14}
@@ -950,7 +847,7 @@ call {vg_rsa_select_6_14}
 call {vg_rsa_shl_words}
 call {vg_rsa_select_wide_4_14}
 .base64 "TItnMEyLj+AAAABJg/xC"
-jb 222f
+jb 29f
 .base64 "TItnMEyLj+AAAABMictIAdtMActIAdtMActIAftIgcMAAQAATYnKTQHSTQHKTQHSSQH6SYHCAAEAADHtQbxAAAAA"
 call {vg_rsa_or_words}
 .base64 "SIP9AUgZ7UiD9f9Iia/YAAAA"
@@ -958,9 +855,9 @@ call {vg_rsa_zero_14}
 .base64 "TItnMEyLj+AAAABJg+xATInOSAH2TAHOSAH2TAHOSAH+SIHGAAEAAEiBxgACAABMictIAdtMActIAdtMActIAdtIAftIgcMAAQAA"
 call {vg_rsa_copy_words}
 call {vg_rsa_select_7_14}
-222:
+29:
 .base64 "TItnMEyLj+AAAABJg/wi"
-jb 223f
+jb 210f
 .base64 "TItnMEyLj+AAAABMictIAdtMActIAdtMActIAftIgcMAAQAATYnKTQHSTQHKTQHSSQH6SYHCAAEAADHtQbwgAAAA"
 call {vg_rsa_or_words}
 .base64 "SIP9AUgZ7UiD9f9Iia/YAAAA"
@@ -968,9 +865,9 @@ call {vg_rsa_zero_14}
 .base64 "TItnMEyLj+AAAABJg+wgTInOSAH2TAHOSAH2TAHOSAH+SIHGAAEAAEiBxgABAABMictIAdtMActIAdtMActIAdtIAftIgcMAAQAA"
 call {vg_rsa_copy_words}
 call {vg_rsa_select_7_14}
-223:
+210:
 .base64 "TItnMEyLj+AAAABJg/wS"
-jb 224f
+jb 211f
 .base64 "TItnMEyLj+AAAABMictIAdtMActIAdtMActIAftIgcMAAQAATYnKTQHSTQHKTQHSSQH6SYHCAAEAADHtQbwQAAAA"
 call {vg_rsa_or_words}
 .base64 "SIP9AUgZ7UiD9f9Iia/YAAAA"
@@ -978,9 +875,9 @@ call {vg_rsa_zero_14}
 .base64 "TItnMEyLj+AAAABJg+wQTInOSAH2TAHOSAH2TAHOSAH+SIHGAAEAAEiBxoAAAABMictIAdtMActIAdtMActIAdtIAftIgcMAAQAA"
 call {vg_rsa_copy_words}
 call {vg_rsa_select_7_14}
-224:
+211:
 .base64 "TItnMEyLj+AAAABJg/wK"
-jb 225f
+jb 212f
 .base64 "TItnMEyLj+AAAABMictIAdtMActIAdtMActIAftIgcMAAQAATYnKTQHSTQHKTQHSSQH6SYHCAAEAADHtQbwIAAAA"
 call {vg_rsa_or_words}
 .base64 "SIP9AUgZ7UiD9f9Iia/YAAAA"
@@ -988,9 +885,9 @@ call {vg_rsa_zero_14}
 .base64 "TItnMEyLj+AAAABJg+wITInOSAH2TAHOSAH2TAHOSAH+SIHGAAEAAEiDxkBMictIAdtMActIAdtMActIAdtIAftIgcMAAQAA"
 call {vg_rsa_copy_words}
 call {vg_rsa_select_7_14}
-225:
+212:
 .base64 "TItnMEyLj+AAAABJg/wG"
-jb 226f
+jb 213f
 .base64 "TItnMEyLj+AAAABMictIAdtMActIAdtMActIAftIgcMAAQAATYnKTQHSTQHKTQHSSQH6SYHCAAEAADHtQbwEAAAA"
 call {vg_rsa_or_words}
 .base64 "SIP9AUgZ7UiD9f9Iia/YAAAA"
@@ -998,9 +895,9 @@ call {vg_rsa_zero_14}
 .base64 "TItnMEyLj+AAAABJg+wETInOSAH2TAHOSAH2TAHOSAH+SIHGAAEAAEiDxiBMictIAdtMActIAdtMActIAdtIAftIgcMAAQAA"
 call {vg_rsa_copy_words}
 call {vg_rsa_select_7_14}
-226:
+213:
 .base64 "TItnMEyLj+AAAABJg/wE"
-jb 227f
+jb 214f
 .base64 "TItnMEyLj+AAAABMictIAdtMActIAdtMActIAftIgcMAAQAATYnKTQHSTQHKTQHSSQH6SYHCAAEAADHtQbwCAAAA"
 call {vg_rsa_or_words}
 .base64 "SIP9AUgZ7UiD9f9Iia/YAAAA"
@@ -1008,9 +905,9 @@ call {vg_rsa_zero_14}
 .base64 "TItnMEyLj+AAAABJg+wCTInOSAH2TAHOSAH2TAHOSAH+SIHGAAEAAEiDxhBMictIAdtMActIAdtMActIAdtIAftIgcMAAQAA"
 call {vg_rsa_copy_words}
 call {vg_rsa_select_7_14}
-227:
+214:
 .base64 "TItnMEyLj+AAAABJg/wD"
-jb 228f
+jb 215f
 .base64 "TItnMEyLj+AAAABMictIAdtMActIAdtMActIAftIgcMAAQAATYnKTQHSTQHKTQHSSQH6SYHCAAEAADHtQbwBAAAA"
 call {vg_rsa_or_words}
 .base64 "SIP9AUgZ7UiD9f9Iia/YAAAA"
@@ -1018,7 +915,7 @@ call {vg_rsa_zero_14}
 .base64 "TItnMEyLj+AAAABJg+wBTInOSAH2TAHOSAH2TAHOSAH+SIHGAAEAAEiDxghMictIAdtMActIAdtMActIAdtIAftIgcMAAQAA"
 call {vg_rsa_copy_words}
 call {vg_rsa_select_7_14}
-228:
+215:
 .base64 "TItnMEyLj+AAAABMictIAdtMActIAdtMActIAftIgcMAAQAATYnKTQHSTQHKTQHSSQH6SYHCAAEAAEiLA0jB4CBIicVIg/0BSBntSIP1/0iJr9gAAABMi2cwTIuP4AAAAE2JyE0BwE0ByE0BwE0ByEkB+EmBwAABAABMic5IAfZMAc5IAfZMAc5IAfZIAf5IgcYAAQAAuSAAAAA="
 call {vg_rsa_shr_words}
 call {vg_rsa_select_7_14}
@@ -1052,47 +949,22 @@ call {vg_rsa_set_odd}
 call {vg_rsa_copy_words}
 .base64 "TYnsTInOSAH2TAHOSAH2SAH+SIHGAAEAAEyJy0gB20gB20wBy0gB20wBy0gB20wBy0gB+0iBwwABAAA="
 call {vg_rsa_copy_words}
-.base64 "TYnMScHsA0mD7AJNichNAcBNAcBNAchNAcBNAchNAcBNAchJAfhJgcAAAQAASYsASIPgAUiD6AFJicdJg8QBMe1MictIAdtIAdtMActIAdtIAdtIAftIgcMAAQAATYnKTQHSTQHKTQHSTQHSTQHSTQHKSQH6SYHCAAEAAA=="
-call {vg_rsa_addm_words}
-.base64 "TYnMScHsA0mD7AJMictIAdtIAdtMActIAdtMActIAdtIAftIgcMAAQAAuAEAAABIiQNNicxJwewDSYPsAk2JyE0BwE0ByE0BwE0BwE0BwE0ByEkB+EmBwAABAABJixhIidlIidhI9+G+AgAAAEgpxkiJyEj35kiJwUiJ2Ej34b4CAAAASCnGSInISPfmSInBSInYSPfhvgIAAABIKcZIichI9+ZIicFIidhI9+G+AgAAAEgpxkiJyEj35kiJwUiJ2Ej34b4CAAAASCnGSInISPfmSInBRTH/SSnPTYnITQHATQHATQHATQHASQH4SYHAAAEAAE2JeFC4AQAAAEmJQBhNie9Mie5MAe5MAe5Ig8YCSIn/SIHHAAEAAEwBz0wBz0wBz0wBz0wBz0wBz0wBz0wBz0wBz0wBz0wBz0wBz0wBz0wBz0wBz0wBzw=="
-229:
+call {vg_rsa_inverse_start}
+216:
 call {vg_rsa_divsteps}
-.base64 "SYn4TQHITQHITQHISYPHAUnB5wNNAcdIi08gTIt3KEyLVyBMI1dASItHKEgjR0hJAcJFMdtMi2cwTCMnSItHOEgjRwhJAcRFMe1JiwBIM0dASPfhSQHCSRHTS4sECEgzR0hJ9+ZJAcJJEdNJiwBIMwdIi1cwSPfiSQHESRHVS4sECEgzRwhIi1c4SPfiSQHESRHVTInTTYnaRTHbTInlTYnsRTHtSYPACA=="
-230:
-.base64 "SYsASDNHQEj34UkBwkkR00uLBAhIM0dISffmSQHCSRHTSYsASDMHSItXMEj34kkBxEkR1UuLBAhIM0cISItXOEj34kkBxEkR1UiJ2EjB6DtMidNJweIFTAHQSYlA+E2J2kUx20iJ6EjB6DtMieVJweQFTAHgS4lECPhNiexFMe1Jg8AITTn4"
-jne 230b
-.base64 "SInYSMHoPzHSSCnCSMHiBUiJ2EjB6DtIAdBJiUD4SInoSMHoPzHSSCnCSMHiBUiJ6EjB6DtIAdBLiUQI+EiJ+EwByEwByEwByEkpx0nB7wNJg+8BSIPuAQ=="
-jne 229b
+call {vg_rsa_inverse_fg_row}
+.base64 "SIPuAQ=="
+jne 216b
 .base64 "SIHvAAEAAEwpz0wpz0wpz0wpz0wpz0wpz0wpz0wpz0wpz0wpz0wpz0wpz0wpz0wpz0wpz0wpz02J/Q=="
-call {vg_rsa_clear_21}
-.base64 "TYnsSYPEATHtTYnITQHATQHATQHITQHATQHATQHISQH4SYHAAAEAAE2Jyk0B0k0B0k0B0k0Byk0B0k0BykkB+kmBwgABAABMic5IAfZMAc5IAfZIAfZIAfZIAf5IgcYAAQAA"
-call {vg_rsa_sub_words}
-.base64 "TInLSAHbSAHbSAHbTAHLSAHbTAHLSAH7SIHDAAEAAEqLBOtIweg/Me1IKcVNichNAcBNAcBNAchNAcBNAcBNAchJAfhJgcAAAQAATInOSAH2SAH2SAH2TAHOSAH2TAHOSAH+SIHGAAEAAA=="
-call {vg_rsa_select_words}
-.base64 "TInLSAHbSAHbSAHbTAHLSAHbTAHLSAH7SIHDAAEAAEqLBOtIweg/SIPoAUiJxU2JyE0BwE0BwE0ByE0BwE0BwE0ByEkB+EmBwAABAABMic5IAfZMAc5IAfZIAfZIAfZIAf5IgcYAAQAA"
-call {vg_rsa_select_words}
+call {vg_rsa_inverse_abs}
 .base64 "TYnMScHsA0mD7AJMic5IAfZIAfZMAc5IAfZIAfZMAc5IAf5IgcYAAQAATInLSAHbTAHLSAHbSAHbSAH7SIHDAAEAAA=="
 call {vg_rsa_copy_words}
-.base64 "TIunkAAAAEmDxAdJwewDSYPEAU0B5EmDxAJMiWcwTIngSIPAAkgBwEgBwEgBwEiJ+kiBwgABAABIiVdASAHCSIlXSEgBwkiJV1BIAcJIiVdYSAHCSIlXYEgBwkiJV2hIAcJIiVdwSAHCSIlXeEgBwkyJ4EiDwAJIAcBIAcBIAcBIiYfgAAAATItnMEyLj+AAAABMieBIAcBIAcBIg+gISImHoAAAAEyLZzBMi4/gAAAATInOSAH2TAHOSAH2SAH+SIHGAAEAAEyJy0gB20gB20gB20gB+0iBwwABAAA="
+call {vg_rsa_recover_wide}
+.base64 "TItnMEyLj+AAAABMieBIAcBIAcBIg+gISImHoAAAAEyLZzBMi4/gAAAATInOSAH2TAHOSAH2SAH+SIHGAAEAAEyJy0gB20gB20gB20gB+0iBwwABAAA="
 call {vg_rsa_copy_words}
 .base64 "TItnMEyLj+AAAABMic5IAfZIAf5IgcYAAQAATInLSAHbSAHbSAHbTAHLSAH7SIHDAAEAAA=="
 call {vg_rsa_copy_words}
-.base64 "TItnMEyLj+AAAABNichNAcBNAcBNAchNAcBJAfhJgcAAAQAAMcBFMfY="
-231:
-.base64 "S4kE8EmDxgFNOeY="
-jne 231b
-.base64 "S4kE4EuJROAITItnMEyLj+AAAABNichNAcBNAcBNAchNAcBNAchJAfhJgcAAAQAAMcBFMfY="
-232:
-.base64 "S4kE8EmDxgFNOeY="
-jne 232b
-.base64 "S4kE4EuJROAITItnMEyLj+AAAABMictIAdtIAdtIAdtIAftIgcMAAQAATYnKTQHSTQHSTQHKTQHSSQH6SYHCAAEAAE2Jz00B/00B/00B/00Bz0kB/0mBxwABAABMi5+gAAAASYPDB0nB6wNFMe0="
-233:
-.base64 "SosM602J6E0BwE0BwE0BwE0B0E2J+THtRTH2"
-234:
-.base64 "S4sE8Uj34UsDBPBIg9IASAHoSIPSAEuJBPBIidVJg8YBTTnm"
-jne 234b
-.base64 "S4sE4EgB6EuJBOBLi0TgCEiD0ABLiUTgCEmDxQFNOd0="
-jne 233b
+call {vg_rsa_recover_prod}
 .base64 "TItnMEyLj+AAAABIiftIgcMAAQAASdHsSYPsAkqLVOP4RTHbSInRSMHpIEmJ0EnB4CBIg/kBSQ9C0E0ZyUmD4SBNActIidFIwekwSYnQScHgEEiD+QFJD0LQTRnJSYPhEE0By0iJ0UjB6ThJidBJweAISIP5AUkPQtBNGclJg+EITQHLSInRSMHpPEmJ0EnB4ARIg/kBSQ9C0E0ZyUmD4QRNActIidFIwek+SYnQScHgAkiD+QFJD0LQTRnJSYPhAk0By0iJ0UjB6T9JidBJ0eBIg/kBSQ9C0E0ZyUmD4QFNActMiZ/wAAAA"
 call {vg_rsa_zero_8}
 .base64 "TItnMEyLj+AAAABJifhJgcAAAQAATInOSAH2SAH2SAH2SAH+SIHGAAEAAEiLj/AAAABJiwBI0+BIiQY="
@@ -1105,9 +977,9 @@ call {vg_rsa_zero_12}
 call {vg_rsa_zero_13}
 call {vg_rsa_zero_14}
 .base64 "TItnMEyLj+AAAABMic5IAfZIAfZIAfZMAc5IAf5IgcYAAQAATInLSAHbTAHLSAHbSAHbSAH7SIHDAAEAAEnR7EmD7AJMieBIg8ADSMHgA0gBxkmD7AFFMfY="
-235:
+217:
 .base64 "SosE9kqJBPNJg8YBTTnm"
-jne 235b
+jne 217b
 .base64 "TItnMEyLj+AAAABNicpNAdJNAdJNAdJJAfpJgcIAAQAATYnITQHATQHITQHATQHITQHASQH4SYHAAAEAAEnR7EmD7AI="
 call {vg_rsa_recip}
 .base64 "TItnMEyLj+AAAABJ0exJg+wCTIngSIPAA0iJh8gAAAA="
@@ -1115,24 +987,18 @@ call {vg_rsa_recover_divide}
 call {vg_rsa_zero_6}
 .base64 "TItnMEyLj+AAAABNichNAcBNAchNAcBNAcBJAfhJgcAAAQAATInOSAH2TAHOSAH2SAH+SIHGAAEAAEiLj/AAAAA="
 call {vg_rsa_shr_words}
-.base64 "TItnMEyLj+AAAAAx7U2JyE0BwE0BwE0ByE0BwE0ByEkB+EmBwAABAABJifpJgcIAAQAATInOSAH2TAHOSAH2TAHOSAH2SAH+SIHGAAEAAEUx9g=="
-236:
-.base64 "SAHtS4sE8EsbBPJKiQT2SBntSYPGAU055g=="
-jne 236b
+.base64 "TItnMEyLj+AAAAAx7U2JyE0BwE0BwE0ByE0BwE0ByEkB+EmBwAABAABJifpJgcIAAQAATInOSAH2TAHOSAH2TAHOSAH2SAH+SIHGAAEAAA=="
+call {vg_rsa_sub_words}
 .base64 "SCOvsAAAAEiJr7AAAABMi2cwTIuP4AAAAEyJzkgB9kgB9kwBzkgB9kwBzkgB/kiBxgABAABMictIAdtMActIAdtMActIAftIgcMAAQAA"
 call {vg_rsa_copy_words}
 call {vg_rsa_zero_5}
-.base64 "TItnMEyLj+AAAAAx7UmJ+EmBwAABAABNicpNAdJNAcpNAdJJAfpJgcIAAQAATInOSAH2SAH2TAHOSAH+SIHGAAEAAEUx9g=="
-237:
-.base64 "SAHtS4sE8EsbBPJKiQT2SBntSYPGAU055g=="
-jne 237b
+.base64 "TItnMEyLj+AAAAAx7UmJ+EmBwAABAABNicpNAdJNAcpNAdJJAfpJgcIAAQAATInOSAH2SAH2TAHOSAH+SIHGAAEAAA=="
+call {vg_rsa_sub_words}
 call {vg_rsa_zero_2}
-.base64 "TItnMEyLj+AAAABJx8f/////Me1NicpJAfpJgcIAAQAATYnITQHATQHITQHATQHISQH4SYHAAAEAAEyJy0gB20gB+0iBwwABAABFMfY="
-238:
-.base64 "S4sE8kwh+EgB7UsTBPBKiQTzSBntSYPGAU055g=="
-jne 238b
+.base64 "TItnMEyLj+AAAABJx8f/////Me1NicpJAfpJgcIAAQAATYnITQHATQHITQHATQHISQH4SYHAAAEAAEyJy0gB20gB+0iBwwABAAA="
+call {vg_rsa_addm_words}
 .base64 "TItnMEyLj+AAAABJ0exJg+wCSYP8QQ=="
-jb 239f
+jb 218f
 .base64 "TItnMEyLj+AAAABMictIAdtIAftIgcMAAQAASdHsSYPsAkmD7EBJweQDTAHjMe1BvEAAAAA="
 call {vg_rsa_or_words}
 .base64 "SIP9AUgZ7UiD9f9Iia/YAAAA"
@@ -1144,9 +1010,9 @@ call {vg_rsa_zero_3}
 .base64 "TItnMEyLj+AAAABJg+xATInOSAH2SAH2TAHOSAH+SIHGAAEAAEyJy0gB20wBy0gB+0iBwwABAABIgcMAAgAA"
 call {vg_rsa_copy_words}
 call {vg_rsa_select_5_3}
-239:
+218:
 .base64 "TItnMEyLj+AAAABJ0exJg+wCSYP8IQ=="
-jb 240f
+jb 219f
 .base64 "TItnMEyLj+AAAABMictIAdtIAftIgcMAAQAASdHsSYPsAkmD7CBJweQDTAHjMe1BvCAAAAA="
 call {vg_rsa_or_words}
 .base64 "SIP9AUgZ7UiD9f9Iia/YAAAA"
@@ -1158,9 +1024,9 @@ call {vg_rsa_zero_3}
 .base64 "TItnMEyLj+AAAABJg+wgTInOSAH2SAH2TAHOSAH+SIHGAAEAAEyJy0gB20wBy0gB+0iBwwABAABIgcMAAQAA"
 call {vg_rsa_copy_words}
 call {vg_rsa_select_5_3}
-240:
+219:
 .base64 "TItnMEyLj+AAAABJ0exJg+wCSYP8EQ=="
-jb 241f
+jb 220f
 .base64 "TItnMEyLj+AAAABMictIAdtIAftIgcMAAQAASdHsSYPsAkmD7BBJweQDTAHjMe1BvBAAAAA="
 call {vg_rsa_or_words}
 .base64 "SIP9AUgZ7UiD9f9Iia/YAAAA"
@@ -1172,9 +1038,9 @@ call {vg_rsa_zero_3}
 .base64 "TItnMEyLj+AAAABJg+wQTInOSAH2SAH2TAHOSAH+SIHGAAEAAEyJy0gB20wBy0gB+0iBwwABAABIgcOAAAAA"
 call {vg_rsa_copy_words}
 call {vg_rsa_select_5_3}
-241:
+220:
 .base64 "TItnMEyLj+AAAABJ0exJg+wCSYP8CQ=="
-jb 242f
+jb 221f
 .base64 "TItnMEyLj+AAAABMictIAdtIAftIgcMAAQAASdHsSYPsAkmD7AhJweQDTAHjMe1BvAgAAAA="
 call {vg_rsa_or_words}
 .base64 "SIP9AUgZ7UiD9f9Iia/YAAAA"
@@ -1186,9 +1052,9 @@ call {vg_rsa_zero_3}
 .base64 "TItnMEyLj+AAAABJg+wITInOSAH2SAH2TAHOSAH+SIHGAAEAAEyJy0gB20wBy0gB+0iBwwABAABIg8NA"
 call {vg_rsa_copy_words}
 call {vg_rsa_select_5_3}
-242:
+221:
 .base64 "TItnMEyLj+AAAABJ0exJg+wCSYP8BQ=="
-jb 243f
+jb 222f
 .base64 "TItnMEyLj+AAAABMictIAdtIAftIgcMAAQAASdHsSYPsAkmD7ARJweQDTAHjMe1BvAQAAAA="
 call {vg_rsa_or_words}
 .base64 "SIP9AUgZ7UiD9f9Iia/YAAAA"
@@ -1200,9 +1066,9 @@ call {vg_rsa_zero_3}
 .base64 "TItnMEyLj+AAAABJg+wETInOSAH2SAH2TAHOSAH+SIHGAAEAAEyJy0gB20wBy0gB+0iBwwABAABIg8Mg"
 call {vg_rsa_copy_words}
 call {vg_rsa_select_5_3}
-243:
+222:
 .base64 "TItnMEyLj+AAAABJ0exJg+wCSYP8Aw=="
-jb 244f
+jb 223f
 .base64 "TItnMEyLj+AAAABMictIAdtIAftIgcMAAQAASdHsSYPsAkmD7AJJweQDTAHjMe1BvAIAAAA="
 call {vg_rsa_or_words}
 .base64 "SIP9AUgZ7UiD9f9Iia/YAAAA"
@@ -1214,9 +1080,9 @@ call {vg_rsa_zero_3}
 .base64 "TItnMEyLj+AAAABJg+wCTInOSAH2SAH2TAHOSAH+SIHGAAEAAEyJy0gB20wBy0gB+0iBwwABAABIg8MQ"
 call {vg_rsa_copy_words}
 call {vg_rsa_select_5_3}
-244:
+223:
 .base64 "TItnMEyLj+AAAABJ0exJg+wCSYP8Ag=="
-jb 245f
+jb 224f
 .base64 "TItnMEyLj+AAAABMictIAdtIAftIgcMAAQAASdHsSYPsAkmD7AFJweQDTAHjMe1BvAEAAAA="
 call {vg_rsa_or_words}
 .base64 "SIP9AUgZ7UiD9f9Iia/YAAAA"
@@ -1228,18 +1094,13 @@ call {vg_rsa_zero_3}
 .base64 "TItnMEyLj+AAAABJg+wBTInOSAH2SAH2TAHOSAH+SIHGAAEAAEyJy0gB20wBy0gB+0iBwwABAABIg8MI"
 call {vg_rsa_copy_words}
 call {vg_rsa_select_5_3}
-245:
-.base64 "TItnMEyLj+AAAABMictIAdtIAftIgcMAAQAASdHsSYPsAkqLVOP4RTHbSInRSMHpIEmJ0EnB4CBIg/kBSQ9C0E0ZyUmD4SBNActIidFIwekwSYnQScHgEEiD+QFJD0LQTRnJSYPhEE0By0iJ0UjB6ThJidBJweAISIP5AUkPQtBNGclJg+EITQHLSInRSMHpPEmJ0EnB4ARIg/kBSQ9C0E0ZyUmD4QRNActIidFIwek+SYnQScHgAkiD+QFJD0LQTRnJSYPhAk0By0iJ0UjB6T9JidBJ0eBIg/kBSQ9C0E0ZyUmD4QFNActMiZ/wAAAATItnMEyLj+AAAABNichNAcBNAcBNAcBJAfhJgcAAAQAAMcBFMfY="
-246:
-.base64 "S4kE8EmDxgFNOeY="
-jne 246b
-.base64 "S4kE4EuJROAITItnMEyLj+AAAABNichNAcBJAfhJgcAAAQAATInOSAH2SAH2SAH2SAH+SIHGAAEAAEiLj/AAAABJiwBI0+BIiQY="
+224:
+.base64 "TItnMEyLj+AAAABMictIAdtIAftIgcMAAQAASdHsSYPsAkqLVOP4RTHbSInRSMHpIEmJ0EnB4CBIg/kBSQ9C0E0ZyUmD4SBNActIidFIwekwSYnQScHgEEiD+QFJD0LQTRnJSYPhEE0By0iJ0UjB6ThJidBJweAISIP5AUkPQtBNGclJg+EITQHLSInRSMHpPEmJ0EnB4ARIg/kBSQ9C0E0ZyUmD4QRNActIidFIwek+SYnQScHgAkiD+QFJD0LQTRnJSYPhAk0By0iJ0UjB6T9JidBJ0eBIg/kBSQ9C0E0ZyUmD4QFNActMiZ/wAAAA"
+call {vg_rsa_zero_8}
+.base64 "TItnMEyLj+AAAABNichNAcBJAfhJgcAAAQAATInOSAH2SAH2SAH2SAH+SIHGAAEAAEiLj/AAAABJiwBI0+BIiQY="
 call {vg_rsa_shl_words}
-.base64 "TItnMEyLj+AAAABNichNAcBNAcBNAcBNAchJAfhJgcAAAQAAMcBFMfY="
-247:
-.base64 "S4kE8EmDxgFNOeY="
-jne 247b
-.base64 "S4kE4EuJROAITItnMEyLj+AAAABNichNAcBNAcBNAchJAfhJgcAAAQAATInOSAH2SAH2SAH2TAHOSAH+SIHGAAEAAEiLj/AAAABJiwBI0+BIiQY="
+call {vg_rsa_zero_9}
+.base64 "TItnMEyLj+AAAABNichNAcBNAcBNAchJAfhJgcAAAQAATInOSAH2SAH2SAH2TAHOSAH+SIHGAAEAAEiLj/AAAABJiwBI0+BIiQY="
 call {vg_rsa_shl_words}
 .base64 "TItnMEyLj+AAAABNicpNAdJNAdJNAdJJAfpJgcIAAQAASdHsSYPsAkuLROL4SLoAAAAAAAAAgEgJ0EuJROL4"
 call {vg_rsa_zero_11}
@@ -1247,74 +1108,54 @@ call {vg_rsa_zero_12}
 call {vg_rsa_zero_13}
 call {vg_rsa_zero_14}
 .base64 "TItnMEyLj+AAAABMic5IAfZIAfZIAfZMAc5IAf5IgcYAAQAATInLSAHbTAHLSAHbSAHbSAH7SIHDAAEAAEnR7EmD7AJMieBIg8ABSMHgA0gBxkmD7AFFMfY="
-248:
+225:
 .base64 "SosE9kqJBPNJg8YBTTnm"
-jne 248b
+jne 225b
 .base64 "TItnMEyLj+AAAABNicpNAdJNAdJNAdJJAfpJgcIAAQAATYnITQHATQHITQHATQHITQHASQH4SYHAAAEAAEnR7EmD7AI="
 call {vg_rsa_recip}
 .base64 "TItnMEyLj+AAAABJ0exJg+wCTIngSIPAAUiJh8gAAAA="
 call {vg_rsa_recover_divide}
 call {vg_rsa_zero_3}
-.base64 "TItnMEyLj+AAAABMictIAdtMActIAdtIAdtIAftIgcMAAQAATYnKTQHSTQHKSQH6SYHCAAEAADHtRTH2"
-249:
-.base64 "SosE80szBPJICcVJg8YBTTnm"
-jne 249b
+.base64 "TItnMEyLj+AAAABMictIAdtMActIAdtIAdtIAftIgcMAAQAATYnKTQHSTQHKSQH6SYHCAAEAADHt"
+call {vg_rsa_xor_words}
 .base64 "SIP9AUgZ7Ugjr7AAAABIia+wAAAA"
 call {vg_rsa_zero_4}
-.base64 "TItnMEyLj+AAAABJx8f/////Me1NicpJAfpJgcIAAQAATYnITQHATQHATQHITQHATQHISQH4SYHAAAEAAEyJy0gB20gB20gB+0iBwwABAABFMfY="
-250:
-.base64 "S4sE8kwh+EgB7UsTBPBKiQTzSBntSYPGAU055g=="
-jne 250b
-.base64 "TItnMEyLj+AAAABMic5IAfZIAfZIAf5IgcYAAQAATInLSAHbSAHbSAHbSAH7SIHDAAEAAEUx9g=="
-251:
-.base64 "SosE9kqJBPNJg8YBTTnm"
-jne 251b
-.base64 "TItnMEyLj+AAAABMic5IAfZIAfZIAf5IgcYAAQAATInLSAHbSAHbSAHbTAHLSAH7SIHDAAEAAEUx9g=="
-252:
-.base64 "SosE9kqJBPNJg8YBTTnm"
-jne 252b
-.base64 "TItnMEyLj+AAAABNichNAcBNAcBNAchNAcBJAfhJgcAAAQAAMcBFMfY="
-253:
-.base64 "S4kE8EmDxgFNOeY="
-jne 253b
-.base64 "S4kE4EuJROAITItnMEyLj+AAAABNichNAcBNAcBNAchNAcBNAchJAfhJgcAAAQAAMcBFMfY="
-254:
-.base64 "S4kE8EmDxgFNOeY="
-jne 254b
-.base64 "S4kE4EuJROAITItnMEyLj+AAAABMictIAdtIAdtIAdtIAftIgcMAAQAATYnKTQHSTQHSTQHKTQHSSQH6SYHCAAEAAE2Jz00B/00B/00B/00Bz0kB/0mBxwABAABMi5+gAAAASYPDB0nB6wNFMe1J0exJg+wB"
-255:
+.base64 "TItnMEyLj+AAAABJx8f/////Me1NicpJAfpJgcIAAQAATYnITQHATQHATQHITQHATQHISQH4SYHAAAEAAEyJy0gB20gB20gB+0iBwwABAAA="
+call {vg_rsa_addm_words}
+.base64 "TItnMEyLj+AAAABMic5IAfZIAfZIAf5IgcYAAQAATInLSAHbSAHbSAHbSAH7SIHDAAEAAA=="
+call {vg_rsa_copy_words}
+.base64 "TItnMEyLj+AAAABMic5IAfZIAfZIAf5IgcYAAQAATInLSAHbSAHbSAHbTAHLSAH7SIHDAAEAAA=="
+call {vg_rsa_copy_words}
+call {vg_rsa_zero_10}
+call {vg_rsa_zero_11}
+.base64 "TItnMEyLj+AAAABMictIAdtIAdtIAdtIAftIgcMAAQAATYnKTQHSTQHSTQHKTQHSSQH6SYHCAAEAAE2Jz00B/00B/00B/00Bz0kB/0mBxwABAABMi5+gAAAASYPDB0nB6wNFMe1J0exJg+wB"
+226:
 .base64 "SosM602J6E0BwE0BwE0BwE0B0E2J+THtRTH2"
-256:
+227:
 .base64 "S4sE8Uj34UsDBPBIg9IASAHoSIPSAEuJBPBIidVJg8YBTTnm"
-jne 256b
+jne 227b
 .base64 "S4sE4EgB6EuJBOBLi0TgCEiD0ABLiUTgCEmDxQFNOd0="
-jne 255b
+jne 226b
 .base64 "TItnMEyLj+AAAABIiftIgcMAAQAAMe1FMfY="
-257:
+228:
 .base64 "SAHtSosE80gRwEqJBPNIGe1Jg8YBTTnm"
-jne 257b
+jne 228b
 .base64 "TItnMEyLj+AAAABIiftIgcMAAQAAMe1FMfY="
-258:
+229:
 .base64 "SAHtSosE80gRwEqJBPNIGe1Jg8YBTTnm"
-jne 258b
-.base64 "TItnMEyLj+AAAAAx7U2JyE0BwE0BwE0ByE0BwEkB+EmBwAABAABJifpJgcIAAQAATInOSAH2TAHOSAH2SAH2SAH+SIHGAAEAAEUx9g=="
-259:
-.base64 "SAHtS4sE8EsbBPJKiQT2SBntSYPGAU055g=="
-jne 259b
-.base64 "SIP9AUgZ7Ugjr7AAAABIia+wAAAATItnMEyLj+AAAAAx7U2JyE0BwE0ByE0BwE0BwEkB+EmBwAABAABNicpJAfpJgcIAAQAATInOSAH2TAHOSAH2SAH2TAHOSAH+SIHGAAEAAEUx9g=="
-260:
-.base64 "SAHtS4sE8EsbBPJKiQT2SBntSYPGAU055g=="
-jne 260b
-.base64 "SIP9AUgZ7Ugjr7AAAABIia+wAAAATItnMEyLj+AAAABMic5IAfZMAc5IAfZIAfZIAf5IgcYAAQAATInLSAHbTAHLSAHbTAHLSAH7SIHDAAEAAEUx9g=="
-261:
-.base64 "SosE9kqJBPNJg8YBTTnm"
-jne 261b
+jne 229b
+.base64 "TItnMEyLj+AAAAAx7U2JyE0BwE0BwE0ByE0BwEkB+EmBwAABAABJifpJgcIAAQAATInOSAH2TAHOSAH2SAH2SAH+SIHGAAEAAA=="
+call {vg_rsa_sub_words}
+.base64 "SIP9AUgZ7Ugjr7AAAABIia+wAAAATItnMEyLj+AAAAAx7U2JyE0BwE0ByE0BwE0BwEkB+EmBwAABAABNicpJAfpJgcIAAQAATInOSAH2TAHOSAH2SAH2TAHOSAH+SIHGAAEAAA=="
+call {vg_rsa_sub_words}
+.base64 "SIP9AUgZ7Ugjr7AAAABIia+wAAAATItnMEyLj+AAAABMic5IAfZMAc5IAfZIAfZIAf5IgcYAAQAATInLSAHbTAHLSAHbTAHLSAH7SIHDAAEAAA=="
+call {vg_rsa_copy_words}
 .base64 "TItnMEyLj+AAAABMictIAdtMActIAdtMActIAftIgcMAAQAAMcBKiUTj4EqJROPoSolE4/BKiUTj+EyLZzBMi4/gAAAATInLSAHbTAHLSAHbTAHLSAH7SIHDAAEAADHtRTH2"
-262:
+230:
 .base64 "SosE80gJxUmDxgFNOeY="
-jne 262b
+jne 230b
 .base64 "TItnMEyLj+AAAABMictIAdtMActIAdtMActIAftIgcMAAQAASIP9AUgZ7UiJr+gAAABIiehIg+ABSAsDSIkDMcBIiYf4AAAATItnMEyLj+AAAABJgfyFAAAA"
-jb 263f
+jb 231f
 .base64 "TItnMEyLj+AAAABMictIAdtMActIAdtMActIAftIgcMAAQAATIngSC2EAAAASMHgA0gBwzHtQbyAAAAA"
 call {vg_rsa_or_words}
 .base64 "SIP9AUgZ7UiD9f9Iia/YAAAA"
@@ -1323,9 +1164,9 @@ call {vg_rsa_zero_6}
 call {vg_rsa_copy_words}
 call {vg_rsa_select_7_6}
 .base64 "SIuH2AAAAEiD8P9IJYAAAABIA4f4AAAASImH+AAAAA=="
-263:
+231:
 .base64 "TItnMEyLj+AAAABJg/xF"
-jb 264f
+jb 232f
 .base64 "TItnMEyLj+AAAABMictIAdtMActIAdtMActIAftIgcMAAQAATIngSIPoREjB4ANIAcMx7UG8QAAAAA=="
 call {vg_rsa_or_words}
 .base64 "SIP9AUgZ7UiD9f9Iia/YAAAA"
@@ -1334,9 +1175,9 @@ call {vg_rsa_zero_6}
 call {vg_rsa_copy_words}
 call {vg_rsa_select_7_6}
 .base64 "SIuH2AAAAEiD8P9Ig+BASAOH+AAAAEiJh/gAAAA="
-264:
+232:
 .base64 "TItnMEyLj+AAAABJg/wl"
-jb 265f
+jb 233f
 .base64 "TItnMEyLj+AAAABMictIAdtMActIAdtMActIAftIgcMAAQAATIngSIPoJEjB4ANIAcMx7UG8IAAAAA=="
 call {vg_rsa_or_words}
 .base64 "SIP9AUgZ7UiD9f9Iia/YAAAA"
@@ -1345,9 +1186,9 @@ call {vg_rsa_zero_6}
 call {vg_rsa_copy_words}
 call {vg_rsa_select_7_6}
 .base64 "SIuH2AAAAEiD8P9Ig+AgSAOH+AAAAEiJh/gAAAA="
-265:
+233:
 .base64 "TItnMEyLj+AAAABJg/wV"
-jb 266f
+jb 234f
 .base64 "TItnMEyLj+AAAABMictIAdtMActIAdtMActIAftIgcMAAQAATIngSIPoFEjB4ANIAcMx7UG8EAAAAA=="
 call {vg_rsa_or_words}
 .base64 "SIP9AUgZ7UiD9f9Iia/YAAAA"
@@ -1356,9 +1197,9 @@ call {vg_rsa_zero_6}
 call {vg_rsa_copy_words}
 call {vg_rsa_select_7_6}
 .base64 "SIuH2AAAAEiD8P9Ig+AQSAOH+AAAAEiJh/gAAAA="
-266:
+234:
 .base64 "TItnMEyLj+AAAABJg/wN"
-jb 267f
+jb 235f
 .base64 "TItnMEyLj+AAAABMictIAdtMActIAdtMActIAftIgcMAAQAATIngSIPoDEjB4ANIAcMx7UG8CAAAAA=="
 call {vg_rsa_or_words}
 .base64 "SIP9AUgZ7UiD9f9Iia/YAAAA"
@@ -1367,9 +1208,9 @@ call {vg_rsa_zero_6}
 call {vg_rsa_copy_words}
 call {vg_rsa_select_7_6}
 .base64 "SIuH2AAAAEiD8P9Ig+AISAOH+AAAAEiJh/gAAAA="
-267:
+235:
 .base64 "TItnMEyLj+AAAABJg/wJ"
-jb 268f
+jb 236f
 .base64 "TItnMEyLj+AAAABMictIAdtMActIAdtMActIAftIgcMAAQAATIngSIPoCEjB4ANIAcMx7UG8BAAAAA=="
 call {vg_rsa_or_words}
 .base64 "SIP9AUgZ7UiD9f9Iia/YAAAA"
@@ -1378,9 +1219,9 @@ call {vg_rsa_zero_6}
 call {vg_rsa_copy_words}
 call {vg_rsa_select_7_6}
 .base64 "SIuH2AAAAEiD8P9Ig+AESAOH+AAAAEiJh/gAAAA="
-268:
+236:
 .base64 "TItnMEyLj+AAAABJg/wH"
-jb 269f
+jb 237f
 .base64 "TItnMEyLj+AAAABMictIAdtMActIAdtMActIAftIgcMAAQAATIngSIPoBkjB4ANIAcMx7UG8AgAAAA=="
 call {vg_rsa_or_words}
 .base64 "SIP9AUgZ7UiD9f9Iia/YAAAA"
@@ -1389,9 +1230,9 @@ call {vg_rsa_zero_6}
 call {vg_rsa_copy_words}
 call {vg_rsa_select_7_6}
 .base64 "SIuH2AAAAEiD8P9Ig+ACSAOH+AAAAEiJh/gAAAA="
-269:
+237:
 .base64 "TItnMEyLj+AAAABJg/wG"
-jb 270f
+jb 238f
 .base64 "TItnMEyLj+AAAABMictIAdtMActIAdtMActIAftIgcMAAQAATIngSIPoBUjB4ANIAcMx7UG8AQAAAA=="
 call {vg_rsa_or_words}
 .base64 "SIP9AUgZ7UiD9f9Iia/YAAAA"
@@ -1400,186 +1241,153 @@ call {vg_rsa_zero_6}
 call {vg_rsa_copy_words}
 call {vg_rsa_select_7_6}
 .base64 "SIuH2AAAAEiD8P9Ig+ABSAOH+AAAAEiJh/gAAAA="
-270:
+238:
 .base64 "TItnMEyLj+AAAABMictIAdtMActIAdtMActIAftIgcMAAQAASotU49hFMdtIidFIwekgSYnQScHgIEiD+QFJD0LQTRnJSYPhIE0By0iJ0UjB6TBJidBJweAQSIP5AUkPQtBNGclJg+EQTQHLSInRSMHpOEmJ0EnB4AhIg/kBSQ9C0E0ZyUmD4QhNActIidFIwek8SYnQScHgBEiD+QFJD0LQTRnJSYPhBE0By0iJ0UjB6T5JidBJweACSIP5AUkPQtBNGclJg+ECTQHLSInRSMHpP0mJ0EnR4EiD+QFJD0LQTRnJSYPhAU0By0mD4/5MiZ/wAAAATItnMEyLj+AAAABNichNAcBNAchNAcBNAchJAfhJgcAAAQAATInOSAH2TAHOSAH2SAH+SIHGAAEAAEiLj/AAAABJiwBI0+BIiQY="
 call {vg_rsa_shl_words}
 .base64 "TItnMEyLj+AAAABMic5IAfZMAc5IAfZIAf5IgcYAAQAATInLSAHbTAHLSAHbTAHLSAH7SIHDAAEAAA=="
 call {vg_rsa_copy_words}
-.base64 "TItnMEyLj+AAAABNichNAcBNAchJAfhJgcAAAQAAMcBFMfY="
-271:
-.base64 "S4kE8EmDxgFNOeY="
-jne 271b
-.base64 "S4kE4EuJROAITItnMEyLj+AAAABNichJAfhJgcAAAQAAMcBFMfY="
-272:
-.base64 "S4kE8EmDxgFNOeY="
-jne 272b
-.base64 "S4kE4EuJROAITItnMEyLj+AAAABNichNAcBNAcBNAchJAfhJgcAAAQAAMcBFMfY="
-273:
-.base64 "S4kE8EmDxgFNOeY="
-jne 273b
-.base64 "S4kE4EuJROAITItnMEyLj+AAAABMictIAdtMActIAdtMActIAftIgcMAAQAATotE49hOi0zj0EUx0kUx20Ux7blAAAAA"
-274:
+call {vg_rsa_zero_3}
+call {vg_rsa_zero_1}
+call {vg_rsa_zero_5}
+.base64 "TItnMEyLj+AAAABMictIAdtMActIAdtMActIAftIgcMAAQAATotE49hOi0zj0EUx0kUx20Ux7blAAAAA"
+239:
 .base64 "TQ+k6wJND6TFAk0PpMgCScHhAk2J1knB7j5NiddJwecCSYPPAUyJ6Ewp+EyJ2kwZ8kwPQ+hMD0PaSBnbTQHSSYPCAUkB2kiD6QE="
-jne 274b
+jne 239b
 .base64 "TItnMEyLj+AAAABMictIAdtMActIAdtMActIAftIgcMAAQAATolc49hOiWzj0EyJzkgB9kwBzkgB/kiBxgABAABJ0exJg+wCTInQSAHASolE5vhMidBIweg/SokE5kyJzkgB/kiBxgABAABMiVYQTItnMEyLj+AAAABNicpJAfpJgcIAAQAATYnISQH4SYHAAAEAAEG8AwAAAA=="
 call {vg_rsa_recip}
 .base64 "TItnMEyLj+AAAABJ0exJg+wCSYPsAUyJp8gAAAA="
-275:
+240:
 .base64 "TItnMEyLj+AAAABMic5IAfZIAfZMAc5IAf5IgcYAAQAATYnLSQH7SYHDAAEAAEyLZzBMi4/gAAAATInLSAHbTAHLSAHbTAHLSAH7SIHDAAEAAE2Jyk0B0k0BykkB+kmBwgABAABJ0exJg+wCSIuPyAAAAEiD6QFJKcxJg8QCSMHhA0kBykgBy0gBy0mJ2EqLROPoSotU4+BID6TQP0iJBkqLROPwSotU4+hID6TQP0iJRghKi0Tj+EqLVOPwSA+k0D9IiUYQS4tE4uhLi1Ti4EgPpNA/SYlDCEuLROLwS4tU4uhID6TQP0mJQxBIifNNidpMid1BvAMAAABLi3Ti+EqLVOP4SotE4/BJifFJKdFJg/kBTRnJTYnLSYPz/0wh2kmJxkmJ1UiLRQBJ9+VMAfBMEepIidFIg8EBSYnFSInISPfmSSnGTTn1TRn/TAH5SSH3TQH+SYn3SYPvAU0590iD0QBMCclLi0Ti8Ej34UmJwUmJ00uLROL4SPfhTAHYSIPSAE6LbOPoTSnNTot04/BJGcZOi3zj+EkZ102J+00B200Z20wB2UuLROLwTCHYS4tU4vhMIdpJAcVJEdZJg9cATYn7TQHbTRnbTAHZS4tE4vBMIdhLi1Ti+Ewh2kkBxUkR1kmD1wBIiY/QAAAATItnMEyLj+AAAABMictIAdtMActIAdtMActIAftIgcMAAQAATYnKTQHSTQHKSQH6SYHCAAEAAEnR7EmD7AJIi4/IAAAASIPpAUkpzEmDxAJIweEDSQHKSAHLSAHLSYnYSIuP0AAAAEmJCkUxyTHtRTH2"
-276:
+241:
 .base64 "S4sE8kj34UwByEiD0gBJidFKixTzSAHtSBnCSBntSokU80mDxgFNOeY="
-jne 276b
-.base64 "TItnMEyLj+AAAABMictIAdtMActIAdtMActIAftIgcMAAQAATYnKTQHSTQHKSQH6SYHCAAEAAEnR7EmD7AJIi4/IAAAASIPpAUkpzEmDxAJIweEDSQHKSAHLSAHLSYnYSYsCSAHASYtSCEiD0gBIg+gBSIPaAEmJAkmJUghMi2cwTIuP4AAAAEyJy0gB20wBy0gB20wBy0gB+0iBwwABAABNicpNAdJNAcpJAfpJgcIAAQAASdHsSYPsAkiLj8gAAABIg+kBSSnMSYPEAkjB4QNJAcpIActIActJidhKi0Tj+EgBwE0Z/zHtRTH2"
-277:
-.base64 "S4sE8kwh+EgB7UsTBPBKiQTzSBntSYPGAU055g=="
-jne 277b
-.base64 "TYn7SYPjAkmLAkmLUghMKdhIg9oASYkCSYlSCEyLZzBMi4/gAAAATInLSAHbTAHLSAHbTAHLSAH7SIHDAAEAAE2Jyk0B0k0BykkB+kmBwgABAABJ0exJg+wCSIuPyAAAAEiD6QFJKcxJg8QCSMHhA0kBykgBy0gBy0mJ2EqLROP4SAHATRn/Me1FMfY="
-278:
-.base64 "S4sE8kwh+EgB7UsTBPBKiQTzSBntSYPGAU055g=="
-jne 278b
-.base64 "TYn7SYPjAkmLAkmLUghMKdhIg9oASYkCSYlSCEyLZzBMi4/gAAAATInLSAHbTAHLSAHbTAHLSAH7SIHDAAEAAE2Jyk0B0k0BykkB+kmBwgABAABJ0exJg+wCSIuPyAAAAEiD6QFJKcxJg8QCSMHhA0kBykgBy0gBy0mJ2EqLROP4SAHATRn/Me1FMfY="
-279:
-.base64 "S4sE8kwh+EgB7UsTBPBKiQTzSBntSYPGAU055g=="
-jne 279b
-.base64 "TYn7SYPjAkmLAkmLUghMKdhIg9oASYkCSYlSCEyLZzBMi4/gAAAATInLSAHbTAHLSAHbTAHLSAH7SIHDAAEAAE2Jyk0B0k0BykkB+kmBwgABAABJ0exJg+wCSIuPyAAAAEiD6QFJKcxJg8QCSMHhA0kBykgBy0gBy0mJ2EmLAkmLUghIg8ABSIPSAEmJAkmJUghIi4fIAAAASIPoAUiJh8gAAAA="
-jne 275b
+jne 241b
+.base64 "TItnMEyLj+AAAABMictIAdtMActIAdtMActIAftIgcMAAQAATYnKTQHSTQHKSQH6SYHCAAEAAEnR7EmD7AJIi4/IAAAASIPpAUkpzEmDxAJIweEDSQHKSAHLSAHLSYnYSYsCSAHASYtSCEiD0gBIg+gBSIPaAEmJAkmJUgg="
+call {vg_rsa_recover_fix}
+call {vg_rsa_recover_fix}
+call {vg_rsa_recover_fix}
+.base64 "TItnMEyLj+AAAABMictIAdtMActIAdtMActIAftIgcMAAQAATYnKTQHSTQHKSQH6SYHCAAEAAEnR7EmD7AJIi4/IAAAASIPpAUkpzEmDxAJIweEDSQHKSAHLSAHLSYnYSYsCSYtSCEiDwAFIg9IASYkCSYlSCEiLh8gAAABIg+gBSImHyAAAAA=="
+jne 240b
 .base64 "TItnMEyLj+AAAABMictIAdtMActIAdtMActIAftIgcMAAQAAMe1FMfY="
-280:
+242:
 .base64 "SosE80gJxUmDxgFNOeY="
-jne 280b
+jne 242b
 .base64 "SIP9AUgZ7Ugjr7AAAABIia+wAAAA"
 call {vg_rsa_zero_2}
 .base64 "TItnMEyLj+AAAABNichNAcBNAchJAfhJgcAAAQAATInOSAH2SAH+SIHGAAEAAEUx9g=="
-281:
+243:
 .base64 "S4sE8EjR6EuLVPAISIPiAUjRykgB0EqJBPZJg8YBTTnm"
-jne 281b
+jne 243b
 .base64 "SIuH+AAAAEiJwkjR6EiJh/gAAABIg+IBSMHiBUiLh/AAAABI0ehIAdBIiYfwAAAATItnMEyLj+AAAABJg/xE"
-jb 282f
+jb 244f
 .base64 "SIuH+AAAAEiD4EBIg/gBSBnASImH2AAAAA=="
 call {vg_rsa_zero_6}
 .base64 "TItnMEyLj+AAAABJg+xATInOSAH2SAH+SIHGAAEAAEiBxgACAABMictIAdtMActIAdtIAftIgcMAAQAA"
 call {vg_rsa_copy_words}
 call {vg_rsa_select_2_6}
-282:
+244:
 .base64 "TItnMEyLj+AAAABJg/wk"
-jb 283f
+jb 245f
 .base64 "SIuH+AAAAEiD4CBIg/gBSBnASImH2AAAAA=="
 call {vg_rsa_zero_6}
 .base64 "TItnMEyLj+AAAABJg+wgTInOSAH2SAH+SIHGAAEAAEiBxgABAABMictIAdtMActIAdtIAftIgcMAAQAA"
 call {vg_rsa_copy_words}
 call {vg_rsa_select_2_6}
-283:
+245:
 .base64 "TItnMEyLj+AAAABJg/wU"
-jb 284f
+jb 246f
 .base64 "SIuH+AAAAEiD4BBIg/gBSBnASImH2AAAAA=="
 call {vg_rsa_zero_6}
 .base64 "TItnMEyLj+AAAABJg+wQTInOSAH2SAH+SIHGAAEAAEiBxoAAAABMictIAdtMActIAdtIAftIgcMAAQAA"
 call {vg_rsa_copy_words}
 call {vg_rsa_select_2_6}
-284:
+246:
 .base64 "TItnMEyLj+AAAABJg/wM"
-jb 285f
+jb 247f
 .base64 "SIuH+AAAAEiD4AhIg/gBSBnASImH2AAAAA=="
 call {vg_rsa_zero_6}
 .base64 "TItnMEyLj+AAAABJg+wITInOSAH2SAH+SIHGAAEAAEiDxkBMictIAdtMActIAdtIAftIgcMAAQAA"
 call {vg_rsa_copy_words}
 call {vg_rsa_select_2_6}
-285:
+247:
 .base64 "TItnMEyLj+AAAABJg/wI"
-jb 286f
+jb 248f
 .base64 "SIuH+AAAAEiD4ARIg/gBSBnASImH2AAAAA=="
 call {vg_rsa_zero_6}
 .base64 "TItnMEyLj+AAAABJg+wETInOSAH2SAH+SIHGAAEAAEiDxiBMictIAdtMActIAdtIAftIgcMAAQAA"
 call {vg_rsa_copy_words}
 call {vg_rsa_select_2_6}
-286:
+248:
 .base64 "TItnMEyLj+AAAABJg/wG"
-jb 287f
+jb 249f
 .base64 "SIuH+AAAAEiD4AJIg/gBSBnASImH2AAAAA=="
 call {vg_rsa_zero_6}
 .base64 "TItnMEyLj+AAAABJg+wCTInOSAH2SAH+SIHGAAEAAEiDxhBMictIAdtMActIAdtIAftIgcMAAQAA"
 call {vg_rsa_copy_words}
 call {vg_rsa_select_2_6}
-287:
+249:
 .base64 "TItnMEyLj+AAAABJg/wF"
-jb 288f
+jb 250f
 .base64 "SIuH+AAAAEiD4AFIg/gBSBnASImH2AAAAA=="
 call {vg_rsa_zero_6}
 .base64 "TItnMEyLj+AAAABJg+wBTInOSAH2SAH+SIHGAAEAAEiDxghMictIAdtMActIAdtIAftIgcMAAQAA"
 call {vg_rsa_copy_words}
 call {vg_rsa_select_2_6}
-288:
+250:
 .base64 "TItnMEyLj+AAAABNichNAcBJAfhJgcAAAQAATInOSAH2TAHOSAH2SAH+SIHGAAEAAEiLj/AAAAA="
 call {vg_rsa_shr_words}
 .base64 "TItnMEyLj+AAAABMic5IAfZMAc5IAfZIAf5IgcYAAQAATInLSAHbSAH7SIHDAAEAAA=="
 call {vg_rsa_copy_words}
-.base64 "TItnMEyLj+AAAABMictIAdtIAftIgcMAAQAASIuH6AAAAEiD4AFIixNIKcJIiRNMi6eQAAAASYPEB0nB7ANJg8QBTIlnMEyJ4EiDwAJIAcBIAcBIAcBIifpIgcIAAQAASIlXQEgBwkiJV0hIAcJIiVdQSAHCSIlXWEgBwkiJV2BIAcJIiVdoSAHCSIlXcEgBwkiJV3hIAcJMieBIg8ACSAHASAHASAHASImH4AAAAEyLZzBMi4/gAAAATYnITQHATQHATQHITQHASQH4SYHAAAEAADHARTH2"
-289:
-.base64 "S4kE8EmDxgFNOeY="
-jne 289b
-.base64 "S4kE4EuJROAITItnMEyLj+AAAABJx8f/////Me1NicpNAdJNAdJJAfpJgcIAAQAATYnITQHATQHATQHASQH4SYHAAAEAAEyJy0gB20gB20wBy0gB20gB+0iBwwABAABFMfY="
-290:
-.base64 "S4sE8kwh+EgB7UsTBPBKiQTzSBntSYPGAU055g=="
-jne 290b
+.base64 "TItnMEyLj+AAAABMictIAdtIAftIgcMAAQAASIuH6AAAAEiD4AFIixNIKcJIiRM="
+call {vg_rsa_recover_narrow}
+call {vg_rsa_zero_10}
+.base64 "TItnMEyLj+AAAABJx8f/////Me1NicpNAdJNAdJJAfpJgcIAAQAATYnITQHATQHATQHASQH4SYHAAAEAAEyJy0gB20gB20wBy0gB20gB+0iBwwABAAA="
+call {vg_rsa_addm_words}
 .base64 "TItnMEyLj+AAAABNichNAcBNAcBNAchNAcBJAfhJgcAAAQAATInOSAH2SAH2TAHOSAH2SAH+SIHGAAEAAEUx9g=="
-291:
+251:
 .base64 "S4sE8EjR6EuLVPAISIPiAUjRykgB0EqJBPZJg8YBTTnm"
-jne 291b
-.base64 "TItnMEyLj+AAAABNichNAcBNAcBNAchNAcBNAchJAfhJgcAAAQAAMcBFMfY="
-292:
-.base64 "S4kE8EmDxgFNOeY="
-jne 292b
-.base64 "S4kE4EuJROAITItnMEyLj+AAAAAx7U2JyE0BwE0BwE0BwEkB+EmBwAABAABNicpNAdJNAdJJAfpJgcIAAQAATInOSAH2SAH2TAHOSAH2TAHOSAH+SIHGAAEAAEUx9g=="
-293:
-.base64 "SAHtS4sE8EsbBPJKiQT2SBntSYPGAU055g=="
-jne 293b
+jne 251b
+call {vg_rsa_zero_11}
+.base64 "TItnMEyLj+AAAAAx7U2JyE0BwE0BwE0BwEkB+EmBwAABAABNicpNAdJNAdJJAfpJgcIAAQAATInOSAH2SAH2TAHOSAH2TAHOSAH+SIHGAAEAAA=="
+call {vg_rsa_sub_words}
 .base64 "TItnMEyLj+AAAABNichNAcBNAcBNAchNAcBNAchJAfhJgcAAAQAATInOSAH2SAH2TAHOSAH2TAHOSAH+SIHGAAEAAEUx9g=="
-294:
+252:
 .base64 "S4sE8EjR6EuLVPAISIPiAUjRykgB0EqJBPZJg8YBTTnm"
-jne 294b
-.base64 "TItnMEyLj+AAAABMictIAdtIAdtMActIAdtIAftIgcMAAQAASIu3gAAAAEiLj5AAAABMi7+wAAAAMdJJifZJAc4="
-295:
-.base64 "SInVSIPlBw=="
-je 296f
-jmp 297f
-296:
-.base64 "SInVSMHtA0iLBOtMIfg="
-297:
-.base64 "SYPuAUGIBkjB6AhIg8IBSDnK"
-jne 295b
-.base64 "TItnMEyLj+AAAABMictIAdtIAdtMActIAdtMActIAftIgcMAAQAASIu3qAAAAEiLj5AAAABMi7+wAAAAMdJJifZJAc4="
-298:
-.base64 "SInVSIPlBw=="
-je 299f
-jmp 2100f
-299:
-.base64 "SInVSMHtA0iLBOtMIfg="
-2100:
-.base64 "SYPuAUGIBkjB6AhIg8IBSDnK"
-jne 298b
+jne 252b
+.base64 "TItnMEyLj+AAAABMictIAdtIAdtMActIAdtIAftIgcMAAQAASIu3gAAAAEiLj5AAAABMi7+wAAAA"
+call {vg_rsa_store_be}
+.base64 "TItnMEyLj+AAAABMictIAdtIAdtMActIAdtMActIAftIgcMAAQAASIu3qAAAAEiLj5AAAABMi7+wAAAA"
+call {vg_rsa_store_be}
 .base64 "SIuHsAAAAEiD4AFIix9Ii28ITItnEEyLbxhMi3cgTIt/KA=="
 jmp 21f
 20:
 .base64 "SIu3gAAAAEiLj5AAAAAxwA=="
-2101:
+253:
 .base64 "iAZIg8YBSIPpAQ=="
-jne 2101b
+jne 253b
 .base64 "SIu3qAAAAEiLj5AAAAAxwA=="
-2102:
+254:
 .base64 "iAZIg8YBSIPpAQ=="
-jne 2102b
+jne 254b
 .base64 "McBIix9Ii28ITItnEEyLbxhMi3cgTIt/KA=="
 21:
-.base64 "Zg/vwGYP78lmD+/SZg/v22YP7+RmD+/tZg/v9mYP7/9mRQ/vwGZFD+/JZkUP79JmRQ/v22ZFD+/kZkUP7+1mRQ/v9mZFD+//RTHbSIPsCEyJHCRIg8QIicAxyTHSMfYx/0UxwEUxyUUx0sM="
+.base64 "Zg/vwGYP78lmD+/SZg/v22YP7+RmD+/tZg/v9mYP7/9mRQ/vwGZFD+/JZkUP79JmRQ/v22ZFD+/kZkUP7+1mRQ/v9mZFD+//RTHbSIPsCEyJHCRIg+wITIkcJEiDxAhIg8QIicAxyTHSMfYx/0UxwEUxyUUx0sM="
 .p2align 6"#,
         vg_rsa_zero_0 = sym super::rsa::vg_rsa_zero_0::vg_rsa_zero_0,
         vg_rsa_load_be = sym super::rsa::vg_rsa_load_be::vg_rsa_load_be,
         vg_rsa_zero_1 = sym super::rsa::vg_rsa_zero_1::vg_rsa_zero_1,
         vg_rsa_zero_8 = sym super::rsa::vg_rsa_zero_8::vg_rsa_zero_8,
         vg_rsa_zero_9 = sym super::rsa::vg_rsa_zero_9::vg_rsa_zero_9,
+        vg_rsa_recover_prod = sym super::rsa::vg_rsa_recover_prod::vg_rsa_recover_prod,
+        vg_rsa_recover_wide = sym super::rsa::vg_rsa_recover_wide::vg_rsa_recover_wide,
+        vg_rsa_sub_words = sym super::rsa::vg_rsa_sub_words::vg_rsa_sub_words,
+        vg_rsa_recover_narrow = sym super::rsa::vg_rsa_recover_narrow::vg_rsa_recover_narrow,
+        vg_rsa_zero_6 = sym super::rsa::vg_rsa_zero_6::vg_rsa_zero_6,
+        vg_rsa_copy_words = sym super::rsa::vg_rsa_copy_words::vg_rsa_copy_words,
+        vg_rsa_zero_7 = sym super::rsa::vg_rsa_zero_7::vg_rsa_zero_7,
+        vg_rsa_zero_12 = sym super::rsa::vg_rsa_zero_12::vg_rsa_zero_12,
+        vg_rsa_zero_13 = sym super::rsa::vg_rsa_zero_13::vg_rsa_zero_13,
         vg_rsa_or2_words = sym super::rsa::vg_rsa_or2_words::vg_rsa_or2_words,
         vg_rsa_zero_14 = sym super::rsa::vg_rsa_zero_14::vg_rsa_zero_14,
-        vg_rsa_copy_words = sym super::rsa::vg_rsa_copy_words::vg_rsa_copy_words,
         vg_rsa_select_7_14 = sym super::rsa::vg_rsa_select_7_14::vg_rsa_select_7_14,
         vg_rsa_select_6_14 = sym super::rsa::vg_rsa_select_6_14::vg_rsa_select_6_14,
         vg_rsa_zero_15 = sym super::rsa::vg_rsa_zero_15::vg_rsa_zero_15,
@@ -1595,24 +1403,26 @@ jne 2102b
         vg_rsa_clear_24 = sym super::rsa::vg_rsa_clear_24::vg_rsa_clear_24,
         vg_rsa_clear_25 = sym super::rsa::vg_rsa_clear_25::vg_rsa_clear_25,
         vg_rsa_set_odd = sym super::rsa::vg_rsa_set_odd::vg_rsa_set_odd,
-        vg_rsa_addm_words = sym super::rsa::vg_rsa_addm_words::vg_rsa_addm_words,
+        vg_rsa_inverse_start = sym super::rsa::vg_rsa_inverse_start::vg_rsa_inverse_start,
         vg_rsa_divsteps = sym super::rsa::vg_rsa_divsteps::vg_rsa_divsteps,
-        vg_rsa_sub_words = sym super::rsa::vg_rsa_sub_words::vg_rsa_sub_words,
-        vg_rsa_select_words = sym super::rsa::vg_rsa_select_words::vg_rsa_select_words,
+        vg_rsa_inverse_fg_row = sym super::rsa::vg_rsa_inverse_fg_row::vg_rsa_inverse_fg_row,
+        vg_rsa_inverse_abs = sym super::rsa::vg_rsa_inverse_abs::vg_rsa_inverse_abs,
         vg_rsa_zero_11 = sym super::rsa::vg_rsa_zero_11::vg_rsa_zero_11,
-        vg_rsa_zero_12 = sym super::rsa::vg_rsa_zero_12::vg_rsa_zero_12,
-        vg_rsa_zero_13 = sym super::rsa::vg_rsa_zero_13::vg_rsa_zero_13,
         vg_rsa_recip = sym super::rsa::vg_rsa_recip::vg_rsa_recip,
         vg_rsa_recover_divide = sym super::rsa::vg_rsa_recover_divide::vg_rsa_recover_divide,
-        vg_rsa_zero_6 = sym super::rsa::vg_rsa_zero_6::vg_rsa_zero_6,
         vg_rsa_zero_5 = sym super::rsa::vg_rsa_zero_5::vg_rsa_zero_5,
         vg_rsa_zero_2 = sym super::rsa::vg_rsa_zero_2::vg_rsa_zero_2,
+        vg_rsa_addm_words = sym super::rsa::vg_rsa_addm_words::vg_rsa_addm_words,
         vg_rsa_zero_3 = sym super::rsa::vg_rsa_zero_3::vg_rsa_zero_3,
         vg_rsa_select_2_3 = sym super::rsa::vg_rsa_select_2_3::vg_rsa_select_2_3,
         vg_rsa_select_5_3 = sym super::rsa::vg_rsa_select_5_3::vg_rsa_select_5_3,
+        vg_rsa_xor_words = sym super::rsa::vg_rsa_xor_words::vg_rsa_xor_words,
         vg_rsa_zero_4 = sym super::rsa::vg_rsa_zero_4::vg_rsa_zero_4,
+        vg_rsa_zero_10 = sym super::rsa::vg_rsa_zero_10::vg_rsa_zero_10,
         vg_rsa_select_7_6 = sym super::rsa::vg_rsa_select_7_6::vg_rsa_select_7_6,
+        vg_rsa_recover_fix = sym super::rsa::vg_rsa_recover_fix::vg_rsa_recover_fix,
         vg_rsa_select_2_6 = sym super::rsa::vg_rsa_select_2_6::vg_rsa_select_2_6,
+        vg_rsa_store_be = sym super::rsa::vg_rsa_store_be::vg_rsa_store_be,
     )
 }
 
@@ -1640,7 +1450,7 @@ jne 2102b
 /// * `scratch_len` must be at least `16 * n_len + 32`.
 /// * The contents of `scratch` on return are unspecified and may contain secrets; the caller must destroy them after use.
 /// * `scratch` must not overlap `n`, `e`, `d`, `p`, `q`, `dp`, `dq`, `qinv` or the arguments on the stack (distinct Rust objects never do).
-/// * None of `n`, `e`, `d`, `p`, `q`, `dp`, `dq`, `qinv` and `scratch` may overlap the return address on the stack or the 8 bytes of stack below it, or wrap around the end of the address space (no Rust object does).
+/// * None of `n`, `e`, `d`, `p`, `q`, `dp`, `dq`, `qinv` and `scratch` may overlap the return address on the stack or the 16 bytes of stack below it, or wrap around the end of the address space (no Rust object does).
 #[unsafe(naked)]
 pub(crate) unsafe extern "sysv64" fn vg_rsa_check_key(n: *const u8, n_len: usize, e: *const u8, e_len: usize, d: *const u8, d_len: usize, p: *const u8, p_len: usize, q: *const u8, q_len: usize, dp: *const u8, dp_len: usize, dq: *const u8, dq_len: usize, qinv: *const u8, qinv_len: usize, scratch: *mut u64, scratch_len: usize) -> u32 {
     core::arch::naked_asm!(
@@ -1668,25 +1478,17 @@ call {vg_rsa_lt_words}
 call {vg_rsa_zero_arr_1}
 .base64 "SIu3uAAAAEiLj8AAAABIi19I"
 call {vg_rsa_load_be}
-call {vg_rsa_zero_arr_6}
-.base64 "SIu3yAAAAEiLj9AAAABIi19w"
-call {vg_rsa_load_be}
-.base64 "TItHUEiLXzAxwEiJ2UgByUiDwQJFMfY="
-26:
-.base64 "S4kE8EmDxgFJOc4="
-jne 26b
-.base64 "TItfSEyLl8AAAABJg8IHScHqA0yLT3BMi6fQAAAASYPEB0nB7ANMi0dQ"
-call {vg_rsa_mul_rows}
+call {vg_rsa_check_pq}
 .base64 "TItnMEiLX1BMi1dAMe1FMfY="
-27:
+26:
 .base64 "SosE80szBPJICcVJg8YBTTnm"
-jne 27b
+jne 26b
 .base64 "TIngSAHASAHASAHASAHDSYPEAkUx9g=="
-28:
+27:
 .base64 "SosE80gJxUmDxgFNOeY="
-jne 28b
+jne 27b
 .base64 "SIP9AUgZ7Ugjr7AAAABIia+wAAAATItnMEiLl4gAAABMieBIg+ABTInhSMHhA0gzj5AAAABICchIi4/AAAAASNHhSDOPkAAAAEgJyEiLj8AAAABIM4/QAAAASAnID7YKSMHpB0iD8QFICcg="
-je 29f
+je 28f
 call {vg_rsa_zero_arr_4}
 .base64 "SIu3uAAAAEiLj8AAAABIi19g"
 call {vg_rsa_load_be}
@@ -1708,12 +1510,7 @@ call {vg_rsa_zero_words}
 call {vg_rsa_mul_add_row}
 call {vg_rsa_zero_arr_6}
 .base64 "TIunwAAAAEmDxAdJwewDTIuv0AAAAEmDxQdJwe0DSYPFAUyJ6EgBwEgBwEgBwEiLd1BIAcZIi19w"
-call {vg_rsa_copy_words}
-.base64 "SItfcEyLV2BMi0dISIt3aEyLT1A="
-call {vg_rsa_check_reduce}
-.base64 "TItnMEiLX3BMi1d4Me0="
-call {vg_rsa_xor_words}
-.base64 "SIP9AUgZ7Ugjr7AAAABIia+wAAAA"
+call {vg_rsa_check_reduce_one}
 call {vg_rsa_zero_arr_1}
 .base64 "SIu32AAAAEiLj8AAAABIi19I"
 call {vg_rsa_load_be}
@@ -1723,12 +1520,7 @@ call {vg_rsa_zero_words}
 call {vg_rsa_mul_add_row}
 call {vg_rsa_zero_arr_6}
 .base64 "TIunwAAAAEmDxAdJwewDQb0BAAAATInoSAHASAHASAHASIt3UEgBxkiLX3A="
-call {vg_rsa_copy_words}
-.base64 "SItfcEyLV2BMi0dISIt3aEyLT1A="
-call {vg_rsa_check_reduce}
-.base64 "TItnMEiLX3BMi1d4Me0="
-call {vg_rsa_xor_words}
-.base64 "SIP9AUgZ7Ugjr7AAAABIia+wAAAA"
+call {vg_rsa_check_reduce_one}
 call {vg_rsa_zero_arr_4}
 .base64 "SIu3yAAAAEiLj9AAAABIi19g"
 call {vg_rsa_load_be}
@@ -1750,12 +1542,7 @@ call {vg_rsa_zero_words}
 call {vg_rsa_mul_add_row}
 call {vg_rsa_zero_arr_6}
 .base64 "TIun0AAAAEmDxAdJwewDTIuvwAAAAEmDxQdJwe0DSYPFAUyJ6EgBwEgBwEgBwEiLd1BIAcZIi19w"
-call {vg_rsa_copy_words}
-.base64 "SItfcEyLV2BMi0dISIt3aEyLT1A="
-call {vg_rsa_check_reduce}
-.base64 "TItnMEiLX3BMi1d4Me0="
-call {vg_rsa_xor_words}
-.base64 "SIP9AUgZ7Ugjr7AAAABIia+wAAAA"
+call {vg_rsa_check_reduce_one}
 call {vg_rsa_zero_arr_1}
 .base64 "SIu3+AAAAEiLj9AAAABIi19I"
 call {vg_rsa_load_be}
@@ -1765,12 +1552,7 @@ call {vg_rsa_zero_words}
 call {vg_rsa_mul_add_row}
 call {vg_rsa_zero_arr_6}
 .base64 "TIun0AAAAEmDxAdJwewDQb0BAAAATInoSAHASAHASAHASIt3UEgBxkiLX3A="
-call {vg_rsa_copy_words}
-.base64 "SItfcEyLV2BMi0dISIt3aEyLT1A="
-call {vg_rsa_check_reduce}
-.base64 "TItnMEiLX3BMi1d4Me0="
-call {vg_rsa_xor_words}
-.base64 "SIP9AUgZ7Ugjr7AAAABIia+wAAAA"
+call {vg_rsa_check_reduce_one}
 call {vg_rsa_zero_arr_4}
 .base64 "SIu3uAAAAEiLj8AAAABIi19g"
 call {vg_rsa_load_be}
@@ -1780,25 +1562,12 @@ call {vg_rsa_load_be}
 .base64 "TItnMEiLX0hMi1dgMe0="
 call {vg_rsa_lt_words}
 .base64 "SCOvsAAAAEiJr7AAAAA="
-call {vg_rsa_zero_arr_6}
-.base64 "SIu3yAAAAEiLj9AAAABIi19w"
-call {vg_rsa_load_be}
-.base64 "TItHUEiLXzAxwEiJ2UgByUiDwQJFMfY="
-211:
-.base64 "S4kE8EmDxgFJOc4="
-jne 211b
-.base64 "TItfSEyLl8AAAABJg8IHScHqA0yLT3BMi6fQAAAASYPEB0nB7ANMi0dQ"
-call {vg_rsa_mul_rows}
+call {vg_rsa_check_pq}
 call {vg_rsa_zero_arr_6}
 .base64 "TIunwAAAAEmDxAdJwewDTIuv0AAAAEmDxQdJwe0DTInoSAHASAHASAHASIt3UEgBxkiLX3A="
-call {vg_rsa_copy_words}
-.base64 "SItfcEyLV2BMi0dISIt3aEyLT1A="
-call {vg_rsa_check_reduce}
-.base64 "TItnMEiLX3BMi1d4Me0="
-call {vg_rsa_xor_words}
-.base64 "SIP9AUgZ7Ugjr7AAAABIia+wAAAA"
-jmp 210f
-29:
+call {vg_rsa_check_reduce_one}
+jmp 29f
+28:
 call {vg_rsa_zero_arr_4}
 .base64 "SIu3uAAAAEiLj8AAAABIi19g"
 call {vg_rsa_load_be}
@@ -1807,42 +1576,7 @@ call {vg_rsa_dec_words}
 call {vg_rsa_zero_arr_1}
 .base64 "SIu32AAAAEiLj8AAAABIi19I"
 call {vg_rsa_load_be}
-.base64 "TItnMEiLX0hMi1dgMe0="
-call {vg_rsa_lt_words}
-.base64 "SCOvsAAAAEiJr7AAAABMi2cwTIuP4AAAAEyJzkgB9kgB9kgB/kiBxgABAABMictIAdtIAdtIAdtMActIAftIgcMAAQAA"
-call {vg_rsa_copy_words}
-call {vg_rsa_zero_arr_5}
-.base64 "SIu3gAAAAEiLj6gAAABIi19o"
-call {vg_rsa_load_be}
-call {vg_rsa_normalize}
-call {vg_rsa_zero_3}
-.base64 "TItnMEyLj+AAAABMieBJ0exMKeBIg8ABSMHgA0yJzkgB9kgB9kwBzkgB/kiBxgABAABIAcZMictIAdtMActIAftIgcMAAQAASYPsAQ=="
-call {vg_rsa_copy_words}
-call {vg_rsa_recip_setup}
-call {vg_rsa_recip}
-.base64 "TItnMEyLj+AAAABMic1IAe1IAe1IAe1IAe1IAf1IgcUAAQAATIngSdHsTCngSIPAAUiJRRA="
-call {vg_rsa_divide_words}
-.base64 "TItnMEyLj+AAAABMictIAdtMActIAftIgcMAAQAATYnKSQH6SYHCAAEAADHt"
-call {vg_rsa_xor_words}
-.base64 "SIP9AUgZ7Ugjr7AAAABIia+wAAAATItHUEyLZzA="
-call {vg_rsa_zero_words}
-.base64 "SIuP8AAAAEyLT0hMi0dQ"
-call {vg_rsa_mul_add_row}
-.base64 "TItnMEyLj+AAAABMic5IAfZIAf5IgcYAAQAATInLSAHbSAHbTAHLSAH7SIHDAAEAAA=="
-call {vg_rsa_copy_words}
-.base64 "TItnMEyLj+AAAABMic5IAfZIAfZIAf5IgcYAAQAATInLSAHbSAHbSAHbTAHLSAH7SIHDAAEAAA=="
-call {vg_rsa_copy_words}
-call {vg_rsa_normalize}
-call {vg_rsa_zero_3}
-.base64 "TItnMEyLj+AAAAC4AgAAAEnR7EjB4ANMic5IAfZIAfZMAc5IAf5IgcYAAQAASAHGTInLSAHbTAHLSAH7SIHDAAEAAEmD7AE="
-call {vg_rsa_copy_words}
-call {vg_rsa_recip_setup}
-call {vg_rsa_recip}
-.base64 "TItnMEyLj+AAAABMic1IAe1IAe1IAe1IAe1IAf1IgcUAAQAAuAIAAABJ0exIiUUQ"
-call {vg_rsa_divide_words}
-.base64 "TItnMEyLj+AAAABMictIAdtMActIAftIgcMAAQAATYnKTQHSTQHKTQHSTQHKSQH6SYHCAAEAADHt"
-call {vg_rsa_xor_words}
-.base64 "SIP9AUgZ7Ugjr7AAAABIia+wAAAA"
+call {vg_rsa_check_word_mod}
 call {vg_rsa_zero_arr_4}
 .base64 "SIu3yAAAAEiLj9AAAABIi19g"
 call {vg_rsa_load_be}
@@ -1851,42 +1585,7 @@ call {vg_rsa_dec_words}
 call {vg_rsa_zero_arr_1}
 .base64 "SIu3+AAAAEiLj9AAAABIi19I"
 call {vg_rsa_load_be}
-.base64 "TItnMEiLX0hMi1dgMe0="
-call {vg_rsa_lt_words}
-.base64 "SCOvsAAAAEiJr7AAAABMi2cwTIuP4AAAAEyJzkgB9kgB9kgB/kiBxgABAABMictIAdtIAdtIAdtMActIAftIgcMAAQAA"
-call {vg_rsa_copy_words}
-call {vg_rsa_zero_arr_5}
-.base64 "SIu3gAAAAEiLj6gAAABIi19o"
-call {vg_rsa_load_be}
-call {vg_rsa_normalize}
-call {vg_rsa_zero_3}
-.base64 "TItnMEyLj+AAAABMieBJ0exMKeBIg8ABSMHgA0yJzkgB9kgB9kwBzkgB/kiBxgABAABIAcZMictIAdtMActIAftIgcMAAQAASYPsAQ=="
-call {vg_rsa_copy_words}
-call {vg_rsa_recip_setup}
-call {vg_rsa_recip}
-.base64 "TItnMEyLj+AAAABMic1IAe1IAe1IAe1IAe1IAf1IgcUAAQAATIngSdHsTCngSIPAAUiJRRA="
-call {vg_rsa_divide_words}
-.base64 "TItnMEyLj+AAAABMictIAdtMActIAftIgcMAAQAATYnKSQH6SYHCAAEAADHt"
-call {vg_rsa_xor_words}
-.base64 "SIP9AUgZ7Ugjr7AAAABIia+wAAAATItHUEyLZzA="
-call {vg_rsa_zero_words}
-.base64 "SIuP8AAAAEyLT0hMi0dQ"
-call {vg_rsa_mul_add_row}
-.base64 "TItnMEyLj+AAAABMic5IAfZIAf5IgcYAAQAATInLSAHbSAHbTAHLSAH7SIHDAAEAAA=="
-call {vg_rsa_copy_words}
-.base64 "TItnMEyLj+AAAABMic5IAfZIAfZIAf5IgcYAAQAATInLSAHbSAHbSAHbTAHLSAH7SIHDAAEAAA=="
-call {vg_rsa_copy_words}
-call {vg_rsa_normalize}
-call {vg_rsa_zero_3}
-.base64 "TItnMEyLj+AAAAC4AgAAAEnR7EjB4ANMic5IAfZIAfZMAc5IAf5IgcYAAQAASAHGTInLSAHbTAHLSAH7SIHDAAEAAEmD7AE="
-call {vg_rsa_copy_words}
-call {vg_rsa_recip_setup}
-call {vg_rsa_recip}
-.base64 "TItnMEyLj+AAAABMic1IAe1IAe1IAe1IAe1IAf1IgcUAAQAAuAIAAABJ0exIiUUQ"
-call {vg_rsa_divide_words}
-.base64 "TItnMEyLj+AAAABMictIAdtMActIAftIgcMAAQAATYnKTQHSTQHKTQHSTQHKSQH6SYHCAAEAADHt"
-call {vg_rsa_xor_words}
-.base64 "SIP9AUgZ7Ugjr7AAAABIia+wAAAA"
+call {vg_rsa_check_word_mod}
 call {vg_rsa_zero_arr_4}
 .base64 "SIu3uAAAAEiLj8AAAABIi19g"
 call {vg_rsa_load_be}
@@ -1896,31 +1595,16 @@ call {vg_rsa_load_be}
 .base64 "TItnMEiLX0hMi1dgMe0="
 call {vg_rsa_lt_words}
 .base64 "SCOvsAAAAEiJr7AAAAA="
-call {vg_rsa_zero_arr_6}
-.base64 "SIu3yAAAAEiLj9AAAABIi19w"
-call {vg_rsa_load_be}
-.base64 "TItHUEiLXzAxwEiJ2UgByUiDwQJFMfY="
-212:
-.base64 "S4kE8EmDxgFJOc4="
-jne 212b
-.base64 "TItfSEyLl8AAAABJg8IHScHqA0yLT3BMi6fQAAAASYPEB0nB7ANMi0dQ"
-call {vg_rsa_mul_rows}
+call {vg_rsa_check_pq}
 .base64 "TItnMEyLj+AAAABMic5IAfZIAf5IgcYAAQAATInLSAHbSAHbTAHLSAH7SIHDAAEAAA=="
 call {vg_rsa_copy_words}
 .base64 "TItnMEyLj+AAAABMic5IAfZIAfZIAf5IgcYAAQAATInLSAHbSAHbSAHbTAHLSAH7SIHDAAEAAA=="
 call {vg_rsa_copy_words}
-call {vg_rsa_normalize}
-call {vg_rsa_zero_3}
-.base64 "TItnMEyLj+AAAABMieBJ0exMKeBIg8ABSMHgA0yJzkgB9kgB9kwBzkgB/kiBxgABAABIAcZMictIAdtMActIAftIgcMAAQAASYPsAQ=="
-call {vg_rsa_copy_words}
-call {vg_rsa_recip_setup}
-call {vg_rsa_recip}
-.base64 "TItnMEyLj+AAAABMic1IAe1IAe1IAe1IAe1IAf1IgcUAAQAATIngSdHsTCngSIPAAUiJRRA="
-call {vg_rsa_divide_words}
+call {vg_rsa_word_divide}
 .base64 "TItnMEyLj+AAAABMictIAdtMActIAftIgcMAAQAATYnKTQHSTQHKTQHSTQHKSQH6SYHCAAEAADHt"
 call {vg_rsa_xor_words}
 .base64 "SIP9AUgZ7Ugjr7AAAABIia+wAAAA"
-210:
+29:
 .base64 "SIuHsAAAAEiD4AFIix9Ii28ITItnEEyLbxhMi3cgTIt/KA=="
 jmp 24f
 23:
@@ -1930,27 +1614,23 @@ jmp 22f
 21:
 .base64 "McBIix9Ii28ITItnEEyLbxhMi3cgTIt/KA=="
 22:
-.base64 "Zg/vwGYP78lmD+/SZg/v22YP7+RmD+/tZg/v9mYP7/9mRQ/vwGZFD+/JZkUP79JmRQ/v22ZFD+/kZkUP7+1mRQ/v9mZFD+//RTHbSIPsCEyJHCRIg8QIicAxyTHSMfYx/0UxwEUxyUUx0sM="
+.base64 "Zg/vwGYP78lmD+/SZg/v22YP7+RmD+/tZg/v9mYP7/9mRQ/vwGZFD+/JZkUP79JmRQ/v22ZFD+/kZkUP7+1mRQ/v9mZFD+//RTHbSIPsCEyJHCRIg+wITIkcJEiDxAhIg8QIicAxyTHSMfYx/0UxwEUxyUUx0sM="
 .p2align 6"#,
         vg_rsa_load_be = sym super::rsa::vg_rsa_load_be::vg_rsa_load_be,
         vg_rsa_zero_arr_1 = sym super::rsa::vg_rsa_zero_arr_1::vg_rsa_zero_arr_1,
         vg_rsa_lt_words = sym super::rsa::vg_rsa_lt_words::vg_rsa_lt_words,
-        vg_rsa_zero_arr_6 = sym super::rsa::vg_rsa_zero_arr_6::vg_rsa_zero_arr_6,
-        vg_rsa_mul_rows = sym super::rsa::vg_rsa_mul_rows::vg_rsa_mul_rows,
+        vg_rsa_check_pq = sym super::rsa::vg_rsa_check_pq::vg_rsa_check_pq,
         vg_rsa_zero_arr_4 = sym super::rsa::vg_rsa_zero_arr_4::vg_rsa_zero_arr_4,
         vg_rsa_dec_words = sym super::rsa::vg_rsa_dec_words::vg_rsa_dec_words,
         vg_rsa_zero_arr_3 = sym super::rsa::vg_rsa_zero_arr_3::vg_rsa_zero_arr_3,
         vg_rsa_zero_words = sym super::rsa::vg_rsa_zero_words::vg_rsa_zero_words,
         vg_rsa_mul_add_row = sym super::rsa::vg_rsa_mul_add_row::vg_rsa_mul_add_row,
+        vg_rsa_zero_arr_6 = sym super::rsa::vg_rsa_zero_arr_6::vg_rsa_zero_arr_6,
+        vg_rsa_check_reduce_one = sym super::rsa::vg_rsa_check_reduce_one::vg_rsa_check_reduce_one,
+        vg_rsa_check_word_mod = sym super::rsa::vg_rsa_check_word_mod::vg_rsa_check_word_mod,
         vg_rsa_copy_words = sym super::rsa::vg_rsa_copy_words::vg_rsa_copy_words,
-        vg_rsa_check_reduce = sym super::rsa::vg_rsa_check_reduce::vg_rsa_check_reduce,
+        vg_rsa_word_divide = sym super::rsa::vg_rsa_word_divide::vg_rsa_word_divide,
         vg_rsa_xor_words = sym super::rsa::vg_rsa_xor_words::vg_rsa_xor_words,
-        vg_rsa_zero_arr_5 = sym super::rsa::vg_rsa_zero_arr_5::vg_rsa_zero_arr_5,
-        vg_rsa_normalize = sym super::rsa::vg_rsa_normalize::vg_rsa_normalize,
-        vg_rsa_zero_3 = sym super::rsa::vg_rsa_zero_3::vg_rsa_zero_3,
-        vg_rsa_recip_setup = sym super::rsa::vg_rsa_recip_setup::vg_rsa_recip_setup,
-        vg_rsa_recip = sym super::rsa::vg_rsa_recip::vg_rsa_recip,
-        vg_rsa_divide_words = sym super::rsa::vg_rsa_divide_words::vg_rsa_divide_words,
     )
 }
 
@@ -1971,8 +1651,20 @@ pub(crate) mod vg_rsa_amm_ifma;
 pub(crate) mod vg_rsa_amm_ifma512;
 
 #[rustfmt::skip]
+#[path = "internal/vg_rsa_check_pq.rs"]
+pub(crate) mod vg_rsa_check_pq;
+
+#[rustfmt::skip]
 #[path = "internal/vg_rsa_check_reduce.rs"]
 pub(crate) mod vg_rsa_check_reduce;
+
+#[rustfmt::skip]
+#[path = "internal/vg_rsa_check_reduce_one.rs"]
+pub(crate) mod vg_rsa_check_reduce_one;
+
+#[rustfmt::skip]
+#[path = "internal/vg_rsa_check_word_mod.rs"]
+pub(crate) mod vg_rsa_check_word_mod;
 
 #[rustfmt::skip]
 #[path = "internal/vg_rsa_clear_19.rs"]
@@ -2007,6 +1699,10 @@ pub(crate) mod vg_rsa_clear_25;
 pub(crate) mod vg_rsa_copy_words;
 
 #[rustfmt::skip]
+#[path = "internal/vg_rsa_crt_divisor.rs"]
+pub(crate) mod vg_rsa_crt_divisor;
+
+#[rustfmt::skip]
 #[path = "internal/vg_rsa_crt_ifma_3072.rs"]
 pub(crate) mod vg_rsa_crt_ifma_3072;
 
@@ -2025,6 +1721,10 @@ pub(crate) mod vg_rsa_crt_ifma_4096_amm;
 #[rustfmt::skip]
 #[path = "internal/vg_rsa_crt_ifma_rest.rs"]
 pub(crate) mod vg_rsa_crt_ifma_rest;
+
+#[rustfmt::skip]
+#[path = "internal/vg_rsa_crt_inverse_load.rs"]
+pub(crate) mod vg_rsa_crt_inverse_load;
 
 #[rustfmt::skip]
 #[path = "internal/vg_rsa_cswap_words.rs"]
@@ -2053,6 +1753,22 @@ pub(crate) mod vg_rsa_generate_shared;
 #[rustfmt::skip]
 #[path = "internal/vg_rsa_inverse.rs"]
 pub(crate) mod vg_rsa_inverse;
+
+#[rustfmt::skip]
+#[path = "internal/vg_rsa_inverse_abs.rs"]
+pub(crate) mod vg_rsa_inverse_abs;
+
+#[rustfmt::skip]
+#[path = "internal/vg_rsa_inverse_csub.rs"]
+pub(crate) mod vg_rsa_inverse_csub;
+
+#[rustfmt::skip]
+#[path = "internal/vg_rsa_inverse_fg_row.rs"]
+pub(crate) mod vg_rsa_inverse_fg_row;
+
+#[rustfmt::skip]
+#[path = "internal/vg_rsa_inverse_start.rs"]
+pub(crate) mod vg_rsa_inverse_start;
 
 #[rustfmt::skip]
 #[path = "internal/vg_rsa_key_const_0.rs"]
@@ -2211,6 +1927,22 @@ pub(crate) mod vg_rsa_recip_setup;
 pub(crate) mod vg_rsa_recover_divide;
 
 #[rustfmt::skip]
+#[path = "internal/vg_rsa_recover_fix.rs"]
+pub(crate) mod vg_rsa_recover_fix;
+
+#[rustfmt::skip]
+#[path = "internal/vg_rsa_recover_narrow.rs"]
+pub(crate) mod vg_rsa_recover_narrow;
+
+#[rustfmt::skip]
+#[path = "internal/vg_rsa_recover_prod.rs"]
+pub(crate) mod vg_rsa_recover_prod;
+
+#[rustfmt::skip]
+#[path = "internal/vg_rsa_recover_wide.rs"]
+pub(crate) mod vg_rsa_recover_wide;
+
+#[rustfmt::skip]
 #[path = "internal/vg_rsa_select_2_3.rs"]
 pub(crate) mod vg_rsa_select_2_3;
 
@@ -2265,6 +1997,10 @@ pub(crate) mod vg_rsa_sub_words;
 #[rustfmt::skip]
 #[path = "internal/vg_rsa_subm_words.rs"]
 pub(crate) mod vg_rsa_subm_words;
+
+#[rustfmt::skip]
+#[path = "internal/vg_rsa_word_divide.rs"]
+pub(crate) mod vg_rsa_word_divide;
 
 #[rustfmt::skip]
 #[path = "internal/vg_rsa_word_guard.rs"]
