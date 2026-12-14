@@ -33,9 +33,10 @@ open VG.Arm
 open VG.Impl.Scrub.Arm (scrub scrubAll)
 
 /-- The bytes of stack signing and verification use below the stack pointer:
-their frames of 16 bytes around the hash functions' calls, and the
-functions' own. -/
-def signStack : Nat := 64
+the frames around the hash functions' calls (8 bytes for SHAKE's sponge
+functions' stack arguments, 16 for SHA-256's `update`), which push nothing
+further. -/
+def signStack : Nat := 16
 
 /-- `vg_slhdsa_*_keygen`, as emitted. -/
 def keyGen (p : Spec.SlhDsa.Params) (f : Shake.Fns) : Prog isa :=
