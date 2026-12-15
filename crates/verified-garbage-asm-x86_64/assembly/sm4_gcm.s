@@ -117,13 +117,22 @@ vg_sm4_gcm_init:
 vg_sm4_gcm_seal_vpclmul:
 	.cfi_startproc
 	.cfi_undefined 3
-	.cfi_undefined 6
 	.cfi_undefined 12
 	.cfi_undefined 13
 	.cfi_undefined 14
 	.cfi_undefined 15
+	push rbp
+	.cfi_def_cfa_offset 16
+	.cfi_offset 6, -16
+	sub rsp, 24
+	.cfi_def_cfa_offset 40
+	mov rax, QWORD PTR [rsp+40]
+	mov QWORD PTR [rsp+8], rax
+	mov rax, QWORD PTR [rsp+48]
+	mov QWORD PTR [rsp+16], rax
+	xor eax, eax
 	sub rsp, 2592
-	.cfi_def_cfa_offset 2600
+	.cfi_def_cfa_offset 2632
 	mov rax, QWORD PTR [rsp+2600]
 	mov QWORD PTR [rsp+8], rax
 	mov rax, QWORD PTR [rsp+2608]
@@ -433,7 +442,7 @@ vg_sm4_gcm_seal_vpclmul:
 	mov r14, QWORD PTR [r15+160]
 	mov r15, QWORD PTR [r15+168]
 	add rsp, 2592
-	.cfi_def_cfa_offset 8
+	.cfi_def_cfa_offset 40
 	vpxor xmm0, xmm0, xmm0
 	vpxor xmm1, xmm1, xmm1
 	vpxor xmm2, xmm2, xmm2
@@ -452,10 +461,10 @@ vg_sm4_gcm_seal_vpclmul:
 	vpxor xmm15, xmm15, xmm15
 	xor r11d, r11d
 	sub rsp, 8
-	.cfi_def_cfa_offset 16
+	.cfi_def_cfa_offset 48
 	mov QWORD PTR [rsp], r11
 	sub rsp, 4080
-	.cfi_def_cfa_offset 4096
+	.cfi_def_cfa_offset 4128
 	mov ecx, 3968
 214:
 	vmovdqu YMMWORD PTR [rsp+rcx*1+80], ymm0
@@ -469,7 +478,7 @@ vg_sm4_gcm_seal_vpclmul:
 	vmovdqu YMMWORD PTR [rsp+16], ymm0
 	movdqu XMMWORD PTR [rsp], xmm0
 	sub rsp, 1736
-	.cfi_def_cfa_offset 5832
+	.cfi_def_cfa_offset 5864
 	mov ecx, 1664
 215:
 	vmovdqu YMMWORD PTR [rsp+rcx*1+40], ymm0
@@ -482,11 +491,11 @@ vg_sm4_gcm_seal_vpclmul:
 	vmovdqu YMMWORD PTR [rsp+8], ymm0
 	mov QWORD PTR [rsp], r11
 	add rsp, 1736
-	.cfi_def_cfa_offset 4096
+	.cfi_def_cfa_offset 4128
 	add rsp, 4080
-	.cfi_def_cfa_offset 16
+	.cfi_def_cfa_offset 48
 	add rsp, 8
-	.cfi_def_cfa_offset 8
+	.cfi_def_cfa_offset 40
 	xor eax, eax
 	xor ecx, ecx
 	xor edx, edx
@@ -495,6 +504,15 @@ vg_sm4_gcm_seal_vpclmul:
 	xor r8d, r8d
 	xor r9d, r9d
 	xor r10d, r10d
+	mov r11d, 0
+	mov QWORD PTR [rsp+8], r11
+	mov QWORD PTR [rsp+16], r11
+	add rsp, 24
+	.cfi_def_cfa_offset 16
+	xor r11d, r11d
+	pop rbp
+	.cfi_def_cfa_offset 8
+	.cfi_same_value 6
 	ret
 	.cfi_endproc
 	.p2align 6
@@ -502,13 +520,24 @@ vg_sm4_gcm_seal_vpclmul:
 vg_sm4_gcm_open_vpclmul:
 	.cfi_startproc
 	.cfi_undefined 3
-	.cfi_undefined 6
 	.cfi_undefined 12
 	.cfi_undefined 13
 	.cfi_undefined 14
 	.cfi_undefined 15
+	push rbp
+	.cfi_def_cfa_offset 16
+	.cfi_offset 6, -16
+	sub rsp, 40
+	.cfi_def_cfa_offset 56
+	mov rax, QWORD PTR [rsp+56]
+	mov QWORD PTR [rsp+8], rax
+	mov rax, QWORD PTR [rsp+64]
+	mov QWORD PTR [rsp+16], rax
+	mov rax, QWORD PTR [rsp+72]
+	mov QWORD PTR [rsp+24], rax
+	xor eax, eax
 	sub rsp, 2600
-	.cfi_def_cfa_offset 2608
+	.cfi_def_cfa_offset 2656
 	mov rax, QWORD PTR [rsp+2608]
 	mov QWORD PTR [rsp+8], rax
 	mov rax, QWORD PTR [rsp+2616]
@@ -894,7 +923,7 @@ vg_sm4_gcm_open_vpclmul:
 	mov r14, QWORD PTR [r15+160]
 	mov r15, QWORD PTR [r15+168]
 	add rsp, 2600
-	.cfi_def_cfa_offset 8
+	.cfi_def_cfa_offset 56
 	vpxor xmm0, xmm0, xmm0
 	vpxor xmm1, xmm1, xmm1
 	vpxor xmm2, xmm2, xmm2
@@ -913,10 +942,10 @@ vg_sm4_gcm_open_vpclmul:
 	vpxor xmm15, xmm15, xmm15
 	xor r11d, r11d
 	sub rsp, 8
-	.cfi_def_cfa_offset 16
+	.cfi_def_cfa_offset 64
 	mov QWORD PTR [rsp], r11
 	sub rsp, 4080
-	.cfi_def_cfa_offset 4096
+	.cfi_def_cfa_offset 4144
 	mov ecx, 3968
 226:
 	vmovdqu YMMWORD PTR [rsp+rcx*1+80], ymm0
@@ -930,7 +959,7 @@ vg_sm4_gcm_open_vpclmul:
 	vmovdqu YMMWORD PTR [rsp+16], ymm0
 	movdqu XMMWORD PTR [rsp], xmm0
 	sub rsp, 1744
-	.cfi_def_cfa_offset 5840
+	.cfi_def_cfa_offset 5888
 	mov ecx, 1664
 227:
 	vmovdqu YMMWORD PTR [rsp+rcx*1+48], ymm0
@@ -943,11 +972,11 @@ vg_sm4_gcm_open_vpclmul:
 	vmovdqu YMMWORD PTR [rsp+16], ymm0
 	movdqu XMMWORD PTR [rsp], xmm0
 	add rsp, 1744
-	.cfi_def_cfa_offset 4096
+	.cfi_def_cfa_offset 4144
 	add rsp, 4080
-	.cfi_def_cfa_offset 16
+	.cfi_def_cfa_offset 64
 	add rsp, 8
-	.cfi_def_cfa_offset 8
+	.cfi_def_cfa_offset 56
 	mov eax, eax
 	xor ecx, ecx
 	xor edx, edx
@@ -956,6 +985,16 @@ vg_sm4_gcm_open_vpclmul:
 	xor r8d, r8d
 	xor r9d, r9d
 	xor r10d, r10d
+	mov r11d, 0
+	mov QWORD PTR [rsp+8], r11
+	mov QWORD PTR [rsp+16], r11
+	mov QWORD PTR [rsp+24], r11
+	add rsp, 40
+	.cfi_def_cfa_offset 16
+	xor r11d, r11d
+	pop rbp
+	.cfi_def_cfa_offset 8
+	.cfi_same_value 6
 	ret
 	.cfi_endproc
 	.p2align 6
@@ -1918,13 +1957,22 @@ vg_sm4_gcm_stream_verify_vpclmul:
 vg_sm4_gcm_seal_pclmul:
 	.cfi_startproc
 	.cfi_undefined 3
-	.cfi_undefined 6
 	.cfi_undefined 12
 	.cfi_undefined 13
 	.cfi_undefined 14
 	.cfi_undefined 15
+	push rbp
+	.cfi_def_cfa_offset 16
+	.cfi_offset 6, -16
+	sub rsp, 24
+	.cfi_def_cfa_offset 40
+	mov rax, QWORD PTR [rsp+40]
+	mov QWORD PTR [rsp+8], rax
+	mov rax, QWORD PTR [rsp+48]
+	mov QWORD PTR [rsp+16], rax
+	xor eax, eax
 	sub rsp, 2592
-	.cfi_def_cfa_offset 2600
+	.cfi_def_cfa_offset 2632
 	mov rax, QWORD PTR [rsp+2600]
 	mov QWORD PTR [rsp+8], rax
 	mov rax, QWORD PTR [rsp+2608]
@@ -2234,7 +2282,7 @@ vg_sm4_gcm_seal_pclmul:
 	mov r14, QWORD PTR [r15+160]
 	mov r15, QWORD PTR [r15+168]
 	add rsp, 2592
-	.cfi_def_cfa_offset 8
+	.cfi_def_cfa_offset 40
 	pxor xmm0, xmm0
 	pxor xmm1, xmm1
 	pxor xmm2, xmm2
@@ -2253,10 +2301,10 @@ vg_sm4_gcm_seal_pclmul:
 	pxor xmm15, xmm15
 	xor r11d, r11d
 	sub rsp, 8
-	.cfi_def_cfa_offset 16
+	.cfi_def_cfa_offset 48
 	mov QWORD PTR [rsp], r11
 	sub rsp, 4080
-	.cfi_def_cfa_offset 4096
+	.cfi_def_cfa_offset 4128
 	mov ecx, 4032
 214:
 	movdqu XMMWORD PTR [rsp+rcx*1+32], xmm0
@@ -2269,7 +2317,7 @@ vg_sm4_gcm_seal_pclmul:
 	movdqu XMMWORD PTR [rsp+16], xmm0
 	movdqu XMMWORD PTR [rsp], xmm0
 	sub rsp, 1736
-	.cfi_def_cfa_offset 5832
+	.cfi_def_cfa_offset 5864
 	mov ecx, 1728
 215:
 	movdqu XMMWORD PTR [rsp+rcx*1-8], xmm0
@@ -2280,11 +2328,11 @@ vg_sm4_gcm_seal_pclmul:
 	jne 215b
 	mov QWORD PTR [rsp], r11
 	add rsp, 1736
-	.cfi_def_cfa_offset 4096
+	.cfi_def_cfa_offset 4128
 	add rsp, 4080
-	.cfi_def_cfa_offset 16
+	.cfi_def_cfa_offset 48
 	add rsp, 8
-	.cfi_def_cfa_offset 8
+	.cfi_def_cfa_offset 40
 	xor eax, eax
 	xor ecx, ecx
 	xor edx, edx
@@ -2293,6 +2341,15 @@ vg_sm4_gcm_seal_pclmul:
 	xor r8d, r8d
 	xor r9d, r9d
 	xor r10d, r10d
+	mov r11d, 0
+	mov QWORD PTR [rsp+8], r11
+	mov QWORD PTR [rsp+16], r11
+	add rsp, 24
+	.cfi_def_cfa_offset 16
+	xor r11d, r11d
+	pop rbp
+	.cfi_def_cfa_offset 8
+	.cfi_same_value 6
 	ret
 	.cfi_endproc
 	.p2align 6
@@ -2300,13 +2357,24 @@ vg_sm4_gcm_seal_pclmul:
 vg_sm4_gcm_open_pclmul:
 	.cfi_startproc
 	.cfi_undefined 3
-	.cfi_undefined 6
 	.cfi_undefined 12
 	.cfi_undefined 13
 	.cfi_undefined 14
 	.cfi_undefined 15
+	push rbp
+	.cfi_def_cfa_offset 16
+	.cfi_offset 6, -16
+	sub rsp, 40
+	.cfi_def_cfa_offset 56
+	mov rax, QWORD PTR [rsp+56]
+	mov QWORD PTR [rsp+8], rax
+	mov rax, QWORD PTR [rsp+64]
+	mov QWORD PTR [rsp+16], rax
+	mov rax, QWORD PTR [rsp+72]
+	mov QWORD PTR [rsp+24], rax
+	xor eax, eax
 	sub rsp, 2600
-	.cfi_def_cfa_offset 2608
+	.cfi_def_cfa_offset 2656
 	mov rax, QWORD PTR [rsp+2608]
 	mov QWORD PTR [rsp+8], rax
 	mov rax, QWORD PTR [rsp+2616]
@@ -2692,7 +2760,7 @@ vg_sm4_gcm_open_pclmul:
 	mov r14, QWORD PTR [r15+160]
 	mov r15, QWORD PTR [r15+168]
 	add rsp, 2600
-	.cfi_def_cfa_offset 8
+	.cfi_def_cfa_offset 56
 	pxor xmm0, xmm0
 	pxor xmm1, xmm1
 	pxor xmm2, xmm2
@@ -2711,10 +2779,10 @@ vg_sm4_gcm_open_pclmul:
 	pxor xmm15, xmm15
 	xor r11d, r11d
 	sub rsp, 8
-	.cfi_def_cfa_offset 16
+	.cfi_def_cfa_offset 64
 	mov QWORD PTR [rsp], r11
 	sub rsp, 4080
-	.cfi_def_cfa_offset 4096
+	.cfi_def_cfa_offset 4144
 	mov ecx, 4032
 226:
 	movdqu XMMWORD PTR [rsp+rcx*1+32], xmm0
@@ -2727,7 +2795,7 @@ vg_sm4_gcm_open_pclmul:
 	movdqu XMMWORD PTR [rsp+16], xmm0
 	movdqu XMMWORD PTR [rsp], xmm0
 	sub rsp, 1744
-	.cfi_def_cfa_offset 5840
+	.cfi_def_cfa_offset 5888
 	mov ecx, 1728
 227:
 	movdqu XMMWORD PTR [rsp+rcx*1], xmm0
@@ -2738,11 +2806,11 @@ vg_sm4_gcm_open_pclmul:
 	jne 227b
 	movdqu XMMWORD PTR [rsp], xmm0
 	add rsp, 1744
-	.cfi_def_cfa_offset 4096
+	.cfi_def_cfa_offset 4144
 	add rsp, 4080
-	.cfi_def_cfa_offset 16
+	.cfi_def_cfa_offset 64
 	add rsp, 8
-	.cfi_def_cfa_offset 8
+	.cfi_def_cfa_offset 56
 	mov eax, eax
 	xor ecx, ecx
 	xor edx, edx
@@ -2751,6 +2819,16 @@ vg_sm4_gcm_open_pclmul:
 	xor r8d, r8d
 	xor r9d, r9d
 	xor r10d, r10d
+	mov r11d, 0
+	mov QWORD PTR [rsp+8], r11
+	mov QWORD PTR [rsp+16], r11
+	mov QWORD PTR [rsp+24], r11
+	add rsp, 40
+	.cfi_def_cfa_offset 16
+	xor r11d, r11d
+	pop rbp
+	.cfi_def_cfa_offset 8
+	.cfi_same_value 6
 	ret
 	.cfi_endproc
 	.p2align 6
@@ -3717,13 +3795,22 @@ vg_sm4_gcm_stream_verify_pclmul:
 vg_sm4_gcm_seal:
 	.cfi_startproc
 	.cfi_undefined 3
-	.cfi_undefined 6
 	.cfi_undefined 12
 	.cfi_undefined 13
 	.cfi_undefined 14
 	.cfi_undefined 15
+	push rbp
+	.cfi_def_cfa_offset 16
+	.cfi_offset 6, -16
+	sub rsp, 24
+	.cfi_def_cfa_offset 40
+	mov rax, QWORD PTR [rsp+40]
+	mov QWORD PTR [rsp+8], rax
+	mov rax, QWORD PTR [rsp+48]
+	mov QWORD PTR [rsp+16], rax
+	xor eax, eax
 	sub rsp, 2592
-	.cfi_def_cfa_offset 2600
+	.cfi_def_cfa_offset 2632
 	mov rax, QWORD PTR [rsp+2600]
 	mov QWORD PTR [rsp+8], rax
 	mov rax, QWORD PTR [rsp+2608]
@@ -4033,7 +4120,7 @@ vg_sm4_gcm_seal:
 	mov r14, QWORD PTR [r15+160]
 	mov r15, QWORD PTR [r15+168]
 	add rsp, 2592
-	.cfi_def_cfa_offset 8
+	.cfi_def_cfa_offset 40
 	pxor xmm0, xmm0
 	pxor xmm1, xmm1
 	pxor xmm2, xmm2
@@ -4052,10 +4139,10 @@ vg_sm4_gcm_seal:
 	pxor xmm15, xmm15
 	xor r11d, r11d
 	sub rsp, 8
-	.cfi_def_cfa_offset 16
+	.cfi_def_cfa_offset 48
 	mov QWORD PTR [rsp], r11
 	sub rsp, 4080
-	.cfi_def_cfa_offset 4096
+	.cfi_def_cfa_offset 4128
 	mov ecx, 4032
 214:
 	movdqu XMMWORD PTR [rsp+rcx*1+32], xmm0
@@ -4068,7 +4155,7 @@ vg_sm4_gcm_seal:
 	movdqu XMMWORD PTR [rsp+16], xmm0
 	movdqu XMMWORD PTR [rsp], xmm0
 	sub rsp, 1736
-	.cfi_def_cfa_offset 5832
+	.cfi_def_cfa_offset 5864
 	mov ecx, 1728
 215:
 	movdqu XMMWORD PTR [rsp+rcx*1-8], xmm0
@@ -4079,11 +4166,11 @@ vg_sm4_gcm_seal:
 	jne 215b
 	mov QWORD PTR [rsp], r11
 	add rsp, 1736
-	.cfi_def_cfa_offset 4096
+	.cfi_def_cfa_offset 4128
 	add rsp, 4080
-	.cfi_def_cfa_offset 16
+	.cfi_def_cfa_offset 48
 	add rsp, 8
-	.cfi_def_cfa_offset 8
+	.cfi_def_cfa_offset 40
 	xor eax, eax
 	xor ecx, ecx
 	xor edx, edx
@@ -4092,6 +4179,15 @@ vg_sm4_gcm_seal:
 	xor r8d, r8d
 	xor r9d, r9d
 	xor r10d, r10d
+	mov r11d, 0
+	mov QWORD PTR [rsp+8], r11
+	mov QWORD PTR [rsp+16], r11
+	add rsp, 24
+	.cfi_def_cfa_offset 16
+	xor r11d, r11d
+	pop rbp
+	.cfi_def_cfa_offset 8
+	.cfi_same_value 6
 	ret
 	.cfi_endproc
 	.p2align 6
@@ -4099,13 +4195,24 @@ vg_sm4_gcm_seal:
 vg_sm4_gcm_open:
 	.cfi_startproc
 	.cfi_undefined 3
-	.cfi_undefined 6
 	.cfi_undefined 12
 	.cfi_undefined 13
 	.cfi_undefined 14
 	.cfi_undefined 15
+	push rbp
+	.cfi_def_cfa_offset 16
+	.cfi_offset 6, -16
+	sub rsp, 40
+	.cfi_def_cfa_offset 56
+	mov rax, QWORD PTR [rsp+56]
+	mov QWORD PTR [rsp+8], rax
+	mov rax, QWORD PTR [rsp+64]
+	mov QWORD PTR [rsp+16], rax
+	mov rax, QWORD PTR [rsp+72]
+	mov QWORD PTR [rsp+24], rax
+	xor eax, eax
 	sub rsp, 2600
-	.cfi_def_cfa_offset 2608
+	.cfi_def_cfa_offset 2656
 	mov rax, QWORD PTR [rsp+2608]
 	mov QWORD PTR [rsp+8], rax
 	mov rax, QWORD PTR [rsp+2616]
@@ -4491,7 +4598,7 @@ vg_sm4_gcm_open:
 	mov r14, QWORD PTR [r15+160]
 	mov r15, QWORD PTR [r15+168]
 	add rsp, 2600
-	.cfi_def_cfa_offset 8
+	.cfi_def_cfa_offset 56
 	pxor xmm0, xmm0
 	pxor xmm1, xmm1
 	pxor xmm2, xmm2
@@ -4510,10 +4617,10 @@ vg_sm4_gcm_open:
 	pxor xmm15, xmm15
 	xor r11d, r11d
 	sub rsp, 8
-	.cfi_def_cfa_offset 16
+	.cfi_def_cfa_offset 64
 	mov QWORD PTR [rsp], r11
 	sub rsp, 4080
-	.cfi_def_cfa_offset 4096
+	.cfi_def_cfa_offset 4144
 	mov ecx, 4032
 226:
 	movdqu XMMWORD PTR [rsp+rcx*1+32], xmm0
@@ -4526,7 +4633,7 @@ vg_sm4_gcm_open:
 	movdqu XMMWORD PTR [rsp+16], xmm0
 	movdqu XMMWORD PTR [rsp], xmm0
 	sub rsp, 1744
-	.cfi_def_cfa_offset 5840
+	.cfi_def_cfa_offset 5888
 	mov ecx, 1728
 227:
 	movdqu XMMWORD PTR [rsp+rcx*1], xmm0
@@ -4537,11 +4644,11 @@ vg_sm4_gcm_open:
 	jne 227b
 	movdqu XMMWORD PTR [rsp], xmm0
 	add rsp, 1744
-	.cfi_def_cfa_offset 4096
+	.cfi_def_cfa_offset 4144
 	add rsp, 4080
-	.cfi_def_cfa_offset 16
+	.cfi_def_cfa_offset 64
 	add rsp, 8
-	.cfi_def_cfa_offset 8
+	.cfi_def_cfa_offset 56
 	mov eax, eax
 	xor ecx, ecx
 	xor edx, edx
@@ -4550,6 +4657,16 @@ vg_sm4_gcm_open:
 	xor r8d, r8d
 	xor r9d, r9d
 	xor r10d, r10d
+	mov r11d, 0
+	mov QWORD PTR [rsp+8], r11
+	mov QWORD PTR [rsp+16], r11
+	mov QWORD PTR [rsp+24], r11
+	add rsp, 40
+	.cfi_def_cfa_offset 16
+	xor r11d, r11d
+	pop rbp
+	.cfi_def_cfa_offset 8
+	.cfi_same_value 6
 	ret
 	.cfi_endproc
 	.p2align 6

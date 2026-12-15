@@ -10,7 +10,7 @@ arm: 0/497 with unwind information, 0 recovering every callee-saved register
 powerpc64le: 0/385 with unwind information, 0 recovering every callee-saved register
 riscv64: 0/386 with unwind information, 0 recovering every callee-saved register
 x86: 0/599 with unwind information, 0 recovering every callee-saved register
-x86_64: 920/920 with unwind information, 62 recovering every callee-saved register, 736 recovering register 6
+x86_64: 920/920 with unwind information, 62 recovering every callee-saved register, 742 recovering register 6
 
 x86_64 vg_aes_cbc_decrypt: 3 12 13 14 15
 x86_64 vg_aes_cbc_decrypt_avx: 3 12 13 14 15
@@ -819,12 +819,12 @@ x86_64 vg_sm4_ecb_decrypt: 3 12 13 14 15
 x86_64 vg_sm4_ecb_encrypt: 3 12 13 14 15
 x86_64 vg_sm4_expand_key: 3 12 13 14 15
 x86_64 vg_sm4_gcm_init: 3 12 13 14 15
-x86_64 vg_sm4_gcm_open: 3 6 12 13 14 15
-x86_64 vg_sm4_gcm_open_pclmul: 3 6 12 13 14 15
-x86_64 vg_sm4_gcm_open_vpclmul: 3 6 12 13 14 15
-x86_64 vg_sm4_gcm_seal: 3 6 12 13 14 15
-x86_64 vg_sm4_gcm_seal_pclmul: 3 6 12 13 14 15
-x86_64 vg_sm4_gcm_seal_vpclmul: 3 6 12 13 14 15
+x86_64 vg_sm4_gcm_open: 3 12 13 14 15
+x86_64 vg_sm4_gcm_open_pclmul: 3 12 13 14 15
+x86_64 vg_sm4_gcm_open_vpclmul: 3 12 13 14 15
+x86_64 vg_sm4_gcm_seal: 3 12 13 14 15
+x86_64 vg_sm4_gcm_seal_pclmul: 3 12 13 14 15
+x86_64 vg_sm4_gcm_seal_vpclmul: 3 12 13 14 15
 x86_64 vg_sm4_gcm_stream_decrypt: 3 12 13 14 15
 x86_64 vg_sm4_gcm_stream_decrypt_pclmul: 3 12 13 14 15
 x86_64 vg_sm4_gcm_stream_decrypt_vpclmul: 3 12 13 14 15
