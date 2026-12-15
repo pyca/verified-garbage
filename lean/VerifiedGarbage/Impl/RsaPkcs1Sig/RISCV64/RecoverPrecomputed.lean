@@ -15,11 +15,9 @@ OpenSSL's `ossl_rsa_verify` with `rm` does:
 2. `vg_rsa_public_precomputed_checked`, given `pre` in place of the modulus,
    writes `EM₁ = s^e mod n` or zeros to the frame, and its status is kept in
    the frame's word at `oSt`;
-3. `encodeBody`, inline, writes the encoding of the last `out_len` bytes
-   of `EM₁` (the hash value, if `EM₁` is an encoding) to `EM₂`, and it
-   writes zeros and returns 0 if that fails (a branch on `hash` and the
-   lengths). Signing and verification call it as `vg_rsa_pkcs1_encode`
-   (`encode`); recovery runs it inline, which was measured faster here;
+3. `encode` writes the encoding of the last `out_len` bytes of `EM₁` (the
+   hash value, if `EM₁` is an encoding) to `EM₂`, and it writes zeros and
+   returns 0 if that fails (a branch on `hash` and the lengths);
 4. `compare` compares `EM₁` and `EM₂`; the value is copied to `out`, and
    `out` and the result 1 are masked with all ones if the two are equal and
    the status is not 0, with zeros if not (`release`).
@@ -93,7 +91,7 @@ def tail : Prog isa :=
 
 /-- The body of the frame. -/
 def body : Prog isa :=
-  .seq (.block pubArgs) (.seq pubCall (.seq (.block encArgs) (.seq encodeBody (.seq tail (.block restore)))))
+  .seq (.block pubArgs) (.seq pubCall (.seq (.block encArgs) (.seq encode (.seq tail (.block restore)))))
 
 /-- `vg_rsa_pkcs1_recover_precomputed`. -/
 def code : Prog isa :=
