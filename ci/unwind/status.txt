@@ -10,7 +10,7 @@ arm: 0/497 with unwind information, 0 recovering every callee-saved register
 powerpc64le: 0/385 with unwind information, 0 recovering every callee-saved register
 riscv64: 0/386 with unwind information, 0 recovering every callee-saved register
 x86: 0/599 with unwind information, 0 recovering every callee-saved register
-x86_64: 920/920 with unwind information, 62 recovering every callee-saved register, 782 recovering register 6
+x86_64: 920/920 with unwind information, 62 recovering every callee-saved register, 822 recovering register 6
 
 x86_64 vg_aes_cbc_decrypt: 3 12 13 14 15
 x86_64 vg_aes_cbc_decrypt_avx: 3 12 13 14 15
@@ -168,10 +168,10 @@ x86_64 vg_aes_xts_encrypt_unit_to_vaes_vpclmul_avx512: 3 12 13 14 15
 x86_64 vg_aes_xts_encrypt_unit_vaes: 3 12 13 14 15
 x86_64 vg_aes_xts_encrypt_unit_vaes_vpclmul: 3 12 13 14 15
 x86_64 vg_aes_xts_encrypt_unit_vaes_vpclmul_avx512: 3 12 13 14 15
-x86_64 vg_argon2: 3 6 12 13 14 15
-x86_64 vg_argon2_blake2b_avx2_g_avx2: 3 6 12 13 14 15
-x86_64 vg_argon2_blake2b_avx2_g_avx512: 3 6 12 13 14 15
-x86_64 vg_argon2_blake2b_avx512_g_avx512: 3 6 12 13 14 15
+x86_64 vg_argon2: 3 12 13 14 15
+x86_64 vg_argon2_blake2b_avx2_g_avx2: 3 12 13 14 15
+x86_64 vg_argon2_blake2b_avx2_g_avx512: 3 12 13 14 15
+x86_64 vg_argon2_blake2b_avx512_g_avx512: 3 12 13 14 15
 x86_64 vg_blake2b_finalize: 3 12 13 14 15
 x86_64 vg_blake2b_finalize_avx2: 3 12 13 14 15
 x86_64 vg_blake2b_finalize_avx512: 3 12 13 14 15
@@ -508,24 +508,24 @@ x86_64 vg_mldsa44_prepare_verifying_key_avx2: 3 12 13 14 15
 x86_64 vg_mldsa44_sign: 3 12 13 14 15
 x86_64 vg_mldsa44_sign_avx2: 3 12 13 14 15
 x86_64 vg_mldsa44_sign_avx512: 3 12 13 14 15
-x86_64 vg_mldsa44_sign_message: 3 6 12 13 14 15
-x86_64 vg_mldsa44_sign_message_avx2: 3 6 12 13 14 15
-x86_64 vg_mldsa44_sign_message_avx512: 3 6 12 13 14 15
-x86_64 vg_mldsa44_sign_message_prepared: 3 6 12 13 14 15
-x86_64 vg_mldsa44_sign_message_prepared_avx2: 3 6 12 13 14 15
-x86_64 vg_mldsa44_sign_message_prepared_avx512: 3 6 12 13 14 15
+x86_64 vg_mldsa44_sign_message: 3 12 13 14 15
+x86_64 vg_mldsa44_sign_message_avx2: 3 12 13 14 15
+x86_64 vg_mldsa44_sign_message_avx512: 3 12 13 14 15
+x86_64 vg_mldsa44_sign_message_prepared: 3 12 13 14 15
+x86_64 vg_mldsa44_sign_message_prepared_avx2: 3 12 13 14 15
+x86_64 vg_mldsa44_sign_message_prepared_avx512: 3 12 13 14 15
 x86_64 vg_mldsa44_sign_prepared: 3 12 13 14 15
 x86_64 vg_mldsa44_sign_prepared_avx2: 3 12 13 14 15
 x86_64 vg_mldsa44_sign_prepared_avx512: 3 12 13 14 15
 x86_64 vg_mldsa44_verify: 3 12 13 14 15
 x86_64 vg_mldsa44_verify_avx2: 3 12 13 14 15
 x86_64 vg_mldsa44_verify_avx512: 3 12 13 14 15
-x86_64 vg_mldsa44_verify_message_cached: 3 6 12 13 14 15
-x86_64 vg_mldsa44_verify_message_cached_avx2: 3 6 12 13 14 15
-x86_64 vg_mldsa44_verify_message_cached_avx512: 3 6 12 13 14 15
-x86_64 vg_mldsa44_verify_message_prepared: 3 6 12 13 14 15
-x86_64 vg_mldsa44_verify_message_prepared_avx2: 3 6 12 13 14 15
-x86_64 vg_mldsa44_verify_message_prepared_avx512: 3 6 12 13 14 15
+x86_64 vg_mldsa44_verify_message_cached: 3 12 13 14 15
+x86_64 vg_mldsa44_verify_message_cached_avx2: 3 12 13 14 15
+x86_64 vg_mldsa44_verify_message_cached_avx512: 3 12 13 14 15
+x86_64 vg_mldsa44_verify_message_prepared: 3 12 13 14 15
+x86_64 vg_mldsa44_verify_message_prepared_avx2: 3 12 13 14 15
+x86_64 vg_mldsa44_verify_message_prepared_avx512: 3 12 13 14 15
 x86_64 vg_mldsa44_verify_prepared: 3 12 13 14 15
 x86_64 vg_mldsa44_verify_prepared_avx2: 3 12 13 14 15
 x86_64 vg_mldsa44_verify_prepared_avx512: 3 12 13 14 15
@@ -541,24 +541,24 @@ x86_64 vg_mldsa65_prepare_verifying_key_avx2: 3 12 13 14 15
 x86_64 vg_mldsa65_sign: 3 12 13 14 15
 x86_64 vg_mldsa65_sign_avx2: 3 12 13 14 15
 x86_64 vg_mldsa65_sign_avx512: 3 12 13 14 15
-x86_64 vg_mldsa65_sign_message: 3 6 12 13 14 15
-x86_64 vg_mldsa65_sign_message_avx2: 3 6 12 13 14 15
-x86_64 vg_mldsa65_sign_message_avx512: 3 6 12 13 14 15
-x86_64 vg_mldsa65_sign_message_prepared: 3 6 12 13 14 15
-x86_64 vg_mldsa65_sign_message_prepared_avx2: 3 6 12 13 14 15
-x86_64 vg_mldsa65_sign_message_prepared_avx512: 3 6 12 13 14 15
+x86_64 vg_mldsa65_sign_message: 3 12 13 14 15
+x86_64 vg_mldsa65_sign_message_avx2: 3 12 13 14 15
+x86_64 vg_mldsa65_sign_message_avx512: 3 12 13 14 15
+x86_64 vg_mldsa65_sign_message_prepared: 3 12 13 14 15
+x86_64 vg_mldsa65_sign_message_prepared_avx2: 3 12 13 14 15
+x86_64 vg_mldsa65_sign_message_prepared_avx512: 3 12 13 14 15
 x86_64 vg_mldsa65_sign_prepared: 3 12 13 14 15
 x86_64 vg_mldsa65_sign_prepared_avx2: 3 12 13 14 15
 x86_64 vg_mldsa65_sign_prepared_avx512: 3 12 13 14 15
 x86_64 vg_mldsa65_verify: 3 12 13 14 15
 x86_64 vg_mldsa65_verify_avx2: 3 12 13 14 15
 x86_64 vg_mldsa65_verify_avx512: 3 12 13 14 15
-x86_64 vg_mldsa65_verify_message_cached: 3 6 12 13 14 15
-x86_64 vg_mldsa65_verify_message_cached_avx2: 3 6 12 13 14 15
-x86_64 vg_mldsa65_verify_message_cached_avx512: 3 6 12 13 14 15
-x86_64 vg_mldsa65_verify_message_prepared: 3 6 12 13 14 15
-x86_64 vg_mldsa65_verify_message_prepared_avx2: 3 6 12 13 14 15
-x86_64 vg_mldsa65_verify_message_prepared_avx512: 3 6 12 13 14 15
+x86_64 vg_mldsa65_verify_message_cached: 3 12 13 14 15
+x86_64 vg_mldsa65_verify_message_cached_avx2: 3 12 13 14 15
+x86_64 vg_mldsa65_verify_message_cached_avx512: 3 12 13 14 15
+x86_64 vg_mldsa65_verify_message_prepared: 3 12 13 14 15
+x86_64 vg_mldsa65_verify_message_prepared_avx2: 3 12 13 14 15
+x86_64 vg_mldsa65_verify_message_prepared_avx512: 3 12 13 14 15
 x86_64 vg_mldsa65_verify_prepared: 3 12 13 14 15
 x86_64 vg_mldsa65_verify_prepared_avx2: 3 12 13 14 15
 x86_64 vg_mldsa65_verify_prepared_avx512: 3 12 13 14 15
@@ -574,24 +574,24 @@ x86_64 vg_mldsa87_prepare_verifying_key_avx2: 3 12 13 14 15
 x86_64 vg_mldsa87_sign: 3 12 13 14 15
 x86_64 vg_mldsa87_sign_avx2: 3 12 13 14 15
 x86_64 vg_mldsa87_sign_avx512: 3 12 13 14 15
-x86_64 vg_mldsa87_sign_message: 3 6 12 13 14 15
-x86_64 vg_mldsa87_sign_message_avx2: 3 6 12 13 14 15
-x86_64 vg_mldsa87_sign_message_avx512: 3 6 12 13 14 15
-x86_64 vg_mldsa87_sign_message_prepared: 3 6 12 13 14 15
-x86_64 vg_mldsa87_sign_message_prepared_avx2: 3 6 12 13 14 15
-x86_64 vg_mldsa87_sign_message_prepared_avx512: 3 6 12 13 14 15
+x86_64 vg_mldsa87_sign_message: 3 12 13 14 15
+x86_64 vg_mldsa87_sign_message_avx2: 3 12 13 14 15
+x86_64 vg_mldsa87_sign_message_avx512: 3 12 13 14 15
+x86_64 vg_mldsa87_sign_message_prepared: 3 12 13 14 15
+x86_64 vg_mldsa87_sign_message_prepared_avx2: 3 12 13 14 15
+x86_64 vg_mldsa87_sign_message_prepared_avx512: 3 12 13 14 15
 x86_64 vg_mldsa87_sign_prepared: 3 12 13 14 15
 x86_64 vg_mldsa87_sign_prepared_avx2: 3 12 13 14 15
 x86_64 vg_mldsa87_sign_prepared_avx512: 3 12 13 14 15
 x86_64 vg_mldsa87_verify: 3 12 13 14 15
 x86_64 vg_mldsa87_verify_avx2: 3 12 13 14 15
 x86_64 vg_mldsa87_verify_avx512: 3 12 13 14 15
-x86_64 vg_mldsa87_verify_message_cached: 3 6 12 13 14 15
-x86_64 vg_mldsa87_verify_message_cached_avx2: 3 6 12 13 14 15
-x86_64 vg_mldsa87_verify_message_cached_avx512: 3 6 12 13 14 15
-x86_64 vg_mldsa87_verify_message_prepared: 3 6 12 13 14 15
-x86_64 vg_mldsa87_verify_message_prepared_avx2: 3 6 12 13 14 15
-x86_64 vg_mldsa87_verify_message_prepared_avx512: 3 6 12 13 14 15
+x86_64 vg_mldsa87_verify_message_cached: 3 12 13 14 15
+x86_64 vg_mldsa87_verify_message_cached_avx2: 3 12 13 14 15
+x86_64 vg_mldsa87_verify_message_cached_avx512: 3 12 13 14 15
+x86_64 vg_mldsa87_verify_message_prepared: 3 12 13 14 15
+x86_64 vg_mldsa87_verify_message_prepared_avx2: 3 12 13 14 15
+x86_64 vg_mldsa87_verify_message_prepared_avx512: 3 12 13 14 15
 x86_64 vg_mldsa87_verify_prepared: 3 12 13 14 15
 x86_64 vg_mldsa87_verify_prepared_avx2: 3 12 13 14 15
 x86_64 vg_mldsa87_verify_prepared_avx512: 3 12 13 14 15
