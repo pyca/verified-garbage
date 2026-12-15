@@ -10,7 +10,7 @@ arm: 0/497 with unwind information, 0 recovering every callee-saved register
 powerpc64le: 0/385 with unwind information, 0 recovering every callee-saved register
 riscv64: 0/386 with unwind information, 0 recovering every callee-saved register
 x86: 0/599 with unwind information, 0 recovering every callee-saved register
-x86_64: 920/920 with unwind information, 62 recovering every callee-saved register, 822 recovering register 6
+x86_64: 920/920 with unwind information, 62 recovering every callee-saved register, 886 recovering register 6
 
 x86_64 vg_aes_cbc_decrypt: 3 12 13 14 15
 x86_64 vg_aes_cbc_decrypt_avx: 3 12 13 14 15
@@ -250,27 +250,27 @@ x86_64 vg_cmac_aes_init_vaes: 3 12
 x86_64 vg_cmac_triple_des_absorb: 3 12 13 14 15
 x86_64 vg_cmac_triple_des_finish: 3 12 13 14 15
 x86_64 vg_cmac_triple_des_stream_init: 3 12 13 14 15
-x86_64 vg_dsa_derive_key: 3 6 12 13 14 15
-x86_64 vg_dsa_derive_key_adx: 3 6 12 13 14 15
-x86_64 vg_dsa_generate_key: 3 6 12 13 14 15
-x86_64 vg_dsa_generate_key_adx: 3 6 12 13 14 15
-x86_64 vg_dsa_parameter_search: 3 6 12 13 14 15
-x86_64 vg_dsa_parameter_search_mr_adx: 3 6 12 13 14 15
-x86_64 vg_dsa_parameter_search_mr_ifma: 3 6 12 13 14 15
-x86_64 vg_dsa_parameter_search_sha1_avx_bmi_sha256_avx2: 3 6 12 13 14 15
-x86_64 vg_dsa_parameter_search_sha1_avx_bmi_sha256_avx2_mr_adx: 3 6 12 13 14 15
-x86_64 vg_dsa_parameter_search_sha1_avx_bmi_sha256_avx2_mr_ifma: 3 6 12 13 14 15
-x86_64 vg_dsa_parameter_search_sha1_shani_sha256_shani: 3 6 12 13 14 15
-x86_64 vg_dsa_parameter_search_sha1_shani_sha256_shani_mr_adx: 3 6 12 13 14 15
-x86_64 vg_dsa_parameter_search_sha1_shani_sha256_shani_mr_ifma: 3 6 12 13 14 15
-x86_64 vg_dsa_sign_random_prevalidated: 3 6 12 13 14 15
-x86_64 vg_dsa_sign_random_prevalidated_adx: 3 6 12 13 14 15
+x86_64 vg_dsa_derive_key: 3 12 13 14 15
+x86_64 vg_dsa_derive_key_adx: 3 12 13 14 15
+x86_64 vg_dsa_generate_key: 3 12 13 14 15
+x86_64 vg_dsa_generate_key_adx: 3 12 13 14 15
+x86_64 vg_dsa_parameter_search: 3 12 13 14 15
+x86_64 vg_dsa_parameter_search_mr_adx: 3 12 13 14 15
+x86_64 vg_dsa_parameter_search_mr_ifma: 3 12 13 14 15
+x86_64 vg_dsa_parameter_search_sha1_avx_bmi_sha256_avx2: 3 12 13 14 15
+x86_64 vg_dsa_parameter_search_sha1_avx_bmi_sha256_avx2_mr_adx: 3 12 13 14 15
+x86_64 vg_dsa_parameter_search_sha1_avx_bmi_sha256_avx2_mr_ifma: 3 12 13 14 15
+x86_64 vg_dsa_parameter_search_sha1_shani_sha256_shani: 3 12 13 14 15
+x86_64 vg_dsa_parameter_search_sha1_shani_sha256_shani_mr_adx: 3 12 13 14 15
+x86_64 vg_dsa_parameter_search_sha1_shani_sha256_shani_mr_ifma: 3 12 13 14 15
+x86_64 vg_dsa_sign_random_prevalidated: 3 12 13 14 15
+x86_64 vg_dsa_sign_random_prevalidated_adx: 3 12 13 14 15
 x86_64 vg_dsa_validate_private_key: 3 12 13 14 15
 x86_64 vg_dsa_validate_private_key_adx: 3 12 13 14 15
 x86_64 vg_dsa_validate_public_key: 3 12 13 14 15
 x86_64 vg_dsa_validate_public_key_adx: 3 12 13 14 15
-x86_64 vg_dsa_verify_prevalidated: 3 6 12 13 14 15
-x86_64 vg_dsa_verify_prevalidated_adx: 3 6 12 13 14 15
+x86_64 vg_dsa_verify_prevalidated: 3 12 13 14 15
+x86_64 vg_dsa_verify_prevalidated_adx: 3 12 13 14 15
 x86_64 vg_ec_brainpoolp224r1_compress_public_key: 3 12 13 14 15
 x86_64 vg_ec_brainpoolp224r1_decompress_public_key: 3 12 13 14 15
 x86_64 vg_ec_brainpoolp224r1_public_key: 3 12 13 14 15
@@ -415,25 +415,25 @@ x86_64 vg_ed448_verify_adx: 3 12 13 14 15
 x86_64 vg_ffdh_check_domain: 3 12 13 14 15
 x86_64 vg_ffdh_check_domain_mr_adx: 3 12 13 14 15
 x86_64 vg_ffdh_check_domain_mr_adx_exp_ifma: 3 12 13 14 15
-x86_64 vg_ffdh_check_private: 3 6 12 13 14 15
-x86_64 vg_ffdh_check_private_mr_adx: 3 6 12 13 14 15
-x86_64 vg_ffdh_check_private_mr_adx_exp_ifma: 3 6 12 13 14 15
-x86_64 vg_ffdh_check_public: 3 6 12 13 14 15
-x86_64 vg_ffdh_check_public_mr_adx: 3 6 12 13 14 15
-x86_64 vg_ffdh_check_public_mr_adx_exp_ifma: 3 6 12 13 14 15
-x86_64 vg_ffdh_derive_public: 3 6 12 13 14 15
-x86_64 vg_ffdh_derive_public_mr_adx: 3 6 12 13 14 15
-x86_64 vg_ffdh_derive_public_mr_adx_exp_ifma: 3 6 12 13 14 15
-x86_64 vg_ffdh_exchange: 3 6 12 13 14 15
-x86_64 vg_ffdh_exchange_mr_adx: 3 6 12 13 14 15
-x86_64 vg_ffdh_exchange_mr_adx_exp_ifma: 3 6 12 13 14 15
+x86_64 vg_ffdh_check_private: 3 12 13 14 15
+x86_64 vg_ffdh_check_private_mr_adx: 3 12 13 14 15
+x86_64 vg_ffdh_check_private_mr_adx_exp_ifma: 3 12 13 14 15
+x86_64 vg_ffdh_check_public: 3 12 13 14 15
+x86_64 vg_ffdh_check_public_mr_adx: 3 12 13 14 15
+x86_64 vg_ffdh_check_public_mr_adx_exp_ifma: 3 12 13 14 15
+x86_64 vg_ffdh_derive_public: 3 12 13 14 15
+x86_64 vg_ffdh_derive_public_mr_adx: 3 12 13 14 15
+x86_64 vg_ffdh_derive_public_mr_adx_exp_ifma: 3 12 13 14 15
+x86_64 vg_ffdh_exchange: 3 12 13 14 15
+x86_64 vg_ffdh_exchange_mr_adx: 3 12 13 14 15
+x86_64 vg_ffdh_exchange_mr_adx_exp_ifma: 3 12 13 14 15
 x86_64 vg_ffdh_generate_key_precompute: 3 6 12 13 14 15
 x86_64 vg_ffdh_generate_key_precompute_adx: 3 6 12 13 14 15
-x86_64 vg_ffdh_generate_key_search_cached: 3 6 12 13 14 15
-x86_64 vg_ffdh_generate_key_search_cached_adx: 3 6 12 13 14 15
-x86_64 vg_ffdh_generate_parameters: 3 6 12 13 14 15
-x86_64 vg_ffdh_generate_parameters_adx: 3 6 12 13 14 15
-x86_64 vg_ffdh_generate_parameters_ifma: 3 6 12 13 14 15
+x86_64 vg_ffdh_generate_key_search_cached: 3 12 13 14 15
+x86_64 vg_ffdh_generate_key_search_cached_adx: 3 12 13 14 15
+x86_64 vg_ffdh_generate_parameters: 3 12 13 14 15
+x86_64 vg_ffdh_generate_parameters_adx: 3 12 13 14 15
+x86_64 vg_ffdh_generate_parameters_ifma: 3 12 13 14 15
 x86_64 vg_hkdf_expand: 3 12 13 14 15
 x86_64 vg_hkdf_extract: 3 6 12 13 14 15
 x86_64 vg_hkdf_key: 3 12 13 14 15
@@ -664,11 +664,11 @@ x86_64 vg_poly1305_update_ifma: 3 12 13 14 15
 x86_64 vg_rc2_cbc_decrypt_chained: 3 12 13 14 15
 x86_64 vg_rc2_cbc_encrypt_chained: 3 12 13 14 15
 x86_64 vg_rc2_cbc_init: 3 12 13 14 15
-x86_64 vg_rsa_check_key: 3 6 12 13 14 15
-x86_64 vg_rsa_crt_values: 3 6 12 13 14 15
-x86_64 vg_rsa_generate: 3 6 12 13 14 15
-x86_64 vg_rsa_generate_adx: 3 6 12 13 14 15
-x86_64 vg_rsa_generate_ifma: 3 6 12 13 14 15
+x86_64 vg_rsa_check_key: 3 12 13 14 15
+x86_64 vg_rsa_crt_values: 3 12 13 14 15
+x86_64 vg_rsa_generate: 3 12 13 14 15
+x86_64 vg_rsa_generate_adx: 3 12 13 14 15
+x86_64 vg_rsa_generate_ifma: 3 12 13 14 15
 x86_64 vg_rsa_oaep_decrypt_precomputed: 3 6 12 13 14 15
 x86_64 vg_rsa_oaep_decrypt_precomputed_crt_adx: 3 6 12 13 14 15
 x86_64 vg_rsa_oaep_decrypt_precomputed_crt_ifma: 3 6 12 13 14 15
@@ -676,33 +676,33 @@ x86_64 vg_rsa_oaep_decrypt_precomputed_crt_ifma512: 3 6 12 13 14 15
 x86_64 vg_rsa_oaep_encrypt_precomputed: 3 6 12 13 14 15
 x86_64 vg_rsa_oaep_encrypt_precomputed_rsa_adx: 3 6 12 13 14 15
 x86_64 vg_rsa_oaep_encrypt_precomputed_rsa_ifma: 3 6 12 13 14 15
-x86_64 vg_rsa_pkcs1_decrypt_precomputed: 3 6 12 13 14 15
-x86_64 vg_rsa_pkcs1_decrypt_precomputed_crt_adx: 3 6 12 13 14 15
-x86_64 vg_rsa_pkcs1_decrypt_precomputed_crt_ifma: 3 6 12 13 14 15
-x86_64 vg_rsa_pkcs1_decrypt_precomputed_crt_ifma512: 3 6 12 13 14 15
-x86_64 vg_rsa_pkcs1_decrypt_precomputed_sha256_avx2: 3 6 12 13 14 15
-x86_64 vg_rsa_pkcs1_decrypt_precomputed_sha256_avx2_crt_adx: 3 6 12 13 14 15
-x86_64 vg_rsa_pkcs1_decrypt_precomputed_sha256_avx2_crt_ifma: 3 6 12 13 14 15
-x86_64 vg_rsa_pkcs1_decrypt_precomputed_sha256_avx2_crt_ifma512: 3 6 12 13 14 15
-x86_64 vg_rsa_pkcs1_decrypt_precomputed_sha256_shani: 3 6 12 13 14 15
-x86_64 vg_rsa_pkcs1_decrypt_precomputed_sha256_shani_crt_adx: 3 6 12 13 14 15
-x86_64 vg_rsa_pkcs1_decrypt_precomputed_sha256_shani_crt_ifma: 3 6 12 13 14 15
-x86_64 vg_rsa_pkcs1_decrypt_precomputed_sha256_shani_crt_ifma512: 3 6 12 13 14 15
+x86_64 vg_rsa_pkcs1_decrypt_precomputed: 3 12 13 14 15
+x86_64 vg_rsa_pkcs1_decrypt_precomputed_crt_adx: 3 12 13 14 15
+x86_64 vg_rsa_pkcs1_decrypt_precomputed_crt_ifma: 3 12 13 14 15
+x86_64 vg_rsa_pkcs1_decrypt_precomputed_crt_ifma512: 3 12 13 14 15
+x86_64 vg_rsa_pkcs1_decrypt_precomputed_sha256_avx2: 3 12 13 14 15
+x86_64 vg_rsa_pkcs1_decrypt_precomputed_sha256_avx2_crt_adx: 3 12 13 14 15
+x86_64 vg_rsa_pkcs1_decrypt_precomputed_sha256_avx2_crt_ifma: 3 12 13 14 15
+x86_64 vg_rsa_pkcs1_decrypt_precomputed_sha256_avx2_crt_ifma512: 3 12 13 14 15
+x86_64 vg_rsa_pkcs1_decrypt_precomputed_sha256_shani: 3 12 13 14 15
+x86_64 vg_rsa_pkcs1_decrypt_precomputed_sha256_shani_crt_adx: 3 12 13 14 15
+x86_64 vg_rsa_pkcs1_decrypt_precomputed_sha256_shani_crt_ifma: 3 12 13 14 15
+x86_64 vg_rsa_pkcs1_decrypt_precomputed_sha256_shani_crt_ifma512: 3 12 13 14 15
 x86_64 vg_rsa_pkcs1_encrypt_random: 3 6 12 13 14 15
 x86_64 vg_rsa_pkcs1_encrypt_random_adx: 3 6 12 13 14 15
 x86_64 vg_rsa_pkcs1_encrypt_random_ifma: 3 6 12 13 14 15
-x86_64 vg_rsa_pkcs1_recover_precomputed: 3 6 12 13 14 15
-x86_64 vg_rsa_pkcs1_recover_precomputed_adx: 3 6 12 13 14 15
-x86_64 vg_rsa_pkcs1_recover_precomputed_ifma: 3 6 12 13 14 15
-x86_64 vg_rsa_pkcs1_sign_precomputed: 3 6 12 13 14 15
-x86_64 vg_rsa_pkcs1_sign_precomputed_adx: 3 6 12 13 14 15
-x86_64 vg_rsa_pkcs1_sign_precomputed_ifma: 3 6 12 13 14 15
-x86_64 vg_rsa_pkcs1_sign_precomputed_ifma512: 3 6 12 13 14 15
-x86_64 vg_rsa_pkcs1_verify_precomputed: 3 6 12 13 14 15
-x86_64 vg_rsa_pkcs1_verify_precomputed_adx: 3 6 12 13 14 15
-x86_64 vg_rsa_pkcs1_verify_precomputed_ifma: 3 6 12 13 14 15
-x86_64 vg_rsa_private_precompute: 3 6 12 13 14 15
-x86_64 vg_rsa_private_precompute_adx: 3 6 12 13 14 15
+x86_64 vg_rsa_pkcs1_recover_precomputed: 3 12 13 14 15
+x86_64 vg_rsa_pkcs1_recover_precomputed_adx: 3 12 13 14 15
+x86_64 vg_rsa_pkcs1_recover_precomputed_ifma: 3 12 13 14 15
+x86_64 vg_rsa_pkcs1_sign_precomputed: 3 12 13 14 15
+x86_64 vg_rsa_pkcs1_sign_precomputed_adx: 3 12 13 14 15
+x86_64 vg_rsa_pkcs1_sign_precomputed_ifma: 3 12 13 14 15
+x86_64 vg_rsa_pkcs1_sign_precomputed_ifma512: 3 12 13 14 15
+x86_64 vg_rsa_pkcs1_verify_precomputed: 3 12 13 14 15
+x86_64 vg_rsa_pkcs1_verify_precomputed_adx: 3 12 13 14 15
+x86_64 vg_rsa_pkcs1_verify_precomputed_ifma: 3 12 13 14 15
+x86_64 vg_rsa_private_precompute: 3 12 13 14 15
+x86_64 vg_rsa_private_precompute_adx: 3 12 13 14 15
 x86_64 vg_rsa_pss_sign_precomputed: 3 6 12 13 14 15
 x86_64 vg_rsa_pss_sign_precomputed_crt_adx: 3 6 12 13 14 15
 x86_64 vg_rsa_pss_sign_precomputed_crt_ifma: 3 6 12 13 14 15
@@ -712,7 +712,7 @@ x86_64 vg_rsa_pss_verify_precomputed_rsa_adx: 3 6 12 13 14 15
 x86_64 vg_rsa_pss_verify_precomputed_rsa_ifma: 3 6 12 13 14 15
 x86_64 vg_rsa_public_precompute: 3 12 13 14 15
 x86_64 vg_rsa_public_precompute_adx: 3 12 13 14 15
-x86_64 vg_rsa_recover_primes_det: 3 6 12 13 14 15
+x86_64 vg_rsa_recover_primes_det: 3 12 13 14 15
 x86_64 vg_scrypt: 3 12 13 14 15
 x86_64 vg_scrypt_avx2: 3 12 13 14 15
 x86_64 vg_scrypt_avx2_sse2: 3 12 13 14 15
