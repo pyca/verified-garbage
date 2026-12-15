@@ -132,6 +132,13 @@ fn hash<H: verified_garbage::ec::SignatureHash<verified_garbage::ec::P256>>(
     }
     g.finish();
 
+    let digest = H::digest(&[0x5a; 32]);
+    let mut g = c.benchmark_group(format!("ecdsa_p256_{name}_sign_prehashed"));
+    g.bench(BenchmarkId::new(VG, H::OUTPUT_SIZE), |b| {
+        b.iter(|| key.sign_prehashed::<H>(black_box(&digest)).unwrap())
+    });
+    g.finish();
+
     let mut g = c.benchmark_group(format!("ecdsa_p256_{name}_verify"));
     for size in SIZES {
         let message = vec![0x5a; size];
