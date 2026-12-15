@@ -1096,65 +1096,76 @@ pub const VG_DSA_PARAMETER_SEARCH_SHA1_SHANI_SHA256_SHANI_MR_IFMA_FEATURES: veri
 /// * `scratch_len` must be at least `64 * state[1] + 1024` words.
 /// * `rand` must hold independent uniform random octets. They are public under this contract and must never be used for private scalars or nonces.
 /// * `out`, `used`, `scratch` and `state` must not overlap each other, `rand` or the arguments on the stack (distinct Rust objects never do).
-/// * None of `out`, `used`, `rand`, `scratch` and `state` may overlap the return address on the stack or the 632 bytes of stack below it, or wrap around the end of the address space (no Rust object does).
+/// * None of `out`, `used`, `rand`, `scratch` and `state` may overlap the return address on the stack or the 664 bytes of stack below it, or wrap around the end of the address space (no Rust object does).
 /// * The CPU must support the `avx`, `avx512f`, `ssse3`, `sha`, `bmi2`, `adx`, `avx512vl` and `avx512ifma` target features.
 #[unsafe(naked)]
 pub(crate) unsafe extern "sysv64" fn vg_dsa_parameter_search_sha1_shani_sha256_shani_mr_ifma(out: *mut u8, out_len: usize, used: *mut [u64; 1], rand: *const u8, rand_len: usize, scratch: *mut u64, scratch_len: usize, state: *mut [u64; 4]) -> u32 {
     core::arch::naked_asm!(
         vg_cfi!(".cfi_startproc"),
         vg_cfi!(".cfi_undefined 3"),
-        vg_cfi!(".cfi_undefined 6"),
         vg_cfi!(".cfi_undefined 12"),
         vg_cfi!(".cfi_undefined 13"),
         vg_cfi!(".cfi_undefined 14"),
         vg_cfi!(".cfi_undefined 15"),
-        r#".base64 "SItEJBBIi0AISD2AAAAA"
+        r#".base64 "VQ==""#,
+        vg_cfi!(".cfi_def_cfa_offset 16"),
+        vg_cfi!(".cfi_offset 6, -16"),
+        r#".base64 "SIPsGA==""#,
+        vg_cfi!(".cfi_def_cfa_offset 40"),
+        r#".base64 "SItEJChIiUQkCEiLRCQwSIlEJBAxwEiLRCQQSItACEg9gAAAAA=="
 je 20f
 .base64 "SD0AAQAA"
 je 22f
 .base64 "SIPsOA==""#,
-        vg_cfi!(".cfi_def_cfa_offset 64"),
+        vg_cfi!(".cfi_def_cfa_offset 96"),
         r#".base64 "SItEJEBIiQQkSItEJEhIiUQkCA=="
 lea rax, [rip + {vg_sha256_update_scratch_shani}]
 lea r10, [rip + {vg_sha256_finalize_scratch_shani}]
 lea r11, [rip + {vg_dsa_probable_prime_ifma}]
 call {vg_dsa_parameter_search_3072}
 .base64 "SIPEOA==""#,
-        vg_cfi!(".cfi_def_cfa_offset 8"),
+        vg_cfi!(".cfi_def_cfa_offset 40"),
         r#"23:
 21:
 .base64 "xfnvwMXx78nF6e/SxeHv28XZ7+TF0e/txcnv9sXB7//EQTnvwMRBMe/JxEEp79LEQSHv28RBGe/kxEER7+3EQQnv9sRBAe//YqH9QO/AYqH1QO/JYqHtQO/SYqHlQO/bYqHdQO/kYqHVQO/tYqHNQO/2YqHFQO//YgG9QO/AYgG1QO/JYgGtQO/SYgGlQO/bYgGdQO/kYgGVQO/tYgGNQO/2YgGFQO//RTHbSIPsCA==""#,
-        vg_cfi!(".cfi_def_cfa_offset 16"),
+        vg_cfi!(".cfi_def_cfa_offset 48"),
         r#".base64 "TIkcJEiB7HACAAA=""#,
-        vg_cfi!(".cfi_def_cfa_offset 640"),
+        vg_cfi!(".cfi_def_cfa_offset 672"),
         r#".base64 "xf5/hCRQAgAAxf5/hCQwAgAAxf5/hCQQAgAAxf5/hCTwAQAAxf5/hCTQAQAAxf5/hCSwAQAAxf5/hCSQAQAAxf5/hCRwAQAAxf5/hCRQAQAAxf5/hCQwAQAAxf5/hCQQAQAAxf5/hCTwAAAAxf5/hCTQAAAAxf5/hCSwAAAAxf5/hCSQAAAAxf5/RCRwxf5/RCRQxf5/RCQwxf5/RCQQ8w9/BCRIgcRwAgAA""#,
-        vg_cfi!(".cfi_def_cfa_offset 16"),
+        vg_cfi!(".cfi_def_cfa_offset 48"),
         r#".base64 "SIPECA==""#,
+        vg_cfi!(".cfi_def_cfa_offset 40"),
+        r#".base64 "icAxyTHSMfYx/0UxwEUxyUUx0sX0R8lBuwAAAABMiVwkCEyJXCQQSIPEGA==""#,
+        vg_cfi!(".cfi_def_cfa_offset 16"),
+        r#".base64 "RTHbXQ==""#,
         vg_cfi!(".cfi_def_cfa_offset 8"),
-        r#".base64 "icAxyTHSMfYx/0UxwEUxyUUx0sX0R8nD"
+        vg_cfi!(".cfi_same_value 6"),
+        r#".base64 "ww=="
 22:"#,
-        vg_cfi!(".cfi_def_cfa_offset 8"),
+        vg_cfi!(".cfi_def_cfa_offset 40"),
+        vg_cfi!(".cfi_offset 6, -16"),
         r#".base64 "SIPsOA==""#,
-        vg_cfi!(".cfi_def_cfa_offset 64"),
+        vg_cfi!(".cfi_def_cfa_offset 96"),
         r#".base64 "SItEJEBIiQQkSItEJEhIiUQkCA=="
 lea rax, [rip + {vg_sha256_update_scratch_shani}]
 lea r10, [rip + {vg_sha256_finalize_scratch_shani}]
 lea r11, [rip + {vg_dsa_probable_prime_ifma}]
 call {vg_dsa_parameter_search_2048}
 .base64 "SIPEOA==""#,
-        vg_cfi!(".cfi_def_cfa_offset 8"),
+        vg_cfi!(".cfi_def_cfa_offset 40"),
         r"jmp 23b
 20:",
-        vg_cfi!(".cfi_def_cfa_offset 8"),
+        vg_cfi!(".cfi_def_cfa_offset 40"),
+        vg_cfi!(".cfi_offset 6, -16"),
         r#".base64 "SIPsOA==""#,
-        vg_cfi!(".cfi_def_cfa_offset 64"),
+        vg_cfi!(".cfi_def_cfa_offset 96"),
         r#".base64 "SItEJEBIiQQkSItEJEhIiUQkCA=="
 lea rax, [rip + {vg_sha1_update_scratch_shani}]
 lea r10, [rip + {vg_sha1_finalize_scratch_shani}]
 lea r11, [rip + {vg_dsa_probable_prime_ifma}]
 call {vg_dsa_parameter_search_1024}
 .base64 "SIPEOA==""#,
-        vg_cfi!(".cfi_def_cfa_offset 8"),
+        vg_cfi!(".cfi_def_cfa_offset 40"),
         r"jmp 21b",
         vg_cfi!(".cfi_endproc"),
         r".p2align 6",
@@ -1191,65 +1202,76 @@ pub const VG_DSA_PARAMETER_SEARCH_SHA1_SHANI_SHA256_SHANI_MR_ADX_FEATURES: verif
 /// * `scratch_len` must be at least `64 * state[1] + 1024` words.
 /// * `rand` must hold independent uniform random octets. They are public under this contract and must never be used for private scalars or nonces.
 /// * `out`, `used`, `scratch` and `state` must not overlap each other, `rand` or the arguments on the stack (distinct Rust objects never do).
-/// * None of `out`, `used`, `rand`, `scratch` and `state` may overlap the return address on the stack or the 632 bytes of stack below it, or wrap around the end of the address space (no Rust object does).
+/// * None of `out`, `used`, `rand`, `scratch` and `state` may overlap the return address on the stack or the 664 bytes of stack below it, or wrap around the end of the address space (no Rust object does).
 /// * The CPU must support the `ssse3`, `sha`, `bmi2` and `adx` target features.
 #[unsafe(naked)]
 pub(crate) unsafe extern "sysv64" fn vg_dsa_parameter_search_sha1_shani_sha256_shani_mr_adx(out: *mut u8, out_len: usize, used: *mut [u64; 1], rand: *const u8, rand_len: usize, scratch: *mut u64, scratch_len: usize, state: *mut [u64; 4]) -> u32 {
     core::arch::naked_asm!(
         vg_cfi!(".cfi_startproc"),
         vg_cfi!(".cfi_undefined 3"),
-        vg_cfi!(".cfi_undefined 6"),
         vg_cfi!(".cfi_undefined 12"),
         vg_cfi!(".cfi_undefined 13"),
         vg_cfi!(".cfi_undefined 14"),
         vg_cfi!(".cfi_undefined 15"),
-        r#".base64 "SItEJBBIi0AISD2AAAAA"
+        r#".base64 "VQ==""#,
+        vg_cfi!(".cfi_def_cfa_offset 16"),
+        vg_cfi!(".cfi_offset 6, -16"),
+        r#".base64 "SIPsGA==""#,
+        vg_cfi!(".cfi_def_cfa_offset 40"),
+        r#".base64 "SItEJChIiUQkCEiLRCQwSIlEJBAxwEiLRCQQSItACEg9gAAAAA=="
 je 20f
 .base64 "SD0AAQAA"
 je 22f
 .base64 "SIPsOA==""#,
-        vg_cfi!(".cfi_def_cfa_offset 64"),
+        vg_cfi!(".cfi_def_cfa_offset 96"),
         r#".base64 "SItEJEBIiQQkSItEJEhIiUQkCA=="
 lea rax, [rip + {vg_sha256_update_scratch_shani}]
 lea r10, [rip + {vg_sha256_finalize_scratch_shani}]
 lea r11, [rip + {vg_dsa_probable_prime_adx}]
 call {vg_dsa_parameter_search_3072}
 .base64 "SIPEOA==""#,
-        vg_cfi!(".cfi_def_cfa_offset 8"),
+        vg_cfi!(".cfi_def_cfa_offset 40"),
         r#"23:
 21:
 .base64 "Zg/vwGYP78lmD+/SZg/v22YP7+RmD+/tZg/v9mYP7/9mRQ/vwGZFD+/JZkUP79JmRQ/v22ZFD+/kZkUP7+1mRQ/v9mZFD+//RTHbSIPsCA==""#,
-        vg_cfi!(".cfi_def_cfa_offset 16"),
+        vg_cfi!(".cfi_def_cfa_offset 48"),
         r#".base64 "TIkcJEiB7HACAAA=""#,
-        vg_cfi!(".cfi_def_cfa_offset 640"),
+        vg_cfi!(".cfi_def_cfa_offset 672"),
         r#".base64 "8w9/hCRgAgAA8w9/hCRQAgAA8w9/hCRAAgAA8w9/hCQwAgAA8w9/hCQgAgAA8w9/hCQQAgAA8w9/hCQAAgAA8w9/hCTwAQAA8w9/hCTgAQAA8w9/hCTQAQAA8w9/hCTAAQAA8w9/hCSwAQAA8w9/hCSgAQAA8w9/hCSQAQAA8w9/hCSAAQAA8w9/hCRwAQAA8w9/hCRgAQAA8w9/hCRQAQAA8w9/hCRAAQAA8w9/hCQwAQAA8w9/hCQgAQAA8w9/hCQQAQAA8w9/hCQAAQAA8w9/hCTwAAAA8w9/hCTgAAAA8w9/hCTQAAAA8w9/hCTAAAAA8w9/hCSwAAAA8w9/hCSgAAAA8w9/hCSQAAAA8w9/hCSAAAAA8w9/RCRw8w9/RCRg8w9/RCRQ8w9/RCRA8w9/RCQw8w9/RCQg8w9/RCQQ8w9/BCRIgcRwAgAA""#,
-        vg_cfi!(".cfi_def_cfa_offset 16"),
+        vg_cfi!(".cfi_def_cfa_offset 48"),
         r#".base64 "SIPECA==""#,
+        vg_cfi!(".cfi_def_cfa_offset 40"),
+        r#".base64 "icAxyTHSMfYx/0UxwEUxyUUx0kG7AAAAAEyJXCQITIlcJBBIg8QY""#,
+        vg_cfi!(".cfi_def_cfa_offset 16"),
+        r#".base64 "RTHbXQ==""#,
         vg_cfi!(".cfi_def_cfa_offset 8"),
-        r#".base64 "icAxyTHSMfYx/0UxwEUxyUUx0sM="
+        vg_cfi!(".cfi_same_value 6"),
+        r#".base64 "ww=="
 22:"#,
-        vg_cfi!(".cfi_def_cfa_offset 8"),
+        vg_cfi!(".cfi_def_cfa_offset 40"),
+        vg_cfi!(".cfi_offset 6, -16"),
         r#".base64 "SIPsOA==""#,
-        vg_cfi!(".cfi_def_cfa_offset 64"),
+        vg_cfi!(".cfi_def_cfa_offset 96"),
         r#".base64 "SItEJEBIiQQkSItEJEhIiUQkCA=="
 lea rax, [rip + {vg_sha256_update_scratch_shani}]
 lea r10, [rip + {vg_sha256_finalize_scratch_shani}]
 lea r11, [rip + {vg_dsa_probable_prime_adx}]
 call {vg_dsa_parameter_search_2048}
 .base64 "SIPEOA==""#,
-        vg_cfi!(".cfi_def_cfa_offset 8"),
+        vg_cfi!(".cfi_def_cfa_offset 40"),
         r"jmp 23b
 20:",
-        vg_cfi!(".cfi_def_cfa_offset 8"),
+        vg_cfi!(".cfi_def_cfa_offset 40"),
+        vg_cfi!(".cfi_offset 6, -16"),
         r#".base64 "SIPsOA==""#,
-        vg_cfi!(".cfi_def_cfa_offset 64"),
+        vg_cfi!(".cfi_def_cfa_offset 96"),
         r#".base64 "SItEJEBIiQQkSItEJEhIiUQkCA=="
 lea rax, [rip + {vg_sha1_update_scratch_shani}]
 lea r10, [rip + {vg_sha1_finalize_scratch_shani}]
 lea r11, [rip + {vg_dsa_probable_prime_adx}]
 call {vg_dsa_parameter_search_1024}
 .base64 "SIPEOA==""#,
-        vg_cfi!(".cfi_def_cfa_offset 8"),
+        vg_cfi!(".cfi_def_cfa_offset 40"),
         r"jmp 21b",
         vg_cfi!(".cfi_endproc"),
         r".p2align 6",
@@ -1286,65 +1308,76 @@ pub const VG_DSA_PARAMETER_SEARCH_SHA1_SHANI_SHA256_SHANI_FEATURES: verified_gar
 /// * `scratch_len` must be at least `64 * state[1] + 1024` words.
 /// * `rand` must hold independent uniform random octets. They are public under this contract and must never be used for private scalars or nonces.
 /// * `out`, `used`, `scratch` and `state` must not overlap each other, `rand` or the arguments on the stack (distinct Rust objects never do).
-/// * None of `out`, `used`, `rand`, `scratch` and `state` may overlap the return address on the stack or the 632 bytes of stack below it, or wrap around the end of the address space (no Rust object does).
+/// * None of `out`, `used`, `rand`, `scratch` and `state` may overlap the return address on the stack or the 664 bytes of stack below it, or wrap around the end of the address space (no Rust object does).
 /// * The CPU must support the `ssse3` and `sha` target features.
 #[unsafe(naked)]
 pub(crate) unsafe extern "sysv64" fn vg_dsa_parameter_search_sha1_shani_sha256_shani(out: *mut u8, out_len: usize, used: *mut [u64; 1], rand: *const u8, rand_len: usize, scratch: *mut u64, scratch_len: usize, state: *mut [u64; 4]) -> u32 {
     core::arch::naked_asm!(
         vg_cfi!(".cfi_startproc"),
         vg_cfi!(".cfi_undefined 3"),
-        vg_cfi!(".cfi_undefined 6"),
         vg_cfi!(".cfi_undefined 12"),
         vg_cfi!(".cfi_undefined 13"),
         vg_cfi!(".cfi_undefined 14"),
         vg_cfi!(".cfi_undefined 15"),
-        r#".base64 "SItEJBBIi0AISD2AAAAA"
+        r#".base64 "VQ==""#,
+        vg_cfi!(".cfi_def_cfa_offset 16"),
+        vg_cfi!(".cfi_offset 6, -16"),
+        r#".base64 "SIPsGA==""#,
+        vg_cfi!(".cfi_def_cfa_offset 40"),
+        r#".base64 "SItEJChIiUQkCEiLRCQwSIlEJBAxwEiLRCQQSItACEg9gAAAAA=="
 je 20f
 .base64 "SD0AAQAA"
 je 22f
 .base64 "SIPsOA==""#,
-        vg_cfi!(".cfi_def_cfa_offset 64"),
+        vg_cfi!(".cfi_def_cfa_offset 96"),
         r#".base64 "SItEJEBIiQQkSItEJEhIiUQkCA=="
 lea rax, [rip + {vg_sha256_update_scratch_shani}]
 lea r10, [rip + {vg_sha256_finalize_scratch_shani}]
 lea r11, [rip + {vg_dsa_probable_prime}]
 call {vg_dsa_parameter_search_3072}
 .base64 "SIPEOA==""#,
-        vg_cfi!(".cfi_def_cfa_offset 8"),
+        vg_cfi!(".cfi_def_cfa_offset 40"),
         r#"23:
 21:
 .base64 "Zg/vwGYP78lmD+/SZg/v22YP7+RmD+/tZg/v9mYP7/9mRQ/vwGZFD+/JZkUP79JmRQ/v22ZFD+/kZkUP7+1mRQ/v9mZFD+//RTHbSIPsCA==""#,
-        vg_cfi!(".cfi_def_cfa_offset 16"),
+        vg_cfi!(".cfi_def_cfa_offset 48"),
         r#".base64 "TIkcJEiB7HACAAA=""#,
-        vg_cfi!(".cfi_def_cfa_offset 640"),
+        vg_cfi!(".cfi_def_cfa_offset 672"),
         r#".base64 "8w9/hCRgAgAA8w9/hCRQAgAA8w9/hCRAAgAA8w9/hCQwAgAA8w9/hCQgAgAA8w9/hCQQAgAA8w9/hCQAAgAA8w9/hCTwAQAA8w9/hCTgAQAA8w9/hCTQAQAA8w9/hCTAAQAA8w9/hCSwAQAA8w9/hCSgAQAA8w9/hCSQAQAA8w9/hCSAAQAA8w9/hCRwAQAA8w9/hCRgAQAA8w9/hCRQAQAA8w9/hCRAAQAA8w9/hCQwAQAA8w9/hCQgAQAA8w9/hCQQAQAA8w9/hCQAAQAA8w9/hCTwAAAA8w9/hCTgAAAA8w9/hCTQAAAA8w9/hCTAAAAA8w9/hCSwAAAA8w9/hCSgAAAA8w9/hCSQAAAA8w9/hCSAAAAA8w9/RCRw8w9/RCRg8w9/RCRQ8w9/RCRA8w9/RCQw8w9/RCQg8w9/RCQQ8w9/BCRIgcRwAgAA""#,
-        vg_cfi!(".cfi_def_cfa_offset 16"),
+        vg_cfi!(".cfi_def_cfa_offset 48"),
         r#".base64 "SIPECA==""#,
+        vg_cfi!(".cfi_def_cfa_offset 40"),
+        r#".base64 "icAxyTHSMfYx/0UxwEUxyUUx0kG7AAAAAEyJXCQITIlcJBBIg8QY""#,
+        vg_cfi!(".cfi_def_cfa_offset 16"),
+        r#".base64 "RTHbXQ==""#,
         vg_cfi!(".cfi_def_cfa_offset 8"),
-        r#".base64 "icAxyTHSMfYx/0UxwEUxyUUx0sM="
+        vg_cfi!(".cfi_same_value 6"),
+        r#".base64 "ww=="
 22:"#,
-        vg_cfi!(".cfi_def_cfa_offset 8"),
+        vg_cfi!(".cfi_def_cfa_offset 40"),
+        vg_cfi!(".cfi_offset 6, -16"),
         r#".base64 "SIPsOA==""#,
-        vg_cfi!(".cfi_def_cfa_offset 64"),
+        vg_cfi!(".cfi_def_cfa_offset 96"),
         r#".base64 "SItEJEBIiQQkSItEJEhIiUQkCA=="
 lea rax, [rip + {vg_sha256_update_scratch_shani}]
 lea r10, [rip + {vg_sha256_finalize_scratch_shani}]
 lea r11, [rip + {vg_dsa_probable_prime}]
 call {vg_dsa_parameter_search_2048}
 .base64 "SIPEOA==""#,
-        vg_cfi!(".cfi_def_cfa_offset 8"),
+        vg_cfi!(".cfi_def_cfa_offset 40"),
         r"jmp 23b
 20:",
-        vg_cfi!(".cfi_def_cfa_offset 8"),
+        vg_cfi!(".cfi_def_cfa_offset 40"),
+        vg_cfi!(".cfi_offset 6, -16"),
         r#".base64 "SIPsOA==""#,
-        vg_cfi!(".cfi_def_cfa_offset 64"),
+        vg_cfi!(".cfi_def_cfa_offset 96"),
         r#".base64 "SItEJEBIiQQkSItEJEhIiUQkCA=="
 lea rax, [rip + {vg_sha1_update_scratch_shani}]
 lea r10, [rip + {vg_sha1_finalize_scratch_shani}]
 lea r11, [rip + {vg_dsa_probable_prime}]
 call {vg_dsa_parameter_search_1024}
 .base64 "SIPEOA==""#,
-        vg_cfi!(".cfi_def_cfa_offset 8"),
+        vg_cfi!(".cfi_def_cfa_offset 40"),
         r"jmp 21b",
         vg_cfi!(".cfi_endproc"),
         r".p2align 6",
@@ -1381,65 +1414,76 @@ pub const VG_DSA_PARAMETER_SEARCH_SHA1_AVX_BMI_SHA256_AVX2_MR_IFMA_FEATURES: ver
 /// * `scratch_len` must be at least `64 * state[1] + 1024` words.
 /// * `rand` must hold independent uniform random octets. They are public under this contract and must never be used for private scalars or nonces.
 /// * `out`, `used`, `scratch` and `state` must not overlap each other, `rand` or the arguments on the stack (distinct Rust objects never do).
-/// * None of `out`, `used`, `rand`, `scratch` and `state` may overlap the return address on the stack or the 632 bytes of stack below it, or wrap around the end of the address space (no Rust object does).
+/// * None of `out`, `used`, `rand`, `scratch` and `state` may overlap the return address on the stack or the 664 bytes of stack below it, or wrap around the end of the address space (no Rust object does).
 /// * The CPU must support the `avx`, `avx512f`, `bmi1`, `bmi2`, `adx`, `avx512vl`, `avx512ifma` and `avx2` target features.
 #[unsafe(naked)]
 pub(crate) unsafe extern "sysv64" fn vg_dsa_parameter_search_sha1_avx_bmi_sha256_avx2_mr_ifma(out: *mut u8, out_len: usize, used: *mut [u64; 1], rand: *const u8, rand_len: usize, scratch: *mut u64, scratch_len: usize, state: *mut [u64; 4]) -> u32 {
     core::arch::naked_asm!(
         vg_cfi!(".cfi_startproc"),
         vg_cfi!(".cfi_undefined 3"),
-        vg_cfi!(".cfi_undefined 6"),
         vg_cfi!(".cfi_undefined 12"),
         vg_cfi!(".cfi_undefined 13"),
         vg_cfi!(".cfi_undefined 14"),
         vg_cfi!(".cfi_undefined 15"),
-        r#".base64 "SItEJBBIi0AISD2AAAAA"
+        r#".base64 "VQ==""#,
+        vg_cfi!(".cfi_def_cfa_offset 16"),
+        vg_cfi!(".cfi_offset 6, -16"),
+        r#".base64 "SIPsGA==""#,
+        vg_cfi!(".cfi_def_cfa_offset 40"),
+        r#".base64 "SItEJChIiUQkCEiLRCQwSIlEJBAxwEiLRCQQSItACEg9gAAAAA=="
 je 20f
 .base64 "SD0AAQAA"
 je 22f
 .base64 "SIPsOA==""#,
-        vg_cfi!(".cfi_def_cfa_offset 64"),
+        vg_cfi!(".cfi_def_cfa_offset 96"),
         r#".base64 "SItEJEBIiQQkSItEJEhIiUQkCA=="
 lea rax, [rip + {vg_sha256_update_scratch_avx2}]
 lea r10, [rip + {vg_sha256_finalize_scratch_avx2}]
 lea r11, [rip + {vg_dsa_probable_prime_ifma}]
 call {vg_dsa_parameter_search_3072}
 .base64 "SIPEOA==""#,
-        vg_cfi!(".cfi_def_cfa_offset 8"),
+        vg_cfi!(".cfi_def_cfa_offset 40"),
         r#"23:
 21:
 .base64 "xfnvwMXx78nF6e/SxeHv28XZ7+TF0e/txcnv9sXB7//EQTnvwMRBMe/JxEEp79LEQSHv28RBGe/kxEER7+3EQQnv9sRBAe//YqH9QO/AYqH1QO/JYqHtQO/SYqHlQO/bYqHdQO/kYqHVQO/tYqHNQO/2YqHFQO//YgG9QO/AYgG1QO/JYgGtQO/SYgGlQO/bYgGdQO/kYgGVQO/tYgGNQO/2YgGFQO//RTHbSIPsCA==""#,
-        vg_cfi!(".cfi_def_cfa_offset 16"),
+        vg_cfi!(".cfi_def_cfa_offset 48"),
         r#".base64 "TIkcJEiB7HACAAA=""#,
-        vg_cfi!(".cfi_def_cfa_offset 640"),
+        vg_cfi!(".cfi_def_cfa_offset 672"),
         r#".base64 "xf5/hCRQAgAAxf5/hCQwAgAAxf5/hCQQAgAAxf5/hCTwAQAAxf5/hCTQAQAAxf5/hCSwAQAAxf5/hCSQAQAAxf5/hCRwAQAAxf5/hCRQAQAAxf5/hCQwAQAAxf5/hCQQAQAAxf5/hCTwAAAAxf5/hCTQAAAAxf5/hCSwAAAAxf5/hCSQAAAAxf5/RCRwxf5/RCRQxf5/RCQwxf5/RCQQ8w9/BCRIgcRwAgAA""#,
-        vg_cfi!(".cfi_def_cfa_offset 16"),
+        vg_cfi!(".cfi_def_cfa_offset 48"),
         r#".base64 "SIPECA==""#,
+        vg_cfi!(".cfi_def_cfa_offset 40"),
+        r#".base64 "icAxyTHSMfYx/0UxwEUxyUUx0sX0R8lBuwAAAABMiVwkCEyJXCQQSIPEGA==""#,
+        vg_cfi!(".cfi_def_cfa_offset 16"),
+        r#".base64 "RTHbXQ==""#,
         vg_cfi!(".cfi_def_cfa_offset 8"),
-        r#".base64 "icAxyTHSMfYx/0UxwEUxyUUx0sX0R8nD"
+        vg_cfi!(".cfi_same_value 6"),
+        r#".base64 "ww=="
 22:"#,
-        vg_cfi!(".cfi_def_cfa_offset 8"),
+        vg_cfi!(".cfi_def_cfa_offset 40"),
+        vg_cfi!(".cfi_offset 6, -16"),
         r#".base64 "SIPsOA==""#,
-        vg_cfi!(".cfi_def_cfa_offset 64"),
+        vg_cfi!(".cfi_def_cfa_offset 96"),
         r#".base64 "SItEJEBIiQQkSItEJEhIiUQkCA=="
 lea rax, [rip + {vg_sha256_update_scratch_avx2}]
 lea r10, [rip + {vg_sha256_finalize_scratch_avx2}]
 lea r11, [rip + {vg_dsa_probable_prime_ifma}]
 call {vg_dsa_parameter_search_2048}
 .base64 "SIPEOA==""#,
-        vg_cfi!(".cfi_def_cfa_offset 8"),
+        vg_cfi!(".cfi_def_cfa_offset 40"),
         r"jmp 23b
 20:",
-        vg_cfi!(".cfi_def_cfa_offset 8"),
+        vg_cfi!(".cfi_def_cfa_offset 40"),
+        vg_cfi!(".cfi_offset 6, -16"),
         r#".base64 "SIPsOA==""#,
-        vg_cfi!(".cfi_def_cfa_offset 64"),
+        vg_cfi!(".cfi_def_cfa_offset 96"),
         r#".base64 "SItEJEBIiQQkSItEJEhIiUQkCA=="
 lea rax, [rip + {vg_sha1_update_scratch_avx_bmi}]
 lea r10, [rip + {vg_sha1_finalize_scratch_avx_bmi}]
 lea r11, [rip + {vg_dsa_probable_prime_ifma}]
 call {vg_dsa_parameter_search_1024}
 .base64 "SIPEOA==""#,
-        vg_cfi!(".cfi_def_cfa_offset 8"),
+        vg_cfi!(".cfi_def_cfa_offset 40"),
         r"jmp 21b",
         vg_cfi!(".cfi_endproc"),
         r".p2align 6",
@@ -1476,65 +1520,76 @@ pub const VG_DSA_PARAMETER_SEARCH_SHA1_AVX_BMI_SHA256_AVX2_MR_ADX_FEATURES: veri
 /// * `scratch_len` must be at least `64 * state[1] + 1024` words.
 /// * `rand` must hold independent uniform random octets. They are public under this contract and must never be used for private scalars or nonces.
 /// * `out`, `used`, `scratch` and `state` must not overlap each other, `rand` or the arguments on the stack (distinct Rust objects never do).
-/// * None of `out`, `used`, `rand`, `scratch` and `state` may overlap the return address on the stack or the 632 bytes of stack below it, or wrap around the end of the address space (no Rust object does).
+/// * None of `out`, `used`, `rand`, `scratch` and `state` may overlap the return address on the stack or the 664 bytes of stack below it, or wrap around the end of the address space (no Rust object does).
 /// * The CPU must support the `avx`, `bmi1`, `bmi2`, `adx` and `avx2` target features.
 #[unsafe(naked)]
 pub(crate) unsafe extern "sysv64" fn vg_dsa_parameter_search_sha1_avx_bmi_sha256_avx2_mr_adx(out: *mut u8, out_len: usize, used: *mut [u64; 1], rand: *const u8, rand_len: usize, scratch: *mut u64, scratch_len: usize, state: *mut [u64; 4]) -> u32 {
     core::arch::naked_asm!(
         vg_cfi!(".cfi_startproc"),
         vg_cfi!(".cfi_undefined 3"),
-        vg_cfi!(".cfi_undefined 6"),
         vg_cfi!(".cfi_undefined 12"),
         vg_cfi!(".cfi_undefined 13"),
         vg_cfi!(".cfi_undefined 14"),
         vg_cfi!(".cfi_undefined 15"),
-        r#".base64 "SItEJBBIi0AISD2AAAAA"
+        r#".base64 "VQ==""#,
+        vg_cfi!(".cfi_def_cfa_offset 16"),
+        vg_cfi!(".cfi_offset 6, -16"),
+        r#".base64 "SIPsGA==""#,
+        vg_cfi!(".cfi_def_cfa_offset 40"),
+        r#".base64 "SItEJChIiUQkCEiLRCQwSIlEJBAxwEiLRCQQSItACEg9gAAAAA=="
 je 20f
 .base64 "SD0AAQAA"
 je 22f
 .base64 "SIPsOA==""#,
-        vg_cfi!(".cfi_def_cfa_offset 64"),
+        vg_cfi!(".cfi_def_cfa_offset 96"),
         r#".base64 "SItEJEBIiQQkSItEJEhIiUQkCA=="
 lea rax, [rip + {vg_sha256_update_scratch_avx2}]
 lea r10, [rip + {vg_sha256_finalize_scratch_avx2}]
 lea r11, [rip + {vg_dsa_probable_prime_adx}]
 call {vg_dsa_parameter_search_3072}
 .base64 "SIPEOA==""#,
-        vg_cfi!(".cfi_def_cfa_offset 8"),
+        vg_cfi!(".cfi_def_cfa_offset 40"),
         r#"23:
 21:
 .base64 "xfnvwMXx78nF6e/SxeHv28XZ7+TF0e/txcnv9sXB7//EQTnvwMRBMe/JxEEp79LEQSHv28RBGe/kxEER7+3EQQnv9sRBAe//RTHbSIPsCA==""#,
-        vg_cfi!(".cfi_def_cfa_offset 16"),
+        vg_cfi!(".cfi_def_cfa_offset 48"),
         r#".base64 "TIkcJEiB7HACAAA=""#,
-        vg_cfi!(".cfi_def_cfa_offset 640"),
+        vg_cfi!(".cfi_def_cfa_offset 672"),
         r#".base64 "xf5/hCRQAgAAxf5/hCQwAgAAxf5/hCQQAgAAxf5/hCTwAQAAxf5/hCTQAQAAxf5/hCSwAQAAxf5/hCSQAQAAxf5/hCRwAQAAxf5/hCRQAQAAxf5/hCQwAQAAxf5/hCQQAQAAxf5/hCTwAAAAxf5/hCTQAAAAxf5/hCSwAAAAxf5/hCSQAAAAxf5/RCRwxf5/RCRQxf5/RCQwxf5/RCQQ8w9/BCRIgcRwAgAA""#,
-        vg_cfi!(".cfi_def_cfa_offset 16"),
+        vg_cfi!(".cfi_def_cfa_offset 48"),
         r#".base64 "SIPECA==""#,
+        vg_cfi!(".cfi_def_cfa_offset 40"),
+        r#".base64 "icAxyTHSMfYx/0UxwEUxyUUx0kG7AAAAAEyJXCQITIlcJBBIg8QY""#,
+        vg_cfi!(".cfi_def_cfa_offset 16"),
+        r#".base64 "RTHbXQ==""#,
         vg_cfi!(".cfi_def_cfa_offset 8"),
-        r#".base64 "icAxyTHSMfYx/0UxwEUxyUUx0sM="
+        vg_cfi!(".cfi_same_value 6"),
+        r#".base64 "ww=="
 22:"#,
-        vg_cfi!(".cfi_def_cfa_offset 8"),
+        vg_cfi!(".cfi_def_cfa_offset 40"),
+        vg_cfi!(".cfi_offset 6, -16"),
         r#".base64 "SIPsOA==""#,
-        vg_cfi!(".cfi_def_cfa_offset 64"),
+        vg_cfi!(".cfi_def_cfa_offset 96"),
         r#".base64 "SItEJEBIiQQkSItEJEhIiUQkCA=="
 lea rax, [rip + {vg_sha256_update_scratch_avx2}]
 lea r10, [rip + {vg_sha256_finalize_scratch_avx2}]
 lea r11, [rip + {vg_dsa_probable_prime_adx}]
 call {vg_dsa_parameter_search_2048}
 .base64 "SIPEOA==""#,
-        vg_cfi!(".cfi_def_cfa_offset 8"),
+        vg_cfi!(".cfi_def_cfa_offset 40"),
         r"jmp 23b
 20:",
-        vg_cfi!(".cfi_def_cfa_offset 8"),
+        vg_cfi!(".cfi_def_cfa_offset 40"),
+        vg_cfi!(".cfi_offset 6, -16"),
         r#".base64 "SIPsOA==""#,
-        vg_cfi!(".cfi_def_cfa_offset 64"),
+        vg_cfi!(".cfi_def_cfa_offset 96"),
         r#".base64 "SItEJEBIiQQkSItEJEhIiUQkCA=="
 lea rax, [rip + {vg_sha1_update_scratch_avx_bmi}]
 lea r10, [rip + {vg_sha1_finalize_scratch_avx_bmi}]
 lea r11, [rip + {vg_dsa_probable_prime_adx}]
 call {vg_dsa_parameter_search_1024}
 .base64 "SIPEOA==""#,
-        vg_cfi!(".cfi_def_cfa_offset 8"),
+        vg_cfi!(".cfi_def_cfa_offset 40"),
         r"jmp 21b",
         vg_cfi!(".cfi_endproc"),
         r".p2align 6",
@@ -1571,65 +1626,76 @@ pub const VG_DSA_PARAMETER_SEARCH_SHA1_AVX_BMI_SHA256_AVX2_FEATURES: verified_ga
 /// * `scratch_len` must be at least `64 * state[1] + 1024` words.
 /// * `rand` must hold independent uniform random octets. They are public under this contract and must never be used for private scalars or nonces.
 /// * `out`, `used`, `scratch` and `state` must not overlap each other, `rand` or the arguments on the stack (distinct Rust objects never do).
-/// * None of `out`, `used`, `rand`, `scratch` and `state` may overlap the return address on the stack or the 632 bytes of stack below it, or wrap around the end of the address space (no Rust object does).
+/// * None of `out`, `used`, `rand`, `scratch` and `state` may overlap the return address on the stack or the 664 bytes of stack below it, or wrap around the end of the address space (no Rust object does).
 /// * The CPU must support the `avx`, `bmi1`, `bmi2` and `avx2` target features.
 #[unsafe(naked)]
 pub(crate) unsafe extern "sysv64" fn vg_dsa_parameter_search_sha1_avx_bmi_sha256_avx2(out: *mut u8, out_len: usize, used: *mut [u64; 1], rand: *const u8, rand_len: usize, scratch: *mut u64, scratch_len: usize, state: *mut [u64; 4]) -> u32 {
     core::arch::naked_asm!(
         vg_cfi!(".cfi_startproc"),
         vg_cfi!(".cfi_undefined 3"),
-        vg_cfi!(".cfi_undefined 6"),
         vg_cfi!(".cfi_undefined 12"),
         vg_cfi!(".cfi_undefined 13"),
         vg_cfi!(".cfi_undefined 14"),
         vg_cfi!(".cfi_undefined 15"),
-        r#".base64 "SItEJBBIi0AISD2AAAAA"
+        r#".base64 "VQ==""#,
+        vg_cfi!(".cfi_def_cfa_offset 16"),
+        vg_cfi!(".cfi_offset 6, -16"),
+        r#".base64 "SIPsGA==""#,
+        vg_cfi!(".cfi_def_cfa_offset 40"),
+        r#".base64 "SItEJChIiUQkCEiLRCQwSIlEJBAxwEiLRCQQSItACEg9gAAAAA=="
 je 20f
 .base64 "SD0AAQAA"
 je 22f
 .base64 "SIPsOA==""#,
-        vg_cfi!(".cfi_def_cfa_offset 64"),
+        vg_cfi!(".cfi_def_cfa_offset 96"),
         r#".base64 "SItEJEBIiQQkSItEJEhIiUQkCA=="
 lea rax, [rip + {vg_sha256_update_scratch_avx2}]
 lea r10, [rip + {vg_sha256_finalize_scratch_avx2}]
 lea r11, [rip + {vg_dsa_probable_prime}]
 call {vg_dsa_parameter_search_3072}
 .base64 "SIPEOA==""#,
-        vg_cfi!(".cfi_def_cfa_offset 8"),
+        vg_cfi!(".cfi_def_cfa_offset 40"),
         r#"23:
 21:
 .base64 "xfnvwMXx78nF6e/SxeHv28XZ7+TF0e/txcnv9sXB7//EQTnvwMRBMe/JxEEp79LEQSHv28RBGe/kxEER7+3EQQnv9sRBAe//RTHbSIPsCA==""#,
-        vg_cfi!(".cfi_def_cfa_offset 16"),
+        vg_cfi!(".cfi_def_cfa_offset 48"),
         r#".base64 "TIkcJEiB7HACAAA=""#,
-        vg_cfi!(".cfi_def_cfa_offset 640"),
+        vg_cfi!(".cfi_def_cfa_offset 672"),
         r#".base64 "xf5/hCRQAgAAxf5/hCQwAgAAxf5/hCQQAgAAxf5/hCTwAQAAxf5/hCTQAQAAxf5/hCSwAQAAxf5/hCSQAQAAxf5/hCRwAQAAxf5/hCRQAQAAxf5/hCQwAQAAxf5/hCQQAQAAxf5/hCTwAAAAxf5/hCTQAAAAxf5/hCSwAAAAxf5/hCSQAAAAxf5/RCRwxf5/RCRQxf5/RCQwxf5/RCQQ8w9/BCRIgcRwAgAA""#,
-        vg_cfi!(".cfi_def_cfa_offset 16"),
+        vg_cfi!(".cfi_def_cfa_offset 48"),
         r#".base64 "SIPECA==""#,
+        vg_cfi!(".cfi_def_cfa_offset 40"),
+        r#".base64 "icAxyTHSMfYx/0UxwEUxyUUx0kG7AAAAAEyJXCQITIlcJBBIg8QY""#,
+        vg_cfi!(".cfi_def_cfa_offset 16"),
+        r#".base64 "RTHbXQ==""#,
         vg_cfi!(".cfi_def_cfa_offset 8"),
-        r#".base64 "icAxyTHSMfYx/0UxwEUxyUUx0sM="
+        vg_cfi!(".cfi_same_value 6"),
+        r#".base64 "ww=="
 22:"#,
-        vg_cfi!(".cfi_def_cfa_offset 8"),
+        vg_cfi!(".cfi_def_cfa_offset 40"),
+        vg_cfi!(".cfi_offset 6, -16"),
         r#".base64 "SIPsOA==""#,
-        vg_cfi!(".cfi_def_cfa_offset 64"),
+        vg_cfi!(".cfi_def_cfa_offset 96"),
         r#".base64 "SItEJEBIiQQkSItEJEhIiUQkCA=="
 lea rax, [rip + {vg_sha256_update_scratch_avx2}]
 lea r10, [rip + {vg_sha256_finalize_scratch_avx2}]
 lea r11, [rip + {vg_dsa_probable_prime}]
 call {vg_dsa_parameter_search_2048}
 .base64 "SIPEOA==""#,
-        vg_cfi!(".cfi_def_cfa_offset 8"),
+        vg_cfi!(".cfi_def_cfa_offset 40"),
         r"jmp 23b
 20:",
-        vg_cfi!(".cfi_def_cfa_offset 8"),
+        vg_cfi!(".cfi_def_cfa_offset 40"),
+        vg_cfi!(".cfi_offset 6, -16"),
         r#".base64 "SIPsOA==""#,
-        vg_cfi!(".cfi_def_cfa_offset 64"),
+        vg_cfi!(".cfi_def_cfa_offset 96"),
         r#".base64 "SItEJEBIiQQkSItEJEhIiUQkCA=="
 lea rax, [rip + {vg_sha1_update_scratch_avx_bmi}]
 lea r10, [rip + {vg_sha1_finalize_scratch_avx_bmi}]
 lea r11, [rip + {vg_dsa_probable_prime}]
 call {vg_dsa_parameter_search_1024}
 .base64 "SIPEOA==""#,
-        vg_cfi!(".cfi_def_cfa_offset 8"),
+        vg_cfi!(".cfi_def_cfa_offset 40"),
         r"jmp 21b",
         vg_cfi!(".cfi_endproc"),
         r".p2align 6",
@@ -1666,65 +1732,76 @@ pub const VG_DSA_PARAMETER_SEARCH_MR_IFMA_FEATURES: verified_garbage_cpu::Featur
 /// * `scratch_len` must be at least `64 * state[1] + 1024` words.
 /// * `rand` must hold independent uniform random octets. They are public under this contract and must never be used for private scalars or nonces.
 /// * `out`, `used`, `scratch` and `state` must not overlap each other, `rand` or the arguments on the stack (distinct Rust objects never do).
-/// * None of `out`, `used`, `rand`, `scratch` and `state` may overlap the return address on the stack or the 632 bytes of stack below it, or wrap around the end of the address space (no Rust object does).
+/// * None of `out`, `used`, `rand`, `scratch` and `state` may overlap the return address on the stack or the 664 bytes of stack below it, or wrap around the end of the address space (no Rust object does).
 /// * The CPU must support the `avx`, `avx512f`, `bmi2`, `adx`, `avx512vl` and `avx512ifma` target features.
 #[unsafe(naked)]
 pub(crate) unsafe extern "sysv64" fn vg_dsa_parameter_search_mr_ifma(out: *mut u8, out_len: usize, used: *mut [u64; 1], rand: *const u8, rand_len: usize, scratch: *mut u64, scratch_len: usize, state: *mut [u64; 4]) -> u32 {
     core::arch::naked_asm!(
         vg_cfi!(".cfi_startproc"),
         vg_cfi!(".cfi_undefined 3"),
-        vg_cfi!(".cfi_undefined 6"),
         vg_cfi!(".cfi_undefined 12"),
         vg_cfi!(".cfi_undefined 13"),
         vg_cfi!(".cfi_undefined 14"),
         vg_cfi!(".cfi_undefined 15"),
-        r#".base64 "SItEJBBIi0AISD2AAAAA"
+        r#".base64 "VQ==""#,
+        vg_cfi!(".cfi_def_cfa_offset 16"),
+        vg_cfi!(".cfi_offset 6, -16"),
+        r#".base64 "SIPsGA==""#,
+        vg_cfi!(".cfi_def_cfa_offset 40"),
+        r#".base64 "SItEJChIiUQkCEiLRCQwSIlEJBAxwEiLRCQQSItACEg9gAAAAA=="
 je 20f
 .base64 "SD0AAQAA"
 je 22f
 .base64 "SIPsOA==""#,
-        vg_cfi!(".cfi_def_cfa_offset 64"),
+        vg_cfi!(".cfi_def_cfa_offset 96"),
         r#".base64 "SItEJEBIiQQkSItEJEhIiUQkCA=="
 lea rax, [rip + {vg_sha256_update_scratch}]
 lea r10, [rip + {vg_sha256_finalize_scratch}]
 lea r11, [rip + {vg_dsa_probable_prime_ifma}]
 call {vg_dsa_parameter_search_3072}
 .base64 "SIPEOA==""#,
-        vg_cfi!(".cfi_def_cfa_offset 8"),
+        vg_cfi!(".cfi_def_cfa_offset 40"),
         r#"23:
 21:
 .base64 "xfnvwMXx78nF6e/SxeHv28XZ7+TF0e/txcnv9sXB7//EQTnvwMRBMe/JxEEp79LEQSHv28RBGe/kxEER7+3EQQnv9sRBAe//YqH9QO/AYqH1QO/JYqHtQO/SYqHlQO/bYqHdQO/kYqHVQO/tYqHNQO/2YqHFQO//YgG9QO/AYgG1QO/JYgGtQO/SYgGlQO/bYgGdQO/kYgGVQO/tYgGNQO/2YgGFQO//RTHbSIPsCA==""#,
-        vg_cfi!(".cfi_def_cfa_offset 16"),
+        vg_cfi!(".cfi_def_cfa_offset 48"),
         r#".base64 "TIkcJEiB7HACAAA=""#,
-        vg_cfi!(".cfi_def_cfa_offset 640"),
+        vg_cfi!(".cfi_def_cfa_offset 672"),
         r#".base64 "xf5/hCRQAgAAxf5/hCQwAgAAxf5/hCQQAgAAxf5/hCTwAQAAxf5/hCTQAQAAxf5/hCSwAQAAxf5/hCSQAQAAxf5/hCRwAQAAxf5/hCRQAQAAxf5/hCQwAQAAxf5/hCQQAQAAxf5/hCTwAAAAxf5/hCTQAAAAxf5/hCSwAAAAxf5/hCSQAAAAxf5/RCRwxf5/RCRQxf5/RCQwxf5/RCQQ8w9/BCRIgcRwAgAA""#,
-        vg_cfi!(".cfi_def_cfa_offset 16"),
+        vg_cfi!(".cfi_def_cfa_offset 48"),
         r#".base64 "SIPECA==""#,
+        vg_cfi!(".cfi_def_cfa_offset 40"),
+        r#".base64 "icAxyTHSMfYx/0UxwEUxyUUx0sX0R8lBuwAAAABMiVwkCEyJXCQQSIPEGA==""#,
+        vg_cfi!(".cfi_def_cfa_offset 16"),
+        r#".base64 "RTHbXQ==""#,
         vg_cfi!(".cfi_def_cfa_offset 8"),
-        r#".base64 "icAxyTHSMfYx/0UxwEUxyUUx0sX0R8nD"
+        vg_cfi!(".cfi_same_value 6"),
+        r#".base64 "ww=="
 22:"#,
-        vg_cfi!(".cfi_def_cfa_offset 8"),
+        vg_cfi!(".cfi_def_cfa_offset 40"),
+        vg_cfi!(".cfi_offset 6, -16"),
         r#".base64 "SIPsOA==""#,
-        vg_cfi!(".cfi_def_cfa_offset 64"),
+        vg_cfi!(".cfi_def_cfa_offset 96"),
         r#".base64 "SItEJEBIiQQkSItEJEhIiUQkCA=="
 lea rax, [rip + {vg_sha256_update_scratch}]
 lea r10, [rip + {vg_sha256_finalize_scratch}]
 lea r11, [rip + {vg_dsa_probable_prime_ifma}]
 call {vg_dsa_parameter_search_2048}
 .base64 "SIPEOA==""#,
-        vg_cfi!(".cfi_def_cfa_offset 8"),
+        vg_cfi!(".cfi_def_cfa_offset 40"),
         r"jmp 23b
 20:",
-        vg_cfi!(".cfi_def_cfa_offset 8"),
+        vg_cfi!(".cfi_def_cfa_offset 40"),
+        vg_cfi!(".cfi_offset 6, -16"),
         r#".base64 "SIPsOA==""#,
-        vg_cfi!(".cfi_def_cfa_offset 64"),
+        vg_cfi!(".cfi_def_cfa_offset 96"),
         r#".base64 "SItEJEBIiQQkSItEJEhIiUQkCA=="
 lea rax, [rip + {vg_sha1_update_scratch}]
 lea r10, [rip + {vg_sha1_finalize_scratch}]
 lea r11, [rip + {vg_dsa_probable_prime_ifma}]
 call {vg_dsa_parameter_search_1024}
 .base64 "SIPEOA==""#,
-        vg_cfi!(".cfi_def_cfa_offset 8"),
+        vg_cfi!(".cfi_def_cfa_offset 40"),
         r"jmp 21b",
         vg_cfi!(".cfi_endproc"),
         r".p2align 6",
@@ -1761,65 +1838,76 @@ pub const VG_DSA_PARAMETER_SEARCH_MR_ADX_FEATURES: verified_garbage_cpu::Feature
 /// * `scratch_len` must be at least `64 * state[1] + 1024` words.
 /// * `rand` must hold independent uniform random octets. They are public under this contract and must never be used for private scalars or nonces.
 /// * `out`, `used`, `scratch` and `state` must not overlap each other, `rand` or the arguments on the stack (distinct Rust objects never do).
-/// * None of `out`, `used`, `rand`, `scratch` and `state` may overlap the return address on the stack or the 632 bytes of stack below it, or wrap around the end of the address space (no Rust object does).
+/// * None of `out`, `used`, `rand`, `scratch` and `state` may overlap the return address on the stack or the 664 bytes of stack below it, or wrap around the end of the address space (no Rust object does).
 /// * The CPU must support the `bmi2` and `adx` target features.
 #[unsafe(naked)]
 pub(crate) unsafe extern "sysv64" fn vg_dsa_parameter_search_mr_adx(out: *mut u8, out_len: usize, used: *mut [u64; 1], rand: *const u8, rand_len: usize, scratch: *mut u64, scratch_len: usize, state: *mut [u64; 4]) -> u32 {
     core::arch::naked_asm!(
         vg_cfi!(".cfi_startproc"),
         vg_cfi!(".cfi_undefined 3"),
-        vg_cfi!(".cfi_undefined 6"),
         vg_cfi!(".cfi_undefined 12"),
         vg_cfi!(".cfi_undefined 13"),
         vg_cfi!(".cfi_undefined 14"),
         vg_cfi!(".cfi_undefined 15"),
-        r#".base64 "SItEJBBIi0AISD2AAAAA"
+        r#".base64 "VQ==""#,
+        vg_cfi!(".cfi_def_cfa_offset 16"),
+        vg_cfi!(".cfi_offset 6, -16"),
+        r#".base64 "SIPsGA==""#,
+        vg_cfi!(".cfi_def_cfa_offset 40"),
+        r#".base64 "SItEJChIiUQkCEiLRCQwSIlEJBAxwEiLRCQQSItACEg9gAAAAA=="
 je 20f
 .base64 "SD0AAQAA"
 je 22f
 .base64 "SIPsOA==""#,
-        vg_cfi!(".cfi_def_cfa_offset 64"),
+        vg_cfi!(".cfi_def_cfa_offset 96"),
         r#".base64 "SItEJEBIiQQkSItEJEhIiUQkCA=="
 lea rax, [rip + {vg_sha256_update_scratch}]
 lea r10, [rip + {vg_sha256_finalize_scratch}]
 lea r11, [rip + {vg_dsa_probable_prime_adx}]
 call {vg_dsa_parameter_search_3072}
 .base64 "SIPEOA==""#,
-        vg_cfi!(".cfi_def_cfa_offset 8"),
+        vg_cfi!(".cfi_def_cfa_offset 40"),
         r#"23:
 21:
 .base64 "Zg/vwGYP78lmD+/SZg/v22YP7+RmD+/tZg/v9mYP7/9mRQ/vwGZFD+/JZkUP79JmRQ/v22ZFD+/kZkUP7+1mRQ/v9mZFD+//RTHbSIPsCA==""#,
-        vg_cfi!(".cfi_def_cfa_offset 16"),
+        vg_cfi!(".cfi_def_cfa_offset 48"),
         r#".base64 "TIkcJEiB7HACAAA=""#,
-        vg_cfi!(".cfi_def_cfa_offset 640"),
+        vg_cfi!(".cfi_def_cfa_offset 672"),
         r#".base64 "8w9/hCRgAgAA8w9/hCRQAgAA8w9/hCRAAgAA8w9/hCQwAgAA8w9/hCQgAgAA8w9/hCQQAgAA8w9/hCQAAgAA8w9/hCTwAQAA8w9/hCTgAQAA8w9/hCTQAQAA8w9/hCTAAQAA8w9/hCSwAQAA8w9/hCSgAQAA8w9/hCSQAQAA8w9/hCSAAQAA8w9/hCRwAQAA8w9/hCRgAQAA8w9/hCRQAQAA8w9/hCRAAQAA8w9/hCQwAQAA8w9/hCQgAQAA8w9/hCQQAQAA8w9/hCQAAQAA8w9/hCTwAAAA8w9/hCTgAAAA8w9/hCTQAAAA8w9/hCTAAAAA8w9/hCSwAAAA8w9/hCSgAAAA8w9/hCSQAAAA8w9/hCSAAAAA8w9/RCRw8w9/RCRg8w9/RCRQ8w9/RCRA8w9/RCQw8w9/RCQg8w9/RCQQ8w9/BCRIgcRwAgAA""#,
-        vg_cfi!(".cfi_def_cfa_offset 16"),
+        vg_cfi!(".cfi_def_cfa_offset 48"),
         r#".base64 "SIPECA==""#,
+        vg_cfi!(".cfi_def_cfa_offset 40"),
+        r#".base64 "icAxyTHSMfYx/0UxwEUxyUUx0kG7AAAAAEyJXCQITIlcJBBIg8QY""#,
+        vg_cfi!(".cfi_def_cfa_offset 16"),
+        r#".base64 "RTHbXQ==""#,
         vg_cfi!(".cfi_def_cfa_offset 8"),
-        r#".base64 "icAxyTHSMfYx/0UxwEUxyUUx0sM="
+        vg_cfi!(".cfi_same_value 6"),
+        r#".base64 "ww=="
 22:"#,
-        vg_cfi!(".cfi_def_cfa_offset 8"),
+        vg_cfi!(".cfi_def_cfa_offset 40"),
+        vg_cfi!(".cfi_offset 6, -16"),
         r#".base64 "SIPsOA==""#,
-        vg_cfi!(".cfi_def_cfa_offset 64"),
+        vg_cfi!(".cfi_def_cfa_offset 96"),
         r#".base64 "SItEJEBIiQQkSItEJEhIiUQkCA=="
 lea rax, [rip + {vg_sha256_update_scratch}]
 lea r10, [rip + {vg_sha256_finalize_scratch}]
 lea r11, [rip + {vg_dsa_probable_prime_adx}]
 call {vg_dsa_parameter_search_2048}
 .base64 "SIPEOA==""#,
-        vg_cfi!(".cfi_def_cfa_offset 8"),
+        vg_cfi!(".cfi_def_cfa_offset 40"),
         r"jmp 23b
 20:",
-        vg_cfi!(".cfi_def_cfa_offset 8"),
+        vg_cfi!(".cfi_def_cfa_offset 40"),
+        vg_cfi!(".cfi_offset 6, -16"),
         r#".base64 "SIPsOA==""#,
-        vg_cfi!(".cfi_def_cfa_offset 64"),
+        vg_cfi!(".cfi_def_cfa_offset 96"),
         r#".base64 "SItEJEBIiQQkSItEJEhIiUQkCA=="
 lea rax, [rip + {vg_sha1_update_scratch}]
 lea r10, [rip + {vg_sha1_finalize_scratch}]
 lea r11, [rip + {vg_dsa_probable_prime_adx}]
 call {vg_dsa_parameter_search_1024}
 .base64 "SIPEOA==""#,
-        vg_cfi!(".cfi_def_cfa_offset 8"),
+        vg_cfi!(".cfi_def_cfa_offset 40"),
         r"jmp 21b",
         vg_cfi!(".cfi_endproc"),
         r".p2align 6",
@@ -1853,64 +1941,75 @@ call {vg_dsa_parameter_search_1024}
 /// * `scratch_len` must be at least `64 * state[1] + 1024` words.
 /// * `rand` must hold independent uniform random octets. They are public under this contract and must never be used for private scalars or nonces.
 /// * `out`, `used`, `scratch` and `state` must not overlap each other, `rand` or the arguments on the stack (distinct Rust objects never do).
-/// * None of `out`, `used`, `rand`, `scratch` and `state` may overlap the return address on the stack or the 632 bytes of stack below it, or wrap around the end of the address space (no Rust object does).
+/// * None of `out`, `used`, `rand`, `scratch` and `state` may overlap the return address on the stack or the 664 bytes of stack below it, or wrap around the end of the address space (no Rust object does).
 #[unsafe(naked)]
 pub(crate) unsafe extern "sysv64" fn vg_dsa_parameter_search(out: *mut u8, out_len: usize, used: *mut [u64; 1], rand: *const u8, rand_len: usize, scratch: *mut u64, scratch_len: usize, state: *mut [u64; 4]) -> u32 {
     core::arch::naked_asm!(
         vg_cfi!(".cfi_startproc"),
         vg_cfi!(".cfi_undefined 3"),
-        vg_cfi!(".cfi_undefined 6"),
         vg_cfi!(".cfi_undefined 12"),
         vg_cfi!(".cfi_undefined 13"),
         vg_cfi!(".cfi_undefined 14"),
         vg_cfi!(".cfi_undefined 15"),
-        r#".base64 "SItEJBBIi0AISD2AAAAA"
+        r#".base64 "VQ==""#,
+        vg_cfi!(".cfi_def_cfa_offset 16"),
+        vg_cfi!(".cfi_offset 6, -16"),
+        r#".base64 "SIPsGA==""#,
+        vg_cfi!(".cfi_def_cfa_offset 40"),
+        r#".base64 "SItEJChIiUQkCEiLRCQwSIlEJBAxwEiLRCQQSItACEg9gAAAAA=="
 je 20f
 .base64 "SD0AAQAA"
 je 22f
 .base64 "SIPsOA==""#,
-        vg_cfi!(".cfi_def_cfa_offset 64"),
+        vg_cfi!(".cfi_def_cfa_offset 96"),
         r#".base64 "SItEJEBIiQQkSItEJEhIiUQkCA=="
 lea rax, [rip + {vg_sha256_update_scratch}]
 lea r10, [rip + {vg_sha256_finalize_scratch}]
 lea r11, [rip + {vg_dsa_probable_prime}]
 call {vg_dsa_parameter_search_3072}
 .base64 "SIPEOA==""#,
-        vg_cfi!(".cfi_def_cfa_offset 8"),
+        vg_cfi!(".cfi_def_cfa_offset 40"),
         r#"23:
 21:
 .base64 "Zg/vwGYP78lmD+/SZg/v22YP7+RmD+/tZg/v9mYP7/9mRQ/vwGZFD+/JZkUP79JmRQ/v22ZFD+/kZkUP7+1mRQ/v9mZFD+//RTHbSIPsCA==""#,
-        vg_cfi!(".cfi_def_cfa_offset 16"),
+        vg_cfi!(".cfi_def_cfa_offset 48"),
         r#".base64 "TIkcJEiB7HACAAA=""#,
-        vg_cfi!(".cfi_def_cfa_offset 640"),
+        vg_cfi!(".cfi_def_cfa_offset 672"),
         r#".base64 "8w9/hCRgAgAA8w9/hCRQAgAA8w9/hCRAAgAA8w9/hCQwAgAA8w9/hCQgAgAA8w9/hCQQAgAA8w9/hCQAAgAA8w9/hCTwAQAA8w9/hCTgAQAA8w9/hCTQAQAA8w9/hCTAAQAA8w9/hCSwAQAA8w9/hCSgAQAA8w9/hCSQAQAA8w9/hCSAAQAA8w9/hCRwAQAA8w9/hCRgAQAA8w9/hCRQAQAA8w9/hCRAAQAA8w9/hCQwAQAA8w9/hCQgAQAA8w9/hCQQAQAA8w9/hCQAAQAA8w9/hCTwAAAA8w9/hCTgAAAA8w9/hCTQAAAA8w9/hCTAAAAA8w9/hCSwAAAA8w9/hCSgAAAA8w9/hCSQAAAA8w9/hCSAAAAA8w9/RCRw8w9/RCRg8w9/RCRQ8w9/RCRA8w9/RCQw8w9/RCQg8w9/RCQQ8w9/BCRIgcRwAgAA""#,
-        vg_cfi!(".cfi_def_cfa_offset 16"),
+        vg_cfi!(".cfi_def_cfa_offset 48"),
         r#".base64 "SIPECA==""#,
+        vg_cfi!(".cfi_def_cfa_offset 40"),
+        r#".base64 "icAxyTHSMfYx/0UxwEUxyUUx0kG7AAAAAEyJXCQITIlcJBBIg8QY""#,
+        vg_cfi!(".cfi_def_cfa_offset 16"),
+        r#".base64 "RTHbXQ==""#,
         vg_cfi!(".cfi_def_cfa_offset 8"),
-        r#".base64 "icAxyTHSMfYx/0UxwEUxyUUx0sM="
+        vg_cfi!(".cfi_same_value 6"),
+        r#".base64 "ww=="
 22:"#,
-        vg_cfi!(".cfi_def_cfa_offset 8"),
+        vg_cfi!(".cfi_def_cfa_offset 40"),
+        vg_cfi!(".cfi_offset 6, -16"),
         r#".base64 "SIPsOA==""#,
-        vg_cfi!(".cfi_def_cfa_offset 64"),
+        vg_cfi!(".cfi_def_cfa_offset 96"),
         r#".base64 "SItEJEBIiQQkSItEJEhIiUQkCA=="
 lea rax, [rip + {vg_sha256_update_scratch}]
 lea r10, [rip + {vg_sha256_finalize_scratch}]
 lea r11, [rip + {vg_dsa_probable_prime}]
 call {vg_dsa_parameter_search_2048}
 .base64 "SIPEOA==""#,
-        vg_cfi!(".cfi_def_cfa_offset 8"),
+        vg_cfi!(".cfi_def_cfa_offset 40"),
         r"jmp 23b
 20:",
-        vg_cfi!(".cfi_def_cfa_offset 8"),
+        vg_cfi!(".cfi_def_cfa_offset 40"),
+        vg_cfi!(".cfi_offset 6, -16"),
         r#".base64 "SIPsOA==""#,
-        vg_cfi!(".cfi_def_cfa_offset 64"),
+        vg_cfi!(".cfi_def_cfa_offset 96"),
         r#".base64 "SItEJEBIiQQkSItEJEhIiUQkCA=="
 lea rax, [rip + {vg_sha1_update_scratch}]
 lea r10, [rip + {vg_sha1_finalize_scratch}]
 lea r11, [rip + {vg_dsa_probable_prime}]
 call {vg_dsa_parameter_search_1024}
 .base64 "SIPEOA==""#,
-        vg_cfi!(".cfi_def_cfa_offset 8"),
+        vg_cfi!(".cfi_def_cfa_offset 40"),
         r"jmp 21b",
         vg_cfi!(".cfi_endproc"),
         r".p2align 6",
