@@ -1,5 +1,6 @@
 module
 
+public import VerifiedGarbage.Impl.Save.X86_64Args
 public import VerifiedGarbage.Impl.Save.X86_64
 public import VerifiedGarbage.Impl.Sm4Gcm.X86_64
 public import VerifiedGarbage.Impl.StackScratch.X86_64
@@ -28,11 +29,11 @@ def init : Prog isa := Impl.Save.X86_64.withSave [.rbp] <| scrubAll .sse 0 5800 
 
 /-- `Spec.Sm4.Gcm.sealApi`'s function as emitted. -/
 def «seal» (v : VecLevel) (c : Callees) : Prog isa :=
-  scrubAll v 0 5824 (withStackArgScratch 2592 2 (Impl.Sm4Gcm.X86_64.«seal» c))
+  Impl.Save.X86_64.withSaveArgs 24 2 <| scrubAll v 0 5824 (withStackArgScratch 2592 2 (Impl.Sm4Gcm.X86_64.«seal» c))
 
 /-- `Spec.Sm4.Gcm.openApi`'s function as emitted. -/
 def «open» (v : VecLevel) (c : Callees) : Prog isa :=
-  scrubAll v 32 5832 (withStackArgScratch 2600 3 (Impl.Sm4Gcm.X86_64.«open» c))
+  Impl.Save.X86_64.withSaveArgs 40 3 <| scrubAll v 32 5832 (withStackArgScratch 2600 3 (Impl.Sm4Gcm.X86_64.«open» c))
 
 /-- `Spec.Sm4.Gcm.streamEncryptApi`'s function as emitted. -/
 def streamEncrypt (v : VecLevel) (c : Callees) : Prog isa := Impl.Save.X86_64.withSave [.rbp] <|
