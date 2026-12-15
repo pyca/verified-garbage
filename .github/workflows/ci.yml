@@ -396,6 +396,7 @@ jobs:
       thumb: ${{ steps.arches.outputs.thumb }}
       lint: ${{ steps.arches.outputs.lint }}
       cpu: ${{ steps.arches.outputs.cpu }}
+      times: ${{ steps.times.outputs.times }}
       provider: ${{ steps.arches.outputs.provider }}
       go: ${{ steps.arches.outputs.go }}
     steps:
@@ -413,6 +414,17 @@ jobs:
           if [ "$EVENT" = pull_request ]; then
             git diff --name-only --no-renames HEAD^1 HEAD
           fi | python3 ci/rust_arches.py "$EVENT" | tee -a "$GITHUB_OUTPUT"
+      # Restore once here so every CPU shard sees the same timings without
+      # waiting for another runner. Use {} until main has saved any.
+      - uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        if: ${{ steps.arches.outputs.cpu != '[]' }}
+        with:
+          path: .cpu-features-times
+          key: cpu-features-times-${{ github.run_id }}
+          restore-keys: cpu-features-times-
+      - id: times
+        if: ${{ steps.arches.outputs.cpu != '[]' }}
+        run: echo "times=$(cat .cpu-features-times/times.json 2>/dev/null || echo '{}')" >> "$GITHUB_OUTPUT"
 
   # The Go module (go/), whose generated packages (go/internal/generated/) are the
   # verified code for Go on amd64 and arm64 that lean/Emit.lean writes (`lean-assemble` checks they are
@@ -946,27 +958,6 @@ jobs:
           cd "$RUNNER_TEMP/rustls"
           cargo test -p rustls-test --test api ${{ case(env.TESTS == 'true', '', '--no-run') }} tests_with_verified_garbage
 
-  # The latest CPU time of each line of `rust-cpu-features`' runs on `main`,
-  # per class of host, which its shards deal out their lines by
-  # (ci/cpu_shards.py):
-  # restored once, so that every shard has the same; `{}` before `main` has
-  # saved any.
-  cpu-features-times:
-    name: "Rust: times of the CPU feature runs"
-    needs: rust-arches
-    if: ${{ needs.rust-arches.outputs.cpu != '[]' }}
-    runs-on: ubuntu-26.04
-    outputs:
-      times: ${{ steps.times.outputs.times }}
-    steps:
-      - uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
-        with:
-          path: .cpu-features-times
-          key: cpu-features-times-${{ github.run_id }}
-          restore-keys: cpu-features-times-
-      - id: times
-        run: echo "times=$(cat .cpu-features-times/times.json 2>/dev/null || echo '{}')" >> "$GITHUB_OUTPUT"
-
   # CPU feature detection (src/cpu.rs) and the primitives that choose an
   # implementation by CPU feature, tested end to end on this runner's CPU, on
   # CPUs that Intel SDE emulates, and natively on ARM64 (where `std`, which
@@ -991,9 +982,9 @@ jobs:
   # `rust-arches` makes n matrix entries with a `shard` of `i/n`), each a job
   # that runs its share of the lines, dealt out by the CPU time each took on
   # `main` on one class of host (ci/cpu_shards.py, with the times
-  # `cpu-features-times` restores).
+  # `rust-arches` restores).
   rust-cpu-features:
-    needs: [rust-arches, cpu-features-times]
+    needs: rust-arches
     if: ${{ needs.rust-arches.outputs.cpu != '[]' }}
     strategy:
       # In the merge queue, as `cancel-*` below.
@@ -1181,7 +1172,7 @@ jobs:
           RUNS: ${{ matrix.runs }}
           CPU: ${{ matrix.chip }} ${{ matrix.arch }} ${{ matrix.os }}
           SHARD: ${{ matrix.shard }}
-          TIMES: ${{ needs.cpu-features-times.outputs.times }}
+          TIMES: ${{ needs.rust-arches.outputs.times }}
           JOB: ${{ strategy.job-index }}
       # For `cpu-features-times-save`, from the merge queue's run.
       - if: ${{ env.TESTS == 'true' }}
@@ -1215,7 +1206,7 @@ jobs:
   # The CPU time of each line of `rust-cpu-features`' runs in this run of
   # `main`, over those of earlier runs (so that each line keeps its latest
   # time on each class of host, whichever its shard ran on this time),
-  # saved for the next runs' `cpu-features-times`.
+  # saved for `rust-arches` to restore on subsequent runs.
   cpu-features-times-save:
     name: "Rust: save the times of the CPU feature runs"
     if: ${{ github.event_name == 'push' && github.ref == 'refs/heads/main' }}

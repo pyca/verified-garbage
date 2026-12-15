@@ -17,7 +17,7 @@ WORKFLOW = CI.parent / ".github/workflows/ci.yml"
 ALL = ["aarch64", "arm", "powerpc64", "riscv64", "x86", "x86_64"]
 
 # The jobs that run or check the Rust tests.
-RUST_JOBS = ("rust-arches", "rust", "rust-thumb", "rust-lint", "cpu-features-times", "rust-cpu-features",
+RUST_JOBS = ("rust-arches", "rust", "rust-thumb", "rust-lint", "rust-cpu-features",
              "coverage", "rustls-provider")
 
 
@@ -289,6 +289,15 @@ class Workflow(unittest.TestCase):
         self.assertIn("python3 ci/rust_lint.py run provider", job("rustls-provider"))
         self.assertIn("rustls-provider", job("all-green"))
         self.assertIn("needs: rustls-provider", job("cancel-rustls-provider"))
+
+    def test_cpu_shards_share_timings(self):
+        arches = job("rust-arches")
+        self.assertIn("times: ${{ steps.times.outputs.times }}", arches)
+        self.assertIn("TIMES: ${{ needs.rust-arches.outputs.times }}", job("rust-cpu-features"))
+        steps = [step for step in arches.split("      - ") if ".cpu-features-times" in step]
+        self.assertEqual(len(steps), 2)
+        for step in steps:
+            self.assertIn("if: ${{ steps.arches.outputs.cpu != '[]' }}", step)
 
     def test_jobs_read_their_matrices(self):
         for name, output in (("rust", "rust"), ("rust-thumb", "thumb"), ("rust-cpu-features", "cpu")):
