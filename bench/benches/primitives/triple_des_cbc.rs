@@ -34,7 +34,7 @@ pub fn bench(c: &mut Criterion) {
         ("decrypt", false, Mode::Decrypt),
     ] {
         let mut group = c.benchmark_group(format!("triple-des-cbc-{operation}"));
-        for size in SIZES {
+        for size in SIZES.into_iter().take(2) {
             group.throughput(Throughput::Bytes(size as u64));
             let data = vec![0x5a; size];
             let mut buffer = crate::InPlace::new(size, &data);
