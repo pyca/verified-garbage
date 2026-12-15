@@ -228,14 +228,18 @@ only if an output really depends on the value.
 ```sh
 lake exe cache get                  # download prebuilt Mathlib
 lake build --log-level=warning      # check every proof, run the axiom audit and golden tests
-lake env lean --run Emit.lean       # regenerate ../crates
-lake env lean --run Emit.lean --check
-lake env lean --run EmitOne.lean [--check] Rc2.AArch64   # one registration file
+./emit                              # regenerate ../crates and ../go
+./emit --check
+./emit --one [--check] Rc2.AArch64   # one registration file
 ```
 
-Each emitter's driver is a module, run with a setup file (`lean --setup`), as
-`lake build` would build it: it loads what it imports without their private
-parts (`.olean.private`), and its audits read the records every module of
+Use `./emit` for both entry points. It runs `lake lean` so Lean gets a module
+setup file. Direct `lean --run` without a setup tries to read private files
+even for a module and fails on an `--empty-private` restore.
+
+Each emitter's driver also runs as a module with a setup file (`lean --setup`).
+It loads imports without their private parts (`.olean.private`). The audits
+read the records every module of
 this project writes when it is built (`TCB/AuditRecords.lean`; the
 `lean-modules` skill), so they run on a build restored without those parts
 ([Without the private parts](#without-the-private-parts)). `EmitOne.lean`
@@ -462,7 +466,7 @@ every project target immediately after extraction.
 
 `unpack --empty-private` writes less than half as much, 7.5 GB rather than
 18 GB (the build is 4.7 GB rather than 16 GB, and it keeps 1 GB of
-archives), in less time: each module of this project but the trusted base's (`TCB/`) gets an
+archives), in less time: every project module, including the TCB, gets an
 empty `.olean.private`, its private part, with its proofs. Lake only checks
 that the file is there, and what imports a module as a module never reads
 it: `lake build` (the tests too) and the emitters, whose audits read the

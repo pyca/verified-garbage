@@ -6,9 +6,9 @@ modules"). Exits non-zero on violations, naming each.
     module (it starts with `module`, after any leading comment).
 
 Lean checks the rest itself: a module may not import a file that is not
-one ("cannot import non-`module`"). Only Lake's scripts (`lean/*.lean`) and
-the check of the audit's base (`lean/VerifiedGarbageAuditBase.lean`, which
-reads the private data of Lean and Mathlib) are not modules.
+one ("cannot import non-`module`"). The emitters are modules too. Only
+`lean/VerifiedGarbageAuditBase.lean` needs to read the private data of Lean
+and Mathlib as a non-module.
 """
 
 import pathlib
