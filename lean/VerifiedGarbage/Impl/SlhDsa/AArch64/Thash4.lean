@@ -1,9 +1,11 @@
 module
 
+public import VerifiedGarbage.Impl.Sha3.AArch64.Hybrid.X3Call
+public import VerifiedGarbage.Impl.Sha3.AArch64.Scalar.Core
 public import VerifiedGarbage.Impl.Sha3.AArch64.Neon.X2
 
 /-!
-# SLH-DSA on AArch64: four SHAKE256 hashes, as two pairs
+# SLH-DSA on AArch64: four SHAKE256 hashes
 
 `thash4(in = x0, stride = x1, len = x2, out = x3, work = x4)` computes
 `SHAKE256(Mₖ, 8n)` of four messages of the same length, `Mₖ` the `len` bytes
@@ -16,18 +18,16 @@ outputs there, from the lanes' addresses (it does not read `x3`). Every
 message is read before any output is written. This is the interface of the
 x86-64 `thash4` (`Impl/SlhDsa/X86_64/Thash4.lean`), in AAPCS64's registers.
 
-The four Keccak states are two pairs of the two-way permutation
-`vg_keccak_f1600_x2` (`Impl/Sha3/AArch64/Neon/X2.lean`): states 0 and 1
-interleaved in `work[0..400)` and states 2 and 3 in `work[400..800)`, lane `j`
-of state `k` at byte `400·⌊k/2⌋ + 16 j + 8 (k mod 2)` (`Proof/Sha3/X2Contract.lean`,
-`stateX2At`). So a row (lane `j` of every state) is the two 16-byte pairs
-at `16 j` and `400 + 16 j`, which `ldp`/`stp` load and store. `work[800..928)`
-is the permutation's working space and `work[928..936)` the return address
-the call keeps there (`X2.call`); the code is generic over the permutation's
-variant (`sha3`: with FEAT_SHA3, or in general registers), which it calls
-twice for each permutation of the four states. Verification can request
-just the first pair (`two`), in which case the second pair's permutation
-is omitted and its outputs are unspecified.
+The first two Keccak states are interleaved in `work[0..400)`. With
+FEAT_SHA3 on non-Apple CPUs, the four-output path puts the remaining two
+states in contiguous 200-byte slots starting at 400 and 600. It calls
+`vg_keccak_f1600_x3_sha3` for states 0–2 and `vg_keccak_f1600` for state 3.
+The three-state routine overlaps a scalar permutation with a SIMD pair.
+The other paths interleave states 2 and 3 in `work[400..800)` and use the
+two-state permutation for each requested pair. Verification can request
+just the first pair (`two`), leaving the remaining outputs unspecified.
+All paths reserve `work[800..928)` for scratch and `work[928..936)` for
+the saved return address.
 
 It keeps its variables in callee-saved registers, which the permutation
 keeps: `x19` = `work`, `x20`–`x23` = the lanes' addresses (`in + k·stride`),
@@ -89,22 +89,49 @@ def pro : List Instr :=
   save ++ [mov .x19 .x4, mov .x20 .x0, .add .x .x21 .x20 .x1, .add .x .x22 .x21 .x1, .add .x .x23 .x22 .x1,
     .movz .x .x24 0 0, mov .x25 .x2, mov .x26 .x19, .movz .x .x27 17 0] ++ zero
 
-/-- The next words of messages `2p` and `2p + 1` XORed into pair `p` of the row. -/
-def xorPair (p : Nat) : List Instr :=
-  [.add .x .x9 (lanePtr (2 * p)) .x24, .ldr .x .x9 .x9 0, .add .x .x10 (lanePtr (2 * p + 1)) .x24,
-    .ldr .x .x10 .x10 0, .ldp .x11 .x12 .x26 (oPair1 * p), .logic .eor .x .x11 .x11 .x9,
-    .logic .eor .x .x12 .x12 .x10, .stp .x11 .x12 .x26 (oPair1 * p)]
+/-- Only the non-Apple SHA3 four-state path uses three states in parallel. -/
+def hybrid (sha3 apple two : Bool) : Bool := sha3 && !apple && !two
 
-/-- A row: a word of each message XORed into it; advance the position and
-the row, and count the bytes and the rows left. -/
-def row : List Instr :=
-  xorPair 0 ++ xorPair 1 ++
+/-- For the three-way permutation the last two states occupy consecutive
+200-byte regions. The first two remain interleaved. -/
+def separate (hy : Bool) (p : Nat) : Bool := hy && p == 1
+
+def pitch (hy : Bool) (p : Nat) : Nat := if separate hy p then 8 else 16
+def gap (hy : Bool) (p : Nat) : Nat := if separate hy p then 200 else 8
+def rowBase (hy : Bool) (p : Nat) : Reg := if separate hy p then .x13 else .x26
+
+/-- For contiguous states the row offset is half the interleaved offset in `x26`. -/
+def rowPtr (hy : Bool) : List Instr :=
+  if hy then [.sub .x .x13 .x26 .x19, .lsr .x .x13 .x13 1, .add .x .x13 .x19 .x13] else []
+
+def load2 (d e b : Reg) (off dist : Nat) : List Instr :=
+  if dist = 8 then [.ldp d e b off] else [.ldr .x d b off, .ldr .x e b (off + dist)]
+
+def store2 (b : Reg) (off dist : Nat) : List Instr :=
+  if dist = 8 then [.stp .x11 .x12 b off] else [.str .x .x11 b off, .str .x .x12 b (off + dist)]
+
+def xorPair (hy : Bool) (p : Nat) : List Instr :=
+  [.add .x .x9 (lanePtr (2 * p)) .x24, .ldr .x .x9 .x9 0, .add .x .x10 (lanePtr (2 * p + 1)) .x24,
+    .ldr .x .x10 .x10 0] ++ load2 .x11 .x12 (rowBase hy p) (oPair1 * p) (gap hy p) ++
+    [.logic .eor .x .x11 .x11 .x9, .logic .eor .x .x12 .x12 .x10] ++ store2 (rowBase hy p) (oPair1 * p) (gap hy p)
+
+def row (hy : Bool) : List Instr :=
+  rowPtr hy ++ xorPair hy 0 ++ xorPair hy 1 ++
     [.addImm .x .x24 .x24 8, .addImm .x .x26 .x26 16, .subImm .x .x25 .x25 8, .subImm .x .x27 .x27 1]
 
-/-- Apply the two-way permutation to each requested pair. -/
-def perm (sha3 apple : Bool) (two : Bool := false) : Prog isa :=
+def lastState : Prog isa :=
+  .seq (.block [.str .x .x30 .x19 928, .addImm .x .x0 .x19 600])
+    (.seq (.call "vg_keccak_f1600" Impl.Sha3.AArch64.Scalar.permute) (.block [.ldr .x .x30 .x19 928]))
+
+def permThree : Prog isa := .seq (Impl.Sha3.AArch64.Hybrid.X3.call true .x19 400 800) lastState
+
+def permPairs (sha3 apple two : Bool) : Prog isa :=
   .seq (Impl.Sha3.AArch64.Neon.X2.call sha3 .x19 .x19 oX2 false apple)
-    (if two then .block [] else .seq (.block [.addImm .x .x9 .x19 oPair1]) (Impl.Sha3.AArch64.Neon.X2.call sha3 .x9 .x19 oX2 false apple))
+    (if two then .block [] else .seq (.block [.addImm .x .x9 .x19 oPair1])
+      (Impl.Sha3.AArch64.Neon.X2.call sha3 .x9 .x19 oX2 false apple))
+
+def perm (sha3 apple : Bool) (two : Bool := false) : Prog isa :=
+  if hybrid sha3 apple two then permThree else permPairs sha3 apple two
 
 /-- Permute the states, and start the next block at row 0. -/
 def permuteKeep (sha3 apple : Bool) (two : Bool := false) : Prog isa :=
@@ -112,31 +139,33 @@ def permuteKeep (sha3 apple : Bool) (two : Bool := false) : Prog isa :=
 
 /-- The loop's body: a row, and the permutation if it completed the block. -/
 def body (sha3 apple : Bool) (two : Bool := false) : Prog isa :=
-  .seq (.block row) (.ite (.zero .x .x27) (permuteKeep sha3 apple two) (.block []))
+  .seq (.block (row (hybrid sha3 apple two))) (.ite (.zero .x .x27) (permuteKeep sha3 apple two) (.block []))
 
-/-- The padding: `0x1f` XORed into each lane of the row, and `0x80` into the
-last byte of each lane of row 16. -/
-def pad : List Instr :=
-  .movz .x .x10 0x1f 0 :: ([0, 8, oPair1, oPair1 + 8].flatMap fun o =>
-    [.ldr .x .x9 .x26 o, .logic .eor .x .x9 .x9 .x10, .str .x .x9 .x26 o]) ++
-  .movz .x .x10 0x8000 3 :: ([256, 264, oPair1 + 256, oPair1 + 264].flatMap fun o =>
-    [.ldr .x .x9 .x19 o, .logic .eor .x .x9 .x9 .x10, .str .x .x9 .x19 o])
+/-- Byte offset of word `i` in state `k`. -/
+def laneOff (hy : Bool) (i k : Nat) : Nat :=
+  oPair1 * (k / 2) + pitch hy (k / 2) * i + gap hy (k / 2) * (k % 2)
 
-/-- The first `n` bytes (`n / 8` lanes) of the states of pair `p` to their
-outputs, at `n + 32` in their lanes. -/
-def extractPair (n p : Nat) : List Instr :=
+/-- XOR the suffix into the current row and the final padding bit into row 16. -/
+def pad (hy : Bool) : List Instr :=
+  rowPtr hy ++ (.movz .x .x10 0x1f 0 :: ((List.range 4).flatMap fun k =>
+    let b := rowBase hy (k / 2)
+    let o := laneOff hy 0 k
+    [.ldr .x .x9 b o, .logic .eor .x .x9 .x9 .x10, .str .x .x9 b o]) ++
+  .movz .x .x10 0x8000 3 :: ((List.range 4).flatMap fun k =>
+    let o := laneOff hy 16 k
+    [.ldr .x .x9 .x19 o, .logic .eor .x .x9 .x9 .x10, .str .x .x9 .x19 o]))
+
+def extractPair (hy : Bool) (n p : Nat) : List Instr :=
   (List.range (n / 8)).flatMap fun i =>
-    [.ldp .x9 .x10 .x19 (oPair1 * p + 16 * i), .str .x .x9 (lanePtr (2 * p)) (n + 32 + 8 * i),
-      .str .x .x10 (lanePtr (2 * p + 1)) (n + 32 + 8 * i)]
+    load2 .x9 .x10 .x19 (oPair1 * p + pitch hy p * i) (gap hy p) ++
+    [.str .x .x9 (lanePtr (2 * p)) (n + 32 + 8 * i), .str .x .x10 (lanePtr (2 * p + 1)) (n + 32 + 8 * i)]
 
-/-- The outputs. -/
-def extract (n : Nat) : List Instr := extractPair n 0 ++ extractPair n 1
+def extract (hy : Bool) (n : Nat) : List Instr := extractPair hy n 0 ++ extractPair hy n 1
 
-/-- `thash4` for outputs of `n` bytes, over the two-way permutation with
-FEAT_SHA3 (`sha3`) or in general registers. -/
+/-- Compute `n` output bytes for each requested state. -/
 def thash4 (n : Nat) (sha3 apple : Bool) (two : Bool := false) : Prog isa :=
   .seq (.block pro)
     (.seq (.loop (body sha3 apple two) (.nonzero .x .x25))
-      (.seq (.block pad) (.seq (perm sha3 apple two) (.block (extract n ++ restore)))))
+      (.seq (.block (pad (hybrid sha3 apple two))) (.seq (perm sha3 apple two) (.block (extract (hybrid sha3 apple two) n ++ restore)))))
 
 end VG.Impl.SlhDsa.AArch64.Thash4
