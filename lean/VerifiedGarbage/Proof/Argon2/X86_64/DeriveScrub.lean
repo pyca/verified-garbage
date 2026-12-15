@@ -119,7 +119,7 @@ theorem derive_scrubbed [c : CompressImpl] (v : Proof.Blake2.X86_64.Backend) (na
   · intro vs m₁ m₂ m' r hl _ hb _ h
     revert vs
     refine @(forall_length (n := 18) ?_)
-    intro kind pw pwLen salt saltLen it mc lanes threads sec secLen ad adLen mem blocks scr out outLen hb _ h
+    intro kind pw pwLen salt saltLen it mc lanes threads sec secLen ad adLen mem blocks scr out outLen _ hb _ h
     simp only [Spec.Argon2.deriveSig, Sig.bufs, List.mem_cons, List.not_mem_nil, or_false,
       forall_eq_or_imp, forall_eq, Elem.size] at hb
     obtain ⟨b1, b2, b3, b4, -⟩ := hb
