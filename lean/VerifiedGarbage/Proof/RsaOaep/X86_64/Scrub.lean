@@ -23,6 +23,7 @@ public import VerifiedGarbage.Proof.RsaOaep.X86_64.PcCT
 public import VerifiedGarbage.Proof.RsaOaep.X86_64.Stack
 public import VerifiedGarbage.Proof.RsaPkcs1Enc.X86_64.DecContract
 public import VerifiedGarbage.Proof.RsaOaep.X86_64.SaveArgsFacts
+import VerifiedGarbage.Proof.Rsa.X86_64.SaveArgsLocal
 public import VerifiedGarbage.Proof.Variants.MdHash.X86_64
 import VerifiedGarbage.Proof.Bignum.X86_64.CrtExp
 import VerifiedGarbage.Proof.Bignum.X86_64.CrtSel
@@ -1451,7 +1452,7 @@ theorem dec_scrubbed (h : OK vs) (c : CrtImpl) :
     { uniform := SaveArgsFacts.dec_uniform _
       args := by decide
       frame := by decide
-      fit := SaveArgsFacts.mdTablesFit Spec.RsaOaep.decryptPrecomputedMdTablesSig rfl rfl fun X hX => by
+      fit := Proof.Rsa.X86_64.SaveArgsLocal.mdTablesFit Spec.RsaOaep.decryptPrecomputedMdTablesSig rfl rfl fun X hX => by
         obtain ⟨w, -, rfl⟩ := List.mem_map.mp hX
         exact Nat.le_of_eq rfl
       sat := let ⟨_, hw⟩ := h.mem; preSat192 hw h.2.1 }
@@ -1498,7 +1499,7 @@ theorem enc_scrubbed (h : OK vs) (c : PublicImpl) :
     { uniform := SaveArgsFacts.enc_uniform _
       args := by decide
       frame := by decide
-      fit := SaveArgsFacts.mdTablesFit Spec.RsaOaep.encryptMdTablesSig rfl rfl fun X hX => by
+      fit := Proof.Rsa.X86_64.SaveArgsLocal.mdTablesFit Spec.RsaOaep.encryptMdTablesSig rfl rfl fun X hX => by
         obtain ⟨w, -, rfl⟩ := List.mem_map.mp hX
         exact Nat.le_of_eq rfl
       sat := let ⟨_, hw⟩ := h.mem; enc_sat112 hw h.2.1 }

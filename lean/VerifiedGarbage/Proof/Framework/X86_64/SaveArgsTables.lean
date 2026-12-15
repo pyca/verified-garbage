@@ -316,4 +316,31 @@ theorem verifiedScrubbedOrUpFillAT {api : Api} (r : Unscrubbed api target) (v : 
   exact Unscrubbed.savedArgsT r h (scrubKs_spSafe r.spSafe) (scrubKs_depth_of hd hl'.1.1.2)
     (scrubKs_inames_eq ..) hic hpost' hcs htb hsf
 
+/-- `verifiedScrubbedAllUpFill` in the frame that saves `rbp` and copies the
+stack arguments, for a function with tables. -/
+theorem verifiedScrubbedAllUpFillAT {api : Api} (r : Unscrubbed api target) {a : Prog isa} {m : Nat}
+    {N : List String} {stack rb b mm : Nat} {t : String × List FnTable} {ts : List (String × List FnTable)}
+    (hpost : PostOut r.contract (retBitsOf r))
+    (hpost' : PostOut (api.contract (abi.withTables api.sig (t :: ts)) (r.stack + b + 8)) (retBitsOf r))
+    (hf : TFill m N a r.code) (hN : ∀ f ∈ N, f ∈ tableFns r.tables)
+    (hsf : SaveArgsFactsT api t ts r.stack b)
+    (hcs : r.consts = [] := by rfl) (htb : r.tables = t :: ts := by rfl)
+    (hn : r.stack = stack := by rfl) (hb : retBitsOf r = rb := by rfl) (hm : nStack api.sig = mm := by rfl)
+    (ha : stubUp a stack = true := by lit_decide)
+    (hl : litSide stack rb = true := by decide)
+    {kc : Contract isa}
+    (hkc : api.contract (abi.withTables api.sig (t :: ts)) (r.stack + b + 8) = kc := by exact rfl) :
+    VerifiedScrubbed target (Impl.Save.X86_64.withSaveArgs b mm (scrubAll .sse rb stack r.code)) kc rb := by
+  have h := verifiedScrubbedAllUpFill r hpost hf hN hn hb ha hl
+  have hic : tablesCall r.code r.tables = true := by
+    unfold tablesCall
+    exact List.all_eq_true.mpr fun f hf' => decide_eq_true (hN f (hf.inames f hf'))
+  have ha' := ha
+  simp only [stubUp, lvAll_one, Bool.and_eq_true, decide_eq_true_eq] at ha'
+  have hl' := hl
+  simp only [litSide, Bool.and_eq_true, beq_iff_eq] at hl'
+  subst hkc hm hn hb
+  exact Unscrubbed.savedArgsT r h (scrubKs_spSafe r.spSafe)
+    (scrubKs_depth_of (Nat.le_trans hf.depth_le ha'.1.1) hl'.1.1.2) (scrubKs_inames_eq ..) hic hpost' hcs htb hsf
+
 end VG.X86_64.Scrub
