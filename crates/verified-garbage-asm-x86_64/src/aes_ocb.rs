@@ -184,20 +184,24 @@ pub const VG_AES_OCB_SEAL_AESNI_FEATURES: verified_garbage_cpu::Features = verif
 /// * `rounds` must be 10, 12 or 14.
 /// * `tag_len` must be from 1 to 16, and `nonce_len` from 1 to 15 (RFC 7253 §3.1).
 /// * `data` and `tag` must not overlap each other, `ctx`, `nonce`, `aad` or the arguments on the stack (distinct Rust objects never do).
-/// * None of `ctx`, `nonce`, `aad`, `data` and `tag` may overlap the return address on the stack or the 696 bytes of stack below it, or wrap around the end of the address space (no Rust object does).
+/// * None of `ctx`, `nonce`, `aad`, `data` and `tag` may overlap the return address on the stack or the 744 bytes of stack below it, or wrap around the end of the address space (no Rust object does).
 /// * The CPU must support the `aes` target feature.
 #[unsafe(naked)]
 pub(crate) unsafe extern "sysv64" fn vg_aes_ocb_seal_aesni(ctx: *const [u64; 32], rounds: usize, nonce: *const u8, nonce_len: usize, aad: *const u8, aad_len: usize, data: *mut u8, len: usize, tag: *mut u8, tag_len: usize) {
     core::arch::naked_asm!(
         vg_cfi!(".cfi_startproc"),
         vg_cfi!(".cfi_undefined 3"),
-        vg_cfi!(".cfi_undefined 6"),
         vg_cfi!(".cfi_undefined 12"),
         vg_cfi!(".cfi_undefined 13"),
         vg_cfi!(".cfi_undefined 14"),
         vg_cfi!(".cfi_undefined 15"),
-        r#".base64 "SIHssAIAAA==""#,
-        vg_cfi!(".cfi_def_cfa_offset 696"),
+        r#".base64 "VQ==""#,
+        vg_cfi!(".cfi_def_cfa_offset 16"),
+        vg_cfi!(".cfi_offset 6, -16"),
+        r#".base64 "SIPsKA==""#,
+        vg_cfi!(".cfi_def_cfa_offset 56"),
+        r#".base64 "SItEJDhIiUQkCEiLRCRASIlEJBBIi0QkSEiJRCQYSItEJFBIiUQkIDHASIHssAIAAA==""#,
+        vg_cfi!(".cfi_def_cfa_offset 744"),
         r#".base64 "SIuEJLgCAABIiUQkCEiLhCTAAgAASIlEJBBIi4QkyAIAAEiJRCQYSIuEJNACAABIiUQkIEiJ4EiDwDBIiUQkKEiLRCQoSImYoAAAAEiJqKgAAABMiaCwAAAATImouAAAAEyJsMAAAABMibjIAAAASYnHSYn+SYm36AAAAEmJlyABAABJiY8oAQAATYmH8AAAAE2Jj/gAAABIi0QkCEmJh9AAAABIi0QkEEmJh9gAAABIi0QkIEmJh+AAAABIi0QkGEmJhzABAABJi4bwAAAASA/ISYuW+AAAAEgPykiJwUjB6T9NMcBJKchJgeCHAAAASInRSMHpP0gBwEgJyEgB0kwxwkgPyEmJR0BID8pJiVdISYtHQEgPyEmLV0hID8pIicFIwek/TTHASSnISYHghwAAAEiJ0UjB6T9IAcBICchIAdJMMcJID8hJiUdQSA/KSYlXWEgxwEmJRyBJiUco"
 call {vg_aes_ocb_aesni_ktop}
 .base64 "SYtHUEgPyEmLV1hID8pIicFIwek/TTHASSnISYHghwAAAEiJ0UjB6T9IAcBICchIAdJMMcJID8hJiUdgSA/KSYlXaEmLR2BID8hJi1doSA/KSInBSMHpP00xwEkpyEmB4IcAAABIidFIwek/SAHASAnISAHSTDHCSA/ISYmHkAAAAEgPykmJl5gAAABJi4eQAAAASA/ISYuXmAAAAEgPykiJwUjB6T9NMcBJKchJgeCHAAAASInRSMHpP0gBwEgJyEgB0kwxwkgPyEmJh0ABAABID8pJiZdIAQAASYtHUEmLV1hmTA9u4GZMD27aZkUPbONJi0dgSYtXaGZMD27oZkwPbtpmRQ9s60mLh5AAAABJi5eYAAAAZkwPbvBmTA9u2mZFD2zz80UPf6eAAQAA80UPf6+gAQAA80UPf7fgAQAAZkUPb9xmRQ/v3fNFD3+fkAEAAGZFD+/e80UPf5/AAQAAZkUPb91mRQ/v3vNFD3+fsAEAAGZFD2/cZkUP797zRQ9/n9ABAABJi7foAAAASYnyTQHSTQHSTQHSTQHSSQH6"
@@ -340,16 +344,21 @@ je 239f
 .base64 "D7YEC4gEDkiDwQFMOeE="
 jne 240b
 .base64 "SYufoAAAAEmLr6gAAABNi6ewAAAATYuvuAAAAE2Lt8AAAABNi7/IAAAASIHEsAIAAA==""#,
-        vg_cfi!(".cfi_def_cfa_offset 8"),
+        vg_cfi!(".cfi_def_cfa_offset 56"),
         r#".base64 "Zg/vwGYP78lmD+/SZg/v22YP7+RmD+/tZg/v9mYP7/9mRQ/vwGZFD+/JZkUP79JmRQ/v22ZFD+/kZkUP7+1mRQ/v9mZFD+//RTHbSIPsCA==""#,
-        vg_cfi!(".cfi_def_cfa_offset 16"),
+        vg_cfi!(".cfi_def_cfa_offset 64"),
         r#".base64 "TIkcJEiB7LACAAA=""#,
-        vg_cfi!(".cfi_def_cfa_offset 704"),
+        vg_cfi!(".cfi_def_cfa_offset 752"),
         r#".base64 "8w9/hCSgAgAA8w9/hCSQAgAA8w9/hCSAAgAA8w9/hCRwAgAA8w9/hCRgAgAA8w9/hCRQAgAA8w9/hCRAAgAA8w9/hCQwAgAA8w9/hCQgAgAA8w9/hCQQAgAA8w9/hCQAAgAA8w9/hCTwAQAA8w9/hCTgAQAA8w9/hCTQAQAA8w9/hCTAAQAA8w9/hCSwAQAA8w9/hCSgAQAA8w9/hCSQAQAA8w9/hCSAAQAA8w9/hCRwAQAA8w9/hCRgAQAA8w9/hCRQAQAA8w9/hCRAAQAA8w9/hCQwAQAA8w9/hCQgAQAA8w9/hCQQAQAA8w9/hCQAAQAA8w9/hCTwAAAA8w9/hCTgAAAA8w9/hCTQAAAA8w9/hCTAAAAA8w9/hCSwAAAA8w9/hCSgAAAA8w9/hCSQAAAA8w9/hCSAAAAA8w9/RCRw8w9/RCRg8w9/RCRQ8w9/RCRA8w9/RCQw8w9/RCQg8w9/RCQQ8w9/BCRIgcSwAgAA""#,
-        vg_cfi!(".cfi_def_cfa_offset 16"),
+        vg_cfi!(".cfi_def_cfa_offset 64"),
         r#".base64 "SIPECA==""#,
+        vg_cfi!(".cfi_def_cfa_offset 56"),
+        r#".base64 "McAxyTHSMfYx/0UxwEUxyUUx0kG7AAAAAEyJXCQITIlcJBBMiVwkGEyJXCQgSIPEKA==""#,
+        vg_cfi!(".cfi_def_cfa_offset 16"),
+        r#".base64 "RTHbXQ==""#,
         vg_cfi!(".cfi_def_cfa_offset 8"),
-        r#".base64 "McAxyTHSMfYx/0UxwEUxyUUx0sM=""#,
+        vg_cfi!(".cfi_same_value 6"),
+        r#".base64 "ww==""#,
         vg_cfi!(".cfi_endproc"),
         r".p2align 6",
         vg_aes_ocb_aesni_ktop = sym super::aes_ocb::vg_aes_ocb_aesni_ktop::vg_aes_ocb_aesni_ktop,
@@ -376,20 +385,24 @@ pub const VG_AES_OCB_OPEN_AESNI_FEATURES: verified_garbage_cpu::Features = verif
 /// * `rounds` must be 10, 12 or 14.
 /// * `tag_len` must be from 1 to 16, and `nonce_len` from 1 to 15 (RFC 7253 §3.1).
 /// * `data` must not overlap `ctx`, `nonce`, `aad`, `tag` or the arguments on the stack (distinct Rust objects never do).
-/// * None of `ctx`, `nonce`, `aad`, `data` and `tag` may overlap the return address on the stack or the 904 bytes of stack below it, or wrap around the end of the address space (no Rust object does).
+/// * None of `ctx`, `nonce`, `aad`, `data` and `tag` may overlap the return address on the stack or the 952 bytes of stack below it, or wrap around the end of the address space (no Rust object does).
 /// * The CPU must support the `aes` target feature.
 #[unsafe(naked)]
 pub(crate) unsafe extern "sysv64" fn vg_aes_ocb_open_aesni(ctx: *const [u64; 32], rounds: usize, nonce: *const u8, nonce_len: usize, aad: *const u8, aad_len: usize, data: *mut u8, len: usize, tag: *const u8, tag_len: usize) -> u32 {
     core::arch::naked_asm!(
         vg_cfi!(".cfi_startproc"),
         vg_cfi!(".cfi_undefined 3"),
-        vg_cfi!(".cfi_undefined 6"),
         vg_cfi!(".cfi_undefined 12"),
         vg_cfi!(".cfi_undefined 13"),
         vg_cfi!(".cfi_undefined 14"),
         vg_cfi!(".cfi_undefined 15"),
-        r#".base64 "SIHsgAMAAA==""#,
-        vg_cfi!(".cfi_def_cfa_offset 904"),
+        r#".base64 "VQ==""#,
+        vg_cfi!(".cfi_def_cfa_offset 16"),
+        vg_cfi!(".cfi_offset 6, -16"),
+        r#".base64 "SIPsKA==""#,
+        vg_cfi!(".cfi_def_cfa_offset 56"),
+        r#".base64 "SItEJDhIiUQkCEiLRCRASIlEJBBIi0QkSEiJRCQYSItEJFBIiUQkIDHASIHsgAMAAA==""#,
+        vg_cfi!(".cfi_def_cfa_offset 952"),
         r#".base64 "SIuEJIgDAABIiUQkCEiLhCSQAwAASIlEJBBIi4QkmAMAAEiJRCQYSIuEJKADAABIiUQkIEiJ4EiDwDBIiUQkKEiLRCQoSImYoAAAAEiJqKgAAABMiaCwAAAATImouAAAAEyJsMAAAABMibjIAAAASYnHSYn+SYm36AAAAEmJlyABAABJiY8oAQAATYmH8AAAAE2Jj/gAAABIi0QkCEmJh9AAAABIi0QkEEmJh9gAAABIi0QkIEmJh+AAAABIi0QkGEmJhzABAABJi4bwAAAASA/ISYuW+AAAAEgPykiJwUjB6T9NMcBJKchJgeCHAAAASInRSMHpP0gBwEgJyEgB0kwxwkgPyEmJR0BID8pJiVdISYtHQEgPyEmLV0hID8pIicFIwek/TTHASSnISYHghwAAAEiJ0UjB6T9IAcBICchIAdJMMcJID8hJiUdQSA/KSYlXWEgxwEmJRyBJiUco"
 call {vg_aes_ocb_aesni_ktop}
 .base64 "SYtHUEgPyEmLV1hID8pIicFIwek/TTHASSnISYHghwAAAEiJ0UjB6T9IAcBICchIAdJMMcJID8hJiUdgSA/KSYlXaEmLR2BID8hJi1doSA/KSInBSMHpP00xwEkpyEmB4IcAAABIidFIwek/SAHASAnISAHSTDHCSA/ISYmHkAAAAEgPykmJl5gAAABJi4eQAAAASA/ISYuXmAAAAEgPykiJwUjB6T9NMcBJKchJgeCHAAAASInRSMHpP0gBwEgJyEgB0kwxwkgPyEmJh0ABAABID8pJiZdIAQAASYtHUEmLV1hmTA9u4GZMD27aZkUPbONJi0dgSYtXaGZMD27oZkwPbtpmRQ9s60mLh5AAAABJi5eYAAAAZkwPbvBmTA9u2mZFD2zz80UPf6eAAQAA80UPf6+gAQAA80UPf7fgAQAAZkUPb9xmRQ/v3fNFD3+fkAEAAGZFD+/e80UPf5/AAQAAZkUPb91mRQ/v3vNFD3+fsAEAAGZFD2/cZkUP797zRQ9/n9ABAABJi7foAAAASYnyTQHSTQHSTQHSTQHSSQH6"
@@ -564,16 +577,21 @@ je 246f
 jne 247b
 246:
 .base64 "SYsHSYufoAAAAEmLr6gAAABNi6ewAAAATYuvuAAAAE2Lt8AAAABNi7/IAAAASIHEgAMAAA==""#,
-        vg_cfi!(".cfi_def_cfa_offset 8"),
+        vg_cfi!(".cfi_def_cfa_offset 56"),
         r#".base64 "Zg/vwGYP78lmD+/SZg/v22YP7+RmD+/tZg/v9mYP7/9mRQ/vwGZFD+/JZkUP79JmRQ/v22ZFD+/kZkUP7+1mRQ/v9mZFD+//RTHbSIPsCA==""#,
-        vg_cfi!(".cfi_def_cfa_offset 16"),
+        vg_cfi!(".cfi_def_cfa_offset 64"),
         r#".base64 "TIkcJEiB7IADAAA=""#,
-        vg_cfi!(".cfi_def_cfa_offset 912"),
+        vg_cfi!(".cfi_def_cfa_offset 960"),
         r#".base64 "8w9/hCRwAwAA8w9/hCRgAwAA8w9/hCRQAwAA8w9/hCRAAwAA8w9/hCQwAwAA8w9/hCQgAwAA8w9/hCQQAwAA8w9/hCQAAwAA8w9/hCTwAgAA8w9/hCTgAgAA8w9/hCTQAgAA8w9/hCTAAgAA8w9/hCSwAgAA8w9/hCSgAgAA8w9/hCSQAgAA8w9/hCSAAgAA8w9/hCRwAgAA8w9/hCRgAgAA8w9/hCRQAgAA8w9/hCRAAgAA8w9/hCQwAgAA8w9/hCQgAgAA8w9/hCQQAgAA8w9/hCQAAgAA8w9/hCTwAQAA8w9/hCTgAQAA8w9/hCTQAQAA8w9/hCTAAQAA8w9/hCSwAQAA8w9/hCSgAQAA8w9/hCSQAQAA8w9/hCSAAQAA8w9/hCRwAQAA8w9/hCRgAQAA8w9/hCRQAQAA8w9/hCRAAQAA8w9/hCQwAQAA8w9/hCQgAQAA8w9/hCQQAQAA8w9/hCQAAQAA8w9/hCTwAAAA8w9/hCTgAAAA8w9/hCTQAAAA8w9/hCTAAAAA8w9/hCSwAAAA8w9/hCSgAAAA8w9/hCSQAAAA8w9/hCSAAAAA8w9/RCRw8w9/RCRg8w9/RCRQ8w9/RCRA8w9/RCQw8w9/RCQg8w9/RCQQ8w9/BCRIgcSAAwAA""#,
-        vg_cfi!(".cfi_def_cfa_offset 16"),
+        vg_cfi!(".cfi_def_cfa_offset 64"),
         r#".base64 "SIPECA==""#,
+        vg_cfi!(".cfi_def_cfa_offset 56"),
+        r#".base64 "icAxyTHSMfYx/0UxwEUxyUUx0kG7AAAAAEyJXCQITIlcJBBMiVwkGEyJXCQgSIPEKA==""#,
+        vg_cfi!(".cfi_def_cfa_offset 16"),
+        r#".base64 "RTHbXQ==""#,
         vg_cfi!(".cfi_def_cfa_offset 8"),
-        r#".base64 "icAxyTHSMfYx/0UxwEUxyUUx0sM=""#,
+        vg_cfi!(".cfi_same_value 6"),
+        r#".base64 "ww==""#,
         vg_cfi!(".cfi_endproc"),
         r".p2align 6",
         vg_aes_ocb_aesni_ktop = sym super::aes_ocb::vg_aes_ocb_aesni_ktop::vg_aes_ocb_aesni_ktop,
@@ -597,19 +615,23 @@ jne 247b
 /// * `rounds` must be 10, 12 or 14.
 /// * `tag_len` must be from 1 to 16, and `nonce_len` from 1 to 15 (RFC 7253 §3.1).
 /// * `data` and `tag` must not overlap each other, `ctx`, `nonce`, `aad` or the arguments on the stack (distinct Rust objects never do).
-/// * None of `ctx`, `nonce`, `aad`, `data` and `tag` may overlap the return address on the stack or the 3640 bytes of stack below it, or wrap around the end of the address space (no Rust object does).
+/// * None of `ctx`, `nonce`, `aad`, `data` and `tag` may overlap the return address on the stack or the 3688 bytes of stack below it, or wrap around the end of the address space (no Rust object does).
 #[unsafe(naked)]
 pub(crate) unsafe extern "sysv64" fn vg_aes_ocb_seal(ctx: *const [u64; 32], rounds: usize, nonce: *const u8, nonce_len: usize, aad: *const u8, aad_len: usize, data: *mut u8, len: usize, tag: *mut u8, tag_len: usize) {
     core::arch::naked_asm!(
         vg_cfi!(".cfi_startproc"),
         vg_cfi!(".cfi_undefined 3"),
-        vg_cfi!(".cfi_undefined 6"),
         vg_cfi!(".cfi_undefined 12"),
         vg_cfi!(".cfi_undefined 13"),
         vg_cfi!(".cfi_undefined 14"),
         vg_cfi!(".cfi_undefined 15"),
-        r#".base64 "SIHsMA4AAA==""#,
-        vg_cfi!(".cfi_def_cfa_offset 3640"),
+        r#".base64 "VQ==""#,
+        vg_cfi!(".cfi_def_cfa_offset 16"),
+        vg_cfi!(".cfi_offset 6, -16"),
+        r#".base64 "SIPsKA==""#,
+        vg_cfi!(".cfi_def_cfa_offset 56"),
+        r#".base64 "SItEJDhIiUQkCEiLRCRASIlEJBBIi0QkSEiJRCQYSItEJFBIiUQkIDHASIHsMA4AAA==""#,
+        vg_cfi!(".cfi_def_cfa_offset 3688"),
         r#".base64 "SIuEJDgOAABIiUQkCEiLhCRADgAASIlEJBBIi4QkSA4AAEiJRCQYSIuEJFAOAABIiUQkIEiJ4EiDwDBIiUQkKEiLRCQoSImYoAAAAEiJqKgAAABMiaCwAAAATImouAAAAEyJsMAAAABMibjIAAAASYnHSYn+SYm36AAAAEmJlyABAABJiY8oAQAATYmH8AAAAE2Jj/gAAABIi0QkCEmJh9AAAABIi0QkEEmJh9gAAABIi0QkIEmJh+AAAABIi0QkGEmJhzABAABJi4bwAAAASA/ISYuW+AAAAEgPykiJwUjB6T9NMcBJKchJgeCHAAAASInRSMHpP0gBwEgJyEgB0kwxwkgPyEmJR0BID8pJiVdISYtHQEgPyEmLV0hID8pIicFIwek/TTHASSnISYHghwAAAEiJ0UjB6T9IAcBICchIAdJMMcJID8hJiUdQSA/KSYlXWEgxwEmJRyBJiUcoSYtHUEmLV1hJiYcACgAASYmXCAoAAE2Lj9gAAABJi4f4AAAASQnBScHpBU2J+kmBwgAKAABJx8MBAAAASL5tOJXMY90vAk2FyQ=="
 je 20f
 21:
@@ -702,20 +724,25 @@ call {vg_aes_encrypt_blocks}
 .base64 "D7YEC4gEDkiDwQFMOeE="
 jne 222b
 .base64 "SYufoAAAAEmLr6gAAABNi6ewAAAATYuvuAAAAE2Lt8AAAABNi7/IAAAASIHEMA4AAA==""#,
-        vg_cfi!(".cfi_def_cfa_offset 8"),
+        vg_cfi!(".cfi_def_cfa_offset 56"),
         r#".base64 "Zg/vwGYP78lmD+/SZg/v22YP7+RmD+/tZg/v9mYP7/9mRQ/vwGZFD+/JZkUP79JmRQ/v22ZFD+/kZkUP7+1mRQ/v9mZFD+//RTHbSIPsCA==""#,
-        vg_cfi!(".cfi_def_cfa_offset 16"),
+        vg_cfi!(".cfi_def_cfa_offset 64"),
         r#".base64 "TIkcJEiB7DAOAAA=""#,
-        vg_cfi!(".cfi_def_cfa_offset 3648"),
+        vg_cfi!(".cfi_def_cfa_offset 3696"),
         r#".base64 "uQAOAAA="
 223:
 .base64 "8w9/RAwg8w9/RAwQ8w9/BAzzD39EDPCD6UA="
 jne 223b
 .base64 "8w9/RCQg8w9/RCQQ8w9/BCRIgcQwDgAA""#,
-        vg_cfi!(".cfi_def_cfa_offset 16"),
+        vg_cfi!(".cfi_def_cfa_offset 64"),
         r#".base64 "SIPECA==""#,
+        vg_cfi!(".cfi_def_cfa_offset 56"),
+        r#".base64 "McAxyTHSMfYx/0UxwEUxyUUx0kG7AAAAAEyJXCQITIlcJBBMiVwkGEyJXCQgSIPEKA==""#,
+        vg_cfi!(".cfi_def_cfa_offset 16"),
+        r#".base64 "RTHbXQ==""#,
         vg_cfi!(".cfi_def_cfa_offset 8"),
-        r#".base64 "McAxyTHSMfYx/0UxwEUxyUUx0sM=""#,
+        vg_cfi!(".cfi_same_value 6"),
+        r#".base64 "ww==""#,
         vg_cfi!(".cfi_endproc"),
         r".p2align 6",
         vg_aes_encrypt_blocks = sym super::aes::vg_aes_encrypt_blocks::vg_aes_encrypt_blocks,
@@ -738,19 +765,23 @@ jne 223b
 /// * `rounds` must be 10, 12 or 14.
 /// * `tag_len` must be from 1 to 16, and `nonce_len` from 1 to 15 (RFC 7253 §3.1).
 /// * `data` must not overlap `ctx`, `nonce`, `aad`, `tag` or the arguments on the stack (distinct Rust objects never do).
-/// * None of `ctx`, `nonce`, `aad`, `data` and `tag` may overlap the return address on the stack or the 3640 bytes of stack below it, or wrap around the end of the address space (no Rust object does).
+/// * None of `ctx`, `nonce`, `aad`, `data` and `tag` may overlap the return address on the stack or the 3688 bytes of stack below it, or wrap around the end of the address space (no Rust object does).
 #[unsafe(naked)]
 pub(crate) unsafe extern "sysv64" fn vg_aes_ocb_open(ctx: *const [u64; 32], rounds: usize, nonce: *const u8, nonce_len: usize, aad: *const u8, aad_len: usize, data: *mut u8, len: usize, tag: *const u8, tag_len: usize) -> u32 {
     core::arch::naked_asm!(
         vg_cfi!(".cfi_startproc"),
         vg_cfi!(".cfi_undefined 3"),
-        vg_cfi!(".cfi_undefined 6"),
         vg_cfi!(".cfi_undefined 12"),
         vg_cfi!(".cfi_undefined 13"),
         vg_cfi!(".cfi_undefined 14"),
         vg_cfi!(".cfi_undefined 15"),
-        r#".base64 "SIHsMA4AAA==""#,
-        vg_cfi!(".cfi_def_cfa_offset 3640"),
+        r#".base64 "VQ==""#,
+        vg_cfi!(".cfi_def_cfa_offset 16"),
+        vg_cfi!(".cfi_offset 6, -16"),
+        r#".base64 "SIPsKA==""#,
+        vg_cfi!(".cfi_def_cfa_offset 56"),
+        r#".base64 "SItEJDhIiUQkCEiLRCRASIlEJBBIi0QkSEiJRCQYSItEJFBIiUQkIDHASIHsMA4AAA==""#,
+        vg_cfi!(".cfi_def_cfa_offset 3688"),
         r#".base64 "SIuEJDgOAABIiUQkCEiLhCRADgAASIlEJBBIi4QkSA4AAEiJRCQYSIuEJFAOAABIiUQkIEiJ4EiDwDBIiUQkKEiLRCQoSImYoAAAAEiJqKgAAABMiaCwAAAATImouAAAAEyJsMAAAABMibjIAAAASYnHSYn+SYm36AAAAEmJlyABAABJiY8oAQAATYmH8AAAAE2Jj/gAAABIi0QkCEmJh9AAAABIi0QkEEmJh9gAAABIi0QkIEmJh+AAAABIi0QkGEmJhzABAABJi4bwAAAASA/ISYuW+AAAAEgPykiJwUjB6T9NMcBJKchJgeCHAAAASInRSMHpP0gBwEgJyEgB0kwxwkgPyEmJR0BID8pJiVdISYtHQEgPyEmLV0hID8pIicFIwek/TTHASSnISYHghwAAAEiJ0UjB6T9IAcBICchIAdJMMcJID8hJiUdQSA/KSYlXWEgxwEmJRyBJiUcoSYtHUEmLV1hJiYcACgAASYmXCAoAAE2Lj9gAAABJi4f4AAAASQnBScHpBU2J+kmBwgAKAABJx8MBAAAASL5tOJXMY90vAk2FyQ=="
 je 20f
 21:
@@ -860,20 +891,25 @@ je 226f
 jne 227b
 226:
 .base64 "SYsHSYufoAAAAEmLr6gAAABNi6ewAAAATYuvuAAAAE2Lt8AAAABNi7/IAAAASIHEMA4AAA==""#,
-        vg_cfi!(".cfi_def_cfa_offset 8"),
+        vg_cfi!(".cfi_def_cfa_offset 56"),
         r#".base64 "Zg/vwGYP78lmD+/SZg/v22YP7+RmD+/tZg/v9mYP7/9mRQ/vwGZFD+/JZkUP79JmRQ/v22ZFD+/kZkUP7+1mRQ/v9mZFD+//RTHbSIPsCA==""#,
-        vg_cfi!(".cfi_def_cfa_offset 16"),
+        vg_cfi!(".cfi_def_cfa_offset 64"),
         r#".base64 "TIkcJEiB7DAOAAA=""#,
-        vg_cfi!(".cfi_def_cfa_offset 3648"),
+        vg_cfi!(".cfi_def_cfa_offset 3696"),
         r#".base64 "uQAOAAA="
 228:
 .base64 "8w9/RAwg8w9/RAwQ8w9/BAzzD39EDPCD6UA="
 jne 228b
 .base64 "8w9/RCQg8w9/RCQQ8w9/BCRIgcQwDgAA""#,
-        vg_cfi!(".cfi_def_cfa_offset 16"),
+        vg_cfi!(".cfi_def_cfa_offset 64"),
         r#".base64 "SIPECA==""#,
+        vg_cfi!(".cfi_def_cfa_offset 56"),
+        r#".base64 "icAxyTHSMfYx/0UxwEUxyUUx0kG7AAAAAEyJXCQITIlcJBBMiVwkGEyJXCQgSIPEKA==""#,
+        vg_cfi!(".cfi_def_cfa_offset 16"),
+        r#".base64 "RTHbXQ==""#,
         vg_cfi!(".cfi_def_cfa_offset 8"),
-        r#".base64 "icAxyTHSMfYx/0UxwEUxyUUx0sM=""#,
+        vg_cfi!(".cfi_same_value 6"),
+        r#".base64 "ww==""#,
         vg_cfi!(".cfi_endproc"),
         r".p2align 6",
         vg_aes_encrypt_blocks = sym super::aes::vg_aes_encrypt_blocks::vg_aes_encrypt_blocks,
