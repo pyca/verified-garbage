@@ -133,7 +133,7 @@ structure SaveArgsFacts (api : Api) (stack b : Nat) : Prop where
 (`PostLocalP`). -/
 structure SaveArgsFactsP (api : Api) (stack b : Nat) : Prop where
   uniform : ∃ pre post leak, (∀ n, api.contract abi n = api.sig.contract abi pre post api.writeArgs n leak) ∧
-    PreLocalA api.sig pre ∧ PostLocalP api.sig pre post ∧ Sig.LeakLocalL abi.ptrBits api.sig leak
+    PreLocalA api.sig pre ∧ PostLocalP api.sig pre post ∧ Sig.LeakLocalLP abi.ptrBits api.sig pre leak
   args : 6 ≤ (api.sig.words abi.ptrBits).length ∧ 0 < nStack api.sig
   frame : 8 * nStack api.sig + 8 ≤ b ∧ b < 4096 ∧ b % 16 = 8
   sat : ∃ s, (api.contract abi (stack + b + 8)).pre s
@@ -141,7 +141,7 @@ structure SaveArgsFactsP (api : Api) (stack b : Nat) : Prop where
 theorem SaveArgsFacts.toP {api : Api} {stack b : Nat} (h : SaveArgsFacts api stack b) :
     SaveArgsFactsP api stack b :=
   let ⟨⟨pre, post, leak, hu, hlp, hlq, hll⟩, ha, hf, hs⟩ := h
-  ⟨⟨pre, post, leak, hu, hlp, hlq.toP, hll⟩, ha, hf, hs⟩
+  ⟨⟨pre, post, leak, hu, hlp, hlq.toP, hll.toP⟩, ha, hf, hs⟩
 
 /-- An `Unscrubbed` function's code `c` with its cleanup, in a frame that
 saves `rbp` and copies its stack arguments, meets its `Api`'s contract for
@@ -346,7 +346,7 @@ theorem VerifiedScrubbed.saveArgsFns {x : String} {xs : List String} {sig : Sig}
     (hsp : c.all (fun i => !isa.writesSp i) = true) (hd : c.x86_64Depth ≤ stack)
     (hpre : PreLocalA sig pre) (hpost : PostLocalP sig pre post)
     {rb' : Nat} (hpostOut : PostOut (sig.contract abi pre post wa (stack + b + 8) leak) rb')
-    (hleak : Sig.LeakLocalL abi.ptrBits sig leak)
+    (hleak : Sig.LeakLocalLP abi.ptrBits sig pre leak)
     (hin : ∀ n ∈ UpperLock.inames c, n ∈ x :: xs)
     (hsat : ∃ s, (sig.contract abi pre post wa (stack + b + 8) leak).pre s)
     (hst : stack + b + 16 ≤ 2 ^ 64) :

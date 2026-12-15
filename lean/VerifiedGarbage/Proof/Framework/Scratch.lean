@@ -502,6 +502,25 @@ def Sig.LeakLocalL (pb : Nat) (sig : Sig) : Option (Curry (sig.words pb) (Mem �
   | none => True
   | some f => Sig.Local pb sig f
 
+/-- `Sig.LeakLocalL`, where the precondition holds of the first memory: a
+leak may read a region whose length the precondition fixes. -/
+def Sig.LeakLocalLP (pb : Nat) (sig : Sig) (pre : Curry (sig.words pb) (Mem → Prop)) :
+    Option (Curry (sig.words pb) (Mem → List Nat)) → Prop
+  | none => True
+  | some f => ∀ vs m₁ m₂, vs.length = (sig.words pb).length → Curry.apply _ pre vs m₁ →
+      (∀ b ∈ Sig.bufs sig.params vs, ∀ a, b.1.Contains a 1 → m₁ a = m₂ a) →
+      (∀ r ∈ Sig.lists pb m₁ sig.params vs, ∀ a, r.Contains a 1 → m₁ a = m₂ a) →
+      Curry.apply _ f vs m₁ = Curry.apply _ f vs m₂
+
+/-- A leak local within the buffers and the lists is so under any
+precondition. -/
+theorem Sig.LeakLocalL.toP {pb : Nat} {sig : Sig} {pre : Curry (sig.words pb) (Mem → Prop)}
+    {leak : Option (Curry (sig.words pb) (Mem → List Nat))}
+    (h : Sig.LeakLocalL pb sig leak) : Sig.LeakLocalLP pb sig pre leak := by
+  cases leak with
+  | none => trivial
+  | some f => exact fun vs m₁ m₂ hl _ hb hr => h vs m₁ m₂ hl hb hr
+
 /-- A leak local within the buffers is local within the buffers and the
 lists. -/
 theorem Sig.LeakLocal.toL {pb : Nat} {sig : Sig} {leak : Option (Curry (sig.words pb) (Mem → List Nat))}

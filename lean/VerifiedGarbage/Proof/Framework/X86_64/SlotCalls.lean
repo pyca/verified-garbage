@@ -637,7 +637,7 @@ theorem verifiedScrubbedSlottedA {name x : String} {xs : List String} {c c' : Pr
       Curry.apply (sig.words abi.ptrBits) post vs m m₁ r →
         Curry.apply (sig.words abi.ptrBits) post vs m m₂ r)
     (hsat : ∃ s, (sig.contract abi pre post wa (stack + bytes + 8 + b + 8) leak).pre s)
-    (hleak : Sig.LeakLocalL abi.ptrBits sig leak)
+    (hleak : Sig.LeakLocalLP abi.ptrBits sig pre leak)
     (hrb : sig.retBits 64 = rb := by rfl) (hl : litSide (stack + bytes + 8) rb = true := by decide) :
     VerifiedScrubbed target
       (Impl.Save.X86_64.withSaveArgs b (nStack sig) (scrubAll v rb (stack + bytes + 8) (forwardS bytes (nStack sig) (x :: xs) name c')))
@@ -647,7 +647,11 @@ theorem verifiedScrubbedSlottedA {name x : String} {xs : List String} {c c' : Pr
   have h₀ := verifiedScrubbedSlotted (name := name) v h hc hsp hside hk hb (by omega)
     (fun vs m₁ m₂ hl hb hls hp => hpre vs m₁ m₂ hl hb hls hp)
     hpost hpostOut hsat₀
-    (fun f hf vs m₁ m₂ hl _ hb hls => by subst hf; exact hleak vs m₁ m₂ hl hb hls) hrb hl
+    (fun f hf vs m₁ m₂ hl hp hb hls => by
+      subst hf
+      have e := Sig.lists_eq_of_agree 64 hls
+      exact (hleak vs m₂ m₁ hl hp (fun b hb' a ha => (hb b hb' a ha).symm)
+        (fun r hr a ha => (hls r (e ▸ hr) a ha).symm)).symm) hrb hl
   subst hrb
   simp only [calleeSide_eq, lvAll_eq, Bool.and_eq_true, decide_eq_true_eq, List.isEmpty_iff] at hside
   obtain ⟨⟨hd, -⟩, hn⟩ := hside

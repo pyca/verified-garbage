@@ -486,10 +486,10 @@ theorem privatePrecomputeVia_scrubbed {name : String} {body : Prog isa}
         | none => r = 0 ∧ Spec.Rsa.wordsAt m₂ pre preLen.toNat = List.replicate preLen.toNat 0)
     rw [Proof.Ffdh.X86_64.Scrub.wordsAt_of bpre (Nat.le_refl _)]
     exact id
-  · intro vs m₁ m₂ hl hb _
+  · intro vs m₁ m₂ hl _ hb _
     revert vs
     refine @(forall_length (n := 10) ?_)
-    intro pre preLen n nLen p pLen q qLen scratch scratchLen hb _
+    intro pre preLen n nLen p pLen q qLen scratch scratchLen _ hb _
     simp only [Spec.Rsa.privatePrecomputeSig, Sig.bufs, List.mem_cons, List.not_mem_nil, or_false,
       forall_eq_or_imp, forall_eq, Elem.size] at hb
     obtain ⟨-, bn, -⟩ := hb
@@ -548,7 +548,8 @@ theorem crtValues_saveFacts : SaveArgsFactsP Spec.Rsa.crtValuesApi 16 88 where
         simp only [Proof.Rsa.X86_64.Scrub.toNat_sw0] at h ⊢
         rw [Proof.Ffdh.X86_64.Scrub.bytesAt_of hb.2.2.2.1, Proof.Ffdh.X86_64.Scrub.bytesAt_of hb.2.2.2.2.1, Proof.Ffdh.X86_64.Scrub.bytesAt_of hb.2.2.2.2.2.1, Proof.Ffdh.X86_64.Scrub.bytesAt_of hb.2.2.2.2.2.2.1]
         exact h
-    · show Sig.Local abi.ptrBits Spec.Rsa.crtValuesSig _
+    · refine Sig.LeakLocalL.toP ?_
+      show Sig.Local abi.ptrBits Spec.Rsa.crtValuesSig _
       intro vs m₁ m₂ hl hb _
       match vs, hl with
       | [dp, dpLen, dq, dqLen, qinv, qinvLen, n, nLen, p, pLen, q, qLen, d, dLen, sc, scLen], _ =>
@@ -599,7 +600,8 @@ theorem recoverPrimesDet_saveFacts : SaveArgsFactsP Spec.Rsa.recoverPrimesDetApi
         simp only [Proof.Rsa.X86_64.Scrub.toNat_sw0] at h ⊢
         rw [Proof.Ffdh.X86_64.Scrub.bytesAt_of hb.2.2.1, Proof.Ffdh.X86_64.Scrub.bytesAt_of hb.2.2.2.1, Proof.Ffdh.X86_64.Scrub.bytesAt_of hb.2.2.2.2.1]
         exact h
-    · show Sig.Local abi.ptrBits Spec.Rsa.recoverPrimesDetSig _
+    · refine Sig.LeakLocalL.toP ?_
+      show Sig.Local abi.ptrBits Spec.Rsa.recoverPrimesDetSig _
       intro vs m₁ m₂ hl hb _
       match vs, hl with
       | [p, pLen, q, qLen, n, nLen, e, eLen, d, dLen, sc, scLen], _ =>
@@ -659,7 +661,8 @@ theorem checkKey_saveFacts : SaveArgsFactsP Spec.Rsa.checkKeyApi 16 104 where
         rw [Proof.Ffdh.X86_64.Scrub.bytesAt_of hb.1, Proof.Ffdh.X86_64.Scrub.bytesAt_of hb.2.1, Proof.Ffdh.X86_64.Scrub.bytesAt_of hb.2.2.1, Proof.Ffdh.X86_64.Scrub.bytesAt_of hb.2.2.2.1, Proof.Ffdh.X86_64.Scrub.bytesAt_of hb.2.2.2.2.1,
           e₁ _ hdp.symm, e₂ _ hdq.symm, e₃ _ hqi.symm]
         exact h
-    · show Sig.Local abi.ptrBits Spec.Rsa.checkKeySig _
+    · refine Sig.LeakLocalL.toP ?_
+      show Sig.Local abi.ptrBits Spec.Rsa.checkKeySig _
       intro vs m₁ m₂ hl hb _
       match vs, hl with
       | [n, nLen, e, eLen, d, dLen, p, pLen, q, qLen, dp, dpLen, dq, dqLen, qinv, qinvLen, sc, scLen], _ =>

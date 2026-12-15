@@ -141,10 +141,10 @@ theorem derive_scrubbed [c : CompressImpl] (v : Proof.Blake2.X86_64.Backend) (na
       (bytesAt m salt saltLen.toNat) (bytesAt m sec secLen.toNat) (bytesAt m ad adLen.toNat)
     rw [bytes_in hb.2.2.2.2.2.2]
     exact h
-  · intro vs m₁ m₂ hl hb _
+  · intro vs m₁ m₂ hl _ hb _
     revert vs
     refine @(forall_length (n := 18) ?_)
-    intro kind pw pwLen salt saltLen it mc lanes threads sec secLen ad adLen mem blocks scr out outLen hb _
+    intro kind pw pwLen salt saltLen it mc lanes threads sec secLen ad adLen mem blocks scr out outLen _ hb _
     simp only [Spec.Argon2.deriveSig, Sig.bufs, List.mem_cons, List.not_mem_nil, or_false,
       forall_eq_or_imp, forall_eq, Elem.size] at hb
     obtain ⟨b1, b2, b3, b4, -⟩ := hb

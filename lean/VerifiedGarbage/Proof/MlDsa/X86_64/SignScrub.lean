@@ -341,7 +341,7 @@ theorem signMessage_saved {p : Params} {x : String} {xs : List String} {v : VecL
       (signMessageContract p (X86_64.abi.withFns (x :: xs)) 304) 32 := by
   refine VerifiedScrubbed.saveArgsFns (sig := signMessageSig p) (b := 24) h (by show 6 ≤ 8; decide) (by show 0 < 2; decide) (by show 8 * 2 + 8 ≤ 24 ∧ _; decide)
     (scrubKs_spSafe hsp) (scrubKs_depth_of hd (by decide)) (PreLocalA.const fun vs _ m₂ _ => (congrFun (Curry.apply_const (fun _ => True) _ vs) m₂).mpr trivial) (fun vs m₁ m₂ m' r hl _ hb _ h => ?_)
-    (Proof.MlDsa.X86_64.Scrub.signMessageOut (p := p) (stack := 304)) (fun vs m₁ m₂ hl hb _ => ?_)
+    (Proof.MlDsa.X86_64.Scrub.signMessageOut (p := p) (stack := 304)) (fun vs m₁ m₂ hl _ hb _ => ?_)
     (fun n hn => by unfold scrubAll at hn; rw [scrubKs_inames_eq] at hn; exact hin n hn) hsat (by decide)
   · match vs, hl with
     | [sk, msg, ml, ctx, cl, rnd, sig, sc], _ =>
@@ -380,7 +380,7 @@ theorem preparedSignMessage_saved {p : Params} {x : String} {xs : List String} {
   have hsk : p.skLen ≤ preparedSecretKeyBytes p := by unfold preparedSecretKeyBytes; omega
   refine VerifiedScrubbed.saveArgsFns (sig := preparedSignMessageSig p) (b := 24) h (by show 6 ≤ 8; decide) (by show 0 < 2; decide) (by show 8 * 2 + 8 ≤ 24 ∧ _; decide)
     (scrubKs_spSafe hsp) (scrubKs_depth_of hd (by decide)) (fun vs m₁ m₂ hl hb _ h => ?_) (fun vs m₁ m₂ m' r hl _ hb _ h => ?_)
-    (Proof.MlDsa.X86_64.Scrub.preparedSignMessageOut (p := p) (stack := 304)) (fun vs m₁ m₂ hl hb _ => ?_)
+    (Proof.MlDsa.X86_64.Scrub.preparedSignMessageOut (p := p) (stack := 304)) (fun vs m₁ m₂ hl _ hb _ => ?_)
     (fun n hn => by unfold scrubAll at hn; rw [scrubKs_inames_eq] at hn; exact hin n hn) hsat (by decide)
   · match vs, hl with
     | [sk, msg, ml, ctx, cl, rnd, sig, sc], _ =>

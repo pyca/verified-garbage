@@ -442,7 +442,7 @@ theorem narrowA_pub (hk : 6 ≤ (sig.words abi.ptrBits).length)
     (h₁ : (sig.contract abi pre post wa (stack + b + 8) leak).pre s₁)
     (h₂ : (sig.contract abi pre post wa (stack + b + 8) leak).pre s₂)
     (hp : (sig.contract abi pre post wa (stack + b + 8) leak).pub s₁ s₂)
-    (hleak : Sig.LeakLocalL abi.ptrBits sig leak := by trivial) :
+    (hleak : Sig.LeakLocalLP abi.ptrBits sig pre leak := by trivial) :
     (sig.contract abi pre post wa stack leak).pub (narrowA sig b s₁) (narrowA sig b s₂) := by
   rw [pubL_args hk] at hp
   obtain ⟨⟨⟨hsp, hmx⟩, hlk⟩, hpa, hdesc⟩ := hp
@@ -457,9 +457,11 @@ theorem narrowA_pub (hk : 6 ≤ (sig.words abi.ptrBits).length)
       have l₁ := allArgs_length sig s₁ hk
       have l₂ := allArgs_length sig s₂ hk
       show Curry.apply _ f _ _ = Curry.apply _ f _ _
-      rw [← hleak _ _ _ l₁ (fun b' hb' x hx => (narrowA_agree hk hb hb1 h₁ b' hb' x hx).symm)
+      rw [← hleak _ _ _ l₁ ((pre_args hk).mp h₁).2.2.2.2.2.2
+          (fun b' hb' x hx => (narrowA_agree hk hb hb1 h₁ b' hb' x hx).symm)
           (fun r hr x hx => (narrowA_agreeLists hk hb hb1 h₁ r hr x hx).symm),
-        ← hleak _ _ _ l₂ (fun b' hb' x hx => (narrowA_agree hk hb hb1 h₂ b' hb' x hx).symm)
+        ← hleak _ _ _ l₂ ((pre_args hk).mp h₂).2.2.2.2.2.2
+          (fun b' hb' x hx => (narrowA_agree hk hb hb1 h₂ b' hb' x hx).symm)
           (fun r hr x hx => (narrowA_agreeLists hk hb hb1 h₂ r hr x hx).symm)]
       exact hlk
   · have hx : r.Contains (r.base + BitVec.ofNat 64 i) 1 := Region.contains_ofNat r.base hi
@@ -731,7 +733,7 @@ theorem argsVerified {c : Prog isa} {Q : State → State → Prop} (hQ : SymsOnl
       Curry.apply (sig.words abi.ptrBits) post vs m₁ m' r →
         Curry.apply (sig.words abi.ptrBits) post vs m₂ m' r)
     {rb' : Nat} (hpostOut : Scrub.PostOut (sig.contract abi pre post wa (stack + b + 8) leak) rb')
-    (hleak : Sig.LeakLocalL abi.ptrBits sig leak)
+    (hleak : Sig.LeakLocalLP abi.ptrBits sig pre leak)
     (hsat : ∃ s, (sig.contract abi pre post wa (stack + b + 8) leak).pre s) :
     Verified target (argsFrame b (nStack sig) c) (argsKin ((sig.contract abi pre post wa (stack + b + 8) leak).andPub Q)) := by
   have hct := h.2.1
@@ -898,7 +900,7 @@ theorem pre_agree (hk : 6 ≤ (sig.words abi.ptrBits).length)
 second's registers, regions, MXCSR and bytes in the regions, if the leak
 reads memory only within the buffers and the lists of slices. -/
 theorem pub_agree (hk : 6 ≤ (sig.words abi.ptrBits).length)
-    (hleak : Sig.LeakLocalL abi.ptrBits sig leak)
+    (hleak : Sig.LeakLocalLP abi.ptrBits sig pre leak)
     {s₁ s s' : State} (hs₁ : (sig.contract abi pre post wa stack leak).pre s₁)
     (hs : (sig.contract abi pre post wa stack leak).pre s) (hreg : s₁.rd ++ s₁.wr = s.rd ++ s.wr)
     (hg : s'.gpr = s.gpr) (hmx : s'.mxcsr = s.mxcsr)
@@ -920,7 +922,7 @@ theorem pub_agree (hk : 6 ≤ (sig.words abi.ptrBits).length)
     | none => trivial
     | some f =>
       show Curry.apply _ f _ _ = Curry.apply _ f _ _
-      rw [← hleak _ _ _ hlen (fun b hb x hx => (hm x ⟨b.1, hall b (by
+      rw [← hleak _ _ _ hlen ((pre_args hk).mp hs).2.2.2.2.2.2 (fun b hb x hx => (hm x ⟨b.1, hall b (by
           simp only [allRegions, bufRegions, List.mem_append]; exact .inl (.inl hb)), hx⟩).symm)
         (fun r hr x hx => (hLm r hr x hx).symm)]
       exact hl
@@ -1077,7 +1079,7 @@ theorem argsNoResidue {c : Prog isa} {rb : Nat} {Q : State → State → Prop} (
       Curry.apply (sig.words abi.ptrBits) post vs m₁ m' r →
         Curry.apply (sig.words abi.ptrBits) post vs m₂ m' r)
     {rb' : Nat} (hpostOut : Scrub.PostOut (sig.contract abi pre post wa (stack + b + 8) leak) rb')
-    (hleak : Sig.LeakLocalL abi.ptrBits sig leak)
+    (hleak : Sig.LeakLocalLP abi.ptrBits sig pre leak)
     (hsy : ∀ s₁ s₂, (sig.contract abi pre post wa (stack + b + 8) leak).pre s₁ →
       (sig.contract abi pre post wa (stack + b + 8) leak).pre s₂ →
       ((sig.contract abi pre post wa (stack + b + 8) leak).andPub Q).pub s₁ s₂ →
@@ -1271,7 +1273,7 @@ theorem VerifiedScrubbed.saveArgsQ {c : Prog isa} {rb : Nat} {Q : State → Stat
       Curry.apply (sig.words abi.ptrBits) post vs m₁ m' r →
         Curry.apply (sig.words abi.ptrBits) post vs m₂ m' r)
     {rb' : Nat} (hpostOut : Scrub.PostOut (sig.contract abi pre post wa (stack + b + 8) leak) rb')
-    (hleak : Sig.LeakLocalL abi.ptrBits sig leak)
+    (hleak : Sig.LeakLocalLP abi.ptrBits sig pre leak)
     (hsy : ∀ s₁ s₂, (sig.contract abi pre post wa (stack + b + 8) leak).pre s₁ →
       (sig.contract abi pre post wa (stack + b + 8) leak).pre s₂ →
       ((sig.contract abi pre post wa (stack + b + 8) leak).andPub Q).pub s₁ s₂ →
@@ -1332,7 +1334,7 @@ theorem VerifiedScrubbed.saveArgs {c : Prog isa} {rb : Nat}
       Curry.apply (sig.words abi.ptrBits) post vs m₁ m' r →
         Curry.apply (sig.words abi.ptrBits) post vs m₂ m' r)
     {rb' : Nat} (hpostOut : Scrub.PostOut (sig.contract abi pre post wa (stack + b + 8) leak) rb')
-    (hleak : Sig.LeakLocalL abi.ptrBits sig leak)
+    (hleak : Sig.LeakLocalLP abi.ptrBits sig pre leak)
     (hsy : ∀ s₁ s₂, (sig.contract abi pre post wa (stack + b + 8) leak).pre s₁ →
       (sig.contract abi pre post wa (stack + b + 8) leak).pre s₂ →
       (sig.contract abi pre post wa (stack + b + 8) leak).pub s₁ s₂ →
