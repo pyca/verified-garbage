@@ -1,7 +1,6 @@
 module
 
 public import VerifiedGarbage.Proof.Framework.X86_64.StackScratch
-import VerifiedGarbage.Proof.Framework.X86_64.StackScratchWipe
 import VerifiedGarbage.Proof.Framework.X86_64.CallSp
 import VerifiedGarbage.Proof.Framework.X86_64.CallWipe
 import VerifiedGarbage.Proof.Framework.X86_64.RelCT
@@ -280,42 +279,6 @@ theorem Verified.stackScratchCall {name : String} {c : Prog isa}
       (let ⟨s, hs⟩ := hsat; ⟨_, narrow_pre (stack := stack + 8) hk hb hst hs hl⟩)
   exact Verified.stackScratch hc hk hb hst (by simpa only [Code.all] using hsp)
     (by simp only [Code.x86_64Depth]; omega_using [hd]) hpostOut hsat hl
-
-
-/-- `Verified.stackScratchCall`, zeroing the first `words` quadwords of the
-buffer after the call (`withStackScratchWiped` of a call), as
-`Verified.stackScratchWiped`. -/
-theorem Verified.stackScratchWipedCall {name : String} {c : Prog isa} {words : Nat}
-    (h : Verified target c (Sig.scratchContract abi sig nm e n pre post wa stack))
-    (hk : (sig.words abi.ptrBits).length < 6)
-    (hb : 0 < bytes ∧ bytes < 4096 ∧ bytes % 8 = 0 ∧ 8 + n * e.size ≤ bytes)
-    (hst : stack + 8 + bytes + 8 ≤ 2 ^ 64)
-    (hsp : c.all (fun i => !isa.writesSp i) = true) (hd : c.x86_64Depth ≤ stack)
-    (hw : 8 * words ≤ n * e.size)
-    (hpre : ∀ vs m₁ m₂, vs.length = (sig.words abi.ptrBits).length →
-      (∀ b ∈ Sig.bufs sig.params vs, ∀ a, b.1.Contains a 1 → m₁ a = m₂ a) →
-      Curry.apply (sig.words abi.ptrBits) pre vs m₁ → Curry.apply (sig.words abi.ptrBits) pre vs m₂)
-    (hpost : ∀ vs m₁ m₂ m' x, vs.length = (sig.words abi.ptrBits).length →
-      (∀ b ∈ Sig.bufs sig.params vs, ∀ a, b.1.Contains a 1 → m₁ a = m₂ a) →
-      Curry.apply (sig.words abi.ptrBits) post vs m₁ m' x →
-        Curry.apply (sig.words abi.ptrBits) post vs m₂ m' x)
-    (hpostOut : ∀ vs m m₁ m₂ r, vs.length = (sig.words abi.ptrBits).length →
-      (∀ b ∈ Sig.bufs sig.params vs, ∀ a, b.1.Contains a 1 → m₁ a = m₂ a) →
-      Curry.apply (sig.words abi.ptrBits) post vs m m₁ r →
-        Curry.apply (sig.words abi.ptrBits) post vs m m₂ r)
-    (hsat : ∃ s, (sig.contract abi pre post wa (stack + 8 + bytes)).pre s)
-    (hl : Sig.noLists sig.params = true := by decide) :
-    Verified target
-      (withStackScratchWiped bytes (argRegs.getD (sig.words abi.ptrBits).length .rax) words (.call name c))
-      (sig.contract abi pre post wa (stack + 8 + bytes)) := by
-  have hk' : ((sig.withScratch nm e n).words abi.ptrBits).length ≤ 6 := by
-    rw [words_withScratch_length]; omega_using [hk]
-  have hc : Verified target (.call name c) (Sig.scratchContract abi sig nm e n pre post wa (stack + 8)) :=
-    Verified.callSig h hk' (Sig.noLists_withScratch nm e n hl) hsp hd (by omega_using [hst, hb.1])
-      (pre_withScratch_local hpre) (post_withScratch_local hpost)
-      (let ⟨s, hs⟩ := hsat; ⟨_, narrow_pre (stack := stack + 8) hk hb hst hs hl⟩)
-  exact Verified.stackScratchWiped hc hk hb hst (by simpa only [Code.all] using hsp)
-    (by simp only [Code.x86_64Depth]; omega_using [hd]) hw hpostOut hsat hl
 
 end
 

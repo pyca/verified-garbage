@@ -3,7 +3,6 @@ module
 public import VerifiedGarbage.Proof.Poly1305.X86_64.Finalize
 public import VerifiedGarbage.Impl.StackScratch.X86_64
 import VerifiedGarbage.Proof.Framework.X86_64.StackScratch
-import VerifiedGarbage.Proof.Framework.X86_64.StackScratchCall
 import VerifiedGarbage.Proof.Poly1305.X86_64.Lit
 import VerifiedGarbage.Proof.Framework.Offset
 import VerifiedGarbage.Proof.Framework.RegionsSub
@@ -266,23 +265,18 @@ theorem update_framed (v : BlocksImpl) :
 working space. -/
 def finalizeFrameSat : State := { finalizeSat with wr := [⟨0x1000, 128⟩, ⟨0x3000, 16⟩] }
 
-theorem finalizeFrameSat_pre : ∃ s, (Spec.Poly1305.finalizeContract X86_64.abi 144).pre s := by
+theorem finalizeFrameSat_pre : ∃ s, (Spec.Poly1305.finalizeContract X86_64.abi 136).pre s := by
   implies_sat [Spec.Poly1305.finalizeContract, Spec.Poly1305.finalizeSig,
     Spec.Poly1305.finalizePost, X86_64.abi, X86_64.argRegs] [finalizeFrameSat, finalizeSat]
     using finalizeFrameSat
 
-/-- `vg_poly1305_finalize`: a call of `vg_poly1305_finalize_scratch`, with its
-working space in a frame of its own. -/
 theorem finalize_framed :
     Verified X86_64.target
-      (Impl.StackScratch.X86_64.withStackScratch 136 .rcx
-        (.call "vg_poly1305_finalize_scratch" Impl.Poly1305.X86_64.finalize))
-      (Spec.Poly1305.finalizeContract X86_64.abi 144) :=
-  X86_64.Verified.stackScratchCall (sig := Spec.Poly1305.finalizeSig) (nm := "scratch") (e := .u64)
+      (Impl.StackScratch.X86_64.withStackScratch 136 .rcx Impl.Poly1305.X86_64.finalize)
+      (Spec.Poly1305.finalizeContract X86_64.abi 136) :=
+  X86_64.Verified.stackScratch (hpostOut := Proof.Poly1305.finalizePostOut_local _) (sig := Spec.Poly1305.finalizeSig) (nm := "scratch") (e := .u64)
     (n := 16) (post := Spec.Poly1305.finalizePost X86_64.abi.ptrBits) (wa := false) (stack := 0)
     (bytes := 136) finalize_verified (by decide) (by decide) (by decide)
-    (Code.all_of_spTest (by lit_decide)) (by lit_decide)
-    (fun _ _ _ _ _ _ => by simp only [Curry.apply_const])
-    (Proof.Poly1305.finalizePost_local _) (Proof.Poly1305.finalizePostOut_local _) finalizeFrameSat_pre
+    (Code.all_of_spTest (by lit_decide)) (by lit_decide) finalizeFrameSat_pre
 
 end VG.Proof.Poly1305.X86_64

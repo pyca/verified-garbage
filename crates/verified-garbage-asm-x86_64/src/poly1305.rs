@@ -35,15 +35,20 @@ pub(crate) unsafe extern "sysv64" fn vg_poly1305_init(state: *mut [u64; 16], key
 /// * `out` must be valid for reads and writes of 16 bytes.
 /// * The contents of `state` on return are unspecified.
 /// * `state` and `out` must not overlap each other (distinct Rust objects never do).
-/// * Neither `state` nor `out` may overlap the return address on the stack or the 144 bytes of stack below it, or wrap around the end of the address space (no Rust object does).
+/// * Neither `state` nor `out` may overlap the return address on the stack or the 136 bytes of stack below it, or wrap around the end of the address space (no Rust object does).
 #[unsafe(naked)]
 pub(crate) unsafe extern "sysv64" fn vg_poly1305_finalize(state: *mut [u64; 16], count: u64, out: *mut [u8; 16]) {
     core::arch::naked_asm!(
-        r#".base64 "SIHsiAAAAEiJ4UiDwQg="
-call {vg_poly1305_finalize_scratch}
-.base64 "SIHEiAAAAGYP78BmD+/JZg/v0mYP79tmD+/kZg/v7WYP7/ZmD+//ZkUP78BmRQ/vyWZFD+/SZkUP79tmRQ/v5GZFD+/tZkUP7/ZmRQ/v/0iD7AhIgeyIAAAASIHEiAAAAEiDxAgxwDHJMdIx9jH/RTHARTHJRTHSRTHbww=="
+        r#".base64 "SIHsiAAAAEiJ4UiDwQhIidFIifJIg+IPSIlfSEiJb1BMiWdYTIlvYEyJd2hMiX9wSLj///8P/P//D0yLRxhJIcBIuPz//w/8//8PTItPIEkhwU2JyknB6gJNAcpMix9Ii18ISItvEEiF0g=="
+je 20f
+.base64 "uAAAAABJidQ="
+21:
+.base64 "QohEJzhJg8QBSYP8EA=="
+jne 21b
+.base64 "uAEAAACIRBc4TANfOEgTX0BIg9UATInYSffhSYnGSYnXTInYSffgSYnDSYnVSInYSffgSQHGSRHXSInYSffiSQHDSRHVSInrSQ+v2kkB3kmD1wBMietJD6/oTAHzSRHvTIn4SIPg/EyJ/UiD5QNJwe8CTAH4SQHDSIPTAEiD1QA="
+20:
+.base64 "TInYSIPABUiJ2kiD0gBJiexJg9QATYnlScHtAkG+AAAAAE0p7kmD5ANMMdhMIfBJMcNIMdpMIfJIMdNJMexNIfRMMeVMA18oSBNfMEyJGUiJWQhIi19ISItvUEyLZ1hMi29gTIt3aEyLf3BIgcSIAAAAZg/vwGYP78lmD+/SZg/v22YP7+RmD+/tZg/v9mYP7/9mRQ/vwGZFD+/JZkUP79JmRQ/v22ZFD+/kZkUP7+1mRQ/v9mZFD+//SIPsCEiDxIBIg+yASIPECDHAMckx0jH2Mf9FMcBFMclFMdJFMdvD"
 .p2align 6"#,
-        vg_poly1305_finalize_scratch = sym super::poly1305::vg_poly1305_finalize_scratch::vg_poly1305_finalize_scratch,
     )
 }
 
