@@ -219,7 +219,7 @@ theorem lane_ok (hz : Sz p) {g k : Nat} (hg : 4 * g < p.len) (hk : k < 4) {t : S
     (K : ∀ t', Keep [.x9, .x10, .x11, .x12, .x13, .x14, .x15, .x24] t t' → Frame (laneW p S k) t.mem t'.mem →
       LaneC p t'.mem S k (t.gpr .x20).toNat (cOf p D g k) (bytesAt t.mem (sig + BitVec.ofNat 64 (cOf p D g k * p.n)) p.n) →
       t'.gpr .x24 = BitVec.ofNat 64 (min mn (digitAt t.mem S (cOf p D g k))) → WP isa (.block is) t' Q) :
-    WP isa (.block (Impl.SlhDsa.AArch64.Verify.chainOf p k ++ laneTail p k ++ is)) t Q := by
+    WP isa (.block (Impl.SlhDsa.AArch64.Verify.chainOf k ++ laneTail p k ++ is)) t Q := by
   rw [Impl.SlhDsa.AArch64.Verify.chainOf, List.append_assoc, List.append_assoc]
   exact chainIdx_ok hz hg hk hI.x19 h22 hI.scr hT fun t₀ o₀ c₀ => by
     rw [← List.append_assoc]; exact laneRest_ok hz hg hk hI hT h22 hmn h24 o₀ c₀ K

@@ -94,7 +94,7 @@ theorem endCopy_ok (hz : Sz p) {g k : Nat} (hg : 4 * g < p.len) (hk : k < 4) {t 
     (K : ∀ t', Keep [.x10, .x11, .x12, .x13, .x14, .x15] t t' → Frame [⟨at' S (endAt p (cOf p D g k)), p.n⟩] t.mem t'.mem →
       bytesAt t'.mem (at' S (endAt p (cOf p D g k))) p.n = bytesAt t.mem (at' S (Layout.laneA k + p.n + 32)) p.n →
       WP isa (.block is) t' Q) :
-    WP isa (.block (Impl.SlhDsa.AArch64.Verify.chainOf p k ++ endTail p k ++ is)) t Q := by
+    WP isa (.block (Impl.SlhDsa.AArch64.Verify.chainOf k ++ endTail p k ++ is)) t Q := by
   rw [Impl.SlhDsa.AArch64.Verify.chainOf, List.append_assoc, List.append_assoc]
   exact chainIdx_ok hz hg hk h19 h22 hw hT fun t₀ o₀ c₀ => by
     rw [← List.append_assoc]; exact endRest_ok hz hg hk h19 h22 hw hT o₀ c₀ K
@@ -268,7 +268,7 @@ theorem ends_ok (hz : Sz p) {g : Nat} (hg : 4 * g < p.len) {σ t : State} {S sig
     (hfit : (⟨S, 65536⟩ : Region) ∈ t.wr) {Q : State → Prop}
     (K : ∀ t', GI p σ S sig pk a D (g + 1) t' →
       t'.gpr .x9 = (BitVec.ofNat 64 (4 * g + 4) - BitVec.ofNat 64 p.len) >>> 63 → Q t') :
-    WP isa (.block ((List.range 4).flatMap (fun k => Impl.SlhDsa.AArch64.Verify.chainOf p k ++ endTail p k) ++
+    WP isa (.block ((List.range 4).flatMap (fun k => Impl.SlhDsa.AArch64.Verify.chainOf k ++ endTail p k) ++
       ([.addImm .x .x22 .x22 4, .subImm .x .x9 .x22 p.len, .lsr .x .x9 .x9 63] : List Instr))) t Q := by
   have hf : (⟨S, 65536⟩ : Region) ∈ σ.wr := by rw [← hx.wr]; exact hfit
   refine wp_rangeFlatMap (P := EP p σ S sig pk a D g) 4
@@ -435,7 +435,7 @@ theorem groupEnd_ok (hz : Sz p) {σ t₃ u : State} {S sig : Addr} {pk a : List 
     (hR : Regions σ S [⟨sig, p.xmssSigLen⟩] ⟨S, 0⟩) (ha : a.length = 16)
     (hD : ∀ i < p.len, D.getD i 0 < 16) {g : Nat} (hg : 4 * g < p.len) (hP : PM p σ S sig pk a D g t₃)
     (hu : SI p σ t₃ S sig pk a D g (mnD p D g 4) 15 u) :
-    WP isa (.block ((List.range 4).flatMap (fun k => Impl.SlhDsa.AArch64.Verify.chainOf p k ++ endTail p k) ++
+    WP isa (.block ((List.range 4).flatMap (fun k => Impl.SlhDsa.AArch64.Verify.chainOf k ++ endTail p k) ++
       ([.addImm .x .x22 .x22 4, .subImm .x .x9 .x22 p.len, .lsr .x .x9 .x9 63] : List Instr))) u fun t' =>
       GI p σ S sig pk a D (g + 1) t' ∧
         t'.gpr .x9 = (BitVec.ofNat 64 (4 * g + 4) - BitVec.ofNat 64 p.len) >>> 63 := by

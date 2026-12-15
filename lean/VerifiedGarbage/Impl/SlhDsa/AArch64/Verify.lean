@@ -149,41 +149,54 @@ def xpro : List Instr := saveRegs 1 .x0 xsaved ++ [mov .x19 .x0, mov .x20 .x1, m
 of `forsPk`, which is not running). -/
 def oPerm : Nat := Layout.oFrame 2
 
-/-- Chain `c` (`x10`) to the next place (`x12`) of the table, which moves
-on if its digit is `d` (`x14`); then `c + 1`, with `x9 = 0` after the last
-chain. -/
-def permStep : List Instr :=
-  [.add .x .x11 .x19 .x10, .ldrb .x11 .x11 Layout.oDigits, .logic .eor .x .x11 .x11 .x14, .subImm .x .x11 .x11 1,
-    .lsr .x .x11 .x11 63, .add .x .x13 .x19 .x12, .strb .x10 .x13 oPerm, .add .x .x12 .x12 .x11,
-    .addImm .x .x10 .x10 1, .subImm .x .x9 .x10 p.len]
+/-- Sixteen byte counters in frame 2, past all 67 possible chain indices. -/
+def oCount : Nat := oPerm + 80
 
-/-- The chains whose digit is `d` (`x14`), in order; then `d + 1`, with
-`x9 = 0` after digit 15. -/
-def permDigit : Prog isa :=
-  .seq (.block [.movz .x .x10 0 0])
-    (.seq (.loop (.block (permStep p)) (.nonzero .x .x9)) (.block [.addImm .x .x14 .x14 1, .subImm .x .x9 .x14 16]))
+/-- Load the public digit of chain x10 and then its bucket's cursor. -/
+def key : List Instr := [.add .x .x11 .x19 .x10, .ldrb .x11 .x11 Layout.oDigits]
+def cursor : List Instr := [.add .x .x13 .x19 .x11, .ldrb .x14 .x13 oCount]
 
-/-- The table: the chains in the order of their digits, so that the four
-chains of a group have digits close together and its steps, from the least
-of them, are few. -/
-def permTable : Prog isa :=
-  .seq (.block [.movz .x .x14 0 0, .movz .x .x12 0 0]) (.loop (permDigit p) (.nonzero .x .x9))
+/-- In the second pass store the index before advancing the cursor. -/
+def emitIndex : List Instr := [.add .x .x12 .x19 .x14, .strb .x10 .x12 oPerm]
 
-/-- Lane `k`'s chain `c`, the table's entry at `min(c₀ + k, len - 1)`, in
-`x10`. Every supported chain count is 3 modulo 4, so only the last
-lane can need the clamp. -/
+def advance : List Instr :=
+  [.addImm .x .x14 .x14 1, .strb .x14 .x13 oCount, .addImm .x .x10 .x10 1, .subImm .x .x9 .x10 p.len]
+
+def scanStep (scatter : Bool) : Prog isa :=
+  .seq (.block key) (.seq (.block cursor) (.seq (.block (if scatter then emitIndex else [])) (.block (advance p))))
+
+/-- Replace the counts with exclusive prefix sums. -/
+def prefixStep : List Instr :=
+  [.add .x .x13 .x19 .x10, .ldrb .x14 .x13 oCount, .strb .x12 .x13 oCount, .add .x .x12 .x12 .x14,
+    .addImm .x .x10 .x10 1, .subImm .x .x9 .x10 16]
+
+def clearCounts : List Instr :=
+  [.movz .x .x10 0 0, .str .x .x10 .x19 oCount, .str .x .x10 .x19 (oCount + 8)]
+
+/-- Stable counting sort on the sixteen public WOTS digits. -/
+def sortChains : Prog isa :=
+  .seq (.block clearCounts)
+    (.seq (.loop (scanStep p false) (.nonzero .x .x9))
+      (.seq (.block [.movz .x .x10 0 0, .movz .x .x12 0 0])
+        (.seq (.loop (.block prefixStep) (.nonzero .x .x9))
+          (.seq (.block [.movz .x .x10 0 0]) (.loop (scanStep p true) (.nonzero .x .x9))))))
+
+/-- Every supported chain count is 3 modulo 4. Repeat the last index
+once so that all four lookups use a fixed offset, even in the last group. -/
+def repeatLast : List Instr :=
+  [.ldrb .x11 .x19 (oPerm + (p.len - 1)), .strb .x11 .x19 (oPerm + p.len)]
+
+def permTable : Prog isa := .seq (sortChains p) (.block (repeatLast p))
+
+/-- Lane `k`'s chain number. -/
 def chainIdx (k' : Nat) : List Instr :=
-  if k' < 3 then [.add .x .x10 .x19 .x22, .ldrb .x10 .x10 (oPerm + k')]
-  else [.addImm .x .x10 .x22 k', .movz .x .x13 (BitVec.ofNat 16 (p.len - 1)) 0, .sub .x .x13 .x13 .x10,
-    .lsr .x .x13 .x13 63, .subImm .x .x14 .x10 (p.len - 1), .movz .x .x15 0 0, .sub .x .x15 .x15 .x13,
-    .logic .and .x .x14 .x14 .x15, .sub .x .x10 .x10 .x14,
-    .add .x .x10 .x19 .x10, .ldrb .x10 .x10 oPerm]
+  [.add .x .x10 .x19 .x22, .ldrb .x10 .x10 (oPerm + k')]
 
 /-- Chain `c`'s (`x10`) digit in `x11`. -/
 def chainDig : List Instr := [.add .x .x11 .x19 .x10, .ldrb .x11 .x11 Layout.oDigits]
 
 /-- Lane `k`'s chain `c` in `x10` and its digit in `x11`. -/
-def chainOf (k' : Nat) : List Instr := chainIdx p k' ++ chainDig
+def chainOf (k' : Nat) : List Instr := chainIdx k' ++ chainDig
 
 /-- `x12 ← sig + c·n`, chain `c`'s signature value. -/
 def chainSig : List Instr := [mov .x12 .x10] ++ mulN p.n .x12 .x13 ++ [.add .x .x12 .x12 .x21]
@@ -193,7 +206,7 @@ message chain `c`'s signature value; the group's first step, the least of
 its digits, to `x24`. -/
 def chainLanes : List Instr :=
   [.movz .x .x24 15 0] ++
-  (List.range 4).flatMap fun k' => chainOf p k' ++ (
+  (List.range 4).flatMap fun k' => chainOf k' ++ (
     setField .x19 (Layout.laneA k' + (layout p).adrsOff + 16) 0 ++
     setFieldR .x19 (Layout.laneA k' + (layout p).adrsOff + 20) .x20 ++
     setFieldR .x19 (Layout.laneA k' + (layout p).adrsOff + 24) .x10 ++ chainSig p ++
@@ -205,29 +218,30 @@ def chainLanes : List Instr :=
 /-- After step `j` (`x23`) of the group, each lane whose digit is above `j`
 gets its signature value back. -/
 def restoreLane (k' : Nat) : Prog isa :=
-  .seq (.block (chainOf p k' ++ [.sub .x .x13 .x23 .x11, .lsr .x .x13 .x13 63]))
+  .seq (.block (chainOf k' ++ [.sub .x .x13 .x23 .x11, .lsr .x .x13 .x13 63]))
     (.ite (.zero .x .x13) (.block [])
       (.block (chainSig p ++ copyWords .x19 (Layout.laneA k' + (layout p).msgOff) .x12 0 (p.n / 8))))
 
-/-- The chains are sorted by their public starting digits. If even lane
-2 has yet to start, both values of the second pair will be restored. -/
-def pairTest : List Instr :=
-  chainOf p 2 ++ [.sub .x .x13 .x23 .x11, .lsr .x .x13 .x13 63]
+/-- The lanes are sorted by their public starting digits. Lane 2 decides
+if the second pair is needed, lane 3 if any value needs restoring. -/
+def digitTest (k : Nat) : List Instr :=
+  chainOf k ++ [.sub .x .x13 .x23 .x11, .lsr .x .x13 .x13 63]
 
 def stepHash : Prog isa :=
   let all := thashCall (layout p) f.t4name f.t4 Layout.oA Layout.strideA (2 * p.n + 32)
   if p.family = .shake then
-    .seq (.block (pairTest p)) (.ite (.zero .x .x13) all
+    .seq (.block (digitTest 2)) (.ite (.zero .x .x13) all
       (thashCall (layout p) f.t1name f.t1 Layout.oA Layout.strideA (2 * p.n + 32)))
   else all
 
 /-- Step `j` of the group: the hash addresses `j`, four `F`s, the lanes not
 yet started put back; then `j + 1`, with `x9 = 0` after step 14. -/
 def stepBody : Prog isa :=
+  let next : Prog isa := .block [.addImm .x .x23 .x23 1, .subImm .x .x9 .x23 15]
   .seq (.block ((List.range 4).flatMap fun k' => setFieldR .x19 (Layout.laneA k' + (layout p).adrsOff + 28) .x23))
     (.seq (stepHash p f)
-      (.seq (restoreLane p 0) (.seq (restoreLane p 1) (.seq (restoreLane p 2) (.seq (restoreLane p 3)
-        (.block [.addImm .x .x23 .x23 1, .subImm .x .x9 .x23 15]))))))
+      (.seq (.block (digitTest 3)) (.ite (.zero .x .x13) next
+        (.seq (restoreLane p 0) (.seq (restoreLane p 1) (.seq (restoreLane p 2) (.seq (restoreLane p 3) next)))))))
 
 /-- A group of four chains: the lanes, the steps from the least digit, the
 ends to lane 0 of `B` at `c·n`; then `c₀ + 4`, with `x9 = 1` while it is
@@ -236,7 +250,7 @@ def chainGroup : Prog isa :=
   .seq (.block (chainLanes p))
     (.seq (.block [mov .x23 .x24, .subImm .x .x9 .x24 15])
       (.seq (.ite (.zero .x .x9) (.block []) (.loop (stepBody p f) (.nonzero .x .x9)))
-        (.block ((List.range 4).flatMap (fun k' => chainOf p k' ++ [mov .x12 .x10] ++ mulN p.n .x12 .x13 ++
+        (.block ((List.range 4).flatMap (fun k' => chainOf k' ++ [mov .x12 .x10] ++ mulN p.n .x12 .x13 ++
             [.add .x .x12 .x12 .x19] ++
             copyWords .x12 (Layout.laneB 0 + (layout p).msgOff) .x19 (Layout.laneA k' + (layout p).msgOff) (p.n / 8)) ++
           [.addImm .x .x22 .x22 4, .subImm .x .x9 .x22 p.len, .lsr .x .x9 .x9 63]))))

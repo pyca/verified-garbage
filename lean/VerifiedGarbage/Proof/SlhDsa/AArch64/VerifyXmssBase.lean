@@ -80,9 +80,10 @@ structure XK0 (p : Params) (σ : State) (S sig : Addr) (pk a : List Byte) (D : L
 /-- The chains in the order of the digits `D`. -/
 def permL (p : Params) (D : List Nat) : List Nat := sortedBelow p.len (fun c => D.getD c 0) 16
 
-/-- The table at `oPerm` holds `L` from its start, a byte each. -/
+/-- The table at `oPerm` holds `L` followed by a copy of its last byte. -/
 def PermOk (m : Mem) (S : Addr) (L : List Nat) : Prop :=
-  ∀ i (h : i < L.length), m (at' S (Impl.SlhDsa.AArch64.Verify.oPerm + i)) = BitVec.ofNat 8 L[i]
+  ∀ i ≤ L.length, m (at' S (Impl.SlhDsa.AArch64.Verify.oPerm + i)) =
+    BitVec.ofNat 8 (L.getD (min i (L.length - 1)) 0)
 
 /-- What holds throughout `xmssPk` from the table on: `XK0`, the table of the
 chains in the order of the digits, which are below 16. -/

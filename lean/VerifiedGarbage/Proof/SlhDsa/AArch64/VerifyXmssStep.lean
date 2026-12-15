@@ -432,8 +432,8 @@ theorem aW_of_safeA (hz : Sz p) {sp : Addr} {W : List Region}
   · exact ⟨_, List.mem_cons_of_mem _ (List.mem_append_right _ (List.mem_singleton_self _)), fun _ h => h⟩
 
 /-- The public permutation orders the starting digits. -/
-theorem digit_le (hz : Sz p) (hd : ∀ i < p.len, D.getD i 0 < 16) (g : Nat) {k : Nat} (hk : 2 ≤ k) :
-    D.getD (cOf p D g 2) 0 ≤ D.getD (cOf p D g k) 0 := by
+theorem digit_le (hz : Sz p) (hd : ∀ i < p.len, D.getD i 0 < 16) (g : Nat) {i k : Nat} (hk : i ≤ k) :
+    D.getD (cOf p D g i) 0 ≤ D.getD (cOf p D g k) 0 := by
   have h : (permL p D).Pairwise (fun x y => D.getD x 0 ≤ D.getD y 0) := by
     have dig : ∀ {d x}, x ∈ VG.Proof.SlhDsa.chainsOf p.len (fun i => D.getD i 0) d → D.getD x 0 = d := by
       intro d x hx
@@ -445,21 +445,21 @@ theorem digit_le (hz : Sz p) (hd : ∀ i < p.len, D.getD i 0 < 16) (g : Nat) {k 
     · intro a b hab x hx y hy
       rw [dig hx, dig hy]; exact Nat.le_of_lt hab
   rw [cOf_eq hz hd, cOf_eq hz hd]
-  have hl : iOf p g 2 ≤ iOf p g k := by unfold iOf; omega_using [hk]
-  by_cases e : iOf p g 2 = iOf p g k
+  have hl : iOf p g i ≤ iOf p g k := by unfold iOf; omega_using [hk]
+  by_cases e : iOf p g i = iOf p g k
   · simp only [e, Nat.le_refl]
   · exact List.pairwise_iff_getElem.mp h _ _ _ _ (by omega_using [e, hl])
 
-/-- The comparison uses only the third chain's digit and the public step. -/
-theorem pairTest_ok (hz : Sz p) {g j : Nat} (hg : 4 * g < p.len) (hj : j < 16)
+/-- The comparison uses only the selected chain's digit and the public step. -/
+theorem digitTest_ok (hz : Sz p) {i : Nat} (hi : i < 4) {g j : Nat} (hg : 4 * g < p.len) (hj : j < 16)
     {t : State} (hx : XK p σ S sig pk a D t) (hw : (⟨S, 65536⟩ : Region) ∈ t.wr)
     (h22 : t.gpr .x22 = BitVec.ofNat 64 (4 * g)) (h23 : t.gpr .x23 = BitVec.ofNat 64 j) :
-    WP isa (.block (Impl.SlhDsa.AArch64.Verify.pairTest p)) t fun t' =>
+    WP isa (.block (Impl.SlhDsa.AArch64.Verify.digitTest i)) t fun t' =>
       Only [.x10, .x11, .x13, .x14, .x15] t t' ∧
-      t'.gpr .x13 = BitVec.ofNat 64 (if j < D.getD (cOf p D g 2) 0 then 1 else 0) := by
-  refine chainOf_ok hz hg (k := 2) (by decide) hx.x19 h22 hw hx.tb fun t₁ o₁ _ d₁ =>
+      t'.gpr .x13 = BitVec.ofNat 64 (if j < D.getD (cOf p D g i) 0 then 1 else 0) := by
+  refine chainOf_ok hz hg (k := i) hi hx.x19 h22 hw hx.tb fun t₁ o₁ _ d₁ =>
     wp_subr fun t₂ u₂ => wp_lsr (sh := 63) (by decide) fun t₃ u₃ => MlKem.AArch64.wp_nil ?_
-  have hc := cOf_lt hz hx.dlt g 2
+  have hc := cOf_lt hz hx.dlt g i
   have hd := hx.dlt _ hc
   exact ⟨((o₁.trans (upOnly u₂)).trans (upOnly u₃)).mono (by simp), by
     rw [u₃.gpr, u₂.gpr, o₁.get .x23, h23, d₁, hx.dig _ hc, lt_bit (by omega_using [hj]) (by omega_using [hd])]⟩
@@ -490,7 +490,7 @@ theorem stepHash_ok (hz : Sz p) (T : Thash4Impl p.family p.n) {f : Impl.SlhDsa.A
   simp only [Impl.SlhDsa.AArch64.Verify.stepHash, ht, ht1]
   split
   · rename_i hs
-    refine WP.seq (WP.mono (pairTest_ok hz hg hj hx hw h22 h23) fun u ⟨o, e⟩ => ?_)
+    refine WP.seq (WP.mono (digitTest_ok hz (i := 2) (by decide) hg hj hx hw h22 h23) fun u ⟨o, e⟩ => ?_)
     refine WP.ite (u.gpr .x13 == 0) (MlKem.AArch64.eval_zero _ _) (fun _ => run o T.verified T.depth _ (fun _ h _ => h))
       fun hb => run o (T.pair_verified hs) T.t1_depth _ ?_
     have hlt : j < D.getD (cOf p D g 2) 0 := by
@@ -499,6 +499,25 @@ theorem stepHash_ok (hz : Sz p) (T : Thash4Impl p.family p.n) {f : Impl.SlhDsa.A
       exact absurd hb (by decide)
     exact fun k _ h => Nat.lt_of_not_ge fun hge => h (Nat.lt_of_lt_of_le hlt (digit_le hz hx.dlt g hge))
   · exact run (Only.refl _ _) T.verified T.depth _ (fun _ h _ => h)
+
+theorem finishStep (hz : Sz p) {tg t prev : State} {g t₀ j : Nat}
+    (h : Mid p σ tg prev S sig pk a D g t₀ j t)
+    (msg : ∀ k < 4, bytesAt t.mem (at' S (Layout.laneA k + p.n + 32)) p.n =
+      V p pk a (σ.gpr .x1).toNat (cOf p D g k) (D.getD (cOf p D g k) 0)
+        (bytesAt σ.mem (sig + BitVec.ofNat 64 (cOf p D g k * p.n)) p.n) t₀ (j+1)) :
+    WP isa (.block [.addImm .x .x23 .x23 1, .subImm .x .x9 .x23 15]) t fun t' =>
+      SI p σ tg S sig pk a D g t₀ (j + 1) t' ∧ t'.gpr .x9 = BitVec.ofNat 64 (j + 1) - BitVec.ofNat 64 15 := by
+  refine wp_addi (by decide) fun t₇ u₇ => wp_subi (by decide) fun t₈ u₈ => MlKem.AArch64.wp_nil ⟨⟨?_, ?_, ?_, ?_,
+    fun k hk => ?_, fun k hk => ?_, ?_⟩, ?_⟩
+  · exact XK.step hz h.xk (by decide) ((upOnly u₇).keep.trans (upOnly u₈).keep) (by rw [u₈.mem, u₇.mem]; exact Frame.refl _ _)
+      (fun r hr => absurd hr List.not_mem_nil)
+  · rw [u₈.other _ (by decide), u₇.other _ (by decide), h.x22]
+  · rw [u₈.other _ (by decide), u₇.gpr, h.x23, BitVec.ofNat_add]
+  · rw [u₈.other _ (by decide), u₇.other _ (by decide), h.x24]
+  · rw [u₈.mem, u₇.mem]; exact h.fields k hk
+  · rw [u₈.mem, u₇.mem]; exact msg k hk
+  · rw [u₈.mem, u₇.mem]; exact h.frame
+  · rw [u₈.gpr, u₇.gpr, h.x23, BitVec.ofNat_add]
 
 /-- Step `j` of a group. -/
 theorem step_ok (hz : Sz p) (T : Thash4Impl p.family p.n) {f : Impl.SlhDsa.AArch64.Shake.Fns} (ht : f.t4 = T.code)
@@ -588,41 +607,52 @@ theorem step_ok (hz : Sz p) (T : Thash4Impl p.family p.n) {f : Impl.SlhDsa.AArch
   have M₂ : Mid p σ tg t₂ S sig pk a D g t₀ j t₂ :=
     ⟨X₂, by rw [hgx .x22 (by simp), hS.x22], by rw [hgx .x23 (by simp), hS.x23], by rw [hgx .x24 (by simp), hS.x24],
       F₂, Fr₂⟩
-  refine restore_step hz hR hidx hg (k := 0) (by decide) (by omega) M₂ fun t₃ M₃ r₃ o₃ => ?_
+  refine WP.seq (WP.mono (digitTest_ok hz (i := 3) (by decide) hg (by omega : j < 16) X₂
+    (by rw [X₂.wr]; exact TreeBase.regions_scr hR) M₂.x22 M₂.x23) fun u ⟨o, e⟩ => ?_)
+  have mid : Mid p σ tg u S sig pk a D g t₀ j u :=
+    ⟨XK.step hz X₂ (by decide) o.keep (by rw [o.mem]; exact Frame.refl _ _) (fun r hr => absurd hr List.not_mem_nil),
+      by rw [o.get .x22, M₂.x22], by rw [o.get .x23, M₂.x23], by rw [o.get .x24, M₂.x24],
+      by rw [o.mem]; exact F₂, by rw [o.mem]; exact Fr₂⟩
+  refine WP.ite (u.gpr .x13 == 0) (MlKem.AArch64.eval_zero _ _) (fun done => ?_) fun _ => ?_
+  · have active : ¬ j < D.getD (cOf p D g 3) 0 := by
+      intro h
+      rw [e, ite_eq_left h] at done
+      exact absurd done (by decide)
+    refine finishStep hz mid fun k hk => ?_
+    have live : ¬ j < D.getD (cOf p D g k) 0 := fun hjk =>
+      active (Nat.lt_of_lt_of_le hjk (digit_le hz X₂.dlt g (by omega : k ≤ 3)))
+    rw [o.mem, V_succ p pk a _ _ _ _ h0, ite_eq_right live]
+    exact Fv k hk live
+  refine restore_step hz hR hidx hg (k := 0) (by decide) (by omega) mid fun t₃ M₃ r₃ o₃ => ?_
   refine restore_step hz hR hidx hg (k := 1) (by decide) (by omega) ⟨M₃.xk, M₃.x22, M₃.x23, M₃.x24, M₃.fields,
     M₃.frame⟩ fun t₄ M₄ r₄ o₄ => ?_
   refine restore_step hz hR hidx hg (k := 2) (by decide) (by omega) ⟨M₄.xk, M₄.x22, M₄.x23, M₄.x24, M₄.fields,
     M₄.frame⟩ fun t₅ M₅ r₅ o₅ => ?_
   refine restore_step (rest := .block _) hz hR hidx hg (k := 3) (by decide) (by omega) ⟨M₅.xk, M₅.x22, M₅.x23,
     M₅.x24, M₅.fields, M₅.frame⟩ fun t₆ M₆ r₆ o₆ => ?_
-  refine wp_addi (by decide) fun t₇ u₇ => wp_subi (by decide) fun t₈ u₈ => MlKem.AArch64.wp_nil ⟨⟨?_, ?_, ?_, ?_,
-    fun k hk => ?_, fun k hk => ?_, ?_⟩, ?_⟩
-  · exact XK.step hz M₆.xk (by decide) ((upOnly u₇).keep.trans (upOnly u₈).keep) (by rw [u₈.mem, u₇.mem]; exact Frame.refl _ _)
-      (fun r hr => absurd hr List.not_mem_nil)
-  · rw [u₈.other _ (by decide), u₇.other _ (by decide), M₆.x22]
-  · rw [u₈.other _ (by decide), u₇.gpr, M₆.x23, BitVec.ofNat_add]
-  · rw [u₈.other _ (by decide), u₇.other _ (by decide), M₆.x24]
-  · rw [u₈.mem, u₇.mem]; exact M₆.fields k hk
-  · rw [u₈.mem, u₇.mem, V_succ p pk a _ _ _ _ h0]
-    rcases (show k = 0 ∨ k = 1 ∨ k = 2 ∨ k = 3 by omega) with rfl | rfl | rfl | rfl
-    · rw [o₆ 0 (by decide) (by decide), o₅ 0 (by decide) (by decide), o₄ 0 (by decide) (by decide), r₃]
-      split
-      · rfl
-      · exact Fv 0 (by decide) (by assumption)
-    · rw [o₆ 1 (by decide) (by decide), o₅ 1 (by decide) (by decide), r₄, o₃ 1 (by decide) (by decide)]
-      split
-      · rfl
-      · exact Fv 1 (by decide) (by assumption)
-    · rw [o₆ 2 (by decide) (by decide), r₅, o₄ 2 (by decide) (by decide), o₃ 2 (by decide) (by decide)]
-      split
-      · rfl
-      · exact Fv 2 (by decide) (by assumption)
-    · rw [r₆, o₅ 3 (by decide) (by decide), o₄ 3 (by decide) (by decide), o₃ 3 (by decide) (by decide)]
-      split
-      · rfl
-      · exact Fv 3 (by decide) (by assumption)
-  · rw [u₈.mem, u₇.mem]; exact M₆.frame
-  · rw [u₈.gpr, u₇.gpr, M₆.x23, BitVec.ofNat_add]
+  refine finishStep hz M₆ fun k hk => ?_
+  rw [V_succ p pk a _ _ _ _ h0]
+  rcases (show k = 0 ∨ k = 1 ∨ k = 2 ∨ k = 3 by omega) with rfl | rfl | rfl | rfl
+  · rw [o₆ 0 (by decide) (by decide), o₅ 0 (by decide) (by decide), o₄ 0 (by decide) (by decide), r₃]
+    split
+    · rfl
+    · rw [o.mem]
+      exact Fv 0 (by decide) (by assumption)
+  · rw [o₆ 1 (by decide) (by decide), o₅ 1 (by decide) (by decide), r₄, o₃ 1 (by decide) (by decide)]
+    split
+    · rfl
+    · rw [o.mem]
+      exact Fv 1 (by decide) (by assumption)
+  · rw [o₆ 2 (by decide) (by decide), r₅, o₄ 2 (by decide) (by decide), o₃ 2 (by decide) (by decide)]
+    split
+    · rfl
+    · rw [o.mem]
+      exact Fv 2 (by decide) (by assumption)
+  · rw [r₆, o₅ 3 (by decide) (by decide), o₄ 3 (by decide) (by decide), o₃ 3 (by decide) (by decide)]
+    split
+    · rfl
+    · rw [o.mem]
+      exact Fv 3 (by decide) (by assumption)
 
 
 end

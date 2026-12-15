@@ -274,7 +274,7 @@ theorem rounds_ok (q : Aligned H M N 0 s) (h9 : s.gpr .x9 = s.syms kName) (hx : 
 
 end
 
-/-! ## From a 64-byte SLH-DSA lane to the four message registers -/
+/-! ## From a 64- or 80-byte SLH-DSA lane to the four message registers -/
 
 section
 
@@ -294,11 +294,11 @@ theorem asMem_at (X : List Byte) {j : Nat} (hj : j < 64) :
     rw [BitVec.zero_add, BitVec.toNat_ofNat, Nat.mod_eq_of_lt (show j < 2 ^ 64 by omega)]
   unfold asMem; rw [e]
 
-theorem quad_bytes {X : List Byte} (hx : X.length = 64) {n : Nat} (hn : n < 4) {x : BitVec 128}
+theorem quad_bytes {X : List Byte} (hx : X.length = 64 ∨ X.length = 80) {n : Nat} (hn : n < 4) {x : BitVec 128}
     (h : ∀ j < 16, vbyte x j = tb X (16 * n + j)) : VRevOp.rev32b.eval x = quad (block X) n := by
   have e : (asMem X).read (0 + BitVec.ofNat 64 (16 * n)) 16 = x := by
     refine Mem.read_eq_of_bytes fun j hj => ?_
-    rw [Offset.add_add, asMem_at X (by omega), tail_getD (by omega) (by rw [hx]; unfold nbOf; omega)]
+    rw [Offset.add_add, asMem_at X (by omega), tail_getD (by omega) (by unfold nbOf; omega)]
     exact (h j hj).symm
   rw [← e]
   refine load_quad _ _ _ hn fun t ht => ?_
@@ -334,7 +334,7 @@ def Chunk (x : BitVec 128) (X : List Byte) (n : Nat) : Prop :=
 
 variable {X : List Byte}
 
-theorem shuffle_ok (hx : X.length = 64) {v : VReg → BitVec 128} {a : VReg}
+theorem shuffle_ok (hx : X.length = 64 ∨ X.length = 80) {v : VReg → BitVec 128} {a : VReg}
     (h0 : Chunk (v a) X 16) (h1 : Chunk (v a.succ) X 32) :
     VRevOp.rev32b.eval (shuffle v a) = quad (block X) 0 := by
   refine quad_bytes hx (by decide) fun j hj => ?_
@@ -349,34 +349,44 @@ theorem shuffle_ok (hx : X.length = 64) {v : VReg → BitVec 128} {a : VReg}
   · rw [show (adrsIdx j - 16) / 16 = 1 by omega, show Nat.repeat VReg.succ 1 a = a.succ from rfl,
       h1 _ (Nat.mod_lt _ (by decide)), show 32 + (adrsIdx j - 16) % 16 = adrsIdx j by omega]
 
-theorem slide₁_ok (hx : X.length = 64) {x y : BitVec 128} (h1 : Chunk x X 32) (h2 : Chunk y X 48) :
+theorem slide₁_ok (hx : X.length = 64 ∨ X.length = 80) {x y : BitVec 128} (h1 : Chunk x X 32) (h2 : Chunk y X 48) :
     VRevOp.rev32b.eval (slide x y) = quad (block X) 1 := by
   refine quad_bytes hx (by decide) fun j hj => ?_
-  rw [slide_byte _ _ hj, tb, hx]
+  rw [slide_byte _ _ hj, tb]
   split
   · rw [h1 _ (by omega), ite_eq_left (by omega), adrsIdx, ite_eq_right (by omega), ite_eq_right (by omega), ite_eq_right (by omega),
       show 32 + (10 + j) = 26 + (16 * 1 + j) by omega]
   · rw [h2 _ (by omega), ite_eq_right (by omega), ite_eq_left (by omega),
       show 48 + (j - 6) = 26 + (16 * 1 + j) by omega]
 
-theorem slide₂_ok (hx : X.length = 64) {x : BitVec 128} (h2 : Chunk x X 48) :
-    VRevOp.rev32b.eval (slide x 128) = quad (block X) 2 := by
-  refine quad_bytes hx (by decide) fun j hj => ?_
-  rw [slide_byte _ _ hj, tb, hx, ite_eq_right (show ¬ 16 * 2 + j < 22 by omega)]
-  split
-  · rw [h2 _ (by omega), ite_eq_left (by omega), show 48 + (10 + j) = 26 + (16 * 2 + j) by omega]
+/-- The fourth input vector and the following ten padding bytes. -/
+def Ending (X : List Byte) (x y : BitVec 128) : Prop :=
+  (X.length = 64 ∧ x = 128 ∧ y = 0x30030000000000000000) ∨
+  (X.length = 80 ∧ Chunk x X 64 ∧ y = 0xb0030000000000000080)
 
+theorem slide₂_ok {x y z : BitVec 128} (h2 : Chunk x X 48) (he : Ending X y z) :
+    VRevOp.rev32b.eval (slide x y) = quad (block X) 2 := by
+  refine quad_bytes (by rcases he with h | h <;> simp [h.1]) (by decide) fun j hj => ?_
+  rw [slide_byte _ _ hj, tb, ite_eq_right (show ¬ 16 * 2 + j < 22 by omega)]
+  rcases he with ⟨hx, rfl, _⟩ | ⟨hx, h3, _⟩ <;> rw [hx] <;> split
+  · rw [h2 _ (by omega), ite_eq_left (by omega), show 48 + (10 + j) = 26 + (16 * 2 + j) by omega]
   · rw [ite_eq_right (by omega), ite_eq_left (show 16 * 2 + j < 64 * nbOf 64 - 8 by unfold nbOf; omega)]
     exact (show ∀ j < 16, 6 ≤ j → vbyte 128 (j - 6) = if 16 * 2 + j = 64 - 26 then 0x80 else 0 by decide) j hj (by omega)
+  · rw [h2 _ (by omega), ite_eq_left (by omega), show 48 + (10 + j) = 26 + (16 * 2 + j) by omega]
+  · rw [h3 _ (by omega), ite_eq_left (by omega), show 64 + (j - 6) = 26 + (16 * 2 + j) by omega]
 
-theorem last_ok (hx : X.length = 64) : quad (block X) 3 = 0x00000330000000000000000000000000 := by
-  have e := quad_bytes hx (n := 3) (by decide) (x := 0x30030000000000000000000000000000) (by
-    intro j hj
-    rw [tb, hx, ite_eq_right (by omega), ite_eq_right (by omega), ite_eq_right (by omega)]
-    exact (show ∀ j < 16, vbyte 0x30030000000000000000000000000000 j =
-      if 16 * 3 + j < 64 * nbOf 64 - 8 then 0 else
-        (BitVec.ofNat 64 (8 * (64 + 38))).extractLsb' (8 * (64 * nbOf 64 - 1 - (16 * 3 + j))) 8 by decide) j hj)
-  rw [← e]; decide
+theorem last_ok {y z : BitVec 128} (he : Ending X y z) :
+    VRevOp.rev32b.eval (slide y z) = quad (block X) 3 := by
+  refine quad_bytes (by rcases he with h | h <;> simp [h.1]) (by decide) fun j hj => ?_
+  rw [slide_byte _ _ hj, tb, ite_eq_right (show ¬ 16 * 3 + j < 22 by omega)]
+  rcases he with ⟨hx, rfl, rfl⟩ | ⟨hx, h3, rfl⟩
+  · rw [hx, ite_eq_right (show ¬ 16 * 3 + j < 64 - 26 by omega)]
+    revert j; decide
+  · rw [hx]
+    split
+    · rw [h3 _ (by omega), ite_eq_left (by omega), show 64 + (10 + j) = 26 + (16 * 3 + j) by omega]
+    · rw [ite_eq_right (by omega)]
+      revert j; decide
 
 end
 
@@ -428,8 +438,6 @@ theorem Packed.iff {H : Spec.Sha256.HashValue} {X : List Byte} {a b c d u v : VR
 
 structure Start (H : Spec.Sha256.HashValue) (s : State) : Prop where
   sel : s.v .v24 = selectMask
-  pad : s.v .v25 = 128
-  last : s.v .v26 = 0x00000330000000000000000000000000
   ab : s.v .v28 = abcd H
   ef : s.v .v29 = efgh H
 
@@ -439,19 +447,21 @@ theorem exec_shuffle {a : VReg} {s : State} (e : s.v .v24 = selectMask) :
   simp only [VOp.eval, e, show 1 ≤ 2 ∧ 2 ≤ 4 by decide, shuffle]
   rfl
 
-theorem ops_ok {H : Spec.Sha256.HashValue} {X : List Byte} (hx : X.length = 64) {s : State}
+theorem ops_ok {H : Spec.Sha256.HashValue} {X : List Byte} (hx : X.length = 64 ∨ X.length = 80) {s : State}
     {a b c d u v : VReg} (regs : [a, b, c, d, u, v].Nodup)
     (dis : ∀ r ∈ [a, b, c, d, u, v], r ∉ [VReg.v24, .v25, .v26, .v28, .v29])
     (next : a.succ = b) (st : Start H s)
+    (he : Ending X (s.v d) (s.v .v26))
     (ha : Chunk (s.v a) X 16) (hb : Chunk (s.v b) X 32) (hc : Chunk (s.v c) X 48) :
-    WP isa (.block [.vop (.tblN false 2 a a .v24), .vop (.ext b b c 10), .vop (.ext c c .v25 10),
-      .vop (.mov d .v26), .vop (.mov u .v28), .vop (.mov v .v29), .vop (.rev .rev32b a a),
+    WP isa (.block [.vop (.tblN false 2 a a .v24), .vop (.ext b b c 10), .vop (.ext c c d 10),
+      .vop (.ext d d .v26 10), .vop (.rev .rev32b d d), .vop (.mov u .v28), .vop (.mov v .v29), .vop (.rev .rev32b a a),
       .vop (.rev .rev32b b b), .vop (.rev .rev32b c c)]) s fun t =>
         Packed H X a b c d u v t ∧ VecOnly [a, b, c, d, u, v] s t := by
   have sh := shuffle_ok hx ha (by rw [next]; exact hb)
   have b₁ := slide₁_ok hx hb hc
-  have b₂ := slide₂_ok hx hc
-  unfold slide at b₁ b₂
+  have b₂ := slide₂_ok hc he
+  have b₃ := last_ok he
+  unfold slide at b₁ b₂ b₃
   have fixed : ∀ r ∈ [VReg.v24, .v25, .v26, .v28, .v29], r ∉ [a, b, c, d, u, v] :=
     fun r h e => dis r e h
   simp only [List.nodup_cons, List.mem_cons, List.not_mem_nil, or_false, not_or, List.nodup_nil, and_true] at regs
@@ -464,9 +474,9 @@ theorem ops_ok {H : Spec.Sha256.HashValue} {X : List Byte} (hx : X.length = 64) 
     fixed, ra, rb, rc, rd, ru, Ne.symm ra.1, Ne.symm ra.2.1, Ne.symm rb.1,
     Ne.symm ra.2.2.1, Ne.symm rb.2.1, Ne.symm rc.1,
     Ne.symm ra.2.2.2.1, Ne.symm rb.2.2.1, Ne.symm rc.2.1,
-    Ne.symm ra.2.2.2.2, Ne.symm rb.2.2.2, Ne.symm rc.2.2, ite_false, st.pad, st.ab, st.ef, st.last,
+    Ne.symm ra.2.2.2.2, Ne.symm rb.2.2.2, Ne.symm rc.2.2, ite_false, st.ab, st.ef,
     RegUpd.gpr_setV, RegUpd.mem_setV, RegUpd.rd_setV, RegUpd.wr_setV, RegUpd.sp_setV, Packed.iff, VecOnly.iff,
-    sh, b₁, b₂, last_ok hx, true_and, and_true]
+    sh, b₁, b₂, b₃, true_and, and_true]
   intro r hr
   simp only [List.mem_cons, List.not_mem_nil, or_false, not_or] at hr
   simp only [hr, ite_false]
@@ -474,18 +484,19 @@ theorem ops_ok {H : Spec.Sha256.HashValue} {X : List Byte} (hx : X.length = 64) 
 variable {σ s : State} {k : Nat}
 
 def Unread (σ s : State) (k : Nat) : Prop :=
-  ∀ j < 64, s.mem (laneP σ k + BitVec.ofNat 64 j) = σ.mem (laneP σ k + BitVec.ofNat 64 j)
+  ∀ j < len σ, s.mem (laneP σ k + BitVec.ofNat 64 j) = σ.mem (laneP σ k + BitVec.ofNat 64 j)
 
-theorem chunk (l : len σ = 64) (h : Unread σ s k) {n : Nat} (hn : n ≤ 48) :
+theorem chunk (l : len σ = 64 ∨ len σ = 80) (h : Unread σ s k) {n : Nat} (hn : n ≤ 48) :
     Chunk (s.mem.read (laneP σ k + BitVec.ofNat 64 n) 16) (msg σ k) n := by
   intro j hj
   rw [vbyte, Mem.extractLsb'_read _ _ hj, Offset.add_add, h _ (by omega), msg_getD _ (by omega)]
 
-theorem pack_ok (hp : Thash4Pre sha2Fam 16 σ) (l : len σ = 64) (hk : k < 4)
+theorem pack_ok (hp : Thash4Pre sha2Fam 16 σ) (l : len σ = 64 ∨ len σ = 80) (hk : k < 4)
     (h : Unread σ s k) (hw : s.wr = σ.wr) {p : Reg} (ptr : s.gpr p = laneP σ k)
     {a b c d u v : VReg} (regs : [a, b, c, d, u, v].Nodup)
     (dis : ∀ r ∈ [a, b, c, d, u, v], r ∉ [VReg.v24, .v25, .v26, .v28, .v29])
-    (next : a.succ = b) (st : Start (tabHV σ) s) :
+    (next : a.succ = b) (st : Start (tabHV σ) s)
+    (he : Ending (msg σ k) (s.v d) (s.v .v26)) :
     WP isa (.block (pack p a b c d u v)) s fun t =>
       Packed (tabHV σ) (msg σ k) a b c d u v t ∧ VecOnly [a, b, c, d, u, v] s t := by
   have hs := (dims hp).str_lo
@@ -495,6 +506,9 @@ theorem pack_ok (hp : Thash4Pre sha2Fam 16 σ) (l : len σ = 64) (hk : k < 4)
   have ab : a ≠ b := fun e => by simp [e] at regs
   have ac : a ≠ c := fun e => by simp [e] at regs
   have bc : b ≠ c := fun e => by simp [e] at regs
+  have da : d ≠ a := fun e => by simp [e] at regs
+  have db : d ≠ b := fun e => by simp [e] at regs
+  have dc : d ≠ c := fun e => by simp [e] at regs
   unfold pack
   refine wp_ldrq (a := laneP σ k + BitVec.ofNat 64 16) (by decide) (by rw [ptr])
     (rd_lane hp hw hk (by omega) (by decide)) fun t₁ q₁ => ?_
@@ -506,9 +520,10 @@ theorem pack_ok (hp : Thash4Pre sha2Fam 16 σ) (l : len σ = 64) (hk : k < 4)
     obtain ⟨e, f, g⟩ := fixed r hr
     rw [q₃.other _ g, q₂.other _ f, q₁.other _ e]
   have st₃ : Start (tabHV σ) t₃ :=
-    ⟨(eq _ (by decide)).trans st.sel, (eq _ (by decide)).trans st.pad, (eq _ (by decide)).trans st.last,
+    ⟨(eq _ (by decide)).trans st.sel,
       (eq _ (by decide)).trans st.ab, (eq _ (by decide)).trans st.ef⟩
-  refine WP.mono (ops_ok (X := msg σ k) ((length_msg k).trans l) regs dis next st₃
+  refine WP.mono (ops_ok (X := msg σ k) (by rw [length_msg]; exact l) regs dis next st₃
+    (by rw [eq .v26 (by decide), q₃.other _ dc, q₂.other _ db, q₁.other _ da]; exact he)
     (by rw [q₃.other _ ac, q₂.other _ ab, q₁.v]; exact chunk l h (by decide))
     (by rw [q₃.other _ bc, q₂.v, q₁.mem]; exact chunk l h (by decide))
     (by rw [q₃.v, q₂.mem, q₁.mem]; exact chunk l h (by decide))) fun t ⟨pk, f⟩ => ?_
@@ -538,6 +553,7 @@ structure Base (σ : State) (k : Nat) (s : State) : Prop where
   wr : s.wr = σ.wr
   x0 : s.gpr .x0 = laneP σ k
   x1 : s.gpr .x1 = σ.gpr .x1
+  x2 : s.gpr .x2 = σ.gpr .x2
   x9 : s.gpr .x9 = s.syms kName
   x13 : s.gpr .x13 = s.syms maskName
   ab : s.v .v28 = abcd (tabHV σ)
@@ -545,56 +561,123 @@ structure Base (σ : State) (k : Nat) (s : State) : Prop where
 
 abbrev laneBlock (σ : State) (k : Nat) := block (msg σ k)
 
-theorem masks_ok (h : Base σ k s) :
-    WP isa (.block [.add .x .x12 .x0 .x1, .ldrqTbl .v24 .x13 0 maskName masks,
-      .ldrqTbl .v25 .x13 16 maskName masks, .ldrqTbl .v26 .x13 32 maskName masks]) s fun t =>
-      Base σ k t ∧ t.mem = s.mem ∧ t.gpr .x11 = s.gpr .x11 ∧ t.gpr .x12 = laneP σ (k + 1) ∧
-      Start (tabHV σ) t := by
-  refine WP.cons (s' := s.write .x .x12 (s.gpr .x0 + s.gpr .x1)) rfl ?_
-  let a := s.write .x .x12 (s.gpr .x0 + s.gpr .x1)
-  have e : a.gpr .x13 = a.syms maskName := h.x13
-  have ld (t : State) (r : VReg) (j : Nat) (hj : j < 3) (hx : t.gpr .x13 = t.syms maskName) :
+/-- Read one vector from the four-entry packing table. -/
+theorem loadMask (t : State) (r : VReg) (j : Nat) (hj : j < 4) (hx : t.gpr .x13 = t.syms maskName) :
       exec (.ldrqTbl r .x13 (16 * j) maskName masks) t =
         some (t.setV r (masks.getD (16 * j / 8 + 1) 0 ++ masks.getD (16 * j / 8) 0)) := by
     have hc : t.gpr .x13 = t.syms maskName ∧ 16 * j % 16 = 0 ∧ 16 * j < 65536 ∧ 16 * j / 8 + 2 ≤ masks.length :=
-      ⟨hx, by omega, by omega, by rw [show masks.length = 6 from rfl]; omega⟩
+      ⟨hx, by omega, by omega, by rw [show masks.length = 8 from rfl]; omega⟩
     simp only [exec, ite_eq_left_of_eq_true _ _ (eq_true hc)]
+
+open VG.Proof.Sha3.AArch64 (eval_nonzero wp_subImm)
+open VG.Proof.MlKem.AArch64 (wp_ldrq)
+
+theorem endings_ok (hp : Thash4Pre sha2Fam 16 σ) (l : len σ = 64 ∨ len σ = 80) (hk : k + 1 < 4)
+    (b : Base σ k s) (x : s.gpr .x12 = laneP σ (k + 1)) (flag : s.gpr .x14 = σ.gpr .x2 - BitVec.ofNat 64 64)
+    (r₀ : Unread σ s k) (r₁ : Unread σ s (k + 1)) :
+    WP isa endings s fun t => VecOnly [.v7, .v23, .v26] s t ∧
+      Ending (msg σ k) (t.v .v7) (t.v .v26) ∧ Ending (msg σ (k + 1)) (t.v .v23) (t.v .v26) := by
+  unfold endings
+  refine WP.ite _ (eval_nonzero s .x14) (fun h => ?_) fun h => ?_
+  · have hl : len σ = 80 := by
+      rcases l with l | l
+      · have e : σ.gpr .x2 = BitVec.ofNat 64 64 := BitVec.eq_of_toNat_eq l
+        simp [flag, e] at h
+      · exact l
+    have hs : len σ ≤ str σ := hp.len_le
+    have get {i : Nat} (r : Unread σ s i) :
+        Chunk (s.mem.read (laneP σ i + BitVec.ofNat 64 64) 16) (msg σ i) 64 := by
+      intro j hj
+      rw [vbyte, Mem.extractLsb'_read _ _ hj, Offset.add_add, r _ (by omega), msg_getD _ (by omega)]
+    have loads : WP isa (.block [.ldrq .v7 .x0 64, .ldrq .v23 .x12 64]) s fun t =>
+        VecOnly [.v7, .v23] s t ∧ Chunk (t.v .v7) (msg σ k) 64 ∧ Chunk (t.v .v23) (msg σ (k+1)) 64 := by
+      refine wp_ldrq (a := laneP σ k + BitVec.ofNat 64 64) (by decide) (by rw [b.x0])
+        (rd_lane hp b.wr (by omega) (by omega) (by decide)) fun u q =>
+        wp_ldrq (a := laneP σ (k+1) + BitVec.ofNat 64 64) (by decide) (by rw [q.gpr, x])
+        (rd_lane hp (q.wr.trans b.wr) hk (by omega) (by decide)) fun v z => WP.block_nil ?_
+      refine ⟨⟨z.gpr.trans q.gpr, z.mem.trans q.mem, z.sp.trans q.sp, z.rd.trans q.rd, z.wr.trans q.wr,
+        fun r hr => ?_⟩, by rw [z.other _ (by decide), q.v]; exact get r₀, by rw [z.v, q.mem]; exact get r₁⟩
+      simp at hr
+      rw [z.other _ hr.2, q.other _ hr.1]
+    refine WP.block_append (M := isa) (l₁ := [.ldrq .v7 .x0 64, .ldrq .v23 .x12 64])
+      (l₂ := [.ldrqTbl .v26 .x13 48 maskName masks]) (WP.mono_syms loads fun t ⟨f, m, n⟩ sy => ?_)
+    refine WP.cons (loadMask t _ 3 (by decide) (by rw [f.gpr, b.x13, sy])) (WP.block_nil ?_)
+    refine ⟨⟨f.gpr, f.mem, f.sp, f.rd, f.wr, fun r hr => ?_⟩,
+      .inr ⟨by rw [length_msg, hl], m, rfl⟩, .inr ⟨by rw [length_msg, hl], n, rfl⟩⟩
+    simp at hr
+    rw [RegUpd.v_setV_of_ne _ _ hr.2.2, f.other _ (by simp [hr])]
+  · have hl : len σ = 64 := by
+      have e : s.gpr .x14 = 0 := by simpa using h
+      rw [flag] at e
+      have m := congrArg BitVec.toNat e
+      rw [BitVec.toNat_sub, BitVec.toNat_ofNat, show (0 : BitVec 64).toNat = 0 from rfl] at m
+      change (σ.gpr .x2).toNat = 64
+      omega
+    let a := s.setV .v7 128
+    let t := a.setV .v23 128
+    refine WP.cons (loadMask s _ 1 (by decide) b.x13) (WP.cons (s' := t) rfl
+      (WP.cons (loadMask t _ 2 (by decide) b.x13) (WP.block_nil ?_)))
+    refine ⟨⟨rfl, rfl, rfl, rfl, rfl, fun r hr => ?_⟩,
+      .inl ⟨by rw [length_msg, hl], rfl, rfl⟩, .inl ⟨by rw [length_msg, hl], rfl, rfl⟩⟩
+    simp at hr
+    simp only [t, a, RegUpd.v_setV, hr, ite_false]
+
+theorem masks_ok (h : Base σ k s) :
+    WP isa (.block [.add .x .x12 .x0 .x1, .ldrqTbl .v24 .x13 0 maskName masks, .subImm .x .x14 .x2 64]) s fun t =>
+      Base σ k t ∧ t.mem = s.mem ∧ t.gpr .x11 = s.gpr .x11 ∧ t.gpr .x12 = laneP σ (k + 1) ∧
+      Start (tabHV σ) t ∧ t.gpr .x14 = σ.gpr .x2 - BitVec.ofNat 64 64 := by
+  refine WP.cons (s' := s.write .x .x12 (s.gpr .x0 + s.gpr .x1)) rfl ?_
+  let a := s.write .x .x12 (s.gpr .x0 + s.gpr .x1)
   let b := a.setV .v24 selectMask
-  let c := b.setV .v25 128
-  refine WP.cons (ld a _ 0 (by decide) e) (WP.cons (ld b _ 1 (by decide) e)
-    (WP.cons (ld c _ 2 (by decide) e) (WP.block_nil ?_)))
+  let c := b.write .x .x14 (b.gpr .x2 - BitVec.ofNat 64 64)
+  refine WP.cons (loadMask a _ 0 (by decide) h.x13) (WP.cons (s' := c) (by simp [c, exec, State.read]; rfl) (WP.block_nil ?_))
   have u := Proof.Sha3.AArch64.Upd.write64 s .x12 (s.gpr .x0 + s.gpr .x1)
-  refine ⟨⟨⟨fun r hr => (u.other r (by revert r; decide)).trans (h.abi.1 r hr), h.abi.2.1,
-    fun r hr => ?_⟩, h.wr, h.x0, h.x1, h.x9, h.x13, h.ab, h.ef⟩, rfl, rfl, ?_, ⟨rfl, rfl, rfl, h.ab, h.ef⟩⟩
-  · have neq : r ≠ .v24 ∧ r ≠ .v25 ∧ r ≠ .v26 := by revert r; decide
-    simp only [RegUpd.v_setV, neq, ite_false, b, c]; exact h.abi.2.2 r hr
+  have v := Proof.Sha3.AArch64.Upd.write64 b .x14 (b.gpr .x2 - BitVec.ofNat 64 64)
+  refine ⟨⟨⟨fun r hr => (v.other r (by revert r; decide)).trans ((u.other r (by revert r; decide)).trans (h.abi.1 r hr)),
+    h.abi.2.1, fun r hr => ?_⟩, h.wr, h.x0, h.x1, h.x2, h.x9, h.x13, h.ab, h.ef⟩,
+    rfl, rfl, ?_, ⟨rfl, h.ab, h.ef⟩, congrArg (· - BitVec.ofNat 64 64) h.x2⟩
+  · change ((a.setV .v24 selectMask).v r).extractLsb' 0 64 = _
+    rw [RegUpd.v_setV_of_ne _ _ (show r ≠ .v24 by revert r; decide)]
+    exact h.abi.2.2 r hr
   · exact u.gpr.trans (by rw [h.x0, h.x1, laneP_succ])
 
-theorem prepare_ok (hp : Thash4Pre sha2Fam 16 σ) (l : len σ = 64) (hk : k + 1 < 4)
+theorem prepare_ok (hp : Thash4Pre sha2Fam 16 σ) (l : len σ = 64 ∨ len σ = 80) (hk : k + 1 < 4)
     (h : Base σ k s) (r₀ : Unread σ s k) (r₁ : Unread σ s (k + 1)) :
-    WP isa (.block prepare) s fun t => Base σ k t ∧ t.mem = s.mem ∧ t.gpr .x11 = s.gpr .x11 ∧
+    WP isa prepare s fun t => Base σ k t ∧ t.mem = s.mem ∧ t.gpr .x11 = s.gpr .x11 ∧
       t.gpr .x12 = laneP σ (k + 1) ∧ t.gpr .x10 = 4 ∧
       Aligned (tabHV σ) (laneBlock σ k) (laneBlock σ (k + 1)) 0 t := by
   unfold prepare
   simp only [List.append_assoc]
-  refine WP.of_syms (WP.block_append (WP.mono_syms (masks_ok h) fun a ⟨ba, ma, xa, ya, st⟩ sa => ?_))
+  refine WP.seq (WP.mono (masks_ok h) fun z ⟨bz, mz, xz, yz, sz, flag⟩ => ?_)
+  refine WP.seq (WP.mono_syms (endings_ok hp l hk bz yz flag (by unfold Unread; rw [mz]; exact r₀)
+    (by unfold Unread; rw [mz]; exact r₁)) fun a ⟨f, e₀, e₁⟩ sa => ?_)
+  have ba : Base σ k a :=
+    ⟨⟨by rw [f.gpr]; exact bz.abi.1, f.sp.trans bz.abi.2.1, fun r hr => by
+        rw [f.other _ (by revert r; decide), bz.abi.2.2 r hr]⟩, f.wr.trans bz.wr, by rw [f.gpr, bz.x0],
+      by rw [f.gpr, bz.x1], by rw [f.gpr, bz.x2], by rw [f.gpr, bz.x9, sa], by rw [f.gpr, bz.x13, sa],
+      by rw [f.other _ (by decide), bz.ab], by rw [f.other _ (by decide), bz.ef]⟩
+  have ma := f.mem.trans mz
+  have xa : a.gpr .x11 = s.gpr .x11 := by rw [f.gpr, xz]
+  have ya : a.gpr .x12 = laneP σ (k + 1) := by rw [f.gpr, yz]
+  have st : Start (tabHV σ) a := ⟨(f.other _ (by decide)).trans sz.sel, ba.ab, ba.ef⟩
+  apply WP.of_syms
   refine WP.block_append (WP.mono (pack_ok hp l (k := k) (by omega) (by unfold Unread; rw [ma]; exact r₀)
     ba.wr ba.x0 (a := .v4) (b := .v5) (c := .v6) (d := .v7) (u := .v0) (v := .v1)
-    (by decide) (by decide) rfl st) fun b ⟨pb, fb⟩ => ?_)
+    (by decide) (by decide) rfl st e₀) fun b ⟨pb, fb⟩ => ?_)
   have stb : Start (tabHV σ) b :=
-    ⟨(fb.other _ (by decide)).trans st.sel, (fb.other _ (by decide)).trans st.pad,
-      (fb.other _ (by decide)).trans st.last, (fb.other _ (by decide)).trans st.ab, (fb.other _ (by decide)).trans st.ef⟩
+    ⟨(fb.other _ (by decide)).trans st.sel, (fb.other _ (by decide)).trans st.ab, (fb.other _ (by decide)).trans st.ef⟩
   refine WP.block_append (WP.mono (pack_ok hp l hk (by unfold Unread; rw [fb.mem, ma]; exact r₁)
     (fb.wr.trans ba.wr) (p := .x12) (by rw [fb.gpr, ya])
     (a := .v20) (b := .v21) (c := .v22) (d := .v23) (u := .v16) (v := .v17)
-    (by decide) (by decide) rfl stb) fun c ⟨pc, fc⟩ => wp_movz fun t u => WP.block_nil fun sy => ?_)
+    (by decide) (by decide) rfl stb (by rw [fb.other .v23 (by decide), fb.other .v26 (by decide)]; exact e₁))
+    fun c ⟨pc, fc⟩ => wp_movz fun t u => WP.block_nil fun sy => ?_)
   have g : ∀ r, r ≠ .x10 → t.gpr r = a.gpr r := fun r e => by rw [u.other _ e, fc.gpr, fb.gpr]
   have kv : ∀ r ∈ held, t.v r = a.v r := fun r hr => by
     rw [u.vec, fc.other _ (by revert r; decide), fb.other _ (by revert r; decide)]
   refine ⟨⟨⟨fun r hr => (g r (by revert r; decide)).trans (ba.abi.1 r hr),
     by rw [u.sp, fc.sp, fb.sp, ba.abi.2.1], fun r hr => by rw [kv _ (by revert r; decide), ba.abi.2.2 r hr]⟩,
-    by rw [u.wr, fc.wr, fb.wr, ba.wr], (g _ (by decide)).trans ba.x0, (g _ (by decide)).trans ba.x1,
-    by rw [g _ (by decide), ba.x9, sy, sa], by rw [g _ (by decide), ba.x13, sy, sa],
+    by rw [u.wr, fc.wr, fb.wr, ba.wr], (g _ (by decide)).trans ba.x0, (g _ (by decide)).trans ba.x1, (g _ (by decide)).trans ba.x2,
+    by rw [g _ (by decide), ba.x9, sy], by rw [g _ (by decide), ba.x13, sy],
     (kv _ (by decide)).trans ba.ab, (kv _ (by decide)).trans ba.ef⟩, by rw [u.mem, fc.mem, fb.mem, ma],
     (g _ (by decide)).trans xa, (g _ (by decide)).trans ya, by rw [u.gpr]; rfl, ?_⟩
   refine ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩
@@ -636,25 +719,26 @@ theorem digest (H : HashValue) :
 def result (H : HashValue) (X : List Byte) : BitVec 128 :=
   VRevOp.rev32b.eval (abcd (Spec.Sha256.compress H (block X)))
 
-theorem result_ok (H : HashValue) {X : List Byte} (hx : X.length = 64) (m : Mem) (p : Addr) :
+theorem result_ok (H : HashValue) {X : List Byte} (hx : X.length = 64 ∨ X.length = 80) (m : Mem) (p : Addr) :
     bytesAt (m.write p 16 (result H X)) p 16 = thV H X := by
   have e : bytesAt (m.write p 16 (result H X)) p 16 = (List.range 16).map (vbyte (result H X)) := by
     refine List.map_congr_left fun j hj => ?_
     have hj := List.mem_range.mp hj
     simp only [Mem.write, Mem.sub_ofNat_toNat _ (show j < 2 ^ 64 by omega), hj, ite_true, vbyte]
-  rw [e, result, digest, thV, hx, show VG.Proof.SlhDsa.Thash4Sha2.nbOf 64 = 1 from rfl]
+  rw [e, result, digest, thV, show VG.Proof.SlhDsa.Thash4Sha2.nbOf X.length = 1 by unfold VG.Proof.SlhDsa.Thash4Sha2.nbOf; omega]
   exact congrArg (fun x => (md.digest x).take 16) (md.compressList_one H (VG.Proof.SlhDsa.Thash4Sha2.tail X)).symm
 
 variable {σ : State} {k : Nat} {m : Mem}
 
 structure Progress (σ : State) (k : Nat) (m : Mem) : Prop where
   frame : Frame (thash4Changes 16 σ) σ.mem m
-  lanes : ∀ i, k ≤ i → i < 4 → ∀ j < 64, m (laneP σ i + BitVec.ofNat 64 j) = σ.mem (laneP σ i + BitVec.ofNat 64 j)
+  lanes : ∀ i, k ≤ i → i < 4 → ∀ j < len σ, m (laneP σ i + BitVec.ofNat 64 j) = σ.mem (laneP σ i + BitVec.ofNat 64 j)
   done : ∀ i < k, bytesAt m (outAt σ i) 16 = thV (tabHV σ) (msg σ i)
 
-theorem Progress.store (hp : Thash4Pre sha2Fam 16 σ) (l : len σ = 64) (hk : k < 4) (h : Progress σ k m) :
+theorem Progress.store (hp : Thash4Pre sha2Fam 16 σ) (l : len σ = 64 ∨ len σ = 80) (hk : k < 4) (h : Progress σ k m) :
     Progress σ (k + 1) (m.write (laneP σ k + BitVec.ofNat 64 48) 16 (result (tabHV σ) (msg σ k))) := by
   have hs := (dims hp).str_lo
+  have hl : len σ ≤ str σ := hp.len_le
   let a := laneP σ k + BitVec.ofNat 64 48
   let v := result (tabHV σ) (msg σ k)
   have ca : (⟨a, 16⟩ : Region).Contains a 16 := by
@@ -664,7 +748,7 @@ theorem Progress.store (hp : Thash4Pre sha2Fam 16 σ) (l : len σ = 64) (hk : k 
     exact Offset.contains _ (Nat.le_refl _) (by omega) (by omega)
   have f : Frame [⟨a, 16⟩] m (m.write a 16 v) :=
     (Frame.refl _ _).write (List.mem_singleton_self _) _ ca
-  have other : ∀ i < 4, k ≠ i → ∀ j < 64,
+  have other : ∀ i < 4, k ≠ i → ∀ j < len σ,
       (m.write a 16 v) (laneP σ i + BitVec.ofNat 64 j) = m (laneP σ i + BitVec.ofNat 64 j) :=
     fun i hi ne j hj => f _ fun r hr => by
       simp only [List.mem_singleton] at hr; subst hr
@@ -680,7 +764,7 @@ theorem Progress.store (hp : Thash4Pre sha2Fam 16 σ) (l : len σ = 64) (hk : k 
       change (m.write a 16 v) (_ + _ + _) = m (_ + _ + _)
       rw [Offset.add_add]
       exact other _ (by omega) (by omega) _ (by omega)
-    · rw [outAt_eq hp]; exact result_ok _ ((length_msg _).trans l) _ _
+    · rw [outAt_eq hp]; exact result_ok _ (by rw [length_msg]; exact l) _ _
 
 end
 
@@ -698,7 +782,7 @@ variable {σ s : State} {k : Nat}
 
 abbrev working (σ : State) (i : Nat) := abcd (Spec.Sha256.rounds (tabHV σ) (laneBlock σ i) 64)
 
-theorem put (hp : Thash4Pre sha2Fam 16 σ) (l : len σ = 64) (b : Base σ k s)
+theorem put (hp : Thash4Pre sha2Fam 16 σ) (l : len σ = 64 ∨ len σ = 80) (b : Base σ k s)
     {i : Nat} (hi : i < 4) (p : Progress σ i s.mem) {r : Reg} (ptr : s.gpr r = laneP σ i)
     {a : VReg} (free : a ∉ held) (v : s.v a = working σ i) :
     WP isa (.block [.vop (.add .s4 a a .v28), .vop (.rev .rev32b a a), .strq a r 48]) s fun t =>
@@ -722,12 +806,12 @@ theorem put (hp : Thash4Pre sha2Fam 16 σ) (l : len σ = 64) (b : Base σ k s)
   have keep : ∀ w ∈ held, t.v w = s.v w := fun w hw => other w fun eq => free (eq ▸ hw)
   refine ⟨⟨⟨by rw [g]; exact b.abi.1, u.sp.trans b.abi.2.1,
     fun w hw => by rw [keep _ (by revert w; decide), b.abi.2.2 w hw]⟩, u.wr.trans b.wr,
-    by rw [g, b.x0], by rw [g, b.x1], by rw [g, b.x9, sy], by rw [g, b.x13, sy],
+    by rw [g, b.x0], by rw [g, b.x1], by rw [g, b.x2], by rw [g, b.x9, sy], by rw [g, b.x13, sy],
     (keep _ (by decide)).trans b.ab, (keep _ (by decide)).trans b.ef⟩, ?_, g, other⟩
   rw [u.mem, RegUpd.v_setV_self]
   exact p.store hp l hi
 
-theorem finish_ok (hp : Thash4Pre sha2Fam 16 σ) (l : len σ = 64) (hk : k + 1 < 4)
+theorem finish_ok (hp : Thash4Pre sha2Fam 16 σ) (l : len σ = 64 ∨ len σ = 80) (hk : k + 1 < 4)
     (b : Base σ k s) (p : Progress σ k s.mem) (x : s.gpr .x12 = laneP σ (k + 1))
     (a : s.v .v0 = working σ k) (d : s.v .v16 = working σ (k + 1)) :
     WP isa (.block finish) s fun t =>
@@ -743,13 +827,14 @@ theorem finish_ok (hp : Thash4Pre sha2Fam 16 σ) (l : len σ = 64) (hk : k + 1 <
   refine ⟨⟨⟨fun r hr => (g _ (by revert r; decide) (by revert r; decide)).trans (bv.abi.1 r hr),
     by rw [z.sp, y.sp, bv.abi.2.1], by rw [z.vec, y.vec]; exact bv.abi.2.2⟩, by rw [z.wr, y.wr, bv.wr],
     by rw [z.other _ (by decide), y.gpr, bv.x1, gv, gu, x, laneP_succ (k + 1)],
-    (g _ (by decide) (by decide)).trans bv.x1, by rw [g _ (by decide) (by decide), bv.x9, sy],
+    (g _ (by decide) (by decide)).trans bv.x1, (g _ (by decide) (by decide)).trans bv.x2,
+    by rw [g _ (by decide) (by decide), bv.x9, sy],
     by rw [g _ (by decide) (by decide), bv.x13, sy], by rw [z.vec, y.vec, bv.ab], by rw [z.vec, y.vec, bv.ef]⟩,
     by rw [z.mem, y.mem]; exact pv, by rw [z.gpr, y.other _ (by decide), gv, gu]; rfl⟩
 
-theorem pair_ok (hp : Thash4Pre sha2Fam 16 σ) (l : len σ = 64) (hk : k + 1 < 4)
+theorem pair_ok (hp : Thash4Pre sha2Fam 16 σ) (l : len σ = 64 ∨ len σ = 80) (hk : k + 1 < 4)
     (b : Base σ k s) (p : Progress σ k s.mem) :
-    WP isa (.seq (.block prepare) (.seq rounds (.block finish))) s fun t =>
+    WP isa (.seq prepare (.seq rounds (.block finish))) s fun t =>
       Base σ (k + 2) t ∧ Progress σ (k + 2) t.mem ∧ t.gpr .x11 = s.gpr .x11 - 1 := by
   refine WP.seq (WP.mono (prepare_ok hp l hk b (p.lanes k (by omega) (by omega))
     (p.lanes _ (by omega) hk)) fun u ⟨bu, mu, xu, yu, cnt, q⟩ => ?_)
@@ -758,6 +843,7 @@ theorem pair_ok (hp : Thash4Pre sha2Fam 16 σ) (l : len σ = 64) (hk : k + 1 < 4
     ⟨⟨fun r hr => (f.gpr _ (by revert r; decide) (by revert r; decide)).trans (bu.abi.1 _ hr),
       f.sp.trans bu.abi.2.1, fun r hr => by rw [f.v r (by revert r; decide), bu.abi.2.2 _ hr]⟩, f.wr.trans bu.wr,
       (f.gpr _ (by decide) (by decide)).trans bu.x0, (f.gpr _ (by decide) (by decide)).trans bu.x1,
+      (f.gpr _ (by decide) (by decide)).trans bu.x2,
       by rw [f.gpr _ (by decide) (by decide), bu.x9, sy], by rw [f.gpr _ (by decide) (by decide), bu.x13, sy],
       (f.v _ (by decide)).trans bu.ab, (f.v _ (by decide)).trans bu.ef⟩
   refine WP.mono (finish_ok hp l hk bv (by rw [f.mem, mu]; exact p)
@@ -805,6 +891,7 @@ theorem init_ok (hp : Thash4Pre sha2Fam 16 σ) :
   refine ⟨⟨⟨fun r hr => g _ (by revert r; decide) (by revert r; decide) (by revert r; decide),
     by rw [q₃.sp, q₂.sp, q₁.sp]; rfl, fun r hr => ?_⟩, by rw [q₃.wr, q₂.wr, q₁.wr]; rfl,
     by rw [g _ (by decide) (by decide) (by decide)]; simp [laneP], g _ (by decide) (by decide) (by decide),
+    g _ (by decide) (by decide) (by decide),
     by rw [q₃.other _ (by decide), q₂.gpr, q₁.gpr, sy]; exact (v.other _ (by decide)).trans u.gpr,
     by rw [q₃.other _ (by decide), q₂.gpr, q₁.gpr, sy]; exact v.gpr, ?_, ?_⟩,
     by rw [m]; exact ⟨Frame.refl _ _, fun _ _ _ _ _ => rfl, fun _ h => absurd h (Nat.not_lt_zero _)⟩,
@@ -819,7 +906,7 @@ theorem init_ok (hp : Thash4Pre sha2Fam 16 σ) :
     rw [Offset.add_add] at e
     exact e
 
-theorem pairs_ok (hp : Thash4Pre sha2Fam 16 σ) (l : len σ = 64) :
+theorem pairs_ok (hp : Thash4Pre sha2Fam 16 σ) (l : len σ = 64 ∨ len σ = 80) :
     WP isa pairs σ fun t => abiPreserved σ t ∧ (thash4Contract sha2Fam 16).post σ t := by
   unfold pairs
   refine WP.seq (WP.mono (init_ok hp) fun s ⟨b, p, cnt⟩ => ?_)
@@ -835,7 +922,7 @@ theorem pairs_ok (hp : Thash4Pre sha2Fam 16 σ) (l : len σ = 64) :
   · have e : tabHV σ = md.compressList Spec.Sha256.H0 (key σ 16 ++ Spec.SlhDsa.toByte 0 (64 - (key σ 16).length)) 1 := ht
     rw [pt.done k hk, e]
     show _ = sha2Th (key σ 16) (msg σ k) 16
-    rw [sha2Th_blocks (key σ 16) (msg σ k) (by rw [length_msg, l]; decide)]
+    rw [sha2Th_blocks (key σ 16) (msg σ k) (by rw [length_msg]; omega)]
     rfl
 
 theorem dispatch_ok (C : Proof.Sha256.AArch64.Compress) (hp : Thash4Pre sha2Fam 16 σ) :
@@ -848,18 +935,28 @@ theorem dispatch_ok (C : Proof.Sha256.AArch64.Compress) (hp : Thash4Pre sha2Fam 
       hp.out_eq, hp.out_fit, hp.sp_le, hp.stk_lanes, hp.stk_work, hp.len_ok, hp.tab_fit⟩
   unfold dispatch
   refine WP.seq (WP.cons (s' := s) (by simp [s, exec, State.read]) (WP.block_nil ?_))
-  have choose : WP isa (.ite (.nonzero .x .x14)
-      (Impl.SlhDsa.AArch64.Thash4Sha2.thash4 C.name C.code) pairs) s fun t =>
-      abiPreserved s t ∧ (thash4Contract sha2Fam 16).post s t := by
-    refine WP.ite _ (eval_nonzero s .x14) (fun _ => Thash4Sha2.correct C pre) fun h => pairs_ok pre ?_
-    have hx : s.gpr .x14 = 0 := by simpa using h
-    have hx₀ : σ.gpr .x2 - BitVec.ofNat 64 64 = 0 := e.gpr.symm.trans hx
-    have m := congrArg BitVec.toNat hx₀
+  have choose (t : State) (ht : Thash4Pre sha2Fam 16 t) (off : Nat)
+      (ho : off = 64 ∨ off = 80) (flag : t.gpr .x14 = t.gpr .x2 - BitVec.ofNat 64 off) :
+      WP isa (.ite (.nonzero .x .x14) (Impl.SlhDsa.AArch64.Thash4Sha2.thash4 C.name C.code) pairs) t fun u =>
+        abiPreserved t u ∧ (thash4Contract sha2Fam 16).post t u := by
+    refine WP.ite _ (eval_nonzero t .x14) (fun _ => Thash4Sha2.correct C ht) fun h => pairs_ok ht ?_
+    have hx : t.gpr .x14 = 0 := by simpa using h
+    rw [flag] at hx
+    have m := congrArg BitVec.toNat hx
     rw [BitVec.toNat_sub, BitVec.toNat_ofNat, show (0 : BitVec 64).toNat = 0 from rfl] at m
-    change (σ.gpr .x2).toNat = 64
+    unfold len
     omega
-  exact WP.mono choose fun t ⟨a, p⟩ =>
-    ⟨⟨fun r hr => (a.1 r hr).trans (e.other _ (by revert r; decide)), a.2⟩, p⟩
+  refine WP.seq (WP.ite _ (eval_nonzero s .x14) (fun _ => ?_) fun _ => ?_)
+  · let t := s.write .x .x14 (s.gpr .x2 - BitVec.ofNat 64 80)
+    have u := Upd.write64 s .x14 (s.gpr .x2 - BitVec.ofNat 64 80)
+    have ht : Thash4Pre sha2Fam 16 t :=
+      ⟨hp.rd, hp.wr, hp.lanes_work, hp.lanes_fit, hp.work_fit, hp.len_pos, hp.len_mod, hp.len_le,
+        hp.out_eq, hp.out_fit, hp.sp_le, hp.stk_lanes, hp.stk_work, hp.len_ok, hp.tab_fit⟩
+    refine WP.cons (s' := t) (by simp [t, exec, State.read]) (WP.block_nil ?_)
+    exact WP.mono (choose t ht 80 (.inr rfl) u.gpr) fun v ⟨a, p⟩ =>
+      ⟨⟨fun r hr => (a.1 r hr).trans ((u.other _ (by revert r; decide)).trans (e.other _ (by revert r; decide))), a.2⟩, p⟩
+  · exact WP.block_nil (WP.mono (choose s pre 64 (.inl rfl) e.gpr) fun t ⟨a, p⟩ =>
+      ⟨⟨fun r hr => (a.1 r hr).trans (e.other _ (by revert r; decide)), a.2⟩, p⟩)
 
 end
 

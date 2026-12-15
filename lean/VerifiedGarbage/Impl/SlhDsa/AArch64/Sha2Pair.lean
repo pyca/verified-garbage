@@ -5,10 +5,10 @@ public import VerifiedGarbage.Impl.Sha256.AArch64.Sha2
 /-!
 # Two short SLH-DSA hashes in parallel on AArch64
 
-For the 16-byte PRF and F inputs the block after the seed is always
-`ADRSᶜ ‖ M ‖ 80 ‖ 0…0 ‖ toByte(816, 8)`. Assemble it in registers with
-a byte shuffle and two extracts. Keep the seed midstate in v28 and v29
-through both pairs. Only the first half of each digest is needed.
+For the 16-byte PRF and F inputs the block after the seed is
+`ADRSᶜ ‖ M ‖ 80 ‖ 0…0 ‖ toByte(816, 8)`. H takes 32 bytes of data
+and ends with `toByte(944, 8)`. Both fit in one block after the seed.
+Keep the seed midstate in v28 and v29 through both pairs. Only the first half of each digest is needed.
 
 Each trip around the inner loop consumes four groups of four rounds,
 one turn of the four message registers. The two independent states let
@@ -25,23 +25,30 @@ open VG.Impl.Sha256.AArch64.Sha2 (kName kTable)
 def maskName : String := "VG_SLHDSA_SHA2_F"
 
 /-- Indices in ADRS of the first 16 compressed bytes, the delimiter,
-and the last four words after byte swapping. -/
+and the two possible endings before byte swapping. -/
 def masks : List (BitVec 64) :=
-  [0x0e0d0c0b0a090803, 0x191817161514130f, 128, 0, 0, 0x0000033000000000]
+  [0x0e0d0c0b0a090803, 0x191817161514130f, 128, 0, 0, 0x3003, 128, 0xb003]
 
 def init : List Instr :=
   [.adrSym .x9 kName, .adrSym .x13 maskName, .ldrq .v28 .x4 3072, .ldrq .v29 .x4 3088, .movz .x .x11 2 0]
 
 def pack (p : Reg) (a b c d u v : VReg) : List Instr :=
   [.ldrq a p 16, .ldrq b p 32, .ldrq c p 48, .vop (.tblN false 2 a a .v24),
-   .vop (.ext b b c 10), .vop (.ext c c .v25 10), .vop (.mov d .v26),
+   .vop (.ext b b c 10), .vop (.ext c c d 10), .vop (.ext d d .v26 10), .vop (.rev .rev32b d d),
    .vop (.mov u .v28), .vop (.mov v .v29),
    .vop (.rev .rev32b a a), .vop (.rev .rev32b b b), .vop (.rev .rev32b c c)]
 
-def prepare : List Instr :=
-  [.add .x .x12 .x0 .x1, .ldrqTbl .v24 .x13 0 maskName masks,
-    .ldrqTbl .v25 .x13 16 maskName masks, .ldrqTbl .v26 .x13 32 maskName masks] ++
-  pack .x0 .v4 .v5 .v6 .v7 .v0 .v1 ++ pack .x12 .v20 .v21 .v22 .v23 .v16 .v17 ++ [.movz .x .x10 4 0]
+/-- The next 16 bytes of each message, or the delimiter for F and PRF,
+and the padding bytes that follow them. -/
+def endings : Prog isa :=
+  .ite (.nonzero .x .x14)
+    (.block [.ldrq .v7 .x0 64, .ldrq .v23 .x12 64, .ldrqTbl .v26 .x13 48 maskName masks])
+    (.block [.ldrqTbl .v7 .x13 16 maskName masks, .vop (.mov .v23 .v7), .ldrqTbl .v26 .x13 32 maskName masks])
+
+def prepare : Prog isa :=
+  .seq (.block [.add .x .x12 .x0 .x1, .ldrqTbl .v24 .x13 0 maskName masks, .subImm .x .x14 .x2 64])
+    (.seq endings (.block (pack .x0 .v4 .v5 .v6 .v7 .v0 .v1 ++
+      pack .x12 .v20 .v21 .v22 .v23 .v16 .v17 ++ [.movz .x .x10 4 0])))
 
 def loadK (i : Nat) : Prog isa :=
   .block [.ldrqTbl .v24 .x9 (64 * i) kName kTable, .ldrqTbl .v25 .x9 (64 * i + 16) kName kTable,
@@ -75,10 +82,12 @@ def finish : List Instr :=
     .add .x .x0 .x12 .x1, .subImm .x .x11 .x11 1]
 
 def pairs : Prog isa :=
-  .seq (.block init) (.loop (.seq (.block prepare) (.seq rounds (.block finish))) (.nonzero .x .x11))
+  .seq (.block init) (.loop (.seq prepare (.seq rounds (.block finish))) (.nonzero .x .x11))
 
-/-- Only the public 64-byte input length selects the paired path. -/
+/-- Input lengths 64 and 80 select the paired path. -/
 def dispatch (slow : Prog isa) : Prog isa :=
-  .seq (.block [.subImm .x .x14 .x2 64]) (.ite (.nonzero .x .x14) slow pairs)
+  .seq (.block [.subImm .x .x14 .x2 64]) (.seq
+    (.ite (.nonzero .x .x14) (.block [.subImm .x .x14 .x2 80]) (.block []))
+    (.ite (.nonzero .x .x14) slow pairs))
 
 end VG.Impl.SlhDsa.AArch64.Sha2Pair

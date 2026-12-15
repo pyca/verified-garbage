@@ -61,14 +61,30 @@ theorem ct_lanePre (hr : Ag P []) : RelCT isa P (.block [.movz .x .x24 15 0]) fu
   taintR _ hr (by taint_decide)
 
 theorem ct_permPre (hr : Ag P []) :
-    RelCT isa P (.block [.movz .x .x14 0 0, .movz .x .x12 0 0]) fun _ _ => True :=
+    RelCT isa P (.block [.movz .x .x10 0 0, .movz .x .x12 0 0]) fun _ _ => True :=
   taintR _ hr (by taint_decide)
 
 theorem ct_permIPre (hr : Ag P []) : RelCT isa P (.block [.movz .x .x10 0 0]) fun _ _ => True :=
   taintR _ hr (by taint_decide)
 
-theorem ct_permIPost (hr : Ag P []) :
-    RelCT isa P (.block [.addImm .x .x14 .x14 1, .subImm .x .x9 .x14 16]) fun _ _ => True :=
+theorem ct_clearCounts (hr : Ag P [.x19]) :
+    RelCT isa P (.block Impl.SlhDsa.AArch64.Verify.clearCounts) fun _ _ => True :=
+  taintR _ hr (by taint_decide)
+
+theorem ct_readKey (hr : Ag P [.x19, .x10]) :
+    RelCT isa P (.block Impl.SlhDsa.AArch64.Verify.key) fun _ _ => True :=
+  taintR _ hr (by taint_decide)
+
+theorem ct_readCursor (hr : Ag P [.x19, .x11]) :
+    RelCT isa P (.block Impl.SlhDsa.AArch64.Verify.cursor) fun _ _ => True :=
+  taintR _ hr (by taint_decide)
+
+theorem ct_sendIndex (f : Bool) (hr : Ag P [.x19, .x14]) :
+    RelCT isa P (.block (if f then Impl.SlhDsa.AArch64.Verify.emitIndex else [])) fun _ _ => True := by
+  cases f <;> exact taintR _ hr (by taint_decide)
+
+theorem ct_prefixStep (hr : Ag P [.x19, .x10]) :
+    RelCT isa P (.block Impl.SlhDsa.AArch64.Verify.prefixStep) fun _ _ => True :=
   taintR _ hr (by taint_decide)
 
 /-- The rest of the head of `restoreLane k`, from its chain in `x10`: the
@@ -89,13 +105,18 @@ theorem ct_xentry (hr : Ag P [.x0]) :
   have hl := hz.len
   rcases hz.nv with hn | hn | hn <;> simp only [hl, hn] <;> exact taintR _ hr (by taint_decide)
 
+theorem ct_repeatLast (hr : Ag P [.x19]) :
+    RelCT isa P (.block (Impl.SlhDsa.AArch64.Verify.repeatLast p)) fun _ _ => True := by
+  have hl := hz.len
+  rcases hz.nv with hn | hn | hn <;> simp only [Impl.SlhDsa.AArch64.Verify.repeatLast, hl, hn] <;>
+    exact taintR _ hr (by taint_decide)
+
+omit hz in
 /-- A lane's chain from the table, from `x19` and `x22`. -/
 theorem ct_chainIdx {k : Nat} (hk : k < 4) (hr : Ag P [.x19, .x22]) :
-    RelCT isa P (.block (Impl.SlhDsa.AArch64.Verify.chainIdx p k)) fun _ _ => True := by
-  have hl := hz.len
-  simp only [Impl.SlhDsa.AArch64.Verify.chainIdx]
+    RelCT isa P (.block (Impl.SlhDsa.AArch64.Verify.chainIdx k)) fun _ _ => True := by
   rcases (show k = 0 ∨ k = 1 ∨ k = 2 ∨ k = 3 by omega) with rfl | rfl | rfl | rfl <;>
-  rcases hz.nv with hn | hn | hn <;> simp only [hl, hn] <;> exact taintR _ hr (by taint_decide)
+    exact taintR _ hr (by taint_decide)
 
 /-- The rest of a lane's setup, from its chain in `x10`. -/
 theorem ct_laneRest {k : Nat} (hk : k < 4) (hr : Ag P [.x19, .x20, .x21, .x10]) :
@@ -130,11 +151,10 @@ theorem ct_endFin (hr : Ag P []) :
   have hl := hz.len
   rcases hz.nv with hn | hn | hn <;> simp only [hl, hn] <;> exact taintR _ hr (by taint_decide)
 
-/-- A pass of the table's inner loop, from the chain, the place and the digit. -/
-theorem ct_permStep (hr : Ag P [.x19, .x10, .x12, .x14]) :
-    RelCT isa P (.block (Impl.SlhDsa.AArch64.Verify.permStep p)) fun _ _ => True := by
+theorem ct_advance (hr : Ag P [.x13]) :
+    RelCT isa P (.block (Impl.SlhDsa.AArch64.Verify.advance p)) fun _ _ => True := by
   have hl := hz.len
-  simp only [Impl.SlhDsa.AArch64.Verify.permStep]
+  simp only [Impl.SlhDsa.AArch64.Verify.advance]
   rcases hz.nv with hn | hn | hn <;> simp only [hl, hn] <;> exact taintR _ hr (by taint_decide)
 
 /-- A step's hash addresses. -/
