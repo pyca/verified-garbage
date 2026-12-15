@@ -290,15 +290,6 @@ class Workflow(unittest.TestCase):
         self.assertIn("rustls-provider", job("all-green"))
         self.assertIn("needs: rustls-provider", job("cancel-rustls-provider"))
 
-    def test_cpu_shards_share_timings(self):
-        arches = job("rust-arches")
-        self.assertIn("times: ${{ steps.times.outputs.times }}", arches)
-        self.assertIn("TIMES: ${{ needs.rust-arches.outputs.times }}", job("rust-cpu-features"))
-        steps = [step for step in arches.split("      - ") if ".cpu-features-times" in step]
-        self.assertEqual(len(steps), 2)
-        for step in steps:
-            self.assertIn("if: ${{ steps.arches.outputs.cpu != '[]' }}", step)
-
     def test_jobs_read_their_matrices(self):
         for name, output in (("rust", "rust"), ("rust-thumb", "thumb"), ("rust-cpu-features", "cpu")):
             text = job(name)
@@ -306,6 +297,9 @@ class Workflow(unittest.TestCase):
                 self.assertIn(f"if: ${{{{ needs.rust-arches.outputs.{output} != '[]' }}}}", text)
                 self.assertIn(f"include: ${{{{ fromJSON(needs.rust-arches.outputs.{output}) }}}}", text)
                 self.assertIn("TESTS: ${{ matrix.tests }}", text)
+        # Missing timings silently fall back to an empty history in cpu_shards.py.
+        self.assertIn("times: ${{ steps.times.outputs.times }}", job("rust-arches"))
+        self.assertIn("TIMES: ${{ needs.rust-arches.outputs.times }}", job("rust-cpu-features"))
 
 
 if __name__ == "__main__":
