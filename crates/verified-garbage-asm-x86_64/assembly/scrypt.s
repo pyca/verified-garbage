@@ -7,25 +7,44 @@
 vg_scrypt_shani_sse2:
 	.cfi_startproc
 	.cfi_undefined 3
-	.cfi_undefined 6
 	.cfi_undefined 12
 	.cfi_undefined 13
 	.cfi_undefined 14
 	.cfi_undefined 15
-	push r9
+	push rbp
 	.cfi_def_cfa_offset 16
+	.cfi_offset 6, -16
+	sub rsp, 72
+	.cfi_def_cfa_offset 88
+	mov rax, QWORD PTR [rsp+88]
+	mov QWORD PTR [rsp+8], rax
+	mov rax, QWORD PTR [rsp+96]
+	mov QWORD PTR [rsp+16], rax
+	mov rax, QWORD PTR [rsp+104]
+	mov QWORD PTR [rsp+24], rax
+	mov rax, QWORD PTR [rsp+112]
+	mov QWORD PTR [rsp+32], rax
+	mov rax, QWORD PTR [rsp+120]
+	mov QWORD PTR [rsp+40], rax
+	mov rax, QWORD PTR [rsp+128]
+	mov QWORD PTR [rsp+48], rax
+	mov rax, QWORD PTR [rsp+136]
+	mov QWORD PTR [rsp+56], rax
+	xor eax, eax
+	push r9
+	.cfi_def_cfa_offset 96
 	push r8
-	.cfi_def_cfa_offset 24
+	.cfi_def_cfa_offset 104
 	push rsi
-	.cfi_def_cfa_offset 32
+	.cfi_def_cfa_offset 112
 	push rdi
-	.cfi_def_cfa_offset 40
+	.cfi_def_cfa_offset 120
 	push rax
-	.cfi_def_cfa_offset 48
+	.cfi_def_cfa_offset 128
 	push rax
-	.cfi_def_cfa_offset 56
+	.cfi_def_cfa_offset 136
 	push rax
-	.cfi_def_cfa_offset 64
+	.cfi_def_cfa_offset 144
 	mov rax, QWORD PTR [rsp+64]
 	ror rax, 57
 	mov r8, QWORD PTR [rsp+88]
@@ -67,19 +86,19 @@ vg_scrypt_shani_sse2:
 	mov r8d, 1
 	call {vg_pbkdf2_hmac_sha256_scratch_shani}
 	pop rax
-	.cfi_def_cfa_offset 56
+	.cfi_def_cfa_offset 136
 	pop rax
-	.cfi_def_cfa_offset 48
+	.cfi_def_cfa_offset 128
 	pop rax
-	.cfi_def_cfa_offset 40
+	.cfi_def_cfa_offset 120
 	pop rax
-	.cfi_def_cfa_offset 32
+	.cfi_def_cfa_offset 112
 	pop rax
-	.cfi_def_cfa_offset 24
+	.cfi_def_cfa_offset 104
 	pop rax
-	.cfi_def_cfa_offset 16
+	.cfi_def_cfa_offset 96
 	pop rax
-	.cfi_def_cfa_offset 8
+	.cfi_def_cfa_offset 88
 	pxor xmm0, xmm0
 	pxor xmm1, xmm1
 	pxor xmm2, xmm2
@@ -98,19 +117,19 @@ vg_scrypt_shani_sse2:
 	pxor xmm15, xmm15
 	xor r11d, r11d
 	sub rsp, 8
-	.cfi_def_cfa_offset 16
+	.cfi_def_cfa_offset 96
 	mov QWORD PTR [rsp], r11
 	sub rsp, 80
-	.cfi_def_cfa_offset 96
+	.cfi_def_cfa_offset 176
 	movdqu XMMWORD PTR [rsp+64], xmm0
 	movdqu XMMWORD PTR [rsp+48], xmm0
 	movdqu XMMWORD PTR [rsp+32], xmm0
 	movdqu XMMWORD PTR [rsp+16], xmm0
 	movdqu XMMWORD PTR [rsp], xmm0
 	add rsp, 80
-	.cfi_def_cfa_offset 16
+	.cfi_def_cfa_offset 96
 	add rsp, 8
-	.cfi_def_cfa_offset 8
+	.cfi_def_cfa_offset 88
 	xor eax, eax
 	xor ecx, ecx
 	xor edx, edx
@@ -119,6 +138,20 @@ vg_scrypt_shani_sse2:
 	xor r8d, r8d
 	xor r9d, r9d
 	xor r10d, r10d
+	mov r11d, 0
+	mov QWORD PTR [rsp+8], r11
+	mov QWORD PTR [rsp+16], r11
+	mov QWORD PTR [rsp+24], r11
+	mov QWORD PTR [rsp+32], r11
+	mov QWORD PTR [rsp+40], r11
+	mov QWORD PTR [rsp+48], r11
+	mov QWORD PTR [rsp+56], r11
+	add rsp, 72
+	.cfi_def_cfa_offset 16
+	xor r11d, r11d
+	pop rbp
+	.cfi_def_cfa_offset 8
+	.cfi_same_value 6
 	ret
 	.cfi_endproc
 	.p2align 6
@@ -126,25 +159,44 @@ vg_scrypt_shani_sse2:
 vg_scrypt_avx2_sse2:
 	.cfi_startproc
 	.cfi_undefined 3
-	.cfi_undefined 6
 	.cfi_undefined 12
 	.cfi_undefined 13
 	.cfi_undefined 14
 	.cfi_undefined 15
-	push r9
+	push rbp
 	.cfi_def_cfa_offset 16
+	.cfi_offset 6, -16
+	sub rsp, 72
+	.cfi_def_cfa_offset 88
+	mov rax, QWORD PTR [rsp+88]
+	mov QWORD PTR [rsp+8], rax
+	mov rax, QWORD PTR [rsp+96]
+	mov QWORD PTR [rsp+16], rax
+	mov rax, QWORD PTR [rsp+104]
+	mov QWORD PTR [rsp+24], rax
+	mov rax, QWORD PTR [rsp+112]
+	mov QWORD PTR [rsp+32], rax
+	mov rax, QWORD PTR [rsp+120]
+	mov QWORD PTR [rsp+40], rax
+	mov rax, QWORD PTR [rsp+128]
+	mov QWORD PTR [rsp+48], rax
+	mov rax, QWORD PTR [rsp+136]
+	mov QWORD PTR [rsp+56], rax
+	xor eax, eax
+	push r9
+	.cfi_def_cfa_offset 96
 	push r8
-	.cfi_def_cfa_offset 24
+	.cfi_def_cfa_offset 104
 	push rsi
-	.cfi_def_cfa_offset 32
+	.cfi_def_cfa_offset 112
 	push rdi
-	.cfi_def_cfa_offset 40
+	.cfi_def_cfa_offset 120
 	push rax
-	.cfi_def_cfa_offset 48
+	.cfi_def_cfa_offset 128
 	push rax
-	.cfi_def_cfa_offset 56
+	.cfi_def_cfa_offset 136
 	push rax
-	.cfi_def_cfa_offset 64
+	.cfi_def_cfa_offset 144
 	mov rax, QWORD PTR [rsp+64]
 	ror rax, 57
 	mov r8, QWORD PTR [rsp+88]
@@ -186,19 +238,19 @@ vg_scrypt_avx2_sse2:
 	mov r8d, 1
 	call {vg_pbkdf2_hmac_sha256_scratch_avx2}
 	pop rax
-	.cfi_def_cfa_offset 56
+	.cfi_def_cfa_offset 136
 	pop rax
-	.cfi_def_cfa_offset 48
+	.cfi_def_cfa_offset 128
 	pop rax
-	.cfi_def_cfa_offset 40
+	.cfi_def_cfa_offset 120
 	pop rax
-	.cfi_def_cfa_offset 32
+	.cfi_def_cfa_offset 112
 	pop rax
-	.cfi_def_cfa_offset 24
+	.cfi_def_cfa_offset 104
 	pop rax
-	.cfi_def_cfa_offset 16
+	.cfi_def_cfa_offset 96
 	pop rax
-	.cfi_def_cfa_offset 8
+	.cfi_def_cfa_offset 88
 	vpxor xmm0, xmm0, xmm0
 	vpxor xmm1, xmm1, xmm1
 	vpxor xmm2, xmm2, xmm2
@@ -217,17 +269,17 @@ vg_scrypt_avx2_sse2:
 	vpxor xmm15, xmm15, xmm15
 	xor r11d, r11d
 	sub rsp, 8
-	.cfi_def_cfa_offset 16
+	.cfi_def_cfa_offset 96
 	mov QWORD PTR [rsp], r11
 	sub rsp, 80
-	.cfi_def_cfa_offset 96
+	.cfi_def_cfa_offset 176
 	vmovdqu YMMWORD PTR [rsp+48], ymm0
 	vmovdqu YMMWORD PTR [rsp+16], ymm0
 	movdqu XMMWORD PTR [rsp], xmm0
 	add rsp, 80
-	.cfi_def_cfa_offset 16
+	.cfi_def_cfa_offset 96
 	add rsp, 8
-	.cfi_def_cfa_offset 8
+	.cfi_def_cfa_offset 88
 	xor eax, eax
 	xor ecx, ecx
 	xor edx, edx
@@ -236,6 +288,20 @@ vg_scrypt_avx2_sse2:
 	xor r8d, r8d
 	xor r9d, r9d
 	xor r10d, r10d
+	mov r11d, 0
+	mov QWORD PTR [rsp+8], r11
+	mov QWORD PTR [rsp+16], r11
+	mov QWORD PTR [rsp+24], r11
+	mov QWORD PTR [rsp+32], r11
+	mov QWORD PTR [rsp+40], r11
+	mov QWORD PTR [rsp+48], r11
+	mov QWORD PTR [rsp+56], r11
+	add rsp, 72
+	.cfi_def_cfa_offset 16
+	xor r11d, r11d
+	pop rbp
+	.cfi_def_cfa_offset 8
+	.cfi_same_value 6
 	ret
 	.cfi_endproc
 	.p2align 6
@@ -243,25 +309,44 @@ vg_scrypt_avx2_sse2:
 vg_scrypt_sse2:
 	.cfi_startproc
 	.cfi_undefined 3
-	.cfi_undefined 6
 	.cfi_undefined 12
 	.cfi_undefined 13
 	.cfi_undefined 14
 	.cfi_undefined 15
-	push r9
+	push rbp
 	.cfi_def_cfa_offset 16
+	.cfi_offset 6, -16
+	sub rsp, 72
+	.cfi_def_cfa_offset 88
+	mov rax, QWORD PTR [rsp+88]
+	mov QWORD PTR [rsp+8], rax
+	mov rax, QWORD PTR [rsp+96]
+	mov QWORD PTR [rsp+16], rax
+	mov rax, QWORD PTR [rsp+104]
+	mov QWORD PTR [rsp+24], rax
+	mov rax, QWORD PTR [rsp+112]
+	mov QWORD PTR [rsp+32], rax
+	mov rax, QWORD PTR [rsp+120]
+	mov QWORD PTR [rsp+40], rax
+	mov rax, QWORD PTR [rsp+128]
+	mov QWORD PTR [rsp+48], rax
+	mov rax, QWORD PTR [rsp+136]
+	mov QWORD PTR [rsp+56], rax
+	xor eax, eax
+	push r9
+	.cfi_def_cfa_offset 96
 	push r8
-	.cfi_def_cfa_offset 24
+	.cfi_def_cfa_offset 104
 	push rsi
-	.cfi_def_cfa_offset 32
+	.cfi_def_cfa_offset 112
 	push rdi
-	.cfi_def_cfa_offset 40
+	.cfi_def_cfa_offset 120
 	push rax
-	.cfi_def_cfa_offset 48
+	.cfi_def_cfa_offset 128
 	push rax
-	.cfi_def_cfa_offset 56
+	.cfi_def_cfa_offset 136
 	push rax
-	.cfi_def_cfa_offset 64
+	.cfi_def_cfa_offset 144
 	mov rax, QWORD PTR [rsp+64]
 	ror rax, 57
 	mov r8, QWORD PTR [rsp+88]
@@ -303,19 +388,19 @@ vg_scrypt_sse2:
 	mov r8d, 1
 	call {vg_pbkdf2_hmac_sha256_scratch}
 	pop rax
-	.cfi_def_cfa_offset 56
+	.cfi_def_cfa_offset 136
 	pop rax
-	.cfi_def_cfa_offset 48
+	.cfi_def_cfa_offset 128
 	pop rax
-	.cfi_def_cfa_offset 40
+	.cfi_def_cfa_offset 120
 	pop rax
-	.cfi_def_cfa_offset 32
+	.cfi_def_cfa_offset 112
 	pop rax
-	.cfi_def_cfa_offset 24
+	.cfi_def_cfa_offset 104
 	pop rax
-	.cfi_def_cfa_offset 16
+	.cfi_def_cfa_offset 96
 	pop rax
-	.cfi_def_cfa_offset 8
+	.cfi_def_cfa_offset 88
 	pxor xmm0, xmm0
 	pxor xmm1, xmm1
 	pxor xmm2, xmm2
@@ -334,19 +419,19 @@ vg_scrypt_sse2:
 	pxor xmm15, xmm15
 	xor r11d, r11d
 	sub rsp, 8
-	.cfi_def_cfa_offset 16
+	.cfi_def_cfa_offset 96
 	mov QWORD PTR [rsp], r11
 	sub rsp, 80
-	.cfi_def_cfa_offset 96
+	.cfi_def_cfa_offset 176
 	movdqu XMMWORD PTR [rsp+64], xmm0
 	movdqu XMMWORD PTR [rsp+48], xmm0
 	movdqu XMMWORD PTR [rsp+32], xmm0
 	movdqu XMMWORD PTR [rsp+16], xmm0
 	movdqu XMMWORD PTR [rsp], xmm0
 	add rsp, 80
-	.cfi_def_cfa_offset 16
+	.cfi_def_cfa_offset 96
 	add rsp, 8
-	.cfi_def_cfa_offset 8
+	.cfi_def_cfa_offset 88
 	xor eax, eax
 	xor ecx, ecx
 	xor edx, edx
@@ -355,6 +440,20 @@ vg_scrypt_sse2:
 	xor r8d, r8d
 	xor r9d, r9d
 	xor r10d, r10d
+	mov r11d, 0
+	mov QWORD PTR [rsp+8], r11
+	mov QWORD PTR [rsp+16], r11
+	mov QWORD PTR [rsp+24], r11
+	mov QWORD PTR [rsp+32], r11
+	mov QWORD PTR [rsp+40], r11
+	mov QWORD PTR [rsp+48], r11
+	mov QWORD PTR [rsp+56], r11
+	add rsp, 72
+	.cfi_def_cfa_offset 16
+	xor r11d, r11d
+	pop rbp
+	.cfi_def_cfa_offset 8
+	.cfi_same_value 6
 	ret
 	.cfi_endproc
 	.p2align 6
@@ -362,25 +461,44 @@ vg_scrypt_sse2:
 vg_scrypt_shani:
 	.cfi_startproc
 	.cfi_undefined 3
-	.cfi_undefined 6
 	.cfi_undefined 12
 	.cfi_undefined 13
 	.cfi_undefined 14
 	.cfi_undefined 15
-	push r9
+	push rbp
 	.cfi_def_cfa_offset 16
+	.cfi_offset 6, -16
+	sub rsp, 72
+	.cfi_def_cfa_offset 88
+	mov rax, QWORD PTR [rsp+88]
+	mov QWORD PTR [rsp+8], rax
+	mov rax, QWORD PTR [rsp+96]
+	mov QWORD PTR [rsp+16], rax
+	mov rax, QWORD PTR [rsp+104]
+	mov QWORD PTR [rsp+24], rax
+	mov rax, QWORD PTR [rsp+112]
+	mov QWORD PTR [rsp+32], rax
+	mov rax, QWORD PTR [rsp+120]
+	mov QWORD PTR [rsp+40], rax
+	mov rax, QWORD PTR [rsp+128]
+	mov QWORD PTR [rsp+48], rax
+	mov rax, QWORD PTR [rsp+136]
+	mov QWORD PTR [rsp+56], rax
+	xor eax, eax
+	push r9
+	.cfi_def_cfa_offset 96
 	push r8
-	.cfi_def_cfa_offset 24
+	.cfi_def_cfa_offset 104
 	push rsi
-	.cfi_def_cfa_offset 32
+	.cfi_def_cfa_offset 112
 	push rdi
-	.cfi_def_cfa_offset 40
+	.cfi_def_cfa_offset 120
 	push rax
-	.cfi_def_cfa_offset 48
+	.cfi_def_cfa_offset 128
 	push rax
-	.cfi_def_cfa_offset 56
+	.cfi_def_cfa_offset 136
 	push rax
-	.cfi_def_cfa_offset 64
+	.cfi_def_cfa_offset 144
 	mov rax, QWORD PTR [rsp+64]
 	ror rax, 57
 	mov r8, QWORD PTR [rsp+88]
@@ -422,19 +540,19 @@ vg_scrypt_shani:
 	mov r8d, 1
 	call {vg_pbkdf2_hmac_sha256_scratch_shani}
 	pop rax
-	.cfi_def_cfa_offset 56
+	.cfi_def_cfa_offset 136
 	pop rax
-	.cfi_def_cfa_offset 48
+	.cfi_def_cfa_offset 128
 	pop rax
-	.cfi_def_cfa_offset 40
+	.cfi_def_cfa_offset 120
 	pop rax
-	.cfi_def_cfa_offset 32
+	.cfi_def_cfa_offset 112
 	pop rax
-	.cfi_def_cfa_offset 24
+	.cfi_def_cfa_offset 104
 	pop rax
-	.cfi_def_cfa_offset 16
+	.cfi_def_cfa_offset 96
 	pop rax
-	.cfi_def_cfa_offset 8
+	.cfi_def_cfa_offset 88
 	pxor xmm0, xmm0
 	pxor xmm1, xmm1
 	pxor xmm2, xmm2
@@ -453,19 +571,19 @@ vg_scrypt_shani:
 	pxor xmm15, xmm15
 	xor r11d, r11d
 	sub rsp, 8
-	.cfi_def_cfa_offset 16
+	.cfi_def_cfa_offset 96
 	mov QWORD PTR [rsp], r11
 	sub rsp, 80
-	.cfi_def_cfa_offset 96
+	.cfi_def_cfa_offset 176
 	movdqu XMMWORD PTR [rsp+64], xmm0
 	movdqu XMMWORD PTR [rsp+48], xmm0
 	movdqu XMMWORD PTR [rsp+32], xmm0
 	movdqu XMMWORD PTR [rsp+16], xmm0
 	movdqu XMMWORD PTR [rsp], xmm0
 	add rsp, 80
-	.cfi_def_cfa_offset 16
+	.cfi_def_cfa_offset 96
 	add rsp, 8
-	.cfi_def_cfa_offset 8
+	.cfi_def_cfa_offset 88
 	xor eax, eax
 	xor ecx, ecx
 	xor edx, edx
@@ -474,6 +592,20 @@ vg_scrypt_shani:
 	xor r8d, r8d
 	xor r9d, r9d
 	xor r10d, r10d
+	mov r11d, 0
+	mov QWORD PTR [rsp+8], r11
+	mov QWORD PTR [rsp+16], r11
+	mov QWORD PTR [rsp+24], r11
+	mov QWORD PTR [rsp+32], r11
+	mov QWORD PTR [rsp+40], r11
+	mov QWORD PTR [rsp+48], r11
+	mov QWORD PTR [rsp+56], r11
+	add rsp, 72
+	.cfi_def_cfa_offset 16
+	xor r11d, r11d
+	pop rbp
+	.cfi_def_cfa_offset 8
+	.cfi_same_value 6
 	ret
 	.cfi_endproc
 	.p2align 6
@@ -481,25 +613,44 @@ vg_scrypt_shani:
 vg_scrypt_avx2:
 	.cfi_startproc
 	.cfi_undefined 3
-	.cfi_undefined 6
 	.cfi_undefined 12
 	.cfi_undefined 13
 	.cfi_undefined 14
 	.cfi_undefined 15
-	push r9
+	push rbp
 	.cfi_def_cfa_offset 16
+	.cfi_offset 6, -16
+	sub rsp, 72
+	.cfi_def_cfa_offset 88
+	mov rax, QWORD PTR [rsp+88]
+	mov QWORD PTR [rsp+8], rax
+	mov rax, QWORD PTR [rsp+96]
+	mov QWORD PTR [rsp+16], rax
+	mov rax, QWORD PTR [rsp+104]
+	mov QWORD PTR [rsp+24], rax
+	mov rax, QWORD PTR [rsp+112]
+	mov QWORD PTR [rsp+32], rax
+	mov rax, QWORD PTR [rsp+120]
+	mov QWORD PTR [rsp+40], rax
+	mov rax, QWORD PTR [rsp+128]
+	mov QWORD PTR [rsp+48], rax
+	mov rax, QWORD PTR [rsp+136]
+	mov QWORD PTR [rsp+56], rax
+	xor eax, eax
+	push r9
+	.cfi_def_cfa_offset 96
 	push r8
-	.cfi_def_cfa_offset 24
+	.cfi_def_cfa_offset 104
 	push rsi
-	.cfi_def_cfa_offset 32
+	.cfi_def_cfa_offset 112
 	push rdi
-	.cfi_def_cfa_offset 40
+	.cfi_def_cfa_offset 120
 	push rax
-	.cfi_def_cfa_offset 48
+	.cfi_def_cfa_offset 128
 	push rax
-	.cfi_def_cfa_offset 56
+	.cfi_def_cfa_offset 136
 	push rax
-	.cfi_def_cfa_offset 64
+	.cfi_def_cfa_offset 144
 	mov rax, QWORD PTR [rsp+64]
 	ror rax, 57
 	mov r8, QWORD PTR [rsp+88]
@@ -541,19 +692,19 @@ vg_scrypt_avx2:
 	mov r8d, 1
 	call {vg_pbkdf2_hmac_sha256_scratch_avx2}
 	pop rax
-	.cfi_def_cfa_offset 56
+	.cfi_def_cfa_offset 136
 	pop rax
-	.cfi_def_cfa_offset 48
+	.cfi_def_cfa_offset 128
 	pop rax
-	.cfi_def_cfa_offset 40
+	.cfi_def_cfa_offset 120
 	pop rax
-	.cfi_def_cfa_offset 32
+	.cfi_def_cfa_offset 112
 	pop rax
-	.cfi_def_cfa_offset 24
+	.cfi_def_cfa_offset 104
 	pop rax
-	.cfi_def_cfa_offset 16
+	.cfi_def_cfa_offset 96
 	pop rax
-	.cfi_def_cfa_offset 8
+	.cfi_def_cfa_offset 88
 	vpxor xmm0, xmm0, xmm0
 	vpxor xmm1, xmm1, xmm1
 	vpxor xmm2, xmm2, xmm2
@@ -572,17 +723,17 @@ vg_scrypt_avx2:
 	vpxor xmm15, xmm15, xmm15
 	xor r11d, r11d
 	sub rsp, 8
-	.cfi_def_cfa_offset 16
+	.cfi_def_cfa_offset 96
 	mov QWORD PTR [rsp], r11
 	sub rsp, 80
-	.cfi_def_cfa_offset 96
+	.cfi_def_cfa_offset 176
 	vmovdqu YMMWORD PTR [rsp+48], ymm0
 	vmovdqu YMMWORD PTR [rsp+16], ymm0
 	movdqu XMMWORD PTR [rsp], xmm0
 	add rsp, 80
-	.cfi_def_cfa_offset 16
+	.cfi_def_cfa_offset 96
 	add rsp, 8
-	.cfi_def_cfa_offset 8
+	.cfi_def_cfa_offset 88
 	xor eax, eax
 	xor ecx, ecx
 	xor edx, edx
@@ -591,6 +742,20 @@ vg_scrypt_avx2:
 	xor r8d, r8d
 	xor r9d, r9d
 	xor r10d, r10d
+	mov r11d, 0
+	mov QWORD PTR [rsp+8], r11
+	mov QWORD PTR [rsp+16], r11
+	mov QWORD PTR [rsp+24], r11
+	mov QWORD PTR [rsp+32], r11
+	mov QWORD PTR [rsp+40], r11
+	mov QWORD PTR [rsp+48], r11
+	mov QWORD PTR [rsp+56], r11
+	add rsp, 72
+	.cfi_def_cfa_offset 16
+	xor r11d, r11d
+	pop rbp
+	.cfi_def_cfa_offset 8
+	.cfi_same_value 6
 	ret
 	.cfi_endproc
 	.p2align 6
@@ -598,25 +763,44 @@ vg_scrypt_avx2:
 vg_scrypt:
 	.cfi_startproc
 	.cfi_undefined 3
-	.cfi_undefined 6
 	.cfi_undefined 12
 	.cfi_undefined 13
 	.cfi_undefined 14
 	.cfi_undefined 15
-	push r9
+	push rbp
 	.cfi_def_cfa_offset 16
+	.cfi_offset 6, -16
+	sub rsp, 72
+	.cfi_def_cfa_offset 88
+	mov rax, QWORD PTR [rsp+88]
+	mov QWORD PTR [rsp+8], rax
+	mov rax, QWORD PTR [rsp+96]
+	mov QWORD PTR [rsp+16], rax
+	mov rax, QWORD PTR [rsp+104]
+	mov QWORD PTR [rsp+24], rax
+	mov rax, QWORD PTR [rsp+112]
+	mov QWORD PTR [rsp+32], rax
+	mov rax, QWORD PTR [rsp+120]
+	mov QWORD PTR [rsp+40], rax
+	mov rax, QWORD PTR [rsp+128]
+	mov QWORD PTR [rsp+48], rax
+	mov rax, QWORD PTR [rsp+136]
+	mov QWORD PTR [rsp+56], rax
+	xor eax, eax
+	push r9
+	.cfi_def_cfa_offset 96
 	push r8
-	.cfi_def_cfa_offset 24
+	.cfi_def_cfa_offset 104
 	push rsi
-	.cfi_def_cfa_offset 32
+	.cfi_def_cfa_offset 112
 	push rdi
-	.cfi_def_cfa_offset 40
+	.cfi_def_cfa_offset 120
 	push rax
-	.cfi_def_cfa_offset 48
+	.cfi_def_cfa_offset 128
 	push rax
-	.cfi_def_cfa_offset 56
+	.cfi_def_cfa_offset 136
 	push rax
-	.cfi_def_cfa_offset 64
+	.cfi_def_cfa_offset 144
 	mov rax, QWORD PTR [rsp+64]
 	ror rax, 57
 	mov r8, QWORD PTR [rsp+88]
@@ -658,19 +842,19 @@ vg_scrypt:
 	mov r8d, 1
 	call {vg_pbkdf2_hmac_sha256_scratch}
 	pop rax
-	.cfi_def_cfa_offset 56
+	.cfi_def_cfa_offset 136
 	pop rax
-	.cfi_def_cfa_offset 48
+	.cfi_def_cfa_offset 128
 	pop rax
-	.cfi_def_cfa_offset 40
+	.cfi_def_cfa_offset 120
 	pop rax
-	.cfi_def_cfa_offset 32
+	.cfi_def_cfa_offset 112
 	pop rax
-	.cfi_def_cfa_offset 24
+	.cfi_def_cfa_offset 104
 	pop rax
-	.cfi_def_cfa_offset 16
+	.cfi_def_cfa_offset 96
 	pop rax
-	.cfi_def_cfa_offset 8
+	.cfi_def_cfa_offset 88
 	pxor xmm0, xmm0
 	pxor xmm1, xmm1
 	pxor xmm2, xmm2
@@ -689,19 +873,19 @@ vg_scrypt:
 	pxor xmm15, xmm15
 	xor r11d, r11d
 	sub rsp, 8
-	.cfi_def_cfa_offset 16
+	.cfi_def_cfa_offset 96
 	mov QWORD PTR [rsp], r11
 	sub rsp, 80
-	.cfi_def_cfa_offset 96
+	.cfi_def_cfa_offset 176
 	movdqu XMMWORD PTR [rsp+64], xmm0
 	movdqu XMMWORD PTR [rsp+48], xmm0
 	movdqu XMMWORD PTR [rsp+32], xmm0
 	movdqu XMMWORD PTR [rsp+16], xmm0
 	movdqu XMMWORD PTR [rsp], xmm0
 	add rsp, 80
-	.cfi_def_cfa_offset 16
+	.cfi_def_cfa_offset 96
 	add rsp, 8
-	.cfi_def_cfa_offset 8
+	.cfi_def_cfa_offset 88
 	xor eax, eax
 	xor ecx, ecx
 	xor edx, edx
@@ -710,6 +894,20 @@ vg_scrypt:
 	xor r8d, r8d
 	xor r9d, r9d
 	xor r10d, r10d
+	mov r11d, 0
+	mov QWORD PTR [rsp+8], r11
+	mov QWORD PTR [rsp+16], r11
+	mov QWORD PTR [rsp+24], r11
+	mov QWORD PTR [rsp+32], r11
+	mov QWORD PTR [rsp+40], r11
+	mov QWORD PTR [rsp+48], r11
+	mov QWORD PTR [rsp+56], r11
+	add rsp, 72
+	.cfi_def_cfa_offset 16
+	xor r11d, r11d
+	pop rbp
+	.cfi_def_cfa_offset 8
+	.cfi_same_value 6
 	ret
 	.cfi_endproc
 	.p2align 6
