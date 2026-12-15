@@ -104,12 +104,12 @@ def deriveCheckedS (nm ns : String) (bm bs : Prog isa) : Prog isa :=
 /-- `Spec.Dsa.randomSignPrevalidatedApi`'s function as emitted, calling its
 signer (`signerS`) as `name`, its cleanup at the level `v`. -/
 def randomSignPrevalidatedS (v : VecLevel) (name nm ns : String) (bm bs : Prog isa) : Prog isa :=
-  scrubAll v 32 328 (RandomSign.code name (signerS nm ns bm bs))
+  Impl.Save.X86_64.withSaveArgs 72 7 <| scrubAll v 32 328 (RandomSign.code name (signerS nm ns bm bs))
 
 /-- `Spec.Dsa.generateKeyApi`'s function as emitted, calling its checks of
 the parameters (`checkS`) as `check` and its derivation (`deriveCheckedS`) as
 `derive`. -/
 def generateKeyS (v : VecLevel) (check derive nm ns : String) (bm bs : Prog isa) : Prog isa :=
-  scrubAll v 32 328 (GenerateKey.code check derive (checkS nm ns bm bs) (deriveCheckedS nm ns bm bs))
+  Impl.Save.X86_64.withSaveArgs 56 5 <| scrubAll v 32 328 (GenerateKey.code check derive (checkS nm ns bm bs) (deriveCheckedS nm ns bm bs))
 
 end VG.Impl.Dsa.X86_64.Fn
