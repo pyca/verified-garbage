@@ -2,6 +2,7 @@ module
 
 public import VerifiedGarbage.Impl.Scrub.X86_64.Fn
 public import VerifiedGarbage.Impl.RsaPkcs1Enc.X86_64.Random
+public import VerifiedGarbage.Impl.Save.X86_64Args
 
 /-! # RSAES-PKCS1-v1_5 on x86-64: the functions as emitted
 
@@ -20,8 +21,9 @@ open VG.X86_64
 open VG.Impl.Scrub.X86_64 (VecLevel scrubAll)
 
 /-- `Spec.RsaPkcs1Enc.encryptRandomApi`'s function as emitted, over the
-encryption `enc` named `encName`. -/
+encryption `enc` named `encName`, in the frame that saves `rbp` and copies
+its nine stack arguments. -/
 def encryptRandom (v : VecLevel) (encName : String) (enc : Prog isa) : Prog isa :=
-  scrubAll v 32 2296 (Random.code encName enc)
+  Impl.Save.X86_64.withSaveArgs 88 9 (scrubAll v 32 2296 (Random.code encName enc))
 
 end VG.Impl.RsaPkcs1Enc.X86_64.Fn
