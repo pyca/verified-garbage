@@ -604,10 +604,31 @@ section
 variable {sig : Sig} {pre : Curry (sig.words abi.ptrBits) (Mem → Prop)} {post : sig.Post abi.ptrBits}
   {wa : Bool} {stack b : Nat} {leak : Option (Curry (sig.words abi.ptrBits) (Mem → List Nat))}
 
+theorem copiedState_syms (bytes : Nat) (u : State) : ∀ m, (copiedState bytes u m).syms = u.syms
+  | 0 => rfl
+  | m + 1 => copiedState_syms bytes u m
+
+theorem narrowA_syms (sig : Sig) (b : Nat) (s : State) : (narrowA sig b s).syms = s.syms := by
+  rw [← argsIn_syms b s]
+  exact copiedState_syms (b + 8) (argsIn b s) (nStack sig)
+
+/-- `k`, with `Q` of two states public as well: a calling convention that
+makes more public (`Abi.withFns`) gives its contract (`contract_withFns`). -/
+def _root_.VG.Contract.andPub (k : Contract isa) (Q : State → State → Prop) : Contract isa :=
+  { k with pub := fun s₁ s₂ => k.pub s₁ s₂ ∧ Q s₁ s₂ }
+
+/-- `Q` of two states is of their symbols alone. -/
+def SymsOnly (Q : State → State → Prop) : Prop :=
+  ∀ s₁ s₂ s₁' s₂' : State, s₁'.syms = s₁.syms → s₂'.syms = s₂.syms → Q s₁ s₂ → Q s₁' s₂'
+
+theorem _root_.VG.Contract.andPub_true (k : Contract isa) : k.andPub (fun _ _ => True) = k := by
+  cases k; simp only [Contract.andPub, and_true]
+
 /-- `c`'s run from `narrowA`, and the run of the code in the frame that
 saves `rbp` it gives, which keeps what the calling convention requires and
 meets the function's postcondition. -/
-theorem argsCorrect {c : Prog isa} (h : Verified target c (sig.contract abi pre post wa stack leak))
+theorem argsCorrect {c : Prog isa} {Q : State → State → Prop}
+    (h : Verified target c ((sig.contract abi pre post wa stack leak).andPub Q))
     (hk : 6 ≤ (sig.words abi.ptrBits).length) (hm : 0 < nStack sig)
     (hb : 8 * nStack sig + 8 ≤ b ∧ b < 4096 ∧ b % 8 = 0)
     (hsp : c.all (fun i => !isa.writesSp i) = true) (hd : c.x86_64Depth ≤ stack)
@@ -679,6 +700,7 @@ theorem argsCorrect {c : Prog isa} (h : Verified target c (sig.contract abi pre 
   · -- The postcondition, of `c`'s exit state, then of the frame's.
     have hq' : (sig.contract abi pre post wa (stack + b + 8) leak).post s s₃ := by
       rw [post_args hk]
+      change (sig.contract abi pre post wa stack leak).post _ _ at hq
       rw [post_args hk, hargs] at hq
       exact hpost _ _ _ _ _ (allArgs_length sig s hk) (narrowA_agree hk hb.1 hb.2.1 hs)
         (fun r hr x hx => narrowA_agreeLists hk hb.1 hb.2.1 hs r ((narrowA_lists hk hb.1 hb.2.1 hs) ▸ hr) x hx) hq
@@ -691,7 +713,8 @@ theorem argsCorrect {c : Prog isa} (h : Verified target c (sig.contract abi pre 
 
 /-- The code in the frame that saves `rbp` is verified with `argsKin` of the
 function's contract with the frames' `b + 8` bytes more stack. -/
-theorem argsVerified {c : Prog isa} (h : Verified target c (sig.contract abi pre post wa stack leak))
+theorem argsVerified {c : Prog isa} {Q : State → State → Prop} (hQ : SymsOnly Q)
+    (h : Verified target c ((sig.contract abi pre post wa stack leak).andPub Q))
     (hk : 6 ≤ (sig.words abi.ptrBits).length) (hm : 0 < nStack sig)
     (hb : 8 * nStack sig + 8 ≤ b ∧ b < 4096 ∧ b % 8 = 0)
     (hsp : c.all (fun i => !isa.writesSp i) = true) (hd : c.x86_64Depth ≤ stack)
@@ -707,7 +730,7 @@ theorem argsVerified {c : Prog isa} (h : Verified target c (sig.contract abi pre
     {rb' : Nat} (hpostOut : Scrub.PostOut (sig.contract abi pre post wa (stack + b + 8) leak) rb')
     (hleak : Sig.LeakLocalL abi.ptrBits sig leak)
     (hsat : ∃ s, (sig.contract abi pre post wa (stack + b + 8) leak).pre s) :
-    Verified target (argsFrame b (nStack sig) c) (argsKin (sig.contract abi pre post wa (stack + b + 8) leak)) := by
+    Verified target (argsFrame b (nStack sig) c) (argsKin ((sig.contract abi pre post wa (stack + b + 8) leak).andPub Q)) := by
   have hct := h.2.1
   refine ⟨fun u ⟨s, hs, hu⟩ => ?_, fun u₁ u₂ t₁ t₂ r₁ r₂ _ _ hp e₁ e₂ => ?_, ?_⟩
   · subst hu
@@ -716,12 +739,15 @@ theorem argsVerified {c : Prog isa} (h : Verified target c (sig.contract abi pre
     obtain ⟨t', s₃', -, hx', -, hq'⟩ := argsCorrect h hk hm hb hsp hd hpre hpost hpostOut hp'
     rw [hs'] at hx'
     rw [(Exec.det hx hx').2]; exact hq'
-  · obtain ⟨s₁, s₂, rfl, rfl, h₁, h₂, hp⟩ := hp
+  · obtain ⟨s₁, s₂, rfl, rfl, h₁, h₂, hp, hq⟩ := hp
+    change (sig.contract abi pre post wa (stack + b + 8) leak).pre s₁ at h₁
+    change (sig.contract abi pre post wa (stack + b + 8) leak).pre s₂ at h₂
     obtain ⟨t, s₃, he, hx, -⟩ := argsCorrect h hk hm hb hsp hd hpre hpost hpostOut h₁
     obtain ⟨t', s₃', he', hx', -⟩ := argsCorrect h hk hm hb hsp hd hpre hpost hpostOut h₂
     rw [(Exec.det e₁ hx).1, (Exec.det e₂ hx').1, Scrub.contract_pub_rsp Scrub.ScrubAbi.plain hp,
       hct _ _ _ _ _ _ (narrowA_pre hk hm hb.1 hb.2.1 hpre h₁) (narrowA_pre hk hm hb.1 hb.2.1 hpre h₂)
-        (narrowA_pub hk hb.1 hb.2.1 h₁ h₂ hp hleak) he he']
+        ⟨narrowA_pub hk hb.1 hb.2.1 h₁ h₂ hp hleak, hQ _ _ _ _ (narrowA_syms sig b s₁) (narrowA_syms sig b s₂) hq⟩
+        he he']
   · obtain ⟨s, hs⟩ := hsat
     exact ⟨_, s, hs, rfl⟩
 
@@ -940,10 +966,6 @@ theorem copiedState_unknowns (bytes : Nat) (u : State) : ∀ m, (copiedState byt
   | 0 => rfl
   | m + 1 => copiedState_unknowns bytes u m
 
-theorem copiedState_syms (bytes : Nat) (u : State) : ∀ m, (copiedState bytes u m).syms = u.syms
-  | 0 => rfl
-  | m + 1 => copiedState_syms bytes u m
-
 theorem narrowA_rest (sig : Sig) (b : Nat) (s : State) : restOf (narrowA sig b s) = restOf (saveIn0 [.rbp] s) :=
   copiedState_rest (b + 8) (argsIn b s) (nStack sig)
 
@@ -951,9 +973,6 @@ theorem narrowA_unknowns (sig : Sig) (b : Nat) (s : State) : (narrowA sig b s).u
   rw [← argsIn_unknowns b s]
   exact copiedState_unknowns (b + 8) (argsIn b s) (nStack sig)
 
-theorem narrowA_syms (sig : Sig) (b : Nat) (s : State) : (narrowA sig b s).syms = s.syms := by
-  rw [← argsIn_syms b s]
-  exact copiedState_syms (b + 8) (argsIn b s) (nStack sig)
 
 theorem narrowA_rd (sig : Sig) (b : Nat) (s : State) :
     (narrowA sig b s).rd = s.rd.dropLast ++ [argsCopy sig b s] := rfl
@@ -1038,9 +1057,9 @@ theorem args_bound (hk : 6 ≤ (sig.words abi.ptrBits).length) (hm : 0 < nStack 
 
 /-- The code in the frame that saves `rbp` returns without secret residue
 if `c` does. -/
-theorem argsNoResidue {c : Prog isa} {rb : Nat}
-    (h : Verified target c (sig.contract abi pre post wa stack leak))
-    (hr : NoResidue c (sig.contract abi pre post wa stack leak) rb)
+theorem argsNoResidue {c : Prog isa} {rb : Nat} {Q : State → State → Prop} (hQ : SymsOnly Q)
+    (h : Verified target c ((sig.contract abi pre post wa stack leak).andPub Q))
+    (hr : NoResidue c ((sig.contract abi pre post wa stack leak).andPub Q) rb)
     (hk : 6 ≤ (sig.words abi.ptrBits).length) (hm : 0 < nStack sig)
     (hb : 8 * nStack sig + 8 ≤ b ∧ b < 4096 ∧ b % 8 = 0)
     (hsp : c.all (fun i => !isa.writesSp i) = true) (hd : c.x86_64Depth ≤ stack)
@@ -1057,11 +1076,14 @@ theorem argsNoResidue {c : Prog isa} {rb : Nat}
     (hleak : Sig.LeakLocalL abi.ptrBits sig leak)
     (hsy : ∀ s₁ s₂, (sig.contract abi pre post wa (stack + b + 8) leak).pre s₁ →
       (sig.contract abi pre post wa (stack + b + 8) leak).pre s₂ →
-      (sig.contract abi pre post wa (stack + b + 8) leak).pub s₁ s₂ →
+      ((sig.contract abi pre post wa (stack + b + 8) leak).andPub Q).pub s₁ s₂ →
       ∀ n ∈ UpperLock.inames c, s₁.syms n = s₂.syms n) :
-    NoResidue (argsFrame b (nStack sig) c) (argsKin (sig.contract abi pre post wa (stack + b + 8) leak)) rb := by
+    NoResidue (argsFrame b (nStack sig) c) (argsKin ((sig.contract abi pre post wa (stack + b + 8) leak).andPub Q)) rb := by
   intro u₁ u₂ t₁ t₂ r₁ r₂ _ _ hp ho hu e₁ e₂
-  obtain ⟨s₁, s₂, rfl, rfl, h₁, h₂, hp⟩ := hp
+  obtain ⟨s₁, s₂, rfl, rfl, h₁, h₂, hpq⟩ := hp
+  have hp := hpq.1
+  change (sig.contract abi pre post wa (stack + b + 8) leak).pre s₁ at h₁
+  change (sig.contract abi pre post wa (stack + b + 8) leak).pre s₂ at h₂
   obtain ⟨t, s₃, f₁, x₁, -, -⟩ := argsCorrect h hk hm hb hsp hd hpre hpost hpostOut h₁
   obtain ⟨t', s₃', f₂, x₂, -, -⟩ := argsCorrect h hk hm hb hsp hd hpre hpost hpostOut h₂
   obtain rfl := (Exec.det e₁ x₁).2
@@ -1122,6 +1144,9 @@ theorem argsNoResidue {c : Prog isa} {rb : Nat}
     (by rw [State.ovs_eq]) (by rw [State.ovs_eq]) (by rw [State.ovs_eq]) hag
   have pub' := pub_agree hk hleak p₁ p₂ (by rw [hNrd, hNwr]) (by rw [State.ovs_eq]) (by rw [State.ovs_eq])
     hag (narrowA_pub hk hb.1 hb.2.1 h₁ h₂ hp hleak)
+  have pubQ : ((sig.contract abi pre post wa stack leak).andPub Q).pub (narrowA sig b s₁)
+      ((narrowA sig b s₂).ovs (argsHole sig b s₂) hv) :=
+    ⟨pub', hQ _ _ _ _ (narrowA_syms sig b s₁) (by rw [State.ovs_eq]; exact narrowA_syms sig b s₂) hpq.2⟩
   have hout : Outside 0 (narrowA sig b s₁) ((narrowA sig b s₂).ovs (argsHole sig b s₂) hv) := by
     rw [State.ovs_eq]
     obtain ⟨c₁, z₁, s₁f, o₁⟩ := narrowA_flags sig b s₁
@@ -1158,12 +1183,12 @@ theorem argsNoResidue {c : Prog isa} {rb : Nat}
     show (narrowA sig b s₁).unknowns = (narrowA sig b s₂).unknowns
     rw [narrowA_unknowns, narrowA_unknowns]
     rwa [saveIn0_unknowns, saveIn0_unknowns] at hu
-  obtain ⟨hO, -⟩ := hr _ _ _ _ _ _ p₁ p₂' pub' hout hun f₁ f₂'
-  have hct := h.2.1 _ _ _ _ _ _ p₁ p₂' pub' f₁ f₂'
+  obtain ⟨hO, -⟩ := hr _ _ _ _ _ _ p₁ p₂' pubQ hout hun f₁ f₂'
+  have hct := h.2.1 _ _ _ _ _ _ p₁ p₂' pubQ f₁ f₂'
   obtain ⟨-, hU⟩ := Scrub.Exec.unknowns_agree f₁ [] [] f₂' (fun n hn => by
       rw [State.ovs_eq]
       show (narrowA sig b s₁).syms n = (narrowA sig b s₂).syms n
-      rw [narrowA_syms, narrowA_syms]; exact hsy s₁ s₂ h₁ h₂ hp n hn) hun
+      rw [narrowA_syms, narrowA_syms]; exact hsy s₁ s₂ h₁ h₂ hpq n hn) hun
     (by rw [List.append_nil, List.append_nil]; exact hct)
   rw [State.ovs_eq] at hU hO
   obtain ⟨-, -, hOg, hOa, -, -, -, -, O₁, O₂, O₃, O₄, O₅, O₆, O₇, hOm⟩ := hO
@@ -1226,8 +1251,8 @@ bytes more stack. The precondition, postcondition and leak read memory only
 within the function's buffers and lists of slices (`hpre`, `hpost`,
 `hleak`), and the postcondition the memory on return only within them
 (`hpostOut`). -/
-theorem VerifiedScrubbed.saveArgs {c : Prog isa} {rb : Nat}
-    (h : VerifiedScrubbed target c (sig.contract abi pre post wa stack leak) rb)
+theorem VerifiedScrubbed.saveArgsQ {c : Prog isa} {rb : Nat} {Q : State → State → Prop} (hQ : SymsOnly Q)
+    (h : VerifiedScrubbed target c ((sig.contract abi pre post wa stack leak).andPub Q) rb)
     (hk : 6 ≤ (sig.words abi.ptrBits).length) (hm : 0 < nStack sig)
     (hb : 8 * nStack sig + 8 ≤ b ∧ b < 4096 ∧ b % 8 = 0)
     (hsp : c.all (fun i => !isa.writesSp i) = true) (hd : c.x86_64Depth ≤ stack)
@@ -1244,16 +1269,16 @@ theorem VerifiedScrubbed.saveArgs {c : Prog isa} {rb : Nat}
     (hleak : Sig.LeakLocalL abi.ptrBits sig leak)
     (hsy : ∀ s₁ s₂, (sig.contract abi pre post wa (stack + b + 8) leak).pre s₁ →
       (sig.contract abi pre post wa (stack + b + 8) leak).pre s₂ →
-      (sig.contract abi pre post wa (stack + b + 8) leak).pub s₁ s₂ →
+      ((sig.contract abi pre post wa (stack + b + 8) leak).andPub Q).pub s₁ s₂ →
       ∀ n ∈ UpperLock.inames c, s₁.syms n = s₂.syms n)
     (hsat : ∃ s, (sig.contract abi pre post wa (stack + b + 8) leak).pre s)
     (hst : stack + b + 16 ≤ 2 ^ 64) :
     VerifiedScrubbed target (withSaveArgs b (nStack sig) c)
-      (sig.contract abi pre post wa (stack + b + 8) leak) rb := by
+      ((sig.contract abi pre post wa (stack + b + 8) leak).andPub Q) rb := by
   have hin : VerifiedScrubbed target (argsFrame b (nStack sig) c)
-      (argsKin (sig.contract abi pre post wa (stack + b + 8) leak)) rb :=
-    ⟨argsVerified h.verified hk hm hb hsp hd hpre hpost hpostOut hleak hsat,
-      argsNoResidue h.verified h.noResidue hk hm hb hsp hd hpre hpost hpostOut hleak hsy,
+      (argsKin ((sig.contract abi pre post wa (stack + b + 8) leak).andPub Q)) rb :=
+    ⟨argsVerified hQ h.verified hk hm hb hsp hd hpre hpost hpostOut hleak hsat,
+      argsNoResidue hQ h.verified h.noResidue hk hm hb hsp hd hpre hpost hpostOut hleak hsy,
       RetAbi.x86_64 _ _⟩
   have hroom : ∀ s, (sig.contract abi pre post wa (stack + b + 8) leak).pre s →
       SaveRoom [.rbp] (stack + b) s := by
@@ -1282,8 +1307,38 @@ theorem VerifiedScrubbed.saveArgs {c : Prog isa} {rb : Nat}
     · have hx : (saveEnd [.rbp] s r).gpr .rax = r.gpr .rax :=
         (popRegs_eq _ [Reg.rbp].reverse).2.2.2 .rax (by decide) fun hm => saveRegs_rbp.rax (List.mem_reverse.mp hm)
       rw [hx]
-  · exact ⟨Scrub.contract_pub_rsp Scrub.ScrubAbi.plain hp, s₁, s₂, rfl, rfl, h₁, h₂, hp⟩
+  · exact ⟨Scrub.contract_pub_rsp Scrub.ScrubAbi.plain hp.1, s₁, s₂, rfl, rfl, h₁, h₂, hp⟩
 
+
+/-- `VerifiedScrubbed.saveArgsQ` of a contract that makes nothing more public. -/
+theorem VerifiedScrubbed.saveArgs {c : Prog isa} {rb : Nat}
+    (h : VerifiedScrubbed target c (sig.contract abi pre post wa stack leak) rb)
+    (hk : 6 ≤ (sig.words abi.ptrBits).length) (hm : 0 < nStack sig)
+    (hb : 8 * nStack sig + 8 ≤ b ∧ b < 4096 ∧ b % 8 = 0)
+    (hsp : c.all (fun i => !isa.writesSp i) = true) (hd : c.x86_64Depth ≤ stack)
+    (hpre : ∀ vs m₁ m₂, vs.length = (sig.words abi.ptrBits).length →
+      (∀ b ∈ Sig.bufs sig.params vs, ∀ a, b.1.Contains a 1 → m₁ a = m₂ a) →
+      (∀ r ∈ Sig.lists abi.ptrBits m₁ sig.params vs, ∀ a, r.Contains a 1 → m₁ a = m₂ a) →
+      Curry.apply (sig.words abi.ptrBits) pre vs m₁ → Curry.apply (sig.words abi.ptrBits) pre vs m₂)
+    (hpost : ∀ vs m₁ m₂ m' r, vs.length = (sig.words abi.ptrBits).length →
+      (∀ b ∈ Sig.bufs sig.params vs, ∀ a, b.1.Contains a 1 → m₁ a = m₂ a) →
+      (∀ r ∈ Sig.lists abi.ptrBits m₁ sig.params vs, ∀ a, r.Contains a 1 → m₁ a = m₂ a) →
+      Curry.apply (sig.words abi.ptrBits) post vs m₁ m' r →
+        Curry.apply (sig.words abi.ptrBits) post vs m₂ m' r)
+    {rb' : Nat} (hpostOut : Scrub.PostOut (sig.contract abi pre post wa (stack + b + 8) leak) rb')
+    (hleak : Sig.LeakLocalL abi.ptrBits sig leak)
+    (hsy : ∀ s₁ s₂, (sig.contract abi pre post wa (stack + b + 8) leak).pre s₁ →
+      (sig.contract abi pre post wa (stack + b + 8) leak).pre s₂ →
+      (sig.contract abi pre post wa (stack + b + 8) leak).pub s₁ s₂ →
+      ∀ n ∈ UpperLock.inames c, s₁.syms n = s₂.syms n)
+    (hsat : ∃ s, (sig.contract abi pre post wa (stack + b + 8) leak).pre s)
+    (hst : stack + b + 16 ≤ 2 ^ 64) :
+    VerifiedScrubbed target (withSaveArgs b (nStack sig) c)
+      (sig.contract abi pre post wa (stack + b + 8) leak) rb := by
+  rw [← Contract.andPub_true (sig.contract abi pre post wa stack leak)] at h
+  have r := VerifiedScrubbed.saveArgsQ (fun _ _ _ _ _ _ _ => trivial) h hk hm hb hsp hd hpre hpost hpostOut hleak
+    (fun s₁ s₂ h₁ h₂ hp => hsy s₁ s₂ h₁ h₂ hp.1) hsat hst
+  rwa [Contract.andPub_true] at r
 end
 
 end VG.X86_64
