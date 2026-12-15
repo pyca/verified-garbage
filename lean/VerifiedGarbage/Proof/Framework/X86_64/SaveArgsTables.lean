@@ -1,6 +1,8 @@
 module
 
 public import VerifiedGarbage.Proof.Framework.X86_64.ScrubSavedArgs
+public import VerifiedGarbage.Proof.Framework.X86_64.ScrubUpFill
+import VerifiedGarbage.Proof.Framework.Lit
 import VerifiedGarbage.Proof.Framework.AddrArith
 import VerifiedGarbage.Proof.Framework.Mem
 
@@ -64,6 +66,11 @@ theorem contract_withTables {t : String × List FnTable} {ts : List (String × L
     cases leak
     · exact propext ⟨fun ⟨⟨a, q⟩, c⟩ => ⟨⟨a, c⟩, q⟩, fun ⟨⟨a, c⟩, q⟩ => ⟨⟨a, q⟩, c⟩⟩
     · exact propext ⟨fun ⟨⟨⟨a, q⟩, l⟩, c⟩ => ⟨⟨⟨a, l⟩, c⟩, q⟩, fun ⟨⟨⟨a, l⟩, c⟩, q⟩ => ⟨⟨⟨a, q⟩, l⟩, c⟩⟩
+
+theorem toNat_swT {sig : Sig} {t : String × List FnTable} {ts : List (String × List FnTable)}
+    (x : BitVec 64) : (x.setWidth (abi.withTables sig (t :: ts)).ptrBits).toNat = x.toNat := by
+  rw [BitVec.toNat_setWidth]
+  exact Nat.mod_eq_of_lt x.isLt
 
 /-! ## The tables are in the lists of the arguments -/
 
@@ -247,5 +254,66 @@ theorem Unscrubbed.savedArgsT {api : Api} (r : Unscrubbed api target) {c : Prog 
   have hr := room_of_sat hm (let ⟨s, hs⟩ := hsat; ⟨s, hs.1⟩)
   exact VerifiedScrubbed.saveArgsPQ (argsOnly_tables hk hfit) h hk hm ⟨hb₁, hb₂, by omega⟩ hsp hd hlp hlq
     hpost hll (fun s₁ s₂ _ _ hp => hsy s₁ s₂ hp) hsat (by omega)
+
+/-- `sat_anti` under a calling convention with tables. -/
+theorem sat_antiT {t : String × List FnTable} {ts : List (String × List FnTable)} {sig : Sig}
+    {pre : Curry (sig.words abi.ptrBits) (Mem → Prop)} {post : sig.Post abi.ptrBits} {wa : Bool}
+    {leak : Option (Curry (sig.words abi.ptrBits) (Mem → List Nat))} {k k' : Nat}
+    (h6 : 6 ≤ (sig.words abi.ptrBits).length) (hk : k ≤ k')
+    (h : ∃ s, (sig.contract (abi.withTables sig (t :: ts)) pre post wa k' leak).pre s) :
+    ∃ s, (sig.contract (abi.withTables sig (t :: ts)) pre post wa k leak).pre s := by
+  rw [contract_withTables h6] at h ⊢
+  obtain ⟨s, hs, hp⟩ := h
+  exact ⟨s, pre_anti hk hs, hp⟩
+
+/-- The depth of the code `verifiedScrubbedOrUpFill` cleans up. -/
+theorem upFill_depth {v : VecLevel} {a c : Prog isa}
+    {σ : String → Option (String × Prog isa)} {n : String → Nat} {m : Nat} {N : List String} {stack : Nat}
+    (hf : TFill m N (fillCallsG σ a) c)
+    (hσu : v = .sse → ∀ f g d, σ f = some (g, d) → upCallee (.call g d) (n f) = true)
+    (hσc : v ≠ .sse → ∀ f g d, σ f = some (g, d) → calleeSide (.call g d) v.level (n f) = true)
+    (ha : upStubT a n stack = true) : c.x86_64Depth ≤ stack := by
+  simp only [upStubT, Bool.and_eq_true, ble_depthGK, decide_eq_true_eq] at ha
+  obtain ⟨⟨hd, -⟩, -⟩ := ha
+  cases v with
+  | sse =>
+    have hσ : ∀ f g d, σ f = some (g, d) → (Code.call g d : Prog isa).x86_64Depth ≤ n f := by
+      intro f g d h
+      have := hσu rfl f g d h
+      simp only [upCallee, lvAll_one, upF_eq, Bool.and_eq_true, decide_eq_true_eq] at this
+      exact this.1.1.1
+    exact Nat.le_trans hf.depth_le (Nat.le_trans (fillCallsG_depth hσ a) hd)
+  | avx => exact Nat.le_trans hf.depth_le (Nat.le_trans (fillG_of (hσc (by decide)) a).depth_le hd)
+  | evex => exact Nat.le_trans hf.depth_le (Nat.le_trans (fillG_of (hσc (by decide)) a).depth_le hd)
+
+/-- `verifiedScrubbedOrUpFill` in a frame that saves `rbp` and copies the
+stack arguments, of a function with tables. -/
+theorem verifiedScrubbedOrUpFillAT {api : Api} (r : Unscrubbed api target) (v : VecLevel) {a : Prog isa}
+    {σ : String → Option (String × Prog isa)} {n : String → Nat} {m : Nat} {N : List String}
+    {stack rb b mm : Nat} {t : String × List FnTable} {ts : List (String × List FnTable)}
+    (hpost : PostOut r.contract (retBitsOf r))
+    (hpost' : PostOut (api.contract (abi.withTables api.sig (t :: ts)) (r.stack + b + 8)) (retBitsOf r))
+    (hf : TFill m N (fillCallsG σ a) r.code)
+    (hN : ∀ f ∈ N, f ∈ tableFns r.tables)
+    (hσu : v = .sse → ∀ f g d, σ f = some (g, d) → upCallee (.call g d) (n f) = true)
+    (hσc : v ≠ .sse → ∀ f g d, σ f = some (g, d) → calleeSide (.call g d) v.level (n f) = true)
+    (hsf : SaveArgsFactsT api t ts r.stack b)
+    (hcs : r.consts = [] := by rfl) (htb : r.tables = t :: ts := by rfl)
+    (hn : r.stack = stack := by rfl) (hb : retBitsOf r = rb := by rfl) (hm : nStack api.sig = mm := by rfl)
+    (ha : upStubT a n stack = true := by rw [upStubT]; lit_decide)
+    (hl : litSide stack rb = true := by decide)
+    {kc : Contract isa}
+    (hkc : api.contract (abi.withTables api.sig (t :: ts)) (r.stack + b + 8) = kc := by exact rfl) :
+    VerifiedScrubbed target (Impl.Save.X86_64.withSaveArgs b mm (scrubAll v rb stack r.code)) kc rb := by
+  have h := verifiedScrubbedOrUpFill r v hpost hf hN hσu hσc hn hb ha hl
+  have hic : tablesCall r.code r.tables = true := by
+    unfold tablesCall
+    exact List.all_eq_true.mpr fun f hf' => decide_eq_true (hN f (hf.inames f hf'))
+  have hd := upFill_depth hf hσu hσc ha
+  have hl' := hl
+  simp only [litSide, Bool.and_eq_true, beq_iff_eq] at hl'
+  subst hkc hm hn hb
+  exact Unscrubbed.savedArgsT r h (scrubKs_spSafe r.spSafe) (scrubKs_depth_of hd hl'.1.1.2)
+    (scrubKs_inames_eq ..) hic hpost' hcs htb hsf
 
 end VG.X86_64.Scrub

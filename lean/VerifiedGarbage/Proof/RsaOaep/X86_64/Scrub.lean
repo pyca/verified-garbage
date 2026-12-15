@@ -22,6 +22,7 @@ public import VerifiedGarbage.Proof.RsaOaep.X86_64.Mgf
 public import VerifiedGarbage.Proof.RsaOaep.X86_64.PcCT
 public import VerifiedGarbage.Proof.RsaOaep.X86_64.Stack
 public import VerifiedGarbage.Proof.RsaPkcs1Enc.X86_64.DecContract
+public import VerifiedGarbage.Proof.RsaOaep.X86_64.SaveArgsFacts
 public import VerifiedGarbage.Proof.Variants.MdHash.X86_64
 import VerifiedGarbage.Proof.Bignum.X86_64.CrtExp
 import VerifiedGarbage.Proof.Bignum.X86_64.CrtSel
@@ -878,8 +879,10 @@ def encSatBase (H : Spec.Mgf1.Hash) : State where
   wr := [⟨0x1000, 64⟩, ⟨0x20000, 2080 * 8⟩]
 
 /-- Encryption's precondition, with the tables of `w`. -/
-theorem enc_sat {vs : List MdHash} {w : MdHash} (hw : w ∈ vs) (hl : (names vs).length < 2 ^ 32) :
-    ∃ s, (Pc.encC (tables vs)).pre s := by
+theorem enc_sat112 {vs : List MdHash} {w : MdHash} (hw : w ∈ vs) (hl : (names vs).length < 2 ^ 32) :
+    ∃ s, (Spec.RsaOaep.encryptMdTablesContract
+      (abi.withTables Spec.RsaOaep.encryptMdTablesSig [("hash", tables vs), ("mgf1", tables vs)])
+      (encStack + 104 + 8)).pre s := by
   have hha : ∀ s : State, Spec.MdHashTable.hashAt 64 (withTable s vs w).mem 0x300000 = some w.mgf.G := fun s =>
     hashAt_tableOf (held_tableOf (withTable_held s vs w)).2.1
   have hH := w.mgf.mem
@@ -921,6 +924,12 @@ theorem enc_sat {vs : List MdHash} {w : MdHash} (hw : w ∈ vs) (hl : (names vs)
          | (intro H' hH'
             obtain rfl := Option.some.inj (hha'.symm.trans hH')
             decide))
+
+/-- Encryption's precondition, with the tables of `w`, for the stack its
+code uses. -/
+theorem enc_sat {vs : List MdHash} {w : MdHash} (hw : w ∈ vs) (hl : (names vs).length < 2 ^ 32) :
+    ∃ s, (Pc.encC (tables vs)).pre s :=
+  VG.X86_64.Scrub.sat_antiT (by decide) (k' := encStack + 104 + 8) (by omega) (enc_sat112 hw hl)
 
 /-! ## The instances -/
 
@@ -1164,7 +1173,9 @@ theorem dec_pre_of {ts : List FnTable} {s : State} (hg : s.gpr = preState.gpr)
     (hsy : ((ts.map (·.fns)).flatten ++ (ts.map (·.fns)).flatten).Pairwise fun f g => f ≠ g → s.syms f ≠ s.syms g)
     (hK : Spec.Rsa.privatePrecompute (Spec.Rsa.bytesAt s.mem 0x2000 64) (Spec.Rsa.bytesAt s.mem 0x4200 32)
       (Spec.Rsa.bytesAt s.mem 0x4300 32) = some (Spec.Rsa.wordsAt s.mem 0x4800 24)) :
-    (pdspec ts).pre s := by
+    (Spec.RsaOaep.decryptPrecomputedMdTablesContract
+      (abi.withTables Spec.RsaOaep.decryptPrecomputedMdTablesSig [("hash", ts), ("mgf1", ts)])
+      (decStack + 184 + 8)).pre s := by
   have hsp : s.gpr .rsp = 0x10000 := by rw [hg]; rfl
   have hA : ∀ j, stackArgAddr s j = 0x10000 + BitVec.ofNat 64 (8 * (j + 1)) := fun j => by
     simp only [stackArgAddr, hsp]
@@ -1194,8 +1205,10 @@ theorem dec_pre_of {ts : List FnTable} {s : State} (hg : s.gpr = preState.gpr)
     | exact hK
     | rfl
 
-theorem preSat {vs : List MdHash} {w : MdHash} (hw : w ∈ vs) (hl : (names vs).length < 2 ^ 32) :
-    ∃ s, (pdspec (tables vs)).pre s := by
+theorem preSat192 {vs : List MdHash} {w : MdHash} (hw : w ∈ vs) (hl : (names vs).length < 2 ^ 32) :
+    ∃ s, (Spec.RsaOaep.decryptPrecomputedMdTablesContract
+      (abi.withTables Spec.RsaOaep.decryptPrecomputedMdTablesSig [("hash", tables vs), ("mgf1", tables vs)])
+      (decStack + 184 + 8)).pre s := by
   have hA : ∀ j < 21, (stackArgAddr preState j).toNat + 8 ≤ 0x300000 := fun j hj => by
     have c0 : (0x10000 : Addr).toNat = 65536 := rfl
     simp only [stackArgAddr, preState, BitVec.toNat_add, BitVec.toNat_ofNat]
@@ -1203,6 +1216,10 @@ theorem preSat {vs : List MdHash} {w : MdHash} (hw : w ∈ vs) (hl : (names vs).
   exact ⟨withTable preState vs w, dec_pre_of rfl
     (fun j hj => (withTable_arg _ vs w (hA j hj)).trans (pre_args j hj)) rfl rfl
     ⟨tableOf w, List.mem_map_of_mem hw, withTable_held _ vs w⟩ (symsOf_distinct2 hl) (preState_key vs w)⟩
+
+theorem preSat {vs : List MdHash} {w : MdHash} (hw : w ∈ vs) (hl : (names vs).length < 2 ^ 32) :
+    ∃ s, (pdspec (tables vs)).pre s :=
+  VG.X86_64.Scrub.sat_antiT (by decide) (k' := decStack + 184 + 8) (by omega) (preSat192 hw hl)
 
 theorem pdec_implies (ts : List FnTable) (hsat : ∃ s, (pdspec ts).pre s) : (pdecK ts).Implies (pdspec ts) where
   pre := fun _ h => h
@@ -1254,8 +1271,10 @@ theorem decPrecomputed_ok (vs : List MdHash) (h : OK vs) (c : CrtImpl) :
 
 /-- `vg_rsa_oaep_decrypt_precomputed`'s postcondition reads the memory on
 return only in `out` and `msg_len`. -/
-theorem decPrecomputed_postOut (ts : List FnTable) :
-    VG.X86_64.Scrub.PostOut (pdspec ts) (Spec.RsaOaep.decryptPrecomputedMdTablesSig.retBits 64) :=
+theorem decPrecomputed_postOut (ts : List FnTable) (k : Nat) :
+    VG.X86_64.Scrub.PostOut (Spec.RsaOaep.decryptPrecomputedMdTablesContract
+      (abi.withTables Spec.RsaOaep.decryptPrecomputedMdTablesSig [("hash", ts), ("mgf1", ts)]) k)
+      (Spec.RsaOaep.decryptPrecomputedMdTablesSig.retBits 64) :=
   VG.X86_64.Scrub.postOut_of_local_pre (leak := some _) (VG.X86_64.Scrub.ScrubAbi.plain.tables _ _)
     fun vs m m₁ m₂ r hlen hpre hb h => by
     obtain ⟨out, vs, rfl⟩ := List.exists_cons_of_length_eq_add_one (n := 26) hlen
@@ -1423,14 +1442,24 @@ def decPlain (h : OK vs) (c : CrtImpl) : Unscrubbed Spec.RsaOaep.decryptPrecompu
 theorem dec_scrubbed (h : OK vs) (c : CrtImpl) :
     VerifiedScrubbed target
       (Impl.RsaOaep.X86_64.Fn.decryptPrecomputed (PrivScrub.level c) (fnsOf vs) (privNameP c) (privCodeP c))
-      (pdspec (tables vs)) 32 :=
-  verifiedScrubbedOrUpFill (decPlain h c) (PrivScrub.level c) (decPrecomputed_postOut _) (dec_tfill variants_mdUp c)
+      (Spec.RsaOaep.decryptPrecomputedMdTablesContract
+        (abi.withTables Spec.RsaOaep.decryptPrecomputedMdTablesSig [("hash", tables vs), ("mgf1", tables vs)])
+        (decStack + 184 + 8)) 32 :=
+  verifiedScrubbedOrUpFillAT (decPlain h c) (PrivScrub.level c) (decPrecomputed_postOut _ _)
+    (decPrecomputed_postOut _ _) (dec_tfill variants_mdUp c)
     (fun _ h => mem_tableFns h) (fun hl => callSigma_up c hl) (fun hl => callSigma_side c hl)
+    { uniform := SaveArgsFacts.dec_uniform _
+      args := by decide
+      frame := by decide
+      fit := SaveArgsFacts.mdTablesFit Spec.RsaOaep.decryptPrecomputedMdTablesSig rfl rfl fun X hX => by
+        obtain ⟨w, -, rfl⟩ := List.mem_map.mp hX
+        exact Nat.le_of_eq rfl
+      sat := let ⟨_, hw⟩ := h.mem; preSat192 hw h.2.1 }
 
 theorem dec_spSafe (c : CrtImpl) :
     (Impl.RsaOaep.X86_64.Fn.decryptPrecomputed (PrivScrub.level c) (fnsOf vs) (privNameP c)
       (privCodeP c)).all (fun i => !isa.writesSp i) = true :=
-  scrubKs_spSafe (decP_spSafe vs c)
+  withSaveArgs_spSafe (scrubKs_spSafe (decP_spSafe vs c))
 
 /-- Encryption's code over stubs of the tables' functions and of the public
 operation. -/
@@ -1460,12 +1489,22 @@ def encPlain (h : OK vs) (c : PublicImpl) : Unscrubbed Spec.RsaOaep.encryptMdTab
 its contract in constant time and returns without secret residue. -/
 theorem enc_scrubbed (h : OK vs) (c : PublicImpl) :
     VerifiedScrubbed target (Impl.RsaOaep.X86_64.Fn.encrypt c.level (fnsOf vs) c.name c.code)
-      (Pc.encC (tables vs)) 32 :=
-  verifiedScrubbedOrUpFill (encPlain h c) c.level (Proof.Rsa.X86_64.Scrub.oaepEncryptOut _ _) (enc_tfill variants_mdUp c)
+      (Spec.RsaOaep.encryptMdTablesContract
+        (abi.withTables Spec.RsaOaep.encryptMdTablesSig [("hash", tables vs), ("mgf1", tables vs)])
+        (encStack + 104 + 8)) 32 :=
+  verifiedScrubbedOrUpFillAT (encPlain h c) c.level (Proof.Rsa.X86_64.Scrub.oaepEncryptOut _ _)
+    (Proof.Rsa.X86_64.Scrub.oaepEncryptOut _ _) (enc_tfill variants_mdUp c)
     (fun _ h => mem_tableFns h) (fun hl => pubSigma_up c hl) (fun hl => pubSigma_side c hl)
+    { uniform := SaveArgsFacts.enc_uniform _
+      args := by decide
+      frame := by decide
+      fit := SaveArgsFacts.mdTablesFit Spec.RsaOaep.encryptMdTablesSig rfl rfl fun X hX => by
+        obtain ⟨w, -, rfl⟩ := List.mem_map.mp hX
+        exact Nat.le_of_eq rfl
+      sat := let ⟨_, hw⟩ := h.mem; enc_sat112 hw h.2.1 }
 
 theorem enc_spSafe (c : PublicImpl) :
     (Impl.RsaOaep.X86_64.Fn.encrypt c.level (fnsOf vs) c.name c.code).all (fun i => !isa.writesSp i) = true :=
-  scrubKs_spSafe (Pc.code_spSafe vs c)
+  withSaveArgs_spSafe (scrubKs_spSafe (Pc.code_spSafe vs c))
 
 end VG.Proof.RsaOaep.X86_64.Scrub
