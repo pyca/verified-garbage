@@ -385,8 +385,8 @@ theorem Mid.keep {s₀ : State} {base : Addr} {s : State} (h : Mid c s₀ base s
   ⟨h.scr, h.esp, h.rd, h.wr, h.fixed, h.whole, h.sp_lo⟩
 
 theorem scalars_eq (c : Cfg) : Impl.Ecdsa.Verify.X86.Cfg.scalars c =
-    .seq (.block (c.checkRange (c.sl K) ++ c.checkRange (c.sl PT)))
-      (Mont.mulCall c.SN (c.sl SM') (c.sl PT) (c.sl R2N)) := rfl
+    .seq (c.rangeCall "k" (c.sl K)) (.seq (c.rangeCall "pt" (c.sl PT))
+      (Mont.mulCall c.SN (c.sl SM') (c.sl PT) (c.sl R2N))) := rfl
 
 theorem uv_eq (c : Cfg) : Impl.Ecdsa.Verify.X86.Cfg.uv c =
     .seq (Mont.mulCall c.SN (c.sl EM') (c.sl D) (c.sl R2N))
@@ -515,28 +515,28 @@ theorem mid_ok (hc : CfgOk c) {s₀ : State} {base : Addr} {s : State}
   refine WP.seq (hF.keep.withSp hsp₁ ?_)
   rw [scalars_eq]
   -- The checks.
-  refine WP.seq ?_
-  refine WP.block_append (WP.mono (checkRange_ok c hF.scr h0 (sl_le c h7 (i := K) (by decide))
-    (sl_le c h7 (i := MN) (by decide)) hf) fun s₁ ⟨f₁, k₁, O₁⟩ => ?_)
+  obtain st₀ := hF.keep.stack24 hst
+  obtain sp₀ := hF.keep.sp24
+  refine WP.seq (WP.mono (rangeCall_ok hc hF.scr (i := K) (by decide) st₀ sp₀) fun s₁ ⟨f₁, k₁, O₁⟩ => ?_)
   obtain hs₁ := hF.scr.of_keeps k₁ (by decide)
+  obtain esp₁ : s₁.gpr .esp = s.gpr .esp := k₁.1 _ (by decide)
   obtain v₁ : ∀ {i}, i < 45 → i ≠ FLAG → sv c base s₁ i = sv c base s i := fun hi hf =>
-    sv_flag O₁ h0 h7 hn hi hf
-  refine WP.mono (checkRange_ok c hs₁ h0 (sl_le c h7 (i := PT) (by decide)) (sl_le c h7 (i := MN) (by decide))
-    hf) fun s₂ ⟨f₂, k₂, O₂⟩ => ?_
+    sv_unch O₁ h7 hn hi (apart_append (apart_flag h0 hf) (apart_wk hi h7))
+  refine WP.seq (WP.mono (rangeCall_ok hc hs₁ (i := PT) (by decide) (by rw [k₁.2.2, esp₁]; exact st₀)
+    (by rw [esp₁]; exact sp₀)) fun s₂ ⟨f₂, k₂, O₂⟩ => ?_)
   obtain hs₂ := hs₁.of_keeps k₂ (by decide)
   obtain K₂ := k₁.trans k₂
   obtain v₂ : ∀ {i}, i < 45 → i ≠ FLAG → sv c base s₂ i = sv c base s i := fun hi hf =>
-    (sv_flag O₂ h0 h7 hn hi hf).trans (v₁ hi hf)
-  obtain U₂ : Unch base [(c.sl FLAG, 4)] s.mem s₂.mem := by
-    have := O₁.unch.trans O₂.unch
-    exact this.mono fun w hw => by simpa using hw
-  obtain F₂ := F.unch h7 hn fixedOk_flag U₂
+    (sv_unch O₂ h7 hn hi (apart_append (apart_flag h0 hf) (apart_wk hi h7))).trans (v₁ hi hf)
+  obtain U₂ : Unch base ([(c.sl FLAG, 4)] ++ wkW c) s.mem s₂.mem :=
+    (O₁.trans O₂).mono fun w hw => (List.mem_append.mp hw).elim id id
+  obtain F₂ := F.unch h7 hn (fixedOk_flag.append (fixedOk_wk h7)) U₂
   obtain flag₂ : flagW c base s₂ =
       mask32 (KeyOk c s₀ ∧ (0 < sigR c s₀ ∧ sigR c s₀ < c.C.n) ∧ (0 < sigS c s₀ ∧ sigS c s₀ < c.C.n)) := by
-    have hk : wordsVal s.mem base (c.sl K) c.n = sigR c s₀ := hF.k
-    have hmn : wordsVal s.mem base (c.sl MN) c.n = c.C.n := F.mn
-    obtain hpt₁ : wordsVal s₁.mem base (c.sl PT) c.n = sigS c s₀ := (v₁ (by decide) (by decide)).trans hF.pt
-    obtain hmn₁ : wordsVal s₁.mem base (c.sl MN) c.n = c.C.n := (v₁ (by decide) (by decide)).trans F.mn
+    have hk : sv c base s K = sigR c s₀ := hF.k
+    have hmn : sv c base s MN = c.C.n := F.mn
+    obtain hpt₁ : sv c base s₁ PT = sigS c s₀ := (v₁ (by decide) (by decide)).trans hF.pt
+    obtain hmn₁ : sv c base s₁ MN = c.C.n := (v₁ (by decide) (by decide)).trans F.mn
     rw [f₂, f₁, hF.flag, mask32_and, mask32_and, hmn₁, hmn, hk, hpt₁]
     simp only [and_assoc]
   -- `s R mod n`.
@@ -614,7 +614,9 @@ theorem mid_ok (hc : CfgOk c) {s₀ : State} {base : Addr} {s : State}
   obtain UW : Unch base ([(c.sl FLAG, 4)] ++ pwW c midW) s.mem s₁₀.mem :=
     (U₂.trans U').mono fun w hw => by
       rcases List.mem_append.mp hw with hw | hw
-      · exact List.mem_append_left _ hw
+      · rcases List.mem_append.mp hw with hw | hw
+        · exact List.mem_append_left _ hw
+        · exact List.mem_append_right _ (List.mem_append_right _ (List.mem_cons_of_mem _ (List.mem_cons_of_mem _ hw)))
       · exact List.mem_append_right _ hw
   obtain a : ∀ {i}, i < 45 → i ∉ midW → i ≠ FLAG → sv c base s₁₀ i = sv c base s i := fun hi hl hf =>
     sv_unch UW h7 hn hi (apart_append (apart_flag h0 hf) (apart_pwW hi hl))

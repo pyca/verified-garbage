@@ -1,5 +1,7 @@
 module
 
+public import VerifiedGarbage.Proof.Framework.X86_64.Parts
+meta import VerifiedGarbage.Proof.Framework.X86_64.Parts
 public import VerifiedGarbage.TCB.Registration
 import VerifiedGarbage.Proof.Framework.KernelRfl
 import VerifiedGarbage.Proof.EcKey.X86_64.Scrub.Out
@@ -60,13 +62,13 @@ materialize_shared publicKeyP384Avx2NoAdxErased
 needs it. -/
 theorem pk_inlineOk_avx2 : publicKeyP384Avx2NoAdx.InlineOkN 4 = true := by lit_decide
 
-theorem pk_inlineAll_avx2 : publicKeyP384Avx2NoAdx.inlineAll = publicKeyP p384s mulBaseP384Avx2NoAdx.inlineAll := by kernel_rfl
+theorem pk_inlineAll_avx2 : (publicKeyP384Avx2NoAdx.joinCallsTo "vg_divsteps14").inlineAll = publicKeyP p384s mulBaseP384Avx2NoAdx.inlineAll := by kernel_rfl
 
 theorem pk_x86_avx2 (hL : Weierstrass.Law Spec.P384.curve) (hO : Weierstrass.PrimeOrder Spec.P384.curve)
     (hI : Weierstrass.X86_64.InvSounds) (s : State) (hs : pkX86_64S.pre s) :
     ∃ t s', Exec isa publicKeyP384Avx2NoAdx.inlineAll s t s' ∧ abiPreserved s s' ∧ pkX86_64S.post s s' := by
   obtain ⟨t, s', he, hsv, hpost⟩ := publicKey_okP (p384s_ok hI).toBaseCfgOk hL (Proof.Ecdsa.X86_64.P384.NoAdx.mulBaseAvx2_gMul hI hL hO) (VG.Proof.EcKey.X86_64.P384.pre_ofS hs)
-  rw [← pk_inlineAll_avx2] at he
+  replace he := SameRuns.of_joinCallsTo pk_inlineAll_avx2 _ _ _ he
   have hsp := Code.clobbers_rsp_of_inlineOkN pk_inlineOk_avx2
   have F := (Exec.regions he (Code.noCalls_inlineAll pk_inlineOk_avx2)).2.2
   obtain ⟨-, hwr, -, -, -, hro, hrs, -, -, -⟩ := hs

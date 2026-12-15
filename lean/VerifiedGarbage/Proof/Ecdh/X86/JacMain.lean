@@ -135,7 +135,7 @@ theorem exchangeJacWindow_ok (hc : CfgOk c) (hcall : c.calls = false) (hn4 : c.n
     exact f₄
   obtain K₅ : Keep c s₀ (ptr s₀ 3) s₅ := ⟨hs₅, by rw [L.gpr _ (by decide), K₄.esp], by rw [L.rd, K₄.rd],
     by rw [L.wr, K₄.wr], F₅, w₅, S₂.sp_lo⟩
-  refine WP.mono (middle_ok hc K₅ L.acc_lt hflag₅ H.ops ⟨_, by rw [hp.rd]; simp, arg_containsN h4 (by decide)⟩
+  refine WP.mono (middle_ok hc K₅ L.acc_lt hflag₅ H.ops hp.stk_wr ⟨_, by rw [hp.rd]; simp, arg_containsN h4 (by decide)⟩
     (eArgs_disj hp) hp.out_fit (by rw [hp.wr]; simp) hp.out_sc)
     fun s' ⟨xv, hxl, hxv, bytes, ret, saved, esp, fr⟩ => ⟨⟨saved, esp, fr⟩, ?_⟩
   -- The specification.

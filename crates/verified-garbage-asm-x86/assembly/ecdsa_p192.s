@@ -472,40 +472,7 @@ vg_ecdsa_p192_verify:
 	mov eax, DWORD PTR [edi+1120]
 	and eax, edx
 	mov DWORD PTR [edi+1120], eax
-	mov edx, DWORD PTR [edi+856]
-	sub edx, DWORD PTR [edi+64]
-	mov edx, DWORD PTR [edi+860]
-	sbb edx, DWORD PTR [edi+68]
-	mov edx, DWORD PTR [edi+864]
-	sbb edx, DWORD PTR [edi+72]
-	mov edx, DWORD PTR [edi+868]
-	sbb edx, DWORD PTR [edi+76]
-	mov edx, DWORD PTR [edi+872]
-	sbb edx, DWORD PTR [edi+80]
-	mov edx, DWORD PTR [edi+876]
-	sbb edx, DWORD PTR [edi+84]
-	sbb eax, eax
-	mov edx, eax
-	mov eax, DWORD PTR [edi+1120]
-	and eax, edx
-	mov DWORD PTR [edi+1120], eax
-	mov edx, DWORD PTR [edi+928]
-	sub edx, DWORD PTR [edi+64]
-	mov edx, DWORD PTR [edi+932]
-	sbb edx, DWORD PTR [edi+68]
-	mov edx, DWORD PTR [edi+936]
-	sbb edx, DWORD PTR [edi+72]
-	mov edx, DWORD PTR [edi+940]
-	sbb edx, DWORD PTR [edi+76]
-	mov edx, DWORD PTR [edi+944]
-	sbb edx, DWORD PTR [edi+80]
-	mov edx, DWORD PTR [edi+948]
-	sbb edx, DWORD PTR [edi+84]
-	sbb eax, eax
-	mov edx, eax
-	mov eax, DWORD PTR [edi+1120]
-	and eax, edx
-	mov DWORD PTR [edi+1120], eax
+	call {vg_ec3_check_peer}
 	mov eax, 1000
 	mov ecx, 856
 	mov edx, 880
@@ -700,60 +667,8 @@ vg_ecdsa_p192_verify:
 	and edx, ecx
 	xor eax, edx
 	mov DWORD PTR [edi+1116], eax
-	mov edx, DWORD PTR [edi+808]
-	sub edx, DWORD PTR [edi+88]
-	mov edx, DWORD PTR [edi+812]
-	sbb edx, DWORD PTR [edi+92]
-	mov edx, DWORD PTR [edi+816]
-	sbb edx, DWORD PTR [edi+96]
-	mov edx, DWORD PTR [edi+820]
-	sbb edx, DWORD PTR [edi+100]
-	mov edx, DWORD PTR [edi+824]
-	sbb edx, DWORD PTR [edi+104]
-	mov edx, DWORD PTR [edi+828]
-	sbb edx, DWORD PTR [edi+108]
-	sbb eax, eax
-	mov ebx, eax
-	mov edx, DWORD PTR [edi+808]
-	or edx, DWORD PTR [edi+812]
-	or edx, DWORD PTR [edi+816]
-	or edx, DWORD PTR [edi+820]
-	or edx, DWORD PTR [edi+824]
-	or edx, DWORD PTR [edi+828]
-	mov ecx, 0
-	sub ecx, edx
-	sbb edx, edx
-	and edx, ebx
-	mov eax, DWORD PTR [edi+1120]
-	and eax, edx
-	mov DWORD PTR [edi+1120], eax
-	mov edx, DWORD PTR [edi+784]
-	sub edx, DWORD PTR [edi+88]
-	mov edx, DWORD PTR [edi+788]
-	sbb edx, DWORD PTR [edi+92]
-	mov edx, DWORD PTR [edi+792]
-	sbb edx, DWORD PTR [edi+96]
-	mov edx, DWORD PTR [edi+796]
-	sbb edx, DWORD PTR [edi+100]
-	mov edx, DWORD PTR [edi+800]
-	sbb edx, DWORD PTR [edi+104]
-	mov edx, DWORD PTR [edi+804]
-	sbb edx, DWORD PTR [edi+108]
-	sbb eax, eax
-	mov ebx, eax
-	mov edx, DWORD PTR [edi+784]
-	or edx, DWORD PTR [edi+788]
-	or edx, DWORD PTR [edi+792]
-	or edx, DWORD PTR [edi+796]
-	or edx, DWORD PTR [edi+800]
-	or edx, DWORD PTR [edi+804]
-	mov ecx, 0
-	sub ecx, edx
-	sbb edx, edx
-	and edx, ebx
-	mov eax, DWORD PTR [edi+1120]
-	and eax, edx
-	mov DWORD PTR [edi+1120], eax
+	call {vg_ec3_check_k}
+	call {vg_ec3_check_pt}
 	mov eax, 304
 	mov ecx, 784
 	mov edx, 952

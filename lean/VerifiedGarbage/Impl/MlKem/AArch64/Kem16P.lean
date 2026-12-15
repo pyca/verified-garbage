@@ -258,7 +258,8 @@ def e2P (prf : Nat → Nat → Prog isa) (L : KemLay) (n : Nat) : Prog isa :=
 from the key into the first row of the matrix and `e₂` at `EP`. -/
 def vRestP (L : KemLay) (ek : Reg) (eo : Nat) (m : Reg) (mo : Nat) (ct : Reg) (co : Nat) : Prog isa :=
   seqs (((List.range L.k).map fun j => dec12WAt ek (eo + 384 * j) (aOff L 0 j)) ++
-    [dotAt (TP L) ((List.range L.k).map fun j => (aOff L 0 j, yOff L j)),
+    [DotW.rowDot .x27 .x27 .x27 (TP L) (aOff L 0 0) (yOff L 0) L.k 1024 1024
+      ((List.range L.k).map fun j => (aOff L 0 j, yOff L j)),
     nttInvAtWithW (TP L) NS, addWAt (TP L) (EP L), widenAt (TP L) (PP L),
     ddAt m mo 1 (EP L), addAt (PP L) (EP L), L.ceLAt (PP L) L.dv ct (co + 32 * L.du * L.k)])
 

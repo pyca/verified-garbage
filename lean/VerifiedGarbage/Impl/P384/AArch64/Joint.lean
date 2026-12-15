@@ -67,9 +67,14 @@ def addE : Prog isa :=
           .ite (.nonzero .x .x1) (.block (flag 0)) (.seq (.block first) dbl1))
     (.block first)
 
+/-- `addE` as a function of its own, which both scalars' digits call: it keeps its link in lane 0
+of `v31`, which neither it nor what it calls writes. -/
+def addCall : Prog isa :=
+  .call "vg_p384_joint_add" (.seq (.block [.vop (.dup .d2 .v31 .x30)]) (.seq addE (.block [.umov .x .x30 .v31 0])))
+
 /-- A digit: its point added, if it is not zero. -/
 def digitE (byte ent : List Instr) : Prog isa :=
-  .seq (.block [.umov .x T0 .v30 0]) <| .seq (.block byte) <| .ite (.nonzero .x .x1) (.seq (.block (mag ++ ent ++ negY)) addE) (.block [])
+  .seq (.block [.umov .x T0 .v30 0]) <| .seq (.block byte) <| .ite (.nonzero .x .x1) (.seq (.block (mag ++ ent ++ negY)) addCall) (.block [])
 
 /-- A digit of each scalar. -/
 def jbody : Prog isa := .seq dbl1 <| .seq (digitE byteQ entQ) <| .seq (digitE byteG entG) (.block next)

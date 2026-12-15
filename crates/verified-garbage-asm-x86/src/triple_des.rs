@@ -176,6 +176,10 @@ jne 28b
 }
 
 #[rustfmt::skip]
+#[path = "internal/vg_triple_des_copy_schedule.rs"]
+pub(crate) mod vg_triple_des_copy_schedule;
+
+#[rustfmt::skip]
 #[path = "internal/vg_triple_des_decrypt_batch.rs"]
 pub(crate) mod vg_triple_des_decrypt_batch;
 

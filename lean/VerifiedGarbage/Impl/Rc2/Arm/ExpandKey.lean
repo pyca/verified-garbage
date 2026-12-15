@@ -64,30 +64,48 @@ def piLookup : Prog isa :=
   .block (mask .r3 8 ++ ([.adrSym .r2 piSym, imm .r9 0, imm .r10 0] : List Instr) ++
     (List.range 32).flatMap piRow ++ piSelect)
 
-/-- `vg_rc2_pi_lookup`: the lookup as a function, which the fill, the
-reduction and the descending loop call, so that key expansion holds one copy
-of it. A call (`bl`) leaves an unknown value in `r12` (a linker veneer's),
-so the index and the result are in `r3`; the caller's return address is in
-its scratch buffer (`save`), and `r2`, the reduction's mask, is not live at
-any of the calls. -/
-def piCall : Prog isa := .call "vg_rc2_pi_lookup" piLookup
+/-- A step of `vg_rc2_pi_loop`: `q` (`r0`) moves by the step `s` (`r1`),
+`L[q + d]` (`d` in `r4`) into `r12`, and the flags for the choice of the
+operation (`piOp`): is `s` 1? -/
+def piStep : List Instr :=
+  [.dp .add .r0 .r0 (.reg .r1), .dp .add .r12 .r0 (.reg .r4), .ldrb .r12 .r12 0, .cmp .r1 (.imm 1)]
+
+/-- `r3 := prev op L[q + d]`, `prev` the previous step's result (in `r3`):
+the sum if `s` is 1 (the fill), else `XOR` (the reduction and the descending
+loop), chosen by a branch on the public `s`. The lookup keeps only the low
+byte of the sum. -/
+def piOp : Prog isa :=
+  .ite .eq (.block [.dp .add .r3 .r3 (.reg .r12)]) (.block [.dp .eor .r3 .r3 (.reg .r12)])
+
+/-- One step: `L[q + s] := PITABLE[prev op L[q + s + d]]`, the result kept in
+`r3` as the next step's `prev`, and the flags of `q = e` (`e` in `r5`). -/
+def piBody : Prog isa :=
+  .seq (.block piStep) (.seq piOp (.seq piLookup (.block [.strb .r3 .r0 0, .cmp .r0 (.reg .r5)])))
+
+/-- `vg_rc2_pi_loop`: `prev := L[q]`, then steps until `q = e`. It writes only
+`r0`, `r2`, `r3` and `r9`–`r12`, and keeps `lr`, so it needs no stack. -/
+def piLoop : Prog isa := .seq (.block [.ldrb .r3 .r0 0]) (.loop piBody .ne)
+
+/-- The call of the loop, by the fill, the reduction and the descending
+loop, so that key expansion holds one copy of the lookup, and makes at most
+three calls. A call (`bl`) leaves an unknown value in `r12` (a linker
+veneer's), which the loop sets before it reads it; the caller's return
+address is in its scratch buffer (`save`). -/
+def piCall : Prog isa := .call "vg_rc2_pi_loop" piLoop
 
 def copyKey : List Instr :=
   [.dp .add .lr .r4 (.reg .r0), .ldrb .r12 .lr 0,
    .dp .add .lr .r6 (.reg .r0), .strb .r12 .lr 0,
    .dp .add .r0 .r0 (.imm 1), .cmp .r0 (.reg .r5)]
 
-def fillInput : List Instr :=
-  [.dp .add .lr .r6 (.reg .r0), .dp .sub .lr .lr (.imm 1), .ldrb .r12 .lr 0,
-   .dp .sub .r9 .r0 (.reg .r5), .dp .add .lr .r6 (.reg .r9), .ldrb .r3 .lr 0,
-   .dp .add .r3 .r12 (.reg .r3)]
+/-- The fill's arguments, for `L[i] := PITABLE[L[i - 1] + L[i - T]]`,
+`i = T, …, 127` (`T` in `r0` and `r5`): `q = L + T - 1`, `d = -T`, `s = 1`
+and `e = L + 127`. -/
+def fillArgs : List Instr :=
+  [.dp .add .r0 .r6 (.reg .r0), .dp .sub .r4 .r6 (.reg .r0), .dp .sub .r0 .r0 (.imm 1), imm .r1 1,
+   .dp .add .r5 .r6 (.imm 127)]
 
-def storeKey : List Instr := [.dp .add .lr .r6 (.reg .r0), .strb .r3 .lr 0]
-
-def fillFinish : List Instr :=
-  storeKey ++ ([.dp .add .r0 .r0 (.imm 1), .cmp .r0 (.imm 128)] : List Instr)
-
-def fillKey : Prog isa := .seq (.block fillInput) (.seq piCall (.block fillFinish))
+def fillCall : Prog isa := .seq (.block fillArgs) piCall
 
 def maskCode : Prog isa :=
   .seq (.block ([rr .r9 .r7] ++ mask .r9 3 ++ [imm .r2 255]))
@@ -95,34 +113,36 @@ def maskCode : Prog isa :=
       .seq (.block [.cmp .r9 (.imm (BitVec.ofNat 32 (i + 1)))])
         (.seq (.ite .eq (.block [imm .r2 (2 ^ (i + 1) - 1)]) (.block [])) rest)) (.block []))
 
-def reduceInput : List Instr :=
-  [.dp .add .lr .r6 (.reg .r0), .ldrb .r12 .lr 0, .dp .and .r3 .r12 (.reg .r2)]
+/-- `T8` into `r7` (`effective_bits` is no longer needed once the mask is
+chosen), and `p := L + 128 - T8`, the reduced byte's address, into `r0`. -/
+def reduceSetup : List Instr :=
+  [.dp .add .r7 .r7 (.imm 7), .mov .r7 (.shifted .r7 .lsr 3), .dp .add .r0 .r6 (.imm 128),
+   .dp .sub .r0 .r0 (.reg .r7)]
 
-def reduceKey : Prog isa := .seq (.block reduceInput) (.seq piCall (.block storeKey))
+/-- `L[p] := L[p] AND TM` (`TM` in `r2`). -/
+def reduceMask : List Instr := [.ldrb .r12 .r0 0, .dp .and .r12 .r12 (.reg .r2), .strb .r12 .r0 0]
 
-def descendInput : List Instr :=
-  [.dp .sub .r0 .r0 (.imm 1), .dp .add .lr .r6 (.reg .r0), .dp .add .lr .lr (.imm 1),
-   .ldrb .r12 .lr 0, .dp .add .r9 .r0 (.reg .r1),
-   .dp .add .lr .r6 (.reg .r9), .ldrb .r3 .lr 0, .dp .eor .r3 .r12 (.reg .r3)]
+/-- The reduction's arguments: one step that writes `L[p]` from itself and
+PITABLE's zero byte (`PITABLE[209] = 0`), `q = e = p`, `s = 0` and
+`d = PITABLE + 209 - p`. -/
+def reduceArgs : List Instr :=
+  [rr .r5 .r0, imm .r1 0, .adrSym .r4 Impl.Rc2.piSym, .dp .add .r4 .r4 (.imm 209),
+   .dp .sub .r4 .r4 (.reg .r0)]
 
-def descendKey : Prog isa :=
-  .seq (.block descendInput) (.seq piCall (.block (storeKey ++ ([.cmp .r0 (.imm 0)] : List Instr))))
+/-- The descending loop's arguments, for `L[i] := PITABLE[L[i + 1] XOR
+L[i + T8]]`, `i = 127 - T8, …, 0`: `q = p` (left by the reduction),
+`d = T8`, `s = -1` and `e = L`. -/
+def descendArgs : List Instr := [rr .r4 .r7, .mvn .r1 (.imm 0), rr .r5 .r6]
 
 def expandCopyFill : Prog isa :=
   .seq (.loop (.block copyKey) .ne)
     (.seq (.block [.cmp .r0 (.imm 128)])
-      (.ite .ne (.loop fillKey .ne) (.block [])))
-
-def reduceSetup : List Instr :=
-  [.dp .add .r1 .r7 (.imm 7), .mov .r1 (.shifted .r1 .lsr 3), imm .r0 128,
-   .dp .sub .r0 .r0 (.reg .r1)]
+      (.ite .ne fillCall (.block [])))
 
 def expandReduce : Prog isa :=
-  .seq (.block reduceSetup)
-    (.seq maskCode
-      (.seq reduceKey
-        (.seq (.block [.cmp .r0 (.imm 0)])
-          (.ite .ne (.loop descendKey .ne) (.block [])))))
+  .seq maskCode (.seq (.block (reduceSetup ++ reduceMask ++ reduceArgs))
+    (.seq piCall (.seq (.block [.cmp .r0 (.reg .r6)])
+      (.ite .ne (.seq (.block descendArgs) piCall) (.block [])))))
 
 def expandKey : Prog isa :=
   .seq (.block [.ldrSp .r12 0])

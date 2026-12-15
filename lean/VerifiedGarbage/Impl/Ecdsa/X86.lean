@@ -223,6 +223,12 @@ structure Cfg where
   `vg_<curve>_check_key`), rather than code of their own in each. -/
   calls : Bool := false
 
+/-- The number of 64-bit words, as a name's digit (`Nat.repr` would not
+reduce where the code is evaluated as a literal), for the functions every
+curve of `n` words shares. -/
+def wordsTag : Nat → String
+  | 3 => "3" | 4 => "4" | 5 => "5" | 6 => "6" | 7 => "7" | 8 => "8" | 9 => "9" | _ => "n"
+
 namespace Cfg
 
 variable (c : Cfg)
@@ -598,6 +604,12 @@ def andFlag : List Instr :=
 def checkRange (a : Nat) : List Instr :=
   c.ltN a ++ ([.mov .ebx (.reg .eax)] : List Instr) ++ c.nonzero a ++ ([.alu .and .edx (.reg .ebx)] : List Instr) ++ c.andFlag
 
+/-- `checkRange a`, as the function `vg_ec<n>_check_<tag>`, `tag` naming the
+slot `a`: its code depends only on the number of words, so that every curve
+of `n` words shares it. -/
+def rangeCall (tag : String) (a : Nat) : Prog isa :=
+  .call ("vg_ec" ++ wordsTag c.n ++ "_check_" ++ tag) (.block (c.checkRange a))
+
 /-- `[a] ≠ 0`: the flag `&=` its mask. -/
 def checkNonzero (a : Nat) : List Instr := c.nonzero a ++ c.andFlag
 
@@ -607,7 +619,7 @@ def middle : Prog isa :=
     Mont.mulCall c.SP (c.sl X) (c.sl XM) (c.sl ONE),
     Mont.addCall c.SN (c.sl RR) (c.sl X) (c.sl ZERO),
     Mont.mulCall c.SN (c.sl KM) (c.sl K) (c.sl R2N),
-    .block (c.checkRange (c.sl D) ++ c.checkRange (c.sl K) ++ c.checkNonzero (c.sl RR))]
+    c.rangeCall "d" (c.sl D), c.rangeCall "k" (c.sl K), .block (c.checkNonzero (c.sl RR))]
 
 /-- The callee-saved registers restored, through `edx`, `edi` last. -/
 def restore : List Instr :=

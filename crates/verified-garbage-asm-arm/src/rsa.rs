@@ -22398,3 +22398,11 @@ pub(crate) mod vg_rsa_recover_det_root;
 #[rustfmt::skip]
 #[path = "internal/vg_rsa_recover_det_twos.rs"]
 pub(crate) mod vg_rsa_recover_det_twos;
+
+#[rustfmt::skip]
+#[path = "internal/vg_rsa_window_exp.rs"]
+pub(crate) mod vg_rsa_window_exp;
+
+#[rustfmt::skip]
+#[path = "internal/vg_rsa_window_exp_umaal.rs"]
+pub(crate) mod vg_rsa_window_exp_umaal;

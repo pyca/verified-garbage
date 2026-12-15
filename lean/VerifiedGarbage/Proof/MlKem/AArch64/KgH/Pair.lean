@@ -519,17 +519,28 @@ open VG.Spec.Sha3 (bytesAt)
 open VG.Proof.MlKem.AArch64.DotW (half_sub)
 variable {P : KemLay}
 
+/-- `rowTerms` as the terms of `DotW.rowTerms`, from the row's first factors. -/
+theorem rowTerms_eq (P : KemLay) (i : Nat) :
+    rowTerms P i = (DotW.rowTerms P.k 1024 1024).map fun fg => (aOff P i 0 + fg.1, sOff P 0 + fg.2) := by
+  simp only [rowTerms, DotW.rowTerms, List.map_map]
+  refine List.map_congr_left fun j _ => ?_
+  simp only [Function.comp, aOff, sOff, Prod.mk.injEq]
+  constructor <;> omega
+
 theorem fusedW_tl {s₀ s : State} (hp : Pre P s₀) {mB : Mem} {v : BitVec 64} {n i : Nat}
-    (hi : i < P.k) (h : TLW P s₀ mB v n i s) (terms : List (Nat × Nat))
+    (hi : i < P.k) (h : TLW P s₀ mB v n i s) (terms : List (Nat × Nat)) {f0 g0 k sf sg : Nat}
+    (hf0 : f0 < 65536) (hg0 : g0 < 65536)
+    (hT : terms = (DotW.rowTerms k sf sg).map fun fg => (f0 + fg.1, g0 + fg.2))
     {F G : (Nat × Nat) → Poly}
     (hd : DotW.LoopDataW s .x27 .x27 (s.gpr .x27 + BitVec.ofNat 64 (TP P)) (s.syms "VG_MLKEM_GAMMA") terms
       (Dot.polyValues F) (Dot.polyValues G) Dot.gammaValues) :
-    WP isa (Kem16.dotAt (TP P) terms) s fun s' =>
+    WP isa (DotW.rowDot .x27 .x27 .x27 (TP P) f0 g0 k sf sg terms) s fun s' =>
       TLW P s₀ mB v n i s' ∧
       Frame [R (kA s₀) 3 (TP P) 1024] s.mem s'.mem ∧
       PolyIsW 16 s'.mem (kA s₀ 3 + BitVec.ofNat 64 (TP P)) (Dot.polySum terms F G) := by
   have hw := hp.wf
-  refine WP.mono (DotW.dotW_ok (by decide) (by lom) terms hd) fun t ⟨hk,hf,hpoly⟩ => ?_
+  refine WP.mono (DotW.rowDot_ok (by decide) (by decide) (by decide) (by decide) (by lom) hf0 hg0 hT hd)
+    fun t ⟨hk,hf,hpoly⟩ => ?_
   rw [h.c.kb.x27] at hf hpoly
   have hf' : Frame [R (kA s₀) 3 (TP P) 1024] s.mem t.mem :=
     hf.sub fun r hr => ⟨_, List.mem_singleton_self _, by rw [List.mem_singleton.mp hr]; exact half_sub _⟩
@@ -730,7 +741,10 @@ theorem fused_rowW' {s₀ s : State} (hp : Pre P s₀) (hr : Noise.Room P)
   have eg := Noise.noise_fits hr hi
   have ep := Noise.noise_past_kg hr i
   change WP isa (seqs [_,_,_]) s _
-  refine WP.seq (WP.mono (fusedW_tl hp hi h (rowTerms P i) hd) fun s₂ ⟨tl₂,f₂,t₂⟩ => ?_)
+  obtain ki : P.k * i ≤ P.k * P.k := Nat.mul_le_mul_left _ (Nat.le_of_lt hi)
+  refine WP.seq (WP.mono (fusedW_tl hp hi h (rowTerms P i) (by simp only [aOff]; lom) (by simp only [sOff]; lom)
+    (rowTerms_eq P i) hd)
+    fun s₂ ⟨tl₂,f₂,t₂⟩ => ?_)
   rw [hsum] at t₂
   have e₂ : PolyIsW 16 s₂.mem _ _ := polyIsW_frame_poly (w16 := true) f₂ (fun r hr' => by
     rw [List.mem_singleton.mp hr']

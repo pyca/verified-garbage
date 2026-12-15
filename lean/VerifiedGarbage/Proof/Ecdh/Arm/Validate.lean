@@ -9,6 +9,7 @@ import VerifiedGarbage.Proof.Ecdsa.Arm.SlotOps
 import VerifiedGarbage.Proof.Weierstrass.Arm.Copy
 import VerifiedGarbage.Proof.Weierstrass.Arm.Saves
 import VerifiedGarbage.Proof.Weierstrass.Words
+import VerifiedGarbage.Proof.Framework.Arm.CallBody
 import VerifiedGarbage.Proof.X25519.Arm.Limbs
 
 /-!
@@ -230,6 +231,91 @@ theorem select_ok (hc : CfgOk c) {base : Addr} {s : State} (hs : Scr s base size
       sv_out O₂' h7 hn (by decide) (by decide), sv_out O₂' h7 hn (by decide) (by decide), hm₁]
     by_cases hP : P <;> simp [hP]
 
+/-! ## The check and the point, inline or called
+
+`zeroSel` ands the mask of `W1` being zero into the flag (`checkZero_ok`) and
+selects the point (`select_ok`): `zeroSel_ok`. `zeroSelC` runs it inline (for
+P-256) or as the function `vg_ec<64 n>_select_on_curve` (`chkCall6`), which
+keeps `lr` in `r6`: `zeroSelC_ok`. -/
+
+theorem zeroSel_ok (hc : CfgOk c) {base : Addr} {s : State} (hs : Scr s base size) {Q : Prop} [Decidable Q]
+    (hQ : flagW c base s &&& mask32 (sv c base s W1 = 0) = mask32 Q) :
+    WP isa (.block (Impl.Ecdh.Arm.Cfg.zeroSel c)) s fun s' =>
+      Scr s' base size ∧ Rest [.r4, .r5, .r10] s s' ∧
+      Unch base ([(c.sl FLAG, 4)] ++ slW c [PX, PY]) s.mem s'.mem ∧ flagW c base s' = mask32 Q ∧
+      sv c base s' PX = (if Q then sv c base s QXM else sv c base s GX) ∧
+      sv c base s' PY = (if Q then sv c base s QYM else sv c base s GY) := by
+  have h0 := hc.n0
+  have h7 := hc.n10
+  have hn := hs.nowrap
+  obtain hF : c.sl FLAG + 4 ≤ size := by have := sl_le c h7 (i := FLAG) (by decide); omega_arith
+  rw [Impl.Ecdh.Arm.Cfg.zeroSel]
+  refine VG.Proof.X25519.Arm.WP.append (checkZero_ok c hs h0 (sl_le c h7 (i := W1) (by decide)) hF)
+    fun s₄ ⟨f₄, k₄, O₄⟩ => ?_
+  obtain hs₄ := hs.of_rest k₄ (by decide)
+  obtain hf₄ : flagW c base s₄ = mask32 Q := by rw [f₄]; exact hQ
+  refine WP.mono (select_ok hc hs₄ hf₄) fun s₆ ⟨hs₆, k₆, U₆, px, py⟩ => ?_
+  obtain q₄ : ∀ {i}, i < 45 → i ≠ FLAG → sv c base s₄ i = sv c base s i :=
+    fun hi hf => sv_unch O₄.unch h7 hn hi (apart_flag h0 hf)
+  refine ⟨hs₆, (k₄.mono (by decide)).trans (k₆.mono (by decide)), O₄.unch.trans U₆, ?_, ?_, ?_⟩
+  · rw [flagW, flag_unch (U₆.mono fun w hw => List.mem_append_left _ hw) h7 h0 hn (l := [PX, PY]) (by decide),
+      ← flagW]
+    exact hf₄
+  · rw [px, q₄ (i := QXM) (by decide) (by decide), q₄ (i := GX) (by decide) (by decide)]
+  · rw [py, q₄ (i := QYM) (by decide) (by decide), q₄ (i := GY) (by decide) (by decide)]
+
+theorem zeroSelC_ok (hc : CfgOk c) {base : Addr} {s : State} (hs : Scr s base size) {Q : Prop} [Decidable Q]
+    (hQ : flagW c base s &&& mask32 (sv c base s W1 = 0) = mask32 Q) :
+    WP isa (Impl.Ecdh.Arm.Cfg.zeroSelC c) s fun s' =>
+      Scr s' base size ∧ Rest [.r0, .r4, .r5, .r6, .r10] s s' ∧
+      Unch base ([(c.sl FLAG, 4)] ++ slW c [PX, PY]) s.mem s'.mem ∧ flagW c base s' = mask32 Q ∧
+      sv c base s' PX = (if Q then sv c base s QXM else sv c base s GX) ∧
+      sv c base s' PY = (if Q then sv c base s QYM else sv c base s GY) := by
+  have hn := hs.nowrap
+  unfold Impl.Ecdh.Arm.Cfg.zeroSelC
+  split
+  case isFalse =>
+    exact WP.mono (zeroSel_ok hc hs hQ) fun s' ⟨h₁, k, h₂⟩ => ⟨h₁, k.mono (by decide), h₂⟩
+  rw [Impl.Ecdh.Arm.Cfg.chkCall6]
+  refine WP.seq (VG.Proof.X25519.Arm.wp_mov (VG.Proof.X25519.Arm.op2_reg _ _) fun s₁ u₁ =>
+    VG.Proof.X25519.Arm.wp_mov (VG.Proof.X25519.Arm.op2_reg _ _) fun s₂ u₂ => WP.block_nil ?_)
+  refine WP.seq (WP.callBody ?_)
+  refine VG.Proof.X25519.Arm.wp_mov (VG.Proof.X25519.Arm.op2_reg _ _) fun s₃ u₃ => ?_
+  obtain g12 : s₃.gpr .r12 = s.gpr .r12 := by
+    rw [u₃.gpr, State.callEntry_gpr _ (by decide), u₂.gpr, u₁.other _ (by decide)]
+  obtain hs₃ : Scr s₃ base size := ⟨by rw [g12]; exact hs.wb,
+    by rw [u₃.wr, State.callEntry_wr, u₂.wr, u₁.wr]; exact hs.wr, hn, hs.small⟩
+  obtain M₃ : s₃.mem = s.mem := by rw [u₃.mem, State.callEntry_mem, u₂.mem, u₁.mem]
+  obtain hQ₃ : flagW c base s₃ &&& mask32 (sv c base s₃ W1 = 0) = mask32 Q := by
+    simp only [flagW, sv, M₃]; exact hQ
+  refine WP.mono (zeroSel_ok hc hs₃ hQ₃) fun s₄ ⟨hs₄, k₄, U₄, f₄, px, py⟩ => ⟨?_, ?_⟩
+  · rw [k₄.gpr _ (by decide), u₃.other _ (by decide)]
+  refine VG.Proof.X25519.Arm.wp_mov (VG.Proof.X25519.Arm.op2_reg _ _) fun s₅ u₅ => WP.block_nil ?_
+  obtain M₅ : s₅.mem = s₄.mem := u₅.mem
+  obtain l₅ : s₅.gpr .lr = s.gpr .lr := by
+    rw [u₅.gpr, k₄.gpr _ (by decide), u₃.other _ (by decide), State.callEntry_gpr _ (by decide),
+      u₂.other _ (by decide), u₁.gpr]
+  obtain K₁₂ : Rest [.r6, .r0] s s₂ := (u₁.rest (by simp)).trans (u₂.rest (by simp))
+  refine ⟨hs₄.of_rest (u₅.rest (ws := [.lr]) (by simp)) (by decide), ⟨fun r hr => ?_, ?_, ?_, ?_⟩,
+    by rw [M₅, ← M₃]; exact U₄, by simp only [flagW, M₅]; exact f₄,
+    by simp only [sv, M₅, ← M₃]; exact px, by simp only [sv, M₅, ← M₃]; exact py⟩
+  · by_cases hl : r = .lr
+    · subst hl; exact l₅
+    by_cases h12 : r = .r12
+    · subst h12
+      rw [u₅.other _ (by decide), k₄.gpr _ (by decide)]
+      exact g12
+    obtain hr4 : r ∉ [Reg.r4, .r5, .r10] := fun h => hr (by
+      simp only [List.mem_cons, List.not_mem_nil, or_false] at h ⊢; rcases h with h | h | h <;> simp [h])
+    obtain hr' : r ∉ [Reg.r6, .r0] := fun h => hr (by
+      simp only [List.mem_cons, List.not_mem_nil, or_false] at h ⊢; rcases h with h | h <;> simp [h])
+    rw [u₅.other _ hl, k₄.gpr _ hr4, u₃.other _ h12,
+      State.callEntry_gpr _ (by simp only [linkRegs, List.mem_cons, List.not_mem_nil, or_false, not_or]; exact ⟨h12, hl⟩),
+      K₁₂.gpr _ hr']
+  · rw [u₅.rd, k₄.rd, u₃.rd, State.callEntry_rd, K₁₂.rd]
+  · rw [u₅.wr, k₄.wr, u₃.wr, State.callEntry_wr, K₁₂.wr]
+  · rw [u₅.sp, k₄.sp, u₃.sp, State.callEntry_sp, K₁₂.sp]
+
 /-! ## The whole validation -/
 
 /-- The peer's point is valid as the code checks it: `P₀` (its first byte
@@ -239,8 +325,7 @@ abbrev PeerOk (c : Cfg) (base : Addr) (s : State) (P₀ : Prop) : Prop :=
 
 theorem validate_eq (c : Cfg) : Impl.Ecdh.Arm.Cfg.validate c =
     .seq (Mont.mulCall c.SP (c.sl QXM) (c.sl E) (c.sl R2P) c.umaal) (.seq (Mont.mulCall c.SP (c.sl QYM) (c.sl QY) (c.sl R2P) c.umaal)
-      (.seq (fprog c.SP (Impl.Ecdh.Arm.Cfg.curveOps c) c.umaal)
-      (.block (Impl.Ecdh.Arm.Cfg.checkZero c (c.sl W1) ++ Impl.Ecdh.Arm.Cfg.select c)))) := rfl
+      (.seq (fprog c.SP (Impl.Ecdh.Arm.Cfg.curveOps c) c.umaal) (Impl.Ecdh.Arm.Cfg.zeroSelC c))) := rfl
 
 theorem validate_ok (hc : CfgOk c) {base : Addr} {s : State} (hs : Scr s base size) (hfar : Far s base 8192)
     {g : Reg → BitVec 32} (F : Fixed c base g s.mem) (hr2 : sv c base s R2P = c.R * c.R % c.C.p)
@@ -260,7 +345,6 @@ theorem validate_ok (hc : CfgOk c) {base : Addr} {s : State} (hs : Scr s base si
   have hn := hs.nowrap
   have hp3 := hc.p_ge
   obtain hmont : ∀ x, c.mont x < c.C.p := fun x => Nat.mod_lt _ (by omega_arith)
-  obtain hF : c.sl FLAG + 4 ≤ size := by have := sl_le c h7 (i := FLAG) (by decide); omega_arith
   rw [validate_eq]
   refine mont_ok hc hs hfar (modP_of hc F.mp) hr2 fun s₂ Mp => ?_
   obtain F₂ := F.unch h7 hn (fixedOk_slWk h7 (l := [QXM, QYM, TMP]) (by decide)) Mp.unch
@@ -269,24 +353,18 @@ theorem validate_ok (hc : CfgOk c) {base : Addr} {s : State} (hs : Scr s base si
   refine WP.seq (WP.mono (curve_ok hc Mp.scr (hfar.of_rest Mp.rest) Mp.mod Mp.x_lt Mp.y_lt F₂.ap
     (by rw [e₂ (i := BP) (by decide) (by decide)]; exact hbp)) fun s₃ ⟨hs₃, g₃, U₃, z₃⟩ => ?_)
   rw [Mp.x, Mp.y] at z₃
-  refine VG.Proof.X25519.Arm.WP.append (checkZero_ok c hs₃ h0 (sl_le c h7 (i := W1) (by decide)) hF)
-    fun s₄ ⟨f₄, k₄, O₄⟩ => ?_
-  obtain hs₄ := hs₃.of_rest k₄ (by decide)
-  obtain hf₄ : flagW c base s₄ = mask32 (PeerOk c base s P₀) := by
-    rw [f₄, flagW, flag_unch U₃ h7 h0 hn (by decide), flag_unch Mp.unch h7 h0 hn (by decide), ← flagW, hf,
+  obtain hQ : flagW c base s₃ &&& mask32 (sv c base s₃ W1 = 0) = mask32 (PeerOk c base s P₀) := by
+    rw [flagW, flag_unch U₃ h7 h0 hn (by decide), flag_unch Mp.unch h7 h0 hn (by decide), ← flagW, hf,
       mask32_and]
     simp only [mask32, z₃]
-  obtain U₄ : Unch base (slWk c [W0, W1, W2, W3, TMP] ++ [(c.sl FLAG, 4)]) s₂.mem s₄.mem := U₃.trans O₄.unch
-  obtain F₄ := F₂.unch h7 hn ((fixedOk_slWk h7 (l := [W0, W1, W2, W3, TMP]) (by decide)).append fixedOk_flag) U₄
-  refine WP.mono (select_ok hc hs₄ hf₄) fun s₆ ⟨hs₆, k₆, U₆, px, py⟩ => ?_
-  obtain q₄ : ∀ {i}, i < 45 → i ∉ [W0, W1, W2, W3, TMP] → i ≠ FLAG → sv c base s₄ i = sv c base s₂ i :=
-    fun hi hl hf => sv_unch U₄ h7 hn hi (apart_append (apart_slWk h7 hi hl) (apart_flag h0 hf))
-  obtain qx : sv c base s₄ QXM = sv c base s₂ QXM := q₄ (by decide) (by decide) (by decide)
-  obtain qy : sv c base s₄ QYM = sv c base s₂ QYM := q₄ (by decide) (by decide) (by decide)
-  obtain hpR := unitMod_pow_two hc.p_odd (64 * c.n)
-  refine ⟨hs₆, ?_, ?_,
-    by rw [flagW, flag_unch (U₆.mono fun w hw => List.mem_append_left _ hw) h7 h0 hn (l := [PX, PY]) (by decide), ← flagW]; exact hf₄, ?_, ?_, ?_, ?_⟩
-  · exact ((Mp.rest.trans g₃).mono (by decide)).trans ((k₄.mono (by decide)).trans (k₆.mono (by decide)))
+  obtain F₃ := F₂.unch h7 hn (fixedOk_slWk h7 (l := [W0, W1, W2, W3, TMP]) (by decide)) U₃
+  refine WP.mono (zeroSelC_ok hc hs₃ hQ) fun s₆ ⟨hs₆, k₆, U₆, f₆, px, py⟩ => ?_
+  obtain q₃ : ∀ {i}, i < 45 → i ∉ [W0, W1, W2, W3, TMP] → sv c base s₃ i = sv c base s₂ i :=
+    fun hi hl => sv_unch U₃ h7 hn hi (apart_slWk h7 hi hl)
+  obtain qx : sv c base s₃ QXM = sv c base s₂ QXM := q₃ (by decide) (by decide)
+  obtain qy : sv c base s₃ QYM = sv c base s₂ QYM := q₃ (by decide) (by decide)
+  refine ⟨hs₆, ?_, ?_, f₆, ?_, ?_, ?_, ?_⟩
+  · exact ((Mp.rest.trans g₃).mono (by decide)).trans (k₆.mono (by decide))
   · have sub : ∀ i ∈ [QXM, QYM, TMP, W0, W1, W2, W3, TMP, PX, PY], i ∈ [QXM, QYM, TMP, W0, W1, W2, W3, PY] := by
       decide
     obtain hsl : ∀ {l : List Nat}, (∀ i ∈ l, i ∈ [QXM, QYM, TMP, W0, W1, W2, W3, TMP, PX, PY]) →
@@ -295,9 +373,9 @@ theorem validate_ok (hc : CfgOk c) {base : Addr} {s : State} (hs : Scr s base si
       exact List.mem_append_left _ (List.mem_append_left _ (List.mem_map_of_mem (sub i (hl i hi))))
     obtain hwk : (c.wk, 64 * c.n) ∈ slWk c [QXM, QYM, TMP, W0, W1, W2, W3, PY] ++ [(c.sl FLAG, 4)] :=
       List.mem_append_left _ (List.mem_append_right _ (List.mem_singleton_self _))
-    refine ((Mp.unch.trans U₄).trans U₆).mono fun w hw => ?_
+    refine ((Mp.unch.trans U₃).trans U₆).mono fun w hw => ?_
     simp only [List.mem_append, List.mem_singleton] at hw
-    rcases hw with ((hw | hw) | ((hw | hw) | hw)) | hw
+    rcases hw with ((hw | hw) | (hw | hw)) | (hw | hw)
     · exact hsl (by decide) w hw
     · rw [hw]; exact hwk
     · exact hsl (by decide) w hw
@@ -306,18 +384,18 @@ theorem validate_ok (hc : CfgOk c) {base : Addr} {s : State} (hs : Scr s base si
     · exact hsl (by decide) w hw
   · rw [px]; split
     · rw [qx]; exact Mp.x_lt
-    · exact lt_of_eq_of_lt F₄.gx (hmont _)
+    · exact lt_of_eq_of_lt F₃.gx (hmont _)
   · rw [py]; split
     · rw [qy]; exact Mp.y_lt
-    · exact lt_of_eq_of_lt F₄.gy (hmont _)
+    · exact lt_of_eq_of_lt F₃.gy (hmont _)
   · rw [px]; split
     · rw [qx, Mp.x]
-    · show toM _ _ (wordsVal s₄.mem base (c.sl GX) c.n) = _
-      rw [F₄.gx, toM_cmont hc]
+    · show toM _ _ (wordsVal s₃.mem base (c.sl GX) c.n) = _
+      rw [F₃.gx, toM_cmont hc]
   · rw [py]; split
     · rw [qy, Mp.y]
-    · show toM _ _ (wordsVal s₄.mem base (c.sl GY) c.n) = _
-      rw [F₄.gy, toM_cmont hc]
+    · show toM _ _ (wordsVal s₃.mem base (c.sl GY) c.n) = _
+      rw [F₃.gy, toM_cmont hc]
 
 /-!
 ## `[d]P` and `Z^(p-2)`

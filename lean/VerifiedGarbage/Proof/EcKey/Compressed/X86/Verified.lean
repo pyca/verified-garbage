@@ -215,11 +215,12 @@ theorem compress_key (c : Cfg) (s : State) :
 
 def compressFront (c : Cfg) : Prog isa :=
   .seq (.block (c.setupWith Impl.EcKey.Compressed.X86.args))
-    (.seq (.block (Impl.Ecdh.X86.Cfg.peerAt c 1)) (Impl.Ecdh.X86.Cfg.validate c))
+    (.seq (Impl.Ecdh.X86.Cfg.peerCall c 1) (Impl.Ecdh.X86.Cfg.validate c))
 
 theorem compressFront_ok {c : Cfg} (hc : CfgOk c) {s : State}
-    (hp : InputPre c (1 + 2 * c.C.len) s) : WP isa (compressFront c) s (Front c s) := by
-  obtain h := front_ok hc hp (rest := .block []) (fun _ F => WP.block_nil F)
+    (hp : InputPre c (1 + 2 * c.C.len) s) (hns : NoSp (.block (Impl.Ecdh.X86.Cfg.peerChecks c))) :
+    WP isa (compressFront c) s (Front c s) := by
+  obtain h := front_ok hc hp hns (rest := .block []) (fun _ F => WP.block_nil F)
   simpa only [compressFront, WP.seq_iff (M := isa), WP.block_nil_iff (M := isa)] using h
 
 theorem compress_correct (c : Cfg) (hc : CfgOk c)
@@ -235,11 +236,11 @@ theorem compress_correct (c : Cfg) (hc : CfgOk c)
       (compressContract c.C false (28 + c.dep)).post s u ∧
       (∀ rd ∈ Cfg.saved, u.gpr rd.1 = s.gpr rd.1) ∧ u.gpr .esp = s.gpr .esp := by
     change WP isa ([.block (c.setupWith Impl.EcKey.Compressed.X86.args),
-      .block (Impl.Ecdh.X86.Cfg.peerAt c 1)].foldr .seq
+      Impl.Ecdh.X86.Cfg.peerCall c 1].foldr .seq
       (.seq (Impl.Ecdh.X86.Cfg.validate c) (.block (Impl.EcKey.Compressed.X86.compressFinish c)))) s _
     rw [WP.split]
     refine WP.seq (WP.mono (WP.spFrame hfront hlo (compressFront_ok hc
-      (by simpa only [Nat.add_comm] using hp))) fun t ⟨F, W⟩ => ?_)
+      (by simpa only [Nat.add_comm] using hp) (SpOk.right hsp.right.left).1)) fun t ⟨F, W⟩ => ?_)
     obtain hin : InRegions (s.rd ++ s.wr) (argAddr s 0) 4 :=
       ⟨_, by rw [hrd, hwr]; simp, arg_containsN (k := 3) (by omega) (by decide)⟩
     obtain hdarg : ∀ r ∈ s.wr ++ [below (s.gpr .esp) (28 + c.dep)], Region.Disjoint ⟨argAddr s 0, 4⟩ r := by

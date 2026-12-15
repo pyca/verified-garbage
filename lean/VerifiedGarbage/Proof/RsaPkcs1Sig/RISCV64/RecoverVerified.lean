@@ -48,7 +48,7 @@ theorem pubArgs_taint (h : Pins Φ []) : RelCT isa (Two Φ) (.block pubArgs) fun
   two_taint [] h (by taint_decide)
 
 theorem afterPub_taint (h : Pins Φ [.s1, .s2, .s3, .s4]) :
-    RelCT isa (Two Φ) (.seq (.block encArgs) (.seq encode (.seq tail (.block restore)))) fun _ _ => True :=
+    RelCT isa (Two Φ) (.seq (.block encArgs) (.seq encodeBody (.seq tail (.block restore)))) fun _ _ => True :=
   two_taint [.s1, .s2, .s3, .s4] h (by taint_decide)
 
 end

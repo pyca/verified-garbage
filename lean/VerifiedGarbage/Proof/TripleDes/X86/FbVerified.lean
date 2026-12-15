@@ -45,6 +45,9 @@ meta import VerifiedGarbage.Proof.Framework.Offset
 meta import VerifiedGarbage.Proof.Framework.RegionsSub
 meta import VerifiedGarbage.Proof.TripleDes.X86.FunctionsLit
 import VerifiedGarbage.Proof.Framework.NativeTaintCore
+import VerifiedGarbage.Proof.Framework.X86.CallBody
+import VerifiedGarbage.Proof.Framework.X86.Reduce
+import VerifiedGarbage.Proof.Framework.X86.RegUpd
 meta import VerifiedGarbage.Proof.Framework.NativeTaintCore
 meta import VerifiedGarbage.Proof.Framework.X86.NativeHintData
 
@@ -82,44 +85,50 @@ open VG.Spec.TripleDes (Direction)
 open VG.Proof.TripleDes (dirCipher bytesAt_eq ofFn_bytesAt scheduleAt_copy scheduleAt_eq_of_frame)
 open VG.Proof.Rc2.X86 (addr32)
 
-/-! ## The schedule's copy -/
+/-! ## The schedule's copy
 
-/-- `W` words from `[ecx + 4 w]` to slot `k + w`. -/
-def copyCode (k W : Nat) : List Instr :=
-  (List.range W).flatMap fun w => [.mov .eax (.mem (at_ .ecx (4 * w))), .store (slotAt (k + w)) .eax]
+`vg_triple_des_copy_schedule` (`copyCall`), the internal function that every
+mode's `prepare` calls: it copies the 384 bytes at `ecx` to `edx`, a word at
+a time through `eax`, in pieces of 128 bytes (`copyPieces`), and writes
+nothing else but its return address. -/
 
-theorem copyCode_succ (k W : Nat) :
-    copyCode k (W + 1) = copyCode k W ++
-      ([.mov .eax (.mem (at_ .ecx (4 * W))), .store (slotAt (k + W)) .eax] : List Instr) := by
-  simp [copyCode, List.range_succ]
+theorem addr32_add {B : BitVec 32} {d : Nat} (h : B.toNat + d < 2 ^ 32) :
+    addr32 (B + BitVec.ofNat 32 d) = B.setWidth 64 + BitVec.ofNat 64 d := addr_eq h
 
-theorem copyCode_wp {k : Nat} : ∀ (W : Nat) {s : State} {P B : BitVec 32}, s.gpr .ecx = P → s.gpr .edi = B →
-    P.toNat + 4 * W ≤ 2 ^ 32 → B.toNat + 4 * (k + W) ≤ 2 ^ 32 →
-    (∀ w < W, InRegions (s.rd ++ s.wr) (addr P (4 * w)) 4) → (∀ w < W, InRegions s.wr (addr B (4 * (k + w))) 4) →
-    Region.Disjoint ⟨P.setWidth 64, 4 * W⟩ ⟨slotA B k, 4 * W⟩ → ∀ {is : List Instr} {Q : State → Prop},
-    (∀ s', (∀ i < 4 * W, s'.mem (slotA B k + BitVec.ofNat 64 i) = s.mem (P.setWidth 64 + BitVec.ofNat 64 i)) →
-      Frame [⟨slotA B k, 4 * W⟩] s.mem s'.mem → (∀ r, r ≠ .eax → s'.gpr r = s.gpr r) → s'.rd = s.rd →
+theorem toNat_add {B : BitVec 32} {d : Nat} (h : B.toNat + d < 2 ^ 32) : (B + BitVec.ofNat 32 d).toNat = B.toNat + d := by
+  rw [BitVec.toNat_add, BitVec.toNat_ofNat, Nat.mod_eq_of_lt (by omega_arith : d < 2 ^ 32), Nat.mod_eq_of_lt h]
+
+theorem copyWords_succ (W : Nat) :
+    copyWords (W + 1) = copyWords W ++
+      ([.mov .eax (.mem (at_ .ecx (4 * W))), .store (at_ .edx (4 * W)) .eax] : List Instr) := by
+  simp [copyWords, List.range_succ]
+
+theorem copyWords_wp : ∀ (W : Nat) {s : State} {P D : BitVec 32}, s.gpr .ecx = P → s.gpr .edx = D →
+    P.toNat + 4 * W ≤ 2 ^ 32 → D.toNat + 4 * W ≤ 2 ^ 32 →
+    (∀ w < W, InRegions (s.rd ++ s.wr) (addr P (4 * w)) 4) → (∀ w < W, InRegions s.wr (addr D (4 * w)) 4) →
+    Region.Disjoint ⟨P.setWidth 64, 4 * W⟩ ⟨D.setWidth 64, 4 * W⟩ → ∀ {is : List Instr} {Q : State → Prop},
+    (∀ s', (∀ i < 4 * W, s'.mem (D.setWidth 64 + BitVec.ofNat 64 i) = s.mem (P.setWidth 64 + BitVec.ofNat 64 i)) →
+      Frame [⟨D.setWidth 64, 4 * W⟩] s.mem s'.mem → (∀ r, r ≠ .eax → s'.gpr r = s.gpr r) → s'.rd = s.rd →
       s'.wr = s.wr → WP isa (.block is) s' Q) →
-    WP isa (.block (copyCode k W ++ is)) s Q
+    WP isa (.block (copyWords W ++ is)) s Q
   | 0, s, _, _, _, _, _, _, _, _, _, _, _, k' => by
-    simpa [copyCode] using k' s (fun i hi => by omega_arith) (Frame.refl _ _) (fun _ _ => rfl) rfl rfl
-  | W + 1, s, P, B, hc, hd, hP, hB, hr, hw, hdis, is, Q, k' => by
-    rw [copyCode_succ, List.append_assoc]
-    obtain hdis' : Region.Disjoint ⟨P.setWidth 64, 4 * W⟩ ⟨slotA B k, 4 * W⟩ :=
+    simpa [copyWords] using k' s (fun i hi => by omega_arith) (Frame.refl _ _) (fun _ _ => rfl) rfl rfl
+  | W + 1, s, P, D, hc, hd, hP, hD, hr, hw, hdis, is, Q, k' => by
+    rw [copyWords_succ, List.append_assoc]
+    obtain hdis' : Region.Disjoint ⟨P.setWidth 64, 4 * W⟩ ⟨D.setWidth 64, 4 * W⟩ :=
       (hdis.sub_left (Region.sub_prefix (by omega_arith))).sub_right (Region.sub_prefix (by omega_arith))
-    refine copyCode_wp W hc hd (by omega_arith) (by omega_arith) (fun w hw' => hr w (by omega_arith)) (fun w hw' => hw w (by omega_arith))
-      hdis' fun s₁ m₁ f₁ g₁ rd₁ wr₁ => ?_
+    refine copyWords_wp W hc hd (by omega_arith) (by omega_arith) (fun w hw' => hr w (by omega_arith))
+      (fun w hw' => hw w (by omega_arith)) hdis' fun s₁ m₁ f₁ g₁ rd₁ wr₁ => ?_
     simp only [List.cons_append]
     obtain hin : InRegions (s₁.rd ++ s₁.wr) (addr P (4 * W)) 4 := by rw [rd₁, wr₁]; exact hr W (by omega_arith)
     refine wp_ldm (by rw [g₁ _ (by decide)]; exact hc) hin fun s₂ u₂ => ?_
-    refine wp_stm (B := B) (by rw [u₂.other _ (by decide), g₁ _ (by decide)]; exact hd)
+    refine wp_stm (B := D) (by rw [u₂.other _ (by decide), g₁ _ (by decide)]; exact hd)
       (by rw [u₂.wr, wr₁]; exact hw W (by omega_arith)) fun s₃ u₃ => ?_
     obtain eP : addr P (4 * W) = P.setWidth 64 + BitVec.ofNat 64 (4 * W) := addr_eq (by omega_arith)
-    obtain eB : addr B (4 * (k + W)) = slotA B k + BitVec.ofNat 64 (4 * W) := by
-      rw [addr_eq (by omega_arith), VG.Offset.add_add, Nat.mul_add]
-    obtain m₃ : s₃.mem = s₁.mem.writeW (slotA B k + BitVec.ofNat 64 (4 * W))
+    obtain eD : addr D (4 * W) = D.setWidth 64 + BitVec.ofNat 64 (4 * W) := addr_eq (by omega_arith)
+    obtain m₃ : s₃.mem = s₁.mem.writeW (D.setWidth 64 + BitVec.ofNat 64 (4 * W))
         (s₁.mem.readW (P.setWidth 64 + BitVec.ofNat 64 (4 * W)) 32) := by
-      rw [u₃.mem, u₂.mem, u₂.gpr, eP, eB]
+      rw [u₃.mem, u₂.mem, u₂.gpr, eP, eD]
     -- The new word's source is not among the copies so far.
     obtain src₁ : ∀ t < 4, s₁.mem (P.setWidth 64 + BitVec.ofNat 64 (4 * W) + BitVec.ofNat 64 t) =
         s.mem (P.setWidth 64 + BitVec.ofNat 64 (4 * W) + BitVec.ofNat 64 t) := fun t ht => by
@@ -133,20 +142,230 @@ theorem copyCode_wp {k : Nat} : ∀ (W : Nat) {s : State} {P B : BitVec 32}, s.g
     · rw [m₃, write4_apply]
       by_cases h : i < 4 * W
       · rw [ite_eq_right (fun h' => ?_), m₁ i h]
-        have := (VG.Offset.lt_iff (slotA B k + BitVec.ofNat 64 i) (slotA B k) (d := 4 * W) (n := 4) (by omega_arith)).mp h'
+        have := (VG.Offset.lt_iff (D.setWidth 64 + BitVec.ofNat 64 i) (D.setWidth 64) (d := 4 * W) (n := 4)
+          (by omega_arith)).mp h'
         rw [VG.Proof.Modes.X86.sub_self_add _ (by omega_arith)] at this
         omega_arith
-      · have e : slotA B k + BitVec.ofNat 64 i = slotA B k + BitVec.ofNat 64 (4 * W) + BitVec.ofNat 64 (i - 4 * W) := by
-          rw [VG.Offset.add_add (slotA B k) (4 * W) (i - 4 * W), Nat.add_sub_cancel' (by omega_arith)]
+      · have e : D.setWidth 64 + BitVec.ofNat 64 i =
+            D.setWidth 64 + BitVec.ofNat 64 (4 * W) + BitVec.ofNat 64 (i - 4 * W) := by
+          rw [VG.Offset.add_add (D.setWidth 64) (4 * W) (i - 4 * W), Nat.add_sub_cancel' (by omega_arith)]
         rw [e, VG.Offset.add_sub_cancel_left, BitVec.toNat_ofNat, Nat.mod_eq_of_lt (by omega_arith),
           ite_eq_left (by omega_arith), ← Mem.readW_byte _ _ (by omega_arith), src₁ _ (by omega_arith), VG.Offset.add_add,
           Nat.add_sub_cancel' (by omega_arith)]
     · rw [m₃]
-      obtain hc4 : (⟨slotA B k, 4 * (W + 1)⟩ : Region).Contains (slotA B k + BitVec.ofNat 64 (4 * W)) (32 / 8) :=
+      obtain hc4 : (⟨D.setWidth 64, 4 * (W + 1)⟩ : Region).Contains (D.setWidth 64 + BitVec.ofNat 64 (4 * W)) (32 / 8) :=
         VG.Offset.contains_base _ (by omega_arith) (by omega_arith)
-      exact (f₁.sub fun r hr' => ⟨⟨slotA B k, 4 * (W + 1)⟩, List.mem_singleton_self _, by
+      exact (f₁.sub fun r hr' => ⟨⟨D.setWidth 64, 4 * (W + 1)⟩, List.mem_singleton_self _, by
         simp only [List.mem_singleton] at hr'; subst hr'; exact Region.sub_prefix (by omega_arith)⟩).writeW
         (List.mem_singleton_self _) _ hc4
+
+theorem copyPieces_succ (n : Nat) (is : List Instr) :
+    copyPieces (n + 1) ++ is =
+      copyWords 32 ++ (.alu .add .ecx (.imm 128) :: .alu .add .edx (.imm 128) :: (copyPieces n ++ is)) := by
+  simp [copyPieces, List.append_assoc]
+
+theorem copyPieces_wp : ∀ (n : Nat) {s : State} {P D : BitVec 32}, s.gpr .ecx = P → s.gpr .edx = D →
+    P.toNat + 128 * n ≤ 2 ^ 32 → D.toNat + 128 * n ≤ 2 ^ 32 →
+    (∀ w < 32 * n, InRegions (s.rd ++ s.wr) (P.setWidth 64 + BitVec.ofNat 64 (4 * w)) 4) →
+    (∀ w < 32 * n, InRegions s.wr (D.setWidth 64 + BitVec.ofNat 64 (4 * w)) 4) →
+    Region.Disjoint ⟨P.setWidth 64, 128 * n⟩ ⟨D.setWidth 64, 128 * n⟩ → ∀ {is : List Instr} {Q : State → Prop},
+    (∀ s', (∀ i < 128 * n, s'.mem (D.setWidth 64 + BitVec.ofNat 64 i) = s.mem (P.setWidth 64 + BitVec.ofNat 64 i)) →
+      Frame [⟨D.setWidth 64, 128 * n⟩] s.mem s'.mem →
+      (∀ r, r ≠ .eax → r ≠ .ecx → r ≠ .edx → s'.gpr r = s.gpr r) → s'.rd = s.rd →
+      s'.wr = s.wr → WP isa (.block is) s' Q) →
+    WP isa (.block (copyPieces n ++ is)) s Q
+  | 0, s, _, _, _, _, _, _, _, _, _, _, _, k' => by
+    simpa [copyPieces] using k' s (fun i hi => by omega_arith) (Frame.refl _ _) (fun _ _ _ _ => rfl) rfl rfl
+  | n + 1, s, P, D, hc, hd, hP, hD, hr, hw, hdis, is, Q, k' => by
+    rw [copyPieces_succ]
+    obtain hdis₁ : Region.Disjoint ⟨P.setWidth 64, 4 * 32⟩ ⟨D.setWidth 64, 4 * 32⟩ :=
+      (hdis.sub_left (Region.sub_prefix (by omega_arith))).sub_right (Region.sub_prefix (by omega_arith))
+    refine copyWords_wp 32 hc hd (by omega_arith) (by omega_arith)
+      (fun w hw' => by rw [addr_eq (by omega_arith)]; exact hr w (by omega_arith))
+      (fun w hw' => by rw [addr_eq (by omega_arith)]; exact hw w (by omega_arith)) hdis₁
+      fun s₁ m₁ f₁ g₁ rd₁ wr₁ => ?_
+    refine wp_addi fun s₂ u₂ => wp_addi fun s₃ u₃ => ?_
+    obtain c₃ : s₃.gpr .ecx = P + BitVec.ofNat 32 128 := by
+      rw [u₃.other _ (by decide), u₂.gpr, g₁ _ (by decide), hc]; rfl
+    obtain d₃ : s₃.gpr .edx = D + BitVec.ofNat 32 128 := by
+      rw [u₃.gpr, u₂.other _ (by decide), g₁ _ (by decide), hd]; rfl
+    -- The rest, past the first piece, where both pointers do not wrap if there is any.
+    obtain eP : 0 < n → (P + BitVec.ofNat 32 128).setWidth 64 = P.setWidth 64 + BitVec.ofNat 64 128 :=
+      fun h => addr32_add (by omega_arith)
+    obtain eD : 0 < n → (D + BitVec.ofNat 32 128).setWidth 64 = D.setWidth 64 + BitVec.ofNat 64 128 :=
+      fun h => addr32_add (by omega_arith)
+    obtain fitP : (P + BitVec.ofNat 32 128).toNat + 128 * n ≤ 2 ^ 32 := by
+      rcases Nat.eq_zero_or_pos n with h | h
+      · subst h; have := (P + BitVec.ofNat 32 128).isLt; omega_arith
+      · rw [toNat_add (by omega_arith)]; omega_arith
+    obtain fitD : (D + BitVec.ofNat 32 128).toNat + 128 * n ≤ 2 ^ 32 := by
+      rcases Nat.eq_zero_or_pos n with h | h
+      · subst h; have := (D + BitVec.ofNat 32 128).isLt; omega_arith
+      · rw [toNat_add (by omega_arith)]; omega_arith
+    obtain hdis₂ : Region.Disjoint ⟨(P + BitVec.ofNat 32 128).setWidth 64, 128 * n⟩
+        ⟨(D + BitVec.ofNat 32 128).setWidth 64, 128 * n⟩ := by
+      rcases Nat.eq_zero_or_pos n with h | h
+      · subst h; intro a ha _; simp only [Region.Contains] at ha; omega_arith
+      · rw [eP h, eD h]
+        exact (hdis.sub_left (VG.Offset.sub_base _ (by omega_arith))).sub_right (VG.Offset.sub_base _ (by omega_arith))
+    refine copyPieces_wp n c₃ d₃ fitP fitD (fun w hw' => ?_) (fun w hw' => ?_) hdis₂ fun s₄ m₄ f₄ g₄ rd₄ wr₄ => ?_
+    · rw [u₃.rd, u₃.wr, u₂.rd, u₂.wr, rd₁, wr₁, eP (by omega_arith), VG.Offset.add_add]
+      rw [show 128 + 4 * w = 4 * (32 + w) by omega_arith]
+      exact hr (32 + w) (by omega_arith)
+    · rw [u₃.wr, u₂.wr, wr₁, eD (by omega_arith), VG.Offset.add_add]
+      rw [show 128 + 4 * w = 4 * (32 + w) by omega_arith]
+      exact hw (32 + w) (by omega_arith)
+    obtain mem₃ : s₃.mem = s₁.mem := by rw [u₃.mem, u₂.mem]
+    -- The later pieces leave the first one's copy, and its source, as they were.
+    obtain later : ∀ R : Region, R.Disjoint ⟨D.setWidth 64 + BitVec.ofNat 64 128, 128 * n⟩ → R.len ≤ 2 ^ 64 →
+        ∀ i < R.len, s₄.mem (R.base + BitVec.ofNat 64 i) = s₁.mem (R.base + BitVec.ofNat 64 i) := by
+      intro R hR hl i hi
+      rcases Nat.eq_zero_or_pos n with h | h
+      · subst h
+        rw [← mem₃]
+        exact f₄.bytes (fun r hr' => by
+          simp only [List.mem_singleton] at hr'; subst hr'; intro a _ ha; simp only [Region.Contains] at ha; omega_arith)
+          hl hi
+      · rw [← mem₃]
+        exact f₄.bytes (fun r hr' => by simp only [List.mem_singleton] at hr'; subst hr'; rw [eD h]; exact hR) hl hi
+    obtain apart : Region.Disjoint ⟨D.setWidth 64, 128⟩ ⟨D.setWidth 64 + BitVec.ofNat 64 128, 128 * n⟩ := by
+      rcases Nat.eq_zero_or_pos n with h | h
+      · subst h; intro a _ ha; simp only [Region.Contains] at ha; omega_arith
+      obtain eDn : (D.setWidth 64 + BitVec.ofNat 64 128).toNat = D.toNat + 128 := by
+        rw [← addr_eq (by omega_arith : D.toNat + 128 < 2 ^ 32)]
+        simp only [addr, BitVec.toNat_setWidth, BitVec.toNat_add, BitVec.toNat_ofNat]
+        omega_arith
+      exact VG.Offset.disjoint_of_le (by
+        show (D.setWidth 64).toNat + 128 ≤ (D.setWidth 64 + BitVec.ofNat 64 128).toNat
+        rw [eDn, BitVec.toNat_setWidth, Nat.mod_eq_of_lt (by omega_arith)])
+        (by show (D.setWidth 64 + BitVec.ofNat 64 128).toNat + 128 * n ≤ 2 ^ 64; rw [eDn]; omega_arith)
+    obtain srcP : ∀ i < 128 * (n + 1), s₁.mem (P.setWidth 64 + BitVec.ofNat 64 i) =
+        s.mem (P.setWidth 64 + BitVec.ofNat 64 i) := fun i hi =>
+      f₁.bytes (R := ⟨P.setWidth 64, 128 * (n + 1)⟩) (fun r hr' => by
+        simp only [List.mem_singleton] at hr'; subst hr'
+        exact hdis.sub_right (Region.sub_prefix (by omega_arith))) (by show 128 * (n + 1) ≤ 2 ^ 64; omega_arith) hi
+    refine k' s₄ (fun i hi => ?_) ?_ (fun r h1 h2 h3 => ?_) (by rw [rd₄, u₃.rd, u₂.rd, rd₁])
+      (by rw [wr₄, u₃.wr, u₂.wr, wr₁])
+    · by_cases h : i < 128
+      · rw [later ⟨D.setWidth 64, 128⟩ apart (by show (128 : Nat) ≤ 2 ^ 64; decide) i h, m₁ i (by omega_arith)]
+      · obtain hn : 0 < n := by omega_arith
+        obtain eDi : D.setWidth 64 + BitVec.ofNat 64 i =
+            (D + BitVec.ofNat 32 128).setWidth 64 + BitVec.ofNat 64 (i - 128) := by
+          rw [eD hn, VG.Offset.add_add, Nat.add_sub_cancel' (by omega_arith)]
+        obtain ePi : (P + BitVec.ofNat 32 128).setWidth 64 + BitVec.ofNat 64 (i - 128) =
+            P.setWidth 64 + BitVec.ofNat 64 i := by
+          rw [eP hn, VG.Offset.add_add, Nat.add_sub_cancel' (by omega_arith)]
+        rw [eDi, m₄ (i - 128) (by omega_arith), ePi, mem₃, srcP i hi]
+    · obtain f₁' : Frame [⟨D.setWidth 64, 128 * (n + 1)⟩] s.mem s₁.mem :=
+        f₁.sub fun r hr' => ⟨_, List.mem_singleton_self _, by
+          simp only [List.mem_singleton] at hr'; subst hr'; exact Region.sub_prefix (by omega_arith)⟩
+      rcases Nat.eq_zero_or_pos n with h | h
+      · subst h
+        refine f₁'.trans fun x hx => ?_
+        rw [← mem₃]
+        exact f₄ x fun r hr' hc' => by
+          simp only [List.mem_singleton] at hr'; subst hr'; simp only [Region.Contains] at hc'; omega_arith
+      · refine f₁'.trans ?_
+        rw [← mem₃]
+        exact f₄.sub fun r hr' => ⟨_, List.mem_singleton_self _, by
+          simp only [List.mem_singleton] at hr'; subst hr'; rw [eD h]
+          exact VG.Offset.sub_base _ (by omega_arith)⟩
+    · rw [g₄ r h1 h2 h3, u₃.other r h3, u₂.other r h2, g₁ r h1]
+
+theorem copyGranules_eq : (copyGranules : List Instr) = copyPieces 3 ++ [] := (List.append_nil _).symm
+
+/-- `vg_triple_des_copy_schedule`: the 384 bytes at `ecx` copied to `edx`,
+which it writes, with its return address below `esp`, and nothing else in
+memory; it changes no general register but `eax`, `ecx` and `edx`. -/
+theorem copyCall_wp {s : State} {P D : BitVec 32} (hc : s.gpr .ecx = P) (hd : s.gpr .edx = D)
+    (hP : P.toNat + 384 ≤ 2 ^ 32) (hD : D.toNat + 384 ≤ 2 ^ 32)
+    (hr : ∀ w < 96, InRegions (s.rd ++ s.wr) (P.setWidth 64 + BitVec.ofNat 64 (4 * w)) 4)
+    (hw : ∀ w < 96, InRegions s.wr (D.setWidth 64 + BitVec.ofNat 64 (4 * w)) 4)
+    (hdis : Region.Disjoint ⟨P.setWidth 64, 384⟩ ⟨D.setWidth 64, 384⟩)
+    (hsP : Region.Disjoint (below (s.gpr .esp) 4) ⟨P.setWidth 64, 384⟩)
+    (hsD : Region.Disjoint (below (s.gpr .esp) 4) ⟨D.setWidth 64, 384⟩) {Q : State → Prop}
+    (k : ∀ s', (∀ i < 384, s'.mem (D.setWidth 64 + BitVec.ofNat 64 i) = s.mem (P.setWidth 64 + BitVec.ofNat 64 i)) →
+      Frame [⟨D.setWidth 64, 384⟩, below (s.gpr .esp) 4] s.mem s'.mem →
+      (∀ r, r ≠ .eax → r ≠ .ecx → r ≠ .edx → s'.gpr r = s.gpr r) →
+      s'.rd = s.rd → s'.wr = s.wr → Q s') :
+    WP isa copyCall s Q := by
+  refine WP.callBody ?_
+  rw [copyGranules_eq]
+  refine copyPieces_wp 3 (s := s.callEntry) (P := P) (D := D) (by rw [State.callEntry_gpr _ (by decide)]; exact hc)
+    (by rw [State.callEntry_gpr _ (by decide)]; exact hd) hP hD (by rw [State.callEntry_rd, State.callEntry_wr]; exact hr)
+    (by rw [State.callEntry_wr]; exact hw) hdis fun u m₁ f₁ g₁ rd₁ wr₁ => WP.block_nil ?_
+  obtain fE : Frame [below (s.gpr .esp) 4] s.mem s.callEntry.mem := by
+    rw [State.callEntry_mem]
+    exact (Frame.refl _ _).writeW (List.mem_singleton_self _) _ (Region.contains_self _ _)
+  refine ⟨by rw [g₁ _ (by decide) (by decide) (by decide), State.callEntry_esp], ?_, ?_⟩
+  · rw [f₁.readW (r := below (s.gpr .esp) 4) (Region.contains_self _ _)
+      (by intro r hr; obtain rfl := List.mem_singleton.mp hr; exact hsD) (by decide),
+      State.callEntry_mem]
+    exact Mem.readW_writeW_self32 _ _ _
+  · refine k _ (fun i hi => ?_) ?_ (fun r h1 h2 h3 => ?_) (by rw [RegUpd.rd_setReg, rd₁, State.callEntry_rd])
+      (by rw [RegUpd.wr_setReg, wr₁, State.callEntry_wr])
+    · rw [RegUpd.mem_setReg, m₁ i hi]
+      exact fE.bytes (R := ⟨P.setWidth 64, 384⟩) (fun r hr => by
+        obtain rfl := List.mem_singleton.mp hr; exact hsP.symm) (by show (384 : Nat) ≤ 2 ^ 64; decide) hi
+    · rw [RegUpd.mem_setReg]
+      exact (fE.sub fun r hr => ⟨r, by simp only [List.mem_singleton] at hr; subst hr; simp, fun _ h => h⟩).trans
+        (f₁.sub fun r hr => ⟨r, by simp only [List.mem_singleton] at hr; subst hr; simp, fun _ h => h⟩)
+    · by_cases e : r = .esp
+      · subst e; exact RegUpd.gpr_setReg_self _ _ _
+      · rw [RegUpd.gpr_setReg_of_ne _ _ e, g₁ r h1 h2 h3, State.callEntry_gpr s e]
+
+/-- `copySetup k` and `copyCall`: the schedule, at the address in the first
+stack argument, copied to slot `k` of the scratch buffer at `B`, of `T`
+slots, which it writes, with the stack below `esp`, and nothing else. -/
+theorem copyAt_wp {s : State} {B p : BitVec 32} {k T : Nat} (hB : s.gpr sb = B)
+    (hin : InRegions (s.rd ++ s.wr) (s.ea (argOp 0)) 4) (hp : s.mem.readW (s.ea (argOp 0)) 32 = p)
+    (hsch : (⟨p.setWidth 64, 384⟩ : Region) ∈ s.rd ++ s.wr) (hfit : p.toNat + 384 ≤ 2 ^ 32)
+    (hT : (⟨B.setWidth 64, 4 * T⟩ : Region) ∈ s.wr) (hTfit : B.toNat + 4 * T ≤ 2 ^ 32) (hkT : k + 96 ≤ T)
+    (hsep : Region.Disjoint ⟨p.setWidth 64, 384⟩ ⟨B.setWidth 64, 4 * T⟩)
+    (hsk : Region.Disjoint (stkRegion (s.gpr .esp) 16) ⟨p.setWidth 64, 384⟩)
+    (hsB : Region.Disjoint (stkRegion (s.gpr .esp) 16) ⟨B.setWidth 64, 4 * T⟩) (hlo : 16 ≤ (s.gpr .esp).toNat)
+    {Q : State → Prop}
+    (k' : ∀ s', Spec.TripleDes.scheduleAt s'.mem (slotA B k) = Spec.TripleDes.scheduleAt s.mem (p.setWidth 64) →
+      s'.gpr sb = B → s'.gpr .esp = s.gpr .esp →
+      Frame [⟨slotA B k, 384⟩, stkRegion (s.gpr .esp) 16] s.mem s'.mem → s'.rd = s.rd → s'.wr = s.wr → Q s') :
+    WP isa (.seq (.block (copySetup k)) copyCall) s Q := by
+  refine WP.seq ?_
+  simp only [copySetup]
+  refine wp_ldm (B := s.gpr .esp) rfl hin fun s₁ u₁ => ?_
+  rw [show s.mem.readW (addr (s.gpr .esp) (4 + 4 * 0)) 32 = p from hp] at u₁
+  refine wp_mov fun s₂ u₂ => ?_
+  refine wp_addi fun s₃ u₃ => WP.block_nil ?_
+  obtain eD : s₃.gpr .edx = B + BitVec.ofNat 32 (4 * k) := by
+    rw [u₃.gpr, u₂.gpr, u₁.other _ (by decide), hB]
+  obtain eD64 : (B + BitVec.ofNat 32 (4 * k)).setWidth 64 = slotA B k := addr32_add (by omega_arith)
+  obtain eDn : (B + BitVec.ofNat 32 (4 * k)).toNat = B.toNat + 4 * k := toNat_add (by omega_arith)
+  obtain esp₃ : s₃.gpr .esp = s.gpr .esp := by
+    rw [u₃.other _ (by decide), u₂.other _ (by decide), u₁.other _ (by decide)]
+  obtain b4 : Region.Sub (below (s.gpr .esp) 4) (stkRegion (s.gpr .esp) 16) := below_sub (by decide) hlo
+  obtain sD : Region.Sub ⟨slotA B k, 384⟩ ⟨B.setWidth 64, 4 * T⟩ := VG.Offset.sub_base _ (by omega_arith)
+  refine copyCall_wp (P := p) (D := B + BitVec.ofNat 32 (4 * k))
+    (by rw [u₃.other _ (by decide), u₂.other _ (by decide)]; exact u₁.gpr) eD hfit (by omega_arith)
+    (fun w hw => ?_) (fun w hw => ?_) ?_ ?_ ?_ fun s' m' f' g' rd' wr' => ?_
+  · rw [u₃.rd, u₃.wr, u₂.rd, u₂.wr, u₁.rd, u₁.wr]
+    exact ⟨_, hsch, VG.Offset.contains_base _ (by omega_arith) (by omega_arith)⟩
+  · rw [u₃.wr, u₂.wr, u₁.wr, eD64, VG.Offset.add_add]
+    exact ⟨_, hT, VG.Offset.contains_base _ (by omega_arith) (by omega_arith)⟩
+  · rw [eD64]; exact hsep.sub_right sD
+  · rw [esp₃]; exact hsk.sub_left b4
+  · rw [esp₃, eD64]; exact (hsB.sub_left b4).sub_right sD
+  rw [eD64] at m' f'
+  rw [esp₃] at f'
+  refine k' s' ?_ (by rw [g' _ (by decide) (by decide) (by decide), u₃.other _ (by decide), u₂.other _ (by decide),
+      u₁.other _ (by decide)]; exact hB)
+    (by rw [g' _ (by decide) (by decide) (by decide), esp₃]) ?_ (by rw [rd', u₃.rd, u₂.rd, u₁.rd]) (by rw [wr', u₃.wr, u₂.wr, u₁.wr])
+  · rw [scheduleAt_copy (p := p.setWidth 64) fun i hi => ?_]
+    rw [m' i hi, u₃.mem, u₂.mem, u₁.mem]
+  · rw [← u₁.mem, ← u₂.mem, ← u₃.mem]
+    exact f'.sub fun r hr => by
+      simp only [List.mem_cons, List.not_mem_nil, or_false] at hr
+      rcases hr with rfl | rfl
+      · exact ⟨_, List.mem_cons_self, fun _ h => h⟩
+      · exact ⟨_, List.mem_cons_of_mem _ List.mem_cons_self, b4⟩
 
 /-! ## The key -/
 
@@ -196,49 +415,25 @@ theorem ready_frame {s s' : State} {B : BitVec 32} {k : Spec.TripleDes.Schedule}
 theorem prepare_wp {s : State} {B : BitVec 32} {rs : List Region} {k : Spec.TripleDes.Schedule}
     (hB : s.gpr sb = B) (hs : ScrIn s B dirCore.total)
     (hR : (⟨B.setWidth 64, 4 * dirCore.total⟩ : Region) ∈ rs) (hk : KeyArgs s rs k)
-    (_ : dirCore.stack ≤ (s.gpr .esp).toNat) :
+    (hlo : dirCore.stack ≤ (s.gpr .esp).toNat) :
     WP isa dirCore.prepare s fun s' => Ready s' B k ∧ s'.gpr sb = B ∧ s'.gpr .esp = s.gpr .esp ∧
       Frame [coreRegion dirCore B, stkRegion (s.gpr .esp) dirCore.stack] s.mem s'.mem ∧
       s'.rd = s.rd ∧ s'.wr = s.wr := by
-  obtain ⟨p, hin, hp, rfl, hsch, hfit, hdis, -, hsdis, -, -⟩ := hk
+  obtain ⟨p, hin, hp, rfl, hsch, hfit, hdis, -, hsdis, hsk, -⟩ := hk
   have hfB := hs.fit
-  rw [dirCore_total] at hfB
-  obtain hsep : Region.Disjoint ⟨p.setWidth 64, 384⟩ ⟨B.setWidth 64, 4 * 236⟩ := hdis _ hR
-  have hcopy : copySchedule = [.mov .ecx (.mem (argOp 0))] ++ copyCode schedSlot 96 := rfl
-  show WP isa (.block copySchedule) s _
-  rw [hcopy, ← List.append_nil (copyCode schedSlot 96), List.singleton_append]
-  refine wp_ldm (B := s.gpr .esp) rfl hin fun s₁ u₁ => ?_
-  rw [show s.mem.readW (addr (s.gpr .esp) (4 + 4 * 0)) 32 = p from hp] at u₁
-  obtain hp64 : ∀ w < 96, addr p (4 * w) = p.setWidth 64 + BitVec.ofNat 64 (4 * w) := fun w hw => addr_eq (by omega_arith)
-  refine copyCode_wp (P := p) (B := B) 96 u₁.gpr (by rw [u₁.other _ (by decide)]; exact hB) (by omega_arith) (by simp only [schedSlot]; omega_arith)
-    (fun w hw => ?_) (fun w hw => ?_) ?_ fun s₂ m₂ f₂ g₂ rd₂ wr₂ => WP.block_nil ?_
-  · rw [u₁.rd, u₁.wr, hp64 w hw]; exact ⟨_, hsch, VG.Offset.contains_base _ (by omega_arith) (by omega_arith)⟩
-  · rw [u₁.wr, addr_eq (by simp only [schedSlot]; omega_arith)]
-    obtain hc : (⟨B.setWidth 64, 4 * 236⟩ : Region).Contains
-        (B.setWidth 64 + BitVec.ofNat 64 (4 * (schedSlot + w))) 4 :=
-      VG.Offset.contains_base _ (by simp only [schedSlot]; omega_arith) (by simp only [schedSlot]; omega_arith)
-    have hw' := hs.wr
-    rw [dirCore_total] at hw'
-    exact ⟨_, hw', hc⟩
-  · exact hsep.sub_right (VG.Offset.sub_base _ (by simp only [schedSlot]; omega_arith))
-  obtain esp₂ : s₂.gpr .esp = s.gpr .esp := by rw [g₂ _ (by decide), u₁.other _ (by decide)]
-  refine ⟨⟨?_, ?_, hfB⟩, by rw [g₂ _ (by decide), u₁.other _ (by decide)]; exact hB, esp₂,
-    ?_, by rw [rd₂, u₁.rd], by rw [wr₂, u₁.wr]⟩
-  · rw [scheduleAt_copy (p := p.setWidth 64) fun i hi => ?_]
-    rw [m₂ i (by omega_arith), u₁.mem]
-  · rw [esp₂]; have := hsdis _ hR; rw [dirCore_total] at this; exact this
-  · rw [← u₁.mem]
-    exact f₂.sub fun r hr => ⟨_, List.mem_cons_self, by
-      simp only [List.mem_singleton] at hr; subst hr
-      exact VG.Offset.sub_base _ (by simp only [dirCore, schedSlot]; omega_arith)⟩
+  have hw := hs.wr
+  rw [dirCore_total] at hfB hw
+  obtain hsB : Region.Disjoint (stkRegion (s.gpr .esp) 16) ⟨B.setWidth 64, 4 * 236⟩ := by
+    have := hsdis _ hR; rw [dirCore_total] at this; exact this
+  refine copyAt_wp (k := schedSlot) (T := 236) hB hin hp hsch hfit hw hfB (by decide)
+    (by have := hdis _ hR; rw [dirCore_total] at this; exact this) hsk hsB hlo
+    fun s' hsc g' esp' f' rd' wr' => ⟨⟨hsc, by rw [esp']; exact hsB, hfB⟩, g', esp', ?_, rd', wr'⟩
+  exact f'.sub fun r hr => by
+    simp only [List.mem_cons, List.not_mem_nil, or_false] at hr
+    rcases hr with rfl | rfl
+    · exact ⟨_, List.mem_cons_self, VG.Offset.sub_base _ (by simp only [dirCore, schedSlot]; omega_arith)⟩
+    · exact ⟨_, List.mem_cons_of_mem _ List.mem_cons_self, fun _ h => h⟩
 
-theorem addr32_add {B : BitVec 32} {d : Nat} (h : B.toNat + d < 2 ^ 32) :
-    addr32 (B + BitVec.ofNat 32 d) = B.setWidth 64 + BitVec.ofNat 64 d := addr_eq h
-
-theorem toNat_add {B : BitVec 32} {d : Nat} (h : B.toNat + d < 2 ^ 32) : (B + BitVec.ofNat 32 d).toNat = B.toNat + d := by
-  rw [BitVec.toNat_add, BitVec.toNat_ofNat, Nat.mod_eq_of_lt (by omega_arith : d < 2 ^ 32), Nat.mod_eq_of_lt h]
-
-/-- The direction's cipher on the 8 bytes at `p` is the block function's result on the block there. -/
 theorem dirCipher_bytes (d : Direction) (k : Spec.TripleDes.Schedule) (m : Mem) (p : Addr) :
     dirCipher d k (Spec.Aes.bytesAt m p 8) = (VG.Proof.TripleDes.X86.blockResult k d (Spec.TripleDes.blockAt m p)).toList := by
   cases d <;> simp only [dirCipher, Spec.TripleDes.cipher, Spec.TripleDes.invCipher,
@@ -512,42 +707,24 @@ theorem readyW_frame {d : Direction} {s s' : State} {B : BitVec 32} {k : Spec.Tr
 theorem prepareW_wp (d : Direction) {s : State} {B : BitVec 32} {rs : List Region} {k : Spec.TripleDes.Schedule}
     (hB : s.gpr sb = B) (hs : ScrIn s B (wideCore d).total)
     (hR : (⟨B.setWidth 64, 4 * (wideCore d).total⟩ : Region) ∈ rs) (hk : KeyArgs s rs k)
-    (_ : (wideCore d).stack ≤ (s.gpr .esp).toNat) :
+    (hlo : (wideCore d).stack ≤ (s.gpr .esp).toNat) :
     WP isa (wideCore d).prepare s fun s' => ReadyW s' B k ∧ s'.gpr sb = B ∧ s'.gpr .esp = s.gpr .esp ∧
       Frame [coreRegion (wideCore d) B, stkRegion (s.gpr .esp) (wideCore d).stack] s.mem s'.mem ∧
       s'.rd = s.rd ∧ s'.wr = s.wr := by
-  obtain ⟨p, hin, hp, rfl, hsch, hfit, hdis, -, hsdis, -, -⟩ := hk
+  obtain ⟨p, hin, hp, rfl, hsch, hfit, hdis, -, hsdis, hsk, -⟩ := hk
   have hfB := hs.fit
-  rw [wideCore_total] at hfB
-  obtain hsep : Region.Disjoint ⟨p.setWidth 64, 384⟩ ⟨B.setWidth 64, 4 * 302⟩ := hdis _ hR
-  have hcopy : copyScheduleWide = [.mov .ecx (.mem (argOp 0))] ++ copyCode wideSchedSlot 96 := rfl
-  show WP isa (.block copyScheduleWide) s _
-  rw [hcopy, ← List.append_nil (copyCode wideSchedSlot 96), List.singleton_append]
-  refine wp_ldm (B := s.gpr .esp) rfl hin fun s₁ u₁ => ?_
-  rw [show s.mem.readW (addr (s.gpr .esp) (4 + 4 * 0)) 32 = p from hp] at u₁
-  obtain hp64 : ∀ w < 96, addr p (4 * w) = p.setWidth 64 + BitVec.ofNat 64 (4 * w) := fun w hw => addr_eq (by omega_arith)
-  have hS : wideSchedSlot = 196 := rfl
-  refine copyCode_wp (P := p) (B := B) 96 u₁.gpr (by rw [u₁.other _ (by decide)]; exact hB) (by omega_arith)
-    (by rw [hS]; omega_arith) (fun w hw => ?_) (fun w hw => ?_) ?_ fun s₂ m₂ f₂ g₂ rd₂ wr₂ => WP.block_nil ?_
-  · rw [u₁.rd, u₁.wr, hp64 w hw]; exact ⟨_, hsch, VG.Offset.contains_base _ (by omega_arith) (by omega_arith)⟩
-  · rw [u₁.wr, addr_eq (by rw [hS]; omega_arith)]
-    obtain hc : (⟨B.setWidth 64, 4 * 302⟩ : Region).Contains
-        (B.setWidth 64 + BitVec.ofNat 64 (4 * (wideSchedSlot + w))) 4 :=
-      VG.Offset.contains_base _ (by rw [hS]; omega_arith) (by rw [hS]; omega_arith)
-    have hw' := hs.wr
-    rw [wideCore_total] at hw'
-    exact ⟨_, hw', hc⟩
-  · exact hsep.sub_right (VG.Offset.sub_base _ (by rw [hS]; omega_arith))
-  obtain esp₂ : s₂.gpr .esp = s.gpr .esp := by rw [g₂ _ (by decide), u₁.other _ (by decide)]
-  refine ⟨⟨?_, ?_, hfB⟩, by rw [g₂ _ (by decide), u₁.other _ (by decide)]; exact hB, esp₂,
-    ?_, by rw [rd₂, u₁.rd], by rw [wr₂, u₁.wr]⟩
-  · rw [scheduleAt_copy (p := p.setWidth 64) fun i hi => ?_]
-    rw [m₂ i (by omega_arith), u₁.mem]
-  · rw [esp₂]; have := hsdis _ hR; rw [wideCore_total] at this; exact this
-  · rw [← u₁.mem]
-    exact f₂.sub fun r hr => ⟨_, List.mem_cons_self, by
-      simp only [List.mem_singleton] at hr; subst hr
-      exact VG.Offset.sub_base _ (by simp only [wideCore, wideSchedSlot]; decide)⟩
+  have hw := hs.wr
+  rw [wideCore_total] at hfB hw
+  obtain hsB : Region.Disjoint (stkRegion (s.gpr .esp) 16) ⟨B.setWidth 64, 4 * 302⟩ := by
+    have := hsdis _ hR; rw [wideCore_total] at this; exact this
+  refine copyAt_wp (k := wideSchedSlot) (T := 302) hB hin hp hsch hfit hw hfB (by decide)
+    (by have := hdis _ hR; rw [wideCore_total] at this; exact this) hsk hsB hlo
+    fun s' hsc g' esp' f' rd' wr' => ⟨⟨hsc, by rw [esp']; exact hsB, hfB⟩, g', esp', ?_, rd', wr'⟩
+  exact f'.sub fun r hr => by
+    simp only [List.mem_cons, List.not_mem_nil, or_false] at hr
+    rcases hr with rfl | rfl
+    · exact ⟨_, List.mem_cons_self, VG.Offset.sub_base _ (by simp only [wideCore, wideSchedSlot]; decide)⟩
+    · exact ⟨_, List.mem_cons_of_mem _ List.mem_cons_self, fun _ h => h⟩
 
 theorem wideCall_eq (d : Direction) : wideCall d =
     .frame (.push [.eax, .edi])

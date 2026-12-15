@@ -75,6 +75,13 @@ variable {P : KemLay} {L : Layout}
 def decodedTerms (P : KemLay) : List (Nat × Nat) :=
   (List.range P.k).map fun j => (aOff P 0 j,yOff P j)
 
+theorem decodedTerms_eq (P : KemLay) :
+    decodedTerms P = (DotW.rowTerms P.k 1024 1024).map fun fg => (aOff P 0 0 + fg.1, yOff P 0 + fg.2) := by
+  simp only [decodedTerms, DotW.rowTerms, List.map_map]
+  refine List.map_congr_left fun j _ => ?_
+  simp only [Function.comp, aOff, yOff, Prod.mk.injEq]
+  constructor <;> omega
+
 def decodedF (T : Nat → Poly) (fg : Nat × Nat) : Poly := T ((fg.1-AH)/1024)
 def decodedG (P : KemLay) (Y : Nat → Poly) (fg : Nat × Nat) : Poly := Y ((fg.2-YH P)/1024)
 
@@ -677,15 +684,16 @@ open VG.Proof.MlKem.AArch64.DotW (half_sub)
 variable {P : KemLay} {L : Layout}
 
 theorem fusedW_ok {s₀ s : State} (hp : Pre P L s₀) {off : Nat} (ho : PO P off)
-    (hk : KB P L s₀ s) (terms : List (Nat × Nat)) {F G : (Nat × Nat) → Poly}
+    (hk : KB P L s₀ s) (terms : List (Nat × Nat)) {f0 g0 k sf sg : Nat} (hf0 : f0 < 65536) (hg0 : g0 < 65536)
+    (hT : terms = (DotW.rowTerms k sf sg).map fun fg => (f0 + fg.1, g0 + fg.2)) {F G : (Nat × Nat) → Poly}
     (hd : DotW.LoopDataW s .x27 .x27 (s.gpr .x27+BitVec.ofNat 64 off) (s.syms "VG_MLKEM_GAMMA") terms
       (Dot.polyValues F) (Dot.polyValues G) Dot.gammaValues) :
-    WP isa (Kem16.dotAt off terms) s fun t =>
+    WP isa (DotW.rowDot .x27 .x27 .x27 off f0 g0 k sf sg terms) s fun t =>
       KB P L s₀ t ∧ Frame [R (kA s₀) L.sc off 1024] s.mem t.mem ∧
       PolyIsW 16 t.mem (sA L s₀ off) (Dot.polySum terms F G) ∧ t.gpr .x24 = s.gpr .x24 := by
   have hw := hp.wf
   have hoff := ho.le
-  refine WP.mono (DotW.dotW_ok (by decide) (by kom) terms hd) fun t ⟨kt,ft,pt⟩ => ?_
+  refine WP.mono (DotW.rowDot_ok (by decide) (by decide) (by decide) (by decide) (by kom) hf0 hg0 hT hd) fun t ⟨kt,ft,pt⟩ => ?_
   rw [e28 hk] at ft pt
   obtain ft' : Frame [R (kA s₀) L.sc off 1024] s.mem t.mem :=
     ft.sub fun r hr => ⟨_, List.mem_singleton_self _, by rw [List.mem_singleton.mp hr]; exact half_sub _⟩
@@ -694,15 +702,17 @@ theorem fusedW_ok {s₀ s : State} (hp : Pre P L s₀) {off : Nat} (ho : PO P of
 
 /-- `fusedW_ok` with the first factors at a base register `bf`. -/
 theorem fusedWB_ok {s₀ s : State} (hp : Pre P L s₀) {off : Nat} (ho : PO P off)
-    (hk : KB P L s₀ s) {bf : Reg} (terms : List (Nat × Nat)) {F G : (Nat × Nat) → Poly}
+    (hk : KB P L s₀ s) {bf : Reg} (hbf : bf ∉ [Reg.x13]) (terms : List (Nat × Nat)) {f0 g0 k sf sg : Nat}
+    (hf0 : f0 < 65536) (hg0 : g0 < 65536)
+    (hT : terms = (DotW.rowTerms k sf sg).map fun fg => (f0 + fg.1, g0 + fg.2)) {F G : (Nat × Nat) → Poly}
     (hd : DotW.LoopDataW s bf .x27 (s.gpr .x27+BitVec.ofNat 64 off) (s.syms "VG_MLKEM_GAMMA") terms
       (Dot.polyValues F) (Dot.polyValues G) Dot.gammaValues) :
-    WP isa (DotW.dotW .x27 bf .x27 off terms) s fun t =>
+    WP isa (DotW.rowDot .x27 bf .x27 off f0 g0 k sf sg terms) s fun t =>
       KB P L s₀ t ∧ Frame [R (kA s₀) L.sc off 1024] s.mem t.mem ∧
       PolyIsW 16 t.mem (sA L s₀ off) (Dot.polySum terms F G) ∧ t.gpr .x24 = s.gpr .x24 := by
   have hw := hp.wf
   have hoff := ho.le
-  refine WP.mono (DotW.dotW_ok (by decide) (by kom) terms hd) fun t ⟨kt,ft,pt⟩ => ?_
+  refine WP.mono (DotW.rowDot_ok (by decide) hbf (by decide) (by decide) (by kom) hf0 hg0 hT hd) fun t ⟨kt,ft,pt⟩ => ?_
   rw [e28 hk] at ft pt
   obtain ft' : Frame [R (kA s₀) L.sc off 1024] s.mem t.mem :=
     ft.sub fun r hr => ⟨_, List.mem_singleton_self _, by rw [List.mem_singleton.mp hr]; exact half_sub _⟩
@@ -920,6 +930,13 @@ variable {P : KemLay} {L : Layout}
 
 def uTerms (P : KemLay) (Ma : Kem16.MatAt) (i : Nat) : List (Nat × Nat) :=
   (List.range P.k).map fun j => (Ma.off P j i,yOff P j)
+
+theorem uTerms_eq (P : KemLay) (Ma : Kem16.MatAt) (i : Nat) :
+    uTerms P Ma i = (DotW.rowTerms P.k (Ma.stride P) 1024).map fun fg => (Ma.off P 0 i + fg.1, yOff P 0 + fg.2) := by
+  simp only [uTerms, DotW.rowTerms, List.map_map]
+  refine List.map_congr_left fun j _ => ?_
+  cases Ma <;> simp only [Function.comp, Kem16.MatAt.off, Kem16.MatAt.stride, aOff, yOff, Prod.mk.injEq] <;>
+    constructor <;> simp only [Nat.mul_add, Nat.mul_zero, Nat.zero_add, Nat.mul_assoc] <;> omega
 
 end VG.Proof.MlKem.AArch64.Kem
 

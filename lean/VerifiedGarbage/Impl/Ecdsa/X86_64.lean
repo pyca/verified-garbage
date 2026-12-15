@@ -217,6 +217,10 @@ structure Cfg where
   (`invSharedName`; `InvCfg.seed`), which reads its modulus, input and constants
   where the call stores them (`invArgs`, `invConsts`), rather than of the curve's own. -/
   invShared : Bool := false
+  /-- With `invShared`: whether the shared inversion runs the first 14
+  divsteps of each chunk as a call of `vg_divsteps14` (`InvCfg.invD`), as the
+  code is emitted, rather than in place (`InvCfg.inv`), as its proofs run it. -/
+  divCalls : Bool := false
   /-- The curve whose functions the products (`Mod.fn`) and the inversions modulo
   `p` and `n`, for what they share (`InvCfg.invParts`), call, if any. -/
   fns : Option String := none
@@ -677,6 +681,9 @@ words, whose inversion multiplies without BMI2 and ADX (`MPI`), so that both
 configurations call the one function. -/
 def pSuffix : String := if c.n = 9 then "" else c.fnSuffix
 
+/-- `c` as its code is emitted: the shared inversion's divsteps called (`divCalls`). -/
+def divs : Cfg := { c with divCalls := true }
+
 /-- The name of the inversion that curves of as many words share (`invShared`). -/
 def invSharedName : String :=
   if c.n = 4 then "vg_inv4" else if c.n = 6 then "vg_inv6" else "vg_inv9"
@@ -684,7 +691,7 @@ def invSharedName : String :=
 /-- `[ACC] = [base]^(m-2)` modulo `M`'s modulus `m`, by a call of the shared inversion. -/
 def invCallS (M : Mod) (m base : Nat) : Prog isa :=
   .seq (.block (c.invArgs M base ++ c.invConsts M ((c.invCfgS M m).seedOf m)))
-    (.call c.invSharedName (invFnX (InvCfg.inv (c.invCfgS M m))))
+    (.call c.invSharedName (invFnX (if c.divCalls then InvCfg.invD (c.invCfgS M m) else InvCfg.inv (c.invCfgS M m))))
 
 /-- `Z^(p-2)` and `k^(n-2)` into `ACC`: calls of `vg_<curve>_inv_mod_p` and
 `_n` (`invFn`), else inline (`pPowI`, `nPowI`). -/

@@ -423,28 +423,28 @@ theorem kernel_ok (d : Direction) {s : State} (h : Room s) {Sb : BitVec 32} (hs 
   have wr₄' : s₄.wr = s.wr := wr₄.trans (twr.trans wr₃)
   have rd₄' : s₄.rd = s.rd := rd₄.trans (trd.trans rd₃)
   have h₄ : Room s₄ := h.congr r3₄' wr₄'
-  have G₄ : Frame [headR t 77] t.mem s₄.mem := headR_mono (by decide) f₄
+  have G₄ : Frame [headR t 76] t.mem s₄.mem := headR_mono (by decide) f₄
   have F₄ : Frame [headR s 90] s.mem s₄.mem :=
     Ft.trans (by rw [← headR_congr r3t]; exact headR_mono (by decide) f₄)
-  have st0 : fw t 77 = Sb := by rw [to _ (by decide) (by decide), a0, h0]
+  have st0 : fw t 76 = Sb := by rw [to _ (by decide) (by decide), a0, h0]
   -- the passes
   apply WP.seq
   refine WP.mono (passesCall_ok d h₄ (hs.congr r3₄' rd₄')
     ((fw_of_frame ht r3₄ G₄ (by decide) (by decide)).trans st0)) fun s₅ ⟨w₅, r3₅, rd₅, wr₅, _, f₅⟩ => ?_
   have r3₅' : s₅.gpr .r3 = s.gpr .r3 := r3₅.trans r3₄'
   have h₅ : Room s₅ := h.congr r3₅' (wr₅.trans wr₄')
-  have G₅ : Frame [headR t 77] t.mem s₅.mem := G₄.trans (by rw [← headR_congr r3₄]; exact f₅)
+  have G₅ : Frame [headR t 76] t.mem s₅.mem := G₄.trans (by rw [← headR_congr r3₄]; exact f₅)
   rw [scheduleAt_frame hs (n := 90) (by decide) F₄] at w₅
   -- the transposition back
   apply WP.seq
   refine WP.mono (transposeCall_ok h₅) fun s₆ ⟨w₆, r3₆, rd₆, wr₆, _, f₆⟩ => ?_
   have r3₆t : s₆.gpr .r3 = t.gpr .r3 := r3₆.trans (r3₅.trans r3₄)
   have h₆ : Room s₆ := h.congr (r3₆.trans r3₅') (wr₆.trans (wr₅.trans wr₄'))
-  have G₆ : Frame [headR t 77] t.mem s₆.mem :=
+  have G₆ : Frame [headR t 76] t.mem s₆.mem :=
     G₅.trans (by rw [← headR_congr (r3₅.trans r3₄)]; exact headR_mono (by decide) f₆)
   have F₆ : Frame [headR s 90] s.mem s₆.mem :=
     Ft.trans (by rw [← headR_congr r3t]; exact headR_mono (by decide) G₆)
-  have st : ∀ j, 77 ≤ j → j < 256 → fw s₆ j = fw t j := fun j h76 hj => fw_of_frame ht r3₆t G₆ h76 hj
+  have st : ∀ j, 76 ≤ j → j < 256 → fw s₆ j = fw t j := fun j h76 hj => fw_of_frame ht r3₆t G₆ h76 hj
   -- the registers back
   apply WP.seq
   obtain ⟨s₇, run₇, b0, b1, b2, b12, r3₇, m₇, rd₇, wr₇⟩ := unstash_ok h₆

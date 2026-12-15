@@ -398,6 +398,17 @@ def batchParts (curve : String) : List Part :=
     .fn s!"vg_{curve}_inv_ab" (linR .r11 .r12 P.sT P.sA P.sB P.sU P.L P.L),
     .code (mredS P.M P.sB P.sT P.seed.isSome ++ copy P.L P.sA P.sNF ++ batchEnd)]
 
+/-- A batch's parts with only the divsteps' functions called (`chunkParts`), the
+updates in place: the batches of an inversion that curves share (`invD`). -/
+def batchPartsD : List Part :=
+  [.code P.batchStart] ++ chunkParts P.sT 15 true false ++ chunkParts P.sT 15 false false ++
+  chunkParts P.sT 15 false false ++ chunkParts P.sT 14 false true ++
+  [.code ([.alu .xor .rbx (.imm (-1))] ++ P.fgUpdate ++ P.abUpdate ++ batchEnd)]
+
+/-- `inv`, its batches in parts (`batchPartsD`). -/
+def invD : Prog isa :=
+  .seq (.block P.init) (.seq (.loop (callParts P.batchPartsD) .ne) (.block P.finish))
+
 /-- `finish`, its product a call of `M`'s function, if any. -/
 def finishProg : Prog isa :=
   match P.seed with

@@ -30526,170 +30526,7 @@ L212:
 	WORD $0xa9005b51	// stp x17, x22, [x26, #0]
 	WORD $0xa9012f57	// stp x23, x11, [x26, #16]
 	WORD $0xa902374c	// stp x12, x13, [x26, #32]
-	WORD $0xf9412001	// ldr x1, [x0, #576]
-	CBNZ R1, L214
-	WORD $0x9107801a	// add x26, x0, #480
-	WORD $0xa9405b51	// ldp x17, x22, [x26, #0]
-	WORD $0xa9412f57	// ldp x23, x11, [x26, #16]
-	WORD $0xa942374c	// ldp x12, x13, [x26, #32]
-	WORD $0x9100001a	// add x26, x0, #0
-	WORD $0xa9005b51	// stp x17, x22, [x26, #0]
-	WORD $0xa9012f57	// stp x23, x11, [x26, #16]
-	WORD $0xa902374c	// stp x12, x13, [x26, #32]
-	WORD $0x9108401a	// add x26, x0, #528
-	WORD $0xa9405b51	// ldp x17, x22, [x26, #0]
-	WORD $0xa9412f57	// ldp x23, x11, [x26, #16]
-	WORD $0xa942374c	// ldp x12, x13, [x26, #32]
-	WORD $0x9100c01a	// add x26, x0, #48
-	WORD $0xa9005b51	// stp x17, x22, [x26, #0]
-	WORD $0xa9012f57	// stp x23, x11, [x26, #16]
-	WORD $0xa902374c	// stp x12, x13, [x26, #32]
-	WORD $0xd2800021	// movz x1, #1, lsl #0
-	WORD $0xd2800002	// movz x2, #0, lsl #0
-	WORD $0x9101801a	// add x26, x0, #96
-	WORD $0xa9000b41	// stp x1, x2, [x26, #0]
-	WORD $0xa9010b42	// stp x2, x2, [x26, #16]
-	WORD $0xa9020b42	// stp x2, x2, [x26, #32]
-	WORD $0xd2800021	// movz x1, #1, lsl #0
-	WORD $0xf9012001	// str x1, [x0, #576]
-	JMP L215
-L214:
-	WORD $0x9102401a	// add x26, x0, #144
-	WORD $0x4e081f56	// mov v22.d[0], x26
-	WORD $0x9101801a	// add x26, x0, #96
-	WORD $0x9100001b	// add x27, x0, #0
-	BL vg_p384_plain_sqr<>(SB)
-	WORD $0x9103001a	// add x26, x0, #192
-	WORD $0x4e081f56	// mov v22.d[0], x26
-	WORD $0x9101801a	// add x26, x0, #96
-	WORD $0x9102401b	// add x27, x0, #144
-	BL vg_p384_plain_mul<>(SB)
-	WORD $0x9102401a	// add x26, x0, #144
-	WORD $0x4e081f56	// mov v22.d[0], x26
-	WORD $0x9107801a	// add x26, x0, #480
-	WORD $0x9102401b	// add x27, x0, #144
-	BL vg_p384_plain_mul<>(SB)
-	WORD $0x9103001a	// add x26, x0, #192
-	WORD $0x4e081f56	// mov v22.d[0], x26
-	WORD $0x9108401a	// add x26, x0, #528
-	WORD $0x9103001b	// add x27, x0, #192
-	BL vg_p384_plain_mul<>(SB)
-	WORD $0x9102401a	// add x26, x0, #144
-	WORD $0x4e081f56	// mov v22.d[0], x26
-	WORD $0x9102401a	// add x26, x0, #144
-	WORD $0x9100001b	// add x27, x0, #0
-	BL vg_p384_plain_sub<>(SB)
-	WORD $0x9103001a	// add x26, x0, #192
-	WORD $0x4e081f56	// mov v22.d[0], x26
-	WORD $0x9100c01a	// add x26, x0, #48
-	WORD $0x9103001b	// add x27, x0, #192
-	BL vg_p384_plain_sub<>(SB)
-	WORD $0x9103c01a	// add x26, x0, #240
-	WORD $0x4e081f56	// mov v22.d[0], x26
-	WORD $0x9102401a	// add x26, x0, #144
-	WORD $0x9100001b	// add x27, x0, #0
-	BL vg_p384_plain_sqr<>(SB)
-	WORD $0x9101801a	// add x26, x0, #96
-	WORD $0x4e081f56	// mov v22.d[0], x26
-	WORD $0x9101801a	// add x26, x0, #96
-	WORD $0x9102401b	// add x27, x0, #144
-	BL vg_p384_plain_mul<>(SB)
-	WORD $0x9102401a	// add x26, x0, #144
-	WORD $0x4e081f56	// mov v22.d[0], x26
-	WORD $0x9102401a	// add x26, x0, #144
-	WORD $0x9103c01b	// add x27, x0, #240
-	BL vg_p384_plain_mul_neg<>(SB)
-	WORD $0x9103c01a	// add x26, x0, #240
-	WORD $0x4e081f56	// mov v22.d[0], x26
-	WORD $0x9100001a	// add x26, x0, #0
-	WORD $0x9103c01b	// add x27, x0, #240
-	BL vg_p384_plain_mul_neg<>(SB)
-	WORD $0x9100001a	// add x26, x0, #0
-	WORD $0x4e081f56	// mov v22.d[0], x26
-	WORD $0x9103001a	// add x26, x0, #192
-	WORD $0x9103c01b	// add x27, x0, #240
-	BL vg_p384_plain_sqr_add<>(SB)
-	WORD $0x9100001a	// add x26, x0, #0
-	WORD $0x4e081f56	// mov v22.d[0], x26
-	WORD $0x9100001a	// add x26, x0, #0
-	WORD $0x9102401b	// add x27, x0, #144
-	BL vg_p384_plain_add<>(SB)
-	WORD $0x9103c01a	// add x26, x0, #240
-	WORD $0x4e081f56	// mov v22.d[0], x26
-	WORD $0x9100001a	// add x26, x0, #0
-	WORD $0x9103c01b	// add x27, x0, #240
-	BL vg_p384_plain_add<>(SB)
-	WORD $0x9106001a	// add x26, x0, #384
-	WORD $0x4e081f56	// mov v22.d[0], x26
-	WORD $0x9100c01a	// add x26, x0, #48
-	WORD $0x9102401b	// add x27, x0, #144
-	BL vg_p384_plain_mul_wide<>(SB)
-	WORD $0x9100c01a	// add x26, x0, #48
-	WORD $0x4e081f56	// mov v22.d[0], x26
-	WORD $0x9103001a	// add x26, x0, #192
-	WORD $0x9103c01b	// add x27, x0, #240
-	BL vg_p384_plain_mul_add<>(SB)
-	WORD $0x9101801a	// add x26, x0, #96
-	WORD $0xa9405b51	// ldp x17, x22, [x26, #0]
-	WORD $0xa9412f57	// ldp x23, x11, [x26, #16]
-	WORD $0xa942374c	// ldp x12, x13, [x26, #32]
-	WORD $0xd2800001	// movz x1, #0, lsl #0
-	WORD $0xaa110021	// orr x1, x1, x17
-	WORD $0xaa160021	// orr x1, x1, x22
-	WORD $0xaa170021	// orr x1, x1, x23
-	WORD $0xaa0b0021	// orr x1, x1, x11
-	WORD $0xaa0c0021	// orr x1, x1, x12
-	WORD $0xaa0d0021	// orr x1, x1, x13
-	CBNZ R1, L216
-	WORD $0x9103c01a	// add x26, x0, #240
-	WORD $0x4e081f56	// mov v22.d[0], x26
-	WORD $0x9103001a	// add x26, x0, #192
-	WORD $0x9100001b	// add x27, x0, #0
-	BL vg_p384_plain_sqr<>(SB)
-	WORD $0x9103c01a	// add x26, x0, #240
-	WORD $0xa9405b51	// ldp x17, x22, [x26, #0]
-	WORD $0xa9412f57	// ldp x23, x11, [x26, #16]
-	WORD $0xa942374c	// ldp x12, x13, [x26, #32]
-	WORD $0xd2800001	// movz x1, #0, lsl #0
-	WORD $0xaa110021	// orr x1, x1, x17
-	WORD $0xaa160021	// orr x1, x1, x22
-	WORD $0xaa170021	// orr x1, x1, x23
-	WORD $0xaa0b0021	// orr x1, x1, x11
-	WORD $0xaa0c0021	// orr x1, x1, x12
-	WORD $0xaa0d0021	// orr x1, x1, x13
-	CBNZ R1, L217
-	WORD $0x9107801a	// add x26, x0, #480
-	WORD $0xa9405b51	// ldp x17, x22, [x26, #0]
-	WORD $0xa9412f57	// ldp x23, x11, [x26, #16]
-	WORD $0xa942374c	// ldp x12, x13, [x26, #32]
-	WORD $0x9100001a	// add x26, x0, #0
-	WORD $0xa9005b51	// stp x17, x22, [x26, #0]
-	WORD $0xa9012f57	// stp x23, x11, [x26, #16]
-	WORD $0xa902374c	// stp x12, x13, [x26, #32]
-	WORD $0x9108401a	// add x26, x0, #528
-	WORD $0xa9405b51	// ldp x17, x22, [x26, #0]
-	WORD $0xa9412f57	// ldp x23, x11, [x26, #16]
-	WORD $0xa942374c	// ldp x12, x13, [x26, #32]
-	WORD $0x9100c01a	// add x26, x0, #48
-	WORD $0xa9005b51	// stp x17, x22, [x26, #0]
-	WORD $0xa9012f57	// stp x23, x11, [x26, #16]
-	WORD $0xa902374c	// stp x12, x13, [x26, #32]
-	WORD $0xd2800021	// movz x1, #1, lsl #0
-	WORD $0xd2800002	// movz x2, #0, lsl #0
-	WORD $0x9101801a	// add x26, x0, #96
-	WORD $0xa9000b41	// stp x1, x2, [x26, #0]
-	WORD $0xa9010b42	// stp x2, x2, [x26, #16]
-	WORD $0xa9020b42	// stp x2, x2, [x26, #32]
-	WORD $0xd2800021	// movz x1, #1, lsl #0
-	WORD $0xf9012001	// str x1, [x0, #576]
-	BL vg_p384_plain_double<>(SB)
-	JMP L218
-L217:
-	WORD $0xd2800001	// movz x1, #0, lsl #0
-	WORD $0xf9012001	// str x1, [x0, #576]
-L218:
-L216:
-L215:
+	BL vg_p384_joint_add<>(SB)
 L213:
 	WORD $0x4e083fd0	// umov x16, v30.d[0]
 	WORD $0xd2807643	// movz x3, #946, lsl #0
@@ -30698,9 +30535,9 @@ L213:
 	WORD $0x8b100063	// add x3, x3, x16
 	WORD $0x39400061	// ldrb w1, [x3, #0]
 	WORD $0x39400462	// ldrb w2, [x3, #1]
-	CBNZ R1, L219
-	JMP L220
-L219:
+	CBNZ R1, L214
+	JMP L215
+L214:
 	WORD $0xd347fc43	// lsr x3, x2, #7
 	WORD $0xd2800002	// movz x2, #0, lsl #0
 	WORD $0xcb030042	// sub x2, x2, x3
@@ -30752,177 +30589,14 @@ L219:
 	WORD $0xa9005b51	// stp x17, x22, [x26, #0]
 	WORD $0xa9012f57	// stp x23, x11, [x26, #16]
 	WORD $0xa902374c	// stp x12, x13, [x26, #32]
-	WORD $0xf9412001	// ldr x1, [x0, #576]
-	CBNZ R1, L221
-	WORD $0x9107801a	// add x26, x0, #480
-	WORD $0xa9405b51	// ldp x17, x22, [x26, #0]
-	WORD $0xa9412f57	// ldp x23, x11, [x26, #16]
-	WORD $0xa942374c	// ldp x12, x13, [x26, #32]
-	WORD $0x9100001a	// add x26, x0, #0
-	WORD $0xa9005b51	// stp x17, x22, [x26, #0]
-	WORD $0xa9012f57	// stp x23, x11, [x26, #16]
-	WORD $0xa902374c	// stp x12, x13, [x26, #32]
-	WORD $0x9108401a	// add x26, x0, #528
-	WORD $0xa9405b51	// ldp x17, x22, [x26, #0]
-	WORD $0xa9412f57	// ldp x23, x11, [x26, #16]
-	WORD $0xa942374c	// ldp x12, x13, [x26, #32]
-	WORD $0x9100c01a	// add x26, x0, #48
-	WORD $0xa9005b51	// stp x17, x22, [x26, #0]
-	WORD $0xa9012f57	// stp x23, x11, [x26, #16]
-	WORD $0xa902374c	// stp x12, x13, [x26, #32]
-	WORD $0xd2800021	// movz x1, #1, lsl #0
-	WORD $0xd2800002	// movz x2, #0, lsl #0
-	WORD $0x9101801a	// add x26, x0, #96
-	WORD $0xa9000b41	// stp x1, x2, [x26, #0]
-	WORD $0xa9010b42	// stp x2, x2, [x26, #16]
-	WORD $0xa9020b42	// stp x2, x2, [x26, #32]
-	WORD $0xd2800021	// movz x1, #1, lsl #0
-	WORD $0xf9012001	// str x1, [x0, #576]
-	JMP L222
-L221:
-	WORD $0x9102401a	// add x26, x0, #144
-	WORD $0x4e081f56	// mov v22.d[0], x26
-	WORD $0x9101801a	// add x26, x0, #96
-	WORD $0x9100001b	// add x27, x0, #0
-	BL vg_p384_plain_sqr<>(SB)
-	WORD $0x9103001a	// add x26, x0, #192
-	WORD $0x4e081f56	// mov v22.d[0], x26
-	WORD $0x9101801a	// add x26, x0, #96
-	WORD $0x9102401b	// add x27, x0, #144
-	BL vg_p384_plain_mul<>(SB)
-	WORD $0x9102401a	// add x26, x0, #144
-	WORD $0x4e081f56	// mov v22.d[0], x26
-	WORD $0x9107801a	// add x26, x0, #480
-	WORD $0x9102401b	// add x27, x0, #144
-	BL vg_p384_plain_mul<>(SB)
-	WORD $0x9103001a	// add x26, x0, #192
-	WORD $0x4e081f56	// mov v22.d[0], x26
-	WORD $0x9108401a	// add x26, x0, #528
-	WORD $0x9103001b	// add x27, x0, #192
-	BL vg_p384_plain_mul<>(SB)
-	WORD $0x9102401a	// add x26, x0, #144
-	WORD $0x4e081f56	// mov v22.d[0], x26
-	WORD $0x9102401a	// add x26, x0, #144
-	WORD $0x9100001b	// add x27, x0, #0
-	BL vg_p384_plain_sub<>(SB)
-	WORD $0x9103001a	// add x26, x0, #192
-	WORD $0x4e081f56	// mov v22.d[0], x26
-	WORD $0x9100c01a	// add x26, x0, #48
-	WORD $0x9103001b	// add x27, x0, #192
-	BL vg_p384_plain_sub<>(SB)
-	WORD $0x9103c01a	// add x26, x0, #240
-	WORD $0x4e081f56	// mov v22.d[0], x26
-	WORD $0x9102401a	// add x26, x0, #144
-	WORD $0x9100001b	// add x27, x0, #0
-	BL vg_p384_plain_sqr<>(SB)
-	WORD $0x9101801a	// add x26, x0, #96
-	WORD $0x4e081f56	// mov v22.d[0], x26
-	WORD $0x9101801a	// add x26, x0, #96
-	WORD $0x9102401b	// add x27, x0, #144
-	BL vg_p384_plain_mul<>(SB)
-	WORD $0x9102401a	// add x26, x0, #144
-	WORD $0x4e081f56	// mov v22.d[0], x26
-	WORD $0x9102401a	// add x26, x0, #144
-	WORD $0x9103c01b	// add x27, x0, #240
-	BL vg_p384_plain_mul_neg<>(SB)
-	WORD $0x9103c01a	// add x26, x0, #240
-	WORD $0x4e081f56	// mov v22.d[0], x26
-	WORD $0x9100001a	// add x26, x0, #0
-	WORD $0x9103c01b	// add x27, x0, #240
-	BL vg_p384_plain_mul_neg<>(SB)
-	WORD $0x9100001a	// add x26, x0, #0
-	WORD $0x4e081f56	// mov v22.d[0], x26
-	WORD $0x9103001a	// add x26, x0, #192
-	WORD $0x9103c01b	// add x27, x0, #240
-	BL vg_p384_plain_sqr_add<>(SB)
-	WORD $0x9100001a	// add x26, x0, #0
-	WORD $0x4e081f56	// mov v22.d[0], x26
-	WORD $0x9100001a	// add x26, x0, #0
-	WORD $0x9102401b	// add x27, x0, #144
-	BL vg_p384_plain_add<>(SB)
-	WORD $0x9103c01a	// add x26, x0, #240
-	WORD $0x4e081f56	// mov v22.d[0], x26
-	WORD $0x9100001a	// add x26, x0, #0
-	WORD $0x9103c01b	// add x27, x0, #240
-	BL vg_p384_plain_add<>(SB)
-	WORD $0x9106001a	// add x26, x0, #384
-	WORD $0x4e081f56	// mov v22.d[0], x26
-	WORD $0x9100c01a	// add x26, x0, #48
-	WORD $0x9102401b	// add x27, x0, #144
-	BL vg_p384_plain_mul_wide<>(SB)
-	WORD $0x9100c01a	// add x26, x0, #48
-	WORD $0x4e081f56	// mov v22.d[0], x26
-	WORD $0x9103001a	// add x26, x0, #192
-	WORD $0x9103c01b	// add x27, x0, #240
-	BL vg_p384_plain_mul_add<>(SB)
-	WORD $0x9101801a	// add x26, x0, #96
-	WORD $0xa9405b51	// ldp x17, x22, [x26, #0]
-	WORD $0xa9412f57	// ldp x23, x11, [x26, #16]
-	WORD $0xa942374c	// ldp x12, x13, [x26, #32]
-	WORD $0xd2800001	// movz x1, #0, lsl #0
-	WORD $0xaa110021	// orr x1, x1, x17
-	WORD $0xaa160021	// orr x1, x1, x22
-	WORD $0xaa170021	// orr x1, x1, x23
-	WORD $0xaa0b0021	// orr x1, x1, x11
-	WORD $0xaa0c0021	// orr x1, x1, x12
-	WORD $0xaa0d0021	// orr x1, x1, x13
-	CBNZ R1, L223
-	WORD $0x9103c01a	// add x26, x0, #240
-	WORD $0x4e081f56	// mov v22.d[0], x26
-	WORD $0x9103001a	// add x26, x0, #192
-	WORD $0x9100001b	// add x27, x0, #0
-	BL vg_p384_plain_sqr<>(SB)
-	WORD $0x9103c01a	// add x26, x0, #240
-	WORD $0xa9405b51	// ldp x17, x22, [x26, #0]
-	WORD $0xa9412f57	// ldp x23, x11, [x26, #16]
-	WORD $0xa942374c	// ldp x12, x13, [x26, #32]
-	WORD $0xd2800001	// movz x1, #0, lsl #0
-	WORD $0xaa110021	// orr x1, x1, x17
-	WORD $0xaa160021	// orr x1, x1, x22
-	WORD $0xaa170021	// orr x1, x1, x23
-	WORD $0xaa0b0021	// orr x1, x1, x11
-	WORD $0xaa0c0021	// orr x1, x1, x12
-	WORD $0xaa0d0021	// orr x1, x1, x13
-	CBNZ R1, L224
-	WORD $0x9107801a	// add x26, x0, #480
-	WORD $0xa9405b51	// ldp x17, x22, [x26, #0]
-	WORD $0xa9412f57	// ldp x23, x11, [x26, #16]
-	WORD $0xa942374c	// ldp x12, x13, [x26, #32]
-	WORD $0x9100001a	// add x26, x0, #0
-	WORD $0xa9005b51	// stp x17, x22, [x26, #0]
-	WORD $0xa9012f57	// stp x23, x11, [x26, #16]
-	WORD $0xa902374c	// stp x12, x13, [x26, #32]
-	WORD $0x9108401a	// add x26, x0, #528
-	WORD $0xa9405b51	// ldp x17, x22, [x26, #0]
-	WORD $0xa9412f57	// ldp x23, x11, [x26, #16]
-	WORD $0xa942374c	// ldp x12, x13, [x26, #32]
-	WORD $0x9100c01a	// add x26, x0, #48
-	WORD $0xa9005b51	// stp x17, x22, [x26, #0]
-	WORD $0xa9012f57	// stp x23, x11, [x26, #16]
-	WORD $0xa902374c	// stp x12, x13, [x26, #32]
-	WORD $0xd2800021	// movz x1, #1, lsl #0
-	WORD $0xd2800002	// movz x2, #0, lsl #0
-	WORD $0x9101801a	// add x26, x0, #96
-	WORD $0xa9000b41	// stp x1, x2, [x26, #0]
-	WORD $0xa9010b42	// stp x2, x2, [x26, #16]
-	WORD $0xa9020b42	// stp x2, x2, [x26, #32]
-	WORD $0xd2800021	// movz x1, #1, lsl #0
-	WORD $0xf9012001	// str x1, [x0, #576]
-	BL vg_p384_plain_double<>(SB)
-	JMP L225
-L224:
-	WORD $0xd2800001	// movz x1, #0, lsl #0
-	WORD $0xf9012001	// str x1, [x0, #576]
-L225:
-L223:
-L222:
-L220:
+	BL vg_p384_joint_add<>(SB)
+L215:
 	WORD $0x4e083fd0	// umov x16, v30.d[0]
 	WORD $0xd1000610	// sub x16, x16, #1
 	WORD $0x4e081e1e	// mov v30.d[0], x16
 	CBNZ R16, L211
 	WORD $0xf9412001	// ldr x1, [x0, #576]
-	CBNZ R1, L226
+	CBNZ R1, L216
 	WORD $0xd2800001	// movz x1, #0, lsl #0
 	WORD $0xd2800002	// movz x2, #0, lsl #0
 	WORD $0x9100001a	// add x26, x0, #0
@@ -30941,8 +30615,8 @@ L220:
 	WORD $0xa9000b41	// stp x1, x2, [x26, #0]
 	WORD $0xa9010b42	// stp x2, x2, [x26, #16]
 	WORD $0xa9020b42	// stp x2, x2, [x26, #32]
-	JMP L227
-L226:
+	JMP L217
+L216:
 	WORD $0x9102401a	// add x26, x0, #144
 	WORD $0x4e081f56	// mov v22.d[0], x26
 	WORD $0x9101801a	// add x26, x0, #96
@@ -30958,7 +30632,7 @@ L226:
 	WORD $0x9101801a	// add x26, x0, #96
 	WORD $0x9102401b	// add x27, x0, #144
 	BL vg_p384_plain_mul<>(SB)
-L227:
+L217:
 	WORD $0x4e183fd4	// umov x20, v30.d[1]
 	WORD $0xf947bc1a	// ldr x26, [x0, #3960]
 	WORD $0xf947c01b	// ldr x27, [x0, #3968]
@@ -53061,6 +52735,176 @@ TEXT vg_p384_mul_mod_n<>(SB), NOSPLIT|NOFRAME|TOPFRAME, $0-0
 	WORD $0x4e083e1a	// umov x26, v16.d[0]
 	WORD $0x4e183e1b	// umov x27, v16.d[1]
 	WORD $0x4e083e33	// umov x19, v17.d[0]
+	RET
+
+TEXT vg_p384_joint_add<>(SB), NOSPLIT|NOFRAME|TOPFRAME, $0-0
+	PCALIGN $64
+	WORD $0x4e080fdf	// dup v31.2d, x30
+	WORD $0xf9412001	// ldr x1, [x0, #576]
+	CBNZ R1, L20
+	WORD $0x9107801a	// add x26, x0, #480
+	WORD $0xa9405b51	// ldp x17, x22, [x26, #0]
+	WORD $0xa9412f57	// ldp x23, x11, [x26, #16]
+	WORD $0xa942374c	// ldp x12, x13, [x26, #32]
+	WORD $0x9100001a	// add x26, x0, #0
+	WORD $0xa9005b51	// stp x17, x22, [x26, #0]
+	WORD $0xa9012f57	// stp x23, x11, [x26, #16]
+	WORD $0xa902374c	// stp x12, x13, [x26, #32]
+	WORD $0x9108401a	// add x26, x0, #528
+	WORD $0xa9405b51	// ldp x17, x22, [x26, #0]
+	WORD $0xa9412f57	// ldp x23, x11, [x26, #16]
+	WORD $0xa942374c	// ldp x12, x13, [x26, #32]
+	WORD $0x9100c01a	// add x26, x0, #48
+	WORD $0xa9005b51	// stp x17, x22, [x26, #0]
+	WORD $0xa9012f57	// stp x23, x11, [x26, #16]
+	WORD $0xa902374c	// stp x12, x13, [x26, #32]
+	WORD $0xd2800021	// movz x1, #1, lsl #0
+	WORD $0xd2800002	// movz x2, #0, lsl #0
+	WORD $0x9101801a	// add x26, x0, #96
+	WORD $0xa9000b41	// stp x1, x2, [x26, #0]
+	WORD $0xa9010b42	// stp x2, x2, [x26, #16]
+	WORD $0xa9020b42	// stp x2, x2, [x26, #32]
+	WORD $0xd2800021	// movz x1, #1, lsl #0
+	WORD $0xf9012001	// str x1, [x0, #576]
+	JMP L21
+L20:
+	WORD $0x9102401a	// add x26, x0, #144
+	WORD $0x4e081f56	// mov v22.d[0], x26
+	WORD $0x9101801a	// add x26, x0, #96
+	WORD $0x9100001b	// add x27, x0, #0
+	BL vg_p384_plain_sqr<>(SB)
+	WORD $0x9103001a	// add x26, x0, #192
+	WORD $0x4e081f56	// mov v22.d[0], x26
+	WORD $0x9101801a	// add x26, x0, #96
+	WORD $0x9102401b	// add x27, x0, #144
+	BL vg_p384_plain_mul<>(SB)
+	WORD $0x9102401a	// add x26, x0, #144
+	WORD $0x4e081f56	// mov v22.d[0], x26
+	WORD $0x9107801a	// add x26, x0, #480
+	WORD $0x9102401b	// add x27, x0, #144
+	BL vg_p384_plain_mul<>(SB)
+	WORD $0x9103001a	// add x26, x0, #192
+	WORD $0x4e081f56	// mov v22.d[0], x26
+	WORD $0x9108401a	// add x26, x0, #528
+	WORD $0x9103001b	// add x27, x0, #192
+	BL vg_p384_plain_mul<>(SB)
+	WORD $0x9102401a	// add x26, x0, #144
+	WORD $0x4e081f56	// mov v22.d[0], x26
+	WORD $0x9102401a	// add x26, x0, #144
+	WORD $0x9100001b	// add x27, x0, #0
+	BL vg_p384_plain_sub<>(SB)
+	WORD $0x9103001a	// add x26, x0, #192
+	WORD $0x4e081f56	// mov v22.d[0], x26
+	WORD $0x9100c01a	// add x26, x0, #48
+	WORD $0x9103001b	// add x27, x0, #192
+	BL vg_p384_plain_sub<>(SB)
+	WORD $0x9103c01a	// add x26, x0, #240
+	WORD $0x4e081f56	// mov v22.d[0], x26
+	WORD $0x9102401a	// add x26, x0, #144
+	WORD $0x9100001b	// add x27, x0, #0
+	BL vg_p384_plain_sqr<>(SB)
+	WORD $0x9101801a	// add x26, x0, #96
+	WORD $0x4e081f56	// mov v22.d[0], x26
+	WORD $0x9101801a	// add x26, x0, #96
+	WORD $0x9102401b	// add x27, x0, #144
+	BL vg_p384_plain_mul<>(SB)
+	WORD $0x9102401a	// add x26, x0, #144
+	WORD $0x4e081f56	// mov v22.d[0], x26
+	WORD $0x9102401a	// add x26, x0, #144
+	WORD $0x9103c01b	// add x27, x0, #240
+	BL vg_p384_plain_mul_neg<>(SB)
+	WORD $0x9103c01a	// add x26, x0, #240
+	WORD $0x4e081f56	// mov v22.d[0], x26
+	WORD $0x9100001a	// add x26, x0, #0
+	WORD $0x9103c01b	// add x27, x0, #240
+	BL vg_p384_plain_mul_neg<>(SB)
+	WORD $0x9100001a	// add x26, x0, #0
+	WORD $0x4e081f56	// mov v22.d[0], x26
+	WORD $0x9103001a	// add x26, x0, #192
+	WORD $0x9103c01b	// add x27, x0, #240
+	BL vg_p384_plain_sqr_add<>(SB)
+	WORD $0x9100001a	// add x26, x0, #0
+	WORD $0x4e081f56	// mov v22.d[0], x26
+	WORD $0x9100001a	// add x26, x0, #0
+	WORD $0x9102401b	// add x27, x0, #144
+	BL vg_p384_plain_add<>(SB)
+	WORD $0x9103c01a	// add x26, x0, #240
+	WORD $0x4e081f56	// mov v22.d[0], x26
+	WORD $0x9100001a	// add x26, x0, #0
+	WORD $0x9103c01b	// add x27, x0, #240
+	BL vg_p384_plain_add<>(SB)
+	WORD $0x9106001a	// add x26, x0, #384
+	WORD $0x4e081f56	// mov v22.d[0], x26
+	WORD $0x9100c01a	// add x26, x0, #48
+	WORD $0x9102401b	// add x27, x0, #144
+	BL vg_p384_plain_mul_wide<>(SB)
+	WORD $0x9100c01a	// add x26, x0, #48
+	WORD $0x4e081f56	// mov v22.d[0], x26
+	WORD $0x9103001a	// add x26, x0, #192
+	WORD $0x9103c01b	// add x27, x0, #240
+	BL vg_p384_plain_mul_add<>(SB)
+	WORD $0x9101801a	// add x26, x0, #96
+	WORD $0xa9405b51	// ldp x17, x22, [x26, #0]
+	WORD $0xa9412f57	// ldp x23, x11, [x26, #16]
+	WORD $0xa942374c	// ldp x12, x13, [x26, #32]
+	WORD $0xd2800001	// movz x1, #0, lsl #0
+	WORD $0xaa110021	// orr x1, x1, x17
+	WORD $0xaa160021	// orr x1, x1, x22
+	WORD $0xaa170021	// orr x1, x1, x23
+	WORD $0xaa0b0021	// orr x1, x1, x11
+	WORD $0xaa0c0021	// orr x1, x1, x12
+	WORD $0xaa0d0021	// orr x1, x1, x13
+	CBNZ R1, L22
+	WORD $0x9103c01a	// add x26, x0, #240
+	WORD $0x4e081f56	// mov v22.d[0], x26
+	WORD $0x9103001a	// add x26, x0, #192
+	WORD $0x9100001b	// add x27, x0, #0
+	BL vg_p384_plain_sqr<>(SB)
+	WORD $0x9103c01a	// add x26, x0, #240
+	WORD $0xa9405b51	// ldp x17, x22, [x26, #0]
+	WORD $0xa9412f57	// ldp x23, x11, [x26, #16]
+	WORD $0xa942374c	// ldp x12, x13, [x26, #32]
+	WORD $0xd2800001	// movz x1, #0, lsl #0
+	WORD $0xaa110021	// orr x1, x1, x17
+	WORD $0xaa160021	// orr x1, x1, x22
+	WORD $0xaa170021	// orr x1, x1, x23
+	WORD $0xaa0b0021	// orr x1, x1, x11
+	WORD $0xaa0c0021	// orr x1, x1, x12
+	WORD $0xaa0d0021	// orr x1, x1, x13
+	CBNZ R1, L23
+	WORD $0x9107801a	// add x26, x0, #480
+	WORD $0xa9405b51	// ldp x17, x22, [x26, #0]
+	WORD $0xa9412f57	// ldp x23, x11, [x26, #16]
+	WORD $0xa942374c	// ldp x12, x13, [x26, #32]
+	WORD $0x9100001a	// add x26, x0, #0
+	WORD $0xa9005b51	// stp x17, x22, [x26, #0]
+	WORD $0xa9012f57	// stp x23, x11, [x26, #16]
+	WORD $0xa902374c	// stp x12, x13, [x26, #32]
+	WORD $0x9108401a	// add x26, x0, #528
+	WORD $0xa9405b51	// ldp x17, x22, [x26, #0]
+	WORD $0xa9412f57	// ldp x23, x11, [x26, #16]
+	WORD $0xa942374c	// ldp x12, x13, [x26, #32]
+	WORD $0x9100c01a	// add x26, x0, #48
+	WORD $0xa9005b51	// stp x17, x22, [x26, #0]
+	WORD $0xa9012f57	// stp x23, x11, [x26, #16]
+	WORD $0xa902374c	// stp x12, x13, [x26, #32]
+	WORD $0xd2800021	// movz x1, #1, lsl #0
+	WORD $0xd2800002	// movz x2, #0, lsl #0
+	WORD $0x9101801a	// add x26, x0, #96
+	WORD $0xa9000b41	// stp x1, x2, [x26, #0]
+	WORD $0xa9010b42	// stp x2, x2, [x26, #16]
+	WORD $0xa9020b42	// stp x2, x2, [x26, #32]
+	WORD $0xd2800021	// movz x1, #1, lsl #0
+	WORD $0xf9012001	// str x1, [x0, #576]
+	BL vg_p384_plain_double<>(SB)
+	JMP L24
+L23:
+	WORD $0xd2800001	// movz x1, #0, lsl #0
+	WORD $0xf9012001	// str x1, [x0, #576]
+L24:
+L22:
+L21:
+	WORD $0x4e083ffe	// umov x30, v31.d[0]
 	RET
 
 TEXT vg_p521_mul_mod_n<>(SB), NOSPLIT|NOFRAME|TOPFRAME, $0-0

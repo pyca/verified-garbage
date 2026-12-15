@@ -1,5 +1,7 @@
 module
 
+public import VerifiedGarbage.Proof.Framework.X86_64.Parts
+meta import VerifiedGarbage.Proof.Framework.X86_64.Parts
 public import VerifiedGarbage.Proof.Ecdsa.X86_64.Main
 public import VerifiedGarbage.Impl.Ecdsa.P521.X86_64.Ifma
 public import VerifiedGarbage.Proof.Fe48.X86_64.P521HComb
@@ -237,16 +239,16 @@ theorem mulBaseIfma_gMul (hI : InvSounds) (hL : Law Spec.P521.curve) (hO : Prime
     exact this
 
 /-- `InlineOk`, checked once for every theorem that needs it. -/
-theorem sign_inlineOk_ifma : signP521Ifma.InlineOkN 2 = true := by lit_decide
+theorem sign_inlineOk_ifma : signP521Ifma.InlineOkN 3 = true := by lit_decide
 
-theorem sign_inlineAll_ifma : signP521Ifma.inlineAll = signP p521xs mulBaseP521Ifma.inline := by kernel_rfl
+theorem sign_inlineAll_ifma : (signP521Ifma.joinCallsTo "vg_divsteps14").inlineAll = signP p521xs mulBaseP521Ifma.inline := by kernel_rfl
 
 theorem sign_x86_ifma (hL : Law Spec.P521.curve) (hO : PrimeOrder Spec.P521.curve)
     (hI : InvSounds) (s : State)
     (hs : signX86_64S.pre s) :
     ∃ t s', Exec isa signP521Ifma.inlineAll s t s' ∧ abiPreserved s s' ∧ signX86_64S.post s s' := by
   obtain ⟨t, s', he, hsv, hpost⟩ := sign_okP (p521xs_ok hI).toBaseCfgOk hL (mulBaseIfma_gMul hI hL hO) (preXS_of hs)
-  rw [← sign_inlineAll_ifma] at he
+  replace he := SameRuns.of_joinCallsTo sign_inlineAll_ifma _ _ _ he
   have hsp := Code.clobbers_rsp_of_inlineOkN sign_inlineOk_ifma
   have hmx : signP521Ifma.inlineAll.allInstrs (fun i => !loadsMxcsr i) = true := by
     exact Code.allInstrs_inlineAll (by lit_decide)
@@ -288,7 +290,7 @@ theorem sign_ct_ifma : ConstantTime isa signX86_64S.pre signX86_64S.pub signP521
 
 /-- `sign_call_x86` with AVX512_IFMA. -/
 theorem sign_call_x86_ifma (hL : Law Spec.P521.curve) (hO : PrimeOrder Spec.P521.curve)
-    (hI : InvSounds) (s : State) (hs : signX86_64S.pre s) (hc : Clear (holeN (s.gpr .rsp) 2) s) :
+    (hI : InvSounds) (s : State) (hs : signX86_64S.pre s) (hc : Clear (holeN (s.gpr .rsp) 3) s) :
     ∃ t s', Exec isa signP521Ifma s t s' ∧ abiPreserved s s' ∧ signX86_64S.post s s' :=
   ok_of_inlineAll (k := signX86_64S) sign_inlineOk_ifma (by decide) (sign_x86_ifma hL hO hI)
     (fun s b hv u hs hc hp => post_patchS s b hv u hs hc hp) s ⟨hs, hc⟩

@@ -27,7 +27,8 @@ def deU (L : KemLay) (i : Nat) : Prog isa :=
 and the inverse transform in 16 bits, widened into `PP` for the subtraction from `v`. -/
 def decryptM (L : KemLay) : Prog isa :=
  seqs (((List.range L.k).map (deU L)) ++ ((List.range L.k).map fun j => Kem16.dec12WAt .x25 (384*j) (KEM.aOff L 0 j)) ++
- [Kem16.dotAt (KEM.TP L) ((List.range L.k).map fun j => (KEM.aOff L 0 j,KEM.yOff L j)),
+ [DotW.rowDot .x27 .x27 .x27 (KEM.TP L) (KEM.aOff L 0 0) (KEM.yOff L 0) L.k 1024 1024
+  ((List.range L.k).map fun j => (KEM.aOff L 0 j,KEM.yOff L j)),
  Ntt16.Readonly.nttInvAtWithW (KEM.TP L) KEM.NS,Kem16.widenAt (KEM.TP L) (KEM.PP L),
  L.ddLAt .x26 (32*L.du*L.k) L.dv (KEM.EP L),subAt (KEM.EP L) (KEM.PP L),ceAt (KEM.EP L) 1 .x27 KEM.MB])
 end VG.Impl.MlKem.AArch64.Optimized

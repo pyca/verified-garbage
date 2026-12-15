@@ -22,6 +22,7 @@ import VerifiedGarbage.Proof.Camellia.Arm.Lit
 import VerifiedGarbage.Proof.Camellia.Scratch
 import VerifiedGarbage.Proof.Framework.Arm.Contract
 import VerifiedGarbage.Proof.Framework.Arm.StackScratch
+import VerifiedGarbage.Proof.Framework.Arm.CallFwd
 import VerifiedGarbage.Proof.Framework.Lit
 import VerifiedGarbage.Proof.Framework.NativeTaintCore
 import VerifiedGarbage.Proof.Framework.Offset
@@ -45,6 +46,7 @@ meta import VerifiedGarbage.Proof.Framework.Arm.Lit
 meta import VerifiedGarbage.Proof.Framework.Arm.NativeHintData
 meta import VerifiedGarbage.Proof.Framework.Arm.ScrubProved
 meta import VerifiedGarbage.Proof.Framework.Arm.StackScratch
+meta import VerifiedGarbage.Proof.Framework.Arm.CallFwd
 meta import VerifiedGarbage.Proof.Framework.Contract
 meta import VerifiedGarbage.Proof.Framework.Lit
 meta import VerifiedGarbage.Proof.Framework.NativeTaintCore
@@ -410,7 +412,8 @@ their own (`withStackScratch`) around the 2816 of the ECB core they call
 (`Impl.Camellia.Arm.ecbCore`) and the groups' 128, and CTR over a message's
 last piece 72 bytes around CTR's, whose code it calls under a name of its
 own (`vg_camellia_ctr_entry`, `Impl.Camellia.Arm.ctrCall`). The ECB
-functions call the core in a frame of 8 bytes (`Core.wrap`). None makes an
+functions call the core in a frame of 8 bytes (`Core.wrap`), and CTR calls
+`vg_camellia_ctr_entry` with its arguments (`callFwd`). None makes an
 indirect call, and their postconditions read the memory on return only
 within their buffers (`Arm.Scrub.PostOut`, from the lemmas of
 `Proof/Camellia/ScrubLocal.lean` that RISC-V uses too). Each is emitted
@@ -601,7 +604,7 @@ theorem ofbSat : ∃ s, (ofbContract Arm.abi 2832).pre s := by
   implies_sat [ofbContract, ofbSig, ofbPre, Arm.abi, Arm.argRegs, Arm.reduceClassify, Arm.Loc.val,
     Arm.State.addr] [fbFrameSat, fbSat, stackArg, stackArgAddr, Mem.readW, Mem.read] using fbFrameSat 0
 
-theorem ctrSat : ∃ s, (ctrContract Arm.abi 3040).pre s := by
+theorem ctrSat : ∃ s, (ctrContract Arm.abi 3072).pre s := by
   implies_sat [ctrContract, ctrSig, ctrPre, Arm.abi, Arm.argRegs, Arm.reduceClassify, Arm.Loc.val,
     Arm.State.addr] [fbFrameSat, fbSat, stackArg, stackArgAddr, Mem.readW, Mem.read] using fbFrameSat 0
 
@@ -722,6 +725,63 @@ theorem ecbWrap_verified (dir : Impl.Camellia.Arm.Dir) :
   Proof.Camellia.ecb_of_sk (Verified.stack_le (by decide)
     (Proof.Modes.Arm.wrap_verified (ecbSpec dir) rfl (ecbWrap_implies dir)) (ecbWrapSat dir))
 
+/-! ## CTR: a call of its code
+
+`vg_camellia_ctr` calls its code under the name `vg_camellia_ctr_final`
+calls it by (`callFwd`), with its arguments: its contract reads the memory
+on entry only within the buffers. -/
+
+/-- A schedule stated in one memory is stated in another that agrees with it
+on the schedule's 272 bytes. -/
+theorem keySchedule_of {m₁ m₂ : Mem} {p : Addr} {r : Nat} {key : List Byte}
+    (h : ∀ a, Region.Contains ⟨p, 272⟩ a 1 → m₁ a = m₂ a) (hk : KeySchedule m₂ p r key) :
+    KeySchedule m₁ p r key := by
+  obtain ⟨hl, hr, hb⟩ := hk
+  refine ⟨hl, hr, ?_⟩
+  have hn : 8 * scheduleLength r ≤ 272 := by
+    rw [hr]; rcases hl with h | h | h <;> rw [h] <;> decide
+  rw [← hb]
+  simp only [Spec.Camellia.bytesAt]
+  exact List.map_congr_left fun i hi => (agree_le h hn i (List.mem_range.mp hi)).symm
+
+theorem ctrFwd_code : CodeOk (Impl.CallFwd.Arm.callFwd 1 "vg_camellia_ctr_entry" Impl.Camellia.Arm.ctrFramed) 3072 :=
+  ⟨by rw [armStack_callFwd]; exact Nat.add_le_add_right (Nat.add_le_add_right (Nat.le_trans ctr_code.1 (by decide)) _) _,
+    by simp only [Impl.CallFwd.Arm.callFwd, noIcall, ctr_code.2, Bool.and_self]⟩
+
+theorem ctrSat3048 : ∃ s, (ctrContract Arm.abi 3048).pre s := by
+  implies_sat [ctrContract, ctrSig, ctrPre, Arm.abi, Arm.argRegs, Arm.reduceClassify, Arm.Loc.val,
+    Arm.State.addr] [fbFrameSat, fbSat, stackArg, stackArgAddr, Mem.readW, Mem.read] using fbFrameSat 0
+
+/-- `vg_camellia_ctr`, by its contract: the call of its code. -/
+theorem ctrFwd_verified :
+    Verified Arm.target (Impl.CallFwd.Arm.callFwd 1 "vg_camellia_ctr_entry" Impl.Camellia.Arm.ctrFramed)
+      (ctrContract Arm.abi 3072) :=
+  Verified.callFwd (sig := ctrSig) (k := 1)
+    (Verified.stack_le (by decide) Proof.Camellia.Arm.ctr_framed ctrSat3048) rfl rfl rfl (by decide)
+    (Nat.le_trans ctr_code.1 (by decide))
+    (fun vs _ _ hl _ h => by
+      match vs, hl with
+      | [_, _, _, _, _], _ => exact h)
+    (fun vs m₁ m₂ m' r hl hb h => by
+      match vs, hl with
+      | [sch, rd, ct, dt, ln], _ =>
+        simp only [ctrSig, Sig.bufs, List.mem_cons, List.not_mem_nil, or_false, forall_eq_or_imp,
+          forall_eq] at hb
+        intro key hk
+        have e := h key (keySchedule_of hb.1 hk)
+        rwa [← cbcBlocksAt_of (p := ArgWord.addr.ofRaw dt) hb.2.2 (len_le ln 16),
+          ← aesBytesAt_of (p := ArgWord.addr.ofRaw ct) (n := 16) hb.2.1 (Nat.le_refl _)] at e)
+    (fun vs m m₁ m₂ r hl hb h => by
+      match vs, hl with
+      | [sch, rd, ct, dt, ln], _ =>
+        simp only [ctrSig, Sig.bufs, List.mem_cons, List.not_mem_nil, or_false, forall_eq_or_imp,
+          forall_eq] at hb
+        show ∀ key, KeySchedule m sch _ key → Spec.Cbc.blocksAt m₂ dt _ = _ ∧ Spec.Aes.bytesAt m₂ ct 16 = _
+        intro key hk
+        rw [cbcBlocksAt_of hb.2.2 (len_le ln 16), aesBytesAt_of (n := 16) hb.2.1 (Nat.le_refl _)]
+        exact h key hk)
+    ctrSat trivial
+
 end VG.Proof.Camellia.Arm.Scrub
 
 namespace VG.Proof.Camellia.Arm.Fn
@@ -802,11 +862,11 @@ theorem cfbDecryptFinal :
     (Scrub.cfbDecryptFinalOut _) (scrubSideF_of Scrub.cfbDecryptFinal_code (by decide) _)
 
 /-- `vg_camellia_ctr`. -/
-theorem ctr : VerifiedScrubbed target Impl.Camellia.Arm.Fn.ctr (ctrContract Arm.abi 3040) 0 :=
+theorem ctr : VerifiedScrubbed target Impl.Camellia.Arm.Fn.ctr (ctrContract Arm.abi 3072) 0 :=
   verifiedScrubbedAll (api := ctrApi)
-    { code := Impl.Camellia.Arm.ctrFramed
-      verified := Verified.stack_le (by decide) Proof.Camellia.Arm.ctr_framed Scrub.ctrSat }
-    (Scrub.ctrOut _) (scrubSideF_of Scrub.ctr_code (by decide) _)
+    { code := Impl.CallFwd.Arm.callFwd 1 "vg_camellia_ctr_entry" Impl.Camellia.Arm.ctrFramed
+      verified := Scrub.ctrFwd_verified }
+    (Scrub.ctrOut _) (scrubSideF_of Scrub.ctrFwd_code (by decide) _)
 
 /-- `vg_camellia_ctr_final`. -/
 theorem ctrFinal : VerifiedScrubbed target Impl.Camellia.Arm.Fn.ctrFinal (ctrFinalContract Arm.abi 3120) 0 :=

@@ -1,5 +1,7 @@
 module
 
+public import VerifiedGarbage.Proof.Framework.X86_64.Parts
+meta import VerifiedGarbage.Proof.Framework.X86_64.Parts
 import VerifiedGarbage.Proof.Framework.X86_64.ScrubProved
 import VerifiedGarbage.Proof.Framework.Lit
 public import VerifiedGarbage.Proof.Framework.X86_64.ScrubProved
@@ -94,7 +96,7 @@ theorem mulQJP384_ok {c : Cfg} (hc : CfgOk c) (h6 : c.n = 6) (hcC : c.C = Spec.P
 `vg_p384_check_point` too, is the code its proofs run: P-384 with the products of
 the check written out (`flat`), the products' calls inlined, and the shared
 leaf's inlining the original in-place doubling. -/
-theorem exchangeP384_inlineAll : exchangeP384.inlineAll =
+theorem exchangeP384_inlineAll : (exchangeP384.joinCallsTo "vg_divsteps14").inlineAll =
     (Impl.Ecdh.X86_64.Cfg.exchangeWith p384 (Impl.Ecdh.X86_64.Cfg.mulQJA p384
       (Impl.Weierstrass.X86_64.doubleIn p384.MH p384.rcbSlots)) true).inline := by kernel_rfl
 
@@ -144,8 +146,8 @@ theorem ecdh_x86 (hL : Weierstrass.Law Spec.P384.curve) (hI : Weierstrass.X86_64
   refine ecdh_abi_of (c := p384) ?_ (fun _ _ => post_of)
     (Code.clobbers_rsp_of_inlineOkN ecdh_inlineOk) (Code.noCalls_inlineAll ecdh_inlineOk)
     (Code.allInstrs_inlineAll (by lit_decide)) hs
-  rw [exchangeP384_inlineAll]
-  exact exchangeWith_ok hc hL (mulQJP384_ok hc rfl rfl hL hO) (mulQJA_w hc) (pre_of hs) true
+  exact WP.same (SameRuns.of_joinCallsTo exchangeP384_inlineAll)
+    (exchangeWith_ok hc hL (mulQJP384_ok hc rfl rfl hL hO) (mulQJA_w hc) (pre_of hs) true)
 
 /-- Constant time by the analysis of the code without its displacements
 (`exchangeErased`, `LitErase.lean`), from a taint that knows no region bases. -/

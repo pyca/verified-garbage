@@ -56,7 +56,7 @@ namespace VG.Proof.Ecdsa.Verify.AArch64.P521.Limbs
 open VG VG.AArch64
 open VG.Impl.Fe58.AArch64 (tfwd tbackL jmult QD GD)
 open VG.Proof.Fe58.AArch64 (Crv M look Ar Fr T Kv Two Tbl tR lpV wnum R55 wv ev)
-open VG.Proof.Fe58.AArch64.Joint (D fcD relD J0 Jo JR Gen Dig DigW gA aK xyz AcPt)
+open VG.Proof.Fe58.AArch64.Joint (D D_callVec fcD relD J0 Jo JR Gen Dig DigW gA aK xyz AcPt)
 open VG.Impl.Mont VG.Impl.Weierstrass.AArch64
 open VG.Impl.Ecdsa.AArch64 hiding D
 open VG.Impl.Ecdsa.Verify.AArch64 (U V RM')
@@ -410,58 +410,6 @@ theorem slow_D (hc : CfgOk p521) (H : Crv C) (p : In) (hP : onCurve C p.P = true
     obtain ⟨l, t, he, hs, hm, hx, hz, hr⟩ := Joint.points_ok hc H.law H.ord (by decide) a.w.scr F a.w.px a.w.py a.g (a.u ▸ hu) (a.w.scalar ▸ hv) hP a.w.rep
     rw [a.u, a.w.scalar] at hr
     exact ⟨l, t, he, hs, fun r hr => (untouched_keepN he points_keep.1 points_keep.2 r hr).trans (h.k.gpr r (List.mem_cons_of_mem _ hr)), h.k.mem.trans hm, hx, hz, hr⟩
-
-/-- One instruction that leaks no address. -/
-theorem execBlock_one {i : Instr} {s s' : State} (h : runBlock isa [i] s = some s') (ha : isa.addrs i s = []) :
-    execBlock isa [i] s = some (s', []) := by
-  rw [runBlock_cons] at h
-  have ha' : VG.AArch64.addrs i s = [] := ha
-  cases hx : VG.AArch64.exec i s with
-  | none => rw [hx, runStep] at h; cases h
-  | some y =>
-    rw [hx, runStep_some, runBlock_nil, Option.some.injEq] at h
-    subst h
-    simp only [execBlock, hx, ha']; rfl
-
-/-- Code as a function that keeps its link in `v`, which neither it nor what it calls writes. -/
-theorem D_callVec {σ : Type} {name : String} {v : VReg} {c : Prog isa} {I F : σ → State → Prop}
-    (hk : (instrs c).all (fun i => !vclobbers i v) = true) (h : D c I F)
-    (hI : ∀ x s, I x s → I x (s.callEntry.setV v (ofVDwords (s.callEntry.gpr .x30) (s.callEntry.gpr .x30))))
-    (hF : ∀ x t w, F x t → F x (t.write .x .x30 w)) :
-    D (.call name (.seq (.block [.vop (.dup .d2 v .x30)]) (.seq c (.block [.umov .x .x30 v 0])))) I F := by
-  have dup (s : State) : Exec isa (.block [.vop (.dup .d2 v .x30)]) s [] (s.setV v (ofVDwords (s.gpr .x30) (s.gpr .x30))) :=
-    Exec.block_iff.mpr (execBlock_one (CallLink.run_dup s v .x30) rfl)
-  have umov (s : State) : Exec isa (.block [.umov .x .x30 v 0]) s [] (s.write .x .x30 ((s.v v).extractLsb' 0 64)) :=
-    Exec.block_iff.mpr (execBlock_one (CallLink.run_umov s .x30 v) rfl)
-  have kv {s t s'} (e : Exec isa c s t s') : s'.v v = s.v v := Exec.vec (fun i hi => by simpa using List.all_eq_true.mp hk i hi) e
-  refine ⟨fun x s hi => ?_, fun s₁ s₂ t₁ t₂ s₁' s₂' hp e₁ e₂ => ?_⟩
-  · obtain ⟨t, u, e, f⟩ := h.ok x _ (hI x s hi)
-    have h30 : (u.write .x .x30 ((u.v v).extractLsb' 0 64)).gpr .x30 = s.callEntry.gpr .x30 := by
-      rw [RegUpd.gpr_write_self, BitVec.setWidth_eq, kv e, RegUpd.v_setV_self, CallLink.ofVDwords_low]
-    have ret : isa.ret s.callEntry (u.write .x .x30 ((u.v v).extractLsb' 0 64)) = some (u.write .x .x30 ((u.v v).extractLsb' 0 64)) := by
-      simp only [isa, VG.AArch64.ret, h30, ↓reduceIte]
-    exact ⟨_, _, Exec.call (call_callEntry s) (Exec.seq (dup _) (Exec.seq e (umov _))) ret, hF x u _ f⟩
-  · cases e₁ with
-    | call c₁ b₁ _ =>
-      cases e₂ with
-      | call c₂ b₂ _ =>
-        rw [call_callEntry, Option.some.injEq] at c₁ c₂
-        subst c₁ c₂
-        cases b₁ with
-        | seq a₁ b₁ =>
-          cases b₁ with
-          | seq m₁ z₁ =>
-            cases b₂ with
-            | seq a₂ b₂ =>
-              cases b₂ with
-              | seq m₂ z₂ =>
-                obtain ⟨rfl, rfl⟩ := Prod.mk.inj (Option.some.inj ((Exec.block_iff.mp a₁).symm.trans (Exec.block_iff.mp (dup _))))
-                obtain ⟨rfl, rfl⟩ := Prod.mk.inj (Option.some.inj ((Exec.block_iff.mp a₂).symm.trans (Exec.block_iff.mp (dup _))))
-                obtain ⟨-, rfl⟩ := Prod.mk.inj (Option.some.inj ((Exec.block_iff.mp z₁).symm.trans (Exec.block_iff.mp (umov _))))
-                obtain ⟨-, rfl⟩ := Prod.mk.inj (Option.some.inj ((Exec.block_iff.mp z₂).symm.trans (Exec.block_iff.mp (umov _))))
-                obtain ⟨⟨x, hx⟩, y, hy⟩ := hp
-                obtain ⟨ht, -⟩ := h.ct _ _ _ _ _ _ ⟨⟨x, hI x _ hx⟩, y, hI y _ hy⟩ m₁ m₂
-                exact ⟨by rw [ht], trivial⟩
 
 theorem points_v21 : (instrs Impl.Ecdsa.Verify.AArch64.P521Joint.points).all (fun i => !vclobbers i .v21) = true := by
   rw [← Code.allInstrs_eq]; lit_decide

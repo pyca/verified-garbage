@@ -17,6 +17,7 @@ public import VerifiedGarbage.Proof.Modes.Arm.Cbc
 public import VerifiedGarbage.Proof.Modes.Arm.Core
 public import VerifiedGarbage.Proof.Modes.Arm.ScrubCode
 public import VerifiedGarbage.Proof.Modes.Arm.SeqFinalCT
+public import VerifiedGarbage.Proof.Modes.Arm.WrapS
 public import VerifiedGarbage.Spec.Cast5.Cbc
 public import VerifiedGarbage.Spec.Cast5.Cfb
 public import VerifiedGarbage.Spec.Cast5.CfbFinal
@@ -84,6 +85,7 @@ meta import VerifiedGarbage.Proof.Modes.Arm.OfbCfb
 meta import VerifiedGarbage.Proof.Modes.Arm.Ops
 meta import VerifiedGarbage.Proof.Modes.Arm.ScrubCode
 meta import VerifiedGarbage.Proof.Modes.Arm.SeqFinalCT
+meta import VerifiedGarbage.Proof.Modes.Arm.WrapS
 meta import VerifiedGarbage.Proof.Sha256.Stream
 meta import VerifiedGarbage.Spec.Cast5.Cbc
 meta import VerifiedGarbage.Spec.Cast5.Cfb
@@ -120,7 +122,7 @@ open VG.Impl.Cast5 (s1234Sym s1234 ecbConsts)
 def upDir (up : Bool) : Spec.Cast5.Direction := if up then .encrypt else .decrypt
 
 theorem ecb_verified (up : Bool) :
-    Verified target (ecb up) (Proof.Cast5.ecbRoundsContract (Arm.abi.withConsts ecbConsts) (upDir up)) := by
+    Verified target (ecb up) (Proof.Cast5.ecbRoundsContract (Arm.abi.withConsts Impl.Cast5.ecbConsts) (upDir up)) := by
   cases up
   · exact ecbDecrypt_verified
   · exact ecbEncrypt_verified
@@ -151,7 +153,7 @@ def ecbSpec (up : Bool) : CoreSpec (ecbCore up) where
   rok R := R.toNat = 12 ∨ R.toNat = 16
   consts := ecbConsts
   ciphAt m K R := Proof.Cast5.dirCipher up (Spec.Cast5.scheduleAt m K) R.toNat
-  contract := Proof.Cast5.ecbRoundsContract (Arm.abi.withConsts ecbConsts) (upDir up)
+  contract := Proof.Cast5.ecbRoundsContract (Arm.abi.withConsts Impl.Cast5.ecbConsts) (upDir up)
   correct := (ecb_verified up).1
   ct := (ecb_verified up).2.1
   depth := by have := ecb_stack up; omega_using [this]
@@ -299,7 +301,7 @@ theorem frameSatC_arg (ivW : Bool) {i : Nat} (hi : i < 2) : stackArg (frameSatC 
   modeSatMem_readW _ (by rcases (show i = 0 ∨ i = 1 by omega_using [hi]) with rfl | rfl <;> cases ivW <;> decide)
 
 theorem cbc_sat (post : Spec.Cast5.cbcChainedSig.Post Arm.abi.ptrBits) :
-    ∃ s, (Proof.Cast5.modeScratchContract (Arm.abi.withConsts ecbConsts) Spec.Cast5.cbcChainedSig 39
+    ∃ s, (Proof.Cast5.modeScratchContract (Arm.abi.withConsts Impl.Cast5.ecbConsts) Spec.Cast5.cbcChainedSig 39
       (Proof.Cast5.cbcChainedPre Arm.abi.ptrBits) post 8).pre s := by
   refine ⟨modeSatC true, ?_⟩
   have a0 := modeSatC_arg true (i := 0) (by decide)
@@ -320,7 +322,7 @@ theorem cbc_sat (post : Spec.Cast5.cbcChainedSig.Post Arm.abi.ptrBits) :
     all_goals first | exact Region.disjoint_of_sep (by decide) | decide | rfl | exact Or.inl rfl
 
 theorem cbcFrame_sat (post : Spec.Cast5.cbcChainedSig.Post Arm.abi.ptrBits) :
-    ∃ s, (Spec.Cast5.cbcChainedSig.contract (Arm.abi.withConsts ecbConsts) (Proof.Cast5.cbcChainedPre Arm.abi.ptrBits) post true
+    ∃ s, (Spec.Cast5.cbcChainedSig.contract (Arm.abi.withConsts Impl.Cast5.ecbConsts) (Proof.Cast5.cbcChainedPre Arm.abi.ptrBits) post true
       (8 + 328)).pre s := by
   refine ⟨frameSatC true, ?_⟩
   have a0 := frameSatC_arg true (i := 0) (by decide)
@@ -339,7 +341,7 @@ theorem cbcFrame_sat (post : Spec.Cast5.cbcChainedSig.Post Arm.abi.ptrBits) :
     all_goals first | exact Region.disjoint_of_sep (by decide) | decide | rfl | exact Or.inl rfl
 
 theorem ofb_sat (post : Spec.Cast5.ofbSig.Post Arm.abi.ptrBits) :
-    ∃ s, (Proof.Cast5.modeScratchContract (Arm.abi.withConsts ecbConsts) Spec.Cast5.ofbSig 39
+    ∃ s, (Proof.Cast5.modeScratchContract (Arm.abi.withConsts Impl.Cast5.ecbConsts) Spec.Cast5.ofbSig 39
       (Spec.Cast5.ofbPre Arm.abi.ptrBits) post 8).pre s := by
   refine ⟨modeSatC true, ?_⟩
   have a0 := modeSatC_arg true (i := 0) (by decide)
@@ -360,7 +362,7 @@ theorem ofb_sat (post : Spec.Cast5.ofbSig.Post Arm.abi.ptrBits) :
     all_goals first | exact Region.disjoint_of_sep (by decide) | decide | rfl | exact Or.inl rfl
 
 theorem ofbFrame_sat (post : Spec.Cast5.ofbSig.Post Arm.abi.ptrBits) :
-    ∃ s, (Spec.Cast5.ofbSig.contract (Arm.abi.withConsts ecbConsts) (Spec.Cast5.ofbPre Arm.abi.ptrBits) post true
+    ∃ s, (Spec.Cast5.ofbSig.contract (Arm.abi.withConsts Impl.Cast5.ecbConsts) (Spec.Cast5.ofbPre Arm.abi.ptrBits) post true
       (8 + 328)).pre s := by
   refine ⟨frameSatC true, ?_⟩
   have a0 := frameSatC_arg true (i := 0) (by decide)
@@ -379,7 +381,7 @@ theorem ofbFrame_sat (post : Spec.Cast5.ofbSig.Post Arm.abi.ptrBits) :
     all_goals first | exact Region.disjoint_of_sep (by decide) | decide | rfl | exact Or.inl rfl
 
 theorem cfb_sat (post : Spec.Cast5.cfbSig.Post Arm.abi.ptrBits) :
-    ∃ s, (Proof.Cast5.modeScratchContract (Arm.abi.withConsts ecbConsts) Spec.Cast5.cfbSig 39
+    ∃ s, (Proof.Cast5.modeScratchContract (Arm.abi.withConsts Impl.Cast5.ecbConsts) Spec.Cast5.cfbSig 39
       (Spec.Cast5.cfbPre Arm.abi.ptrBits) post 8).pre s := by
   refine ⟨modeSatC true, ?_⟩
   have a0 := modeSatC_arg true (i := 0) (by decide)
@@ -400,7 +402,7 @@ theorem cfb_sat (post : Spec.Cast5.cfbSig.Post Arm.abi.ptrBits) :
     all_goals first | exact Region.disjoint_of_sep (by decide) | decide | rfl | exact Or.inl rfl
 
 theorem cfbFrame_sat (post : Spec.Cast5.cfbSig.Post Arm.abi.ptrBits) :
-    ∃ s, (Spec.Cast5.cfbSig.contract (Arm.abi.withConsts ecbConsts) (Spec.Cast5.cfbPre Arm.abi.ptrBits) post true
+    ∃ s, (Spec.Cast5.cfbSig.contract (Arm.abi.withConsts Impl.Cast5.ecbConsts) (Spec.Cast5.cfbPre Arm.abi.ptrBits) post true
       (8 + 328)).pre s := by
   refine ⟨frameSatC true, ?_⟩
   have a0 := frameSatC_arg true (i := 0) (by decide)
@@ -422,7 +424,7 @@ theorem cbcEncryptChainedTaint : SeqTaint (ecbCore true) cbcEncChained :=
   ⟨⟨_, by taint_decide⟩, ⟨_, by taint_decide⟩, ⟨_, by taint_decide⟩, ⟨_, by taint_decide⟩⟩
 
 theorem cbcEncryptChained_implies : (seqArm (ecbCore true) (ecbSpec true) cbcEncChained).Implies
-    (Proof.Cast5.modeScratchContract (Arm.abi.withConsts ecbConsts) Spec.Cast5.cbcChainedSig 39
+    (Proof.Cast5.modeScratchContract (Arm.abi.withConsts Impl.Cast5.ecbConsts) Spec.Cast5.cbcChainedSig 39
       (Proof.Cast5.cbcChainedPre Arm.abi.ptrBits) (Proof.Cast5.cbcEncChainedPost Arm.abi.ptrBits) 8) where
   pre s h := by
     unfold Proof.Cast5.modeScratchContract Sig.scratchContract at h
@@ -448,7 +450,7 @@ theorem cbcEncryptChained_implies : (seqArm (ecbCore true) (ecbSpec true) cbcEnc
   sat := cbc_sat _
 
 theorem cbcEncryptChained_verified : Verified Arm.target cbcEncryptChained
-    (Proof.Cast5.modeScratchContract (Arm.abi.withConsts ecbConsts) Spec.Cast5.cbcChainedSig 39
+    (Proof.Cast5.modeScratchContract (Arm.abi.withConsts Impl.Cast5.ecbConsts) Spec.Cast5.cbcChainedSig 39
       (Proof.Cast5.cbcChainedPre Arm.abi.ptrBits) (Proof.Cast5.cbcEncChainedPost Arm.abi.ptrBits) 8) :=
   seq_verified (ecbSpec true) (cbcEncChained_ok _) cbcEncryptChainedTaint cbcEncryptChained_implies
 
@@ -456,7 +458,7 @@ theorem cbcEncryptChained_verified : Verified Arm.target cbcEncryptChained
 cleanup (`scrubAll`) zeroes. -/
 theorem cbcEncryptChained_framed :
     Verified Arm.target (Impl.StackScratch.Arm.withStackScratch 328 1 cbcEncryptChained)
-      (Proof.Cast5.cbcEncryptChainedRoundsContract (Arm.abi.withConsts ecbConsts) 336) :=
+      (Proof.Cast5.cbcEncryptChainedRoundsContract (Arm.abi.withConsts Impl.Cast5.ecbConsts) 336) :=
   Arm.Verified.stackScratchC (c₀ := (s1234Sym, s1234)) (cs := []) (sig := Spec.Cast5.cbcChainedSig) (nm := "scratch")
     (e := .u64) (n := 39) (pre := Proof.Cast5.cbcChainedPre Arm.abi.ptrBits) (post := Proof.Cast5.cbcEncChainedPost Arm.abi.ptrBits)
     (wa := true) (stack := 8) (m := 1) (bytes := 328)
@@ -468,7 +470,7 @@ theorem cbcDecryptChainedTaint : SeqTaint (ecbCore false) cbcDecChained :=
   ⟨⟨_, by taint_decide⟩, ⟨_, by taint_decide⟩, ⟨_, by taint_decide⟩, ⟨_, by taint_decide⟩⟩
 
 theorem cbcDecryptChained_implies : (seqArm (ecbCore false) (ecbSpec false) cbcDecChained).Implies
-    (Proof.Cast5.modeScratchContract (Arm.abi.withConsts ecbConsts) Spec.Cast5.cbcChainedSig 39
+    (Proof.Cast5.modeScratchContract (Arm.abi.withConsts Impl.Cast5.ecbConsts) Spec.Cast5.cbcChainedSig 39
       (Proof.Cast5.cbcChainedPre Arm.abi.ptrBits) (Proof.Cast5.cbcDecChainedPost Arm.abi.ptrBits) 8) where
   pre s h := by
     unfold Proof.Cast5.modeScratchContract Sig.scratchContract at h
@@ -494,7 +496,7 @@ theorem cbcDecryptChained_implies : (seqArm (ecbCore false) (ecbSpec false) cbcD
   sat := cbc_sat _
 
 theorem cbcDecryptChained_verified : Verified Arm.target cbcDecryptChained
-    (Proof.Cast5.modeScratchContract (Arm.abi.withConsts ecbConsts) Spec.Cast5.cbcChainedSig 39
+    (Proof.Cast5.modeScratchContract (Arm.abi.withConsts Impl.Cast5.ecbConsts) Spec.Cast5.cbcChainedSig 39
       (Proof.Cast5.cbcChainedPre Arm.abi.ptrBits) (Proof.Cast5.cbcDecChainedPost Arm.abi.ptrBits) 8) :=
   seq_verified (ecbSpec false) (cbcDecChained_ok _) cbcDecryptChainedTaint cbcDecryptChained_implies
 
@@ -502,7 +504,7 @@ theorem cbcDecryptChained_verified : Verified Arm.target cbcDecryptChained
 cleanup (`scrubAll`) zeroes. -/
 theorem cbcDecryptChained_framed :
     Verified Arm.target (Impl.StackScratch.Arm.withStackScratch 328 1 cbcDecryptChained)
-      (Proof.Cast5.cbcDecryptChainedRoundsContract (Arm.abi.withConsts ecbConsts) 336) :=
+      (Proof.Cast5.cbcDecryptChainedRoundsContract (Arm.abi.withConsts Impl.Cast5.ecbConsts) 336) :=
   Arm.Verified.stackScratchC (c₀ := (s1234Sym, s1234)) (cs := []) (sig := Spec.Cast5.cbcChainedSig) (nm := "scratch")
     (e := .u64) (n := 39) (pre := Proof.Cast5.cbcChainedPre Arm.abi.ptrBits) (post := Proof.Cast5.cbcDecChainedPost Arm.abi.ptrBits)
     (wa := true) (stack := 8) (m := 1) (bytes := 328)
@@ -514,7 +516,7 @@ theorem ofbTaint : SeqTaint (ecbCore true) VG.Impl.Modes.Arm.ofb :=
   ⟨⟨_, by taint_decide⟩, ⟨_, by taint_decide⟩, ⟨_, by taint_decide⟩, ⟨_, by taint_decide⟩⟩
 
 theorem ofb_implies : (seqArm (ecbCore true) (ecbSpec true) VG.Impl.Modes.Arm.ofb).Implies
-    (Proof.Cast5.modeScratchContract (Arm.abi.withConsts ecbConsts) Spec.Cast5.ofbSig 39
+    (Proof.Cast5.modeScratchContract (Arm.abi.withConsts Impl.Cast5.ecbConsts) Spec.Cast5.ofbSig 39
       (Spec.Cast5.ofbPre Arm.abi.ptrBits) (Proof.Cast5.ofbPost Arm.abi.ptrBits) 8) where
   pre s h := by
     unfold Proof.Cast5.modeScratchContract Sig.scratchContract at h
@@ -540,7 +542,7 @@ theorem ofb_implies : (seqArm (ecbCore true) (ecbSpec true) VG.Impl.Modes.Arm.of
   sat := ofb_sat _
 
 theorem ofb_verified : Verified Arm.target ofb
-    (Proof.Cast5.modeScratchContract (Arm.abi.withConsts ecbConsts) Spec.Cast5.ofbSig 39
+    (Proof.Cast5.modeScratchContract (Arm.abi.withConsts Impl.Cast5.ecbConsts) Spec.Cast5.ofbSig 39
       (Spec.Cast5.ofbPre Arm.abi.ptrBits) (Proof.Cast5.ofbPost Arm.abi.ptrBits) 8) :=
   seq_verified (ecbSpec true) (ofb_ok _) ofbTaint ofb_implies
 
@@ -548,7 +550,7 @@ theorem ofb_verified : Verified Arm.target ofb
 cleanup (`scrubAll`) zeroes. -/
 theorem ofb_framed :
     Verified Arm.target (Impl.StackScratch.Arm.withStackScratch 328 1 ofb)
-      (Proof.Cast5.ofbRoundsContract (Arm.abi.withConsts ecbConsts) 336) :=
+      (Proof.Cast5.ofbRoundsContract (Arm.abi.withConsts Impl.Cast5.ecbConsts) 336) :=
   Arm.Verified.stackScratchC (c₀ := (s1234Sym, s1234)) (cs := []) (sig := Spec.Cast5.ofbSig) (nm := "scratch")
     (e := .u64) (n := 39) (pre := Spec.Cast5.ofbPre Arm.abi.ptrBits) (post := Proof.Cast5.ofbPost Arm.abi.ptrBits)
     (wa := true) (stack := 8) (m := 1) (bytes := 328)
@@ -560,7 +562,7 @@ theorem cfbEncryptTaint : SeqTaint (ecbCore true) cfbEnc :=
   ⟨⟨_, by taint_decide⟩, ⟨_, by taint_decide⟩, ⟨_, by taint_decide⟩, ⟨_, by taint_decide⟩⟩
 
 theorem cfbEncrypt_implies : (seqArm (ecbCore true) (ecbSpec true) cfbEnc).Implies
-    (Proof.Cast5.modeScratchContract (Arm.abi.withConsts ecbConsts) Spec.Cast5.cfbSig 39
+    (Proof.Cast5.modeScratchContract (Arm.abi.withConsts Impl.Cast5.ecbConsts) Spec.Cast5.cfbSig 39
       (Spec.Cast5.cfbPre Arm.abi.ptrBits) (Proof.Cast5.cfbEncPost Arm.abi.ptrBits) 8) where
   pre s h := by
     unfold Proof.Cast5.modeScratchContract Sig.scratchContract at h
@@ -586,7 +588,7 @@ theorem cfbEncrypt_implies : (seqArm (ecbCore true) (ecbSpec true) cfbEnc).Impli
   sat := cfb_sat _
 
 theorem cfbEncrypt_verified : Verified Arm.target cfbEncrypt
-    (Proof.Cast5.modeScratchContract (Arm.abi.withConsts ecbConsts) Spec.Cast5.cfbSig 39
+    (Proof.Cast5.modeScratchContract (Arm.abi.withConsts Impl.Cast5.ecbConsts) Spec.Cast5.cfbSig 39
       (Spec.Cast5.cfbPre Arm.abi.ptrBits) (Proof.Cast5.cfbEncPost Arm.abi.ptrBits) 8) :=
   seq_verified (ecbSpec true) (cfbEnc_ok _) cfbEncryptTaint cfbEncrypt_implies
 
@@ -594,7 +596,7 @@ theorem cfbEncrypt_verified : Verified Arm.target cfbEncrypt
 cleanup (`scrubAll`) zeroes. -/
 theorem cfbEncrypt_framed :
     Verified Arm.target (Impl.StackScratch.Arm.withStackScratch 328 1 cfbEncrypt)
-      (Proof.Cast5.cfbEncryptRoundsContract (Arm.abi.withConsts ecbConsts) 336) :=
+      (Proof.Cast5.cfbEncryptRoundsContract (Arm.abi.withConsts Impl.Cast5.ecbConsts) 336) :=
   Arm.Verified.stackScratchC (c₀ := (s1234Sym, s1234)) (cs := []) (sig := Spec.Cast5.cfbSig) (nm := "scratch")
     (e := .u64) (n := 39) (pre := Spec.Cast5.cfbPre Arm.abi.ptrBits) (post := Proof.Cast5.cfbEncPost Arm.abi.ptrBits)
     (wa := true) (stack := 8) (m := 1) (bytes := 328)
@@ -606,7 +608,7 @@ theorem cfbDecryptTaint : SeqTaint (ecbCore true) cfbDec :=
   ⟨⟨_, by taint_decide⟩, ⟨_, by taint_decide⟩, ⟨_, by taint_decide⟩, ⟨_, by taint_decide⟩⟩
 
 theorem cfbDecrypt_implies : (seqArm (ecbCore true) (ecbSpec true) cfbDec).Implies
-    (Proof.Cast5.modeScratchContract (Arm.abi.withConsts ecbConsts) Spec.Cast5.cfbSig 39
+    (Proof.Cast5.modeScratchContract (Arm.abi.withConsts Impl.Cast5.ecbConsts) Spec.Cast5.cfbSig 39
       (Spec.Cast5.cfbPre Arm.abi.ptrBits) (Proof.Cast5.cfbDecPost Arm.abi.ptrBits) 8) where
   pre s h := by
     unfold Proof.Cast5.modeScratchContract Sig.scratchContract at h
@@ -632,7 +634,7 @@ theorem cfbDecrypt_implies : (seqArm (ecbCore true) (ecbSpec true) cfbDec).Impli
   sat := cfb_sat _
 
 theorem cfbDecrypt_verified : Verified Arm.target cfbDecrypt
-    (Proof.Cast5.modeScratchContract (Arm.abi.withConsts ecbConsts) Spec.Cast5.cfbSig 39
+    (Proof.Cast5.modeScratchContract (Arm.abi.withConsts Impl.Cast5.ecbConsts) Spec.Cast5.cfbSig 39
       (Spec.Cast5.cfbPre Arm.abi.ptrBits) (Proof.Cast5.cfbDecPost Arm.abi.ptrBits) 8) :=
   seq_verified (ecbSpec true) (cfbDec_ok _) cfbDecryptTaint cfbDecrypt_implies
 
@@ -640,7 +642,7 @@ theorem cfbDecrypt_verified : Verified Arm.target cfbDecrypt
 cleanup (`scrubAll`) zeroes. -/
 theorem cfbDecrypt_framed :
     Verified Arm.target (Impl.StackScratch.Arm.withStackScratch 328 1 cfbDecrypt)
-      (Proof.Cast5.cfbDecryptRoundsContract (Arm.abi.withConsts ecbConsts) 336) :=
+      (Proof.Cast5.cfbDecryptRoundsContract (Arm.abi.withConsts Impl.Cast5.ecbConsts) 336) :=
   Arm.Verified.stackScratchC (c₀ := (s1234Sym, s1234)) (cs := []) (sig := Spec.Cast5.cfbSig) (nm := "scratch")
     (e := .u64) (n := 39) (pre := Spec.Cast5.cfbPre Arm.abi.ptrBits) (post := Proof.Cast5.cfbDecPost Arm.abi.ptrBits)
     (wa := true) (stack := 8) (m := 1) (bytes := 328)
@@ -675,7 +677,7 @@ open VG VG.Arm VG.Impl.Cast5.Arm VG.Impl.Modes.Arm VG.Proof.Modes.Arm
 open VG.Impl.Cast5 (s1234Sym s1234 ecbConsts)
 
 theorem cfbFinal_sat (post : Spec.Cast5.cfbFinalSig.Post Arm.abi.ptrBits) :
-    ∃ s, (Proof.Cast5.modeScratchContract (Arm.abi.withConsts ecbConsts) Spec.Cast5.cfbFinalSig 39
+    ∃ s, (Proof.Cast5.modeScratchContract (Arm.abi.withConsts Impl.Cast5.ecbConsts) Spec.Cast5.cfbFinalSig 39
       (Spec.Cast5.cfbFinalPre Arm.abi.ptrBits) post 8).pre s := by
   refine ⟨modeSatC true, ?_⟩
   have a0 := modeSatC_arg true (i := 0) (by decide)
@@ -696,7 +698,7 @@ theorem cfbFinal_sat (post : Spec.Cast5.cfbFinalSig.Post Arm.abi.ptrBits) :
     all_goals first | exact Region.disjoint_of_sep (by decide) | decide | rfl | exact Or.inl rfl
 
 theorem cfbFinalFrame_sat (post : Spec.Cast5.cfbFinalSig.Post Arm.abi.ptrBits) :
-    ∃ s, (Spec.Cast5.cfbFinalSig.contract (Arm.abi.withConsts ecbConsts) (Spec.Cast5.cfbFinalPre Arm.abi.ptrBits) post
+    ∃ s, (Spec.Cast5.cfbFinalSig.contract (Arm.abi.withConsts Impl.Cast5.ecbConsts) (Spec.Cast5.cfbFinalPre Arm.abi.ptrBits) post
       true (8 + 328)).pre s := by
   refine ⟨frameSatC true, ?_⟩
   have a0 := frameSatC_arg true (i := 0) (by decide)
@@ -718,7 +720,7 @@ theorem cfbEncryptFinalTaint : FinalTaint (ecbCore true) cfbEnc :=
   ⟨cfbEncryptTaint.pro, ⟨_, by taint_decide⟩, ⟨_, by taint_decide⟩, cfbEncryptTaint.epi⟩
 
 theorem cfbEncryptFinal_implies : (seqFinalArm (ecbCore true) (ecbSpec true) cfbEnc).Implies
-    (Proof.Cast5.modeScratchContract (Arm.abi.withConsts ecbConsts) Spec.Cast5.cfbFinalSig 39
+    (Proof.Cast5.modeScratchContract (Arm.abi.withConsts Impl.Cast5.ecbConsts) Spec.Cast5.cfbFinalSig 39
       (Spec.Cast5.cfbFinalPre Arm.abi.ptrBits) (Proof.Cast5.cfbEncFinalPost Arm.abi.ptrBits) 8) where
   pre s h := by
     unfold Proof.Cast5.modeScratchContract Sig.scratchContract at h
@@ -747,7 +749,7 @@ theorem cfbEncryptFinal_implies : (seqFinalArm (ecbCore true) (ecbSpec true) cfb
   sat := cfbFinal_sat _
 
 theorem cfbEncryptFinal_verified : Verified Arm.target cfbEncryptFinal
-    (Proof.Cast5.modeScratchContract (Arm.abi.withConsts ecbConsts) Spec.Cast5.cfbFinalSig 39
+    (Proof.Cast5.modeScratchContract (Arm.abi.withConsts Impl.Cast5.ecbConsts) Spec.Cast5.cfbFinalSig 39
       (Spec.Cast5.cfbFinalPre Arm.abi.ptrBits) (Proof.Cast5.cfbEncFinalPost Arm.abi.ptrBits) 8) :=
   seqFinal_verified (ecbSpec true) (cfbEnc_finalOk _ (by decide) (by decide) (by decide)) cfbEncryptFinalTaint
     cfbEncryptFinal_implies
@@ -756,7 +758,7 @@ theorem cfbEncryptFinal_verified : Verified Arm.target cfbEncryptFinal
 cleanup (`scrubAll`) zeroes. -/
 theorem cfbEncryptFinal_framed :
     Verified Arm.target (Impl.StackScratch.Arm.withStackScratch 328 1 cfbEncryptFinal)
-      (Proof.Cast5.cfbEncryptFinalRoundsContract (Arm.abi.withConsts ecbConsts) 336) :=
+      (Proof.Cast5.cfbEncryptFinalRoundsContract (Arm.abi.withConsts Impl.Cast5.ecbConsts) 336) :=
   Arm.Verified.stackScratchC (c₀ := (s1234Sym, s1234)) (cs := []) (sig := Spec.Cast5.cfbFinalSig)
     (nm := "scratch") (e := .u64) (n := 39) (pre := Spec.Cast5.cfbFinalPre Arm.abi.ptrBits)
     (post := Proof.Cast5.cfbEncFinalPost Arm.abi.ptrBits) (wa := true) (stack := 8) (m := 1) (bytes := 328)
@@ -768,7 +770,7 @@ theorem cfbDecryptFinalTaint : FinalTaint (ecbCore true) cfbDecF :=
   ⟨cfbDecryptTaint.pro, ⟨_, by taint_decide⟩, ⟨_, by taint_decide⟩, cfbDecryptTaint.epi⟩
 
 theorem cfbDecryptFinal_implies : (seqFinalArm (ecbCore true) (ecbSpec true) cfbDecF).Implies
-    (Proof.Cast5.modeScratchContract (Arm.abi.withConsts ecbConsts) Spec.Cast5.cfbFinalSig 39
+    (Proof.Cast5.modeScratchContract (Arm.abi.withConsts Impl.Cast5.ecbConsts) Spec.Cast5.cfbFinalSig 39
       (Spec.Cast5.cfbFinalPre Arm.abi.ptrBits) (Proof.Cast5.cfbDecFinalPost Arm.abi.ptrBits) 8) where
   pre s h := by
     unfold Proof.Cast5.modeScratchContract Sig.scratchContract at h
@@ -797,7 +799,7 @@ theorem cfbDecryptFinal_implies : (seqFinalArm (ecbCore true) (ecbSpec true) cfb
   sat := cfbFinal_sat _
 
 theorem cfbDecryptFinal_verified : Verified Arm.target cfbDecryptFinal
-    (Proof.Cast5.modeScratchContract (Arm.abi.withConsts ecbConsts) Spec.Cast5.cfbFinalSig 39
+    (Proof.Cast5.modeScratchContract (Arm.abi.withConsts Impl.Cast5.ecbConsts) Spec.Cast5.cfbFinalSig 39
       (Spec.Cast5.cfbFinalPre Arm.abi.ptrBits) (Proof.Cast5.cfbDecFinalPost Arm.abi.ptrBits) 8) :=
   seqFinal_verified (ecbSpec true) (cfbDecF_finalOk _ (by decide) (by decide) (by decide)) cfbDecryptFinalTaint
     cfbDecryptFinal_implies
@@ -806,7 +808,7 @@ theorem cfbDecryptFinal_verified : Verified Arm.target cfbDecryptFinal
 cleanup (`scrubAll`) zeroes. -/
 theorem cfbDecryptFinal_framed :
     Verified Arm.target (Impl.StackScratch.Arm.withStackScratch 328 1 cfbDecryptFinal)
-      (Proof.Cast5.cfbDecryptFinalRoundsContract (Arm.abi.withConsts ecbConsts) 336) :=
+      (Proof.Cast5.cfbDecryptFinalRoundsContract (Arm.abi.withConsts Impl.Cast5.ecbConsts) 336) :=
   Arm.Verified.stackScratchC (c₀ := (s1234Sym, s1234)) (cs := []) (sig := Spec.Cast5.cfbFinalSig)
     (nm := "scratch") (e := .u64) (n := 39) (pre := Spec.Cast5.cfbFinalPre Arm.abi.ptrBits)
     (post := Proof.Cast5.cfbDecFinalPost Arm.abi.ptrBits) (wa := true) (stack := 8) (m := 1) (bytes := 328)
@@ -817,7 +819,7 @@ theorem cfbDecryptFinal_framed :
 /-! ## OFB of a message's last piece -/
 
 theorem ofbFinal_sat (post : Spec.Cast5.ofbFinalSig.Post Arm.abi.ptrBits) :
-    ∃ s, (Proof.Cast5.modeScratchContract (Arm.abi.withConsts ecbConsts) Spec.Cast5.ofbFinalSig 39
+    ∃ s, (Proof.Cast5.modeScratchContract (Arm.abi.withConsts Impl.Cast5.ecbConsts) Spec.Cast5.ofbFinalSig 39
       (Spec.Cast5.ofbFinalPre Arm.abi.ptrBits) post 8).pre s := by
   refine ⟨modeSatC true, ?_⟩
   have a0 := modeSatC_arg true (i := 0) (by decide)
@@ -838,7 +840,7 @@ theorem ofbFinal_sat (post : Spec.Cast5.ofbFinalSig.Post Arm.abi.ptrBits) :
     all_goals first | exact Region.disjoint_of_sep (by decide) | decide | rfl | exact Or.inl rfl
 
 theorem ofbFinalFrame_sat (post : Spec.Cast5.ofbFinalSig.Post Arm.abi.ptrBits) :
-    ∃ s, (Spec.Cast5.ofbFinalSig.contract (Arm.abi.withConsts ecbConsts) (Spec.Cast5.ofbFinalPre Arm.abi.ptrBits) post
+    ∃ s, (Spec.Cast5.ofbFinalSig.contract (Arm.abi.withConsts Impl.Cast5.ecbConsts) (Spec.Cast5.ofbFinalPre Arm.abi.ptrBits) post
       true (8 + 328)).pre s := by
   refine ⟨frameSatC true, ?_⟩
   have a0 := frameSatC_arg true (i := 0) (by decide)
@@ -860,7 +862,7 @@ theorem ofbFinalTaint : FinalTaint (ecbCore true) VG.Impl.Modes.Arm.ofb :=
   ⟨ofbTaint.pro, ⟨_, by taint_decide⟩, ⟨_, by taint_decide⟩, ofbTaint.epi⟩
 
 theorem ofbFinal_implies : (seqFinalArm (ecbCore true) (ecbSpec true) VG.Impl.Modes.Arm.ofb).Implies
-    (Proof.Cast5.modeScratchContract (Arm.abi.withConsts ecbConsts) Spec.Cast5.ofbFinalSig 39
+    (Proof.Cast5.modeScratchContract (Arm.abi.withConsts Impl.Cast5.ecbConsts) Spec.Cast5.ofbFinalSig 39
       (Spec.Cast5.ofbFinalPre Arm.abi.ptrBits) (Proof.Cast5.ofbFinalPost Arm.abi.ptrBits) 8) where
   pre s h := by
     unfold Proof.Cast5.modeScratchContract Sig.scratchContract at h
@@ -891,7 +893,7 @@ theorem ofbFinal_implies : (seqFinalArm (ecbCore true) (ecbSpec true) VG.Impl.Mo
   sat := ofbFinal_sat _
 
 theorem ofbFinal_verified : Verified Arm.target ofbFinal
-    (Proof.Cast5.modeScratchContract (Arm.abi.withConsts ecbConsts) Spec.Cast5.ofbFinalSig 39
+    (Proof.Cast5.modeScratchContract (Arm.abi.withConsts Impl.Cast5.ecbConsts) Spec.Cast5.ofbFinalSig 39
       (Spec.Cast5.ofbFinalPre Arm.abi.ptrBits) (Proof.Cast5.ofbFinalPost Arm.abi.ptrBits) 8) :=
   seqFinal_verified (ecbSpec true) (ofb_finalOk _ (by decide) (by decide) (by decide)) ofbFinalTaint
     ofbFinal_implies
@@ -900,7 +902,7 @@ theorem ofbFinal_verified : Verified Arm.target ofbFinal
 cleanup (`scrubAll`) zeroes. -/
 theorem ofbFinal_framed :
     Verified Arm.target (Impl.StackScratch.Arm.withStackScratch 328 1 ofbFinal)
-      (Proof.Cast5.ofbFinalRoundsContract (Arm.abi.withConsts ecbConsts) 336) :=
+      (Proof.Cast5.ofbFinalRoundsContract (Arm.abi.withConsts Impl.Cast5.ecbConsts) 336) :=
   Arm.Verified.stackScratchC (c₀ := (s1234Sym, s1234)) (cs := []) (sig := Spec.Cast5.ofbFinalSig)
     (nm := "scratch") (e := .u64) (n := 39) (pre := Spec.Cast5.ofbFinalPre Arm.abi.ptrBits)
     (post := Proof.Cast5.ofbFinalPost Arm.abi.ptrBits) (wa := true) (stack := 8) (m := 1) (bytes := 328)
@@ -1058,8 +1060,6 @@ theorem ofbFinalOut :
 /-! ## The code: frames and indirect calls -/
 
 theorem expandKey_noFrames : Impl.Cast5.Arm.expandKey.noFrames = true := by lit_decide
-theorem ecbEncrypt_noFrames : Impl.Cast5.Arm.ecbEncrypt.noFrames = true := by lit_decide
-theorem ecbDecrypt_noFrames : Impl.Cast5.Arm.ecbDecrypt.noFrames = true := by lit_decide
 
 /-! ## The stack the modes zeroed in a loop use (`scrubAll`, `Arm.Scrub.CodeOk`) -/
 
@@ -1080,6 +1080,104 @@ theorem ofb_code : CodeOk (Impl.StackScratch.Arm.withStackScratch 328 1 Impl.Cas
 theorem ofbFinal_code : CodeOk (Impl.StackScratch.Arm.withStackScratch 328 1 Impl.Cast5.Arm.ofbFinal) 336 := by
   lit_decide
 
+/-! ## ECB: a call of the code the modes call, with its working space pushed -/
+
+section
+
+open VG.Impl.Cast5.Arm VG.Impl.Modes.Arm
+open VG.Impl.Cast5 (s1234Sym s1234 ecbConsts)
+
+theorem ecbOut (dir : Spec.Cast5.Direction) :
+    PostOut (Spec.Cast5.ecbContract (Arm.abi.withConsts Impl.Cast5.ecbConsts) dir 8) (Spec.Cast5.ecbSig.retBits 32) :=
+  postOut_of_local (leak := none) (ScrubAbi.consts _) fun vs m m₁ m₂ r hlen hb h => by
+    match vs, hlen with
+    | [sch, rd, dt, ln, sc], _ =>
+      simp only [Spec.Cast5.ecbSig, Sig.bufs, List.mem_cons, List.not_mem_nil, or_false,
+        forall_eq_or_imp, forall_eq] at hb
+      show ∀ key, Spec.Cast5.KeySchedule m sch _ key → Spec.Cast5.blocksAt m₂ dt _ = _
+      intro key hk
+      rw [blocksAt_of0 hb.2.1 (lenC ln 8)]
+      exact h key hk
+
+theorem ecbWrapS_code (up : Bool) : CodeOk (Impl.Cast5.Arm.ecbCore up).wrapS 8 := by
+  have h := ecb_stack up
+  have hn : noIcall (Impl.Cast5.Arm.ecbCore up).code = true := by cases up <;> lit_decide
+  refine CodeOk.seq ((CodeOk.block _).mono (Nat.zero_le _))
+    (CodeOk.push (n := 0) (CodeOk.seq (CodeOk.call ⟨by omega_using [h], hn⟩) (CodeOk.block _)))
+
+/-- A state satisfying ECB's precondition (no blocks), with the table. -/
+def ecbSatC : State :=
+  { frameSatC true with
+    gpr := fun r => match r with | .r0 => 0x1000 | .r1 => 12 | .r2 => 0x3000 | _ => 0
+    rd := [⟨0x1000, 128⟩, ⟨0x8000, 4⟩, ⟨0x100000, 4096⟩]
+    wr := [⟨0x3000, 0⟩, ⟨0, 256⟩] }
+
+theorem ecb_sat (dir : Spec.Cast5.Direction) :
+    ∃ s, (Proof.Cast5.ecbRoundsContract (Arm.abi.withConsts Impl.Cast5.ecbConsts) dir 8).pre s := by
+  refine ⟨ecbSatC, ?_⟩
+  have a0 : stackArg ecbSatC 0 = 0 := modeSatMem_readW _ (by decide)
+  have held := modeSatMem_held
+  generalize e : ecbSatC = s at a0
+  sig_pre [Proof.Cast5.ecbRoundsContract, Spec.Cast5.ecbSig, Spec.Cast5.ecbPre, Arm.abi, Arm.argRegs,
+    Arm.reduceClassify, Arm.Loc.val, ecbConsts_eq, Abi.withConsts, Abi.constRegions, Abi.constsHeld, stackBelow,
+    s1234_length]
+  subst e
+  rw [a0]
+  refine ⟨by decide, by decide, by decide, fun i hi => held i (by rw [s1234_length]; exact hi), by decide, ?_, ?_⟩
+  · intro r hr
+    change r ∈ ([⟨0x3000, 0⟩, ⟨0, 256⟩] : List Region) at hr
+    simp only [List.mem_cons, List.not_mem_nil, or_false] at hr
+    rcases hr with rfl | rfl <;> exact Region.disjoint_of_sep (by decide)
+  · repeat' apply And.intro
+    all_goals first | exact Region.disjoint_of_sep (by decide) | decide | rfl | exact Or.inl rfl
+
+/-- ECB's contract under the subkeys, with the 8 bytes of the call's push,
+is what the call of its code meets. -/
+theorem ecbWrapS_implies (up : Bool) :
+    (wrapSContract (ecbSpec up)).Implies (Proof.Cast5.ecbRoundsContract (Arm.abi.withConsts Impl.Cast5.ecbConsts) (upDir up) 8) where
+  pre s h := by
+    obtain ⟨hp, hdrop, held, tabs, tAl⟩ := pre_consts.mp h
+    sig_pre [Proof.Cast5.ecbRoundsContract, Spec.Cast5.ecbSig, Spec.Cast5.ecbPre, Arm.abi, Arm.argRegs,
+      Arm.reduceClassify, Arm.Loc.val, stackBelow] at hp
+    obtain ⟨stk, spF, rd', wr, kd, ks, ds, da, sa, bk, bd, bs, ba, fK, fD, fS, rr⟩ := hp
+    simp only [List.length_singleton] at hdrop
+    have e := List.take_append_drop (s.rd.length - 1) s.rd
+    rw [rd', hdrop] at e
+    refine ⟨stk, spF, e.symm, by cases up <;> exact wr, kd, ks, by cases up <;> exact ds,
+      by cases up <;> exact da, sa, bk, by cases up <;> exact bd, bs, ba, fK, by cases up <;> exact fD, fS,
+      fun _ => rr, held, fun t ht => ⟨(tabs t ht).1, (tabs t ht).2.1, (tabs t ht).2.2 _ (by simp [Arm.abi, stackBelow, ecbSpec])⟩,
+      tAl, fun k hk => by cases up <;> cases hk⟩
+  post s s' _ h := by
+    refine post_consts.mpr ?_
+    sig_post [Proof.Cast5.ecbRoundsContract, Spec.Cast5.ecbSig, Proof.Cast5.ecbRoundsPost, Arm.abi, Arm.argRegs,
+      Arm.reduceClassify, Arm.Loc.val]
+    change VG.Proof.Modes.blocksOf 8 s'.mem (State.addr (s.gpr .r2)) (s.gpr .r3).toNat =
+      (VG.Proof.Modes.blocksOf 8 s.mem (State.addr (s.gpr .r2)) (s.gpr .r3).toNat).map
+        (Proof.Cast5.dirCipher up (Spec.Cast5.scheduleAt s.mem (State.addr (s.gpr .r0))) (s.gpr .r1).toNat) at h
+    simp only [State.addr] at h
+    rw [blocksOf_eq, blocksOf_eq, List.map_map] at h
+    refine (List.map_inj_right (fun a b e => Vector.toList_inj.mp e)).1 ?_
+    rw [h, Spec.Cast5.ecb.eq_def, List.map_map]
+    refine List.map_congr_left fun v _ => ?_
+    simp only [Function.comp, dirCipher_toList]
+    rfl
+  pub s₁ s₂ _ _ h := by
+    obtain ⟨hp, hs⟩ := pub_consts.mp h
+    sig_pub [Proof.Cast5.ecbRoundsContract, Spec.Cast5.ecbSig, Arm.abi, Arm.argRegs, Arm.reduceClassify,
+      Arm.Loc.val] at hp
+    exact ⟨hp.1, hp.2.1, hp.2.2.1, hp.2.2.2.1, fun _ => hp.2.2.2.2.1, hp.2.2.2.2.2,
+      fun x hx => symAddr_eq_iff.mp (hs x hx)⟩
+  sat := ecb_sat _
+
+/-- `vg_cast5_ecb_encrypt` (`up`) or `vg_cast5_ecb_decrypt`, by its
+contract under the subkeys: the call of its code. -/
+theorem ecbWrapS_verified (up : Bool) :
+    Verified Arm.target (Impl.Cast5.Arm.ecbCore up).wrapS
+      (Proof.Cast5.ecbRoundsContract (Arm.abi.withConsts Impl.Cast5.ecbConsts) (upDir up) 8) :=
+  wrapS_verified (ecbSpec up) (by cases up <;> decide) (ecbWrapS_implies up)
+
+end
+
 end VG.Proof.Cast5.Arm.Scrub
 
 namespace VG.Proof.Cast5.Arm.Fn
@@ -1097,20 +1195,20 @@ theorem expandKey :
 /-- `vg_cast5_ecb_encrypt`. -/
 theorem ecbEncrypt :
     VerifiedScrubbed target Impl.Cast5.Arm.Fn.ecbEncrypt
-      (Spec.Cast5.ecbEncryptContract (abi.withConsts Impl.Cast5.ecbConsts)) 0 :=
-  verifiedScrubbed (api := Spec.Cast5.ecbEncryptApi)
-    { code := Impl.Cast5.Arm.ecbEncrypt
-      verified := Proof.Cast5.ecbEncrypt_keyed Proof.Cast5.Arm.ecbEncrypt_verified }
-    Scrub.ecbEncrypt_noFrames
+      (Spec.Cast5.ecbEncryptContract (abi.withConsts Impl.Cast5.ecbConsts) 8) 0 :=
+  verifiedScrubbedAll (api := Spec.Cast5.ecbEncryptApi)
+    { code := (Impl.Cast5.Arm.ecbCore true).wrapS
+      verified := Proof.Cast5.ecbEncrypt_keyed (Scrub.ecbWrapS_verified true) }
+    (Scrub.ecbOut _) (scrubSideF_of (Scrub.ecbWrapS_code true) (by decide) _)
 
 /-- `vg_cast5_ecb_decrypt`. -/
 theorem ecbDecrypt :
     VerifiedScrubbed target Impl.Cast5.Arm.Fn.ecbDecrypt
-      (Spec.Cast5.ecbDecryptContract (abi.withConsts Impl.Cast5.ecbConsts)) 0 :=
-  verifiedScrubbed (api := Spec.Cast5.ecbDecryptApi)
-    { code := Impl.Cast5.Arm.ecbDecrypt
-      verified := Proof.Cast5.ecbDecrypt_keyed Proof.Cast5.Arm.ecbDecrypt_verified }
-    Scrub.ecbDecrypt_noFrames
+      (Spec.Cast5.ecbDecryptContract (abi.withConsts Impl.Cast5.ecbConsts) 8) 0 :=
+  verifiedScrubbedAll (api := Spec.Cast5.ecbDecryptApi)
+    { code := (Impl.Cast5.Arm.ecbCore false).wrapS
+      verified := Proof.Cast5.ecbDecrypt_keyed (Scrub.ecbWrapS_verified false) }
+    (Scrub.ecbOut _) (scrubSideF_of (Scrub.ecbWrapS_code false) (by decide) _)
 
 /-- `vg_cast5_cbc_encrypt_chained`. -/
 theorem cbcEncryptChained :

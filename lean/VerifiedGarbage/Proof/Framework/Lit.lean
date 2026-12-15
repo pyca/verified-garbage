@@ -613,6 +613,52 @@ theorem isSomeK_eq : @Option.isSome.{0} = @isSomeK := by funext α o; cases o <;
 theorem andK_eq : and = andK := by funext a b; cases a <;> rfl
 theorem orK_eq : or = orK := by funext a b; cases a <;> rfl
 
+/-! The decimal digits of a number, which names of calls interpolate
+(`s!"vg_rsa_mul_{o}_{a}_{b}"`): core does not expose the definition of
+`Nat.repr` (nor of `Nat.toDigits`), so the kernel cannot evaluate it, and
+code with such a name had no literal. `reprK` is the same function, by the
+recursors, proven equal to it from core's theorems about it. -/
+
+/-- The decimal digits of `n` before `ds`, for `n < f`. -/
+noncomputable def digitsK (f : Nat) : Nat → List Char → List Char :=
+  Nat.rec (motive := fun _ => Nat → List Char → List Char) (fun _ ds => ds)
+    (fun _ r n ds => Bool.rec (r (n / 10) (Char.ofNat (48 + n % 10) :: ds))
+      (Char.ofNat (48 + n % 10) :: ds) (Nat.beq (n / 10) 0)) f
+noncomputable def reprK (n : Nat) : String := String.ofList (digitsK (n + 1) n [])
+@[instance_reducible] noncomputable def instToStringNatK : ToString Nat := ⟨reprK⟩
+theorem digitChar_of_lt_ten : ∀ d, d < 10 → Nat.digitChar d = Char.ofNat (48 + d)
+  | 0, _ => Nat.digitChar_eq_zero.2 rfl
+  | 1, _ => Nat.digitChar_eq_one.2 rfl
+  | 2, _ => Nat.digitChar_eq_two.2 rfl
+  | 3, _ => Nat.digitChar_eq_three.2 rfl
+  | 4, _ => Nat.digitChar_eq_four.2 rfl
+  | 5, _ => Nat.digitChar_eq_five.2 rfl
+  | 6, _ => Nat.digitChar_eq_six.2 rfl
+  | 7, _ => Nat.digitChar_eq_seven.2 rfl
+  | 8, _ => Nat.digitChar_eq_eight.2 rfl
+  | 9, _ => Nat.digitChar_eq_nine.2 rfl
+  | _ + 10, h => absurd h (by omega)
+theorem digitsK_succ (f n : Nat) (ds : List Char) : digitsK (f + 1) n ds =
+    Bool.rec (motive := fun _ => List Char) (digitsK f (n / 10) (Char.ofNat (48 + n % 10) :: ds))
+      (Char.ofNat (48 + n % 10) :: ds) (Nat.beq (n / 10) 0) := rfl
+theorem digitsK_eq : ∀ f n ds, n < f → digitsK f n ds = Nat.toDigits 10 n ++ ds
+  | 0, _, _, h => absurd h (Nat.not_lt_zero _)
+  | f + 1, n, ds, h => by
+    rw [digitsK_succ, ← digitChar_of_lt_ten (n % 10) (Nat.mod_lt _ (by decide))]
+    cases hb : Nat.beq (n / 10) 0
+    · have h0 := Nat.ne_of_beq_eq_false hb
+      rw [Nat.toDigits_of_base_le (by decide) (by omega), digitsK_eq f (n / 10) _ (by omega),
+        List.append_assoc, List.singleton_append]
+    · have h0 := Nat.eq_of_beq_eq_true hb
+      rw [Nat.toDigits_of_lt_base (by omega), Nat.mod_eq_of_lt (by omega : n < 10),
+        List.singleton_append]
+theorem reprK_eq : Nat.repr = reprK := by
+  funext n
+  rw [Nat.repr_eq_ofList_toDigits, reprK, digitsK_eq _ _ _ (Nat.lt_succ_self n), List.append_nil]
+theorem instToStringNatK_eq : instToStringNat = instToStringNatK := by
+  show (⟨fun n => @toString Nat instToStringNat n⟩ : ToString Nat) = ⟨reprK⟩
+  congr 1; funext n; rw [Nat.toString_eq_repr, reprK_eq]
+
 /-- The functions of core (and of the notations above) with one for the
 kernel, and the proof that it is the same. -/
 meta def kernelPrims : List (Name × Name × Name) :=
@@ -636,7 +682,8 @@ meta def kernelPrims : List (Name × Name × Name) :=
     (``beqNat, ``Nat.beq, ``beqNat_eq), (``and, ``andK, ``andK_eq), (``or, ``orK, ``orK_eq),
     (``not, ``notK, ``notK_eq), (``cond, ``condK, ``condK_eq), (``Option.bind, ``bindK, ``bindK_eq),
     (``Option.map, ``optMapK, ``optMapK_eq), (``Option.getD, ``getDK, ``getDK_eq),
-    (``Option.isSome, ``isSomeK, ``isSomeK_eq)]
+    (``Option.isSome, ``isSomeK, ``isSomeK_eq), (``Nat.repr, ``reprK, ``reprK_eq),
+    (``instToStringNat, ``instToStringNatK, ``instToStringNatK_eq)]
 
 /-- Whether `ls` are the levels at which a function of `kernelPrims` has one
 for the kernel. -/

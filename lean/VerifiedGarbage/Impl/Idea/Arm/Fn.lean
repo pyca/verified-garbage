@@ -6,13 +6,15 @@ public import VerifiedGarbage.Impl.Idea.Arm.FbFinal
 public import VerifiedGarbage.Impl.StackScratch.Arm
 public import VerifiedGarbage.Impl.Scrub.Arm
 public import VerifiedGarbage.Impl.Scrub.Arm.Sel
+public import VerifiedGarbage.Impl.Modes.Arm.Wrap
 
 /-!
 # IDEA on ARMv7, as emitted
 
 Each function's code followed by its cleanup (`Impl/Scrub/Arm.lean`): for
 key expansion, which has no frame, the registers a callee may change set to
-constants (`scrub`); for key inversion and ECB, first the stack their
+constants (`scrub`); for key inversion and ECB (a call of the code the
+modes call, `Core.wrap`), first the stack their
 contracts reserve, where their frames were, zeroed (`scrubAll`); for the modes,
 which wipe their own working space, first only the words of that stack that
 the residue analysis (`Arm.rtaint`) finds may differ between two runs
@@ -33,8 +35,10 @@ def expandKey : Prog isa := scrub 0 Impl.Idea.Arm.expandKey
 /-- `vg_idea_invert_key`. -/
 def invertKey : Prog isa := scrubAll 0 24 (withRegScratch 24 .r2 Impl.Idea.Arm.invertKey)
 
-/-- `vg_idea_ecb`. -/
-def ecb : Prog isa := scrubAll 0 32 Impl.Idea.Arm.ecbCode
+/-- `vg_idea_ecb`: a call of its code as the modes call it,
+`vg_idea_ecb_entry` (`Impl.Idea.Arm.ecbCore`, `Core.wrap`), so that the code
+is in the crate once. -/
+def ecb : Prog isa := scrubAll 0 40 Impl.Idea.Arm.ecbCore.wrap
 
 /-- The words the modes leave secret. -/
 def modeWords : List Nat := List.range' 0 10

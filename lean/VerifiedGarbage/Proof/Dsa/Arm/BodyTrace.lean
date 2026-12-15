@@ -193,18 +193,21 @@ theorem sign_trace {base : Addr} {size₁ size₂ pLen qLen nP nQ c : Nat} {ins 
       (X₆.C₂.inp mq).value (by omega_arith) D₂.hQo (by omega_arith) (by omega_arith) (by omega_arith)) fun _ _ => trivial)
     fun _ _ _ _ => SameTrace.block_nil
 
-theorem verifyScalars_trace {base : Addr} {size₁ size₂ pLen qLen nP nQ c : Nat} {ins : List (Pointer × Nat)}
+theorem verify_trace {base : Addr} {size₁ size₂ pLen qLen nP nQ c : Nat} {ins : List (Pointer × Nat)}
     {val₁ val₂ : Pointer → Nat} {s₁ s₂ : State} (X : Pair base size₁ size₂ pLen qLen nP nQ ins val₁ val₂ s₁ s₂)
-    (mq : (.input .q, qLen) ∈ ins) (mr : (.input .signature, qLen) ∈ ins) (ms : (.signatureS, qLen) ∈ ins)
+    (mp : (.input .p, pLen) ∈ ins) (mq : (.input .q, qLen) ∈ ins) (mg : (.input .g, pLen) ∈ ins)
+    (my : (.input .y, pLen) ∈ ins) (mr : (.input .signature, qLen) ∈ ins) (ms : (.signatureS, qLen) ∈ ins)
     (md : (.input .digest, c) ∈ ins)
     (hc₁ : countValue base s₁ Core.digestPrefix = c) (hc₂ : countValue base s₂ Core.digestPrefix = c)
     (D₁ : DomainOk (val₁ (.input .p)) (val₁ (.input .q))) (D₂ : DomainOk (val₂ (.input .p)) (val₂ (.input .q))) :
-    SameTrace isa (Core.verifyScalars umaal qLen) s₁ s₂ := by
+    SameTrace isa (Core.verify umaal pLen qLen) s₁ s₂ := by
   obtain ⟨q4, qp, p384, q32, pw, qw⟩ := X.C₁.S.lens
   have b₁ := X.C₁.S.big
   have b₂ := X.C₂.S.big
   have hQ₁ := D₁.hQ
   have hQ₂ := D₂.hQ
+  have Lt : Impl.Dsa.Layout.t = 14944 := rfl
+  have Lt2 : Impl.Dsa.Layout.t2 = 15328 := rfl
   have Li : Impl.Dsa.Layout.inverse = 14784 := rfl
   have Lu : Impl.Dsa.Layout.u = 14816 := rfl
   have Lv : Impl.Dsa.Layout.v = 14848 := rfl
@@ -213,9 +216,9 @@ theorem verifyScalars_trace {base : Addr} {size₁ size₂ pLen qLen nP nQ c : N
   have ok : ∀ o, o < 2 ^ 16 → PtrOk (.local o) := local_ptrOk
   obtain ws : ∀ {a b : State} {s₁' s₂' : Nat}, Ws a base s₁' → Ws b base s₂' → ∀ o, PtrEq base a b (.local o) :=
     fun h₁ h₂ o => ptrEq_local h₁ h₂ o
-  simp only [Core.verifyScalars, Core.sequence, List.foldr]
+  simp only [Core.verify, Core.verifyScalars, Core.verifyPowers, Core.sequence, List.foldr]
   -- `w = s^(q-2) mod q`
-  refine (SameTrace.seq (power_trace (output := Impl.Dsa.Layout.inverse)
+  refine SameTrace.assoc_left (SameTrace.seq (power_trace (output := Impl.Dsa.Layout.inverse)
       (X.C₁.opPre mq X.C₁.S.wq (by omega_arith) D₁.hQo) (X.C₂.opPre mq X.C₁.S.wq (by omega_arith) D₂.hQo)
       (X.C₁.inp ms).toReady (X.C₂.inp ms).toReady
       (localReady (o := Impl.Dsa.Layout.qMinusTwo) X.C₁.S.ws (by omega_arith) (by omega_arith) (by omega_arith))
@@ -238,7 +241,7 @@ theorem verifyScalars_trace {base : Addr} {size₁ size₂ pLen qLen nP nQ c : N
   obtain I₂ := X₁.C₂.inp md
   rw [← (countValue_run A₁).trans hc₁] at I₁
   rw [← (countValue_run A₂).trans hc₂] at I₂
-  refine (SameTrace.seq (reduce_trace (output := Impl.Dsa.Layout.z) (count := Core.digestPrefix)
+  refine SameTrace.assoc_left (SameTrace.seq (reduce_trace (output := Impl.Dsa.Layout.z) (count := Core.digestPrefix)
       (X₁.C₁.opPre mq X.C₁.S.wq (by omega_arith) D₁.hQo) (X₁.C₂.opPre mq X.C₁.S.wq (by omega_arith) D₂.hQo)
       (by decide : Impl.Dsa.Layout.Field.digest ≠ .mask) (by simp only [CountOk, Core.digestPrefix]; decide)
       (X₁.E _ mq) (X₁.E _ md) (((countValue_run A₁).trans hc₁).trans ((countValue_run A₂).trans hc₂).symm)
@@ -252,7 +255,7 @@ theorem verifyScalars_trace {base : Addr} {size₁ size₂ pLen qLen nP nQ c : N
     fun v₁ v₂ ⟨_, St₁⟩ ⟨_, St₂⟩ => ?_)
   obtain X₂ := X₁.run (St₁.run (.inr ⟨by omega_arith, by omega_arith⟩)) (St₂.run (.inr ⟨by omega_arith, by omega_arith⟩))
   -- `u₁ = z w mod q`
-  refine (SameTrace.seq (productMod_trace (output := Impl.Dsa.Layout.u)
+  refine SameTrace.assoc_left (SameTrace.seq (productMod_trace (output := Impl.Dsa.Layout.u)
       (X₂.C₁.opPre mq X.C₁.S.wq (by omega_arith) D₁.hQo) (X₂.C₂.opPre mq X.C₁.S.wq (by omega_arith) D₂.hQo)
       (localReady (o := Impl.Dsa.Layout.z) X₂.C₁.S.ws (by omega_arith) (by omega_arith) (by omega_arith))
       (localReady (o := Impl.Dsa.Layout.z) X₂.C₂.S.ws (by omega_arith) (by omega_arith) (by omega_arith))
@@ -270,7 +273,7 @@ theorem verifyScalars_trace {base : Addr} {size₁ size₂ pLen qLen nP nQ c : N
     fun v₁ v₂ ⟨_, St₁⟩ ⟨_, St₂⟩ => ?_)
   obtain X₃ := X₂.run (St₁.run (.inr ⟨by omega_arith, by omega_arith⟩)) (St₂.run (.inr ⟨by omega_arith, by omega_arith⟩))
   -- `u₂ = r w mod q`
-  refine (SameTrace.seq (productMod_trace (output := Impl.Dsa.Layout.v)
+  refine SameTrace.assoc_left (SameTrace.seq (productMod_trace (output := Impl.Dsa.Layout.v)
       (X₃.C₁.opPre mq X.C₁.S.wq (by omega_arith) D₁.hQo) (X₃.C₂.opPre mq X.C₁.S.wq (by omega_arith) D₂.hQo)
       (X₃.C₁.inp mr).toReady (X₃.C₂.inp mr).toReady
       (localReady (o := Impl.Dsa.Layout.inverse) X₃.C₁.S.ws (by omega_arith) (by omega_arith) (by omega_arith))
@@ -283,47 +286,28 @@ theorem verifyScalars_trace {base : Addr} {size₁ size₂ pLen qLen nP nQ c : N
       (X₃.C₂.inp mr).toReady (localReady (o := Impl.Dsa.Layout.inverse) X₃.C₂.S.ws (by omega_arith) (by omega_arith) (by omega_arith))
       (X₃.C₂.inp mq).value (by omega_arith) D₂.hQo (by omega_arith) (by omega_arith) (by omega_arith))
     fun v₁ v₂ ⟨_, St₁⟩ ⟨_, St₂⟩ => ?_)
-  exact SameTrace.block_nil
-
-theorem verifyPowers_trace {base : Addr} {size₁ size₂ pLen qLen nP nQ : Nat} {ins : List (Pointer × Nat)}
-    {val₁ val₂ : Pointer → Nat} {s₁ s₂ : State} (X : Pair base size₁ size₂ pLen qLen nP nQ ins val₁ val₂ s₁ s₂)
-    (mp : (.input .p, pLen) ∈ ins) (mq : (.input .q, qLen) ∈ ins) (mg : (.input .g, pLen) ∈ ins)
-    (my : (.input .y, pLen) ∈ ins)
-    (D₁ : DomainOk (val₁ (.input .p)) (val₁ (.input .q))) (D₂ : DomainOk (val₂ (.input .p)) (val₂ (.input .q))) :
-    SameTrace isa (Core.verifyPowers umaal pLen qLen) s₁ s₂ := by
-  obtain ⟨q4, qp, p384, q32, pw, qw⟩ := X.C₁.S.lens
-  have b₁ := X.C₁.S.big
-  have b₂ := X.C₂.S.big
-  have hQ₁ := D₁.hQ
-  have hQ₂ := D₂.hQ
-  have Lt : Impl.Dsa.Layout.t = 14944 := rfl
-  have Lt2 : Impl.Dsa.Layout.t2 = 15328 := rfl
-  have Lu : Impl.Dsa.Layout.u = 14816 := rfl
-  have Lv : Impl.Dsa.Layout.v = 14848 := rfl
-  have ok : ∀ o, o < 2 ^ 16 → PtrOk (.local o) := local_ptrOk
-  obtain ws : ∀ {a b : State} {s₁' s₂' : Nat}, Ws a base s₁' → Ws b base s₂' → ∀ o, PtrEq base a b (.local o) :=
-    fun h₁ h₂ o => ptrEq_local h₁ h₂ o
-  simp only [Core.verifyPowers, Core.sequence, List.foldr]
+  obtain X₄ := X₃.run (St₁.run (.inr ⟨by omega_arith, by omega_arith⟩)) (St₂.run (.inr ⟨by omega_arith, by omega_arith⟩))
+  refine SameTrace.nil_seq ?_
   -- `g^u₁ y^u₂ mod p`
   refine SameTrace.seq (power2_trace (output := Impl.Dsa.Layout.t)
-      (X.C₁.opPre mp X.C₁.S.wp D₁.hP D₁.hPo) (X.C₂.opPre mp X.C₁.S.wp D₂.hP D₂.hPo)
-      (X.C₁.inp mg).toReady (X.C₂.inp mg).toReady
-      (localReady (o := Impl.Dsa.Layout.u) X.C₁.S.ws (by omega_arith) (by omega_arith) (by omega_arith))
-      (localReady (o := Impl.Dsa.Layout.u) X.C₂.S.ws (by omega_arith) (by omega_arith) (by omega_arith))
-      (X.C₁.inp my).toReady (X.C₂.inp my).toReady
-      (localReady (o := Impl.Dsa.Layout.v) X.C₁.S.ws (by omega_arith) (by omega_arith) (by omega_arith))
-      (localReady (o := Impl.Dsa.Layout.v) X.C₂.S.ws (by omega_arith) (by omega_arith) (by omega_arith))
-      (X.E _ mp) (X.E _ mg) (ws X.C₁.S.ws X.C₂.S.ws _) (X.E _ my) (ws X.C₁.S.ws X.C₂.S.ws _) q4 qp qw X.P q32)
-    (power2_ok (output := Impl.Dsa.Layout.t) X.C₁.S.ws (by omega_arith) X.C₁.S.wp q4 qp qw (X.C₁.inp mp).toReady
-      (X.C₁.inp mg).toReady (localReady (o := Impl.Dsa.Layout.u) X.C₁.S.ws (by omega_arith) (by omega_arith) (by omega_arith))
-      (X.C₁.inp my).toReady (localReady (o := Impl.Dsa.Layout.v) X.C₁.S.ws (by omega_arith) (by omega_arith) (by omega_arith))
-      (X.C₁.inp mp).value D₁.hP D₁.hPo (by omega_arith) (by omega_arith) (by omega_arith) q32)
-    (power2_ok (output := Impl.Dsa.Layout.t) X.C₂.S.ws (by omega_arith) X.C₁.S.wp q4 qp qw (X.C₂.inp mp).toReady
-      (X.C₂.inp mg).toReady (localReady (o := Impl.Dsa.Layout.u) X.C₂.S.ws (by omega_arith) (by omega_arith) (by omega_arith))
-      (X.C₂.inp my).toReady (localReady (o := Impl.Dsa.Layout.v) X.C₂.S.ws (by omega_arith) (by omega_arith) (by omega_arith))
-      (X.C₂.inp mp).value D₂.hP D₂.hPo (by omega_arith) (by omega_arith) (by omega_arith) q32)
+      (X₄.C₁.opPre mp X.C₁.S.wp D₁.hP D₁.hPo) (X₄.C₂.opPre mp X.C₁.S.wp D₂.hP D₂.hPo)
+      (X₄.C₁.inp mg).toReady (X₄.C₂.inp mg).toReady
+      (localReady (o := Impl.Dsa.Layout.u) X₄.C₁.S.ws (by omega_arith) (by omega_arith) (by omega_arith))
+      (localReady (o := Impl.Dsa.Layout.u) X₄.C₂.S.ws (by omega_arith) (by omega_arith) (by omega_arith))
+      (X₄.C₁.inp my).toReady (X₄.C₂.inp my).toReady
+      (localReady (o := Impl.Dsa.Layout.v) X₄.C₁.S.ws (by omega_arith) (by omega_arith) (by omega_arith))
+      (localReady (o := Impl.Dsa.Layout.v) X₄.C₂.S.ws (by omega_arith) (by omega_arith) (by omega_arith))
+      (X₄.E _ mp) (X₄.E _ mg) (ws X₄.C₁.S.ws X₄.C₂.S.ws _) (X₄.E _ my) (ws X₄.C₁.S.ws X₄.C₂.S.ws _) q4 qp qw X.P q32)
+    (power2_ok (output := Impl.Dsa.Layout.t) X₄.C₁.S.ws (by omega_arith) X.C₁.S.wp q4 qp qw (X₄.C₁.inp mp).toReady
+      (X₄.C₁.inp mg).toReady (localReady (o := Impl.Dsa.Layout.u) X₄.C₁.S.ws (by omega_arith) (by omega_arith) (by omega_arith))
+      (X₄.C₁.inp my).toReady (localReady (o := Impl.Dsa.Layout.v) X₄.C₁.S.ws (by omega_arith) (by omega_arith) (by omega_arith))
+      (X₄.C₁.inp mp).value D₁.hP D₁.hPo (by omega_arith) (by omega_arith) (by omega_arith) q32)
+    (power2_ok (output := Impl.Dsa.Layout.t) X₄.C₂.S.ws (by omega_arith) X.C₁.S.wp q4 qp qw (X₄.C₂.inp mp).toReady
+      (X₄.C₂.inp mg).toReady (localReady (o := Impl.Dsa.Layout.u) X₄.C₂.S.ws (by omega_arith) (by omega_arith) (by omega_arith))
+      (X₄.C₂.inp my).toReady (localReady (o := Impl.Dsa.Layout.v) X₄.C₂.S.ws (by omega_arith) (by omega_arith) (by omega_arith))
+      (X₄.C₂.inp mp).value D₂.hP D₂.hPo (by omega_arith) (by omega_arith) (by omega_arith) q32)
     fun v₁ v₂ ⟨_, St₁⟩ ⟨_, St₂⟩ => ?_
-  obtain X₇ := X.run (St₁.run (.inr ⟨by omega_arith, by omega_arith⟩)) (St₂.run (.inr ⟨by omega_arith, by omega_arith⟩))
+  obtain X₇ := X₄.run (St₁.run (.inr ⟨by omega_arith, by omega_arith⟩)) (St₂.run (.inr ⟨by omega_arith, by omega_arith⟩))
   -- mod q
   exact SameTrace.seq (reduce_trace (output := Impl.Dsa.Layout.u) (count := .imm pLen)
       (X₇.C₁.opPre mq X.C₁.S.wq (by omega_arith) D₁.hQo) (X₇.C₂.opPre mq X.C₁.S.wq (by omega_arith) D₂.hQo)
@@ -339,20 +323,6 @@ theorem verifyPowers_trace {base : Addr} {size₁ size₂ pLen qLen nP nQ : Nat}
       (localReady X₇.C₂.S.ws (by omega_arith) (by simp only [countValue]; omega_arith) (by omega_arith))
       (X₇.C₂.inp mq).value D₂.hQ D₂.hQo (by omega_arith) (by omega_arith) (by omega_arith)) fun _ _ => trivial)
     fun _ _ _ _ => SameTrace.block_nil
-
-theorem verify_trace {base : Addr} {size₁ size₂ pLen qLen nP nQ c : Nat} {ins : List (Pointer × Nat)}
-    {val₁ val₂ : Pointer → Nat} {s₁ s₂ : State} (X : Pair base size₁ size₂ pLen qLen nP nQ ins val₁ val₂ s₁ s₂)
-    (mp : (.input .p, pLen) ∈ ins) (mq : (.input .q, qLen) ∈ ins) (mg : (.input .g, pLen) ∈ ins)
-    (my : (.input .y, pLen) ∈ ins) (mr : (.input .signature, qLen) ∈ ins) (ms : (.signatureS, qLen) ∈ ins)
-    (md : (.input .digest, c) ∈ ins)
-    (hc₁ : countValue base s₁ Core.digestPrefix = c) (hc₂ : countValue base s₂ Core.digestPrefix = c)
-    (D₁ : DomainOk (val₁ (.input .p)) (val₁ (.input .q))) (D₂ : DomainOk (val₂ (.input .p)) (val₂ (.input .q))) :
-    SameTrace isa (Core.verify umaal pLen qLen) s₁ s₂ := by
-  unfold Core.verify
-  exact SameTrace.seq (verifyScalars_trace X mq mr ms md hc₁ hc₂ D₁ D₂)
-    (verifyScalars_ok X.C₁.S (X.C₁.inp mq) (X.C₁.inp mr) (X.C₁.inp ms) (X.C₁.inp md) hc₁ rfl D₁.hQ D₁.hQo)
-    (verifyScalars_ok X.C₂.S (X.C₂.inp mq) (X.C₂.inp mr) (X.C₂.inp ms) (X.C₂.inp md) hc₂ rfl D₂.hQ D₂.hQo)
-    fun _ _ ⟨_, _, _, R₁⟩ ⟨_, _, _, R₂⟩ => verifyPowers_trace (X.run R₁.toRun R₂.toRun) mp mq mg my D₁ D₂
 
 end VG.Proof.Dsa.Arm
 

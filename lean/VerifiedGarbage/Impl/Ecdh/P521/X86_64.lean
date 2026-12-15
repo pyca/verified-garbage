@@ -19,14 +19,14 @@ complete additions, of the table and of the last iteration, a call of one
 function, `vg_p521_rcb3_tail`, and its doublings calls of one function,
 `vg_p521_ecdh_double` (`WinCfg.quadG`). -/
 def mulQJ4P521 : Prog isa :=
-  let c := Impl.Ecdsa.X86_64.p521
+  let c := Impl.Ecdsa.X86_64.p521.divs
   let K := c.winCfg PX PY BP
   .seq (.block (Cfg.maskK c)) <| .seq (c.winPrep (c.sl Impl.Ecdsa.X86_64.K)) <|
     WinCfg.windowJ K (Cfg.invWinProg c) (WinCfg.rcb3Call K "vg_p521_rcb3_tail" K.E K.P K.D)
       (WinCfg.rcb3Call K "vg_p521_rcb3_tail" K.R K.E K.D) (.call "vg_p521_ecdh_double")
 
 /-- `vg_ecdh_p521`. -/
-def exchangeP521 : Prog isa := Cfg.exchangeWith Impl.Ecdsa.X86_64.p521 mulQJ4P521
+def exchangeP521 : Prog isa := Cfg.exchangeWith Impl.Ecdsa.X86_64.p521.divs mulQJ4P521
 
 /-- `vg_ecdh_p521` with its calls of `vg_p521_rcb3_tail` written out
 (`Cfg.mulQJ4`), and the products of `vg_p521_check_point` too (`flat`),

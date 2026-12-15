@@ -883,37 +883,41 @@ variable {umaal : Bool}
 abbrev verifyValue (P Q G Y R S D : Nat) : Nat :=
   (G ^ (D % Q * (S ^ (Q - 2) % Q) % Q) % P * (Y ^ (R * (S ^ (Q - 2) % Q) % Q) % P) % P) % Q
 
-/-- The scalars `u₁ = (z mod q) w mod q` and `u₂ = r w mod q`, `w = s^E mod q` for the
-exponent `E` stored at `qMinusTwo` (q − 2 in a run that stored it). -/
-theorem verifyScalars_ok {s : State} {base : Addr} {size pLen qLen nP nQ Q R S D c E : Nat}
-    (Sc : Sched s base size pLen qLen nP nQ) (Iq : Input s base size (.input .q) qLen Q)
+theorem verify_ok {s : State} {base : Addr} {size pLen qLen nP nQ P Q G Y R S D c : Nat}
+    (Sc : Sched s base size pLen qLen nP nQ)
+    (Ip : Input s base size (.input .p) pLen P) (Iq : Input s base size (.input .q) qLen Q)
+    (Ig : Input s base size (.input .g) pLen G) (Iy : Input s base size (.input .y) pLen Y)
     (Ir : Input s base size (.input .signature) qLen R) (Is : Input s base size .signatureS qLen S)
     (Id : Input s base size (.input .digest) c D) (hc : countValue base s Core.digestPrefix = c)
-    (hq2 : localVal base s Impl.Dsa.Layout.qMinusTwo qLen = E) (hQ : 255 < Q) (hQo : Q % 2 = 1) :
-    WP isa (Core.verifyScalars umaal qLen) s fun t =>
-      localVal base t Impl.Dsa.Layout.u qLen = D % Q * (S ^ E % Q) % Q ∧
-      localVal base t Impl.Dsa.Layout.v qLen = R * (S ^ E % Q) % Q ∧
-      maskW base t = maskW base s ∧ ValidationRun base s t := by
+    (hq2 : localVal base s Impl.Dsa.Layout.qMinusTwo qLen = Q - 2)
+    (hP : 1 < P) (hPo : P % 2 = 1) (hQ : 255 < Q) (hQo : Q % 2 = 1) :
+    WP isa (Core.verify umaal pLen qLen) s fun t =>
+      localVal base t Impl.Dsa.Layout.u qLen = verifyValue P Q G Y R S D ∧
+      maskW base t = maskW base s ∧ Run base s t := by
   obtain ⟨q4, qp, p384, q32, pw, qw⟩ := Sc.lens
   have big := Sc.big
   have fits := Sc.fits
+  obtain Plt := operand_lt_of Ip
   obtain Qlt := operand_lt_of Iq
+  have Lt : Impl.Dsa.Layout.t = 14944 := rfl
+  have Lt2 : Impl.Dsa.Layout.t2 = 15328 := rfl
   have Li : Impl.Dsa.Layout.inverse = 14784 := rfl
   have Lu : Impl.Dsa.Layout.u = 14816 := rfl
   have Lv : Impl.Dsa.Layout.v = 14848 := rfl
   have Lz : Impl.Dsa.Layout.z = 14880 := rfl
   have L2 : Impl.Dsa.Layout.qMinusTwo = 14912 := rfl
   obtain qlt : ∀ x, x % Q < 256 ^ qLen := fun x => Nat.lt_trans (Nat.mod_lt _ (by omega_arith)) Qlt
-  simp only [Core.verifyScalars, Core.sequence, List.foldr]
-  -- `w = s^E mod q`
-  refine WP.seq (WP.mono (power_ok (output := Impl.Dsa.Layout.inverse) Sc.ws (by omega_arith) Sc.wq q4
+  obtain plt : ∀ x, x % P < 256 ^ pLen := fun x => Nat.lt_trans (Nat.mod_lt _ (by omega_arith)) Plt
+  simp only [Core.verify, Core.verifyScalars, Core.verifyPowers, Core.sequence, List.foldr]
+  -- `w = s^(q-2) mod q`
+  refine WP.seq (WP.seq (WP.mono (power_ok (output := Impl.Dsa.Layout.inverse) Sc.ws (by omega_arith) Sc.wq q4
     (Nat.le_refl _) qw Iq.toReady Is.toReady (localReady (o := Impl.Dsa.Layout.qMinusTwo) Sc.ws (by omega_arith)
-    (by omega_arith) (by omega_arith)) Iq.value (by omega_arith) hQo (by omega_arith) (by omega_arith) (by omega_arith)) fun v₁ ⟨B₁, St₁⟩ => ?_)
+    (by omega_arith) (by omega_arith)) Iq.value (by omega_arith) hQo (by omega_arith) (by omega_arith) (by omega_arith)) fun v₁ ⟨B₁, St₁⟩ => ?_))
   rw [Is.value, local_operand Sc.ws (by omega_arith), hq2] at B₁
   obtain S₁ := Sc.stage St₁
   obtain n₁ : ∀ {p : Impl.Dsa.Layout.Pointer} {len v : Nat}, Input s base size p len v → Input v₁ base size p len v :=
     fun I => I.next Sc St₁ (.inr ⟨by omega_arith, by omega_arith⟩)
-  obtain W₁ : localVal base v₁ Impl.Dsa.Layout.inverse qLen = S ^ E % Q := localVal_of_bytes B₁ (qlt _)
+  obtain W₁ : localVal base v₁ Impl.Dsa.Layout.inverse qLen = S ^ (Q - 2) % Q := localVal_of_bytes B₁ (qlt _)
   -- `z = digest mod q`
   obtain C₁ : countValue base v₁ Core.digestPrefix = c := by rw [countValue_stage St₁ (by omega_arith), hc]
   obtain Id₁ := n₁ Id
@@ -926,7 +930,7 @@ theorem verifyScalars_ok {s : State} {base : Addr} {size pLen qLen nP nQ Q R S D
   obtain n₂ : ∀ {p : Impl.Dsa.Layout.Pointer} {len v : Nat}, Input s base size p len v → Input v₂ base size p len v :=
     fun I => (n₁ I).next S₁ St₂ (.inr ⟨by omega_arith, by omega_arith⟩)
   obtain Z₂ : localVal base v₂ Impl.Dsa.Layout.z qLen = D % Q := localVal_of_bytes B₂ (qlt _)
-  obtain W₂ : localVal base v₂ Impl.Dsa.Layout.inverse qLen = S ^ E % Q := by
+  obtain W₂ : localVal base v₂ Impl.Dsa.Layout.inverse qLen = S ^ (Q - 2) % Q := by
     rw [St₂.localVal_eq (by omega_arith) (by omega_arith) (by omega_arith) (by omega_arith), W₁]
   -- `u₁ = z w mod q`
   refine WP.seq (WP.mono (productMod_ok (output := Impl.Dsa.Layout.u) S₂.ws (by omega_arith) Sc.wq (n₂ Iq).toReady
@@ -937,56 +941,33 @@ theorem verifyScalars_ok {s : State} {base : Addr} {size pLen qLen nP nQ Q R S D
   obtain S₃ := S₂.stage St₃
   obtain n₃ : ∀ {p : Impl.Dsa.Layout.Pointer} {len v : Nat}, Input s base size p len v → Input v₃ base size p len v :=
     fun I => (n₂ I).next S₂ St₃ (.inr ⟨by omega_arith, by omega_arith⟩)
-  obtain U₃ : localVal base v₃ Impl.Dsa.Layout.u qLen = D % Q * (S ^ E % Q) % Q := localVal_of_bytes B₃ (qlt _)
-  obtain W₃ : localVal base v₃ Impl.Dsa.Layout.inverse qLen = S ^ E % Q := by
+  obtain U₃ : localVal base v₃ Impl.Dsa.Layout.u qLen = D % Q * (S ^ (Q - 2) % Q) % Q := localVal_of_bytes B₃ (qlt _)
+  obtain W₃ : localVal base v₃ Impl.Dsa.Layout.inverse qLen = S ^ (Q - 2) % Q := by
     rw [St₃.localVal_eq (by omega_arith) (by omega_arith) (by omega_arith) (by omega_arith), W₂]
   -- `u₂ = r w mod q`
   refine WP.seq (WP.mono (productMod_ok (output := Impl.Dsa.Layout.v) S₃.ws (by omega_arith) Sc.wq (n₃ Iq).toReady
     (n₃ Ir).toReady (localReady (o := Impl.Dsa.Layout.inverse) S₃.ws (by omega_arith) (by omega_arith) (by omega_arith))
     (n₃ Iq).value (by omega_arith) hQo (by omega_arith) (by omega_arith) (by omega_arith)) fun v₄ ⟨B₄, St₄⟩ => ?_)
   rw [(n₃ Ir).value, local_operand S₃.ws (by omega_arith), W₃] at B₄
-  refine WP.block_nil ⟨?_, localVal_of_bytes B₄ (qlt _), ?_, ?_⟩
-  · rw [St₄.localVal_eq (by omega_arith) (by omega_arith) (by omega_arith) (by omega_arith), U₃]
-  · rw [St₄.maskW (by omega_arith), St₃.maskW (by omega_arith), St₂.maskW (by omega_arith), St₁.maskW (by omega_arith)]
-  · exact (((St₁.validationRun (.inr ⟨by omega_arith, by omega_arith⟩)).trans
-      (St₂.validationRun (.inr ⟨by omega_arith, by omega_arith⟩))).trans
-      (St₃.validationRun (.inr ⟨by omega_arith, by omega_arith⟩))).trans
-      (St₄.validationRun (.inr ⟨by omega_arith, by omega_arith⟩))
-
-/-- `((g^U mod p)(y^V mod p) mod p) mod q`, for the scalars `U` and `V` at `u` and `v`. -/
-theorem verifyPowers_ok {s : State} {base : Addr} {size pLen qLen nP nQ P Q G Y U V : Nat}
-    (Sc : Sched s base size pLen qLen nP nQ)
-    (Ip : Input s base size (.input .p) pLen P) (Iq : Input s base size (.input .q) qLen Q)
-    (Ig : Input s base size (.input .g) pLen G) (Iy : Input s base size (.input .y) pLen Y)
-    (hu : localVal base s Impl.Dsa.Layout.u qLen = U) (hv : localVal base s Impl.Dsa.Layout.v qLen = V)
-    (hP : 1 < P) (hPo : P % 2 = 1) (hQ : 255 < Q) (hQo : Q % 2 = 1) :
-    WP isa (Core.verifyPowers umaal pLen qLen) s fun t =>
-      localVal base t Impl.Dsa.Layout.u qLen = (G ^ U % P * (Y ^ V % P) % P) % Q ∧
-      maskW base t = maskW base s ∧ Run base s t := by
-  obtain ⟨q4, qp, p384, q32, pw, qw⟩ := Sc.lens
-  have big := Sc.big
-  have fits := Sc.fits
-  obtain Plt := operand_lt_of Ip
-  obtain Qlt := operand_lt_of Iq
-  have Lt : Impl.Dsa.Layout.t = 14944 := rfl
-  have Lt2 : Impl.Dsa.Layout.t2 = 15328 := rfl
-  have Lu : Impl.Dsa.Layout.u = 14816 := rfl
-  have Lv : Impl.Dsa.Layout.v = 14848 := rfl
-  obtain qlt : ∀ x, x % Q < 256 ^ qLen := fun x => Nat.lt_trans (Nat.mod_lt _ (by omega_arith)) Qlt
-  obtain plt : ∀ x, x % P < 256 ^ pLen := fun x => Nat.lt_trans (Nat.mod_lt _ (by omega_arith)) Plt
-  simp only [Core.verifyPowers, Core.sequence, List.foldr]
+  obtain S₄ := S₃.stage St₄
+  obtain n₄ : ∀ {p : Impl.Dsa.Layout.Pointer} {len v : Nat}, Input s base size p len v → Input v₄ base size p len v :=
+    fun I => (n₃ I).next S₃ St₄ (.inr ⟨by omega_arith, by omega_arith⟩)
+  obtain V₄ : localVal base v₄ Impl.Dsa.Layout.v qLen = R * (S ^ (Q - 2) % Q) % Q := localVal_of_bytes B₄ (qlt _)
+  obtain U₄ : localVal base v₄ Impl.Dsa.Layout.u qLen = D % Q * (S ^ (Q - 2) % Q) % Q := by
+    rw [St₄.localVal_eq (by omega_arith) (by omega_arith) (by omega_arith) (by omega_arith), U₃]
+  refine WP.block_nil ?_
   -- `g^u₁ y^u₂ mod p`
-  refine WP.seq (WP.mono (power2_ok (output := Impl.Dsa.Layout.t) Sc.ws (by omega_arith) Sc.wp q4 qp qw Ip.toReady
-    Ig.toReady (localReady (o := Impl.Dsa.Layout.u) Sc.ws (by omega_arith) (by omega_arith) (by omega_arith))
-    Iy.toReady (localReady (o := Impl.Dsa.Layout.v) Sc.ws (by omega_arith) (by omega_arith) (by omega_arith))
-    Ip.value hP hPo (by omega_arith) (by omega_arith) (by omega_arith) q32) fun v₇ ⟨B₇, St₇⟩ => ?_)
-  rw [Ig.value, Iy.value, local_operand Sc.ws (by omega_arith), local_operand Sc.ws (by omega_arith),
-    hu, hv] at B₇
-  obtain S₇ := Sc.stage St₇
+  refine WP.seq (WP.mono (power2_ok (output := Impl.Dsa.Layout.t) S₄.ws (by omega_arith) Sc.wp q4 qp qw (n₄ Ip).toReady
+    (n₄ Ig).toReady (localReady (o := Impl.Dsa.Layout.u) S₄.ws (by omega_arith) (by omega_arith) (by omega_arith))
+    (n₄ Iy).toReady (localReady (o := Impl.Dsa.Layout.v) S₄.ws (by omega_arith) (by omega_arith) (by omega_arith))
+    (n₄ Ip).value hP hPo (by omega_arith) (by omega_arith) (by omega_arith) q32) fun v₇ ⟨B₇, St₇⟩ => ?_)
+  rw [(n₄ Ig).value, (n₄ Iy).value, local_operand S₄.ws (by omega_arith), local_operand S₄.ws (by omega_arith),
+    U₄, V₄] at B₇
+  obtain S₇ := S₄.stage St₇
   obtain n₇ : ∀ {p : Impl.Dsa.Layout.Pointer} {len v : Nat}, Input s base size p len v → Input v₇ base size p len v :=
-    fun I => I.next Sc St₇ (.inr ⟨by omega_arith, by omega_arith⟩)
+    fun I => (n₄ I).next S₄ St₇ (.inr ⟨by omega_arith, by omega_arith⟩)
   obtain T₇ := localVal_of_bytes B₇ (plt _)
-  rw [Nat.mul_mod (G ^ U) (Y ^ V) P] at T₇
+  rw [Nat.mul_mod (G ^ (D % Q * (S ^ (Q - 2) % Q) % Q)) (Y ^ (R * (S ^ (Q - 2) % Q) % Q)) P] at T₇
   -- mod q
   refine WP.seq (WP.mono (reduce_ok (output := Impl.Dsa.Layout.u) S₇.ws (by omega_arith) Sc.wq (n₇ Iq).toReady
     (count := .imm pLen) (input := .local Impl.Dsa.Layout.t) (show pLen < 2 ^ 16 by omega_arith)
@@ -994,27 +975,11 @@ theorem verifyPowers_ok {s : State} {base : Addr} {size pLen qLen nP nQ P Q G Y 
     (n₇ Iq).value hQ hQo (by omega_arith) (by omega_arith) (by omega_arith)) fun v₈ ⟨B₈, St₈⟩ => WP.block_nil ⟨?_, ?_, ?_⟩)
   · rw [countValue, local_operand S₇.ws (by omega_arith), T₇] at B₈
     exact localVal_of_bytes B₈ (qlt _)
-  · rw [St₈.maskW (by omega_arith), St₇.maskW (by omega_arith)]
-  · exact (St₇.run (.inr ⟨by omega_arith, by omega_arith⟩)).trans (St₈.run (.inr ⟨by omega_arith, by omega_arith⟩))
-
-theorem verify_ok {s : State} {base : Addr} {size pLen qLen nP nQ P Q G Y R S D c : Nat}
-    (Sc : Sched s base size pLen qLen nP nQ)
-    (Ip : Input s base size (.input .p) pLen P) (Iq : Input s base size (.input .q) qLen Q)
-    (Ig : Input s base size (.input .g) pLen G) (Iy : Input s base size (.input .y) pLen Y)
-    (Ir : Input s base size (.input .signature) qLen R) (Is : Input s base size .signatureS qLen S)
-    (Id : Input s base size (.input .digest) c D) (hc : countValue base s Core.digestPrefix = c)
-    (hq2 : localVal base s Impl.Dsa.Layout.qMinusTwo qLen = Q - 2)
-    (hP : 1 < P) (hPo : P % 2 = 1) (hQ : 255 < Q) (hQo : Q % 2 = 1) :
-    WP isa (Core.verify umaal pLen qLen) s fun t =>
-      localVal base t Impl.Dsa.Layout.u qLen = verifyValue P Q G Y R S D ∧
-      maskW base t = maskW base s ∧ Run base s t := by
-  unfold Core.verify
-  refine WP.seq (WP.mono (verifyScalars_ok Sc Iq Ir Is Id hc hq2 hQ hQo) fun v ⟨U, V, M, Rn⟩ => ?_)
-  have big := Sc.big
-  exact WP.mono (verifyPowers_ok (Sc.run Rn.toRun) (Ip.run Rn.toRun (by omega_arith) Sc.fits)
-    (Iq.run Rn.toRun (by omega_arith) Sc.fits) (Ig.run Rn.toRun (by omega_arith) Sc.fits)
-    (Iy.run Rn.toRun (by omega_arith) Sc.fits) U V hP hPo hQ hQo)
-    fun t ⟨T, M', Rn'⟩ => ⟨T, M'.trans M, Rn.toRun.trans Rn'⟩
+  · rw [St₈.maskW (by omega_arith), St₇.maskW (by omega_arith),
+      St₄.maskW (by omega_arith), St₃.maskW (by omega_arith), St₂.maskW (by omega_arith), St₁.maskW (by omega_arith)]
+  · exact (((((St₁.run (.inr ⟨by omega_arith, by omega_arith⟩)).trans (St₂.run (.inr ⟨by omega_arith, by omega_arith⟩))).trans
+      (St₃.run (.inr ⟨by omega_arith, by omega_arith⟩))).trans (St₄.run (.inr ⟨by omega_arith, by omega_arith⟩))).trans
+      (St₇.run (.inr ⟨by omega_arith, by omega_arith⟩))).trans (St₈.run (.inr ⟨by omega_arith, by omega_arith⟩))
 
 end VG.Proof.Dsa.Arm
 

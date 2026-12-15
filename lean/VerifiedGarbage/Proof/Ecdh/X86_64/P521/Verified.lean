@@ -1,5 +1,7 @@
 module
 
+public import VerifiedGarbage.Proof.Framework.X86_64.Parts
+meta import VerifiedGarbage.Proof.Framework.X86_64.Parts
 import VerifiedGarbage.Proof.Framework.X86_64.ScrubProved
 import VerifiedGarbage.Proof.Framework.Lit
 public import VerifiedGarbage.Proof.Framework.X86_64.ScrubProved
@@ -85,7 +87,7 @@ theorem ecdh_inlineOk : exchangeP521.InlineOkN 2 = true := by lit_decide
 
 /-- The code with every call inlined is the code its proofs run, with only the
 products' calls inlined, those of the check of the point too. -/
-theorem ecdh_inlineAll : exchangeP521.inlineAll = exchangeP521F.inline := by kernel_rfl
+theorem ecdh_inlineAll : (exchangeP521.joinCallsTo "vg_divsteps14").inlineAll = exchangeP521F.inline := by kernel_rfl
 
 /-- The exchange `code` of the curve `c`, P-521 with any multiplication, meets the contract if it meets
 the proof's postcondition, restoring the callee-saved registers. -/
@@ -128,9 +130,8 @@ theorem ecdh_x86 (hL : Weierstrass.Law Spec.P521.curve) (hI : Weierstrass.X86_64
     ∃ t s', Exec isa exchangeP521.inlineAll s t s' ∧ abiPreserved s s' ∧ ecdhX86_64.post s s' :=
   ecdh_abi_of
     (by
-      rw [ecdh_inlineAll]
-      exact exchangeWith_ok (c := p521) (p521_ok hI).toBaseCfgOk hL
-        (mulQJ4_ok (p521_ok hI) (by decide) hL hO (by decide +kernel)) (mulQJ4_w (p521_ok hI)) (pre_of hs) true)
+      exact WP.same (SameRuns.of_joinCallsTo ecdh_inlineAll) (exchangeWith_ok (c := p521) (p521_ok hI).toBaseCfgOk hL
+        (mulQJ4_ok (p521_ok hI) (by decide) hL hO (by decide +kernel)) (mulQJ4_w (p521_ok hI)) (pre_of hs) true))
     (fun _ _ => post_of) (Code.clobbers_rsp_of_inlineOkN ecdh_inlineOk) (Code.noCalls_inlineAll ecdh_inlineOk)
     (Code.allInstrs_inlineAll (by lit_decide)) hs
 

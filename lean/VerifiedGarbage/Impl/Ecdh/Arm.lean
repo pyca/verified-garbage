@@ -141,12 +141,35 @@ def select : List Instr :=
   ([.ldr .r10 wb (c.sl FLAG)] : List Instr) ++
   sel (2 * c.n) (c.sl PX) (c.sl GX) (c.sl QXM) ++ sel (2 * c.n) (c.sl PY) (c.sl GY) (c.sl QYM)
 
+/-- The mask of `y² - (x³ + a x + b)` (at `W1`) being zero into the flag, and the point that is
+multiplied (`select`). -/
+def zeroSel : List Instr := checkZero c (c.sl W1) ++ select c
+
+/-- `is` as the function `nm`, as `Impl.Ecdsa.Arm.Cfg.chkCall` does, but with `lr` kept in `r6`
+(`select` uses `r10`): the working space is passed in `r0`, which the function moves back to `r12`;
+`is` writes neither `lr`, `r6` nor `r12`. -/
+def chkCall6 (nm : String) (is : List Instr) : Prog isa :=
+  .seq (.block [.mov .r6 (.reg .lr), .mov .r0 (.reg wb)])
+    (.seq (.call nm (.block (.mov wb (.reg .r0) :: is))) (.block [.mov .lr (.reg .r6)]))
+
+/-- The curves whose `zeroSel` stays inline: P-256, whose code is kept as it is, and
+brainpoolP320r1, the only curve of 10 words, whose function no other curve would share. -/
+def zeroSelInline : List String := ["p256", "brainpoolp320r1"]
+
+/-- `zeroSel`, as the function `vg_ec<64 n>_select_on_curve`, which ECDH, the compression of a
+key and verification call: its code depends only on `n` and the slots, so the curves of `n` words
+share it (as `checkLtPC`); inline for the curves of `zeroSelInline`. -/
+def zeroSelC : Prog isa :=
+  if !zeroSelInline.contains c.SP.curve then
+    chkCall6 ("vg_ec" ++ Impl.Ecdsa.Arm.Cfg.bitsTag c.n ++ "_select_on_curve") (zeroSel c)
+  else .block (zeroSel c)
+
 /-- `x` and `y` into Montgomery's form, the check that the point is on the
 curve, and the point that is multiplied. -/
 def validate : Prog isa :=
   .seq (Mont.mulCall c.SP (c.sl QXM) (c.sl E) (c.sl R2P) c.umaal) <|
   .seq (Mont.mulCall c.SP (c.sl QYM) (c.sl QY) (c.sl R2P) c.umaal) <|
-  .seq (fprog c.SP (curveOps c) c.umaal) (.block (checkZero c (c.sl W1) ++ select c))
+  .seq (fprog c.SP (curveOps c) c.umaal) (zeroSelC c)
 
 /-- The ladder of the signature, from the point at `PX`, `PY`, `ONEP`. -/
 def ladderQ : LadderCfg := { c.ladderCfg with G := c.pt PX PY ONEP }

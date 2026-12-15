@@ -45,7 +45,10 @@ call {vg_brainpoolp320r1_mul_mod_p}
 call {vg_brainpoolp320r1_add_mod_n}
 .base64 "WFhYWLjQAQAAuRgFAAC6CAYAAFBRUlc="
 call {vg_brainpoolp320r1_mul_mod_n}
-.base64 "WFhYWIuXQAUAACtXaIuXRAUAABtXbIuXSAUAABtXcIuXTAUAABtXdIuXUAUAABtXeIuXVAUAABtXfIuXWAUAABuXgAAAAIuXXAUAABuXhAAAAIuXYAUAABuXiAAAAIuXZAUAABuXjAAAABnAicOLl0AFAAALl0QFAAALl0gFAAALl0wFAAALl1AFAAALl1QFAAALl1gFAAALl1wFAAALl2AFAAALl2QFAAC5AAAAACnRGdIh2ouHIAcAACHQiYcgBwAAi5cYBQAAK1doi5ccBQAAG1dsi5cgBQAAG1dwi5ckBQAAG1d0i5coBQAAG1d4i5csBQAAG1d8i5cwBQAAG5eAAAAAi5c0BQAAG5eEAAAAi5c4BQAAG5eIAAAAi5c8BQAAG5eMAAAAGcCJw4uXGAUAAAuXHAUAAAuXIAUAAAuXJAUAAAuXKAUAAAuXLAUAAAuXMAUAAAuXNAUAAAuXOAUAAAuXPAUAALkAAAAAKdEZ0iHai4cgBwAAIdCJhyAHAACLl+AFAAALl+QFAAALl+gFAAALl+wFAAALl/AFAAALl/QFAAALl/gFAAALl/wFAAALlwAGAAALlwQGAAC5AAAAACnRGdKLhyAHAAAh0ImHIAcAAIuH+AEAAImHyAQAAIuH/AEAAImHzAQAAIuHAAIAAImH0AQAAIuHBAIAAImH1AQAAIuHCAIAAImH2AQAAIuHDAIAAImH3AQAAIuHEAIAAImH4AQAAIuHFAIAAImH5AQAAIuHGAIAAImH6AQAAIuHHAIAAImH7AQAAL5AAQAA"
+.base64 "WFhYWA=="
+call {vg_ec5_check_d}
+call {vg_ec5_check_k}
+.base64 "i5fgBQAAC5fkBQAAC5foBQAAC5fsBQAAC5fwBQAAC5f0BQAAC5f4BQAAC5f8BQAAC5cABgAAC5cEBgAAuQAAAAAp0RnSi4cgBwAAIdCJhyAHAACLh/gBAACJh8gEAACLh/wBAACJh8wEAACLhwACAACJh9AEAACLhwQCAACJh9QEAACLhwgCAACJh9gEAACLhwwCAACJh9wEAACLhxACAACJh+AEAACLhxQCAACJh+QEAACLhxgCAACJh+gEAACLhxwCAACJh+wEAAC+QAEAAA=="
 24:
 .base64 "g+4BuMgEAAC5yAQAALrIBAAAUFFSVw=="
 call {vg_brainpoolp320r1_mul_mod_n}
@@ -73,6 +76,8 @@ call {vg_brainpoolp320r1_mul_mod_n}
         vg_brainpoolp320r1_mul_mod_p = sym crate::ec_brainpoolp320r1::vg_brainpoolp320r1_mul_mod_p::vg_brainpoolp320r1_mul_mod_p,
         vg_brainpoolp320r1_add_mod_n = sym crate::ecdsa_brainpoolp320r1::vg_brainpoolp320r1_add_mod_n::vg_brainpoolp320r1_add_mod_n,
         vg_brainpoolp320r1_mul_mod_n = sym crate::ecdsa_brainpoolp320r1::vg_brainpoolp320r1_mul_mod_n::vg_brainpoolp320r1_mul_mod_n,
+        vg_ec5_check_d = sym crate::ec_brainpoolp320r1::vg_ec5_check_d::vg_ec5_check_d,
+        vg_ec5_check_k = sym crate::ecdsa_brainpoolp320r1::vg_ec5_check_k::vg_ec5_check_k,
         VG_BRAINPOOLP320R1_COMB = sym crate::consts::VG_BRAINPOOLP320R1_COMB,
     )
 }

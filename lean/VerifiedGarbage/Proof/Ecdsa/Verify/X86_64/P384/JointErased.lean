@@ -1,5 +1,7 @@
 module
 
+public import VerifiedGarbage.Proof.Framework.X86_64.Parts
+meta import VerifiedGarbage.Proof.Framework.X86_64.Parts
 public import VerifiedGarbage.Proof.Framework.X86_64.TaintErase
 public import VerifiedGarbage.Proof.Framework.X86_64.Abi
 meta import VerifiedGarbage.Proof.Framework.X86_64.TaintErase
@@ -52,7 +54,7 @@ abbrev jointVerifyP384F : Prog isa :=
   Cfg.jointVerifyU Impl.P384.X86_64.p384v (Cfg.jointPoints Impl.P384.X86_64.p384v Impl.P384.X86_64.publicJointF
     (Impl.P384.X86_64.jointDouble Impl.P384.X86_64.publicJointF.K)) true
 
-theorem jointVerifyP384_inlineAll : jointVerifyP384.inlineAll = jointVerifyP384F.inline := by kernel_rfl
+theorem jointVerifyP384_inlineAll : (jointVerifyP384.joinCallsTo "vg_divsteps14").inlineAll = jointVerifyP384F.inline := by kernel_rfl
 
 theorem jointVerifyP384_rspMxcsr :
     jointVerifyP384.allInstrs (fun i => !Taint.clobbers i .rsp && !loadsMxcsr i) = true :=

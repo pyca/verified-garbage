@@ -17,8 +17,8 @@ decryption.
 block at a time, as a core for the modes (`Impl/Modes/X86/Seq.lean`). Its
 slots: the block function's 512-byte working space (slots 0 to 127), the
 buffer's one block (slots 128 and 129), and a copy of the 384-byte schedule
-(slots 130 to 225), which `prepare` makes so that nothing the modes write
-can reach it. `crypt` passes the working space, the buffer and the copy to
+(slots 130 to 225), which `prepare` makes, by a call of
+`vg_triple_des_copy_schedule`, so that nothing the modes write can reach it. `crypt` passes the working space, the buffer and the copy to
 the block function in `eax`, `ecx` and `edx`, pushed as its arguments, with
 16 bytes of stack. 236 slots in all, with the modes' (`[u64; 118]`).
 
@@ -44,11 +44,29 @@ def bufSlot : Nat := 128
 /-- The schedule's copy. -/
 def schedSlot : Nat := 130
 
-/-- The schedule (argument 0, at `ecx`) to its copy, a word at a time
-through `eax`. -/
-def copySchedule : List Instr :=
-  ([.mov .ecx (.mem (argOp 0))] : List Instr) ++
-    (List.range 96).flatMap fun w => [.mov .eax (.mem (at_ .ecx (4 * w))), .store (slotAt (schedSlot + w)) .eax]
+/-- `W` words from `[ecx + 4 w]` to `[edx + 4 w]`, through `eax`. -/
+def copyWords (W : Nat) : List Instr :=
+  (List.range W).flatMap fun w => [.mov .eax (.mem (at_ .ecx (4 * w))), .store (at_ .edx (4 * w)) .eax]
+
+/-- `n` pieces of 128 bytes from `[ecx]` to `[edx]`, each one with both
+pointers moved on past it, so that every offset fits in a byte. -/
+def copyPieces : Nat → List Instr
+  | 0 => []
+  | n + 1 => copyWords 32 ++ [.alu .add .ecx (.imm 128), .alu .add .edx (.imm 128)] ++ copyPieces n
+
+/-- The schedule's 384 bytes from `[ecx]` to `[edx]`. -/
+def copyGranules : List Instr := copyPieces 3
+
+/-- `copyGranules` as one function, which every mode's `prepare` calls. -/
+def copyCall : Prog isa := .call "vg_triple_des_copy_schedule" (.block copyGranules)
+
+/-- The schedule (argument 0) to `ecx`, and the address of its copy, slot
+`k`, to `edx`. -/
+def copySetup (k : Nat) : List Instr :=
+  [.mov .ecx (.mem (argOp 0)), .mov .edx (.reg sb), .alu .add .edx (.imm (BitVec.ofNat 32 (4 * k)))]
+
+/-- The schedule to its copy, by `copyCall`. -/
+def copySchedule : Prog isa := .seq (.block (copySetup schedSlot)) copyCall
 
 /-- The modes' data pointer and steps left (`Core.dSlot`, `Core.nSlot`). -/
 def dSlot : Nat := schedSlot + 100
@@ -71,7 +89,7 @@ def cryptDone : List Instr := [.store (slotAt dSlot) .esi, .store (slotAt nSlot)
 
 /-- Triple DES's core for the modes, a block at a time: encryption. -/
 def dirCore : Modes.X86.Core where
-  prepare := .block copySchedule
+  prepare := copySchedule
   crypt := .seq (.block cryptSetup) (.seq cryptCall (.block cryptDone))
   slots := schedSlot + 96
   total := schedSlot + 106
@@ -100,11 +118,8 @@ function, which costs the same for any number of the buffer's blocks. -/
 /-- The schedule's copy, after the bitsliced function's working space. -/
 def wideSchedSlot : Nat := Bitslice.wsWords
 
-/-- The schedule (argument 0, at `ecx`) to its copy, a word at a time
-through `eax`. -/
-def copyScheduleWide : List Instr :=
-  ([.mov .ecx (.mem (argOp 0))] : List Instr) ++
-    (List.range 96).flatMap fun w => [.mov .eax (.mem (at_ .ecx (4 * w))), .store (slotAt (wideSchedSlot + w)) .eax]
+/-- The schedule to its copy, by `copyCall`. -/
+def copyScheduleWide : Prog isa := .seq (.block (copySetup wideSchedSlot)) copyCall
 
 /-- The address of the schedule's copy to `eax`. -/
 def wideSetup : List Instr :=
@@ -121,7 +136,7 @@ def wideCall (d : Direction) : Prog isa :=
 
 /-- Triple DES's bitsliced core for the modes, in the direction `d`. -/
 def wideCore (d : Direction) : Modes.X86.Core where
-  prepare := .block copyScheduleWide
+  prepare := copyScheduleWide
   crypt := .seq (.block wideSetup) (wideCall d)
   slots := wideSchedSlot + 96
   total := wideSchedSlot + 106

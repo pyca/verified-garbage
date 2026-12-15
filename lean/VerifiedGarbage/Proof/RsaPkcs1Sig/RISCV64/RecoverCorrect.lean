@@ -22,7 +22,7 @@ import VerifiedGarbage.Proof.Framework.RISCV64.Exec
 /-!
 # `vg_rsa_pkcs1_recover_precomputed` on RISC-V: correctness
 
-After the call (`AfterCall`), the status is kept in the frame and `encode`
+After the call (`AfterCall`), the status is kept in the frame and `encodeBody`
 writes to `EM₂` the encoding of the last `out_len` bytes of `EM₁`. If that
 fails, `out` is zeroed and the result is 0; if not, those bytes are copied
 to `out`, and `out` and the result are masked with whether the encoding is
@@ -763,7 +763,7 @@ theorem encodeId_length {x : Nat} {H em : List Byte} {k : Nat} (h : encodeId x H
 /-- After the call: the status kept, the encoding, the value to `out` or
 zeros, and the restores. -/
 theorem afterPub_ok {s t : State} (hp : PreR s) (hsig : stackArg s 0 = s.gpr .a3) (ha : AfterCall s t) :
-    WP isa (.seq (.block encArgs) (.seq encode (.seq tail (.block restore)))) t
+    WP isa (.seq (.block encArgs) (.seq encodeBody (.seq tail (.block restore)))) t
       fun w => Post s (freed frameBytes w) := by
   obtain hk1 := hp.k1; have hk2 := hp.k2; have hL1 := hp.len_pos; have hL2 := hp.len_le
   obtain hfa := fb_al hp.spal hp.sp1
@@ -824,7 +824,7 @@ theorem afterPub_ok {s t : State} (hp : PreR s) (hsig : stackArg s 0 = s.gpr .a3
   obtain hH : Spec.Rsa.bytesAt u₉.mem (u₉.gpr .a4) (u₉.gpr .a5).toNat =
       (em1 s t).drop ((s.gpr .a3).toNat - (s.gpr .a1).toNat) := by
     rw [e₉, r8₉]; exact hD₉
-  refine WP.seq (WP.mono (encode_ok hpre) fun w ⟨hK, hout⟩ => ?_)
+  refine WP.seq (WP.mono (encodeBody_ok hpre) fun w ⟨hK, hout⟩ => ?_)
   rw [hH] at hout
   change EOut u₉ w (encOut s t) at hout
   refine WP.seq ?_

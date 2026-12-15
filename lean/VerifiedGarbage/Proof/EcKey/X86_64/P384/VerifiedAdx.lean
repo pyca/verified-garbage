@@ -1,5 +1,7 @@
 module
 
+public import VerifiedGarbage.Proof.Framework.X86_64.Parts
+meta import VerifiedGarbage.Proof.Framework.X86_64.Parts
 import VerifiedGarbage.Proof.Ecdsa.X86_64.P384.LitAdx
 import VerifiedGarbage.Proof.Weierstrass.X86_64.FieldErase
 import VerifiedGarbage.Proof.Framework.KernelRfl
@@ -82,7 +84,7 @@ products), checked once for every theorem that needs it. -/
 theorem pk_inlineOk_adx : publicKeyP384Adx.InlineOkN 2 = true := by lit_decide
 
 /-- The public key inlined at every depth is the code the proofs run. -/
-theorem pk_inlineAll_adx : publicKeyP384Adx.inlineAll = publicKeyI p384x := by kernel_rfl
+theorem pk_inlineAll_adx : (publicKeyP384Adx.joinCallsTo "vg_divsteps14").inlineAll = publicKeyI p384x := by kernel_rfl
 
 theorem pk_x86_adx (hL : Weierstrass.Law Spec.P384.curve)
     (hT : Weierstrass.CombOkW Spec.P384.curve 7 55 Impl.P384.p384Comb7 Impl.P384.p384Comb7Start)
@@ -91,7 +93,7 @@ theorem pk_x86_adx (hL : Weierstrass.Law Spec.P384.curve)
     ∃ t s', Exec isa publicKeyP384Adx.inlineAll s t s' ∧ abiPreserved s s' ∧ pkX86_64.post s s' := by
   obtain ⟨t, s', he, hsv, hpost⟩ := publicKey_okI (c := p384x) (p384x_ok hI).toBaseCfgOk hL
     (p384x_tbls hL hT) (pre_of_x hs) p384x_mulBase
-  rw [← pk_inlineAll_adx] at he
+  replace he := SameRuns.of_joinCallsTo pk_inlineAll_adx _ _ _ he
   have hsp := Code.clobbers_rsp_of_inlineOkN pk_inlineOk_adx
   have F := (Exec.regions he (Code.noCalls_inlineAll pk_inlineOk_adx)).2.2
   obtain ⟨-, hwr, -, -, -, hro, hrs, -, -, -⟩ := hs

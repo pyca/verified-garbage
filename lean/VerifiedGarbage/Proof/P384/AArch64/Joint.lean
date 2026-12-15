@@ -9,7 +9,12 @@ import VerifiedGarbage.Proof.Framework.AArch64.Exec
 meta import VerifiedGarbage.Proof.Framework.AArch64.TaintSym
 import VerifiedGarbage.Proof.Framework.AArch64.LaneSymTaint
 meta import VerifiedGarbage.Proof.Framework.AArch64.LaneSymTaint
+import VerifiedGarbage.Proof.Framework.AArch64.Lit
 meta import VerifiedGarbage.Proof.Framework.AArch64.Lit
+import VerifiedGarbage.Proof.Framework.Lit
+meta import VerifiedGarbage.Proof.Framework.Lit
+import VerifiedGarbage.Proof.Framework.AArch64.Call
+import VerifiedGarbage.Proof.Framework.AArch64.RegUpd
 meta import VerifiedGarbage.Impl.P384.AArch64.Joint
 import VerifiedGarbage.Proof.Weierstrass.JacMadd
 import VerifiedGarbage.Proof.Weierstrass.JacAdd
@@ -34,7 +39,7 @@ open VG.Impl.Fe58.AArch64 (T0 next cnt)
 open VG.Proof.Mont VG.Proof.Mont.AArch64 VG.Proof.Mont.AArch64.P384Field
 open VG.Proof.Ed25519.AArch64 (Keeps)
 open VG.Proof.Fe58.AArch64 (T M Ar Fr look Kp Kv nW M.set M.put M.ln kp_set kp_set2 look_set)
-open VG.Proof.Fe58.AArch64.Joint (D D.nil D.ite D.loop D.of CTs eval_nz ldrb_ok)
+open VG.Proof.Fe58.AArch64.Joint (D D.nil D.ite D.loop D.of CTs eval_nz ldrb_ok D_callVec)
 open Spec.Weierstrass VG.Proof.Weierstrass
 
 variable {C : Curve} {b τ S : Addr} {G Q A B : Point C} {u v j j' : Nat} {X Y : M → Prop} {c : Prog isa}
@@ -357,6 +362,47 @@ theorem add_D (H : Crv C) (hA : onCurve C A = true) (hB : onCurve C B = true) : 
     have h2 := not_or.mp h2
     refine D.nil fun _ _ h => ⟨h.o, h.fr, h.sy, h.l, fun n hn => h.x.1.bd n ((by decide : ∀ n ∈ [0, 1, 2], n ∈ [0, 1, 2, 4]) n hn), h.x.1.fl.trans (fl_ne h2.1).symm, fun _ => h.x.1.ne h2.2⟩
 
+/-! ## The addition as a function -/
+
+materialize_code Impl.P384.AArch64.addE
+
+/-- Nothing that the addition runs writes `v31`, which keeps the link of its function. -/
+theorem addE_v31 : (instrs addE).all (fun i => !vclobbers i .v31) = true := by
+  rw [← Code.allInstrs_eq]; lit_decide
+
+theorem En.k {m m' : M} {rs : List Reg} {vs : List VReg} (h : En A B m) (k : Kv rs vs nW m m') : En A B m' := by
+  have s (n : Nat) (h8 : n ≠ 8) : sl m' n = sl m n := sl_k k h8 fun _ _ _ h => h
+  refine ⟨h.a.k k fun _ h => absurd h id, h.bd.w fun n _ h8 => s n h8, ?_⟩
+  rw [ev_w (s 10 (by decide)), ev_w (s 11 (by decide))]; exact h.e
+
+/-- The registers that a call writes (`linkRegs`) are among those a step may. -/
+theorem link_stepR (r : Reg) (h : r ∉ stepR) : r ∉ linkRegs :=
+  fun hr => h ((by decide : ∀ r ∈ linkRegs, r ∈ stepR) r hr)
+
+/-- A call's entry, with its link in `v31`: the loop's state as it was. -/
+theorem LS.callIn {X : M → Prop} (hX : ∀ m m', X m → Kv stepR [.v31, OV] nW m m' → X m') {s₀ s : State}
+    (h : LS b τ S G Q u v X j s₀ s) (w : BitVec 128) : LS b τ S G Q u v X j s₀ (s.callEntry.setV .v31 w) := by
+  have k : Kv stepR [.v31, OV] nW (look b s) (look b (s.callEntry.setV .v31 w)) :=
+    ⟨fun r hr => State.callEntry_gpr s (link_stepR r hr),
+     fun r hr => (RegUpd.v_setV_of_ne _ _ fun e => hr (by rw [e]; exact List.mem_cons_self ..)).trans (State.callEntry_v s ▸ rfl),
+     fun _ _ => rfl⟩
+  exact ⟨h.o, ⟨h.fr.rd, h.fr.wr, h.fr.sp, h.fr.memN⟩, h.sy, h.l.k (k.mono' (fun _ h => h) fun _ h => absurd h id),
+    hX _ _ h.x k⟩
+
+/-- The link written back to `x30`: the loop's state as it was. -/
+theorem LS.w30 {X : M → Prop} (hX : ∀ m m', X m → Kv stepR [.v31, OV] nW m m' → X m') {s₀ t : State}
+    (h : LS b τ S G Q u v X j s₀ t) (w : BitVec 64) : LS b τ S G Q u v X j s₀ (t.write .x .x30 w) := by
+  have k : Kv stepR [.v31, OV] nW (look b t) (look b (t.write .x .x30 w)) := by
+    rw [look_set]; exact ((kp_set _ _ _).mono (by decide) fun _ h => h).kv _
+  exact ⟨h.o, ⟨h.fr.rd, h.fr.wr, h.fr.sp, h.fr.memN⟩, h.sy, h.l.k (k.mono' (fun _ h => h) fun _ h => absurd h id),
+    hX _ _ h.x k⟩
+
+/-- **The addition as a function** (`addCall`), which keeps its link in `v31`. -/
+theorem addCall_D (H : Crv C) (hA : onCurve C A = true) (hB : onCurve C B = true) :
+    D addCall (LS b τ S G Q u v (En A B) j) (LS b τ S G Q u v (Acc (add A B)) j) :=
+  D_callVec addE_v31 (add_D H hA hB) (fun _ _ h => h.callIn (fun _ _ h k => h.k k) _)
+    fun _ _ w h => h.w30 (fun _ _ h k => h.k k fun _ h => absurd h id) w
+
 /-! ## A digit -/
 
 /-- A public byte outside the area. -/
@@ -568,7 +614,7 @@ theorem digit_D (H : Crv C) {P : Point C} (hA : onCurve C A = true) (hP : onCurv
     simp only [hm, ne_eq, not_true_eq_false, decide_false, Bool.false_eq_true, ite_false]
     exact D.nil fun _ _ h => ⟨h.o, h.fr, h.sy, h.l, h.x.1⟩
   · simp only [hm, ne_eq, not_false_eq_true, decide_true, ite_true]
-    exact (he.resolve_right hm).seq (add_D H hA (FastNaf.onCurve_point H.law hP w k j))
+    exact (he.resolve_right hm).seq (addCall_D H hA (FastNaf.onCurve_point H.law hP w k j))
 
 /-! ## A digit of each scalar -/
 

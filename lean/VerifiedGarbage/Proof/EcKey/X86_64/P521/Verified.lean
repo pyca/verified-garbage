@@ -1,5 +1,7 @@
 module
 
+public import VerifiedGarbage.Proof.Framework.X86_64.Parts
+meta import VerifiedGarbage.Proof.Framework.X86_64.Parts
 public import VerifiedGarbage.TCB.Registration
 import VerifiedGarbage.Proof.Framework.KernelRfl
 import VerifiedGarbage.Proof.EcKey.X86_64.Scrub.Out
@@ -334,14 +336,14 @@ products), checked once for every theorem that needs it. -/
 theorem pk_inlineOk : publicKeyP521.InlineOkN 2 = true := by lit_decide
 
 /-- The public key inlined at every depth is the code the proofs run. -/
-theorem pk_inlineAll : publicKeyP521.inlineAll = publicKeyI p521s := by kernel_rfl
+theorem pk_inlineAll : (publicKeyP521.joinCallsTo "vg_divsteps14").inlineAll = publicKeyI p521s := by kernel_rfl
 
 theorem pk_x86 (hL : Weierstrass.Law Spec.P521.curve) (hO : Weierstrass.PrimeOrder Spec.P521.curve)
     (hI : Weierstrass.X86_64.InvSounds) (s : State) (hs : pkX86_64S.pre s) :
     ∃ t s', Exec isa publicKeyP521.inlineAll s t s' ∧ abiPreserved s s' ∧ pkX86_64S.post s s' := by
   obtain ⟨t, s', he, hsv, hpost⟩ := publicKey_okI (c := p521s) (p521s_ok hI).toBaseCfgOk hL (p521s_tbls hL hO)
     (pre_ofS hs) p521s_mulBase
-  rw [← pk_inlineAll] at he
+  replace he := SameRuns.of_joinCallsTo pk_inlineAll _ _ _ he
   have hsp := Code.clobbers_rsp_of_inlineOkN pk_inlineOk
   have F := (Exec.regions he (Code.noCalls_inlineAll pk_inlineOk)).2.2
   obtain ⟨-, hwr, -, -, -, hro, hrs, -, -, -⟩ := hs
