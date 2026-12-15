@@ -106,25 +106,25 @@ def sievedParameterSearch (v : VecLevel) (mulName : String) (mul : Prog isa) (pr
 multiplication `mul` and the exponentiation `ex`, its cleanup at the level
 `v`. -/
 def checkPublic (v : VecLevel) (mul : Nat → Nat → Nat → Prog isa) (ex : Nat → Nat → List (Prog isa)) : Prog isa :=
-  scrubAll v 32 8 (Domain.CheckPublic.code mul ex (r2 mul .call))
+  Impl.Save.X86_64.withSaveArgs 24 1 <| scrubAll v 32 8 (Domain.CheckPublic.code mul ex (r2 mul .call))
 
 /-- `Spec.Ffdh.exchangeApi`'s function as emitted, over the Montgomery
 multiplication `mul` and the exponentiation `ex`, its cleanup at the level
 `v`. -/
 def exchange (v : VecLevel) (mul : Nat → Nat → Nat → Prog isa) (ex : Nat → Nat → List (Prog isa)) : Prog isa :=
-  scrubAll v 32 8 (Domain.Exchange.code mul ex (r2 mul .call))
+  Impl.Save.X86_64.withSaveArgs 56 5 <| scrubAll v 32 8 (Domain.Exchange.code mul ex (r2 mul .call))
 
 /-- `Spec.Ffdh.checkPrivateApi`'s function as emitted, over the Montgomery
 multiplication `mul` and the exponentiation `ex`, its cleanup at the level
 `v`. -/
 def checkPrivate (v : VecLevel) (mul : Nat → Nat → Nat → Prog isa) (ex : Nat → Nat → List (Prog isa)) : Prog isa :=
-  scrubAll v 32 8 (Domain.CheckPrivate.code mul ex (r2 mul .call))
+  Impl.Save.X86_64.withSaveArgs 40 3 <| scrubAll v 32 8 (Domain.CheckPrivate.code mul ex (r2 mul .call))
 
 /-- `Spec.Ffdh.derivePublicApi`'s function as emitted, over the Montgomery
 multiplication `mul` and the exponentiation `ex`, its cleanup at the level
 `v`. -/
 def derivePublic (v : VecLevel) (mul : Nat → Nat → Nat → Prog isa) (ex : Nat → Nat → List (Prog isa)) : Prog isa :=
-  scrubAll v 32 8 (Domain.DerivePublic.code mul ex (r2 mul .call))
+  Impl.Save.X86_64.withSaveArgs 40 3 <| scrubAll v 32 8 (Domain.DerivePublic.code mul ex (r2 mul .call))
 
 /-- `Spec.Ffdh.checkDomainApi`'s function as emitted, over the Montgomery
 multiplication `mul` and the exponentiation `ex`, its cleanup at the level

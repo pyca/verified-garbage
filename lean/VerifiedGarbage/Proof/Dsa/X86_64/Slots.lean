@@ -12,6 +12,7 @@ public import VerifiedGarbage.Impl.Dsa.X86_64.Fn
 public import VerifiedGarbage.Proof.Dsa.X86_64.RandomSignCall
 import VerifiedGarbage.Proof.Framework.X86_64.ScrubChunks
 import VerifiedGarbage.Proof.Framework.X86_64.ScrubSavedFns
+import VerifiedGarbage.Proof.Framework.X86_64.ScrubSavedArgs
 import VerifiedGarbage.Proof.Framework.X86_64.ScrubCall
 import VerifiedGarbage.Proof.Ffdh.X86_64.Scrub
 public import VerifiedGarbage.Proof.Dsa.X86_64.Scrub
@@ -422,8 +423,8 @@ abbrev SlotBackend.bs (A : SlotBackend) : Prog isa := A.backend.bs
 theorem SlotBackend.ok (A : SlotBackend) : EntriesOk A.backend.level.level A.backend.suffix A.nm A.ns A.bm A.bs :=
   .of_eval A.checks
 
-theorem verify_sat : ∃ s, (Spec.Dsa.verifyPrevalidatedContract abi 72).pre s := by
-  have ho : ∃ s, (Spec.Dsa.verifyContract abi 72).pre s ∧ s = prevalidatedSatState := by
+theorem verify_sat120 : ∃ s, (Spec.Dsa.verifyPrevalidatedContract abi 120).pre s := by
+  have ho : ∃ s, (Spec.Dsa.verifyContract abi 120).pre s ∧ s = prevalidatedSatState := by
     sig_implies_sat [Spec.Dsa.verifyContract, Spec.Dsa.verifySig, abi, argRegs, stackArgs_four, List.range,
       List.range.loop]
       [prevalidatedSatState, verifyingSatState, stackArg, stackArgAddr, Mem.readW, Mem.read]
@@ -431,11 +432,14 @@ theorem verify_sat : ∃ s, (Spec.Dsa.verifyPrevalidatedContract abi 72).pre s :
   obtain ⟨s, h, rfl⟩ := ho
   exact ⟨_, prevalidatedPre_of h prevalidatedSat_valid⟩
 
+theorem verify_sat : ∃ s, (Spec.Dsa.verifyPrevalidatedContract abi 72).pre s :=
+  sat_anti (by decide) verify_sat120
+
 /-- `Spec.Dsa.verifyPrevalidatedApi`'s function as emitted over `A` meets its
 contract in constant time and returns without secret residue. -/
 theorem verify_scrubbed (A : SlotBackend) :
     VerifiedScrubbed target (Fn.verifyPrevalidatedS A.backend.level A.nm A.ns A.bm A.bs)
-      (Spec.Dsa.verifyPrevalidatedApi.contract (X86_64.abi.withFns [A.nm, A.ns]) 72) 32 := by
+      (Spec.Dsa.verifyPrevalidatedApi.contract (X86_64.abi.withFns [A.nm, A.ns]) 120) 32 := by
   have e := A.ok.verify
   have hb := prevalidated_slot_verified (fns := [A.nm, A.ns]) A.M A.Sq e.inl
     (by simp only [List.length_cons, List.length_nil]; decide) A.verifyIn A.verifyMx
@@ -471,8 +475,44 @@ theorem verify_scrubbed (A : SlotBackend) :
           dsimp only [Curry.apply, ArgWord.ofRaw]
           erw [bytes_of hb.1, bytes_of hb.2.1, bytes_of hb.2.2.1]
           rfl)
-  exact scrubbedFns A.backend.level 72 hw (forwardS_spSafe e.sp) e.wdepth e.ins e.inames (by decide) rfl
+  have h0 := scrubbedFns A.backend.level 72 hw (forwardS_spSafe e.sp) e.wdepth e.ins e.inames (by decide) rfl
     (Proof.Dsa.X86_64.Scrub.verifyPrevalidatedOut 72)
+  have hl' : litSide 72 32 = true := by decide
+  simp only [litSide, Bool.and_eq_true, beq_iff_eq] at hl'
+  refine VerifiedScrubbed.saveArgsFns (b := 40) h0 (by decide) (by decide) (by decide)
+    (scrubKs_spSafe (forwardS_spSafe e.sp)) (scrubKs_depth_of e.wdepth hl'.1.1.2)
+    (fun
+      | [_, _, _, _, _, _, _, _, _, _], m₁, m₂, _, hb, _, h => by
+        simp only [Spec.Dsa.verifySig, Sig.bufs, List.mem_cons, List.not_mem_nil, or_false,
+          forall_eq_or_imp, forall_eq, Elem.size] at hb
+        change @Curry.apply (Mem → Prop) [_, _, _, _, _, _, _, _, _, _] _ _ m₁ at h
+        change @Curry.apply (Mem → Prop) [_, _, _, _, _, _, _, _, _, _] _ _ m₂
+        dsimp only [Curry.apply, ArgWord.ofRaw] at h ⊢
+        erw [bytes_of hb.1]
+        exact h)
+    (fun
+      | [_, _, _, _, _, _, _, _, _, _], m₁, m₂, m', r, _, _, hb, _, h => by
+        simp only [Spec.Dsa.verifySig, Sig.bufs, List.mem_cons, List.not_mem_nil, or_false,
+          forall_eq_or_imp, forall_eq, Elem.size] at hb
+        change @Curry.apply (Mem → Mem → BitVec _ → Prop) [_, _, _, _, _, _, _, _, _, _] _ _ m₁ m' r at h
+        change @Curry.apply (Mem → Mem → BitVec _ → Prop) [_, _, _, _, _, _, _, _, _, _] _ _ m₂ m' r
+        dsimp only [Curry.apply, ArgWord.ofRaw] at h ⊢
+        erw [bytes_of hb.1, bytes_of hb.2.1, bytes_of hb.2.2.1]
+        exact h)
+    (Proof.Dsa.X86_64.Scrub.verifyPrevalidatedOut 120)
+    (fun
+      | [_, _, _, _, _, _, _, _, _, _], m₁, m₂, _, _, hb, _ => by
+        simp only [Spec.Dsa.verifySig, Sig.bufs, List.mem_cons, List.not_mem_nil, or_false,
+          forall_eq_or_imp, forall_eq, Elem.size] at hb
+        change @Curry.apply (Mem → List Nat) [_, _, _, _, _, _, _, _, _, _] _ _ m₁ = @Curry.apply (Mem → List Nat) [_, _, _, _, _, _, _, _, _, _] _ _ m₂
+        dsimp only [Curry.apply, ArgWord.ofRaw]
+        erw [bytes_of hb.1, bytes_of hb.2.1, bytes_of hb.2.2.1]
+        rfl)
+    ?_ verify_sat120 (by decide)
+  intro n hn
+  unfold scrubAll at hn
+  rw [scrubKs_inames_eq] at hn
+  exact e.inames n hn
 
 theorem validatePublic_sat40 : ∃ s, (Spec.Dsa.validatePublicKeyContract abi 40).pre s := by
   sig_implies_sat [Spec.Dsa.validatePublicKeyContract, Spec.Dsa.validatePublicKeySig, abi, argRegs,
@@ -566,16 +606,19 @@ theorem validatePrivate_scrubbed (A : SlotBackend) :
   exact verifiedScrubbedAllFnsS A.backend.level hw (Proof.Dsa.X86_64.Scrub.validatePrivateKeyOut 40)
     (forwardS_spSafe e.sp) e.wdepth hlv (mxSame_of_noLoad hmx) e.inames (validatePrivate_sat48 A.nm A.ns) (by decide)
 
-theorem deriveKey_sat56 : ∃ s, (Spec.Dsa.deriveKeyContract abi 56).pre s := by
+theorem deriveKey_sat104 : ∃ s, (Spec.Dsa.deriveKeyContract abi 104).pre s := by
   sig_implies_sat [Spec.Dsa.deriveKeyContract, Spec.Dsa.deriveKeySig, abi, argRegs, stackArgs_three, List.range,
     List.range.loop]
     [deriveSatState, stackArg, stackArgAddr, Mem.readW, Mem.read] using deriveSatState
+
+theorem deriveKey_sat56 : ∃ s, (Spec.Dsa.deriveKeyContract abi 56).pre s :=
+  sat_anti (by decide) deriveKey_sat104
 
 /-- `Spec.Dsa.deriveKeyApi`'s function as emitted over `A` meets its contract in
 constant time and returns without secret residue. -/
 theorem deriveKey_scrubbed (A : SlotBackend) :
     VerifiedScrubbed target (Fn.deriveKeyS A.backend.level A.nm A.ns A.bm A.bs)
-      (Spec.Dsa.deriveKeyApi.contract (X86_64.abi.withFns [A.nm, A.ns]) 56) 32 := by
+      (Spec.Dsa.deriveKeyApi.contract (X86_64.abi.withFns [A.nm, A.ns]) 104) 32 := by
   have e := A.ok.derive
   have hb := derive_slot_verified (fns := [A.nm, A.ns]) A.M A.Sq e.inl
     (by simp only [List.length_cons, List.length_nil]; decide) A.deriveIn A.deriveMx
@@ -611,8 +654,36 @@ theorem deriveKey_scrubbed (A : SlotBackend) :
           dsimp only [Curry.apply, ArgWord.ofRaw]
           erw [bytes_of hb.2.1, bytes_of hb.2.2.1]
           rfl)
-  exact scrubbedFns A.backend.level 56 hw (forwardS_spSafe e.sp) e.wdepth e.ins e.inames (by decide) rfl
+  have h0 := scrubbedFns A.backend.level 56 hw (forwardS_spSafe e.sp) e.wdepth e.ins e.inames (by decide) rfl
     (Proof.Dsa.X86_64.Scrub.deriveKeyOut 56)
+  have hl' : litSide 56 32 = true := by decide
+  simp only [litSide, Bool.and_eq_true, beq_iff_eq] at hl'
+  refine VerifiedScrubbed.saveArgsFns (b := 40) h0 (by decide) (by decide) (by decide)
+    (scrubKs_spSafe (forwardS_spSafe e.sp)) (scrubKs_depth_of e.wdepth hl'.1.1.2)
+    (fun | [_, _, _, _, _, _, _, _, _], _, _, _, _, _, h => h)
+    (fun
+      | [_, _, _, _, _, _, _, _, _], m₁, m₂, m', r, _, _, hb, _, h => by
+        simp only [Spec.Dsa.deriveKeySig, Sig.bufs, List.mem_cons, List.not_mem_nil, or_false,
+          forall_eq_or_imp, forall_eq, Elem.size] at hb
+        change @Curry.apply (Mem → Mem → BitVec _ → Prop) [_, _, _, _, _, _, _, _, _] _ _ m₁ m' r at h
+        change @Curry.apply (Mem → Mem → BitVec _ → Prop) [_, _, _, _, _, _, _, _, _] _ _ m₂ m' r
+        dsimp only [Curry.apply, ArgWord.ofRaw] at h ⊢
+        erw [bytes_of hb.2.1, bytes_of hb.2.2.1]
+        exact h)
+    (Proof.Dsa.X86_64.Scrub.deriveKeyOut 104)
+    (fun
+      | [_, _, _, _, _, _, _, _, _], m₁, m₂, _, _, hb, _ => by
+        simp only [Spec.Dsa.deriveKeySig, Sig.bufs, List.mem_cons, List.not_mem_nil, or_false,
+          forall_eq_or_imp, forall_eq, Elem.size] at hb
+        change @Curry.apply (Mem → List Nat) [_, _, _, _, _, _, _, _, _] _ _ m₁ = @Curry.apply (Mem → List Nat) [_, _, _, _, _, _, _, _, _] _ _ m₂
+        dsimp only [Curry.apply, ArgWord.ofRaw]
+        erw [bytes_of hb.2.1, bytes_of hb.2.2.1]
+        rfl)
+    ?_ deriveKey_sat104 (by decide)
+  intro n hn
+  unfold scrubAll at hn
+  rw [scrubKs_inames_eq] at hn
+  exact e.inames n hn
 
 theorem validatePublic_spSafe (A : SlotBackend) :
     (Fn.validatePublicKeyS A.backend.level A.nm A.ns A.bm A.bs).all (fun i => !isa.writesSp i) = true := by
@@ -622,7 +693,7 @@ theorem validatePublic_spSafe (A : SlotBackend) :
 theorem verify_spSafe (A : SlotBackend) :
     (Fn.verifyPrevalidatedS A.backend.level A.nm A.ns A.bm A.bs).all (fun i => !isa.writesSp i) = true := by
   have e := A.ok.verify
-  exact scrubKs_spSafe (forwardS_spSafe e.sp)
+  exact withSaveArgs_spSafe (scrubKs_spSafe (forwardS_spSafe e.sp))
 
 theorem validatePrivate_spSafe (A : SlotBackend) :
     (Fn.validatePrivateKeyS A.backend.level A.nm A.ns A.bm A.bs).all (fun i => !isa.writesSp i) = true := by
@@ -632,6 +703,6 @@ theorem validatePrivate_spSafe (A : SlotBackend) :
 theorem deriveKey_spSafe (A : SlotBackend) :
     (Fn.deriveKeyS A.backend.level A.nm A.ns A.bm A.bs).all (fun i => !isa.writesSp i) = true := by
   have e := A.ok.derive
-  exact scrubKs_spSafe (forwardS_spSafe e.sp)
+  exact withSaveArgs_spSafe (scrubKs_spSafe (forwardS_spSafe e.sp))
 
 end VG.Proof.Dsa.X86_64.Slots

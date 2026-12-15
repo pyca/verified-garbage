@@ -6,6 +6,8 @@ public import VerifiedGarbage.Proof.Ffdh.X86_64.RoundScrub
 public import VerifiedGarbage.Proof.Variants.MillerRabin.X86_64.Base
 public import VerifiedGarbage.Proof.Variants.FfdhExp.X86_64
 import VerifiedGarbage.Proof.Framework.KernelRfl
+import VerifiedGarbage.Proof.Framework.X86_64.ScrubSavedArgs
+import VerifiedGarbage.Proof.Ffdh.X86_64.SaveArgsFacts
 import VerifiedGarbage.Proof.Framework.X86_64.ScrubProved
 meta import VerifiedGarbage.Impl.Ffdh.X86_64.SharedR2
 meta import VerifiedGarbage.Proof.Framework.X86_64.ScrubProved
@@ -43,9 +45,9 @@ theorem precompute_verified :
     .sse (Proof.Ffdh.X86_64.Scrub.generationPrecomputeOut 8 Impl.Ffdh.X86_64.VettedValidation.tableConsts)
 
 theorem publicBase_verified :
-    VerifiedScrubbed target (scrubAll .sse 32 8 (Impl.Ffdh.X86_64.SharedR2.publicCode (expBase.code Impl.Ffdh.X86_64.SharedR2.mul)))
-      (Spec.Ffdh.checkPublicApi.contract abi 8) 32 :=
-  verifiedScrubbedAll (api := Spec.Ffdh.checkPublicApi)
+    VerifiedScrubbed target (Impl.Save.X86_64.withSaveArgs 24 1 <| scrubAll .sse 32 8 (Impl.Ffdh.X86_64.SharedR2.publicCode (expBase.code Impl.Ffdh.X86_64.SharedR2.mul)))
+      (Spec.Ffdh.checkPublicApi.contract abi 40) 32 :=
+  verifiedScrubbedAllAP (api := Spec.Ffdh.checkPublicApi)
     { code := Impl.Ffdh.X86_64.SharedR2.publicCode (expBase.code Impl.Ffdh.X86_64.SharedR2.mul)
       verified := CheckPublic.verifyCode (by lit_decide)
         (by
@@ -53,6 +55,6 @@ theorem publicBase_verified :
           have eq : (Impl.Ffdh.X86_64.SharedR2.publicCode (expBase.code Impl.Ffdh.X86_64.SharedR2.mul)).inline =
               CheckPublic.publicInline arith expBase := by kernel_rfl
           exact eq.symm ▸ h) }
-    .sse (Proof.Ffdh.X86_64.Scrub.checkPublicOut 8)
+    .sse (fun n => Proof.Ffdh.X86_64.Scrub.checkPublicOut n) (SaveArgsFacts.public_saveFacts (by decide))
 
 end VG.Proof.Ffdh.X86_64.SharedR2

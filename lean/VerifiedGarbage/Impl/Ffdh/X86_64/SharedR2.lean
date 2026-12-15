@@ -36,6 +36,6 @@ open VG.X86_64 VG.Impl.Scrub.X86_64
 def precomputeSharedR2 : Prog isa := scrubAll .sse 32 8 SharedR2.precompute
 
 def checkPublicSharedR2 (ex : Nat → Nat → List (Prog isa)) : Prog isa :=
-  scrubAll .sse 32 8 (SharedR2.publicCode ex)
+  Impl.Save.X86_64.withSaveArgs 24 1 <| scrubAll .sse 32 8 (SharedR2.publicCode ex)
 
 end VG.Impl.Ffdh.X86_64.Fn
