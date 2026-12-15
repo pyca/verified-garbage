@@ -34,7 +34,7 @@ for each width (`c₁₂₈`, `c₂₅₆`, `c₃₈₄`) by its name, with the 
 `f₁₂₈`, `f₂₅₆` and `f₃₈₄` loads (`ParameterSearch.fnAddrs`). -/
 def parameterSearch (v : VecLevel) (f₁₂₈ f₂₅₆ f₃₈₄ : List Instr) (n₁₂₈ n₂₅₆ n₃₈₄ : String)
     (c₁₂₈ c₂₅₆ c₃₈₄ : Prog isa) : Prog isa :=
-  scrubAll v 32 632 (ParameterSearch.widths f₁₂₈ f₂₅₆ f₃₈₄ n₁₂₈ n₂₅₆ n₃₈₄ c₁₂₈ c₂₅₆ c₃₈₄)
+  Impl.Save.X86_64.withSaveArgs 24 2 <| scrubAll v 32 632 (ParameterSearch.widths f₁₂₈ f₂₅₆ f₃₈₄ n₁₂₈ n₂₅₆ n₃₈₄ c₁₂₈ c₂₅₆ c₃₈₄)
 
 /-! ## One function for every implementation of the arithmetic
 
