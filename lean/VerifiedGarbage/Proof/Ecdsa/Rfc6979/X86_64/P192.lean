@@ -20,6 +20,8 @@ meta import VerifiedGarbage.Proof.Ecdsa.X86_64.P192.Lit
 meta import VerifiedGarbage.Impl.Weierstrass.X86_64.WinJacA
 meta import VerifiedGarbage.Proof.Framework.LitShare
 meta import VerifiedGarbage.Proof.Framework.OmegaLit
+public import VerifiedGarbage.Proof.Ecdsa.Rfc6979.X86_64.Shared
+meta import VerifiedGarbage.Proof.Ecdsa.Rfc6979.X86_64.Shared
 
 /-!
 # Deterministic ECDSA on x86-64: p192
@@ -46,7 +48,6 @@ theorem coreK_p192 : coreK Impl.Ecdsa.X86_64.p192 = Proof.Ecdsa.X86_64.P192.sign
 /-! ## The curve's blocks -/
 
 theorem p192_blk : RfcT (cfgC Impl.Ecdsa.X86_64.p192 false 0) := by rfcT_decide
-
 
 /-- The tests of the instructions of `signP192`: one walk of it, and one
 match for each instruction (`Proof/Framework/X86_64/InstrBits.lean`). -/
@@ -75,38 +76,26 @@ def p192 (hL : Weierstrass.Law Spec.P192.curve)
   coreD := by lit_decide
   blk := p192_blk
 
-
-/-- `vg_ecdsa_p192_sign`, with the tables of `vs`. -/
-theorem p192T_verified (hL : Weierstrass.Law Spec.P192.curve)
-    (hI : Weierstrass.X86_64.InvSounds)
-    (vs : List Proof.Pbkdf2.Md.X86_64.MdHash) (h : OK vs) :
-    Verified X86_64.target (signCodeT (p192 hL hI) Spec.Ecdsa.Rfc6979.Curves.p192.tries vs)
-      (specK Spec.Ecdsa.Rfc6979.Curves.p192 Impl.Ecdsa.X86_64.p192.combConsts vs) := by
-  have hsat := sat_nil (T := Spec.Ecdsa.Rfc6979.Curves.p192) h (by decide) rfl
-  exact signT_verified ⟨rfl, by decide, by decide⟩ rfl h hsat
-
-
 /-! ## The function as emitted -/
 
-theorem p192_stub (hL : Weierstrass.Law Spec.P192.curve) (hI : Weierstrass.X86_64.InvSounds) : SignStub (p192 hL hI) Spec.Ecdsa.Rfc6979.Curves.p192.tries := by
-  dsimp only [SignStub, cfgS, cfgT, p192]; exact ⟨by lit_decide, by lit_decide⟩
+theorem p192_stub (hL : Weierstrass.Law Spec.P192.curve) (hI : Weierstrass.X86_64.InvSounds) :
+    Shared.Scrub.WrapStub (p192 hL hI) Spec.Ecdsa.Rfc6979.Curves.p192.tries := by
+  dsimp only [Shared.Scrub.WrapStub, cfgS, cfgT, p192]
+  exact ⟨by lit_decide, by decide, by decide, by lit_decide⟩
 
-/-- `vg_ecdsa_p192_sign`, with the tables of `vs`, as emitted (`Impl.Ecdsa.Rfc6979.X86_64.Fn.sign`), its
+/-- `vg_ecdsa_p192_sign`, with the tables of `vs`, as emitted (`Impl.Ecdsa.Rfc6979.X86_64.Shared.Fn.sign`), its
 cleanup included, meets its contract in constant time and returns without secret residue. -/
 theorem p192T_scrubbed (hL : Weierstrass.Law Spec.P192.curve) (hI : Weierstrass.X86_64.InvSounds) (vs : List Proof.Pbkdf2.Md.X86_64.MdHash) (h : OK vs)
     (hu : ∀ w ∈ vs, Proof.HmacTable.X86_64.HmacUp w) :
-    VerifiedScrubbed X86_64.target (Impl.Ecdsa.Rfc6979.X86_64.Fn.sign (cfgT (p192 hL hI) Spec.Ecdsa.Rfc6979.Curves.p192.tries vs))
-      (specK Spec.Ecdsa.Rfc6979.Curves.p192 Impl.Ecdsa.X86_64.p192.combConsts vs) 32 :=
-  sign_scrubbed (api := Spec.Ecdsa.Rfc6979.Curves.p192SignApi)
-    { tables := [("hmac", Proof.HmacTable.X86_64.tables vs)]
-      code := signCodeT (p192 hL hI) Spec.Ecdsa.Rfc6979.Curves.p192.tries vs
-      verified := p192T_verified hL hI vs h
-      spSafe := signCode_sp _ _ _ }
-    (signOut _ Impl.Ecdsa.X86_64.p192.combConsts _ _) rfl rfl hu (p192_stub hL hI)
+    VerifiedScrubbed X86_64.target (Impl.Ecdsa.Rfc6979.X86_64.Shared.Fn.sign (cfgT (p192 hL hI) Spec.Ecdsa.Rfc6979.Curves.p192.tries vs))
+      (Shared.specKW Spec.Ecdsa.Rfc6979.Curves.p192 Impl.Ecdsa.X86_64.p192.combConsts vs (p192 hL hI).coreN
+        (Impl.Ecdsa.Rfc6979.X86_64.Shared.Fn.stack (cfgT (p192 hL hI) Spec.Ecdsa.Rfc6979.Curves.p192.tries vs))) 32 :=
+  Shared.Scrub.wrapT_scrubbed (R := (p192 hL hI)) (T := Spec.Ecdsa.Rfc6979.Curves.p192) ⟨rfl, by decide, by decide⟩ rfl h (by decide)
+    (fun k hk => Shared.sat_nilW (T := Spec.Ecdsa.Rfc6979.Curves.p192) h (by decide) rfl _ k hk) hu (p192_stub hL hI)
 
 theorem p192T_spSafe (hL : Weierstrass.Law Spec.P192.curve) (hI : Weierstrass.X86_64.InvSounds) (vs : List Proof.Pbkdf2.Md.X86_64.MdHash) :
-    (Impl.Ecdsa.Rfc6979.X86_64.Fn.sign (cfgT (p192 hL hI) Spec.Ecdsa.Rfc6979.Curves.p192.tries vs)).all
+    (Impl.Ecdsa.Rfc6979.X86_64.Shared.Fn.sign (cfgT (p192 hL hI) Spec.Ecdsa.Rfc6979.Curves.p192.tries vs)).all
       (fun i => !VG.X86_64.isa.writesSp i) = true :=
-  X86_64.Scrub.scrubKs_spSafe (signCode_sp _ _ _)
+  Shared.Scrub.wrapT_spSafe _ _ _ (by decide) .sse
 
 end VG.Proof.Ecdsa.Rfc6979.X86_64

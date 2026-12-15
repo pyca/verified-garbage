@@ -75,6 +75,7 @@ import VerifiedGarbage.Proof.P224.X86_64.Law
 import VerifiedGarbage.Proof.Weierstrass.X86_64.InvInterface
 import VerifiedGarbage.Proof.Ecdsa.Rfc6979.X86_64.P224
 import VerifiedGarbage.Proof.Variants.MdHash.X86_64
+import VerifiedGarbage.Impl.Ecdsa.Rfc6979.X86_64.Shared
 import VerifiedGarbage.Proof.Framework.SpecApis
 
 /-! # ECDSA over P-224 (FIPS 186-5) on x86-64 -/
@@ -83,7 +84,7 @@ import VerifiedGarbage.Proof.Framework.SpecApis
 namespace VG.Artifacts.EcdsaP224.X86_64.Rfc6979
 
 open VG.Proof.P224.X86_64 (hasLaw)
-open VG.Proof.Ecdsa.Rfc6979.X86_64 (signCodeT OK p224 p224T_verified signCode_sp)
+open VG.Proof.Ecdsa.Rfc6979.X86_64 (signCodeT OK p224 signCode_sp)
 open VG.Proof.HmacTable.X86_64 (tables names)
 
 def artifactsFor (vs : List Proof.Pbkdf2.Md.X86_64.MdHash)
@@ -91,7 +92,7 @@ def artifactsFor (vs : List Proof.Pbkdf2.Md.X86_64.MdHash)
   if hv : OK vs ∧ "VG_P224_HCOMB" ∉ names vs ∧ "VG_P224_HCOMB_TOP" ∉ names vs then [
     Spec.Ecdsa.Rfc6979.Curves.p224SignApi.artifact X86_64.target
       { tables := [("hmac", tables vs)]
-        code := Impl.Ecdsa.Rfc6979.X86_64.Fn.sign (Proof.Ecdsa.Rfc6979.X86_64.cfgT (p224 hasLaw.law hasLaw.inv) Spec.Ecdsa.Rfc6979.Curves.p224.tries vs)
+        code := Impl.Ecdsa.Rfc6979.X86_64.Shared.Fn.sign (Proof.Ecdsa.Rfc6979.X86_64.cfgT (p224 hasLaw.law hasLaw.inv) Spec.Ecdsa.Rfc6979.Curves.p224.tries vs)
         verified := Proof.Ecdsa.Rfc6979.X86_64.p224T_scrubbed hasLaw.law hasLaw.inv vs hv hu
         spSafe := Proof.Ecdsa.Rfc6979.X86_64.p224T_spSafe hasLaw.law hasLaw.inv vs }]
   else []

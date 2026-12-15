@@ -24,6 +24,8 @@ public import VerifiedGarbage.Proof.Ecdsa.Rfc6979.X86_64.Reduce
 public import VerifiedGarbage.Proof.Ecdsa.X86_64.Verified
 meta import VerifiedGarbage.Proof.Ecdsa.Rfc6979.X86_64.Reduce
 meta import VerifiedGarbage.Proof.Ecdsa.X86_64.Verified
+public import VerifiedGarbage.Proof.Ecdsa.Rfc6979.X86_64.Shared
+meta import VerifiedGarbage.Proof.Ecdsa.Rfc6979.X86_64.Shared
 
 /-! ### `Ecdsa.Rfc6979.X86_64.P256`, which only this module used -/
 
@@ -97,7 +99,7 @@ end
 As `P256.lean`, with `vg_ecdsa_p256_sign_adx` (`p256x`, P-256 multiplying
 with BMI2 and ADX), proven correct and constant time against the same
 contract; `p256Of` is either. `vg_ecdsa_p256_sign` with either, taking the
-tables of `vs` for its hash function, is verified (`p256T_verified`).
+tables of `vs` for its hash function, is verified (`p256T_scrubbed`).
 -/
 
 @[expose] public section
@@ -140,47 +142,35 @@ def p256Of (adx : Bool) (hL : Weierstrass.Law Spec.P256.curve)
     (hI : Weierstrass.X86_64.InvSounds) : RfcCurve :=
   bif adx then p256x hL hI else p256 hL hI
 
-theorem p256Of_xs (adx : Bool) (hL : Weierstrass.Law Spec.P256.curve) (hI : Weierstrass.X86_64.InvSounds) :
-    (p256Of adx hL hI).xs = 0 := by
-  cases adx <;> rfl
-
-/-- `vg_ecdsa_p256_sign` (`_adx`, with BMI2 and ADX), with the tables of `vs`. -/
-theorem p256T_verified (adx : Bool) (hL : Weierstrass.Law Spec.P256.curve)
-    (hI : Weierstrass.X86_64.InvSounds) (vs : List Proof.Pbkdf2.Md.X86_64.MdHash)
-    (h : OK vs ∧ "VG_P256_COMB" ∉ Proof.HmacTable.X86_64.names vs ∧
-      "VG_P256_COMB_TOP" ∉ Proof.HmacTable.X86_64.names vs) :
-    Verified X86_64.target (signCodeT (p256Of adx hL hI) Spec.Ecdsa.Rfc6979.Curves.p256.tries vs)
-      (specK Spec.Ecdsa.Rfc6979.Curves.p256 Impl.Ecdsa.X86_64.p256.combConsts vs) := by
-  have hsat := sat_two (T := Spec.Ecdsa.Rfc6979.Curves.p256) h.1 Proof.Ecdsa.X86_64.satMem h.2.1 h.2.2 (by decide)
-    (by rw [Proof.Ecdsa.X86_64.p256W_length]; decide) (by rw [Proof.Ecdsa.X86_64.p256TW_length]; decide)
-    Proof.Ecdsa.X86_64.satMem_held Proof.Ecdsa.X86_64.satMem_heldT (by decide) rfl
-  cases adx
-  · exact signT_verified ⟨rfl, by decide, by decide⟩ rfl h.1 hsat
-  · exact signT_verified ⟨rfl, by decide, by decide⟩ rfl h.1 hsat
-
-
 /-! ## The function as emitted -/
 
-theorem p256_stub (adx : Bool) (hL : Weierstrass.Law Spec.P256.curve) (hI : Weierstrass.X86_64.InvSounds) : SignStub (p256Of adx hL hI) Spec.Ecdsa.Rfc6979.Curves.p256.tries := by
-  cases adx <;> (dsimp only [SignStub, cfgS, cfgT, p256Of, cond, p256, p256x]; exact ⟨by lit_decide, by lit_decide⟩)
+theorem p256_stub (adx : Bool) (hL : Weierstrass.Law Spec.P256.curve) (hI : Weierstrass.X86_64.InvSounds) :
+    Shared.Scrub.WrapStub (p256Of adx hL hI) Spec.Ecdsa.Rfc6979.Curves.p256.tries := by
+  cases adx <;>
+    (dsimp only [Shared.Scrub.WrapStub, cfgS, cfgT, p256Of, cond, p256, p256x]
+     exact ⟨by lit_decide, by decide, by decide, by lit_decide⟩)
 
-/-- `vg_ecdsa_p256_sign`, with the tables of `vs`, as emitted (`Impl.Ecdsa.Rfc6979.X86_64.Fn.sign`), its
-cleanup included, meets its contract in constant time and returns without secret residue. -/
+/-- `vg_ecdsa_p256_sign` (`_adx`, with BMI2 and ADX), with the tables of `vs`, as emitted
+(`Impl.Ecdsa.Rfc6979.X86_64.Shared.Fn.sign`), its cleanup included, meets its contract in constant time and returns
+without secret residue. -/
 theorem p256T_scrubbed (adx : Bool) (hL : Weierstrass.Law Spec.P256.curve) (hI : Weierstrass.X86_64.InvSounds) (vs : List Proof.Pbkdf2.Md.X86_64.MdHash) (h : OK vs ∧ "VG_P256_COMB" ∉ Proof.HmacTable.X86_64.names vs ∧
       "VG_P256_COMB_TOP" ∉ Proof.HmacTable.X86_64.names vs)
     (hu : ∀ w ∈ vs, Proof.HmacTable.X86_64.HmacUp w) :
-    VerifiedScrubbed X86_64.target (Impl.Ecdsa.Rfc6979.X86_64.Fn.sign (cfgT (p256Of adx hL hI) Spec.Ecdsa.Rfc6979.Curves.p256.tries vs))
-      (specK Spec.Ecdsa.Rfc6979.Curves.p256 Impl.Ecdsa.X86_64.p256.combConsts vs) 32 :=
-  sign_scrubbed (api := Spec.Ecdsa.Rfc6979.Curves.p256SignApi)
-    { tables := [("hmac", Proof.HmacTable.X86_64.tables vs)]
-      code := signCodeT (p256Of adx hL hI) Spec.Ecdsa.Rfc6979.Curves.p256.tries vs
-      verified := p256T_verified adx hL hI vs h
-      spSafe := signCode_sp _ _ _ }
-    (signOut _ Impl.Ecdsa.X86_64.p256.combConsts _ _) rfl rfl hu (p256_stub adx hL hI) (by rw [p256Of_xs])
+    VerifiedScrubbed X86_64.target (Impl.Ecdsa.Rfc6979.X86_64.Shared.Fn.sign (cfgT (p256Of adx hL hI) Spec.Ecdsa.Rfc6979.Curves.p256.tries vs))
+      (Shared.specKW Spec.Ecdsa.Rfc6979.Curves.p256 Impl.Ecdsa.X86_64.p256.combConsts vs (p256Of adx hL hI).coreN
+        (Impl.Ecdsa.Rfc6979.X86_64.Shared.Fn.stack (cfgT (p256Of adx hL hI) Spec.Ecdsa.Rfc6979.Curves.p256.tries vs))) 32 := by
+  have hsat := fun fn => Shared.sat_twoW (T := Spec.Ecdsa.Rfc6979.Curves.p256) h.1 Proof.Ecdsa.X86_64.satMem h.2.1 h.2.2 (by decide)
+    (by rw [Proof.Ecdsa.X86_64.p256W_length]; decide) (by rw [Proof.Ecdsa.X86_64.p256TW_length]; decide)
+    Proof.Ecdsa.X86_64.satMem_held Proof.Ecdsa.X86_64.satMem_heldT (by decide) rfl fn
+  cases adx
+  · exact Shared.Scrub.wrapT_scrubbed (R := p256Of false hL hI) (T := Spec.Ecdsa.Rfc6979.Curves.p256) ⟨rfl, by decide, by decide⟩ rfl h.1
+      (by decide) (hsat _) hu (p256_stub false hL hI)
+  · exact Shared.Scrub.wrapT_scrubbed (R := p256Of true hL hI) (T := Spec.Ecdsa.Rfc6979.Curves.p256) ⟨rfl, by decide, by decide⟩ rfl h.1
+      (by decide) (hsat _) hu (p256_stub true hL hI)
 
 theorem p256T_spSafe (adx : Bool) (hL : Weierstrass.Law Spec.P256.curve) (hI : Weierstrass.X86_64.InvSounds) (vs : List Proof.Pbkdf2.Md.X86_64.MdHash) :
-    (Impl.Ecdsa.Rfc6979.X86_64.Fn.sign (cfgT (p256Of adx hL hI) Spec.Ecdsa.Rfc6979.Curves.p256.tries vs)).all
+    (Impl.Ecdsa.Rfc6979.X86_64.Shared.Fn.sign (cfgT (p256Of adx hL hI) Spec.Ecdsa.Rfc6979.Curves.p256.tries vs)).all
       (fun i => !VG.X86_64.isa.writesSp i) = true :=
-  X86_64.Scrub.scrubKs_spSafe (signCode_sp _ _ _)
+  Shared.Scrub.wrapT_spSafe _ _ _ (by decide) .sse
 
 end VG.Proof.Ecdsa.Rfc6979.X86_64
