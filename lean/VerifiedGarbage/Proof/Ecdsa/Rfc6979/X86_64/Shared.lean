@@ -1578,7 +1578,7 @@ end Scrub
 
 /-! ## States that meet the wrapper's contract
 
-As `sat_two` (`TableSat.lean`), for `specKW`, with no table of constants,
+The states of `TableSat.lean` meet `specKW`, with no table of constants,
 one or two: at any stack up to 64 KiB, with `fn`'s address public. -/
 
 section
@@ -1737,7 +1737,8 @@ open VG.Proof.Pbkdf2.Md.X86_64 (MdHash)
 open VG.Proof.HmacTable.X86_64 (HmacUp names fnsOf mem_names tables)
 open VG.Proof.Ecdsa.Rfc6979.X86_64
 
-/-- `signOut`, with `fn`'s address public. -/
+/-- `TableInstance.signContract`'s postcondition, for any tables of constants, tables of
+`hmac` and stack, with `fn`'s address public, reads the memory on return only in `out`. -/
 theorem signOutW (T : Spec.Ecdsa.Rfc6979.TableInstance) (cs : List (String × List (BitVec 64))) (fn : String)
     (ts : List FnTable) (stack : Nat) :
     PostOut (T.signContract (((X86_64.abi.withConsts cs).withFns [fn]).withTables T.signSig [("hmac", ts)]) stack)

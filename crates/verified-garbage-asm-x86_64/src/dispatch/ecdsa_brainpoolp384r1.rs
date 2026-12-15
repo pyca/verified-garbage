@@ -50,6 +50,8 @@ pub unsafe fn vg_ecdsa_brainpoolp384r1_verify_auto(_dit: verified_garbage_cpu::D
 #[allow(clippy::too_many_arguments)]
 #[inline]
 pub unsafe fn vg_ecdsa_brainpoolp384r1_sign_auto(_dit: verified_garbage_cpu::Dit<'_>, out: *mut [u8; 96], d: *const [u8; 48], digest: *const u8, digest_len: usize, scratch: *mut [u64; 1024], hmac: *const [usize; 6]) -> u32 {
+    // SAFETY: it takes no argument and writes no memory but its stack.
+    verified_garbage_cpu::mcdt_entered(unsafe { crate::mcdt::vg_mcdt_enter() });
     // SAFETY: the caller's obligations, which are the base's; it needs no CPU feature.
     unsafe { crate::ecdsa_brainpoolp384r1::vg_ecdsa_brainpoolp384r1_sign(out, d, digest, digest_len, scratch, hmac) }
 }

@@ -2,6 +2,7 @@ module
 
 public import VerifiedGarbage.Impl.Ecdsa.Rfc6979.X86_64
 public import VerifiedGarbage.Impl.ForwardCall.X86_64Slots
+public import VerifiedGarbage.Impl.Scrub.X86_64.Fn
 
 /-!
 # Deterministic ECDSA (RFC 6979) on x86-64: one signing function for each size of scalars

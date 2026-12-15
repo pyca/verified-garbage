@@ -10,6 +10,8 @@ meta import VerifiedGarbage.Proof.Ecdsa.X86_64.P384.VerifiedIfma
 meta import VerifiedGarbage.Proof.Ecdsa.X86_64.P384.LitIfma
 meta import VerifiedGarbage.Proof.Framework.X86_64.Lit
 meta import VerifiedGarbage.Proof.Framework.Lit
+public import VerifiedGarbage.Proof.Ecdsa.Rfc6979.X86_64.Shared
+meta import VerifiedGarbage.Proof.Ecdsa.Rfc6979.X86_64.Shared
 
 /-!
 # Deterministic ECDSA on x86-64: P-384 with AVX512_IFMA
@@ -60,39 +62,27 @@ def p384i (hL : Weierstrass.Law Spec.P384.curve)
   coreD := by lit_decide
   blk := by exact p384_blk
 
-/-- `vg_ecdsa_p384_sign_ifma`, with the tables of `vs`. -/
-theorem p384Ti_verified (hL : Weierstrass.Law Spec.P384.curve)
-    (hO : Weierstrass.PrimeOrder Spec.P384.curve)
-    (hI : Weierstrass.X86_64.InvSounds)
-    (vs : List Proof.Pbkdf2.Md.X86_64.MdHash) (h : OK vs ∧ "VG_P384_HCOMB64" ∉ Proof.HmacTable.X86_64.names vs) :
-    Verified X86_64.target (signCodeT (p384i hL hO hI) Spec.Ecdsa.Rfc6979.Curves.p384.tries vs)
-      (specK Spec.Ecdsa.Rfc6979.Curves.p384 Impl.Ecdsa.X86_64.p384s.combConsts vs) := by
-  have hsat := sat_one (T := Spec.Ecdsa.Rfc6979.Curves.p384) h.1 Proof.Ecdsa.X86_64.P384.satMemS h.2
-    (by rw [Proof.Ecdsa.X86_64.P384.p384sW_length]; decide) Proof.Ecdsa.X86_64.P384.satMemS_held (by decide) rfl
-  exact signT_verified ⟨rfl, by decide, by decide⟩ rfl h.1 hsat
-
 theorem p384i_stub (hL : Weierstrass.Law Spec.P384.curve) (hO : Weierstrass.PrimeOrder Spec.P384.curve)
-    (hI : Weierstrass.X86_64.InvSounds) : SignStubE (p384i hL hO hI) Spec.Ecdsa.Rfc6979.Curves.p384.tries := by
-  dsimp only [SignStubE, SignStubV, cfgS, cfgT, p384i]; exact ⟨by lit_decide, by lit_decide⟩
+    (hI : Weierstrass.X86_64.InvSounds) :
+    Shared.Scrub.WrapStubV .evex (p384i hL hO hI) Spec.Ecdsa.Rfc6979.Curves.p384.tries := by
+  dsimp only [Shared.Scrub.WrapStubV, cfgS, cfgT, p384i]
+  exact ⟨by lit_decide, by decide, by decide, by lit_decide⟩
 
-/-- `vg_ecdsa_p384_sign_ifma`, with the tables of `vs`, as emitted (`Impl.Ecdsa.Rfc6979.X86_64.Fn.signEvex`), its
+/-- `vg_ecdsa_p384_sign_ifma`, with the tables of `vs`, as emitted (`Impl.Ecdsa.Rfc6979.X86_64.Shared.Fn.signEvex`), its
 cleanup included, meets its contract in constant time and returns without secret residue. -/
 theorem p384Ti_scrubbed (hL : Weierstrass.Law Spec.P384.curve) (hO : Weierstrass.PrimeOrder Spec.P384.curve)
     (hI : Weierstrass.X86_64.InvSounds) (vs : List Proof.Pbkdf2.Md.X86_64.MdHash) (h : OK vs ∧ "VG_P384_HCOMB64" ∉ Proof.HmacTable.X86_64.names vs)
     (hu : ∀ w ∈ vs, Proof.HmacTable.X86_64.HmacUp w) :
-    VerifiedScrubbed X86_64.target (Impl.Ecdsa.Rfc6979.X86_64.Fn.signEvex (cfgT (p384i hL hO hI) Spec.Ecdsa.Rfc6979.Curves.p384.tries vs))
-      (specK Spec.Ecdsa.Rfc6979.Curves.p384 Impl.Ecdsa.X86_64.p384s.combConsts vs) 32 :=
-  signEvex_scrubbed (api := Spec.Ecdsa.Rfc6979.Curves.p384SignApi)
-    { tables := [("hmac", Proof.HmacTable.X86_64.tables vs)]
-      code := signCodeT (p384i hL hO hI) Spec.Ecdsa.Rfc6979.Curves.p384.tries vs
-      verified := p384Ti_verified hL hO hI vs h
-      spSafe := signCode_sp _ _ _ }
-    (signOut _ Impl.Ecdsa.X86_64.p384s.combConsts _ _) rfl rfl hu (p384i_stub hL hO hI)
+    VerifiedScrubbed X86_64.target (Impl.Ecdsa.Rfc6979.X86_64.Shared.Fn.signEvex (cfgT (p384i hL hO hI) Spec.Ecdsa.Rfc6979.Curves.p384.tries vs))
+      (Shared.specKW Spec.Ecdsa.Rfc6979.Curves.p384 Impl.Ecdsa.X86_64.p384s.combConsts vs (p384i hL hO hI).coreN
+        (Impl.Ecdsa.Rfc6979.X86_64.Shared.Fn.stack (cfgT (p384i hL hO hI) Spec.Ecdsa.Rfc6979.Curves.p384.tries vs))) 32 :=
+  Shared.Scrub.wrapTE_scrubbed (R := (p384i hL hO hI)) (T := Spec.Ecdsa.Rfc6979.Curves.p384) ⟨rfl, by decide, by decide⟩ rfl h.1 (by decide)
+    (fun k hk => Shared.sat_oneW (T := Spec.Ecdsa.Rfc6979.Curves.p384) h.1 Proof.Ecdsa.X86_64.P384.satMemS h.2 (by rw [Proof.Ecdsa.X86_64.P384.p384sW_length]; decide) Proof.Ecdsa.X86_64.P384.satMemS_held (by decide) rfl _ k hk) hu (p384i_stub hL hO hI)
 
 theorem p384Ti_spSafe (hL : Weierstrass.Law Spec.P384.curve) (hO : Weierstrass.PrimeOrder Spec.P384.curve)
     (hI : Weierstrass.X86_64.InvSounds) (vs : List Proof.Pbkdf2.Md.X86_64.MdHash) :
-    (Impl.Ecdsa.Rfc6979.X86_64.Fn.signEvex (cfgT (p384i hL hO hI) Spec.Ecdsa.Rfc6979.Curves.p384.tries vs)).all
+    (Impl.Ecdsa.Rfc6979.X86_64.Shared.Fn.signEvex (cfgT (p384i hL hO hI) Spec.Ecdsa.Rfc6979.Curves.p384.tries vs)).all
       (fun i => !VG.X86_64.isa.writesSp i) = true :=
-  X86_64.Scrub.scrubKs_spSafe (signCode_sp _ _ _)
+  Shared.Scrub.wrapT_spSafe _ _ _ (by decide) .evex
 
 end VG.Proof.Ecdsa.Rfc6979.X86_64
