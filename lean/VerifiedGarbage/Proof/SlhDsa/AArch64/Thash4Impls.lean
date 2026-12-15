@@ -47,35 +47,37 @@ theorem thash4Sat_pre (n : Nat) (hn : n = 16 ∨ n = 24 ∨ n = 32) : Thash4Pre 
 
 /-- `thash4` for outputs of `n` bytes, over the two-way permutation with
 FEAT_SHA3 (`sha3`) or in general registers, meets its contract. -/
-theorem thash4_verified (n : Nat) (hn : n = 16 ∨ n = 24 ∨ n = 32) (sha3 : Bool) :
-    Verified AArch64.target (Impl.SlhDsa.AArch64.Thash4.thash4 n sha3) (thash4Contract shakeFam n) :=
+theorem thash4_verified (n : Nat) (hn : n = 16 ∨ n = 24 ∨ n = 32) (sha3 apple : Bool) :
+    Verified AArch64.target (Impl.SlhDsa.AArch64.Thash4.thash4 n sha3 apple) (thash4Contract shakeFam n) :=
   ⟨fun _ hs => Thash4.correct hs (by rcases hn with rfl | rfl | rfl <;> decide)
-      (by rcases hn with rfl | rfl | rfl <;> decide) sha3,
-    Thash4.ct n hn sha3, ⟨_, thash4Sat_pre n hn⟩⟩
+      (by rcases hn with rfl | rfl | rfl <;> decide) sha3 apple,
+    Thash4.ct n hn sha3 apple, ⟨_, thash4Sat_pre n hn⟩⟩
 
-theorem thash4_side (n : Nat) (hn : n = 16 ∨ n = 24 ∨ n = 32) (sha3 : Bool) :
-    Scrub.sideAll (fun i => !i.writesDit) (Impl.SlhDsa.AArch64.Thash4.thash4 n sha3) = true := by
-  rcases hn with rfl | rfl | rfl <;> cases sha3 <;> lit_decide
+theorem thash4_side (n : Nat) (hn : n = 16 ∨ n = 24 ∨ n = 32) (sha3 apple : Bool) :
+    Scrub.sideAll (fun i => !i.writesDit) (Impl.SlhDsa.AArch64.Thash4.thash4 n sha3 apple) = true := by
+  rcases hn with rfl | rfl | rfl <;> cases apple <;> cases sha3 <;> lit_decide
 
-theorem thash4_depth (n : Nat) (hn : n = 16 ∨ n = 24 ∨ n = 32) (sha3 : Bool) :
-    (Impl.SlhDsa.AArch64.Thash4.thash4 n sha3).aarch64Depth ≤ 2 := by
-  rcases hn with rfl | rfl | rfl <;> cases sha3 <;> lit_decide
+theorem thash4_depth (n : Nat) (hn : n = 16 ∨ n = 24 ∨ n = 32) (sha3 apple : Bool) :
+    (Impl.SlhDsa.AArch64.Thash4.thash4 n sha3 apple).aarch64Depth ≤ 2 := by
+  rcases hn with rfl | rfl | rfl <;> cases apple <;> cases sha3 <;> lit_decide
 
 /-- `thash4` for outputs of `n` bytes over the two-way permutation `v`,
 named with its suffix. -/
-def Thash4Impl.ofX2 (n : Nat) (hn : n = 16 ∨ n = 24 ∨ n = 32) (v : Proof.Sha3.AArch64.X2Permutation) :
+def Thash4Impl.ofX2 (n : Nat) (hn : n = 16 ∨ n = 24 ∨ n = 32) (v : Proof.Sha3.AArch64.X2Permutation)
+    (apple : Bool := false) :
     Thash4Impl .shake n where
-  sfx := v.suffix
+  sfx := if apple then "_sha3_apple" else v.suffix
+  apple := apple
   sha3 := v.sha3
-  code := Impl.SlhDsa.AArch64.Thash4.thash4 n v.sha3
+  code := Impl.SlhDsa.AArch64.Thash4.thash4 n v.sha3 apple
   code_eq _ := rfl
-  verified := thash4_verified n hn v.sha3
-  side := thash4_side n hn v.sha3
-  depth := thash4_depth n hn v.sha3
-  t1 := Impl.SlhDsa.AArch64.Thash4.thash4 n v.sha3
+  verified := thash4_verified n hn v.sha3 apple
+  side := thash4_side n hn v.sha3 apple
+  depth := thash4_depth n hn v.sha3 apple
+  t1 := Impl.SlhDsa.AArch64.Thash4.thash4 n v.sha3 apple
   t1_eq _ := rfl
-  t1_verified := verified_thash1 (thash4_verified n hn v.sha3)
-  t1_side := thash4_side n hn v.sha3
-  t1_depth := thash4_depth n hn v.sha3
+  t1_verified := verified_thash1 (thash4_verified n hn v.sha3 apple)
+  t1_side := thash4_side n hn v.sha3 apple
+  t1_depth := thash4_depth n hn v.sha3 apple
 
 end VG.Proof.SlhDsa.AArch64

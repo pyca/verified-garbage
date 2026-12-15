@@ -32,10 +32,7 @@ namespace VG.Proof.Sha3.AArch64
 
 open VG VG.AArch64 VG.AArch64.Residue VG.Impl.Sha3.AArch64
 
-/-- The bytes of stack a push takes. -/
-def pushBytes : Instr → Nat
-  | .alloc bytes | .pushPair _ _ bytes => bytes
-  | _ => 16
+abbrev pushBytes := VG.Impl.Sha3.AArch64.frameBytes
 
 /-- `Via L d c c'`: the two forms of a generator's code (`callAs`): `c'` is
 `c` with calls of the functions `L` lists by name made calls by their
@@ -50,25 +47,15 @@ inductive Via (L : List String) : Nat → Prog isa → Prog isa → Prop
   | frame {d i b b' j} : Via L (d + pushBytes i) b b' → Via L d (.frame i b j) (.frame i b' j)
   | byAddr {d m b k} : L[k]? = some m → Via L d (.call m b) (callS (d + 8 * k) m b)
 
-/-- The form of `c` with every call of a function of `L` by its address, for a
-check that the kernel evaluates: no function's code is defined by it. -/
-def Code.viaSAt (L : List String) : Nat → Prog isa → Prog isa
-  | _, .block is => .block is
-  | d, .seq a b => .seq (viaSAt L d a) (viaSAt L d b)
-  | d, .ite cd a b => .ite cd (viaSAt L d a) (viaSAt L d b)
-  | d, .loop b cd => .loop (viaSAt L d b) cd
-  | d, .call m b =>
-    if L.contains m then callS (d + 8 * L.idxOf m) m b else .call m (viaSAt L d b)
-  | d, .frame i b j => .frame i (viaSAt L (d + pushBytes i) b) j
-  | _, .icall i m b nx => .icall i m b nx
+abbrev Code.viaSAt := VG.Impl.Sha3.AArch64.viaSAt
 
-theorem via_viaSAt (L : List String) : ∀ (c : Prog isa) (d : Nat), Via L d c (Code.viaSAt L d c)
+theorem via_viaSAt (L : List String) : ∀ (c : Prog isa) (d : Nat), Via L d c (viaSAt L d c)
   | .block _, _ => .refl
   | .seq a b, d => .seq (via_viaSAt L a d) (via_viaSAt L b d)
   | .ite _ a b, d => .ite (via_viaSAt L a d) (via_viaSAt L b d)
   | .loop b _, d => .loop (via_viaSAt L b d)
   | .call m b, d => by
-    simp only [Code.viaSAt]
+    simp only [viaSAt]
     split
     · rename_i h
       have hm : m ∈ L := by simpa using h
@@ -123,7 +110,7 @@ theorem push_spec {i : Instr} {s s₁ : State} (h : isa.push i s = some s₁) :
     rename_i hb
     refine ⟨hb, rfl, rfl, rfl, rfl, ?_⟩
     exact memOff_write_in ⟨_, List.mem_singleton_self _, by
-      simp [Region.Contains, pushBytes]⟩ _ _
+      simp [Region.Contains, pushBytes, frameBytes]⟩ _ _
   case pushPair t1 t2 b =>
     split at h <;> cases h
     rename_i hb
@@ -145,13 +132,13 @@ theorem push_units {i : Instr} {s s₁ : State} (h : isa.push i s = some s₁) :
   case alloc b =>
     split at h <;> cases h
     rename_i hb
-    simp only [pushBytes, Instr.frameUnits]
+    simp only [pushBytes, frameBytes, Instr.frameUnits]
     omega
   case push r => rfl
   case pushPair t1 t2 b =>
     split at h <;> cases h
     rename_i hb
-    simp only [pushBytes, Instr.frameUnits]
+    simp only [pushBytes, frameBytes, Instr.frameUnits]
     omega
 
 theorem lose_off {m : Mem} {a : Addr} {n : Nat} {u : Nat → BitVec 64} : MemOff [⟨a, n⟩] m (lose m a n u) := by

@@ -11,18 +11,14 @@ import VerifiedGarbage.Proof.Framework.Offset
 # SLH-DSA (SHAKE) on AArch64: verification, verified and without secret residue
 
 `verify` meets `verifyContract` in constant time (`verify_verified`, from
-`verify_correct`, `verify_ct` and `vg_implies`). As emitted
-(`Impl.SlhDsa.AArch64.Fn.verify`), over any implementation `T` of `thash4`:
-its code with every register the calling convention does not preserve
-cleared and the 48 bytes below its stack pointer zeroed (`scrubAll 48 32
-Clear.all`), which the sponge's frames reach. What the cleanup needs of the
+`verify_correct`, `verify_ct` and `vg_implies`). The shared entry and its cleanup are proved
+in `Shared.lean`. What the cleanup needs of the
 code is evaluated by the kernel once for each parameter set and each
 single-state Keccak, of the code with `thash4`'s calls holes
 (`KeyGen.stubOf`), whatever the names of the functions (`verify_fill`): its
 frames nest at most three deep where `thash4`'s, two deep, fill the holes
 (`Code.aarch64Depth2`, `Sign.depth_fillCalls`); and `T` gives it of its own
-code (`Thash4Impl.side`, `Thash4Impl.depth`). Then the six parameter sets, as their registrations
-name them.
+code (`Thash4Impl.side`, `Thash4Impl.depth`).
 -/
 
 @[expose] public section
@@ -78,29 +74,29 @@ theorem verify_verified {p : Params} (hS : Shake6 p) {f : Impl.SlhDsa.AArch64.Sh
 abbrev vfnsOf {φ : Family} {n : Nat} (T : Thash4Impl φ n) (set : String) : Impl.SlhDsa.AArch64.Verify.VFns :=
   Impl.SlhDsa.AArch64.Verify.VFns.ofVariant set T.sfx
 
-theorem verify_fill {p : Params} (hp : Shake6 p) (sha3 : Bool) (sfx set : String) :
-    Impl.SlhDsa.AArch64.Verify.verify p (fnsOf' p sha3 sfx set) (Impl.SlhDsa.AArch64.Verify.VFns.ofVariant set sfx) =
-      Code.fillCalls (fnsOf' p sha3 sfx set).t4name (fnsOf' p sha3 sfx set).t4
-        (Impl.SlhDsa.AArch64.Verify.verify p (stubOf (fnsOf' p sha3 sfx set))
+theorem verify_fill {p : Params} (hp : Shake6 p) (sha3 apple : Bool) (sfx set : String) :
+    Impl.SlhDsa.AArch64.Verify.verify p (fnsOf' p sha3 apple sfx set) (Impl.SlhDsa.AArch64.Verify.VFns.ofVariant set sfx) =
+      Code.fillCalls (fnsOf' p sha3 apple sfx set).t4name (fnsOf' p sha3 apple sfx set).t4
+        (Impl.SlhDsa.AArch64.Verify.verify p (stubOf (fnsOf' p sha3 apple sfx set))
           (Impl.SlhDsa.AArch64.Verify.VFns.ofVariant set sfx)) := by
   rcases hp with rfl | rfl | rfl | rfl | rfl | rfl <;> cases sha3 <;> kernel_rfl
 
 /-- What the kernel evaluates of verification, for each parameter set and
 Keccak: with `thash4` a hole of depth 2, its frames nest at most three deep,
 and it writes no PSTATE.DIT. -/
-theorem vstub_ok {p : Params} (hp : Shake6 p) (sha3 : Bool) (sfx set : String) :
-    sideAll (fun i => !i.writesDit) (Impl.SlhDsa.AArch64.Verify.verify p (stubOf (fnsOf' p sha3 sfx set))
+theorem vstub_ok {p : Params} (hp : Shake6 p) (sha3 apple : Bool) (sfx set : String) :
+    sideAll (fun i => !i.writesDit) (Impl.SlhDsa.AArch64.Verify.verify p (stubOf (fnsOf' p sha3 apple sfx set))
         (Impl.SlhDsa.AArch64.Verify.VFns.ofVariant set sfx)) = true ∧
-      Nat.ble (Code.aarch64Depth2 2 0 (Impl.SlhDsa.AArch64.Verify.verify p (stubOf (fnsOf' p sha3 sfx set))
+      Nat.ble (Code.aarch64Depth2 2 0 (Impl.SlhDsa.AArch64.Verify.verify p (stubOf (fnsOf' p sha3 apple sfx set))
         (Impl.SlhDsa.AArch64.Verify.VFns.ofVariant set sfx))) 3 = true := by
   rcases hp with rfl | rfl | rfl | rfl | rfl | rfl <;> cases sha3 <;> exact ⟨by kernel_rfl, by kernel_rfl⟩
 
 theorem verify_side {p : Params} (hp : Shake6 p) (T : Thash4Impl p.family p.n) (set : String) :
     sideAll (fun i => !i.writesDit) (Impl.SlhDsa.AArch64.Verify.verify p (fnsOf p T set) (vfnsOf T set)) = true ∧
       (Impl.SlhDsa.AArch64.Verify.verify p (fnsOf p T set) (vfnsOf T set)).aarch64Depth ≤ 3 := by
-  have h := vstub_ok hp T.sha3 T.sfx set
+  have h := vstub_ok hp T.sha3 T.apple T.sfx set
   have ht := KeyGen.t4_side hp.shake T set
-  rw [show fnsOf p T set = fnsOf' p T.sha3 T.sfx set from rfl, verify_fill hp]
+  rw [show fnsOf p T set = fnsOf' p T.sha3 T.apple T.sfx set from rfl, verify_fill hp]
   exact ⟨sideAll_fillCalls ht.1 h.1, Nat.le_trans (Sign.depth_fillCalls _ _ _ ht.2) (Nat.le_of_ble_eq_true h.2)⟩
 
 theorem verifyOk (p : Params) :
@@ -109,52 +105,5 @@ theorem verifyOk (p : Params) :
     fun vs m m₁ m₂ r hlen _ h => by
     match vs, hlen with
     | [_, _, _, _, _, _, _, _], _ => exact h
-
-/-- `vg_slhdsa_shake_*_verify` as emitted, over any implementation `T` of
-`thash4`, meets its contract in constant time and returns without secret
-residue. -/
-theorem verify_scrubbed {p : Params} (hp : Shake6 p) (T : Thash4Impl p.family p.n) (module name set : String) :
-    VerifiedScrubbed AArch64.target (Impl.SlhDsa.AArch64.Fn.verify p (fnsOf p T set) (vfnsOf T set))
-      ((verifyApi p module name).contract AArch64.abi 48) 32 := by
-  have hv := verify_verified hp (f := fnsOf p T set) (kperm T.sha3) (kperm_callee T.sha3).symm T (T.code_eq hp.shake).symm
-    ((T.t1_eq hp.shake).trans (T.code_eq hp.shake)).symm (vfnsOf T set) rfl
-  have hs := verify_side hp T set
-  exact verifiedScrubbedClearAll hv (verifyOk p) ⟨by decide, by decide, by decide⟩ (by omega) hs.1 (by decide)
-
-theorem verify_spSafe (p : Params) (f : Impl.SlhDsa.AArch64.Shake.Fns) (g : Impl.SlhDsa.AArch64.Verify.VFns) :
-    (Impl.SlhDsa.AArch64.Fn.verify p f g).all (fun i => !isa.writesSp i) = true :=
-  Code.all_of_forall (fun _ => rfl) _
-
-/-! The parameter sets, as their registrations name them. -/
-
-theorem verify128s_scrubbed (T : Thash4Impl .shake 16) :
-    VerifiedScrubbed AArch64.target (Impl.SlhDsa.AArch64.Fn.verify shake_128s (fnsOf shake_128s T "128s") (vfnsOf T "128s"))
-      (verifyShake_128sApi.contract AArch64.abi 48) 32 :=
-  verify_scrubbed (.inl rfl) T _ _ "128s"
-
-theorem verify128s_spSafe (T : Thash4Impl .shake 16) :
-    (Impl.SlhDsa.AArch64.Fn.verify shake_128s (fnsOf shake_128s T "128s") (vfnsOf T "128s")).all
-      (fun i => !isa.writesSp i) = true :=
-  verify_spSafe _ _ _
-
-theorem verify128f_scrubbed (T : Thash4Impl .shake 16) :
-    VerifiedScrubbed AArch64.target (Impl.SlhDsa.AArch64.Fn.verify shake_128f (fnsOf shake_128f T "128f") (vfnsOf T "128f"))
-      (verifyShake_128fApi.contract AArch64.abi 48) 32 :=
-  verify_scrubbed (.inr (.inl rfl)) T _ _ "128f"
-
-theorem verify128f_spSafe (T : Thash4Impl .shake 16) :
-    (Impl.SlhDsa.AArch64.Fn.verify shake_128f (fnsOf shake_128f T "128f") (vfnsOf T "128f")).all
-      (fun i => !isa.writesSp i) = true :=
-  verify_spSafe _ _ _
-
-theorem verify256s_scrubbed (T : Thash4Impl .shake 32) :
-    VerifiedScrubbed AArch64.target (Impl.SlhDsa.AArch64.Fn.verify shake_256s (fnsOf shake_256s T "256s") (vfnsOf T "256s"))
-      (verifyShake_256sApi.contract AArch64.abi 48) 32 :=
-  verify_scrubbed (.inr (.inr (.inr (.inr (.inl rfl))))) T _ _ "256s"
-
-theorem verify256s_spSafe (T : Thash4Impl .shake 32) :
-    (Impl.SlhDsa.AArch64.Fn.verify shake_256s (fnsOf shake_256s T "256s") (vfnsOf T "256s")).all
-      (fun i => !isa.writesSp i) = true :=
-  verify_spSafe _ _ _
 
 end VG.Proof.SlhDsa.AArch64.VerifyTop

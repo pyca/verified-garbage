@@ -274,11 +274,10 @@ structure VFns where
   forsPkName : String
   xmssPkName : String
 
-/-- Their names for the parameter set named `set` (`128s`, …) and the
-variant whose suffix is `sfx`, as `Shake.Fns.ofVariant`'s. -/
-def VFns.ofVariant (set sfx : String) : VFns where
-  forsPkName := s!"vg_slhdsa_shake_forspk_{set}{sfx}"
-  xmssPkName := s!"vg_slhdsa_shake_xmsspk_{set}{sfx}"
+/-- The verification trees are shared by all hash variants of `set`. -/
+def VFns.ofVariant (set _sfx : String) : VFns where
+  forsPkName := s!"vg_slhdsa_shake_forspk_{set}_shared"
+  xmssPkName := s!"vg_slhdsa_shake_xmsspk_{set}_shared"
 
 variable (g : VFns)
 

@@ -30,15 +30,21 @@ def volatile : List Reg :=
 theorem volatile_or : ∀ r : Reg, r ∉ volatile → r = .x30 ∨ (r ∈ preserved ∧ r ≠ .x30 ∧ r ∉ linkRegs) := by
   intro r h; cases r <;> revert h <;> decide
 
-private theorem depth : ∀ sha3, (code sha3).aarch64Depth ≤ 2 := by
-  intro sha3; cases sha3 <;> lit_decide
+private theorem depth : ∀ sha3 apple, (code sha3 apple).aarch64Depth ≤ 2 := by
+  intro sha3 apple; cases apple <;> cases sha3 <;> lit_decide
+
+theorem codeWith_ok (sha3 apple : Bool) (s : State) (hp : x2K.pre s) :
+    WP isa (code sha3 apple) s fun t => abiPreserved s t ∧ x2K.post s t := by
+  cases apple
+  · exact code_ok sha3 s hp
+  · exact vector_ok Sha3.Vector.body_ok s hp
 
 theorem callAny_ok (sha3 : Bool) {s : State} {rp rb : Reg} {off : Nat} {p q : Addr} {A B : Spec.Sha3.State}
     (hoff : off < 8190) (h8 : off % 8 = 0) (hrp : rp ≠ .x1) (hrb : rb ∉ volatile) (hrb30 : rb ≠ .x30)
     (hp : s.gpr rp = p) (hq : s.gpr rb + BitVec.ofNat 64 off = q) (hd : (pairR p).Disjoint (callR q))
     (hsp : 32 ≤ s.sp.toNat) (hpk : (pairR p).Disjoint ⟨s.sp - 32, 32⟩) (hqk : (callR q).Disjoint ⟨s.sp - 32, 32⟩)
-    (hP : PairAt s.mem p A B) (hc : Covers [pairR p, callR q] s.wr) :
-    WP isa (Impl.Sha3.AArch64.Neon.X2.call sha3 rp rb off) s fun t => RegKeep volatile s t ∧
+    (hP : PairAt s.mem p A B) (hc : Covers [pairR p, callR q] s.wr) (apple : Bool := false) :
+    WP isa (Impl.Sha3.AArch64.Neon.X2.call sha3 rp rb off false apple) s fun t => RegKeep volatile s t ∧
       (∀ r ∈ preservedV, (t.v r).extractLsb' 0 64 = (s.v r).extractLsb' 0 64) ∧
       Frame [pairR p, callR q, ⟨s.sp - 32, 32⟩] s.mem t.mem ∧ PairAt t.mem p (keccakF A) (keccakF B) := by
   have hrb1 : rb ≠ .x1 ∧ rb ≠ .x0 := ⟨fun e => hrb (by rw [e]; decide), fun e => hrb (by rw [e]; decide)⟩
@@ -88,12 +94,12 @@ theorem callAny_ok (sha3 : Bool) {s : State} {rp rb : Reg} {off : Nat} {p q : Ad
     exact ⟨R, List.mem_append_right _ hR, hh⟩
   have e0 : t₄.callEntry.gpr .x0 = p := by rw [State.callEntry_gpr _ (by decide), x0]
   have e1 : t₄.callEntry.gpr .x1 = q := by rw [State.callEntry_gpr _ (by decide), x1']
-  refine WP.seq (callVD (k := x2K) (code_ok sha3) (rd := []) (wr := [pairR p, scrR q])
+  refine WP.seq (callVD (k := x2K) (codeWith_ok sha3 apple) (rd := []) (wr := [pairR p, scrR q])
     ⟨rfl, by simp only [State.withRegions_wr, State.withRegions_gpr, e0, e1], by
       simp only [State.withRegions_gpr, e0, e1]; exact dps, by
       simp only [State.withRegions_sp, State.callEntry_sp, sp₄]; exact hsp, by
       simp only [State.withRegions_sp, State.callEntry_sp, State.withRegions_gpr, e0, sp₄]; exact hpk⟩
-    hcr hcov (D := 32) (by have := depth sha3; omega) (by decide) (fun t₅ rd₅ wr₅ sp₅ f₅ g₅ v₅ post => ?_))
+    hcr hcov (D := 32) (by have := depth sha3 apple; omega) (by decide) (fun t₅ rd₅ wr₅ sp₅ f₅ g₅ v₅ post => ?_))
   rw [sp₄] at f₅
   simp only [x2K, State.withRegions_gpr, State.withRegions_mem, State.callEntry_mem, e0] at post
   have hA := stateX2_of_pairAt P₄

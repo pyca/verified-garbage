@@ -16,11 +16,9 @@ import VerifiedGarbage.Proof.Framework.Offset
 /-!
 # SLH-DSA (SHAKE) on AArch64: key generation without secret residue
 
-Key generation as emitted (`Impl.SlhDsa.AArch64.Fn.keyGen`), over any
-implementation `T` of `thash4`: its code with every register the calling
-convention does not preserve cleared and the 32 bytes below its stack
-pointer, which `thash4`'s permutation uses, zeroed (`scrubAll 32 0
-Clear.all`). What the cleanup needs of the code (frames at most 32 bytes
+Key generation's direct calls have at most 32 bytes of frames. The
+shared SHAKE entry and its cleanup are proved in `Shared.lean`.
+What the cleanup needs of the code (frames at most 32 bytes
 deep, no write of PSTATE.DIT, no indirect call) is evaluated by the kernel once, of the code
 with `thash4`'s calls holes (`stubOf`), whatever the names of the functions
 (`keyGen_fill`), and `T` gives it of its own code (`Thash4Impl.side`).
@@ -36,7 +34,7 @@ open VG.Impl.Scrub.AArch64 (scrubAll Clear)
 
 /-- The functions key generation over `T` calls, for the parameter set named `set`. -/
 abbrev fnsOf {φ : Family} {n : Nat} (p : Params) (T : Thash4Impl φ n) (set : String) : Impl.SlhDsa.AArch64.Shake.Fns :=
-  Impl.SlhDsa.AArch64.Shake.Fns.ofVariant p T.sha3 T.sfx set
+  Impl.SlhDsa.AArch64.Shake.Fns.ofVariant p T.sha3 T.apple T.sfx set
 
 /-- The functions `f`, with `thash4`'s and `thash1`'s code holes and nothing before the trees. -/
 def stubOf (f : Impl.SlhDsa.AArch64.Shake.Fns) : Impl.SlhDsa.AArch64.Shake.Fns :=
@@ -172,21 +170,6 @@ theorem keyGenOk (p : Params) :
       rw [bytesAt_of (Nat.le_refl _) hb.2.1, bytesAt_of (Nat.le_refl _) hb.2.2.1]
       exact h
 
-/-- `vg_slhdsa_shake_*_keygen` as emitted, over any implementation `T` of
-`thash4` and an `xmssTree` over it verified against its contract, meets its
-contract in constant time and returns without secret residue. -/
-theorem keyGen_scrubbed {p : Params} (hp : Shake6 p) (T : Thash4Impl p.family p.n) (module name set : String)
-    (hx : Verified AArch64.target (Impl.SlhDsa.AArch64.Shake.xmssCode p (fnsOf p T set)) (xmssContract p)) :
-    VerifiedScrubbed AArch64.target (Impl.SlhDsa.AArch64.Fn.keyGen p (fnsOf p T set))
-      ((keyGenApi p module name).contract AArch64.abi 32) 0 := by
-  have hv := keyGen_verified (.inl hp) hx (xmss_depth hp T set) (TreeBase.prepOk_shake hp.shake) prepCT_shake
-  have hs := keyGen_side hp T set
-  exact verifiedScrubbedClearAll hv (keyGenOk p) ⟨by decide, by decide, by decide⟩ (by omega) hs.1 (by decide)
-
-theorem keyGen_spSafe (p : Params) (f : Impl.SlhDsa.AArch64.Shake.Fns) :
-    (Impl.SlhDsa.AArch64.Fn.keyGen p f).all (fun i => !isa.writesSp i) = true :=
-  Code.all_of_forall (fun _ => rfl) _
-
 /-- `xmssTree` over `T`, as key generation and signing call it. -/
 theorem xmssV {p : Params} (hp : Shake6 p) (T : Thash4Impl p.family p.n) (set : String) :
     Verified AArch64.target (Impl.SlhDsa.AArch64.Shake.xmssCode p (fnsOf p T set)) (xmssContract p) := by
@@ -196,34 +179,5 @@ theorem xmssV {p : Params} (hp : Shake6 p) (T : Thash4Impl p.family p.n) (set : 
     rw [T.code_eq hp.shake]; rfl
   rw [e]
   exact Xmss.xmss_verified hp.sz hp.hps T _ _ _
-
-/-! The parameter sets, as their registrations name them. -/
-
-theorem keyGen128s_scrubbed (T : Thash4Impl .shake 16) :
-    VerifiedScrubbed AArch64.target (Impl.SlhDsa.AArch64.Fn.keyGen shake_128s (fnsOf shake_128s T "128s"))
-      (keyGenShake_128sApi.contract AArch64.abi 32) 0 :=
-  keyGen_scrubbed (.inl rfl) T _ _ "128s" (xmssV (.inl rfl) T "128s")
-
-theorem keyGen128s_spSafe (T : Thash4Impl .shake 16) :
-    (Impl.SlhDsa.AArch64.Fn.keyGen shake_128s (fnsOf shake_128s T "128s")).all (fun i => !isa.writesSp i) = true :=
-  keyGen_spSafe _ _
-
-theorem keyGen128f_scrubbed (T : Thash4Impl .shake 16) :
-    VerifiedScrubbed AArch64.target (Impl.SlhDsa.AArch64.Fn.keyGen shake_128f (fnsOf shake_128f T "128f"))
-      (keyGenShake_128fApi.contract AArch64.abi 32) 0 :=
-  keyGen_scrubbed (.inr (.inl rfl)) T _ _ "128f" (xmssV (.inr (.inl rfl)) T "128f")
-
-theorem keyGen128f_spSafe (T : Thash4Impl .shake 16) :
-    (Impl.SlhDsa.AArch64.Fn.keyGen shake_128f (fnsOf shake_128f T "128f")).all (fun i => !isa.writesSp i) = true :=
-  keyGen_spSafe _ _
-
-theorem keyGen256s_scrubbed (T : Thash4Impl .shake 32) :
-    VerifiedScrubbed AArch64.target (Impl.SlhDsa.AArch64.Fn.keyGen shake_256s (fnsOf shake_256s T "256s"))
-      (keyGenShake_256sApi.contract AArch64.abi 32) 0 :=
-  keyGen_scrubbed (.inr (.inr (.inr (.inr (.inl rfl))))) T _ _ "256s" (xmssV (.inr (.inr (.inr (.inr (.inl rfl))))) T "256s")
-
-theorem keyGen256s_spSafe (T : Thash4Impl .shake 32) :
-    (Impl.SlhDsa.AArch64.Fn.keyGen shake_256s (fnsOf shake_256s T "256s")).all (fun i => !isa.writesSp i) = true :=
-  keyGen_spSafe _ _
 
 end VG.Proof.SlhDsa.AArch64.KeyGen

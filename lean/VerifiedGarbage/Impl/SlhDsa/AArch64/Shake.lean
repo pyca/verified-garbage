@@ -80,22 +80,19 @@ suffix is the two-way permutation's (`X2Permutation.suffix`). -/
 def keccakOf (sha3 : Bool) : Impl.Sha3.AArch64.Callee :=
   if sha3 then Impl.Sha3.AArch64.Sha3.Vector.callee else Impl.Sha3.AArch64.Scalar.callee
 
-/-- The functions of the parameter set `p`, named `set` (`"128s"`, …), over
-the two-way permutation with FEAT_SHA3 (`sha3`) or without, whose names end
-with `sfx` (`""` or `"_sha3"`, its `X2Permutation.suffix`):
-`vg_slhdsa_shake_thash4_n16{sfx}`, `…_wots4_n16{sfx}` and
-`…_levels_n16{sfx}` for `n = 16`, which every parameter set of that `n`
-shares, and `vg_slhdsa_shake_xmss_{set}{sfx}` and
-`vg_slhdsa_shake_fors_{set}{sfx}`. -/
-def Fns.ofVariant (sha3 : Bool) (sfx : String) (set : String) : Fns where
+/-- The hash for the parameter set named `set` carries the implementation's
+suffix. The tree functions call this hash through the entry frame in the
+emitted code, so their names are independent of the implementation.
+WOTS and the tree levels are shared across parameter sets of the same `n`. -/
+def Fns.ofVariant (sha3 apple : Bool) (sfx : String) (set : String) : Fns where
   t4name := s!"vg_slhdsa_shake_thash4_n{p.n}{sfx}"
-  t4 := Thash4.thash4 p.n sha3
+  t4 := Thash4.thash4 p.n sha3 apple
   t1name := s!"vg_slhdsa_shake_thash4_n{p.n}{sfx}"
-  t1 := Thash4.thash4 p.n sha3
-  wotsName := s!"vg_slhdsa_shake_wots4_n{p.n}{sfx}"
-  levelsName := s!"vg_slhdsa_shake_levels_n{p.n}{sfx}"
-  xmssName := s!"vg_slhdsa_shake_xmss_{set}{sfx}"
-  forsName := s!"vg_slhdsa_shake_fors_{set}{sfx}"
+  t1 := Thash4.thash4 p.n sha3 apple
+  wotsName := s!"vg_slhdsa_shake_wots4_n{p.n}_shared"
+  levelsName := s!"vg_slhdsa_shake_levels_n{p.n}_shared"
+  xmssName := s!"vg_slhdsa_shake_xmss_{set}_shared"
+  forsName := s!"vg_slhdsa_shake_fors_{set}_shared"
   keccak := keccakOf sha3
   prep := .block []
 

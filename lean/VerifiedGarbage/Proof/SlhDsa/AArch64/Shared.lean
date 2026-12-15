@@ -1,0 +1,328 @@
+module
+
+-- separate module: the four SHAKE entry points share their tree code across CPU variants
+
+public import VerifiedGarbage.Proof.SlhDsa.AArch64.SignDet
+public import VerifiedGarbage.Proof.SlhDsa.AArch64.ScrubVerify
+public import VerifiedGarbage.Proof.Sha3.AArch64.EntryS
+import VerifiedGarbage.Proof.Framework.Omega
+import VerifiedGarbage.Proof.Framework.SigEval
+meta import VerifiedGarbage.Proof.Framework.SigEval
+
+/-! # Sharing SLH-DSA's tree code between the SHAKE variants -/
+
+@[expose] public section
+
+namespace VG.Proof.SlhDsa.AArch64.Shared
+
+open VG VG.AArch64 VG.AArch64.Scrub VG.Impl.Sha3.AArch64 VG.Proof.Sha3.AArch64
+open VG.Impl.SlhDsa.AArch64.Fn
+open VG.Spec.SlhDsa
+open VG.Proof.SlhDsa.AArch64.KeyGen (Shake6 fnsOf)
+
+def extra : Option String → Nat
+  | none => 0
+  | some _ => 16
+
+theorem shared_ok {inner : Option String} {sig : Sig} {pre : Curry (sig.words abi.ptrBits) (Mem → Prop)}
+    {post : sig.Post abi.ptrBits} {wa : Bool} {leak : Option (Curry (sig.words abi.ptrBits) (Mem → List Nat))}
+    {f : String} {fs : List String}
+    {name : String} {c : Prog isa} {stack F W rb : Nat}
+    (hF : frameDS (f :: fs).length 0 = F) (hF' : F < 4096) (hSW : stack + extra inner + F = W)
+    (hv : Verified target c (sig.contract abi pre post wa stack leak))
+    (hs : sideAll (fun i => !i.writesDit) c = true) (hd : 16 * c.aarch64Depth ≤ stack)
+    (hk : (sig.words abi.ptrBits).length ≤ 8) (hl : Sig.noLists sig.params = true)
+    (hpre : ∀ vs m₁ m₂, vs.length = (sig.words abi.ptrBits).length →
+      (∀ b ∈ Sig.bufs sig.params vs, ∀ a, b.1.Contains a 1 → m₁ a = m₂ a) →
+      Curry.apply (sig.words abi.ptrBits) pre vs m₁ → Curry.apply (sig.words abi.ptrBits) pre vs m₂)
+    (hpost : ∀ vs m₁ m₂ m' x, vs.length = (sig.words abi.ptrBits).length →
+      (∀ b ∈ Sig.bufs sig.params vs, ∀ a, b.1.Contains a 1 → m₁ a = m₂ a) →
+      Curry.apply (sig.words abi.ptrBits) post vs m₁ m' x → Curry.apply (sig.words abi.ptrBits) post vs m₂ m' x)
+    (hpostR : ∀ vs m m₁ m₂ x, vs.length = (sig.words abi.ptrBits).length →
+      (∀ b ∈ Sig.bufs sig.params vs, ∀ a, b.1.Contains a 1 → m₁ a = m₂ a) →
+      Curry.apply (sig.words abi.ptrBits) post vs m m₁ x → Curry.apply (sig.words abi.ptrBits) post vs m m₂ x)
+    (hleak : Sig.LeakLocal abi.ptrBits sig leak)
+    (hsat : ∃ s, (sig.contract abi pre post wa W leak).pre s)
+    (hr : sig.retBits abi.ptrBits = rb)
+    (hW : 0 < W ∧ W < 4096 ∧ W % 16 = 0) (hrb : rb = 0 ∨ rb = 32 ∨ rb = 64) :
+    VerifiedScrubbed target
+      (shared W rb (f :: fs) name (atDepth inner c))
+      (sig.contract (abi.withFns (f :: fs)) pre post wa W leak) rb := by
+  have hok : ScrubAllOk (sig.contract abi pre post wa W leak) W rb := by
+    rw [← hr]
+    exact scrubAllOk_regs hk hW.1 (Nat.le_refl _) hpostR
+  have hvia := via_viaSAt (f :: fs) (atDepth inner c) 0
+  obtain ⟨s, hs'⟩ := hsat
+  subst hSW
+  have hl8 : 8 * (f :: fs).length ≤ F := by
+    have := frameDS_ge (f :: fs).length 0
+    rw [hF] at this
+    omega_using [this]
+  have hFl : frameDS (f :: fs).length 0 < 4096 := by rw [hF]; exact hF'
+  have hsat' : (sig.contract abi pre post wa
+      (stack + extra inner + frameDS (f :: fs).length 0) leak).pre s := by rw [hF]; exact hs'
+  have hp := f_bodyPre0 (S := f :: fs) (R := []) (stack := stack + extra inner)
+    (by simp) hk hl hFl (s := s) hpre hsat'
+  have hv' : Verified target (atDepth inner c) (sig.contract abi pre post wa (stack + extra inner) leak) := by
+    cases inner with
+    | none => exact hv
+    | some n =>
+      have hs₀ : ∃ s, (sig.contract abi pre post wa (stack + frameDS 0 0) leak).pre s :=
+        ⟨_, hp.2.1.1⟩
+      obtain ⟨u, hu⟩ := hs₀
+      have h₀ := VG.Proof.Sha3.AArch64.Verified.via (L := []) (VG.Proof.Sha3.AArch64.Verified.dL_nil hv)
+        (.refl (d := 0)) (okI_of_sideAll hs) (by simp; omega_using [hd, hW, hF'])
+        ⟨_, f_bodyPre0 (S := []) (R := []) (stack := stack) (by simp) hk hl (by decide) (s := u) hpre hu⟩
+      rw [← abiK_nil] at h₀ hu
+      rw [← abiK_nil]
+      exact VG.Proof.Sha3.AArch64.Verified.entryL (K := []) (name := n) (S := []) (R := []) (F := [])
+        rfl (by simp) h₀ hk hl (by decide) hd hpre hpost (fun vs m m₁ m₂ x h _ => hpostR vs m m₁ m₂ x h)
+        ⟨u, hu⟩ hleak
+  have hs' : sideAll (fun i => !i.writesDit) (atDepth inner c) = true := by
+    cases inner with
+    | none => exact hs
+    | some n =>
+      simp only [atDepth, entryS, sideAll, hs, Bool.true_and]
+      rfl
+  have hd' : 16 * (atDepth inner c).aarch64Depth ≤ stack + extra inner := by
+    cases inner with
+    | none => exact hd
+    | some n =>
+      change 16 * (max 0 (max c.aarch64Depth 0) + 1) ≤ stack + 16
+      omega
+  have hr := VG.Proof.Sha3.AArch64.Verified.via (L := f :: fs) (VG.Proof.Sha3.AArch64.Verified.dL_nil hv')
+    hvia (okI_of_sideAll hs') (by omega_using [hd', hl8, hW, hF']) ⟨_, hp⟩
+  have he := VG.Proof.Sha3.AArch64.Verified.entry0 (name := name) (R := []) (stack := stack + extra inner)
+    (S := f :: fs) rfl (by simp) hr hk hl hFl (by rw [hvia.depth]; exact hd') hpre hpost
+    (fun vs m m₁ m₂ x h _ => hpostR vs m m₁ m₂ x h) (sat_fnsA ⟨_, hsat'⟩) hleak
+  simp only [List.length_nil, hF] at he
+  exact verifiedScrubbedEntryS clearAll_wf (clearAll_keeps _) hvia he
+    ⟨hok.sp, hok.post, fun _ _ hp => hok.pub _ _ (pub_fnsA hp).1⟩ hW
+    (by rw [hF]; omega_using [hd']) hs' hrb (fun s₁ s₂ hp m hm => (pub_fnsA hp).2 m hm)
+
+open VG.Spec.Sha3 (bytesAt)
+
+theorem keyGen_ok {p : Params} (hp : Shake6 p) (T : Thash4Impl p.family p.n) (set : String) :
+    VerifiedScrubbed target (keyGenShared p (fnsOf p T set) set)
+      (keyGenContract p (abi.withFns [(fnsOf p T set).t4name]) 80) 0 := by
+  have hv := KeyGen.keyGen_verified (.inl hp) (KeyGen.xmssV hp T set) (KeyGen.xmss_depth hp T set)
+    (TreeBase.prepOk_shake hp.shake) KeyGen.prepCT_shake
+  obtain ⟨hs, hd⟩ := KeyGen.keyGen_side hp T set
+  unfold keyGenShared keyGenContract
+  refine shared_ok (F := 32) rfl (by decide) rfl hv hs (by omega) (Nat.le_of_ble_eq_true rfl) rfl
+    ?_ ?_ ?_ ?_ ?_ rfl (by decide) (by decide)
+  · intro vs m₁ m₂ hlen _ h
+    match vs, hlen with
+    | [_, _, _, _], _ => exact h
+  · intro vs m₁ m₂ m' x hlen hb h
+    match vs, hlen with
+    | [seeds, sk, pk, sc], _ =>
+      simp only [keyGenSig, Sig.bufs, List.mem_cons, List.not_mem_nil, or_false, forall_eq_or_imp,
+        forall_eq, Elem.size, Nat.mul_one] at hb
+      have e := KeyGen.bytesAt_of (Nat.le_refl _) hb.1
+      change (_, _) = keyGenInternal p (chunk (bytesAt m₂ seeds (3 * p.n)) p.n 0)
+        (chunk (bytesAt m₂ seeds (3 * p.n)) p.n 1) (chunk (bytesAt m₂ seeds (3 * p.n)) p.n 2)
+      rw [e]
+      exact h
+  · intro vs m m₁ m₂ x hlen hb h
+    match vs, hlen with
+    | [seeds, sk, pk, sc], _ =>
+      simp only [keyGenSig, Sig.bufs, List.mem_cons, List.not_mem_nil, or_false, forall_eq_or_imp,
+        forall_eq, Elem.size, Nat.mul_one] at hb
+      show (bytesAt m₂ sk p.skLen, bytesAt m₂ pk p.pkLen) = _
+      rw [KeyGen.bytesAt_of (Nat.le_refl _) hb.2.1, KeyGen.bytesAt_of (Nat.le_refl _) hb.2.2.1]
+      exact h
+  · intro vs m₁ m₂ hlen hb
+    match vs, hlen with
+    | [seeds, sk, pk, sc], _ =>
+      simp only [keyGenSig, Sig.bufs, List.mem_cons, List.not_mem_nil, or_false, forall_eq_or_imp,
+        forall_eq, Elem.size, Nat.mul_one] at hb
+      have e := KeyGen.bytesAt_of (Nat.le_refl _) hb.1
+      exact congrArg (fun s => leakBytes (keyGenInternal p (chunk s p.n 0) (chunk s p.n 1) (chunk s p.n 2)).2) e.symm
+  · refine ⟨KeyGen.kgSat p, ?_⟩
+    change (keyGenContract p abi 80).pre _
+    sig_pre [keyGenContract, keyGenSig, AArch64.abi, VG.AArch64.argRegs, KeyGen.kgSat]
+    sig_and_intros
+    all_goals first | rfl | (apply Region.disjoint_of_sep; rcases hp with rfl | rfl | rfl | rfl | rfl | rfl <;> decide) |
+      (rcases hp with rfl | rfl | rfl | rfl | rfl | rfl <;> decide)
+
+theorem sign_direct {p : Params} (hp : Shake6 p) (T : Thash4Impl p.family p.n) (set : String) :
+    Verified target (Impl.SlhDsa.AArch64.Shake.sign p (fnsOf p T set)) (signContract p abi 48) :=
+  Sign.sign_verified (.inl hp) (VG.Proof.SlhDsa.X86_64.VerifyTop.S6.parS hp) (Sign.Shake6.lp hp)
+    (kperm T.sha3) (kperm_callee T.sha3).symm rfl (KeyGen.xmssV hp T set) (KeyGen.xmss_depth hp T set)
+    (Sign.forsV hp T set) (Sign.fors_depth hp.shake T set)
+
+theorem sign_ok {p : Params} (hp : Shake6 p) (T : Thash4Impl p.family p.n) (set : String) :
+    VerifiedScrubbed target (signShared p (fnsOf p T set) set)
+      (signContract p (abi.withFns (targets (fnsOf p T set))) 112) 32 := by
+  have hv := sign_direct hp T set
+  obtain ⟨hs, hd⟩ := Sign.sign_side hp T set
+  unfold signShared signContract targets
+  refine shared_ok (F := 48) (by change frameDS 4 0 = 48; decide) (by decide) rfl hv hs (by omega)
+    (Nat.le_of_ble_eq_true rfl) rfl ?_ ?_ ?_ ?_ ?_ rfl (by decide) (by decide)
+  · intro vs m₁ m₂ hlen _ h
+    match vs, hlen with
+    | [_, _, _, _, _, _, _, _], _ => exact h
+  · intro vs m₁ m₂ m' x hlen hb h
+    match vs, hlen with
+    | [sk, msg, ml, ctx, cl, rnd, sig, sc], _ =>
+      simp only [signSig, Sig.bufs, List.mem_cons, List.not_mem_nil, or_false, forall_eq_or_imp,
+        forall_eq, Elem.size, Nat.mul_one] at hb
+      have e0 := KeyGen.bytesAt_of (Nat.le_refl _) hb.1
+      have e1 := KeyGen.bytesAt_of (Nat.le_refl _) hb.2.1
+      have e2 := KeyGen.bytesAt_of (Nat.le_refl _) hb.2.2.1
+      have e3 := KeyGen.bytesAt_of (Nat.le_refl _) hb.2.2.2.1
+      have e4 := KeyGen.bytesAt_of (Nat.le_refl _) hb.2.2.2.2.1
+      change match formatMessage (bytesAt m₂ ctx cl.toNat) (bytesAt m₂ msg ml.toNat) with
+        | none => x = 2 ∧ bytesAt m' sig p.sigLen = bytesAt m₂ sig p.sigLen
+        | some M' => x = 1 ∧ bytesAt m' sig p.sigLen = signInternal p M' (bytesAt m₂ sk p.skLen) (bytesAt m₂ rnd p.n)
+      rw [e0, e1, e2, e3, e4]
+      exact h
+  · intro vs m m₁ m₂ x hlen hb h
+    match vs, hlen with
+    | [sk, msg, ml, ctx, cl, rnd, sig, sc], _ =>
+      simp only [signSig, Sig.bufs, List.mem_cons, List.not_mem_nil, or_false, forall_eq_or_imp,
+        forall_eq, Elem.size, Nat.mul_one] at hb
+      have e4 := KeyGen.bytesAt_of (Nat.le_refl _) hb.2.2.2.2.1
+      change match formatMessage (bytesAt m ctx cl.toNat) (bytesAt m msg ml.toNat) with
+        | none => x = 2 ∧ bytesAt m₂ sig p.sigLen = bytesAt m sig p.sigLen
+        | some M' => x = 1 ∧ bytesAt m₂ sig p.sigLen = signInternal p M' (bytesAt m sk p.skLen) (bytesAt m rnd p.n)
+      rw [e4]
+      exact h
+  · intro vs m₁ m₂ hlen hb
+    match vs, hlen with
+    | [sk, msg, ml, ctx, cl, rnd, sig, sc], _ =>
+      simp only [signSig, Sig.bufs, List.mem_cons, List.not_mem_nil, or_false, forall_eq_or_imp,
+        forall_eq, Elem.size, Nat.mul_one] at hb
+      have e0 := KeyGen.bytesAt_of (Nat.le_refl _) hb.1
+      have e1 := KeyGen.bytesAt_of (Nat.le_refl _) hb.2.1
+      have e2 := KeyGen.bytesAt_of (Nat.le_refl _) hb.2.2.1
+      have e3 := KeyGen.bytesAt_of (Nat.le_refl _) hb.2.2.2.1
+      change signMessageLeak p (bytesAt m₁ sk p.skLen) (bytesAt m₁ msg ml.toNat)
+        (bytesAt m₁ ctx cl.toNat) (bytesAt m₁ rnd p.n) =
+        signMessageLeak p (bytesAt m₂ sk p.skLen) (bytesAt m₂ msg ml.toNat)
+        (bytesAt m₂ ctx cl.toNat) (bytesAt m₂ rnd p.n)
+      rw [e0, e1, e2, e3]
+  · refine ⟨Sign.sgSat p, ?_⟩
+    change (signContract p abi 112).pre _
+    sig_pre [signContract, signSig, AArch64.abi, VG.AArch64.argRegs, Sign.sgSat]
+    sig_and_intros
+    all_goals first | rfl | (apply Region.disjoint_of_sep; rcases hp with rfl | rfl | rfl | rfl | rfl | rfl <;> decide) |
+      (rcases hp with rfl | rfl | rfl | rfl | rfl | rfl <;> decide)
+
+theorem verify_ok {p : Params} (hp : Shake6 p) (T : Thash4Impl p.family p.n) (set : String) :
+    VerifiedScrubbed target (verifyShared p (fnsOf p T set) (VerifyTop.vfnsOf T set) set)
+      (verifyContract p (abi.withFns (targets (fnsOf p T set))) 96) 32 := by
+  have hv := VerifyTop.verify_verified hp (f := fnsOf p T set) (kperm T.sha3) (kperm_callee T.sha3).symm
+    T (T.code_eq hp.shake).symm ((T.t1_eq hp.shake).trans (T.code_eq hp.shake)).symm (VerifyTop.vfnsOf T set) rfl
+  obtain ⟨hs, hd⟩ := VerifyTop.verify_side hp T set
+  unfold verifyShared verifyContract targets
+  refine shared_ok (inner := none) (stack := 48) (F := 48)
+    (c := Impl.SlhDsa.AArch64.Verify.verify p (fnsOf p T set) (VerifyTop.vfnsOf T set))
+     (by change frameDS 4 0 = 48; decide) (by decide) rfl hv hs (by omega)
+    (Nat.le_of_ble_eq_true rfl) rfl ?_ ?_ ?_ ?_ ?_ rfl (by decide) (by decide)
+  · intro vs m₁ m₂ hlen _ h
+    match vs, hlen with
+    | [_, _, _, _, _, _, _, _], _ => exact h
+  · intro vs m₁ m₂ m' x hlen hb h
+    match vs, hlen with
+    | [pk, msg, ml, ctx, cl, sig, sl, sc], _ =>
+      simp only [verifySig, Sig.bufs, List.mem_cons, List.not_mem_nil, or_false, forall_eq_or_imp,
+        forall_eq, Elem.size, Nat.mul_one] at hb
+      have e0 := KeyGen.bytesAt_of (Nat.le_refl _) hb.1
+      have e1 := KeyGen.bytesAt_of (Nat.le_refl _) hb.2.1
+      have e2 := KeyGen.bytesAt_of (Nat.le_refl _) hb.2.2.1
+      have e3 := KeyGen.bytesAt_of (Nat.le_refl _) hb.2.2.2.1
+      change x = (if Spec.SlhDsa.verify p (bytesAt m₂ msg ml.toNat) (bytesAt m₂ sig sl.toNat)
+        (bytesAt m₂ ctx cl.toNat) (bytesAt m₂ pk p.pkLen) then 1 else 0)
+      rw [e0, e1, e2, e3]
+      exact h
+  · intro vs m m₁ m₂ x hlen _ h
+    match vs, hlen with
+    | [_, _, _, _, _, _, _, _], _ => exact h
+  · intro vs m₁ m₂ hlen hb
+    match vs, hlen with
+    | [pk, msg, ml, ctx, cl, sig, sl, sc], _ =>
+      simp only [verifySig, Sig.bufs, List.mem_cons, List.not_mem_nil, or_false, forall_eq_or_imp,
+        forall_eq, Elem.size, Nat.mul_one] at hb
+      have e0 := KeyGen.bytesAt_of (Nat.le_refl _) hb.1
+      have e1 := KeyGen.bytesAt_of (Nat.le_refl _) hb.2.1
+      have e2 := KeyGen.bytesAt_of (Nat.le_refl _) hb.2.2.1
+      have e3 := KeyGen.bytesAt_of (Nat.le_refl _) hb.2.2.2.1
+      change leakBytes (bytesAt m₁ pk p.pkLen ++ bytesAt m₁ msg ml.toNat ++ bytesAt m₁ ctx cl.toNat ++
+        bytesAt m₁ sig sl.toNat) =
+        leakBytes (bytesAt m₂ pk p.pkLen ++ bytesAt m₂ msg ml.toNat ++ bytesAt m₂ ctx cl.toNat ++
+        bytesAt m₂ sig sl.toNat)
+      rw [e0, e1, e2, e3]
+  · refine ⟨VerifyTop.verifySat p, ?_⟩
+    change (verifyContract p abi 96).pre _
+    sig_pre [verifyContract, verifySig, AArch64.abi, VG.AArch64.argRegs, VerifyTop.verifySat]
+    sig_and_intros
+    all_goals first | rfl | (apply Region.disjoint_of_sep; rcases hp with rfl | rfl | rfl | rfl | rfl | rfl <;> decide) |
+      (rcases hp with rfl | rfl | rfl | rfl | rfl | rfl <;> decide)
+
+theorem det_ok {p : Params} (hp : Shake6 p) (T : Thash4Impl p.family p.n) (set : String) :
+    VerifiedScrubbed target (detShared p (fnsOf p T set) set)
+      (signDeterministicContract p (abi.withFns (targets (fnsOf p T set))) 112) 32 := by
+  obtain ⟨hside, hdep⟩ := Sign.sign_side hp T set
+  have hv := SignDet.signDet_verified (name := s!"vg_slhdsa_shake_{set}_sign_body") (.inl hp)
+    (sign_direct hp T set) hdep
+  have hs : sideAll (fun i => !i.writesDit) (signDetBody p s!"vg_slhdsa_shake_{set}_sign_body"
+      (Impl.SlhDsa.AArch64.Shake.sign p (fnsOf p T set))) = true := by
+    simp only [signDetBody, sideAll, hside, Bool.and_true]; rfl
+  unfold detShared signDeterministicContract targets
+  refine shared_ok (inner := none) (F := 48) (by change frameDS 4 0 = 48; decide) (by decide) rfl hv hs
+    (Nat.mul_le_mul_left 16 (Nat.add_le_add_right (Nat.max_le.mpr ⟨Nat.zero_le _, hdep⟩) 1))
+    (Nat.le_of_ble_eq_true rfl) rfl ?_ ?_ ?_ ?_ ?_ rfl (by decide) (by decide)
+  · intro vs m₁ m₂ hlen _ h
+    match vs, hlen with
+    | [_, _, _, _, _, _, _], _ => exact h
+  · intro vs m₁ m₂ m' x hlen hb h
+    match vs, hlen with
+    | [sk, msg, ml, ctx, cl, sig, sc], _ =>
+      simp only [signDeterministicSig, Sig.bufs, List.mem_cons, List.not_mem_nil, or_false, forall_eq_or_imp,
+        forall_eq, Elem.size, Nat.mul_one] at hb
+      have e0 := KeyGen.bytesAt_of (Nat.le_refl _) hb.1
+      have e1 := KeyGen.bytesAt_of (Nat.le_refl _) hb.2.1
+      have e2 := KeyGen.bytesAt_of (Nat.le_refl _) hb.2.2.1
+      have e3 := KeyGen.bytesAt_of (Nat.le_refl _) hb.2.2.2.1
+      change match formatMessage (bytesAt m₂ ctx cl.toNat) (bytesAt m₂ msg ml.toNat) with
+        | none => x = 2 ∧ bytesAt m' sig p.sigLen = bytesAt m₂ sig p.sigLen
+        | some M' => x = 1 ∧ bytesAt m' sig p.sigLen = signInternal p M' (bytesAt m₂ sk p.skLen) (skPkSeed p (bytesAt m₂ sk p.skLen))
+      rw [e0, e1, e2, e3]
+      exact h
+  · intro vs m m₁ m₂ x hlen hb h
+    match vs, hlen with
+    | [sk, msg, ml, ctx, cl, sig, sc], _ =>
+      simp only [signDeterministicSig, Sig.bufs, List.mem_cons, List.not_mem_nil, or_false, forall_eq_or_imp,
+        forall_eq, Elem.size, Nat.mul_one] at hb
+      have e3 := KeyGen.bytesAt_of (Nat.le_refl _) hb.2.2.2.1
+      change match formatMessage (bytesAt m ctx cl.toNat) (bytesAt m msg ml.toNat) with
+        | none => x = 2 ∧ bytesAt m₂ sig p.sigLen = bytesAt m sig p.sigLen
+        | some M' => x = 1 ∧ bytesAt m₂ sig p.sigLen = signInternal p M' (bytesAt m sk p.skLen) (skPkSeed p (bytesAt m sk p.skLen))
+      rw [e3]
+      exact h
+  · intro vs m₁ m₂ hlen hb
+    match vs, hlen with
+    | [sk, msg, ml, ctx, cl, sig, sc], _ =>
+      simp only [signDeterministicSig, Sig.bufs, List.mem_cons, List.not_mem_nil, or_false, forall_eq_or_imp,
+        forall_eq, Elem.size, Nat.mul_one] at hb
+      have e0 := KeyGen.bytesAt_of (Nat.le_refl _) hb.1
+      have e1 := KeyGen.bytesAt_of (Nat.le_refl _) hb.2.1
+      have e2 := KeyGen.bytesAt_of (Nat.le_refl _) hb.2.2.1
+      change signMessageLeak p (bytesAt m₁ sk p.skLen) (bytesAt m₁ msg ml.toNat)
+        (bytesAt m₁ ctx cl.toNat) (skPkSeed p (bytesAt m₁ sk p.skLen)) =
+        signMessageLeak p (bytesAt m₂ sk p.skLen) (bytesAt m₂ msg ml.toNat)
+        (bytesAt m₂ ctx cl.toNat) (skPkSeed p (bytesAt m₂ sk p.skLen))
+      rw [e0, e1, e2]
+  · refine ⟨SignDet.dgSat p, ?_⟩
+    change (signDeterministicContract p abi 112).pre _
+    sig_pre [signDeterministicContract, signDeterministicSig, AArch64.abi, VG.AArch64.argRegs, SignDet.dgSat]
+    sig_and_intros
+    all_goals first | rfl | (apply Region.disjoint_of_sep; rcases hp with rfl | rfl | rfl | rfl | rfl | rfl <;> decide) |
+      (rcases hp with rfl | rfl | rfl | rfl | rfl | rfl <;> decide)
+
+theorem spSafe (c : Prog isa) : c.all (fun i => !isa.writesSp i) = true :=
+  Code.all_of_forall (fun _ => rfl) _
+
+end VG.Proof.SlhDsa.AArch64.Shared

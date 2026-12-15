@@ -742,9 +742,9 @@ theorem cov0 (hp : Thash4Pre shakeFam n σ) {s : State} (hw : s.wr = σ.wr) {k :
 abbrev volatile : List Reg := Proof.Sha3.AArch64.Neon.X2.volatile
 
 /-- The four states permuted, two calls of the two-way permutation. -/
-theorem perm_ok (hp : Thash4Pre shakeFam n σ) (sha3 : Bool) {u : State} (hwr : u.wr = σ.wr) (h19 : u.gpr .x19 = W σ)
+theorem perm_ok (hp : Thash4Pre shakeFam n σ) (sha3 apple : Bool) {u : State} (hwr : u.wr = σ.wr) (h19 : u.gpr .x19 = W σ)
     {X : Nat → KState} (hst : St4 u.mem (W σ) X) (hsp : u.sp = σ.sp) :
-    WP isa (perm sha3) u fun v => St4 v.mem (W σ) (fun k => keccakF (X k)) ∧
+    WP isa (perm sha3 apple) u fun v => St4 v.mem (W σ) (fun k => keccakF (X k)) ∧
       Frame [⟨W σ, 936⟩, below σ.sp t4Stack] u.mem v.mem ∧
       v.rd = u.rd ∧ v.wr = u.wr ∧ v.sp = u.sp ∧ (∀ r, r ∉ volatile → v.gpr r = u.gpr r) ∧
       ∀ r ∈ preservedV, (v.v r).extractLsb' 0 64 = (u.v r).extractLsb' 0 64 := by
@@ -792,7 +792,7 @@ theorem perm_ok (hp : Thash4Pre shakeFam n σ) (sha3 : Bool) {u : State} (hwr : 
     · exact ⟨_, List.mem_cons_of_mem _ List.mem_cons_self, fun _ h => h⟩
   have hsp32 : 32 ≤ σ.sp.toNat := hp.sp_le
   unfold perm
-  refine WP.seq (WP.mono (Proof.Sha3.AArch64.Neon.X2.callAny_ok sha3 (p := W σ) (q := W σ + BitVec.ofNat 64 oX2)
+  refine WP.seq (WP.mono (Proof.Sha3.AArch64.Neon.X2.callAny_ok sha3 (apple := apple) (p := W σ) (q := W σ + BitVec.ofNat 64 oX2)
     (by decide) (by decide) (by decide) (by decide) (by decide) h19 (by rw [h19]) d0
     (by rw [hsp]; exact hsp32) (by rw [hsp]; exact dk _ (.inl rfl) _ List.mem_cons_self)
     (by rw [hsp]; exact dk _ (.inl rfl) _ (List.mem_cons_of_mem _ List.mem_cons_self)) P0
@@ -803,7 +803,7 @@ theorem perm_ok (hp : Thash4Pre shakeFam n σ) (sha3 : Bool) {u : State} (hwr : 
   have sp₁ : t₁.sp = σ.sp := by rw [u₁.sp, kt.sp, hsp]
   have P1t : PairAt t₁.mem (W σ + BitVec.ofNat 64 oPair1) (X 2) (X 3) := by
     rw [u₁.mem]; exact pairAt_frame P1 ft (dc _ rfl)
-  refine WP.mono (Proof.Sha3.AArch64.Neon.X2.callAny_ok sha3 (p := W σ + BitVec.ofNat 64 oPair1)
+  refine WP.mono (Proof.Sha3.AArch64.Neon.X2.callAny_ok sha3 (apple := apple) (p := W σ + BitVec.ofNat 64 oPair1)
     (q := W σ + BitVec.ofNat 64 oX2)
     (by decide) (by decide) (by decide) (by decide) (by decide) (by rw [u₁.gpr, t19])
     (by rw [u₁.other _ (by decide), t19]) d1
@@ -844,8 +844,8 @@ theorem rep_step {w : Nat} (hw8 : 8 * w + 8 ≤ L σ) (k : Nat) :
   · rw [ite_eq_left (show 8 * (w % 17) + 8 = 136 by omega_using [h]), ite_eq_left h]
   · rw [ite_eq_right (show ¬ 8 * (w % 17) + 8 = 136 by omega_using [h]), ite_eq_right h]
 
-theorem body_ok (hp : Thash4Pre shakeFam n σ) (sha3 : Bool) {w : Nat} (hw : w + 1 ≤ nw σ) {s : State} (hI : Inv σ w s) :
-    WP isa (body sha3) s (Inv σ (w + 1)) := by
+theorem body_ok (hp : Thash4Pre shakeFam n σ) (sha3 apple : Bool) {w : Nat} (hw : w + 1 ≤ nw σ) {s : State} (hI : Inv σ w s) :
+    WP isa (body sha3 apple) s (Inv σ (w + 1)) := by
   have hL := len_eq hp
   have hw8 : 8 * w + 8 ≤ L σ := by omega_using [hL, hw]
   have hr : w % 17 < 17 := Nat.mod_lt _ (by decide)
@@ -856,7 +856,7 @@ theorem body_ok (hp : Thash4Pre shakeFam n σ) (sha3 : Bool) {w : Nat} (hw : w +
       congr 1; simp only [decide_eq_decide]; omega_using [hr]) (fun hb => ?_) (fun hb => ?_)
   · have h16 : w % 17 = 16 := of_decide_eq_true hb
     unfold permuteKeep
-    refine WP.seq (WP.mono (perm_ok hp sha3 ht.wr ht.x19 ht.st ht.sp) fun v ⟨lv, fv, rv, wv, pv, gv, vv⟩ => ?_)
+    refine WP.seq (WP.mono (perm_ok hp sha3 apple ht.wr ht.x19 ht.st ht.sp) fun v ⟨lv, fv, rv, wv, pv, gv, vv⟩ => ?_)
     refine wp_mov' fun v₁ u₁ => wp_movz fun v₂ u₂ => wp_nil ?_
     have g : ∀ r, r ≠ .x26 → r ≠ .x27 → r ∉ volatile → v₂.gpr r = t.gpr r := fun r h26 h27 hv => by
       rw [u₂.other _ h27, u₁.other _ h26, gv r hv]
@@ -884,15 +884,15 @@ theorem body_ok (hp : Thash4Pre shakeFam n σ) (sha3 : Bool) {w : Nat} (hw : w +
     · rw [ht.cnt, show 17 - (w + 1) % 17 = 16 - w % 17 by omega_using [h16, hr]]
     · exact st4_congr ht.st fun k _ => by rw [rep_step hw8 k, ite_eq_right h16]
 
-theorem loop_ok (hp : Thash4Pre shakeFam n σ) (sha3 : Bool) {s : State} (hI : Inv σ 0 s) :
-    WP isa (.loop (body sha3) (.nonzero .x .x25)) s (Inv σ (nw σ)) := by
+theorem loop_ok (hp : Thash4Pre shakeFam n σ) (sha3 apple : Bool) {s : State} (hI : Inv σ 0 s) :
+    WP isa (.loop (body sha3 apple) (.nonzero .x .x25)) s (Inv σ (nw σ)) := by
   have hL := len_eq hp
   have h0 : 0 < L σ := hp.len_pos
   have hpos : 1 ≤ nw σ := by omega_using [h0, hL]
   refine WP.loop (M := isa) (Q := Inv σ (nw σ))
     (fun (m : Nat) (t : State) => ∃ w, m = nw σ - w ∧ w + 1 ≤ nw σ ∧ Inv σ w t) ?_ (nw σ) s ⟨0, rfl, hpos, hI⟩
   rintro m t ⟨w, rfl, hw, hIw⟩
-  refine WP.mono (body_ok hp sha3 hw hIw) fun t' h1 => ?_
+  refine WP.mono (body_ok hp sha3 apple hw hIw) fun t' h1 => ?_
   have hlt : L σ - 8 * (w + 1) < 2 ^ 64 := Nat.lt_of_le_of_lt (Nat.sub_le _ _) (σ.gpr .x2).isLt
   have ev : isa.eval (.nonzero .x .x25) t' = some (decide (w + 1 ≠ nw σ)) := by
     rw [show isa.eval (.nonzero .x .x25) t' = _ from eval_nonzero t' .x25, h1.left]
@@ -1265,12 +1265,12 @@ theorem bytes_out (hp : Thash4Pre shakeFam n σ) (hn : n ≤ 32) {F : Nat → KS
   simp only [byteOf]
   rw [show (8 * (j / 8) + j % 8) / 8 = j / 8 by omega_using [], show (8 * (j / 8) + j % 8) % 8 = j % 8 by omega_using []]
 
-theorem correct (hp : Thash4Pre shakeFam n σ) (hn : n ≤ 32) (hn8 : n % 8 = 0) (sha3 : Bool) :
-    WP isa (thash4 n sha3) σ fun s' => abiPreserved σ s' ∧ (thash4Contract shakeFam n).post σ s' := by
+theorem correct (hp : Thash4Pre shakeFam n σ) (hn : n ≤ 32) (hn8 : n % 8 = 0) (sha3 apple : Bool) :
+    WP isa (thash4 n sha3 apple) σ fun s' => abiPreserved σ s' ∧ (thash4Contract shakeFam n).post σ s' := by
   unfold thash4
-  refine WP.seq (WP.mono (pro_ok hp) fun s₁ h₁ => WP.seq (WP.mono (loop_ok hp sha3 h₁) fun s₂ h₂ =>
+  refine WP.seq (WP.mono (pro_ok hp) fun s₁ h₁ => WP.seq (WP.mono (loop_ok hp sha3 apple h₁) fun s₂ h₂ =>
     WP.seq (WP.mono (pad_ok hp h₂) fun s₃ h₃ => WP.seq ?_)))
-  refine WP.mono (perm_ok hp sha3 h₃.wr h₃.x19 h₃.st h₃.sp) fun s₄ ⟨l₄, f₄, r₄, w₄, p₄, g₄, v₄⟩ => ?_
+  refine WP.mono (perm_ok hp sha3 apple h₃.wr h₃.x19 h₃.st h₃.sp) fun s₄ ⟨l₄, f₄, r₄, w₄, p₄, g₄, v₄⟩ => ?_
   have k4 : ∀ r, r ∉ volatile → s₄.gpr r = s₃.gpr r := g₄
   rw [extract_eq, List.append_assoc, WP.block_append_iff]
   have ptr₄ : ∀ k < 4, s₄.gpr (lanePtr k) = laneP σ k := fun k hk => by

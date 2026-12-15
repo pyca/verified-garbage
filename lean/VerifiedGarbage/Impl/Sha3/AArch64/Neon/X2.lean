@@ -46,11 +46,17 @@ def order : List Nat :=
 def body : List Instr := schedule order plain
 
 /-- Both states at once. -/
-def vector : Prog isa :=
+def vectorWith (rounds : List Instr) : Prog isa :=
   .seq (.block (Sha3.Vector.save .x1 0 ++ Pair.load .x0 ++ Sha3.Vector.rcStore .x0 0 ++
     ([.addImm .x .x16 .x0 0, .movz .x .x17 12 0] : List Instr)))
-  (.seq (.loop (.block (body ++ ([.addImm .x .x16 .x16 32, .subImm .x .x17 .x17 1] : List Instr))) (.nonzero .x .x17))
+  (.seq (.loop (.block (rounds ++ ([.addImm .x .x16 .x16 32, .subImm .x .x17 .x17 1] : List Instr))) (.nonzero .x .x17))
     (.block (Pair.store .x0 ++ Sha3.Vector.restore .x1 0)))
+
+/-- The mixed, dependency-scheduled loop for cores with one SHA3 unit. -/
+def vector : Prog isa := vectorWith body
+
+/-- On Apple cores use EOR3 and BCAX throughout, as in the one-state loop. -/
+def compact : Prog isa := vectorWith Sha3.Vector.body
 
 open VG.Impl.Sha3.AArch64.Scalar (save restore load store callCore)
 
@@ -61,17 +67,19 @@ def scalar : Prog isa :=
   (.seq (.block (([.umov .x .x16 .v29 0] : List Instr) ++ store .x16 16 0 ++ load .x16 16 8))
   (.seq callCore (.block (([.umov .x .x16 .v29 0] : List Instr) ++ store .x16 16 8 ++ restore)))))
 
-def code (sha3 : Bool) : Prog isa := if sha3 then vector else scalar
+def code (sha3 : Bool) (apple : Bool := false) : Prog isa :=
+  if apple then compact else if sha3 then vector else scalar
 
-def name (sha3 : Bool) : String := if sha3 then "vg_keccak_f1600_x2_sha3" else "vg_keccak_f1600_x2"
+def name (sha3 : Bool) (apple : Bool := false) : String :=
+  if apple then "vg_keccak_f1600_x2_sha3_apple" else if sha3 then "vg_keccak_f1600_x2_sha3" else "vg_keccak_f1600_x2"
 
 /-- The permutation of the states at `rp`, with its working space at `rb + off`
 (128 bytes, and the return address after them), by the address at `sp` if
 `via`. -/
-def call (sha3 : Bool) (rp rb : Reg) (off : Nat) (via : Bool := false) : Prog isa :=
+def call (sha3 : Bool) (rp rb : Reg) (off : Nat) (via : Bool := false) (apple : Bool := false) : Prog isa :=
   .seq (.block [.addImm .x .x1 rb (off / 2), .addImm .x .x1 .x1 (off - off / 2), .str .x .x30 .x1 128,
     .addImm .x .x0 rp 0])
-  (.seq (callAs via 0 (name sha3) (code sha3)) (.block [.ldr .x .x30 rb (off + 128)]))
+  (.seq (callAs via 0 (name sha3 apple) (code sha3 apple)) (.block [.ldr .x .x30 rb (off + 128)]))
 
 /-- The first `n` words of the states at `rp`, to `ra` and to `rb`. -/
 def squeeze (n : Nat) (rp ra rb : Reg) : List Instr :=

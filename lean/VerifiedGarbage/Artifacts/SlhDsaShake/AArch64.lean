@@ -4,10 +4,7 @@ public import VerifiedGarbage.TCB.AArch64.Target
 public import VerifiedGarbage.TCB.Registration
 public import VerifiedGarbage.Spec.SlhDsa.Contract
 import VerifiedGarbage.Impl.SlhDsa.AArch64.Fn
-import VerifiedGarbage.Proof.SlhDsa.AArch64.ScrubKeyGen
-import VerifiedGarbage.Proof.SlhDsa.AArch64.ScrubSign
-import VerifiedGarbage.Proof.SlhDsa.AArch64.ScrubVerify
-import VerifiedGarbage.Proof.SlhDsa.AArch64.SignDet
+import VerifiedGarbage.Proof.SlhDsa.AArch64.Shared
 import VerifiedGarbage.Proof.SlhDsa.AArch64.PublicKey
 import VerifiedGarbage.Proof.Variants.SlhDsaThash4.AArch64
 import VerifiedGarbage.Proof.Framework.SpecApis
@@ -17,71 +14,88 @@ import VerifiedGarbage.Proof.Framework.SpecApis
 namespace VG.Artifacts.SlhDsaShake.AArch64
 
 open VG
-open VG.Proof.SlhDsa.AArch64 (Thash4Impl)
+open VG.Proof.SlhDsa.AArch64
+open VG.Proof.SlhDsa.AArch64.KeyGen (fnsOf)
+open VG.Proof.SlhDsa.AArch64.VerifyTop (vfnsOf)
+open VG.Spec.SlhDsa
+
+-- The all-SHA3 loop is faster on Apple cores, the mixed loop on Neoverse N2.
 
 def artifacts16 (T : Thash4Impl .shake 16) : List (Artifact AArch64.target) := [
   Spec.SlhDsa.keyGenShake_128sApi.artifact AArch64.target {
     suffix := T.sfx
-    code := Impl.SlhDsa.AArch64.Fn.keyGen Spec.SlhDsa.shake_128s (Proof.SlhDsa.AArch64.KeyGen.fnsOf Spec.SlhDsa.shake_128s T "128s")
-    verified := Proof.SlhDsa.AArch64.KeyGen.keyGen128s_scrubbed T
-    spSafe := Proof.SlhDsa.AArch64.KeyGen.keyGen128s_spSafe T },
+    vendor := if T.apple then some "apple" else none
+    code := Impl.SlhDsa.AArch64.Fn.keyGenShared shake_128s (fnsOf shake_128s T "128s") "128s"
+    verified := Proof.SlhDsa.AArch64.Shared.keyGen_ok (p := shake_128s) (.inl rfl) T "128s"
+    spSafe := Proof.SlhDsa.AArch64.Shared.spSafe _ },
   Spec.SlhDsa.signShake_128sApi.artifact AArch64.target {
     suffix := T.sfx
-    code := Impl.SlhDsa.AArch64.Fn.sign Spec.SlhDsa.shake_128s (Proof.SlhDsa.AArch64.KeyGen.fnsOf Spec.SlhDsa.shake_128s T "128s")
-    verified := Proof.SlhDsa.AArch64.Sign.sign128s_scrubbed T
-    spSafe := Proof.SlhDsa.AArch64.Sign.sign128s_spSafe T },
+    vendor := if T.apple then some "apple" else none
+    code := Impl.SlhDsa.AArch64.Fn.signShared shake_128s (fnsOf shake_128s T "128s") "128s"
+    verified := Proof.SlhDsa.AArch64.Shared.sign_ok (p := shake_128s) (.inl rfl) T "128s"
+    spSafe := Proof.SlhDsa.AArch64.Shared.spSafe _ },
   Spec.SlhDsa.signDeterministicShake_128sApi.artifact AArch64.target {
     suffix := T.sfx
-    code := Impl.SlhDsa.AArch64.Fn.signDeterministic Spec.SlhDsa.shake_128s (Proof.SlhDsa.AArch64.KeyGen.fnsOf Spec.SlhDsa.shake_128s T "128s") "128s" T.sfx
-    verified := Proof.SlhDsa.AArch64.SignDet.signDet128s_scrubbed T
-    spSafe := Proof.SlhDsa.AArch64.SignDet.signDet128s_spSafe T },
+    vendor := if T.apple then some "apple" else none
+    code := Impl.SlhDsa.AArch64.Fn.detShared shake_128s (fnsOf shake_128s T "128s") "128s"
+    verified := Proof.SlhDsa.AArch64.Shared.det_ok (p := shake_128s) (.inl rfl) T "128s"
+    spSafe := Proof.SlhDsa.AArch64.Shared.spSafe _ },
   Spec.SlhDsa.verifyShake_128sApi.artifact AArch64.target {
     suffix := T.sfx
-    code := Impl.SlhDsa.AArch64.Fn.verify Spec.SlhDsa.shake_128s (Proof.SlhDsa.AArch64.KeyGen.fnsOf Spec.SlhDsa.shake_128s T "128s") (Proof.SlhDsa.AArch64.VerifyTop.vfnsOf T "128s")
-    verified := Proof.SlhDsa.AArch64.VerifyTop.verify128s_scrubbed T
-    spSafe := Proof.SlhDsa.AArch64.VerifyTop.verify128s_spSafe T },
+    vendor := if T.apple then some "apple" else none
+    code := Impl.SlhDsa.AArch64.Fn.verifyShared shake_128s (fnsOf shake_128s T "128s") (vfnsOf T "128s") "128s"
+    verified := Proof.SlhDsa.AArch64.Shared.verify_ok (p := shake_128s) (.inl rfl) T "128s"
+    spSafe := Proof.SlhDsa.AArch64.Shared.spSafe _ },
   Spec.SlhDsa.keyGenShake_128fApi.artifact AArch64.target {
     suffix := T.sfx
-    code := Impl.SlhDsa.AArch64.Fn.keyGen Spec.SlhDsa.shake_128f (Proof.SlhDsa.AArch64.KeyGen.fnsOf Spec.SlhDsa.shake_128f T "128f")
-    verified := Proof.SlhDsa.AArch64.KeyGen.keyGen128f_scrubbed T
-    spSafe := Proof.SlhDsa.AArch64.KeyGen.keyGen128f_spSafe T },
+    vendor := if T.apple then some "apple" else none
+    code := Impl.SlhDsa.AArch64.Fn.keyGenShared shake_128f (fnsOf shake_128f T "128f") "128f"
+    verified := Proof.SlhDsa.AArch64.Shared.keyGen_ok (p := shake_128f) (.inr (.inl rfl)) T "128f"
+    spSafe := Proof.SlhDsa.AArch64.Shared.spSafe _ },
   Spec.SlhDsa.signShake_128fApi.artifact AArch64.target {
     suffix := T.sfx
-    code := Impl.SlhDsa.AArch64.Fn.sign Spec.SlhDsa.shake_128f (Proof.SlhDsa.AArch64.KeyGen.fnsOf Spec.SlhDsa.shake_128f T "128f")
-    verified := Proof.SlhDsa.AArch64.Sign.sign128f_scrubbed T
-    spSafe := Proof.SlhDsa.AArch64.Sign.sign128f_spSafe T },
+    vendor := if T.apple then some "apple" else none
+    code := Impl.SlhDsa.AArch64.Fn.signShared shake_128f (fnsOf shake_128f T "128f") "128f"
+    verified := Proof.SlhDsa.AArch64.Shared.sign_ok (p := shake_128f) (.inr (.inl rfl)) T "128f"
+    spSafe := Proof.SlhDsa.AArch64.Shared.spSafe _ },
   Spec.SlhDsa.signDeterministicShake_128fApi.artifact AArch64.target {
     suffix := T.sfx
-    code := Impl.SlhDsa.AArch64.Fn.signDeterministic Spec.SlhDsa.shake_128f (Proof.SlhDsa.AArch64.KeyGen.fnsOf Spec.SlhDsa.shake_128f T "128f") "128f" T.sfx
-    verified := Proof.SlhDsa.AArch64.SignDet.signDet128f_scrubbed T
-    spSafe := Proof.SlhDsa.AArch64.SignDet.signDet128f_spSafe T },
+    vendor := if T.apple then some "apple" else none
+    code := Impl.SlhDsa.AArch64.Fn.detShared shake_128f (fnsOf shake_128f T "128f") "128f"
+    verified := Proof.SlhDsa.AArch64.Shared.det_ok (p := shake_128f) (.inr (.inl rfl)) T "128f"
+    spSafe := Proof.SlhDsa.AArch64.Shared.spSafe _ },
   Spec.SlhDsa.verifyShake_128fApi.artifact AArch64.target {
     suffix := T.sfx
-    code := Impl.SlhDsa.AArch64.Fn.verify Spec.SlhDsa.shake_128f (Proof.SlhDsa.AArch64.KeyGen.fnsOf Spec.SlhDsa.shake_128f T "128f") (Proof.SlhDsa.AArch64.VerifyTop.vfnsOf T "128f")
-    verified := Proof.SlhDsa.AArch64.VerifyTop.verify128f_scrubbed T
-    spSafe := Proof.SlhDsa.AArch64.VerifyTop.verify128f_spSafe T }]
+    vendor := if T.apple then some "apple" else none
+    code := Impl.SlhDsa.AArch64.Fn.verifyShared shake_128f (fnsOf shake_128f T "128f") (vfnsOf T "128f") "128f"
+    verified := Proof.SlhDsa.AArch64.Shared.verify_ok (p := shake_128f) (.inr (.inl rfl)) T "128f"
+    spSafe := Proof.SlhDsa.AArch64.Shared.spSafe _ }]
 
 def artifacts32 (T : Thash4Impl .shake 32) : List (Artifact AArch64.target) := [
   Spec.SlhDsa.keyGenShake_256sApi.artifact AArch64.target {
     suffix := T.sfx
-    code := Impl.SlhDsa.AArch64.Fn.keyGen Spec.SlhDsa.shake_256s (Proof.SlhDsa.AArch64.KeyGen.fnsOf Spec.SlhDsa.shake_256s T "256s")
-    verified := Proof.SlhDsa.AArch64.KeyGen.keyGen256s_scrubbed T
-    spSafe := Proof.SlhDsa.AArch64.KeyGen.keyGen256s_spSafe T },
+    vendor := if T.apple then some "apple" else none
+    code := Impl.SlhDsa.AArch64.Fn.keyGenShared shake_256s (fnsOf shake_256s T "256s") "256s"
+    verified := Proof.SlhDsa.AArch64.Shared.keyGen_ok (p := shake_256s) (.inr (.inr (.inr (.inr (.inl rfl))))) T "256s"
+    spSafe := Proof.SlhDsa.AArch64.Shared.spSafe _ },
   Spec.SlhDsa.signShake_256sApi.artifact AArch64.target {
     suffix := T.sfx
-    code := Impl.SlhDsa.AArch64.Fn.sign Spec.SlhDsa.shake_256s (Proof.SlhDsa.AArch64.KeyGen.fnsOf Spec.SlhDsa.shake_256s T "256s")
-    verified := Proof.SlhDsa.AArch64.Sign.sign256s_scrubbed T
-    spSafe := Proof.SlhDsa.AArch64.Sign.sign256s_spSafe T },
+    vendor := if T.apple then some "apple" else none
+    code := Impl.SlhDsa.AArch64.Fn.signShared shake_256s (fnsOf shake_256s T "256s") "256s"
+    verified := Proof.SlhDsa.AArch64.Shared.sign_ok (p := shake_256s) (.inr (.inr (.inr (.inr (.inl rfl))))) T "256s"
+    spSafe := Proof.SlhDsa.AArch64.Shared.spSafe _ },
   Spec.SlhDsa.signDeterministicShake_256sApi.artifact AArch64.target {
     suffix := T.sfx
-    code := Impl.SlhDsa.AArch64.Fn.signDeterministic Spec.SlhDsa.shake_256s (Proof.SlhDsa.AArch64.KeyGen.fnsOf Spec.SlhDsa.shake_256s T "256s") "256s" T.sfx
-    verified := Proof.SlhDsa.AArch64.SignDet.signDet256s_scrubbed T
-    spSafe := Proof.SlhDsa.AArch64.SignDet.signDet256s_spSafe T },
+    vendor := if T.apple then some "apple" else none
+    code := Impl.SlhDsa.AArch64.Fn.detShared shake_256s (fnsOf shake_256s T "256s") "256s"
+    verified := Proof.SlhDsa.AArch64.Shared.det_ok (p := shake_256s) (.inr (.inr (.inr (.inr (.inl rfl))))) T "256s"
+    spSafe := Proof.SlhDsa.AArch64.Shared.spSafe _ },
   Spec.SlhDsa.verifyShake_256sApi.artifact AArch64.target {
     suffix := T.sfx
-    code := Impl.SlhDsa.AArch64.Fn.verify Spec.SlhDsa.shake_256s (Proof.SlhDsa.AArch64.KeyGen.fnsOf Spec.SlhDsa.shake_256s T "256s") (Proof.SlhDsa.AArch64.VerifyTop.vfnsOf T "256s")
-    verified := Proof.SlhDsa.AArch64.VerifyTop.verify256s_scrubbed T
-    spSafe := Proof.SlhDsa.AArch64.VerifyTop.verify256s_spSafe T }]
+    vendor := if T.apple then some "apple" else none
+    code := Impl.SlhDsa.AArch64.Fn.verifyShared shake_256s (fnsOf shake_256s T "256s") (vfnsOf T "256s") "256s"
+    verified := Proof.SlhDsa.AArch64.Shared.verify_ok (p := shake_256s) (.inr (.inr (.inr (.inr (.inl rfl))))) T "256s"
+    spSafe := Proof.SlhDsa.AArch64.Shared.spSafe _ }]
 
 def publicKeys : List (Artifact AArch64.target) := [
   Spec.SlhDsa.publicKeyShake_128sApi.artifact AArch64.target {

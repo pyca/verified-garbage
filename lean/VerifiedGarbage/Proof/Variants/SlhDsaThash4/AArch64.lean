@@ -15,12 +15,14 @@ open VG.Proof.SlhDsa.AArch64
 generic over them is emitted with each (the registration files that import
 this), and its dispatcher tries them in this order. -/
 def variants16 : List (Thash4Impl .shake 16) :=
-  [Thash4Impl.ofX2 16 (.inl rfl) Proof.Variants.KeccakX2.AArch64.sha3,
+  [Thash4Impl.ofX2 16 (.inl rfl) Proof.Variants.KeccakX2.AArch64.sha3 true,
+    Thash4Impl.ofX2 16 (.inl rfl) Proof.Variants.KeccakX2.AArch64.sha3,
     Thash4Impl.ofX2 16 (.inl rfl) Proof.Variants.KeccakX2.AArch64.scalar]
 
 /-- For outputs of 32 bytes, best first. -/
 def variants32 : List (Thash4Impl .shake 32) :=
-  [Thash4Impl.ofX2 32 (.inr (.inr rfl)) Proof.Variants.KeccakX2.AArch64.sha3,
+  [Thash4Impl.ofX2 32 (.inr (.inr rfl)) Proof.Variants.KeccakX2.AArch64.sha3 true,
+    Thash4Impl.ofX2 32 (.inr (.inr rfl)) Proof.Variants.KeccakX2.AArch64.sha3,
     Thash4Impl.ofX2 32 (.inr (.inr rfl)) Proof.Variants.KeccakX2.AArch64.scalar]
 
 end VG.Proof.Variants.SlhDsaThash4.AArch64

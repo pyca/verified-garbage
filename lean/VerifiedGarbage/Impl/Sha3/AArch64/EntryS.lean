@@ -40,4 +40,21 @@ def entryS (S : List String) (R : List (String × VReg)) (name : String) (body :
     (.seq (.block (enterS S R)) (.seq (.call name body) (.block (leaveDS R S.length))))
     (.free (frameDS S.length R.length))
 
+/-- The bytes of stack a push takes. -/
+def frameBytes : Instr → Nat
+  | .alloc bytes | .pushPair _ _ bytes => bytes
+  | _ => 16
+
+/-- Replace calls of the functions in the entry frame by indirect calls.
+Track the bytes pushed since entry at every nested call. -/
+def viaSAt (L : List String) : Nat → Prog isa → Prog isa
+  | _, .block is => .block is
+  | d, .seq a b => .seq (viaSAt L d a) (viaSAt L d b)
+  | d, .ite cd a b => .ite cd (viaSAt L d a) (viaSAt L d b)
+  | d, .loop b cd => .loop (viaSAt L d b) cd
+  | d, .call m b =>
+    if L.contains m then callS (d + 8 * L.idxOf m) m b else .call m (viaSAt L d b)
+  | d, .frame i b j => .frame i (viaSAt L (d + frameBytes i) b) j
+  | _, .icall i m b nx => .icall i m b nx
+
 end VG.Impl.Sha3.AArch64

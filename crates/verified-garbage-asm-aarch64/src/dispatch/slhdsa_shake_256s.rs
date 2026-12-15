@@ -6,7 +6,7 @@
 ///
 /// Contract: `VG.Spec.SlhDsa.keyGenContract`. Constant time: timing may depend on the pointers and on the public key, but not on `SK.seed` or `SK.prf`.
 ///
-/// It runs the first of these implementations that applies, in the order its registration file lists them: `vg_slhdsa_shake_256s_keygen_sha3` if the CPU supports its features (`VG_SLHDSA_SHAKE_256S_KEYGEN_SHA3_FEATURES`); or else `vg_slhdsa_shake_256s_keygen`, which needs no CPU feature. It chooses on its first call, and calls the one it chose from then on without choosing again. Each has this documentation but for its stack (whose requirements here are the largest) and what it writes.
+/// It runs the first of these implementations that applies, in the order its registration file lists them: `vg_slhdsa_shake_256s_keygen_sha3_apple` if the target's vendor is `apple` (or `VG_CPU_FEATURES` names every feature it needs) and the CPU supports its features (`VG_SLHDSA_SHAKE_256S_KEYGEN_SHA3_APPLE_FEATURES`); `vg_slhdsa_shake_256s_keygen_sha3` if the CPU supports its features (`VG_SLHDSA_SHAKE_256S_KEYGEN_SHA3_FEATURES`); or else `vg_slhdsa_shake_256s_keygen`, which needs no CPU feature. It chooses on its first call, and calls the one it chose from then on without choosing again. Each has this documentation but for its stack (whose requirements here are the largest) and what it writes.
 ///
 /// It returns without secret residue: what it leaves in the registers, the flags and the stack below the caller's stack pointer is determined by what its caller left there and by public data (`Target.noResidue`).
 ///
@@ -19,7 +19,7 @@
 /// * `seeds` must be random bytes from an approved RBG (FIPS 205 §3.1), or seeds so generated before.
 /// * `scratch` is working space: on return it holds intermediate values, which the caller must destroy (FIPS 205 §3.1).
 /// * `sk`, `pk` and `scratch` must not overlap each other or `seeds` (distinct Rust objects never do).
-/// * None of `seeds`, `sk`, `pk` and `scratch` may overlap the 32 bytes of stack below the stack pointer, or wrap around the end of the address space (no Rust object does).
+/// * None of `seeds`, `sk`, `pk` and `scratch` may overlap the 80 bytes of stack below the stack pointer, or wrap around the end of the address space (no Rust object does).
 #[allow(clippy::too_many_arguments)]
 #[inline]
 pub unsafe fn vg_slhdsa_shake_256s_keygen_auto(_dit: verified_garbage_cpu::Dit<'_>, seeds: *const [u8; 96], sk: *mut [u8; 128], pk: *mut [u8; 64], scratch: *mut [u64; 8192]) {
@@ -30,6 +30,12 @@ pub unsafe fn vg_slhdsa_shake_256s_keygen_auto(_dit: verified_garbage_cpu::Dit<'
     #[cold]
     fn select() -> Impl {
         let cpu = verified_garbage_cpu::detected();
+        if (cfg!(target_vendor = "apple") || verified_garbage_cpu::requested(crate::slhdsa_shake_256s::VG_SLHDSA_SHAKE_256S_KEYGEN_SHA3_APPLE_FEATURES))
+            && (const { verified_garbage_cpu::target_contains(crate::slhdsa_shake_256s::VG_SLHDSA_SHAKE_256S_KEYGEN_SHA3_APPLE_FEATURES) }
+            || cpu.contains(crate::slhdsa_shake_256s::VG_SLHDSA_SHAKE_256S_KEYGEN_SHA3_APPLE_FEATURES))
+        {
+            return crate::slhdsa_shake_256s::vg_slhdsa_shake_256s_keygen_sha3_apple;
+        }
         if const { verified_garbage_cpu::target_contains(crate::slhdsa_shake_256s::VG_SLHDSA_SHAKE_256S_KEYGEN_SHA3_FEATURES) }
             || cpu.contains(crate::slhdsa_shake_256s::VG_SLHDSA_SHAKE_256S_KEYGEN_SHA3_FEATURES)
         {
@@ -60,7 +66,7 @@ pub unsafe fn vg_slhdsa_shake_256s_keygen_auto(_dit: verified_garbage_cpu::Dit<'
 ///
 /// Contract: `VG.Spec.SlhDsa.signContract`. Constant time but for what the signature reveals: timing may depend on the pointers, on `msg_len` and `ctx_len`, on the public key (the last `2n` bytes of `*sk`), on the message digest `H_msg(R, PK.seed, PK.root, M′)` and on the signature (`signLeak`), but not on anything else of the key, the message, the context string or the randomness.
 ///
-/// It runs the first of these implementations that applies, in the order its registration file lists them: `vg_slhdsa_shake_256s_sign_sha3` if the CPU supports its features (`VG_SLHDSA_SHAKE_256S_SIGN_SHA3_FEATURES`); or else `vg_slhdsa_shake_256s_sign`, which needs no CPU feature. It chooses on its first call, and calls the one it chose from then on without choosing again. Each has this documentation but for its stack (whose requirements here are the largest) and what it writes.
+/// It runs the first of these implementations that applies, in the order its registration file lists them: `vg_slhdsa_shake_256s_sign_sha3_apple` if the target's vendor is `apple` (or `VG_CPU_FEATURES` names every feature it needs) and the CPU supports its features (`VG_SLHDSA_SHAKE_256S_SIGN_SHA3_APPLE_FEATURES`); `vg_slhdsa_shake_256s_sign_sha3` if the CPU supports its features (`VG_SLHDSA_SHAKE_256S_SIGN_SHA3_FEATURES`); or else `vg_slhdsa_shake_256s_sign`, which needs no CPU feature. It chooses on its first call, and calls the one it chose from then on without choosing again. Each has this documentation but for its stack (whose requirements here are the largest) and what it writes.
 ///
 /// It returns without secret residue: what it leaves in the registers, the flags and the stack below the caller's stack pointer is determined by what its caller left there and by public data (`Target.noResidue`).
 ///
@@ -76,7 +82,7 @@ pub unsafe fn vg_slhdsa_shake_256s_keygen_auto(_dit: verified_garbage_cpu::Dit<'
 /// * `addrnd` must point to fresh random bytes (FIPS 205 §3.1), or to bytes `2n` to `3n - 1` of `*sk` (`PK.seed`) for deterministic signing.
 /// * `scratch` is working space: on return it holds intermediate values, which the caller must destroy (FIPS 205 §3.1).
 /// * `sig` and `scratch` must not overlap each other, `sk`, `msg`, `ctx` or `addrnd` (distinct Rust objects never do).
-/// * None of `sk`, `msg`, `ctx`, `addrnd`, `sig` and `scratch` may overlap the 48 bytes of stack below the stack pointer, or wrap around the end of the address space (no Rust object does).
+/// * None of `sk`, `msg`, `ctx`, `addrnd`, `sig` and `scratch` may overlap the 112 bytes of stack below the stack pointer, or wrap around the end of the address space (no Rust object does).
 #[allow(clippy::too_many_arguments)]
 #[inline]
 pub unsafe fn vg_slhdsa_shake_256s_sign_auto(_dit: verified_garbage_cpu::Dit<'_>, sk: *const [u8; 128], msg: *const u8, msg_len: usize, ctx: *const u8, ctx_len: usize, addrnd: *const [u8; 32], sig: *mut [u8; 29792], scratch: *mut [u64; 8192]) -> u32 {
@@ -87,6 +93,12 @@ pub unsafe fn vg_slhdsa_shake_256s_sign_auto(_dit: verified_garbage_cpu::Dit<'_>
     #[cold]
     fn select() -> Impl {
         let cpu = verified_garbage_cpu::detected();
+        if (cfg!(target_vendor = "apple") || verified_garbage_cpu::requested(crate::slhdsa_shake_256s::VG_SLHDSA_SHAKE_256S_SIGN_SHA3_APPLE_FEATURES))
+            && (const { verified_garbage_cpu::target_contains(crate::slhdsa_shake_256s::VG_SLHDSA_SHAKE_256S_SIGN_SHA3_APPLE_FEATURES) }
+            || cpu.contains(crate::slhdsa_shake_256s::VG_SLHDSA_SHAKE_256S_SIGN_SHA3_APPLE_FEATURES))
+        {
+            return crate::slhdsa_shake_256s::vg_slhdsa_shake_256s_sign_sha3_apple;
+        }
         if const { verified_garbage_cpu::target_contains(crate::slhdsa_shake_256s::VG_SLHDSA_SHAKE_256S_SIGN_SHA3_FEATURES) }
             || cpu.contains(crate::slhdsa_shake_256s::VG_SLHDSA_SHAKE_256S_SIGN_SHA3_FEATURES)
         {
@@ -117,7 +129,7 @@ pub unsafe fn vg_slhdsa_shake_256s_sign_auto(_dit: verified_garbage_cpu::Dit<'_>
 ///
 /// Contract: `VG.Spec.SlhDsa.signDeterministicContract`. Constant time but for what the signature reveals: timing may depend on the pointers, on `msg_len` and `ctx_len`, on the public key (the last `2n` bytes of `*sk`), on the message digest `H_msg(R, PK.seed, PK.root, M′)` and on the signature (`signLeak`), but not on anything else of the key, the message or the context string.
 ///
-/// It runs the first of these implementations that applies, in the order its registration file lists them: `vg_slhdsa_shake_256s_sign_deterministic_sha3` if the CPU supports its features (`VG_SLHDSA_SHAKE_256S_SIGN_DETERMINISTIC_SHA3_FEATURES`); or else `vg_slhdsa_shake_256s_sign_deterministic`, which needs no CPU feature. It chooses on its first call, and calls the one it chose from then on without choosing again. Each has this documentation but for its stack (whose requirements here are the largest) and what it writes.
+/// It runs the first of these implementations that applies, in the order its registration file lists them: `vg_slhdsa_shake_256s_sign_deterministic_sha3_apple` if the target's vendor is `apple` (or `VG_CPU_FEATURES` names every feature it needs) and the CPU supports its features (`VG_SLHDSA_SHAKE_256S_SIGN_DETERMINISTIC_SHA3_APPLE_FEATURES`); `vg_slhdsa_shake_256s_sign_deterministic_sha3` if the CPU supports its features (`VG_SLHDSA_SHAKE_256S_SIGN_DETERMINISTIC_SHA3_FEATURES`); or else `vg_slhdsa_shake_256s_sign_deterministic`, which needs no CPU feature. It chooses on its first call, and calls the one it chose from then on without choosing again. Each has this documentation but for its stack (whose requirements here are the largest) and what it writes.
 ///
 /// It returns without secret residue: what it leaves in the registers, the flags and the stack below the caller's stack pointer is determined by what its caller left there and by public data (`Target.noResidue`).
 ///
@@ -131,7 +143,7 @@ pub unsafe fn vg_slhdsa_shake_256s_sign_auto(_dit: verified_garbage_cpu::Dit<'_>
 /// * `sk` must have been written by `vg_slhdsa_shake_256s_keygen`.
 /// * `scratch` is working space: on return it holds intermediate values, which the caller must destroy (FIPS 205 §3.1).
 /// * `sig` and `scratch` must not overlap each other, `sk`, `msg` or `ctx` (distinct Rust objects never do).
-/// * None of `sk`, `msg`, `ctx`, `sig` and `scratch` may overlap the 64 bytes of stack below the stack pointer, or wrap around the end of the address space (no Rust object does).
+/// * None of `sk`, `msg`, `ctx`, `sig` and `scratch` may overlap the 112 bytes of stack below the stack pointer, or wrap around the end of the address space (no Rust object does).
 #[allow(clippy::too_many_arguments)]
 #[inline]
 pub unsafe fn vg_slhdsa_shake_256s_sign_deterministic_auto(_dit: verified_garbage_cpu::Dit<'_>, sk: *const [u8; 128], msg: *const u8, msg_len: usize, ctx: *const u8, ctx_len: usize, sig: *mut [u8; 29792], scratch: *mut [u64; 8192]) -> u32 {
@@ -142,6 +154,12 @@ pub unsafe fn vg_slhdsa_shake_256s_sign_deterministic_auto(_dit: verified_garbag
     #[cold]
     fn select() -> Impl {
         let cpu = verified_garbage_cpu::detected();
+        if (cfg!(target_vendor = "apple") || verified_garbage_cpu::requested(crate::slhdsa_shake_256s::VG_SLHDSA_SHAKE_256S_SIGN_DETERMINISTIC_SHA3_APPLE_FEATURES))
+            && (const { verified_garbage_cpu::target_contains(crate::slhdsa_shake_256s::VG_SLHDSA_SHAKE_256S_SIGN_DETERMINISTIC_SHA3_APPLE_FEATURES) }
+            || cpu.contains(crate::slhdsa_shake_256s::VG_SLHDSA_SHAKE_256S_SIGN_DETERMINISTIC_SHA3_APPLE_FEATURES))
+        {
+            return crate::slhdsa_shake_256s::vg_slhdsa_shake_256s_sign_deterministic_sha3_apple;
+        }
         if const { verified_garbage_cpu::target_contains(crate::slhdsa_shake_256s::VG_SLHDSA_SHAKE_256S_SIGN_DETERMINISTIC_SHA3_FEATURES) }
             || cpu.contains(crate::slhdsa_shake_256s::VG_SLHDSA_SHAKE_256S_SIGN_DETERMINISTIC_SHA3_FEATURES)
         {
@@ -172,7 +190,7 @@ pub unsafe fn vg_slhdsa_shake_256s_sign_deterministic_auto(_dit: verified_garbag
 ///
 /// Contract: `VG.Spec.SlhDsa.verifyContract`. Not constant time: timing may depend on the public key, the message, the context string and the signature.
 ///
-/// It runs the first of these implementations that applies, in the order its registration file lists them: `vg_slhdsa_shake_256s_verify_sha3` if the CPU supports its features (`VG_SLHDSA_SHAKE_256S_VERIFY_SHA3_FEATURES`); or else `vg_slhdsa_shake_256s_verify`, which needs no CPU feature. It chooses on its first call, and calls the one it chose from then on without choosing again. Each has this documentation but for its stack (whose requirements here are the largest) and what it writes.
+/// It runs the first of these implementations that applies, in the order its registration file lists them: `vg_slhdsa_shake_256s_verify_sha3_apple` if the target's vendor is `apple` (or `VG_CPU_FEATURES` names every feature it needs) and the CPU supports its features (`VG_SLHDSA_SHAKE_256S_VERIFY_SHA3_APPLE_FEATURES`); `vg_slhdsa_shake_256s_verify_sha3` if the CPU supports its features (`VG_SLHDSA_SHAKE_256S_VERIFY_SHA3_FEATURES`); or else `vg_slhdsa_shake_256s_verify`, which needs no CPU feature. It chooses on its first call, and calls the one it chose from then on without choosing again. Each has this documentation but for its stack (whose requirements here are the largest) and what it writes.
 ///
 /// It returns without secret residue: what it leaves in the registers, the flags and the stack below the caller's stack pointer is determined by what its caller left there and by public data (`Target.noResidue`).
 ///
@@ -185,7 +203,7 @@ pub unsafe fn vg_slhdsa_shake_256s_sign_deterministic_auto(_dit: verified_garbag
 /// * `scratch` must be valid for reads and writes of 65536 bytes.
 /// * `scratch` is working space: on return it holds intermediate values, which the caller must destroy (FIPS 205 §3.1).
 /// * `scratch` must not overlap `pk`, `msg`, `ctx` or `sig` (distinct Rust objects never do).
-/// * None of `pk`, `msg`, `ctx`, `sig` and `scratch` may overlap the 48 bytes of stack below the stack pointer, or wrap around the end of the address space (no Rust object does).
+/// * None of `pk`, `msg`, `ctx`, `sig` and `scratch` may overlap the 96 bytes of stack below the stack pointer, or wrap around the end of the address space (no Rust object does).
 #[allow(clippy::too_many_arguments)]
 #[inline]
 pub unsafe fn vg_slhdsa_shake_256s_verify_auto(_dit: verified_garbage_cpu::Dit<'_>, pk: *const [u8; 64], msg: *const u8, msg_len: usize, ctx: *const u8, ctx_len: usize, sig: *const u8, sig_len: usize, scratch: *mut [u64; 8192]) -> u32 {
@@ -196,6 +214,12 @@ pub unsafe fn vg_slhdsa_shake_256s_verify_auto(_dit: verified_garbage_cpu::Dit<'
     #[cold]
     fn select() -> Impl {
         let cpu = verified_garbage_cpu::detected();
+        if (cfg!(target_vendor = "apple") || verified_garbage_cpu::requested(crate::slhdsa_shake_256s::VG_SLHDSA_SHAKE_256S_VERIFY_SHA3_APPLE_FEATURES))
+            && (const { verified_garbage_cpu::target_contains(crate::slhdsa_shake_256s::VG_SLHDSA_SHAKE_256S_VERIFY_SHA3_APPLE_FEATURES) }
+            || cpu.contains(crate::slhdsa_shake_256s::VG_SLHDSA_SHAKE_256S_VERIFY_SHA3_APPLE_FEATURES))
+        {
+            return crate::slhdsa_shake_256s::vg_slhdsa_shake_256s_verify_sha3_apple;
+        }
         if const { verified_garbage_cpu::target_contains(crate::slhdsa_shake_256s::VG_SLHDSA_SHAKE_256S_VERIFY_SHA3_FEATURES) }
             || cpu.contains(crate::slhdsa_shake_256s::VG_SLHDSA_SHAKE_256S_VERIFY_SHA3_FEATURES)
         {
