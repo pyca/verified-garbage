@@ -1,6 +1,7 @@
 module
 
 public import VerifiedGarbage.Proof.SlhDsa.AArch64.WotsBase
+import VerifiedGarbage.Proof.Framework.AArch64.Exec
 import VerifiedGarbage.Proof.Framework.Offset
 import VerifiedGarbage.Proof.Framework.Omega
 import VerifiedGarbage.Proof.SlhDsa.Lemmas
@@ -15,7 +16,7 @@ hold (`LaneA`): an address of the type `ty`, key pair `κ`, chain `c`, hash
 `h`, and the message `M`, so that `thash4` computes `F`, or `PRF`
 (`laneA_msg`); the blocks of a chain: the private key values (`prfLanes`),
 the type `WOTS_HASH` (`hashType`), the hash addresses (`hashAdrs`) and the
-masked capture of the signature (`capture`); and the 15 steps of a chain.
+conditional selection of the signature element (`capture`); and the 15 steps of a chain.
 -/
 
 @[expose] public section
@@ -31,7 +32,7 @@ open VG.Proof.SlhDsa (fld)
 variable {p : Params} {σ : State} {S sig : Addr} {kp idx : Nat} {pkSeed a16 skSeed : List Byte}
 
 /-- The temporaries of the blocks. -/
-abbrev TMP : List Reg := [.x9, .x10, .x11, .x12, .x13, .x14]
+abbrev TMP : List Reg := [.x9, .x10, .x11, .x12, .x13, .x14, .x15, .x16]
 
 theorem nt {g : Reg} (hg : g ∉ TMP) (r : Reg) (hr : r ∈ TMP := by decide) : g ≠ r := fun e => hg (e ▸ hr)
 
@@ -246,108 +247,239 @@ theorem ofNat_eq_iff {a b : Nat} (ha : a < 2 ^ 64) (hb : b < 2 ^ 64) : BitVec.of
 theorem toNat_lt_of {a : Nat} (h : a < 2 ^ 32) : (BitVec.ofNat 64 a).toNat < 2 ^ 32 := by
   rw [BitVec.toNat_ofNat, Nat.mod_eq_of_lt (by omega_using [h])]; exact h
 
-/-- The mask of `captureLane`: all ones exactly if `A = B` and `C = E`. -/
-theorem mask_eq {A B C E : BitVec 64} (hA : A.toNat < 2 ^ 32) (hB : B.toNat < 2 ^ 32) (hC : C.toNat < 2 ^ 32)
-    (hE : E.toNat < 2 ^ 32) :
-    (0 : BitVec 64) - ((((A ^^^ B) ||| (C ^^^ E)) - 1) >>> 63) = if A = B ∧ C = E then BitVec.allOnes 64 else 0 := by
-  have hx : ((A ^^^ B) ||| (C ^^^ E)).toNat < 2 ^ 32 := by
-    rw [BitVec.toNat_or, BitVec.toNat_xor, BitVec.toNat_xor]
-    exact Nat.or_lt_two_pow (Nat.xor_lt_two_pow hA hB) (Nat.xor_lt_two_pow hC hE)
-  rw [mask_zero (by omega_using [hx])]
-  have e : ((A ^^^ B) ||| (C ^^^ E)) = 0 ↔ (A = B ∧ C = E) := by
-    show A ^^^ B ||| C ^^^ E = 0#64 ↔ _
-    rw [BitVec.or_eq_zero_iff, BitVec.xor_eq_zero_iff, BitVec.xor_eq_zero_iff]
-  by_cases h : A = B ∧ C = E
-  · rw [ite_eq_left (e.mpr h), ite_eq_left h]
-  · rw [ite_eq_right (fun h' => h (e.mp h')), ite_eq_right h]
+/-- The registers used while the signature element is live. -/
+def capTmp : List Reg := [.x9, .x12, .x13, .x14, .x15, .x16]
 
-theorem captureLane_eq (L : Layout) (k : Nat) : Wots.captureLane L k =
-    ([.addImm .x .x12 .x20 k, .logic .eor .x .x12 .x12 .x23, .logic .orr .x .x12 .x12 .x10] : List Instr) ++
-      maskZero .x12 .x13 ++
-      (List.range (L.n / 8)).flatMap (selWord .x11 .x19 (Layout.laneA k + L.msgOff)) := rfl
+theorem sig_tmp (w : Nat) : Wots.sigReg w ∈ capTmp ∧ Wots.sigReg w ≠ .x9 ∧ Wots.sigReg w ≠ .x16 := by
+  match w with
+  | 0 | 1 | 2 | 3 | _ + 4 => simp [Wots.sigReg, capTmp, List.getD]
 
-/-- The masked copy of lane `k`'s value into chain `i` of the signature (at `x11`). -/
-theorem capLane_ok (hE : Entry p σ S sig kp idx pkSeed a16 skSeed) (hz : Sz p) {k i j : Nat} {D : BitVec 64}
-    (hk : k < 4) (hi : i < p.len) (hj : j < 2 ^ 32) (hD : D.toNat < 2 ^ 32) {t : State} (hb : Base hE t)
-    (hdx : t.gpr .x10 = BitVec.ofNat 64 j ^^^ D) (hsi : t.gpr .x11 = sig + BitVec.ofNat 64 (i * p.n)) :
-    WP isa (.block (Wots.captureLane (L p) k)) t (fun t' => Base hE t' ∧
-      (∀ g, g ≠ .x12 → g ≠ .x13 → g ≠ .x14 → t'.gpr g = t.gpr g) ∧
-      sigC p t'.mem sig i = (if kp + k = idx ∧ j = D.toNat then la p t.mem S k 32 p.n else sigC p t.mem sig i) ∧
-      Frame [⟨sig + BitVec.ofNat 64 (i * p.n), p.n⟩] t.mem t'.mem) := by
-  have hn := hz.n32
+theorem sig_inj {i j : Nat} (hi : i < 4) (hj : j < 4) (hn : i ≠ j) : Wots.sigReg i ≠ Wots.sigReg j := by
+  have h : ∀ a b : Fin 4, a ≠ b → Wots.sigReg a.val ≠ Wots.sigReg b.val := by decide
+  exact h ⟨i, hi⟩ ⟨j, hj⟩ fun e => hn (congrArg Fin.val e)
+
+/-- A block changes only the selection registers and flags. -/
+structure CapStep (s t : State) : Prop where
+  gpr : ∀ r ∉ capTmp, t.gpr r = s.gpr r
+  mem : t.mem = s.mem
+  sp : t.sp = s.sp
+  rd : t.rd = s.rd
+  wr : t.wr = s.wr
+
+theorem CapStep.refl (s : State) : CapStep s s := ⟨fun _ _ => rfl, rfl, rfl, rfl, rfl⟩
+
+theorem CapStep.trans {s t u : State} (h : CapStep s t) (g : CapStep t u) : CapStep s u :=
+  ⟨fun r hr => (g.gpr r hr).trans (h.gpr r hr), g.mem.trans h.mem, g.sp.trans h.sp, g.rd.trans h.rd, g.wr.trans h.wr⟩
+
+theorem CapStep.up {s t : State} {r : Reg} {v : BitVec 64} (h : Upd s t r v) (hr : r ∈ capTmp) : CapStep s t :=
+  ⟨fun g hg => h.other g (fun e => hg (e ▸ hr)), h.mem, h.sp, h.rd, h.wr⟩
+
+abbrev capByte (t : State) (w j : Nat) : Byte := (t.gpr (Wots.sigReg w)).extractLsb' (8 * j) 8
+
+theorem loadSig_ok {s : State} {W : Nat} (hw : W ≤ 4) (hd : InRegions s.wr (s.gpr .x11) (8 * W)) :
+    WP isa (.block ((List.range W).flatMap Wots.loadSig)) s fun t => CapStep s t ∧
+      ∀ w < W, ∀ j < 8, capByte t w j = s.mem (s.gpr .x11 + BitVec.ofNat 64 (8 * w + j)) := by
+  refine wp_range_flatMap W (P := fun n t => CapStep s t ∧ ∀ w < n, ∀ j < 8,
+    capByte t w j = s.mem (s.gpr .x11 + BitVec.ofNat 64 (8 * w + j)))
+    ⟨.refl _, fun _ h => False.elim (Nat.not_lt_zero _ h)⟩ fun n hn t ht => ?_
+  have hd' := inRegions_off (k := 8 * n) (l := 8) hd (by omega_using [hn])
+  have hr : InRegions (t.rd ++ t.wr) (s.gpr .x11 + BitVec.ofNat 64 (8 * n)) 8 := by
+    rw [ht.1.wr]; obtain ⟨r, h, c⟩ := hd'; exact ⟨r, List.mem_append_right _ h, c⟩
+  unfold Wots.loadSig
+  refine wp_ldr (by omega_using [hw, hn]) (by rw [ht.1.gpr _ (by decide)]) hr fun u hu =>
+    WP.block_nil ⟨ht.1.trans (.up hu (sig_tmp n).1), fun w h j hj => ?_⟩
+  unfold capByte
+  rcases Nat.lt_succ_iff_lt_or_eq.mp h with h | rfl
+  · rw [hu.other _ (sig_inj (by omega_using [hw, hn, h]) (by omega_using [hw, hn]) (Nat.ne_of_lt h))]
+    exact ht.2 w h j hj
+  · rw [hu.gpr, ht.1.mem, byte_readW64 _ _ hj, ofNat_add']
+
+theorem zero_sub (a b : BitVec 64) : (a + ~~~b + 1#64 = 0) ↔ a = b := by
+  rw [BitVec.add_assoc, ← BitVec.neg_eq_not_add, ← BitVec.sub_eq_add_neg]
+  constructor
+  · intro h
+    have := congrArg (· + b) h
+    rw [BitVec.sub_add_cancel] at this; simpa using this
+  · rintro rfl; simp
+
+/-- CCMP sets Z precisely when both comparisons succeed. -/
+theorem capFlags {s : State} {k : Nat} (hk : k < 4) {is : List Instr} {Q : State → Prop}
+    (next : ∀ t, CapStep s t → (∀ w, t.gpr (Wots.sigReg w) = s.gpr (Wots.sigReg w)) →
+      (t.zf = true ↔ s.gpr .x20 + BitVec.ofNat 64 k = s.gpr .x23 ∧ s.gpr .x10 = 0) → WP isa (.block is) t Q) :
+    WP isa (.block (.addImm .x .x9 .x20 k :: .subs .x .x9 .x9 .x23 :: .ccmp .x .x10 0 0 .eq :: is)) s Q := by
+  refine wp_addImm (by omega_using [hk]) fun u hu => ?_
+  let v := u.addWithCarry .x .x9 (u.read .x .x9) (~~~u.read .x .x23) true
+  have hv : CapStep u v := by
+    refine ⟨fun r hr => ?_, rfl, rfl, rfl, rfl⟩
+    exact ite_eq_right (show r ≠ .x9 from fun e => hr (e ▸ (by decide : Reg.x9 ∈ capTmp)))
+  have hvz : v.zf = true ↔ s.gpr .x20 + BitVec.ofNat 64 k = s.gpr .x23 := by
+    change decide (u.read .x .x9 + ~~~u.read .x .x23 + 1#64 = 0) = true ↔ _
+    rw [decide_eq_true_eq, zero_sub]
+    simp only [State.read, Size.bits, BitVec.setWidth_eq, hu.gpr, hu.other .x23 (by decide)]
+  have hvw : ∀ w, v.gpr (Wots.sigReg w) = s.gpr (Wots.sigReg w) := fun w =>
+    (ite_eq_right (sig_tmp w).2.1).trans (hu.other _ (sig_tmp w).2.1)
+  have hc := (CapStep.up hu (by decide)).trans hv
+  refine WP.cons (s' := v) rfl ?_
+  by_cases h : v.zf = true
+  · let t := v.flagsAdd (v.read .x .x10) (~~~(0#64)) true
+    have he : exec (.ccmp .x .x10 0 0 .eq) v = some t := by
+      simp only [exec, CondCode.holds, h, ite_true, show 0 < 32 ∧ 0 < 16 by decide]; rfl
+    refine WP.cons he (next t ⟨hc.gpr, hc.mem, hc.sp, hc.rd, hc.wr⟩ hvw ?_)
+    change decide (v.read .x .x10 + ~~~(0#64) + 1#64 = 0) = true ↔ _
+    rw [decide_eq_true_eq, zero_sub, and_iff_right (hvz.mp h)]
+    simp only [State.read, Size.bits, BitVec.setWidth_eq, hc.gpr .x10 (by decide)]
+    rfl
+  · let t := { v with nf := false, zf := false, vf := false, c := false }
+    have he : exec (.ccmp .x .x10 0 0 .eq) v = some t := by
+      simp only [exec, CondCode.holds, h, show 0 < 32 ∧ 0 < 16 by decide]; rfl
+    refine WP.cons he (next t ⟨hc.gpr, hc.mem, hc.sp, hc.rd, hc.wr⟩ hvw ?_)
+    exact iff_of_false (by exact Bool.false_ne_true) (fun e => h (hvz.mpr e.1))
+
+/-- Select a word without disturbing the comparison for the next one. -/
+theorem chooseWord {s : State} {o w : Nat} (ho : o % 8 = 0 ∧ o < 32768)
+    (hr : InRegions (s.rd ++ s.wr) (s.gpr .x19 + BitVec.ofNat 64 o) 8) :
+    WP isa (.block [.ldr .x .x16 .x19 o, .cselc .x (Wots.sigReg w) .x16 (Wots.sigReg w) .eq]) s
+      fun t => CapStep s t ∧ t.zf = s.zf ∧
+        (∀ r, r ≠ .x16 → r ≠ Wots.sigReg w → t.gpr r = s.gpr r) ∧
+        t.gpr (Wots.sigReg w) = if s.zf then s.mem.readW (s.gpr .x19 + BitVec.ofNat 64 o) 64
+          else s.gpr (Wots.sigReg w) := by
+  let u := s.write .x .x16 (s.mem.readW (s.gpr .x19 + BitVec.ofNat 64 o) 64)
+  have hu := Upd.write s .x16 (s.mem.readW (s.gpr .x19 + BitVec.ofNat 64 o) 64)
+  let v := if s.zf then u.gpr .x16 else u.gpr (Wots.sigReg w)
+  have hv := Upd.write u (Wots.sigReg w) v
+  have he : exec (.cselc .x (Wots.sigReg w) .x16 (Wots.sigReg w) .eq) u = some (u.write .x (Wots.sigReg w) v) := by
+    simp only [exec, CondCode.holds, State.read, Size.bits, BitVec.setWidth_eq]; rfl
+  refine WP.cons (exec_ldr_x ho hr) (WP.cons he (WP.block_nil
+    ⟨(CapStep.up hu (by decide)).trans (.up hv (sig_tmp w).1), rfl,
+      fun r h h' => (hv.other _ h').trans (hu.other _ h), hv.gpr.trans ?_⟩))
+  unfold v u
+  rw [hu.gpr, hu.other _ (sig_tmp w).2.2]
+
+theorem captureLane_ok {s : State} {k : Nat} (hk : k < 4) (l : Layout) (hw : l.n / 8 ≤ 4)
+    (ha : (Layout.laneA k + l.msgOff) % 8 = 0) (hf : Layout.laneA k + l.msgOff + l.n ≤ 32768)
+    (hr : InRegions (s.rd ++ s.wr) (s.gpr .x19 + BitVec.ofNat 64 (Layout.laneA k + l.msgOff)) l.n) :
+    WP isa (.block (Wots.captureLane l k)) s fun u => CapStep s u ∧
+      ∀ w < l.n / 8, ∀ j < 8, capByte u w j =
+        if s.gpr .x20 + BitVec.ofNat 64 k = s.gpr .x23 ∧ s.gpr .x10 = 0 then
+          s.mem (s.gpr .x19 + BitVec.ofNat 64 (Layout.laneA k + l.msgOff + (8 * w + j)))
+        else capByte s w j := by
+  simp only [Wots.captureLane, List.cons_append, List.nil_append]
+  refine capFlags hk fun v hv hvw hvz => ?_
+  refine WP.mono (wp_range_flatMap (l.n / 8) (P := fun n t => CapStep s t ∧ t.zf = v.zf ∧
+    ∀ w < l.n / 8, ∀ j < 8, capByte t w j = if w < n ∧ v.zf = true then
+      s.mem (s.gpr .x19 + BitVec.ofNat 64 (Layout.laneA k + l.msgOff + (8 * w + j)))
+    else capByte s w j) ⟨hv, rfl, fun w _ j _ => by simp [capByte, hvw]⟩ fun n hn t ht => ?_)
+    fun u hu => ⟨hu.1, fun w h j hj => by simp only [hu.2.2 w h j hj, h, true_and, hvz]⟩
+  have hb := ht.1.gpr .x19 (by decide)
+  refine WP.mono (chooseWord (s := t) ⟨by omega_using [ha], by omega_using [hf, hn]⟩
+    (by rw [ht.1.rd, ht.1.wr, hb, ← ofNat_add']; exact inRegions_off hr (by omega_using [hn]))) fun u hu =>
+      ⟨ht.1.trans hu.1, hu.2.1.trans ht.2.1, fun w h j hj => ?_⟩
+  by_cases e : w = n
+  · subst w
+    have prev := ht.2.2 n h j hj
+    rw [ite_eq_right (fun a => Nat.lt_irrefl _ a.1)] at prev
+    simp only [Nat.lt_succ_self, true_and]
+    unfold capByte at *
+    rw [hu.2.2.2, ht.2.1, ht.1.mem, hb]
+    split
+    · rw [byte_readW64 _ _ hj, ofNat_add', Nat.add_assoc]
+    · exact prev
+  · have eq : w < n + 1 ↔ w < n := by omega_using [e]
+    simp only [eq, ← ht.2.2 w h j hj]
+    unfold capByte
+    rw [hu.2.2.1 _ (sig_tmp w).2.2 (sig_inj (by omega_using [hw, h]) (by omega_using [hw, hn]) e)]
+
+/-- The final stores touch only the signature element. -/
+theorem storeSig_ok {s : State} {W : Nat} (hw : W ≤ 4) (hd : InRegions s.wr (s.gpr .x11) (8 * W))
+    (hf : (s.gpr .x11).toNat + 8 * W ≤ 2 ^ 64) :
+    WP isa (.block ((List.range W).flatMap Wots.storeSig)) s fun t =>
+      t.gpr = s.gpr ∧ t.sp = s.sp ∧ t.rd = s.rd ∧ t.wr = s.wr ∧
+      (∀ w < W, ∀ j < 8, t.mem (s.gpr .x11 + BitVec.ofNat 64 (8 * w + j)) = capByte s w j) ∧
+      Frame [⟨s.gpr .x11, 8 * W⟩] s.mem t.mem := by
+  refine wp_range_flatMap W (P := fun n t =>
+    t.gpr = s.gpr ∧ t.sp = s.sp ∧ t.rd = s.rd ∧ t.wr = s.wr ∧
+    (∀ w < n, ∀ j < 8, t.mem (s.gpr .x11 + BitVec.ofNat 64 (8 * w + j)) = capByte s w j) ∧
+    Frame [⟨s.gpr .x11, 8 * W⟩] s.mem t.mem)
+    ⟨rfl, rfl, rfl, rfl, fun _ h => False.elim (Nat.not_lt_zero _ h), Frame.refl _ _⟩ fun n hn t ht => ?_
+  obtain ⟨hg, hs, hr, hwr, hb, hm⟩ := ht
+  unfold Wots.storeSig
+  refine wp_str (by omega_using [hw, hn]) (by rw [hg]) (by rw [hwr]; exact inRegions_off hd (by omega_using [hn]))
+    fun u hu => WP.block_nil ⟨hu.gpr.trans hg, hu.sp.trans hs, hu.rd.trans hr, hu.wr.trans hwr, ?_, ?_⟩
+  · intro w h j hj
+    rcases Nat.lt_succ_iff_lt_or_eq.mp h with h | rfl
+    · have fr : Frame [⟨s.gpr .x11 + BitVec.ofNat 64 (8 * n), 8⟩] t.mem u.mem := by
+        rw [hu.mem]; exact frame_writeW (w := 64) _ _ _ (by decide)
+      rw [fr.bytes (R := ⟨s.gpr .x11, 8 * n⟩) (fun r h' => by
+        simp only [List.mem_singleton] at h'; subst h'
+        exact Offset.base_disjoint _ (Nat.le_refl _) (by omega_using [hf, hn]))
+        (by show 8 * n ≤ 2 ^ 64; omega_using [hw, hn]) (by show 8 * w + j < 8 * n; omega_using [h, hj]), hb w h j hj]
+    · rw [hu.mem, hg, ← ofNat_add', writeW64_in _ _ _ hj]
+  · refine hm.trans ?_
+    rw [hu.mem]
+    exact (frame_writeW (w := 64) _ _ _ (by decide)).sub fun r h => by
+      simp only [List.mem_singleton] at h; subst h
+      exact ⟨_, List.mem_singleton_self _, Offset.sub_base _ (by omega_using [hn])⟩
+
+theorem CapStep.same {s t : State} (h : CapStep s t) (r : Reg) (hr : r ∉ TMP) : t.gpr r = s.gpr r :=
+  h.gpr r (by simp only [capTmp, List.mem_cons, List.not_mem_nil, or_false]; intro e
+              apply hr; simp only [TMP, List.mem_cons, List.not_mem_nil, or_false]; rcases e with rfl | rfl | rfl | rfl | rfl | rfl <;> simp)
+
+theorem match_digit {s : State} {D : BitVec 64} {k j : Nat}
+    (hE : Entry p σ S sig kp idx pkSeed a16 skSeed) (hz : Sz p) (hb : Base hE s)
+    (hk : k < 4) (hj : j < 16) (hx : s.gpr .x10 = BitVec.ofNat 64 j ^^^ D) :
+    (s.gpr .x20 + BitVec.ofNat 64 k = s.gpr .x23 ∧ s.gpr .x10 = 0) ↔ kp + k = idx ∧ j = D.toNat := by
   have hkp := hE.kp_lt hz
+  rw [hb.x20, hb.x23, hx, ← BitVec.ofNat_add, ofNat_eq_iff (by omega_using [hkp, hk])
+    (by have := hE.idx32; omega_using [this])]
+  change (_ ∧ _ ^^^ D = 0#64) ↔ _
+  rw [BitVec.xor_eq_zero_iff]
+  exact and_congr Iff.rfl ⟨fun h => by rw [← h, BitVec.toNat_ofNat, Nat.mod_eq_of_lt (by omega_using [hj])],
+    fun h => by rw [h, BitVec.ofNat_toNat, BitVec.setWidth_eq]⟩
+
+/-- The source of the signature element after considering the first `K` lanes. -/
+def selected (p : Params) (S dst : Addr) (kp idx j d K : Nat) : Addr :=
+  if kp ≤ idx ∧ idx < kp + K ∧ j = d then at' S (Layout.laneA (idx - kp) + p.n + 32) else dst
+
+theorem selectSig_ok {s : State} {D : BitVec 64} {j : Nat}
+    (hE : Entry p σ S sig kp idx pkSeed a16 skSeed) (hz : Sz p) (hb : Base hE s)
+    (hj : j < 16) (hx : s.gpr .x10 = BitVec.ofNat 64 j ^^^ D)
+    (hd : InRegions s.wr (s.gpr .x11) p.n) (hf : (s.gpr .x11).toNat + p.n ≤ 2 ^ 64) :
+    WP isa (.block ((List.range (p.n / 8)).flatMap Wots.loadSig ++
+      ((List.range 4).flatMap (Wots.captureLane (L p)) ++ (List.range (p.n / 8)).flatMap Wots.storeSig))) s
+      fun u => u.rd = s.rd ∧ u.wr = s.wr ∧ u.sp = s.sp ∧ (∀ g ∉ TMP, u.gpr g = s.gpr g) ∧
+        bytesAt u.mem (s.gpr .x11) p.n = bytesAt s.mem (selected p S (s.gpr .x11) kp idx j D.toNat 4) p.n ∧
+        Frame [⟨s.gpr .x11, p.n⟩] s.mem u.mem := by
+  have hn := hz.n32
+  have hw : p.n / 8 ≤ 4 := by omega_using [hn]
   have h8 : 8 * (p.n / 8) = p.n := by have := hz.n8; omega_using [this]
-  have hlen : i * p.n + p.n ≤ p.len * p.n := by
-    have := Nat.mul_le_mul_right p.n (show i + 1 ≤ p.len by omega_using [hi]); rwa [Nat.add_mul, Nat.one_mul] at this
-  rw [captureLane_eq]
-  simp only [maskZero, List.cons_append, List.nil_append]
-  refine wp_addImm (by omega_using [hk]) fun t₁ u₁ => wp_eor fun t₂ u₂ => wp_orr fun t₃ u₃ =>
-    wp_subImm (by decide) fun t₄ u₄ => wp_lsr (by decide) fun t₅ u₅ => wp_movz fun t₆ u₆ => wp_sub fun t₇ u₇ => ?_
-  have hg : ∀ g, g ≠ .x12 → g ≠ .x13 → t₇.gpr g = t.gpr g := fun g h₁ h₂ => by
-    rw [u₇.other _ h₁, u₆.other _ h₂, u₅.other _ h₁, u₄.other _ h₁, u₃.other _ h₁, u₂.other _ h₁, u₁.other _ h₁]
-  have hm₇ : t₇.mem = t.mem := by rw [u₇.mem, u₆.mem, u₅.mem, u₄.mem, u₃.mem, u₂.mem, u₁.mem]
-  have hb₇ : Base hE t₇ := hb.regs hm₇ (by rw [u₇.rd, u₆.rd, u₅.rd, u₄.rd, u₃.rd, u₂.rd, u₁.rd])
-    (by rw [u₇.wr, u₆.wr, u₅.wr, u₄.wr, u₃.wr, u₂.wr, u₁.wr]) (by rw [u₇.sp, u₆.sp, u₅.sp, u₄.sp, u₃.sp, u₂.sp, u₁.sp])
-    fun g h' => hg g (ne_of_mem h' (by decide)) (ne_of_mem h' (by decide))
-  let P := kp + k = idx ∧ j = D.toNat
-  have hmask : t₇.gpr .x12 = if decide P then BitVec.allOnes 64 else 0 := by
-    have a1 : t₁.gpr .x12 = BitVec.ofNat 64 (kp + k) := by rw [u₁.gpr, hb.x20, ← BitVec.ofNat_add]
-    have a2 : t₂.gpr .x12 = BitVec.ofNat 64 (kp + k) ^^^ BitVec.ofNat 64 idx := by
-      rw [u₂.gpr, a1, u₁.other _ (by decide), hb.x23]
-    have a3 : t₃.gpr .x12 = (BitVec.ofNat 64 (kp + k) ^^^ BitVec.ofNat 64 idx) ||| (BitVec.ofNat 64 j ^^^ D) := by
-      rw [u₃.gpr, a2, u₂.other _ (by decide), u₁.other _ (by decide), hdx]
-    have a5 : t₅.gpr .x12 = ((((BitVec.ofNat 64 (kp + k) ^^^ BitVec.ofNat 64 idx) |||
-        (BitVec.ofNat 64 j ^^^ D)) - 1) >>> 63) := by
-      rw [u₅.gpr, u₄.gpr, a3]; rfl
-    have d6 : t₆.gpr .x13 = 0 := by rw [u₆.gpr]; rfl
-    rw [u₇.gpr, d6, u₆.other _ (by decide), a5,
-      mask_eq (toNat_lt_of (by omega_using [hkp, hk])) (toNat_lt_of hE.idx32) (toNat_lt_of hj) hD]
-    have e : (BitVec.ofNat 64 (kp + k) = BitVec.ofNat 64 idx ∧ BitVec.ofNat 64 j = D) ↔ P := by
-      rw [ofNat_eq_iff (by omega_using [hkp, hk]) (by have := hE.idx32; omega_using [this])]
-      refine and_congr Iff.rfl ⟨fun h => by rw [← h, BitVec.toNat_ofNat, Nat.mod_eq_of_lt (by omega_using [hj])],
-        fun h => by rw [h, BitVec.ofNat_toNat, BitVec.setWidth_eq]⟩
-    by_cases c : P
-    · rw [ite_eq_left (e.mpr c), decide_eq_true c]; rfl
-    · rw [ite_eq_right (fun h => c (e.mp h)), decide_eq_false c]; rfl
-  have hsi₇ : t₇.gpr .x11 = sig + BitVec.ofNat 64 (i * p.n) := by rw [hg _ (by decide) (by decide), hsi]
-  have hfit : (sig + BitVec.ofNat 64 (i * p.n)).toNat + p.n ≤ 2 ^ 64 := by
-    have hf := hE.reg.out_fit; simp only at hf
-    have h16 := hz.n16
-    rw [BitVec.toNat_add, BitVec.toNat_ofNat, Nat.mod_eq_of_lt (by omega_using [hf, hlen, h16]),
-      Nat.mod_eq_of_lt (by omega_using [hf, hlen, h16])]
-    omega_using [hf, hlen]
-  refine WP.mono (selWords_ok (s := t₇) (dst := .x11) (src := .x19) (d₁ := Layout.laneA k + (L p).msgOff)
-    (w := p.n / 8) ⟨by decide, by decide⟩ ⟨by decide, by decide⟩ hmask
-    (by simp only [Layout.msgOff]; rw [laneA_eq]; have := hz.n8; omega_using [this])
-    (by simp only [Layout.msgOff]; rw [laneA_eq]; omega_using [h8, hn, hk]) (by omega_using [h8, hn]) ?_ ?_ ?_) fun t' c => ?_
-  · rw [hb₇.x19, h8]
-    exact hE.inScr' hb₇.wr (by rw [laneA_eq]; simp only [Layout.msgOff]; omega_using [h8, hn, hk])
-  · rw [hsi₇, h8]
-    have := hE.inSig (o := i * p.n) (n := p.n) hb₇.wr (by omega_using [hlen]) (by have := hz.n16; omega_using [this])
-    exact this
-  · rw [hsi₇, hb₇.x19, h8]
-    have := hE.dsig (o := i * p.n) (l := p.n) (a := Layout.laneA k + p.n + 32) (m := p.n) (by omega_using [hlen])
-      (by rw [laneA_eq, oSigTmp_eq]; omega_using [hk, hn])
-    simp only [Layout.msgOff, ← Nat.add_assoc]; exact this
-  rw [hsi₇, hb₇.x19, h8] at c
-  have hsub : ∀ r ∈ [(⟨sig + BitVec.ofNat 64 (i * p.n), p.n⟩ : Region)], ∃ R ∈ wch p S sig kp σ.sp,
-      Region.Sub r R := fun r hr => by
-    simp only [List.mem_singleton] at hr; subst hr
-    exact ⟨⟨sig, p.len * p.n⟩, sig_mem S sig kp _, Offset.sub_base _ (by omega_using [hlen])⟩
-  refine ⟨hb₇.ofFrame c.rd c.wr c.sp (fun g hg' => by
-      rw [c.gpr g (ne_of_mem hg' (by decide)) (ne_of_mem hg' (by decide))])
-      c.frame hsub (fun r hr => by
-        simp only [List.mem_singleton] at hr; subst hr
-        exact (hE.dsig (o := i * p.n) (l := p.n) (a := 1024) (m := 56) (by omega_using [hlen])
-          (by rw [oSigTmp_eq]; decide)).symm),
-    fun g h₁ h₂ h₃ => by rw [c.gpr g h₂ h₃, hg g h₁ h₂], ?_, by rw [← hm₇]; exact c.frame⟩
-  have hsrc : at' S (Layout.laneA k + p.n + 32) = S + BitVec.ofNat 64 (Layout.laneA k + (L p).msgOff) := by
-    simp only [Layout.msgOff, Nat.add_assoc]
-  by_cases hc : P
-  · rw [ite_eq_left hc]
-    exact bytesAt_ext fun q hq => by rw [c.bytes q hq, decide_eq_true hc, ite_eq_left rfl, hm₇, hsrc]
-  · rw [ite_eq_right hc]
-    exact bytesAt_ext fun q hq => by rw [c.bytes q hq, decide_eq_false hc, hm₇]; rfl
+  refine WP.block_append (WP.mono (loadSig_ok hw (by rwa [h8])) fun t ht => WP.block_append
+    (WP.mono (wp_range_flatMap 4 (P := fun K v => CapStep s v ∧ ∀ w < p.n / 8, ∀ b < 8,
+      capByte v w b = s.mem (selected p S (s.gpr .x11) kp idx j D.toNat K + BitVec.ofNat 64 (8 * w + b)))
+      ⟨ht.1, by simpa only [selected, ite_eq_right (show ¬(kp ≤ idx ∧ idx < kp + 0 ∧ j = D.toNat)
+        from by omega_using [])] using ht.2⟩ fun k hk v hv => ?_) fun v hv => ?_))
+  · have hvb := hb.regs hv.1.mem hv.1.rd hv.1.wr hv.1.sp fun r hr => hv.1.same _ (br_tmp hr)
+    refine WP.mono (captureLane_ok (s := v) hk (L p) hw
+      (by simp only [Layout.msgOff]; rw [laneA_eq]; have := hz.n8; omega_using [this])
+      (by simp only [Layout.msgOff]; rw [laneA_eq]; omega_using [hn, hk])
+      (by rw [hvb.x19]; exact hE.inScr' hvb.wr (by rw [laneA_eq]; simp only [Layout.msgOff]; omega_using [hn, hk])))
+      fun u hu => ⟨hv.1.trans hu.1, fun w h b h' => ?_⟩
+    have e := match_digit hE hz hvb hk hj (D := D) (by rw [hv.1.gpr _ (by decide), hx])
+    simp only [hu.2 w h b h', e, hv.2 w h b h', hv.1.mem, hvb.x19, selected]
+    by_cases c : kp + k = idx ∧ j = D.toNat
+    · rw [ite_eq_left c, ite_eq_left (show kp ≤ idx ∧ idx < kp + (k + 1) ∧ j = D.toNat by omega_using [c]),
+        show idx - kp = k by omega_using [c]]
+      simp only [at', Layout.msgOff, Nat.add_assoc, ofNat_add']
+    · have he : (kp ≤ idx ∧ idx < kp + (k + 1) ∧ j = D.toNat) ↔ (kp ≤ idx ∧ idx < kp + k ∧ j = D.toNat) := by
+        omega_using [c]
+      simp only [c, ↓reduceIte, he]
+  · have h11 := hv.1.gpr .x11 (by decide)
+    refine WP.mono (storeSig_ok (s := v) hw (by rwa [hv.1.wr, h11, h8]) (by rwa [h11, h8])) fun u hu => ?_
+    obtain ⟨hg, hs, hr, hw', hbytes, hframe⟩ := hu
+    rw [h11, h8, hv.1.mem] at hframe
+    rw [h11] at hbytes
+    refine ⟨hr.trans hv.1.rd, hw'.trans hv.1.wr, hs.trans hv.1.sp, fun g h => by rw [hg, hv.1.same g h], bytesAt_ext fun q hq => ?_, hframe⟩
+    rw [show q = 8 * (q / 8) + q % 8 by omega_using [], hbytes _ (by omega_using [hq, h8]) _ (by omega_using []),
+        hv.2 _ (by omega_using [hq, h8]) _ (by omega_using [])]
 
 /-- The value chain `i` of lane `k` holds after `j` steps. -/
 abbrev cv (p : Params) (skSeed pkSeed a16 : List Byte) (kp k i j : Nat) : List Byte :=
@@ -359,7 +491,8 @@ abbrev InR (kp idx : Nat) : Prop := kp ≤ idx ∧ idx < kp + 4
 theorem captureLanes_tail (L : Layout) :
     Wots.capture L = ([.add .x .x9 .x19 .x21, .ldrb .x9 .x9 Layout.oDigits, .logic .eor .x .x10 .x22 .x9,
       Thash4.mov .x11 .x21] : List Instr) ++ mulN L.n .x11 .x12 ++ ([.add .x .x11 .x11 .x24] : List Instr) ++
-      (List.range 4).flatMap (Wots.captureLane L) := rfl
+      (List.range (L.n / 8)).flatMap Wots.loadSig ++ (List.range 4).flatMap (Wots.captureLane L) ++
+      (List.range (L.n / 8)).flatMap Wots.storeSig := rfl
 
 /-- The capture at step `j` of chain `i`: the signature's chain `i` gets
 lane `k`'s value if `kp + k = idx` and `j` is digit `i`. -/
@@ -405,41 +538,38 @@ theorem capture_ok (hE : Entry p σ S sig kp idx pkSeed a16 skSeed) (hz : Sz p) 
     rw [u₆.gpr, h₅, g₅ _ (by decide) (by decide), hg₄ _ (by decide) (by decide) (by decide), hb.x24, BitVec.add_comm]
   have hdx₆ : t₆.gpr .x10 = BitVec.ofNat 64 j ^^^ D := by
     rw [u₆.other _ (by decide), g₅ _ (by decide) (by decide), hdx]
-  have hD32 : D.toNat < 2 ^ 32 := by rw [hD]; omega_using [hdig]
-  refine WP.mono (wp_range_flatMap 4 (P := fun K u => Base hE u ∧
-      (∀ g, g ≠ .x12 → g ≠ .x13 → g ≠ .x14 → u.gpr g = t₆.gpr g) ∧ (∀ k < 4, la p u.mem S k 32 p.n = la p t.mem S k 32 p.n) ∧
-      sigC p u.mem sig i = (if ∃ k < K, kp + k = idx ∧ j = D.toNat then wotsChainAt p skSeed pkSeed a16 idx i j
-        else sigC p t.mem sig i) ∧ Frame [⟨sig + BitVec.ofNat 64 (i * p.n), p.n⟩] t.mem u.mem)
-    ⟨hb₆, fun _ _ _ _ => rfl, fun k _ => by rw [hm₆], by
-      rw [ite_eq_right (fun ⟨k, hk, _⟩ => absurd hk (by omega_using [])), hm₆],
-      by rw [hm₆]; exact Frame.refl _ _⟩ fun K hK u hu => ?_) fun u hu => ?_
-  · refine WP.mono (capLane_ok hE hz (D := D) (i := i) (j := j) hK hi (by omega_using [hj]) hD32 hu.1
-      (by rw [hu.2.1 _ (by decide) (by decide) (by decide), hdx₆])
-      (by rw [hu.2.1 _ (by decide) (by decide) (by decide), hsi])) fun u' hu' => ?_
-    have hkeep : ∀ k < 4, la p u'.mem S k 32 p.n = la p u.mem S k 32 p.n := fun k hk =>
-      bytesAt_frame hu'.2.2.2 (fun r hr => by
+  have hfit : (sig + BitVec.ofNat 64 (i * p.n)).toNat + p.n ≤ 2 ^ 64 := by
+    have hf := hE.reg.out_fit; simp only at hf
+    have h16 := hz.n16
+    rw [BitVec.toNat_add, BitVec.toNat_ofNat, Nat.mod_eq_of_lt (by omega_using [hf, hlen, h16]),
+      Nat.mod_eq_of_lt (by omega_using [hf, hlen, h16])]
+    omega_using [hf, hlen]
+  refine WP.mono (selectSig_ok hE hz hb₆ hj hdx₆ (by
+    rw [hsi]
+    exact hE.inSig (o := i * p.n) (n := p.n) hb₆.wr (by omega_using [hlen]) (by have := hz.n16; omega_using [this]))
+    (by rwa [hsi])) fun u hu => ?_
+  obtain ⟨rd, wr, sp, hg, hbytes, fr⟩ := hu
+  rw [hsi, hm₆, hD] at hbytes
+  rw [hsi] at fr
+  have hsub : ∀ r ∈ [(⟨sig + BitVec.ofNat 64 (i * p.n), p.n⟩ : Region)], ∃ R ∈ wch p S sig kp σ.sp,
+      Region.Sub r R := fun r hr => by
+    simp only [List.mem_singleton] at hr; subst hr
+    exact ⟨⟨sig, p.len * p.n⟩, sig_mem S sig kp _, Offset.sub_base _ (by omega_using [hlen])⟩
+  refine ⟨hb₆.ofFrame rd wr sp (fun g h => hg _ (br_tmp h)) fr hsub (fun r hr => by
         simp only [List.mem_singleton] at hr; subst hr
-        exact (hE.dsig (o := i * p.n) (l := p.n) (a := Layout.laneA k + p.n + 32) (m := p.n) (by omega_using [hlen])
-          (by rw [laneA_eq, oSigTmp_eq]; omega_using [hk, hn])).symm) (by omega_using [hn])
-    refine ⟨hu'.1, fun g h₁ h₂ h₃ => by rw [hu'.2.1 g h₁ h₂ h₃, hu.2.1 g h₁ h₂ h₃],
-      fun k hk => by rw [hkeep k hk, hu.2.2.1 k hk], ?_, hu.2.2.2.2.trans hu'.2.2.2⟩
-    rw [hu'.2.2.1]
-    by_cases c : kp + K = idx ∧ j = D.toNat
-    · rw [ite_eq_left c, ite_eq_left ⟨K, by omega_using [], c⟩, hu.2.2.1 K hK, hl K hK, cv, c.1]
-    · rw [ite_eq_right c, hu.2.2.2.1]
-      have e : (∃ k < K + 1, kp + k = idx ∧ j = D.toNat) ↔ (∃ k < K, kp + k = idx ∧ j = D.toNat) :=
-        ⟨fun ⟨k, hk, h⟩ => ⟨k, by
-          rcases Nat.lt_succ_iff_lt_or_eq.mp hk with h' | h'
-          · exact h'
-          · subst h'; exact absurd h c, h⟩, fun ⟨k, hk, h⟩ => ⟨k, by omega_using [hk], h⟩⟩
-      simp only [e]
-  · refine ⟨hu.1, fun g hg => by rw [hu.2.1 g (nt hg .x12) (nt hg .x13) (nt hg .x14), hg₆ g hg], ?_, hu.2.2.2.2⟩
-    rw [hu.2.2.2.1]
-    have e : (∃ k < 4, kp + k = idx ∧ j = D.toNat) ↔ (InR kp idx ∧ j = digitAt σ.mem S i) := by
-      rw [hD]
-      exact ⟨fun ⟨k, hk, h₁, h₂⟩ => ⟨⟨by omega_using [h₁], by omega_using [h₁, hk]⟩, h₂⟩,
-        fun ⟨⟨h₁, h₂⟩, h₃⟩ => ⟨idx - kp, by omega_using [h₁, h₂], by omega_using [h₁], h₃⟩⟩
-    simp only [e]
+        exact (hE.dsig (o := i * p.n) (l := p.n) (a := 1024) (m := 56) (by omega_using [hlen])
+          (by rw [oSigTmp_eq]; decide)).symm),
+    fun g h => (hg g h).trans (hg₆ g h), ?_, by rwa [← hm₆]⟩
+  unfold sigC
+  rw [hbytes]
+  simp only [selected, InR, and_assoc]
+  split
+  · next h =>
+      have eq := hl (idx - kp) (by omega_using [h])
+      unfold cv at eq
+      rw [show kp + (idx - kp) = idx by omega_using [h]] at eq
+      exact eq
+  · rfl
 
 /-! ## What a chain changes -/
 
@@ -731,11 +861,15 @@ theorem sig_step (P : Prop) [Decidable P] {d j : Nat} (f : Nat → List Byte) (Y
   · simp [hP]
 
 theorem kv_captureLane (L : Layout) (k : Nat) : (Wots.captureLane L k).all keepsV = true := by
-  rw [captureLane_eq]; simp only [List.all_append, kv_selWords]; rfl
+  unfold Wots.captureLane
+  rw [List.all_append]
+  exact Bool.and_eq_true_iff.mpr ⟨rfl, kv_flatMap _ fun _ => rfl⟩
 
 theorem kv_capture (L : Layout) : (Wots.capture L).all keepsV = true := by
+  have hL : ((List.range (L.n / 8)).flatMap Wots.loadSig).all keepsV = true := kv_flatMap _ fun _ => rfl
+  have hS : ((List.range (L.n / 8)).flatMap Wots.storeSig).all keepsV = true := kv_flatMap _ fun _ => rfl
   rw [captureLanes_tail]
-  simp only [List.all_append, kv_mulN, kv_flatMap 4 (kv_captureLane L)]
+  simp only [List.all_append, kv_mulN, kv_flatMap 4 (kv_captureLane L), hL, hS]
   rfl
 
 theorem kv_hashAdrs (L : Layout) : (Wots.hashAdrs L).all keepsV = true := kv_flatMap 4 fun _ => kv_setFieldR _ _ _

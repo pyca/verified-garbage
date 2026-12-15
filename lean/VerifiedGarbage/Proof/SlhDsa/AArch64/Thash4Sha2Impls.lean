@@ -1,7 +1,7 @@
 module
 
 public import VerifiedGarbage.Proof.SlhDsa.AArch64.Thash4Impl
-public import VerifiedGarbage.Proof.SlhDsa.AArch64.Sha2Pair
+public import VerifiedGarbage.Proof.SlhDsa.AArch64.Sha2Neon
 public import VerifiedGarbage.Proof.Framework.AArch64.VectorTaint
 public import VerifiedGarbage.Proof.Framework.AArch64.LaneCaller
 import VerifiedGarbage.Proof.SlhDsa.AArch64.Thash4Sha2Lit
@@ -76,7 +76,7 @@ theorem agreeL {s₁ s₂ : State} (h : (thash4Contract sha2Fam 16).pub s₁ s�
 /-- The scalar compression function keeps the pointers in lanes of vector
 registers, so the analysis is the one that follows the lanes (`LaneTaint`). -/
 theorem ct_scalar : ConstantTime isa (thash4Contract sha2Fam 16).pre (thash4Contract sha2Fam 16).pub
-    (Impl.SlhDsa.AArch64.Thash4Sha2.thash4 "vg_sha256_compress" Impl.Sha256.AArch64.compress) :=
+    (Impl.SlhDsa.AArch64.Sha2Neon.dispatch (Impl.SlhDsa.AArch64.Thash4Sha2.thash4 "vg_sha256_compress" Impl.Sha256.AArch64.compress)) :=
   LaneTaint.constantTime (VG.AArch64.Taint.ofRegs [.x0, .x1, .x2, .x3, .x4]) (fun _ _ _ _ h => agreeL h)
     (hc := _) (by taint_decide)
 
@@ -120,10 +120,10 @@ def sha2_16 : Thash4Impl .sha2 16 where
 def scalar16 : Thash4Impl .sha2 16 where
   sfx := Proof.Sha256.AArch64.Scalar.backend.suffix
   sha3 := false
-  code := Impl.SlhDsa.AArch64.Thash4Sha2.thash4 "vg_sha256_compress" Impl.Sha256.AArch64.compress
+  code := Impl.SlhDsa.AArch64.Sha2Neon.dispatch (Impl.SlhDsa.AArch64.Thash4Sha2.thash4 "vg_sha256_compress" Impl.Sha256.AArch64.compress)
   code_eq h := nomatch h
   verified := ⟨fun _ hs => by
-      obtain ⟨t, s', he, h1, h2⟩ := correct Proof.Sha256.AArch64.Scalar.backend hs
+      obtain ⟨t, s', he, h1, h2⟩ := Sha2Neon.dispatch_ok Proof.Sha256.AArch64.Scalar.backend hs
       exact ⟨t, s', he, h1, h2⟩, ct_scalar, ⟨_, sat_pre⟩⟩
   side := by lit_decide
   depth := by lit_decide

@@ -116,81 +116,37 @@ vg_slhdsa_sha2_wots4_n16:
 	add x11, x21, #0
 	lsl x11, x11, #4
 	add x11, x11, x24
-	add x12, x20, #0
-	eor x12, x12, x23
-	orr x12, x12, x10
-	sub x12, x12, #1
-	lsr x12, x12, #63
-	movz x13, #0, lsl #0
-	sub x12, x13, x12
-	ldr x13, [x11, #0]
-	ldr x14, [x19, #3184]
-	eor x14, x14, x13
-	and x14, x14, x12
-	eor x13, x13, x14
-	str x13, [x11, #0]
+	ldr x12, [x11, #0]
 	ldr x13, [x11, #8]
-	ldr x14, [x19, #3192]
-	eor x14, x14, x13
-	and x14, x14, x12
-	eor x13, x13, x14
-	str x13, [x11, #8]
-	add x12, x20, #1
-	eor x12, x12, x23
-	orr x12, x12, x10
-	sub x12, x12, #1
-	lsr x12, x12, #63
-	movz x13, #0, lsl #0
-	sub x12, x13, x12
-	ldr x13, [x11, #0]
-	ldr x14, [x19, #3312]
-	eor x14, x14, x13
-	and x14, x14, x12
-	eor x13, x13, x14
-	str x13, [x11, #0]
-	ldr x13, [x11, #8]
-	ldr x14, [x19, #3320]
-	eor x14, x14, x13
-	and x14, x14, x12
-	eor x13, x13, x14
-	str x13, [x11, #8]
-	add x12, x20, #2
-	eor x12, x12, x23
-	orr x12, x12, x10
-	sub x12, x12, #1
-	lsr x12, x12, #63
-	movz x13, #0, lsl #0
-	sub x12, x13, x12
-	ldr x13, [x11, #0]
-	ldr x14, [x19, #3440]
-	eor x14, x14, x13
-	and x14, x14, x12
-	eor x13, x13, x14
-	str x13, [x11, #0]
-	ldr x13, [x11, #8]
-	ldr x14, [x19, #3448]
-	eor x14, x14, x13
-	and x14, x14, x12
-	eor x13, x13, x14
-	str x13, [x11, #8]
-	add x12, x20, #3
-	eor x12, x12, x23
-	orr x12, x12, x10
-	sub x12, x12, #1
-	lsr x12, x12, #63
-	movz x13, #0, lsl #0
-	sub x12, x13, x12
-	ldr x13, [x11, #0]
-	ldr x14, [x19, #3568]
-	eor x14, x14, x13
-	and x14, x14, x12
-	eor x13, x13, x14
-	str x13, [x11, #0]
-	ldr x13, [x11, #8]
-	ldr x14, [x19, #3576]
-	eor x14, x14, x13
-	and x14, x14, x12
-	eor x13, x13, x14
+	add x9, x20, #0
+	subs x9, x9, x23
+	ccmp x10, #0, #0, eq
+	ldr x16, [x19, #3184]
+	csel x12, x16, x12, eq
+	ldr x16, [x19, #3192]
+	csel x13, x16, x13, eq
+	add x9, x20, #1
+	subs x9, x9, x23
+	ccmp x10, #0, #0, eq
+	ldr x16, [x19, #3312]
+	csel x12, x16, x12, eq
+	ldr x16, [x19, #3320]
+	csel x13, x16, x13, eq
+	add x9, x20, #2
+	subs x9, x9, x23
+	ccmp x10, #0, #0, eq
+	ldr x16, [x19, #3440]
+	csel x12, x16, x12, eq
+	ldr x16, [x19, #3448]
+	csel x13, x16, x13, eq
+	add x9, x20, #3
+	subs x9, x9, x23
+	ccmp x10, #0, #0, eq
+	ldr x16, [x19, #3568]
+	csel x12, x16, x12, eq
+	ldr x16, [x19, #3576]
+	csel x13, x16, x13, eq
+	str x12, [x11, #0]
 	str x13, [x11, #8]
 	rev w9, w22
 	str w9, [x19, #3180]
@@ -215,81 +171,37 @@ vg_slhdsa_sha2_wots4_n16:
 	add x11, x21, #0
 	lsl x11, x11, #4
 	add x11, x11, x24
-	add x12, x20, #0
-	eor x12, x12, x23
-	orr x12, x12, x10
-	sub x12, x12, #1
-	lsr x12, x12, #63
-	movz x13, #0, lsl #0
-	sub x12, x13, x12
-	ldr x13, [x11, #0]
-	ldr x14, [x19, #3184]
-	eor x14, x14, x13
-	and x14, x14, x12
-	eor x13, x13, x14
-	str x13, [x11, #0]
+	ldr x12, [x11, #0]
 	ldr x13, [x11, #8]
-	ldr x14, [x19, #3192]
-	eor x14, x14, x13
-	and x14, x14, x12
-	eor x13, x13, x14
-	str x13, [x11, #8]
-	add x12, x20, #1
-	eor x12, x12, x23
-	orr x12, x12, x10
-	sub x12, x12, #1
-	lsr x12, x12, #63
-	movz x13, #0, lsl #0
-	sub x12, x13, x12
-	ldr x13, [x11, #0]
-	ldr x14, [x19, #3312]
-	eor x14, x14, x13
-	and x14, x14, x12
-	eor x13, x13, x14
-	str x13, [x11, #0]
-	ldr x13, [x11, #8]
-	ldr x14, [x19, #3320]
-	eor x14, x14, x13
-	and x14, x14, x12
-	eor x13, x13, x14
-	str x13, [x11, #8]
-	add x12, x20, #2
-	eor x12, x12, x23
-	orr x12, x12, x10
-	sub x12, x12, #1
-	lsr x12, x12, #63
-	movz x13, #0, lsl #0
-	sub x12, x13, x12
-	ldr x13, [x11, #0]
-	ldr x14, [x19, #3440]
-	eor x14, x14, x13
-	and x14, x14, x12
-	eor x13, x13, x14
-	str x13, [x11, #0]
-	ldr x13, [x11, #8]
-	ldr x14, [x19, #3448]
-	eor x14, x14, x13
-	and x14, x14, x12
-	eor x13, x13, x14
-	str x13, [x11, #8]
-	add x12, x20, #3
-	eor x12, x12, x23
-	orr x12, x12, x10
-	sub x12, x12, #1
-	lsr x12, x12, #63
-	movz x13, #0, lsl #0
-	sub x12, x13, x12
-	ldr x13, [x11, #0]
-	ldr x14, [x19, #3568]
-	eor x14, x14, x13
-	and x14, x14, x12
-	eor x13, x13, x14
-	str x13, [x11, #0]
-	ldr x13, [x11, #8]
-	ldr x14, [x19, #3576]
-	eor x14, x14, x13
-	and x14, x14, x12
-	eor x13, x13, x14
+	add x9, x20, #0
+	subs x9, x9, x23
+	ccmp x10, #0, #0, eq
+	ldr x16, [x19, #3184]
+	csel x12, x16, x12, eq
+	ldr x16, [x19, #3192]
+	csel x13, x16, x13, eq
+	add x9, x20, #1
+	subs x9, x9, x23
+	ccmp x10, #0, #0, eq
+	ldr x16, [x19, #3312]
+	csel x12, x16, x12, eq
+	ldr x16, [x19, #3320]
+	csel x13, x16, x13, eq
+	add x9, x20, #2
+	subs x9, x9, x23
+	ccmp x10, #0, #0, eq
+	ldr x16, [x19, #3440]
+	csel x12, x16, x12, eq
+	ldr x16, [x19, #3448]
+	csel x13, x16, x13, eq
+	add x9, x20, #3
+	subs x9, x9, x23
+	ccmp x10, #0, #0, eq
+	ldr x16, [x19, #3568]
+	csel x12, x16, x12, eq
+	ldr x16, [x19, #3576]
+	csel x13, x16, x13, eq
+	str x12, [x11, #0]
 	str x13, [x11, #8]
 	add x10, x21, #0
 	lsl x10, x10, #4
