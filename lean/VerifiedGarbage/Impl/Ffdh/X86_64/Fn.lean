@@ -1,6 +1,7 @@
 module
 
 public import VerifiedGarbage.Impl.Save.X86_64
+public import VerifiedGarbage.Impl.Save.X86_64Args
 public import VerifiedGarbage.Impl.ForwardCall.X86_64Slots
 public import VerifiedGarbage.Impl.Bignum.X86_64.MontFn
 public import VerifiedGarbage.Impl.Scrub.X86_64.Fn
@@ -64,10 +65,12 @@ def cachedKeyShared (name : String) (body : Prog isa) : Prog isa :=
 /-- `Spec.Ffdh.cachedKeySearchApi`'s function as emitted, over the Montgomery
 multiplication `name`, whose code is `body`: it calls `cachedKeyShared` with
 its address. Its frame (88 bytes), its call (8) and `cachedKeyShared` (72)
-use 168 bytes of stack. -/
+use 168 bytes of stack, in a frame that saves `rbp` and copies the 9 stack
+arguments (`withSaveArgs`). -/
 def cachedKeySearchVia (v : VecLevel) (name : String) (body : Prog isa) : Prog isa :=
-  scrubAll v 32 168 (ForwardCall.X86_64.forwardS 88 9 [name] "vg_ffdh_generate_key_search_cached_shared"
-    (cachedKeyShared name body))
+  Impl.Save.X86_64.withSaveArgs 88 9
+    (scrubAll v 32 168 (ForwardCall.X86_64.forwardS 88 9 [name] "vg_ffdh_generate_key_search_cached_shared"
+      (cachedKeyShared name body)))
 
 /-- A call of the function `n`, whose code is `c`, through slot `i` above the
 four stack arguments of `searchShared`, from its frame of 32 bytes. -/
@@ -89,13 +92,15 @@ def searchShared (mulName : String) (mul : Prog isa) (prepareName : String) (pre
 Montgomery multiplication `mul` named `mulName`, the preparation with it named
 `prepareName` and the Miller–Rabin round `round` named `roundName`: it calls
 `searchShared` with their addresses. Its frame (56 bytes), its call (8) and
-`searchShared` (160) use 224 bytes of stack. -/
+`searchShared` (160) use 224 bytes of stack, in a frame that saves `rbp`
+and copies the 4 stack arguments (`withSaveArgs`). -/
 def sievedParameterSearch (v : VecLevel) (mulName : String) (mul : Prog isa) (prepareName roundName : String)
     (round : Prog isa) : Prog isa :=
-  scrubAll v 32 224 (ForwardCall.X86_64.forwardS 56 4 [mulName, prepareName, roundName]
-    "vg_ffdh_generate_parameters_shared" (searchShared mulName mul prepareName
-      (ParameterCandidate.prepareModulus (Bignum.X86_64.MontFn.call mulName mul)
-        (R2Words.choice (Bignum.X86_64.MontFn.call mulName mul))) roundName round))
+  Impl.Save.X86_64.withSaveArgs 40 4
+    (scrubAll v 32 224 (ForwardCall.X86_64.forwardS 56 4 [mulName, prepareName, roundName]
+      "vg_ffdh_generate_parameters_shared" (searchShared mulName mul prepareName
+        (ParameterCandidate.prepareModulus (Bignum.X86_64.MontFn.call mulName mul)
+          (R2Words.choice (Bignum.X86_64.MontFn.call mulName mul))) roundName round)))
 
 /-- `Spec.Ffdh.checkPublicApi`'s function as emitted, over the Montgomery
 multiplication `mul` and the exponentiation `ex`, its cleanup at the level
