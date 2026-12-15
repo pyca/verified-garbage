@@ -1,5 +1,6 @@
 module
 
+public import VerifiedGarbage.Impl.Save.X86_64Args
 public import VerifiedGarbage.Impl.Save.X86_64
 public import VerifiedGarbage.Impl.AesSiv.X86_64
 public import VerifiedGarbage.Impl.StackScratch.X86_64
@@ -34,21 +35,21 @@ def init (v : VecLevel) (e : ExpandKey) (c : Ctr32) (sfx : String) : Prog isa :=
   scrubAll v 0 2584 (withStackScratch 2568 .rcx (X86_64.init e c sfx))
 
 def encryptF (v : VecLevel) (u : Impl.CmacAes.X86_64.Update) (c : Ctr32) (sfx : String) : Prog isa :=
-  scrubAll v 0 328 (withStackArgScratch 312 1 (X86_64.encrypt csImmF dOffF u c sfx))
+  Impl.Save.X86_64.withSaveArgs 24 1 <| scrubAll v 0 328 (withStackArgScratch 312 1 (X86_64.encrypt csImmF dOffF u c sfx))
 
 def encryptS (v : VecLevel) (u : Impl.CmacAes.X86_64.Update) (c : Ctr32) (sfx : String) : Prog isa :=
-  scrubAll v 0 1976 (withStackArgScratch 1960 1 (X86_64.encrypt csImmS dOffS u c sfx))
+  Impl.Save.X86_64.withSaveArgs 24 1 <| scrubAll v 0 1976 (withStackArgScratch 1960 1 (X86_64.encrypt csImmS dOffS u c sfx))
 
 def encrypt (v : VecLevel) (u : Impl.CmacAes.X86_64.Update) (c : Ctr32) (sfx : String) : Prog isa :=
-  scrubAll v 0 2616 (withStackArgScratch 2600 1 (X86_64.encrypt csImm dOff u c sfx))
+  Impl.Save.X86_64.withSaveArgs 24 1 <| scrubAll v 0 2616 (withStackArgScratch 2600 1 (X86_64.encrypt csImm dOff u c sfx))
 
 def decryptF (v : VecLevel) (u : Impl.CmacAes.X86_64.Update) (c : Ctr32) (sfx : String) : Prog isa :=
-  scrubAll v 32 328 (withStackArgScratch 312 1 (X86_64.decrypt csImmF dOffF u c sfx))
+  Impl.Save.X86_64.withSaveArgs 24 1 <| scrubAll v 32 328 (withStackArgScratch 312 1 (X86_64.decrypt csImmF dOffF u c sfx))
 
 def decryptS (v : VecLevel) (u : Impl.CmacAes.X86_64.Update) (c : Ctr32) (sfx : String) : Prog isa :=
-  scrubAll v 32 1976 (withStackArgScratch 1960 1 (X86_64.decrypt csImmS dOffS u c sfx))
+  Impl.Save.X86_64.withSaveArgs 24 1 <| scrubAll v 32 1976 (withStackArgScratch 1960 1 (X86_64.decrypt csImmS dOffS u c sfx))
 
 def decrypt (v : VecLevel) (u : Impl.CmacAes.X86_64.Update) (c : Ctr32) (sfx : String) : Prog isa :=
-  scrubAll v 32 2616 (withStackArgScratch 2600 1 (X86_64.decrypt csImm dOff u c sfx))
+  Impl.Save.X86_64.withSaveArgs 24 1 <| scrubAll v 32 2616 (withStackArgScratch 2600 1 (X86_64.decrypt csImm dOff u c sfx))
 
 end VG.Impl.AesSiv.X86_64.Fn
