@@ -6,6 +6,7 @@ public import VerifiedGarbage.Proof.SlhDsa.AArch64.ScrubSign
 import VerifiedGarbage.Proof.Framework.KernelRfl
 import VerifiedGarbage.Proof.Framework.Omega
 import VerifiedGarbage.Proof.Framework.Offset
+import VerifiedGarbage.Proof.Framework.AArch64.SideFill
 
 /-!
 # SLH-DSA (SHAKE) on AArch64: verification, verified and without secret residue
@@ -14,7 +15,7 @@ import VerifiedGarbage.Proof.Framework.Offset
 `verify_correct`, `verify_ct` and `vg_implies`). The shared entry and its cleanup are proved
 in `Shared.lean`. What the cleanup needs of the
 code is evaluated by the kernel once for each parameter set and each
-single-state Keccak, of the code with `thash4`'s calls holes
+single-state Keccak, with both hash calls represented by holes
 (`KeyGen.stubOf`), whatever the names of the functions (`verify_fill`): its
 frames nest at most three deep where `thash4`'s, two deep, fill the holes
 (`Code.aarch64Depth2`, `Sign.depth_fillCalls`); and `T` gives it of its own
@@ -74,20 +75,24 @@ theorem verify_verified {p : Params} (hS : Shake6 p) {f : Impl.SlhDsa.AArch64.Sh
 abbrev vfnsOf {φ : Family} {n : Nat} (T : Thash4Impl φ n) (set : String) : Impl.SlhDsa.AArch64.Verify.VFns :=
   Impl.SlhDsa.AArch64.Verify.VFns.ofVariant set T.sfx
 
+def verifyStub (f : Impl.SlhDsa.AArch64.Shake.Fns) : Impl.SlhDsa.AArch64.Shake.Fns :=
+  { stubOf f with t1 := .seq (.block []) (.block []) }
+
 theorem verify_fill {p : Params} (hp : Shake6 p) (sha3 apple : Bool) (sfx set : String) :
     Impl.SlhDsa.AArch64.Verify.verify p (fnsOf' p sha3 apple sfx set) (Impl.SlhDsa.AArch64.Verify.VFns.ofVariant set sfx) =
-      Code.fillCalls (fnsOf' p sha3 apple sfx set).t4name (fnsOf' p sha3 apple sfx set).t4
-        (Impl.SlhDsa.AArch64.Verify.verify p (stubOf (fnsOf' p sha3 apple sfx set))
+      Code.fill2 (.call (fnsOf' p sha3 apple sfx set).t4name (fnsOf' p sha3 apple sfx set).t4)
+        (.call (fnsOf' p sha3 apple sfx set).t1name (fnsOf' p sha3 apple sfx set).t1)
+        (Impl.SlhDsa.AArch64.Verify.verify p (verifyStub (fnsOf' p sha3 apple sfx set))
           (Impl.SlhDsa.AArch64.Verify.VFns.ofVariant set sfx)) := by
   rcases hp with rfl | rfl | rfl | rfl | rfl | rfl <;> cases sha3 <;> kernel_rfl
 
 /-- What the kernel evaluates of verification, for each parameter set and
-Keccak: with `thash4` a hole of depth 2, its frames nest at most three deep,
+Keccak: with both hash calls holes of depth 2, its frames nest at most three deep,
 and it writes no PSTATE.DIT. -/
 theorem vstub_ok {p : Params} (hp : Shake6 p) (sha3 apple : Bool) (sfx set : String) :
-    sideAll (fun i => !i.writesDit) (Impl.SlhDsa.AArch64.Verify.verify p (stubOf (fnsOf' p sha3 apple sfx set))
+    sideAll (fun i => !i.writesDit) (Impl.SlhDsa.AArch64.Verify.verify p (verifyStub (fnsOf' p sha3 apple sfx set))
         (Impl.SlhDsa.AArch64.Verify.VFns.ofVariant set sfx)) = true ∧
-      Nat.ble (Code.aarch64Depth2 2 0 (Impl.SlhDsa.AArch64.Verify.verify p (stubOf (fnsOf' p sha3 apple sfx set))
+      Nat.ble (Code.aarch64Depth2 2 2 (Impl.SlhDsa.AArch64.Verify.verify p (verifyStub (fnsOf' p sha3 apple sfx set))
         (Impl.SlhDsa.AArch64.Verify.VFns.ofVariant set sfx))) 3 = true := by
   rcases hp with rfl | rfl | rfl | rfl | rfl | rfl <;> cases sha3 <;> exact ⟨by kernel_rfl, by kernel_rfl⟩
 
@@ -96,8 +101,12 @@ theorem verify_side {p : Params} (hp : Shake6 p) (T : Thash4Impl p.family p.n) (
       (Impl.SlhDsa.AArch64.Verify.verify p (fnsOf p T set) (vfnsOf T set)).aarch64Depth ≤ 3 := by
   have h := vstub_ok hp T.sha3 T.apple T.sfx set
   have ht := KeyGen.t4_side hp.shake T set
-  rw [show fnsOf p T set = fnsOf' p T.sha3 T.apple T.sfx set from rfl, verify_fill hp]
-  exact ⟨sideAll_fillCalls ht.1 h.1, Nat.le_trans (Sign.depth_fillCalls _ _ _ ht.2) (Nat.le_of_ble_eq_true h.2)⟩
+  have ht1 : (fnsOf p T set).t1 = T.t1 := (T.t1_eq hp.shake).symm
+  exact side_depth_of_fill2 (verify_fill hp T.sha3 T.apple T.sfx set) (da := 2) (db := 2)
+    (by simpa only [sideAll] using ht.1) (by simpa only [Code.aarch64Depth] using ht.2)
+    (by simpa only [sideAll] using (show sideAll (fun i => !i.writesDit) (fnsOf p T set).t1 = true by rw [ht1]; exact T.t1_side))
+    (by simpa only [Code.aarch64Depth] using (show (fnsOf p T set).t1.aarch64Depth ≤ 2 by rw [ht1]; exact T.t1_depth))
+    h.1 (Nat.le_of_ble_eq_true h.2)
 
 theorem verifyOk (p : Params) :
     ScrubAllOk (verifyContract p AArch64.abi 48) 48 ((verifySig p).retBits AArch64.abi.ptrBits) :=

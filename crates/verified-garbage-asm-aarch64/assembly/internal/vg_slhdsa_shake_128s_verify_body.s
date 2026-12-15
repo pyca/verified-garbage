@@ -53,7 +53,7 @@ vg_slhdsa_shake_128s_verify_body:
 	add x3, x24, #0
 	movz x4, #16, lsl #0
 	add x5, x19, #2568
-	ldr x16, [sp, #8]
+	ldr x16, [sp, #16]
 	blr x16
 	movz x2, #16, lsl #0
 	add x0, x19, #2368
@@ -61,7 +61,7 @@ vg_slhdsa_shake_128s_verify_body:
 	add x3, x19, #1728
 	movz x4, #16, lsl #0
 	add x5, x19, #2568
-	ldr x16, [sp, #8]
+	ldr x16, [sp, #16]
 	blr x16
 	movz x2, #32, lsl #0
 	add x0, x19, #2368
@@ -69,7 +69,7 @@ vg_slhdsa_shake_128s_verify_body:
 	add x3, x19, #1760
 	movz x4, #16, lsl #0
 	add x5, x19, #2568
-	ldr x16, [sp, #8]
+	ldr x16, [sp, #16]
 	blr x16
 	movz x2, #48, lsl #0
 	add x0, x19, #2368
@@ -77,7 +77,7 @@ vg_slhdsa_shake_128s_verify_body:
 	add x3, x19, #1632
 	movz x4, #2, lsl #0
 	add x5, x19, #2568
-	ldr x16, [sp, #8]
+	ldr x16, [sp, #16]
 	blr x16
 	add x2, x0, #0
 	add x0, x19, #2368
@@ -85,7 +85,7 @@ vg_slhdsa_shake_128s_verify_body:
 	add x3, x22, #0
 	add x4, x23, #0
 	add x5, x19, #2568
-	ldr x16, [sp, #8]
+	ldr x16, [sp, #16]
 	blr x16
 	add x2, x0, #0
 	add x0, x19, #2368
@@ -93,14 +93,14 @@ vg_slhdsa_shake_128s_verify_body:
 	add x3, x20, #0
 	add x4, x21, #0
 	add x5, x19, #2568
-	ldr x16, [sp, #8]
+	ldr x16, [sp, #16]
 	blr x16
 	add x2, x0, #0
 	add x0, x19, #2368
 	movz x1, #136, lsl #0
 	movz x3, #31, lsl #0
 	add x4, x19, #2568
-	ldr x16, [sp, #16]
+	ldr x16, [sp, #24]
 	blr x16
 	movz x2, #0, lsl #0
 	add x0, x19, #2368
@@ -108,7 +108,7 @@ vg_slhdsa_shake_128s_verify_body:
 	add x3, x19, #1792
 	movz x4, #30, lsl #0
 	add x5, x19, #2568
-	ldr x16, [sp, #24]
+	ldr x16, [sp, #32]
 	blr x16
 	ldr q16, [x19, #1728]
 	str q16, [x19, #3136]

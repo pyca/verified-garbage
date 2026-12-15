@@ -318,7 +318,7 @@ theorem endAt_allW (hz : Sz p) {c : Nat} (hc : c < p.len) {S : Addr} :
   all_goals exact Offset.disjoint S (.inr (by rw [eA]; omega)) (by omega) (by rw [eA]; omega)
 
 /-- A pass of the steps' loop, at measure `m`, from step `15 - m`. -/
-theorem steps_step (hz : Sz p) (T : Thash4Impl p.family p.n) {f : Impl.SlhDsa.AArch64.Shake.Fns} (ht : f.t4 = T.code)
+theorem steps_step (hz : Sz p) (T : Thash4Impl p.family p.n) {f : Impl.SlhDsa.AArch64.Shake.Fns} (ht : f.t4 = T.code) (ht1 : f.t1 = T.t1)
     {σ : State} {S sig : Addr} {pk a : List Byte} {D : List Nat}
     (hR : Regions σ S [⟨sig, p.xmssSigLen⟩] ⟨S, 0⟩) (hidx : (σ.gpr .x1).toNat < 2 ^ 32) {g t₀ : Nat}
     (hg : 4 * g < p.len) {tg : State} (m : Nat) (u : State)
@@ -329,7 +329,7 @@ theorem steps_step (hz : Sz p) (T : Thash4Impl p.family p.n) {f : Impl.SlhDsa.AA
       (decide (m ≠ 1) = true → m - 1 < m ∧
         (1 ≤ m - 1 ∧ m - 1 + t₀ ≤ 15 ∧ SI p σ tg S sig pk a D g t₀ (15 - (m - 1)) u')) := by
   obtain ⟨h1, h2, hu⟩ := hI
-  refine WP.mono (step_ok hz T ht hR hidx hg (by omega : t₀ ≤ 15 - m) (by omega : 15 - m < 15) hu)
+  refine WP.mono (step_ok hz T ht ht1 hR hidx hg (by omega : t₀ ≤ 15 - m) (by omega : 15 - m < 15) hu)
     fun u' ⟨hs, h9⟩ => ⟨?_, fun hc => ?_, fun hc => ?_⟩
   · rw [MlKem.AArch64.eval_nonzero, h9, sub15_ne (15 - m + 1) (by omega)]
     exact congrArg some (decide_eq_decide.mpr (by omega))
@@ -339,7 +339,7 @@ theorem steps_step (hz : Sz p) (T : Thash4Impl p.family p.n) {f : Impl.SlhDsa.AA
     exact ⟨by omega, by omega, by omega, by rwa [show 15 - (m - 1) = 15 - m + 1 by omega]⟩
 
 /-- The steps of group `g`, from its least digit `t₀`. -/
-theorem groupIte_ok (hz : Sz p) (T : Thash4Impl p.family p.n) {f : Impl.SlhDsa.AArch64.Shake.Fns} (ht : f.t4 = T.code)
+theorem groupIte_ok (hz : Sz p) (T : Thash4Impl p.family p.n) {f : Impl.SlhDsa.AArch64.Shake.Fns} (ht : f.t4 = T.code) (ht1 : f.t1 = T.t1)
     {σ : State} {S sig : Addr} {pk a : List Byte} {D : List Nat}
     (hR : Regions σ S [⟨sig, p.xmssSigLen⟩] ⟨S, 0⟩) (hidx : (σ.gpr .x1).toNat < 2 ^ 32) {g t₀ : Nat}
     (hg : 4 * g < p.len) (h15 : t₀ ≤ 15) {t₃ : State}
@@ -352,7 +352,7 @@ theorem groupIte_ok (hz : Sz p) (T : Thash4Impl p.family p.n) {f : Impl.SlhDsa.A
     subst e; exact WP.block_nil S₀
   · have e : t₀ ≠ 15 := by rw [v9, sub15_eq t₀ (by omega)] at hb; exact of_decide_eq_false hb
     exact TreeBase.wpLoop (I := fun m u => 1 ≤ m ∧ m + t₀ ≤ 15 ∧ SI p σ t₃ S sig pk a D g t₀ (15 - m) u)
-      (fun m => decide (m ≠ 1)) (fun m => m - 1) (steps_step hz T ht hR hidx hg) (15 - t₀)
+      (fun m => decide (m ≠ 1)) (fun m => m - 1) (steps_step hz T ht ht1 hR hidx hg) (15 - t₀)
       ⟨by omega, by omega, by rw [show 15 - (15 - t₀) = t₀ by omega]; exact S₀⟩
 
 /-- The least of group `g`'s first `j` digits, from the digits `D`. -/
@@ -443,7 +443,7 @@ theorem groupEnd_ok (hz : Sz p) {σ t₃ u : State} {S sig : Addr} {pk a : List 
   exact ends_ok hz hg hx h22 hA hE (by rw [hx.wr]; exact TreeBase.regions_scr hR) fun t' h₁ h₂ => ⟨h₁, h₂⟩
 
 /-- Group `g` of four chains. -/
-theorem chainGroup_ok (hz : Sz p) (T : Thash4Impl p.family p.n) {f : Impl.SlhDsa.AArch64.Shake.Fns} (ht : f.t4 = T.code)
+theorem chainGroup_ok (hz : Sz p) (T : Thash4Impl p.family p.n) {f : Impl.SlhDsa.AArch64.Shake.Fns} (ht : f.t4 = T.code) (ht1 : f.t1 = T.t1)
     {σ t : State} {S sig : Addr} {pk a : List Byte} {D : List Nat}
     (hR : Regions σ S [⟨sig, p.xmssSigLen⟩] ⟨S, 0⟩) (hidx : (σ.gpr .x1).toNat < 2 ^ 32) (ha : a.length = 16)
     (hD : ∀ i < p.len, D.getD i 0 < 16) {g : Nat} (hg : 4 * g < p.len) (hG : GI p σ S sig pk a D g t) :
@@ -454,7 +454,7 @@ theorem chainGroup_ok (hz : Sz p) (T : Thash4Impl p.family p.n) {f : Impl.SlhDsa
   rw [← List.append_nil (Impl.SlhDsa.AArch64.Verify.chainLanes p)]
   refine chainLanes_ok hz hg (hG.xk.laneIn hR hidx) hG.xk.tb hG.x22 fun t₁ c₁ => MlKem.AArch64.wp_nil ?_
   refine WP.seq (WP.mono (lanesMid_ok hz hR hg hG c₁) fun t₃ hP => ?_)
-  exact WP.seq (WP.mono (groupIte_ok hz T ht hR hidx hg hP.h15 hP.x9 hP.si) fun u hu =>
+  exact WP.seq (WP.mono (groupIte_ok hz T ht ht1 hR hidx hg hP.h15 hP.x9 hP.si) fun u hu =>
     groupEnd_ok hz hR ha hD hg hP hu)
 
 theorem more_tab : ∀ g < 17, ∀ l ∈ ([35, 51, 67] : List Nat),
@@ -470,7 +470,7 @@ theorem more_eq (hz : Sz p) {g : Nat} (hg : 4 * g < p.len) :
 abbrev nG (p : Params) : Nat := (p.len + 3) / 4
 
 /-- A pass of the groups' loop, at measure `m`, from group `nG - m`. -/
-theorem groups_step (hz : Sz p) (T : Thash4Impl p.family p.n) {f : Impl.SlhDsa.AArch64.Shake.Fns} (ht : f.t4 = T.code)
+theorem groups_step (hz : Sz p) (T : Thash4Impl p.family p.n) {f : Impl.SlhDsa.AArch64.Shake.Fns} (ht : f.t4 = T.code) (ht1 : f.t1 = T.t1)
     {σ : State} {S sig : Addr} {pk a : List Byte} {D : List Nat}
     (hR : Regions σ S [⟨sig, p.xmssSigLen⟩] ⟨S, 0⟩) (hidx : (σ.gpr .x1).toNat < 2 ^ 32) (ha : a.length = 16)
     (hD : ∀ i < p.len, D.getD i 0 < 16) (m : Nat) (u : State)
@@ -484,7 +484,7 @@ theorem groups_step (hz : Sz p) (T : Thash4Impl p.family p.n) {f : Impl.SlhDsa.A
   have hn16 := hz.n16
   obtain ⟨h1, h2, hu⟩ := hI
   have hg : 4 * (nG p - m) < p.len := by simp only [nG]; omega
-  refine WP.mono (chainGroup_ok hz T ht hR hidx ha hD hg hu) fun u' ⟨hs, h9⟩ => ⟨?_, fun hc => ?_, fun hc => ?_⟩
+  refine WP.mono (chainGroup_ok hz T ht ht1 hR hidx ha hD hg hu) fun u' ⟨hs, h9⟩ => ⟨?_, fun hc => ?_, fun hc => ?_⟩
   · rw [MlKem.AArch64.eval_nonzero, h9, more_eq hz hg]
     exact congrArg some (decide_eq_decide.mpr (by simp only [nG]; omega))
   · have : m = 1 := by simpa using hc
@@ -497,7 +497,7 @@ theorem groups_step (hz : Sz p) (T : Thash4Impl p.family p.n) {f : Impl.SlhDsa.A
     exact ⟨by omega, by omega, by omega, by rwa [show nG p - (m - 1) = nG p - m + 1 by omega]⟩
 
 /-- The loop over the groups: every chain's end in lane 0 of `B`. -/
-theorem chains_ok (hz : Sz p) (T : Thash4Impl p.family p.n) {f : Impl.SlhDsa.AArch64.Shake.Fns} (ht : f.t4 = T.code)
+theorem chains_ok (hz : Sz p) (T : Thash4Impl p.family p.n) {f : Impl.SlhDsa.AArch64.Shake.Fns} (ht : f.t4 = T.code) (ht1 : f.t1 = T.t1)
     {σ t : State} {S sig : Addr} {pk a : List Byte} {D : List Nat}
     (hR : Regions σ S [⟨sig, p.xmssSigLen⟩] ⟨S, 0⟩) (hidx : (σ.gpr .x1).toNat < 2 ^ 32) (ha : a.length = 16)
     (hD : ∀ i < p.len, D.getD i 0 < 16) (hx : XK p σ S sig pk a D t) (h22 : t.gpr .x22 = BitVec.ofNat 64 0) :
@@ -505,7 +505,7 @@ theorem chains_ok (hz : Sz p) (T : Thash4Impl p.family p.n) {f : Impl.SlhDsa.AAr
       XK p σ S sig pk a D u ∧ ∀ c < p.len, bytesAt u.mem (at' S (endAt p c)) p.n = chainEnd p σ sig pk a D c := by
   have hl := hz.len
   have hn16 := hz.n16
-  exact TreeBase.wpLoop _ _ (groups_step hz T ht hR hidx ha hD) (nG p)
+  exact TreeBase.wpLoop _ _ (groups_step hz T ht ht1 hR hidx ha hD) (nG p)
     ⟨by simp only [nG]; omega, Nat.le_refl _, by rw [Nat.sub_self]; exact ⟨hx, h22, fun c hc => absurd hc (by omega)⟩⟩
 
 end VG.Proof.SlhDsa.AArch64.XmssPk

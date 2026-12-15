@@ -383,7 +383,7 @@ vg_slhdsa_shake_forspk_256s_shared:
 	movz x2, #96, lsl #0
 	add x3, x0, #64
 	add x4, x19, #0
-	ldr x16, [sp, #0]
+	ldr x16, [sp, #8]
 	blr x16
 	movz x23, #0, lsl #0
 21:
@@ -552,7 +552,7 @@ vg_slhdsa_shake_forspk_256s_shared:
 	movz x2, #128, lsl #0
 	add x3, x0, #64
 	add x4, x19, #0
-	ldr x16, [sp, #0]
+	ldr x16, [sp, #8]
 	blr x16
 	add x23, x23, #1
 	sub x9, x23, #14
@@ -638,7 +638,7 @@ vg_slhdsa_shake_forspk_256s_shared:
 	movz x2, #768, lsl #0
 	add x3, x0, #64
 	add x4, x19, #0
-	ldr x16, [sp, #0]
+	ldr x16, [sp, #8]
 	blr x16
 	ldr q16, [x19, #3712]
 	str q16, [x19, #1984]

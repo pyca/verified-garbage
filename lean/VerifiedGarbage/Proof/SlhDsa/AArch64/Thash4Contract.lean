@@ -252,11 +252,13 @@ bytes of `work`, and the stack below the stack pointer. -/
 def thash4Changes (n : Nat) (s : State) : List Region :=
   (List.range 4).map (fun k => ⟨outAt s k, n⟩) ++ [⟨s.gpr .x4, workUsed⟩, below s.sp t4Stack]
 
-/-- The contract of `thash4` of the family `F` for outputs of `n` bytes. -/
-def thash4Contract (F : Thash4Fam) (n : Nat) : Contract isa where
+/-- The contract of `thash4` of the family `F` for outputs of `n` bytes.
+The caller can use the first `count` outputs. A two-state call in SHAKE
+verification only promises the first pair. -/
+def thash4Contract (F : Thash4Fam) (n : Nat) (count : Nat := 4) : Contract isa where
   pre := Thash4Pre F n
   post s s' :=
-    (F.Tab (key s n) s.mem (s.gpr .x4) → ∀ k < 4, bytesAt s'.mem (outAt s k) n = F.th (key s n) (msg s k) n) ∧
+    (F.Tab (key s n) s.mem (s.gpr .x4) → ∀ k < count, bytesAt s'.mem (outAt s k) n = F.th (key s n) (msg s k) n) ∧
       Frame (thash4Changes n s) s.mem s'.mem
   pub s₁ s₂ := s₁.gpr .x0 = s₂.gpr .x0 ∧ s₁.gpr .x1 = s₂.gpr .x1 ∧ s₁.gpr .x2 = s₂.gpr .x2 ∧
     s₁.gpr .x3 = s₂.gpr .x3 ∧ s₁.gpr .x4 = s₂.gpr .x4 ∧ s₁.sp = s₂.sp

@@ -28,13 +28,13 @@ namespace VG.Proof.SlhDsa.AArch64.Thash4
 
 open VG VG.AArch64
 
-theorem taint (n : Nat) (hn : n = 16 ∨ n = 24 ∨ n = 32) (sha3 apple : Bool) :
+theorem taint (n : Nat) (hn : n = 16 ∨ n = 24 ∨ n = 32) (sha3 apple two : Bool) :
     ∃ h, (VectorTaint.taint.check (VectorTaint.ofRegs [.x0, .x1, .x2, .x3, .x4])
-      (Impl.SlhDsa.AArch64.Thash4.thash4 n sha3 apple) h).isSome = true := by
-  rcases hn with rfl | rfl | rfl <;> cases apple <;> cases sha3 <;> exact ⟨_, by taint_decide⟩
+      (Impl.SlhDsa.AArch64.Thash4.thash4 n sha3 apple two) h).isSome = true := by
+  rcases hn with rfl | rfl | rfl <;> cases apple <;> cases sha3 <;> cases two <;> exact ⟨_, by taint_decide⟩
 
-theorem ct (n : Nat) (hn : n = 16 ∨ n = 24 ∨ n = 32) (sha3 apple : Bool) :
-    ConstantTime isa (thash4Contract shakeFam n).pre (thash4Contract shakeFam n).pub (Impl.SlhDsa.AArch64.Thash4.thash4 n sha3 apple) :=
+theorem ct (n : Nat) (hn : n = 16 ∨ n = 24 ∨ n = 32) (sha3 apple two : Bool) :
+    ConstantTime isa (thash4Contract shakeFam n).pre (thash4Contract shakeFam n).pub (Impl.SlhDsa.AArch64.Thash4.thash4 n sha3 apple two) :=
   Taint.constantTime_of_exists (A := VectorTaint.taint) (VectorTaint.ofRegs [.x0, .x1, .x2, .x3, .x4])
     (fun _ _ _ _ h => ⟨⟨h.2.2.2.2.2, fun r hr => by
       simp only [VectorTaint.ofRegs, Taint.mem_ofRegs, List.mem_cons, List.not_mem_nil, or_false] at hr
@@ -43,6 +43,6 @@ theorem ct (n : Nat) (hn : n = 16 ∨ n = 24 ∨ n = 32) (sha3 apple : Bool) :
       · exact h.2.1
       · exact h.2.2.1
       · exact h.2.2.2.1
-      · exact h.2.2.2.2.1⟩, fun v hv => by simp [VectorTaint.ofRegs] at hv⟩) (taint n hn sha3 apple)
+      · exact h.2.2.2.2.1⟩, fun v hv => by simp [VectorTaint.ofRegs] at hv⟩) (taint n hn sha3 apple two)
 
 end VG.Proof.SlhDsa.AArch64.Thash4

@@ -212,14 +212,14 @@ theorem sign_ok {p : Params} (hp : Shake6 p) (T : Thash4Impl p.family p.n) (set 
 
 theorem verify_ok {p : Params} (hp : Shake6 p) (T : Thash4Impl p.family p.n) (set : String) :
     VerifiedScrubbed target (verifyShared p (fnsOf p T set) (VerifyTop.vfnsOf T set) set)
-      (verifyContract p (abi.withFns (targets (fnsOf p T set))) 96) 32 := by
+      (verifyContract p (abi.withFns ((fnsOf p T set).t1name :: targets (fnsOf p T set))) 112) 32 := by
   have hv := VerifyTop.verify_verified hp (f := fnsOf p T set) (kperm T.sha3) (kperm_callee T.sha3).symm
-    T (T.code_eq hp.shake).symm ((T.t1_eq hp.shake).trans (T.code_eq hp.shake)).symm (VerifyTop.vfnsOf T set) rfl
+    T (T.code_eq hp.shake).symm (T.t1_eq hp.shake).symm (VerifyTop.vfnsOf T set) rfl
   obtain ⟨hs, hd⟩ := VerifyTop.verify_side hp T set
   unfold verifyShared verifyContract targets
-  refine shared_ok (inner := none) (stack := 48) (F := 48)
+  refine shared_ok (inner := none) (stack := 48) (F := 64)
     (c := Impl.SlhDsa.AArch64.Verify.verify p (fnsOf p T set) (VerifyTop.vfnsOf T set))
-     (by change frameDS 4 0 = 48; decide) (by decide) rfl hv hs (by omega)
+     (by change frameDS 5 0 = 64; decide) (by decide) rfl hv hs (by omega)
     (Nat.le_of_ble_eq_true rfl) rfl ?_ ?_ ?_ ?_ ?_ rfl (by decide) (by decide)
   · intro vs m₁ m₂ hlen _ h
     match vs, hlen with
@@ -255,7 +255,7 @@ theorem verify_ok {p : Params} (hp : Shake6 p) (T : Thash4Impl p.family p.n) (se
         bytesAt m₂ sig sl.toNat)
       rw [e0, e1, e2, e3]
   · refine ⟨VerifyTop.verifySat p, ?_⟩
-    change (verifyContract p abi 96).pre _
+    change (verifyContract p abi 112).pre _
     sig_pre [verifyContract, verifySig, AArch64.abi, VG.AArch64.argRegs, VerifyTop.verifySat]
     sig_and_intros
     all_goals first | rfl | (apply Region.disjoint_of_sep; rcases hp with rfl | rfl | rfl | rfl | rfl | rfl <;> decide) |

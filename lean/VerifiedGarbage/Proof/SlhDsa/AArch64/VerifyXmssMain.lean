@@ -80,7 +80,7 @@ theorem xmssPk_wp (hz : Sz p) (T : Thash4Impl p.family p.n) {f : Impl.SlhDsa.AAr
   refine WP.seq (WP.mono (entry_ok hz hS hR hE) fun u ⟨hu, h22⟩ => ?_)
   rw [eM'] at hu
   refine WP.seq (permTable_ok hz hR hu h22 hD fun u' hu' h22' => ?_)
-  refine WP.seq (WP.mono (chains_ok hz T ht hR hidx32 ha hD hu' h22') fun u₁ ⟨X₁, hE₁⟩ => ?_)
+  refine WP.seq (WP.mono (chains_ok hz T ht ht1 hR hidx32 ha hD hu' h22') fun u₁ ⟨X₁, hE₁⟩ => ?_)
   refine WP.seq (WP.mono (wotsPk_ok hz T ht1 hR hidx32 X₁ hE₁) fun u₂ ⟨X₂, hW⟩ => ?_)
   refine WP.seq (wp_movz fun u₃ v₃ => wp_mov fun u₄ v₄ => MlKem.AArch64.wp_nil ?_)
   have K4 : Keep [.x25, .x26] u₂ u₄ := (upOnly v₃).keep.trans (upOnly v₄).keep

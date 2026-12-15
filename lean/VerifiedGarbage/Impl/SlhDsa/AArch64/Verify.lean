@@ -170,9 +170,11 @@ def permTable : Prog isa :=
   .seq (.block [.movz .x .x14 0 0, .movz .x .x12 0 0]) (.loop (permDigit p) (.nonzero .x .x9))
 
 /-- Lane `k`'s chain `c`, the table's entry at `min(c₀ + k, len - 1)`, in
-`x10`. -/
+`x10`. Every supported chain count is 3 modulo 4, so only the last
+lane can need the clamp. -/
 def chainIdx (k' : Nat) : List Instr :=
-  [.addImm .x .x10 .x22 k', .movz .x .x13 (BitVec.ofNat 16 (p.len - 1)) 0, .sub .x .x13 .x13 .x10,
+  if k' < 3 then [.add .x .x10 .x19 .x22, .ldrb .x10 .x10 (oPerm + k')]
+  else [.addImm .x .x10 .x22 k', .movz .x .x13 (BitVec.ofNat 16 (p.len - 1)) 0, .sub .x .x13 .x13 .x10,
     .lsr .x .x13 .x13 63, .subImm .x .x14 .x10 (p.len - 1), .movz .x .x15 0 0, .sub .x .x15 .x15 .x13,
     .logic .and .x .x14 .x14 .x15, .sub .x .x10 .x10 .x14,
     .add .x .x10 .x19 .x10, .ldrb .x10 .x10 oPerm]
@@ -191,14 +193,14 @@ message chain `c`'s signature value; the group's first step, the least of
 its digits, to `x24`. -/
 def chainLanes : List Instr :=
   [.movz .x .x24 15 0] ++
-  (List.range 4).flatMap fun k' => chainOf p k' ++
+  (List.range 4).flatMap fun k' => chainOf p k' ++ (
     setField .x19 (Layout.laneA k' + (layout p).adrsOff + 16) 0 ++
     setFieldR .x19 (Layout.laneA k' + (layout p).adrsOff + 20) .x20 ++
     setFieldR .x19 (Layout.laneA k' + (layout p).adrsOff + 24) .x10 ++ chainSig p ++
     copyWords .x19 (Layout.laneA k' + (layout p).msgOff) .x12 0 (p.n / 8) ++
     -- `x24 ← min(x24, digit)`
     [.sub .x .x13 .x24 .x11, .lsr .x .x13 .x13 63, .movz .x .x15 0 0, .sub .x .x15 .x15 .x13,
-      .logic .eor .x .x13 .x11 .x24, .logic .and .x .x13 .x13 .x15, .logic .eor .x .x24 .x13 .x11]
+      .logic .eor .x .x13 .x11 .x24, .logic .and .x .x13 .x13 .x15, .logic .eor .x .x24 .x13 .x11])
 
 /-- After step `j` (`x23`) of the group, each lane whose digit is above `j`
 gets its signature value back. -/
@@ -207,11 +209,23 @@ def restoreLane (k' : Nat) : Prog isa :=
     (.ite (.zero .x .x13) (.block [])
       (.block (chainSig p ++ copyWords .x19 (Layout.laneA k' + (layout p).msgOff) .x12 0 (p.n / 8))))
 
+/-- The chains are sorted by their public starting digits. If even lane
+2 has yet to start, both values of the second pair will be restored. -/
+def pairTest : List Instr :=
+  chainOf p 2 ++ [.sub .x .x13 .x23 .x11, .lsr .x .x13 .x13 63]
+
+def stepHash : Prog isa :=
+  let all := thashCall (layout p) f.t4name f.t4 Layout.oA Layout.strideA (2 * p.n + 32)
+  if p.family = .shake then
+    .seq (.block (pairTest p)) (.ite (.zero .x .x13) all
+      (thashCall (layout p) f.t1name f.t1 Layout.oA Layout.strideA (2 * p.n + 32)))
+  else all
+
 /-- Step `j` of the group: the hash addresses `j`, four `F`s, the lanes not
 yet started put back; then `j + 1`, with `x9 = 0` after step 14. -/
 def stepBody : Prog isa :=
   .seq (.block ((List.range 4).flatMap fun k' => setFieldR .x19 (Layout.laneA k' + (layout p).adrsOff + 28) .x23))
-    (.seq (thashCall (layout p) f.t4name f.t4 Layout.oA Layout.strideA (2 * p.n + 32))
+    (.seq (stepHash p f)
       (.seq (restoreLane p 0) (.seq (restoreLane p 1) (.seq (restoreLane p 2) (.seq (restoreLane p 3)
         (.block [.addImm .x .x23 .x23 1, .subImm .x .x9 .x23 15]))))))
 

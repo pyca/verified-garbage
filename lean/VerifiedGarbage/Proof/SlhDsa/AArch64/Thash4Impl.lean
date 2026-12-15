@@ -43,9 +43,11 @@ structure Thash4Impl (φ : Spec.SlhDsa.Family) (n : Nat) where
   side : Scrub.sideAll (fun i => !i.writesDit) code = true
   depth : code.aarch64Depth ≤ 2
   /-- `thash1`: lane 0 alone, for the hashes whose other lanes no one reads;
-  for SHAKE, `thash4` itself. -/
+  for SHAKE, the first pair. -/
   t1 : Prog isa
-  t1_eq : φ = .shake → t1 = code
+  t1_eq : φ = .shake → t1 = Impl.SlhDsa.AArch64.Thash4.thash4 n sha3 apple true
+  /-- SHAKE supplies both outputs of its first pair. -/
+  pair_verified : φ = .shake → Verified AArch64.target t1 (thash4Contract (Thash4Fam.of φ) n 2)
   t1_verified : Verified AArch64.target t1 (thash1Contract (Thash4Fam.of φ) n)
   t1_side : Scrub.sideAll (fun i => !i.writesDit) t1 = true
   t1_depth : t1.aarch64Depth ≤ 2

@@ -109,6 +109,7 @@ def sha2_16 : Thash4Impl .sha2 16 where
   depth := by lit_decide
   t1 := Impl.SlhDsa.AArch64.Thash4Sha2.thash1 "vg_sha256_compress_sha2" Impl.Sha256.AArch64.Sha2.compress
   t1_eq h := nomatch h
+  pair_verified h := nomatch h
   t1_verified := ⟨fun _ hs => by
       obtain ⟨t, s', he, h1, h2⟩ := correct1 Proof.Sha256.AArch64.Sha2.backend hs
       exact ⟨t, s', he, h1, h2⟩, ct_sha2_1, ⟨_, sat_pre⟩⟩
@@ -128,6 +129,7 @@ def scalar16 : Thash4Impl .sha2 16 where
   depth := by lit_decide
   t1 := Impl.SlhDsa.AArch64.Thash4Sha2.thash1 "vg_sha256_compress" Impl.Sha256.AArch64.compress
   t1_eq h := nomatch h
+  pair_verified h := nomatch h
   t1_verified := ⟨fun _ hs => by
       obtain ⟨t, s', he, h1, h2⟩ := correct1 Proof.Sha256.AArch64.Scalar.backend hs
       exact ⟨t, s', he, h1, h2⟩, ct_scalar1, ⟨_, sat_pre⟩⟩

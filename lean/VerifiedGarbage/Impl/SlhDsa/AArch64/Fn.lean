@@ -99,7 +99,7 @@ def signShared (p : Spec.SlhDsa.Params) (f : Shake.Fns) (set : String) : Prog is
     (atDepth (some s!"vg_slhdsa_shake_{set}_sign_body") (Shake.sign p f))
 
 def verifyShared (p : Spec.SlhDsa.Params) (f : Shake.Fns) (g : Verify.VFns) (set : String) : Prog isa :=
-  shared 96 32 (targets f) s!"vg_slhdsa_shake_{set}_verify_body" (Verify.verify p f g)
+  shared 112 32 (f.t1name :: targets f) s!"vg_slhdsa_shake_{set}_verify_body" (Verify.verify p f g)
 
 def detShared (p : Spec.SlhDsa.Params) (f : Shake.Fns) (set : String) : Prog isa :=
   shared 112 32 (targets f) s!"vg_slhdsa_shake_{set}_det_body"

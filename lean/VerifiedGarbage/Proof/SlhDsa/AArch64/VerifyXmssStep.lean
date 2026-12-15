@@ -13,7 +13,7 @@ import VerifiedGarbage.Proof.Framework.Omega
 # SLH-DSA (SHAKE) on AArch64, `xmssPk`: a step of a group of chains
 
 Step `j` of a group (`stepBody`): each lane's hash address set to `j`, the
-four `F`s, and each lane whose digit is above `j` given its signature value
+required `F`s, and each lane whose digit is above `j` given its signature value
 back (`step_ok`): each lane's value runs as `restoreRun` does
 (`Proof/SlhDsa/VerifySpec.lean`).
 -/
@@ -114,17 +114,18 @@ theorem hfields_ok (hz : Sz p) {t : State} {S : Addr} (h19 : t.gpr .x19 = S) (hw
 /-! ## The call of `thash4` on the lanes `A` -/
 
 /-- `thashCall` on the lanes `A`, with messages of `len` bytes. -/
-theorem thA_ok (hz : Sz p) {n : Nat} (hn : n = p.n) (T : Thash4Impl p.family n) (name : String) {t : State} {S : Addr}
+theorem thA_ok (hz : Sz p) {n : Nat} (hn : n = p.n) {code : Prog isa} {count : Nat}
+    (hv : Verified AArch64.target code (thash4Contract (Thash4Fam.of p.family) n count)) (hd : code.aarch64Depth ≤ 2) (name : String) {t : State} {S : Addr}
     (h19 : t.gpr .x19 = S) (hw : (⟨S, 65536⟩ : Region) ∈ t.wr) (hfit : S.toNat + 65536 ≤ 2 ^ 64)
     {len : Nat} (hl : len = 2 * p.n + 32 ∨ len = 3 * p.n + 32)
     (hsp : t4Stack ≤ t.sp.toNat) (hstk : (below t.sp t4Stack).Disjoint ⟨S, 65536⟩) {Q : State → Prop}
     (K : ∀ t', t'.rd = t.rd → t'.wr = t.wr → t'.sp = t.sp → (∀ r ∈ preserved, r ≠ .x30 → t'.gpr r = t.gpr r) →
       (∀ r ∈ preservedV, (t'.v r).extractLsb' 0 64 = (t.v r).extractLsb' 0 64) →
-      ((famOf p).Tab (bytesAt t.mem (at' S Layout.oA) p.n) t.mem S → ∀ k < 4,
+      ((famOf p).Tab (bytesAt t.mem (at' S Layout.oA) p.n) t.mem S → ∀ k < count,
         bytesAt t'.mem (at' S (Layout.laneA k + p.n + 32)) p.n =
           (famOf p).th (bytesAt t.mem (at' S (Layout.laneA 0)) p.n) (bytesAt t.mem (at' S (Layout.laneA k)) len) p.n) →
       Frame (Wots4.t4ch p.n S Layout.oA Layout.strideA t.sp) t.mem t'.mem → Q t') :
-    WP isa (Impl.SlhDsa.AArch64.thashCall ⟨p.n, p.len⟩ name T.code Layout.oA Layout.strideA len) t Q := by
+    WP isa (Impl.SlhDsa.AArch64.thashCall ⟨p.n, p.len⟩ name code Layout.oA Layout.strideA len) t Q := by
   subst hn
   have hlo : (famOf p).LenOk p.n len := by rcases hl with rfl | rfl; exacts [hz.fok.lenF, hz.fok.lenH]
   have hn32 := hz.n32
@@ -146,7 +147,7 @@ theorem thA_ok (hz : Sz p) {n : Nat} (hn : n = p.n) (T : Thash4Impl p.family n) 
     · rw [o₅.get .x3, e₄, o₃.get .x0, o₂.get .x0, e₁, h19, addr_add]; rfl
     · rw [e₅, BitVec.add_zero, o₄.get .x19, o₃.get .x19, o₂.get .x19, o₁.get .x19, h19]
   · intro u ⟨u0, u1, u2, u3, u4, ou⟩
-    refine Wots4.t4call_ok' T name (S := S) (o := Layout.oA) (st := Layout.strideA) (len := len)
+    refine Wots4.thashCallN_ok hv hd name (S := S) (o := Layout.oA) (st := Layout.strideA) (len := len)
       (by rw [ou.wr]; exact hw) hfit (by decide) (by decide) u0 u1 u2 u3 u4 (by omega_using [hl])
       (by omega_using [hl, hn8]) (by simp only [Layout.strideA]; omega_using [hl, hn32])
       (by simp only [Layout.strideA]; omega_using [hn32]) hlo (by rw [ou.sp]; exact hsp) (by rw [ou.sp]; exact hstk)
@@ -430,8 +431,78 @@ theorem aW_of_safeA (hz : Sz p) {sp : Addr} {W : List Region}
   · exact aW_sub hz hk h₁ h₂
   · exact ⟨_, List.mem_cons_of_mem _ (List.mem_append_right _ (List.mem_singleton_self _)), fun _ h => h⟩
 
+/-- The public permutation orders the starting digits. -/
+theorem digit_le (hz : Sz p) (hd : ∀ i < p.len, D.getD i 0 < 16) (g : Nat) {k : Nat} (hk : 2 ≤ k) :
+    D.getD (cOf p D g 2) 0 ≤ D.getD (cOf p D g k) 0 := by
+  have h : (permL p D).Pairwise (fun x y => D.getD x 0 ≤ D.getD y 0) := by
+    have dig : ∀ {d x}, x ∈ VG.Proof.SlhDsa.chainsOf p.len (fun i => D.getD i 0) d → D.getD x 0 = d := by
+      intro d x hx
+      exact of_decide_eq_true (List.mem_filter.mp hx).2
+    refine List.pairwise_flatMap.mpr ⟨fun d _ => List.pairwise_of_forall_mem_list ?_,
+      List.pairwise_lt_range.imp ?_⟩
+    · intro x hx y hy
+      rw [dig hx, dig hy]
+    · intro a b hab x hx y hy
+      rw [dig hx, dig hy]; exact Nat.le_of_lt hab
+  rw [cOf_eq hz hd, cOf_eq hz hd]
+  have hl : iOf p g 2 ≤ iOf p g k := by unfold iOf; omega_using [hk]
+  by_cases e : iOf p g 2 = iOf p g k
+  · simp only [e, Nat.le_refl]
+  · exact List.pairwise_iff_getElem.mp h _ _ _ _ (by omega_using [e, hl])
+
+/-- The comparison uses only the third chain's digit and the public step. -/
+theorem pairTest_ok (hz : Sz p) {g j : Nat} (hg : 4 * g < p.len) (hj : j < 16)
+    {t : State} (hx : XK p σ S sig pk a D t) (hw : (⟨S, 65536⟩ : Region) ∈ t.wr)
+    (h22 : t.gpr .x22 = BitVec.ofNat 64 (4 * g)) (h23 : t.gpr .x23 = BitVec.ofNat 64 j) :
+    WP isa (.block (Impl.SlhDsa.AArch64.Verify.pairTest p)) t fun t' =>
+      Only [.x10, .x11, .x13, .x14, .x15] t t' ∧
+      t'.gpr .x13 = BitVec.ofNat 64 (if j < D.getD (cOf p D g 2) 0 then 1 else 0) := by
+  refine chainOf_ok hz hg (k := 2) (by decide) hx.x19 h22 hw hx.tb fun t₁ o₁ _ d₁ =>
+    wp_subr fun t₂ u₂ => wp_lsr (sh := 63) (by decide) fun t₃ u₃ => MlKem.AArch64.wp_nil ?_
+  have hc := cOf_lt hz hx.dlt g 2
+  have hd := hx.dlt _ hc
+  exact ⟨((o₁.trans (upOnly u₂)).trans (upOnly u₃)).mono (by simp), by
+    rw [u₃.gpr, u₂.gpr, o₁.get .x23, h23, d₁, hx.dig _ hc, lt_bit (by omega_using [hj]) (by omega_using [hd])]⟩
+
+theorem stepHash_ok (hz : Sz p) (T : Thash4Impl p.family p.n) {f : Impl.SlhDsa.AArch64.Shake.Fns}
+    (ht : f.t4 = T.code) (ht1 : f.t1 = T.t1) {g j : Nat} (hg : 4 * g < p.len) (hj : j < 16)
+    {t : State} (hx : XK p σ S sig pk a D t) (hw : (⟨S, 65536⟩ : Region) ∈ t.wr) (hfit : S.toNat + 65536 ≤ 2 ^ 64)
+    (h22 : t.gpr .x22 = BitVec.ofNat 64 (4 * g)) (h23 : t.gpr .x23 = BitVec.ofNat 64 j) {Q : State → Prop}
+    (K : ∀ t', t'.rd = t.rd → t'.wr = t.wr → t'.sp = t.sp → (∀ r ∈ preserved, r ≠ .x30 → t'.gpr r = t.gpr r) →
+      (∀ r ∈ preservedV, (t'.v r).extractLsb' 0 64 = (t.v r).extractLsb' 0 64) →
+      ((famOf p).Tab (bytesAt t.mem (at' S Layout.oA) p.n) t.mem S → ∀ k < 4, ¬ j < D.getD (cOf p D g k) 0 →
+        bytesAt t'.mem (at' S (Layout.laneA k + p.n + 32)) p.n =
+          (famOf p).th (bytesAt t.mem (at' S (Layout.laneA 0)) p.n)
+            (bytesAt t.mem (at' S (Layout.laneA k)) (2 * p.n + 32)) p.n) →
+      Frame (Wots4.t4ch p.n S Layout.oA Layout.strideA t.sp) t.mem t'.mem → Q t') :
+    WP isa (Impl.SlhDsa.AArch64.Verify.stepHash p f) t Q := by
+  have run {u : State} (o : Only [.x10, .x11, .x13, .x14, .x15] t u) {code : Prog isa} {count : Nat}
+      (hv : Verified AArch64.target code (thash4Contract (Thash4Fam.of p.family) p.n count))
+      (hd : code.aarch64Depth ≤ 2) (name : String)
+      (use : ∀ k < 4, ¬ j < D.getD (cOf p D g k) 0 → k < count) :
+      WP isa (Impl.SlhDsa.AArch64.thashCall ⟨p.n, p.len⟩ name code Layout.oA Layout.strideA (2 * p.n + 32)) u Q := by
+    refine thA_ok hz rfl hv hd name (by rw [o.get .x19, hx.x19]) (by rw [o.wr]; exact hw) hfit (.inl rfl)
+      (by rw [o.sp]; exact hx.spLe) (by rw [o.sp]; exact hx.stkS) fun v r w sp cs vs b fr =>
+      K v (r.trans o.rd) (w.trans o.wr) (sp.trans o.sp) (fun x h h30 => by rw [cs _ h h30, o.gpr _ (by revert x; decide)])
+        (fun x h => by rw [vs _ h, o.vcs _ h]) ?_ (by rw [o.sp, o.mem] at fr; exact fr)
+    rw [o.mem] at b
+    exact fun tab k hk hu => b tab k (use k hk hu)
+  simp only [Impl.SlhDsa.AArch64.Verify.stepHash, ht, ht1]
+  split
+  · rename_i hs
+    refine WP.seq (WP.mono (pairTest_ok hz hg hj hx hw h22 h23) fun u ⟨o, e⟩ => ?_)
+    refine WP.ite (u.gpr .x13 == 0) (MlKem.AArch64.eval_zero _ _) (fun _ => run o T.verified T.depth _ (fun _ h _ => h))
+      fun hb => run o (T.pair_verified hs) T.t1_depth _ ?_
+    have hlt : j < D.getD (cOf p D g 2) 0 := by
+      by_contra h
+      simp only [e, h, ↓reduceIte] at hb
+      exact absurd hb (by decide)
+    exact fun k _ h => Nat.lt_of_not_ge fun hge => h (Nat.lt_of_lt_of_le hlt (digit_le hz hx.dlt g hge))
+  · exact run (Only.refl _ _) T.verified T.depth _ (fun _ h _ => h)
+
 /-- Step `j` of a group. -/
 theorem step_ok (hz : Sz p) (T : Thash4Impl p.family p.n) {f : Impl.SlhDsa.AArch64.Shake.Fns} (ht : f.t4 = T.code)
+    (ht1 : f.t1 = T.t1)
     (hR : Regions σ S [⟨sig, p.xmssSigLen⟩] ⟨S, 0⟩) (hidx : (σ.gpr .x1).toNat < 2 ^ 32)
     {tg t : State} {g t₀ j : Nat} (hg : 4 * g < p.len) (h0 : t₀ ≤ j) (hj : j < 15)
     (hS : SI p σ tg S sig pk a D g t₀ j t) :
@@ -466,9 +537,8 @@ theorem step_ok (hz : Sz p) (T : Thash4Impl p.family p.n) {f : Impl.SlhDsa.AArch
       exact Offset.disjoint S (by simp only [Layout.laneA, Layout.oA, Layout.strideA]; omega)
         (by rw [eA]; omega) (by rw [eA]; omega)) (by omega)
   refine WP.seq ?_
-  rw [ht]
-  refine thA_ok hz rfl T f.t4name X₁.x19 (by rw [X₁.wr]; exact TreeBase.regions_scr hR) hfit (.inl rfl)
-    X₁.spLe X₁.stkS fun t₂ r₂ w₂ sp₂ g₂ v₂ b₂ fr₂ => ?_
+  refine stepHash_ok hz T ht ht1 hg (by omega : j < 16) X₁ (by rw [X₁.wr]; exact TreeBase.regions_scr hR) hfit
+    (by rw [k₁.get .x22, hS.x22]) (by rw [k₁.get .x23, hS.x23]) fun t₂ r₂ w₂ sp₂ g₂ v₂ b₂ fr₂ => ?_
   have X₂ : XK p σ S sig pk a D t₂ := XK.call hz X₁ r₂ w₂ sp₂ g₂ v₂ fr₂ (t4ch_safe hz)
   have keep2 : ∀ {o l : Nat}, o + l ≤ 65536 → (∀ k < 4, o + l ≤ Layout.laneA k + p.n + 32 ∨
       Layout.laneA k + p.n + 32 + p.n ≤ o) → workUsed ≤ o →
@@ -492,11 +562,12 @@ theorem step_ok (hz : Sz p) (T : Thash4Impl p.family p.n) {f : Impl.SlhDsa.AArch
         (by simp only [workUsed]; rw [eA] at h₁; omega)
     exact ⟨by rw [h' (by omega) (by omega)]; exact F.ty, by rw [h' (by omega) (by omega)]; exact F.kp,
       by rw [h' (by omega) (by omega)]; exact F.ch⟩
-  have Fv : ∀ k < 4, bytesAt t₂.mem (at' S (Layout.laneA k + p.n + 32)) p.n =
+  have Fv : ∀ k < 4, ¬ j < D.getD (cOf p D g k) 0 → bytesAt t₂.mem (at' S (Layout.laneA k + p.n + 32)) p.n =
       F p pk (adrsOf a 0 (σ.gpr .x1).toNat (cOf p D g k) j)
         (V p pk a (σ.gpr .x1).toNat (cOf p D g k) (D.getD (cOf p D g k) 0)
-          (bytesAt σ.mem (sig + BitVec.ofNat 64 (cOf p D g k * p.n)) p.n) t₀ j) := fun k hk => by
-    rw [b₂ (X₁.env.tabAt (o := Layout.oA) (.inl rfl)) k hk, X₁.env.seedA 0 (by decide), lane_bytes hk X₁.env (F₁ k hk) (b₁ k hk), M₁ k hk, hS.msg k hk,
+          (bytesAt σ.mem (sig + BitVec.ofNat 64 (cOf p D g k * p.n)) p.n) t₀ j) := fun k hk hu => by
+    rw [b₂ (X₁.env.tabAt (o := Layout.oA) (.inl rfl)) k hk hu, X₁.env.seedA 0 (by decide),
+      lane_bytes hk X₁.env (F₁ k hk) (b₁ k hk), M₁ k hk, hS.msg k hk,
       F_th hz _ X₁.env.pk_len (VG.Proof.SlhDsa.adrsOf_length X₁.env.a16_len _ _ _ _)]
   have hgx : ∀ r ∈ [Reg.x22, .x23, .x24], t₂.gpr r = t.gpr r := fun r hr => by
     rw [g₂ r (by simp at hr; rcases hr with rfl | rfl | rfl <;> decide) (by simp at hr; rcases hr with rfl | rfl | rfl <;> decide),
@@ -534,10 +605,22 @@ theorem step_ok (hz : Sz p) (T : Thash4Impl p.family p.n) {f : Impl.SlhDsa.AArch
   · rw [u₈.mem, u₇.mem]; exact M₆.fields k hk
   · rw [u₈.mem, u₇.mem, V_succ p pk a _ _ _ _ h0]
     rcases (show k = 0 ∨ k = 1 ∨ k = 2 ∨ k = 3 by omega) with rfl | rfl | rfl | rfl
-    · rw [o₆ 0 (by decide) (by decide), o₅ 0 (by decide) (by decide), o₄ 0 (by decide) (by decide), r₃, Fv 0 (by decide)]
-    · rw [o₆ 1 (by decide) (by decide), o₅ 1 (by decide) (by decide), r₄, o₃ 1 (by decide) (by decide), Fv 1 (by decide)]
-    · rw [o₆ 2 (by decide) (by decide), r₅, o₄ 2 (by decide) (by decide), o₃ 2 (by decide) (by decide), Fv 2 (by decide)]
-    · rw [r₆, o₅ 3 (by decide) (by decide), o₄ 3 (by decide) (by decide), o₃ 3 (by decide) (by decide), Fv 3 (by decide)]
+    · rw [o₆ 0 (by decide) (by decide), o₅ 0 (by decide) (by decide), o₄ 0 (by decide) (by decide), r₃]
+      split
+      · rfl
+      · exact Fv 0 (by decide) (by assumption)
+    · rw [o₆ 1 (by decide) (by decide), o₅ 1 (by decide) (by decide), r₄, o₃ 1 (by decide) (by decide)]
+      split
+      · rfl
+      · exact Fv 1 (by decide) (by assumption)
+    · rw [o₆ 2 (by decide) (by decide), r₅, o₄ 2 (by decide) (by decide), o₃ 2 (by decide) (by decide)]
+      split
+      · rfl
+      · exact Fv 2 (by decide) (by assumption)
+    · rw [r₆, o₅ 3 (by decide) (by decide), o₄ 3 (by decide) (by decide), o₃ 3 (by decide) (by decide)]
+      split
+      · rfl
+      · exact Fv 3 (by decide) (by assumption)
   · rw [u₈.mem, u₇.mem]; exact M₆.frame
   · rw [u₈.gpr, u₇.gpr, M₆.x23, BitVec.ofNat_add]
 

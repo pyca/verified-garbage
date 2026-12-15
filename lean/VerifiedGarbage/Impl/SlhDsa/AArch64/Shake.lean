@@ -58,7 +58,7 @@ structure Fns where
   t4name : String
   t4 : Prog isa
   /-- `thash1`, lane 0 of `thash4` alone, for the hashes whose other lanes no
-  one reads: for SHAKE, `thash4` itself. -/
+  one reads: for SHAKE, the first pair. -/
   t1name : String
   t1 : Prog isa
   wotsName : String
@@ -87,8 +87,8 @@ WOTS and the tree levels are shared across parameter sets of the same `n`. -/
 def Fns.ofVariant (sha3 apple : Bool) (sfx : String) (set : String) : Fns where
   t4name := s!"vg_slhdsa_shake_thash4_n{p.n}{sfx}"
   t4 := Thash4.thash4 p.n sha3 apple
-  t1name := s!"vg_slhdsa_shake_thash4_n{p.n}{sfx}"
-  t1 := Thash4.thash4 p.n sha3 apple
+  t1name := s!"vg_slhdsa_shake_thash2_n{p.n}{sfx}"
+  t1 := Thash4.thash4 p.n sha3 apple true
   wotsName := s!"vg_slhdsa_shake_wots4_n{p.n}_shared"
   levelsName := s!"vg_slhdsa_shake_levels_n{p.n}_shared"
   xmssName := s!"vg_slhdsa_shake_xmss_{set}_shared"

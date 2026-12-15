@@ -148,7 +148,22 @@ theorem chainIdx_ok (hz : Sz p) {g k : Nat} (hg : 4 * g < p.len) (hk : k < 4) {t
   have hl := hz.len
   have hn32 := hz.n32
   have hL : p.len - 1 < 65536 := by omega_using [hl, hn32]
-  simp only [Impl.SlhDsa.AArch64.Verify.chainIdx, List.cons_append, List.nil_append]
+  unfold Impl.SlhDsa.AArch64.Verify.chainIdx
+  split
+  · rename_i hsmall
+    have hidx : iOf p g k = 4 * g + k := by
+      unfold iOf
+      rcases hz.nv with h | h | h <;> omega_using [hsmall, hl, hg, h]
+    have hil := iOf_lt hz g k
+    have eP : Impl.SlhDsa.AArch64.Verify.oPerm = 1280 := rfl
+    simp only [List.cons_append, List.nil_append]
+    refine wp_addr fun t₁ u₁ => wp_ldrb (a := at' S (Impl.SlhDsa.AArch64.Verify.oPerm + iOf p g k))
+      (by rw [eP]; omega_using [hsmall]) (by rw [u₁.gpr, h19, h22, addr_add, hidx,
+        show 4 * g + (Impl.SlhDsa.AArch64.Verify.oPerm + k) = Impl.SlhDsa.AArch64.Verify.oPerm + (4 * g + k) by omega_using []])
+      (by rw [u₁.rd, u₁.wr]; exact in_scr' hw (by rw [eP]; omega_using [hil, hl, hn32])) fun t₂ u₂ => K t₂ ?_ ?_
+    · exact ((upOnly u₁).trans (upOnly u₂)).mono (by simp)
+    · rw [u₂.gpr, u₁.mem, cOf_byte hz hT]
+  simp only [List.cons_append, List.nil_append]
   refine wp_addi (by omega_using [hk]) fun t₁ u₁ => wp_movz fun t₂ u₂ => wp_subr fun t₃ u₃ =>
     wp_lsr (by decide) fun t₄ u₄ => wp_subi (by omega_using [hl, hn32]) fun t₅ u₅ => wp_movz fun t₆ u₆ =>
     wp_subr fun t₇ u₇ => wp_and fun t₈ u₈ => wp_subr fun t₉ u₉ => wp_addr fun t₁₀ u₁₀ => ?_

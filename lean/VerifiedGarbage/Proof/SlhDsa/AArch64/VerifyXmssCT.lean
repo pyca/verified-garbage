@@ -140,12 +140,13 @@ theorem hfields_ws {g j : Nat} (hj : j < 16) {t : State} (hw : WS p σ S sig pk 
   exact this
 
 include hz hR in
-theorem thA_ws (T : Thash4Impl p.family p.n) (name : String) {g j : Nat} {t : State} (hw : WS p σ S sig pk a D g j t) :
-    WP isa (Impl.SlhDsa.AArch64.thashCall ⟨p.n, p.len⟩ name T.code Layout.oA Layout.strideA (2 * p.n + 32)) t
+theorem thA_ws (T : Thash4Impl p.family p.n) {f : Impl.SlhDsa.AArch64.Shake.Fns} (ht : f.t4 = T.code) (ht1 : f.t1 = T.t1)
+    {g j : Nat} (hg : 4 * g < p.len) (hj : j < 16) {t : State} (hw : WS p σ S sig pk a D g j t) :
+    WP isa (Impl.SlhDsa.AArch64.Verify.stepHash p f) t
       (WS p σ S sig pk a D g j) := by
   have hfit : S.toNat + 65536 ≤ 2 ^ 64 := by have := hR.scr_fit; simpa [scratchLen] using this
-  exact thA_ok hz rfl T name hw.xk.x19 (by rw [hw.xk.wr]; exact TreeBase.regions_scr hR) hfit (.inl rfl)
-    hw.xk.spLe hw.xk.stkS fun t' r' w' sp' g' v' _ f' => ⟨XK.call hz hw.xk r' w' sp' g' v' f' (t4ch_safe hz),
+  exact stepHash_ok hz T ht ht1 hg hj hw.xk (by rw [hw.xk.wr]; exact TreeBase.regions_scr hR) hfit
+    hw.x22 hw.x23 fun t' r' w' sp' g' v' _ f' => ⟨XK.call hz hw.xk r' w' sp' g' v' f' (t4ch_safe hz),
       by rw [g' _ (by decide) (by decide), hw.x22], by rw [g' _ (by decide) (by decide), hw.x23]⟩
 
 include hz hR hidx in
@@ -327,7 +328,7 @@ variable (hz : Sz p) {σ₁ σ₂ : State} {S sig : Addr} {pk₁ a₁ pk₂ a₂
   {f : Impl.SlhDsa.AArch64.Shake.Fns} (ht : f.t4 = T.code)
   (ht1 : f.t1 = T.t1)
 
-include hz hR₁ hR₂ hidx₁ hidx₂ hsp hx1 ht in
+include hz hR₁ hR₂ hidx₁ hidx₂ hsp hx1 ht ht1 in
 /-- A step of a group in two runs. -/
 theorem stepBody_rel {g j : Nat} (hg : 4 * g < p.len) (hj : j < 16) :
     RelCT isa (fun a b => WS p σ₁ S sig pk₁ a₁ D g j a ∧ WS p σ₂ S sig pk₂ a₂ D g j b)
@@ -339,19 +340,50 @@ theorem stepBody_rel {g j : Nat} (hg : 4 * g < p.len) (hj : j < 16) :
       x.gpr .x19 = y.gpr .x19 := fun x y ⟨hx, hy⟩ =>
     ⟨(ag_xk hsp hx1 hx.xk hy.xk).1, (ag_xk hsp hx1 hx.xk hy.xk).2.1⟩
   unfold Impl.SlhDsa.AArch64.Verify.stepBody
-  rw [ht]
   refine relSeq (ct_hfields hz fun x y h => ⟨(agW x y h).1, fun r hr => by
       simp only [List.mem_cons, List.not_mem_nil, or_false] at hr
       rcases hr with rfl | rfl
       · exact (agW x y h).2
       · rw [h.1.x23, h.2.x23]⟩)
     (fun a h => hfields_ws hz hR₁ hj h) (fun b h => hfields_ws hz hR₂ hj h) ?_
-  refine relSeq (Fors.tcall_ct T f.t4name ⟨p.n, p.len⟩ rfl hn32 (hlo := hz.fok.lenF) (fun h => ct_argsS hz h) (by decide) (by decide)
-      (by decide) (by omega) (by omega) (by simp only [Layout.strideA]; omega) (by simp only [Layout.strideA]; omega)
-      hfit (fun a h => ⟨h.xk.x19, by rw [h.xk.wr]; exact TreeBase.regions_scr hR₁⟩)
-      (fun b h => ⟨h.xk.x19, by rw [h.xk.wr]; exact TreeBase.regions_scr hR₂⟩) (fun a b ha hb => (agW a b ⟨ha, hb⟩).1)
-      (fun a h => ⟨h.xk.spLe, h.xk.stkS⟩) (fun b h => ⟨h.xk.spLe, h.xk.stkS⟩))
-    (fun a h => thA_ws hz hR₁ T f.t4name h) (fun b h => thA_ws hz hR₂ T f.t4name h) ?_
+  refine relSeq ?_ (fun a h => thA_ws hz hR₁ T ht ht1 hg hj h) (fun b h => thA_ws hz hR₂ T ht ht1 hg hj h) ?_
+  · have all : RelCT isa (fun a b => WS p σ₁ S sig pk₁ a₁ D g j a ∧ WS p σ₂ S sig pk₂ a₂ D g j b)
+        (Impl.SlhDsa.AArch64.thashCall ⟨p.n, p.len⟩ f.t4name T.code Layout.oA Layout.strideA (2 * p.n + 32)) (fun _ _ => True) :=
+      Fors.tcall_ct T f.t4name ⟨p.n, p.len⟩ rfl hn32 (hlo := hz.fok.lenF) (fun h => ct_argsS hz h) (by decide) (by decide)
+          (by decide) (by omega) (by omega) (by simp only [Layout.strideA]; omega) (by simp only [Layout.strideA]; omega)
+          hfit (fun a h => ⟨h.xk.x19, by rw [h.xk.wr]; exact TreeBase.regions_scr hR₁⟩)
+          (fun b h => ⟨h.xk.x19, by rw [h.xk.wr]; exact TreeBase.regions_scr hR₂⟩) (fun a b ha hb => (agW a b ⟨ha, hb⟩).1)
+          (fun a h => ⟨h.xk.spLe, h.xk.stkS⟩) (fun b h => ⟨h.xk.spLe, h.xk.stkS⟩)
+    simp only [Impl.SlhDsa.AArch64.Verify.stepHash, ht, ht1, Impl.SlhDsa.AArch64.Shake.layout]
+    split
+    · have pair : RelCT isa (fun a b => WS p σ₁ S sig pk₁ a₁ D g j a ∧ WS p σ₂ S sig pk₂ a₂ D g j b)
+          (Impl.SlhDsa.AArch64.thashCall ⟨p.n, p.len⟩ f.t1name T.t1 Layout.oA Layout.strideA (2 * p.n + 32)) (fun _ _ => True) :=
+        Fors.tcall1_ct T f.t1name ⟨p.n, p.len⟩ rfl hn32 (hlo := hz.fok.lenF) (fun h => ct_argsS hz h) (by decide) (by decide)
+            (by decide) (by omega) (by omega) (by simp only [Layout.strideA]; omega) (by simp only [Layout.strideA]; omega)
+            hfit (fun a h => ⟨h.xk.x19, by rw [h.xk.wr]; exact TreeBase.regions_scr hR₁⟩)
+            (fun b h => ⟨h.xk.x19, by rw [h.xk.wr]; exact TreeBase.regions_scr hR₂⟩) (fun a b ha hb => (agW a b ⟨ha, hb⟩).1)
+            (fun a h => ⟨h.xk.spLe, h.xk.stkS⟩) (fun b h => ⟨h.xk.spLe, h.xk.stkS⟩)
+      have hk : 2 < 4 := by decide
+      unfold Impl.SlhDsa.AArch64.Verify.pairTest
+      rw [Impl.SlhDsa.AArch64.Verify.chainOf, List.append_assoc]
+      refine RelCT.seq_block_append (relSeq (ct_chainIdx hz hk fun x y ⟨hx, hy⟩ => ⟨(ag_xk hsp hx1 hx.xk hy.xk).1,
+          fun r hr => by
+            simp only [List.mem_cons, List.not_mem_nil, or_false] at hr
+            rcases hr with rfl | rfl
+            · exact (ag_xk hsp hx1 hx.xk hy.xk).2.1
+            · rw [hx.x22, hy.x22]⟩)
+        (fun a h => idx_ws hz hR₁ hg hk h) (fun b h => idx_ws hz hR₂ hg hk h) ?_)
+      refine relSeq (ct_rdig fun x y ⟨⟨hx, cx⟩, ⟨hy, cy⟩⟩ => ⟨(ag_xk hsp hx1 hx.xk hy.xk).1, fun r hr => by
+          simp only [List.mem_cons, List.not_mem_nil, or_false] at hr
+          rcases hr with rfl | rfl | rfl
+          · exact (ag_xk hsp hx1 hx.xk hy.xk).2.1
+          · rw [cx, cy]
+          · rw [hx.x23, hy.x23]⟩)
+        (fun a ⟨h, c⟩ => rdig_ok hz hR₁ hj h c) (fun b ⟨h, c⟩ => rdig_ok hz hR₂ hj h c) ?_
+      refine RelCT.ite (fun a b ⟨ha, hb⟩ => by rw [MlKem.AArch64.eval_zero, MlKem.AArch64.eval_zero, ha.2.2, hb.2.2])
+        (RelCT.mono all (fun _ _ h => ⟨h.1.1.1, h.1.2.1⟩) (fun _ _ h => h))
+        (RelCT.mono pair (fun _ _ h => ⟨h.1.1.1, h.1.2.1⟩) (fun _ _ h => h))
+    · exact all
   refine relSeq (restoreLane_rel hz hR₁ hR₂ hsp hx1 hg (by decide) hj)
     (fun a h => restoreLane_ws hz hR₁ hidx₁ hg (by decide) hj h)
     (fun b h => restoreLane_ws hz hR₂ hidx₂ hg (by decide) hj h) ?_
@@ -366,7 +398,7 @@ theorem stepBody_rel {g j : Nat} (hg : 4 * g < p.len) (hj : j < 16) :
     (fun b h => restoreLane_ws hz hR₂ hidx₂ hg (by decide) hj h) ?_
   exact ct_stail fun x y h => ⟨(agW x y h).1, fun _ h => absurd h List.not_mem_nil⟩
 
-include hz hR₁ hR₂ hidx₁ hidx₂ hsp hx1 ht in
+include hz hR₁ hR₂ hidx₁ hidx₂ hsp hx1 ht ht1 in
 /-- A group in two runs. -/
 theorem group_rel (ha₁ : a₁.length = 16) (ha₂ : a₂.length = 16) (hD : ∀ i < p.len, D.getD i 0 < 16) {g : Nat}
     (hg : 4 * g < p.len) :
@@ -394,8 +426,8 @@ theorem group_rel (ha₁ : a₁.length = 16) (ha₂ : a₂.length = 16) (hD : �
     (fun a ⟨t, h, c⟩ => lanesMid_ok hz hR₁ hg h c) (fun b ⟨t, h, c⟩ => lanesMid_ok hz hR₂ hg h c) ?_
   refine relSeq (B₁ := fun u => ∃ t₃, PM p σ₁ S sig pk₁ a₁ D g t₃ ∧ SI p σ₁ t₃ S sig pk₁ a₁ D g (mnD p D g 4) 15 u)
     (B₂ := fun u => ∃ t₃, PM p σ₂ S sig pk₂ a₂ D g t₃ ∧ SI p σ₂ t₃ S sig pk₂ a₂ D g (mnD p D g 4) 15 u) ?_
-    (fun a h => WP.mono (groupIte_ok hz T ht hR₁ hidx₁ hg h.h15 h.x9 h.si) fun u hu => ⟨a, h, hu⟩)
-    (fun b h => WP.mono (groupIte_ok hz T ht hR₂ hidx₂ hg h.h15 h.x9 h.si) fun u hu => ⟨b, h, hu⟩)
+    (fun a h => WP.mono (groupIte_ok hz T ht ht1 hR₁ hidx₁ hg h.h15 h.x9 h.si) fun u hu => ⟨a, h, hu⟩)
+    (fun b h => WP.mono (groupIte_ok hz T ht ht1 hR₂ hidx₂ hg h.h15 h.x9 h.si) fun u hu => ⟨b, h, hu⟩)
     (by
       rw [ends_eq]
       exact RelCT.mono (ends_rel hz hR₁ hR₂ hsp hx1 hg 4 0 rfl) (fun a b ⟨⟨_, hP, hu⟩, ⟨_, hP', hu'⟩⟩ =>
@@ -410,8 +442,8 @@ theorem group_rel (ha₁ : a₁.length = 16) (ha₂ : a₂.length = 16) (hD : �
   refine RelCT.mono (relLoop (I₁ := fun m u => 1 ≤ m ∧ m + mnD p D g 4 ≤ 15 ∧
         SI p σ₁ x S sig pk₁ a₁ D g (mnD p D g 4) (15 - m) u)
       (I₂ := fun m u => 1 ≤ m ∧ m + mnD p D g 4 ≤ 15 ∧ SI p σ₂ y S sig pk₂ a₂ D g (mnD p D g 4) (15 - m) u)
-      (fun m => decide (m ≠ 1)) (· - 1) (fun m => ?_) (steps_step hz T ht hR₁ hidx₁ hg)
-      (steps_step hz T ht hR₂ hidx₂ hg) (15 - mnD p D g 4))
+      (fun m => decide (m ≠ 1)) (· - 1) (fun m => ?_) (steps_step hz T ht ht1 hR₁ hidx₁ hg)
+      (steps_step hz T ht ht1 hR₂ hidx₂ hg) (15 - mnD p D g 4))
     (fun a b ⟨⟨ea, ha, hne⟩, ⟨eb, hb⟩⟩ => by
       subst ea eb
       have := ha.h15
@@ -419,11 +451,11 @@ theorem group_rel (ha₁ : a₁.length = 16) (ha₂ : a₂.length = 16) (hD : �
       · rw [show 15 - (15 - mnD p D g 4) = mnD p D g 4 by omega]; exact ha.si
       · rw [show 15 - (15 - mnD p D g 4) = mnD p D g 4 by omega]; exact hb.si) fun _ _ _ => trivial
   by_cases hm : 1 ≤ m ∧ m + mnD p D g 4 ≤ 15
-  · exact RelCT.mono (stepBody_rel hz hR₁ hR₂ hidx₁ hidx₂ hsp hx1 T ht hg (j := 15 - m) (by omega))
+  · exact RelCT.mono (stepBody_rel hz hR₁ hR₂ hidx₁ hidx₂ hsp hx1 T ht ht1 hg (j := 15 - m) (by omega))
       (fun a b ⟨⟨_, _, ha⟩, ⟨_, _, hb⟩⟩ => ⟨⟨ha.xk, ha.x22, ha.x23⟩, ⟨hb.xk, hb.x22, hb.x23⟩⟩) fun _ _ h => h
   · exact RelCT.of_false fun a b ⟨⟨h1, h2, _⟩, _⟩ => hm ⟨h1, h2⟩
 
-include hz hR₁ hR₂ hidx₁ hidx₂ hsp hx1 ht in
+include hz hR₁ hR₂ hidx₁ hidx₂ hsp hx1 ht ht1 in
 /-- The groups' loop in two runs. -/
 theorem chains_rel (ha₁ : a₁.length = 16) (ha₂ : a₂.length = 16) (hD : ∀ i < p.len, D.getD i 0 < 16) :
     RelCT isa (fun a b => (1 ≤ nG p ∧ nG p ≤ nG p ∧ GI p σ₁ S sig pk₁ a₁ D (nG p - nG p) a) ∧
@@ -432,10 +464,10 @@ theorem chains_rel (ha₁ : a₁.length = 16) (ha₂ : a₂.length = 16) (hD : �
   RelCT.mono (relLoop (fun m => decide (m ≠ 1)) (· - 1) (fun m => by
       by_cases hm : 1 ≤ m ∧ m ≤ nG p
       · have hl := hz.len
-        exact RelCT.mono (group_rel hz hR₁ hR₂ hidx₁ hidx₂ hsp hx1 T ht ha₁ ha₂ hD (g := nG p - m)
+        exact RelCT.mono (group_rel hz hR₁ hR₂ hidx₁ hidx₂ hsp hx1 T ht ht1 ha₁ ha₂ hD (g := nG p - m)
           (by simp only [nG]; omega)) (fun a b ⟨⟨_, _, ha⟩, ⟨_, _, hb⟩⟩ => ⟨ha, hb⟩) fun _ _ h => h
       · exact RelCT.of_false fun a b ⟨⟨h1, h2, _⟩, _⟩ => hm ⟨h1, h2⟩)
-    (groups_step hz T ht hR₁ hidx₁ ha₁ hD) (groups_step hz T ht hR₂ hidx₂ ha₂ hD) (nG p))
+    (groups_step hz T ht ht1 hR₁ hidx₁ ha₁ hD) (groups_step hz T ht ht1 hR₂ hidx₂ ha₂ hD) (nG p))
     (fun _ _ h => h) fun _ _ _ => trivial
 
 include hz hR₁ hR₂ hidx₁ hidx₂ hsp hx1 ht1 in
@@ -651,13 +683,13 @@ theorem xmssPk_ct (hz : Sz p) (hh : p.hp = 3 ∨ p.hp = 4 ∨ p.hp = 8 ∨ p.hp 
         ∀ c < p.len, bytesAt u.mem (at' S (endAt p c)) p.n = chainEnd p s₁ (s₁.gpr .x2) pk₁ a₁ (wotsDigits p M) c)
       (B₂ := fun u => XK p s₂ S (s₁.gpr .x2) pk₂ a₂ (wotsDigits p M) u ∧
         ∀ c < p.len, bytesAt u.mem (at' S (endAt p c)) p.n = chainEnd p s₂ (s₁.gpr .x2) pk₂ a₂ (wotsDigits p M) c)
-      (RelCT.mono (chains_rel hz hR₁ hR₂' hidx₁ hidx₂ hsp hx1 T ht ha₁ ha₂ hD) (fun a b ⟨⟨ha, ha'⟩, ⟨hb, hb'⟩⟩ =>
+      (RelCT.mono (chains_rel hz hR₁ hR₂' hidx₁ hidx₂ hsp hx1 T ht ht1 ha₁ ha₂ hD) (fun a b ⟨⟨ha, ha'⟩, ⟨hb, hb'⟩⟩ =>
         have hl := hz.len
         ⟨⟨by simp only [nG]; omega, Nat.le_refl _, by rw [Nat.sub_self]; exact ⟨ha, ha', fun c hc => absurd hc (by omega)⟩⟩,
           ⟨by simp only [nG]; omega, Nat.le_refl _, by rw [Nat.sub_self]; exact ⟨hb, hb', fun c hc => absurd hc (by omega)⟩⟩⟩)
         fun _ _ h => h)
-      (fun a ⟨h, h22⟩ => chains_ok hz T ht hR₁ hidx₁ ha₁ hD h h22)
-      (fun b ⟨h, h22⟩ => chains_ok hz T ht hR₂' hidx₂ ha₂ hD h h22) ?_
+      (fun a ⟨h, h22⟩ => chains_ok hz T ht ht1 hR₁ hidx₁ ha₁ hD h h22)
+      (fun b ⟨h, h22⟩ => chains_ok hz T ht ht1 hR₂' hidx₂ ha₂ hD h h22) ?_
     refine relSeq (B₁ := fun u => XK p s₁ S (s₁.gpr .x2) pk₁ a₁ (wotsDigits p M) u ∧
         bytesAt u.mem (at' S (Layout.laneA 0 + p.n + 32)) p.n = (famOf p).th pk₁ (pk₁ ++ adrsOf a₁ 1 (s₁.gpr .x1).toNat 0 0 ++
           (List.range p.len).flatMap (chainEnd p s₁ (s₁.gpr .x2) pk₁ a₁ (wotsDigits p M))) p.n)
@@ -690,10 +722,13 @@ theorem xmssPk_correct (hz : Sz p) (hh : p.hp = 3 ∨ p.hp = 4 ∨ p.hp = 8 ∨ 
 theorem xmssPk_depth (p : Params) (f : Impl.SlhDsa.AArch64.Shake.Fns) (h : f.t4.aarch64Depth ≤ 2)
     (h1 : f.t1.aarch64Depth ≤ 2) :
     (Impl.SlhDsa.AArch64.Verify.xmssPk p f).aarch64Depth ≤ 2 := by
+  have hs : (Impl.SlhDsa.AArch64.Verify.stepHash p f).aarch64Depth ≤ 2 := by
+    simp only [Impl.SlhDsa.AArch64.Verify.stepHash]
+    split <;> simp [Impl.SlhDsa.AArch64.thashCall, Code.aarch64Depth, Nat.max_le, h, h1]
   simp only [Impl.SlhDsa.AArch64.Verify.xmssPk, Impl.SlhDsa.AArch64.Verify.chainGroup,
     Impl.SlhDsa.AArch64.Verify.stepBody, Impl.SlhDsa.AArch64.Verify.restoreLane, Impl.SlhDsa.AArch64.Verify.wotsPk,
     Impl.SlhDsa.AArch64.Verify.pathBody, Impl.SlhDsa.AArch64.Verify.permTable, Impl.SlhDsa.AArch64.Verify.permDigit,
-    Impl.SlhDsa.AArch64.thashCall, Code.aarch64Depth, Nat.max_le, h,
+    Impl.SlhDsa.AArch64.thashCall, Code.aarch64Depth, Nat.max_le, hs,
     Nat.zero_le, and_self, h1]
 
 def xS : Addr := BitVec.ofNat 64 0x100000

@@ -49,17 +49,25 @@ theorem thash4Sat_pre (n : Nat) (hn : n = 16 ∨ n = 24 ∨ n = 32) : Thash4Pre 
 FEAT_SHA3 (`sha3`) or in general registers, meets its contract. -/
 theorem thash4_verified (n : Nat) (hn : n = 16 ∨ n = 24 ∨ n = 32) (sha3 apple : Bool) :
     Verified AArch64.target (Impl.SlhDsa.AArch64.Thash4.thash4 n sha3 apple) (thash4Contract shakeFam n) :=
-  ⟨fun _ hs => Thash4.correct hs (by rcases hn with rfl | rfl | rfl <;> decide)
-      (by rcases hn with rfl | rfl | rfl <;> decide) sha3 apple,
-    Thash4.ct n hn sha3 apple, ⟨_, thash4Sat_pre n hn⟩⟩
+  ⟨fun _ hs => (Thash4.correct false hs (by rcases hn with rfl | rfl | rfl <;> decide)
+      (by rcases hn with rfl | rfl | rfl <;> decide) sha3 apple).imp fun _ ⟨s', e, a, ho, hf⟩ =>
+      ⟨s', e, a, fun _ k hk => ho k hk (.inl rfl), hf⟩,
+    Thash4.ct n hn sha3 apple false, ⟨_, thash4Sat_pre n hn⟩⟩
 
-theorem thash4_side (n : Nat) (hn : n = 16 ∨ n = 24 ∨ n = 32) (sha3 apple : Bool) :
-    Scrub.sideAll (fun i => !i.writesDit) (Impl.SlhDsa.AArch64.Thash4.thash4 n sha3 apple) = true := by
-  rcases hn with rfl | rfl | rfl <;> cases apple <;> cases sha3 <;> lit_decide
+theorem thash2_verified (n : Nat) (hn : n = 16 ∨ n = 24 ∨ n = 32) (sha3 apple : Bool) :
+    Verified AArch64.target (Impl.SlhDsa.AArch64.Thash4.thash4 n sha3 apple true) (thash4Contract shakeFam n 2) :=
+  ⟨fun _ hs => (Thash4.correct true hs (by rcases hn with rfl | rfl | rfl <;> decide)
+      (by rcases hn with rfl | rfl | rfl <;> decide) sha3 apple).imp fun _ ⟨s', e, a, ho, hf⟩ =>
+      ⟨s', e, a, fun _ k hk => ho k (Nat.lt_trans hk (by decide)) (.inr hk), hf⟩,
+    Thash4.ct n hn sha3 apple true, ⟨_, thash4Sat_pre n hn⟩⟩
 
-theorem thash4_depth (n : Nat) (hn : n = 16 ∨ n = 24 ∨ n = 32) (sha3 apple : Bool) :
-    (Impl.SlhDsa.AArch64.Thash4.thash4 n sha3 apple).aarch64Depth ≤ 2 := by
-  rcases hn with rfl | rfl | rfl <;> cases apple <;> cases sha3 <;> lit_decide
+theorem thash4_side (n : Nat) (hn : n = 16 ∨ n = 24 ∨ n = 32) (sha3 apple two : Bool) :
+    Scrub.sideAll (fun i => !i.writesDit) (Impl.SlhDsa.AArch64.Thash4.thash4 n sha3 apple two) = true := by
+  rcases hn with rfl | rfl | rfl <;> cases apple <;> cases sha3 <;> cases two <;> lit_decide
+
+theorem thash4_depth (n : Nat) (hn : n = 16 ∨ n = 24 ∨ n = 32) (sha3 apple two : Bool) :
+    (Impl.SlhDsa.AArch64.Thash4.thash4 n sha3 apple two).aarch64Depth ≤ 2 := by
+  rcases hn with rfl | rfl | rfl <;> cases apple <;> cases sha3 <;> cases two <;> lit_decide
 
 /-- `thash4` for outputs of `n` bytes over the two-way permutation `v`,
 named with its suffix. -/
@@ -72,12 +80,16 @@ def Thash4Impl.ofX2 (n : Nat) (hn : n = 16 ∨ n = 24 ∨ n = 32) (v : Proof.Sha
   code := Impl.SlhDsa.AArch64.Thash4.thash4 n v.sha3 apple
   code_eq _ := rfl
   verified := thash4_verified n hn v.sha3 apple
-  side := thash4_side n hn v.sha3 apple
-  depth := thash4_depth n hn v.sha3 apple
-  t1 := Impl.SlhDsa.AArch64.Thash4.thash4 n v.sha3 apple
+  side := thash4_side n hn v.sha3 apple false
+  depth := thash4_depth n hn v.sha3 apple false
+  t1 := Impl.SlhDsa.AArch64.Thash4.thash4 n v.sha3 apple true
   t1_eq _ := rfl
-  t1_verified := verified_thash1 (thash4_verified n hn v.sha3 apple)
-  t1_side := thash4_side n hn v.sha3 apple
-  t1_depth := thash4_depth n hn v.sha3 apple
+  pair_verified _ := thash2_verified n hn v.sha3 apple
+  t1_verified := by
+    have h := thash2_verified n hn v.sha3 apple
+    exact ⟨fun s hs => (h.1 s hs).imp fun _ ⟨s', e, a, ho, hf⟩ =>
+      ⟨s', e, a, fun ht => ho ht 0 (by decide), hf⟩, h.2.1, h.2.2⟩
+  t1_side := thash4_side n hn v.sha3 apple true
+  t1_depth := thash4_depth n hn v.sha3 apple true
 
 end VG.Proof.SlhDsa.AArch64
