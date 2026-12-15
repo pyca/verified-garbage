@@ -13,6 +13,9 @@ import VerifiedGarbage.Proof.AesCcm.X86_64.Seal
 public import VerifiedGarbage.Impl.StackScratch.X86_64
 public import VerifiedGarbage.Proof.Framework.X86_64.StackArgScratch
 public import VerifiedGarbage.Proof.Framework.X86_64.Scrub
+public import VerifiedGarbage.Proof.Framework.X86_64.ScrubSavedArgs
+import VerifiedGarbage.Proof.Framework.X86_64.SatAnti
+import VerifiedGarbage.Proof.AesGcm.Scratch
 public import VerifiedGarbage.Proof.Framework.X86_64.ScrubChunks
 public import VerifiedGarbage.Proof.Framework.X86_64.ScrubPaths
 import VerifiedGarbage.Proof.Framework.X86_64.ResidueScrub
@@ -323,28 +326,94 @@ theorem narrowS_zero (sig : Sig) (e : Elem) (n bytes : Nat) (s : State) :
 
 end Selective
 
+/-! ## The frames that save `rbp` and copy the stack arguments -/
+
+private theorem keySchedule_localA {m₁ m₂ : Mem} {p : Addr} {r : Nat} {key : List Byte}
+    (h : ∀ a, Region.Contains ⟨p, 240⟩ a 1 → m₁ a = m₂ a) (hk : Spec.Aes.KeySchedule m₂ p r key) :
+    Spec.Aes.KeySchedule m₁ p r key := by
+  obtain ⟨hl, hr, hb⟩ := hk
+  have hn : 16 * (r + 1) ≤ 240 := by simp only [Spec.Aes.rounds] at hr; omega_using [hl, hr]
+  refine ⟨hl, hr, ?_⟩
+  rw [← VG.Proof.AesGcm.bytesAt_congr fun i hi => VG.Proof.AesGcm.agree_of h i (by omega_using [hn, hi])]
+  exact hb
+
+theorem sealSpecPost_localA : X86_64.Scrub.PostLocalA Spec.Ccm.sealSig (Spec.Ccm.sealPost X86_64.abi.ptrBits) :=
+  PostLocalA.of fun vs m₁ m₂ m' r hlen hb h => by
+    match vs, hlen with
+    | [x0, x1, x2, x3, x4, x5, x6, x7, x8, x9], _ =>
+      simp only [Spec.Ccm.sealSig, Sig.bufs, List.mem_cons, List.not_mem_nil, or_false,
+        forall_eq_or_imp, forall_eq, Elem.size, Nat.mul_one] at hb
+      change Curry.apply [ArgWord.addr, ArgWord.int 64, ArgWord.addr, ArgWord.int 64, ArgWord.addr, ArgWord.int 64, ArgWord.addr, ArgWord.int 64, ArgWord.addr, ArgWord.int 64] (Spec.Ccm.sealPost 64) _ m₁ m' r at h
+      change Curry.apply [ArgWord.addr, ArgWord.int 64, ArgWord.addr, ArgWord.int 64, ArgWord.addr, ArgWord.int 64, ArgWord.addr, ArgWord.int 64, ArgWord.addr, ArgWord.int 64] (Spec.Ccm.sealPost 64) _ m₂ m' r
+      dsimp only [Curry.apply, Spec.Ccm.sealPost, ArgWord.ofRaw, IntTy.bits] at h ⊢
+      simp only [BitVec.setWidth_eq] at h ⊢
+      intro key hk
+      rw [VG.Proof.AesGcm.bytesAt_congr (VG.Proof.AesGcm.agree_of hb.2.1),
+        VG.Proof.AesGcm.bytesAt_congr (VG.Proof.AesGcm.agree_of hb.2.2.1),
+        VG.Proof.AesGcm.bytesAt_congr (VG.Proof.AesGcm.agree_of hb.2.2.2.1)]
+      exact h key (keySchedule_localA hb.1 hk)
+
+theorem openSpecPost_localA : X86_64.Scrub.PostLocalA Spec.Ccm.openSig (Spec.Ccm.openPost X86_64.abi.ptrBits) :=
+  PostLocalA.of fun vs m₁ m₂ m' r hlen hb h => by
+    match vs, hlen with
+    | [x0, x1, x2, x3, x4, x5, x6, x7, x8, x9], _ =>
+      simp only [Spec.Ccm.openSig, Sig.bufs, List.mem_cons, List.not_mem_nil, or_false,
+        forall_eq_or_imp, forall_eq, Elem.size, Nat.mul_one] at hb
+      change Curry.apply [ArgWord.addr, ArgWord.int 64, ArgWord.addr, ArgWord.int 64, ArgWord.addr, ArgWord.int 64, ArgWord.addr, ArgWord.int 64, ArgWord.addr, ArgWord.int 64] (Spec.Ccm.openPost 64) _ m₁ m' r at h
+      change Curry.apply [ArgWord.addr, ArgWord.int 64, ArgWord.addr, ArgWord.int 64, ArgWord.addr, ArgWord.int 64, ArgWord.addr, ArgWord.int 64, ArgWord.addr, ArgWord.int 64] (Spec.Ccm.openPost 64) _ m₂ m' r
+      dsimp only [Curry.apply, Spec.Ccm.openPost, ArgWord.ofRaw, IntTy.bits] at h ⊢
+      simp only [BitVec.setWidth_eq] at h ⊢
+      intro key hk
+      rw [VG.Proof.AesGcm.bytesAt_congr (VG.Proof.AesGcm.agree_of hb.2.1),
+        VG.Proof.AesGcm.bytesAt_congr (VG.Proof.AesGcm.agree_of hb.2.2.1),
+        VG.Proof.AesGcm.bytesAt_congr (VG.Proof.AesGcm.agree_of hb.2.2.2.1),
+        VG.Proof.AesGcm.bytesAt_congr (VG.Proof.AesGcm.agree_of hb.2.2.2.2)]
+      exact h key (keySchedule_localA hb.1 hk)
+
+theorem sealSatA : ∃ s, (Spec.Ccm.sealContract X86_64.abi 2672).pre s := by
+  implies_sat [Spec.Ccm.sealContract, Spec.Ccm.sealSig, Spec.Ccm.sealPre, Spec.Ccm.sealPost,
+    X86_64.abi, X86_64.argRegs] [sealFrameSat, sealSat] using sealFrameSat
+
+theorem openSatA : ∃ s, (Spec.Ccm.openContract X86_64.abi 2672).pre s := by
+  implies_sat [Spec.Ccm.openContract, Spec.Ccm.openSig, Spec.Ccm.openPre, Spec.Ccm.openPost,
+    Spec.Ccm.openLeak, X86_64.abi, X86_64.argRegs] [openFrameSat, openSat, sealSat] using openFrameSat
+
+theorem seal_saveFacts : X86_64.Scrub.SaveArgsFacts Spec.Ccm.sealApi 2624 40 where
+  uniform := ⟨_, _, none, fun _ => rfl, X86_64.Scrub.PreLocalA.of (Proof.AesCcm.sealPre_local 64),
+    sealSpecPost_localA, trivial⟩
+  args := (by decide : 6 ≤ (Spec.Ccm.sealSig.words 64).length ∧ 0 < X86_64.nStack Spec.Ccm.sealSig)
+  frame := (by decide : 8 * X86_64.nStack Spec.Ccm.sealSig + 8 ≤ 40 ∧ 40 < 4096 ∧ 40 % 16 = 8)
+  sat := sealSatA
+
+theorem open_saveFacts : X86_64.Scrub.SaveArgsFacts Spec.Ccm.openApi 2624 40 where
+  uniform := ⟨_, _, some (Spec.Ccm.openLeak 64), fun _ => rfl, X86_64.Scrub.PreLocalA.of (Proof.AesCcm.openPre_local 64),
+    openSpecPost_localA, Sig.LeakLocal.toL (Proof.AesCcm.openLeak_local 64)⟩
+  args := (by decide : 6 ≤ (Spec.Ccm.openSig.words 64).length ∧ 0 < X86_64.nStack Spec.Ccm.openSig)
+  frame := (by decide : 8 * X86_64.nStack Spec.Ccm.openSig + 8 ≤ 40 ∧ 40 < 4096 ∧ 40 % 16 = 8)
+  sat := openSatA
+
 /-- `Spec.Ccm.sealApi`'s function over `v`, as emitted (`Impl.AesCcm.X86_64.Fn.«seal»`), its frame wiped
 whole on return, meets its contract in constant time and returns without
 secret residue: its code is its code over a stub, with `v`'s where it calls
 them (`Fill`). -/
 theorem seal_scrubbed (v : UpdateImpl) :
     VerifiedScrubbed target (Impl.AesCcm.X86_64.Fn.«seal» (v.level.join v.ctr.level) v.callee v.ctr.callee)
-      (Spec.Ccm.sealApi.contract X86_64.abi 2624) 0 := by
+      (Spec.Ccm.sealApi.contract X86_64.abi 2672) 0 := by
   have := X86_64.Scrub.calleeSide_mono (X86_64.Scrub.level_join_left v.level v.ctr.level) (Nat.le_refl _) v.side
   have := X86_64.Scrub.calleeSide_mono (n' := 8) (X86_64.Scrub.level_join_right v.level v.ctr.level) (Nat.zero_le _) v.ctr.side
-  exact X86_64.Scrub.verifiedScrubbedAllFill (api := Spec.Ccm.sealApi) (ks := 0) (n := fun s => if s = "u" then 8 else 8)
+  exact X86_64.Scrub.verifiedScrubbedAllFillA (api := Spec.Ccm.sealApi) (ks := 0) (n := fun s => if s = "u" then 8 else 8)
     (a := Impl.StackScratch.X86_64.withStackArgScratch 2608 4 («seal» ⟨"u", .block []⟩ ⟨"", .block [], v.ctr.callee.scrOff⟩))
     { suffix := v.suffix
       code := Impl.StackScratch.X86_64.withStackArgScratch 2608 4 («seal» v.callee v.ctr.callee)
       stack := 2624
       verified := Proof.AesCcm.seal_keyed (seal_framed v)
       spSafe := X86_64.withStackArgScratch_spSafe (seal_spSafe v) }
-    _ (sealOut _) (by fill_calls) (Nat.zero_le _) (Nat.le_refl _)
+    _ (fun _ => sealOut _) (by fill_calls) (Nat.zero_le _) (Nat.le_refl _) seal_saveFacts
     (ha := by rcases v.ctr.scrOk with h | h <;> rw [h] <;> lit_decide)
 
 theorem seal_spSafeFn (v : UpdateImpl) :
     (Impl.AesCcm.X86_64.Fn.«seal» (v.level.join v.ctr.level) v.callee v.ctr.callee).all (fun i => !X86_64.isa.writesSp i) = true :=
-  X86_64.Scrub.scrubKs_spSafe (X86_64.withStackArgScratch_spSafe (seal_spSafe v))
+  X86_64.Scrub.withSaveArgs_spSafe (X86_64.Scrub.scrubKs_spSafe (X86_64.withStackArgScratch_spSafe (seal_spSafe v)))
 
 /-- `Spec.Ccm.openApi`'s function over `v`, as emitted (`Impl.AesCcm.X86_64.Fn.«open»`), its frame wiped
 whole on return, meets its contract in constant time and returns without
@@ -352,22 +421,22 @@ secret residue: its code is its code over a stub, with `v`'s where it calls
 them (`Fill`). -/
 theorem open_scrubbed (v : UpdateImpl) :
     VerifiedScrubbed target (Impl.AesCcm.X86_64.Fn.«open» (v.level.join v.ctr.level) v.callee v.ctr.callee)
-      (Spec.Ccm.openApi.contract X86_64.abi 2624) 32 := by
+      (Spec.Ccm.openApi.contract X86_64.abi 2672) 32 := by
   have := X86_64.Scrub.calleeSide_mono (X86_64.Scrub.level_join_left v.level v.ctr.level) (Nat.le_refl _) v.side
   have := X86_64.Scrub.calleeSide_mono (n' := 8) (X86_64.Scrub.level_join_right v.level v.ctr.level) (Nat.zero_le _) v.ctr.side
-  exact X86_64.Scrub.verifiedScrubbedAllFill (api := Spec.Ccm.openApi) (ks := 0) (n := fun s => if s = "u" then 8 else 8)
+  exact X86_64.Scrub.verifiedScrubbedAllFillA (api := Spec.Ccm.openApi) (ks := 0) (n := fun s => if s = "u" then 8 else 8)
     (a := Impl.StackScratch.X86_64.withStackArgScratch 2608 4 («open» ⟨"u", .block []⟩ ⟨"", .block [], v.ctr.callee.scrOff⟩))
     { suffix := v.suffix
       code := Impl.StackScratch.X86_64.withStackArgScratch 2608 4 («open» v.callee v.ctr.callee)
       stack := 2624
       verified := Proof.AesCcm.open_keyed (open_framed v)
       spSafe := X86_64.withStackArgScratch_spSafe (open_spSafe v) }
-    _ (openOut _) (by fill_calls) (Nat.zero_le _) (Nat.le_refl _)
+    _ (fun _ => openOut _) (by fill_calls) (Nat.zero_le _) (Nat.le_refl _) open_saveFacts
     (ha := by rcases v.ctr.scrOk with h | h <;> rw [h] <;> lit_decide)
 
 theorem open_spSafeFn (v : UpdateImpl) :
     (Impl.AesCcm.X86_64.Fn.«open» (v.level.join v.ctr.level) v.callee v.ctr.callee).all (fun i => !X86_64.isa.writesSp i) = true :=
-  X86_64.Scrub.scrubKs_spSafe (X86_64.withStackArgScratch_spSafe (open_spSafe v))
+  X86_64.Scrub.withSaveArgs_spSafe (X86_64.Scrub.scrubKs_spSafe (X86_64.withStackArgScratch_spSafe (open_spSafe v)))
 
 end
 
